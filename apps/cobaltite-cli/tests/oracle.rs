@@ -910,6 +910,126 @@ fn lob_points_measured_usq060_usq061() {
     let _ = fs::remove_dir_all(&work);
 }
 
+/// LOB OPEN READ WRITE of a LOB of a table whose row is not locked (T0523): ORA-22292, which the Database
+/// Error Messages give for an OPEN READ WRITE "before a transaction was started" (19, 84-11; 10.2, 14-43), with
+/// no transaction, after SAVEPOINT, which locks no row, and when the LOB is open READ ONLY already, before
+/// ORA-22293; a temporary LOB and a LOB whose row FOR UPDATE locked open READ WRITE. The answers do the same
+/// by default, as no point stands for it, `run` and Java alike.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn lob_open_read_write_without_transaction_84_11() {
+    let _tables = COBALTITE_PROGRAM_TABLES.lock().unwrap_or_else(|e| e.into_inner());
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-lob-open-write-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let data = [
+        "01 SQLCA.",
+        "   05 SQLCAID PIC X(8).",
+        "   05 SQLCABC PIC S9(9) COMP-5.",
+        "   05 SQLCODE PIC S9(9) COMP-5.",
+        "   05 SQLERRM.",
+        "      49 SQLERRML PIC S9(4) COMP-5.",
+        "      49 SQLERRMC PIC X(70).",
+        "   05 SQLERRP PIC X(8).",
+        "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.",
+        "   05 SQLWARN PIC X(8).",
+        "   05 SQLEXT PIC X(8).",
+        "01 USR PIC X(10) VALUE \"COBALTITE\".",
+        "01 PWD PIC X(10) VALUE \"COBALTITE\".",
+        "01 CL SQL-CLOB.",
+        "01 CL2 SQL-CLOB.",
+        "01 TL SQL-CLOB.",
+        "01 N PIC S9(9) COMP.",
+        "01 SHOWN PIC -(8)9.",
+        "01 MSG PIC X(70).",
+    ];
+    let procedure = [
+        "EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+        "EXEC SQL DROP TABLE CBL_LW END-EXEC.",
+        "EXEC SQL CREATE TABLE CBL_LW (K NUMBER(4), C CLOB) END-EXEC.",
+        "EXEC SQL INSERT INTO CBL_LW VALUES (1, 'HELLO') END-EXEC.",
+        "EXEC SQL INSERT INTO CBL_LW VALUES (2, 'WORLD') END-EXEC.",
+        "EXEC SQL COMMIT WORK END-EXEC.",
+        "EXEC SQL ALLOCATE :CL END-EXEC.",
+        "EXEC SQL ALLOCATE :CL2 END-EXEC.",
+        "EXEC SQL ALLOCATE :TL END-EXEC.",
+        "EXEC SQL SELECT C INTO :CL FROM CBL_LW WHERE K = 1",
+        "END-EXEC.",
+        "EXEC SQL LOB OPEN :CL READ WRITE END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL SAVEPOINT S1 END-EXEC.",
+        "EXEC SQL LOB OPEN :CL READ WRITE END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL LOB OPEN :CL READ ONLY END-EXEC.",
+        "EXEC SQL LOB OPEN :CL READ WRITE END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL LOB DESCRIBE :CL GET ISOPEN INTO :N END-EXEC.",
+        "MOVE N TO SHOWN. DISPLAY \"ISOPEN\" SHOWN.",
+        "EXEC SQL LOB CLOSE :CL END-EXEC.",
+        "EXEC SQL LOB CREATE TEMPORARY :TL END-EXEC.",
+        "EXEC SQL LOB OPEN :TL READ WRITE END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL LOB DESCRIBE :TL GET ISOPEN INTO :N END-EXEC.",
+        "MOVE N TO SHOWN. DISPLAY \"ISOPEN\" SHOWN.",
+        "EXEC SQL LOB CLOSE :TL END-EXEC.",
+        "EXEC SQL LOB FREE TEMPORARY :TL END-EXEC.",
+        "EXEC SQL SELECT C INTO :CL2 FROM CBL_LW WHERE K = 2",
+        "  FOR UPDATE END-EXEC.",
+        "EXEC SQL LOB OPEN :CL2 READ WRITE END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL LOB CLOSE :CL2 END-EXEC.",
+        "EXEC SQL ROLLBACK WORK END-EXEC.",
+        "EXEC SQL DROP TABLE CBL_LW END-EXEC.",
+        "EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+        "STOP RUN.",
+        "SHOW-CODE.",
+        "    MOVE SQLCODE TO SHOWN. MOVE SPACES TO MSG.",
+        "    IF SQLCODE NOT = 0",
+        "        UNSTRING SQLERRMC(1:SQLERRML) DELIMITED BY X\"0A\"",
+        "            INTO MSG",
+        "        END-UNSTRING",
+        "    END-IF.",
+        "    DISPLAY \"SQLCODE\" SHOWN \" \" MSG.",
+    ];
+    let source = format!(
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. LOBOPENWRITE.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n{}\n       PROCEDURE DIVISION.\n{}\n",
+        data.map(|l| format!("       {l}")).join("\n"),
+        procedure.map(|l| format!("           {l}")).join("\n")
+    );
+    assert!(source.lines().all(|l| l.len() <= 72), "{source}");
+    let program = work.join("lobopenwrite.cbl");
+    fs::write(&program, source).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }}\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    let answers = work.join("answers.toml");
+    let toml = "format = 1\nenvironment = { NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }\nother-sql = { sqlcode = 0 }\n\
+        [[sql]]\nstatement = \"SELECT C INTO :CL FROM CBL_LW WHERE K = 1\"\nrows = [[\"HELLO\"]]\n\
+        [[sql]]\nstatement = \"SELECT C INTO :CL2 FROM CBL_LW WHERE K = 2 FOR UPDATE\"\nrows = [[\"WORLD\"]]\n";
+    fs::write(&answers, toml).unwrap();
+    let line = |code: i32, message: &str| format!("SQLCODE{code:>9} {message:<70}\n");
+    let no_transaction = line(-22292, "ORA-22292: cannot open a LOB in read/write mode without a transaction");
+    let expected = [
+        no_transaction.clone(),
+        // After SAVEPOINT, and opened READ ONLY already: ORA-22292 before ORA-22293, and it stays open.
+        no_transaction.clone(),
+        no_transaction,
+        format!("ISOPEN{:>9}\n", 1),
+        // A temporary LOB, with no transaction; a LOB whose row FOR UPDATE locked.
+        line(0, ""),
+        format!("ISOPEN{:>9}\n", 1),
+        line(0, ""),
+    ]
+    .concat();
+    let ended = format!("exit Some(0)\n--- out\n{expected}--- errors\n");
+    for input in [&database, &answers] {
+        let o = cobaltite().args(["run", "--dialect", "ibm", "--sql", "oracle", "--input"]).arg(input).arg(&program).current_dir(&work).output().unwrap();
+        assert_eq!(shown(&o), ended, "run with {}", input.display());
+        let java = java_one_logged("lobopenwrite", &program, &[], input, &work, None).unwrap_or_else(|e| panic!("{e}"));
+        assert_eq!(shown(&java), ended, "in Java with {}", input.display());
+    }
+    let _ = fs::remove_dir_all(&work);
+}
+
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
 fn refused_with_the_database() {

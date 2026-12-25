@@ -4434,6 +4434,9 @@ final class CobolSql {
         /** `NO_AMOUNT` of lob.rs: the text of ORA-21560 for DBMS_LOB.LOADFROMFILE and COPY of an amount of 0 (measured with NLS_LANG in AMERICAN, T0380, T0481). */
         private static final String NO_AMOUNT = "ORA-21560: argument at position 3 is null, invalid, or out of range";
 
+        /** `NO_TRANSACTION` of lob.rs: the text of ORA-22292 (Database Error Messages 19, 84-11; measured with NLS_LANG in AMERICAN, T0523). */
+        private static final String NO_TRANSACTION = "ORA-22292: cannot open a LOB in read/write mode without a transaction";
+
         /** `READ_ONLY_WRITTEN` and `NOT_LOCKED` of lob.rs: the texts of ORA-22294 and ORA-22920 (USQ060, USQ061, measured with NLS_LANG in AMERICAN, T0508). */
         private static final String READ_ONLY_WRITTEN = "ORA-22294: cannot update a LOB opened in read-only mode";
         private static final String NOT_LOCKED = "ORA-22920: row containing the LOB value is not locked prior to update";
@@ -10920,6 +10923,22 @@ final class CobolSql {
             };
         }
 
+        /**
+         * `Executing::opened_without_transaction`: OPEN READ WRITE of the LOB {@code i} of a table whose row the statement which got it did not
+         * lock: ORA-22292 when no statement since the transaction ended may lock rows (Database Error Messages 19, 84-11; measured, T0523), else
+         * refused at every level. Null: nothing stops it.
+         */
+        Result2 openedWithoutTransaction(Sql s, Host h, int i) {
+            Lob lob = session.lobs.get(i);
+            if (!lob.origin.equals("Table") || lob.locked) {
+                return null;
+            }
+            if (session.locksMaybe.contains(fileSession(lob.database))) {
+                throw wrong("not supported: " + shortly(s.text) + ", as the row of the LOB of " + h.name + " is not locked by the statement which got it, and the database opens a LOB READ WRITE only in a transaction which changed or locked a row (Database Error Messages 19, 84-11; measured on Oracle Database Free 23.26.4): another statement of the transaction may have, but whether it did only the database knows");
+            }
+            return documentedBy(s, 22292, NO_TRANSACTION, "Database Error Messages 19, 84-11");
+        }
+
         /** `Executing::temporary_read_only`: a temporary LOB opened READ ONLY, into which COPY or LOAD writes, the point USQ062 (13-15; ORA-24823 measured, T0508). */
         Result2 temporaryReadOnly(Sql s, Host h, int i) {
             Lob lob = session.lobs.get(i);
@@ -11330,6 +11349,12 @@ final class CobolSql {
                         session.filesOpened.add(key);
                     } else {
                         int i = internal(s, source, "OPEN");
+                        if (l.write) {
+                            Result2 ended = openedWithoutTransaction(s, source, i);
+                            if (ended != null) {
+                                return ended;
+                            }
+                        }
                         if (session.lobs.get(i).open != null) {
                             // USQ007, measured: ORA-22293, whatever the two modes; the LOB stays open as it was.
                             noted(measuredLob("USQ007", decide("USQ007"), "not supported: " + shortly(s.text) + ", as the LOB of " + source.name + " is open already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)", "ora-22293", LOB_OPENED));
@@ -11836,9 +11861,14 @@ final class CobolSql {
          * NLS_LANG in AMERICAN. With another language of NLS_LANG its text is not known, and the statement is refused before it is done.
          */
         private Result2 documentedError(Sql s, int code, String message) {
+            return documentedBy(s, code, message, "PL/SQL Packages and Types Reference 19, DBMS_LOB; Pro*COBOL Programmer's Guide 10.2, 13-4");
+        }
+
+        /** `Executing::documented_by`: the same for an error which the pages {@code documents} give for the statement. */
+        private Result2 documentedBy(Sql s, int code, String message, String documents) {
             CobolDatabase.SessionNls nls = CobolDatabase.sessionNls(description);
             if (nls != null && !nls.language().equals("AMERICAN")) {
-                throw wrong("not supported: " + shortly(s.text) + ", as the database gives ORA-" + code + " for it (PL/SQL Packages and Types Reference 19, DBMS_LOB; Pro*COBOL Programmer's Guide 10.2, 13-4): Oracle Database Free 23.26.4 gave \"" + message
+                throw wrong("not supported: " + shortly(s.text) + ", as the database gives ORA-" + code + " for it (" + documents + "): Oracle Database Free 23.26.4 gave \"" + message
                         + "\" with NLS_LANG in AMERICAN; its text in " + nls.language() + ", which NLS_LANG asks for, was not measured");
             }
             return oracleEnding(code, message);

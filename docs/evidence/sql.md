@@ -665,7 +665,28 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
     | the same after a SELECT ... FOR UPDATE of another row | ORA-22920 |
 
   - So the mode comes before the lock, and an unopened BFILE before both; a temporary LOB opened READ ONLY is another error, which comes first. The lock is that of the row when the LOB is written, whichever statement of the transaction took it; the answers know the statement which got the locator only, so after another statement which may have locked rows they refuse at every level; so does a dynamic statement of which only part of the text is known, and this is kept for each runtime context, which has its own connection (12-6). The answers take ORA-22294, ORA-22920 and ORA-24823 at `measured`, also with nothing left of the source: the guide says only that reaching the end of the source is no error (13-10, 13-14), while the mode and the lock are still errors (13-15, 13-5).
-  - Also seen, not taken: OPEN READ WRITE of a LOB whose row is not locked, with no transaction, gave ORA-22292 at the OPEN; LOADFROMFILE of more than is left of the file gave ORA-22993 and ORA-22994, where `run` with a database asks the length first and sends only what is left (13-14).
+  - Also seen, not taken: LOADFROMFILE of more than is left of the file gave ORA-22993 and ORA-22994, where `run` with a database asks the length first and sends only what is left (13-14).
+- **ORA-22292 at OPEN READ WRITE, T0523 (2026-12-25)**: OPEN READ WRITE of a LOB of a table whose row is not locked. The Database Error Messages name the error with its cause, so it is no point: the answers give it as the database does.
+  - Database Error Messages 19 (E95938-07), 84-11, and 10.2, 14-43: ORA-22292 "Cannot open a LOB in read-write mode without a transaction", cause "An attempt was made to open a LOB in read-write mode before a transaction was started", action "issuing a SQL DML or SELECT FOR UPDATE command"; "Opening the LOB in read-only mode does not require a transaction".
+  - Pro\*COBOL Programmer's Guide 10.2, 13-14 (OPEN) and PL/SQL Packages and Types Reference 19, DBMS_LOB, OPEN (GUID-28A86576) do not name it.
+  - Measured on Oracle Database Free 23.26.4 (task container, a block of DBMS_LOB in SQL\*Plus, DBMS_TRANSACTION.LOCAL_TRANSACTION_ID shown before the OPEN, each case rolled back); the locator was got without FOR UPDATE unless said:
+
+    | Before OPEN READ WRITE | Transaction id | Result |
+    | --- | --- | --- |
+    | nothing; CLOB and BLOB | none | ORA-22292 "cannot open a LOB in read/write mode without a transaction" |
+    | UPDATE of a row of another table | yes | opened; a COPY into it then gave ORA-22920 |
+    | SELECT ... FOR UPDATE of another row | yes | opened |
+    | SELECT ... FOR UPDATE of its row (the locator) | yes | opened |
+    | SAVEPOINT | yes | ORA-22292 |
+    | UPDATE of no row | yes | ORA-22292 |
+    | LOCK TABLE ... IN ROW SHARE MODE | yes | ORA-22292 |
+    | SET TRANSACTION READ ONLY | yes | ORA-22292 |
+    | an INSERT which failed (ORA-00001) | none | ORA-22292 |
+    | UPDATE of a row, then CREATE TABLE and DROP TABLE | none | ORA-22292 |
+    | CREATETEMPORARY, OPEN READ WRITE of it and WRITEAPPEND | none | the temporary LOB opened; then ORA-22292 |
+    | OPEN READ ONLY of the same LOB | none | ORA-22292, before ORA-22293 |
+
+  - So the transaction which the message means is one which changed or locked a row. The answers know that none did when no statement since the end of the transaction may lock rows (`lob::cannot_lock`, T0508): they give ORA-22292 there; after one which may, they refuse at every level.
 - **`USQ055`, searched in T0144 (2026-12-25)**: what happens to changes which no COMMIT or ROLLBACK ended when a run of OpenESQL without AUTOCOMMIT ends normally. No page says it.
   - Visual COBOL 12.0, the OpenESQL pages with "rolled back": ROLLBACK (gmp1742952484448), SET AUTOCOMMIT (obl1742952483734), SQLCLRTRANS (enc1742952483561), OPTION (pdc1742951808147), Embedded SQL statements (wmr1742952513950), SAVEPOINT (xtr1742952483652). None is about the end of a run.
   - INIT (ibk1742952485065): PROT "protects the database when an application terminates abnormally", that is, only an abnormal end.

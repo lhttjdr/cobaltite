@@ -669,7 +669,28 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
     | 同じだが SELECT ... FOR UPDATE が別の行 | ORA-22920 |
 
   - つまりモードはロックより先、開いていない BFILE は両方より先です。READ ONLY で開いた一時 LOB は別のエラーで、いちばん先に来ます。ロックは LOB を書くときの行のロックで、トランザクションのどの文が取ったかは問いません。応答はロケーターを取得した文しか知らないので、行をロックしたかもしれない別の文の後では、どのレベルでも拒否します。テキストの一部しか分からない動的な文の後も同じで、実行時コンテキストはそれぞれ自分の接続を持つので（12-6）、コンテキストごとに記録します。応答は `measured` で ORA-22294、ORA-22920、ORA-24823 を取り、元に残りがない場合も同じです。ガイドは元の終わりに達してもエラーにならないとしか書いておらず（13-10、13-14）、モードとロックはやはりエラーだからです（13-15、13-5）。
-  - ほかに見えたが取り入れていないもの：ロックしていない行の LOB をトランザクションなしで OPEN READ WRITE すると、OPEN で ORA-22292 になりました。ファイルの残りより多い LOADFROMFILE は ORA-22993 と ORA-22994 になりました。データベースを使う `run` は先に長さを聞き、残りだけを送ります（13-14）。
+  - ほかに見えたが取り入れていないもの：ファイルの残りより多い LOADFROMFILE は ORA-22993 と ORA-22994 になりました。データベースを使う `run` は先に長さを聞き、残りだけを送ります（13-14）。
+- **OPEN READ WRITE での ORA-22292、T0523（2026-12-25）**：行をロックしていない表の LOB の OPEN READ WRITE。Database Error Messages がこのエラーを原因とともに示しているので、点ではありません。応答はデータベースと同じにこれを返します。
+  - Database Error Messages 19（E95938-07）84-11 と 10.2 の 14-43：ORA-22292 "Cannot open a LOB in read-write mode without a transaction"、原因 "An attempt was made to open a LOB in read-write mode before a transaction was started"、処置 "issuing a SQL DML or SELECT FOR UPDATE command"。"Opening the LOB in read-only mode does not require a transaction"。
+  - Pro\*COBOL Programmer's Guide 10.2 の 13-14（OPEN）と PL/SQL Packages and Types Reference 19 DBMS_LOB の OPEN（GUID-28A86576）はこれを挙げていません。
+  - Oracle Database Free 23.26.4 で測定（task コンテナ、SQL\*Plus で DBMS_LOB のブロック、OPEN の前に DBMS_TRANSACTION.LOCAL_TRANSACTION_ID を表示、各ケースはロールバック）。ことわりのない限り、ロケータは FOR UPDATE なしで取得しました：
+
+    | OPEN READ WRITE の前 | トランザクション ID | 結果 |
+    | --- | --- | --- |
+    | 何もなし。CLOB と BLOB | なし | ORA-22292 "cannot open a LOB in read/write mode without a transaction" |
+    | 別の表の行の UPDATE | あり | 開いた。その後の COPY は ORA-22920 |
+    | 別の行の SELECT ... FOR UPDATE | あり | 開いた |
+    | その行の SELECT ... FOR UPDATE（ロケータを取得した文） | あり | 開いた |
+    | SAVEPOINT | あり | ORA-22292 |
+    | どの行も更新しない UPDATE | あり | ORA-22292 |
+    | LOCK TABLE ... IN ROW SHARE MODE | あり | ORA-22292 |
+    | SET TRANSACTION READ ONLY | あり | ORA-22292 |
+    | 失敗した INSERT（ORA-00001） | なし | ORA-22292 |
+    | 行の UPDATE の後に CREATE TABLE と DROP TABLE | なし | ORA-22292 |
+    | CREATETEMPORARY、その OPEN READ WRITE と WRITEAPPEND | なし | 一時 LOB は開いた。その後 ORA-22292 |
+    | 同じ LOB の OPEN READ ONLY | なし | ORA-22292、ORA-22293 より先 |
+
+  - したがって、メッセージのいうトランザクションは行を変更またはロックしたものです。トランザクションの終わり以降に行をロックしうる文がなければ（`lob::cannot_lock`、T0508）、応答はそのようなトランザクションがないとわかるので ORA-22292 を返します。そのような文の後は、どのレベルでも拒否します。
 - **`USQ055`、T0144 で検索（2026-12-25）**：AUTOCOMMIT なしの OpenESQL の実行が正常に終わるとき、COMMIT も ROLLBACK も終えていない変更がどうなるか。どのページにも書かれていません。
   - Visual COBOL 12.0 で "rolled back" を含む OpenESQL のページ：ROLLBACK（gmp1742952484448）、SET AUTOCOMMIT（obl1742952483734）、SQLCLRTRANS（enc1742952483561）、OPTION（pdc1742951808147）、Embedded SQL statements（wmr1742952513950）、SAVEPOINT（xtr1742952483652）。どれも実行の終わりの話ではない。
   - INIT（ibk1742952485065）：PROT は "protects the database when an application terminates abnormally"、つまり異常終了だけ。

@@ -381,6 +381,19 @@ is also its default (13-7, 13-8):
     unopened file or LOB". With another language in NLS_LANG the statement is refused, as the text is not known.
   - Tests: `lob_errors_of_dbms_lob` and `lob_amount_zero` (interpreter and Java) and `lob_points_measured_usq006_usq007_usq008`
     (tests/oracle.rs: the database, the answers and Java alike).
+- An error which the Database Error Messages give with its cause, the same with the answers as with the database (T0523):
+  - `OPEN ... READ WRITE` of a LOB of a table whose row the statement which got it did not lock gives ORA-22292 when no
+    transaction was started (Database Error Messages 19, 84-11; 10.2, 14-43).
+  - Measured on Oracle Database Free 23.26.4, such a transaction is one which changed or locked a row: OPEN READ WRITE worked
+    after an UPDATE of a row or a SELECT ... FOR UPDATE, also of another row, and gave ORA-22292 with no transaction, after
+    SAVEPOINT, an UPDATE of no row, a failed INSERT, LOCK TABLE, SET TRANSACTION READ ONLY or a data definition statement.
+    It comes before ORA-22293 of a LOB open already (`USQ007`). A temporary LOB opens READ WRITE without a transaction.
+  - So the answers give ORA-22292 when no statement since the end of the transaction may lock rows; after one which may,
+    they refuse at every level, as only the database knows whether a row was locked.
+  - The text is "ORA-22292: cannot open a LOB in read/write mode without a transaction"; with another language in NLS_LANG
+    the statement is refused.
+  - Tests: `lob_open_read_write_without_transaction` (interpreter and Java) and `lob_open_read_write_without_transaction_84_11`
+    (tests/oracle.rs).
 - `DESCRIBE` puts the attributes into their host variables, and SQLERRD(3) tells how many (13-18, 13-19).
   `DIRECTORY` and `FILENAME` are cut to fit, and their indicator gets their length then. `CHUNKSIZE` is
   refused, as the database chooses it.
