@@ -1471,7 +1471,7 @@ fn filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51() {
 
 /// ASSIGN TO EXTERNAL with hyphens in Object COBOL 4.1, the same in Java as in the interpreter: mapped by what follows
 /// the final hyphen ("only the last element of the filename following the final hyphen is significant", 2.3.2 of
-/// fhname), by `dd_` and the name alone.
+/// fhname), by `dd_` and the name alone; one which nothing maps is refused, with the text of the interpreter.
 #[test]
 fn external_names_of_object_cobol_4_1() {
     let dir = std::env::temp_dir().join(format!("cobaltite-java-mf-{}-oc41", std::process::id()));
@@ -1492,6 +1492,18 @@ fn external_names_of_object_cobol_4_1() {
     let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
     rules.platform = Some(cobaltite_semantics::Platform::Unix);
     rules.syntax = Some("MF:OC4.1".to_string());
-    common::with_rules(rules, || check_groups_by("mf-oc41-external", &[group], &[], Dialect::MicroFocus));
+    common::with_rules(rules.clone(), || check_groups_by("mf-oc41-external", &[group], &[], Dialect::MicroFocus));
+    // One with a hyphen which nothing maps is refused, with the same text as by the interpreter.
+    let none = with_files("OC41NONE", "SELECT F ASSIGN TO EXTERNAL UT-S-NONE41 ORGANIZATION LINE SEQUENTIAL FILE STATUS S.", "FD F.\n01 R PIC X(3).", "01 S PIC XX.", "OPEN INPUT F DISPLAY S STOP RUN.");
+    let (ours, theirs) = common::with_rules(rules, || {
+        (common::interpreted_failure(&[none.clone()], Dialect::MicroFocus), common::java_failures("mf-oc41-external-none", &[vec![none.clone()]], Dialect::MicroFocus))
+    });
+    let refusal = |text: &str| {
+        let (start, end) = ("not supported: the file UT-S-NONE41, ", "which does not tell which file is opened then");
+        let at = text.find(start)?;
+        text[at..].find(end).map(|e| text[at..at + e + end.len()].to_string())
+    };
+    assert!(refusal(&ours).is_some_and(|r| r.contains("no variable of NONE41 maps it")), "{ours}");
+    assert_eq!(refusal(&ours), refusal(&theirs), "{theirs}");
     let _ = std::fs::remove_dir_all(&dir);
 }
