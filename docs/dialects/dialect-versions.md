@@ -106,36 +106,48 @@ What we have of these is in the table of [compatibility.md](compatibility/README
 
 | Dialect | Source | What it does not tell |
 | --- | --- | --- |
-| ISO | draft of the standard of 2014 with its list of changes; GnuCOBOL 3.2 with `-std=cobol85`, `2002`, `2014` | 2023: only published lists of new features, no reserved words |
+| ISO | for 1985, its intrinsic function module, ANSI X3.23a-1989 as FIPS PUB 21-3 (42 functions, sections 2.5 to 2.46); for 2014, the drafts CD 1.2 (2009) with its list of changes and FCD 1.0 (2010, SC22 N4561), whose reserved words (8.9) and 87 functions (clause 15, 15.7 to 15.93) are those of CD 1.2; GnuCOBOL 3.2 with `-std=cobol85`, `2002`, `2014` | 2014 as published: FCD 1.0 is the newest open text. 2023: only a published list of new features (COBOL Consortium, 2024), without reserved words, functions or directives ([evidence](../evidence/README.md#versions-and-iso-t0015)) |
 | IBM | Enterprise COBOL language references 4.2, 5.2, 6.1 to 6.4, and the migration guide of 6.4 | 5.1 only by lists of changes. What a PTF added counts as there from the start of its version |
 | Micro Focus | tables of reserved and of context-sensitive words, with the level of `MFLEVEL` for each, of Object COBOL 4.1, Net Express 3.0, 3.1, 4.0, 5.0 and 5.1 WrapPack 1, Server Express 2.0 and 4.0 SP2, Enterprise Developer 2.1 to 2.3, Enterprise Developer 2.3 Update 1, Visual COBOL and Enterprise Developer 2.3 Update 2 and 3.0 to 11.0 (the Japanese ones through the index `manuals.asp`, [below](#japanese-manuals-of-micro-focus)); release notes | the tables of the products of levels 1 to 9 (but that of COBOL 3.2 for HP MPE/iX 5.0) and 13 to 15 (but the words they added) |
-| ACUCOBOL-GT | Reference Manual 8.1.3 | functions and reserved words, which are in another book; GnuCOBOL 3.2 with `-std=acu` knows some of the words, but that is no evidence |
+| ACUCOBOL-GT | Reference Manual 8.1.3 | functions, which are in another book; reserved words are in Appendix B (8.1.3, 9.2.5, 10.0, 10.0.1, 10.2), which the grammar does not follow yet; GnuCOBOL 3.2 with `-std=acu` knows some of the words, but that is no evidence |
 | RM/COBOL | Language Reference Manual 12 and its supplement 12.14 | nothing; its words are also reserved if only the option for version 2.0 makes them names |
-| Fujitsu | COBOL文法書 of NetCOBOL V10.2 and V10.5 (B1WD-1361-03Z0, -06Z0), Language Reference of V11.0 to V12.2 (B1WD-3304-01ENZ0 to -05ENZ0, B1WD-3477-01ENZ0 to -04ENZ0), release notes of V12 for Linux and V13 for Windows | reserved words of V10.4 as a list, and those V13 added, if any |
+| Fujitsu | COBOL文法書 of NetCOBOL V10.2 and V10.5 (B1WD-1361-03Z0, -06Z0), Language Reference of V11.0 to V12.2 (B1WD-3304-01ENZ0 to -05ENZ0, B1WD-3477-01ENZ0 to -04ENZ0), COBOL文法書 of V12.2 (B1WD-3442-06Z0, 2020), release notes of V12 for Linux and V13 for Windows, the software description of V13 for Linux (J2UL-S566-01Z0) | reserved words of V10.4 as a list, and those V13 added, if any: the COBOL文法書 of V13 is only on the product CD-ROM (J2UL-S566-01Z0, 3.1; [evidence](../evidence/README.md#netcobol-acu-hitachi-t0009)) |
 
 #### Dialects without versions
 
 Dialects without versions, and what `reference/` has for them (2026-12):
 
-- ILE COBOL: only the Language Reference of IBM i 7.3; COBOL/400 V3R0M5 is the compiler before ILE. Versions need a second release of ILE COBOL.
-- ACUCOBOL-GT: the Reference Manual of 8.1.3 and the release notes of extend 9.0, 9.1, 9.2 with 9.2.1 to 9.2.5, 10.0 with 10.0.1, 10.1 and 10.2 (`reference/acucobol/`). What each version added to the language, by its notes (with their ECN numbers):
+- ILE COBOL: the Language References of IBM i 7.3 and of V6R1 (SC09-2539-06, 2008); COBOL/400 V3R0M5 is the compiler before ILE. ILE COBOL is still one version here: V6R1 is not yet used to mark versions.
+  - Appendix E of V6R1 (p. 637) marks `COMP-5` and `COMPUTATIONAL-5` as not supported; 7.3 marks them as IBM extensions.
+  - "What's New" of 7.3 (pp. 5-7) lists what 7.1, 7.2 and 7.3 added.
+  - V5R3 and V5R4 are on the same IBM server, V7R1 is not ([evidence](../evidence/README.md#versions-and-iso-t0015)).
+- ACUCOBOL-GT: the Reference Manual of 8.1.3 and the release notes of extend 9.0, 9.1, 9.2 with 9.2.1 to 9.2.5, 10.0 with 10.0.1, 10.1 with 10.1.1, and 10.2 with 10.2.1 (`reference/acucobol/`). What each version added to the language, by its notes (with their ECN numbers):
   - 9.0: `DISPLAY ... UPON ENVIRONMENT-VALUE` (ECN-3984; 8.1.3 has only `UPON ENVIRONMENT-NAME`, format 17 of `DISPLAY`); `>>IMP MARGIN-R IS AFTER END OF RECORD` and the option `-Sl` (ECN-3892); continuation lines and complex conditions of `WHEN` in `$XFD` (ECN-3953, ECN-3973); inline `DISPLAY` of .NET components (ECN-3983) and .NET objects (ECN-4031).
   - 9.1: `EXIT PROGRAM` is implied at the end of a program (ECN-4042); `INQUIRE` of the properties of a grid (ECN-4059).
   - 9.2: the properties `FOREGROUND-RGB`, `BACKGROUND-RGB`, `ITEM-COLOR`, `SELECTION-COLOR`, `TRANSPARENT-COLOR` and `SORT-TYPES` (ECN-4218); `LOCK MODE AUTOMATIC WITH LOCK ON RECORD WITH ROLLBACK` is parsed, a fix (ECN-4181); `CALL ... RETURNING` of a non-numeric item, which only RM/COBOL had, is no longer taken (ECN-4204). 9.2.1 to 9.2.5: fixes only.
   - 10.0: `SORT` of a table with a collating sequence (ECN-4279); the properties `AUTOFILL-*` (ECN-4341); the option `-Wu` (ECN-4348). 10.0.1: fixes only.
   - 10.1: the Unicode run time (ECN-4363); nothing in the syntax.
+  - 10.1.1: only ECN-4483 (OEM data, `TRANSLATE-TO-ANSI` again); the rest are fixes. Nothing in the syntax.
   - 10.2: `$` in place of `FUNCTION` (ECN-4489); the functions `INTERVAL-TIMER`, `COUNT-LEADING`, `COUNT-TRAILING` and `TRIM` of a character (ECN-4487, ECN-4490); the properties `ATW-CSS-CLASS` and `ATW-CSS-ID` (ECN-4484).
+  - 10.2.1: ECN-4540 (`RETURN-CODE` and `RETURN-UNSIGNED` kept per thread), ECN-4552, ECN-4560, ECN-4577, ECN-SQL160 and ECN-SQL161. Nothing in the syntax.
 
-  None of these changes a format of the manual of 8.1.3, so each syntax diagram of it (`crates/cobaltite-parser/tests/diagrams/acucobol/`) is of all versions, `versions: 8.1.3-10.2`.
+  None of these changes a format of the manual of 8.1.3, so each syntax diagram of it (`crates/cobaltite-parser/tests/diagrams/acucobol/`) is of all versions, `versions: 8.1.3-10.2`. Tested: `acucobol_10_1_1_and_10_2_1_add_no_syntax_ecn_4483_4540`.
 
   ACUCOBOL-GT is one version here: of what 9.0 to 10.2 added Cobaltite has only `TRIM` of a character, as extend 11.0 has it, so there is nothing for versions to tell apart.
 
-  Not found: the release notes of 10.1.1 and 10.2.1 (www.microfocus.com, dl.microfocus.com and bugzilla.microfocus.com send to a page of HTML, and the Wayback Machine has no copy; 2026-12-17).
+  The release notes of 10.1.1 and 10.2.1 are copies of the Wayback Machine; Appendix C of the documentation of 10.5.1 and 11.0 on docs.rocketsoftware.com lists the same changes ([evidence](../evidence/README.md#versions-and-iso-t0015)).
 - RM/COBOL: the Language Reference of 12 and the supplement of 12.14, whose compiler entries from 12.01 to 12.14 are fixes and change no syntax: 12 is one version here.
   - Since 2026-12-18 `reference/` also has the manuals of earlier versions: the Language Reference, Syntax Summary and User's Guide of 7.5 and 8.0, those of the first edition for 9, the readme of 10.01 for 10, Supplement A for 11, the User's Guide of 12 and the supplements of 12.07 to 12.13.
   - The diagrams are not marked by version yet.
-- Hitachi COBOL2002: three editions of the 拡張仕様編 (3021-3-605-40, -50, -60, for 04-00 to 04-70) and 3020-3-D45-Q0 (01-00 to 03-05) have a history of changes, but `pdftotext` here lacks the Japanese CMaps (poppler-data), so only the Latin words of it come out: `STRING`, `EC-ARGUMENT-FUNCTION`, `DISPLAY-OF` and `NATIONAL-OF` with 04-70, `CONVERT-CODE` with 04-60.
-- NonStop COBOL: one manual (862332-003, 2018).
+- Hitachi COBOL2002 is one version here, 04-70, so it has what every edition before added. Its change histories tie each change to a platform as well as a version, so there are no versions by edition; tests pin that the functions and formats listed below are in 04-70, all but the `STRING` rule of 04-70, which has no format: `hitachi_functions_by_edition_gd450576_gd450588` and `hitachi_syntax_by_edition_gd450576_gd450588`.
+  - Sources: the 拡張仕様編 3021-3-605-40, -50 and -60 (04-00 to 04-70) and 3020-3-D45-Q0 (01-00 to 03-05), with their change histories in Japanese as HTML from itpfdoc.hitachi.co.jp: "変更内容" of each edition, 付録D of -60 (3021-3-605 to -50) and 付録C of D45-Q0 (A0 to P0). The PDFs need poppler-data for the Japanese text; the HTML does not ([evidence](../evidence/README.md#versions-and-iso-t0015)).
+  - Functions: `COUNT-CHAR`, `DISPLAY-OF`, `LENGTH-OF-SUBSTRING`, `NATIONAL-OF` and `SUBSTRING` with surrogates and IVS in 03-05, and UCS-4 on AIX and Linux; the history for Windows says these functions were added ("追加した"), those for AIX and Linux that they were supported ("対応した"). `COUNT-CHAR`, `LENGTH-OF-SUBSTRING` and `SUBSTRING` for Japanese EUC with 04-00. `CONVERT-CODE` on Linux x64 with 04-60.
+  - Syntax: the format of `SPECIAL-NAMES` for the command line (03-00); `ALTERNATE RECORD KEY` of `FILE-CONTROL` and `APPLY FILE-SHARE` of `I-O-CONTROL` (03-01); dynamic-length elementary items and Japanese group items (in the histories of 03-01 for Windows and Linux and of 03-02 for AIX); a syntax rule of `STRING`, for the longer numeric items (04-70), which has no format here: `STRING` is in the 標準仕様編.
+  - The rest are platforms, options and run-time behaviour, such as the option `-FunctionECSup,CodeConvErr`, which keeps `CONVERT-CODE`, `DISPLAY-OF` and `NATIONAL-OF` from raising `EC-ARGUMENT-FUNCTION` on a conversion error (04-70).
+- NonStop COBOL: one manual (862332-003, 2018), and no other release published by HP or HPE was found, so two editions of the reserved words cannot be compared ([evidence](../evidence/README.md#versions-and-iso-t0015)).
+  - 520347-006 (2010) exists only as a copy on a third-party site; it is not used.
+  - HP's own copies of 520347-003 and -004 (Wayback Machine, 2008) are cut short and do not open.
+  - HPE's c02126620 is 862332-001 (2016), the first edition of the manual we have.
 - GnuCOBOL: cobc 3.2 itself, the manual of 3.2-dev, and the `NEWS` of the sources of 3.2 (not in `reference/`), which lists the new syntax of each release since OpenCOBOL 1.0. The reserved words of releases before 3.2 are not there.
 
 #### What strict mode checks of the standard
@@ -417,7 +429,7 @@ Pro\*COBOL adds no words here: its keywords are not refused.
 
 Dialects whose reserved words are not known here (ACUCOBOL-GT, Hitachi) have no such names. Their `INITIALIZE` was looked up instead (2026-12):
 
-- ACUCOBOL-GT 8.1.3 (Reference Manual, INITIALIZE Statement, 6-232) has `WITH FILLER` and `REPLACING`, but neither `ALL TO VALUE` nor `TO DEFAULT`; the release notes of extend 9.0 to 10.2 add nothing to it. So both phrases are foreign to `ACU`, and strict mode warns about `INITIALIZE DEFAULT OF G` there. It is still read as the phrase: without the reserved words of ACUCOBOL-GT (Appendix B of Book 4, which we do not have) `DEFAULT` cannot be a name.
+- ACUCOBOL-GT 8.1.3 (Reference Manual, INITIALIZE Statement, 6-232) has `WITH FILLER` and `REPLACING`, but neither `ALL TO VALUE` nor `TO DEFAULT`; the release notes of extend 9.0 to 10.2 add nothing to it. So both phrases are foreign to `ACU`, and strict mode warns about `INITIALIZE DEFAULT OF G` there. It is still read as the phrase: the grammar does not follow the reserved words of ACUCOBOL-GT yet (Appendix B, which `reference/` has for 8.1.3, 9.2.5, 10.0, 10.0.1 and 10.2), so `DEFAULT` cannot be a name.
 - NonStop COBOL (manual 862332-003 for TNS/E and TNS/X, 2018, INITIALIZE) has only `REPLACING`, so `WITH FILLER`, `ALL TO VALUE` and `TO DEFAULT` are foreign to `TANDEM`; `DEFAULT` is not in `TANDEM.txt` and is a name where the source defines it.
 - For Hitachi we only have the extensions volume of COBOL2002 (言語 拡張仕様編, 3021-3-605-40/50/60 and 3020-3-D45-Q0); the syntax of `INITIALIZE` is in the volume of the standard (標準仕様編), which we do not have. COBOL2002 follows ISO 2002 there, which has all three phrases, so they are kept.
 
