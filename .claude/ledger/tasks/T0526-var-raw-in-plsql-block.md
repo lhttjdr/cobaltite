@@ -10,7 +10,7 @@ progress: 0
 state: planned
 worktree:
 branch:
-depends: T0533 T0535
+depends: T0533 T0535 T0541
 claims: description sql/to_database.rs block binds (~277), Java CobolSql (~6841)
 ---
 
@@ -30,3 +30,4 @@ Source: tasks/T0519-ansi-descriptor-raw-fetch.md and T0516-returning-raw-varraw.
 
 ## Notes for others
 - 2026-12-25 17:17 pm: now depends on T0533/T0535 (same block-bind code in to_database.rs).
+- 2026-12-25 19:43 pm: now also waits for T0541 (RAW/VARRAW binds, Java CobolSql overlap).

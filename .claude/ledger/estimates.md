@@ -565,3 +565,28 @@ Retro: the batch was deferred once (17:17) because 8 tips sat on a pre-266 main 
 | T0015 | – | 20 | – | research, third-party copy dropped on review |
 
 Retro: research branches each needed one return for reference hygiene (missing table links, third-party copy); briefs for research now state "owner-published only, link every saved file from the table it supports". Merge took 665 s, unchanged.
+
+### Batch 269 (2026-12-25 19:40, main 88b4df16d)
+
+| Task | Est h | Actual min | Factor | Note |
+| --- | --- | --- | --- | --- |
+| T0532 | 1.5 | 106 | 1.18 | three review returns (compiled-program test, a doc line reported but not committed) |
+| T0533 | 1 | 45 | 0.75 | one return |
+| T0534 | 1.5 | 11 | 0.12 | |
+| T0535 | 2.5 | 53 | 0.35 | two returns (US7ASCII parity, evidence record) |
+| T0543 | 1.5 | 32 | 0.36 | one return (level texts) |
+| T0038 | – | 50 | – | research |
+
+Retro: review returns dominate (T0532 1.18). Most returns were "a claim or a refusal not pinned at its place" and "reported but not committed". Briefs now ask authors to verify each claimed change with git show --stat before reporting. Merge 711 s with registry conflicts resolved in one pass.
+
+### Batch 270 (2026-12-25 20:20, main 5b64b76ce)
+| Task | Size | Est h | Actual | Note |
+| --- | --- | --- | --- | --- |
+| T0552 | S | 0.8 | 58 min | batch 270 |
+| T0540 | S | 2 | 39 min | batch 270 |
+| T0546 | S | 2 | 25 min | batch 270 |
+| T0539 | S | 2 | 60 min | batch 270 |
+| T0554 | S | 0.5 | 7 min | batch 270 |
+| T0555 | M | 1 | 7 min | batch 270 |
+| T0557 | S | 1 | 14 min | batch 270 |
+Retro: first run red through T0552 (USQ077 changed an old expectation in input.rs the author had not grepped); rerun green in 705 s. Rule kept: authors grep the whole repo for replaced refusal texts. Units 3629, Oracle 126.

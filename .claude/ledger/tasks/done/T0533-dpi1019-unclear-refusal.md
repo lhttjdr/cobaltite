@@ -9,7 +9,7 @@ actual_min: 45
 progress: 100
 started: 2026-12-25 17:18
 updated: 2026-12-25 18:51
-state: review
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0533-bind-sizing
 branch: t0533-bind-sizing
 depends: T0506
@@ -63,3 +63,5 @@ From T0506 (tasks/T0506-db-path-text-bind-cut.md, Notes for others): On the data
 - 2026-12-25 17:58 pm: checked: no other branch uses USQ068/069 (T0523/T0524 did not take them). USQ068 stays with T0535. Needs 30-40 min box, commit order T0533 fix, T0535, T0534.
 - 2026-12-25 18:51 pm: verified 84a8a706d/71ee1c2a6/1ea108ffb; review sent.
 - 2026-12-25 18:54 pm: review PASS; branch waits for T0535 fix (same branch t0533-bind-sizing).
+- 2026-12-25 19:17 pm: 5a9b5b842 verified (evidence en/zh/ja + oracle.rs comment record the 10921/NLS_NCHAR measurement), meeting the reviewer condition; ready-to-merge, in batch 269.
+- 2026-12-25 19:41 pm: merged in batch 269 (main 88b4df16d).

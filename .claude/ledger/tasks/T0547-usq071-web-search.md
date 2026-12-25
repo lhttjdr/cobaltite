@@ -27,3 +27,6 @@ From the T0525 review (tasks/T0525-raw-hex-remaining-paths.md): the USQ071 searc
 ## Result
 
 ## Notes for others
+- 2026-12-25 19:24 pm: add: web search (evidence step 2) for the SQLNAME of an OpenESQL parameter (DESCRIBE BIND VARIABLES FOR, USQ074), from T0546.
+- 2026-12-25 19:31 pm: add: web search for the error code of FETCH on a cursor not open (Pro*COBOL, USQ077), from T0552.
+- 2026-12-25 19:37 pm: add from T0539: browser search for the 5 OpenESQL cursor refusals listed in docs/evidence/sql.md (T0539 section).

@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.5
 actual_min: 106
 progress: 100
-state: ready-to-merge
+state: merged
 updated: 2026-12-25 19:02
 commits: 9fae72380 8df1b0dc7 0d8ca0313 f804d2956
 worktree: ../koopa-rs-t0532-sqlerrd5
@@ -92,3 +92,5 @@ From T0473 (tasks/T0473-sqlerrd1.md, Result item C): SQLERRD(5) should hold the 
 - 2026-12-25 18:56 pm: 0d8ca0313 verified; re-review sent.
 - 2026-12-25 18:57 pm: re-review: test PASS, but the reported T0556 doc line was never committed (verified by git grep); sent back.
 - 2026-12-25 18:58 pm: f804d2956 verified (line in en/zh/ja); reviewer condition met; ready-to-merge.
+- 2026-12-25 19:17 pm: in batch 269.
+- 2026-12-25 19:41 pm: merged in batch 269 (main 88b4df16d).

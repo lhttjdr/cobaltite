@@ -2,7 +2,7 @@
 id: T0038
 title: "MF intrinsic functions of levels 13 to 15"
 owner: manual-researcher
-state: ready-to-merge
+state: merged
 priority: medium
 size:
 estimate_h:
@@ -58,3 +58,5 @@ Searched without list: see the evidence section (engines: Google 429, Bing chall
 - 2026-12-25 19:05 manual-researcher: claims updated to the real paths (docs/evidence.md is now docs/evidence/micro-focus.md + zh/ja; reference/README.md and SHA256SUMS as the brief allowed). docs/todo.md (not claimed) still names the old lead only; the PM may add the RDO table there. The Playwright MCP browser is shared between sessions: another agent navigated it mid-search, so this task used its own headless Chromium.
 - 2026-12-25 19:07 pm: 07e829269 verified (5 files, +83); no list found, 56 stay. Review sent. todo line to be updated by T0555/docs.
 - 2026-12-25 19:08 pm: review PASS; ready-to-merge at 07e829269 (SHA256SUMS append conflict: keep both). todo line 588 date nit left; item stays open (lead: a full CHM / VC 1.0 help jar).
+- 2026-12-25 19:17 pm: in batch 269.
+- 2026-12-25 19:41 pm: merged in batch 269 (main 88b4df16d).
