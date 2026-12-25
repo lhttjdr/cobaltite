@@ -11,7 +11,7 @@ started: 2026-12-25 16:02
 updated: 2026-12-25 17:00
 finished: 2026-12-25 17:00
 commits: [54dbee2d1]
-state: merging
+state: ready-to-merge
 worktree: ../koopa-rs-t0525-raw-hex-paths
 branch: t0525-raw-hex-paths
 depends: T0519
@@ -51,3 +51,4 @@ Commit 54dbee2d1 on t0525-raw-hex-paths.
 - 2026-12-25 17:01 pm: 54dbee2d1 verified; review dispatched.
 - 2026-12-25 17:04 pm: review PASS (54dbee2d1); ready-to-merge. USQ071 web search -> T0547.
 - 2026-12-25 17:17 pm: in batch 267.
+- 2026-12-25 17:18 pm: batch 267 stopped before the test (registry conflicts with e14d504f4, about 45 min needed, box stops 17:47). Next box round, first thing.

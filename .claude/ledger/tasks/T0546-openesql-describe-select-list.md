@@ -27,3 +27,4 @@ From T0529 (tasks/T0529-openesql-describe-odbc.md, Open): DESCRIBE SELECT LIST F
 ## Result
 
 ## Notes for others
+- 2026-12-25 17:21 pm: T0529 ready-to-merge; starts after it merges.

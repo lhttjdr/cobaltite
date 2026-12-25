@@ -6,10 +6,7 @@ your line is gone and `box.sh run 'pgrep -x cargo'` prints nothing. Lines older 
 stale: check with `pgrep` before trusting them.
 
 ## In use
-- T0530 grammar-engineer since 2026-12-25 16:58: ec2.sh t0530-core-keywords (core tests, golden full, semantics+interp, NIST samples, koopa stages)
-- T0536/T0505 grammar-engineer since 2026-12-25 17:08: ec2.sh t0536-mf-grammar-followups (parser dialects+diagrams, golden full, semantics, interp, NIST)
-- T0529 procobol-engineer since 2026-12-25 17:10: ec2.sh t0529-openesql-describe (review fix: check, odbc-test, interp sql, rules, java not_yet)
-- T0532 procobol-engineer since 2026-12-25 17:10: ec2.sh t0532-sqlerrd5 (check, rules, interp sql, java sql, description, oracle-test)
+- T0532 procobol-engineer since 2026-12-25 17:37: ec2.sh t0532-sqlerrd5 (refusal test, full oracle-test.sh)
 
 
 
@@ -87,6 +84,8 @@ stale: check with `pgrep` before trusting them.
 
 
 ## Log
+- 2026-12-25 17:42 T0533 procobol-engineer used ~17 min (T0533 352b39fdf: check --workspace --tests 0 warnings, description+cli --features oracle check 0 warnings, oracle-test.sh a_text_ 3 cli + 2 description ok, java sql 218/218, rules manual_pages 3/3; T0535 measurement run; box went down during the last check; target/tmp not removed)
+- 2026-12-25 17:21 T0529 procobol-engineer used ~11 min (review fixes 4a7f3c5bf: check 0 warnings, odbc-test, interp sql 191, java sql 219, rules; target/tmp removed; box left up for others)
 - 2026-12-25 17:07 T0528 runtime-engineer used ~9 min (review fixes bd75d6182: check 0 warnings, runtime --lib 148/148, interp micro_focus_3_2_files 6/6 + mf_run_time_directives 9/9 + micro_focus 2/2, rules unspecified+manual_pages+docs_contents 21+3+3, java unspecified 2/2 after regeneration, cli compile 1/1; target/tmp removed; box left up)
 - 2026-12-25 16:53 T0527/T0528 runtime-engineer used ~20 min (T0527 93e3329a7: check --workspace --tests 0 warnings, runtime --lib 147/147, interp micro_focus_3_2_files 6/6 + mf_run_time_directives 9/9, java micro_focus 2/2, rules manual_pages 3/3, cli compile 1/1; T0528 bf22bc4ce: check 0 warnings, runtime configuration:: 11/11, interp micro_focus 2/2, rules unspecified+manual_pages+docs_contents 21+3+3, java unspecified 2/2 after COBALTITE_WRITE_UNSPECIFIED=1; target/tmp and target/release removed; box left up for the PM)
 - 2026-12-25 17:18 merge agent batch 266 (merge-1225o: T0506 12c837864, T0522 d6dde855c) used ~21 min: green first run; T0506 vs main: unspecified-behaviour en/zh/ja (USQ063-065 kept + new USQ056 text), compat zh/ja (T0516/T0519 RAW line + T0506 sentence); T0522: Unspecified.java, inventory, table, evidence sql.md union; unspecified_sql.rs 42 points, SQL 23 (both sides had written 22), last USQ067, exclusion list union, fn union checked with comm; status line 313 points / USQ 42; inventory 553 rows, area tasks 63 (+T0522), unknown 503, USQ row 65/61/51; Unspecified.java regenerated: unchanged. fm4: check 0 warnings x3, 260 binaries 3560/0, golden full 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 68+13+0+23+8=112 merge slot (wait 0 s), mq 13+8=21; total 665 s; main e14d504f4 pushed (last commit doc-only recount after the test); worktree, branch, w/merge-1225o, w/t0506-text-bind-cut, w/t0522-after-release removed (disk 76%); merge-warm kept; box left up
@@ -671,3 +670,8 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-25 14:10 pm: round 11:09-14:06 (3h cap), est ~4 USD; batches 259+260 merged. TODO next start: rm -rf ~/standard-85/w/merge-20261225i, t0455-plsql-char-bytes, t0501-raw-fetch-varraw, t0500-ansi-dynamic-length-order.
 - 2026-12-25 14:46 pm: user approved a box round (1.5-2 h); start 14:47.
 - 2026-12-25 15:24 T0520 procobol-engineer used ~30 min (guard test old/new, check cli --features oracle 0 warnings, race loop 160 runs on the task slot, oracle-test.sh: description 66, mq 13, cli oracle 20/20; target/tmp removed; box left up for others)
+- 2026-12-25 17:18 T0536/T0505 grammar-engineer used ~20 min (afe469a4f and d78273309: check 0 warnings, parser dialects/diagrams/issues, rules manual_pages, semantics+interp 64 binaries, NIST samples 5/5, golden full 3/3; target/tmp removed; box left up)
+- 2026-12-25 17:18 pm: batch 267 deferred to next round (needs ~45 min window).
+- 2026-12-25 17:32 T0505 grammar-engineer used ~10 min (review fix b744c8766: check 0 warnings, semantics+interp 64, dialects 165, issues 70, manual_pages 3, NIST 5/5, golden full 3/3; target/tmp removed; box left up)
+- 2026-12-25 17:42 pm: box went down 17:41; t0533-bind-sizing target/tmp not cleaned (do at next up).
+- 2026-12-25 17:45 pm: round 14:47-17:44 ended (auto-stop at the 3 h cap); about 3.4 USD. Batch 266 merged.

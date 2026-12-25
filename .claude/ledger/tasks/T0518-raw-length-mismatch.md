@@ -9,7 +9,7 @@ actual_min: 62
 progress: 100
 commits: [e4350bdad, 87b90a963]
 updated: 2026-12-25 17:11
-state: merging
+state: ready-to-merge
 worktree: ../koopa-rs-t0518-raw-length
 branch: t0518-raw-length
 depends: T0501
@@ -54,3 +54,4 @@ Source: tasks/T0501-raw-fetch-into-varraw.md (Result, Open). Done: per the code 
 - 2026-12-25 17:10 pm: 87b90a963 verified (clean); re-review sent.
 - 2026-12-25 17:11 pm: re-review PASS; ready-to-merge. Nit: stray space before comma in docs/using/input/sql.md (fix in a later touch).
 - 2026-12-25 17:17 pm: in batch 267.
+- 2026-12-25 17:18 pm: batch 267 stopped before the test (registry conflicts with e14d504f4, about 45 min needed, box stops 17:47). Next box round, first thing.

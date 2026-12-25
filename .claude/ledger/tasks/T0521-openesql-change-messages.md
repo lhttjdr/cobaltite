@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.5
 actual_min: 11
 progress: 100
-state: review
+state: ready-to-merge
 commits: [0d1ee020d]
 finished: 2026-12-25 16:33
 worktree: ../koopa-rs-t0529-openesql-describe
@@ -48,3 +48,4 @@ Commit 0d1ee020d on t0529-openesql-describe. (1) Changes::WroteOrLocked: a Postg
 - 2026-12-25 16:21 pm: dispatched with T0529 (same to_odbc.rs), same agent and branch, first.
 - 2026-12-25 17:04 pm: 0d1ee020d/47735711e verified; review dispatched. DESCRIBE SELECT LIST/BIND VARIABLES lowering -> T0546.
 - 2026-12-25 17:06 pm: review PASS (0d1ee020d); merges with T0529 (same branch).
+- 2026-12-25 17:21 pm: re-review PASS; ready-to-merge (t0529-openesql-describe 4a7f3c5bf).

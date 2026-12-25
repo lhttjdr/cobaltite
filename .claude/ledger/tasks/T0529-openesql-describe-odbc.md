@@ -5,11 +5,11 @@ owner: procobol-engineer
 priority: high
 size: M
 estimate_h: 3
-actual_min: 30
+actual_min: 46
 progress: 100
-state: fix
-commits: [47735711e]
-finished: 2026-12-25 17:03
+state: ready-to-merge
+commits: [47735711e, 4a7f3c5bf]
+finished: 2026-12-25 17:21
 worktree: ../koopa-rs-t0529-openesql-describe
 branch: t0529-openesql-describe
 depends: T0510
@@ -23,6 +23,8 @@ Valid OpenESQL programs that DESCRIBE a prepared statement, PREPARE ... INTO, or
 ## Time
 - 2026-12-25 16:33 → 17:03 procobol-engineer (30 min)
 - 2026-12-25 17:05 → 17:25 reviewer (20 min, review of T0521+T0529)
+- 2026-12-25 17:30 → 17:36 reviewer (6 min, re-review)
+- 2026-12-25 17:05 → 17:21 procobol-engineer (16 min, review fixes)
 
 ## Log
 
@@ -39,9 +41,15 @@ Valid OpenESQL programs that DESCRIBE a prepared statement, PREPARE ... INTO, or
   Doubt: options.rs Behavior(ansi) sets describe_dt_char = Some(false) for BEHAVIOR=ANSI, so `DESCRIBEDTCHAR` followed by `BEHAVIOR=ANSI` gives records; GUID-158F8CE2 only says OPTIMIZED sets DESCRIBEDTCHAR ("leave" the default for others), so ANSI should probably not override an explicit DESCRIBEDTCHAR. PREPARE INTO runs SQLPrepare before USQ074/USQ075 can refuse (no data effect; acceptable).
   Checked OK: USQ074/USQ075 literal decides, place tests at default and unguaranteed, registry incl. measured; refusals before the SQLDA is written; DESCRIBE of an unprepared name unreachable (internal message); Java NOT_YET x3 with T0514; page IDs in tests; T0521: commit_allowed before the driver on written, EXECUTE IMMEDIATE and EXECUTE paths, tested; WroteOrLocked only when the statements said Maybe; TEMPORARY excluded; docs en/zh/ja present.
 
+- 2026-12-25 17:21 procobol-engineer: review fixes, commit 4a7f3c5bf. (1) sql.rs describe writes the bytes [p, s] of 484/485 from precision_scale or the answer length on every path; Java CobolSql describe/usingDescriptor ported the same (write the bytes; read precision/scale from the two bytes). Test describe_with_a_comp5_sqlda_hrdbrhesql18: COMP-5 SQLDA under MF rules (SQLLEN shows 519, row right) and default rules (1794), plus a program setting the bytes itself (EXECUTE USING DESCRIPTOR value 1.50); passes in Java too (cross-check, not NOT_YET). (2) Place tests through ODBC: VARCHAR(12) with SQL(DESCRIBEVARCHAR49) -> 449/12, DESCRIBEVARCHARPICX -> 453/12, both -> last wins 453 (psqlODBC Unicode gives SQL_VARCHAR for VARCHAR, so the directive path is reached; no point noticed). (3) Doubt accepted: describe_dt_given; an explicit DESCRIBEDTCHAR/DTREC is not changed by BEHAVIOR (GUID-158F8CE2 only OPTIMIZED sets DTCHAR; GUID-D9FDAD96 DTREC overrides): tests DESCRIBEDTCHAR+BEHAVIOR=ANSI -> 385/10, DESCRIBEDTREC+BEHAVIOR=OPTIMIZED -> 387/6. Docs openesql en/zh/ja. EC2: check --workspace --tests 0 warnings; odbc-test description 12/12, interp 23/23; interp sql 191/191; java sql 219/219; rules lib 79/79, manual_pages 3/3. progress 100.
+
+- 2026-12-25 17:36 reviewer: re-review of 4a7f3c5bf (47735711e unchanged) -> PASS. (1) describe writes [p, s] for 484/485 from precision_scale or the answer length (Rust precedence of & over == is right; Java parenthesized), in_sqlda reads the bytes in Rust and Java; describe_with_a_comp5_sqlda_hrdbrhesql18 covers MF little-endian (519) and default big-endian (1794) round trips and a program setting the bytes, run by the Java cross-check. (2) DESCRIBEVARCHAR49 -> 449, DESCRIBEVARCHARPICX -> 453, both -> last wins, through ODBC. (3) describe_dt_given keeps an explicit DESCRIBEDTCHAR/DTREC against a later BEHAVIOR or UNOPTIMIZED, tested both ways. (4) openesql.md en/zh/ja agree, CJK spacing ok.
+
 ## Result
-Commit 47735711e on t0529-openesql-describe (after T0521 0d1ee020d). DESCRIBE and PREPARE INTO through ODBC fill the SQLDA from SQLDescribeCol: TINYINT/SMALLINT/INTEGER 502/500/496 len 1/2/4; NUMERIC/DECIMAL 484 with precision, scale in SQLLEN bytes 1, 2; CHAR 452; VARCHAR 452 (DESCRIBEVARCHARPICX) or 448 (DESCRIBEVARCHAR49); dates/times 386/390/394 (DESCRIBEDTREC, BEHAVIOR=ANSI/UNOPTIMIZED) or 384/388/392 (DESCRIBEDTCHAR, BEHAVIOR=OPTIMIZED/MAINFRAME); odd SQLTYPE when nullable; SQLNAME, or the position for an unnamed column. FETCH/EXECUTE/OPEN USING DESCRIPTOR and FETCH INTO DESCRIPTOR run through ODBC. Points: USQ074 (open SQLTYPE/SQLLEN: BIGINT, date/time SQLLEN, float, long, W types, unknown nullability; unguaranteed by-name) and USQ075 (date/time default; unguaranteed records), both tested at default and unguaranteed at the place (describe_through_odbc_usq074_usq075), registry test dynamic_sql_of_openesql_...; not yet at every level: binary/other ODBC types, SQLLEN overflow, precision > 255 (same test). Tests: describe_through_odbc_hrdbrhesql0c, describe_through_odbc_usq074_usq075, unit sqlvars_of_odbc_types_hrdbrhesql18; what_open_esql_still_refuses +2 (SELECT LIST FOR / BIND VARIABLES FOR refused at lowering). Java: ODBC kinds refused before running; 2 new tests in NOT_YET (T0514). Docs en/zh/ja: using/input/openesql.md, unspecified-behaviour.md (313 points, USQ 42, rows, sections, inventory 553), evidence/sql.md, dialects/compatibility/README.md note 19, todo.md item narrowed; unspecified-inventory.tsv +2. Open: DESCRIBE SELECT LIST FOR and BIND VARIABLES FOR of OpenESQL are refused by cobaltite-ir lowering (valid per HRDBRHESQL0C; follow-up needed, high: valid MF code refused); DESCRIBEVARCHAR49 effect only unit-tested (psqlODBC Unicode gives W types); BKDBDBDATAS019-022 fetched to scratch, not added to reference/ (SHA256SUMS). Merge note: registry counts (USQ 40->42, 311->313, inventory 551->553) collide with other tasks adding USQ points: take the union, regenerate Unspecified.java.
+Commit 47735711e on t0529-openesql-describe (after T0521 0d1ee020d). DESCRIBE and PREPARE INTO through ODBC fill the SQLDA from SQLDescribeCol: TINYINT/SMALLINT/INTEGER 502/500/496 len 1/2/4; NUMERIC/DECIMAL 484 with precision, scale in SQLLEN bytes 1, 2; CHAR 452; VARCHAR 452 (DESCRIBEVARCHARPICX) or 448 (DESCRIBEVARCHAR49); dates/times 386/390/394 (DESCRIBEDTREC, BEHAVIOR=ANSI/UNOPTIMIZED) or 384/388/392 (DESCRIBEDTCHAR, BEHAVIOR=OPTIMIZED/MAINFRAME); odd SQLTYPE when nullable; SQLNAME, or the position for an unnamed column. FETCH/EXECUTE/OPEN USING DESCRIPTOR and FETCH INTO DESCRIPTOR run through ODBC. Points: USQ074 (open SQLTYPE/SQLLEN: BIGINT, date/time SQLLEN, float, long, W types, unknown nullability; unguaranteed by-name) and USQ075 (date/time default; unguaranteed records), both tested at default and unguaranteed at the place (describe_through_odbc_usq074_usq075), registry test dynamic_sql_of_openesql_...; not yet at every level: binary/other ODBC types, SQLLEN overflow, precision > 255 (same test). Tests: describe_through_odbc_hrdbrhesql0c, describe_through_odbc_usq074_usq075, unit sqlvars_of_odbc_types_hrdbrhesql18; what_open_esql_still_refuses +2 (SELECT LIST FOR / BIND VARIABLES FOR refused at lowering). Java: ODBC kinds refused before running; 2 new tests in NOT_YET (T0514). Docs en/zh/ja: using/input/openesql.md, unspecified-behaviour.md (313 points, USQ 42, rows, sections, inventory 553), evidence/sql.md, dialects/compatibility/README.md note 19, todo.md item narrowed; unspecified-inventory.tsv +2. Open: DESCRIBE SELECT LIST FOR and BIND VARIABLES FOR of OpenESQL are refused by cobaltite-ir lowering (valid per HRDBRHESQL0C; follow-up needed, high: valid MF code refused); DESCRIBEVARCHAR49/PICX place-tested through ODBC (review fix 4a7f3c5bf); DECIMAL SQLLEN written as bytes on every path, COMP-5 SQLDA tested, Java same; explicit DESCRIBEDT* wins over BEHAVIOR; BKDBDBDATAS019-022 fetched to scratch, not added to reference/ (SHA256SUMS). Merge note: registry counts (USQ 40->42, 311->313, inventory 551->553) collide with other tasks adding USQ points: take the union, regenerate Unspecified.java.
 ## Notes for others
 - 2026-12-25 16:21 pm: dispatched after batch 264 (main c15f90841).
 - 2026-12-25 17:04 pm: 0d1ee020d/47735711e verified; review dispatched. DESCRIBE SELECT LIST/BIND VARIABLES lowering -> T0546.
 - 2026-12-25 17:06 pm: review 2 must-fix (COMP-5 SQLLEN p/s swap regression; DESCRIBEVARCHAR49/PICX place test). Sent back.
+- 2026-12-25 17:20 pm: 47735711e/4a7f3c5bf verified; re-review sent.
+- 2026-12-25 17:21 pm: re-review PASS; ready-to-merge (t0529-openesql-describe 4a7f3c5bf).
