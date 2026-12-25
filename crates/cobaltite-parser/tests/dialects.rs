@@ -561,12 +561,12 @@ fn micro_focus_words_which_are_no_phrases_after_with_hrlhlhpdf80d() {
     assert_eq!(objections(&source, "ACU"), [""; 0]);
 }
 
-/// [MF] T0619: the tables reserve NEW, DECIMAL, CREATE, DECLARE, RAISE, END-TRY, END-SYNC and
-/// CONDITION-VALUE for managed COBOL alone (column MGD of HRLHLHARES01U005 of 2.3 Update 2 to 11.0,
-/// whose directive is JVMGEN, on .NET ILGEN or DOTNET; column NET, of ILGEN, up to 2.3), and CONSTANT,
+/// [MF] T0619: the tables reserve NEW, DECIMAL, RAISE, END-TRY and CONDITION-VALUE, and from 2.3 Update 1 on
+/// CREATE, DECLARE and END-SYNC, for managed COBOL alone (column MGD of HRLHLHARES01U005 from 2.3 Update 1
+/// on, whose directive is JVMGEN, on .NET ILGEN or DOTNET; column NET, of ILGEN, before), and CONSTANT,
 /// EXCEPTION-OBJECT, RAISE and BIT with ISO2002 (column I2), but for the levels which reserve some of
-/// them always; AWAIT is in none. The three directives are off by default and only for the command
-/// line (HRCDRHCDIRCR, HRCDRHCDIRBL, GUID-A042F670 of 2.3 Update 2), so a source does not say which it
+/// them always; AWAIT is in none. ILGEN and DOTNET are for .NET COBOL only, JVMGEN is off by default, and none is
+/// allowed in $SET (HRCDRHCDIRCR, HRCDRHCDIRBL, GUID-A042F670 of 2.3 Update 2), so a source does not say which it
 /// is. But "extra reserved words needed by features outside ANS X3.23-1985 are reserved only when the
 /// appropriate dialect-control directive is present" (HRLHLHNOTN of 2.1): a source which defines an
 /// item of the name is native, and has it as a name everywhere.
@@ -603,6 +603,24 @@ fn micro_focus_managed_words_are_names_in_native_code_hrlhlhares01u005() {
         let tree = r.tree.unwrap();
         assert_eq!((count(&tree, "openStatement"), count(&tree, "setStatement"), count(&tree, "closeStatement")), (1, 2, 1), "{version}");
         assert_eq!((count(&tree, "creation"), count(&tree, "createStatement")), (0, 0), "{version}");
+        // A paragraph alone does so too, after the end of a line and after a comment: DECIMAL is then a name, of a
+        // type in the entry of D, and not the keyword.
+        for (format, margin, end) in [
+            (SourceFormat::FIXED, "       ", ""),
+            (SourceFormat::FIXED, "       ", " *> The end."),
+            (SourceFormat::FREE, "", ""),
+            (SourceFormat::FREE, "", " *> The end."),
+        ] {
+            let lines = [
+                "IDENTIFICATION DIVISION.", "PROGRAM-ID. P.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01  D DECIMAL.",
+                "PROCEDURE DIVISION.", "MAIN.", &format!("    STOP RUN.{end}"), "DECIMAL.", "    EXIT.",
+            ]
+            .map(|line| format!("{margin}{line}\n"))
+            .concat();
+            let r = CobolParser::new(ParserConfig { format, dialect: d, strict: d, ..Default::default() }).unwrap().parse_string(&lines);
+            assert!(r.valid, "{version} {format:?} {end}: {:?}", r.errors);
+            assert_eq!(count(&r.tree.unwrap(), "typedefName"), 1, "{version} {format:?} {end}");
+        }
     }
 }
 
@@ -628,10 +646,12 @@ fn micro_focus_managed_words_as_keywords_hrlhlhares01u005() {
         "TRY SET O TO NEW System.Object() CREATE L CATCH RAISE END-TRY. SYNC O DISPLAY D END-SYNC.\n\
          EXEC SQL SELECT DECIMAL (A) INTO :N FROM T END-EXEC.\nRAISE. STOP RUN.",
     );
-    // The unknown nodes which hold text: an empty one stands after each SET.
-    fn skipped(tree: &Rc<Tree>) -> usize {
-        usize::from(tree.name() == Some("unknown") && !tree.children().is_empty()) + tree.children().iter().map(skipped).sum::<usize>()
-    }
+    // The last part of the name of a type is no paragraph (T0619: System.Decimal, BKDBDBDTYPS014 of 7.0), so
+    // the type of D stays the keyword: in a native source, where DECIMAL is a name, it is a typedefName.
+    let type_at_the_end = program(
+        "01 D DECIMAL. 01 E TYPE System.Decimal.",
+        "DECLARE F AS TYPE System.Decimal.\nTRY SET E TO D CATCH DISPLAY D END-TRY.\nSTOP RUN.",
+    );
     // Each statement of managed code after a SET, which is no part of the SET (CREATE: GUID-057A5A55; DECLARE:
     // GUID-F772A985; SYNC: GUID-B920BABB; TRY: HRLHLHPDFC0H).
     let after_set = program(
@@ -650,6 +670,10 @@ fn micro_focus_managed_words_as_keywords_hrlhlhares01u005() {
             let counts = ["setStatement", "createStatement", "declareStatement", "syncStatement", "tryStatement"].map(|rule| count(&tree, rule));
             assert_eq!(counts, [4, 1, 1, 1, 1], "{version}");
             assert_eq!(skipped(&tree), 0, "{version}");
+            let (tree, warnings) = parse(d, &type_at_the_end);
+            assert_eq!(warnings, [""; 0], "{version}");
+            assert_eq!((count(&tree, "declareStatement"), count(&tree, "tryStatement"), skipped(&tree)), (1, 1, 0), "{version}");
+            assert_eq!(count(&tree, "typedefName"), 0, "{version}");
         }
         for directive in ["ILGEN", "JVMGEN", "DOTNET"] {
             let d = managed(version, directive);
@@ -662,10 +686,126 @@ fn micro_focus_managed_words_as_keywords_hrlhlhares01u005() {
             assert_eq!(managed(version, &format!("{directive} DIALECT\"MF\"")).reserves("NEW"), Some(true), "{version} {directive}");
             assert_eq!(managed(version, &format!("{directive} NO{directive}")).reserves("NEW"), Some(false), "{version} {directive}");
         }
-        assert_eq!(managed(version, "JVMGEN NOILGEN NODOTNET").reserves("NEW"), Some(true), "{version}");
-        assert_eq!(managed(version, "ILGEN NOJVMGEN").reserves("NEW"), Some(true), "{version}");
+        // Each switch is its own: ILGEN sets DOTNET (HRCDRHCDIRBL of 2.3 Update 2).
+        for (directives, reserved) in [
+            ("JVMGEN NOILGEN NODOTNET", true),
+            ("JVMGEN ILGEN NOILGEN", true),
+            ("ILGEN NOJVMGEN", true),
+            ("DOTNET NOILGEN", true),
+            ("ILGEN NODOTNET", false),
+            ("DOTNET ILGEN NODOTNET", false),
+        ] {
+            assert_eq!(managed(version, directives).reserves("NEW"), Some(reserved), "{version} {directives}");
+        }
         assert_eq!(managed(version, "ISO2002").reserves("EXCEPTION-OBJECT"), Some(true), "{version}");
     }
+    // With a directive of managed code an item does not make the source native: CONSTANT, which 2.3 Update 2 does not
+    // reserve, stays the clause of a field too (level 17; Cumulative Changes 12.0, p. 88).
+    let constant = program("01 CONSTANT PIC X. 01 C PIC X CONSTANT VALUE 'A'.", "STOP RUN.");
+    let (tree, warnings) = parse(managed("MF:2.3U2", "JVMGEN"), &constant);
+    assert_eq!((warnings, skipped(&tree)), (Vec::new(), 0));
+}
+
+/// [MF] T0619: the words which ILGEN, DOTNET and JVMGEN reserve, by the table of each product: column NET of Server
+/// Express 4.0 SP1 and SP2 and Net Express 5.0 (lhares01) and of 2.1 to 2.3, column MGD of 2.3 Update 1, 4.0 and 6.0
+/// (HRLHLHARES01U005) and of the English tables from 10.0 on.
+#[test]
+fn micro_focus_managed_words_of_each_version_hrlhlhares01u005() {
+    let managed = |version: &str, directive: &str| {
+        let directives = Directives { outside: vec![directive.to_string()], ..Default::default() };
+        Dialect::from_name(version).unwrap().with_outside(&directives).unwrap()
+    };
+    for (word, first, before, last) in [
+        ("RAISE", "MF:SX4.0SP1", Some("MF:NE4.0"), "MF:12.0"),
+        ("ENUM-ID", "MF:SX4.0SP2", Some("MF:SX4.0SP1"), "MF:12.0"),
+        ("DECIMAL", "MF:NE5.0", Some("MF:SX4.0SP2"), "MF:12.0"),
+        ("CREATE", "MF:2.3U1", Some("MF:2.3"), "MF:12.0"),
+        ("LIST", "MF:2.3U1", Some("MF:2.2U2"), "MF:12.0"),
+        ("PARENT", "MF:2.3U1", Some("MF:2.3"), "MF:5.0"),
+        ("BYTE", "MF:4.0", Some("MF:3.0"), "MF:12.0"),
+        ("ATTACH", "MF:6.0", Some("MF:5.0"), "MF:12.0"),
+        ("NULLABLE", "MF:6.0", Some("MF:5.0"), "MF:12.0"),
+        ("PARENT", "MF:2.3U2", None, "MF:4.0"),
+    ] {
+        for directive in ["ILGEN", "DOTNET", "JVMGEN"] {
+            assert_eq!(managed(first, directive).reserves(word), Some(true), "{first} {directive} {word}");
+            assert_eq!(managed(last, directive).reserves(word), Some(true), "{last} {directive} {word}");
+            if let Some(before) = before {
+                assert_eq!(managed(before, directive).reserves(word), Some(false), "{before} {directive} {word}");
+            }
+        }
+        assert_eq!(Dialect::from_name(first).unwrap().reserves(word), Some(false), "{first} {word}");
+    }
+    assert_eq!(managed("MF:6.0", "JVMGEN").reserves("PARENT"), Some(false));
+    // CONSTANT, at level 21 for every program too.
+    assert_eq!(managed("MF:10.0", "MF\"20\"").reserves("CONSTANT"), Some(false));
+    assert_eq!(managed("MF:10.0", "MF\"20\" JVMGEN").reserves("CONSTANT"), Some(true));
+    assert_eq!(managed("MF:9.0", "JVMGEN").reserves("CONSTANT"), Some(false));
+    // The message at the item.
+    let warnings = |version: &str, directive: &str, word: &str| {
+        let d = Some(managed(version, directive));
+        let config = ParserConfig { format: SourceFormat::FREE, dialect: d, strict: d, ..Default::default() };
+        let r = CobolParser::new(config).unwrap().parse_string(&program(&format!("01 {word} PIC X."), "STOP RUN."));
+        assert!(r.valid, "{version} {word}: {:?}", r.errors);
+        r.warnings.iter().map(|w| w.text.clone()).collect::<Vec<_>>()
+    };
+    assert_eq!(warnings("MF:2.3", "ILGEN", "LIST"), [""; 0]);
+    assert_eq!(warnings("MF:2.3U2", "JVMGEN", "BYTE"), [""; 0]);
+    let parent = warnings("MF:2.3U2", "JVMGEN", "PARENT");
+    assert!(parent.len() == 1 && parent[0].starts_with("PARENT is a reserved word of ") && parent[0].ends_with(" with JVMGEN."), "{parent:?}");
+}
+
+/// How many unknown nodes hold text: an empty one stands after each SET.
+fn skipped(tree: &Rc<Tree>) -> usize {
+    usize::from(tree.name() == Some("unknown") && !tree.children().is_empty()) + tree.children().iter().map(skipped).sum::<usize>()
+}
+
+/// T0619: what follows a statement may start with a word which is not reserved (somethingFollowingAStatement).
+/// In a dialect without that statement, an item or a paragraph of the name is what SET, CALL, ACCEPT and GO TO
+/// take: CREATE L is a statement of Micro Focus only (GUID-057A5A55).
+#[test]
+fn words_of_statements_after_set_call_accept_and_go_to_guid_057a5a55() {
+    let parse = |dialect: &str, source: &str| {
+        let d = Dialect::from_name(dialect);
+        let r = CobolParser::new(ParserConfig { format: SourceFormat::FREE, dialect: d, strict: d, ..Default::default() }).unwrap().parse_string(source);
+        assert!(r.valid, "{dialect}: {:?} in {source}", r.errors);
+        r.tree.unwrap()
+    };
+    let items = program(
+        "01 CREATE PIC 9. 01 L PIC 9. 01 T. 05 E PIC 9 OCCURS 5 INDEXED BY I.",
+        "ACCEPT CREATE. ACCEPT CREATE DISPLAY L. CALL \"Q\" USING CREATE L. CALL \"Q\" USING L CREATE DISPLAY L.\n\
+         SET I TO CREATE. SET I TO CREATE DISPLAY L. STOP RUN.",
+    );
+    let paragraph = program(
+        "01 L PIC 9.",
+        "IF L = 1 GO TO CREATE ELSE DISPLAY L END-IF. IF L = 2 GO TO CREATE. GO TO CREATE.\nCREATE.\nDISPLAY L. STOP RUN.",
+    );
+    for dialect in ["IBM", "ILE", "GC", "RM", "FUJITSU", "TANDEM", "ISO:2014", "MF:2.3U2"] {
+        let tree = parse(dialect, &items);
+        let counts = ["acceptStatement", "callStatement", "setStatement", "displayStatement", "createStatement"].map(|rule| count(&tree, rule));
+        assert_eq!((counts, skipped(&tree), skipped_statement(&tree)), ([2, 2, 2, 3, 0], 0, false), "{dialect}");
+        assert_eq!(names(&tree, "CREATE"), 7, "{dialect}");
+        let tree = parse(dialect, &paragraph);
+        let counts = ["goToStatement", "displayStatement", "createStatement"].map(|rule| count(&tree, rule));
+        assert_eq!((counts, skipped(&tree), skipped_statement(&tree)), ([3, 2, 0], 0, false), "{dialect}");
+    }
+    // [Fujitsu] Its TRY (12.8.3.14, p. 656 of V12.2) after the same statements.
+    let source = program(
+        "01 L PIC 9. 01 T. 05 E PIC 9 OCCURS 5 INDEXED BY I.",
+        "SET I TO 1 TRY DISPLAY L CATCH DISPLAY L END-TRY. CALL \"Q\" USING L TRY DISPLAY L CATCH DISPLAY L END-TRY.\n\
+         ACCEPT L TRY DISPLAY L CATCH DISPLAY L END-TRY. STOP RUN.",
+    );
+    let tree = parse("FUJITSU", &source);
+    let counts = ["setStatement", "callStatement", "acceptStatement", "tryStatement"].map(|rule| count(&tree, rule));
+    assert_eq!((counts, skipped(&tree), skipped_statement(&tree)), ([1, 1, 1, 3], 0, false));
+    // [MF] CREATE after CALL and ACCEPT.
+    let source = program(
+        "01 N PIC 9. 01 O TYPE System.Object. 01 L LIST[TYPE System.String].",
+        "CALL \"Q\" USING N CREATE L. ACCEPT N CREATE L. SET O TO NULL CREATE L. STOP RUN.",
+    );
+    let tree = parse("MF:2.3U2", &source);
+    let counts = ["callStatement", "acceptStatement", "setStatement", "createStatement"].map(|rule| count(&tree, rule));
+    assert_eq!((counts, skipped(&tree), skipped_statement(&tree)), ([1, 1, 1, 3], 0, false));
 }
 
 /// T0564: as Micro Focus, NetCOBOL and ILE COBOL have the phrases of the screen only after WITH:
