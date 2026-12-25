@@ -141,7 +141,7 @@
 - RM/COBOL：12 的 Language Reference 和 12.14 的补充；补充中 12.01 到 12.14 的编译器条目都是修正，不改变语法，所以这里 12 是一个版本。
   - 从 2026-12-18 起，`reference/` 里也有更早版本的手册：7.5 和 8.0 的 Language Reference、Syntax Summary 和 User's Guide，9 的第一版，10 的 10.01 readme，11 的 Supplement A，以及 12 的 User's Guide 和 12.07 到 12.13 的补充。
   - 语法图还没有按版本标记。
-- Hitachi COBOL2002 在这里只有一个版本 04-70，所以它有之前每个版次增加的内容。它的变更历史把每项变更同时绑定到平台和版本，所以没有按版次区分的版本；测试固定了历史中增加的函数和格式都在 04-70 中：`hitachi_functions_by_edition_gd450576_gd450588` 和 `hitachi_syntax_by_edition_gd450576_gd450588`。
+- Hitachi COBOL2002 在这里只有一个版本 04-70，所以它有之前每个版次增加的内容。它的变更历史把每项变更同时绑定到平台和版本，所以没有按版次区分的版本；测试固定了下面列出的函数和格式都在 04-70 中（04-70 的 `STRING` 规则没有格式，除外）：`hitachi_functions_by_edition_gd450576_gd450588` 和 `hitachi_syntax_by_edition_gd450576_gd450588`。
   - 来源：拡張仕様編 3021-3-605-40、-50 和 -60（04-00 到 04-70）以及 3020-3-D45-Q0（01-00 到 03-05），连同 itpfdoc.hitachi.co.jp 上 HTML 形式的日文变更历史：各版次的「変更内容」，-60 的付録D（3021-3-605 到 -50）和 D45-Q0 的付録C（A0 到 P0）。PDF 要有 poppler-data 才能取出日文，HTML 不需要（[证据](../evidence/README.md#versions-and-iso-t0015)）。
   - 函数：03-05 中 `COUNT-CHAR`、`DISPLAY-OF`、`LENGTH-OF-SUBSTRING`、`NATIONAL-OF` 和 `SUBSTRING` 支持代理对和 IVS，AIX 和 Linux 上还支持 UCS-4；Windows 的历史说这些函数是新增的（「追加した」），AIX 和 Linux 的说是开始支持（「対応した」）。04-00 中 `COUNT-CHAR`、`LENGTH-OF-SUBSTRING` 和 `SUBSTRING` 支持日文 EUC。04-60 中 Linux x64 上有了 `CONVERT-CODE`。
   - 语法：命令行用的 `SPECIAL-NAMES` 格式（03-00）；`FILE-CONTROL` 的 `ALTERNATE RECORD KEY` 和 `I-O-CONTROL` 的 `APPLY FILE-SHARE`（03-01）；动态长度基本项和日文组项（见 Windows 和 Linux 的 03-01、AIX 的 03-02 的历史）；`STRING` 的一条语法规则，为了更长的数字项（04-70），这里没有它的格式：`STRING` 在標準仕様編中。

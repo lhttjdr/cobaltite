@@ -1943,8 +1943,10 @@ fn acucobol_10_1_1_and_10_2_1_add_no_syntax_ecn_4483_4540() {
 /// those after every change of the editions before. The formats which the change histories name as
 /// added or changed are in its lists, of 04-70, with a spec (which diagrams_of_hitachi parses):
 /// 付録C of 3020-3-D45-Q0 (GD450576.HTM): the SPECIAL-NAMES of the access to the command line with
-/// 03-00 (3020-3-D45-G0), the ALTERNATE RECORD KEY of FILE-CONTROL and APPLY FILE-SHARE with 03-01
-/// (3020-3-D45-J0). The change of 04-70 in 付録D of 3021-3-605-60 (GD450588.HTM, 3021-3-605-50), a
+/// 03-00 (3020-3-D45-G0); the ALTERNATE RECORD KEY of FILE-CONTROL, APPLY FILE-SHARE, dynamic-length
+/// elementary items (chapter 22) and Japanese group items (GROUP-USAGE NATIONAL, 1.6.2) with 03-01
+/// (3020-3-D45-J0, Windows x64; the histories of 03-01 for Linux and 03-02 for AIX name the last two
+/// too). The change of 04-70 in 付録D of 3021-3-605-60 (GD450588.HTM, 3021-3-605-50), a
 /// syntax rule of STRING with numeric items of more digits on Windows, has no format: STRING is in
 /// 標準仕様編 (row std50a, `missing`). Its functions by edition: hitachi_functions_by_edition_gd450576_gd450588
 /// in crates/cobaltite-ir/src/functions.rs.
@@ -1957,6 +1959,10 @@ fn hitachi_syntax_by_edition_gd450576_gd450588() {
         ("03-00", "lr190a", "SPECIAL-NAMES of the access to the command line (10.1.1)"),
         ("03-01", "lr71a", "ALTERNATE RECORD KEY of FILE-CONTROL (4.2.1)"),
         ("03-01", "lr492b", "APPLY FILE-SHARE (25.2.3 (3))"),
+        ("03-01", "lr433t1", "SPECIAL-NAMES of dynamic-length elementary items (22.4.1)"),
+        ("03-01", "lr433t2", "DYNAMIC LENGTH STRUCTURE (22.4.2)"),
+        ("03-01", "lr435t1", "DYNAMIC LENGTH (22.5.1)"),
+        ("03-01", "lr40b", "GROUP-USAGE NATIONAL of Japanese group items (1.6.2)"),
     ] {
         let row = rows.iter().find(|r| r.0 == image).unwrap_or_else(|| panic!("{what}, of {edition}: no row {image}"));
         assert_eq!((row.1.as_str(), row.3.as_str()), ("syntax", "04-70"), "{what}, of {edition}");

@@ -141,7 +141,7 @@ T0415 で読んだ Micro Focus 2.1 から 2.3 Update 2 の記憶域のページ�
 - RM/COBOL：12 の Language Reference と 12.14 の補足です。補足にある 12.01 から 12.14 のコンパイラの項目は修正で、構文を変えないので、ここでは 12 を一つの版とします。
   - 2026-12-18 からは、それより前の版のマニュアルも `reference/` にあります：7.5 と 8.0 の Language Reference、Syntax Summary、User's Guide、9 の第 1 版、10 の 10.01 の readme、11 の Supplement A、12 の User's Guide と 12.07 から 12.13 の補足です。
   - 構文図はまだ版ごとに印を付けていません。
-- Hitachi COBOL2002 はここでは一つの版 04-70 で、それ以前の各版で追加されたものを持ちます。変更履歴は各変更をバージョンだけでなくプラットフォームにも結びつけているので、版ごとのバージョンは設けていません。履歴が追加した関数と形式が 04-70 にあることはテストで固定しています：`hitachi_functions_by_edition_gd450576_gd450588` と `hitachi_syntax_by_edition_gd450576_gd450588`。
+- Hitachi COBOL2002 はここでは一つの版 04-70 で、それ以前の各版で追加されたものを持ちます。変更履歴は各変更をバージョンだけでなくプラットフォームにも結びつけているので、版ごとのバージョンは設けていません。下に挙げる関数と形式が 04-70 にあることはテストで固定しています（形式のない 04-70 の `STRING` の規則は除く）：`hitachi_functions_by_edition_gd450576_gd450588` と `hitachi_syntax_by_edition_gd450576_gd450588`。
   - 出典：言語 拡張仕様編 3021-3-605-40、-50、-60（04-00 から 04-70）と 3020-3-D45-Q0（01-00 から 03-05）、および itpfdoc.hitachi.co.jp の HTML 版にある日本語の変更履歴：各版の「変更内容」、-60 の付録D（3021-3-605 から -50）、D45-Q0 の付録C（A0 から P0）。PDF から日本語を取り出すには poppler-data が要りますが、HTML なら要りません（[証拠](../evidence/README.md#versions-and-iso-t0015)）。
   - 関数：03-05 で `COUNT-CHAR`、`DISPLAY-OF`、`LENGTH-OF-SUBSTRING`、`NATIONAL-OF`、`SUBSTRING` がサロゲートと IVS に、AIX と Linux では UCS-4 にも対応。Windows の履歴はこれらの関数を「追加した」とし、AIX と Linux の履歴は「対応した」としています。04-00 で `COUNT-CHAR`、`LENGTH-OF-SUBSTRING`、`SUBSTRING` が日本語 EUC に対応。04-60 で Linux x64 に `CONVERT-CODE`。
   - 構文：コマンド行のアクセスの `SPECIAL-NAMES` の形式（03-00）、`FILE-CONTROL` の `ALTERNATE RECORD KEY` と `I-O-CONTROL` の `APPLY FILE-SHARE`（03-01）、動的長基本項目と日本語集団項目（Windows と Linux の 03-01、AIX の 03-02 の履歴）、数字項目のけた拡張に伴う `STRING` の構文規則（04-70）。ただし `STRING` の形式は標準仕様編にあるので、ここにはありません。
