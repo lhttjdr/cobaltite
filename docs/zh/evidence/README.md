@@ -1035,3 +1035,18 @@ HRLHLHCOMP02 列为 `PREFIXING` 改名对象的地址名是 Hitachi 的，Micro 
 - Visual COBOL 和 Enterprise Developer 的 HRLHLHPDF40R，以及 Net Express 4.0、Server Express 2.0 和 Object COBOL 4.1 的 lrpdf4：`NEXT` 和 `START OF` 在 LINKAGE SECTION 和 EXTERNAL 记录中从 01 级项的开头算起，在其他地方从 DATA DIVISION 或 LOCAL-STORAGE SECTION 的开头算起。
 - ALIGN（HRCDRHCDIR14）只把 01 级和 77 级项放在边界上；没有页面说明记录之间是什么。
 - `LENGTH OF`：项的“the size of the storage allocated for”（HRLHLHPDF40R、lrpdf4）；特殊寄存器：“the current number of bytes of storage used by”（HRLHLHCLANU020、lrclan）。两者都没有提到有 `OCCURS` 的项。
+
+<a id="mf-3-2-tunables"></a>
+
+## Micro Focus 3.2：运行时可调参数（T0503，2026-12-25）
+
+COBOL 3.2 有自己的 14 个运行时可调参数，见其 System Reference Vol 2 第 26 章 p. 19；3.2 的手册确定了其中大多数的作用。两个值仍是点 `URR044`，没有页面说明如何读取的行是 `URR043`。
+
+- 列表：System Reference Vol 2 p. 19（B2433-90046，BB243390046.15153/19）。
+- `isam_open_key_check=TRUE` 已确定：OPEN 时检查键（p. 19）；固定文件属性冲突使 OPEN 失败（Language Reference p. 58 的 OPEN 规则 6，BB243390047.15064）；键是固定文件属性（术语表 p. 85）；状态为 39（p. 80）；该检查始于 1.3 且 "is configurable"（发行说明 `cobol-3.2-sun/changes.1.html` 的 "ISAM Key Check"）。按这里的 OPEN 执行，给出 39。
+- `same_proc_excl_detection=TRUE` 已确定：同一运行单元的 OPEN 受到与其他运行单元的 OPEN 相同的检查（`changes.1.html` 和 `cobol-3.2.20-dgux/man2-changes.html` 的 "Detection of multiple OPENs"；User Guide p. 35，BB243390049.15066/35；Vol 1 p. 30，BB243390044.15145/30），即 "file locked"，9/065（User Guide p. 36）。作为这里未实现而拒绝：没有运行单元之间的锁。
+- `long_filenames=FALSE` 未确定：Vol 1 p. 59（BB243390044.15145/59）对过长的名字只说有 FILE STATUS 时 "a file status error"，没有时致命错误 188；没有状态码。
+- `command_line_linkage=FALSE` 未确定：p. 19 和索引指向的 User Guide p. 18（Passing the Command Line，BB243390049.15066/18）只说明 TRUE 时 Linkage Section 得到什么。
+- `isam_block_size`：p. 19 允许 512、1024、2048 和 4096（2048 时节点为 1536 字节）；Vol 2 p. 54 和 `file.1.html` 只列出 512、1024 和 4096。它只改变磁盘上的内容，所以四个值都接受。
+- 行（`URR043`）：第 26 章（pp. 17-19）说错误会结束运行时系统，但没说未知名字是否算错误；80 个字符只对注释说明，"including any new-line"；数字只说 "integer"。App L 的 COBCONFIG（p. 70）和索引（p. 105）只指向这些页；发行说明只说 cobconfig 取代了 cobcf。
+- 还搜索了：Vol 2 全部 105 页和 Vol 1 的 94 页中的 `cobconfig`、`tunable` 和各可调参数名；3.2 的发行说明（`cobol-3.2-sun/*.html`、`cobol-3.2.20-dgux/*.html`）。cyconf 的 14.3 和 14.4（八进制和十六进制数字、略去未知名字）属于 Server Express 4.0 SP2，不是 3.2 的证据。

@@ -179,7 +179,7 @@ fn tunables_of_cobol_3_2_when_run_bb243390046_15153_19() {
         ("set current_year=2000\n", "URR043"),
         ("set lock_mode=01\n", "URR043"),
         ("set long_filenames=FALSE\n", "URR044"),
-        ("set isam_open_key_check=TRUE\n", "URR044"),
+        ("set command_line_linkage=FALSE\n", "URR044"),
     ] {
         let refused = run("MF:3.2", &config(text));
         assert!(refused.starts_with(&format!("not supported: the line {:?}", text.trim_end())) && refused.contains(code), "{text}: {refused}");
@@ -191,9 +191,15 @@ fn tunables_of_cobol_3_2_when_run_bb243390046_15153_19() {
         let refused = run("MF:3.2", &config(&text));
         assert!(refused.starts_with("not supported: the line") && refused.contains("URR043") && refused.contains("80 characters"), "{text}: {refused}");
     }
-    // setenv on Windows, of which the book of 3.2 tells nothing.
-    let refused = cobconfig_of_cobol_3_2(&dir, "MF:3.2", None, Some("setenv dd_C32 in.txt\n"), Some("windows"));
-    assert!(refused.starts_with("not supported: the line \"setenv dd_C32 in.txt\"") && refused.contains("that of UNIX"), "{refused}");
+    // same_proc_excl_detection TRUE: settled by the manuals of 3.2 (9/065 as between run units: release notes
+    // "Detection of multiple OPENs"; User Guide pp. 35 and 36; Vol 1 p. 30), and not done here.
+    let refused = run("MF:3.2", &config("set same_proc_excl_detection=TRUE\n"));
+    assert!(refused.starts_with("not supported: the line \"set same_proc_excl_detection=TRUE\"") && refused.contains("9/065"), "{refused}");
+    // Every line on Windows, of which the book of 3.2 tells nothing, set as well as setenv.
+    for text in ["setenv dd_C32 in.txt", "set lock_mode=1"] {
+        let refused = cobconfig_of_cobol_3_2(&dir, "MF:3.2", None, Some(&format!("{text}\n")), Some("windows"));
+        assert!(refused.starts_with(&format!("not supported: the line {text:?}")) && refused.contains("that of UNIX"), "{refused}");
+    }
     let refused = run("MF:3.2", &config("set skip_on_lock=TRUE\n"));
     assert!(refused.starts_with("not supported: the line \"set skip_on_lock=TRUE\"") && refused.contains("not done here"), "{refused}");
     // A value which the page does not allow is an error, which ends the run, with no number of an error.
@@ -205,9 +211,23 @@ fn tunables_of_cobol_3_2_when_run_bb243390046_15153_19() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// isam_open_key_check TRUE (BB243390046.15153/19): the keys of the program are checked against those of the file when
+/// it is opened, and a conflict of these fixed file attributes makes the OPEN unsuccessful (rule 6 of OPEN, p. 58;
+/// Fixed File Attributes, p. 85, of the Language Reference, BB243390047.15064) with 39 (p. 80; "ISAM Key Check" in the
+/// release notes of 3.2): the file written with the key in its first two bytes, opened with the key in its third,
+/// which has the same value twice.
+#[test]
+fn isam_open_key_check_of_cobol_3_2_language_reference_58_80_85() {
+    let dir = folder("keys");
+    let config = Some("set isam_open_key_check=TRUE\n");
+    assert_eq!(cobconfig_of_cobol_3_2(&dir, "MF:3.2", None, config, Some("keys")), "39");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// A run of [`cobconfig_of_cobol_3_2_run`] in `dir`, which is COBDIR, with `syntax`, dd_C32 set to `environment`, and
 /// COBCONFIG naming a file with `config`. `first` is the syntax of a program which calls that of 3.2 first, on Windows,
-/// `windows` for Windows alone, or else a level of `--unspecified` for all points.
+/// `windows` for Windows alone, `keys` for the program of the keys of [`isam_open_key_check_of_cobol_3_2_language_reference_58_80_85`],
+/// or else a level of `--unspecified` for all points.
 fn cobconfig_of_cobol_3_2(dir: &std::path::Path, syntax: &str, environment: Option<&str>, config: Option<&str>, first: Option<&str>) -> String {
     let mut command = std::process::Command::new(std::env::current_exe().unwrap());
     command
@@ -218,6 +238,7 @@ fn cobconfig_of_cobol_3_2(dir: &std::path::Path, syntax: &str, environment: Opti
         .env_remove("COBCONFIG")
         .env_remove("COBALTITE_FIRST")
         .env_remove("COBALTITE_LEVEL")
+        .env_remove("COBALTITE_KEYS")
         .env_remove("dd_C32")
         .env_remove("DD_C32")
         .env_remove("COBDATA")
@@ -228,6 +249,9 @@ fn cobconfig_of_cobol_3_2(dir: &std::path::Path, syntax: &str, environment: Opti
         command.env("COBCONFIG", file);
     }
     match first {
+        Some("keys") => {
+            command.env("COBALTITE_KEYS", "1");
+        }
         Some("windows") => {
             command.env("COBALTITE_PLATFORM", "windows");
         }
@@ -258,6 +282,13 @@ fn cobconfig_of_cobol_3_2_run() {
                   SELECT F ASSIGN TO 'C32' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n\
                   01 R PIC X(3).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n\
                   OPEN INPUT F READ F DISPLAY S ' ' R CLOSE F STOP RUN.\n";
+    let keys = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+                SELECT A ASSIGN TO 'K32' ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY KA FILE STATUS S.\n\
+                SELECT B ASSIGN TO 'K32' ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY KB FILE STATUS S.\n\
+                DATA DIVISION.\nFILE SECTION.\nFD A.\n01 RA.\n05 KA PIC XX.\n05 FILLER PIC X.\nFD B.\n01 RB.\n05 FILLER PIC XX.\n\
+                05 KB PIC X.\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n\
+                OPEN OUTPUT A WRITE RA FROM 'aaX' WRITE RA FROM 'bbX' CLOSE A OPEN INPUT B DISPLAY S STOP RUN.\n";
+    let source = if std::env::var("COBALTITE_KEYS").is_ok() { keys } else { source };
     let syntax = std::env::var("COBALTITE_SYNTAX").unwrap();
     let mut out = Vec::new();
     let platform = if std::env::var("COBALTITE_PLATFORM").is_ok_and(|p| p == "windows") { Platform::Windows } else { Platform::Unix };

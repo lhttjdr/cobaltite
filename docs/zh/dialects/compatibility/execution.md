@@ -699,17 +699,18 @@ COBOL 3.2（`MF:3.2`）有自己的 14 个运行时可调参数，而不是上�
 | 可调参数 | 原因 |
 | --- | --- |
 | `dynamic_dictionary_limit`、`dynamic_memory_limit`、`shared_memory_segment_size`（8192 起） | 内存；"the behavior of logical and real CANCELs is identical" |
-| `isam_block_size`（512、1024、2048、4096） | 磁盘上索引文件的节点（另见 p. 54），而这里的索引文件有自己的格式 |
+| `isam_block_size`（512、1024、2048、4096） | 磁盘上索引文件的节点，而这里的索引文件有自己的格式。p. 19 允许这四个值；Vol 2 p. 54 和发行说明只列出 512、1024 和 4096 |
 | `lock_mode`（0 到 2） | 为其他进程在文件中加锁的方式 |
 | `program_search_order`（1 到 3） | 每种顺序都先找与运行时系统链接的程序，这里一次运行的程序就是这样；它们只在之后搜索的文件夹上不同，而这里的运行不搜索任何文件夹 |
 
-- 只接受默认值，其他值作为这里未实现而拒绝：`noretry_on_decl`（RETRYLOCK 的锁定记录重试）和 `skip_on_lock`（NODETECTLOCK 下锁定记录之后的 READ NEXT）。
-- 只接受默认值，其他值是点 `URR044`（未规定行为），因为页面没有说明运行结果：`command_line_linkage=FALSE`、`isam_open_key_check=TRUE`、`long_filenames=FALSE`、`same_proc_excl_detection=TRUE`。
+- 只接受默认值，其他值作为这里未实现而拒绝：`noretry_on_decl`（RETRYLOCK 的锁定记录重试）、`skip_on_lock`（NODETECTLOCK 下锁定记录之后的 READ NEXT）和 `same_proc_excl_detection`（TRUE 使同一运行单元的 OPEN 受到其他运行单元的检查，即 "file locked" 9/065：3.2 的发行说明、User Guide pp. 35 和 36、Vol 1 p. 30；这里没有实现运行单元之间的锁）。
+- `isam_open_key_check` 两个值都接受。TRUE 在 OPEN 时检查键，冲突时给出 39（Language Reference p. 58 的 OPEN 规则 6、p. 80 的状态 39、p. 85 的 Fixed File Attributes；发行说明的 "ISAM Key Check"），这正是这里的 OPEN 的做法。默认值 FALSE 不检查，而这里的 OPEN 无论有没有该文件都照样检查（台账 T0527）。
+- 只接受默认值，其他值是点 `URR044`（未规定行为），因为各页没有说明运行结果：`command_line_linkage=FALSE`（p. 19；User Guide p. 18 的 Passing the Command Line）和 `long_filenames=FALSE`（p. 19；Vol 1 p. 59 对过长的名字只说 "a file status error"，没有代码）。
 - 点 `URR043`，所有级别都拒绝：不是 3.2 可调参数的名称、注释以外超过 80 个字符的行（页面只对注释说明 80）、连行尾超过 80 个字符的注释（"The maximum number of characters permitted in a comment line is 80, including any new-line"）、以 0 开头的数字（页面只说 "integer"；八进制和十六进制出自 Server Express 4.0 SP2 的 cyconf 14.3）。
 - 可调参数的语法不允许的值会带着该行结束运行，但没有 COBRT079 这个编号，因为页面没有给出（"Any errors detected will be reported and the RTS will terminate"）。
-- Windows 上的 `setenv` 引用该页拒绝，因为这本书是 UNIX 版。
+- 在 Windows 上以及平台未知时，文件的每一行都被拒绝，`set` 和 `setenv` 都一样：这本书是 UNIX 版，既没说 3.2 在那里读哪个文件，也没说如何读。
 - 只有级别 10（`MF:10`，即 3.2 或 Object COBOL 4.1）按两者读取每一行，两者读法不同的行被拒绝，并要求指明产品。
-- 测试：`cobaltite-runtime` 的 `tunables_of_cobol_3_2_bb243390046_15153_19` 和 `cobaltite-interp` 的 `tunables_of_cobol_3_2_when_run_bb243390046_15153_19`。
+- 测试：`cobaltite-runtime` 的 `tunables_of_cobol_3_2_bb243390046_15153_19`，以及 `cobaltite-interp` 的 `tunables_of_cobol_3_2_when_run_bb243390046_15153_19` 和 `isam_open_key_check_of_cobol_3_2_language_reference_58_80_85`。搜索记录见 [evidence](../../evidence/README.md#mf-3-2-tunables)。
 
 ## Micro Focus 的文件处理器配置
 

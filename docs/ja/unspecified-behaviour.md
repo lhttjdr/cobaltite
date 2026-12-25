@@ -556,7 +556,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `URR041`、`URR042`：RM/COBOL の `run.arithmetic` と `run.program-names` で、マニュアルが定めていません（LRM p. 201、UG p. 448；UG p. 240）。選択を記録していないので、どのレベルも受け入れません。
 - `URR043`、`URR044`（台帳 T0503）：COBOL 3.2（`MF:3.2`）のランタイム構成ファイルで、その 14 個のチューナブルは System Reference Vol 2（B2433-90046）第 26 章 p. 19 にあります。どちらも選択を記録していないので、どのレベルも受け入れません。実行は開始時に拒否され、何も実行されません。
   - `URR043`：そのページが読み方を述べていない行：3.2 のチューナブルでない名前（後のレベルのチューナーを含む）、コメント以外の 80 文字を超える行、行末を含めて 80 文字を超えるコメント、0 で始まる数値。
-  - `URR044`：`command_line_linkage=FALSE`、`isam_open_key_check=TRUE`、`long_filenames=FALSE`、`same_proc_excl_detection=TRUE` で、ページがその効果を述べていません。
+  - `URR044`：`command_line_linkage=FALSE`（p. 19、User Guide p. 18 の Passing the Command Line）と `long_filenames=FALSE`（p. 19、Vol 1 p. 59 は状態コードを挙げません）で、ページがその効果を述べていません。`isam_open_key_check=TRUE` と `same_proc_excl_detection=TRUE` は 3.2 のマニュアルで決まるので点ではありません（[execution](dialects/compatibility/execution.md#tunables-of-cobol-3-2) を参照）。
+  - 検索の記録は [evidence](evidence/README.md#mf-3-2-tunables) にあります。
   - テスト：`cobaltite-runtime` の `tunables_of_cobol_3_2_bb243390046_15153_19` と `cobaltite-interp` の `tunables_of_cobol_3_2_when_run_bb243390046_15153_19`。
 - `USC003` から `USC046`：Micro Focus の画面、30 点（台帳 T0365。`USC025` は廃止：`DISPLAY WINDOW` のどの句もその場所に届かないため）。どれにも測定元も記録された選択もないので、どのレベルでも拒否します。拒否は元の文にコードを加えます。一覧の GnuCOBOL の行は代わりに測りました（次の項目）。`USC026`（`BACK` と `FORE`）は点ではありません。どのマニュアルにもない語だからです。
 - GnuCOBOL の 14 行（`USC001`、`USC002`、`USC006` から `USC014`、`USC027` から `USC029`）は 2026-12-24 に cobc 3.2 で測りました（`tools/screens`、ケース `u01a` から `u28e`）。GnuCOBOL では測定がそのまま根拠なので、これらはレジストリの点ではなくルールです。

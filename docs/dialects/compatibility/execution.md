@@ -1178,17 +1178,18 @@ COBOL 3.2 (`MF:3.2`) has its own 14 run-time tunables, not the 53 tuners above: 
 | Tunables | Why |
 | --- | --- |
 | `dynamic_dictionary_limit`, `dynamic_memory_limit`, `shared_memory_segment_size` (from 8192) | memory; "the behavior of logical and real CANCELs is identical" |
-| `isam_block_size` (512, 1024, 2048, 4096) | the nodes of indexed files on the disk (also p. 54), where the indexed files here have a format of their own |
+| `isam_block_size` (512, 1024, 2048, 4096) | the nodes of indexed files on the disk, where the indexed files here have a format of their own. p. 19 allows the four values; p. 54 of Vol 2 and the release notes name only 512, 1024 and 4096 |
 | `lock_mode` (0 to 2) | how locks are put in the files for other processes |
 | `program_search_order` (1 to 3) | each order looks first for a program linked with the run-time system, which the programs of a run here are; they differ only in the folders searched then, and the run here searches none |
 
-- Taken only with their defaults; another value is refused as not done here: `noretry_on_decl` (retrying locked records with RETRYLOCK) and `skip_on_lock` (READ NEXT after a locked record with NODETECTLOCK).
-- Taken only with their defaults; another value is the point `URR044` (unspecified behaviour), as the page does not tell what the run then gives: `command_line_linkage=FALSE`, `isam_open_key_check=TRUE`, `long_filenames=FALSE`, `same_proc_excl_detection=TRUE`.
+- Taken only with their defaults; another value is refused as not done here: `noretry_on_decl` (retrying locked records with RETRYLOCK), `skip_on_lock` (READ NEXT after a locked record with NODETECTLOCK) and `same_proc_excl_detection` (TRUE gives OPENs of the same run unit the checks of other run units, "file locked" 9/065: release notes of 3.2, User Guide pp. 35 and 36, Vol 1 p. 30; locking between run units is not done here).
+- `isam_open_key_check` takes both values. TRUE checks the keys at OPEN, and a conflict gives 39 (rule 6 of OPEN, p. 58, status 39, p. 80, and Fixed File Attributes, p. 85, of the Language Reference; "ISAM Key Check" of the release notes), which is what an OPEN here does. FALSE, the default, checks nothing, while an OPEN here checks all the same, with the file or without it (ledger T0527).
+- Taken only with their defaults; another value is the point `URR044` (unspecified behaviour), as the pages do not tell what the run then gives: `command_line_linkage=FALSE` (p. 19; Passing the Command Line, User Guide p. 18) and `long_filenames=FALSE` (p. 19; Vol 1 p. 59 tells "a file status error" for a name too long, with no code).
 - The point `URR043`, refused at every level: a name which is no tunable of 3.2, a line other than a comment of more than 80 characters (the page tells 80 only of comments), a comment of more than 80 characters with its line end ("The maximum number of characters permitted in a comment line is 80, including any new-line"), a number which begins with 0 (the page says "integer"; octal and hexadecimal are of 14.3 of cyconf, Server Express 4.0 SP2).
 - A value which the syntax of a tunable does not allow ends the run with the line, but without the number COBRT079, as the page gives none ("Any errors detected will be reported and the RTS will terminate").
-- `setenv` on Windows is refused with the page, as the book is of UNIX.
+- On Windows, and where the platform is not known, every line of the file is refused, `set` as well as `setenv`: the book is of UNIX, and tells neither which file 3.2 reads there nor how.
 - Level 10 alone (`MF:10`, 3.2 or Object COBOL 4.1) reads each line by both, and refuses one which they read otherwise, asking for the product.
-- Tests: `tunables_of_cobol_3_2_bb243390046_15153_19` of `cobaltite-runtime` and `tunables_of_cobol_3_2_when_run_bb243390046_15153_19` of `cobaltite-interp`.
+- Tests: `tunables_of_cobol_3_2_bb243390046_15153_19` of `cobaltite-runtime`, and `tunables_of_cobol_3_2_when_run_bb243390046_15153_19` and `isam_open_key_check_of_cobol_3_2_language_reference_58_80_85` of `cobaltite-interp`. The search is in [evidence](../../evidence/README.md#mf-3-2-tunables).
 
 ## The file handler configuration of Micro Focus
 

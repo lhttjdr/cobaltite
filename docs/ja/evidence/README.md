@@ -1035,3 +1035,18 @@ LINKAGE SECTION と EXTERNAL レコード以外のレコードがどこに置か
 - Visual COBOL と Enterprise Developer の HRLHLHPDF40R、Net Express 4.0、Server Express 2.0、Object COBOL 4.1 の lrpdf4：`NEXT` と `START OF` は LINKAGE SECTION と EXTERNAL レコードではレベル 01 の項目の先頭から、それ以外では DATA DIVISION または LOCAL-STORAGE SECTION の先頭から数えます。
 - ALIGN（HRCDRHCDIR14）はレベル 01 と 77 の項目を境界に置くだけで、レコードの間に何があるかは述べていません。
 - `LENGTH OF`：項目の「the size of the storage allocated for」（HRLHLHPDF40R、lrpdf4）、特殊レジスタ：「the current number of bytes of storage used by」（HRLHLHCLANU020、lrclan）。どちらも `OCCURS` を持つ項目には触れていません。
+
+<a id="mf-3-2-tunables"></a>
+
+## Micro Focus 3.2：ランタイム チューナブル（T0503、2026-12-25）
+
+COBOL 3.2 には独自の 14 のランタイム チューナブルがあり、System Reference Vol 2 第 26 章 p. 19 にあります。その大半の働きは 3.2 のマニュアルで決まります。二つの値は点 `URR044` のまま残り、読み方をどのページも述べていない行は `URR043` です。
+
+- 一覧：System Reference Vol 2 p. 19（B2433-90046、BB243390046.15153/19）。
+- `isam_open_key_check=TRUE` は決まっています：OPEN 時にキーを検査し（p. 19）、固定ファイル属性の矛盾は OPEN を不成功にし（Language Reference p. 58 の OPEN 規則 6、BB243390047.15064）、キーは固定ファイル属性で（用語集 p. 85）、状態は 39 です（p. 80）。検査は 1.3 からで "is configurable" です（リリースノート `cobol-3.2-sun/changes.1.html` の "ISAM Key Check"）。ここの OPEN のとおり 39 で実行します。
+- `same_proc_excl_detection=TRUE` は決まっています：同じ実行単位の OPEN が、他の実行単位の OPEN と同じ検査を受けます（`changes.1.html` と `cobol-3.2.20-dgux/man2-changes.html` の "Detection of multiple OPENs"、User Guide p. 35、BB243390049.15066/35、Vol 1 p. 30、BB243390044.15145/30）。それは "file locked"、9/065 です（User Guide p. 36）。ここでは実行単位間のロックを実装していないので拒否します。
+- `long_filenames=FALSE` は未決：Vol 1 p. 59（BB243390044.15145/59）は長すぎる名前について、FILE STATUS があれば "a file status error"、なければ致命的エラー 188 とだけ述べ、状態コードはありません。
+- `command_line_linkage=FALSE` は未決：p. 19 と、索引が指す User Guide p. 18（Passing the Command Line、BB243390049.15066/18）は、TRUE で Linkage Section が何を受け取るかだけを述べています。
+- `isam_block_size`：p. 19 は 512、1024、2048、4096 を許し（2048 ではノードが 1536 バイト）、Vol 2 p. 54 と `file.1.html` は 512、1024、4096 だけを挙げます。ディスク上の内容しか変えないので、四つとも受け入れます。
+- 行（`URR043`）：第 26 章（pp. 17-19）はエラーがランタイム システムを終わらせると言いますが、未知の名前がエラーかは言いません。80 文字はコメントについてだけ "including any new-line" と述べ、数値は "integer" とだけ言います。App L の COBCONFIG（p. 70）と索引（p. 105）はこれらのページだけを指し、リリースノートは cobconfig が cobcf に代わったとだけ述べます。
+- ほかに検索したもの：Vol 2 の全 105 ページと Vol 1 の 94 ページで `cobconfig`、`tunable`、各チューナブル名。3.2 のリリースノート（`cobol-3.2-sun/*.html`、`cobol-3.2.20-dgux/*.html`）。cyconf の 14.3 と 14.4（8 進・16 進の数値、未知の名前を省く）は Server Express 4.0 SP2 のもので、3.2 の証拠ではありません。

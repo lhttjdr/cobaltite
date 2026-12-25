@@ -265,19 +265,31 @@ const COBOL_32: &[(&str, Option<Taken>)] = &[
     ("dynamic_dictionary_limit", Some(Taken::Any(Value::Number(0, i64::MAX)))),
     // "As far as your program is concerned, the behavior of logical and real CANCELs is identical."
     ("dynamic_memory_limit", Some(Taken::Any(Value::Number(0, i64::MAX)))),
-    // The size of the nodes of indexed files which are created (also p. 54, BB243390046.15153/54): what is on the
-    // disk, where the indexed files here have a format of their own (`crate::handler`), not the records.
+    // The size of the nodes of indexed files which are created: what is on the disk, where the indexed files here have a
+    // format of their own (`crate::handler`), not the records. p. 19 allows 512, 1024, 2048 and 4096; p. 54
+    // (BB243390046.15153/54) names only 512, 1024 and 4096 for the node size. Any of them changes nothing here.
     ("isam_block_size", Some(Taken::Any(Value::Choice(&[512, 1024, 2048, 4096])))),
-    ("isam_open_key_check", Some(Taken::Unsettled(Default_::Boolean(false), "the page tells that the keys of the program are then checked against those of the file when it is opened, not what OPEN gives when they differ"))),
+    // TRUE checks the keys of the program against those of the file when it is opened, and a conflict of these fixed
+    // file attributes makes the OPEN unsuccessful with 39 (rule 6 of OPEN, p. 58, status 39, p. 80, and Fixed File
+    // Attributes, p. 85, of the Language Reference, BB243390047.15064; "ISAM Key Check" in the release notes of 3.2),
+    // which is what an OPEN here does at every level (`crate::keyed`). FALSE, the default, checks nothing, and an OPEN
+    // here checks all the same, with or without the file: ledger T0527.
+    ("isam_open_key_check", Some(Taken::Any(Value::Boolean))),
     // 0 as V1.3.0 and before, 1 as DOS and OS/2, 2 "interlanguage locking": how the locks are put in the files, for
     // other processes.
     ("lock_mode", Some(Taken::Any(Value::Number(0, 2)))),
-    ("long_filenames", Some(Taken::Unsettled(Default_::Boolean(true), "the page tells only that names of more than 14 characters are then not allowed, not what is done with one"))),
+    // FALSE: p. 59 of Vol 1 (BB243390044.15145/59) tells only "a file status error" for an OPEN with FILE STATUS of
+    // a name too long, and the fatal error 188 without, not which status.
+    ("long_filenames", Some(Taken::Unsettled(Default_::Boolean(true), "names of more than 14 characters are then not allowed, and p. 59 of Vol 1 (BB243390044.15145/59) tells for a name too long only a file status error with FILE STATUS, and the fatal error 188 without, not which status"))),
     ("noretry_on_decl", Some(Taken::Default(Default_::Boolean(false), "TRUE stops the retrying of locked records for files with declaratives in programs compiled with RETRYLOCK, and retrying locked records is not done here"))),
     // Each of the three orders first looks for a program which is linked with the run-time system, which the programs
     // of a run here are, and they differ only in the folders searched then, of which the run here searches none.
     ("program_search_order", Some(Taken::Any(Value::Choice(&[1, 2, 3])))),
-    ("same_proc_excl_detection", Some(Taken::Unsettled(Default_::Boolean(false), "the page tells that a file error is then generated when a file opened exclusively is opened again in the run unit, not which status the OPEN gives"))),
+    // TRUE applies to OPENs of the same run unit the checks which OPENs of other run units get ("Detection of multiple
+    // OPENs" in the release notes of 3.2; p. 35 of the User Guide, BB243390049.15066; p. 30 of Vol 1): an exclusive OPEN
+    // of a file which is open, or any OPEN of one which is open exclusively, gets "file locked", 9/065 (p. 36 of the User
+    // Guide). Settled, but locking between run units is not done here.
+    ("same_proc_excl_detection", Some(Taken::Default(Default_::Boolean(false), "TRUE gives an exclusive OPEN of a file which the run unit has open, or an OPEN of one which it has open exclusively, the status 9/065 (file locked) which such OPENs of other run units get (Detection of multiple OPENs, release notes of 3.2; pp. 35 and 36 of the User Guide; p. 30 of Vol 1), and locking files between run units is not done here"))),
     ("shared_memory_segment_size", Some(Taken::Any(Value::Number(8192, i64::MAX)))),
     ("skip_on_lock", Some(Taken::Default(Default_::Boolean(false), "TRUE changes what READ NEXT and READ PREVIOUS read after a READ WITH LOCK of a locked record in a program compiled with NODETECTLOCK, which is not done here"))),
 ];
@@ -616,6 +628,20 @@ fn parse_line(
 ) -> Result<(), Line> {
     let wrong = |why: &str| Err(Line::Wrong(why.into()));
     let cobol_32 = edition == Edition::Cobol32;
+    // The System Reference of COBOL 3.2 here is that of UNIX: of DOS, Windows or OS/2 it tells neither which file is
+    // read (see `file`) nor how its lines are read, so every line, set as well as setenv, is refused there.
+    if cobol_32 && windows != Some(false) {
+        return Err(Line::Refused(match windows {
+            Some(true) => format!(
+                "and the System Reference of COBOL 3.2 here ({PAGE_32}) is that of UNIX: no page tells how 3.2 reads its \
+                 run-time configuration file on DOS, Windows or OS/2"
+            ),
+            _ => format!(
+                "and the System Reference of COBOL 3.2 here ({PAGE_32}) is that of UNIX, and the platform is not known: {}",
+                cobaltite_rules::Platform::HOW_TO_SET
+            ),
+        }));
+    }
     if line.chars().count() > 80 {
         // COBOL 3.2 tells the 80 characters only of comments (PAGE_32).
         if cobol_32 {
@@ -636,10 +662,6 @@ fn parse_line(
                     c.environment.push((name.to_string(), value.trim().to_string()));
                     Ok(())
                 }
-                Some(true) if cobol_32 => Err(Line::Refused(format!(
-                    "which sets an environment variable, and the System Reference of COBOL 3.2 here ({PAGE_32}) is that of \
-                     UNIX: no page tells what DOS, Windows or OS/2 do with it"
-                ))),
                 Some(true) => Err(Line::Refused(
                     "which sets an environment variable: the configuration file sets them only on UNIX (HRRTRHRTCF01)".into(),
                 )),
@@ -1081,7 +1103,18 @@ mod tests {
         // Not done here: told by the page, but not what the run does.
         assert!(refused("set noretry_on_decl=TRUE", Edition::Cobol32).contains("retrying locked records is not done here"));
         assert!(refused("set skip_on_lock=TRUE", Edition::Cobol32).contains("NODETECTLOCK"));
-        assert!(matches!(super::parse("setenv dd_X /x", p, Some(true), Edition::Cobol32, &Policy::default()), Err(r) if r.contains("that of UNIX")));
+        // Settled by the manuals of 3.2 (release notes "Detection of multiple OPENs"; User Guide pp. 35 and 36, Vol 1
+        // p. 30), but not done here: locking between run units.
+        assert!(refused("set same_proc_excl_detection=TRUE", Edition::Cobol32).contains("9/065"));
+        // isam_open_key_check TRUE checks the keys at OPEN, 39 on a conflict (Language Reference pp. 58, 80, 85), as
+        // an OPEN here does.
+        assert!(read("set isam_open_key_check=TRUE").is_ok());
+        // Off UNIX every line is refused, set as well as setenv: the book is of UNIX.
+        for text in ["setenv dd_X /x", "set lock_mode=1"] {
+            for windows in [Some(true), None] {
+                assert!(matches!(super::parse(text, p, windows, Edition::Cobol32, &Policy::default()), Err(r) if r.contains("that of UNIX")), "{text}");
+            }
+        }
         // URR043: tuners of 11.0, which 3.2 does not have, other names, a line of more than 80 characters, a comment of
         // more than 80 with its line end, a number with a leading 0.
         for text in [
@@ -1100,7 +1133,7 @@ mod tests {
         // A tunable of 3.2 in other letters.
         assert!(refused("set Lock_Mode=1", Edition::Cobol32).contains("in other letters"));
         // URR044: a value whose effect the page does not tell.
-        for text in ["set command_line_linkage=FALSE", "set isam_open_key_check=TRUE", "set long_filenames=FALSE", "set same_proc_excl_detection=TRUE"] {
+        for text in ["set command_line_linkage=FALSE", "set long_filenames=FALSE"] {
             let r = refused(text, Edition::Cobol32);
             assert!(r.contains("URR044") && r.contains("BB243390046.15153/19"), "{text}: {r}");
             let r = of(text, Edition::Cobol32, &Policy::all(Level::Unguaranteed)).unwrap_err();
