@@ -625,6 +625,19 @@ A CHARF host variable or host table in a block is bound as a CHAR of its bytes, 
   - Oracle shares the cursor of a block among sessions. A child parsed with a larger bind keeps its size (V$SQL_BIND_METADATA: MAX_LENGTH 4000 for a child of the earlier CHAR(2000) bind, 4 for a fresh text), and a table bound smaller then gets ORA-06502 "host bind array too small", even for a shorter value. A session of another character set does the same (`a_charf_table_in_a_block_is_bound_by_its_bytes_guid_f737a34f`).
   - A lone first byte of JA16SJIS at the end of a value given to a CHAR bind is dropped (tests/oracle-sjis `blocktable-charf`, `block-4182`).
 
+<a id="procobol-a-text-bind-cut-usq056-t0455-2026-12-25"></a>
+
+## Pro\*COBOL: a text bind cut to the bind of the client, USQ056 (T0455, 2026-12-25)
+
+What becomes of a value which a block gives a text bind variable, longer than the bind of the client, where NLS_LANG is not the database character set, is the point `USQ056` ([unspecified behaviour](../unspecified-behaviour.md#points-of-exec-sql)).
+
+- **What the manuals say**: the OCI pages of the record of `USQ051` above, Buffer Expansion During OCI Binding (GUID-2A4C92CD) and OCI_ATTR_MAXDATA_SIZE (GUID-AD86F080), leave the size of the PL/SQL variable to OCI's estimates. Pro\*COBOL Programmer's Guide 19c, 6.1.3.2 (GUID-EDB24807) tells how a value longer than the host variable is cut, not the client bind.
+- **Searched without result**: the same guides as for `USQ051`; none gives the size of a VARCHAR2 bind in PL/SQL for a client in another character set.
+- **Measured** on Oracle Database Free 23.26.4, through ODPI-C with a VARCHAR2 bind of 8191 characters, at databases in AL32UTF8 and JA16SJIS, with NLS_LANG in AL32UTF8, UTF8, US7ASCII, JA16SJIS, JA16SJISTILDE, JA16EUC and JA16EUCTILDE (`the_size_of_a_text_bind_in_each_character_set_t0455`):
+  - The client bind has 8191 characters of its set: 32764 bytes in AL32UTF8, 24573 in UTF8 and JA16EUC, 16382 in JA16SJIS, 8191 in US7ASCII.
+  - NLS_LANG in the database set: PL/SQL has those bytes; a longer value is ORA-06502.
+  - Another set: PL/SQL has three times those bytes at AL32UTF8 and two times at JA16SJIS, at most 32767; a value between the client bind and that size comes back cut to the whole characters within the client bind, without an error (`RPAD('a', 8192)` gives 8191 bytes with NLS_LANG in US7ASCII).
+
 <a id="procobol-browser-search-t0424"></a>
 
 ## Pro\*COBOL: tabs in EXEC SQL and CHAR binds of host tables, searched again with a browser (T0424, 2026-12-25)

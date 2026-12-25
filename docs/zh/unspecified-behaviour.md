@@ -389,6 +389,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ047` | `unspecified.sql.openesql-gen-hv-table-in-group` | unknown | MF | refuse |
 | `USQ051` | `unspecified.sql.block-charf-longer` | unknown | ORACLE | refuse, measured |
 | `USQ052` | `unspecified.sql.tab-in-sql-line` | unknown | SQL | refuse, unguaranteed |
+| `USQ056` | `unspecified.sql.block-text-bind-cut` | unknown | ORACLE | refuse, measured |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
@@ -520,6 +521,15 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - Java：`cobaltite java` 以同样方式读行，因此拒绝或接受相同的程序，给出同样的警告；Java 运行时不会遇到制表符。
 - 测试：`tab_in_a_line_of_a_block_is_point_usq052_guid_776f3add_guid_b054dac4`（crates/cobaltite-rules），`pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4`（apps/cobaltite-cli/tests/input.rs：两个级别、measured、制表位 "8"、"4" 与 NOSOURCETABSTOP、项目、`java`、`format`）。
 - 检索记录见 [evidence.md](evidence/sql.md#procobol-tab-in-sql-text)。
+
+`USQ056`：由 PL/SQL 解释器执行的 PL/SQL 块给文本绑定变量一个比客户端绑定更长的值，且 NLS_LANG 与数据库字符集不同。数据库路径把这种变量绑定为 NLS_LANG 字符集 8191 个字符的 VARCHAR2，没有手册写明 PL/SQL 给它多大，也没有写明更长的值会怎样（OCI Programmer's Guide 19c，GUID-2A4C92CD）。默认拒绝，在块之后、任何宿主变量得到值之前；`measured` 时按 Oracle Database Free 23.26.4 的做法截断，并给出指明这一点的警告。
+
+- 在 AL32UTF8 和 JA16SJIS 的数据库上、NLS_LANG 取各字符集时于 Oracle Database Free 23.26.4 实测：值截断为客户端绑定字节数以内的整字符（JA16SJIS 为 16382 字节，US7ASCII 为 8191），不报错（[interpreters.md](using/input/interpreters.md#plsql-解释器)）。
+- 经由数据库本身时 Cobaltite 看不到截断，程序得到的就是 Oracle 给的值。
+- `unguaranteed`：没有选择。
+- 因这一拒绝而结束的运行不提交任何东西：块执行过的 SQL 与其他拒绝一样回滚。
+- 测试：`a_text_bind_cut_usq056`（cobaltite-interp，两个级别），`a_text_bind_cut_by_the_interpreter_usq056`（tests/oracle.rs，两个级别，并确认拒绝后块插入的行没有保留），`a_text_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd`（登记表）。
+- 检索记录见 [evidence.md](evidence/sql.md#procobol-a-text-bind-cut-usq056-t0455-2026-12-25)。
 
 `USQ013`（零行的 RETURNING ... INTO）已退役：Cobaltite 接受的语句都到不了它（2026-12-24 在 Oracle Database Free 23ai 上实测，台账 T0362）。
 

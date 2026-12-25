@@ -389,6 +389,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ047` | `unspecified.sql.openesql-gen-hv-table-in-group` | unknown | MF | refuse |
 | `USQ051` | `unspecified.sql.block-charf-longer` | unknown | ORACLE | refuse, measured |
 | `USQ052` | `unspecified.sql.tab-in-sql-line` | unknown | SQL | refuse, unguaranteed |
+| `USQ056` | `unspecified.sql.block-text-bind-cut` | unknown | ORACLE | refuse, measured |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
@@ -520,6 +521,15 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - Java：`cobaltite java` も同じように行を読むため、同じプログラムを拒否または受け付け、同じ警告を出します。Java のランタイムがタブに出会うことはありません。
 - テスト：`tab_in_a_line_of_a_block_is_point_usq052_guid_776f3add_guid_b054dac4`（crates/cobaltite-rules）、`pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4`（apps/cobaltite-cli/tests/input.rs：両レベル、measured、タブ位置 "8"、"4" と NOSOURCETABSTOP、プロジェクト、`java`、`format`）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobol-tab-in-sql-text) にあります。
+
+`USQ056`：PL/SQL インタプリタが実行する PL/SQL ブロックが、テキストのバインド変数にクライアントのバインドより長い値を与え、NLS_LANG がデータベースと異なる文字セットのとき。データベースの経路はこの変数を NLS_LANG の文字セットの 8191 文字の VARCHAR2 としてバインドしますが、PL/SQL がそれをどの大きさにするか、長い値がどうなるかを書いたマニュアルはありません（OCI Programmer's Guide 19c、GUID-2A4C92CD）。既定ではブロックの後、どのホスト変数にも値が入る前に拒否します。`measured` では Oracle Database Free 23.26.4 と同じように切り、この点を名指す警告を出します。
+
+- AL32UTF8 と JA16SJIS のデータベースで NLS_LANG を各文字セットにして Oracle Database Free 23.26.4 で実測：値はクライアントのバインドのバイト数に収まる文字単位で切られ（JA16SJIS で 16382 バイト、US7ASCII で 8191）、エラーにはなりません（[interpreters.md](using/input/interpreters.md#plsql-インタープリター)）。
+- データベースそのものを通すときは Cobaltite には切られたことが見えず、プログラムは Oracle が返す値を受け取ります。
+- `unguaranteed`：選択肢はありません。
+- この拒否で終わった実行は何もコミットしません。ブロックが実行した SQL は、ほかの拒否と同じくロールバックされます。
+- テスト：`a_text_bind_cut_usq056`（cobaltite-interp、両方のレベル）、`a_text_bind_cut_by_the_interpreter_usq056`（tests/oracle.rs、両方のレベル、拒否の後にブロックが挿入した行が残らないこと）、`a_text_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd`（登録表）。
+- 検索の記録は [evidence.md](evidence/sql.md#procobol-a-text-bind-cut-usq056-t0455-2026-12-25) にあります。
 
 `USQ013`（行のない RETURNING ... INTO）は廃止しました。Cobaltite が受け付ける文はどれもそこに達しません（2026-12-24 に Oracle Database Free 23ai で実測、台帳 T0362）。
 

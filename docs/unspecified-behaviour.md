@@ -389,6 +389,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ047` | `unspecified.sql.openesql-gen-hv-table-in-group` | unknown | MF | refuse |
 | `USQ051` | `unspecified.sql.block-charf-longer` | unknown | ORACLE | refuse, measured |
 | `USQ052` | `unspecified.sql.tab-in-sql-line` | unknown | SQL | refuse, unguaranteed |
+| `USQ056` | `unspecified.sql.block-text-bind-cut` | unknown | ORACLE | refuse, measured |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
@@ -520,6 +521,15 @@ The points in the registry now, with the levels that can accept them. A test kee
 - Java: `cobaltite java` reads the lines alike, so it refuses or accepts the same programs, with the same warning; the Java runtime meets no tab.
 - Tests: `tab_in_a_line_of_a_block_is_point_usq052_guid_776f3add_guid_b054dac4` (crates/cobaltite-rules), `pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4` (apps/cobaltite-cli/tests/input.rs: both levels, measured, the stops "8" and "4" and NOSOURCETABSTOP, a project, `java`, `format`).
 - The search is in [evidence.md](evidence/sql.md#procobol-tab-in-sql-text).
+
+`USQ056`: a block of PL/SQL, run by the PL/SQL interpreter, gives a text bind variable a value longer than the bind of the client, with NLS_LANG in another character set than the database. The database path binds such a variable as a VARCHAR2 of 8191 characters of the set of NLS_LANG, and no manual tells how large PL/SQL makes it or what becomes of a longer value (OCI Programmer's Guide 19c, GUID-2A4C92CD). It is refused by default, after the block and before any host variable gets a value; `measured` cuts the value as Oracle Database Free 23.26.4 does, with a warning that names the point.
+
+- Measured on Oracle Database Free 23.26.4 at databases in AL32UTF8 and JA16SJIS, with NLS_LANG in each set: the value comes back cut to the whole characters within the bytes of the client bind (16382 bytes for JA16SJIS, 8191 for US7ASCII), without an error ([interpreters.md](using/input/interpreters.md#the-interpreter-of-plsql)).
+- Through the database itself Cobaltite sees no cut, and this is what Oracle gives the program.
+- `unguaranteed`: no choice.
+- A run ended by the refusal commits nothing: the SQL which the block ran is rolled back, as for every refusal.
+- Tests: `a_text_bind_cut_usq056` (cobaltite-interp, both levels), `a_text_bind_cut_by_the_interpreter_usq056` (tests/oracle.rs, both levels, and the row which the block inserted is not kept after the refusal), `a_text_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd` (registry).
+- The search is in [evidence.md](evidence/sql.md#procobol-a-text-bind-cut-usq056-t0455-2026-12-25).
 
 `USQ013` (RETURNING ... INTO of no row) is retired: no statement that Cobaltite takes reaches it (measured on Oracle Database Free 23ai, 2026-12-24, ledger T0362).
 

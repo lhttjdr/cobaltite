@@ -1710,6 +1710,34 @@ fn charf_host_variables_by_the_interpreter_guid_c6e97cc3() {
     assert_eq!(run(japanese, read), ("+0005+0003\n".to_string(), Ok(0)));
 }
 
+/// USQ056: with `plsql = "interpreter"` and NLS_LANG in another character set than the database
+/// (US7ASCII here, at the AL32UTF8 for which the interpreter stands without `connect`), a block
+/// gives a text bind variable a value longer than the bind of the client, 8191 bytes of US7ASCII.
+/// Oracle Database Free 23.26.4 gives it back cut to them without an error, which no manual tells
+/// (OCI Programmer's Guide 19c, GUID-2A4C92CD; T0455). Refused by default after the block, before
+/// the host variables get a value; with `measured` cut as Oracle does.
+#[test]
+fn a_text_bind_cut_usq056() {
+    let toml = "environment = { NLS_LANG = \"AMERICAN_AMERICA.US7ASCII\" }\n[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";
+    // With PICX=VARCHAR2 a PIC X host variable is a text bind (Pro*COBOL Programmer's Guide 10.2,
+    // 14-25); BIG takes the 8191 bytes of the cut value.
+    let run = |procedure: &str| {
+        let text = source(procedure).replace("01 C PIC", "01 BIG PIC X(9000).\n01 C PIC");
+        let (out, result, _) = outcome_with(toml, &text, Some(OracleOptions { picx: cobaltite_rules::oracle::Picx::Varchar2, ..Default::default() }));
+        (out, result)
+    };
+    let cut = "DISPLAY 'BEFORE'. SQL{EXECUTE BEGIN :BIG := RPAD('a', 8192, 'b'); END;}. DISPLAY BIG(8190:3) '|' SQLCODE.";
+    let (out, result) = run(cut);
+    assert_eq!(out, "BEFORE\n");
+    let why = result.unwrap_err();
+    assert!(why.contains("gave a text bind variable a value of 8192 bytes") && why.contains("cut to the 8191 bytes of the bind of the client") && why.contains(&unspecified_text("USQ056", None)), "{why}");
+    let (out, result) = with_unspecified("USQ056=measured", || run(cut));
+    assert_eq!((out.as_str(), result), ("BEFORE\nbb |+0000000000\n", Ok(0)));
+    // Within the bind of the client: no point.
+    let within = "SQL{EXECUTE BEGIN :BIG := RPAD('a', 8191, 'b'); END;}. DISPLAY BIG(8190:3) '|' SQLCODE.";
+    assert_eq!(run(within), ("bb |+0000000000\n".to_string(), Ok(0)));
+}
+
 /// Pro*COBOL: a block of PL/SQL which gives back NULL, `{ null = true }` in `sets`. With an
 /// indicator the host variable is left and the indicator is -1 (G 6-2, 6-9); without one it is
 /// ORA-01405 with SQLSTATE 22002 whatever UNSAFE_NULL is (14-30), and as the manual does not tell

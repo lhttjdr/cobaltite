@@ -1376,6 +1376,25 @@ fn charf_given(binds: &[Bind], t: &str) -> bool {
     binds.iter().enumerate().any(|(i, b)| matches!(b.kind, BindKind::Char(_)) && given.get(i).copied().unwrap_or(true))
 }
 
+/// The point USQ056 of behaviour no manual settles: a value which a block of PL/SQL (or CALL) gives a
+/// text bind variable, longer than the bind of the client, where NLS_LANG is not the database
+/// character set. The database path binds it as a VARCHAR2 of 8191 characters of the client
+/// (`TEXT_BIND` of oracle.rs), and Oracle Database Free 23.26.4 gives the value back cut to the
+/// whole characters within those bytes, without an error (T0455; oracle.rs, `the_size_of_a_text_bind_in_each_character_set_t0455`);
+/// the OCI guide leaves the size open (19c, GUID-2A4C92CD). The interpreter of
+/// PL/SQL cuts it so and tells it ([`Database::text_cut`]): refused by default after the block, before
+/// any host variable gets a value; with `measured` as Oracle did, with the notice. Through Oracle
+/// itself Cobaltite does not see the cut.
+fn usq056_after(db: &mut InText<'_>, levels: &[(String, String)], text: &str) -> Done<()> {
+    let Some((long, cut)) = db.db.text_cut() else { return Ok(()) };
+    decided("USQ056", levels, format!(
+        "not supported: a block of PL/SQL gave a text bind variable a value of {long} bytes, with NLS_LANG in another character set than \
+         the database: Oracle Database Free 23.26.4 gives it back cut to the {cut} bytes of the bind of the client, without an error, \
+         and no manual tells how large that bind is (OCI Programmer's Guide 19c, GUID-2A4C92CD): {}",
+        short(text)
+    ))
+}
+
 /// A block of PL/SQL with host tables, executed, with the point USQ051 ([`usq051_before`]).
 fn executed_block(db: &mut InText<'_>, levels: &[(String, String)], t: &str, given: &mut [Bound], answers: &mut dyn cobaltite_plsql::Sql, text: &str) -> Done<Answered<u64>> {
     let values = given_values(t);
@@ -1390,6 +1409,7 @@ fn executed_block(db: &mut InText<'_>, levels: &[(String, String)], t: &str, giv
     usq051_before(db, levels, charf, text)?;
     let done = db.execute_block_answered(t, given, answers);
     usq051_after(levels, db.texts, charf, &done, text)?;
+    usq056_after(db, levels, text)?;
     Ok(done)
 }
 
@@ -1400,6 +1420,7 @@ fn executed_call(db: &mut InText<'_>, levels: &[(String, String)], t: &str, give
     usq051_before(db, levels, charf, text)?;
     let done = db.execute_answered(t, given, answers);
     usq051_after(levels, db.texts, charf, &done, text)?;
+    usq056_after(db, levels, text)?;
     Ok(done)
 }
 
@@ -1562,8 +1583,13 @@ pub(super) fn given_values(text: &str) -> Vec<bool> {
 /// The decision at USQ051 (`executed_block`): the refusal at `place`, or nothing after the notice
 /// of the value measured on Oracle Database Free.
 fn longer_charf(levels: &[(String, String)], place: String) -> Done<()> {
-    let decide = |code: &str| decide_at(code, levels);
-    match decide("USQ051") {
+    decided("USQ051", levels, place)
+}
+
+/// The decision at the point `code`: the refusal at `place`, or nothing after the notice of the
+/// value measured on Oracle Database Free.
+fn decided(code: &str, levels: &[(String, String)], place: String) -> Done<()> {
+    match decide_at(code, levels) {
         Err(defect) => wrong(format!("{place} ({defect})")),
         Ok(d) => match d.noted() {
             Ok(_) => Ok(()),

@@ -1478,8 +1478,8 @@ mod plsql_cases {
     /// bytes of the value which a block gives it, or the ORA code. The database path binds it as a
     /// VARCHAR2 of `TEXT_BIND` characters, a size which the OCI guide leaves open (OCI
     /// Programmer's Guide 19c, GUID-2A4C92CD); the interpreter gives PL/SQL the bytes measured here
-    /// (`interpreted.rs`, `text_bind`), and refuses where Oracle cuts a value without an error,
-    /// which no manual tells: then Oracle gives back at most the bytes which the refusal names.
+    /// (`interpreted.rs`, `text_bind`), and cuts a value as Oracle does without an error, which no
+    /// manual tells, and tells the cut (`Database::text_cut`, where USQ056 decides).
     #[test]
     #[ignore = "needs an Oracle database: set COBALTITE_ORACLE and COBALTITE_ORACLE_JA16SJIS, see tools/oracle-test.sh"]
     fn the_size_of_a_text_bind_in_each_character_set_t0455() {
@@ -1494,7 +1494,7 @@ mod plsql_cases {
         ];
         let mut blocks: Vec<String> = [8191, 8192, 16382, 16383, 24573, 24574, 32764, 32765, 32767].iter().map(|n| format!("BEGIN :1 := RPAD('a', {n}); END;")).collect();
         blocks.extend([8191, 8192, 10922, 10923, 16382, 16383].iter().map(|n| format!("DECLARE V VARCHAR2(32767); BEGIN FOR I IN 1..{n} LOOP V := V || '\u{30A2}'; END LOOP; :1 := V; END;")));
-        let (mut rows, mut wrong) = (Vec::new(), Vec::new());
+        let (mut rows, mut wrong, mut cuts) = (Vec::new(), Vec::new(), 0);
         for db_env in ["COBALTITE_ORACLE", "COBALTITE_ORACLE_JA16SJIS"] {
             let Ok(at) = std::env::var(db_env) else {
                 eprintln!("Skipped: {db_env} is not set, see tools/oracle-db.sh");
@@ -1521,10 +1521,8 @@ mod plsql_cases {
                         db.rollback().unwrap();
                     }
                     let (o, i) = (&shown[0], &shown[1]);
-                    // Where the interpreter refuses as Oracle cuts, Oracle gives back no more than
-                    // the bytes which the refusal names.
-                    let cut = i.split_once("cuts it to the ").and_then(|(_, r)| r.split(' ').next()?.parse::<usize>().ok());
-                    let as_oracle = o == i || cut.is_some_and(|cut| o.strip_prefix("ok ").and_then(|n| n.parse::<usize>().ok()).is_some_and(|n| n <= cut));
+                    cuts += usize::from(interpreter.text_cut().is_some());
+                    let as_oracle = o == i;
                     let row = format!("{db_env} NLS_LANG {} | {} | Oracle {o} | interpreter {}", client.map_or("AL32UTF8", |c| c.name()), &block[..block.len().min(60)], &i[..i.len().min(160)]);
                     if !as_oracle {
                         wrong.push(row.clone());
@@ -1535,6 +1533,7 @@ mod plsql_cases {
         }
         eprintln!("{}", rows.join("\n"));
         assert!(wrong.is_empty(), "the interpreter is not as Oracle:\n{}", wrong.join("\n"));
+        assert!(rows.is_empty() || cuts > 0, "no value was cut");
     }
 
     /// CONNECT checks the major version of `kind = "oracle:V"` against that of the server, and

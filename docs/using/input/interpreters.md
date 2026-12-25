@@ -225,7 +225,8 @@ it goes to the answers of the description of the input; a statement without an a
     NLS_LANG in the database character set PL/SQL has those bytes, else three times them at
     AL32UTF8 and two times at JA16SJIS, at most 32767. A longer value is ORA-06502.
     - Where NLS_LANG is not the database character set, Oracle cuts a value longer than the bind of
-      the client without an error; the interpreter refuses it after the block.
+      the client without an error; the interpreter cuts it so, and the point `USQ056` refuses it after the
+      block by default ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql)).
     - At a database in another set, a block which may give a text bind variable a value is refused
       before it runs.
     - Tests: `the_bytes_of_a_text_bind_guid_2a4c92cd` (cobaltite-description),

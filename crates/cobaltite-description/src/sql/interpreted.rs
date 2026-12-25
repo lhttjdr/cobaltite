@@ -664,13 +664,15 @@ pub struct Interpreted {
     /// Where NLS_LANG is not the database character set, the bytes in NLS_LANG beyond which Oracle
     /// cuts a value which a block gives a text bind variable ([`text_bind`]).
     text_cut: Option<u32>,
+    /// The first cut of [`Interpreted::text_given_cut`] since [`Database::text_cut`] took the last.
+    cut_taken: Option<(usize, u32)>,
 }
 
 impl Interpreted {
     /// For the major version of Oracle of `kind`, one of [`crate::INTERPRETED`], whose cases are
     /// checked against Oracle AI Database 26ai Free, release 23.26.
     pub fn new(inner: Option<Box<dyn Database>>, version: u16) -> Interpreted {
-        Interpreted { inner, options: Options { version: version.to_string(), charset: None, text_bind: 32764 }, sessions: HashMap::new(), connection: String::new(), client: Program(None), text_cut: None }
+        Interpreted { inner, options: Options { version: version.to_string(), charset: None, text_bind: 32764 }, sessions: HashMap::new(), connection: String::new(), client: Program(None), text_cut: None, cut_taken: None }
     }
 
     /// With the texts of the program in the character set `client`, that of NLS_LANG, or in
@@ -735,6 +737,7 @@ impl Interpreted {
         let (client, database) = self.charsets();
         self.options.charset = database_charset(&database)?;
         (self.options.text_bind, self.text_cut) = text_bind(client, &database).unwrap_or((32767, None));
+        self.cut_taken = None;
         Ok(())
     }
 
@@ -759,22 +762,32 @@ impl Interpreted {
     }
 
     /// A value which a block gave a text bind variable, in the bytes of NLS_LANG, longer than the
-    /// bind of the client where NLS_LANG is not the database character set ([`text_bind`]): refused,
-    /// as Oracle cuts it without an error, which no manual tells.
-    fn text_given_cut(&self, text: &str, binds: &[Option<&database::Bind>]) -> database::Answered<()> {
+    /// bind of the client where NLS_LANG is not the database character set ([`text_bind`]): cut to
+    /// the whole characters within its bytes, as Oracle Database Free 23.26.4 gives it back,
+    /// without an error, which no manual tells (OCI Programmer's Guide 19c, GUID-2A4C92CD). The
+    /// first such cut is kept for [`Database::text_cut`], where USQ056 decides
+    /// (`to_database::usq056_after`): refused by default, as Oracle did with `measured`.
+    fn text_given_cut(&mut self, text: &str, binds: Vec<Option<&mut database::Bind>>) -> database::Answered<()> {
         let Some(cut) = self.text_cut else { return Ok(()) };
-        let (client, database) = self.charsets();
+        let p = self.client;
         let given = super::to_database::given_values(text);
-        let given = binds.iter().enumerate().filter_map(|(i, b)| b.filter(|b| b.kind == BindKind::Text && given.get(i).copied().unwrap_or(true)));
-        match given.filter_map(|b| b.value.as_ref()).find(|v| v.0.len() > cut as usize) {
-            None => Ok(()),
-            Some(v) => Err(database::Failed::Refused(format!(
-                "not supported yet in PL/SQL: a value of {} bytes which the block gives a text bind variable, with NLS_LANG in {client} and a \
-                 database in {database}: Oracle Database Free 23.26.4 cuts it to the {cut} bytes of the bind of the client without an error, \
-                 which no manual tells (OCI Programmer's Guide 19c, GUID-2A4C92CD; T0455)",
-                v.0.len()
-            ))),
+        for (i, b) in binds.into_iter().enumerate() {
+            let Some(b) = b.filter(|b| b.kind == BindKind::Text && given.get(i).copied().unwrap_or(true)) else { continue };
+            let Some(value) = b.value.as_mut().filter(|v| v.0.len() > cut as usize) else { continue };
+            let long = value.0.len();
+            let (mut kept, mut bytes) = (String::new(), 0);
+            for c in p.text(value)?.chars() {
+                let n = p.chars(c.encode_utf8(&mut [0; 4]), "a value")?.0.len();
+                if bytes + n > cut as usize {
+                    break;
+                }
+                kept.push(c);
+                bytes += n;
+            }
+            *value = p.chars(&kept, "a value")?;
+            self.cut_taken.get_or_insert((long, cut));
         }
+        Ok(())
     }
 
     fn inner(&mut self) -> database::Answered<&mut Box<dyn Database>> {
@@ -1065,7 +1078,7 @@ impl Database for Interpreted {
             *b = p.bind_out(l)?;
         }
         if done.is_ok() && (super::is_plsql_block(&text) || matches!(stored_statement(&text), Some(Stored::Call))) {
-            self.text_given_cut(&text, &binds.iter().map(Some).collect::<Vec<_>>())?;
+            self.text_given_cut(&text, binds.iter_mut().map(Some).collect())?;
         }
         done
     }
@@ -1128,8 +1141,7 @@ impl Database for Interpreted {
                 _ => {}
             }
         }
-        let ones: Vec<Option<&database::Bind>> = binds.iter().map(|b| if let Bound::One(b) = b { Some(b) } else { None }).collect();
-        self.text_given_cut(&text, &ones)?;
+        self.text_given_cut(&text, binds.iter_mut().map(|b| if let Bound::One(b) = b { Some(b) } else { None }).collect())?;
         Ok(1)
     }
 
@@ -1237,6 +1249,10 @@ impl Database for Interpreted {
     fn charsets_differ(&self) -> bool {
         let (client, database) = self.charsets();
         !database.eq_ignore_ascii_case(client)
+    }
+
+    fn text_cut(&mut self) -> Option<(usize, u32)> {
+        self.cut_taken.take()
     }
 
     /// A CLOB is written and read through the connection in UTF-8.
@@ -1511,8 +1527,9 @@ mod tests {
     /// A text bind variable has the bytes for PL/SQL which the database path gives it (`text_bind`,
     /// measured on Oracle Database Free 23.26.4; the OCI guide leaves them open, OCI Programmer's
     /// Guide 19c, GUID-2A4C92CD): a longer value is ORA-06502. Where NLS_LANG is not the database
-    /// character set, a value longer than the bind of the client, which Oracle cuts without an
-    /// error, is refused after the block, as a block and as one with host tables; at a database in
+    /// character set, a value longer than the bind of the client is cut to the whole characters
+    /// within it, as Oracle does without an error, and the cut is told ([`Database::text_cut`], where
+    /// USQ056 decides), as a block and as one with host tables; at a database in
     /// a set which is not measured, a block which may give such a bind a value is refused before it
     /// runs, and one which only reads it runs.
     #[test]
@@ -1523,9 +1540,7 @@ mod tests {
             db.execute(&text, &mut binds).map(|_| binds[0].value.as_ref().map_or(0, |c| c.0.len()))
         };
         let too_long = |r: database::Answered<usize>| matches!(r, Err(database::Failed::Database { code: 6502, .. }));
-        let cut = |r: database::Answered<usize>, n: usize, to: usize| {
-            matches!(&r, Err(database::Failed::Refused(m)) if m.starts_with(&format!("not supported yet in PL/SQL: a value of {n} bytes which the block gives a text bind variable")) && m.contains(&format!("cuts it to the {to} bytes of the bind of the client without an error")))
-        };
+        let cut = |db: &mut Interpreted, r: database::Answered<usize>, n: usize, to: u32, kept: usize| matches!(r, Ok(k) if k == kept) && db.text_cut() == Some((n, to));
         let rpad = |n: usize| format!("BEGIN :1 := RPAD('a', {n}); END;");
         // Without connect and NLS_LANG, AL32UTF8 for both: 32764 bytes.
         let mut db = Interpreted::new(None, 23);
@@ -1543,16 +1558,26 @@ mod tests {
         let ascii = Some(Charset::UsAscii);
         let mut db = Interpreted::new(None, 23).with_client(ascii);
         assert_eq!(given(&mut db, ascii, &rpad(8191)), Ok(8191));
-        assert!(cut(given(&mut db, ascii, &rpad(8192)), 8192, 8191));
-        assert!(cut(given(&mut db, ascii, &rpad(24573)), 24573, 8191));
+        let r = given(&mut db, ascii, &rpad(8192));
+        assert!(cut(&mut db, r, 8192, 8191, 8191));
+        assert_eq!(db.text_cut(), None);
+        let r = given(&mut db, ascii, &rpad(24573));
+        assert!(cut(&mut db, r, 24573, 8191, 8191));
         assert!(too_long(given(&mut db, ascii, &rpad(24574))));
         let mut binds = [Bound::One(database::Bind { value: None, kind: BindKind::Text })];
-        assert!(cut(db.execute_block(&Chars::utf8(&rpad(8192)), &mut binds).map(|_| 0), 8192, 8191));
+        let r = db.execute_block(&Chars::utf8(&rpad(8192)), &mut binds).map(|_| if let Bound::One(b) = &binds[0] { b.value.as_ref().map_or(0, |c| c.0.len()) } else { 0 });
+        assert!(cut(&mut db, r, 8192, 8191, 8191));
         // NLS_LANG in JA16SJISTILDE at JA16SJIS: 16382 bytes of the client, 32764 of PL/SQL.
         let tilde = Some(Charset::ShiftJis { tilde: true });
         let mut db = Interpreted::new(Some(Box::new(InSet("JA16SJIS"))), 23).with_client(tilde);
-        assert!(cut(given(&mut db, tilde, &rpad(32764)), 32764, 16382));
+        let r = given(&mut db, tilde, &rpad(32764));
+        assert!(cut(&mut db, r, 32764, 16382, 16382));
         assert!(too_long(given(&mut db, tilde, &rpad(32765))));
+        // Without NLS_LANG at JA16SJIS: 32764 bytes of UTF-8, cut to whole characters, 10921 of the
+        // 10922 of U+30A2, 32763 bytes, as Oracle gives them.
+        let mut db = Interpreted::new(Some(Box::new(InSet("JA16SJIS"))), 23);
+        let r = given(&mut db, None, &full_width(10922));
+        assert!(cut(&mut db, r, 32766, 32764, 32763));
         // A database in JA16EUC, not measured.
         let euc = Some(Charset::Euc { tilde: false });
         let not_sized = "not supported yet in PL/SQL: a text bind variable which the block may give a value, with NLS_LANG in JA16EUC and a database in JA16EUC";
