@@ -321,7 +321,7 @@ fn tuner_names(edition: Edition) -> Vec<&'static str> {
 }
 
 /// The refusal of a line at a point of behaviour no manual settles: the text of the place, `place`, with what the
-/// registry adds. Neither point of the configuration file records a value which a level could take
+/// registry adds. No point of the configuration file (URR043 to URR050) records a value which a level could take
 /// (`unspecified/run.toml`), so each is refused at every level; a value recorded later is refused here too, with its
 /// code, until the configuration takes it.
 fn unsettled(decision: cobaltite_rules::unspecified::Decision<'_>, place: String) -> String {
@@ -775,7 +775,12 @@ fn parse_line(
             };
             if tuner == "filename_quote_char" {
                 if ch == '\0' {
-                    return Err(Line::Refused(format!("which makes NUL the quote of file names, which {page} does not tell of")));
+                    // A point of behaviour no manual settles (URR050, ledger T0528): \0 is told only as the default of
+                    // filename_escape_char (HRRTRHRTCF12).
+                    return Err(Line::Refused(unsettled(
+                        cobaltite_rules::unspecified::registry().decide("URR050", policy),
+                        format!("which makes NUL the quote of file names, which {page} does not tell of"),
+                    )));
                 }
                 c.quote = ch;
             } else {
@@ -847,7 +852,22 @@ fn parse_line(
                         (Default_::None, _) => false,
                     };
                     if !is_default {
-                        return Err(Line::Refused(format!("which sets the run-time tuner {tuner} to other than its default: {why} ({page})")));
+                        let place = format!("which sets the run-time tuner {tuner} to other than its default: {why} ({page})");
+                        // Points of behaviour no manual settles (ledger T0528): their pages tell what the value is for,
+                        // not what the run then gives. The others are not done here.
+                        let registry = cobaltite_rules::unspecified::registry();
+                        let point = match tuner {
+                            "command_line_linkage" => Some(registry.decide("URR045", policy)),
+                            "entry_point_mapper" => Some(registry.decide("URR046", policy)),
+                            "error_on_duplicate_entry_point" => Some(registry.decide("URR047", policy)),
+                            "intra_process_record_locking" => Some(registry.decide("URR048", policy)),
+                            "strict_file_locking" => Some(registry.decide("URR049", policy)),
+                            _ => None,
+                        };
+                        return Err(Line::Refused(match point {
+                            Some(decision) => unsettled(decision, place),
+                            None => place,
+                        }));
                     }
                 }
             }
@@ -1260,6 +1280,43 @@ mod tests {
         assert!(refused("set environment_mapper=TRUE", None));
         assert!(parse("set environment_mapper=TRUE", p, Some(true)).is_ok_and(|c| c.mapper));
         assert!(refused("set Environment_Mapper=TRUE", Some(true)));
+    }
+
+    /// The tuners of 11.0 whose other value their pages tell the purpose of, not what the run then gives: the points
+    /// URR045 (command_line_linkage, HRRTRHRTCF05), URR046 (entry_point_mapper, HRRTRHRTCF1E), URR047
+    /// (error_on_duplicate_entry_point, HRRTRHRTCF1T), URR048 (intra_process_record_locking, HRRTRHRTCF0S), URR049
+    /// (strict_file_locking, GUID-0DC41FD2) and URR050 (filename_quote_char NUL, HRRTRHRTCF11), refused with their codes at
+    /// the default level and at one which would take a value, which none records (ledger T0528). Their defaults are taken.
+    #[test]
+    fn points_of_the_tuners_of_11_0_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrtrhrtcf0s_hrrtrhrtcf11() {
+        let p = Path::new("c.cfg");
+        for (text, windows, code) in [
+            ("set command_line_linkage=FALSE", Some(false), "URR045"),
+            ("set command_line_linkage=TRUE", Some(true), "URR045"),
+            ("set entry_point_mapper=TRUE", Some(false), "URR046"),
+            ("set error_on_duplicate_entry_point=TRUE", Some(false), "URR047"),
+            ("set intra_process_record_locking=FALSE", Some(false), "URR048"),
+            ("set strict_file_locking=FALSE", Some(false), "URR049"),
+            ("set filename_quote_char=\"\\0\"", Some(false), "URR050"),
+        ] {
+            for edition in [Edition::Later, Edition::Underscored] {
+                let r = super::parse(text, p, windows, edition, &Policy::default()).unwrap_err();
+                assert!(r.starts_with(&format!("not supported: the line {text:?}")) && r.contains(code), "{text}: {r}");
+                for level in [Level::Measured, Level::Unguaranteed] {
+                    let r = super::parse(text, p, windows, edition, &Policy::all(level)).unwrap_err();
+                    assert!(r.starts_with("not supported") && r.contains(code) && r.contains("no level accepts it"), "{text} {level:?}: {r}");
+                }
+            }
+        }
+        for text in [
+            "set command_line_linkage=TRUE", "set entry_point_mapper=FALSE", "set error_on_duplicate_entry_point=FALSE",
+            "set intra_process_record_locking=TRUE", "set strict_file_locking=TRUE", "set filename_quote_char='|'",
+        ] {
+            assert!(super::parse(text, p, Some(false), Edition::Later, &Policy::default()).is_ok(), "{text}");
+        }
+        // The others taken only with their defaults are not done here, and no points.
+        let r = super::parse("set arguments_are_initial=TRUE", p, Some(false), Edition::Later, &Policy::default()).unwrap_err();
+        assert!(!r.contains("URR0"), "{r}");
     }
 
     /// command_line_accept (HRRTRHRTCF0R): the first ACCEPT or READ from the standard input takes the command line,

@@ -1051,3 +1051,16 @@ COBOL 3.2 has 14 run-time tunables of its own, on p. 19 of ch 26 of its System R
 - `isam_block_size`: p. 19 allows 512, 1024, 2048 and 4096 (2048 giving nodes of 1536 bytes); p. 54 of Vol 2 and `file.1.html` name only 512, 1024 and 4096. It changes only what is on the disk, so all four are taken.
 - Lines (`URR043`): ch 26 (pp. 17-19) says errors end the run-time system, not whether an unknown name is one; it gives 80 characters only for comments, "including any new-line"; it says "integer" only. COBCONFIG in App L (p. 70) and the index (p. 105) point only to these pages; the release notes say only that cobconfig replaced cobcf.
 - Searched also: all 105 pages of Vol 2 and 94 of Vol 1 for `cobconfig`, `tunable` and the names of the tunables; the release notes of 3.2 (`cobol-3.2-sun/*.html`, `cobol-3.2.20-dgux/*.html`). 14.3 and 14.4 of cyconf (octal and hexadecimal numbers, unknown names left out) are of Server Express 4.0 SP2, not evidence for 3.2.
+
+<a id="mf-cobconfig-defaults"></a>
+
+## Micro Focus 11.0: tuners taken only with their defaults (T0528, 2026-12-25)
+
+Six tuners of the run-time configuration file of later levels are taken only with their defaults, as their pages tell what another value is for, not what the run then gives. They are the points `URR045` to `URR050` (inventory `UDI053` to `UDI058`).
+
+- `command_line_linkage` (`URR045`): HRRTRHRTCF05 of Enterprise Developer 11.0 and 10.0 gives the defaults FALSE (Windows) and TRUE (UNIX), the Linkage Section TRUE passes, and "このランタイム チューナーはリンクされた実行可能ファイルでのみ動作します"; cyconf of Server Express 4.0 SP2 has it with the default TRUE. Neither tells what a run which is no linked executable gets with the other value. The directive COMMAND-LINE-LINKAGE is done.
+- `entry_point_mapper` (`URR046`): HRRTRHRTCF1E, with HRRTRHRTCF1F and HRRTRHRTCF1P, tells only that TRUE turns the mapper on; not where the names come from. Not in cyconf of Server Express 4.0 SP2.
+- `error_on_duplicate_entry_point` (`URR047`): HRRTRHRTCF1T gives RTS 119 "Symbol redefined" when a program with a duplicate entry point is loaded; no page tells when a program is loaded in a run. Not in cyconf of Server Express 4.0 SP2.
+- `intra_process_record_locking` (`URR048`): HRRTRHRTCF0S and cyconf of Server Express 4.0 SP2 leave sharing and locks of a file open twice in the process to the operating system with FALSE, without telling what it does.
+- `strict_file_locking` (`URR049`): GUID-0DC41FD2 says FALSE is for backward compatibility, without the earlier behaviour. Not in cyconf of Server Express 4.0 SP2.
+- `filename_quote_char` NUL (`URR050`): HRRTRHRTCF11 and cyconf give a character, default `"`; `\0` appears only as the default of `filename_escape_char` (HRRTRHRTCF12: the NUL byte as the escape; cyconf: no escape character).

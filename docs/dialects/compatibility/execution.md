@@ -1112,7 +1112,7 @@ Of the 53 tuners of HRRTRHRTCF02, these change what Cobaltite does, and are done
 | `datewarp_dynamic`, `timewarp_dynamic` | HRRTRHRTCF1D, HRRTRHRTCF1N | TRUE: the date or the time goes on from what is set, as the clock does |
 | `device_name_detection` | HRRTRHRTCF1S | TRUE, the default: names of devices are devices (device names, above); FALSE: they are names of files |
 | `environment_mapper` | HRRTRHRTCF06 | the external file mapper, above; Windows only |
-| `filename_quote_char`, `filename_escape_char` | HRRTRHRTCF11, HRRTRHRTCF12 | the quote and the escape of file names, above |
+| `filename_quote_char`, `filename_escape_char` | HRRTRHRTCF11, HRRTRHRTCF12 | the quote and the escape of file names, above; NUL as the quote is the point `URR050` |
 
 A date which is not one, such as `current_day=31` with a month of 30 days, or a date or time set in part
 dynamically and in part not, is refused, as the pages do not tell what then.
@@ -1152,17 +1152,17 @@ telling how; 129 to 131 are only for Windows (HRRTRHRTCF0M). These are taken onl
 | `acu_library` | GUID-DD639017 | what aculibs then gives F-ERRNO and the other external items comes from filesys.def and the file system, which no page lists |
 | `ansi_input_mode` | HRRTRHRTCF03 | which characters the ANSI and OEM sets have depends on the code pages of Windows, which the page does not name |
 | `arguments_are_initial` | HRRTRHRTCF0P | it tells apart a run by a trigger (`run`, `cobrun`) and one by an executable, and a run here is neither |
-| `command_line_linkage` | HRRTRHRTCF05 | it works only in a linked executable; the directive COMMAND-LINE-LINKAGE is done. Its default is FALSE on Windows and TRUE on UNIX, so it is refused where the platform is not known |
-| `entry_point_mapper` | HRRTRHRTCF1E | the page does not tell where the names which it maps come from |
-| `error_on_duplicate_entry_point` | HRRTRHRTCF1T | RTS 119 comes when a program is loaded, and the page does not tell when that is |
-| `intra_process_record_locking` | HRRTRHRTCF0S | FALSE leaves the sharing and locks of a file open twice in the process to the operating system, which the page does not tell of |
+| `command_line_linkage` | HRRTRHRTCF05 | it works only in a linked executable; the directive COMMAND-LINE-LINKAGE is done. Its default is FALSE on Windows and TRUE on UNIX, so it is refused where the platform is not known (point `URR045`) |
+| `entry_point_mapper` | HRRTRHRTCF1E | the page does not tell where the names which it maps come from (point `URR046`) |
+| `error_on_duplicate_entry_point` | HRRTRHRTCF1T | RTS 119 comes when a program is loaded, and the page does not tell when that is (point `URR047`) |
+| `intra_process_record_locking` | HRRTRHRTCF0S | FALSE leaves the sharing and locks of a file open twice in the process to the operating system, which the page does not tell of (point `URR048`) |
 | `screen_cols`, `screen_lines` | HRRTRHRTCF0F, HRRTRHRTCF0G | the screen is the terminal's or that of the description of the input; the pages do not tell what 0 is or what happens when the console cannot have that size. Any value is refused, as the default is not one which can be written |
-| `strict_file_locking` | GUID-0DC41FD2 | the earlier locking and sharing which FALSE gives back are not told of |
+| `strict_file_locking` | GUID-0DC41FD2 | the earlier locking and sharing which FALSE gives back are not told of (point `URR049`) |
 
 The configuration is for native COBOL; JVM COBOL reads COBCONFIGJVM, a Java properties
 file whose keys no page lists (HRRTRHRTCF01), so Java refuses the run when COBCONFIGJVM is set. The tests
 `tuners_of_the_configuration_file`, `where_the_file_is` and `date_and_time_of_the_configuration` of
-`cobaltite-runtime`, `run_time_configuration` of `cobaltite-interp` and `configuration_of_jvm_cobol` of
+`cobaltite-runtime` (with `points_of_the_tuners_of_11_0_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrtrhrtcf0s_hrrtrhrtcf11` for the points), `run_time_configuration` and `tuners_no_manual_settles_when_run_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrtrhrtcf0s_hrrtrhrtcf11` of `cobaltite-interp` and `configuration_of_jvm_cobol` of
 `cobaltite-java` pin it; the native code does the same as
 the interpreter.
 

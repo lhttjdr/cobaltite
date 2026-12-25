@@ -644,7 +644,7 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 | `datewarp_dynamic`、`timewarp_dynamic` | HRRTRHRTCF1D、HRRTRHRTCF1N | TRUE：日付または時刻は設定した値から時計のように進む |
 | `device_name_detection` | HRRTRHRTCF1S | デフォルトの TRUE：デバイス名はデバイス（上のデバイス名を参照）。FALSE：ファイル名 |
 | `environment_mapper` | HRRTRHRTCF06 | 上の外部ファイル マッパー。Windows だけ |
-| `filename_quote_char`、`filename_escape_char` | HRRTRHRTCF11、HRRTRHRTCF12 | 上のファイル名の引用符とエスケープ文字 |
+| `filename_quote_char`、`filename_escape_char` | HRRTRHRTCF11、HRRTRHRTCF12 | 上のファイル名の引用符とエスケープ文字。NUL を引用符にするのは点 `URR050` |
 
 日付として成り立たないもの、たとえば 30 日の月での `current_day=31` や、一部を動的に、一部を静的に設定した日付または時刻は、そのときどうなるかをページが述べていないので拒否します。
 
@@ -678,14 +678,14 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 | `acu_library` | GUID-DD639017 | そのとき aculibs が F-ERRNO などの外部項目に入れる値は filesys.def とファイル システムによるもので、どのページにもない |
 | `ansi_input_mode` | HRRTRHRTCF03 | ANSI と OEM の文字セットにどの文字があるかは Windows のコード ページによるが、ページはそれを挙げていない |
 | `arguments_are_initial` | HRRTRHRTCF0P | トリガー（`run`、`cobrun`）による実行と実行可能ファイルによる実行を区別するが、ここの実行はどちらでもない |
-| `command_line_linkage` | HRRTRHRTCF05 | リンクされた実行可能ファイルでだけ働く。COMMAND-LINE-LINKAGE 指令は実装済み。デフォルトは Windows では FALSE、UNIX では TRUE なので、プラットフォームがわからないときは拒否 |
-| `entry_point_mapper` | HRRTRHRTCF1E | マップする名前がどこから来るかを、ページは述べていない |
-| `error_on_duplicate_entry_point` | HRRTRHRTCF1T | RTS 119 はプログラムのロード時に起きるが、それがいつかをページは述べていない |
-| `intra_process_record_locking` | HRRTRHRTCF0S | FALSE はプロセス内で二度開いたファイルの共有とロックをオペレーティング システムに任せるが、ページはそれを述べていない |
+| `command_line_linkage` | HRRTRHRTCF05 | リンクされた実行可能ファイルでだけ働く。COMMAND-LINE-LINKAGE 指令は実装済み。デフォルトは Windows では FALSE、UNIX では TRUE なので、プラットフォームがわからないときは拒否（点 `URR045`） |
+| `entry_point_mapper` | HRRTRHRTCF1E | マップする名前がどこから来るかを、ページは述べていない（点 `URR046`） |
+| `error_on_duplicate_entry_point` | HRRTRHRTCF1T | RTS 119 はプログラムのロード時に起きるが、それがいつかをページは述べていない（点 `URR047`） |
+| `intra_process_record_locking` | HRRTRHRTCF0S | FALSE はプロセス内で二度開いたファイルの共有とロックをオペレーティング システムに任せるが、ページはそれを述べていない（点 `URR048`） |
 | `screen_cols`、`screen_lines` | HRRTRHRTCF0F、HRRTRHRTCF0G | 画面は端末の画面か入力の記述の画面。0 が何か、コンソールがその大きさにできないときどうなるかを、ページは述べていない。デフォルトは書ける値ではないので、どの値も拒否 |
-| `strict_file_locking` | GUID-0DC41FD2 | FALSE が戻す以前のロックと共有は述べられていない |
+| `strict_file_locking` | GUID-0DC41FD2 | FALSE が戻す以前のロックと共有は述べられていない（点 `URR049`） |
 
-この構成はネイティブ COBOL のものです。JVM COBOL は COBCONFIGJVM を読みます。これは Java のプロパティ ファイルで、そのキーを挙げるページはありません（HRRTRHRTCF01）。そのため COBCONFIGJVM が設定されていると Java は実行を拒否します。`cobaltite-runtime` のテスト `tuners_of_the_configuration_file`、`where_the_file_is`、`date_and_time_of_the_configuration` 、`cobaltite-interp` の `run_time_configuration`、`cobaltite-java` の `configuration_of_jvm_cobol` がこれを固定します。ネイティブ・コードはインタープリターと同じです。
+この構成はネイティブ COBOL のものです。JVM COBOL は COBCONFIGJVM を読みます。これは Java のプロパティ ファイルで、そのキーを挙げるページはありません（HRRTRHRTCF01）。そのため COBCONFIGJVM が設定されていると Java は実行を拒否します。`cobaltite-runtime` のテスト `tuners_of_the_configuration_file`、`where_the_file_is`、`date_and_time_of_the_configuration`（点は `points_of_the_tuners_of_11_0_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrtrhrtcf0s_hrrtrhrtcf11`）、`cobaltite-interp` の `run_time_configuration` と `tuners_no_manual_settles_when_run_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrtrhrtcf0s_hrrtrhrtcf11`、`cobaltite-java` の `configuration_of_jvm_cobol` がこれを固定します。ネイティブ・コードはインタープリターと同じです。
 
 <a id="tunables-of-cobol-3-2"></a>
 

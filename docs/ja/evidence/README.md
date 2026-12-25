@@ -1051,3 +1051,16 @@ COBOL 3.2 には独自の 14 のランタイム チューナブルがあり、Sy
 - `isam_block_size`：p. 19 は 512、1024、2048、4096 を許し（2048 ではノードが 1536 バイト）、Vol 2 p. 54 と `file.1.html` は 512、1024、4096 だけを挙げます。ディスク上の内容しか変えないので、四つとも受け入れます。
 - 行（`URR043`）：第 26 章（pp. 17-19）はエラーがランタイム システムを終わらせると言いますが、未知の名前がエラーかは言いません。80 文字はコメントについてだけ "including any new-line" と述べ、数値は "integer" とだけ言います。App L の COBCONFIG（p. 70）と索引（p. 105）はこれらのページだけを指し、リリースノートは cobconfig が cobcf に代わったとだけ述べます。
 - ほかに検索したもの：Vol 2 の全 105 ページと Vol 1 の 94 ページで `cobconfig`、`tunable`、各チューナブル名。3.2 のリリースノート（`cobol-3.2-sun/*.html`、`cobol-3.2.20-dgux/*.html`）。cyconf の 14.3 と 14.4（8 進・16 進の数値、未知の名前を省く）は Server Express 4.0 SP2 のもので、3.2 の証拠ではありません。
+
+<a id="mf-cobconfig-defaults"></a>
+
+## Micro Focus 11.0：既定値だけを受け入れるチューナー（T0528、2026-12-25）
+
+後のレベルのランタイム構成ファイルの 6 つのチューナーは既定値だけを受け入れます。ページは他の値の目的を述べていますが、そのとき実行がどうなるかを述べていないためです。点 `URR045` から `URR050`（インベントリの `UDI053` から `UDI058`）です。
+
+- `command_line_linkage`（`URR045`）：Enterprise Developer 11.0 と 10.0 の HRRTRHRTCF05 は既定値 FALSE（Windows）と TRUE（UNIX）、TRUE が連絡節に渡すもの、"このランタイム チューナーはリンクされた実行可能ファイルでのみ動作します" を挙げます。Server Express 4.0 SP2 の cyconf にもあり、既定値は TRUE です。リンクされた実行可能ファイルでない実行が他の値で何を得るかは、どちらも述べていません。指令 COMMAND-LINE-LINKAGE は実装済みです。
+- `entry_point_mapper`（`URR046`）：HRRTRHRTCF1E と HRRTRHRTCF1F、HRRTRHRTCF1P は TRUE でマッパーが有効になるとだけ述べ、名前がどこから来るかを述べていません。Server Express 4.0 SP2 の cyconf にはありません。
+- `error_on_duplicate_entry_point`（`URR047`）：HRRTRHRTCF1T は重複したエントリ ポイントを持つプログラムのロード時に RTS 119 "Symbol redefined" を挙げます。実行中のいつプログラムがロードされるかはどのページも述べていません。Server Express 4.0 SP2 の cyconf にはありません。
+- `intra_process_record_locking`（`URR048`）：HRRTRHRTCF0S と Server Express 4.0 SP2 の cyconf は、FALSE ではプロセス内で 2 回開いたファイルの共有とロックをオペレーティング システムに任せ、その動作を述べていません。
+- `strict_file_locking`（`URR049`）：GUID-0DC41FD2 は FALSE が下位互換性のためとだけ述べ、以前の動作を述べていません。Server Express 4.0 SP2 の cyconf にはありません。
+- NUL の `filename_quote_char`（`URR050`）：HRRTRHRTCF11 と cyconf は文字を 1 つ取り、既定値は `"` です。`\0` は `filename_escape_char` の既定値としてだけ出てきます（HRRTRHRTCF12：NUL バイトをエスケープ文字とする。cyconf：エスケープ文字なし）。

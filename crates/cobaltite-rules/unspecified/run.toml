@@ -95,3 +95,47 @@ class = "unknown"
 scope = "MF"
 what = "a run-time tunable of COBOL 3.2 set to other than its default where its pages do not tell what the run then gives: command_line_linkage FALSE, long_filenames FALSE"
 searched = "command_line_linkage: p. 19 of the System Reference Vol 2 of COBOL 3.2 (BB243390046.15153/19) and Passing the Command Line, p. 18 of the User Guide (BB243390049.15066/18), to which the index (p. 105) points, tell only what the Linkage Section of the main program gets with TRUE; long_filenames: p. 19 says names of more than 14 characters are then not allowed, and p. 59 of Vol 1 (BB243390044.15145/59) tells for a name too long only a file status error with FILE STATUS and the fatal error 188 without, not which status (docs/evidence/README.md#mf-3-2-tunables)"
+
+# The tuners of the run-time configuration file of later levels (11.0) which are taken only with their defaults, as
+# their pages tell what another value is for, not what the run then gives (inventory UDI053 to UDI058, ledger T0528).
+[URR045]
+name = "unspecified.run.cobconfig-command-line-linkage-mf"
+class = "unknown"
+scope = "MF"
+what = "the run-time tuner command_line_linkage set to other than the default of the platform (TRUE on Windows, FALSE on UNIX), in a run which is not a linked executable"
+searched = "HRRTRHRTCF05 of Enterprise Developer 11.0 and 10.0, which gives the defaults FALSE (Windows) and TRUE (UNIX) and the Linkage Section which TRUE passes, and says it works only in a linked executable; command_line_linkage in cyconf of Server Express 4.0 SP2 (default TRUE), which points to Writing Programs; neither tells what a run which is not a linked executable gives with the other value (the directive COMMAND-LINE-LINKAGE, GUID-5C6BEF2F, is done) (docs/evidence/README.md#mf-cobconfig-defaults)"
+
+[URR046]
+name = "unspecified.run.cobconfig-entry-point-mapper-mf"
+class = "unknown"
+scope = "MF"
+what = "the run-time tuner entry_point_mapper set to TRUE: where the names which the entry point mapper maps come from"
+searched = "HRRTRHRTCF1E of Enterprise Developer 11.0 (TRUE turns the entry point mapper on, default FALSE) and its related pages HRRTRHRTCF1F and HRRTRHRTCF1P; cyconf of Server Express 4.0 SP2, which has no such tuner; none tells where the names which it maps come from (docs/evidence/README.md#mf-cobconfig-defaults)"
+
+[URR047]
+name = "unspecified.run.cobconfig-duplicate-entry-point-mf"
+class = "unknown"
+scope = "MF"
+what = "the run-time tuner error_on_duplicate_entry_point set to TRUE: when in a run RTS 119 comes, as it comes when a program is loaded"
+searched = "HRRTRHRTCF1T of Enterprise Developer 11.0 (TRUE gives RTS 119 \"Symbol redefined\" when a program with an entry point which a loaded program has is loaded, default FALSE); cyconf of Server Express 4.0 SP2, which has no such tuner; none tells when a program is loaded in a run (docs/evidence/README.md#mf-cobconfig-defaults)"
+
+[URR048]
+name = "unspecified.run.cobconfig-intra-process-locking-mf"
+class = "unknown"
+scope = "MF"
+what = "the run-time tuner intra_process_record_locking set to FALSE: how a file which is open more than once in the process is shared and locked"
+searched = "HRRTRHRTCF0S of Enterprise Developer 11.0 and intra_process_record_locking in cyconf of Server Express 4.0 SP2 (default TRUE), which leave sharing and record locks of such a file to the operating system with FALSE and do not tell what it does (docs/evidence/README.md#mf-cobconfig-defaults)"
+
+[URR049]
+name = "unspecified.run.cobconfig-strict-file-locking-mf"
+class = "unknown"
+scope = "MF"
+what = "the run-time tuner strict_file_locking set to FALSE: the earlier locking and sharing which it gives back"
+searched = "GUID-0DC41FD2 of Enterprise Developer 11.0 (TRUE, the default, the strict file locking of UNIX; FALSE \"provided for backward compatibility\"); cyconf of Server Express 4.0 SP2, which has no such tuner; none tells the earlier locking and sharing (docs/evidence/README.md#mf-cobconfig-defaults)"
+
+[URR050]
+name = "unspecified.run.cobconfig-nul-quote-mf"
+class = "unknown"
+scope = "MF"
+what = "the run-time tuner filename_quote_char set to NUL (\\0): what quotes file names then"
+searched = "HRRTRHRTCF11 of Enterprise Developer 11.0 and filename_quote_char in cyconf of Server Express 4.0 SP2 (a character, default the double quote), which tell \\0 only as the default of filename_escape_char (HRRTRHRTCF12: the NUL byte as the escape; cyconf: no escape character), not for the quote (docs/evidence/README.md#mf-cobconfig-defaults)"

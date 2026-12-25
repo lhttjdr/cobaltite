@@ -1051,3 +1051,16 @@ COBOL 3.2 有自己的 14 个运行时可调参数，见其 System Reference Vol
 - `isam_block_size`：p. 19 允许 512、1024、2048 和 4096（2048 时节点为 1536 字节）；Vol 2 p. 54 和 `file.1.html` 只列出 512、1024 和 4096。它只改变磁盘上的内容，所以四个值都接受。
 - 行（`URR043`）：第 26 章（pp. 17-19）说错误会结束运行时系统，但没说未知名字是否算错误；80 个字符只对注释说明，"including any new-line"；数字只说 "integer"。App L 的 COBCONFIG（p. 70）和索引（p. 105）只指向这些页；发行说明只说 cobconfig 取代了 cobcf。
 - 还搜索了：Vol 2 全部 105 页和 Vol 1 的 94 页中的 `cobconfig`、`tunable` 和各可调参数名；3.2 的发行说明（`cobol-3.2-sun/*.html`、`cobol-3.2.20-dgux/*.html`）。cyconf 的 14.3 和 14.4（八进制和十六进制数字、略去未知名字）属于 Server Express 4.0 SP2，不是 3.2 的证据。
+
+<a id="mf-cobconfig-defaults"></a>
+
+## Micro Focus 11.0：只接受默认值的调优参数（T0528，2026-12-25）
+
+更晚级别运行时配置文件的六个调优参数只接受默认值，因为各页只说明其他值的用途，没有说明运行结果。它们是点 `URR045` 到 `URR050`（清单 `UDI053` 到 `UDI058`）。
+
+- `command_line_linkage`（`URR045`）：Enterprise Developer 11.0 和 10.0 的 HRRTRHRTCF05 给出默认值 FALSE（Windows）和 TRUE（UNIX）、TRUE 传给连接节的内容，以及 "このランタイム チューナーはリンクされた実行可能ファイルでのみ動作します"；Server Express 4.0 SP2 的 cyconf 也有它，默认值 TRUE。都没有说明不是链接后可执行文件的运行在另一个值下得到什么。指令 COMMAND-LINE-LINKAGE 已实现。
+- `entry_point_mapper`（`URR046`）：HRRTRHRTCF1E 以及 HRRTRHRTCF1F、HRRTRHRTCF1P 只说 TRUE 打开映射器，没有说名称从哪里来。Server Express 4.0 SP2 的 cyconf 中没有。
+- `error_on_duplicate_entry_point`（`URR047`）：HRRTRHRTCF1T 在装入含重复入口点的程序时给出 RTS 119 "Symbol redefined"；没有页面说明运行中何时装入程序。Server Express 4.0 SP2 的 cyconf 中没有。
+- `intra_process_record_locking`（`URR048`）：HRRTRHRTCF0S 和 Server Express 4.0 SP2 的 cyconf 在 FALSE 时把进程内打开两次的文件的共享和锁交给操作系统，没有说明它怎么做。
+- `strict_file_locking`（`URR049`）：GUID-0DC41FD2 说 FALSE 是为了向后兼容，没有说明以前的行为。Server Express 4.0 SP2 的 cyconf 中没有。
+- `filename_quote_char` 为 NUL（`URR050`）：HRRTRHRTCF11 和 cyconf 给出一个字符，默认 `"`；`\0` 只作为 `filename_escape_char` 的默认值出现（HRRTRHRTCF12：NUL 字节作为转义字符；cyconf：没有转义字符）。

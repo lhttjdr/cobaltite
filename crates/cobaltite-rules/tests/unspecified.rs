@@ -564,7 +564,7 @@ fn accept_of_gnucobol_acu_and_rm_is_a_point_until_measured() {
 
 /// The places which take a point with no value a program could take, and so treat an accepted one as unreachable
 /// (`unsettled`/`unsettled_why` in cobaltite-rules options.rs, `refused_point` in cobaltite-ir, the command line of
-/// cobaltite-description given.rs): each asks with a literal code on the line of the call, and every point so asked
+/// cobaltite-description given.rs, the run-time configuration of cobaltite-runtime): each asks with a literal code on the line of the call, and every point so asked
 /// has no value, no measurement and no recorded choice, so that the refuse, measured and unguaranteed levels all
 /// refuse it (ledger T0361). A value added to one of them would make that place panic; this test fails first.
 #[test]
@@ -573,6 +573,8 @@ fn points_without_values_are_refused_at_every_level() {
         ("crates/cobaltite-rules/src/options.rs", &["unsettled(", "unsettled_why("]),
         ("crates/cobaltite-ir/src", &["refused_point("]),
         ("crates/cobaltite-description/src/given.rs", &["decide(\"UDI001\""]),
+        // The run-time configuration file of Micro Focus (URR043 to URR050).
+        ("crates/cobaltite-runtime/src/configuration.rs", &["decide(\"URR"]),
     ];
     let mut codes = std::collections::BTreeSet::new();
     for (place, calls) in places {
@@ -596,7 +598,7 @@ fn points_without_values_are_refused_at_every_level() {
             }
         }
     }
-    assert!(codes.len() >= 44 && codes.contains("UDI001") && codes.contains("UAR012") && codes.contains("UDI059"), "{codes:?}");
+    assert!(codes.len() >= 44 && codes.contains("UDI001") && codes.contains("UAR012") && codes.contains("UDI059") && codes.contains("URR050"), "{codes:?}");
     for code in &codes {
         let point = registry().point(code).unwrap_or_else(|| panic!("{code} is not registered"));
         assert!(point.values.is_empty() && point.measured.is_empty() && point.unguaranteed.is_none(), "{code} has a value");
