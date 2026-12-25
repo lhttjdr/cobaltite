@@ -937,7 +937,7 @@ description of their input; each gives the report which `cobaltite run` gives.
 | Executing programs for `GC` | GnuCOBOL 3.2, 179 random programs with arithmetic, strings and `SEARCH` | 39,402 lines of output, no differences; leaves out mistakes of GnuCOBOL, see [fuzz_cobc.rs](../../../crates/cobaltite-interp/examples/fuzz_cobc.rs) |
 | Indexed and relative files, `SORT` and `MERGE` for `GC` | GnuCOBOL 3.2, 8 programs written for it | the same, except for the mistakes named above and what is not defined |
 | Executing programs for `IBM` | GnuCOBOL 3.2 with `-std=ibm`, the same kind of programs | the same where the two have the same rules; not compared with a compiler of IBM |
-| Executing programs for `ISO:1985`, `IBM` and `GC` | COBOL 85 test suite (NIST), 403, 392 and 403 programs which test themselves | all are executed to the end, with 9,582 tests passed and none failed for `ISO:1985`, 9,435 and none for `IBM`, 9,546 and 35 for `GC`, where GnuCOBOL does otherwise than the standard. For `IBM` 11 more are left out, for modules which it does not have; [details](../../todo.md#the-cobol-85-test-suite) |
+| Executing programs for `ISO:1985`, `IBM` and `GC` | COBOL 85 test suite (NIST), 403, 392 and 403 programs which test themselves | all are executed to the end, with 9,582 tests passed and none failed for `ISO:1985`, 9,435 and none for `IBM`, 9,546 and 35 for `GC`, where GnuCOBOL does otherwise than the standard. For `IBM` 11 more are left out, for modules which it does not have; [details](#the-cobol-85-test-suite) |
 | Translating to Java | `cobaltite run`, 1,300 random programs with arithmetic and `MOVE`, 1,900 with `PERFORM` and `GO TO`, 200 with records, `CALL` and files, 300 with nested programs and shared parameters, 300 with `OCCURS DEPENDING ON`, 300 with records of different lengths; by the rules of `GC` 250 with quotients, 150 with records of different lengths, 100 with files with keys, 8,900 statements with functions which have no exact result (and 8,900 for `IBM`), 500 with extreme values for them, and about 100 each with arithmetic, texts, control flow, records and nested programs | the same; where a `PERFORM` is executed again before it has come back, the same as GnuCOBOL 3.2 |
 
 The messages of the syntax are compared too. "Incomplete parse" is just after the last token which was
@@ -945,6 +945,45 @@ matched, as in Koopa, and that can be lines before the text which could not be p
 the period after the name of a paragraph. The command line therefore adds where that text starts
 ("The text which could not be parsed starts at 9:5."), and the editor and the language server mark
 the error there.
+
+### The COBOL 85 test suite
+
+All the programs of the suite run to their end, and every test which fails is listed with its reason.
+
+- `apps/cobaltite-cli/tests/nist.rs` executes them; how to call it is at its top, and the results are in the tables
+  next to it, in `tests/nist`.
+- `tests/nist/dialects.tsv` says which programs are for which dialects.
+- `tests/nist/failures.tsv` has each test which has to fail, with its reason. The driver compares it with the reports:
+  a test which fails and is not there is an error, and so is one which is there and does not fail.
+
+| `--dialect` | Programs | Tests passed | Failed |
+| --- | --- | --- | --- |
+| `ISO:1985` | 403 | 9,582 | 0 |
+| `IBM` | 392 | 9,435 | 0 |
+| `GC` | 403 | 9,546 | 35 |
+
+`ISO:1985` is the one for which the suite is made. The other two are compilers, which can do otherwise than the
+standard.
+
+With `IBM` 11 programs are left out, as they are for optional modules which its compiler does not have, by the
+appendix "Industry specifications" of its Language Reference. `cobaltite` refuses them.
+
+- The 7 programs for the communication module.
+- 4 for level 2 of the debug module, where `USE FOR DEBUGGING` is for items (DB201A), files (DB202A, DB203A) or a `CD`
+  (DB205A), and not only for procedures.
+
+The 35 tests fail with `GC` because GnuCOBOL 3.2 in its default configuration does not do there what the standard
+demands, and `GC` is to do what that does. The same tests fail when compiled with it. With `cobc -std=cobol85` the 31
+for segments pass, and the other 4 fail as well.
+
+| Tests | The standard | `cobc -std=default`, and `GC` | Rule |
+| --- | --- | --- | --- |
+| 31: SG102A 1, SG103A 3, SG201A 23, SG203A 4 | A segment with a number from 50 is as at first each time control comes to it from another one. A `GO TO` which `ALTER` changed goes to its first place again | leaves it as `ALTER` left it | `run.independent-segments` |
+| 3: NC204M | `ACCEPT` goes on with more lines until the item, here of 200 characters, is full | reads one line. The next two tests then get lines which were for the first one | `run.accept` |
+| 1: SM206A | `REPLACING` of `COPY` is also for the words of debugging lines | takes such a line for a comment before that | none: it depends on the dialect |
+
+In the [text of the standard](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf) the first is on page
+XVI-2, the second on VI-71 and the third on XII-4.
 
 ## Platforms
 

@@ -1065,3 +1065,11 @@ ExceptionManager（`Exceptionmanager is class "exptnmgr"`、clexpt00）：
 ## クラスライブラリのほかのクラス
 
 クラスライブラリのほかのクラスは拒否します。プログラムが `CLASS-CONTROL` で `"<file>"` として指定したそのクラスにメッセージを送ると、その名前のクラスがないので実行が終わります。
+
+## クラスライブラリの実行時ルーチン
+
+クラスライブラリのソースそのものは、ライブラリとしては実行できません。どのマニュアルも名前を挙げていない実行時のルーチン `oops...` を 17 個呼ぶからです。それらはこの理由で拒否のままとし、メソッドの動作はそれぞれのページに従って実行します。
+
+- 最も多く呼ばれるのは `oopsindexeddataoffset`、`oopsnewindexedinstance`、`oopsallocmemory`、`oopsnewinstance`。ほかに `oopsgrow`、`oopsbecomes`、`oopsshallowcopy` など（ソースは `reference/micro-focus/personal-cobol-1.1`）。
+- GUI のクラスには PANELS2 も必要です。
+- 探した範囲：`reference/micro-focus` のすべての製品、すべてのバージョンのページで `oops` を検索（2026-12-21）。これらのルーチンを挙げるページはなく、クラスライブラリのリファレンスはメソッドしか記載していません。

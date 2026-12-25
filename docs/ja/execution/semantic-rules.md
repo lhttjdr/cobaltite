@@ -327,7 +327,7 @@ Micro Focus では、ソース外の指令がソースの指令より先に来�
 - 規格が述べることを、各規則について[その本文](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf)のページとともに持ち、規格が何かをコンパイラに委ねている箇所では `GC` を拡張し、根拠は `open` です。
 - 関数の追補はその本文にはありません。
 - これは `cobc -std=cobol85` と同じではありません。`probe` のプログラムによれば、そちらは `run` の規則のうち三つだけが cobc の既定と異なります：`independent-segments`（そのときは規格どおり）、`data-without-value`、`files.assigned-name` です。
-- COBOL 85 のテストスイートのうち 4 つのテストは、[これを使ってもまだ失敗します](../../todo.md#the-cobol-85-test-suite)。
+- COBOL 85 のテストスイートのうち 4 つのテストは、[これを使ってもまだ失敗します](../dialects/compatibility/README.md#cobol-85-テストスイート)。
 
 ### Micro Focus
 

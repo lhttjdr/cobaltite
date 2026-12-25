@@ -19,6 +19,7 @@
   - `MF-ANS85.txt` 和 `MF-ANS74.txt` 是该表的 `85` 列（指令 ANS85）和 `74` 列（无指令）。它们在每个级别都算数，因为级别（`MF"n"`）只改变 Micro Focus 自身的词（HRCDRHCDIR4E），而 ANS85 默认打开（HRCDRHCDIR18）：所以 `words/mf` 中自级别 7 起才有的 `BINARY` 从级别 1 起就是保留的。在级别 22，`words/mf` 包含它们全部。
   - 使用 `NOMF`（`DIALECT"OSVS"`、`"DOSVS"`、`"VSC21"` 到 `"VSC24"` 和 `"ANS85"` 会设置它）时，只有它们算数。
   - 使用 `NOMF` 或 `NOANS85` 时，严格模式会报告不再保留的关键字，因为需要某个词的语法只在该词被保留的地方才存在。`EXEC ... END-EXEC` 中不报告：其中的文本在 `END-EXEC` 之前可以是任何内容，交给预处理器或其他组件（HRLHLHPDF905）。
+  - 这些指令由 `$SET` 和 `DIALECT` 设定，需要其保留字的语法随之变化（`crates/cobaltite-grammars/src/dialects.rs` 中的 `WordDirectives`；测试为 `crates/cobaltite-parser/tests/dialects.rs` 中的 `micro_focus_has_these_with_the_words_of_ibm`、`micro_focus_without_its_own_words` 和 `notes_of_os_vs_cobol`）。
   - 所有这些文件都略去了 SQL 类型的名字 `CHAR-VARYING`；`words/mf` 与其他 SQL 类型名一起只保留它到 5.0 为止（见下文）。
   - 要重新生成它们，取 `HRLHLHARES01U005.html` 第一个表的各行：第一个单元格是词（去掉 `[EVALUATE]` 的 `[ ]` 和 `1. SELF` 的编号），然后是列 MF、74、85、I2、XO、SAA、OS、DVS、VS、C370、MVS、RM、MS、DG、BS、OS390、ENT、MGD 和 ACU；`...` 是空单元格。
   - `FILE-LIMIT`、`TRACK-AREA`、`TRACK-LIMIT`、`ACTUAL KEY` 和 `TOTALING` 由 `OSVS` 保留，但 Micro Focus 的手册都没有使用它们的语法，所以文法不对 Micro Focus 提供它们：
