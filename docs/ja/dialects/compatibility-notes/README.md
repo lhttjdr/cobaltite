@@ -232,7 +232,7 @@ cobc 3.2、2026-12-23 に `-std=default`、`mf`、`ibm`、`cobol85`、`acu` で�
 | `COMPUTE A = C*2`、`C/2`、`C**2`、`C*C`、`C +C`、`C *C`、`C* 2`、`C+ 2`、`C- 2`、`C -C`、`(C)*2`、`(C)+C` | 受け付ける |
 | `DISPLAY 'A'-  'B'`、`'A'- X'42'`、`NC'A'-N'B'`、`'AB'-'C'- 'D'`、`DISPLAY'A'-'B'`、`VALUE'A'-'B'`、`'A'- *> c` と次の行の `'B'`（2026-12-25） | 受け付ける：AB、AB、AB、ABCD、AB、AB、AB |
 | `DISPLAY NX'41'-N'B'`、`X'41'- 'B'`；`MOVE ALL'A'-'B' TO B`、`MOVE ALL 'A' & 'B' TO B`（2026-12-25） | 拒否：「unexpected -」；「unexpected &」 |
-| `DISPLAY 'A' & ZERO`、`'A'&ZERO`、`'A'-ZEROS`、`ZERO & 'A'`；`'A' & SPACE`、`'A' & QUOTE`、`'A' & HIGH-VALUE`（2026-12-25） | 拒否：「only literals with the same category can be concatenated」；受け付ける |
+| `DISPLAY 'A' & ZERO`、`'A'&ZERO`、`'A'-ZEROS`、`'A' & ZEROES`、`ZERO & 'A'`；`'A' & SPACE`、`'A' & QUOTE`、`'A' & HIGH-VALUE`（2026-12-25） | 拒否：「only literals with the same category can be concatenated」；受け付ける |
 | `COMPUTE A = C-  C`、`(C- 2) * 3`、`A1- 2`、`MOVE 1 TO E(C- 1)`；`DISPLAY C- 2`（2026-12-25） | 受け付ける；拒否：「unexpected -」 |
 | `IF C=5`、`C>4`、`C= 5`、`C<>4`、`C>=5`、`C NOT=4`（2026-12-25） | 受け付ける |
 | `MOVE 'Q' TO E(C+1)`、`E(C +1)`、`E(C+C+1)`、E は 1 次元 | 拒否：「'E' requires one subscript」 |
@@ -263,13 +263,13 @@ COPY 文の定数の小数点は、DECIMAL-POINT IS COMMA があっても終止�
 
 - したがって `'A' & ZERO`、`'A'-ZERO`、`ZERO & 'A'` は拒否し、SPACE、QUOTE、HIGH-VALUE は cobc と同じく受け付ける（上表）。
 - Micro Focus は ZERO をほかのオペランドと同じ字類の 1 文字とする（HRLHLHCLANU014F006）：`DISPLAY ZERO & ZERO` は 00 を表示する。
-- テスト：`crates/cobaltite-interp/tests/programs.rs` の `a_minus_sign_with_a_space_after_it_and_zero_in_a_concatenation_for_gnucobol`。
+- テスト：`crates/cobaltite-interp/tests/programs.rs` の `a_minus_sign_with_a_space_after_it_and_zero_in_a_concatenation_for_gnucobol`、`crates/cobaltite-java/tests/gnucobol.rs` の `a_minus_sign_with_a_space_after_it_and_zero_in_a_concatenation`（Java でも同じ結果。`'A'- 'B'`、`C- 2`、`C=5` を含む）。
 
 2 項算術演算子は、隣が何であっても前後に空白を置く。相対添字の演算子も同じである（T0462）。厳格モードは `GC` 以外のすべての方言で `C+C`、`C+ 2`、`C +C`、`C*2`、`(C)*2`、`E(C+ 1)` を報告する。
 
 - ISO/IEC 1989:2002 8.7.1（p. 120）：演算子は「shall be preceded by a space and followed by a space except that no space is required between a left parenthesis and a unary operator or between a unary operator and a left parenthesis」；Micro Focus HRLHLPDF603S001；IBM Enterprise COBOL 6.4 Language Reference p. 267、相対添字は p. 74：「The operators + and - must be preceded and followed by a space」；ほかのベンダーのページは上の「符号の直後の数字」の段落を参照。
 - cobc 3.2 はすべて受け付ける（上表）ので、`GC` はこれらを受け付ける。
-- `C- 2` は cobc の読み方と同じく `C` から 2 を引く式であり、ほかの方言の厳格モードはこれを報告する（T0480）。語はハイフンで終わらない（ISO/IEC 1989:2002 8.3.1.1）ので、語の末尾のハイフンの後に同じ行で空白とほかのテキストが続けば、そのハイフンは区切り文字である。行末ではハイフンは語に残り、その語は継続行に続くことがある。以前のパーサーは `C-` を 1 語と読み、それを拒否していた。
+- `C- 2` は cobc の読み方と同じく `C` から 2 を引く式であり、ほかの方言の厳格モードはこれを報告する（T0480）。語はハイフンで終わらない（ISO/IEC 1989:2002 8.3.1.1）ので、語の末尾で後に空白が続くハイフンは区切り文字である。行末でも同じで、`C-` と次の行の `2` は cobc と同じく引き算である。固定形式でハイフンの後で切れて継続行に続く語（`CONT-` と継続行の `INUED`）は 1 語 `CONT-INUED` のままである：パーサーは継続をまたいで語の部分をハイフンごとつなぐ。以前のパーサーは `C-` を 1 語と読み、それを拒否していた。
 - 両側に空白のない `E(C+1)` は `GC` 以外のすべての方言で報告する（T0480、T0462 のレビューから）。
 - テスト：`an_arithmetic_operator_has_a_space_before_and_after_it`。
 

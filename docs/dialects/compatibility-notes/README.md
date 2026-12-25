@@ -256,7 +256,7 @@ cobc 3.2, measured on 2026-12-23 with `-std=default`, `mf`, `ibm`, `cobol85` and
 | `COMPUTE A = C*2`, `C/2`, `C**2`, `C*C`, `C +C`, `C *C`, `C* 2`, `C+ 2`, `C- 2`, `C -C`, `(C)*2`, `(C)+C` | taken |
 | `DISPLAY 'A'-  'B'`, `'A'- X'42'`, `NC'A'-N'B'`, `'AB'-'C'- 'D'`, `DISPLAY'A'-'B'`, `VALUE'A'-'B'`, `'A'- *> c` with `'B'` on the next line (2026-12-25) | taken: AB, AB, AB, ABCD, AB, AB and AB |
 | `DISPLAY NX'41'-N'B'`, `X'41'- 'B'`; `MOVE ALL'A'-'B' TO B`, `MOVE ALL 'A' & 'B' TO B` (2026-12-25) | refused: "unexpected -"; "unexpected &" |
-| `DISPLAY 'A' & ZERO`, `'A'&ZERO`, `'A'-ZEROS`, `ZERO & 'A'`; `'A' & SPACE`, `'A' & QUOTE`, `'A' & HIGH-VALUE` (2026-12-25) | refused: "only literals with the same category can be concatenated"; taken |
+| `DISPLAY 'A' & ZERO`, `'A'&ZERO`, `'A'-ZEROS`, `'A' & ZEROES`, `ZERO & 'A'`; `'A' & SPACE`, `'A' & QUOTE`, `'A' & HIGH-VALUE` (2026-12-25) | refused: "only literals with the same category can be concatenated"; taken |
 | `COMPUTE A = C-  C`, `(C- 2) * 3`, `A1- 2`, `MOVE 1 TO E(C- 1)`; `DISPLAY C- 2` (2026-12-25) | taken; refused: "unexpected -" |
 | `IF C=5`, `C>4`, `C= 5`, `C<>4`, `C>=5`, `C NOT=4` (2026-12-25) | taken |
 | `MOVE 'Q' TO E(C+1)`, `E(C +1)`, `E(C+C+1)`, where E has one dimension | refused: "'E' requires one subscript" |
@@ -287,13 +287,13 @@ The period is the decimal point of the literals of COPY statements, with DECIMAL
 
 - So `'A' & ZERO`, `'A'-ZERO` and `ZERO & 'A'` are refused; SPACE, QUOTE and HIGH-VALUE are taken, as cobc takes them (table above).
 - Micro Focus takes ZERO as a character of the other operands' class (HRLHLHCLANU014F006): `DISPLAY ZERO & ZERO` shows 00.
-- Test: `a_minus_sign_with_a_space_after_it_and_zero_in_a_concatenation_for_gnucobol` in `crates/cobaltite-interp/tests/programs.rs`.
+- Tests: `a_minus_sign_with_a_space_after_it_and_zero_in_a_concatenation_for_gnucobol` in `crates/cobaltite-interp/tests/programs.rs`, and `a_minus_sign_with_a_space_after_it_and_zero_in_a_concatenation` in `crates/cobaltite-java/tests/gnucobol.rs`, the same in Java, with `'A'- 'B'`, `C- 2` and `C=5`.
 
 A binary arithmetic operator has a space before and after it, whatever is next to it, and so has the operator of a relative subscript (T0462). Strict mode reports `C+C`, `C+ 2`, `C +C`, `C*2`, `(C)*2` and `E(C+ 1)` in every dialect but `GC`.
 
 - ISO/IEC 1989:2002 8.7.1 (p. 120): the operators "shall be preceded by a space and followed by a space except that no space is required between a left parenthesis and a unary operator or between a unary operator and a left parenthesis"; Micro Focus HRLHLPDF603S001; IBM Enterprise COBOL 6.4 Language Reference, p. 267, and for relative subscripts, "The operators + and - must be preceded and followed by a space" (p. 74); the pages of the other vendors listed above for a sign with digits.
 - cobc 3.2 takes them all (table above), so `GC` takes them.
-- `C- 2` is `C` minus 2, as cobc reads it, and strict mode of the others reports it (T0480). A word does not end with a hyphen (ISO/IEC 1989:2002 8.3.1.1), so a hyphen at the end of a word, with a space and more text after it on the line, is a separator. At the end of a line it stays in the word, which may go on in a continuation line. Before, the parser read `C-` as one word, which it then refused.
+- `C- 2` is `C` minus 2, as cobc reads it, and strict mode of the others reports it (T0480). A word does not end with a hyphen (ISO/IEC 1989:2002 8.3.1.1), so a hyphen at the end of a word, with a space after it, is a separator. So it is at the end of a line: `C-` with `2` on the next line subtracts, as in cobc. A word continued in fixed form after its hyphen, as `CONT-` with `INUED` on a continuation line, is still the one word `CONT-INUED`: the parser joins the parts of a word over the continuation, the hyphen with them. Before, the parser read `C-` as one word, which it then refused.
 - `E(C+1)`, without a space on either side, is reported in every dialect but `GC` (T0480, from the review of T0462).
 - Test: `an_arithmetic_operator_has_a_space_before_and_after_it`.
 

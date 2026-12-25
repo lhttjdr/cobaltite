@@ -215,7 +215,7 @@ cobc 3.2，2026-12-23 用 `-std=default`、`mf`、`ibm`、`cobol85` 和 `acu` �
 | `COMPUTE A = C*2`、`C/2`、`C**2`、`C*C`、`C +C`、`C *C`、`C* 2`、`C+ 2`、`C- 2`、`C -C`、`(C)*2`、`(C)+C` | 接受 |
 | `DISPLAY 'A'-  'B'`、`'A'- X'42'`、`NC'A'-N'B'`、`'AB'-'C'- 'D'`、`DISPLAY'A'-'B'`、`VALUE'A'-'B'`、`'A'- *> c` 加下一行的 `'B'`（2026-12-25） | 接受：AB、AB、AB、ABCD、AB、AB 和 AB |
 | `DISPLAY NX'41'-N'B'`、`X'41'- 'B'`；`MOVE ALL'A'-'B' TO B`、`MOVE ALL 'A' & 'B' TO B`（2026-12-25） | 拒绝：“unexpected -”；“unexpected &” |
-| `DISPLAY 'A' & ZERO`、`'A'&ZERO`、`'A'-ZEROS`、`ZERO & 'A'`；`'A' & SPACE`、`'A' & QUOTE`、`'A' & HIGH-VALUE`（2026-12-25） | 拒绝：“only literals with the same category can be concatenated”；接受 |
+| `DISPLAY 'A' & ZERO`、`'A'&ZERO`、`'A'-ZEROS`、`'A' & ZEROES`、`ZERO & 'A'`；`'A' & SPACE`、`'A' & QUOTE`、`'A' & HIGH-VALUE`（2026-12-25） | 拒绝：“only literals with the same category can be concatenated”；接受 |
 | `COMPUTE A = C-  C`、`(C- 2) * 3`、`A1- 2`、`MOVE 1 TO E(C- 1)`；`DISPLAY C- 2`（2026-12-25） | 接受；拒绝：“unexpected -” |
 | `IF C=5`、`C>4`、`C= 5`、`C<>4`、`C>=5`、`C NOT=4`（2026-12-25） | 接受 |
 | `MOVE 'Q' TO E(C+1)`、`E(C +1)`、`E(C+C+1)`，E 为一维 | 拒绝：“'E' requires one subscript” |
@@ -246,13 +246,13 @@ COPY 语句中常量的小数点是句点，有 DECIMAL-POINT IS COMMA 时也一
 
 - 因此 `'A' & ZERO`、`'A'-ZERO` 和 `ZERO & 'A'` 被拒绝；SPACE、QUOTE 和 HIGH-VALUE 被接受，与 cobc 相同（见上表）。
 - Micro Focus 把 ZERO 当作与其他操作数同类的一个字符（HRLHLHCLANU014F006）：`DISPLAY ZERO & ZERO` 显示 00。
-- 测试：`crates/cobaltite-interp/tests/programs.rs` 中的 `a_minus_sign_with_a_space_after_it_and_zero_in_a_concatenation_for_gnucobol`。
+- 测试：`crates/cobaltite-interp/tests/programs.rs` 中的 `a_minus_sign_with_a_space_after_it_and_zero_in_a_concatenation_for_gnucobol`，以及 `crates/cobaltite-java/tests/gnucobol.rs` 中的 `a_minus_sign_with_a_space_after_it_and_zero_in_a_concatenation`（Java 结果相同，含 `'A'- 'B'`、`C- 2` 和 `C=5`）。
 
 二元算术运算符前后都有空格，不论其旁边是什么；相对下标的运算符也一样（T0462）。严格模式在除 `GC` 外的所有方言中报告 `C+C`、`C+ 2`、`C +C`、`C*2`、`(C)*2` 和 `E(C+ 1)`。
 
 - ISO/IEC 1989:2002 8.7.1（p. 120）：运算符“shall be preceded by a space and followed by a space except that no space is required between a left parenthesis and a unary operator or between a unary operator and a left parenthesis”；Micro Focus HRLHLPDF603S001；IBM Enterprise COBOL 6.4 Language Reference p. 267，相对下标见 p. 74：“The operators + and - must be preceded and followed by a space”；其他厂商的页见上文“符号后紧跟数字”一段。
 - cobc 3.2 全部接受（见上表），所以 `GC` 接受它们。
-- `C- 2` 是 `C` 减 2，与 cobc 的读法相同，其他方言的严格模式报告它（T0480）。单词不以连字符结尾（ISO/IEC 1989:2002 8.3.1.1），所以单词末尾的连字符若其后同一行还有空格和其他文本，就是分隔符。在行尾时它仍属于单词，该单词可能在续行中继续。以前解析器把 `C-` 读成一个单词，然后拒绝它。
+- `C- 2` 是 `C` 减 2，与 cobc 的读法相同，其他方言的严格模式报告它（T0480）。单词不以连字符结尾（ISO/IEC 1989:2002 8.3.1.1），所以单词末尾其后有空格的连字符是分隔符。在行尾也是如此：`C-` 加下一行的 `2` 是减法，与 cobc 相同。固定格式中在连字符后断开、于续行继续的单词（如 `CONT-` 加续行上的 `INUED`）仍是一个单词 `CONT-INUED`：解析器跨续行把单词的各部分连同连字符拼起来。以前解析器把 `C-` 读成一个单词，然后拒绝它。
 - 两边都没有空格的 `E(C+1)` 在除 `GC` 外的所有方言中被报告（T0480，来自 T0462 的审查）。
 - 测试：`an_arithmetic_operator_has_a_space_before_and_after_it`。
 

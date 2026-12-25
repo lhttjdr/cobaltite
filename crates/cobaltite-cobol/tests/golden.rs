@@ -112,10 +112,13 @@ fn data_dir() -> PathBuf {
     manifest_dir().join("tests").join("data")
 }
 
-/// Two deliberate differences: in `areas_tabs_all` a tab goes to the next tab
+/// Three deliberate differences: in `areas_tabs_all` a tab goes to the next tab
 /// stop, where Java always counted a fixed number of columns for it. And in
 /// `missing_all` the end of a blank line within a literal is skipped, where for
-/// Java it ended the literal.
+/// Java it ended the literal. And in the `continuation_*_all` cases the hyphen which ends
+/// `ABC-` at the end of a line is a token of its own, as a word does not end with one (ISO/IEC
+/// FCD 1989:2001 8.3.1.1, p. 68; T0480); the parser joins `ABC`, `-` and `DEFGHIJ` of the
+/// continuation line into one word.
 #[test]
 fn golden_outputs_match_java() {
     let cases = std::fs::read_to_string(manifest_dir().join("../../tools/golden-cobol/cases.txt")).unwrap();

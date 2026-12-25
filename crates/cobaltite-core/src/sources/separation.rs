@@ -134,17 +134,16 @@ fn word(token: &TokenRef, text: &[char], start: usize, tokens: &mut Vec<TokenRef
         position += 1;
     }
     // "The hyphen or underscore shall not appear as the first or last character in such words"
-    // (ISO/IEC FCD 1989:2001 8.3.1.1, p. 68): hyphens which end a word before a space and more
-    // text on the line are separators, as the minus sign of C- 2, which cobc 3.2 subtracts
-    // (measured 2026-12-25; T0480). At the end of the line they may end a word continued on the
-    // next one (6.2.4), and stay in the word, as in Java; other characters, as the digits of
-    // A-1, are joined to it when the word is parsed.
+    // (ISO/IEC FCD 1989:2001 8.3.1.1, p. 68): hyphens which end a word before a space or the end
+    // of the line are separators, as the minus sign of C- 2 and of C- at the end of a line before
+    // 2, which cobc 3.2 subtracts (measured 2026-12-25; T0480). A word continued on the next line
+    // gets them back when it is parsed, as matches_word of cobaltite-grammars joins its parts
+    // over the continuation, as it joins the digits of A-1. Deviation: Java keeps them in the word.
     let mut end = position;
     while end > start + 1 && text[end - 1] == '-' {
         end -= 1;
     }
-    let after = &text[position..];
-    if end < position && after.first().is_some_and(|c| is_whitespace(*c)) && after.iter().any(|c| !is_whitespace(*c)) {
+    if text.get(position).is_none_or(|c| is_whitespace(*c)) {
         position = end;
     }
     tokens.push(subtoken(token, start, position).tagged(&[Tag::WORD]));
@@ -248,11 +247,12 @@ mod tests {
         assert_eq!(split("MOVE \"abc\"-"), vec!["MOVE", " ", "\"abc\"-"]);
         assert_eq!(split("MOVE \"abc\"- X"), vec!["MOVE", " ", "\"abc\"", "-", " ", "X"]);
         // A word does not end with a hyphen (ISO/IEC FCD 1989:2001 8.3.1.1, p. 68): before a space
-        // and more text on the line, the hyphen is a separator (C- 2, T0480); at the end of the
-        // line it may be a word continued on the next one.
+        // or at the end of the line, the hyphen is a separator (C- 2, T0480); a word continued on
+        // the next line gets it back when it is parsed.
         assert_eq!(split("C- 2"), vec!["C", "-", " ", "2"]);
         assert_eq!(split("C-- D"), vec!["C", "-", "-", " ", "D"]);
-        assert_eq!(split("C-  "), vec!["C-", "  "]);
+        assert_eq!(split("C-  "), vec!["C", "-", "  "]);
+        assert_eq!(split("C-"), vec!["C", "-"]);
         assert_eq!(split("C-D -E"), vec!["C-D", " ", "-", "E"]);
         assert_eq!(split("\"abc\"-x"), vec!["\"abc\"", "-", "x"]);
         assert_eq!(split("'a''b'"), vec!["'a''b'"]);

@@ -1258,6 +1258,8 @@ fn an_arithmetic_operator_has_a_space_before_and_after_it() {
         "COMPUTE A = C-  C.",
         "COMPUTE A = (C- 2) * 3.",
         "COMPUTE A = A1- 2.",
+        "COMPUTE A = C-\n2.",
+        "COMPUTE A = A1-\n2.",
         "MOVE 1 TO E(C- 1).",
         "MOVE 1 TO E(C+1).",
     ];
@@ -1283,6 +1285,30 @@ fn an_arithmetic_operator_has_a_space_before_and_after_it() {
     for dialect in DIALECTS.iter().map(|d| d.name) {
         assert!(complains(&program(data, "DISPLAY C- 2."), dialect), "{dialect}: DISPLAY C- 2");
     }
+}
+
+/// T0480: a word continued on the next line in fixed form, broken after a hyphen, is one word, though
+/// the separation of tokens leaves the hyphen at the end of the line as a separator (ISO/IEC FCD
+/// 1989:2001 6.2.4: a fixed continuation indicator continues a word, p. 25; 8.3.1.1, p. 68); where no
+/// continuation line follows, the hyphen is the operator, as cobc 3.2 subtracts in `COMPUTE A = C-`
+/// with `2` on the next line (measured 2026-12-25).
+#[test]
+fn a_word_continued_after_a_hyphen_is_one_word() {
+    let head = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n\
+                \x20      WORKING-STORAGE SECTION.\n       01 CONT-INUED PIC 9.\n       01 C PIC 9.\n\
+                \x20      01 A PIC 9(4).\n       PROCEDURE DIVISION.\n       MAIN.\n";
+    let fixed = |statements: &str, dialect: &str| {
+        let strict = Some(Dialect::from_name(dialect).unwrap());
+        let config = ParserConfig { format: SourceFormat::FIXED, strict, ..Default::default() };
+        CobolParser::new(config).unwrap().parse_string(&format!("{head}{statements}"))
+    };
+    for dialect in ["MF", "IBM", "GC"] {
+        let r = fixed("           MOVE 1 TO CONT-\n      -    INUED.\n", dialect);
+        assert!(r.valid && r.errors.is_empty() && r.warnings.is_empty(), "{dialect}: {:?} {:?}", r.errors, r.warnings);
+        assert!(!r.tree.as_ref().is_none_or(skipped_statement), "{dialect}");
+    }
+    let r = fixed("           COMPUTE A = C-\n               2.\n", "GC");
+    assert!(r.valid && r.errors.is_empty() && r.warnings.is_empty(), "{:?} {:?}", r.errors, r.warnings);
 }
 
 /// T0480: a relational operator of characters has a space before and after it, whatever is next to
