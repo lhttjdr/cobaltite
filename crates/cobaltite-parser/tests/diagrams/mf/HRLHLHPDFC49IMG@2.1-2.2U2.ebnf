@@ -1,7 +1,8 @@
 id: HRLHLHPDFC49IMG
 page: HRLHLHPDFC0G XML GENERATE 文
-versions: 2.2-2.2U2
+versions: 2.1-2.2U2
 # 2.2 to 2.2 Update 2: hrlhlhpdfc49img-low.png (the same bytes in all three); 2.3 draws NAME, TYPE and SUPPRESS
+# 2.1: the English page HRLHLHPDFC0G of 2.1 names HRLHLHPDFC49IMG, which the site of 2.1 on amc (ED21, reference/micro-focus/enterprise-developer-2.1-en) serves with these bytes, and ED21 dates 2.1 (PM decision of 2026-12-25, T0486). The Japanese hrlhlhpdfc49img-low.gif of 2.1 draws less: COUNT, EXCEPTION and END-XML alone.
 place: procedure
 template: {}.
 icons: ENT MF | the line of icons over the page

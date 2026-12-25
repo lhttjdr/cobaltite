@@ -135,7 +135,7 @@ Enterprise Developer 11.0 の構文図（544。第五陣で見つかった JVM C
 - `SET`（HRLHLHPDFC03）では、`OF` のない `SIZE` と `CONTENT` を構文解析するようになり、一つの書き方だけが持つ語にその書き方のアイコンを付けた（`FLAG` 用）：`ADDRESS OF`、`NULL`、`NULLS` は VSC2（書き方 3）、`ENTRY` は MF（書き方 8）、モニターの値は MF、`=`、`SIZE`、`CONTENT`、定数、算術式は NET JVM（書き方 18〜21）、`ON`、`OFF`、`TRUE` は ANS85。
 - 名前の用途でしか区別できない `SET` の書き方は、`FLAG` がデータ部の用途で区別する：ポインターは `TO` なら書き方 3（VSC2）、`UP` か `DOWN` なら書き方 5（ISO2002 MF）、手続きポインターは書き方 8（MF）、オブジェクト参照は書き方 9（ISO2002 MF）、イベント、モニター、ミューテックス、セマフォのポインターは書き方 10〜17（MF）、条件値は書き方 20（NET JVM）。名前一つで、その名前がデータ項目でありファイルでない `START` は書き方 3、スレッドの `START`（MF、HRLHLHPDFC45IMG）。書き方 21（.NET のデータ項目）は、どの用途でも書き方 6 と区別できない（todo.md）。同じ構文をアイコンなしで描くページ（JVM COBOL リファレンスの GUID-EB68BB01、一意名の HRLHLHCLAN35IMG と HRLHLHCLAN36IMG）には既知の行があり、FLAG は HRLHLHPDFC03 の枠に従う。
 - `STOP RUN` の `GIVING` と `RETURNING`（書き方 2、MF の枠、HRLHLHPDFC20IMG）と `STOP ITERATOR`（NET JVM、GUID-BA83AAC3）を `FLAG` が報告するようになった。
-- `STRING` で `DELIMITED` のない最後の組はレベル 20 より前では受け付けない。3.0 と 4.0 の lrpdfc21 はどの組にも `DELIMITED` を描くからである（5.0 以降の HRLHLHPDFC07 はこの組を ANS85 ISO2002 MF の枠で囲む）。
+- `STRING` で `DELIMITED` のない組はレベル 18 より前では受け付けない。2.1 から 4.0 の lrpdfc21 はどの組にも `DELIMITED` を描くが、2.3 から 4.0 の JVM COBOL リファレンスはこれを省略可能に描き（GUID-F9CE37EA）、レベルはどちらかのページにある構文を受け付けるからである。5.0 以降の HRLHLHPDFC07 は、それのない最後の組を ANS85 ISO2002 MF の枠で囲む。
 - `SORT` の `DUPLICATES` の後の `IN` と `ORDER` はそれぞれ省略できる（HRLHLHPDFC15IMG、HRLHLHPDFC16IMG。以前は一つの角括弧だった）。
 - `UNLOCK` の後の `RECORD` または `RECORDS` と、`UNSTRING` の区切り文字の間の `OR`（OSVS MF の枠）は、レベル 20 から省略できる。3.0 と 4.0 の lrpdfc26 と lrpdfc27 はこれらを必須として描くからである（5.0 以降の HRLHLHPDFC26IMG、GUID-A38A015F）。
 - Enterprise Developer 3.0 と 4.0 の狭い `XML PARSE`（lrpdfc48、`PROCESSING PROCEDURE` が必須）には専用の仕様がある。Visual COBOL 3.0 と 4.0 は 5.0 以降の HRLHLHPDFC48IMG を描くからである。
@@ -282,7 +282,7 @@ Enterprise Developer と Visual COBOL 3.0 から 10.0 にしかない図（第�
 - `GIVING` の前に `TO` のない `ADD`：3.0 と 4.0 の `lrpdf807` は「...TO」を ANS85 OSVS で囲むので、書かないのは 1974 年の規格の形で、どの版の規則も `GIVING` の前の作用対象を合計します。
 - `CALL [...AS] NESTED` と `CALL ...AS` プロトタイプ（3.0 の `lrpdf829`、ISO2002 MF）。
 - `SHARING WITH READ ONLY`（3.0 の `lrpdf206` から `209`。4.0 にはないので、レベル 19 だけ）。
-- `DATA DIVISION` の後で最初に来るときの作業場所節の見出しの省略、レベル 20 と 21 だけ（5.0 から 7.0 の GUID-CDE1F36E は、`DATA DIVISION` や `FILE SECTION` と同じくその括弧を MF で囲みます）。部の見出しがないと、誤った記述項が別のデータ部を始めてしまうので、そこでは取りません。
+- `DATA DIVISION` の後で最初に来るときの作業場所節の見出しの省略、レベル 20 と 21 だけ（5.0 から 7.0 の GUID-CDE1F36E は、`DATA DIVISION` や `FILE SECTION` と同じくその括弧を MF で囲みます）。部の見出しもないときは、見出し部か環境部の後でだけ受け付けます（2026-12-25、T0485）。記述項の前に見出しが一つもないプログラムは、どの誤った記述項からでも始まってしまうからです。
 - メソッドで両方の見出しを省略し、記述項が `METHOD-ID` の直後に、その後に `LOCAL-STORAGE SECTION` が来るもの：レベル 10（Object COBOL 4.1）、20 と 21。レベル 10 の根拠は Personal COBOL 1.1 のクラスライブラリ（guibase.cbl のメソッド "ConvertErrorCode"）です。Object COBOL 4.1 の lrcpro03 は見出しを囲みません。後に `LOCAL-STORAGE SECTION` がなければ、その記述項はマネージド COBOL の局所データ項目です。見出しを省略したとき、定数（78）が最初の記述項になれます。
 
 取らないもの：
@@ -306,7 +306,7 @@ Enterprise Developer と Visual COBOL 3.0 から 10.0 にしかない図（第�
 レベル 20 より前：
 
 - `SYMBOLIC CHARACTERS` だけ、`NUMERIC SIGN` に `LEADING` も `CHARACTER` もなく、`XML-SCHEMA` もありません（`lrpdf204`、3.0 の HRLHLHPDF205）。
-- `RELEASE` と `REWRITE` の `FROM` の後に定数は書けません（lrpdfb11、lrpdfc40、lrpdfc02、lrpdfc03）。
+- `RELEASE` とレコードの `REWRITE` の `FROM` の後に定数は書けません（lrpdfb11、lrpdfc40、lrpdfc02、lrpdfc03）。コレクションの `REWRITE` はレベル 18 から書けます。2.3 から 4.0 の JVM COBOL リファレンスが描くからです（GUID-7FC564F6）。
 - `METHOD-ID` に `SYNC`、`STATIC`、`EXTENSION`、属性句、`USING` はなく、アクセス修飾子、`FINAL`、`ABSTRACT` は `IS` の後だけです（lrpdf109）。
 
 3.0 と 4.0 の lrpdfx03 にはありませんが、レベル 19 でも残すもの：

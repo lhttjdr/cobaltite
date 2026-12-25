@@ -1609,8 +1609,11 @@ fn micro_focus_key_after_invalid() {
     assert_eq!(who(d, "WRITE R INVALID CONTINUE."), ["MF"]);
 }
 
-/// STRING: the last group without DELIMITED from 5.0 on, level 20 (HRLHLHPDFC07, GUID-BEC9A678),
-/// as lrpdfc21 of 3.0 and 4.0 draws DELIMITED in every group. SORT of a table: IN and ORDER after
+/// STRING: a group without DELIMITED from level 18: the JVM COBOL reference draws DELIMITED optional
+/// from 2.3 (GUID-F9CE37EA, the bytes of 3.0 in 2.3; that of 2.2 Update 1 and 2 draws it in every
+/// group), and HRLHLHPDFC07 of 5.0 on boxes the last group without it ANS85 ISO2002 MF (GUID-BEC9A678),
+/// while lrpdfc21 of 2.1 to 4.0 draws DELIMITED in every group: a level does not tell managed from
+/// native code (strict-mode note 4). SORT of a table: IN and ORDER after
 /// DUPLICATES each optional (HRLHLHPDFC16IMG; HRLHLHDSNI01U962 the same). SET ... UP BY: LENGTH OF
 /// without parentheses (HRLHLHPDFC11IMG, lrpdfc11). UNLOCK: RECORD or RECORDS may be left out from 5.0
 /// on (HRLHLHPDFC26IMG), required in lrpdfc26 of 3.0 and 4.0. UNSTRING: OR between delimiters may
@@ -1621,12 +1624,15 @@ fn micro_focus_statements_by_level_and_drawing() {
     let before_20: Vec<String> =
         mf.all_versions().filter(|d| d.micro_focus_level().unwrap() < 20).map(|d| d.version.unwrap().to_string()).collect();
     assert!(!before_20.is_empty());
+    let before_18: Vec<String> =
+        mf.all_versions().filter(|d| d.micro_focus_level().unwrap() < 18).map(|d| d.version.unwrap().to_string()).collect();
+    assert!(!before_18.is_empty() && before_18.len() < before_20.len());
     let none: Vec<String> = Vec::new();
     let d = "01 A PIC X. 01 B PIC X(9).";
     for (statement, objecting) in [
         ("STRING A DELIMITED SIZE INTO B.", &none),
-        ("STRING A INTO B.", &before_20),
-        ("STRING A DELIMITED SIZE A INTO B.", &before_20),
+        ("STRING A INTO B.", &before_18),
+        ("STRING A DELIMITED SIZE A INTO B.", &before_18),
         ("UNLOCK F RECORD.", &none),
         ("UNLOCK F RECORDS.", &none),
         ("UNLOCK F.", &before_20),
@@ -1644,6 +1650,64 @@ fn micro_focus_statements_by_level_and_drawing() {
     // With them it is refused, which the known lines of HRLHLHPDFC11IMG in the diagram specs pin.
     let p = "01 P POINTER. 01 A PIC X.";
     assert_eq!(versions("MF", p, "SET P UP BY LENGTH OF A."), none);
+}
+
+/// REWRITE of a collection FROM a literal from level 18: the JVM COBOL reference of 2.3 to 4.0 draws
+/// `REWRITE collection FROM { literal | identifier } KEY ...` (GUID-7FC564F6, the bytes of 3.0 in 2.3),
+/// that of 2.1 to 2.2 Update 2 FROM an identifier alone. REWRITE of a record keeps no literal at level
+/// 19 (lrpdfc02, lrpdfc03 of 3.0 and 4.0; micro_focus_what_5_0_added): its missing KEY tells it apart.
+#[test]
+fn micro_focus_rewrite_collection_from_a_literal_guid_7fc564f6() {
+    let source = |statement: &str| format!("CLASS-ID C1.\nMETHOD-ID M1.\nPROCEDURE DIVISION.\n{statement}\nEND METHOD.\nEND CLASS C1.\n");
+    let literal = source("REWRITE COL1 FROM \"LIT1\" KEY \"K1\".");
+    for level in ["MF:18", "MF:2.3", "MF:19", "MF:20", "MF"] {
+        assert_eq!(objections(&literal, level), [""; 0], "{level}");
+    }
+    for level in ["MF:16", "MF:17"] {
+        assert_ne!(objections(&literal, level), [""; 0], "{level}");
+    }
+    let identifier = source("REWRITE COL1 FROM ID1 KEY \"K1\".");
+    for level in ["MF:16", "MF:17", "MF:19"] {
+        assert_eq!(objections(&identifier, level), [""; 0], "{level}");
+    }
+}
+
+/// A working-storage entry with neither the header of the data division nor that of its section,
+/// at levels 20 and 21: the general format of the data division of 5.0 to 7.0 (GUID-CDE1F36E) boxes
+/// both brackets MF; lrcpro03 of 3.0 and 4.0 and HRLHLHPDF330IMG of 8.0 on do not box the second.
+/// Only after the identification or the environment division: with no header at all before them,
+/// the entries do not begin a program (else any wrong entry would).
+#[test]
+fn micro_focus_entries_without_data_division_and_section_headers_guid_cde1f36e() {
+    let identification = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\n";
+    let environment = "ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n";
+    for before in [identification.to_string(), format!("{identification}{environment}"), environment.to_string()] {
+        let source = format!("{before}01 A PIC X.\n77 B PIC X.\nPROCEDURE DIVISION.\nDISPLAY A B.\n");
+        let xml = parse(&source, "MF:20").to_xml(false);
+        assert!(xml.contains("<workingStorageSection>") && xml.contains("<dataDivision>"), "{xml}");
+        for level in ["MF:20", "MF:21"] {
+            assert_eq!(objections(&source, level), [""; 0], "{level} {before}");
+        }
+        for level in ["MF:19", "MF:22", "MF"] {
+            assert_ne!(objections(&source, level), [""; 0], "{level} {before}");
+        }
+    }
+    let alone = "01 A PIC X.\n77 B PIC X.\nPROCEDURE DIVISION.\nDISPLAY A B.\n";
+    let xml = parse(alone, "MF:20").to_xml(false);
+    assert!(!xml.contains("<workingStorageSection>"), "{xml}");
+}
+
+/// EXIT ITERATOR at level 16: format 7 of EXIT is in the English HRLHLHPDF907 of 2.1 ("EXIT ITERATOR
+/// may only be specified in the context of an Iterator"; GUID-08D4E27F on the site of 2.1, ED21, has the
+/// bytes of 5.0), and in the iterator of 3.0 (HRLHLHPDFX14). STOP ITERATOR likewise (GUID-BA83AAC3, from 2.1).
+#[test]
+fn micro_focus_exit_iterator_from_2_1_guid_08d4e27f() {
+    for statement in ["EXIT ITERATOR.", "STOP ITERATOR."] {
+        let source = format!("CLASS-ID C1.\nITERATOR-ID IT1.\nPROCEDURE DIVISION.\n{statement}\nEND ITERATOR.\nEND CLASS C1.\n");
+        for level in ["MF:16", "MF:17", "MF:18", "MF:19", "MF"] {
+            assert_eq!(objections(&source, level), [""; 0], "{statement} {level}");
+        }
+    }
 }
 
 /// DATE-COMPILED in a level 78 constant: first in HRLHLHPDF40R of Visual COBOL 5.0, level 20; the page of
@@ -1867,10 +1931,23 @@ fn micro_focus_2x_later_syntax_by_level() {
     assert_eq!(at(other, "MF:16"), [""; 0]);
 }
 
+/// OPERATOR-ID B-NOT, B-LEFT, B-RIGHT and = EXTENSION at every level from 16: the English HRLHLHPDFX11 of
+/// Enterprise Developer 2.1 names OPERATORIDEXT2010IMG, which the site of 2.1 (ED21) serves with the bytes
+/// of 3.0; ED21 is evidence of 2.1 (T0486), though the Japanese lhpdfx11.gif of ED21 to ED23 has none of them.
+#[test]
+fn micro_focus_operators_from_2_1_operatoridext2010img() {
+    let has = |source: &str, dialect: &str| objections(source, dialect).is_empty();
+    let operator = |name: &str| format!("CLASS-ID C1.\nOPERATOR-ID {name}.\nPROCEDURE DIVISION.\nEND OPERATOR.\nEND CLASS C1.\n");
+    for name in ["B-NOT", "B-LEFT", "B-RIGHT", "B-AND", "= EXTENSION"] {
+        let source = operator(name);
+        for version in ["MF:16", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:2.3U1", "MF:18", "MF:19", "MF"] {
+            assert!(has(&source, version), "{name} {version}");
+        }
+    }
+}
+
 /// Syntax which 2.3 Update 1 or 2 draws and 2.3 does not, though all three, and 2.2 Update 2, are level 18:
 /// marks of the grammar name the product (`MF<2.3U1`), and `MF:18` stands for 2.3 Update 2, the latest.
-/// - OPERATOR-ID B-NOT, B-LEFT and B-RIGHT from 2.3 Update 1: HRLHLHPDFX11 of ED23U1, ED23U2 and VC23U2
-///   draws OPERATORIDEXT2010IMG with the bytes of 3.0, that of ED21 to ED23 lhpdfx11.gif without them.
 /// - 78 ... VALUE TRUE and FALSE from 2.3 Update 2: HRLHLHPDF402 of ED23U2 and VC23U2 draws
 ///   HRLHLHPDF310IMG with the bytes of 3.0, that of ED21 to ED23U1 lrpdf310.gif without them.
 /// - The class tests DBCS and KANJI from 2.3 Update 1: HRLHLHDBCS0ZU903 of ED23U1, ED23U2 and VC23U2
@@ -1881,20 +1958,9 @@ fn micro_focus_2x_later_syntax_by_level() {
 #[test]
 fn micro_focus_2_3_updates_by_product() {
     let has = |source: &str, dialect: &str| objections(source, dialect).is_empty();
-    let operator = |name: &str| format!("CLASS-ID C1.\nOPERATOR-ID {name}.\nPROCEDURE DIVISION.\nEND OPERATOR.\nEND CLASS C1.\n");
-    for name in ["B-NOT", "B-LEFT", "B-RIGHT"] {
-        let source = operator(name);
-        for version in ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:19"] {
-            assert!(has(&source, version), "{name} {version}");
-        }
-        for version in ["MF:2.3", "MF:2.2U2", "MF:17", "MF:16"] {
-            assert!(!has(&source, version), "{name} {version}");
-        }
-    }
-    // The other operators at every level of 2.x (lhpdfx11.gif).
-    assert!(has(&operator("B-AND"), "MF:2.3"));
     // What strict mode says names the product with which it came.
-    let texts: Vec<String> = parse(&operator("B-NOT"), "MF:2.3").warnings.iter().map(|w| w.text.clone()).collect();
+    let dbcs = program("01 A PIC X(30).", "IF A IS DBCS CONTINUE END-IF.");
+    let texts: Vec<String> = parse(&dbcs, "MF:2.3").warnings.iter().map(|w| w.text.clone()).collect();
     assert!(
         texts.iter().any(|t| t.contains("which came with Visual COBOL and Enterprise Developer 2.3 Update 1")),
         "{texts:?}"

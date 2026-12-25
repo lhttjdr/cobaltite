@@ -135,7 +135,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 - `SET`（HRLHLHPDFC03）中，不带 `OF` 的 `SIZE` 和 `CONTENT` 现在可以解析；只属于某一种写法的词带上了该写法的图标供 `FLAG` 使用：`ADDRESS OF`、`NULL` 和 `NULLS` 为 VSC2（写法 3），`ENTRY` 为 MF（写法 8），监视器的值为 MF，`=`、`SIZE`、`CONTENT`、字面量和算术表达式为 NET JVM（写法 18 至 21），`ON`、`OFF` 和 `TRUE` 为 ANS85。
 - 只能靠名字的用途区分的写法，`FLAG` 按数据部中的用途区分：指针，带 `TO` 为写法 3（VSC2），带 `UP` 或 `DOWN` 为写法 5（ISO2002 MF）；过程指针为写法 8（MF）；对象引用为写法 9（ISO2002 MF）；事件、监视器、互斥体和信号量的指针为写法 10 至 17（MF）；条件值为写法 20（NET JVM）；只有一个名字、且该名字是数据项而不是文件的 `START` 是写法 3，即线程的 `START`（MF，HRLHLHPDFC45IMG）。写法 21（.NET 的数据项）没有用途能把它与写法 6 区分开（todo.md）。画同样语法却没有图标的页（JVM COBOL 参考的 GUID-EB68BB01，标识符的 HRLHLHCLAN35IMG 和 HRLHLHCLAN36IMG）有已知行，FLAG 按 HRLHLHPDFC03 的框。
 - `FLAG` 现在报告 `STOP RUN` 的 `GIVING` 和 `RETURNING`（写法 2，框为 MF，HRLHLHPDFC20IMG）以及 `STOP ITERATOR`（NET JVM，GUID-BA83AAC3）。
-- `STRING` 中最后一组不带 `DELIMITED` 在级别 20 之前不接受，因为 3.0 和 4.0 的 lrpdfc21 每组都画了 `DELIMITED`（5.0 起的 HRLHLHPDFC07 把这一组框为 ANS85 ISO2002 MF）。
+- `STRING` 中不带 `DELIMITED` 的组在级别 18 之前不接受。2.1 至 4.0 的 lrpdfc21 每组都画了 `DELIMITED`，但 2.3 至 4.0 的 JVM COBOL 参考把它画成可选（GUID-F9CE37EA），而级别接受任一页面所有的语法；5.0 起的 HRLHLHPDFC07 把不带它的最后一组框为 ANS85 ISO2002 MF。
 - `SORT` 的 `DUPLICATES` 之后的 `IN` 和 `ORDER` 各自可省略（HRLHLHPDFC15IMG、HRLHLHPDFC16IMG；原来是一个方括号）。
 - `UNLOCK` 之后的 `RECORD` 或 `RECORDS`，以及 `UNSTRING` 中分隔符之间的 `OR`（框为 OSVS MF），从级别 20 起可以省略，因为 3.0 和 4.0 的 lrpdfc26 和 lrpdfc27 把它们画成必需的（5.0 起的 HRLHLHPDFC26IMG、GUID-A38A015F）。
 - Enterprise Developer 3.0 和 4.0 较窄的 `XML PARSE`（lrpdfc48，`PROCESSING PROCEDURE` 必需）有自己的规格，因为 Visual COBOL 3.0 和 4.0 画的是 5.0 起的 HRLHLHPDFC48IMG。
@@ -282,7 +282,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 - `GIVING` 前不写 `TO` 的 `ADD`：3.0 和 4.0 的 `lrpdf807` 把 “...TO” 框为 ANS85 OSVS，所以不写是 1974 年标准的写法，各版规则也都是把 `GIVING` 前的作用对象相加。
 - `CALL [...AS] NESTED` 和 `CALL ...AS` 原型（3.0 的 `lrpdf829`，ISO2002 MF）。
 - `SHARING WITH READ ONLY`（3.0 的 `lrpdf206` 到 `209`；4.0 没有，所以只在级别 19）。
-- 在 `DATA DIVISION` 之后、位于最前面时省略工作存储节的节头，只在级别 20 和 21（5.0 到 7.0 的 GUID-CDE1F36E 把它的括号框为 MF，与 `DATA DIVISION` 和 `FILE SECTION` 相同）。没有部头时，一个错误的条目会开启另一个数据部，所以那里不收。
+- 在 `DATA DIVISION` 之后、位于最前面时省略工作存储节的节头，只在级别 20 和 21（5.0 到 7.0 的 GUID-CDE1F36E 把它的括号框为 MF，与 `DATA DIVISION` 和 `FILE SECTION` 相同）。部头也省略时，只在标识部或环境部之后接受（2026-12-25，T0485）：条目之前没有任何头的程序会从任何错误的条目开始。
 - 方法中两个头都省略、条目紧跟 `METHOD-ID`、其后是 `LOCAL-STORAGE SECTION`：级别 10（Object COBOL 4.1）、20 和 21。级别 10 的证据是 Personal COBOL 1.1 的类库（guibase.cbl 的方法 "ConvertErrorCode"）；Object COBOL 4.1 的 lrcpro03 并未把节头框起。其后没有 `LOCAL-STORAGE SECTION` 时，这样的条目是托管 COBOL 的局部数据项。省略节头时，常量（78）可以是第一个条目。
 
 不收的：
@@ -306,7 +306,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 级别 20 之前：
 
 - 只有 `SYMBOLIC CHARACTERS`，`NUMERIC SIGN` 没有 `LEADING` 也没有 `CHARACTER`，没有 `XML-SCHEMA`（`lrpdf204`，3.0 的 HRLHLHPDF205）；
-- `RELEASE` 和 `REWRITE` 的 `FROM` 后不能是字面量（lrpdfb11、lrpdfc40、lrpdfc02、lrpdfc03）；
+- `RELEASE` 和记录的 `REWRITE` 的 `FROM` 后不能是字面量（lrpdfb11、lrpdfc40、lrpdfc02、lrpdfc03）；集合的 `REWRITE` 自级别 18 起可以，因为 2.3 至 4.0 的 JVM COBOL 参考画了它（GUID-7FC564F6）；
 - `METHOD-ID` 没有 `SYNC`、`STATIC`、`EXTENSION`、属性子句和 `USING`，访问修饰符、`FINAL` 和 `ABSTRACT` 只能写在 `IS` 之后（lrpdf109）。
 
 3.0 和 4.0 的 lrpdfx03 虽然不画，级别 19 仍保留：

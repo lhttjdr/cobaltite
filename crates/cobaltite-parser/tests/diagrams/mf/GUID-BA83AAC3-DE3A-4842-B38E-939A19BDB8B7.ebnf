@@ -1,7 +1,8 @@
 id: GUID-BA83AAC3-DE3A-4842-B38E-939A19BDB8B7
 page: HRLHLHPDFC06 STOP 文, 書き方 3
-versions: 3.0-12.0
+versions: 2.1-12.0
 # Visual COBOL 3.0 and 4.0 have it, Enterprise Developer from 5.0
+# 2.1: the English page HRLHLHPDFC06 of 2.1 names GUID-BA83AAC3, and its text gives format 3 ("STOP ITERATOR may only be specified in the context of an Iterator."); the site of 2.1 on amc (ED21, reference/micro-focus/enterprise-developer-2.1-en) serves it with the bytes of 3.0, and ED21 dates 2.1 (PM decision of 2026-12-25, T0486: 139 of its 140 pictures which the Wayback Machine captured have the bytes of the capture). What 2.1 has, 2.2 to 2.3 keep. The Japanese pages of ED21 to ED23U2 draw formats 1 and 2 only (lrpdfc19, lrpdfc20).
 place: procedure
 template: {}.
 icons: NET JVM | the line of icons before format 3

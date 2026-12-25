@@ -298,11 +298,12 @@
     - 每个 URL 的 CDX 和 availability API 都没有结果；
     - 对 `help/topic/` 的前缀和过滤 CDX 查询返回 503（"Temporarily Offline"）；
     - 其他 14 个 infocenter ID（`visualcobol.eclipsewin`、`enterprisedeveloper.visualstudio` 等）也没有 `DELEGATEID2010IMG-low.png` 的存档。
-  - amc 上 2.1 的站点（`https://www.amc.rocketsoftware.co.jp/manuals/ED21/html/<picture>`）提供全部 18 个，ED22 和 ED22U1 的字节相同；已保存到 `reference/micro-focus/enterprise-developer-2.1-en`。按 2026-12-22 PM 的决定（amc 提供的字节不能确定图的年代），这些都不采用：
+  - amc 上 2.1 的站点（`https://www.amc.rocketsoftware.co.jp/manuals/ED21/html/<picture>`）提供全部 18 个，ED22 和 ED22U1 的字节相同；已保存到 `reference/micro-focus/enterprise-developer-2.1-en`。自 2026-12-25 PM 关于 ED21 的决定（见下）起，它们可作为 2.1 的依据；已在 T0485 中使用：
     - 与 3.0 字节相同：`OPERATORIDEXT2010IMG`（有 B-NOT、B-LEFT、B-RIGHT 和 EXTENSION）、`ITERATORID2010IMG`、GUID-56C6A560、GUID-451A097C、GUID-BA83AAC3、`HRLHLHDEBU04IMG`（没有 cd-name）、`HRLHLHOOXT01IMG`、`HRLHLHDRMF01IMG`、`02`、`08`、`HRLHLHPDF607IMG`、`HRLHLHPDFC48IMG`；GUID-08D4E27F 与 3.0 和 5.0 字节相同；
     - `HRLHLHPDFC49IMG` 是日文 2.2 至 2.2 Update 2 的字节，不是 3.0 的；
     - 没有 3.0 的副本可比：`HRLHLHPDF323IMG`（OCCURS 格式 2，没有 UNBOUNDED，与 lrpdf323 相同）、`HRLHLHPDFC55IMG`（SET ADDRESS OF，OF 没有下划线）、`SOLARHRLHLHPDF810IMG`（CALL，HRLHLHPDF804 引用）。
-  - 2.1 站点保留英文版到什么程度：Wayback Machine 存档的 140 张英文 2.1 的图中，ED21 有 139 张字节相同。不同的一张 `INTERFACEID2010IMG`，ED21 上是日文 2.1 至 2.2 Update 2 的旧字节，而存档是 3.0 的字节。没有发现 ED21 用 3.0 的文件替代旧文件的例子；该决定所依据的例子在 ED22U1、ED22U2 和 ED23。已提交 PM 就 ED21 重新决定（T0486）。
+  - 2.1 站点保留英文版到什么程度：Wayback Machine 存档的 140 张英文 2.1 的图中，ED21 有 139 张字节相同。不同的一张 `INTERFACEID2010IMG`，ED21 上是日文 2.1 至 2.2 Update 2 的旧字节，而存档是 3.0 的字节。没有发现 ED21 用 3.0 的文件替代旧文件的例子；该决定所依据的例子在 ED22U1、ED22U2 和 ED23。PM 于 2026-12-25 接受 ED21 作为 2.1 的依据（T0486）；ED22U1、ED22U2 和 ED23 仍排除在外（T0102）。T0485 据此把 `OPERATORIDEXT2010IMG`、`ITERATORID2010IMG`、GUID-451A097C、GUID-BA83AAC3、`HRLHLHDEBU04IMG`、`HRLHLHOOXT01IMG` 和 `HRLHLHPDFC48IMG` 的规格改为从 2.1 起，并有 `HRLHLHPDFC49IMG@2.1-2.2U2`；语法在所有级别都接受 `OPERATOR-ID` 的 `B-NOT`、`B-LEFT` 和 `B-RIGHT`。
+- **8.0 唯一标为缺失的图**（T0485，2026-12-25）：BKCICIADISS053（Adis，在两个键列表中定义键）上的 GUID-1BC55C38。`https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/GUID-1BC55C38-70C5-4673-A6BA-8496B90FCEF5-low.png` 可以取得，ED80 的字节相同；它是键列表的流程图，不是语法，所以它在 `lists/old.tsv` 中的行改为 `not-syntax`，8.0 不再有缺失的图。已保存到 `reference/micro-focus/visual-cobol-8.0-ja`。
 - **2.2 至 2.3 是由 2.1 推断的。** 依据英文页面写上 2.1 的规格同时也写上 2.2 至 2.3（"2.1 有的，2.2 至 2.3 保留"）。这是推断，不是读到的：
   - 没有找到 2.2 至 2.3 的英文页面；
   - 2.2 至 2.3 的日文图落后于英文图（2.2 Update 2 的 `lrpdf603` 仍然没有画 OPTIONAL）。

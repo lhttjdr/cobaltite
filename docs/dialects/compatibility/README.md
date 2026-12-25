@@ -134,19 +134,20 @@ The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS 
 
 The formats of "COBOL2002 言語 拡張仕様編" 04-70 (3021-3-605-60) are transcribed the same way and checked by the test `diagrams_of_hitachi`. Transcribed: 348 of 348 (100%, 2026-12-18), chapters 1 to 25. The book has the extensions only; the standard part, "COBOL2002 言語 標準仕様編", is issued on CD-ROM alone and is not to be had, so its formats are not counted. How, and what the grammar took from them: [compatibility-notes.md](../compatibility-notes/diagrams.md#hitachi-diagrams).
 
-⁴ ◐ for every version. Strict mode goes by each level. The tests of the diagrams measure levels 19 to 22 (3.0 to 9.0) and `MF`, the latest level, for 10.0 to 12.0; level 23, which 10.0 alone has, is not measured apart: each level must report the sentences which only the diagrams of later or other versions make, by the versions of the specifications and the lists of changes. No level of 3.0 to 12.0 reports all of them yet. The test `diagrams_of_micro_focus` prints what each level reports and pins it (`MF_STRICT` in `crates/cobaltite-parser/tests/diagrams.rs`, 2026-12-22):
+⁴ ◐ for every version. Strict mode goes by each level. The tests of the diagrams measure levels 19 to 22 (3.0 to 9.0) and `MF`, the latest level, for 10.0 to 12.0; level 23, which 10.0 alone has, is not measured apart: each level must report the sentences which only the diagrams of later or other versions make, by the versions of the specifications and the lists of changes. No level of 3.0 to 12.0 reports all of them yet. The test `diagrams_of_micro_focus` prints what each level reports and pins it (`MF_STRICT` in `crates/cobaltite-parser/tests/diagrams.rs`, 2026-12-25):
 
 | Versions | Level | Strict mode | Checks reported | Sourced exceptions | Gaps |
 | --- | --- | --- | --- | --- | --- |
-| 3.0, 4.0 | `MF:19` | ◐ | 290 / 535 (54.2%) | 169 | 76 |
-| 5.0 | `MF:20` | ◐ | 210 / 383 (54.8%) | 100 | 73 |
-| 6.0, 7.0 | `MF:21` | ◐ | 159 / 344 (46.2%) | 140 | 45 |
-| 8.0, 9.0 | `MF:22` | ◐ | 101 / 290 (34.8%) | 152 | 37 |
-| 10.0, 11.0, 12.0 | `MF` | ◐ | 20 / 100 (20.0%) | 71 | 9 |
+| 3.0, 4.0 | `MF:19` | ◐ | 273 / 530 (51.5%) | 181 | 76 |
+| 5.0 | `MF:20` | ◐ | 210 / 378 (55.6%) | 95 | 73 |
+| 6.0, 7.0 | `MF:21` | ◐ | 159 / 339 (46.9%) | 135 | 45 |
+| 8.0, 9.0 | `MF:22` | ◐ | 101 / 285 (35.4%) | 147 | 37 |
+| 10.0, 11.0, 12.0 | `MF` | ◐ | 20 / 95 (21.1%) | 66 | 9 |
 
 - A check is a sentence which the versions of other levels make and those of this level do not; a sentence counts once for each level.
 - Since 2026-12-22 (T0102) the checks of each level include 3 sentences which only the pictures of Enterprise Developer 2.1 to 2.3 make (the specs `@2.1-…`, `@2.2U2`, `@2.3`), all sourced exceptions: several type specifiers after INHERITS, FOR interface-name, NUMERIC SIGN IS TRAILING SEPARATE. The 2.x specs write their operands with the names of 3.0 where the text of 2.1 means the same items (HRLHLHPDF60B and 60C), and read the brace of the chapter for RM/COBOL version 2.0 as 3.0 does (the phrases follow identifier-1), so that no check differs by naming or by drawing alone.
 - Since 2026-12-25 (T0486) the checks of each level no longer include the 6 sentences of the Japanese picture of `ENUM-ID` of 2.1 to 2.2 Update 1 (PARTIAL, FINAL, ABSTRACT, CUSTOM-ATTRIBUTE), which each level reported: the English page of 2.1 draws the picture of 3.0 (ENUMID2010IMG, Wayback Machine capture of 2013), so that spec was dropped.
+- Since 2026-12-25 (T0485) the pictures of the site of 2.1 (ED21) date the syntax of 2.1 (PM decision, T0486), so seven specs name 2.1 and their Japanese 2.x specs were dropped: the checks of each level no longer include the 5 sentences with a cd-name of the Japanese `atdebu04.gif` of 2.1 to 2.3 (`USE FOR DEBUGGING`), which were sourced exceptions. At level 19, 17 sentences of `STRING` without `DELIMITED` became sourced exceptions, as the JVM COBOL reference of 2.3 to 4.0 draws them (GUID-F9CE37EA).
 - A sourced exception is a sentence which the level does not report on purpose, with the page in its `known:` line:
   - `flagged (sourced)`: another page, a rule, an example or a list of changes of the level has the syntax which its drawing lacks (the managed COBOL reference of the same version, Cumulative Changes 12.0, the general rules of `CALL`, HRLHLHPDF804);
   - `flagged (elsewhere)`: the analysis reports it (qualification with `::`, pointer dereferencing), or the program cannot have it without a sentence which is reported (a cd-name, as the communication section is refused).
@@ -187,16 +188,16 @@ The pictures of the Japanese Language References of 2.1 to 2.3 Update 2 are read
 - Ended: the VALUE OF LABEL clause of the chapter for RM/COBOL version 2.0 (`HRLHLHDRMF03IMG`, 2.1 to 2.2 Update 2), which 2.3 dropped with the page.
 - The test `diagrams_of_micro_focus` fails on a family which names versions before and after a partial version but not it.
 
-9.0 to 12.0 are complete: their levels take every sentence of their diagrams but the sourced exceptions. 3.0 to 8.0 still have gaps, sentences of their own diagrams which their level does not take, or images missing. The test `diagrams_of_micro_focus` prints the coverage of each version and pins it (`MF_COVERAGE` in `crates/cobaltite-parser/tests/diagrams.rs`, 2026-12-22):
+6.0 to 12.0 are complete: their levels take every sentence of their diagrams but the sourced exceptions. 3.0 to 5.0 have no gap either, but images which the site does not serve. The test `diagrams_of_micro_focus` prints the coverage of each version and pins it (`MF_COVERAGE` in `crates/cobaltite-parser/tests/diagrams.rs`, 2026-12-25):
 
 | Version | Level | Syntax | Diagrams without a gap | Sentences taken | Sourced exceptions | Gaps | Images missing |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 3.0 | `MF:19` | ◐ | 586 / 588 | 4505 / 4604 (97.8%) | 84 | 15 | 1 |
-| 4.0 | `MF:19` | ◐ | 508 / 510 | 4071 / 4142 (98.3%) | 56 | 15 | 3 |
-| 5.0 | `MF:20` | ◐ | 600 / 601 | 4573 / 4658 (98.2%) | 83 | 2 | 6 |
-| 6.0 | `MF:21` | ◐ | 613 / 614 | 4671 / 4755 (98.2%) | 82 | 2 | 0 |
-| 7.0 | `MF:21` | ◐ | 617 / 618 | 4711 / 4795 (98.2%) | 82 | 2 | 0 |
-| 8.0 | `MF:22` | ◐ | 625 / 625 | 4815 / 4897 (98.3%) | 82 | 0 | 1 |
+| 3.0 | `MF:19` | ◐ | 588 / 588 | 4520 / 4604 (98.2%) | 84 | 0 | 1 |
+| 4.0 | `MF:19` | ◐ | 510 / 510 | 4086 / 4142 (98.6%) | 56 | 0 | 3 |
+| 5.0 | `MF:20` | ◐ | 601 / 601 | 4575 / 4658 (98.2%) | 83 | 0 | 6 |
+| 6.0 | `MF:21` | ✔ | 614 / 614 | 4673 / 4755 (98.3%) | 82 | 0 | 0 |
+| 7.0 | `MF:21` | ✔ | 618 / 618 | 4713 / 4795 (98.3%) | 82 | 0 | 0 |
+| 8.0 | `MF:22` | ✔ | 625 / 625 | 4815 / 4897 (98.3%) | 82 | 0 | 0 |
 | 9.0 | `MF:22` | ✔ | 631 / 631 | 4827 / 4908 (98.3%) | 81 | 0 | 0 |
 | 10.0 | `MF` | ✔ | 629 / 629 | 4830 / 4912 (98.3%) | 82 | 0 | 0 |
 | 11.0 | `MF` | ✔ | 687 / 687 | 5593 / 5682 (98.4%) | 89 | 0 | 0 |
@@ -205,9 +206,11 @@ The pictures of the Japanese Language References of 2.1 to 2.3 Update 2 are read
 - A sourced exception is a sentence which the level does not take on purpose, with the page that says why in its `known:` line:
   - syntax which the page gives only with a directive (`OSVS`, `DOSVS`, `VSC2`, `PREPROCESS(BASIS)`, `LIBRARIAN` or `PANVALET`): the test checks that the level takes it after `$SET OSVS`; the BASIS mechanism itself is done with `PREPROCESS(BASIS)` from outside the source, before 5.0 as the point `UDI069` ([input](../../using/input/README.md#the-basis-mechanism));
   - a slip of the drawing which other pages correct, or a sentence which only the drawing makes and a rule forbids (as `INSERT` with its statements on one line, `BASIS`, `DELETE` and `INSERT` in free format, which the BASIS mechanism does not have, or `++INCLUDE` in free format, which has no column 8).
-- The gaps (open in [todo.md](../../todo.md)):
-  - 3.0 and 4.0, 15 sentences: `STRING` without `DELIMITED` and `REWRITE … FROM` a literal, as the managed COBOL reference draws them (GUID-F9CE37EA, GUID-7FC564F6); strict mode goes by level and cannot tell managed code from native;
-  - 5.0 to 7.0, 2 sentences: a working-storage entry with neither the header of the data division nor that of its section (GUID-CDE1F36E).
+- No gap is left (2026-12-25, T0485). The last ones are taken now:
+  - `STRING` without `DELIMITED` from level 18: the JVM COBOL reference of 2.3 to 4.0 draws it (GUID-F9CE37EA), and a level does not tell managed code from native, so levels 18 and 19 take what either page has; the native sentences are sourced exceptions of strict mode there;
+  - `REWRITE` of a collection `FROM` a literal from level 18 (GUID-7FC564F6), told apart by its `KEY`; `REWRITE` of a record keeps no literal at level 19 (lrpdfc02, lrpdfc03);
+  - a working-storage entry with neither the header of the data division nor that of its section at levels 20 and 21 (GUID-CDE1F36E), after the identification or the environment division.
+- Images missing: those which the site does not serve (404) for 3.0 to 5.0 ([reference](../../../reference/README.md)). The one of 8.0 (GUID-1BC55C38) was fetched on 2026-12-25: a flowchart of the Adis key lists, not syntax.
 - Not counted: sentences which a rule of their page refuses (`known: … | refused`), and strings given at run time (`check:`). "Images missing" leaves out rows of the lists which name no image (a button, `about:blank`, a script).
 - Syntax is ✔ where a version has no gap and no image missing. The test fails when a number changes, so this table changes with it.
 

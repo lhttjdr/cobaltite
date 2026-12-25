@@ -543,11 +543,6 @@ The XML Extensions of Micro Focus (GUID-94C902E2) wait for the text of `lixmlall
 `lixmldef.cpy` or for another manual which tells what its statements do as syntax; see compatibility.md for what
 was searched (T0449).
 
-Gaps of the grammar against the syntax diagrams of Micro Focus 3.0 to 8.0 (compatibility.md, note 7; plain `known: … accepted` lines of the specs, pinned by `MF_COVERAGE` of `crates/cobaltite-parser/tests/diagrams.rs`). Each version stays ◐ there until its gaps are gone (8.0 for its missing image) (T0464):
-
-- `STRING` without `DELIMITED` and `REWRITE … FROM` a literal of the managed COBOL reference of 3.0 (GUID-F9CE37EA, GUID-7FC564F6): strict mode cannot tell managed code from native; 3.0 and 4.0.
-- A working-storage entry with neither the header of the data division nor that of its section (GUID-CDE1F36E, HRLHLHPDF330IMG@5.0-7.0): taken only after the header of the division; 5.0 to 7.0.
-
 Gaps of strict mode against the syntax diagrams of Micro Focus 3.0 to 12.0 (compatibility.md, note 4; plain `known: … flagged` lines of the specs at the levels 19 to 22 and `MF`, pinned by `MF_STRICT` of `crates/cobaltite-parser/tests/diagrams.rs`). The level takes syntax which no page of its versions has; each version stays ◐ there until its level has none (gaps of 2026-12-25: 76 at level 19, 73 at 20, 45 at 21, 37 at 22, 9 at `MF`) (T0464):
 
 - Managed syntax which only the JVM COBOL reference of 12.0 draws, taken at levels 19 to 22: level-78 and property entries, `TYPE TO` (GUID-BAE7479C), `NULLABLE`, `ITERATOR-ID`, `AS IF`, an expression after `SIZE`, the method and procedure division headers with `AS`, the attribute clause and `BY OUTPUT` left out (GUID-133F7EF0, GUID-718D1097, GUID-C37C8AC1, GUID-CCCCC604, GUID-9DC35258, GUID-0B8BD1F7, GUID-39FA2022, GUID-E8D2C1D1, GUID-A39F9673); and `PERFORM … UNTIL EXIT` and `PERFORM USING` of the JVM reference of 9.0, taken at levels 19 to 21 (GUID-1C3D56C7, GUID-77BEC52C, GUID-4FAFD785).
@@ -563,25 +558,8 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
   the Language References here are in part and their diagrams are images only (list and counts of
   2026-12-19: docs/dialects/compatibility-notes/diagrams.md#micro-focus-diagrams).
   - Enterprise Developer 2.1 to 2.3 Update 2 are partial versions of the book (docs/dialects/compatibility-notes/strict-mode.md#micro-focus-2x):
-    547 of 677 families in 2.1 and 2.2, 558 in 2.2 Update 1, 564 in 2.2 Update 2, 571 in 2.3 (2026-12-22), 575 in 2.3 Update 1, 577 in 2.3 Update 2 (2026-12-25); each of the others says `before:`, which is checked at the levels of 2.1 to 2.3 Update 2 too. To make them
+    549 of 678 families in 2.1 and 2.2, 560 in 2.2 Update 1, 566 in 2.2 Update 2, 574 in 2.3, 576 in 2.3 Update 1, 578 in 2.3 Update 2 (2026-12-25); each of the others says `before:`, which is checked at the levels of 2.1 to 2.3 Update 2 too. To make them
     full, in batches:
-    - the English pages of 2.1 (`reference/micro-focus/enterprise-developer-2.1-en`, and their images on the
-      Wayback Machine) draw for many families the images of 3.0 with the same bytes, where the Japanese
-      pages of 2.1 to 2.3 draw older pictures with less syntax. The 3.0 specs of these families name 2.1 to
-      2.3 (2026-12-21): `DELEGATE-ID`, `VALUETYPE-ID`, the procedure division header, qualification,
-      subscripts, identifier format 2, the condition-name entry, and 10 families which the Japanese pages
-      lack. The 6 images of 2.1 fetched from the Wayback Machine for this are in `reference/micro-focus/enterprise-developer-2.1-en`. What is still to do with them:
-      - the English images of 2.1 which the downloads lacked (T0486, 2026-12-25; docs/evidence/micro-focus.md): the Wayback
-        Machine has only `ENUMID2010IMG` (bytes of 3.0, so ENUMID2010IMG names 2.1 and the spec of lhpdfx15 is gone); the
-        site of 2.1 on amc serves the other 17, stored, but by the PM decision of 2026-12-22 its bytes do not date a
-        drawing. Open: a PM decision on ED21, whose bundle kept the English build in 139 of the 140 pictures checked
-        against the Wayback Machine (the other is older, not 3.0). If accepted: `OPERATORIDEXT2010IMG`,
-        `ITERATORID2010IMG`, GUID-451A097C, GUID-BA83AAC3, `HRLHLHDEBU04IMG`, `HRLHLHOOXT01IMG`, `HRLHLHPDFC48IMG` name
-        2.1 and their `@2.1…` specs go, `HRLHLHPDFC49IMG@2.2-2.2U2` takes 2.1, and the grammar drops the mark
-        `MF<2.3U1` of `OPERATOR-ID` B-NOT, B-LEFT and B-RIGHT. The grammar keeps `ENUM-ID` PARTIAL, FINAL, ABSTRACT and
-        CUSTOM-ATTRIBUTE at 16 and 17, which only the Japanese pages of 2.1 to 2.2 Update 1 draw and no spec now: keep with
-        that source in the comment, or remove (T0485). `UNBOUNDED` from 19 stands (the amc copy of the English
-        HRLHLHPDF323IMG has none either). `TRY` is settled by the text of the English page (CATCH without identifier from 16, docs/evidence/README.md);
     - `partial` can drop 2.1 to 2.3 now that `PARTIAL_OPEN` is empty (T0103, 2026-12-22; compatibility-notes.md, the paragraph of `PARTIAL_OPEN`);
     - gaps at 16 to 18, `known:` lines without a source: `POSITION` after `AT` (HRLHLHPDF804IMG,
       805, 821, 822) and `NOT` before `>=`, `<=`, `EQUALS`, `EXCEEDS` (HRLHLHPDF605IMG); a mark needs relop of

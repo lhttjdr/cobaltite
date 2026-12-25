@@ -1,7 +1,7 @@
 id: GUID-451A097C-17EC-4933-8A14-D1DA2F8E20B7
 page: HRLHLHPDF90C INSPECT 文, format 5
-versions: 2.3U2-12.0
-# 2.3 Update 2 (ED23U2, VC23U2): HRLHLHPDF90C draws GUID-451A097C-17EC-4933-8A14-D1DA2F8E20B7 with the bytes of 3.0, where 2.3 and 2.3 Update 1 draw the picture of GUID-451A097C-17EC-4933-8A14-D1DA2F8E20B7@2.1-2.3
+versions: 2.1-12.0
+# 2.1: the English page HRLHLHPDF90C of 2.1 names GUID-451A097C, and its text gives format 5 ("TRAILING is an MF extension"); the site of 2.1 on amc (ED21, reference/micro-focus/enterprise-developer-2.1-en) serves it with the bytes of 3.0, and ED21 dates 2.1 (PM decision of 2026-12-25, T0486: 139 of its 140 pictures which the Wayback Machine captured have the bytes of the capture). What 2.1 has, 2.2 to 2.3 keep. The Japanese pages of ED21 to ED23U1 draw formats 1 to 4 only (lrpdf917 to lrpdf920); 2.3 Update 2 (ED23U2, VC23U2) draws GUID-451A097C with the bytes of 3.0.
 place: procedure
 template: {}.
 icons: MF | the box around the diagram of format 5
