@@ -1078,7 +1078,7 @@ Pro\*COBOL 没有为 `SQLERRD(1)` 规定任何值：从 Oracle Precompilers 1.8 
 
 ## ILE COBOL、ACUCOBOL-GT 和 NonStop 的第二个版本，日立的变更履历，ISO 文本（T0015、T0010、T0039，2026-12-25）
 
-用真实浏览器（Playwright MCP，无头 Chromium）和 curl 找到了 T0015 要的四种资料和两份公开发布的 ISO 文本。ISO/IEC 1989:2023 的正文，以及 2014 年正式发布的正文，在任何公开的地方都没有找到。文件列在 [reference/README.md](../../../reference/README.md)（标有 T0015 的行）。
+用真实浏览器（Playwright MCP，无头 Chromium）和 curl 找到了 T0015 要的四种资料中的三种和两份公开发布的 ISO 文本；另一个版本的 NonStop 手册只在第三方网站上。ISO/IEC 1989:2023 的正文，以及 2014 年正式发布的正文，在任何公开的地方都没有找到。文件列在 [reference/README.md](../../../reference/README.md)（标有 T0015 的行）。
 
 找到的：
 
@@ -1091,7 +1091,7 @@ Pro\*COBOL 没有为 `SQLERRD(1)` 规定任何值：从 Oracle Precompilers 1.8 
   - 3021-3-605-60：`GD450003.HTM` 和 `GD450588.HTM`（付録D，3021-3-605 至 -50 的所有版次）；-50：`GD450003.HTM`；-40：`GD450002.HTM`。
   - 3020-3-D45-Q0：`GD450003.HTM` 和 `GD450576.HTM`（付録C，A0 至 P0）；3020-3-D45-J0：`GD450003.HTM` 和 `GD450558.HTM`。
   - 因此不需要 poppler-data。
-- HPE NonStop：“HP COBOL Manual for TNS/E Programs”，520347-006（2010 年 8 月），取自 Wayback Machine 中 `nonstoptools.com/manuals/ECobol.pdf` 的副本（2015-02-20；该网站本身返回 503）。另外 `support.hpe.com/hpesc/public/api/document/c02126620` 是 862332-001（2016 年 5 月），即我们已有手册的第一版；未保存。
+- HPE NonStop：没有 HP 或 HPE 自己发布的第二个版本。“HP COBOL Manual for TNS/E Programs”，520347-006（2010 年 8 月），只有 `nonstoptools.com/manuals/ECobol.pdf` 的 Wayback 副本（2015-02-20；该网站返回 503），是第三方网站；未使用，未保存。HP 自己在 `docs.hp.com/en/520347-00{3,4}/` 上的 520347-003 和 -004（Wayback，2008）被截断在约 130 KB，无法打开；-005 只有 2024 年的 301。`support.hpe.com/hpesc/public/api/document/c02126620` 是 862332-001（2016 年 5 月），即我们已有手册（862332-003）的第一版，不是另一个版本；未保存。
 - ISO 1985 的内置函数：FIPS PUB 21-3 是 ANSI X3.23a-1989 “Intrinsic Function Module for COBOL” 的全文（`nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-3.pdf`）。ISO 1989:1985/Amd 1:1992 采用了它。42 个函数是第 2.5 节（ACOS）至第 2.46 节（WHEN-COMPILED），表 1 在 pp. A-30 至 A-32。扫描件的文字层是 OCR。
 - ISO 2014：ISO/IEC FCD 1989（FCD 1.0，2010-07-13），SC22 以 N4561 公开发布（`www.open-std.org/jtc1/sc22/open/ISO-IECJTC1-SC22_N4561_ISO_IEC_FCD_1989__Information_technol.pdf`，901 页）。它比 CD 1.2（2009）新。其 8.9 的保留字和 86 个函数（第 15 章）与 CD 1.2 相同。与 2001 年的 FCD 相比多了 11 个函数：COMBINED-DATETIME、FORMATTED-CURRENT-DATE、FORMATTED-DATE、FORMATTED-DATETIME、FORMATTED-TIME、INTEGER-OF-FORMATTED-DATE、LOCALE-TIME-FROM-SECONDS、SECONDS-FROM-FORMATTED-TIME、SECONDS-PAST-MIDNIGHT、TEST-FORMATTED-DATETIME 和 TRIM。
 - ISO 2023：只有新功能列表。COBOL コンソーシアム「2023年版COBOL国際規格の新機能の概要」（高木渉，SC22/WG4 召集人；2024-10-08，2025-05-16 更新）。它依照标准前言中的列表，但略去了内置函数和指令。其中提到 `B-XOR`、`B-SHIFT-L`、`B-SHIFT-R`、`B-SHIFT-LC`、`B-SHIFT-RC`、63 个字符的字、带秒数的 `CONTINUE`、`DELETE FILE`、`EC-I-O-WARNING`、`PERFORM … UNTIL EXIT`、行顺序文件、`SUPPRESS WHEN`、`COMMIT` 和 `ROLLBACK`、`USAGE … NO SIGN` 等。
@@ -1120,6 +1120,7 @@ Yahoo! JAPAN 上的查询及结果：
 - docs.rocketsoftware.com：搜索 API（`/api/khub/clustered-search`）以及 map `_5rpVTQ1O1eamOr8WSvEng`（10.5.1）、`nB056o8QN_tlVXpGJ0JQxA`（11.0）、`XZsV4h7bA0F89o33e9VSfg`、`MA~LdmBdIIA1lRPg6XFJQQ`、`0jWKypVyvYO34jj8uIBTMw`（10.5.x 发行说明）的目录。主题的阅读页在无头模式下只显示 “Skip to main content”；正文取自 `/api/khub/maps/<map>/topics/<topic>/content`。
 - www.microfocus.com `documentation/extend-acucobol/acumanuals1010/`（浏览器）：重定向到 opentext.com。Wayback CDX：`acumanuals1021` 有 2020、2022、2024 年的；`acumanuals1011` 无；`1011/` 和 `1021/` 有 2023 至 2025 年的网页帮助页面。
 - itpfdoc.hitachi.co.jp：`manuals/3021/30213605{40,50,60}/` 和 `manuals/3020/30203D45{J0,Q0}/` 的 `GD450001.HTM` 至 `GD450003.HTM` 及附录页；`3021360570` 为 404。
+- Wayback CDX 中的 docs.hp.com：`en/520347-003/520347-003.pdf` 和 `en/520347-004/520347-004.pdf` 在 2008 年为 200，都只有 130,769 字节且已损坏；`en/520347-005/520347-005.pdf` 只有 301（2024）。Yahoo! JAPAN `"520347-006"`：只有 nonstoptools.com；`"520347-012" COBOL`：无；`site:support.hpe.com "COBOL Manual for TNS/E Programs" 520347`：只有 c02126620。
 - nonstoptools.com `manuals/ECobol.pdf`：503。Wayback CDX：2015、2016、2022 年为 200（8.7 MB），2024 年（0.8 MB）。
 - open-std.org：`jtc1/sc22/wg4/`（2000 年的页面，指向 cobolstandard.info）；`jtc1/sc22/open/`（2,344 个文件，到约 N4600，2010 年；只有 N4561 是 COBOL，N4171 是 2005 年的 WG4 会议纪要）；`jtc1/sc22/docs/documents`。
 - Wayback CDX 中的 cobolstandard.info：`j4/files/` 有 931 个文件，最晚的是 2014 年的（`14-0002.doc`），还有 `std.zip`（CD 1.2，已有）；`wg4/open/` 有 2002 至 2004 年的文档和 `wd1-5.zip`，里面是 “STD 2005-07-07.pdf”，2005 年的工作草案，比 CD 1.2 旧；未保存。`isocobol.org`：无。
@@ -1129,4 +1130,4 @@ Yahoo! JAPAN 上的查询及结果：
 - nvlpubs.nist.gov `nistpubs/Legacy/FIPS/fipspub21-{1,3,4b}.pdf`：200（保存了 21-3）；`fipspub21-4a.pdf`、`fipspub21-2a.pdf`：404。
 - www.hitachi.co.jp `Prod/comp/soft1/cobol/pdf/cobol_trends.pdf`：幻灯片，日文没有文字层；未使用。
 
-排除：Google、DuckDuckGo、iso.org 和 webstore.ansi.org 的验证以及 www.ibm.com 的 403 都没有绕过。不是所有者的网站上的 ISO 或 JIS 文本副本没有使用。
+排除：Google、DuckDuckGo、iso.org 和 webstore.ansi.org 的验证以及 www.ibm.com 的 403 都没有绕过。不是所有者的网站上的 ISO、JIS 文本和 HP 手册的副本没有使用。

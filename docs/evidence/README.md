@@ -1078,7 +1078,7 @@ Searched without a further answer (2026-12-25):
 
 ## Second releases of ILE COBOL, ACUCOBOL-GT and NonStop, Hitachi change histories, ISO texts (T0015, T0010, T0039, 2026-12-25)
 
-A search with a real browser (Playwright MCP, headless Chromium) and curl found the four T0015 sources and two openly published ISO texts. The text of ISO/IEC 1989:2023, and of 2014 as published, was not found anywhere open. The files are in [reference/README.md](../../reference/README.md) (rows marked T0015).
+A search with a real browser (Playwright MCP, headless Chromium) and curl found three of the four T0015 sources and two openly published ISO texts; a NonStop manual of another release exists only on a third-party site. The text of ISO/IEC 1989:2023, and of 2014 as published, was not found anywhere open. The files are in [reference/README.md](../../reference/README.md) (rows marked T0015).
 
 Found:
 
@@ -1091,7 +1091,7 @@ Found:
   - 3021-3-605-60: `GD450003.HTM` and `GD450588.HTM` (付録D, all editions from 3021-3-605 to -50); -50: `GD450003.HTM`; -40: `GD450002.HTM`.
   - 3020-3-D45-Q0: `GD450003.HTM` and `GD450576.HTM` (付録C, A0 to P0); 3020-3-D45-J0: `GD450003.HTM` and `GD450558.HTM`.
   - So poppler-data is not needed.
-- HPE NonStop: "HP COBOL Manual for TNS/E Programs", 520347-006 (August 2010), from the Wayback Machine copy of `nonstoptools.com/manuals/ECobol.pdf` (2015-02-20; the site itself answered 503). Also `support.hpe.com/hpesc/public/api/document/c02126620` is 862332-001 (May 2016), the first edition of the manual we have; not kept.
+- HPE NonStop: no second release from HP or HPE themselves. "HP COBOL Manual for TNS/E Programs", 520347-006 (August 2010), exists only as a Wayback copy of `nonstoptools.com/manuals/ECobol.pdf` (2015-02-20; the site answers 503), a third-party site; not used and not kept. HP's own copies of 520347-003 and -004 on `docs.hp.com/en/520347-00{3,4}/` (Wayback, 2008) are cut at about 130 KB and do not open; -005 has only a 301 of 2024. `support.hpe.com/hpesc/public/api/document/c02126620` is 862332-001 (May 2016), the first edition of the manual we have (862332-003), so no other release; not kept.
 - ISO 1985, intrinsic functions: FIPS PUB 21-3 is the whole text of ANSI X3.23a-1989, "Intrinsic Function Module for COBOL" (`nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-3.pdf`). ISO 1989:1985/Amd 1:1992 adopts it. Its 42 functions are sections 2.5 (ACOS) to 2.46 (WHEN-COMPILED), with Table 1 on pp. A-30 to A-32. The scan's text layer is OCR.
 - ISO 2014: ISO/IEC FCD 1989 (FCD 1.0, 2010-07-13), which SC22 posted openly as N4561 (`www.open-std.org/jtc1/sc22/open/ISO-IECJTC1-SC22_N4561_ISO_IEC_FCD_1989__Information_technol.pdf`, 901 pages). It is newer than CD 1.2 (2009). Its 8.9 reserved words and its 86 functions (clause 15) are the same as those of CD 1.2. Compared with the FCD of 2001 it adds 11 functions: COMBINED-DATETIME, FORMATTED-CURRENT-DATE, FORMATTED-DATE, FORMATTED-DATETIME, FORMATTED-TIME, INTEGER-OF-FORMATTED-DATE, LOCALE-TIME-FROM-SECONDS, SECONDS-FROM-FORMATTED-TIME, SECONDS-PAST-MIDNIGHT, TEST-FORMATTED-DATETIME and TRIM.
 - ISO 2023: only a list of new features. COBOL Consortium, "2023年版COBOL国際規格の新機能の概要" (W. Takagi, convener of SC22/WG4; 2024-10-08, updated 2025-05-16). It follows the list in the Foreword of the standard but leaves out the intrinsic functions and the directives. It names, among others, `B-XOR`, `B-SHIFT-L`, `B-SHIFT-R`, `B-SHIFT-LC`, `B-SHIFT-RC`, words of 63 characters, `CONTINUE` with seconds, `DELETE FILE`, `EC-I-O-WARNING`, `PERFORM … UNTIL EXIT`, line sequential files, `SUPPRESS WHEN`, `COMMIT` and `ROLLBACK`, and `USAGE … NO SIGN`.
@@ -1120,6 +1120,7 @@ Places opened or probed directly:
 - docs.rocketsoftware.com: the search API (`/api/khub/clustered-search`) and the tables of contents of the maps `_5rpVTQ1O1eamOr8WSvEng` (10.5.1), `nB056o8QN_tlVXpGJ0JQxA` (11.0), `XZsV4h7bA0F89o33e9VSfg`, `MA~LdmBdIIA1lRPg6XFJQQ`, `0jWKypVyvYO34jj8uIBTMw` (release notes 10.5.x). The reader page of a topic shows only "Skip to main content" headless; its text was taken from `/api/khub/maps/<map>/topics/<topic>/content`.
 - www.microfocus.com `documentation/extend-acucobol/acumanuals1010/` with the browser: redirects to opentext.com. Wayback CDX: `acumanuals1021` 2020, 2022, 2024; `acumanuals1011` none; `1011/` and `1021/` pages of the web help, 2023-2025.
 - itpfdoc.hitachi.co.jp: `manuals/3021/30213605{40,50,60}/` and `manuals/3020/30203D45{J0,Q0}/` `GD450001.HTM` to `GD450003.HTM` and the appendix pages; `3021360570` is 404.
+- docs.hp.com in the Wayback CDX: `en/520347-003/520347-003.pdf` and `en/520347-004/520347-004.pdf` 200 in 2008, both 130,769 bytes and broken; `en/520347-005/520347-005.pdf` only 301 (2024). Yahoo! JAPAN `"520347-006"`: only nonstoptools.com; `"520347-012" COBOL`: nothing; `site:support.hpe.com "COBOL Manual for TNS/E Programs" 520347`: only c02126620.
 - nonstoptools.com `manuals/ECobol.pdf`: 503. Wayback CDX: 200 in 2015, 2016, 2022 (8.7 MB) and 2024 (0.8 MB).
 - open-std.org: `jtc1/sc22/wg4/` (a page of 2000, which points to cobolstandard.info); `jtc1/sc22/open/` (2,344 files up to about N4600, 2010; only N4561 is COBOL, N4171 is WG4 minutes of 2005); `jtc1/sc22/docs/documents`.
 - cobolstandard.info in the Wayback CDX: `j4/files/` has 931 files, the last of 2014 (`14-0002.doc`), with `std.zip` (CD 1.2, here); `wg4/open/` has documents of 2002 to 2004 and `wd1-5.zip`, which holds "STD 2005-07-07.pdf", a working draft of 2005, older than CD 1.2; not kept. `isocobol.org`: none.
@@ -1129,4 +1130,4 @@ Places opened or probed directly:
 - nvlpubs.nist.gov `nistpubs/Legacy/FIPS/fipspub21-{1,3,4b}.pdf`: 200 (21-3 kept); `fipspub21-4a.pdf`, `fipspub21-2a.pdf`: 404.
 - www.hitachi.co.jp `Prod/comp/soft1/cobol/pdf/cobol_trends.pdf`: slides with no text layer for Japanese; not used.
 
-Ruled out: the captchas of Google, DuckDuckGo, iso.org and webstore.ansi.org and the 403 of www.ibm.com were not bypassed. Copies of ISO or JIS texts on sites that do not own them were not used.
+Ruled out: the captchas of Google, DuckDuckGo, iso.org and webstore.ansi.org and the 403 of www.ibm.com were not bypassed. Copies of ISO or JIS texts, and of HP manuals, on sites that do not own them were not used.

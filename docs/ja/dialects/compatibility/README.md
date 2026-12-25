@@ -67,7 +67,7 @@
 | | 12.0（`MF:12.0`、`MF:24`。`MF`） | マニュアル ⁷、11.0 の予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（英語）：[reference](../../../../reference/README.md) を参照。[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | マニュアルの一部 ³ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | マニュアル ⁸、その 275 の[構文図](../compatibility-notes/diagrams.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [リファレンスマニュアル](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)、付録を除く |
-| | 9.0 から 10.2 | リリースノート；8.1.3 と同じ（[注](../compatibility-notes/diagrams.md#acucobol-diagrams)） | ◐ | ✘ | ✘ | – | ◐ リリースノート。各版で加わったものは [dialect-versions.md](../dialect-versions.md)。10.1.1 と 10.2.1 のものもあり、構文は変えていない（[evidence.md](../../evidence/README.md#versions-and-iso-t0015)）。9.2.5、10.0、10.0.1、10.2 のリファレンスマニュアルと付録 B（予約語）、F（組み込み関数）。10.x のものは 5 MiB で切れたヘルプ ファイルから取り出したもので、リファレンスマニュアルのページは完全。8.1.3 の構文図とはまだ照合しておらず、構文は 8.1.3 と同じまま。9.0、9.1、9.2.0 から 9.2.4、10.1 のものはなし（[evidence.md](../../evidence/README.md#browser-search-t0435)） |
+| | 9.0 から 10.2.1 | リリースノート；8.1.3 と同じ（[注](../compatibility-notes/diagrams.md#acucobol-diagrams)） | ◐ | ✘ | ✘ | – | ◐ リリースノート。各版で加わったものは [dialect-versions.md](../dialect-versions.md)。10.1.1 と 10.2.1 のものもあり、構文は変えていない（[evidence.md](../../evidence/README.md#versions-and-iso-t0015)）。9.2.5、10.0、10.0.1、10.2 のリファレンスマニュアルと付録 B（予約語）、F（組み込み関数）。10.x のものは 5 MiB で切れたヘルプ ファイルから取り出したもので、リファレンスマニュアルのページは完全。8.1.3 の構文図とはまだ照合しておらず、構文は 8.1.3 と同じまま。9.0、9.1、9.2.0 から 9.2.4、10.1 のものはなし（[evidence.md](../../evidence/README.md#browser-search-t0435)） |
 | RM/COBOL、`RM` | 12 ⁹ | マニュアル ⁸ | ✔ | ✔ | ◐ ⁹ | – | ✔ [12](http://web.archive.org/web/20260927113603/https://supportline.microfocus.com/documentation/books/Relativity/v12/rmlangref_e02_v12.pdf) |
 | **Fujitsu** | | | | | | | |
 | NetCOBOL | 10.2（`FUJITSU:10.2`） | マニュアル ⁹ | ✔ | ✔ | ✔ | – | ✔ [言語解説書](https://resources.global.fujitsu/software/manual/b1wd-1361/03z001/b1wd-1361-03z0.pdf) |
@@ -77,7 +77,7 @@
 | **Hitachi** | | | | | | | |
 | COBOL2002、`HITACHI`、`HITACHI64` | 記録なし ⁹ | マニュアル、拡張仕様編 04-70 の構文図 | ✔ | ✘ | ✔ | – | ◐ 拡張仕様のみ：[04-70](https://itpfdoc.hitachi.co.jp/manuals/3021/3021360560/H0360560.PDF)、[01-02 から 03-05](https://itpfdoc.hitachi.co.jp/manuals/3020/30203D45Q0/B03D45Q0.PDF)、日本語の変更履歴（[evidence.md](../../evidence/README.md#versions-and-iso-t0015)） |
 | **HP** | | | | | | | |
-| NonStop COBOL | TNS/E | マニュアル | ✔ | ✔ | ✘ | ✘ | ✔ [マニュアル](https://support.hpe.com/hpesc/public/api/document/a00022741en_us)、[2010 年の 520347-006](http://web.archive.org/web/20150220033406/http://nonstoptools.com/manuals/ECobol.pdf)、版にはまだ使っていない |
+| NonStop COBOL | TNS/E | マニュアル | ✔ | ✔ | ✘ | ✘ | ✔ [マニュアル](https://support.hpe.com/hpesc/public/api/document/a00022741en_us) |
 | `TANDEM` | TNS、TNS/X | なし | ◐ | ◐ | ✘ | ✘ | ✔ TNS/X：同じもの；✘ TNS |
 | **オープンソース** | | | | | | | |
 | GnuCOBOL | OpenCOBOL 1.1、GnuCOBOL 2.0 | マニュアルの一部 | ◐ | ◐ | ◐ | ✘ | ◐ [1.1](https://gnucobol.sourceforge.io/guides/OpenCOBOL%20Programmers%20Guide.pdf)、[初期の 2.0 の文法](https://gnucobol.sourceforge.io/guides/grammar.pdf) |

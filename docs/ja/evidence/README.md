@@ -1078,7 +1078,7 @@ Pro\*COBOL は `SQLERRD(1)` の値を定めていません。Oracle Precompilers
 
 ## ILE COBOL、ACUCOBOL-GT、NonStop の 2 つ目のリリース、日立の変更履歴、ISO の本文（T0015、T0010、T0039、2026-12-25）
 
-実際のブラウザ（Playwright MCP、ヘッドレス Chromium）と curl で、T0015 の 4 つの資料と、公開されている ISO の本文 2 つが見つかりました。ISO/IEC 1989:2023 の本文と、発行された 2014 年版の本文は、公開されたどこにも見つかりませんでした。ファイルは [reference/README.md](../../../reference/README.md)（T0015 と記した行）にあります。
+実際のブラウザ（Playwright MCP、ヘッドレス Chromium）と curl で、T0015 の 4 つの資料のうち 3 つと、公開されている ISO の本文 2 つが見つかりました。別のリリースの NonStop のマニュアルは第三者のサイトにしかありません。ISO/IEC 1989:2023 の本文と、発行された 2014 年版の本文は、公開されたどこにも見つかりませんでした。ファイルは [reference/README.md](../../../reference/README.md)（T0015 と記した行）にあります。
 
 見つかったもの：
 
@@ -1091,7 +1091,7 @@ Pro\*COBOL は `SQLERRD(1)` の値を定めていません。Oracle Precompilers
   - 3021-3-605-60：`GD450003.HTM` と `GD450588.HTM`（付録D、3021-3-605 から -50 までの全版）；-50：`GD450003.HTM`；-40：`GD450002.HTM`。
   - 3020-3-D45-Q0：`GD450003.HTM` と `GD450576.HTM`（付録C、A0 から P0）；3020-3-D45-J0：`GD450003.HTM` と `GD450558.HTM`。
   - したがって poppler-data は要りません。
-- HPE NonStop：「HP COBOL Manual for TNS/E Programs」、520347-006（2010 年 8 月）。Wayback Machine にある `nonstoptools.com/manuals/ECobol.pdf` の写し（2015-02-20。サイト自体は 503）から取りました。また `support.hpe.com/hpesc/public/api/document/c02126620` は 862332-001（2016 年 5 月）で、手元のマニュアルの初版です。保存していません。
+- HPE NonStop：HP や HPE 自身による 2 つ目のリリースはありません。「HP COBOL Manual for TNS/E Programs」520347-006（2010 年 8 月）は、第三者のサイト `nonstoptools.com/manuals/ECobol.pdf` の Wayback の写し（2015-02-20。サイトは 503）しかないので、使わず保存もしていません。HP 自身の `docs.hp.com/en/520347-00{3,4}/` にある 520347-003 と -004（Wayback、2008）は約 130 KB で切れていて開けません。-005 は 2024 年の 301 だけです。`support.hpe.com/hpesc/public/api/document/c02126620` は 862332-001（2016 年 5 月）で、手元のマニュアル（862332-003）の初版なので別のリリースではありません。保存していません。
 - ISO 1985 の組み込み関数：FIPS PUB 21-3 は ANSI X3.23a-1989「Intrinsic Function Module for COBOL」の全文です（`nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-3.pdf`）。ISO 1989:1985/Amd 1:1992 がこれを採用しています。42 の関数は 2.5 節（ACOS）から 2.46 節（WHEN-COMPILED）で、表 1 は pp. A-30 から A-32 です。スキャンの文字層は OCR です。
 - ISO 2014：ISO/IEC FCD 1989（FCD 1.0、2010-07-13）。SC22 が N4561 として公開しています（`www.open-std.org/jtc1/sc22/open/ISO-IECJTC1-SC22_N4561_ISO_IEC_FCD_1989__Information_technol.pdf`、901 ページ）。CD 1.2（2009）より新しい版です。8.9 の予約語と 86 の関数（15 章）は CD 1.2 と同じです。2001 年の FCD と比べて関数が 11 個増えています：COMBINED-DATETIME、FORMATTED-CURRENT-DATE、FORMATTED-DATE、FORMATTED-DATETIME、FORMATTED-TIME、INTEGER-OF-FORMATTED-DATE、LOCALE-TIME-FROM-SECONDS、SECONDS-FROM-FORMATTED-TIME、SECONDS-PAST-MIDNIGHT、TEST-FORMATTED-DATETIME、TRIM。
 - ISO 2023：新機能の一覧だけ。COBOL コンソーシアム「2023年版COBOL国際規格の新機能の概要」（高木渉、SC22/WG4 コンビーナ。2024-10-08、2025-05-16 更新）。規格の前書きの一覧に沿っていますが、組み込み関数と翻訳指示は省いています。`B-XOR`、`B-SHIFT-L`、`B-SHIFT-R`、`B-SHIFT-LC`、`B-SHIFT-RC`、63 文字の語、秒数付きの `CONTINUE`、`DELETE FILE`、`EC-I-O-WARNING`、`PERFORM … UNTIL EXIT`、行順ファイル、`SUPPRESS WHEN`、`COMMIT` と `ROLLBACK`、`USAGE … NO SIGN` などを挙げています。
@@ -1120,6 +1120,7 @@ Yahoo! JAPAN での検索と結果：
 - docs.rocketsoftware.com：検索 API（`/api/khub/clustered-search`）と、map `_5rpVTQ1O1eamOr8WSvEng`（10.5.1）、`nB056o8QN_tlVXpGJ0JQxA`（11.0）、`XZsV4h7bA0F89o33e9VSfg`、`MA~LdmBdIIA1lRPg6XFJQQ`、`0jWKypVyvYO34jj8uIBTMw`（10.5.x のリリースノート）の目次。トピックの閲覧ページはヘッドレスでは「Skip to main content」しか出ないので、本文は `/api/khub/maps/<map>/topics/<topic>/content` から取りました。
 - www.microfocus.com `documentation/extend-acucobol/acumanuals1010/`（ブラウザ）：opentext.com へリダイレクト。Wayback CDX：`acumanuals1021` は 2020、2022、2024 年。`acumanuals1011` はなし。`1011/` と `1021/` は 2023 から 2025 年の Web ヘルプのページ。
 - itpfdoc.hitachi.co.jp：`manuals/3021/30213605{40,50,60}/` と `manuals/3020/30203D45{J0,Q0}/` の `GD450001.HTM` から `GD450003.HTM` と付録のページ。`3021360570` は 404。
+- Wayback CDX の docs.hp.com：`en/520347-003/520347-003.pdf` と `en/520347-004/520347-004.pdf` は 2008 年に 200 だが、どちらも 130,769 バイトで壊れている。`en/520347-005/520347-005.pdf` は 301（2024）だけ。Yahoo! JAPAN `"520347-006"`：nonstoptools.com だけ。`"520347-012" COBOL`：なし。`site:support.hpe.com "COBOL Manual for TNS/E Programs" 520347`：c02126620 だけ。
 - nonstoptools.com `manuals/ECobol.pdf`：503。Wayback CDX：2015、2016、2022 年は 200（8.7 MB）、2024 年（0.8 MB）。
 - open-std.org：`jtc1/sc22/wg4/`（2000 年のページで、cobolstandard.info を指す）、`jtc1/sc22/open/`（2,344 ファイル、2010 年の N4600 前後まで。COBOL は N4561 だけで、N4171 は 2005 年の WG4 議事録）、`jtc1/sc22/docs/documents`。
 - Wayback CDX の cobolstandard.info：`j4/files/` は 931 ファイルで、最後は 2014 年（`14-0002.doc`）、ほかに `std.zip`（CD 1.2、手元にあり）。`wg4/open/` は 2002 から 2004 年の文書と `wd1-5.zip` で、中身は「STD 2005-07-07.pdf」、2005 年の作業原案で CD 1.2 より古いので保存していません。`isocobol.org`：なし。
@@ -1129,4 +1130,4 @@ Yahoo! JAPAN での検索と結果：
 - nvlpubs.nist.gov `nistpubs/Legacy/FIPS/fipspub21-{1,3,4b}.pdf`：200（21-3 を保存）。`fipspub21-4a.pdf`、`fipspub21-2a.pdf`：404。
 - www.hitachi.co.jp `Prod/comp/soft1/cobol/pdf/cobol_trends.pdf`：スライドで、日本語の文字層がないので使っていません。
 
-除外：Google、DuckDuckGo、iso.org、webstore.ansi.org の確認と www.ibm.com の 403 は回避していません。権利者でないサイトにある ISO や JIS の本文の写しは使っていません。
+除外：Google、DuckDuckGo、iso.org、webstore.ansi.org の確認と www.ibm.com の 403 は回避していません。権利者でないサイトにある ISO や JIS の本文、HP のマニュアルの写しは使っていません。
