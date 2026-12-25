@@ -216,3 +216,32 @@ fn java_warns_file_by_file_as_run_does_uca017_udt042_hrlhlhpdf60a() {
     assert_eq!(warnings(&java), by_run, "{}", String::from_utf8_lossy(&java.stderr));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// `$SET CHECKREFMOD` of Enterprise Developer 2.3: its page turns on the check of the bounds of reference modification
+/// but does not tell what a failed check does (GUID-874F9C72), the point UDI008, which no level accepts. `check` gives the
+/// refusal of the directive as an error of kind `unspecified`, with exit code 1, at the default and at `measured`, as
+/// every refusal of a registered point (docs/dialects/compatibility/option-effects.md).
+#[test]
+fn check_refuses_checkrefmod_of_2_3_udi008_guid_874f9c72() {
+    let dir = folder("check-udi008", None);
+    let source = "      $SET CHECKREFMOD\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n\
+                  \x20      WORKING-STORAGE SECTION.\n       01 X PIC X(3) VALUE 'abc'.\n       PROCEDURE DIVISION.\n\
+                  \x20          DISPLAY X(2:1)\n           STOP RUN.\n";
+    std::fs::write(dir.join("C.cbl"), source).unwrap();
+    for (levels, level) in [(&[][..], "refuse"), (&["--unspecified", "measured"][..], "measured")] {
+        let args = [&["check", "--dialect", "MF:2.3"][..], levels, &["C.cbl"]].concat();
+        let out = cobaltite(&dir, &args);
+        let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+        assert_eq!(out.status.code(), Some(1), "{levels:?}: {text}");
+        assert!(text.contains("not supported: the option CHECKREFMOD") && text.contains("(UDI008 ") && !text.contains("uncertain: not supported: the option CHECKREFMOD"), "{levels:?}: {text}");
+        let args = [&["check", "--json", "--dialect", "MF:2.3"][..], levels, &["C.cbl"]].concat();
+        let out = cobaltite(&dir, &args);
+        assert_eq!(out.status.code(), Some(1), "{levels:?}: {}", String::from_utf8_lossy(&out.stderr));
+        let document: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        let points: Vec<&serde_json::Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "UDI008").collect();
+        assert_eq!(points.len(), 1, "{document}");
+        assert_eq!([&points[0]["severity"], &points[0]["kind"], &points[0]["level"]], ["error", "unspecified", level], "{document}");
+        assert!(points[0]["text"].as_str().unwrap().contains("GUID-874F9C72"), "{document}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

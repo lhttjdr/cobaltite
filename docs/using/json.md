@@ -211,7 +211,7 @@ A point where no manual settles what a program does is a diagnostic of kind `uns
 - `source`: `{"name", "version"}` of the source of a measured value, such as `{"name": "ibm-mq", "version": "9.4"}`; else `null`.
 - `position`: where the point was decided. A point accepted while the sources are read or lowered has only the file, without a line.
 
-The code travels in the text of the error, which the resolver wrote. The interpreter gives it today; Java and compiled programs read it from the same text, but no place there refuses a point yet.
+The code travels in the text of the error, which the resolver wrote. The interpreter and `check` give it today (`check` for a point which the analysis refuses, as UCA017 and UDI008); Java and compiled programs read it from the same text, but no place there refuses a point yet.
 
 - An error of lowering (`cobaltite_ir::Error::refused`) which refuses a point is this diagnostic, an `error`, instead of `not-executable`; `text` is that of the place with the refusal.
 - A run which ends with a refused point has its code as `failure.id` (see the document of run); `test` gives it as `error.id`. With `--java` and `--compiled`, `error.id` is read from the failure text the same way; no point is refused there yet, so it is `null` today.

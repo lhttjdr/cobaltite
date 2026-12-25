@@ -33,7 +33,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   `DIALECT"MF"` (HRCDRHCDIRB7), and the default on the page of each other directive in the manual of Visual COBOL
   11.0, as `TERMPAGE` or `CANCEL`, where it does not depend on another setting.
 - **All others are refused** by `run` and `java`, with their place, whether they are not supported or not known. `check` has an
-  uncertain message for them.
+  uncertain message for them, except where the refusal is that of a registered point of [behaviour no manual settles](../../unspecified-behaviour.md), as CHECKREFMOD of 2.3 (`UDI008`, GUID-874F9C72): that is an error of kind `unspecified` with its code, and `check` exits with 1.
 - `DIALECT"x"` of Micro Focus sets the directives which the page of the dialect lists (HRCDRHCDIR2P), each as if it
   were given by itself. `DIALECT"MF"` and `DIALECT"ANS85"` are taken; another dialect is refused, with the first
   directive of its page which is not supported. `DIALECT"MF"` sets the directives to their defaults, but its page
