@@ -2,15 +2,16 @@
 # OpenTP1 Version 7, プログラム作成リファレンス COBOL言語編 3000-3-D55-A0.
 # Format and rules: docs/unspecified-behaviour.md, "The registry". A code is never reused: a point
 # which goes away moves to [retired] with the reason.
-# Each is a rule which a page states for the program, with no status code for breaking it; no
+# Each is a rule which a page states for the program, with no status code for breaking it, or
+# (UTP004) a call which no page tells of; no
 # allowed source may be measured for OpenTP1, and no choice is recorded, so every level refuses.
 
 [UTP001]
 name = "unspecified.opentp1.call-before-open"
 class = "undefined"
 scope = "OPENTP1"
-what = "a call of a program of OpenTP1 without a successful CBLDCRPC('OPEN    ') before it, which comes first, once a process (PCBL0124), where the page of the call gives no status code for it"
-searched = "docs/evidence/README.md#hitachi-opentp1-points: PCBL0124, PCBL0115; PRGC0135 of the C reference; web searches"
+what = "a call of a program of OpenTP1 without a successful CBLDCRPC('OPEN    ') before it, which comes first, once a process (PCBL0124), where the page of the call gives no status code for it; an OPEN which failed was called, so that the codes of CALL and CBLDCLOG for one which was not do not tell of it"
+searched = "docs/evidence/README.md#hitachi-opentp1-points: PCBL0124, PCBL0115, PCBL0073; PRGC0135 of the C reference; web searches"
 
 [UTP002]
 name = "unspecified.opentp1.call-after-close"
@@ -24,11 +25,11 @@ name = "unspecified.opentp1.transaction-without-attribute"
 class = "undefined"
 scope = "OPENTP1"
 what = "CBLDCTRN from a UAP without the transaction attribute (atomic_update), which the pages ask for (PCBL0139, PCBL0140, PCBL0142)"
-searched = "docs/evidence/README.md#hitachi-opentp1-points: PCBL0139-0145, PRGC0153 of the C reference, PROG0061; web searches"
+searched = "docs/evidence/README.md#hitachi-opentp1-points: PCBL0139-0145, PRGC0153 of the C reference, PROG0061, DEFI0138; web searches"
 
 [UTP004]
 name = "unspecified.opentp1.parameter-count"
-class = "undefined"
+class = "unknown"
 scope = "OPENTP1"
 what = "a CALL of a program of OpenTP1 with another number of parameters than the form of its page"
 searched = "docs/evidence/README.md#hitachi-opentp1-points: PCBL0027 and the form of each page; web searches"

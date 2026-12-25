@@ -42,6 +42,10 @@ pub struct Service {
     pub group: String,
     pub name: String,
     pub answer: Answer,
+    /// `atomic-update`: `atomic_update` of the user service definition of the group, whether its
+    /// service joins the transaction of the UAP which calls it (PROG0061 of 3000-3-D51-A0). `Y`
+    /// where nothing says it (DEFI0133 of システム定義 3000-3-D52-C0).
+    pub atomic_update: Option<bool>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -70,6 +74,11 @@ impl OpenTp1 {
                         if out.services.iter().any(|o| o.group == s.group && o.name == s.name) {
                             return Err((format!("services has the service {} of the group {} more than once", s.name, s.group), span));
                         }
+                        // The user service definition is one for the service group (DEFI0138 of 3000-3-D52-D0).
+                        let other = |o: &&Service| o.group == s.group && o.atomic_update.is_some_and(|a| s.atomic_update.is_some_and(|b| a != b));
+                        if let Some(o) = out.services.iter().find(other) {
+                            return Err((format!("the services {} and {} of the group {} have different atomic-update, which is one for a service group", o.name, s.name, s.group), span));
+                        }
                         out.services.push(s);
                     }
                 }
@@ -78,11 +87,16 @@ impl OpenTp1 {
         }
         Ok(out)
     }
+
+    /// Whether the services of `group` join the transaction of the caller.
+    fn joins(&self, group: &[u8]) -> bool {
+        self.services.iter().filter(|s| s.group.as_bytes() == group).find_map(|s| s.atomic_update).unwrap_or(true)
+    }
 }
 
 impl Service {
     fn read(table: &dyn TableLike, span: Option<std::ops::Range<usize>>) -> Read<Service> {
-        let (mut group, mut name, mut answer) = (None, None, None);
+        let (mut group, mut name, mut answer, mut atomic_update) = (None, None, None, None);
         let name_of = |key: &str, item: &Item| -> Read<String> {
             let t = text(key, item)?;
             // At most 31 characters of ASCII, without spaces, as data names E and F take them (PCBL0114).
@@ -95,6 +109,7 @@ impl Service {
             match key {
                 "group" => group = Some(name_of(key, item)?),
                 "name" => name = Some(name_of(key, item)?),
+                "atomic-update" => atomic_update = Some(yes_or_no(key, item)?),
                 "answer" | "answer-hex" | "status" if answer.is_some() => {
                     return Err(("a service has one of answer, answer-hex and status".into(), item.span()));
                 }
@@ -126,7 +141,7 @@ impl Service {
         }
         let (Some(group), Some(name)) = (group, name) else { return Err(("a service of opentp1 needs group and name".into(), span)) };
         let answer = answer.ok_or_else(|| (format!("the service {name} of the group {group} needs answer, answer-hex or status"), span.clone()))?;
-        Ok(Service { group, name, answer })
+        Ok(Service { group, name, answer, atomic_update })
     }
 }
 
@@ -298,6 +313,9 @@ pub struct Session {
     /// transaction or a synchronous CALL (C = 0) to the group ends the chain (2.1.11 (1)(b) of
     /// プログラム作成の手引 3000-3-D51-A0, PROG0043, without the operand rpc_extend_function).
     chained: Vec<Vec<u8>>,
+    /// The transaction can only be rolled back: a CALL as part of it gave a status code of
+    /// [`ROLLS_BACK`].
+    rollback_only: bool,
     /// The resources which the transaction has locked (data name C of CBLDCLCK('GET     ')).
     locks: Vec<Vec<u8>>,
 }
@@ -347,6 +365,10 @@ pub fn execute(name: &str, args: &mut dyn Arguments, session: &mut Session, arou
         return stop(too_short(args, policy, 0, first.len(), 13, &format!("the request code and the status code of CALL '{}' (PCBL0027)", p.name)));
     }
     let code = String::from_utf8_lossy(&first[..8]).trim_end_matches(' ').to_string();
+    // PCBL0115: after CLOSE the programs of OpenTP1 cannot be used, whatever the request code, and OPEN cannot be called again.
+    if session.state == State::Closed {
+        return stop(refusal(registry().decide("UTP002", policy), format!("CALL '{}' with the request code '{code}' after CBLDCRPC('CLOSE   ') (PCBL0115)", p.name)));
+    }
     let Some(request) = REQUESTS.iter().find(|r| r.program == p.name && r.code == code) else {
         return set_status(args, wrong_code(p.name));
     };
@@ -363,11 +385,8 @@ pub fn execute(name: &str, args: &mut dyn Arguments, session: &mut Session, arou
     if args.count() != parameters || given != parameters {
         return stop(refusal(registry().decide("UTP004", policy), format!("{what} with {given} arguments, where its page has {parameters}")));
     }
-    // PCBL0115: after CLOSE the programs of OpenTP1 cannot be used, and OPEN cannot be called again.
-    if session.state == State::Closed {
-        return stop(refusal(registry().decide("UTP002", policy), format!("{what} after CBLDCRPC('CLOSE   ') (PCBL0115)")));
-    }
-    // PCBL0124: OPEN comes before all other programs of OpenTP1; some have a status code for that.
+    // PCBL0124: OPEN comes before all other programs of OpenTP1. CALL and CBLDCLOG have a status code
+    // for an OPEN which was not called; one which failed was called, as for OPEN again and CLOSE.
     let before_open = |what: &str| refusal(registry().decide("UTP001", policy), format!("{what} without a successful CBLDCRPC('OPEN    ') before it (PCBL0124)"));
     match (p.name, code.as_str()) {
         ("CBLDCRPC", "OPEN") => {
@@ -394,17 +413,12 @@ pub fn execute(name: &str, args: &mut dyn Arguments, session: &mut Session, arou
             session.state = State::Closed;
             set_status(args, "00000")
         }
-        ("CBLDCRPC", "CALL") => {
-            if session.state == State::NotOpened {
-                return set_status(args, "00302");
-            }
-            rpc_call(args, &what, around.opentp1, session, policy)
-        }
-        _ if session.state == State::NotOpened => match p.name {
-            // PCBL0073: 01901 is also for no CBLDCRPC('OPEN    ').
-            "CBLDCLOG" => set_status(args, "01901"),
-            _ => stop(before_open(&what)),
-        },
+        // PCBL0114: 00302, "CBLDCRPC('OPEN    ')を呼び出していません".
+        ("CBLDCRPC", "CALL") if !session.open_called => set_status(args, "00302"),
+        // PCBL0073: 01901 is also for "CBLDCRPC('OPEN    ')が発行されていません".
+        ("CBLDCLOG", _) if !session.open_called => set_status(args, "01901"),
+        _ if session.state == State::NotOpened => stop(before_open(&what)),
+        ("CBLDCRPC", "CALL") => rpc_call(args, &what, around.opentp1, session, policy),
         ("CBLDCADM", "COMPLETE") => {
             if long_at(args, policy, 0, 16)? != 0 {
                 return set_status(args, "01831");
@@ -469,6 +483,13 @@ fn field(args: &dyn Arguments, policy: &Policy, i: usize, range: std::ops::Range
 /// rpc_max_message_size of the system says another (PCBL0114).
 const MAX_MESSAGE: i32 = 1024 * 1024;
 
+/// The status codes of a CALL as part of the transaction after which it is always rolled back:
+/// PCBL0114, (8), and 00323 to 00325 by what the page says of each.
+const ROLLS_BACK: [&str; 7] = ["00311", "00317", "00319", "00323", "00324", "00325", "00326"];
+
+/// The status codes which a CALL without an answer (C = 1) does not give (PCBL0114, (9)).
+const NOT_WITHOUT_ANSWER: [&str; 7] = ["00309", "00310", "00311", "00313", "00316", "00319", "00370"];
+
 /// CBLDCRPC('CALL    ') with a service of `services` (PCBL0114): id1 has C at byte 16, D at 20,
 /// the service name E, X(32), at 24 and the service group name F after it; id2 the length of the
 /// input G and the input H; id3 the length of the answer I and the answer J.
@@ -509,31 +530,44 @@ fn rpc_call(args: &mut dyn Arguments, what: &str, o: &OpenTp1, session: &mut Ses
             String::from_utf8_lossy(group)
         ));
     };
-    if let Answer::Bytes(answer) = &s.answer {
-        // The answer goes into data name J: a J shorter than it, with I larger, is the point UTP005.
-        let has = args.bytes(2)?.len();
-        if c & !32 != 1 && answer.len() <= i as usize && has < 4 + answer.len() {
-            return stop(too_short(args, policy, 2, has, 4 + answer.len(), "the answer of the service with its length (data names I and J)"));
+    // The service is a branch of the transaction: in one, without 32, and the service has the attribute.
+    let joins = session.in_transaction && c & 32 == 0 && o.joins(group);
+    let status = match &s.answer {
+        Answer::Status(status) if c & !32 == 1 && NOT_WITHOUT_ANSWER.contains(&status.as_str()) => {
+            return stop(format!(
+                "{what} with 1 in data name C, RPC without an answer, never gives the status {status} which the description of the input has for the service {} of the group {} (PCBL0114, (9)); nothing of the call was executed",
+                s.name, s.group
+            ));
         }
-        // Chained RPC as part of the transaction (C = 4 without 32): the server stays in it.
-        if c == 4 && session.in_transaction && !session.chained.iter().any(|g| g[..] == *group) {
-            session.chained.push(group.to_vec());
+        Answer::Status(status) => status.as_str(),
+        // Without an answer, data names I and J are not set (PCBL0114, (1)).
+        Answer::Bytes(_) if c & !32 == 1 => "00000",
+        // The length of an answer is 1 to DCRPC_MAX_MESSAGE_SIZE.
+        Answer::Bytes(answer) if answer.is_empty() || answer.len() > MAX_MESSAGE as usize => "00319",
+        // Both codes are for an answer longer than I; with 00326 the branch is rolled back.
+        Answer::Bytes(answer) if answer.len() > i as usize => if joins { "00326" } else { "00309" },
+        Answer::Bytes(answer) => {
+            // The answer goes into data name J: a J shorter than it, with I larger, is the point UTP005.
+            let has = args.bytes(2)?.len();
+            if has < 4 + answer.len() {
+                return stop(too_short(args, policy, 2, has, 4 + answer.len(), "the answer of the service with its length (data names I and J)"));
+            }
+            args.set_bytes(2, 4, answer)?;
+            set_long_at(args, 2, 0, answer.len() as i32)?;
+            "00000"
         }
+    };
+    // Chained RPC as part of the transaction, which the service answered: the server stays in it.
+    if joins && c == 4 && matches!(s.answer, Answer::Bytes(_)) && !session.chained.iter().any(|g| g[..] == *group) {
+        session.chained.push(group.to_vec());
     }
     if c == 0 {
         session.chained.retain(|g| g[..] != *group);
     }
-    match &s.answer {
-        Answer::Status(status) => set_status(args, status),
-        // Without an answer, data names I and J are not set (PCBL0114, (1)).
-        Answer::Bytes(_) if c & !32 == 1 => set_status(args, "00000"),
-        Answer::Bytes(answer) if answer.len() > i as usize => set_status(args, "00309"),
-        Answer::Bytes(answer) => {
-            args.set_bytes(2, 4, answer)?;
-            set_long_at(args, 2, 0, answer.len() as i32)?;
-            set_status(args, "00000")
-        }
+    if joins && ROLLS_BACK.contains(&status) {
+        session.rollback_only = true;
     }
+    set_status(args, status)
 }
 
 /// CBLDCTRN (PCBL0139 to PCBL0145). The UAP needs the transaction attribute.
@@ -560,17 +594,14 @@ fn transaction(args: &mut dyn Arguments, what: &str, code: &str, session: &mut S
         "INFO" => "00000",
         _ if !session.in_transaction => "00905",
         // The locks of the transaction are released when it ends (PCBL0070); its chained RPC is no
-        // longer processed as a transaction (PCBL0114, (2)).
-        "C-COMMIT" | "C-ROLL" => {
-            session.locks.clear();
-            session.chained.clear();
-            "00000"
-        }
+        // longer processed as a transaction (PCBL0114, (2)). A commit which could only roll back gives
+        // 00902, and starts the next transaction or not as another does (PCBL0140, PCBL0144).
         _ => {
             session.locks.clear();
             session.chained.clear();
-            session.in_transaction = false;
-            "00000"
+            session.in_transaction = code.starts_with("C-");
+            let rolled_back = std::mem::take(&mut session.rollback_only);
+            if rolled_back && code.ends_with("COMMIT") { "00902" } else { "00000" }
         }
     };
     set_status(args, status)

@@ -157,6 +157,11 @@ const SERVICES: &str = "format = 1\n[opentp1]\n\
     [[opentp1.services]]\ngroup = \"SVGRP\"\nname = \"GREET\"\nanswer = \"HELLO\"\n\
     [[opentp1.services]]\ngroup = \"SVGRP\"\nname = \"SLOW\"\nstatus = \"00307\"\n";
 
+/// [`SERVICES`] with the transaction attribute of the UAP.
+fn with_attribute() -> String {
+    SERVICES.replace("[opentp1]\n[[", "[opentp1]\natomic-update = true\n[[")
+}
+
 const TRANSACTIONS: &str = "format = 1\n[opentp1]\natomic-update = true\n";
 
 /// CBLDCRPC('OPEN    '), ('CALL    ') and ('CLOSE   '), and CBLDCADM('COMPLETE'): the status codes
@@ -216,8 +221,10 @@ fn rpc_and_complete_pcbl0114_pcbl0124_pcbl0115_pcbl0034() {
 }
 
 /// CBLDCRPC('OPEN    ') which failed was called too: OPEN again gives 00302 ("すでに呼び出しています",
-/// once a process, PCBL0124), CALL 00302 as nothing is open (PCBL0114), and CLOSE, which the page
-/// asks for also after such an OPEN, 00000 (PCBL0115); CLOSE with C not 0 gives 00301.
+/// once a process, PCBL0124), and CLOSE, which the page asks for also after such an OPEN, 00000
+/// (PCBL0115); CLOSE with C not 0 gives 00301. CALL and CBLDCLOG, whose codes 00302 and 01901 are
+/// for an OPEN which was not called, are the point UTP001 then
+/// (`points_no_page_settles_are_refused_at_every_level_…`).
 #[test]
 fn close_after_a_failed_open_pcbl0115_pcbl0124() {
     let p = Place::new("failed-open");
@@ -226,7 +233,6 @@ fn close_after_a_failed_open_pcbl0115_pcbl0124() {
         rpc1("OPEN", "OPEN WITH C 1"),
         "    MOVE 0 TO RPC-C\n".into(),
         rpc1("OPEN", "OPEN AGAIN"),
-        rpc("CALL", "CALL"),
         "    MOVE 1 TO RPC-C\n".into(),
         rpc1("CLOSE", "CLOSE WITH C 1"),
         "    MOVE 0 TO RPC-C\n".into(),
@@ -234,21 +240,23 @@ fn close_after_a_failed_open_pcbl0115_pcbl0124() {
     ]
     .concat();
     let (code, out, messages) = p.run(SERVICES, &procedure);
-    let expected = "OPEN WITH C 1 00301\nOPEN AGAIN 00302\nCALL 00302\nCLOSE WITH C 1 00301\nCLOSE 00000\n";
+    let expected = "OPEN WITH C 1 00301\nOPEN AGAIN 00302\nCLOSE WITH C 1 00301\nCLOSE 00000\n";
     assert_eq!((code, out.as_str()), (0, expected), "{messages}");
 }
 
 /// 00367 (PCBL0114, "連鎖RPCを使った場合"): a transaction has a chained RPC (C = 4) open to a service
 /// group, and a CALL without the transaction (32 added, whatever the form of RPC) goes to the same
-/// group; also when the answer of the chained RPC was too long (00309). Another group is not
-/// concerned, nor a chained RPC outside a transaction or itself without the transaction (36). The
+/// group; also when the answer of the chained RPC was too long, 00326 in a transaction, after which
+/// the commit rolls back, 00902 (PCBL0114 (8), PCBL0140). Another group is not concerned, nor a
+/// chained RPC outside a transaction or itself without the transaction (36), nor a group without
+/// the transaction attribute (`atomic-update = false`, PROG0061 of 3000-3-D51-A0). The
 /// end of the transaction ends the chain, and so does a synchronous CALL (C = 0) to the group
 /// (2.1.11 (1)(b) of プログラム作成の手引 3000-3-D51-A0, PROG0043).
 #[test]
 fn chained_rpc_and_a_call_without_the_transaction_pcbl0114() {
     let p = Place::new("chained");
     let call = |c: u32, label: &str| format!("    MOVE {c} TO RPC-C\n    MOVE 10 TO OUT-LEN\n{}", rpc("CALL", label));
-    let description = format!("{}[[opentp1.services]]\ngroup = \"OTHER\"\nname = \"GREET\"\nanswer = \"HI\"\n", SERVICES.replace("[opentp1]\n[[", "[opentp1]\natomic-update = true\n[["));
+    let description = format!("{}[[opentp1.services]]\ngroup = \"OTHER\"\nname = \"GREET\"\nanswer = \"HI\"\natomic-update = false\n", with_attribute());
     let procedure = [
         rpc1("OPEN", "OPEN"),
         "    MOVE 'GREET' TO RPC-SERVICE\n    MOVE 'SVGRP' TO RPC-GROUP\n".into(),
@@ -263,6 +271,8 @@ fn chained_rpc_and_a_call_without_the_transaction_pcbl0114() {
         call(4, "THEN 4"),
         "    MOVE 'OTHER' TO RPC-GROUP\n".into(),
         call(36, "OTHER GROUP 36"),
+        call(4, "OTHER GROUP 4"),
+        call(36, "OTHER GROUP THEN 36"),
         "    MOVE 'SVGRP' TO RPC-GROUP\n".into(),
         call(0, "THEN 0"),
         call(36, "AFTER 0 36"),
@@ -277,9 +287,62 @@ fn chained_rpc_and_a_call_without_the_transaction_pcbl0114() {
     .concat();
     let (code, out, messages) = p.run(&description, &procedure);
     let expected = "OPEN 00000\nOUTSIDE 4 00000\nBEGIN 00000\nINSIDE 36 00000\nINSIDE 36 AGAIN 00000\nINSIDE 4 00000\nTHEN 36 00367\nTHEN 32 00367\n\
-                    THEN 33 00367\nTHEN 4 00000\nOTHER GROUP 36 00000\nTHEN 0 00000\nAFTER 0 36 00000\nTOO LONG 4 00309\nTHEN 36 00367\n\
-                    C-COMMIT 00000\nAFTER C-COMMIT 36 00000\nINSIDE 4 00000\nU-ROLL 00000\nAFTER U-ROLL 36 00000\n";
+                    THEN 33 00367\nTHEN 4 00000\nOTHER GROUP 36 00000\nOTHER GROUP 4 00000\nOTHER GROUP THEN 36 00000\n\
+                    THEN 0 00000\nAFTER 0 36 00000\nTOO LONG 4 00326\nTHEN 36 00367\nC-COMMIT 00902\nAFTER C-COMMIT 36 00000\nINSIDE 4 00000\nU-ROLL 00000\nAFTER U-ROLL 36 00000\n";
     assert_eq!((code, out.as_str()), (0, expected), "{messages}");
+}
+
+/// The status codes of a CALL as part of the transaction after which it is always rolled back, 00311,
+/// 00317, 00319 and 00326 (PCBL0114, (8)) and 00323 to 00325 by their meanings there: the commit
+/// gives 00902, C-COMMIT still in a transaction (PCBL0140) and U-COMMIT outside (PCBL0144), and the
+/// next transaction commits; C-ROLL and U-ROLL give 00000 (PCBL0141, PCBL0145). Not with 32 added,
+/// nor outside a transaction, nor for another code (00307), nor for a service without the
+/// transaction attribute (PROG0061 of 3000-3-D51-A0). A service whose answer has no byte, or
+/// more than 1 MB, gives 00319, "1から…の範囲にありません"; one longer than I gives 00326 in a transaction, else 00309.
+#[test]
+fn transactions_which_only_roll_back_pcbl0114_pcbl0140_pcbl0144_pcbl0141_pcbl0145() {
+    let p = Place::new("rollback");
+    let service = |group: &str, name: &str, rest: &str| format!("[[opentp1.services]]\ngroup = \"{group}\"\nname = \"{name}\"\n{rest}\n");
+    let mut description = with_attribute();
+    let rolls_back = ["00311", "00317", "00319", "00323", "00324", "00325", "00326"];
+    for status in rolls_back {
+        description += &service("SVGRP", &format!("S{status}"), &format!("status = \"{status}\""));
+    }
+    description += &service("SVGRP", "EMPTY", "answer = \"\"");
+    description += &service("SVGRP", "HUGE", &format!("answer = \"{}\"", "A".repeat(1024 * 1024 + 1)));
+    // atomic-update of one service is that of its group.
+    description += &service("PLAIN", "S00319", "status = \"00319\"\natomic-update = false");
+    description += &service("PLAIN", "GREET", "answer = \"HELLO\"");
+    let call = |group: &str, name: &str, c: u32, i: u32, label: &str| {
+        format!("    MOVE '{group}' TO RPC-GROUP\n    MOVE '{name}' TO RPC-SERVICE\n    MOVE {c} TO RPC-C\n    MOVE {i} TO OUT-LEN\n{}", rpc("CALL", label))
+    };
+    let (mut procedure, mut expected) = (rpc1("OPEN", "OPEN"), String::from("OPEN 00000\n"));
+    let mut step = |statements: String, lines: &str| {
+        procedure += &statements;
+        expected += lines;
+    };
+    step(trn("BEGIN", "BEGIN"), "BEGIN 00000\n");
+    for status in rolls_back {
+        step(call("SVGRP", &format!("S{status}"), 0, 10, "CALL"), &format!("CALL {status}\n"));
+        step(trn("C-COMMIT", "C-COMMIT") + &trn("INFO", "INFO"), "C-COMMIT 00902\nINFO 00001\n");
+    }
+    step(trn("C-COMMIT", "NEXT"), "NEXT 00000\n");
+    // One such call is enough, whatever comes after it.
+    step(call("SVGRP", "GREET", 0, 3, "TOO LONG") + &call("SVGRP", "GREET", 0, 10, "GREET"), "TOO LONG 00326\nGREET 00000\n");
+    step(trn("U-COMMIT", "U-COMMIT") + &trn("INFO", "INFO"), "U-COMMIT 00902\nINFO 00000\n");
+    step(trn("BEGIN", "BEGIN") + &trn("C-COMMIT", "NEXT"), "BEGIN 00000\nNEXT 00000\n");
+    step(call("SVGRP", "EMPTY", 4, 10, "EMPTY") + &trn("C-COMMIT", "C-COMMIT"), "EMPTY 00319\nC-COMMIT 00902\n");
+    step(call("SVGRP", "EMPTY", 0, 10, "EMPTY") + &trn("C-ROLL", "C-ROLL") + &trn("C-COMMIT", "NEXT"), "EMPTY 00319\nC-ROLL 00000\nNEXT 00000\n");
+    step(call("SVGRP", "HUGE", 0, 10, "HUGE") + &trn("C-COMMIT", "C-COMMIT"), "HUGE 00319\nC-COMMIT 00902\n");
+    step(call("SVGRP", "S00324", 1, 10, "C 1") + &trn("U-ROLL", "U-ROLL"), "C 1 00324\nU-ROLL 00000\n");
+    // Not as part of a transaction.
+    step(call("SVGRP", "S00319", 0, 10, "OUTSIDE") + &trn("BEGIN", "BEGIN"), "OUTSIDE 00319\nBEGIN 00000\n");
+    step(call("SVGRP", "S00319", 32, 10, "WITH 32") + &call("SVGRP", "GREET", 32, 3, "TOO LONG 32"), "WITH 32 00319\nTOO LONG 32 00309\n");
+    step(call("PLAIN", "S00319", 0, 10, "PLAIN") + &call("PLAIN", "GREET", 0, 3, "PLAIN TOO LONG"), "PLAIN 00319\nPLAIN TOO LONG 00309\n");
+    step(call("SVGRP", "SLOW", 0, 10, "SLOW") + &trn("C-COMMIT", "C-COMMIT"), "SLOW 00307\nC-COMMIT 00000\n");
+    step(trn("U-COMMIT", "U-COMMIT"), "U-COMMIT 00000\n");
+    let (code, out, messages) = p.run(&description, &procedure);
+    assert_eq!((code, out.as_str()), (0, expected.as_str()), "{messages}");
 }
 
 /// CBLDCTRN (PCBL0139 to PCBL0145) and CBLDCLCK (PCBL0069 to PCBL0071) in one process, which
@@ -375,6 +438,9 @@ fn message_log_pcbl0073() {
     assert_eq!(messages.lines().filter(|l| l.starts_with("KFCA")).collect::<Vec<_>>(), ["KFCA05201-I S1: HELLO", "KFCA05201-I S1: AB"], "{messages}");
 }
 
+/// A service whose status is one which RPC without an answer never gives (PCBL0114, (9)).
+const NEVER: &str = "format = 1\n[opentp1]\n[[opentp1.services]]\ngroup = \"SVGRP\"\nname = \"GREET\"\nstatus = \"00311\"\n";
+
 /// A CALL by a literal of a program of OpenTP1 of which nothing is executed ends the run before it
 /// starts, with its page: not yet, as CBLDCMCF (PCBL0074) and TPCALL (PCBL0168), or refused, as
 /// CBLDCADT (PCBL0036) and TPACALL (PCBL0166). The DISPLAY before it is not executed. A name which
@@ -424,7 +490,8 @@ fn refused_request_codes_pcbl0033_pcbl0035_pcbl0116_pcbl0128_pcbl0143() {
 /// What is refused where the call is made, after the DISPLAY before it: a program of which nothing
 /// is executed called by an identifier (CBLDCDAM, PCBL0038); a request code which is refused
 /// (POLLANYR, PCBL0125); asynchronous RPC (C = 2) and a group with a domain (256), and more than
-/// 1 MB (PCBL0114); a service which `services` does not answer; CBLDCTRN with a description which
+/// 1 MB (PCBL0114); a status of the description which RPC without an answer (C = 1) never gives
+/// (PCBL0114, (9)); a service which `services` does not answer; CBLDCTRN with a description which
 /// does not tell the transaction attribute (PCBL0139); the end of a transaction in a run with
 /// EXEC SQL; a text of the message log of more than 222 bytes (PCBL0073); no binary item where the
 /// page has PIC S9(9) COMP (PCBL0027).
@@ -441,6 +508,7 @@ fn refused_at_the_call_pcbl0125_pcbl0114_pcbl0139_pcbl0073_pcbl0027() {
         (SERVICES, open.clone(), format!("{service}    MOVE 256 TO RPC-C\n{}", rpc("CALL", "C 256")), "with 256 in data name C, a service group name with a domain, which is not executed"),
         (SERVICES, open.clone(), format!("{service}    MOVE 2000000 TO IN-LEN\n{}", rpc("CALL", "LONG")), "with an input or answer of more than 1 MB, DCRPC_MAX_MESSAGE_SIZE"),
         (SERVICES, open.clone(), format!("    MOVE 'NONE' TO RPC-SERVICE\n    MOVE 'SVGRP' TO RPC-GROUP\n{}", rpc("CALL", "NONE")), "has no answer of the service NONE of the group SVGRP in [[opentp1.services]]"),
+        (NEVER, open.clone(), format!("{service}    MOVE 1 TO RPC-C\n{}", rpc("CALL", "C 1")), "with 1 in data name C, RPC without an answer, never gives the status 00311 which the description of the input has for the service GREET of the group SVGRP (PCBL0114, (9))"),
         (SERVICES, open.clone(), begin.clone(), "which the description of the input does not tell: atomic-update in [opentp1] (PCBL0139)"),
         (TRANSACTIONS, format!("{open}    MOVE 223 TO LOG-LEN\n"), LOG.into(), "with a text of 223 bytes, more than the 222 bytes which OpenTP1 takes on OSs other than Linux"),
         (TRANSACTIONS, String::new(), "    MOVE 'OPEN' TO LG-NAME\n    CALL 'CBLDCRPC' USING LCK-GET\n".into(), "no binary item of 4 bytes is declared at byte 16 of LCK-GET"),
@@ -459,10 +527,13 @@ fn refused_at_the_call_pcbl0125_pcbl0114_pcbl0139_pcbl0073_pcbl0027() {
 /// Where the program breaks a rule of a page which gives no status code for that, the call is a
 /// point no manual settles, refused by default and at the other levels, as no source may be
 /// measured for OpenTP1 and no choice is recorded; nothing of the call is executed:
-/// - UTP001: without a successful OPEN before it, BEGIN, GET, COMPLETE and CLOSE (PCBL0124);
-/// - UTP002: after CLOSE, another program, OPEN and CLOSE (PCBL0115);
+/// - UTP001: without a successful OPEN before it, BEGIN, GET, COMPLETE and CLOSE (PCBL0124); after an
+///   OPEN which failed also CALL and CBLDCLOG, as it was called (PCBL0114, PCBL0073);
+/// - UTP002: after CLOSE, another program, OPEN and CLOSE (PCBL0115), also with a request code which
+///   is none or is refused;
 /// - UTP003: CBLDCTRN with atomic-update = false (PCBL0139, PCBL0140, PCBL0142);
-/// - UTP004: another number of parameters than the page has, also none, or one OMITTED;
+/// - UTP004: another number of parameters than the page has, also none, or one OMITTED, of which no
+///   page tells;
 /// - UTP005: a parameter shorter than the data names of its page (PCBL0027), also a data name J
 ///   shorter than the answer with a larger I (PCBL0114).
 #[test]
@@ -476,7 +547,7 @@ fn points_no_page_settles_are_refused_at_every_level_utp001_to_utp005_pcbl0124_p
     let service = "    MOVE 'GREET' TO RPC-SERVICE\n    MOVE 'SVGRP' TO RPC-GROUP\n    MOVE 'CALL' TO RPC-CODE\n";
     let no_attribute = "format = 1\n[opentp1]\natomic-update = false\n";
     let without = "without a successful CBLDCRPC('OPEN    ') before it (PCBL0124)";
-    let after = "after CBLDCRPC('CLOSE   ') (PCBL0115)";
+    let after = |program: &str, code: &str| format!("CALL '{program}' with the request code '{code}' after CBLDCRPC('CLOSE   ') (PCBL0115)");
     let from = "from a UAP without the transaction attribute, which the page asks for (atomic-update = false in [opentp1]; PCBL0139)";
     let what = |program: &str, code: &str, page: &str, text: &str| format!("CALL '{program}' with the request code '{code}' ({page}) {text}");
     let cases: Vec<(&str, &str, &str, String, String)> = vec![
@@ -485,9 +556,13 @@ fn points_no_page_settles_are_refused_at_every_level_utp001_to_utp005_pcbl0124_p
         ("UTP001", TRANSACTIONS, "", complete.into(), what("CBLDCADM", "COMPLETE", "PCBL0034", without)),
         ("UTP001", TRANSACTIONS, "", rpc1("CLOSE", "CLOSE"), what("CBLDCRPC", "CLOSE", "PCBL0115", without)),
         ("UTP001", TRANSACTIONS, &failed, begin.clone(), what("CBLDCTRN", "BEGIN", "PCBL0139", without)),
-        ("UTP002", TRANSACTIONS, &closed, begin.clone(), what("CBLDCTRN", "BEGIN", "PCBL0139", after)),
-        ("UTP002", TRANSACTIONS, &closed, open.clone(), what("CBLDCRPC", "OPEN", "PCBL0124", after)),
-        ("UTP002", TRANSACTIONS, &closed, rpc1("CLOSE", "CLOSE"), what("CBLDCRPC", "CLOSE", "PCBL0115", after)),
+        ("UTP001", TRANSACTIONS, &failed, rpc("CALL", "CALL"), what("CBLDCRPC", "CALL", "PCBL0114", without)),
+        ("UTP001", TRANSACTIONS, &failed, LOG.into(), what("CBLDCLOG", "PRINT", "PCBL0073", without)),
+        ("UTP002", TRANSACTIONS, &closed, begin.clone(), after("CBLDCTRN", "BEGIN")),
+        ("UTP002", TRANSACTIONS, &closed, open.clone(), after("CBLDCRPC", "OPEN")),
+        ("UTP002", TRANSACTIONS, &closed, rpc1("CLOSE", "CLOSE"), after("CBLDCRPC", "CLOSE")),
+        ("UTP002", TRANSACTIONS, &closed, rpc1("XX", "XX"), after("CBLDCRPC", "XX")),
+        ("UTP002", TRANSACTIONS, &closed, rpc1("POLLANYR", "POLLANYR"), after("CBLDCRPC", "POLLANYR")),
         ("UTP003", no_attribute, &open, begin.clone(), what("CBLDCTRN", "BEGIN", "PCBL0139", from)),
         ("UTP003", no_attribute, &open, trn("C-COMMIT", "C-COMMIT"), what("CBLDCTRN", "C-COMMIT", "PCBL0140", from)),
         ("UTP003", no_attribute, &open, trn("INFO", "INFO"), what("CBLDCTRN", "INFO", "PCBL0142", from)),
@@ -500,13 +575,13 @@ fn points_no_page_settles_are_refused_at_every_level_utp001_to_utp005_pcbl0124_p
         ("UTP005", SERVICES, &open, format!("{service}    CALL 'CBLDCRPC' USING RPC-AREA RPC-IN SHORT-OUT\n"), "SHORT-OUT has 6 bytes, but the answer of the service with its length (data names I and J) needs 9".into()),
     ];
     for (code, description, first, call, place) in &cases {
-        let name = cobaltite_rules::unspecified::registry().point(code).unwrap().name.clone();
+        let point = cobaltite_rules::unspecified::registry().point(code).unwrap();
         for (level, asked) in [("", ""), ("unguaranteed", "; unguaranteed was asked, but no choice is recorded"), ("measured", "; measured was asked, but no source may be measured for OPENTP1")] {
             let rule = format!("{code}={level}");
             let options = if level.is_empty() { vec![] } else { vec!["--unspecified", rule.as_str()] };
             let (exit, out, messages) = p.run_with(&options, description, &format!("{first}    DISPLAY 'BEFORE'\n{call}    DISPLAY 'AFTER'\n"));
             assert!(exit != 0 && out.ends_with("BEFORE\n"), "{place} {level}:\n{exit} {out}\n{messages}");
-            assert!(messages.contains(&format!("{place} ({code} {name}, undefined: ")) && messages.contains(&format!("web searches){asked}; no level accepts it")), "{place} {level}:\n{messages}");
+            assert!(messages.contains(&format!("{place} ({code} {}, {}: ", point.name, point.class)) && messages.contains(&format!("web searches){asked}; no level accepts it")), "{place} {level}:\n{messages}");
         }
     }
 }
@@ -523,7 +598,8 @@ fn ebcdic_is_refused_before_the_run_pcbl0027() {
 }
 
 /// What `[opentp1]` of a description can have, and what it refuses (PCBL0114: the names have at
-/// most 31 characters; the status codes of CBLDCRPC('CALL    ')).
+/// most 31 characters; the status codes of CBLDCRPC('CALL    ')); atomic-update is that of the user
+/// service definition, one for a service group (DEFI0138 of システム定義 3000-3-D52-D0).
 #[test]
 fn the_description_pcbl0114() {
     let p = Place::new("description");
@@ -540,6 +616,11 @@ fn the_description_pcbl0114() {
         (
             "[opentp1]\n[[opentp1.services]]\ngroup = \"G\"\nname = \"S\"\nanswer = \"A\"\n[[opentp1.services]]\ngroup = \"G\"\nname = \"S\"\nanswer = \"B\"\n",
             "services has the service S of the group G more than once",
+        ),
+        ("[opentp1]\n[[opentp1.services]]\ngroup = \"G\"\nname = \"S\"\nanswer = \"A\"\natomic-update = \"Y\"\n", "atomic-update must be true or false"),
+        (
+            "[opentp1]\n[[opentp1.services]]\ngroup = \"G\"\nname = \"S\"\nanswer = \"A\"\natomic-update = true\n[[opentp1.services]]\ngroup = \"G\"\nname = \"T\"\nanswer = \"B\"\natomic-update = false\n",
+            "the services S and T of the group G have different atomic-update, which is one for a service group",
         ),
     ] {
         let (code, out, messages) = p.run(&format!("format = 1\n{description}"), "    DISPLAY 'BEFORE'\n");

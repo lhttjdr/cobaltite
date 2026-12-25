@@ -53,19 +53,20 @@
 **没有定论。**页面为程序规定了规则，却没有给出违反时的状态码。查到的资料都没有说明 OpenTP1 这时会怎么做。它们是 `UTP001` 到 `UTP005` 这几个点（[已登记的点](../unspecified-behaviour.md#已登记的点)）。
 
 - COBOL 参考手册 3000-3-D55-A0：
-  - `UTP001`：`CBLDCRPC('OPEN    ')` 先于其他所有程序，每个进程一次（PCBL0124）。`CALL`（00302，PCBL0114）和 `CBLDCLOG`（01901，PCBL0073）对此有状态码；`CBLDCTRN`、`CBLDCLCK` 和 `CBLDCADM` 的页面没有。`OPEN` 失败之后，程序仍要调用 `CLOSE`（PCBL0115）。
+  - `UTP001`：`CBLDCRPC('OPEN    ')` 先于其他所有程序，每个进程一次（PCBL0124）。`CALL`（00302，PCBL0114）和 `CBLDCLOG`（01901，PCBL0073）有针对未调用 `OPEN` 的状态码，却没有针对 `OPEN` 失败的；`CBLDCTRN`、`CBLDCLCK` 和 `CBLDCADM` 的页面没有。`OPEN` 失败之后，程序仍要调用 `CLOSE`（PCBL0115）。
   - `UTP002`：`CLOSE` 之后不能再使用这些程序，也不能再调用 `OPEN`（PCBL0115）。
-  - `UTP003`：开始事务的 UAP 要有事务属性（PCBL0139）。00905 说的是错误的上下文和无日志文件模式，没有提到缺少该属性。
+  - `UTP003`：开始事务的 UAP 要有事务属性（PCBL0139）。00905 说的是错误的上下文和无日志文件模式，没有提到缺少该属性。システム定義说 `atomic_update=N` 时不能使用事务服务的函数（3000-3-D52-D0 的 DEFI0138），没有说它们返回什么。
   - `UTP004`：每个页面只给出一种 `USING` 形式，没有页面说明参数个数不同时怎样。
   - `UTP005`：不要改变数据名的位数，否则程序可能不能正常工作，“正常に動作しないことがあります”（PCBL0027）。
 - 同一网站上的 3000-3-D55-B0 版（版权 2026 年）：PCBL0027、0034、0069 至 0071、0073、0114、0115、0124、0139、0140 和 0142 各页文字相同。
 - プログラム作成リファレンス C言語編 3000-3-D54-A0：`dc_rpc_close`（PRGC0125）和 `dc_rpc_open`（PRGC0135）规定了同样的规则，没有给出违反时的返回值。英文版 3000-3-D54-30(E) 的 PRGC0135 和 `dc_trn_begin`（PRGC0153）也一样。
 - プログラム作成の手引 3000-3-D51-A0，PROG0020 至 PROG0120 页：要求指定事务属性（PROG0061）和报告启动完成（PROG0069），没有说明否则会怎样。PROG0043 的 2.1.11 (1)(b) 说明链式 RPC 怎样结束，PCBL0114 的 00367 需要它。
 - 解説 3000-3-D50-D0，DESC0040 至 DESC0070 页：DESC0051 要求该属性，再没有别的。
+- システム定義：`atomic_update` 按服务组设定（3000-3-D52-D0 的 DEFI0138），没有设定时是 `Y`（3000-3-D52-C0 的 DEFI0133）。
 
 网上查找，2026-12-26：
 
-- Yahoo! JAPAN，用日文、英文和中文："OpenTP1 CBLDCRPC OPEN 呼び出す前 CBLDCTRN BEGIN エラー"、"OpenTP1 dc_trn_begin atomic_update N トランザクション属性でない UAP エラーリターン"、"OpenTP1 Programming Reference COBOL CBLDCRPC \"number of digits\" data name CBLDCTRN transaction attribute"、"OpenTP1 COBOL 日立 事务 CBLDCRPC 调用 错误"。命中的是上面这些页面，以及 tmphero.org 上日立手册的 PDF 副本，后者没有打开。
+- Yahoo! JAPAN，用日文、英文和中文："OpenTP1 CBLDCRPC OPEN 呼び出す前 CBLDCTRN BEGIN エラー"、"OpenTP1 dc_trn_begin atomic_update N トランザクション属性でない UAP エラーリターン"、"OpenTP1 Programming Reference COBOL CBLDCRPC \"number of digits\" data name CBLDCTRN transaction attribute"、"OpenTP1 COBOL 日立 事务 CBLDCRPC 调用 错误"。命中的是上面这些页面，以及 tmphero.org 上日立手册的 PDF 副本：COBOL 参考手册 3000-3-D55-60 和 C 参考手册 3000-3-D54-60，是规则相同的旧版；使用の手引 Windows編 3000-3-D64-20 的文字层无法读取，所以没有在其中查找。
 - Google：`/sorry/`，HTTP 429。DuckDuckGo：验证码。都没有绕过。
 - Bing：结果与检索词无关。
 
