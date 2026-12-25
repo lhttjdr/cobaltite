@@ -463,3 +463,13 @@ Retro: all high-priority tasks are merged (248/248). Batch 252 went red once on 
 | T0456 | M | 1.5 | 27 | 0.30 | 3 review looks (strict encode; unreachable refusal) |
 
 Retro: all four came in at 0.26-0.35, again below the lowered sizes of batch 252; the extra review rounds cost little agent time but added wall-clock. Merge test 286 s for the full suite (T0382 effect holds). Change: keep S 0.75 h / M 1.5 h raw, but apply factor 0.35 for code-only tasks with a clear manual page; recompute after batch 254.
+
+## Batch 254 (2026-12-25, main 70ef8562f)
+
+| Task | Size | Estimate h | Actual min | Factor | Note |
+| --- | --- | --- | --- | --- | --- |
+| T0453 | M | 1.5 | 39 | 0.43 | 1 review round (docs wrong on interpreter, 2 refusals untested) |
+| T0462 | M | 2.0 | 52 | 0.43 | grammar; golden full in task; out-of-claims findings -> T0480 |
+| T0447 | M | 1.5 | 46 | 0.51 | review found UNIX limit on the page; CSTART added in scope |
+
+Retro: factors 0.43-0.51, closer to 1 than batch 253 because review rounds added real work (missing tests, a page note). Median |factor-1| of last 10 ≈ 0.63 (no better). The recurring cause is review finding untested refusals and page notes ("Comments" sections) the author missed. Change: code briefs now say "read the whole page including Comments/Restrictions for platform limits" and the testing self-check stays mandatory. Factor for code tasks stays 0.35-0.45.

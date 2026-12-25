@@ -1,4 +1,4 @@
-# Board (updated 2026-12-25 10:24)
+# Board (updated 2026-12-25 10:46)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -9,7 +9,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
 | High priority | 248/248 merged, 0 active, 0 blocked | 100% of 377.6 h | 143.9 | 0.0 h | see 进度 | 0 without estimate |
-| Medium priority | 82/122 merged, 3 active, 3 blocked | 56% of 207.8 h | 47.6 | 90.6 h | see 进度 | 6 without estimate |
+| Medium priority | 85/123 merged, 0 active, 3 blocked | 56% of 209.3 h | 48.7 | 91.1 h | see 进度 | 6 without estimate |
 | Low priority | 18/75 merged, 0 active, 8 blocked | 25% of 95.4 h | 7.7 | 72.0 h | see 进度 | 29 without estimate |
 
 ## Tasks
@@ -85,7 +85,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-25 10:24)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-25 10:46)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -270,9 +270,6 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0446](tasks/done/T0446-lint-sql-group.md) | Lint rule of group SQL (SQL0nn, lint.sql.<name>, source Oracle) from todo Pro*COBOL item 41 | procobol-engineer | high | merged | 100% |  |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
-| [T0447](tasks/T0447-cobsql-cstop.md) | COBSQL CSTOP (kzt1742952534548): allow once a test shows every path rolls back at an abnormal end | procobol-engineer | medium | running | 100% | T0380 |
-| [T0462](tasks/T0462-literal-separators-rest.md) | Separators of literals: the 4 remaining items | grammar-engineer | medium | running | 50% | claims: crates/cobaltite-grammars/kg/{Cobol,CobolPreprocessing}.kg, crates/cobaltite-grammars/src/{base,decimal_comma}.rs, crates/cobaltite-core/src/{parse,decimal_comma}.rs, crates/cobaltite-parser/src/preprocessing/statement.rs, crates/cobaltite-parser/tests/{dialects.rs,copybooks/NOOP.CPY}, crates/cobaltite-interp/tests/programs.rs, crates/cobaltite-java/tests/gnucobol.rs, docs/{,zh/,ja/}dialects/compatibility-notes/README.md, docs/{,zh/,ja/}evidence/README.md, docs/todo.md (Separators of literals) |
-| [T0453](tasks/T0453-sjis-lead-byte-trailing.md) | Pro*COBOL todo 43: JA16SJIS lead byte before sent trailing blanks | procobol-engineer | medium | ready-to-merge | 100% | claims: |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
 | [T0038](tasks/T0038-mf-functions-13-15.md) | MF intrinsic functions of levels 13 to 15 | manual-researcher | medium | blocked | 0% |  |
 | [T0144](tasks/T0144-openesql-odbc-run.md) | OpenESQL: run EXEC SQL through ODBC (CONNECT forms, SQLSTATE to SQLCODE, binding, kind) | procobol-engineer | medium | blocked | 80% | T0131 |
@@ -310,6 +307,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0473](tasks/T0473-sqlerrd1.md) | Pro*COBOL: SQLERRD(1) open item | procobol-engineer | medium | planned | 0% | claims: |
 | [T0477](tasks/T0477-invoked-elsewhere-check.md) | MF check: INVOKED in an ordinary program, an IS PROTOTYPE prototype, or a method of a non-external class | grammar-engineer | medium | planned | 0% | T0476 |
 | [T0479](tasks/T0479-java-assign-unplaced.md) | Java: an ASSIGN file the description does not place is opened by name (run/compiled refuse); Java refuses a description with [files] | java-engineer | medium | planned | 0% | claims: |
+| [T0480](tasks/T0480-gc-literal-separator-rest.md) | GC literal separators rest: 'A'- 'B', C- 2, 'A' & ZERO / 'A'-ZERO accepted, strict C=1 | grammar-engineer | medium | planned | 0% | T0462 |
 | [T0013](tasks/done/T0013-ibm-6-5.md) | Enterprise COBOL 6.5 manuals | manual-researcher | medium | merged | 100% |  |
 | [T0017](tasks/done/T0017-fujitsu-literal-separator.md) | Separator required between a literal and the next word (.5E) | grammar-engineer | medium | merged | 100% |  |
 | [T0027](tasks/done/T0027-mfunit-extras.md) | MF Unit Testing Framework: reports of failed cases, metadata, data-driven, coverage | runtime-engineer | medium | merged | 100% |  |
@@ -385,12 +383,15 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0432](tasks/done/T0432-zh-ja-broken-anchor.md) | Fix 4 broken zh/ja links to #points-of-exec-sql | docs-writer | medium | merged | 100% |  |
 | [T0438](tasks/done/T0438-mf-ne30-ne40-diagrams.md) | MF NE 3.0 J diagrams: read every picture into a same/differs/absent table per family (split a of T0438) | grammar-engineer | medium | merged | 100% | T0434, T0437 |
 | [T0440](tasks/done/T0440-mf-ne40-reading.md) | MF NE 4.0 J diagrams: read every rendered format into a same/differs/absent table per family (split b of T0438) | grammar-engineer | medium | merged | 100% |  |
+| [T0447](tasks/done/T0447-cobsql-cstop.md) | COBSQL CSTOP (kzt1742952534548): allow once a test shows every path rolls back at an abnormal end | procobol-engineer | medium | merged | 100% | T0380 |
 | [T0448](tasks/done/T0448-cobsql-value-constants.md) | COBSQL: 'Constants in a Value clause' of usv1742952511467 - search other COBSQL pages, Oracle guides, Server docs | manual-researcher | medium | merged | 100% |  |
 | [T0449](tasks/done/T0449-mf-xml-extensions-copybooks.md) | MF XML Extensions (GUID-94C902E2): find the text of lixmlall.cpy, lixmlrpl.cpy and siblings | manual-researcher | medium | merged | 100% |  |
 | [T0450](tasks/done/T0450-mf-invoked-as.md) | MF: INVOKED AS in a call prototype - find a manual page (accepted today because programs have it) | manual-researcher | medium | merged | 100% |  |
 | [T0451](tasks/done/T0451-todo-cleanup.md) | docs/todo.md cleanup: move non-item sections into docs, fix duplicate numbering, tag every open item with its ledger task id | docs-writer | medium | merged | 100% |  |
+| [T0453](tasks/done/T0453-sjis-lead-byte-trailing.md) | Pro*COBOL todo 43: JA16SJIS lead byte before sent trailing blanks | procobol-engineer | medium | merged | 100% | claims: |
 | [T0454](tasks/done/T0454-decode-shown-java.md) | Pro*COBOL todo 44: decode_shown (Rust) vs decode (Java) shown text kept equal | java-engineer | medium | merged | 100% | updated: 2026-12-25 10:02 |
 | [T0456](tasks/done/T0456-cobsql-unsaved-text.md) | COBSQL: LSP/GUI take P(cobsql) from the editor text, not the saved file (test cobsql_of_unsaved_text) | runtime-engineer | medium | merged | 100% | commits: 848465a39, 08247a4b9, a65d83ae5 |
+| [T0462](tasks/done/T0462-literal-separators-rest.md) | Separators of literals: the 4 remaining items | grammar-engineer | medium | merged | 100% | commits: aaa581dad |
 | [T0476](tasks/done/T0476-invoked-as-point.md) | MF: INVOKED AS in a call prototype as a registered unspecified point (default refuse, unguaranteed warns) | grammar-engineer | medium | merged | 100% | T0450 |
 | [T0005](tasks/done/T0005-c6-memory-real-size.md) | C6: measure parser memory on a program of real size | grammar-engineer | medium | dropped | 0% |  |
 | [T0065](tasks/done/T0065-ibm-mq.md) | IBM MQ: execute MQI calls | manual-researcher | medium | dropped | 0% |  |

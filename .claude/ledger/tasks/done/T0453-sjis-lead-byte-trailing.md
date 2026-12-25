@@ -8,7 +8,7 @@ estimate_h: 1.5
 actual_min: 39
 progress: 100
 started: 2026-12-25 09:38
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0453-sjis-lead-byte
 branch: t0453-sjis-lead-byte
 depends: 
@@ -61,3 +61,4 @@ Commits 25ecde05c, b874753e3 on t0453-sjis-lead-byte (from origin/main d98639ccc
 - 2026-12-25 10:18 pm: review (ae6d76fc97e4d6af5) handed back 3 must-fix: sqlca.md:112 wrong on interpreter (Program::text refuses every U+FFFD in JA16SJIS); no test at interpreter refusals for X'..8220' (Program::text, as_they_are at JA16SJIS db); CJK slips zh/ja sqlca.md:115. Sent back to author.
 - 2026-12-25 10:23 pm: fix 8f01473d9 verified (clean tree, 6 files); re-review sent to ae6d76fc97e4d6af5.
 - 2026-12-25 10:24 pm: re-review passed (8f01473d9); ready-to-merge. Expect todo.md conflict with T0454.
+- 2026-12-25 10:44 pm: merged in batch 254 (main 70ef8562f).
