@@ -1051,8 +1051,12 @@ impl DataBuilder<'_> {
         if !node.has_child("typedefClause") {
             return;
         }
-        if level != 1 {
-            self.p.issue(Certainty::Sure, ids::TYPES_TYPEDEF_LEVEL, node, format!("TYPEDEF is only for an item of level 01, not of level {level:02}"));
+        // Level 01, and also 77: the syntax rule of HRLHLHPDF40P says 01 only, but the example of call
+        // prototypes declares the C base types as "Level 77's that map all the basic C data types to COBOL
+        // typedefs" (HRLHLHEXAM02, HRLHLHEXAM01, lhexam02), h2cpy writes them so (prh2cp), and no COBCH
+        // message ties TYPEDEF to a level (docs/evidence/README.md#mf-typedef-level-77, T0549, T0550).
+        if level != 1 && level != 77 {
+            self.p.issue(Certainty::Sure, ids::TYPES_TYPEDEF_LEVEL, node, format!("TYPEDEF is only for an item of level 01 or 77, not of level {level:02}"));
         }
         if name_node.is_none() {
             self.p.issue(Certainty::Sure, ids::TYPES_TYPEDEF_FILLER, node, "TYPEDEF needs a name, so it cannot be FILLER".into());

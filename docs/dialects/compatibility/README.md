@@ -714,6 +714,15 @@ An `ELSE` or `WHEN OTHER` of Micro Focus without statements is taken as `CONTINU
 - "THEN may be used instead of THAN" (HRLHLHPDF60A of Enterprise Developer 2.3 Update 2 and 11.0).
 - The compiler names it in message COBCH0676, "THEN used instead of THAN" (HRERRHSERRHC of 2.3 and 11.0); `FLAG` reports it, see [options.md](options.md#more-on-flag-of-micro-focus).
 
+### TYPEDEF at level 77 of Micro Focus
+
+`TYPEDEF` on an elementary item of level 77 is taken in every version of Micro Focus, as at level 01, by `check`, `run` and Java; at levels 02 to 49 it is refused (`check.types.typedef-level`).
+
+- The syntax rule says level 01 only (HRLHLHPDF40P of 2.1 to 11.0, and the Language References back to COBOL 3.2).
+- The example of call prototypes declares the C base types as "Level 77's that map all the basic C data types to COBOL typedefs" (`sample.cpy` of HRLHLHEXAM02 and HRLHLHEXAM01, lhexam02 of Server Express 4.0 SP2, Additional Topics of COBOL 3.2), and h2cpy writes level-77 typedefs (prh2cp).
+- No COBCH message ties `TYPEDEF` to a level, so the example is followed (PM ruling, T0550). Search record: [evidence](../../evidence/README.md#mf-typedef-level-77).
+- Tests: `micro_focus_typedef_at_level_77_hrlhlhexam02` of `cobaltite-semantics` (`sample.cpy` as written), `typedef_at_level_77_hrlhlhexam02` of the interpreter and of Java.
+
 ### Products which programs use
 
 | Product | Version | What comes from it |

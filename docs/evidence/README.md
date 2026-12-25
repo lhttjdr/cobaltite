@@ -1129,3 +1129,24 @@ Found (all in `reference/micro-focus/`):
 - Managed COBOL: method-specification (GUID-2D5E9319, page GUID-09EFFEEC, 2.1 to 12.0) draws `[ local-data-item ... ]` after the method header; the example of 2.1 has a data item right after `method-id`.
 
 Searched without a further answer: opmeth of other versions is not in `reference/` (Server Express 4.0 SP2 only); the OO pages of Visual COBOL 11.0 (HRLHLHOOXT01 to 08, HRLHLHPDFX01 to 09) say nothing of the header of a section in a method.
+
+<a id="mf-typedef-level-77"></a>
+
+## Micro Focus: TYPEDEF at level 77 (T0549, 2026-12-25)
+
+The manuals contradict themselves in every version from COBOL 3.2 (1994) to 12.0: the syntax rule allows TYPEDEF only at level 01, while the call-prototype example, its prose and the documented output of the supplied tool h2cpy declare the C base types as level-77 typedefs. No compiler message ties TYPEDEF to a level, so no later or more specific page settles it.
+
+Found:
+
+- The rule, level 01 only: HRLHLHPDF40P and HRLHLHPDF402 (Visual COBOL and Enterprise Developer 2.1 to 11.0, en and ja), `qo51SC5ugeFXC~jy9tmaWQ` and `Tfjic764VsGVq1VCOQiEog` (Visual COBOL 12.0), `4vTyLBh3YcG8IdJmgCZvbQ` (11.0 en), `lhpdf40p.htm` (Net Express 5.0), `lrpdf4.htm` (Net Express 3.0 to 4.0, Server Express 1.0 and 2.0, Object COBOL 4.1), COBOL 3.2 Language Reference p. 33 and 37 (HP MPE/iX reprint, `language-reference-33.htm`, `-37.htm`): "The TYPEDEF clause can be specified only in data description entries whose level-number is 01."
+- Level 77 in the call-prototype example sample.cpy, with prose: HRLHLHEXAM02 (en 2.1, ja 3.0 to 11.0), HRLHLHEXAM01 (ja 2.1 to 2.3 U2), `E0xhRPhdpL~1Y3O2QRXHuw` (12.0 en), `lhexam02.htm` (Net Express 5.0, Server Express 4.0 SP2, Mainframe Express 3.0), Additional Topics p. 51 of COBOL 3.2: `77  int  pic s9(9)  comp-5 is typedef.` and "Level 77's that map all the basic C data types to COBOL typedefs" (ja: 「C の基本的なデータ型を COBOL の型定義にマッピングするレベル 77 のデータ項目」); the edited copy still keeps four level-77 typedefs after "Remove the level 77 data items that are not needed".
+- Level 77 in the h2cpy chapter: `prh2cp.htm` of Object COBOL 4.1, Server Express 2.0 and 4.0 SP2 (ja): the output has "general COBOL typedefs that correspond to equivalent C data types", listed as `77 char pic s9(2) comp-5 is typedef.` and so on. COBOL 3.2 User Guide p. 60 (MainW.cpy of Motif): `77  data-pointer      pointer is typedef.`, `77  uns-int  pic 9(9) comp-5 is typedef.`
+- No level message: the 12.0 Messages contents (`toc.json`, 1929 COBCH titles) have six that name TYPEDEF, COBCH0696, 0756, 1551, 1874, 1888 and 2405 (first clause, mainframe emulation only); none is about the level. The level messages COBCH0206, 0219, 0225, 0298 and 0344 do not name TYPEDEF. For contrast, Fujitsu NetCOBOL has JMN1693I-S 「TYPEDEF 句はレベル番号 01 の項目だけに指定できます」 (message guide, seen in a Yahoo! JAPAN snippet), Micro Focus has no counterpart.
+
+Searched without a further answer (2026-12-25):
+
+- Local `reference/micro-focus/`: every page with `typedef` in `visual-cobol-*`, `enterprise-developer-*`, `net-express-*`, `server-express-*`, `object-cobol-*`, `mainframe-express-*`, `cobol-for-unix-hp-mpeix-5.0`, `personal-cobol-1.1` (its `c2.cpy` uses level 01 only).
+- amc with curl: the h2cpy subtree of Visual COBOL 11.0 (HHUICHH2CP02, GUID-3A2313B8, GUID-AA2B78F2, HHUICHH2CP0A, HHUIRHH2CP08, HHUICHH2CP0B, HHUIRHH2CP09, HHUIRHH2CP0A, HHUIRHH2CP0E to 0G, HHUIRHH2CP02, BKPRPRH2CP): only level-01 typedefs, the list of generic level-77 typedefs is no longer printed. Call prototypes HHCLCHCALL12, 14, 15, 17 (cbltypes.cpy, cblproto.cpy): level 01 only.
+- docs-be.rocketsoftware.com: the eleven messages above (now in `reference/`), COBCH0240 (`ioq1742953157594`, about report entries).
+- WebSearch: `Micro Focus COBOL "77" "is typedef" level 77 TYPEDEF`, `COBOL TYPEDEF 句 レベル 77 Micro Focus`, `"is typedef" "77" h2cpy sample.cpy c_typedefs`, `COBCH TYPEDEF level 01 error message Micro Focus "TYPEDEF" "level"`, `site:amc.rocketsoftware.co.jp TYPEDEF 77 レベル 型定義`: the pages above, isCOBOL (allows 01 or 77, other vendor), Fujitsu BS2000 (01 only, other vendor). `10252761.microfocus.com` does not resolve.
+- Browser (Playwright MCP, headless Chromium): Google answered 429 (unusual traffic); DuckDuckGo (html, lite and full) an image challenge, not passed; Bing (`"comp-5 is typedef" 77`, `site:docs.rocketsoftware.com TYPEDEF "level 77" COBOL`) unrelated results; Yahoo! JAPAN `COBOL "is typedef" 77 レベル TYPEDEF句`: HRLHLHEXAM01 on amc and the Fujitsu message above.

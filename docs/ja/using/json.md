@@ -140,7 +140,7 @@
 | `check.data.currency-symbol` | 通貨記号になれない記号 |
 | `check.data.currency-case` | 大文字小文字だけが違う 2 つの通貨記号 |
 | `check.data.bwz-star` | NOBWZSTAR での、PICTURE に * がある項目の BLANK WHEN ZERO |
-| `check.types.typedef-level` | レベル 01 でない項目の TYPEDEF |
+| `check.types.typedef-level` | レベル 01 でも 77 でもない項目の TYPEDEF |
 | `check.types.typedef-filler` | 名前のない TYPEDEF |
 | `check.types.beside-typedef` | TYPEDEF と並べられない句 |
 | `check.types.value-in-type` | 型の中の項目の VALUE |

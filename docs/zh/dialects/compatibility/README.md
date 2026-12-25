@@ -533,6 +533,15 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 - “THEN may be used instead of THAN”（Enterprise Developer 2.3 Update 2 和 11.0 的 HRLHLHPDF60A）。
 - 编译器以消息 COBCH0676“THEN used instead of THAN”指出它（2.3 和 11.0 的 HRERRHSERRHC）；`FLAG` 报告它，见 [options.md](options.md)。
 
+### Micro Focus 中 77 级的 TYPEDEF
+
+在 Micro Focus 的所有版本中，77 级基本项上的 `TYPEDEF` 与 01 级一样被 `check`、`run` 和 Java 接受；02 至 49 级上的则被拒绝（`check.types.typedef-level`）。
+
+- 语法规则只允许 01 级（2.1 至 11.0 的 HRLHLHPDF40P，以及直到 COBOL 3.2 的语言参考手册）。
+- 调用原型的示例把 C 的基本类型声明为“将所有 C 基本数据类型映射到 COBOL typedef 的 77 级项”（HRLHLHEXAM02 和 HRLHLHEXAM01 的 `sample.cpy`、Server Express 4.0 SP2 的 lhexam02、COBOL 3.2 的 Additional Topics），h2cpy 也生成 77 级的 typedef（prh2cp）。
+- 没有任何 COBCH 消息把 `TYPEDEF` 与级别联系起来，因此按示例处理（PM 裁定，T0550）。检索记录：[证据](../../evidence/README.md#mf-typedef-level-77)。
+- 测试：`cobaltite-semantics` 的 `micro_focus_typedef_at_level_77_hrlhlhexam02`（原样的 `sample.cpy`），解释器和 Java 的 `typedef_at_level_77_hrlhlhexam02`。
+
 ### 程序所用的产品
 
 | 产品 | 版本 | 从中获得的内容 |
