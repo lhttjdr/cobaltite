@@ -1519,7 +1519,8 @@ impl Lowerer<'_> {
             return error(s, "not supported: REMAINDER in floating point");
         }
         if self.rounds_all.get() {
-            return error(s, "not supported: REMAINDER with FP-ROUNDING and a floating-point literal, as the manual does not tell whether the remainder is rounded");
+            let place = "not supported: REMAINDER with FP-ROUNDING and a floating-point literal, as the manual does not tell whether the remainder is rounded";
+            return error(s, crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UAR006", &self.program.settings.rules.unspecified), place));
         }
         // The remainder is computed with the quotient as its item has it, which can have more
         // digits than its picture in these.
@@ -2249,7 +2250,8 @@ impl Lowerer<'_> {
     /// DIVIDE without ON SIZE ERROR does on division by zero (HRCDRHCDIR1U), not whether that is a size error for the phrase.
     fn reports_with_acos(&self, s: &Tree) -> Result<()> {
         if self.reports(s) && self.rules.division_by_zero == cobaltite_rules::DivisionByZero::Dividend {
-            return error(s, "not supported: NOT ON SIZE ERROR without ON SIZE ERROR with CHECKDIV\"ACOS\", as its page does not tell whether division by zero is then a size error (HRCDRHCDIR1U)");
+            let place = "not supported: NOT ON SIZE ERROR without ON SIZE ERROR with CHECKDIV\"ACOS\", as its page does not tell whether division by zero is then a size error (HRCDRHCDIR1U)";
+            return error(s, crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UAR007", &self.program.settings.rules.unspecified), place));
         }
         Ok(())
     }

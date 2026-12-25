@@ -120,13 +120,15 @@ fn rejected_directive_of_cobol_dir_hhbuchcomp09() {
     assert!(p.issues.iter().all(|i| i.id != remarks::COBOL_DIR_REJECTED), "{:?}", p.issues);
     assert!(told(p).iter().any(|(_, t)| t.starts_with("not supported: the option ALPHALITCONT, which is no directive of level 19")), "{:?}", told(p));
 }
-/// It is not certain that this matters.
+/// It is not certain that this matters; but a refusal which is a point of the registry of behaviour no manual settles,
+/// as NUMCHECK(ABD), which checks binary items too (UDI009: SC27-8714-03, pp. 388-392), is certain, as `check` gives it
+/// as an error of kind `unspecified` (ledger T0361).
 #[test]
 fn what_is_not_supported() {
     let m = model(Dialect::Ibm, &format!("       CBL NUMCHECK(ABD)\n{}", program("A", "01 X PIC X.", "DISPLAY X")));
     let text = "not supported: the option NUMCHECK(ABD), as the manual does not tell which uses of binary items it checks";
     let all = told(&m.programs[0]);
-    assert!(all.len() == 1 && all[0].0 == Certainty::Unsure && all[0].1.starts_with(text), "{all:?}");
+    assert!(all.len() == 1 && all[0].0 == Certainty::Sure && all[0].1.starts_with(text) && all[0].1.contains("(UDI009 "), "{all:?}");
     // Nothing is known of their options.
     assert_eq!(told(&model(Dialect::Hitachi, &format!("       CBL NOZWB\n{}", program("A", "01 X PIC X.", "DISPLAY X"))).programs[0]), []);
 }

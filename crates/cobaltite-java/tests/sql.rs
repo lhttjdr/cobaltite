@@ -325,20 +325,19 @@ fn accepted_lob_points_warn_as_run_does_13_14_13_16() {
         };
         let expected = format!("warning: {} (reached 2 times)\nwarning: {} (reached 2 times)\n", notice("USQ008"), notice("USQ006"));
         assert_eq!(errors, expected);
-        // LOAD of an amount of 0 from the unopened BFILE is refused at measured too (ORA-21560 on Oracle Database Free, no
-        // value of USQ008): nothing is shown, and stderr has the refusal and no warning.
-        let load = procedure.replace(
-            "EXEC SQL LOB READ :AMT FROM :A-BFILE INTO :BUF END-EXEC. DISPLAY SQLCODE.",
-            "MOVE 0 TO AMT. EXEC SQL ALLOCATE :A-BLOB END-EXEC. EXEC SQL LOB CREATE TEMPORARY :A-BLOB END-EXEC.
-        EXEC SQL LOB LOAD :AMT FROM FILE :A-BFILE INTO :A-BLOB END-EXEC. DISPLAY 'LOADED'.",
+        // LOAD of an amount of 0 from the unopened BFILE is no place of USQ008: ORA-21560 (DBMS_LOB, GUID-25F5EE35; T0471),
+        // with no warning.
+        let cut = procedure.find("EXEC SQL LOB READ").unwrap();
+        let load = format!(
+            "{} MOVE 0 TO AMT. EXEC SQL ALLOCATE :A-BLOB END-EXEC. EXEC SQL LOB CREATE TEMPORARY :A-BLOB END-EXEC.
+        EXEC SQL LOB LOAD :AMT FROM FILE :A-BFILE INTO :A-BLOB END-EXEC. DISPLAY SQLCODE.",
+            &procedure[..cut]
         );
         let program = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{decl}\nPROCEDURE DIVISION.\n{load}\n");
         let model = model_with(&program, Some(OracleOptions::of(&[&Vec::<String>::new()]).unwrap()));
         let (_, _, out, end, errors) = in_java(&[model], true, Some(&toml), "zero_amount_load");
-        assert_eq!(out, "");
-        let why = "did not open its BFILE and the amount is 0: the manual does not say what LOAD does then";
-        assert!(end.as_ref().is_err_and(|e| e.contains(why)), "{end:?}");
-        assert!(!errors.contains("warning: ") && errors.contains(why), "{errors}");
+        assert_eq!((out.as_str(), end), ("-0000021560\n", Ok(0)), "{errors}");
+        assert_eq!(errors, "");
     });
 }
 

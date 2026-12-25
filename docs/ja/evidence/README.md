@@ -935,6 +935,37 @@ NCHAR や DBCS の項目・定数に対して LENGTH が何を返すかを明言
   - Bing：`"lixmlrpl.cpy"` と `"lixmlall.cpy" REPLACE`（en-US）：無関係な結果。
   - Google（"unusual traffic"）と DuckDuckGo（画像による確認）は CAPTCHA を出した。回避はしていない。
 
+## Micro Focus：BASIS メカニズム（T0483、2026-12-25）
+
+COBOL 3.2（HP による MPE/iX 5.0 向けの再版）から Visual COBOL 12.0 まで、Language Reference は BASIS メカニズムを同じように定義している。5.0 からは `PREPROCESS(BASIS)` が必要という一文が加わる。text-name がどのファイルを指すかは "a unique external file-name ... Lower case is translated into upper case" 以外に書いたページがなく、一連番号が存在しない場合や編集元プログラムの一連番号が昇順でない場合も書かれていない。結論と T0484 への作業：`.claude/ledger/tasks/T0483-mf-basis-research.md` の Result。T0484 と一緒にドキュメントへ移す。
+
+各ページの内容（挙げた版はどれも同じ文）：
+
+- The BASIS Mechanism（ED 2.1 英語版、ED 2.1 から 11.0 日本語版、VC 2.3 U2 から 11.0 日本語版の HRLHLHCOMP0C、VC 12.0 の VXx5lDb2L5_aJr7hhpO9UQ、Object COBOL 4.1、NE 3.0 から 4.0、SE 1.0 から 4.0、Mainframe Express 2.5 の lrcomp 18.2、SE 4.0 SP1 から 5.1、NE 5.0、Mainframe Express 3.0、Reuze 6.0d の lhcomp0c、MPE/iX 5.0 の `language-reference-68.htm`）：編集制御ファイルと編集元プログラムは "two files"。"valid for fixed-format source only"。三つの文は "must be in upper case" で、それぞれ 1 行に収める。編集元プログラムには "numeric sequence numbers in ascending order" が必要。コードは "cannot be animated since there is no source file for reference"。
+- 5.0 から（ED と VC 5.0 から 11.0 日本語版、VC 12.0 英語版）："To use the BASIS mechanism, you must specify the BASIS preprocessor directive: PREPROCESS(BASIS) or P(BASIS)." 2.1 から 4.0 と、それより古いすべてのマニュアルにはない。
+- The BASIS Statement（HRLHLHCOMP0D、構文図 HRLHLHCOMP01IMG、12.0 の vTyNVv4vLDFqVfCDM8LkGA）：編集制御ファイルの最初の行。BASIS は 1 から 66 カラムのどこから始めてもよい。1 から 6 カラムに一連番号を置いてよく、その後に空白を一つ置く。text-name は "defines a unique external file-name which conforms to the rules for user-defined words. Lower case is translated into upper case"。定数は "conforms to the operating system rules for file-names"。
+- The DELETE Statement（HRLHLHCOMP0E、HRLHLHCOMP03IMG、XgQvFVBOD_q4sctJW7NFmA）：6 桁の subject-sequence か範囲 `n-m`、コンマは "mandatory"。後に続く行は "are inserted in place of the last statement omitted"。
+- The INSERT Statement（HRLHLHCOMP0F、HRLHLHCOMP12IMG、Eyib1hIrzBjB2zK04Q40MQ）：正の整数。後に続く行はその行の後に入る。"At least one COBOL statement must immediately follow"。
+- 一般規則（HRLHLHCOMP0C）：DELETE が "wholly within area B ... not followed by a valid subject-sequence or subject-sequence-range, is treated as a COBOL DELETE statement"。各 DELETE の中でも編集制御ファイル全体でも昇順。
+- Sequence Numbers（HRLHLHCPRO01U979、12.0 の pC9tH3utSDBy8Ten9JuDQw）："must be both numeric and in ascending order through the program"。順序は SEQCHK で検査できる。
+- メッセージ：COBCH0019 "BASIS line number sequencing error"、"the statement DELETE 100-60 is incorrect"（12.0 Messages の puk1742953141611、VC 11.0 日本語版の HRERRHSERR0Y、SE 4.0 SP2 日本語版 `classic/emsynt.htm` の 0019）。COBCH0537 "BASIS mechanism (BASIS, DELETE or INSERT)" は本文のないフラグ付けメッセージ（ibt1742953177594、HRERRHSERRDO）。
+- プリプロセッサ："REPLACE ... BASIS mechanism ... are not supported by the Compiler when a preprocessor is active and must be handled by the preprocessor"（Object COBOL 4.1 の prprep 17.3.3、SE 4.0 SP2 classic の 16.3.3、MPE/iX 5.0 の `system-reference-1-74.htm`）。CP プリプロセッサは "does not show the effect of BASIS"（VC 11.0 日本語版 HRPPRHPREP0F、prprep 17.4.1）。あるプリプロセッサの出力を別のプリプロセッサに読ませるには、前者を後者の指令の中に入れ子にする（HRPPRHPREP0F、`P(COBSQL) END-COBSQL P(CP) ... ENDP`）。
+- 予約語（VC 3.0 と 11.0 日本語版の HRLHLHARES01U005）：BASIS と INSERT は OSVS、DOSVS、VSC2、COBOL370、MVS、OS390、ENTCOBOL でだけ予約語。ページには OSVS と VSC2 のアイコンがある。MPE/iX 5.0 は "For OSVS and VSC2 only"。
+
+text-name のファイル、存在しない一連番号、昇順でない編集元プログラム、BASIS と最初の INSERT か DELETE の間の行、5.0 より前の指令について、調べたが見つからなかった（2026-12-25）：
+
+- ローカルの `reference/micro-focus/`：上のページがあるフォルダすべて。加えて全フォルダで `edit control file`、`編集制御ファイル`、`BASIS` と `COBCPY`、`COPYEXT` または `copyfile`、`PREPROCESS` と `BASIS` を grep。上のページと CP プリプロセッサのページだけ。
+- amc.rocketsoftware.co.jp（curl）：ED 2.1、ED 2.3、ED 2.3 U1、VC 2.3 U2、ED 3.0、VC 4.0、VC 5.0、VC 11.0 の PREPROCESS（HRCDRHCDIR56）、VC 11.0 の SEQCHK（HRCDRHCDIR5W）と統合プリプロセッサの 22 ページ HRPPRHPREP01 から 1B（`VC23U2/html/` は 404）：BASIS は HRPPRHPREP0F にだけある。`manuals/NE/books/Error_Messages.pdf`（日本語、ここではフォントを抽出できない）。`ED23U1/ed23indx.html` はフレームセットだけ。
+- docs-be.rocketsoftware.com：12.0 Messages の COBCH0019 と COBCH0537（上記）。
+- microfocus.com：Reuze 6.0d の `lhcomp0c` から `lhcomp0f`（同じ文）。2.3 から 5.0 の英語ページ（`VC23/EclWin`、`VC30/DevHub`、`VC40/EclWin`、`vc50/DevHub`、`ed30`、`ed40`）はリダイレクトだけ。
+- Wayback Machine（`microfocus.com/documentation/reuze/60d/lhcomp0*` の CDX と `available`）："Temporarily Offline"。
+- WebSearch：`"PREPROCESS(BASIS)" Micro Focus COBOL`、`Micro Focus COBOL "BASIS statement" "edit control file" text-name file COBCPY`、`"BASIS メカニズム" COBOL 編集制御ファイル`。Micro Focus と IBM のマニュアルページだけ。
+- ブラウザ（Playwright MCP、headless Chromium）：
+  - Yahoo! JAPAN：`"BASISメカニズム" OR "BASIS メカニズム" COBOL`（amc の HRLHLHCOMP0C、HRLHLHDSNI01U970、HRLHLHCPRO01U979、HRERRHSERRDO、NE のエラーメッセージ PDF、IBM COBOL for Linux の BASIS）。`"BASIS statement" "text-name" "Micro Focus" COBCPY`（COPY 文のページ、IBM、無関係なページ）。
+  - Bing：`"BASIS mechanism" "edit control file" COBOL`（en-US：結果なし）。`"BASIS" "edit control file" COBOL COBCPY OR COPYEXT` と `COBOL BASIS 语句 INSERT DELETE 序列号 Micro Focus`（無関係な結果）。
+  - Google（"unusual traffic"、429）と DuckDuckGo（画像による確認）：CAPTCHA、回避していない。
+- Micro Focus の証拠ではないので使わない：検索結果にも出た IBM の BASIS 文（basis-name はライブラリから取る）。
+
 ## Micro Focus：文のない ELSE と WHEN OTHER、THAN の代わりの THEN（T0463、2026-12-25）
 
 コンパイラーのメッセージの本が両方を決めています。文がないときコンパイラーは `CONTINUE` とみなし、`THEN` は `THAN` を表します。[互換性](../dialects/compatibility/README.md)を参照。

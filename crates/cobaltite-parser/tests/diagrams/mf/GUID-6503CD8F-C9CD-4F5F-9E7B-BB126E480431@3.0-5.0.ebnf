@@ -4,6 +4,7 @@ versions: 2.1-5.0
 image: 3.0 | lrpdfb17
 image: 4.0 | lrpdfb17
 image: 5.0 | lrpdfb17
+# Where lrpdfb17 is drawn (T0393, 2026-12-25): Enterprise Developer 3.0 and 4.0 in HRLHLHPDFB02, linked from the contents of 3.0 and from the directive pages of 4.0 (whose contents link RAISE to GUID-9208FB08, the picture of the spec without @); Enterprise Developer 5.0 (Eclipse book) in HRLHLHPDFB02, which its contents link as the entry of READ, but that book does not serve lrpdfb17 (404, lists/old), and the bytes of 4.0 stand for it. Visual COBOL 3.0 to 5.0 do not draw it: HRLHLHPDFB02 is READ there; 3.0 has only the RAISE of JVM COBOL (GUID-9208FB08), 4.0 and 5.0 draw the picture of the spec without @.
 # the statement in a box of NET, without JVM
 place: procedure
 template: {}.

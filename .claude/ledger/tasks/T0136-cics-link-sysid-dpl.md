@@ -2,7 +2,7 @@
 id: T0136
 title: CICS LINK SYSID as a DPL server (program runs on a described remote system)
 owner: runtime-engineer
-priority: 3
+priority: low
 size: M
 estimate_h: 0.8
 actual_min: 0

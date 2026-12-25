@@ -878,6 +878,14 @@ The Visual Studio books say the same as the Eclipse books, but for managed code;
 - Their pictures have the bytes of the Eclipse ones, but nine of 3.0 and five of 4.0 (`HRLHLHPDF306IMG`, `901`, `902`, `C19`, `C20` and others), which the Eclipse pages of those versions draw as `lrpdf…`.
 - Not compared by bytes: the older Visual Studio folders (VS2012, VS2013 and VS2015 of 2.3 Update 2 to 4.0, VS2017 of 5.0 to 8.0, VS2019 of 8.0); their page lists equal Eclipse.
 
+Enterprise Developer and Visual COBOL 3.0 to 5.0 draw some pictures differently, and the Eclipse book of Enterprise Developer 5.0 has two faults (T0393, 2026-12-25). The `#` lines of the specs say which book a version rests on, and `crates/cobaltite-parser/tests/diagrams/mf-ja-editions-differs.tsv` notes every row of 3.0 to 5.0.
+
+- Contents read: `tocView.html` of ED30 and ED40, `tocViewVC.html` of VC30 and VC40, `mf-toc.html` of ED50 and VC50 (all under `https://www.amc.rocketsoftware.co.jp/manuals/`).
+- ENTRY, format 1: Visual COBOL 3.0 and 4.0 show `HRLHLHPDF901IMG` of 5.0, with the mnemonic-name; Enterprise Developer 3.0 and 4.0 draw `lrpdf901`, without it.
+- READ: `HRLHLHPDFB02` is READ in Visual COBOL and RAISE in Enterprise Developer 3.0 to 5.0; Enterprise Developer 3.0 and 4.0 draw READ in `HRLHLHPDFB03` (`lrpdfb06` to `lrpdfb10`).
+- Enterprise Developer 5.0 (Eclipse): the contents link the entry of READ to the old page of RAISE, so READ is only in its Visual Studio 2019 book; the folder does not serve `lrpdfb17` and `lrpdf915` (404), which Visual COBOL 5.0 serves with the bytes of 4.0.
+- THREAD-LOCAL-STORAGE (`HRLHLHPDF304`): 2.1 to 4.0 show `lrpdf325`, with the bytes of `HRLHLHPDF325IMG` of 5.0.
+
 The directive pages of 2.3, 2.3 Update 1 and 2.3 Update 2 differ in a few rules, which `MF:2.3`, `MF:2.3U1` and `MF:2.3U2` follow (T0389, 2026-12-24). Method: the 349 pages linked from HRCDRHCDIR0W of `ED23/html/`, `ED23U1/html/` and `VC23U2/Eclipse/`, compared by their syntax, default and `$SET` fields; wording and IL-only changes left out. The pages that settle a rule are in `reference/micro-focus/visual-cobol-2.3-ja/`.
 
 - `DBSPACE"MIXED"` first in 2.3 Update 1 (HRCDRHCDIR2J of `ED23` against `ED23U1`); tests `micro_focus_dbspace_mixed_from_2_3_update_1_hrcdrhcdir2j` (`options.rs`) and `dbspace_mixed_from_2_3_update_1_hrcdrhcdir2j` (`micro_focus_dbcs.rs`).

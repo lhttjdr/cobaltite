@@ -935,6 +935,37 @@ N 为数字项、Z 为字母数字项时，`IF (N) = Z` 和 `EVALUATE (N) WHEN Z
   - Bing：`"lixmlrpl.cpy"` 与 `"lixmlall.cpy" REPLACE`（en-US）：结果与查询无关。
   - Google（"unusual traffic"）与 DuckDuckGo（图片验证）出验证码；未绕过。
 
+## Micro Focus：BASIS 机制（T0483，2026-12-25）
+
+从 COBOL 3.2（HP 为 MPE/iX 5.0 重印的版本）到 Visual COBOL 12.0，各版 Language Reference 对 BASIS 机制的定义都相同；从 5.0 起加了一条：必须指定 `PREPROCESS(BASIS)`。text-name 怎样找到文件，除了 "a unique external file-name ... Lower case is translated into upper case" 之外没有任何页面说明；序列号不存在、被编辑的源程序序列号不升序时怎样，也没有页面说明。结论和交给 T0484 的工作：见 `.claude/ledger/tasks/T0483-mf-basis-research.md` 的 Result，随 T0484 移入文档。
+
+各页面的内容（所列各版本文字相同）：
+
+- The BASIS Mechanism（ED 2.1 英文版、ED 2.1 至 11.0 日文版、VC 2.3 U2 至 11.0 日文版的 HRLHLHCOMP0C；VC 12.0 的 VXx5lDb2L5_aJr7hhpO9UQ；Object COBOL 4.1、NE 3.0 至 4.0、SE 1.0 至 4.0、Mainframe Express 2.5 的 lrcomp 18.2；SE 4.0 SP1 至 5.1、NE 5.0、Mainframe Express 3.0、Reuze 6.0d 的 lhcomp0c；MPE/iX 5.0 的 `language-reference-68.htm`）：编辑控制文件和被编辑的源程序是 "two files"；"valid for fixed-format source only"；三个语句 "must be in upper case"，各占一行；被编辑的源程序需要 "numeric sequence numbers in ascending order"；目标代码 "cannot be animated since there is no source file for reference"。
+- 从 5.0 起（ED 和 VC 5.0 至 11.0 日文版、VC 12.0 英文版）："To use the BASIS mechanism, you must specify the BASIS preprocessor directive: PREPROCESS(BASIS) or P(BASIS)." 2.1 至 4.0 以及所有更早的手册都没有这一句。
+- The BASIS Statement（HRLHLHCOMP0D，语法图 HRLHLHCOMP01IMG；12.0 的 vTyNVv4vLDFqVfCDM8LkGA）：编辑控制文件的第一行；BASIS 可从第 1 至 66 列的任意位置开始；第 1 至 6 列可有序列号，其后跟一个空格；text-name "defines a unique external file-name which conforms to the rules for user-defined words. Lower case is translated into upper case"；字面量 "conforms to the operating system rules for file-names"。
+- The DELETE Statement（HRLHLHCOMP0E、HRLHLHCOMP03IMG；XgQvFVBOD_q4sctJW7NFmA）：6 位的 subject-sequence 或范围 `n-m`，逗号 "mandatory"；其后的行 "are inserted in place of the last statement omitted"。
+- The INSERT Statement（HRLHLHCOMP0F、HRLHLHCOMP12IMG；Eyib1hIrzBjB2zK04Q40MQ）：正整数；其后的行插在该行之后；"At least one COBOL statement must immediately follow"。
+- 通用规则（HRLHLHCOMP0C）：DELETE "wholly within area B ... not followed by a valid subject-sequence or subject-sequence-range, is treated as a COBOL DELETE statement"；每个 DELETE 内部以及整个编辑控制文件中都须升序。
+- Sequence Numbers（HRLHLHCPRO01U979；12.0 的 pC9tH3utSDBy8Ten9JuDQw）："must be both numeric and in ascending order through the program"；SEQCHK 检查其顺序。
+- 消息：COBCH0019 "BASIS line number sequencing error"，"the statement DELETE 100-60 is incorrect"（12.0 Messages 的 puk1742953141611；VC 11.0 日文版的 HRERRHSERR0Y；SE 4.0 SP2 日文版 `classic/emsynt.htm` 的 0019）；COBCH0537 "BASIS mechanism (BASIS, DELETE or INSERT)"，是没有正文的标记消息（ibt1742953177594；HRERRHSERRDO）。
+- 预处理器："REPLACE ... BASIS mechanism ... are not supported by the Compiler when a preprocessor is active and must be handled by the preprocessor"（Object COBOL 4.1 prprep 17.3.3、SE 4.0 SP2 classic 16.3.3、MPE/iX 5.0 `system-reference-1-74.htm`）；CP 预处理器 "does not show the effect of BASIS"（VC 11.0 日文版 HRPPRHPREP0F、prprep 17.4.1）；要让一个预处理器读另一个的输出，把后者嵌在前者的指令中（HRPPRHPREP0F，`P(COBSQL) END-COBSQL P(CP) ... ENDP`）。
+- 保留字（VC 3.0 和 11.0 日文版 HRLHLHARES01U005）：BASIS 和 INSERT 只在 OSVS、DOSVS、VSC2、COBOL370、MVS、OS390、ENTCOBOL 下保留；页面带 OSVS 和 VSC2 图标；MPE/iX 5.0 写作 "For OSVS and VSC2 only"。
+
+检索 text-name 对应的文件、不存在的序列号、序列号不升序的源程序、BASIS 与第一个 INSERT 或 DELETE 之间的行、5.0 以前的指令，均无结果（2026-12-25）：
+
+- 本地 `reference/micro-focus/`：上述页面所在的各文件夹；并在所有文件夹中 grep `edit control file`、`編集制御ファイル`、`BASIS` 与 `COBCPY`、`COPYEXT` 或 `copyfile`、`PREPROCESS` 与 `BASIS`。只有上述页面和 CP 预处理器的页面。
+- amc.rocketsoftware.co.jp（curl）：ED 2.1、ED 2.3、ED 2.3 U1、VC 2.3 U2、ED 3.0、VC 4.0、VC 5.0、VC 11.0 的 PREPROCESS（HRCDRHCDIR56），VC 11.0 的 SEQCHK（HRCDRHCDIR5W）和 22 个集成预处理器页面 HRPPRHPREP01 至 1B（`VC23U2/html/` 返回 404）：BASIS 只出现在 HRPPRHPREP0F。`manuals/NE/books/Error_Messages.pdf`（日文，此处无法提取其字体）。`ED23U1/ed23indx.html` 只是 frameset。
+- docs-be.rocketsoftware.com：12.0 Messages 的 COBCH0019 和 COBCH0537（见上）。
+- microfocus.com：Reuze 6.0d 的 `lhcomp0c` 至 `lhcomp0f`（文字相同）。2.3 至 5.0 的英文页面（`VC23/EclWin`、`VC30/DevHub`、`VC40/EclWin`、`vc50/DevHub`、`ed30`、`ed40`）只返回重定向。
+- Wayback Machine（`microfocus.com/documentation/reuze/60d/lhcomp0*` 的 CDX 和 `available`）："Temporarily Offline"。
+- WebSearch：`"PREPROCESS(BASIS)" Micro Focus COBOL`；`Micro Focus COBOL "BASIS statement" "edit control file" text-name file COBCPY`；`"BASIS メカニズム" COBOL 編集制御ファイル`。只有 Micro Focus 和 IBM 的手册页面。
+- 浏览器（Playwright MCP，headless Chromium）：
+  - Yahoo! JAPAN：`"BASISメカニズム" OR "BASIS メカニズム" COBOL`（amc 的 HRLHLHCOMP0C、HRLHLHDSNI01U970、HRLHLHCPRO01U979、HRERRHSERRDO，NE 错误消息 PDF，IBM COBOL for Linux 的 BASIS）；`"BASIS statement" "text-name" "Micro Focus" COBCPY`（COPY 语句页面、IBM、无关页面）。
+  - Bing：`"BASIS mechanism" "edit control file" COBOL`（en-US：无结果）；`"BASIS" "edit control file" COBOL COBCPY OR COPYEXT` 和 `COBOL BASIS 语句 INSERT DELETE 序列号 Micro Focus`（无关结果）。
+  - Google（"unusual traffic"，429）和 DuckDuckGo（图片验证）：验证码，未绕过。
+- 不是 Micro Focus 的证据，未采用：检索结果中也出现的 IBM BASIS 语句（basis-name 取自库）。
+
 ## Micro Focus：没有语句的 ELSE 和 WHEN OTHER，代替 THAN 的 THEN（T0463，2026-12-25）
 
 编译器消息手册对两者都有说明：没有语句时编译器假定为 `CONTINUE`，`THEN` 代表 `THAN`。见[兼容性](../dialects/compatibility/README.md)。

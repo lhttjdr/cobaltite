@@ -90,7 +90,7 @@ The window syntax of ACUCOBOL-GT, which Micro Focus has with the directive `PREP
 `DISPLAY WINDOW`, `DISPLAY LINE` and `DISPLAY BOX` with their phrases in any order, `CLOSE WINDOW` and `BEFORE TIME`
 in `ACCEPT` (BKUIUIWNSY01IMG to 03IMG, BKUIUIWNSYS003F001 to F003). The directive reserves BOX, BOXED, CENTERED,
 POP-UP, SCROLL, SHADOW, WINDOW and WRAP, and COLOR with COLOR given to the preprocessor before `ENDP`
-(BKUIUIWNSYS002, 004); of the directives for the preprocessor COLOR and NOERRQ are taken, and AUTOCLOSE is refused.
+(BKUIUIWNSYS002, 004); of the directives for the preprocessor COLOR and NOERRQ are taken, and AUTOCLOSE is refused as not done yet: its page tells that `EXIT PROGRAM` then ends the window syntax and the screen is shown again (BKUIUIWNSYS004), which Cobaltite does not do.
 Only Micro Focus has the syntax, so `FLAG` of another dialect reports `DISPLAY WINDOW`, `LINE` and `BOX`: the pages have no icons.
 
 These are executed (BKUIUIWNSYS003F001 to F003, uiwnsy):
@@ -151,7 +151,6 @@ These are refused, as the pages do not tell what happens:
   is then shown of the windows made after it.
 - `BEFORE TIME` with `ON EXCEPTION` or `CRT STATUS` (whether the end by the time is an exception, and which status it
   gives), with keys in a description of the input, and a key which is no character before the time is over.
-- What is shown again when the window syntax starts and ends, which `AUTOCLOSE` is for.
 
 Strict mode checks the limits of the window syntax when the source is read, if `PREPROCESS"window1"` holds at any
 point of the directives (BKUIUIWNSYS004, uiwnsy; tests `micro_focus_window1_*_bkuiuiwnsys004` in

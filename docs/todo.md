@@ -547,13 +547,6 @@ refused with an error. Still missing, with what is probably needed most first:
     NC211A and NC238A conditions in `testdata/koopa/test/cobol/koopa/cobol/grammar/test/Conditions.stage`;
   - any built-in copybooks still not cleared (see the item above).
 
-## Separators of literals
-
-What strict mode checks between literals is in [Note 23](dialects/compatibility-notes/README.md#note-23-what-may-not-follow-a-numeric-literal). Still open (T0462), both of `GC`, where cobc 3.2 takes what is refused:
-
-- `'A'- 'B'`, which cobc shows as AB: the tokenizer reads the minus sign and the space after it as a floating literal continuation indicator (ISO/IEC 1989:2002 6.1.2 and 6.2.4), which ends the line.
-- `C- 2`, which cobc subtracts: the parser reads the word `C-`, though a word does not end with a hyphen.
-
 ## Syntax of Micro Focus
 
 Of the syntax in the manual of Visual COBOL 8.0, some is parsed but refused when programs are lowered: level 78

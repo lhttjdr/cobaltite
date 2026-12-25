@@ -7,9 +7,9 @@ size: S
 estimate_h: 0.75
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0481-lob-copy-zero
+branch: t0481-lob-copy-zero
 depends: T0471
 claims: LOB mock (Rust/Java), apps/cobaltite-cli/tests/oracle.rs LOB cases
 ---
@@ -17,6 +17,8 @@ claims: LOB mock (Rust/Java), apps/cobaltite-cli/tests/oracle.rs LOB cases
 ## Brief
 
 From T0471 (tasks/T0471-lob-mock-differences.md, Open): EXEC SQL LOB COPY with amount 0 probably raises ORA-21560 in DBMS_LOB.COPY (check the DBMS_LOB 19 page, reference/oracle/plsql-packages-19/DBMS_LOB.html), but the mock copies nothing. Read the page, measure on Oracle Free (task slot), make the mock (Rust and Java) match or refuse; tests naming the page; docs en/zh/ja.
+
+Also measure (from the T0471 review, tasks/T0471-lob-mock-differences.md): LOAD amount 0 of a file not in bfiles (mock now -21560, was "not in bfiles"); READ ONLY error (changed(), 13-15) vs 21560 order on the zero path; reset of the FILE CLOSE ALL session state by COMMIT/ROLLBACK RELEASE alone (untested).
 
 ## Time
 
@@ -27,3 +29,4 @@ From T0471 (tasks/T0471-lob-mock-differences.md, Open): EXEC SQL LOB COPY with a
 ## Result
 
 ## Notes for others
+- 2026-12-25 12:27 pm: dispatched (deps merged in batch 256, main f0f88393e).

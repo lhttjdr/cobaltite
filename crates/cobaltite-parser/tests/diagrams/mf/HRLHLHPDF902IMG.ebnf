@@ -4,6 +4,7 @@ versions: 2.1-11.0
 # 2.1 to 2.3: lrpdf902.gif, the same bytes as the image of 3.0
 image: 3.0 | lrpdf902
 image: 4.0 | lrpdf902
+# 3.0 and 4.0: Enterprise Developer draws lrpdf902; HRLHLHPDF902 of Visual COBOL 3.0 and 4.0 shows HRLHLHPDF902IMG of 5.0, the same syntax with English names (T0393, 2026-12-25).
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P IS EXTERNAL.

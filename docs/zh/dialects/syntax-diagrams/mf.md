@@ -14,7 +14,7 @@
 - `b4`: Part 1, the concepts, and part 3, the additional topics, Enterprise Developer 11.0 (77/77)
 - `b6`: The second count of 11.0: images under other headings than the general format, Enterprise Developer 11.0 (102/102)
 - `jvm`: The JVM COBOL reference: images of Visual COBOL 8.0 which are the same bytes as those of 11.0, whose pages are not here; the versions before 8.0 are those whose pages (the managed COBOL reference) reference the image with the same bytes on www.amc.rocketsoftware.co.jp/manuals/VC30 to VC70/Eclipse (2026-12-18) (84/84)
-- `old`: The images which only Visual COBOL and Enterprise Developer 2.1 to 10.0 have (not counted in the 628 of 11.0); of 2.1 to 2.3 Update 2 only those of families which no later version has (350/350)
+- `old`: The images which only Visual COBOL and Enterprise Developer 2.1 to 10.0 have (not counted in the 628 of 11.0); of 2.1 to 2.3 Update 2 only those of families which no later version has (351/351)
 
 ## `b1`
 
@@ -765,7 +765,7 @@ The JVM COBOL reference: images of Visual COBOL 8.0 which are the same bytes as 
 
 The images which only Visual COBOL and Enterprise Developer 2.1 to 10.0 have (not counted in the 628 of 11.0); of 2.1 to 2.3 Update 2 only those of families which no later version has
 
-350 个中已转写 350 个。
+351 个中已转写 351 个。
 
 | 语法图 | 页 | 规格和版本 | 严格模式 |
 | --- | --- | --- | --- |
@@ -831,6 +831,7 @@ The images which only Visual COBOL and Enterprise Developer 2.1 to 10.0 have (no
 | 入出力管理段落（I-O-CONTROL 段落） `lrpdf211` | HRLHLHPDF20A | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF211IMG.ebnf) 2.1-3.0 5.0-12.0 | ✔ (known: 59) |
 | 一般記述 `lrcpro03` | HRLHLHPDF301 | [@3.0-4.0](../../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF330IMG@3.0-4.0.ebnf) 2.1-4.0 | ✔ (known: 3) |
 | 作業場所節（作業場所节） `lrpdf305` | HRLHLHPDF303 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF305IMG.ebnf) 2.1-3.0 5.0-12.0 | ✔ |
+| スレッド局所記憶節（スレッド局所記憶节） `lrpdf325` | HRLHLHPDF304 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF325IMG.ebnf) 2.1-12.0 | ✔ |
 | オブジェクト記憶節（オブジェクト記憶节） `lrooxt10` | HRLHLHPDF305 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHOOXT10IMG.ebnf) 2.1-12.0 | ✔ |
 | 局所記憶節（局所記憶节） `lrpdf306` | HRLHLHPDF306 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF306IMG.ebnf) 2.1-3.0 5.0-12.0 | ✔ |
 | 画面節（屏幕节） `lrpdf500` | HRLHLHPDF308 | [spec](../../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF500IMG.ebnf) 2.1-3.0 5.0-12.0 | ✔ |

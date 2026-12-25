@@ -1,6 +1,7 @@
 id: lrpdfc48
 page: HRLHLHPDFC0F XML PARSE 文, as Enterprise Developer 3.0 and 4.0 draw it
 versions: 2.1-4.0
+# 3.0 and 4.0: Enterprise Developer only; HRLHLHPDFC0F of Visual COBOL 3.0 and 4.0 shows HRLHLHPDFC48IMG (its own spec) instead (T0393, 2026-12-25).
 place: procedure
 template: {}.
 icons: ENT MF | the line of icons over the page of 3.0 and 4.0

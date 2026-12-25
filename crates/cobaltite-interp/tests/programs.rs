@@ -2592,10 +2592,35 @@ fn a_minus_sign_after_a_closing_quote_concatenates() {
     assert!(errors.iter().any(|e| e.contains("1 is a number, which a concatenation expression cannot have")), "{errors:?}");
 }
 
+/// T0480: [GnuCOBOL] cobc 3.2 displays `AB` for `DISPLAY 'A'- 'B'`, `ABCD` for `'AB'-'C'- 'D'`, `A `
+/// for `'A' & SPACE` and `A"` for `'A' & QUOTE`, takes `'A' & HIGH-VALUE`, subtracts in `C- 2` and in `C-` at the end of a line, and compares in `C=5` (measured
+/// 2026-12-25). It refuses `'A' & ZERO`, `'A'&ZERO`, `'A'-ZERO`, `'A'-ZEROS`, `'A' & ZEROES` and `ZERO & 'A'`
+/// ("only literals with the same category can be concatenated"), which are refused when they are
+/// lowered for GnuCOBOL; Micro Focus takes ZERO there (`DISPLAY ZERO & ZERO` shows 00,
+/// tests/micro_focus.rs).
+#[test]
+fn a_minus_sign_with_a_space_after_it_and_zero_in_a_concatenation_for_gnucobol() {
+    check_gnucobol(
+        "01 B PIC X(4).\n01 C PIC 9 VALUE 5.\n01 A PIC 9(4).\n01 H PIC XX.",
+        "DISPLAY 'A'- 'B'. DISPLAY 'AB'-'C'- 'D'. MOVE 'A'- 'B' TO B. DISPLAY B '|'. DISPLAY 'A' & SPACE '|'.\n\
+         DISPLAY 'A' & QUOTE. MOVE 'A' & HIGH-VALUE TO H. DISPLAY H(1:1).\n\
+         COMPUTE A = C- 2. DISPLAY A. COMPUTE A = C-\n1. DISPLAY A. IF C=5 DISPLAY 'Y' END-IF. STOP RUN.",
+        "AB\nABCD\nAB  |\nA |\nA\"\nA\n0003\n0004\nY\n",
+    );
+    for joined in ["'A' & ZERO", "'A'&ZERO", "'A'-ZERO", "'A'-ZEROS", "'A' & ZEROES", "ZERO & 'A'"] {
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nDISPLAY {joined}.\nSTOP RUN.\n");
+        let errors = lowered_by(&source, cobaltite_semantics::Dialect::GnuCobol).map(|_| ()).unwrap_err();
+        let zero = joined.split(['&', '-', ' ', '\'']).find(|w| w.starts_with("ZERO")).unwrap();
+        let text = format!("{zero} is numeric, and a concatenation expression of GnuCOBOL joins only literals of the same category");
+        assert!(errors.iter().any(|e| e.contains(&text)), "{joined}: {errors:?}");
+    }
+}
+
 /// T0462: [GnuCOBOL] a sign with digits right after a name starts a literal, so `E2(C+1)` has the
 /// two subscripts `C` and `+1`: cobc 3.2 displays the first element for `DISPLAY E2(C+1)` with C 1 of
 /// a table of two dimensions, and refuses `E(C+1)` of one ("'E' requires one subscript"; measured
-/// 2026-12-25). The dialect decides it when the program is parsed, as `cobaltite run` does.
+/// 2026-12-25). The dialect decides it when the program is parsed, as `cobaltite run` does. Not yet
+/// in Java (T0480): its cross-check parses without a dialect (cobaltite-java tests/common/mod.rs).
 #[test]
 fn a_sign_with_digits_after_a_name_is_another_subscript_for_gnucobol() {
     let source = |subscripts: &str| {

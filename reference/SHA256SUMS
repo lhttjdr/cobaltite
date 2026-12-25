@@ -56569,7 +56569,7 @@ be382789c2e4c61f84f87d7df5eb87daaa7aef8d2bb13647723ff2ef2d20d769 *./micro-focus/
 be382789c2e4c61f84f87d7df5eb87daaa7aef8d2bb13647723ff2ef2d20d769 *./micro-focus/visual-cobol-9.0-ja/HRLHLHSEGM01S011.html
 be38d6432d3d5f47c9198ac3fd384ec8c5639989feee4f664c9b4ee941b92b2e *./micro-focus/enterprise-developer-4.0-ja/HRDBRHSQLE0S.html
 be3c47532f7b5297820785d800d9934aad35bb7cf756aaca82b4e8f30e42865e *./micro-focus/server-express-2.0/cldbar0x.htm
-be3e3fa6567e866b29a16c9a8cf6a794efc7db1da9d8222b48f481e4f7944b1a *./micro-focus/vcedmessages-12.0-en/sources.tsv
+5c2c2f32b9e1e448528f86b687a1da0d6f43f54977664d68f2476812ef5c2a56 *./micro-focus/vcedmessages-12.0-en/sources.tsv
 be3e9abbd8638f5230e4a8935d2ef1627d5a29ee85eabc505dc4f879ca943561 *./micro-focus/visual-cobol-11.0-ja/BKCICIADISS041.html
 be3e9abbd8638f5230e4a8935d2ef1627d5a29ee85eabc505dc4f879ca943561 *./micro-focus/visual-cobol-8.0-ja/BKCICIADISS041.html
 be3f4861a3146a8753ad35faff27bee459ec4e3a9c8b66fffb6b6bd8c88c345a *./oracle/sql-language-reference-11.2.pdf
@@ -77271,6 +77271,7 @@ fe5f71420ad842bf120a204efbc8011857581ad5de293b6af033e27090e65576 *./oracle/plsql
 80e2777c2236fdead3cf57bc0c2a751cbf2ece71c9186e20f231aad0959fbfaf *./ibm-mq/mq94.develop.pdf
 d7f32084d1b5c1b1a316f001ebdca140a9ad299e41875c860058058c5bad5364 *./ibm-mq/mq94.reference.pdf
 b73c85b4e7ad2037465cf75f127306a582aa9e73c2ce672fdd272a468b726ee4 *./oracle/plsql-packages-19/DBMS_SQL.html
+176c0030803c211dd4e0446771ad62ef897f7eb49f7177ed757e0a59b2d04a25 *./oracle/plsql-packages-19/DBMS_LOB.html
 f7afbd86dc759c5834efc88e53c6d02b9c8b14eff89d5977bcd100c7dc210fdf *./oracle/oci-19-programmers-guide/bind-define-describe-functions.html
 b6d95bf18361c1ac898250fde68f83b0a8b26f2c82ee45e0ee84de0af60c417d *./oracle/oci-19-programmers-guide/binding-and-defining-in-oci.html
 63049ee502d7f92223a219dbb6d3cfa711263c00298863abe301d31fe496d206 *./oracle/oci-19-programmers-guide/data-types.html
@@ -98090,3 +98091,9 @@ db51d7e84fac5f80f3e4a904b1969e7e98eeba652efef00ad359f1764d1bbccf *./micro-focus/
 d641c8296a1ecd1e7a9e532c9d652282c44c2ab41e7eebee3dfbe9011eab50e1 *./micro-focus/enterprise-developer-2.3-ja/HRERRHSERRN6.html
 fd5a840ff8ef750a748c388d8a1fc40091ca4cbf55a26b2e6c9a779355114115 *./micro-focus/enterprise-developer-11.0-ja/HRERRHSERRHC.html
 edd11eaab28fa1a85bc54cf67171c8ed7abb6ae7c484966ad84ab0a377f25b55 *./micro-focus/enterprise-developer-11.0-ja/HRERRHSERRN6.html
+40d9d4e41ef69cd9218ae75c307293f7ab91fdf58d669325a17a2ca2e859694e *./micro-focus/vcedmessages-12.0-en/puk1742953141611.html
+2f84ebb6c5ca9e5db449e4a07c91f0e47f5d039075694a708e856b2db7cb0799 *./micro-focus/vcedmessages-12.0-en/ibt1742953177594.html
+1f1e4d5ad01a7d3a4c3f3c2a7f674bcefff6dfa08e0de41749178eddf3a7fda8 *./micro-focus/visual-cobol-11.0-ja/HRERRHSERR0Y.html
+d4ba866c0c9acaaabd84171d57ef17968e8fab6e96e901e3a4d34a5e6b489e02 *./micro-focus/visual-cobol-11.0-ja/HRERRHSERRDO.html
+1e6885d5f3326ba523185744ebaab1b574e87f55d6f4905e932237b803b82532 *./micro-focus/visual-cobol-11.0-ja/HRPPRHPREP0F.html
+5ddd15d0c60f8b3922edb4f709511f9beadba163b8265b8bb19ec0e03e0e1572 *./micro-focus/visual-cobol-11.0-ja/HRPPRHPREP0L.html

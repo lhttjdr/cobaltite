@@ -9316,20 +9316,36 @@ def relop =
     )
 end
 
+# A relational operator of characters has a space before and after it: "A space shall precede and
+# follow each reserved word of the relational operator" (ISO/IEC 1989:2002 8.7.5, p. 120 of the FCD);
+# [MF] Relational Operators HRLHLHPDF60A; [IBM] Enterprise COBOL 6.4 Language Reference, p. 273; the
+# other vendors have no relation character among the separators (pages at delimited of
+# CobolPreprocessing.kg). So C=1, C>=1 and (C)=1 are reported (T0480). [GnuCOBOL] cobc 3.2 takes
+# C=5, C>4, C= 5, C<>4, C>=5 and C NOT=4 (measured 2026-12-25).
+# A left parenthesis may come right before, as in the abbreviated condition A (= 'X' OR > 'Y') of
+# OS/VS COBOL (HRLHLHPDF60Q): the separator space may follow any separator (ISO/IEC 1989:2002 8.3.2,
+# rule 9).
+private def spaceBeforeRelation =
+    ( spaced
+    | afterLeftParenthesis
+    | %only(GC) %at %not spaced
+    )
+end
+
 # [MF] "THEN may be used instead of THAN" (HRLHLHPDF60A of Enterprise Developer 2.3 Update 2 and 11.0);
 # the compiler names it in message COBCH0676, "THEN used instead of THAN" (HRERRHSERRHC of 2.3 and 11.0).
 # [MF] OSVS: = TO, > THAN and < THAN (HRLHLHPDF60A), without a directive (HRLHLHNOTN).
-def greaterThanOp    = (GREATER [THAN | %only(MF FLAGVSC2 ICONOSVS ICONMF) THEN]  | '>' [%only(MF FLAGVSC2 ICONOSVS) THAN] )  end
-def lessThanOp       = (LESS [THAN | %only(MF FLAGVSC2 ICONOSVS ICONMF) THEN]     | '<' [%only(MF FLAGVSC2 ICONOSVS) THAN] )  end
-def equalToOp        = (EQUAL [TO]                   | '=' (%not (++ '=')) [%only(MF FLAGVSC2 ICONOSVS) TO] )  end
-def greaterOrEqualOp = %except(FLAGOSVS FLAGDOSVS ICONANS85) (GREATER [THAN] OR (EQUAL | %only(GC) EQUALS) [TO] | '>' ++ '=')  end
-def lessOrEqualOp    = %except(FLAGOSVS FLAGDOSVS ICONANS85) (LESS    [THAN] OR (EQUAL | %only(GC) EQUALS) [TO] | '<' ++ '=')  end 
+def greaterThanOp    = (GREATER [THAN | %only(MF FLAGVSC2 ICONOSVS ICONMF) THEN]  | spaceBeforeRelation '>' spaceAroundOperator [%only(MF FLAGVSC2 ICONOSVS) THAN] )  end
+def lessThanOp       = (LESS [THAN | %only(MF FLAGVSC2 ICONOSVS ICONMF) THEN]     | spaceBeforeRelation '<' spaceAroundOperator [%only(MF FLAGVSC2 ICONOSVS) THAN] )  end
+def equalToOp        = (EQUAL [TO]                   | spaceBeforeRelation '=' (%not (++ '=')) spaceAroundOperator [%only(MF FLAGVSC2 ICONOSVS) TO] )  end
+def greaterOrEqualOp = %except(FLAGOSVS FLAGDOSVS ICONANS85) (GREATER [THAN] OR (EQUAL | %only(GC) EQUALS) [TO] | spaceBeforeRelation ('>' ++ '=') spaceAroundOperator)  end
+def lessOrEqualOp    = %except(FLAGOSVS FLAGDOSVS ICONANS85) (LESS    [THAN] OR (EQUAL | %only(GC) EQUALS) [TO] | spaceBeforeRelation ('<' ++ '=') spaceAroundOperator)  end 
 
 # "UNEQUAL" is found in MicroFocus. 
 # - [MF - Relation Conditions]
 # [Fujitsu] "IS <>" came with V12: V12.2 draws it in the relation condition (6.3.3.1, p. 244), V11.1
 # (p. 244) and V11.0 do not.
-def unequalToOp      = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (%only(MF ILE ACU FUJITSU HITACHI) UNEQUAL [TO]                 | %except(ISO<2014 FUJITSU<12) '<' ++ '>')  end
+def unequalToOp      = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (%only(MF ILE ACU FUJITSU HITACHI) UNEQUAL [TO]                 | %except(ISO<2014 FUJITSU<12) spaceBeforeRelation ('<' ++ '>') spaceAroundOperator)  end
 
 # "EXCEEDS" and "EQUALS" are found in MicroFocus. 
 # - [MF - Relation Conditions]
@@ -9720,6 +9736,10 @@ def concatenatedLiteral = %except(IBM ILE TANDEM ACU ISO<2002 FLAGOSVS FLAGDOSVS
     # 'A' - 'B', X'41'-'B' and Z'A'-'B' (syntax errors), and 'A'-1, 'A'-ZERO and 'A'-N'B' ("only
     # literals with the same category can be concatenated"), as a concatenation expression is
     # refused when it is lowered with a number (measured 2026-12-25; T0462). No other dialect has it.
+    # cobc 3.2 also displays AB for 'A'-  'B', 'A'- X'42', NC'A'-N'B', DISPLAY'A'-'B' and
+    # VALUE'A'-'B', and ABCD for 'AB'-'C'- 'D', but refuses NX'41'-N'B' and X'41'- 'B' (measured
+    # 2026-12-25; T0480): the minus sign with more text after it on its line is no floating literal
+    # continuation indicator (separation.rs of cobaltite-core).
     ( spaced '&' spaced
     | %only(GC) '&'
     | %only(GC) minusAfterPlainQuote '-'
@@ -9741,8 +9761,14 @@ end
 # see any word as a valid figurativeConstant, which breaks parsing. Right now
 # we're doing a middle-ground where the ALL is not optional before a symbolic
 # character.
+# [GnuCOBOL] ALL takes no concatenation expression: cobc 3.2 reports MOVE ALL 'A' & 'B' TO B and
+# MOVE ALL'A'-'B' TO B as syntax errors (measured 2026-12-25; T0480).
 def figurativeConstant =
-    ( %except(STDNUC2) ALL ( literal | symbolicCharacter )
+    ( %except(STDNUC2) ALL
+      ( %except(GC) ((%at (literalValue concatenatedLiteral)) literal)
+      | literal
+      | symbolicCharacter
+      )
     | [%except(STDNUC2) ALL]
       ( zero 
       | space

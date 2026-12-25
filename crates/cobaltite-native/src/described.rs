@@ -261,7 +261,7 @@ impl Ctx {
             let p = &self.meta.programs[0];
             let elsewhere = p.cics.is_some() || description.as_ref().is_some_and(|d| d.ims.is_some());
             let by_value = |i: usize| p.by_value.get(i).copied().unwrap_or(false);
-            let made = given::gets_command_line(description.as_ref(), elsewhere, &p.name, &p.parameters, &by_value)
+            let made = given::gets_command_line(description.as_ref(), elsewhere, &p.name, &p.parameters, &by_value, &p.unspecified)
                 .and_then(|gets| gets.then(|| given::command_line_parameter(&p.name, &self.changed.line(&self.arguments))).transpose());
             match made {
                 Ok(parm) => self.parameters = parm.into_iter().collect(),

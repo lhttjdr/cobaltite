@@ -4,6 +4,7 @@ versions: 2.1-12.0
 # 2.1 to 2.3: lrpdfb07.gif, the same bytes as the image of 3.0
 image: 3.0 | lrpdfb07
 image: 4.0 | lrpdfb07
+# Enterprise Developer 5.0 (Eclipse book): the contents link the entry of READ to HRLHLHPDFB02, a page of RAISE, so that book draws no READ; its Visual Studio 2019 book (enterprise-developer-5.0-vs2019-ja) shows this picture with the bytes of Visual COBOL 5.0 (T0393, 2026-12-25).
 place: procedure
 template: {}.
 select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS LINE SEQUENTIAL.

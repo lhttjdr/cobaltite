@@ -2126,7 +2126,8 @@ impl<'a> Lowerer<'a> {
             // The table of the signs of COMP-2 in the Reference Manual of ACUCOBOL-GT 8.1.3
             // (5-70) leaves out -Dcv, so it is not known which SIGN"VAX" gives them.
             Usage::Decimal if self.signs(Repr::Decimal).decimal(false).is_none() => {
-                return no("has USAGE COMP-2 with COMP2\"DECIMAL\" and SIGN\"VAX\", whose signs no manual tells".into());
+                let place = "has USAGE COMP-2 with COMP2\"DECIMAL\" and SIGN\"VAX\", whose signs no manual tells";
+                return no(crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UAR003", &self.program.settings.rules.unspecified), place));
             }
             Usage::Decimal => Repr::Decimal,
             Usage::Binary if self.rules.cuts_binaries => Repr::Binary,

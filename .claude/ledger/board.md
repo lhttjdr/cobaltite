@@ -1,4 +1,4 @@
-# Board (updated 2026-12-25 11:18)
+# Board (updated 2026-12-25 12:27)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,14 +8,28 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 248/248 merged, 0 active, 0 blocked | 100% of 377.6 h | 143.9 | 0.0 h | see 进度 | 0 without estimate |
-| Medium priority | 85/124 merged, 3 active, 3 blocked | 58% of 210.0 h | 49.6 | 88.2 h | see 进度 | 6 without estimate |
-| Low priority | 18/75 merged, 0 active, 8 blocked | 25% of 95.4 h | 7.7 | 72.0 h | see 进度 | 29 without estimate |
+| High priority | 249/263 merged, 7 active, 0 blocked | 96% of 409.1 h | 148.8 | 17.0 h | see 进度 | 0 without estimate |
+| Medium priority | 91/132 merged, 4 active, 2 blocked | 59% of 218.0 h | 52.1 | 90.3 h | see 进度 | 6 without estimate |
+| Low priority | 18/73 merged, 0 active, 7 blocked | 25% of 94.1 h | 7.6 | 70.9 h | see 进度 | 29 without estimate |
 
 ## Tasks
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
+| [T0144](tasks/T0144-openesql-odbc-run.md) | OpenESQL: run EXEC SQL through ODBC (CONNECT forms, SQLSTATE to SQLCODE, binding, kind) | procobol-engineer | high | running | 80% | T0131 |
+| [T0445](tasks/T0445-procobol-varchar-length-byte-order.md) | Pro*COBOL: byte order of the length fields of EXEC SQL VAR ... IS VARCHAR, VARRAW, LONG VARCHAR, LONG VARRAW | procobol-engineer | high | running | 100% | T0380 |
+| [T0484](tasks/T0484-mf-basis-implement.md) | MF BASIS in preprocessing (T0464-a2) | grammar-engineer | high | running | 0% | T0483, T0480 |
+| [T0243](tasks/T0243-mf-3-2-file-name-mapping.md) | MF 3.2 file-name mapping: MappingVersion::of(\"3.2\") falls back to Object COBOL 4.1's mapping | runtime-engineer | high | review | 100% | T0240 |
+| [T0463](tasks/T0463-mf-lowering-refusals.md) | MF syntax: refusals at lowering (BINARY(n), level 78 NEXT/START OF/LENGTH OF, COPY PREFIXING ADDRESS); ELSE/WHEN OTHER without statements; THEN for THAN | grammar-engineer | high | review | 75% | claims: crates/cobaltite-ir (lowering refusals listed; not operands.rs until T0480 merges), grammar for ELSE/WHEN OTHER/THEN-THAN, tests, docs |
+| [T0486](tasks/T0486-mf-ed21-images-marks.md) | Fetch 19 missing English ED 2.1 images; drop MF<16..18 marks they disprove (T0464-d) | grammar-engineer | high | ready-to-merge | 100% | commits: 010047024 776513d2b |
+| [T0495](tasks/T0495-mf23-file-mapping-check.md) | MF 2.3 (levels 16-18) file-name mapping checked against the VC 2.3 U2 ja pages (dd_ only, ';' path lists on UNIX?) | manual-researcher | high | ready-to-merge | 100% | claims: research first (task Result, docs/evidence); code later in crates/cobaltite-runtime/src/files.rs after T0243 |
+| [T0473](tasks/T0473-sqlerrd1.md) | Pro*COBOL: SQLERRD(1) open item | procobol-engineer | high | planned | 30% | T0445 (same description/ir sql files) |
+| [T0485](tasks/T0485-mf-syntax-refused-3-8-16.md) | MF syntax refused at 3.0-8.0 and level 16, in Cobol.kg (T0464-c) | grammar-engineer | high | planned | 0% | T0463 |
+| [T0498](tasks/T0498-openesql-part2-split.md) | OpenESQL part 2: split the rest into tasks | pm | high | planned | 0% | T0144 |
+| [T0499](tasks/T0499-mf-file-mapping-23-code.md) | MF file-name mapping fixes from T0495 (path lists, COBCONFIG_, COBDATA, $x), Rust and Java | runtime-engineer | high | planned | 0% | T0243 |
+| [T0500](tasks/T0500-ansi-dynamic-length-byte-order.md) | ANSI dynamic SQL DATA length field in machine byte order (TYPE 9/15/94/95); SQLADR COMP refusal as USQ053 | procobol-engineer | high | planned | 0% | T0445 |
+| [T0501](tasks/T0501-raw-fetch-into-varraw.md) | RAW column fetched into VAR RAW/VARRAW host variable gives hex text, not bytes (real database) | procobol-engineer | high | planned | 0% | T0445 |
+| [T0503](tasks/T0503-mf32-cobconfig-tuners.md) | MF 3.2 cobconfig: its own tuner list (Vol 2 ch 26) instead of 11.0's | runtime-engineer | high | planned | 0% | T0243 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0023](tasks/done/T0023-calls-null-argument.md) | CALL ... USING NULL without BY VALUE: which dialects, what is passed | procobol-engineer | high | merged | 100% |  |
@@ -85,7 +99,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-25 11:18)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-25 12:27)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -268,14 +282,16 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0437](tasks/done/T0437-manuals-found-tables.md) | Version tables and notes for the manuals T0435 found | docs-writer | high | merged | 100% | batch 248 |
 | [T0443](tasks/done/T0443-nchar-item-length.md) | MF: FUNCTION LENGTH of an NCHAR item and of NCHAR/DBCS literals at level <=15 - characters, bytes or refuse | manual-researcher | high | merged | 100% |  |
 | [T0446](tasks/done/T0446-lint-sql-group.md) | Lint rule of group SQL (SQL0nn, lint.sql.<name>, source Oracle) from todo Pro*COBOL item 41 | procobol-engineer | high | merged | 100% |  |
+| [T0483](tasks/done/T0483-mf-basis-research.md) | MF BASIS: research what the manuals define (T0464-a1) | manual-researcher | high | merged | 100% | claims: docs/evidence, task Result |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
-| [T0361](tasks/T0361-ub-arith-display.md) | UB module: arithmetic and DISPLAY (UAR, UDI) | runtime-engineer | medium | running | 0% | T0359 |
-| [T0393](tasks/T0393-mf-ja-30-50-diagram-claims.md) | MF diagrams: 3.0-5.0 claims that do not hold (about 45 rows) | grammar-engineer | medium | running | 0% | T0386 merged; after T0392 (same files) |
-| [T0455](tasks/T0455-plsql-char-bytes-charsets.md) | Pro*COBOL todo 45: PL/SQL interpreter counts CHAR bytes in AL32UTF8 only; other database charsets | procobol-engineer | medium | running | 0% | claims: crates/cobaltite-plsql (interpreter CHAR byte counting), its tests, docs using/input PL/SQL en/zh/ja |
+| [T0464](tasks/done/T0464-mf-grammar-strict-gaps.md) | MF grammar gaps vs diagrams 3.0-8.0, BASIS, strict-mode gaps 3.0-12.0, ED 2.1-2.3 sub-items, SE 4.0 SP1 / OO COBOL 4.1 diagrams (split before dispatch) | grammar-engineer | high | dropped | 0% | claims: |
+| [T0455](tasks/T0455-plsql-char-bytes-charsets.md) | Pro*COBOL todo 45: PL/SQL interpreter counts CHAR bytes in AL32UTF8 only; other database charsets | procobol-engineer | medium | running | 100% | claims: crates/cobaltite-plsql (interpreter CHAR byte counting), its tests, docs using/input PL/SQL en/zh/ja |
+| [T0481](tasks/T0481-lob-copy-amount-zero.md) | LOB COPY with amount 0: DBMS_LOB.COPY likely ORA-21560; mock copies nothing | procobol-engineer | medium | running | 0% | T0471 |
+| [T0482](tasks/T0482-mf-entry-901-coverage.md) | MF diagrams: HRLHLHPDF901IMG names 3.0-12.0 (ENTRY format 1 mnemonic-name), coverage/strict numbers | grammar-engineer | medium | running | 0% | T0480, T0393 |
+| [T0496](tasks/T0496-ub-inventory-gap-directives.md) | UB inventory gap: 'no page tells' directive refusals still plain Refused (PERFORMTYPE MVS, DBCS, OOCTRL -F/+G, DBSPACE after MIXED, PREXML, SYMBSTART, NUMPROC, SIGNFIXUP) | runtime-engineer | medium | running | 0% | T0361 |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
 | [T0038](tasks/T0038-mf-functions-13-15.md) | MF intrinsic functions of levels 13 to 15 | manual-researcher | medium | blocked | 0% |  |
-| [T0144](tasks/T0144-openesql-odbc-run.md) | OpenESQL: run EXEC SQL through ODBC (CONNECT forms, SQLSTATE to SQLCODE, binding, kind) | procobol-engineer | medium | blocked | 80% | T0131 |
 | [T0007](tasks/T0007-java-plsql-blocks.md) | Java: run the PL/SQL interpreter blocks (last NOT_YET of item 39) | java-engineer | medium | planned | 0% |  |
 | [T0018](tasks/T0018-diagrams-other-dialects.md) | Syntax diagrams as specs: IBM, Fujitsu, Hitachi, RM | grammar-engineer | medium | planned | 0% |  |
 | [T0031](tasks/T0031-docs-translations.md) | Bring zh and ja docs up to the English | docs-writer | medium | planned | 0% | T0001 |
@@ -299,16 +315,18 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0396](tasks/T0396-mf-directives-rest-text.md) | MF directives: read text changes of the remaining cited pages (4.0->5.0, 5.0->6.0) | manual-researcher | medium | planned | 0% | T0395 |
 | [T0441](tasks/T0441-mf-ne-wire-diagrams.md) | Wire NE3.0 (MF:11) and NE4.0 (MF:12) into diagrams.rs VERSIONS and close the level 11/12 grammar gaps (split c of T0438) | grammar-engineer | medium | planned | 0% | T0438, T0440 |
 | [T0444](tasks/T0444-ub-sql-rest-2.md) | UB SQL follow-up 2: USQ012/014/015/048/050 and inventory siblings (rest of former T0380 scope) | procobol-engineer | medium | planned | 0% | T0380 |
-| [T0445](tasks/T0445-procobol-varchar-length-byte-order.md) | Pro*COBOL: byte order of the length fields of EXEC SQL VAR ... IS VARCHAR, VARRAW, LONG VARCHAR, LONG VARRAW | procobol-engineer | medium | planned | 0% | T0380 |
 | [T0461](tasks/T0461-java-input-programs.md) | Java: --input programs (CM, DB205A), description read without EXEC SQL, STOP literal in separate translation, NC214M, EXTFH | java-engineer | medium | planned | 0% | claims: |
-| [T0463](tasks/T0463-mf-lowering-refusals.md) | MF syntax: refusals at lowering (BINARY(n), level 78 NEXT/START OF/LENGTH OF, COPY PREFIXING ADDRESS); ELSE/WHEN OTHER without statements; THEN for THAN | grammar-engineer | medium | planned | 0% | claims: |
-| [T0464](tasks/T0464-mf-grammar-strict-gaps.md) | MF grammar gaps vs diagrams 3.0-8.0, BASIS, strict-mode gaps 3.0-12.0, ED 2.1-2.3 sub-items, SE 4.0 SP1 / OO COBOL 4.1 diagrams (split before dispatch) | grammar-engineer | medium | planned | 0% | claims: |
-| [T0471](tasks/T0471-lob-mock-differences.md) | LOB mock vs Oracle: FILECLOSEALL with no open file (ORA-22289) and LOADFROMFILE 0 on an opened BFILE (ORA-21560) | procobol-engineer | medium | waiting-for-box | 60% | T0380 |
-| [T0473](tasks/T0473-sqlerrd1.md) | Pro*COBOL: SQLERRD(1) open item | procobol-engineer | medium | planned | 0% | claims: |
-| [T0477](tasks/T0477-invoked-elsewhere-check.md) | MF check: INVOKED in an ordinary program, an IS PROTOTYPE prototype, or a method of a non-external class | grammar-engineer | medium | waiting-for-box | 60% | T0476 |
-| [T0479](tasks/T0479-java-assign-unplaced.md) | Java: an ASSIGN file the description does not place is opened by name (run/compiled refuse); Java refuses a description with [files] | java-engineer | medium | waiting-for-box | 70% | claims: crates/cobaltite-java (file open, description files), its tests |
-| [T0480](tasks/T0480-gc-literal-separator-rest.md) | GC literal separators rest: 'A'- 'B', C- 2, 'A' & ZERO / 'A'-ZERO accepted, strict C=1 | grammar-engineer | medium | waiting-for-box | 75% | T0462 |
-| [T0481](tasks/T0481-lob-copy-amount-zero.md) | LOB COPY with amount 0: DBMS_LOB.COPY likely ORA-21560; mock copies nothing | procobol-engineer | medium | planned | 0% | T0471 |
+| [T0478](tasks/T0478-iso2022-column-split.md) | ISO-2022-JP: a character split across columns 72/73 gives the wrong message (character_starts_with ignores escape sequences) | runtime-engineer | medium | planned | 0% | T0456 |
+| [T0487](tasks/T0487-mf-strict-16-18.md) | MF strict gaps at levels 16-18 (T0464-e) | grammar-engineer | medium | planned | 0% | T0485, T0486 |
+| [T0488](tasks/T0488-mf-2x-out-of-partial.md) | MF diagrams: take 2.x out of partial (T0464-f) | grammar-engineer | medium | planned | 0% | T0487 |
+| [T0489](tasks/T0489-mf-strict-19-22-native.md) | MF strict gaps at 19-22, native statements (T0464-g) | grammar-engineer | medium | planned | 0% | T0488 |
+| [T0490](tasks/T0490-mf-strict-19-22-managed.md) | MF strict gaps at 19-22, managed syntax (T0464-h) | grammar-engineer | medium | planned | 0% | T0489 |
+| [T0491](tasks/T0491-mf-se40sp1-gif-census.md) | Server Express 4.0 SP1 GIF byte census (T0464-i) | manual-researcher | medium | planned | 0% | claims: tools/mf-manuals, reference/micro-focus SE 4.0 SP1 |
+| [T0492](tasks/T0492-ub-strict-mode-policy.md) | UB: UDI002, grammar strict mode under the unspecified policy | grammar-engineer | medium | planned | 0% | T0361 |
+| [T0493](tasks/T0493-ub-runtime-tuners.md) | UB: UDI053-058 run-time tuners (configuration.rs, COBCONFIG in Java) | runtime-engineer | medium | planned | 0% | T0361 |
+| [T0494](tasks/T0494-ub-runtime-undefined-results.md) | UB: UAR009-011 run-time undefined results under the policy (Rust, Java, native) | runtime-engineer | medium | planned | 0% | T0361 |
+| [T0497](tasks/T0497-plsql-lpad-display-length.md) | PL/SQL interpreter: LPAD/RPAD count characters, SQL LR says n is the display length (CJK) | procobol-engineer | medium | planned | 0% | T0455 |
+| [T0502](tasks/T0502-java-mf32-file-mapping.md) | Java: MF 3.2 file-name mapping (now refused at translation) | java-engineer | medium | planned | 0% | T0243 |
 | [T0013](tasks/done/T0013-ibm-6-5.md) | Enterprise COBOL 6.5 manuals | manual-researcher | medium | merged | 100% |  |
 | [T0017](tasks/done/T0017-fujitsu-literal-separator.md) | Separator required between a literal and the next word (.5E) | grammar-engineer | medium | merged | 100% |  |
 | [T0027](tasks/done/T0027-mfunit-extras.md) | MF Unit Testing Framework: reports of failed cases, metadata, data-driven, coverage | runtime-engineer | medium | merged | 100% |  |
@@ -366,6 +384,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0330](tasks/done/T0330-mf-window-colours.md) | MF/ACU window colours in the interpreter (defaults for later statements, REVERSED) | runtime-engineer | medium | merged | 100% | T0034 |
 | [T0347](tasks/done/T0347-dynamic-length-pic-x.md) | DYNAMIC LENGTH on PIC X: check whether it is silently ignored; refuse or execute | runtime-engineer | medium | merged | 100% |  |
 | [T0360](tasks/done/T0360-ub-run-rules.md) | UB module: run-time rules: drop SELDOM_NEEDED, accessors ask the resolver; the 14 open/assumed rules | runtime-engineer | medium | merged | 100% | T0359, T0040 |
+| [T0361](tasks/done/T0361-ub-arith-display.md) | UB module: arithmetic and DISPLAY (UAR, UDI) | runtime-engineer | medium | merged | 100% | T0359 |
 | [T0362](tasks/done/T0362-ub-sql.md) | UB module: EXEC SQL (USQ), measured on Oracle Free where possible | procobol-engineer | medium | merged | 100% | T0359 |
 | [T0363](tasks/done/T0363-ub-objects.md) | UB module: OO runtime (UOO) | runtime-engineer | medium | merged | 100% | T0359 |
 | [T0364](tasks/done/T0364-ub-xml-json.md) | UB module: XML/JSON (UXJ) | runtime-engineer | medium | merged | 100% | T0359 |
@@ -374,6 +393,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0372](tasks/done/T0372-java-mixed-files.md) | Java: translate files with different dialects, rules or encodings together (per-class runtime settings) | java-engineer | medium | merged | 85% | T0029 |
 | [T0380](tasks/done/T0380-ub-sql-rest.md) | UB SQL follow-up: measure USQ006/007/008 on Oracle Free | procobol-engineer | medium | merged | 100% | T0362 |
 | [T0391](tasks/done/T0391-plsql-interp-charf-bytes.md) | PL/SQL interpreter: model CHARF host binds in blocks as CHAR(item bytes), like T0387 | procobol-engineer | medium | merged | 85% | T0387 |
+| [T0393](tasks/done/T0393-mf-ja-30-50-diagram-claims.md) | MF diagrams: 3.0-5.0 claims that do not hold (about 45 rows) | grammar-engineer | medium | merged | 100% | T0386 merged; after T0392 (same files) |
 | [T0403](tasks/done/T0403-mf-dbspace-by-position.md) | MF: DBSPACE in a later $SET takes effect from that point (HHBUCHCOMP08), per statement | runtime-engineer | medium | merged | 90% | T0398 merged |
 | [T0420](tasks/done/T0420-mf-pre16-dialect-lists.md) | MF levels below 16: DIALECT\"MF\"/\"ANS85\" sets per product (SE 4.0 SP2 cyadir etc.) | manual-researcher | medium | merged | 100% | T0401 |
 | [T0422](tasks/done/T0422-paren-numeric-vs-alnum.md) | (N) compared with an alphanumeric item: refusal cites no page; GC accepts | manual-researcher | medium | merged | 100% | T0418 |
@@ -393,7 +413,11 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0454](tasks/done/T0454-decode-shown-java.md) | Pro*COBOL todo 44: decode_shown (Rust) vs decode (Java) shown text kept equal | java-engineer | medium | merged | 100% | updated: 2026-12-25 10:02 |
 | [T0456](tasks/done/T0456-cobsql-unsaved-text.md) | COBSQL: LSP/GUI take P(cobsql) from the editor text, not the saved file (test cobsql_of_unsaved_text) | runtime-engineer | medium | merged | 100% | commits: 848465a39, 08247a4b9, a65d83ae5 |
 | [T0462](tasks/done/T0462-literal-separators-rest.md) | Separators of literals: the 4 remaining items | grammar-engineer | medium | merged | 100% | commits: aaa581dad |
+| [T0471](tasks/done/T0471-lob-mock-differences.md) | LOB mock vs Oracle: FILECLOSEALL with no open file (ORA-22289) and LOADFROMFILE 0 on an opened BFILE (ORA-21560) | procobol-engineer | medium | merged | 100% | T0380 |
 | [T0476](tasks/done/T0476-invoked-as-point.md) | MF: INVOKED AS in a call prototype as a registered unspecified point (default refuse, unguaranteed warns) | grammar-engineer | medium | merged | 100% | T0450 |
+| [T0477](tasks/done/T0477-invoked-elsewhere-check.md) | MF check: INVOKED in an ordinary program, an IS PROTOTYPE prototype, or a method of a non-external class | grammar-engineer | medium | merged | 100% | T0476 |
+| [T0479](tasks/done/T0479-java-assign-unplaced.md) | Java: an ASSIGN file the description does not place is opened by name (run/compiled refuse); Java refuses a description with [files] | java-engineer | medium | merged | 100% | claims: crates/cobaltite-java (file open, description files), its tests |
+| [T0480](tasks/done/T0480-gc-literal-separator-rest.md) | GC literal separators rest: 'A'- 'B', C- 2, 'A' & ZERO / 'A'-ZERO accepted, strict C=1 | grammar-engineer | medium | merged | 100% | T0462 |
 | [T0005](tasks/done/T0005-c6-memory-real-size.md) | C6: measure parser memory on a program of real size | grammar-engineer | medium | dropped | 0% |  |
 | [T0065](tasks/done/T0065-ibm-mq.md) | IBM MQ: execute MQI calls | manual-researcher | medium | dropped | 0% |  |
 | [T0115](tasks/done/T0115-mq-mock.md) | MQ step 2: [mq] mode \"mock\": MQI calls answered by the description | runtime-engineer | medium | dropped | 0% | T0114 |
@@ -406,7 +430,6 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0020](tasks/T0020-gc-32bit-layouts.md) | GnuCOBOL record layouts on 32-bit | runtime-engineer | low | blocked | 0% |  |
 | [T0025](tasks/T0025-gui-run-verification.md) | Desktop application: bundle, macOS, options in the window, screens | ec2-runner | low | blocked | 0% |  |
 | [T0039](tasks/T0039-functions-hitachi-iso.md) | Intrinsic functions of Hitachi COBOL2002 and ISO 2023/1985/2002/2014 | manual-researcher | low | blocked | 0% |  |
-| [T0243](tasks/T0243-mf-3-2-file-name-mapping.md) | MF 3.2 file-name mapping: MappingVersion::of(\"3.2\") falls back to Object COBOL 4.1's mapping | manual-researcher | low | blocked | 40% | T0240 |
 | [T0008](tasks/T0008-plsql-lower-priority.md) | PL/SQL interpreter: remaining lower-priority gaps (item 40) | procobol-engineer | low | planned | 58% | T0007 |
 | [T0012](tasks/T0012-gnucobol-unreserved-words.md) | GnuCOBOL: unreserved DISPLAY/ACCEPT words beyond 23 statements | grammar-engineer | low | planned | 0% |  |
 | [T0014](tasks/T0014-rm-versions-marks.md) | RM/COBOL: mark the diagrams by version (7.5 to 11) | grammar-engineer | low | planned | 0% |  |
@@ -455,7 +478,6 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0472](tasks/T0472-mq-structure-versions.md) | MQ: MQCNO versions 2-5, MQOD and MQPMO later versions | runtime-engineer | low | planned | 0% | claims: |
 | [T0474](tasks/T0474-gc-testsuite-data.md) | GnuCOBOL test suite data: the first two open bullets | runtime-engineer | low | planned | 0% | claims: |
 | [T0475](tasks/T0475-plsql-q-quote.md) | PL/SQL interpreter: q'...' quoted literals (now not_yet at plsql parser.rs:1663) | procobol-engineer | low | planned | 0% | claims: |
-| [T0478](tasks/T0478-iso2022-column-split.md) | ISO-2022-JP: a character split across columns 72/73 gives the wrong message (character_starts_with ignores escape sequences) | runtime-engineer | low | planned | 0% | T0456 |
 | [T0002](tasks/done/T0002-analyze-format-fragments.md) | analyze: try the programs that tests build with format! | runtime-engineer | low | merged | 100% |  |
 | [T0024](tasks/done/T0024-calls-hitachi-channel.md) | Calls: Hitachi CALL constants research (25.4.5); implementation in T0339, ASSIGN CHANNEL in T0340 | manual-researcher | low | merged | 100% |  |
 | [T0042](tasks/done/T0042-national-other-dialects.md) | National, DBCS and PIC U items for dialects other than IBM/GC/MF | manual-researcher | low | merged | 100% |  |

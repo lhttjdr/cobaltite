@@ -80,6 +80,8 @@
 //!   which Oracle reads it as and Java's `decode` too (T0454), so AMOUNT 1 writes A and AMOUNT 2 is
 //!   refused as more than the buffer has (Pro*COBOL Programmer's Guide 10.2, 13-17). Java refuses the
 //!   WRITE, as the driver takes a CLOB only as characters, in which X'4182' would not go as it is.
+//! - LOB WRITE of X'822041' with AMOUNT 2 (`lobwrite-822041`): two characters, U+FFFD A, so all three bytes go,
+//!   and the database gives ORA-22921 and stores nothing (measured, T0471); Java refuses the WRITE.
 //!
 //! The database is that of COBALTITE_ORACLE_JA16SJIS, such as `//localhost:1522/FREEPDB1`, with
 //! the user COBALTITE and the password COBALTITE, as `COBALTITE_ORACLE_CHARSET=JA16SJIS
@@ -103,7 +105,7 @@ const PROGRAMS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/oracle-sjis")
 const NLS_LANG: &str = "JAPANESE_JAPAN.JA16SJIS";
 
 /// How many programs `tests/oracle-sjis` has.
-const PROGRAM_COUNT: usize = 69;
+const PROGRAM_COUNT: usize = 70;
 
 /// The programs which Java does not do yet, with why. None: the conversion of the server to
 /// UTF-8, which the thin driver gets (Database Globalization Support Guide 19, Table 7-6,

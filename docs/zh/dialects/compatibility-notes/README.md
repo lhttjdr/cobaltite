@@ -213,6 +213,11 @@ cobc 3.2，2026-12-23 用 `-std=default`、`mf`、`ibm`、`cobol85` 和 `acu` �
 | `DISPLAY 'A'- 'B'`、`"A"-'B'`、`'A'-X'42'`、`'A'-'B'-'C'`、`'A'-'B'&'C'`、`'A'&'B'-'C'`、`'A'-QUOTE` | 接受：AB、AB、AB、ABC、ABC、ABC 和 A" |
 | `DISPLAY 'A' -'B'`、`'A' - 'B'`、`X'41'-'B'`、`Z'A'-'B'`；`'A'-ZERO`、`'A'-N'B'` | 拒绝：语法错误；“only literals with the same category can be concatenated” |
 | `COMPUTE A = C*2`、`C/2`、`C**2`、`C*C`、`C +C`、`C *C`、`C* 2`、`C+ 2`、`C- 2`、`C -C`、`(C)*2`、`(C)+C` | 接受 |
+| `DISPLAY 'A'-  'B'`、`'A'- X'42'`、`NC'A'-N'B'`、`'AB'-'C'- 'D'`、`DISPLAY'A'-'B'`、`VALUE'A'-'B'`、`'A'- *> c` 加下一行的 `'B'`（2026-12-25） | 接受：AB、AB、AB、ABCD、AB、AB 和 AB |
+| `DISPLAY NX'41'-N'B'`、`X'41'- 'B'`；`MOVE ALL'A'-'B' TO B`、`MOVE ALL 'A' & 'B' TO B`（2026-12-25） | 拒绝：“unexpected -”；“unexpected &” |
+| `DISPLAY 'A' & ZERO`、`'A'&ZERO`、`'A'-ZEROS`、`'A' & ZEROES`、`ZERO & 'A'`；`'A' & SPACE`、`'A' & QUOTE`、`'A' & HIGH-VALUE`（2026-12-25） | 拒绝：“only literals with the same category can be concatenated”；接受 |
+| `COMPUTE A = C-  C`、`(C- 2) * 3`、`A1- 2`、`MOVE 1 TO E(C- 1)`；`DISPLAY C- 2`（2026-12-25） | 接受；拒绝：“unexpected -” |
+| `IF C=5`、`C>4`、`C= 5`、`C<>4`、`C>=5`、`C NOT=4`（2026-12-25） | 接受 |
 | `MOVE 'Q' TO E(C+1)`、`E(C +1)`、`E(C+C+1)`，E 为一维 | 拒绝：“'E' requires one subscript” |
 | `MOVE 'Q' TO E(C+ 1)`、`E(C + 1)`、`E(C+C)`；`E2(C+1)`，E2 为二维 | 接受；`E2(C, 1)` |
 | 对内容为 `ADD V TO A` 的副本 `COPY ... REPLACING V BY 1,5`、`BY 1.5`、`BY ,5`，有 DECIMAL-POINT IS COMMA | 作为文本接受：1,50；拒绝，因为 `ADD 1.5` 被拒绝；0,50 |
@@ -232,20 +237,39 @@ COPY 语句中常量的小数点是句点，有 DECIMAL-POINT IS COMMA 时也一
 
 - 因此在 `GC` 中 `DISPLAY 'A'-'B'` 显示 AB，`'A'-'B'-'C'` 显示 ABC；`DISPLAY 'A'-1` 在程序降级时被拒绝，与含数字的连接表达式一样，而以前 `GC` 把它当作两个常量接受。
 - `'A' -'B'`、`X'41'-'B'` 和 `Z'A'-'B'` 被拒绝，与 cobc 相同（见上表）。
-- 未解决：`'A'- 'B'`，cobc 显示 AB。解析器把减号及其后的空格读成浮动常量续行标志（ISO/IEC 1989:2002 6.1.2 和 6.2.4），它结束该行（[todo](../../../todo.md#separators-of-literals)）。
-- 测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `a_minus_sign_after_a_closing_quote_concatenates_for_gnucobol`，`crates/cobaltite-interp/tests/programs.rs` 中的 `a_minus_sign_after_a_closing_quote_concatenates`，以及 `crates/cobaltite-java/tests/gnucobol.rs` 中的 `a_minus_sign_after_a_closing_quote`（Java 结果相同）。
+- `'A'- 'B'` 也显示 AB，与 cobc 相同（T0480）。闭引号之后紧跟的减号只有在行尾时才是浮动常量续行标志：该行在那里“terminates within”常量，且续行标志之后不得有行内注释（ISO/IEC 1989:2002 6.2.4 和 6.1.2.1 语法规则 2b）。以前无论在哪里，减号及其后的空格都被当作续行标志，该行其余部分丢失。
+- 紧挨开引号之前的单词（如 `VALUE'A'-'B'` 和 `DISPLAY'A'-'B'` 中）不是前缀；`NC` 与 `N` 一样是国家字符前缀。其他前缀（如 `X` 和 `NX`）之后的减号被拒绝，与 cobc 相同。
+- 在 `GC` 中 `ALL` 不接受连接表达式：严格模式报告 `MOVE ALL'A'-'B' TO B` 和 `MOVE ALL 'A' & 'B' TO B`，cobc 拒绝它们。
+- 测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `a_minus_sign_after_a_closing_quote_concatenates_for_gnucobol`，`crates/cobaltite-interp/tests/programs.rs` 中的 `a_minus_sign_after_a_closing_quote_concatenates` 和 `a_minus_sign_with_a_space_after_it_and_zero_in_a_concatenation_for_gnucobol`，以及 `crates/cobaltite-java/tests/gnucobol.rs` 中的 `a_minus_sign_after_a_closing_quote`（Java 结果相同）；`crates/cobaltite-core/src/sources/separation.rs` 中的 `separation`。
+
+`GC` 在程序降级时拒绝连接表达式中的 ZERO、ZEROS 和 ZEROES，与 cobc 3.2 相同（“only literals with the same category can be concatenated”；T0480）。
+
+- 因此 `'A' & ZERO`、`'A'-ZERO` 和 `ZERO & 'A'` 被拒绝；SPACE、QUOTE 和 HIGH-VALUE 被接受，与 cobc 相同（见上表）。
+- Micro Focus 把 ZERO 当作与其他操作数同类的一个字符（HRLHLHCLANU014F006）：`DISPLAY ZERO & ZERO` 显示 00。
+- 测试：`crates/cobaltite-interp/tests/programs.rs` 中的 `a_minus_sign_with_a_space_after_it_and_zero_in_a_concatenation_for_gnucobol`，以及 `crates/cobaltite-java/tests/gnucobol.rs` 中的 `a_minus_sign_with_a_space_after_it_and_zero_in_a_concatenation`（Java 结果相同，含 `'A'- 'B'`、`C- 2` 和 `C=5`）。
 
 二元算术运算符前后都有空格，不论其旁边是什么；相对下标的运算符也一样（T0462）。严格模式在除 `GC` 外的所有方言中报告 `C+C`、`C+ 2`、`C +C`、`C*2`、`(C)*2` 和 `E(C+ 1)`。
 
 - ISO/IEC 1989:2002 8.7.1（p. 120）：运算符“shall be preceded by a space and followed by a space except that no space is required between a left parenthesis and a unary operator or between a unary operator and a left parenthesis”；Micro Focus HRLHLPDF603S001；IBM Enterprise COBOL 6.4 Language Reference p. 267，相对下标见 p. 74：“The operators + and - must be preceded and followed by a space”；其他厂商的页见上文“符号后紧跟数字”一段。
-- cobc 3.2 全部接受（见上表），所以 `GC` 接受它们。未解决：`GC` 拒绝 `C- 2`，因为解析器在那里读出单词 `C-`（[todo](../../../todo.md#separators-of-literals)）。
+- cobc 3.2 全部接受（见上表），所以 `GC` 接受它们。
+- `C- 2` 是 `C` 减 2，与 cobc 的读法相同，其他方言的严格模式报告它（T0480）。单词不以连字符结尾（ISO/IEC 1989:2002 8.3.1.1），所以单词末尾其后有空格的连字符是分隔符。在行尾也是如此：`C-` 加下一行的 `2` 是减法，与 cobc 相同。固定格式中在连字符后断开、于续行继续的单词（如 `CONT-` 加续行上的 `INUED`）仍是一个单词 `CONT-INUED`：解析器跨续行把单词的各部分连同连字符拼起来。以前解析器把 `C-` 读成一个单词，然后拒绝它。
+- 两边都没有空格的 `E(C+1)` 在除 `GC` 外的所有方言中被报告（T0480，来自 T0462 的审查）。
 - 测试：`an_arithmetic_operator_has_a_space_before_and_after_it`。
+
+由字符构成的关系运算符前后都有空格，严格模式在除 `GC` 外的所有方言中报告 `C=1`、`C= 1`、`C =1`、`C>=1`、`C NOT=1` 和 `(C)=1`（T0480）。
+
+- ISO/IEC 1989:2002 8.7.5（p. 120）：“A space shall precede and follow each reserved word of the relational operator”，其中 `>`、`<`、`=`、`>=` 和 `<=` 是保留字（8.3.1.1.3.1）；Micro Focus HRLHLHPDF60A；IBM Enterprise COBOL 6.4 Language Reference p. 273：“Each relational operator must be preceded and followed by a space”。对其他厂商，关系字符不是分隔符（页见上文“符号后紧跟数字”一段）。
+- `1=C` 和 `'A'=B` 以前就被报告（T0316）；运算符前是名字或右括号时以前不报告。
+- 紧挨在它之前可以是左括号，如 OS/VS COBOL 的 `IF A (= 'X' OR > 'Y')`（HRLHLHPDF60Q），因为分隔符之后的空格可有可无（ISO/IEC 1989:2002 8.3.2 规则 9）；测试 `micro_focus_has_these_with_the_words_of_ibm`。
+- cobc 3.2 全部接受（见上表），所以 `GC` 接受它们。
+- 测试：`a_relational_operator_has_a_space_before_and_after_it`。
 
 对 `GC`，紧跟在名字之后的符号加数字开始一个常量，所以 `E(C+1)` 有 `C` 和 `+1` 两个下标，与 cobc 3.2 的读法相同（T0462）。
 
 - 由方言决定，命令行和后端都按方言解析：一维表因此被拒绝（“E needs 1 subscripts, not 2”），二维表的 `E2(C+1)` 即 `E2(C, 1)`。`E(C+ 1)` 在那里是相对下标，与 cobc 相同。
 - 其他方言以及不指定方言的解析把它当作相对下标，严格模式报告缺少的空格。
 - 测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `a_sign_with_digits_after_a_name_is_a_subscript_for_gnucobol` 和 `crates/cobaltite-interp/tests/programs.rs` 中的 `a_sign_with_digits_after_a_name_is_another_subscript_for_gnucobol`。
+- Java 中尚未核对：Java 交叉核对不指定方言地解析源程序（`crates/cobaltite-java/tests/common/mod.rs`），所以那里 `E(C+1)` 是相对下标，而不是 `GC` 的两个下标。翻译与解释器从同一个降级后的程序出发，所以缺的只是测试框架。
 
 ## 注 24：GOBACK 的 GIVING 和 RETURNING 之后可写什么
 

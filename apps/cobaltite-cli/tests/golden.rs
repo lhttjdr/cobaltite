@@ -49,7 +49,17 @@ fn grammars() -> Arc<Grammars> {
 ///   or literals in it, which Java never finds, and in SM206A a word on two lines and
 ///   a text with a debugging line in it;
 /// * SM202A (and the others): white space and line ends before a replacement
-///   are kept, which Java loses;
+///   are kept, which Java loses; and in SM202A, `COPY K2PRA REPLACING ...
+///   FALSE-DATA-4 BY +000004.99.` replaces by the literal +000004.99, as the
+///   period is the decimal point of a COPY statement and only a period with a
+///   space after it ends one (ISO/IEC 1989:2002 8.3.2 and 12.2.6, the note to
+///   general rule 14; T0462), where Java ends it at "+000004." and takes "99."
+///   for a paragraph;
+/// * NC205A, SG204A, SM101A (preprocessed) and test.CBL of Koopa: a hyphen which ends
+///   a word at the end of a line is a token of its own (a word does not end with
+///   one, ISO/IEC 1989:2002 8.3.1.1; T0480), one token more each time, in words
+///   continued on the next line and in the text of comment entries; what is valid
+///   and the words the parser reads did not change;
 /// * NC216A, NC221A: in INSPECT ... REPLACING, `ALL x` after another phrase is
 ///   the next phrase, not a figurative constant in the one before;
 /// * IF132A, NC134A, NC139A: `(I +1)` has two subscripts or arguments, which Java

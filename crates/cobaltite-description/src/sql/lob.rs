@@ -120,6 +120,14 @@ fn write_at(data: &mut Vec<u32>, at: u64, units: &[u32], fill: u32) {
 /// already (USQ007; measured with NLS_LANG in AMERICAN, T0380).
 const LOB_OPENED: &str = "ORA-22293: LOB already opened in the same transaction";
 
+/// The text of ORA-22289 which Oracle Database Free 23.26.4 gave for DBMS_LOB.FILECLOSEALL with no
+/// BFILE open (measured with NLS_LANG in AMERICAN, T0380).
+const NONE_OPEN: &str = "ORA-22289: cannot perform FILECLOSEALL operation on an unopened file or LOB";
+
+/// The text of ORA-21560 which Oracle Database Free 23.26.4 gave for DBMS_LOB.LOADFROMFILE of an
+/// amount of 0, its third argument (measured with NLS_LANG in AMERICAN, T0380).
+const NO_AMOUNT: &str = "ORA-21560: argument at position 3 is null, invalid, or out of range";
+
 /// The ending of the error ORA-`code` of the database, with its SQLSTATE as with a database
 /// (`state_of_ora`).
 fn oracle_ending(code: i32, message: String) -> Ending {
@@ -325,6 +333,26 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             for lob in &mut self.session.lobs {
                 lob.open = None;
             }
+        }
+    }
+
+    /// The session of the database of the statement: that of its runtime context and of AT.
+    fn file_session(&self, database: Option<String>) -> (Option<u64>, Option<String>) {
+        (self.context, database)
+    }
+
+    /// A session of the database began (CONNECT) or ended (COMMIT or ROLLBACK ... RELEASE), when
+    /// `known`, or may have been replaced (REQUEST BEGIN): FILE CLOSE ALL gives ORA-22289 only in a
+    /// session in which no BFILE was opened (measured on Oracle Database Free 23.26.4, T0471: not
+    /// after a BFILE was opened and closed, nor after an OPEN which failed), so after REQUEST BEGIN
+    /// it is not known whether one was, if one was before.
+    pub(super) fn session_changed(&mut self, database: Option<String>, known: bool) {
+        let key = self.file_session(database);
+        let opened = self.session.files_opened.remove(&key);
+        if known {
+            self.session.files_unknown.remove(&key);
+        } else if opened {
+            self.session.files_unknown.insert(key);
         }
     }
 
@@ -631,6 +659,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 self.put_number(amount_host, (end - start) as u64)?;
             }
             LobVerb::FileCloseAll => {
+                // DBMS_LOB.FILECLOSEALL, its equivalent (13-4, Table 13-1), raises UNOPENED_FILE,
+                // ORA-22289, when "No file has been opened in the session" (PL/SQL Packages and
+                // Types Reference 19, DBMS_LOB, GUID-027FBE8C, GUID-35960696): measured on Oracle
+                // Database Free 23.26.4, not when one was opened and closed since (T0471).
+                let key = self.file_session(self.at.as_ref().map(|(_, name)| name.clone()));
+                if self.session.files_unknown.contains(&key) {
+                    return wrong(format!("not supported: {}, as REQUEST BEGIN may have replaced the connection (Pro*COBOL Programmer's Guide 26, 5.10) in whose session a BFILE was opened, and the database gives ORA-22289 for FILE CLOSE ALL only in a session in which none was (PL/SQL Packages and Types Reference 19, DBMS_LOB), but whether that happened only the database knows", short(&s.text)));
+                }
+                if !self.session.files_opened.contains(&key) {
+                    return self.documented_error(s, 22289, NONE_OPEN);
+                }
                 for locator in self.session.locators.values_mut() {
                     locator.is_open = false;
                 }
@@ -679,6 +718,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if kind != HandleKind::Bfile {
                     return self.lob_error(s, &format!("{} is not a BFILE", file.name), "13-7, 13-14");
                 }
+                // An amount of 0: DBMS_LOB.LOADFROMFILE, the equivalent of LOAD (13-4, Table 13-1),
+                // raises INVALID_ARGVAL, ORA-21560, for an amount below 1 (PL/SQL Packages and Types
+                // Reference 19, DBMS_LOB, GUID-25F5EE35, GUID-4D20E628), and did so on Oracle Database
+                // Free 23.26.4 with the BFILE opened or not: before ORA-22289 of one which is not open.
+                if amount == 0 {
+                    self.file(s, file, handle)?;
+                    self.changed(s, dst, "LOAD")?;
+                    return self.documented_error(s, 21560, NO_AMOUNT);
+                }
                 let (content, unopened) = self.open_file(s, file, handle, "LOAD", "LOADFROMFILE")?;
                 let (to_handle, to) = self.changed(s, dst, "LOAD")?;
                 // No conversion of characters (13-14); it stops at the end of the file. Into a CLOB or an
@@ -686,12 +734,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // (measured; see docs/using/input/README.md), and a byte left over is dropped.
                 let bytes: Vec<u8> = content.iter().skip((from_at - 1) as usize).take(amount as usize).copied().collect();
                 // A BFILE which its locator did not open (USQ008, measured): ORA-22289, also when
-                // nothing is left to load. An amount of 0 gave ORA-21560 on Oracle Database Free
-                // through DBMS_LOB.LOADFROMFILE, opened or not, which is no value of this point.
+                // nothing is left to load.
                 if let Some((ending, notice)) = unopened {
-                    if amount == 0 {
-                        return Self::nothing_loaded(s, file);
-                    }
                     cobaltite_rules::unspecified::note(&notice);
                     return Ok(Result2 { ending, ..Result2::default() });
                 }
@@ -726,6 +770,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         return wrong(format!("not supported: {}, as {OPEN_FILES} BFILEs are open, which is as many as the database allows by default with SESSION_MAX_OPEN_FILES", short(&s.text)));
                     }
                     self.session.locators.get_mut(&handle).expect("it is allocated").is_open = true;
+                    // A BFILE was opened in this session (FILE CLOSE ALL).
+                    let key = self.file_session(self.at.as_ref().map(|(_, name)| name.clone()));
+                    self.session.files_unknown.remove(&key);
+                    self.session.files_opened.insert(key);
                 } else {
                     let (_, i) = self.internal(s, src, "OPEN")?;
                     if self.session.lobs[i].open.is_some() {
@@ -786,12 +834,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
     }
 
-    /// LOAD of an amount of 0 from a BFILE which `file` did not open, with the answers and with the
-    /// database: 13-14 does not say what it does, and DBMS_LOB.LOADFROMFILE gave ORA-21560 for it on
-    /// Oracle Database Free 23.26.4, opened or not, which is not a value of USQ008, so it is refused
-    /// at every level, before anything is done.
-    pub(super) fn nothing_loaded<T>(s: &Sql<M::Place>, file: &Host<M::Place>) -> Done<T> {
-        wrong(format!("not supported: {}, as {} did not open its BFILE and the amount is 0: the manual does not say what LOAD does then (Pro*COBOL Programmer's Guide 10.2, 13-14), and Oracle Database Free 23.26.4 gave \"ORA-21560: argument at position 3 is null, invalid, or out of range\" through DBMS_LOB.LOADFROMFILE, which is not a value of USQ008", short(&s.text), file.name))
+    /// The ending of an error which DBMS_LOB documents for the equivalent of a statement (Pro*COBOL
+    /// Programmer's Guide 10.2, 13-4: the statements of LOBs are "a functional equivalent to the
+    /// PL/SQL interface", Table 13-1; PL/SQL Packages and Types Reference 19, DBMS_LOB), with the
+    /// `message` which Oracle Database Free 23.26.4 gave with NLS_LANG in AMERICAN. With another
+    /// language of NLS_LANG its text is not known, and the statement is refused before it is done.
+    fn documented_error(&self, s: &Sql<M::Place>, code: i32, message: &str) -> Done<Result2> {
+        let language = crate::sql::database::session_nls(self.description).or_else(wrong)?.map(|n| n.language);
+        if let Some(language) = language.filter(|l| l != "AMERICAN") {
+            return wrong(format!("not supported: {}, as the database gives ORA-{code} for it (PL/SQL Packages and Types Reference 19, DBMS_LOB; Pro*COBOL Programmer's Guide 10.2, 13-4): Oracle Database Free 23.26.4 gave \"{message}\" with NLS_LANG in AMERICAN; its text in {language}, which NLS_LANG asks for, was not measured", short(&s.text)));
+        }
+        Ok(Result2 { ending: oracle_ending(code, message.to_string()), ..Result2::default() })
     }
 
     /// The decision at the point `code` of a LOB statement which the database answers (USQ006 to

@@ -878,3 +878,21 @@ fn a_minus_sign_after_a_closing_quote() {
     let procedure = "DISPLAY 'A'-'B'. DISPLAY 'A'-'B'-'C'. MOVE 'A'-'B' TO B. DISPLAY B '|'. STOP RUN.";
     check_groups_by("gc-minus", &[vec![source("MINUS", "01 B PIC X(4).", procedure)]], &[], Dialect::GnuCobol);
 }
+
+/// T0480: for GnuCOBOL, a minus sign with a space after it concatenates too, `C- 2` subtracts and
+/// `C=5` compares (cobc 3.2 displays `AB`, `ABCD`, `0003` and `Y`, measured 2026-12-25), also with `C-` at the end of a line, in Java as
+/// with the interpreter; ZERO in a concatenation expression is refused when the program is
+/// translated, as when it is lowered for the interpreter.
+#[test]
+fn a_minus_sign_with_a_space_after_it_and_zero_in_a_concatenation() {
+    let data = "01 B PIC X(4).\n01 C PIC 9 VALUE 5.\n01 A PIC 9(4).\n01 H PIC XX.";
+    let procedure = "DISPLAY 'A'- 'B'. DISPLAY 'AB'-'C'- 'D'. MOVE 'A'- 'B' TO B. DISPLAY B '|'.\n\
+                     MOVE 'A' & HIGH-VALUE TO H. DISPLAY H(1:1).\n\
+                     COMPUTE A = C- 2. DISPLAY A. COMPUTE A = C-\n1. DISPLAY A. IF C=5 DISPLAY 'Y' END-IF. STOP RUN.";
+    check_groups_by("gc-minus-space", &[vec![source("MINUSSP", data, procedure)]], &[], Dialect::GnuCobol);
+    for joined in ["'A' & ZERO", "'A'-ZEROES", "ZERO & 'A'"] {
+        let program = source("ZEROCAT", "", &format!("DISPLAY {joined}.\nSTOP RUN."));
+        let errors = translated_together(&[program], Dialect::GnuCobol).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("is numeric, and a concatenation expression of GnuCOBOL joins only literals of the same category")), "{joined}: {errors:?}");
+    }
+}

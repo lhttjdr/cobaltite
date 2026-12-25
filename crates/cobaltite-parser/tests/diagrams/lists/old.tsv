@@ -62,6 +62,7 @@ lrpdf210	HRLHLHPDF209	ファイル管理記述項	syntax	3.0
 lrpdf211	HRLHLHPDF20A	入出力管理段落	syntax	3.0 4.0
 lrcpro03	HRLHLHPDF301	一般記述	syntax	3.0 4.0
 lrpdf305	HRLHLHPDF303	作業場所節	syntax	3.0 4.0
+lrpdf325	HRLHLHPDF304	スレッド局所記憶節	syntax	3.0 4.0
 lrooxt10	HRLHLHPDF305	オブジェクト記憶節	syntax	3.0 4.0
 lrpdf306	HRLHLHPDF306	局所記憶節	syntax	3.0 4.0
 lrpdf500	HRLHLHPDF308	画面節	syntax	3.0 4.0

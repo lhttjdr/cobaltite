@@ -1,2 +1,2 @@
 file	valid	tokens	land	water	errors	warnings	directives	final	lines	code	comments	xml_sha256	messages
-test.CBL	true	887	880	7	0	0	0	229:49	230	134	53	a959a16feb5d4a8024486715cb198dc2206b5d954a23f9e6f151ad162a34ff92	
+test.CBL	true	891	884	7	0	0	0	229:49	230	134	53	a993e2b5a7e0e97e7cb5c2d5b462c9eda11372de158d5b1a685e642a70c20c79	

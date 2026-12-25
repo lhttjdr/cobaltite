@@ -343,7 +343,19 @@ fn shown_described(source: &str, toml: &str) -> String {
 
 /// The same, with the description if there is one, and the arguments of the command line.
 fn shown_with(source: &str, toml: Option<&str>, arguments: &[&str]) -> String {
-    let programs = lowered(source).unwrap_or_else(|e| panic!("{e:?}"));
+    shown_with_programs(lowered(source).unwrap_or_else(|e| panic!("{e:?}")), toml, arguments)
+}
+
+/// As [`shown_with`] without a description, with `policy` for behaviour no manual settles as the programs' own.
+fn shown_with_policy(source: &str, arguments: &[&str], policy: &cobaltite_rules::unspecified::Policy) -> String {
+    let mut programs = lowered(source).unwrap_or_else(|e| panic!("{e:?}"));
+    for p in &mut programs {
+        p.unspecified = policy.clone();
+    }
+    shown_with_programs(programs, None, arguments)
+}
+
+fn shown_with_programs(programs: Vec<cobaltite_ir::Program>, toml: Option<&str>, arguments: &[&str]) -> String {
     let parse = |toml: &str| cobaltite_interp::description::Description::parse(&format!("format = 1\n{toml}"), "in.toml", std::path::Path::new("")).unwrap();
     let mut described = toml.map(parse).map(cobaltite_interp::Described::new);
     let mut out = Vec::new();
@@ -439,7 +451,15 @@ fn command_line_linkage_refused_hrcdrhcdir1t() {
         format!("      $SET {EBCDIC} COMMAND-LINE-LINKAGE\n")
             + &lines(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P.\n   03 P-LEN PIC 9(4) COMP.\n   03 P-TEXT PIC X(80).\nPROCEDURE DIVISION{using}.\n    DISPLAY 'STARTED'\n    STOP RUN."))
     };
-    let expected = "not supported: T gets the command line with COMMAND-LINE-LINKAGE and CHARSET\"EBCDIC\", as no manual tells whether it is converted to EBCDIC (searched: COMMAND-LINE-LINKAGE, the tunable command_line_linkage, CHARSET)";
-    assert_eq!(shown_with(&program(" USING P"), None, &["one"]), expected);
+    let place = "not supported: T gets the command line with COMMAND-LINE-LINKAGE and CHARSET\"EBCDIC\", as no manual tells whether it is converted to EBCDIC (searched: COMMAND-LINE-LINKAGE, the tunable command_line_linkage, CHARSET)";
+    // The point UDI001 of the registry, which no level accepts (ledger T0361): refused before the program starts, at the
+    // default level and at the others, with the code.
+    use cobaltite_rules::unspecified::{registry, Decision, Level, Policy};
+    for policy in [Policy::default(), Policy::all(Level::Unguaranteed), Policy::all(Level::Measured)] {
+        let Decision::Refuse(r) = registry().decide("UDI001", &policy) else { panic!("UDI001 is refused") };
+        let expected = r.with(place);
+        assert!(expected.contains("(UDI001 unspecified.directives.command-line-ebcdic, unknown: ") && expected.ends_with("; no level accepts it)"), "{expected}");
+        assert_eq!(shown_with_policy(&program(" USING P"), &["one"], &policy), expected);
+    }
     assert_eq!(shown_with(&program(""), None, &["one"]), "STARTED\n");
 }

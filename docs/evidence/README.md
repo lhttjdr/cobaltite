@@ -935,6 +935,37 @@ Searched without the text of `lixmlrpl.cpy` (2026-12-25):
   - Bing: `"lixmlrpl.cpy"` and `"lixmlall.cpy" REPLACE` (en-US): unrelated results.
   - Google ("unusual traffic") and DuckDuckGo (image challenge) showed captchas; not passed.
 
+## Micro Focus: the BASIS mechanism (T0483, 2026-12-25)
+
+The Language References define the BASIS mechanism the same way from COBOL 3.2 (HP's reprint for MPE/iX 5.0) to Visual COBOL 12.0. From 5.0 on they add that it needs `PREPROCESS(BASIS)`. No page says how a text-name finds its file beyond "a unique external file-name ... Lower case is translated into upper case", nor what happens when a number is missing or the subject program is out of order. Conclusion and the work for T0484: the Result of `.claude/ledger/tasks/T0483-mf-basis-research.md`, to be moved into the docs with T0484.
+
+What the pages say (the same text in all the versions listed):
+
+- The BASIS Mechanism (HRLHLHCOMP0C of ED 2.1 en, ED 2.1 to 11.0 ja, VC 2.3 U2 to 11.0 ja; VXx5lDb2L5_aJr7hhpO9UQ of VC 12.0; lrcomp 18.2 of Object COBOL 4.1, NE 3.0 to 4.0, SE 1.0 to 4.0, Mainframe Express 2.5; lhcomp0c of SE 4.0 SP1 to 5.1, NE 5.0, Mainframe Express 3.0, Reuze 6.0d; `language-reference-68.htm` of COBOL for MPE/iX 5.0): the edit control file and the subject program are "two files"; "valid for fixed-format source only"; the three statements "must be in upper case" and each on a single line; the subject program needs "numeric sequence numbers in ascending order"; the code "cannot be animated since there is no source file for reference".
+- From 5.0 (ED and VC 5.0 to 11.0 ja, VC 12.0 en): "To use the BASIS mechanism, you must specify the BASIS preprocessor directive: PREPROCESS(BASIS) or P(BASIS)." Absent from 2.1 to 4.0 and from every older book.
+- The BASIS Statement (HRLHLHCOMP0D, diagram HRLHLHCOMP01IMG; vTyNVv4vLDFqVfCDM8LkGA of 12.0): first line of the edit control file; BASIS anywhere in columns 1 to 66; an optional sequence number in columns 1 to 6, followed by a space; text-name "defines a unique external file-name which conforms to the rules for user-defined words. Lower case is translated into upper case"; the literal "conforms to the operating system rules for file-names".
+- The DELETE Statement (HRLHLHCOMP0E, HRLHLHCOMP03IMG; XgQvFVBOD_q4sctJW7NFmA): 6-digit subject-sequences or ranges `n-m`, the comma "mandatory"; the lines after it "are inserted in place of the last statement omitted".
+- The INSERT Statement (HRLHLHCOMP0F, HRLHLHCOMP12IMG; Eyib1hIrzBjB2zK04Q40MQ): a positive integer; the lines go after that line; "At least one COBOL statement must immediately follow".
+- General rules (HRLHLHCOMP0C): a DELETE "wholly within area B ... not followed by a valid subject-sequence or subject-sequence-range, is treated as a COBOL DELETE statement"; ascending order within each DELETE and over the whole edit control file.
+- Sequence Numbers (HRLHLHCPRO01U979; pC9tH3utSDBy8Ten9JuDQw of 12.0): "must be both numeric and in ascending order through the program"; SEQCHK checks the order.
+- Messages: COBCH0019 "BASIS line number sequencing error", "the statement DELETE 100-60 is incorrect" (puk1742953141611 of the 12.0 Messages; HRERRHSERR0Y of VC 11.0 ja; 0019 of `classic/emsynt.htm`, SE 4.0 SP2 ja); COBCH0537 "BASIS mechanism (BASIS, DELETE or INSERT)", a flagging message without text (ibt1742953177594; HRERRHSERRDO).
+- Preprocessors: "REPLACE ... BASIS mechanism ... are not supported by the Compiler when a preprocessor is active and must be handled by the preprocessor" (prprep 17.3.3 of Object COBOL 4.1, 16.3.3 of SE 4.0 SP2 classic, `system-reference-1-74.htm` of MPE/iX 5.0); the CP preprocessor "does not show the effect of BASIS" (HRPPRHPREP0F of VC 11.0 ja, prprep 17.4.1); a preprocessor whose output another one reads is nested in that one's directives (HRPPRHPREP0F, `P(COBSQL) END-COBSQL P(CP) ... ENDP`).
+- Reserved words (HRLHLHARES01U005 of VC 3.0 and 11.0 ja): BASIS and INSERT are reserved only with OSVS, DOSVS, VSC2, COBOL370, MVS, OS390 and ENTCOBOL; the pages carry the OSVS and VSC2 icons; MPE/iX 5.0 says "For OSVS and VSC2 only".
+
+Searched without result for the file of a text-name, a missing sequence number, an unordered subject program, lines between BASIS and the first INSERT or DELETE, and the directive before 5.0 (2026-12-25):
+
+- Local `reference/micro-focus/`: every folder with the pages above, plus grep over all folders for `edit control file`, `編集制御ファイル`, `BASIS` with `COBCPY`, `COPYEXT` or `copyfile`, `PREPROCESS` with `BASIS`. Only the pages above, and the CP preprocessor pages.
+- amc.rocketsoftware.co.jp with curl: PREPROCESS (HRCDRHCDIR56) of ED 2.1, ED 2.3, ED 2.3 U1, VC 2.3 U2, ED 3.0, VC 4.0, VC 5.0 and VC 11.0, SEQCHK (HRCDRHCDIR5W) and the 22 integrated-preprocessor pages HRPPRHPREP01 to 1B of VC 11.0 (`VC23U2/html/` answers 404): BASIS only in HRPPRHPREP0F. `manuals/NE/books/Error_Messages.pdf` (Japanese, its fonts not extractable here). `ED23U1/ed23indx.html` is only a frameset.
+- docs-be.rocketsoftware.com: the 12.0 Messages, COBCH0019 and COBCH0537 (above).
+- microfocus.com: Reuze 6.0d `lhcomp0c` to `lhcomp0f` (same text). The English 2.3 to 5.0 pages (`VC23/EclWin`, `VC30/DevHub`, `VC40/EclWin`, `vc50/DevHub`, `ed30`, `ed40`) only redirect.
+- Wayback Machine (CDX and `available` for `microfocus.com/documentation/reuze/60d/lhcomp0*`): "Temporarily Offline".
+- WebSearch: `"PREPROCESS(BASIS)" Micro Focus COBOL`; `Micro Focus COBOL "BASIS statement" "edit control file" text-name file COBCPY`; `"BASIS メカニズム" COBOL 編集制御ファイル`. Manual pages of Micro Focus and IBM only.
+- Browser (Playwright MCP, headless Chromium):
+  - Yahoo! JAPAN: `"BASISメカニズム" OR "BASIS メカニズム" COBOL` (amc HRLHLHCOMP0C, HRLHLHDSNI01U970, HRLHLHCPRO01U979, HRERRHSERRDO, the NE error message PDF, IBM COBOL for Linux BASIS); `"BASIS statement" "text-name" "Micro Focus" COBCPY` (COPY statement pages, IBM, unrelated).
+  - Bing: `"BASIS mechanism" "edit control file" COBOL` (en-US: no results); `"BASIS" "edit control file" COBOL COBCPY OR COPYEXT` and `COBOL BASIS 语句 INSERT DELETE 序列号 Micro Focus` (unrelated results).
+  - Google ("unusual traffic", 429) and DuckDuckGo (image challenge): captchas, not passed.
+- Not evidence for Micro Focus and not used: IBM's BASIS statement (basis-name from a library), which the hits also showed.
+
 ## Micro Focus: ELSE and WHEN OTHER without statements, THEN for THAN (T0463, 2026-12-25)
 
 The books of compiler messages settle both: without statements the compiler assumes `CONTINUE`, and `THEN` stands for `THAN`. See [compatibility](../dialects/compatibility/README.md#else-and-when-other-without-statements-and-then-for-than-of-micro-focus).
