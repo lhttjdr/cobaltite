@@ -7,7 +7,7 @@ size: S
 estimate_h: 5
 actual_min: 37
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0501-raw-fetch-varraw
 branch: t0501-raw-fetch-varraw
 commits: 4dbbc1ad6
@@ -34,6 +34,8 @@ Standard checklist: Java does what run does or refuses before running; refusals 
 
 - 2026-12-25 13:33 procobol-engineer: Oracle (tools/oracle-test.sh, task slot, COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_JA16SJIS=start): first full run 16/18 (varmf: a VAR LONG VARRAW group takes no Value::Bytes, "needs a text", with answers too); varmf switched to a PIC X(10) LONG VARRAW host, rerun: description lib 52/52 (new raw_columns_into_raw_host_variables_are_bytes_table_4_9 ok), oracle 18/18 (incl. refused_with_the_database with the 4 new raw-* programs in run/compiled/Java, varmf run/compiled/answers/Java), oracle_sjis 8/8; manual_pages 3/3. Committed 4dbbc1ad6.
 
+- 2026-12-25 14:09 merge agent: merged in batch 260 (merge-20261225i, with T0455 5b9352de1, T0501 4dbbc1ad6, T0500 3a66fa704; merge fix 3721bd05d for the raws parameter in T0455's InSet test database); full-merge4 green (259 binaries 3503/0, golden 3/3, NIST Java/compiled unchanged, oracle 106, mq 21); main dc4fe1c8c pushed.
+
 ## Result
 
 Commit 4dbbc1ad6 on t0501-raw-fetch-varraw.
@@ -50,3 +52,4 @@ Commit 4dbbc1ad6 on t0501-raw-fetch-varraw.
 - 2026-12-25 13:36 pm: 4dbbc1ad6 verified; review dispatched. Follow-ups T0516 (RETURNING RAW hex), T0517 (VARRAW group bytes), T0518 (RAW length mismatch).
 - 2026-12-25 13:36 pm: reviewer a24b6294e819b0168; author af8bf45222a65210a.
 - 2026-12-25 13:40 pm: review PASS (a24b6294e819b0168) on 4dbbc1ad6. ready-to-merge (batch 260). Doubts: stale comment oracle.rs ~510 and PL/SQL block IN OUT VAR RAW untested -> T0516; ANSI descriptor TYPE 23/15 fetch likely hex -> T0519.
+- 2026-12-25 14:09 pm: merged in batch 260 (main dc4fe1c8c), closed.

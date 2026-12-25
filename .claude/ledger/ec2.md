@@ -6,9 +6,7 @@ your line is gone and `box.sh run 'pgrep -x cargo'` prints nothing. Lines older 
 stale: check with `pgrep` before trusting them.
 
 ## In use
-- 2026-12-25 13:44 batch 260 merge-coordinator (koopa-rs-merge-20261225i): full-merge4.sh, merge oracle slot
-- 2026-12-25 13:31 T0509 runtime-engineer (koopa-rs-t0509-openesql-dirty-flag): check, description/interp odbc tests (tools/odbc-test.sh), rules unspecified_sql
-- 2026-12-25 13:25 T0508 procobol-engineer (koopa-rs-t0508-lob-readonly-points): sqlplus probe in task container, check, description/interp/java sql tests, oracle task slot
+
 
 
 
@@ -85,6 +83,7 @@ stale: check with `pgrep` before trusting them.
 
 
 ## Log
+- 2026-12-25 14:09 merge agent batch 260 (merge-20261225i: T0455 5b9352de1, T0501 4dbbc1ad6, T0500 3a66fa704) used ~25 min: green after a merge fix; conflicts unspecified_sql.rs (32 points, ORACLE +USQ056, MF +USQ055, exclusion USQ054+USQ055+USQ056, fn union checked), sql.toml and Unspecified.java union (USQ053-056), unspecified-behaviour en/zh/ja (table and sections union, status 301 points / USQ 32, summary names USQ056), compatibility zh/ja (VAR line of T0500, RAW line of T0501, PL/SQL line of T0455), todo items 41 and 44 deleted; first run red: InSet test database of T0455 lacked the raws parameter T0501 added to Database::open/nationals (E0050), fixed in 3721bd05d; rerun fm4: check 0 warnings x3, 259 binaries 3503/0, golden full 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 66+13+0+19+8=106 merge slot, mq 13+8=21; total 590 s; main dc4fe1c8c pushed (ledger 3d2b6f219 merged in first); local worktree and branch removed; w/merge-20261225i NOT removed on EC2 (box shutting down at its 3-hour cap); merge-warm kept.
 - 2026-12-25 13:41 T0500 procobol-engineer used ~8 min (refused_with_the_database on origin/main 633b12815 and on the branch, then cli oracle 18/18 on the branch; scratch worktree and its target dir removed; box left up)
 - 2026-12-25 13:37 T0455 procobol-engineer used ~5 min (round 3: check --workspace --tests and description oracle feature 0 warnings; description lib, plsql lib, interp sql 160/160, java sql 188/188, java unspecified, rules unspecified/unspecified_sql/manual_pages; target/tmp removed; box left up)
 - 2026-12-25 13:32 T0500 procobol-engineer used ~35 min (check 0 warnings; interp sql 162/162, java sql 190/190, java unspecified 2/2, rules, description, ir; oracle-test.sh task slot; target/tmp and release removed; box left up)
@@ -657,3 +656,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-25 11:33 T0471 procobol-engineer used ~23 min (check 0 warnings incl. cli --features oracle; interp sql 158/158, java sql 186/186, rules manual_pages 3/3; oracle-test task slot: description 51, oracle 18/18, oracle_sjis 8/8 after fix; target/tmp removed; box left up for the PM)
 - 2026-12-25 13:08 T0484 grammar-engineer used ~20 min (check 0 warnings; parser basis 12/12 + dialects 157/157, rules lib/unspecified/manual_pages, java unspecified, backend basis, diagrams with WRITE_OVERVIEW (unchanged), golden full 510+459 0 differ, semantics+interp green, NIST sample 5/5; 948d34d19; target/tmp and release removed; box left up for others)
 - 2026-12-25 13:21 T0484 grammar-engineer used ~4 min (review fixes 58f49c003: check 0 warnings, parser basis 13/13 + lib basis 3/3 + dialects 157/157, rules manual_pages 3 + unspecified 20; target/tmp removed; box left up)
+- 2026-12-25 14:10 pm: round 11:09-14:06 (3h cap), est ~4 USD; batches 259+260 merged. TODO next start: rm -rf ~/standard-85/w/merge-20261225i, t0455-plsql-char-bytes, t0501-raw-fetch-varraw, t0500-ansi-dynamic-length-order.

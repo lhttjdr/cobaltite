@@ -1,4 +1,4 @@
-# Board (updated 2026-12-25 13:45)
+# Board (updated 2026-12-25 14:10)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,18 +8,16 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 257/275 merged, 4 active, 0 blocked | 93% of 436.1 h | 153.5 | 29.7 h | see 进度 | 0 without estimate |
-| Medium priority | 94/137 merged, 2 active, 2 blocked | 58% of 228.0 h | 54.7 | 96.3 h | see 进度 | 6 without estimate |
+| High priority | 259/279 merged, 2 active, 0 blocked | 92% of 444.1 h | 154.1 | 36.8 h | see 进度 | 0 without estimate |
+| Medium priority | 95/137 merged, 1 active, 2 blocked | 58% of 228.0 h | 55.4 | 96.1 h | see 进度 | 6 without estimate |
 | Low priority | 18/73 merged, 0 active, 7 blocked | 25% of 94.1 h | 7.6 | 70.9 h | see 进度 | 29 without estimate |
 
 ## Tasks
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0499](tasks/T0499-mf-file-mapping-23-code.md) | MF file-name mapping fixes from T0495 (path lists, COBCONFIG_, COBDATA, $x), Rust and Java | runtime-engineer | high | running | 80% | T0243 |
-| [T0509](tasks/T0509-openesql-dirty-flag-fixes.md) | OpenESQL: no-row UPDATE/DELETE marks connection dirty; side-effect SELECT; CONNECT RESET with uncommitted; small open items | runtime-engineer | high | running | 70% | T0144 |
-| [T0500](tasks/T0500-ansi-dynamic-length-byte-order.md) | ANSI dynamic SQL DATA length field in machine byte order (TYPE 9/15/94/95); SQLADR COMP refusal as USQ053 | procobol-engineer | high | ready-to-merge | 100% | T0445 |
-| [T0501](tasks/T0501-raw-fetch-into-varraw.md) | RAW column fetched into VAR RAW/VARRAW host variable gives hex text, not bytes (real database) | procobol-engineer | high | ready-to-merge | 100% | T0445 |
+| [T0499](tasks/T0499-mf-file-mapping-23-code.md) | MF file-name mapping fixes from T0495 (path lists, COBCONFIG_, COBDATA, $x), Rust and Java | runtime-engineer | high | ready-to-merge | 100% | T0243 |
+| [T0509](tasks/T0509-openesql-dirty-flag-fixes.md) | OpenESQL: no-row UPDATE/DELETE marks connection dirty; side-effect SELECT; CONNECT RESET with uncommitted; small open items | runtime-engineer | high | ready-to-merge | 100% | T0144 |
 | [T0473](tasks/T0473-sqlerrd1.md) | Pro*COBOL: SQLERRD(1) open item | procobol-engineer | high | planned | 30% | T0445 (same description/ir sql files) |
 | [T0485](tasks/T0485-mf-syntax-refused-3-8-16.md) | MF syntax refused at 3.0-8.0 and level 16, in Cobol.kg (T0464-c) | grammar-engineer | high | planned | 0% | T0463 |
 | [T0503](tasks/T0503-mf32-cobconfig-tuners.md) | MF 3.2 cobconfig: its own tuner list (Vol 2 ch 26) instead of 11.0's | runtime-engineer | high | planned | 0% | T0243, T0499 |
@@ -34,6 +32,10 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0517](tasks/T0517-varraw-group-bytes.md) | A VARRAW / LONG VARRAW group (length + data) cannot take bytes | procobol-engineer | high | planned | 0% | T0501 |
 | [T0519](tasks/T0519-ansi-descriptor-raw-fetch.md) | FETCH INTO an ANSI descriptor item of TYPE 23/15 (RAW/VARRAW) probably gives hex, not bytes | procobol-engineer | high | planned | 0% | T0501, T0500 |
 | [T0520](tasks/T0520-flaky-samecharset-table.md) | One-off: samecharset-table-interpreter (compiled) ran instead of being refused | procobol-engineer | high | planned | 0% | T0455 |
+| [T0521](tasks/T0521-openesql-change-messages.md) | OpenESQL: misleading change messages (FOR UPDATE locks; MySQL DDL implicit commit) | procobol-engineer | high | planned | 0% | T0509 |
+| [T0522](tasks/T0522-statements-after-release.md) | Statements after COMMIT/ROLLBACK RELEASE run instead of failing | procobol-engineer | high | planned | 0% | T0508 |
+| [T0523](tasks/T0523-lob-open-rw-unlocked.md) | OPEN READ WRITE of a LOB whose row is not locked succeeds with the answers (Oracle: ORA-22292) | procobol-engineer | high | planned | 0% | T0508 |
+| [T0524](tasks/T0524-lob-copy-nothing-db.md) | LOB COPY/LOAD of nothing: database path skips, answers pad; databases.md wording | procobol-engineer | high | planned | 0% | T0508 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0023](tasks/done/T0023-calls-null-argument.md) | CALL ... USING NULL without BY VALUE: which dialects, what is passed | procobol-engineer | high | merged | 100% |  |
@@ -104,7 +106,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-25 13:45)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-25 14:10)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -295,11 +297,12 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0486](tasks/done/T0486-mf-ed21-images-marks.md) | Fetch 19 missing English ED 2.1 images; drop MF<16..18 marks they disprove (T0464-d) | grammar-engineer | high | merged | 100% | commits: 010047024 776513d2b |
 | [T0495](tasks/done/T0495-mf23-file-mapping-check.md) | MF 2.3 (levels 16-18) file-name mapping checked against the VC 2.3 U2 ja pages (dd_ only, ';' path lists on UNIX?) | manual-researcher | high | merged | 100% | claims: research first (task Result, docs/evidence); code later in crates/cobaltite-runtime/src/files.rs after T0243 |
 | [T0498](tasks/done/T0498-openesql-part2-split.md) | OpenESQL part 2: split the rest into tasks | pm | high | merged | 100% | T0144 |
+| [T0500](tasks/done/T0500-ansi-dynamic-length-byte-order.md) | ANSI dynamic SQL DATA length field in machine byte order (TYPE 9/15/94/95); SQLADR COMP refusal as USQ053 | procobol-engineer | high | merged | 100% | T0445 |
+| [T0501](tasks/done/T0501-raw-fetch-into-varraw.md) | RAW column fetched into VAR RAW/VARRAW host variable gives hex text, not bytes (real database) | procobol-engineer | high | merged | 100% | T0445 |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
 | [T0464](tasks/done/T0464-mf-grammar-strict-gaps.md) | MF grammar gaps vs diagrams 3.0-8.0, BASIS, strict-mode gaps 3.0-12.0, ED 2.1-2.3 sub-items, SE 4.0 SP1 / OO COBOL 4.1 diagrams (split before dispatch) | grammar-engineer | high | dropped | 0% | claims: |
-| [T0508](tasks/T0508-lob-readonly-unlocked-points.md) | LOB COPY/LOAD >0 into a READ ONLY LOB or an unlocked row: measured points (ORA-22294, ORA-22920) | procobol-engineer | medium | running | 50% | T0481 |
-| [T0455](tasks/T0455-plsql-char-bytes-charsets.md) | Pro*COBOL todo 45: PL/SQL interpreter counts CHAR bytes in AL32UTF8 only; other database charsets | procobol-engineer | medium | ready-to-merge | 100% | claims: crates/cobaltite-plsql (interpreter CHAR byte counting), its tests, docs using/input PL/SQL en/zh/ja |
+| [T0508](tasks/T0508-lob-readonly-unlocked-points.md) | LOB COPY/LOAD >0 into a READ ONLY LOB or an unlocked row: measured points (ORA-22294, ORA-22920) | procobol-engineer | medium | running | 70% | T0481 |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
 | [T0038](tasks/T0038-mf-functions-13-15.md) | MF intrinsic functions of levels 13 to 15 | manual-researcher | medium | blocked | 0% |  |
 | [T0007](tasks/T0007-java-plsql-blocks.md) | Java: run the PL/SQL interpreter blocks (last NOT_YET of item 39) | java-engineer | medium | planned | 0% |  |
@@ -425,6 +428,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0451](tasks/done/T0451-todo-cleanup.md) | docs/todo.md cleanup: move non-item sections into docs, fix duplicate numbering, tag every open item with its ledger task id | docs-writer | medium | merged | 100% |  |
 | [T0453](tasks/done/T0453-sjis-lead-byte-trailing.md) | Pro*COBOL todo 43: JA16SJIS lead byte before sent trailing blanks | procobol-engineer | medium | merged | 100% | claims: |
 | [T0454](tasks/done/T0454-decode-shown-java.md) | Pro*COBOL todo 44: decode_shown (Rust) vs decode (Java) shown text kept equal | java-engineer | medium | merged | 100% | updated: 2026-12-25 10:02 |
+| [T0455](tasks/done/T0455-plsql-char-bytes-charsets.md) | Pro*COBOL todo 45: PL/SQL interpreter counts CHAR bytes in AL32UTF8 only; other database charsets | procobol-engineer | medium | merged | 100% | claims: crates/cobaltite-plsql (interpreter CHAR byte counting), its tests, docs using/input PL/SQL en/zh/ja |
 | [T0456](tasks/done/T0456-cobsql-unsaved-text.md) | COBSQL: LSP/GUI take P(cobsql) from the editor text, not the saved file (test cobsql_of_unsaved_text) | runtime-engineer | medium | merged | 100% | commits: 848465a39, 08247a4b9, a65d83ae5 |
 | [T0462](tasks/done/T0462-literal-separators-rest.md) | Separators of literals: the 4 remaining items | grammar-engineer | medium | merged | 100% | commits: aaa581dad |
 | [T0471](tasks/done/T0471-lob-mock-differences.md) | LOB mock vs Oracle: FILECLOSEALL with no open file (ORA-22289) and LOADFROMFILE 0 on an opened BFILE (ORA-21560) | procobol-engineer | medium | merged | 100% | T0380 |

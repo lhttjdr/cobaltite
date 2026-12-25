@@ -7,7 +7,7 @@ size: M
 estimate_h: 2
 actual_min: 120
 progress: 100
-state: ready-to-merge
+state: merged
 commits: 3e1a1fd8a 646b30a14 0ba375aeb 7ed7436ae 5b9352de1
 updated: 2026-12-25 13:38
 worktree: ../koopa-rs-t0455-plsql-char-bytes
@@ -42,6 +42,8 @@ From docs/todo.md (item group 4 in tasks/T0451-todo-cleanup.md Result). Pro*COBO
 - 2026-12-25 13:26 procobol-engineer: EC2: check --workspace --tests and cli/description with oracle feature 0 warnings; description --lib 45/45; interp --test sql 159/159; java --test sql 187/187; java --test unspecified 2/2; rules unspecified_sql 6/6, unspecified 19/19, manual_pages 3/3; plsql green (unchanged since). oracle-test.sh with JA16SJIS: description-oracle 57/57, mq 13/13, cli oracle 19/19 (new a_text_bind_cut_by_the_interpreter_usq056), oracle_sjis 8/8. Committed 7ed7436ae. State review.
 - 2026-12-25 13:38 procobol-engineer: re-review round 3: (1) usq056_after and longer_charf ask with a literal decide("USQ056") / decide("USQ051") (closure over decide_at) passed to decided(); (2) the dynamic block run once per host-table element calls usq056_after after each db.execute, before its elements are pushed. New test a_text_bind_cut_once_for_each_element_usq056 (interp: US7ASCII, interpreter, PICX=VARCHAR2, BT PIC X(9000) OCCURS 2, EXECUTE S USING :BT with RPAD 8192: default refused with nothing displayed after BEFORE, measured both elements cut, 8191 no point); on Java NOT_YET; docs USQ056 Tests line en/zh/ja. EC2: check workspace + description oracle 0 warnings; description lib 45/45, plsql lib 23/23, interp sql 160/160, java sql 188/188, java unspecified 2/2, rules unspecified 19/19, unspecified_sql 6/6, manual_pages 3/3. Oracle suites not rerun (change is in the interpreter path only; oracle-test green at 7ed7436ae). Committed 5b9352de1. State review.
 - 2026-12-25 08:22 pm: created from T0451's list of open todo items without a task (user: every todo item needs a task).
+
+- 2026-12-25 14:09 merge agent: merged in batch 260 (merge-20261225i, with T0455 5b9352de1, T0501 4dbbc1ad6, T0500 3a66fa704; merge fix 3721bd05d for the raws parameter in T0455's InSet test database); full-merge4 green (259 binaries 3503/0, golden 3/3, NIST Java/compiled unchanged, oracle 106, mq 21); main dc4fe1c8c pushed.
 
 ## Result
 
@@ -78,3 +80,4 @@ commits: 3e1a1fd8a, 646b30a14, 0ba375aeb, 7ed7436ae, 5b9352de1 (branch t0455-pls
 - 2026-12-25 13:38 pm: 5b9352de1 committed (clean tree); report lost, asked author to resend test counts; round 4 re-review sent to a2f737fac4cb9cf9f.
 - 2026-12-25 13:38 pm: author report: EC2 on 5b9352de1 check 0 warn, description 45/45, plsql 23/23, interp sql 160/160, java sql 188/188, rules ok; Oracle passed on 7ed7436ae (interp-only change since). Merge notes: unspecified_sql.rs SQL count 29 here vs 31 on main -> union + USQ056 (32); delete todo item 44.
 - 2026-12-25 13:38 pm: round 4 PASS (a2f737fac4cb9cf9f) on 5b9352de1. ready-to-merge (batch 260; batch 259 already running).
+- 2026-12-25 14:09 pm: merged in batch 260 (main dc4fe1c8c), closed.

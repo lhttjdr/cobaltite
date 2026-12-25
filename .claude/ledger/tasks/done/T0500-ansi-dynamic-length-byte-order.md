@@ -11,7 +11,7 @@ updated: 2026-12-25 13:42
 finished: 2026-12-25 13:32
 commits: [3a66fa704]
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0500-ansi-dynamic-length-order
 branch: t0500-ansi-dynamic-length-order
 depends: T0445
@@ -37,6 +37,8 @@ Standard checklist: Java does what run does or refuses before running; refusals 
 
 - 2026-12-25 13:42 procobol-engineer: refused_with_the_database settled. Run alone on the task slot it passed 1/1 on origin/main 633b12815 (scratch worktree, own target dir) and 1/1 on the branch at 3a66fa704; the whole cli oracle suite on the branch then gave 18/18 (193 s). The failure in the first run (samecharset-table-interpreter, compiled, not refused) did not come back with the same code and container: it was intermittent, not caused by this change, and not a container difference. Why it failed once is still unknown (the program is in the PL/SQL-interpreter charset area, which T0500 does not touch).
 
+- 2026-12-25 14:09 merge agent: merged in batch 260 (merge-20261225i, with T0455 5b9352de1, T0501 4dbbc1ad6, T0500 3a66fa704; merge fix 3721bd05d for the raws parameter in T0455's InSet test database); full-merge4 green (259 binaries 3503/0, golden 3/3, NIST Java/compiled unchanged, oracle 106, mq 21); main dc4fe1c8c pushed.
+
 ## Result
 
 Commit 3a66fa704 on t0500-ansi-dynamic-length-order.
@@ -51,3 +53,4 @@ Commit 3a66fa704 on t0500-ansi-dynamic-length-order.
 - 2026-12-25 13:33 pm: 3a66fa704 verified; asked author to settle refused_with_the_database failure (run on origin/main, task slot) before review. Note for review: USQ053 "refused at every level" vs point levels.
 - 2026-12-25 13:42 pm: failure not reproduced (1/1 main, 1/1 branch, cli oracle 18/18); review dispatched. One-off samecharset-table-interpreter compiled not refused -> T0520.
 - 2026-12-25 13:45 pm: review PASS (ab0f88562152932e6). Nit: stale doc comment interp tests/sql/cases.rs:4154. ready-to-merge; asked merge-tester to add to batch 260 if not started.
+- 2026-12-25 14:09 pm: merged in batch 260 (main dc4fe1c8c), closed.
