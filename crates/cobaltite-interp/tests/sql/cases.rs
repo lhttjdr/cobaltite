@@ -3755,6 +3755,63 @@ MOVE 7 TO SQLERRD(2). MOVE 'DELETE FROM T WHERE ' TO Q. MOVE W TO Q(21:10). EXEC
     assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
 }
 
+/// SQLERRD(5) of Pro*COBOL, the offset of a parse error: "If Oracle finds an error, an offset is stored in the SQLCA
+/// variable SQLERRD(5)", and "If your SQL statement does not cause a parse error, Oracle sets SQLERRD(5) to zero"
+/// (Pro*COBOL Programmer's Guide 19, 8.3.3.4 "Parse Error Offset", p. 8-7 and 8-8). With answers: 0 after a statement
+/// which Oracle parses and which ends well, whatever the program put there; `parse-offset` of an answer after an error,
+/// which the description needs where the program looks at SQLERRD(5), and which contradicts a statement without an error.
+/// After a statement which the guide does not say Oracle parses ("Statements parsed by Pro*COBOL, such as CONNECT, FETCH,
+/// and COMMIT", 10.2, 8-20) the point USQ076, refused by default and at `measured`, 0 at `unguaranteed`; a program which
+/// only gives SQLERRD(5) a value does not meet it. The same with MODE=ANSI.
+#[test]
+fn sqlerrd5_parse_error_offset_8_3_3_4_usq076() {
+    let ansi = || Some(OracleOptions::of(&[&["MODE=ANSI".to_string(), "DECLARE_SECTION=NO".to_string()][..]]).unwrap());
+    let get = "MOVE 7 TO SQLERRD(5). SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLCODE SQLERRD(5).";
+    for oracle in [Some(OracleOptions::default()), ansi()] {
+        // 0 after a statement without a parse error.
+        let (out, result, _) = outcome_with(&answer("SELECT NAME ...", "rows = [['A']]"), &source(get), oracle.clone());
+        assert_eq!((out.as_str(), result), ("+0000000000+0000000000\n", Ok(0)));
+        // The offset of the answer after an error: ORA-00942 at the tenth character.
+        let (out, result, _) = outcome_with(&answer("SELECT NAME ...", "sqlcode = -942\nparse-offset = 9"), &source(get), oracle.clone());
+        assert_eq!((out.as_str(), result), ("-0000000942+0000000009\n", Ok(0)));
+        // An error without it, where the program looks at SQLERRD(5).
+        let (_, result, _) = outcome_with(&answer("SELECT NAME ...", "sqlcode = -942"), &source(get), oracle.clone());
+        let e = result.unwrap_err();
+        assert!(e.contains("the description of the input needs `parse-offset` for SELECT NAME INTO :NAME FROM CUST") && e.contains("8.3.3.4, p. 8-7"), "{e}");
+        // A parse error offset after a statement which ended well is no answer.
+        let (_, result, _) = outcome_with(&answer("SELECT NAME ...", "rows = [['A']]\nparse-offset = 3"), &source(get), oracle.clone());
+        let e = result.unwrap_err();
+        assert!(e.contains("the answer gives parse-offset 3, but the statement ends without an error, after which SQLERRD(5) is 0"), "{e}");
+    }
+    // Without a look at SQLERRD(5) an error needs no `parse-offset`.
+    let (out, result, _) = outcome_for(&answer("SELECT NAME ...", "sqlcode = -942"), &source("MOVE 7 TO SQLERRD(5). SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLCODE."), true);
+    assert_eq!((out.as_str(), result), ("-0000000942\n", Ok(0)));
+    // Statements which Oracle may not parse: USQ076.
+    let fetch = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("OPEN C1", "rows = [['A']]"));
+    for (statement, which) in [("SQL{FETCH C1 INTO :NAME}.", "FETCH C1 INTO :NAME"), ("SQL{CLOSE C1}.", "CLOSE C1"), ("SQL{COMMIT}.", "COMMIT")] {
+        let program = source(&format!("SQL{{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}}. SQL{{OPEN C1}}. MOVE 7 TO SQLERRD(5). {statement} DISPLAY SQLERRD(5)."));
+        for level in [None, Some("measured")] {
+            let run = || outcome_for(&fetch, &program, true);
+            let (_, result, _) = match level {
+                Some(level) => with_unspecified(level, run),
+                None => run(),
+            };
+            let e = result.unwrap_err();
+            let place = format!("not supported: the program looks at SQLERRD(5) after {which}, of which the guide does not say whether Oracle parses it");
+            assert!(e.contains(&place) && e.contains("10.2, 8-20") && e.ends_with(&unspecified_text("USQ076", level)), "{statement} {level:?}: {e}");
+        }
+        let (out, result, _) = with_unspecified("USQ076=unguaranteed", || outcome_for(&fetch, &program, true));
+        assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)), "{statement}");
+    }
+    // OPEN is parsed: 0. Only giving SQLERRD(5) a value is no look at it: FETCH leaves it as it is.
+    let program = source("SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}. MOVE 7 TO SQLERRD(5). SQL{OPEN C1}. DISPLAY SQLERRD(5).");
+    let (out, result, _) = outcome_for(&fetch, &program, true);
+    assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
+    let program = source("SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}. SQL{OPEN C1}. MOVE 7 TO SQLERRD(5). SQL{FETCH C1 INTO :NAME}. DISPLAY NAME.");
+    let (out, result, _) = outcome_for(&fetch, &program, true);
+    assert_eq!((out.as_str(), result), ("A    \n", Ok(0)));
+}
+
 /// The errors of lowering `source` as Pro*COBOL with the rules of Micro Focus.
 fn with_micro_focus_lowered(source: &str) -> Vec<String> {
     MICRO_FOCUS.with(|m| m.set(true));

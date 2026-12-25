@@ -40,7 +40,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         };
         match db.lob(op) {
             Ok(done) => Ok(Ok(done)),
-            Err(Failed::Database { code, message }) => Ok(Err(Ending {
+            Err(Failed::Database { code, message, .. }) => Ok(Err(Ending {
                 code: -code,
                 state: Some(state_of_ora(code).into()),
                 message: Some(texts.message(&message)),

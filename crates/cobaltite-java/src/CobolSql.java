@@ -1078,6 +1078,8 @@ final class CobolSql {
         Place total;
         /** SQLERRD(1), (2), (4) and (6) of Pro*COBOL, reserved for future use (Programmer's Guide 19 and 23, 8.3.4.5): `reserved`. */
         List<Place> reserved = new ArrayList<>();
+        /** SQLERRD(5) of Pro*COBOL, the offset of a parse error (Programmer's Guide 19, 8.3.3.4, p. 8-7): `offset`. */
+        Place offset;
         Place messageLength;
         Place message;
         Place warnings;
@@ -1093,6 +1095,7 @@ final class CobolSql {
         boolean total;
         boolean first;
         boolean reserved;
+        boolean offset;
         boolean oracaText;
         boolean oracaStatistics;
     }
@@ -1147,6 +1150,7 @@ final class CobolSql {
         out.uses.total = bool(u.get("total"));
         out.uses.first = bool(u.get("first"));
         out.uses.reserved = bool(u.get("reserved"));
+        out.uses.offset = bool(u.get("offset"));
         out.uses.oracaText = bool(u.get("oraca_text"));
         out.uses.oracaStatistics = bool(u.get("oraca_statistics"));
         return out;
@@ -1580,6 +1584,7 @@ final class CobolSql {
                     a.reserved.add(place(p));
                 }
             }
+            a.offset = place(m.get("offset"));
             if (m.get("message") != null) {
                 List<Object> pair = list(m.get("message"));
                 a.messageLength = place(pair.get(0));
@@ -7354,7 +7359,7 @@ final class CobolSql {
                                     if (f.code == null) {
                                         throw f;
                                     }
-                                    ending = ending(-f.code, CobolDatabase.stateOfOra(f.code), f.getMessage(), null);
+                                    ending = failedEnding(f);
                                     break;
                                 }
                                 for (int k = 0; k < b.second.size(); k++) {
@@ -7561,7 +7566,7 @@ final class CobolSql {
             if (f.code == null) {
                 throw wrong(f.getMessage() + ": " + text);
             }
-            return ofDatabase(null, new ArrayList<>(), ending(-f.code, CobolDatabase.stateOfOra(f.code), f.getMessage(), null));
+            return ofDatabase(null, new ArrayList<>(), failedEnding(f));
         }
 
         /** `many`: INSERT, UPDATE, DELETE or MERGE with host tables, executed once for all `rows` (G 7-9 to 7-12, 7-6). */
@@ -7589,7 +7594,23 @@ final class CobolSql {
             a.tellsCode = true;
             a.sets = sets;
             a.ending = ending;
+            a.ending.fromDatabase = true;
             return a;
+        }
+
+        /**
+         * `Back::ending`: the ending of an error of the database, with the offset of its parse error where it is known in which text
+         * (SQLERRD(5), `parseOffset`); where the Java runtime sent the database another text than Cobaltite's own, its offset is not
+         * known here (`offsetRewritten`).
+         */
+        private static CobolDescription.Ending failedEnding(CobolDatabase.Failed f) {
+            CobolDescription.Ending e = ending(-f.code, CobolDatabase.stateOfOra(f.code), f.getMessage(), null);
+            if (f.offset != null && f.parsed != null) {
+                e.offset = f.offset;
+                e.offsetIn = f.parsed;
+            }
+            e.offsetRewritten = f.rewritten;
+            return e;
         }
 
         private static CobolDescription.Ending ending(int code, String state, String message, Integer rows) {
@@ -8314,7 +8335,7 @@ final class CobolSql {
             }
             String why = "an SQL statement of which only part of the text is known: " + shortly(s.text);
             SqlArea area = program.area;
-            for (Place p : Arrays.asList(area.code, area.state, area.count, area.total, area.warnings, area.messageLength, area.message)) {
+            for (Place p : Arrays.asList(area.code, area.state, area.count, area.total, area.offset, area.warnings, area.messageLength, area.message)) {
                 if (p != null) {
                     m.notKnown(p, why);
                 }
@@ -9706,6 +9727,78 @@ final class CobolSql {
             }
         }
 
+        /**
+         * `Executing::parse_offset`: SQLERRD(5) of Pro*COBOL after the statement, if it is known (Pro*COBOL Programmer's Guide 19, 8.3.3.4
+         * "Parse Error Offset", p. 8-7 and 8-8), or null where it is left as it is; the point USQ076 where the program looks at it and
+         * the guides leave it open.
+         */
+        Long parseOffset(CobolDescription.Ending ending, Sql s) {
+            boolean reads = program.uses.offset;
+            String text = shortly(s.text);
+            String page = "Pro*COBOL Programmer's Guide 19, 8.3.3.4, p. 8-7";
+            List<String> w = CobolDescription.words(s.text);
+            String first = w.isEmpty() ? "" : w.get(0);
+            boolean parses = (s.action.is("Execute") || s.action.is("Call") || s.action.is("Prepare") || s.action.is("ExecuteImmediate")
+                    || s.action.is("ExecutePrepared") || s.action.is("Open")) && !List.of("CONNECT", "COMMIT", "ROLLBACK", "REQUEST").contains(first);
+            if (ending.offset != null && ending.offsetIn == null) {
+                // `parse-offset` of an answer, in the statement itself.
+                if (ending.code >= 0 && ending.offset != 0) {
+                    throw wrong("the answer gives parse-offset " + ending.offset + ", but the statement ends without an error, after which SQLERRD(5) is 0 (" + page + "): " + text);
+                }
+                return (long) ending.offset;
+            }
+            if (ending.offset != null) {
+                int n = ending.offset;
+                String sent = ending.offsetIn;
+                String statement = parsed == null ? "" : parsed;
+                boolean ascii = sent.chars().allMatch(c -> c < 0x80);
+                if (sent.equals(statement) && ascii || n == 0 && !sent.isEmpty() && !statement.isEmpty() && sent.codePointAt(0) == statement.codePointAt(0)
+                        || n == 0 && sent.isEmpty() && statement.isEmpty()) {
+                    return (long) n;
+                }
+                return offsetPoint(reads, "not supported: the program looks at SQLERRD(5) after " + text + ", which failed with a parse error at the offset " + n
+                        + " of the text which Cobaltite gave the database, " + shortly(sent) + ", which is not the statement as the program has it, while the"
+                        + " guide counts the offset in the SQL statement (" + page + ") and no guide tells the text which Pro*COBOL gives Oracle", n);
+            }
+            if (!parses) {
+                return offsetPoint(reads, "not supported: the program looks at SQLERRD(5) after " + text + ", of which the guide does not say whether Oracle parses"
+                        + " it (\"Statements parsed by Pro*COBOL, such as CONNECT, FETCH, and COMMIT\", 10.2, 8-20), and so whether Oracle"
+                        + " sets SQLERRD(5) (" + page + ")", 0);
+            }
+            if (ending.code >= 0) {
+                return 0L;
+            }
+            if (ending.fromDatabase && ending.offsetRewritten != null && reads) {
+                throw wrong("not supported in Java yet: the program looks at SQLERRD(5) after " + text + ", which failed with an error of the database, whose"
+                        + " offset counts in the text which the Java runtime sent, which is not Cobaltite's own, as " + ending.offsetRewritten);
+            }
+            if (ending.fromDatabase) {
+                return offsetPoint(reads, "not supported: the program looks at SQLERRD(5) after " + text + ", which failed with an error for which the database gave"
+                        + " no offset of a parse error (one of SQLLIB, of host tables or of the interpreter of PL/SQL), so that what Oracle"
+                        + " stores there is not known (" + page + ")", 0);
+            }
+            if (reads) {
+                throw wrong("the program uses SQLERRD(5), so the description of the input needs `parse-offset` for " + text + ", which ended with the SQLCODE " + ending.code + " (" + page + ")");
+            }
+            return null;
+        }
+
+        /** The decision at the point USQ076 (`parse_offset`): `value` where it is accepted, null where the program does not look at SQLERRD(5). */
+        private Long offsetPoint(boolean reads, String place, long value) {
+            if (!reads) {
+                return null;
+            }
+            Unspecified.Decision d = decide("USQ076");
+            if (d == null) {
+                throw wrong(refusedAt("USQ076", place));
+            }
+            if (!d.accepted) {
+                throw wrong(place + " (" + d.text + ")");
+            }
+            noted(d);
+            return value;
+        }
+
         /** `Executing::tell`: tells the program how a statement ended. `what` is its text. */
         void tell(Result2 result, List<String> what, Sql s) {
             CobolDescription.Ending ending = result.ending;
@@ -9767,6 +9860,12 @@ final class CobolSql {
             if (uses.reserved) {
                 for (Place p : area.reserved) {
                     setPlace(p, whole(0));
+                }
+            }
+            if (area.offset != null) {
+                Long n = parseOffset(ending, s);
+                if (n != null) {
+                    setPlace(area.offset, whole(n));
                 }
             }
             if (area.message != null) {

@@ -2,7 +2,7 @@
 
 マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否で、今と同じです。
 
-- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。312 点を登録しています（`URR` 9、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 41、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
+- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。313 点を登録しています（`URR` 9、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 42、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
 - すべての箇所は、提案するコードとともに [unspecified-inventory.tsv](../unspecified-inventory.tsv) にあります。
 - 調査が先です。[evidence.md](evidence/README.md) の手順を終えて記録してから、はじめて項目が登録簿に入ります。
 
@@ -459,6 +459,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ063` | `unspecified.sql.openesql-execute-of-a-query` | unknown | MF | refuse, unguaranteed |
 | `USQ064` | `unspecified.sql.openesql-dynamic-text-not-allowed` | unknown | MF | refuse, unguaranteed |
 | `USQ065` | `unspecified.sql.openesql-prepared-at-another-connection` | unknown | MF | refuse |
+| `USQ076` | `unspecified.sql.parse-error-offset` | unknown | SQL | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -696,6 +697,18 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 `USQ065`：ODBC 経由の OpenESQL で、PREPARE が文を準備した接続とは別の接続が現在の接続であるときの EXECUTE、または準備済みの文のカーソルの OPEN。どちらの接続で動くかはどのページにもありません。`AT` で宣言したカーソルだけがその接続に切り替わります（DECLARE CURSOR、HRDBRHESQL08）。値が記録されていないので、どのレベルでもドライバーに尋ねる前に拒否します。
 
 - テスト：`sql_points_are_refused_at_every_level`（crates/cobaltite-rules）、`prepared_at_another_connection_through_odbc_usq065`（crates/cobaltite-interp/tests/sql、PostgreSQL で OPEN と EXECUTE を既定と `unguaranteed` で。PREPARE の接続では両方とも動きます）。
+- 調査記録は [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24) にあります。
+
+`USQ076`：Pro*COBOL のプログラムが SQLERRD(5)（解析エラーのオフセット）を参照し、その値をガイドが決めていない場合です。ガイドはオフセットを "the SQL statement" の中で数え、解析エラーのない文の後は 0 とします（Programmer's Guide 19、8.3.3.4 "Parse Error Offset"、p. 8-7 と 8-8）。これで決まるところでは Cobaltite が SQLERRD(5) を設定し、次の 3 つの場合に、プログラムがそれを読むことになる文の後でこの点を判断します：
+
+- Oracle が解析するとガイドが書いていない文："Statements parsed by Pro*COBOL, such as CONNECT, FETCH, and COMMIT"（10.2、8-20）と、`USQ028` のその他の文（CLOSE、DESCRIBE、LOB の文など）。そのとき Oracle または SQLLIB が SQLERRD(5) を設定するかは分かりません。
+- データベースが、プログラムにある文そのものではない別のテキストでオフセットを返す解析エラー。たとえばホスト変数がバインド変数として送られた場合です。プリコンパイラが Oracle に送るテキストはどのガイドにもなく、ODPI-C のオフセットはクライアントが送ったテキストのバイトで数えます。
+- データベースがオフセットを返さなかったエラー：SQLLIB のエラー、ホスト表のエラー（そのオフセットは行のオフセット）、PL/SQL インタープリターのエラー。
+- `measured`：プリコンパイラには測定してよい情報源がありません（scope `SQL`）。そのため拒否します。
+- `unguaranteed`：値 `database-or-zero`；データベースが返したオフセット、返さなかったときは 0 を取り、この点の警告を出します。
+- この点に当たらないもの：SQLERRD(5) を参照しないプログラム。値が分かるところでは設定し、それ以外はそのままにします。応答では、`parse-offset` のないエラーは SQLERRD(5) を参照するプログラムを拒否します（[SQL](using/input/sql.md)）。
+- テスト：`sqlerrd5_parse_error_offset_8_3_3_4_usq076`（crates/cobaltite-interp/tests/sql/cases.rs、Java ランタイムも実行：`parse-offset` のある応答とない応答、FETCH、CLOSE、COMMIT をデフォルトのレベル、`measured`、`unguaranteed` で、OPEN、書き込みだけ、MODE=ORACLE と ANSI）、`parse_error_offset_8_3_3_4_usq076`（crates/cobaltite-rules/tests/unspecified_sql.rs）、`parse_error_offset_in_sqlerrd5_8_3_3_4`（apps/cobaltite-cli/tests/oracle.rs、データベースで `run` と Java：静的な DELETE と EXECUTE IMMEDIATE の ORA-00942、バインド変数のある DELETE、CONNECT と COMMIT）。
+- Java では、Java ランタイムが別のテキストで送った文（ラップするブロック、バイトで送るバインド変数、LONG 列のある問合せ）のエラーの後、プログラムが SQLERRD(5) を参照すると "not supported in Java yet" で拒否します。
 - 調査記録は [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24) にあります。
 
 `USQ056`：PL/SQL インタプリタが実行する PL/SQL ブロックが、テキストのバインド変数にクライアントのバインドより長い値を与え、NLS_LANG がデータベースと異なる文字セットのとき。データベースの経路はこの変数を NLS_LANG の文字セットの 8191 文字の VARCHAR2 としてバインドしますが、PL/SQL がそれをどの大きさにするか、長い値がどうなるかを書いたマニュアルはありません（OCI Programmer's Guide 19c、GUID-2A4C92CD）。既定ではブロックの後、どのホスト変数にも値が入る前に拒否します。`measured` では Oracle Database Free 23.26.4 と同じように切り、この点を名指す警告を出します。

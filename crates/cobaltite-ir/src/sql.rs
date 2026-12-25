@@ -2823,6 +2823,9 @@ impl Lowerer<'_> {
             reads_total: subscripts.iter().any(|s| *s != Some(3)),
             reads_first: subscripts.iter().any(|s| !matches!(s, Some(2 | 3))),
             reads_reserved: reserved_read.is_some(),
+            // SQLERRD(5) of Pro*COBOL, the offset of a parse error (Programmer's Guide 19, 8.3.3.4, p. 8-7), or SQLERRD with a
+            // subscript which is not a number: a statement after which what it has is not known refuses (`Executing::tell`).
+            reads_offset: self.oracle.is_some() && referenced.iter().any(|(node, s)| matches!(s, None | Some(5)) && !only_written(node)),
             reads_oraca_text: ["ORACA", "ORASTXT", "ORASTXTL", "ORASTXTC", "ORASFNM", "ORASFNML", "ORASFNMC", "ORASLNR"].iter().any(|n| uses(n)),
             reads_oraca_statistics: ["ORACA", "ORAHOC", "ORAMOC", "ORACOC", "ORANOR", "ORANPR", "ORANEX"].iter().any(|n| uses(n)),
             long_message: self.long_message()?,
@@ -2910,6 +2913,7 @@ impl Lowerer<'_> {
             count: third.map(|i| place(i, vec![Expression::Number(Decimal::new(3, 0))])).transpose()?,
             total: third.map(|i| place(i, vec![Expression::Number(Decimal::new(2, 0))])).transpose()?.filter(|_| self.open_esql.is_none()),
             reserved: self.reserved_places(third, &place)?,
+            offset: self.offset_place(third, &place)?,
             message: plain("SQLERRML")?.zip(plain("SQLERRMC")?),
             warnings: plain("SQLWARN")?,
             ..nothing
@@ -2923,6 +2927,12 @@ impl Lowerer<'_> {
             Some(i) => [1, 2, 4, 6].into_iter().map(|n| place(i, vec![Expression::Number(Decimal::new(n, 0))])).collect(),
             None => Ok(Vec::new()),
         }
+    }
+
+    /// SQLERRD(5) of the SQLCA of Pro*COBOL, the offset of a parse error (Programmer's Guide 19, 8.3.3.4, p. 8-7 and
+    /// 8-8): `SqlArea::offset`.
+    fn offset_place(&self, third: Option<ItemId>, place: &dyn Fn(ItemId, Vec<Expression>) -> Result<Place>) -> Result<Option<Place>> {
+        third.filter(|_| self.oracle.is_some()).map(|i| place(i, vec![Expression::Number(Decimal::new(5, 0))])).transpose()
     }
 
     /// MFSQLMESSAGETEXT of OpenESQL: an item of its own, `PIC X(n)`, which gets the message whenever
@@ -3018,6 +3028,7 @@ impl Lowerer<'_> {
             count: third.map(|i| place(i, vec![Expression::Number(Decimal::new(3, 0))])).transpose()?,
             total: third.map(|i| place(i, vec![Expression::Number(Decimal::new(2, 0))])).transpose()?.filter(|_| self.open_esql.is_none()),
             reserved: self.reserved_places(third, &place)?,
+            offset: self.offset_place(third, &place)?,
             message: plain(in_area("SQLERRML"))?.zip(plain(in_area("SQLERRMC"))?),
             warnings: plain(in_area("SQLWARN"))?,
             ..nothing

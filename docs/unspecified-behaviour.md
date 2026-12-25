@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 312 points are registered (`URR` 9, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 41, `UCI` 43, `UDI` 49, `UDT` 7, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 313 points are registered (`URR` 9, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 42, `UCI` 43, `UDI` 49, `UDT` 7, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -459,6 +459,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ063` | `unspecified.sql.openesql-execute-of-a-query` | unknown | MF | refuse, unguaranteed |
 | `USQ064` | `unspecified.sql.openesql-dynamic-text-not-allowed` | unknown | MF | refuse, unguaranteed |
 | `USQ065` | `unspecified.sql.openesql-prepared-at-another-connection` | unknown | MF | refuse |
+| `USQ076` | `unspecified.sql.parse-error-offset` | unknown | SQL | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -696,6 +697,18 @@ The points in the registry now, with the levels that can accept them. A test kee
 `USQ065`: EXECUTE of OpenESQL through ODBC, or OPEN of a cursor of a prepared statement, while the current connection is another than the one where PREPARE prepared the statement. No page says at which of the two it runs: only a cursor declared `AT` a database switches to its connection (DECLARE CURSOR, HRDBRHESQL08). It is refused at every level, as no value is recorded, before the driver is asked.
 
 - Tests: `sql_points_are_refused_at_every_level` (crates/cobaltite-rules), `prepared_at_another_connection_through_odbc_usq065` (crates/cobaltite-interp/tests/sql, with PostgreSQL: OPEN and EXECUTE, default and `unguaranteed`; at the connection of PREPARE both run).
+- The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
+
+`USQ076`: a program of Pro*COBOL which looks at SQLERRD(5), the offset of a parse error, where the guide does not settle what it has. The guide counts the offset in "the SQL statement" and gives 0 after a statement without a parse error (Programmer's Guide 19, 8.3.3.4 "Parse Error Offset", p. 8-7 and 8-8). Cobaltite sets SQLERRD(5) where that settles it, and decides the point in three cases, at the statement after which the program would read it:
+
+- A statement which the guide does not say Oracle parses: "Statements parsed by Pro*COBOL, such as CONNECT, FETCH, and COMMIT" (10.2, 8-20), and the others of `USQ028` (CLOSE, DESCRIBE, the statements of LOBs, ...). Whether Oracle, or SQLLIB, sets SQLERRD(5) then is not known.
+- A parse error whose offset the database gives in another text than the statement as the program has it, such as one whose host variables went as bind variables: no guide gives the text which the precompiler sends Oracle, and the offset of ODPI-C counts bytes of the text which the client sent.
+- An error for which the database gave no offset: one of SQLLIB, of host tables (whose offset is that of a row), or of the interpreter of PL/SQL.
+- `measured`: no source may be measured for the precompiler (scope `SQL`), so it is refused.
+- `unguaranteed`: the value `database-or-zero`; the offset which the database gave, and 0 where it gave none, with the warning of the point.
+- Not the point: a program which does not look at SQLERRD(5); it gets SQLERRD(5) where it is known, and it is left as it is otherwise. With answers, an error without `parse-offset` refuses a program which looks at SQLERRD(5) ([SQL](using/input/sql.md)).
+- Tests: `sqlerrd5_parse_error_offset_8_3_3_4_usq076` (crates/cobaltite-interp/tests/sql/cases.rs, which the Java runtime runs too: answers with and without `parse-offset`, FETCH, CLOSE and COMMIT at the default level, `measured` and `unguaranteed`, OPEN, a write only, MODE=ORACLE and ANSI), `parse_error_offset_8_3_3_4_usq076` (crates/cobaltite-rules/tests/unspecified_sql.rs) and `parse_error_offset_in_sqlerrd5_8_3_3_4` (apps/cobaltite-cli/tests/oracle.rs, with the database, `run` and Java: ORA-00942 of a static DELETE and of EXECUTE IMMEDIATE, a DELETE with a bind variable, CONNECT and COMMIT).
+- In Java, an error of a statement which the Java runtime sent in another text (a block, which it wraps; bind variables which go as bytes; a query with a LONG column) is refused where the program looks at SQLERRD(5), "not supported in Java yet".
 - The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
 
 `USQ056`: a block of PL/SQL, run by the PL/SQL interpreter, gives a text bind variable a value longer than the bind of the client, with NLS_LANG in another character set than the database. The database path binds such a variable as a VARCHAR2 of 8191 characters of the set of NLS_LANG, and no manual tells how large PL/SQL makes it or what becomes of a longer value (OCI Programmer's Guide 19c, GUID-2A4C92CD). It is refused by default, after the block and before any host variable gets a value; `measured` cuts the value as Oracle Database Free 23.26.4 does, with a warning that names the point.

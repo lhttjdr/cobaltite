@@ -3707,7 +3707,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let area: &SqlArea<M::Place> = self.program.area;
         let message = area.message.iter().flat_map(|(a, b)| [a, b]);
         let own = area.own_code.iter().chain(&area.own_state);
-        for p in area.code.iter().chain(&area.state).chain(&area.count).chain(&area.total).chain(&area.warnings).chain(message).chain(own) {
+        for p in area.code.iter().chain(&area.state).chain(&area.count).chain(&area.total).chain(&area.offset).chain(&area.warnings).chain(message).chain(own) {
             self.m.not_known(p, &why)?;
         }
         // SQLERRD(1), (2), (4) and (6) of Pro*COBOL: 0 where USQ057 is accepted, whatever the statement did, as in `tell`.
@@ -4907,6 +4907,91 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
     }
 
+    /// SQLERRD(5) of Pro*COBOL after the statement `s`, which ended with `ending`, if it is known: "If Oracle finds an
+    /// error, an offset is stored in the SQLCA variable SQLERRD(5) ... The offset specifies the character position in the
+    /// SQL statement at which the parse error begins. The first character occupies position zero", and "If your SQL
+    /// statement does not cause a parse error, Oracle sets SQLERRD(5) to zero" (Pro*COBOL Programmer's Guide 19, 8.3.3.4
+    /// "Parse Error Offset", p. 8-7 and 8-8). So 0 after a statement which Oracle parses and which ends without an
+    /// error, `parse-offset` of an answer, and the offset of the database where it counts in the statement as the program
+    /// has it (its text went as it is, in ASCII; or 0, where the text which went starts as the statement does).
+    ///
+    /// The guides leave open, the point USQ076, decided only where the program looks at SQLERRD(5)
+    /// (`AreasUse::offset`; where it does not, SQLERRD(5) is left as it is):
+    /// - the offset of the database in another text, as where host variables went as bind variables: the guide counts
+    ///   in "the SQL statement", and the text which the precompiler gives Oracle is in no guide;
+    /// - a statement which Oracle may not parse: "Statements parsed by Pro*COBOL, such as CONNECT, FETCH, and COMMIT"
+    ///   (10.2, 8-20), and the others of the point USQ028 (CLOSE, DESCRIBE, ...);
+    /// - an error for which the database gave no offset: one of SQLLIB, of host tables (whose offset is that of a row),
+    ///   or of the interpreter of PL/SQL.
+    ///
+    /// `unguaranteed` takes the offset which the database gave, and 0 where it gave none.
+    fn parse_offset(&self, ending: &Ending, s: &Sql<M::Place>) -> Done<Option<u32>> {
+        let reads = self.program.uses.offset;
+        let text = short(&s.text);
+        let page = "Pro*COBOL Programmer's Guide 19, 8.3.3.4, p. 8-7";
+        let first = words(&s.text).into_iter().next().unwrap_or_default();
+        let parses = matches!(
+            s.action,
+            SqlAction::Execute | SqlAction::Call | SqlAction::Prepare { .. } | SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. } | SqlAction::Open { .. }
+        ) && !matches!(first.as_str(), "CONNECT" | "COMMIT" | "ROLLBACK" | "REQUEST");
+        let point = |place: String, value: u32| -> Done<Option<u32>> {
+            if !reads {
+                return Ok(None);
+            }
+            match self.decide("USQ076") {
+                Err(defect) => wrong(format!("{place} ({defect})")),
+                Ok(d) => match d.noted() {
+                    Ok(_) => Ok(Some(value)),
+                    Err(r) => wrong(r.with(&place)),
+                },
+            }
+        };
+        match (ending.offset, &ending.offset_in) {
+            // `parse-offset` of an answer, in the statement itself.
+            (Some(n), None) if ending.code >= 0 && n != 0 => {
+                wrong(format!("the answer gives parse-offset {n}, but the statement ends without an error, after which SQLERRD(5) is 0 ({page}): {text}"))
+            }
+            (Some(n), None) => Ok(Some(n)),
+            (Some(n), Some(sent)) => {
+                let statement = self.parsed.as_deref().unwrap_or_default();
+                if sent == statement && sent.is_ascii() || n == 0 && sent.chars().next() == statement.chars().next() {
+                    return Ok(Some(n));
+                }
+                point(
+                    format!(
+                        "not supported: the program looks at SQLERRD(5) after {text}, which failed with a parse error at the offset {n} \
+                         of the text which Cobaltite gave the database, {}, which is not the statement as the program has it, while the \
+                         guide counts the offset in the SQL statement ({page}) and no guide tells the text which Pro*COBOL gives Oracle",
+                        short(sent)
+                    ),
+                    n,
+                )
+            }
+            (None, _) if !parses => point(
+                format!(
+                    "not supported: the program looks at SQLERRD(5) after {text}, of which the guide does not say whether Oracle parses \
+                     it (\"Statements parsed by Pro*COBOL, such as CONNECT, FETCH, and COMMIT\", 10.2, 8-20), and so whether Oracle \
+                     sets SQLERRD(5) ({page})"
+                ),
+                0,
+            ),
+            (None, _) if ending.code >= 0 => Ok(Some(0)),
+            (None, _) if ending.from_database => point(
+                format!(
+                    "not supported: the program looks at SQLERRD(5) after {text}, which failed with an error for which the database gave \
+                     no offset of a parse error (one of SQLLIB, of host tables or of the interpreter of PL/SQL), so that what Oracle \
+                     stores there is not known ({page})"
+                ),
+                0,
+            ),
+            (None, _) if reads => wrong(format!(
+                "the program uses SQLERRD(5), so the description of the input needs `parse-offset` for {text}, which ended with the SQLCODE {} ({page})",
+                ending.code
+            )),
+            (None, _) => Ok(None),
+        }
+    }
+
     /// Tells the program how a statement ended. `what` is its text.
     fn tell(&mut self, result: &Result2, what: &[String], s: &Sql<M::Place>) -> Done<()> {
         let ending = &result.ending;
@@ -4993,6 +5078,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if uses.reserved {
             for p in &area.reserved {
                 self.set_place(p, &Value::Number(Decimal::new(0, 0)))?;
+            }
+        }
+        if let Some(p) = &area.offset {
+            if let Some(n) = self.parse_offset(ending, s)? {
+                self.set_place(p, &Value::Number(Decimal::new(n as i128, 0)))?;
             }
         }
         if let Some((length_place, text)) = &area.message {

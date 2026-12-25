@@ -417,5 +417,20 @@ scope = "MF"
 what = "EXECUTE of OpenESQL through ODBC, or OPEN of a cursor of a prepared statement, while the current connection is another than the one where PREPARE prepared the statement"
 searched = "Visual COBOL 12.0 OpenESQL: PREPARE jmt1742952515913, EXECUTE xhp1742952515067, OPEN xth1742952515813, CONNECT bcj1764777205979; Visual COBOL 11.0 PREPARE HRDBRHESQL0M, EXECUTE HRDBRHESQL0G, OPEN HRDBRHESQL0L, DECLARE CURSOR HRDBRHESQL08 (only a cursor declared AT db_name switches to its connection), SET CONNECTION HRDBRHESQL0W; Server Express 4.0 SP2 and 5.1 WrapPack 2 dbdyna.htm; docs/evidence/sql.md, points of EXEC SQL (ledger T0510)"
 
+# No measured level: the text which the precompiler gives Oracle, and what SQLLIB does with SQLERRD(5) after a statement
+# which Oracle does not parse, are no allowed source (user, 2026-12-25); Oracle Database Free gives the offset only in the
+# text which Cobaltite sends it.
+[USQ076]
+name = "unspecified.sql.parse-error-offset"
+class = "unknown"
+scope = "SQL"
+what = "SQLERRD(5) of Pro*COBOL, the offset of a parse error, which a program looks at after a statement which failed with a parse error in another text than the statement as the program has it (host variables sent as bind variables), after a statement which Oracle may not parse (CONNECT, FETCH, COMMIT, CLOSE, ...), or after an error for which the database gave no offset"
+searched = "Pro*COBOL Programmer's Guide 19, 8.3.3.4 \"Parse Error Offset\", p. 8-7 and 8-8 (\"the character position in the SQL statement\"; 0 after a statement without a parse error), 8.3.4.5 \"SQLERRD\"; 10.2, 8-20 (\"Statements parsed by Pro*COBOL, such as CONNECT, FETCH, and COMMIT\"); Programmer's Guide to the Oracle Precompilers 1.8, chapter 8, \"SQLERRD\"; ODPI-C dpiErrorInfo.offset counts bytes of the text which the client sends; docs/evidence/sql.md, points of EXEC SQL (ledger T0532)"
+values = ["database-or-zero"]
+
+[USQ076.unguaranteed]
+value = "database-or-zero"
+why = "the guide counts the offset in the SQL statement and gives 0 after a statement without a parse error (8.3.3.4, p. 8-7, 8-8); Cobaltite takes the offset which the database gave in the text which Cobaltite sent it, and 0 where the database gave none"
+
 [retired]
 USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"

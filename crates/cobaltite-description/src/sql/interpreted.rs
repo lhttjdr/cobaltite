@@ -67,7 +67,7 @@ fn from_inner(b: database::Bind) -> Answered<Bind> {
 /// An error of the database in UTF-8 for the interpreter.
 fn failed_inner(f: database::Failed) -> Failed {
     match f {
-        database::Failed::Database { code, message } => match of_utf8(message) {
+        database::Failed::Database { code, message, .. } => match of_utf8(message) {
             Ok(message) => Failed::Database { code, message },
             Err(e) => e,
         },
@@ -984,7 +984,7 @@ impl Program {
     fn failed_out(self, f: Failed) -> database::Failed {
         match f {
             Failed::Database { code, message } => match self.chars(&message, "the message of an error") {
-                Ok(message) => database::Failed::Database { code, message },
+                Ok(message) => database::Failed::Database { code, message, offset: None },
                 Err(e) => e,
             },
             Failed::Refused(why) => database::Failed::Refused(why),
@@ -1019,8 +1019,8 @@ impl Program {
     /// An error of the database in UTF-8, with its message in the character set of the program.
     fn out_failed(self, f: database::Failed) -> database::Failed {
         match f {
-            database::Failed::Database { code, message } => match self.outward(message) {
-                Ok(message) => database::Failed::Database { code, message },
+            database::Failed::Database { code, message, offset } => match self.outward(message) {
+                Ok(message) => database::Failed::Database { code, message, offset },
                 Err(e) => e,
             },
             other => other,
@@ -1395,7 +1395,7 @@ mod tests {
         db.execute(&sjis("BEGIN :1 := :2 || '\u{3044}'; END;"), &mut binds).unwrap();
         assert_eq!(binds[0].value, Some(sjis("\u{3042}\u{3044}")));
         let e = db.execute(&sjis("BEGIN RAISE_APPLICATION_ERROR(-20001, '\u{3042}'); END;"), &mut []).unwrap_err();
-        assert!(matches!(&e, database::Failed::Database { code: 20001, message } if message.0.starts_with(&sjis("ORA-20001: \u{3042}").0)), "{e:?}");
+        assert!(matches!(&e, database::Failed::Database { code: 20001, message, .. } if message.0.starts_with(&sjis("ORA-20001: \u{3042}").0)), "{e:?}");
         // Bytes which are no character of the set; a character which it does not have, such as
         // U+00E9 of US7ASCII (JA16SJIS puts its replacement character, as Oracle converts).
         let e = db.execute(&Chars(vec![0x82]), &mut []).unwrap_err();

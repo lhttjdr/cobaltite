@@ -706,6 +706,11 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
   - 图 8-2 声明 `SQLERRD OCCURS 6 TIMES PIC S9(9) COMPUTATIONAL`，没有 VALUE。SQLERRD(3) 是处理的行数，SQLERRD(5) 是解析错误偏移（19，8.3.3.4）。
   - 曾提议在 Oracle Database Free 上用 Pro\*C 预编译器观察 SQLLIB 写入的值，未被采纳：预编译器不是允许的来源（用户，2026-12-25），因此没有 `measured` 级别。
   - 完整记录（包括 Db2 for z/OS 方面的 SQLERRD(1)）见[检索记录](README.md#sqlerrd1procobol-与-db2-for-zost04732026-12-25)。
+- **`USQ076`，T0532 检索（2026-12-25）**：在关于解析错误偏移的手册没有确定的地方，Pro\*COBOL 的 SQLERRD(5) 中是什么。
+  - Pro\*COBOL Programmer's Guide 19，8.3.3.4 "Parse Error Offset"，p. 8-7 与 8-8："If Oracle finds an error, an offset is stored in the SQLCA variable SQLERRD(5) ... The offset specifies the character position in the SQL statement at which the parse error begins. The first character occupies position zero"，以及 "If your SQL statement does not cause a parse error, Oracle sets SQLERRD(5) to zero"。Programmer's Guide to the Oracle Precompilers 1.8 第 8 章 "SQLERRD" 相同。
+  - 10.2，8-20："Statements parsed by Pro\*COBOL, such as CONNECT, FETCH, and COMMIT, are not saved in the ORACA"。Oracle 在不解析的语句之后是否设置 SQLERRD(5)，没有手册说明；这些语句的范围与 `USQ028` 相同。
+  - 带宿主变量的语句，预编译器发给 Oracle 的文本（数据库的偏移在其中计算）没有手册给出。ODPI-C 的 `dpiErrorInfo.offset` 按客户端发送的文本的字节计算（`dpiStmt_executeMany` 时是行的偏移）；ojdbc11 23.26.4.0.0 给出 `oracle.jdbc.OracleDatabaseException` 的 `getErrorPosition`，驱动改写文本时 `isSqlRewritten` 为真（在构建机上用 javap 确认）。
+  - 预编译器不是允许的来源（用户，2026-12-25），因此没有 `measured` 级别。
 
 ## Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051（T0384、T0387，2026-12-24）
 

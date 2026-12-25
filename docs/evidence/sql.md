@@ -702,6 +702,11 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
   - Figure 8-2 declares `SQLERRD OCCURS 6 TIMES PIC S9(9) COMPUTATIONAL` without VALUE. SQLERRD(3) is the rows processed and SQLERRD(5) the parse error offset (19, 8.3.3.4).
   - Running the Pro\*C precompiler on Oracle Database Free to see what SQLLIB writes was proposed and declined: the precompiler is no allowed source (user, 2026-12-25), so there is no `measured` level.
   - The full record, with the Db2 for z/OS side of SQLERRD(1), is in [the search records](README.md#sqlerrd1-procobol-and-db2-for-zos-t0473-2026-12-25).
+- **`USQ076`, searched in T0532 (2026-12-25)**: what SQLERRD(5) of Pro\*COBOL has where the guide on the parse error offset does not settle it.
+  - Pro\*COBOL Programmer's Guide 19, 8.3.3.4 "Parse Error Offset", p. 8-7 and 8-8: "If Oracle finds an error, an offset is stored in the SQLCA variable SQLERRD(5) ... The offset specifies the character position in the SQL statement at which the parse error begins. The first character occupies position zero", and "If your SQL statement does not cause a parse error, Oracle sets SQLERRD(5) to zero". The same in the Programmer's Guide to the Oracle Precompilers 1.8, chapter 8, "SQLERRD".
+  - 10.2, 8-20: "Statements parsed by Pro\*COBOL, such as CONNECT, FETCH, and COMMIT, are not saved in the ORACA". Whether Oracle sets SQLERRD(5) after a statement which it does not parse no guide says; the set of statements is that of `USQ028`.
+  - No guide gives the text which the precompiler sends Oracle for a statement with host variables, in which the offset of the database counts. ODPI-C gives `dpiErrorInfo.offset` in bytes of the text which the client sent (for `dpiStmt_executeMany` the offset of a row); ojdbc11 23.26.4.0.0 gives `getErrorPosition` of `oracle.jdbc.OracleDatabaseException`, with `isSqlRewritten` where the driver changed the text (javap on the build machine).
+  - The precompiler is no allowed source (user, 2026-12-25), so there is no `measured` level.
 
 ## Pro\*COBOL: a CHARF in a block of PL/SQL, USQ051 (T0384, T0387, 2026-12-24)
 

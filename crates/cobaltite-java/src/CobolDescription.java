@@ -355,6 +355,14 @@ final class CobolDescription {
         /** `Ending::rowid` */
         String rowid;
         List<Integer> warnings = new ArrayList<>();
+        /** `Ending::offset`: SQLERRD(5) of Pro*COBOL, the offset of a parse error, where it is known (Programmer's Guide 19, 8.3.3.4). */
+        Integer offset;
+        /** `Ending::offset_in`: the text of SQL which the database parsed, in which `offset` counts; null for an answer. */
+        String offsetIn;
+        /** `Ending::from_database`: what the database gave (`ofDatabase`), not an answer of the description. */
+        boolean fromDatabase;
+        /** Why the offset of the database is not known in the Java runtime, which sent the database another text (null: it is). */
+        String offsetRewritten;
 
         Ending copy() {
             Ending e = new Ending();
@@ -364,6 +372,10 @@ final class CobolDescription {
             e.rows = rows;
             e.rowid = rowid;
             e.warnings = new ArrayList<>(warnings);
+            e.offset = offset;
+            e.offsetIn = offsetIn;
+            e.fromDatabase = fromDatabase;
+            e.offsetRewritten = offsetRewritten;
             return e;
         }
 
@@ -381,6 +393,14 @@ final class CobolDescription {
                 case "message" -> message = text(key, item);
                 case "row-count" -> rows = integer(key, item);
                 case "rowid" -> rowid = text(key, item);
+                // SQLERRD(5) of Pro*COBOL, the offset of a parse error in the statement (Programmer's Guide 19, 8.3.3.4, p. 8-7).
+                case "parse-offset" -> {
+                    int n = integer(key, item);
+                    if (n < 0) {
+                        throw problem("parse-offset must be 0 or more, the position of a character in the statement", item);
+                    }
+                    offset = n;
+                }
                 case "sqlwarn" -> {
                     String wrong = "sqlwarn must be a list of the numbers 2, 3 and 4 of SQLWARN2 to SQLWARN4: [2]";
                     if (!(item instanceof TomlArray all) || all.ofTables) {

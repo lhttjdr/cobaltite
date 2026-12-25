@@ -15,7 +15,7 @@ fn policy(argument: &str) -> Policy {
     p
 }
 
-/// The 41 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
+/// The 42 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
 /// the database answers, MF for OpenESQL of Micro Focus, IBM for Db2. Only the eight of ORACLE can be
 /// measured, on Oracle Database Free (Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16: LOB OPEN of a
 /// LOB or BFILE open already, a BFILE read without OPEN; 19c, 6.1.3.2 GUID-EDB24807: a longer value
@@ -26,12 +26,12 @@ fn policy(argument: &str) -> Policy {
 fn sql_points_and_their_scopes() {
     let codes: Vec<(&str, &str)> = sql_points().iter().map(|p| (p.code.as_str(), p.scope.as_str())).collect();
     let of = |scope: &str| codes.iter().filter(|(_, s)| *s == scope).map(|(c, _)| *c).collect::<Vec<_>>();
-    assert_eq!(codes.len(), 41);
+    assert_eq!(codes.len(), 42);
     assert_eq!(of("ORACLE"), ["USQ006", "USQ007", "USQ008", "USQ051", "USQ056", "USQ060", "USQ061", "USQ062"]);
     assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047", "USQ055", "USQ058", "USQ059", "USQ063", "USQ064", "USQ065"]);
     assert_eq!(of("IBM"), ["USQ029"]);
-    assert_eq!(of("SQL").len(), 22);
-    assert_eq!(of("SQL").last(), Some(&"USQ057"));
+    assert_eq!(of("SQL").len(), 23);
+    assert_eq!(of("SQL").last(), Some(&"USQ076"));
     // RETURNING of no row: no place reaches it (Oracle Database Free 23ai, docs/unspecified-behaviour.md).
     assert!(registry().retired.contains_key("USQ013"));
     for p in sql_points() {
@@ -54,7 +54,7 @@ fn sql_points_and_their_scopes() {
 /// unguaranteed no choice.
 #[test]
 fn sql_points_are_refused_at_every_level() {
-    for p in sql_points().into_iter().filter(|p| !["USQ006", "USQ007", "USQ008", "USQ051", "USQ052", "USQ054", "USQ055", "USQ056", "USQ057", "USQ058", "USQ059", "USQ060", "USQ061", "USQ062", "USQ063", "USQ064"].contains(&p.code.as_str())) {
+    for p in sql_points().into_iter().filter(|p| !["USQ006", "USQ007", "USQ008", "USQ051", "USQ052", "USQ054", "USQ055", "USQ056", "USQ057", "USQ058", "USQ059", "USQ060", "USQ061", "USQ062", "USQ063", "USQ064", "USQ076"].contains(&p.code.as_str())) {
         assert!(p.values.is_empty() && p.levels().is_empty(), "{}", p.code);
         let why = |argument: Option<&str>| match registry().decide(&p.code, &argument.map(policy).unwrap_or_default()) {
             Decision::Refuse(r) => {
@@ -297,5 +297,31 @@ fn sqlerrd_reserved_for_future_use_guid_fc85e714() {
             assert!(notice.text.contains("8.3.4.5"), "{}", notice.text);
         }
         d => panic!("USQ057 is not accepted at unguaranteed: {d:?}"),
+    }
+}
+
+/// USQ076: SQLERRD(5) of Pro*COBOL, the offset of a parse error, "the character position in the SQL statement", 0 after a
+/// statement without a parse error (Pro*COBOL Programmer's Guide 19, 8.3.3.4, p. 8-7 and 8-8), where the guides leave
+/// open which text the offset of the database counts in, and whether a statement which Oracle may not parse ("Statements
+/// parsed by Pro*COBOL, such as CONNECT, FETCH, and COMMIT", 10.2, 8-20) sets it. Refused by default; `measured` has no
+/// source (scope SQL); `unguaranteed` takes the offset of the database, and 0 where it gave none, with a notice. The
+/// places are tested in crates/cobaltite-interp/tests/sql/cases.rs (`sqlerrd5_parse_error_offset_8_3_3_4_usq076`,
+/// interpreter and Java) and apps/cobaltite-cli/tests/oracle.rs.
+#[test]
+fn parse_error_offset_8_3_3_4_usq076() {
+    match registry().decide("USQ076", &Policy::default()) {
+        Decision::Refuse(r) => assert_eq!(r.why, Why::Refused, "{}", r.text),
+        d => panic!("USQ076 is accepted by default: {d:?}"),
+    }
+    match registry().decide("USQ076", &policy("USQ076=measured")) {
+        Decision::Refuse(r) => assert_eq!(r.why, Why::NoSource, "{}", r.text),
+        d => panic!("USQ076 is accepted at measured: {d:?}"),
+    }
+    match registry().decide("USQ076", &policy("USQ076=unguaranteed")) {
+        Decision::Accept { value, notice } => {
+            assert_eq!(value, "database-or-zero");
+            assert!(notice.text.contains("8.3.3.4"), "{}", notice.text);
+        }
+        d => panic!("USQ076 is not accepted at unguaranteed: {d:?}"),
     }
 }

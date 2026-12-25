@@ -41,10 +41,33 @@ final class CobolDatabase {
     static final class Failed extends Exception {
         private static final long serialVersionUID = 1L;
         final Integer code;
+        /** `Offset::at`: the offset of the parse error which the database gave (`getErrorPosition` of oracle.jdbc.OracleDatabaseException), or null. */
+        Integer offset;
+        /** `Offset::text`: the text of SQL which Cobaltite gave the database, in which `offset` counts, or null where it is not known. */
+        String parsed;
+        /** Why `offset` counts in another text than Cobaltite's own, which the Java runtime sent instead (a wrapping), or null. */
+        String rewritten;
 
         Failed(Integer code, String message) {
             super(message, null, false, false);
             this.code = code;
+        }
+
+        /** `InText::failed`: this failure of the statement whose text was `text`, as Cobaltite gave it, and which the driver sent as it is. */
+        Failed in(String text) {
+            if (offset != null) {
+                parsed = text;
+            }
+            return this;
+        }
+
+        /** This failure of a statement which the Java runtime sent in another text than `in` would have, `why`: its offset is not known. */
+        Failed rewritten(String why) {
+            if (code != null) {
+                offset = null;
+                rewritten = why;
+            }
+            return this;
         }
 
         static Failed database(int code, String message) {
@@ -1275,7 +1298,7 @@ final class CobolDatabase {
                 }
                 return Math.max(statement.getUpdateCount(), 0);
             } catch (SQLException e) {
-                throw failed(e);
+                throw sent.equals(text) ? failed(e).in(text) : failed(e).rewritten("its bind variables went as bytes (sentText)");
             }
         }
 
@@ -1338,7 +1361,7 @@ final class CobolDatabase {
             try {
                 statement = c.prepareCall(sent);
             } catch (SQLException e) {
-                throw failed(e, firstLineExtra);
+                throw sent.equals(text) ? failed(e, firstLineExtra).in(text) : failed(e, firstLineExtra).rewritten("a block goes wrapped (wrapped)");
             }
             boolean kept = false;
             // The cursors of DBMS_SQL which the block made, closed again where the block is not done (`dbmsConverted`).
@@ -1513,7 +1536,7 @@ final class CobolDatabase {
                 registered = true;
                 return n;
             } catch (SQLException e) {
-                throw failed(e, firstLineExtra);
+                throw sent.equals(text) ? failed(e, firstLineExtra).in(text) : failed(e, firstLineExtra).rewritten("a block goes wrapped (wrapped)");
             } finally {
                 if (!registered) {
                     for (CobolDescription.Pair<String, Dbms> o : converted) {
@@ -1680,7 +1703,7 @@ final class CobolDatabase {
                 rowid = null;
                 return new Returned(count, rows, chars);
             } catch (SQLException e) {
-                throw failed(e);
+                throw sent.equals(text) ? failed(e).in(text) : failed(e).rewritten("its bind variables went as bytes, or its texts come back as pieces of DUMP (sentText, returnedRaw)");
             }
         }
 
@@ -1688,16 +1711,20 @@ final class CobolDatabase {
         public void open(String cursor, String text, List<Bind> binds, boolean scrollable, List<Boolean> locators, List<Boolean> nationals, List<Boolean> raws) throws Failed {
             Connection c = connection();
             PreparedStatement statement = null;
+            // The text which went to the driver, in which the offset of a parse error counts (`Failed.in`).
+            String went = null;
             try {
                 // The text of the query itself goes to the log (`Logged`), as ODPI-C sends it; here it may be wrapped (`raw`).
                 boolean[] bytes = bytesSent(List.of(binds));
                 String asBytes = sentText(text, List.of(binds), bytes);
+                went = asBytes;
                 if (!scrollable && withLong(c, asBytes, locators)) {
                     openedByDbms(c, cursor, asBytes, binds, bytes, nationals, raws);
                     return;
                 }
                 Raw raw = raw(c, asBytes, nationals, locators);
                 String sent = raw == null ? asBytes : raw.text();
+                went = sent;
                 statement = scrollable ? c.prepareStatement(sent, ResultSet.TYPE_SCROLL_INSENSITIVE, ResultSet.CONCUR_READ_ONLY) : c.prepareStatement(sent);
                 forRows(statement, nationals, raws, raw);
                 for (int i = 0; i < binds.size(); i++) {
@@ -1710,7 +1737,7 @@ final class CobolDatabase {
                 }
                 statement = null;
             } catch (SQLException e) {
-                throw failed(e);
+                throw text.equals(went) ? failed(e).in(text) : failed(e).rewritten("its bind variables went as bytes, or its RAW columns as hexadecimal characters (sentText, raw)");
             } finally {
                 if (statement != null) {
                     try {
@@ -1766,7 +1793,7 @@ final class CobolDatabase {
                 }
             } catch (SQLException e) {
                 // The block is the runtime's own: its lines (ORA-06512) are not in the message of OCI, which runs the query.
-                throw failed(withoutBlockLines(e));
+                throw failed(withoutBlockLines(e)).rewritten("a query with a LONG column opens as a cursor of DBMS_SQL in a block (openedByDbms)");
             } finally {
                 if (statement != null) {
                     try {
@@ -1855,7 +1882,7 @@ final class CobolDatabase {
                 }
                 return out;
             } catch (SQLException e) {
-                throw failed(e);
+                throw failed(e).in(text);
             }
         }
 
@@ -4268,6 +4295,32 @@ final class CobolDatabase {
         return new SQLException(String.join("\n", kept), e.getSQLState(), e.getErrorCode(), e);
     }
 
+    /**
+     * The offset of the parse error which the database gave with `e`, as `dpiErrorInfo.offset` of ODPI-C: getErrorPosition of
+     * oracle.jdbc.OracleDatabaseException, the cause which the driver gives the SQLException (ojdbc11 23.26.4.0.0, by javap), found
+     * by reflection, as the driver is only on the class path when the program runs; none without it. Where the driver rewrote the
+     * text (isSqlRewritten), the offset counts in another text: `Failed.rewritten`.
+     */
+    static void position(Failed f, SQLException e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t.getClass().getName().equals("oracle.jdbc.OracleDatabaseException")) {
+                try {
+                    Object at = t.getClass().getMethod("getErrorPosition").invoke(t);
+                    f.offset = at instanceof Integer n && n >= 0 ? n : null;
+                    if (Boolean.TRUE.equals(t.getClass().getMethod("isSqlRewritten").invoke(t))) {
+                        f.rewritten("the driver rewrote it (isSqlRewritten of oracle.jdbc.OracleDatabaseException)");
+                    }
+                } catch (ReflectiveOperationException | RuntimeException x) {
+                    // No offset.
+                }
+                return;
+            }
+            if (t.getCause() == t) {
+                return;
+            }
+        }
+    }
+
     /** `failed`: an error of the database, ORA-, or one of the driver, which is not of the database. */
     static Failed failed(SQLException e) {
         return failed(e, 0);
@@ -4293,7 +4346,9 @@ final class CobolDatabase {
         // "JDBC Error Messages"): not of the database.
         boolean ofTheDriver = e.getErrorCode() >= 17000 && e.getErrorCode() < 18000;
         if (e.getErrorCode() > 0 && message.startsWith("ORA-") && !ofTheDriver) {
-            return Failed.database(e.getErrorCode(), message);
+            Failed f = Failed.database(e.getErrorCode(), message);
+            position(f, e);
+            return f;
         }
         return Failed.refused("the Oracle JDBC driver failed: " + message);
     }

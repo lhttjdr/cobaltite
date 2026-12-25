@@ -255,6 +255,15 @@ pub struct Ending {
     /// Pro*COBOL: the ROWID of the last row which it inserted, updated or selected, which CALL
     /// "SQLROWIDGET" gives after it (Pro*COBOL Programmer's Guide 10.2, 4-27).
     pub rowid: Option<String>,
+    /// SQLERRD(5) of Pro*COBOL, the offset of the parse error of a statement which failed, where it is known
+    /// (Programmer's Guide 19, 8.3.3.4 "Parse Error Offset", p. 8-7): `parse-offset` of an answer, or what the database
+    /// gave, with the text which it parsed in `offset_in`.
+    pub offset: Option<u32>,
+    /// The text of SQL which the database parsed, in which `offset` counts; `None` for an answer, whose offset is in
+    /// the statement itself.
+    pub offset_in: Option<String>,
+    /// It is what the database of `[database]` gave (`Answer::of_database`), not an answer of the description.
+    pub from_database: bool,
     /// Which of the flags SQLWARN2, SQLWARN3 and SQLWARN4 of the SQLCA of Pro*COBOL are set, by
     /// their numbers (Pro*COBOL Programmer's Guide 10.2, 8-8, 8-9). SQLWARN0 is set with any.
     pub warnings: Vec<u8>,
@@ -575,7 +584,7 @@ impl Answer {
     /// What a database gave to a statement.
     pub fn of_database(rows: Option<Vec<Vec<Cell>>>, sets: Vec<(ItemName, Option<Value>)>, ending: Ending) -> Answer {
         let rows = rows.map(Rc::from);
-        Answer { statement: Vec::new(), with: Vec::new(), line: 0, repeats: false, rows, columns: None, tells_code: true, sets, opens: Vec::new(), result_sets: Vec::new(), ending }
+        Answer { statement: Vec::new(), with: Vec::new(), line: 0, repeats: false, rows, columns: None, tells_code: true, sets, opens: Vec::new(), result_sets: Vec::new(), ending: Ending { from_database: true, ..ending } }
     }
 
     /// Whether it is for a statement with these words.
@@ -1192,6 +1201,11 @@ impl Ending {
             "message" => self.message = Some(text(key, item)?),
             "row-count" => self.rows = Some(integer(key, item)?),
             "rowid" => self.rowid = Some(text(key, item)?),
+            // SQLERRD(5) of Pro*COBOL, the offset of a parse error in the statement (Programmer's Guide 19, 8.3.3.4, p. 8-7).
+            "parse-offset" => match u32::try_from(integer(key, item)?) {
+                Ok(n) => self.offset = Some(n),
+                Err(_) => return Err(("parse-offset must be 0 or more, the position of a character in the statement".into(), item.span())),
+            },
             // SQLWARN1 is set when a text is cut, which the rows tell; 5, 6 and 7 are no longer
             // in use (8-8, 8-9).
             "sqlwarn" => {
