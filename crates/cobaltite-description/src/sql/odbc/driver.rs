@@ -2,7 +2,7 @@
 //! ODBC 3 (odbc-sys). Texts go to the driver and come back as SQL_C_CHAR, in the encoding of the
 //! client, which is UTF-8 on the build machines.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::ptr::null_mut;
 
 use odbc_sys::{
@@ -30,6 +30,11 @@ pub struct Driver {
     connections: HashMap<String, HDbc>,
     current: Option<String>,
     cursors: HashMap<String, Cursor>,
+    /// The connections in autocommit mode.
+    autocommits: HashSet<String>,
+    /// The connections where a statement which changes rows or definitions ran without
+    /// autocommit since the last COMMIT or ROLLBACK.
+    pending: HashSet<String>,
 }
 
 fn succeeded(r: SqlReturn) -> bool {
@@ -89,7 +94,7 @@ impl Driver {
                 return Err("the driver manager of ODBC does not take ODBC 3".into());
             }
         }
-        Ok(Driver { environment, connections: HashMap::new(), current: None, cursors: HashMap::new() })
+        Ok(Driver { environment, connections: HashMap::new(), current: None, cursors: HashMap::new(), autocommits: HashSet::new(), pending: HashSet::new() })
     }
 
     /// A statement handle of the current connection.
@@ -163,7 +168,7 @@ impl Driver {
 }
 
 impl Odbc for Driver {
-    fn connect(&mut self, name: &str, connection: &str) -> Odbced<(String, Called)> {
+    fn connect(&mut self, name: &str, connection: &str, autocommit: bool) -> Odbced<(String, Called)> {
         let mut handle = Handle::null();
         // SAFETY: a connection handle of the environment, kept until it is disconnected.
         let r = unsafe { odbc_sys::SQLAllocHandle(HandleType::Dbc, self.environment, &mut handle) };
@@ -186,9 +191,11 @@ impl Odbc for Driver {
                 return Err(e);
             }
         };
-        // OpenESQL commits only when the program does, with NOAUTOCOMMIT, the default (input.md).
-        // SAFETY: SQL_AUTOCOMMIT_OFF is 0, an integer attribute.
-        let r = unsafe { odbc_sys::SQLSetConnectAttr(dbc, ConnectionAttribute::AUTOCOMMIT, null_mut(), 0) };
+        // NOAUTOCOMMIT, the default, commits only when the program does; AUTOCOMMIT, TRANSACTION=AUTO
+        // and ESQLVERSION=2.0 commit each statement (HRDBRHSQLO06, GUID-89019343, HRDBRHSQLO0K).
+        // SAFETY: SQL_AUTOCOMMIT_OFF is 0 and SQL_AUTOCOMMIT_ON 1, an integer attribute passed as
+        // the pointer.
+        let r = unsafe { odbc_sys::SQLSetConnectAttr(dbc, ConnectionAttribute::AUTOCOMMIT, usize::from(autocommit) as Pointer, 0) };
         if let Err(e) = checked(r, HandleType::Dbc, handle) {
             // SAFETY: connected; disconnected and freed, and not used again.
             unsafe {
@@ -199,6 +206,9 @@ impl Odbc for Driver {
         }
         let length = (length.max(0) as usize).min(output.len() - 1);
         self.connections.insert(name.to_string(), dbc);
+        if autocommit {
+            self.autocommits.insert(name.to_string());
+        }
         self.current = Some(name.to_string());
         Ok((String::from_utf8_lossy(&output[..length]).into_owned(), done))
     }
@@ -229,6 +239,8 @@ impl Odbc for Driver {
         // SAFETY: disconnected; not used again.
         let _ = unsafe { odbc_sys::SQLFreeHandle(HandleType::Dbc, dbc.as_handle()) };
         self.connections.remove(name);
+        self.autocommits.remove(name);
+        self.pending.remove(name);
         if self.current.as_deref() == Some(name) {
             self.current = None;
         }
@@ -236,7 +248,10 @@ impl Odbc for Driver {
     }
 
     fn execute(&mut self, text: &str, params: &[Param]) -> Odbced<Called> {
-        let (statement, _, _bound, mut done) = self.executed(text, params)?;
+        let (statement, connection, _bound, mut done) = self.executed(text, params)?;
+        if !self.autocommits.contains(&connection) {
+            self.pending.insert(connection);
+        }
         if !done.no_data {
             let mut rows: Len = -1;
             // SAFETY: an executed statement.
@@ -348,7 +363,15 @@ impl Odbc for Driver {
         let how = if commit { CompletionType::Commit } else { CompletionType::Rollback };
         // SAFETY: an open connection.
         let r = unsafe { odbc_sys::SQLEndTran(HandleType::Dbc, dbc.as_handle(), how) };
-        checked(r, HandleType::Dbc, dbc.as_handle())
+        let done = checked(r, HandleType::Dbc, dbc.as_handle())?;
+        self.pending.remove(&name);
+        Ok(done)
+    }
+
+    fn pending(&self) -> Vec<String> {
+        let mut names: Vec<String> = self.pending.iter().cloned().collect();
+        names.sort();
+        names
     }
 }
 

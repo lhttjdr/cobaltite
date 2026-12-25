@@ -389,6 +389,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ047` | `unspecified.sql.openesql-gen-hv-table-in-group` | unknown | MF | refuse |
 | `USQ051` | `unspecified.sql.block-charf-longer` | unknown | ORACLE | refuse, measured |
 | `USQ052` | `unspecified.sql.tab-in-sql-line` | unknown | SQL | refuse, unguaranteed |
+| `USQ055` | `unspecified.sql.openesql-run-ends-in-transaction` | unknown | MF | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
@@ -516,6 +517,13 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - Java：`cobaltite java` 以同样方式读行，因此拒绝或接受相同的程序，给出同样的警告；Java 运行时不会遇到制表符。
 - 测试：`tab_in_a_line_of_a_block_is_point_usq052_guid_776f3add_guid_b054dac4`（crates/cobaltite-rules），`pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4`（apps/cobaltite-cli/tests/input.rs：两个级别、measured、制表位 "8"、"4" 与 NOSOURCETABSTOP、项目、`java`、`format`）。
 - 检索记录见 [evidence.md](evidence/sql.md#procobol-tab-in-sql-text)。
+
+`USQ055`：不带 AUTOCOMMIT（也不带 TRANSACTION=AUTO 或 ESQLVERSION=2.0）经 ODBC 运行的 OpenESQL 正常结束，而还有没被 COMMIT 或 ROLLBACK 结束的修改。INIT=PROT 只在异常结束时回滚（ibk1742952485065），没有页面说正常结束时怎样。Cobaltite 在每个级别都回滚这些修改；默认级别下运行随后以该点的错误结束，错误中列出连接名。
+
+- `measured`：Micro Focus（范围 `MF`）没有可实测的来源，因此拒绝。
+- `unguaranteed`：取值 `rollback`；运行正常结束，并给出该点的警告。
+- 测试：`a_run_of_openesql_which_ends_in_a_transaction_ibk1742952485065`（crates/cobaltite-rules）、`a_run_which_ends_in_a_transaction_through_odbc_usq055`（crates/cobaltite-interp/tests/sql，经 `tools/odbc-test.sh` 用 PostgreSQL：两个级别，并确认这些行没有提交）。
+- 检索记录在 [evidence.md](evidence/sql.md#procobol手册未规定的-exec-sql-各点t03622026-12-24)。
 
 `USQ013`（零行的 RETURNING ... INTO）已退役：Cobaltite 接受的语句都到不了它（2026-12-24 在 Oracle Database Free 23ai 上实测，台账 T0362）。
 

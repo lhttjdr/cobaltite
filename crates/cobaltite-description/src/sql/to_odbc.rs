@@ -28,6 +28,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if s.open_esql.is_none() {
             return wrong(format!("not supported: a database through ODBC is for OpenESQL: {text}"));
         }
+        self.session.odbc_levels.clone_from(&s.unspecified);
         // A program which reads SQLERRD(1) or SQLERRD(2), "SQL server error number" and "SQL
         // server severity", is refused before it runs (`sqlca_area` of cobaltite-ir), with a
         // database as without one: no page says what of the diagnostics of ODBC they get.
@@ -101,8 +102,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let (t, names) = bound(text).or_else(wrong)?;
             let mut params = Vec::new();
             for n in &names {
+                // The host variables of a statement, and of the query of a cursor, are those which
+                // the lowering found in its text, so each name has one: an internal error.
                 let Some(i) = hosts.iter().position(|h| h.name.trim_start_matches(':').eq_ignore_ascii_case(n)) else {
-                    return wrong(format!("not supported with a database through ODBC yet: host variables which are not those of the statement: {text}"));
+                    return wrong(format!("the host variable {n} of the text is not one of those of the statement, which is a defect of Cobaltite: {text}"));
                 };
                 let value = values.get(i).and_then(|(_, v)| v.clone());
                 params.push(self.param(hosts[i], value, binding)?);
@@ -161,12 +164,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     }
                     Err(e) => return self.called(s, Err(e), None),
                 };
+                // Only the first row goes into the host variables; the second only tells that there
+                // are more, so a value of it which could not go into them is no matter.
+                let found = rows.len();
                 let mut cells = Vec::new();
-                for row in rows {
+                if let Some(row) = rows.into_iter().next() {
                     cells.push(self.cells(s, row)?);
                 }
                 let mut answer = self.called(s, Ok(called), Some(Vec::new()))?;
-                match cells.len() {
+                match found {
                     0 | 1 => answer.rows = Some(cells.into()),
                     // SELECT INTO which finds more rows keeps the first: +1, 21000 and SQLWARN4
                     // without CHECKSINGLETON, NOCHECKSINGLETON and ANSI92ENTRY, 0 and 00000 with
@@ -181,7 +187,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                 return wrong(format!("not supported: a SELECT INTO which finds more than one row, which with {by} gives {code}, 21000 and SQLWARN4, but the pages of OpenESQL do not tell what the host variables get then (HRDBRHSQLO0B, HRDBRHSQLO05): {text}"));
                             }
                         };
-                        cells.truncate(1);
                         answer.rows = Some(cells.into());
                     }
                 }
@@ -207,7 +212,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let c = self.cursor();
                 let query = match &c.query {
                     Query::Text { text, .. } => text.clone(),
-                    Query::Prepared(_) => return refuse("a cursor of a prepared statement"),
+                    // OPEN of a cursor of a statement which is not prepared is refused before (it is
+                    // not prepared), and PREPARE goes to the database, which refuses it below ("this
+                    // statement"): no cursor of a prepared statement comes here.
+                    Query::Prepared(_) => return wrong(format!("OPEN of a cursor of a prepared statement came to the database through ODBC, which does not prepare, which is a defect of Cobaltite: {text}")),
                 };
                 if c.scrolls {
                     return refuse("a scrollable cursor");
@@ -280,7 +288,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if self.odbc().has(&name) {
                     return self.own_code(s, -19707, "Duplicate connection name");
                 }
-                let connected = self.odbc().connect(&name, &connection);
+                let connected = self.odbc().connect(&name, &connection, s.open_esql.unwrap_or_default().commits_each());
                 match connected {
                     Ok((out, called)) => {
                         // RETURNING output_connection: "the connection string used to connect"
@@ -376,9 +384,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     fn called(&self, s: &Sql<M::Place>, called: Result<Called, OdbcError>, rows: Option<Vec<Vec<Cell>>>) -> Done<Answer> {
         let text = short(&s.text);
         let ending = |d: &Diagnostic, code: i32| Ending { code, state: Some(d.state.clone()), message: Some(d.message.clone()), ..Ending::default() };
-        let im = |d: &Diagnostic| {
-            wrong(format!("not supported: SQLSTATE {} of class IM, \"specific to warnings and errors that derive from the implementation of ODBC itself\", for which no page gives the SQLCODE (fne1742952527671): {}: {text}", d.state, d.message))
-        };
         match called {
             Err(OdbcError::Refused(why)) => wrong(format!("not supported: {why}: {text}")),
             Err(OdbcError::Driver(records)) => match odbc::error_of(&records) {
@@ -395,14 +400,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 Ok(Answer::of_database(None, Vec::new(), Ending { code: 100, state: Some("02000".into()), rows: Some(0), ..Ending::default() }))
             }
             Ok(c) => {
-                let warning = c.warnings.iter().find(|d| d.state.get(..2) != Some("00"));
-                let ending = match warning {
-                    None => Ending::default(),
-                    Some(d) => match odbc::sqlcode_of(&d.state) {
-                        None => return im(d),
-                        Some(1) => ending(d, 1),
-                        Some(_) => return wrong(format!("not supported: SQL_SUCCESS_WITH_INFO of the driver with SQLSTATE {}, which is not of a warning (fne1742952527671): {text}", d.state)),
-                    },
+                let ending = match odbc::warning_of(&c.warnings) {
+                    Ok(None) => Ending::default(),
+                    Ok(Some(d)) => ending(d, 1),
+                    Err(why) => return wrong(format!("{why}: {text}")),
                 };
                 Ok(Answer::of_database(rows, Vec::new(), ending))
             }
@@ -418,27 +419,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 out.push(Cell::Null);
                 continue;
             };
-            let cell = match c.kind {
-                ColumnKind::Text => Cell::Value(Value::Text(v)),
-                ColumnKind::Number => match super::database::oracle_number(v.trim()) {
-                    Some(n) => Cell::Value(Value::Number(n)),
-                    None => return wrong(format!("not supported with a database through ODBC yet: the number {v} which the driver gave: {text}")),
-                },
-                // As the answers have them: the digits of the fraction as the driver gives them, 1
-                // to 9, as how many there are depends on the platform (GUID-297498B4).
-                ColumnKind::Date | ColumnKind::Time | ColumnKind::Timestamp => {
-                    let key = match c.kind {
-                        ColumnKind::Date => "date",
-                        ColumnKind::Time => "time",
-                        _ => "timestamp",
-                    };
-                    match Datetime::of(key, &v) {
-                        Some(d) => Cell::Datetime(d),
-                        None => return wrong(format!("not supported with a database through ODBC yet: the {key} {v} which the driver gave: {text}")),
-                    }
-                }
-                ColumnKind::Binary => return wrong(format!("not supported with a database through ODBC yet: a binary column: {text}")),
-            };
+            let cell = cell_of(c.kind, v).or_else(|why| wrong(format!("{why}: {text}")))?;
             out.push(cell);
         }
         // A text longer than its PIC X host variable is cut by OpenESQL, with SQLWARN1, which is
@@ -465,4 +446,48 @@ fn no_current(text: &str) -> String {
     format!(
         "not supported: a statement after CONNECT RESET of the current connection while others are open, as no page says which connection is then current, and -19701 is for no connection or \"after all connections have been disconnected\" (hqm1742952528237): {text}"
     )
+}
+
+/// The cell of a value which the driver gave, by the kind of its column, or why it is refused: a
+/// number which is not one (such as NaN of PostgreSQL), a date, time or timestamp in a form which
+/// the answers do not have, and a binary column, which is not done yet. A date, time and timestamp
+/// keep the digits of the fraction as the driver gives them, 1 to 9, as how many there are depends
+/// on the platform (GUID-297498B4).
+fn cell_of(kind: ColumnKind, v: String) -> Result<Cell, String> {
+    let yet = "not supported with a database through ODBC yet";
+    match kind {
+        ColumnKind::Text => Ok(Cell::Value(Value::Text(v))),
+        ColumnKind::Number => super::database::oracle_number(v.trim()).map(|n| Cell::Value(Value::Number(n))).ok_or_else(|| format!("{yet}: the number {v} which the driver gave")),
+        ColumnKind::Date | ColumnKind::Time | ColumnKind::Timestamp => {
+            let key = match kind {
+                ColumnKind::Date => "date",
+                ColumnKind::Time => "time",
+                _ => "timestamp",
+            };
+            Datetime::of(key, &v).map(Cell::Datetime).ok_or_else(|| format!("{yet}: the {key} {v} which the driver gave"))
+        }
+        ColumnKind::Binary => Err(format!("{yet}: a binary column")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What the driver gives, by the kind of its column (the table of HRDBRHESQL13 of Visual COBOL
+    /// 11.0; GUID-297498B4 for the fraction of a timestamp). psqlODBC gives no date or time in
+    /// another form (it gives `infinity` as 9999-12-31 23:59:59), so the refusal of one is tested
+    /// here; NaN and a binary column are also tested with PostgreSQL
+    /// (`not_done_through_odbc_yet_hrdbrhsqlo0b` of cobaltite-interp).
+    #[test]
+    fn cells_of_the_driver_hrdbrhesql13() {
+        assert!(matches!(cell_of(ColumnKind::Text, "ab".into()), Ok(Cell::Value(Value::Text(t))) if t == "ab"));
+        assert!(matches!(cell_of(ColumnKind::Number, " 12.5".into()), Ok(Cell::Value(Value::Number(_)))));
+        assert_eq!(cell_of(ColumnKind::Number, "NaN".into()).err().as_deref(), Some("not supported with a database through ODBC yet: the number NaN which the driver gave"));
+        assert!(matches!(cell_of(ColumnKind::Timestamp, "2024-01-02 03:04:05.123".into()), Ok(Cell::Datetime(_))));
+        assert!(matches!(cell_of(ColumnKind::Date, "2024-01-02".into()), Ok(Cell::Datetime(_))));
+        assert_eq!(cell_of(ColumnKind::Date, "44-03-15 BC".into()).err().as_deref(), Some("not supported with a database through ODBC yet: the date 44-03-15 BC which the driver gave"));
+        assert_eq!(cell_of(ColumnKind::Time, "25 o'clock".into()).err().as_deref(), Some("not supported with a database through ODBC yet: the time 25 o'clock which the driver gave"));
+        assert_eq!(cell_of(ColumnKind::Binary, "6162".into()).err().as_deref(), Some("not supported with a database through ODBC yet: a binary column"));
+    }
 }

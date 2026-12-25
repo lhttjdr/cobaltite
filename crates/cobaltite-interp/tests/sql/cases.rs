@@ -4996,6 +4996,19 @@ fn checkdupcursor_of_open_esql() {
     }
 }
 
+/// OPEN of a cursor which is open with ANSI92ENTRY, of which the page does not tell (HRDBRHSQLO0A of
+/// Visual COBOL 11.0), is refused before the answer for it is taken, in Java as in the interpreter:
+/// the second answer, whose `sets` would be refused, is not looked at.
+#[test]
+fn open_again_with_ansi92entry_before_its_answer_hrdbrhsqlo0a() {
+    let rows = answer("SELECT A FROM T", "rows = [[\"A1\"]]") + &answer("SELECT A FROM T", "rows = [[\"B1\"]]\nsets = { \"NAME\" = \"X\" }");
+    let procedure = "SQL{DECLARE C1 CURSOR FOR SELECT A FROM T} SQL{OPEN C1} DISPLAY SQLCODE. SQL{OPEN C1}.";
+    let (out, result) = with_sql_directive("SQL(ANSI92ENTRY)", &rows, procedure);
+    assert_eq!(out, "+0000000000\n");
+    let failed = result.unwrap_err();
+    assert!(failed.contains("the cursor C1 is open already, and what happens then is not supported"), "{failed}");
+}
+
 /// BEHAVIOR chooses the database cursor of one which is not declared SCROLL, KEYSET, DYNAMIC, STATIC or
 /// FORWARD: OPTIMIZED and MAINFRAME, the default, make it read only unless it is FOR UPDATE, ANSI updatable
 /// unless it is FOR READ ONLY; a read only one is FORWARD, an updatable one KEYSET or DYNAMIC, which scroll
@@ -7103,6 +7116,17 @@ fn open_esql_through_odbc_without_a_driver_bcj1764777205979() {
     // INIT=PROT connects at the start (ibk1742952485065), which is not done with the database yet.
     let (_, result) = with_sql_directive("SQL(INIT=PROT DB=D)", toml, "SQL{DELETE FROM T}.");
     assert!(result.as_ref().unwrap_err().contains("not supported with a database through ODBC yet: INIT=PROT or INIT=P"), "{result:?}");
+    // Not done with the database yet, and refused before the driver (input.md, "What runs through
+    // ODBC"): AT, an SQLDA and host tables.
+    let (_, result) = run("SQL{AT C2 DELETE FROM T}.");
+    assert!(result.as_ref().unwrap_err().contains("not supported with a database through ODBC yet: AT: "), "{result:?}");
+    let (_, result) = run("MOVE 1 TO SQLN. SQL{PREPARE S1 INTO SQLDA FROM 'SELECT A FROM T'}.");
+    assert!(result.as_ref().unwrap_err().contains("not supported with a database through ODBC yet: an SQLDA: "), "{result:?}");
+    let (_, result) = run("SQL{INSERT INTO T VALUES (:NAMES)}.");
+    assert!(result.as_ref().unwrap_err().contains("not supported with a database through ODBC yet: host tables: "), "{result:?}");
+    // A statement of neither OpenESQL nor Pro*COBOL.
+    let (_, result, _) = outcome(toml, &source("SQL{COMMIT}."));
+    assert!(result.as_ref().unwrap_err().contains("not supported: a database through ODBC is for OpenESQL: "), "{result:?}");
     // Pro*COBOL needs kind = "oracle"; OpenESQL with Oracle is not in scope.
     let (_, result, _) = outcome_for(toml, &source("SQL{COMMIT}."), true);
     assert!(result.as_ref().unwrap_err().contains("this statement is of Pro*COBOL, which needs kind = \"oracle\""), "{result:?}");
@@ -7217,13 +7241,14 @@ fn select_into_and_cursors_through_odbc_hrdbrhsqlo0b() {
 /// What the driver gives goes into the host variables as the same values of the answers of a
 /// description do, as the rest of the rules of OpenESQL apply to it (input.md, "What runs through
 /// ODBC"): a text with its indicator, NULL with an indicator, and a timestamp into PIC X with the
-/// digits of its fraction as the driver gives them (GUID-E8BBD698, GUID-297498B4). A text longer
+/// digits of its fraction as the driver gives them (GUID-E8BBD698, GUID-297498B4; the table of
+/// HRDBRHESQL13 of Visual COBOL 11.0, uie1742952528511 of 12.0). A text longer
 /// than its PIC X host variable, which OpenESQL cuts, is refused, as cutting it is not done yet.
 /// FETCH of a cursor which COMMIT closed, as CLOSE_ON_COMMIT does by default, has no SQLCODE on the
 /// pages (hqm1742952528237) and is refused.
 #[test]
-fn nulls_and_timestamps_through_odbc_guid_e8bbd698() {
-    let Some(c) = odbc_connection("nulls_and_timestamps_through_odbc_guid_e8bbd698") else { return };
+fn nulls_and_timestamps_through_odbc_guid_e8bbd698_hrdbrhesql13() {
+    let Some(c) = odbc_connection("nulls_and_timestamps_through_odbc_guid_e8bbd698_hrdbrhesql13") else { return };
     let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
     let selects = "SQL{SELECT NAME INTO :NAME:I FROM CBL_ODBC_C WHERE K = 1} DISPLAY SQLCODE ' ' SQLSTATE ' ' NAME ' ' I.
         MOVE 'XXXXX' TO NAME. SQL{SELECT NAME INTO :NAME:I FROM CBL_ODBC_C WHERE K = 2} DISPLAY SQLCODE ' ' SQLSTATE ' ' NAME ' ' I.
@@ -7312,6 +7337,110 @@ fn picxbinding_through_odbc_ski1742952487030() {
         assert_eq!(with_sql_directive(directive, &toml, procedure), (expected.into(), Ok(0)), "{directive}");
     }
     assert_eq!(odbc_outcome(&toml, procedure, &c), ("+0001\n+0002\n+0000\n".into(), Ok(0)));
+}
+
+/// AUTOCOMMIT (HRDBRHSQLO06), TRANSACTION=AUTO (GUID-89019343) and ESQLVERSION=2.0 (HRDBRHSQLO0K of
+/// Visual COBOL 11.0) commit each statement through ODBC (SQL_AUTOCOMMIT_ON): an INSERT without
+/// COMMIT, in a run which ends with its connection open, is there for the next run, and the end of
+/// the run is not the point USQ055.
+#[test]
+fn autocommit_through_odbc_hrdbrhsqlo06() {
+    let Some(c) = odbc_connection("autocommit_through_odbc_hrdbrhsqlo06") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let setup = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{DROP TABLE IF EXISTS CBL_ODBC_AC} SQL{CREATE TABLE CBL_ODBC_AC (K INTEGER)} SQL{COMMIT} SQL{CONNECT RESET}.";
+    assert_eq!(odbc_outcome(&toml, setup, &c), (String::new(), Ok(0)));
+    let insert = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{INSERT INTO CBL_ODBC_AC VALUES (1)} DISPLAY SQLCODE.";
+    for directive in ["SQL(AUTOCOMMIT)", "SQL(TRANSACTION=AUTO)", "SQL(ESQLVERSION=2.0)"] {
+        assert_eq!(with_sql_directive(directive, &toml, insert), ("+0000000000\n".into(), Ok(0)), "{directive}");
+    }
+    let count = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{SELECT COUNT(*) INTO :N FROM CBL_ODBC_AC} DISPLAY N.
+        SQL{DROP TABLE CBL_ODBC_AC} SQL{COMMIT} SQL{CONNECT RESET}.";
+    assert_eq!(odbc_outcome(&toml, count, &c), ("+0003\n".into(), Ok(0)));
+}
+
+/// USQ055: a run of OpenESQL through ODBC without AUTOCOMMIT which ends with changes that no COMMIT
+/// or ROLLBACK ended. INIT=PROT rolls back only at an abnormal end (ibk1742952485065), and no page
+/// says what a normal end does (Database Connections, nbj1742952474252). The changes are rolled
+/// back at both levels; by default the run then ends with the error of the point, which names the
+/// connection; at `unguaranteed` it ends normally with the warning of the point.
+#[test]
+fn a_run_which_ends_in_a_transaction_through_odbc_usq055() {
+    let Some(c) = odbc_connection("a_run_which_ends_in_a_transaction_through_odbc_usq055") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let setup = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{DROP TABLE IF EXISTS CBL_ODBC_E} SQL{CREATE TABLE CBL_ODBC_E (K INTEGER)} SQL{COMMIT} SQL{CONNECT RESET}.";
+    assert_eq!(odbc_outcome(&toml, setup, &c), (String::new(), Ok(0)));
+    let insert = "SQL{CONNECT USING :CS AS C2} SQL{INSERT INTO CBL_ODBC_E VALUES (1)} DISPLAY SQLCODE.";
+    cobaltite_rules::unspecified::take_reached();
+    let (out, result) = odbc_outcome(&toml, insert, &c);
+    assert_eq!(out, "+0000000000\n");
+    let failed = result.unwrap_err();
+    assert!(failed.contains("not supported: the run ended with changes which no COMMIT or ROLLBACK ended, on the connection C2, which were rolled back"), "{failed}");
+    assert!(failed.contains(&unspecified_text("USQ055", None)), "{failed}");
+    let (out, result) = with_unspecified("USQ055=unguaranteed", || odbc_outcome(&toml, insert, &c));
+    assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
+    let noticed: Vec<String> = cobaltite_rules::unspecified::take_reached().into_iter().map(|(n, _)| n.code).collect();
+    assert_eq!(noticed, ["USQ055"]);
+    // Committed, the run ends without the point.
+    let committed = "SQL{CONNECT USING :CS AS C2} SQL{INSERT INTO CBL_ODBC_E VALUES (2)} SQL{COMMIT} DISPLAY SQLCODE.";
+    assert_eq!(odbc_outcome(&toml, committed, &c), ("+0000000000\n".into(), Ok(0)));
+    let count = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{SELECT COUNT(*) INTO :N FROM CBL_ODBC_E WHERE K = 1} DISPLAY N.
+        SQL{SELECT COUNT(*) INTO :N FROM CBL_ODBC_E WHERE K = 2} DISPLAY N.
+        SQL{DROP TABLE CBL_ODBC_E} SQL{COMMIT} SQL{CONNECT RESET}.";
+    assert_eq!(odbc_outcome(&toml, count, &c), ("+0000\n+0001\n".into(), Ok(0)));
+}
+
+/// What is not done through ODBC yet is refused before the driver runs it, after CONNECT (input.md,
+/// "What runs through ODBC"; CONNECT, bcj1764777205979 of Visual COBOL 12.0): COMMIT and ROLLBACK
+/// other than [WORK], INTO other than that of SELECT INTO, WHERE CURRENT OF, a scrollable cursor,
+/// one of other than a query, FETCH other than NEXT, and the other statements. A SELECT INTO of more
+/// rows with CHECKSINGLETON or ANSI92ENTRY gives -811 or -1, 21000 and SQLWARN4, but no page says
+/// what the host variables get then (SELECT INTO, HRDBRHSQLO0B of Visual COBOL 11.0). What the
+/// driver gives which has no value in COBOL yet: a binary column, NaN, and
+/// values too long for their host variables, which OpenESQL would cut, and NULL without an indicator
+/// (HRDBRHESQL13 of Visual COBOL 11.0). Without CHECKSINGLETON the second row of a SELECT INTO only
+/// tells that there are more: a value of it which would not go into the host variables is no matter.
+#[test]
+fn not_done_through_odbc_yet_hrdbrhsqlo0b() {
+    let Some(c) = odbc_connection("not_done_through_odbc_yet_hrdbrhsqlo0b") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let connect = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} ";
+    let refused = |directive: &str, procedure: &str| -> String {
+        let (_, result) = with_sql_directive(directive, &toml, &format!("{connect}{procedure}"));
+        result.expect_err(procedure)
+    };
+    let yet = "not supported with a database through ODBC yet: ";
+    for (procedure, fragment) in [
+        ("SQL{COMMIT WORK RELEASE}.", "COMMIT other than COMMIT [WORK]"),
+        ("SQL{ROLLBACK TRANSACTION}.", "ROLLBACK other than ROLLBACK [WORK]"),
+        ("SQL{WITH X AS (SELECT 1 AS K) SELECT K INTO :N FROM X}.", "INTO other than that of SELECT INTO"),
+        ("SQL{DECLARE C7 CURSOR FOR SELECT 1} SQL{OPEN C7} SQL{UPDATE T SET K = 1 WHERE CURRENT OF C7}.", "WHERE CURRENT OF"),
+        ("SQL{DECLARE C8 SCROLL CURSOR FOR SELECT 1} SQL{OPEN C8}.", "a scrollable cursor"),
+        ("SQL{DECLARE C9 CURSOR FOR (SELECT 1)} SQL{OPEN C9}.", "a cursor of other than a query"),
+        ("SQL{DECLARE C10 SCROLL CURSOR FOR SELECT 1} SQL{FETCH FIRST C10 INTO :N}.", "FETCH other than FETCH NEXT of one row"),
+        ("SQL{PREPARE S1 FROM 'SELECT 1'}.", "this statement"),
+        ("SQL{SELECT CAST('ab' AS BYTEA) INTO :NAME}.", "a binary column"),
+        ("SQL{SELECT CAST('NaN' AS NUMERIC) INTO :N}.", "the number NaN which the driver gave"),
+    ] {
+        let failed = refused("SQL", procedure);
+        assert!(failed.contains(&format!("{yet}{fragment}")), "{procedure}: {failed}");
+    }
+    let two = "SQL{SELECT K INTO :N FROM (VALUES (1), (2)) AS X(K)}.";
+    for (directive, by) in [("SQL(CHECKSINGLETON)", "with CHECKSINGLETON gives -811"), ("SQL(ANSI92ENTRY)", "with ANSI92ENTRY gives -1")] {
+        let failed = refused(directive, two);
+        assert!(failed.contains(&format!("not supported: a SELECT INTO which finds more than one row, which {by}, 21000 and SQLWARN4")), "{directive}: {failed}");
+    }
+    let failed = refused("SQL", "SQL{SELECT 1234567 INTO :N}.");
+    assert!(failed.contains(&format!("{yet}the number which the database gives: ")) && failed.contains("does not fit into"), "{failed}");
+    let failed = refused("SQL", "SQL{SELECT CAST('2024-01-02 03:04:05' AS TIMESTAMP) INTO :NAME}.");
+    assert!(failed.contains(&format!("{yet}the 2024-01-02")) && failed.contains("which as DATE, TIME and TSTAMPSEP show it has"), "{failed}");
+    let failed = refused("SQL", "SQL{SELECT CAST(NULL AS VARCHAR) INTO :NAME}.");
+    assert!(failed.contains(&format!("{yet}NULL for ")) && failed.contains("which has no indicator, as what OpenESQL gives then is not done yet"), "{failed}");
+    let more = format!("{connect}SQL{{SELECT V INTO :NAME FROM (VALUES ('ab'), ('abcdefgh')) AS X(V)}} DISPLAY SQLCODE NAME.");
+    assert_eq!(with_sql_directive("SQL", &toml, &more), ("+0000000001ab   \n".into(), Ok(0)));
 }
 
 /// A program with PREPROCESS(cobsql) of Micro Focus and no binary item runs as one of Pro*COBOL with the options

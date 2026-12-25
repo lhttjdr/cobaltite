@@ -6059,6 +6059,19 @@ final class CobolSql {
                     throw wrong(why + ": " + shortly(s.text));
                 }
             }
+            // Some databases open it again: so does Pro*COBOL, but not with MODE=ANSI (Pro*COBOL Programmer's Guide 10.2,
+            // 14-22, 5-11). OpenESQL without ANSI92ENTRY closes it and opens it again, or with CHECKDUPCURSOR gives -19516
+            // and 24000 (above); with ANSI92ENTRY the page does not tell (HRDBRHSQLO0A of Visual COBOL 11.0). Refused
+            // before the database runs the query, as `answered` of sql.rs does.
+            if (s.action.is("Open")) {
+                Key key = cursorKey();
+                OpenEsqlOptions openEsql = s.openEsql != null && !s.openEsql.ansi92Entry ? s.openEsql : null;
+                boolean opensAgain = s.oracle != null && !s.oracle.mode.equals("Ansi") || openEsql != null && !openEsql.checkDupCursor;
+                Open was = session.open.get(key);
+                if (was != null && was.endedBy == null && !opensAgain) {
+                    throw wrong("the cursor " + key.name() + " is open already, and what happens then is not supported");
+                }
+            }
             CobolDescription.Answer answer = null;
             Wrong error = null;
             if (!toTheDatabase(s, other)) {
@@ -6116,12 +6129,7 @@ final class CobolSql {
             switch (s.action.kind) {
                 case "Open": {
                     Key key = cursorKey();
-                    OpenEsqlOptions openEsql = s.openEsql != null && !s.openEsql.ansi92Entry ? s.openEsql : null;
-                    boolean opensAgain = s.oracle != null && !s.oracle.mode.equals("Ansi") || openEsql != null && !openEsql.checkDupCursor;
                     Open was = session.open.get(key);
-                    if (was != null && was.endedBy == null && !opensAgain) {
-                        throw wrong("the cursor " + key.name() + " is open already, and what happens then is not supported");
-                    }
                     CobolDescription.Answer a = required(answer, error);
                     if (a.ending.code < 0) {
                         return only(a.ending);

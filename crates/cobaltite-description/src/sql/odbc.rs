@@ -98,8 +98,8 @@ pub struct Column {
 pub trait Odbc {
     /// SQLDriverConnect without a prompt, to `connection`, a connection string; the connection is
     /// named `name` and is the current one. What the driver gives back as the connection string
-    /// (`RETURNING`).
-    fn connect(&mut self, name: &str, connection: &str) -> Odbced<(String, Called)>;
+    /// (`RETURNING`). `autocommit`: SQL_AUTOCOMMIT_ON, else OFF.
+    fn connect(&mut self, name: &str, connection: &str, autocommit: bool) -> Odbced<(String, Called)>;
     /// Whether there is a connection of this name.
     fn has(&self, name: &str) -> bool;
     /// The names of the connections.
@@ -120,6 +120,9 @@ pub trait Odbc {
     fn close(&mut self, cursor: &str);
     /// SQLEndTran of the current connection: COMMIT, or ROLLBACK.
     fn end(&mut self, commit: bool) -> Odbced<Called>;
+    /// The connections where a statement which changes rows or definitions ran without autocommit
+    /// since the last COMMIT or ROLLBACK.
+    fn pending(&self) -> Vec<String>;
 }
 
 /// The driver manager for `[database]` of an ODBC kind.
@@ -176,6 +179,22 @@ pub fn error_of(records: &[Diagnostic]) -> Result<Option<(i32, &Diagnostic)>, St
             "not supported: SQLSTATE {} of class IM, \"specific to warnings and errors that derive from the implementation of ODBC itself\", for which no page gives the SQLCODE (fne1742952527671): {}",
             d.state, d.message
         )),
+    }
+}
+
+/// The warning of SQL_SUCCESS_WITH_INFO, which gives SQLCODE +1 with its SQLSTATE: the first record
+/// of class 01, past those of class 00 (SQLSTATE, fne1742952527671 of Visual COBOL 12.0). Refused:
+/// one of class `IM`, whose SQLCODE no page gives, and one of another class, which is not a warning.
+/// The driver of the tests, psqlODBC, gives neither, so this is tested by itself.
+pub fn warning_of(records: &[Diagnostic]) -> Result<Option<&Diagnostic>, String> {
+    let Some(d) = records.iter().find(|d| d.state.get(..2) != Some("00")) else { return Ok(None) };
+    match sqlcode_of(&d.state) {
+        Some(1) => Ok(Some(d)),
+        None => Err(format!(
+            "not supported: SQLSTATE {} of class IM, \"specific to warnings and errors that derive from the implementation of ODBC itself\", for which no page gives the SQLCODE (fne1742952527671): {}",
+            d.state, d.message
+        )),
+        Some(_) => Err(format!("not supported: SQL_SUCCESS_WITH_INFO of the driver with SQLSTATE {}, which is not of a warning (fne1742952527671)", d.state)),
     }
 }
 
@@ -319,12 +338,12 @@ pub fn connect_form(text: &str, host: HostText<'_>, default: Option<&str>, serve
     let at = |word: &str| upper.iter().position(|x| x == word);
     let after = |word: &str| at(word).and_then(|i| t.get(i + 1)).map(String::as_str);
     let has = |word: &str| at(word).is_some();
-    // "To cause the ODBC run-time module to prompt at run-time for entry or confirmation of
-    // connection details, use CONNECT WITH PROMPT" (bcj1764777205979): the manuals leave what it
-    // does to the platform, a dialog on Windows and "no effect in a UNIX environment" (Server
-    // Express 2.0 to 4.0, dbembe.htm), which Cobaltite does not pick (input.md).
+    // WITH PROMPT: the manuals leave what it does to the platform, a dialog on Windows
+    // (bcj1764777205979) and "no effect in a UNIX environment" (Server Express 2.0 to 4.0,
+    // dbembe.htm), so the lowering refuses it before the program runs (`connect` of cobaltite-ir
+    // sql.rs). Here it is an internal error, not a refusal of its own.
     if has("PROMPT") && !has("NO") {
-        return Err("WITH PROMPT, as the manuals leave what it does to the platform: a dialog of the ODBC run time on Windows (bcj1764777205979 of Visual COBOL 12.0), \"no effect in a UNIX environment\" in Server Express 2.0 to 4.0 (dbembe.htm)".into());
+        return Err("WITH PROMPT, which the lowering refuses before the program runs, came to run time, which is a defect of Cobaltite".into());
     }
     if upper.get(1).map(String::as_str) == Some("RESET") {
         return match upper.get(2).map(String::as_str) {
@@ -447,6 +466,21 @@ mod tests {
         assert!(e.contains("diagnostic records, of SQLSTATE 01004, 00000, have no error") && e.contains("hqm1742952528237"), "{e}");
     }
 
+    /// SQL_SUCCESS_WITH_INFO: +1 with the first warning of class 01; class IM and others refused
+    /// (fne1742952527671).
+    #[test]
+    fn warning_of_success_with_info_fne1742952527671() {
+        let d = |state: &str, message: &str| Diagnostic { state: state.into(), native: 0, message: message.into() };
+        assert_eq!(warning_of(&[]), Ok(None));
+        assert_eq!(warning_of(&[d("00000", "")]), Ok(None));
+        let records = [d("00000", ""), d("01004", "cut"), d("IM001", "no function")];
+        assert_eq!(warning_of(&records), Ok(Some(&records[1])));
+        let e = warning_of(&[d("IM001", "no function")]).unwrap_err();
+        assert!(e.starts_with("not supported: SQLSTATE IM001 of class IM") && e.contains("fne1742952527671"), "{e}");
+        let e = warning_of(&[d("42000", "odd")]).unwrap_err();
+        assert!(e.contains("SQL_SUCCESS_WITH_INFO of the driver with SQLSTATE 42000, which is not of a warning"), "{e}");
+    }
+
     #[test]
     fn markers_for_the_driver() {
         assert_eq!(with_markers("INSERT INTO T VALUES (:1, ':2', :2)"), "INSERT INTO T VALUES (?, ':2', ?)");
@@ -502,9 +536,9 @@ mod tests {
         assert_eq!(form("CONNECT RESET DEFAULT"), Ok(Connect::Reset(Reset::Default)));
         assert_eq!(form("CONNECT RESET ALL"), Ok(Connect::Reset(Reset::All)));
         assert!(form("CONNECT RESET C1").unwrap_err().contains("only CURRENT, DEFAULT and ALL"));
-        // 3: WITH PROMPT, in every form.
+        // 3: WITH PROMPT, in every form, which the lowering refuses (an internal error here).
         for t in ["CONNECT WITH PROMPT", "CONNECT TO 'PG1' USER 'A.B' WITH PROMPT", "CONNECT USING 'DSN=X' AS C WITH PROMPT"] {
-            assert!(form(t).unwrap_err().starts_with("WITH PROMPT"), "{t}");
+            assert!(form(t).unwrap_err().ends_with("which is a defect of Cobaltite"), "{t}");
         }
         // CURRENT, DEFAULT and ALL "are invalid" as names.
         assert!(form("CONNECT USING 'DSN=X' AS DEFAULT").unwrap_err().contains("are invalid"));

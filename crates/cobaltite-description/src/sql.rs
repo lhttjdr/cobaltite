@@ -229,6 +229,9 @@ pub struct Session<P = ()> {
     database: Option<Box<dyn database::Database>>,
     /// The driver manager of ODBC, for a `[database]` of OpenESQL through ODBC.
     odbc: Option<Box<dyn odbc::Odbc>>,
+    /// The levels of behaviour no manual settles of the last statement which went through ODBC
+    /// ([`Sql::unspecified`]), for the end of the run ([`Session::odbc_ends`]).
+    odbc_levels: Vec<(String, String)>,
     /// With it: the ROWID of the row which each cursor of CURRENT OF fetched last, as a text.
     current_rows: HashMap<(usize, String), String>,
     /// OpenESQL: what SET AUTOCOMMIT set last, by the database (`None` for the default one), instead of what
@@ -276,6 +279,7 @@ impl<P> Default for Session<P> {
             executed: false,
             database: None,
             odbc: None,
+            odbc_levels: Vec::new(),
             current_rows: HashMap::new(),
             autocommit: HashMap::new(),
             begun: std::collections::HashSet::new(),
@@ -413,6 +417,33 @@ impl<P> Session<P> {
             if database.is_none_or(|d| *d == open.database) {
                 open.ended_by.get_or_insert(by);
             }
+        }
+    }
+
+    /// OpenESQL through ODBC at the end of the run: changes which no COMMIT or ROLLBACK ended are
+    /// rolled back. No page of OpenESQL says what happens to them when the run ends: INIT=PROT
+    /// rolls back at an abnormal end (ibk1742952485065, nbj1742952474252), and the pages of
+    /// AUTOCOMMIT and SET AUTOCOMMIT only say that they "must be explicitly committed (or rolled
+    /// back)" (HRDBRHSQLO06, obl1742952483734). So this is the point USQ055: refused by default,
+    /// after the rollback; with `unguaranteed` the rollback is taken with a warning.
+    pub fn odbc_ends(&mut self) -> Result<(), String> {
+        let Some(db) = self.odbc.as_ref() else { return Ok(()) };
+        let pending = db.pending();
+        // Dropping the driver rolls back what is open and disconnects (`Drop` of odbc/driver.rs).
+        self.odbc = None;
+        if pending.is_empty() {
+            return Ok(());
+        }
+        let place = format!(
+            "not supported: the run ended with changes which no COMMIT or ROLLBACK ended, on the connection {}, which were rolled back, as no page of OpenESQL says what happens to them then",
+            pending.join(", ")
+        );
+        match decide_at("USQ055", &self.odbc_levels) {
+            Ok(Decision::Accept { notice, .. }) => {
+                cobaltite_rules::unspecified::note(&notice);
+                Ok(())
+            }
+            decision => Err(refused_at(decision, place)),
         }
     }
 
@@ -4193,6 +4224,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     0
                 }
                 Cell::Null if h.indicator.is_none() && s.oracle.is_some() => return Ok(false),
+                // Through ODBC the NULL is the database's (to_odbc.rs).
+                Cell::Null if h.indicator.is_none() && self.session.odbc.is_some() => {
+                    return wrong(format!("not supported with a database through ODBC yet: NULL for {}, which has no indicator, as what OpenESQL gives then is not done yet: {}", h.name, short(&s.text)));
+                }
                 Cell::Null if h.indicator.is_none() => {
                     return wrong(format!("the description of the input has NULL for {}, which has no indicator", h.name));
                 }
@@ -4204,9 +4239,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     };
                     let is_picx = h.external.is_none() && matches!(&h.value, HostValue::Item(p) if matches!(self.m.kind(p), Kind::Text | Kind::RightText));
                     if !is_picx {
-                        return wrong(format!("not supported: {} as {{ date }}, {{ time }} or {{ timestamp }} of the description of the input, as the pages of OpenESQL tell what PIC X host variables get, but {} is not one: {}", d.iso(), h.name, short(&s.text)));
+                        let from = if self.session.odbc.is_some() { "which the database gives" } else { "as { date }, { time } or { timestamp } of the description of the input" };
+                        return wrong(format!("not supported: {} {from}, as the pages of OpenESQL tell what PIC X host variables get, but {} is not one: {}", d.iso(), h.name, short(&s.text)));
                     }
                     let text = datetime::shown(d, &o).map_err(Wrong::Text)?;
+                    // Through ODBC the value is the database's, which OpenESQL would cut, with
+                    // SQLWARN1, as for a text (to_odbc.rs); not done yet.
+                    if let (HostValue::Item(p), true) = (&h.value, self.session.odbc.is_some()) {
+                        let (n, size) = (self.host_bytes(&text, &h.name)?.len(), self.m.size(p)?);
+                        if n > size {
+                            let name = h.name.trim_start_matches(':');
+                            return wrong(format!("not supported with a database through ODBC yet: the {} which the database gives for {name}, which as DATE, TIME and TSTAMPSEP show it has {n} bytes, and {name} has {size}, as cutting it is not done yet: {}", d.iso(), short(&s.text)));
+                        }
+                    }
                     self.set_host(h, &Value::Text(text))?;
                     0
                 }
@@ -4232,6 +4277,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                      description of the input can give that as `sqlcode` and `sqlstate`: {}",
                                     short(&s.text)
                                 ));
+                            }
+                            // Through ODBC the number is the database's (to_odbc.rs).
+                            Err(Wrong::Text(why)) if self.session.odbc.is_some() && matches!(v, Value::Number(_)) && why.contains("does not fit into") => {
+                                return wrong(format!("not supported with a database through ODBC yet: the number which the database gives: {why}, as what OpenESQL does then is not done yet: {}", short(&s.text)));
                             }
                             r => r?,
                         }

@@ -389,6 +389,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ047` | `unspecified.sql.openesql-gen-hv-table-in-group` | unknown | MF | refuse |
 | `USQ051` | `unspecified.sql.block-charf-longer` | unknown | ORACLE | refuse, measured |
 | `USQ052` | `unspecified.sql.tab-in-sql-line` | unknown | SQL | refuse, unguaranteed |
+| `USQ055` | `unspecified.sql.openesql-run-ends-in-transaction` | unknown | MF | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
@@ -516,6 +517,13 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - Java：`cobaltite java` も同じように行を読むため、同じプログラムを拒否または受け付け、同じ警告を出します。Java のランタイムがタブに出会うことはありません。
 - テスト：`tab_in_a_line_of_a_block_is_point_usq052_guid_776f3add_guid_b054dac4`（crates/cobaltite-rules）、`pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4`（apps/cobaltite-cli/tests/input.rs：両レベル、measured、タブ位置 "8"、"4" と NOSOURCETABSTOP、プロジェクト、`java`、`format`）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobol-tab-in-sql-text) にあります。
+
+`USQ055`：AUTOCOMMIT なし（TRANSACTION=AUTO も ESQLVERSION=2.0 もなし）で ODBC を通して動く OpenESQL の実行が、COMMIT も ROLLBACK も終えていない変更を残して正常に終わること。INIT=PROT がロールバックするのは異常終了のときだけで（ibk1742952485065）、正常終了で何が起きるかはどのページにもありません。Cobaltite はどのレベルでも変更をロールバックし、デフォルトではそのあと、接続名を挙げたこの点のエラーで実行を終えます。
+
+- `measured`：Micro Focus（スコープ `MF`）には測ってよい情報源がないので、拒否します。
+- `unguaranteed`：値 `rollback`。実行はこの点の警告付きで正常に終わります。
+- テスト：`a_run_of_openesql_which_ends_in_a_transaction_ibk1742952485065`（crates/cobaltite-rules）、`a_run_which_ends_in_a_transaction_through_odbc_usq055`（crates/cobaltite-interp/tests/sql、`tools/odbc-test.sh` で PostgreSQL を使う。両レベルと、行がコミットされていないこと）。
+- 検索の記録は [evidence.md](evidence/sql.md#procobolマニュアルが決めていない-exec-sql-の点t03622026-12-24) にあります。
 
 `USQ013`（行のない RETURNING ... INTO）は廃止しました。Cobaltite が受け付ける文はどれもそこに達しません（2026-12-24 に Oracle Database Free 23ai で実測、台帳 T0362）。
 

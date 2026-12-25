@@ -29,7 +29,10 @@ const NOT_YET: &[(&str, &str)] = &[
     ("connect_through_odbc_bcj1764777205979", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
     ("sqlcode_of_the_driver_through_odbc_fne1742952527671", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
     ("select_into_and_cursors_through_odbc_hrdbrhsqlo0b", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
-    ("nulls_and_timestamps_through_odbc_guid_e8bbd698", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
+    ("nulls_and_timestamps_through_odbc_guid_e8bbd698_hrdbrhesql13", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
+    ("autocommit_through_odbc_hrdbrhsqlo06", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
+    ("a_run_which_ends_in_a_transaction_through_odbc_usq055", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
+    ("not_done_through_odbc_yet_hrdbrhsqlo0b", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
     ("open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
     ("picxbinding_through_odbc_ski1742952487030", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
     (

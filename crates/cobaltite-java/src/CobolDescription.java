@@ -967,6 +967,12 @@ final class CobolDescription {
                 }
                 Integer version = null;
                 int colon = kind.indexOf(':');
+                // The kinds of OpenESQL through ODBC (`Server` of lib.rs; input.md, "A database through ODBC"), which the
+                // Java runtime does not have yet (T0063 split, part 2: JDBC).
+                String server = colon < 0 ? kind : kind.substring(0, colon);
+                if (List.of("sqlserver", "postgresql", "mysql", "db2").contains(server)) {
+                    throw problem("the kind of database " + kind + ", OpenESQL through ODBC, is not in Java yet: the Java runtime runs Pro*COBOL with \"oracle\" and OpenESQL with the answers of a description", kindItem);
+                }
                 if (colon < 0 && !kind.equals("oracle") || colon >= 0 && !kind.substring(0, colon).equals("oracle")) {
                     throw problem("the kind of database " + kind + " is not known: it can be \"oracle\" or \"oracle:\" and the major version, such as \"oracle:23\"", kindItem);
                 }

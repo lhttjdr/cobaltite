@@ -389,6 +389,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ047` | `unspecified.sql.openesql-gen-hv-table-in-group` | unknown | MF | refuse |
 | `USQ051` | `unspecified.sql.block-charf-longer` | unknown | ORACLE | refuse, measured |
 | `USQ052` | `unspecified.sql.tab-in-sql-line` | unknown | SQL | refuse, unguaranteed |
+| `USQ055` | `unspecified.sql.openesql-run-ends-in-transaction` | unknown | MF | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
@@ -516,6 +517,13 @@ The points in the registry now, with the levels that can accept them. A test kee
 - Java: `cobaltite java` reads the lines alike, so it refuses or accepts the same programs, with the same warning; the Java runtime meets no tab.
 - Tests: `tab_in_a_line_of_a_block_is_point_usq052_guid_776f3add_guid_b054dac4` (crates/cobaltite-rules), `pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4` (apps/cobaltite-cli/tests/input.rs: both levels, measured, the stops "8" and "4" and NOSOURCETABSTOP, a project, `java`, `format`).
 - The search is in [evidence.md](evidence/sql.md#procobol-tab-in-sql-text).
+
+`USQ055`: a run of OpenESQL through ODBC without AUTOCOMMIT (and without TRANSACTION=AUTO or ESQLVERSION=2.0) which ends normally with changes that no COMMIT or ROLLBACK ended. INIT=PROT rolls back only at an abnormal end (ibk1742952485065), and no page says what a normal end does. Cobaltite rolls the changes back at every level; by default the run then ends with the error of the point, naming the connections.
+
+- `measured`: no source may be measured for Micro Focus (scope `MF`), so it is refused.
+- `unguaranteed`: the value `rollback`; the run ends normally with the warning of the point.
+- Tests: `a_run_of_openesql_which_ends_in_a_transaction_ibk1742952485065` (crates/cobaltite-rules), `a_run_which_ends_in_a_transaction_through_odbc_usq055` (crates/cobaltite-interp/tests/sql, with PostgreSQL through `tools/odbc-test.sh`: both levels, and the rows are not committed).
+- The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
 
 `USQ013` (RETURNING ... INTO of no row) is retired: no statement that Cobaltite takes reaches it (measured on Oracle Database Free 23ai, 2026-12-24, ledger T0362).
 

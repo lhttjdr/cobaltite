@@ -416,7 +416,7 @@ parsed whatever `--sql` says.
 (test `diagrams_of_open_esql`); the statements of other precompilers, as `VAR` and `ARRAYLEN`, are reported
 (test `other_precompilers_in_open_esql`). With `sql = "openesql"` or the directive `SQL` they are executed with the answers of the
 description; what the pages leave open is refused. With the cargo feature `odbc` and `[database]` of an ODBC kind,
-CONNECT (bcj1764777205979), COMMIT, ROLLBACK, SELECT INTO, the statements which change rows or definitions, and
+CONNECT (bcj1764777205979), COMMIT, ROLLBACK, AUTOCOMMIT (HRDBRHSQLO06), SELECT INTO, the statements which change rows or definitions, and
 forward cursors run on the database, with SQLCODE from the SQLSTATE of the driver (fne1742952527671); checked with
 PostgreSQL 16 and psqlODBC (`tools/odbc-test.sh`). The kinds of SQL Server, MySQL and Db2 are read but not checked
 against a database, by decision. Dynamic SQL, stored procedures, host tables, `INIT` and Java are not yet
