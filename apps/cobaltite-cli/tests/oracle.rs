@@ -4159,6 +4159,9 @@ fn parse_error_offset_without_offset_8_3_3_4_usq076() {
 /// the length, the way, and what each place gave: the length the database saw, or the code of the error (ORA-17157: "setString can
 /// only process strings of less than 32766 characters", only by setFixedCHAR, above 32766). Java binds a text by setString or
 /// setCHAR, and a CHARF outside PL/SQL by setFixedCHAR (`CobolDatabase.bind`), whose limit it refuses before sending.
+/// Each statement has a text of its own (pid, length, way), so that each result is that of a first parse: a cursor Oracle shares
+/// with an earlier execution of another length can give another result (measured: setNString of 32766 into the LONG, ORA-1401
+/// after one of 32765 in some runs, 1 in others), and whether it is shared depends on the rest of the load on the database.
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
 fn the_text_binds_of_the_jdbc_driver_ora_17157() {
@@ -4195,6 +4198,12 @@ public class JdbcLong {
 
     public static void main(String[] a) throws Exception {
         Connection c = DriverManager.getConnection("jdbc:oracle:thin:@" + a[0], a[1], a[2]);
+        // The settings the limits depend on: the character sets of the database and MAX_STRING_SIZE.
+        try (Statement s = c.createStatement(); ResultSet r = s.executeQuery("SELECT (SELECT VALUE FROM NLS_DATABASE_PARAMETERS WHERE PARAMETER = 'NLS_CHARACTERSET'),"
+                + " (SELECT VALUE FROM NLS_DATABASE_PARAMETERS WHERE PARAMETER = 'NLS_NCHAR_CHARACTERSET'), (SELECT VALUE FROM V$PARAMETER WHERE NAME = 'max_string_size') FROM DUAL")) {
+            r.next();
+            System.out.println("database " + r.getString(1) + " " + r.getString(2) + " max_string_size " + r.getString(3));
+        }
         try (Statement s = c.createStatement()) {
             try { s.execute("DROP TABLE CBL_JDBCLONG"); } catch (SQLException e) { }
             try { s.execute("DROP TABLE CBL_JDBCCLOB"); } catch (SQLException e) { }
@@ -4213,11 +4222,15 @@ public class JdbcLong {
         for (int n : new int[] {32765, 32766, 32767, 40000}) {
             String v = "a".repeat(n);
             for (int w = 0; w < ways.length; w++) {
+                // A text of its own for each statement, so that each is parsed afresh: a cursor shared with an earlier
+                // execution of another length gives what that one left (NVARCHAR 32766 into the LONG: ORA-1401 after a
+                // 32765, 1 when new), and whether Oracle shares it depends on what else the database runs.
+                String t = "/* JdbcLong " + ProcessHandle.current().pid() + " " + n + " " + names[w] + " */";
                 System.out.println(n + " " + names[w]
-                        + " sql " + tried(c, "SELECT LENGTH(?) FROM DUAL", false, ways[w], v, null)
-                        + " long " + tried(c, "INSERT INTO CBL_JDBCLONG VALUES (?)", false, ways[w], v, "SELECT COUNT(*) FROM CBL_JDBCLONG")
-                        + " clob " + tried(c, "INSERT INTO CBL_JDBCCLOB VALUES (?)", false, ways[w], v, "SELECT DBMS_LOB.GETLENGTH(C) FROM CBL_JDBCCLOB")
-                        + " block " + tried(c, "BEGIN ? := LENGTH(?); END;", true, ways[w], v, null));
+                        + " sql " + tried(c, "SELECT " + t + " LENGTH(?) FROM DUAL", false, ways[w], v, null)
+                        + " long " + tried(c, "INSERT " + t + " INTO CBL_JDBCLONG VALUES (?)", false, ways[w], v, "SELECT COUNT(*) FROM CBL_JDBCLONG")
+                        + " clob " + tried(c, "INSERT " + t + " INTO CBL_JDBCCLOB VALUES (?)", false, ways[w], v, "SELECT DBMS_LOB.GETLENGTH(C) FROM CBL_JDBCCLOB")
+                        + " block " + tried(c, "BEGIN " + t + " ? := LENGTH(?); END;", true, ways[w], v, null));
             }
         }
         try (Statement s = c.createStatement()) {
@@ -4234,9 +4247,10 @@ public class JdbcLong {
     let separator = if cfg!(windows) { ";" } else { ":" };
     let classpath = format!("{}{separator}{}", work.display(), ojdbc().display());
     let ran = Command::new("java").arg("-cp").arg(&classpath).args(["JdbcLong", &at, "COBALTITE", "COBALTITE"]).output().unwrap();
-    // ORA-1460 (unimplemented or unreasonable conversion) in SQL beyond the 32767 bytes of a VARCHAR2; ORA-1401 and ORA-22835 for
-    // an NVARCHAR2 into a LONG. ORA-17157 only for setFixedCHAR, above 32766 characters.
+    // ORA-1460 (unimplemented or unreasonable conversion) in SQL beyond the 32767 bytes of a VARCHAR2; ORA-22835 for
+    // an NCLOB (setNString above 32766 characters) into a LONG. ORA-17157 only for setFixedCHAR, above 32766 characters.
     let expected = [
+        "database AL32UTF8 AL16UTF16 max_string_size STANDARD",
         "32765 setString sql 32765 long 1 clob 32765 block 32765",
         "32765 setCHAR sql 32765 long 1 clob 32765 block 32765",
         "32765 setNString sql ORA-1460 long 1 clob 32765 block 32765",
@@ -4244,7 +4258,7 @@ public class JdbcLong {
         "32765 setFixedCHAR sql 32765 long 1 clob 32765 block 32765",
         "32766 setString sql 32766 long 1 clob 32766 block 32766",
         "32766 setCHAR sql 32766 long 1 clob 32766 block 32766",
-        "32766 setNString sql ORA-1460 long ORA-1401 clob 32766 block 32766",
+        "32766 setNString sql ORA-1460 long 1 clob 32766 block 32766",
         "32766 setCharacterStream sql 32766 long 1 clob 32766 block 32766",
         "32766 setFixedCHAR sql 32766 long 1 clob 32766 block 32766",
         "32767 setString sql 32767 long 1 clob 32767 block 32767",
