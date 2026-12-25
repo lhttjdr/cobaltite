@@ -765,6 +765,7 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
   - Programmer's Guide to the Oracle Precompilers 1.8（1997）：Table 6-4 "close an already CLOSEd cursor"：MODE=ANSI では error -2114、MODE=ORACLE では no error；第 4 章（"You cannot fetch from a closed cursor"、MODE={ANSI|ANSI14} では COMMIT がすべての明示カーソルを閉じる）；付録 F の CLOSE（"Rows cannot be fetched from a closed cursor"）。FETCH のエラーはここにもありません。
   - Pro\*C/C++ Programmer's Guide 19c、"Datatypes and Host Variables"："You cannot FETCH from a CLOSEd cursor variable"、エラーは書かれていません。
   - SQLLIB は Oracle Database Free では測定できません。Pro\*COBOL がないからです。
+  - T0547 のブラウザ検索（Yahoo! JAPAN、docs.oracle.com、Oracle のエラー・ヘルプ）：それ以上はなし（[検索の記録](README.md#exec-sql-browser-search-t0547)）。
 - **`USQ072`、T0511 で検索（2026-12-25）**：どの接続でもない名前への SET CONNECTION がどの SQLCODE になるか。どのページにもありません。
   - SQLCODE Values（hqm1742952528237）：-19701 は "NULL connection name" または "Connection name not found"、-19702 は "Connection name not found" または "Attempt to close non-existent connection"。どちらも "occur when a program refers to a connection which does not exist"。
   - SET CONNECTION：Visual COBOL 12.0 の yfj1742952516683、Visual COBOL 3.0 から 11.0 と Enterprise Developer 2.1 から 11.0 の HRDBRHESQL0W（`reference/micro-focus/`）：エラーを挙げていません。
@@ -774,6 +775,7 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
   - 12.2、19、26 のガイドの同じ Usage Notes（`reference/oracle/pro-cobol-*-programmers-guide.pdf`、語句 "external type of your host variable"）。それ以上の記述はありません。
   - この変換はデータベースではなく SQLLIB が行います。Oracle Database Free では実測できないので、この点に元はありません（スコープ `SQL`）。
   - 同じページで決まり、点ではないもの：RAW の型の項目はバイトを保ちます（10-12 と表 4-9）。SELDVTYP が RAW の型の SQLDA のバッファもバイトを受け取ります。「These codes determine how Oracle data is converted when stored in the data buffers」（10.2、11-7）だからです。
+  - T0547 のブラウザ検索（Yahoo! JAPAN、docs.oracle.com、Oracle のエラー・ヘルプ）：それ以上はなし（[検索の記録](README.md#exec-sql-browser-search-t0547)）。
 - **`USQ074` と `USQ075`、T0529 で検索（2026-12-25）**：OpenESQL の DESCRIBE が列の型ごとにどの SQLTYPE と SQLLEN を入れるか、日付時刻の既定。ページは SQLTYPE の値を名前で挙げ、SQLLEN は一部しか書いていません。日付の既定はページによって食い違います。
   - SQLDA データ構造体（Visual COBOL と Enterprise Developer 10.0、11.0 日本語版の HRDBRHESQL18、12.0 の fnw1742952544182）：SQLDA の構造、SQLTYPE の値（ESQL-CHAR 452 から ESQL-PICX-VARYING 1208）、SQLLEN は「値の長さ」、DECIMAL では最初のバイトが精度で次が位取り、派生列の SQLNAMEC は位置。
   - DESCRIBE（HRDBRHESQL0C）：既定は DATE-RECORD、TIME-RECORD、TIMESTAMP-RECORD、BEHAVIOR=OPTIMIZED では文字列。DESCRIBE BIND VARIABLES は「ほとんどのドライバーが完全には実装していない」。
@@ -789,7 +791,7 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
   - DESCRIBE（Visual COBOL 11.0 日本語 HRDBRHESQL0C、英語 elf1742952514882。Enterprise Developer 11.0 と Visual COBOL 6.0 も同じ）：BIND VARIABLES FOR は「結果列に関する情報ではなく、入力パラメーターに関する情報」を返す。SQLNAME についてはなし。
   - SQLDA データ構造体（HRDBRHESQL18）：SQLNAMEC は「列名」、派生列では選択リストでの位置。パラメーターについてはなし。
   - BKDBDBDATAS019 から BKDBDBDATAS022（SQLDA の使用、Visual COBOL と Enterprise Developer 11.0 で同じバイト。`reference/` に保存）：DESCRIBE 後の SQLD、SQLTYPE、SQLLEN。SQLNAME についてはなし。
-  - `reference/micro-focus/` の Visual COBOL 6.0、11.0、Enterprise Developer 11.0 の全ページを `BIND VARIABLES` で検索して、見つかるのは上の DESCRIBE のページだけ。証拠の規則の手順 2 のウェブ検索はこれについてまだしていません。
+  - `reference/micro-focus/` の Visual COBOL 6.0、11.0、Enterprise Developer 11.0 の全ページを `BIND VARIABLES` で検索して、見つかるのは上の DESCRIBE のページだけ。T0547 のブラウザ検索でもそれ以上は見つかりませんでした（[検索の記録](README.md#exec-sql-browser-search-t0547)）。
 
 ## Pro\*COBOL：PL/SQL ブロックの CHARF、USQ051（T0384、T0387、2026-12-24）
 
@@ -852,9 +854,11 @@ NLS_LANG がデータベース文字セットでないとき、ブロック内�
 - **見つかったもの**：収録済みのガイド（8.0.5 A58232、9.2 A96109、11.2、12.1、18、19c、21c、23ai とその日本語版）、docs.oracle.com/cd/F25597_01 の 8.1.5（A62771-1）、9.0.1（J04180-01）、9.2（J06298-01）の日本語 PDF（英語版を収録済みの本の翻訳）、9.2 と 8.0.3 の Pro\*COBOL メッセージ（PCB、収録済み）、21c の "Running the Oracle Precompilers"（zzpre）、NEC の「COBOL SQL アクセス プログラミングの手引」（ほかのベンダー）、ORA-06502 "host bind array too small" についてのフォーラムの投稿（Stack Overflow、Experts Exchange、orafaq、Tek-Tips。証拠になりません）。タブの数え方も、PL/SQL でのホスト表の CHAR バインドの長さも、どれにも書かれていません。
 - **AMC FAQ**（Micro Focus 側）：CB05007、SX03009、VC05001 は Oracle の実行時ライブラリ（`rtsora`、`ORASQL8`）の読み込みについてで、タブやバインドとは関係ありません。
 
+<a id="openesql-cursor-options-t0539"></a>
+
 ## OpenESQL：どのページも定めない ODBC のカーソルのオプション（T0539、2026-12-25）
 
-OPEN と位置指定文の五つの点は拒否する。検索した Micro Focus のページが、OpenESQL がそこで何をするかを述べていないためである。ブラウザによる Web 検索（Google、Bing、DuckDuckGo）はまだ済んでいない（タスク T0547）。済むまでは拒否のままとする。ドライバーの選択肢からの選択と読み戻しは、psqlODBC では一部の場合にしか届かないため、記述ライブラリの単体テストで固定する（`scroll_and_optimistic_options_through_odbc_vrs1742952484075`、`attributes_read_back_through_odbc_vrs1742952484075`）。
+OPEN と位置指定文の五つの点は拒否する。検索した Micro Focus のページが、OpenESQL がそこで何をするかを述べていないためである。ブラウザによる Web 検索（T0547）でも、これらを定めるページは見つからなかった。したがって拒否のままとする（[検索の記録](README.md#exec-sql-browser-search-t0547)）。ドライバーの選択肢からの選択と読み戻しは、psqlODBC では一部の場合にしか届かないため、記述ライブラリの単体テストで固定する（`scroll_and_optimistic_options_through_odbc_vrs1742952484075`、`attributes_read_back_through_odbc_vrs1742952484075`）。
 
 - **スクロールオプションのない並行性**（`DECLARE C CURSOR LOCKCC FOR …`、FORWARD 型のカーソルの `UPD_CONCURRENCY`）：DECLARE CURSOR（vrs1742952484075）はオプションを挙げるが組み合わせは述べない。BEHAVIOR（HRDBRHSQLO08）は DBMS ごとの既定値だけを示す。RO_CURSOR、UPD_CONCURRENCY、UPD_CURSOR（BKDBDBESQL08F004、F005、F006）は「標準の ODBC の型」と言うだけである。ドライバーが並行性を変えたとき（psqlODBC は LOCK と VALUES を ROWVER に変える、01S02）どうなるかはどれも述べない。
 - **NOCURSORCASE のときの ODBC カーソル名**：UPDATE (Positioned)（bmh1742952517431）と DELETE (Positioned)（fut1742952514698）は OpenESQL が「ODBC カーソル名を COBOL カーソル名と同じにする」と言う。CURSORCASE（HRDBRHSQLO0F）は COBOL カーソル名の比べ方を述べるが、ODBC 名をどの大文字小文字で設定するかは述べない。NOCURSORCASE のとき、DECLARE が名前を小文字で書くカーソルの WHERE CURRENT OF は拒否する。
