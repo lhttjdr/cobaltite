@@ -40,6 +40,7 @@ impl<'a> Machine<'a> {
         // What the first program is called with is not in any of these.
         let first = self.callers.first().unwrap_or(&self.current);
         let external = external.or_else(|| self.cics.areas().chain(self.dli.areas()).find(|r| r.contains(&at)));
+        let external = external.or_else(|| self.service_areas.iter().find(|r| r.contains(&at)).cloned());
         external.or_else(|| first.parameters.iter().flatten().find(|r| r.contains(&at)).cloned())
     }
 

@@ -70,6 +70,29 @@
 - Google：`/sorry/`、HTTP 429。DuckDuckGo：captcha。どちらも回避していない。
 - Bing：検索語と関係のない結果。
 
+<a id="hitachi-opentp1-spp-points"></a>
+
+## 日立 OpenTP1：SPP のサービスプログラム（T0607、2026-12-26）
+
+**定まらない。**サービスプログラムがページに反したとき、またはページが述べていないときの結果は、見つかったどのページにもない。これらは `UTP006` から `UTP011` の点である（[登録済みの点](../unspecified-behaviour.md#登録済みの点)）。
+
+- COBOL 言語編 3000-3-D55-A0 と -B0（文章は同じ）：
+  - `UTP006`：プログラムの処理を抜ける命令文は使わず、使った場合の UAP の動作は保証しない（PCBL0030）。PCBL0129 は、`MAINLOOP` がリターンしないままプロセスが終了する場合の一つにこの命令文を挙げるが、クライアントが何を受け取るかは述べていない。
+  - `UTP007`：`OPEN`、`COMPLETE`、`MAINLOOP`、`CLOSE` はサービスプログラムから呼び出せない（PCBL0030）。それぞれのページ（PCBL0124、0034、0129、0115）にそのステータスコードはない。
+  - `UTP008`：PCBL0030 は四つのデータ領域の形式だけを示し、ほかの形式を述べていない。
+  - `UTP009`：長さを超えて入力を使った場合の動作は保証せず、プロセスが異常終了する場合がある。応答の長さはクライアントの値以下とする。非応答型 RPC では C と D は参照できない（PCBL0030）。そうしないときのことを述べたページはない。長さだけがクライアントの値より大きく、そこに書き込んでいないときは、クライアントにステータスコード（00309、00326、PCBL0114）があるので実行する。
+  - `UTP010`：サービスプログラムが受け取る応答の領域に何が入っているかを述べたページはない。
+  - `UTP011`：自分のトランザクションを作るサービスプログラムは `BEGIN` と同期点を取得するプログラムを呼び出す（PCBL0030）。そこで終わらせなかったトランザクションがどうなるか、トランザクション中の `MAINLOOP` がどうなるかを述べたページはない（PCBL0129、PCBL0139 から PCBL0145）。
+- C言語編 3000-3-D54-A0 と -B0：PRGC0029（サービス関数）は `dc_rpc_open`、`dc_rpc_close`、`dc_rpc_mainloop`、`exit()` を使った場合の動作は保証しないと述べ、ほかは PCBL0030 と同じ。PRGC0134 は PCBL0129 と同じ。PRGC0153 と PRGC0248 にはそれ以上のことはない。
+- プログラム作成の手引 3000-3-D51-A0：PROG0014、0034、0036、0037、0043、0044、0051、0059 から 0063、0066、0069、0112。どのサービスが同じプロセスで動くかを述べるが（PROG0043、0044、0062、0063）、これらの点については何もない。
+- システム定義 3000-3-D52-C0、-D0、-E0（2026 年 1 月）：指定がなければ `parallel_count` は 1（DEFI0133）、サービス名は一つのエントリポイントに対応する（DEFI0138）。三つの版で同じ。DEFI0080 と DEFI0121 には何もない。
+
+ウェブの検索、2026-12-26：
+
+- Yahoo! JAPAN、日本語、英語、中国語："OpenTP1 SPP サービスプログラム STOP RUN 動作 保証しません"、"OpenTP1 サービスプログラム 同期点 取得しないで リターン CBLDCTRN BEGIN"、"OpenTP1 サービス関数 out_len 応答格納領域 初期値 超えて書き込み"、"OpenTP1 CBLDCRSV MAINLOOP transaction service program EXIT PROGRAM"、"OpenTP1 dc_rpc_mainloop service function exit dc_trn_begin without commit return"、"OpenTP1 日立 服务程序 CBLDCRSV MAINLOOP 事务 未提交 返回"。見つかったのは上のページ、tmphero.org と manualzz.com にある古い版の PDF、日立の FAQ の索引で、索引に該当するものはない。
+- Google：JavaScript を求めるページだけ。DuckDuckGo：captcha。回避していない。
+- Bing：検索語と関係のない結果。
+
 <a id="invalid-zoned-search-terms"></a>
 
 ## IBM と Micro Focus：文字が数字でない数

@@ -70,6 +70,29 @@ Web searches, 2026-12-26:
 - Google: `/sorry/` with HTTP 429. DuckDuckGo: a captcha. Neither was bypassed.
 - Bing: results which have nothing to do with the query.
 
+<a id="hitachi-opentp1-spp-points"></a>
+
+## Hitachi OpenTP1: service programs of an SPP (T0607, 2026-12-26)
+
+**Not settled.** What a service program does against its page, or what the page does not tell of it, has no result in any page found. These are the points `UTP006` to `UTP011` ([Registered points](../unspecified-behaviour.md#registered-points)).
+
+- The COBOL reference 3000-3-D55-A0 and -B0 (the same text):
+  - `UTP006`: statements which leave the processing of the program are not to be used, and what the UAP then does is not guaranteed (PCBL0030). Among the causes for which `MAINLOOP` does not come back and the process ends, PCBL0129 names such a statement; what the client gets it does not say.
+  - `UTP007`: `OPEN`, `COMPLETE`, `MAINLOOP` and `CLOSE` cannot be called from a service program (PCBL0030). Their pages (PCBL0124, 0034, 0129, 0115) have no status code for it.
+  - `UTP008`: PCBL0030 gives one form, with four data areas, and tells of no other.
+  - `UTP009`: using the input beyond its length is not guaranteed, and the process may end; the length of the answer is to be at most that of the client; C and D cannot be used for RPC without an answer (PCBL0030). No page says what happens otherwise. A length above that of the client, with nothing written there, has a status code for the client (00309, 00326; PCBL0114) and is executed.
+  - `UTP010`: no page says what the area for the answer has when the service program gets it.
+  - `UTP011`: a service program which makes a transaction of its own calls `BEGIN` and a program that ends it (PCBL0030). No page says what a transaction becomes which is left open there, or of `MAINLOOP` in a transaction (PCBL0129, PCBL0139 to PCBL0145).
+- C言語編 3000-3-D54-A0 and -B0: PRGC0029 (service functions) says of `dc_rpc_open`, `dc_rpc_close`, `dc_rpc_mainloop` and `exit()` that the operation is not guaranteed, and the rest as PCBL0030; PRGC0134 as PCBL0129. PRGC0153 and PRGC0248: nothing more.
+- プログラム作成の手引 3000-3-D51-A0: PROG0014, 0034, 0036, 0037, 0043, 0044, 0051, 0059 to 0063, 0066, 0069 and 0112. They tell which services share a process (PROG0043, 0044, 0062, 0063), nothing on the points.
+- システム定義 3000-3-D52-C0, -D0 and -E0 (January 2026): `parallel_count` is 1 where nothing sets it (DEFI0133), and a service name is one entry point (DEFI0138); the same in the three. DEFI0080 and DEFI0121: nothing.
+
+Web searches, 2026-12-26:
+
+- Yahoo! JAPAN, in Japanese, English and Chinese: "OpenTP1 SPP サービスプログラム STOP RUN 動作 保証しません", "OpenTP1 サービスプログラム 同期点 取得しないで リターン CBLDCTRN BEGIN", "OpenTP1 サービス関数 out_len 応答格納領域 初期値 超えて書き込み", "OpenTP1 CBLDCRSV MAINLOOP transaction service program EXIT PROGRAM", "OpenTP1 dc_rpc_mainloop service function exit dc_trn_begin without commit return", "OpenTP1 日立 服务程序 CBLDCRSV MAINLOOP 事务 未提交 返回". The hits are the pages above, older editions as PDFs on tmphero.org and manualzz.com, and the index of the FAQ of Hitachi, which has nothing on it.
+- Google: only a page which asks for JavaScript. DuckDuckGo: a captcha, not bypassed.
+- Bing: results which have nothing to do with the query.
+
 <a id="invalid-zoned-search-terms"></a>
 
 ## IBM and Micro Focus: numbers whose characters are not digits

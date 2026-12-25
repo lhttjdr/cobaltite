@@ -348,7 +348,7 @@ Micro Focus の `CHARSET"EBCDIC"` では、テキストと数値はすべての�
 
 ## OpenTP1
 
-記述に `[opentp1]` があると、`cobaltite run` は日立 OpenTP1 の `CALL` インタフェースの一部を実行します。記述が答えるサービスへの RPC、トランザクション、排他制御、メッセージログです。それ以外のプログラムと要求コードは、ページを示して拒否します。`[opentp1]` がなければ、今までどおり各呼び出しに、存在しないプログラムの呼び出しと同じように答えられます（[呼び出し](#呼び出し)）。ステータスコードは `sets` に書きます。探した記録は [evidence.md](../../evidence/README.md#hitachi-opentp1) にあります。
+記述に `[opentp1]` があると、`cobaltite run` は日立 OpenTP1 の `CALL` インタフェースの一部を実行します。記述が答えるか、実行中のサービスプログラムが処理するサービスへの RPC、SPP のメインループ、トランザクション、排他制御、メッセージログです。それ以外のプログラムと要求コードは、ページを示して拒否します。`[opentp1]` がなければ、今までどおり各呼び出しに、存在しないプログラムの呼び出しと同じように答えられます（[呼び出し](#呼び出し)）。ステータスコードは `sets` に書きます。探した記録は [evidence.md](../../evidence/README.md#hitachi-opentp1) にあります。
 
 ```toml
 [opentp1]
@@ -364,6 +364,18 @@ group = "SVGRP"
 name = "SLOW"
 status = "00307"            # または、代わりに OpenTP1 が返す PCBL0114 のステータスコード
 atomic-update = false       # サービスグループの atomic_update。グループのどのサービスも示さなければ true（DEFI0133）
+
+[[opentp1.services]]
+group = "SVGRP"
+name = "ORDER"
+program = "ORDERPGM"        # 実行中のサービスプログラムの PROGRAM-ID。それを実行する（PCBL0030）
+
+[[opentp1.requests]]        # CBLDCRSV('MAINLOOP') がこの順に受け取る要求。なければ [opentp1] に requests = []
+group = "SPPGRP"            # 実行自身のサービスグループ。そのサービスには program が必要
+name = "ADDUP"              # サービス名
+input = "00120034"          # データ名 A への入力。または input-hex
+answer-length = 32          # クライアントの応答の領域の長さ、データ名 D。または no-answer = true
+in-transaction = true       # クライアントがトランザクション中に要求する。[opentp1] の atomic-update が必要
 ```
 
 一回の実行は、SUP や RPC のクライアントのような OpenTP1 の一つのプロセスです。ステータスコードはページのとおりです。
@@ -373,16 +385,39 @@ atomic-update = false       # サービスグループの atomic_update。グル
 - **CALL がトランザクションの一部になる**のは、トランザクション中に、32 を加えずに、トランザクション属性のあるグループを呼んだときです（PCBL0114、3000-3-D51-A0 の PROG0061）。その CALL が 00311、00317、00319、00323 から 00326 のどれかを返すと、トランザクションはロールバックしかできません。C-COMMIT と U-COMMIT は 00902（PCBL0140、PCBL0144）、C-ROLL と U-ROLL は 00000 です。
 - **CBLDCADM('COMPLETE')**（PCBL0034）：00000。Z が 0 でなければ 01831、開始の完了を報告した後なら 01833。
 - **CBLDCTRN**（'BEGIN   '、'C-COMMIT'、'C-ROLL  '、'U-COMMIT'、'U-ROLL  '、'INFO    '。PCBL0139 から PCBL0145）。トランザクション中の BEGIN と、トランザクション外のコミットやロールバックは 00905。C-COMMIT と C-ROLL は次のトランザクションを開始し、U-COMMIT と U-ROLL は開始しません。INFO はトランザクション中なら 00001、外なら 00000。正しくない要求コードは 00908。
-- **CBLDCLCK**（'GET     '、'RELALL  '、'RELNAME '。PCBL0069 から PCBL0071）。競合する相手がいないので GET は必ず排他を確保します。'TEST  ' なら何も確保しません。トランザクション外は 00455、値の誤りは 00401、解除する排他がなければ 00456。トランザクションが終わると、その排他は解除されます。
+- **CBLDCLCK**（'GET     '、'RELALL  '、'RELNAME '。PCBL0069 から PCBL0071）。競合するのはトランザクション外のサービスプログラムだけなので（後述）、それ以外では GET は必ず排他を確保します。'TEST  ' なら何も確保しません。トランザクション外は 00455、値の誤りは 00401、解除する排他がなければ 00456。トランザクションが終わると、その排他は解除されます。
 - **CBLDCLOG('PRINT   ')**（PCBL0073）：メッセージ ID、要求元プログラム ID、文字列（長さか NUL まで）を一行として実行のメッセージに出します。メッセージログファイルの行ヘッダ、日時、ノードは付けません。一度も OPEN を呼んでいなければ 01901、メッセージ ID、プログラム ID、Z、H の誤りと 1 未満の長さは 01900。
+
+サービスプログラム（`program` のあるサービスのプログラム）：
+
+- **受け取るものと返すもの**（PCBL0030、PCBL0114）。入力、その長さ、応答の領域、クライアントが示した応答の長さを渡して呼び出します。後の二つに設定した内容がデータ名 J と I に戻ります。I より長ければ 00309（トランザクションの一部なら 00326）、1 未満か 1 MB を超えれば 00319 で、J と I は元の値のままです。RETURN-CODE は見ません。
+- **非応答型 RPC**（C = 1）でも、CALL の時点で実行します。そのため、表示する内容は常に同じ位置に出ます。応答の領域と長さはありません。
+- **サービスグループは独立したプロセス**です（PCBL0114、(9)）。そのプログラムは自分の記憶域、EXTERNAL レコード、ファイルを持ちます。記憶域は次のサービスまで残りますが、INITIAL プログラムでは残りません（PCBL0030）。ファイルは実行の終わりに閉じます。メインプログラムは実行せず、ソースになくてもかまいません。メインプログラムが CBLDCRSV('MAINLOOP') の前に行うことは起こりません。
+- **トランザクション。**クライアントのトランザクションの一部として呼ばれると、そのブランチになります。INFO は 00001、BEGIN とほかの終了の要求は 00905、U-ROLL は 00000 で、その後トランザクションはロールバックしかできません（PCBL0139 から PCBL0145）。それ以外ではトランザクションの外にあり、自分のトランザクションを持てます。
+- **すでにロールバックしかできないトランザクション中の CALL** も、ほかと同じようにサービスを実行し 00000 になります。これは私たちの読み方です。PCBL0114 はこの場合の別のコードを示していません。
+- **排他**はトランザクション全体のものです（PCBL0069）。その外のサービスは、それを待っているクライアントと競合します。NOWAIT の GET は 00450（どちらも参照だけなら確保）。待つ GET は、いつ時間切れになるかが実行にはわからないので拒否します。
+- **グループのプロセスは一つ**で、指定がないときの `parallel_count` = 1 です（DEFI0133）。二つめが必要な CALL は拒否します。待っているサービスをそのグループが実行しているとき（PROG0044）、連鎖 RPC が占有しているとき（PROG0043）、非応答型の呼び出しの後や複数のブランチでトランザクションの一部になっているとき（PROG0062、PROG0063）です。
+
+CBLDCRSV('MAINLOOP')（PCBL0129）。実行自身が SPP のとき（PCBL0029）：
+
+- `[[opentp1.requests]]` のサービスプログラムを、メインプログラムのプロセスで順に実行し、SPP の終了が要求されたものとして 00000 になります。要求はすべて一つのグループのものです。
+- 各要求がクライアントに返すものは実行のメッセージに出します：`OpenTP1: the service ADDUP of the group SPPGRP gives its client 00000, 5 bytes: HELLO`。印字できる ASCII でないバイトは `X"00FF"` のように書きます。
+- 前に OPEN がないか、すでに呼び出していれば 00302。データ名 C が 0 でないか、要求コードが正しくなければ 00301。
 
 実行を止めるもの：
 
-- **開始前**：まだ実行しない（CBLDCDAM、CBLDCJNL、CBLDCMCF、CBLDCRSV、CBLDCTAM、TPCALL、TPRETURN、TPSVCSTART と TX の呼び出し）か、実行しない（CBLDCADT、CBLDCDMB、CBLDCIST、CBLDCJUP、CBLDCPRF、CBLDCRAP、CBLDCRTS、CBLDCUTO、CBLDCXAT、TPACALL、TPGETRPLY、TPCANCEL、TPADVERTISE、TPUNADVERTISE、TPCONNECT、TPDISCON、TPSEND、TPRECV）プログラムの、定数による `CALL`。データが EBCDIC の実行単位も同じです。コードを ASCII として読むためです。
+- **開始前**：実行するプログラムの中にないか、実行が始まるプログラムである `program`。`[mq]` と、実行自身のものでないグループの `program` の組み合わせ。まだ実行しない（CBLDCDAM、CBLDCJNL、CBLDCMCF、CBLDCTAM、TPCALL、TPRETURN、TPSVCSTART と TX の呼び出し）か、実行しない（CBLDCADT、CBLDCDMB、CBLDCIST、CBLDCJUP、CBLDCPRF、CBLDCRAP、CBLDCRTS、CBLDCUTO、CBLDCXAT、TPACALL、TPGETRPLY、TPCANCEL、TPADVERTISE、TPUNADVERTISE、TPCONNECT、TPDISCON、TPSEND、TPRECV）プログラムの、定数による `CALL`。データが EBCDIC の実行単位も同じです。コードを ASCII として読むためです。
 - **呼び出しの時点**（要求コードはそのときにわかるため）：拒否する要求コード（CBLDCRPC の POLLANYR、DISCARDF、DISCARDS、GETERDES、CLTSEND、GETCLADR、GETGWADR、GETSVPRI、SETSVPRI、GETWATCH、SETWATCH、SVRETRY、CBLDCADM の COMMAND、STATUS、CBLDCTRN の RMSELECT）、非同期応答型 RPC（C = 2）、ドメイン修飾したサービスグループ（256 を加算）、1 MB を超える入力や応答、`services` が答えないサービス、非応答型の CALL が返すことのない `status`（PCBL0114、(9)）、上のプログラムの一意名による呼び出し。
 - **呼び出しの時点**、プログラムがページの規則に反し、ページがそのステータスコードを示していないとき。これらは[マニュアルで定まらない点](../../unspecified-behaviour.md#登録済みの点)で、どのレベルでも拒否します：成功した CBLDCRPC('OPEN    ') が前にない呼び出し（`UTP001`、PCBL0124）、CBLDCRPC('CLOSE   ') の後の、要求コードを問わない呼び出し（`UTP002`、PCBL0115）、`atomic-update = false` での CBLDCTRN（`UTP003`、PCBL0139）、パラメタの数の違い（`UTP004`）、ページのデータ名より短いパラメタ（`UTP005`、PCBL0027）。
+- **サービスプログラムの中、またはサービスプログラムについて**、PCBL0030 が禁じているか述べていないもの。これもどのレベルでも拒否します：
+  - `UTP006`：STOP RUN のような、実行単位を終わらせる文。
+  - `UTP007`：CBLDCRPC の OPEN と CLOSE、CBLDCADM の COMPLETE、CBLDCRSV の MAINLOOP。
+  - `UTP008`（実行の開始前）：ページの四つと異なるパラメタ。
+  - `UTP009`：長さを超えた入力の使用、クライアントの長さを超えた応答の領域の使用、非応答型 RPC での応答やその長さの使用。
+  - `UTP010`：設定する前の応答の領域の使用。応答の一部になる場合も含みます。
+  - `UTP011`：開始したまま終わらせないトランザクション、またはトランザクション中の CBLDCRSV('MAINLOOP')（PCBL0129）。
 - **呼び出しの時点**、記述が `atomic-update` を示していないときの CBLDCTRN（PCBL0139）。
-- **呼び出しの時点**、実行が正確にはできないもの：`EXEC SQL` のある実行でのトランザクションの終了（そのデータベースはトランザクションのリソースマネジャになるため）。222 バイトを超えるメッセージログの文字列（OpenTP1 は Linux で 444 バイト、それ以外の OS で 222 バイトまで、PCBL0073）。
+- **呼び出しの時点**、実行が正確にはできないもの：`EXEC SQL` のある実行でのトランザクションの終了（そのデータベースはトランザクションのリソースマネジャになるため）。`EXEC SQL`、`EXEC CICS`、`EXEC DLI`、通信機能のある実行で CBLDCRPC が呼ぶサービスプログラム（そのプロセスに独自のものが必要なため）と、`EXEC SQL` のある実行での `in-transaction` の要求。記述に `requests` がないときの CBLDCRSV('MAINLOOP')。222 バイトを超えるメッセージログの文字列（OpenTP1 は Linux で 444 バイト、それ以外の OS で 222 バイトまで、PCBL0073）。
 
 コンパイルしたプログラムと Java に翻訳したプログラムは、まだないものとして、開始前に `[opentp1]` を拒否します。方言 HITACHI のプログラムは、実行の規則がわかるまで `cobaltite run` が全体を拒否する（HITACHI-run.toml）ので、これらの呼び出しは `--dialect MF` のような他の方言の規則で実行します。
 
@@ -417,7 +452,7 @@ atomic-update = false       # サービスグループの atomic_update。グル
 
 - **RPC。**`CBLDCRPC('CALL    ')` はサービスグループ名、サービス名、入力とその長さ、応答の領域とその長さを渡します。データ名 C は形態です：0 同期応答型、2 非同期応答型、1 非応答型、4 連鎖、トランザクションにしないときは 32 を加えます（PCBL0114）。
 - **サービスプログラム。**`PROCEDURE DIVISION USING` の 4 項目で入力、その長さ、応答、その長さを受け取り、応答とその長さを設定します。ステータスコードはありません：「ステータスコードはありません。OpenTP1でもステータスコードを参照しません。」（PCBL0030）。
-- **サービス名。**「サービス名は，サービスプログラムのプログラムIDに対応させます」、ユーザサービス定義で指定します（PCBL0030、PCBL0011）。したがってソースにあるサービスプログラムは実行でき、記述ではサービス名がどのプログラムかを示す必要があります。
+- **サービス名。**「サービス名は，サービスプログラムのプログラムIDに対応させます」、ユーザサービス定義で指定します（PCBL0030、PCBL0011）。記述ではサービスの `program` で示します。
 - **メインプログラム。**SUP は `CBLDCRPC('OPEN    ')`、`CBLDCADM('COMPLETE')`、`CBLDCRPC('CLOSE   ')` を呼びます。SPP は `OPEN`、`CBLDCRSV('MAINLOOP')`、`CLOSE` を呼びます。MHP はさらに `CBLDCMCF('OPEN    ')`、`('MAINLOOP')`、`('CLOSE   ')` を呼びます。`EXIT PROGRAM` ではなく `STOP RUN` で終わります（PCBL0029）。
 - **サービスプログラムから呼べないもの。**`OPEN`、`COMPLETE`、`MAINLOOP`、`CLOSE`、`CBLDCMCF('RECEIVE ')`（PCBL0030）。
 - **メッセージ。**`SEND`、`REPLY`、`SENDRECV`、`SENDSYNC`、`RECVSYNC`、`RESEND` の形式はプロトコル編にあります：「形式については，マニュアル「OpenTP1 プロトコル」の該当するプロトコル編を参照してください」（PCBL0088）。TCP/IP では TCPI0068 から TCPI0086 です。

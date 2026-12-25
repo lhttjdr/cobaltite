@@ -606,8 +606,8 @@ fn the_description_pcbl0114() {
     for (description, text) in [
         ("[opentp1]\nhosts = 1\n", "hosts is not something which opentp1 has"),
         ("[opentp1]\n[[opentp1.services]]\ngroup = \"G\"\nname = \"S\"\nstatus = \"00000\"\n", "status 00000 is not a status code of CBLDCRPC('CALL    ') other than 00000 (PCBL0114)"),
-        ("[opentp1]\n[[opentp1.services]]\ngroup = \"G\"\nname = \"S\"\n", "the service S of the group G needs answer, answer-hex or status"),
-        ("[opentp1]\n[[opentp1.services]]\ngroup = \"G\"\nname = \"S\"\nanswer = \"A\"\nstatus = \"00307\"\n", "a service has one of answer, answer-hex and status"),
+        ("[opentp1]\n[[opentp1.services]]\ngroup = \"G\"\nname = \"S\"\n", "the service S of the group G needs answer, answer-hex, status or program"),
+        ("[opentp1]\n[[opentp1.services]]\ngroup = \"G\"\nname = \"S\"\nanswer = \"A\"\nstatus = \"00307\"\n", "a service has one of answer, answer-hex, status and program"),
         ("[opentp1]\n[[opentp1.services]]\ngroup = \"G H\"\nname = \"S\"\nanswer = \"A\"\n", "group must be 1 to 31 characters of ASCII without spaces"),
         ("[opentp1]\n[[opentp1.services]]\ngroup = \"G\"\nname = \"S\"\nanswer = \"Ä\"\n", "answer can only have characters of ASCII; others can be given as answer-hex"),
         ("[opentp1]\n[[opentp1.services]]\ngroup = \"G\"\nname = \"S\"\nanswer-hex = \"0\"\n", "answer-hex must be pairs of hexadecimal digits"),
@@ -633,6 +633,487 @@ fn the_description_pcbl0114() {
     assert_eq!((code, out.as_str()), (0, "OPEN 00000\nCALL 00000\n0002\nBYTES\n"), "{messages}");
 }
 
+// -- service programs of an SPP -----------------------------------------------
+
+/// A service program with the four data areas of PCBL0030: A, its length B, the answer C, which has
+/// 20 bytes, and its length D; with the areas of [`AREAS`] and a counter.
+fn service(name: &str, procedure: &str) -> String {
+    service_with(name, "PROCEDURE DIVISION USING L-IN L-LEN L-OUT L-ROOM.\n", procedure)
+}
+
+fn service_with(name: &str, header: &str, procedure: &str) -> String {
+    let linkage = "01 L-IN.\n   02 A PIC X(20).\n01 L-LEN.\n   02 B PIC S9(9) COMP.\n01 L-OUT.\n   02 C PIC X(20).\n01 L-ROOM.\n   02 D PIC S9(9) COMP.\n";
+    fixed(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9(4) VALUE 0.\n{AREAS}LINKAGE SECTION.\n{linkage}{header}{procedure}    EXIT PROGRAM.\n"))
+}
+
+/// Puts an answer of two bytes, so that the service ends normally.
+const OK: &str = "    MOVE 'OK' TO C(1:2)\n    MOVE 2 TO D\n";
+
+/// `[opentp1]` with services of service programs: (group, service, PROGRAM-ID).
+fn programs(all: &[(&str, &str, &str)]) -> String {
+    let services: String = all.iter().map(|(g, n, p)| format!("[[opentp1.services]]\ngroup = \"{g}\"\nname = \"{n}\"\nprogram = \"{p}\"\n")).collect();
+    format!("{TRANSACTIONS}{services}")
+}
+
+/// CBLDCRPC('CALL    ') of a service with C and I, which displays the status code and, if it is 00000, the answer.
+fn call(group: &str, name: &str, c: u32, i: u32, label: &str) -> String {
+    format!(
+        "    MOVE '{group}' TO RPC-GROUP\n    MOVE '{name}' TO RPC-SERVICE\n    MOVE {c} TO RPC-C\n    MOVE {i} TO OUT-LEN\n    MOVE SPACES TO OUT-DATA\n{}    MOVE OUT-LEN TO SHOW-LEN\n    DISPLAY '  ' SHOW-LEN ' [' OUT-DATA ']'\n",
+        rpc("CALL", label)
+    )
+}
+
+impl Place {
+    /// Runs `main.cbl` with the programs of `others`, each in a file of its own.
+    fn run_programs(&self, options: &[&str], description: &str, procedure: &str, others: &[String]) -> (i32, String, String) {
+        let names: Vec<String> = (0..others.len()).map(|i| format!("p{i}.cbl")).collect();
+        others.iter().zip(&names).for_each(|(text, name)| self.write(name, text));
+        self.write("in.toml", description);
+        self.write("main.cbl", &program(procedure));
+        let arguments: Vec<&str> = RUN[..1].iter().chain(options).chain(&RUN[1..]).copied().chain(names.iter().map(String::as_str)).collect();
+        shown(self.command(&arguments).output().unwrap())
+    }
+}
+
+/// CBLDCRPC('CALL    ') of a service with `program` executes its service program (PCBL0030; the
+/// service name and the entry point, PCBL0011): it gets the input, its length and the length which
+/// the client gave for the answer, and its answer and length go back into data names J and I
+/// (PCBL0114). D above I gives 00309, D below 1 00319, and then I and J keep their values. With
+/// C = 1 it is executed too, and I and J are not set. The chain of C = 4 goes on with 4 and ends
+/// with 0. EXIT PROGRAM and GOBACK come back, and what the program gives back is not looked at.
+#[test]
+fn service_programs_are_called_pcbl0030_pcbl0114_pcbl0011() {
+    let p = Place::new("spp");
+    let show = "    MOVE B TO SHOW-LEN\n    DISPLAY 'GREET GETS ' A(1:B) ' ' SHOW-LEN\n    MOVE D TO SHOW-LEN\n    DISPLAY 'ROOM ' SHOW-LEN\n";
+    let greet = service("GREETPGM", &format!("{show}    MOVE 'HELLO' TO C(1:5)\n    MOVE 5 TO D\n    MOVE 9 TO RETURN-CODE\n"));
+    let long = service("LONGPGM", "    MOVE 11 TO D\n    GOBACK\n");
+    let empty = service("EMPTYPGM", "    MOVE 0 TO D\n");
+    let quiet = service("QUIETPGM", "    DISPLAY 'QUIET GETS ' A(1:B)\n");
+    let description = programs(&[("G", "GREET", "GREETPGM"), ("G", "LONG", "LONGPGM"), ("G", "EMPTY", "EMPTYPGM"), ("G", "QUIET", "quietpgm")]);
+    let procedure = [
+        rpc1("OPEN", "OPEN"),
+        call("G", "GREET", 0, 10, "GREET"),
+        call("G", "LONG", 0, 10, "LONG"),
+        call("G", "EMPTY", 0, 10, "EMPTY"),
+        call("G", "QUIET", 1, 10, "QUIET"),
+        call("G", "GREET", 4, 9, "CHAINED"),
+        call("G", "GREET", 4, 8, "CHAINED"),
+        call("G", "GREET", 0, 7, "ENDS"),
+        call("G", "GREET", 32, 6, "AFTER"),
+        "    MOVE RETURN-CODE TO SHOW-LEN\n    DISPLAY 'RETURN-CODE ' SHOW-LEN\n    MOVE 0 TO RPC-C\n".into(),
+        rpc1("CLOSE", "CLOSE"),
+    ]
+    .concat();
+    let (code, out, messages) = p.run_programs(&[], &description, &procedure, &[greet, long, empty, quiet]);
+    let greeted = |label: &str, room: u32| format!("GREET GETS WORLD 0005\nROOM {room:04}\n{label} 00000\n  0005 [HELLO     ]\n");
+    let expected = format!(
+        "OPEN 00000\n{}LONG 00309\n  0010 [          ]\nEMPTY 00319\n  0010 [          ]\nQUIET GETS WORLD\nQUIET 00000\n  0010 [          ]\n{}{}{}{}RETURN-CODE 0000\nCLOSE 00000\n",
+        greeted("GREET", 10),
+        greeted("CHAINED", 9),
+        greeted("CHAINED", 8),
+        greeted("ENDS", 7),
+        greeted("AFTER", 6)
+    );
+    assert_eq!((code, out.as_str()), (0, expected.as_str()), "{messages}");
+}
+
+/// A service group is a process of its own (PCBL0114, (9)): a program which the client and the
+/// service program both call has storage of its own in each, and so have EXTERNAL records. In the
+/// process the storage stays from one service to the next, but that of an INITIAL program does not
+/// (PCBL0030); another group is another process. The lengths can be COMP-5 too, and the program can
+/// use the addresses of its data areas.
+#[test]
+fn service_groups_are_processes_of_their_own_pcbl0030_pcbl0114() {
+    let p = Place::new("processes");
+    let count = "    ADD 1 TO N\n    DISPLAY 'COUNT ' N\n";
+    let shared = fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. SHARED.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 M PIC 9(4) VALUE 0.\n01 X PIC 9(4) EXTERNAL.\nPROCEDURE DIVISION.\n    IF M = 0 MOVE 0 TO X END-IF\n    ADD 1 TO M X\n    DISPLAY 'SHARED ' M ' ' X\n    EXIT PROGRAM.\n");
+    let one = service("ONE", &format!("{count}    CALL 'SHARED'\n{OK}"));
+    let two = service("TWO IS INITIAL", &format!("{count}    CALL 'SHARED'\n{OK}")).replace("D PIC S9(9) COMP.", "D PIC S9(9) COMP-5.").replace("B PIC S9(9) COMP.", "B PIC S9(9) COMP-5.");
+    let three = service("THREE", &format!("    CALL 'SHARED'\n    IF ADDRESS OF L-IN = NULL DISPLAY 'NULL' END-IF\n    DISPLAY 'IN ' A(1:B)\n{OK}"));
+    let description = programs(&[("G", "ONE", "ONE"), ("G", "TWO", "TWO"), ("H", "THREE", "THREE")]);
+    let procedure = [
+        rpc1("OPEN", "OPEN"),
+        "    CALL 'SHARED'\n    CALL 'SHARED'\n".into(),
+        call("G", "ONE", 0, 10, "ONE"),
+        call("G", "ONE", 0, 10, "ONE"),
+        call("G", "TWO", 0, 10, "TWO"),
+        call("G", "TWO", 0, 10, "TWO"),
+        call("H", "THREE", 0, 10, "THREE"),
+        call("H", "THREE", 0, 10, "THREE"),
+        "    CALL 'SHARED'\n".into(),
+    ]
+    .concat();
+    let (code, out, messages) = p.run_programs(&[], &description, &procedure, &[shared, one, two, three]);
+    let ok = |n: &str| format!("{n} 00000\n  0002 [OK        ]\n");
+    let expected = format!(
+        "OPEN 00000\nSHARED 0001 0001\nSHARED 0002 0002\nCOUNT 0001\nSHARED 0001 0001\n{}COUNT 0002\nSHARED 0002 0002\n{}COUNT 0001\nSHARED 0003 0003\n{}COUNT 0001\nSHARED 0004 0004\n{}SHARED 0001 0001\nIN WORLD\n{}SHARED 0002 0002\nIN WORLD\n{}SHARED 0003 0003\n",
+        ok("ONE"),
+        ok("ONE"),
+        ok("TWO"),
+        ok("TWO"),
+        ok("THREE"),
+        ok("THREE")
+    );
+    assert_eq!((code, out.as_str()), (0, expected.as_str()), "{messages}");
+}
+
+/// The process of a service group (PCBL0114, (9)) has files of its own: the service program and the
+/// client both have the same program, which opens a file for each; the one of the process stays open
+/// from one service to the next and is closed at the end of the run. A length above 1 MB gives 00319
+/// (PCBL0114).
+#[test]
+fn service_groups_have_files_of_their_own_pcbl0114() {
+    let p = Place::new("process-files");
+    let writes = fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. WRITES.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO DYNAMIC F-NAME\n        ORGANIZATION SEQUENTIAL.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X(8).\nWORKING-STORAGE SECTION.\n01 M PIC 9 VALUE 0.\n01 F-NAME PIC X(10).\nLINKAGE SECTION.\n01 WHO PIC X(8).\nPROCEDURE DIVISION USING WHO.\n    IF M = 0\n        MOVE WHO TO F-NAME\n        OPEN OUTPUT F\n    END-IF\n    ADD 1 TO M\n    MOVE WHO TO R\n    MOVE M TO R(8:1)\n    WRITE R\n    EXIT PROGRAM.\n");
+    let uses = service("USESPGM", &format!("    CALL 'WRITES' USING BY CONTENT 'SERVER  '\n{OK}"));
+    let huge = service("HUGEPGM", "    MOVE 1048577 TO D\n");
+    let mine = "    CALL 'WRITES' USING BY CONTENT 'CLIENT  '\n";
+    let to = call("G", "USES", 0, 10, "USES");
+    let procedure = [&rpc1("OPEN", "OPEN"), mine, &to, mine, &to, &call("G", "HUGE", 0, 10, "HUGE")].concat();
+    let (code, out, messages) = p.run_programs(&[], &(programs(&[("G", "USES", "USESPGM"), ("G", "HUGE", "HUGEPGM")]) + "[files]\nCLIENT = \"CLIENT\"\nSERVER = \"SERVER\"\n"), &procedure, &[writes, uses, huge]);
+    let ok = "USES 00000\n  0002 [OK        ]\n";
+    assert_eq!((code, out.as_str()), (0, format!("OPEN 00000\n{ok}{ok}HUGE 00319\n  0010 [          ]\n").as_str()), "{messages}");
+    let had = |name: &str| std::fs::read_to_string(p.0.join(name)).unwrap().replace("\r\n", "\n");
+    assert_eq!((had("CLIENT").as_str(), had("SERVER").as_str()), ("CLIENT 1CLIENT 2", "SERVER 1SERVER 2"));
+}
+
+/// A service program is a branch of the client's transaction (PCBL0030): INFO gives 00001, and
+/// BEGIN (PCBL0139), C-COMMIT (PCBL0140), C-ROLL (PCBL0141) and U-COMMIT (PCBL0144) 00905, as it is
+/// not the root branch. U-ROLL gives 00000 there, leaves it in the transaction and makes that only
+/// roll back (PCBL0145), so that the client's commit gives 00902; also from a service which a
+/// service calls, and for an answer which gives 00326 (PCBL0114, (8)). With 32 added, or without a
+/// transaction of the client, the service is outside, and can have a transaction of its own; of a
+/// group without the transaction attribute it is outside too, and CBLDCTRN is the point UTP003.
+#[test]
+fn service_programs_in_transactions_pcbl0030_pcbl0114_pcbl0139_pcbl0140_pcbl0141_pcbl0144_pcbl0145() {
+    let p = Place::new("branches");
+    let all = service("ALLPGM", &[trn("INFO", " INFO"), trn("BEGIN", " BEGIN"), trn("C-COMMIT", " C-COMMIT"), trn("C-ROLL", " C-ROLL"), trn("U-COMMIT", " U-COMMIT"), OK.into()].concat());
+    let roll = service("ROLLPGM", &[trn("U-ROLL", " U-ROLL"), trn("INFO", " INFO"), OK.into()].concat());
+    let nest = service("NESTPGM", &[call("H", "ROLL", 0, 10, " ROLL"), OK.into()].concat());
+    let own = service("OWNPGM", &[trn("INFO", " INFO"), trn("BEGIN", " BEGIN"), trn("U-ROLL", " U-ROLL"), trn("INFO", " INFO"), OK.into()].concat());
+    let long = service("LONGPGM", "    MOVE 11 TO D\n");
+    let plain = service("PLAINPGM", &format!("    DISPLAY ' PLAIN'\n    MOVE 11 TO D\n"));
+    let description = programs(&[("G", "ALL", "ALLPGM"), ("H", "ROLL", "ROLLPGM"), ("G", "NEST", "NESTPGM"), ("G", "OWN", "OWNPGM"), ("G", "LONG", "LONGPGM"), ("P", "PLAIN", "PLAINPGM")])
+        .replace("program = \"PLAINPGM\"", "program = \"PLAINPGM\"\natomic-update = false");
+    let ok = "  0002 [OK        ]\n";
+    let own_transaction = " INFO 00000\n BEGIN 00000\n U-ROLL 00000\n INFO 00000\n";
+    let steps = [
+        (rpc1("OPEN", "OPEN"), "OPEN 00000\n".to_string()),
+        (call("G", "OWN", 0, 10, "OWN"), format!("{own_transaction}OWN 00000\n{ok}")),
+        (trn("BEGIN", "BEGIN"), "BEGIN 00000\n".into()),
+        (call("G", "ALL", 0, 10, "ALL"), format!(" INFO 00001\n BEGIN 00905\n C-COMMIT 00905\n C-ROLL 00905\n U-COMMIT 00905\nALL 00000\n{ok}")),
+        (trn("INFO", "INFO"), "INFO 00001\n".into()),
+        (call("G", "OWN", 32, 10, "OWN"), format!("{own_transaction}OWN 00000\n{ok}")),
+        (call("P", "PLAIN", 0, 10, "PLAIN"), " PLAIN\nPLAIN 00309\n  0010 [          ]\n".into()),
+        (trn("C-COMMIT", "C-COMMIT"), "C-COMMIT 00000\n".into()),
+        (call("H", "ROLL", 0, 10, "ROLL"), format!(" U-ROLL 00000\n INFO 00001\nROLL 00000\n{ok}")),
+        (trn("C-COMMIT", "C-COMMIT"), "C-COMMIT 00902\n".into()),
+        (call("G", "NEST", 0, 10, "NEST"), format!(" U-ROLL 00000\n INFO 00001\n ROLL 00000\n{ok}NEST 00000\n{ok}")),
+        (trn("C-COMMIT", "C-COMMIT"), "C-COMMIT 00902\n".into()),
+        (call("G", "LONG", 0, 10, "LONG"), "LONG 00326\n  0010 [          ]\n".into()),
+        (trn("U-COMMIT", "U-COMMIT"), "U-COMMIT 00902\n".into()),
+    ];
+    let (procedure, expected): (String, String) = steps.iter().map(|(p, e)| (p.as_str(), e.as_str())).unzip();
+    let (code, out, messages) = p.run_programs(&[], &description, &procedure, &[all, roll, nest, own, long, plain]);
+    assert_eq!((code, out.as_str()), (0, expected.as_str()), "{messages}");
+    let without = service("PLAINPGM", &trn("BEGIN", " BEGIN"));
+    let description = programs(&[("P", "PLAIN", "PLAINPGM")]).replace("program = ", "atomic-update = false\nprogram = ");
+    let (code, out, messages) = p.run_programs(&[], &description, &(rpc1("OPEN", "OPEN") + &call("P", "PLAIN", 0, 10, "PLAIN")), &[without]);
+    assert!(code != 0 && out == "OPEN 00000\n" && messages.contains("(UTP003 "), "{code} {out}\n{messages}");
+}
+
+/// Locks belong to the global transaction (PCBL0069): a branch has those of its client, and its
+/// own stay for the client. A service outside the transaction contends with the client, which waits
+/// for it: with NOWAIT 00450, unless both only read ('PR'); with WAIT the run cannot tell when the
+/// time of the lock service is over, and refuses.
+#[test]
+fn locks_of_service_programs_pcbl0069_pcbl0071() {
+    let p = Place::new("branch-locks");
+    let branch = service("BRANCHPG", &[lck("RELNAME", "LCK-NAME", " RELNAME R1"), "    MOVE 'R2' TO LG-NAME\n".into(), lck("GET", "LCK-GET", " GET R2"), OK.into()].concat());
+    let other = |wait: &str| {
+        let get = [trn("BEGIN", " BEGIN"), "    MOVE 'R2' TO LG-NAME\n".into(), lck("GET", "LCK-GET", " GET R2"), "    MOVE 'R3' TO LG-NAME\n    MOVE 'PR' TO LG-MODE\n".into(), lck("GET", "LCK-GET", " GET R3 PR")];
+        service("OTHERPGM", &[format!("    MOVE '{wait}' TO LG-WAIT\n"), get.concat(), trn("U-COMMIT", " U-COMMIT"), OK.into()].concat())
+    };
+    let description = programs(&[("G", "BRANCH", "BRANCHPG"), ("H", "OTHER", "OTHERPGM")]);
+    let procedure = [
+        rpc1("OPEN", "OPEN"),
+        trn("BEGIN", "BEGIN"),
+        lck("GET", "LCK-GET", "GET R1"),
+        "    MOVE 'R3' TO LG-NAME\n    MOVE 'PR' TO LG-MODE\n".into(),
+        lck("GET", "LCK-GET", "GET R3 PR"),
+        call("G", "BRANCH", 0, 10, "BRANCH"),
+        call("H", "OTHER", 32, 10, "OTHER"),
+        "    MOVE 'R2' TO LN-NAME\n".into(),
+        lck("RELNAME", "LCK-NAME", "RELNAME R2"),
+        trn("U-COMMIT", "U-COMMIT"),
+    ]
+    .concat();
+    let start = "OPEN 00000\nBEGIN 00000\nGET R1 00000\nGET R3 PR 00000\n RELNAME R1 00000\n GET R2 00000\nBRANCH 00000\n  0002 [OK        ]\n BEGIN 00000\n";
+    let (code, out, messages) = p.run_programs(&[], &description, &procedure, &[branch.clone(), other("NOWAIT")]);
+    let expected = format!("{start} GET R2 00450\n GET R3 PR 00000\n U-COMMIT 00000\nOTHER 00000\n  0002 [OK        ]\nRELNAME R2 00000\nU-COMMIT 00000\n");
+    assert_eq!((code, out.as_str()), (0, expected.as_str()), "{messages}");
+    let (code, out, messages) = p.run_programs(&[], &description, &procedure, &[branch, other("WAIT")]);
+    assert!(code != 0 && out == start && messages.contains("waits for a resource which a transaction of a UAP that waits for this service program has locked"), "{code} {out}\n{messages}");
+}
+
+/// The run has one process for a service group (parallel_count = 1 where nothing sets it, DEFI0133 of
+/// 3000-3-D52-C0), and refuses a CALL which needs another, before the service is executed: one from
+/// the group itself (PROG0044 of 3000-3-D51-A0); one which is not part of the chained RPC which
+/// keeps the process (PROG0043); one in a transaction which keeps it, after RPC without an answer
+/// or after a service with two branches of its own (PROG0062, PROG0063). The end of the
+/// transaction frees it.
+#[test]
+fn one_process_for_a_service_group_defi0133_prog0043_prog0044_prog0062() {
+    let p = Place::new("occupied");
+    let ok = service("OKPGM", &format!("    DISPLAY 'OK'\n    IF D > 0\n{OK}    END-IF\n"));
+    let quiet = service("QUIETPGM", "    DISPLAY 'QUIET'\n");
+    let again = service("AGAINPGM", &(call("G", "OK", 0, 10, " AGAIN") + OK));
+    let two = service("TWOPGM", &[call("H", "OK2", 0, 10, " ONE"), call("H", "OK2", 0, 10, " TWO"), OK.into()].concat());
+    let ok2 = service("OK2PGM", OK);
+    let to_h = service("TOHPGM", &(call("H", "OK2", 0, 10, " TO H") + OK));
+    let description = programs(&[("G", "OK", "OKPGM"), ("G", "QUIET", "QUIETPGM"), ("G", "AGAIN", "AGAINPGM"), ("G", "TWO", "TWOPGM"), ("H", "OK2", "OK2PGM"), ("G", "TOH", "TOHPGM")]);
+    let others = [ok, quiet, again, two, ok2, to_h];
+    let open = rpc1("OPEN", "OPEN");
+    let begin = trn("BEGIN", "BEGIN");
+    let (executes, chain) = ("the one which it has executes a service program (PROG0044)", "a chained RPC keeps it (PROG0043)");
+    let transaction = "it is part of a transaction until that ends (PROG0062)";
+    for (first, last, service, why) in [
+        (String::new(), call("G", "AGAIN", 0, 10, "LAST"), "OK of the group G", executes),
+        (call("G", "OK", 4, 10, "CHAIN"), call("G", "OK", 32, 10, "LAST"), "OK of the group G", chain),
+        (call("G", "OK", 4, 10, "CHAIN") + &begin, call("G", "OK", 4, 10, "LAST"), "OK of the group G", chain),
+        (call("H", "OK2", 4, 10, "CHAIN"), call("G", "TOH", 0, 10, "LAST"), "OK2 of the group H", chain),
+        (begin.clone() + &call("G", "QUIET", 1, 10, "QUIET"), call("G", "OK", 0, 10, "LAST"), "OK of the group G", transaction),
+        (begin.clone() + &call("G", "TWO", 0, 10, "TWO"), call("G", "OK", 0, 10, "LAST"), "OK of the group G", transaction),
+    ] {
+        let (code, out, messages) = p.run_programs(&[], &description, &format!("{open}{first}    DISPLAY 'BEFORE'\n{last}"), &others);
+        let text = format!("not supported: the service {service} needs another process of its service group, as {why}: the run has one process for a service group, parallel_count = 1");
+        assert!(code != 0 && out.ends_with("BEFORE\n") && messages.contains(&text), "{text}\n{code} {out}\n{messages}");
+    }
+    let freed = [open, begin, call("G", "QUIET", 1, 10, "QUIET"), trn("C-COMMIT", "C-COMMIT"), call("G", "OK", 36, 10, "CHAIN"), trn("U-COMMIT", "U-COMMIT"), call("G", "OK", 32, 10, "FREE")].concat();
+    let (code, out, messages) = p.run_programs(&[], &description, &freed, &others);
+    let ok = "  0002 [OK        ]\n";
+    let expected = format!("OPEN 00000\nBEGIN 00000\nQUIET\nQUIET 00000\n  0010 [          ]\nC-COMMIT 00000\nOK\nCHAIN 00000\n{ok}U-COMMIT 00000\nOK\nFREE 00000\n{ok}");
+    assert_eq!((code, out.as_str()), (0, expected.as_str()), "{messages}");
+}
+
+/// The requests for the services of [`MAINLOOP`].
+const REQUESTS_OF_G: &str = "[[opentp1.requests]]\ngroup = \"G\"\nname = \"GREET\"\ninput = \"SATO\"\nanswer-length = 10\n\
+    [[opentp1.requests]]\ngroup = \"G\"\nname = \"GREET\"\ninput-hex = \"5355\"\nanswer-length = 4\nin-transaction = true\n\
+    [[opentp1.requests]]\ngroup = \"G\"\nname = \"ROLL\"\ninput = \"X\"\nanswer-length = 10\nin-transaction = true\n\
+    [[opentp1.requests]]\ngroup = \"G\"\nname = \"ROLL\"\ninput = \"X\"\nno-answer = true\n";
+
+const MAINLOOP: &str = "    MOVE 'MAINLOOP' TO ADM-CODE\n    CALL 'CBLDCRSV' USING ADM-AREA\n    DISPLAY 'MAINLOOP ' ADM-STATUS\n";
+
+/// CBLDCRSV('MAINLOOP') (PCBL0129) of the main program of an SPP (PCBL0029): the service programs of
+/// the requests of the description are executed in their order, in the process of the main program,
+/// whose storage and that of what it called they share; then it gives 00000. What each request gives
+/// its client goes to the messages: 00000 with the answer, or 00326 as part of its transaction
+/// (PCBL0114). 00302 before OPEN and when it is called again, 00301 for C not 0 and for a request
+/// code which is none. Without requests it comes back at once.
+#[test]
+fn main_loop_pcbl0129_pcbl0029_pcbl0030() {
+    let p = Place::new("mainloop");
+    let greet = service("GREETPGM", "    ADD 1 TO N\n    MOVE B TO SHOW-LEN\n    DISPLAY 'GREET ' N ' ' A(1:B) ' ' SHOW-LEN\n    MOVE 'HELLO' TO C(1:4)\n    MOVE X'01' TO C(4:1)\n    MOVE 5 TO D\n    IF N = 1\n        MOVE 'HELLO' TO C(1:5)\n    END-IF\n    CALL 'COUNTER'\n");
+    let roll = service("ROLLPGM", &[trn("INFO", " INFO"), trn("U-ROLL", " U-ROLL"), "    IF LOG-LEN = 5\n        MOVE 6 TO LOG-LEN\n        MOVE X'00FF' TO C(1:2)\n        MOVE 2 TO D\n    END-IF\n".into()].concat());
+    let counter = fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. COUNTER.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 M PIC 9(4) VALUE 0.\nPROCEDURE DIVISION.\n    ADD 1 TO M\n    DISPLAY 'COUNTER ' M\n    EXIT PROGRAM.\n");
+    let services = programs(&[("G", "GREET", "GREETPGM"), ("G", "ROLL", "ROLLPGM")]);
+    let procedure = [
+        MAINLOOP.to_string(),
+        rpc1("OPEN", "OPEN"),
+        "    MOVE 1 TO ADM-Z\n".into(),
+        MAINLOOP.into(),
+        "    MOVE 0 TO ADM-Z\n    MOVE 'XX' TO ADM-CODE\n    CALL 'CBLDCRSV' USING ADM-AREA\n    DISPLAY 'XX ' ADM-STATUS\n    CALL 'COUNTER'\n".into(),
+        MAINLOOP.into(),
+        MAINLOOP.into(),
+        "    CALL 'COUNTER'\n    MOVE RETURN-CODE TO SHOW-LEN\n    DISPLAY 'RETURN-CODE ' SHOW-LEN\n".into(),
+        rpc1("CLOSE", "CLOSE"),
+    ]
+    .concat();
+    let others = [greet, roll, counter];
+    let (code, out, messages) = p.run_programs(&[], &format!("{services}{REQUESTS_OF_G}"), &procedure, &others);
+    let start = "MAINLOOP 00302\nOPEN 00000\nMAINLOOP 00301\nXX 00301\nCOUNTER 0001\n";
+    let expected = format!(
+        "{start}GREET 0001 SATO 0004\nCOUNTER 0002\nGREET 0002 SU 0002\nCOUNTER 0003\n INFO 00001\n U-ROLL 00000\n INFO 00000\n U-ROLL 00905\nMAINLOOP 00000\nMAINLOOP 00302\nCOUNTER 0004\nRETURN-CODE 0000\nCLOSE 00000\n"
+    );
+    assert_eq!((code, out.as_str()), (0, expected.as_str()), "{messages}");
+    let told: Vec<&str> = messages.lines().filter(|l| l.starts_with("OpenTP1: ")).collect();
+    let expected = [
+        "OpenTP1: the service GREET of the group G gives its client 00000, 5 bytes: HELLO",
+        "OpenTP1: the service GREET of the group G gives its client 00326, as data name D is 5 and data name I 4; the transaction can only roll back",
+        "OpenTP1: the service ROLL of the group G gives its client 00000, 2 bytes: X\"00FF\"; the transaction can only roll back",
+        "OpenTP1: the service ROLL of the group G gives its client no answer",
+    ];
+    assert_eq!(told, expected, "{messages}");
+    let none = format!("{}{}", TRANSACTIONS, "requests = []\n");
+    let (code, out, messages) = p.run_programs(&[], &none, &procedure, &others);
+    assert_eq!((code, out.as_str()), (0, format!("{start}MAINLOOP 00000\nMAINLOOP 00302\nCOUNTER 0002\nRETURN-CODE 0000\nCLOSE 00000\n").as_str()), "{messages}");
+}
+
+/// What the run does not have for service programs is refused at the call, before the service is
+/// executed: MAINLOOP without `requests` (PCBL0129); a CALL to the group which the run itself is
+/// (PROG0044); a service program in a run with EXEC SQL, as a process of its own (PCBL0114, (9)),
+/// and for a request in a transaction. A failure inside a service program has its position there.
+#[test]
+fn service_programs_refused_at_the_call_pcbl0129_pcbl0114_prog0044() {
+    let p = Place::new("spp-refused");
+    let ok = service("OKPGM", &format!("    DISPLAY 'SERVED'\n{OK}"));
+    let sql = service("OKPGM", &format!("    DISPLAY 'SERVED'\n    IF N = 9\n        EXEC SQL COMMIT END-EXEC\n    END-IF\n{OK}"));
+    let wrong = service("OKPGM", "    MOVE 'AB' TO OUT-DATA\n    MOVE 12 TO N\n    DISPLAY OUT-DATA(N:1)\n");
+    let services = programs(&[("G", "OK", "OKPGM")]);
+    let request = |more: &str| format!("{services}[[opentp1.requests]]\ngroup = \"G\"\nname = \"OK\"\ninput = \"X\"\nanswer-length = 10\n{more}");
+    let open = rpc1("OPEN", "OPEN");
+    let to_g = call("G", "OK", 0, 10, "OK");
+    for (description, last, other, text) in [
+        (services.clone(), MAINLOOP.to_string(), &ok, "CALL 'CBLDCRSV' with the request code 'MAINLOOP' (PCBL0129) gets the service requests of [[opentp1.requests]], which the description of the input does not have"),
+        (request(""), to_g.clone(), &ok, "needs another process of its service group, as the run itself is the one which it has, by [[opentp1.requests]]"),
+        (services.clone(), to_g.clone(), &sql, "not supported: the service OK of the group G is executed by a process of its own (PCBL0114, (9)), which a run with EXEC SQL does not have yet"),
+        (request("in-transaction = true\n"), MAINLOOP.into(), &sql, "not supported: the service OK of the group G as part of the transaction of its client in a run with EXEC SQL"),
+        (services.clone(), to_g, &wrong, "p0.cbl:"),
+        (request(""), MAINLOOP.into(), &wrong, "p0.cbl:"),
+    ] {
+        let (code, out, messages) = p.run_programs(&[], &description, &format!("{open}    DISPLAY 'BEFORE'\n{last}"), std::slice::from_ref(other));
+        assert!(code != 0 && out == "OPEN 00000\nBEFORE\n" && messages.contains(text), "{text}\n{code} {out}\n{messages}");
+    }
+    // The same with what else belongs to one process here: any program of the run with EXEC CICS, EXEC DLI
+    // or the communication module, which Micro Focus does not have and GnuCOBOL has.
+    let other = |body: &str| fixed(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. OTHER.\n{body}"));
+    for (more, body, what) in [
+        ("", "PROCEDURE DIVISION.\n    EXEC CICS RETURN END-EXEC.\n", "EXEC CICS"),
+        ("", "PROCEDURE DIVISION.\n    EXEC DLI TERM END-EXEC.\n    GOBACK.\n", "EXEC DLI"),
+        ("[communication]\nconfiguration = \"mcs.toml\"\n", "DATA DIVISION.\nCOMMUNICATION SECTION.\nCD CD-IN FOR INPUT\n    SYMBOLIC QUEUE IS Q-NAME MESSAGE COUNT IS Q-COUNT.\nPROCEDURE DIVISION.\n    ACCEPT CD-IN MESSAGE COUNT.\n    GOBACK.\n", "the communication module"),
+    ] {
+        p.write("mcs.toml", "format = 1\n[[queues]]\nname = \"Q\"\n");
+        let description = format!("{services}{more}").replacen("format = 1\n", "format = 1\nnow = 2026-12-26T03:00:00Z\n", 1);
+        let ran = p.run_programs(&[], &description, &format!("{open}    DISPLAY 'BEFORE'\n{}", call("G", "OK", 0, 10, "OK")), &[ok.clone(), other(body)]);
+        let (code, out, messages) = if what == "the communication module" {
+            shown(p.command(&["run", "--preprocess", "--dialect", "GC", "--input", "in.toml", "main.cbl", "p0.cbl", "p1.cbl"]).output().unwrap())
+        } else {
+            ran
+        };
+        let text = format!("is executed by a process of its own (PCBL0114, (9)), which a run with {what} does not have yet");
+        assert!(code != 0 && out == "OPEN 00000\nBEFORE\n" && messages.contains(&text), "{text}\n{code} {out}\n{messages}");
+    }
+    // With requests outside a transaction, EXEC SQL is executed in the process of the run as without OpenTP1.
+    let (code, out, messages) = p.run_programs(&[], &request(""), &format!("{open}{MAINLOOP}"), std::slice::from_ref(&sql));
+    assert_eq!((code, out.as_str()), (0, "OPEN 00000\nSERVED\nMAINLOOP 00000\n"), "{messages}");
+}
+
+/// A service program of the description which is not among the programs of the run, or with which the
+/// run starts, ends the run before anything is executed (PCBL0030, PCBL0011).
+#[test]
+fn service_programs_are_checked_before_the_run_pcbl0030_pcbl0011() {
+    let p = Place::new("spp-before");
+    for (name, text) in [("NONE", "[[opentp1.services]] has the program NONE, which is not among the programs of the run"), ("MAIN", "[[opentp1.services]] has the program MAIN, with which the run starts, as a service program")] {
+        let (code, out, messages) = p.run_programs(&[], &programs(&[("G", "S", name)]), "    DISPLAY 'BEFORE'\n", &[service("OKPGM", OK)]);
+        assert!(code != 0 && out.is_empty() && messages.contains(text) && messages.contains("nothing was executed"), "{code} {out}\n{messages}");
+    }
+}
+
+/// What the pages forbid a service program, or do not tell of it, is refused by default and at the
+/// other levels, as no source may be measured for OpenTP1 and no choice is recorded:
+/// - UTP006: STOP RUN, also in a program which it calls, with CALL and in MAINLOOP (PCBL0030, PCBL0129);
+/// - UTP007: OPEN, CLOSE, COMPLETE and MAINLOOP from it (PCBL0030);
+/// - UTP008, before the run: not the four data areas, one BY VALUE, or a length which is no
+///   PIC S9(9) COMP (PCBL0030);
+/// - UTP009: the input beyond B, the answer beyond what the client gave, and C and D for RPC without
+///   an answer (PCBL0030);
+/// - UTP010: C before it is set, by the program or as part of the answer (PCBL0030);
+/// - UTP011: a transaction which it began and did not end (PCBL0030), and MAINLOOP in a transaction
+///   of the main program (PCBL0129).
+#[test]
+fn points_of_service_programs_are_refused_at_every_level_utp006_to_utp011_pcbl0030_pcbl0129() {
+    let p = Place::new("spp-points");
+    let one = [("G", "S", "SVPGM")];
+    let services = programs(&one);
+    let request = format!("{services}[[opentp1.requests]]\ngroup = \"G\"\nname = \"S\"\ninput = \"WORLD\"\nanswer-length = 10\n");
+    let open = rpc1("OPEN", "OPEN");
+    let normal = call("G", "S", 0, 10, "CALL");
+    let quiet = call("G", "S", 1, 10, "CALL");
+    let s = |body: &str| vec![service("SVPGM", &format!("    DISPLAY 'IN'\n{body}"))];
+    let stops = vec![service("SVPGM", "    DISPLAY 'IN'\n    CALL 'STOPS'\n"), fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. STOPS.\nPROCEDURE DIVISION.\n    STOP RUN.\n")];
+    let form = |header: &str| vec![service_with("SVPGM", header, "")];
+    let ends = "ends the run unit in a service program, which such a statement must not leave (PCBL0030)";
+    let from = |program: &str, code: &str, page: &str| format!("CALL '{program}' with the request code '{code}' ({page}) from a service program, which cannot call it (PCBL0030)");
+    let beyond = "a service program can use data name A only up to its length B";
+    let not_set = "data name C of the service S of the group G (PROGRAM-ID SVPGM), the area for its answer, which it did not set (PCBL0030)";
+    // The point, the description, the call, the other programs, what it says, and whether the service starts.
+    let cases: Vec<(&str, &str, &str, Vec<String>, String, bool)> = vec![
+        ("UTP006", &services, &normal, s("    STOP RUN\n"), format!("SVPGM {ends}"), true),
+        ("UTP006", &services, &normal, stops.clone(), format!("STOPS {ends}"), true),
+        ("UTP006", &request, MAINLOOP, s("    STOP RUN\n"), format!("SVPGM {ends}"), true),
+        ("UTP007", &services, &normal, s(&rpc1("OPEN", "OPEN")), from("CBLDCRPC", "OPEN", "PCBL0124"), true),
+        ("UTP007", &services, &normal, s(&rpc1("CLOSE", "CLOSE")), from("CBLDCRPC", "CLOSE", "PCBL0115"), true),
+        ("UTP007", &services, &normal, s("    CALL 'CBLDCADM' USING ADM-AREA\n"), from("CBLDCADM", "COMPLETE", "PCBL0034"), true),
+        ("UTP007", &request, MAINLOOP, s(MAINLOOP), from("CBLDCRSV", "MAINLOOP", "PCBL0129"), true),
+        ("UTP008", &services, &normal, form("PROCEDURE DIVISION USING L-IN L-LEN L-OUT.\n"), "the service program SVPGM has 3 parameters, not the four data areas of its page".into(), false),
+        ("UTP008", &services, &normal, form("PROCEDURE DIVISION USING L-IN BY VALUE B\n    BY REFERENCE L-OUT L-ROOM.\n").into_iter().map(|t| t.replace("       01 L-LEN.\n          02 B PIC", "       01 B PIC")).collect(), "the service program SVPGM has a parameter BY VALUE".into(), false),
+        ("UTP008", &services, &normal, form("PROCEDURE DIVISION USING L-LEN L-IN L-OUT L-ROOM.\n"), "the service program SVPGM has L-IN, which does not start with a binary item of 4 bytes".into(), false),
+        ("UTP008", &services, &normal, form("PROCEDURE DIVISION USING L-IN L-LEN L-OUT L-ROOM\n    RETURNING L-RET.\n").into_iter().map(|t| t.replace("       01 L-ROOM.\n", "       01 L-RET PIC S9(9) COMP.\n       01 L-ROOM.\n")).collect(), "the service program SVPGM has RETURNING".into(), false),
+        ("UTP009", &services, &normal, s("    DISPLAY A\n"), beyond.into(), true),
+        ("UTP009", &services, &normal, s("    MOVE 'X' TO C\n"), beyond.into(), true),
+        ("UTP009", &services, &quiet, s("    MOVE 1 TO D\n"), beyond.into(), true),
+        ("UTP009", &request, MAINLOOP, s("    DISPLAY A\n"), beyond.into(), true),
+        // The same where the program uses the addresses of its parameters.
+        ("UTP009", &services, &normal, s("    IF ADDRESS OF L-IN = NULL DISPLAY 'NULL' END-IF\n    DISPLAY A\n"), beyond.into(), true),
+        ("UTP009", &services, &quiet, s("    IF ADDRESS OF L-IN = NULL DISPLAY 'NULL' END-IF\n    MOVE 1 TO D\n"), beyond.into(), true),
+        ("UTP010", &services, &normal, s("    DISPLAY C(1:1)\n"), not_set.into(), true),
+        ("UTP010", &services, &normal, s("    MOVE 'AB' TO C(1:2)\n    MOVE 3 TO D\n"), not_set.into(), true),
+        ("UTP011", &services, &normal, s(&(trn("BEGIN", "BEGIN").replace("    DISPLAY 'BEGIN ' TRN-STATUS\n", "") + OK)), "the service program of the service S of the group G (PROGRAM-ID SVPGM) comes back with a transaction which it began".into(), true),
+        ("UTP011", &request, "    MOVE 'BEGIN' TO TRN-CODE\n    CALL 'CBLDCTRN' USING TRN-AREA\n    MOVE 'MAINLOOP' TO ADM-CODE\n    CALL 'CBLDCRSV' USING ADM-AREA\n", s(OK), "CALL 'CBLDCRSV' with the request code 'MAINLOOP' (PCBL0129) in a transaction, which no page tells of".into(), false),
+    ];
+    for (code, description, last, others, place, starts) in &cases {
+        let point = cobaltite_rules::unspecified::registry().point(code).unwrap();
+        for (level, asked) in [("", ""), ("unguaranteed", "; unguaranteed was asked, but no choice is recorded"), ("measured", "; measured was asked, but no source may be measured for OPENTP1")] {
+            let rule = format!("{code}={level}");
+            let options = if level.is_empty() { vec![] } else { vec!["--unspecified", rule.as_str()] };
+            let (exit, out, messages) = p.run_programs(&options, description, &format!("{open}    DISPLAY 'BEFORE'\n{last}    DISPLAY 'AFTER'\n"), others);
+            let shown = if *code == "UTP008" { "" } else if *starts { "OPEN 00000\nBEFORE\nIN\n" } else { "OPEN 00000\nBEFORE\n" };
+            assert!(exit != 0 && out == shown, "{place} {level}:\n{exit} {out}\n{messages}");
+            assert!(messages.contains(place.as_str()) && messages.contains(&format!("({code} {}, {}: ", point.name, point.class)) && messages.contains(&format!("web searches){asked}; no level accepts it")), "{place} {level}:\n{messages}");
+        }
+    }
+}
+
+/// What the description refuses of service programs and requests: one entry point for each service
+/// (DEFI0138 of 3000-3-D52-D0), requests only for services with a program and for one service group
+/// (PCBL0029), the lengths of data names G and I (PCBL0114).
+#[test]
+fn the_description_of_service_programs_pcbl0114_pcbl0029() {
+    let p = Place::new("spp-description");
+    let service = |group: &str, name: &str, rest: &str| format!("[[opentp1.services]]\ngroup = \"{group}\"\nname = \"{name}\"\n{rest}\n");
+    let request = |group: &str, name: &str, rest: &str| format!("[[opentp1.requests]]\ngroup = \"{group}\"\nname = \"{name}\"\n{rest}\n");
+    let s = service("G", "S", "program = \"P\"");
+    let whole = "input = \"A\"\nanswer-length = 1";
+    for (description, text) in [
+        (s.clone() + "[mq]\nmode = \"ibm-mq\"\n", "not supported: mq with the program of the service S of the group G, which is executed by a process of its own (PCBL0114, (9))"),
+        (s.clone() + &service("G", "T", "program = \"p\""), "the services S and T of the group G have the same program p"),
+        (service("G", "S", "program = \"A B\""), "program must be the PROGRAM-ID of a service program, 1 to 31 characters of ASCII without spaces"),
+        (service("G", "S", "program = \"P\"\nanswer = \"A\""), "a service has one of answer, answer-hex, status and program"),
+        (request("G", "S", whole), "requests has the service S of the group G, for which services has no program"),
+        (service("G", "S", "answer = \"A\"") + &request("G", "S", whole), "requests has the service S of the group G, for which services has no program"),
+        (s.clone() + &service("H", "S", "program = \"P\"") + &request("G", "S", whole) + &request("H", "S", whole), "requests has the service groups H and G, but an SPP is one service group (PCBL0029)"),
+        (s.clone() + &request("G", "S", &format!("{whole}\nin-transaction = true")), "a request with in-transaction needs atomic-update in [opentp1]"),
+        (s.clone() + &request("G", "S", "input = \"A\""), "a request of opentp1 needs either answer-length, or no-answer = true"),
+        (s.clone() + &request("G", "S", &format!("{whole}\nno-answer = true")), "a request of opentp1 needs either answer-length, or no-answer = true"),
+        (s.clone() + &request("G", "S", "answer-length = 1"), "a request of opentp1 needs group, name, and input or input-hex"),
+        (s.clone() + &request("G", "S", "input = \"\"\nanswer-length = 1"), "the input of a request must have 1 to 1048576 bytes"),
+        (s.clone() + &request("G", "S", "input-hex = \"4\"\nanswer-length = 1"), "input-hex"),
+        (s.clone() + &request("G", "S", &format!("input = \"{}\"\nanswer-length = 1", "A".repeat(1048577))), "the input of a request must have 1 to 1048576 bytes"),
+        (s.clone() + &request("G", "S", "input = \"A\"\nanswer-length = 1048577"), "answer-length must be 1 to 1048576"),
+        (s.clone() + &request("G", "S", "input = \"A\"\ninput-hex = \"41\"\nanswer-length = 1"), "a request has one of input and input-hex"),
+        (s.clone() + &request("G", "S", "input = \"Ä\"\nanswer-length = 1"), "input can only have characters of ASCII; others can be given as input-hex"),
+        (s.clone() + &request("G", "S", &format!("{whole}\nkind = 1")), "kind is not something which a request of opentp1 has"),
+        (format!("atomic-update = true\n{}{}", service("G", "S", "program = \"P\"\natomic-update = false"), request("G", "S", whole)), "atomic-update of [opentp1] and that of the services of the group G differ"),
+    ] {
+        let (code, out, messages) = p.run(&format!("format = 1\n[opentp1]\n{description}"), "    DISPLAY 'BEFORE'\n");
+        assert!(code != 0 && out.is_empty() && messages.contains(text), "{text}:\n{messages}");
+    }
+    // The programs of the group of the requests are executed by the run itself, which can have [mq].
+    let own = format!("format = 1\n[opentp1]\n{s}{}[mq]\nmode = \"ibm-mq\"\n", request("G", "S", whole));
+    let (_, _, messages) = p.run(&own, "    DISPLAY 'BEFORE'\n");
+    assert!(!messages.contains("mq with the program"), "{messages}");
+}
+
 /// A compiled program does not execute the programs of OpenTP1 yet: with `[opentp1]` it does not
 /// start, while `cobaltite run` runs the same program (PCBL0124).
 #[test]
@@ -649,7 +1130,12 @@ fn compiled_programs_refuse_opentp1_pcbl0124() {
     };
     let compiled = p.command(&["compile", "--preprocess", "--dialect", "MF"]).args(options).args(["main.cbl", "-o", "h"]).output().unwrap();
     assert!(compiled.status.success(), "{}", String::from_utf8_lossy(&compiled.stderr));
-    let run = Command::new(p.0.join("h")).env("COBALTITE_INPUT", p.0.join("in.toml")).current_dir(&p.0).stdin(Stdio::null()).output().unwrap();
-    let (code, out, messages) = shown(run);
-    assert!(code != 0 && out.is_empty() && messages.contains("not supported: [opentp1] in the description of a compiled program"), "{code} {out}\n{messages}");
+    // The same with a service program and service requests (PCBL0030, PCBL0129).
+    let served = format!("{}[[opentp1.requests]]\ngroup = \"G\"\nname = \"S\"\ninput = \"A\"\nanswer-length = 1\n", programs(&[("G", "S", "SVPGM")]));
+    for description in [TRANSACTIONS, &served] {
+        std::fs::write(p.0.join("in.toml"), description).unwrap();
+        let run = Command::new(p.0.join("h")).env("COBALTITE_INPUT", p.0.join("in.toml")).current_dir(&p.0).stdin(Stdio::null()).output().unwrap();
+        let (code, out, messages) = shown(run);
+        assert!(code != 0 && out.is_empty() && messages.contains("not supported: [opentp1] in the description of a compiled program"), "{code} {out}\n{messages}");
+    }
 }

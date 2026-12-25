@@ -386,7 +386,8 @@ description has no `parameters` or `parm`.
 ## OpenTP1
 
 With `[opentp1]` in the description, `cobaltite run` executes part of the `CALL` interface of Hitachi OpenTP1: RPC to
-services which the description answers, transactions, locks and the message log. Every other program and request code
+services which the description answers or a service program of the run executes, the main loop of an SPP, transactions,
+locks and the message log. Every other program and request code
 is refused with its page. Without `[opentp1]`, each call can still be answered as that of a program which is not there
 ([Calls](#calls)), with the status code in `sets`. The search record is in
 [evidence.md](../../evidence/README.md#hitachi-opentp1).
@@ -405,6 +406,18 @@ group = "SVGRP"
 name = "SLOW"
 status = "00307"            # or a status code of PCBL0114 which OpenTP1 gives instead
 atomic-update = false       # atomic_update of the service group; true if no service of the group says it (DEFI0133)
+
+[[opentp1.services]]
+group = "SVGRP"
+name = "ORDER"
+program = "ORDERPGM"        # the PROGRAM-ID of a service program of the run, which is executed (PCBL0030)
+
+[[opentp1.requests]]        # what CBLDCRSV('MAINLOOP') gets, in this order; requests = [] in [opentp1] for none
+group = "SPPGRP"            # the group which the run itself is; its services need program
+name = "ADDUP"              # the service name
+input = "00120034"          # the input for data name A; or input-hex
+answer-length = 32          # the room of the client for the answer, data name D; or no-answer = true
+in-transaction = true       # the client requests it in its transaction; needs atomic-update in [opentp1]
 ```
 
 A run is one process of OpenTP1, such as a SUP or a client of RPC. The status codes are those of the pages:
@@ -414,16 +427,39 @@ A run is one process of OpenTP1, such as a SUP or a client of RPC. The status co
 - **A CALL is part of the transaction** when it is made in one, without 32, to a group with the transaction attribute (PCBL0114, PROG0061 of 3000-3-D51-A0). After 00311, 00317, 00319 or 00323 to 00326 from such a CALL the transaction can only roll back: C-COMMIT and U-COMMIT give 00902 (PCBL0140, PCBL0144), C-ROLL and U-ROLL 00000.
 - **CBLDCADM('COMPLETE')** (PCBL0034): 00000, 01831 for Z not 0, and 01833 once the start was reported complete.
 - **CBLDCTRN** ('BEGIN   ', 'C-COMMIT', 'C-ROLL  ', 'U-COMMIT', 'U-ROLL  ', 'INFO    '; PCBL0139 to PCBL0145). BEGIN in a transaction, and a commit or rollback outside one, give 00905; C-COMMIT and C-ROLL start the next transaction, U-COMMIT and U-ROLL do not; INFO gives 00001 in a transaction, 00000 outside; a request code which is none gives 00908.
-- **CBLDCLCK** ('GET     ', 'RELALL  ', 'RELNAME '; PCBL0069 to PCBL0071). Nobody else contends, so GET always locks; with 'TEST  ' it locks nothing. Outside a transaction 00455, a wrong value 00401, nothing locked to release 00456. The end of a transaction releases its locks.
+- **CBLDCLCK** ('GET     ', 'RELALL  ', 'RELNAME '; PCBL0069 to PCBL0071). Only service programs outside the transaction contend (see below), so GET otherwise always locks; with 'TEST  ' it locks nothing. Outside a transaction 00455, a wrong value 00401, nothing locked to release 00456. The end of a transaction releases its locks.
 - **CBLDCLOG('PRINT   ')** (PCBL0073): the message ID, the program ID and the text, up to its length or a NUL, go as one line to the messages of the run, without the line header, date and node of the message log file. 01901 without any OPEN before it, 01900 for a wrong message ID, program ID, Z or H, or a length below 1.
+
+Service programs, those of a service with `program`:
+
+- **What it gets and gives** (PCBL0030, PCBL0114). It is called with the input, its length, the area for the answer and the length which the client gave for it. What it puts into the last two goes back into data names J and I. A length above I gives 00309 (00326 as part of a transaction), one below 1 or above 1 MB 00319, and J and I keep their values. RETURN-CODE is not looked at.
+- **RPC without an answer** (C = 1) executes it too, at the CALL, so that what it displays always comes at the same place. It has no area for an answer and no length.
+- **A service group is a process of its own** (PCBL0114, (9)): its programs have storage, EXTERNAL records and files of their own. The storage stays from one service to the next, but for an INITIAL program (PCBL0030). Its files are closed at the end of the run. Its main program is not executed and needs not be among the sources: what it does before CBLDCRSV('MAINLOOP') does not happen.
+- **Transactions.** Called as part of the client's transaction, it is a branch of that: INFO gives 00001, BEGIN and all other ends 00905, and U-ROLL 00000, after which the transaction can only roll back (PCBL0139 to PCBL0145). Otherwise it is outside and can have a transaction of its own.
+- **A CALL in a transaction which can already only roll back** executes the service and gives 00000, as in any other. That is our reading: PCBL0114 tells of no other code for it.
+- **Locks** belong to the whole transaction (PCBL0069). A service outside it contends with the clients which wait for it: GET with NOWAIT gives 00450, unless both only read; one which waits is refused, as the run cannot tell when the time is over.
+- **One process for a group**, `parallel_count` = 1 as where nothing sets it (DEFI0133). A CALL which needs a second one is refused: to a group which executes a service that waits (PROG0044), which a chained RPC keeps (PROG0043), or which is part of the transaction after a call without an answer or in more than one branch (PROG0062, PROG0063).
+
+CBLDCRSV('MAINLOOP') (PCBL0129), for a run which is an SPP (PCBL0029):
+
+- It executes the service programs of `[[opentp1.requests]]` in their order, in the process of the main program, and then gives 00000, as if the end of the SPP was asked for. All requests are for one group.
+- What each request gives its client goes to the messages of the run: `OpenTP1: the service ADDUP of the group SPPGRP gives its client 00000, 5 bytes: HELLO`; bytes which are not printable ASCII as `X"00FF"`.
+- 00302 without OPEN before it, or when it was called already; 00301 for a data name C which is not 0 or a request code which is none.
 
 What stops the run:
 
-- **Before it starts**: a `CALL` by a literal of a program of which nothing is executed yet (CBLDCDAM, CBLDCJNL, CBLDCMCF, CBLDCRSV, CBLDCTAM, TPCALL, TPRETURN, TPSVCSTART and the TX calls) or ever (CBLDCADT, CBLDCDMB, CBLDCIST, CBLDCJUP, CBLDCPRF, CBLDCRAP, CBLDCRTS, CBLDCUTO, CBLDCXAT, TPACALL, TPGETRPLY, TPCANCEL, TPADVERTISE, TPUNADVERTISE, TPCONNECT, TPDISCON, TPSEND, TPRECV). Also a run unit whose data are EBCDIC, as the codes are taken as ASCII.
+- **Before it starts**: a `program` which is not among the programs of the run, or is the one it starts with; `[mq]` with a `program` of a group which the run itself is not; and a `CALL` by a literal of a program of which nothing is executed yet (CBLDCDAM, CBLDCJNL, CBLDCMCF, CBLDCTAM, TPCALL, TPRETURN, TPSVCSTART and the TX calls) or ever (CBLDCADT, CBLDCDMB, CBLDCIST, CBLDCJUP, CBLDCPRF, CBLDCRAP, CBLDCRTS, CBLDCUTO, CBLDCXAT, TPACALL, TPGETRPLY, TPCANCEL, TPADVERTISE, TPUNADVERTISE, TPCONNECT, TPDISCON, TPSEND, TPRECV). Also a run unit whose data are EBCDIC, as the codes are taken as ASCII.
 - **At the call**, as the request code is known only then: the refused request codes (CBLDCRPC POLLANYR, DISCARDF, DISCARDS, GETERDES, CLTSEND, GETCLADR, GETGWADR, GETSVPRI, SETSVPRI, GETWATCH, SETWATCH, SVRETRY; CBLDCADM COMMAND, STATUS; CBLDCTRN RMSELECT), asynchronous RPC (C = 2), a group with a domain (256 added), an input or answer of more than 1 MB, a service which `services` does not answer, a `status` which a CALL without an answer never gives (PCBL0114, (9)), and such a program called by an identifier.
 - **At the call**, where the program breaks a rule of a page which gives no status code for it. These are [points no manual settles](../../unspecified-behaviour.md#registered-points), refused at every level: a call without a successful CBLDCRPC('OPEN    ') before it (`UTP001`, PCBL0124), any call after CBLDCRPC('CLOSE   '), whatever its request code (`UTP002`, PCBL0115), CBLDCTRN with `atomic-update = false` (`UTP003`, PCBL0139), another number of parameters (`UTP004`), and a parameter shorter than the data names of its page (`UTP005`, PCBL0027).
+- **In or for a service program**, where PCBL0030 forbids something or is silent, also refused at every level:
+  - `UTP006`: a statement which ends the run unit, such as STOP RUN.
+  - `UTP007`: CBLDCRPC OPEN or CLOSE, CBLDCADM COMPLETE or CBLDCRSV MAINLOOP.
+  - `UTP008`, before the run starts: other parameters than the four of its page.
+  - `UTP009`: a use of the input beyond its length, of the area for the answer beyond the client's length, or of the answer or its length for RPC without an answer.
+  - `UTP010`: a use of the area for the answer before it is set, also as part of the answer.
+  - `UTP011`: a transaction which it began and leaves open, or CBLDCRSV('MAINLOOP') in a transaction (PCBL0129).
 - **At the call**, CBLDCTRN with a description which does not give `atomic-update` (PCBL0139).
-- **At the call**, what the run cannot do exactly: the end of a transaction in a run with `EXEC SQL`, whose database would be a resource manager of the transaction; a text of the message log of more than 222 bytes, as OpenTP1 takes 444 on Linux and 222 on other OSs (PCBL0073).
+- **At the call**, what the run cannot do exactly: the end of a transaction in a run with `EXEC SQL`, whose database would be a resource manager of the transaction; a service program called by CBLDCRPC in a run with `EXEC SQL`, `EXEC CICS`, `EXEC DLI` or the communication module, which its process would need for itself, and a request with `in-transaction` in a run with `EXEC SQL`; CBLDCRSV('MAINLOOP') without `requests` in the description; a text of the message log of more than 222 bytes, as OpenTP1 takes 444 on Linux and 222 on other OSs (PCBL0073).
 
 Compiled programs and programs translated to Java refuse `[opentp1]` before they start, as not there yet. Programs of
 the dialect HITACHI are refused by `cobaltite run` as a whole until its rules of execution are known (HITACHI-run.toml),
@@ -460,7 +496,7 @@ The services and programs:
 
 - **RPC.** `CBLDCRPC('CALL    ')` passes the service group, the service name, the input with its length, and room for the answer with its length. Data name C is the kind: 0 synchronous, 2 asynchronous, 1 without an answer, 4 chained, and 32 added for no transaction (PCBL0114).
 - **Service programs.** They get the input, its length, the answer and its length as the four items of `PROCEDURE DIVISION USING`, and set the answer and its length. They have no status code: "ステータスコードはありません。OpenTP1でもステータスコードを参照しません。" (PCBL0030).
-- **Service names.** "サービス名は，サービスプログラムのプログラムIDに対応させます", in the user service definition (PCBL0030, PCBL0011). A service program among the sources can thus be executed, and the description has to say which program a service name is.
+- **Service names.** "サービス名は，サービスプログラムのプログラムIDに対応させます", in the user service definition (PCBL0030, PCBL0011). The `program` of a service in the description says it.
 - **Main programs.** A SUP calls `CBLDCRPC('OPEN    ')`, `CBLDCADM('COMPLETE')` and `CBLDCRPC('CLOSE   ')`. An SPP calls `OPEN`, `CBLDCRSV('MAINLOOP')` and `CLOSE`. An MHP calls also `CBLDCMCF('OPEN    ')`, `('MAINLOOP')` and `('CLOSE   ')`. They end with `STOP RUN`, not `EXIT PROGRAM` (PCBL0029).
 - **Not from service programs.** `OPEN`, `COMPLETE`, `MAINLOOP`, `CLOSE`, and `CBLDCMCF('RECEIVE ')` (PCBL0030).
 - **Messages.** The formats of `SEND`, `REPLY`, `SENDRECV`, `SENDSYNC`, `RECVSYNC` and `RESEND` are in the protocol manuals: "形式については，マニュアル「OpenTP1 プロトコル」の該当するプロトコル編を参照してください" (PCBL0088). For TCP/IP they are TCPI0068 to TCPI0086.

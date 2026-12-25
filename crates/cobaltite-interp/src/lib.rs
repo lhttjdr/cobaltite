@@ -262,19 +262,11 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     // [MF] What reading an item of COMP"UNPACKED" with other bytes says (UDI016) is decided with this policy.
     cobaltite_runtime::set_unspecified(&programs.first().map(|p| p.unspecified.clone()).unwrap_or_default());
     cobaltite_runtime::set_spaces_zero(false);
-    let loaded = programs.iter().map(|_| None).collect();
     if !matches!(programs.first().map(|p| &p.unit), None | Some(cobaltite_ir::Unit::Program)) {
         let text = format!("{} is not a program, and a run starts with the first program", programs[0].name);
         return Err(Failure::Program { program: 0, position: Position::default(), text });
     }
-    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None, copies: Vec::new(), object: None, local: 0, saved: Vec::new(), again: None, given_null: Vec::new() };
-    let outcome = Outcome::Succeeded;
-    let (memory, callers) = (Vec::new(), Vec::new());
-    let (started, random) = (None, Cell::new(0));
-    let declared = None;
-    let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
-    let forgetting = programs.iter().map(undefined::forgetting).collect();
-    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), pending_nulls: Vec::new() };
+    let mut m = machine(programs, World { input, out, errors, now, switches: Vec::new(), arguments, debugging, mcs, described, terminal });
     m.set_switches(switches);
     // [MF] A run starts with the system exception handler of the class library.
     cobaltite_runtime::objects::set_own_system_handler(false);
@@ -295,7 +287,7 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     let refused = refused.or_else(|| {
         let d = m.described.as_ref().filter(|d| d.description.opentp1.is_some())?;
         let calls: Vec<&str> = d.description.calls.iter().map(|c| c.program.as_str()).collect();
-        opentp1::refused_call(programs, &calls)
+        opentp1::refused_call(programs, d.description.opentp1.as_ref().expect("it is there"), &calls)
     });
     if let Some((program, position, text)) = refused {
         return Err(Failure::Program { program, position, text });
@@ -320,6 +312,22 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     Ok(m)
 }
 
+/// A machine in which nothing is loaded yet.
+fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
+    let World { input, out, errors, now, arguments, mcs, described, terminal, .. } = world;
+    let terminal = terminal.map(|t| -> &mut dyn Terminal { t });
+    let mcs = mcs.map(|m| -> &mut dyn cobaltite_mcs::Control { m });
+    let loaded = programs.iter().map(|_| None).collect();
+    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None, copies: Vec::new(), object: None, local: 0, saved: Vec::new(), again: None, given_null: Vec::new() };
+    let outcome = Outcome::Succeeded;
+    let (memory, callers) = (Vec::new(), Vec::new());
+    let (started, random) = (None, Cell::new(0));
+    let declared = None;
+    let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
+    let forgetting = programs.iter().map(undefined::forgetting).collect();
+    Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), pending_nulls: Vec::new(), servers: Vec::new(), serving: None, group: None, service_areas: Vec::new(), failed_inside: None }
+}
+
 impl Machine<'_> {
     /// What comes at the end of the run, also after a failure.
     fn finish(mut self, result: Result<i32, Failure>) -> Result<i32, Failure> {
@@ -333,7 +341,7 @@ impl Machine<'_> {
         let result = result.and_then(|code| self.odbc_ends().map(|_| code).map_err(|p| p.at(0, &Position::default())));
         let result = result.and_then(|code| self.leave_screen().map(|_| code).map_err(|p| p.at(0, &Position::default())));
         // Also after a failure, so that they have what was written before it.
-        let closed = self.close_all();
+        let closed = self.close_all().and(self.close_servers());
         let code = result?;
         closed.map_err(Failure::Output)?;
         Ok(code)
@@ -477,6 +485,17 @@ struct Machine<'a> {
     mq: Option<Box<dyn crate::description::mq::Client>>,
     /// What the process has done with OpenTP1, with `[opentp1]`.
     opentp1: crate::description::opentp1::Session,
+    /// The processes of the service groups of OpenTP1 whose service programs the run executed.
+    servers: Vec<opentp1::Server<'a>>,
+    /// While a service program of OpenTP1 is executed: how many programs had not come back before it.
+    serving: Option<usize>,
+    /// The service group of OpenTP1 whose process it is, if it is not the run itself.
+    group: Option<String>,
+    /// The data areas which OpenTP1 passes to the service program which is executed.
+    service_areas: Vec<Range<usize>>,
+    /// A failure inside of a service program of OpenTP1, with its position there: the CALL which
+    /// had it executed fails with it.
+    failed_inside: Option<Failure>,
     /// Those of XML PARSE, the last one started at the end.
     documents: Vec<markup::Reading>,
     mcs: Option<&'a mut dyn cobaltite_mcs::Control>,
@@ -596,7 +615,7 @@ impl<'a> Machine<'a> {
             cobaltite_runtime::set_spaces_zero(block.spaces_zero);
             let next = self.next(at, &block.end);
             unspecified::place(id, &block.end_position);
-            match next.map_err(|p| p.at(id, &block.end_position))? {
+            match next.map_err(|p| self.failed_inside.take().unwrap_or_else(|| p.at(id, &block.end_position)))? {
                 Some(next) => {
                     if self.current.program == id && !std::mem::take(&mut self.is_back) {
                         self.renew_segment(block.segment, next);
@@ -614,6 +633,10 @@ impl<'a> Machine<'a> {
             }
         }
         self.out.flush().and_then(|_| self.errors.flush()).map_err(Failure::Output)?;
+        // A service program of OpenTP1 came back: OpenTP1 does not look at what it gives back (PCBL0030).
+        if self.serving.is_some() {
+            return Ok(0);
+        }
         let id = self.current.program;
         // The system gets the area as COMP-5 of its size, as RETURN-CODE would get it.
         let program = &self.programs[id];
@@ -732,7 +755,12 @@ impl<'a> Machine<'a> {
             Area::External(n) => return Ok((loaded(self.current.program).externals[n], None)),
             Area::Parameter(n) => (self.current.program, n),
             Area::OuterParameter(up, n) => (self.outer(up), n),
-            Area::Based(n) => return self.based(self.current.program, n),
+            Area::Based(n) => {
+                return self.based(self.current.program, n).map_err(|p| match (p, self.programs[self.current.program].based[n].parameter) {
+                    (Problem::Text(text), Some(i)) if self.current.parameters.get(i).is_some_and(Option::is_none) => Problem::Text(self.of_service_data(text)),
+                    (p, _) => p,
+                });
+            }
             Area::OuterBased(up, n) => return self.based(self.outer(up), n),
             Area::Address(a) => {
                 let range = self.memory_at(a, "the storage of the SQLDA")?;
@@ -745,7 +773,8 @@ impl<'a> Machine<'a> {
             }
             Some(p) => Ok((p.start, Some(p.end))),
             None => {
-                Err(Problem::Text(statements::missing_parameter(&self.programs[id].parameters[n])))
+                let text = statements::missing_parameter(&self.programs[id].parameters[n]);
+                Err(Problem::Text(self.of_service_data(text)))
             }
         }
     }
@@ -1459,13 +1488,21 @@ impl<'a> Machine<'a> {
             End::Invoke(ref invoke) => {
                 let next = self.invoke(invoke)?;
                 if self.is_stopping {
+                    self.stops_service()?;
                     return Ok(None);
                 }
                 next
             }
             End::Leave { or: Some(or), .. } if self.callers.len() == self.cics.depth() => or,
-            End::Leave { ref given, or } => return self.leave(given.as_ref(), or.is_some()),
-            End::Stop => return Ok(None),
+            End::Leave { ref given, or } => {
+                let then = self.leave(given.as_ref(), or.is_some())?;
+                // The service program of OpenTP1 came back, and not one which it called.
+                return Ok(then.filter(|_| self.serving != Some(self.callers.len())));
+            }
+            End::Stop => {
+                self.stops_service()?;
+                return Ok(None);
+            }
         }))
     }
 
@@ -1904,10 +1941,14 @@ impl<'a> Machine<'a> {
         let address = start + offset;
         if let Some(end) = end.filter(|&end| address + size > end) {
             let (last, all) = (offset + size, end - start);
+            // Of a parameter whose address the program uses, and did not change.
+            let is_parameter = |b: usize| self.programs[self.current.program].based[b].parameter.is_some_and(|n| matches!(self.current.parameters.get(n), Some(Some(p)) if p.start == start));
             let text = match place.area {
+                Area::Based(b) if is_parameter(b) => self.of_service_data(cobaltite_runtime::pointer::beyond_address(&place.name, last, all)),
                 Area::Based(_) | Area::OuterBased(..) | Area::Address(_) => {
                     cobaltite_runtime::pointer::beyond_address(&place.name, last, all)
                 }
+                Area::Parameter(_) => self.of_service_data(statements::beyond_parameter(&place.name, last, all)),
                 _ => statements::beyond_parameter(&place.name, last, all),
             };
             return Err(Problem::Text(text));

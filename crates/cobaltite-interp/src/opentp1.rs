@@ -2,13 +2,36 @@
 //! `[opentp1]` in the description of the input, with `cobaltite_description::opentp1`, which tells
 //! what each call does and refuses, naming the page of 3000-3-D55-A0, what is not executed.
 
-use cobaltite_ir::{Argument, Operation};
+use std::io;
 
-use crate::description::opentp1::{self, Around, Does};
+use cobaltite_ir::{Argument, Operation, Returning};
+use cobaltite_runtime::{is_little, Kind};
+
+use crate::description::opentp1::{self, Around, Does, Next, OpenTp1, Occupied, ServiceCall, ServicePoint, Session};
 use crate::mq::Args;
-use crate::{Machine, Problem, Result1};
+use crate::{machine, Machine, Problem, Result1, World};
 
-impl Machine<'_> {
+/// The process of a service group, which executes its service programs. It has storage, files and
+/// all else of a run unit of its own, as "サーバUAPは，クライアントUAPとは別のプロセスで実行します"
+/// (PCBL0114, (9)); its programs keep their storage from one service to the next (PCBL0030).
+pub(crate) struct Server<'a> {
+    group: String,
+    /// `None` while it executes a service program.
+    machine: Option<Box<Machine<'a>>>,
+    occupied: Occupied,
+}
+
+/// What a service program gets.
+struct Service<'s> {
+    /// For messages.
+    what: String,
+    program: &'s str,
+    input: &'s [u8],
+    /// Data name D as the client set it; `None` for RPC without an answer.
+    room: Option<i32>,
+}
+
+impl<'a> Machine<'a> {
     /// Makes a call of a program of OpenTP1, if the description has `[opentp1]` and does not tell
     /// what the program does itself (`calls`). Gives whether it was one.
     pub(crate) fn call_opentp1(&mut self, name: &str, arguments: &[Argument]) -> Result1<bool> {
@@ -28,12 +51,326 @@ impl Machine<'_> {
         let programs = self.programs;
         let mut session = std::mem::take(&mut self.opentp1);
         let mut log = Vec::new();
-        let result = opentp1::execute(name, &mut Args { m: self, arguments }, &mut session, &mut Around { opentp1: &o, has_sql, policy: &programs[0].unspecified, log: &mut log });
+        let policy = &programs[0].unspecified;
+        // The process of a service group has the transaction attribute of the group.
+        let atomic_update = match session.is_server() {
+            true => self.group.as_ref().map(|g| o.joins(g.as_bytes())),
+            false => o.atomic_update,
+        };
+        let before = session.own_transaction();
+        let result = opentp1::execute(name, &mut Args { m: self, arguments }, &mut session, &mut Around { opentp1: &o, has_sql, atomic_update, policy, log: &mut log });
+        if let Some(ended) = before.filter(|_| session.own_transaction() != before) {
+            self.transaction_ended(ended);
+        }
         self.opentp1 = session;
         self.errors.write_all(&log).map_err(|e| Problem::Text(e.to_string()))?;
-        result.map_err(Problem::Text)?;
+        match result.map_err(Problem::Text)? {
+            Next::Done => {}
+            Next::Service(call) => {
+                let reply = self.serve_elsewhere(&o, &call)?;
+                let mut session = std::mem::take(&mut self.opentp1);
+                let done = opentp1::answered(&mut Args { m: self, arguments }, &call, reply, &mut session, policy);
+                self.opentp1 = session;
+                done.map_err(Problem::Text)?;
+            }
+            Next::MainLoop(requests) => {
+                for r in &requests {
+                    self.serve_request(&o, r, has_sql)?;
+                }
+                opentp1::main_loop_ended(&mut Args { m: self, arguments }).map_err(Problem::Text)?;
+            }
+        }
         Ok(true)
     }
+
+    /// A transaction which this process began has ended, and what it kept of the service groups.
+    fn transaction_ended(&mut self, ended: u64) {
+        for s in &mut self.servers {
+            s.occupied.transaction_ended(ended);
+            if let Some(m) = &mut s.machine {
+                m.opentp1.transaction_ended(ended);
+            }
+        }
+    }
+
+    /// Executes the service program of a CALL in the process of its service group. Gives data name D
+    /// and the answer.
+    fn serve_elsewhere(&mut self, o: &OpenTp1, call: &ServiceCall) -> Result1<Option<(i32, Vec<u8>)>> {
+        let what = format!("the service {} of the group {}", call.name, call.group);
+        let fail = |text: String| Err(Problem::Text(text));
+        if let Some(why) = self.is_one_process() {
+            return fail(format!("not supported: {what} is executed by a process of its own (PCBL0114, (9)), which a run with {why} does not have yet; nothing of the call was executed"));
+        }
+        let occupied = |why: &str| {
+            format!(
+                "not supported: {what} needs another process of its service group, as {why}: the run has one process for a service group, \
+                 parallel_count = 1 where nothing sets it (DEFI0133 of 3000-3-D52-C0); nothing of the call was executed"
+            )
+        };
+        if o.own_group() == Some(call.group.as_str()) {
+            return fail(occupied("the run itself is the one which it has, by [[opentp1.requests]], and is in use (PROG0043, PROG0044)"));
+        }
+        let programs = self.programs;
+        let at = match self.servers.iter().position(|s| s.group == call.group) {
+            Some(at) => at,
+            None => {
+                let mut m = self.server(self.servers.len() + 1);
+                m.group = Some(call.group.clone());
+                self.servers.push(Server { group: call.group.clone(), machine: Some(Box::new(m)), occupied: Occupied::default() });
+                self.servers.len() - 1
+            }
+        };
+        if let Some(why) = self.servers[at].occupied.keeps_from(call, &self.opentp1) {
+            return fail(occupied(why));
+        }
+        let Some(mut m) = self.servers[at].machine.take() else {
+            return fail(occupied("the one which it has executes a service program (PROG0044)"));
+        };
+        let service = Service { what: format!("{} (PROGRAM-ID {})", what, call.program), program: &call.program, input: &call.input, room: call.room() };
+        self.swap_world(&mut m);
+        m.opentp1.serve(call.joins, Some(&mut self.opentp1));
+        let done = m.serve(&service);
+        let done = done.and_then(|reply| m.opentp1.served(&service.what, Some(&mut self.opentp1), &programs[0].unspecified).map(|_| reply).map_err(Problem::Text));
+        self.swap_world(&mut m);
+        self.failed_inside = m.failed_inside.take();
+        self.servers[at].occupied.after(call, &mut self.opentp1, &m.opentp1);
+        self.servers[at].machine = Some(m);
+        done
+    }
+
+    /// Executes the service program of one of the requests of the description, in this process.
+    fn serve_request(&mut self, o: &OpenTp1, r: &opentp1::ServiceRequest, has_sql: bool) -> Result1<()> {
+        let what = format!("the service {} of the group {}", r.name, r.group);
+        let joins = r.in_transaction && self.atomic(o);
+        if joins && has_sql {
+            return Err(Problem::Text(format!("not supported: {what} as part of the transaction of its client in a run with EXEC SQL, whose database would be a resource manager of the transaction, which the run does not commit or roll back with it; nothing of the service was executed")));
+        }
+        let program = o.program_of(&r.group, &r.name).expect("the description was read with it");
+        let service = Service { what: format!("{what} (PROGRAM-ID {program})"), program, input: &r.input, room: r.answer_length };
+        self.opentp1.serve(joins, None);
+        let reply = self.serve(&service)?;
+        let mut rolls_back = self.opentp1.rolls_back();
+        let policy = &self.programs[0].unspecified;
+        self.opentp1.served(&service.what, None, policy).map_err(Problem::Text)?;
+        // What the client gets, which is not there: to the messages of the run.
+        let given = match (&reply, r.answer_length) {
+            (Some((length, answer)), Some(room)) => {
+                let status = opentp1::status_of_answer((*length).into(), room, joins);
+                rolls_back |= opentp1::rolls_back(status);
+                match status {
+                    "00000" if answer.iter().all(|b| (b' '..=b'~').contains(b)) => format!("00000, {length} bytes: {}", String::from_utf8_lossy(answer)),
+                    "00000" => format!("00000, {length} bytes: X\"{}\"", answer.iter().map(|b| format!("{b:02X}")).collect::<String>()),
+                    _ => format!("{status}, as data name D is {length} and data name I {room}"),
+                }
+            }
+            _ => "no answer".to_string(),
+        };
+        let transaction = if !joins { "" } else if rolls_back { "; the transaction can only roll back" } else { "; its branch of the transaction ended normally" };
+        // The client's transaction ends before the next request, as what it does then is not there.
+        if joins {
+            let ended = self.opentp1.last_transaction();
+            self.transaction_ended(ended);
+            self.opentp1.transaction_ended(ended);
+        }
+        writeln!(self.errors, "OpenTP1: {what} gives its client {given}{transaction}").map_err(Problem::Output)
+    }
+
+    fn atomic(&self, o: &OpenTp1) -> bool {
+        o.atomic_update == Some(true)
+    }
+
+    /// Executes a service program until it comes back, with the four data areas of PCBL0030. Gives
+    /// data name D and that many bytes of data name C, as far as the client has room.
+    fn serve(&mut self, s: &Service) -> Result1<Option<(i32, Vec<u8>)>> {
+        let id = service_program(self.programs, s.program).map_err(Problem::Text)?;
+        let little = |n| length_is_little(&self.programs[id], n).ok_or_else(|| Problem::Text("the form of the service program was checked before the run started".into()));
+        let (input_little, room_little) = (little(1)?, little(3)?);
+        let bytes = |n: i32, little: bool| if little { n.to_le_bytes() } else { n.to_be_bytes() };
+        let start = self.memory.len();
+        self.memory.extend_from_slice(s.input);
+        let input = start..self.memory.len();
+        self.memory.extend(bytes(s.input.len() as i32, input_little));
+        let length = input.end..self.memory.len();
+        // Without an answer, data names C and D cannot be used (PCBL0030).
+        let (answer, room) = match s.room {
+            None => (None, None),
+            Some(n) => {
+                let answer = length.end..length.end + n as usize;
+                self.memory.resize(answer.end, 0);
+                self.memory.extend(bytes(n, room_little));
+                (Some(answer.clone()), Some(answer.end..self.memory.len()))
+            }
+        };
+        let end = self.memory.len();
+        let policy = &self.programs[0].unspecified;
+        if let Some(answer) = &answer {
+            let why = opentp1::service_point(ServicePoint::Unset, format!("data name C of {}, the area for its answer, which it did not set (PCBL0030)", s.what), policy);
+            self.unknown.mark(answer.clone(), &why);
+        }
+        let parameters = vec![Some(input), Some(length), answer.clone(), room.clone()];
+        self.service_areas = parameters.iter().flatten().cloned().collect();
+        self.pending_nulls = vec![false; 4];
+        let depth = self.callers.len();
+        let entry = self.enter_program(id, parameters, Vec::new(), Some(&Returning::Nothing), 0)?;
+        let outer = self.serving.replace(depth);
+        let ran = self.run_at(entry);
+        self.serving = outer;
+        if let Err(failure) = ran {
+            self.failed_inside = Some(failure);
+            return Err(Problem::Text(format!("{} failed", s.what)));
+        }
+        let reply = match (answer, room) {
+            (Some(answer), Some(room)) => {
+                let d: [u8; 4] = self.memory[room].try_into().expect("4 bytes");
+                let d = if room_little { i32::from_le_bytes(d) } else { i32::from_be_bytes(d) };
+                let given = answer.start..answer.start + (d.max(0) as usize).min(answer.len());
+                let sent = d <= answer.len() as i32;
+                if sent {
+                    self.unknown.check(given.clone(), "the answer which goes to the client").map_err(Problem::Text)?;
+                }
+                Some((d, if sent { self.memory[given].to_vec() } else { Vec::new() }))
+            }
+            _ => None,
+        };
+        // The data areas are gone. Their storage is used again if nothing came after it.
+        self.service_areas.clear();
+        self.forget(start..end);
+        if self.memory.len() == end {
+            self.memory.truncate(start);
+        }
+        Ok(reply)
+    }
+
+    /// What runs only in the process of the run itself, if the run has it. `[mq]` is refused with the description.
+    fn is_one_process(&self) -> Option<&'static str> {
+        use cobaltite_ir::End;
+        let ends = |f: fn(&End) -> bool| self.programs.iter().any(|p| p.blocks.iter().any(|b| f(&b.end)));
+        if self.programs.iter().any(|p| p.blocks.iter().any(|b| b.operations.iter().any(|(o, _)| matches!(o, Operation::Sql(_))))) {
+            return Some("EXEC SQL");
+        }
+        if ends(|e| matches!(e, End::Cics { .. })) {
+            return Some("EXEC CICS");
+        }
+        if ends(|e| matches!(e, End::Dli { .. })) {
+            return Some("EXEC DLI");
+        }
+        if self.programs.iter().any(|p| !p.communications.is_empty()) {
+            return Some("the communication module");
+        }
+        None
+    }
+
+    /// The machine of a process of a service group. Its main program is not executed, but waits in
+    /// CBLDCRSV('MAINLOOP').
+    fn server(&self, process: usize) -> Machine<'a> {
+        // These have no size, so nothing is allocated.
+        let (input, out, errors) = (Box::leak(Box::new(io::empty())), Box::leak(Box::new(io::sink())), Box::leak(Box::new(io::sink())));
+        let world = World { input, out, errors, now: self.now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
+        let mut m = machine(self.programs, world);
+        (m.switches, m.first_switches, m.debugging) = (self.first_switches, self.first_switches, self.debugging);
+        m.started = self.started;
+        m.unit_test = self.unit_test;
+        m.opentp1 = Session::server(process);
+        m
+    }
+
+    /// Exchanges what a run has once for all of its processes.
+    fn swap_world(&mut self, other: &mut Machine<'a>) {
+        use std::mem::swap;
+        swap(&mut self.input, &mut other.input);
+        swap(&mut self.out, &mut other.out);
+        swap(&mut self.errors, &mut other.errors);
+        swap(&mut self.described, &mut other.described);
+        swap(&mut self.terminal, &mut other.terminal);
+        swap(&mut self.on_screen, &mut other.on_screen);
+        swap(&mut self.coverage, &mut other.coverage);
+        swap(&mut self.coverage_shared, &mut other.coverage_shared);
+        swap(&mut self.servers, &mut other.servers);
+    }
+
+    /// At the end of the run the processes of the service groups end, which closes their files.
+    pub(crate) fn close_servers(&mut self) -> io::Result<()> {
+        let mut closed = Ok(());
+        for mut m in std::mem::take(&mut self.servers).into_iter().filter_map(|s| s.machine) {
+            self.swap_world(&mut m);
+            closed = closed.and(m.close_all());
+            self.swap_world(&mut m);
+        }
+        closed
+    }
+
+    /// A statement which ends the run unit is reached: in a service program of OpenTP1 it is the
+    /// point UTP006.
+    pub(crate) fn stops_service(&self) -> Result1<()> {
+        if self.serving.is_none() {
+            return Ok(());
+        }
+        let place = format!("{} ends the run unit in a service program, which such a statement must not leave (PCBL0030)", self.programs[self.current.program].name);
+        Err(Problem::Text(opentp1::service_point(ServicePoint::Stops, place, &self.programs[0].unspecified)))
+    }
+
+    /// Why a parameter of a program cannot be used: of a service program of OpenTP1 it is the point
+    /// UTP009.
+    pub(crate) fn of_service_data(&self, text: String) -> String {
+        match self.serving {
+            Some(depth) if self.callers.len() == depth + 1 => {
+                let place = format!("{text}; a service program can use data name A only up to its length B, data name C up to the length which the client gave, and neither C nor D for RPC without an answer (PCBL0030)");
+                opentp1::service_point(ServicePoint::Beyond, place, &self.programs[0].unspecified)
+            }
+            _ => text,
+        }
+    }
+}
+
+/// The program of the run which a service of the description names.
+fn service_program(programs: &[cobaltite_ir::Program], name: &str) -> Result<usize, String> {
+    let found = cobaltite_ir::programs::find_program(programs, 0, name, true)?;
+    let found = found.filter(|&i| programs[i].parent.is_none() && matches!(programs[i].unit, cobaltite_ir::Unit::Program));
+    found.ok_or_else(|| format!("[[opentp1.services]] has the program {name}, which is not among the programs of the run; nothing was executed"))
+}
+
+/// Whether the length which is the parameter `n` of a service program, data name B or D of PCBL0030,
+/// has its last byte first; `None` if the parameter does not start with a binary item of 4 bytes.
+fn length_is_little(program: &cobaltite_ir::Program, n: usize) -> Option<bool> {
+    use cobaltite_ir::Area;
+    let is_it = |area: Area| match area {
+        Area::Parameter(i) => i == n,
+        Area::Based(b) => program.based[b].parameter == Some(n),
+        _ => false,
+    };
+    program.data.iter().filter(|d| is_it(d.area) && d.address == 0 && d.size == 4 && !d.is_group).find_map(|d| match &*d.kind {
+        Kind::Number(k) => is_little(k),
+        _ => None,
+    })
+}
+
+/// Before the run: why the service programs of the description cannot be executed.
+fn refused_service(programs: &[cobaltite_ir::Program], o: &OpenTp1) -> Option<(usize, String)> {
+    for s in &o.services {
+        let Some(name) = o.program_of(&s.group, &s.name) else { continue };
+        let id = match service_program(programs, name) {
+            Ok(id) => id,
+            Err(text) => return Some((0, text)),
+        };
+        if id == 0 {
+            return Some((0, format!("[[opentp1.services]] has the program {name}, with which the run starts, as a service program; a service program is called by OpenTP1 (PCBL0030); nothing was executed")));
+        }
+        let p = &programs[id];
+        let why = if p.parameters.len() != 4 {
+            format!("{} parameters", p.parameters.len())
+        } else if p.by_value.iter().any(Option::is_some) {
+            "a parameter BY VALUE".to_string()
+        } else if p.returning.is_some() {
+            "RETURNING".to_string()
+        } else if let Some(n) = [1, 3].into_iter().find(|&n| length_is_little(p, n).is_none()) {
+            format!("{}, which does not start with a binary item of 4 bytes, PIC S9(9) COMP", p.parameters[n])
+        } else {
+            continue;
+        };
+        let place = format!("the service program {} has {why}, not the four data areas of its page: the input, its length, the answer and its length (PCBL0030); nothing was executed", p.name);
+        return Some((id, opentp1::service_point(ServicePoint::Form, place, &programs[0].unspecified)));
+    }
+    None
 }
 
 /// With `[opentp1]`: the first CALL of the programs, by a literal, of a program of OpenTP1 of
@@ -41,11 +378,14 @@ impl Machine<'_> {
 /// as the run takes the request and status codes as characters of ASCII only. A call which
 /// `calls` of the description answers, or which finds a program or an entry point of the run, is
 /// not one of OpenTP1, as at the CALL (`Machine::call`).
-pub(crate) fn refused_call(programs: &[cobaltite_ir::Program], described: &[&str]) -> Option<(usize, cobaltite_ir::Position, String)> {
+pub(crate) fn refused_call(programs: &[cobaltite_ir::Program], o: &OpenTp1, described: &[&str]) -> Option<(usize, cobaltite_ir::Position, String)> {
     use cobaltite_ir::programs::{find_entry, find_program};
     if programs.first().is_some_and(|p| p.ebcdic) {
         let text = "not supported: [opentp1] in a run unit whose data are EBCDIC (CHARSET\"EBCDIC\"): the run reads and sets the request and status codes of OpenTP1 (3000-3-D55-A0 PCBL0027) as characters of ASCII only; nothing was executed";
         return Some((0, cobaltite_ir::Position::default(), text.to_string()));
+    }
+    if let Some((i, text)) = refused_service(programs, o) {
+        return Some((i, cobaltite_ir::Position::default(), text));
     }
     for (i, program) in programs.iter().enumerate() {
         for b in &program.blocks {

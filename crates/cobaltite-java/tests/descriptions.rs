@@ -277,14 +277,17 @@ fn java_refuses_mq_q101640_() {
 }
 
 /// Hitachi OpenTP1: `[opentp1]`, which the interpreter takes (input/README.md, "OpenTP1";
-/// OpenTP1 V7 3000-3-D55-A0 PCBL0114, the services), is refused by Java as not there yet, before
-/// the program starts.
+/// OpenTP1 V7 3000-3-D55-A0 PCBL0114, the services; PCBL0030 and PCBL0129, service programs and their
+/// requests), is refused by Java as not there yet, before the program starts.
 #[test]
 fn java_refuses_opentp1_pcbl0114() {
-    let text = "[opentp1]\natomic-update = true\n[[opentp1.services]]\ngroup = \"G\"\nname = \"S\"\nanswer = \"OK\"\n";
-    assert!(ours(text).starts_with("OK"), "{}", ours(text));
-    let java = theirs(text);
-    assert!(java.starts_with("ERR ") && java.contains("opentp1 is not taken by a program translated to Java") && java.contains("nothing was executed"), "{java}");
+    let answered = "[opentp1]\natomic-update = true\n[[opentp1.services]]\ngroup = \"G\"\nname = \"S\"\nanswer = \"OK\"\n";
+    let served = answered.replace("answer = \"OK\"", "program = \"SVPGM\"") + "[[opentp1.requests]]\ngroup = \"G\"\nname = \"S\"\ninput = \"A\"\nanswer-length = 1\n";
+    for text in [answered, &served] {
+        assert!(ours(text).starts_with("OK"), "{}", ours(text));
+        let java = theirs(text);
+        assert!(java.starts_with("ERR ") && java.contains("opentp1 is not taken by a program translated to Java") && java.contains("nothing was executed"), "{java}");
+    }
 }
 
 /// OpenESQL through ODBC, `kind = "postgresql"` and the other kinds of `Server` (input.md, "A
