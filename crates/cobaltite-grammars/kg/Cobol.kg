@@ -3322,7 +3322,7 @@ def constantValueClause =
     | %only(MF RM) ((LENGTH | SIZE) [OF] literal)
     | %only(MF RM) (SIZE [OF] dataName)
     | %only(MF RM) ('(' arithmeticExpression ')')
-    | %only(MF RM) 'DATE-COMPILED'  # [MF] the compilation date, YYYYMMDD (HRLHLHPDF40R)
+    | %only(MF>=20 RM) 'DATE-COMPILED'  # [MF] the compilation date, YYYYMMDD (HRLHLHPDF40R), first in 5.0 (level 20)
     # [MF] TRUE and FALSE are drawn for level 78 from 2.3 Update 2 (level 18): HRLHLHPDF402 of ED23U2
     # and VC23U2 draws HRLHLHPDF310IMG with the bytes of 3.0; lrpdf310 of Enterprise Developer 2.1
     # to 2.3 Update 1 and HRLHLHPDF310IMG of the English pages of 2.1 do not have them
@@ -3345,7 +3345,7 @@ def constantValueClause =
         | %only(MF RM) ((LENGTH | SIZE) [OF] literal)
         | LENGTH [OF] dataName
         | %only(MF RM) (SIZE [OF] dataName)
-        | %only(MF RM) 'DATE-COMPILED'
+        | %only(MF>=20 RM) 'DATE-COMPILED'
         | numericLiteral
         | integer
         | alphanumericLiteral

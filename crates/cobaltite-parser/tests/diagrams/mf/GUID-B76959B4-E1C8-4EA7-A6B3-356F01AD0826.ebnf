@@ -8,6 +8,8 @@ note: the form of constant-expression-1 of format 3 (GUID-A32EF5B3-30F3-49D5-98E
 note: the parentheses of constant-expression-2 and constant-expression-3 are drawn in italics with the name; they are written as characters. The whole drawing is boxed MF.
 note: the rules say an operator works on integers; a sentence with literal-5 ("LIT5") and an operator is not one a programmer would write.
 before: accepted | the constant expressions of a level 78 entry are in the text of HRLHLHPDF40R of 3.0 (NEXT, START), which draws them in format 3
+known: DATE-COMPILED | MF:16,MF:17,MF:18,MF:19 accepted | DATE-COMPILED came with 5.0, level 20: HRLHLHPDF40R of 5.0 to 11.0 has it, that of 3.0, 4.0 and Enterprise Developer 2.3 Update 2 does not, so strict mode reports it before (T0463)
+known: "LIT5" + DATE-COMPILED | MF:16,MF:17,MF:18,MF:19 accepted | the same
 ---
 <MF: { literal-5
      | NEXT
