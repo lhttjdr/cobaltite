@@ -634,3 +634,10 @@ Retro: batch 271 red (T0548 reserved words in test programs; T0551 vs T0541 JDBC
 | T0603 | M | 3 | 44 min | 0.24 | one review return |
 | T0618 | S | 0.8 | 9 min | 0.19 | |
 Retro: green on the first run, 863 s, 3743 unit tests, Oracle 137. Median |factor - 1| of the 6: 0.78, still far over: runtime M tasks take 0.5-1 h, so new M runtime tasks are estimated at 1 h. Causes of the review returns: a new refusal without a point code (T0603), a transaction rule of the same page not followed to the commit (T0589), a manual cited but not in reference/ (T0589). Briefs now say: a refusal for silence of the manual is registered at once; a cited manual is in reference/ in the same batch; read the whole page of a status code, not only its row.
+
+### Batch 278 (2026-12-26 03:23, main 5c52be314)
+| Task | Size | Est h | Actual | Factor | Note |
+| --- | --- | --- | --- | --- | --- |
+| T0605 | M | 3 | 89 min | 0.49 | one review return (default PICX in a block untested); multi-byte tests found a second defect |
+| T0577 | S | 0.7 | 20 min | 0.48 | the hole of the brief did not reproduce; wrong codes found beside it |
+Retro: green on the first run, 897 s, 3747 unit tests, Oracle 139. Median |factor - 1| of the last 8: 0.77. A finished commit (T0621) sat 5 min unseen because its agent went on with a second task: with two tasks in one worktree the brief must ask for a report after the first. Oracle text tests must include double-byte data from the start.

@@ -28,3 +28,4 @@ Bit 10 of the call convention (HHMXCHMIXL19, rmz1742952253454); DEFAULTCALLS"102
 
 ## Notes for others
 - 2026-12-26 00:46 pm: note (T0594 review): the RM tests pin exact refusal messages; when you clear a refused directive of the list, do not just update the expected text: implement or refuse the IBMCOMP subset / CALL flag effects first.
+- 2026-12-26 03:19 pm: T0596 left the CALL flag of DIALECT"RM" for GIVING/RETURNING to this task (T0596 Result/Open).

@@ -4,12 +4,12 @@ title: "Bind an IN OUT VARCHAR by its declared length (Pro*COBOL 10.2 p. 4-21), 
 owner: procobol-engineer
 priority: high
 size: M
-estimate_h: 2.5
+estimate_h: 0.7
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0623-java-clob-1489
+branch: t0623-java-clob-1489
 depends: T0551
 claims: database::Bind (declared length) and every builder: crates/cobaltite-interp, crates/cobaltite-plsql-base, crates/cobaltite-description/src/sql (oracle.rs, interpreted.rs), Java Jdbc/CobolDatabase
 ---
@@ -27,3 +27,4 @@ From the T0551 review doubt 1 (tasks/T0551-size-text-bind-to-value.md, reviewer 
 ## Result
 
 ## Notes for others
+- 2026-12-26 02:55 pm: dispatched from e6e325617 (T0605) in t0623-java-clob-1489; estimate 0.7 h.
