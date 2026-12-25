@@ -2,7 +2,7 @@
 id: T0011
 title: "ACUCOBOL-GT and Hitachi reserved words"
 owner: manual-researcher
-state: review
+state: merged
 priority: low
 size:
 estimate_h:
@@ -35,6 +35,10 @@ todo.md "Versions of dialects" 3: without the lists, unreserved words cannot be 
 - 2026-12-25 18:28 manual-researcher-r0009: Hitachi: itpfdoc COBOL manual list says 標準仕様編 3021-3-604-40 / 4010-1J-804-10 / 3020-3-D44-Q0 only as product HTML help (Windows) or CD-ROM (UNIX); ~20 Yahoo queries, CDX (no captures), 操作ガイド 4.10.7 (no list).
 - 2026-12-25 18:31 manual-researcher-r0009: commit 03837f87e; progress 100 (both parts answered: ACU found, Hitachi not obtainable).
 
+- 2026-12-25 18:52 reviewer: review of 03837f87e (r0009): MUST-FIX (small). 3 SHA256SUMS lines match files; Fujitsu PDFs and itpfdoc list are owner-published; en/zh/ja present, CJK spacing ok (hits only in quoted titles/queries). Missing: B1WD-3442-06Z0 (V12.2 文法書) and J2UL-S566-01Z0 added to reference/ without the FUJITSU 12 and 13 reference cells of compatibility/README.md (en/zh/ja) (docs.md: tables change with any manual added). Merge: clean with main 97cffab4e and with r0015 (git merge-tree).
+
+- 2026-12-25 18:55 reviewer: re-review of f13890a5f (r0009): PASS. FUJITSU 12 and 13 reference cells (en/zh/ja) link B1WD-3442-06Z0 and J2UL-S566-01Z0 (URLs match the reference/README rows); ratings unchanged; clean merge with main and with r0015. Nit: zh row 12 uses ", " before the new link where ja uses "、".
+
 ## Result
 
 **2026-12-25 manual-researcher-r0009 (commit 03837f87e, branch r0009-fuj-acu-hitachi; about 4 min on this task):**
@@ -51,3 +55,8 @@ todo.md "Versions of dialects" 3: without the lists, unreserved words cannot be 
 - 2026-12-25 18:14 pm: re-searched with Playwright MCP (user 18:13), branch r0009-fuj-acu-hitachi.
 - 2026-12-25 18:33 manual-researcher-r0009 → PM: docs/todo.md "Versions of dialects" 1 and 3 and dialect-versions.md need updating (outside my claims): ACU Appendix B is in reference/ (8.1.3, 9.2.5, 10.x), so T0011 ACU becomes an implementation task (reserved words → names for ACU); NetCOBOL V13 文法書 and Hitachi 標準仕様編 are product-media only (evidence #netcobol-acu-hitachi-t0009).
 - 2026-12-25 18:35 pm: ACU Appendix B already in reference/; Hitachi 標準仕様編 product media only. Evidence commit 03837f87e to review with the other research branches. Code part -> T0553 (low).
+- 2026-12-25 18:51 pm: review must-fix sent back to the researcher.
+- 2026-12-25 18:53 pm: f13890a5f (compat table links) verified; re-review sent. ACU words -> T0553 (low); V13 stays unknown.
+- 2026-12-25 18:54 pm: re-review PASS; ready-to-merge at f13890a5f (zh comma nit left).
+- 2026-12-25 18:56 pm: in batch 268 (merge-tester).
+- 2026-12-25 19:11 pm: merged in batch 268 (main 9aeef6825).

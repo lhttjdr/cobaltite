@@ -5,15 +5,15 @@ owner: procobol-engineer
 priority: high
 size: S
 estimate_h: 1
-actual_min: 25
+actual_min: 45
 progress: 100
 started: 2026-12-25 17:18
-updated: 2026-12-25 17:49
-state: running
+updated: 2026-12-25 18:51
+state: review
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0533-bind-sizing
 branch: t0533-bind-sizing
 depends: T0506
-commits: [352b39fdf]
+commits: [352b39fdf, 84a8a706d]
 finished: 2026-12-25 17:40
 claims: description sql/to_database.rs bind sizing, messages
 ---
@@ -25,6 +25,7 @@ From T0506 (tasks/T0506-db-path-text-bind-cut.md, Notes for others): On the data
 ## Time
 - 2026-12-25 17:18 → 17:40 procobol-engineer (22 min)
 - 2026-12-25 17:46 → 17:49 procobol-engineer (3 min)
+- 2026-12-25 18:05 → 18:25 procobol-engineer (20 min; box round, review fix tests, split commits)
 
 ## Log
 
@@ -39,17 +40,20 @@ From T0506 (tasks/T0506-db-path-text-bind-cut.md, Notes for others): On the data
 - 2026-12-25 17:49 procobol-engineer: review fix written, UNCOMMITTED, untested (box down): Oracle::execute_many checks every row with fits before the batch is built (one 8191-char limit for all paths; doc corrected: the ODPI batch buffer is po2(8191)=8192 chars and is not grown beyond the value type); Java executeMany calls fits for each row before connection/prepare (javadoc corrected). failed_block narrowed: the text message only when the block has a Text bind and no CHARF (Char bind or CHARF table), else the ODPI failure as is. Java selectLobs has no caller (dead code): its fits call removed, nothing to test there. Test a_text_longer_than_the_bind_of_the_client_guid_2a4c92cd extended: blocktable (block with :NUMS(1) host table, Rust execute_block), returning (INSERT ... RETURNING N INTO :N, Oracle::returning), table (host table PIC X(n) OCCURS 2 with PICX=VARCHAR2, INSERT = batch); USR/PWD now PIC X(9). Docs interpreters.md en/zh/ja list the paths incl. host tables. Kept separate as stash@{0} "T0533 review fix" (also applied in the worktree together with T0535 WIP). Next box round: check, oracle-test.sh a_text_longer + a_text_bind_cut, java sql; then commit alone. state waiting-for-box.
 
 - 2026-12-25 17:59 procobol-engineer: next box round plan (worktree t0533-bind-sizing): stashes stash@{0} = full WIP (T0533 fix + T0535 + T0534, also applied in the worktree), stash@{1} = T0533 review fix alone. Run on the full tree: check --workspace --tests and description+cli --features oracle; COBALTITE_WRITE_UNSPECIFIED=1 java unspecified (regenerate Unspecified.java); rules unspecified/unspecified_sql/manual_pages/docs_contents; java sql; oracle-test.sh with COBALTITE_ORACLE_JA16SJIS=start filtered: a_text_longer, a_text_bind_cut, t0535, t0534, the_size_of_a_text_bind. Then commit in order: T0533 fix (oracle.rs/CobolDatabase.java hunks of stash@{1}, test, docs), T0535, T0534. Place tests asked by the PM are in the T0533 fix: returning, blocktable, table (batch); Java selectLobs has no caller, so its fits call was removed instead of tested.
+- 2026-12-25 18:20 review fix: execute_many/executeMany check every row (fits) before any is sent (ODPI batch buffer po2(8191)=8192 chars, not grown past the value type); failed_block narrowed to blocks with text binds and no CHAR/CHARF binds; Java selectLobs fits removed (no caller, dead code); fits doc corrected. Test cases added: blocktable (bind variable 2), returning, table (host-table elements, batch path).
+- 2026-12-25 18:45 EC2: check --workspace --tests 0 warnings; description+cli --features oracle --tests 0 warnings; oracle-test.sh a_text_longer 1/1 (6 paths x 2 levels x run/Java), a_text_bind_cut 3/3, the_size_of_a_text_bind_t0455 ok; java sql 218/218; rules manual_pages 3/3, unspecified 21/21, unspecified_sql 13/13, docs_contents 3/3.
+- 2026-12-25 18:48 commit 84a8a706d (fix alone; oracle-feature check of that tree 0 warnings).
+
+- 2026-12-25 18:55 reviewer: re-review 84a8a706d: PASS. execute_many/executeMany run fits on every row before the batch/connection; failed_block only with Text binds and no Char/CHARF binds; Java selectLobs has no caller but the logging wrapper (fits removal fine); place tests now reach blocktable (bind variable 2), returning, table (batch) at both levels, run and Java, rows not kept; docs en/zh/ja updated. Minor: docs say UPDATE/DELETE host tables too, only INSERT is tested (same execute_many path). Open (not this task): PIC N IN binds over 32764 bytes of UTF-8 are not checked by fits (run DPI-1019, Java accepts).
 
 ## Result
 
-- Commit 352b39fdf (branch t0533-bind-sizing).
-- Rust: Oracle::fits (oracle.rs) refuses before the statement is built a text bind (BindKind::Text) with more bytes than client_bind of NLS_LANG (8191 chars: 32764 AL32UTF8, 24573 UTF8/EUC, 16382 SJIS, 8191 US7ASCII), in execute, execute_block, returning, open; not execute_many (the ODPI batch grows its buffers). Message: "not supported with a database yet: the value of the text bind variable K has N bytes, more than the B bytes of the bind with which Cobaltite sends a text, a VARCHAR2 of 8191 characters of SET, which the Oracle client refuses (DPI-1019); the OCI Programmer's Guide leaves the size of a bind open (19c, GUID-2A4C92CD)". Oracle::failed_block maps DPI-1037+ORA-01406 of a block/CALL to the same kind of refusal naming the bytes PL/SQL has (text_bind).
-- Java: Jdbc.fits at execute/executeBlock/returning/open/selectLobs, before anything is prepared; cutGiven CALL refusal uses givenTooLongText (same text as run).
-- Not a USQ point: it is a Cobaltite bind-size limit (not supported), so no code used; tested at default and --unspecified unguaranteed.
-- Tests: cli oracle a_text_longer_than_the_bind_of_the_client_guid_2a4c92cd (block, INSERT, OPEN; 8192 refused in run (exit 3) and Java at both levels, no row kept; 8191 runs in both); a_text_bind_cut_usq056_with_the_database_t0506 now checks the DPI-1037 message for run and Java at both levels.
-- Docs: using/input/interpreters.md, unspecified-behaviour.md (USQ056 Java bullet), dialects/compatibility/README.md, en/zh/ja.
-- Not reached by a program yet (same check, other call sites): Oracle::returning (RETURNING INTO), execute_block with a host table beside the long text, Java selectLobs; a test for these needs the box.
-- Open: a host value bound by the batch path is not limited (ODPI grows buffers; not measured whether the database accepts more); PIC N (national) IN binds not checked here (T0535 measures national binds).
+- Commits 352b39fdf, 84a8a706d (branch t0533-bind-sizing).
+- Rust Oracle::fits refuses a text bind longer than client_bind of NLS_LANG (DPI-1019 made clear) in execute, execute_block, returning, open and execute_many (every row before any is sent); failed_block maps DPI-1037+ORA-01406 of a block/CALL with text binds (no CHAR binds) to the same kind of refusal. Java Jdbc.fits at execute, executeBlock, returning, open, executeMany; same messages.
+- Not a USQ point (a Cobaltite bind-size limit, "not supported"); tested at default and --unspecified unguaranteed.
+- Tests: cli oracle a_text_longer_than_the_bind_of_the_client_guid_2a4c92cd: block, block with a host table, INSERT, RETURNING, OPEN, host-table elements (batch); 8192 refused in run (exit 3) and Java at both levels, stdout only BEFORE, no row kept; 8191 runs. T0506 test checks the DPI-1037 message.
+- Docs: using/input/interpreters.md, unspecified-behaviour.md, dialects/compatibility/README.md (en/zh/ja).
+- Open: PIC N IN binds are not checked by fits (T0535 covers the national cut given back).
 
 ## Notes for others
 - 2026-12-25 16:54 pm: from T0506 fix: a CALL returning more than the PL/SQL bind (30000 bytes) ends with DPI-1037/ORA-01406, refused as "the Oracle client failed" (exit 3) in run and Java. Same kind of unclear refusal: cover it here too.
@@ -57,3 +61,5 @@ From T0506 (tasks/T0506-db-path-text-bind-cut.md, Notes for others): On the data
 - 2026-12-25 17:42 pm: 352b39fdf verified; review dispatched. RETURNING / host-table block / Java selectLobs place tests to add at next box.
 - 2026-12-25 17:45 pm: review must-fix (batch path still DPI-1019, run/Java differ). Sent back. Follow-up T0551 (size binds to the value).
 - 2026-12-25 17:58 pm: checked: no other branch uses USQ068/069 (T0523/T0524 did not take them). USQ068 stays with T0535. Needs 30-40 min box, commit order T0533 fix, T0535, T0534.
+- 2026-12-25 18:51 pm: verified 84a8a706d/71ee1c2a6/1ea108ffb; review sent.
+- 2026-12-25 18:54 pm: review PASS; branch waits for T0535 fix (same branch t0533-bind-sizing).

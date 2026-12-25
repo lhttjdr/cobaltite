@@ -1,4 +1,4 @@
-# Board (updated 2026-12-25 18:40)
+# Board (updated 2026-12-25 19:09)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,32 +8,33 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 285/303 merged, 13 active, 0 blocked | 95% of 481.8 h | 170.7 | 22.4 h | see 进度 | 0 without estimate |
-| Medium priority | 98/142 merged, 4 active, 1 blocked | 58% of 234.0 h | 56.2 | 98.2 h | see 进度 | 6 without estimate |
-| Low priority | 18/74 merged, 4 active, 4 blocked | 24% of 94.8 h | 7.9 | 71.6 h | see 进度 | 29 without estimate |
+| High priority | 285/304 merged, 13 active, 0 blocked | 96% of 482.4 h | 172.2 | 19.5 h | see 进度 | 0 without estimate |
+| Medium priority | 98/142 merged, 4 active, 1 blocked | 59% of 234.0 h | 57.6 | 96.3 h | see 进度 | 6 without estimate |
+| Low priority | 18/75 merged, 2 active, 6 blocked | 24% of 95.8 h | 8.5 | 72.6 h | see 进度 | 29 without estimate |
 
 ## Tasks
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0532](tasks/T0532-sqlerrd5-parse-offset.md) | Pro*COBOL: SQLERRD(5) (parse error offset) is never set; programs read a stale value | procobol-engineer | high | running | 85% | T0473 |
-| [T0533](tasks/T0533-dpi1019-unclear-refusal.md) | plsql=database: incoming text over 8191 chars ends with an unclear 'Oracle client failed: DPI-1019' refusal | procobol-engineer | high | running | 100% | T0506 |
-| [T0535](tasks/T0535-mixed-set-tables-national-cut.md) | plsql=database, mixed sets: VARCHAR2 host-table elements and national binds are not checked for a silent cut | procobol-engineer | high | running | 75% | T0506 |
-| [T0539](tasks/T0539-openesql-current-of-behavior.md) | OpenESQL through ODBC: WHERE CURRENT OF, and cursors that scroll through BEHAVIOR (concurrency to the driver) | runtime-engineer | high | running | 0% | T0511 |
+| [T0535](tasks/T0535-mixed-set-tables-national-cut.md) | plsql=database, mixed sets: VARCHAR2 host-table elements and national binds are not checked for a silent cut | procobol-engineer | high | running | 85% | T0506 |
+| [T0539](tasks/T0539-openesql-current-of-behavior.md) | OpenESQL through ODBC: WHERE CURRENT OF, and cursors that scroll through BEHAVIOR (concurrency to the driver) | runtime-engineer | high | running | 80% | T0511 |
 | [T0540](tasks/T0540-openesql-statement-prefixes.md) | OpenESQL: statement prefixes are not parsed | grammar-engineer | high | running | 0% | T0511 |
 | [T0541](tasks/T0541-varraw-rest-zero-filled.md) | After a short RAW, the rest of a VARRAW's data is set to zero bytes, which no page states | procobol-engineer | high | running | 0% | T0518 |
 | [T0544](tasks/T0544-indicator-minus-2.md) | Pro*COBOL: indicator -2 (length too large for the indicator) not done; host variable written before the 'does not fit' stop | procobol-engineer | high | running | 0% | T0518 |
 | [T0545](tasks/T0545-openesql-scroll-option-choice.md) | OpenESQL: a cursor declared SCROLL (or DYNAMIC) is refused when the driver lacks that option, though OpenESQL may pick any supported option | runtime-engineer | high | running | 0% | T0511 |
-| [T0546](tasks/T0546-openesql-describe-select-list.md) | OpenESQL: DESCRIBE SELECT LIST FOR and DESCRIBE BIND VARIABLES FOR are refused at lowering (valid MF code) | runtime-engineer | high | running | 0% | T0529 |
+| [T0546](tasks/T0546-openesql-describe-select-list.md) | OpenESQL: DESCRIBE SELECT LIST FOR and DESCRIBE BIND VARIABLES FOR are refused at lowering (valid MF code) | runtime-engineer | high | running | 70% | T0529 |
 | [T0552](tasks/T0552-closed-cursor-statements.md) | Pro*COBOL: one consistent rule for statements on a closed cursor (made-up ORA-01001, CLOSE gives 0) | procobol-engineer | high | running | 0% | T0538 |
 | [T0554](tasks/T0554-openesql-mysql-commit-new-paths.md) | OpenESQL: does the MySQL implicit-commit check cover T0511's SET CONNECTION and scrolling-cursor paths? | procobol-engineer | high | running | 0% | claims: crates/cobaltite-description OpenESQL ODBC paths (to_odbc.rs, odbc.rs), Java equivalent |
+| [T0533](tasks/T0533-dpi1019-unclear-refusal.md) | plsql=database: incoming text over 8191 chars ends with an unclear 'Oracle client failed: DPI-1019' refusal | procobol-engineer | high | review | 100% | T0506 |
 | [T0530](tasks/T0530-core-keywords-in-scope.md) | cobaltite-core: keywords in scope skip later Scoped rules of the same short name; %not inner match taken as furthest match in errors | grammar-engineer | high | ready-to-merge | 100% | T0485 |
+| [T0532](tasks/T0532-sqlerrd5-parse-offset.md) | Pro*COBOL: SQLERRD(5) (parse error offset) is never set; programs read a stale value | procobol-engineer | high | ready-to-merge | 100% | T0473 |
 | [T0550](tasks/T0550-typedef-level-77.md) | MF: accept TYPEDEF at level 77 (elementary), as level 01 | runtime-engineer | high | ready-to-merge | 100% | T0505 |
 | [T0512](tasks/T0512-openesql-host-tables-types.md) | OpenESQL through ODBC: host tables, binary columns, COMP-1/2 as SQL_DOUBLE, texts cut with SQLWARN1 | runtime-engineer | high | planned | 0% | T0511 |
 | [T0513](tasks/T0513-openesql-procedures-init.md) | OpenESQL through ODBC: stored procedures (CALL), INIT auto-connect | runtime-engineer | high | planned | 0% | T0512 |
 | [T0526](tasks/T0526-var-raw-in-plsql-block.md) | VAR RAW host variable in a PL/SQL block is refused (valid code) | procobol-engineer | high | planned | 0% | T0533 T0535 |
 | [T0548](tasks/T0548-keywords-in-scope-by-rule.md) | Core: keywords in scope keyed by rule, with the grammar fixes it needs | grammar-engineer | high | planned | 0% | T0530 T0505 T0536 |
 | [T0551](tasks/T0551-size-text-bind-to-value.md) | Pro*COBOL: size a text bind to its value, so texts over 8191 characters run instead of being refused | procobol-engineer | high | planned | 0% | T0533 T0535 |
+| [T0556](tasks/T0556-open-after-unknown-mark.md) | Pro*COBOL: a file OPEN ends with 'storage not known' after a USQ035/USQ076 mark the program never reads | runtime-engineer | high | planned | 0% | T0532 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0023](tasks/done/T0023-calls-null-argument.md) | CALL ... USING NULL without BY VALUE: which dialects, what is passed | procobol-engineer | high | merged | 100% |  |
@@ -104,7 +105,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-25 18:40)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-25 19:09)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -326,10 +327,10 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
 | [T0464](tasks/done/T0464-mf-grammar-strict-gaps.md) | MF grammar gaps vs diagrams 3.0-8.0, BASIS, strict-mode gaps 3.0-12.0, ED 2.1-2.3 sub-items, SE 4.0 SP1 / OO COBOL 4.1 diagrams (split before dispatch) | grammar-engineer | high | dropped | 0% | claims: |
-| [T0038](tasks/T0038-mf-functions-13-15.md) | MF intrinsic functions of levels 13 to 15 | manual-researcher | medium | running | 40% |  |
-| [T0534](tasks/T0534-java-same-set-text-local-size.md) | Java: in the same character set, PL/SQL text locals stay 8191 CHAR while OCI gives 32764 bytes | procobol-engineer | medium | running | 70% | T0506 |
 | [T0542](tasks/T0542-java-varraw-len0-bind.md) | Java fails a PL/SQL block whose VARRAW group has length 0 ('(1:0) is not within 4 characters'); Rust runs it | procobol-engineer | medium | running | 0% | T0518 |
-| [T0543](tasks/T0543-mf-tuners-plain-refusals.md) | MF 11.0 cobconfig: acu_library, ansi_input_mode, arguments_are_initial, screen_cols, screen_lines are plain refusals | runtime-engineer | medium | running | 0% | T0527 |
+| [T0534](tasks/T0534-java-same-set-text-local-size.md) | Java: in the same character set, PL/SQL text locals stay 8191 CHAR while OCI gives 32764 bytes | procobol-engineer | medium | review | 100% | T0506 |
+| [T0543](tasks/T0543-mf-tuners-plain-refusals.md) | MF 11.0 cobconfig: acu_library, ansi_input_mode, arguments_are_initial, screen_cols, screen_lines are plain refusals | runtime-engineer | medium | review | 100% | T0527 |
+| [T0038](tasks/T0038-mf-functions-13-15.md) | MF intrinsic functions of levels 13 to 15 | manual-researcher | medium | ready-to-merge | 100% |  |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
 | [T0007](tasks/T0007-java-plsql-blocks.md) | Java: run the PL/SQL interpreter blocks (last NOT_YET of item 39) | java-engineer | medium | planned | 0% |  |
 | [T0018](tasks/T0018-diagrams-other-dialects.md) | Syntax diagrams as specs: IBM, Fujitsu, Hitachi, RM | grammar-engineer | medium | planned | 0% |  |
@@ -473,14 +474,14 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0115](tasks/done/T0115-mq-mock.md) | MQ step 2: [mq] mode \"mock\": MQI calls answered by the description | runtime-engineer | medium | dropped | 0% | T0114 |
 | [T0116](tasks/done/T0116-mq-real-queue-manager-plan.md) | MQ: licence of IBM MQ Advanced for Developers in a container on EC2, and the setup plan (mode \"ibm-mq\") | manual-researcher | medium | dropped | 100% | T0130 |
 | [T0135](tasks/done/T0135-procobol-include-format-check.md) | Pro*COBOL — check EXEC SQL INCLUDE file lines against FORMAT/IRECLEN | procobol-engineer | medium | dropped | 100% | T0123, T0163 |
-| [T0010](tasks/T0010-iso-2023-words.md) | ISO 2023: reserved words and marks | manual-researcher | low | running | 0% |  |
-| [T0015](tasks/T0015-other-dialect-versions.md) | Versions of ILE, ACUCOBOL-GT, COBOL2002, NonStop | manual-researcher | low | running | 80% |  |
-| [T0039](tasks/T0039-functions-hitachi-iso.md) | Intrinsic functions of Hitachi COBOL2002 and ISO 2023/1985/2002/2014 | manual-researcher | low | running | 50% |  |
-| [T0011](tasks/T0011-acu-hitachi-reserved.md) | ACUCOBOL-GT and Hitachi reserved words | manual-researcher | low | review | 100% |  |
+| [T0011](tasks/T0011-acu-hitachi-reserved.md) | ACUCOBOL-GT and Hitachi reserved words | manual-researcher | low | ready-to-merge | 100% |  |
+| [T0015](tasks/T0015-other-dialect-versions.md) | Versions of ILE, ACUCOBOL-GT, COBOL2002, NonStop | manual-researcher | low | ready-to-merge | 100% |  |
 | [T0003](tasks/T0003-sql-picture-in-window.md) | Desktop app: try the dynamic-SQL picture in the window | ec2-runner | low | blocked | 0% |  |
 | [T0009](tasks/T0009-netcobol-v13.md) | NetCOBOL V13: reserved words and grammar marks | manual-researcher | low | blocked | 100% |  |
+| [T0010](tasks/T0010-iso-2023-words.md) | ISO 2023: reserved words and marks | manual-researcher | low | blocked | 100% |  |
 | [T0020](tasks/T0020-gc-32bit-layouts.md) | GnuCOBOL record layouts on 32-bit | runtime-engineer | low | blocked | 0% |  |
 | [T0025](tasks/T0025-gui-run-verification.md) | Desktop application: bundle, macOS, options in the window, screens | ec2-runner | low | blocked | 0% |  |
+| [T0039](tasks/T0039-functions-hitachi-iso.md) | Intrinsic functions of Hitachi COBOL2002 and ISO 2023/1985/2002/2014 | manual-researcher | low | blocked | 50% |  |
 | [T0008](tasks/T0008-plsql-lower-priority.md) | PL/SQL interpreter: remaining lower-priority gaps (item 40) | procobol-engineer | low | planned | 58% | T0007 |
 | [T0012](tasks/T0012-gnucobol-unreserved-words.md) | GnuCOBOL: unreserved DISPLAY/ACCEPT words beyond 23 statements | grammar-engineer | low | planned | 0% |  |
 | [T0014](tasks/T0014-rm-versions-marks.md) | RM/COBOL: mark the diagrams by version (7.5 to 11) | grammar-engineer | low | planned | 0% |  |
@@ -529,6 +530,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0474](tasks/T0474-gc-testsuite-data.md) | GnuCOBOL test suite data: the first two open bullets | runtime-engineer | low | planned | 0% | claims: |
 | [T0475](tasks/T0475-plsql-q-quote.md) | PL/SQL interpreter: q'...' quoted literals (now not_yet at plsql parser.rs:1663) | procobol-engineer | low | planned | 0% | claims: |
 | [T0553](tasks/T0553-acu-reserved-words-as-names.md) | ACUCOBOL-GT: reserved and unreserved words as names, from Appendix B | grammar-engineer | low | planned | 0% | T0011 |
+| [T0555](tasks/T0555-versions-iso-followups.md) | Use the T0009/T0015 sources: dialect-versions.md and todo, ISO 1985/2014 function lists, version tests | docs-writer | low | planned | 0% | T0011 T0015 |
 | [T0002](tasks/done/T0002-analyze-format-fragments.md) | analyze: try the programs that tests build with format! | runtime-engineer | low | merged | 100% |  |
 | [T0024](tasks/done/T0024-calls-hitachi-channel.md) | Calls: Hitachi CALL constants research (25.4.5); implementation in T0339, ASSIGN CHANNEL in T0340 | manual-researcher | low | merged | 100% |  |
 | [T0042](tasks/done/T0042-national-other-dialects.md) | National, DBCS and PIC U items for dialects other than IBM/GC/MF | manual-researcher | low | merged | 100% |  |

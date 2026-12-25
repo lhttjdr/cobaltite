@@ -8,8 +8,9 @@ estimate_h: 1
 actual_min: 0
 progress: 0
 state: running
-worktree:
-branch:
+updated: 2026-12-25 18:40
+worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0541-raw-varraw
+branch: t0541-raw-varraw
 depends: T0518
 claims: Java CobolSql block binds
 ---
@@ -19,6 +20,8 @@ claims: Java CobolSql block binds
 From T0518 (tasks/T0518-raw-length-mismatch.md, Open): Java rejects a VARRAW group of length 0 as a block bind, while run executes it. Make Java bind it as run does (cross-check test with RG-LEN 0), or refuse before running. Tests name the page IDs; Rust and Java equal; docs en/zh/ja. Start after T0518 is merged.
 
 ## Time
+
+- 2026-12-25 18:40 → (open) procobol-engineer
 
 ## Log
 

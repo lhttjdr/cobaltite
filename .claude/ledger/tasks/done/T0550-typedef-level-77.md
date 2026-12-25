@@ -7,7 +7,7 @@ size: S
 estimate_h: 0.7
 actual_min: 15
 progress: 100
-state: ready-to-merge
+state: merged
 updated: 2026-12-25 18:20
 worktree: ../koopa-rs-t0550-typedef-77
 branch: t0550-typedef-77
@@ -60,3 +60,5 @@ Committed 6c1eaa3be and 43e7d713c (review: a level-77 TYPEDEF stays elementary; 
 - 2026-12-25 18:14 pm: review must-fix (77 with subordinates becomes a group type). Sent back.
 - 2026-12-25 18:21 pm: 43e7d713c verified; author disputes the must-fix (77 popped for any later 02-49, build.rs:1113) with pinning tests; re-review sent.
 - 2026-12-25 18:22 pm: re-review PASS (must-fix withdrawn); ready-to-merge (43e7d713c, includes T0505/T0536 base).
+- 2026-12-25 18:56 pm: in batch 268 (merge-tester).
+- 2026-12-25 19:11 pm: merged in batch 268 (main 9aeef6825).

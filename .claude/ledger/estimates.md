@@ -554,3 +554,14 @@ Retro: T0485 needed three review rounds (level 18 includes product 2.2U2: the br
 | T0538 | 2 | 29 | 0.24 | |
 
 Retro: the batch was deferred once (17:17) because 8 tips sat on a pre-266 main and the registry conflicts needed about 20 minutes of resolving, more than the time left in the round. Change: start a batch of registry-touching tips early in a round, never in its last 45 minutes. The median factor of the last 10 is about 0.24; review returns push it toward 0.5–0.7. The median |factor − 1| is about 0.76: estimates are still about 4× too high, so the raw guesses should be cut further (factor 0.25 for S/M Pro*COBOL and MF tasks).
+
+### Batch 268 (2026-12-25 19:25, main 9aeef6825)
+
+| Task | Est h | Actual min | Factor | Note |
+| --- | --- | --- | --- | --- |
+| T0530 | 3 | 50 | 0.28 | one review return |
+| T0550 | 0.7 | 15 | 0.36 | review must-fix withdrawn |
+| T0011 | – | 4 | – | research, one docs return |
+| T0015 | – | 20 | – | research, third-party copy dropped on review |
+
+Retro: research branches each needed one return for reference hygiene (missing table links, third-party copy); briefs for research now state "owner-published only, link every saved file from the table it supports". Merge took 665 s, unchanged.

@@ -7,9 +7,9 @@ size: M
 estimate_h: 1.5
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0548-keywords-by-rule
+branch: t0548-keywords-by-rule
 depends: T0530 T0505 T0536
 claims: crates/cobaltite-core/src/grammar.rs (keywords in scope), crates/cobaltite-grammars/kg/Cobol.kg (ACU DISPLAY format 4, SCREEN phrases, CLASS-CONTROL marking)
 ---
@@ -44,3 +44,4 @@ Estimate: raw 4 h × factor about 0.37 ≈ 1.5 h.
 ## Notes for others
 - 2026-12-25 17:35 pm: T0505/T0536 ready-to-merge; still waits for T0530 and the batch.
 - 2026-12-25 18:15 pm: note from T0530 review: move the reach_furthest doc line back (parse.rs:2300, now on seen_from_here).
+- 2026-12-25 19:12 pm: dispatched from main 9aeef6825 (T0530 merged). T0540 claims the EXEC SQL part of kg; keep to the ACU/SCREEN/CLASS-CONTROL rules.

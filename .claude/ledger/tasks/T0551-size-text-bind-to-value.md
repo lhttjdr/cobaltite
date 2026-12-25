@@ -35,3 +35,4 @@ Raw estimate 3.5 h × factor 0.33 ≈ 1.2 h.
 
 ## Notes for others
 - 2026-12-25 17:45 pm: created from the T0533 review (reviewer follow-up idea; valid code refused, so high).
+- 2026-12-25 18:51 pm: note from T0533: fits does not check IN binds of PIC N (national) values; cover national binds too.

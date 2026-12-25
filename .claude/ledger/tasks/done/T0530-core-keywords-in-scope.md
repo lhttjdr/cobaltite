@@ -7,7 +7,7 @@ size: M
 estimate_h: 3
 actual_min: 50
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0530-core-keywords
 branch: t0530-core-keywords
 depends: T0485
@@ -79,3 +79,5 @@ Not run: Java NIST/compiled (batch only).
 - 2026-12-25 17:45 pm: fix written, untested (box down 17:44). Next round: also check the new test fails without the fix.
 - 2026-12-25 18:14 pm: 1f8b6e779 verified; re-review sent.
 - 2026-12-25 18:15 pm: re-review PASS; ready-to-merge (1f8b6e779). Nit for T0548: reach_furthest doc line moved onto seen_from_here (parse.rs:2300).
+- 2026-12-25 18:56 pm: in batch 268 (merge-tester).
+- 2026-12-25 19:11 pm: merged in batch 268 (main 9aeef6825).

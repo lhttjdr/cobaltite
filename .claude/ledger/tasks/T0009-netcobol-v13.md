@@ -6,7 +6,7 @@ state: blocked
 priority: low
 size:
 estimate_h:
-actual_min: 9
+actual_min: 11
 progress: 100
 started: 2026-12-25 18:14
 finished:
@@ -16,8 +16,8 @@ depends: []
 claims:
   - docs/evidence.md
 evidence: []
-commits: [03837f87e]
-updated: 2026-12-25 18:33
+commits: [03837f87e, f13890a5f]
+updated: 2026-12-25 18:52
 ---
 
 ## Brief
@@ -27,6 +27,7 @@ todo.md "Versions of dialects" 1. Search again (other mirrors, release notes); t
 
 ## Time
 - 2026-12-25 18:14 → 18:33 manual-researcher-r0009 (9 min)
+- 2026-12-25 18:52 → 18:52 manual-researcher-r0009 (2 min)
 
 ## Log
 
@@ -34,6 +35,7 @@ todo.md "Versions of dialects" 1. Search again (other mirrors, release notes); t
 - 2026-12-25 18:20 manual-researcher-r0009: Yahoo! JAPAN (~22 NetCOBOL queries), Bing/Google/DDG tried (junk/captchas); probes of resources.global.fujitsu b1wd-3439..3444, 3680..3730, j2ul-2295..2325.
 - 2026-12-25 18:25 manual-researcher-r0009: found J2UL-S566-01Z0 3.1 (V13 manuals incl. "COBOL 文法書 (cobrxl.pdf)" only as PDFs on the product CD-ROM); newest online 文法書 is V12.2 B1WD-3442-06Z0 (May 2020); V13 release info table 1.2 lists no language item.
 - 2026-12-25 18:31 manual-researcher-r0009: commit 03837f87e (evidence en/zh/ja section netcobol-acu-hitachi-t0009, reference README rows, SHA256SUMS); progress 100 (all search steps of the brief done; source not obtainable).
+- 2026-12-25 18:52 manual-researcher-r0009: review fix: FUJITSU 12/13 rows of docs/{,zh/,ja/}dialects/compatibility/README.md now link B1WD-3442-06Z0 and J2UL-S566-01Z0 (no rating change); commit f13890a5f.
 
 ## Result
 

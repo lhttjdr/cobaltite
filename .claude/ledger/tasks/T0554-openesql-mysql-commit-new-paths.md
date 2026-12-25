@@ -8,8 +8,8 @@ estimate_h: 0.5
 actual_min: 0
 progress: 0
 state: running
-worktree:
-branch:
+worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0539-openesql-cursors
+branch: t0539-openesql-cursors
 depends:
 claims: crates/cobaltite-description OpenESQL ODBC paths (to_odbc.rs, odbc.rs), Java equivalent
 ---
