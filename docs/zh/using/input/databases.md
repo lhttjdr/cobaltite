@@ -47,7 +47,7 @@ plsql = "database"                    # "database"、"interpreter" 或 "mock"
   - 测试：apps/cobaltite-cli/tests/oracle/datetime.cbl。
 - 每个连接是一个独立的会话，有自己的事务和 NLS 设置：默认连接，以及每个运行时上下文中每个 `AT` 名字的连接（G 3-3 至 3-6、12-7）。
   - `AT name CONNECT ...`、`CONNECT ... AT name USING ...` 和 `AT :host` 连接并使用该名字的连接（3-3 至 3-5、E-12；19c，E.9 CONNECT，GUID-8E024106）；`AT` 的宿主变量给出名字，不是绑定变量。只有 `CONNECT ... AT` 时不建立默认连接（T0558）。
-  - `AT a CONNECT ... AT b ...` 在 CONNECT 前后都有 AT，程序运行前即被拒绝：AT 只能在其中一处（19c，E.9 CONNECT，GUID-8E024106；3-4）。
+  - `AT a CONNECT ... AT b ...` 在 CONNECT 前面和内部都有 AT，程序运行前即被拒绝：AT 只能在其中一处（19c，E.9 CONNECT，GUID-8E024106；3-4）。
   - `OPEN`、`FETCH` 和 `CLOSE` 在其游标的 `DECLARE` 所在的连接上执行（3-5）。
   - `COMMIT`、`ROLLBACK` 和 `RELEASE` 结束自己连接的事务；`RELEASE` 只结束那个连接。
   - 在不存在或已结束的连接上执行的语句得到 ORA-01012 “not logged on”，与第一个 `CONNECT` 之前的语句相同。
