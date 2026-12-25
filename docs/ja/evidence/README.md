@@ -934,3 +934,31 @@ NCHAR や DBCS の項目・定数に対して LENGTH が何を返すかを明言
   - Yahoo! JAPAN：`"lixmlrpl"`、`"lixmldef.cpy"`、`"lixmlall" github`、`"lixmlrpl" ACUCOBOL`、`"==XML INITIALIZE=="`、`"XML EXPORT FILE" CALL xmlif`、`"lixmlall.cpy" REPLACE`、`"lixmlrpl.cpy" 内容`、`"lixmltrm.cpy"`、`"lixmldsp.cpy"`、`"XML-data-group" "XML-Status" PIC`。amc と docs.rocketsoftware.com のマニュアルページだけで、コピーファイルの写しはない。
   - Bing：`"lixmlrpl.cpy"` と `"lixmlall.cpy" REPLACE`（en-US）：無関係な結果。
   - Google（"unusual traffic"）と DuckDuckGo（画像による確認）は CAPTCHA を出した。回避はしていない。
+
+## Micro Focus 2.1 から 2.3：レベル 16 から 18 のファイル名マッピング（T0495、2026-12-25）
+
+レベル 16 から 18（Enterprise Developer、Visual COBOL、COBOL Server 2.1 から 2.3 Update 2）は、Server Express 4.0 SP2 や 3.0 から 11.0 と同じく、名前の要素ごとに `dd_` でマッピングします。パス リストは UNIX でも `;` 区切りで、`:` を使うのは COBOL 3.2 だけです。`DD_` は Windows の環境変数一覧にしか出てこないため、UNIX で `dd_` の次に `DD_` を探すことは、レベル 19 から 24 と同じく Server Express 4.0 SP2 の mgfile だけが根拠です。Windows では、2.1 から 5.0 は構成ファイルを `COBCONFIG` ではなく `COBCONFIG_` から読みます。
+
+マニュアルの記述（すべて `reference/micro-focus/`。結論と必要な変更はタスク T0495）：
+
+- Visual COBOL 2.3 Update 2 の ファイル名マッピング、BKFHFHNAMEU002：手順は 3.0 から 11.0 と同じで、Windows と UNIX の表が 1 つずつあります。`dd_` だけです。
+- 2.1、2.2、2.2 Update 1 と 2、2.3、2.3 Update 1 の 1 ページの ファイル名（`BKFHFHNAME`）：同じ手順で、Windows だけです。
+- 2.3 Update 2 の 複数パス、BKFHFHNAMES009：「UNIX： dd_dir=/a/b;/c/d;」と、OPEN INPUT、I-O、EXTEND、OUTPUT と SEARCHONCREATE（HRFLRHEXFH29、デフォルト OFF）の注。Server Express 1.0、2.0、2.2、4.0 SP1 と SP2、5.0、5.1 WrapPack 2 の fhname と 11.0 の BKFHFHNAMES009 でも UNIX は `;` です。
+- 2.1 から 2.3 Update 2 の 環境変数 (Windows)、HRENRHENVV01：「DD_ ファイル名マッピングを定義する環境変数を識別するために使用されます」。COBDATA は 2.1 から 2.2 Update 2 では「システムで使用するために予約されています」、2.3 からは 11.0 と同じ文（Windows は `;`、UNIX は `:`）。`COBCONFIG_` は 3.0、4.0、5.0 と同じで、6.0 からは `COBCONFIG` です。
+- 2.1 から 2.3 Update 2 の 環境変数 (UNIX)、BKCYCYAENV：COBCONFIG と COBDATA があり、`dd_` も `DD_` もありません。
+- 2.3 Update 2 の 実行時構成、HRRTRHRTCF00 と HRRTRHRTCF01：「COBCONFIG_ (Windows) または COBCONFIG (UNIX)」。デフォルトのパスはありません。
+- 2.3 Update 2 の 外部ファイル名割り当て、BKFHFHNAMES006：最後のハイフンまでの文字はすべて無視され、11.0 と同じです。
+- 2.3 Update 2 の 強制ファイル名マッピングの例、HHFLCHNAME06：`$file1` は `dd_file1`、次に `file1` を探し、最後にファイル `$file1` を開こうとします。
+- 2.3 Update 2 の 相違点のサマリー（GUID-B5925E0B）とその下のページ：Server Express や Net Express とのファイル名マッピングの違いはありません。
+- 2.3 Update 2 の 環境変数：アルファベット順（GUID-F0C24B4E）：COBDATA は「各項目はセミコロンで区切られます」で、プラットフォームを分けていません。同じ版の HRENRHENVV01 はプラットフォームごとに書いており、Server Express 4.0 SP2 の cyaenv も同じです（`COBDATA=pathname[:pathname]...`）。
+
+検索して見つからなかったもの（2026-12-25）：
+
+- curl で amc.rocketsoftware.co.jp：`support/manuals.asp`。ED21、ED22、ED22U1、ED22U2、ED23、ED23U1、VC23U2 の目次 `tocViewVC.html` と ED23U2 の `tocView.html` をたどり、ファイル名、マッピング、環境変数、COBDATA、COBCONFIG、SEARCHONCREATE、`dd_`、移行、アップグレードを探しました。`DD_` を書いたページはほかにありません。VC23U2 には `mf-toc.html` がなく（404）、HRENRHENVV02、03 もありません。ED23 の `html2/BKCYCYAENV.html` は 404 です。
+- microfocus.com/documentation：どの URL も OpenText へリダイレクト（301）されます。
+- Wayback Machine（CDX）：`microfocus.com/documentation/visual-cobol/VC23*` には 184 件のキャプチャがありますが、英語のファイル名マッピングのページはありません。ヘルプ ファイル `VC_23u2HF9_for_Eclipse_for_UNIX.chm`、`VC_23u1HF3_…`、`VC_23_HF4_…` はどれも途中で切れており（22.6 MB のうち約 5 MB、Common Crawl）、開けません。`enterprise-developer/ed23*`：キャプチャなし。`supportline.microfocus.com/*` と `microfocus.com/documentation/*` のフィルター付き検索は「Temporarily Offline」でした。
+- WebSearch：`"Visual COBOL 2.3" "Filename Mapping" dd_ environment variable "Multiple Paths"`。結果は VC 3.0 から 10.0 のページ（microfocus.com、現在はリダイレクト）で、同じ文です。
+- ブラウザー（Playwright MCP、headless Chromium）：
+  - Yahoo! JAPAN：`"dd_" ファイル名マッピング "複数パス" COBOL UNIX` は既読の amc のページ（SE40 fhname、ED22 BKFHFHNAME、ED90 と VC23U2 VS2015 の BKFHFHNAMEU002）だけでした。`"DD_" "dd_" "Server Express" OR "Visual COBOL" filename mapping environment variable` は SE50 の cyconf と cyaenv、docs.rocketsoftware.com の ED 9.0 Filename Mapping、VC 5.0 HRENRHENVV01、VC23U2 HODD00COMP（Net Express との共存：`COBCONFIG` または `COBCONFIG_`）、Rocket フォーラムのスレッド「dd_ variable」（2016、設定場所の話で、大文字小文字には触れていません）でした。
+  - Bing（`"DD_" "dd_" filename mapping "Visual COBOL" UNIX "multiple paths"`）：無関係な結果（中国市場）。
+  - DuckDuckGo：画像認証で、通していません。Google：試していません（キャプチャ、T0435）。

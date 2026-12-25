@@ -934,3 +934,31 @@ Searched without the text of `lixmlrpl.cpy` (2026-12-25):
   - Yahoo! JAPAN: `"lixmlrpl"`, `"lixmldef.cpy"`, `"lixmlall" github`, `"lixmlrpl" ACUCOBOL`, `"==XML INITIALIZE=="`, `"XML EXPORT FILE" CALL xmlif`, `"lixmlall.cpy" REPLACE`, `"lixmlrpl.cpy" 内容`, `"lixmltrm.cpy"`, `"lixmldsp.cpy"`, `"XML-data-group" "XML-Status" PIC`. Only manual pages of amc and docs.rocketsoftware.com; no copy of the copybooks.
   - Bing: `"lixmlrpl.cpy"` and `"lixmlall.cpy" REPLACE` (en-US): unrelated results.
   - Google ("unusual traffic") and DuckDuckGo (image challenge) showed captchas; not passed.
+
+## Micro Focus 2.1 to 2.3: filename mapping of levels 16 to 18 (T0495, 2026-12-25)
+
+Levels 16 to 18 (Enterprise Developer, Visual COBOL and COBOL Server 2.1 to 2.3 Update 2) map every element of the name, by `dd_`, as Server Express 4.0 SP2 and 3.0 to 11.0 do. Their path lists are apart by `;` on UNIX too; only COBOL 3.2 uses `:`. The pages name `DD_` only in the list of Windows environment variables, so `DD_` after `dd_` on UNIX still rests on mgfile of Server Express 4.0 SP2, as for levels 19 to 24. On Windows, 2.1 to 5.0 read the configuration file from `COBCONFIG_`, not `COBCONFIG`.
+
+What the pages say (all in `reference/micro-focus/`; the conclusions and the changes are in the task T0495):
+
+- ファイル名マッピング, BKFHFHNAMEU002 of Visual COBOL 2.3 Update 2: the steps of 3.0 to 11.0, with a table for Windows and one for UNIX; only `dd_`.
+- The one page ファイル名, `BKFHFHNAME`, of 2.1, 2.2, 2.2 Update 1 and 2, 2.3 and 2.3 Update 1: the same steps, for Windows only.
+- 複数パス, BKFHFHNAMES009 of 2.3 Update 2: "UNIX： dd_dir=/a/b;/c/d;", with the notes on OPEN INPUT, I-O, EXTEND and OUTPUT and on SEARCHONCREATE (HRFLRHEXFH29, default OFF). The same `;` on UNIX in fhname of Server Express 1.0, 2.0, 2.2, 4.0 SP1 and SP2, 5.0 and 5.1 WrapPack 2, and in BKFHFHNAMES009 of 11.0.
+- 環境変数 (Windows), HRENRHENVV01 of 2.1 to 2.3 Update 2: "DD_ ファイル名マッピングを定義する環境変数を識別するために使用されます". COBDATA "システムで使用するために予約されています" in 2.1 to 2.2 Update 2; from 2.3 on, the text of 11.0 (`;` on Windows, `:` on UNIX). `COBCONFIG_`, as in 3.0, 4.0 and 5.0; `COBCONFIG` from 6.0.
+- 環境変数 (UNIX), BKCYCYAENV of 2.1 to 2.3 Update 2: COBCONFIG and COBDATA, no `dd_` or `DD_`.
+- 実行時構成, HRRTRHRTCF00 and HRRTRHRTCF01 of 2.3 Update 2: "COBCONFIG_ (Windows) または COBCONFIG (UNIX)". No default path.
+- 外部ファイル名割り当て, BKFHFHNAMES006 of 2.3 Update 2: everything up to the last hyphen is ignored, as in 11.0.
+- 強制ファイル名マッピングの例, HHFLCHNAME06 of 2.3 Update 2: `$file1`, then `dd_file1`, then `file1`, then the file `$file1`.
+- 相違点のサマリー, GUID-B5925E0B of 2.3 Update 2, and the pages under it: no change of filename mapping from Server Express or Net Express.
+- 環境変数：アルファベット順, GUID-F0C24B4E of 2.3 Update 2: COBDATA "各項目はセミコロンで区切られます", naming no platform. HRENRHENVV01 of the same version names one per platform, and so does cyaenv of Server Express 4.0 SP2 (`COBDATA=pathname[:pathname]...`).
+
+Searched without result (2026-12-25):
+
+- amc.rocketsoftware.co.jp with curl: `support/manuals.asp`; the TOCs `tocViewVC.html` of ED21, ED22, ED22U1, ED22U2, ED23, ED23U1 and VC23U2 and `tocView.html` of ED23U2, walked for ファイル名, マッピング, 環境変数, COBDATA, COBCONFIG, SEARCHONCREATE, `dd_`, 移行 and アップグレード. No other page names `DD_`. VC23U2 has no `mf-toc.html` (404), nor HRENRHENVV02 or 03; ED23 `html2/BKCYCYAENV.html` is 404.
+- microfocus.com/documentation: every URL redirects (301), to OpenText.
+- Wayback Machine (CDX): `microfocus.com/documentation/visual-cobol/VC23*` has 184 captures, none of a filename mapping page in English. The help files `VC_23u2HF9_for_Eclipse_for_UNIX.chm`, `VC_23u1HF3_…` and `VC_23_HF4_…` are each cut off (about 5 MB of 22.6 MB; Common Crawl) and cannot be opened. `enterprise-developer/ed23*`: no capture. Queries over `supportline.microfocus.com/*` and `microfocus.com/documentation/*` with a filter answered "Temporarily Offline".
+- WebSearch: `"Visual COBOL 2.3" "Filename Mapping" dd_ environment variable "Multiple Paths"`. Hits were pages of VC 3.0 to 10.0 (microfocus.com, now redirected), with the same text.
+- Browser (Playwright MCP, headless Chromium):
+  - Yahoo! JAPAN: `"dd_" ファイル名マッピング "複数パス" COBOL UNIX` gave amc pages already read (SE40 fhname, ED22 BKFHFHNAME, ED90 and VC23U2 VS2015 BKFHFHNAMEU002). `"DD_" "dd_" "Server Express" OR "Visual COBOL" filename mapping environment variable` gave SE50 cyconf and cyaenv, docs.rocketsoftware.com Filename Mapping of ED 9.0, VC 5.0 HRENRHENVV01, VC23U2 HODD00COMP (Net Express coexistence: `COBCONFIG` or `COBCONFIG_`), and the Rocket forum thread "dd_ variable" (2016, on where to set it, nothing on case).
+  - Bing (`"DD_" "dd_" filename mapping "Visual COBOL" UNIX "multiple paths"`): unrelated results (Chinese market).
+  - DuckDuckGo: image challenge, not passed. Google: not tried (captcha, T0435).

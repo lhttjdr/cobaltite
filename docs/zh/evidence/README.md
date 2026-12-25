@@ -934,3 +934,31 @@ N 为数字项、Z 为字母数字项时，`IF (N) = Z` 和 `EVALUATE (N) WHEN Z
   - Yahoo! JAPAN：`"lixmlrpl"`、`"lixmldef.cpy"`、`"lixmlall" github`、`"lixmlrpl" ACUCOBOL`、`"==XML INITIALIZE=="`、`"XML EXPORT FILE" CALL xmlif`、`"lixmlall.cpy" REPLACE`、`"lixmlrpl.cpy" 内容`、`"lixmltrm.cpy"`、`"lixmldsp.cpy"`、`"XML-data-group" "XML-Status" PIC`。只有 amc 与 docs.rocketsoftware.com 的手册页，没有复制文件的副本。
   - Bing：`"lixmlrpl.cpy"` 与 `"lixmlall.cpy" REPLACE`（en-US）：结果与查询无关。
   - Google（"unusual traffic"）与 DuckDuckGo（图片验证）出验证码；未绕过。
+
+## Micro Focus 2.1 至 2.3：级别 16 至 18 的文件名映射（T0495，2026-12-25）
+
+级别 16 至 18（Enterprise Developer、Visual COBOL 和 COBOL Server 2.1 至 2.3 Update 2）与 Server Express 4.0 SP2 及 3.0 至 11.0 一样，按 `dd_` 映射名称的每个元素。路径列表在 UNIX 上也以 `;` 分隔，只有 COBOL 3.2 用 `:`。手册只在 Windows 环境变量列表中提到 `DD_`，所以 UNIX 上在 `dd_` 之后查 `DD_` 仍只依据 Server Express 4.0 SP2 的 mgfile，与级别 19 至 24 相同。在 Windows 上，2.1 至 5.0 从 `COBCONFIG_` 而不是 `COBCONFIG` 读取配置文件。
+
+手册所写（都在 `reference/micro-focus/`；结论和需要的修改在任务 T0495 中）：
+
+- Visual COBOL 2.3 Update 2 的 ファイル名マッピング，BKFHFHNAMEU002：步骤与 3.0 至 11.0 相同，Windows 和 UNIX 各有一张表；只有 `dd_`。
+- 2.1、2.2、2.2 Update 1 和 2、2.3、2.3 Update 1 的单页 ファイル名（`BKFHFHNAME`）：步骤相同，只写 Windows。
+- 2.3 Update 2 的 複数パス，BKFHFHNAMES009：“UNIX： dd_dir=/a/b;/c/d;”，并有关于 OPEN INPUT、I-O、EXTEND、OUTPUT 和 SEARCHONCREATE（HRFLRHEXFH29，默认 OFF）的注释。Server Express 1.0、2.0、2.2、4.0 SP1 和 SP2、5.0、5.1 WrapPack 2 的 fhname 以及 11.0 的 BKFHFHNAMES009 在 UNIX 上也是 `;`。
+- 2.1 至 2.3 Update 2 的 環境変数 (Windows)，HRENRHENVV01：“DD_ ファイル名マッピングを定義する環境変数を識別するために使用されます”。COBDATA 在 2.1 至 2.2 Update 2 中是“システムで使用するために予約されています”，从 2.3 起是 11.0 的文字（Windows 用 `;`，UNIX 用 `:`）。`COBCONFIG_` 与 3.0、4.0、5.0 相同；从 6.0 起为 `COBCONFIG`。
+- 2.1 至 2.3 Update 2 的 環境変数 (UNIX)，BKCYCYAENV：有 COBCONFIG 和 COBDATA，没有 `dd_` 或 `DD_`。
+- 2.3 Update 2 的 実行時構成，HRRTRHRTCF00 和 HRRTRHRTCF01：“COBCONFIG_ (Windows) または COBCONFIG (UNIX)”。没有默认路径。
+- 2.3 Update 2 的 外部ファイル名割り当て，BKFHFHNAMES006：最后一个连字符及其之前的字符都被忽略，与 11.0 相同。
+- 2.3 Update 2 的 強制ファイル名マッピングの例，HHFLCHNAME06：`$file1` 先查 `dd_file1`，再查 `file1`，最后打开文件 `$file1`。
+- 2.3 Update 2 的 相違点のサマリー（GUID-B5925E0B）及其下各页：没有与 Server Express 或 Net Express 不同的文件名映射。
+- 2.3 Update 2 的 環境変数：アルファベット順（GUID-F0C24B4E）：COBDATA“各項目はセミコロンで区切られます”，不分平台。同一版本的 HRENRHENVV01 按平台分别写，Server Express 4.0 SP2 的 cyaenv 也是（`COBDATA=pathname[:pathname]...`）。
+
+检索无果（2026-12-25）：
+
+- 用 curl 访问 amc.rocketsoftware.co.jp：`support/manuals.asp`；逐项查看 ED21、ED22、ED22U1、ED22U2、ED23、ED23U1、VC23U2 的目录 `tocViewVC.html` 和 ED23U2 的 `tocView.html`，查找 ファイル名、マッピング、環境変数、COBDATA、COBCONFIG、SEARCHONCREATE、`dd_`、移行、アップグレード。没有其他页面提到 `DD_`。VC23U2 没有 `mf-toc.html`（404），也没有 HRENRHENVV02、03；ED23 的 `html2/BKCYCYAENV.html` 是 404。
+- microfocus.com/documentation：所有 URL 都重定向（301）到 OpenText。
+- Wayback Machine（CDX）：`microfocus.com/documentation/visual-cobol/VC23*` 有 184 个快照，没有英文的文件名映射页。帮助文件 `VC_23u2HF9_for_Eclipse_for_UNIX.chm`、`VC_23u1HF3_…`、`VC_23_HF4_…` 都被截断（22.6 MB 中约 5 MB，来自 Common Crawl），无法打开。`enterprise-developer/ed23*`：没有快照。对 `supportline.microfocus.com/*` 和 `microfocus.com/documentation/*` 的带过滤查询返回“Temporarily Offline”。
+- WebSearch：`"Visual COBOL 2.3" "Filename Mapping" dd_ environment variable "Multiple Paths"`。结果是 VC 3.0 至 10.0 的页面（microfocus.com，现已重定向），文字相同。
+- 浏览器（Playwright MCP，headless Chromium）：
+  - Yahoo! JAPAN：`"dd_" ファイル名マッピング "複数パス" COBOL UNIX` 只得到已读过的 amc 页面（SE40 fhname、ED22 BKFHFHNAME、ED90 和 VC23U2 VS2015 的 BKFHFHNAMEU002）。`"DD_" "dd_" "Server Express" OR "Visual COBOL" filename mapping environment variable` 得到 SE50 cyconf 和 cyaenv、docs.rocketsoftware.com 上 ED 9.0 的 Filename Mapping、VC 5.0 HRENRHENVV01、VC23U2 HODD00COMP（与 Net Express 共存：`COBCONFIG` 或 `COBCONFIG_`），以及 Rocket 论坛帖子“dd_ variable”（2016，讲在哪里设置，没有谈大小写）。
+  - Bing（`"DD_" "dd_" filename mapping "Visual COBOL" UNIX "multiple paths"`）：结果无关（中国市场）。
+  - DuckDuckGo：图片验证，未通过。Google：未尝试（验证码，T0435）。
