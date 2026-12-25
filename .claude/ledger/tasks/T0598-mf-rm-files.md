@@ -1,0 +1,29 @@
+---
+id: T0598
+title: "RM file handling under DIALECT"RM" (R5)"
+owner: runtime-engineer
+priority: high
+size: L
+estimate_h: 6
+actual_min: 0
+progress: 0
+state: planned
+worktree:
+branch:
+depends: T0594
+claims:
+---
+
+## Brief
+
+RM status codes (BKCGCGRMSCS003), LOCK MODE AUTOMATIC/RETRYLOCK, RECORD DELIMITER, CODE-SET in SELECT, NO REWIND; RM file formats are not described: refuse FILETYPE"21". Split before dispatch. Evidence and the proposed split are in tasks/T0592-mf-dialect-rm-bs2000.md (Result) and docs/evidence/micro-focus.md#mf-dialect-rm-bs2000. Tests name the page IDs; docs in en/zh/ja; compatibility table.
+
+## Time
+
+## Log
+
+- 2026-12-26 pm: created from T0592's split.
+
+## Result
+
+## Notes for others

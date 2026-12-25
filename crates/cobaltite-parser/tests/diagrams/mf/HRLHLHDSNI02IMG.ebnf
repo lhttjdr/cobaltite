@@ -19,7 +19,7 @@ template: PROCEDURE DIVISION.
 template: PN1.
 template: {}.
 template: STOP RUN.
-known: SORT DN2 USING DN3 | refused | no level takes it; DIALECT"BS2000" is refused, as the directive BS2000 which it sets is (HRCDRHCDIR1K; the todo item of DIALECT with another value than MF and ANS85)
+known: SORT DN2 USING DN3 | refused | no level takes it; DIALECT"BS2000" is refused, as the directive BS2000 which it sets is (HRCDRHCDIR1K; docs/dialects/compatibility-notes/diagrams.md)
 ---
 SORT data-name-2 [ [ ON ] { ASCENDING | DESCENDING } [ KEY ] [ data-name-1 ] ] ...
   [ [ WITH ] DUPLICATES [ IN ] [ ORDER ] ]

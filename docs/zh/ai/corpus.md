@@ -75,7 +75,7 @@ GnuCOBOL 的规则也在其测试套件中的程序上试验（GnuCOBOL 3.2 源�
 
     cargo run -p cobaltite-semantics --example compare_cobc -- --names <folder>/*.at
 
-这些程序带有它们在测试套件中的选项和拷贝簿。在这些选项中，我们的检查把 `-std=ibm` 当作 `--rules GC,GC+IBM`，`-std=mf` 当作 `GC,GC+MF`，`-fintrinsics` 当作规则 `names.intrinsics`，`-fhp-octal-literals` 当作 `types.hp-octal-literals`，`-freserved-words` 当作 `names.reserved-words`，`-fregister` 当作 `names.registers`，`-freserved` 和 `-fnot-reserved` 当作 `[names.words]`。在 cobc 能编译的 1255 个程序中，有 16 个报告了问题（参见 [todo.md](../../todo.md#data-of-gnucobols-test-suite)）。C 的 `long` 的大小取决于运行 cobc 的计算机：`GC-LP64`，在 Windows 上为 `GC-LLP64`。
+这些程序带有它们在测试套件中的选项和拷贝簿。在这些选项中，我们的检查把 `-std=ibm` 当作 `--rules GC,GC+IBM`，`-std=mf` 当作 `GC,GC+MF`，`-fintrinsics` 当作规则 `names.intrinsics`，`-fhp-octal-literals` 当作 `types.hp-octal-literals`，`-freserved-words` 当作 `names.reserved-words`，`-fregister` 当作 `names.registers`，`-freserved` 和 `-fnot-reserved` 当作 `[names.words]`。在 cobc 能编译的 1255 个程序中，有 16 个报告了问题（剩下的是 T0474 和 T0022）。C 的 `long` 的大小取决于运行 cobc 的计算机：`GC-LP64`，在 Windows 上为 `GC-LLP64`。
 
 ## 实际项目中的程序（2026-12-19）
 

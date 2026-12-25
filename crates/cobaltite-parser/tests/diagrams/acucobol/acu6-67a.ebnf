@@ -10,16 +10,16 @@ name: screen-loc | SL1
 name: timeout | 100
 name: thread-1 | TH1
 note: FROM and AT before LINE and COLUMN, NUMBER, BEFORE, ALLOWING, the THREAD of thread-1 and ON are not underlined. AT screen-loc excludes LINE and COLUMN (syntax rule 20, p. 6-73), so it is a choice within the list. The bracketed UNTIL and exception phrases are written after the list in the drawn order. screen-name is a screen entry (syntax rule 2), SN1 of the Screen Section; screen-loc has 4 digits (syntax rule 3).
-known: ACCEPT SN1 FROM LINE 5 | ACU accepted | the grammar lacks it: FROM before LINE / COLUMN in ACCEPT format 2 (p. 6-67, format 2); docs/todo.md
-known: ACCEPT SN1 FROM COLUMN 5 | ACU accepted | the grammar lacks it: FROM before LINE / COLUMN in ACCEPT format 2 (p. 6-67, format 2); docs/todo.md
-known: ACCEPT SN1 MESSAGES FROM TH1 | ACU accepted | the grammar lacks it: ALLOWING MESSAGES phrase in ACCEPT format 2 (p. 6-67, format 2); docs/todo.md
-known: ACCEPT SN1 ALLOWING MESSAGES FROM TH1 | ACU accepted | the grammar lacks it: ALLOWING MESSAGES phrase in ACCEPT format 2 (p. 6-67, format 2); docs/todo.md
-known: ACCEPT SN1 MESSAGES FROM THREAD TH1 | ACU accepted | the grammar lacks it: ALLOWING MESSAGES phrase in ACCEPT format 2 (p. 6-67, format 2); docs/todo.md
-known: ACCEPT SN1 MESSAGES FROM LAST THREAD | ACU accepted | the grammar lacks it: ALLOWING MESSAGES phrase in ACCEPT format 2 (p. 6-67, format 2); docs/todo.md
-known: ACCEPT SN1 MESSAGES FROM ANY THREAD | ACU accepted | the grammar lacks it: ALLOWING MESSAGES phrase in ACCEPT format 2 (p. 6-67, format 2); docs/todo.md
-known: ACCEPT SN1 AT SL1 TIME 100 MESSAGES FROM TH1 | ACU accepted | the grammar lacks it: ALLOWING MESSAGES phrase in ACCEPT format 2 (p. 6-67, format 2); docs/todo.md
-known: ACCEPT SN1 MESSAGES FROM TH1 TIME 100 AT SL1 | ACU accepted | the grammar lacks it: ALLOWING MESSAGES phrase in ACCEPT format 2 (p. 6-67, format 2); docs/todo.md
-known: ACCEPT SN1 UNTIL ID1 = 1 | ACU accepted | the grammar lacks it: UNTIL condition-1 of ACCEPT screen-name (p. 6-67, format 2); docs/todo.md
+known: ACCEPT SN1 FROM LINE 5 | ACU accepted | the grammar lacks it: FROM before LINE / COLUMN in ACCEPT format 2 (p. 6-67, format 2); T0019
+known: ACCEPT SN1 FROM COLUMN 5 | ACU accepted | the grammar lacks it: FROM before LINE / COLUMN in ACCEPT format 2 (p. 6-67, format 2); T0019
+known: ACCEPT SN1 MESSAGES FROM TH1 | ACU accepted | the grammar lacks it: ALLOWING MESSAGES phrase in ACCEPT format 2 (p. 6-67, format 2); T0019
+known: ACCEPT SN1 ALLOWING MESSAGES FROM TH1 | ACU accepted | the grammar lacks it: ALLOWING MESSAGES phrase in ACCEPT format 2 (p. 6-67, format 2); T0019
+known: ACCEPT SN1 MESSAGES FROM THREAD TH1 | ACU accepted | the grammar lacks it: ALLOWING MESSAGES phrase in ACCEPT format 2 (p. 6-67, format 2); T0019
+known: ACCEPT SN1 MESSAGES FROM LAST THREAD | ACU accepted | the grammar lacks it: ALLOWING MESSAGES phrase in ACCEPT format 2 (p. 6-67, format 2); T0019
+known: ACCEPT SN1 MESSAGES FROM ANY THREAD | ACU accepted | the grammar lacks it: ALLOWING MESSAGES phrase in ACCEPT format 2 (p. 6-67, format 2); T0019
+known: ACCEPT SN1 AT SL1 TIME 100 MESSAGES FROM TH1 | ACU accepted | the grammar lacks it: ALLOWING MESSAGES phrase in ACCEPT format 2 (p. 6-67, format 2); T0019
+known: ACCEPT SN1 MESSAGES FROM TH1 TIME 100 AT SL1 | ACU accepted | the grammar lacks it: ALLOWING MESSAGES phrase in ACCEPT format 2 (p. 6-67, format 2); T0019
+known: ACCEPT SN1 UNTIL ID1 = 1 | ACU accepted | the grammar lacks it: UNTIL condition-1 of ACCEPT screen-name (p. 6-67, format 2); T0019
 ---
 ACCEPT screen-name
 [ {| { AT screen-loc | {| [ FROM | AT ] LINE [ NUMBER ] line-num | [ FROM | AT ] { COLUMN | COL | POSITION | POS } [ NUMBER ] col-num |} }

@@ -401,7 +401,7 @@ which runs all tests gives each suite its own callees.
 
 ## Is reparsing the bottleneck? (2026-12-22)
 
-**No. On programs of real size the parse after an edit is already incremental and is a small part of a cycle; the CFG/DFD graph is the bottleneck, then the semantic model, and in the command-per-process loop the start-up.** A red-green tree is not worth building now. The grammars that `check` and `lint` built twice in each process with `--project` are built once now (2026-12-22, item 2 below). The REACHES of the graph, which grew far faster than the program, were the first thing to fix when this was measured; they are fixed (2026-12-22, item 1 below).
+**No. On programs of real size the parse after an edit is already incremental and is a small part of a cycle; the CFG/DFD graph is the bottleneck, then the semantic model, and in the command-per-process loop the start-up.** A red-green tree is not worth building now; the user decided on 2026-12-22 not to build one for now (T0113). The grammars that `check` and `lint` built twice in each process with `--project` are built once now (2026-12-22, item 2 below). The REACHES of the graph, which grew far faster than the program, were the first thing to fix when this was measured; they are fixed (2026-12-22, item 1 below).
 
 How it was measured:
 

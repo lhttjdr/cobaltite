@@ -312,7 +312,7 @@ The number which differs: `ARITHMETIC"MF"` "evaluates each intermediate result u
 
 ## Micro Focus: the English and managed pictures of Enterprise Developer 2.1 to 2.3
 
-Searched on 2026-12-21 for the strict-mode specs of levels 16 to 18 (docs/todo.md, "Strict mode").
+Searched on 2026-12-21 for the strict-mode specs of levels 16 to 18 (now T0487).
 
 - **The English Language Reference of 2.1** (`reference/micro-focus/enterprise-developer-2.1-en`, the infocenter of documentation.microfocus.com captured in 2013).
   - Its images here with the bytes of 3.0: `HRLHLHCLAN20IMG`, `HRLHLHCLAN24IMG`, `HRLHLHCLAN26IMG`, `HRLHLHPDF308IMG`, `HRLHLHPDF309IMG`, `HRLHLHPDF333IMG`, `HRLHLHPDF509IMG`; with the bytes of 5.0: `HRLHLHPDF212IMG`, `HRLHLHPDF325IMG`, `HRLHLHPDF421IMG`, `HRLHLHPDFX14IMG`, `HRLHLHPDFX16IMG`, `HRLHLHPDFX17IMG`.
@@ -486,7 +486,7 @@ Researched on 2026-12-22 (ledger T0215). The stops of `SOURCETABSTOP` are counte
 - Variable format: the areas of fixed format (OBGYGeKWSP4ZyaeXvNcpBQ of Visual COBOL 12.0).
 - Silent: `cyadir` of Object COBOL 4.1 (directives in `$SET` "must not exceed column 72", nothing on the `$`); SOURCETABSTOP (HRCDRHCDIRCE), which only expands tabs, so a tab before the `$` gives column 9 with the default 8.
 - GnuCOBOL, cobc 3.2 measured with `-std=default` and `-std=mf`: `$SET`, `$IF`/`$ELSE`/`$END` and `$DISPLAY` with the `$` in column 8 or 12, after a tab, and indented in free format are all taken and done (`$SET CONSTANT` in column 12 made `$IF ... DEFINED` hold; `$DISPLAY` printed its text); a `$DISPLAY` after other text on the line is "invalid symbol '$'".
-- Inside a block of `EXEC SQL` an indented `$` line is not refused, whatever the precompiler: for Micro Focus a free-format line without `*`, `/`, `D` or `$` in column 1 is a "normal source line" (qEqyn_rdUHZxTI1S~ofKyA), so it is text of the statement for the SQL preprocessor; cobc 3.2 compiles no `EXEC SQL` (a syntax error, measured; it also calls the `$IF` of PL/SQL there an "invalid IF directive"), so a precompiler of GnuCOBOL takes the block first. Reading indented directives of GC outside such blocks is open (todo.md).
+- Inside a block of `EXEC SQL` an indented `$` line is not refused, whatever the precompiler: for Micro Focus a free-format line without `*`, `/`, `D` or `$` in column 1 is a "normal source line" (qEqyn_rdUHZxTI1S~ofKyA), so it is text of the statement for the SQL preprocessor; cobc 3.2 compiles no `EXEC SQL` (a syntax error, measured; it also calls the `$IF` of PL/SQL there an "invalid IF directive"), so a precompiler of GnuCOBOL takes the block first. Reading indented directives of GC outside such blocks is open (T0457).
 - Found on the way: a `$IF` after a sequence number in columns 1 to 6 did not open a branch, so both branches were compiled; and a tab padded to its stop before a directive left the end of the line to be read again as program text. Both are fixed, tests in `mf_dollar_column`.
 
 <a id="mf-comp5-value-storage"></a>

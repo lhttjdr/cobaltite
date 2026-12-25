@@ -4,7 +4,7 @@
 
 在哪里查找过手册和页面，以及每处的结果。
 
-相关：[compatibility](../dialects/compatibility/README.md) · [compatibility-notes](../dialects/compatibility-notes/README.md) · [todo](../../todo.md) · [文档目录](../README.md#文档目录)
+相关：[compatibility](../dialects/compatibility/README.md) · [compatibility-notes](../dialects/compatibility-notes/README.md) · [文档目录](../README.md#文档目录)
 
 文档中说某个页面或手册找不到时，这个文件保存查找的记录：查过的文件夹、镜像和 URL，它们的回应，以及查找的时间。结论在 [compatibility.md](../dialects/compatibility/README.md) 和 [compatibility-notes.md](../dialects/compatibility-notes/README.md) 中；这里的每一节都由它所属的段落链接过来。
 
@@ -1093,7 +1093,7 @@ COBOL 3.2 有自己的 14 个运行时可调参数，见其 System Reference Vol
 
 ## SQLERRD(1)：Pro\*COBOL 与 Db2 for z/OS（T0473，2026-12-25）
 
-Pro\*COBOL 没有为 `SQLERRD(1)` 规定任何值：从 Oracle Precompilers 1.8 到 Pro\*COBOL 26 的每本手册都说 "This field is reserved for future use"，`SQLERRD(2)`、`(4)`、`(6)` 也一样；`SQLERRD(5)` 存放解析错误偏移。对 Db2 for z/OS，[todo.md](../todo.md) 记下的矛盾在 Db2 12 和 Db2 13 中都存在：SQL Reference 的表说 `SQLERRD(1)` 和 `SQLERRD(2)` 各自包含静态可滚动游标的行数，Application Programming and SQL Guide 说两者合起来是一个双字值，`SQLERRD(1)` 是高位字。
+Pro\*COBOL 没有为 `SQLERRD(1)` 规定任何值：从 Oracle Precompilers 1.8 到 Pro\*COBOL 26 的每本手册都说 "This field is reserved for future use"，`SQLERRD(2)`、`(4)`、`(6)` 也一样；`SQLERRD(5)` 存放解析错误偏移。对 Db2 for z/OS，文档之间的矛盾在 Db2 12 和 Db2 13 中都存在：SQL Reference 的表说 `SQLERRD(1)` 和 `SQLERRD(2)` 各自包含静态可滚动游标的行数，Application Programming and SQL Guide 说两者合起来是一个双字值，`SQLERRD(1)` 是高位字。
 
 找到的内容：
 

@@ -18,7 +18,7 @@ name: dep-item | DEP1
 name: key-name | DN1
 name: value-lit | "A"
 note: the format spans pp. 5-37 and 5-38. FILLER (in brackets), IS, the second IS of PICTURE and USAGE, CHARACTER, TIMES, ON, KEY, BY, LEFT and RIGHT of SYNCHRONIZED (in brackets), RIGHT of JUSTIFIED and WHEN are not underlined. The EXTERNAL-FORM line starts left of the others but is a bracket like them, closed on its own line. The clauses after REDEFINES may be in any order (syntax rule 2); they are written in the drawn order. The level is 01, which EXTERNAL and SPECIAL-NAMES need (syntax rule 3); REDEFINES names DN2, of the same level, just before (pp. 5-42 and 5-43). key-name is the entry itself (syntax rule 6 of OCCURS, p. 5-77); written twice, the second is not subordinate to it, which is a rule of the record, not of the syntax. Restructured so that IS SPECIAL-NAMES comes only with data-name: its syntax is that of naming data-name in SPECIAL-NAMES with the same phrase (syntax rule, p. 5-45), so an entry without a name cannot carry it; the clauses before it keep the drawn order in both branches.
-known: 01 DN1 SPECIAL-NAMES CHART STATUS . | ACU accepted | the grammar lacks it: IS SPECIAL-NAMES CHART STATUS (the sentences with CHART STATUS) (p. 5-37, format 1; IS SPECIAL-NAMES clause p. 5-45); docs/todo.md
+known: 01 DN1 SPECIAL-NAMES CHART STATUS . | ACU accepted | the grammar lacks it: IS SPECIAL-NAMES CHART STATUS (the sentences with CHART STATUS) (p. 5-37, format 1; IS SPECIAL-NAMES clause p. 5-45); T0019
 ---
 level-number
 { data-name [ REDEFINES prev-data-name ] [ [ IS ] EXTERNAL ] [ [ IS ] GLOBAL ]

@@ -5,9 +5,9 @@ place: procedure
 template: DISPLAY PUSH-BUTTON {}
 name: control-id | 5
 note: the brace of IS and = holds IS, which is not underlined, so either may be left out. The phrase gives a control its ID (rule 1); put in DISPLAY control-type-name (Format 14, p. 6-197) with PUSH-BUTTON. Control-id is an integer in the range 0 to 32767 (rule 2): 5.
-known: IDENTIFICATION 5 | ACU accepted | the grammar lacks it: {IDENTIFICATION / ID} {IS / =} control-id on a control (DISPLAY format 14) (p. 6-39, IDENTIFICATION phrase, rules 1 and 2); docs/todo.md
-known: ID 5 | ACU accepted | the grammar lacks it: {IDENTIFICATION / ID} {IS / =} control-id on a control (DISPLAY format 14) (p. 6-39, IDENTIFICATION phrase, rules 1 and 2); docs/todo.md
-known: IDENTIFICATION IS 5 | ACU accepted | the grammar lacks it: {IDENTIFICATION / ID} {IS / =} control-id on a control (DISPLAY format 14) (p. 6-39, IDENTIFICATION phrase, rules 1 and 2); docs/todo.md
-known: IDENTIFICATION = 5 | ACU accepted | the grammar lacks it: {IDENTIFICATION / ID} {IS / =} control-id on a control (DISPLAY format 14) (p. 6-39, IDENTIFICATION phrase, rules 1 and 2); docs/todo.md
+known: IDENTIFICATION 5 | ACU accepted | the grammar lacks it: {IDENTIFICATION / ID} {IS / =} control-id on a control (DISPLAY format 14) (p. 6-39, IDENTIFICATION phrase, rules 1 and 2); T0019
+known: ID 5 | ACU accepted | the grammar lacks it: {IDENTIFICATION / ID} {IS / =} control-id on a control (DISPLAY format 14) (p. 6-39, IDENTIFICATION phrase, rules 1 and 2); T0019
+known: IDENTIFICATION IS 5 | ACU accepted | the grammar lacks it: {IDENTIFICATION / ID} {IS / =} control-id on a control (DISPLAY format 14) (p. 6-39, IDENTIFICATION phrase, rules 1 and 2); T0019
+known: IDENTIFICATION = 5 | ACU accepted | the grammar lacks it: {IDENTIFICATION / ID} {IS / =} control-id on a control (DISPLAY format 14) (p. 6-39, IDENTIFICATION phrase, rules 1 and 2); T0019
 ---
 { IDENTIFICATION | ID } { [ IS ] | "=" } control-id

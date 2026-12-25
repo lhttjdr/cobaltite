@@ -7,7 +7,7 @@ size: M
 estimate_h: 1.2
 actual_min: 91
 progress: 100
-state: ready-to-merge
+state: running
 worktree: ../koopa-rs-t0551-size-text-bind
 branch: t0551-size-text-bind
 depends: T0533 T0535
@@ -54,6 +54,8 @@ Raw estimate 3.5 h × factor 0.33 ≈ 1.2 h.
 - 2026-12-25 23:27 procobol-engineer: EC2 (box up by PM): check --workspace --tests 0 warnings; java sql 247 + unspecified 2; rules unspecified_sql 16, unspecified 21, manual_pages 3; oracle-test.sh task slot KEEP=1: description 75+13, cli oracle 36/36 (incl. a_text_bind_sized_to_its_value_guid_2a4c92cd, statements_on_a_closed_cursor_usq077), oracle_sjis 8 (JA16SJIS not started, skipped inside). Committed fd353cc73 (merge + test fix). target/tmp removed; ec2.md line removed, box left up (merge test running).
 - 2026-12-25 23:30 reviewer: re-review merge fd353cc73 (origin/main 8dbffacf6 into t0551): PASS. Non-ledger tree == merge-1225v-with-t0551 except the oracle.rs test change; .claude == main; sql.toml, unspecified_sql.rs, Unspecified.java == main (USQ077/USQ078 kept); USQ inventory 52 is right (tsv: 8 oracle-free + 44 oracle-free? of 73; main's 53 was wrong), zh/ja say 52. fn-name union holds in every changed .rs (only intended removals: a_text_longer_than_the_bind_of_the_client_guid_2a4c92cd, fits, too_long_text by T0551; odbc/files fns by main); no markers. Test not weaker: open 40000 (run+Java) and nopen 33000 (run) keep FETCHED 0 / AFTER -000001001 / ROWS 0 exactly at USQ077=unguaranteed (exit 0, warning USQ077) and add the default refusal (stdout BEFORE, non-zero exit, place + code, no row); Java nopen still refused at both levels; other cases unchanged.
 
+- 2026-12-26 00:21 reviewer: asked to fix the_text_binds_of_the_jdbc_driver_ora_17157 (32766 setNString long 1 vs ORA-1401 in batch 274); declined, out of reviewer role (no edits, no builds); handed back to PM for procobol-engineer. Leads only: compare the merge vs task containers (NLS_NCHAR_CHARACTERSET, MAX_STRING_SIZE, version), and the session state left by earlier tests (NLS_LENGTH_SEMANTICS, ALTER SESSION) on the merge slot.
+
 ## Result
 - 2026-12-25 20:31 procobol-engineer: done. Commit cae454de2 (branch t0551-size-text-bind). EC2: cargo check --workspace --tests 0 warnings; description lib 59 passed (sized_binds unit test); java --test sql 230 passed; oracle-test.sh (KEEP=1, task slot): description 72, cli oracle 32, oracle_sjis 8 (JA16SJIS=start) all passed; manual_pages 3 passed.
 - Rust oracle.rs: text_chars sizes Text (NLS_LANG) and National (UTF-8) binds: 8191 chars if they fit, else floor(32767/widest), else dynamic (LONG). Removed fits/too_long_text (T0533 DPI-1019 refusal, unreachable). cut_given/national_given skip dynamic binds, use per-bind size; failed_block names the smallest text bind's size; execute_many sets each text column to its longest value (Batch::set_type).
@@ -80,3 +82,4 @@ Raw estimate 3.5 h × factor 0.33 ≈ 1.2 h.
 - 2026-12-25 23:14 pm: re-dispatched to fix against USQ077 (new procobol-engineer); box stopped, Needs: box when testing.
 - 2026-12-25 23:27 pm: fd353cc73 verified (clean); re-review of merge + test change dispatched.
 - 2026-12-25 23:30 pm: re-review PASS (adc2ddedd706d131a); ready-to-merge at fd353cc73 (batch 274).
+- 2026-12-26 00:20 pm: dropped from batch 274 again: `the_text_binds_of_the_jdbc_driver_ora_17157` (cli/tests/oracle.rs:4261) row "32766 setNString" gave `long 1`, expected `long ORA-1401`, only under full merge load; passes alone. Logs: EC2 ~/standard-85/w/batch274-run1/oracle.log. Sent back to a1b816d2644a832d6.

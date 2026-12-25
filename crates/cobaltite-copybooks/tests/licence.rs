@@ -4,7 +4,7 @@
 //! publishing: its values are those of mq-mqi-nodejs, under the Apache License 2.0. The 6 of our
 //! own text take their names from the lists of IBM and the pages of Micro Focus, and the other 36
 //! reproduce declarations printed by a vendor, under no licence that was found: whether those 42
-//! may be published is an open legal question (docs/todo.md, "Before publishing").
+//! may be published is an open legal question (T0583).
 
 use std::fs;
 use std::path::Path;

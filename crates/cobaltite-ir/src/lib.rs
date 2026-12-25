@@ -1188,7 +1188,7 @@ pub struct Position {
     pub column: i32,
     /// Of text which a COPY statement brought in: where that statement is, itself with the COPY
     /// which brought it in if it is in a copybook too. Coverage counts the lines of a copybook for
-    /// the copybook and for the program which copied it (docs/todo.md, "Coverage and debugging").
+    /// the copybook and for the program which copied it (docs/execution/coverage.md).
     pub copied_at: Option<Rc<Position>>,
 }
 

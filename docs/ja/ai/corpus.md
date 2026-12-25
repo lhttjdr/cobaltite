@@ -75,7 +75,7 @@ GnuCOBOL の規則は、そのテストスイート（GnuCOBOL 3.2 のソース�
 
     cargo run -p cobaltite-semantics --example compare_cobc -- --names <folder>/*.at
 
-プログラムには、テストスイートでのオプションと登録集が与えられます。オプションのうち、こちらの検査は `-std=ibm` を `--rules GC,GC+IBM` として、`-std=mf` を `GC,GC+MF` として、`-fintrinsics` を規則 `names.intrinsics` として、`-fhp-octal-literals` を `types.hp-octal-literals` として、`-freserved-words` を `names.reserved-words` として、`-fregister` を `names.registers` として、`-freserved` と `-fnot-reserved` を `[names.words]` として扱います。cobc がコンパイルする 1255 のプログラムのうち 16 で何かが報告されます（[todo.md](../../todo.md#data-of-gnucobols-test-suite) を参照）。C の `long` は cobc を実行するコンピュータの大きさを持ちます：`GC-LP64`、Windows では `GC-LLP64`。
+プログラムには、テストスイートでのオプションと登録集が与えられます。オプションのうち、こちらの検査は `-std=ibm` を `--rules GC,GC+IBM` として、`-std=mf` を `GC,GC+MF` として、`-fintrinsics` を規則 `names.intrinsics` として、`-fhp-octal-literals` を `types.hp-octal-literals` として、`-freserved-words` を `names.reserved-words` として、`-fregister` を `names.registers` として、`-freserved` と `-fnot-reserved` を `[names.words]` として扱います。cobc がコンパイルする 1255 のプログラムのうち 16 で何かが報告されます（残りは T0474 と T0022）。C の `long` は cobc を実行するコンピュータの大きさを持ちます：`GC-LP64`、Windows では `GC-LLP64`。
 
 ## 実務のプログラム（2026-12-19）
 

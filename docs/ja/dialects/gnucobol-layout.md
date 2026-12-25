@@ -73,4 +73,4 @@ cobc 3.2 のほかの `-std` も、同じ方法で、64 ビット、シード 77
 
 32 ビットは、そのための cobc がなかったので測定していません。
 
-これらでプログラムがどう実行されるかは、その後 `cobaltite probe` のプログラム（`crates/cobaltite-rules/tests/probe/cobc-3.2-*.txt`）で測定しました。プログラムは `GC+MVS` で実行されます。ほかのものでは測定できなかった規則があるので、プログラムは拒否されます。[todo.md](../../todo.md#record-layouts-of-gnucobol) を参照してください。
+これらでプログラムがどう実行されるかは、その後 `cobaltite probe` のプログラム（`crates/cobaltite-rules/tests/probe/cobc-3.2-*.txt`）で測定しました。プログラムは `GC+MVS` で実行されます。ほかのものでは測定できなかった規則があるので、プログラムは拒否されます。それらの規則を必要なプログラムでだけ確かめるのは T0021 です。

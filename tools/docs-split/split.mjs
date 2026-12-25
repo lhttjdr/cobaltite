@@ -767,34 +767,8 @@ function codePatches(plan) {
   const np = (p) => mapTarget(plan, p, '', 'patch')?.[0] ?? p;
   const rel = (p) => np(p).slice('docs/'.length);
   const patches = [];
-  // manual_pages: reads docs/*.md, docs/zh/*.md and docs/ja/*.md; now the chapter folders too.
-  const compat = rel('docs/compatibility.md');
-  const input = rel('docs/input.md');
-  const evidenceDir = posix.dirname(rel('docs/evidence.md'));
-  const syntaxDir = posix.basename(np('docs/syntax-diagrams/').replace(/\/$/, ''));
-  const readmes = (MAP.readmes ?? []).map((r) => r.index);
-  patches.push({
-    file: 'crates/cobaltite-rules/tests/manual_pages.rs',
-    noText: true,
-    edits: [
-      [
-        "//! The pages of the manuals which the docs cite (docs/*.md in English, Chinese and Japanese, but\n//! the search record evidence.md, the open items of todo.md and the generated syntax-diagrams.md)",
-        `//! The pages of the manuals which the docs cite (the Markdown files under docs/ in English, Chinese and\n//! Japanese, and the translations of the README, but the search records in docs/${evidenceDir}/, the open items of\n//! todo.md and the generated syntax-diagrams.md with its pages)`,
-      ],
-      [
-        '/// The docs which are not checked: a search record, open items, and pages made from the specs.\nconst NOT_CITING: [&str; 3] = ["evidence.md", "todo.md", "syntax-diagrams.md"];',
-        `/// The docs which are not checked: open items, and pages made from the specs.\nconst NOT_CITING: [&str; 2] = ["todo.md", "syntax-diagrams.md"];\n\n/// The folders under docs/ which are not checked: the search records, and the pages made from the specs.\nconst NOT_CITING_FOLDERS: [&str; 2] = ["${evidenceDir}", "${syntaxDir}"];\n\n/// The translations of the README, at the root of the repository.\nconst README_TRANSLATIONS: [&str; ${readmes.length}] = [${readmes.map((r) => `"${r}"`).join(', ')}];`,
-      ],
-      [
-        '/// The docs which cite pages: the Markdown files of docs/, docs/zh and docs/ja, but [`NOT_CITING`].\nfn citing_docs() -> Vec<PathBuf> {\n    let mut out = Vec::new();\n    for folder in ["docs", "docs/zh", "docs/ja"] {\n        for entry in fs::read_dir(root().join(folder)).unwrap().flatten() {\n            let name = entry.file_name().to_string_lossy().into_owned();\n            if name.ends_with(".md") && !NOT_CITING.contains(&name.as_str()) {\n                out.push(entry.path());\n            }\n        }\n    }\n    out.sort();\n    out\n}',
-        '/// The docs which cite pages: the Markdown files under docs/ (the chapter folders, docs/zh and docs/ja), but\n/// [`NOT_CITING`] and [`NOT_CITING_FOLDERS`], and [`README_TRANSLATIONS`].\nfn citing_docs() -> Vec<PathBuf> {\n    fn below(folder: &Path, out: &mut Vec<PathBuf>) {\n        for entry in fs::read_dir(folder).unwrap().flatten() {\n            let path = entry.path();\n            let name = entry.file_name().to_string_lossy().into_owned();\n            if path.is_dir() {\n                if !NOT_CITING_FOLDERS.contains(&name.as_str()) {\n                    below(&path, out);\n                }\n            } else if name.ends_with(".md") && !NOT_CITING.contains(&name.as_str()) {\n                out.push(path);\n            }\n        }\n    }\n    let mut out = Vec::new();\n    below(&root().join("docs"), &mut out);\n    out.extend(README_TRANSLATIONS.iter().map(|r| root().join(r)));\n    out.sort();\n    out\n}',
-      ],
-      [
-        'assert!(docs.iter().any(|d| d.ends_with("compatibility.md")) && docs.iter().any(|d| d.ends_with("input.md")), "{docs:?}");',
-        `assert!(docs.iter().any(|d| d.ends_with("${compat}")) && docs.iter().any(|d| d.ends_with("${input}")), "{docs:?}");`,
-      ],
-    ],
-  });
+  // manual_pages.rs was patched by the split (T0343). T0578 deleted the to-do file it named and T0579 changes
+  // that code again, so the patch is no longer kept here: a run leaves manual_pages.rs as it is.
   // lint: the tables of lint.md in each language.
   const lint = rel('docs/lint.md');
   patches.push({

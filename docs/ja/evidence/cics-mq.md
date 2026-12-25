@@ -467,7 +467,7 @@ jar `com.ibm.mq.allclient.jar` 9.4.5.1 とそれが必要とする jar は開発
 - **定まったもの、現在は実行します。**
   - OVERFLOW、SIGNAL、SESSBUSY、SYSBUSY の既定の動作は "ignore the condition"、RTEFAIL と RTESOME は "return control to the application program" です（CICS TS 5.3 API リファレンス SC34-7402-00、CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1 の 218、262 ページ）。
   - ENDINPT は abend AEIH で、NOTALLOC は AEYY でタスクを終えます（CICS/MVS 2.1.2 Messages and Codes SC33-0514-2 の 232 ページ）。`reference/` の CICS TS のページにはこれらのコードがありません。
-  - CICS での EXEC DLI の状態のあとの abend は DH と状態コードです："xx is the HLPI status code"（SC33-0514-2 の 263 ページ）。拒否のメッセージはそのコードを示すようになりました。HANDLE ABEND がそれを受け取ることは未実装です（[todo.md](../../todo.md)）。
+  - CICS での EXEC DLI の状態のあとの abend は DH と状態コードです："xx is the HLPI status code"（SC33-0514-2 の 263 ページ）。拒否のメッセージはそのコードを示すようになりました。HANDLE ABEND がそれを受け取ることは未実装です（T0470）。
 - **調べたが定まらないもの**（点は残ります）：
   - 二度目の READ UPDATE：SC33-0512-1 の 84、99 ページは READ UPDATE が未完了なら INVREQ とし、コードにはすでにあります（INVREQ 28）。TOKEN はないので `UCI031` と `UCI034` は残ります。
   - レコードのある相対レコード番号への WRITE（`UCI032`）：どちらのマニュアルも DUPREC ではキーのことしか述べません（SC34-7402-00 DUPREC 150、SC33-0512-1 の 99 ページ）。

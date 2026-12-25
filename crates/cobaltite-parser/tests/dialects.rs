@@ -2082,7 +2082,7 @@ fn micro_focus_2x_later_syntax_by_level() {
         assert_eq!(at(&class(entry), "MF:16"), [""; 0], "{entry}");
     }
     // An arithmetic expression is no literal, though it starts with one. With one value in the
-    // parentheses the grammar takes them as an arithmetic expression (a gap, docs/todo.md).
+    // parentheses the grammar takes them as an arithmetic expression (a gap, T0487).
     for values in ["(1 + S 2)", "(2 1 + 2)"] {
         let content = method(arrays, &format!("SET CONTENT OF N TO {values}"));
         assert_eq!(at(&content, "MF:19"), [""; 0], "{values}");

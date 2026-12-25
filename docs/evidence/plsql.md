@@ -616,7 +616,7 @@ the interpreter and with the database.
 - **OCI, not the manual:** a CHAR element after the first padded to 2000 characters while the first
   is not gives ORA-01405 "The fetched column returned a NULL value" at the end of the block, also
   for `SELECT ... INTO` an element after the first, and for a VARCHAR2 table. The interpreter keeps
-  the semantics of PL/SQL there; the difference is open in todo.md item 40.
+  the semantics of PL/SQL there; the difference is open (T0008).
 
 ## PL/SQL: DBMS_OUTPUT on Oracle Database Free 23.26
 
