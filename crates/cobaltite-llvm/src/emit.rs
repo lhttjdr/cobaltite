@@ -583,6 +583,7 @@ impl<'a> Gen<'a> {
                 unspecified: p.unspecified.clone(),
                 windows: p.windows,
                 native_floating_point: p.native_floating_point,
+                configuration_edition: p.configuration_edition,
                 comma_is_point: p.comma_is_point,
                 ebcdic: p.ebcdic,
                 collation: p.collation.as_deref().cloned(),

@@ -1448,3 +1448,62 @@ fn omitted_parameter_passed_on_is_not_translated_hrlhlhpdf60l() {
     let used = program("P", "DISPLAY X\n    CALL 'S' USING X\n    CALL 'S' USING BY CONTENT X");
     assert!(translated_together(&[format!("{given}{used}{called}")], Dialect::MicroFocus).is_ok());
 }
+
+/// The file-name mapping of COBOL 3.2 (ch 11, p. 51 of the System Reference Vol 1, B2433-90044: BB243390044.15145/51),
+/// which the interpreter has (`crates/cobaltite-interp/tests/micro_focus_3_2_files.rs`), is not in CobolFile yet: a file of
+/// MF:3.2, or of level 10 alone, which may be 3.2, is refused before anything runs.
+#[test]
+fn filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51() {
+    let select = "SELECT F ASSIGN TO 'F32' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.";
+    let group = [with_files("MAP32", select, "FD F.\n01 R PIC X(3).", "01 S PIC XX.", "OPEN INPUT F DISPLAY S STOP RUN.")];
+    for (syntax, which) in [("MF:3.2", ""), ("MF:10", ", which level 10 may have,")] {
+        let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+        rules.platform = Some(cobaltite_semantics::Platform::Unix);
+        rules.syntax = Some(syntax.to_string());
+        let errors = common::with_rules(rules, || translated_together(&group, Dialect::MicroFocus)).map(|_| ()).unwrap_err();
+        let error = format!(
+            "not supported in Java: the file F, as the file-name mapping of COBOL 3.2 (ch 11, p. 51 of the System Reference Vol 1, \
+             B2433-90044){which} is not translated to Java yet"
+        );
+        assert!(errors.iter().any(|e| e.contains(&error)), "{syntax}: {errors:?}");
+    }
+}
+
+/// ASSIGN TO EXTERNAL with hyphens in Object COBOL 4.1, the same in Java as in the interpreter: mapped by what follows
+/// the final hyphen ("only the last element of the filename following the final hyphen is significant", 2.3.2 of
+/// fhname), by `dd_` and the name alone; one which nothing maps is refused, with the text of the interpreter.
+#[test]
+fn external_names_of_object_cobol_4_1() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-java-mf-{}-oc41", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("in.txt"), "abc\n").unwrap();
+    std::env::set_var("dd_MFJOC1", dir.join("in.txt"));
+    std::env::set_var("MFJOC2", dir.join("in.txt"));
+    let names = [("F", "EXTERNAL UT-S-MFJOC1"), ("G", "EXTERNAL UT-MFJOC2")];
+    let select = names.iter().map(|(f, to)| format!("SELECT {f} ASSIGN TO {to} ORGANIZATION LINE SEQUENTIAL FILE STATUS S.")).collect::<Vec<_>>();
+    let files = names.iter().map(|(f, _)| format!("FD {f}.\n01 R{f} PIC X(3).")).collect::<Vec<_>>();
+    let procedure = names
+        .iter()
+        .map(|(f, _)| format!("OPEN INPUT {f} DISPLAY S IF S = '00' READ {f} DISPLAY R{f} CLOSE {f} END-IF."))
+        .collect::<Vec<_>>()
+        .join(" ")
+        + " STOP RUN.";
+    let group = vec![with_files("OC41EXT", &select.join("\n"), &files.join("\n"), "01 S PIC XX.", &procedure)];
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.platform = Some(cobaltite_semantics::Platform::Unix);
+    rules.syntax = Some("MF:OC4.1".to_string());
+    common::with_rules(rules.clone(), || check_groups_by("mf-oc41-external", &[group], &[], Dialect::MicroFocus));
+    // One with a hyphen which nothing maps is refused, with the same text as by the interpreter.
+    let none = with_files("OC41NONE", "SELECT F ASSIGN TO EXTERNAL UT-S-NONE41 ORGANIZATION LINE SEQUENTIAL FILE STATUS S.", "FD F.\n01 R PIC X(3).", "01 S PIC XX.", "OPEN INPUT F DISPLAY S STOP RUN.");
+    let (ours, theirs) = common::with_rules(rules, || {
+        (common::interpreted_failure(&[none.clone()], Dialect::MicroFocus), common::java_failures("mf-oc41-external-none", &[vec![none.clone()]], Dialect::MicroFocus))
+    });
+    let refusal = |text: &str| {
+        let (start, end) = ("not supported: the file UT-S-NONE41, ", "which does not tell which file is opened then");
+        let at = text.find(start)?;
+        text[at..].find(end).map(|e| text[at..at + e + end.len()].to_string())
+    };
+    assert!(refusal(&ours).is_some_and(|r| r.contains("no variable of NONE41 maps it")), "{ours}");
+    assert_eq!(refusal(&ours), refusal(&theirs), "{theirs}");
+    let _ = std::fs::remove_dir_all(&dir);
+}

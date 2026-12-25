@@ -81,6 +81,9 @@ pub struct ProgramMeta {
     pub windows: Option<bool>,
     /// See `Program::native_floating_point` in cobaltite-ir.
     pub native_floating_point: bool,
+    /// See `Program::configuration_edition` in cobaltite-ir.
+    #[serde(default)]
+    pub configuration_edition: cobaltite_runtime::configuration::Edition,
     /// DECIMAL-POINT IS COMMA.
     pub comma_is_point: bool,
     /// Its data and literals are EBCDIC, as `cobaltite_ir::Program::ebcdic`.

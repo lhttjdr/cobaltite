@@ -194,7 +194,7 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     if let Some(first) = programs.first().filter(|p| p.rules.reads_configuration) {
         // NATIVE-FLOATING-POINT of each program decides whether MAINFRAME_FLOATING_POINT counts for it (HRCDRHCDIRBD).
         let native = cobaltite_runtime::configuration::NativeFloats::of(programs.iter().map(|p| p.native_floating_point));
-        cobaltite_runtime::configuration::start(first.windows, native).map_err(Failure::Input)?;
+        cobaltite_runtime::configuration::start(first.windows, first.configuration_edition, native).map_err(Failure::Input)?;
         // [MF] A format of indexed files of the file handler configuration file which is not done here: a run with a
         // statement which opens such a file is refused before anything runs (HRFLRHEXFH15; `cobaltite_runtime::handler`).
         // Of several, that with the first name, as compiled programs tell (`cbl_start` of cobaltite-native).

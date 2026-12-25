@@ -993,3 +993,21 @@ N 为数字项、Z 为字母数字项时，`IF (N) = Z` 和 `EVALUATE (N) WHEN Z
   - Yahoo! JAPAN：`"dd_" ファイル名マッピング "複数パス" COBOL UNIX` 只得到已读过的 amc 页面（SE40 fhname、ED22 BKFHFHNAME、ED90 和 VC23U2 VS2015 的 BKFHFHNAMEU002）。`"DD_" "dd_" "Server Express" OR "Visual COBOL" filename mapping environment variable` 得到 SE50 cyconf 和 cyaenv、docs.rocketsoftware.com 上 ED 9.0 的 Filename Mapping、VC 5.0 HRENRHENVV01、VC23U2 HODD00COMP（与 Net Express 共存：`COBCONFIG` 或 `COBCONFIG_`），以及 Rocket 论坛帖子“dd_ variable”（2016，讲在哪里设置，没有谈大小写）。
   - Bing（`"DD_" "dd_" filename mapping "Visual COBOL" UNIX "multiple paths"`）：结果无关（中国市场）。
   - DuckDuckGo：图片验证，未通过。Google：未尝试（验证码，T0435）。
+
+<a id="mf-3-2-file-mapping"></a>
+
+## Micro Focus 3.2：外部文件名映射（T0243，2026-12-25）
+
+COBOL 3.2 写明了自己的文件名映射：其 System Reference 第 1 卷第 11 章。实质上与 Object COBOL 4.1 fhname 2.3 的映射相同，只有几处差别，因此级别 10 不必借用 4.1 的页面（实现的规则和拒绝的情况见 [execution.md](../dialects/compatibility/execution.md)）。
+
+- 手册：Micro Focus COBOL System Reference, Volume 1，HP 编号 B2433-90044，“Edition Issue 2 April 1994”（`system-reference-1-2.htm`），即 COBOL 3.2.20 for Solaris 的 `main.1` 所列的 “COBOL System Reference (Issue 2, April 1994)”。第 2 卷为 B2433-90046，同一版次。
+- 页面：第 1 卷 p. 51 第 11 章 “Operation”（dd_、`DD_`、第一个元素、`.` 写作 `_`、用 `:` 分隔的多路径、检索顺序、`%NLS%`、`&`、`$`、管道、COBDATA）；p. 59 数据文件分配；第 2 卷 p. 19 运行时配置文件中的 `setenv`，“`$COBDIR/cobconfig` if COBCONFIG is undefined”；第 2 卷 p. 72 COBDATA（“the initial colon indicates that the current directory is to be searched first”）。
+- 此前没找到这本书，是因为 T0238 用错了 BB243390044 的后缀；索引 `http://www.3kranger.com/HP3000/mpeix/doc3k/` 列有 BB243390044.15145 与 BB243390046.15153。
+
+检索记录（2026-12-25）：
+
+- 本地：`reference/micro-focus/cobol-3.2-sun/`（`main.1`、`changes.1`、`file.1`：dd_LPT1、cobcap 由文件名映射取代、长路径的错误 188 与 75、对 “External File-name Mapping” 的引用）、`cobol-3.2.20-dgux/`、`cobol-4.0.5-dgux/`、HP 重印本的其他五本书（User Guide、Compatibility Guide）、`object-cobol-4.1/fhname.htm`。
+- 3kranger.com：BB243390044.15145 全部 94 页与 BB243390046.15153 全部 105 页（已下载，现存于 `reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/`）。BB243390045.15145、BB243390045.15146、BB243390046.15147：404。
+- amc.rocketsoftware.co.jp，VC23U2/Eclipse：BKFHFHNAMEU002（每个元素、只有 `dd_`、`$`、`$$`）、BKFHFHNAMES009（多路径在 UNIX 上也用 `;`，`dd_dir=/a/b;/c/d;`）、S010、S002、S004 至 S006、U010、S011、S012（已下载）。该网站及其他地方都没有日文版 COBOL 3.2 手册。
+- WebSearch：`"Micro Focus COBOL" 3.2 "file-name mapping" dd_ COBDATA "System Reference"`（REUZE、Net Express 3.0/3.1、Object COBOL 4.1、ED 2.3 的 fhname 页；没有 3.2 的页面）；`Micro Focus COBOL 3.2J ファイル名マッピング dd_ 環境変数 COBDATA`（Visual COBOL 5.0 至 10.0 的文件处理环境变量页；没有 3.2J 的内容）。
+- 浏览器（Playwright MCP，无头 Chromium）：Yahoo! JAPAN `"Micro Focus COBOL" "System Reference" "File-name Mapping" 3.2`（一条结果：BB243390044.15145/59.htm，即同一本书）与 `Micro Focus COBOL 3.2 ファイル名マッピング dd_`（SE 4.0 的 cyaenv、VC 5.0 的 HRENRHENVV01、无关页面）；Bing `"Micro Focus COBOL" "3.2" "External File-name Mapping"`（zh-CN 结果，无关）；DuckDuckGo 出图片验证，未绕过。

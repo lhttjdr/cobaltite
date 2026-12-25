@@ -993,3 +993,21 @@ text-name のファイル、存在しない一連番号、昇順でない編集�
   - Yahoo! JAPAN：`"dd_" ファイル名マッピング "複数パス" COBOL UNIX` は既読の amc のページ（SE40 fhname、ED22 BKFHFHNAME、ED90 と VC23U2 VS2015 の BKFHFHNAMEU002）だけでした。`"DD_" "dd_" "Server Express" OR "Visual COBOL" filename mapping environment variable` は SE50 の cyconf と cyaenv、docs.rocketsoftware.com の ED 9.0 Filename Mapping、VC 5.0 HRENRHENVV01、VC23U2 HODD00COMP（Net Express との共存：`COBCONFIG` または `COBCONFIG_`）、Rocket フォーラムのスレッド「dd_ variable」（2016、設定場所の話で、大文字小文字には触れていません）でした。
   - Bing（`"DD_" "dd_" filename mapping "Visual COBOL" UNIX "multiple paths"`）：無関係な結果（中国市場）。
   - DuckDuckGo：画像認証で、通していません。Google：試していません（キャプチャ、T0435）。
+
+<a id="mf-3-2-file-mapping"></a>
+
+## Micro Focus 3.2：外部ファイル名マッピング（T0243、2026-12-25）
+
+COBOL 3.2 は自身のファイル名マッピングを文書化している：System Reference 第 1 巻の第 11 章。実質は Object COBOL 4.1 の fhname 2.3 のマッピングと同じで、いくつかの違いがあるだけなので、レベル 10 が 4.1 のページを借りる必要はない（実装した規則と拒否するものは [execution.md](../dialects/compatibility/execution.md)）。
+
+- マニュアル：Micro Focus COBOL System Reference, Volume 1、HP 部品番号 B2433-90044、「Edition Issue 2 April 1994」（`system-reference-1-2.htm`）。COBOL 3.2.20 for Solaris の `main.1` が挙げる「COBOL System Reference (Issue 2, April 1994)」である。第 2 巻は B2433-90046、同じ版。
+- ページ：第 1 巻 p. 51 第 11 章「Operation」（dd_、`DD_`、最初の要素、`.` を `_` と書く、`:` で区切る複数パス、検索順序、`%NLS%`、`&`、`$`、パイプ、COBDATA）；p. 59 データファイルの割り当て；第 2 巻 p. 19 実行時構成ファイルの `setenv`、「`$COBDIR/cobconfig` if COBCONFIG is undefined」；第 2 巻 p. 72 COBDATA（「the initial colon indicates that the current directory is to be searched first」）。
+- 以前見つからなかったのは、T0238 が BB243390044 を誤った接尾辞で試したため。索引 `http://www.3kranger.com/HP3000/mpeix/doc3k/` に BB243390044.15145 と BB243390046.15153 がある。
+
+調査記録（2026-12-25）：
+
+- ローカル：`reference/micro-focus/cobol-3.2-sun/`（`main.1`、`changes.1`、`file.1`：dd_LPT1、cobcap がファイル名マッピングに置き換わったこと、長いパスのエラー 188 と 75、「External File-name Mapping」への参照）、`cobol-3.2.20-dgux/`、`cobol-4.0.5-dgux/`、HP 再版のほかの 5 冊（User Guide、Compatibility Guide）、`object-cobol-4.1/fhname.htm`。
+- 3kranger.com：BB243390044.15145 の全 94 ページと BB243390046.15153 の全 105 ページ（取得済み、`reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/` にある）。BB243390045.15145、BB243390045.15146、BB243390046.15147：404。
+- amc.rocketsoftware.co.jp、VC23U2/Eclipse：BKFHFHNAMEU002（すべての要素、`dd_` のみ、`$`、`$$`）、BKFHFHNAMES009（複数パスは UNIX でも `;`、`dd_dir=/a/b;/c/d;`）、S010、S002、S004 から S006、U010、S011、S012（取得済み）。日本語版 COBOL 3.2 のマニュアルはこのサイトにもほかにもない。
+- WebSearch：`"Micro Focus COBOL" 3.2 "file-name mapping" dd_ COBDATA "System Reference"`（REUZE、Net Express 3.0/3.1、Object COBOL 4.1、ED 2.3 の fhname ページ；3.2 のページはない）；`Micro Focus COBOL 3.2J ファイル名マッピング dd_ 環境変数 COBDATA`（Visual COBOL 5.0 から 10.0 のファイル処理の環境変数ページ；3.2J のものはない）。
+- ブラウザー（Playwright MCP、ヘッドレス Chromium）：Yahoo! JAPAN `"Micro Focus COBOL" "System Reference" "File-name Mapping" 3.2`（1 件：BB243390044.15145/59.htm、同じ本）と `Micro Focus COBOL 3.2 ファイル名マッピング dd_`（SE 4.0 の cyaenv、VC 5.0 の HRENRHENVV01、無関係なページ）；Bing `"Micro Focus COBOL" "3.2" "External File-name Mapping"`（zh-CN の結果、無関係）；DuckDuckGo は画像チャレンジを出し、回避していない。

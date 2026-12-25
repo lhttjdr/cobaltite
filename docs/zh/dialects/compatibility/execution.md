@@ -436,6 +436,8 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 - GnuCOBOL（cobc 3.2，`-std=default` 和 `ibm`，手工测量）把这个值当作路径，即 `"path"`，RM/COBOL 也是如此（RM/COBOL 12 的 User's Guide 第 24-25 页和第 68-70 页）：这时 `PATH(...)` 是一个不存在的文件夹 `PATH(` 中的名字。
 - Micro Focus 也把它当作路径，但查找方式不同，见下文。
 
+<a id="environment-variables-of-files-for-micro-focus"></a>
+
 ## 文件的环境变量：Micro Focus
 
 Micro Focus 对文件名（常量、数据项的内容或 `ASSIGN TO EXTERNAL` 的名字）逐个元素进行映射（规则 `run.files.variable-contents = "micro-focus"`；Enterprise Developer 11.0 的「ファイル名マッピング」BKFHFHNAMEU002，与 Visual COBOL 11.0 的 Filename Mapping，xyn1742952235418 相同）。
@@ -469,11 +471,40 @@ Micro Focus 对文件名（常量、数据项的内容或 `ASSIGN TO EXTERNAL` �
 - 从 Server Express 4.0 SP2 起在 `dd_` 之后找 `DD_`（4.0 SP2 的 mgfile，BKFHFHNAMEU002）。更早的 fhname 都只说 `dd_`，但没说不找 `DD_`（Object COBOL 4.1 两者都找），所以在这些版本中，只有 `DD_` 变量能映射的名字被拒绝。
 - Server Express 1.0 到 2.2 在变量名中把元素里的 `.` 写作 `_`（"you must replace the "." with the underscore character"，fhname）；Net Express 不这样，Server Express 4.0 SP2 起也不这样。
 
-Object COBOL 4.1（`MF:OC4.1`，以及级别 10）有自己的步骤（其 fhname 的 2.3）：
+Object COBOL 4.1（`MF:OC4.1`）有自己的步骤（其 fhname 的 2.3）：
 
 - 只映射第一个元素，用 `dd_` 或 `DD_`，`.` 写作 `_`；`ASSIGN TO EXTERNAL` 时也用元素本身；
 - 以分隔符、`-` 或数字开头的名字不映射；
-- 拒绝：`$`，该页没有说明；带连字符的 EXTERNAL 名字，该页只说 "the last element of the filename following the final hyphen is significant"，没说是哪个文件；`dd_` 和 `DD_` 都设置且路径不同。
+- EXTERNAL 名字按最后一个连字符之后的部分映射（"only the last element of the filename following the final hyphen is significant"，2.3.2），所以 `UT-S-MASTER` 找 `dd_MASTER`；
+- 拒绝：`$`，该页没有说明；没有变量映射的带连字符的 EXTERNAL 名字，因为该页没说这时是哪个文件；`dd_` 和 `DD_` 都设置且路径不同。
+
+COBOL 3.2（`MF:3.2`）在 UNIX 上也有自己的步骤：Micro Focus COBOL System Reference 第 1 卷（HP B2433-90044，Issue 2 April 1994，即 COBOL 3.2.20 的 `main.1` 列出的那本书）第 11 章 External File-name Mapping 的 "Operation"，第 51 页；COBDATA 另见第 2 卷（B2433-90046）第 72 页。它在实质上就是 Object COBOL 4.1 的步骤，区别如下：
+
+- 值中的多条路径用 `:` 分隔，依次查找，开头的 `:` 表示当前目录；哪里都没有的文件在第一条路径中打开或创建（"it will be created in the first directory in the search sequence"；"If no file is found, the first directory is used if a file is to be created"，第 72 页）。每种打开方式都这样查找，包括 EXTEND：第 72 页不分方式；第 51 页虽说多条路径 "for files OPENed for INPUT or I/O"，但其下一句也用于 OUTPUT。
+- `ASSIGN TO EXTERNAL`：变量是最后一个连字符之后的部分（`a-b-c-defg` 找 `dd_defg`，再找 `defg`）。
+- 开头的 `$` 强制映射：`"$file1"` 找 `dd_file1` 或 `DD_file1`，都没有时 OPEN 得到 35（"file not found"），因为该页说不再找未映射的名字。
+- 值为空的变量不映射（"the contents of this are not set"）。
+- COBDATA（`:directory:directory...`）只在没有变量映射该名字时才用（"The full mapping order for files is: 1. Any dd_ or cobcap environment mappings 2. Any ASSIGN TO EXTERNAL mappings 3. Any COBDATA environment mappings"，第 72 页），带 `/` 的名字也用；以 `/` 或 `-` 开头的名字保持原样，设置了 COBDATA 时也是如此。
+- 以数字开头的名字不用 `dd_` 映射，但 COBDATA 会映射它，因为其页面只列出 `/` 和 `-`。
+- 没有 COBCONFIG 时，运行时配置文件是 `$COBDIR/cobconfig`（见下文）。
+
+`MF:3.2` 在 OPEN 时拒绝以下情况，并说明原因：
+
+- UNIX 以外的平台或平台未知：该书是 UNIX 版。
+- `dd_` 和 `DD_` 都设置且路径不同。
+- `$` 配路径列表，或 `$` 在带 `/` 的名字前（"supported only when mapping is to a file-name"）；没有 `dd_file1` 而设置了 `$file1` 或 `file1`，因为该页提到 "$file1" 却没说它包含什么。
+- 没有变量映射的带连字符的 EXTERNAL 名字，以及设置了其 `$` 变量的名字（"$filename environment variables"，该页没说其含义）。
+- 单元素名字的路径列表中有空路径；设置了 COBDATA 时的路径列表。
+- `dd_` 映射到的相对路径不在当前目录、却在 COBDATA 的另一个目录中，因为第 72 页没说 COBDATA 是否也作用于它；不以 `:` 开头的 COBDATA（"the search will not work"）。
+- `%NLS%`、值开头的 `&`（索引与数据分开）以及管道（`<`、`>`、`|`），这里都不做。
+- 外部文件映射器（`environment_mapper`，HRRTRHRTCF06），3.2 没有任何页面说明它。
+- 运行时配置文件的 `setenv` 给变量的值与环境原有的值不同：这些值 "override values already set in the environment"（第 2 卷第 19 页），而映射先看 `dd_` 环境变量，再看 cobconfig 的变量。
+
+只给级别 10（`MF:10`）时，它是 COBOL 3.2 或 Object COBOL 4.1：只有两个步骤得到同一个文件时才打开该名字，否则拒绝，并要求给出产品（`MF:3.2` 或 `MF:OC4.1`）。
+
+Java 还没有 3.2 的步骤：`MF:3.2` 或只给级别 10 的文件在翻译程序时被拒绝。
+
+测试：`cobaltite-runtime` 的 `mapping_of_cobol_3_2_bb243390044_15145_51`，`cobaltite-interp` 的 `micro_focus_3_2_files` 中的程序，以及 `cobaltite-java` 的 `filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51`。
 
 只给级别 11（`MF:11`）时，Windows 上是 Net Express 3.0、3.1，UNIX 上是 Server Express 2.0、2.2，由规则的平台决定。
 
@@ -572,6 +603,7 @@ COBDATA 给出若干位置，Windows 上以 `;` 分隔，UNIX 上以 `:` 分隔�
 文件在哪里：
 
 - COBCONFIG 指定该文件；没有 COBCONFIG 时，UNIX 上是 `$COBDIR/etc/cobconfig`（Server Express 4.0 SP2 cyconf 的 14.2），Windows 上是 `$COBDIR\cobopt.cfg`（Net Express 3.1 fhname 的 3.5.3）。
+- COBOL 3.2（`MF:3.2`）读的是 `$COBDIR/cobconfig`（"called $COBDIR/cobconfig if COBCONFIG is undefined"，其 System Reference 第 2 卷 B2433-90046 第 19 页）。该书是 UNIX 版，所以在 Windows 上两处有文件都拒绝。只给级别 10（`MF:10`）时，`$COBDIR/cobconfig` 与 `$COBDIR/etc/cobconfig` 不相同则拒绝（`cobaltite-runtime` 的测试 `where_the_file_of_cobol_3_2_is_bb243390046_15153_19`，以及 `cobaltite-interp` 的 `cobconfig_of_cobol_3_2_bb243390046_15153_19`）。
 - 平台未知时，只有这两个文件之一存在才拒绝运行。
 - 文件不存在不是错误（HRRTRHRTCF01）。
 

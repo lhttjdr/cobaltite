@@ -790,14 +790,64 @@ follows its own pages:
 - `.` in the element is written `_` in the name of the variable in Server Express 1.0 to 2.2 ("you must replace the
   "." with the underscore character", fhname); not in Net Express, nor from Server Express 4.0 SP2 on.
 
-Object COBOL 4.1 (`MF:OC4.1`, and level 10) has a procedure of its own (2.3 of its fhname):
+Object COBOL 4.1 (`MF:OC4.1`) has a procedure of its own (2.3 of its fhname):
 
 - only the first element, by `dd_` or `DD_` with `.` written `_`, and with `ASSIGN TO EXTERNAL` by the element
   alone;
 - a name which starts with the separator, `-` or a digit is not mapped;
-- refused: `$`, of which the page tells nothing; an EXTERNAL name with a hyphen, of which only "the last element
-  of the filename following the final hyphen is significant", not what file it is; and `dd_` and `DD_` both set,
-  to different paths.
+- an EXTERNAL name is mapped by what follows its final hyphen ("only the last element of the filename following
+  the final hyphen is significant", 2.3.2), so `UT-S-MASTER` is at `dd_MASTER`;
+- refused: `$`, of which the page tells nothing; an EXTERNAL name with a hyphen which no variable maps, as the page
+  does not tell what file it is then; and `dd_` and `DD_` both set, to different paths.
+
+COBOL 3.2 (`MF:3.2`) has a procedure of its own too, on UNIX: "Operation" in chapter 11, External File-name Mapping,
+p. 51 of the Micro Focus COBOL System Reference Volume 1 (HP B2433-90044, Issue 2 April 1994, the book which `main.1`
+of COBOL 3.2.20 lists), with COBDATA also on p. 72 of Volume 2 (B2433-90046). It is that of Object COBOL 4.1 in
+substance, with these differences:
+
+- Several paths in a value are apart by `:`, looked for in turn, a leading `:` being the current directory; a file
+  in none is opened, or made, in the first ("it will be created in the first directory in the search sequence";
+  "If no file is found, the first directory is used if a file is to be created", p. 72). The search is the same for every open mode, EXTEND
+  included: p. 72 gives it without a mode; p. 51 says multiple paths are "for files OPENed for INPUT or I/O", but its
+  next sentence makes them for OUTPUT too.
+- `ASSIGN TO EXTERNAL`: the variable is what follows the final hyphen (`a-b-c-defg` is at `dd_defg`, then `defg`).
+- `$` first forces the mapping: `"$file1"` is at `dd_file1` or `DD_file1`, and without them the OPEN gives 35 ("file
+  not found"), as the page says the unmapped name is not looked for.
+- A variable which is empty maps nothing ("the contents of this are not set").
+- COBDATA, `:directory:directory...`, is used only when no variable maps the name ("The full mapping order for
+  files is: 1. Any dd_ or cobcap environment mappings 2. Any ASSIGN TO EXTERNAL mappings 3. Any COBDATA environment
+  mappings", p. 72), for names with `/` as well; a name which begins with `/` or `-` is left as it is, also while
+  COBDATA is set.
+- A name which begins with a digit is not mapped by `dd_`, but COBDATA, whose page lists only `/` and `-`, maps it.
+- The run-time configuration file is `$COBDIR/cobconfig` without COBCONFIG (see below).
+
+Refused with `MF:3.2`, at the OPEN, saying why:
+
+- Another platform than UNIX, or one which is not known: the book is of UNIX.
+- `dd_` and `DD_` both set, to different paths.
+- `$` with a path list, or before a name with `/` ("supported only when mapping is to a file-name"); `$file1` or
+  `file1` set while `dd_file1` is not, as the page names "$file1" without telling what it holds.
+- An EXTERNAL name with a hyphen which no variable maps, and one whose `$` variable is set ("$filename environment
+  variables", whose meaning the page does not tell).
+- An empty path in a list for a name of one element; a path list while COBDATA is set.
+- A name which `dd_` maps to a relative path that is not in the current directory but in another directory of
+  COBDATA, as p. 72 does not tell whether COBDATA also applies to it; COBDATA which does not begin with `:` ("the
+  search will not work").
+- `%NLS%`, `&` at the start of a value (index and data apart) and pipes (`<`, `>`, `|`), which are not done here.
+- The external file mapper (`environment_mapper`, HRRTRHRTCF06), of which no page of 3.2 tells.
+- A variable which `setenv` of the run-time configuration file gives another value than the environment had: those
+  values "override values already set in the environment" (p. 19 of Volume 2), while the mapping looks at `dd_`
+  environment variables before those of cobconfig.
+
+Level 10 alone (`MF:10`) is COBOL 3.2 or Object COBOL 4.1: a name is opened only if both procedures give the same
+file, and otherwise refused, asking for the product (`MF:3.2` or `MF:OC4.1`).
+
+Java does not have the procedure of 3.2 yet: a file of `MF:3.2` or of level 10 alone is refused when the program is
+translated.
+
+Tests: `mapping_of_cobol_3_2_bb243390044_15145_51` of `cobaltite-runtime`, the programs of
+`micro_focus_3_2_files` of `cobaltite-interp`, and `filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51`
+of `cobaltite-java`.
 
 Level 11 alone (`MF:11`) is Net Express 3.0 and 3.1 on Windows and Server Express 2.0 and 2.2 on UNIX: the platform
 of the rules tells which.
@@ -977,6 +1027,11 @@ Where it is:
 - COBCONFIG names it; without
   COBCONFIG it is `$COBDIR/etc/cobconfig` on UNIX (14.2 of cyconf, Server Express 4.0 SP2) and `$COBDIR\cobopt.cfg`
   on Windows (3.5.3 of fhname, Net Express 3.1).
+- COBOL 3.2 (`MF:3.2`) reads `$COBDIR/cobconfig` instead ("called $COBDIR/cobconfig if COBCONFIG is undefined",
+  p. 19 of its System Reference Volume 2, B2433-90046). Its book is of UNIX, so on Windows a file in either place
+  is refused. Level 10 alone (`MF:10`) is refused when `$COBDIR/cobconfig` and `$COBDIR/etc/cobconfig` are not the
+  same (test `where_the_file_of_cobol_3_2_is_bb243390046_15153_19` of `cobaltite-runtime`, and
+  `cobconfig_of_cobol_3_2_bb243390046_15153_19` of `cobaltite-interp`).
 - Where the platform is not known, the run is refused only if one of the two is there.
 - A file which is not there is no error (HRRTRHRTCF01).
 

@@ -993,3 +993,21 @@ Searched without result (2026-12-25):
   - Yahoo! JAPAN: `"dd_" ファイル名マッピング "複数パス" COBOL UNIX` gave amc pages already read (SE40 fhname, ED22 BKFHFHNAME, ED90 and VC23U2 VS2015 BKFHFHNAMEU002). `"DD_" "dd_" "Server Express" OR "Visual COBOL" filename mapping environment variable` gave SE50 cyconf and cyaenv, docs.rocketsoftware.com Filename Mapping of ED 9.0, VC 5.0 HRENRHENVV01, VC23U2 HODD00COMP (Net Express coexistence: `COBCONFIG` or `COBCONFIG_`), and the Rocket forum thread "dd_ variable" (2016, on where to set it, nothing on case).
   - Bing (`"DD_" "dd_" filename mapping "Visual COBOL" UNIX "multiple paths"`): unrelated results (Chinese market).
   - DuckDuckGo: image challenge, not passed. Google: not tried (captcha, T0435).
+
+<a id="mf-3-2-file-mapping"></a>
+
+## Micro Focus 3.2: external file-name mapping (T0243, 2026-12-25)
+
+COBOL 3.2 documents its file-name mapping: chapter 11 of its System Reference, Volume 1. It is the mapping of 2.3 of fhname of Object COBOL 4.1 in substance, with a few differences, so level 10 need not borrow 4.1's page (the rule as done, and what is refused: [execution.md](../dialects/compatibility/execution.md#environment-variables-of-files-for-micro-focus)).
+
+- The book: Micro Focus COBOL System Reference, Volume 1, HP part B2433-90044, "Edition Issue 2 April 1994" (`system-reference-1-2.htm`), the "COBOL System Reference (Issue 2, April 1994)" listed by `main.1` of COBOL 3.2.20 for Solaris. Volume 2 is B2433-90046, the same issue.
+- Pages: Vol 1 p. 51 "Operation" of chapter 11 (dd_, `DD_`, the first element, `.` written `_`, multiple paths with `:`, the search orders, `%NLS%`, `&`, `$`, pipes, COBDATA); p. 59 data file assignment; Vol 2 p. 19 `setenv` in the run-time configuration file, "`$COBDIR/cobconfig` if COBCONFIG is undefined"; Vol 2 p. 72 COBDATA ("the initial colon indicates that the current directory is to be searched first").
+- Earlier the book was not found because T0238 probed BB243390044 with a wrong suffix; the index `http://www.3kranger.com/HP3000/mpeix/doc3k/` lists BB243390044.15145 and BB243390046.15153.
+
+Searched (2026-12-25):
+
+- Local: `reference/micro-focus/cobol-3.2-sun/` (`main.1`, `changes.1`, `file.1`: dd_LPT1, cobcap replaced by file-name mapping, error 188 and 75 for long paths, a reference to "External File-name Mapping"), `cobol-3.2.20-dgux/`, `cobol-4.0.5-dgux/`, the five other books of the HP reprint (User Guide, Compatibility Guide), `object-cobol-4.1/fhname.htm`.
+- 3kranger.com: all 94 pages of BB243390044.15145 and 105 of BB243390046.15153 (fetched, now in `reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/`). BB243390045.15145, BB243390045.15146 and BB243390046.15147: 404.
+- amc.rocketsoftware.co.jp, VC23U2/Eclipse: BKFHFHNAMEU002 (every element, `dd_` only, `$`, `$$`), BKFHFHNAMES009 (multiple paths written with `;` on UNIX too, `dd_dir=/a/b;/c/d;`), S010, S002, S004 to S006, U010, S011, S012 (fetched). No Japanese COBOL 3.2 manual on the site or elsewhere.
+- WebSearch: `"Micro Focus COBOL" 3.2 "file-name mapping" dd_ COBDATA "System Reference"` (fhname pages of REUZE, Net Express 3.0/3.1, Object COBOL 4.1, ED 2.3; no 3.2 page); `Micro Focus COBOL 3.2J ファイル名マッピング dd_ 環境変数 COBDATA` (the File Handling environment variable pages of Visual COBOL 5.0 to 10.0; nothing of 3.2J).
+- Browser (Playwright MCP, headless Chromium): Yahoo! JAPAN `"Micro Focus COBOL" "System Reference" "File-name Mapping" 3.2` (one hit: BB243390044.15145/59.htm, the same book) and `Micro Focus COBOL 3.2 ファイル名マッピング dd_` (cyaenv of SE 4.0, HRENRHENVV01 of VC 5.0, unrelated pages); Bing `"Micro Focus COBOL" "3.2" "External File-name Mapping"` (zh-CN results, unrelated); DuckDuckGo showed an image challenge, not passed.
