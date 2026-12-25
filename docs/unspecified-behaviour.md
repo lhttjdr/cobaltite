@@ -735,8 +735,8 @@ The points in the registry now, with the levels that can accept them. A test kee
 `USQ059`: the text in SQLERRMC after SQLCODE -19701 or -19702 of OpenESQL, for which the page gives two each, "NULL connection name" or "Connection name not found", and "Connection name not found" or "Attempt to close non-existent connection" (hqm1742952528237), and not which one comes when. Only a program which reads SQLERRM, SQLERRML, SQLERRMC or the SQLCA reaches it.
 
 - `measured`: no source may be measured for Micro Focus (scope `MF`), so it is refused.
-- `unguaranteed`: the value `by-statement`: "NULL connection name" for a statement without a connection, "Attempt to close non-existent connection" for CONNECT RESET without one.
-- Tests: `connect_reset_and_connection_texts_of_openesql_bcj1764777205979_hqm1742952528237` (crates/cobaltite-rules), `texts_of_minus_19701_and_19702_through_odbc_usq059` (crates/cobaltite-interp/tests/sql: -19701 without a database, -19702 with PostgreSQL, both levels).
+- `unguaranteed`: the value `by-statement`: "NULL connection name" for a statement without a connection, "Attempt to close non-existent connection" for CONNECT RESET or DISCONNECT without one.
+- Tests: `connect_reset_and_connection_texts_of_openesql_bcj1764777205979_hqm1742952528237` (crates/cobaltite-rules), `texts_of_minus_19701_and_19702_through_odbc_usq059` (crates/cobaltite-interp/tests/sql: -19701 without a database, -19702 with PostgreSQL, both levels), `statements_without_a_connection_through_odbc_hqm1742952528237` (the same: -19702 of DISCONNECT, both levels).
 - The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
 
 `USQ063`: EXECUTE of OpenESQL through ODBC of a prepared statement which returns a result set. The pages say only that such a statement cannot be executed with EXECUTE (xhp1742952515067, jmt1742952515913), not what happens then. By default it is refused before the driver executes it.

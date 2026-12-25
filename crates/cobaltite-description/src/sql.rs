@@ -2258,6 +2258,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             SqlAction::ExecuteImmediate { .. } => other = dynamic.clone(),
             // A database through ODBC prepares the text itself (`from_odbc`).
             SqlAction::Prepare { .. } if s.describes.is_some() || self.description.database.as_ref().is_some_and(|d| d.server.is_odbc()) => other = dynamic.clone(),
+            // Without a connection through ODBC they are -19701, whether the statement is prepared or not
+            // (`from_odbc`): PREPARE before CONNECT was that too, and prepared nothing.
+            SqlAction::ExecutePrepared { name } | SqlAction::Describe { name, .. } if self.unconnected(name) => {}
             SqlAction::ExecutePrepared { name } | SqlAction::Describe { name, .. } => (other, codes, not_known) = self.prepared(name).map(|(t, c, n)| (Some(t), c, n))?,
             SqlAction::Open { .. } => {
                 // The host variable of FOR is not one of USING.
@@ -2266,6 +2269,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     _ => &s.uses[..],
                 };
                 match &self.cursor().query {
+                    Query::Prepared(name) if self.unconnected(name) => {}
                     Query::Prepared(name) => (other, codes, not_known) = self.prepared(name).map(|(t, c, n)| (Some(t), c, n))?,
                     Query::Text { text, uses } if own.is_empty() => {
                         values.extend(self.host_values(uses, None)?);
@@ -2977,6 +2981,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     /// The text of a prepared statement, with the codes of its characters and why the bytes of
     /// some of them are not known.
+    /// Whether the statement `name` is not prepared while OpenESQL has no connection to the database through
+    /// ODBC: -19701 is for "attempting to execute an Embedded SQL statement before a CONNECT has executed
+    /// successfully, or after all connections have been disconnected" (SQLCODE Values, hqm1742952528237 of
+    /// the messages of Visual COBOL 12.0).
+    fn unconnected(&self, name: &str) -> bool {
+        self.description.database.as_ref().is_some_and(|d| d.server.is_odbc())
+            && self.session.odbc.as_deref().is_none_or(|o| o.names().is_empty())
+            && !self.session.prepared.contains_key(&(self.program.source, name.to_string()))
+    }
+
     fn prepared(&self, name: &str) -> Done<(String, Codes, Option<String>)> {
         match self.session.prepared.get(&(self.program.source, name.to_string())) {
             Some(text) => Ok(text.clone()),
