@@ -878,11 +878,11 @@ NLS_LANG がデータベース文字セットでないとき、ブロック内�
 
 ## OpenESQL：どのページも定めない ODBC のカーソルのオプション（T0539、2026-12-25）
 
-OPEN と位置指定文の五つの点は拒否する。検索した Micro Focus のページが、OpenESQL がそこで何をするかを述べていないためである。ブラウザによる Web 検索（T0547）でも、これらを定めるページは見つからなかった。したがって拒否のままとする（[検索の記録](README.md#exec-sql-browser-search-t0547)）。ドライバーの選択肢からの選択と読み戻しは、psqlODBC では一部の場合にしか届かないため、記述ライブラリの単体テストで固定する（`scroll_and_optimistic_options_through_odbc_vrs1742952484075`、`attributes_read_back_through_odbc_vrs1742952484075`）。
+OPEN と位置指定文の五つの点は拒否する。検索した Micro Focus のページが、OpenESQL がそこで何をするかを述べていないためである。ブラウザによる Web 検索（T0547）でも、これらを定めるページは見つからなかった。したがって拒否のままとし、SCROLL と OPTIMISTIC の選択は T0545 から点 `USQ079` とする（[検索の記録](README.md#exec-sql-browser-search-t0547)）。ドライバーの選択肢からの選択と読み戻しは、psqlODBC では一部の場合にしか届かないため、記述ライブラリの単体テストで固定する（`scroll_and_optimistic_options_through_odbc_vrs1742952484075`、`attributes_read_back_through_odbc_vrs1742952484075`）。
 
 - **スクロールオプションのない並行性**（`DECLARE C CURSOR LOCKCC FOR …`、FORWARD 型のカーソルの `UPD_CONCURRENCY`）：DECLARE CURSOR（vrs1742952484075）はオプションを挙げるが組み合わせは述べない。BEHAVIOR（HRDBRHSQLO08）は DBMS ごとの既定値だけを示す。RO_CURSOR、UPD_CONCURRENCY、UPD_CURSOR（BKDBDBESQL08F004、F005、F006）は「標準の ODBC の型」と言うだけである。ドライバーが並行性を変えたとき（psqlODBC は LOCK と VALUES を ROWVER に変える、01S02）どうなるかはどれも述べない。
 - **NOCURSORCASE のときの ODBC カーソル名**：UPDATE (Positioned)（bmh1742952517431）と DELETE (Positioned)（fut1742952514698）は OpenESQL が「ODBC カーソル名を COBOL カーソル名と同じにする」と言う。CURSORCASE（HRDBRHSQLO0F）は COBOL カーソル名の比べ方を述べるが、ODBC 名をどの大文字小文字で設定するかは述べない。NOCURSORCASE のとき、DECLARE が名前を小文字で書くカーソルの WHERE CURRENT OF は拒否する。
-- **ドライバーが複数のオプションを持つときの SCROLL と OPTIMISTIC**：DECLARE CURSOR（vrs1742952484075）は OpenESQL がドライバーの持つオプションを選ぶと言うが、どれかは述べない。一つならそれを取り、複数またはゼロならカーソルを拒否する。
+- **ドライバーが複数のオプションを持つときの SCROLL と OPTIMISTIC**：DECLARE CURSOR（vrs1742952484075）は OpenESQL がドライバーの持つオプションを選ぶと言うが、どれかは述べない。一つならそれを取り、ゼロならカーソルを拒否する。複数なら点 `USQ079`（T0545）で、既定では拒否し、`unguaranteed` では `KEYSET`、`STATIC`、`DYNAMIC` のうちドライバーが持つ最初のもの、`OPTCC` を `OPTCCVAL` より先に取る。
 - **kind = "sqlserver" で RO_CURSOR のない読み取り専用カーソル**：BEHAVIOR（HRDBRHSQLO08）の既定値は「FORWARD or IC_FH」で、RO_CURSOR（BKDBDBESQL08F004）は MARS のある接続では IC_FH が FORWARD になると言う。接続が MARS を持つかは入力の記述にないため、FORWARD とはせずカーソルを拒否する。
 - **設定した属性をそのまま保たないドライバー**（設定後に読み戻す）：OpenESQL が OPEN を失敗させるか、変わった属性のまま進むかはどのページも述べない。拒否する。
 

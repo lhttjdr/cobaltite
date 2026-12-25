@@ -9850,8 +9850,10 @@ fn set_connection_through_odbc_yfj1742952516683() {
 /// 02000" (FETCH, wyi1742952484157 of 12.0, HRDBRHESQL0I of 11.0). Refused before the query runs:
 /// one which scrolls by BEHAVIOR without a scroll option (FOR UPDATE, HRDBRHSQLO08), whose KEYSET or
 /// DYNAMIC is not passed yet; SENSITIVE and INSENSITIVE; FETCH ABSOLUTE, which the page of FETCH
-/// does not have; and a scroll option which the driver does not take as it is (SCROLL and DYNAMIC
-/// with psqlODBC), as the pages do not say what OpenESQL does then.
+/// does not have; and a scroll option which the driver does not take as it is (DYNAMIC with
+/// psqlODBC), as the pages do not say what OpenESQL does then. SCROLL "selects a scroll option, other
+/// than FORWARD, that is supported by the driver", of which psqlODBC has KEYSET and STATIC: which one, no
+/// page says, the point USQ079, refused by default, at unguaranteed KEYSET with the warning.
 #[test]
 fn scrollable_cursors_through_odbc_wyi1742952484157() {
     let Some(c) = odbc_connection("scrollable_cursors_through_odbc_wyi1742952484157") else { return };
@@ -9878,8 +9880,6 @@ fn scrollable_cursors_through_odbc_wyi1742952484157() {
     let yet = "not supported with a database through ODBC yet: ";
     for (declare, then, fragment) in [
         ("DECLARE C4 STATIC CURSOR FOR SELECT K FROM CBL_ODBC_L", "SQL{OPEN C4} DISPLAY SQLCODE. SQL{FETCH ABSOLUTE 2 C4 INTO :N}", "FETCH other than FETCH NEXT, PRIOR, FIRST or LAST of one row"),
-        // psqlODBC supports KEYSET and STATIC (SQL_SCROLL_OPTIONS), of which SCROLL picks one.
-        ("DECLARE C5 SCROLL CURSOR FOR SELECT K FROM CBL_ODBC_L", "SQL{OPEN C5}", "SCROLL with a driver which supports KEYSET and STATIC, as SCROLL \"selects a scroll option, other than FORWARD, that is supported by the driver\""),
     ] {
         let procedure = format!("{table} SQL{{{declare}}} DISPLAY 'BEFORE'. {then}.");
         let (out, result) = odbc_outcome(&toml, &procedure, &c);
@@ -9888,6 +9888,27 @@ fn scrollable_cursors_through_odbc_wyi1742952484157() {
         let failed = result.unwrap_err();
         assert!(failed.contains(&format!("{yet}{fragment}")), "{declare}: {failed}");
     }
+    // USQ079: psqlODBC supports KEYSET and STATIC (SQL_SCROLL_OPTIONS), of which SCROLL picks one.
+    let scroll = format!(
+        "{table} SQL{{DECLARE C5 SCROLL CURSOR FOR SELECT K FROM CBL_ODBC_L ORDER BY K}} DISPLAY 'BEFORE'.
+        SQL{{OPEN C5}} DISPLAY SQLCODE. SQL{{FETCH LAST C5 INTO :N}} DISPLAY SQLCODE ' ' N. SQL{{FETCH PRIOR C5 INTO :N}} DISPLAY SQLCODE ' ' N.
+        SQL{{CLOSE C5}} SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+    );
+    for level in [None, Some("USQ079=measured")] {
+        let (out, result) = match level {
+            None => odbc_outcome(&toml, &scroll, &c),
+            Some(l) => with_unspecified(l, || odbc_outcome(&toml, &scroll, &c)),
+        };
+        assert_eq!(out, "BEFORE\n", "{level:?}");
+        let failed = result.unwrap_err();
+        assert!(failed.contains("not supported: SCROLL with a driver which supports KEYSET and STATIC, as SCROLL \"selects a scroll option, other than FORWARD, that is supported by the driver\"") && failed.contains("vrs1742952484075"), "{failed}");
+        assert!(failed.contains(&unspecified_text("USQ079", level)), "{failed}");
+    }
+    cobaltite_rules::unspecified::take_reached();
+    let ran = with_unspecified("USQ079=unguaranteed", || odbc_outcome(&toml, &scroll, &c));
+    assert_eq!(ran, ("BEFORE\n+0000000000\n+0000000000 +0003\n+0000000000 +0002\n".into(), Ok(0)));
+    let noticed: Vec<String> = cobaltite_interp::reached().reached.iter().map(|r| r.notice.code.clone()).collect();
+    assert_eq!(noticed, ["USQ079"]);
     // psqlODBC gives another cursor type for SQL_CURSOR_DYNAMIC (01S02), and does not take
     // SQL_ATTR_CURSOR_SENSITIVITY (HYC00): refused before the query runs.
     for (option, said) in [("DYNAMIC", "SQL_ATTR_CURSOR_TYPE = SQL_CURSOR_DYNAMIC, for DYNAMIC, as it does not take that as it is (SQLSTATE 01S02"), ("INSENSITIVE STATIC", "SQL_ATTR_CURSOR_SENSITIVITY = SQL_INSENSITIVE, for INSENSITIVE, as it does not take that as it is (SQLSTATE HYC00"), ("SENSITIVE KEYSET", "SQL_ATTR_CURSOR_SENSITIVITY = SQL_SENSITIVE, for SENSITIVE, as it does not take that as it is (SQLSTATE HYC00")] {
@@ -9996,13 +10017,13 @@ fn cursor_types_and_concurrencies_through_odbc_bkdbdbesql08f004() {
     let optimized = "SQL(TARGETDB=DB2 BEHAVIOR=OPTIMIZED";
     let cases: Vec<(&str, String, String, Result<&str, String>)> = vec![
         // UPD_CURSOR, for a cursor which ANSI makes updatable.
-        ("postgresql", format!("{ansi} UPD_CURSOR=SCROLL UPD_CONCURRENCY=OPTCC)"), neither.into(), Err(format!("{yet}{several}"))),
+        ("postgresql", format!("{ansi} UPD_CURSOR=SCROLL UPD_CONCURRENCY=OPTCC)"), neither.into(), Err(format!("not supported: {several}"))),
         ("postgresql", format!("{ansi} UPD_CURSOR=KEYSET UPD_CONCURRENCY=OPTCC)"), neither.into(), Ok(warned)),
         ("postgresql", format!("{ansi} UPD_CURSOR=DYNAMIC UPD_CONCURRENCY=OPTCC)"), neither.into(), Err(format!("not supported: {dynamic}"))),
         ("postgresql", format!("{ansi} UPD_CURSOR=FORWARD UPD_CONCURRENCY=OPTCC)"), neither.into(), Ok(warned)),
         ("postgresql", format!("{ansi} UPD_CURSOR=STATIC UPD_CONCURRENCY=LOCK)"), neither.into(), Err(format!("not supported: {lock}"))),
         // RO_CURSOR, for a cursor which OPTIMIZED makes read only.
-        ("postgresql", format!("{optimized} RO_CURSOR=SCROLL)"), neither.into(), Err(format!("{yet}{several}"))),
+        ("postgresql", format!("{optimized} RO_CURSOR=SCROLL)"), neither.into(), Err(format!("not supported: {several}"))),
         ("postgresql", format!("{optimized} RO_CURSOR=FORWARD)"), neither.into(), Ok(ran)),
         ("postgresql", format!("{optimized} RO_CURSOR=DYNAMIC)"), neither.into(), Err(format!("not supported: {dynamic}"))),
         ("postgresql", format!("{optimized} RO_CURSOR=KEYSET)"), neither.into(), Ok(ran)),

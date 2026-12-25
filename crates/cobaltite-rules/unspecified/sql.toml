@@ -542,6 +542,18 @@ scope = "SQL"
 what = "the rest of the data of a host variable of EXEC SQL VAR ... IS VARRAW or LONG VARRAW (a PIC X(n) or a group of a length item and the data) after fewer bytes than it holds: what those bytes get; they are not known, and a program which uses them ends there (a compiled program and Java are refused at the statement)"
 searched = "Pro*COBOL Programmer's Guide 10.2, 4-8 (VARRAW: \"To get the length of a VARRAW variable, simply refer to its length field\"), 4-6 (LONG VARRAW), 4-18 and 4-19 (only a longer value), 5-3, 7-4, Table 4-9 on 4-31; 19, 4.1.2.22, 4.6.4.2 (VARCHAR on output: only the length field); 8.0.5, 4-13 to 4-19; docs/evidence/sql.md, points of EXEC SQL (ledger T0541)"
 
+[USQ079]
+name = "unspecified.sql.openesql-driver-option-choice"
+class = "unknown"
+scope = "MF"
+what = "the option which SCROLL (of DECLARE CURSOR, RO_CURSOR or UPD_CURSOR) or OPTIMISTIC (of DECLARE CURSOR or UPD_CONCURRENCY) of OpenESQL through ODBC picks, where the driver supports more than one of those it picks from"
+searched = "Visual COBOL 12.0: DECLARE CURSOR vrs1742952484075 (SCROLL \"selects a scroll option, other than FORWARD, that is supported by the driver\", OPTIMISTIC \"selects an optimistic concurrency mode (OPTCC or OPTCCVAL) that is supported by the driver\"); Visual COBOL 11.0: BEHAVIOR HRDBRHSQLO08, RO_CURSOR BKDBDBESQL08F004, UPD_CONCURRENCY BKDBDBESQL08F005, UPD_CURSOR BKDBDBESQL08F006, SET SCROLLOPTION HRDBRHESQL0Y, SET CONCURRENCY HRDBRHESQL0V; the web (docs/evidence/README.md, T0547); no page gives the order; docs/evidence/sql.md, points of EXEC SQL (ledger T0545)"
+values = ["first-supported"]
+
+[USQ079.unguaranteed]
+value = "first-supported"
+why = "the page says that OpenESQL selects an option which the driver supports (vrs1742952484075), so any of them is one which it may select; Cobaltite takes the first which the driver supports of KEYSET, STATIC and DYNAMIC, as KEYSET is the default of UPD_CURSOR for other DBMS than SQL Server (HRDBRHSQLO08), and of OPTCC and OPTCCVAL"
+
 # OpenESQL through ODBC (ledger T0512): what OpenESQL does where it cuts a value, with host tables, and with a double for
 # COMP-1. No value: only Micro Focus could tell, which may not be measured.
 [USQ081]

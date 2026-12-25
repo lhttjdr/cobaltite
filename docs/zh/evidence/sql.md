@@ -878,11 +878,11 @@ NLS_LANG 不是数据库字符集时，块中 VARCHAR2 宿主表的元素与文�
 
 ## OpenESQL：没有页面说明的 ODBC 游标选项（T0539、2026-12-25）
 
-OPEN 和定位语句的五个点被拒绝，因为检索过的 Micro Focus 页面没有说明 OpenESQL 在这些情况下如何处理。用浏览器检索网络（T0547）没有找到能定下它们的页面，因此仍然拒绝（[检索记录](README.md#exec-sql-browser-search-t0547)）。在驱动程序的选项中选择以及读回由描述库的单元测试固定（`scroll_and_optimistic_options_through_odbc_vrs1742952484075`、`attributes_read_back_through_odbc_vrs1742952484075`），因为 psqlODBC 只能到达其中部分情况。
+OPEN 和定位语句的五个点被拒绝，因为检索过的 Micro Focus 页面没有说明 OpenESQL 在这些情况下如何处理。用浏览器检索网络（T0547）没有找到能定下它们的页面，因此仍然拒绝，其中 SCROLL 和 OPTIMISTIC 的选择从 T0545 起是点 `USQ079`（[检索记录](README.md#exec-sql-browser-search-t0547)）。在驱动程序的选项中选择以及读回由描述库的单元测试固定（`scroll_and_optimistic_options_through_odbc_vrs1742952484075`、`attributes_read_back_through_odbc_vrs1742952484075`），因为 psqlODBC 只能到达其中部分情况。
 
 - **没有滚动选项的并发**（`DECLARE C CURSOR LOCKCC FOR …`、FORWARD 类型游标上的 `UPD_CONCURRENCY`）：DECLARE CURSOR（vrs1742952484075）列出了选项但没有说明组合；BEHAVIOR（HRDBRHSQLO08）只给出各 DBMS 的默认值；RO_CURSOR、UPD_CONCURRENCY、UPD_CURSOR（BKDBDBESQL08F004、F005、F006）只说“标准 ODBC 类型”。都没有说明驱动改变并发时如何处理（psqlODBC 把 LOCK 和 VALUES 改为 ROWVER，01S02）。
 - **NOCURSORCASE 下的 ODBC 游标名**：UPDATE (Positioned)（bmh1742952517431）和 DELETE (Positioned)（fut1742952514698）说 OpenESQL “把 ODBC 游标名设为与 COBOL 游标名相同”；CURSORCASE（HRDBRHSQLO0F）说明 COBOL 游标名如何比较，没有说明 ODBC 名以何种大小写设置。在 NOCURSORCASE 下，对 DECLARE 以小写书写名称的游标使用 WHERE CURRENT OF 被拒绝。
-- **驱动支持多个选项时的 SCROLL 和 OPTIMISTIC**：DECLARE CURSOR（vrs1742952484075）说 OpenESQL 选择驱动支持的一个选项，没有说明选哪个。只有一个时采用它；有多个或没有时拒绝该游标。
+- **驱动支持多个选项时的 SCROLL 和 OPTIMISTIC**：DECLARE CURSOR（vrs1742952484075）说 OpenESQL 选择驱动支持的一个选项，没有说明选哪个。只有一个时采用它；没有时拒绝该游标；有多个时是点 `USQ079`（T0545），默认拒绝，在 `unguaranteed` 时取驱动支持的 `KEYSET`、`STATIC`、`DYNAMIC` 中的第一个，`OPTCC` 先于 `OPTCCVAL`。
 - **kind = "sqlserver" 且没有 RO_CURSOR 的只读游标**：BEHAVIOR（HRDBRHSQLO08）给出的默认值是 “FORWARD or IC_FH”，RO_CURSOR（BKDBDBESQL08F004）说在支持 MARS 的连接上 IC_FH 变为 FORWARD。连接是否支持 MARS 不在输入的描述中，因此拒绝该游标，而不是当作 FORWARD。
 - **驱动没有按设置保留属性**（设置后读回）：没有页面说明 OpenESQL 是让 OPEN 失败还是用改变后的属性继续。拒绝。
 
