@@ -4434,6 +4434,27 @@ final class CobolSql {
         }
 
         /**
+         * `to_database::usq068_after` with the database: after a block or CALL `text`, a value of a national bind variable which may be
+         * one cut to the bind of the client (`Database.nationalMaybeCut`, `CobolDatabase.Jdbc.nationalGiven`) is the point USQ068, refused
+         * by default before any host variable gets a value, and with `measured` the value which OCI gives, with the notice.
+         */
+        private void usq068After(CobolDatabase.Database db, String text) {
+            int[] m = db.nationalMaybeCut();
+            if (m == null) {
+                return;
+            }
+            String place = "not supported: a block of PL/SQL gave a national bind variable a value which came back with " + m[0] + " bytes of UTF-8:"
+                    + " Oracle Database Free 23.26.4 gives a value longer than the " + m[1] + " bytes of the bind of the client back cut to whole"
+                    + " characters, without an error, in every character set, so that this value may be one cut, and no manual tells how large"
+                    + " that bind is (OCI Programmer's Guide 19c, GUID-2A4C92CD): " + shortly(text);
+            Unspecified.Decision d = decide("USQ068");
+            if (d == null || !d.accepted) {
+                throw wrong(refusedAt("USQ068", place));
+            }
+            noted(d);
+        }
+
+        /**
          * `Executing::decide`: the decision at the point {@code code} at the level which the statement carries, or null for one which is no
          * level of the policy, which {@code measuredLob} refuses as {@code refusedAt} does. Callers give the literal code, which the
          * registry test finds.
@@ -7402,6 +7423,7 @@ final class CobolSql {
                             }
                             db.executeBlock(t, given);
                             usq056After(db, text);
+                            usq068After(db, text);
                             tableTexts(places, given, hosts);
                             List<CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value>> sets = tableSets(places, given, hosts);
                             List<List<CobolDescription.Cell>> row = null;
@@ -7428,6 +7450,7 @@ final class CobolSql {
                         }
                         db.execute(t, given);
                         usq056After(db, text);
+                        usq068After(db, text);
                         List<Integer> at = new ArrayList<>();
                         List<CobolDatabase.Bind> back = new ArrayList<>();
                         for (int i = 0; i < places.size(); i++) {
@@ -7469,6 +7492,7 @@ final class CobolSql {
                                     break;
                                 }
                                 usq056After(db, text);
+                                usq068After(db, text);
                                 for (int k = 0; k < b.second.size(); k++) {
                                     CobolDatabase.Bind after = given.get(k);
                                     back.add(new CobolDescription.Pair<>(itemNameAt(hosts.get(b.second.get(k)).name, r + 1), after.value == null ? null : valueOf(after)));
@@ -7485,12 +7509,14 @@ final class CobolSql {
                             }
                             db.executeBlock(t, given);
                             usq056After(db, text);
+                            usq068After(db, text);
                             tableTexts(places, given, hosts);
                             return ofDatabase(null, tableSets(places, given, hosts), new CobolDescription.Ending());
                         }
                         List<CobolDatabase.Bind> given = chosen(binds, b.second);
                         long n = db.execute(t, given);
                         usq056After(db, text);
+                        usq068After(db, text);
                         if (!isPlsqlBlock(t)) {
                             List<String> tw = CobolDescription.words(t);
                             String f = tw.isEmpty() ? "" : tw.get(0);

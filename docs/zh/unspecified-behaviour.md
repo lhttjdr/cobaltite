@@ -460,6 +460,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ064` | `unspecified.sql.openesql-dynamic-text-not-allowed` | unknown | MF | refuse, unguaranteed |
 | `USQ065` | `unspecified.sql.openesql-prepared-at-another-connection` | unknown | MF | refuse |
 | `USQ067` | `unspecified.sql.statement-after-release` | unknown | SQL | refuse, unguaranteed |
+| `USQ068` | `unspecified.sql.block-national-bind-cut` | unknown | ORACLE | refuse, measured |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -704,10 +705,20 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 在 AL32UTF8 和 JA16SJIS 的数据库上、NLS_LANG 取各字符集时于 Oracle Database Free 23.26.4 实测：值截断为客户端绑定字节数以内的整字符（JA16SJIS 为 16382 字节，US7ASCII 为 8191），不报错（[interpreters.md](using/input/interpreters.md#plsql-解释器)）。
 - 经由数据库本身时（`plsql = "database"`，T0506），Cobaltite 只看到 Oracle 返回的值。字节数多于客户端绑定减去一个 NLS_LANG 字符的值（US7ASCII 下多于 8190 字节）可能是截断后的值，因此是这一点，在块之后判断；更短的值没有被截断，照常执行。`measured` 时取 Oracle 返回的值。
 - Java 做法相同：JDBC 驱动返回完整的值，Java 先按 OCI 的做法截断（NLS_LANG 没有的字符按其替换字符的 1 个字节计），再由这一点判断。块中文本的局部变量具有经由 OCI 时 PL/SQL 的字节数，所以更长的值在 Java 中同样以 ORA-06502 结束；过程给出的值超过这些字节的 CALL，run（ODPI-C 给出 DPI-1037 和 ORA-01406）和 Java 都以相同的消息拒绝（T0533）。
+- 块中 VARCHAR2 宿主表的元素同样是这一点（T0535）。数据库路径把它们绑定为 VARCHAR2(8000) 的 PL/SQL 表；NLS_LANG 为其他字符集时，Oracle 把更长的元素无错截断为 NLS_LANG 最宽字符的 8000 倍字节内的完整字符（US7ASCII 为 8000 字节，JA16SJIS 为 16000，UTF8 为 24000，AL32UTF8 为 32000）；字符集相同时不截断。这么长的元素在块之后成为这一点，run 和 Java 相同（`a_text_bind_cut_in_a_host_table_usq056_t0535`，tests/oracle.rs，两个级别）。
 - `unguaranteed`：没有选择。
 - 因这一拒绝而结束的运行不再提交任何东西：块执行过的 SQL 与其他拒绝一样回滚，除非块自己已经提交。
 - 测试：`a_text_bind_cut_usq056` 和 `a_text_bind_cut_once_for_each_element_usq056`（cobaltite-interp，两个级别；后者是对主机表每个元素各执行一次的动态 SQL），`a_text_bind_cut_by_the_interpreter_usq056`（tests/oracle.rs，两个级别，并确认拒绝后块插入的行没有保留），`a_text_bind_cut_usq056_with_the_database_t0506`（tests/oracle.rs：数据库路径下 8192 和 8191 字节的两个级别，也包括带主机表的块和 CALL，8190 字节不拒绝，超出 PL/SQL 绑定的 CALL；run 和 Java），`a_text_bind_where_nls_lang_is_another_set_guid_2a4c92cd`（cobaltite-java：大小与 Java 的检查），`a_text_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd`（登记表）。
 - 检索记录见 [evidence.md](evidence/sql.md#procobol-a-text-bind-cut-usq056-t0455-2026-12-25)。
+`USQ068`：经由数据库（`plsql = "database"`）执行的 PL/SQL 块给国家字符绑定变量（PIC N）一个比客户端绑定更长的值。数据库路径把它绑定为连接的 UTF-8 中 8191 个字符的 NVARCHAR2，即 32764 字节，没有手册说明它有多大、更长的值会怎样（OCI Programmer's Guide 19c，GUID-2A4C92CD）。默认在块之后、任何宿主变量得到值之前拒绝；`measured` 按 Oracle Database Free 23.26.4 返回的值执行，并给出指明这一点的警告。
+
+- 在 AL32UTF8 和 JA16SJIS 的数据库上，NLS_LANG 不设、取 US7ASCII、UTF8 和 JA16SJIS 时于 Oracle Database Free 23.26.4 实测：与文本不同，截断在所有字符集下都会发生。10922 个 U+30A2（UTF-8 为 32766 字节）无错返回为 10921 个；16383 个 ASCII 字符完整返回，16384 个为 ORA-06502（PL/SQL 的 NVARCHAR2 的 32767 字节）。
+- Cobaltite 只看到 Oracle 返回的值。UTF-8 超过 32760 字节（绑定减去最宽字符）的值可能是被截断的，因此是这一点；更短的值没有被截断，照常执行。
+- Java 做法相同：JDBC 驱动返回完整的值，Java 按 OCI 的做法截断为 UTF-8 32764 字节内的完整字符，再由这一点判断。块中国家字符文本的局部变量是 16383 个字符的 NVARCHAR2，与经由 OCI 时 PL/SQL 的一样。
+- `unguaranteed`：没有选择。
+- 测试：`a_national_bind_cut_usq068_with_the_database_t0535`（tests/oracle.rs：两个级别，拒绝后块的行不保留，11000 个 ASCII 字符不拒绝；run 和 Java），`host_tables_and_national_binds_in_each_character_set_t0535`（实测，以及 Oracle 截断的每个值都被发现），`a_national_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd`（登记表）。
+- 检索记录见 [evidence.md](evidence/sql.md#procobol-host-tables-and-national-binds-cut-usq056-usq068-t0535-2026-12-25)。
+
 `USQ060` 到 `USQ062`：数量大于 0 的 LOB COPY 和 LOAD FROM FILE，目标是以 READ ONLY 打开的表的 LOB、取得它的语句没有给其行加锁（FOR UPDATE）的 LOB，或以 READ ONLY 打开的临时 LOB。手册说这些都是错误，但没说是哪个（Pro\*COBOL Programmer's Guide 10.2，13-5、13-15），对应的 DBMS_LOB 也一样（13-4；PL/SQL Packages and Types Reference 19，DBMS_LOB，OPEN GUID-28A86576，Operational Notes GUID-04F68159）。默认拒绝；`measured` 照 Oracle Database Free 23.26.4 的做法执行并给出警告；`unguaranteed` 拒绝，因为没有登记选择。
 
 | 点 | 语句 | Oracle Database Free 23.26.4 |
@@ -812,10 +823,10 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 ## 清单
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 553 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 554 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
 
-- 448 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；63 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行，T0508 补充 3 行，T0455 补充 1 行，T0510 补充 3 行，T0473 补充 1 行，T0522 补充 1 行）。
-- 分类是初步判断：43 个 `undefined`，7 个 `unspecified`，503 个 `unknown`。
+- 448 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；64 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行，T0508 补充 3 行，T0455 补充 1 行，T0510 补充 3 行，T0473 补充 1 行，T0522 补充 1 行，T0535 补充 1 行）。
+- 分类是初步判断：43 个 `undefined`，7 个 `unspecified`，504 个 `unknown`。
 - 代码是建议。登记表任务会合并属于同一个点的位置，例如解释器和编译后程序中的同一项检查。
 
 | 前缀 | 行数 | 分类 | 实测来源 |
@@ -831,7 +842,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 | `USC` | 46（12 行由 T0365 找到） | 46 unknown | 14 个 GnuCOBOL |
 | `UXJ` | 28 | 28 unknown | 无 |
 | `UOO` | 133 | 14 undefined、119 unknown | 无 |
-| `USQ` | 65 | 4 undefined、61 unknown | 51 个可能是 Oracle Free，限于数据库回答的部分 |
+| `USQ` | 66 | 4 undefined、62 unknown | 52 个可能是 Oracle Free，限于数据库回答的部分 |
 | `UMQ` | 3 | 3 unknown | IBM MQ 开发版队列管理器 |
 | `UCI` | 52 | 52 unknown | 无 |
 | `UDL` | 3 | 3 unknown | 无 |

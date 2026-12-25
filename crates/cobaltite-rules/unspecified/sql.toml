@@ -433,5 +433,22 @@ values = ["ora-01012"]
 value = "ora-01012"
 why = "no page of Pro*COBOL says what a statement after RELEASE gives (3-1, 3-11, 3-12); Cobaltite gives ORA-01012 \"not logged on\", whose cause in Oracle Database Error Messages (8.0.5 15-73, 19 and 21 72-15) is a host language program which issued an Oracle call without being logged on, and executes nothing"
 
+[USQ068]
+name = "unspecified.sql.block-national-bind-cut"
+class = "unknown"
+scope = "ORACLE"
+what = "a block of PL/SQL which gives a national bind variable (PIC N) a value longer than the bind of the client (8191 characters of UTF-8, 32764 bytes), in any character set of NLS_LANG and of the database"
+searched = "OCI Programmer's Guide 19c, GUID-2A4C92CD, GUID-AD86F080; Pro*COBOL Developer's Guide 26, 14.8.5; Pro*COBOL Programmer's Guide 19c, 6.1.3.2 GUID-EDB24807; docs/evidence/sql.md, points of EXEC SQL (ledger T0535)"
+values = ["oracle"]
+
+# What the database does: the value comes back cut to whole characters without an error, in every set (Oracle
+# Database Free 23.26.4, databases in AL32UTF8 and JA16SJIS; cobaltite-description oracle.rs,
+# host_tables_and_national_binds_in_each_character_set_t0535).
+[[USQ068.measured]]
+source = "oracle-free"
+version = "23.26.4"
+value = "oracle"
+test = "apps/cobaltite-cli/tests/oracle.rs::a_national_bind_cut_usq068_with_the_database_t0535"
+
 [retired]
 USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"

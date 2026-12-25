@@ -741,6 +741,18 @@ What becomes of a value which a block gives a text bind variable, longer than th
   - Another set: PL/SQL has three times those bytes at AL32UTF8 and two times at JA16SJIS, at most 32767; a value between the client bind and that size comes back cut to the whole characters within the client bind, without an error (`RPAD('a', 8192)` gives 8191 bytes with NLS_LANG in US7ASCII).
 - **The database path** (T0506): a cut leaves the value with more bytes than the client bind less one character of NLS_LANG, the character which did not fit, and leaves no other trace; so a value that long which comes back through the database is the point, and a shorter one was not cut (`a_text_bind_cut_usq056_with_the_database_t0506`; the same measurement test checks that each value Oracle cut is caught).
 
+<a id="procobol-host-tables-and-national-binds-cut-usq056-usq068-t0535-2026-12-25"></a>
+
+## Pro\*COBOL: host-table elements and national binds cut to the bind of the client, USQ056 and USQ068 (T0535, 2026-12-25)
+
+Elements of host tables of VARCHAR2 in a block are cut like a text where NLS_LANG is not the database set (`USQ056`), and national binds are cut in every set (`USQ068`) ([unspecified behaviour](../unspecified-behaviour.md#points-of-exec-sql)).
+
+- **What the manuals say**: the same as for `USQ056` above: OCI leaves the size of the PL/SQL variable to its estimates (GUID-2A4C92CD, GUID-AD86F080); the Pro\*COBOL guide tells how a value longer than the host variable is cut (19c, 6.1.3.2 GUID-EDB24807) and that PIC N goes as NVARCHAR2 (26, 14.8.5), not the size of the client bind.
+- **Measured** on Oracle Database Free 23.26.4 through ODPI-C, at databases in AL32UTF8 and JA16SJIS, with NLS_LANG unset, US7ASCII, UTF8 and JA16SJIS (`host_tables_and_national_binds_in_each_character_set_t0535`):
+  - An element of a PL/SQL table of VARCHAR2(8000), another set: cut to 8000 characters of NLS_LANG without an error. At AL32UTF8: 8001 or more bytes give 8000 in US7ASCII; 32767 give 24000 in UTF8; 16001 or more give 16000 in JA16SJIS. At JA16SJIS: 32767 give 32000 in AL32UTF8; 8001 give 8000 in US7ASCII, 16001 are ORA-06502.
+  - The same set: no cut (32767 bytes ORA-06502 at AL32UTF8; 16001 bytes ORA-06502 at JA16SJIS).
+  - An NVARCHAR2 of 8191 characters: 16383 characters of ASCII whole, 16384 ORA-06502, in every set; 10922 characters U+30A2 come back as 10921 (21842 bytes of AL16UTF16) with NLS_LANG unset, UTF8 or JA16SJIS, and 16383 come back as 10922 with US7ASCII.
+
 <a id="procobol-browser-search-t0424"></a>
 
 ## Pro\*COBOL: tabs in EXEC SQL and CHAR binds of host tables, searched again with a browser (T0424, 2026-12-25)

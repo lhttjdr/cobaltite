@@ -1720,6 +1720,209 @@ fn a_text_longer_than_the_bind_of_the_client_guid_2a4c92cd() {
     let _ = fs::remove_dir_all(&work);
 }
 
+/// The program text of the T0535 tests: `data` and `statements` after the SQLCA, the logon and CONNECT.
+fn t0535_program(id: &str, data: &[&str], statements: &[String]) -> String {
+    let mut lines: Vec<String> = [
+        "IDENTIFICATION DIVISION.",
+        "DATA DIVISION.",
+        "WORKING-STORAGE SECTION.",
+        "01 SQLCA.",
+        "   05 SQLCAID PIC X(8).",
+        "   05 SQLCABC PIC S9(9) COMP-5.",
+        "   05 SQLCODE PIC S9(9) COMP-5.",
+        "   05 SQLERRM.",
+        "      49 SQLERRML PIC S9(4) COMP-5.",
+        "      49 SQLERRMC PIC X(70).",
+        "   05 SQLERRP PIC X(8).",
+        "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.",
+        "   05 SQLWARN PIC X(8).",
+        "   05 SQLEXT PIC X(8).",
+        "01 USR PIC X(9) VALUE \"COBALTITE\".",
+        "01 PWD PIC X(9) VALUE \"COBALTITE\".",
+    ]
+    .map(String::from)
+    .to_vec();
+    lines.insert(1, format!("PROGRAM-ID. {id}."));
+    lines.extend(data.iter().map(|l| l.to_string()));
+    lines.extend(["PROCEDURE DIVISION.", "    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.", "    DISPLAY \"BEFORE\"."].map(String::from));
+    lines.extend(statements.iter().cloned());
+    lines.extend(["    EXEC SQL COMMIT WORK RELEASE END-EXEC.", "    STOP RUN."].map(String::from));
+    lines.iter().map(|l| format!("       {l}\n")).collect()
+}
+
+/// `run`, or Java with `java` true, of `source` with the precompiler options `options`, at the default
+/// level or at `level` (T0535 tests).
+fn t0535_way(source: &Path, options: &[&str], java: bool, level: Option<&str>, database: &Path, work: &Path) -> Output {
+    let mut args: Vec<String> = options.iter().flat_map(|o| ["--precompiler-option".to_string(), o.to_string()]).collect();
+    if let Some(level) = level {
+        args.extend(["--unspecified".to_string(), level.to_string()]);
+    }
+    if java {
+        let name = format!("{}-{}", source.file_stem().unwrap().to_string_lossy(), level.unwrap_or("default").replace('=', "-"));
+        return java_one_logged(&name, source, &args, database, work, None).unwrap_or_else(|e| panic!("{name}: {e}"));
+    }
+    cobaltite().args(["run", "--dialect", "ibm", "--sql", "oracle"]).args(&args).arg("--input").arg(database).arg(source).current_dir(work).output().unwrap()
+}
+
+/// USQ056 for the elements of a host table (T0535): where NLS_LANG is not the database character set (US7ASCII at a
+/// database in AL32UTF8), a block which gives an element of a host table of VARCHAR2 (PIC X(8000) with PICX=VARCHAR2, bound
+/// as a PL/SQL table, Pro*COBOL Programmer's Guide 10.2, 6-10; 4-34 to 4-37) more than the 8000 characters of NLS_LANG
+/// of the PL/SQL table of the client gets it back cut to 8000 bytes, without an error (measured on Oracle Database Free
+/// 23.26.4, `host_tables_and_national_binds_in_each_character_set_t0535`; OCI Programmer's Guide 19c, GUID-2A4C92CD
+/// leaves the size open). 8001 bytes: refused by default after the block, before the element gets a value, and the row
+/// of the block is not kept; with `USQ056=measured` the 8000 bytes, with the notice, and the row kept. 7999 bytes run.
+/// Run and Java (`Jdbc.cutGivenElements`) alike.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn a_text_bind_cut_in_a_host_table_usq056_t0535() {
+    use cobaltite_description::sql::database::Database;
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let mut db = cobaltite_description::sql::Oracle::new(at.clone(), None);
+    db.connect("COBALTITE", "COBALTITE", None).unwrap_or_else(|e| panic!("COBALTITE/COBALTITE, which tools/oracle-db.sh makes: {e:?}"));
+    let _ = db.execute(&"DROP TABLE CBL_T0535".into(), &mut []);
+    db.execute(&"CREATE TABLE CBL_T0535 (N NUMBER(4))".into(), &mut []).unwrap();
+    db.commit().unwrap();
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-t0535t-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.US7ASCII\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"database\"\n")).unwrap();
+    let program = |n: usize| {
+        let statements = [
+            "    EXEC SQL EXECUTE BEGIN INSERT INTO CBL_T0535 VALUES (1);".to_string(),
+            format!("    :TXTS(1) := RPAD('a', {n}, 'b'); END;"),
+            "    END-EXEC.".to_string(),
+            "    DISPLAY \"GIVEN \" TXTS(1)(7999:2) \"|\".".to_string(),
+        ];
+        let source = work.join(format!("t0535t-{n}.cbl"));
+        fs::write(&source, t0535_program("T0535T", &["01 TXTS PIC X(8000) OCCURS 2 VALUE \"x\"."], &statements)).unwrap();
+        source
+    };
+    let mut kept = || {
+        let n = db.execute(&"DELETE FROM CBL_T0535".into(), &mut []).unwrap();
+        db.commit().unwrap();
+        n
+    };
+    let options = ["PICX=VARCHAR2"];
+    let mut wrong = Vec::new();
+    let source = program(8001);
+    for java in [false, true] {
+        let refused = t0535_way(&source, &options, java, None, &database, &work);
+        let errors = String::from_utf8_lossy(&refused.stderr).into_owned();
+        if String::from_utf8_lossy(&refused.stdout) != "BEFORE\n" || refused.status.success() || !errors.contains("a value which came back with 8000 bytes") || !errors.contains("USQ056") {
+            wrong.push(format!("8001 java {java} refused:\n{}", shown(&refused)));
+        }
+        if kept() != 0 {
+            wrong.push(format!("8001 java {java} refused: the row was kept"));
+        }
+        let measured = t0535_way(&source, &options, java, Some("USQ056=measured"), &database, &work);
+        if String::from_utf8_lossy(&measured.stdout) != "BEFORE\nGIVEN bb|\n" || !measured.status.success() || !String::from_utf8_lossy(&measured.stderr).contains("USQ056") {
+            wrong.push(format!("8001 java {java} measured:\n{}", shown(&measured)));
+        }
+        if kept() != 1 {
+            wrong.push(format!("8001 java {java} measured: the row was not kept"));
+        }
+    }
+    let source = program(7999);
+    for java in [false, true] {
+        let o = t0535_way(&source, &options, java, None, &database, &work);
+        if shown(&o) != "exit Some(0)\n--- out\nBEFORE\nGIVEN b |\n--- errors\n" {
+            wrong.push(format!("7999 java {java}:\n{}", shown(&o)));
+        }
+        if kept() != 1 {
+            wrong.push(format!("7999 java {java}: the row was not kept"));
+        }
+    }
+    db.execute(&"DROP TABLE CBL_T0535".into(), &mut []).unwrap();
+    db.commit().unwrap();
+    db.disconnect().unwrap();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// USQ068 (T0535): a block which gives a national bind variable (PIC N, UTF-16, Pro*COBOL Developer's Guide 26,
+/// 14.8.5; bound as an NVARCHAR2 of 8191 characters in the UTF-8 of the connection) more than those 32764 bytes of
+/// UTF-8 gets it back cut to whole characters without an error, in every character set, here with NLS_LANG in AL32UTF8
+/// and NLS_NCHAR in AL16UTF16 at a database in AL32UTF8 (measured on Oracle Database Free 23.26.4: 10922 characters U+30A2 come back as 10921,
+/// `host_tables_and_national_binds_in_each_character_set_t0535`; OCI Programmer's Guide 19c, GUID-2A4C92CD leaves the
+/// size open). Refused by default after the block, before NAT gets a value, and the row of the block is not kept; with
+/// `USQ068=measured` the value as Oracle gave it (the 10922nd character is not U+30A2), with the notice, and the row
+/// kept. 11000 characters of ASCII run (11000 bytes of UTF-8). Run and Java (`Jdbc.nationalGiven`) alike. NAT is
+/// filled with "a" first, so that what goes in has 11000 bytes of UTF-8.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn a_national_bind_cut_usq068_with_the_database_t0535() {
+    use cobaltite_description::sql::database::Database;
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let mut db = cobaltite_description::sql::Oracle::new(at.clone(), None);
+    db.connect("COBALTITE", "COBALTITE", None).unwrap_or_else(|e| panic!("COBALTITE/COBALTITE, which tools/oracle-db.sh makes: {e:?}"));
+    let _ = db.execute(&"DROP TABLE CBL_T0535N".into(), &mut []);
+    db.execute(&"CREATE TABLE CBL_T0535N (N NUMBER(4))".into(), &mut []).unwrap();
+    db.commit().unwrap();
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-t0535n-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\", NLS_NCHAR = \"AL16UTF16\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"database\"\n")).unwrap();
+    // `wide`: 10922 characters U+30A2, else 11000 characters "a".
+    let program = |wide: bool| {
+        let value = if wide { "V := V || UNISTR('\\30A2');" } else { "V := V || N'a';" };
+        let n = if wide { 10922 } else { 11000 };
+        let statements = [
+            "    MOVE ALL X\"0061\" TO NAT-HEX.".to_string(),
+            "    EXEC SQL EXECUTE DECLARE V NVARCHAR2(32767);".to_string(),
+            format!("    BEGIN FOR I IN 1..{n} LOOP"),
+            format!("    {value} END LOOP;"),
+            "    INSERT INTO CBL_T0535N VALUES (1); :NAT := V; END;".to_string(),
+            "    END-EXEC.".to_string(),
+            "    IF NAT-HEX(21843:2) = X\"30A2\" DISPLAY \"WHOLE\"".to_string(),
+            "    ELSE IF NAT-HEX(21841:2) = X\"30A2\" DISPLAY \"CUT\"".to_string(),
+            "    ELSE DISPLAY \"OTHER\" END-IF END-IF.".to_string(),
+        ];
+        let source = work.join(format!("t0535n-{n}.cbl"));
+        fs::write(&source, t0535_program("T0535N", &["01 NAT PIC N(11000).", "01 NAT-HEX REDEFINES NAT PIC X(22000)."], &statements)).unwrap();
+        source
+    };
+    let mut kept = || {
+        let n = db.execute(&"DELETE FROM CBL_T0535N".into(), &mut []).unwrap();
+        db.commit().unwrap();
+        n
+    };
+    let mut wrong = Vec::new();
+    let source = program(true);
+    for java in [false, true] {
+        let refused = t0535_way(&source, &[], java, None, &database, &work);
+        let errors = String::from_utf8_lossy(&refused.stderr).into_owned();
+        if String::from_utf8_lossy(&refused.stdout) != "BEFORE\n" || refused.status.success() || !errors.contains("a value which came back with 32763 bytes of UTF-8") || !errors.contains("USQ068 unspecified.sql.block-national-bind-cut") {
+            wrong.push(format!("wide java {java} refused:\n{}", shown(&refused)));
+        }
+        if kept() != 0 {
+            wrong.push(format!("wide java {java} refused: the row was kept"));
+        }
+        let measured = t0535_way(&source, &[], java, Some("USQ068=measured"), &database, &work);
+        if String::from_utf8_lossy(&measured.stdout) != "BEFORE\nCUT\n" || !measured.status.success() || !String::from_utf8_lossy(&measured.stderr).contains("USQ068") {
+            wrong.push(format!("wide java {java} measured:\n{}", shown(&measured)));
+        }
+        if kept() != 1 {
+            wrong.push(format!("wide java {java} measured: the row was not kept"));
+        }
+    }
+    let source = program(false);
+    for java in [false, true] {
+        let o = t0535_way(&source, &[], java, None, &database, &work);
+        if shown(&o) != "exit Some(0)\n--- out\nBEFORE\nOTHER\n--- errors\n" {
+            wrong.push(format!("ascii java {java}:\n{}", shown(&o)));
+        }
+        if kept() != 1 {
+            wrong.push(format!("ascii java {java}: the row was not kept"));
+        }
+    }
+    db.execute(&"DROP TABLE CBL_T0535N".into(), &mut []).unwrap();
+    db.commit().unwrap();
+    db.disconnect().unwrap();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+    let _ = fs::remove_dir_all(&work);
+}
+
+
 /// `lint.sql.host-length` with the database of `--input` (docs/using/lint.md): the character host
 /// variables of SELECT ... INTO are compared with CHAR_LENGTH of the VARCHAR2 and CHAR columns of
 /// ALL_TAB_COLUMNS; a wrong password is a mistake of the environment, exit code 3.

@@ -745,6 +745,18 @@ NLS_LANG 不是数据库字符集时，块给文本绑定变量一个比客户�
   - 其他字符集：PL/SQL 在 AL32UTF8 下为其 3 倍、在 JA16SJIS 下为 2 倍，最多 32767；介于客户端绑定与该大小之间的值截断为客户端绑定以内的整字符返回，不报错（NLS_LANG 为 US7ASCII 时 `RPAD('a', 8192)` 得到 8191 字节）。
 - **数据库路径**（T0506）：截断后的值的字节数多于客户端绑定减去一个 NLS_LANG 字符（放不下的那个字符），此外不留痕迹；因此经由数据库返回的这么长的值是这一点，更短的值没有被截断（`a_text_bind_cut_usq056_with_the_database_t0506`；同一个实测测试确认 Oracle 截断的每个值都被发现）。
 
+<a id="procobol-host-tables-and-national-binds-cut-usq056-usq068-t0535-2026-12-25"></a>
+
+## Pro\*COBOL：宿主表元素和国家字符绑定被截断为客户端绑定，USQ056 和 USQ068（T0535，2026-12-25）
+
+NLS_LANG 不是数据库字符集时，块中 VARCHAR2 宿主表的元素与文本一样被截断（`USQ056`）；国家字符绑定在所有字符集下都被截断（`USQ068`）（[未规定的行为](../unspecified-behaviour.md#exec-sql-的点)）。
+
+- **手册所述**：与上面的 `USQ056` 相同：OCI 把 PL/SQL 变量的大小交给它的估计（GUID-2A4C92CD、GUID-AD86F080）；Pro\*COBOL 指南说明比宿主变量长的值如何截断（19c，6.1.3.2 GUID-EDB24807），以及 PIC N 作为 NVARCHAR2 发送（26，14.8.5），没有说明客户端绑定的大小。
+- **实测**：经由 ODPI-C 在 Oracle Database Free 23.26.4 上，数据库为 AL32UTF8 和 JA16SJIS，NLS_LANG 不设、取 US7ASCII、UTF8 和 JA16SJIS（`host_tables_and_national_binds_in_each_character_set_t0535`）：
+  - VARCHAR2(8000) 的 PL/SQL 表的元素，字符集不同时：无错截断为 NLS_LANG 的 8000 个字符。AL32UTF8 下：US7ASCII 时 8001 字节以上得到 8000；UTF8 时 32767 得到 24000；JA16SJIS 时 16001 以上得到 16000。JA16SJIS 下：AL32UTF8 时 32767 得到 32000；US7ASCII 时 8001 得到 8000，16001 为 ORA-06502。
+  - 字符集相同：不截断（AL32UTF8 下 32767 字节为 ORA-06502；JA16SJIS 下 16001 字节为 ORA-06502）。
+  - 8191 个字符的 NVARCHAR2：所有字符集下 16383 个 ASCII 字符完整，16384 个为 ORA-06502；10922 个 U+30A2 在 NLS_LANG 不设、UTF8 或 JA16SJIS 时返回为 10921 个（AL16UTF16 的 21842 字节），US7ASCII 时 16383 个返回为 10922 个。
+
 <a id="procobol-browser-search-t0424"></a>
 
 ## Pro\*COBOL：EXEC SQL 中的制表符与宿主表的 CHAR 绑定，用浏览器重新检索（T0424，2026-12-25）

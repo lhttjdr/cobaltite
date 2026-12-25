@@ -460,6 +460,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ064` | `unspecified.sql.openesql-dynamic-text-not-allowed` | unknown | MF | refuse, unguaranteed |
 | `USQ065` | `unspecified.sql.openesql-prepared-at-another-connection` | unknown | MF | refuse |
 | `USQ067` | `unspecified.sql.statement-after-release` | unknown | SQL | refuse, unguaranteed |
+| `USQ068` | `unspecified.sql.block-national-bind-cut` | unknown | ORACLE | refuse, measured |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -704,10 +705,20 @@ The points in the registry now, with the levels that can accept them. A test kee
 - Measured on Oracle Database Free 23.26.4 at databases in AL32UTF8 and JA16SJIS, with NLS_LANG in each set: the value comes back cut to the whole characters within the bytes of the client bind (16382 bytes for JA16SJIS, 8191 for US7ASCII), without an error ([interpreters.md](using/input/interpreters.md#the-interpreter-of-plsql)).
 - Through the database itself (`plsql = "database"`, T0506) Cobaltite sees only the value which Oracle gave back. One with more bytes than the client bind less one character of NLS_LANG (more than 8190 bytes in US7ASCII) may be a cut one, so it is the point, after the block; a shorter one was not cut and runs. `measured` gives the value as Oracle gave it.
 - Java does the same: the JDBC driver gives the whole value, which Java cuts as OCI does (a character which NLS_LANG lacks counts as the one byte of its replacement) before the point decides. Its local variables of a text in a block have the bytes which PL/SQL has through OCI, so that a longer value ends with ORA-06502 there too; a CALL whose procedure gives more than those bytes is refused, by run (ODPI-C gives DPI-1037 with ORA-01406) and by Java, with the same message (T0533).
+- The elements of a host table of VARCHAR2 in a block are the point too (T0535). The database path binds them as a PL/SQL table of VARCHAR2(8000), and with NLS_LANG in another set Oracle gives a longer element back cut to the whole characters within 8000 times the widest character of NLS_LANG (8000 bytes in US7ASCII, 16000 in JA16SJIS, 24000 in UTF8, 32000 in AL32UTF8), without an error; in the same set it does not cut. An element that long is the point after the block, in run and in Java (`a_text_bind_cut_in_a_host_table_usq056_t0535`, tests/oracle.rs, both levels).
 - `unguaranteed`: no choice.
 - A run ended by the refusal commits nothing more: the SQL which the block ran is rolled back, as for every refusal, unless the block committed it itself.
 - Tests: `a_text_bind_cut_usq056` and `a_text_bind_cut_once_for_each_element_usq056` (cobaltite-interp, both levels; the second for dynamic SQL run once for each element of host tables), `a_text_bind_cut_by_the_interpreter_usq056` (tests/oracle.rs, both levels, and the row which the block inserted is not kept after the refusal), `a_text_bind_cut_usq056_with_the_database_t0506` (tests/oracle.rs: the database path at both levels for 8192 and 8191 bytes, for a block with a host table and for a CALL, 8190 bytes not refused, a CALL beyond the bind of PL/SQL; run and Java), `a_text_bind_where_nls_lang_is_another_set_guid_2a4c92cd` (cobaltite-java: the sizes and the check of Java), `a_text_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd` (registry).
 - The search is in [evidence.md](evidence/sql.md#procobol-a-text-bind-cut-usq056-t0455-2026-12-25).
+
+`USQ068`: a block of PL/SQL gives a national bind variable (PIC N) a value longer than the bind of the client, through the database (`plsql = "database"`). The database path binds it as an NVARCHAR2 of 8191 characters in the UTF-8 of the connection, 32764 bytes, and no manual tells how large it is or what becomes of a longer value (OCI Programmer's Guide 19c, GUID-2A4C92CD). It is refused by default, after the block and before any host variable gets a value; `measured` gives the value as Oracle Database Free 23.26.4 gave it, with a warning that names the point.
+
+- Measured on Oracle Database Free 23.26.4 at databases in AL32UTF8 and JA16SJIS, with NLS_LANG unset, US7ASCII, UTF8 and JA16SJIS: unlike a text, the cut happens in every character set. 10922 characters U+30A2 (32766 bytes of UTF-8) come back as 10921, without an error; 16383 characters of ASCII come back whole, and 16384 are ORA-06502 (the 32767 bytes of an NVARCHAR2 of PL/SQL).
+- Cobaltite sees only the value which Oracle gave back. One with more than 32760 bytes of UTF-8 (the bind less the widest character) may be a cut one, so it is the point; a shorter one was not cut and runs.
+- Java does the same: the JDBC driver gives the whole value, which Java cuts as OCI does, to the whole characters within 32764 bytes of UTF-8, before the point decides. Its local variable of a national text in a block is an NVARCHAR2 of 16383 characters, as PL/SQL has through OCI.
+- `unguaranteed`: no choice.
+- Tests: `a_national_bind_cut_usq068_with_the_database_t0535` (tests/oracle.rs: both levels, the row of the block not kept after the refusal, 11000 characters of ASCII not refused; run and Java), `host_tables_and_national_binds_in_each_character_set_t0535` (the measurement, and that each value Oracle cut is caught), `a_national_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd` (registry).
+- The search is in [evidence.md](evidence/sql.md#procobol-host-tables-and-national-binds-cut-usq056-usq068-t0535-2026-12-25).
 
 `USQ060` to `USQ062`: LOB COPY and LOAD FROM FILE of more than 0 into a LOB of a table opened READ ONLY, into one whose row the statement which got it did not lock (FOR UPDATE), or into a temporary LOB opened READ ONLY. The guide calls these errors without saying which (Pro\*COBOL Programmer's Guide 10.2, 13-5, 13-15), and so does DBMS_LOB, the equivalent (13-4; PL/SQL Packages and Types Reference 19, DBMS_LOB, OPEN GUID-28A86576, Operational Notes GUID-04F68159). They are refused by default; `measured` does what Oracle Database Free 23.26.4 does, with a warning; `unguaranteed` refuses, as no choice is recorded.
 
@@ -813,10 +824,10 @@ The three must do the same at every level.
 
 ## Inventory
 
-[unspecified-inventory.tsv](unspecified-inventory.tsv) has 553 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
+[unspecified-inventory.tsv](unspecified-inventory.tsv) has 554 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
 
-- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 63 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522).
-- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 503 `unknown`.
+- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 64 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0535).
+- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 504 `unknown`.
 - Codes are proposals. The registry task merges places that are one point, such as the same check in the interpreter and in compiled programs.
 
 | Prefix | Rows | Classes | Measured source |
@@ -832,7 +843,7 @@ The three must do the same at every level.
 | `USC` | 46 (12 found by T0365) | 46 unknown | 14 GnuCOBOL |
 | `UXJ` | 28 | 28 unknown | none |
 | `UOO` | 133 | 14 undefined, 119 unknown | none |
-| `USQ` | 65 | 4 undefined, 61 unknown | 51 perhaps Oracle Free, where the database answers |
+| `USQ` | 66 | 4 undefined, 62 unknown | 52 perhaps Oracle Free, where the database answers |
 | `UMQ` | 3 | 3 unknown | IBM MQ developer queue manager |
 | `UCI` | 52 | 52 unknown | none |
 | `UDL` | 3 | 3 unknown | none |

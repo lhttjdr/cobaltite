@@ -388,6 +388,15 @@ final class CobolDatabase {
         }
 
         /**
+         * `Database::national_maybe_cut` (USQ068): after a block or CALL, in any character set, the bytes in UTF-8 of a value of a national
+         * bind variable which may be one cut to the bind of the client, and the bytes of that bind (`Jdbc.nationalGiven`); taken. Null
+         * for the others.
+         */
+        default int[] nationalMaybeCut() {
+            return null;
+        }
+
+        /**
          * Whether the bytes of host variables can go to the database as they are now (`carriesBytes`, or as RAWs in
          * UTL_RAW.CAST_TO_VARCHAR2 at a database in JA16SJIS, `Jdbc.sendsBytes`), so that bytes which are no character are kept
          * until it is known which bind variables go so (`CobolSql.sentChars`).
@@ -825,6 +834,19 @@ final class CobolDatabase {
     /** The characters of a text bind variable, as `TEXT_BIND` of oracle.rs. */
     static final int TEXT_BIND = 8191;
 
+    /** The bytes of UTF-8 of the bind of the client for a national text, as `NATIONAL_BIND` of oracle.rs: 8191 characters of 4 bytes. */
+    static final int NATIONAL_BIND = 4 * TEXT_BIND;
+
+    /**
+     * The characters of the local variable of a national text in a wrapped block: the 32767 bytes of an NVARCHAR2 of PL/SQL in
+     * AL16UTF16, which run has through OCI (16383 characters of ASCII come back whole, 16384 are ORA-06502; Oracle Database Free
+     * 23.26.4, T0535).
+     */
+    static final int NATIONAL_LOCAL = 16383;
+
+    /** The characters of an element of a host table of VARCHAR2 in a block, as `TABLE_TEXT` of oracle.rs. */
+    static final int TABLE_TEXT = 8000;
+
     /** `client_bind` of interpreted.rs: the bytes of the bind of the client for a text, 8191 characters of NLS_LANG `client` (null: AL32UTF8). */
     static int clientBind(String client) {
         return switch (CobolSql.asciiUpper(client == null ? "AL32UTF8" : client.trim())) {
@@ -1023,9 +1045,11 @@ final class CobolDatabase {
         }
 
         /**
-         * The type of the local variable of a text in a block (`wrapped`): where NLS_LANG is not the character set of the database, a
-         * VARCHAR2 of the bytes which PL/SQL has for the text bind variable of OCI (`textBind`), so that a longer value ends with
-         * ORA-06502 where it does through OCI; null for the others.
+         * The type of the local variable of a text in a block (`wrapped`): a VARCHAR2 of the bytes which PL/SQL has for the text bind
+         * variable of OCI, so that a longer value ends with ORA-06502 where it does through OCI: where NLS_LANG is not the character set
+         * of the database those of `textBind`, and where it is, the bytes of the bind of the client (`clientBind`: 32764 in AL32UTF8,
+         * 16382 in JA16SJIS; `text_bind` of interpreted.rs, measured on Oracle Database Free 23.26.4, T0455, T0534). Null for a database
+         * in a set which is not measured: a VARCHAR2 of TEXT_BIND characters.
          */
         private String textType() {
             Integer bytes = charsetsDiffer() ? textBind(clientSet, charset()) : null;
@@ -1060,11 +1084,77 @@ final class CobolDatabase {
         /** What `cutGiven` found after the last block or CALL, for `textMaybeCut`. */
         private int[] maybeCut;
 
+        /**
+         * `Oracle::cut_given_elements` (T0535): after a block `text` with host tables, where NLS_LANG is not the database character set,
+         * an element of a host table of VARCHAR2 which the block may give values (`givenValues`) and which is so long that OCI would
+         * give it back cut, or may have, becomes what OCI gives: cut to the whole characters within 8000 times the widest character
+         * of NLS_LANG (`TABLE_TEXT`, the PL/SQL table of VARCHAR2(8000) of run; measured on Oracle Database Free 23.26.4), and the
+         * first is kept for `textMaybeCut`, where USQ056 decides, unless a scalar already is.
+         */
+        private void cutGivenElements(String text, List<Bound> binds) {
+            if (maybeCut != null || !charsetsDiffer()) {
+                return;
+            }
+            int widest = clientBind(clientSet) / TEXT_BIND;
+            int bind = TABLE_TEXT * widest;
+            boolean[] given = givenValues(text);
+            for (int i = 0; i < binds.size() && widest > 0; i++) {
+                Bound b = binds.get(i);
+                if (!b.is.equals("Table") || !b.kind.equals("Varchar2") || b.elements == null || (i < given.length && !given[i])) {
+                    continue;
+                }
+                for (int k = 0; k < b.elements.size(); k++) {
+                    String e = b.elements.get(k);
+                    if (e != null && bytesIn(e, clientSet, 1) + widest > bind) {
+                        String cut = cutTo(e, clientSet, bind);
+                        b.elements.set(k, cut);
+                        if (maybeCut == null) {
+                            maybeCut = new int[] {(int) bytesIn(cut, clientSet, 1), bind};
+                        }
+                    }
+                }
+            }
+        }
+
         @Override
         public int[] textMaybeCut() {
             int[] m = maybeCut;
             maybeCut = null;
             return m;
+        }
+
+        /** What `nationalGiven` found after the last block or CALL, for `nationalMaybeCut`. */
+        private int[] nationalCut;
+
+        @Override
+        public int[] nationalMaybeCut() {
+            int[] m = nationalCut;
+            nationalCut = null;
+            return m;
+        }
+
+        /**
+         * `Oracle::national_given` (USQ068, T0535): after a block or CALL `text` with the values which it gave back to `binds` (null for
+         * one which is no scalar), in any character set, a value of a national bind variable which the block may give one
+         * (`givenValues`) and which is so long in UTF-8 that OCI would give it back cut, or may have, becomes what OCI gives: cut to the
+         * whole characters within the `NATIONAL_BIND` bytes of UTF-8 of the bind of the client (`cutTo`), and the first is kept for
+         * `nationalMaybeCut`, where USQ068 decides (`CobolSql.Executing.usq068After`), as run does.
+         */
+        private void nationalGiven(String text, List<Bind> binds) {
+            nationalCut = null;
+            boolean[] given = givenValues(text);
+            for (int i = 0; i < binds.size(); i++) {
+                Bind b = binds.get(i);
+                if (b == null || !b.kind.equals("National") || b.value == null || (i < given.length && !given[i])) {
+                    continue;
+                }
+                if (bytesIn(b.value, null) > NATIONAL_BIND - 4) {
+                    b.value = cutTo(b.value, null, NATIONAL_BIND);
+                    if (nationalCut == null) {
+                        nationalCut = new int[] {(int) bytesIn(b.value, null), NATIONAL_BIND};
+                    }
+                }
+            }
         }
 
         /**
@@ -1468,6 +1558,7 @@ final class CobolDatabase {
                         binds.get(i).got = gotBytes(call, i + 1, binds.get(i));
                     }
                     cutGiven(text, binds);
+                    nationalGiven(text, binds);
                     rowid = null;
                 } else {
                     // As OCI's last_row_id: after INSERT or UPDATE the ROWID of the last row, after anything else none.
@@ -1699,6 +1790,8 @@ final class CobolDatabase {
                     ones.add(b.is.equals("One") ? b.one : null);
                 }
                 cutGiven(text, ones);
+                cutGivenElements(text, binds);
+                nationalGiven(text, ones);
                 long n = Math.max(statement.getUpdateCount(), 0);
                 // None after a block of PL/SQL or a CALL, as OCI_ATTR_ROWID measured with Oracle Database Free 23.
                 rowid = null;
@@ -2788,7 +2881,7 @@ final class CobolDatabase {
                 case "Number" -> " NUMBER";
                 case "Date" -> " DATE";
                 case "Boolean" -> " BOOLEAN";
-                case "National" -> " NVARCHAR2(" + TEXT_BIND + ")";
+                case "National" -> " NVARCHAR2(" + NATIONAL_LOCAL + ")";
                 default -> textType != null ? textType : " VARCHAR2(" + TEXT_BIND + " CHAR)";
             };
             out.append(letter).append(k).append(type).append(" := :i").append(k).append("; ");
@@ -4855,9 +4948,14 @@ final class CobolDatabase {
             return inner.carriesBytes();
         }
 
-        
+        @Override
         public int[] textMaybeCut() {
             return inner.textMaybeCut();
+        }
+
+        @Override
+        public int[] nationalMaybeCut() {
+            return inner.nationalMaybeCut();
         }
 
         @Override

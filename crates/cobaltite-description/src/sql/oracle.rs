@@ -40,6 +40,8 @@ pub struct Oracle {
     codec: Codec,
     /// What [`Oracle::cut_given`] found after the last block, for [`Database::text_maybe_cut`].
     maybe_cut: Option<(usize, u32)>,
+    /// What [`Oracle::national_given`] found after the last block, for [`Database::national_maybe_cut`].
+    national_cut: Option<(usize, u32)>,
 }
 
 /// An open cursor.
@@ -74,6 +76,7 @@ impl Oracle {
             client: None,
             codec: Codec(None),
             maybe_cut: None,
+            national_cut: None,
         }
     }
 
@@ -242,6 +245,54 @@ impl Oracle {
         }
     }
 
+    /// As [`Oracle::cut_given`] for the elements of the host tables of VARCHAR2 of a block (`execute_block`),
+    /// bound as a PL/SQL table of VARCHAR2(8000), 8000 characters of NLS_LANG: where NLS_LANG is not the
+    /// database character set, Oracle Database Free 23.26.4 gives a longer value back cut to the whole
+    /// characters within 8000 times the widest character of NLS_LANG (8000 bytes in US7ASCII, 16000 in
+    /// JA16SJIS, 24000 in UTF8, 32000 in AL32UTF8) without an error, as it does a text (T0535,
+    /// `host_tables_and_national_binds_in_each_character_set_t0535`); in the same set it does not cut. The
+    /// first element which may be a cut one is kept for USQ056, unless a scalar already is.
+    fn cut_given_elements(&mut self, text: &Chars, binds: &[Bound]) {
+        if self.maybe_cut.is_some() || !self.charsets_differ() {
+            return;
+        }
+        let widest = (client_bind(self.client.as_deref().unwrap_or("AL32UTF8")).unwrap_or(0) / TEXT_BIND) as usize;
+        let bind = TABLE_TEXT * widest;
+        let given = super::to_database::given_values(&super::database::Texts(self.codec.0).shown(text));
+        for (i, b) in binds.iter().enumerate() {
+            let Bound::Table { kind: TableKind::Varchar2, elements } = b else { continue };
+            if !given.get(i).copied().unwrap_or(true) {
+                continue;
+            }
+            if let Some(long) = elements.iter().flatten().map(|e| e.0.len()).find(|&n| widest > 0 && n + widest > bind) {
+                self.maybe_cut = Some((long, bind as u32));
+                return;
+            }
+        }
+    }
+
+    /// After a block of PL/SQL (or CALL) `text`, with the values which it gave back to `binds` (`None` for
+    /// one which is no scalar): the first national bind variable (PIC N, an NVARCHAR2 of 8191 characters,
+    /// `bound`) which the block may give a value (`given_values`) and whose value, in the UTF-8 in which
+    /// the client has it, may be one cut, for [`Database::national_maybe_cut`] (USQ068). Oracle Database
+    /// Free 23.26.4 gives a longer value back cut to whole characters without an error, in every
+    /// character set of NLS_LANG and of the database (T0535, `host_tables_and_national_binds_in_each_character_set_t0535`:
+    /// 10922 characters U+30A2, 32766 bytes of UTF-8, came back as 10921, 32763 bytes; with NLS_LANG in
+    /// US7ASCII 16383 came back as 10922), while 16383 characters of ASCII come back whole and 16384 are
+    /// ORA-06502. A cut value was within 4 bytes (the widest character of UTF-8) of the 32764 bytes of
+    /// the bind (8191 x 4) or above them, so a value of fewer than `NATIONAL_BIND` - 3 bytes was not cut.
+    fn national_given<'b>(&mut self, text: &Chars, binds: impl Iterator<Item = Option<&'b Bind>>) {
+        self.national_cut = None;
+        let given = super::to_database::given_values(&super::database::Texts(self.codec.0).shown(text));
+        for (i, b) in binds.enumerate() {
+            let Some(b) = b.filter(|b| b.kind == BindKind::National && given.get(i).copied().unwrap_or(true)) else { continue };
+            // A value which is no AL16UTF16 counts as one which may be cut.
+            let Some(long) = b.value.as_ref().map(|v| national_text(v).map_or(usize::MAX, |t| t.len())).filter(|&n| n > NATIONAL_BIND as usize - 4) else { continue };
+            self.national_cut = Some((long, NATIONAL_BIND));
+            return;
+        }
+    }
+
     fn cursor(&mut self, cursor: &str) -> Answered<&mut OpenCursor> {
         match self.cursors.get_mut(cursor) {
             Some(c) => Ok(c),
@@ -283,6 +334,13 @@ impl Codec {
         move |e| self.fail(e)
     }
 }
+
+/// The bytes of the bind of the client for a national text, an NVARCHAR2 of `TEXT_BIND` characters in
+/// the UTF-8 of the connection, up to 4 bytes each (`national_given`, USQ068).
+const NATIONAL_BIND: u32 = 4 * TEXT_BIND;
+
+/// The characters of an element of a host table of VARCHAR2 in a block (`execute_block`, `cut_given_elements`).
+const TABLE_TEXT: usize = 8000;
 
 /// The refusal of `Oracle::fits` (T0533): the text bind variable `at` with `n` bytes, more than the
 /// `bytes` of the bind of the client in NLS_LANG `set`. Java says the same (`CobolDatabase.tooLongText`).
@@ -676,6 +734,7 @@ impl Database for Oracle {
 
     fn execute(&mut self, text: &Chars, binds: &mut [Bind]) -> Answered<u64> {
         self.maybe_cut = None;
+        self.national_cut = None;
         self.fits(binds.iter().map(Some))?;
         let fail = self.codec.failer();
         let sql = text.0.clone();
@@ -700,12 +759,14 @@ impl Database for Oracle {
         self.rowid = rowid;
         if plsql {
             self.cut_given(text, binds.iter().map(Some));
+            self.national_given(text, binds.iter().map(Some));
         }
         Ok(n)
     }
 
     fn execute_block(&mut self, text: &Chars, binds: &mut [Bound]) -> Answered<u64> {
         self.maybe_cut = None;
+        self.national_cut = None;
         self.fits(binds.iter().map(|b| match b {
             Bound::One(b) => Some(b),
             Bound::Table { .. } | Bound::Cursor(_) => None,
@@ -735,7 +796,7 @@ impl Database for Oracle {
                         TableKind::Charf(n) => statement.bind_char_array_bytes(i + 1, &values, *n).map_err(fail)?,
                         TableKind::Number => statement.bind_array_bytes(i + 1, &values, &OracleType::Number(0, 0)).map_err(fail)?,
                         TableKind::Char => statement.bind_array_bytes(i + 1, &values, &OracleType::Char(2000)).map_err(fail)?,
-                        TableKind::Varchar2 => statement.bind_array_bytes(i + 1, &values, &OracleType::Varchar2(8000)).map_err(fail)?,
+                        TableKind::Varchar2 => statement.bind_array_bytes(i + 1, &values, &OracleType::Varchar2(TABLE_TEXT as u32)).map_err(fail)?,
                     }
                 }
             }
@@ -768,6 +829,11 @@ impl Database for Oracle {
         drop(statement);
         self.rowid = rowid;
         self.cut_given(text, binds.iter().map(|b| match b {
+            Bound::One(b) => Some(b),
+            Bound::Table { .. } | Bound::Cursor(_) => None,
+        }));
+        self.cut_given_elements(text, binds);
+        self.national_given(text, binds.iter().map(|b| match b {
             Bound::One(b) => Some(b),
             Bound::Table { .. } | Bound::Cursor(_) => None,
         }));
@@ -1122,6 +1188,10 @@ impl Database for Oracle {
 
     fn text_maybe_cut(&mut self) -> Option<(usize, u32)> {
         self.maybe_cut.take()
+    }
+
+    fn national_maybe_cut(&mut self) -> Option<(usize, u32)> {
+        self.national_cut.take()
     }
 
     fn lob(&mut self, op: LobOp) -> Answered<LobDone> {
@@ -1717,6 +1787,91 @@ mod plsql_cases {
         eprintln!("{}", rows.join("\n"));
         assert!(wrong.is_empty(), "the interpreter is not as Oracle:\n{}", wrong.join("\n"));
         assert!(rows.is_empty() || cuts > 0, "no value was cut");
+    }
+
+    /// T0535 (measuring): what a block gives an element of a host table of VARCHAR2 (bound as a PL/SQL table
+    /// of VARCHAR2(8000), `execute_block`) and a national bind (NVARCHAR2(8191)), with NLS_LANG in each set,
+    /// at a database in AL32UTF8 and in JA16SJIS; the OCI guide leaves the sizes open (OCI Programmer's
+    /// Guide 19c, GUID-2A4C92CD). Writes the table to t0535-measured.txt of the temporary folder, checks
+    /// two of its values (US7ASCII at AL32UTF8: an element of 16000 bytes comes back as 8000; 10922
+    /// characters U+30A2 of a national bind come back as 10921), and checks that each value which came
+    /// back shorter than the block made it is seen as one which may be cut: by `cut_given_elements`
+    /// (USQ056) and by `national_given` (USQ068).
+    #[test]
+    #[ignore = "needs an Oracle database: set COBALTITE_ORACLE and COBALTITE_ORACLE_JA16SJIS, see tools/oracle-test.sh"]
+    fn host_tables_and_national_binds_in_each_character_set_t0535() {
+        let clients = [None, Some(Charset::UsAscii), Some(Charset::Utf8), Some(Charset::ShiftJis { tilde: false })];
+        let mut tables: Vec<String> = [3999, 4000, 4001, 7999, 8000, 8001, 16000, 16001, 24000, 32767].iter().map(|n| format!("BEGIN :1(1) := RPAD('a', {n}); END;")).collect();
+        tables.extend([2666, 2667, 4000, 4001, 5461, 8000, 8001].iter().map(|n| format!("DECLARE V VARCHAR2(32767); BEGIN FOR I IN 1..{n} LOOP V := V || '\u{30A2}'; END LOOP; :1(1) := V; END;")));
+        let mut nationals: Vec<String> = [4000, 8191, 8192, 16383, 16384, 32767].iter().map(|n| format!("BEGIN :1 := RPAD(N'a', {n}); END;")).collect();
+        nationals.extend([8191, 8192, 10922, 10923, 16383, 16384].iter().map(|n| format!("DECLARE V NVARCHAR2(32767); BEGIN FOR I IN 1..{n} LOOP V := V || UNISTR('\\30A2'); END LOOP; :1 := V; END;")));
+        let shown = |r: Answered<u64>, len: Option<usize>| match r {
+            Ok(_) => format!("ok {}", len.unwrap_or(0)),
+            Err(Failed::Database { code, .. }) => format!("ORA-{code:05}"),
+            Err(Failed::Refused(m)) => format!("refused {}", &m[..m.len().min(120)]),
+        };
+        // The bytes which the block makes, in NLS_LANG `set` (for a table) or in AL16UTF16 (national).
+        let made = |block: &str, set: &str, national: bool| -> usize {
+            // The count of a loop, after "1..", else the length of RPAD.
+            let from = block.find("1..").map_or(0, |i| i + 3);
+            let n: usize = block[from..].split(|c: char| !c.is_ascii_digit()).filter(|w| !w.is_empty()).map(|w| w.parse().unwrap()).find(|&n| n > 100).unwrap();
+            let wide = block.contains("LOOP");
+            match (national, wide) {
+                (true, _) => 2 * n,
+                (false, false) => n,
+                (false, true) => n * if set.starts_with("JA16SJIS") { 2 } else { 3 },
+            }
+        };
+        let (mut rows, mut wrong) = (Vec::new(), Vec::new());
+        for db_env in ["COBALTITE_ORACLE", "COBALTITE_ORACLE_JA16SJIS"] {
+            let Ok(at) = std::env::var(db_env) else {
+                eprintln!("Skipped: {db_env} is not set, see tools/oracle-db.sh");
+                continue;
+            };
+            for client in clients {
+                let mut db = Oracle::new(at.clone(), Some(23)).with_client(client.map(|c| (c.name().to_string(), c)));
+                db.connect("COBALTITE", "COBALTITE", None).unwrap();
+                let set = client.map_or("AL32UTF8", |c| c.name());
+                for block in &tables {
+                    let Ok(text) = client.map_or_else(|| Ok(Chars::utf8(block)), |c| c.encode(block).map(Chars)) else { continue };
+                    let mut binds = [Bound::Table { kind: TableKind::Varchar2, elements: vec![None, None] }];
+                    let r = db.execute_block(&text, &mut binds);
+                    let len = match &binds[0] {
+                        Bound::Table { elements, .. } => elements[0].as_ref().map(|c| c.0.len()),
+                        _ => None,
+                    };
+                    let row = format!("T0535 {db_env} NLS_LANG {set} | table | {} | {}", &block[..block.len().min(70)], shown(r, len));
+                    let maybe = db.text_maybe_cut();
+                    if len.is_some_and(|n| n < made(block, set, false)) && maybe.is_none() {
+                        wrong.push(format!("cut but not seen: {row}"));
+                    }
+                    rows.push(row);
+                    let _ = db.rollback();
+                }
+                for block in &nationals {
+                    let Ok(text) = client.map_or_else(|| Ok(Chars::utf8(block)), |c| c.encode(block).map(Chars)) else { continue };
+                    let mut binds = [Bind { value: None, kind: BindKind::National }];
+                    let r = db.execute(&text, &mut binds);
+                    let len = binds[0].value.as_ref().map(|c| c.0.len());
+                    let row = format!("T0535 {db_env} NLS_LANG {set} | national | {} | {}", &block[..block.len().min(70)], shown(r, len));
+                    let maybe = db.national_maybe_cut();
+                    if len.is_some_and(|n| n < made(block, set, true)) && maybe.is_none() {
+                        wrong.push(format!("cut but not seen: {row}"));
+                    }
+                    rows.push(row);
+                    let _ = db.rollback();
+                }
+            }
+        }
+        let _ = fs::write(std::env::temp_dir().join("t0535-measured.txt"), rows.join("\n"));
+        if !rows.is_empty() {
+            for fact in ["T0535 COBALTITE_ORACLE NLS_LANG US7ASCII | table | BEGIN :1(1) := RPAD('a', 16000); END; | ok 8000", "T0535 COBALTITE_ORACLE NLS_LANG AL32UTF8 | national | DECLARE V NVARCHAR2(32767); BEGIN FOR I IN 1..10922 LOOP V := V || UNI | ok 21842"] {
+                if !rows.iter().any(|r| r == fact) {
+                    wrong.push(format!("not measured so: {fact}"));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 
     /// CONNECT checks the major version of `kind = "oracle:V"` against that of the server, and
