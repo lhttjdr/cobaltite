@@ -5,17 +5,17 @@ owner: procobol-engineer
 priority: high
 size: L
 estimate_h: 5
-actual_min: 85
-progress: 80
-state: running
+actual_min: 119
+progress: 100
+state: merged
 started: 2026-12-22 02:53
 worktree: ../koopa-rs-t0144-openesql-odbc-run
 branch: t0144-openesql-odbc-run
 depends: [T0131]
 claims: [OpenESQL runtime (ODBC connection, CONNECT, SQLCODE mapping, host binding), [database] kind for OpenESQL, docs/{,zh/,ja/}input.md OpenESQL running, compatibility.md OpenESQL rows]
 evidence: [docs/input.md "#### A database through ODBC" and evidence.md#openesql-odbc (T0063, in main), T0131 eb75cf640 (WITH PROMPT, NO PROMPT, [NOPLAN], INIT=S/X); test list in tasks/done/T0063-openesql-odbc.md Result]
-commits: [d927d45c6, 1627aabb3, 939abb80e]
-updated: 2026-12-25 12:23
+commits: [d927d45c6, 1627aabb3, 939abb80e, 37dd1e15c]
+updated: 2026-12-25 12:58
 ---
 ## Brief
 
@@ -27,7 +27,7 @@ L task: first report a split if it does not fit one session (e.g. connection+CON
 - 2026-12-22 02:53 → 03:39 procobol-engineer (46 min)
 - 2026-12-22 03:48 → 03:57 procobol-engineer (9 min)
 - 2026-12-25 11:45 → 12:15 procobol-engineer (30 min)
-- 2026-12-25 12:23 → (open) procobol-engineer
+- 2026-12-25 12:23 → 12:58 procobol-engineer (35 min)
 
 ## Log
 - 2026-12-22 02:53 procobol-engineer: started; reading T0063/T0131 docs and test list
@@ -43,6 +43,9 @@ L task: first report a split if it does not fit one session (e.g. connection+CON
 - 2026-12-25 12:15 procobol-engineer: commit 939abb80e (merge of origin/main dc2062e68 + round-2 minors). x::type refusal dropped: the lowering already refuses it ("not understood: ::NAME"), so the runtime place was unreachable. A text longer than its PIC X host variable now refused with a database message (was "in the description of the input ... too long"). EC2: check --workspace --tests 0 warnings, cli --features odbc clean; description lib 47/47, rules lib 79/79, manual_pages 3/3 (7 pages removed from manual_pages_exempt.tsv, now named by tests), interp --test sql 165/165, java --test sql 193/193, tools/odbc-test.sh 6/6 + 7/7 (PostgreSQL 16). state review; progress 100 (all minors and doubts of round 1 handled)
 - 2026-12-25 12:24 reviewer: 939abb80e changes requested: (1) SQL(AUTOCOMMIT)/ESQLVERSION=2.0/TRANSACTION=AUTO with ODBC: driver autocommit always off (driver.rs:191), session commits only in its bookkeeping, end of run rolls back: writes silently lost; refuse or set SQL_AUTOCOMMIT_ON; (2) Java re-OPEN refusal still after fromDatabase/answer checks (CobolSql.java:6117-6124 vs sql.rs:2651): with JDBC Oracle MODE=ANSI the query runs before the refusal; (3) to_odbc.rs refusals without a test reaching them (AT, SQLDA, host tables, not OpenESQL, COMMIT other than WORK, INTO other, WHERE CURRENT OF, prepared/scroll/non-query cursor, FETCH other than NEXT, this statement, CHECKSINGLETON/ANSI92ENTRY >1 row, IM/non-01 warning, binary column); (4) connect_form WITH PROMPT unreachable (lowering refuses it, cobaltite-ir sql.rs:303). Doubts in the review message. Merge fn lists: nothing lost.
 - 2026-12-25 12:23 procobol-engineer: review round 2 started (autocommit, Java re-OPEN order, unreached refusals, WITH PROMPT, row 2 conversion, datetime\/number too long, Java kind message, HRDBRHESQL13, docs, end-of-run rollback search)
+- 2026-12-25 12:40 procobol-engineer: end-of-run search: VC 12.0 OpenESQL pages with "rolled back" (gmp1742952484448, obl1742952483734, enc1742952483561, pdc1742951808147, wmr1742952513950, xtr1742952483652), INIT ibk1742952485065 (abnormal end only), nbj1742952474252 (disconnect at end, no commit/rollback said), VC 11.0 ja HRDBRHSQLO06/HRDBRHSQLO0K, SE 4.0 SP2/NE 4.0 dbesql.htm, SE 2.0 dbembe.htm: none says it, so point USQ055 (USQ053 is T0445's, USQ054 planned by T0473); record in docs/evidence/sql.md en/zh/ja.
+- 2026-12-25 12:57 procobol-engineer: commit 37dd1e15c. Autocommit: connect sets SQL_AUTOCOMMIT_ON for AUTOCOMMIT/TRANSACTION=AUTO/ESQLVERSION=2.0 (driver tracks pending connections); USQ055 at Machine::finish via Session::odbc_ends (rollback, refuse by default, warning at unguaranteed). SELECT INTO converts row 1 only. Number/datetime too long, NULL without indicator, datetime into non-PIC X: ODBC wording. to_odbc refusals: DB-less (AT, SQLDA, host tables, not OpenESQL), DB (COMMIT/ROLLBACK other, INTO other, CURRENT OF, scroll, "(SELECT 1)" cursor, FETCH FIRST, PREPARE, CHECKSINGLETON/ANSI92ENTRY >1 row, binary, NaN), unit (warning_of IM/non-01, cell_of datetime form); internal errors: prepared cursor (PREPARE refused first), host variable not of the text, WITH PROMPT. Java: re-OPEN refusal before the answer + cross-check open_again_with_ansi92entry_before_its_answer_hrdbrhsqlo0a; ODBC kinds "not in Java yet" (java_refuses_openesql_through_odbc_bcj1764777205979). Test naming HRDBRHESQL13 (nulls_and_timestamps_..._hrdbrhesql13, cells_of_the_driver_hrdbrhesql13). openesql.md blank line + user wording. Found: psqlODBC gives PostgreSQL infinity as 9999-12-31 23:59:59. Tests (EC2): check --workspace --tests 0 warnings, cli --features odbc clean; odbc-test.sh description 8/8, interp sql odbc 10/10; interp --test sql 169/169; java sql 197/197, unspecified 2/2, descriptions ok; description lib 49/49; rules lib 79/79, unspecified_sql 6/6, manual_pages 3/3. progress 95 (all review items done; waits for review).
+- 2026-12-25 12:59 reviewer: 37dd1e15c pass. Round-2 items fixed: AUTOCOMMIT/TRANSACTION=AUTO/ESQLVERSION=2.0 -> SQL_AUTOCOMMIT_ON (DB test); USQ055 literal at sql.rs odbc_ends, DB test at both levels + registry test, rollback-then-refuse fits design.md (no earlier place, DB left unchanged); Java re-OPEN before answer + cross-check case; to_odbc refusals tested or internal errors; Java ODBC kinds not-yet. Doubts: pending set by UPDATE of no row (SQL_NO_DATA) refuses at end; SELECT with side effects not counted. Merge: unspecified_sql count 29 and MF list vs main USQ053/054.
 ## Result
 
 Part 1 done (connection + CONNECT + SQLCODE + basic statements), commit d927d45c6 on branch t0144-openesql-odbc-run (from eb75cf640).
@@ -57,6 +60,8 @@ Review round 1 (1627aabb3): bugs 1-5, (a), (b) in input.md, (c) done. Left: mino
 
 Round 2 (939abb80e, merge of origin/main dc2062e68 included): every minor and doubt of round 1 handled. SQL_ERROR takes the first error record past warnings (hqm1742952528237 "The first error message returned by the ODBC call SQLError"; odbc::error_of, unit test first_error_message_of_sqlerror_hqm1742952528237); -19701 only before CONNECT or after all disconnected (page text), else after RESET of the current one with others open refused; RESET closes its cursors (FETCH/CLOSE refused); re-OPEN refusal (ANSI92ENTRY) before the query runs (sql.rs answered, also for the answers); SELECT INTO keeps the fetch warnings of its row (code only: PostgreSQL gives no fetch-time warning, not DB-tested, not claimed in docs); timestamps via Datetime::of; PICXBINDING found specified (ski1742952487030 VC 12.0, GUID-B62C5427 11.0) and implemented for all values, SQL Server DEFAULT refused (SBCS/DBCS locale unknown); text longer than PIC X refused with a database message (OpenESQL cutting with SQLWARN1 not done yet); x::type needs nothing: the lowering refuses it. Docs en/zh/ja: docs/using/input/openesql.md "What runs through ODBC", compatibility note 19 (SQL Server/MySQL/Db2 read but not checked, by decision). Open for part 2 (unchanged): INIT auto-connect, dynamic SQL, procedures, host tables, scroll cursors/CURRENT OF, SET CONNECTION, prefixes, binary columns, cutting texts with SQLWARN1, COMP-1/2 as SQL_DOUBLE, Java JDBC.
 
+
+Round 3 (37dd1e15c, review round 2): all items of the 12:24 review done (see Log 12:57). USQ055 registered (MF, refuse; unguaranteed = rollback). Left for later, not required here: the -19701/-19702 text choice; SQL_NO_TOTAL at driver.rs (SQLGetData); CONNECT RESET of a connection with pending changes (psqlODBC behaviour on SQLDisconnect not pinned); SELECT INTO warnings not DB-tested (psqlODBC gives none); the failure path's rollback (Drop) has no test of its own.
 ## Notes for others
 - PM: options.rs touched only in the OpenESQL SQL-option part (OpenEsqlOptions.init, SqlOption::Init, INIT=S/X), not T0128's ARITHMETIC part; expect a trivial merge.
 - PM: EC2 box now has unixodbc, postgresql 16, odbc-postgresql and role/db cobaltite (lost when the Spot box is replaced; tools/odbc-test.sh reinstalls). Consider adding `bash tools/odbc-test.sh` to the merge test.
@@ -70,3 +75,7 @@ Round 2 (939abb80e, merge of origin/main dc2062e68 included): every minor and do
 - 2026-12-25 11:44 pm: dispatched as high (user rule 11:43).
 - 2026-12-25 12:16 pm: 939abb80e verified; review dispatched. Part 2 split -> T0498.
 - 2026-12-25 12:23 pm: review round 2 changes requested (autocommit data loss; Java re-OPEN order; ~20 untested refusals in to_odbc.rs; unreachable WITH PROMPT; row-2 conversion; messages). End-of-run rollback: search pages, else registered point (refuse = rollback + error). Sent back; estimate raised 3 -> 5 h (untested-refusal backlog).
+- 2026-12-25 12:58 procobol-engineer: PM: new unspecified point USQ055 (sql.toml, MF) in 37dd1e15c; T0445 has USQ053 and T0473 plans USQ054, so the batch merge must take the union in unspecified_sql.rs (count, MF list, unguaranteed exclusion list), Unspecified.java (regenerate with COBALTITE_WRITE_UNSPECIFIED=1), docs/unspecified-behaviour.md table and inventory.tsv.
+- 2026-12-25 12:58 pm: 37dd1e15c verified; re-review sent. USQ055 = run-end rollback (this task).
+- 2026-12-25 13:00 pm: re-review passed; ready-to-merge. Doubts relayed to T0498.
+- 2026-12-25 13:15 pm: merged in batch 258 (main fef5e85fd).

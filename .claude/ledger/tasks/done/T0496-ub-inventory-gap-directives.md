@@ -5,14 +5,14 @@ owner: runtime-engineer
 priority: medium
 size: M
 estimate_h: 2
-actual_min: 23
+actual_min: 28
 progress: 100
-state: running
+state: merged
 worktree: ../koopa-rs-t0496-ub-inventory-gap
 branch: t0496-ub-inventory-gap
 depends: T0361
-commits: [240a6c7ec]
-updated: 2026-12-25 12:51
+commits: [240a6c7ec, 22c452f19]
+updated: 2026-12-25 13:02
 claims: crates/cobaltite-rules/src/options.rs (those refusals), unspecified/directives.toml, inventory, docs unspecified-behaviour en/zh/ja
 ---
 
@@ -22,6 +22,7 @@ From the T0361 review (tasks/T0361-ub-arith-display.md): refusals that say no pa
 
 ## Time
 - 2026-12-25 12:27 → 12:50 runtime-engineer (23 min)
+- 2026-12-25 12:56 → 13:01 runtime-engineer (5 min, review fixes)
 
 ## Log
 
@@ -30,6 +31,7 @@ From the T0361 review (tasks/T0361-ub-arith-display.md): refusals that say no pa
 - 2026-12-25 12:40 runtime-engineer: coded UDI061-068 (directives.toml, literal decide on one line in options.rs; take_dbcs now Result<(),String>; preprocessor and object_controls take the policy); UNC014 inventory row = UDI062, retired in national.toml; SYMBSTART any 0..=255; tests: interp micro_focus_defaults new test (8 codes x 5 levels, helper refused_at_every_level shared with the T0361 test), micro_focus perform_types/SYMBSTART, rules unit tests, mf_directives; docs en/zh/ja (unspecified-behaviour table+notes+inventory counts, options.md, option-effects.md, oo-micro-focus.md, screens.md, evidence/micro-focus.md), inventory tsv +8 rows (doc count 527 was already stale at 529; now 537).
 - 2026-12-25 12:48 runtime-engineer: EC2: workspace check 0 warnings; rules lib 79/79, unspecified 20/20, manual_pages 3/3, mf_directives 4/4; java unspecified 2/2 (Unspecified.java regenerated, +24 lines); interp micro_focus 182/182, micro_focus_defaults 7/7. Commit 240a6c7ec. progress 100 (basis: 8 of 8 items handled, AUTOCLOSE note done, tests green).
 - 2026-12-25 12:50 runtime-engineer: check reporting these refusals as Sure errors: intended. cobaltite-semantics lib.rs (T0476) makes a refusal naming a registered code Sure because run refuses the program for it; docs/unspecified-behaviour.md already says check gives an error of kind unspecified with exit 1 (pinned by apps/cobaltite-cli/tests/unspecified.rs for UDI031); the new bullet repeats it for UDI061-068.
+- 2026-12-25 13:01 runtime-engineer: review fixes. (1) NUMPROC page fetched for VC and ED 5.0-10.0 (amc, curl) and VC 12.0 en (99GnnfNtS7J6WGS6sbxJ5w): same text as 11.0, silent on which part; 3.0/4.0 have no page. UDI067 kept, search record corrected (directives.toml, evidence en/zh/ja), reference README row + 13 SHA256SUMS lines, Unspecified.java regenerated. (2) inventory breakdown: 47 by area tasks (UNC020 by T0431, UCA017 by T0476 were uncounted), 487 unknown, UNC 20, UCA 17; sums to 537. (3) SYMBSTART"" now refused as not a number (unit test). EC2: check 0 warnings; rules lib 79/79, unspecified 20/20, manual_pages 3/3, mf_directives 4/4; interp micro_focus_defaults 7/7; java unspecified 2/2. Commit 22c452f19.
 
 ## Result
 
@@ -44,3 +46,6 @@ From the T0361 review (tasks/T0361-ub-arith-display.md): refusals that say no pa
 - 2026-12-25 12:27 pm: dispatched (deps merged in batch 256, main f0f88393e).
 - 2026-12-25 12:51 pm: 240a6c7ec verified; review dispatched. ALPHASTART + IR comment -> T0507.
 - 2026-12-25 12:56 pm: review must-fix (NUMPROC 5.0-10.0 pages unread; inventory breakdown 535 vs 537). Sent back.
+- 2026-12-25 13:02 pm: 22c452f19 verified; re-review sent.
+- 2026-12-25 13:03 pm: review passed; ready-to-merge.
+- 2026-12-25 13:15 pm: merged in batch 258 (main fef5e85fd).
