@@ -92,6 +92,8 @@ bytes of UTF-8.
   - `AT name CONNECT ...`, `CONNECT ... AT name USING ...` and `AT :host` connect and use the connection of
     that name (3-3 to 3-5, E-12; 19c, E.9 CONNECT, GUID-8E024106); the host variable of `AT` names it and is no
     bind variable. `CONNECT ... AT` alone does not make the default connection (T0558).
+  - `AT a CONNECT ... AT b ...`, with AT both before and within CONNECT, is refused before the program runs: AT is
+    one or the other (19c, E.9 CONNECT, GUID-8E024106; 3-4).
   - `OPEN`, `FETCH` and `CLOSE` are at the connection of the `DECLARE` of their cursor (3-5).
   - `COMMIT`, `ROLLBACK` and `RELEASE` end the transaction of their own connection; `RELEASE` ends that
     connection only.

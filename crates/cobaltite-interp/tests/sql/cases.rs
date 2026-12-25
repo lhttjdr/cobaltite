@@ -6020,6 +6020,20 @@ fn connect_at_a_database_using_guid_8e024106() {
     assert!(texts.contains(&"CONNECT :NAME IDENTIFIED BY :NAME AT DB1 USING :NAME") && texts.contains(&"CONNECT :NAME IDENTIFIED BY :NAME AT :Q USING :NAME"), "{texts:?}");
 }
 
+/// CONNECT has AT before it or after the user and the password (Pro*COBOL Programmer's Guide 19c, E.9 CONNECT,
+/// GUID-8E024106; 10.2, 3-4, E-12), not both: refused before the program runs, as Pro*COBOL and as the default.
+#[test]
+fn connect_with_two_ats_is_refused_guid_8e024106() {
+    let statement = "CONNECT :NAME IDENTIFIED BY :NAME AT DB2 USING :NAME";
+    let why = "as CONNECT has AT either before it or after the user and the password, not both (Pro*COBOL Programmer's Guide 19c, E.9 CONNECT, GUID-8E024106; 10.2, 3-4, E-12)";
+    let expected = format!("not supported: {statement}, {why}");
+    let procedure = format!("DISPLAY 'BEFORE'. SQL{{DECLARE DB1 DATABASE}} SQL{{DECLARE DB2 DATABASE}} SQL{{AT DB1 {statement}}} DISPLAY SQLCODE.");
+    // The lowering refuses it, which `run`, compiled programs and Java share: nothing runs or is shown.
+    let errors = lowered_for(&source(&procedure), true).map(|p| p.len()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains(&expected)), "{errors:?}");
+    refused(&procedure, &expected);
+}
+
 /// That of OpenESQL, without its values (SQLCA データ構造体, HRDBRHESQL15 of Visual COBOL 11.0).
 const OPEN_ESQL_SQLCA: &str = "01 SQLCA. 05 SQLCAID PIC X(8). 05 SQLCABC PIC S9(9) COMP-5. 05 SQLCODE PIC S9(9) COMP-5.
     05 SQLERRM. 49 SQLERRML PIC S9(4) COMP-5. 49 SQLERRMC PIC X(70). 05 SQLERRP PIC X(8). 05 SQLERRD PIC S9(9) COMP-5 OCCURS 6.

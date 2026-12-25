@@ -47,6 +47,7 @@ plsql = "database"                    # "database"、"interpreter" または "mo
   - テスト：apps/cobaltite-cli/tests/oracle/datetime.cbl。
 - 各接続はそれぞれのセッションで、トランザクションと NLS の設定を別に持ちます：既定の接続と、各実行時コンテキストでの `AT` の名前ごとの接続です（G 3-3 から 3-6、12-7）。
   - `AT name CONNECT ...`、`CONNECT ... AT name USING ...`、`AT :host` は、その名前の接続に接続し、それを使います（3-3 から 3-5、E-12、19c の E.9 CONNECT、GUID-8E024106）。`AT` のホスト変数は名前を与えるもので、バインド変数ではありません。`CONNECT ... AT` だけでは既定の接続はできません（T0558）。
+  - `AT a CONNECT ... AT b ...` のように CONNECT の前と中の両方に AT があるものは、プログラムの実行前に拒否します。AT はどちらか一方です（19c の E.9 CONNECT、GUID-8E024106、3-4）。
   - `OPEN`、`FETCH`、`CLOSE` は、そのカーソルの `DECLARE` の接続で実行します（3-5）。
   - `COMMIT`、`ROLLBACK`、`RELEASE` は自分の接続のトランザクションを終えます。`RELEASE` はその接続だけを終えます。
   - ない接続や終わった接続での文は、最初の `CONNECT` の前の文と同じく ORA-01012「not logged on」になります。
