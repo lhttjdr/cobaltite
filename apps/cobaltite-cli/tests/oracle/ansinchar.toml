@@ -1,0 +1,9 @@
+format = 1
+# What the guide tells of ansinchar.cbl, as answers: LENGTH, RETURNED_LENGTH and the INDICATOR of
+# items with NATIONAL_CHARACTER 2 are in characters (Pro*COBOL Programmer's Guide 10.2, 10-12; T0561).
+environment = { NLS_LANG = "AMERICAN_AMERICA.AL32UTF8" }
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "SELECT N, N, V, V FROM CBL_ANC"
+rows = [["あいうえ", "あいうえ", "あいうえ", "あいうえ"]]

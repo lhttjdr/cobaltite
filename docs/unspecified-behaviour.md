@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 366 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 65, `UCI` 43, `UDI` 49, `UDT` 10, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3, `UFI` 4, `UTP` 11; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 368 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 67, `UCI` 43, `UDI` 49, `UDT` 10, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3, `UFI` 4, `UTP` 11; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -490,6 +490,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ077` | `unspecified.sql.closed-cursor-statement` | unknown | SQL | refuse, unguaranteed |
 | `USQ078` | `unspecified.sql.varraw-rest` | unknown | SQL | refuse |
 | `USQ079` | `unspecified.sql.openesql-driver-option-choice` | unknown | MF | refuse, unguaranteed |
+| `USQ080` | `unspecified.sql.ansi14-close-on-commit` | unknown | SQL | refuse, unguaranteed |
 | `USQ081` | `unspecified.sql.openesql-cut-indicator` | unknown | MF | refuse |
 | `USQ082` | `unspecified.sql.openesql-cut-characters` | unknown | MF | refuse |
 | `USQ083` | `unspecified.sql.openesql-cut-message` | unknown | MF | refuse |
@@ -502,6 +503,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ090` | `unspecified.sql.openesql-open-host-tables` | unknown | MF | refuse |
 | `USQ091` | `unspecified.sql.openesql-set-host-option` | unknown | MF | refuse |
 | `USQ092` | `unspecified.sql.openesql-get-diagnostics` | unknown | MF | refuse |
+| `USQ093` | `unspecified.sql.ansi-returned-octet-length-national` | unknown | SQL | refuse |
 | `USQ094` | `unspecified.sql.openesql-diagnostics-message` | unknown | MF | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
@@ -900,6 +902,23 @@ The points in the registry now, with the levels that can accept them. A test kee
 - Tests: `statements_on_a_closed_cursor_usq077_5_11_e_10` (crates/cobaltite-interp/tests/sql/cases.rs, interpreter and Java: each cause at the default and `measured`, a failed OPEN, COMMIT and ROLLBACK with CLOSE_ON_COMMIT=YES, FOR UPDATE, CLOSE again with MODE=ORACLE, ANSI13, ANSI and ANSI14, RELEASE, `unguaranteed`), `closed_cursor_statement_5_11_e_10` (crates/cobaltite-rules/tests/unspecified_sql.rs), `statements_on_a_closed_cursor_usq077` (apps/cobaltite-cli/tests/oracle.rs, `run` and Java with the database: default, `unguaranteed`, NLS_LANG in JAPANESE).
 - The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
 
+`USQ080` (ledger T0575): whether COMMIT or ROLLBACK closed a cursor of Pro\*COBOL with MODE=ANSI14 or ISO14 and no CLOSE_ON_COMMIT. The pages of every guide since 8.0 disagree. The next OPEN, FETCH or CLOSE of the cursor is refused by default, before anything goes to the answers or the database.
+
+- Closed: "If MODE=ANSI | ANSI14 or CLOSE_ON_COMMIT=YES is used, then all explicit cursors are closed" (Pro\*COBOL Developer's Guide 26, 3.6, LNPCB-GUID-F6D78EC6), and the same of ROLLBACK (3.7, LNPCB-GUID-C323E4D2).
+- Open: MODE=ANSI14 sets CLOSE_ON_COMMIT=NO (Table 14-1, LNPCB-GUID-B8F5D2F9), which closes only the cursors of FOR UPDATE and CURRENT OF (14.8.6, LNPCB-GUID-839B1E64).
+- Why it matters: OPEN of an open cursor is SQL-02117, FETCH gives a row only from an open one, and CLOSE of a closed one is SQL-02114.
+- After a data definition statement, which commits, the same.
+- Settled, not the point:
+  - CLOSE_ON_COMMIT=YES or NO which counts for the program, at the level of MODE or a higher one.
+  - MODE=ANSI (closed), MODE=ANSI13 and MODE=ORACLE (open).
+  - A cursor FOR UPDATE or of CURRENT OF, and one WITH HOLD: both readings agree (at ROLLBACK with CWH_SQL99=NO they do not, and it is the point).
+  - A cursor which was closed before the COMMIT, or which RELEASE freed.
+- `measured`: SQLLIB closes the cursors, not the database, so Oracle Database Free cannot tell it, and it is refused.
+- `unguaranteed`: the value `closed`, with the warning of the point. Cobaltite follows chapter 3, as with MODE=ANSI: OPEN opens the cursor, CLOSE is SQL-02114, and FETCH is the point `USQ077`.
+- Java does the same, and tells the warning when the run ends.
+- Tests: `cursor_after_commit_with_mode_ansi14_usq080` (crates/cobaltite-interp/tests/sql/cases.rs, interpreter and Java: OPEN, FETCH and CLOSE after COMMIT, ROLLBACK and CREATE at the default, `measured` and `unguaranteed`, and the settled cases), the test of the same name in apps/cobaltite-cli/tests/oracle.rs (`run` and Java with the database), `ansi14_close_on_commit_lnpcb_guid_f6d78ec6` (crates/cobaltite-rules/tests/unspecified_sql.rs).
+- The search is in [evidence.md](evidence/sql.md#procobol-ansi14-close-on-commit-t0574).
+
 `USQ081` to `USQ088` (ledger T0512): OpenESQL through ODBC, where it cuts a value to fit its host variable, with host tables, and with a double for `COMP-1`. The pages say what happens in the usual case and leave these open. Each is refused where it is met, before the host variables change.
 
 - `USQ081`: the indicator of a text or binary value which is cut (The SQLCA Data Structure, iaf1742952518103 of Visual COBOL 12.0; GUID-54084BF1 of 11.0).
@@ -953,6 +972,13 @@ All of them are refused before a host variable gets anything, but `WHENEVER`, wh
 - Refused when the program is lowered, before anything runs, with a database through ODBC as without.
 - No value: `measured` has no source (scope `MF`), `unguaranteed` no choice, so every level refuses it.
 - Tests: `host_tables_in_open_of_open_esql_usq090` (crates/cobaltite-interp/tests/sql/cases.rs, at the default and at `unguaranteed`); `openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t` (crates/cobaltite-rules/tests/unspecified_sql.rs).
+
+`USQ093` (ledger T0561): `GET DESCRIPTOR ... RETURNED_OCTET_LENGTH` of an ANSI item with NATIONAL_CHARACTER 2 and no DATA. The guide says that it is in bytes (10.2, 10-12), but not of which character set. That of a host variable depends on PIC X or PIC N, CHARSET_PICX, CHARSET_PICN and NLS_NCHAR (26, 4.10.7), and such an item has no host variable. The GET is refused before it gives anything.
+
+- `measured`: SQLLIB counts it, not the database, so no source may be measured (scope `SQL`). `unguaranteed`: no choice.
+- An item whose FETCH gave no length (a fixed-length type, a cut value) is `USQ038`, as for RETURNED_LENGTH.
+- Tests: `ansi_items_count_in_characters_or_bytes_10_12_4_20_4_7` (crates/cobaltite-interp/tests/sql/cases.rs, interpreter and Java, the default level, `unguaranteed` and `measured`).
+- The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
 
 `USQ071`: GET DESCRIPTOR ... DATA of an ANSI item without DATA whose TYPE is VARRAW, RAW, LONG RAW or LONG VARRAW (15, 23, 24, 95, or their negatives with TYPE_CODE=ANSI) into another kind of host variable, or of an item of another TYPE into a host variable of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW. The FETCH keeps the value of such an item by its TYPE, which is to be "the external type of your host variable" (Pro\*COBOL Programmer's Guide 10.2, 10-12); no page says what GET gives when the two differ (Table 4-9 on 4-31 converts columns, not items). It is refused before anything is got.
 
@@ -1050,10 +1076,10 @@ The three must do the same at every level.
 
 ## Inventory
 
-[unspecified-inventory.tsv](unspecified-inventory.tsv) has 589 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
+[unspecified-inventory.tsv](unspecified-inventory.tsv) has 591 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
 
-- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 99 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0511, 1 by T0525, 1 by T0518, 2 by T0503, 2 by T0529, 1 by T0532, 1 by T0535, 5 by T0543, 1 by T0541, 5 by T0589, 1 by T0603, 6 by T0607, 3 by T0604, 2 by T0596, 1 by T0545, 3 by T0624).
-- Classes are first guesses: 50 `undefined`, 7 `unspecified`, 532 `unknown`.
+- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 101 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0511, 1 by T0525, 1 by T0518, 2 by T0503, 2 by T0529, 1 by T0532, 1 by T0535, 5 by T0543, 1 by T0541, 5 by T0589, 1 by T0603, 6 by T0607, 3 by T0604, 2 by T0596, 1 by T0545, 3 by T0624, 1 by T0575, 1 by T0561).
+- Classes are first guesses: 50 `undefined`, 7 `unspecified`, 534 `unknown`.
 - Codes are proposals. The registry task merges places that are one point, such as the same check in the interpreter and in compiled programs.
 
 | Prefix | Rows | Classes | Measured source |
@@ -1069,7 +1095,7 @@ The three must do the same at every level.
 | `USC` | 46 (12 found by T0365) | 46 unknown | 14 GnuCOBOL |
 | `UXJ` | 28 | 28 unknown | none |
 | `UOO` | 133 | 14 undefined, 119 unknown | none |
-| `USQ` | 77 | 4 undefined, 73 unknown | 52 perhaps Oracle Free, where the database answers |
+| `USQ` | 79 | 4 undefined, 75 unknown | 52 perhaps Oracle Free, where the database answers |
 | `UMQ` | 3 | 3 unknown | IBM MQ developer queue manager |
 | `UCI` | 52 | 52 unknown | none |
 | `UDL` | 3 | 3 unknown | none |

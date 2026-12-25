@@ -386,6 +386,16 @@ VARCHAR2（1）在任何 MODE 下都可用于 `PIC X(n)`。Table 11-2 说的是�
 
 输出项在 `FETCH` 之前只需要 TYPE 和 LENGTH，可以设置，也可以来自 `DESCRIBE OUTPUT`。没有 DATA 时，`FETCH` 按 TYPE 和 LENGTH 把每个值保存在项中，`GET DESCRIPTOR ... DATA` 像放入任何宿主变量一样把它复制到自己的宿主变量：对 `PIC X` 数字变成字符，放不下时截断并设置 `SQLWARN1`。指南说输出要“before doing a FETCH”设置，并且“After the FETCH of the output descriptor, use GET DESCRIPTOR to access the returned data”（10-4）；ANSI 的值语义“makes a copy”，只有 `REF DATA` 不是这样（10-5）。Sample Program 12 就是这样做的（10-24、10-25），8.1.5 到 26 的各版指南都一样。
 
+项的指示变量遵循普通指示变量的规则（10-12；其宿主变量为 `PIC S9(4) COMP`，10-4），`REF INDICATOR` 和 `GET DESCRIPTOR ... = INDICATOR` 相同：
+
+- 值被截断时，指示变量为该值的长度；长度超过 2 字节整数的范围时为 -2（4-19、5-3）；
+- 没有 DATA 的项，其 LENGTH、截断、指示变量和 RETURNED_LENGTH 用同一单位计算：“In characters for NCHAR, and otherwise in bytes”（10-12）。NATIONAL_CHARACTER 为 2 的项按 UTF-16 字符计算，字符项按 NLS_LANG 字符集的字节计算，RAW 类型的项按原样的字节计算；
+- 对于字符项，如果描述文件中的文本含有非 ASCII 字符而描述文件没有给出 NLS_LANG，`FETCH` 会拒绝，因为无法得知其字节；即使程序从不读取该项或只读取其指示变量，也同样拒绝；
+- 对 NATIONAL_CHARACTER 为 2 且没有 DATA 的项，RETURNED_OCTET_LENGTH 被拒绝（点 `USQ093`），因为指南没有说明按哪种字符集计算字节；
+- 2 字节整数能容纳、但 `REF INDICATOR` 的 PICTURE 容纳不了的长度，在宿主变量得到任何内容之前拒绝；
+- `REF DATA` 与 `REF INDICATOR` 一起使用时，就是带指示变量的宿主变量，因此在 MODE=ORACLE 下截断也不是错误；
+- 测试 `indicator_minus_2_in_ansi_descriptors_10_12_10_13_4_19_5_3` 和 `ansi_items_count_in_characters_or_bytes_10_12_4_20_4_7`（run 和 Java）；用于 Oracle 数据库的是 `tests/oracle/indminus2-ansi.cbl` 和 `tests/oracle/ansinchar.cbl`。
+
 以下内容会被拒绝，因为手册没有说明：
 
 - VARNUM（6）和 DATE（12），它们的 Oracle 内部格式没有对应的 COBOL 数据类型（Table 4-3，4-4）；以及 ANSI 类型 NUMERIC、SMALLINT、REAL、DOUBLE PRECISION、DATE 和 CHARACTER VARYING，因为手册没有说它们对应哪种 COBOL 数据类型；
@@ -491,7 +501,7 @@ INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），
 | `PIC X(n) VARYING` | 是 VARCHAR，作为动态语句的文本也一样 | | `varying_of_pro_cobol` |
 | 没有指示变量的 NULL | SQLCODE -1405、SQLSTATE 22002，不再放入行；SQLERRMC 见[选项](procobol-options.md#procobol-的选项) | G 14-30、7-4、7-7、8-9 | `null_without_indicator`、`defaults_of_pro_cobol` |
 | `ROLLBACK TO sp`（带或不带 SAVEPOINT）；`ROLLBACK FORCE` | 不结束任何游标 | G E-56、E-57 | `defaults_of_pro_cobol`、`rollback_force_of_pro_cobol` |
-| `COMMIT`、`ROLLBACK` | CLOSE_ON_COMMIT=NO 时只结束 FOR UPDATE 的游标，以及源代码中任何地方用于 CURRENT OF 的游标；为 YES 时结束所有不带 WITH HOLD 的游标。此后对 FOR UPDATE 的游标 FETCH 需要答案，因为由数据库给出 Fetch out of Sequence 错误（G 3-16）；其他游标的 FETCH 属于 `USQ077`，任何已结束游标的 CLOSE 都有定论（见下）。从 11.2 起，除非 CWH_SQL99=NO，ROLLBACK 也结束 WITH HOLD 的游标 | G 3-11、3-12、5-11、14-11；11.2，What's New xxvii；26，E.14 | `defaults_of_pro_cobol`、`cursors_after_commit`、`cwh_sql99_rollback_closes_held_cursor` |
+| `COMMIT`、`ROLLBACK` | CLOSE_ON_COMMIT=NO 时只结束 FOR UPDATE 的游标，以及源代码中任何地方用于 CURRENT OF 的游标；为 YES 时结束所有不带 WITH HOLD 的游标。此后对 FOR UPDATE 的游标 FETCH 需要答案，因为由数据库给出 Fetch out of Sequence 错误（G 3-16）；其他游标的 FETCH 属于 `USQ077`，任何已结束游标的 CLOSE 都有定论（见下）。从 11.2 起，除非 CWH_SQL99=NO，ROLLBACK 也结束 WITH HOLD 的游标。MODE=ANSI14 或 ISO14 且未指定 CLOSE_ON_COMMIT 时，其他游标是否结束，页面互相矛盾：这样的游标的下一条 OPEN、FETCH 或 CLOSE 属于 `USQ080`，默认拒绝 | G 3-11、3-12、5-11、14-11；11.2，What's New xxvii；26，E.14；26，3.6、3.7 与 Table 14-1、14.8.6 相对 | `defaults_of_pro_cobol`、`cursors_after_commit`、`cwh_sql99_rollback_closes_held_cursor`、`cursor_after_commit_with_mode_ansi14_usq080` |
 | `COMMIT ... RELEASE`、`ROLLBACK ... RELEASE`，然后 `CONNECT` | 释放该运行时上下文中该数据库（AT）上打开的游标和在其上准备的语句。在再次 OPEN 或 PREPARE 之前，这样的游标的 FETCH 和 CLOSE、这样的语句的 EXECUTE 和 DESCRIBE，以及为它声明的游标的 OPEN，在发送之前就被拒绝，在所有级别下都是如此，使用答案时与使用数据库时相同：没有页面说明它们的结果。CONNECT 之前它们属于 `USQ067` | G 3-11、3-12、9-10 | `cursors_and_statements_after_release_3_11_9_10` |
 | 已关闭的游标的 `CLOSE` | 被 CLOSE、COMMIT 或 ROLLBACK 关闭的游标：MODE=ORACLE 或 ANSI13 时为 0，MODE=ANSI 或 ANSI14 时为 SQL-02114（SQLCODE -2114，SQLSTATE 24000），不经答案也不经数据库；COMMIT 或 ROLLBACK 之后它也关闭数据库中的语句，游标随后算作被 CLOSE 关闭。从未打开或 OPEN 失败的游标的 CLOSE 属于 `USQ077`（见下）；MODE=ANSI 或 ANSI14 时在所有级别都被拒绝 | G 14-22，Table 8-4（8-24）；Error Messages 19，154-2（SQL-02114）；Precompilers 1.8，Table 6-4 | `statements_on_a_closed_cursor_usq077_5_11_e_10`、`statements_on_a_closed_cursor_usq077`、`open_of_an_open_cursor_and_close_of_a_closed_one_by_mode` |
 | 未打开的游标的 `FETCH` | 从未打开、OPEN 失败、被 CLOSE 关闭，或如上被 COMMIT 或 ROLLBACK 结束：在交给答案或数据库之前就被拒绝，属于 `USQ077`，因为程序不能从已关闭的游标 FETCH，但没有页面说明该 FETCH 的结果。用 `USQ077=unguaranteed` 时照旧执行：使用数据库时以 Cobaltite 给出的 ORA-01001 "invalid cursor" 结束；使用答案时采用其答案。不属于该点的是：被 COMMIT 结束的 FOR UPDATE 游标（G 3-16），以及可能被 REQUEST BEGIN 或 END 结束的游标 | G 5-11、E-10、3-16；Error Messages 19，72-13 | `statements_on_a_closed_cursor_usq077_5_11_e_10`、`statements_on_a_closed_cursor_usq077` |

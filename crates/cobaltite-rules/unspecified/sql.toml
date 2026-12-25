@@ -554,6 +554,20 @@ values = ["first-supported"]
 value = "first-supported"
 why = "the page says that OpenESQL selects an option which the driver supports (vrs1742952484075), so any of them is one which it may select; Cobaltite takes the first which the driver supports of KEYSET, STATIC and DYNAMIC, as KEYSET is the default of UPD_CURSOR for other DBMS than SQL Server (HRDBRHSQLO08), and of OPTCC and OPTCCVAL"
 
+# SQLLIB closes the cursors, not the database, so Oracle Database Free cannot tell it (T0574, T0575).
+[USQ080]
+name = "unspecified.sql.ansi14-close-on-commit"
+class = "unknown"
+scope = "SQL"
+what = "whether COMMIT or ROLLBACK, with MODE=ANSI14 or ISO14 and no CLOSE_ON_COMMIT, closed a cursor of Pro*COBOL which was open then and is neither FOR UPDATE nor of CURRENT OF, at the next OPEN, FETCH or CLOSE of it"
+searched = "Pro*COBOL Developer's Guide 26, 3.6 (COMMIT, LNPCB-GUID-F6D78EC6: \"If MODE=ANSI | ANSI14 or CLOSE_ON_COMMIT=YES is used, then all explicit cursors are closed\"), 3.7 (ROLLBACK, LNPCB-GUID-C323E4D2: the same of MODE={ANSI | ANSI14}), against Table 14-1 (LNPCB-GUID-B8F5D2F9: CLOSE_ON_COMMIT=NO with ANSI14 and ISO14) and 14.8.6 (LNPCB-GUID-839B1E64: NO keeps them open), 5.5.4 (LNPCB-GUID-7EFA839A); the same in every guide from 8.0 on; Developer's Guide to the Oracle Precompilers 26, 4.4.4, 6.7.47, 7.5, and Programmer's Guide to the Oracle Precompilers 1.8, ch. 4, 6 and 7 (closed); docs/evidence/sql.md, points of EXEC SQL and procobol-ansi14-close-on-commit-t0574 (ledger T0574, T0575)"
+values = ["closed"]
+
+# Chapter 3 is of COMMIT and ROLLBACK themselves and names ANSI14; it is also what Cobaltite did before.
+[USQ080.unguaranteed]
+value = "closed"
+why = "the pages disagree: chapter 3 has COMMIT and ROLLBACK close all explicit cursors with MODE=ANSI14 (3.6, 3.7), Table 14-1 and 14.8.6 have CLOSE_ON_COMMIT=NO keep them open; Cobaltite takes chapter 3, as with MODE=ANSI, so that OPEN opens the cursor, CLOSE is SQL-02114 and FETCH is of a closed cursor (USQ077); CLOSE_ON_COMMIT=YES or NO of the program settles it"
+
 # OpenESQL through ODBC (ledger T0512): what OpenESQL does where it cuts a value, with host tables, and with a double for
 # COMP-1. No value: only Micro Focus could tell, which may not be measured.
 [USQ081]
@@ -644,6 +658,14 @@ class = "unknown"
 scope = "MF"
 what = "what GET DIAGNOSTICS of OpenESQL gives where its page does not say it: without a statement before it, ROW_COUNT after a statement which failed or is not INSERT, UPDATE, DELETE or FETCH, the number and the contents of the records where SQLCODE is not that of a record of the driver, a record which there is not; and whether WHENEVER acts after it on the SQLCODE of the statement before it"
 searched = "Visual COBOL and Enterprise Developer 12.0: GET DIAGNOSTICS ykl1742952515265 (\"In most cases when a statement executes successfully, only one record is generated\"; \"has no effect on the SQLCA or SQLSTATE, SQLCODE\"); the same page of 2.2 to 11.0 in English and Japanese, GUID-4A30C0B6; SQL Error Mapping rzl1742952189757 (ERRORMAP applies to the records); WHENEVER HRDBRHESQL12 of Visual COBOL 8.0 and 11.0 (\"the default action after running an Embedded SQL statement\", by sqlcode), iaf1742952518103, the SQLCODE list hqm1742952528237; the web (docs/evidence/sql.md, points of EXEC SQL (ledger T0624): Yahoo! JAPAN in English, Japanese and Chinese only the pages of Micro Focus above; Bing unrelated; Google 429; DuckDuckGo a challenge)"
+
+# SQLLIB counts it, not the database (T0561).
+[USQ093]
+name = "unspecified.sql.ansi-returned-octet-length-national"
+class = "unknown"
+scope = "SQL"
+what = "GET DESCRIPTOR ... RETURNED_OCTET_LENGTH of an ANSI item with NATIONAL_CHARACTER 2 and no DATA: in the bytes of which character set it is"
+searched = "Pro*COBOL Programmer's Guide 10.2, 10-12 (Table 10-4 \"Length of the returned data in bytes\", Usage Notes \"OCTET_LENGTH and RETURNED_OCTET_LENGTH are the lengths in bytes\"); the same in the guides of 8.1.5 to 26; Developer's Guide 26, 4.10.7 (the character set of the data by the host variable, PIC X or PIC N, CHARSET_PICX, CHARSET_PICN and NLS_NCHAR; an item without DATA has no host variable); Pro*C/C++ Programmer's Guide 18, 19 and 26, ANSI dynamic SQL, GET DESCRIPTOR; docs/evidence/sql.md, points of EXEC SQL (ledger T0561)"
 
 [USQ094]
 name = "unspecified.sql.openesql-diagnostics-message"

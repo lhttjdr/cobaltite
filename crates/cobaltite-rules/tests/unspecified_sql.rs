@@ -15,7 +15,7 @@ fn policy(argument: &str) -> Policy {
     p
 }
 
-/// The 65 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
+/// The 67 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
 /// the database answers, MF for OpenESQL of Micro Focus, IBM for Db2. Only the nine of ORACLE can be
 /// measured, on Oracle Database Free (Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16: LOB OPEN of a
 /// LOB or BFILE open already, a BFILE read without OPEN; 19c, 6.1.3.2 GUID-EDB24807: a longer value
@@ -26,12 +26,12 @@ fn policy(argument: &str) -> Policy {
 fn sql_points_and_their_scopes() {
     let codes: Vec<(&str, &str)> = sql_points().iter().map(|p| (p.code.as_str(), p.scope.as_str())).collect();
     let of = |scope: &str| codes.iter().filter(|(_, s)| *s == scope).map(|(c, _)| *c).collect::<Vec<_>>();
-    assert_eq!(codes.len(), 65);
+    assert_eq!(codes.len(), 67);
     assert_eq!(of("ORACLE"), ["USQ006", "USQ007", "USQ008", "USQ051", "USQ056", "USQ060", "USQ061", "USQ062", "USQ068"]);
     assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047", "USQ055", "USQ058", "USQ059", "USQ063", "USQ064", "USQ065", "USQ072", "USQ074", "USQ075", "USQ079", "USQ081", "USQ082", "USQ083", "USQ084", "USQ085", "USQ086", "USQ087", "USQ088", "USQ089", "USQ090", "USQ091", "USQ092", "USQ094"]);
     assert_eq!(of("IBM"), ["USQ029"]);
-    assert_eq!(of("SQL").len(), 28);
-    assert_eq!(of("SQL").last(), Some(&"USQ078"));
+    assert_eq!(of("SQL").len(), 30);
+    assert_eq!(of("SQL").last(), Some(&"USQ093"));
     // RETURNING of no row: no place reaches it (Oracle Database Free 23ai, docs/unspecified-behaviour.md).
     assert!(registry().retired.contains_key("USQ013"));
     for p in sql_points() {
@@ -49,12 +49,12 @@ fn sql_points_and_their_scopes() {
     }
 }
 
-/// No point of EXEC SQL but USQ006 to USQ008, USQ051, USQ052, USQ054, USQ055 to USQ059, USQ060 to USQ062, USQ063, USQ064, USQ067, USQ068, USQ072, USQ074, USQ075, USQ076, USQ077, USQ079 and USQ094 (below) has values yet, so no level accepts one:
+/// No point of EXEC SQL but USQ006 to USQ008, USQ051, USQ052, USQ054, USQ055 to USQ059, USQ060 to USQ062, USQ063, USQ064, USQ067, USQ068, USQ072, USQ074, USQ075, USQ076, USQ077, USQ079, USQ080 and USQ094 (below) has values yet, so no level accepts one:
 /// refuse is the default, measured has no source (SQL, MF, IBM) or no measured value (ORACLE), and
 /// unguaranteed no choice.
 #[test]
 fn sql_points_are_refused_at_every_level() {
-    for p in sql_points().into_iter().filter(|p| !["USQ006", "USQ007", "USQ008", "USQ051", "USQ052", "USQ054", "USQ055", "USQ056", "USQ057", "USQ058", "USQ059", "USQ060", "USQ061", "USQ062", "USQ063", "USQ064", "USQ067", "USQ068", "USQ072", "USQ074", "USQ075", "USQ076", "USQ077", "USQ079", "USQ094"].contains(&p.code.as_str())) {
+    for p in sql_points().into_iter().filter(|p| !["USQ006", "USQ007", "USQ008", "USQ051", "USQ052", "USQ054", "USQ055", "USQ056", "USQ057", "USQ058", "USQ059", "USQ060", "USQ061", "USQ062", "USQ063", "USQ064", "USQ067", "USQ068", "USQ072", "USQ074", "USQ075", "USQ076", "USQ077", "USQ079", "USQ080", "USQ094"].contains(&p.code.as_str())) {
         assert!(p.values.is_empty() && p.levels().is_empty(), "{}", p.code);
         let why = |argument: Option<&str>| match registry().decide(&p.code, &argument.map(policy).unwrap_or_default()) {
             Decision::Refuse(r) => {
@@ -445,6 +445,31 @@ fn option_of_the_driver_of_openesql_vrs1742952484075() {
             assert!(notice.text.contains("KEYSET, STATIC and DYNAMIC") && notice.text.contains("OPTCC and OPTCCVAL"), "{}", notice.text);
         }
         d => panic!("USQ079 is not accepted at unguaranteed: {d:?}"),
+    }
+}
+
+/// USQ080 (ledger T0575): whether COMMIT and ROLLBACK close a cursor of Pro*COBOL with MODE=ANSI14 and no CLOSE_ON_COMMIT.
+/// Chapter 3 of the guide closes all explicit cursors (LNPCB-GUID-F6D78EC6, LNPCB-GUID-C323E4D2), Table 14-1
+/// (LNPCB-GUID-B8F5D2F9) has CLOSE_ON_COMMIT=NO, which keeps them open (LNPCB-GUID-839B1E64). Refused by default;
+/// `measured` has no source (scope SQL, SQLLIB); `unguaranteed` takes them as closed, with a notice. The places are tested
+/// in crates/cobaltite-interp/tests/sql/cases.rs and apps/cobaltite-cli/tests/oracle.rs, both
+/// `cursor_after_commit_with_mode_ansi14_usq080`.
+#[test]
+fn ansi14_close_on_commit_lnpcb_guid_f6d78ec6() {
+    match registry().decide("USQ080", &Policy::default()) {
+        Decision::Refuse(r) => assert_eq!(r.why, Why::Refused, "{}", r.text),
+        d => panic!("USQ080 is accepted by default: {d:?}"),
+    }
+    match registry().decide("USQ080", &policy("USQ080=measured")) {
+        Decision::Refuse(r) => assert_eq!(r.why, Why::NoSource, "{}", r.text),
+        d => panic!("USQ080 is accepted at measured: {d:?}"),
+    }
+    match registry().decide("USQ080", &policy("USQ080=unguaranteed")) {
+        Decision::Accept { value, notice } => {
+            assert_eq!(value, "closed");
+            assert!(notice.text.contains("Table 14-1 and 14.8.6 have CLOSE_ON_COMMIT=NO"), "{}", notice.text);
+        }
+        d => panic!("USQ080 is not accepted at unguaranteed: {d:?}"),
     }
 }
 

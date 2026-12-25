@@ -800,6 +800,12 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
   - 这一转换由 SQLLIB 而不是数据库完成：Oracle Database Free 无法实测，所以该点没有来源（范围 `SQL`）。
   - 由同样几页确定、不是点的：RAW 类型的项保留字节（10-12 与表 4-9），SELDVTYP 为 RAW 类型的 SQLDA 缓冲区取得字节，因为 “These codes determine how Oracle data is converted when stored in the data buffers”（10.2，11-7）。
   - T0547 的浏览器检索（Yahoo! JAPAN、docs.oracle.com、Oracle 错误帮助）：没有更多（[检索记录](README.md#exec-sql-browser-search-t0547)）。
+- **`USQ093`，T0561（2026-12-26）**：NATIONAL_CHARACTER 为 2 且没有 DATA 的 ANSI 项，其 RETURNED_OCTET_LENGTH 是哪种字符集的字节数。没有页面说明。
+  - Pro\*COBOL Programmer's Guide 10.2，10-12：Table 10-4 “Length of the returned data in bytes”；Usage Notes “The fields OCTET_LENGTH and RETURNED_OCTET_LENGTH are the lengths in bytes”。现有的从 8.1.5 到 26 的 16 版指南都相同（对其文本做短语检索）；8.0.5 没有 ANSI 动态 SQL。
+  - Pro\*COBOL Developer's Guide 26，4.10.7（该表从 11.1 版起就有）：数据的字符集是 NLS_LANG 还是 NLS_NCHAR，取决于 PIC X 或 PIC N、CHARSET_PICX、CHARSET_PICN 以及是否设置 NLS_NCHAR。没有 DATA 的项没有宿主变量。
+  - Pro\*C/C++ Programmer's Guide 18、19 和 26，“ANSI Dynamic SQL”，GET DESCRIPTOR（`docs.oracle.com/en/database/oracle/oracle-database/<version>/lnpcc/ANSI-dynamic-SQL.html`）：句子相同，没有提到字符集。
+  - 计数的是 SQLLIB 而不是数据库：Oracle Database Free 无法实测（范围 `SQL`）。
+  - 搜索引擎：Google `/sorry/`（429）和 DuckDuckGo（图片验证）未绕过；Bing 对英文查询只给出 “returned” 的词典页面。Yahoo! JAPAN 用英文、日文和中文做了六次查询（`"RETURNED_OCTET_LENGTH"` 加 Oracle NCHAR、Pro\*COBOL character set bytes、`site:docs.oracle.com`、各国語文字 バイト単位、国家字符集 字节 描述符）：找到上述 Pro\*COBOL 和 Pro\*C 指南，以及其他产品（Fujitsu、ECPG、GaussDB）的手册，后者不是证据。
 - **`USQ074` 和 `USQ075`，T0529 检索（2026-12-25）**：OpenESQL 的 DESCRIBE 对各列类型写入什么 SQLTYPE 和 SQLLEN，以及日期时间的默认形式。页面按名称给出 SQLTYPE 的值，SQLLEN 只给出一部分；日期的默认形式各页面说法不一。
   - SQLDA データ構造体（Visual COBOL 和 Enterprise Developer 10.0、11.0 日文版 HRDBRHESQL18；12.0 的 fnw1742952544182）：SQLDA 结构、SQLTYPE 的值（ESQL-CHAR 452 到 ESQL-PICX-VARYING 1208）、SQLLEN 为“值的长度”，DECIMAL 第一个字节为精度、第二个字节为小数位，派生列的 SQLNAMEC 为位置。
   - DESCRIBE（HRDBRHESQL0C）：默认为 DATE-RECORD、TIME-RECORD、TIMESTAMP-RECORD；BEHAVIOR=OPTIMIZED 时为字符串；“大多数驱动程序没有完全实现” DESCRIBE BIND VARIABLES。
@@ -894,13 +900,13 @@ OPEN 和定位语句的五个点被拒绝，因为检索过的 Micro Focus 页�
 
 ## Pro\*COBOL：未指定 CLOSE_ON_COMMIT 时 MODE=ANSI14 下 COMMIT 和 ROLLBACK 关闭什么（T0574，2026-12-25）
 
-没有定论：从 8.0 到 26ai 的每一版 Pro\*COBOL 指南里，Oracle 的页面都互相矛盾，也没有页面调和它们。MODE=ANSI14（或 ISO14）且未指定 CLOSE_ON_COMMIT 时，COMMIT 或 ROLLBACK 可能关闭所有未声明 WITH HOLD 的显式游标，也可能只关闭 FOR UPDATE 和 CURRENT OF 的游标。没有手册说明是哪一种，所以这是一个应登记到未规定行为登记表中的点（默认拒绝）。MODE=ANSI（全部关闭）以及 MODE=ANSI13 和 ORACLE（只关闭 FOR UPDATE 和 CURRENT OF）没有疑问。
+没有定论：从 8.0 到 26ai 的每一版 Pro\*COBOL 指南里，Oracle 的页面都互相矛盾，也没有页面调和它们。MODE=ANSI14（或 ISO14）且未指定 CLOSE_ON_COMMIT 时，COMMIT 或 ROLLBACK 可能关闭所有未声明 WITH HOLD 的显式游标，也可能只关闭 FOR UPDATE 和 CURRENT OF 的游标。没有手册说明是哪一种，所以这是 `USQ080` 点（[未规定的行为](../unspecified-behaviour.md#exec-sql-的点)，T0575；默认拒绝）。MODE=ANSI（全部关闭）以及 MODE=ANSI13 和 ORACLE（只关闭 FOR UPDATE 和 CURRENT OF）没有疑问。
 
 - **关闭所有显式游标**（Pro\*COBOL Developer's Guide 26ai，G44201-03；括号内为 19c E96466-02 的页码）：
   - 3.6 Using the COMMIT Statement（LNPCB-GUID-F6D78EC6，19c 3-11）："If MODE=ANSI | ANSI14 or CLOSE_ON_COMMIT=YES is used, then all explicit cursors are closed." 接着："When MODE={ANSI13 | ORACLE}, explicit cursors not referenced in a CURRENT OF clause remain open across commits."
   - 3.7 Using the ROLLBACK Statement（LNPCB-GUID-C323E4D2，19c 3-13）："If MODE={ANSI | ANSI14}, then all explicit cursors are closed."
   - 8.1.6 到 26ai 以及日文 26ai 指南中这两句相同。8.0.3、8.0.5 和 8.1.5 写作 "MODE={ANSI|ANSI14}, closes all explicit cursors"。
-  - Developer's Guide to the Oracle Precompilers，Release 26，G44321-01：6.7.47 MODE（ZZPRE-GUID-6D682FBD）说 "Issuing a COMMIT or ROLLBACK closes all explicit cursors. (When MODE={ANSI13|ORACLE}, a commit or rollback closes only cursors referenced in a CURRENT OF clause.)"。4.4.4 Closing a Cursor（ZZPRE-GUID-9ABBDACE）说 "when MODE={ANSI|ANSI14}, issuing a commit or rollback closes all explicit cursors"，7.5（ZZPRE-GUID-73E5DA28）对 ROLLBACK 也这样说。7.4（ZZPRE-GUID-A4B199D5）的 COMMIT 一条写作 "when MODE={ANSI13|ORACLE}, closes all explicit cursors"。紧接的一句说的正相反，1.8 中同一条写的是 "MODE={ANSI|ANSI14}"，所以这一条是笔误。
+  - Developer's Guide to the Oracle Precompilers，Release 26，G44321-01：6.7.47 MODE（ZZPRE-GUID-6D682FBD）说 "Issuing a COMMIT or ROLLBACK closes all explicit cursors. (When MODE={ANSI13|ORACLE}, a commit or rollback closes only cursors referenced in a CURRENT OF clause.)"。这句话位于 "When MODE=ANSI" 之下；ANSI14 在那里属于这一方，只是因为括号里只提到 ANSI13 和 ORACLE。4.4.4 Closing a Cursor（ZZPRE-GUID-9ABBDACE）说 "when MODE={ANSI|ANSI14}, issuing a commit or rollback closes all explicit cursors"，7.5（ZZPRE-GUID-73E5DA28）对 ROLLBACK 也这样说；两处都写明了 ANSI14。7.4（ZZPRE-GUID-A4B199D5）的 COMMIT 一条写作 "when MODE={ANSI13|ORACLE}, closes all explicit cursors"。紧接的一句说的正相反，1.8 中同一条写的是 "MODE={ANSI|ANSI14}"，所以这一条是笔误。
   - Programmer's Guide to the Oracle Precompilers 1.8（A42525-1，1997）写于 CLOSE_ON_COMMIT 出现之前，在 ch04（Closing a Cursor）、ch06（MODE）和 ch07（COMMIT、ROLLBACK）中说法相同。
   - Pro\*COBOL 8.0.3 和 8.0.5 中 CLOSE_ON_COMMIT 的用法说明写着 "Issuing a COMMIT or ROLLBACK closes all explicit cursors. (When MODE={ANSI13|ORACLE}, a commit or rollback closes only cursors referenced in a CURRENT OF clause.)"。8.1.5 到 10.2 的括号里写作 "When MODE=ORACLE"。11.1 起这句被删除。
 - **只关闭 FOR UPDATE 和 CURRENT OF 的游标**：

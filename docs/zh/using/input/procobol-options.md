@@ -81,7 +81,7 @@ UNSAFE_NULL=NO（默认）时，没有指示变量的 NULL 使语句以 SQLCODE 
 
 测试：`listing_and_output_options_do_nothing`、`options_which_only_check_or_speed`、`default_values_accepted_others_refused`、`outline_and_plan_options`、`options_by_release`、`unknown_option_reason_names_its_page`（crates/cobaltite-rules/src/oracle.rs）以及 `inline_options_by_table_14_2`（sql/cases.rs，因此 Java 也运行它）。
 
-MODE=ANSI14 时，手册在 3-11 和 3-12 说 COMMIT 和 ROLLBACK 关闭所有游标，而其 Table 14-1 说 CLOSE_ON_COMMIT 为 NO：这样的游标可能已关闭，对它的 FETCH 需要描述中给出回答。
+MODE=ANSI14 或 ISO14 且未指定 CLOSE_ON_COMMIT 时，COMMIT 和 ROLLBACK 是关闭所有游标（26 的 3.6 和 3.7，10.2 的 3-11 和 3-12），还是只关闭 FOR UPDATE 和 CURRENT OF 的游标（Table 14-1），手册的页面互相矛盾。这样的游标的下一条 OPEN、FETCH 或 CLOSE 属于 `USQ080`，默认拒绝（[未规定的行为](../../unspecified-behaviour.md#exec-sql-的点)）。请给出 CLOSE_ON_COMMIT=YES 或 NO，或接受 `USQ080=unguaranteed`，它按已关闭处理。测试：`cursor_after_commit_with_mode_ansi14_usq080`（sql/cases.rs 和 oracle.rs）。
 
 <a id="procobol-include-option"></a>
 

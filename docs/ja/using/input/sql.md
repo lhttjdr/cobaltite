@@ -386,6 +386,16 @@ VARCHAR2（1）は、どの MODE でも `PIC X(n)` に使えます。Table 11-2 
 
 出力の項目は、`FETCH` の前に TYPE と LENGTH だけがあればよく、設定しても `DESCRIBE OUTPUT` から得てもかまいません。DATA がなければ `FETCH` は各値を TYPE と LENGTH に従って項目に保ち、`GET DESCRIPTOR ... DATA` はそれを、ほかのホスト変数と同じように自分のホスト変数にコピーします。`PIC X` には数値が文字になり、入りきらなければ切られて `SQLWARN1` が立ちます。ガイドは出力を「before doing a FETCH」設定し、「After the FETCH of the output descriptor, use GET DESCRIPTOR to access the returned data」と述べ（10-4）、ANSI の値セマンティクスは「makes a copy」、そうしないのは `REF DATA` だけです（10-5）。Sample Program 12 はこうしており（10-24、10-25）、8.1.5 から 26 のどのガイドも同じです。
 
+項目の標識は標識変数の規則に従います（10-12。ホスト変数は `PIC S9(4) COMP`、10-4）。`REF INDICATOR` でも `GET DESCRIPTOR ... = INDICATOR` でも同じです：
+
+- 切り詰めた値では、その値の長さになります。2 バイトの整数に入らない長さなら -2 です（4-19、5-3）；
+- DATA のない項目の LENGTH、切り詰め、標識、RETURNED_LENGTH は同じ単位で数えます：「In characters for NCHAR, and otherwise in bytes」（10-12）。NATIONAL_CHARACTER が 2 の項目は UTF-16 の文字数、文字の項目は NLS_LANG の文字セットのバイト数、RAW 型の項目はそのままのバイト数です；
+- 文字の項目に対する記述ファイルのテキストに ASCII 以外の文字があり、記述ファイルが NLS_LANG を示さない場合は、バイトがわからないため `FETCH` で拒否します。プログラムがその項目を取り出さない場合や、標識だけを取り出す場合も同じです；
+- NATIONAL_CHARACTER が 2 で DATA のない項目の RETURNED_OCTET_LENGTH は拒否します（点 `USQ093`）。どの文字セットのバイト数かをガイドが述べていないためです；
+- 2 バイトの整数には入るが `REF INDICATOR` の PICTURE には入らない長さは、ホスト変数に何かが入る前に拒否します；
+- `REF DATA` と `REF INDICATOR` の組は標識変数を持つホスト変数なので、MODE=ORACLE でも切り詰めはエラーになりません；
+- テスト `indicator_minus_2_in_ansi_descriptors_10_12_10_13_4_19_5_3` と `ansi_items_count_in_characters_or_bytes_10_12_4_20_4_7`（run と Java）。Oracle データベース用は `tests/oracle/indminus2-ansi.cbl` と `tests/oracle/ansinchar.cbl` です。
+
 次のものは、マニュアルが述べていないので拒否されます：
 
 - VARNUM（6）、DATE（12）。その Oracle の内部形式を持つ COBOL のデータ型はありません（Table 4-3、4-4）。また ANSI の型 NUMERIC、SMALLINT、REAL、DOUBLE PRECISION、DATE、CHARACTER VARYING。マニュアルがどの COBOL のデータ型に対応するかを述べていないからです；
@@ -491,7 +501,7 @@ SQL Language Reference 23（CREATE VIEW の「Notes on Updatable Views」と DEL
 | `PIC X(n) VARYING` | VARCHAR です。動的な文のテキストとしても同じです | | `varying_of_pro_cobol` |
 | 標識変数のない NULL | SQLCODE -1405、SQLSTATE 22002 となり、それ以上の行は入れません。SQLERRMC は[オプション](procobol-options.md#procobol-のオプション)のとおりです | G 14-30、7-4、7-7、8-9 | `null_without_indicator`、`defaults_of_pro_cobol` |
 | `ROLLBACK TO sp`（SAVEPOINT の有無を問わず）、`ROLLBACK FORCE` | どのカーソルも終了しません | G E-56、E-57 | `defaults_of_pro_cobol`、`rollback_force_of_pro_cobol` |
-| `COMMIT`、`ROLLBACK` | CLOSE_ON_COMMIT=NO では、FOR UPDATE のカーソルと、ソースのどこかで CURRENT OF に使われるカーソルだけを終了します。YES では WITH HOLD のないすべてのカーソルを終了します。その後の FOR UPDATE のカーソルの FETCH には回答が必要です。Fetch out of Sequence エラーはデータベースが返すからです（G 3-16）。ほかのカーソルの FETCH は `USQ077` で、終了したカーソルの CLOSE はどれも決まっています（下記）。11.2 以降は、CWH_SQL99=NO でない限り ROLLBACK が WITH HOLD のカーソルも終了します | G 3-11、3-12、5-11、14-11；11.2、What's New xxvii；26、E.14 | `defaults_of_pro_cobol`、`cursors_after_commit`、`cwh_sql99_rollback_closes_held_cursor` |
+| `COMMIT`、`ROLLBACK` | CLOSE_ON_COMMIT=NO では、FOR UPDATE のカーソルと、ソースのどこかで CURRENT OF に使われるカーソルだけを終了します。YES では WITH HOLD のないすべてのカーソルを終了します。その後の FOR UPDATE のカーソルの FETCH には回答が必要です。Fetch out of Sequence エラーはデータベースが返すからです（G 3-16）。ほかのカーソルの FETCH は `USQ077` で、終了したカーソルの CLOSE はどれも決まっています（下記）。11.2 以降は、CWH_SQL99=NO でない限り ROLLBACK が WITH HOLD のカーソルも終了します。CLOSE_ON_COMMIT を指定しない MODE=ANSI14 または ISO14 では、ほかのカーソルが終了するかどうかでページどうしが食い違います。そのようなカーソルの次の OPEN、FETCH または CLOSE は `USQ080` で、既定では拒否します | G 3-11、3-12、5-11、14-11；11.2、What's New xxvii；26、E.14；26、3.6、3.7 と Table 14-1、14.8.6 の食い違い | `defaults_of_pro_cobol`、`cursors_after_commit`、`cwh_sql99_rollback_closes_held_cursor`、`cursor_after_commit_with_mode_ansi14_usq080` |
 | `COMMIT ... RELEASE`、`ROLLBACK ... RELEASE`、その後 `CONNECT` | その実行時コンテキストでそのデータベース（AT）に開いたカーソルと、そこで準備した文を解放します。再び OPEN または PREPARE するまで、そのカーソルの FETCH と CLOSE、その文の EXECUTE と DESCRIBE、その文のカーソルの OPEN は、送る前に、どのレベルでも拒否します。回答でもデータベースでも同じです。結果を述べるページがないからです。CONNECT までは `USQ067` です | G 3-11、3-12、9-10 | `cursors_and_statements_after_release_3_11_9_10` |
 | 閉じたカーソルの `CLOSE` | CLOSE、COMMIT または ROLLBACK で閉じたカーソル：MODE=ORACLE または ANSI13 では 0、MODE=ANSI または ANSI14 では SQL-02114（SQLCODE -2114、SQLSTATE 24000）で、回答にもデータベースにも渡しません。COMMIT または ROLLBACK の後ではデータベースの文も閉じ、カーソルはその後 CLOSE で閉じたものとして扱います。一度も開いていない、または OPEN が失敗したカーソルの CLOSE は `USQ077` です（下記）。MODE=ANSI または ANSI14 ではどのレベルでも拒否します | G 14-22、Table 8-4（8-24）；Error Messages 19、154-2（SQL-02114）；Precompilers 1.8、Table 6-4 | `statements_on_a_closed_cursor_usq077_5_11_e_10`、`statements_on_a_closed_cursor_usq077`、`open_of_an_open_cursor_and_close_of_a_closed_one_by_mode` |
 | 開いていないカーソルの `FETCH` | 一度も開いていない、OPEN が失敗した、CLOSE で閉じた、または上のとおり COMMIT か ROLLBACK で終了したカーソル：回答にもデータベースにも渡す前に拒否します。`USQ077` です。閉じたカーソルからは FETCH できませんが、その FETCH の結果を述べるページがないからです。`USQ077=unguaranteed` では従来どおり続けます：データベースでは Cobaltite が返す ORA-01001 "invalid cursor" で終わり、回答ではその回答を使います。この点に当たらないもの：COMMIT で終了した FOR UPDATE のカーソル（G 3-16）と、REQUEST BEGIN または END で終了したかもしれないカーソル | G 5-11、E-10、3-16；Error Messages 19、72-13 | `statements_on_a_closed_cursor_usq077_5_11_e_10`、`statements_on_a_closed_cursor_usq077` |

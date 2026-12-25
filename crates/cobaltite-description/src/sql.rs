@@ -435,12 +435,14 @@ impl<P> Session<P> {
     /// Pro*COBOL (`oracle`) COMMIT and ROLLBACK close the cursors which are FOR UPDATE, or of
     /// CURRENT OF; with CLOSE_ON_COMMIT=YES all others too, but not those WITH HOLD (Pro*COBOL
     /// Programmer's Guide 10.2, 3-11, 3-12, 5-11, 14-11). From 11.2 on ROLLBACK closes those WITH HOLD as well,
-    /// unless CWH_SQL99=NO (11.2, What's New xxvii). MODE=ANSI implies it, and so does
-    /// MODE=ANSI14 here (see `OracleOptions::close_on_commit`): what is marked is what may be
-    /// closed, so a FETCH of it needs an answer either way. `database`: that of the unit, which
+    /// unless CWH_SQL99=NO (11.2, What's New xxvii). MODE=ANSI implies CLOSE_ON_COMMIT=YES. With MODE=ANSI14 and no
+    /// CLOSE_ON_COMMIT the pages disagree whether they close the others (`OracleOptions::close_on_commit_open`): those
+    /// are marked as `Open::unsettled`, the point USQ080. `database`: that of the unit, which
     /// ends the transaction there only, as in `Open::database`; `None` for all databases.
     fn closes_cursors(&mut self, by: &'static str, all: bool, oracle: Option<OracleOptions>, open_esql: Option<OpenEsqlOptions>, database: Option<&Option<String>>) {
         for open in self.open.values_mut() {
+            // Only CLOSE_ON_COMMIT closes it, and the pages disagree whether that is YES.
+            let mut unsettled = false;
             let closes = match oracle {
                 // OpenESQL: CLOSE_ON_COMMIT=NO and CLOSE_ON_ROLLBACK=NO keep them open, and so does BEHAVIOR=UNOPTIMIZED
                 // whatever they say (GUID-A6D23CA1, GUID-773F494B), but ANSI92ENTRY closes those which are not WITH
@@ -457,16 +459,23 @@ impl<P> Session<P> {
                 None => all || !open.holds,
                 // CWH_SQL99=YES, the default from 11.2 on: ROLLBACK closes those WITH HOLD too
                 // (Programmer's Guide 11.2, What's New xxvii, E-18; 26, Table 14-2, E.14).
-                Some(o) => open.for_update || (o.close_on_commit && (all || !open.holds)) || (all && open.holds && o.cwh_sql99),
+                Some(o) => {
+                    let certain = open.for_update || (all && open.holds && o.cwh_sql99);
+                    unsettled = !certain && o.close_on_commit_open && closed_by_options(by);
+                    certain || (o.close_on_commit && (all || !open.holds))
+                }
             };
             if closes && database.is_none_or(|d| *d == open.database) {
                 // Pro*COBOL: a statement which closes it as the options have it replaces one which only may have closed
-                // it (REQUEST BEGIN or END, `closed_by_options`), so that OPEN and CLOSE after it are settled (T0559).
-                let replaces = oracle.is_some() && closed_by_options(by) && open.ended_by.is_some_and(|old| old != RELEASED && !closed_by_options(old));
-                if replaces {
+                // it (REQUEST BEGIN or END, `closed_by_options`), so that OPEN and CLOSE after it are settled (T0559); and
+                // one which closes it for certain replaces one of which the pages disagree (T0575).
+                let replaces = oracle.is_some()
+                    && closed_by_options(by)
+                    && open.ended_by.is_some_and(|old| old != RELEASED && (!closed_by_options(old) || (open.unsettled && !unsettled)));
+                if open.ended_by.is_none() || replaces {
                     open.ended_by = Some(by);
+                    open.unsettled = unsettled;
                 }
-                open.ended_by.get_or_insert(by);
             }
         }
         // Whether a cursor variable is still open after it, the manual does not say: its query is
@@ -571,6 +580,9 @@ struct Open {
     for_update: bool,
     /// It can have been closed by this.
     ended_by: Option<&'static str>,
+    /// Pro*COBOL with MODE=ANSI14 and no CLOSE_ON_COMMIT: whether `ended_by` closed it is the point USQ080, which its next
+    /// OPEN, FETCH or CLOSE meets (`Executing::commit_settled`).
+    unsettled: bool,
     /// OpenESQL: the result sets after this one, for GET NEXT RESULT SET.
     result_sets: std::collections::VecDeque<Rc<[Vec<Cell>]>>,
     /// The name of the database of Pro*COBOL which it is at, if it is not the default one.
@@ -2730,6 +2742,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     fn frees(&mut self, database: &Option<String>) {
         for open in self.session.open.values_mut().filter(|o| o.database == *database) {
             open.ended_by = Some(RELEASED);
+            open.unsettled = false;
         }
         // A cursor which CLOSE closed is no more known to the session either: its CLOSE after CONNECT is that of a cursor
         // which was not opened (`Executing::not_closed`).
@@ -2802,6 +2815,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// cursor which REQUEST BEGIN or END may have closed (`closed_by_options`), for which the answers still decide.
     fn not_closed(&mut self, s: &Sql<M::Place>) -> Done<Option<Result2>> {
         let Some(o) = s.oracle else { return Ok(None) };
+        self.commit_settled(s)?;
         if matches!(s.action, SqlAction::Open { .. }) {
             return self.opened_again(s, o.mode);
         }
@@ -2850,6 +2864,43 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 cobaltite_rules::unspecified::note(&notice);
                 Ok(None)
+            }
+            decision => wrong(refused_at(decision, place)),
+        }
+    }
+
+    /// Pro*COBOL: OPEN, FETCH or CLOSE of a cursor which was open at a COMMIT or ROLLBACK with MODE=ANSI14 (or ISO14) and no
+    /// CLOSE_ON_COMMIT, neither FOR UPDATE nor of CURRENT OF. The pages of each guide since 8.0 disagree whether that closed
+    /// it, and the statement gives something else either way (SQL-02117 or an OPEN, a row or a FETCH of a closed cursor, 0
+    /// or SQL-02114): the point USQ080, refused before anything goes to the answers or the database.
+    /// - Closed: "If MODE=ANSI | ANSI14 or CLOSE_ON_COMMIT=YES is used, then all explicit cursors are closed" (Pro*COBOL
+    ///   Developer's Guide 26, 3.6, LNPCB-GUID-F6D78EC6), and the same of ROLLBACK (3.7, LNPCB-GUID-C323E4D2).
+    /// - Open: MODE=ANSI14 sets CLOSE_ON_COMMIT=NO (Table 14-1, LNPCB-GUID-B8F5D2F9), which keeps it open (14.8.6,
+    ///   LNPCB-GUID-839B1E64).
+    ///
+    /// With `unguaranteed` it is closed, as chapter 3 says of these two statements and as with MODE=ANSI. A CLOSE_ON_COMMIT
+    /// of the program settles it (14.8.6).
+    fn commit_settled(&mut self, s: &Sql<M::Place>) -> Done<()> {
+        if !matches!(s.action, SqlAction::Open { .. } | SqlAction::Fetch { .. } | SqlAction::Close { .. }) {
+            return Ok(());
+        }
+        let key = self.cursor_key();
+        let by = match self.session.open.get(&key) {
+            Some(Open { ended_by: Some(by), unsettled: true, .. }) => *by,
+            _ => return Ok(()),
+        };
+        let place = format!(
+            "not supported: {}, as the pages disagree whether {by} closed the cursor {} with MODE=ANSI14 (or ISO14) and no CLOSE_ON_COMMIT: COMMIT and ROLLBACK close all explicit cursors (Pro*COBOL Developer's Guide 26, 3.6, 3.7), but CLOSE_ON_COMMIT is NO, which keeps them open (Table 14-1, 14.8.6); CLOSE_ON_COMMIT=YES or NO settles it",
+            short(&s.text),
+            key.1
+        );
+        match self.decide("USQ080") {
+            Ok(Decision::Accept { value, notice }) if value == "closed" => {
+                cobaltite_rules::unspecified::note(&notice);
+                if let Some(open) = self.session.open.get_mut(&key) {
+                    open.unsettled = false;
+                }
+                Ok(())
             }
             decision => wrong(refused_at(decision, place)),
         }
@@ -3235,7 +3286,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let for_update = s.oracle.is_some() && (c.current_of || other.is_some_and(is_for_update));
                 let database = self.at.as_ref().map(|(_, name)| name.clone());
                 let result_sets = a.result_sets.iter().cloned().collect();
-                let open = Open { text, rows: rows.clone(), at: vec![At::row(0)], size: 1, fetched: 0, holds: c.holds, for_update, ended_by: None, database, result_sets, nationals: None };
+                let open = Open { text, rows: rows.clone(), at: vec![At::row(0)], size: 1, fetched: 0, holds: c.holds, for_update, ended_by: None, unsettled: false, database, result_sets, nationals: None };
                 self.session.closed.remove(&key);
                 self.session.open.insert(key, open);
                 only(&a.ending)
@@ -4943,24 +4994,25 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// integer"). It is put before the host variable gets the value, so that an indicator whose
     /// PICTURE does not hold the length stops the program before anything is written.
     fn cut_indicated(&mut self, s: &Sql<M::Place>, h: &Host<M::Place>, length: i128) -> Done<i128> {
-        let indicated = if length > i128::from(i16::MAX) { -2 } else { length };
         if let Some(i) = &h.indicator {
-            match self.set_place(i, &Value::Number(Decimal::new(indicated, 0))) {
-                Err(Wrong::Text(why)) if why.contains("does not fit into") => {
-                    return wrong(format!(
-                        "not supported: the indicator {} of {} gets {length}, the length of the value which is cut for it, which a \
-                         2-byte integer holds but its PICTURE does not: the Pro*COBOL Programmer's Guide 10.2 tells that the indicator, \
-                         a PIC S9(4) COMP, gets the length, -2 only where it is too large for it (4-19, 5-3), not what such a PICTURE \
-                         shows then: {}",
-                        self.m.name(i),
-                        h.name,
-                        short(&s.text)
-                    ));
-                }
-                r => r?,
-            }
+            self.put_cut_length(s, i, &h.name, length)?;
         }
-        Ok(indicated)
+        Ok(indicated_length(length))
+    }
+
+    /// Puts what [`indicated_length`] makes of `length` into the indicator `i` of `of`, see [`Executing::cut_indicated`].
+    fn put_cut_length(&mut self, s: &Sql<M::Place>, i: &M::Place, of: &str, length: i128) -> Done<()> {
+        match self.set_place(i, &Value::Number(Decimal::new(indicated_length(length), 0))) {
+            Err(Wrong::Text(why)) if why.contains("does not fit into") => wrong(format!(
+                "not supported: the indicator {} of {of} gets {length}, the length of the value which is cut for it, which a \
+                 2-byte integer holds but its PICTURE does not: the Pro*COBOL Programmer's Guide 10.2 tells that the indicator, \
+                 a PIC S9(4) COMP, gets the length, -2 only where it is too large for it (4-19, 5-3), not what such a PICTURE \
+                 shows then: {}",
+                self.m.name(i),
+                short(&s.text)
+            )),
+            r => r,
+        }
     }
 
     /// Where a value longer than its host variable of `size` (in `unit`) is refused instead of cut,
@@ -6050,7 +6102,8 @@ enum Fetched {
     Null,
     Value {
         value: Value,
-        /// What INDICATOR gives: 0, or the length of the value in the database if it was cut.
+        /// What INDICATOR gives: 0, or the length of the value in the database if it was cut, and -2 if that
+        /// length is too large for a 2-byte integer ([`indicated_length`]).
         indicator: i64,
         /// What RETURNED_LENGTH gives, for the types for which it is defined.
         returned_length: Option<i64>,
@@ -6080,6 +6133,13 @@ impl<P> Default for AnsiEntry<P> {
 }
 
 impl<P> AnsiEntry<P> {
+    /// Whether the value which a FETCH keeps in the item counts in characters: "LENGTH ... In characters for NCHAR, and
+    /// otherwise in bytes", "NATIONAL_CHARACTER = 2 if the column is an NCHAR or NVARCHAR2 column" (Pro*COBOL Programmer's
+    /// Guide 10.2, 10-12, 10-13). With DATA, LENGTH is that of the host variable, in bytes.
+    fn is_in_characters(&self) -> bool {
+        self.national == Some(2) && self.data.is_none()
+    }
+
     /// How many elements the data, the indicator or the returned length of the item has, if it
     /// has any.
     fn elements(&self, item: AnsiItem) -> Option<i64> {
@@ -6111,6 +6171,12 @@ impl<P> AnsiEntry<P> {
         }
         Ok(())
     }
+}
+
+/// What an indicator, a 2-byte integer, shows of a value cut from `length`: the length, or -2 where it is too
+/// large for it (Pro*COBOL Programmer's Guide 10.2, 4-19, 5-3), see [`Executing::cut_indicated`].
+fn indicated_length(length: i128) -> i128 {
+    if length > i128::from(i16::MAX) { -2 } else { length }
 }
 
 /// What a FETCH puts into the row `i` of an item, or into its only row.
@@ -6554,6 +6620,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         }
                     }
                 }
+                // The bytes of a value which counts in characters: RETURNED_OCTET_LENGTH is "in bytes" (10-12), but not of
+                // which character set; that of a host variable depends on PIC X or PIC N (26, 4.10.7), and the item has none.
+                // Before anything is got. Where the FETCH gave no length, it is USQ038 as for RETURNED_LENGTH.
+                let has_length = entry.fetched.iter().take(count as usize).any(|f| matches!(f, Fetched::Value { returned_length: Some(_), .. }));
+                if entry.is_in_characters() && has_length && items.iter().any(|(i, _)| *i == AnsiItem::ReturnedOctetLength) {
+                    let place = format!(
+                        "not supported: GET DESCRIPTOR {} VALUE {n} RETURNED_OCTET_LENGTH, as the item has NATIONAL_CHARACTER 2 and no DATA: the manual says that it is the \
+                         length in bytes (Pro*COBOL Programmer's Guide 10.2, 10-12), but not in which character set, which depends on the host variable, PIC X or PIC N \
+                         (Pro*COBOL Developer's Guide 26, 4.10.7)",
+                        key.1
+                    );
+                    return wrong(refused_at(self.decide("USQ093"), place));
+                }
                 for (item, host) in items {
                     let what = format!("{} of VALUE {n} of the descriptor {}", ansi_item_name(*item), key.1);
                     match array {
@@ -6939,6 +7018,37 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         Ok(out)
     }
 
+    /// As much of a text as has `room` characters of UTF-16, as a PIC N host variable has them ([`Executing::fitted`]),
+    /// and how many it has. `None` for a value which is no text.
+    fn national_fitting(&self, value: &Value, room: usize) -> Done<Option<(Value, usize)>> {
+        let (mut end, mut fits, mut length) = (0, true, 0);
+        let mut one = |bytes: usize, units: usize| {
+            length += units;
+            fits = fits && length <= room;
+            if fits {
+                end += bytes;
+            }
+        };
+        Ok(match value {
+            Value::Text(t) => {
+                t.chars().for_each(|c| one(c.len_utf8(), c.len_utf16()));
+                Some((Value::Text(t[..end].to_string()), length))
+            }
+            // The bytes of the character set of the client: only a code of four bytes is a surrogate pair.
+            Value::Chars(c) => {
+                let set = if c.0.is_ascii() { None } else { self.client_charset(false)?.map(|(_, set)| set) };
+                let mut at = 0;
+                while at < c.0.len() {
+                    let n = nls::code_at(set, &c.0[at..]);
+                    one(n, if n == 4 { 2 } else { 1 });
+                    at += n;
+                }
+                Some((Value::Chars(Chars(c.0[..end].to_vec())), length))
+            }
+            _ => None,
+        })
+    }
+
     /// Puts rows into the items of a descriptor. `false` if a NULL has no indicator, as for a
     /// host variable. `array`: FOR n of the statement.
     fn ansi_put_rows(&mut self, s: &Sql<M::Place>, o: OracleOptions, d: &AnsiDescriptor<M::Place>, rows: &[Vec<Cell>], array: Option<i64>) -> Done<bool> {
@@ -7024,13 +7134,21 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                 Value::Text(t) => Some(t),
                                 _ => None,
                             };
+                            // LENGTH, and so the cut, the indicator and RETURNED_LENGTH, are "in characters for NCHAR, and
+                            // otherwise in bytes" (10-12): those of the character set of the client, as in a host variable
+                            // of PIC X, but for a RAW type, whose text is taken as it is ([`Executing::fitted`]).
+                            let is_raw = matches!(code, 15 | 23 | 24 | 95);
+                            let of = format!("VALUE {} of the descriptor {}", j + 1, key.1);
+                            let national = if entry.is_in_characters() && !is_raw { self.national_fitting(v, length)? } else { None };
                             // A text of the database as its bytes (`Value::Chars`).
                             let text_length = match v {
-                                Value::Text(t) => Some(t.len()),
+                                _ if national.is_some() => national.as_ref().map(|(_, n)| *n),
+                                Value::Text(t) if is_raw || t.is_ascii() => Some(t.len()),
+                                Value::Text(t) => Some(self.host_bytes(t, &of)?.len()),
                                 Value::Chars(c) => Some(c.0.len()),
                                 // The bytes of a RAW for an item of a RAW type (`ansi_raws` of
                                 // to_database.rs), whose LENGTH is that of its data in bytes (10-12).
-                                Value::Bytes(b) if matches!(code, 15 | 23 | 24 | 95) => Some(b.len()),
+                                Value::Bytes(b) if is_raw => Some(b.len()),
                                 _ => None,
                             };
                             let is_cut = text_length.is_some_and(|n| n > length);
@@ -7045,27 +7163,35 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                 self.set_place(&p, &ansi_number(n))?;
                             }
                             if let Some(AnsiData::Ref(h)) = &entry.data {
-                                let h = self.ansi_typed(o, entry.kind, h, d.is_little).occurrence(at);
+                                let mut h = self.ansi_typed(o, entry.kind, h, d.is_little).occurrence(at);
+                                // REF INDICATOR is the indicator of the host variable of REF DATA (10-6, 10-7).
+                                if let Some(AnsiNumber::Ref(i)) = &entry.indicator {
+                                    h.indicator = Some(ansi_place(i, at));
+                                }
                                 let v = &self.as_received(&h, v)?;
                                 let indicated = match self.fitted(s, &h, v, array.is_some(), false)? {
                                     Some((cut, length)) => {
+                                        let indicated = self.cut_indicated(s, &h, length)?;
                                         self.set_host(&h, &cut)?;
                                         self.truncated = true;
-                                        length
+                                        indicated
                                     }
                                     None => {
                                         self.set_host(&h, v)?;
                                         0
                                     }
                                 };
-                                if let Some(AnsiNumber::Ref(h)) = &entry.indicator {
-                                    let p = ansi_place(h, at);
-                                    self.set_place(&p, &ansi_number(indicated as i64))?;
+                                if let Some(i) = &h.indicator {
+                                    self.set_place(i, &ansi_number(indicated as i64))?;
                                 }
                                 ansi_put(entry, Fetched::Value { value: v.clone(), indicator: indicated as i64, returned_length }, i, array.is_some());
                             } else {
                                 // The value is kept for GET DESCRIPTOR, cut to the length of the item.
                                 let value = match (text, is_cut) {
+                                    (_, true) if national.is_some() => {
+                                        self.truncated = true;
+                                        national.map_or_else(|| v.clone(), |(cut, _)| cut)
+                                    }
                                     (_, true) if matches!(v, Value::Chars(_)) => {
                                         let Value::Chars(c) = v else { unreachable!("bytes of a text") };
                                         let set = if c.0.is_ascii() { None } else { self.client_charset(false)?.map(|(_, set)| set) };
@@ -7079,23 +7205,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                         Value::Bytes(b[..length].to_vec())
                                     }
                                     (Some(t), true) => {
-                                        let mut end = 0;
-                                        for (at, c) in t.char_indices() {
-                                            if at + c.len_utf8() > length {
-                                                break;
-                                            }
-                                            end = at + c.len_utf8();
-                                        }
                                         self.truncated = true;
-                                        Value::Text(t[..end].to_string())
+                                        Value::Text(if is_raw { prefix_bytes(t, length).to_string() } else { self.cut_text(t, length, &of)?.0 })
                                     }
                                     _ => v.clone(),
                                 };
-                                let indicator = if is_cut { text_length.map_or(0, |n| n as i64) } else { 0 };
+                                let cut_from = if is_cut { text_length.map_or(0, |n| n as i128) } else { 0 };
                                 if let Some(AnsiNumber::Ref(h)) = &entry.indicator {
-                                    let p = ansi_place(h, at);
-                                    self.set_place(&p, &ansi_number(indicator))?;
+                                    self.put_cut_length(s, &ansi_place(h, at), &of, cut_from)?;
                                 }
+                                let indicator = indicated_length(cut_from) as i64;
                                 ansi_put(entry, Fetched::Value { value, indicator, returned_length }, i, array.is_some());
                             }
                         }

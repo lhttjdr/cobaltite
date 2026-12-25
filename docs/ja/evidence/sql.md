@@ -800,6 +800,12 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
   - この変換はデータベースではなく SQLLIB が行います。Oracle Database Free では実測できないので、この点に元はありません（スコープ `SQL`）。
   - 同じページで決まり、点ではないもの：RAW の型の項目はバイトを保ちます（10-12 と表 4-9）。SELDVTYP が RAW の型の SQLDA のバッファもバイトを受け取ります。「These codes determine how Oracle data is converted when stored in the data buffers」（10.2、11-7）だからです。
   - T0547 のブラウザ検索（Yahoo! JAPAN、docs.oracle.com、Oracle のエラー・ヘルプ）：それ以上はなし（[検索の記録](README.md#exec-sql-browser-search-t0547)）。
+- **`USQ093`、T0561（2026-12-26）**：NATIONAL_CHARACTER が 2 で DATA のない ANSI の項目の RETURNED_OCTET_LENGTH が、どの文字セットのバイト数か。どのページも述べていません。
+  - Pro\*COBOL Programmer's Guide 10.2、10-12：Table 10-4「Length of the returned data in bytes」、Usage Notes「The fields OCTET_LENGTH and RETURNED_OCTET_LENGTH are the lengths in bytes」。手元にある 8.1.5 から 26 までの 16 版のガイドで同じです（テキストを語句で検索）。8.0.5 には ANSI 動的 SQL がありません。
+  - Pro\*COBOL Developer's Guide 26、4.10.7（この表は 11.1 以降のガイドにあります）：データの文字セットは、PIC X か PIC N か、CHARSET_PICX、CHARSET_PICN、NLS_NCHAR の設定の有無によって NLS_LANG か NLS_NCHAR になります。DATA のない項目にはホスト変数がありません。
+  - Pro\*C/C++ Programmer's Guide 18、19、26、「ANSI Dynamic SQL」、GET DESCRIPTOR（`docs.oracle.com/en/database/oracle/oracle-database/<version>/lnpcc/ANSI-dynamic-SQL.html`）：同じ文で、文字セットの記述はありません。
+  - 数えるのはデータベースではなく SQLLIB です。Oracle Database Free では実測できません（スコープ `SQL`）。
+  - 検索エンジン：Google の `/sorry/`（429）と DuckDuckGo（画像認証）は回避していません。Bing は英語の検索に「returned」の辞書ページだけを返しました。Yahoo! JAPAN で英語、日本語、中国語の 6 回の検索（`"RETURNED_OCTET_LENGTH"` に Oracle NCHAR、Pro\*COBOL character set bytes、`site:docs.oracle.com`、各国語文字 バイト単位、国家字符集 字节 描述符など）：上の Pro\*COBOL と Pro\*C のガイドと、他製品（Fujitsu、ECPG、GaussDB）のガイドが見つかり、後者は証拠になりません。
 - **`USQ074` と `USQ075`、T0529 で検索（2026-12-25）**：OpenESQL の DESCRIBE が列の型ごとにどの SQLTYPE と SQLLEN を入れるか、日付時刻の既定。ページは SQLTYPE の値を名前で挙げ、SQLLEN は一部しか書いていません。日付の既定はページによって食い違います。
   - SQLDA データ構造体（Visual COBOL と Enterprise Developer 10.0、11.0 日本語版の HRDBRHESQL18、12.0 の fnw1742952544182）：SQLDA の構造、SQLTYPE の値（ESQL-CHAR 452 から ESQL-PICX-VARYING 1208）、SQLLEN は「値の長さ」、DECIMAL では最初のバイトが精度で次が位取り、派生列の SQLNAMEC は位置。
   - DESCRIBE（HRDBRHESQL0C）：既定は DATE-RECORD、TIME-RECORD、TIMESTAMP-RECORD、BEHAVIOR=OPTIMIZED では文字列。DESCRIBE BIND VARIABLES は「ほとんどのドライバーが完全には実装していない」。
@@ -894,13 +900,13 @@ OPEN と位置指定文の五つの点は拒否する。検索した Micro Focus
 
 ## Pro\*COBOL：CLOSE_ON_COMMIT を指定しない MODE=ANSI14 で COMMIT と ROLLBACK が何を閉じるか（T0574、2026-12-25）
 
-決着していない：8.0 から 26ai までのどの Pro\*COBOL ガイドでも Oracle のページどうしが食い違い、それを調停するページもない。MODE=ANSI14（または ISO14）で CLOSE_ON_COMMIT を指定しないとき、COMMIT や ROLLBACK は WITH HOLD で宣言していない明示カーソルをすべて閉じるのかもしれないし、FOR UPDATE と CURRENT OF のカーソルだけを閉じるのかもしれない。どちらかを定めるマニュアルはないので、未規定の動作の登録簿に載せるべき点である（既定では拒否）。MODE=ANSI（すべて閉じる）と、MODE=ANSI13 および ORACLE（FOR UPDATE と CURRENT OF だけ）には疑いがない。
+決着していない：8.0 から 26ai までのどの Pro\*COBOL ガイドでも Oracle のページどうしが食い違い、それを調停するページもない。MODE=ANSI14（または ISO14）で CLOSE_ON_COMMIT を指定しないとき、COMMIT や ROLLBACK は WITH HOLD で宣言していない明示カーソルをすべて閉じるのかもしれないし、FOR UPDATE と CURRENT OF のカーソルだけを閉じるのかもしれない。どちらかを定めるマニュアルはないので、点 `USQ080` である（[マニュアルが定めていない動作](../unspecified-behaviour.md#exec-sql-の点)、T0575。既定では拒否）。MODE=ANSI（すべて閉じる）と、MODE=ANSI13 および ORACLE（FOR UPDATE と CURRENT OF だけ）には疑いがない。
 
 - **明示カーソルをすべて閉じる**（Pro\*COBOL Developer's Guide 26ai、G44201-03。括弧内は 19c E96466-02 のページ）：
   - 3.6 Using the COMMIT Statement（LNPCB-GUID-F6D78EC6、19c 3-11）："If MODE=ANSI | ANSI14 or CLOSE_ON_COMMIT=YES is used, then all explicit cursors are closed." 続けて："When MODE={ANSI13 | ORACLE}, explicit cursors not referenced in a CURRENT OF clause remain open across commits."
   - 3.7 Using the ROLLBACK Statement（LNPCB-GUID-C323E4D2、19c 3-13）："If MODE={ANSI | ANSI14}, then all explicit cursors are closed."
   - 8.1.6 から 26ai まで、および日本語版 26ai ガイドでこの 2 文は同じ。8.0.3、8.0.5、8.1.5 は "MODE={ANSI|ANSI14}, closes all explicit cursors"。
-  - Developer's Guide to the Oracle Precompilers、Release 26、G44321-01：6.7.47 MODE（ZZPRE-GUID-6D682FBD）は "Issuing a COMMIT or ROLLBACK closes all explicit cursors. (When MODE={ANSI13|ORACLE}, a commit or rollback closes only cursors referenced in a CURRENT OF clause.)" と言う。4.4.4 Closing a Cursor（ZZPRE-GUID-9ABBDACE）は "when MODE={ANSI|ANSI14}, issuing a commit or rollback closes all explicit cursors" と言い、7.5（ZZPRE-GUID-73E5DA28）も ROLLBACK について同じことを言う。7.4（ZZPRE-GUID-A4B199D5）の COMMIT の項目は "when MODE={ANSI13|ORACLE}, closes all explicit cursors" となっている。すぐ後の文はその逆を言い、1.8 の同じ項目は "MODE={ANSI|ANSI14}" なので、この項目は誤記である。
+  - Developer's Guide to the Oracle Precompilers、Release 26、G44321-01：6.7.47 MODE（ZZPRE-GUID-6D682FBD）は "Issuing a COMMIT or ROLLBACK closes all explicit cursors. (When MODE={ANSI13|ORACLE}, a commit or rollback closes only cursors referenced in a CURRENT OF clause.)" と言う。この文は "When MODE=ANSI" の下にある。ANSI14 がそこでこちら側に入るのは、括弧内が ANSI13 と ORACLE しか挙げないからにすぎない。4.4.4 Closing a Cursor（ZZPRE-GUID-9ABBDACE）は "when MODE={ANSI|ANSI14}, issuing a commit or rollback closes all explicit cursors" と言い、7.5（ZZPRE-GUID-73E5DA28）も ROLLBACK について同じことを言う。どちらも ANSI14 を明記している。7.4（ZZPRE-GUID-A4B199D5）の COMMIT の項目は "when MODE={ANSI13|ORACLE}, closes all explicit cursors" となっている。すぐ後の文はその逆を言い、1.8 の同じ項目は "MODE={ANSI|ANSI14}" なので、この項目は誤記である。
   - Programmer's Guide to the Oracle Precompilers 1.8（A42525-1、1997）は CLOSE_ON_COMMIT ができる前に書かれ、ch04（Closing a Cursor）、ch06（MODE）、ch07（COMMIT、ROLLBACK）で同じことを言う。
   - Pro\*COBOL 8.0.3 と 8.0.5 の CLOSE_ON_COMMIT の使用上の注意は "Issuing a COMMIT or ROLLBACK closes all explicit cursors. (When MODE={ANSI13|ORACLE}, a commit or rollback closes only cursors referenced in a CURRENT OF clause.)" と言う。8.1.5 から 10.2 では括弧内が "When MODE=ORACLE" になり、11.1 以降この文はない。
 - **FOR UPDATE と CURRENT OF のカーソルだけを閉じる**：

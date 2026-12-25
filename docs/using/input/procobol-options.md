@@ -94,10 +94,7 @@ Options which only change the listing, the messages, the generated code or how f
 
 Tests: `listing_and_output_options_do_nothing`, `options_which_only_check_or_speed`, `default_values_accepted_others_refused`, `outline_and_plan_options`, `options_by_release`, `unknown_option_reason_names_its_page` (crates/cobaltite-rules/src/oracle.rs) and `inline_options_by_table_14_2` (sql/cases.rs, so Java runs it too).
 
-With MODE=ANSI14 the
-manual says on 3-11 and 3-12 that COMMIT and ROLLBACK close all cursors, but its Table 14-1 that
-CLOSE_ON_COMMIT is NO: such a cursor may be closed, and a FETCH of it needs an answer in the
-description.
+With MODE=ANSI14 or ISO14 and no CLOSE_ON_COMMIT the pages disagree whether COMMIT and ROLLBACK close all cursors (3.6 and 3.7 of 26, 3-11 and 3-12 of 10.2) or only those of FOR UPDATE and CURRENT OF (Table 14-1). The next OPEN, FETCH or CLOSE of such a cursor is the point `USQ080`, refused by default ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql)). Give CLOSE_ON_COMMIT=YES or NO, or accept `USQ080=unguaranteed`, which closes them. Tests: `cursor_after_commit_with_mode_ansi14_usq080` (sql/cases.rs and oracle.rs).
 
 <a id="procobol-include-option"></a>
 

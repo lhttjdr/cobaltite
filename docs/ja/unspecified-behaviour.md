@@ -2,7 +2,7 @@
 
 マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否で、今と同じです。
 
-- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。366 点を登録しています（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 65、`UCI` 43、`UDI` 49、`UDT` 10、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 4、`UTP` 11。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
+- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。368 点を登録しています（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 67、`UCI` 43、`UDI` 49、`UDT` 10、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 4、`UTP` 11。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
 - すべての箇所は、提案するコードとともに [unspecified-inventory.tsv](../unspecified-inventory.tsv) にあります。
 - 調査が先です。[evidence.md](evidence/README.md) の手順を終えて記録してから、はじめて項目が登録簿に入ります。
 
@@ -490,6 +490,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ077` | `unspecified.sql.closed-cursor-statement` | unknown | SQL | refuse, unguaranteed |
 | `USQ078` | `unspecified.sql.varraw-rest` | unknown | SQL | refuse |
 | `USQ079` | `unspecified.sql.openesql-driver-option-choice` | unknown | MF | refuse, unguaranteed |
+| `USQ080` | `unspecified.sql.ansi14-close-on-commit` | unknown | SQL | refuse, unguaranteed |
 | `USQ081` | `unspecified.sql.openesql-cut-indicator` | unknown | MF | refuse |
 | `USQ082` | `unspecified.sql.openesql-cut-characters` | unknown | MF | refuse |
 | `USQ083` | `unspecified.sql.openesql-cut-message` | unknown | MF | refuse |
@@ -502,6 +503,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ090` | `unspecified.sql.openesql-open-host-tables` | unknown | MF | refuse |
 | `USQ091` | `unspecified.sql.openesql-set-host-option` | unknown | MF | refuse |
 | `USQ092` | `unspecified.sql.openesql-get-diagnostics` | unknown | MF | refuse |
+| `USQ093` | `unspecified.sql.ansi-returned-octet-length-national` | unknown | SQL | refuse |
 | `USQ094` | `unspecified.sql.openesql-diagnostics-message` | unknown | MF | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
@@ -900,6 +902,23 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - テスト：`statements_on_a_closed_cursor_usq077_5_11_e_10`（crates/cobaltite-interp/tests/sql/cases.rs、インタープリターと Java：各原因を既定と `measured` で、失敗した OPEN、CLOSE_ON_COMMIT=YES の COMMIT と ROLLBACK、FOR UPDATE、MODE=ORACLE、ANSI13、ANSI、ANSI14 での CLOSE のやり直し、RELEASE、`unguaranteed`）、`closed_cursor_statement_5_11_e_10`（crates/cobaltite-rules/tests/unspecified_sql.rs）、`statements_on_a_closed_cursor_usq077`（apps/cobaltite-cli/tests/oracle.rs、データベースでの `run` と Java：既定、`unguaranteed`、NLS_LANG が JAPANESE）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobolマニュアルが決めていない-exec-sql-の点t03622026-12-24) にあります。
 
+`USQ080`（台帳 T0575）：CLOSE_ON_COMMIT を指定しない MODE=ANSI14 または ISO14 で、COMMIT や ROLLBACK が Pro\*COBOL のカーソルを閉じたかどうか。8.0 以降のどのガイドでもページどうしが食い違います。そのカーソルの次の OPEN、FETCH または CLOSE は、応答やデータベースに渡す前に、既定で拒否します。
+
+- 閉じる："If MODE=ANSI | ANSI14 or CLOSE_ON_COMMIT=YES is used, then all explicit cursors are closed"（Pro\*COBOL Developer's Guide 26、3.6、LNPCB-GUID-F6D78EC6）。ROLLBACK も同じです（3.7、LNPCB-GUID-C323E4D2）。
+- 開いたまま：MODE=ANSI14 は CLOSE_ON_COMMIT=NO を設定し（Table 14-1、LNPCB-GUID-B8F5D2F9）、それは FOR UPDATE と CURRENT OF のカーソルだけを閉じます（14.8.6、LNPCB-GUID-839B1E64）。
+- 違いが出る理由：開いているカーソルの OPEN は SQL-02117、行を FETCH できるのは開いているカーソルだけ、閉じたカーソルの CLOSE は SQL-02114 です。
+- データ定義文はコミットするので、その後も同じです。
+- 決まっているので点ではないもの：
+  - プログラムに効く CLOSE_ON_COMMIT=YES または NO。つまり MODE と同じ層か、より上の層で指定したもの。
+  - MODE=ANSI（閉じる）、MODE=ANSI13 と MODE=ORACLE（開いたまま）。
+  - FOR UPDATE または CURRENT OF のカーソルと、WITH HOLD のカーソル：どちらの読み方でも同じです（CWH_SQL99=NO での ROLLBACK は別で、この点です）。
+  - COMMIT の前に閉じたカーソル、または RELEASE が解放したカーソル。
+- `measured`：カーソルを閉じるのはデータベースではなく SQLLIB なので、Oracle Database Free では分からず、拒否します。
+- `unguaranteed`：値 `closed` と、点の警告。Cobaltite は MODE=ANSI と同じく第 3 章に従います：OPEN はカーソルを開き、CLOSE は SQL-02114、FETCH は `USQ077` です。
+- Java も同じで、実行の終わりに警告を出します。
+- テスト：`cursor_after_commit_with_mode_ansi14_usq080`（crates/cobaltite-interp/tests/sql/cases.rs、インタープリターと Java：COMMIT、ROLLBACK、CREATE の後の OPEN、FETCH、CLOSE を既定、`measured`、`unguaranteed` で、および決まっている場合）、apps/cobaltite-cli/tests/oracle.rs の同名のテスト（データベースでの `run` と Java）、`ansi14_close_on_commit_lnpcb_guid_f6d78ec6`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
+- 検索の記録は [evidence.md](evidence/sql.md#procobol-ansi14-close-on-commit-t0574) にあります。
+
 `USQ081`〜`USQ088`（台帳 T0512）：ODBC 経由の OpenESQL で、ホスト変数に合わせて値を切り詰めるとき、ホスト テーブル、`COMP-1` への倍精度数。ページは通常の場合を述べ、これらを決めていません。どれも出会った所で、ホスト変数が変わる前に拒否します。
 
 - `USQ081`：切り詰めたテキストやバイナリ値の標識変数（The SQLCA Data Structure、Visual COBOL 12.0 の iaf1742952518103、11.0 の GUID-54084BF1）。
@@ -953,6 +972,13 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - プログラムを中間表現にするとき、何かが実行される前に拒否します。ODBC 経由のデータベースがあってもなくても同じです。
 - 値なし：`measured` は情報源がなく（範囲 `MF`）、`unguaranteed` は選択がないので、どのレベルでも拒否します。
 - テスト：`host_tables_in_open_of_open_esql_usq090`（crates/cobaltite-interp/tests/sql/cases.rs、既定と `unguaranteed`）、`openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
+
+`USQ093`（台帳 T0561）：NATIONAL_CHARACTER が 2 で DATA のない ANSI の項目の `GET DESCRIPTOR ... RETURNED_OCTET_LENGTH`。ガイドはバイト単位と述べていますが（10.2、10-12）、どの文字セットのバイトかは述べていません。ホスト変数の文字セットは PIC X か PIC N か、CHARSET_PICX、CHARSET_PICN、NLS_NCHAR で決まり（26、4.10.7）、この項目にはホスト変数がありません。GET は何かを渡す前に拒否します。
+
+- `measured`：数えるのはデータベースではなく SQLLIB なので、実測できる元はありません（スコープ `SQL`）。`unguaranteed`：選択はありません。
+- FETCH が長さを与えなかった項目（固定長の型、切り詰めた値）は、RETURNED_LENGTH と同じく `USQ038` です。
+- テスト：`ansi_items_count_in_characters_or_bytes_10_12_4_20_4_7`（crates/cobaltite-interp/tests/sql/cases.rs、インタープリターと Java、既定のレベル、`unguaranteed`、`measured`）。
+- 検索の記録は [evidence.md](evidence/sql.md#procobolマニュアルが決めていない-exec-sql-の点t03622026-12-24) にあります。
 
 `USQ071`：DATA のない ANSI の項目で TYPE が VARRAW、RAW、LONG RAW、LONG VARRAW（15、23、24、95。TYPE_CODE=ANSI ではその負の値）のものを GET DESCRIPTOR ... DATA で別の種類のホスト変数に入れること、または別の TYPE の項目を `EXEC SQL VAR ... IS RAW`、`VARRAW`、`LONG RAW`、`LONG VARRAW` のホスト変数に入れることです。FETCH はそのような項目の値を TYPE どおりに保ち、TYPE は「ホスト変数の外部型」にすることになっています（Pro\*COBOL Programmer's Guide 10.2、10-12）。両者が違うとき GET が何を渡すかはどのページにもありません（4-31 ページの表 4-9 が変換するのは列で、項目ではありません）。何かを受け取る前に拒否します。
 
@@ -1050,10 +1076,10 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 ## 一覧
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 589 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 591 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
 
-- 448 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、99 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行、T0445 が 2 行、T0144 が 1 行、T0463 が 2 行、T0509 が 2 行、T0508 が 3 行、T0455 が 1 行、T0510 が 3 行、T0473 が 1 行、T0522 が 1 行、T0511 が 1 行、T0525 が 1 行、T0518 が 1 行、T0503 が 2 行、T0529 が 2 行、T0532 が 1 行、T0535 が 1 行、T0543 が 5 行、T0541 が 1 行、T0589 が 5 行、T0603 が 1 行、T0607 が 6 行、T0604 が 3 行、T0596 が 2 行、T0545 が 1 行、T0624 が 3 行）です。
-- 分類は第一の見立てです：`undefined` 50、`unspecified` 7、`unknown` 532。
+- 448 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、101 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行、T0445 が 2 行、T0144 が 1 行、T0463 が 2 行、T0509 が 2 行、T0508 が 3 行、T0455 が 1 行、T0510 が 3 行、T0473 が 1 行、T0522 が 1 行、T0511 が 1 行、T0525 が 1 行、T0518 が 1 行、T0503 が 2 行、T0529 が 2 行、T0532 が 1 行、T0535 が 1 行、T0543 が 5 行、T0541 が 1 行、T0589 が 5 行、T0603 が 1 行、T0607 が 6 行、T0604 が 3 行、T0596 が 2 行、T0545 が 1 行、T0624 が 3 行、T0575 が 1 行、T0561 が 1 行）です。
+- 分類は第一の見立てです：`undefined` 50、`unspecified` 7、`unknown` 534。
 - コードは提案です。登録簿のタスクが、一つの点である箇所（インタープリターとコンパイルしたプログラムでの同じ検査など）をまとめます。
 
 | 接頭辞 | 行数 | 分類 | 測定元 |
@@ -1069,7 +1095,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 | `USC` | 46（12 行は T0365 が発見） | unknown 46 | GnuCOBOL 14 |
 | `UXJ` | 28 | unknown 28 | なし |
 | `UOO` | 133 | undefined 14、unknown 119 | なし |
-| `USQ` | 73 | undefined 4、unknown 69 | 52 はおそらく Oracle Free（データベースが返す部分） |
+| `USQ` | 75 | undefined 4、unknown 71 | 52 はおそらく Oracle Free（データベースが返す部分） |
 | `UMQ` | 3 | unknown 3 | IBM MQ の開発者向けキューマネージャー |
 | `UCI` | 52 | unknown 52 | なし |
 | `UDL` | 3 | unknown 3 | なし |

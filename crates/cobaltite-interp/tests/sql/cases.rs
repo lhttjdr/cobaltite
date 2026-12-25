@@ -3886,6 +3886,168 @@ MOVE I1 TO SHOWN. DISPLAY \"I1\" SHOWN. MOVE I2 TO SHOWN. DISPLAY \"I2\" SHOWN. 
     );
 }
 
+/// ANSI dynamic SQL of Pro*COBOL (T0561): the indicator of an item of a descriptor is an indicator variable
+/// ("The associated indicator value", Programmer's Guide 10.2, 10-12; REF INDICATOR, 10-13; its host variable is `PIC S9(4)
+/// COMP`, 10-4, 10-5), so that it gets -2 for a cut length which is too large for a 2-byte integer (4-19, 5-3), as
+/// with a static INTO (T0544): REF INDICATOR of an item with REF DATA and of one which keeps its value, and GET
+/// DESCRIPTOR ... = INDICATOR, text and RAW alike. LENGTH and so the length which is shown are in bytes (10-12), for a character item in
+/// the character set of NLS_LANG. With REF DATA and REF INDICATOR a cut value has its indicator: MODE=ORACLE takes it.
+#[test]
+fn indicator_minus_2_in_ansi_descriptors_10_12_10_13_4_19_5_3() {
+    let run = |toml: &str, ref_indicator: &str, shown: &str| {
+        let data = "01 DYN PIC X(30) VALUE \"SELECT A, B, C FROM T\". 01 T1 PIC S9(9) COMP VALUE 1. 01 T23 PIC S9(9) COMP VALUE 23.
+01 L4 PIC S9(9) COMP VALUE 4. 01 L5 PIC S9(9) COMP VALUE 5.
+01 X PIC X(4) VALUE \"****\". 01 Y PIC X(5) VALUE \"*****\". 01 RW PIC X(4). EXEC SQL VAR RW IS RAW(4) END-EXEC.
+01 I1 PIC S9(4) COMP VALUE 9. 01 I2 PIC S9(4) COMP VALUE 9. 01 I3 PIC S9(4) COMP VALUE 9.
+01 I4 PIC S9(4) COMP VALUE 9. 01 I5 PIC S9(4) COMP VALUE 9. 01 SHOWN PIC -(5)9.";
+        let procedure = format!(
+            "SQL{{PREPARE s FROM :DYN}}. SQL{{DECLARE c CURSOR FOR s}}. SQL{{ALLOCATE DESCRIPTOR 'out'}}. SQL{{SET DESCRIPTOR 'out' COUNT = 3}}.
+SQL{{SET DESCRIPTOR 'out' VALUE 1 TYPE = :T1, REF DATA = :X{ref_indicator}}}.
+SQL{{SET DESCRIPTOR 'out' VALUE 2 TYPE = :T1, LENGTH = :L5, REF INDICATOR = :I2}}.
+SQL{{SET DESCRIPTOR 'out' VALUE 3 TYPE = :T23, LENGTH = :L4}}.
+SQL{{OPEN c}}. SQL{{FETCH c INTO DESCRIPTOR 'out'}}.
+MOVE SQLCODE TO SHOWN. DISPLAY \"CODE\" SHOWN \" \" SQLWARN0 \" \" SQLSTATE.
+SQL{{GET DESCRIPTOR 'out' VALUE 1 :I3 = INDICATOR}}. SQL{{GET DESCRIPTOR 'out' VALUE 2 :Y = DATA, :I4 = INDICATOR}}.
+SQL{{GET DESCRIPTOR 'out' VALUE 3 :RW = DATA, :I5 = INDICATOR}}.
+{shown}
+MOVE I1 TO SHOWN. DISPLAY \"I1\" SHOWN. MOVE I2 TO SHOWN. DISPLAY \"I2\" SHOWN. MOVE I3 TO SHOWN. DISPLAY \"I3\" SHOWN.
+MOVE I4 TO SHOWN. DISPLAY \"I4\" SHOWN. MOVE I5 TO SHOWN. DISPLAY \"I5\" SHOWN."
+        )
+        .replace("SQL{", "EXEC SQL ")
+        .replace('}', " END-EXEC");
+        let program = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n");
+        let options = Some(OracleOptions::of(&[&["DYNAMIC=ANSI".to_string()]]).unwrap());
+        let (out, result, _) = outcome_with(toml, &program, options);
+        (out, result)
+    };
+    let toml = |environment: &str, a: String, b: String, raw: usize| {
+        format!("{environment}other-sql = {{ sqlcode = 0 }}\n[[sql]]\nstatement = 'SELECT A, B, C FROM T'\nrows = [['{a}', '{b}', {{ hex = '{}' }}]]\n", "43".repeat(raw))
+    };
+    let (with, plain) = (", REF INDICATOR = :I1", "DISPLAY X \" \" Y \" \" RW.");
+    // Too large for a 2-byte integer: -2.
+    let (out, result) = run(&toml("", "A".repeat(40000), "B".repeat(32768), 65533), with, plain);
+    assert_eq!((out.as_str(), result), ("CODE     0 W 01004\nAAAA BBBBB CCCC\nI1    -2\nI2    -2\nI3    -2\nI4    -2\nI5    -2\n", Ok(0)));
+    // 9999 fits the PICTURE.
+    let (out, result) = run(&toml("", "A".repeat(9999), "B".repeat(9999), 9999), with, plain);
+    assert_eq!((out.as_str(), result), ("CODE     0 W 01004\nAAAA BBBBB CCCC\nI1  9999\nI2  9999\nI3  9999\nI4  9999\nI5  9999\n", Ok(0)));
+    // Double-byte text counts in the bytes of NLS_LANG: 4000 characters are 8000 bytes in JA16SJIS (12000 in UTF-8), and
+    // 20000 are 40000. The cut is before a character: four of the five bytes of VALUE 2.
+    let sjis = "environment = { NLS_LANG = 'JAPANESE_JAPAN.JA16SJIS' }\n";
+    let japanese = "IF X = X\"82A082A0\" AND Y = X\"82A282A220\" DISPLAY \"SJIS\" END-IF.";
+    let (out, result) = run(&toml(sjis, "\u{3042}".repeat(4000), "\u{3044}".repeat(4000), 4), with, japanese);
+    assert_eq!((out.as_str(), result), ("CODE     0 W 01004\nSJIS\nI1  8000\nI2  8000\nI3  8000\nI4  8000\nI5     0\n", Ok(0)));
+    let (out, result) = run(&toml(sjis, "\u{3042}".repeat(20000), "\u{3044}".repeat(20000), 4), with, japanese);
+    assert_eq!((out.as_str(), result), ("CODE     0 W 01004\nSJIS\nI1    -2\nI2    -2\nI3    -2\nI4    -2\nI5     0\n", Ok(0)));
+    // 10000 and 32767, the most, fit a 2-byte integer but not the PICTURE of S9(4) COMP, the one of an indicator (10-4):
+    // refused, for REF DATA and for a value which is kept.
+    let picture = "the length of the value which is cut for it, which a 2-byte integer holds but its PICTURE does not";
+    for (a, b, of) in [(10000, 1, "the indicator I1 of :X(1) "), (32767, 1, "the indicator I1 of :X(1) "), (1, 10000, "the indicator I2 of VALUE 2 of the descriptor "), (1, 32767, "the indicator I2 of VALUE 2 of the descriptor ")] {
+        let (out, result) = run(&toml("", "A".repeat(a), "B".repeat(b), 1), with, plain);
+        let failed = result.unwrap_err();
+        assert!(out.is_empty() && failed.contains(of) && failed.contains(&format!("gets {}, ", a.max(b))) && failed.contains(picture) && failed.contains("(4-19, 5-3)"), "{out}{failed}");
+    }
+    // REF DATA without an indicator: refused with MODE=ORACLE, as a host variable without one is (4-20, 5-5).
+    let (out, result) = run(&toml("", "A".repeat(5), "B".to_string(), 1), "", plain);
+    let failed = result.unwrap_err();
+    assert!(out.is_empty() && failed.contains("which has 4 bytes and no indicator"), "{out}{failed}");
+}
+
+/// ANSI dynamic SQL of Pro*COBOL (T0561): what an item without DATA counts its value in. LENGTH is "In characters for
+/// NCHAR, and otherwise in bytes", RETURNED_LENGTH "in bytes or characters as described for LENGTH" (Programmer's Guide
+/// 10.2, 10-12), and so is the indicator of a cut value (4-20, 5-3): an item of NATIONAL_CHARACTER 2 counts and is cut
+/// in characters, of UTF-16, as a PIC N host variable is; a character item in bytes of the character set of NLS_LANG, which
+/// is refused where the description does not tell it; an item of a RAW type in the bytes of the text as they are (4-7),
+/// with no character set, as a static host variable of RAW is. RETURNED_OCTET_LENGTH of a national item is USQ093.
+#[test]
+fn ansi_items_count_in_characters_or_bytes_10_12_4_20_4_7() {
+    let run = |toml: &str, procedure: &str| {
+        let data = "01 DYN PIC X(30) VALUE \"SELECT A, B, C FROM T\". 01 T1 PIC S9(9) COMP VALUE 1. 01 T23 PIC S9(9) COMP VALUE 23.
+01 L3 PIC S9(9) COMP VALUE 3. 01 L5 PIC S9(9) COMP VALUE 5. 01 L10 PIC S9(9) COMP VALUE 10.
+01 X PIC X(20). 01 Y PIC X(20). 01 RW PIC X(3). EXEC SQL VAR RW IS RAW(3) END-EXEC. 01 RR PIC X(3). EXEC SQL VAR RR IS RAW(3) END-EXEC.
+01 I1 PIC S9(4) COMP. 01 I2 PIC S9(4) COMP. 01 I3 PIC S9(4) COMP. 01 RL PIC S9(4) COMP. 01 SHOWN PIC -(5)9.";
+        let procedure = format!(
+            "SQL{{PREPARE s FROM :DYN}}. SQL{{DECLARE c CURSOR FOR s}}. SQL{{ALLOCATE DESCRIPTOR 'out'}}. SQL{{OPEN c}}.
+SQL{{DESCRIBE OUTPUT s USING DESCRIPTOR 'out'}}. {procedure}"
+        )
+        .replace("SQL{", "EXEC SQL ")
+        .replace('}', " END-EXEC");
+        let program = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n");
+        let options = Some(OracleOptions::of(&[&["DYNAMIC=ANSI".to_string()]]).unwrap());
+        let (out, result, _) = outcome_with(toml, &program, options);
+        (out, result)
+    };
+    // The columns A and B, NVARCHAR2 (NATIONAL_CHARACTER 2) or VARCHAR2 (1), and C.
+    let toml = |set: &str, national: u8, a: &str, b: &str, c: &str| {
+        let environment = if set.is_empty() { String::new() } else { format!("environment = {{ NLS_LANG = 'JAPANESE_JAPAN.{set}' }}\n") };
+        let column = |name: &str, national: u8| format!("{{ name = '{name}', oracle-type = 1, oracle-length = 10, nullable = 1, national-character = {national} }}");
+        format!(
+            "{environment}other-sql = {{ sqlcode = 0 }}\n[[sql]]\nstatement = 'SELECT A, B, C FROM T'\nrows = [['{a}', '{b}', '{c}']]\n\
+             [[sql]]\nstatement = 'DESCRIBE OUTPUT S ...'\ncolumns = [{}, {}, {}]\n",
+            column("A", national),
+            column("B", national),
+            column("C", 1)
+        )
+    };
+    let shown = "MOVE I1 TO SHOWN. DISPLAY \"I1\" SHOWN. MOVE I2 TO SHOWN. DISPLAY \"I2\" SHOWN. MOVE I3 TO SHOWN. DISPLAY \"I3\" SHOWN. MOVE RL TO SHOWN. DISPLAY \"RL\" SHOWN.";
+    let get = |length: &str, check: &str| {
+        format!(
+            "SQL{{SET DESCRIPTOR 'out' VALUE 1 TYPE = :T1, LENGTH = :{length}}}. SQL{{SET DESCRIPTOR 'out' VALUE 2 TYPE = :T1, LENGTH = :L10}}.
+SQL{{SET DESCRIPTOR 'out' VALUE 3 TYPE = :T23, LENGTH = :L3}}. SQL{{FETCH c INTO DESCRIPTOR 'out'}}.
+SQL{{GET DESCRIPTOR 'out' VALUE 1 :X = DATA, :I1 = INDICATOR}}. SQL{{GET DESCRIPTOR 'out' VALUE 2 :Y = DATA, :I2 = INDICATOR, :RL = RETURNED_LENGTH}}.
+SQL{{GET DESCRIPTOR 'out' VALUE 3 :RW = DATA, :I3 = INDICATOR}}.
+IF {check} DISPLAY \"DATA\" ELSE DISPLAY \"OTHER\" END-IF. {shown}"
+        )
+    };
+    let (a, b) = ("\u{3042}", "\u{3044}");
+    let sjis = |code: &str, n: usize| code.repeat(n);
+    // National: 4000 characters cut to five, ten which fit LENGTH 10. RAW: the 9 bytes of UTF-8 of the description, cut to 3.
+    let check = format!("X = X\"{}\" AND Y = X\"{}\" AND RW = X\"E38186\"", sjis("82A0", 5), sjis("82A2", 10));
+    let (out, result) = run(&toml("JA16SJIS", 2, &a.repeat(4000), &b.repeat(10), "\u{3046}\u{3046}\u{3046}"), &get("L5", &check));
+    assert_eq!((out.as_str(), result), ("DATA\nI1  4000\nI2     0\nI3     9\nRL    10\n", Ok(0)));
+    // 32768 characters are too many for a 2-byte integer.
+    let (out, result) = run(&toml("JA16SJIS", 2, &a.repeat(32768), &b.repeat(10), "\u{3046}\u{3046}\u{3046}"), &get("L5", &check));
+    assert_eq!((out.as_str(), result), ("DATA\nI1    -2\nI2     0\nI3     9\nRL    10\n", Ok(0)));
+    // U+20BB7 is two characters of UTF-16, never cut between them: of five, three fit LENGTH 3 (X'E38182 F0A0AEB7' in AL32UTF8).
+    let surrogates = "X = X\"E38182F0A0AEB7\" AND Y = X\"E38184\" AND RW = X\"414243\"";
+    let (out, result) = run(&toml("AL32UTF8", 2, "\u{3042}\u{20BB7}\u{20BB7}", b, "ABC"), &get("L3", surrogates));
+    assert_eq!((out.as_str(), result), ("DATA\nI1     5\nI2     0\nI3     0\nRL     1\n", Ok(0)));
+    // Character items: bytes of NLS_LANG. LENGTH 5 holds two characters of JA16SJIS; RETURNED_LENGTH of two is 4, not 6.
+    let check = format!("X = X\"{}\" AND Y = X\"{}\" AND RW = X\"E38186\"", sjis("82A0", 2), sjis("82A2", 2));
+    let (out, result) = run(&toml("JA16SJIS", 1, &a.repeat(3), &b.repeat(2), "\u{3046}"), &get("L5", &check));
+    assert_eq!((out.as_str(), result), ("DATA\nI1     6\nI2     0\nI3     0\nRL     4\n", Ok(0)));
+    // Without NLS_LANG such a text is refused by the FETCH.
+    let (out, result) = run(&toml("", 1, a, "B", "ABC"), &format!("DISPLAY \"OPENED\". {}", get("L5", "X = SPACES")));
+    let failed = result.unwrap_err();
+    assert!(out == "OPENED\n" && failed.contains("does not tell NLS_LANG") && failed.contains("VALUE 1 of the descriptor"), "{out}{failed}");
+    // A RAW type needs none, kept in the item or by REF DATA.
+    let raw = "SQL{SET DESCRIPTOR 'out' VALUE 1 TYPE = :T23, LENGTH = :L3, REF DATA = :RR, REF INDICATOR = :I1}. SQL{SET DESCRIPTOR 'out' VALUE 2 TYPE = :T1, LENGTH = :L10}.
+SQL{SET DESCRIPTOR 'out' VALUE 3 TYPE = :T23, LENGTH = :L3}. SQL{FETCH c INTO DESCRIPTOR 'out'}.
+SQL{GET DESCRIPTOR 'out' VALUE 3 :RW = DATA, :I3 = INDICATOR}. IF RR = X\"E38182\" AND RW = X\"E38186\" DISPLAY \"RAW\" END-IF.
+MOVE I1 TO SHOWN. DISPLAY \"I1\" SHOWN. MOVE I3 TO SHOWN. DISPLAY \"I3\" SHOWN.";
+    for set in ["", "JA16SJIS"] {
+        let (out, result) = run(&toml(set, 1, &a.repeat(2), "B", "\u{3046}\u{3046}\u{3046}"), raw);
+        assert_eq!((out.as_str(), result), ("RAW\nI1     6\nI3     9\n", Ok(0)), "{set}");
+    }
+    // RETURNED_OCTET_LENGTH of a national item: in the bytes of which character set (USQ093; 26, 4.10.7), refused before
+    // anything is got, at every level. That of a character item is its bytes.
+    let octets = "SQL{FETCH c INTO DESCRIPTOR 'out'}. MOVE 7 TO I1. DISPLAY \"FETCHED\".
+SQL{GET DESCRIPTOR 'out' VALUE 1 :I1 = INDICATOR, :RL = RETURNED_OCTET_LENGTH}. MOVE RL TO SHOWN. DISPLAY \"RL\" SHOWN.";
+    for level in [None, Some("unguaranteed"), Some("USQ093=measured")] {
+        let go = || run(&toml("JA16SJIS", 2, a, b, "ABC"), octets);
+        let (out, result) = match level {
+            Some(level) => with_unspecified(level, go),
+            None => go(),
+        };
+        let failed = result.unwrap_err();
+        assert!(
+            out == "FETCHED\n" && failed.contains("VALUE 1 RETURNED_OCTET_LENGTH, as the item has NATIONAL_CHARACTER 2 and no DATA") && failed.contains("26, 4.10.7") && failed.contains(&unspecified_text("USQ093", level)),
+            "{level:?}: {out}{failed}"
+        );
+    }
+    let (out, result) = run(&toml("JA16SJIS", 1, a, b, "ABC"), octets);
+    assert_eq!((out.as_str(), result), ("FETCHED\nRL     2\n", Ok(0)));
+}
+
 /// Pro*COBOL (T0542): a group of EXEC SQL VAR ... IS VARRAW whose length field is 0, bound in a block of PL/SQL, sends
 /// no byte: "to get the length of a VARRAW variable, simply refer to its length field" (Programmer's Guide 10.2, 4-8),
 /// and "if the VARCHAR is an input host variable ... set the length field to the actual length of the value" (6-8).
@@ -10926,8 +11088,11 @@ fn statements_on_a_closed_cursor_usq077_5_11_e_10() {
     let ansi14_data = "EXEC SQL BEGIN DECLARE SECTION END-EXEC.\n01 SQLCODE PIC S9(9) COMP. 01 N PIC S9(9) COMP.\nEXEC SQL END DECLARE SECTION END-EXEC.";
     for (mode, data, shown, out) in [("MODE=ANSI", ansi_data, shown, "-000002114 24000\n"), ("MODE=ANSI14", ansi14_data, close, "-000002114\n")] {
         assert_eq!(run(&[mode], &toml, data, &format!("{declare} SQL{{OPEN C1}}. SQL{{CLOSE C1}}. {shown}"), None), ok(out), "{mode}");
-        assert_eq!(run(&[mode], &toml, data, &format!("{declare} SQL{{OPEN C1}}. SQL{{COMMIT}}. {shown}"), None), ok(out), "{mode}");
+        // Whether COMMIT closes it with MODE=ANSI14 alone is the point USQ080 (`cursor_after_commit_with_mode_ansi14_usq080`).
+        let given = [mode, "CLOSE_ON_COMMIT=YES"];
+        assert_eq!(run(&given, &toml, data, &format!("{declare} SQL{{OPEN C1}}. SQL{{COMMIT}}. {shown}"), None), ok(out), "{mode}");
     }
+    assert_eq!(run(&["MODE=ANSI"], &toml, ansi_data, &format!("{declare} SQL{{OPEN C1}}. SQL{{COMMIT}}. {shown}"), None), ok("-000002114 24000\n"));
     // The settled CLOSE of a cursor which COMMIT closed closes it as CLOSE does (T0559): a FETCH after it is of a cursor
     // which CLOSE closed, and a CLOSE again is settled again.
     let committed_closed = format!("{declare} SQL{{OPEN C1}}. SQL{{COMMIT}}. SQL{{CLOSE C1}}.");
@@ -10958,6 +11123,92 @@ fn statements_on_a_closed_cursor_usq077_5_11_e_10() {
     assert_eq!(run(&["CLOSE_ON_COMMIT=YES"], &toml, &data, &ended, level), (String::new(), Err(needs.to_string())));
     // An open cursor is not the point.
     assert_eq!(run(&[], &toml, &data, &format!("{declare} SQL{{OPEN C1}}. {fetch} {close}"), None), ok(&format!("+000000005\n{zero}")));
+}
+
+/// T0575: the point USQ080, whether COMMIT and ROLLBACK close a cursor of Pro*COBOL with MODE=ANSI14 or ISO14 and no
+/// CLOSE_ON_COMMIT. "If MODE=ANSI | ANSI14 or CLOSE_ON_COMMIT=YES is used, then all explicit cursors are closed"
+/// (Developer's Guide 26, 3.6, LNPCB-GUID-F6D78EC6; the same of ROLLBACK, 3.7, LNPCB-GUID-C323E4D2), but MODE=ANSI14 sets
+/// CLOSE_ON_COMMIT=NO (Table 14-1, LNPCB-GUID-B8F5D2F9), which keeps them open (14.8.6, LNPCB-GUID-839B1E64). The next
+/// OPEN, FETCH or CLOSE of the cursor is refused by default and with `measured` (no source: SQLLIB); with `unguaranteed`
+/// the cursor is closed, as with MODE=ANSI. A CLOSE_ON_COMMIT which is given settles it, and MODE=ANSI and ANSI13 are not in
+/// doubt; nor is a cursor which both readings close (FOR UPDATE, WITH HOLD at ROLLBACK, RELEASE) or keep open (WITH HOLD).
+#[test]
+fn cursor_after_commit_with_mode_ansi14_usq080() {
+    let program = |data: &str, procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let run = |given: &[&str], toml: &str, data: &str, procedure: &str, argument: Option<&str>| {
+        let given: Vec<String> = given.iter().map(|s| s.to_string()).collect();
+        let options = OracleOptions::of(&[&given]).unwrap();
+        let go = || {
+            let (out, result, _) = outcome_with(toml, &program(data, procedure), Some(options));
+            (out, result)
+        };
+        match argument {
+            Some(a) => with_unspecified(a, go),
+            None => go(),
+        }
+    };
+    let ok = |out: &str| (out.to_string(), Ok::<i32, String>(0));
+    // SQLSTATE is not a status variable with MODE=ANSI14 (8-2), so SQLCODE alone.
+    let hosts = "01 N PIC S9(9) COMP. 01 USR PIC X(5) VALUE 'SCOTT'.\nEXEC SQL END DECLARE SECTION END-EXEC.";
+    let data = format!("EXEC SQL BEGIN DECLARE SECTION END-EXEC.\n01 SQLCODE PIC S9(9) COMP. {hosts}");
+    let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT N FROM T2 ...", "rows = [[5], [6]]\nrepeat = true"));
+    let declare = "SQL{DECLARE C1 CURSOR FOR SELECT N FROM T2}.";
+    let fetch = "SQL{FETCH C1 INTO :N}. DISPLAY N.";
+    let close = "SQL{CLOSE C1}. DISPLAY SQLCODE.";
+    let place = |statement: &str, by: &str| {
+        format!("not supported: {statement}, as the pages disagree whether {by} closed the cursor C1 with MODE=ANSI14 (or ISO14) and no CLOSE_ON_COMMIT: COMMIT and ROLLBACK close all explicit cursors (Pro*COBOL Developer's Guide 26, 3.6, 3.7), but CLOSE_ON_COMMIT is NO, which keeps them open (Table 14-1, 14.8.6); CLOSE_ON_COMMIT=YES or NO settles it")
+    };
+    let closed_by = |by: &str| {
+        format!(
+            "not supported: FETCH C1 INTO :N, as {by} closed the cursor C1 as the options of the precompiler have it (3-11, 3-12, 14-11): a program cannot fetch from a closed cursor (Pro*COBOL Programmer's Guide 10.2, 5-11, E-10), and no page says what such a statement gives{}",
+            unspecified_text("USQ077", None)
+        )
+    };
+    let level = Some("USQ080=unguaranteed");
+    // A data definition statement commits too (3-11).
+    for (end, by) in [("COMMIT", "COMMIT"), ("ROLLBACK WORK", "ROLLBACK"), ("CREATE TABLE T3 (N NUMBER)", "CREATE")] {
+        let ended = format!("{declare} SQL{{OPEN C1}}. SQL{{{end}}}.");
+        for mode in ["MODE=ANSI14", "MODE=ISO14"] {
+            for statement in ["OPEN C1", "FETCH C1 INTO :N", "CLOSE C1"] {
+                for argument in [None, Some("USQ080=measured")] {
+                    let expected = (String::new(), Err(format!("{}{}", place(statement, by), unspecified_text("USQ080", argument))));
+                    let procedure = format!("{ended} SQL{{{statement}}}. DISPLAY 'NOT REFUSED'.");
+                    assert_eq!(run(&[mode], &toml, &data, &procedure, argument), expected, "{mode} {end} {statement} {argument:?}");
+                }
+            }
+            // Closed: OPEN opens it again from the first row, CLOSE is SQL-02114, FETCH is of a closed cursor (USQ077).
+            assert_eq!(run(&[mode], &toml, &data, &format!("{ended} SQL{{OPEN C1}}. DISPLAY SQLCODE. {fetch}"), level), ok("+000000000\n+000000005\n"), "{mode} {end}");
+            assert_eq!(run(&[mode], &toml, &data, &format!("{ended} {close}"), level), ok("-000002114\n"), "{mode} {end}");
+            assert_eq!(run(&[mode], &toml, &data, &format!("{ended} {fetch}"), level), (String::new(), Err(closed_by(by))), "{mode} {end}");
+            // CLOSE_ON_COMMIT given settles it (14.8.6): NO keeps the cursor on its row, YES closes it.
+            let on = format!("{declare} SQL{{OPEN C1}}. {fetch} SQL{{{end}}}.");
+            assert_eq!(run(&[mode, "CLOSE_ON_COMMIT=NO"], &toml, &data, &format!("{on} {fetch} {close}"), None), ok("+000000005\n+000000006\n+000000000\n"), "{mode} {end}");
+            assert_eq!(run(&[mode, "CLOSE_ON_COMMIT=YES"], &toml, &data, &format!("{on} {close}"), None), ok("+000000005\n-000002114\n"), "{mode} {end}");
+        }
+        // MODE=ANSI closes it, ANSI13 keeps it open.
+        let ansi_data = format!("EXEC SQL BEGIN DECLARE SECTION END-EXEC.\n01 SQLCODE PIC S9(9) COMP. 01 SQLSTATE PIC X(5). {hosts}");
+        assert_eq!(run(&["MODE=ANSI"], &toml, &ansi_data, &format!("{ended} {close}"), None), ok("-000002114\n"), "{end}");
+        let data13 = format!("{SQLCA}\nEXEC SQL BEGIN DECLARE SECTION END-EXEC.\n{hosts}");
+        assert_eq!(run(&["MODE=ANSI13"], &toml, &data13, &format!("{ended} {fetch}"), None), ok("+000000005\n"), "{end}");
+    }
+    let run14 = |procedure: &str| run(&["MODE=ANSI14"], &toml, &data, procedure, None);
+    // A COMMIT after REQUEST END, which only may have closed the cursor (26, 5.10), is the point again.
+    let expected = (String::new(), Err(format!("{}{}", place("OPEN C1", "COMMIT"), unspecified_text("USQ080", None))));
+    assert_eq!(run14(&format!("{declare} SQL{{OPEN C1}}. SQL{{REQUEST END}}. SQL{{COMMIT}}. SQL{{OPEN C1}}. DISPLAY 'NOT REFUSED'.")), expected);
+    // Both readings agree: closed before COMMIT, FOR UPDATE, WITH HOLD, and a cursor which RELEASE freed and OPEN opens again.
+    assert_eq!(run14(&format!("{declare} SQL{{OPEN C1}}. SQL{{CLOSE C1}}. SQL{{COMMIT}}. SQL{{OPEN C1}}. {fetch}")), ok("+000000005\n"));
+    assert_eq!(run14(&format!("SQL{{DECLARE C1 CURSOR FOR SELECT N FROM T2 FOR UPDATE}}. SQL{{OPEN C1}}. SQL{{COMMIT}}. {close}")), ok("-000002114\n"));
+    let held = "SQL{DECLARE C1 CURSOR WITH HOLD FOR SELECT N FROM T2}. SQL{OPEN C1}.";
+    assert_eq!(run14(&format!("{held} SQL{{COMMIT}}. {fetch}")), ok("+000000005\n"));
+    assert_eq!(run14(&format!("{held} SQL{{ROLLBACK}}. {fetch}")), (String::new(), Err(closed_by("ROLLBACK"))));
+    // With CWH_SQL99=NO only CLOSE_ON_COMMIT could close a cursor WITH HOLD at ROLLBACK: the point.
+    let expected = (String::new(), Err(format!("{}{}", place("FETCH C1 INTO :N", "ROLLBACK"), unspecified_text("USQ080", None))));
+    assert_eq!(run(&["MODE=ANSI14", "CWH_SQL99=NO"], &toml, &data, &format!("{held} SQL{{ROLLBACK}}. {fetch}"), None), expected);
+    let released = "SQL{COMMIT WORK RELEASE}. SQL{CONNECT :USR IDENTIFIED BY :USR}.";
+    assert_eq!(run14(&format!("{declare} SQL{{OPEN C1}}. {released} SQL{{OPEN C1}}. {fetch}")), ok("+000000005\n"));
 }
 
 /// T0559: OPEN of a cursor of Pro*COBOL which is open.
