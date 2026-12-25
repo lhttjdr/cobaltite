@@ -73,4 +73,4 @@ cobc 3.2 的其他 `-std` 也以同样方式测量过：64 位，种子 77 和 4
 
 没有测量 32 位，因为没有 32 位的 cobc。
 
-程序在这些配置下如何执行，是之后用 `cobaltite probe` 的程序测量的（`crates/cobaltite-rules/tests/probe/cobc-3.2-*.txt`）。程序按 `GC+MVS` 执行；对其他配置，有些规则无法测量，所以程序被拒绝（报错），见 [todo.md](../../todo.md#record-layouts-of-gnucobol)。
+程序在这些配置下如何执行，是之后用 `cobaltite probe` 的程序测量的（`crates/cobaltite-rules/tests/probe/cobc-3.2-*.txt`）。程序按 `GC+MVS` 执行；对其他配置，有些规则无法测量，所以程序被拒绝（报错）。只在程序需要时才检查这些规则是 T0021。

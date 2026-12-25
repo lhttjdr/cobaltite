@@ -525,7 +525,7 @@ Cobaltite のコマンドにとっての意味：
   - そのときコマンドはこのシステムに対するものです：「in which case the resource to be accessed is assumed to be on the local system」（ASSIGN、dfhp4_assign）、「unless the SYSID option names the local system」（function shipping、dfht124）、`LINK` では「CICS ignores the name」（dfhp4_link）。
   - ほかのシステムは `SYSIDERR` です。ただし `cics.systems` が記述するシステムには、ファイルとキューのコマンドがシップされます。[機能シップ](#function-shipping)を参照してください。`cics.conditions` はそのようなコマンドにほかの条件を持たせることができます。
 - ページには `DEQ` の `UOW`、`GET CONTAINER` の `BYTEOFFSET`、`READNEXT`、`READPREV`、`REWRITE` の `NOSUSPEND`、`GETMAIN` の `EXECUTABLE` がありません。IBM では Cobaltite はこれらを CICS の API リファレンスのとおりに扱い、Micro Focus では拒否します（[CICSECM の FUNCTION と OPTION](#cicsecm-の-function-と-option) を参照）。
-- Enterprise Developer は、ここで拒否される多くのオプションとコマンドをサポートしています。ページがサポートされているとするコマンドは約 220 あり、ここで実行されるのはそのうち 79 の形です。[todo.md](../../todo.md) にあります。
+- Enterprise Developer は、ここで拒否される多くのオプションとコマンドをサポートしています。ページがサポートされているとするコマンドは約 220 あり、ここで実行されるのはそのうち 79 の形です。これは T0467 と T0136 です。
   - オプション：たとえば記述されたリモートシステムへの `LINK` と `CANCEL` の `SYSID`、`SEND MAP` の `SET`、コンテナのデータの変換、`ADDRESS ACEE`、画面についての `ASSIGN` のオプションです。最初の三つで CICS が何をするかは[下](#five-options-of-enterprise-developer)にあります。
   - コマンド：リソースの `INQUIRE` と `SET` などです。
 - 文法は `FEPI`、`GDS`、`TRACE` をコマンドとして受け付けます。Enterprise Developer のページにあるためで、実行時には拒否されます。

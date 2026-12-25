@@ -2,11 +2,11 @@
 
 How `cobaltite compile` makes native programs with LLVM, for those who change it.
 
-Related: [java](java.md) · [compatibility](../dialects/compatibility/README.md) · [todo](../todo.md) · [all docs](../README.md)
+Related: [java](java.md) · [compatibility](../dialects/compatibility/README.md) · [all docs](../README.md)
 
 `cobaltite compile` makes a native program of COBOL programs, with LLVM. What is supported is in
-[compatibility.md](../dialects/compatibility/README.md#compiling-programs); what is still to do is in
-[todo.md](../todo.md#compile-programs). This is for those who change `crates/cobaltite-llvm` and
+[compatibility.md](../dialects/compatibility/README.md#compiling-programs); what is still to do is
+T0051, T0052 and T0053. This is for those who change `crates/cobaltite-llvm` and
 `crates/cobaltite-native`.
 
 ## Use

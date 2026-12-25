@@ -141,7 +141,7 @@ interpreter decides what is right, and the tests compare with it.
   - the SQL side finds those characters as unknown ranges, for the partial text with PART;
   - only the first program with parameters has these checks, so other programs translate as before.
   Test: `text_known_in_part` of `cases.rs`.
-- Not yet in Java: the blocks of the PL/SQL interpreter ([todo.md](../todo.md#to-do)).
+- Not yet in Java: the blocks of the PL/SQL interpreter (T0007).
 
 ### A database through JDBC
 
@@ -580,7 +580,7 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   without `accept = "standard-input"`. main reads the description before the program starts (so the
   runtime has `CobolDescription` also without `EXEC SQL`), and Java refuses that key there, before anything is
   executed. Only the programs translated together count: a program translated separately and called still waits
-  for a line with a description (docs/todo.md). A run which uses the screen is refused with it: Java has no screen.
+  for a line with a description (T0461). A run which uses the screen is refused with it: Java has no screen.
 - **A run-time error** tells where it happened as the interpreter does, `<file>:<line>:<column>: <text>`
   on the standard error, and the program ends with 3. Each class has a field `COBOL_LINES`, which gives for
   a line of the Java source the place of the COBOL statement it was translated from (the file as given to

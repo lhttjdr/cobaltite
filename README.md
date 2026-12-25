@@ -399,7 +399,7 @@ Cobaltite that take the place of the middleware and the databases when there are
   Cobaltite's interpreter of that language, which takes the place of the database's engine and is checked
   against the real database.
 - Solid arrows are calls or uses; dashed ones lead to the external databases.
-- Grey dashed boxes are planned in [docs/todo.md](docs/todo.md) and not built yet: the debugger for IDEs (DAP), IMS TM, IBM MQ, OpenTP1 of Hitachi, the interpreters of SQL PL and T-SQL, and Db2 and other databases through ODBC.
+- Grey dashed boxes are planned and not built yet: the debugger for IDEs (DAP), IMS TM, IBM MQ, OpenTP1 of Hitachi, the interpreters of SQL PL and T-SQL, and Db2 and other databases through ODBC.
 
 
 ## Crates

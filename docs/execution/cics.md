@@ -718,7 +718,7 @@ What this means for the commands of Cobaltite:
 - The pages do not list `UOW` of `DEQ`, `BYTEOFFSET` of `GET CONTAINER`, `NOSUSPEND` of `READNEXT`, `READPREV` and
   `REWRITE`, and `EXECUTABLE` of `GETMAIN`. For IBM, Cobaltite takes them as the API reference of CICS has them; for Micro Focus they are refused (see [FUNCTION and OPTION of CICSECM](#function-and-option-of-cicsecm)).
 - Enterprise Developer supports many options which are refused here, and commands. Of about 220 commands which the pages
-  say are supported, 79 forms are executed here. [todo.md](../todo.md) has this.
+  say are supported, 79 forms are executed here. This is T0467 and T0136.
   - Options such as `SYSID` of `LINK` and `CANCEL` to a described remote system, `SET` of `SEND MAP`, the conversion of the data of
     containers, `ADDRESS ACEE`, and the options of `ASSIGN` for the screen. What CICS
     does with the first three is [below](#five-options-of-enterprise-developer).

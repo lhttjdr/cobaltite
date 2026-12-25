@@ -607,7 +607,7 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
 - `sql/nls.rs` が拒否するもの（メッセージにこれらの測定を書きます）：単独の第 1 バイト。NLS_LANG の文字セットのデータベースはこれを保持し（GUID-372A5104）、前に文字がないため、どのバイトが変わるかを示せません。末尾の空白の前の第 1 バイト。Pro\*COBOL は送る前に `PIC X` の空白を取り除きますが、Cobaltite は先に文字を読むため（sql.rs の `host_text`）、2 つの規則を合わせると Oracle が NULL にするところで U+FFFD になってしまいます。
 - T0453（2026-12-25）：空白が送られるところでは、空白の前の第 1 バイトを拒否しなくなりました。CHARF、VARCHAR（長さの範囲内）、LONG は空白を送り（Pro\*COBOL Programmer's Guide 10.2、4-23、14-25）、Oracle は後に続けられない他のバイトの前と同じく、第 1 バイトを最初の空白とともに U+FFFD に変換します。CHARF の `PIC X(2)` の X'8220' は X'EFBFBD'、`PIC X(4)` の X'41822020' は X'41EFBFBD20' として格納されます（tests/oracle `sjiscut` の 3 行目と 9 行目）。Cobaltite はそのバイトを送られるとおりに読みます（`decode_sent`）。
   - 拒否のまま：空白が送られるかどうか分からないテキスト。SQLLIB が自分で保持する、ホスト変数の記述子名（10.2、10-12）などです。
-  - ホスト変数の動的 SQL 文のテキストは todo.md の未解決のケースでした。これはこの規則に届きません。コードごとに読まれ（`decode_coded`）、後に空白があってもなくても、第 2 バイトのない第 1 バイトをすべて拒否するためです。マニュアルはホスト文字列を空白で埋めることと、その中の null が文の一部になること（12.2、9-5。8.0.3 と Precompilers 1.8 も同じ）しか述べておらず、SQLLIB が空白を取り除くかどうかは書いていません。
+  - ホスト変数の動的 SQL 文のテキストは未解決のケースでした。これはこの規則に届きません。コードごとに読まれ（`decode_coded`）、後に空白があってもなくても、第 2 バイトのない第 1 バイトをすべて拒否するためです。マニュアルはホスト文字列を空白で埋めることと、その中の null が文の一部になること（12.2、9-5。8.0.3 と Precompilers 1.8 も同じ）しか述べておらず、SQLLIB が空白を取り除くかどうかは書いていません。
   - テスト：`blanks_go_before_the_characters_are_read_14_25`、`a_first_byte_before_blanks_not_known_to_go_10_12`（インタプリタと Java）、`a_first_byte_without_its_second_t0335`（sql/nls.rs）。
 - 測っていないもの：JA16EUC は拒否のままです（GUID-344E34CA）。PL/SQL インタプリタは U+FFFD を含むテキストをすべて拒否するため（sql/interpreted.rs）、`sjislead` はデータベースとだけ実行します。
 - テスト：`a_first_byte_without_its_second_t0335`（sql/nls.rs）、tests/oracle の `sjisend`（`sjisend.interpreter` 付き）、`sjislead`、`sjiscut`。

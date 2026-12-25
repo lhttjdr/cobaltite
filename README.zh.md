@@ -253,7 +253,7 @@ vim.lsp.enable("cobaltite")
 
 - 解释器在没有真实中间件的情况下执行 `EXEC CICS`、IMS 的 DL/I、通信模块和 `EXEC SQL`。中间件本应返回的内容来自输入描述；SQL 也可以交给 Oracle 数据库，过程 SQL（Oracle 的 PL/SQL，以后还有 Db2 的 SQL PL 和 T-SQL）也可以交给 Cobaltite 对应语言的解释器：它代替数据库中执行该语言的引擎，并以真实的数据库核对。
 - 实线箭头表示调用或使用，虚线箭头通向外部数据库。
-- 灰色虚线框是 [todo.md](docs/todo.md) 中已计划、尚未实现的模块：供 IDE 使用的调试器（DAP）、IMS TM、IBM MQ、日立的 OpenTP1、SQL PL 和 T-SQL 的解释器，以及 Db2 和经 ODBC 连接的其他数据库。
+- 灰色虚线框是已计划、尚未实现的模块：供 IDE 使用的调试器（DAP）、IMS TM、IBM MQ、日立的 OpenTP1、SQL PL 和 T-SQL 的解释器，以及 Db2 和经 ODBC 连接的其他数据库。
 
 
 ## Crate

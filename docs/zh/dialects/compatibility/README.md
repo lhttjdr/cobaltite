@@ -131,7 +131,7 @@ IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语�
 - 有出处的例外是级别有意不报告的句子，其 `known:` 行注明了页面：
   - `flagged (sourced)`：该级别的其他页面、规则、示例或变更列表有其图中缺少的语法（同一版本的托管 COBOL 参考、Cumulative Changes 12.0、`CALL` 的一般规则 HRLHLHPDF804）；
   - `flagged (elsewhere)`：由分析报告（用 `::` 限定、指针解引用），或程序不写一个会被报告的句子就无法写出它（cd-name，因为通信节被拒绝）。
-- 缺口（未完成项见 [todo.md](../../../todo.md)）是级别接受、但其版本的任何页面都没有的语法：
+- 缺口（未完成，见 T0489 和 T0490）是级别接受、但其版本的任何页面都没有的语法：
   - 只有 12.0 或 9.0 的 JVM COBOL 参考画出的托管语法（`PERFORM … UNTIL EXIT`、`PERFORM USING`），在之前的级别；
   - 7.0 的 `INSPECT … BEFORE x OR y`，在级别 19 和 20；
   - 只有 3.0 和 4.0 画出（在 ANS85 的框中）的不带 `TO` 的 `ADD`，在级别 20 及以后；
@@ -326,7 +326,7 @@ Micro Focus 的预编译器 OpenESQL 用 `sql = "openesql"`（`--sql openesql`�
 
 #### Micro Focus 的 COBSQL
 
-`PREPROCESS(cobsql)`（简写 `P(cobsql)`）现在会被读取，其选项也会被检查；带它的程序按 Pro\*COBOL 程序执行，下面列为拒绝的除外。有了它，Micro Focus 编译器在编译时自己运行 Pro\*COBOL，所以 Oracle 的程序可以在 `$SET` 行里带上预编译器。把这样的程序按 `sql = "oracle"` 运行所需的大部分内容手册都有说明，但还有几点没有说。剩下的工作见 [todo.md](../../../todo.md)，搜索记录和未说明的几点见 [evidence.md](../../evidence/sql.md#mf-cobsql)。
+`PREPROCESS(cobsql)`（简写 `P(cobsql)`）现在会被读取，其选项也会被检查；带它的程序按 Pro\*COBOL 程序执行，下面列为拒绝的除外。有了它，Micro Focus 编译器在编译时自己运行 Pro\*COBOL，所以 Oracle 的程序可以在 `$SET` 行里带上预编译器。把这样的程序按 `sql = "oracle"` 运行所需的大部分内容手册都有说明，但还有几点没有说。搜索记录和未说明的几点见 [evidence.md](../../evidence/sql.md#mf-cobsql)。
 
 已完成的部分（测试在 `crates/cobaltite-rules/tests/cobsql.rs` 和 `crates/cobaltite-interp/tests/cobsql.rs`）：
 
@@ -636,7 +636,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 
 ## 翻译为 Java
 
-`cobaltite java` 为每个程序生成一个类，适用于 Java 17 或更高版本，并拒绝含有任何不支持内容的程序。它遵循 `--dialect IBM` 的规则，以及 `--dialect GC`、`--dialect ISO:1985` 和 `--dialect MF` 的几乎全部规则。对 Micro Focus 来说，这些规则还包括：没有 `VALUE` 的数据为空格、40 位的算术、它对数字的 `DISPLAY`，以及保留数字最后几个字节（连同符号）的 `COMP-5` 和 `COMP-X`（也包括 `BINARY(n)` 和 `COMP-5(n)`），还有它的文件：带头部的长度不同的记录，以及 `LINE SEQUENTIAL`。层级 78 的常量、`TYPEDEF`、`FDCLEAR`、`DECLARE`、带参数的节和指针也会被翻译；节的 `BY REFERENCE` 参数就是实参的存储，节按名称使用该实参或两次得到同一个记录时也是如此。递归程序也会被翻译。Micro Focus 的 `COMP-1` 和 `COMP-2` 在 `cobaltite run` 执行它们的范围内被翻译：传送、带指数显示以及在组项中使用；用它们计算和比较则两者默认都拒绝（点 `UAR001`）；用 `--unspecified UAR001=unguaranteed` 时两者都在 40 位寄存器中计算，并把浮点接收项舍入到最近的数（`crates/cobaltite-java/tests/micro_focus.rs` 的 `floating_items_unguaranteed_uar001_hrlhlpdf603s005`）。尚未做到：`java` 不为该点给出警告，因为它在一次调用中翻译所有源文件，而该调用不返回下降时接受的点（`UDI007` 也一样）；`run` 和 `compile` 会给出。有指令 `NCHAR` 时，NCHAR 类数据项（`PIC N`、`USAGE NCHAR` 或 `JAPANESE`）被拒绝，因为 Java 运行时没有 DBCS 数据项；`cobaltite run` 执行它们（HRLHLHEDBC0O、HRLHLHEDBC0Y）。没有该指令时，作为整体使用的组项中 `USAGE NCHAR` 或 `JAPANESE` 的数据项就是该组项的字节，因为 `cobaltite run` 拒绝对它们的其他一切使用。需要其他规则的程序会被拒绝，并给出规则名称，例如 `run.arithmetic = "limited-31"`：参见 [todo.md](../../../todo.md#translating-to-java)。
+`cobaltite java` 为每个程序生成一个类，适用于 Java 17 或更高版本，并拒绝含有任何不支持内容的程序。它遵循 `--dialect IBM` 的规则，以及 `--dialect GC`、`--dialect ISO:1985` 和 `--dialect MF` 的几乎全部规则。对 Micro Focus 来说，这些规则还包括：没有 `VALUE` 的数据为空格、40 位的算术、它对数字的 `DISPLAY`，以及保留数字最后几个字节（连同符号）的 `COMP-5` 和 `COMP-X`（也包括 `BINARY(n)` 和 `COMP-5(n)`），还有它的文件：带头部的长度不同的记录，以及 `LINE SEQUENTIAL`。层级 78 的常量、`TYPEDEF`、`FDCLEAR`、`DECLARE`、带参数的节和指针也会被翻译；节的 `BY REFERENCE` 参数就是实参的存储，节按名称使用该实参或两次得到同一个记录时也是如此。递归程序也会被翻译。Micro Focus 的 `COMP-1` 和 `COMP-2` 在 `cobaltite run` 执行它们的范围内被翻译：传送、带指数显示以及在组项中使用；用它们计算和比较则两者默认都拒绝（点 `UAR001`）；用 `--unspecified UAR001=unguaranteed` 时两者都在 40 位寄存器中计算，并把浮点接收项舍入到最近的数（`crates/cobaltite-java/tests/micro_focus.rs` 的 `floating_items_unguaranteed_uar001_hrlhlpdf603s005`）。尚未做到：`java` 不为该点给出警告，因为它在一次调用中翻译所有源文件，而该调用不返回下降时接受的点（`UDI007` 也一样）；`run` 和 `compile` 会给出。有指令 `NCHAR` 时，NCHAR 类数据项（`PIC N`、`USAGE NCHAR` 或 `JAPANESE`）被拒绝，因为 Java 运行时没有 DBCS 数据项；`cobaltite run` 执行它们（HRLHLHEDBC0O、HRLHLHEDBC0Y）。没有该指令时，作为整体使用的组项中 `USAGE NCHAR` 或 `JAPANESE` 的数据项就是该组项的字节，因为 `cobaltite run` 拒绝对它们的其他一切使用。需要其他规则的程序会被拒绝，并给出规则名称，例如 `run.arithmetic = "limited-31"`。COBOL 85 测试套件中 `GC`、`IBM` 和 `ISO:1985` 的 403、392 和 403 个程序里，分别有 383、380 和 382 个能翻译，每个的报告都与 `cobaltite run` 的相同（`tests/nist.rs` 的 `COBALTITE_NIST_JAVA=1`）。
 
 一起翻译的文件可以有不同的方言、规则和编码（项目的 `[[override]]`），与 `cobaltite run` 相同（T0372，[做法](../../translation/java.md#程序和调用)）：
 

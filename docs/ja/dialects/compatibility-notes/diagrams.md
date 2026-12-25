@@ -133,7 +133,7 @@ Enterprise Developer 11.0 の構文図（544。第五陣で見つかった JVM C
 - 単独の `END-READ` と `END-REWRITE` は `FLAG"ANS74"` が報告する。3.0 と 4.0 がこれを `ANS85` の枠で囲むためで（lrpdfb06〜b10、lrpdfc03）、HRLHLHPDFB06IMG〜B10IMG と HRLHLHPDFC02IMG は枠なしで描く。
 - キーを右に書いた `SEARCH ALL` の `WHEN`（`値 = キー`）は `OSVS` の枠なので（HRLHLHPDFC06IMG）、`FLAG` が報告するようになった。文法は `WHEN` の後に任意の条件を取るため、キーは `OCCURS` の `KEY` 指定から知る。
 - `SET`（HRLHLHPDFC03）では、`OF` のない `SIZE` と `CONTENT` を構文解析するようになり、一つの書き方だけが持つ語にその書き方のアイコンを付けた（`FLAG` 用）：`ADDRESS OF`、`NULL`、`NULLS` は VSC2（書き方 3）、`ENTRY` は MF（書き方 8）、モニターの値は MF、`=`、`SIZE`、`CONTENT`、定数、算術式は NET JVM（書き方 18〜21）、`ON`、`OFF`、`TRUE` は ANS85。
-- 名前の用途でしか区別できない `SET` の書き方は、`FLAG` がデータ部の用途で区別する：ポインターは `TO` なら書き方 3（VSC2）、`UP` か `DOWN` なら書き方 5（ISO2002 MF）、手続きポインターは書き方 8（MF）、オブジェクト参照は書き方 9（ISO2002 MF）、イベント、モニター、ミューテックス、セマフォのポインターは書き方 10〜17（MF）、条件値は書き方 20（NET JVM）。名前一つで、その名前がデータ項目でありファイルでない `START` は書き方 3、スレッドの `START`（MF、HRLHLHPDFC45IMG）。書き方 21（.NET のデータ項目）は、どの用途でも書き方 6 と区別できない（todo.md）。同じ構文をアイコンなしで描くページ（JVM COBOL リファレンスの GUID-EB68BB01、一意名の HRLHLHCLAN35IMG と HRLHLHCLAN36IMG）には既知の行があり、FLAG は HRLHLHPDFC03 の枠に従う。
+- 名前の用途でしか区別できない `SET` の書き方は、`FLAG` がデータ部の用途で区別する：ポインターは `TO` なら書き方 3（VSC2）、`UP` か `DOWN` なら書き方 5（ISO2002 MF）、手続きポインターは書き方 8（MF）、オブジェクト参照は書き方 9（ISO2002 MF）、イベント、モニター、ミューテックス、セマフォのポインターは書き方 10〜17（MF）、条件値は書き方 20（NET JVM）。名前一つで、その名前がデータ項目でありファイルでない `START` は書き方 3、スレッドの `START`（MF、HRLHLHPDFC45IMG）。書き方 21（.NET のデータ項目）は、どの用途でも書き方 6 と区別できないので、区別しない（ここでは .NET のコードを作らない）。同じ構文をアイコンなしで描くページ（JVM COBOL リファレンスの GUID-EB68BB01、一意名の HRLHLHCLAN35IMG と HRLHLHCLAN36IMG）には既知の行があり、FLAG は HRLHLHPDFC03 の枠に従う。
 - `STOP RUN` の `GIVING` と `RETURNING`（書き方 2、MF の枠、HRLHLHPDFC20IMG）と `STOP ITERATOR`（NET JVM、GUID-BA83AAC3）を `FLAG` が報告するようになった。
 - `STRING` で `DELIMITED` のない組は製品 2.3 より前では受け付けない（同じレベル 18 の 2.2 Update 2 も受け付けない）。2.1 から 4.0 の lrpdfc21 はどの組にも `DELIMITED` を描くが、2.3 から 4.0 の JVM COBOL リファレンスはこれを省略可能に描き（GUID-F9CE37EA、ED23 のページ GUID-0BD5F787 が参照）、レベルはどちらかのページにある構文を受け付けるからである。5.0 以降の HRLHLHPDFC07 は、それのない最後の組を ANS85 ISO2002 MF の枠で囲む。
 - `SORT` の `DUPLICATES` の後の `IN` と `ORDER` はそれぞれ省略できる（HRLHLHPDFC15IMG、HRLHLHPDFC16IMG。以前は一つの角括弧だった）。
@@ -411,7 +411,7 @@ Enterprise Developer 9.0 にあり 10.0 で消えたもの：`PERFORM VARYING AU
 - 6.0 の `PIC U`（51 ページ）。`USAGE UTF-8` の項はサポートしないので、どのレベルでも拒否します。
 - 9.0 の ENTCOBOL 方言の利用者定義関数（37 ページ）。`FUNCTION-ID` は 3.0 から描かれています（HRLHLHPDFX08）。
 - 9.0 の Java 静的メソッドの呼び出しも同じで、定数の `CALL` です。
-- 9.0 の定数 `__unix`、`__windows`、`__dotnet`、`__jvm`、`__native` も同じで、`$IF` の中の名前です（前処理がまだ定義しないことは todo.md にあります）。
+- 9.0 の定数 `__unix`、`__windows`、`__dotnet`、`__jvm`、`__native` も同じで、`$IF` の中の名前です（前処理は 9.0 から、規則のプラットフォームのもの `__unix` か `__windows` と、コードのもの `__native` か `__jvm` を定義します。`__dotnet` は定義しません）。
 
 組み込み関数も同じ変更一覧に従います：
 
@@ -643,12 +643,22 @@ ACUCOBOL-GT 8.1.3 リファレンスマニュアル（`reference/acucobol/acucob
 版：形式はマニュアルの一つの版から書き写したもので、方言 `ACU` にはバージョンがないので、バージョンごとの報告はありません。9.2.5、10.0、10.0.1、10.2 のリファレンスマニュアルも `reference/acucobol/` にあります（T0435 から）が、これらの形式とはまだ照合していません（T0439）。それまでは、下のリリースノートにより各行が 8.1.3 から 10.2 を表します：
 
 - extend 9.0 から 10.2 のリリースノートはその形式をどれも変えないので、各行は 8.1.3 から 10.2 のものです。
-- リリースノートは、マニュアルに形式のない構文を加えます：`DISPLAY ... UPON ENVIRONMENT-VALUE`（9.0、ECN-3984）、`FUNCTION` の代わりの `$`（10.2、ECN-4489）、関数 `TRIM`、`COUNT-LEADING`、`COUNT-TRAILING`（10.2、ECN-4490）。文法の `ACU` には前のものはありますが、後のものはまだありません（todo.md）。
+- リリースノートは、マニュアルに形式のない構文を加えます：`DISPLAY ... UPON ENVIRONMENT-VALUE`（9.0、ECN-3984）、`FUNCTION` の代わりの `$`（10.2、ECN-4489）、関数 `TRIM`、`COUNT-LEADING`、`COUNT-TRAILING`（10.2、ECN-4490）。文法の `ACU` には前のものはありますが、後のものはまだありません（T0019）。
 - 11.0 のリリースノートはここになく、その付録 F だけです。
 
 ### spec が受け付けるもの
 
-210 の spec はすべて通ります。4250 の文のうち 2777 が受け付けられ（65.3%）、残りの 1473 はそれぞれ `known:` の行で、文法に足りないものとそのページを書いています。その大部分はグラフィカルな文と句です（`MODIFY`、`INQUIRE`、`DESTROY`、`CREATE`、`DISPLAY` と `ACCEPT` のウィンドウとコントロール、画面節のコントロール、`USAGE HANDLE OF`）。小さい不足は todo.md にあります。
+210 の spec はすべて通ります。4250 の文のうち 2777 が受け付けられ（65.3%）、残りの 1473 はそれぞれ `known:` の行で、文法に足りないものとそのページを書いています。その大部分はグラフィカルな文と句です（`MODIFY`、`INQUIRE`、`DESTROY`、`CREATE`、`DISPLAY` と `ACCEPT` のウィンドウとコントロール、画面節のコントロール、`USAGE HANDLE OF`）。小さい不足は次のとおりです（T0019）：
+
+- `RECORD-POSITION OF`（5-19 ページ）と `IS SPECIAL-NAMES`（5-45 ページ）。
+- 画面記述項の `PROCEDURE` 句と `POSITION`（5-115、5-117 ページ）。
+- `ACCEPT` の `DEFAULT`、`SAME`、`NUMERIC-FILL`、`CONTROL KEY`、`ALLOWING MESSAGES`、`UNTIL`、`FROM CONFIGURATION`、`FREE`（6-32 ページ、6-64 から 6-71 ページ）。
+- `ADVANCING` のない `NO`、`JUSTIFIED` のない `OUTPUT LEFT`、`UP` のない `SCROLL`（6-44、6-45、6-51 ページ）。
+- `ADD TABLE` と `SUBTRACT TABLE`（6-105、6-361 ページ）、`CALL` の HP COBOL のパラメーター（6-110 ページ）、`CLOSE WINDOW`（6-121 ページ）。
+- `READ` と `WAIT` の句を任意の順に書くこと（6-300、6-382 ページ）。
+- `FUNCTION` の代わりの `$`（10.2 の ECN-4489）。構文図はありません。
+
+二つの文は、ある語がデータ名と見なされるためだけに通ります：`SET H1 TO HANDLE OF PB1` と `SUBTRACT TABLE E1 FROM E2`。文法にこれらの規則ができたら、もう一度確かめます。
 
 二つの図は規則と食い違い、spec は規則に従います：
 
