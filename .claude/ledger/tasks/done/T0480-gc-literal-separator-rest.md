@@ -5,15 +5,15 @@ owner: grammar-engineer
 priority: medium
 size: M
 estimate_h: 1.5
-actual_min: 62
+actual_min: 73
 progress: 100
-state: review
+state: merged
 worktree: ../koopa-rs-t0480-gc-literal-separator-rest
 branch: t0480-gc-literal-separator-rest
 depends: T0462
-updated: 2026-12-25 11:59
-commits: [67ad7ad4e, 4222994cc]
-claims: crates/cobaltite-grammars/kg, crates/cobaltite-parser, crates/cobaltite-core/src/sources/separation.rs, crates/cobaltite-ir/src/operands.rs, crates/cobaltite-interp/tests/programs.rs, apps/cobaltite-cli/tests/golden.rs, docs/todo.md, compatibility-notes en/zh/ja
+updated: 2026-12-25 12:15
+commits: [67ad7ad4e, 4222994cc, be3b04cf9]
+claims: crates/cobaltite-grammars/kg, crates/cobaltite-parser, crates/cobaltite-core/src/sources/separation.rs, crates/cobaltite-ir/src/operands.rs, crates/cobaltite-interp/tests/programs.rs, apps/cobaltite-cli/tests/golden.rs, docs/todo.md, compatibility-notes en/zh/ja, crates/cobaltite-java/tests/gnucobol.rs, crates/cobaltite-cobol/tests/golden*, crates/cobaltite-core/tests/golden.rs, tools/golden, tools/golden-parser, crates/cobaltite-cobol/src/sources/replacing.rs
 ---
 
 ## Brief
@@ -30,6 +30,7 @@ Done: tests naming the page or the cobc measurement, golden full if grammar chan
 - 2026-12-25 10:47 → 11:07 grammar-engineer (20 min)
 - 2026-12-25 11:10 → 11:36 grammar-engineer (26 min)
 - 2026-12-25 11:43 → 11:59 grammar-engineer (16 min)
+- 2026-12-25 12:04 → 12:15 grammar-engineer (11 min)
 
 ## Log
 - 2026-12-25 10:47 grammar-engineer: started; reading T0462 result and code.
@@ -40,6 +41,7 @@ Done: tests naming the page or the cobc measurement, golden full if grammar chan
 - 2026-12-25 11:25 grammar-engineer: box up; check --workspace --tests clean (0 warnings). First test run: every grammar load failed (%except after a lookahead in figurativeConstant is no grammar syntax); fixed as %except(GC) ((%at ...) literal); cobaltite-grammars 30/30. Rerunning core/parser/semantics/interp.
 - 2026-12-25 11:36 grammar-engineer: second run: cobaltite-core tests/golden (Java tokens) differed for quotes.txt ("abc"- next, "abc"-<tab>z) and fullwidth.txt (WORD-WITH-DASHES- -LEAD), the intended deviations: added tools/golden/expected/{quotes,fullwidth}.{basic,bash}.corrected, preferred by the test. parser dialects micro_focus_has_these_with_the_words_of_ibm: MF OSVS "IF A (= 'X' OR > 'Y')" reported: added spaceBeforeRelation (spaced | afterLeftParenthesis | GC), ISO 8.3.2 rule 9, HRLHLHPDF60Q; docs en/zh/ja. Final: check --workspace --tests 0 warnings; core+grammars+parser 29/29 targets ok; semantics+interp+rules manual_pages 63/63 ok; COBALTITE_GOLDEN=full golden 3/3 (cobol85, cobol85_preprocessing, koopa_samples) unchanged. Commit 67ad7ad4e. Progress 100%.
 - 2026-12-25 11:59 grammar-engineer: review items done in 4222994cc: (1) interp test HIGH-VALUE taken + ZEROES refused (cobc measured ZEROES refused; H(2:1)=HIGH-VALUE comparison behaves oddly in Windows cobc, so the test shows H(1:1) only); (2) Java cross-check gnucobol.rs a_minus_sign_with_a_space_after_it_and_zero_in_a_concatenation ('A'- 'B', C- 2, C- at line end, C=5, HIGH-VALUE; ZERO refusal at translation); (3) wording: found GC gap C- at line end + 2 next line (cobc subtracts): tokenizer now splits trailing hyphens before space or line end, matches_word rejoins continued words (new test a_word_continued_after_a_hyphen_is_one_word); Note 23 en/zh/ja exact. Golden: +1 token per line-end word hyphen in NC205A, SG204A, SM101A(pp), koopa test.CBL (corrected rows), cobaltite-cobol continuation_*_all (3 files). Tests: check 0 warnings; core/grammars/parser/interp programs/java gnucobol 31/31 targets; semantics/interp/cobol/lint/stage/kg/lsp/rules 108/108 (cobol after fix); golden full 3/3.
+- 2026-12-25 12:15 grammar-engineer: re-review bug fixed in be3b04cf9: word_goes_on/rest_of_word (parser preprocessing/replacing.rs) and Replacing::word_goes_on (cobaltite-cobol src/sources/replacing.rs, claim added; unclaimed by running tasks: the copy of an unmatched word had the same defect, ==INUED== replaced the second part) step over skipped tokens after a hyphen. New test issues.rs a_word_continued_after_its_hyphen_is_one_text_word_for_replacing (COPY REPLACING whole/part/LEADING/TRAILING + REPLACE, fixed form, MF). Claims + crates/cobaltite-java/tests/gnucobol.rs and the golden paths already edited. Tests: check --workspace --tests 0 warnings; parser+core+cobol 29/29 targets; interp+semantics 62/62; golden full 3/3.
 
 - 2026-12-25 pm: created from T0462 report.
 
@@ -53,3 +55,7 @@ Done: tests naming the page or the cobc measurement, golden full if grammar chan
 - 2026-12-25 11:37 pm: 67ad7ad4e verified; review dispatched. E(C+1) Java cross-check follow-up -> T0461 note.
 - 2026-12-25 11:43 pm: review (a1446845c8fdfb838) passed; 3 small items sent back (HIGH-VALUE/ZEROES tests, Java cross-check now T0479 merged, Note 23 wording).
 - 2026-12-25 12:01 pm: 4222994cc (review items + trailing hyphen separator in shared tokenizer, golden corrections) re-review sent.
+- 2026-12-25 12:04 pm: re-review (a1446845c8fdfb838) must-fix: replacing.rs word_goes_on/rest_of_word break on continued words after the tokenizer change; sent back.
+- 2026-12-25 12:16 pm: be3b04cf9 verified; re-review sent.
+- 2026-12-25 12:16 pm: re-review passed; ready-to-merge (batch 256).
+- 2026-12-25 12:26 pm: merged in batch 256 (main f0f88393e).

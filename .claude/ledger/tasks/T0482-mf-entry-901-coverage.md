@@ -7,9 +7,9 @@ size: S
 estimate_h: 0.75
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0482-mf-entry-901
+branch: t0482-mf-entry-901
 depends: T0480, T0393
 claims: crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF901IMG.ebnf, crates/cobaltite-parser/tests/diagrams.rs (MF_COVERAGE, MF_STRICT), docs/todo.md, docs/{,zh/,ja/}dialects/compatibility/README.md, generated syntax-diagrams pages
 ---
@@ -21,6 +21,7 @@ From T0393 (tasks/T0393-mf-ja-30-50-diagram-claims.md, Result/Notes): Visual COB
 Also (T0393 review): the evidence bullet and the B06-B10 `#` lines name only VC 4.0 B03; reference/visual-cobol-3.0-ja/HRLHLHPDFB03.html is also a READ page with lrpdfb06-10 — mention it.
 
 ## Time
+- 2026-12-25 12:27 → (open) grammar-engineer
 
 ## Log
 
@@ -29,3 +30,4 @@ Also (T0393 review): the evidence bullet and the B06-B10 `#` lines name only VC 
 ## Result
 
 ## Notes for others
+- 2026-12-25 12:27 pm: dispatched (deps merged in batch 256, main f0f88393e).

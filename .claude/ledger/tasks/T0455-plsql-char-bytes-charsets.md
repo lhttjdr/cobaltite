@@ -7,7 +7,7 @@ size: M
 estimate_h: 2
 actual_min: 35
 progress: 100
-state: review
+state: running
 commits: 3e1a1fd8a 646b30a14
 updated: 2026-12-25 11:56
 worktree: ../koopa-rs-t0455-plsql-char-bytes
@@ -23,6 +23,7 @@ From docs/todo.md (item group 4 in tasks/T0451-todo-cleanup.md Result). Pro*COBO
 ## Time
 
 - 2026-12-25 11:18 → 11:53 (35 min) procobol-engineer
+- 2026-12-25 12:08 → (open) procobol-engineer
 
 ## Log
 
@@ -31,6 +32,8 @@ From docs/todo.md (item group 4 in tasks/T0451-todo-cleanup.md Result). Pro*COBO
 - 2026-12-25 11:40 procobol-engineer: code done. Counted in the set: CHAR/VARCHAR2 sizes + padding (also fixed n CHAR semantics, which counted bytes), 32,767 cap, LENGTHB, SUBSTRB (whole chars), ASCII, NLSSORT, CAST_TO_RAW, comparisons, assoc-array key order/size, DBMS_OUTPUT buffer, NLS_CHARSET_ID CHAR_CS/NCHAR_CS. Refused (not-yet, measured only in AL32UTF8): INSTRB/COMPOSE/DECOMPOSE/INITCAP/NLS_INITCAP/LPAD/RPAD of non-ASCII, case changes, CHR>127, SUBSTRB cut, CAST_TO_VARCHAR2 non-ASCII, DBMS_LOB.READ non-ASCII to text, CHAR(n CHAR) padded past 32767; chars the set lacks (block, binds, where counted); unknown db sets. CHARF same-set refusal lifted. progress 70 (code+tests written; EC2 + Oracle left).
 - 2026-12-25 11:48 procobol-engineer: EC2: check --workspace --tests 0 warnings; plsql all 6 binaries green (cases 1/1 incl. new text/nls cases); description --lib 44/44 (3 new: cases_in_ja16sjis, the_database_character_sets_of_the_interpreter_t0455, a_database_in_ja16sjis_counts_the_bytes_of_its_set_t0455); interp --test sql charf 4/4; parser --test plsql 32/32; rules manual_pages 3/3. Committed 3e1a1fd8a. Oracle run (oracle-test.sh + JA16SJIS) started. progress 85.
 - 2026-12-25 11:51 procobol-engineer: tools/oracle-test.sh with JA16SJIS (task slot): description-oracle 55/55 (cases_of_plsql_in_ja16sjis_by_oracle: all 13 Oracle-run cases match Oracle Free in JA16SJIS and the interpreter beside it; cases_of_plsql_by_oracle with the new AL32UTF8 text/nls cases), mq 13/13, cli oracle 18/18, oracle_sjis 8/8 (T0391 test now: interpreter runs, KANA [X'8341'  ] 3), no Skipped. Then: CREATE refusal names "the statement" + unit test; check 0 warnings, plsql green, description --lib 44/44. Commit 646b30a14. target/tmp removed; ec2.md line removed (box left to PM).
+- 2026-12-25 12:08 procobol-engineer: review fixes started (docs 507, host-table refusal test, JA16SJIS bind size measurement).
+- 2026-12-25 12:20 procobol-engineer: docs unspecified-behaviour.md:507 rewritten en/zh/ja (counts in the database set; same set runs; links interpreters.md, todo 45 removed); host-table refusal test added in a_database_in_ja16sjis_counts_the_bytes_of_its_set_t0455 (execute_block, Bound::Table with U+00E9, JA16SJIS); interp test comment fixed. Measuring text bind size on Oracle (new ignored test the_size_of_a_text_bind_in_each_character_set_t0455).
 - 2026-12-25 08:22 pm: created from T0451's list of open todo items without a task (user: every todo item needs a task).
 
 ## Result
@@ -56,3 +59,4 @@ commits: 3e1a1fd8a, 646b30a14 (branch t0455-plsql-char-bytes)
 - 2026-12-25 11:50 procobol-engineer: edited outside the literal claim, no other running task claims them: crates/cobaltite-description/src/sql/interpreted.rs (charf_given_unsized, database_charset, tests) and oracle.rs (one new ignored test); apps/cobaltite-cli/tests/oracle_sjis.rs (only the T0391 test; T0471 claims LOB cases there); docs/dialects/compatibility/README.md en/zh/ja (version table rows).
 - 2026-12-25 11:50 procobol-engineer: suspected pre-existing gap, not this task: LPAD/RPAD count characters, while SQL LR 23 says n is the display length (CJK is 2 wide in multibyte sets), also in AL32UTF8. Not measured; in other sets T0455 refuses non-ASCII LPAD/RPAD. Candidate todo item.
 - 2026-12-25 12:01 pm: 646b30a14 verified; review dispatched. todo item 44 to be deleted at merge (merge-tester). LPAD/RPAD display length -> T0497.
+- 2026-12-25 12:07 pm: review must-fix: (1) docs/unspecified-behaviour.md:507 (en/zh/ja) still describes the removed T0391 refusal and todo 45; (2) run.rs:10599 host-table element refusal untested (needs run_block case with BlockBind::Table, JA16SJIS db). Doubt to settle: text bind VARCHAR2(32764) sized for AL32UTF8 (run.rs:11132); measure in JA16SJIS. Fix dispatched.

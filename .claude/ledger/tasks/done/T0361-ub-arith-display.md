@@ -5,16 +5,16 @@ owner: runtime-engineer
 priority: medium
 size: M
 estimate_h: 3.0
-actual_min: 33
+actual_min: 43
 progress: 100
-state: running
+state: merged
 started: 2026-12-25 11:18
-updated: 2026-12-25 11:52
-commits: [9f89275ca]
+updated: 2026-12-25 12:12
+commits: [9f89275ca, 32d5011e6, 15a1a66d3]
 worktree: ../koopa-rs-t0361-ub-arith-display
 branch: t0361-ub-arith-display
 depends: T0359
-claims: crates/cobaltite-rules/unspecified (UAR, UDI rows), interp arithmetic/DISPLAY refusal sites, Java counterparts, docs unspecified-behaviour + inventory
+claims: crates/cobaltite-rules/unspecified (UAR, UDI rows), interp arithmetic/DISPLAY refusal sites, Java counterparts, docs unspecified-behaviour + inventory, docs/dialects/compatibility/screens.md
 ---
 
 ## Brief
@@ -27,6 +27,8 @@ Every entry: test naming the manual pages searched; Rust/Java/native equal; docs
 
 ## Time
 - 2026-12-25 11:18 → 11:51 runtime-engineer (33 min)
+- 2026-12-25 12:01 → 12:09 runtime-engineer (8 min)
+- 2026-12-25 12:10 → 12:12 runtime-engineer (2 min)
 
 ## Log
 
@@ -35,6 +37,8 @@ Every entry: test naming the manual pages searched; Rust/Java/native equal; docs
 - 2026-12-25 11:45 runtime-engineer: coded: registry UAR002-004,006,007,012 (arithmetic.toml), UDI001,003-005,009-040,059 (directives.toml), retired UAR005,008, UDI041-052,060; options.rs places ask decide() (helpers unsettled/unsettled_why; for-file path now also reports Unsettled), ir UAR places + UDI038 in calls.rs (syntax::refused_point), UDI001 in description given.rs with program policy (interp + native callers); UDI006 now asked (NOT_YET_ASKED shrinks). Tests: interp micro_focus_defaults (34 directive cases x5 levels), micro_focus (UAR 6 cases x4 levels, UDI038), micro_focus_dbcs (UDI006), options (UDI009, UDI059), ebcdic (UDI001), cli unspecified (check JSON UDI031/UDI009). Docs en/zh/ja + inventory. First EC2 run: interp UDI038 case needed RTNCODE-SIZE; rules unspecified needed UDI010-013 entries (fixed). Deferred: UDI002 (grammars strict mode, no policy; outside claims), UDI053-058 (runtime configuration read without policy), UAR009-011 (run-time undefined results shared with Java/native texts). progress 70 (basis: 49 of 60 real places moved; tests+docs written, not yet green).
 - 2026-12-25 11:49 runtime-engineer: committed 9f89275ca. EC2 green: rules lib 79, mf_directives 4, manual_pages 3, unspecified 19; interp ebcdic 18, micro_focus 181 (4 ignored), micro_focus_dbcs 56, micro_focus_defaults 6, options 38, sql 158; semantics options, ir lib passed; cli unspecified 10; java unspecified 2, micro_focus 67, programs 34; workspace check --tests 0 warnings.
 - 2026-12-25 11:51 runtime-engineer: UDI053-058 left open: cobaltite-runtime configuration.rs has 11 Taken::Default tuners (not only the inventory's 5), all parsed without a policy; moving them means passing the policy into configuration parsing (runtime and native), and Java reads no COBCONFIG. UAR009-011 left open: the run-time Fault::Undefined texts are shared by Rust, Java and native and need a policy at run time. Both are follow-up work. progress 82 (basis: 49 of 60 places moved; the 11 left are listed). ec2.md line removed, target/tmp deleted.
+- 2026-12-25 12:09 runtime-engineer: review return (3 must-fix) fixed in 32d5011e6: AUTOCLOSE now a not-yet refusal citing BKUIUIWNSYS004, message pinned in options.rs tests; Java test size_error_without_phrase_with_hexadecimal_floating_point_is_not_yet_in_java (IBM rules with run.size-error-decimal undefined: run gives DONE, Java refuses) for retired UAR008; registry test points_without_values_are_refused_at_every_level (scans the unsettled/unsettled_why/refused_point/UDI001 calls, 44 codes, no values, refused at refuse/measured/unguaranteed), comments fixed. EC2: workspace check --tests 0 warnings; rules lib options 52, unspecified 20; java hexadecimal 12; cli compile compiled_programs_do_what_run_does 1/1 (includes command-line-linkage-ebcdic-mf). Docs: UAR008 bullet names the Java test (en/zh/ja), inventory UDI060 row text.
+- 2026-12-25 12:12 runtime-engineer: PM addition: docs/dialects/compatibility/screens.md (en/zh/ja) now says AUTOCLOSE is refused as not done yet (its page BKUIUIWNSYS004 tells that EXIT PROGRAM ends the window syntax and the screen is shown again); removed it from the list of what no page tells. Commit 15a1a66d3, docs only, no EC2 run.
 
 ## Result
 
@@ -49,3 +53,7 @@ Every entry: test naming the manual pages searched; Rust/Java/native equal; docs
 - 2026-12-25 11:18 pm: dispatched (user "继续"; box up for other tasks).
 - 2026-12-25 11:52 pm: 9f89275ca verified; review dispatched; 11 left places -> T0492-T0494. One-line edit in operands.rs overlaps T0480 claims (merge fix expected).
 - 2026-12-25 12:01 pm: review (a6e2cb7eb51007db1) must-fix 3 (UDI060 text, UAR008 Java test, nonexistent tests in comments) sent back. Inventory gap -> T0496.
+- 2026-12-25 12:10 pm: 32d5011e6 verified (clean). Sent back for screens.md:154 (stale AUTOCLOSE text); re-review after.
+- 2026-12-25 12:11 pm: 15a1a66d3 verified (clean); re-review sent to the original reviewer.
+- 2026-12-25 12:13 pm: re-review (a6e2cb7eb51007db1) passed; ready-to-merge. Nit (AUTOCLOSE message wording) relayed to T0496.
+- 2026-12-25 12:26 pm: merged in batch 256 (main f0f88393e).

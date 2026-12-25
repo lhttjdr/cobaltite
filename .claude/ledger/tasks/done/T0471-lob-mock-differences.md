@@ -7,7 +7,7 @@ size: S
 estimate_h: 1
 actual_min: 39
 progress: 100
-state: ready-to-merge
+state: merged
 started: 2026-12-25 10:47
 updated: 2026-12-25 11:33
 finished: 2026-12-25 11:33
@@ -51,3 +51,4 @@ Commits 953ceaf85, 49b0edafb on t0471-lob-mock-differences. LOAD of amount 0 giv
 - 2026-12-25 11:04 pm: 953ceaf85 committed uncompiled (branch only; must be green before review). Waiting for box. COPY amount 0 -> T0481.
 - 2026-12-25 11:34 pm: 49b0edafb verified; review dispatched.
 - 2026-12-25 11:37 pm: review (a1dae32bd9b93aac9) passed; ready-to-merge. Unmeasured orders relayed to T0481.
+- 2026-12-25 12:26 pm: merged in batch 256 (main f0f88393e).

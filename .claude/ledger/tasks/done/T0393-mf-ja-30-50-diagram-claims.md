@@ -7,7 +7,7 @@ size: S
 estimate_h: 1.5
 actual_min: 15
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0393-mf-diagrams-claims
 branch: t0393-mf-diagrams-claims
 depends: T0386 merged; after T0392 (same files)
@@ -40,3 +40,4 @@ Commit 6e72f3712 on t0393-mf-diagrams-claims. All 36 rows of 3.0-5.0 in mf-ja-ed
 - 2026-12-25 11:18 pm: dispatched (user "继续"; box up for other tasks).
 - 2026-12-25 11:38 pm: 6e72f3712 verified; review dispatched. ENTRY 901 follow-up -> T0482.
 - 2026-12-25 11:40 pm: review (a7498531e18e9385e) passed; ready-to-merge.
+- 2026-12-25 12:26 pm: merged in batch 256 (main f0f88393e).

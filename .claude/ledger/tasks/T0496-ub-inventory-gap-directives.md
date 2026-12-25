@@ -7,9 +7,9 @@ size: M
 estimate_h: 2
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0496-ub-inventory-gap
+branch: t0496-ub-inventory-gap
 depends: T0361
 claims: crates/cobaltite-rules/src/options.rs (those refusals), unspecified/directives.toml, inventory, docs unspecified-behaviour en/zh/ja
 ---
@@ -27,3 +27,5 @@ From the T0361 review (tasks/T0361-ub-arith-display.md): refusals that say no pa
 ## Result
 
 ## Notes for others
+- 2026-12-25 12:13 pm: note from T0361 re-review: reword the AUTOCLOSE refusal (options.rs:2088): per BKUIUIWNSYS004 the screen is shown again when the window system starts again at the next window statement, not at EXIT PROGRAM. Also: check now reports these refusals as Sure errors; confirm that is intended.
+- 2026-12-25 12:27 pm: dispatched (deps merged in batch 256, main f0f88393e).

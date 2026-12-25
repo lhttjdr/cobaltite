@@ -7,9 +7,9 @@ size: S
 estimate_h: 0.75
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0481-lob-copy-zero
+branch: t0481-lob-copy-zero
 depends: T0471
 claims: LOB mock (Rust/Java), apps/cobaltite-cli/tests/oracle.rs LOB cases
 ---
@@ -29,3 +29,4 @@ Also measure (from the T0471 review, tasks/T0471-lob-mock-differences.md): LOAD 
 ## Result
 
 ## Notes for others
+- 2026-12-25 12:27 pm: dispatched (deps merged in batch 256, main f0f88393e).

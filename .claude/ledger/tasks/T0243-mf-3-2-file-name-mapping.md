@@ -5,16 +5,16 @@ owner: runtime-engineer
 priority: high
 size: S
 estimate_h: 0.5
-actual_min: 16
-progress: 50
-state: running
+actual_min: 44
+progress: 100
+state: review
 worktree: ../koopa-rs-t0243-mf32-file-mapping
 branch: t0243-mf32-file-mapping
 depends: [T0240]
 claims: crates/cobaltite-runtime/src/files.rs (MappingVersion), its tests, docs files mapping en/zh/ja
 evidence: [3kranger BB243390044.15145/51 (System Reference Vol 1, Issue 2 Apr 1994, Ch 11 Operation); /59 (Ch 13); BB243390051.15068/7; BB243390049.15066/24; OC 4.1 fhname 2.3]
-commits: [f9d8a5cd8]
-updated: 2026-12-25 11:55
+commits: [f9d8a5cd8, b34e29456]
+updated: 2026-12-25 12:24
 ---
 
 ## Brief
@@ -24,7 +24,7 @@ From T0240: `MappingVersion::of("3.2")` (cobaltite-runtime/src/files.rs) falls b
 ## Time
 - 2026-12-23 02:50 → 02:56 manual-researcher (6 min)
 - 2026-12-25 11:45 → 11:55 manual-researcher (10 min)
-- 2026-12-25 11:55 → (open) runtime-engineer
+- 2026-12-25 11:55 → 12:23 runtime-engineer (28 min)
 
 ## Log
 
@@ -38,8 +38,22 @@ From T0240: `MappingVersion::of("3.2")` (cobaltite-runtime/src/files.rs) falls b
 - 2026-12-25 11:54 manual-researcher: commit f9d8a5cd8 (reference rows, SHA256SUMS, evidence en/zh/ja); Result written; progress 50 (research done = brief step 1 of 2; code part for runtime-engineer)
 
 - 2026-12-25 11:55 runtime-engineer: started code part (files.rs Cobol32, configuration.rs, Java, tests, docs)
+- 2026-12-25 12:05 runtime-engineer: files.rs MappingVersion::Cobol32/Level10, cobol32_path (+paths, located, level10_path); configuration.rs Edition (3.2: $COBDIR/cobconfig; level 10 refused where the two files differ) + Configuration::overridden; edition plumbed through IR Program, native meta, llvm emit, interp/native start
+- 2026-12-25 12:12 runtime-engineer: EC2 check: one E0716 in the unit test (temporaries), fixed; check 0 warnings
+- 2026-12-25 12:15 runtime-engineer: program test showed the IR already strips EXTERNAL names to the part after the last hyphen (HRLHLHPDF209), so the 3.2 hyphen refusal was unreachable; IR now passes the whole word for MF:3.2 and MF:10 only (crates/cobaltite-ir/src/files.rs `assigned`)
+- 2026-12-25 12:18 runtime-engineer: Java: the 3.2 mapping is refused at translation for MF:3.2 / MF:10 files (crates/cobaltite-java/src/files.rs), not ported (time); tests runtime lib 142/142, interp micro_focus_3_2_files 3/3, micro_focus 181/181, dialects/programs/dbcs/values/objects/pcw/described green, java filename_mapping* 3/3, manual_pages 3/3; check 0 warnings
+- 2026-12-25 12:22 runtime-engineer: docs execution.md en/zh/ja (3.2 paragraph, refusals, level 10, Java, cobconfig path), compatibility README 3.2 manual cell en/zh/ja, evidence pointer en/zh/ja, MF-run.toml comment; commit b34e29456; progress 100 (all 9 points + defects of the Result done or refused with page; Java port left open)
 
 ## Result
+
+**Code part done 2026-12-25 (runtime-engineer), commit b34e29456 in t0243-mf32-file-mapping.**
+
+- `MappingVersion::of("3.2")` → `Cobol32` (own procedure `cobol32_path`, files.rs); `MF:10` → `Level10` (3.2 and OC 4.1 both run, refused where they differ, asking for the product); `MF:OC4.1` stays `ObjectCobol`.
+- The 9 points: 1-4, 7 (dd_ found → map, none → status 35), 9 implemented; refused with the page: other platforms (book of UNIX), dd_/DD_ different, `$` with list or `/`, `$file1`/`file1` set, EXTERNAL `$name` set, hyphenated EXTERNAL that nothing maps, empty path for a one-element name, list + COBDATA, dd_-mapped relative path found only in a later COBDATA dir (p. 72 mapping order does not say whether COBDATA applies to it), COBDATA without ':', %NLS%, '&', pipes, setenv value different from the environment (configuration.rs `Configuration::overridden`). Path lists: search for every open mode, first entry when none found (p. 51 creation sentence + V2 p. 72 cover OUTPUT and "a file to be created"); p. 51's "for INPUT or I/O" sentence read as contradicted by its own page.
+- Defects of the list: empty dd_ (already filtered in assigned_path_in, now pinned by test), ':' list, $file1, EXTERNAL hyphen (IR now keeps the whole word for MF:3.2/MF:10), COBDATA '-' names unmapped and no sub-path exception, cobconfig path (`configuration::Edition`, plumbed via IR `configuration_edition`, native meta), MF:10 — all done.
+- Java: not ported; files of MF:3.2 / MF:10 are refused at translation (test `filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51`). Port = follow-up.
+- Tests: runtime `mapping_of_cobol_3_2_bb243390044_15145_51`, `where_the_file_of_cobol_3_2_is_bb243390046_15153_19`, `overridden_by_setenv_bb243390044_15145_51`; interp `micro_focus_3_2_files.rs` (mapped, refused, cobconfig subprocess); java above.
+- Not done / open: Java port of cobol32_path; the refusals are plain refusals, not registered unspecified points (as the other mapping refusals of files.rs); the cobconfig tuner list used for 3.2 is still that of 11.0 (V2 ch 26 has 3.2's own list), and `filename_quote_char` handling applies to 3.2 names too.
 
 Research step done 2026-12-25 (commit f9d8a5cd8 in t0243-mf32-file-mapping: reference rows, SHA256SUMS, search record in docs/evidence en/zh/ja). No product code changed (brief).
 
@@ -72,3 +86,7 @@ Code part: hand to runtime-engineer (files.rs MappingVersion, configuration.rs c
 - 2026-12-25 11:43 pm: priority -> high (user rule 2026-12-25: bugs and valid MF/Pro*COBOL code refused are high).
 - 2026-12-25 11:44 pm: dispatched as high (user rule 11:43).
 - 2026-12-25 11:55 pm: research f9d8a5cd8 verified; code part handed to runtime-engineer in the same worktree. 2.3 mapping check -> T0495 (high).
+- 2026-12-25 12:24 runtime-engineer: for T0495 (2.3 = levels 16-18): `MappingVersion::of` is in crates/cobaltite-runtime/src/files.rs; a new version is a variant + a `procedures` arm (element procedures) or, like Cobol32, a function taken aside in `micro_focus_path_on`. VC 2.3 U2 BKFHFHNAMES009 writes UNIX lists with ';' and creation also on EXTEND, unlike 3.2's ':'. Level-specific IR choice of the EXTERNAL word is in crates/cobaltite-ir/src/files.rs `assigned` (`whole`).
+- 2026-12-25 12:24 runtime-engineer: claims were files.rs only; the change also touched configuration.rs, ir (files.rs, lib.rs, lower.rs), interp/native start, native meta, llvm emit, java files.rs + test, MF-run.toml comment, docs (execution, compatibility README, evidence) — all small and needed by the brief (cobconfig path, Java refusal); no other running task's claims were checked to conflict.
+- 2026-12-25 12:24 runtime-engineer: follow-up candidates: Java port of the 3.2 mapping; 3.2's own cobconfig tuner list (Vol 2 ch 26).
+- 2026-12-25 12:25 pm: b34e29456 verified; review dispatched. Beyond claims: ir files/lib/lower (T0463 claims ir lowering refusals: possible merge conflict, resolved at batch). Follow-ups: Java port -> T0502, 3.2 cobconfig tuner list -> T0503.

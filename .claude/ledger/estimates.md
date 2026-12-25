@@ -473,3 +473,15 @@ Retro: all four came in at 0.26-0.35, again below the lowered sizes of batch 252
 | T0447 | M | 1.5 | 46 | 0.51 | review found UNIX limit on the page; CSTART added in scope |
 
 Retro: factors 0.43-0.51, closer to 1 than batch 253 because review rounds added real work (missing tests, a page note). Median |factor-1| of last 10 ≈ 0.63 (no better). The recurring cause is review finding untested refusals and page notes ("Comments" sections) the author missed. Change: code briefs now say "read the whole page including Comments/Restrictions for platform limits" and the testing self-check stays mandatory. Factor for code tasks stays 0.35-0.45.
+
+### Batch 256 (2026-12-25 12:25, main f0f88393e)
+
+| Task | Size | Est h | Actual min | Factor | Why |
+| --- | --- | --- | --- | --- | --- |
+| T0471 | S | 1 | 39 | 0.65 | 1 review round; unmeasured orders moved to T0481 |
+| T0393 | S | 1.5 | 15 | 0.17 | claims check only, pages already stored |
+| T0483 | S | 1.5 | 18 | 0.20 | research; pages consistent 3.2-12.0 |
+| T0361 | M | 3.0 | 43 | 0.24 | 2 review rounds but small fixes; follow-ups split off (T0492-T0496) |
+| T0480 | M | 1.5 | 73 | 0.81 | shared tokenizer change broke REPLACING; found only at re-review |
+
+Retro: research and claims checks run at ~0.2 of estimate: halve their raw estimates (S research 0.75 h). Code touching shared code (tokenizer) took 0.8: callers must be checked before review (brief rule added 12:04). Median |factor-1| of last 10 ≈ 0.6, still not improving; the spread is by kind, so use per-kind factors: research 0.2, code-only clear page 0.35, shared-code 0.8.
