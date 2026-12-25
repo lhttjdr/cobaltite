@@ -1254,3 +1254,61 @@ Yahoo! JAPAN での検索と結果：
 - www.hitachi.co.jp `Prod/comp/soft1/cobol/pdf/cobol_trends.pdf`：スライドで、日本語の文字層がないので使っていません。
 
 除外：Google、DuckDuckGo、iso.org、webstore.ansi.org の確認と www.ibm.com の 403 は回避していません。権利者でないサイトにある ISO や JIS の本文、HP のマニュアルの写しは使っていません。
+
+<a id="exec-sql-browser-search-t0547"></a>
+
+## マニュアルが定めない EXEC SQL の点、ブラウザで検索（T0547、2026-12-25）
+
+ブラウザ検索は 8 つの点のどれも定めなかった。したがってすべて拒否のままとする：`USQ071`（RAW の型の GET DESCRIPTOR で別の型へ入れること）、DESCRIBE BIND VARIABLES のパラメーターの SQLNAME（`USQ074`）、開いていないカーソルの FETCH のエラー（`USQ077`）、T0539 の OpenESQL のカーソルの 5 つの拒否（[sql.md](sql.md#openesql-cursor-options-t0539)）。下で見つかったページは、[sql.md](sql.md) の記録がすでに引いている内容の繰り返しか、別の文や製品の話である。
+
+検索エンジン（2026-12-25、Playwright MCP、ヘッドレス Chromium）：
+
+- Google：最初の検索で `/sorry/`（HTTP 429）。回避はしていない。
+- DuckDuckGo：`duckduckgo.com` と `html.duckduckgo.com` のどちらも画像のチャレンジ。通していない。
+- Bing：最初の語だけの結果（「Pro」「get」の辞書ページ）。使っていない。
+- Yahoo! JAPAN（Google のインデックスを表示）：使える。英語、日本語、中国語で 49 の検索を、結果ページから同一オリジンの fetch で実行。
+- docs.rocketsoftware.com：検索 API（`/api/khub/clustered-search`）で 17 の検索。トピックの本文は `/api/khub/maps/<map>/topics/<topic>/content` から。
+
+**`USQ071`、RAW の項目を GET DESCRIPTOR で別の型のホスト変数へ入れること**：
+
+- Pro\*C/C++ Programmer's Guide 19、14「ANSI Dynamic SQL」（`docs.oracle.com/en/database/oracle/oracle-database/19/lnpcc/ANSI-dynamic-SQL.html`）、GET DESCRIPTOR の Usage Notes：「For both input and output, you must set the type to be the external type of your host variable」。14.2：「The DESCRIBE execution produces internal types and lengths that differ from your host variable external types and length」。項目の TYPE と別の型のホスト変数の間の変換はない。
+- Pro\*COBOL Precompiler Programmer's Guide 8.1.5、A68023-01、10「ANSI Dynamic SQL」（`docs.oracle.com/cd/F49540_01/DOC/server.815/a68023/sqlansi.htm`）、ANSI 動的 SQL のある最初のリリース：同じ Usage Notes で、それ以上はない。
+- Oracle Database Error Messages 19、SQL-02150 から SQL-02159（`reference/oracle/database-error-messages-19.pdf`、154-7、154-8）：ANSI 動的 GET と SET の SQLLIB のエラー（SQL-02151 真数の項目のホスト変数、SQL-02153 DATA 以外の文字の項目、SQL-02154 MODE=ANSI で有効な TYPE のない DATA、SQL-02156 標識変数の型）。DATA の項目の TYPE がホスト変数と違う場合のエラーはない。
+- 検索（Yahoo! JAPAN）：`"GET DESCRIPTOR" RAW "Pro*C" ANSI dynamic type conversion`、`"GET DESCRIPTOR" RAW host variable conversion Pro*COBOL`、`"ANSI dynamic SQL" "GET DESCRIPTOR" RAW VARCHAR2 conversion`、`site:docs.oracle.com "GET DESCRIPTOR" "external type of your host variable"`、`Pro*COBOL GET DESCRIPTOR RAW 型変換 ホスト変数`、`Pro*C GET DESCRIPTOR RAW 类型 转换 宿主变量`、`Pro*C "SET DESCRIPTOR" TYPE 23 RAW hex`、`site:docs.oracle.com Pro*C ANSI dynamic SQL RAW datatype conversion DATA item`、`SQLLIB ANSI dynamic descriptor RAW to CHAR hexadecimal GET DESCRIPTOR`、`Pro*COBOL GET DESCRIPTOR RAW 十六进制 转换`。
+- 見つかったもの：Pro\*COBOL のガイド 10.1、12.1、12.2、19、21、26（保存済み）、Pro\*C 11.2、12.1、18、19 の ANSI 動的 SQL の章（英語と日本語）、Pro\*C 26 の方法 4（SQLDA、決着済み）、nus.edu.sg と unipi.it の 10.2 のガイドの写し（所有者のものではない）、SuperBOL SuperQL（第三者）、PostgreSQL ECPG、富士通、HiRDB（他の製品）。
+
+**`USQ074`、DESCRIBE BIND VARIABLES FOR のパラメーターの SQLNAME**：
+
+- DESCRIBE INPUT（Server Express 5.1 WrapPack 2、マスター索引、XDB の SQL リファレンス。docs.rocketsoftware.com の map `D~d8FlGOONuQUZ0v4cgZ6w`、topic `cmfwgow5Mf_cDNJ3W5~MMQ`）：「The XDB Server operating environment only provides syntax support for DESCRIBE INPUT at this time」、「The SQLNAME field is not used」。これは XDB の DB2 の文で、OpenESQL の DESCRIBE BIND VARIABLES ではない。
+- SQL 記述子領域 (SQLDA)（BKDBDBDATAS012、Visual COBOL 7.0、amc `manuals/VC70/VS2019/`）：「SQLDA には、入力パラメーターや出力カラムの詳細情報が格納されます。詳細情報には、各入力パラメーターや出力パラメーターのカラム名、データ型、長さ…が含まれます」。COBSQL と OpenESQL に共通で、パラメーター・マーカーがどの名前を得るかは書いていない。
+- DESCRIBE をもう一度：Enterprise Developer 2.3 Update 1 の HRDBRHESQL0C（amc `manuals/ED23U1/html/`）、日本語の Server Express の本 `dbembe.htm` の D.11 DESCRIBE（amc `manuals/SE/books/`）、docs.rocketsoftware.com の Server Express 5.1 WrapPack 2（`rhesql0c`）、Visual COBOL 7.0 から 12.0、Enterprise Developer 7.0 から 10.0 の DESCRIBE のページ（`"DESCRIBE BIND VARIABLES"` で 39 件）：「Few drivers fully implement the ODBC calls necessary for DESCRIBE BIND VARIABLES」。SQLNAME についてはない。
+- ローカル：`reference/micro-focus/` の 44 の製品フォルダーすべて（Server Express 2.0 から Visual COBOL と Enterprise Developer 12.0）で、`BIND VARIABLES` は DESCRIBE のページ（`HRDBRHESQL0C`、`dbembe.htm`、`rhesql0c.htm`、`elf1742952514882`、`spg1743377746441`、`iux1743705297890`）にしかない。
+- 検索（Yahoo! JAPAN）：`OpenESQL "DESCRIBE BIND VARIABLES" SQLNAME`、`"DESCRIBE BIND VARIABLES FOR" SQLDA SQLNAME COBOL ODBC`、`site:docs.rocketsoftware.com "BIND VARIABLES" DESCRIBE OpenESQL`、`site:amc.rocketsoftware.co.jp "BIND VARIABLES" DESCRIBE`、`OpenESQL DESCRIBE BIND VARIABLES SQLNAME 入力パラメータ 名前`、`OpenESQL DESCRIBE BIND VARIABLES 输入参数 SQLNAME 名称`、`Micro Focus OpenESQL SQLDescribeParam SQLDA parameter name`、`Micro Focus SQLDA SQLNAME input parameter DESCRIBE INPUT ODBC`、`OpenESQL SQLDA SQLNAME パラメーター マーカー DESCRIBE`、`site:amc.rocketsoftware.co.jp FAQ OpenESQL DESCRIBE SQLDA`。docs.rocketsoftware.com：`"DESCRIBE BIND VARIABLES" SQLNAME`、`SQLNAME input parameter DESCRIBE`、`parameter marker SQLDA name OpenESQL`、`SQLDescribeParam`（DETECTDATE=SERVER と U2、Cypress、ACUCOBOL のページだけ）。
+- Wayback Machine：保存された記事「Problem running DB2 program using SQL DESCRIBE under Net Express」（community.microfocus.com、2011、スナップショット 2019-07-24）は DB2 の SQLDA の大きさの話で、OpenESQL ではない。
+
+**`USQ077`、開いていないカーソルの FETCH**：
+
+- Oracle のエラー・ヘルプ ORA-01001（`docs.oracle.com/en/error-help/db/ora-01001/`、26ai、21c、19c、2026-10-20 更新）：「cursor number is invalid or does not exist」、「When using precompilers, all cursors must be opened using the OOPEN call before being referenced in any of the following calls: SQL, DESCRIBE, NAME, DEFINE, BIND, EXEC, FETCH, or CLOSE」。OOPEN はバージョン 7 の OCI の呼び出しで、Pro\*COBOL の FETCH 文が何を返すかは言っていない。Oracle7 Server Messages 7.3（`docs.oracle.com/cd/A57673_01/DOC/server/doc/MSG73/ch2a.htm`）も同じ文で、AREASIZE が加わる。
+- Oracle のエラー・ヘルプ ORA-01002（`…/error-help/db/ora-01002/`）：最後の行の後、FOR UPDATE のカーソルの COMMIT の後、再バインドの後、RESET_STATE でリクエスト境界をまたぐ場合。開いていないカーソルはない。
+- Pro\*C/C++ 8.0.4、A58233、「Advanced Pro\*C/C++ Applications」（`docs.oracle.com/cd/A58617_01/server.804/a58233/adv.htm`）：「You cannot FETCH from a CLOSEd cursor variable. You cannot FETCH from a non-ALLOCATEd cursor variable」。エラーはなく、すでに引いている Pro\*C 19 と同じ。
+- Pro\*C/C++ 12.1 日本語版のカーソル（GUID-E53CD1B7-9E49-44E0-89DA-9A567E7CD7A8）：CLOSE でアクティブ・セットは未定義になる。FETCH のエラーはない。
+- 検索（Yahoo! JAPAN）：`Pro*COBOL FETCH cursor not open error SQLCODE`、`"fetch from a closed cursor" Pro*C error ORA-01001`、`Pro*C FETCH closed cursor ORA-01002 OR ORA-01001 MODE=ORACLE`、`Pro*COBOL "MODE=ANSI" FETCH "not open" cursor SQLSTATE 24000`、`site:docs.oracle.com Pro*C "FETCH" "cursor that is not open"`、`Pro*COBOL クローズしたカーソル FETCH エラー ORA-01001`、`Pro*C 未打开 游标 FETCH 错误 ORA-01001`、`Pro*C fetch before open cursor sqlca.sqlcode -1001`、`Oracle precompiler "invalid cursor" FETCH unopened cursor SQLLIB`、`Pro*COBOL FETCH 未OPEN カーソル SQLCODE -1001 OR -1002`、`site:asktom.oracle.com Pro*C fetch closed cursor error`。
+- ほかに見つかったもの：Pro\*COBOL と Pro\*C のガイドと README（保存済みか同じ文）、21c の Precompilers のガイド、ORA-01001 と ORA-01002 についてのフォーラムの投稿（Stack Overflow、orafaq、dbasupport、Experts Exchange、Ask TOM。証拠にはしない）、日本語と中国語のブログ。
+
+**T0539 の OpenESQL のカーソルの 5 つの拒否**：
+
+- MARS（Visual COBOL Development Hub 9.0 `lqv1743705268322`、12.0。Enterprise Developer 12.0 `ffk1742952486837`）：「For SQL Server connections, a forward-only read-only non-hold cursor always uses a firehose cursor with no prefetching」。
+- RO_CURSOR（Visual COBOL Development Hub 9.0 `twj1743705306845`、12.0 `oja1742952522447`）：「When using a SQL Server connection that supports MARS, MARS is automatically enabled and IC_FH is converted to FORWARD」。接続が MARS に対応するかは入力の記述にまだないため、`kind = "sqlserver"` の読み取り専用カーソルの点は変わらない。IC_FH_ISOLATION（`qhx1743705306622`、`nlm1742952522278`）はその接続の分離レベルだけを決める。
+- SQL CLR ストアド プロシージャにおける読み取り専用のカーソルのパフォーマンスの最適化（GUID-5A821B08、Visual COBOL 8.0。Enterprise Developer 12.0 `oif1742952481849`）：SQL CLR のストアド プロシージャでは MARS が使えず、Enterprise Developer 2.1 Hot Fix 8 からそこでのスクロール不可の読み取り専用カーソルは FAST FORWARD。別の環境の話。
+- OpenESQL での埋め込み SQL カーソルの動作とパフォーマンス（GUID-B7721F1B、Visual COBOL 4.0）と OpenESQL（GUID-D8BCDC19、Visual COBOL 7.0）：Visual COBOL 2.1 から、FOR READ ONLY も FOR UPDATE もないカーソルは読み取り専用でロックしない。BEHAVIOR=OPTIMIZED では SET SCROLLOPTION と SET CONCURRENCY はコンパイルに失敗する。「デフォルトでは、カーソルは順方向で読み取り専用です」。
+- OpenESQL の本（BKDBDBESQL、Enterprise Developer 2.2 Update 2）と Server Express 4.0 SP2 の `dbesql.htm`：「Most data sources require specific combinations of SCROLLOPTION and CONCURRENCY」。ODBC カーソルライブラリには STATIC と OPTCCVAL が要る。CURSORCASE：「NOCURSORCASE means that cursor names are not case sensitive」。ODBC のカーソル名の大文字小文字も、ドライバーが組み合わせを変えたときに OpenESQL が何をするかもない。
+- SQLSTATE Values（Enterprise Developer 8.0 の HRDBRHESQL16、11.0 から 13.0 の同じページ）：01S02「Option value changed」は OpenESQL の文が返しうる SQLSTATE の一つで、クラス 01 は SQLCODE 1 の警告。これは OPEN の警告にすでに使っている（[openesql.md](../using/input/openesql.md)）。SQLSetStmtAttr が属性を変えたときに OpenESQL がカーソルを開くかどうかは言っていない。
+- Visual COBOL Development Hub 10.0 Patch Update 5 Readme（community.rocketsoftware.com の PDF の添付）：VARCHAR、GLOBAL、AT … FETCH の SQLCODE についての OpenESQL の修正。カーソル名、同時実行、DESCRIBE はない。
+- AMC よくあるご質問【エンタープライズ製品】（`amc.rocketsoftware.co.jp/mfproducts/enterprise/faq/`）：OpenESQL の項目はない。
+- 検索（Yahoo! JAPAN）：`OpenESQL LOCKCC cursor FORWARD concurrency ODBC driver changed`、`OpenESQL "UPD_CONCURRENCY" FORWARD cursor`、`OpenESQL NOCURSORCASE ODBC cursor name "WHERE CURRENT OF"`（結果なし）、`OpenESQL cursor name case SQLSetCursorName COBOL cursor name`、`OpenESQL SCROLL OPTIMISTIC "driver supports" cursor option which`、`OpenESQL MARS RO_CURSOR IC_FH FORWARD SQL Server`、`OpenESQL cursor attribute 01S02 "option value changed" OPEN`、`site:docs.rocketsoftware.com OpenESQL cursor concurrency LOCKCC OPTCC`、`OpenESQL カーソル 同時実行 LOCKCC ODBC ドライバ`、`OpenESQL 游标 并发 LOCKCC ODBC 驱动`、`site:amc.rocketsoftware.co.jp OpenESQL カーソル FORWARD MARS`、`site:community.rocketsoftware.com OpenESQL cursor concurrency`（結果なし）、`Micro Focus OpenESQL "IC_FH" cursor`、`OpenESQL SQLSTATE 01S02 cursor type changed Micro Focus`、`site:amc.rocketsoftware.co.jp FAQ OpenESQL カーソル`、`OpenESQL 位置指定 UPDATE カーソル名 大文字 小文字 CURSORCASE`、`Micro Focus OpenESQL 游标名 大小写 WHERE CURRENT OF`、`site:community.rocketsoftware.com OpenESQL DESCRIBE`、`site:community.rocketsoftware.com OpenESQL "WHERE CURRENT OF"`。docs.rocketsoftware.com：`cursor name ODBC CURSORCASE`、`SQLSetCursorName`、`WHERE CURRENT OF cursor name case`、`LOCKCC FORWARD`、`concurrency not supported driver cursor OpenESQL`、`"Option value changed" cursor`、`OPTIMISTIC cursor driver supports OpenESQL`、`IC_FH MARS`、`firehose cursor MARS read only`、`RO_CURSOR FORWARD MARS`、`RO_CURSOR`、`MARS directive default NOMARS`、`IC_FH independent firehose connection`。
+
+その他の場所（2026-12-25）：
+
+- amc.rocketsoftware.co.jp `support/manuals.asp`：37 のマニュアル（ED21 から ED110、VC23U2 から VC110、NE、NE40 から NE51、SE、SE22、SE40、SE40SP2、SE50、SE51）。すべて `reference/micro-focus/` にある。`manuals/SE40SP2/dbembe.htm` と `dbescl.htm` は 404。
+- www.microfocus.com `documentation/reuze/60d/dbesql.htm`（REUZE Developer 6.0d、OpenESQL）：200。SCROLLOPTION と CONCURRENCY について Server Express の本と同じ文で、DESCRIBE BIND VARIABLES も ODBC のカーソル名もない。
+- Wayback CDX：`community.microfocus.com/t5/Visual-COBOL-Knowledge-Base/*` は 85 の URL で、DESCRIBE のものは 1 つ（上記）。`community.microfocus.com/cobol/visualcobol/w/knowledge_base/*` は「Temporarily Offline」。`portal.microfocus.com/s/article/*` は 25,462 の URL で、名前が番号なので語では検索できない。

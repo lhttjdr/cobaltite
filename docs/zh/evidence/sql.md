@@ -762,6 +762,7 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
   - Programmer's Guide to the Oracle Precompilers 1.8（1997）：Table 6-4 "close an already CLOSEd cursor"：MODE=ANSI 时 error -2114，MODE=ORACLE 时 no error；第 4 章（"You cannot fetch from a closed cursor"，MODE={ANSI|ANSI14} 时 COMMIT 关闭所有显式游标）；附录 F 的 CLOSE（"Rows cannot be fetched from a closed cursor"）。同样没有为 FETCH 指明错误。
   - Pro\*C/C++ Programmer's Guide 19c，"Datatypes and Host Variables"："You cannot FETCH from a CLOSEd cursor variable"，没有错误。
   - SQLLIB 无法在 Oracle Database Free 上实测，那里没有 Pro\*COBOL。
+  - T0547 的浏览器检索（Yahoo! JAPAN、docs.oracle.com、Oracle 错误帮助）：没有更多（[检索记录](README.md#exec-sql-browser-search-t0547)）。
 - **`USQ072`，T0511 检索（2026-12-25）**：SET CONNECTION 指定不是任何连接的名称时得到哪个 SQLCODE。没有页面说明。
   - SQLCODE Values（hqm1742952528237）：-19701 "NULL connection name" 或 "Connection name not found"，-19702 "Connection name not found" 或 "Attempt to close non-existent connection"；两者都 "occur when a program refers to a connection which does not exist"。
   - SET CONNECTION：Visual COBOL 12.0 的 yfj1742952516683，Visual COBOL 3.0 到 11.0 和 Enterprise Developer 2.1 到 11.0 的 HRDBRHESQL0W（`reference/micro-focus/`）：没有提到任何错误。
@@ -771,6 +772,7 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
   - 12.2、19 和 26 版手册中相同的 Usage Notes（`reference/oracle/pro-cobol-*-programmers-guide.pdf`，短语 "external type of your host variable"），没有更多内容。
   - 这一转换由 SQLLIB 而不是数据库完成：Oracle Database Free 无法实测，所以该点没有来源（范围 `SQL`）。
   - 由同样几页确定、不是点的：RAW 类型的项保留字节（10-12 与表 4-9），SELDVTYP 为 RAW 类型的 SQLDA 缓冲区取得字节，因为 “These codes determine how Oracle data is converted when stored in the data buffers”（10.2，11-7）。
+  - T0547 的浏览器检索（Yahoo! JAPAN、docs.oracle.com、Oracle 错误帮助）：没有更多（[检索记录](README.md#exec-sql-browser-search-t0547)）。
 - **`USQ074` 和 `USQ075`，T0529 检索（2026-12-25）**：OpenESQL 的 DESCRIBE 对各列类型写入什么 SQLTYPE 和 SQLLEN，以及日期时间的默认形式。页面按名称给出 SQLTYPE 的值，SQLLEN 只给出一部分；日期的默认形式各页面说法不一。
   - SQLDA データ構造体（Visual COBOL 和 Enterprise Developer 10.0、11.0 日文版 HRDBRHESQL18；12.0 的 fnw1742952544182）：SQLDA 结构、SQLTYPE 的值（ESQL-CHAR 452 到 ESQL-PICX-VARYING 1208）、SQLLEN 为“值的长度”，DECIMAL 第一个字节为精度、第二个字节为小数位，派生列的 SQLNAMEC 为位置。
   - DESCRIBE（HRDBRHESQL0C）：默认为 DATE-RECORD、TIME-RECORD、TIMESTAMP-RECORD；BEHAVIOR=OPTIMIZED 时为字符串；“大多数驱动程序没有完全实现” DESCRIBE BIND VARIABLES。
@@ -786,7 +788,7 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
   - DESCRIBE（Visual COBOL 11.0 日文 HRDBRHESQL0C；英文 elf1742952514882；Enterprise Developer 11.0 和 Visual COBOL 6.0 相同）：BIND VARIABLES FOR 返回“输入参数的信息，而不是结果列的信息”，没有说 SQLNAME。
   - SQLDA データ構造体（HRDBRHESQL18）：SQLNAMEC 是“列名”，派生列为其在选择列表中的位置；没有说参数。
   - BKDBDBDATAS019 到 BKDBDBDATAS022（SQLDA の使用，Visual COBOL 和 Enterprise Developer 11.0 字节相同；现已存入 `reference/`）：DESCRIBE 之后的 SQLD、SQLTYPE 和 SQLLEN，没有说 SQLNAME。
-  - 在 `reference/micro-focus/` 中对 Visual COBOL 6.0、11.0 和 Enterprise Developer 11.0 的所有页面查找 `BIND VARIABLES`，只找到上面的 DESCRIBE 页面。证据规则第 2 步的网络搜索尚未为此进行。
+  - 在 `reference/micro-focus/` 中对 Visual COBOL 6.0、11.0 和 Enterprise Developer 11.0 的所有页面查找 `BIND VARIABLES`，只找到上面的 DESCRIBE 页面。T0547 的浏览器检索没有找到更多（[检索记录](README.md#exec-sql-browser-search-t0547)）。
 
 ## Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051（T0384、T0387，2026-12-24）
 
@@ -849,9 +851,11 @@ NLS_LANG 不是数据库字符集时，块中 VARCHAR2 宿主表的元素与文�
 - **检索结果**：已收录的指南（8.0.5 A58232、9.2 A96109、11.2、12.1、18、19c、21c、23ai 及其日文版），docs.oracle.com/cd/F25597_01 上 8.1.5（A62771-1）、9.0.1（J04180-01）和 9.2（J06298-01）的日文 PDF（已收录英文版的译本），9.2 和 8.0.3 的 Pro\*COBOL 消息（PCB，已收录），21c 的 "Running the Oracle Precompilers"（zzpre），NEC 的《COBOL SQL アクセス プログラミングの手引》（其他厂商），以及关于 ORA-06502 "host bind array too small" 的论坛帖子（Stack Overflow、Experts Exchange、orafaq、Tek-Tips；不算证据）。都没有说明制表符如何计数，或 PL/SQL 中宿主表的 CHAR 绑定有多长。
 - **AMC FAQ**（Micro Focus 方面）：CB05007、SX03009 和 VC05001 讲的是加载 Oracle 运行库（`rtsora`、`ORASQL8`）；与制表符和绑定无关。
 
+<a id="openesql-cursor-options-t0539"></a>
+
 ## OpenESQL：没有页面说明的 ODBC 游标选项（T0539、2026-12-25）
 
-OPEN 和定位语句的五个点被拒绝，因为检索过的 Micro Focus 页面没有说明 OpenESQL 在这些情况下如何处理。用浏览器检索网络（Google、Bing、DuckDuckGo）尚未完成（任务 T0547）；完成前仍然拒绝。在驱动程序的选项中选择以及读回由描述库的单元测试固定（`scroll_and_optimistic_options_through_odbc_vrs1742952484075`、`attributes_read_back_through_odbc_vrs1742952484075`），因为 psqlODBC 只能到达其中部分情况。
+OPEN 和定位语句的五个点被拒绝，因为检索过的 Micro Focus 页面没有说明 OpenESQL 在这些情况下如何处理。用浏览器检索网络（T0547）没有找到能定下它们的页面，因此仍然拒绝（[检索记录](README.md#exec-sql-browser-search-t0547)）。在驱动程序的选项中选择以及读回由描述库的单元测试固定（`scroll_and_optimistic_options_through_odbc_vrs1742952484075`、`attributes_read_back_through_odbc_vrs1742952484075`），因为 psqlODBC 只能到达其中部分情况。
 
 - **没有滚动选项的并发**（`DECLARE C CURSOR LOCKCC FOR …`、FORWARD 类型游标上的 `UPD_CONCURRENCY`）：DECLARE CURSOR（vrs1742952484075）列出了选项但没有说明组合；BEHAVIOR（HRDBRHSQLO08）只给出各 DBMS 的默认值；RO_CURSOR、UPD_CONCURRENCY、UPD_CURSOR（BKDBDBESQL08F004、F005、F006）只说“标准 ODBC 类型”。都没有说明驱动改变并发时如何处理（psqlODBC 把 LOCK 和 VALUES 改为 ROWVER，01S02）。
 - **NOCURSORCASE 下的 ODBC 游标名**：UPDATE (Positioned)（bmh1742952517431）和 DELETE (Positioned)（fut1742952514698）说 OpenESQL “把 ODBC 游标名设为与 COBOL 游标名相同”；CURSORCASE（HRDBRHSQLO0F）说明 COBOL 游标名如何比较，没有说明 ODBC 名以何种大小写设置。在 NOCURSORCASE 下，对 DECLARE 以小写书写名称的游标使用 WHERE CURRENT OF 被拒绝。

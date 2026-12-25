@@ -758,6 +758,7 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
   - Programmer's Guide to the Oracle Precompilers 1.8 (1997): Table 6-4 "close an already CLOSEd cursor": error -2114 with MODE=ANSI, no error with MODE=ORACLE; chapter 4 ("You cannot fetch from a closed cursor", COMMIT closes all explicit cursors with MODE={ANSI|ANSI14}); appendix F, CLOSE ("Rows cannot be fetched from a closed cursor"). No error for a FETCH either.
   - Pro\*C/C++ Programmer's Guide 19c, "Datatypes and Host Variables": "You cannot FETCH from a CLOSEd cursor variable", without an error.
   - SQLLIB cannot be measured on Oracle Database Free, which has no Pro\*COBOL.
+  - Browser search of T0547 (Yahoo! JAPAN, docs.oracle.com, Oracle error help): nothing more ([search records](README.md#exec-sql-browser-search-t0547)).
 - **`USQ072`, searched in T0511 (2026-12-25)**: which SQLCODE SET CONNECTION to a name of no connection gives. No page says it.
   - SQLCODE Values (hqm1742952528237): -19701 "NULL connection name" or "Connection name not found", -19702 "Connection name not found" or "Attempt to close non-existent connection"; both "occur when a program refers to a connection which does not exist".
   - SET CONNECTION: yfj1742952516683 of Visual COBOL 12.0, HRDBRHESQL0W of Visual COBOL 3.0 to 11.0 and Enterprise Developer 2.1 to 11.0 (`reference/micro-focus/`): no error named.
@@ -767,6 +768,7 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
   - The same Usage Notes in the guides of 12.2, 19 and 26 (`reference/oracle/pro-cobol-*-programmers-guide.pdf`, phrase "external type of your host variable"), with nothing more.
   - SQLLIB, not the database, does this conversion: Oracle Database Free cannot measure it, so the point has no source (scope `SQL`).
   - Settled by the same pages, not points: an item of a RAW type keeps the bytes (10-12 with Table 4-9), and a buffer of an SQLDA whose SELDVTYP is a RAW type gets them, as "These codes determine how Oracle data is converted when stored in the data buffers" (10.2, 11-7).
+  - Browser search of T0547 (Yahoo! JAPAN, docs.oracle.com, Oracle error help): nothing more ([search records](README.md#exec-sql-browser-search-t0547)).
 - **`USQ074` and `USQ075`, searched in T0529 (2026-12-25)**: which SQLTYPE and SQLLEN DESCRIBE of OpenESQL puts for each column type, and the default for dates and times. The pages give the values of SQLTYPE by name and SQLLEN only in part; they disagree on the default of dates.
   - SQLDA データ構造体 (HRDBRHESQL18 of Visual COBOL and Enterprise Developer 10.0 and 11.0, Japanese; fnw1742952544182 of 12.0): the SQLDA, the values of SQLTYPE (ESQL-CHAR 452 to ESQL-PICX-VARYING 1208), SQLLEN "the length of the value", for DECIMAL precision in the first byte and scale in the second, SQLNAMEC the position of a derived column.
   - DESCRIBE (HRDBRHESQL0C): by default DATE-RECORD, TIME-RECORD and TIMESTAMP-RECORD; with BEHAVIOR=OPTIMIZED strings; "most drivers do not fully implement" DESCRIBE BIND VARIABLES.
@@ -782,7 +784,7 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
   - DESCRIBE (HRDBRHESQL0C of Visual COBOL 11.0, Japanese; elf1742952514882, English; Enterprise Developer 11.0 and Visual COBOL 6.0 the same): BIND VARIABLES FOR returns "information about input parameters ... rather than information about results columns", and nothing on SQLNAME.
   - SQLDA データ構造体 (HRDBRHESQL18): SQLNAMEC is "the column name", and for a derived column its position in the select list; nothing on parameters.
   - BKDBDBDATAS019 to BKDBDBDATAS022 (SQLDA の使用, Visual COBOL and Enterprise Developer 11.0, the same bytes; now in `reference/`): SQLD, SQLTYPE and SQLLEN after DESCRIBE, nothing on SQLNAME.
-  - A local search of every page of Visual COBOL 6.0 and 11.0 and Enterprise Developer 11.0 in `reference/micro-focus/` for `BIND VARIABLES` finds only the DESCRIBE pages above. The web search of step 2 of the evidence rules is not done yet for this.
+  - A local search of every page of Visual COBOL 6.0 and 11.0 and Enterprise Developer 11.0 in `reference/micro-focus/` for `BIND VARIABLES` finds only the DESCRIBE pages above. The browser search of T0547 found nothing more ([search records](README.md#exec-sql-browser-search-t0547)).
 
 ## Pro\*COBOL: a CHARF in a block of PL/SQL, USQ051 (T0384, T0387, 2026-12-24)
 
@@ -845,9 +847,11 @@ A browser search found one guide not held before, the Pro\*COBOL guide of Oracle
 - **What they found**: the guides already held (8.0.5 A58232, 9.2 A96109, 11.2, 12.1, 18, 19c, 21c, 23ai, their Japanese editions), the Japanese PDFs of 8.1.5 (A62771-1), 9.0.1 (J04180-01) and 9.2 (J06298-01) on docs.oracle.com/cd/F25597_01 (translations of books held in English), Pro\*COBOL messages 9.2 and 8.0.3 (PCB, held), "Running the Oracle Precompilers" of 21c (zzpre), NEC's "COBOL SQL アクセス プログラミングの手引" (another vendor), and forum threads on ORA-06502 "host bind array too small" (Stack Overflow, Experts Exchange, orafaq, Tek-Tips; not evidence). None says how a tab is counted, or how long a CHAR bind of a host table is in PL/SQL.
 - **AMC FAQ** (Micro Focus side): CB05007, SX03009 and VC05001 are about loading the Oracle run-time (`rtsora`, `ORASQL8`); nothing on tabs or binds.
 
+<a id="openesql-cursor-options-t0539"></a>
+
 ## OpenESQL: cursor options through ODBC no page settles (T0539, 2026-12-25)
 
-Five points of OPEN and of positioned statements are refused, because the Micro Focus pages searched do not say what OpenESQL does there. The browser search of the web (Google, Bing, DuckDuckGo) is still open for them (task T0547); until it is done they stay refusals. The choice among the options of the driver and the read-back are pinned by unit tests of the description library (`scroll_and_optimistic_options_through_odbc_vrs1742952484075`, `attributes_read_back_through_odbc_vrs1742952484075`), as psqlODBC reaches only some of their cases.
+Five points of OPEN and of positioned statements are refused, because the Micro Focus pages searched do not say what OpenESQL does there. A browser search of the web (T0547) found no page that settles them, so they stay refusals ([search records](README.md#exec-sql-browser-search-t0547)). The choice among the options of the driver and the read-back are pinned by unit tests of the description library (`scroll_and_optimistic_options_through_odbc_vrs1742952484075`, `attributes_read_back_through_odbc_vrs1742952484075`), as psqlODBC reaches only some of their cases.
 
 - **A concurrency without a scroll option** (`DECLARE C CURSOR LOCKCC FOR …`, `UPD_CONCURRENCY` on a cursor of type FORWARD): DECLARE CURSOR (vrs1742952484075) lists the options but not their combination; BEHAVIOR (HRDBRHSQLO08) gives defaults per DBMS only; RO_CURSOR, UPD_CONCURRENCY, UPD_CURSOR (BKDBDBESQL08F004, F005, F006) say "standard ODBC types". None says what happens when the driver changes the concurrency (psqlODBC changes LOCK and VALUES to ROWVER, 01S02).
 - **The ODBC cursor name with NOCURSORCASE**: UPDATE (Positioned) (bmh1742952517431) and DELETE (Positioned) (fut1742952514698) say OpenESQL "sets ODBC cursor names to be the same as COBOL cursor names"; CURSORCASE (HRDBRHSQLO0F) says how COBOL cursor names compare, not in which case the ODBC name is set. With NOCURSORCASE, WHERE CURRENT OF a cursor whose DECLARE writes its name in lower case is refused.
