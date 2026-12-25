@@ -613,6 +613,26 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
   - PL/SQL Packages and Types Reference 19、DBMS_LOB（`reference/oracle/plsql-packages-19/DBMS_LOB.html`）：FILECLOSEALL は UNOPENED_FILE "No file has been opened in the session" を上げます（GUID-027FBE8C）。LOADFROMFILE は量が 1 未満なら INVALID_ARGVAL を上げ（GUID-25F5EE35）、量は正のゼロでない値だけが許されます（Rules and Limits、GUID-4D20E628）。UNOPENED_FILE は 22289、INVALID_ARGVAL は 21560 です（Exceptions、GUID-35960696）。
   - Oracle Database Free 23.26.4 で測定（タスクのコンテナー、SQL\*Plus）：FILEOPEN と FILECLOSE の後、もう一度その後、失敗した FILEOPEN（ORA-22288）の後、ROLLBACK の後のいずれも FILECLOSEALL はエラーになりませんでした。`lob_points_measured_usq006_usq007_usq008` のプログラムでも、ただ一つ開いていた BFILE を閉じた FILE CLOSE ALL の後の 2 回目の FILE CLOSE ALL はエラーになりませんでした。つまり「opened in the session」は書かれたとおりの意味です。
   - Pro*COBOL のプログラムが呼ぶ OCI 関数（OCILobLoadFromFile2、OCILobFileCloseAll）は `reference/` にありません。ガイドが挙げるのは DBMS_LOB のルーチンで、`run` がデータベースに送るのもそれです。
+- **T0481（2026-12-25）**：量 0 の COPY も記載があり、どのエラーが先かを測定しました。
+  - PL/SQL Packages and Types Reference 19、DBMS_LOB、COPY Procedures（GUID-092C14BA）：量が 1 未満なら INVALID_ARGVAL。COPY() は LOB COPY に対応するルーチンです（Pro*COBOL Programmer's Guide 10.2、13-4、Table 13-1）。
+  - Oracle Database Free 23.26.4 で測定（タスクのコンテナー、SQL\*Plus の DBMS_LOB のブロック、各ケースはロールバック）：
+
+    | 呼び出し | 結果 |
+    | --- | --- |
+    | COPY、量 0、FOR UPDATE でロックした行へ | ORA-21560（position 3）、コピー先は変わらない |
+    | COPY、量 0、READ ONLY で開いた LOB へ | ORA-21560（position 3） |
+    | COPY、量 2、READ ONLY で開いた LOB へ | ORA-22294 |
+    | COPY、量 0、ロックしていない行へ | ORA-21560（position 3） |
+    | COPY、量 2、ロックしていない行へ | ORA-22920 |
+    | COPY、量 0、dest_offset 0 | ORA-21560（position 4） |
+    | LOADFROMFILE、量 0、ないファイルから | ORA-21560（position 3） |
+    | LOADFROMFILE、量 2、ないファイルから | ORA-22289（LOADFROMFILE） |
+    | LOADFROMFILE、量 0、READ ONLY で開いた LOB へ、BFILE は開いていてもいなくても | ORA-21560（position 3） |
+    | LOADFROMFILE、量 2、READ ONLY で開いた LOB へ、BFILE は開いている | ORA-22294 |
+    | LOADFROMFILE、量 0、ロックしていない行へ | ORA-21560（position 3） |
+
+  - つまり量 0 の検査はロック、モード、ファイルの検査より先です。オフセットの検査はそれより前ですが、Cobaltite はオフセット 0 をすでに拒否します。ORA-22294 と ORA-22920 は DBMS_LOB のページになく、READ ONLY で開いた LOB への書き込みについては「an error is returned」とだけあります（OPEN、Note）。そのため量がそれより大きいとき、応答はこれらを引き続き拒否します。
+  - RELEASE 付きの COMMIT や ROLLBACK は「logs off the database」です（Pro*COBOL Programmer's Guide 10.2、3-11）。次の CONNECT までの文にはセッションがありません。応答はそこで FILE CLOSE ALL を拒否します。以前は ORA-22289 を返していました。そのとき SQLLIB が何を返すかは測定していません。プリコンパイラーは許された測定元ではないからです。
 
 ## Pro\*COBOL：PL/SQL ブロックの CHARF、USQ051（T0384、T0387、2026-12-24）
 

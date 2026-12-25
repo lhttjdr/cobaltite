@@ -4330,6 +4330,7 @@ fn lob_points_no_manual_settles(run: &dyn Fn(&str, &str) -> (String, Result<i32,
     let none = load(1).replace("MOVE 4 TO AMT", "MOVE 0 TO AMT");
     assert_eq!(unasked(&blob, &none), ok("-0000021560 72000 ORA-21560: argument at position 3 is null, invalid, or out of range\n"));
     lob_errors_of_dbms_lob(run, files, &blob, &none, set, shown);
+    lob_amount_zero(run, files, &blob, &none, clob, select, shown);
     // Nor a file which is not in `bfiles`.
     let elsewhere = files.replace("a.txt", "b.txt");
     assert!(unasked(&elsewhere, closed).1.unwrap_err().contains("is not in `bfiles` of the description of the input"));
@@ -4404,6 +4405,73 @@ fn lob_errors_of_dbms_lob(run: &dyn Fn(&str, &str) -> (String, Result<i32, Strin
     };
     refused(files, "SQL{LOB FILE CLOSE ALL}. DISPLAY 'NOT REFUSED'.", "22289", "ORA-22289: cannot perform FILECLOSEALL operation on an unopened file or LOB");
     refused(blob, &none.replace(shown, "DISPLAY 'NOT REFUSED'."), "21560", "ORA-21560: argument at position 3 is null, invalid, or out of range");
+}
+
+/// COPY and LOAD FROM FILE of an amount of 0 (T0481): DBMS_LOB.COPY and LOADFROMFILE, their
+/// equivalents (Pro*COBOL Programmer's Guide 10.2, 13-4, Table 13-1), raise INVALID_ARGVAL, ORA-21560,
+/// for an amount below 1 (PL/SQL Packages and Types Reference 19, DBMS_LOB: COPY GUID-092C14BA,
+/// LOADFROMFILE GUID-25F5EE35, Rules and Limits GUID-4D20E628), and on Oracle Database Free 23.26.4
+/// did so before ORA-22920 of a row not locked, ORA-22294 of a LOB opened READ ONLY and ORA-22289 of
+/// a file which does not exist (apps/cobaltite-cli/tests/oracle.rs, `lob_points_measured_usq006_usq007_usq008`).
+/// Then FILE CLOSE ALL after COMMIT or ROLLBACK ... RELEASE, which logs off (3-11), and before CONNECT:
+/// refused.
+fn lob_amount_zero(run: &dyn Fn(&str, &str) -> (String, Result<i32, String>), files: &str, blob: &str, none: &str, clob: &str, select: &str, shown: &str) {
+    let ok = |out: &str| (out.to_string(), Ok::<i32, String>(0));
+    let zero = "-0000021560 72000 ORA-21560: argument at position 3 is null, invalid, or out of range\n";
+    let refused = |toml: &str, procedure: &str, why: &str| {
+        let (out, result) = run(toml, procedure);
+        let failed = result.unwrap_err();
+        assert_eq!(out, "", "{failed}");
+        assert!(failed.contains(why), "{why}: {failed}");
+    };
+    // LOAD of an amount of 0: also into a LOB opened READ ONLY, into a row not locked, and of a file
+    // which is not in `bfiles`, that is, which does not exist.
+    assert_eq!(run(blob, &none.replace("FOR UPDATE}.", "FOR UPDATE}. SQL{LOB OPEN :A-BLOB READ ONLY}.")), ok(zero));
+    assert_eq!(run(blob, &none.replace(" FOR UPDATE}", "}")), ok(zero));
+    assert_eq!(run(&blob.replace("filename = 'a.txt'", "filename = 'b.txt'"), none), ok(zero));
+    // COPY of an amount of 0: the same, and the target is as it was.
+    let copy = |amount: u32, between: &str| {
+        format!(
+            "{select} SQL{{ALLOCATE :B-CLOB}}. SQL{{SELECT C INTO :B-CLOB FROM T FOR UPDATE}}. {between} MOVE {amount} TO AMT.
+            SQL{{LOB COPY :AMT FROM :A-CLOB TO :B-CLOB}}. {shown} SQL{{LOB DESCRIBE :B-CLOB GET LENGTH INTO :LEN}}. DISPLAY LEN."
+        )
+    };
+    let unchanged = format!("{zero}+000000011\n");
+    assert_eq!(run(clob, &copy(0, "")), ok(&unchanged));
+    assert_eq!(run(clob, &copy(0, "SQL{LOB OPEN :B-CLOB READ ONLY}.")), ok(&unchanged));
+    assert_eq!(run(clob, &copy(0, "").replace("INTO :B-CLOB FROM T FOR UPDATE", "INTO :B-CLOB FROM T")), ok(&unchanged));
+    // Of more than 0 into a LOB opened READ ONLY it stays refused (13-15), as is a row not locked (13-5).
+    refused(clob, &copy(2, "SQL{LOB OPEN :B-CLOB READ ONLY}."), "is open READ ONLY");
+    refused(clob, &copy(2, "").replace("INTO :B-CLOB FROM T FOR UPDATE", "INTO :B-CLOB FROM T"), "is not locked");
+    // The empty LOB which ALLOCATE gave is still the point USQ004, with an amount of 0 too, at each level.
+    let allocated_copy = format!("{select} SQL{{ALLOCATE :B-CLOB}}. MOVE 0 TO AMT. SQL{{LOB COPY :AMT FROM :A-CLOB TO :B-CLOB}}. DISPLAY 'NOT REFUSED'.");
+    let allocated_load = none.replace(" SQL{SELECT B INTO :A-BLOB FROM T FOR UPDATE}.", "").replace(shown, "DISPLAY 'NOT REFUSED'.");
+    for argument in [None, Some("USQ=unguaranteed")] {
+        for (toml, procedure) in [(clob, &allocated_copy), (blob, &allocated_load)] {
+            let (out, result) = match argument {
+                Some(a) => with_unspecified(a, || run(toml, procedure)),
+                None => run(toml, procedure),
+            };
+            let failed = result.unwrap_err();
+            assert_eq!(out, "", "{failed}");
+            assert!(failed.ends_with(&unspecified_text("USQ004", argument)), "{argument:?}: {failed}");
+        }
+    }
+    // The text was measured with NLS_LANG in AMERICAN: in another language COPY is refused before it is done.
+    let japanese = format!("environment = {{ NLS_LANG = \"JAPANESE_JAPAN.AL32UTF8\" }}\n{clob}");
+    let why = "as the database gives ORA-21560 for it (PL/SQL Packages and Types Reference 19, DBMS_LOB; Pro*COBOL Programmer's Guide 10.2, 13-4): Oracle Database Free 23.26.4 gave \"ORA-21560: argument at position 3 is null, invalid, or out of range\" with NLS_LANG in AMERICAN";
+    refused(&japanese, &copy(0, "").replace(shown, "DISPLAY 'NOT REFUSED'."), why);
+    // FILE CLOSE ALL after RELEASE, with a BFILE opened before or not, and before CONNECT: refused; after
+    // CONNECT the new session has none open (ORA-22289).
+    let other = format!("other-sql = {{ sqlcode = 0 }}\n{files}");
+    let set = "MOVE 'LOB_DIR' TO DIR-ARR. MOVE 7 TO DIR-LEN. MOVE 'a.txt' TO FNAME-ARR. MOVE 5 TO FNAME-LEN.
+        SQL{ALLOCATE :A-BFILE}. SQL{LOB FILE SET :A-BFILE DIRECTORY = :DIR, FILENAME = :FNAME}.";
+    let logged_off = "as COMMIT or ROLLBACK ... RELEASE logged off the database (Pro*COBOL Programmer's Guide 10.2, 3-11) and no CONNECT followed";
+    refused(&other, &format!("{set} SQL{{LOB OPEN :A-BFILE READ ONLY}}. SQL{{COMMIT WORK RELEASE}}. SQL{{LOB FILE CLOSE ALL}}. DISPLAY 'NOT REFUSED'."), logged_off);
+    refused(&other, "SQL{ROLLBACK WORK RELEASE}. SQL{LOB FILE CLOSE ALL}. DISPLAY 'NOT REFUSED'.", logged_off);
+    let unopened = "-0000022289 99999 ORA-22289: cannot perform FILECLOSEALL operation on an unopened file o\n";
+    let again = format!("{set} SQL{{LOB OPEN :A-BFILE READ ONLY}}. SQL{{COMMIT WORK RELEASE}}. SQL{{CONNECT :DIR IDENTIFIED BY :FNAME}}. SQL{{LOB FILE CLOSE ALL}}. {shown}");
+    assert_eq!(run(&other, &again), ok(unopened));
 }
 
 /// Pro*COBOL: CALL "SQLGLM" gives the full message of the last error (G 8-9, 8-10), and

@@ -201,6 +201,8 @@ pub struct Session<P = ()> {
     /// ALL, `Executing::session_changed`).
     files_opened: std::collections::HashSet<(Option<u64>, Option<String>)>,
     files_unknown: std::collections::HashSet<(Option<u64>, Option<String>)>,
+    /// Those which COMMIT or ROLLBACK ... RELEASE ended, and no CONNECT began again.
+    files_released: std::collections::HashSet<(Option<u64>, Option<String>)>,
     lobs: Vec<lob::Lob>,
     rowids: HashMap<u64, Option<String>>,
     /// The ROWID of the last row which a statement inserted, updated or selected, by the handle of
@@ -269,6 +271,7 @@ impl<P> Default for Session<P> {
             locators: HashMap::new(),
             files_opened: Default::default(),
             files_unknown: Default::default(),
+            files_released: Default::default(),
             lobs: Vec::new(),
             rowids: HashMap::new(),
             last_rowids: HashMap::new(),
@@ -2420,10 +2423,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // (`Executing::session_changed`).
         if s.oracle.is_some() && code >= 0 {
             let database = self.at.as_ref().map(|(_, name)| name.clone());
-            if is(what, "CONNECT") || (is(what, "COMMIT") || is(what, "ROLLBACK")) && has("RELEASE") {
-                self.session_changed(database, true);
+            if is(what, "CONNECT") {
+                self.session_changed(database, lob::SessionChange::Began);
+            } else if (is(what, "COMMIT") || is(what, "ROLLBACK")) && has("RELEASE") {
+                self.session_changed(database, lob::SessionChange::Ended);
             } else if is(what, "REQUEST") && has("BEGIN") {
-                self.session_changed(database, false);
+                self.session_changed(database, lob::SessionChange::Maybe);
             }
         }
         if let Some(seen) = &mut self.seen {

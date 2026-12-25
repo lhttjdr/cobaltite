@@ -2583,9 +2583,10 @@ final class CobolSql {
         String unknown;
         final HashMap<Long, String> handles = new HashMap<>();
         final HashMap<Long, Locator> locators = new HashMap<>();
-        /** `Session::files_opened`, `files_unknown`: by `Executing.fileSession`. */
+        /** `Session::files_opened`, `files_unknown`, `files_released`: by `Executing.fileSession`. */
         final HashSet<String> filesOpened = new HashSet<>();
         final HashSet<String> filesUnknown = new HashSet<>();
+        final HashSet<String> filesReleased = new HashSet<>();
         final List<Lob> lobs = new ArrayList<>();
         /** A ROWID: null for one which is not initialized. */
         final HashMap<Long, String> rowids = new HashMap<>();
@@ -4416,7 +4417,7 @@ final class CobolSql {
         /** `NONE_OPEN` of lob.rs: the text of ORA-22289 for DBMS_LOB.FILECLOSEALL with no BFILE open (measured with NLS_LANG in AMERICAN, T0380). */
         private static final String NONE_OPEN = "ORA-22289: cannot perform FILECLOSEALL operation on an unopened file or LOB";
 
-        /** `NO_AMOUNT` of lob.rs: the text of ORA-21560 for DBMS_LOB.LOADFROMFILE of an amount of 0 (measured with NLS_LANG in AMERICAN, T0380). */
+        /** `NO_AMOUNT` of lob.rs: the text of ORA-21560 for DBMS_LOB.LOADFROMFILE and COPY of an amount of 0 (measured with NLS_LANG in AMERICAN, T0380, T0481). */
         private static final String NO_AMOUNT = "ORA-21560: argument at position 3 is null, invalid, or out of range";
 
         /** What `Executing::open_file` gives: the content of the file, and the ending of ORA-22289 if the locator did not open it (USQ008). */
@@ -5589,10 +5590,12 @@ final class CobolSql {
             // replace it (26, 5.10): what FILE CLOSE ALL depends on (`sessionChanged`).
             if (s.oracle != null && code >= 0) {
                 String database = this.at == null ? null : this.at[1];
-                if (first.equals("CONNECT") || (first.equals("COMMIT") || first.equals("ROLLBACK")) && what.contains("RELEASE")) {
-                    sessionChanged(database, true);
+                if (first.equals("CONNECT")) {
+                    sessionChanged(database, "Began");
+                } else if ((first.equals("COMMIT") || first.equals("ROLLBACK")) && what.contains("RELEASE")) {
+                    sessionChanged(database, "Ended");
                 } else if (first.equals("REQUEST") && what.contains("BEGIN")) {
-                    sessionChanged(database, false);
+                    sessionChanged(database, "Maybe");
                 }
             }
             if (seen != null) {
@@ -10642,16 +10645,27 @@ final class CobolSql {
         }
 
         /**
-         * `Executing::session_changed`: a session of the database began or ended, when {@code known}, or may have been replaced
-         * (REQUEST BEGIN): FILE CLOSE ALL gives ORA-22289 only in a session in which no BFILE was opened (measured, T0471).
+         * `Executing::session_changed`: a session of the database began ({@code Began}, CONNECT), ended ({@code Ended}, COMMIT or
+         * ROLLBACK ... RELEASE) or may have been replaced ({@code Maybe}, REQUEST BEGIN): FILE CLOSE ALL gives ORA-22289 only in a
+         * session in which no BFILE was opened (measured, T0471), and is refused after RELEASE until CONNECT (T0481).
          */
-        void sessionChanged(String database, boolean known) {
+        void sessionChanged(String database, String change) {
             String key = fileSession(database);
             boolean opened = session.filesOpened.remove(key);
-            if (known) {
-                session.filesUnknown.remove(key);
-            } else if (opened) {
-                session.filesUnknown.add(key);
+            switch (change) {
+                case "Began" -> {
+                    session.filesUnknown.remove(key);
+                    session.filesReleased.remove(key);
+                }
+                case "Ended" -> {
+                    session.filesUnknown.remove(key);
+                    session.filesReleased.add(key);
+                }
+                default -> {
+                    if (opened) {
+                        session.filesUnknown.add(key);
+                    }
+                }
             }
         }
 
@@ -10742,13 +10756,23 @@ final class CobolSql {
             return i;
         }
 
-        /** `Executing::changed`: the same, for a statement which changes the LOB (13-5, 13-14). */
-        int changed(Sql s, Host h, String what) {
+        /**
+         * `Executing::changed_by_none`: the target of COPY or LOAD of an amount of 0, which the database refuses with ORA-21560 before it
+         * looks at the lock of the row or at a LOB opened READ ONLY (DBMS_LOB GUID-092C14BA, GUID-25F5EE35; measured, T0481). What
+         * ALLOCATE made empty is still refused (USQ004).
+         */
+        int changedByNone(Sql s, Host h, String what) {
             int i = internal(s, h, what);
-            Lob lob = session.lobs.get(i);
-            if (lob.origin.equals("Allocated")) {
+            if (session.lobs.get(i).origin.equals("Allocated")) {
                 throw wrong(refusedAt("USQ004", "not supported: " + shortly(s.text) + ", as the LOB of " + h.name + " is the empty one which ALLOCATE gave, which is of no table: the manual does not say whether it can be changed (Pro*COBOL Programmer's Guide 10.2, 13-5)"));
             }
+            return i;
+        }
+
+        /** `Executing::changed`: the same, for a statement which changes the LOB (13-5, 13-14). */
+        int changed(Sql s, Host h, String what) {
+            int i = changedByNone(s, h, what);
+            Lob lob = session.lobs.get(i);
             if (lob.origin.equals("Table") && !lob.locked) {
                 throw wrong("not supported: " + shortly(s.text) + ", as the row of the LOB of " + h.name + " is not locked, which the statement which got it does by FOR UPDATE: the manual says that it must be, but not what happens else (Pro*COBOL Programmer's Guide 10.2, 13-5)");
             }
@@ -10966,6 +10990,13 @@ final class CobolSql {
                     long fromAt = offset(s, role(l, "SourceAt"));
                     long toAt = offset(s, role(l, "TargetAt"));
                     int from = internal(s, source, "COPY");
+                    // An amount of 0: DBMS_LOB.COPY, the equivalent of COPY (13-4, Table 13-1), raises INVALID_ARGVAL, ORA-21560, for an
+                    // amount below 1 (PL/SQL Packages and Types Reference 19, DBMS_LOB, GUID-092C14BA, GUID-4D20E628), and did so on Oracle
+                    // Database Free 23.26.4, also into a row not locked or a LOB opened READ ONLY (T0481).
+                    if (amount == 0) {
+                        changedByNone(s, target, "COPY");
+                        return documentedError(s, 21560, NO_AMOUNT);
+                    }
                     long toHandle = locator(s, target);
                     int to = changed(s, target, "COPY");
                     // It stops at the end of the source without an error (13-10).
@@ -11018,6 +11049,10 @@ final class CobolSql {
                     // DBMS_LOB.FILECLOSEALL, its equivalent (13-4, Table 13-1), raises UNOPENED_FILE, ORA-22289, when "No file has been opened in the session"
                     // (PL/SQL Packages and Types Reference 19, DBMS_LOB, GUID-027FBE8C, GUID-35960696; measured on Oracle Database Free 23.26.4).
                     String key = fileSession(this.at == null ? null : this.at[1]);
+                    // After RELEASE, which logs off (3-11), and before CONNECT there is no session (T0481).
+                    if (session.filesReleased.contains(key)) {
+                        throw wrong("not supported: " + shortly(s.text) + ", as COMMIT or ROLLBACK ... RELEASE logged off the database (Pro*COBOL Programmer's Guide 10.2, 3-11) and no CONNECT followed: what the database gives for a statement then the description of the input does not say");
+                    }
                     if (session.filesUnknown.contains(key)) {
                         throw wrong("not supported: " + shortly(s.text) + ", as REQUEST BEGIN may have replaced the connection (Pro*COBOL Programmer's Guide 26, 5.10) in whose session a BFILE was opened, and the database gives ORA-22289 for FILE CLOSE ALL only in a session in which none was (PL/SQL Packages and Types Reference 19, DBMS_LOB), but whether that happened only the database knows");
                     }
@@ -11070,10 +11105,11 @@ final class CobolSql {
                     }
                     // An amount of 0: DBMS_LOB.LOADFROMFILE, the equivalent of LOAD (13-4, Table 13-1), raises INVALID_ARGVAL, ORA-21560, for an
                     // amount below 1 (PL/SQL Packages and Types Reference 19, DBMS_LOB, GUID-25F5EE35, GUID-4D20E628), and did so on Oracle
-                    // Database Free 23.26.4 with the BFILE opened or not: before ORA-22289 of one which is not open.
+                    // Database Free 23.26.4 with the BFILE opened or not: before ORA-22289 of one which is not open, also of a file which
+                    // does not exist, and into a row not locked or a LOB opened READ ONLY (T0481).
                     if (amount == 0) {
                         file(s, source, handle, new String[2]);
-                        changed(s, target, "LOAD");
+                        changedByNone(s, target, "LOAD");
                         return documentedError(s, 21560, NO_AMOUNT);
                     }
                     OpenedFile opened = openFile(s, source, handle, "LOAD", "LOADFROMFILE");

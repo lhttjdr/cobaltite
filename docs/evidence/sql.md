@@ -609,6 +609,26 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
   - PL/SQL Packages and Types Reference 19, DBMS_LOB (`reference/oracle/plsql-packages-19/DBMS_LOB.html`): FILECLOSEALL raises UNOPENED_FILE "No file has been opened in the session" (GUID-027FBE8C); LOADFROMFILE raises INVALID_ARGVAL for an amount below 1 (GUID-25F5EE35), and only positive, nonzero amounts are permitted (Rules and Limits, GUID-4D20E628); UNOPENED_FILE is 22289 and INVALID_ARGVAL 21560 (Exceptions, GUID-35960696).
   - Measured on Oracle Database Free 23.26.4 (task container, SQL\*Plus): FILECLOSEALL gave no error after a FILEOPEN and FILECLOSE, again after that, after a FILEOPEN which failed (ORA-22288) and after a ROLLBACK; and in the program of `lob_points_measured_usq006_usq007_usq008`, none for a second FILE CLOSE ALL after one which closed the only open BFILE. So "opened in the session" is meant as written.
   - The OCI functions which a Pro*COBOL program calls (OCILobLoadFromFile2, OCILobFileCloseAll) are not in `reference/`; the guide names the DBMS_LOB routines, which `run` with a database sends.
+- **T0481 (2026-12-25)**: COPY of an amount of 0 is documented too, and what comes first was measured.
+  - PL/SQL Packages and Types Reference 19, DBMS_LOB, COPY Procedures (GUID-092C14BA): INVALID_ARGVAL for an amount below 1; COPY() is the equivalent of LOB COPY (Pro*COBOL Programmer's Guide 10.2, 13-4, Table 13-1).
+  - Measured on Oracle Database Free 23.26.4 (task container, a block of DBMS_LOB in SQL\*Plus, each case rolled back):
+
+    | Call | Result |
+    | --- | --- |
+    | COPY, amount 0, into a row locked by FOR UPDATE | ORA-21560 (position 3), the target unchanged |
+    | COPY, amount 0, into a LOB opened READ ONLY | ORA-21560 (position 3) |
+    | COPY, amount 2, into a LOB opened READ ONLY | ORA-22294 |
+    | COPY, amount 0, into a row not locked | ORA-21560 (position 3) |
+    | COPY, amount 2, into a row not locked | ORA-22920 |
+    | COPY, amount 0, dest_offset 0 | ORA-21560 (position 4) |
+    | LOADFROMFILE, amount 0, of a file which does not exist | ORA-21560 (position 3) |
+    | LOADFROMFILE, amount 2, of a file which does not exist | ORA-22289 (LOADFROMFILE) |
+    | LOADFROMFILE, amount 0, into a LOB opened READ ONLY, the BFILE opened or not | ORA-21560 (position 3) |
+    | LOADFROMFILE, amount 2, into a LOB opened READ ONLY, the BFILE opened | ORA-22294 |
+    | LOADFROMFILE, amount 0, into a row not locked | ORA-21560 (position 3) |
+
+  - So the amount of 0 is checked before the lock, the mode and the file; the offsets come before it, but Cobaltite refuses an offset of 0 already. ORA-22294 and ORA-22920 are not in the DBMS_LOB page, which only says "an error is returned" for a write to a LOB opened READ ONLY (OPEN, Note), so the answers still refuse those cases with a larger amount.
+  - COMMIT or ROLLBACK ... RELEASE "logs off the database" (Pro*COBOL Programmer's Guide 10.2, 3-11). A statement before the next CONNECT has no session; the answers refuse FILE CLOSE ALL there, where they gave ORA-22289 before. What SQLLIB gives then was not measured: the precompiler is no allowed source.
 
 ## Pro\*COBOL: a CHARF in a block of PL/SQL, USQ051 (T0384, T0387, 2026-12-24)
 

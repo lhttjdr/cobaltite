@@ -1113,19 +1113,27 @@ impl Database for Oracle {
             }
             LobOp::Copy { from, to, amount, from_at, to_at } | LobOp::Load { from, to, amount, from_at, to_at } => {
                 let load = matches!(op, LobOp::Load { .. });
-                // Up to the end of the source, without an error (13-10, 13-14).
-                let left = self.held(from)?.size().map_err(fail)?.saturating_sub(from_at - 1);
-                let capped = amount.min(left);
-                // Nothing left of a BFILE which its locator did not open: LOADFROMFILE still gives
-                // ORA-22289 (USQ008, measured on Oracle Database Free 23.26.4), so it is called with
-                // the amount asked, which it refuses. An amount of 0 asked of LOAD is sent as it is:
-                // LOADFROMFILE gives ORA-21560 for it, opened or not (PL/SQL Packages and Types
-                // Reference 19, DBMS_LOB, GUID-25F5EE35; measured), the equivalent of LOAD (13-4).
-                let zero = load && amount == 0;
-                let unopened = load && capped == 0 && amount > 0 && matches!(self.lob_flag("DBMS_LOB.ISOPEN", from)?, LobDone::Flag(false));
-                let amount = if unopened || zero { amount } else { capped };
-                if amount == 0 && !zero {
-                    return Ok(LobDone::Nothing);
+                // An amount of 0 is sent as it is, before the length of the source is asked (of a
+                // file which does not exist that fails): LOADFROMFILE and COPY give ORA-21560 for it,
+                // of a BFILE opened or not or of no file, into a row not locked or a LOB opened READ
+                // ONLY (PL/SQL Packages and Types Reference 19, DBMS_LOB, GUID-25F5EE35, GUID-092C14BA;
+                // measured on Oracle Database Free 23.26.4, T0471, T0481), the equivalents (13-4).
+                let zero = amount == 0;
+                let mut amount = amount;
+                if !zero {
+                    // Up to the end of the source, without an error (13-10, 13-14).
+                    let left = self.held(from)?.size().map_err(fail)?.saturating_sub(from_at - 1);
+                    let capped = amount.min(left);
+                    // Nothing left of a BFILE which its locator did not open: LOADFROMFILE still gives
+                    // ORA-22289 (USQ008, measured on Oracle Database Free 23.26.4), so it is called with
+                    // the amount asked, which it refuses.
+                    let unopened = load && capped == 0 && matches!(self.lob_flag("DBMS_LOB.ISOPEN", from)?, LobDone::Flag(false));
+                    if capped == 0 && !unopened {
+                        return Ok(LobDone::Nothing);
+                    }
+                    if !unopened {
+                        amount = capped;
+                    }
                 }
                 let text = if load { "BEGIN DBMS_LOB.LOADFROMFILE(:1, :2, :3, :4, :5); END;" } else { "BEGIN DBMS_LOB.COPY(:1, :2, :3, :4, :5); END;" };
                 let lobs = [(to, self.kind_of(to)?), (from, self.kind_of(from)?)];
