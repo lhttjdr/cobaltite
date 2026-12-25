@@ -58,7 +58,7 @@ Backspace と Delete は、ページの記述どおり Adis の復元バッフ�
 
 次のものはまだ実装していません：`ACCEPT` の中の `SIZE`；`TIME-OUT`；`CONTROL` の項目の中の `PROTECT`、`GRID`、`LEFTLINE`、`OVERLINE`、`TAB`、`ECHO`；`SCREEN SECTION` の中の `OCCURS` と `GLOBAL`；`USING` または `FROM` を伴う `SECURE`；`SEPARATE` でない符号付きの数値；文の中で画面項目の後に置かれたオプション；入れ子プログラムを囲むプログラムの画面。
 
-ACUCOBOL-GT のウィンドウ構文（Micro Focus では指令 `PREPROCESS"window1"` があるときに使えます。Visual COBOL 11.0 の書籍 "ACUCOBOL-GT window syntax"、BKUIUIWNSY、および Server Express 4.0 SP2 の uiwnsy）は解析されます：`DISPLAY WINDOW`、`DISPLAY LINE`、`DISPLAY BOX` とその任意の順の指定、`CLOSE WINDOW`、`ACCEPT` の `BEFORE TIME`（BKUIUIWNSY01IMG から 03IMG、BKUIUIWNSYS003F001 から F003）。この指令は BOX、BOXED、CENTERED、POP-UP、SCROLL、SHADOW、WINDOW、WRAP を予約し、`ENDP` の前に COLOR をプリプロセッサに渡すと COLOR も予約します（BKUIUIWNSYS002、004）。プリプロセッサへの指令のうち COLOR と NOERRQ は受け付け、AUTOCLOSE は拒否します。この構文は Micro Focus だけのものなので、ほかの方言の `FLAG` は `DISPLAY WINDOW`、`LINE`、`BOX` を報告します。ページにはアイコンがありません。
+ACUCOBOL-GT のウィンドウ構文（Micro Focus では指令 `PREPROCESS"window1"` があるときに使えます。Visual COBOL 11.0 の書籍 "ACUCOBOL-GT window syntax"、BKUIUIWNSY、および Server Express 4.0 SP2 の uiwnsy）は解析されます：`DISPLAY WINDOW`、`DISPLAY LINE`、`DISPLAY BOX` とその任意の順の指定、`CLOSE WINDOW`、`ACCEPT` の `BEFORE TIME`（BKUIUIWNSY01IMG から 03IMG、BKUIUIWNSYS003F001 から F003）。この指令は BOX、BOXED、CENTERED、POP-UP、SCROLL、SHADOW、WINDOW、WRAP を予約し、`ENDP` の前に COLOR をプリプロセッサに渡すと COLOR も予約します（BKUIUIWNSYS002、004）。プリプロセッサへの指令のうち COLOR と NOERRQ は受け付け、AUTOCLOSE は未対応として拒否します。そのページによれば、このとき `EXIT PROGRAM` がウィンドウ構文を終え、画面を再表示します（BKUIUIWNSYS004）が、Cobaltite はまだこれを行いません。この構文は Micro Focus だけのものなので、ほかの方言の `FLAG` は `DISPLAY WINDOW`、`LINE`、`BOX` を報告します。ページにはアイコンがありません。
 
 次のものを実行します（BKUIUIWNSYS003F001 から F003、uiwnsy）：
 
@@ -85,7 +85,6 @@ ACUCOBOL-GT のウィンドウ構文（Micro Focus では指令 `PREPROCESS"wind
 - ウィンドウを作った後の、`DISPLAY SPACES UPON CRT` 以外の消去：`BLANK`、`ERASE`、`ALL X"01"`、`ALL X"02"`、位置を指定した `SPACE`。
 - 最後に開いたものではないウィンドウの `CLOSE WINDOW`：ページはその後どのウィンドウが現行になるかは述べていますが、その後に作られたウィンドウの何が表示されるかは述べていません。
 - `ON EXCEPTION` または `CRT STATUS` のある `BEFORE TIME`（時間切れでの終了が例外かどうか、どの状態になるか）、入力の記述にキーがあるときの `BEFORE TIME`、時間内に打たれた文字でないキー。
-- ウィンドウ構文の開始時と終了時に何が再表示されるか。これは `AUTOCLOSE` のためのものです。
 
 指令のどこかで `PREPROCESS"window1"` が成り立っていれば、厳密モードはソースを読むときにウィンドウ構文の制限を検査します（BKUIUIWNSYS004、uiwnsy。テストは `crates/cobaltite-parser/tests/dialects.rs` の `micro_focus_window1_*_bkuiuiwnsys004`）：
 

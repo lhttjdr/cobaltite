@@ -4765,7 +4765,10 @@ fn literal_value_size_then_p64_hrcdrhcdir47() {
         let set = format!("$SET LITVAL-SIZE\"{size}\" P64 RTNCODE-SIZE\"4\"");
         let errors = lowered_source(&source(&set)).map(|p| p[0].to_string()).unwrap_err();
         let why = "5 BY VALUE without SIZE with LITVAL-SIZE, as the page of LITVAL-SIZE does not tell whether it or the system area of 8 bytes counts (HRCDRHCDIR47, HRLHLHPDF804)";
-        assert!(errors.iter().any(|e| e.contains(why)), "{set}: {errors:?}");
+        assert!(errors.iter().any(|e| e.contains(why) && e.contains("(UDI038 unspecified.directives.litval-size-p64, unknown: ")), "{set}: {errors:?}");
+        // The point UDI038, which no level accepts (ledger T0361).
+        let errors = lowered_free_under(&["unguaranteed"], &source(&set)).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(why) && e.contains("unguaranteed was asked, but no choice is recorded; no level accepts it")), "{set}: {errors:?}");
         let set = format!("$SET P64 RTNCODE-SIZE\"4\" LITVAL-SIZE\"{size}\"");
         let errors = lowered_source(&source(&set)).map(|p| p[0].to_string()).unwrap_err();
         assert!(errors.iter().any(|e| e.contains("LITVAL-SIZE") && e.contains("(HRCDRHCDIR47, HRLHLHPDF804)")), "{set}: {errors:?}");
@@ -5024,4 +5027,49 @@ fn arithmetic_expression_compared_with_characters_refused_hrlhlhpdf60c() {
         refused(data, procedure, refusal);
     }
     check(data, "    IF N = Z DISPLAY 'EQ' END-IF", "EQ\n");
+}
+
+/// The places of arithmetic and DISPLAY of Micro Focus whose results no page tells, each a point of the registry of
+/// behaviour no manual settles with no value to take (crates/cobaltite-rules/unspecified/arithmetic.toml, ledger T0361):
+/// the program is refused when it is lowered, before anything runs, with the text the place had and the code, at the
+/// default level and at the others. The pages searched, by code: UAR002 HRLHLHPDF402 (DISPLAY) and HRLHLHCLANU014F002 (numeric literals);
+/// UAR003 GUID-01D331BD (COMP2) and 5-70 of the Reference Manual of ACUCOBOL-GT 8.1.3; UAR004 and UAR012
+/// HRLHLPDF603S005 (Intermediate Results); UAR006 HRCDRHCDIR8R (FP-ROUNDING); UAR007 HRCDRHCDIR1U (CHECKDIV).
+#[test]
+fn arithmetic_no_page_tells_is_refused_at_every_level_uar_hrlhlpdf603s005_hrcdrhcdir8r_hrcdrhcdir1u() {
+    let cases = [
+        ("", "", "    DISPLAY 1.5", "UAR002", "not supported: DISPLAY of a literal which is not only digits, as it is not known what is shown"),
+        ("COMP2\"DECIMAL\" SIGN\"VAX\"", "01 S PIC S9V9 COMP-2 VALUE -1.5.", "    DISPLAY 'NOT HERE'", "UAR003", "has USAGE COMP-2 with COMP2\"DECIMAL\" and SIGN\"VAX\", whose signs no manual tells"),
+        ("", "01 N PIC 9(4)V99.\n01 Y PIC 9V9 VALUE 1.5.", "    DISPLAY 'NOT HERE'\n    COMPUTE N = 2 ** Y", "UAR004", "not supported: an exponent which may not be an integer, as it is not known which digits the power has for Micro Focus"),
+        ("FP-ROUNDING\"VSC2\"", "01 N PIC 999.\n01 R PIC 9.", "    DISPLAY 'NOT HERE'\n    DIVIDE 7.5E0 BY 2 GIVING N REMAINDER R", "UAR006", "not supported: REMAINDER with FP-ROUNDING and a floating-point literal, as the manual does not tell whether the remainder is rounded"),
+        ("CHECKDIV\"ACOS\"", "01 N PIC 99 VALUE 0.\n01 Q PIC 99.", "    DISPLAY 'NOT HERE'\n    DIVIDE 5 BY N GIVING Q NOT ON SIZE ERROR DISPLAY 'OK' END-DIVIDE", "UAR007", "not supported: NOT ON SIZE ERROR without ON SIZE ERROR with CHECKDIV\"ACOS\", as its page does not tell whether division by zero is then a size error (HRCDRHCDIR1U)"),
+        ("", "01 N PIC 9V9(4).", "    DISPLAY 'NOT HERE'\n    COMPUTE N = FUNCTION SQRT(2)", "UAR012", "not supported: SQRT, as it is not known which digits it has for Micro Focus"),
+    ];
+    for (set, data, procedure, code, place) in cases {
+        let point = cobaltite_rules::unspecified::registry().point(code).unwrap_or_else(|| panic!("{code}"));
+        assert!(point.values.is_empty() && point.unguaranteed.is_none() && point.measured.is_empty(), "{code}");
+        let named = format!("{place} ({code} {}, {}: ", point.name, point.class.name());
+        for levels in [&[][..], &["unguaranteed"], &[&format!("{code}=unguaranteed")[..]][..], &["UAR=measured"]] {
+            let errors = lowered_under(levels, set, data, procedure).map(|_| ()).unwrap_err();
+            let error = errors.iter().find(|e| e.contains(&named)).unwrap_or_else(|| panic!("{code} {levels:?}: {errors:?}"));
+            assert!(error.ends_with("; no level accepts it)"), "{code} {levels:?}: {error}");
+            let unguaranteed = levels.iter().any(|l| l.ends_with("unguaranteed"));
+            assert_eq!(error.contains("; unguaranteed was asked, but no choice is recorded;"), unguaranteed, "{code} {levels:?}: {error}");
+            assert_eq!(error.contains("; measured was asked, but no source may be measured for MF;"), levels == ["UAR=measured"], "{code} {levels:?}: {error}");
+        }
+    }
+}
+
+/// `source` in free format, lowered with the levels of `--unspecified` in `levels`.
+fn lowered_free_under(levels: &[&str], source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+    let results = parser.parse_string(source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+    for level in levels {
+        rules.unspecified.take(level).unwrap();
+    }
+    let rules = std::sync::Arc::new(rules);
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.clone(), ..Options::of(Dialect::MicroFocus) });
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }

@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 234 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 28, `UCI` 43, `UDI` 3, `UDT` 4, `UMQ` 1, `UNC` 2, `UAR` 1, `USR` 2, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 277 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 28, `UCI` 43, `UDI` 40, `UDT` 4, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 2, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -184,6 +184,12 @@ The points in the registry now, with the levels that can accept them. A test kee
 | Code | Name | Class | Scope | Levels |
 |---|---|---|---|---|
 | `UAR001` | `unspecified.arithmetic.floating-items-mf` | unknown | MF | refuse, unguaranteed |
+| `UAR002` | `unspecified.arithmetic.display-signed-or-decimal-literal-mf` | unknown | MF | refuse |
+| `UAR003` | `unspecified.arithmetic.comp-2-decimal-sign-vax` | unknown | MF | refuse |
+| `UAR004` | `unspecified.arithmetic.non-integer-exponent-mf` | unknown | MF | refuse |
+| `UAR006` | `unspecified.arithmetic.remainder-fp-rounding` | unknown | MF | refuse |
+| `UAR007` | `unspecified.arithmetic.not-on-size-error-checkdiv-acos` | unknown | MF | refuse |
+| `UAR012` | `unspecified.arithmetic.approximate-functions-mf` | unknown | MF | refuse |
 | `UCA001` | `unspecified.calls.omitted-parameter-passed-on-gc` | unknown | GC | refuse, measured |
 | `UCA002` | `unspecified.calls.null-address-omitted-gc` | unknown | GC | refuse, measured |
 | `UCA017` | `unspecified.calls.invoked-in-call-prototype-mf` | unknown | MF | refuse, unguaranteed |
@@ -230,9 +236,46 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UCI050` | `unspecified.cics.header-after-eventual` | unknown | CICS | refuse |
 | `UCI051` | `unspecified.cics.commarea-and-channel` | unknown | CICS | refuse |
 | `UCI052` | `unspecified.cics.item-in-record-of-eib-address` | unknown | CICS | refuse |
+| `UDI001` | `unspecified.directives.command-line-ebcdic` | unknown | MF | refuse |
+| `UDI003` | `unspecified.directives.flag-lacks` | unknown | MF | refuse |
+| `UDI004` | `unspecified.directives.noacu-after-acu` | unknown | MF | refuse |
+| `UDI005` | `unspecified.directives.fold-call-name-with-case` | unknown | MF | refuse |
 | `UDI006` | `unspecified.directives.dbspace-mixed-ebcdic` | undefined | MF | refuse |
 | `UDI007` | `unspecified.directives.dbcs-default-2x` | unknown | MF | refuse, unguaranteed |
 | `UDI008` | `unspecified.directives.checkrefmod-failure-2x` | unknown | MF | refuse |
+| `UDI009` | `unspecified.directives.numcheck-binary` | unknown | IBM | refuse |
+| `UDI010` | `unspecified.directives.esqlversion-taken-back` | unknown | MF | refuse |
+| `UDI011` | `unspecified.directives.concat-not-character` | unknown | MF | refuse |
+| `UDI012` | `unspecified.directives.init-connect-fails` | unknown | MF | refuse |
+| `UDI013` | `unspecified.directives.nosave-return-code` | unknown | MF | refuse |
+| `UDI014` | `unspecified.directives.odoosvs` | unknown | MF | refuse |
+| `UDI015` | `unspecified.directives.currency-sign-lower-case` | unknown | MF | refuse |
+| `UDI016` | `unspecified.directives.comp-unpacked` | unknown | MF | refuse |
+| `UDI017` | `unspecified.directives.fdclear-2` | unknown | MF | refuse |
+| `UDI018` | `unspecified.directives.fdclear-3` | unknown | MF | refuse |
+| `UDI019` | `unspecified.directives.rm-beep` | unknown | MF | refuse |
+| `UDI020` | `unspecified.directives.cics-bll-cells` | unknown | MF | refuse |
+| `UDI021` | `unspecified.directives.badsigns` | unknown | MF | refuse |
+| `UDI022` | `unspecified.directives.call-adis-map-mcs` | unknown | MF | refuse |
+| `UDI023` | `unspecified.directives.objlite` | unknown | MF | refuse |
+| `UDI024` | `unspecified.directives.iso2000` | unknown | MF | refuse |
+| `UDI025` | `unspecified.directives.oldstrsub` | unknown | MF | refuse |
+| `UDI026` | `unspecified.directives.sysin` | unknown | MF | refuse |
+| `UDI027` | `unspecified.directives.earlyrelease` | unknown | MF | refuse |
+| `UDI028` | `unspecified.directives.rm-file-errors-plain` | unknown | MF | refuse |
+| `UDI029` | `unspecified.directives.sorttype-syncsort` | unknown | MF | refuse |
+| `UDI030` | `unspecified.directives.indd-outdd` | unknown | MF | refuse |
+| `UDI031` | `unspecified.directives.oldcopy` | unknown | MF | refuse |
+| `UDI032` | `unspecified.directives.cmpr2` | unknown | MF | refuse |
+| `UDI033` | `unspecified.directives.de-edit` | unknown | MF | refuse |
+| `UDI034` | `unspecified.directives.fastcall` | unknown | MF | refuse |
+| `UDI035` | `unspecified.directives.initcall` | unknown | MF | refuse |
+| `UDI036` | `unspecified.directives.initial-2` | undefined | MF | refuse |
+| `UDI037` | `unspecified.directives.linkalias` | unknown | MF | refuse |
+| `UDI038` | `unspecified.directives.litval-size-p64` | unknown | MF | refuse |
+| `UDI039` | `unspecified.directives.oldreadinto` | unknown | MF | refuse |
+| `UDI040` | `unspecified.directives.protect-linkage` | undefined | MF | refuse |
+| `UDI059` | `unspecified.directives.cbl-process-mf` | unknown | MF | refuse |
 | `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
@@ -433,6 +476,23 @@ The points in the registry now, with the levels that can accept them. A test kee
 - `UDI006`: HRCDRHCDIR2J of Visual COBOL calls the behaviour undefined. No level accepts it.
 - `UDI007`: with 2.1 to 4.0 the page of `DBCS` gives `NODBCS` as the default on every platform, while `DIALECT"MF"`, the default dialect, sets `DBCS"3"` (HRCDRHCDIR2I, HRCDRHCDIR2P, HRCDRHCDIRB7). A program which gives neither `DBCS` nor `NODBCS` and uses a DBCS item is refused by default. `unguaranteed` takes `DBCS"3"` with a warning; `measured` refuses, as no source may be measured for MF.
 - `UDI008`: with 2.2 to 2.3 the page of `CHECKREFMOD` (GUID-874F9C72 of Enterprise Developer 2.3) turns on the check of the bounds of reference modification, with no restriction, but does not tell what a failed check does, and HRCDRHCDIR0D of the same book says managed COBOL. `$SET CHECKREFMOD` at those levels is refused at every level of the policy, as there is no value to take; from 2.3 Update 1 on the pages restrict it to managed or JVM COBOL, which is not made here.
+- `UDI001`, `UDI003` to `UDI040` and `UDI059` (ledger T0361): directives of Micro Focus, options of OpenESQL in its SQL directive (`UDI010` to `UDI013`), NUMCHECK(BIN) of IBM (`UDI009`) and a CBL or PROCESS card in a program of Micro Focus (`UDI059`), whose behaviour their pages do not tell. `UDI036` (INITIAL"2") and `UDI040` (PROTECT-LINKAGE) are called undefined by their pages. The pages searched are in the registry (`directives.toml`) and in [option-effects.md](dialects/compatibility/option-effects.md).
+  - None has a value to take, so every level of the policy refuses them; the refusal keeps the text of the place and adds the code. `measured` refuses, as no source may be measured for MF or IBM.
+  - Refused where the directive is read, before anything runs. `check` gives the refusal as an error of kind `unspecified` with exit code 1; before they were points it was an uncertain warning.
+  - `UDI038` (LITVAL-SIZE with addresses of 8 bytes) is also met where a numeric literal is passed BY VALUE without SIZE, when P64 came after LITVAL-SIZE.
+  - `UDI001`: the command line which COMMAND-LINE-LINKAGE gives the first program with CHARSET"EBCDIC", decided when the program starts with the policy of the program; the interpreter and compiled programs share the place (`cobaltite-description`).
+  - Retired: `UDI041` to `UDI052` were tests of the same places; `UDI060` (AUTOCLOSE of PREPROCESS"window1", `UDI007` of the inventory) is told by its page and not done, a limit of Cobaltite.
+  - Not moved yet: MF"n" above the level of the product (inventory `UDI002`, refused by the grammars in strict mode, where no policy reaches), and the run-time tunables of `UDI053` to `UDI058` (the configuration file is read without the policy).
+  - Tests: `directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir90_hrcdrhcdir35_guid_757fb533` (`crates/cobaltite-interp/tests/micro_focus_defaults.rs`), `options_no_manual_settles_udi009_udi059_sc27_8714_03_p388` (`crates/cobaltite-interp/tests/options.rs`), `command_line_linkage_refused_hrcdrhcdir1t` (`crates/cobaltite-interp/tests/ebcdic.rs`), `literal_value_size_then_p64_hrcdrhcdir47` (`crates/cobaltite-interp/tests/micro_focus.rs`), `UDI006` in `crates/cobaltite-interp/tests/micro_focus_dbcs.rs`, `check_refuses_directives_no_page_tells_udi031_hrcdrhcdir90_udi009_sc27_8714_03` (`apps/cobaltite-cli/tests/unspecified.rs`).
+- `UAR002` to `UAR007` and `UAR012` (ledger T0361, MF): places of arithmetic and DISPLAY whose result no page of Visual COBOL tells. None has a value to take, so every level refuses them, when the program is lowered, before anything runs; `measured` refuses, as no source may be measured for MF.
+  - `UAR002`: DISPLAY of a numeric literal with a sign or decimal places (HRLHLHPDF402, HRLHLHCLANU014F002).
+  - `UAR003`: COMP-2 with COMP2"DECIMAL" and SIGN"VAX" (GUID-01D331BD; 5-70 of the Reference Manual of ACUCOBOL-GT 8.1.3).
+  - `UAR004`: an exponent which may not be an integer, and `UAR012`: an intrinsic function with an approximate result, with ARITHMETIC"MF" (HRLHLPDF603S005).
+  - `UAR006`: REMAINDER with FP-ROUNDING and a floating-point literal (HRCDRHCDIR8R).
+  - `UAR007`: NOT ON SIZE ERROR without ON SIZE ERROR, with CHECKDIV"ACOS" (HRCDRHCDIR1U).
+  - Retired: `UAR005` of the inventory is `UAR001`; `UAR008` is a limit of the Java translation (test `size_error_without_phrase_with_hexadecimal_floating_point_is_not_yet_in_java` in `crates/cobaltite-java/tests/hexadecimal.rs`).
+  - Not moved yet: the undefined results of a size error or a division by zero without ON SIZE ERROR, found while running (inventory `UAR009` to `UAR011`), whose texts the Java translation and compiled programs share.
+  - Test: `arithmetic_no_page_tells_is_refused_at_every_level_uar_hrlhlpdf603s005_hrcdrhcdir8r_hrcdrhcdir1u` (`crates/cobaltite-interp/tests/micro_focus.rs`).
 - `UDT042`, `UDT043` (ledger T0410): two programs that break a syntax rule of Micro Focus but are built by its compiler in real 2.3 programs. No page tells what the compiler then does: the books of compiler messages give no severity, as it depends on directives (HRERRHSERR01), and no message names either case. Both are refused by default, before anything runs; `measured` refuses, as no source may be measured for MF. The search is in [evidence](evidence/README.md#mf-syntax-rule-violations-t0412).
   - `UDT042`: an identifier that is not numeric enclosed in parentheses as an operand of a relation condition, as `(A OF T1)`. Such an operand is an arithmetic expression, whose identifiers must be numeric (HRLHLPDF603), and only a nonnumeric literal may be enclosed in parentheses (HRLHLHPDF60A). `unguaranteed` compares the item as without the parentheses, as cobc 3.2 does.
   - `UDT043`: `STRING ... INTO` a number of USAGE DISPLAY, where identifier-3 must be an elementary alphanumeric item (HRLHLHPDFC07). `unguaranteed` moves the characters as ISO 1985, ISO 2002 and IBM do (as alphanumeric to alphanumeric, no space filling). Edited and `JUSTIFIED` receivers stay refused at every level.
@@ -552,7 +612,7 @@ Points reach the JSON of `check`, `run` and `test` by one path.
 
 ## Tests
 
-- The registry: codes unique and well formed, none reused, every entry with a class, a search record and its values; every code asked for in the code is in the registry, and every entry is asked for somewhere. The three points registered with the module are listed as not asked yet (`NOT_YET_ASKED` in `crates/cobaltite-rules/tests/unspecified.rs`); the list only shrinks.
+- The registry: codes unique and well formed, none reused, every entry with a class, a search record and its values; every code asked for in the code is in the registry, and every entry is asked for somewhere. The points registered with the module and not asked yet, `UMQ001` and `URR035`, are listed (`NOT_YET_ASKED` in `crates/cobaltite-rules/tests/unspecified.rs`); the list only shrinks.
 - Every point: a test of `refuse`, and one of each level it offers, naming the code and the manual page.
 - Measured values: a test that names the code, the source and its version. It runs against the source when it is there (`COBALTITE_COBC`, `COBALTITE_ORACLE`, the MQ queue manager of `tools/mq-qm.sh`) and checks the recorded value; without the source it checks that the recorded value is used.
 - The table of codes in the docs is generated from the registry, and a test keeps them equal.

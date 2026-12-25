@@ -4,7 +4,7 @@
 mod common;
 
 use cobaltite_semantics::Dialect;
-use common::{check_all, check_groups, source, translated, translated_together, with_files};
+use common::{check_all, check_groups, interpreted_by, source, translated, translated_together, with_files, with_rules};
 
 /// The bytes of F, F2, D and D2 are also numbers.
 const DATA: &str = "01 R.\n 02 F COMP-1 VALUE 1.1E0.\n 02 F2 COMP-1 VALUE -300.25E0.\n 02 D COMP-2 VALUE 0.7E0.\n 02 D2 COMP-2 VALUE ZERO.\n\
@@ -206,4 +206,23 @@ fn what_is_refused() {
         let errors = translated(&source("T", DATA, statement)).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e.contains(&format!("not supported in Java: {expected}"))), "{statement}: {errors:?}");
     }
+}
+
+/// IBM with the size errors of ISO 1985 (`--rules IBM,ISO1985`): a target of an arithmetic statement without ON SIZE
+/// ERROR is undefined at a size error (`run.size-error-decimal` "undefined"). Run ends the program only when a size
+/// error happens; the Java translation refuses such a statement of hexadecimal floating point when it translates it,
+/// as its code for hexadecimal floating point does not check the stores (statements.rs `compute`). A limit of the Java
+/// translation, not a point of the registry: UAR008 is retired for it (ledger T0361).
+#[test]
+fn size_error_without_phrase_with_hexadecimal_floating_point_is_not_yet_in_java() {
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::Ibm)).clone();
+    rules.run.decimal_size_errors = Some(cobaltite_rules::SizeErrors::Undefined);
+    let program = source("T", DATA, "COMPUTE A = D * 2. DISPLAY 'DONE'. STOP RUN.");
+    with_rules(rules, || {
+        let ran = interpreted_by(std::slice::from_ref(&program), Dialect::Ibm);
+        assert!(ran.contains("DONE") && !ran.contains("FAILED"), "{ran}");
+        let errors = translated_together(&[program], Dialect::Ibm).map(|_| ()).unwrap_err();
+        let expected = "not supported in Java: a size error without ON SIZE ERROR, whose value is undefined, with hexadecimal floating point";
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    });
 }

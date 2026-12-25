@@ -27,3 +27,285 @@ class = "unknown"
 scope = "MF"
 what = "what a failed check of CHECKREFMOD does, with Visual COBOL and Enterprise Developer 2.2 to 2.3"
 searched = "GUID-874F9C72 of Enterprise Developer 2.3 turns on the check of the bounds of reference modification, with no restriction, and says nothing of what a failed check does, while HRCDRHCDIR0D of the same book has it for managed COBOL; the pages of 2.3 Update 1 to 5.0 support it for managed COBOL only and those from 6.0 on for JVM COBOL only, where it is as SSRANGE\"2\" or \"3\" for reference modification (HRCDRHCDIR0D, GUID-874F9C72 and HRCDRHCDIR6Q of 11.0), none of which is made here"
+
+# COMMAND-LINE-LINKAGE with CHARSET"EBCDIC" (ledger T0361): decided when the program starts, with the policy of the
+# program, in cobaltite-description, which the interpreter and compiled programs share. No value: every level refuses it.
+[UDI001]
+name = "unspecified.directives.command-line-ebcdic"
+class = "unknown"
+scope = "MF"
+what = "whether the command line which COMMAND-LINE-LINKAGE gives the first program is converted to EBCDIC with CHARSET\"EBCDIC\""
+searched = "GUID-5C6BEF2F (COMMAND-LINE-LINKAGE) and HRRTRHRTCF05 (the tunable command_line_linkage) of Visual COBOL; HRCDRHCDIR1T (CHARSET); prnals 8.11 of Server Express 2.0"
+
+# The directives of Micro Focus and the options of IBM which the refusals of crates/cobaltite-rules/src/options.rs
+# name as not told by their pages (ledger T0361). Each was searched when the refusal was made; the pages are named in
+# `searched`, and the list of the refused directives with their pages is docs/dialects/compatibility/option-effects.md.
+# None has a value a program could take, so every level of the policy refuses them: the refusal keeps the text of the
+# place and adds the code. No source may be measured for MF or IBM.
+
+[UDI003]
+name = "unspecified.directives.flag-lacks"
+class = "unknown"
+scope = "MF"
+what = "which syntax a dialect of FLAG lacks, other than OSVS, DOSVS, VSC2, ANS74, ANS85, COBOL370, OS390, ENTCOBOL, ISO2002 and MF, so that FLAGAS\"S\" or \"E\" would make it an error"
+searched = "HRCDRHCDIR39 (FLAG), HRCDRHCDIR3A (FLAGAS) and the icons of the Language Reference (HRLHLHNOTN) of Visual COBOL; no manual lists what SAA, MVS, XOPEN and the other flags lack"
+
+[UDI004]
+name = "unspecified.directives.noacu-after-acu"
+class = "unknown"
+scope = "MF"
+what = "which directives NOACU sets back after ACU"
+searched = "GUID-E09B1605 (ACU) of Visual COBOL, which tells what ACU sets but not what NOACU gives back"
+
+[UDI005]
+name = "unspecified.directives.fold-call-name-with-case"
+class = "unknown"
+scope = "MF"
+what = "how program names are matched with FOLD-CALL-NAME together with CASE"
+searched = "HRCDRHCDIR3F (FOLD-CALL-NAME) and HRCDRHCDIR1R (CASE) of Visual COBOL; neither tells the other"
+
+[UDI009]
+name = "unspecified.directives.numcheck-binary"
+class = "unknown"
+scope = "IBM"
+what = "which uses of binary items NUMCHECK(BIN) checks"
+searched = "Enterprise COBOL 6.4 Programming Guide, SC27-8714-03, pp. 388-392; Migration Guide, GC27-8715-03, pp. xl, 172 (docs/evidence/README.md)"
+
+[UDI010]
+name = "unspecified.directives.esqlversion-taken-back"
+class = "unknown"
+scope = "MF"
+what = "whether another value of ESQLVERSION of OpenESQL takes back the AUTOCOMMIT and CURSORCASE which ESQLVERSION=2.0 set"
+searched = "HRDBRHSQLO0K (ESQLVERSION) of Visual COBOL, which tells what each value sets"
+
+[UDI011]
+name = "unspecified.directives.concat-not-character"
+class = "unknown"
+scope = "MF"
+what = "what the character of CONCAT or NOT of OpenESQL other than the default becomes in a statement"
+searched = "HRDBRHSQLO0C (CONCAT) and HRDBRHSQLO0S (NOT) of Visual COBOL; that of CONCAT gives 33, which is !, for |"
+
+[UDI012]
+name = "unspecified.directives.init-connect-fails"
+class = "unknown"
+scope = "MF"
+what = "what a program with INIT of OpenESQL gets when the connection at the start fails"
+searched = "HRDBRHSQLO0P (INIT) of Visual COBOL"
+
+[UDI013]
+name = "unspecified.directives.nosave-return-code"
+class = "unknown"
+scope = "MF"
+what = "what RETURN-CODE gets with NOSAVE-RETURN-CODE of OpenESQL"
+searched = "GUID-9EF40673 (SAVE-RETURN-CODE) of Visual COBOL"
+
+[UDI014]
+name = "unspecified.directives.odoosvs"
+class = "unknown"
+scope = "MF"
+what = "which changes of the object of OCCURS DEPENDING ON count with ODOOSVS, and the lengths before the first"
+searched = "HRCDRHCDIR8Z of Visual COBOL; cyadir of Object COBOL 4.1 and Server Express 2.0; lhpdf40f of Server Express 5.1"
+
+[UDI015]
+name = "unspecified.directives.currency-sign-lower-case"
+class = "unknown"
+scope = "MF"
+what = "CURRENCY-SIGN with the code of a lower-case letter which is no symbol of PICTURE"
+searched = "HRCDRHCDIR2B (CURRENCY-SIGN) and UzGKIpm87v9hkZzljl_NVA (the CURRENCY SIGN clause) of Visual COBOL 11.0"
+
+[UDI016]
+name = "unspecified.directives.comp-unpacked"
+class = "unknown"
+scope = "MF"
+what = "the bytes of the digits and of the sign of a COMP item with COMP\"UNPACKED\""
+searched = "HRCDRHCDIR1Z (COMP) of Visual COBOL"
+
+[UDI017]
+name = "unspecified.directives.fdclear-2"
+class = "unknown"
+scope = "MF"
+what = "whether the first OPEN of FDCLEAR\"2\" is that of the file or of the run"
+searched = "HRCDRHCDIR35 (FDCLEAR) of Visual COBOL 11.0; cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1"
+
+[UDI018]
+name = "unspecified.directives.fdclear-3"
+class = "unknown"
+scope = "MF"
+what = "which files are the print files of FDCLEAR\"3\""
+searched = "HRCDRHCDIR35 (FDCLEAR); no page of Server Express 4.0 SP2, Net Express 5.0, Enterprise Developer 2.1 or Visual COBOL 11.0 defines them"
+
+[UDI019]
+name = "unspecified.directives.rm-beep"
+class = "unknown"
+scope = "MF"
+what = "whether RM\"BEEP\" sets RM\"ANSI\" as well"
+searched = "HRCDRHCDIR5R (RM) of Visual COBOL"
+
+[UDI020]
+name = "unspecified.directives.cics-bll-cells"
+class = "unknown"
+scope = "MF"
+what = "how CICSCPY, CICSOPT and CICSOPTIMIZE change the handling of the BLL cells of CICS"
+searched = "cyadir of Object COBOL 4.1 and Server Express 2.0"
+
+[UDI021]
+name = "unspecified.directives.badsigns"
+class = "unknown"
+scope = "MF"
+what = "what a sign which is not valid gives with BADSIGNS or HOSTSIGNS"
+searched = "Object COBOL 4.1 directive 0035; Server Express uhos"
+
+[UDI022]
+name = "unspecified.directives.call-adis-map-mcs"
+class = "unknown"
+scope = "MF"
+what = "how the program which CALLADIS, CALLMAP or CALLMCS names is called"
+searched = "Server Express directives 0027 and 0029; Server Express 2.0 directive 0028"
+
+[UDI023]
+name = "unspecified.directives.objlite"
+class = "unknown"
+scope = "MF"
+what = "when CANCEL does not give the data its first values again with OBJLITE"
+searched = "Object COBOL 4.1 directive 0181"
+
+[UDI024]
+name = "unspecified.directives.iso2000"
+class = "unknown"
+scope = "MF"
+what = "which behaviours ISO2000 changes"
+searched = "Server Express 2.2 SP1, udi2"
+
+[UDI025]
+name = "unspecified.directives.oldstrsub"
+class = "unknown"
+scope = "MF"
+what = "after which of the moves of a statement each subscript is evaluated with OLDSTRSUB"
+searched = "Object COBOL 4.1 directive 0191"
+
+[UDI026]
+name = "unspecified.directives.sysin"
+class = "unknown"
+scope = "MF"
+what = "when the files SYSIN and SYSOUT of SYSIN are opened and closed, and what happens at the end of the file"
+searched = "Object COBOL 4.1 directive 0276"
+
+[UDI027]
+name = "unspecified.directives.earlyrelease"
+class = "unknown"
+scope = "MF"
+what = "which syntax EARLYRELEASE adds"
+searched = "Server Express uers"
+
+[UDI028]
+name = "unspecified.directives.rm-file-errors-plain"
+class = "unknown"
+scope = "MF"
+what = "what RM-FILE-ERRORS does without a number"
+searched = "GUID-E8684D0C (RM-FILE-ERRORS) of Visual COBOL, which tells \"1\" and \"2\" only"
+
+[UDI029]
+name = "unspecified.directives.sorttype-syncsort"
+class = "unknown"
+scope = "MF"
+what = "what SORTTYPE\"SYNCSORT\" does otherwise than DFSORT"
+searched = "GUID-F509BF2B (SORTTYPE) of Visual COBOL, which names the modules only"
+
+[UDI030]
+name = "unspecified.directives.indd-outdd"
+class = "unknown"
+scope = "MF"
+what = "when the file of INDD or OUTDD is opened and closed, what happens to what does not fit its records, and at its end"
+searched = "HRCDRHCDIR3O (INDD) and the page of OUTDD of Visual COBOL; GUID-DEF6AB39, GUID-874F9C72, GUID-1A961A27 (for JVM COBOL); cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1"
+
+[UDI031]
+name = "unspecified.directives.oldcopy"
+class = "unknown"
+scope = "MF"
+what = "which rules of the standard of 1968 COPY follows with OLDCOPY"
+searched = "HRCDRHCDIR90 (OLDCOPY) of Visual COBOL"
+
+[UDI032]
+name = "unspecified.directives.cmpr2"
+class = "unknown"
+scope = "MF"
+what = "what VS COBOL II release 2 does otherwise with CMPR2"
+searched = "HRCDRHCDIR8K (CMPR2) of Visual COBOL"
+
+[UDI033]
+name = "unspecified.directives.de-edit"
+class = "unknown"
+scope = "MF"
+what = "how DE-EDIT reads a number when the picture of the sending item is not followed"
+searched = "HRCDRHCDIR2K (DE-EDIT) of Visual COBOL"
+
+[UDI034]
+name = "unspecified.directives.fastcall"
+class = "unknown"
+scope = "MF"
+what = "what EXIT PROGRAM does in the program which runs first with FASTCALL"
+searched = "HRCDRHCDIR30 (FASTCALL) of Visual COBOL"
+
+[UDI035]
+name = "unspecified.directives.initcall"
+class = "unknown"
+scope = "MF"
+what = "whether the module of INITCALL is called at each entry or at the first"
+searched = "HRCDRHCDIR3Q (INITCALL) of Visual COBOL"
+
+[UDI036]
+name = "unspecified.directives.initial-2"
+class = "undefined"
+scope = "MF"
+what = "the items without VALUE of a program with INITIAL\"2\""
+searched = "GUID-757FB533 (INITIAL) of Visual COBOL, which calls them undefined"
+
+[UDI037]
+name = "unspecified.directives.linkalias"
+class = "unknown"
+scope = "MF"
+what = "what happens with LINKALIAS when what it lets the compiler assume is wrong"
+searched = "HRCDRHCDIR0Z (LINKALIAS) of Visual COBOL"
+
+[UDI038]
+name = "unspecified.directives.litval-size-p64"
+class = "unknown"
+scope = "MF"
+what = "whether LITVAL-SIZE or the system area of 8 bytes gives the bytes of a numeric literal passed BY VALUE without SIZE, with addresses of 8 bytes"
+searched = "HRCDRHCDIR47 (LITVAL-SIZE) and HRLHLHPDF804 (CALL) of Visual COBOL"
+
+[UDI039]
+name = "unspecified.directives.oldreadinto"
+class = "unknown"
+scope = "MF"
+what = "the record area after a READ INTO which fails, with OLDREADINTO"
+searched = "HRCDRHCDIR4R (OLDREADINTO) of Visual COBOL"
+
+[UDI040]
+name = "unspecified.directives.protect-linkage"
+class = "undefined"
+scope = "MF"
+what = "the positions of a parameter which the caller does not pass, with PROTECT-LINKAGE"
+searched = "HRCDRHCDIR5A (PROTECT-LINKAGE) of Visual COBOL, which calls them undefined"
+
+[UDI059]
+name = "unspecified.directives.cbl-process-mf"
+class = "unknown"
+scope = "MF"
+what = "what the lines CBL and PROCESS do for Micro Focus"
+searched = "the directives of Visual COBOL and cyadir of Object COBOL 4.1, none of which tells these lines of IBM (docs/dialects/compatibility/option-effects.md)"
+
+[retired]
+UDI041 = "proposed by the inventory (T0356) for a test of OLDCOPY, the same place as UDI031 (T0361)"
+UDI042 = "proposed by the inventory (T0356) for a test of CMPR2, the same place as UDI032 (T0361)"
+UDI043 = "proposed by the inventory (T0356) for a test of DE-EDIT, the same place as UDI033 (T0361)"
+UDI044 = "proposed by the inventory (T0356) for a test of FASTCALL, the same place as UDI034 (T0361)"
+UDI045 = "proposed by the inventory (T0356) for a test of INITCALL, the same place as UDI035 (T0361)"
+UDI046 = "proposed by the inventory (T0356) for a test of INITIAL\"2\", the same place as UDI036 (T0361)"
+UDI047 = "proposed by the inventory (T0356) for a test of LINKALIAS, the same place as UDI037 (T0361)"
+UDI048 = "proposed by the inventory (T0356) for a test of OLDREADINTO, the same place as UDI039 (T0361)"
+UDI049 = "proposed by the inventory (T0356) for a test of PROTECT-LINKAGE, the same place as UDI040 (T0361)"
+UDI050 = "proposed by the inventory (T0356) for a test of CASE with FOLD-CALL-NAME, the same place as UDI005 (T0361)"
+UDI051 = "proposed by the inventory (T0356) for a test of LITVAL-SIZE with addresses of 8 bytes, the same place as UDI038 (T0361)"
+UDI052 = "proposed by the inventory (T0356) for a test of CURRENCY-SIGN with a lower-case letter, the same place as UDI015 (T0361)"
+UDI060 = "proposed by the inventory (T0356) as UDI007 for AUTOCLOSE of PREPROCESS\"window1\": what it does is told (BKUIUIWNSYS004) and not done here, a limit of Cobaltite, not a point (T0361)"

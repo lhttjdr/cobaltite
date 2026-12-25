@@ -952,7 +952,8 @@ impl Lowerer<'_> {
         let is_product = |n: &i128| (1..=MAX_EXPONENT).contains(n);
         if self.rules.precision == Precision::Forty {
             if decimals(&exponent) > 0 || computes(&exponent, &[Operator::Divide, Operator::Power]) {
-                return error(node, "not supported: an exponent which may not be an integer, as it is not known which digits the power has for Micro Focus");
+                let place = "not supported: an exponent which may not be an integer, as it is not known which digits the power has for Micro Focus";
+                return error(node, crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UAR004", &self.program.settings.rules.unspecified), place));
             }
             return Ok(binary(Operator::Power, base, exponent));
         }

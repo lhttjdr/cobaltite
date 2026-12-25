@@ -958,3 +958,45 @@ fn micro_focus_parts_of_length_0_hrcdrhcdir6q() {
     let literal = lowered(MF, &format!("      $SET SSRANGE\"3\"\n{}", program("T", data, "DISPLAY X(2:0)"))).map(|_| ()).unwrap_err();
     assert!(literal.iter().any(|e| e.contains("the length of a part of X cannot be 0")), "{literal:?}");
 }
+
+/// `source` (fixed format) lowered by the rules of `dialect` with these levels of the policy of behaviour no manual
+/// settles (`--unspecified`).
+fn lowered_under(dialect: Dialect, levels: &[&str], source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+    let results = parser.parse_string(source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let mut rules = (*Rules::of(dialect)).clone();
+    for level in levels {
+        rules.unspecified.take(level).unwrap();
+    }
+    let options = Options { rules: std::sync::Arc::new(rules), ..Options::of(dialect) };
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+}
+
+/// Two options no manual settles, points of the registry with no value to take (ledger T0361), refused before anything
+/// runs at the default level and at the others: NUMCHECK(BIN) of IBM, as the manuals do not tell which uses of binary
+/// items it checks (UDI009: Enterprise COBOL 6.4 Programming Guide, SC27-8714-03, pp. 388-392; Migration Guide,
+/// GC27-8715-03, pp. xl, 172), and a CBL or PROCESS card in a program of Micro Focus, which no page of its directives
+/// tells (UDI059).
+#[test]
+fn options_no_manual_settles_udi009_udi059_sc27_8714_03_p388() {
+    let t = program("T", "01 N PIC 9.", "DISPLAY 'NOT HERE'");
+    let cases = [
+        (IBM, "       CBL NUMCHECK(BIN,ABD)", "UDI009", "not supported: the option NUMCHECK(BIN,ABD), as the manual does not tell which uses of binary items it checks", "IBM"),
+        (MF, "       CBL APOST", "UDI059", "not supported: the option APOST, as it is not known what CBL and PROCESS do for Micro Focus", "MF"),
+    ];
+    for (dialect, card, code, place, scope) in cases {
+        let point = cobaltite_rules::unspecified::registry().point(code).unwrap();
+        let named = format!("({code} {}, unknown: ", point.name);
+        for levels in [&[][..], &["unguaranteed"], &[&format!("{code}=unguaranteed")[..]][..], &["UDI=measured"]] {
+            let errors = lowered_under(dialect, levels, &format!("{card}\n{t}")).map(|_| ()).unwrap_err();
+            let error = errors.iter().find(|e| e.contains(&named)).unwrap_or_else(|| panic!("{code} {levels:?}: {errors:?}"));
+            assert!(error.starts_with(place) && error.ends_with("; no level accepts it)"), "{code} {levels:?}: {error}");
+            let unguaranteed = levels.iter().any(|l| l.ends_with("unguaranteed"));
+            assert_eq!(error.contains("; unguaranteed was asked, but no choice is recorded;"), unguaranteed, "{code} {levels:?}: {error}");
+            let measured = format!("; measured was asked, but no source may be measured for {scope};");
+            assert_eq!(error.contains(&measured), levels == ["UDI=measured"], "{code} {levels:?}: {error}");
+        }
+    }
+}

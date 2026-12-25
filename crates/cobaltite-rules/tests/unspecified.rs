@@ -33,7 +33,7 @@ fn refused(d: Decision) -> cobaltite_rules::unspecified::Refusal {
 
 /// The codes asked for nowhere yet: the points registered by the task of the module (ledger T0359)
 /// to prove the path, which the tasks of their areas connect. The list only shrinks.
-const NOT_YET_ASKED: &[&str] = &["UDI006", "UMQ001", "URR035"];
+const NOT_YET_ASKED: &[&str] = &["UMQ001", "URR035"];
 
 /// The files which ask for points as examples, not as places of a back end.
 const ASKING_EVERY_POINT: &[&str] = &["crates/cobaltite-rules/src/unspecified.rs", "crates/cobaltite-rules/tests/unspecified.rs", "apps/cobaltite-cli/src/unspecified.rs"];
@@ -399,5 +399,50 @@ fn accept_of_gnucobol_acu_and_rm_is_a_point_until_measured() {
         let r = decided.refusal("run.accept").unwrap();
         assert_eq!((r.code.as_str(), r.level, r.why), ("URR040", Level::Measured, Why::NotMeasured), "{name}");
         assert!(decided.notices.is_empty(), "{name}");
+    }
+}
+
+/// The places which take a point with no value a program could take, and so treat an accepted one as unreachable
+/// (`unsettled`/`unsettled_why` in cobaltite-rules options.rs, `refused_point` in cobaltite-ir, the command line of
+/// cobaltite-description given.rs): each asks with a literal code on the line of the call, and every point so asked
+/// has no value, no measurement and no recorded choice, so that the refuse, measured and unguaranteed levels all
+/// refuse it (ledger T0361). A value added to one of them would make that place panic; this test fails first.
+#[test]
+fn points_without_values_are_refused_at_every_level() {
+    let places: &[(&str, &[&str])] = &[
+        ("crates/cobaltite-rules/src/options.rs", &["unsettled(", "unsettled_why("]),
+        ("crates/cobaltite-ir/src", &["refused_point("]),
+        ("crates/cobaltite-description/src/given.rs", &["decide(\"UDI001\""]),
+    ];
+    let mut codes = std::collections::BTreeSet::new();
+    for (place, calls) in places {
+        let path = root().join(place);
+        let files: Vec<std::path::PathBuf> = if path.is_dir() {
+            std::fs::read_dir(&path).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "rs")).collect()
+        } else {
+            vec![path]
+        };
+        for file in files {
+            let text = std::fs::read_to_string(&file).unwrap();
+            // The tests module of options.rs asks with the code of each case (`point`), which is not a place.
+            let text = text.split("#[cfg(test)]").next().unwrap();
+            for line in text.lines().filter(|l| calls.iter().any(|c| l.contains(c)) && !l.trim_start().starts_with("fn ") && !l.trim_start().starts_with("pub(crate) fn ")) {
+                if line.contains("Effect::Unsettled(unsettled_why(decision") {
+                    continue;
+                }
+                let code = line.split("decide(\"").nth(1).and_then(|rest| rest.split('"').next());
+                let code = code.unwrap_or_else(|| panic!("{}: a call without a literal code: {line}", file.display()));
+                codes.insert(code.to_string());
+            }
+        }
+    }
+    assert!(codes.len() >= 44 && codes.contains("UDI001") && codes.contains("UAR012") && codes.contains("UDI059"), "{codes:?}");
+    for code in &codes {
+        let point = registry().point(code).unwrap_or_else(|| panic!("{code} is not registered"));
+        assert!(point.values.is_empty() && point.measured.is_empty() && point.unguaranteed.is_none(), "{code} has a value");
+        for level in [Level::Refuse, Level::Measured, Level::Unguaranteed] {
+            let r = refused(registry().decide(code, &Policy::all(level)));
+            assert_eq!((r.level, r.levels.len()), (level, 0), "{code}");
+        }
     }
 }

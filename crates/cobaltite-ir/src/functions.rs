@@ -867,7 +867,8 @@ impl Lowerer<'_> {
             },
         };
         if function.is_approximate() && self.rules.precision == Precision::Forty {
-            return error(node, format!("not supported: {name}, as it is not known which digits it has for Micro Focus"));
+            let place = format!("not supported: {name}, as it is not known which digits it has for Micro Focus");
+            return error(node, crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UAR012", &self.program.settings.rules.unspecified), &place));
         }
         let takes_day = matches!(function, NumberFunction::DateOfInteger | NumberFunction::DayOfInteger);
         if let (true, true, [Given::One(day)]) = (self.rules.has_lilian_dates, takes_day, &mut numbers[..]) {
@@ -1305,7 +1306,8 @@ impl Lowerer<'_> {
             // As it is written.
             Value::Operand(Operand::Number(n, _)) => {
                 if self.rules.shown == Shown::MicroFocus && (n.scale > 0 || text_of(node).starts_with(['+', '-'])) {
-                    return error(node, "not supported: DISPLAY of a literal which is not only digits, as it is not known what is shown");
+                    let place = "not supported: DISPLAY of a literal which is not only digits, as it is not known what is shown";
+                    return error(node, crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UAR002", &self.program.settings.rules.unspecified), place));
                 }
                 // [MF] HRLHLHCLANU014F002 does not tell what DISPLAY shows of H"nn".
                 if !self.program.settings.acu && text_of(node).to_uppercase().starts_with("H") {

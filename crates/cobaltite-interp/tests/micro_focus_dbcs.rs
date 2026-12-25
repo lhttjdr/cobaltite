@@ -216,6 +216,14 @@ fn dbspace_mixed_refusals_hrcdrhcdir2j() {
     let procedure = "    IF X = SPACE DISPLAY \"S\" END-IF";
     refused(&source("DBSPACE\"MIXED\" CHARSET\"EBCDIC\"", "", data, procedure), win, Some(SJIS), "HRCDRHCDIR2J");
     refused(&source("CHARSET\"EBCDIC\" DBSPACE\"MIXED\"", "", data, procedure), win, Some(SJIS), "HRCDRHCDIR2J");
+    // The point UDI006 of the registry (HRCDRHCDIR2J calls the behaviour undefined): no level accepts it (T0361).
+    for set in ["DBSPACE\"MIXED\" CHARSET\"EBCDIC\"", "CHARSET\"EBCDIC\" DBSPACE\"MIXED\""] {
+        for levels in [&[][..], &["UDI006=unguaranteed"], &["measured"], &["undefined=unguaranteed"]] {
+            let e = lowered_with_policy(&source(set, "", data, procedure), win, Some(SJIS), true, None, levels).unwrap_err();
+            let point = "together what a program does is undefined (HRCDRHCDIR2J) (UDI006 unspecified.directives.dbspace-mixed-ebcdic, undefined: ";
+            assert!(e.iter().any(|e| e.starts_with("not supported: the option ") && e.contains(point) && e.ends_with("; no level accepts it)")), "{set} {levels:?}: {e:?}");
+        }
+    }
     refused(&source("DBSPACE\"MIXED\" NCHAR\"2\"", "", data, procedure), win, Some(SJIS), "no page tells whether the rules of MIXED");
     refused(&source(set, "", data, procedure), win, None, "give the encoding of the source");
 }

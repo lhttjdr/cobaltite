@@ -245,7 +245,8 @@ pub fn given(d: &Description, program: &str, names: &[String], by_value: &dyn Fn
 /// COMMAND-LINE-LINKAGE of Micro Focus (GUID-5C6BEF2F, HRRTRHRTCF05): the first program, `program` with the
 /// parameters `names`, gets the command line as with `parm`, see [`command_line_parameter`]. Tells whether it has a
 /// parameter for it: without, it gets nothing. `elsewhere` tells that it is run by CICS or IMS, which give their own.
-pub fn gets_command_line(d: Option<&Description>, elsewhere: bool, program: &str, names: &[String], by_value: &dyn Fn(usize) -> bool) -> Result<bool, String> {
+/// `policy` is that of the program, for the point UDI001 of the registry of behaviour no manual settles.
+pub fn gets_command_line(d: Option<&Description>, elsewhere: bool, program: &str, names: &[String], by_value: &dyn Fn(usize) -> bool, policy: &cobaltite_rules::unspecified::Policy) -> Result<bool, String> {
     if elsewhere {
         return Err(format!("{program} gets the command line with COMMAND-LINE-LINKAGE, so it cannot be run by CICS or IMS"));
     }
@@ -256,10 +257,17 @@ pub fn gets_command_line(d: Option<&Description>, elsewhere: bool, program: &str
         0 => Ok(false),
         1 if by_value(0) => Err(format!("{program} gets the command line with COMMAND-LINE-LINKAGE, so its parameter {} is not BY VALUE", names[0])),
         // Neither COMMAND-LINE-LINKAGE (GUID-5C6BEF2F, HRRTRHRTCF05) nor CHARSET (HRCDRHCDIR1T, prnals 8.11) tells
-        // whether the command line is converted to EBCDIC; ACCEPT FROM COMMAND-LINE is refused then as well.
-        1 if charset::ebcdic() => Err(format!(
-            "not supported: {program} gets the command line with COMMAND-LINE-LINKAGE and CHARSET\"EBCDIC\", as no manual tells whether it is converted to EBCDIC (searched: COMMAND-LINE-LINKAGE, the tunable command_line_linkage, CHARSET)"
-        )),
+        // whether the command line is converted to EBCDIC; ACCEPT FROM COMMAND-LINE is refused then as well. The point
+        // UDI001 of the registry, which has no value to take, so every level of the policy refuses it (ledger T0361).
+        1 if charset::ebcdic() => {
+            let place = format!(
+                "not supported: {program} gets the command line with COMMAND-LINE-LINKAGE and CHARSET\"EBCDIC\", as no manual tells whether it is converted to EBCDIC (searched: COMMAND-LINE-LINKAGE, the tunable command_line_linkage, CHARSET)"
+            );
+            match cobaltite_rules::unspecified::registry().decide("UDI001", policy) {
+                cobaltite_rules::unspecified::Decision::Refuse(r) => Err(r.with(&place)),
+                cobaltite_rules::unspecified::Decision::Accept { notice, .. } => unreachable!("{} has no value to accept", notice.code),
+            }
+        }
         1 => Ok(true),
         n => Err(format!("{program} gets the command line with COMMAND-LINE-LINKAGE, so it has one parameter, not {n}")),
     }

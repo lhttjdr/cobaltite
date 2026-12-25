@@ -1399,8 +1399,10 @@ impl Settings {
                 out.push(refused(&format!("the option {}", s.text), ARITHMETIC_NOT_IN_SET));
             } else if is_for_file(family, s) && !(family == Family::MicroFocus && place == Place::Outside) {
                 // Taken by apply_to_file; here only why it is refused. [MF] Those from outside the source are taken here.
-                if let Refused(why) = by(s, &self.rules) {
-                    out.push(refused(&format!("the option {}", s.text), why));
+                match by(s, &self.rules) {
+                    Refused(why) => out.push(refused(&format!("the option {}", s.text), why)),
+                    Effect::Unsettled(why) => out.push(refused(&format!("the option {}", s.text), &why)),
+                    _ => {}
                 }
             } else if let Err(why) = self.take(s, by(s, &self.rules), family, place) {
                 out.push(why);
@@ -1458,7 +1460,8 @@ impl Settings {
         match self.flag.as_deref().filter(|f| as_errors && !known.contains(f)) {
             Some(flag) => {
                 let what = format!("the option {} with FLAG\"{flag}\" and FLAGAS\"{}\"", s.text, self.flag_as.unwrap_or_default());
-                Err(refused(&what, &format!("as what {flag} lacks is not known")))
+                let why = format!("as what {flag} lacks is not known");
+                Err(refused(&what, &unsettled_why(crate::unspecified::registry().decide("UDI003", &self.rules.unspecified), &why)))
             }
             // Only flags are told which directives conflict, as the page does not list them.
             None if self.flag.is_some() && (matches!(self.flag_cd, Some(Some('S' | 'E'))) || self.flag_cd == Some(None) && as_errors) => {
@@ -1535,7 +1538,11 @@ impl Settings {
                         self.error_map = Some(name.clone());
                     }
                     if let Err(why) = o.take(option) {
-                        return Err(refused(&format!("the option {}", s.text), why));
+                        let why = match why {
+                            ESQLVERSION_TAKEN_BACK => unsettled_why(crate::unspecified::registry().decide("UDI010", &self.rules.unspecified), why),
+                            other => other.to_string(),
+                        };
+                        return Err(refused(&format!("the option {}", s.text), &why));
                     }
                 }
                 if o.allow_null_char && o.picx_binding_not_default {
@@ -1711,7 +1718,8 @@ impl Settings {
             }
             // Its default; after ACU its page does not tell what it sets back.
             Effect::Acu(false) if self.acu => {
-                return Err(refused(&format!("the option {}", s.text), "after ACU, as its page does not tell which directives it sets back"));
+                let why = "after ACU, as its page does not tell which directives it sets back";
+                return Err(refused(&format!("the option {}", s.text), &unsettled_why(crate::unspecified::registry().decide("UDI004", &self.rules.unspecified), why)));
             }
             Effect::Acu(false) => {}
 
@@ -1727,7 +1735,8 @@ impl Settings {
         }
         if self.folds_call_names && self.rules.run.program_names == Some(ProgramNames::SameCase) {
             *self = before;
-            return Err(refused(&format!("the option {}", s.text), "as FOLD-CALL-NAME is not known with CASE"));
+            let why = "as FOLD-CALL-NAME is not known with CASE";
+            return Err(refused(&format!("the option {}", s.text), &unsettled_why(crate::unspecified::registry().decide("UDI005", &self.rules.unspecified), why)));
         }
         if family == Family::MicroFocus {
             if let Err(why) = self.take_dbcs(s) {
@@ -1738,7 +1747,8 @@ impl Settings {
             // in either order.
             if self.dbcs_space_mixed && self.rules.storage.ebcdic == Some(true) {
                 *self = before;
-                return Err(refused(&format!("the option {}", s.text), "as with DBSPACE\"MIXED\" and CHARSET\"EBCDIC\" together what a program does is undefined (HRCDRHCDIR2J)"));
+                let why = "as with DBSPACE\"MIXED\" and CHARSET\"EBCDIC\" together what a program does is undefined (HRCDRHCDIR2J)";
+                return Err(refused(&format!("the option {}", s.text), &unsettled_why(crate::unspecified::registry().decide("UDI006", &self.rules.unspecified), why)));
             }
             // "NCHAR and DBCS are mutually exclusive directives" (HRCDRHCDIR4J), in either order.
             if self.nchar && self.dbcs_given {
@@ -2027,6 +2037,21 @@ fn refused(what: &str, why: &str) -> String {
     format!("not supported: {what}{}{why}", if why.is_empty() { "" } else { ", " })
 }
 
+/// A directive or option whose behaviour no manual settles: `why`, the text of the place, with what the registry of
+/// behaviour no manual settles adds (unspecified/directives.toml, ledger T0361). Those points have no value a program
+/// could take (`points_without_values_are_refused_at_every_level` in tests/unspecified.rs), so every level of the policy refuses them.
+fn unsettled_why(decision: crate::unspecified::Decision, why: &str) -> String {
+    match decision {
+        crate::unspecified::Decision::Refuse(r) => r.with(why),
+        crate::unspecified::Decision::Accept { notice, .. } => unreachable!("{} has no value to accept", notice.code),
+    }
+}
+
+/// [`unsettled_why`] as the effect of a directive.
+fn unsettled(decision: crate::unspecified::Decision, why: &str) -> Effect {
+    Effect::Unsettled(unsettled_why(decision, why))
+}
+
 /// PREPROCESS of Micro Focus with the directives for the preprocessor: only "window1", the
 /// window syntax of ACUCOBOL-GT, whose statements the grammar has (WordDirectives in
 /// cobaltite-grammars). In `$SET` it is only allowed on the first line (HRCDRHCDIR56). Of its own
@@ -2060,7 +2085,7 @@ fn preprocessor(s: &Setting, given: &[&Setting], place: Place) -> Vec<String> {
         .iter()
         .filter(|p| !(p.arguments.is_empty() && matches!(p.name.as_str(), "COLOR" | "NOERRQ" | "ERRQ")))
         .map(|p| match p.name.as_str() {
-            "AUTOCLOSE" => refused(&format!("the option {} of \"window1\"", p.text), "as what ending the window syntax shows is not told"),
+            "AUTOCLOSE" => refused(&format!("the option {} of \"window1\"", p.text), "as Cobaltite does not yet end the window syntax at EXIT PROGRAM and show the screen again, which it asks for (BKUIUIWNSYS004)"),
             _ => refused(&format!("the option {} of \"window1\"", p.text), "as its pages name only COLOR, NOERRQ and AUTOCLOSE"),
         })
         .collect()
@@ -2161,7 +2186,9 @@ fn by_process(family: Family) -> Reader {
         // cobc 3.2 ignores the line, with a warning ("ignoring unknown directive", measured), DEFINE in it
         // too, as the reader does here (`ignoring_process_defines` of cobaltite-cobol).
         Family::GnuCobol => |_, _| Effect::None,
-        Family::MicroFocus => |_, _| Refused("as it is not known what CBL and PROCESS do for Micro Focus"),
+        Family::MicroFocus => |_: &Setting, given: &Rules| {
+            unsettled(crate::unspecified::registry().decide("UDI059", &given.unspecified), "as it is not known what CBL and PROCESS do for Micro Focus")
+        },
         Family::Standard => |_, _| Refused("as COBOL 85 has no CBL and PROCESS"),
     }
 }
@@ -2231,7 +2258,7 @@ const IBM_WITHOUT_EFFECT: &[&str] = &[
     "ZONECHECK", "ZONEDATA",
 ];
 
-fn ibm(s: &Setting, _: &Rules) -> Effect {
+fn ibm(s: &Setting, given: &Rules) -> Effect {
     match (s.name.as_str(), s.argument()) {
         ("QUOTE" | "Q", None) => rule("run.quote", "\"quotation-mark\""),
         ("APOST", None) => rule("run.quote", "\"apostrophe\""),
@@ -2287,7 +2314,7 @@ fn ibm(s: &Setting, _: &Rules) -> Effect {
         // check fails, and that is an error here in any case.
         ("SSRANGE" | "SSR", _) => Effect::EmptyParts(s.arguments.iter().rev().find_map(|a| zero_lengths(a)).unwrap_or(false)),
         ("NOSSRANGE" | "NOSSR", None) => Effect::EmptyParts(false),
-        ("NUMCHECK" | "NC", _) if numcheck_ends(&s.arguments).1 => Refused(NUMCHECK_BINARY),
+        ("NUMCHECK" | "NC", _) if numcheck_ends(&s.arguments).1 => unsettled(crate::unspecified::registry().decide("UDI009", &given.unspecified), NUMCHECK_BINARY),
         ("NUMCHECK" | "NC", _) if numcheck_ends(&s.arguments).0 => Refused(NUMCHECK_ZONED),
         ("ADV", None) => Effect::ControlByte(false),
         ("NOADV", None) => Effect::ControlByte(true),
@@ -2734,7 +2761,7 @@ impl OpenEsqlOptions {
             // takes back what 2.0 set, or keeps it, the page does not tell.
             SqlOption::EsqlVersion2(true) => (self.autocommit, self.cursor_case, self.esql_version_2) = (true, true, true),
             SqlOption::EsqlVersion2(false) if self.esql_version_2 => {
-                return Err("as ESQLVERSION=2.0 before it set AUTOCOMMIT and CURSORCASE, and its page (HRDBRHSQLO0K) does not tell whether another value takes them back");
+                return Err(ESQLVERSION_TAKEN_BACK);
             }
             SqlOption::EsqlVersion2(false) => {}
             // The tables of HRDBRHSQLO08 have the primitive directives of OPTIMIZED, ANSI, MAINFRAME, CICS and JCL,
@@ -2788,10 +2815,14 @@ impl OpenEsqlOptions {
     }
 }
 
+/// [MF] Why another value of ESQLVERSION after ESQLVERSION=2.0 is refused: the point UDI010 of the registry.
+const ESQLVERSION_TAKEN_BACK: &str =
+    "as ESQLVERSION=2.0 before it set AUTOCOMMIT and CURSORCASE, and its page (HRDBRHSQLO0K) does not tell whether another value takes them back";
+
 /// The SQL directive of Micro Focus, whose options are those of OpenESQL (HRDBRHSQLO03 of Visual COBOL
 /// 11.0). Those which only trace, tune what is fetched or cached, pool connections or check at compile
 /// time change nothing here; THREAD neither, as there is one thread. The others are refused.
-fn open_esql(s: &Setting) -> Effect {
+fn open_esql(s: &Setting, given: &Rules) -> Effect {
     let mut options = Vec::new();
     let mut delimiters = std::collections::HashMap::new();
     for word in s.arguments.iter().flat_map(|a| parts(a)).filter(|w| !w.is_empty()) {
@@ -2940,7 +2971,7 @@ fn open_esql(s: &Setting) -> Effect {
             ("ALLOWSERVERSELECT" | "NOALLOWSERVERSELECT", None) => SqlOption::None,
             ("CONCAT", Some("33")) | ("NOT", Some("172")) => SqlOption::None,
             ("CONCAT" | "NOT", Some(_)) => {
-                return Refused("with CONCAT or NOT other than the default, as their pages (HRDBRHSQLO0C, HRDBRHSQLO0S) do not tell what the character then becomes in the statement, and that of CONCAT gives 33, which is !, for |")
+                return unsettled(crate::unspecified::registry().decide("UDI011", &given.unspecified), "with CONCAT or NOT other than the default, as their pages (HRDBRHSQLO0C, HRDBRHSQLO0S) do not tell what the character then becomes in the statement, and that of CONCAT gives 33, which is !, for |")
             }
             // What DESCRIBE puts as SQLTYPE for columns of dates, times and VARCHAR: `type` of `columns` in an
             // answer is the SQLTYPE itself (GUID-158F8CE2, GUID-D9FDAD96, GUID-AE7E4012, GUID-56744C9F).
@@ -2979,7 +3010,7 @@ fn open_esql(s: &Setting) -> Effect {
                 return Refused("with INIT=S or INIT=X, which are values of the INIT of the Db2 preprocessor (pev1742952501134), not of OpenESQL, whose INIT takes only PROT or P (HRDBRHSQLO0P)")
             }
             ("INIT", _) => {
-                return Refused("with INIT, which connects at the start with what DB and PASS tell, as its page (HRDBRHSQLO0P) does not tell what the program gets when that fails")
+                return unsettled(crate::unspecified::registry().decide("UDI012", &given.unspecified), "with INIT, which connects at the start with what DB and PASS tell, as its page (HRDBRHSQLO0P) does not tell what the program gets when that fails")
             }
             ("JNDI" | "JNDIENC", Some(_)) => return Refused("with JNDI or JNDIENC, which are only for DBMAN=JDBC (GUID-32A34C25), which is refused"),
             // How SQL Server sends result sets, and ODBC array binding (HRDBRHSQLO17, HRDBRHSQLO0V, HRDBRHSQLO10).
@@ -3000,7 +3031,7 @@ fn open_esql(s: &Setting) -> Effect {
             // The SQL statements do not change RETURN-CODE (GUID-9EF40673).
             ("SAVE-RETURN-CODE", None) => SqlOption::None,
             ("NOSAVE-RETURN-CODE", None) => {
-                return Refused("with NOSAVE-RETURN-CODE, as its page (GUID-9EF40673) does not tell what RETURN-CODE then gets")
+                return unsettled(crate::unspecified::registry().decide("UDI013", &given.unspecified), "with NOSAVE-RETURN-CODE, as its page (GUID-9EF40673) does not tell what RETURN-CODE then gets")
             }
             ("NOSPDISPLAY", None) => SqlOption::None,
             ("SPDISPLAY", None) => {
@@ -4192,7 +4223,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // lengths and places are found when the object is changed, not when they are used. None of
         // these, nor lrpdf4 of Net Express 3.0 to 4.0, nor the Migration Guide of Enterprise COBOL 6.4
         // on OS/VS COBOL (page 76), tells which changes count, or what they are before the first.
-        ("ODOOSVS", _) if is_plain => Refused(ODOOSVS),
+        ("ODOOSVS", _) if is_plain => unsettled(crate::unspecified::registry().decide("UDI014", &given.unspecified), ODOOSVS),
         // Word-storage mode (HRCDRHCDIR3M; table 5 of lhclan of Server Express 4.0 SP2, HRLHLHCLANU935): COMP and
         // COMP-5 take 2, 4 or 8 bytes, and SYNCHRONIZED puts such an item on the boundary of its size, from the
         // start of the record: "S9(5) ... would be aligned to the next nearest 4-byte boundary" (lhclan,
@@ -4246,7 +4277,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
             Ok(code @ 33..=126) if is_picture_symbol(char::from(code)) => {
                 Refused("as it is a symbol of PICTURE, which its page does not allow (HRCDRHCDIR2B, UzGKIpm87v9hkZzljl_NVA)")
             }
-            Ok(97..=122) => Refused("as it is a lower-case letter, of which its page does not tell whether it is allowed (HRCDRHCDIR2B, UzGKIpm87v9hkZzljl_NVA)"),
+            Ok(97..=122) => unsettled(crate::unspecified::registry().decide("UDI015", &given.unspecified), "as it is a lower-case letter, of which its page does not tell whether it is allowed (HRCDRHCDIR2B, UzGKIpm87v9hkZzljl_NVA)"),
             Ok(code @ 33..=126) => Effect::Currency(Some(char::from(code))),
             Ok(128..) => Refused("as a code from 128 on is a character of the ANSI code page, which is not known here (HRCDRHCDIR2B)"),
             Ok(_) => Refused("as it is the space or a control character, not a character of a picture (HRCDRHCDIR2B)"),
@@ -4274,8 +4305,8 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
             rule("storage.comp", "\"binary\"")
         }
         ("COMP", Some("BINARY")) => Effect::None,
-        ("COMP", Some("UNPACKED")) => Refused("as the bytes of its digits and of its sign are not told on its page (HRCDRHCDIR1Z)"),
-        ("SQL", _) => open_esql(s),
+        ("COMP", Some("UNPACKED")) => unsettled(crate::unspecified::registry().decide("UDI016", &given.unspecified), "as the bytes of its digits and of its sign are not told on its page (HRCDRHCDIR1Z)"),
+        ("SQL", _) => open_esql(s, given),
         ("NOSQL", _) if is_plain => Effect::OpenEsql(None),
         // The pages INITPTR and FASTINIT: both are on by default, and DIALECT"MF" sets FASTINIT.
         ("INITPTR", _) if is_plain => Effect::InitializePointers(true),
@@ -4287,8 +4318,8 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("IDENTIFIERLEN", Some(n @ ("30" | "31" | "62" | "128"))) => Effect::IdentifierLength(n.parse().expect("a number")),
         ("FDCLEAR", _) if is_plain => Effect::ClearAfterWrite(true),
         ("FDCLEAR", Some("1")) => Effect::ClearAfterWrite(true),
-        ("FDCLEAR", Some("2")) => Refused("as the manual does not tell whether the first OPEN is that of the file or of the run (HRCDRHCDIR35)"),
-        ("FDCLEAR", Some("3")) => Refused("as the manual does not tell which files are print files (HRCDRHCDIR35; no page of Server Express 4.0 SP2, Net Express 5.0, Enterprise Developer 2.1 or Visual COBOL 11.0 defines them)"),
+        ("FDCLEAR", Some("2")) => unsettled(crate::unspecified::registry().decide("UDI017", &given.unspecified), "as the manual does not tell whether the first OPEN is that of the file or of the run (HRCDRHCDIR35)"),
+        ("FDCLEAR", Some("3")) => unsettled(crate::unspecified::registry().decide("UDI018", &given.unspecified), "as the manual does not tell which files are print files (HRCDRHCDIR35; no page of Server Express 4.0 SP2, Net Express 5.0, Enterprise Developer 2.1 or Visual COBOL 11.0 defines them)"),
         ("NOFDCLEAR", _) if is_plain => Effect::ClearAfterWrite(false),
         // Up to level 12 it adds what the standard of 1985 added to the communication module, which
         // the grammars mark (atcomm of Server Express 4.0 SP2, cyadir).
@@ -4303,7 +4334,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // What RM does besides the directives it sets is in cobaltite-ir, see `Settings::rm`.
         ("RM", _) if is_plain => Effect::Rm(Some(false)),
         ("RM", Some("ANSI")) => Effect::Rm(Some(true)),
-        ("RM", Some("BEEP")) => Refused("as its page does not tell whether it sets RM\"ANSI\" as well"),
+        ("RM", Some("BEEP")) => unsettled(crate::unspecified::registry().decide("UDI019", &given.unspecified), "as its page does not tell whether it sets RM\"ANSI\" as well"),
         // HRCDRHCDIR4P: an index is a binary subscript of 16 bits, up to 65535, see `index` in cobaltite-ir.
         ("OLDINDEX", _) if is_plain => rule("storage.index", "2"),
         ("NOOLDINDEX", _) if is_plain => rule("storage.index", "4"),
@@ -4391,7 +4422,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // These change how the BLL cells of CICS are handled (cyadir of Object COBOL 4.1 and Server Express 2.0),
         // which is behaviour, not tooling.
         ("CICSCPY" | "NOCICSCPY" | "CICSOPT" | "NOCICSOPT" | "CICSOPTIMIZE" | "NOCICSOPTIMIZE", _) => {
-            Refused("as it changes how the BLL cells of CICS are handled, which its page does not tell enough of (cyadir of Object COBOL 4.1 and Server Express 2.0)")
+            unsettled(crate::unspecified::registry().decide("UDI020", &given.unspecified), "as it changes how the BLL cells of CICS are handled, which its page does not tell enough of (cyadir of Object COBOL 4.1 and Server Express 2.0)")
         }
         ("EXTINDEX", _) if is_plain => Effect::ExternalIndexes(true),
         ("NOEXTINDEX", _) if is_plain => Effect::ExternalIndexes(false),
@@ -4406,22 +4437,22 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
             | "NOEXPANDDATA" | "NOOBJLITE" | "NOISO2000" | "NOOLDSTRSUB" | "NOSYSIN" | "NOEARLYRELEASE",
             _,
         ) if is_plain => Effect::None,
-        ("BADSIGNS" | "HOSTSIGNS", _) => Refused("as its page does not tell what a sign which is not valid gives (OC 0035, SE uhos)"),
+        ("BADSIGNS" | "HOSTSIGNS", _) => unsettled(crate::unspecified::registry().decide("UDI021", &given.unspecified), "as its page does not tell what a sign which is not valid gives (OC 0035, SE uhos)"),
         ("CALLADIS" | "CALLMAP" | "CALLMCS", _) => {
-            Refused("as its page does not tell how the program which it names is called (SE 0027, 0029; SE 2.0 0028)")
+            unsettled(crate::unspecified::registry().decide("UDI022", &given.unspecified), "as its page does not tell how the program which it names is called (SE 0027, 0029; SE 2.0 0028)")
         }
         ("CONVERTPTR" | "RDEFPTR", _) => {
             Refused("as its page ties the value of an item which redefines a POINTER to the bytes of the address in the machine (OC 0070, 0221)")
         }
         ("ENSUITE" | "NOENSUITE" | "OLDFILEIO", _) => Refused("as its page tells only that it is for internal use (SE 0062, 0110)"),
         ("EXPANDDATA", _) => Refused("as with it IS INITIAL and CANCEL do not give the data its first values again (OC 0106)"),
-        ("OBJLITE", _) => Refused("as its page does not tell when CANCEL does not give the data its first values again (OC 0181)"),
-        ("ISO2000", _) => Refused("as its page does not tell which behaviours it changes (SE 2.2 SP1, udi2)"),
+        ("OBJLITE", _) => unsettled(crate::unspecified::registry().decide("UDI023", &given.unspecified), "as its page does not tell when CANCEL does not give the data its first values again (OC 0181)"),
+        ("ISO2000", _) => unsettled(crate::unspecified::registry().decide("UDI024", &given.unspecified), "as its page does not tell which behaviours it changes (SE 2.2 SP1, udi2)"),
         ("OLDSTRSUB", _) => {
-            Refused("as its page does not tell after which of the moves of the statement each subscript is evaluated (OC 0191)")
+            unsettled(crate::unspecified::registry().decide("UDI025", &given.unspecified), "as its page does not tell after which of the moves of the statement each subscript is evaluated (OC 0191)")
         }
-        ("SYSIN", _) => Refused("as the manuals do not tell when the files SYSIN and SYSOUT are opened and closed, nor what happens at the end of the file (OC 0276)"),
-        ("EARLYRELEASE", _) => Refused("as its page does not tell which syntax it adds (SE uers)"),
+        ("SYSIN", _) => unsettled(crate::unspecified::registry().decide("UDI026", &given.unspecified), "as the manuals do not tell when the files SYSIN and SYSOUT are opened and closed, nor what happens at the end of the file (OC 0276)"),
+        ("EARLYRELEASE", _) => unsettled(crate::unspecified::registry().decide("UDI027", &given.unspecified), "as its page does not tell which syntax it adds (SE uers)"),
         ("FLAGCD", None) => Effect::FlagCd(Some(None)),
         ("FLAGCD", Some(severity @ ("S" | "E" | "W" | "I" | "s" | "e" | "w" | "i"))) => {
             Effect::FlagCd(Some(severity.chars().next().map(|c| c.to_ascii_uppercase())))
@@ -4518,7 +4549,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // too, unless a declarative or INVALID KEY handles it. Without a number the page does not tell which.
         ("RMFILEERRORS", Some("1")) => Effect::RmFileErrors(1),
         ("RMFILEERRORS", Some("2")) => Effect::RmFileErrors(2),
-        ("RMFILEERRORS", None) if is_plain => Refused("as its page does not tell what it does without a number"),
+        ("RMFILEERRORS", None) if is_plain => unsettled(crate::unspecified::registry().decide("UDI028", &given.unspecified), "as its page does not tell what it does without a number"),
         ("NORMFILEERRORS", _) if is_plain => Effect::RmFileErrors(0),
         ("DISPLAYAT", Some(colours)) => match colours.split_whitespace().map(|c| c.parse::<u8>().ok().filter(|c| *c <= 15)).collect::<Vec<_>>()[..] {
             [Some(fore), Some(back)] => Effect::DisplayAt(Some((fore, back))),
@@ -4546,7 +4577,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("EBCCOLSEQ", Some("2")) => Refused("as the order is that of the code set table which MFCODESET sets, which differs between UNIX and Windows"),
         // GUID-F509BF2B: which mainframe sort module is emulated, DFSORT by default. The page names them only.
         ("SORTTYPE", Some("DFSORT")) => Effect::None,
-        ("SORTTYPE", Some("SYNCSORT")) => Refused("as its page does not tell what differs from DFSORT"),
+        ("SORTTYPE", Some("SYNCSORT")) => unsettled(crate::unspecified::registry().decide("UDI029", &given.unspecified), "as its page does not tell what differs from DFSORT"),
         // Their pages tell that they are supported only for JVM COBOL (GUID-DEF6AB39, GUID-874F9C72, GUID-1A961A27),
         // which is not made here; the defaults change nothing.
         ("METHODDEFAULT", Some(m)) if m.eq_ignore_ascii_case("REFERENCE") => Effect::None,
@@ -4625,7 +4656,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // COBOL 4.1 also that the files are line sequential and longer records are cut, for SYSIN). No version tells
         // when the file is opened and closed, nor what a shorter record or an
         // ACCEPT at the end of the file does.
-        ("INDD" | "OUTDD", _) => Refused("as the manuals do not tell when the file is opened and closed, nor what happens to what does not fit the records or at the end of the file"),
+        ("INDD" | "OUTDD", _) => unsettled(crate::unspecified::registry().decide("UDI030", &given.unspecified), "as the manuals do not tell when the file is opened and closed, nor what happens to what does not fit the records or at the end of the file"),
         // Up to level 10 there is no DIALECT (cyadir of Object COBOL 4.1). Before level 16 MF and ANS85 set what the books
         // of their products give (MF_OLD_DIALECTS, T0420); all other dialects are refused there for what they set.
         ("DIALECT", Some(_)) if level_of_micro_focus(given).is_some_and(|l| l <= 10) => Refused(DIALECT_CAME_WITH_LEVEL_11),
@@ -4800,7 +4831,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // -INC and ++INCLUDE include their files, or are ignored with level 1 (HRCDRHCDIR8W, 93): see
         // `CopyInclude::library_include` of cobaltite-parser.
         ("LIBRARIAN" | "PANVALET", None | Some("1" | "2")) => Effect::None,
-        ("OLDCOPY", _) if is_plain => Refused("as its page does not tell which rules of the standard of 1968 COPY then follows (HRCDRHCDIR90)"),
+        ("OLDCOPY", _) if is_plain => unsettled(crate::unspecified::registry().decide("UDI031", &given.unspecified), "as its page does not tell which rules of the standard of 1968 COPY then follows (HRCDRHCDIR90)"),
         // What a program does, which the pages do not tell enough of.
         ("SYMBSTART", _) => Refused("as its page tells only \"1\", for ANSI, and \"0\", for older products (HRCDRHCDIR6W)"),
         // The preprocessor of CICS, for native COBOL; NOCICSECM is its default, and EXEC CICS is executed here
@@ -4809,23 +4840,23 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("NOCICSECM", None) => Effect::CicsEcm(None),
         ("CALLRECOVERY", _) => Refused("as recovering after an ABEND under a handler of CICS is not done here (HRCDRHCDIR1M)"),
         ("DATACONTEXT", _) if is_plain => Refused("as a program called again at a deeper link level of CICS does not get data of its own here (HRCDRHCDIR2D)"),
-        ("CMPR2", _) if is_plain => Refused("as its page does not tell what VS COBOL II release 2 does otherwise (HRCDRHCDIR8K)"),
+        ("CMPR2", _) if is_plain => unsettled(crate::unspecified::registry().decide("UDI032", &given.unspecified), "as its page does not tell what VS COBOL II release 2 does otherwise (HRCDRHCDIR8K)"),
         ("CURRENTDATE", _) => Refused("as the special register CURRENT-DATE of OS/VS COBOL is not supported here (HRCDRHCDIR2C)"),
-        ("DEEDIT", _) => Refused("as its page does not tell how the number is read when the picture of the sending item is not followed (HRCDRHCDIR2K)"),
+        ("DEEDIT", _) => unsettled(crate::unspecified::registry().decide("UDI033", &given.unspecified), "as its page does not tell how the number is read when the picture of the sending item is not followed (HRCDRHCDIR2K)"),
         ("DEFAULTCALLS", _) => Refused("as calling conventions other than the default are not supported here (HRCDRHCDIR2M)"),
-        ("FASTCALL", _) if is_plain => Refused("as its page does not tell what EXIT PROGRAM does in the program which runs first (HRCDRHCDIR30)"),
-        ("INITCALL", _) => Refused("as its page does not tell whether the module is called at each entry or at the first (HRCDRHCDIR3Q)"),
+        ("FASTCALL", _) if is_plain => unsettled(crate::unspecified::registry().decide("UDI034", &given.unspecified), "as its page does not tell what EXIT PROGRAM does in the program which runs first (HRCDRHCDIR30)"),
+        ("INITCALL", _) => unsettled(crate::unspecified::registry().decide("UDI035", &given.unspecified), "as its page does not tell whether the module is called at each entry or at the first (HRCDRHCDIR3Q)"),
         // GUID-757FB533: INITIAL"1", the default, fills the WORKING-STORAGE of an IS INITIAL program with DEFAULTBYTE
         // and then gives the items with VALUE their values, at each entry, which is done here (`is_initial` of
         // cobaltite-ir); with INIT-BY-TYPE it is an error, see `Settings::take`.
         ("INITIAL", Some("1")) => Effect::InitialOne,
-        ("INITIAL", Some("2")) => Refused("as with INITIAL\"2\" the items without VALUE are undefined (GUID-757FB533)"),
-        ("LINKALIAS", _) => Refused("as its page does not tell what happens when what it lets the compiler assume is wrong (HRCDRHCDIR0Z)"),
+        ("INITIAL", Some("2")) => unsettled(crate::unspecified::registry().decide("UDI036", &given.unspecified), "as with INITIAL\"2\" the items without VALUE are undefined (GUID-757FB533)"),
+        ("LINKALIAS", _) => unsettled(crate::unspecified::registry().decide("UDI037", &given.unspecified), "as its page does not tell what happens when what it lets the compiler assume is wrong (HRCDRHCDIR0Z)"),
         // HRCDRHCDIR47: "a number up to 4", the bytes of a numeric literal passed BY VALUE without SIZE; "4" is the
         // default. HRLHLHPDF804 has the literal fill the system area, which with 8 bytes of addresses (P64) is
         // not the 4 of the default, and neither page tells which counts then.
         ("LITVALSIZE", Some("1" | "2" | "3" | "4")) if given.storage.address == Some(8) => {
-            Refused("with addresses of 8 bytes, as its page does not tell whether it or the system area of 8 bytes counts then (HRCDRHCDIR47, HRLHLHPDF804)")
+            unsettled(crate::unspecified::registry().decide("UDI038", &given.unspecified), "with addresses of 8 bytes, as its page does not tell whether it or the system area of 8 bytes counts then (HRCDRHCDIR47, HRLHLHPDF804)")
         }
         // A given "4" is kept as such: P64 after it is then refused at the literal by cobaltite-ir, as P64 before it here.
         ("LITVALSIZE", Some(n @ ("1" | "2" | "3" | "4"))) => Effect::LiteralSize(Some(n.parse().expect("a digit"))),
@@ -4833,8 +4864,8 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("NLS", _) if is_plain => Refused("as programs do not take the locale here (HRCDRHCDIR4L)"),
         ("NUMPROC", _) => Refused("as its page only tells that it is partly as AS/400 or ACOS COBOL (GUID-BF6AE898)"),
         ("NONUMPROC", None) => Effect::None,
-        ("OLDREADINTO", _) if is_plain => Refused("as the record area after a READ which fails is not told (HRCDRHCDIR4R)"),
-        ("PROTECTLINKAGE", _) if is_plain => Refused("as the positions of a parameter which the caller does not pass are undefined (HRCDRHCDIR5A)"),
+        ("OLDREADINTO", _) if is_plain => unsettled(crate::unspecified::registry().decide("UDI039", &given.unspecified), "as the record area after a READ which fails is not told (HRCDRHCDIR4R)"),
+        ("PROTECTLINKAGE", _) if is_plain => unsettled(crate::unspecified::registry().decide("UDI040", &given.unspecified), "as the positions of a parameter which the caller does not pass are undefined (HRCDRHCDIR5A)"),
         ("SIGNFIXUP", _) if is_plain => Refused("as its page only tells that it is partly as NUMPROC(NOPFD) of the mainframe (HRCDRHCDIR98)"),
         _ if source_format(s).is_some() => source_format(s).unwrap_or(Effect::None),
         _ if MF_DEFAULTS.iter().chain(MF_PAGE_DEFAULTS).any(is_default) || without_no(&name, MF_WITHOUT_EFFECT) => Effect::None,
@@ -4903,6 +4934,12 @@ mod tests {
         Settings::new(Rules::of(dialect)).apply(&line, place)
     }
 
+    /// `why`, the text of a refused directive which is the point `code` of the registry, with what the registry adds at the
+    /// default level (ledger T0361).
+    fn point(code: &str, why: &str) -> String {
+        unsettled_why(crate::unspecified::registry().decide(code, &crate::unspecified::Policy::default()), why)
+    }
+
     fn with(dialect: Dialect, line: Line) -> Settings {
         let mut s = Settings::new(Rules::of(dialect));
         assert_eq!(s.apply(&line, Place::BeforeAll), [""; 0], "{line:?}");
@@ -4968,7 +5005,7 @@ mod tests {
         cbl("NUMCHECK NC(BIN) NC(ZON) NC(ABD,NOBIN) NC(BIN,ABD,MSG) NC(ZON,PAC,NOBIN,ABD,MSG) NONUMCHECK");
         for wrong in ["NUMCHECK(ABD)", "NC(BIN(NOTRUNCBIN),ABD)", "NUMCHECK(ZON,PAC,ABD)", "NC(MSG,ABD)"] {
             let all = refusals(Dialect::Ibm, Line::Process(wrong.into()), Place::BeforeAll);
-            assert_eq!(all, [format!("not supported: the option {wrong}, {NUMCHECK_BINARY}")]);
+            assert_eq!(all, [format!("not supported: the option {wrong}, {}", point("UDI009", NUMCHECK_BINARY))]);
             assert!(all[0].contains("SC27-8714-03, pp. 388-392") && all[0].contains("GC27-8715-03, pp. xl, 172"), "{all:?}");
         }
         for wrong in ["NUMCHECK(ZON,ABD)", "NC(PAC,ABD)", "NC(ZON(LAX),PAC,NOBIN,ABD)", "NC(NOZON,BIN,ABD,NOBIN)"] {
@@ -5231,12 +5268,13 @@ mod tests {
         }
         assert!(!set("NOACU").acu);
         let refused = refusals(Dialect::MicroFocus, Line::Set("ACU NOACU".into()), Place::BeforeAll);
-        assert!(refused.iter().any(|e| e.contains("after ACU")), "{refused:?}");
+        assert_eq!(refused, [format!("not supported: the option NOACU, {}", point("UDI004", "after ACU, as its page does not tell which directives it sets back"))]);
         // PREPROCESS"window1" with its own directives up to ENDP (HRCDRHCDIR56, BKUIUIWNSYS002).
         let window1 = |text: &str, place| refusals(Dialect::MicroFocus, Line::Set(text.into()), place);
         assert_eq!(window1("PREPROCESS\"window1\" COLOR NOERRQ ENDP NOSEG", Place::BeforeAll), [""; 0]);
         assert_eq!(window1("P(WINDOW1) ENDP NOPREPROCESS", Place::BeforeAll), [""; 0]);
-        assert_eq!(window1("PREPROCESS\"window1\" AUTOCLOSE ENDP", Place::BeforeAll).len(), 1);
+        // AUTOCLOSE: told by its page (BKUIUIWNSYS004), not done yet; a limit of Cobaltite, not a point (UDI060 retired).
+        assert_eq!(window1("PREPROCESS\"window1\" AUTOCLOSE ENDP", Place::BeforeAll), ["not supported: the option AUTOCLOSE of \"window1\", as Cobaltite does not yet end the window syntax at EXIT PROGRAM and show the screen again, which it asks for (BKUIUIWNSYS004)"]);
         assert_eq!(window1("PREPROCESS\"window1\" FOO", Place::BeforeAll).len(), 1);
         // PREPROCESS(cobsql) is read by crate::cobsql (qfm1742952511753), see tests/cobsql.rs.
         assert_eq!(window1("PREPROCESS\"cobsql\" ENDP", Place::BeforeAll), [""; 0]);
@@ -5425,7 +5463,7 @@ mod tests {
         for text in ["FOLDCALLNAME\"LOWER\" NOFOLDCALLNAME", "FOLDCALLNAME\"LOWER\" FOLDCALLNAME\"UPPER\""] {
             assert_eq!(set(text).rules.run.program_names, Some(ProgramNames::AnyCase), "{text}");
         }
-        assert!(refused("FOLDCALLNAME\"LOWER\" CASE")[0].contains("FOLD-CALL-NAME is not known with CASE"));
+        assert_eq!(refused("FOLDCALLNAME\"LOWER\" CASE"), [format!("not supported: the option CASE, {}", point("UDI005", "as FOLD-CALL-NAME is not known with CASE"))]);
         assert_eq!(set("DEFAULTBYTE\"32\"").rules.run.first_value, Some(crate::FirstValue::Byte(32)));
         // What follows still counts.
         assert!(refused("CONSTANT A 5 NOTRUNC").len() == 1 && set("CONSTANT A (5) NOTRUNC").rules.run.cuts_binaries == Some(false));
@@ -5465,7 +5503,7 @@ mod tests {
         for unknown in ["SAA", "MVS", "XOPEN", "BS2000"] {
             let line = format!("FLAG\"{unknown}\" FLAGAS\"E\"");
             let all = refusals(Dialect::MicroFocus, Line::Set(line.as_str().into()), Place::BeforeAll);
-            assert!(all.len() == 1 && all[0].ends_with(&format!("as what {unknown} lacks is not known")), "{all:?}");
+            assert!(all.len() == 1 && all[0].ends_with(&point("UDI003", &format!("as what {unknown} lacks is not known"))), "{all:?}");
         }
         // FLAGSTD flags what is not of the levels and modules of the standard of 1985 which it
         // names (HRCDRHCDIR3E), by the marks of the grammars; a string the page does not allow is
@@ -6576,10 +6614,10 @@ mod tests {
         let not = |text: &str, why: &str| vec![format!("not supported: the option {text}, {why}")];
         // FDCLEAR (HRCDRHCDIR35 of Visual COBOL 11.0; cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1
         // have no numbers).
-        assert_eq!(refused("FDCLEAR\"2\""), not("FDCLEAR\"2\"", "as the manual does not tell whether the first OPEN is that of the file or of the run (HRCDRHCDIR35)"));
-        assert_eq!(refused("FDCLEAR\"3\""), not("FDCLEAR\"3\"", "as the manual does not tell which files are print files (HRCDRHCDIR35; no page of Server Express 4.0 SP2, Net Express 5.0, Enterprise Developer 2.1 or Visual COBOL 11.0 defines them)"));
+        assert_eq!(refused("FDCLEAR\"2\""), not("FDCLEAR\"2\"", &point("UDI017", "as the manual does not tell whether the first OPEN is that of the file or of the run (HRCDRHCDIR35)")));
+        assert_eq!(refused("FDCLEAR\"3\""), not("FDCLEAR\"3\"", &point("UDI018", "as the manual does not tell which files are print files (HRCDRHCDIR35; no page of Server Express 4.0 SP2, Net Express 5.0, Enterprise Developer 2.1 or Visual COBOL 11.0 defines them)")));
         // RM"BEEP" (HRCDRHCDIR5R of Visual COBOL 8.0 and 11.0): it stops the beep of ACCEPT under RM"ANSI".
-        assert_eq!(refused("RM\"BEEP\""), not("RM\"BEEP\"", "as its page does not tell whether it sets RM\"ANSI\" as well"));
+        assert_eq!(refused("RM\"BEEP\""), not("RM\"BEEP\"", &point("UDI019", "as its page does not tell whether it sets RM\"ANSI\" as well")));
         // NOANS85 and ANS85"SYNTAX" (HRCDRHCDIR18; fhmisc of Server Express 2.0 and Object COBOL 4.1.20).
         assert_eq!(refused("NOANS85"), not("NOANS85", ANS74));
         assert_eq!(refused("ANS85\"SYNTAX\""), not("ANS85\"SYNTAX\"", ANS74));
@@ -6587,7 +6625,7 @@ mod tests {
         assert_eq!(refused("ISO2002"), not("ISO2002", ISO2002));
         assert_eq!(refused("ISO2002\"1\""), not("ISO2002\"1\"", ISO2002));
         // ODOOSVS (HRCDRHCDIR8Z; cyadir of Object COBOL 4.1 and Server Express 2.0; lhpdf40f of Server Express 5.1).
-        assert_eq!(refused("ODOOSVS"), not("ODOOSVS", ODOOSVS));
+        assert_eq!(refused("ODOOSVS"), not("ODOOSVS", &point("UDI014", ODOOSVS)));
         // DIALECT"RM" (GUID-FFB75D4D of Visual COBOL 8.0 and 11.0).
         assert_eq!(refused("DIALECT\"RM\""), not("DIALECT\"RM\"", MF_DIALECTS_REFUSED[0].1));
     }
@@ -6664,6 +6702,9 @@ mod tests {
             ("PROTECT-LINKAGE", "as the positions of a parameter which the caller does not pass are undefined (HRCDRHCDIR5A)"),
             ("SIGN-FIXUP", "as its page only tells that it is partly as NUMPROC(NOPFD) of the mainframe (HRCDRHCDIR98)"),
         ] {
+            // The points of the registry of behaviour no manual settles (ledger T0361), with what it adds.
+            let codes = [("OLDCOPY", "UDI031"), ("CMPR2", "UDI032"), ("DE-EDIT\"1\"", "UDI033"), ("FASTCALL", "UDI034"), ("INITCALL\"MOD1\"", "UDI035"), ("INITIAL\"2\"", "UDI036"), ("LINKALIAS\"NONE\"", "UDI037"), ("OLDREADINTO", "UDI039"), ("PROTECT-LINKAGE", "UDI040")];
+            let why = codes.iter().find(|(w, _)| *w == wrong).map_or(why.to_string(), |(_, code)| point(code, why));
             assert_eq!(refused(wrong), [format!("not supported: the option {wrong}, {why}")], "{wrong}");
         }
     }
@@ -6804,8 +6845,8 @@ mod tests {
         assert!(set("FOLD-CALL-NAME\"UPPER\"").folds_call_names);
         assert!(set("FOLDCALLNAME\"LOWER\"").folds_to_lower && !set("FOLDCALLNAME\"LOWER\" FOLDCALLNAME\"UPPER\"").folds_to_lower);
         // With CASE the names keep their case, and how FOLD-CALL-NAME changes that is not known.
-        let both = "not supported: the option CASE, as FOLD-CALL-NAME is not known with CASE";
-        assert_eq!(refused("FOLDCALLNAME\"UPPER\" CASE"), [both]);
+        let both = format!("not supported: the option CASE, {}", point("UDI005", "as FOLD-CALL-NAME is not known with CASE"));
+        assert_eq!(refused("FOLDCALLNAME\"UPPER\" CASE"), [both.clone()]);
         assert_eq!(refused("CASE FOLDCALLNAME\"UPPER\""), [both.replace("option CASE", "option FOLDCALLNAME\"UPPER\"")]);
         // These can be between programs (their pages: "$SET" is "任意").
         let anywhere = refusals(Dialect::MicroFocus, Line::Set("ZERO-LENGTH-FALSE NOMFCOMMENT MFCOMMENT".into()), Place::BetweenPrograms);
@@ -6878,7 +6919,7 @@ mod tests {
     #[test]
     fn odo_of_os_vs() {
         let all = refusals(Dialect::MicroFocus, Line::Set("ODOOSVS".into()), Place::BeforeAll);
-        assert_eq!(all, [format!("not supported: the option ODOOSVS, {ODOOSVS}")]);
+        assert_eq!(all, [format!("not supported: the option ODOOSVS, {}", point("UDI014", ODOOSVS))]);
         let all = refusals(Dialect::MicroFocus, Line::Set("ODOOSVS NOODOOSVS".into()), Place::BeforeAll);
         assert_eq!(all.len(), 1, "{all:?}");
         assert_eq!(refusals(Dialect::MicroFocus, Line::Set("NOODOOSVS".into()), Place::BeforeAll), [""; 0]);
@@ -6998,7 +7039,7 @@ mod tests {
         // COMP"PACKED" (T0205): signed COMP items are COMP-3, unsigned ones are refused by cobaltite-semantics.
         assert_eq!(set(Dialect::MicroFocus, "COMP\"PACKED\"").rules.storage.comp, Some(crate::Comp::Packed));
         assert_eq!(set(Dialect::MicroFocus, "COMP\"PACKED\" COMP\"BINARY\"").rules.storage.comp, Some(crate::Comp::Binary));
-        assert_eq!(mf("COMP\"UNPACKED\""), not("COMP\"UNPACKED\"", "as the bytes of its digits and of its sign are not told on its page (HRCDRHCDIR1Z)"));
+        assert_eq!(mf("COMP\"UNPACKED\""), not("COMP\"UNPACKED\"", &point("UDI016", "as the bytes of its digits and of its sign are not told on its page (HRCDRHCDIR1Z)")));
         // HRCDRHCDIR47: LITVAL-SIZE up to 4, the default; not with addresses of 8 bytes (HRLHLHPDF804).
         assert_eq!(set(Dialect::MicroFocus, "LITVAL-SIZE\"2\"").literal_value_size, Some(2));
         assert_eq!(set(Dialect::MicroFocus, "LITVAL-SIZE\"2\" LITVAL-SIZE\"4\"").literal_value_size, Some(4));
@@ -7006,8 +7047,8 @@ mod tests {
         // "$SET: 任意", but the settings of a program are those before it here.
         assert_eq!(refusals(Dialect::MicroFocus, Line::Set("LITVAL-SIZE\"1\"".into()), Place::BetweenPrograms), [""; 0]);
         let p64 = "with addresses of 8 bytes, as its page does not tell whether it or the system area of 8 bytes counts then (HRCDRHCDIR47, HRLHLHPDF804)";
-        assert_eq!(mf("P64 LITVAL-SIZE\"3\""), not("LITVAL-SIZE\"3\"", p64));
-        assert_eq!(mf("P64 LITVAL-SIZE\"4\""), not("LITVAL-SIZE\"4\"", p64));
+        assert_eq!(mf("P64 LITVAL-SIZE\"3\""), not("LITVAL-SIZE\"3\"", &point("UDI038", p64)));
+        assert_eq!(mf("P64 LITVAL-SIZE\"4\""), not("LITVAL-SIZE\"4\"", &point("UDI038", p64)));
         // HRCDRHCDIR2B: no symbol of PICTURE (the CURRENCY SIGN clause, UzGKIpm87v9hkZzljl_NVA), no code of the ANSI
         // code page. "92" is the backslash, the yen sign of Shift-JIS, which a cobol.dir of a user sets.
         assert_eq!(set(Dialect::MicroFocus, "CURRENCY-SIGN\"92\"").currency, Some('\\'));
@@ -7019,7 +7060,7 @@ mod tests {
         for lower in ["102", "104", "105", "106", "107", "109", "111", "113", "116", "117", "119", "121"] {
             let text = format!("CURRENCY-SIGN\"{lower}\"");
             let why = "as it is a lower-case letter, of which its page does not tell whether it is allowed (HRCDRHCDIR2B, UzGKIpm87v9hkZzljl_NVA)";
-            assert_eq!(mf(&text), not(&text, why), "{lower}");
+            assert_eq!(mf(&text), not(&text, &point("UDI015", why)), "{lower}");
         }
         for other in ["36", "92", "35", "64", "38", "70", "126"] {
             assert_eq!(mf(&format!("CURRENCY-SIGN\"{other}\"")), [""; 0], "{other}");
