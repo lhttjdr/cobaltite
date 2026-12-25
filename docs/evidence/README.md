@@ -1088,6 +1088,13 @@ Six tuners of the run-time configuration file of later levels are taken only wit
 - `strict_file_locking` (`URR049`): GUID-0DC41FD2 says FALSE is for backward compatibility, without the earlier behaviour. Not in cyconf of Server Express 4.0 SP2.
 - `filename_quote_char` NUL (`URR050`): HRRTRHRTCF11 and cyconf give a character, default `"`; `\0` appears only as the default of `filename_escape_char` (HRRTRHRTCF12: the NUL byte as the escape; cyconf: no escape character).
 
+Five more refusals became points on 2026-12-25 (T0543), from the pages stored in `reference/micro-focus/` (Enterprise Developer 11.0 in Japanese; cyconf of Server Express 4.0 SP2):
+
+- `arguments_are_initial` (`URR051`): HRRTRHRTCF0P tells the arguments with TRUE for a run by a trigger (`run`, `cobrun`: argument 0 the trigger, argument 1 the main program) and with FALSE (argument 0 always the main program). cyconf of Server Express 4.0 SP2 says the same, and that with an executable argument 0 is its name whatever the tuner. Neither tells of a run which is by neither.
+- `screen_cols`, `screen_lines` (`URR052`, `URR053`): HRRTRHRTCF0F and HRRTRHRTCF0G give the initial width and height of the Application Output window or the console, 0 to 255, with the defaults of the operating system for a console. Neither tells what 0 is or what happens when the console cannot have that size. Not in cyconf of Server Express 4.0 SP2.
+- `acu_library` and `ansi_input_mode` are no points: GUID-DD639017 tells what aculibs gives (the external items F-ERRNO and the others, documented by ACUCOBOL-GT), and HRRTRHRTCF03 that TRUE reads keystrokes in the ANSI character set of Windows. Both are not done here.
+- `isam_open_key_check=FALSE` of COBOL 3.2 (`URR054`) and NOKEYCHECK (`URR055`): searched by T0527 and T0216 (see [the tunables of 3.2](#mf-3-2-tunables); HRCDRHCDIR3Z and mgfile of Server Express 4.0 SP2). The pages tell what checked keys give, or what I/O which names a key that does not match gets, not what OPEN and other I/O do with a file whose keys do not match.
+
 <a id="mf-rewrite-collection-literal"></a>
 
 ## Micro Focus 2.1 to 2.2 Update 2: REWRITE of a collection FROM a literal (T0531, T0536, 2026-12-25)

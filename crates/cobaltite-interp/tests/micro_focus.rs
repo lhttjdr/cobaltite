@@ -3950,7 +3950,9 @@ fn run_time_configuration() {
 /// The tuners of 11.0 whose other value no page tells the effect of (ledger T0528): command_line_linkage
 /// (HRRTRHRTCF05), entry_point_mapper (HRRTRHRTCF1E), error_on_duplicate_entry_point (HRRTRHRTCF1T),
 /// intra_process_record_locking (HRRTRHRTCF0S), strict_file_locking (GUID-0DC41FD2) and filename_quote_char NUL
-/// (HRRTRHRTCF11), the points URR045 to URR050: the run is refused when it starts, before the program does anything,
+/// (HRRTRHRTCF11), the points URR045 to URR050, and (ledger T0543) arguments_are_initial TRUE (HRRTRHRTCF0P), screen_cols
+/// (HRRTRHRTCF0F) and screen_lines (HRRTRHRTCF0G), URR051 to URR053: the run is refused when it starts, before the
+/// program does anything,
 /// at the default level and at one which would take a value, which none records.
 #[test]
 fn tuners_no_manual_settles_when_run_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrtrhrtcf0s_hrrtrhrtcf11() {
@@ -3985,6 +3987,9 @@ fn tuners_no_manual_settles_when_run_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrt
         ("set intra_process_record_locking=FALSE", "URR048"),
         ("set strict_file_locking=FALSE", "URR049"),
         ("set filename_quote_char=\"\\0\"", "URR050"),
+        ("set arguments_are_initial=TRUE", "URR051"),
+        ("set screen_cols=80", "URR052"),
+        ("set screen_lines=0", "URR053"),
     ] {
         for level in [None, Some("unguaranteed")] {
             let (refused, written) = run(&format!("{text}\n"), level);
@@ -3993,8 +3998,14 @@ fn tuners_no_manual_settles_when_run_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrt
             assert!(!written, "{text}");
         }
     }
+    // acu_library (GUID-DD639017) and ansi_input_mode (HRRTRHRTCF03) are not done here: plain refusals, at any level.
+    for text in ["set acu_library=TRUE", "set ansi_input_mode=TRUE"] {
+        let (refused, written) = run(&format!("{text}\n"), Some("unguaranteed"));
+        assert!(refused.starts_with(&format!("not supported: the line {text:?}")) && refused.contains("not done here") && !refused.contains("URR0"), "{text}: {refused}");
+        assert!(!written, "{text}");
+    }
     // Their defaults are taken, and the program runs.
-    assert!(run("set command_line_linkage=TRUE\nset strict_file_locking=TRUE\n", None).1);
+    assert!(run("set command_line_linkage=TRUE\nset strict_file_locking=TRUE\nset arguments_are_initial=FALSE\n", None).1);
     let _ = std::fs::remove_dir_all(&dir);
 }
 

@@ -1149,14 +1149,14 @@ telling how; 129 to 131 are only for Windows (HRRTRHRTCF0M). These are taken onl
 
 | Tuner | Page | Why another value is refused |
 | --- | --- | --- |
-| `acu_library` | GUID-DD639017 | what aculibs then gives F-ERRNO and the other external items comes from filesys.def and the file system, which no page lists |
-| `ansi_input_mode` | HRRTRHRTCF03 | which characters the ANSI and OEM sets have depends on the code pages of Windows, which the page does not name |
-| `arguments_are_initial` | HRRTRHRTCF0P | it tells apart a run by a trigger (`run`, `cobrun`) and one by an executable, and a run here is neither |
+| `acu_library` | GUID-DD639017 | TRUE loads aculibs, the ACUCOBOL-GT compatible library routines, `C$RERR` and the external items F-ERRNO and the others with extended error information of file operations, which are not done here |
+| `ansi_input_mode` | HRRTRHRTCF03 | TRUE reads keystrokes in the ANSI character set of Windows instead of the OEM one; reading keystrokes in either character set of Windows is not done here |
+| `arguments_are_initial` | HRRTRHRTCF0P | TRUE gives the arguments which the operating system passes, with a trigger (`run`, `cobrun`) as argument 0 and the main program as argument 1; the page does not tell of a run which is by neither a trigger nor an executable, as a run here is (point `URR051`) |
 | `command_line_linkage` | HRRTRHRTCF05 | it works only in a linked executable; the directive COMMAND-LINE-LINKAGE is done. Another value than the default of the platform, FALSE on Windows and TRUE on UNIX, is the point `URR045`. Where the platform is not known, every value is refused, as the default is not known |
 | `entry_point_mapper` | HRRTRHRTCF1E | the page does not tell where the names which it maps come from (point `URR046`) |
 | `error_on_duplicate_entry_point` | HRRTRHRTCF1T | RTS 119 comes when a program is loaded, and the page does not tell when that is (point `URR047`) |
 | `intra_process_record_locking` | HRRTRHRTCF0S | FALSE leaves the sharing and locks of a file open twice in the process to the operating system, which the page does not tell of (point `URR048`) |
-| `screen_cols`, `screen_lines` | HRRTRHRTCF0F, HRRTRHRTCF0G | the screen is the terminal's or that of the description of the input; the pages do not tell what 0 is or what happens when the console cannot have that size. Any value is refused, as the default is not one which can be written |
+| `screen_cols`, `screen_lines` | HRRTRHRTCF0F, HRRTRHRTCF0G | the screen is the terminal's or that of the description of the input; the pages do not tell what 0 is or what happens when the console cannot have that size. Any value is refused, as the default is not one which can be written (points `URR052`, `URR053`) |
 | `strict_file_locking` | GUID-0DC41FD2 | the earlier locking and sharing which FALSE gives back are not told of (point `URR049`) |
 
 The configuration is for native COBOL; JVM COBOL reads COBCONFIGJVM, a Java properties
@@ -1185,7 +1185,7 @@ COBOL 3.2 (`MF:3.2`) has its own 14 run-time tunables, not the 53 tuners above: 
 - Taken only with their defaults; another value is refused as not done here: `noretry_on_decl` (retrying locked records with RETRYLOCK), `skip_on_lock` (READ NEXT after a locked record with NODETECTLOCK) and `same_proc_excl_detection` (TRUE gives OPENs of the same run unit the checks of other run units, "file locked" 9/065: release notes of 3.2, User Guide pp. 35 and 36, Vol 1 p. 30; locking between run units is not done here).
 - `isam_open_key_check` takes both values, and decides whether OPEN of an indexed file by a program of 3.2 checks its keys.
   - TRUE checks the keys at OPEN, and a conflict gives 39 (rule 6 of OPEN, p. 58, status 39, p. 80, and Fixed File Attributes, p. 85, of the Language Reference; "ISAM Key Check" of the release notes).
-  - FALSE, the default, does not verify them at OPEN (p. 19), and no page of 3.2 tells what OPEN and other I/O then do: an OPEN whose keys do not match the records is refused, as with NOKEYCHECK. Where they match, it is as with TRUE.
+  - FALSE, the default, does not verify them at OPEN (p. 19), and no page of 3.2 tells what OPEN and other I/O then do: an OPEN whose keys do not match the records is refused, as with NOKEYCHECK: the point `URR054`, which no level accepts (NOKEYCHECK is `URR055`). Level 10 alone stays a plain refusal, which asks for the product. Where they match, it is as with TRUE.
   - Level 10 alone gives 39 with TRUE, as 3.2 and Object COBOL 4.1 both do; with FALSE such an OPEN is refused, asking for the product. Later levels give 39 whatever the file has (KEYCHECK, HRCDRHCDIR3Z).
   - In a run whose first program is of a later level, the file is read by the rules of that level, which have no `isam_open_key_check`. A program of 3.2 there does not know what the file sets, so such an OPEN is refused, and the message says which level read the file.
   - Java refuses every file of 3.2 and of level 10 before running (file-name mapping, above), so it does not reach such an OPEN; compiled programs do what `run` does.

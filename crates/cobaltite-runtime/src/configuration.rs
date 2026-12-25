@@ -207,9 +207,9 @@ enum Taken {
 /// Each tuner of 11.0 which is not done, its page, and what is done with it. Decided on 2026-12-19 by its page in
 /// Enterprise Developer 11.0.
 const OTHERS: &[(&str, &str, Taken)] = &[
-    ("acu_library", "GUID-DD639017", Taken::Default(Default_::Boolean(false), "the values which aculibs then gives F-ERRNO and the other external items come from filesys.def and the file system, which no page lists")),
-    ("ansi_input_mode", "HRRTRHRTCF03", Taken::Default(Default_::Boolean(false), "which characters the ANSI and the OEM character sets have depends on the code pages of Windows, which the page does not name")),
-    ("arguments_are_initial", "HRRTRHRTCF0P", Taken::Default(Default_::Boolean(false), "it tells apart a run by a trigger (run, cobrun) and one by an executable, and a run here is neither")),
+    ("acu_library", "GUID-DD639017", Taken::Default(Default_::Boolean(false), "TRUE loads aculibs, the ACUCOBOL-GT compatible library routines, C$RERR and the external items F-ERRNO, F-INT-ERRNO, F-INT2-ERRNO, F-ERRMSG, RETURN-CODE and A4GL-WHERE-CONSTRAINT with the extended error information of file operations, which are not done here")),
+    ("ansi_input_mode", "HRRTRHRTCF03", Taken::Default(Default_::Boolean(false), "TRUE reads keystrokes in the ANSI character set of Windows instead of the OEM one, and reading keystrokes in either character set of Windows is not done here")),
+    ("arguments_are_initial", "HRRTRHRTCF0P", Taken::Default(Default_::Boolean(false), "TRUE makes the arguments those which the operating system passes to the run unit, with a trigger (run, cobrun) as argument 0 and the main program as argument 1, and the page does not tell of a run which is neither by a trigger nor by an executable, as a run here is")),
     ("command_line_linkage", "HRRTRHRTCF05", Taken::Default(Default_::BooleanOn(false, true), "it works only in a linked executable, and the page does not tell what a run which is not one gets; the directive COMMAND-LINE-LINKAGE is done")),
     ("core_filename", "HRRTRHRTCF1U", Taken::Any(Value::Text)),
     // 1 and 2 (and 129, 130) end the process at once, without the run-time system closing the files: "データ ファイ
@@ -244,8 +244,8 @@ const OTHERS: &[(&str, &str, Taken)] = &[
     ("putenv_interface", "GUID-9725BA66", Taken::Any(Value::Boolean)),
     ("reduce_java_signals", "GUID-CB638058", Taken::Any(Value::Boolean)),
     ("remote_64bit_access", "GUID-ECF9AC56", Taken::Any(Value::Boolean)),
-    ("screen_cols", "HRRTRHRTCF0F", Taken::Default(Default_::None, "the screen here is the terminal's, or that of the description of the input, and the page does not tell what 0 is or what happens when the console cannot have that size")),
-    ("screen_lines", "HRRTRHRTCF0G", Taken::Default(Default_::None, "the screen here is the terminal's, or that of the description of the input, and the page does not tell what 0 is or what happens when the console cannot have that size")),
+    ("screen_cols", "HRRTRHRTCF0F", Taken::Default(Default_::None, "the screen here is the terminal's, whose size the run does not set, or that of the description of the input, which is neither the console nor the Application Output window of the page, and the page does not tell what 0 is or what happens when the console cannot have that size")),
+    ("screen_lines", "HRRTRHRTCF0G", Taken::Default(Default_::None, "the screen here is the terminal's, whose size the run does not set, or that of the description of the input, which is neither the console nor the Application Output window of the page, and the page does not tell what 0 is or what happens when the console cannot have that size")),
     ("shared_memory_segment_size", "HRRTRHRTCF18", Taken::Any(Value::Number(8192, i64::MAX))),
     // signal_regime(sig) = 0, 1 or 2, or signal_regime=1 for all.
     ("signal_regime", "HRRTRHRTCF0J", Taken::Any(Value::Number(0, 2))),
@@ -325,7 +325,7 @@ fn tuner_names(edition: Edition) -> Vec<&'static str> {
 }
 
 /// The refusal of a line at a point of behaviour no manual settles: the text of the place, `place`, with what the
-/// registry adds. No point of the configuration file (URR043 to URR050) records a value which a level could take
+/// registry adds. No point of the configuration file (URR043 to URR053) records a value which a level could take
 /// (`unspecified/run.toml`), so each is refused at every level; a value recorded later is refused here too, with its
 /// code, until the configuration takes it.
 fn unsettled(decision: cobaltite_rules::unspecified::Decision<'_>, place: String) -> String {
@@ -857,7 +857,7 @@ fn parse_line(
                     };
                     if !is_default {
                         let place = format!("which sets the run-time tuner {tuner} to other than its default: {why} ({page})");
-                        // Points of behaviour no manual settles (ledger T0528): their pages tell what the value is for,
+                        // Points of behaviour no manual settles (ledgers T0528, T0543): their pages tell what the value is for,
                         // not what the run then gives. The others are not done here.
                         let registry = cobaltite_rules::unspecified::registry();
                         let point = match tuner {
@@ -866,6 +866,9 @@ fn parse_line(
                             "error_on_duplicate_entry_point" => Some(registry.decide("URR047", policy)),
                             "intra_process_record_locking" => Some(registry.decide("URR048", policy)),
                             "strict_file_locking" => Some(registry.decide("URR049", policy)),
+                            "arguments_are_initial" => Some(registry.decide("URR051", policy)),
+                            "screen_cols" => Some(registry.decide("URR052", policy)),
+                            "screen_lines" => Some(registry.decide("URR053", policy)),
                             _ => None,
                         };
                         return Err(Line::Refused(match point {
@@ -1290,8 +1293,10 @@ mod tests {
     /// The tuners of 11.0 whose other value their pages tell the purpose of, not what the run then gives: the points
     /// URR045 (command_line_linkage, HRRTRHRTCF05), URR046 (entry_point_mapper, HRRTRHRTCF1E), URR047
     /// (error_on_duplicate_entry_point, HRRTRHRTCF1T), URR048 (intra_process_record_locking, HRRTRHRTCF0S), URR049
-    /// (strict_file_locking, GUID-0DC41FD2) and URR050 (filename_quote_char NUL, HRRTRHRTCF11), refused with their codes at
-    /// the default level and at one which would take a value, which none records (ledger T0528). Their defaults are taken.
+    /// (strict_file_locking, GUID-0DC41FD2), URR050 (filename_quote_char NUL, HRRTRHRTCF11), URR051 (arguments_are_initial
+    /// TRUE, HRRTRHRTCF0P), URR052 (screen_cols, HRRTRHRTCF0F) and URR053 (screen_lines, HRRTRHRTCF0G), refused with their
+    /// codes at the default level and at one which would take a value, which none records (ledgers T0528, T0543). Their
+    /// defaults are taken.
     #[test]
     fn points_of_the_tuners_of_11_0_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrtrhrtcf0s_hrrtrhrtcf11() {
         let p = Path::new("c.cfg");
@@ -1303,6 +1308,11 @@ mod tests {
             ("set intra_process_record_locking=FALSE", Some(false), "URR048"),
             ("set strict_file_locking=FALSE", Some(false), "URR049"),
             ("set filename_quote_char=\"\\0\"", Some(false), "URR050"),
+            ("set arguments_are_initial=TRUE", Some(false), "URR051"),
+            ("set screen_cols=80", Some(false), "URR052"),
+            ("set screen_cols=0", Some(true), "URR052"),
+            ("set screen_lines=25", Some(false), "URR053"),
+            ("set screen_lines=0", Some(true), "URR053"),
         ] {
             for edition in [Edition::Later, Edition::Underscored] {
                 let r = super::parse(text, p, windows, edition, &Policy::default()).unwrap_err();
@@ -1319,9 +1329,15 @@ mod tests {
         ] {
             assert!(super::parse(text, p, Some(false), Edition::Later, &Policy::default()).is_ok(), "{text}");
         }
-        // The others taken only with their defaults are not done here, and no points.
-        let r = super::parse("set arguments_are_initial=TRUE", p, Some(false), Edition::Later, &Policy::default()).unwrap_err();
-        assert!(!r.contains("URR0"), "{r}");
+        // The others taken only with their defaults are not done here, and no points: acu_library (GUID-DD639017) and
+        // ansi_input_mode (HRRTRHRTCF03), whose pages tell what TRUE does.
+        for text in ["set acu_library=TRUE", "set ansi_input_mode=TRUE"] {
+            let r = super::parse(text, p, Some(false), Edition::Later, &Policy::all(Level::Unguaranteed)).unwrap_err();
+            assert!(r.starts_with(&format!("not supported: the line {text:?}")) && r.contains("not done here") && !r.contains("URR0"), "{r}");
+        }
+        for text in ["set acu_library=FALSE", "set ansi_input_mode=FALSE", "set arguments_are_initial=FALSE"] {
+            assert!(super::parse(text, p, Some(false), Edition::Later, &Policy::default()).is_ok(), "{text}");
+        }
     }
 
     /// command_line_accept (HRRTRHRTCF0R): the first ACCEPT or READ from the standard input takes the command line,

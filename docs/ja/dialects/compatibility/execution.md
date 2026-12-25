@@ -675,14 +675,14 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 
 | チューナー | ページ | ほかの値を拒否する理由 |
 | --- | --- | --- |
-| `acu_library` | GUID-DD639017 | そのとき aculibs が F-ERRNO などの外部項目に入れる値は filesys.def とファイル システムによるもので、どのページにもない |
-| `ansi_input_mode` | HRRTRHRTCF03 | ANSI と OEM の文字セットにどの文字があるかは Windows のコード ページによるが、ページはそれを挙げていない |
-| `arguments_are_initial` | HRRTRHRTCF0P | トリガー（`run`、`cobrun`）による実行と実行可能ファイルによる実行を区別するが、ここの実行はどちらでもない |
+| `acu_library` | GUID-DD639017 | TRUE は aculibs、つまり ACUCOBOL-GT 互換のライブラリ ルーチン、`C$RERR`、ファイル操作の拡張エラー情報を持つ F-ERRNO などの外部項目をロードするが、ここでは実装していない |
+| `ansi_input_mode` | HRRTRHRTCF03 | TRUE は OEM ではなく Windows の ANSI 文字セットでキー入力を読むが、Windows のどちらの文字セットでのキー入力もここでは実装していない |
+| `arguments_are_initial` | HRRTRHRTCF0P | TRUE はオペレーティング システムが渡す引数を与え、トリガー（`run`、`cobrun`）が引数 0、メイン プログラムが引数 1 になる。トリガーによる実行でも実行可能ファイルによる実行でもない実行をページは述べておらず、ここの実行はそれにあたる（点 `URR051`） |
 | `command_line_linkage` | HRRTRHRTCF05 | リンクされた実行可能ファイルでだけ働く。COMMAND-LINE-LINKAGE 指令は実装済み。プラットフォームの既定値（Windows では FALSE、UNIX では TRUE）以外の値は点 `URR045`。プラットフォームがわからないときは既定値もわからないので、どの値も拒否 |
 | `entry_point_mapper` | HRRTRHRTCF1E | マップする名前がどこから来るかを、ページは述べていない（点 `URR046`） |
 | `error_on_duplicate_entry_point` | HRRTRHRTCF1T | RTS 119 はプログラムのロード時に起きるが、それがいつかをページは述べていない（点 `URR047`） |
 | `intra_process_record_locking` | HRRTRHRTCF0S | FALSE はプロセス内で二度開いたファイルの共有とロックをオペレーティング システムに任せるが、ページはそれを述べていない（点 `URR048`） |
-| `screen_cols`、`screen_lines` | HRRTRHRTCF0F、HRRTRHRTCF0G | 画面は端末の画面か入力の記述の画面。0 が何か、コンソールがその大きさにできないときどうなるかを、ページは述べていない。デフォルトは書ける値ではないので、どの値も拒否 |
+| `screen_cols`、`screen_lines` | HRRTRHRTCF0F、HRRTRHRTCF0G | 画面は端末の画面か入力の記述の画面。0 が何か、コンソールがその大きさにできないときどうなるかを、ページは述べていない。デフォルトは書ける値ではないので、どの値も拒否（点 `URR052`、`URR053`） |
 | `strict_file_locking` | GUID-0DC41FD2 | FALSE が戻す以前のロックと共有は述べられていない（点 `URR049`） |
 
 この構成はネイティブ COBOL のものです。JVM COBOL は COBCONFIGJVM を読みます。これは Java のプロパティ ファイルで、そのキーを挙げるページはありません（HRRTRHRTCF01）。そのため COBCONFIGJVM が設定されていると Java は実行を拒否します。`cobaltite-runtime` のテスト `tuners_of_the_configuration_file`、`where_the_file_is`、`date_and_time_of_the_configuration`（点は `points_of_the_tuners_of_11_0_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrtrhrtcf0s_hrrtrhrtcf11`）、`cobaltite-interp` の `run_time_configuration` と `tuners_no_manual_settles_when_run_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrtrhrtcf0s_hrrtrhrtcf11`、`cobaltite-java` の `configuration_of_jvm_cobol` がこれを固定します。ネイティブ・コードはインタープリターと同じです。
@@ -706,7 +706,7 @@ COBOL 3.2（`MF:3.2`）には上の 53 のチューナーではなく、独自�
 - 既定値だけを受け入れ、他の値はここでは実装していないとして拒否：`noretry_on_decl`（RETRYLOCK のロック レコードの再試行）、`skip_on_lock`（NODETECTLOCK でロックされたレコードの後の READ NEXT）、`same_proc_excl_detection`（TRUE では同じ実行単位の OPEN が他の実行単位と同じ検査を受け、"file locked" 9/065 になります：3.2 のリリースノート、User Guide pp. 35・36、Vol 1 p. 30。実行単位間のロックはここでは実装していません）。
 - `isam_open_key_check` は両方の値を受け入れ、3.2 のプログラムが索引ファイルを OPEN するときにキーを検査するかを決めます。
   - TRUE は OPEN 時にキーを検査し、矛盾すれば 39 です（Language Reference p. 58 の OPEN 規則 6、p. 80 の状態 39、p. 85 の Fixed File Attributes、リリースノートの "ISAM Key Check"）。
-  - 既定の FALSE は OPEN 時にキーを照合せず（p. 19）、そのとき OPEN や他の I/O がどうなるかを 3.2 のどのページも述べていません：キーがレコードと合わない OPEN は、NOKEYCHECK と同じく拒否します。合っていれば TRUE と同じです。
+  - 既定の FALSE は OPEN 時にキーを照合せず（p. 19）、そのとき OPEN や他の I/O がどうなるかを 3.2 のどのページも述べていません：キーがレコードと合わない OPEN は、NOKEYCHECK と同じく拒否します。これは点 `URR054` で、どのレベルも受け入れません（NOKEYCHECK は `URR055`）。レベル 10 だけの場合は普通の拒否のままで、製品の指定を求めます。合っていれば TRUE と同じです。
   - レベル 10 だけでは、TRUE なら 3.2 も Object COBOL 4.1 も 39 なので 39 です。FALSE ではそのような OPEN を、製品の指定を求めて拒否します。それより後のレベルはファイルにかかわらず 39 です（KEYCHECK、HRCDRHCDIR3Z）。
   - 最初のプログラムが後のレベルの実行では、ファイルはそのレベルの規則で読まれ、その規則に `isam_open_key_check` はありません。そこでの 3.2 のプログラムはファイルの設定がわからないので、そのような OPEN は拒否し、メッセージはどのレベルがファイルを読んだかを示します。
   - Java は 3.2 とレベル 10 のすべてのファイルを実行前に拒否するので（上のファイル名マッピング）、そのような OPEN には至りません。コンパイルしたプログラムは `run` と同じです。

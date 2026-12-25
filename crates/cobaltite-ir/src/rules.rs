@@ -57,14 +57,17 @@ pub(crate) fn index(rules: &Rules, bytes: Option<u64>) -> Number {
     }
 }
 
-/// What a file is, for opening it.
-pub fn shape(f: &crate::File, rules: &Rules) -> cobaltite_runtime::connection::Shape {
+/// What a file of the program `p` is, for opening it, with the policy of `p` for behaviour no manual settles, which an
+/// OPEN refused when it happens asks (URR054, URR055).
+pub fn shape(f: &crate::File, p: &crate::Program) -> cobaltite_runtime::connection::Shape {
+    let rules = &p.rules;
     let keyed = f.keyed.as_ref().map(|k| cobaltite_runtime::connection::KeyedShape {
         access: k.access,
         unchecked_keys: !k.checks_keys,
         edition: k.edition,
         index_format_given: k.index_format.is_some(),
         is_opened: k.is_opened,
+        unspecified: p.unspecified.clone(),
         keys: k.keys.clone(),
         digits: match k.number.as_ref().map(|n| &*n.kind) {
             Some(cobaltite_runtime::Kind::Number(n)) => Some(n.digits),

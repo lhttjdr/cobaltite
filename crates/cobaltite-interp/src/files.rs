@@ -5,7 +5,7 @@ use std::ops::Range;
 use std::path::PathBuf;
 
 use cobaltite_ir::undefined;
-use cobaltite_ir::{externals, Advance, Closing, Declarative, End, Expression, File, FileId, Operation, Place, Reading, Rules};
+use cobaltite_ir::{externals, Advance, Closing, Declarative, End, Expression, File, FileId, Operation, Place, Reading};
 use cobaltite_runtime::connection::{self, Connection};
 use cobaltite_runtime::files::{self, OpenMode, Organization, Page, Status};
 use cobaltite_runtime::keyed::Start;
@@ -26,10 +26,10 @@ pub(crate) struct Connector<'a> {
 
 impl Connector<'_> {
     /// As it is when a program is called anew. An EXTERNAL file stays.
-    pub(crate) fn renew(&mut self, rules: &Rules) {
+    pub(crate) fn renew(&mut self, p: &cobaltite_ir::Program) {
         if self.file.external.is_none() {
             let organization = if self.is_print { Organization::Print } else { self.file.organization };
-            self.connection = Connection::new(opened(self.file, rules, organization));
+            self.connection = Connection::new(opened(self.file, p, organization));
         }
     }
 }
@@ -37,11 +37,11 @@ impl Connector<'_> {
 /// A file, or the work file of a SORT, while that is executed.
 pub(crate) type Opened = connection::Opened<Option<Sort>>;
 
-/// As it is when its program is called anew.
-fn opened(f: &File, rules: &Rules, organization: Organization) -> Opened {
+/// As it is when its program, `p`, is called anew.
+fn opened(f: &File, p: &cobaltite_ir::Program, organization: Organization) -> Opened {
     match f.is_for_sort {
         true => Opened::Sort(None),
-        false => Opened::new(&connection::Shape { organization, ..cobaltite_ir::shape(f, rules) }),
+        false => Opened::new(&connection::Shape { organization, ..cobaltite_ir::shape(f, p) }),
     }
 }
 
@@ -68,7 +68,7 @@ impl<'a> Machine<'a> {
         let is_print = |f: &File| f.organization == Organization::Print;
         let is_print = is_print(file) || programs.iter().flat_map(|p| &p.files).any(|f| is_it(f) && is_print(f));
         let organization = if is_print { Organization::Print } else { file.organization };
-        let connection = Connection::new(opened(file, &p.rules, organization));
+        let connection = Connection::new(opened(file, p, organization));
         self.files.push(Connector { program, file, connection, is_print });
         Ok(self.files.len() - 1)
     }
@@ -457,7 +457,7 @@ impl<'a> Machine<'a> {
     pub(crate) fn record_bytes(&self, id: FileId, record: &Place, rewrites: bool) -> Result1<Option<Vec<u8>>> {
         let file = &self.programs[self.current.program].files[id];
         let length = file.length.as_ref().map(|place| Ok::<_, Problem>(usize::try_from(self.integer(place)?).ok())).transpose()?;
-        let shape = cobaltite_ir::shape(file, self.rules());
+        let shape = cobaltite_ir::shape(file, &self.programs[self.current.program]);
         let range = self.range(record)?;
         let bytes = &self.memory[range.clone()];
         let area = &self.memory[self.range(&file.record)?];

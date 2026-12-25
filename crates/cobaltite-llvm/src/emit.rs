@@ -623,7 +623,7 @@ impl<'a> Gen<'a> {
                 } else if f.outer.is_none() {
                     let index = self.t.meta.files.len() as u32;
                     self.files.insert((i, id), index);
-                    let mut shape = cobaltite_ir::shape(f, &p.rules);
+                    let mut shape = cobaltite_ir::shape(f, p);
                     // As the interpreter's connector has it: some program writes it with ADVANCING.
                     if group.is_some_and(|g| files[g].iter().any(|&(q, f)| programs[q].files[f].organization == cobaltite_runtime::files::Organization::Print)) {
                         shape.organization = cobaltite_runtime::files::Organization::Print;

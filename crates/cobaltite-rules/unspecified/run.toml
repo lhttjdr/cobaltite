@@ -139,3 +139,42 @@ class = "unknown"
 scope = "MF"
 what = "the run-time tuner filename_quote_char set to NUL (\\0): what quotes file names then"
 searched = "HRRTRHRTCF11 of Enterprise Developer 11.0 and filename_quote_char in cyconf of Server Express 4.0 SP2 (a character, default the double quote), which tell \\0 only as the default of filename_escape_char (HRRTRHRTCF12: the NUL byte as the escape; cyconf: no escape character), not for the quote (docs/evidence/README.md#mf-cobconfig-defaults)"
+
+# Three more tuners of 11.0 taken only with their defaults (ledger T0543): their pages tell what another value is for,
+# not what a run here, which is neither of the runs they tell of, then gives.
+[URR051]
+name = "unspecified.run.cobconfig-arguments-are-initial-mf"
+class = "unknown"
+scope = "MF"
+what = "the run-time tuner arguments_are_initial set to TRUE: which arguments ACCEPT FROM ARGUMENT-NUMBER and ARGUMENT-VALUE give in a run which is neither by a trigger (run, cobrun) nor by an executable"
+searched = "HRRTRHRTCF0P of Enterprise Developer 11.0 (TRUE: the arguments which the operating system passes to the run unit, with a trigger as argument 0 and the main program as argument 1; FALSE, the default: argument 0 always the main program) and arguments_are_initial in cyconf of Server Express 4.0 SP2 (the same, and with an executable argument 0 is its name whatever the tuner); neither tells of a run which is by neither (docs/evidence/README.md#mf-cobconfig-defaults)"
+
+[URR052]
+name = "unspecified.run.cobconfig-screen-cols-mf"
+class = "unknown"
+scope = "MF"
+what = "the run-time tuner screen_cols set: the width of the screen of a run whose screen is the terminal's or that of the description of the input, 0, or a width which the terminal cannot have"
+searched = "HRRTRHRTCF0F of Enterprise Developer 11.0 (the initial width of the Application Output window or of the console, 0 to 255; default the width which the operating system gives for a console, 80 for the window); not in cyconf of Server Express 4.0 SP2; neither tells what 0 is or what happens when the console cannot have that width (docs/evidence/README.md#mf-cobconfig-defaults)"
+
+[URR053]
+name = "unspecified.run.cobconfig-screen-lines-mf"
+class = "unknown"
+scope = "MF"
+what = "the run-time tuner screen_lines set: the height of the screen of a run whose screen is the terminal's or that of the description of the input, 0, or a height which the terminal cannot have"
+searched = "HRRTRHRTCF0G of Enterprise Developer 11.0 (the initial height of the Application Output window or of the console, 0 to 255; default the height which the operating system gives for a console, 25 for the window, 43 or 50 with COBSW=C4 or C5 on Windows); not in cyconf of Server Express 4.0 SP2; neither tells what 0 is or what happens when the console cannot have that height (docs/evidence/README.md#mf-cobconfig-defaults)"
+
+# Indexed files whose keys are not checked at OPEN (ledger T0543, from T0527): with keys which do not match those of
+# the file, the pages tell what I/O which names such a key gets, or nothing, not what the OPEN and other I/O do.
+[URR054]
+name = "unspecified.run.isam-open-key-check-false-mf"
+class = "unknown"
+scope = "MF"
+what = "an OPEN by a program of COBOL 3.2, with the run-time tunable isam_open_key_check FALSE (its default), of an indexed file whose keys do not match those of the program: what the OPEN and other I/O then do with the file"
+searched = "isam_open_key_check, ch 26, p. 19 of the System Reference Vol 2 of COBOL 3.2 (BB243390046.15153/19: FALSE does not verify the key descriptions at OPEN); rule 6 of OPEN, p. 58, status 39, p. 80, and Fixed File Attributes, p. 85, of its Language Reference (BB243390047.15064), and ISAM Key Check in its release notes, which tell only what TRUE gives (39) (docs/evidence/README.md#mf-3-2-tunables)"
+
+[URR055]
+name = "unspecified.run.nokeycheck-open-mf"
+class = "unknown"
+scope = "MF"
+what = "an OPEN with the directive NOKEYCHECK of an indexed file whose keys do not match those of the program: what I/O which names no such key does with the file"
+searched = "NOKEYCHECK, HRCDRHCDIR3Z of Visual COBOL 11.0 (the file handler does not check the key definitions when it opens the file; I/O which names a key that does not match gets 3/9) and mgfile of Server Express 4.0 SP2 (a program may name only some of the alternate keys); neither tells what OPEN and other I/O do with a file whose keys do not match (docs/evidence/README.md#mf-cobconfig-defaults)"

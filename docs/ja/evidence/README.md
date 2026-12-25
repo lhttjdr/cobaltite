@@ -1088,6 +1088,13 @@ Pro\*COBOL は `SQLERRD(1)` の値を定めていません。Oracle Precompilers
 - `strict_file_locking`（`URR049`）：GUID-0DC41FD2 は FALSE が下位互換性のためとだけ述べ、以前の動作を述べていません。Server Express 4.0 SP2 の cyconf にはありません。
 - NUL の `filename_quote_char`（`URR050`）：HRRTRHRTCF11 と cyconf は文字を 1 つ取り、既定値は `"` です。`\0` は `filename_escape_char` の既定値としてだけ出てきます（HRRTRHRTCF12：NUL バイトをエスケープ文字とする。cyconf：エスケープ文字なし）。
 
+2026-12-25 にさらに 5 つの拒否が点になりました（T0543）。根拠は `reference/micro-focus/` に保存したページです（日本語版 Enterprise Developer 11.0、Server Express 4.0 SP2 の cyconf）：
+
+- `arguments_are_initial`（`URR051`）：HRRTRHRTCF0P は、TRUE のときトリガー（`run`、`cobrun`：引数 0 がトリガー、引数 1 がメイン プログラム）による実行の引数を、FALSE のとき（引数 0 は常にメイン プログラム）の引数を述べています。Server Express 4.0 SP2 の cyconf も同じで、実行可能ファイルではチューナーにかかわらず引数 0 がその名前だと述べています。どちらでもない実行はどちらも述べていません。
+- `screen_cols`、`screen_lines`（`URR052`、`URR053`）：HRRTRHRTCF0F と HRRTRHRTCF0G は Application Output ウィンドウまたはコンソールの初期の幅と高さ（0 から 255）を与え、コンソールの既定値はオペレーティング システムのものです。0 が何か、コンソールがその大きさを取れないときどうなるかは、どちらも述べていません。Server Express 4.0 SP2 の cyconf にはありません。
+- `acu_library` と `ansi_input_mode` は点ではありません：GUID-DD639017 は aculibs が何を与えるか（F-ERRNO などの外部項目。ACUCOBOL-GT が文書化しています）を、HRRTRHRTCF03 は TRUE が Windows の ANSI 文字セットでキー入力を読むことを述べています。どちらもここでは実装していません。
+- COBOL 3.2 の `isam_open_key_check=FALSE`（`URR054`）と NOKEYCHECK（`URR055`）：T0527 と T0216 が調べました（[3.2 のチューナブル](#mf-3-2-tunables)、HRCDRHCDIR3Z、Server Express 4.0 SP2 の mgfile）。ページは検査したときの結果や、合わないキーを指定する入出力が何を得るかを述べていますが、キーが合わないファイルに OPEN や他の入出力が何をするかは述べていません。
+
 <a id="mf-rewrite-collection-literal"></a>
 
 ## Micro Focus 2.1 から 2.2 Update 2：コレクションの REWRITE の FROM のリテラル（T0531、T0536、2026-12-25）
