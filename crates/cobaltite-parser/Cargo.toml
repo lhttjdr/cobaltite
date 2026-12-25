@@ -9,6 +9,8 @@ description = "The COBOL parser: preprocessing (COPY, REPLACE, EXEC SQL INCLUDE)
 cobaltite-core = { path = "../cobaltite-core" }
 cobaltite-cobol = { path = "../cobaltite-cobol" }
 cobaltite-grammars = { path = "../cobaltite-grammars" }
+# The registry of behaviour no manual settles, whose points of the BASIS mechanism the preprocessing decides (T0484).
+cobaltite-rules = { path = "../cobaltite-rules" }
 
 
 [dev-dependencies]

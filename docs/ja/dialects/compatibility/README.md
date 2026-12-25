@@ -167,7 +167,7 @@ IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）
 | 12.0 | `MF` | ✔ | 647 / 647 | 4950 / 5032 (98.4%) | 82 | 0 | 0 |
 
 - 出典のある例外は、レベルがわざと受け付けない文で、その `known:` 行に理由を述べるページを添えています。
-  - ページが指令（`OSVS`、`DOSVS`、`VSC2`、`PREPROCESS(BASIS)`、`LIBRARIAN` または `PANVALET`）があるときだけ持つとする構文：テストは `$SET OSVS` の後でレベルが受け付けることを確かめます。
+  - ページが指令（`OSVS`、`DOSVS`、`VSC2`、`PREPROCESS(BASIS)`、`LIBRARIAN` または `PANVALET`）があるときだけ持つとする構文：テストは `$SET OSVS` の後でレベルが受け付けることを確かめます。BASIS 機構そのものはソースの外からの `PREPROCESS(BASIS)` で行い、5.0 より前は点 `UDI069` です（[input](../../using/input/README.md#the-basis-mechanism)）。
   - ほかのページが正している図の誤り、または図だけが作り規則が禁じる文（文を同じ行に書いた `INSERT`、BASIS 機構にない自由形式の `BASIS`、`DELETE`、`INSERT`、8 桁目のない自由形式の `++INCLUDE` など）。
 - 欠け（[todo.md](../../../todo.md) で未解決）：
   - 3.0 と 4.0、15 文：マネージ COBOL のリファレンスが描く `DELIMITED` のない `STRING` と、リテラルを `FROM` に書く `REWRITE`（GUID-F9CE37EA、GUID-7FC564F6）。厳格モードはレベルで決まり、マネージコードとネイティブを区別できません。

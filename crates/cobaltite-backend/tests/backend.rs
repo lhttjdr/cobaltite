@@ -878,6 +878,34 @@ fn the_parse_of_a_file_decides_the_line_endings_usr001_usr002() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// [MF] The policy of the settings reaches the points of the BASIS mechanism, which the preprocessing decides
+/// (T0484; Dialect::with_unspecified): lines between BASIS and the first INSERT or DELETE (USR007) are an error with the
+/// code by default, nothing of the program is given; with `--unspecified USR007=unguaranteed` the edit is made, with
+/// the warning of the point (HRLHLHCOMP0C to 0F; VXx5lDb2L5_aJr7hhpO9UQ of Visual COBOL 12.0).
+#[test]
+fn basis_points_follow_the_policy_of_the_settings_usr007() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-backend-basis-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let subject = dir.join("SUBJ.cbl");
+    std::fs::write(&subject, "000100 IDENTIFICATION DIVISION.\n000200 PROGRAM-ID. SUBJ.\n000300 PROCEDURE DIVISION.\n000400     DISPLAY \"OLD\".\n000500     STOP RUN.\n").unwrap();
+    let path = dir.join("EDIT.cbl");
+    std::fs::write(&path, format!("       BASIS \"{}\"\n      * A COMMENT FIRST\n       DELETE 000400\n           DISPLAY \"NEW\".\n", subject.display())).unwrap();
+    let path = path.to_string_lossy().into_owned();
+    let b = CobaltiteBackend::new();
+    let settings = ParserSettings { dialect: Dialect::Mf, directives: vec!["P(BASIS) ENDP".into()], preprocessing: true, ..Default::default() };
+    let messages = |settings: ParserSettings| match b.parse(&ParseRequest { path: path.clone(), settings }) {
+        Ok(parsed) => parsed.messages.iter().map(|m| (m.severity, m.text.clone())).collect::<Vec<_>>(),
+        Err(e) => vec![(Severity::Error, e.message)],
+    };
+    let refused = messages(settings.clone());
+    assert!(refused.iter().any(|(s, t)| *s == Severity::Error && t.contains("(USR007 unspecified.source.basis-lines-before-edit")), "{refused:?}");
+    let accepted = messages(ParserSettings { unspecified_command: vec!["USR007=unguaranteed".into()], ..settings });
+    assert!(!accepted.iter().any(|(s, _)| *s == Severity::Error), "{accepted:?}");
+    assert!(accepted.iter().any(|(s, t)| *s == Severity::Warning && t.contains("USR007 unspecified.source.basis-lines-before-edit")), "{accepted:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// The text of an editor (parse_text, parse_again; preprocessing or not) is read with the reading of a lone CR of its
 /// own settings, whatever the same backend parsed before in another dialect (T0429): with USR001 accepted a lone CR
 /// ends a line (GUID-69AC447D), in GC it does not.

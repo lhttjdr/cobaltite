@@ -2086,7 +2086,7 @@ fn micro_focus_library_includes() {
     let (items, problems) = parse("LIBRARIAN INC-FORMAT\"MAINFRAME\"", "-INC CB1");
     assert!(items.is_empty() && problems.len() == 1 && problems[0].contains("INC-FORMAT\"MAINFRAME\""), "{problems:?}");
     let (_, problems) = parse("P(BASIS) ENDP", "       BASIS CB1");
-    assert!(problems.len() == 1 && problems[0].contains("the BASIS mechanism"), "{problems:?}");
+    assert!(problems.len() == 1 && problems[0].contains("statements of the edit control file"), "{problems:?}");
     // Level 1 ignores the statement, also one in lower case, which upper case only would make no -INC.
     assert_eq!(parse("LIBRARIAN\"1\"", "-inc CB1"), (vec![], none.clone()));
     let (items, problems) = parse("LIBRARIAN", "-inc CB1");
@@ -2106,8 +2106,8 @@ fn micro_focus_library_includes() {
 
 /// BASIS with a quoted file name, and INSERT after a sequence number in columns 1 to 6, in fixed
 /// format: strict mode takes both with PREPROCESS(BASIS) (HRLHLHCOMP0D, HRLHLHCOMP0F;
-/// VXx5lDb2L5_aJr7hhpO9UQ of Visual COBOL 12.0), and the preprocessor says that the BASIS mechanism
-/// is not done (HRLHLHCOMP0C), naming the whole statement.
+/// VXx5lDb2L5_aJr7hhpO9UQ of Visual COBOL 12.0); after a $SET, not on the first line of an edit control file, the
+/// preprocessor does not take them and says why (HRLHLHCOMP0C, 0D; tests/basis.rs for the mechanism), naming the statement.
 #[test]
 fn micro_focus_basis_and_insert_in_fixed_format_hrlhlhcomp0d() {
     for line in ["       BASIS \"CB1.cpy\"", "000100 INSERT 000200", "000100 BASIS \"CB1.cpy\""] {
@@ -2123,7 +2123,7 @@ fn micro_focus_basis_and_insert_in_fixed_format_hrlhlhcomp0d() {
         let statement = line.trim_start_matches(|c: char| c.is_ascii_digit() || c == ' ');
         let problems = &r.preprocessing_problems;
         assert!(
-            problems.len() == 1 && problems[0].contains(&format!("not supported: {statement}, as the BASIS mechanism")),
+            problems.len() == 1 && problems[0].contains(&format!("not supported: {statement}, as BASIS, INSERT and DELETE are statements of the edit control file")),
             "{line}: {problems:?}"
         );
         assert!(r.tree.as_ref().is_some_and(|t| t.all_text().contains("AFTER-IT")), "{line}");

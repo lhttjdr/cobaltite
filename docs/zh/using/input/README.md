@@ -251,6 +251,40 @@ Cobaltite 把字符写成源文件编码的字节时，只用解码后能回到�
   - crates/cobaltite-core：`cobol_source_ends_lines_at_lf_and_cr_lf_usr002`、`mixed_endings_and_lone_cr_are_found_usr001`、`micro_focus_ends_lines_at_a_lone_cr_guid_69ac447d` 和 `reading_checked`；Koopa 的 golden（tests/golden.rs）。
   - 其他：`indexes_follow_the_lines_of_the_reader`（crates/cobaltite-parser）；`mixed_line_endings_usr002`（crates/cobaltite-backend/tests/backend.rs，`[parser]` 的默认值）和 `the_parse_of_a_file_decides_the_line_endings_usr001_usr002`（桌面应用的解析和批处理）和 `the_text_of_an_editor_is_read_as_its_settings_say_usr001_guid_69ac447d`；`places_of_the_parser_after_a_lone_cr_and_mixed_endings` 和 `places_of_the_parser_where_a_cr_ends_a_line_usr001_guid_69ac447d`（apps/cobaltite-lsp）。
 
+## Micro Focus 的 BASIS 机制
+
+<a id="the-basis-mechanism"></a>
+
+**Micro Focus：由源文件之外给出 `PREPROCESS(BASIS)` 时，被解析的文件是编辑控制文件，编译的是它对首行所指主题程序的编辑结果（T0484）。** 其中的 `INSERT` 和 `DELETE` 语句按第 1 至 6 列的序号编辑该程序。结果像任何源程序一样继续经过 `COPY`、`REPLACE` 和指令，每行在消息中保留自己的文件和行号。
+
+- 依据的页面：The BASIS Mechanism、The BASIS Statement、The DELETE Statement 和 The INSERT Statement（Enterprise Developer 2.1 至 11.0 的 HRLHLHCOMP0C 至 0F；Visual COBOL 12.0 的 VXx5lDb2L5_aJr7hhpO9UQ、vTyNVv4vLDFqVfCDM8LkGA、XgQvFVBOD_q4sctJW7NFmA 和 Eyib1hIrzBjB2zK04Q40MQ），以及 Sequence Numbers（HRLHLHCPRO01U979）。
+- `BASIS` 是第一行。每个语句从第 1 至 66 列开始，前面可有位于第 1 至 6 列、后跟空格的序号；标识区不读。
+- 文本名转为大写；字面量写在引号中，带文件夹的字面量按原样读取。
+- `DELETE` 接受 6 位数字和范围 `n-m`，之间用逗号分隔；其后的行放在最后一个被省略的行的位置。完全位于 B 区、后面没有有效序号的 `DELETE` 是 COBOL 的 `DELETE`。
+- `INSERT n` 把其后的行放在序号为 `n` 的行之后；后面至少要有一行。
+- 这些语句用大写，各占一行，只用于固定格式。违反这些规则的语句在其所在行报错，什么也不编译。
+- `INSERT` 和 `DELETE` 的序号不是升序时给出 COBCH0019 "BASIS line number sequencing error"（puk1742953141611；HRERRHSERR0Y），什么也不编译。
+- 编辑后程序中的 `COPY` 按编辑控制文件（即被编译的文件）查找副本。
+- `$SET` 中的 `PREPROCESS(BASIS)` 被拒绝，因为 BASIS 语句必须是第一行。没有该指令时不接受 `BASIS`、`INSERT` 和 `DELETE`，因为页面从 5.0 起要求它。
+
+**页面未规定的地方是[手册未规定的行为](../../unspecified-behaviour.md)的点，默认拒绝。** 拒绝时两个文件都不编译，错误写明该点及其检索记录。
+
+| 代码 | 内容 | `unguaranteed` 时 |
+| --- | --- | --- |
+| `UDI069` | 5.0 之前（`MFLEVEL` 低于 20）的该机制，其页面没有写明开启它的指令 | 与 5.0 起相同：由源文件之外给出 `PREPROCESS(BASIS)` |
+| `USR003` | 不带文件夹或带相对文件夹的字面量 | 在工作文件夹中 |
+| `USR004` | 文本名所指的文件 | 大写的名字，不加扩展名，在工作文件夹中 |
+| `USR005` | 主题程序中没有任何行具有的 `INSERT` 或 `DELETE` 序号 | 这些行放在序号更小的最后一行之后 |
+| `USR006` | 由 `INSERT` 或 `DELETE` 编辑、而第 1 至 6 列不是升序 6 位数字的主题程序 | 无：任何级别都拒绝 |
+| `USR007` | `BASIS` 与第一个 `INSERT` 或 `DELETE` 之间的行 | 放在主题程序第一行之前 |
+| `USR008` | `PREPROCESS(BASIS)` 与另一个预处理器同时使用 | 先编辑，再由另一个预处理器处理 |
+| `USR009` | COBCH0019 之后编译器如何处理该文件（页面没有给出其严重级别） | 无：任何级别都拒绝 |
+| `USR010` | 用 `PREPROCESS(BASIS)` 编译、首行不是 BASIS 语句的源程序 | 按原样编译 |
+
+- 检索记录：[evidence](../../evidence/README.md#micro-focus-the-basis-mechanism-t0483-2026-12-25)。
+- 5.0 之前的级别：3.0 和 4.0 是 `MFLEVEL` 19，5.0 是 20（crates/cobaltite-rules 的 `MICRO_FOCUS_PRODUCTS`）。
+- 测试：crates/cobaltite-parser/tests/basis.rs（每个语句和每个点，在默认级别和另一级别下）；`micro_focus_basis_and_insert_in_fixed_format_hrlhlhcomp0d` 和 `micro_focus_library_includes`（crates/cobaltite-parser/tests/dialects.rs）；crates/cobaltite-rules/src/options.rs 中 `PREPROCESS(BASIS)` 的用例；`basis_points_follow_the_policy_of_the_settings_usr007`（crates/cobaltite-backend/tests/backend.rs）。
+
 ## 按键
 
 `keys` 给出屏幕上每个 `ACCEPT` 所键入的内容；`--dialect MF` [支持屏幕](../../dialects/compatibility/screens.md#micro-focus-的屏幕)，`--dialect GC` [也支持](../../dialects/compatibility/screens.md#gnucobol-的屏幕)：

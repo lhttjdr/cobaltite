@@ -25,6 +25,9 @@ use crate::preprocessing::{CopyInclude, Replace, SqlInclude};
 /// \[`CopyInclude` -> `SqlInclude`\] -> `ContinuationOfLines`
 /// -> \[`Replacing` -> `Replace` -> `Replacing`\]
 ///
+/// [MF] With PREPROCESS(BASIS) from outside the source and preprocessing, the stack reads the lines which the
+/// BASIS mechanism edits in place of those of the file, and a `BasisFindings` above it keeps what the edit found
+/// (crate::preprocessing::basis).
 /// With `executing` there is a `DebuggingMode` after `InlineComments`.
 /// Before each `Replacing` comes `DebuggingLines`, if the dialect wants that.
 /// (Java did the first replacing before the continuations, and so replaced parts
@@ -60,14 +63,21 @@ pub fn cobol_tokens_with_codes(
 ) -> Box<dyn Source> {
     let mut input_stack = StackOfSources::new();
     let splitter = LineSplitter::for_source(file, text);
-    input_stack.push(Box::new(splitter.with_column_rule(columns_for(project, file, dialect))));
-    // What some characters are, as the directives say.
-    let characters = Rc::new(std::cell::Cell::new(dialect.map(|d| d.characters()).unwrap_or_default()));
-    let read = SourceCharacters::new(Box::new(input_stack), characters.clone());
-
-    // Compiler directives, source format and source listing statements.
     // The format, unless the directives from outside the source set another.
     let format = dialect.and_then(|d| d.source_format()).unwrap_or(project.default_format());
+    let preprocessing = project.is_preprocessing(file);
+    // [MF] With PREPROCESS(BASIS) the lines of the program which the file edits (crate::preprocessing::basis).
+    let (lines, basis) = crate::preprocessing::basis::lines_of(splitter.with_column_rule(columns_for(project, file, dialect)), project, dialect, format, preprocessing, &codes);
+    input_stack.push(lines);
+    let input: Box<dyn Source> = match basis {
+        Some(found) => Box::new(crate::preprocessing::BasisFindings::new(Box::new(input_stack), found)),
+        None => Box::new(input_stack),
+    };
+    // What some characters are, as the directives say.
+    let characters = Rc::new(std::cell::Cell::new(dialect.map(|d| d.characters()).unwrap_or_default()));
+    let read = SourceCharacters::new(input, characters.clone());
+
+    // Compiler directives, source format and source listing statements.
     let directives =
         CompilerDirectives::new(Box::new(read), format, directive_parser(grammars.clone()))
             .with_defines(project.defines())
@@ -99,7 +109,6 @@ pub fn cobol_tokens_with_codes(
         None => comments,
     };
 
-    let preprocessing = project.is_preprocessing(file);
     let grammar = cobaltite_grammars::COBOL;
 
     let words = |source: Box<dyn Source>| -> Box<dyn Source> {

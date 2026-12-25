@@ -439,7 +439,7 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
   - `++INCLUDE` 按语言参考在第 8 列接受（HRLHLHCOMP0I；Visual COBOL 12.0 的 HETE0En8QamYlmViTKEfDA）；`PANVALET` 的页面说在 A 区或 B 区（HRCDRHCDIR93；12.0 的 J4cMXaAKOg3eOwXUuYa1dg），因此注释行中或程序文本行首的其他列的 `++INCLUDE` 不包含，消息列出这两个页面；在 `PANVALET"1"` 下注释行不给消息；自由格式中页面没有规定，任何列都被拒绝（见 [evidence.md](../../evidence/micro-focus.md#micro-focus-include-column)）；在其他地方它不是指令；
   - 在默认的 `PANVALET-INCLUDES-IN-COMMENTS` 下，注释行中从第 8 列开始的 `++INCLUDE` 也执行（GUID-5E14B067）；
   - `PANVALET` 与 `LIBRARIAN` 同时指定时，给出程序与大型机不兼容的警告（HRCDRHCDIR93）。
-- `PREPROCESS(BASIS)` 被拒绝，源中的 `BASIS`、`INSERT` 和 `DELETE` 也被拒绝：BASIS 机制按行的序号编辑另一个源文件（HRLHLHCOMP0C 至 0F），这里不做。严格模式在设了该指令时接受其语法；该机制只用于固定格式（HRLHLHCOMP0C），严格模式不检查这一点。
+- 由源文件之外给出的 `PREPROCESS(BASIS)` 开启 BASIS 机制，由预处理完成：该文件是编辑控制文件，其中的 `INSERT` 和 `DELETE` 编辑首行所指的主题程序（HRLHLHCOMP0C 至 0F；Visual COBOL 12.0 的 VXx5lDb2L5_aJr7hhpO9UQ）。在 `$SET` 中它被拒绝，因为 BASIS 语句必须是第一行（HRLHLHCOMP0D）；没有它时不接受 `BASIS`、`INSERT` 和 `DELETE`；5.0 之前它是点 `UDI069`。规则和其他点见 [input](../../using/input/README.md#the-basis-mechanism)。
 - `DB2`（把 EXEC SQL 变为 DB2 LUW 的调用）、`PCOMP`（以用户程序作为预编译器）、`XMLGEN`（为 XML Extensions 生成 XML 模型文件）、`HOSTRW`（报表编写器的文件带 ASA 字符）、`EXECSQL-FLAG`（按 DB2 预处理器或协处理器检查 EXEC 语句）和 `ACUOPT`（ACUCOBOL-GT 编译器的选项）以相应理由拒绝；它们的默认值 `NODB2`、`NOXMLGEN`、`NOHOSTRW` 和 `NOEXECSQL-FLAG` 被接受。
 
 有 `IGNOREEXEC` 时，过程部的 EXEC 语句是注释（Visual COBOL 11.0 的 GUID-BD48A3B0）：无论这个指令来自源文件之外还是来自 `$SET`，解析器都把它们从树中去掉，直到 `NOIGNOREEXEC`。数据部的 EXEC 语句保留。与其他对整个源文件有效的指令一样，它出现在第一个程序开始之后会被拒绝。

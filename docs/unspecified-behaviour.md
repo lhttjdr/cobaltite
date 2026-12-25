@@ -276,6 +276,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDI039` | `unspecified.directives.oldreadinto` | unknown | MF | refuse |
 | `UDI040` | `unspecified.directives.protect-linkage` | undefined | MF | refuse |
 | `UDI059` | `unspecified.directives.cbl-process-mf` | unknown | MF | refuse |
+| `UDI069` | `unspecified.directives.basis-before-5` | unknown | MF | refuse, unguaranteed |
 | `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
@@ -434,6 +435,14 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ052` | `unspecified.sql.tab-in-sql-line` | unknown | SQL | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
+| `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
+| `USR004` | `unspecified.source.basis-text-name` | unknown | MF | refuse, unguaranteed |
+| `USR005` | `unspecified.source.basis-number-not-in-subject` | unknown | MF | refuse, unguaranteed |
+| `USR006` | `unspecified.source.basis-subject-out-of-order` | undefined | MF | refuse |
+| `USR007` | `unspecified.source.basis-lines-before-edit` | unknown | MF | refuse, unguaranteed |
+| `USR008` | `unspecified.source.basis-with-other-preprocessor` | unknown | MF | refuse, unguaranteed |
+| `USR009` | `unspecified.source.basis-sequence-error` | unknown | MF | refuse |
+| `USR010` | `unspecified.source.basis-without-statement` | unknown | MF | refuse, unguaranteed |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
 | `UXJ002` | `unspecified.markup.table-without-occurrences-mf` | unknown | MF | refuse |
 | `UXJ003` | `unspecified.markup.xml-illegal-characters-mf` | unknown | MF | refuse |

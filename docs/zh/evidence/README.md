@@ -937,7 +937,7 @@ N 为数字项、Z 为字母数字项时，`IF (N) = Z` 和 `EVALUATE (N) WHEN Z
 
 ## Micro Focus：BASIS 机制（T0483，2026-12-25）
 
-从 COBOL 3.2（HP 为 MPE/iX 5.0 重印的版本）到 Visual COBOL 12.0，各版 Language Reference 对 BASIS 机制的定义都相同；从 5.0 起加了一条：必须指定 `PREPROCESS(BASIS)`。text-name 怎样找到文件，除了 "a unique external file-name ... Lower case is translated into upper case" 之外没有任何页面说明；序列号不存在、被编辑的源程序序列号不升序时怎样，也没有页面说明。结论和交给 T0484 的工作：见 `.claude/ledger/tasks/T0483-mf-basis-research.md` 的 Result，随 T0484 移入文档。
+从 COBOL 3.2（HP 为 MPE/iX 5.0 重印的版本）到 Visual COBOL 12.0，各版 Language Reference 对 BASIS 机制的定义都相同；从 5.0 起加了一条：必须指定 `PREPROCESS(BASIS)`。text-name 怎样找到文件，除了 "a unique external file-name ... Lower case is translated into upper case" 之外没有任何页面说明；序列号不存在、被编辑的源程序序列号不升序时怎样，也没有页面说明。结论（T0484 据此实现）以及仍未规定的点见 [input](../using/input/README.md#the-basis-mechanism)。
 
 各页面的内容（所列各版本文字相同）：
 

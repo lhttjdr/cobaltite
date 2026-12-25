@@ -2063,8 +2063,15 @@ fn unsettled(decision: crate::unspecified::Decision, why: &str) -> Effect {
 /// which no page explains.
 fn preprocessor(s: &Setting, given: &[&Setting], place: Place) -> Vec<String> {
     let what = format!("the option {}", s.text);
+    // PREPROCESS(BASIS), the BASIS mechanism (VXx5lDb2L5_aJr7hhpO9UQ of Visual COBOL 12.0), which the preprocessing of
+    // the parser does (cobaltite-parser preprocessing/basis.rs, T0484) when it comes from outside the source: in a
+    // `$SET` it cannot be, as the BASIS statement is the first line of the file (HRLHLHCOMP0D). No page names options
+    // of its own.
     if s.argument().is_some_and(|a| a.eq_ignore_ascii_case("BASIS")) {
-        return vec![refused(&what, "as the BASIS mechanism, which edits another source file by its sequence numbers, is not done here (HRLHLHCOMP0C)")];
+        if place != Place::Outside {
+            return vec![refused(&what, "in a $SET, as the BASIS statement, which the mechanism needs, is the first line of the edit control file (HRLHLHCOMP0D; vTyNVv4vLDFqVfCDM8LkGA of Visual COBOL 12.0): PREPROCESS(BASIS) comes from outside the source")];
+        }
+        return given.iter().map(|p| refused(&format!("the option {} of BASIS", p.text), "as no page names options of the BASIS preprocessor (VXx5lDb2L5_aJr7hhpO9UQ)")).collect();
     }
     // CP, named after COBSQL, expands the copybooks for it, which COBSQL itself does not (cpe1742952510998 of Visual
     // COBOL 12.0); Pro*COBOL would then see what they have, which is not done here.
@@ -5284,10 +5291,17 @@ mod tests {
         assert_eq!(window1("PREPROCESS(PREXML) ENDP", Place::BeforeAll), [""; 0]);
         let prexml = window1("PREPROCESS(PREXML) WARN ENDP", Place::BeforeAll);
         assert!(prexml.len() == 1 && prexml[0].contains("the option WARN of PREXML"), "{prexml:?}");
-        // PREPROCESS(BASIS), the BASIS mechanism (HRLHLHCOMP0C; VXx5lDb2L5_aJr7hhpO9UQ of Visual COBOL
-        // 12.0), which edits another file by sequence numbers: not done here.
-        let basis = window1("P(BASIS) ENDP", Place::Outside);
-        assert!(basis.len() == 1 && basis[0].contains("the BASIS mechanism"), "{basis:?}");
+        // PREPROCESS(BASIS), the BASIS mechanism (HRLHLHCOMP0C; VXx5lDb2L5_aJr7hhpO9UQ of Visual COBOL 12.0), which the
+        // preprocessing of the parser does (T0484): from outside the source, without options of its own; in a $SET it
+        // cannot be, as BASIS is the first line (HRLHLHCOMP0D).
+        assert_eq!(window1("P(BASIS) ENDP", Place::Outside), [""; 0]);
+        assert_eq!(window1("PREPROCESS(BASIS)", Place::Outside), [""; 0]);
+        let basis = window1("P(BASIS) FOO ENDP", Place::Outside);
+        assert!(basis.len() == 1 && basis[0].contains("the option FOO of BASIS"), "{basis:?}");
+        for place in [Place::BeforeAll, Place::InProgram] {
+            let basis = window1("P(BASIS) ENDP", place);
+            assert!(basis.len() == 1 && basis[0].contains("in a $SET") && basis[0].contains("HRLHLHCOMP0D"), "{basis:?}");
+        }
         // LIBRARIAN and PANVALET, at both levels (HRCDRHCDIR8W, 93): CopyInclude of the parser includes or
         // ignores -INC and ++INCLUDE; so do TRUNCINC (HRCDRHCDIRCC) and INC-FORMAT (GUID-EDF17D22) count there.
         for text in ["LIBRARIAN", "LIBRARIAN\"1\"", "PANVALET\"2\"", "TRUNCINC\"12\"", "INC-FORMAT\"MAINFRAME\""] {

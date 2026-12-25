@@ -937,7 +937,7 @@ Searched without the text of `lixmlrpl.cpy` (2026-12-25):
 
 ## Micro Focus: the BASIS mechanism (T0483, 2026-12-25)
 
-The Language References define the BASIS mechanism the same way from COBOL 3.2 (HP's reprint for MPE/iX 5.0) to Visual COBOL 12.0. From 5.0 on they add that it needs `PREPROCESS(BASIS)`. No page says how a text-name finds its file beyond "a unique external file-name ... Lower case is translated into upper case", nor what happens when a number is missing or the subject program is out of order. Conclusion and the work for T0484: the Result of `.claude/ledger/tasks/T0483-mf-basis-research.md`, to be moved into the docs with T0484.
+The Language References define the BASIS mechanism the same way from COBOL 3.2 (HP's reprint for MPE/iX 5.0) to Visual COBOL 12.0. From 5.0 on they add that it needs `PREPROCESS(BASIS)`. No page says how a text-name finds its file beyond "a unique external file-name ... Lower case is translated into upper case", nor what happens when a number is missing or the subject program is out of order. The conclusion, as T0484 built it, with the points which stay open: [input](../using/input/README.md#the-basis-mechanism).
 
 What the pages say (the same text in all the versions listed):
 

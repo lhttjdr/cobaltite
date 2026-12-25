@@ -318,15 +318,11 @@ impl CopyInclude {
         let (statement, replaced) = match &*d {
             Data::Tree(t) => {
                 let Some(directive) = as_directive(t) else { return false };
-                // The BASIS mechanism edits another source file by the sequence numbers of its lines
-                // (HRLHLHCOMP0C to 0F; PREPROCESS(BASIS), VXx5lDb2L5_aJr7hhpO9UQ of Visual COBOL 12.0),
-                // which is not done here: the lines would not be those of the program read. The
-                // options refuse BASIS, INSERT and DELETE.
+                // BASIS, INSERT and DELETE which the BASIS mechanism did not take (crate::preprocessing::basis):
+                // the options refuse them too.
                 if let Some(s) = ["basis", "insert", "delete"].iter().find_map(|n| directive.descendant(&["ibm", n])) {
-                    self.problems.push(format!(
-                        "not supported: {}, as the BASIS mechanism of Micro Focus, which edits another source file by its sequence numbers, is not done here (HRLHLHCOMP0C)",
-                        s.all_text().trim()
-                    ));
+                    let text = s.all_text();
+                    self.problems.push(basis_not_taken(text.trim(), dialect));
                     return false;
                 }
                 let Some(statement) = directive.descendant(&["mf", "inc"]).or_else(|| directive.descendant(&["mf", "include"])) else { return false };
@@ -714,6 +710,26 @@ fn has_word(text: &str, word: &str) -> bool {
         }
         false
     })
+}
+
+/// [MF] Why BASIS, INSERT or DELETE (`text`) in the program read is not taken: the BASIS mechanism, which edits the
+/// subject program by them, takes them only as lines of the edit control file, the file compiled, whose first line is
+/// BASIS (HRLHLHCOMP0C, 0D), with PREPROCESS(BASIS) from 5.0 on (VXx5lDb2L5_aJr7hhpO9UQ of Visual COBOL 12.0;
+/// HRLHLHCOMP0C of 5.0 to 11.0). Before 5.0 (MFLEVEL below 20) no page names the directive which turns it on: the point
+/// UDI069, refused by default, as at 5.0 with `unguaranteed` (T0484).
+fn basis_not_taken(text: &str, dialect: Dialect) -> String {
+    use cobaltite_rules::unspecified::{registry, Decision, Policy};
+    if dialect.word_directives.basis {
+        return format!("not supported: {text}, as BASIS, INSERT and DELETE are statements of the edit control file, the file compiled with PREPROCESS(BASIS) from outside it, whose first line is the BASIS statement (HRLHLHCOMP0C, HRLHLHCOMP0D; vTyNVv4vLDFqVfCDM8LkGA of Visual COBOL 12.0)");
+    }
+    let needs = format!("{text}, as the BASIS mechanism needs PREPROCESS(BASIS) or P(BASIS) from outside the source (VXx5lDb2L5_aJr7hhpO9UQ of Visual COBOL 12.0; HRLHLHCOMP0C of 5.0 to 11.0)");
+    match dialect.micro_focus_level().filter(|l| *l < 20) {
+        None => format!("not supported: {needs}"),
+        Some(level) => match registry().decide("UDI069", &Policy::all(dialect.basis_levels.of("UDI069"))) {
+            Decision::Refuse(r) => format!("not supported: {}", r.with(&format!("{text}, the BASIS mechanism at MFLEVEL {level}, before 5.0"))),
+            Decision::Accept { notice, .. } => format!("not supported: {needs}, which is taken at MFLEVEL {level} too: {}", notice.text),
+        },
+    }
 }
 
 /// The problem of a member (`what`: "copybook", "SQL include file") which was found but not read, with the

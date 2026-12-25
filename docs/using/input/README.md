@@ -255,6 +255,40 @@ A name which a literal gives is the characters of the literal in the encoding of
   - crates/cobaltite-core: `cobol_source_ends_lines_at_lf_and_cr_lf_usr002`, `mixed_endings_and_lone_cr_are_found_usr001`, `micro_focus_ends_lines_at_a_lone_cr_guid_69ac447d` and `reading_checked`; the goldens of Koopa (tests/golden.rs).
   - Others: `indexes_follow_the_lines_of_the_reader` (crates/cobaltite-parser); `mixed_line_endings_usr002` (crates/cobaltite-backend/tests/backend.rs, the defaults of `[parser]`) and `the_parse_of_a_file_decides_the_line_endings_usr001_usr002` (the parse and the batch of the desktop application) and `the_text_of_an_editor_is_read_as_its_settings_say_usr001_guid_69ac447d`; `places_of_the_parser_after_a_lone_cr_and_mixed_endings` and `places_of_the_parser_where_a_cr_ends_a_line_usr001_guid_69ac447d` (apps/cobaltite-lsp).
 
+## The BASIS mechanism of Micro Focus
+
+<a id="the-basis-mechanism"></a>
+
+**Micro Focus: with `PREPROCESS(BASIS)` from outside the source, the file parsed is an edit control file, and what is compiled is its edit of the subject program which its first line names (T0484).** Its `INSERT` and `DELETE` statements edit that program by the sequence numbers in columns 1 to 6. The result goes on as any source, through `COPY`, `REPLACE` and the directives, and each line keeps its own file and line for the messages.
+
+- The pages: The BASIS Mechanism, The BASIS Statement, The DELETE Statement and The INSERT Statement (HRLHLHCOMP0C to 0F of Enterprise Developer 2.1 to 11.0; VXx5lDb2L5_aJr7hhpO9UQ, vTyNVv4vLDFqVfCDM8LkGA, XgQvFVBOD_q4sctJW7NFmA and Eyib1hIrzBjB2zK04Q40MQ of Visual COBOL 12.0), and Sequence Numbers (HRLHLHCPRO01U979).
+- `BASIS` is the first line. Each statement starts in columns 1 to 66, after an optional sequence number in columns 1 to 6 followed by a space; the identification area is not read.
+- A text-name is folded to upper case; a literal is in quotation marks, and one with its folder is read as it is.
+- `DELETE` takes numbers of 6 digits and ranges `n-m`, with commas between them; the lines after it go in place of the last line omitted. A `DELETE` wholly in area B which no valid number follows is a COBOL `DELETE`.
+- `INSERT n` puts the lines after it after the line numbered `n`; at least one line must follow.
+- The statements are in upper case, each on one line, in fixed format only. A statement which breaks these rules is an error at its line, and nothing is compiled.
+- Numbers of `INSERT` and `DELETE` not in ascending order give COBCH0019 "BASIS line number sequencing error" (puk1742953141611; HRERRHSERR0Y), and nothing is compiled.
+- `COPY` in the edited program finds its copybooks as for the edit control file, the file compiled.
+- `PREPROCESS(BASIS)` in a `$SET` is refused, as the BASIS statement must be the first line. Without the directive, `BASIS`, `INSERT` and `DELETE` are not taken, as the pages require it from 5.0 on.
+
+**What no page settles is a point of [behaviour no manual settles](../../unspecified-behaviour.md), refused by default.** Refused, nothing of either file is compiled, and the error names the point and its search.
+
+| Code | What | With `unguaranteed` |
+| --- | --- | --- |
+| `UDI069` | the mechanism before 5.0 (`MFLEVEL` below 20), whose pages name no directive which turns it on | as from 5.0 on: `PREPROCESS(BASIS)` from outside the source |
+| `USR003` | a literal without a folder, or with a relative one | in the working folder |
+| `USR004` | the file of a text-name | the name in upper case, with no extension added, in the working folder |
+| `USR005` | a number of `INSERT` or `DELETE` which no line of the subject program has | the lines go after the last line with a lower number |
+| `USR006` | a subject program, edited by `INSERT` or `DELETE`, whose columns 1 to 6 are not numbers of 6 digits in ascending order | none: refused at every level |
+| `USR007` | lines between `BASIS` and the first `INSERT` or `DELETE` | before the first line of the subject program |
+| `USR008` | `PREPROCESS(BASIS)` with another preprocessor | the edit first, then the other preprocessor |
+| `USR009` | what the compiler makes of a file after COBCH0019, whose severity no page gives | none: refused at every level |
+| `USR010` | a source compiled with `PREPROCESS(BASIS)` whose first line is no BASIS statement | compiled as it is |
+
+- The search: [evidence](../../evidence/README.md#micro-focus-the-basis-mechanism-t0483-2026-12-25).
+- The levels before 5.0: 3.0 and 4.0 are `MFLEVEL` 19, 5.0 is 20 (`MICRO_FOCUS_PRODUCTS` in crates/cobaltite-rules).
+- Tests: crates/cobaltite-parser/tests/basis.rs (each statement and each point, at the default level and at another); `micro_focus_basis_and_insert_in_fixed_format_hrlhlhcomp0d` and `micro_focus_library_includes` (crates/cobaltite-parser/tests/dialects.rs); the cases of `PREPROCESS(BASIS)` in crates/cobaltite-rules/src/options.rs; `basis_points_follow_the_policy_of_the_settings_usr007` (crates/cobaltite-backend/tests/backend.rs).
+
 ## Keys
 
 `keys` has what is typed for each `ACCEPT` on the screen, which `--dialect MF`
