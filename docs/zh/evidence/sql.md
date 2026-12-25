@@ -655,6 +655,15 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
   - Database Connections（nbj1742952474252）：INIT 的回滚针对异常结束；隐式连接 "OpenESQL automatically disconnects from the data source when the program terminates"，没有说未结束的事务是提交还是回滚。
   - Visual COBOL 11.0（日文版）：AUTOCOMMIT（HRDBRHSQLO06）、ESQLVERSION（HRDBRHSQLO0K）；TRANSACTION（GUID-89019343）在 amc.rocketsoftware.co.jp 上没有页面。
   - Server Express 4.0 SP2 和 Net Express 4.0（`dbesql.htm`）、Server Express 2.0（`dbembe.htm`）：只讲 AUTOCOMMIT 和 ROLLBACK。
+- **`USQ058`，T0509 检索（2026-12-25）**：CONNECT RESET（或 DISCONNECT）怎样处理其连接上没有被 COMMIT 或 ROLLBACK 结束的修改。没有任何页面说明。
+  - CONNECT（Visual COBOL 12.0 Linux/UNIX 版的 bcj1764777205979）："Resets (disconnects) the specified connection"，没有提到事务。
+  - DISCONNECT（Enterprise Developer 12.0 的 iij1742952484981；Visual COBOL 11.0 日文版的 HRDBRHESQL0D；Server Express 5.1 WrapPack 2 的 `rhesql0d.htm`）："Closes the connection(s) to a database. In addition, all cursors opened for that connection are automatically closed"，没有提到事务。
+  - 数据库连接（nbj1742952474252）：INIT=PROT 的回滚只针对异常结束。
+  - Server Express 4.0 SP2（`dbesql.htm`、`dbembe.htm`）：示例在 COMMIT 之后或出错之后断开，没有说修改怎样处理。
+  - ODBC 3 参考中的 SQLDisconnect：事务未结束时驱动程序返回 SQLSTATE 25000 并保持连接，或交给驱动程序决定。
+- **`USQ059`，T0509 检索（2026-12-25）**：-19701 的两个文本（"NULL connection name" 或 "Connection name not found"）和 -19702 的两个文本（"Connection name not found" 或 "Attempt to close non-existent connection"）什么时候出现哪一个。各版本都用 "or" 并列两者，没有其他页面提到它们。
+  - SQLCODE 值：hqm1742952528237（Visual COBOL 和 Enterprise Developer 12.0 消息）、dxt1743377759522（10.0）、dnw1743705313671（9.0）、HRDBRHESQL17（Visual COBOL 3.0、5.0 到 8.0；Enterprise Developer 7.0、8.0）、`rhesql17.htm`（Server Express 5.1 WrapPack 2）。
+  - Server Express 2.0、2.0.11 SP1、2.2 SP1 和 4.0 SP2（`dbdata.htm`）。
 
 ## Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051（T0384、T0387，2026-12-24）
 

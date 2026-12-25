@@ -655,6 +655,15 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
   - Database Connections（nbj1742952474252）：INIT のロールバックは異常終了のため。暗黙の接続では "OpenESQL automatically disconnects from the data source when the program terminates" とあるが、開いたトランザクションをコミットするかロールバックするかは書かれていない。
   - Visual COBOL 11.0（日本語版）：AUTOCOMMIT（HRDBRHSQLO06）、ESQLVERSION（HRDBRHSQLO0K）。TRANSACTION（GUID-89019343）は amc.rocketsoftware.co.jp にページがなかった。
   - Server Express 4.0 SP2 と Net Express 4.0（`dbesql.htm`）、Server Express 2.0（`dbembe.htm`）：AUTOCOMMIT と ROLLBACK だけ。
+- **`USQ058`、T0509 で検索（2026-12-25）**：CONNECT RESET（または DISCONNECT）が、その接続の COMMIT も ROLLBACK も終えていない変更をどうするか。どのページにもありません。
+  - CONNECT（Visual COBOL 12.0 Linux/UNIX 版の bcj1764777205979）："Resets (disconnects) the specified connection"。トランザクションには触れていません。
+  - DISCONNECT（Enterprise Developer 12.0 の iij1742952484981、Visual COBOL 11.0 日本語版の HRDBRHESQL0D、Server Express 5.1 WrapPack 2 の `rhesql0d.htm`）："Closes the connection(s) to a database. In addition, all cursors opened for that connection are automatically closed"。トランザクションには触れていません。
+  - データベース接続（nbj1742952474252）：INIT=PROT のロールバックは異常終了のときだけ。
+  - Server Express 4.0 SP2（`dbesql.htm`、`dbembe.htm`）：例は COMMIT のあと、またはエラーのあとに切断し、変更がどうなるかは書いていません。
+  - ODBC 3 リファレンスの SQLDisconnect：トランザクションが開いていると、ドライバーは SQLSTATE 25000 を返して接続を保つか、ドライバー次第です。
+- **`USQ059`、T0509 で検索（2026-12-25）**：-19701 の 2 つのテキスト（"NULL connection name" または "Connection name not found"）と -19702 の 2 つ（"Connection name not found" または "Attempt to close non-existent connection"）のどちらがいつ来るか。どの版も "or" で両方を並べ、ほかのページは触れていません。
+  - SQLCODE 値：hqm1742952528237（Visual COBOL と Enterprise Developer 12.0 のメッセージ）、dxt1743377759522（10.0）、dnw1743705313671（9.0）、HRDBRHESQL17（Visual COBOL 3.0、5.0〜8.0、Enterprise Developer 7.0、8.0）、`rhesql17.htm`（Server Express 5.1 WrapPack 2）。
+  - Server Express 2.0、2.0.11 SP1、2.2 SP1、4.0 SP2（`dbdata.htm`）。
 
 ## Pro\*COBOL：PL/SQL ブロックの CHARF、USQ051（T0384、T0387、2026-12-24）
 

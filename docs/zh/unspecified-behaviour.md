@@ -2,7 +2,7 @@
 
 彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
 
-- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 301 个点（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 32、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
+- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 303 个点（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 34、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
 - 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
@@ -448,6 +448,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ054` | `unspecified.sql.var-varying-group-shape` | unknown | SQL | refuse, unguaranteed |
 | `USQ055` | `unspecified.sql.openesql-run-ends-in-transaction` | unknown | MF | refuse, unguaranteed |
 | `USQ056` | `unspecified.sql.block-text-bind-cut` | unknown | ORACLE | refuse, measured |
+| `USQ058` | `unspecified.sql.openesql-connect-reset-in-transaction` | unknown | MF | refuse, unguaranteed |
+| `USQ059` | `unspecified.sql.openesql-connection-error-text` | unknown | MF | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -567,7 +569,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL 的点
 
-EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记为 `USQ001` 到 `USQ047` 之间的点（台账 T0362）；`USQ013` 已退役。默认拒绝。其中只有 `USQ006` 到 `USQ008` 有 `values`，是在 Oracle Database Free 上实测的（台账 T0380，见下）。后来加入的 `USQ051`（台账 T0387）和 `USQ052`（台账 T0408）也有 `values`（见下）；更晚加入的 `USQ053`（台账 T0445）没有，`USQ054`（台账 T0445）只有 `unguaranteed` 的值；`USQ055`（台账 T0144，经 ODBC 的 OpenESQL）也只有 `unguaranteed` 的值；`USQ056`（台账 T0455，PL/SQL 解释器的文本绑定截断）有实测值。
+EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记为 `USQ001` 到 `USQ047` 之间的点（台账 T0362）；`USQ013` 已退役。默认拒绝。其中只有 `USQ006` 到 `USQ008` 有 `values`，是在 Oracle Database Free 上实测的（台账 T0380，见下）。后来加入的 `USQ051`（台账 T0387）和 `USQ052`（台账 T0408）也有 `values`（见下）；更晚加入的 `USQ053`（台账 T0445）没有，`USQ054`（台账 T0445）只有 `unguaranteed` 的值；`USQ055`（台账 T0144，经 ODBC 的 OpenESQL）也只有 `unguaranteed` 的值，`USQ058` 和 `USQ059`（台账 T0509，经 ODBC 的 OpenESQL）同样如此；`USQ056`（台账 T0455，PL/SQL 解释器的文本绑定截断）有实测值。
 
 - 文本保持原处的文本，登记表的文本加在括号里。
 - Rust 与 Java 的判定相同。`cobaltite-ir` 把源文件的策略给 `USQ` 各点的级别放进每条语句（`Sql::unspecified`），`cobaltite-description`（解释器和编译后的程序）与 `CobolSql.java` 用它询问登记表。
@@ -634,7 +636,22 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 - `measured`：Micro Focus（范围 `MF`）没有可实测的来源，因此拒绝。
 - `unguaranteed`：取值 `rollback`；运行正常结束，并给出该点的警告。
-- 测试：`a_run_of_openesql_which_ends_in_a_transaction_ibk1742952485065`（crates/cobaltite-rules）、`a_run_which_ends_in_a_transaction_through_odbc_usq055`（crates/cobaltite-interp/tests/sql，经 `tools/odbc-test.sh` 用 PostgreSQL：两个级别，并确认这些行没有提交）。
+- 测试：`a_run_of_openesql_which_ends_in_a_transaction_ibk1742952485065`（crates/cobaltite-rules）、`a_run_which_ends_in_a_transaction_through_odbc_usq055`（crates/cobaltite-interp/tests/sql，经 `tools/odbc-test.sh` 用 PostgreSQL：两个级别，并确认这些行没有提交）；`what_a_run_changed_through_odbc_usq055`（对 PostgreSQL 来说，没有匹配行的 UPDATE 和 DELETE 以及查询不算修改，调用写入函数的查询算修改，两个级别）；`what_a_run_may_have_changed_through_odbc_usq055`（无法询问的种类，两个级别）。
+- 什么算修改：以 PostgreSQL 的回答为准（`txid_current_if_assigned`）；其他种类中，最后一次 COMMIT 或 ROLLBACK 之后的每条语句都可能修改了行，消息会这样说明。
+- 检索记录在 [evidence.md](evidence/sql.md#procobol手册未规定的-exec-sql-各点t03622026-12-24)。
+
+`USQ058`：不带 AUTOCOMMIT 经 ODBC 运行的 OpenESQL 对一个还有未被 COMMIT 或 ROLLBACK 结束的修改的连接执行 CONNECT RESET。CONNECT（bcj1764777205979）和 DISCONNECT（iij1742952484981）都没有说这些修改被提交还是回滚，ODBC 的 SQLDisconnect 把它交给驱动程序。默认在断开任何连接之前拒绝。
+
+- `measured`：Micro Focus（范围 `MF`）没有可实测的来源，因此拒绝。
+- `unguaranteed`：取值 `rollback`；先回滚这些修改，再断开连接，并给出该点的警告。
+- 测试：`connect_reset_and_connection_texts_of_openesql_bcj1764777205979_hqm1742952528237`（crates/cobaltite-rules）、`connect_reset_with_changes_through_odbc_usq058`（crates/cobaltite-interp/tests/sql，用 PostgreSQL：两个级别，确认行没有提交，没有匹配行的 UPDATE 之后的 RESET 不是该点）。
+- 检索记录在 [evidence.md](evidence/sql.md#procobol手册未规定的-exec-sql-各点t03622026-12-24)。
+
+`USQ059`：OpenESQL 的 SQLCODE -19701 或 -19702 之后 SQLERRMC 中的文本。页面为每个代码各给出两个文本，"NULL connection name" 或 "Connection name not found"，以及 "Connection name not found" 或 "Attempt to close non-existent connection"（hqm1742952528237），没有说什么时候出现哪一个。只有读取 SQLERRM、SQLERRML、SQLERRMC 或 SQLCA 的程序会到达这里。
+
+- `measured`：Micro Focus（范围 `MF`）没有可实测的来源，因此拒绝。
+- `unguaranteed`：取值 `by-statement`：没有连接时的语句是 "NULL connection name"，没有连接时的 CONNECT RESET 是 "Attempt to close non-existent connection"。
+- 测试：`connect_reset_and_connection_texts_of_openesql_bcj1764777205979_hqm1742952528237`（crates/cobaltite-rules）、`texts_of_minus_19701_and_19702_through_odbc_usq059`（crates/cobaltite-interp/tests/sql：不用数据库的 -19701，用 PostgreSQL 的 -19702，两个级别）。
 - 检索记录在 [evidence.md](evidence/sql.md#procobol手册未规定的-exec-sql-各点t03622026-12-24)。
 
 `USQ056`：由 PL/SQL 解释器执行的 PL/SQL 块给文本绑定变量一个比客户端绑定更长的值，且 NLS_LANG 与数据库字符集不同。数据库路径把这种变量绑定为 NLS_LANG 字符集 8191 个字符的 VARCHAR2，没有手册写明 PL/SQL 给它多大，也没有写明更长的值会怎样（OCI Programmer's Guide 19c，GUID-2A4C92CD）。默认拒绝，在块之后、任何宿主变量得到值之前；`measured` 时按 Oracle Database Free 23.26.4 的做法截断，并给出指明这一点的警告。
@@ -720,10 +737,10 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 ## 清单
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 542 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 544 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
 
-- 448 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；52 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行）。
-- 分类是初步判断：43 个 `undefined`，7 个 `unspecified`，492 个 `unknown`。
+- 448 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；54 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行）。
+- 分类是初步判断：43 个 `undefined`，7 个 `unspecified`，494 个 `unknown`。
 - 代码是建议。登记表任务会合并属于同一个点的位置，例如解释器和编译后程序中的同一项检查。
 
 | 前缀 | 行数 | 分类 | 实测来源 |
@@ -739,7 +756,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 | `USC` | 46（12 行由 T0365 找到） | 46 unknown | 14 个 GnuCOBOL |
 | `UXJ` | 28 | 28 unknown | 无 |
 | `UOO` | 133 | 14 undefined、119 unknown | 无 |
-| `USQ` | 54 | 4 undefined、50 unknown | 47 个可能是 Oracle Free，限于数据库回答的部分 |
+| `USQ` | 56 | 4 undefined、52 unknown | 47 个可能是 Oracle Free，限于数据库回答的部分 |
 | `UMQ` | 3 | 3 unknown | IBM MQ 开发版队列管理器 |
 | `UCI` | 52 | 52 unknown | 无 |
 | `UDL` | 3 | 3 unknown | 无 |
@@ -748,7 +765,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 - 目前没有任何点有实测值。
 - 15 个 GnuCOBOL 的点可以直接实测。实测之后它们成为规则，离开登记表。
-- 50 个 SQL 的点中，Micro Focus OpenESQL 的点没有来源。每个 Pro*COBOL 的点都要先确认是由数据库还是由 SQLLIB 决定；只有前者可以实测。
+- 52 个 SQL 的点中，Micro Focus OpenESQL 的点没有来源。每个 Pro*COBOL 的点都要先确认是由数据库还是由 SQLLIB 决定；只有前者可以实测。
 - MQ：程序没有声明二进制项时 MQLONG 字段的字节序，以及与 C 声明不同的 MQSD 的 COBOL 声明。
 - PL/SQL：按这些措辞没有找到任何点。它的 136 个拒绝是尚未实现的内容。由它的任务检查；它的来源是 Oracle Free。
 

@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 301 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 32, `UCI` 43, `UDI` 49, `UDT` 7, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 303 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 34, `UCI` 43, `UDI` 49, `UDT` 7, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -448,6 +448,8 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ054` | `unspecified.sql.var-varying-group-shape` | unknown | SQL | refuse, unguaranteed |
 | `USQ055` | `unspecified.sql.openesql-run-ends-in-transaction` | unknown | MF | refuse, unguaranteed |
 | `USQ056` | `unspecified.sql.block-text-bind-cut` | unknown | ORACLE | refuse, measured |
+| `USQ058` | `unspecified.sql.openesql-connect-reset-in-transaction` | unknown | MF | refuse, unguaranteed |
+| `USQ059` | `unspecified.sql.openesql-connection-error-text` | unknown | MF | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -567,7 +569,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 
 ## Points of EXEC SQL
 
-26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (ledger T0380, below). `USQ051` (ledger T0387) and `USQ052` (ledger T0408) came later and have values too (below); `USQ053` (ledger T0445) came later still and has none, and `USQ054` (ledger T0445) has a value for `unguaranteed` only; `USQ055` (ledger T0144, OpenESQL through ODBC) has a value for `unguaranteed` only; `USQ056` (ledger T0455, a text bind cut by the PL/SQL interpreter) has a measured value.
+26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (ledger T0380, below). `USQ051` (ledger T0387) and `USQ052` (ledger T0408) came later and have values too (below); `USQ053` (ledger T0445) came later still and has none, and `USQ054` (ledger T0445) has a value for `unguaranteed` only; `USQ055` (ledger T0144, OpenESQL through ODBC) has a value for `unguaranteed` only, as have `USQ058` and `USQ059` (ledger T0509, OpenESQL through ODBC); `USQ056` (ledger T0455, a text bind cut by the PL/SQL interpreter) has a measured value.
 
 - The texts stay those of the place; the registry adds its text in brackets.
 - Rust and Java decide alike. `cobaltite-ir` puts the levels which the policy of the source file gives the `USQ` points into each statement (`Sql::unspecified`). `cobaltite-description` (interpreter and compiled programs) and `CobolSql.java` ask the registry with them.
@@ -634,7 +636,22 @@ The points in the registry now, with the levels that can accept them. A test kee
 
 - `measured`: no source may be measured for Micro Focus (scope `MF`), so it is refused.
 - `unguaranteed`: the value `rollback`; the run ends normally with the warning of the point.
-- Tests: `a_run_of_openesql_which_ends_in_a_transaction_ibk1742952485065` (crates/cobaltite-rules), `a_run_which_ends_in_a_transaction_through_odbc_usq055` (crates/cobaltite-interp/tests/sql, with PostgreSQL through `tools/odbc-test.sh`: both levels, and the rows are not committed).
+- Tests: `a_run_of_openesql_which_ends_in_a_transaction_ibk1742952485065` (crates/cobaltite-rules), `a_run_which_ends_in_a_transaction_through_odbc_usq055` (crates/cobaltite-interp/tests/sql, with PostgreSQL through `tools/odbc-test.sh`: both levels, and the rows are not committed); `what_a_run_changed_through_odbc_usq055` (an UPDATE and a DELETE of no row and a query are no change for PostgreSQL, a query which calls a function that writes is, at both levels); `what_a_run_may_have_changed_through_odbc_usq055` (a kind which cannot be asked, both levels).
+- What counts as a change: what PostgreSQL says (`txid_current_if_assigned`); for the other kinds each statement since the last COMMIT or ROLLBACK may have changed rows, and the message says so.
+- The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
+
+`USQ058`: CONNECT RESET of OpenESQL through ODBC without AUTOCOMMIT of a connection with changes that no COMMIT or ROLLBACK ended. Neither CONNECT (bcj1764777205979) nor DISCONNECT (iij1742952484981) says whether they are committed or rolled back, and SQLDisconnect of ODBC leaves it to the driver. By default it is refused before any connection is reset.
+
+- `measured`: no source may be measured for Micro Focus (scope `MF`), so it is refused.
+- `unguaranteed`: the value `rollback`; the changes are rolled back first, then the connection is reset, with the warning of the point.
+- Tests: `connect_reset_and_connection_texts_of_openesql_bcj1764777205979_hqm1742952528237` (crates/cobaltite-rules), `connect_reset_with_changes_through_odbc_usq058` (crates/cobaltite-interp/tests/sql, with PostgreSQL: both levels, the row is not committed, and RESET after an UPDATE of no row is not the point).
+- The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
+
+`USQ059`: the text in SQLERRMC after SQLCODE -19701 or -19702 of OpenESQL, for which the page gives two each, "NULL connection name" or "Connection name not found", and "Connection name not found" or "Attempt to close non-existent connection" (hqm1742952528237), and not which one comes when. Only a program which reads SQLERRM, SQLERRML, SQLERRMC or the SQLCA reaches it.
+
+- `measured`: no source may be measured for Micro Focus (scope `MF`), so it is refused.
+- `unguaranteed`: the value `by-statement`: "NULL connection name" for a statement without a connection, "Attempt to close non-existent connection" for CONNECT RESET without one.
+- Tests: `connect_reset_and_connection_texts_of_openesql_bcj1764777205979_hqm1742952528237` (crates/cobaltite-rules), `texts_of_minus_19701_and_19702_through_odbc_usq059` (crates/cobaltite-interp/tests/sql: -19701 without a database, -19702 with PostgreSQL, both levels).
 - The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
 
 `USQ056`: a block of PL/SQL, run by the PL/SQL interpreter, gives a text bind variable a value longer than the bind of the client, with NLS_LANG in another character set than the database. The database path binds such a variable as a VARCHAR2 of 8191 characters of the set of NLS_LANG, and no manual tells how large PL/SQL makes it or what becomes of a longer value (OCI Programmer's Guide 19c, GUID-2A4C92CD). It is refused by default, after the block and before any host variable gets a value; `measured` cuts the value as Oracle Database Free 23.26.4 does, with a warning that names the point.
@@ -720,10 +737,10 @@ The three must do the same at every level.
 
 ## Inventory
 
-[unspecified-inventory.tsv](unspecified-inventory.tsv) has 542 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
+[unspecified-inventory.tsv](unspecified-inventory.tsv) has 544 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
 
-- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 52 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463).
-- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 492 `unknown`.
+- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 54 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509).
+- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 494 `unknown`.
 - Codes are proposals. The registry task merges places that are one point, such as the same check in the interpreter and in compiled programs.
 
 | Prefix | Rows | Classes | Measured source |
@@ -739,7 +756,7 @@ The three must do the same at every level.
 | `USC` | 46 (12 found by T0365) | 46 unknown | 14 GnuCOBOL |
 | `UXJ` | 28 | 28 unknown | none |
 | `UOO` | 133 | 14 undefined, 119 unknown | none |
-| `USQ` | 54 | 4 undefined, 50 unknown | 47 perhaps Oracle Free, where the database answers |
+| `USQ` | 56 | 4 undefined, 52 unknown | 47 perhaps Oracle Free, where the database answers |
 | `UMQ` | 3 | 3 unknown | IBM MQ developer queue manager |
 | `UCI` | 52 | 52 unknown | none |
 | `UDL` | 3 | 3 unknown | none |
@@ -748,7 +765,7 @@ What the inventory shows:
 
 - No point has a measured value yet.
 - The 15 GnuCOBOL points can simply be measured. They then become rules and leave the registry.
-- Of the 50 SQL points, those of Micro Focus OpenESQL have no source. Each Pro*COBOL point needs a check of whether the database or SQLLIB decides it; only the first can be measured.
+- Of the 52 SQL points, those of Micro Focus OpenESQL have no source. Each Pro*COBOL point needs a check of whether the database or SQLLIB decides it; only the first can be measured.
 - MQ: the byte order of an MQLONG field where the program declares no binary item, and the COBOL declaration of MQSD, which differs from the C one.
 - PL/SQL: no point was found by the phrases. Its 136 refusals are what is not implemented yet. Its task checks them; Oracle Free is its source.
 

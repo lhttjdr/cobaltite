@@ -297,6 +297,9 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
   - ほかの接続が開いたまま現在の接続を `RESET` したとき、どの接続が現在の接続になるのか、なるものがあるのかを述べるページはありません。そのときの文と、現在の接続の `RESET` は拒否します。
   - `RESET` はその接続のカーソルを閉じます。そのカーソルの `FETCH` と `CLOSE` は、`COMMIT` の後と同じく拒否します。
   - これらのページは -19701、-19702、-19707 の SQLSTATE を示さないので、その後で SQLSTATE を読むプログラムは拒否します。
+  - ページは -19701 と -19702 にそれぞれ 2 つのテキストを示し、どちらがいつ来るかは書いていません。その後で `SQLERRM` を読むプログラムは点 `USQ059` で、デフォルトでは拒否します。`unguaranteed` では、接続のない文は "NULL connection name"、接続のない `RESET` は "Attempt to close non-existent connection" を得ます。テスト `texts_of_minus_19701_and_19702_through_odbc_usq059`。
+    - どの版も 2 つのテキストを "or" で並べています：Visual COBOL 12.0（hqm1742952528237）、3.0、5.0〜10.0、Enterprise Developer 7.0〜10.0、Server Express 2.0〜5.1（[証拠](../../evidence/sql.md)）。
+  - COMMIT も ROLLBACK も終えていない変更のある接続の `RESET` は点 `USQ058` です：`CONNECT`（bcj1764777205979）も `DISCONNECT`（iij1742952484981）も、変更がコミットされるかロールバックされるかを書いていません。デフォルトではどの接続を切る前にも拒否し、`unguaranteed` では変更をロールバックして警告を出します。何を変更とみなすかは下の `COMMIT` にあります。テスト `connect_reset_with_changes_through_odbc_usq058`。
   - 形式 1 か 2 のデータ ソースは DSN で、`=` を含むときは接続文字列です。`名前.パスワード` か `名前/パスワード` と書いたユーザーから、接続文字列のキーワード `UID`（名前）と `PWD`（パスワード）を作ります。
   - 名前としての `CURRENT`、`DEFAULT`、`ALL` は拒否します。ページは "are invalid" と言いますが、プログラムが何を得るかは言いません。
   - ドライバーが拒んだ `CONNECT` は拒否します。ページにはドライバーのエラーの -10000（fne1742952527671）と -19703 "Could not make connection"（hqm1742952528237）があり、どちらになるかは書かれていません。
@@ -305,6 +308,9 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
 - `COMMIT [WORK]` と `ROLLBACK [WORK]`。
   - 既定が `NOAUTOCOMMIT` なので（上記）、自動コミットは切ってあります。`AUTOCOMMIT`、`TRANSACTION=AUTO`、`ESQLVERSION=2.0` では自動コミットを入れて（`SQL_AUTOCOMMIT_ON`）接続し、ドライバーが文ごとにコミットします（HRDBRHSQLO06、GUID-89019343、HRDBRHSQLO0K）。テスト `autocommit_through_odbc_hrdbrhsqlo06`。
   - 実行の終わりに COMMIT も ROLLBACK も終えていない変更はロールバックします。正常終了で何が起きるかはどのページにもないので、これは点 `USQ055` です（[マニュアルが決めていない動作](../../unspecified-behaviour.md)）。デフォルトではそのあと実行がそのエラーで終わり、`unguaranteed` ではその警告が出ます。テスト `a_run_which_ends_in_a_transaction_through_odbc_usq055`。
+  - トランザクションが何を変えたかは PostgreSQL の答えによります：トランザクションは最初に書くときに ID を得ます（`txid_current_if_assigned`）。そのため、行のない `UPDATE` や `DELETE`、読むだけの問い合わせは何も変えず、書く関数を呼ぶ問い合わせは変えます。テスト `what_a_run_changed_through_odbc_usq055`。
+  - ほかの種類には問い合わせません。そこでは最後の COMMIT か ROLLBACK のあとのどの文も行を変えたかもしれません：問い合わせは書く関数を呼べ、行のない `UPDATE` や `DELETE` はトリガーを起こせます。そのような実行も点 `USQ055` で、メッセージは文が行を変えたかもしれないと言います。テスト `what_a_run_may_have_changed_through_odbc_usq055`。
+  - 失敗した実行もロールバックします：実行のセッションが終わるとき、ドライバーが開いているトランザクションをロールバックします。テスト `a_failed_run_rolls_back_through_odbc_ibk1742952485065`。
 - `INSERT`、`UPDATE`、`DELETE`、`CREATE`、`DROP`、`ALTER`、`GRANT`、`REVOKE`、`TRUNCATE` は書かれたとおりに、ホスト変数ごとに `?` にして渡します。`SQLERRD(3)` には `INSERT`、`UPDATE`、`DELETE` が変えた行数が入ります。1 行も変えないもの（ODBC の SQL_NO_DATA）は 100 と `02000` です："No rows were processed"（hqm1742952528237）。テスト `sqlcode_of_the_driver_through_odbc_fne1742952527671`。
 - `SELECT INTO`：1 行。行がなければ 100、2 行以上なら最初の行を残し、上記の `CHECKSINGLETON` の規則に従います（HRDBRHSQLO0B）。ホスト変数に入るのは最初の行だけで、2 行目はまだ行があることを示すだけです。`CHECKSINGLETON` か `ANSI92ENTRY` では 2 行以上は拒否します。そのときホスト変数が何を受け取るかをページが述べていないためです。テスト `select_into_and_cursors_through_odbc_hrdbrhsqlo0b`、`not_done_through_odbc_yet_hrdbrhsqlo0b`。
 - 問い合わせの `DECLARE CURSOR`、`OPEN`、`FETCH`（前方へ 1 行）、`CLOSE`。最後の行の後の `FETCH` は 100 です（HRDBRHESQL0I）。
@@ -312,11 +318,12 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
 - SQLCODE と SQLSTATE は上記のとおりドライバーの診断から得ます。`01` は 1、ほかのクラスは -10000、`IM` は拒否します（テスト `sqlcode_of_sqlstate_fne1742952527671`）。メッセージは `SQLERRMC` と `MFSQLMESSAGETEXT` に入ります。
   - エラーは -10000 で、"The first error message returned by the ODBC call SQLError" が付きます（hqm1742952528237）。最初のエラーのレコードがメッセージと SQLSTATE を与え、その前の警告は飛ばします。エラーのないレコードは拒否します。テスト `first_error_message_of_sqlerror_hqm1742952528237`。
   - 診断レコードのないエラーは -10000、"Unable to retrieve ODBC error" で、SQLSTATE はありません。
+  - `SELECT INTO` の警告は 1 とその SQLSTATE で、行はホスト変数に入ります。psqlODBC は関数が上げた警告を `01000` として返します。テスト `warnings_of_select_into_through_odbc_fne1742952527671`。
 - ホスト変数はテキストとしてドライバーへ渡し、NULL は標識変数によります。`COMP-1` と `COMP-2` のホスト変数は、まだ `SQL_DOUBLE` でバインドしないので拒否します。
   - `PIC X` のホスト変数は `PICXBINDING` のとおりに送ります（Visual COBOL 12.0 の ski1742952487030、11.0 の GUID-B62C5427）。`DEFAULT` は末尾の空白を除き、空白だけのものには空白 1 つを、固定長データ（`SQL_CHAR`）として送ります。`PAD` と `FIXED` は空白を残し、固定長データとして送ります。`TRIM` と `VARIABLE` は `DEFAULT` と同じで、可変長データ（`SQL_VARCHAR`）として送ります。`TRIMALL` は空白だけのものに空の文字列を送ります。テスト `picxbinding_through_odbc_ski1742952487030`。
   - SQL Server では、`DEFAULT` は SBCS ロケールで固定長データ、DBCS ロケールで可変長データを送ります。記述はロケールを示さないので、`DEFAULT` で `kind = "sqlserver"` のときの `PIC X` ホスト変数は拒否します。
   - 開いていないカーソル、または `COMMIT` や `ROLLBACK` が閉じたカーソルの `CLOSE` は、`FETCH` と同じく拒否します。ページにその SQLCODE がないためです。
-  - `SQLGetData` のバッファーより長い値は分けて読みます。列はテキスト（`SQL_C_CHAR`）で戻り、数値はその数字、日付・時刻・タイムスタンプは日時として、[日付と時刻](#日付と時刻) が `PIC X` に入れます。タイムスタンプはドライバーが与える 1〜9 桁の秒の小数部を持ちます。これらは答えの同じ値と同じようにホスト変数に入り、標識変数と NULL も同じです（テスト `nulls_and_timestamps_through_odbc_guid_e8bbd698_hrdbrhesql13`）。`PIC X` のホスト変数より長いテキスト、日付、時刻、タイムスタンプは OpenESQL が切り詰めますが、切り詰めはまだ実装していないので拒否します。ホスト変数に収まらない数値と、標識変数のないホスト変数への NULL も拒否します。バイナリの列と `NaN` はまだ拒否し、答えにない形の日付や時刻も同じです（テスト `cells_of_the_driver_hrdbrhesql13`）。psqlODBC は `infinity` を 9999-12-31 23:59:59 として返します。テスト `not_done_through_odbc_yet_hrdbrhsqlo0b`。
+  - `SQLGetData` のバッファーより長い値は分けて読みます。ドライバーが長さを `SQL_NO_TOTAL` とするときも同じで、ほかの負の長さは拒否します（テスト `lengths_of_sqlgetdata_with_sql_no_total`）。列はテキスト（`SQL_C_CHAR`）で戻り、数値はその数字、日付・時刻・タイムスタンプは日時として、[日付と時刻](#日付と時刻) が `PIC X` に入れます。タイムスタンプはドライバーが与える 1〜9 桁の秒の小数部を持ちます。これらは答えの同じ値と同じようにホスト変数に入り、標識変数と NULL も同じです（テスト `nulls_and_timestamps_through_odbc_guid_e8bbd698_hrdbrhesql13`）。`PIC X` のホスト変数より長いテキスト、日付、時刻、タイムスタンプは OpenESQL が切り詰めますが、切り詰めはまだ実装していないので拒否します。ホスト変数に収まらない数値と、標識変数のないホスト変数への NULL も拒否します。バイナリの列と `NaN` はまだ拒否し、答えにない形の日付や時刻も同じです（テスト `cells_of_the_driver_hrdbrhesql13`）。psqlODBC は `infinity` を 9999-12-31 23:59:59 として返します。テスト `not_done_through_odbc_yet_hrdbrhsqlo0b`。
 - ドライバーに尋ねる前に拒否するもの：符号なしパック 10 進数のホスト変数（uie1742952528511）、`kind = "postgresql"` での `ALLOWNULLCHAR`（HRDBRHSQLO04）、`INIT=PROT` と `INIT=P`、`AT`、SQLDA とホスト テーブル、`kind = "oracle"` が要る Pro\*COBOL の文と、OpenESQL でも Pro\*COBOL でもない文、`kind = "oracle"` での OpenESQL。テスト `open_esql_through_odbc_without_a_driver_bcj1764777205979`。
 - `INIT=S` と `INIT=X` はどの実行でも拒否します（テスト `other_options_of_open_esql`）。
 - まだなく、拒否するもの：動的 SQL、`CALL` とストアド プロシージャのほかの文、ホスト テーブル、スクロール カーソルと前方以外の `FETCH`、`WHERE CURRENT OF`、`AT`、`GET NEXT RESULT SET`、SQL でない OpenESQL の文（`SET CONNECTION`、`BEGIN TRAN`、`QUERY ODBC` など）、文の接頭辞（まだ解析しません）、バイナリの列とホスト変数の表の残り、Java への翻訳（`[database]` の ODBC の kind を、まだないとして拒否します。テスト `java_refuses_openesql_through_odbc_bcj1764777205979`）。`CONNECT` のあとのこれらの文は、ドライバーが実行する前に拒否します（テスト `not_done_through_odbc_yet_hrdbrhsqlo0b`）。

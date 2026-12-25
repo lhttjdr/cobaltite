@@ -7862,6 +7862,175 @@ fn a_run_which_ends_in_a_transaction_through_odbc_usq055() {
     assert_eq!(odbc_outcome(&toml, count, &c), ("+0000\n+0001\n".into(), Ok(0)));
 }
 
+/// What a run of OpenESQL through ODBC without AUTOCOMMIT changed is what the server says
+/// (`Odbc::changes`; USQ055 at the end of the run, ibk1742952485065, nbj1742952474252): an UPDATE
+/// and a DELETE of no row, which are 100 and 02000 (hqm1742952528237), a query and a cursor change
+/// nothing for PostgreSQL, so the run ends without the point; a SELECT INTO of a function which
+/// writes changes a row, so the run ends with the error of the point, and at `unguaranteed` with its
+/// warning, and the row is rolled back at both levels.
+#[test]
+fn what_a_run_changed_through_odbc_usq055() {
+    let Some(c) = odbc_connection("what_a_run_changed_through_odbc_usq055") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let setup = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{DROP FUNCTION IF EXISTS CBL_ODBC_W()} SQL{DROP TABLE IF EXISTS CBL_ODBC_G}
+        SQL{CREATE TABLE CBL_ODBC_G (K INTEGER)}
+        SQL{CREATE FUNCTION CBL_ODBC_W() RETURNS INTEGER LANGUAGE SQL AS 'INSERT INTO CBL_ODBC_G VALUES (7) RETURNING 1'}
+        SQL{COMMIT} SQL{CONNECT RESET}.";
+    assert_eq!(odbc_outcome(&toml, setup, &c), (String::new(), Ok(0)));
+    let nothing = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{UPDATE CBL_ODBC_G SET K = 2 WHERE K = 99} DISPLAY SQLCODE ' ' SQLSTATE.
+        SQL{DELETE FROM CBL_ODBC_G WHERE K = 99} DISPLAY SQLCODE ' ' SQLSTATE.
+        SQL{SELECT COUNT(*) INTO :N FROM CBL_ODBC_G} DISPLAY N.
+        SQL{DECLARE C11 CURSOR FOR SELECT K FROM CBL_ODBC_G} SQL{OPEN C11} SQL{FETCH C11 INTO :N} DISPLAY SQLCODE.";
+    cobaltite_rules::unspecified::take_reached();
+    assert_eq!(odbc_outcome(&toml, nothing, &c), ("+0000000100 02000\n+0000000100 02000\n+0000\n+0000000100\n".into(), Ok(0)));
+    assert!(cobaltite_rules::unspecified::take_reached().is_empty());
+    let writes = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{SELECT CBL_ODBC_W() INTO :N} DISPLAY SQLCODE ' ' N.";
+    let (out, result) = odbc_outcome(&toml, writes, &c);
+    assert_eq!(out, "+0000000000 +0001\n");
+    let failed = result.unwrap_err();
+    assert!(failed.contains("not supported: the run ended with changes which no COMMIT or ROLLBACK ended, on the connection DEFAULT, which were rolled back"), "{failed}");
+    assert!(failed.contains(&unspecified_text("USQ055", None)), "{failed}");
+    let (out, result) = with_unspecified("USQ055=unguaranteed", || odbc_outcome(&toml, writes, &c));
+    assert_eq!((out.as_str(), result), ("+0000000000 +0001\n", Ok(0)));
+    let noticed: Vec<String> = cobaltite_rules::unspecified::take_reached().into_iter().map(|(n, _)| n.code).collect();
+    assert_eq!(noticed, ["USQ055"]);
+    let count = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{SELECT COUNT(*) INTO :N FROM CBL_ODBC_G} DISPLAY N.
+        SQL{DROP FUNCTION CBL_ODBC_W()} SQL{DROP TABLE CBL_ODBC_G} SQL{COMMIT} SQL{CONNECT RESET}.";
+    assert_eq!(odbc_outcome(&toml, count, &c), ("+0000\n".into(), Ok(0)));
+}
+
+/// A server which cannot be asked what a transaction wrote (here kind = "db2", with the database of
+/// the tests): a query and an UPDATE of no row may have changed rows, by a function or a trigger, so
+/// a run which ends after them without COMMIT or ROLLBACK is the point USQ055 too, with a message
+/// which says so; at `unguaranteed` it ends with the warning. After COMMIT the run ends without it.
+#[test]
+fn what_a_run_may_have_changed_through_odbc_usq055() {
+    let Some(c) = odbc_connection("what_a_run_may_have_changed_through_odbc_usq055") else { return };
+    let toml = format!("[database]\nkind = \"db2\"\nconnect = \"{c}\"");
+    let query = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{SELECT 1 INTO :N} DISPLAY N.";
+    let (out, result) = odbc_outcome(&toml, query, &c);
+    assert_eq!(out, "+0001\n");
+    let failed = result.unwrap_err();
+    assert!(
+        failed.contains("not supported: the run ended with statements which no COMMIT or ROLLBACK ended and which may have changed rows, on the connection DEFAULT, as a query can call a function which writes")
+            && failed.contains("and that server cannot be asked whether they did, which were rolled back"),
+        "{failed}"
+    );
+    assert!(failed.contains(&unspecified_text("USQ055", None)), "{failed}");
+    cobaltite_rules::unspecified::take_reached();
+    let (out, result) = with_unspecified("USQ055=unguaranteed", || odbc_outcome(&toml, query, &c));
+    assert_eq!((out.as_str(), result), ("+0001\n", Ok(0)));
+    let noticed: Vec<String> = cobaltite_rules::unspecified::take_reached().into_iter().map(|(n, _)| n.code).collect();
+    assert_eq!(noticed, ["USQ055"]);
+    let committed = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{SELECT 1 INTO :N} SQL{COMMIT} DISPLAY N.";
+    assert_eq!(odbc_outcome(&toml, committed, &c), ("+0001\n".into(), Ok(0)));
+}
+
+/// A run which fails ends with the session of the database dropped, which rolls back what no COMMIT
+/// ended (`Drop` of the driver; INIT=PROT rolls back at an abnormal end, ibk1742952485065): the row
+/// inserted before a statement which is refused is not there for the next run.
+#[test]
+fn a_failed_run_rolls_back_through_odbc_ibk1742952485065() {
+    let Some(c) = odbc_connection("a_failed_run_rolls_back_through_odbc_ibk1742952485065") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let setup = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{DROP TABLE IF EXISTS CBL_ODBC_H} SQL{CREATE TABLE CBL_ODBC_H (K INTEGER)} SQL{COMMIT} SQL{CONNECT RESET}.";
+    assert_eq!(odbc_outcome(&toml, setup, &c), (String::new(), Ok(0)));
+    let failing = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{INSERT INTO CBL_ODBC_H VALUES (1)} DISPLAY SQLCODE.
+        SQL{PREPARE S1 FROM 'SELECT 1'}.";
+    let (out, result) = odbc_outcome(&toml, failing, &c);
+    assert_eq!(out, "+0000000000\n");
+    assert!(result.as_ref().unwrap_err().contains("not supported with a database through ODBC yet: this statement"), "{result:?}");
+    let count = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{SELECT COUNT(*) INTO :N FROM CBL_ODBC_H} DISPLAY N.
+        SQL{DROP TABLE CBL_ODBC_H} SQL{COMMIT} SQL{CONNECT RESET}.";
+    assert_eq!(odbc_outcome(&toml, count, &c), ("+0000\n".into(), Ok(0)));
+}
+
+/// USQ058: CONNECT RESET of a connection with changes which no COMMIT or ROLLBACK ended, of which
+/// neither CONNECT (bcj1764777205979) nor DISCONNECT (iij1742952484981) speaks. By default it is
+/// refused before any connection is reset; at `unguaranteed` the changes are rolled back, with the
+/// warning, and RESET is 0. RESET after an UPDATE of no row, which changed nothing, is not the point.
+#[test]
+fn connect_reset_with_changes_through_odbc_usq058() {
+    let Some(c) = odbc_connection("connect_reset_with_changes_through_odbc_usq058") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let setup = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{DROP TABLE IF EXISTS CBL_ODBC_F} SQL{CREATE TABLE CBL_ODBC_F (K INTEGER)} SQL{COMMIT} SQL{CONNECT RESET}.";
+    assert_eq!(odbc_outcome(&toml, setup, &c), (String::new(), Ok(0)));
+    let reset = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{CONNECT USING :CS AS C2}
+        SQL{INSERT INTO CBL_ODBC_F VALUES (1)} DISPLAY SQLCODE.
+        SQL{CONNECT RESET ALL} DISPLAY SQLCODE.";
+    cobaltite_rules::unspecified::take_reached();
+    let (out, result) = odbc_outcome(&toml, reset, &c);
+    assert_eq!(out, "+0000000000\n");
+    let failed = result.unwrap_err();
+    assert!(failed.contains("not supported: CONNECT RESET with changes which no COMMIT or ROLLBACK ended, on the connection C2, as no page of OpenESQL says whether CONNECT RESET commits or rolls them back"), "{failed}");
+    assert!(failed.contains(&unspecified_text("USQ058", None)), "{failed}");
+    let (out, result) = with_unspecified("USQ058=unguaranteed", || odbc_outcome(&toml, reset, &c));
+    assert_eq!((out.as_str(), result), ("+0000000000\n+0000000000\n", Ok(0)));
+    // Noted at the statement, so with the position of the operation (`cobaltite_interp::reached`).
+    let noticed: Vec<String> = cobaltite_interp::reached().reached.iter().map(|r| r.notice.code.clone()).collect();
+    assert_eq!(noticed, ["USQ058"]);
+    let nothing = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{UPDATE CBL_ODBC_F SET K = 2 WHERE K = 99} DISPLAY SQLCODE.
+        SQL{SELECT COUNT(*) INTO :N FROM CBL_ODBC_F} DISPLAY N.
+        SQL{CONNECT RESET} DISPLAY SQLCODE.
+        SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{DROP TABLE CBL_ODBC_F} SQL{COMMIT} SQL{CONNECT RESET}.";
+    assert_eq!(odbc_outcome(&toml, nothing, &c), ("+0000000100\n+0000\n+0000000000\n".into(), Ok(0)));
+}
+
+/// USQ059: the page gives two texts for each of -19701 and -19702 and not which one comes when
+/// (SQLCODE Values, hqm1742952528237 of Visual COBOL 12.0): a program which reads SQLERRMC after
+/// one is refused by default; at `unguaranteed` it gets the text of the case, "NULL connection name"
+/// for a statement without a connection and "Attempt to close non-existent connection" for CONNECT
+/// RESET without one. A program which does not read it is not the point.
+#[test]
+fn texts_of_minus_19701_and_19702_through_odbc_usq059() {
+    let toml = "[database]\nkind = \"postgresql\"";
+    let statement = "SQL{DELETE FROM T} DISPLAY SQLCODE ' ' SQLERRMC(1:20).";
+    let (out, result) = odbc_outcome(toml, statement, "DSN=NONE");
+    assert_eq!(out, "");
+    let failed = result.unwrap_err();
+    assert!(failed.contains("not supported: SQLERRMC after SQLCODE -19701, for which the page gives two texts, \"NULL connection name\" or \"Connection name not found\", and not which one comes when (hqm1742952528237"), "{failed}");
+    assert!(failed.contains(&unspecified_text("USQ059", None)), "{failed}");
+    cobaltite_rules::unspecified::take_reached();
+    let (out, result) = with_unspecified("USQ059=unguaranteed", || odbc_outcome(toml, statement, "DSN=NONE"));
+    assert_eq!((out.as_str(), result), ("-0000019701 NULL connection name\n", Ok(0)));
+    // Noted at the statement, so with the position of the operation (`cobaltite_interp::reached`).
+    let noticed: Vec<String> = cobaltite_interp::reached().reached.iter().map(|r| r.notice.code.clone()).collect();
+    assert_eq!(noticed, ["USQ059"]);
+    let Some(c) = odbc_connection("texts_of_minus_19701_and_19702_through_odbc_usq059") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let reset = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{CONNECT RESET} SQL{CONNECT RESET} DISPLAY SQLCODE ' ' SQLERRMC(1:40).";
+    let (out, result) = odbc_outcome(&toml, reset, &c);
+    assert_eq!(out, "");
+    let failed = result.unwrap_err();
+    assert!(failed.contains("not supported: SQLERRMC after SQLCODE -19702, for which the page gives two texts, \"Connection name not found\" or \"Attempt to close non-existent connection\""), "{failed}");
+    assert!(failed.contains(&unspecified_text("USQ059", None)), "{failed}");
+    let (out, result) = with_unspecified("USQ059=unguaranteed", || odbc_outcome(&toml, reset, &c));
+    assert_eq!((out.as_str(), result), ("-0000019702 Attempt to close non-existent connection\n", Ok(0)));
+}
+
+/// SQL_SUCCESS_WITH_INFO of a SELECT INTO: a warning of class 01 is SQLCODE +1 with its SQLSTATE
+/// (SQLSTATE Values, fne1742952527671 of Visual COBOL 12.0), and the row goes into the host
+/// variables. PostgreSQL gives a warning which a function raises, here 01000.
+#[test]
+fn warnings_of_select_into_through_odbc_fne1742952527671() {
+    let Some(c) = odbc_connection("warnings_of_select_into_through_odbc_fne1742952527671") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let procedure = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{DROP FUNCTION IF EXISTS CBL_ODBC_WARN()}
+        SQL{CREATE FUNCTION CBL_ODBC_WARN() RETURNS INTEGER LANGUAGE PLPGSQL AS 'BEGIN RAISE WARNING ''careful''; RETURN 3; END'}
+        SQL{COMMIT}
+        SQL{SELECT CBL_ODBC_WARN() INTO :N} DISPLAY SQLCODE ' ' SQLSTATE ' ' N.
+        SQL{DROP FUNCTION CBL_ODBC_WARN()} SQL{COMMIT} SQL{CONNECT RESET}.";
+    assert_eq!(odbc_outcome(&toml, procedure, &c), ("+0000000001 01000 +0003\n".into(), Ok(0)));
+}
+
 /// What is not done through ODBC yet is refused before the driver runs it, after CONNECT (input.md,
 /// "What runs through ODBC"; CONNECT, bcj1764777205979 of Visual COBOL 12.0): COMMIT and ROLLBACK
 /// other than [WORK], INTO other than that of SELECT INTO, WHERE CURRENT OF, a scrollable cursor,

@@ -428,7 +428,8 @@ description; what the pages leave open is refused. With the cargo feature `odbc`
 CONNECT (bcj1764777205979), COMMIT, ROLLBACK, AUTOCOMMIT (HRDBRHSQLO06), SELECT INTO, the statements which change rows or definitions, and
 forward cursors run on the database, with SQLCODE from the SQLSTATE of the driver (fne1742952527671); checked with
 PostgreSQL 16 and psqlODBC (`tools/odbc-test.sh`). The kinds of SQL Server, MySQL and Db2 are read but not checked
-against a database, by decision. Dynamic SQL, stored procedures, host tables, `INIT` and Java are not yet
+against a database, by decision. Changes which no COMMIT ended at the end of a run or at CONNECT RESET are the points
+`USQ055` and `USQ058`; what PostgreSQL did not write is no change. Dynamic SQL, stored procedures, host tables, `INIT` and Java are not yet
 ([openesql.md](../../using/input/openesql.md#what-runs-through-odbc)). Details:
 [compatibility-notes.md](../compatibility-notes/procobol.md#note-19).
 
