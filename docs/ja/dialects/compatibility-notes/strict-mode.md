@@ -205,6 +205,16 @@ MOVE の書き方 3、メソッド定義の書き方 2、修飾の書き方 5、
 
 テスト：`crates/cobaltite-parser/tests/dialects.rs` の `micro_focus_versions_of_reserved_words`、`micro_focus_levels_within_a_version`、`micro_focus_object_orientation_directive`、`levels_of_micro_focus`。
 
+### どの表も予約しない語
+
+あるバージョンの表が予約しない語は、データ名が書ける場所ではどこでも名前であり、他の方言がそれをキーワードとしていても同じです。テスト `words_which_are_names_elsewhere` は各バージョンと各レベルについて文法のすべての語を試します。まだどこかでキーワードになる語は `crates/cobaltite-parser/tests/names_elsewhere.tsv` に挙げてあり（T0564）、この一覧が変わるとテストは失敗します。
+
+- `DISPLAY` と `ACCEPT` の画面の指定（`BLINK`、`BELL`、`HIGHLIGHT`、`REVERSE-VIDEO`、`AUTO`、`SECURE`、色など）は、下線付きで必須の `WITH` の後でだけ認識します（`DISPLAY` 形式 3、HRLHLHPDF80D。`ACCEPT` 形式 5、HRLHLHPDF801。Server Express 4.0 SP2 の `lhpdf80d` 形式 3 の "a WITH phrase"）。`WITH` がなければその語は別の作用対象なので、`DISPLAY A BLINK` は `BLINK` という名前の項目を表示します。その項目がなければ、厳格モードは `BLINK` を他の方言の構文として報告します。テスト `micro_focus_screen_phrases_after_with_hrlhlhpdf80d`。
+- `END-EXEC` はどの表にもありません。`EXEC` がその終わりで使うだけです。`VALIDATE` は `ISO2002` のときだけ予約され（I2 の列）、Micro Focus には `VALIDATE` 文がないので、この語で文は始まりません。テスト `micro_focus_end_exec_is_a_name_hrlhlhares01u005`。
+- `MS"2"` のとき、表はどのレベルでも `SCREEN` を予約します（HRLHLHARES01U005 の MS(2) の列）。そのためレベル 3 未満でも画面節を受け付けます。`MS"1"` では受け付けません。テスト `micro_focus_screen_section_with_ms2_hrlhlhares01u005`。
+- NetCOBOL と ILE COBOL の画面の指定も同じです。`ACCEPT` と `DISPLAY` の形式 2 では `WITH` に下線があり（NetCOBOL V12.2 Language Reference の 492 ページと 495 ページ）、ILE では `WITH` が with-phrase の主線上にあります（ILE COBOL 7.3 Language Reference の 267 ページと 312 ページ）。RM/COBOL は違います。マニュアルの例が `WITH` を省いているので（311 ページと 400 ページ）、これらの語は項目の後でキーワードのままです。テスト `fujitsu_and_ile_screen_phrases_after_with`。
+- ある方言にない構文の語は、その方言では名前です。NetCOBOL の `EXECUTE`（`EXEC` の代わり）、`POS`、`NESTED`、`XML`、`ALLOCATE` などです。厳格モードはその構文を報告します。テスト `words_of_syntax_which_a_dialect_does_not_have`。
+
 ### レベル 1 から 9
 
 レベル 1 から 9 は、HP が MPE/iX 5.0 用に再版した Micro Focus COBOL for UNIX の言語リファレンスの付録 D（81 から 83 ページ、`reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/`）の表によります。その MF の欄は、各語を予約する指令のレベル MF(1) から MF(10)（COBOL 3.2）を示します。これらのレベルでは Object COBOL 4.1 の表と同じで、違いは三つです：

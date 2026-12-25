@@ -193,17 +193,18 @@ The pictures of the Japanese Language References of 2.1 to 2.3 Update 2 are read
 
 | Version | Level | Syntax | Diagrams without a gap | Sentences taken | Sourced exceptions | Gaps | Images missing |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 3.0 | `MF:19` | ◐ | 588 / 588 | 4520 / 4604 (98.2%) | 84 | 0 | 1 |
-| 4.0 | `MF:19` | ◐ | 510 / 510 | 4086 / 4142 (98.6%) | 56 | 0 | 3 |
-| 5.0 | `MF:20` | ◐ | 601 / 601 | 4575 / 4658 (98.2%) | 83 | 0 | 6 |
-| 6.0 | `MF:21` | ✔ | 614 / 614 | 4673 / 4755 (98.3%) | 82 | 0 | 0 |
-| 7.0 | `MF:21` | ✔ | 618 / 618 | 4713 / 4795 (98.3%) | 82 | 0 | 0 |
-| 8.0 | `MF:22` | ✔ | 625 / 625 | 4815 / 4897 (98.3%) | 82 | 0 | 0 |
-| 9.0 | `MF:22` | ✔ | 631 / 631 | 4828 / 4909 (98.3%) | 81 | 0 | 0 |
-| 10.0 | `MF` | ✔ | 629 / 629 | 4830 / 4912 (98.3%) | 82 | 0 | 0 |
-| 11.0 | `MF` | ✔ | 687 / 687 | 5593 / 5682 (98.4%) | 89 | 0 | 0 |
-| 12.0 | `MF` | ✔ | 647 / 647 | 4950 / 5032 (98.4%) | 82 | 0 | 0 |
+| 3.0 | `MF:19` | ◐ | 588 / 588 | 4484 / 4568 (98.2%) | 84 | 0 | 1 |
+| 4.0 | `MF:19` | ◐ | 510 / 510 | 4050 / 4106 (98.6%) | 56 | 0 | 3 |
+| 5.0 | `MF:20` | ◐ | 601 / 601 | 4539 / 4622 (98.2%) | 83 | 0 | 6 |
+| 6.0 | `MF:21` | ✔ | 614 / 614 | 4637 / 4719 (98.3%) | 82 | 0 | 0 |
+| 7.0 | `MF:21` | ✔ | 618 / 618 | 4677 / 4759 (98.3%) | 82 | 0 | 0 |
+| 8.0 | `MF:22` | ✔ | 625 / 625 | 4779 / 4861 (98.3%) | 82 | 0 | 0 |
+| 9.0 | `MF:22` | ✔ | 631 / 631 | 4792 / 4873 (98.3%) | 81 | 0 | 0 |
+| 10.0 | `MF` | ✔ | 629 / 629 | 4794 / 4876 (98.3%) | 82 | 0 | 0 |
+| 11.0 | `MF` | ✔ | 687 / 687 | 5557 / 5646 (98.4%) | 89 | 0 | 0 |
+| 12.0 | `MF` | ✔ | 647 / 647 | 4914 / 4996 (98.4%) | 82 | 0 | 0 |
 
+- 36 sentences of each version fewer since 2026-12-26 (T0564): those of the chapter for RM/COBOL with a phrase of the screen but no `WITH` (`ACCEPT ID1 AUTO`, `DISPLAY ID1 BLINK`; GUID-279929B9, HRLHLHDRMF07IMG) are refused, as Micro Focus underlines `WITH` (HRLHLHPDF80D, HRLHLHPDF801) and `DIALECT"RM"` is refused.
 - A sourced exception is a sentence which the level does not take on purpose, with the page that says why in its `known:` line:
   - syntax which the page gives only with a directive (`OSVS`, `DOSVS`, `VSC2`, `PREPROCESS(BASIS)`, `LIBRARIAN` or `PANVALET`): the test checks that the level takes it after `$SET OSVS`; the BASIS mechanism itself is done with `PREPROCESS(BASIS)` from outside the source, before 5.0 as the point `UDI069` ([input](../../using/input/README.md#the-basis-mechanism));
   - a slip of the drawing which other pages correct, or a sentence which only the drawing makes and a rule forbids (as `INSERT` with its statements on one line, `BASIS`, `DELETE` and `INSERT` in free format, which the BASIS mechanism does not have, or `++INCLUDE` in free format, which has no column 8).

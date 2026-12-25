@@ -452,6 +452,156 @@ fn words_which_are_names_elsewhere() {
     assert_eq!(wrong, [""; 0]);
 }
 
+/// [MF] T0564: WITH is underlined before the phrases of the screen in DISPLAY format 3 and ACCEPT
+/// format 5 (lrpdf822 of HRLHLHPDF80D and lrpdf805 of HRLHLHPDF801 of Enterprise Developer 2.3
+/// Update 2; "a WITH phrase", syntax rule 1 of format 3 of lhpdf80d of Server Express 4.0 SP2). The
+/// words of the phrases are no reserved words: none of the tables has them (HRLHLHARES01U005 of
+/// 2.3 Update 2 and of Visual COBOL 9.0, lhares01 of Server Express 4.0 SP2, which reserves BLINK,
+/// BELL and the like itself), and the context-sensitive ones are keywords only in the screen
+/// section and SET (HRLHLHARES04). So a data item so named is displayed and accepted, and the
+/// phrases are taken after WITH; without WITH they are not Micro Focus.
+#[test]
+fn micro_focus_screen_phrases_after_with_hrlhlhpdf80d() {
+    let never = ["BLINKING", "BOLD", "COLOR", "COLOUR", "SCROLL", "UNDERLINED"];
+    let unreserved = ["AUTO", "BACKGROUND-COLOUR", "BELL", "BLINK", "ERASE", "FOREGROUND-COLOR", "FULL", "HIGHLIGHT", "LOWLIGHT"];
+    let unreserved = unreserved.iter().chain(&["REQUIRED", "REVERSE-VIDEO", "SECURE", "UNDERLINE"]);
+    let mut tried = 0;
+    for version in ["MF:2.3U2", "MF:9.0", "MF:SX4.0SP2", "MF"] {
+        let d = Dialect::from_name(version).unwrap();
+        let free: Vec<&str> = never.iter().chain(unreserved.clone()).copied().filter(|w| d.reserves(w) == Some(false)).collect();
+        for word in &free {
+            assert!(is_always_a_name(word, version), "{version} {word}");
+        }
+        tried += free.len();
+        // After WITH the phrases, as many as follow; after the next operand a word is an item again.
+        let source = program("01 A PIC X. 01 COLOR PIC X.", "DISPLAY A WITH BLINK HIGHLIGHT A COLOR. ACCEPT A WITH AUTO. STOP RUN.");
+        let config = ParserConfig { format: SourceFormat::FREE, dialect: Some(d), strict: Some(d), ..Default::default() };
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
+        assert!(r.valid && r.warnings.is_empty(), "{version}: {:?}", r.warnings);
+        let tree = r.tree.unwrap();
+        assert_eq!((count(&tree, "blinkPhrase"), count(&tree, "highPhrase"), count(&tree, "autoPhrase")), (1, 1, 1), "{version}");
+        assert_eq!(names(&tree, "COLOR"), 2, "{version}");
+    }
+    // Every version leaves the six out, 2.3 Update 2 and 9.0 the other thirteen too.
+    assert_eq!(tried, 6 + 19 + 19 + 19);
+    // Without WITH the phrases are not Micro Focus, but other dialects have them.
+    let source = program("01 A PIC X.", "DISPLAY A BLINK. ACCEPT A AUTO. STOP RUN.");
+    assert_eq!(objections(&source, "MF"), ["BLINK", "AUTO"]);
+    assert_eq!(objections(&source, "ACU"), [""; 0]);
+}
+
+/// T0564: as Micro Focus, NetCOBOL and ILE COBOL have the phrases of the screen only after WITH:
+/// - [Fujitsu] WITH is underlined (ACCEPT and DISPLAY of 10.3.3, format 2, pp. 492 and 495 of the
+///   NetCOBOL V12.2 Language Reference, B1WD-3477-04ENZ0);
+/// - [ILE] WITH is on the main line of the with-phrase (ACCEPT, format 7, p. 267, and DISPLAY, format
+///   3, p. 312 of the ILE COBOL Language Reference 7.3).
+///
+/// RM/COBOL draws it so too, but its examples leave WITH out ("DISPLAY MENU-HEADER LINE 1 ERASE HIGH",
+/// p. 311, "ACCEPT INPUT-NAME TAB PROMPT", p. 400 of the RM/COBOL Language Reference Manual), so
+/// there the words stay keywords after the item.
+#[test]
+fn fujitsu_and_ile_screen_phrases_after_with() {
+    for dialect in ["FUJITSU", "FUJITSU:11.1", "ILE"] {
+        let d = Dialect::from_name(dialect).unwrap();
+        for word in ["BLINKING", "BOLD", "COLOR", "COLOUR", "HIGH", "LOW", "LOWER", "SCROLL", "TAB", "TIME-OUT", "UPPER"] {
+            assert_eq!(d.reserves(word), Some(false), "{dialect} {word}");
+            assert!(is_always_a_name(word, dialect), "{dialect} {word}");
+        }
+        let data = "01 A PIC X. 01 COLOR PIC X.";
+        let source = program(data, "DISPLAY A WITH BLINK HIGHLIGHT A COLOR. ACCEPT A WITH AUTO. STOP RUN.");
+        assert_eq!(objections_as_the_dialect(&source, dialect), [""; 0], "{dialect}");
+        let source = program(data, "DISPLAY A BLINK. ACCEPT A AUTO. STOP RUN.");
+        assert_eq!(objections(&source, dialect), ["BLINK", "AUTO"], "{dialect}");
+    }
+    let source = program("01 A PIC X.", "DISPLAY A LINE 1 ERASE HIGH. ACCEPT A TAB PROMPT. STOP RUN.");
+    assert_eq!(objections(&source, "RM"), [""; 0]);
+}
+
+/// T0564: syntax which these dialects do not have, and whose words they do not reserve, so the
+/// words are names:
+/// - EXECUTE for EXEC: [Fujitsu] the SQL prefix is "EXEC SQL" (8.1, p. 437 of V12.2); cobc 3.2 has
+///   EXECUTE as a name (tests/gnucobol_words.rs);
+/// - CALL ... AS NESTED: not in the CALL statement of [Fujitsu] V12.2 (6.4.6, p. 275) nor of [RM] 12
+///   (p. 279);
+/// - ACCEPT ... FROM ESCAPE KEY: not in the formats of ACCEPT of [Fujitsu] V12.2 (pp. 269 to 272,
+///   491) nor of [ILE] 7.3; ON ESCAPE: only ON EXCEPTION in format 7 of ACCEPT of ILE (p. 266);
+/// - POS for COLUMN: only COLUMN and COL in [Fujitsu] (pp. 491, 495) and [ILE] (p. 267), and
+///   POSITION too in [RM] (p. 255);
+/// - EJECT, SKIP1 and TITLE: neither manual, of [RM] 12 or of HP COBOL for TNS/E and TNS/X, has them;
+/// - SELF and SUPER: the objects of INVOKE, which [ILE], [RM] and [TANDEM] do not have.
+#[test]
+fn words_of_syntax_which_a_dialect_does_not_have() {
+    let wrong = std::cell::RefCell::new(Vec::new());
+    let refused = |statement: &str, dialects: &[&str], word: &str| {
+        let source = program("01 A PIC X.", &format!("{statement} STOP RUN."));
+        for dialect in dialects {
+            let found = objections(&source, dialect);
+            if found != [word] {
+                wrong.borrow_mut().push(format!("{dialect}: {statement} {found:?}"));
+            }
+        }
+    };
+    refused("EXECUTE SQL COMMIT END-EXEC.", &["FUJITSU", "ILE", "GC"], "EXECUTE");
+    refused("CALL 'X' AS NESTED.", &["FUJITSU", "RM"], "'X'");
+    refused("ACCEPT A FROM ESCAPE KEY.", &["FUJITSU", "ILE"], "A");
+    refused("ACCEPT A ON ESCAPE CONTINUE.", &["ILE"], "ON");
+    refused("ACCEPT A AT LINE 1 POS 1.", &["FUJITSU", "ILE", "RM"], "POS");
+    refused("MOVE SELF TO A.", &["ILE", "RM", "TANDEM"], "SELF");
+    refused("EJECT.", &["RM", "TANDEM"], "EJECT");
+    refused("TITLE 'X'.", &["RM", "TANDEM"], "TITLE");
+    assert_eq!(wrong.into_inner(), [""; 0]);
+    for (dialect, words) in [
+        ("FUJITSU", "ALLOCATE EXECUTE NESTED POS XML"),
+        ("ILE", "ALLOCATE END-EXEC EXECUTE POS SELF SUPER"),
+        ("RM", "ALLOCATE EJECT END-EXEC ENTRY EXECUTE FREE INVOKE NESTED POS READY SELF SKIP1 SUPER TITLE XML"),
+        ("TANDEM", "EJECT END-EXEC ENTRY EXECUTE FREE GOBACK INVOKE READY SELF SKIP1 SUPER TITLE XML"),
+    ] {
+        for word in words.split(' ') {
+            assert_eq!(Dialect::from_name(dialect).unwrap().reserves(word), Some(false), "{dialect} {word}");
+            assert!(is_always_a_name(word, dialect), "{dialect} {word}");
+        }
+    }
+}
+
+/// [MF] T0564: END-EXEC is no reserved word of any table (HRLHLHARES01U005 of Enterprise
+/// Developer 2.3 Update 2 and Visual COBOL 9.0, lhares01 of Server Express 4.0 SP2), only the end of
+/// EXEC, which takes it itself: a data item may be so named.
+#[test]
+fn micro_focus_end_exec_is_a_name_hrlhlhares01u005() {
+    for version in ["MF:2.3U2", "MF:9.0", "MF:SX4.0SP2", "MF"] {
+        assert_eq!(Dialect::from_name(version).unwrap().reserves("END-EXEC"), Some(false), "{version}");
+        assert!(is_always_a_name("END-EXEC", version), "{version}");
+    }
+    let source = program("01 A PIC X. 01 END-EXEC PIC X.", "EXEC SQL COMMIT END-EXEC. DISPLAY A END-EXEC. STOP RUN.");
+    assert_eq!(objections_as_the_dialect(&source, "MF"), [""; 0]);
+    // Parsed without the names of the program, END-EXEC after a statement is the marker of others.
+    assert_eq!(objections(&source, "MF"), ["END-EXEC"]);
+    // VALIDATE is reserved only with ISO2002 (the column I2 of the same tables), and Micro Focus has
+    // no VALIDATE statement: a word after a statement is no verb that starts another.
+    for version in ["MF:2.3U2", "MF:9.0", "MF:SX4.0SP2", "MF"] {
+        assert_eq!(Dialect::from_name(version).unwrap().reserves("VALIDATE"), Some(false), "{version}");
+        assert!(is_always_a_name("VALIDATE", version), "{version}");
+    }
+    assert_eq!(objections(&program("01 A PIC X.", "VALIDATE A. STOP RUN."), "MF"), ["VALIDATE"]);
+}
+
+/// [MF] T0564: with MS"2" the table of reserved words reserves SCREEN at any level of MF (the column
+/// MS(2) of HRLHLHARES01U005 of Enterprise Developer 2.3 Update 2; words/MF-MS.txt), so the screen
+/// section is there with it; without, not before level 3 (T0548), nor with MS"1".
+#[test]
+fn micro_focus_screen_section_with_ms2_hrlhlhares01u005() {
+    let source = |set: &str| {
+        format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. SCREEN SECTION.\n01 S.\n05 VALUE 'X'.\n\
+             PROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        )
+    };
+    assert_eq!(objections(&source("$SET MS\"2\"\n"), "MF:2"), [""; 0]);
+    assert_eq!(objections(&source("$SET MS\"1\"\n"), "MF:2"), ["SCREEN"]);
+    assert_eq!(objections(&source(""), "MF:2"), ["SCREEN"]);
+    assert_eq!(objections(&source(""), "MF:3"), [""; 0]);
+}
+
 /// [MF] SD, FD and REPORT are reserved words from level 1 on (the table of reserved words,
 /// HRLHLHARES01U005; words/mf), so they are no program-name or section-name, which
 /// are user-defined words. Keyed by rule, the first words of the file and report sections are
