@@ -1946,7 +1946,8 @@ final class CobolDatabase {
                 return;
             }
             // A cursor which OPEN defined: the RAW columns which it defined as texts and which a FETCH into a descriptor now puts into
-            // items of a RAW type come as their bytes again (`row`), as `oracle::nationals` (Table 4-9 on 4-31, note 3).
+            // items of a RAW type come as their bytes again (`row`), as `oracle::nationals` (Table 4-9 on 4-31, note 3). A cursor of
+            // DBMS_SQL (`dbms`) has no RAW column, as `withLong` takes only `DBMS_TYPES`, so `dbmsRow` needs no `hexed` (T0525).
             if (!open.variable()) {
                 if (!nationals.equals(open.nationals())) {
                     throw new IllegalStateException("internal error: the columns into PIC N of a cursor which OPEN defined changed (CobolDatabase.nationals)");

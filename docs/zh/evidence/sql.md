@@ -714,6 +714,11 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
   - SQLCODE Values（hqm1742952528237）：-19701 "NULL connection name" 或 "Connection name not found"，-19702 "Connection name not found" 或 "Attempt to close non-existent connection"；两者都 "occur when a program refers to a connection which does not exist"。
   - SET CONNECTION：Visual COBOL 12.0 的 yfj1742952516683，Visual COBOL 3.0 到 11.0 和 Enterprise Developer 2.1 到 11.0 的 HRDBRHESQL0W（`reference/micro-focus/`）：没有提到任何错误。
   - Net Express 4.0 的 `dbesql.htm`：只在关于连接的文字中提到 SET CONNECTION，没有错误。
+- **`USQ071`，T0525（2026-12-25）**：TYPE 为 RAW 类型、没有 DATA 的 ANSI 项由 GET DESCRIPTOR ... DATA 放入其他种类的宿主变量，或其他 TYPE 的项放入 RAW 宿主变量。检索（阅读，并对各版手册的文本做短语检索）：
+  - Pro\*COBOL Programmer's Guide 10.2：10-4（FETCH 之后由 GET DESCRIPTOR 取得返回的数据）、10-11 和 10-12（GET DESCRIPTOR 的 Usage Notes：“For both input and output, you must set the type to be the external type of your host variable”）、第 4-31 页表 4-9（列与宿主变量之间的转换；RAW 放入字符宿主变量得到十六进制字符，注 3）、第 11-12 页表 11-2（代码）。都没有说明 GET 把一种类型的项放入另一种宿主变量时给出什么。
+  - 12.2、19 和 26 版手册中相同的 Usage Notes（`reference/oracle/pro-cobol-*-programmers-guide.pdf`，短语 "external type of your host variable"），没有更多内容。
+  - 这一转换由 SQLLIB 而不是数据库完成：Oracle Database Free 无法实测，所以该点没有来源（范围 `SQL`）。
+  - 由同样几页确定、不是点的：RAW 类型的项保留字节（10-12 与表 4-9），SELDVTYP 为 RAW 类型的 SQLDA 缓冲区取得字节，因为 “These codes determine how Oracle data is converted when stored in the data buffers”（10.2，11-7）。
 
 ## Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051（T0384、T0387，2026-12-24）
 

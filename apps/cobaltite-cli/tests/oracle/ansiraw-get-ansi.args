@@ -1,0 +1,1 @@
+--dialect mf --sql oracle --precompiler-option DYNAMIC=ANSI --precompiler-option TYPE_CODE=ANSI

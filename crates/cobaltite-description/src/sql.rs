@@ -919,6 +919,15 @@ fn method4_type(code: u16, len: usize, field: &str, format: Option<(u32, i32)>, 
     }
 }
 
+/// Whether the TYPE `c` of an item of an ANSI descriptor is VARRAW (15), RAW (23), LONG RAW (24)
+/// or LONG VARRAW (95), whose data are the bytes of a RAW (Pro*COBOL Programmer's Guide 10.2,
+/// Table 4-9 on 4-31): their Oracle codes (Table 11-2 on 11-12), and their negatives with
+/// TYPE_CODE=ANSI, which has no ANSI code for them (Table 10-1 on 10-3).
+fn is_raw_type(o: OracleOptions, c: i32) -> bool {
+    let code = if o.type_code_ansi { -c } else { c };
+    matches!(code, 15 | 23 | 24 | 95)
+}
+
 /// The start of a text with at most `size` bytes, cut at a character.
 fn prefix_bytes(text: &str, size: usize) -> &str {
     let mut end = text.len().min(size);
@@ -5888,6 +5897,33 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let count = array.unwrap_or(1) as u64;
                 let entry = &area.items[(n - 1) as usize];
                 let asks_indicator = items.iter().any(|(i, _)| *i == AnsiItem::Indicator);
+                // The value which a FETCH kept in an item without DATA is that of its TYPE, which is
+                // to be "the external type of your host variable" (10-12): the bytes of a RAW for
+                // VARRAW, RAW, LONG RAW and LONG VARRAW (`is_raw_type`), characters for the others.
+                // What GET gives to a host variable of EXEC SQL VAR ... IS RAW and the like from
+                // another TYPE, or to another host variable from one of them, the manual does not
+                // say (Table 4-9 on 4-31 converts columns, not items). Before anything is got.
+                if entry.data.is_none() && !entry.fetched.is_empty() {
+                    for (_, host) in items.iter().filter(|(i, _)| *i == AnsiItem::Data) {
+                        let item_raw = entry.kind.is_some_and(|c| is_raw_type(o, c));
+                        let host_raw = host.handle.is_none() && host.external.as_ref().is_some_and(|e| e.kind.is_raw());
+                        if item_raw != host_raw {
+                            let (kind, takes) = match item_raw {
+                                true => ("a RAW type", "is no host variable of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW"),
+                                false => ("no RAW type", "is a host variable of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW"),
+                            };
+                            let place = format!(
+                                "not supported: GET DESCRIPTOR {} VALUE {n} DATA into {}, as the item has TYPE {}, {kind}, and {} {takes}: the manual says that the TYPE is to be \
+                                 the external type of the host variable, but not what GET DESCRIPTOR gives otherwise (Pro*COBOL Programmer's Guide 10.2, 10-12; Table 4-9 on 4-31)",
+                                key.1,
+                                host.name,
+                                entry.kind.unwrap_or_default(),
+                                host.name
+                            );
+                            return wrong(refused_at(self.decide("USQ071"), place));
+                        }
+                    }
+                }
                 for (item, host) in items {
                     let what = format!("{} of VALUE {n} of the descriptor {}", ansi_item_name(*item), key.1);
                     match array {
@@ -6362,6 +6398,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             let text_length = match v {
                                 Value::Text(t) => Some(t.len()),
                                 Value::Chars(c) => Some(c.0.len()),
+                                // The bytes of a RAW for an item of a RAW type (`ansi_raws` of
+                                // to_database.rs), whose LENGTH is that of its data in bytes (10-12).
+                                Value::Bytes(b) if matches!(code, 15 | 23 | 24 | 95) => Some(b.len()),
                                 _ => None,
                             };
                             let is_cut = text_length.is_some_and(|n| n > length);
@@ -6403,6 +6442,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                         let (n, _) = nls::fitting(set, &c.0, length);
                                         self.truncated = true;
                                         Value::Chars(Chars(c.0[..n].to_vec()))
+                                    }
+                                    (_, true) if matches!(v, Value::Bytes(_)) => {
+                                        let Value::Bytes(b) = v else { unreachable!("the bytes of a RAW") };
+                                        self.truncated = true;
+                                        Value::Bytes(b[..length].to_vec())
                                     }
                                     (Some(t), true) => {
                                         let mut end = 0;

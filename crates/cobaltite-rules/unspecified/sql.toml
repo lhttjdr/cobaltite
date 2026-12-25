@@ -445,5 +445,13 @@ values = ["minus-19701"]
 value = "minus-19701"
 why = "the page gives -19701 and -19702 for a program which refers to a connection which does not exist, each with the text \"Connection name not found\" (hqm1742952528237); Cobaltite takes -19701, \"Connection name not found\", as the texts of -19702 are otherwise about closing a connection"
 
+# SQLLIB converts it, not the database, so nothing may be measured (T0525).
+[USQ071]
+name = "unspecified.sql.ansi-get-raw-type-differs"
+class = "unknown"
+scope = "SQL"
+what = "GET DESCRIPTOR ... DATA of an ANSI item without DATA whose TYPE is VARRAW, RAW, LONG RAW or LONG VARRAW into a host variable of another kind, or whose TYPE is another into a host variable of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW"
+searched = "Pro*COBOL Programmer's Guide 10.2, 10-4, 10-11, 10-12 (\"you must set the type to be the external type of your host variable\"), Table 4-9 on 4-31 (conversions of columns, not of items), Table 11-2 on 11-12; the same pages in the guides of 12.2, 19 and 26; docs/evidence/sql.md, points of EXEC SQL (ledger T0525)"
+
 [retired]
 USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"

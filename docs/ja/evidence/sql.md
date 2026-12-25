@@ -714,6 +714,11 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
   - SQLCODE Values（hqm1742952528237）：-19701 は "NULL connection name" または "Connection name not found"、-19702 は "Connection name not found" または "Attempt to close non-existent connection"。どちらも "occur when a program refers to a connection which does not exist"。
   - SET CONNECTION：Visual COBOL 12.0 の yfj1742952516683、Visual COBOL 3.0 から 11.0 と Enterprise Developer 2.1 から 11.0 の HRDBRHESQL0W（`reference/micro-focus/`）：エラーを挙げていません。
   - Net Express 4.0 の `dbesql.htm`：接続についての文で SET CONNECTION に触れるだけで、エラーはありません。
+- **`USQ071`、T0525（2026-12-25）**：TYPE が RAW の型で DATA のない ANSI の項目を GET DESCRIPTOR ... DATA で別の種類のホスト変数に入れること、または別の TYPE の項目を RAW のホスト変数に入れること。検索（読んだうえで、各版のガイドのテキストを語句で検索）：
+  - Pro\*COBOL Programmer's Guide 10.2：10-4（FETCH の後に GET DESCRIPTOR が返されたデータを受け取る）、10-11 と 10-12（GET DESCRIPTOR の Usage Notes：「For both input and output, you must set the type to be the external type of your host variable」）、4-31 ページの表 4-9（列とホスト変数の間の変換。RAW を文字のホスト変数に入れると 16 進文字、注 3）、11-12 ページの表 11-2（コード）。ある型の項目から別の型のホスト変数へ GET が何を渡すかは、どれも述べていません。
+  - 12.2、19、26 のガイドの同じ Usage Notes（`reference/oracle/pro-cobol-*-programmers-guide.pdf`、語句 "external type of your host variable"）。それ以上の記述はありません。
+  - この変換はデータベースではなく SQLLIB が行います。Oracle Database Free では実測できないので、この点に元はありません（スコープ `SQL`）。
+  - 同じページで決まり、点ではないもの：RAW の型の項目はバイトを保ちます（10-12 と表 4-9）。SELDVTYP が RAW の型の SQLDA のバッファもバイトを受け取ります。「These codes determine how Oracle data is converted when stored in the data buffers」（10.2、11-7）だからです。
 
 ## Pro\*COBOL：PL/SQL ブロックの CHARF、USQ051（T0384、T0387、2026-12-24）
 
