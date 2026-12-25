@@ -231,8 +231,9 @@ pub fn dollar_column(layout: Layout) -> usize {
 /// refused there.
 ///
 /// The source is in `encoding`, as `--encoding` names it (None: UTF-8). The lines of directives are read
-/// as its characters; bytes which are no character of it, and a character which column 72 of fixed format
-/// cuts in two, are refused with the line, never read as U+FFFD, which would stand for another name.
+/// as its characters; bytes which are no character of it, and a character (or an escape sequence of ISO-2022-JP)
+/// which column 72 of fixed format cuts in two, are refused with the line, never read as U+FFFD, which would stand
+/// for another name.
 pub fn leading_sets(text: &[u8], layout: Layout, encoding: Option<&str>) -> Result<Vec<String>, String> {
     let text = text.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(text);
     sets_of_lines(text.split(|&b| b == b'\n').map(|line| Line { bytes: Cow::Borrowed(line), unknown: None }), layout, encoding)
@@ -364,8 +365,14 @@ fn sets_of_lines<'a>(lines: impl Iterator<Item = Line<'a>>, layout: Layout, enco
         if area.first() != Some(&b'$') {
             break;
         }
-        if layout == Layout::Fixed && line.len() > 72 && !line[..73].is_ascii() && !cobaltite_core::util::character_starts_with(line, encoding)[72] {
-            return Err(format!("line {}: a character of the line of directives is in both columns 72 and 73", number + 1));
+        // Bytes of ASCII are characters of one byte, except in ISO-2022-JP, where two of them after ESC $ B are a kanji
+        // and three are an escape sequence, which is no character.
+        if layout == Layout::Fixed && line.len() > 72 && (!line[..73].is_ascii() || is_stateful(encoding)) {
+            let units = cobaltite_core::util::characters_with(line, encoding);
+            if let Some((range, c)) = units.iter().find(|(range, _)| range.start < 72 && range.end > 72) {
+                let what = if c.is_none() && range.len() > 1 { "an escape sequence" } else { "a character" };
+                return Err(format!("line {}: {what} of the line of directives is in both columns 72 and 73", number + 1));
+            }
         }
         let (area, bad) = cobaltite_core::util::decode_checked_with(area, encoding);
         if let Some(b) = bad.first() {
