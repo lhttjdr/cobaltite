@@ -1,4 +1,4 @@
-# Board (updated 2026-12-25 23:14)
+# Board (updated 2026-12-25 23:36)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,18 +8,19 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 302/319 merged, 4 active, 1 blocked | 94% of 512.1 h | 182.3 | 31.5 h | see 进度 | 0 without estimate |
-| Medium priority | 107/152 merged, 4 active, 1 blocked | 60% of 250.5 h | 63.1 | 99.2 h | see 进度 | 6 without estimate |
-| Low priority | 22/76 merged, 0 active, 6 blocked | 26% of 96.8 h | 8.8 | 71.6 h | see 进度 | 29 without estimate |
+| High priority | 302/321 merged, 5 active, 1 blocked | 93% of 519.1 h | 182.8 | 33.9 h | see 进度 | 0 without estimate |
+| Medium priority | 107/153 merged, 4 active, 1 blocked | 60% of 253.5 h | 63.1 | 102.2 h | see 进度 | 5 without estimate |
+| Low priority | 22/80 merged, 0 active, 7 blocked | 24% of 105.8 h | 8.8 | 80.6 h | see 进度 | 30 without estimate |
 
 ## Tasks
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0551](tasks/T0551-size-text-bind-to-value.md) | Pro*COBOL: size a text bind to its value, so texts over 8191 characters run instead of being refused | procobol-engineer | high | running | 100% | T0533 T0535 |
-| [T0578](tasks/T0578-retire-todo-md.md) | Delete docs/todo.md: every open item becomes a ledger task, conclusions go to the docs, doc links fixed | docs-writer | high | running | 0% | claims: docs/todo.md, docs/zh/todo.md, docs/ja/todo.md, AGENTS.md, README*.md, docs/** links to todo.md, tools/docs-split |
-| [T0582](tasks/T0582-oracle-connect-flaky.md) | Make the intermittent SQLCODE -1012 in the cli Oracle suite diagnosable and fix its cause | procobol-engineer | high | running | 0% | claims: apps/cobaltite-cli/tests (oracle test programs' CONNECT checks), tools/oracle-test.sh logging |
+| [T0579](tasks/T0579-todo-refs-in-code.md) | Replace the ~1500 docs/todo.md references in code, tests and diagram specs by ledger task ids | grammar-engineer | high | running | 0% | T0578 |
+| [T0582](tasks/T0582-oracle-connect-flaky.md) | Make the intermittent SQLCODE -1012 in the cli Oracle suite diagnosable and fix its cause | procobol-engineer | high | running | 40% | claims: apps/cobaltite-cli/tests (oracle test programs' CONNECT checks), tools/oracle-test.sh logging |
+| [T0578](tasks/T0578-retire-todo-md.md) | Delete docs/todo.md: every open item becomes a ledger task, conclusions go to the docs, doc links fixed | docs-writer | high | review | 100% | claims: docs/todo.md, docs/zh/todo.md, docs/ja/todo.md, AGENTS.md, README*.md, docs/** links to todo.md, tools/docs-split |
 | [T0512](tasks/T0512-openesql-host-tables-types.md) | OpenESQL through ODBC: host tables, binary columns, COMP-1/2 as SQL_DOUBLE, texts cut with SQLWARN1 | runtime-engineer | high | ready-to-merge | 100% | T0511 |
+| [T0551](tasks/T0551-size-text-bind-to-value.md) | Pro*COBOL: size a text bind to its value, so texts over 8191 characters run instead of being refused | procobol-engineer | high | ready-to-merge | 100% | T0533 T0535 |
 | [T0545](tasks/T0545-openesql-scroll-option-choice.md) | OpenESQL: a cursor declared SCROLL (or DYNAMIC) is refused when the driver lacks that option, though OpenESQL may pick any supported option | runtime-engineer | high | blocked | 50% | T0539 T0541 T0543 T0512 |
 | [T0513](tasks/T0513-openesql-procedures-init.md) | OpenESQL through ODBC: stored procedures (CALL), INIT auto-connect | runtime-engineer | high | planned | 0% | T0512 |
 | [T0526](tasks/T0526-var-raw-in-plsql-block.md) | VAR RAW host variable in a PL/SQL block is refused (valid code) | procobol-engineer | high | planned | 0% | T0533 T0535 T0541 |
@@ -31,8 +32,9 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0575](tasks/T0575-usq080-ansi14-close-on-commit.md) | USQ080: MODE=ANSI14/ISO14 without CLOSE_ON_COMMIT, whether COMMIT/ROLLBACK closes all explicit cursors (pages disagree) - refuse by default | procobol-engineer | high | planned | 0% | T0559 T0574 |
 | [T0576](tasks/T0576-openesql-fetch-tables-sqlerrd3.md) | OpenESQL FETCH into host tables: SQLERRD(3) is cumulative in sql.rs answered (HRDBRHESQL0I: rows of this FETCH only); then enable FETCH into tables | runtime-engineer | high | planned | 0% | T0512 T0559 |
 | [T0577](tasks/T0577-openesql-call-no-connection.md) | OpenESQL SQL{CALL P(:NAMES)} with kind=postgresql and no connection ends Ok(0) with no -19701 and no refusal | runtime-engineer | high | planned | 0% | T0512 |
-| [T0579](tasks/T0579-todo-refs-in-code.md) | Replace the ~1500 docs/todo.md references in code, tests and diagram specs by ledger task ids | grammar-engineer | high | planned | 0% | T0578 |
 | [T0580](tasks/T0580-openesql-host-tables-rest.md) | OpenESQL host tables in EXECUTE, OPEN and CALL; VARBINARY; hex COMP-1/2 parameter test | runtime-engineer | high | planned | 0% | T0512 T0576 |
+| [T0588](tasks/T0588-mq-graph-export.md) | CFG/DFD export of the remaining MQ calls and MQOD fields | runtime-engineer | high | planned | 0% | claims: graph export (CFG/DFD) for MQ calls |
+| [T0589](tasks/T0589-opentp1-impl.md) | OpenTP1: implement the split proposed in T0066 | runtime-engineer | high | planned | 0% | claims: OpenTP1 runtime (see T0066 Result) |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0023](tasks/done/T0023-calls-null-argument.md) | CALL ... USING NULL without BY VALUE: which dialects, what is passed | procobol-engineer | high | merged | 100% |  |
@@ -103,7 +105,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-25 23:14)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-25 23:36)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -347,7 +349,6 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0567](tasks/T0567-iso2022-outside-cobsql.md) | ISO-2022-JP outside COBSQL: kanji X'2F' in UNIX file names, screen cursor on escape sequences, BMS LENGTH leaving ESC $ B open, BMS checks skipped on all-ASCII-byte lines | runtime-engineer | medium | ready-to-merge | 100% | T0478 |
 | [T0568](tasks/T0568-lpad-pad-message-cases.md) | PL/SQL LPAD/RPAD follow-ups: message when only the pad is non-ASCII; JA16SJIS unused non-ASCII pad case; CHR(0) case | procobol-engineer | medium | ready-to-merge | 100% | T0497 |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
-| [T0007](tasks/T0007-java-plsql-blocks.md) | Java: run the PL/SQL interpreter blocks (last NOT_YET of item 39) | java-engineer | medium | planned | 0% |  |
 | [T0018](tasks/T0018-diagrams-other-dialects.md) | Syntax diagrams as specs: IBM, Fujitsu, Hitachi, RM | grammar-engineer | medium | planned | 0% |  |
 | [T0031](tasks/T0031-docs-translations.md) | Bring zh and ja docs up to the English | docs-writer | medium | planned | 0% | T0001 |
 | [T0051](tasks/T0051-native-oo.md) | Native compilation: object-oriented COBOL | runtime-engineer | medium | planned | 0% |  |
@@ -387,6 +388,8 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0572](tasks/T0572-java-extfh.md) | Java and EXTFH: does JVM COBOL read extfh.cfg? Research, then do it or refuse at the place | manual-researcher | medium | planned | 0% | T0461 |
 | [T0573](tasks/T0573-java-communication-module.md) | Java: communication module programs (CM101M, DB205A refused at translation); ENTRY points and OO methods started from Java read the description first | java-engineer | medium | planned | 0% | T0461 |
 | [T0581](tasks/T0581-bms-shown-iso2022.md) | BMS Screen::shown and web same_name treat ISO-2022-JP rows as plain ASCII (kanji shown as letters) | runtime-engineer | medium | planned | 0% | T0567 |
+| [T0583](tasks/T0583-publish-checklist.md) | Before publishing: decide the built-in copybooks and clean the git history | pm | medium | planned | 0% | claims: docs only, decision |
+| [T0587](tasks/T0587-mf-functions-13-15-chm.md) | MF intrinsic functions of levels 13-15: find a complete Studio EE 6.0 SP1 CHM or the VC 1.0 Eclipse help jar | manual-researcher | medium | planned | 0% | claims: reference/micro-focus, docs/evidence/micro-focus.md |
 | [T0013](tasks/done/T0013-ibm-6-5.md) | Enterprise COBOL 6.5 manuals | manual-researcher | medium | merged | 100% |  |
 | [T0017](tasks/done/T0017-fujitsu-literal-separator.md) | Separator required between a literal and the next word (.5E) | grammar-engineer | medium | merged | 100% |  |
 | [T0027](tasks/done/T0027-mfunit-extras.md) | MF Unit Testing Framework: reports of failed cases, metadata, data-driven, coverage | runtime-engineer | medium | merged | 100% |  |
@@ -500,6 +503,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0116](tasks/done/T0116-mq-real-queue-manager-plan.md) | MQ: licence of IBM MQ Advanced for Developers in a container on EC2, and the setup plan (mode \"ibm-mq\") | manual-researcher | medium | dropped | 100% | T0130 |
 | [T0135](tasks/done/T0135-procobol-include-format-check.md) | Pro*COBOL — check EXEC SQL INCLUDE file lines against FORMAT/IRECLEN | procobol-engineer | medium | dropped | 100% | T0123, T0163 |
 | [T0003](tasks/T0003-sql-picture-in-window.md) | Desktop app: try the dynamic-SQL picture in the window | ec2-runner | low | blocked | 0% |  |
+| [T0007](tasks/T0007-java-plsql-blocks.md) | Java: run the PL/SQL interpreter blocks (last NOT_YET of item 39) | java-engineer | low | blocked | 0% |  |
 | [T0009](tasks/T0009-netcobol-v13.md) | NetCOBOL V13: reserved words and grammar marks | manual-researcher | low | blocked | 100% |  |
 | [T0010](tasks/T0010-iso-2023-words.md) | ISO 2023: reserved words and marks | manual-researcher | low | blocked | 100% |  |
 | [T0020](tasks/T0020-gc-32bit-layouts.md) | GnuCOBOL record layouts on 32-bit | runtime-engineer | low | blocked | 0% |  |
@@ -553,6 +557,9 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0474](tasks/T0474-gc-testsuite-data.md) | GnuCOBOL test suite data: the first two open bullets | runtime-engineer | low | planned | 0% | claims: |
 | [T0475](tasks/T0475-plsql-q-quote.md) | PL/SQL interpreter: q'...' quoted literals (now not_yet at plsql parser.rs:1663) | procobol-engineer | low | planned | 0% | claims: |
 | [T0553](tasks/T0553-acu-reserved-words-as-names.md) | ACUCOBOL-GT: reserved and unreserved words as names, from Appendix B | grammar-engineer | low | planned | 0% | T0011 |
+| [T0584](tasks/T0584-ile-gnucobol-versions.md) | ILE grammar marked by V6R1 next to 7.3; GnuCOBOL syntax versions by NEWS | grammar-engineer | low | planned | 0% | claims: ILE and GnuCOBOL version marks in grammars/specs |
+| [T0585](tasks/T0585-zunit.md) | IBM zUnit as far as its manuals tell | manual-researcher | low | planned | 0% | claims: docs/execution/mfunit.md (zUnit part) |
+| [T0586](tasks/T0586-oc41-strict.md) | MF strict mode before 3.0: Object COBOL 4.1 chapters after SE 4.0 SP1 | grammar-engineer | low | planned | 0% | T0491 |
 | [T0002](tasks/done/T0002-analyze-format-fragments.md) | analyze: try the programs that tests build with format! | runtime-engineer | low | merged | 100% |  |
 | [T0011](tasks/done/T0011-acu-hitachi-reserved.md) | ACUCOBOL-GT and Hitachi reserved words | manual-researcher | low | merged | 100% |  |
 | [T0015](tasks/done/T0015-other-dialect-versions.md) | Versions of ILE, ACUCOBOL-GT, COBOL2002, NonStop | manual-researcher | low | merged | 100% |  |

@@ -7,9 +7,9 @@ size: M
 estimate_h: 3
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: ../koopa-rs-t0579-todo-refs
+branch: t0579-todo-refs
 depends: T0578
 claims: crates/cobaltite-parser/tests/diagrams/** (comments only), crates/**/tests and src comments citing todo.md, crates/cobaltite-grammars/kg/Cobol.kg (comment), generated syntax-diagram overview
 ---
@@ -34,3 +34,4 @@ Done: tests of the touched crates green on EC2 (`-p cobaltite-parser --test diag
 ## Result
 
 ## Notes for others
+- 2026-12-25 23:35 pm: dispatched from origin/main; mapping in tasks/T0578-retire-todo-md.md Result.

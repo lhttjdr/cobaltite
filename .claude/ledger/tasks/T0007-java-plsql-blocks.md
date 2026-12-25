@@ -2,8 +2,8 @@
 id: T0007
 title: "Java: run the PL/SQL interpreter blocks (last NOT_YET of item 39)"
 owner: java-engineer
-state: planned
-priority: medium
+state: blocked
+priority: low
 size:
 estimate_h:
 actual_min: 0
@@ -33,3 +33,4 @@ todo.md Pro*COBOL item 39: 105 of 106 shared tests run in Java; the last one in 
 ## Result
 
 ## Notes for others
+- 2026-12-25 23:35 pm: user decision (Q39): not now; Java keeps refusing interpreter blocks, reason stated in docs/translation/java.md. Blocked until the user asks.
