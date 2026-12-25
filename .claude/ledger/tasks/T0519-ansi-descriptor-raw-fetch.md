@@ -1,0 +1,31 @@
+---
+id: T0519
+title: "FETCH INTO an ANSI descriptor item of TYPE 23/15 (RAW/VARRAW) probably gives hex, not bytes"
+owner: procobol-engineer
+priority: high
+size: S
+estimate_h: 1.5
+actual_min: 0
+progress: 0
+state: planned
+worktree:
+branch:
+depends: T0501, T0500
+claims: crates/cobaltite-description/src/sql (ANSI descriptor fetch), Java CobolSql ANSI path
+---
+
+## Brief
+
+Suspected wrong data found in the T0501 review (tasks/T0501-raw-fetch-into-varraw.md, 2026-12-25 13:4x): T0501 made RAW/LONG RAW columns arrive as bytes in VAR ... IS RAW/VARRAW host variables, but an ANSI dynamic FETCH INTO a descriptor whose item TYPE is 23 (RAW) or 15 (VARRAW) likely still gets hex characters. First confirm with a test on Oracle Free (task slot); if so, follow the T0501 design (Cursor::raws / Value::Bytes) for descriptor items. Basis: Pro*COBOL 10.2 Table 4-9 (RAW external types plain I/O; note 3 only for character types) and the ANSI dynamic SQL chapter (TYPE codes). Rust and Java.
+
+Done: code checklist of the ledger README; T0500 (ANSI length fields) touches the same path, so start after it merges.
+
+## Time
+
+## Log
+
+- 2026-12-25 pm: created from T0501 review.
+
+## Result
+
+## Notes for others

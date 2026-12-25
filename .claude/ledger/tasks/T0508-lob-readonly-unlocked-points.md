@@ -6,7 +6,9 @@ priority: medium
 size: S
 estimate_h: 1
 actual_min: 0
-progress: 0
+started: 2026-12-25 13:16
+updated: 2026-12-25 13:45
+progress: 50
 state: running
 worktree: ../koopa-rs-t0508-lob-readonly-points
 branch: t0508-lob-readonly-points
@@ -19,8 +21,11 @@ claims: LOB answers mock (Rust/Java), unspecified/sql.toml, tests, docs
 From T0481 Result: COPY or LOAD of more than 0 into a LOB opened READ ONLY, or into a row not locked, is refused today; Oracle Free gives ORA-22294 and ORA-22920, codes DBMS_LOB does not document. Register them as points (refuse default; measured = the Oracle code with a warning), tested at the default and measured level in run and Java; docs en/zh/ja. Next free USQ code after T0473 (USQ057) - check the registry at start.
 
 ## Time
+- 2026-12-25 13:16 → (open) procobol-engineer
 
 ## Log
+- 2026-12-25 13:17 procobol-engineer: started in worktree at fef5e85fd.
+- 2026-12-25 13:45 procobol-engineer: codes USQ058 (READ ONLY) and USQ059 (row not locked) taken: main has up to USQ055, T0455 holds USQ056, T0473 USQ057, T0509 none. Measured on Oracle Free 23.26.4 (task container, sqlplus DBMS_LOB, scratch probe): COPY/LOADFROMFILE >0 RO -> ORA-22294 (LOB stays open, unchanged), unlocked -> ORA-22920, RO+unlocked -> 22294 (mode first), CLOB and BLOB alike; also with nothing left of the source (empty source, src offset past end) -> same errors; temporary RO -> ORA-24823 (also before 22289 of an unopened BFILE); table LOB RO or unlocked with unopened/nonexistent BFILE -> 22289 first; LOADFROMFILE past file end -> ORA-22993/22994 (DB path caps, guide 13-14 says no error: consistent); OPEN READ WRITE of an unlocked row -> ORA-22292 at OPEN (not checked by the mock: follow-up). Code written: lob.rs copied_into/not_temporary_read_only, Java copiedInto, sql.toml USQ058/USQ059, tests cases.rs lob_read_only_and_unlocked, oracle.rs lob_points_measured_usq058_usq059, unspecified_sql.rs; 3-11 -> 3-11, 3-12 (guide 10.2 pdf p. 3-11 COMMIT RELEASE, 3-12 ROLLBACK RELEASE) in lob.rs, CobolSql.java, cases.rs. progress 50 (code+tests written, not compiled; docs left).
 
 - 2026-12-25 pm: created from T0481 Result.
 
