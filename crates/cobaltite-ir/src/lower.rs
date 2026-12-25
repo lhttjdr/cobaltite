@@ -2093,11 +2093,16 @@ impl<'a> Lowerer<'a> {
                 (Some(_), None) => true,
                 (None, _) => false,
             };
+            // The point UDT046, which no level accepts, as no value is recorded for it.
             if picture.category == Category::Numeric && !fits {
-                return no(format!(
-                    "has USAGE {}, with fewer bytes than its picture needs, and the manual does not tell what happens to numbers which do not fit",
+                let place = format!(
+                    "has USAGE {}, with fewer bytes than its picture needs, and the manual does not tell what happens to numbers which do not fit (HRLHLHPDF40Q)",
                     usage()
-                ));
+                );
+                return match self.decide("UDT046", &place) {
+                    Err(text) => no(text),
+                    Ok(value) => unreachable!("UDT046 has no value, so the registry accepts none: {value}"),
+                };
             }
             return self.kind_by_picture(picture, repr, item.blank_when_zero, item.justified).or_else(no);
         }

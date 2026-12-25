@@ -237,6 +237,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
 | `UDT045` | `unspecified.data.abbreviation-past-condition-name-gc` | unknown | GC | refuse, measured |
+| `UDT046` | `unspecified.data.binary-bytes-fewer-than-picture-mf` | unknown | MF | refuse |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -442,6 +443,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UDT045`（台账 T0427，GC）：同一序列中条件名或开关状态之后的缩写关系条件，如 `A = 1 OR C AND = 3` 或 `A = 1 OR C OR 3` 中的 `3`。其他方言在遇到完整的简单条件时结束省略的主语和运算符的插入（MF HRLHLHPDF60Q），GnuCOBOL 的手册没有说明。
   - 默认拒绝。`measured` 按 cobc 3.2 的做法执行并发出警告：插入条件名之前写出的主语和运算符。`unguaranteed` 拒绝，因为没有记录选择。
   - 其他方言以各自的页面拒绝。检索和实测见[证据](evidence/README.md#abbreviation-past-condition-name-t0427)。
+- `UDT046`（台账 T0463，MF）：字节数少于图像所需的 `BINARY (n)`、`COMP (n)`、`COMP-5 (n)` 等，HRLHLHPDF40Q 允许这样写，却没有说明放不下的数会变成什么。没有记录值，所以每个级别都拒绝。
 - `UNC020`（台账 T0431，MF）：`FUNCTION LENGTH` 对 DBCS 字面量（`DBCS` 下的 `G"..."`、`N"..."`）或 NCHAR 字面量（`NCHAR` 下的 `N"..."`，以及到级别 15 为止只含 DBCS 字符的带引号字面量）给出什么。各级别 `LENGTH` 的 Returned Values 只提到 "alphanumeric literal" 和 "national literal"（HRLHLHPDF70O、lhpdf70o.htm），所以没有页面说明（[证据](evidence/README.md#length-nchar-t0443)）。
   - 默认拒绝。`unguaranteed` 按字符计数，与同一类别的数据项相同，并给出警告；`measured` 拒绝，因为 MF 没有可实测的来源。测试 `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ 开发版队列管理器是允许的来源，但还没有实测，所以 `measured` 仍然拒绝。

@@ -237,6 +237,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
 | `UDT045` | `unspecified.data.abbreviation-past-condition-name-gc` | unknown | GC | refuse, measured |
+| `UDT046` | `unspecified.data.binary-bytes-fewer-than-picture-mf` | unknown | MF | refuse |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -442,6 +443,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 - `UDT045` (ledger T0427, GC): an abbreviated relation after a condition-name or switch status in the same sequence, as `3` in `A = 1 OR C AND = 3` or `A = 1 OR C OR 3`. The other dialects end the insertion of the omitted subject and operator at a complete simple condition (MF HRLHLHPDF60Q), and no manual of GnuCOBOL tells it.
   - Refused by default. `measured` does what cobc 3.2 does, with a warning: it inserts the subject and operator stated before the condition-name. `unguaranteed` refuses, as no choice is recorded.
   - The other dialects refuse it with their pages. The search and the measurements are in [evidence](evidence/README.md#abbreviation-past-condition-name-t0427).
+- `UDT046` (ledger T0463, MF): `BINARY (n)`, `COMP (n)`, `COMP-5 (n)` and the like with fewer bytes than the picture needs, which HRLHLHPDF40Q allows without telling what a number that does not fit becomes. Refused at every level, as no value is recorded.
 - `UNC020` (ledger T0431, MF): what `FUNCTION LENGTH` gives for a DBCS literal (`G"..."`, `N"..."` under `DBCS`) or an NCHAR literal (`N"..."` under `NCHAR`, and up to level 15 a quoted literal of DBCS characters only). The Returned Values of `LENGTH` name only an "alphanumeric literal" and a "national literal" at every level (HRLHLHPDF70O, lhpdf70o.htm), so no page settles it ([evidence](evidence/README.md#length-nchar-t0443)).
   - Refused by default. `unguaranteed` counts characters, as for an item of the same class, with a warning; `measured` refuses, as no source may be measured for MF. Test `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`.
 - `UMQ001`: the IBM MQ developer queue manager is an allowed source, but nothing is measured yet, so `measured` still refuses.

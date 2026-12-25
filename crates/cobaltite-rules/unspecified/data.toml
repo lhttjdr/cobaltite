@@ -57,3 +57,11 @@ source = "cobc"
 version = "3.2"
 value = "carried"
 test = "crates/cobaltite-interp/tests/programs.rs::abbreviation_after_a_condition_name_of_gnucobol_udt045"
+
+# No value: Cobaltite has no representation for what a number which does not fit becomes, so every level refuses it.
+[UDT046]
+name = "unspecified.data.binary-bytes-fewer-than-picture-mf"
+class = "unknown"
+scope = "MF"
+what = "what an item of USAGE BINARY (n), COMP (n), COMP-5 (n) or the like holds when its n bytes are fewer than its picture needs and a number does not fit into them"
+searched = "HRLHLHPDF40Q of Visual COBOL and Enterprise Developer 5.0 to 11.0, the only page on it, allows fewer, as many or more bytes than the 9s of the picture need and tells nothing more; TRUNC (HRCDRHCDIR73) cuts only to the digits of the picture; 3.0, 4.0 and the older manuals do not have the number of bytes (docs/evidence/README.md, T0463)"

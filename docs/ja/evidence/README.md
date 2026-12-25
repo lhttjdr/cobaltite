@@ -942,3 +942,11 @@ NCHAR や DBCS の項目・定数に対して LENGTH が何を返すかを明言
 - COBCH1113（Enterprise Developer 2.3 の HRERRHSERRN6、`ED23/html`、および 11.0、`ED110/Eclipse`）：「無条件文がない - CONTINUE とみなす」。プログラムに「条件文が含まれていますが、その後に無条件文が続いていません」。
 - COBCH0676（同じく HRERRHSERRHC）：「THEN を THAN の代わりに使用している」。2.3 Update 2 と 11.0 の HRLHLHPDF60A：「THAN の代わりに THEN も使用できる」。
 - Enterprise Developer 11.0 の目次（`toc.tsv`、メッセージ COBCH0001 から）で `ELSE`、`WHEN OTHER`、`THAN`、`無条件文` を探して見つけました。そこで COBCH0585「無条件文がない」（HRERRHSERREZ）も見ましたが、どんなときに COBCH1113 の代わりに出るかは述べていません。
+
+## Micro Focus：COPY PREFIXING のアドレス名、バイト数の少ない BINARY (n)（T0463、2026-12-25）
+
+HRLHLHCOMP02 が `PREFIXING` で変わるものに挙げるアドレス名は Hitachi のもので、Micro Focus にはそれを定義する構文がありません。PICTURE に必要なより少ないバイト数の `BINARY (n)` は引き続き拒否し、いまは点 UDT046 です。
+
+- Visual COBOL 8.0、11.0 と Enterprise Developer 11.0 の HRLHLHCOMP02 の「アドレス名」が、ここにある日本語の本でのこの語の唯一の用例です（`visual-cobol-*-ja`、`enterprise-developer-*-ja` を grep）。
+- Hitachi COBOL2002 言語 拡張仕様編（3021-3-605-60）15.2.1（308 ページ）：「アドレス名は，利用者定義語である … データ記述項の作業場所節または局所場所節で，ADDRESSED 句を指定することによって定義される」。`ADDRESSED` はここにある Micro Focus のどの本にもなく（`reference/micro-focus` を grep）、文法も Hitachi でだけ受け付けます。
+- Visual COBOL 11.0 の HRLHLHPDF40Q：バイト数は PICTURE の 9 に必要なバイト数より小さくても、等しくても、大きくてもよい。収まらない数がどうなるかは述べていません。TRUNC（HRCDRHCDIR73）は PICTURE の桁数までしか切りません。

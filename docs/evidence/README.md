@@ -942,3 +942,11 @@ The books of compiler messages settle both: without statements the compiler assu
 - COBCH1113 (HRERRHSERRN6 of Enterprise Developer 2.3, `ED23/html`, and 11.0, `ED110/Eclipse`): "Imperative statement missing - CONTINUE assumed"; the program "contains a conditional statement not followed by an imperative statement".
 - COBCH0676 (HRERRHSERRHC of the same): "THEN used instead of THAN". HRLHLHPDF60A of 2.3 Update 2 and 11.0: "THEN may be used instead of THAN".
 - Found through the table of contents of Enterprise Developer 11.0 (`toc.tsv`, the messages COBCH0001 on), searched for `ELSE`, `WHEN OTHER`, `THAN` and `無条件文`; also seen there: COBCH0585 "Imperative statement missing" (HRERRHSERREZ), which does not tell when it is given instead of COBCH1113.
+
+## Micro Focus: address names of COPY PREFIXING, BINARY (n) with fewer bytes (T0463, 2026-12-25)
+
+The address names which HRLHLHCOMP02 lists among what `PREFIXING` changes are Hitachi's, and Micro Focus has no syntax that defines one; `BINARY (n)` with fewer bytes than the picture needs stays refused, now as the point UDT046.
+
+- アドレス名 on HRLHLHCOMP02 of Visual COBOL 8.0 and 11.0 and Enterprise Developer 11.0 is the only use of the word in the Japanese books here (grep of `visual-cobol-*-ja`, `enterprise-developer-*-ja`).
+- Hitachi COBOL2002 言語 拡張仕様編 (3021-3-605-60), 15.2.1 (p. 308): "アドレス名は，利用者定義語である … データ記述項の作業場所節または局所場所節で，ADDRESSED 句を指定することによって定義される". `ADDRESSED` is in no Micro Focus book here (grep of `reference/micro-focus`), and the grammar takes it only for Hitachi.
+- HRLHLHPDF40Q of Visual COBOL 11.0: the number of bytes may be smaller than, equal to or larger than what the 9s of the picture need; nothing on a number that does not fit. TRUNC (HRCDRHCDIR73) cuts only to the digits of the picture.

@@ -942,3 +942,11 @@ N 为数字项、Z 为字母数字项时，`IF (N) = Z` 和 `EVALUATE (N) WHEN Z
 - COBCH1113（Enterprise Developer 2.3 的 HRERRHSERRN6，`ED23/html`，以及 11.0，`ED110/Eclipse`）：“Imperative statement missing - CONTINUE assumed”；程序“含有后面没有无条件语句的条件语句”。
 - COBCH0676（同上的 HRERRHSERRHC）：“THEN used instead of THAN”。2.3 Update 2 和 11.0 的 HRLHLHPDF60A：“THEN may be used instead of THAN”。
 - 通过 Enterprise Developer 11.0 的目录（`toc.tsv`，从消息 COBCH0001 起）查找 `ELSE`、`WHEN OTHER`、`THAN` 和 `無条件文` 找到；在那里还看到 COBCH0585“Imperative statement missing”（HRERRHSERREZ），它没有说明何时代替 COBCH1113 给出。
+
+## Micro Focus：COPY PREFIXING 的地址名，字节数较少的 BINARY (n)（T0463，2026-12-25）
+
+HRLHLHCOMP02 列为 `PREFIXING` 改名对象的地址名是 Hitachi 的，Micro Focus 没有定义它的语法；字节数少于图像所需的 `BINARY (n)` 仍然拒绝，现在作为点 UDT046。
+
+- Visual COBOL 8.0、11.0 和 Enterprise Developer 11.0 的 HRLHLHCOMP02 中的「アドレス名」是这里日文手册中该词唯一的用处（grep `visual-cobol-*-ja`、`enterprise-developer-*-ja`）。
+- Hitachi COBOL2002 言語 拡張仕様編（3021-3-605-60）15.2.1（第 308 页）：地址名是用户定义字，在工作存储节或局部存储节的数据描述项中由 ADDRESSED 子句定义。`ADDRESSED` 不在这里的任何 Micro Focus 手册中（grep `reference/micro-focus`），语法也只对 Hitachi 接受它。
+- Visual COBOL 11.0 的 HRLHLHPDF40Q：字节数可以小于、等于或大于图像的 9 所需的字节数；放不下的数怎样没有说明。TRUNC（HRCDRHCDIR73）只截到图像的位数。

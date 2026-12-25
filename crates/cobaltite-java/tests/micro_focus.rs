@@ -1465,3 +1465,13 @@ fn empty_else_and_when_other_and_then_for_than_hrerrhserrn6_hrlhlhpdf60a() {
 fn date_compiled_in_a_constant_hrlhlhpdf40r() {
     check("mf-date-compiled", "78 D VALUE DATE-COMPILED.\n78 Y VALUE DATE-COMPILED / 10000.\n01 N PIC 9(8).", "MOVE D TO N IF N > 20240000 DISPLAY 'DATED' END-IF DISPLAY Y. STOP RUN.");
 }
+
+/// BINARY (n) with fewer bytes than its picture needs, the point UDT046 (HRLHLHPDF40Q): Java refuses the source before
+/// anything is translated, with the refusal `run` gives (`crates/cobaltite-interp/tests/micro_focus.rs`).
+#[test]
+fn binary_with_fewer_bytes_than_its_picture_is_refused_as_by_run_udt046_hrlhlhpdf40q() {
+    let program = source("MFPROG", "01 N PIC 9(3) BINARY(1).", "MOVE 1 TO N DISPLAY N. STOP RUN.");
+    let errors = translated_together(&[program], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    let point = "(UDT046 unspecified.data.binary-bytes-fewer-than-picture-mf, unknown:";
+    assert!(errors.iter().any(|e| e.starts_with("not supported: N has USAGE BINARY(1), with fewer bytes than its picture needs") && e.contains(point)), "{errors:?}");
+}

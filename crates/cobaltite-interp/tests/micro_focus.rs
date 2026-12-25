@@ -834,6 +834,21 @@ fn binary_with_bytes() {
     refused("01 N PIC 9(3) BINARY(1).", "MOVE 1 TO N.", "the manual does not tell what happens to numbers which do not fit");
 }
 
+/// The point UDT046 (HRLHLHPDF40Q): BINARY (n) with fewer bytes than its picture needs is refused at every level, as
+/// no page tells what a number which does not fit becomes and no value is recorded; the refusal names the point.
+#[test]
+fn binary_with_fewer_bytes_than_its_picture_is_the_point_udt046_hrlhlhpdf40q() {
+    for levels in [&[][..], &["unguaranteed"], &["measured"]] {
+        for (name, usage, picture) in [("N", "BINARY(1)", "9(3)"), ("M", "COMP-5(2)", "S9(5)")] {
+            let source = fixed("", &format!("01 {name} PIC {picture} {usage}."), &format!("MOVE 1 TO {name}."));
+            let errors = lowered_policy(&source, levels).map(|_| ()).unwrap_err();
+            let place = format!("not supported: {name} has USAGE {usage}, with fewer bytes than its picture needs");
+            let point = "(UDT046 unspecified.data.binary-bytes-fewer-than-picture-mf, unknown:";
+            assert!(errors.iter().any(|e| e.starts_with(&place) && e.contains(point) && e.ends_with("no level accepts it)")), "{levels:?}: {errors:?}");
+        }
+    }
+}
+
 /// The manual: BY VALUE passes numbers in the system area, and GIVING of GOBACK and EXIT
 /// PROGRAM puts something there, which the program which calls gets.
 #[test]

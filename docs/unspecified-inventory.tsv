@@ -530,3 +530,4 @@ UDT041	unknown	none	refused	crates/cobaltite-semantics/src/xml_syntax.rs:230	not
 UMQ001	unknown	ibm-mq-developer	refused	crates/cobaltite-interp/src/mq.rs:146	no binary item of {size} bytes is declared at byte {offset} of {}: no page states the byte order the MQI takes from COBOL for an MQLONG field (crates/cobaltite-description/src/mq.rs:17)
 UMQ002	unknown	ibm-mq-developer	refused	crates/cobaltite-native/src/mq.rs:260	the same as UMQ001, in compiled programs
 UMQ003	unknown	ibm-mq-developer?	refused	crates/cobaltite-description/src/mq.rs:109	MQSUB: the COBOL declaration of MQSD on IBM MQ 9.4 q100010_ cannot be used (it disagrees with the C declaration)
+UDT046	unknown	none	registered (T0463): refused at every level	crates/cobaltite-ir/src/lower.rs:2102	{name} has USAGE {usage}, with fewer bytes than its picture needs, and the manual does not tell what happens to numbers which do not fit (HRLHLHPDF40Q)

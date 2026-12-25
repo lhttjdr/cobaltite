@@ -29,9 +29,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
 - `PREFIXING` and `SUFFIXING` put their words before and after the names after a level number but `FILLER`,
   after `REDEFINES` but in an entry of level 01, the names and qualifiers after `RENAMES`, and in `OCCURS` the
   index names and the names and qualifiers after `KEY IS`; other references to these names are not changed.
-- A copybook with `ADDRESS` in it is left out, as the page also names address names, which it does not
-  explain (the English page of Visual COBOL 7.0, kept by the Wayback Machine on 2024-11-11, says "address
-  name" too).
+- The page also names address names ("アドレス名"; "address name" on the English page of Visual COBOL 7.0, Wayback Machine 2024-11-11). They are names that only the `ADDRESSED` clause of Hitachi defines (COBOL2002 言語 拡張仕様編, 3021-3-605-60, 15.2.1 and 15.3.1, pp. 308-309), which Micro Focus does not have, so a copybook of Micro Focus has none: one with `ADDRESS OF` is copied as any other (test `copy_prefixing`).
 - The formats have no dialect icon there either, so they are taken where `PREFIXING`, `SUFFIXING`, `JOINING`
   and `DISJOINING` are reserved: from `MF"13"` with the products whose table has them (3.0 to 11.0,
   HRLHLHARES01U005), not with 2.3 or earlier, `NOMF` or `DIALECT"OSVS"`; elsewhere the copybook is left out,
