@@ -20,6 +20,8 @@
 //! Here the directive is read and its options are checked; that the precompiler of Oracle is then
 //! chosen before the source is parsed is done where the source is read.
 
+use std::borrow::Cow;
+
 use crate::oracle;
 
 /// What `PREPROCESS(cobsql)` told.
@@ -218,10 +220,33 @@ pub fn dollar_column(layout: Layout) -> usize {
 /// as its characters; bytes which are no character of it, and a character which column 72 of fixed format
 /// cuts in two, are refused with the line, never read as U+FFFD, which would stand for another name.
 pub fn leading_sets(text: &[u8], layout: Layout, encoding: Option<&str>) -> Result<Vec<String>, String> {
+    let text = text.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(text);
+    sets_of_lines(text.split(|&b| b == b'\n').map(|line| Ok(Cow::Borrowed(line))), layout, encoding)
+}
+
+/// [`leading_sets`] for the text of a source as an editor has it, not yet saved: each line is taken as the bytes
+/// which it has in `encoding`, those which the file has when it is saved in it, so that columns are bytes as
+/// they are in the file. A character of a line which is looked at and which `encoding` has no bytes for, such
+/// as U+FFFD, which an editor shows for bytes which are no character, is refused with the line, as its bytes
+/// are not known; one in a line after the directives does not count.
+pub fn leading_sets_of_text(text: &str, layout: Layout, encoding: Option<&str>) -> Result<Vec<String>, String> {
+    let text = text.strip_prefix('\u{FEFF}').unwrap_or(text);
+    let shown = encoding.map(str::trim).filter(|e| !e.is_empty()).unwrap_or("UTF-8");
+    let bytes = |line: &str| {
+        cobaltite_core::util::encode_with(line, encoding).map(Cow::Owned).map_err(|c| {
+            format!("the character U+{:04X} of the text in the editor is no character of {shown}, so that the bytes of the line are not known", u32::from(c))
+        })
+    };
+    sets_of_lines(text.split('\n').map(bytes), layout, encoding)
+}
+
+/// [`leading_sets`] for the bytes of each line, which are worked out only for a line that is looked at.
+fn sets_of_lines<'a>(lines: impl Iterator<Item = Result<Cow<'a, [u8]>, String>>, layout: Layout, encoding: Option<&str>) -> Result<Vec<String>, String> {
     let mut layout = layout;
     let mut out = Vec::new();
-    let text = text.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(text);
-    for (number, line) in text.split(|&b| b == b'\n').enumerate() {
+    for (number, line) in lines.enumerate() {
+        let line = line.map_err(|why| format!("line {}: {why}", number + 1))?;
+        let line: &[u8] = &line;
         let line = line.strip_suffix(b"\r").unwrap_or(line);
         let area: &[u8] = match layout {
             Layout::Free => line,
@@ -366,6 +391,13 @@ pub fn of_source(outside: &[String], text: &[u8], layout: Layout) -> Result<Opti
 pub fn of_source_in(outside: &[String], text: &[u8], layout: Layout, encoding: Option<&str>) -> Result<Option<Cobsql>, String> {
     let layout = outside.iter().filter_map(|o| source_format(o)).last().unwrap_or(layout);
     let sets = leading_sets(text, layout, encoding).map_err(|why| format!("not supported: the directives at the start of the source: {why}"))?;
+    chosen(outside, &sets)
+}
+
+/// [`of_source_in`] for the text of a source as an editor has it, not yet saved ([`leading_sets_of_text`]).
+pub fn of_text_in(outside: &[String], text: &str, layout: Layout, encoding: Option<&str>) -> Result<Option<Cobsql>, String> {
+    let layout = outside.iter().filter_map(|o| source_format(o)).last().unwrap_or(layout);
+    let sets = leading_sets_of_text(text, layout, encoding).map_err(|why| format!("not supported: the directives at the start of the source: {why}"))?;
     chosen(outside, &sets)
 }
 

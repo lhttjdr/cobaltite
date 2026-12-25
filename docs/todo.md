@@ -247,9 +247,6 @@ Programs with `PREPROCESS(cobsql)` of Micro Focus run as Pro\*COBOL, except what
 checked ([compatibility.md](dialects/compatibility/README.md#cobsql-of-micro-focus)); to be done, each with a test that names its
 page:
 
-- The LSP and the desktop application choose Pro\*COBOL from the file as it is saved (`Project::settings_for` reads
-  it), not from the text in the editor: a `$SET P(cobsql)` added or removed and not saved yet changes nothing until
-  it is saved. Give `settings_for` the text of the editor where there is one. Test `cobsql_of_unsaved_text`.
 - CSTOP (kzt1742952534548), refused now: allow it once a test shows that every path rolls back at an abnormal end
   (Rust with ODPI-C, Java with JDBC, the description), or do it as an explicit rollback. Oracle rolls back the
   transaction of a failed program (Pro\*COBOL 26ai, 3.5).
