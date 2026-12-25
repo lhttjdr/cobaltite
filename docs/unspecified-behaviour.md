@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 331 points are registered (`URR` 20, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 49, `UCI` 43, `UDI` 49, `UDT` 7, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 332 points are registered (`URR` 20, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 50, `UCI` 43, `UDI` 49, `UDT` 7, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -478,6 +478,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ074` | `unspecified.sql.openesql-describe-type-open` | unknown | MF | refuse, unguaranteed |
 | `USQ075` | `unspecified.sql.openesql-describe-datetime-default` | unknown | MF | refuse, unguaranteed |
 | `USQ076` | `unspecified.sql.parse-error-offset` | unknown | SQL | refuse, unguaranteed |
+| `USQ077` | `unspecified.sql.closed-cursor-statement` | unknown | SQL | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -817,6 +818,21 @@ The points in the registry now, with the levels that can accept them. A test kee
 - With the database as with the answers: nothing is sent.
 - Java does the same, and tells the warning when the run ends.
 - Tests: `statements_after_release_3_11_3_12` (crates/cobaltite-interp/tests/sql/cases.rs, interpreter and Java: default, `measured`, `unguaranteed`, NLS_LANG in JAPANESE, the statements which still run, AT, AT of LOB statements, FETCH and CLOSE of a cursor at another database, runtime contexts), `statement_after_release_3_1_3_11_3_12` (crates/cobaltite-rules/tests/unspecified_sql.rs), `a_statement_after_release_usq067` (apps/cobaltite-cli/tests/oracle.rs: the database, both levels, Java with JDBC).
+- The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
+
+`USQ077` (ledger T0552): FETCH of a cursor of Pro\*COBOL which is not open, and CLOSE of one which was never opened. "You cannot fetch from a closed cursor" (Pro\*COBOL Programmer's Guide 10.2, 5-11; E-10), but no page says what such a FETCH gives. It is refused by default, before anything goes to the answers or the database, whatever closed the cursor.
+
+- Which statements: a FETCH of a cursor never opened, whose OPEN failed, closed by CLOSE, or ended by COMMIT or ROLLBACK as the precompiler options have it (3-11, 3-12, 14-11; CWH_SQL99, 11.2 What's New xxvii); a CLOSE of a cursor never opened or whose OPEN failed.
+- Settled, not the point: a CLOSE of a cursor which CLOSE, COMMIT or ROLLBACK closed ends with 0 with MODE=ORACLE or ANSI13 and with SQL-02114, SQLSTATE 24000, with MODE=ANSI or ANSI14. SQL-02114 is of "a cursor that was already CLOSEd with MODE={ANSI|ANSI14}", and "A CLOSEd cursor can be re-CLOSEd only when MODE={ORACLE|ANSI13}" (Oracle Database Error Messages 19 154-2, 21 158-2; G 14-22; Table 8-4 on 8-24; Precompilers 1.8, Table 6-4: "no error" with MODE=ORACLE).
+- Not the point either: a cursor freed by RELEASE (refused at every level, T0538); a FETCH of a cursor FOR UPDATE or of CURRENT OF which COMMIT or ROLLBACK ended, whose "Fetch out of Sequence error" the database gives (3-16); a cursor which REQUEST BEGIN or END may have ended. These take an answer, or go to the database.
+- With MODE=ANSI or ANSI14 a CLOSE of a cursor never opened is refused at every level: no page calls such a cursor closed, so both SQL-02114 and 0 would be guesses.
+- `measured`: SQLLIB, which answers these statements, cannot be measured on Oracle Database Free, so it is refused.
+- `unguaranteed`: the value `ora-01001`, with the warning of the point. It does what Cobaltite did before:
+  - With the database a FETCH ends with SQLCODE -1001, SQLSTATE 24000 (Table 8-4 on 8-24) and "ORA-01001: invalid cursor" (Oracle Database Error Messages 19 72-13, 21 72-14), which Cobaltite gives without asking the database. That text is of NLS_LANG in AMERICAN; with another language the FETCH is refused at every level.
+  - With the database a CLOSE ends with 0.
+  - With the answers the answer of the description is taken; without one the statement still needs it.
+- Java does the same, and tells the warning when the run ends.
+- Tests: `statements_on_a_closed_cursor_usq077_5_11_e_10` (crates/cobaltite-interp/tests/sql/cases.rs, interpreter and Java: each cause at the default and `measured`, a failed OPEN, COMMIT and ROLLBACK with CLOSE_ON_COMMIT=YES, FOR UPDATE, CLOSE again with MODE=ORACLE, ANSI13, ANSI and ANSI14, RELEASE, `unguaranteed`), `closed_cursor_statement_5_11_e_10` (crates/cobaltite-rules/tests/unspecified_sql.rs), `statements_on_a_closed_cursor_usq077` (apps/cobaltite-cli/tests/oracle.rs, `run` and Java with the database: default, `unguaranteed`, NLS_LANG in JAPANESE).
 - The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
 
 `USQ071`: GET DESCRIPTOR ... DATA of an ANSI item without DATA whose TYPE is VARRAW, RAW, LONG RAW or LONG VARRAW (15, 23, 24, 95, or their negatives with TYPE_CODE=ANSI) into another kind of host variable, or of an item of another TYPE into a host variable of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW. The FETCH keeps the value of such an item by its TYPE, which is to be "the external type of your host variable" (Pro\*COBOL Programmer's Guide 10.2, 10-12); no page says what GET gives when the two differ (Table 4-9 on 4-31 converts columns, not items). It is refused before anything is got.

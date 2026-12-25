@@ -2,7 +2,7 @@
 
 彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
 
-- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 331 个点（`URR` 20、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 49、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
+- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 332 个点（`URR` 20、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 50、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
 - 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
@@ -478,6 +478,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ074` | `unspecified.sql.openesql-describe-type-open` | unknown | MF | refuse, unguaranteed |
 | `USQ075` | `unspecified.sql.openesql-describe-datetime-default` | unknown | MF | refuse, unguaranteed |
 | `USQ076` | `unspecified.sql.parse-error-offset` | unknown | SQL | refuse, unguaranteed |
+| `USQ077` | `unspecified.sql.closed-cursor-statement` | unknown | SQL | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -816,6 +817,21 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 有数据库时和用应答时相同：什么也不发送。
 - Java 做法相同，并在运行结束时给出警告。
 - 测试：`statements_after_release_3_11_3_12`（crates/cobaltite-interp/tests/sql/cases.rs，解释器和 Java：默认、`measured`、`unguaranteed`、NLS_LANG 为 JAPANESE、仍然执行的语句、AT、LOB 语句的 AT、其他数据库上游标的 FETCH 和 CLOSE、运行时上下文），`statement_after_release_3_1_3_11_3_12`（crates/cobaltite-rules/tests/unspecified_sql.rs），`a_statement_after_release_usq067`（apps/cobaltite-cli/tests/oracle.rs：数据库、两种级别、JDBC 的 Java）。
+- 检索记录见 [evidence.md](evidence/sql.md#procobol手册未规定的-exec-sql-各点t03622026-12-24)。
+
+`USQ077`（ledger T0552）：Pro\*COBOL 中未打开的游标的 FETCH，以及从未打开的游标的 CLOSE。"You cannot fetch from a closed cursor"（Pro\*COBOL Programmer's Guide 10.2，5-11；E-10），但没有页面说明这样的 FETCH 得到什么。无论游标因何关闭，默认都拒绝，在交给应答或数据库之前。
+
+- 涉及的语句：从未打开、OPEN 失败、被 CLOSE 关闭，或按预编译器选项被 COMMIT 或 ROLLBACK 结束的游标的 FETCH（3-11、3-12、14-11；CWH_SQL99，11.2 What's New xxvii）；从未打开或 OPEN 失败的游标的 CLOSE。
+- 有定论、不属于该点：被 CLOSE、COMMIT 或 ROLLBACK 关闭的游标的 CLOSE，MODE=ORACLE 或 ANSI13 时以 0 结束，MODE=ANSI 或 ANSI14 时以 SQL-02114、SQLSTATE 24000 结束。SQL-02114 针对 "a cursor that was already CLOSEd with MODE={ANSI|ANSI14}"，且 "A CLOSEd cursor can be re-CLOSEd only when MODE={ORACLE|ANSI13}"（Oracle Database Error Messages 19 154-2，21 158-2；G 14-22；Table 8-4，8-24；Precompilers 1.8，Table 6-4：MODE=ORACLE 时 "no error"）。
+- 同样不属于该点：被 RELEASE 释放的游标（所有级别都拒绝，T0538）；被 COMMIT 或 ROLLBACK 结束的 FOR UPDATE 或用于 CURRENT OF 的游标的 FETCH，其 "Fetch out of Sequence error" 由数据库给出（3-16）；可能被 REQUEST BEGIN 或 END 结束的游标。它们取应答，或交给数据库。
+- MODE=ANSI 或 ANSI14 下，从未打开的游标的 CLOSE 在所有级别都拒绝：没有页面称这样的游标为已关闭，所以 SQL-02114 和 0 都是猜测。
+- `measured`：回答这些语句的 SQLLIB 无法在 Oracle Database Free 上实测，所以拒绝。
+- `unguaranteed`：值 `ora-01001`，并给出该点的警告。它做 Cobaltite 以前做的事：
+  - 有数据库时 FETCH 以 SQLCODE -1001、SQLSTATE 24000（Table 8-4，8-24）和 "ORA-01001: invalid cursor"（Oracle Database Error Messages 19 72-13，21 72-14）结束，由 Cobaltite 给出，不询问数据库。文本是 NLS_LANG 为 AMERICAN 时的；其他语言时该 FETCH 在所有级别都拒绝。
+  - 有数据库时 CLOSE 以 0 结束。
+  - 用应答时采用描述中的应答；没有应答时语句仍然需要它。
+- Java 做法相同，并在运行结束时给出警告。
+- 测试：`statements_on_a_closed_cursor_usq077_5_11_e_10`（crates/cobaltite-interp/tests/sql/cases.rs，解释器和 Java：每种原因在默认和 `measured` 下、OPEN 失败、CLOSE_ON_COMMIT=YES 时的 COMMIT 和 ROLLBACK、FOR UPDATE、MODE=ORACLE、ANSI13、ANSI 和 ANSI14 下再次 CLOSE、RELEASE、`unguaranteed`），`closed_cursor_statement_5_11_e_10`（crates/cobaltite-rules/tests/unspecified_sql.rs），`statements_on_a_closed_cursor_usq077`（apps/cobaltite-cli/tests/oracle.rs，`run` 和 Java 使用数据库：默认、`unguaranteed`、NLS_LANG 为 JAPANESE）。
 - 检索记录见 [evidence.md](evidence/sql.md#procobol手册未规定的-exec-sql-各点t03622026-12-24)。
 
 `USQ071`：没有 DATA 的 ANSI 项，其 TYPE 为 VARRAW、RAW、LONG RAW 或 LONG VARRAW（15、23、24、95，TYPE_CODE=ANSI 时为其负值），由 GET DESCRIPTOR ... DATA 放入其他种类的宿主变量；或其他 TYPE 的项放入 `EXEC SQL VAR ... IS RAW`、`VARRAW`、`LONG RAW` 或 `LONG VARRAW` 的宿主变量。FETCH 按 TYPE 保留这种项的值，而 TYPE 应当是“宿主变量的外部类型”（Pro\*COBOL Programmer's Guide 10.2，10-12）；没有哪一页说明两者不同时 GET 给出什么（第 4-31 页表 4-9 转换的是列，不是项）。在取得任何值之前拒绝。

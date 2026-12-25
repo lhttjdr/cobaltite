@@ -190,6 +190,9 @@ pub struct Session<P = ()> {
     freed: std::collections::HashSet<(usize, String)>,
     /// The cursors which are open, in the same way.
     open: HashMap<(usize, String), Open>,
+    /// Pro*COBOL: the cursors which CLOSE closed and which were not opened again, with the database of AT of each (`None`
+    /// for the default one), whose CLOSE again is settled (`Executing::not_closed`). RELEASE of that database forgets them.
+    closed: HashMap<(usize, String), Option<String>>,
     /// The descriptors of ANSI dynamic SQL of Pro*COBOL, by their scope (`None` for GLOBAL)
     /// and their name.
     descriptors: HashMap<(Option<usize>, String), AnsiArea<P>>,
@@ -267,12 +270,13 @@ struct Contexted<P> {
     prepared_at: HashMap<(usize, String), Option<String>>,
     freed: std::collections::HashSet<(usize, String)>,
     open: HashMap<(usize, String), Open>,
+    closed: HashMap<(usize, String), Option<String>>,
     descriptors: HashMap<(Option<usize>, String), AnsiArea<P>>,
 }
 
 impl<P> Default for Contexted<P> {
     fn default() -> Contexted<P> {
-        Contexted { prepared: HashMap::new(), prepared_at: HashMap::new(), freed: Default::default(), open: HashMap::new(), descriptors: HashMap::new() }
+        Contexted { prepared: HashMap::new(), prepared_at: HashMap::new(), freed: Default::default(), open: HashMap::new(), closed: HashMap::new(), descriptors: HashMap::new() }
     }
 }
 
@@ -283,6 +287,7 @@ impl<P> Default for Session<P> {
             prepared_at: HashMap::new(),
             freed: Default::default(),
             open: HashMap::new(),
+            closed: HashMap::new(),
             descriptors: HashMap::new(),
             outcome: None,
             unknown: None,
@@ -402,6 +407,7 @@ impl<P> Session<P> {
         std::mem::swap(&mut self.prepared_at, &mut other.prepared_at);
         std::mem::swap(&mut self.freed, &mut other.freed);
         std::mem::swap(&mut self.open, &mut other.open);
+        std::mem::swap(&mut self.closed, &mut other.closed);
         std::mem::swap(&mut self.descriptors, &mut other.descriptors);
     }
 
@@ -1440,6 +1446,23 @@ const CHARSET_PAGES: &str = "Pro*COBOL Programmer's Guide 12.2, 4-33, 4-34";
 /// for a statement after RELEASE (USQ067, `Executing::logged_off`).
 const NOT_LOGGED_ON: &str = "ORA-01012: not logged on";
 
+/// The text of ORA-01001 in Oracle Database Error Messages 19 (72-13) and 21 (72-14), which `unguaranteed` gives for a
+/// FETCH of a closed cursor with the database (USQ077, `Executing::not_closed`).
+const INVALID_CURSOR: &str = "ORA-01001: invalid cursor";
+
+/// The text of SQL-02114 in Oracle Database Error Messages 19 (154-2) and 21 (158-2), of a CLOSE of a closed cursor with
+/// MODE=ANSI or ANSI14 (`Executing::not_closed`).
+const CLOSED_AGAIN: &str = "SQL-02114: Invalid SQL Cursor usage: trying to CLOSE a CLOSEd cursor";
+
+/// Whether `by`, which ended a cursor of Pro*COBOL (`Open::ended_by`), closed it as the options of the precompiler have
+/// it: COMMIT, ROLLBACK and a data definition statement, which commits (Pro*COBOL Programmer's Guide 10.2, 3-11, 3-12,
+/// 14-11). REQUEST BEGIN may replace the connection and REQUEST END rolls back only a transaction which is not
+/// committed (26, 5.10), SYNCPOINT is of CICS, and the commit of autocommit mode of OpenESQL: after them a cursor only may
+/// be closed, and RELEASE frees it (`Executing::not_freed`).
+fn closed_by_options(by: &str) -> bool {
+    !(by.starts_with("REQUEST ") || by.starts_with("SYNCPOINT") || by == "the commit of autocommit mode" || by == RELEASED)
+}
+
 /// How [`Open::ended_by`] tells a cursor which COMMIT or ROLLBACK ... RELEASE freed (`Executing::frees`).
 const RELEASED: &str = "RELEASE";
 
@@ -2281,6 +2304,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         }
         self.not_freed(s)?;
+        if let Some(result) = self.not_closed(s)? {
+            return self.ended_here(s, result);
+        }
         // The values of a descriptor of ANSI dynamic SQL, for the bind variables of the statement.
         let for_rows = match s.rows.as_ref().and_then(|r| r.wanted.as_ref()) {
             Some(n) => Some(self.sql_number(n)?),
@@ -2635,6 +2661,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         for open in self.session.open.values_mut().filter(|o| o.database == *database) {
             open.ended_by = Some(RELEASED);
         }
+        // A cursor which CLOSE closed is no more known to the session either: its CLOSE after CONNECT is that of a cursor
+        // which was not opened (`Executing::not_closed`).
+        self.session.closed.retain(|_, at| at != database);
         let freed: Vec<(usize, String)> = self.session.open.iter().filter(|(_, o)| o.ended_by == Some(RELEASED)).map(|(k, _)| k.clone()).collect();
         for key in freed {
             self.session.current_rows.remove(&key);
@@ -2643,9 +2672,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         self.session.freed.extend(prepared);
     }
 
-    /// Pro*COBOL: refuses a statement of a cursor, a cursor variable or a prepared statement which RELEASE freed
-    /// (`Executing::frees`) and which was not opened or prepared again: FETCH and CLOSE of such
-    /// a cursor, FETCH of such a cursor variable, EXECUTE and DESCRIBE of such a statement and OPEN of a cursor for it.
+    /// Pro*COBOL: refuses a statement of a cursor or a prepared statement which RELEASE freed (`Executing::frees`) and
+    /// which was not opened or prepared again: FETCH and CLOSE of such a cursor, EXECUTE and DESCRIBE of such a
+    /// statement and OPEN of a cursor for it. A cursor variable is not marked by RELEASE: COMMIT and ROLLBACK already
+    /// leave it to an answer of the description (`Session::closes_cursors`).
     /// The guide says that RELEASE frees them (3-11, 3-12) and that the statement is prepared again (9-10), but no
     /// page says what such a statement gives then, so it is refused before anything is sent, with or without an
     /// answer, at every level of behaviour no manual settles.
@@ -2671,6 +2701,80 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 short(&s.text)
             )),
             None => Ok(()),
+        }
+    }
+
+    /// Pro*COBOL: FETCH or CLOSE of a cursor which is not open in the runtime context.
+    ///
+    /// A CLOSE of a cursor which is closed already, by CLOSE or by COMMIT or ROLLBACK as the options of the precompiler
+    /// have it (`Session::closes_cursors`; 3-11, 3-12, 14-11), is settled, and executes nothing:
+    /// - with MODE=ANSI or ANSI14 it is SQL-02114 "Invalid SQL Cursor usage: trying to CLOSE a CLOSEd cursor" (Oracle
+    ///   Database Error Messages 19, 154-2; 21, 158-2: "An attempt was made to CLOSE a cursor that was already CLOSEd
+    ///   with MODE={ANSI|ANSI14}"; Pro*COBOL Programmer's Guide 10.2, 14-22), SQLSTATE 24000 (Table 8-4 on 8-24);
+    /// - with MODE=ORACLE or ANSI13 it ends with 0: "A CLOSEd cursor can be re-CLOSEd only when MODE={ORACLE|ANSI13}"
+    ///   (the same pages), and "close an already CLOSEd cursor" is "no error" with MODE=ORACLE (Programmer's Guide to the
+    ///   Oracle Precompilers 1.8, Table 6-4).
+    ///
+    /// The rest is the point USQ077, refused before anything goes to the answers or the database: a FETCH of a cursor
+    /// which is not open, and a CLOSE of one which was never opened or whose OPEN failed, which no page calls closed.
+    /// "You cannot fetch from a closed cursor" (Pro*COBOL Programmer's Guide 10.2, 5-11; "Rows cannot be fetched from a
+    /// closed cursor", E-10), but no page says what such a FETCH gives, and SQLLIB cannot be measured on Oracle Database
+    /// Free. With `unguaranteed` the statement goes on as before: with the database a FETCH ends with ORA-01001
+    /// "invalid cursor" (Oracle Database Error Messages 19, 72-13; 21, 72-14), which Cobaltite gives without asking the
+    /// database (`from_database`), and a CLOSE with 0; with the answers it takes the answer of the description. A CLOSE
+    /// of a cursor never opened with MODE=ANSI or ANSI14 is refused at every level: SQL-02114 or 0 would both be guesses.
+    ///
+    /// Not the point: a cursor which RELEASE freed (`Executing::not_freed`), and a FETCH of a cursor FOR UPDATE (or of
+    /// CURRENT OF) which COMMIT or ROLLBACK closed, whose "Fetch out of Sequence error" the database gives (3-16), and a
+    /// cursor which REQUEST BEGIN or END may have closed (`closed_by_options`), for which the answers still decide.
+    fn not_closed(&mut self, s: &Sql<M::Place>) -> Done<Option<Result2>> {
+        let Some(o) = s.oracle else { return Ok(None) };
+        let is_fetch = matches!(s.action, SqlAction::Fetch { .. });
+        if !is_fetch && !matches!(s.action, SqlAction::Close { .. }) {
+            return Ok(None);
+        }
+        let key = self.cursor_key();
+        let ended = match self.session.open.get(&key) {
+            Some(Open { ended_by: None, .. }) => return Ok(None),
+            Some(Open { ended_by: Some(RELEASED), .. }) => return Ok(None),
+            Some(Open { for_update: true, .. }) if is_fetch => return Ok(None),
+            // REQUEST BEGIN and END, SYNCPOINT and the commit of autocommit mode only may have closed it: the answers say
+            // whether (`Session::closes_cursors`).
+            Some(Open { ended_by: Some(by), .. }) if !closed_by_options(by) => return Ok(None),
+            Some(Open { ended_by: Some(by), .. }) => Some(format!("{by} closed the cursor {} as the options of the precompiler have it (3-11, 3-12, 14-11)", key.1)),
+            None if self.session.closed.contains_key(&key) => Some(format!("CLOSE closed the cursor {}", key.1)),
+            None => None,
+        };
+        let strict = matches!(o.mode, Mode::Ansi | Mode::Ansi14);
+        if !is_fetch && ended.is_some() {
+            if !strict {
+                return Ok(Some(Result2::default()));
+            }
+            let ending = Ending { code: -2114, state: Some("24000".into()), message: Some(CLOSED_AGAIN.into()), ..Ending::default() };
+            self.session.last_message = Some(CLOSED_AGAIN.into());
+            self.session.last_message_chars = None;
+            return Ok(Some(Result2 { ending, ..Result2::default() }));
+        }
+        let why = ended.unwrap_or_else(|| format!("the cursor {} is not open: it was not opened, or its OPEN failed", key.1));
+        let place = format!(
+            "not supported: {}, as {why}: a program cannot fetch from a closed cursor (Pro*COBOL Programmer's Guide 10.2, 5-11, E-10), and no page says what such a statement gives",
+            short(&s.text)
+        );
+        if !is_fetch && strict {
+            return wrong(format!("{place}; with MODE=ANSI and ANSI14 a CLOSE of a closed cursor is SQL-02114 (Database Error Messages 19, 154-2), but whether one never opened is closed no page says"));
+        }
+        match self.decide("USQ077") {
+            Ok(Decision::Accept { value, notice }) if value == "ora-01001" => {
+                if is_fetch && self.to_the_database(s, None) {
+                    let language = database::session_nls(self.description).or_else(wrong)?.map(|n| n.language);
+                    if let Some(language) = language.filter(|l| l != "AMERICAN") {
+                        return wrong(format!("{place} (USQ077: the text of ORA-01001 is that of the Error Messages manual, \"{INVALID_CURSOR}\"; its text in {language}, which NLS_LANG asks for, is not known)"));
+                    }
+                }
+                cobaltite_rules::unspecified::note(&notice);
+                Ok(None)
+            }
+            decision => wrong(refused_at(decision, place)),
         }
     }
 
@@ -2983,6 +3087,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let database = self.at.as_ref().map(|(_, name)| name.clone());
                 let result_sets = a.result_sets.iter().cloned().collect();
                 let open = Open { text, rows: rows.clone(), at: vec![At::row(0)], size: 1, fetched: 0, holds: c.holds, for_update, ended_by: None, database, result_sets, nationals: None };
+                self.session.closed.remove(&key);
                 self.session.open.insert(key, open);
                 only(&a.ending)
             }
@@ -3198,11 +3303,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             SqlAction::Close { .. } => {
                 let key = self.cursor_key();
                 let open = self.session.open.remove(&key);
-                match (answer, open) {
+                let database = open.as_ref().map(|o| o.database.clone());
+                let result = match (answer, open) {
                     (Ok(a), _) => only(&a.ending),
                     (_, Some(Open { ended_by: None, .. })) => Ok(Result2::default()),
                     (Err(e), _) => if description.other_sql.is_some() { Ok(for_others()) } else { Err(e) },
+                };
+                // Pro*COBOL: a cursor which CLOSE closed, whose CLOSE again is settled (`Executing::not_closed`).
+                if let (Some(database), Ok(r), Some(_)) = (database, &result, s.oracle) {
+                    if r.ending.code >= 0 {
+                        self.session.closed.insert(key, database);
+                    }
                 }
+                result
             }
             // It can set something, which has to be told. With INTO it receives the value which the
             // function returns as well (G E-9, 6-16).

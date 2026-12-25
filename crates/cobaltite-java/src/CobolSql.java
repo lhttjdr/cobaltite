@@ -2604,6 +2604,8 @@ final class CobolSql {
         HashMap<Key, String> preparedAt = new HashMap<>();
         HashSet<Key> freed = new HashSet<>();
         HashMap<Key, Open> open = new HashMap<>();
+        /** `Session::closed`: the cursors which CLOSE closed and which were not opened again, with the database of AT of each (null for the default one). */
+        HashMap<Key, String> closed = new HashMap<>();
         /** The descriptors of ANSI dynamic SQL of Pro*COBOL, by their scope (null for GLOBAL) and name. */
         HashMap<AnsiKey, AnsiArea> descriptors = new HashMap<>();
         Outcome outcome;
@@ -2682,6 +2684,9 @@ final class CobolSql {
             HashMap<Key, Open> o = open;
             open = other.open;
             other.open = o;
+            HashMap<Key, String> cl = closed;
+            closed = other.closed;
+            other.closed = cl;
             HashMap<AnsiKey, AnsiArea> d = descriptors;
             descriptors = other.descriptors;
             other.descriptors = d;
@@ -2727,6 +2732,7 @@ final class CobolSql {
         HashMap<Key, String> preparedAt = new HashMap<>();
         HashSet<Key> freed = new HashSet<>();
         HashMap<Key, Open> open = new HashMap<>();
+        HashMap<Key, String> closed = new HashMap<>();
         HashMap<AnsiKey, AnsiArea> descriptors = new HashMap<>();
     }
 
@@ -5492,6 +5498,11 @@ final class CobolSql {
                 }
             }
             notFreed(s);
+            Result2 closedHere = notClosed(s);
+            if (closedHere != null) {
+                endedHere(s, closedHere);
+                return;
+            }
             Long forRows = s.rows != null && s.rows.wanted != null ? sqlNumber(s.rows.wanted) : null;
             List<String> inputs = binds(other == null ? "" : other).first;
             boolean isDynamic = s.action.is("ExecutePrepared") || s.action.is("Open") && cursor().query.prepared != null;
@@ -5816,6 +5827,8 @@ final class CobolSql {
          * statements prepared at it as freed, until OPEN or PREPARE again ({@code notFreed}).
          */
         void frees(String database) {
+            // A cursor which CLOSE closed is no more known to the session either (`notClosed`).
+            session.closed.values().removeIf(at -> java.util.Objects.equals(at, database));
             for (Map.Entry<Key, Open> e : session.open.entrySet()) {
                 if (java.util.Objects.equals(e.getValue().database, database)) {
                     e.getValue().endedBy = RELEASED;
@@ -5849,6 +5862,77 @@ final class CobolSql {
                 throw wrong("not supported: " + shortly(s.text) + ", as " + what
                         + " before COMMIT or ROLLBACK ... RELEASE, which frees the cursors and the prepared statements of the database (Pro*COBOL Programmer's Guide 10.2, 3-11; a statement must be prepared again after the program logs on again, 9-10), but no page says what a statement of them gives then");
             }
+        }
+
+        /** `INVALID_CURSOR` of sql.rs: the text of ORA-01001 in Oracle Database Error Messages 19 (72-13) and 21 (72-14). */
+        private static final String INVALID_CURSOR = "ORA-01001: invalid cursor";
+
+        /** `CLOSED_AGAIN` of sql.rs: the text of SQL-02114 in Oracle Database Error Messages 19 (154-2) and 21 (158-2). */
+        private static final String CLOSED_AGAIN = "SQL-02114: Invalid SQL Cursor usage: trying to CLOSE a CLOSEd cursor";
+
+        /**
+         * `closed_by_options` of sql.rs: whether {@code by} closed a cursor as the options of the precompiler have it (COMMIT, ROLLBACK, a
+         * data definition statement; 3-11, 3-12, 14-11), not REQUEST BEGIN or END, SYNCPOINT, the commit of autocommit mode or RELEASE.
+         */
+        private static boolean closedByOptions(String by) {
+            return !(by.startsWith("REQUEST ") || by.startsWith("SYNCPOINT") || by.equals("the commit of autocommit mode") || by.equals(RELEASED));
+        }
+
+        /**
+         * `Executing::not_closed`: Pro*COBOL, FETCH or CLOSE of a cursor which is not open in the runtime context. A CLOSE of one which
+         * CLOSE, COMMIT or ROLLBACK closed is settled and executes nothing: SQL-02114 with MODE=ANSI or ANSI14, 0 with MODE=ORACLE or
+         * ANSI13 (Oracle Database Error Messages 19, 154-2; Pro*COBOL Programmer's Guide 10.2, 14-22; Precompilers 1.8, Table 6-4).
+         * A FETCH of a cursor which is not open, and a CLOSE of one never opened, are the point USQ077, refused before anything goes
+         * to the answers or the database (5-11, E-10); with unguaranteed they go on as before. A CLOSE of a cursor never opened with
+         * MODE=ANSI or ANSI14 is refused at every level. Not the point: a cursor which RELEASE freed ({@code notFreed}) and a FETCH
+         * of a cursor FOR UPDATE which COMMIT or ROLLBACK closed, which the database answers (3-16). Null when the statement goes on.
+         */
+        Result2 notClosed(Sql s) {
+            boolean isFetch = s.action.is("Fetch");
+            if (s.oracle == null || !isFetch && !s.action.is("Close")) {
+                return null;
+            }
+            Key key = cursorKey();
+            Open o = session.open.get(key);
+            String ended;
+            if (o == null) {
+                ended = session.closed.containsKey(key) ? "CLOSE closed the cursor " + key.name() : null;
+            } else if (o.endedBy == null || !closedByOptions(o.endedBy) || o.forUpdate && isFetch) {
+                return null;
+            } else {
+                ended = o.endedBy + " closed the cursor " + key.name() + " as the options of the precompiler have it (3-11, 3-12, 14-11)";
+            }
+            boolean strict = s.oracle.mode.equals("Ansi") || s.oracle.mode.equals("Ansi14");
+            if (!isFetch && ended != null) {
+                if (!strict) {
+                    return new Result2();
+                }
+                Result2 r = new Result2();
+                r.ending.code = -2114;
+                r.ending.state = "24000";
+                r.ending.message = CLOSED_AGAIN;
+                session.lastMessage = CLOSED_AGAIN;
+                return r;
+            }
+            String why = ended != null ? ended : "the cursor " + key.name() + " is not open: it was not opened, or its OPEN failed";
+            String place = "not supported: " + shortly(s.text) + ", as " + why
+                    + ": a program cannot fetch from a closed cursor (Pro*COBOL Programmer's Guide 10.2, 5-11, E-10), and no page says what such a statement gives";
+            if (!isFetch && strict) {
+                throw wrong(place + "; with MODE=ANSI and ANSI14 a CLOSE of a closed cursor is SQL-02114 (Database Error Messages 19, 154-2), but whether one never opened is closed no page says");
+            }
+            Unspecified.Decision d = decide("USQ077");
+            if (d == null || !d.accepted || !d.value.equals("ora-01001")) {
+                throw wrong(refusedAtDecided("USQ077", d, place));
+            }
+            if (isFetch && toTheDatabase(s, null)) {
+                CobolDatabase.SessionNls nls = CobolDatabase.sessionNls(description);
+                if (nls != null && !nls.language().equals("AMERICAN")) {
+                    throw wrong(place + " (USQ077: the text of ORA-01001 is that of the Error Messages manual, \"" + INVALID_CURSOR + "\"; its text in " + nls.language()
+                            + ", which NLS_LANG asks for, is not known)");
+                }
+            }
+            noted(d);
+            return null;
         }
 
         /** `Executing::freed_statement` */
@@ -6439,6 +6523,7 @@ final class CobolSql {
                     open.endedBy = null;
                     open.database = database;
                     open.resultSets = new ArrayDeque<>(a.resultSets);
+                    session.closed.remove(key);
                     session.open.put(key, open);
                     return only(a.ending);
                 }
@@ -6673,17 +6758,23 @@ final class CobolSql {
                     return r;
                 }
                 case "Close": {
-                    Open open = session.open.remove(cursorKey());
+                    Key closeKey = cursorKey();
+                    Open open = session.open.remove(closeKey);
+                    Result2 closing;
                     if (answer != null) {
-                        return only(answer.ending);
+                        closing = only(answer.ending);
+                    } else if (open != null && open.endedBy == null) {
+                        closing = new Result2();
+                    } else if (description.otherSql != null) {
+                        closing = forOthers();
+                    } else {
+                        throw error;
                     }
-                    if (open != null && open.endedBy == null) {
-                        return new Result2();
+                    // Pro*COBOL: a cursor which CLOSE closed, whose CLOSE again is settled (`notClosed`).
+                    if (open != null && s.oracle != null && closing.ending.code >= 0) {
+                        session.closed.put(closeKey, open.database);
                     }
-                    if (description.otherSql != null) {
-                        return forOthers();
-                    }
-                    throw error;
+                    return closing;
                 }
                 default:
                     break;
@@ -7690,12 +7781,14 @@ final class CobolSql {
                         Long position = null;
                         List<List<CobolDescription.Cell>> rows;
                         if (!isOpen && !endedForUpdate) {
+                            // The point USQ077, which only unguaranteed lets come here ({@code notClosed}): its ORA-01001 is
+                            // Cobaltite's, not the database's, which is not asked.
                             try {
                                 db.close(cursor);
                             } catch (CobolDatabase.Failed f) {
                                 // As `let _ = db.close(&cursor)`.
                             }
-                            throw CobolDatabase.Failed.database(1001, "ORA-01001: invalid cursor");
+                            throw CobolDatabase.Failed.database(1001, INVALID_CURSOR);
                         } else if (to != null) {
                             CobolDatabase.Scrolled got = db.scroll(cursor, to, lobInto);
                             rows = new ArrayList<>();

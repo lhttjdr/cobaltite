@@ -339,7 +339,11 @@ fn cwh_sql99_rollback_closes_held_cursor() {
         let (out, result, _) = outcome_with(&toml, &source(&with(end)), options(given, release));
         (out, result)
     };
-    let closed = Err("whether the cursor C1 is still open after ROLLBACK depends on the database: the description of the input needs an answer for FETCH C1 INTO :NAME".to_string());
+    // A cursor which ROLLBACK closed: its FETCH is the point USQ077 (`statements_on_a_closed_cursor_usq077_5_11_e_10`).
+    let closed = Err(format!(
+        "not supported: FETCH C1 INTO :NAME, as ROLLBACK closed the cursor C1 as the options of the precompiler have it (3-11, 3-12, 14-11): a program cannot fetch from a closed cursor (Pro*COBOL Programmer's Guide 10.2, 5-11, E-10), and no page says what such a statement gives{}",
+        unspecified_text("USQ077", None)
+    ));
     assert_eq!(run(&[], 2600, "ROLLBACK").1, closed);
     assert_eq!(run(&[], 1102, "ROLLBACK WORK").1, closed);
     assert_eq!(run(&["CWH_SQL99=YES"], 2600, "ROLLBACK").1, closed);
@@ -2405,7 +2409,11 @@ fn precompiler_options() {
     // COMMIT closes all cursors (CLOSE_ON_COMMIT=YES, 14-11).
     let open = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT ...", "rows = [['A'], ['B']]"));
     let commit = "SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}. SQL{OPEN C1}. SQL{COMMIT}. SQL{FETCH C1 INTO :NAME}. DISPLAY NAME.";
-    assert_eq!(run(&ansi, &open, &declared, commit).1, Err("whether the cursor C1 is still open after COMMIT depends on the database: the description of the input needs an answer for FETCH C1 INTO :NAME".into()));
+    let closed = format!(
+        "not supported: FETCH C1 INTO :NAME, as COMMIT closed the cursor C1 as the options of the precompiler have it (3-11, 3-12, 14-11): a program cannot fetch from a closed cursor (Pro*COBOL Programmer's Guide 10.2, 5-11, E-10), and no page says what such a statement gives{}",
+        unspecified_text("USQ077", None)
+    );
+    assert_eq!(run(&ansi, &open, &declared, commit).1, Err(closed));
     assert_eq!(run(&["MODE=ANSI", "CLOSE_ON_COMMIT=NO"], &open, &declared, commit), ok("A    \n"));
     // An open cursor must be closed before it is opened again, and what happens if not is not told (5-11).
     let twice = "SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}. SQL{OPEN C1}. SQL{OPEN C1}. DISPLAY SQLCODE SQLSTATE.";
@@ -4846,7 +4854,9 @@ fn handles_of_pro_cobol() {
         SQL{{CONTEXT USE DEFAULT}}. SQL{{FETCH C1 INTO :NAME}}."
     );
     let (out, result) = run(&[], &toml, &both);
-    assert_eq!((out.as_str(), result.unwrap_err()), ("A    \n", "the cursor C1 is not open, and the description of the input has no answer for FETCH C1 INTO :NAME".to_string()));
+    // In the default context C1 was not opened: the point USQ077 (`statements_on_a_closed_cursor_usq077_5_11_e_10`).
+    let not_open = "not supported: FETCH C1 INTO :NAME, as the cursor C1 is not open: it was not opened, or its OPEN failed: a program cannot fetch from a closed cursor (Pro*COBOL Programmer's Guide 10.2, 5-11, E-10), and no page says what such a statement gives";
+    assert_eq!((out.as_str(), result.unwrap_err()), ("A    \n", format!("{not_open}{}", unspecified_text("USQ077", None))));
     // A context which is not allocated, or no more.
     let freed = "SQL{CONTEXT ALLOCATE :CTX1}. SQL{CONTEXT FREE :CTX1}. SQL{CONTEXT USE :CTX1}. SQL{DELETE FROM T}.";
     assert!(run(&[], "other-sql = { sqlcode = 0 }", freed).1.unwrap_err().contains("the runtime context in :CTX1 of CONTEXT USE is not allocated"));
@@ -9580,7 +9590,8 @@ fn cursors_and_statements_after_release_3_11_9_10() {
         format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{decl}\nPROCEDURE DIVISION.\n{procedure}\n")
     };
     let run = |procedure: &str| {
-        let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT N FROM T2", "rows = [[5]]\nrepeat = true"));
+        let rows = "rows = [[5]]\nrepeat = true";
+        let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}{}", answer("SELECT N FROM T2", rows), answer("AT REMOTE SELECT N FROM T2", rows));
         let options = OracleOptions::of(&[&["DYNAMIC=ANSI".to_string()]]).unwrap();
         let (out, result, _) = outcome_with(&toml, &program(procedure), Some(options));
         (out, result)
@@ -9632,4 +9643,131 @@ fn cursors_and_statements_after_release_3_11_9_10() {
         SQL{CONTEXT USE :CTX1}. SQL{COMMIT WORK RELEASE}. SQL{CONNECT :USR IDENTIFIED BY :USR}. SQL{CONTEXT USE DEFAULT}.
         SQL{FETCH C1 INTO :N}. DISPLAY N.";
     assert_eq!(run(context), ok("+000000005\n"));
+    // A cursor at REMOTE is freed by AT REMOTE ... RELEASE (T0552): after CONNECT ... AT REMOTE its FETCH and CLOSE are
+    // refused, while one at the default database stays open.
+    let at_remote = "SQL{DECLARE REMOTE DATABASE}. SQL{AT REMOTE DECLARE C3 CURSOR FOR SELECT N FROM T2}. SQL{OPEN C3}.
+        SQL{DECLARE C1 CURSOR FOR SELECT N FROM T2}. SQL{OPEN C1}. SQL{AT REMOTE COMMIT WORK RELEASE}.
+        SQL{AT REMOTE CONNECT :USR IDENTIFIED BY :USR}.";
+    refused(&format!("{at_remote} SQL{{FETCH C3 INTO :N}}. DISPLAY N."), "FETCH C3 INTO :N", "the cursor C3 was open");
+    refused(&format!("{at_remote} SQL{{CLOSE C3}}. DISPLAY SQLCODE."), "CLOSE C3", "the cursor C3 was open");
+    assert_eq!(run(&format!("{at_remote} SQL{{FETCH C1 INTO :N}}. DISPLAY N.")), ok("+000000005\n"));
+}
+
+/// T0552: FETCH and CLOSE of a cursor of Pro*COBOL which is not open.
+///
+/// A CLOSE of a cursor which CLOSE, COMMIT or ROLLBACK closed is settled, and goes neither to the answers nor to the
+/// database: with MODE=ORACLE (and ANSI13) it ends with 0, as "A CLOSEd cursor can be re-CLOSEd only when
+/// MODE={ORACLE|ANSI13}" (Oracle Database Error Messages 19, 154-2; Programmer's Guide to the Oracle Precompilers 1.8,
+/// Table 6-4: "no error"), and with MODE=ANSI or ANSI14 it is SQL-02114, SQLSTATE 24000 (the same page; Pro*COBOL
+/// Programmer's Guide 10.2, 14-22, Table 8-4 on 8-24).
+///
+/// The rest is the point USQ077: "You cannot fetch from a closed cursor" (5-11; E-10), but no page says what a FETCH
+/// then gives, nor what a CLOSE of a cursor never opened gives. Refused before anything goes to the answers, with
+/// nothing shown, by default and with `measured` (no source: SQLLIB), whatever closed the cursor. `unguaranteed` goes on
+/// as before. A CLOSE of a cursor never opened with MODE=ANSI is refused at every level. A FETCH of a cursor FOR UPDATE
+/// which COMMIT closed is not the point: the database gives its "Fetch out of Sequence error" (3-16).
+#[test]
+fn statements_on_a_closed_cursor_usq077_5_11_e_10() {
+    let program = |data: &str, procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let data = format!("{SQLCA}\n01 N PIC S9(9) COMP. 01 USR PIC X(5) VALUE 'SCOTT'.");
+    let run = |given: &[&str], toml: &str, data: &str, procedure: &str, argument: Option<&str>| {
+        let given: Vec<String> = given.iter().map(|s| s.to_string()).collect();
+        let options = OracleOptions::of(&[&given]).unwrap();
+        let go = || {
+            let (out, result, _) = outcome_with(toml, &program(data, procedure), Some(options));
+            (out, result)
+        };
+        match argument {
+            Some(a) => with_unspecified(a, go),
+            None => go(),
+        }
+    };
+    let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT N FROM T2", "rows = [[5]]\nrepeat = true"));
+    let ok = |out: &str| (out.to_string(), Ok::<i32, String>(0));
+    let place = |statement: &str, why: &str| {
+        format!("not supported: {statement}, as {why}: a program cannot fetch from a closed cursor (Pro*COBOL Programmer's Guide 10.2, 5-11, E-10), and no page says what such a statement gives")
+    };
+    let not_open = "the cursor C1 is not open: it was not opened, or its OPEN failed";
+    let closed = "CLOSE closed the cursor C1";
+    let committed = |by: &str| format!("{by} closed the cursor C1 as the options of the precompiler have it (3-11, 3-12, 14-11)");
+    let refused = |given: &[&str], toml: &str, procedure: &str, statement: &str, why: &str, shown: &str| {
+        for argument in [None, Some("USQ077=measured")] {
+            let (out, result) = run(given, toml, &data, procedure, argument);
+            let failed = result.unwrap_err();
+            assert_eq!(out, shown, "{procedure} {argument:?}: {failed}");
+            assert_eq!(failed, format!("{}{}", place(statement, why), unspecified_text("USQ077", argument)), "{procedure} {argument:?}");
+        }
+    };
+    let declare = "SQL{DECLARE C1 CURSOR FOR SELECT N FROM T2}.";
+    let fetch = "SQL{FETCH C1 INTO :N}. DISPLAY N.";
+    let close = "SQL{CLOSE C1}. DISPLAY SQLCODE.";
+    // FETCH of a cursor never opened, or closed by CLOSE: refused, also with an answer for it.
+    let answered = format!("{toml}{}", answer("FETCH C1 ...", "sqlcode = -1001\nsqlstate = '24000'"));
+    for t in [&toml, &answered] {
+        refused(&[], t, &format!("{declare} {fetch}"), "FETCH C1 INTO :N", not_open, "");
+        refused(&[], t, &format!("{declare} SQL{{OPEN C1}}. SQL{{CLOSE C1}}. {fetch}"), "FETCH C1 INTO :N", closed, "");
+    }
+    // CLOSE of a cursor never opened.
+    refused(&[], &toml, &format!("{declare} {close}"), "CLOSE C1", not_open, "");
+    // An OPEN which failed opened nothing.
+    let failed_open = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("OPEN C1", "sqlcode = -942"));
+    refused(&[], &failed_open, &format!("{declare} SQL{{OPEN C1}}. DISPLAY SQLCODE. {fetch}"), "FETCH C1 INTO :N", not_open, "-0000000942\n");
+    // FETCH of a cursor closed by COMMIT or ROLLBACK with CLOSE_ON_COMMIT=YES (14-11).
+    for end in ["COMMIT", "ROLLBACK"] {
+        refused(&["CLOSE_ON_COMMIT=YES"], &toml, &format!("{declare} SQL{{OPEN C1}}. SQL{{{end}}}. {fetch}"), "FETCH C1 INTO :N", &committed(end), "");
+    }
+    // A cursor FOR UPDATE which COMMIT closed (3-11): its FETCH is not the point, but takes the answer of the Fetch out
+    // of Sequence error (3-16), and without one needs it.
+    let for_update = "SQL{DECLARE C1 CURSOR FOR SELECT N FROM T2 FOR UPDATE}. SQL{OPEN C1}. SQL{COMMIT}.";
+    let toml_for_update = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT N FROM T2 FOR UPDATE", "rows = [[5]]"));
+    let out_of_sequence = format!("{toml_for_update}{}", answer("FETCH C1 ...", "sqlcode = -1002\nsqlstate = '72000'"));
+    assert_eq!(run(&[], &out_of_sequence, &data, &format!("{for_update} SQL{{FETCH C1 INTO :N}}. DISPLAY SQLCODE."), None), ok("-0000001002\n"));
+    let needs = "whether the cursor C1 is still open after COMMIT depends on the database: the description of the input needs an answer for FETCH C1 INTO :N";
+    assert_eq!(run(&[], &toml_for_update, &data, &format!("{for_update} {fetch}"), None), (String::new(), Err(needs.to_string())));
+    // CLOSE again with MODE=ORACLE: 0, without an answer, after CLOSE, COMMIT with CLOSE_ON_COMMIT=YES, or COMMIT of a
+    // cursor FOR UPDATE; OPEN opens it again.
+    let zero = "+0000000000\n";
+    assert_eq!(run(&[], &toml, &data, &format!("{declare} SQL{{OPEN C1}}. SQL{{CLOSE C1}}. {close} {close}"), None), ok(&zero.repeat(2)));
+    assert_eq!(run(&["CLOSE_ON_COMMIT=YES"], &toml, &data, &format!("{declare} SQL{{OPEN C1}}. SQL{{COMMIT}}. {close}"), None), ok(zero));
+    assert_eq!(run(&[], &toml_for_update, &data, &format!("{for_update} {close}"), None), ok(zero));
+    assert_eq!(run(&["MODE=ANSI13"], &toml, &data, &format!("{declare} SQL{{OPEN C1}}. SQL{{CLOSE C1}}. {close}"), None), ok(zero));
+    let again = format!("{declare} SQL{{OPEN C1}}. SQL{{CLOSE C1}}. SQL{{OPEN C1}}. {fetch} {close} {close}");
+    assert_eq!(run(&[], &toml, &data, &again, None), ok(&format!("+000000005\n{zero}{zero}")));
+    // After RELEASE and CONNECT a cursor closed before is one which was not opened.
+    let released = format!("{declare} SQL{{OPEN C1}}. SQL{{CLOSE C1}}. SQL{{COMMIT WORK RELEASE}}. SQL{{CONNECT :USR IDENTIFIED BY :USR}}. {close}");
+    refused(&[], &toml, &released, "CLOSE C1", not_open, "");
+    // CLOSE again with MODE=ANSI or ANSI14: SQL-02114, SQLSTATE 24000, without an answer.
+    let ansi_data = "EXEC SQL BEGIN DECLARE SECTION END-EXEC.\n01 SQLCODE PIC S9(9) COMP. 01 SQLSTATE PIC X(5). 01 N PIC S9(9) COMP.\nEXEC SQL END DECLARE SECTION END-EXEC.";
+    let shown = "SQL{CLOSE C1}. DISPLAY SQLCODE ' ' SQLSTATE.";
+    // SQLSTATE is not a status variable with MODE=ANSI14 (8-2), so SQLCODE alone shows it there.
+    let ansi14_data = "EXEC SQL BEGIN DECLARE SECTION END-EXEC.\n01 SQLCODE PIC S9(9) COMP. 01 N PIC S9(9) COMP.\nEXEC SQL END DECLARE SECTION END-EXEC.";
+    for (mode, data, shown, out) in [("MODE=ANSI", ansi_data, shown, "-000002114 24000\n"), ("MODE=ANSI14", ansi14_data, close, "-000002114\n")] {
+        assert_eq!(run(&[mode], &toml, data, &format!("{declare} SQL{{OPEN C1}}. SQL{{CLOSE C1}}. {shown}"), None), ok(out), "{mode}");
+        assert_eq!(run(&[mode], &toml, data, &format!("{declare} SQL{{OPEN C1}}. SQL{{COMMIT}}. {shown}"), None), ok(out), "{mode}");
+    }
+    // CLOSE of a cursor never opened with MODE=ANSI: refused at every level; its FETCH is the point.
+    for argument in [None, Some("USQ077=unguaranteed"), Some("USQ077=measured")] {
+        let (out, result) = run(&["MODE=ANSI"], &toml, ansi_data, &format!("{declare} {shown}"), argument);
+        let failed = result.unwrap_err();
+        assert_eq!(out, "", "{argument:?}: {failed}");
+        let why = "; with MODE=ANSI and ANSI14 a CLOSE of a closed cursor is SQL-02114 (Database Error Messages 19, 154-2), but whether one never opened is closed no page says";
+        assert_eq!(failed, format!("{}{why}", place("CLOSE C1", not_open)), "{argument:?}");
+    }
+    let (out, result) = run(&["MODE=ANSI"], &toml, ansi_data, &format!("{declare} SQL{{OPEN C1}}. SQL{{CLOSE C1}}. {fetch}"), None);
+    assert_eq!((out.as_str(), result), ("", Err(format!("{}{}", place("FETCH C1 INTO :N", closed), unspecified_text("USQ077", None)))));
+    // `unguaranteed`: as before, the answer is taken, and without one the statement needs it; a CLOSE of a cursor never
+    // opened takes the answer of other-sql.
+    let level = Some("USQ077=unguaranteed");
+    let fetched = "SQL{FETCH C1 INTO :N}. DISPLAY SQLCODE ' ' SQLSTATE.";
+    assert_eq!(run(&[], &answered, &data, &format!("{declare} SQL{{OPEN C1}}. SQL{{CLOSE C1}}. {fetched}"), level), ok("-0000001001 24000\n"));
+    let no_answer = "the cursor C1 is not open, and the description of the input has no answer for FETCH C1 INTO :N";
+    assert_eq!(run(&[], &toml, &data, &format!("{declare} {fetch}"), level), (String::new(), Err(no_answer.to_string())));
+    assert_eq!(run(&[], &toml, &data, &format!("{declare} {close}"), Some("USQ=unguaranteed")), ok(zero));
+    let ended = format!("{declare} SQL{{OPEN C1}}. SQL{{COMMIT}}. {fetch}");
+    assert_eq!(run(&["CLOSE_ON_COMMIT=YES"], &toml, &data, &ended, level), (String::new(), Err(needs.to_string())));
+    // An open cursor is not the point.
+    assert_eq!(run(&[], &toml, &data, &format!("{declare} SQL{{OPEN C1}}. {fetch} {close}"), None), ok(&format!("+000000005\n{zero}")));
 }
