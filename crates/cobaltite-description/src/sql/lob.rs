@@ -55,7 +55,7 @@ pub(super) struct Lob {
 pub(super) enum SessionChange {
     /// CONNECT began one.
     Began,
-    /// COMMIT or ROLLBACK ... RELEASE ended it (Pro*COBOL Programmer's Guide 10.2, 3-11).
+    /// COMMIT or ROLLBACK ... RELEASE ended it (Pro*COBOL Programmer's Guide 10.2, 3-11, 3-12).
     Ended,
     /// REQUEST BEGIN may have replaced it (26, 5.10).
     Maybe,
@@ -138,6 +138,31 @@ const NONE_OPEN: &str = "ORA-22289: cannot perform FILECLOSEALL operation on an 
 /// The text of ORA-21560 which Oracle Database Free 23.26.4 gave for DBMS_LOB.LOADFROMFILE and COPY of an
 /// amount of 0, its third argument (measured with NLS_LANG in AMERICAN, T0380, T0481).
 const NO_AMOUNT: &str = "ORA-21560: argument at position 3 is null, invalid, or out of range";
+
+/// The texts of ORA-22294 and ORA-22920 which Oracle Database Free 23.26.4 gave for DBMS_LOB.COPY and
+/// LOADFROMFILE of more than 0 into a LOB opened READ ONLY and into a row which is not locked
+/// (USQ060, USQ061; measured with NLS_LANG in AMERICAN, T0508).
+const READ_ONLY_WRITTEN: &str = "ORA-22294: cannot update a LOB opened in read-only mode";
+const NOT_LOCKED: &str = "ORA-22920: row containing the LOB value is not locked prior to update";
+/// The text of ORA-24823 which Oracle Database Free 23.26.4 gave for DBMS_LOB.COPY and LOADFROMFILE into a
+/// temporary LOB opened READ ONLY (USQ062; measured with NLS_LANG in AMERICAN, T0508).
+const TEMPORARY_READ_ONLY: &str = "ORA-24823: The write operation is not allowed for read-only LOB";
+
+/// Whether a statement of Pro*COBOL, by its words (those of the query of a cursor for OPEN, of the
+/// prepared text for EXECUTE), cannot lock rows: a query without FOR UPDATE, FETCH, CLOSE, the
+/// statements of LOBs, ALLOCATE, FREE, CONNECT, COMMIT, ROLLBACK, SAVEPOINT, DESCRIBE and PREPARE.
+/// Any other may, and the database looks at the lock of the row of a LOB when the LOB is written,
+/// whichever statement of the transaction took it: measured on Oracle Database Free 23.26.4, a
+/// locator got without FOR UPDATE could be written after a SELECT ... FOR UPDATE or an UPDATE of its
+/// row, before or after it was got, and not after a SELECT ... FOR UPDATE of another row (T0508).
+pub(super) fn cannot_lock(what: &[String]) -> bool {
+    let for_update = what.windows(2).any(|p| p[0] == "FOR" && p[1] == "UPDATE");
+    match what.first().map(String::as_str) {
+        Some("SELECT") => !for_update,
+        Some("FETCH" | "CLOSE" | "LOB" | "ALLOCATE" | "FREE" | "CONNECT" | "COMMIT" | "ROLLBACK" | "SAVEPOINT" | "DESCRIBE" | "PREPARE") => true,
+        _ => false,
+    }
+}
 
 /// The ending of the error ORA-`code` of the database, with its SQLSTATE as with a database
 /// (`state_of_ora`).
@@ -339,12 +364,20 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// After a transaction ended: the locators of LOBs of tables are no more for them (13-3),
     /// and ROLLBACK discards the LOBs which are open (13-9).
     pub(super) fn transaction_ended(&mut self, database: Option<String>, rolls_back: bool) {
+        let key = self.file_session(database.clone());
+        self.session.locks_maybe.remove(&key);
         *self.session.transactions.entry(database).or_default() += 1;
         if rolls_back {
             for lob in &mut self.session.lobs {
                 lob.open = None;
             }
         }
+    }
+
+    /// A statement of the session of the statement may have locked rows (T0508; `copied_into`).
+    pub(super) fn lock_may_be_held(&mut self) {
+        let key = self.file_session(self.at.as_ref().map(|(_, name)| name.clone()));
+        self.session.locks_maybe.insert(key);
     }
 
     /// The session of the database of the statement: that of its runtime context and of AT.
@@ -463,6 +496,60 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return wrong(refused_at(self.decide("USQ004"), text));
         }
         Ok((handle, i))
+    }
+
+    /// The target `i` of COPY or LOAD of more than 0, after `changed_by_none` (T0508). A LOB opened
+    /// READ ONLY and the row of a LOB of a table which is not locked are errors which the manual
+    /// does not name (13-5, 13-15), nor DBMS_LOB, its equivalent (13-4, Table 13-1; PL/SQL Packages
+    /// and Types Reference 19, DBMS_LOB, OPEN GUID-28A86576: "an error is returned"). DBMS_LOB.COPY and
+    /// LOADFROMFILE on Oracle Database Free 23.26.4 gave ORA-22294 for the first and ORA-22920 for the
+    /// second, the mode before the lock, also with nothing left of the source (13-10 says only that
+    /// reaching its end is no error): the points USQ060 and USQ061, refused by default and taken at
+    /// measured with their notice. A temporary LOB opened READ ONLY is USQ062 (`temporary_read_only`).
+    /// A row not locked by the statement which got the LOB, when another statement of the session's
+    /// transaction may have locked it (`cannot_lock`), is refused at every level: the database looks
+    /// at the lock of the row. `Ok(None)`: nothing stops it.
+    fn copied_into(&self, s: &Sql<M::Place>, h: &Host<M::Place>, i: usize) -> Done<Option<Result2>> {
+        if let Some(ended) = self.temporary_read_only(s, h, i)? {
+            return Ok(Some(ended));
+        }
+        let lob = &self.session.lobs[i];
+        let read_only = lob.open == Some(false);
+        let unlocked = matches!(lob.origin, Origin::Table { locked: false, .. });
+        if !read_only && !unlocked {
+            return Ok(None);
+        }
+        let why = if read_only { format!("the LOB of {} is open READ ONLY", h.name) } else { format!("the row of the LOB of {} is not locked", h.name) };
+        if let (false, Origin::Table { database, .. }) = (read_only, &lob.origin) {
+            if self.session.locks_maybe.contains(&self.file_session(database.clone())) {
+                return wrong(format!("not supported: {}, as {why} by the statement which got it, but another statement of the transaction may have locked it, and the database looks at the lock of the row when the LOB is written, whichever statement took it (measured on Oracle Database Free 23.26.4): whether it is locked only the database knows", short(&s.text)));
+            }
+        }
+        let notice = if read_only {
+            let place = format!("not supported: {}, as {why}: the manual says that this is an error, but not which (Pro*COBOL Programmer's Guide 10.2, 13-15)", short(&s.text));
+            self.measured_lob("USQ060", self.decide("USQ060"), place, "ora-22294", Some(READ_ONLY_WRITTEN))?
+        } else {
+            let place = format!("not supported: {}, as {why}, which the statement which got it does by FOR UPDATE: the manual says that it must be, but not what happens else (Pro*COBOL Programmer's Guide 10.2, 13-5)", short(&s.text));
+            self.measured_lob("USQ061", self.decide("USQ061"), place, "ora-22920", Some(NOT_LOCKED))?
+        };
+        cobaltite_rules::unspecified::note(&notice);
+        let (code, message) = if read_only { (22294, READ_ONLY_WRITTEN) } else { (22920, NOT_LOCKED) };
+        Ok(Some(Result2 { ending: oracle_ending(code, message.to_string()), ..Result2::default() }))
+    }
+
+    /// A temporary LOB opened READ ONLY, into which COPY and LOAD write: the manual calls it an error
+    /// without saying which (13-15), and DBMS_LOB on Oracle Database Free 23.26.4 gave ORA-24823, not
+    /// ORA-22294 as for a LOB of a table, also before ORA-22289 of a BFILE which is not open (T0508):
+    /// the point USQ062, refused by default and taken at measured with its notice.
+    fn temporary_read_only(&self, s: &Sql<M::Place>, h: &Host<M::Place>, i: usize) -> Done<Option<Result2>> {
+        let lob = &self.session.lobs[i];
+        if lob.open != Some(false) || lob.origin != Origin::Temporary {
+            return Ok(None);
+        }
+        let place = format!("not supported: {}, as the temporary LOB of {} is open READ ONLY: the manual says that this is an error, but not which (Pro*COBOL Programmer's Guide 10.2, 13-15)", short(&s.text), h.name);
+        let notice = self.measured_lob("USQ062", self.decide("USQ062"), place, "ora-24823", Some(TEMPORARY_READ_ONLY))?;
+        cobaltite_rules::unspecified::note(&notice);
+        Ok(Some(Result2 { ending: oracle_ending(24823, TEMPORARY_READ_ONLY.to_string()), ..Result2::default() }))
     }
 
     /// Only ASSIGN, READ and WRITE work with a locator for which buffering is enabled, and
@@ -651,9 +738,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     self.changed_by_none(s, dst, "COPY")?;
                     return self.documented_error(s, 21560, NO_AMOUNT);
                 }
-                let (to_handle, to) = self.changed(s, dst, "COPY")?;
+                let (to_handle, to) = self.changed_by_none(s, dst, "COPY")?;
                 // It stops at the end of the source without an error (13-10).
                 let units: Vec<u32> = self.session.lobs[from].units.iter().skip((from_at - 1) as usize).take(amount as usize).copied().collect();
+                // Into a LOB opened READ ONLY or a row not locked (USQ060, USQ061, measured).
+                if let Some(ended) = self.copied_into(s, dst, to)? {
+                    return Ok(ended);
+                }
                 let fill = filler(self.session.locators[&to_handle].kind);
                 write_at(&mut self.session.lobs[to].units, to_at, &units, fill);
             }
@@ -701,11 +792,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // Types Reference 19, DBMS_LOB, GUID-027FBE8C, GUID-35960696): measured on Oracle
                 // Database Free 23.26.4, not when one was opened and closed since (T0471).
                 let key = self.file_session(self.at.as_ref().map(|(_, name)| name.clone()));
-                // After RELEASE, which logs off (3-11), and before CONNECT there is no session, so
+                // After RELEASE, which logs off (3-11, 3-12), and before CONNECT there is no session, so
                 // there is nothing of ORA-22289 to give; what the database gives then the answers do
                 // not know (T0481).
                 if self.session.files_released.contains(&key) {
-                    return wrong(format!("not supported: {}, as COMMIT or ROLLBACK ... RELEASE logged off the database (Pro*COBOL Programmer's Guide 10.2, 3-11) and no CONNECT followed: what the database gives for a statement then the description of the input does not say", short(&s.text)));
+                    return wrong(format!("not supported: {}, as COMMIT or ROLLBACK ... RELEASE logged off the database (Pro*COBOL Programmer's Guide 10.2, 3-11, 3-12) and no CONNECT followed: what the database gives for a statement then the description of the input does not say", short(&s.text)));
                 }
                 if self.session.files_unknown.contains(&key) {
                     return wrong(format!("not supported: {}, as REQUEST BEGIN may have replaced the connection (Pro*COBOL Programmer's Guide 26, 5.10) in whose session a BFILE was opened, and the database gives ORA-22289 for FILE CLOSE ALL only in a session in which none was (PL/SQL Packages and Types Reference 19, DBMS_LOB), but whether that happened only the database knows", short(&s.text)));
@@ -773,16 +864,25 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     return self.documented_error(s, 21560, NO_AMOUNT);
                 }
                 let (content, unopened) = self.open_file(s, file, handle, "LOAD", "LOADFROMFILE")?;
-                let (to_handle, to) = self.changed(s, dst, "LOAD")?;
+                let (to_handle, to) = self.changed_by_none(s, dst, "LOAD")?;
                 // No conversion of characters (13-14); it stops at the end of the file. Into a CLOB or an
                 // NCLOB the bytes are AL16UTF16, pairs of bytes, big-endian, as the database took them
                 // (measured; see docs/using/input/README.md), and a byte left over is dropped.
                 let bytes: Vec<u8> = content.iter().skip((from_at - 1) as usize).take(amount as usize).copied().collect();
+                // A temporary LOB opened READ ONLY: ORA-24823 before ORA-22289 (USQ062, measured, T0508).
+                if let Some(ended) = self.temporary_read_only(s, dst, to)? {
+                    return Ok(ended);
+                }
                 // A BFILE which its locator did not open (USQ008, measured): ORA-22289, also when
-                // nothing is left to load.
+                // nothing is left to load, and before a LOB opened READ ONLY or a row not locked
+                // (measured, T0508).
                 if let Some((ending, notice)) = unopened {
                     cobaltite_rules::unspecified::note(&notice);
                     return Ok(Result2 { ending, ..Result2::default() });
+                }
+                // Into a LOB opened READ ONLY or a row not locked (USQ060, USQ061, measured).
+                if let Some(ended) = self.copied_into(s, dst, to)? {
+                    return Ok(ended);
                 }
                 let to_kind = self.session.locators[&to_handle].kind;
                 let units: Vec<u32> = if to_kind == HandleKind::Blob {
@@ -893,7 +993,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     }
 
     /// The decision at the point `code` of a LOB statement which the database answers (USQ006 to
-    /// USQ008, `unspecified/sql.toml`), as `decided` (each caller asks with the literal code, which
+    /// USQ008, USQ060 to USQ062, `unspecified/sql.toml`), as `decided` (each caller asks with the literal code, which
     /// the registry test finds): the notice of the value measured on Oracle Database Free,
     /// which has to be `value`, for the caller to note when the statement takes that value, or the
     /// refusal at `place`. `message` is the text of

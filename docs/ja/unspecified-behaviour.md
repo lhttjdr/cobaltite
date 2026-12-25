@@ -2,7 +2,7 @@
 
 マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否で、今と同じです。
 
-- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。303 点を登録しています（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 34、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
+- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。306 点を登録しています（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 37、`UCI` 43、`UDI` 49、`UDT` 7、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
 - すべての箇所は、提案するコードとともに [unspecified-inventory.tsv](../unspecified-inventory.tsv) にあります。
 - 調査が先です。[evidence.md](evidence/README.md) の手順を終えて記録してから、はじめて項目が登録簿に入ります。
 
@@ -450,6 +450,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ056` | `unspecified.sql.block-text-bind-cut` | unknown | ORACLE | refuse, measured |
 | `USQ058` | `unspecified.sql.openesql-connect-reset-in-transaction` | unknown | MF | refuse, unguaranteed |
 | `USQ059` | `unspecified.sql.openesql-connection-error-text` | unknown | MF | refuse, unguaranteed |
+| `USQ060` | `unspecified.sql.lob-read-only-written` | unknown | ORACLE | refuse, measured |
+| `USQ061` | `unspecified.sql.lob-row-not-locked` | unknown | ORACLE | refuse, measured |
+| `USQ062` | `unspecified.sql.lob-temporary-read-only-written` | unknown | ORACLE | refuse, measured |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -569,7 +572,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL の点
 
-EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました（台帳 T0362）。`USQ013` は廃止しました。既定では拒否します。このうち `values` を持つのは `USQ006` から `USQ008` だけで、Oracle Database Free で測定したものです（台帳 T0380、下記）。後から加わった `USQ051`（台帳 T0387）と `USQ052`（台帳 T0408）も `values` を持ちます（下記）。さらに後の `USQ053`（台帳 T0445）は持たず、`USQ054`（台帳 T0445）は `unguaranteed` の値だけを持ちます。`USQ055`（台帳 T0144、ODBC 経由の OpenESQL）も `unguaranteed` の値だけを持ち、`USQ058` と `USQ059`（台帳 T0509、ODBC 経由の OpenESQL）も同じです。`USQ056`（台帳 T0455、PL/SQL インタプリタでのテキストバインドの切り詰め）は測定値を持ちます。
+EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました（台帳 T0362）。`USQ013` は廃止しました。既定では拒否します。このうち `values` を持つのは `USQ006` から `USQ008` だけで、Oracle Database Free で測定したものです（台帳 T0380、下記）。後から加わった `USQ051`（台帳 T0387）と `USQ052`（台帳 T0408）も `values` を持ちます（下記）。さらに後の `USQ053`（台帳 T0445）は持たず、`USQ054`（台帳 T0445）は `unguaranteed` の値だけを持ちます。`USQ055`（台帳 T0144、ODBC 経由の OpenESQL）も `unguaranteed` の値だけを持ち、`USQ058` と `USQ059`（台帳 T0509、ODBC 経由の OpenESQL）も同じです。`USQ056`（台帳 T0455、PL/SQL インタプリタでのテキストバインドの切り詰め）は測定値を持ちます。`USQ060` から `USQ062`（台帳 T0508）は Oracle Database Free で測定した値を持ちます（下記）。
 
 - テキストはその場所のテキストのままで、登録簿のテキストを括弧に入れて足します。
 - Rust と Java は同じように判定します。`cobaltite-ir` がソースファイルのポリシーが `USQ` の各点に与えるレベルを各文に入れ（`Sql::unspecified`）、`cobaltite-description`（インタープリターとコンパイルしたプログラム）と `CobolSql.java` がそれで登録簿に問い合わせます。
@@ -663,6 +666,25 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - テスト：`a_text_bind_cut_usq056` と `a_text_bind_cut_once_for_each_element_usq056`（cobaltite-interp、両方のレベル。後者はホスト表の要素ごとに 1 回ずつ実行される動的 SQL）、`a_text_bind_cut_by_the_interpreter_usq056`（tests/oracle.rs、両方のレベル、拒否の後にブロックが挿入した行が残らないこと）、`a_text_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd`（登録表）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobol-a-text-bind-cut-usq056-t0455-2026-12-25) にあります。
 
+`USQ060` から `USQ062`：量が 0 より大きい LOB COPY と LOAD FROM FILE で、書き込み先が READ ONLY で開いた表の LOB であるもの、取得した文がその行をロックしなかった（FOR UPDATE）LOB であるもの、または READ ONLY で開いた一時 LOB であるもの。ガイドはどれもエラーとするだけで、どのエラーかは書いていません（Pro\*COBOL Programmer's Guide 10.2、13-5、13-15）。対応する DBMS_LOB も同じです（13-4；PL/SQL Packages and Types Reference 19、DBMS_LOB、OPEN GUID-28A86576、Operational Notes GUID-04F68159）。既定では拒否します。`measured` は Oracle Database Free 23.26.4 と同じに動き、警告を出します。`unguaranteed` は選択が記録されていないので拒否します。
+
+| 点 | 文 | Oracle Database Free 23.26.4 |
+|---|---|---|
+| `USQ060` | 量が 0 より大きい COPY または LOAD FROM FILE、READ ONLY で開いた表の LOB へ | ORA-22294 "cannot update a LOB opened in read-only mode"。LOB は開いたまま、内容も変わりません |
+| `USQ061` | 量が 0 より大きい COPY または LOAD FROM FILE、行をロックしていない LOB へ | ORA-22920 "row containing the LOB value is not locked prior to update"。LOB の内容は変わりません |
+| `USQ062` | 量が 0 より大きい COPY または LOAD FROM FILE、READ ONLY で開いた一時 LOB へ | ORA-24823 "The write operation is not allowed for read-only LOB"。開いていない BFILE の ORA-22289 より先です。LOB は開いたまま、内容も変わりません |
+
+- 2026-12-25 に、データベースを使う `run` が送る DBMS_LOB.COPY と LOADFROMFILE で、SQL\*Plus とプログラムから、CLOB と BLOB について測定しました。
+- 測定した順序：量 0（ORA-21560、T0481）、次に開いていない BFILE（ORA-22289、`USQ008`）または存在しないファイル、次に READ ONLY、最後にロックです。READ ONLY で開いていて行もロックしていない LOB は `USQ060` です。
+- 元に残りがないとき（オフセットが末尾より後、または元が空）も同じ点で、同じ値を取ります。ガイドは元の末尾に達してもエラーにならないとしか書いておらず（13-10、13-14）、READ ONLY で開いた LOB やロックしていない行はやはりエラーです（13-15、13-5）。DBMS_LOB もそれでも上のエラーを返しました。
+- 同じくどのレベルでも拒否するもの：LOB を取得した文がその行をロックしておらず、トランザクションの別の文がロックしたかもしれないとき（FOR UPDATE のない問い合わせ、FETCH、CLOSE、LOB の文、ALLOCATE、FREE、CONNECT、COMMIT、ROLLBACK、SAVEPOINT、DESCRIBE、PREPARE 以外のすべての文）。データベースは LOB を書くときに、どの文がロックしたかにかかわらず行のロックを見ます。FOR UPDATE なしで取得したロケーターは、その行への SELECT ... FOR UPDATE や UPDATE の後なら（取得の前でも後でも）書き込めて、別の行への SELECT ... FOR UPDATE の後では ORA-22920 になりました。COMMIT と ROLLBACK でこの状態は終わり、ROLLBACK TO SAVEPOINT では終わりません。テキストの一部しか分からない動的な文は、ロックしたかもしれない文として扱います。実行時コンテキストはそれぞれ自分の接続を持つので（12-6）、コンテキストとデータベースごとに記録します。
+- このような LOB への ERASE、TRIM、WRITE、APPEND は測定していないので、どのレベルでも拒否のままです。
+- テキストは NLS_LANG が AMERICAN のときに測定しました。NLS_LANG が別の言語なら `measured` でも拒否します。
+- `[database]` と `connect` があるとき、これらの文はデータベースへ送られ、点は判定しません。
+- Java も同じで、実行の終わりに警告を出します。
+- テスト：`lob_read_only_and_unlocked`（crates/cobaltite-interp/tests/sql/cases.rs、インタープリターと Java：既定、`unguaranteed`、`measured`、順序、元に残りがないとき、どのレベルでも拒否するもの、ROLLBACK、セーブポイント、2 つのコンテキスト、NLS_LANG が JAPANESE）、`lob_lock_after_a_text_known_in_part_13_5`（同じファイル）、`lob_points_measured_on_oracle_free_13_14_13_16`（crates/cobaltite-rules/tests/unspecified_sql.rs）、`lob_points_measured_usq060_usq061`（apps/cobaltite-cli/tests/oracle.rs：データベース、両レベルの応答、両方の Java）。
+- 検索の記録は [evidence.md](evidence/sql.md#procobolマニュアルが決めていない-exec-sql-の点t03622026-12-24) にあります。
+
 `USQ013`（行のない RETURNING ... INTO）は廃止しました。Cobaltite が受け付ける文はどれもそこに達しません（2026-12-24 に Oracle Database Free 23ai で実測、台帳 T0362）。
 
 - 行のない UPDATE と DELETE は NOT FOUND で終わり、こちらが先に来る。
@@ -737,10 +759,10 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 ## 一覧
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 544 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 548 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
 
-- 448 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、54 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行、T0445 が 2 行、T0144 が 1 行、T0463 が 2 行、T0509 が 2 行）です。
-- 分類は第一の見立てです：`undefined` 43、`unspecified` 7、`unknown` 494。
+- 448 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、58 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行、T0445 が 2 行、T0144 が 1 行、T0463 が 2 行、T0509 が 2 行、T0508 が 3 行、T0455 が 1 行）です。
+- 分類は第一の見立てです：`undefined` 43、`unspecified` 7、`unknown` 498。
 - コードは提案です。登録簿のタスクが、一つの点である箇所（インタープリターとコンパイルしたプログラムでの同じ検査など）をまとめます。
 
 | 接頭辞 | 行数 | 分類 | 測定元 |
@@ -756,7 +778,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 | `USC` | 46（12 行は T0365 が発見） | unknown 46 | GnuCOBOL 14 |
 | `UXJ` | 28 | unknown 28 | なし |
 | `UOO` | 133 | undefined 14、unknown 119 | なし |
-| `USQ` | 56 | undefined 4、unknown 52 | 47 はおそらく Oracle Free（データベースが返す部分） |
+| `USQ` | 60 | undefined 4、unknown 56 | 51 はおそらく Oracle Free（データベースが返す部分） |
 | `UMQ` | 3 | unknown 3 | IBM MQ の開発者向けキューマネージャー |
 | `UCI` | 52 | unknown 52 | なし |
 | `UDL` | 3 | unknown 3 | なし |

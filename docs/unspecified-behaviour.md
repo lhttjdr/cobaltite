@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 303 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 34, `UCI` 43, `UDI` 49, `UDT` 7, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 306 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 37, `UCI` 43, `UDI` 49, `UDT` 7, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -450,6 +450,9 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ056` | `unspecified.sql.block-text-bind-cut` | unknown | ORACLE | refuse, measured |
 | `USQ058` | `unspecified.sql.openesql-connect-reset-in-transaction` | unknown | MF | refuse, unguaranteed |
 | `USQ059` | `unspecified.sql.openesql-connection-error-text` | unknown | MF | refuse, unguaranteed |
+| `USQ060` | `unspecified.sql.lob-read-only-written` | unknown | ORACLE | refuse, measured |
+| `USQ061` | `unspecified.sql.lob-row-not-locked` | unknown | ORACLE | refuse, measured |
+| `USQ062` | `unspecified.sql.lob-temporary-read-only-written` | unknown | ORACLE | refuse, measured |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -569,7 +572,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 
 ## Points of EXEC SQL
 
-26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (ledger T0380, below). `USQ051` (ledger T0387) and `USQ052` (ledger T0408) came later and have values too (below); `USQ053` (ledger T0445) came later still and has none, and `USQ054` (ledger T0445) has a value for `unguaranteed` only; `USQ055` (ledger T0144, OpenESQL through ODBC) has a value for `unguaranteed` only, as have `USQ058` and `USQ059` (ledger T0509, OpenESQL through ODBC); `USQ056` (ledger T0455, a text bind cut by the PL/SQL interpreter) has a measured value.
+26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (ledger T0380, below). `USQ051` (ledger T0387) and `USQ052` (ledger T0408) came later and have values too (below); `USQ053` (ledger T0445) came later still and has none, and `USQ054` (ledger T0445) has a value for `unguaranteed` only; `USQ055` (ledger T0144, OpenESQL through ODBC) has a value for `unguaranteed` only, as have `USQ058` and `USQ059` (ledger T0509, OpenESQL through ODBC); `USQ056` (ledger T0455, a text bind cut by the PL/SQL interpreter) has a measured value. `USQ060` to `USQ062` (ledger T0508) have values measured on Oracle Database Free (below).
 
 - The texts stay those of the place; the registry adds its text in brackets.
 - Rust and Java decide alike. `cobaltite-ir` puts the levels which the policy of the source file gives the `USQ` points into each statement (`Sql::unspecified`). `cobaltite-description` (interpreter and compiled programs) and `CobolSql.java` ask the registry with them.
@@ -663,6 +666,25 @@ The points in the registry now, with the levels that can accept them. A test kee
 - Tests: `a_text_bind_cut_usq056` and `a_text_bind_cut_once_for_each_element_usq056` (cobaltite-interp, both levels; the second for dynamic SQL run once for each element of host tables), `a_text_bind_cut_by_the_interpreter_usq056` (tests/oracle.rs, both levels, and the row which the block inserted is not kept after the refusal), `a_text_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd` (registry).
 - The search is in [evidence.md](evidence/sql.md#procobol-a-text-bind-cut-usq056-t0455-2026-12-25).
 
+`USQ060` to `USQ062`: LOB COPY and LOAD FROM FILE of more than 0 into a LOB of a table opened READ ONLY, into one whose row the statement which got it did not lock (FOR UPDATE), or into a temporary LOB opened READ ONLY. The guide calls these errors without saying which (Pro\*COBOL Programmer's Guide 10.2, 13-5, 13-15), and so does DBMS_LOB, the equivalent (13-4; PL/SQL Packages and Types Reference 19, DBMS_LOB, OPEN GUID-28A86576, Operational Notes GUID-04F68159). They are refused by default; `measured` does what Oracle Database Free 23.26.4 does, with a warning; `unguaranteed` refuses, as no choice is recorded.
+
+| Point | Statement | Oracle Database Free 23.26.4 |
+|---|---|---|
+| `USQ060` | COPY or LOAD FROM FILE of more than 0 into a LOB of a table opened READ ONLY | ORA-22294 "cannot update a LOB opened in read-only mode"; the LOB stays open and as it was |
+| `USQ061` | COPY or LOAD FROM FILE of more than 0 into a LOB whose row is not locked | ORA-22920 "row containing the LOB value is not locked prior to update"; the LOB stays as it was |
+| `USQ062` | COPY or LOAD FROM FILE of more than 0 into a temporary LOB opened READ ONLY | ORA-24823 "The write operation is not allowed for read-only LOB", also before ORA-22289 of a BFILE which is not open; the LOB stays open and as it was |
+
+- Measured on 2026-12-25 with DBMS_LOB.COPY and LOADFROMFILE, which `run` with a database sends, in SQL\*Plus and in a program, for a CLOB and a BLOB.
+- What comes first, as measured: an amount of 0 (ORA-21560, T0481); then a BFILE which is not open (ORA-22289, `USQ008`) or a file which does not exist; then READ ONLY; then the lock. A LOB opened READ ONLY whose row is not locked is `USQ060`.
+- Nothing left of the source (its offset after its end, or an empty source) is the same points with the same values: the guide says only that reaching the end of the source is no error (13-10, 13-14), while a LOB opened READ ONLY or a row not locked is still an error (13-15, 13-5), and DBMS_LOB gave the errors all the same.
+- Also refused at every level: a LOB whose row the statement which got it did not lock, when another statement of the transaction may have locked it (any but a query without FOR UPDATE, FETCH, CLOSE, the LOB statements, ALLOCATE, FREE, CONNECT, COMMIT, ROLLBACK, SAVEPOINT, DESCRIBE and PREPARE). The database looks at the lock of the row when the LOB is written, whichever statement took it: a locator got without FOR UPDATE was written after a SELECT ... FOR UPDATE or an UPDATE of its row, before or after it was got, and got ORA-22920 after a SELECT ... FOR UPDATE of another row. COMMIT and ROLLBACK end this, ROLLBACK TO SAVEPOINT does not. A dynamic statement of which only part of the text is known counts as one which may lock. Each runtime context has its own connection (12-6), so this is kept for each context and database.
+- ERASE, TRIM, WRITE and APPEND into such a LOB were not measured and stay refused at every level.
+- The texts were measured with NLS_LANG in AMERICAN. With another language in NLS_LANG `measured` refuses too.
+- With `[database]` and `connect` these statements go to the database, and no point is decided.
+- Java does the same, and tells the warning when the run ends.
+- Tests: `lob_read_only_and_unlocked` (crates/cobaltite-interp/tests/sql/cases.rs, interpreter and Java: default, `unguaranteed`, `measured`, the order, nothing left, the refusals at every level, ROLLBACK, a savepoint, two contexts, NLS_LANG in JAPANESE), `lob_lock_after_a_text_known_in_part_13_5` (the same file), `lob_points_measured_on_oracle_free_13_14_13_16` (crates/cobaltite-rules/tests/unspecified_sql.rs), `lob_points_measured_usq060_usq061` (apps/cobaltite-cli/tests/oracle.rs: the database, the answers at both levels, Java with both).
+- The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
+
 `USQ013` (RETURNING ... INTO of no row) is retired: no statement that Cobaltite takes reaches it (measured on Oracle Database Free 23ai, 2026-12-24, ledger T0362).
 
 - UPDATE and DELETE of no row end with NOT FOUND, which comes first.
@@ -737,10 +759,10 @@ The three must do the same at every level.
 
 ## Inventory
 
-[unspecified-inventory.tsv](unspecified-inventory.tsv) has 544 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
+[unspecified-inventory.tsv](unspecified-inventory.tsv) has 548 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
 
-- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 54 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509).
-- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 494 `unknown`.
+- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 58 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455).
+- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 498 `unknown`.
 - Codes are proposals. The registry task merges places that are one point, such as the same check in the interpreter and in compiled programs.
 
 | Prefix | Rows | Classes | Measured source |
@@ -756,7 +778,7 @@ The three must do the same at every level.
 | `USC` | 46 (12 found by T0365) | 46 unknown | 14 GnuCOBOL |
 | `UXJ` | 28 | 28 unknown | none |
 | `UOO` | 133 | 14 undefined, 119 unknown | none |
-| `USQ` | 56 | 4 undefined, 52 unknown | 47 perhaps Oracle Free, where the database answers |
+| `USQ` | 60 | 4 undefined, 56 unknown | 51 perhaps Oracle Free, where the database answers |
 | `UMQ` | 3 | 3 unknown | IBM MQ developer queue manager |
 | `UCI` | 52 | 52 unknown | none |
 | `UDL` | 3 | 3 unknown | none |

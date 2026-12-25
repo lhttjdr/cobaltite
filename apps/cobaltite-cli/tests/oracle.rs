@@ -715,6 +715,201 @@ fn lob_points_measured_usq006_usq007_usq008() {
     let _ = fs::remove_dir_all(&work);
 }
 
+/// USQ060 and USQ061 (T0508): LOB COPY and LOAD FROM FILE of more than 0 into a LOB opened READ ONLY
+/// and into a row which the statement which got it did not lock, errors which neither the Pro*COBOL
+/// Programmer's Guide 10.2 (13-5, 13-15) nor DBMS_LOB names (OPEN GUID-28A86576, Operational Notes
+/// GUID-04F68159). Oracle Database Free gives ORA-22294 and ORA-22920, the mode first, and ORA-22289
+/// of a BFILE which is not open before either; the LOBs are unchanged. With the answers each is
+/// refused by default, and `measured` does the same as the database, `run` and Java alike, with a
+/// warning for each point.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn lob_points_measured_usq060_usq061() {
+    let _tables = COBALTITE_PROGRAM_TABLES.lock().unwrap_or_else(|e| e.into_inner());
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-lob-read-only-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let data = [
+        "01 SQLCA.",
+        "   05 SQLCAID PIC X(8).",
+        "   05 SQLCABC PIC S9(9) COMP-5.",
+        "   05 SQLCODE PIC S9(9) COMP-5.",
+        "   05 SQLERRM.",
+        "      49 SQLERRML PIC S9(4) COMP-5.",
+        "      49 SQLERRMC PIC X(70).",
+        "   05 SQLERRP PIC X(8).",
+        "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.",
+        "   05 SQLWARN PIC X(8).",
+        "   05 SQLEXT PIC X(8).",
+        "01 USR PIC X(10) VALUE \"COBALTITE\".",
+        "01 PWD PIC X(10) VALUE \"COBALTITE\".",
+        "01 DIR PIC X(20) VALUE \"CBL_LOB_DIR\".",
+        "01 FNAME PIC X(20) VALUE \"image.gif\".",
+        "01 BF SQL-BFILE.",
+        "01 CL SQL-CLOB.",
+        "01 BL SQL-BLOB.",
+        "01 CL2 SQL-CLOB.",
+        "01 BL2 SQL-BLOB.",
+        "01 TL SQL-CLOB.",
+        "01 AMT PIC S9(9) COMP.",
+        "01 N PIC S9(9) COMP.",
+        "01 SHOWN PIC -(8)9.",
+        "01 MSG PIC X(70).",
+    ];
+    let procedure = [
+        "EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+        "EXEC SQL DROP TABLE CBL_LR END-EXEC.",
+        "EXEC SQL CREATE TABLE CBL_LR (K NUMBER(4), C CLOB, B BLOB)",
+        "END-EXEC.",
+        "EXEC SQL INSERT INTO CBL_LR VALUES (1, 'HELLO', EMPTY_BLOB())",
+        "END-EXEC.",
+        "EXEC SQL INSERT INTO CBL_LR VALUES (2, 'WORLD', EMPTY_BLOB())",
+        "END-EXEC.",
+        "EXEC SQL COMMIT WORK END-EXEC.",
+        "EXEC SQL ALLOCATE :BF END-EXEC.",
+        "EXEC SQL ALLOCATE :CL END-EXEC.",
+        "EXEC SQL ALLOCATE :BL END-EXEC.",
+        "EXEC SQL ALLOCATE :CL2 END-EXEC.",
+        "EXEC SQL ALLOCATE :BL2 END-EXEC.",
+        "EXEC SQL LOB FILE SET :BF DIRECTORY = :DIR, FILENAME = :FNAME",
+        "END-EXEC.",
+        // First no statement of the transaction locks a row: the
+        // answers know then that the row of CL2 is not locked.
+        "EXEC SQL SELECT C, B INTO :CL, :BL FROM CBL_LR WHERE K = 1",
+        "END-EXEC.",
+        "EXEC SQL SELECT C, B INTO :CL2, :BL2 FROM CBL_LR WHERE K = 2",
+        "END-EXEC.",
+        "MOVE 2 TO AMT.",
+        "EXEC SQL LOB COPY :AMT FROM :CL TO :CL2 END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL LOB OPEN :CL2 READ ONLY END-EXEC.",
+        "EXEC SQL LOB COPY :AMT FROM :CL TO :CL2 END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL LOB CLOSE :CL2 END-EXEC.",
+        "EXEC SQL LOB OPEN :BF READ ONLY END-EXEC.",
+        "EXEC SQL LOB LOAD :AMT FROM FILE :BF INTO :BL2 END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL SELECT C, B INTO :CL, :BL FROM CBL_LR WHERE K = 1",
+        "  FOR UPDATE END-EXEC.",
+        "EXEC SQL LOB OPEN :CL READ ONLY END-EXEC.",
+        "EXEC SQL LOB COPY :AMT FROM :CL2 TO :CL END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL LOB DESCRIBE :CL GET ISOPEN INTO :N END-EXEC.",
+        "MOVE N TO SHOWN. DISPLAY \"ISOPEN\" SHOWN.",
+        "EXEC SQL LOB CLOSE :CL END-EXEC.",
+        "EXEC SQL LOB OPEN :BL READ ONLY END-EXEC.",
+        "EXEC SQL LOB LOAD :AMT FROM FILE :BF INTO :BL END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL LOB CLOSE :BF END-EXEC.",
+        "EXEC SQL LOB LOAD :AMT FROM FILE :BF INTO :BL END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL LOB CLOSE :BL END-EXEC.",
+        "EXEC SQL ALLOCATE :TL END-EXEC.",
+        "EXEC SQL LOB CREATE TEMPORARY :TL END-EXEC.",
+        "EXEC SQL LOB OPEN :TL READ ONLY END-EXEC.",
+        "EXEC SQL LOB COPY :AMT FROM :CL TO :TL END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL LOB CLOSE :TL END-EXEC.",
+        "EXEC SQL LOB FREE TEMPORARY :TL END-EXEC.",
+        "EXEC SQL LOB DESCRIBE :CL GET LENGTH INTO :N END-EXEC.",
+        "MOVE N TO SHOWN. DISPLAY \"LENGTH\" SHOWN.",
+        "EXEC SQL LOB DESCRIBE :CL2 GET LENGTH INTO :N END-EXEC.",
+        "MOVE N TO SHOWN. DISPLAY \"LENGTH\" SHOWN.",
+        "EXEC SQL LOB DESCRIBE :BL GET LENGTH INTO :N END-EXEC.",
+        "MOVE N TO SHOWN. DISPLAY \"LENGTH\" SHOWN.",
+        "EXEC SQL LOB DESCRIBE :BL2 GET LENGTH INTO :N END-EXEC.",
+        "MOVE N TO SHOWN. DISPLAY \"LENGTH\" SHOWN.",
+        "EXEC SQL ROLLBACK WORK END-EXEC.",
+        "EXEC SQL DROP TABLE CBL_LR END-EXEC.",
+        "EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+        "STOP RUN.",
+        "SHOW-CODE.",
+        "    MOVE SQLCODE TO SHOWN. MOVE SPACES TO MSG.",
+        "    IF SQLCODE NOT = 0",
+        "        UNSTRING SQLERRMC(1:SQLERRML) DELIMITED BY X\"0A\"",
+        "            INTO MSG",
+        "        END-UNSTRING",
+        "    END-IF.",
+        "    DISPLAY \"SQLCODE\" SHOWN \" \" MSG.",
+    ];
+    let source = format!(
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. LOBREADONLY.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n{}\n       PROCEDURE DIVISION.\n{}\n",
+        data.map(|l| format!("       {l}")).join("\n"),
+        procedure.map(|l| format!("           {l}")).join("\n")
+    );
+    assert!(source.lines().all(|l| l.len() <= 72), "{source}");
+    let program = work.join("lobreadonly.cbl");
+    fs::write(&program, source).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }}\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    // What Oracle Database Free gave, as answers: the BFILE which tools/oracle-db.sh makes, HELLO.
+    let answers = work.join("answers.toml");
+    let toml = "format = 1\nenvironment = { NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }\nother-sql = { sqlcode = 0 }\n\
+        [[bfiles]]\ndirectory = \"CBL_LOB_DIR\"\nfilename = \"image.gif\"\ncontent = \"HELLO\"\n\
+        [[sql]]\nstatement = \"SELECT C, B INTO :CL, :BL FROM CBL_LR WHERE K = 1\"\nrows = [[\"HELLO\", \"\"]]\n\
+        [[sql]]\nstatement = \"SELECT C, B INTO :CL, :BL FROM CBL_LR WHERE K = 1 FOR UPDATE\"\nrows = [[\"HELLO\", \"\"]]\n\
+        [[sql]]\nstatement = \"SELECT C, B INTO :CL2, :BL2 FROM CBL_LR WHERE K = 2\"\nrows = [[\"WORLD\", \"\"]]\n";
+    fs::write(&answers, toml).unwrap();
+    let options = ["--dialect", "ibm", "--sql", "oracle"];
+    let run = |input: &Path, level: Option<&str>| {
+        let mut c = cobaltite();
+        c.arg("run").args(options);
+        if let Some(level) = level {
+            c.args(["--unspecified", level]);
+        }
+        c.arg("--input").arg(input).arg(&program).current_dir(&work).output().unwrap()
+    };
+    let line = |code: i32, message: &str| format!("SQLCODE{code:>9} {message:<70}\n");
+    let read_only = line(-22294, "ORA-22294: cannot update a LOB opened in read-only mode");
+    let not_locked = line(-22920, "ORA-22920: row containing the LOB value is not locked prior to update");
+    let expected = [
+        not_locked.clone(),
+        // Opened READ ONLY and not locked: the mode first.
+        read_only.clone(),
+        not_locked,
+        read_only.clone(),
+        format!("ISOPEN{:>9}\n", 1),
+        read_only,
+        // A BFILE which is not open: ORA-22289 before the mode.
+        line(-22289, "ORA-22289: cannot perform LOADFROMFILE operation on an unopened file o"),
+        // A temporary LOB opened READ ONLY: ORA-24823 (USQ062).
+        line(-24823, "ORA-24823: The write operation is not allowed for read-only LOB"),
+        format!("LENGTH{:>9}\n", 5),
+        format!("LENGTH{:>9}\n", 5),
+        format!("LENGTH{:>9}\n", 0),
+        format!("LENGTH{:>9}\n", 0),
+    ]
+    .concat();
+    let with_database = run(&database, None);
+    assert_eq!(shown(&with_database), format!("exit Some(0)\n--- out\n{expected}--- errors\n"), "with the database");
+    // The answers: refused by default at the first point, before the program shows anything.
+    let refused = run(&answers, None);
+    let errors = String::from_utf8_lossy(&refused.stderr).into_owned();
+    assert!(refused.stdout.is_empty() && errors.contains("USQ061 unspecified.sql.lob-row-not-locked, unknown: ") && errors.contains("accepts it with measured"), "{}", shown(&refused));
+    assert_ne!(refused.status.code(), Some(0), "{}", shown(&refused));
+    // With `measured` as the database, and a warning for each point, after what the program wrote.
+    let notice = |code: &str| {
+        let mut policy = cobaltite_rules::unspecified::Policy::default();
+        policy.take(&format!("{code}=measured")).unwrap();
+        match cobaltite_rules::unspecified::registry().decide(code, &policy) {
+            cobaltite_rules::unspecified::Decision::Accept { notice, .. } => notice.text,
+            d => panic!("{code}: {d:?}"),
+        }
+    };
+    let warnings = format!("warning: {} (reached 2 times)\nwarning: {} (reached 3 times)\nwarning: {} (reached 1 times)\nwarning: {} (reached 1 times)\n", notice("USQ061"), notice("USQ060"), notice("USQ008"), notice("USQ062"));
+    let measured = run(&answers, Some("USQ=measured"));
+    assert_eq!(shown(&measured), format!("exit Some(0)\n--- out\n{expected}--- errors\n{warnings}"), "with the answers at measured");
+    // Java: the same with the answers and with the database (JDBC).
+    let args = ["--unspecified".to_string(), "USQ=measured".to_string()];
+    let java = java_one_logged("lobreadonly", &program, &args, &answers, &work, None).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(shown(&java), format!("exit Some(0)\n--- out\n{expected}--- errors\n{warnings}"), "in Java with the answers at measured");
+    let java = java_one_logged("lobreadonly", &program, &[], &answers, &work, None).unwrap_or_else(|e| panic!("{e}"));
+    assert!(java.stdout.is_empty() && String::from_utf8_lossy(&java.stderr).contains("USQ061 unspecified.sql.lob-row-not-locked, unknown: "), "in Java with the answers: {}", shown(&java));
+    let java = java_one_logged("lobreadonly", &program, &[], &database, &work, None).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(shown(&java), format!("exit Some(0)\n--- out\n{expected}--- errors\n"), "in Java with the database");
+    let _ = fs::remove_dir_all(&work);
+}
+
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
 fn refused_with_the_database() {

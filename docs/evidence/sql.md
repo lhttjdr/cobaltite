@@ -643,8 +643,29 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
     | LOADFROMFILE, amount 2, into a LOB opened READ ONLY, the BFILE opened | ORA-22294 |
     | LOADFROMFILE, amount 0, into a row not locked | ORA-21560 (position 3) |
 
-  - So the amount of 0 is checked before the lock, the mode and the file; the offsets come before it, but Cobaltite refuses an offset of 0 already. ORA-22294 and ORA-22920 are not in the DBMS_LOB page, which only says "an error is returned" for a write to a LOB opened READ ONLY (OPEN, Note), so the answers still refuse those cases with a larger amount.
-  - COMMIT or ROLLBACK ... RELEASE "logs off the database" (Pro*COBOL Programmer's Guide 10.2, 3-11). A statement before the next CONNECT has no session; the answers refuse FILE CLOSE ALL there, where they gave ORA-22289 before. What SQLLIB gives then was not measured: the precompiler is no allowed source.
+  - So the amount of 0 is checked before the lock, the mode and the file; the offsets come before it, but Cobaltite refuses an offset of 0 already. ORA-22294 and ORA-22920 are not in the DBMS_LOB page, which only says "an error is returned" for a write to a LOB opened READ ONLY (OPEN, Note), so the answers refused those cases with a larger amount; T0508 made them the points `USQ060` and `USQ061` (below).
+  - COMMIT or ROLLBACK ... RELEASE "logs off the database" (Pro*COBOL Programmer's Guide 10.2, 3-11 for COMMIT, 3-12 for ROLLBACK). A statement before the next CONNECT has no session; the answers refuse FILE CLOSE ALL there, where they gave ORA-22289 before. What SQLLIB gives then was not measured: the precompiler is no allowed source.
+- **`USQ060` to `USQ062`, T0508 (2026-12-25)**: COPY and LOAD FROM FILE of more than 0 into a LOB opened READ ONLY, into a row which is not locked, or into a temporary LOB opened READ ONLY. No page names the error, so all three are points ([unspecified behaviour](../unspecified-behaviour.md#points-of-exec-sql)), with the values measured here.
+  - Searched: Pro*COBOL Programmer's Guide 10.2, 13-5 (the row must be locked), 13-10 and 13-14 (COPY and LOAD stop at the end of the source without an error), 13-15 (WRITE into a LOB opened READ ONLY is an error); PL/SQL Packages and Types Reference 19, DBMS_LOB: OPEN (GUID-28A86576, Note: "an error is returned"), Operational Notes (GUID-04F68159: "you must lock the row"), COPY (GUID-092C14BA) and LOADFROMFILE (GUID-25F5EE35), whose exceptions name neither error.
+  - Measured on Oracle Database Free 23.26.4 (task container, a block of DBMS_LOB in SQL\*Plus, each case rolled back):
+
+    | Call | Result |
+    | --- | --- |
+    | COPY, amount 2, into a LOB opened READ ONLY, CLOB and BLOB | ORA-22294; the LOB stays open and unchanged |
+    | COPY, amount 2, into a row not locked, CLOB and BLOB | ORA-22920 |
+    | COPY, amount 2, into a LOB opened READ ONLY whose row is not locked | ORA-22294 |
+    | COPY, amount 2, of an empty source or from after its end, into a LOB opened READ ONLY or a row not locked | ORA-22294 or ORA-22920 |
+    | COPY or LOADFROMFILE, amount 2, into a temporary LOB opened READ ONLY | ORA-24823 |
+    | LOADFROMFILE, amount 2, into a temporary LOB opened READ ONLY, the BFILE not opened | ORA-24823 |
+    | LOADFROMFILE, amount 2, into a LOB opened READ ONLY or a row not locked, the BFILE not opened or no file | ORA-22289 |
+    | LOADFROMFILE, amount 2, into a row not locked, the BFILE opened | ORA-22920 |
+    | LOADFROMFILE, amount 2, into a LOB opened READ ONLY whose row is not locked, the BFILE opened | ORA-22294 |
+    | LOADFROMFILE of 10 from a file of 5 bytes, or from its offset 6 or 20 | ORA-22993 or ORA-22994, also into a LOB opened READ ONLY or a row not locked |
+    | COPY, amount 2, into a locator got without FOR UPDATE, after a SELECT ... FOR UPDATE or an UPDATE of its row, before or after the locator was got | no error, copied |
+    | the same after a SELECT ... FOR UPDATE of another row | ORA-22920 |
+
+  - So the mode comes before the lock, and an unopened BFILE before both; a temporary LOB opened READ ONLY is another error, which comes first. The lock is that of the row when the LOB is written, whichever statement of the transaction took it; the answers know the statement which got the locator only, so after another statement which may have locked rows they refuse at every level; so does a dynamic statement of which only part of the text is known, and this is kept for each runtime context, which has its own connection (12-6). The answers take ORA-22294, ORA-22920 and ORA-24823 at `measured`, also with nothing left of the source: the guide says only that reaching the end of the source is no error (13-10, 13-14), while the mode and the lock are still errors (13-15, 13-5).
+  - Also seen, not taken: OPEN READ WRITE of a LOB whose row is not locked, with no transaction, gave ORA-22292 at the OPEN; LOADFROMFILE of more than is left of the file gave ORA-22993 and ORA-22994, where `run` with a database asks the length first and sends only what is left (13-14).
 - **`USQ055`, searched in T0144 (2026-12-25)**: what happens to changes which no COMMIT or ROLLBACK ended when a run of OpenESQL without AUTOCOMMIT ends normally. No page says it.
   - Visual COBOL 12.0, the OpenESQL pages with "rolled back": ROLLBACK (gmp1742952484448), SET AUTOCOMMIT (obl1742952483734), SQLCLRTRANS (enc1742952483561), OPTION (pdc1742951808147), Embedded SQL statements (wmr1742952513950), SAVEPOINT (xtr1742952483652). None is about the end of a run.
   - INIT (ibk1742952485065): PROT "protects the database when an application terminates abnormally", that is, only an abnormal end.
