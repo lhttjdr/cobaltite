@@ -9329,7 +9329,7 @@ fn cursor_types_and_concurrencies_through_odbc_bkdbdbesql08f004() {
         let (out, result) = odbc_directive_outcome(&directive, &toml, &procedure, &c);
         match expected {
             Ok(shown) => {
-                assert!(out.starts_with(&format!("BEFORE\n{shown}")), "{kind} {directive} {declare}: {out} {result:?}");
+                assert_eq!((out, result), (format!("BEFORE\n{shown}"), Ok(0)), "{kind} {directive} {declare}");
             }
             Err(fragment) => {
                 assert_eq!(out, "BEFORE\n", "{kind} {directive} {declare}");

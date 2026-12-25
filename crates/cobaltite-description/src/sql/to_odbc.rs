@@ -560,15 +560,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let text = short(&s.text);
         let db = self.session.odbc.as_deref().expect("it is opened");
         let options = db.scroll_options().or_else(|e| wrong(format!("not supported: SCROLL, as SQLGetInfo of SQL_SCROLL_OPTIONS failed ({}): {text}", odbc::why(&e))))?;
-        match options.as_slice() {
-            [one] => Ok(*one),
-            // No driver here has none; psqlODBC has KEYSET and STATIC.
-            [] => wrong(format!("not supported: SCROLL with a driver which has no scroll option other than FORWARD (SQL_SCROLL_OPTIONS), as the pages do not say what OpenESQL does then (DECLARE CURSOR vrs1742952484075 of Visual COBOL 12.0): {text}")),
-            several => wrong(format!(
-                "not supported with a database through ODBC yet: SCROLL with a driver which supports {}, as SCROLL \"selects a scroll option, other than FORWARD, that is supported by the driver\", and no page says which one OpenESQL picks (DECLARE CURSOR vrs1742952484075 of Visual COBOL 12.0): {text}",
-                several.iter().map(|o| o.name()).collect::<Vec<_>>().join(" and ")
-            )),
-        }
+        scroll_option_of(&options).or_else(|why| wrong(format!("{why}: {text}")))
     }
 
     /// The concurrency of OPTIMISTIC, "an optimistic concurrency mode (OPTCC or OPTCCVAL) that is
@@ -578,14 +570,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let text = short(&s.text);
         let db = self.session.odbc.as_deref().expect("it is opened");
         let options = db.optimistic(scrolling).or_else(|e| wrong(format!("not supported: OPTIMISTIC, as SQLGetInfo of the attributes of the cursor type failed ({}): {text}", odbc::why(&e))))?;
-        match options.as_slice() {
-            [one] => Ok(*one),
-            // psqlODBC has OPTCC only.
-            [] => wrong(format!("not supported: OPTIMISTIC with a driver which has neither OPTCC nor OPTCCVAL for the cursor (SQL_..._CURSOR_ATTRIBUTES2), as the pages do not say what OpenESQL does then (DECLARE CURSOR vrs1742952484075 of Visual COBOL 12.0): {text}")),
-            _ => wrong(format!(
-                "not supported with a database through ODBC yet: OPTIMISTIC with a driver which supports OPTCC and OPTCCVAL for the cursor, as OPTIMISTIC \"selects an optimistic concurrency mode (OPTCC or OPTCCVAL) that is supported by the driver\", and no page says which one OpenESQL picks (DECLARE CURSOR vrs1742952484075 of Visual COBOL 12.0): {text}"
-            )),
-        }
+        optimistic_of(&options).or_else(|why| wrong(format!("{why}: {text}")))
     }
 
     /// CONNECT, in each of its forms (CONNECT, bcj1764777205979 of Visual COBOL 12.0).
@@ -1156,9 +1141,53 @@ fn cell_of(kind: ColumnKind, v: String) -> Result<Cell, String> {
     }
 }
 
+/// The scroll option of SCROLL, which "selects a scroll option, other than FORWARD, that is supported
+/// by the driver" (DECLARE CURSOR, vrs1742952484075 of Visual COBOL 12.0), of the options of the driver
+/// (SQL_SCROLL_OPTIONS): the one it has; none, or several, as the page does not say which, is refused.
+fn scroll_option_of(options: &[Scrolling]) -> Result<Scrolling, String> {
+    match options {
+        [one] => Ok(*one),
+        [] => Err("not supported: SCROLL with a driver which has no scroll option other than FORWARD (SQL_SCROLL_OPTIONS), as the pages do not say what OpenESQL does then (DECLARE CURSOR vrs1742952484075 of Visual COBOL 12.0)".into()),
+        several => Err(format!(
+            "not supported with a database through ODBC yet: SCROLL with a driver which supports {}, as SCROLL \"selects a scroll option, other than FORWARD, that is supported by the driver\", and no page says which one OpenESQL picks (DECLARE CURSOR vrs1742952484075 of Visual COBOL 12.0)",
+            several.iter().map(|o| o.name()).collect::<Vec<_>>().join(" and ")
+        )),
+    }
+}
+
+/// The concurrency of OPTIMISTIC, "an optimistic concurrency mode (OPTCC or OPTCCVAL) that is supported
+/// by the driver" (DECLARE CURSOR, vrs1742952484075 of Visual COBOL 12.0), of those the driver has for
+/// the cursor type: as [`scroll_option_of`].
+fn optimistic_of(options: &[Concurrent]) -> Result<Concurrent, String> {
+    match options {
+        [one] => Ok(*one),
+        [] => Err("not supported: OPTIMISTIC with a driver which has neither OPTCC nor OPTCCVAL for the cursor (SQL_..._CURSOR_ATTRIBUTES2), as the pages do not say what OpenESQL does then (DECLARE CURSOR vrs1742952484075 of Visual COBOL 12.0)".into()),
+        _ => Err("not supported with a database through ODBC yet: OPTIMISTIC with a driver which supports OPTCC and OPTCCVAL for the cursor, as OPTIMISTIC \"selects an optimistic concurrency mode (OPTCC or OPTCCVAL) that is supported by the driver\", and no page says which one OpenESQL picks (DECLARE CURSOR vrs1742952484075 of Visual COBOL 12.0)".into()),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// SCROLL and OPTIMISTIC take the one option the driver has, and refuse none or several, as
+    /// DECLARE CURSOR (vrs1742952484075 of Visual COBOL 12.0) does not say which. psqlODBC has KEYSET and
+    /// STATIC, and OPTCC only, so the other cases are pinned here, not through the driver.
+    #[test]
+    fn scroll_and_optimistic_options_through_odbc_vrs1742952484075() {
+        assert_eq!(scroll_option_of(&[Scrolling::Keyset]), Ok(Scrolling::Keyset));
+        assert_eq!(scroll_option_of(&[Scrolling::Dynamic]), Ok(Scrolling::Dynamic));
+        assert!(scroll_option_of(&[]).unwrap_err().starts_with("not supported: SCROLL with a driver which has no scroll option other than FORWARD"));
+        assert!(scroll_option_of(&[Scrolling::Keyset, Scrolling::Static])
+            .unwrap_err()
+            .starts_with("not supported with a database through ODBC yet: SCROLL with a driver which supports KEYSET and STATIC, as SCROLL"));
+        assert_eq!(optimistic_of(&[Concurrent::OptCc]), Ok(Concurrent::OptCc));
+        assert_eq!(optimistic_of(&[Concurrent::OptCcVal]), Ok(Concurrent::OptCcVal));
+        assert!(optimistic_of(&[]).unwrap_err().starts_with("not supported: OPTIMISTIC with a driver which has neither OPTCC nor OPTCCVAL"));
+        assert!(optimistic_of(&[Concurrent::OptCc, Concurrent::OptCcVal])
+            .unwrap_err()
+            .starts_with("not supported with a database through ODBC yet: OPTIMISTIC with a driver which supports OPTCC and OPTCCVAL"));
+    }
 
     /// What the driver gives, by the kind of its column (the table of HRDBRHESQL13 of Visual COBOL
     /// 11.0; GUID-297498B4 for the fraction of a timestamp). psqlODBC gives no date or time in

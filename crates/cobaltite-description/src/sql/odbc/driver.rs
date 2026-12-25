@@ -324,17 +324,19 @@ impl Driver {
         // takes a later one, without a warning (SQLSetStmtAttr, ODBC 3 reference: setting the cursor type
         // or the concurrency can change the other attributes), so that it would open another cursor than
         // asked.
-        for (attribute, value, name) in asked {
-            let mut now: usize = 0;
-            // SAFETY: an integer attribute, which SQLGetStmtAttr writes as a SQLULEN.
-            let r = unsafe { odbc_sys::SQLGetStmtAttr(statement, attribute, &mut now as *mut usize as Pointer, 0, null_mut()) };
-            if !succeeded(r) || now != value {
-                free();
-                let got = if succeeded(r) { format!("it has {now} after the others were set") } else { format!("SQLGetStmtAttr returned {}", r.0) };
-                return Err(OdbcError::Refused(format!(
-                    "a cursor which the driver is asked for {name}, as it does not keep that as it is ({got}), and the pages do not say what OpenESQL does then (DECLARE CURSOR vrs1742952484075 of Visual COBOL 12.0, BEHAVIOR HRDBRHSQLO08)"
-                )));
-            }
+        let read: Vec<Result<usize, i16>> = asked
+            .iter()
+            .map(|(attribute, _, _)| {
+                let mut now: usize = 0;
+                // SAFETY: an integer attribute, which SQLGetStmtAttr writes as a SQLULEN.
+                let r = unsafe { odbc_sys::SQLGetStmtAttr(statement, *attribute, &mut now as *mut usize as Pointer, 0, null_mut()) };
+                if succeeded(r) { Ok(now) } else { Err(r.0) }
+            })
+            .collect();
+        let asked: Vec<(usize, &str)> = asked.iter().map(|(_, value, name)| (*value, *name)).collect();
+        if let Err(e) = kept_as_asked(&asked, &read) {
+            free();
+            return Err(e);
         }
         if let Some(name) = &how.name {
             let n = self::text(name);
@@ -763,9 +765,46 @@ impl Drop for Driver {
     }
 }
 
+/// The attributes of a cursor as the driver has them after all are set (`read`: the value, or what
+/// SQLGetStmtAttr returned), against the values asked for with their names: one which the driver did
+/// not keep is refused, as the pages do not say what OpenESQL does then.
+fn kept_as_asked(asked: &[(usize, &str)], read: &[Result<usize, i16>]) -> Result<(), OdbcError> {
+    for ((value, name), now) in asked.iter().zip(read) {
+        let got = match now {
+            Ok(n) if n == value => continue,
+            Ok(n) => format!("it has {n} after the others were set"),
+            Err(r) => format!("SQLGetStmtAttr returned {r}"),
+        };
+        return Err(OdbcError::Refused(format!(
+            "a cursor which the driver is asked for {name}, as it does not keep that as it is ({got}), and the pages do not say what OpenESQL does then (DECLARE CURSOR vrs1742952484075 of Visual COBOL 12.0, BEHAVIOR HRDBRHSQLO08)"
+        )));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The attributes of a cursor read back after all are set (DECLARE CURSOR vrs1742952484075, BEHAVIOR
+    /// HRDBRHSQLO08): all as asked open the cursor; one which the driver changed, or could not read, is
+    /// refused with its name. psqlODBC changes none silently, so this is not reached through it.
+    #[test]
+    fn attributes_read_back_through_odbc_vrs1742952484075() {
+        let asked = [(3usize, "SQL_ATTR_CURSOR_TYPE = SQL_CURSOR_STATIC, for STATIC"), (3, "SQL_ATTR_CONCURRENCY = SQL_CONCUR_ROWVER, for OPTCC")];
+        assert!(kept_as_asked(&asked, &[Ok(3), Ok(3)]).is_ok());
+        assert!(kept_as_asked(&[], &[]).is_ok());
+        let refused = |read: &[Result<usize, i16>]| match kept_as_asked(&asked, read) {
+            Err(OdbcError::Refused(m)) => m,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(
+            refused(&[Ok(3), Ok(1)]),
+            "a cursor which the driver is asked for SQL_ATTR_CONCURRENCY = SQL_CONCUR_ROWVER, for OPTCC, as it does not keep that as it is (it has 1 after the others were set), and the pages do not say what OpenESQL does then (DECLARE CURSOR vrs1742952484075 of Visual COBOL 12.0, BEHAVIOR HRDBRHSQLO08)"
+        );
+        assert!(refused(&[Ok(1), Ok(3)]).starts_with("a cursor which the driver is asked for SQL_ATTR_CURSOR_TYPE = SQL_CURSOR_STATIC, for STATIC, as it does not keep that as it is (it has 1 after"));
+        assert!(refused(&[Ok(3), Err(-1)]).contains("for OPTCC, as it does not keep that as it is (SQLGetStmtAttr returned -1)"));
+    }
 
     /// The bytes of a call of SQLGetData by its return and its length ("SQLGetData" of the ODBC 3
     /// reference): a length which fits; one longer than the buffer, and SQL_NO_TOTAL with

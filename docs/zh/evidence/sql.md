@@ -821,7 +821,7 @@ NLS_LANG 不是数据库字符集时，块给文本绑定变量一个比客户�
 
 ## OpenESQL：没有页面说明的 ODBC 游标选项（T0539、2026-12-25）
 
-OPEN 和定位语句的五个点被拒绝，因为检索过的 Micro Focus 页面没有说明 OpenESQL 在这些情况下如何处理。用浏览器检索网络（Google、Bing、DuckDuckGo）尚未完成；完成前仍然拒绝。
+OPEN 和定位语句的五个点被拒绝，因为检索过的 Micro Focus 页面没有说明 OpenESQL 在这些情况下如何处理。用浏览器检索网络（Google、Bing、DuckDuckGo）尚未完成（任务 T0547）；完成前仍然拒绝。在驱动程序的选项中选择以及读回由描述库的单元测试固定（`scroll_and_optimistic_options_through_odbc_vrs1742952484075`、`attributes_read_back_through_odbc_vrs1742952484075`），因为 psqlODBC 只能到达其中部分情况。
 
 - **没有滚动选项的并发**（`DECLARE C CURSOR LOCKCC FOR …`、FORWARD 类型游标上的 `UPD_CONCURRENCY`）：DECLARE CURSOR（vrs1742952484075）列出了选项但没有说明组合；BEHAVIOR（HRDBRHSQLO08）只给出各 DBMS 的默认值；RO_CURSOR、UPD_CONCURRENCY、UPD_CURSOR（BKDBDBESQL08F004、F005、F006）只说“标准 ODBC 类型”。都没有说明驱动改变并发时如何处理（psqlODBC 把 LOCK 和 VALUES 改为 ROWVER，01S02）。
 - **NOCURSORCASE 下的 ODBC 游标名**：UPDATE (Positioned)（bmh1742952517431）和 DELETE (Positioned)（fut1742952514698）说 OpenESQL “把 ODBC 游标名设为与 COBOL 游标名相同”；CURSORCASE（HRDBRHSQLO0F）说明 COBOL 游标名如何比较，没有说明 ODBC 名以何种大小写设置。在 NOCURSORCASE 下，对 DECLARE 以小写书写名称的游标使用 WHERE CURRENT OF 被拒绝。
