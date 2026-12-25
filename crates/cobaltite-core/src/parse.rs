@@ -280,7 +280,7 @@ impl<T> Recent<T> {
 
 /// The rules which matched something so far, in the whole parse or in the unit
 /// we are in.
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Reached {
     /// What is in `pending` before this was there before the unit.
     from: usize,
@@ -416,7 +416,8 @@ pub struct Parse<'g> {
     counters: Vec<Option<HashMap<P, usize>>>,
 
     // WithKeyword memo.
-    keyword_memo: FastMap<DataKey, Rc<str>>,
+    /// The word, and how many items it is (0 if there is none).
+    keyword_memo: FastMap<DataKey, (Rc<str>, usize)>,
     keyword_memo_keep: Vec<Data>,
 
     // Findings. These never change what the parser does, only how long it takes.
@@ -1504,6 +1505,7 @@ impl<'g> Parse<'g> {
     fn read_word(&mut self, g: Gid) -> Rc<str> {
         let place = self.place(g);
         if let Some(Word { text, tokens: Some(count) }) = place.and_then(|p| self.known_word(&p)).cloned() {
+            self.reach_word(g, count);
             for _ in 0..count {
                 self.forward();
             }
@@ -1720,11 +1722,32 @@ impl<'g> Parse<'g> {
             self.commit();
         }
         if accepted && scoped {
-            if let Some(i) = self.pending.iter().rposition(|d| d.as_token().is_some()) {
-                self.reach(i, None);
-            }
+            self.reach_last();
         }
         accepted
+    }
+
+    /// Takes note of a rule which matched, up to the last token in `pending`.
+    fn reach_last(&mut self) {
+        if let Some(i) = self.pending.iter().rposition(|d| d.as_token().is_some()) {
+            self.reach(i, None);
+        }
+    }
+
+    /// A word read again, which is known already, after `count` items: takes note of it as
+    /// the keyword parser did when it read the word first, if it is a rule. Whether it counts
+    /// for how far the parse got must not depend on whether it was read before, as in a
+    /// `%not` or in a unit, which keep apart what their matches reach.
+    fn reach_word(&mut self, g: Gid, count: usize) {
+        if count == 0 || !matches!(self.grammars.node(self.grammars.grammar(g).keyword), Node::Scoped { .. }) {
+            return;
+        }
+        self.bookmark();
+        for _ in 0..count {
+            self.forward();
+        }
+        self.reach_last();
+        self.rewind();
     }
 
     /// Takes note of a rule which matched, with the last token at `i` in
@@ -1880,9 +1903,14 @@ impl<'g> Parse<'g> {
                 if self.rules_out(*q) {
                     return true;
                 }
+                // What matches of the syntax which must not come here is not how far the
+                // parse got: a message after it would name the rule which was ruled out.
+                // (Words read in it still count where they are read again: see `reach_word`.)
+                let reached = self.reached.clone();
                 self.bookmark();
                 let accepted = !self.accepts(*q);
                 self.rewind();
+                self.reached = reached;
                 accepted
             }
             Node::At(q) => {
@@ -2010,8 +2038,11 @@ impl<'g> Parse<'g> {
             }
             Node::Keyword { grammar, word } => {
                 self.skip_all(*grammar);
-                let known = self.place(*grammar).and_then(|p| self.known_word(&p).map(|w| &*w.text == &**word));
-                if known == Some(false) {
+                let known = self.place(*grammar).and_then(|p| self.known_word(&p).cloned());
+                // Another word. Where it is not only tokens, nothing tells how far it goes: it is
+                // read again below, which takes note of it as the first time.
+                if let Some(count) = known.filter(|w| *w.text != **word).and_then(|w| w.tokens) {
+                    self.reach_word(*grammar, count);
                     return false;
                 }
                 self.bookmark();
@@ -2453,16 +2484,19 @@ impl<'g> Parse<'g> {
     fn get_keyword(&mut self, g: Gid) -> Rc<str> {
         let peek = self.peek();
         let key = peek.as_ref().map(|d| d.identity()).unwrap_or(DataKey::None);
-        if let Some(k) = self.keyword_memo.get(&key) {
-            return k.clone();
+        if let Some((k, count)) = self.keyword_memo.get(&key).cloned() {
+            self.reach_word(g, count);
+            return k;
         }
         self.bookmark();
+        let before = self.position;
         let keyword = self.read_word(g);
+        let count = if &*keyword == NO_KEYWORD { 0 } else { self.position - before };
         self.rewind();
         if let Some(d) = peek {
             self.keyword_memo_keep.push(d);
         }
-        self.keyword_memo.insert(key, keyword.clone());
+        self.keyword_memo.insert(key, (keyword.clone(), count));
         keyword
     }
 
