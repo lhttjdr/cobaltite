@@ -901,7 +901,7 @@ fn cobsql_of_unsaved_text() {
     let why = refused(bad);
     assert!(why[0].contains("line 1: the character U+FFFD of the text in the editor stands for bytes which are no character of Shift_JIS, in a line of directives"), "{why:?}");
     let why = refused(&format!("12😀456{}", &set[6..]));
-    assert!(why[0].contains("line 1: the character U+1F600 of the text in the editor is no character of Shift_JIS, in columns 1 to 6, so that it is not known where column 7 is"), "{why:?}");
+    assert!(why[0].contains("line 1: the character U+1F600 of the text in the editor is not written by the encoder of Shift_JIS, as the encoding does not have it or only reads it, in columns 1 to 6, so that it is not known where column 7 is"), "{why:?}");
     // Where it does not count: after the directives, in a comment line before them, in columns 73 to 80 of a line of
     // directives, in a file without directives.
     assert_eq!(chosen(&format!("{set}      * \u{FFFD}\n")), (SqlPrecompiler::Oracle, vec![]));
@@ -938,6 +938,51 @@ fn cobsql_of_unsaved_text() {
     let own = Project::new(&f.0, Config::parse("[source]\ndialect = \"mf\"\n[[override]]\nfiles = \"own/**\"\nencoding = \"Shift_JIS\"\n").unwrap()).unwrap();
     for s in [own.settings_for(&f.0.join("own/sjis.cbl")), own.settings_of_text(&f.0.join("own/sjis.cbl"), &line)] {
         assert_eq!((s.sql, s.refused), (SqlPrecompiler::Oracle, vec![]));
+    }
+
+    // EUC-JP: a character only in JIS X 0212, which its decoder reads (three bytes) and its encoder does not write,
+    // and one both there and in JIS X 0208 (two bytes), whose codes differ in length. Refused in a line of
+    // directives, taken in a comment line.
+    let euc = encoding_rs::EUC_JP;
+    let one = |b: &[u8]| {
+        let text = euc.decode_without_bom_handling_and_without_replacement(b)?;
+        let mut chars = text.chars();
+        match (chars.next(), chars.next()) {
+            (Some(c), None) => Some(c),
+            _ => None,
+        }
+    };
+    let x0212: Vec<char> = (0xA1..=0xFEu8).flat_map(|b| (0xA1..=0xFEu8).map(move |c| [0x8F, b, c])).filter_map(|s| one(&s)).filter(|c| !c.is_ascii()).collect();
+    let written = |c: char| !euc.encode(c.encode_utf8(&mut [0; 4])).2;
+    let only = *x0212.iter().find(|&&c| !written(c)).unwrap();
+    let twice = *x0212.iter().find(|&&c| written(c)).unwrap();
+    let in_euc = Project::new(&f.0, Config::parse("[source]\ndialect = \"mf\"\nencoding = \"EUC-JP\"\n").unwrap()).unwrap();
+    let new = f.0.join("new.cbl");
+    for (c, why) in [(only, "is not written by the encoder of EUC-JP, as the encoding does not have it or only reads it"), (twice, "has codes of different lengths in EUC-JP")] {
+        let refused = in_euc.settings_of_text(&new, &format!("      $SET P(cobsql) END-C ENDP *> {c}\n{plain}")).refused;
+        let expected = format!("line 1: the character U+{:04X} of the text in the editor {why}, in a line of directives", u32::from(c));
+        assert!(refused.first().is_some_and(|r| r.contains(&expected)), "{refused:?}");
+        let s = in_euc.settings_of_text(&new, &format!("      * {c}\n{set}"));
+        assert_eq!((s.sql, s.refused), (SqlPrecompiler::Oracle, vec![]), "{c}");
+    }
+
+    // ISO-2022-JP: a code depends on those before it (ESC $ B before the first kanji, ESC ( B after the last), so
+    // that a line is counted as a whole, as the saved file has it. 34 bytes, ESC $ B in columns 35 to 37, then two
+    // bytes for each kanji: with 16 the line ends at column 72; with 18 the 18th kanji is in columns 72 and 73. Counted
+    // one character at a time, each kanji would have its own escape sequences, six bytes more.
+    let iso = Project::new(&f.0, Config::parse("[source]\ndialect = \"mf\"\nencoding = \"ISO-2022-JP\"\n").unwrap()).unwrap();
+    for n in [16, 18] {
+        let line = format!("      $SET P(cobsql) END-C ENDP *>{}\n{plain}", "漢".repeat(n));
+        let (saved, _, _) = encoding_rs::ISO_2022_JP.encode(&line);
+        let d = Folder::new(&format!("cobsql-unsaved-iso-{n}"), &[("a.cbl", &*saved)]);
+        let file = d.0.join("a.cbl");
+        let (on_disk, in_editor) = (iso.settings_for(&file), iso.settings_of_text(&file, &line));
+        assert_eq!((on_disk.sql, &on_disk.refused), (in_editor.sql, &in_editor.refused), "{n}");
+        match n {
+            16 => assert_eq!((in_editor.sql, in_editor.refused), (SqlPrecompiler::Oracle, vec![])),
+            // Column 72 cuts the 18th kanji, whose first byte is left alone there, as in the saved file.
+            _ => assert!(in_editor.refused.first().is_some_and(|r| r.contains("line 1, column 72: bytes X'")), "{:?}", in_editor.refused),
+        }
     }
 }
 

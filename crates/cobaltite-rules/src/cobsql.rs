@@ -235,30 +235,66 @@ pub fn leading_sets(text: &[u8], layout: Layout, encoding: Option<&str>) -> Resu
 /// comment line, after column 72 or in the line which ends the look it does not count.
 pub fn leading_sets_of_text(text: &str, layout: Layout, encoding: Option<&str>) -> Result<Vec<String>, String> {
     let text = text.strip_prefix('\u{FEFF}').unwrap_or(text);
+    let stateful = is_stateful(encoding);
     let line = |line: &str| {
         let mut bytes = Vec::with_capacity(line.len());
-        for c in line.chars() {
+        let mut unknown = None;
+        let mut end = line.len();
+        for (at, c) in line.char_indices() {
             match known_bytes(c, encoding) {
                 Ok(b) => bytes.extend(b),
-                Err(why) => return Line { bytes: Cow::Owned(bytes), unknown: Some((c, why)) },
+                Err(why) => {
+                    (unknown, end) = (Some((c, why)), at);
+                    break;
+                }
             }
         }
-        Line { bytes: Cow::Owned(bytes), unknown: None }
+        if stateful {
+            // The code of each character depends on those before it: the known start is encoded as a whole, as
+            // the file has it. ISO-2022-JP has no character of two codes, so that it is encoded when each of its
+            // characters is.
+            match cobaltite_core::util::encode_with(&line[..end], encoding) {
+                Ok(whole) => bytes = whole,
+                Err(c) => return Line { bytes: Cow::Owned(Vec::new()), unknown: Some((c, format!("is not encoded in {}: an internal error", shown(encoding)))) },
+            }
+            // The encoder goes back to ASCII at the end, which the file does not do before the character after it.
+            if unknown.is_some() && bytes.ends_with(ESCAPE_TO_ASCII) {
+                bytes.truncate(bytes.len() - ESCAPE_TO_ASCII.len());
+            }
+        }
+        Line { bytes: Cow::Owned(bytes), unknown }
     };
     sets_of_lines(text.split('\n').map(line), layout, encoding)
+}
+
+/// ESC ( B of ISO-2022-JP, which goes back to ASCII.
+const ESCAPE_TO_ASCII: &[u8] = b"\x1B(B";
+
+/// Whether `encoding` is ISO-2022-JP (its labels in the WHATWG Encoding Standard), the one encoding read here
+/// whose codes depend on those before them, by escape sequences.
+fn is_stateful(encoding: Option<&str>) -> bool {
+    encoding.is_some_and(|e| matches!(e.trim().to_ascii_lowercase().replace('_', "-").as_str(), "iso-2022-jp" | "csiso2022jp"))
+}
+
+/// The name of `encoding` in messages: UTF-8 where none is given.
+fn shown(encoding: Option<&str>) -> &str {
+    encoding.map(str::trim).filter(|e| !e.is_empty()).unwrap_or("UTF-8")
 }
 
 /// The bytes of a character in `encoding`, or why they are not known.
 fn known_bytes(c: char, encoding: Option<&str>) -> Result<Vec<u8>, String> {
     use cobaltite_core::util::{encoded_length, encoder_bytes};
-    let shown = encoding.map(str::trim).filter(|e| !e.is_empty()).unwrap_or("UTF-8");
+    let shown = shown(encoding);
     if c == '\u{FFFD}' {
         return Err(format!("stands for bytes which are no character of {shown}"));
     }
     match (encoder_bytes(c, encoding), encoded_length(c, encoding)) {
         (Some(b), Some(n)) if b.len() == n => Ok(b),
+        // As one of JIS X 0208 (two bytes) and of JIS X 0212 (three) in EUC-JP.
         (Some(_), _) => Err(format!("has codes of different lengths in {shown}")),
-        _ => Err(format!("is no character of {shown}")),
+        // One which the encoding does not have, and one which its decoder reads and its encoder does not write, as
+        // those only in JIS X 0212 of EUC-JP.
+        _ => Err(format!("is not written by the encoder of {shown}, as the encoding does not have it or only reads it")),
     }
 }
 
@@ -294,12 +330,15 @@ fn sets_of_lines<'a>(lines: impl Iterator<Item = Line<'a>>, layout: Layout, enco
             if line.len() < start {
                 return Err(told(&format!("in columns 1 to {start}, so that it is not known where column {} is", start + 1)));
             }
-            // The first character of the text which is no blank is not `$`, `*` or `/`, so that the look ends.
-            if blank && !c.is_ascii() {
+            // The first character of the text which is no blank is not `$`, `*` or `/`, so that the look ends: the first
+            // byte of any code of another character is no such byte either.
+            if blank && !matches!(c, '$' | '*' | '/') && !c.is_ascii_whitespace() {
                 break;
             }
+            // Those are ASCII and have their one byte in every encoding which is known; one which is not known is
+            // refused before (cobaltite_project::Project::settings_with). No text reaches this: an internal error.
             if blank {
-                return Err(told("so that it is not known whether the line has directives"));
+                return Err(told("an internal error: a character of ASCII whose bytes are not known"));
             }
             if !comment && area.first() == Some(&b'$') {
                 return Err(told("in a line of directives, so that its text is not known"));

@@ -190,7 +190,10 @@ impl Project {
         match self.with_cobsql(path, s.clone(), text) {
             Ok(chosen) => chosen,
             Err(why) => {
-                s.refused.push(why);
+                // An unknown COBALTITE_ENCODING may be refused already (configured): told once.
+                if !s.refused.contains(&why) {
+                    s.refused.push(why);
+                }
                 s
             }
         }
@@ -219,7 +222,13 @@ impl Project {
         // it begins with U+FEFF and the saved file does not.
         let own = file_encodings(&s)?.and_then(|own| own(path));
         let given = own.or_else(|| Some(s.encoding.trim()).filter(|e| !e.is_empty()).map(str::to_string));
-        let encoding = given.or_else(cobaltite_core::util::source_encoding).map(|e| cobaltite_core::util::program_encoding(path, &e));
+        // A COBALTITE_ENCODING which is no encoding that is known is refused here, as the reader refuses it, never
+        // looked through as one which has no characters.
+        let given = match given {
+            Some(given) => Some(given),
+            None => cobaltite_core::util::checked_source_encoding()?,
+        };
+        let encoding = given.map(|e| cobaltite_core::util::program_encoding(path, &e));
         let found = match text {
             Some(text) => of_text_in(&outside, text, layout, encoding.as_deref())?,
             None => {
