@@ -141,13 +141,14 @@ The formats of "COBOL2002 言語 拡張仕様編" 04-70 (3021-3-605-60) are tran
 | 3.0, 4.0 | `MF:19` | ◐ | 273 / 530 (51.5%) | 181 | 76 |
 | 5.0 | `MF:20` | ◐ | 210 / 378 (55.6%) | 95 | 73 |
 | 6.0, 7.0 | `MF:21` | ◐ | 159 / 339 (46.9%) | 135 | 45 |
-| 8.0, 9.0 | `MF:22` | ◐ | 101 / 285 (35.4%) | 147 | 37 |
+| 8.0, 9.0 | `MF:22` | ◐ | 101 / 283 (35.7%) | 147 | 35 |
 | 10.0, 11.0, 12.0 | `MF` | ◐ | 20 / 95 (21.1%) | 66 | 9 |
 
 - A check is a sentence which the versions of other levels make and those of this level do not; a sentence counts once for each level.
 - Since 2026-12-22 (T0102) the checks of each level include 3 sentences which only the pictures of Enterprise Developer 2.1 to 2.3 make (the specs `@2.1-…`, `@2.2U2`, `@2.3`), all sourced exceptions: several type specifiers after INHERITS, FOR interface-name, NUMERIC SIGN IS TRAILING SEPARATE. The 2.x specs write their operands with the names of 3.0 where the text of 2.1 means the same items (HRLHLHPDF60B and 60C), and read the brace of the chapter for RM/COBOL version 2.0 as 3.0 does (the phrases follow identifier-1), so that no check differs by naming or by drawing alone.
 - Since 2026-12-25 (T0486) the checks of each level no longer include the 6 sentences of the Japanese picture of `ENUM-ID` of 2.1 to 2.2 Update 1 (PARTIAL, FINAL, ABSTRACT, CUSTOM-ATTRIBUTE), which each level reported: the English page of 2.1 draws the picture of 3.0 (ENUMID2010IMG, Wayback Machine capture of 2013), so that spec was dropped.
 - Since 2026-12-25 (T0485) the pictures of the site of 2.1 (ED21) date the syntax of 2.1 (PM decision, T0486), so seven specs name 2.1 and their Japanese 2.x specs were dropped: the checks of each level no longer include the 5 sentences with a cd-name of the Japanese `atdebu04.gif` of 2.1 to 2.3 (`USE FOR DEBUGGING`), which were sourced exceptions. At level 19, 17 sentences of `STRING` without `DELIMITED` became sourced exceptions, as the JVM COBOL reference of 2.3 to 4.0 draws them (GUID-F9CE37EA).
+- Since 2026-12-25 (T0566) level 22 need not report `TABLE OF … SIZE (arithmetic-expression)`, as a version of its own draws it: the Japanese page of expressions of 9.0 (GUID-CF8F85BD) shows the picture of 12.0 (GUID-CF0C407E), not GUID-0B8BD1F7. Its 2 checks, both gaps, are gone, and 9.0 has one sentence more.
 - A sourced exception is a sentence which the level does not report on purpose, with the page in its `known:` line:
   - `flagged (sourced)`: another page, a rule, an example or a list of changes of the level has the syntax which its drawing lacks (the managed COBOL reference of the same version, Cumulative Changes 12.0, the general rules of `CALL`, HRLHLHPDF804);
   - `flagged (elsewhere)`: the analysis reports it (qualification with `::`, pointer dereferencing), or the program cannot have it without a sentence which is reported (a cd-name, as the communication section is refused).
@@ -198,7 +199,7 @@ The pictures of the Japanese Language References of 2.1 to 2.3 Update 2 are read
 | 6.0 | `MF:21` | ✔ | 614 / 614 | 4673 / 4755 (98.3%) | 82 | 0 | 0 |
 | 7.0 | `MF:21` | ✔ | 618 / 618 | 4713 / 4795 (98.3%) | 82 | 0 | 0 |
 | 8.0 | `MF:22` | ✔ | 625 / 625 | 4815 / 4897 (98.3%) | 82 | 0 | 0 |
-| 9.0 | `MF:22` | ✔ | 631 / 631 | 4827 / 4908 (98.3%) | 81 | 0 | 0 |
+| 9.0 | `MF:22` | ✔ | 631 / 631 | 4828 / 4909 (98.3%) | 81 | 0 | 0 |
 | 10.0 | `MF` | ✔ | 629 / 629 | 4830 / 4912 (98.3%) | 82 | 0 | 0 |
 | 11.0 | `MF` | ✔ | 687 / 687 | 5593 / 5682 (98.4%) | 89 | 0 | 0 |
 | 12.0 | `MF` | ✔ | 647 / 647 | 4950 / 5032 (98.4%) | 82 | 0 | 0 |
