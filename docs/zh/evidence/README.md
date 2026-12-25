@@ -781,6 +781,45 @@ Yahoo! JAPAN 上的查询及结果：
 
 排除的做法：Google、DuckDuckGo 的验证码和 www.ibm.com 的 403 都没有绕过。archive.today 要求验证码，未尝试。
 
+<a id="netcobol-acu-hitachi-t0009"></a>
+
+## 再次查找 NetCOBOL V13、ACUCOBOL-GT 附录 B 和日立标准仕様編（T0009、T0011、T0039，2026-12-25）
+
+NetCOBOL V13 的 COBOL文法書 和日立 COBOL2002 言語 標準仕様編 不在网上：两家厂商都说它们只随产品提供。ACUCOBOL-GT 附录 B “Reserved Words” 早已在 `reference/` 中（8.1.3、9.2.5、10.0、10.0.1 和 10.2），无需再找。
+
+找到的：
+
+- **日立说明了標準仕様編在哪里。** itpfdoc.hitachi.co.jp 的 COBOL 手册列表（`Pages/document_list/manuals/cobol.html`，保存为 `reference/hitachi/itpfdoc-cobol-manual-list.html`）三处列出 “COBOL2002　言語　標準仕様編”，都没有链接：
+  - Version 5 的 3021-3-604-40 和 Version 3 及以前的 3020-3-D44-Q0：“Windows版では製品同梱のHTMLヘルプ、UNIX版ではCD-ROMマニュアルで提供しています。”
+  - Version 4 的 4010-1J-804-10：“CD-ROMマニュアルで提供しています。”
+  - 下一行的拡張仕様編（3021-3-605-60）有 HTML、PDF 和 EPUB 链接。
+- **富士通说明了 V13 文法書在哪里。** NetCOBOL Enterprise Edition 開発・運用パッケージ (64bit) V13.0.0 ソフトウェア説明書，Linux(64)，J2UL-S566-01Z0(00)，2023 年 7 月（保存为 `reference/fujitsu/j2ul-s566-01z0.pdf`），3.1 オンラインマニュアル：这些手册 “製品を格納しているCD-ROMにPDF形式で格納されています”，其中有 “NetCOBOL V13.0 COBOL 文法書 (cobrxl.pdf)”。Windows 版的マニュアル体系と読み方 B1WD-3696-01Z0（2026 年 2 月）对其在线手册也是这样说的，按 “NetCOBOLソフトウェア説明書” 所述的方法阅读。
+- **网上最新的文法書是 V12.2。** NetCOBOL V12.2 COBOL文法書，B1WD-3442-06Z0(00)，2020 年 5 月（保存为 `reference/fujitsu/b1wd-3442-06z0.pdf`）。-01Z0 到 -05Z0（2017 年 7 月到 2019 年 8 月）也返回 200，未保存；-07Z0 和 -08Z0 返回 404。
+- **V13 的リリース情報怎么说。** B1WD-3695-01Z0（已有）的表 1.2 “NetCOBOL V13の追加機能概要” 列出四项，都关于 NetCOBOL Studio 和 WINCBI 命令，没有指向 COBOL文法書 的位置。J2UL-S566 的注意事项 9.3.5 提到过程部头部的 RAISING 指定，并指向 “NetCOBOL文法書”，也不是保留字列表。
+
+搜索引擎（2026-12-25），用 Playwright MCP 浏览器；由于其他会话会切换共用 MCP 浏览器的标签页，也用了自己启动的无头 Chromium（Playwright，channel `chromium`）：
+
+- Google：两种浏览器都是 `/sorry/`，HTTP 429（验证码），未绕过。
+- DuckDuckGo（`html.duckduckgo.com`、`lite.duckduckgo.com`）：鸭子验证码，未绕过。
+- Bing：NetCOBOL 和 ACUCOBOL-GT 的查询返回无关结果（旅游、法语论坛、知乎）；“COBOL2002 言語 標準仕様編 予約語” 返回已知的 hitachi.co.jp 和 itpfdoc 页面。
+- Yahoo! JAPAN：约 45 个查询，在其结果页内以同源 fetch 执行。
+
+Yahoo! JAPAN 的查询及结果：
+
+- NetCOBOL：“NetCOBOL V13 COBOL文法書”、“NetCOBOL V13.0 COBOL文法書”、`"NetCOBOL V13" 文法書 オンラインマニュアル`、“NetCOBOL V13 マニュアル 予約語一覧”、“NetCOBOL V13 Language Reference”、“NetCOBOL V13 cobwr32”、“cobwr32.pdf”、“cobrxl.pdf”、`"cobrxl" NetCOBOL`、“NetCOBOL V12 COBOL文法書 pdf”、`"B1WD-3442" COBOL文法書`、`site:resources.global.fujitsu NetCOBOL 文法書`、`site:resources.global.fujitsu "V13.0" NetCOBOL`、`site:docs.fujitsu NetCOBOL 文法書`、“NetCOBOL V13 Linux 文法書 J2UL”、“NetCOBOL V13.0.0 リリース情報 Linux(64)”、“NetCOBOL Enterprise Edition V13 リリース情報 J2UL”、`NetCOBOL V13 "reserved words"`、`"NetCOBOL V13" "Language Reference" pdf`、“NetCOBOL 13 语法 手册 保留字”、“富士通 NetCOBOL V13 文法书 下载”、“富士通 NetCOBOL 予約語 V13”：V10.2 和 V12.x 的文法書（B1WD-1361-03Z0、B1WD-3442-01Z0）、V13 的ソフトウェア説明書（J2UL-S566、B1WD-S454、B1WD-S438、B1WD-S442）、入門ガイド B1WD-3697、マニュアル体系 B1WD-3696、メッセージ集 B1WD-3682-02Z0（V13.0）、Studio B1WD-3699、V12.2 Linux 的リリース情報 J2UL-2302-03Z0、docs.fujitsu 的产品资料、manualzz（V10.5 文法書）和 Scribd（NetCOBOL for .NET 4.1）。
+- 日立：“COBOL2002 言語 標準仕様編”、`"標準仕様編" COBOL2002 予約語`、“COBOL2002 予約語一覧 日立”、“COBOL2002 組み込み関数 一覧 日立”、`COBOL2002 "4.8 予約語"`、`"COBOL2002 言語 標準仕様編" HTML`、`"3021-3-604-40"`、`"標準仕様編" COBOL2002 HTMLヘルプ`、“COBOL2002 標準仕様編 manualzz”、`site:itpfdoc.hitachi.co.jp COBOL2002 予約語`、`site:itpfdoc.hitachi.co.jp COBOL2002 組み込み関数`、“Hitachi COBOL2002 Language Standard Specifications”、“Hitachi COBOL2002 reserved words list”、`Hitachi COBOL2002 "intrinsic functions" list manual`、“日立 COBOL2002 保留字 列表”、“日立 COBOL2002 标准规格篇 保留字”、“日立 COBOL2002 内部函数”、“COBOL85 言語 日立 予約語 itpfdoc”、“日立 COBOL 予約語 文脈依存語 一覧”：上述手册列表、拡張仕様編、使用の手引、操作ガイド 和ユーザーズガイド 的页面、manualzz 上其他 COBOL2002 手册的副本、cobol.gr.jp，以及其他厂商的保留字页面。
+
+直接打开或探测的地方：
+
+- itpfdoc.hitachi.co.jp：操作ガイド 3020-3-D61-40 的 4.10.7 予約語の設定（`OPR20155.HTM`）：编辑器按 “COBOL2002”、“VOS3 COBOL85” 或 “COBOL85” 的保留字着色，没有列表。`4010/40101J80100/OPR20162.HTM`（4.9 構文の入力を支援する機能）和 `3021/3021360160/OPR20168.HTM`（4.10 オプション）：没有列表。
+- Wayback CDX：`itpfdoc.hitachi.co.jp/manuals/3020/30203D44*`、`…/30203d44*`、`…/4010/40101J804*` 和 `…/3021/30213604{10,20,30,40,50}/`（前缀）：没有存档。`…/3021/302136040*` 和 `…/3021360400/`：两次 “Temporarily Offline”，而同一 CDX 对 `3021360560` 有回答。
+- resources.global.fujitsu：
+  - `b1wd-{3439..3444}` 的 `/{01,02,03}z{000,200}/`：V12 的手册，PDF 和 HTML（`b<n>-00-00-fmatter.html`）；3442 是文法書，只有 PDF，版次 01 到 06。
+  - `b1wd-{3680..3730}/01z{000,200}/`：除已知的 3695 到 3699 外只有 3704 和 3708（Systemwalker 和 List Works，HTML）。
+  - `j2ul-{2295..2325}/{01..05}z{000,200}/`：V12 Linux 的手册（2302 リリース情報、2303 マニュアル体系、2304 入門ガイド、2305 ユーザーズガイド、2306 メッセージ集、2307 Hadoop、2315 LE、2316 CBL、2317 MeFt/Web）；没有文法書，也没有 V13。
+
+排除的做法：Google 和 DuckDuckGo 的验证码没有绕过。产品介质（HTML 帮助、CD-ROM）没有去找。
+
 <a id="number-in-parentheses-vs-characters-t0422"></a>
 ## 括号中的数字与字符比较（T0422，2026-12-25）
 
