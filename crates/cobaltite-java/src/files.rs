@@ -68,7 +68,7 @@ impl Translator<'_> {
     }
 
     /// All of the record area, whichever record is named.
-    fn area_text(&mut self, file: FileId) -> Result<Text> {
+    pub(crate) fn area_text(&mut self, file: FileId) -> Result<Text> {
         let r = self.fields.file_records[file].expect("has one which is used");
         match self.record_area(file) {
             Some((area, size)) => Ok(Text::known(format!("{area}.text()"), size)),
