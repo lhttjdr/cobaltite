@@ -681,6 +681,11 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
 - **`USQ059`, searched in T0509 (2026-12-25)**: which of the two texts of -19701 ("NULL connection name" or "Connection name not found") and of -19702 ("Connection name not found" or "Attempt to close non-existent connection") comes when. Every version gives both with "or", and no other page names them.
   - SQLCODE Values: hqm1742952528237 (Visual COBOL and Enterprise Developer 12.0 messages), dxt1743377759522 (10.0), dnw1743705313671 (9.0), HRDBRHESQL17 (Visual COBOL 3.0, 5.0 to 8.0; Enterprise Developer 7.0, 8.0), `rhesql17.htm` (Server Express 5.1 WrapPack 2).
   - Server Express 2.0, 2.0.11 SP1, 2.2 SP1 and 4.0 SP2 (`dbdata.htm`).
+- **`USQ071`, T0525 (2026-12-25)**: GET DESCRIPTOR ... DATA of an ANSI item without DATA whose TYPE is a RAW type into another kind of host variable, or of another TYPE into a RAW host variable. Searched, by reading and by phrase search of the guides as text:
+  - Pro\*COBOL Programmer's Guide 10.2: 10-4 (GET DESCRIPTOR after the FETCH gives the returned data), 10-11 and 10-12 (GET DESCRIPTOR, Usage Notes: "For both input and output, you must set the type to be the external type of your host variable"), Table 4-9 on 4-31 (conversions between columns and host variables; RAW into a character host variable gives hexadecimal characters, note 3), Table 11-2 on 11-12 (the codes). None says what GET gives from an item of one type into a host variable of another.
+  - The same Usage Notes in the guides of 12.2, 19 and 26 (`reference/oracle/pro-cobol-*-programmers-guide.pdf`, phrase "external type of your host variable"), with nothing more.
+  - SQLLIB, not the database, does this conversion: Oracle Database Free cannot measure it, so the point has no source (scope `SQL`).
+  - Settled by the same pages, not points: an item of a RAW type keeps the bytes (10-12 with Table 4-9), and a buffer of an SQLDA whose SELDVTYP is a RAW type gets them, as "These codes determine how Oracle data is converted when stored in the data buffers" (10.2, 11-7).
 
 ## Pro\*COBOL: a CHARF in a block of PL/SQL, USQ051 (T0384, T0387, 2026-12-24)
 

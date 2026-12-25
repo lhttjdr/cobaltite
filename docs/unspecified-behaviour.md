@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 306 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 37, `UCI` 43, `UDI` 49, `UDT` 7, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 307 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 38, `UCI` 43, `UDI` 49, `UDT` 7, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -453,6 +453,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ060` | `unspecified.sql.lob-read-only-written` | unknown | ORACLE | refuse, measured |
 | `USQ061` | `unspecified.sql.lob-row-not-locked` | unknown | ORACLE | refuse, measured |
 | `USQ062` | `unspecified.sql.lob-temporary-read-only-written` | unknown | ORACLE | refuse, measured |
+| `USQ071` | `unspecified.sql.ansi-get-raw-type-differs` | unknown | SQL | refuse |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -685,6 +686,12 @@ The points in the registry now, with the levels that can accept them. A test kee
 - Tests: `lob_read_only_and_unlocked` (crates/cobaltite-interp/tests/sql/cases.rs, interpreter and Java: default, `unguaranteed`, `measured`, the order, nothing left, the refusals at every level, ROLLBACK, a savepoint, two contexts, NLS_LANG in JAPANESE), `lob_lock_after_a_text_known_in_part_13_5` (the same file), `lob_points_measured_on_oracle_free_13_14_13_16` (crates/cobaltite-rules/tests/unspecified_sql.rs), `lob_points_measured_usq060_usq061` (apps/cobaltite-cli/tests/oracle.rs: the database, the answers at both levels, Java with both).
 - The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
 
+`USQ071`: GET DESCRIPTOR ... DATA of an ANSI item without DATA whose TYPE is VARRAW, RAW, LONG RAW or LONG VARRAW (15, 23, 24, 95, or their negatives with TYPE_CODE=ANSI) into another kind of host variable, or of an item of another TYPE into a host variable of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW. The FETCH keeps the value of such an item by its TYPE, which is to be "the external type of your host variable" (Pro\*COBOL Programmer's Guide 10.2, 10-12); no page says what GET gives when the two differ (Table 4-9 on 4-31 converts columns, not items). It is refused before anything is got.
+
+- `measured`: SQLLIB converts it, not the database, so no source may be measured (scope `SQL`). `unguaranteed`: no choice.
+- Tests: `ansi_raw_items_without_data_10_12_4_31` (crates/cobaltite-interp/tests/sql/cases.rs, interpreter and Java: both directions, TYPE_CODE=ORACLE and ANSI, the default level and `unguaranteed`).
+- The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
+
 `USQ013` (RETURNING ... INTO of no row) is retired: no statement that Cobaltite takes reaches it (measured on Oracle Database Free 23ai, 2026-12-24, ledger T0362).
 
 - UPDATE and DELETE of no row end with NOT FOUND, which comes first.
@@ -759,10 +766,10 @@ The three must do the same at every level.
 
 ## Inventory
 
-[unspecified-inventory.tsv](unspecified-inventory.tsv) has 548 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
+[unspecified-inventory.tsv](unspecified-inventory.tsv) has 549 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
 
-- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 58 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455).
-- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 498 `unknown`.
+- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 59 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 1 by T0525).
+- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 499 `unknown`.
 - Codes are proposals. The registry task merges places that are one point, such as the same check in the interpreter and in compiled programs.
 
 | Prefix | Rows | Classes | Measured source |
@@ -778,7 +785,7 @@ The three must do the same at every level.
 | `USC` | 46 (12 found by T0365) | 46 unknown | 14 GnuCOBOL |
 | `UXJ` | 28 | 28 unknown | none |
 | `UOO` | 133 | 14 undefined, 119 unknown | none |
-| `USQ` | 60 | 4 undefined, 56 unknown | 51 perhaps Oracle Free, where the database answers |
+| `USQ` | 61 | 4 undefined, 57 unknown | 51 perhaps Oracle Free, where the database answers |
 | `UMQ` | 3 | 3 unknown | IBM MQ developer queue manager |
 | `UCI` | 52 | 52 unknown | none |
 | `UDL` | 3 | 3 unknown | none |

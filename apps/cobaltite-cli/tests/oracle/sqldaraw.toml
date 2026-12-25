@@ -1,0 +1,8 @@
+format = 1
+# What Oracle Database Free gave to sqldaraw.cbl, as answers: it does the same with them. A RAW
+# into a buffer of SELDVTYP 15, 23, 24 or 95 is its bytes, of SELDVTYP 1 its hexadecimal characters.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "SELECT HEXTORAW('0102'), HEXTORAW('0304'), HEXTORAW('0506'), HEXTORAW('0708') FROM DUAL UNION ALL SELECT HEXTORAW('C1C2'), HEXTORAW('C3C4'), HEXTORAW('C5C6'), HEXTORAW('ABFF') FROM DUAL"
+rows = [[{ hex = "0102" }, { hex = "0304" }, { hex = "0506" }, { hex = "0708" }], ["C1C2", "C3C4", "C5C6", "ABFF"]]

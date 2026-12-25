@@ -373,5 +373,13 @@ version = "23.26.4"
 value = "ora-24823"
 test = "apps/cobaltite-cli/tests/oracle.rs::lob_points_measured_usq060_usq061"
 
+# SQLLIB converts it, not the database, so nothing may be measured (T0525).
+[USQ071]
+name = "unspecified.sql.ansi-get-raw-type-differs"
+class = "unknown"
+scope = "SQL"
+what = "GET DESCRIPTOR ... DATA of an ANSI item without DATA whose TYPE is VARRAW, RAW, LONG RAW or LONG VARRAW into a host variable of another kind, or whose TYPE is another into a host variable of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW"
+searched = "Pro*COBOL Programmer's Guide 10.2, 10-4, 10-11, 10-12 (\"you must set the type to be the external type of your host variable\"), Table 4-9 on 4-31 (conversions of columns, not of items), Table 11-2 on 11-12; the same pages in the guides of 12.2, 19 and 26; docs/evidence/sql.md, points of EXEC SQL (ledger T0525)"
+
 [retired]
 USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"

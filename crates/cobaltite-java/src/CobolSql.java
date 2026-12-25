@@ -7038,8 +7038,9 @@ final class CobolSql {
             Integer fetchesN = s.action.is("Fetch") ? descriptorN : null;
             int rowsWanted = fetchesN != null ? fetchesN : fetchesTables ? (int) rowCount(s, null) : 1;
             boolean intoAnsi = s.intoAnsi != null;
-            // The items of a descriptor of FETCH ... INTO which get a RAW column as its bytes (`ansiRaws`).
-            List<Boolean> ansiRaws = s.intoAnsi != null && s.action.is("Fetch") ? ansiRaws(s.oracle, s.intoAnsi) : List.of();
+            // The items of a descriptor of FETCH ... INTO which get a RAW column as its bytes (`ansiRaws`), and so the buffers of an
+            // SQLDA of Method 4 (`oracleRaws`).
+            List<Boolean> ansiRaws = !s.action.is("Fetch") ? List.of() : s.intoAnsi != null ? ansiRaws(s.oracle, s.intoAnsi) : s.intoOracle != null ? oracleRaws(s.intoOracle) : List.of();
             CobolDatabase.Database db = session.database;
             db.at(connection);
             // Bytes which would not reach a database of the character set of the client as they are (GUID-372A5104), now that it is
@@ -7813,23 +7814,44 @@ final class CobolSql {
             return out;
         }
 
-        /** `Executing::ansi_raws`: for each item of the descriptor of FETCH ... INTO which has DATA, whether its external datatype is VARRAW (15), RAW (23), LONG RAW (24) or LONG VARRAW (95). */
+        /**
+         * `Executing::ansi_raws`: for each item of the descriptor of FETCH ... INTO which has DATA, whether its external datatype is VARRAW
+         * (15), RAW (23), LONG RAW (24) or LONG VARRAW (95); for one without DATA, whether its TYPE is one of them (`isRawType`, 10-12).
+         */
         List<Boolean> ansiRaws(OracleOptions o, AnsiDescriptor d) {
             AnsiKey key = ansiKey(d);
             AnsiArea area = session.descriptors.get(key);
             if (area == null) {
                 return List.of();
             }
+            OracleOptions options = o == null ? new OracleOptions() : o;
             List<Boolean> out = new ArrayList<>();
             for (int i = 0; i < area.items.size(); i++) {
                 AnsiEntry entry = area.items.get(i);
                 if (entry.data == null) {
-                    out.add(false);
+                    out.add(entry.kind != null && isRawType(options, entry.kind));
                     continue;
                 }
                 String what = "the DATA of VALUE " + (i + 1) + " of the descriptor " + key.name();
                 Host host = ansiTyped(o, entry.kind, entry.data.host(), d.isLittle);
                 long code = ansiExternal(o, what, host.occurrence(1), entry)[0];
+                out.add(code == 15 || code == 23 || code == 24 || code == 95);
+            }
+            return out;
+        }
+
+        /** `is_raw_type` of sql.rs: whether the TYPE `c` of an ANSI item is VARRAW, RAW, LONG RAW or LONG VARRAW, negative with TYPE_CODE=ANSI (10-3, 11-12). */
+        static boolean isRawType(OracleOptions o, int c) {
+            long code = o.typeCodeAnsi ? -(long) c : c;
+            return code == 15 || code == 23 || code == 24 || code == 95;
+        }
+
+        /** `Executing::oracle_raws`: for each buffer of the SQLDA of FETCH ... USING DESCRIPTOR, whether SELDVTYP is VARRAW, RAW, LONG RAW or LONG VARRAW (11-12). */
+        List<Boolean> oracleRaws(OracleSqlda d) {
+            List<Boolean> out = new ArrayList<>();
+            long room = sqldaRoom(d);
+            for (long j = 1; j <= room; j++) {
+                int code = sqldaValue(d.kind.occurrence(j)).and(BigInteger.valueOf(0x7FFF)).intValue();
                 out.add(code == 15 || code == 23 || code == 24 || code == 95);
             }
             return out;
@@ -9958,6 +9980,25 @@ final class CobolSql {
             long count = array == null ? 1 : array;
             AnsiEntry entry = area.items.get((int) (n - 1));
             boolean asksIndicator = get.items.stream().anyMatch(i -> i.item().equals("Indicator"));
+            // As `ansi_get`: an item without DATA keeps the value of its TYPE, which is to be "the external type of your host variable"
+            // (10-12); a RAW type into another host variable, or another TYPE into one of EXEC SQL VAR ... IS RAW and the like, is not told.
+            if (entry.data == null && !entry.fetched.isEmpty()) {
+                for (AnsiGetItem i : get.items) {
+                    if (!i.item().equals("Data")) {
+                        continue;
+                    }
+                    Host host = i.host();
+                    boolean itemRaw = entry.kind != null && isRawType(o, entry.kind);
+                    boolean hostRaw = host.handle == null && host.external != null && host.external.kind.isRaw();
+                    if (itemRaw != hostRaw) {
+                        String kind = itemRaw ? "a RAW type" : "no RAW type";
+                        String takes = itemRaw ? "is no host variable of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW" : "is a host variable of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW";
+                        throw wrong(refusedAt("USQ071", "not supported: GET DESCRIPTOR " + key.name() + " VALUE " + n + " DATA into " + host.name + ", as the item has TYPE "
+                                + (entry.kind == null ? 0 : entry.kind) + ", " + kind + ", and " + host.name + " " + takes + ": the manual says that the TYPE is to be"
+                                + " the external type of the host variable, but not what GET DESCRIPTOR gives otherwise (Pro*COBOL Programmer's Guide 10.2, 10-12; Table 4-9 on 4-31)"));
+                    }
+                }
+            }
             for (AnsiGetItem i : get.items) {
                 String item = i.item();
                 Host host = i.host();
@@ -10433,8 +10474,10 @@ final class CobolSql {
                             String text = v.isText() ? v.text : null;
                             // A text of the database as its bytes (`Value.chars`).
                             boolean isTextual = text != null || v.isChars();
-                            long textLength = text != null ? text.getBytes(StandardCharsets.UTF_8).length : v.isChars() ? v.chars.length : 0;
-                            boolean isCut = isTextual && textLength > length;
+                            // The bytes of a RAW for an item of a RAW type (`ansiRaws`), whose LENGTH is that of its data in bytes (10-12).
+                            boolean isRawBytes = v.isBytes() && (code == 15 || code == 23 || code == 24 || code == 95);
+                            long textLength = text != null ? text.getBytes(StandardCharsets.UTF_8).length : v.isChars() ? v.chars.length : isRawBytes ? v.bytes.length : 0;
+                            boolean isCut = (isTextual || isRawBytes) && textLength > length;
                             // "It is undefined for fixed-length character types" (10-12, 10-19).
                             Long returnedLength = (code == 1 || code == 8) && isTextual && !isCut ? Long.valueOf(textLength) : null;
                             if (entry.returnedLength != null) {
@@ -10466,6 +10509,9 @@ final class CobolSql {
                                 if (isCut && v.isChars()) {
                                     truncated = true;
                                     value = CobolDescription.Value.chars(Arrays.copyOf(v.chars, fitting(v.chars, (int) length)));
+                                } else if (isCut && isRawBytes) {
+                                    truncated = true;
+                                    value = CobolDescription.Value.bytes(Arrays.copyOf(v.bytes, (int) length));
                                 } else if (isCut) {
                                     int end = 0;
                                     int bytes = 0;

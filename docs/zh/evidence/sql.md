@@ -685,6 +685,11 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
 - **`USQ059`，T0509 检索（2026-12-25）**：-19701 的两个文本（"NULL connection name" 或 "Connection name not found"）和 -19702 的两个文本（"Connection name not found" 或 "Attempt to close non-existent connection"）什么时候出现哪一个。各版本都用 "or" 并列两者，没有其他页面提到它们。
   - SQLCODE 值：hqm1742952528237（Visual COBOL 和 Enterprise Developer 12.0 消息）、dxt1743377759522（10.0）、dnw1743705313671（9.0）、HRDBRHESQL17（Visual COBOL 3.0、5.0 到 8.0；Enterprise Developer 7.0、8.0）、`rhesql17.htm`（Server Express 5.1 WrapPack 2）。
   - Server Express 2.0、2.0.11 SP1、2.2 SP1 和 4.0 SP2（`dbdata.htm`）。
+- **`USQ071`，T0525（2026-12-25）**：TYPE 为 RAW 类型、没有 DATA 的 ANSI 项由 GET DESCRIPTOR ... DATA 放入其他种类的宿主变量，或其他 TYPE 的项放入 RAW 宿主变量。检索（阅读，并对各版手册的文本做短语检索）：
+  - Pro\*COBOL Programmer's Guide 10.2：10-4（FETCH 之后由 GET DESCRIPTOR 取得返回的数据）、10-11 和 10-12（GET DESCRIPTOR 的 Usage Notes：“For both input and output, you must set the type to be the external type of your host variable”）、第 4-31 页表 4-9（列与宿主变量之间的转换；RAW 放入字符宿主变量得到十六进制字符，注 3）、第 11-12 页表 11-2（代码）。都没有说明 GET 把一种类型的项放入另一种宿主变量时给出什么。
+  - 12.2、19 和 26 版手册中相同的 Usage Notes（`reference/oracle/pro-cobol-*-programmers-guide.pdf`，短语 "external type of your host variable"），没有更多内容。
+  - 这一转换由 SQLLIB 而不是数据库完成：Oracle Database Free 无法实测，所以该点没有来源（范围 `SQL`）。
+  - 由同样几页确定、不是点的：RAW 类型的项保留字节（10-12 与表 4-9），SELDVTYP 为 RAW 类型的 SQLDA 缓冲区取得字节，因为 “These codes determine how Oracle data is converted when stored in the data buffers”（10.2，11-7）。
 
 ## Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051（T0384、T0387，2026-12-24）
 

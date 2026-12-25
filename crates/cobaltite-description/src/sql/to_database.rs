@@ -528,9 +528,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // (GUID-372A5104), now that it is known which database that is.
         self.as_they_are()?;
         self.codes_kept(s, codes)?;
-        // The items of a descriptor of FETCH ... INTO which get a RAW column as its bytes (`ansi_raws`).
-        let ansi_raws: Vec<bool> = match (&s.into_ansi, &s.action) {
-            (Some(d), SqlAction::Fetch { .. }) => self.ansi_raws(s.oracle.unwrap_or_default(), d)?,
+        // The items of a descriptor of FETCH ... INTO which get a RAW column as its bytes (`ansi_raws`),
+        // and so the buffers of an SQLDA of Method 4 (`oracle_raws`).
+        let ansi_raws: Vec<bool> = match (&s.into_ansi, &s.into_oracle, &s.action) {
+            (Some(d), _, SqlAction::Fetch { .. }) => self.ansi_raws(s.oracle.unwrap_or_default(), d)?,
+            (None, Some(d), SqlAction::Fetch { .. }) => self.oracle_raws(d)?,
             _ => Vec::new(),
         };
         let db = &mut InText { db: &mut **self.session.database.as_mut().expect("it is opened"), texts, codes: codes.clone() };
@@ -945,13 +947,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 let cursor = cursor.expect("it is a cursor");
                 let mut position = None;
-                // Items of a RAW type of a descriptor get a RAW column as its bytes, as RAW host variables
+                // Items of a RAW type of a descriptor, and buffers of such a SELDVTYP of an SQLDA (11-7),
+                // get a RAW column as its bytes, as RAW host variables
                 // do (Pro*COBOL Programmer's Guide 10.2, Table 4-9 on 4-31; 23, 4.1.2.15, 4.1.2.22; TYPE
                 // 15, 23, 24 and 95, Table 10-3 on 10-9): their TYPE is known only now, after OPEN
                 // defined the columns, so the database is told before each FETCH whose items differ
                 // from the last (`Database::nationals`), which gives those RAW columns as bytes again.
-                // Every FETCH of the cursor is told, so that one into host variables or an SQLDA, which
-                // has no such items (`ansi_raws` empty), gets the hexadecimal characters again.
+                // Every FETCH of the cursor is told, so that one into host variables, or into a descriptor
+                // or an SQLDA without such items (`ansi_raws` none), gets the hexadecimal characters again.
                 if let (Some(k), true) = (&key, is_open) {
                     let asked = self.session.open.get(k).and_then(|o| o.nationals.as_ref()).map(|(_, r)| r.clone()).unwrap_or_default();
                     if ansi_raws != asked && (ansi_raws.contains(&true) || asked.contains(&true)) {
@@ -1124,20 +1127,35 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// For each item of the descriptor `d` of FETCH ... INTO which has DATA, whether its external
     /// datatype is VARRAW (15), RAW (23), LONG RAW (24) or LONG VARRAW (95), whose host variable
     /// gets a RAW column as its bytes (Pro*COBOL Programmer's Guide 10.2, Table 4-9 on 4-31). An
-    /// item without DATA keeps the value for GET DESCRIPTOR as before (`ansi_put_rows`). A
-    /// descriptor which is not allocated has none: the FETCH tells that.
+    /// item without DATA keeps the value for GET DESCRIPTOR (`ansi_put_rows`) by its TYPE, which is
+    /// "the external type of your host variable" (10-12): one of those four, or their negatives with
+    /// TYPE_CODE=ANSI (10-3), gets the bytes too (`is_raw_type`). A descriptor which is not
+    /// allocated has none: the FETCH tells that.
     fn ansi_raws(&self, o: OracleOptions, d: &AnsiDescriptor<M::Place>) -> Done<Vec<bool>> {
         let key = self.ansi_key(d)?;
         let Some(area) = self.session.descriptors.get(&key) else { return Ok(Vec::new()) };
         let mut out = Vec::new();
         for (i, entry) in area.items.iter().enumerate() {
             let Some(AnsiData::Value(host, _) | AnsiData::Ref(host)) = &entry.data else {
-                out.push(false);
+                out.push(entry.kind.is_some_and(|c| is_raw_type(o, c)));
                 continue;
             };
             let what = format!("the DATA of VALUE {} of the descriptor {}", i + 1, key.1);
             let host = self.ansi_typed(o, entry.kind, host, d.is_little);
             let (code, _) = self.ansi_external(o, &what, &host.occurrence(1), entry)?;
+            out.push(matches!(code, 15 | 23 | 24 | 95));
+        }
+        Ok(out)
+    }
+
+    /// For each buffer of the SQLDA `d` of Method 4 of FETCH ... USING DESCRIPTOR, whether SELDVTYP,
+    /// without the bit of the NULL status, is VARRAW (15), RAW (23), LONG RAW (24) or LONG VARRAW
+    /// (95), whose formats are those of EXEC SQL VAR (Pro*COBOL Programmer's Guide 10.2, Table 11-2
+    /// on 11-12), which get a RAW column as its bytes (Table 4-9 on 4-31).
+    fn oracle_raws(&self, d: &OracleSqlda<M::Place>) -> Done<Vec<bool>> {
+        let mut out = Vec::new();
+        for j in 1..=self.sqlda_room(d)? {
+            let code = self.sqlda_value(&d.kind.occurrence(j))? & 0x7FFF;
             out.push(matches!(code, 15 | 23 | 24 | 95));
         }
         Ok(out)

@@ -4371,6 +4371,66 @@ fn ansi_points_no_manual_settles() {
     refused(&ansi, query, &fetch(", REF RETURNED_LENGTH = :RL", ""), undefined, "USQ038");
 }
 
+/// ANSI descriptor items without DATA of TYPE RAW (23), with the Oracle code and with its negative
+/// under TYPE_CODE=ANSI (Pro*COBOL Programmer's Guide 10.2, Table 10-1 on 10-3), keep the bytes of
+/// a RAW, as the TYPE is "the external type of your host variable" (10-12) and a RAW takes no
+/// conversion (Table 4-9 on 4-31): one of LENGTH 1 keeps the first byte, with the INDICATOR 2 and
+/// SQLWARN1 (10-12), and GET DESCRIPTOR DATA gives them to host variables of EXEC SQL VAR ... IS RAW
+/// (10-4). What GET gives from a RAW item to another host variable, or from another TYPE to a RAW
+/// host variable, the manual does not say: the point USQ071, refused before anything is got, at the
+/// default level and at `unguaranteed` (T0525).
+#[test]
+fn ansi_raw_items_without_data_10_12_4_31() {
+    let data = "01 SQLCA. 05 SQLCODE PIC S9(9) COMP. 05 SQLERRD PIC S9(9) COMP OCCURS 6. 05 SQLWARN. 10 SQLWARN0 PIC X.
+        10 SQLWARN1 PIC X. 10 SQLWARN2 PIC X. 10 SQLWARN3 PIC X. 10 SQLWARN4 PIC X. 10 SQLWARN5 PIC X. 10 SQLWARN6 PIC X.
+        10 SQLWARN7 PIC X.
+        01 DYN PIC X(40) VALUE \"SELECT A, B FROM T\".
+        01 T23 PIC S9(9) COMP VALUE 23. 01 TM23 PIC S9(9) COMP VALUE -23. 01 T96 PIC S9(9) COMP VALUE 96. 01 T1 PIC S9(9) COMP VALUE 1.
+        01 L1 PIC S9(9) COMP VALUE 1. 01 L2 PIC S9(9) COMP VALUE 2. 01 L4 PIC S9(9) COMP VALUE 4.
+        01 RW PIC X(2). EXEC SQL VAR RW IS RAW(2) END-EXEC.
+        01 R1 PIC X(1). EXEC SQL VAR R1 IS RAW(1) END-EXEC.
+        01 XC PIC X(4). 01 IND PIC S9(4) COMP VALUE 7. 01 B1 PIC 999. 01 B2 PIC 999. 01 C PIC 999. 01 SHOWN PIC -(4)9.";
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let toml = "other-sql = { sqlcode = 0 }\n[[sql]]\nstatement = 'SELECT A, B FROM T'\nrows = [[{ hex = '0102' }, { hex = '090A' }]]\n";
+    let fetched = |t: &str, t2: &str, l2: &str| {
+        format!(
+            "SQL{{ALLOCATE DESCRIPTOR 'out'}}. SQL{{PREPARE s FROM :DYN}}. SQL{{DECLARE c CURSOR FOR s}}. SQL{{OPEN c}}.
+            SQL{{SET DESCRIPTOR 'out' COUNT = 2}}. SQL{{SET DESCRIPTOR 'out' VALUE 1 TYPE = :{t}, LENGTH = :L2}}.
+            SQL{{SET DESCRIPTOR 'out' VALUE 2 TYPE = :{t2}, LENGTH = :{l2}}}. SQL{{FETCH c INTO DESCRIPTOR 'out'}}. DISPLAY 'WARN ' SQLWARN1."
+        )
+    };
+    let got = "SQL{GET DESCRIPTOR 'out' VALUE 1 :RW = DATA}. SQL{GET DESCRIPTOR 'out' VALUE 2 :R1 = DATA, :IND = INDICATOR}.
+        COMPUTE B1 = FUNCTION ORD(RW(1:1)) - 1. COMPUTE B2 = FUNCTION ORD(RW(2:1)) - 1. COMPUTE C = FUNCTION ORD(R1) - 1.
+        MOVE IND TO SHOWN. DISPLAY B1 ' ' B2 ' ' C SHOWN.";
+    for (options, t, code, t2) in [(&["DYNAMIC=ANSI"][..], "T23", "23", "T96"), (&["DYNAMIC=ANSI", "TYPE_CODE=ANSI"][..], "TM23", "-23", "T1")] {
+        let given: Vec<String> = options.iter().map(|s| s.to_string()).collect();
+        let o = || Some(OracleOptions::of(&[&given]).unwrap());
+        let (out, result, _) = outcome_with(toml, &program(&format!("{} {got}", fetched(t, t, "L1"))), o());
+        assert_eq!((out.as_str(), result), ("WARN W\n001 002 009    2\n", Ok(0)), "{options:?}");
+        // A RAW item into PIC X, and one of CHARF (CHARACTER with TYPE_CODE=ANSI) into a RAW host
+        // variable: USQ071, before the INDICATOR asked first is got.
+        for level in [None, Some("unguaranteed")] {
+            let cases = [
+                (fetched(t, t, "L1"), "SQL{GET DESCRIPTOR 'out' VALUE 1 :IND = INDICATOR, :XC = DATA}. DISPLAY IND.", "WARN W\n", format!("VALUE 1 DATA into :XC, as the item has TYPE {code}, a RAW type"), "and :XC is no host variable of EXEC SQL VAR"),
+                (fetched(t, t2, "L4"), "SQL{GET DESCRIPTOR 'out' VALUE 2 :IND = INDICATOR, :RW = DATA}. DISPLAY IND.", "WARN  \n", "VALUE 2 DATA into :RW, as the item has TYPE ".to_string(), "no RAW type, and :RW is a host variable of EXEC SQL VAR"),
+            ];
+            for (fetch, get, before, place, why) in cases {
+                let run = || outcome_with(toml, &program(&format!("{fetch} {get}")), o());
+                let (out, result, _) = match level {
+                    Some(level) => with_unspecified(level, run),
+                    None => run(),
+                };
+                let failed = result.expect_err(&out);
+                assert_eq!(out, before, "{options:?} {level:?}: nothing got before the refusal");
+                assert!(failed.contains(&place) && failed.contains(why) && failed.contains("10-12") && failed.contains(&unspecified_text("USQ071", level)), "{options:?} {level:?}: {failed}");
+            }
+        }
+    }
+}
+
 /// ANSI dynamic SQL of Pro*COBOL as Sample Program 12 does it, with DYNAMIC=ANSI only (Pro*COBOL
 /// Programmer's Guide 10.2, 10-22 to 10-25; the same in the guides of 8.1.5 to 26): TYPE 1, VARCHAR2,
 /// for a PIC X(80), whatever MODE is, as "you must set the type to be the external type of your host
