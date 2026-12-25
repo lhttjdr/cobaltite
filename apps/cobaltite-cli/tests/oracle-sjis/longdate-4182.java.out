@@ -1,0 +1,4 @@
+SQLCODE        0
+SQLCODE        0
+--- refused
+not supported in Java: the LONG column 1 of a scrollable cursor, of a query with functions or procedures of its WITH, or of a query with a locator or a column of another type than CHAR, VARCHAR2, LONG and NUMBER

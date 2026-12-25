@@ -1,4 +1,4 @@
-# What run --input gives the Harbor Books batch (docs/input.md).
+# What run --input gives the Harbor Books batch (docs/using/input/README.md).
 # The files are from the folder of this file; the SQL answers are for a database which
 # is not there, one for each execution.
 format = 1

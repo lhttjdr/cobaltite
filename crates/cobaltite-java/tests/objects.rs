@@ -75,7 +75,8 @@ fn characters() {
 /// which "new" made (clchar14).
 #[test]
 fn filename() {
-    check("oo-filename", fixture("oo-filename-mf"));
+    // With its rules: UNIX, as it writes a line sequential file (BKFHFHORGSS005).
+    check_fixture("oo-filename", "oo-filename-mf");
 }
 
 /// The last pages of CharacterArray and Filename which no test named, as in the interpreter
@@ -423,6 +424,26 @@ fn invoke_as() {
 #[test]
 fn dependent() {
     check("oo-dependent", fixture("oo-dependent-mf"));
+}
+
+/// The source of Dependent in the run, as dependnt.cbl of Personal COBOL 1.1, is the class of the
+/// file "dependnt" (cldepn00), as `micro_focus_dependent_of_the_run_pcw` of the interpreter.
+#[test]
+fn dependent_of_the_run_pcw() {
+    let source = |name: &str| {
+        let path = format!("{}/../../apps/cobaltite-cli/tests/compile/dependent-source/{name}.cbl", env!("CARGO_MANIFEST_DIR"));
+        free(&std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}")))
+    };
+    let group = vec![fixture("oo-dependent-source-mf"), source("dependnt"), source("model")];
+    check_groups_by("oo-dependent-source", &[group], &[], Dialect::MicroFocus);
+}
+
+/// "asArray" and "asOrderedCollection" (clcoll03, clcoll12) of a Bag, a ValueSet and an
+/// IdentitySet with one element or none, and "size" and "compareTo" into a binary item without a
+/// sign (HRLHLHOOXT07), as `micro_focus_unordered_with_one_element_or_none_pcw` of the interpreter.
+#[test]
+fn unordered_with_one_element_or_none_pcw() {
+    check("oo-unordered-one", fixture("oo-unordered-one-mf"));
 }
 
 /// Dependents of objects of the class library which inherit from Dependent: a CharacterArray and
@@ -1557,4 +1578,25 @@ fn character_array_by_the_dbcs_environment_as_in_the_interpreter() {
     check_runs("oo-chararray-dbcs-unset", client, &[], &runs);
     let failures = java_failures("oo-chararray-dbcs-unset-why", &[vec![client("Why", runs[11])]], Dialect::MicroFocus);
     assert!(failures.contains("gives the whole work to DBCSCharacterArray by \"withValue\" (line 130)"), "{failures}");
+}
+
+/// The instance-of condition (HRLHLHPDF60M), which the interpreter executes, is not translated to Java yet: it is refused
+/// with its page.
+#[test]
+fn instance_of_is_not_translated_hrlhlhpdf60m() {
+    let source = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOP.
+       ENVIRONMENT DIVISION.
+       OBJECT SECTION.
+       CLASS-CONTROL.
+           Base IS CLASS \"base\".
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 O OBJECT REFERENCE.
+       PROCEDURE DIVISION.
+           IF O IS INSTANCE OF Base DISPLAY \"Y\" END-IF
+           STOP RUN.
+";
+    let errors = refused(source);
+    assert!(errors.iter().any(|e| e.contains("not supported in Java: the instance-of condition (HRLHLHPDF60M)")), "{errors:?}");
 }

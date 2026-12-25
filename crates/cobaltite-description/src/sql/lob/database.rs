@@ -4,7 +4,7 @@
 //! the SQLCODE; what the program does wrong by the manual is refused as with the answers.
 
 use super::*;
-use crate::sql::database::{state_of_ora, Failed, LobData, LobDone, LobOp};
+use crate::sql::database::{state_of_ora, Chars, Failed, LobData, LobDone, LobOp, Texts};
 use crate::sql::to_database::lob_kind;
 
 impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
@@ -29,14 +29,25 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
     }
 
-    /// Does `op` on the database: an error of the database is the ending of the statement.
+    /// Does `op` on the database: an error of the database is the ending of the statement, with
+    /// its message as characters ([`Texts`]).
     pub(in crate::sql) fn on_database(&mut self, s: &Sql<M::Place>, op: LobOp) -> Done<Result<LobDone, Ending>> {
+        let texts = Texts::of(self.description);
+        // A text for a LOB, as for a statement (GUID-372A5104).
+        self.as_they_are()?;
         let Some(db) = self.session.database.as_mut() else {
             return wrong(format!("not supported with a database: {} before CONNECT", short(&s.text)));
         };
         match db.lob(op) {
             Ok(done) => Ok(Ok(done)),
-            Err(Failed::Database { code, message }) => Ok(Err(Ending { code: -code, state: Some(state_of_ora(code).into()), message: Some(message), ..Ending::default() })),
+            Err(Failed::Database { code, message }) => Ok(Err(Ending {
+                code: -code,
+                state: Some(state_of_ora(code).into()),
+                message: Some(texts.message(&message)),
+                // As bytes only from a connection in the set of NLS_LANG (see `Back` of to_database.rs).
+                message_chars: self.exact().then_some(message),
+                ..Ending::default()
+            })),
             Err(Failed::Refused(why)) => wrong(format!("not supported with a database yet: {why}: {}", short(&s.text))),
         }
     }
@@ -79,6 +90,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     }
                     if to_kind == HandleKind::Bfile {
                         return self.lob_error(s, "a BFILE cannot be written", "13-14");
+                    }
+                    // An amount of 0 from a BFILE which its locator did not open: refused as with the answers.
+                    if amount == 0 {
+                        match self.on_database(s, LobOp::IsOpen(from))? {
+                            Ok(LobDone::Flag(false)) => return Self::nothing_loaded(s, src),
+                            Ok(LobDone::Flag(true)) => {}
+                            Ok(_) => unreachable!("ISOPEN is a flag"),
+                            Err(ending) => return ended(ending),
+                        }
                     }
                     (LobOp::Load { from, to, amount, from_at, to_at }, None)
                 }
@@ -177,9 +197,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let wanted = if polling { left } else { left.min(amount) };
         // At most as many as the buffer has bytes, as each takes one at least.
         let asked = wanted.min(room as u64);
+        // Nothing left of a BFILE which its locator did not open: the database still gives ORA-22289
+        // (USQ008, measured on Oracle Database Free 23.26.4: DBMS_LOB.READ beyond the end of an
+        // unopened BFILE), so it is asked for one byte, which it refuses.
+        let unopened = asked == 0
+            && kind == HandleKind::Bfile
+            && match self.on_database(s, LobOp::IsOpen(handle))? {
+                Ok(LobDone::Flag(open)) => !open,
+                Ok(_) => unreachable!("ISOPEN is a flag"),
+                Err(ending) => return Ok(Result2 { ending, ..Result2::default() }),
+            };
         let data = match asked {
-            0 => LobData::Bytes(Vec::new()),
-            _ => match self.on_database(s, LobOp::Read { handle, at: start, amount: asked })? {
+            0 if !unopened => LobData::Bytes(Vec::new()),
+            _ => match self.on_database(s, LobOp::Read { handle, at: start, amount: asked.max(1) })? {
                 Ok(LobDone::Data(d)) => d,
                 Ok(_) => unreachable!("READ gives data"),
                 Err(ending) => return Ok(Result2 { ending, ..Result2::default() }),
@@ -191,7 +221,21 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let n = b.len().min(room);
                 (b[..n].to_vec(), n as u64)
             }
-            LobData::Text(t) => {
+            // A CLOB as the bytes of the client, as they are, each code a character (12.2, 4-33).
+            LobData::Chars(c) if self.exact() => {
+                let (n, codes) = crate::sql::nls::fitting(Texts::of(self.description).0, &c.0, room);
+                (c.0[..n].to_vec(), codes as u64)
+            }
+            // That of a connection which does not carry the bytes of NLS_LANG as its characters, as
+            // an NCLOB: UTF-8 without NLS_LANG or with one which is not supported, where one which
+            // is not ASCII is refused (`host_bytes`), or the set of NLS_LANG, in which the
+            // interpreter of PL/SQL gives its texts (see `Texts::received`).
+            LobData::Chars(_) | LobData::National(_) => {
+                let t = match data {
+                    LobData::Chars(c) => Texts::of(self.description).received(&c).or_else(|why| wrong(format!("{why}: {}", short(&s.text))))?,
+                    LobData::National(t) => t,
+                    LobData::Bytes(_) => unreachable!("a text"),
+                };
                 let mut bytes = Vec::new();
                 let mut taken = 0;
                 for c in t.chars() {
@@ -238,13 +282,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let writing = self.session.locators[&handle].writing.as_ref().map(|w| (w.at, w.written, w.wanted));
         let at = match (piece, writing) {
             (LobPiece::One | LobPiece::First, Some(_)) => {
-                return wrong(format!("not supported: {}, as a WRITE by polling is not ended by LAST: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)", short(&s.text)));
+                let place = format!("not supported: {}, as a WRITE by polling is not ended by LAST: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)", short(&s.text));
+                return wrong(refused_at(self.decide("USQ001"), place));
             }
             (LobPiece::Next | LobPiece::Last, None) => {
-                return wrong(format!("not supported: {}, as there is no WRITE FIRST before it: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)", short(&s.text)));
+                let place = format!("not supported: {}, as there is no WRITE FIRST before it: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)", short(&s.text));
+                return wrong(refused_at(self.decide("USQ002"), place));
             }
             (LobPiece::Next | LobPiece::Last, Some(_)) if given_at.is_some() => {
-                return wrong(format!("not supported: {}, as it has an offset, which the manual does not have for NEXT and LAST, whose data follow those of the WRITE before (Pro*COBOL Programmer's Guide 10.2, 13-20)", short(&s.text)));
+                let place = format!("not supported: {}, as it has an offset, which the manual does not have for NEXT and LAST, whose data follow those of the WRITE before (Pro*COBOL Programmer's Guide 10.2, 13-20)", short(&s.text));
+                return wrong(refused_at(self.decide("USQ003"), place));
             }
             (_, Some((at, ..))) => at,
             _ if append => match self.on_database(s, LobOp::Length(handle))? {
@@ -261,9 +308,22 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             LobPiece::One => &data[..amount as usize],
             _ => &data,
         };
+        let text = || -> String { units.iter().map(|&u| char::from_u32(u).unwrap_or(char::REPLACEMENT_CHARACTER)).collect() };
         let sent = match kind {
             HandleKind::Blob => LobData::Bytes(units.iter().map(|&u| u as u8).collect()),
-            _ => LobData::Text(units.iter().map(|&u| char::from_u32(u).unwrap_or(char::REPLACEMENT_CHARACTER)).collect()),
+            // An NCLOB in UTF-8; a CLOB as the bytes of the buffer, in the character set of the
+            // client, in which the connection is made (Pro*COBOL Programmer's Guide 12.2, 4-33;
+            // GUID-372A5104): those of the characters of AMOUNT (13-17).
+            HandleKind::Nclob => LobData::National(text()),
+            _ => {
+                let bytes = self.buffer_bytes(s, l, buffer)?;
+                // `units` are the characters of `sent_text` (T0454): with `decode` where it reads the
+                // bytes, so the bytes are cut as it reads them (X'822041' is two characters of
+                // three bytes; X'4182' one, A, whose dropped X'82' is never sent), and with
+                // `decode_shown`, one code each, where it refuses them (`bytes_of_sent_chars`).
+                let n = crate::sql::nls::bytes_of_sent_chars(Texts::of(self.description).0, &bytes, units.len());
+                LobData::Chars(Chars(bytes[..n].to_vec()))
+            }
         };
         if let Err(ending) = self.on_database(s, LobOp::Write { handle, at: Some(at), data: sent })? {
             return Ok(Result2 { ending, ..Result2::default() });

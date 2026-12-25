@@ -80,6 +80,8 @@ pub(crate) struct World<'a> {
     /// [MF] Some program uses COBOLComp5, cobolcompx or SignedCobolComp5, or "asCOMP5Object", whose
     /// instances hold numbers in the order of COMP-5 or COMP-X.
     pub numbers: bool,
+    /// The rules of the whole run by which each is translated, see `run_unit.rs`.
+    pub run: Vec<crate::run_unit::RunRules>,
 }
 
 /// A parameter of a program.
@@ -115,7 +117,7 @@ impl<'a> World<'a> {
     pub fn of(all: Vec<(&'a Program, &'a ir::Program)>) -> std::result::Result<World<'a>, Vec<Error>> {
         let mut errors = Vec::new();
         let mut out = World { parents: all.iter().map(|(p, _)| p.parent).collect(), ..World::default() };
-        let mut classes = names::Scope::with(&["Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSwitches", "CobolUnit", "CobaltiteUnitTest", "HexFloat", "Functions", "String", "Math", "System", "Object", "Arrays", "Factory", "Instance"]);
+        let mut classes = names::Scope::with(&["Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSwitches", "CobolUnit", "CobaltiteUnitTest", "HexFloat", "Functions", "CobolSql", "CobolDescription", "CobolDatabase", "Unspecified", "String", "Math", "System", "Object", "Arrays", "Factory", "Instance"]);
         for (i, (p, lowered)) in all.iter().enumerate() {
             let name = lowered.name.clone();
             if (0..i).any(|j| out.names[j] == name && out.parents[j] == p.parent) {
@@ -149,8 +151,8 @@ impl<'a> World<'a> {
                 // [MF] "signal" of a component invokes the methods of other components.
                 if let End::Invoke(i) = &b.end {
                     if let Some(Operand::Text(name)) = &i.method {
-                        let method = String::from_utf8_lossy(name);
-                        let method = method.trim_end_matches(' ');
+                        let method = crate::encoded::literal_name(lowered, name).unwrap_or_default();
+                        let method = method.as_str();
                         out.calls_back |= method.eq_ignore_ascii_case("signal");
                         // "asCOMP5Object" of CharacterArray and ByteArray gives back an instance of
                         // COBOLComp5 (clchar03, clbyar03).
@@ -169,6 +171,9 @@ impl<'a> World<'a> {
             let called = out.all[i].1.blocks.iter().filter_map(|b| match &b.end {
                 End::Call { program: Operand::Text(name), .. } => {
                     let is_dynamic = !out.all[i].1.calls_statically;
+                    // A name of bytes which are no characters is refused where the CALL is translated.
+                    let name = crate::encoded::literal_name(out.all[i].1, name).ok()?;
+                    let name = name.as_str();
                     // [MF] Or the program of an entry point of an ENTRY statement.
                     out.find(i, name, is_dynamic).or_else(|| out.find_entry(name, is_dynamic).ok().flatten().map(|e| e.0))
                 }
@@ -192,11 +197,11 @@ impl<'a> World<'a> {
         out.called = direct.iter().flatten().copied().collect();
         for (i, (_, lowered)) in out.all.iter().enumerate().filter(|(_, (_, l))| l.calls_statically) {
             let literals = lowered.blocks.iter().filter_map(|b| match &b.end {
-                End::Call { program: Operand::Text(name), .. } => out.find(i, name, false),
+                End::Call { program: Operand::Text(name), .. } => out.find(i, &crate::encoded::literal_name(lowered, name).ok()?, false),
                 _ => None,
             });
             // SET ... TO ENTRY finds a program as CALL does.
-            let entries = program_names(lowered).filter_map(|name| out.find(i, name, false)).collect::<Vec<_>>();
+            let entries = program_names(lowered).filter_map(|name| out.find(i, &crate::encoded::literal_name(lowered, name).ok()?, false)).collect::<Vec<_>>();
             let literals = literals.chain(entries);
             let outer: Vec<usize> = literals.filter(|&j| out.parents[j].is_none() && is_ibm(out.all[j].1)).collect();
             out.called_statically.extend(outer);
@@ -219,8 +224,32 @@ impl<'a> World<'a> {
         Ok(out)
     }
 
+    /// [`World::of`] the programs with their lowered forms, called by the test runner too in a
+    /// unit test.
+    pub fn with(programs: &'a [Program], lowered: &'a [ir::Program], unit_test: bool) -> std::result::Result<World<'a>, Vec<Error>> {
+        let mut world = World::of(programs.iter().zip(lowered).collect())?;
+        if unit_test {
+            world.called_by_runner();
+        }
+        world.run = crate::run_unit::rules_of_runs(&world)?;
+        Ok(world)
+    }
+
     pub fn is_called(&self, program: usize) -> bool {
         self.called.contains(&program)
+    }
+
+    /// Whether a run can start with the program: its class gets `main`. Any other is for other
+    /// programs to call.
+    pub fn starts(&self, id: usize) -> bool {
+        let (program, lowered) = self.all[id];
+        // The first program of the run, with parameters which nobody calls, is still what runs:
+        // `cobaltite run` starts it as its main program.
+        let is_main = id == 0 && !self.is_called(id);
+        let is_for_calls = self.is_called(id) || (!is_main && (!lowered.parameters.is_empty() || lowered.returning.is_some())) || program.parent.is_some()
+            // [MF] The PROCEDURE DIVISION of a class, which `Cobol.Objects` executes.
+            || matches!(lowered.unit, ir::Unit::Class { .. });
+        !is_for_calls
     }
 
     /// [MF] The first program is a test suite, which the test runner calls, and which gives it
@@ -239,21 +268,19 @@ impl<'a> World<'a> {
 
     /// [MF] The program and the entry point of an ENTRY statement which a CALL of this name finds,
     /// if no program has the name, as in the interpreter.
-    pub(crate) fn find_entry(&self, name: &[u8], is_dynamic: bool) -> std::result::Result<Option<(usize, usize)>, String> {
-        let name = String::from_utf8_lossy(name).trim().to_string();
+    pub(crate) fn find_entry(&self, name: &str, is_dynamic: bool) -> std::result::Result<Option<(usize, usize)>, String> {
         let programs: Vec<&ir::Program> = self.all.iter().map(|(_, l)| *l).collect();
-        cobaltite_runtime::programs::find_entry(&programs, &name, is_dynamic)
+        cobaltite_runtime::programs::find_entry(&programs, name, is_dynamic)
     }
 
     /// Which program a name stands for in another one: one in that, a COMMON
     /// one in those around it, or one which is not in another.
     /// `is_dynamic`: for a CALL which loads the program, or a CANCEL.
-    fn find(&self, from: usize, name: &[u8], is_dynamic: bool) -> Option<usize> {
-        let name = String::from_utf8_lossy(name).trim().to_string();
+    fn find(&self, from: usize, name: &str, is_dynamic: bool) -> Option<usize> {
         let names = self.all[from].1.rules.program_names;
         let one = |around: Option<usize>| {
             let is_seen = |i: &usize| around.is_none_or(|a| a == from) || self.all[*i].1.is_common;
-            let has_name = |i: usize| self.names[i] == names.referenced(&name, around.is_none(), is_dynamic);
+            let has_name = |i: usize| self.names[i] == names.referenced(name, around.is_none(), is_dynamic);
             // [MF] A class is not a program, though it has a name.
             let is_program = |i: &usize| matches!(self.all[*i].1.unit, ir::Unit::Program);
             (0..self.all.len()).filter(|&i| self.parents[i] == around && has_name(i)).filter(is_program).find(is_seen)
@@ -269,15 +296,19 @@ impl<'a> World<'a> {
         let is_hidden = |i: usize| {
             self.parents[i].is_none()
                 && is_ibm(self.all[i].1)
-                && self.find(program, self.names[i].as_bytes(), true).is_some_and(|j| self.parents[j].is_some())
+                && self.find(program, &self.names[i], true).is_some_and(|j| self.parents[j].is_some())
         };
-        (0..self.all.len()).filter(|&i| self.find(program, self.names[i].as_bytes(), true) == Some(i) || is_hidden(i)).collect()
+        (0..self.all.len()).filter(|&i| self.find(program, &self.names[i], true) == Some(i) || is_hidden(i)).collect()
     }
 
     /// Those which a CALL in a program can be for.
     pub fn programs_called(&self, program: usize, name: &Operand) -> Vec<usize> {
         match name {
-            Operand::Text(name) => self.find(program, name, !self.all[program].1.calls_statically).into_iter().collect(),
+            Operand::Text(name) => crate::encoded::literal_name(self.all[program].1, name)
+                .ok()
+                .and_then(|name| self.find(program, &name, !self.all[program].1.calls_statically))
+                .into_iter()
+                .collect(),
             _ => self.by_item[program].clone(),
         }
     }
@@ -295,12 +326,7 @@ fn reached_from(i: usize, direct: &[BTreeSet<usize>]) -> BTreeSet<usize> {
 impl<'a> Translator<'a> {
     /// Whether it is for other programs to call, and not one to start with.
     pub fn is_called(&self) -> bool {
-        // The first program of the run, with parameters which nobody calls, is still what runs:
-        // `cobaltite run` starts it as its main program.
-        let is_main = self.id == 0 && !self.world.is_called(self.id);
-        self.world.is_called(self.id) || (!is_main && (!self.ir.parameters.is_empty() || self.ir.returning.is_some())) || self.program.parent.is_some()
-            // [MF] The PROCEDURE DIVISION of a class, which `Cobol.Objects` executes.
-            || matches!(self.ir.unit, ir::Unit::Class { .. })
+        !self.world.starts(self.id)
     }
 
     /// Whether the class of a program which is not in another has the object which others call:
@@ -389,13 +415,18 @@ impl<'a> Translator<'a> {
         });
         let call = Call { copies: copies.collect(), addresses: addresses.collect(), arguments, returning: returning.as_ref() };
         if arguments.iter().any(|a| matches!(a.passing, Passing::Omitted)) {
-            return self.no("CALL with OMITTED");
+            // NULL passes a null address too (`null_argument` of the IR).
+            return self.no("CALL with OMITTED or NULL, which pass a null address");
+        }
+        if let Some(name) = self.passes_on_omittable(arguments) {
+            return self.no(passed_on_text(&name));
         }
         let called = match program {
             Operand::Text(called) => called,
             Operand::Item(name) => return self.call_by_item(s, name, &call),
             _ => return unsupported(s),
         };
+        let called = &self.name_of_literal(called, "CALL")?;
         let Some(id) = self.world.find(self.id, called, !self.ir.calls_statically) else {
             match self.world.find_entry(called, !self.ir.calls_statically) {
                 Ok(Some((id, k))) => {
@@ -415,17 +446,16 @@ impl<'a> Translator<'a> {
             }
             // [MF] A unit test routine of the Micro Focus Unit Testing Framework, as in the
             // interpreter after a class extension.
-            if let Some(routine) = cobaltite_runtime::unit_test::routine(&String::from_utf8_lossy(called)) {
+            if let Some(routine) = cobaltite_runtime::unit_test::routine(called) {
                 let reach = self.call_unit_routine(routine, &call)?;
                 return Ok(if matches!(reach, Reach::Yes) { self.phrase(body(s, "notOnException").as_ref()) } else { reach });
             }
             // A routine of the SQLLIB of Pro*COBOL, as `call_oracle` of the interpreter.
-            if let Some(routine) = crate::sql::sqllib_routine(self.ir, called) {
+            if let Some(routine) = crate::sql::sqllib_named(self.ir, called) {
                 self.sqllib(&routine, arguments)?;
                 return Ok(self.phrase(body(s, "notOnException").as_ref()));
             }
-            let name = String::from_utf8_lossy(called);
-            return self.no(format!("CALL of {}, which is not among the given programs", name.trim()));
+            return self.not_given(called, s, &call);
         };
         let name = &self.world.names[id];
         if otherwise.is_some() {
@@ -441,6 +471,69 @@ impl<'a> Translator<'a> {
         self.called_as(id, !self.ir.calls_statically);
         self.call_one(id, &call)?;
         Ok(self.phrase(body(s, "notOnException").as_ref()))
+    }
+
+    /// A CALL of a program which is not among those translated together does what it does in the
+    /// interpreter when no description of the input tells of the program (`call` of cobaltite-interp):
+    /// the items which it gives are checked first, as `check_known` there, since one whose bytes are not
+    /// known (a parameter which the description of the input tells only in part, or what EXEC SQL left)
+    /// ends the run; then the phrase ON EXCEPTION or ON OVERFLOW is done, or else the run ends with
+    /// "there is no program". The calls of IMS (CBLTDLI, AIBTDLI) and of IBM MQ (MQ...), which the interpreter makes
+    /// with a description of the input, are refused, as Java makes neither.
+    fn not_given(&mut self, called: &str, s: &Rc<Tree>, call: &Call<'a>) -> Result<Reach> {
+        let upper = called.trim().to_ascii_uppercase();
+        if matches!(upper.as_str(), "CBLTDLI" | "AIBTDLI") || upper.starts_with("MQ") {
+            return self.no(format!("CALL of {called}, which is not among the given programs"));
+        }
+        let has_sql = self.world.all.iter().any(|(_, l)| l.blocks.iter().flat_map(|b| &b.operations).any(|(o, _)| matches!(o, Operation::Sql(_))));
+        // A copy BY CONTENT has the bytes of what it copies; one of a literal is known.
+        let given: Vec<&Place> = call
+            .arguments
+            .iter()
+            .filter(|a| !matches!(a.passing, Passing::Omitted))
+            .filter_map(|a| match call.copy_of(&a.place) {
+                Some(Operand::Item(p)) => Some(p),
+                Some(_) => None,
+                None => Some(&a.place),
+            })
+            .collect();
+        for place in given {
+            if self.tracks_unknown() {
+                for line in self.check_known_places(&[place])? {
+                    self.method.line(line);
+                }
+            }
+            let Some(item) = place.item.filter(|_| has_sql) else { continue };
+            // Only the items of a `Cobol.Area` can have bytes which are not known, as EXEC SQL marks those.
+            if self.is_viewed(item) {
+                let area = self.area_of(item, place)?;
+                self.method.line(format!("Cobol.checkUnknown({area});"));
+            } else if self.has_member_inside(item) {
+                return self.no(format!("CALL of {called}, which is not among the given programs, with {}, which has items which EXEC SQL can leave unknown", place.name));
+            }
+        }
+        // With a description of the input the interpreter looks there next (`call_described`), and ends the run if
+        // nothing there tells of the program (`Calls::next` of cobaltite-description, given.rs); Java refuses a
+        // description which tells of calls, and reads one only where the program has EXEC SQL or parameters.
+        if has_sql || self.tracks_unknown() {
+            let text = crate::encoded::quoted_text(&format!("there is no program {called:?}, and nothing about it in the description of the input"));
+            self.method.line(format!("if (CobolDescription.given()) throw new IllegalStateException({text});"));
+        }
+        self.note(format!(
+            "CALL of {called}, which is not among the given programs, does what cobaltite run does without a description of the input which tells of it"
+        ));
+        let other = body(s, "onException").or_else(|| body(s, "onOverflow"));
+        if other.is_some() {
+            return Ok(self.phrase(other.as_ref()));
+        }
+        let text = crate::encoded::quoted_text(&cobaltite_runtime::statements::no_program(called));
+        self.method.line(format!("throw new IllegalStateException({text});"));
+        Ok(Reach::No)
+    }
+
+    /// Whether an item of a `Cobol.Area` is in this one, which is not in one itself.
+    fn has_member_inside(&self, item: ItemId) -> bool {
+        self.program.items[item].children.iter().any(|&c| self.fields.areas.is_member(c) || self.has_member_inside(c))
     }
 
     /// WHENEVER ... DO CALL of Pro*COBOL: the CALL which ends the block of the statement, with
@@ -465,9 +558,9 @@ impl<'a> Translator<'a> {
             .collect();
         let call = Call { copies, addresses, arguments, returning: returning.as_ref() };
         let Operand::Text(called) = program else { return self.no("WHENEVER ... DO CALL of a program whose name is in an item") };
+        let called = &self.name_of_literal(called, "CALL")?;
         let Some(id) = self.world.find(self.id, called, !self.ir.calls_statically) else {
-            let name = String::from_utf8_lossy(called);
-            return self.no(format!("CALL of {}, which is not among the given programs", name.trim()));
+            return self.no(format!("CALL of {called}, which is not among the given programs"));
         };
         let name = &self.world.names[id];
         let needed = self.needed(id);
@@ -499,7 +592,7 @@ impl<'a> Translator<'a> {
             return self.no(format!("CALL of the entry point {entry} with RETURNING where the header of {name} has something else"));
         }
         let object = self.object_of(id);
-        let text = crate::texts::quoted(cobaltite_runtime::programs::entry_before_program(&entry, &name).as_bytes());
+        let text = crate::encoded::quoted_text(&cobaltite_runtime::programs::entry_before_program(&entry, &name));
         self.method.line(format!("if (!{object}.isCalled) {{\n    throw new IllegalStateException({text});\n}}"));
         self.entering = Some(k);
         self.call_one(id, &call)
@@ -532,7 +625,7 @@ impl<'a> Translator<'a> {
             None if address.is_some() => {
                 let value = self.pointer_value(address.as_ref().expect("it is there"))?;
                 match given.size < 8 {
-                    true => format!("(int) Cobol.fitted({value}, {}, {})", given.size, crate::texts::quoted(given.name.as_bytes())),
+                    true => format!("(int) Cobol.fitted({value}, {}, {})", given.size, crate::encoded::quoted_text(&given.name)),
                     false => value,
                 }
             }
@@ -566,6 +659,8 @@ impl<'a> Translator<'a> {
         };
         self.method.line(format!("givenArea = {value};"));
         self.method.line(format!("givenKind = \"{}\";", area_kind(&given.kind, self.ir.rules.is_little_endian)));
+        // What it is, for the message when the item after RETURNING of the CALL does not have its type and usage.
+        self.method.line(format!("givenName = {};", crate::encoded::quoted_text(&given.name)));
         self.method.line("isGiven = true;");
         if self.is_called() {
             if !is_goback {
@@ -640,16 +735,19 @@ impl<'a> Translator<'a> {
         // Through a pointer: the program which has that address.
         let is_pointer = matches!(&*name.kind, Kind::Pointer(_));
         let text = match is_pointer {
-            true => crate::texts::quoted(name.name.as_bytes()),
+            true => crate::encoded::quoted_text(&name.name),
             false => self.text_of(name)?.code,
         };
+        // The name which the item has, as messages tell it.
+        let mut shown = text.clone();
         let (named, label): (String, Box<dyn Fn(usize) -> String + 'a>) = match is_pointer {
             true => {
                 let classes = &self.world.classes;
                 (format!("Cobol.Addresses.called({}, {text})", self.path(name)?), Box::new(move |i| classes[i].clone()))
             }
             false => {
-                let (named, label) = self.as_called(&text, &seen_all);
+                let (named, label, called) = self.as_called(&text, &name.name, &seen_all)?;
+                shown = called;
                 (named, Box::new(label))
             }
         };
@@ -690,7 +788,7 @@ impl<'a> Translator<'a> {
                 self.method.close("");
             }
         }
-        let fail = |why: &str| format!("throw new IllegalStateException({text} + \" {why}\");");
+        let fail = |why: &str| format!("throw new IllegalStateException({shown} + \" {why}\");");
         let not_here = not_here.iter().map(|&i| label(i)).chain(not_entered);
         let cases = not_here.map(|l| format!("\"{l}\"")).collect::<Vec<_>>().join(", ");
         if !cases.is_empty() {
@@ -703,7 +801,7 @@ impl<'a> Translator<'a> {
                 self.method.open("default ->");
                 if !extensions.is_empty() {
                     let with_items = !call.arguments.is_empty() || call.returning.is_some();
-                    self.method.open(&format!("if (!Cobol.Objects.register({text}, {with_items}, {}))", extensions.join(", ")));
+                    self.method.open(&format!("if (!Cobol.Objects.register(Cobol.charsOfUtf8({shown}), {with_items}, {}))", extensions.join(", ")));
                 }
                 let reach = self.phrase(other.as_ref());
                 if !extensions.is_empty() {
@@ -715,7 +813,7 @@ impl<'a> Translator<'a> {
             None if !extensions.is_empty() => {
                 let with_items = !call.arguments.is_empty() || call.returning.is_some();
                 self.method.open("default ->");
-                self.method.open(&format!("if (!Cobol.Objects.register({text}, {with_items}, {}))", extensions.join(", ")));
+                self.method.open(&format!("if (!Cobol.Objects.register(Cobol.charsOfUtf8({shown}), {with_items}, {}))", extensions.join(", ")));
                 self.method.line(fail("is not among the programs"));
                 self.method.close("");
                 self.method.close("");
@@ -737,7 +835,14 @@ impl<'a> Translator<'a> {
     /// another one. If one in this program has the same name, those of modules get a "/"
     /// before them: the item finds the one in this program only by its own name, as the
     /// interpreter does.
-    fn as_called(&self, text: &str, programs: &[usize]) -> (String, impl Fn(usize) -> String + use<'a>) {
+    ///
+    /// The name is read first, into a variable, in the encoding of the source (`encoded.rs`): the
+    /// third of what this gives.
+    fn as_called(&mut self, text: &str, item: &str, programs: &[usize]) -> Result<(String, impl Fn(usize) -> String + use<'a>, String)> {
+        let decoded = self.name_in_item(text, crate::encoded::Named::Program, item)?;
+        let called = self.method.names.add("called");
+        self.method.line(format!("String {called} = {decoded};"));
+        let text = called.as_str();
         let world = self.world;
         let names = self.ir.rules.program_names;
         let (inner, outer): (Vec<usize>, Vec<usize>) = programs.iter().partition(|&&i| world.parents[i].is_some());
@@ -748,12 +853,12 @@ impl<'a> Translator<'a> {
             false => world.names[i].clone(),
         };
         if !is_ibm(self.ir) {
-            let named = if names.has_case() { format!("{text}.trim()") } else { format!("Cobol.upperCase({text}.trim())") };
-            return (named, label);
+            let named = if names.has_case() { text.to_string() } else { format!("Cobol.upperCase({text})") };
+            return Ok((named, label, called));
         }
         let quoted: String = inner.iter().map(|n| format!(", \"{n}\"")).collect();
         let function = if is_apart { "calledApart" } else { "calledName" };
-        (format!("Cobol.{function}({text}, {}{quoted})", !names.has_case()), label)
+        Ok((format!("Cobol.{function}({text}, {}{quoted})", !names.has_case()), label, called))
     }
 
     /// Notes how a program of IBM is called, if it is also called with a literal and NODYNAM.
@@ -769,6 +874,20 @@ impl<'a> Translator<'a> {
     /// Its address is not good any more, but for GnuCOBOL it is.
     fn cancel_one(&mut self, id: usize) {
         let forgets = !self.ir.rules.has_gnucobol_pointers() && self.world.all.iter().any(|(_, l)| program_names(l).next().is_some() || has_program_addresses(l));
+        // A program which is not in another and was not called yet has nothing to cancel, as in the interpreter:
+        // its class is not touched, which would make its object, and so its EXTERNAL records (T0312).
+        let is_outer = self.world.parents[id].is_none() && self.invoked.is_none();
+        if is_outer {
+            self.method.open(&format!("if (Cobol.isLoaded({}))", crate::encoded::quoted_text(&self.world.classes[id])));
+        }
+        self.cancel_loaded(id, forgets);
+        if is_outer {
+            self.method.close("");
+        }
+    }
+
+    /// The same, of a program whose object is there.
+    fn cancel_loaded(&mut self, id: usize, forgets: bool) {
         if self.world.called_statically.contains(&id) {
             self.method.open(&format!("if (Boolean.TRUE.equals({}.calledDynamically))", self.world.classes[id]));
             self.start_anew(id);
@@ -791,8 +910,8 @@ impl<'a> Translator<'a> {
         let of = |t: &Self, id: usize| format!("Cobol.Addresses.ofProgram(\"{}\")", t.world.classes[id]);
         match name {
             Operand::Text(called) => {
-                let shown = String::from_utf8_lossy(called).trim().to_string();
-                match self.world.find(self.id, called, !self.ir.calls_statically) {
+                let shown = self.name_of_literal(called, "SET ... TO ENTRY")?;
+                match self.world.find(self.id, &shown, !self.ir.calls_statically) {
                     Some(id) if self.world.parents[id].is_some() => self.no(format!("the address of {shown}, which is in another program")),
                     Some(id) => {
                         self.called_as(id, !self.ir.calls_statically);
@@ -805,7 +924,7 @@ impl<'a> Translator<'a> {
             Operand::Item(p) => {
                 let seen = self.world.seen_from(self.id);
                 let text = self.text_of(p)?.code;
-                let (named, label) = self.as_called(&text, &seen);
+                let (named, label, called) = self.as_called(&text, &p.name, &seen)?;
                 let address = self.method.names.add("address");
                 self.method.line(format!("long {address};"));
                 self.method.open(&format!("switch ({named})"));
@@ -824,7 +943,7 @@ impl<'a> Translator<'a> {
                 }
                 match gnucobol {
                     true => self.method.line(format!("default -> {address} = 0L;")),
-                    false => self.method.line(format!("default -> throw new IllegalStateException(\"there is no program \" + {text}.trim());")),
+                    false => self.method.line(format!("default -> throw new IllegalStateException(\"there is no program \" + {called});")),
                 }
                 self.method.switches -= 1;
                 self.method.close("");
@@ -839,9 +958,28 @@ impl<'a> Translator<'a> {
         let interfaces = self.interfaces.clone();
         let to = &interfaces[id];
         let name = &self.world.names[id];
+        // As in the interpreter: RETURN-CODE of other sizes through the system area (HRCDRHCDIR5S) ends the run when the
+        // CALL is made, and nothing of it is done. `if (true)` keeps the statements after it reachable for javac.
+        if let Err(text) = cobaltite_ir::check_return_codes(self.ir, to.ir, call.returning) {
+            let text = crate::encoded::quoted_text(&text);
+            self.method.line(format!("if (true) {{\n    throw new IllegalStateException({text});\n}}"));
+            return Ok(());
+        }
         let copy_of = |p: &Place| call.copy_of(p);
         // The program gets the storage, and so also what is after the last
         // occurrence of an OCCURS DEPENDING ON.
+        // A part which can have no characters (SSRANGE(ZLEN) of IBM, SSRANGE"3" of Micro Focus) is not passed here yet,
+        // BY REFERENCE nor BY CONTENT.
+        let may_be_empty = |p: &Place| p.part.as_ref().is_some_and(|part| part.may_be_empty);
+        for x in call.arguments {
+            let copied = match call.copy_of(&x.place) {
+                Some(Operand::Item(from)) => may_be_empty(from),
+                _ => false,
+            };
+            if may_be_empty(&x.place) || copied {
+                return self.no(format!("CALL with a part of {} whose length can be 0 at run time (SSRANGE(ZLEN) of IBM, SSRANGE\"3\" of Micro Focus)", x.place.name));
+            }
+        }
         let passed = call.arguments.iter().zip(&to.parameters).filter(|(_, p)| p.name.is_some());
         let passed: Vec<(Place, &Passing, &Parameter)> =
             passed.map(|(a, p)| (Place { cut: None, ..a.place.clone() }, &a.passing, p)).collect();
@@ -850,7 +988,10 @@ impl<'a> Translator<'a> {
         let mut object = self.object_of(id);
         let is_outer = self.world.parents[id].is_none();
         if is_outer && (!passed.is_empty() || call.returning.is_some() || self.world.uses_return_code) {
-            object = self.method.names.add(&names::camel(name));
+            // A name without case, as one in Japanese, would be that of the class, and hide it.
+            let camel = names::camel(name);
+            let camel = if camel == class { format!("{camel}Program") } else { camel };
+            object = self.method.names.add(&camel);
             self.method.line(format!("{class} {object} = {class}.program;"));
         }
         // A call of a recursive program which can be running: it gets a frame of its own.
@@ -956,7 +1097,8 @@ impl<'a> Translator<'a> {
                 format!("{object}.systemArea()")
             } else if self.world.uses_return_code {
                 self.uses_return_code = true;
-                if is_outer { format!("(long) {object}.returnCode") } else { "(long) returnCode".into() }
+                let widen = if to.ir.return_code.size == 8 { "" } else { "(long) " };
+                return_code_in_area(to.ir, &if is_outer { format!("{widen}{object}.returnCode") } else { format!("{widen}returnCode") })
             } else {
                 "0L".into()
             };
@@ -981,7 +1123,17 @@ impl<'a> Translator<'a> {
             if let Some(Returning::Item(a)) = call.returning {
                 let wanted = area_kind(&a.kind, little);
                 if kinds.len() > 1 || kinds[0].0 != wanted {
-                    let text = crate::texts::quoted(format!("{name} gives back the system area, but {} after RETURNING does not have its type and usage", a.name).as_bytes());
+                    // The message names what was given back, RETURN-CODE or the item after GIVING, as the
+                    // interpreter's `not_of_type` does (T0312): `areaName` of the program tells which.
+                    let text = match gives {
+                        // The words of `not_of_type`, around the name which is only known when the program comes back.
+                        true => format!(
+                            "{} + {object}.areaName + {}",
+                            crate::encoded::quoted_text(&format!("{} gives back ", to.ir.name)),
+                            crate::encoded::quoted_text(&format!(", but {} after RETURNING does not have its type and usage", a.name))
+                        ),
+                        false => crate::encoded::quoted_text(&cobaltite_ir::not_of_type(&to.ir.name, &to.ir.return_code, a)),
+                    };
                     self.method.line(format!("if (!\"{wanted}\".equals({kind_of_area})) {{\n    throw new IllegalStateException({text});\n}}"));
                 }
             }
@@ -1050,7 +1202,7 @@ impl<'a> Translator<'a> {
         }
         if self.world.uses_return_code && is_outer && call.returning.is_none() && !gives {
             self.uses_return_code = true;
-            self.method.line(format!("returnCode = {object}.returnCode;"));
+            self.method.line(format!("returnCode = {};", return_code_in_area(to.ir, &format!("{object}.returnCode"))));
         }
         for (a, _, p) in &passed {
             if p.changes && !is_based(p) && copy_of(a).is_none() && call.address_of(a).is_none() && self.shared_storage(p, a)?.is_none() {
@@ -1069,13 +1221,14 @@ impl<'a> Translator<'a> {
             if !is_outer {
                 return self.no(format!("CALL with RETURNING of {name}, which is contained in another program"));
             }
-            // A MOVE of its RETURN-CODE, which an int holds.
+            // A MOVE of its RETURN-CODE, which an int holds, or a long with RTNCODE-SIZE"8" (HRCDRHCDIR5S).
             let code = format!("{object}.returnCode");
             let code = match floating_of(a) {
                 Some(_) => assigned(&self.path(a)?, &code),
                 None => {
                     let target = self.path(a)?;
-                    let value = self.stored_any(Num::new(code, PRIMARY, Type::Int, i32::MAX as u128 + 1, 0, true), a, false)?;
+                    let (java, max) = if to.ir.return_code.size == 8 { (Type::Long, i64::MAX as u128 + 1) } else { (Type::Int, i32::MAX as u128 + 1) };
+                    let value = self.stored_any(Num::new(code, PRIMARY, java, max, 0, true), a, false)?;
                     assigned(&target, &value)
                 }
             };
@@ -1125,6 +1278,9 @@ impl<'a> Translator<'a> {
             let Some(n) = b.parameter else { continue };
             let field = to.parameters.get(n).and_then(|p| p.name.clone());
             let address = match call.arguments.get(n) {
+                // [MF] STICKY-LINKAGE"2": a parameter which the call does not pass keeps its link (HRCDRHCDIR6S), which
+                // the field of the class keeps from the call before, and NULL at the first call and after CANCEL.
+                None if b.kept => continue,
                 None => "0L".to_string(),
                 // A copy BY CONTENT or BY VALUE is a piece of storage of its own, until the
                 // program comes back.
@@ -1154,10 +1310,15 @@ impl<'a> Translator<'a> {
                 Some(a) => {
                     let address = self.pointer_value(&Address::Of(Place { cut: None, ..a.place.clone() }))?;
                     // Without the rules of GnuCOBOL what has no address cannot be passed.
-                    let is_based = a.place.item.is_some_and(|i| self.based_records().contains(&self.record_of(i)));
-                    match is_based && !self.ir.rules.has_gnucobol_pointers() {
-                        true => format!("Cobol.argumentAt({address}, {})", crate::texts::quoted(a.place.name.as_bytes())),
-                        false => address,
+                    let based = a.place.item.map(|i| self.record_of(i)).filter(|r| self.based_records().contains(r));
+                    match based {
+                        // The message names the record, as the interpreter's `based` does (T0312).
+                        Some(record) if !self.ir.rules.has_gnucobol_pointers() => {
+                            // FILLER for a record without a name, as `based_record` of cobaltite-ir names it.
+                            let name = self.ir.based.iter().find(|b| b.record == record).map(|b| b.name.as_str()).unwrap_or("FILLER");
+                            format!("Cobol.argumentAt({address}, {})", crate::encoded::quoted_text(name))
+                        }
+                        _ => address,
                     }
                 }
             };
@@ -1315,9 +1476,9 @@ impl<'a> Translator<'a> {
                     }
                     _ => return unsupported(s),
                 };
-                let Some(id) = self.world.find(self.id, name, true) else {
-                    let name = String::from_utf8_lossy(name);
-                    self.note(format!("CANCEL of {} is left out, as it is not among the given programs", name.trim()));
+                let name = self.name_of_literal(name, "CANCEL")?;
+                let Some(id) = self.world.find(self.id, &name, true) else {
+                    self.note(format!("CANCEL of {name} is left out, as it is not among the given programs"));
                     continue;
                 };
                 if self.can_be_active(id) {
@@ -1332,9 +1493,10 @@ impl<'a> Translator<'a> {
     /// A `switch` with all programs whose name the item can have.
     fn cancel_by_item(&mut self, name: &Place) -> Result<()> {
         let seen = self.world.seen_from(self.id);
-        let (active, others): (Vec<usize>, Vec<usize>) = seen.iter().partition(|&&i| self.can_be_active(i));
+        // One which no CALL can call has nothing to start anew: its class has no object for calls.
+        let (active, others): (Vec<usize>, Vec<usize>) = seen.iter().filter(|&&i| self.world.is_called(i)).partition(|&&i| self.can_be_active(i));
         let text = self.text_of(name)?.code;
-        let (named, label) = self.as_called(&text, &seen);
+        let (named, label, called) = self.as_called(&text, &name.name, &seen)?;
         self.method.open(&format!("switch ({named})"));
         for &id in &others {
             self.method.open(&format!("case \"{}\" ->", label(id)));
@@ -1343,7 +1505,7 @@ impl<'a> Translator<'a> {
         }
         let cases = active.iter().map(|&i| format!("\"{}\"", label(i))).collect::<Vec<_>>().join(", ");
         if !cases.is_empty() {
-            self.method.line(format!("case {cases} -> throw new IllegalStateException({text} + \" cannot be cancelled here\");"));
+            self.method.line(format!("case {cases} -> throw new IllegalStateException({called} + \" cannot be cancelled here\");"));
         }
         self.method.line("default -> { }");
         self.method.close("");
@@ -1443,6 +1605,16 @@ fn is_ibm(p: &ir::Program) -> bool {
     matches!(p.rules.program_names, IbmCompat | IbmLongUpper | IbmLongMixed)
 }
 
+/// [MF] `code`, the RETURN-CODE of `p`, as it is in its system area: a MOVE to COMP-5 of the size of the area
+/// (HRLHLHPDF804), which with RTNCODE-SIZE"8" and addresses of 4 bytes keeps its low 4 bytes, as in the
+/// interpreter.
+pub(crate) fn return_code_in_area(p: &ir::Program, code: &str) -> String {
+    match area_of(p) {
+        Some(4) if p.return_code.size == 8 => format!("((long) (int) {code})"),
+        _ => code.to_string(),
+    }
+}
+
 /// For Micro Focus a program without RETURNING in its header gives back the system area,
 /// which has the size of an address (HRLHLHPDF804): this size.
 pub(crate) fn area_of(p: &ir::Program) -> Option<usize> {
@@ -1491,4 +1663,39 @@ fn is_comp_5(p: &Place, is_little_endian: bool) -> bool {
         n.scale == 0
             && matches!(n.repr, Repr::Native { is_little } | Repr::Integer { is_little } | Repr::Wrapped { is_little } if is_little == is_little_endian)
     })
+}
+
+/// What Java does not do yet: `cobaltite run` passes on a formal parameter which is omitted as omitted (HRLHLHPDF60L,
+/// general rule 1c), while Java would end the run where it is used.
+pub(crate) fn passed_on_text(name: &str) -> String {
+    format!(
+        "passing on {name}, a formal parameter which can be omitted here, as the program which is called then finds it omitted \
+         (HRLHLHPDF60L, general rule 1c), which Java does not do yet"
+    )
+}
+
+impl Translator<'_> {
+    /// [MF] [GC] The name of a formal parameter of this program which an argument passes on whole, or is the copy of, as
+    /// `passes_omitted` of the interpreter, if it can be omitted here: in the first program, whose parameters the
+    /// description of the input can leave out, and a parameter whose ADDRESS OF is used, which a CALL or INVOKE need not
+    /// give (`needed`). Other parameters which a program or method uses are given by every CALL and INVOKE which Java
+    /// translates.
+    pub(crate) fn passes_on_omittable(&self, arguments: &[ir::Argument]) -> Option<String> {
+        let ir = self.ir;
+        arguments.iter().find_map(|a| {
+            let (n, is_based) = if a.is_copy {
+                let n = ir.parameter_copies.iter().find(|(at, _)| matches!(a.place.area, ir::Area::Own) && *at == a.place.address).map(|&(_, n)| n)?;
+                (n, ir.based.iter().any(|b| b.parameter == Some(n)))
+            } else if !matches!(a.passing, Passing::Reference) || a.place.address != 0 || a.place.part.is_some() || !a.place.subscripts.is_empty() {
+                return None;
+            } else {
+                match a.place.area {
+                    ir::Area::Parameter(n) => (ir.parameter_items.get(n).filter(|&&i| a.place.item == Some(i)).map(|_| n)?, false),
+                    ir::Area::Based(b) => (ir.based.get(b).filter(|b| a.place.item == Some(b.record)).and_then(|b| b.parameter).filter(|&n| ir.parameter_items.len() > n)?, true),
+                    _ => return None,
+                }
+            };
+            (self.id == 0 || is_based).then(|| ir.parameters[n].clone())
+        })
+    }
 }

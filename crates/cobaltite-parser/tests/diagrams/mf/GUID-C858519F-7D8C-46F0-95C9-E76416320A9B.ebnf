@@ -1,6 +1,7 @@
 id: GUID-C858519F-7D8C-46F0-95C9-E76416320A9B
 page: GUID-9D3EA245-E93B-41F8-9C99-AE700EB20A98 $REGION 文
-versions: 3.0-12.0
+versions: 2.3U2-12.0
+# 2.3 Update 2 (ED23U2, VC23U2): GUID-9D3EA245 draws GUID-C858519F with the bytes of 3.0; 2.1 to 2.3 Update 1 have no page GUID-9D3EA245 (404), and HRLHLHCOMP0J of ED23U1 names $IF, $ELSE, $END and $DISPLAY alone
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.
@@ -17,5 +18,6 @@ template: $END-REGION
 template: STOP RUN.
 icons: MF | the line of icons of GUID-9D3EA245-E93B-41F8-9C99-AE700EB20A98
 note: the "..." of the drawing is the code between; $END-REGION is in the template, as each of these statements is alone on its line.
+before: flagged | $REGION came with 2.3 Update 1 by the Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 75, and the Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 65, though the pages of 2.3 Update 1 do not have it and those of 2.3 Update 2 are the first that do; the later manual wins where the pages are silent, so the grammar marks it from 2.3 Update 1 (`MF<2.3U1`), and 2.3 and 2.2 Update 2, also of level 18, report it (micro_focus_2_3_updates_by_product of dialects.rs). ED21 to ED23U1 have no page GUID-9D3EA245 (404, 2026-12-22 and 2026-12-25), and ED23 serves the picture GUID-C858519F (627c07cb…, the bytes of 3.0) with no page naming it
 ---
 $REGION

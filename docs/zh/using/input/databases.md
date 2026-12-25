@@ -1,0 +1,245 @@
+# 数据库
+
+[English](../../../using/input/databases.md) · 简体中文 · [日本語](../../../ja/using/input/databases.md)
+
+本文是英文版 [`docs/using/input/databases.md`](../../../using/input/databases.md) 的翻译，以英文版为准。
+
+属于 [描述程序的输入](README.md)。相关：[文档目录](../../README.md#文档目录)
+
+## Pro\*COBOL 的数据库
+
+`[database]` 指定 Pro\*COBOL（`--sql oracle`）的语句交给哪个 Oracle Database，以及由谁执行 PL/SQL 块：
+
+```toml
+[database]
+kind = "oracle:23"                    # "oracle"，或带上服务器的主版本
+connect = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
+plsql = "database"                    # "database"、"interpreter" 或 "mock"
+```
+
+- `kind` 为 `"oracle"`，或 `"oracle:"` 加主版本，如 `"oracle:23"`。Oracle AI Database 26ai 的发行号是 23.26，主版本为 23。
+  - 带版本时，`CONNECT` 核对服务器的主版本，不符则拒绝，消息中给出两个版本。
+- 写了 `connect` 时，语句由数据库执行。
+  - 程序的 `CONNECT ... USING` 优先于 `connect`。
+  - 旧名 `default` 报错，消息提示改用 `connect`。
+- 没写 `connect` 时，文件中的答案（`[[sql]]`、`other-sql`）代替数据库，没有答案的语句被拒绝。
+- `plsql` 指定由谁执行 PL/SQL 块：
+  - `"database"`，有 `connect` 时的默认值：数据库。没有 `connect` 时拒绝。
+  - `"interpreter"`：Cobaltite 自己的解释器，见 [PL/SQL 解释器](interpreters.md#plsql-解释器)。
+  - `"mock"`，没有 `connect` 时的默认值：文件中的答案。
+- 有 `connect` 时文件中不能有 `[[sql]]` 和 `other-sql`；`plsql = "mock"` 例外，此时它们回答 PL/SQL 块。
+- `[database.session]` 在没有数据库时给解释器提供 USER、UID 和 SYS_CONTEXT('USERENV', ...) 的值；它需要 `plsql = "interpreter"`，与 `connect` 同时出现是错误，见 [PL/SQL 解释器](interpreters.md#plsql-解释器)。
+- 测试：`a_description_with_a_database`（crates/cobaltite-description）、`a_database_for_pro_cobol`（crates/cobaltite-interp/tests/sql），以及在 Oracle Database Free 上运行的 `the_version_of_kind_is_that_of_the_server`。
+
+`CONNECT :USR IDENTIFIED BY :PWD [USING :DB]`，或以 `user/password` 形式的 `CONNECT :USR-PWD`，按程序所写连接。数据库得到每条语句的文本，其中宿主变量作为绑定变量：数值项作为 `NUMBER`，其他作为文本，指示符为负时为 NULL。它给出的结果与答案一样放入宿主变量、SQLCA 和 `SQLSTATE`；错误 `ORA-n` 为 `SQLCODE` `-n`，带其消息，`SQLSTATE` 按 Programmer's Guide 的表 8-4。
+
+可以记录发送给数据库的内容：环境变量 `COBALTITE_DATABASE_LOG` 指定一个文件时，`run` 和编译后的程序对每次调用往其中写一行 JSON，如 `["execute","UPDATE T SET N = :1",[["5","Number"]]]`：文本、每个绑定变量的值（NULL 为 null），以及发送的类型：`Text`（VARCHAR2）、`Number`、`Date`、`Boolean` 或 `Raw`（RAW，为其字节的十六进制字符）；LOB 定位符为 `Blob`、`Clob`、`Nclob` 或 `Bfile`。通过 JDBC 的 Java 翻译用系统属性 `cobaltite.database.log` 写同样的行（[java.md](../../translation/java.md#通过-jdbc-的数据库)）。
+
+日志记录的是数据库收到的字节。ASCII 文本写成 JSON 字符串；其他文本（语句、值、主机表的元素、CLOB 的片段）写成 `["bytes","<hex>"]`，即它在连接所用的 NLS_LANG 字符集（没有时为 UTF-8）中的字节，例如 JA16SJIS 的 X'8790' 写成 `["bytes","8790"]`（Pro*COBOL Programmer's Guide 12.2，4-33；Globalization Support Guide 19，GUID-372A5104）。NCLOB 的文本以 UTF-8 发送，写成 JSON 字符串。使用 `plsql = "interpreter"` 时，日志是解释器内部连接的日志，该连接以 UTF-8 建立，因此文本是 UTF-8 的字节。
+
+- `OPEN` 执行查询但不取任何行；之后每个 `FETCH` 取自己的那一行。因此某一行的错误随该行的 `FETCH` 出现，选择列表中的 `NEXTVAL` 只对取到的行求值。`SQLERRD(3)` 计到目前为止取到的行数。
+- 日期、时间、间隔、LOB、RAW 和 BOOLEAN 列进入字符宿主变量时，由数据库转换，与 Pro\*COBOL 对字符宿主变量所做的转换相同：
+  - `DATE`、`TIMESTAMP`、`TIMESTAMP WITH TIME ZONE` 和间隔是会话格式的文本：`NLS_DATE_FORMAT`、`NLS_TIMESTAMP_FORMAT` 和 `NLS_TIMESTAMP_TZ_FORMAT`（Pro\*COBOL Programmer's Guide 10.2 的 4-36“Explicit Control Over DATE String Format”，23 的 4.12）。字符宿主变量写入 `DATE` 列时也由数据库用同一格式转换（10.2，4-36）。
+  - `CLOB` 和 `NCLOB` 是其全部文本（SQL Language Reference 23，Table 2-9），像任何文本一样按宿主变量截断，指示变量得到其长度（G 4-19）；5000 个字符的 CLOB，Oracle Free 给出 5000。
+  - `RAW` 和 `LONG RAW` 转换为十六进制字符，与 `RAWTOHEX` 相同（Pro\*COBOL Programmer's Guide 23，4.13.5）。
+  - `BLOB` 不能转换为字符（Table 2-9）：数据库给出 ORA-00932。
+  - Oracle 23 的 `BOOLEAN` 进入 `PIC 9` 为 1 或 0，进入 `PIC X` 为 `TRUE` 或 `FALSE`（23，5.4）。
+  - 测试：apps/cobaltite-cli/tests/oracle/datetime.cbl。
+- 每个连接是一个独立的会话，有自己的事务和 NLS 设置：默认连接，以及每个运行时上下文中每个 `AT` 名字的连接（G 3-3 至 3-6、12-7）。
+  - `AT name CONNECT ...`、`CONNECT ... AT name USING ...` 和 `AT :host` 连接并使用该名字的连接（3-3 至 3-5、E-12）；`AT` 的宿主变量给出名字，不是绑定变量。
+  - `OPEN`、`FETCH` 和 `CLOSE` 在其游标的 `DECLARE` 所在的连接上执行（3-5）。
+  - `COMMIT`、`ROLLBACK` 和 `RELEASE` 结束自己连接的事务；`RELEASE` 只结束那个连接。
+  - 在不存在或已结束的连接上执行的语句得到 ORA-01012 “not logged on”，与第一个 `CONNECT` 之前的语句相同。
+  - `CONTEXT USE :c` 之后的语句使用该运行时上下文的连接，一个上下文的游标不是另一个上下文的游标（12-7）。
+  - 测试：apps/cobaltite-cli/tests/oracle/at.cbl。
+- 声明了 `SCROLL` 的游标是 OCI 的可滚动游标（Pro\*COBOL Programmer's Guide 23，5.6.1.3）。
+  - `FETCH` 的 `FIRST`、`PRIOR`、`NEXT`、`LAST`、`CURRENT`、`ABSOLUTE n` 和 `RELATIVE n` 把游标移到某一行并取出该行。行号从 1 开始，`CURRENT` 就是 `RELATIVE 0`（OCI Programmer's Guide 19c 的“About Using Scrollable Cursors in OCI”、OCIStmtFetch2）。`BEFORE` 和 `AFTER` 是 Db2 的，被拒绝。
+  - 没有取到行的 `FETCH` 为 NOT FOUND：+1403，MODE=ANSI、ANSI14 或 ANSI13 时为 +100。Oracle Database Free 对 `ABSOLUTE 0` 和 `ABSOLUTE -1` 也给出 NOT FOUND。
+  - `SQLERRD(3)` 是 `OPEN` 以来该游标取到过的最大行号（同一运行库的 Pro\*C/C++ Programmer's Guide 19c，8.4.4）。
+  - 越过行之后的 `FETCH` 之后游标的位置，用应答时和用数据库时一样被拒绝：没有手册说明。经 ODPI-C，Oracle Free 在越过 5 行的 `NEXT` 之后对 `CURRENT` 给出 NOT FOUND、对 `PRIOR` 给出第 4 行，但那是 ODPI-C 自己的计数（`dpiStmt_scroll`），不是 Oracle 的。查过而没有说明的：OCI Programmer's Guide 19c 的 `OCIStmtFetch2`；Pro\*C/C++ Programmer's Guide 19c 的 6.6.1.3、8.4.4；Pro\*COBOL Programmer's Guide 8.1.5 到 26 的 23，5.6.1.3。不依赖位置（`FIRST`、`LAST`、`ABSOLUTE`）的 `FETCH` 照常进行。
+  - 测试：apps/cobaltite-cli/tests/oracle/scroll.cbl 和 oracle-refused/scroll-beyond.cbl。
+- 没有处理任何行的语句：
+  - `UPDATE` 和 `DELETE` 没有处理任何行时为 NOT FOUND：+1403，MODE=ANSI、ANSI14 或 ANSI13 时为 +100（G 8-7、8-15）。静态和动态 SQL 都一样。
+  - `INSERT` 没有插入任何行时，MODE=ANSI、ANSI14 或 ANSI13 下为 +100（8-7），MODE=ORACLE 下正常结束。
+  - `MERGE` 没有处理任何行时正常结束。手册里没有 `MERGE`。
+- 带 `RETURNING` 或 `RETURN ... INTO` 的 `INSERT`、`UPDATE` 和 `DELETE` 把数据库返回的值放入 `INTO` 的宿主变量，与 `SELECT ... INTO` 取得其行相同（G 5-7、E-24、E-42、E-65）。
+  - NULL 把指示变量设为 -1。
+  - 没有行时宿主变量保持原值，`UPDATE` 和 `DELETE` 为 NOT FOUND。
+  - 多于一行会被拒绝，用应答时和用数据库时都一样。此时不是表的宿主变量得到什么，由 Pro*COBOL 的运行库 SQLLIB 决定，而不是由服务器决定：服务器返回所有行，ODPI-C 全部取得而不报错。查过而没有说明的：
+    - Programmer's Guide 8.1.5 到 26 的“DML Returning Clause”（10.2 的 5-7，23 的 5.3.3）；8.0.5 没有 RETURNING。
+    - 附录 E 的 DELETE、INSERT 和 UPDATE（10.2 的 E-24、E-42、E-65）。
+    - SQL Language Reference 23 的 returning_clause，多行时用绑定数组。
+    - 同一运行库的 Pro*C/C++ Programmer's Guide：19c（6.4）和 23ai 的“The DML Returning Clause”，其中关于多行的话只针对 ANSI 动态 SQL；8.0、8.1.5、9.2 和 19c 的“Host Arrays”。
+    - SELECT_ERROR、SQL-02112 和 ORA-01422（Pro*COBOL 和 Pro*C 的 Guide，Error Messages 8.0.5 到 21）：都只针对 `SELECT ... INTO`。
+    - Programmer's Guide to the Oracle Precompilers 1.8 和 Pro*COBOL Supplement 1.8：没有 RETURNING。
+    - OCI Programmer's Guide 9.2 和 19c 的“Array Interface for DML RETURNING Statements”：一行的缓冲区得到多行时返回 OCI_SUCCESS_WITH_INFO，DML 已完成。SQLLIB 是否传递它、宿主变量留下哪一行，没有任何一页说明。
+- `CURRENT OF` 指游标最后取到的那一行（G 4-6、5-12）。
+  - `CURRENT OF` 所指的游标如果没有 `FOR UPDATE`，就像 Pro*COBOL 那样加上（3-16）。它的查询把每一行的 ROWID 一起带回。
+  - `COMMIT` 或 `ROLLBACK` 之后从 `FOR UPDATE` 游标 `FETCH`，结果由数据库给出：ORA-01002 “fetch out of sequence”（3-16）。
+  - 对未打开的游标或没有当前行的游标使用 `CURRENT OF`，结果是 SQL-02118 “Invalid row for a WHERE CURRENT OF operation”，SQLSTATE 24000，不修改任何行。还没有 `FETCH`、或上一次 `FETCH` 没有取到行时，游标没有当前行。手册只说这“results in an error and processes no rows”（5-12）；错误码出自 Database Error Messages，SQLSTATE 出自 Table 8-4。
+  - 对多表游标（连接、表的列表、`UNION`）使用 `CURRENT OF` 是不允许的，用应答时和用数据库时都一样：“You cannot use the CURRENT OF clause with a cursor declared with a join”（5-12）。测试：apps/cobaltite-cli/tests/oracle-refused。
+- `SELECT ... INTO` 比它能接收的多取一行：没有行为"未找到"，两行为 `-2112` 和 `21000`（表 8-4 的 SQL-02112），`SELECT_ERROR=NO` 时取第一行。
+- PL/SQL 块（`EXECUTE BEGIN ... END; END-EXEC`）和 `CALL` 交回它们赋给宿主变量的值；块中一个宿主变量无论出现在哪里都是同一个绑定变量。`CALL` 就是 SQL 的 CALL，原样交给数据库（G E-9），所以不存在的名字得到 ORA-06576；带 `INTO` 时，函数返回的值像查询的一行那样放进它的宿主变量，NULL 也一样（6-16）。
+- `COMMIT`、`ROLLBACK` 和 `RELEASE` 结束事务和连接。`COMMIT COMMENT 'text'`（也可以带 `RELEASE`）、`ROLLBACK TO SAVEPOINT`，以及结束一个存疑分布式事务、不影响当前事务的 `COMMIT` 和 `ROLLBACK FORCE`（G E-11、E-56），原样交给数据库。SQL Language Reference 23（COMMIT 的 FORCE Clause）有 `FORCE 'text', integer`，但 Oracle Database Free 23 对它给出 ORA-00922。方法 1 到 3 的动态 SQL 也执行；`PREPARE` 只保存文本，执行时由数据库解析。
+
+- `FETCH` 到 `EXEC SQL VAR` 的宿主变量：得到的值与回答时一样，经过外部数据类型（G 4-34 到 4-38）。游标查询中的宿主变量也是如此。
+- 语句发送的 `VAR` 宿主变量是其文本或数值。
+  - `NUMBER` 和 `VARNUM` 发送其字节所表示的数（4-7、4-8，4-38 的 Table 4-13）。
+  - `RAW`、`LONG RAW`、`VARRAW` 和 `LONG VARRAW` 发送其字节的十六进制字符。数据库在需要 RAW 的地方把它们变成同样的 RAW，在需要字符的地方 RAW 也就是这些字符（SQL Language Reference 23，“Implicit Data Conversion”）。Oracle Free 对 `RAW`、`LONG RAW`、`VARCHAR2` 列以及带 `RAW` 列的 `WHERE` 都给出了这样的结果。
+  - `ROWID` 发送语句放进去的 ROWID 文本，不带填充的空格。手册对其字节什么都没说（“you can assume nothing about its contents”，4-7），而数据库以文本给出 ROWID（4-14 的 Table 4-7，注 6）。Oracle Free 在 `WHERE ROWID =` 中接受了它。
+  - 描述的应答把 `RAW`、`LONG RAW`、`VARRAW` 或 `LONG VARRAW` 作为字节比较。构成 UTF-8 文本的字节与 `with` 中的该文本相符；任何字节都与 `{ hex = "..." }` 相符，如 X'0102ABFF'，或以 Shift_JIS 读入的源码中 日 的字节（`{ hex = "93FA" }`）。它们不读成 U+FFFD（否则其他字节也会是它），不比较它们的语句照常执行（varsend.cbl）。`ROWID` 是其 ASCII 文本，其他字节被拒绝并指出字节（测试 `raw_bytes_compared_as_bytes_and_rowid_as_ascii_g_4_6`，Java 翻译也运行它）。
+  - `DATE` 由其 7 个字节（4-4）作为数据库的 DATE 发送；`BOOLEAN` 作为 BOOLEAN 发送，"TRUE"、"true" 和非 0 整数为 TRUE，"FALSE"、"false" 和 0 为 FALSE（Programmer's Guide 23，4.1.2.24）。PL/SQL 块也以同样的类型还回它们。Oracle Free 在 `INSERT` 和 `WHERE` 中接受了它们，并还回了加 1 后的 DATE 和 BOOLEAN 的 `NOT`；之后 BOOLEAN 的 `PIC X(5)` 中为 `FALSE`。
+  - 拒绝：PL/SQL 块中的 raw 类，因为块会还回字符；以及块中 `DATE` 或 `BOOLEAN` 的宿主表，因为它会被绑定到字符的 PL/SQL 表。
+  - 测试：tests/oracle/varsend、varrowid 和 vardate（也用 PL/SQL 解释器）；crates/cobaltite-interp/tests/sql/cases.rs 的 `var_rowid_of_pro_cobol`。
+- `FETCH` 到宿主表时，取得的行数等于表的元素数，或 `ARRAYLEN` 所说的数；最后一批行数较少，以 NOT FOUND 结束，`SQLERRD(3)` 计入至今的全部行（G 7-4 到 7-7）。测试：tests/oracle/fetchvar。
+- 带宿主表的 `INSERT`、`UPDATE`、`DELETE` 和 `MERGE`（动态 SQL 中 `USING` 的宿主表也一样）对全部元素或 `FOR :n` 所说的元素只执行一次（G 7-9 到 7-12）。
+  - `SQLERRD(3)` 是全部元素一共处理的行数。错误在其所在的行停下，此时 `SQLERRD(3)` 是它之前的行数（7-6）：第二行主键重复时，Oracle Free 给出 1。
+  - 对任何元素都没有找到行的 `UPDATE` 和 `DELETE` 为 NOT FOUND，与没有宿主表时相同（8-7、8-15）。
+  - 宿主表不能与 `CURRENT OF` 一起使用（7-5）。
+- `SELECT INTO` 宿主表时，取得的行数等于最小的表的元素数（7-5、7-7）。
+  - 没有行为 NOT FOUND，与没有宿主表时相同。多于这个数时为 SQL-02112，`SELECT_ERROR=NO` 时取前面的行（7-5、14-40）。
+  - 行数比表的元素少但不为零时，用数据库会被拒绝，因为没有手册说明 Pro\*COBOL 此时给出什么；应答必须给出 `sqlcode`。`FETCH` 此时为 NOT FOUND（7-6）。查过而没有说明的：Pro\*COBOL Programmer's Guide 8.1.5 到 26 的“Selecting into Tables”（10.2，7-5）；Pro\*C/C++ Programmer's Guide 19c，8.4；OCI Programmer's Guide 19c 的 `OCIStmtExecute`。
+  - SQL-02112 之后 `SQLERRD(3)` 的值未知，程序读它时运行结束并说明原因，用应答和用数据库都一样。手册说出错后它“undefined”，只有“during a table operation”的错误例外：那时它是出错那一行之前处理的行数；但手册没说 SQL-02112 是否属于这种错误，也没说在哪一行。查过：Pro\*COBOL Programmer's Guide 8.0.5、10.2 和 23（7-5 到 7-7、8-9、SELECT_ERROR 14-27）、Programmer's Guide to the Oracle Precompilers 1.8（第 8、9 章），Error Messages 8.0.5 和 19 的 SQL-02112（ORA-02112）。测试：`more_precompiler_options`。没有表时，它与其他错误之后一样保持前一条语句的值。
+- 测试：tests/oracle/tables 和 oracle-refused/select-fewer。
+- PL/SQL 块中的宿主表绑定到块所调用过程的 PL/SQL 表（`INDEX BY BINARY_INTEGER`），可以是 IN、IN OUT 或 OUT，块只执行一次（6-10 到 6-12）。
+  - 传入全部元素，或 `ARRAYLEN` 所说的个数（6-12）。
+  - 块执行后，宿主表得到 PL/SQL 表中现有的那么多元素，之后的元素保持原值。Oracle Free 对 Sample Program 9（6-18 到 6-21）就是这样：最后一批 1 行留下了前一批的 2 行。
+  - 数值宿主表是 NUMBER 的表。`PIC X` 的宿主表是 CHARF，“can only be mapped to PL/SQL tables of type CHAR”，`PICX=VARCHAR2` 时是 VARCHAR2（6-11，Table 6-1）。默认设置下对 VARCHAR2 的表，Oracle Free 给出 ORA-06550 和 PLS-00418 “array bind type must match PL/SQL table row type”。
+  - 动态 SQL 在有 `ARRAYLEN ... EXECUTE` 时这样绑定（6-13）。
+  - 没有它时块“will be executed multiple times”，每个元素执行一次（6-13）。
+    - 执行次数为最小的表的元素数，或 `ARRAYLEN` 所指定的数；每次取各自的元素。
+    - 每次返回的值放入该次的元素。
+    - 出错时在那一次停止。之前各次的元素保留它们返回的值，因为“processing stops at the row that caused the error”（7-6）。Oracle Free 在第二次给出 ORA-00001，第一次的行已插入。
+    - 与表并列的标量被拒绝，因为“simple host variables are treated as host tables of dimension one”（7-10）。
+    - 与其他块一样，不设置 `SQLERRD(3)`。
+    - 测试：tests/oracle/dynblock，即 6-13 的示例。
+  - 测试：tests/oracle/calldemo（按 Sample Program 9 的说明用 `PICX=VARCHAR2`）和 calldemo-charf。
+- 游标变量（`SQL-CURSOR`）用数据库时与用应答时一样工作：PL/SQL 块或它所调用的过程打开它，`FETCH` 和 `CLOSE` 使用它（6-23 到 6-25）。
+  - 块把它作为 REF CURSOR 绑定。块执行后它是数据库的一个游标，每次 `FETCH` 从中取自己的行，与程序的游标一样。
+  - `FETCH` 取一行，或者对宿主表取表的元素数那么多行。最后一行之后为 NOT FOUND，`SQLERRD(3)` 计入至今的全部行（6-24、7-6）。`FREE` 也关闭它。
+  - 拒绝：传给块的游标变量仍然打开时，因为它也会作为 IN 传入，这一点尚未实现。先关闭它，就像 Sample Program 11 那样。
+  - 与没有数据库时一样拒绝：动态 SQL 中的游标变量（6-27）。
+  - 测试：tests/oracle/curvar（Sample Program 11 及其 `OPEN_CUR`，然后是块中的 `OPEN :cv FOR`）和 oracle-refused/curvar-open。
+- 通用 ROWID（`SQL-ROWID`）就是数据库为 ROWID 给出的文本。`SELECT ROWID INTO` 和 PL/SQL 块设置它，`WHERE ROWID = :rid` 把它送回，由数据库转换（4-25、4-26）。
+  - 堆表的物理 ROWID 和索引组织表的逻辑 ROWID 都可以。
+  - 它与任何文本一样绑定，最多 32767 字节，PL/SQL 把它当作 `VARCHAR2`；ROWID “requires from 18 to 4000 bytes”（4-14 的 Table 4-7，注 6）。超过 32767 字节的绑定在块的 SQL 中是 `CLOB`，Oracle Free 23 对把 ROWID 放进它给出 ORA-00932。
+  - 测试：tests/oracle/rowid（静态 SQL、块，以及 `USING` 中带 ROWID 的动态 SQL 块）。
+- ANSI 动态 SQL 的描述符和方法 4 的 SQLDA 用数据库时与用应答时一样工作。
+  - `DESCRIBE INPUT` 和 `DESCRIBE BIND VARIABLES` 与没有数据库时一样，从语句文本取名字。
+  - `DESCRIBE OUTPUT` 和 `DESCRIBE SELECT LIST` 请数据库描述查询而不执行它（OCI 的 describe only）。
+  - `USING DESCRIPTOR` 按各项或缓冲区的外部数据类型发送其值（11-12 的 Table 11-2）：NUMBER、INTEGER、FLOAT、VARNUM、DECIMAL 和 DISPLAY 作为 NUMBER；字符类型以及 ROWID（11）作为文本（VARCHAR2），ROWID 的文本由数据库转换成 ROWID（4-6、4-7、4-25）；DATE（12）作为 DATE，取自它的 7 个字节（4-4 的 Table 4-3）；RAW（23）、LONG RAW（24）、VARRAW（15）和 LONG VARRAW（95）作为 RAW，即这些字节本身（VARRAW 和 LONG VARRAW 含长度字段）。主机变量是相应外部数据类型的变量：由 `EXEC SQL VAR` 指定，或是 11-12 的 Table 11-2 中对应的 COBOL 数据类型（PIC X(n)，字节按该类型的格式，4-4、4-6 至 4-8；ROWID 为其文本，4-25、4-26）。`TYPE_CODE=ANSI` 时，这些类型也由 Oracle 代码的负数给出（10-3）。
+  - `FETCH ... INTO DESCRIPTOR` 和 `FETCH ... USING DESCRIPTOR` 取行，最后一行之后为 NOT FOUND（11-27）。
+  - 测试：tests/oracle/ansidyn（Sample Program 12，10-21 至 10-25）、method4（Sample Program 10，加上用 `INTEGER` 绑定的 `UPDATE`）和 descvals（ROWID、DATE、RAW、VARRAW 和 LONG RAW 的值，含 NULL）。
+- 带描述符或 SQLDA 的 `FOR n`，即 Oracle 的批量操作（10-7；“Using Host Tables with Method 4”，11-29 至 11-33），每个项取 n 个值，每行一个：
+  - 预编译的 `INSERT`、`UPDATE`、`DELETE` 或 `MERGE` 的 `FOR n EXECUTE` 是一次执行 n 行绑定，与宿主表相同（7-9 至 7-12）。`SQLERRD(3)` 为处理的行数。
+  - `FOR n FETCH ... INTO DESCRIPTOR` 和 `FOR n FETCH ... USING DESCRIPTOR` 取 n 行。行数不足的最后一批为“no data found”，`SQLERRD(3)` 为至此的行数，与宿主表相同（7-7、8-6）。
+  - 指示变量为 -1 时发送 NULL，取到 NULL 时把指示变量设为 -1。
+  - 测试：tests/oracle/ansifor 和 method4for（照程序 DYN4INS，11-29 至 11-31），用数据库、用应答，以及在 Java 中。
+- `DESCRIBE` 为每列给出的内容，来自数据库：
+  - TYPE：11-11 的 Table 11-1 的代码，10.2 至 26 版指南相同：`VARCHAR2` 1、`NUMBER` 2、`DATE` 12、`RAW` 23、`CHAR` 96。
+  - LENGTH 和 OCTET_LENGTH：`VARCHAR2`、`CHAR`、`RAW` 为以字节计的最大长度（11-6、10-12）。`NUMBER` 为 22，即 OCI 描述它的长度（OCI Developer's Guide 19c，Table 8-13，`OCI_ATTR_DATA_SIZE`）。`DATE` 为 7，“fixed at 7 bytes”（4-2 的 Table 4-1）。
+  - `NUMBER` 的 PRECISION 和 SCALE 照数据库所给：没有精度的，Oracle Free 给出 0 和 -127。`SELDVLN` 的低两个字节放它们（11-7），INTERNAL_LENGTH 与它的值相同（10-13）。
+  - NULLABLE 和 `SELDVTYP` 的 NULL 位（11-15）照数据库所给；NATIONAL_CHARACTER 对 `VARCHAR2` 和 `CHAR` 为 1，其他为 0（10-13）。
+  - ANSI 描述符的 `NCHAR` 和 `NVARCHAR2`：TYPE 为 96 和 1，LENGTH 按字符计，OCTET_LENGTH 和 INTERNAL_LENGTH 按字节计，NATIONAL_CHARACTER 为 2（10-12 的 Table 10-4、10-13、Table 10-5）。对 AL16UTF16 的 NCHAR(5) 和 NVARCHAR2(10)，Oracle Free 给出 10 和 20 字节。测试：tests/oracle/ansinat。
+  - CHARACTER_SET_NAME 不设置，因为没有指南说明它是哪个名字（10-13）；对它的 GET 会被拒绝。
+- 用数据库时拒绝的，各自写明查过的页：
+  - `LONG`、`ROWID`、`LONG RAW` 的 `DESCRIBE`：没有指南说明其长度（10-12、11-6、11-7、4-2 的 Table 4-1），OCI 也没有（Table 8-13）。
+  - `FLOAT`：SQLPRC 和 SQLPR2 给出的精度不同（11-14，Table 11-4）。
+  - 放入 Method 4 的 SQLDA（`DESCRIBE SELECT LIST`）的 `NCHAR` 和 `NVARCHAR2`：NCHAR 列是 ANSI 动态 SQL 的 Oracle 扩展（10.4），而对 Method 4，指南只说明 `CHAR` 的 `SELDVLN` 按字节计（11-8）。查过：Pro\*COBOL Programmer's Guide 10.2、23、26 第 11 章。测试：tests/oracle-refused/describe-nchar-method4。
+  - 不在 Table 11-1 中的类型，如 `TIMESTAMP`、`CLOB`、`BINARY_FLOAT`。
+  - `TYPE_CODE=ANSI` 时的 `DESCRIBE OUTPUT`：代码“when ANSI type exists”时为 ANSI 的（10-9 的 Table 10-3），但没有指南说明 `NUMBER`、`CHAR`、`DATE` 列得到哪一个。查过：Pro\*COBOL Programmer's Guide 10.2 至 26（10-3、10-9、10-12）；Pro\*C/C++ Programmer's Guide 19c（14.2、14.4、14.5.3）。
+  - n 大于 1 时带描述符或 SQLDA 的 `FOR n OPEN`：查询的每个绑定变量会得到 n 个值，而查询怎样用它们，没有指南说明。`SELECT` 中不允许 `FOR`，因为“its meaning is unclear”（7-13），对 `OPEN` 指南只说明大小（10-7）。查过：Pro\*COBOL Programmer's Guide 10.2（7-12、7-13、10-7、11-29 至 11-33）。可滚动游标的 `FETCH` 中的 `FOR` 也拒绝。
+  - 带描述符或 SQLDA 的 PL/SQL 块。
+  - 测试：tests/oracle-refused/describe-rowid、typecode-ansi 和 descriptor-for-open。
+- 编译后的程序把 `SET DESCRIPTOR` 给出的项（`DATA`、`INDICATOR`、`RETURNED_LENGTH`）按其地址保留，供之后的语句使用（10-4、10-5）。测试：tests/compile/sql-ansi-descriptors-ibm。
+
+尚未支持、以原因拒绝的：上述以外语句中的宿主表，以及不是由 `SELECT INTO` 或 `FETCH` 取得的 LOB 定位符（见下）。
+
+有数据库时，LOB 定位符指向数据库的 LOB（G 10.2，13-5 至 13-19）。测试：tests/oracle/lob，用数据库和 lob.toml 的应答各运行一次。
+
+- 由 `SELECT INTO` 和 `FETCH` 取得；多于一行时为 SQL-02112，任何定位符都不取得 LOB（Table 8-4）：没有宿主表时取进单个定位符；取进定位符的宿主表时，每个元素取得一行的 LOB（7-5、7-6、13-6；tests/oracle/lobtab）。程序的 `FETCH` 取进定位符的列，打开游标时就按定位符取得。
+- 语句发送的定位符宿主表，每个元素是一个定位符，与 `INSERT` 和 `UPDATE` 的宿主表相同（7-10；tests/oracle/lobtab）。它的元素是 `ALLOCATE :table` 按 `FOR` 所述或全部给出的句柄（13-6）。
+- `ALLOCATE` 给出的 BLOB、CLOB 或 NCLOB 在数据库上为空，不属于任何表（13-5），与应答模式给出的空 LOB 相同；`FREE` 将其丢弃。
+- 语句发送定位符时，发送它持有的数据库 LOB；没有 LOB 时发送该定位符类型的 NULL（13-5、13-8）。`RETURNING ... INTO` 定位符取得该行的 LOB（5-7、13-5）。
+- LOB 的语句在数据库上执行：`DESCRIBE`、`READ`、`WRITE`、`WRITE APPEND`、`TRIM`、`ERASE`、`APPEND`、`COPY`、`ASSIGN`、`OPEN`、`CLOSE`、`CREATE TEMPORARY` 和 `FREE TEMPORARY`。它们经由 PL/SQL 块中的 DBMS_LOB 执行，因为该 crate 以 UTF-16 单位计算 CLOB 中的位置；`ASSIGN` 是 PL/SQL 的赋值，会复制临时 LOB（13-9）。
+- 数据库的错误就是 SQLCODE；应答模式则拒绝（代码见下）。
+- 以原因拒绝的：
+  - PL/SQL 块中定位符的宿主表，因为 Pro*COBOL Programmer's Guide 10.2 的 Table 6-1（6-11）没有 LOB 的 PL/SQL 表；以及由 PL/SQL 解释器执行时把定位符作为块绑定变量的情况，因为该 LOB 是输入描述或数据库中 Pro\*COBOL 定位符的 LOB，不是解释器持有的 LOB（Pro\*COBOL 在块中绑定 SQL-CLOB 定位符：在 Oracle Database Free 23.26.4 上实测，`DBMS_LOB.SUBSTR(:L, 10, 1)` 读到其文本，SQLCODE 0；13-5 至 13-8）；
+  - LOB Buffering Subsystem（`ENABLE BUFFERING`、`DISABLE BUFFERING`、`FLUSH BUFFER`；13-7），因为 ODPI-C 没有缓冲。
+- `FILE SET` 由 tests/oracle/lobfile 测试：其中的 BFILE 定位符的 DIRECTORY 不是数据库的对象，文件也不在机器上；测试检查 `FILE SET` 与 `DESCRIBE` 给出的结果，以及语句发送、查询取得和 `RETURNING ... INTO` 给出的 BFILE。
+- `LOAD FROM FILE` 和 `FILE CLOSE ALL` 由 tests/oracle/lobload 测试：BFILE 是目录对象 `CBL_LOB_DIR` 中的 `image.gif`，该目录对象和内容为 `HELLO` 的文件由 `tools/oracle-db.sh` 在容器中建立。测试把它装入 BLOB，也装入 CLOB：数据库把文件的字节当作 AL16UTF16（见下）。
+
+Oracle Database Free 23 通过 `oracle` crate（OCI）的实测结果：
+
+- 在末尾之后写入时，CLOB 用空格、BLOB 用零字节填补空隙，与应答相同（13-10、13-12）。
+- 手册只说是错误、没给代码的情况：TRIM 超过长度为 ORA-22926，第二次 OPEN 为 ORA-22293，CLOSE 未打开的 LOB 为 ORA-22289，在末尾之后 READ 为 ORA-01403。有数据库时这些就是 SQLCODE；应答模式则拒绝。经由 DBMS_LOB 时，偏移 0 为 ORA-21560；Cobaltite 与应答模式一样拒绝偏移 0。测试：tests/oracle/loberr，它没有 toml，所以没有数据库时被拒绝。
+- 不带 `FOR UPDATE` 的 `SELECT` 取得的定位符也能写入：数据库并不要求手册所说的行锁（13-5）。应答模式拒绝这种写入。测试：tests/oracle/loberr。
+- 表中 CLOB 的块大小为 8060。测试：tests/oracle/loberr。
+- 临时 LOB 可以绑定到 `INSERT ... VALUES`，插入的是它的值。测试：tests/oracle/loberr。
+- `ALLOCATE` 给出的空 NCLOB 用 `CAST(EMPTY_CLOB() AS NCLOB)`：`TO_NCLOB(EMPTY_CLOB())` 是临时 LOB，`ISTEMPORARY` 会按临时 LOB 报告。测试：tests/oracle/lob。
+- `LOAD FROM FILE` 装入 CLOB 时把文件的字节当作 AL16UTF16，即大端的字节对：`AB` 得到 U+4142，`ABCD` 得到 U+4142 U+4344，`HELLO` 得到 U+4845 U+4C4C，多出的一个字节被丢弃。手册说不做字符集转换（13-14）。测试：tests/oracle/lobload。
+
+程序员指南 12.1（日文版，`reference/` 中的 HTML）的示例程序，由 `apps/cobaltite-cli/tests/oracle.rs` 的测试 `samples_of_the_guide` 用 `run` 对 Oracle Database Free 运行，`tools/oracle-test.sh` 会运行这个测试。测试从指南中取出程序、DEPT 和 EMP 表及其行（"DEPT表およびEMP表のサンプル"），以及 CALLDEMO.SQL 和 SAMPLE11.SQL 的包。每个程序运行前，它都为用户 SCOTT 重新建立这些对象；示例程序以 SCOTT/TIGER 登录，这个用户由 `tools/oracle-db.sh` 建立。然后输入 `<name>.in`，把每个程序显示的内容与 `tests/oracle-samples/<name>.out` 比较。没有指南时，测试打印原因并跳过。
+
+- 运行，结果与 Oracle 对指南中的行所做的相同：1、2、3、6、7、8、9、10、11 和 14。示例程序 2 在 TURNER 处以 ORA-01405 停止：指南中 TURNER 的 COMM 为 NULL，而程序取它时没有指示变量。
+- 运行到被拒绝的地方为止：
+  - 4，到显示图像为止。没有指示变量、又比宿主变量长的 LONG RAW，指南 4-20 说是错误，5-5 说不是。
+  - 12，在 `GET DESCRIPTOR` 取 PRECISION 时被拒绝，因为没有 `SET DESCRIPTOR` 设过它。
+- 对正文的一处修正：指南把 1 和 4 开头的注释行排在没有六列序号区的位置，`*` 落在第 1 列；测试把它们放到第 7 列，与其他示例相同。
+- 拒绝：ORACON，以及第 12 章的 ORATHRD2、THREAD-1 和 THREAD-2，因为它们需要 Micro Focus 线程的 `START`，而它被拒绝。它们使用的运行时上下文已经完成（单元 9；[句柄与运行时上下文](sql.md#procobol-的句柄与运行时上下文)）。
+- 不运行：示例程序 5，Oracle Forms 用户出口（8.0.5 版指南 13-9，8.1.5 版 12-9；之后的指南没有示例程序 5）；示例程序 13，指南只写了 "See SAMPLE13.PCO in the demo directory"（12.2 版 2.4.1.2 "Nested Program Example"，2-20），没有正文。
+
+解释器和编译后的程序需要 cargo 特性 `oracle`，运行时需要 Oracle Instant Client。`tools/oracle-test.sh` 在容器中启动 Oracle Database Free，用它执行 `apps/cobaltite-cli/tests/oracle` 中的程序（解释执行和编译执行），并用它们的答案代替数据库再执行一次：结果都相同。没有答案的程序属于只有数据库能决定的情况，没有数据库时被拒绝。设置 `COBALTITE_ORACLE_KEEP=1` 时，容器保留到下一次运行。它也用 Oracle 执行 PL/SQL 解释器的用例。单独运行 `tools/oracle-db.sh` 只启动数据库并保留它（容器 `cobaltite-oracle`）：用固定的镜像，即 Oracle Database Free 23.26.4，因为用例是用它实测的。合并测试也运行 `tools/oracle-test.sh`。
+
+JA16SJIS 的数据库是第二个容器，供 `tests/oracle_sjis.rs` 使用：`COBALTITE_ORACLE_CHARSET=JA16SJIS bash tools/oracle-db.sh` 在一台机器上第一次运行时从 oracle/docker-images 构建镜像（约 30 到 40 分钟；gvenzl 的镜像只有 AL32UTF8），并保留容器 `cobaltite-oracle-ja16sjis`，端口 1522，连接串在 `COBALTITE_ORACLE_JA16SJIS` 中。设置 `COBALTITE_ORACLE_JA16SJIS=start` 时 `tools/oracle-test.sh` 也启动它；没有这个数据库时这些测试被跳过。
+
+`COBALTITE_ORACLE_SLOT` 在两套这样的容器中选一套，使合并测试和任务的 Oracle 测试互不等待。`tools/oracle-test.sh` 在整个运行期间持有其槽位的锁；同一槽位上的两次运行依次进行。
+
+| 槽位 | 容器 | 端口 | 锁 |
+| --- | --- | --- | --- |
+| `task`（默认） | `cobaltite-oracle`、`cobaltite-oracle-ja16sjis` | 1521、1522 | `/tmp/cobaltite-oracle-task.lock` |
+| `merge` | `cobaltite-oracle-merge`、`cobaltite-oracle-merge-ja16sjis` | 1531、1532 | `/tmp/cobaltite-oracle-merge.lock` |
+
+- 每个容器有自己的数据库；镜像是共用的，所以第二个槽位不需要再构建镜像。
+- 合并测试用 `merge`，任务用 `task`。
+
+数据库测试同时运行，而不是逐个运行。`tests/oracle` 的每个程序建立并删除自己的表（`CBL_...`），运行这些程序的测试最多用 16 个线程运行它们，共享同一个表的程序（`nothing` 和 `nothing-ansi`）依次运行。`with_the_database_and_with_the_answers` 和 `in_java_with_the_database` 运行相同的程序，都用用户 COBALTITE，因此互相等待：这个用户不能改，因为 `loop` 和 `tables` 在数据库的错误信息中打印其模式名（`COBALTITE.CBL_EMP_PK`）。
+
+在 EC2 构建机上实测，2026-12-21：
+
+- 改前，逐个程序运行，共 330 秒：`in_java_with_the_database` 162 秒，`with_the_database_and_with_the_answers` 131 秒，`refused_with_the_database` 21 秒，`samples_of_the_guide` 9 秒，`host_length_with_the_database` 2.5 秒，`cobaltite-description` 的用例 2 秒。
+- 现在，全部同时运行：`apps/cobaltite-cli/tests/oracle` 24–30 秒，`cobaltite-description` 的用例 1 秒。
+
+## COBOL 常用的数据库
+
+程序访问其中哪一种，由预编译器决定，而不是由方言决定：见 [precompilers.md](../../execution/precompilers.md)。
+
+COBOL 程序常用的数据存储、访问方式和过程语言（如有）：
+
+| 数据库 | COBOL 的访问方式 | 过程语言 |
+|---|---|---|
+| Oracle | Pro\*COBOL（`EXEC SQL`） | PL/SQL |
+| Db2 for z/OS 与 Db2 LUW | COBOL 的 SQL 预编译器 | SQL PL |
+| Informix | ESQL/COBOL | SPL |
+| PostgreSQL | GnuCOBOL 经 OCESQL；ODBC 或 JDBC | PL/pgSQL（以及其它 PL/\*） |
+| MySQL、MariaDB | OCESQL；ODBC 或 JDBC | 存储程序（SQL/PSM 风格） |
+| SQL Server、Sybase | Micro Focus OpenESQL（ODBC），T-SQL 方言 | T-SQL |
+| SQLite | GnuCOBOL 等经 SQL 接口或扩展 | 无自己的过程语言 |
+| IMS | COBOL 调用 DL/I | 无（DL/I，不是 SQL） |
+| IDMS | IDMS COBOL 方言的 DML | 无（其 DML） |
+| CICS 下的 VSAM；Micro Focus、ACUCOBOL-GT Vision 和 RM/COBOL 文件 | 文件 I/O 与运行时调用 | 无 |
+| Fujitsu NetCOBOL、Hitachi COBOL2002 | 经 ODBC 或 JDBC 访问上述数据库；Hitachi 另有 HiRDB | 随数据库 |
+
+Cobaltite 的 PL/SQL 解释器只覆盖 Oracle 的 PL/SQL，即 Pro\*COBOL 的块。它不执行其他数据库的过程语言：Db2 SQL PL 以及 Informix、Teradata SPL 是各自的语言；经 OpenESQL 的 T-SQL 是 Micro Focus OpenESQL 的 SQL（见下文“OpenESQL”）；PostgreSQL 的 PL/pgSQL 与 MySQL 的存储程序不由 Cobaltite 解释；ISO/IEC 9075-4（SQL/PSM）这一标准过程语言也不是上述任何一种数据库的现成语言。
+
+如果要做读懂、运行、测试各地 COBOL 程序的泛用工具，按 COBOL 程序的使用量，支持顺序为：
+
+1. Oracle PL/SQL（Pro\*COBOL）：即本仓库的解释器，覆盖过程、函数、包、游标、集合和块内静态 SQL。
+2. Db2 SQL PL（Db2 for z/OS 与 Db2 LUW）：大型机 COBOL 的第一大 SQL 数据库；复合语句、异常处理、游标、动态 SQL 与 PL/SQL 相近，但语义、SQLCODE 和 SQLSTATE 是 Db2 的，因此应作为独立解释器，而不是 PL/SQL 解释器的一个模式。
+3. Micro Focus OpenESQL 及其选项和 SQL Server 接受的 T-SQL：这是预编译器的 SQL 与语句（见下文“OpenESQL”），不是过程语言；T-SQL 解释器只做 COBOL 会调用的存储过程（变量、IF/WHILE、TRY/CATCH、函数、临时表），并以实测需求为准逐步扩大。
+4. Informix SPL（ESQL/COBOL）：Informix 的存储过程，旧金融系统仍有使用。
+5. PostgreSQL 的 PL/pgSQL，然后是 MySQL/MariaDB 的存储程序：COBOL 中较少，多见于迁移到开源数据库的项目。
+6. ISO/IEC 9075-4（SQL/PSM）：没有数据库原样运行它，只作为标准的参照。
+7. IMS DL/I、IDMS DML，以及 VSAM 和厂商文件（Micro Focus、ACUCOBOL-GT Vision、RM/COBOL）：不是过程语言；泛用工具需要的是它们的调用、DML 方言和文件语义，CICS 与 IMS 等章节及输入说明已有描述。
+
+Pro\*COBOL 这一层（宿主变量、SQLCA、答案、嵌入 SQL）是共用的；每种过程语言各自一个 crate，按各自数据库的手册和错误码实现。本仓库用 Oracle Database Free 23.26.4 对照；PostgreSQL 和 MySQL/MariaDB 可以作为开源数据库运行对照；Db2、SQL Server、Informix 和大型机系统按各自手册、错误码和真实程序样本实现。

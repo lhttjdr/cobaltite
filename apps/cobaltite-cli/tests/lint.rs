@@ -1,4 +1,4 @@
-//! `cobaltite lint` (docs/lint.md): the remarks of `check` as findings of rules, `--rule`,
+//! `cobaltite lint` (docs/using/lint.md): the remarks of `check` as findings of rules, `--rule`,
 //! `--list-rules`, suppression comments, and the exit code.
 
 use std::path::{Path, PathBuf};
@@ -76,7 +76,7 @@ fn in_project(folder: &Path, args: &[&str]) -> (String, String, Option<i32>) {
     (String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap(), out.status.code())
 }
 
-/// `[lint]` of cobaltite.toml, then that of an exception for some files, then `--rule` (docs/lint.md,
+/// `[lint]` of cobaltite.toml, then that of an exception for some files, then `--rule` (docs/using/lint.md,
 /// Settings). check and lint read the files as the project says: here in free form.
 #[test]
 fn settings_of_the_project() {
@@ -114,7 +114,29 @@ fn settings_of_the_project() {
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
-/// The SQL rules with the grammar of Pro*COBOL too (docs/lint.md, First rules).
+/// `--grammars` with `--project` is refused by every command which takes both, whether the folder
+/// exists or not: the project gives the grammars (`grammars` of its [parser]), and an option which
+/// were ignored would hide a mistake (T0146; docs/using/lint.md, Settings).
+#[test]
+fn grammars_with_a_project_are_refused() {
+    let folder = folder("grammars-project");
+    std::fs::write(folder.join("cobaltite.toml"), "[source]\nformat = \"fixed\"\n").unwrap();
+    std::fs::write(folder.join("t.cob"), "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       PROCEDURE DIVISION.\n           STOP RUN.\n").unwrap();
+    for command in ["check", "lint", "format", "run", "analyze"] {
+        for grammars in [".", "no-such-folder"] {
+            let (text, errors, code) = in_project(&folder, &[command, "--project", ".", "--grammars", grammars, "t.cob"]);
+            assert!(errors.starts_with("--grammars cannot be used together with --project, which tells how to read the sources: the grammar folder of a project is `grammars` in its [parser]."), "{command} {grammars}: {errors}");
+            assert_eq!((text.as_str(), code), ("", Some(2)), "{command} {grammars}");
+        }
+    }
+    // The same for the word length, which the project gives in its [parser] too.
+    let (_, errors, code) = in_project(&folder, &["check", "--project", ".", "--word-length", "60", "t.cob"]);
+    assert!(errors.contains("the word length of a project is `word-length` in its [parser]"), "{errors}");
+    assert_eq!(code, Some(2));
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// The SQL rules with the grammar of Pro*COBOL too (docs/using/lint.md, First rules).
 #[test]
 fn sql_rules_of_pro_cobol() {
     let folder = folder("sql");
@@ -195,7 +217,7 @@ fn options_of_the_project() {
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
-/// Names which COPY ... REPLACING makes the same as others (docs/lint.md, Later rules): the
+/// Names which COPY ... REPLACING makes the same as others (docs/using/lint.md, Later rules): the
 /// partial word :P: is replaced in :P:-A, so WS-A is defined in the program and in the copybook.
 #[test]
 fn copy_replacing_clash() {
@@ -223,7 +245,7 @@ fn copy_replacing_clash() {
 }
 
 /// `lint.sql.host-length` needs the database of `--input`: `--sql oracle`, a description with
-/// `[database] connect`, and the credentials in the environment (docs/lint.md). Without them, 2;
+/// `[database] connect`, and the credentials in the environment (docs/using/lint.md). Without them, 2;
 /// without connect, the rule does nothing.
 #[test]
 fn host_length_needs_the_credentials() {
@@ -265,7 +287,7 @@ fn host_length_needs_the_credentials() {
 }
 
 /// Codes, the start of codes (a group, as `SCP`, or a group and digits), names and sources select
-/// rules, as `select` of ruff does (docs/lint.md, Rules and Settings).
+/// rules, as `select` of ruff does (docs/using/lint.md, Rules and Settings).
 #[test]
 fn codes_prefixes_and_sources() {
     let folder = folder("codes");

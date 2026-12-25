@@ -24,7 +24,7 @@ use std::sync::Mutex;
 
 use cobaltite_grammars::dialects::Word;
 use cobaltite_parser::{CobolParser, Dialect, ParserConfig, SourceFormat};
-use cobaltite_semantics::{analyze, not_understood, Certainty, Options};
+use cobaltite_semantics::{analyze, not_understood, Options};
 
 #[path = "../tests/understood/source.rs"]
 mod source;
@@ -259,7 +259,12 @@ fn issues(parser: &CobolParser, case: &Case, folder: &Path) -> Vec<String> {
         Ok(rules) => rules,
         Err(e) => return vec![e],
     };
-    let model = analyze(&tree, Options { initialized: true, rules, ..Options::of(cobaltite_semantics::Dialect::GnuCobol) });
+    // As `cobaltite check` gives them: the encoding of each file as it was read, and that of the program file
+    // (COBALTITE_ENCODING, else UTF-8; UTF-8 with a byte order mark, GUID-8D8BB85B).
+    let file = folder.join("source.cob");
+    let encoding = cobaltite_core::util::program_encoding(&file, &cobaltite_core::util::source_encoding().unwrap_or_else(|| "UTF-8".into()));
+    let source_bytes = std::sync::Arc::new(results.source_bytes.clone());
+    let model = analyze(&tree, Options { initialized: true, rules, source_bytes, encoding: Some(encoding), ..Options::of(cobaltite_semantics::Dialect::GnuCobol) });
     let issues = model.programs.iter().flat_map(|p| &p.issues).filter(|i| !i.certainty.is_remark());
     issues.map(|i| format!("{}: {}", i.node.start_position().map_or(0, |p| p.linenumber), i.text)).collect()
 }

@@ -1,6 +1,8 @@
 id: GUID-CC6330AE-FE2C-4017-AFD1-33F722483202
 page: GUID-DDA8D174-F0E5-4495-989C-FE0E74D122C6 MOVE 文 (JVM COBOL), move-statement
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: the page GUID-DDA8D174-F0E5-4495-989C-FE0E74D122C6 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21 to ED23/html) references GUID-CC6330AE-FE2C-4017-AFD1-33F722483202-low.png with the bytes of 3.0 (SHA-256 7e07ec15…, 2026-12-22; reference/micro-focus/enterprise-developer-2.1-ja)
+# 2.1 to 2.3, partial: amc serves the bytes of 3.0 in its 2.x bundles, so the picture alone does not date the syntax; the text of the page of 2.1 (データを 1 つ以上のデータ領域に転送します) agrees with TO identifier ..., while the sending item, identifier or literal, rests on the picture alone
 # 12.0: the English image (movestmtmanagedpng_guid-cc6330ae-fe2c-4017-afd_aep1742957229, page bBo6axTYuIzaqkZiP20YOA) has the size of the Japanese image of 11.0, with the same syntax
 note: the image of Visual COBOL 3.0 and 4.0 is the same, bytes and name, on the page of the same ID (amc.rocketsoftware.co.jp/manuals/VC30/Eclipse and VC40, checked 2026-12-18); the local copies of 3.0 to 7.0 lack the page
 place: procedure

@@ -1,6 +1,7 @@
 id: HRLHLHDMSO08IMG
 page: HRLHLHDMSO01U911 EXHIBIT 文 (Microsoft COBOL)
 versions: 2.1-12.0
+# 2.1 to 2.3 Update 2: the page of the format (HRLHLHDMSO01U9xx) draws this picture with the bytes of 3.0; the chapter on one page, HRLHLHDMSO01 (ED21 to ED23U2, VC23U2), draws atamso08.gif, the same syntax drawn again in Japanese (read 2026-12-25, T0433)
 place: source
 template: $SET MS"2"
 template: IDENTIFICATION DIVISION.

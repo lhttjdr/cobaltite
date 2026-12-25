@@ -71,7 +71,7 @@ pub struct Report {
 }
 
 /// Dialects and versions, as the bits of [`Detector::all`].
-type Set = u64;
+type Set = u128;
 
 #[derive(Default)]
 struct Found {
@@ -224,7 +224,7 @@ pub struct Detector {
 impl Default for Detector {
     fn default() -> Self {
         let all: Vec<Dialect> = DIALECTS.iter().flat_map(|d| d.all_versions()).collect();
-        assert!(all.len() < 64);
+        assert!(all.len() <= Set::BITS as usize);
         let found = Found::default;
         Detector { all, excluding: found(), exclusive: found(), hints: found(), files: Vec::new(), failed: Vec::new() }
     }

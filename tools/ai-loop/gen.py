@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The sample project of the AI loop rehearsal (docs/ai-loop.md): Harbor Books, a Micro Focus
+"""The sample project of the AI loop rehearsal (docs/ai/ai-loop.md): Harbor Books, a Micro Focus
 COBOL order batch with shared copybooks, Pro*COBOL SQL programs and MFUnit tests.
 
     python3 tools/ai-loop/gen.py --out <folder>     write the project
@@ -1180,7 +1180,7 @@ def orders_dat():
 
 def ord001_input():
     out = [
-        "# What run --input gives the Harbor Books batch (docs/input.md).",
+        "# What run --input gives the Harbor Books batch (docs/using/input/README.md).",
         "# The files are from the folder of this file; the SQL answers are for a database which",
         "# is not there, one for each execution.",
         "format = 1",
@@ -1220,6 +1220,8 @@ sources = ["src"]
 format = "fixed"
 dialect = "mf"
 sql = "oracle"
+# The platform, which the ends of the lines of LINE SEQUENTIAL files depend on (platform.toml).
+rules = ["platform.toml"]
 
 [copybooks]
 paths = ["copy"]
@@ -1232,10 +1234,20 @@ expand = true
 rules = { "lint.scope.implicit-end" = "off", "lint.data.unreferenced" = "off" }
 """
 
+PLATFORM_TOML = """\
+# The platform the batch is made for: UNIX, where lines of LINE SEQUENTIAL files end with x"0A" and a
+# x"0D" before it is data (BKFHFHORGSS005), so data/*.dat stays LF in every checkout (.gitattributes);
+# without a platform such files are neither read nor written (docs/execution/semantic-rules.md).
+format = 1
+name = "harbor-orders"
+extends = ["MF"]
+platform = "unix"
+"""
+
 README = """\
 # Harbor Books order batch
 
-The sample project of the AI loop rehearsal (`tools/ai-loop`, docs/ai-loop.md). Nothing here is
+The sample project of the AI loop rehearsal (`tools/ai-loop`, docs/ai/ai-loop.md). Nothing here is
 from a vendor; the programs and the data are made up.
 
 - `src/batch/ORD001.cbl` is the main program: it reads `data/orders.dat`, validates each order
@@ -1260,6 +1272,7 @@ from a vendor; the programs and the data are made up.
 def project():
     files = {}
     files["cobaltite.toml"] = COBALTITE_TOML
+    files["platform.toml"] = PLATFORM_TOML
     files["README.md"] = README
     files["copy/CONST.cpy"] = copybook(CONST.splitlines())
     files["copy/ERRS.cpy"] = copybook(ERRS.splitlines())
@@ -1308,6 +1321,9 @@ def write(folder, files):
     for name, text in files.items():
         p = folder / name
         p.parent.mkdir(parents=True, exist_ok=True)
+        # The bytes as they are, LF alone: the sample runs with `platform = "unix"`, where a CR before
+        # the LF would be data of the line (BKFHFHORGSS005).
+        assert "\r" not in text, name
         p.write_bytes(text.encode("utf-8"))
 
 

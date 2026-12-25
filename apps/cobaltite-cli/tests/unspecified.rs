@@ -1,0 +1,281 @@
+//! `--unspecified` and `[unspecified]` of a project on the command line (docs/unspecified-behaviour.md,
+//! "Configuration"): what is not a policy is refused with exit code 2 before anything is read.
+
+use std::path::PathBuf;
+use std::process::{Command, Output};
+
+const PROGRAM: &str = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       PROCEDURE DIVISION.\n           DISPLAY 'A'.\n           STOP RUN.\n";
+
+fn folder(name: &str, project: Option<&str>) -> PathBuf {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("unspecified-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("A.cbl"), PROGRAM).unwrap();
+    if let Some(text) = project {
+        std::fs::write(dir.join("cobaltite.toml"), text).unwrap();
+    }
+    dir
+}
+
+fn cobaltite(dir: &PathBuf, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(args).current_dir(dir).output().unwrap()
+}
+
+#[test]
+fn unspecified_option_takes_levels_and_keys() {
+    let dir = folder("option", None);
+    for good in [&["check", "--unspecified", "unguaranteed", "A.cbl"][..], &["run", "--unspecified", "URR035=unguaranteed", "--unspecified", "undefined=refuse", "A.cbl"]] {
+        let out = cobaltite(&dir, good);
+        assert_eq!(out.status.code(), Some(0), "{good:?}: {}", String::from_utf8_lossy(&out.stderr));
+    }
+    for (bad, told) in [
+        (&["check", "--unspecified", "maybe", "A.cbl"][..], "--unspecified maybe"),
+        (&["check", "--unspecified", "UZZ001=refuse", "A.cbl"], "--unspecified UZZ001=refuse"),
+        (&["lint", "--unspecified", "refuse", "A.cbl"], "--unspecified is only for"),
+    ] {
+        let out = cobaltite(&dir, bad);
+        assert_eq!(out.status.code(), Some(2), "{bad:?}");
+        assert!(String::from_utf8_lossy(&out.stderr).contains(told), "{bad:?}: {}", String::from_utf8_lossy(&out.stderr));
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn unspecified_of_a_project_is_checked() {
+    let dir = folder("project-good", Some("[unspecified]\ndefault = \"refuse\"\nrules = { UMQ = \"measured\" }\n"));
+    let out = cobaltite(&dir, &["check", "--project", ".", "A.cbl"]);
+    assert_eq!(out.status.code(), Some(0), "{}", String::from_utf8_lossy(&out.stderr));
+    let _ = std::fs::remove_dir_all(&dir);
+    let dir = folder("project-bad", Some("[unspecified]\nrules = { UMQ001 = \"sometimes\" }\n"));
+    let out = cobaltite(&dir, &["check", "--project", ".", "A.cbl"]);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("[unspecified]"), "{}", String::from_utf8_lossy(&out.stderr));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// URR020: whether a contained program has its own SORT-RETURN is told by no manual of Micro Focus (HRLHLHCLANU020).
+/// `run` refuses the program by default, with the code and how to accept it; with `URR020=unguaranteed` it runs
+/// with the recorded choice and gives a warning of kind `unspecified`, once for the file.
+#[test]
+fn run_takes_the_policy_for_run_time_rules_hrlhlhclanu020() {
+    let dir = folder("sort-return", None);
+    let source = std::fs::read_to_string(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../crates/cobaltite-rules/probe/PROBE29.cbl")).unwrap();
+    std::fs::write(dir.join("S.cbl"), source).unwrap();
+    let out = cobaltite(&dir, &["run", "--dialect", "mf", "S.cbl"]);
+    let errors = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(1), "{errors}");
+    assert!(errors.contains("there is no rule for run.sort.sort-return (URR020 ") && errors.contains("--unspecified URR020=<level>"), "{errors}");
+    let out = cobaltite(&dir, &["run", "--dialect", "mf", "--unspecified", "URR020=unguaranteed", "S.cbl"]);
+    let errors = String::from_utf8_lossy(&out.stderr);
+    assert_eq!((out.status.code(), String::from_utf8_lossy(&out.stdout).into_owned()), (Some(0), "RULE run.sort.sort-return own\n".to_string()), "{errors}");
+    assert_eq!(errors.matches("warning: URR020 unspecified.run.sort-return-mf, unknown: ").count(), 1, "{errors}");
+    let out = cobaltite(&dir, &["run", "--json", "--dialect", "mf", "--unspecified", "URR020=unguaranteed", "S.cbl"]);
+    let document: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let points: Vec<&serde_json::Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["kind"] == "unspecified").collect();
+    assert_eq!(points.len(), 1, "{document}");
+    let point = &points[0];
+    assert_eq!([&point["id"], &point["severity"], &point["level"], &point["position"]["file"]], ["URR020", "warning", "unguaranteed", "S.cbl"], "{point}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// `java` takes the same decision for URR020 (HRLHLHCLANU020) and gives the same warning of kind `unspecified`,
+/// once for the file, when the policy accepts the point; none while it is refused.
+#[test]
+fn java_warns_of_accepted_run_time_points_hrlhlhclanu020() {
+    let dir = folder("java", None);
+    let out = cobaltite(&dir, &["java", "--dialect", "mf", "--unspecified", "URR020=unguaranteed", "A.cbl"]);
+    let errors = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(0), "{errors}");
+    assert_eq!(errors.matches("A.cbl: warning: URR020 unspecified.run.sort-return-mf, unknown: ").count(), 1, "{errors}");
+    let out = cobaltite(&dir, &["java", "--dialect", "mf", "A.cbl"]);
+    let errors = String::from_utf8_lossy(&out.stderr);
+    assert_eq!((out.status.code(), errors.contains("warning: URR")), (Some(0), false), "{errors}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// UAR001: no page of Micro Focus tells which digits a COMP-1 or COMP-2 item gives the register of 40 digits of
+/// ARITHMETIC"MF", nor how a result is stored into one (HRLHLPDF603S005). `run` refuses the program by default before it
+/// shows anything, with the code, as an error of kind `unspecified`; with `UAR001=unguaranteed` it runs with one warning
+/// (the values: `tests/compile/floats-uar001-mf.cbl`, which the compiled program shares).
+#[test]
+fn run_refuses_floating_items_of_micro_focus_by_default_uar001_hrlhlpdf603s005() {
+    let dir = folder("floats", None);
+    let source = std::fs::read_to_string(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/compile/floats-uar001-mf.cbl")).unwrap();
+    std::fs::write(dir.join("F.cbl"), source).unwrap();
+    let out = cobaltite(&dir, &["run", "--dialect", "mf", "F.cbl"]);
+    let errors = String::from_utf8_lossy(&out.stderr);
+    assert_eq!((out.status.code(), out.stdout.is_empty()), (Some(1), true), "{errors}");
+    assert!(errors.contains("computing with G, as it is not known how Micro Focus converts COMP-1 and COMP-2 (UAR001 ") && errors.contains("--unspecified UAR001=<level> accepts it with unguaranteed"), "{errors}");
+    let out = cobaltite(&dir, &["run", "--json", "--dialect", "mf", "F.cbl"]);
+    let document: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let refused: Vec<&serde_json::Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "UAR001").collect();
+    assert!(!refused.is_empty() && refused.iter().all(|d| d["kind"] == "unspecified" && d["severity"] == "error"), "{document}");
+    let out = cobaltite(&dir, &["run", "--dialect", "mf", "--unspecified", "UAR001=unguaranteed", "F.cbl"]);
+    let errors = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(0), "{errors}");
+    assert!(String::from_utf8_lossy(&out.stdout).starts_with("0047500\nGT\n"), "{}", String::from_utf8_lossy(&out.stdout));
+    assert_eq!(errors.matches("F.cbl: warning: UAR001 unspecified.arithmetic.floating-items-mf, unknown: ").count(), 1, "{errors}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The warnings of the points which the policy accepted, as `run` gives them: the lines of its standard error which tell
+/// of a point of the registry.
+fn warnings(out: &Output) -> Vec<String> {
+    let text = String::from_utf8_lossy(&out.stderr).into_owned();
+    let point = |l: &&str| l.split_once(": warning: ").is_some_and(|(_, w)| w.get(..6).is_some_and(cobaltite_rules::unspecified::is_code));
+    text.lines().filter(point).map(str::to_string).collect()
+}
+
+/// `java` warns of the points which the policy accepted as `run` does, the same lines once for each file: one the analysis
+/// accepts, INVOKED in a call prototype (UCA017, HRLHLHOOXT08), where both then refuse the prototype, which is no
+/// program that can be run; and one the lowering accepts, an alphanumeric item in parentheses (UDT042, HRLHLHPDF60A),
+/// where both go on.
+#[test]
+fn java_warns_as_run_does_uca017_hrlhlhooxt08_udt042_hrlhlhpdf60a() {
+    let dir = folder("java-as-run", None);
+    let prototype = "       PROGRAM-ID. PROTO IS EXTERNAL.\n       DATA DIVISION.\n       LINKAGE SECTION.\n       01 A PIC X.\n\
+                     \x20      PROCEDURE DIVISION USING A\n           INVOKED AS ==SHOW-BOX <a>==.\n       END PROGRAM PROTO.\n\
+                     \x20      IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       PROCEDURE DIVISION.\n           DISPLAY 'T'.\n\
+                     \x20          STOP RUN.\n       END PROGRAM T.\n";
+    let parentheses = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. Q.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n\
+                       \x20      01 X PIC X(4) VALUE 'AB'.\n       01 Y PIC X(4) VALUE 'AB'.\n       PROCEDURE DIVISION.\n\
+                       \x20          IF (X) = (Y) DISPLAY 'EQ' END-IF.\n           STOP RUN.\n";
+    std::fs::write(dir.join("P.cbl"), prototype).unwrap();
+    std::fs::write(dir.join("Q.cbl"), parentheses).unwrap();
+    for (file, level, code, status) in [("P.cbl", "UCA017=unguaranteed", "UCA017", 1), ("Q.cbl", "UDT042=unguaranteed", "UDT042", 0)] {
+        let run = cobaltite(&dir, &["run", "--dialect", "mf", "--unspecified", level, file]);
+        let java = cobaltite(&dir, &["java", "--dialect", "mf", "--unspecified", level, file]);
+        let told = |o: &Output| String::from_utf8_lossy(&o.stderr).into_owned();
+        assert_eq!((run.status.code(), java.status.code()), (Some(status), Some(status)), "{file}: {}\n{}", told(&run), told(&java));
+        let (by_run, by_java) = (warnings(&run), warnings(&java));
+        assert!(by_run.len() == 1 && by_run[0].starts_with(&format!("{file}: warning: {code} ")), "{file}: {}", told(&run));
+        assert_eq!(by_java, by_run, "{file}: {}", told(&java));
+        // By default neither warns, and both refuse.
+        let (run, java) = (cobaltite(&dir, &["run", "--dialect", "mf", file]), cobaltite(&dir, &["java", "--dialect", "mf", file]));
+        assert_eq!((run.status.code(), java.status.code(), warnings(&run), warnings(&java)), (Some(1), Some(1), Vec::new(), Vec::new()), "{file}");
+        assert!(told(&run).contains(&format!("({code} ")) && told(&java).contains(&format!("({code} ")), "{file}: {}\n{}", told(&run), told(&java));
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A call prototype with INVOKED, in fixed format, as the copybook DSLANG.CPY of Dialog System has them; INVOKED is on
+/// line 6, column 12.
+const PROTOTYPE: &str = "       PROGRAM-ID. PROTO IS EXTERNAL.\n       DATA DIVISION.\n       LINKAGE SECTION.\n       01 A PIC X.\n\
+                         \x20      PROCEDURE DIVISION USING A\n           INVOKED AS ==SHOW-BOX <a>==.\n       END PROGRAM PROTO.\n";
+
+/// `check` refuses INVOKED in a call prototype (UCA017, HRLHLHOOXT08, HRLHLHPDF604IMG) as `run` and the line endings
+/// do: by default an error at the phrase, in text with its place and the text of the refusal, in JSON of kind
+/// `unspecified` with the code as its ID and the level asked for, and exit code 1; the same with `measured`, which no
+/// source may answer for MF; with `unguaranteed` a warning of kind `unspecified` and exit code 0.
+#[test]
+fn check_refuses_invoked_in_a_call_prototype_uca017_hrlhlhooxt08_hrlhlhpdf604img() {
+    let dir = folder("check-uca017", None);
+    std::fs::write(dir.join("P.cbl"), PROTOTYPE).unwrap();
+    let out = cobaltite(&dir, &["check", "--dialect", "mf", "P.cbl"]);
+    let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+    assert_eq!(out.status.code(), Some(1), "{text}");
+    assert!(text.contains("P.cbl:6:12: INVOKED in the PROCEDURE DIVISION header of the call prototype PROTO") && text.contains("(UCA017 "), "{text}");
+    assert!(!text.contains("uncertain: INVOKED"), "{text}");
+    for (levels, level) in [(&[][..], "refuse"), (&["--unspecified", "measured"][..], "measured")] {
+        let args = [&["check", "--json", "--dialect", "mf"][..], levels, &["P.cbl"]].concat();
+        let out = cobaltite(&dir, &args);
+        assert_eq!(out.status.code(), Some(1), "{levels:?}: {}", String::from_utf8_lossy(&out.stderr));
+        let document: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        let points: Vec<&serde_json::Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "UCA017").collect();
+        assert_eq!(points.len(), 1, "{document}");
+        let p = points[0];
+        assert_eq!([&p["severity"], &p["kind"], &p["level"], &p["position"]["line"], &p["position"]["column"]], [&serde_json::json!("error"), &serde_json::json!("unspecified"), &serde_json::json!(level), &serde_json::json!(6), &serde_json::json!(12)], "{p}");
+        assert!(p["text"].as_str().unwrap().contains("(HRLHLHDPF602, HRLHLHPDF604IMG)"), "{p}");
+    }
+    let out = cobaltite(&dir, &["check", "--json", "--dialect", "mf", "--unspecified", "UCA017=unguaranteed", "P.cbl"]);
+    assert_eq!(out.status.code(), Some(0), "{}", String::from_utf8_lossy(&out.stderr));
+    let document: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    let points: Vec<&serde_json::Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "UCA017").collect();
+    assert_eq!(points.len(), 1, "{document}");
+    assert_eq!([&points[0]["severity"], &points[0]["kind"], &points[0]["level"]], ["warning", "unspecified", "unguaranteed"], "{document}");
+    assert!(points[0]["text"].as_str().unwrap().contains("(HRLHLHOOXT08)"), "{document}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// INVOKED in the header of an ordinary program is in no format: "A method interface definition must be nested within an
+/// external class" (HRLHLHOOXT08). Unlike INVOKED in a call prototype (UCA017) it is an error of the program, not a
+/// point, so at every level: `check` gives it at the phrase (line 4, column 12) with the ID `check.objects.invoked-place`
+/// and exit code 1; `run` and `java` refuse the program with it, and `run` shows nothing of the program.
+#[test]
+fn invoked_in_an_ordinary_program_is_an_error_for_check_run_and_java_hrlhlhooxt08() {
+    let dir = folder("invoked-place", None);
+    let program = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       PROCEDURE DIVISION\n           INVOKED AS ==SHOW-BOX <SELF>==.\n\
+                   \x20          DISPLAY 'RAN'.\n           STOP RUN.\n";
+    std::fs::write(dir.join("P.cbl"), program).unwrap();
+    let error = "INVOKED in the PROCEDURE DIVISION header of the program T: the INVOKED phrase is in the header of a method interface \
+                 definition, and \"a method interface definition must be nested within an external class\" (HRLHLHOOXT08)";
+    let told = |o: &Output| format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+    for levels in [&[][..], &["--unspecified", "unguaranteed"]] {
+        let with = |command: &'static str, more: &[&'static str]| [&[command, "--dialect", "mf"][..], more, levels, &["P.cbl"]].concat();
+        let check = cobaltite(&dir, &with("check", &[]));
+        assert_eq!(check.status.code(), Some(1), "{levels:?}: {}", told(&check));
+        assert!(told(&check).contains(&format!("P.cbl:4:12: problem: {error}")), "{levels:?}: {}", told(&check));
+        let out = cobaltite(&dir, &with("check", &["--json"]));
+        assert_eq!(out.status.code(), Some(1), "{levels:?}: {}", told(&out));
+        let document: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        let found: Vec<&serde_json::Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "check.objects.invoked-place").collect();
+        assert_eq!(found.len(), 1, "{document}");
+        let d = found[0];
+        assert_eq!([&d["severity"], &d["position"]["line"], &d["position"]["column"]], [&serde_json::json!("error"), &serde_json::json!(4), &serde_json::json!(12)], "{d}");
+        assert!(d["text"].as_str().unwrap().contains(error), "{d}");
+        let (run, java) = (cobaltite(&dir, &with("run", &[])), cobaltite(&dir, &with("java", &[])));
+        assert_eq!((run.status.code(), java.status.code()), (Some(1), Some(1)), "{levels:?}: {}\n{}", told(&run), told(&java));
+        assert!(told(&run).contains(error) && told(&java).contains(error), "{levels:?}: {}\n{}", told(&run), told(&java));
+        assert!(!String::from_utf8_lossy(&run.stdout).contains("RAN"), "{levels:?}: {}", told(&run));
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// With two files `java` gives the warnings file by file, in the order of `run`: those of the first, whose prototype
+/// both then refuse (UCA017), before those of the second, whose lowering accepts UDT042 (HRLHLHPDF60A); `java` gives
+/// those of the second although the translation fails, as `run` does.
+#[test]
+fn java_warns_file_by_file_as_run_does_uca017_udt042_hrlhlhpdf60a() {
+    let dir = folder("java-two-files", None);
+    let parentheses = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. Q.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n\
+                       \x20      01 X PIC X(4) VALUE 'AB'.\n       01 Y PIC X(4) VALUE 'AB'.\n       PROCEDURE DIVISION.\n\
+                       \x20          IF (X) = (Y) DISPLAY 'EQ' END-IF.\n           STOP RUN.\n";
+    std::fs::write(dir.join("P.cbl"), PROTOTYPE).unwrap();
+    std::fs::write(dir.join("Q.cbl"), parentheses).unwrap();
+    let args = |command: &'static str| ["--dialect", "mf", "--unspecified", "UCA017=unguaranteed", "--unspecified", "UDT042=unguaranteed", "P.cbl", "Q.cbl"].into_iter().fold(vec![command], |mut a, w| { a.push(w); a });
+    let (run, java) = (cobaltite(&dir, &args("run")), cobaltite(&dir, &args("java")));
+    assert_eq!((run.status.code(), java.status.code()), (Some(1), Some(1)));
+    let by_run = warnings(&run);
+    assert!(by_run.len() == 2 && by_run[0].starts_with("P.cbl: warning: UCA017 ") && by_run[1].starts_with("Q.cbl: warning: UDT042 "), "{}", String::from_utf8_lossy(&run.stderr));
+    assert_eq!(warnings(&java), by_run, "{}", String::from_utf8_lossy(&java.stderr));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// `$SET CHECKREFMOD` of Enterprise Developer 2.3: its page turns on the check of the bounds of reference modification
+/// but does not tell what a failed check does (GUID-874F9C72), the point UDI008, which no level accepts. `check` gives the
+/// refusal of the directive as an error of kind `unspecified`, with exit code 1, at the default and at `measured`, as
+/// every refusal of a registered point (docs/dialects/compatibility/option-effects.md).
+#[test]
+fn check_refuses_checkrefmod_of_2_3_udi008_guid_874f9c72() {
+    let dir = folder("check-udi008", None);
+    let source = "      $SET CHECKREFMOD\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n\
+                  \x20      WORKING-STORAGE SECTION.\n       01 X PIC X(3) VALUE 'abc'.\n       PROCEDURE DIVISION.\n\
+                  \x20          DISPLAY X(2:1)\n           STOP RUN.\n";
+    std::fs::write(dir.join("C.cbl"), source).unwrap();
+    for (levels, level) in [(&[][..], "refuse"), (&["--unspecified", "measured"][..], "measured")] {
+        let args = [&["check", "--dialect", "MF:2.3"][..], levels, &["C.cbl"]].concat();
+        let out = cobaltite(&dir, &args);
+        let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+        assert_eq!(out.status.code(), Some(1), "{levels:?}: {text}");
+        assert!(text.contains("not supported: the option CHECKREFMOD") && text.contains("(UDI008 ") && !text.contains("uncertain: not supported: the option CHECKREFMOD"), "{levels:?}: {text}");
+        let args = [&["check", "--json", "--dialect", "MF:2.3"][..], levels, &["C.cbl"]].concat();
+        let out = cobaltite(&dir, &args);
+        assert_eq!(out.status.code(), Some(1), "{levels:?}: {}", String::from_utf8_lossy(&out.stderr));
+        let document: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        let points: Vec<&serde_json::Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "UDI008").collect();
+        assert_eq!(points.len(), 1, "{document}");
+        assert_eq!([&points[0]["severity"], &points[0]["kind"], &points[0]["level"]], ["error", "unspecified", level], "{document}");
+        assert!(points[0]["text"].as_str().unwrap().contains("GUID-874F9C72"), "{document}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

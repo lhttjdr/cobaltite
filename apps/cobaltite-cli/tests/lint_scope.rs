@@ -1,4 +1,4 @@
-//! `cobaltite lint` with nested programs (docs/lint.md, the group of `lint.scope`).
+//! `cobaltite lint` with nested programs (docs/using/lint.md, the group of `lint.scope`).
 
 use std::path::{Path, PathBuf};
 use std::process::Command;

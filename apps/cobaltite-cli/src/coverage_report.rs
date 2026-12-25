@@ -102,7 +102,8 @@ fn aggregate(files: &[Value], session: Option<&str>) -> BTreeMap<String, FileCov
                 let at = &f["position"];
                 let Some(file) = at["file"].as_str() else { continue };
                 let name = f["id"].as_str().unwrap_or_default();
-                let name = name.rsplit(':').next().unwrap_or(name).to_string();
+                // Without the kind; the rest can have `:`, as the signature of a method does (docs/ai/graph-export/README.md).
+                let name = name.split_once(':').map_or(name, |(_, rest)| rest).to_string();
                 let functions = &mut out.entry(file.to_string()).or_default().functions;
                 let count = f["count"].as_u64().unwrap_or(0);
                 let line = at["line"].as_u64().unwrap_or(0) as u32;

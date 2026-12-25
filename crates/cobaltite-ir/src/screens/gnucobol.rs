@@ -173,7 +173,7 @@ impl Lowerer<'_> {
                 // The first goes where the last DISPLAY ended, and the others behind the one before.
                 false => (at.unwrap_or(if out.is_empty() { Corner::Numbers(number(0), number(0)) } else { Corner::Behind }), self.shown_for_gnucobol(&shown, &options)?),
             };
-            out.push(Showing { at, pieces });
+            out.push(Showing { at, pieces, levels: cobaltite_runtime::screen::program::Levels::of(&self.program.settings.rules.unspecified) });
         }
         self.add(Operation::DisplayOnScreen(out), s);
         Ok(true)
@@ -226,7 +226,7 @@ impl Lowerer<'_> {
         for p in parts(phrase) {
             match p {
                 Part::Word(w) if matches!(w.as_str(), "WITH" | "FROM" | "CRT") => {}
-                Part::Word(w) if w == "OMITTED" => return error(s, "not supported: ACCEPT OMITTED, as it is not known what cobc does with it"),
+                Part::Word(w) if w == "OMITTED" => return error(s, "not supported: ACCEPT OMITTED, as waiting for a key without a field is not executed yet (measured: tools/screens, cases e35, u06a to u06d)"),
                 Part::Node(n) => match n.name().unwrap_or_default() {
                     "identifier" => target = Some(n),
                     "onException" | "notOnException" | "onEscape" | "notOnEscape" => {
@@ -237,8 +237,9 @@ impl Lowerer<'_> {
                     "screenEntryPhrase" => {
                         let option = only(&n)?;
                         match option.name().unwrap_or_default() {
-                            "timeoutPhrase" => (timeout, has_timeout) = (Some(self.raw(&only(&option)?)?), true),
-                            "timePhrase" => return error(&n, "not supported: BEFORE TIME, as it is not known in which unit it is"),
+                            // BEFORE TIME of cobc 3.2 is TIMEOUT, in seconds as well (100 is not over after 1.5 s): measured
+                            // (tools/screens/gnucobol.out, cases u07a to u07e).
+                            "timeoutPhrase" | "timePhrase" => (timeout, has_timeout) = (Some(self.raw(&only(&option)?)?), true),
                             _ => {
                                 self.option_for_gnucobol(&option, &mut options, Usage::Accept)?;
                                 has_options = true;
@@ -280,7 +281,7 @@ impl Lowerer<'_> {
             }
         };
         let form = Form {
-            fields: Showing { at: at.unwrap_or(Corner::First), pieces },
+            fields: Showing { at: at.unwrap_or(Corner::First), pieces, levels: cobaltite_runtime::screen::program::Levels::of(&self.program.settings.rules.unspecified) },
             status: self.special_item("crtStatusIs", &[3, 4])?,
             cursor: self.special_item("cursorIs", &[4, 6])?,
             comma_is_point: self.program.pictures.decimal_point_is_comma,
@@ -300,18 +301,22 @@ impl Lowerer<'_> {
             Kind::Text => true,
             Kind::RightText if o.size.is_none() => true,
             Kind::Edited(e) if !e.is_numeric => true,
-            Kind::Edited(e) if e.blank_when_zero() && o.updates => return refused("as it is not known what cobc does with BLANK WHEN ZERO then"),
+            Kind::Edited(e) if e.blank_when_zero() && o.updates => return refused("as BLANK WHEN ZERO with UPDATE is not executed yet (measured: tools/screens, cases u08a to u08c)"),
             Kind::Edited(_) => false,
+            // With UPDATE and SIZE the field has SIZE places: the number as it is shown, cut or with
+            // spaces after it: measured (tools/screens/gnucobol.out, cases u09a to u09c).
             Kind::Number(n) if matches!(n.repr, Repr::Zoned(SignPlace::First | SignPlace::Last)) && (0..=n.digits as i32).contains(&n.scale) => {
-                if o.updates && o.size.is_some() {
-                    return refused("as it is not known what cobc shows with UPDATE and SIZE");
+                if o.updates && o.size.is_some() && (n.signed || n.scale != 0) {
+                    return refused("as UPDATE with SIZE was measured only with unsigned integers");
                 }
                 false
             }
             _ => return refused("as cobc does not edit such items as characters"),
         };
-        if !is_text && (o.is_secure || o.is_hidden || o.is_upper.is_some()) {
-            return refused("as it is not known what SECURE, NO ECHO, UPPER and LOWER do with numbers");
+        // With digits, SECURE shows * in every place, NO ECHO nothing, and UPPER and LOWER change
+        // nothing: measured (tools/screens/gnucobol.out, cases u10a to u10e). Other numbers were not measured.
+        if !is_text && !matches!(&*place.kind, Kind::Number(n) if !n.signed && n.scale == 0) && (o.is_secure || o.is_hidden || o.is_upper.is_some()) {
+            return refused("as SECURE, NO ECHO, UPPER and LOWER were measured only with text and unsigned integers");
         }
         if place.size > MAX_SIZE {
             return refused("as it is too long");
@@ -371,7 +376,8 @@ impl Lowerer<'_> {
     fn shown_screen_for_gnucobol(&mut self, node: &Rc<Tree>, s: &Rc<Tree>) -> Result<Vec<Piece>> {
         let (record, shown) = self.record_of_screen(node)?;
         self.fill_screen(shown.clone(), s)?;
-        let (mut out, mut bells) = (Vec::new(), 0);
+        // Each entry with BELL rings once: measured (tools/screens/gnucobol.out, cases u11a and u11b).
+        let mut out = Vec::new();
         for i in record {
             let e = &self.screens[i];
             if !shown.contains(&i) {
@@ -379,29 +385,29 @@ impl Lowerer<'_> {
                 continue;
             }
             let options = self.options_for_gnucobol(e)?;
-            bells += options.has_bell as usize;
             out.push(self.shown_entry(e, &options)?);
         }
-        match bells {
-            0 | 1 => Ok(out),
-            _ => error(node, "not supported: a screen with more than one BELL, as it is not known how often cobc rings then"),
-        }
+        Ok(out)
     }
 
     fn typed_screen_for_gnucobol(&mut self, node: &Rc<Tree>) -> Result<Vec<Piece>> {
         let (record, typed) = self.record_of_screen(node)?;
         self.fill_screen(typed.clone(), node)?;
-        let mut out = Vec::new();
+        let (mut out, mut bells, mut fields) = (Vec::new(), 0, 0);
         for i in record {
             let e = &self.screens[i];
             if !typed.contains(&i) {
                 out.push(Piece { size: e.size, ..piece(self.spot(e)?, What::Nothing, &Options::default()) });
                 continue;
             }
-            let options = self.options_for_gnucobol(e)?;
-            if options.has_bell {
-                return error(&e.node, "not supported: BELL in a screen which is accepted, as it is not known how often cobc rings then");
+            let mut options = self.options_for_gnucobol(e)?;
+            bells += options.has_bell as usize;
+            // In ACCEPT, cobc 3.2 clears the screen for BLANK SCREEN, and does nothing for BLANK LINE,
+            // ERASE EOL and ERASE EOS, on a field or another entry: measured (tools/screens/gnucobol.out, cases u14a to u14f).
+            if options.blank == Some(Blank::Line) {
+                options.blank = None;
             }
+            options.erase = None;
             let Content::Work { place, to: Some(to), .. } = &e.content else {
                 out.push(self.shown_entry(e, &options)?);
                 continue;
@@ -415,15 +421,21 @@ impl Lowerer<'_> {
                         return refused("FULL for a number, as it was not measured");
                     }
                 }
-                _ => return refused("a picture other than an alphanumeric one or one with digits only, as it is not known well enough how cobc checks and stores what is typed then"),
+                _ => return refused("a picture other than an alphanumeric one or one with digits only, as typing into it is not executed yet (measured: tools/screens, cases u13a to u13e)"),
             }
-            if options.blank.is_some() || options.erase.is_some() {
-                return refused("BLANK and ERASE, as it is not known what cobc does with them then");
+            if options.blank.is_some() {
+                return refused("BLANK SCREEN, as it was measured only for an entry which is not typed into");
             }
+            fields += 1;
             let target = self.changed(to)?;
             check_move(&Operand::Item(place.clone()), &target.name, &target.kind, &e.node)?;
             let field = Input { place: place.clone(), to: vec![target], options: options.field };
             out.push(Piece { size: e.size, ..piece(self.spot(e)?, What::Field(Box::new(field)), &options) });
+        }
+        // BELL rings once for an entry which is shown, and twice for the field: measured with one field
+        // (tools/screens/gnucobol.out, cases u12a to u12c).
+        if bells > 0 && fields != 1 {
+            return error(node, "not supported: BELL in a screen which is accepted with no field or more than one, as it was measured only with one");
         }
         Ok(out)
     }

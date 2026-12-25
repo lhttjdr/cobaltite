@@ -157,6 +157,11 @@ impl Translator<'_> {
 
     pub fn string(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         let [Operation::String { items, into, pointer }] = self.operations(s)[..] else { return unsupported(s) };
+        // ISO, IBM and GnuCOBOL take a number of USAGE DISPLAY, into which the characters go as they are (`string_receiver`
+        // of cobaltite-ir); a field of Java for a number does not keep them.
+        if matches!(&*into.kind, Kind::Number(_)) {
+            return self.no(format!("STRING into {}, which is a number", into.name));
+        }
         let is_cleared = std::mem::take(&mut self.method.is_cleared);
         // In COBOL the first items are there already when the next one is
         // taken.
@@ -245,7 +250,7 @@ impl Translator<'_> {
             };
             let checking = self.tracks_unknown();
             let checked = |method: &str, text: &str, delimiter: &str| match (checking, name) {
-                (true, Some(name)) => format!("Cobol.{method}({text}, {delimiter}, {})", quoted(name.as_bytes())),
+                (true, Some(name)) => format!("Cobol.{method}({text}, {delimiter}, {})", crate::encoded::quoted_text(name)),
                 _ => format!("Cobol.{method}({text}, {delimiter})"),
             };
             parts.push(match delimited {
@@ -268,7 +273,7 @@ impl Translator<'_> {
         };
         let text = self.text_of(from)?;
         let mut code = match self.tracks_unknown() {
-            true => format!("Cobol.split({}, {})", text.full, quoted(from.name.as_bytes())),
+            true => format!("Cobol.split({}, {})", text.full, crate::encoded::quoted_text(&from.name)),
             false => format!("Cobol.split({})", text.full),
         };
         for (d, all) in delimiters {
@@ -305,7 +310,7 @@ impl Translator<'_> {
         let tracking = self.tracks_unknown();
         let piece = |code: String, size: usize, to: &Place| {
             // What is not known cannot go into a number.
-            let code = if tracking && !matches!(&*to.kind, Kind::Text) { format!("Cobol.known({code}, {})", quoted(from.as_bytes())) } else { code };
+            let code = if tracking && !matches!(&*to.kind, Kind::Text) { format!("Cobol.known({code}, {})", crate::encoded::quoted_text(from)) } else { code };
             // If there is not enough room it is cut off and stripped anyway.
             let stripped = if is_plain(to) && size <= to.size { format!("Cobol.strip({code})") } else { code.clone() };
             Text { code: stripped, full: code, size, is_constant: false, varies: true }
@@ -394,7 +399,7 @@ impl Translator<'_> {
     /// says what is not known; nothing where unknown bytes are not followed.
     fn name_argument(&self, name: &str) -> String {
         match self.tracks_unknown() {
-            true => format!(", {}", quoted(name.as_bytes())),
+            true => format!(", {}", crate::encoded::quoted_text(name)),
             false => String::new(),
         }
     }
@@ -510,7 +515,7 @@ impl Translator<'_> {
     fn put_back(&mut self, code: String, can_end_with_space: bool, item: &Place, size: usize) -> Result<()> {
         self.note_numbers(item);
         let line = if let Some((text, setter, picture)) = self.signed_field(item)? {
-            format!("{setter}Cobol.putDigits({text}, {code}, {picture}, {}))", quoted(item.name.as_bytes()))
+            format!("{setter}Cobol.putDigits({text}, {code}, {picture}, {}))", crate::encoded::quoted_text(&item.name))
         } else if item.part.is_some() || item.cut.is_some() {
             self.moved_text(Text::known(code, size), item)?
         } else if can_end_with_space && !self.is_group(item) && number_of(item).is_none() {

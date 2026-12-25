@@ -8,6 +8,7 @@ icons: MF NET JVM | the line of icons before format 20 on the 12.0 page, ROCKET,
 note: 12.0 (and the English pages of 11.0) takes condition-name-4 as a receiving item, boxed ROCKET, and condition-name-3 and conditional-expression-1 as sending items (the names are the other way round in 11.0 in Japanese).
 name: condition-name-4 | CN3
 name: condition-name-3 | CN4
+known: SET ID16 = ID17 | MF:18 flagged (sourced) | the SET statement of the JVM COBOL reference of 2.3 draws = for TO (GUID-EB68BB01 of ED23, readable page), and the grammar takes = in all formats of SET alike; lrpdfc50 to lrpdfc53 of 2.1 to 3.0 have TO alone
 ---
 SET { identifier-16 | <MF: condition-name-4> } ... { TO | "=" }
   { identifier-17 | condition-name-3 | conditional-expression-1 | TRUE | FALSE }

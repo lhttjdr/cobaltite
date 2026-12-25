@@ -2,10 +2,12 @@ id: GUID-D98D505C-991D-45B9-B6A9-A76EB1928223
 page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, object-creation-expression
 versions: 3.0-12.0
 # 12.0: the English image (objcreationexpressionmanaged_guid-d98d505c-991_jmo1742957218, page HUcnAvhCszBiGmhjd64oMg) has the size of the Japanese image of 11.0, with the same syntax
+# 2.3 Update 1 and 2 (ED23U1, ED23U2, VC23U2): GUID-CF8F85BD shows the same seven pictures as 2.3, none of them this one, so the before: holds for them (read 2026-12-25, T0433)
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: SET ID9 TO {}
 note: prop/property is drawn a second time in italics before property-name, taken as a slip of the drawing. NEW is not underlined, as no word of this reference is unless it is drawn so; nothing can stand for it, so it is taken as required.
+before: flagged | the page of expressions of 2.1 to 2.3 (GUID-CF8F85BD, www.amc.rocketsoftware.co.jp/manuals/ED21 to ED23/html, 2026-12-22) draws only expression, unary-, binary-, method-invocation- and subscript-expression, literal and identifier; NEW type-name ( ... ) is used on the managed pages of 2.1 (GUID-51037C67: set c to new Timer(sumHour + h, m)), but each sentence of this diagram names a property initializer (PROP), which no page of 2.1 to 2.3 shows (grep of the pages of ED21, 2026-12-22) nor the Cumulative Changes before 3.0 (Cumulative Changes of Visual COBOL for Visual Studio 10.0)
 ---
 NEW simple-type-specifier
   "(" positional-argument ... { { PARAM | PARAMETER } param-name "=" named-argument } ...

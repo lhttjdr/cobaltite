@@ -114,7 +114,7 @@ impl Driver {
         for (i, p) in params.iter().enumerate() {
             let length = bound.buffers[i].len();
             bound.lengths[i] = if p.value.is_some() { length as Len } else { NULL_DATA };
-            // A number as SQL_DECIMAL of its digits, a text as SQL_VARCHAR.
+            // A number as SQL_DECIMAL of its digits, a text as SQL_CHAR or SQL_VARCHAR.
             let (sql_type, size, digits) = match (&p.value, p.number) {
                 (Some(v), true) => {
                     let whole = v.trim_start_matches(['-', '+']);
@@ -123,7 +123,7 @@ impl Driver {
                     (SqlDataType::DECIMAL, all as ULen, scale as i16)
                 }
                 (None, true) => (SqlDataType::DECIMAL, 1, 0),
-                (_, false) => (SqlDataType::VARCHAR, length.max(1) as ULen, 0),
+                (_, false) => (if p.fixed { SqlDataType::CHAR } else { SqlDataType::VARCHAR }, length.max(1) as ULen, 0),
             };
             let buffer = bound.buffers[i].as_mut_ptr() as Pointer;
             // SAFETY: the buffer and its length stay in `bound`, which lives as long as the statement.
@@ -329,6 +329,10 @@ impl Odbc for Driver {
             row.push(Column { value: (!null).then(|| String::from_utf8_lossy(&value).into_owned()), kind });
         }
         Ok((Some(row), done))
+    }
+
+    fn is_open(&self, cursor: &str) -> bool {
+        self.cursors.contains_key(cursor)
     }
 
     fn close(&mut self, cursor: &str) {

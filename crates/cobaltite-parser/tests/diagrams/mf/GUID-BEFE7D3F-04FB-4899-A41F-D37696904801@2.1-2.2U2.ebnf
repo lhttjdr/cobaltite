@@ -1,0 +1,24 @@
+id: GUID-BEFE7D3F-04FB-4899-A41F-D37696904801
+page: HRLHLHDRMF01U909 USAGE 句 (RM/COBOL)
+versions: 2.1-2.2U2
+# 2.1 to 2.2 Update 2: the page HRLHLHDRMF01U909 of ED21 to ED22U2 (www.amc.rocketsoftware.co.jp/manuals/ED21 to ED22U2/html, the chapter for RM/COBOL version 2.0) draws HRLHLHDRMF05IMG-low.gif (SHA-256 4c25d8e8…, 2026-12-22; reference/micro-focus/enterprise-developer-2.1-ja); 2.3 draws GUID-BEFE7D3F with the bytes of 3.0 (c82d1b03…)
+# 2.1 to 2.2 Update 2: the one-page chapter HRLHLHDRMF01 (Ryan McFarland COBOL V2.0 構文支援機能) of ED21 to ED22U2 draws this syntax again as atarmf05.gif (SHA-256 ad457aa9…), the picture of Server Express 4.0 SP2 to 5.1, with the same syntax (read 2026-12-25, T0434)
+place: source
+template: $SET DIALECT"RM"
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: SPECIAL-NAMES.
+template: ALPHABET ALPHA1 IS STANDARD-1.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 X1 PIC 9 {}.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+flag: none | the chapter for RM/COBOL draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+---
+[ USAGE [ IS ] ] { COMPUTATIONAL-1 | COMP-1 | COMPUTATIONAL-6 | COMP-6 | COMPUTATIONAL | COMP }

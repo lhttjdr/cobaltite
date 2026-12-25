@@ -55,7 +55,7 @@ pub struct Step {
 }
 
 /// Why a step follows another: the branch of a statement, or what a PERFORM, GO TO or
-/// WHENEVER does. The names are those of docs/graph-export.md.
+/// WHENEVER does. The names are those of docs/ai/graph-export/README.md.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Case {
     /// The next statement, or the one after a statement with branches.
@@ -88,7 +88,7 @@ pub enum Case {
 }
 
 impl Case {
-    /// The name of docs/graph-export.md.
+    /// The name of docs/ai/graph-export/README.md.
     pub fn name(&self) -> String {
         match self {
             Case::Next => "next".into(),
@@ -258,7 +258,7 @@ impl<'a> Walk<'a> {
     }
 }
 
-pub(crate) fn analyze(p: &mut Program, whenevers: Option<&HashMap<*const Tree, Vec<(String, bool, String)>>>) {
+pub(crate) fn analyze(p: &mut Program, whenevers: Option<&HashMap<*const Tree, Vec<crate::pro_cobol::WheneverTarget>>>) {
     p.flow = build(p, whenevers);
     report(p);
 }
@@ -321,7 +321,7 @@ fn only_ends(statement: &Rc<Tree>) -> bool {
 
 // -- building the graph ------------------------------------------------------
 
-fn build(p: &Program, whenevers: Option<&HashMap<*const Tree, Vec<(String, bool, String)>>>) -> Flow {
+fn build(p: &Program, whenevers: Option<&HashMap<*const Tree, Vec<crate::pro_cobol::WheneverTarget>>>) -> Flow {
     let mut divisions = Vec::new();
     find_divisions(&p.node, &mut divisions);
     let mut b = Builder {
@@ -416,7 +416,7 @@ struct Builder<'a> {
     on_sql: HashMap<*const Tree, Vec<(usize, bool, String)>>,
     /// For Pro*COBOL: those of the whole source file, by the statement, as the names of
     /// paragraphs; `None` for the WHENEVERs of the program unit itself.
-    whenevers: Option<&'a HashMap<*const Tree, Vec<(String, bool, String)>>>,
+    whenevers: Option<&'a HashMap<*const Tree, Vec<crate::pro_cobol::WheneverTarget>>>,
 }
 
 impl Builder<'_> {
@@ -506,7 +506,7 @@ impl Builder<'_> {
                             if let Some(all) = self.whenevers {
                                 let empty = Vec::new();
                                 let mut found = Vec::new();
-                                for (label, performs, condition) in all.get(&Rc::as_ptr(&c)).unwrap_or(&empty) {
+                                for (label, performs, condition, _) in all.get(&Rc::as_ptr(&c)).unwrap_or(&empty) {
                                     let at = self.p.procedures.iter().position(|x| x.name == *label);
                                     self.flow.complete &= at.is_some();
                                     if let Some(t) = at {

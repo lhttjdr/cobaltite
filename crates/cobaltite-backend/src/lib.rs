@@ -191,10 +191,25 @@ impl CobaltiteBackend {
 
     /// Parses text as the contents of `path` and keeps the parse.
     pub fn parse_text(&self, path: &str, text: String, settings: &ParserSettings) -> Result<ParseResult, ApiError> {
+        self.parse_kept(path, text, None, settings)
+    }
+
+    /// As [`CobaltiteBackend::parse_text`], for text read with [`session::read_source_checked`]:
+    /// `read` is what reading found of its bytes: the bad ones, which the messages tell, and the codes of the
+    /// characters with more than one.
+    pub fn parse_read(&self, path: &str, text: String, read: cobaltite_core::util::ReadBytes, settings: &ParserSettings) -> Result<ParseResult, ApiError> {
+        self.parse_kept(path, text, Some(read), settings)
+    }
+
+    /// Parses and keeps the parse; `read` for text read from the file.
+    fn parse_kept(&self, path: &str, text: String, read: Option<cobaltite_core::util::ReadBytes>, settings: &ParserSettings) -> Result<ParseResult, ApiError> {
         let path = path.to_string();
         let settings = settings.clone();
         self.main.call(move |w| {
-            let parsed = w.session.parse_text(&path, text, &settings)?;
+            let parsed = match read {
+                Some(read) => w.session.parse_read(&path, text, read, &settings)?,
+                None => w.session.parse_text(&path, text, &settings)?,
+            };
             w.next_id += 1;
             let id = w.next_id;
             w.parses.insert(id, parsed.retained);
@@ -233,7 +248,11 @@ impl CobaltiteBackend {
         let settings = settings.clone();
         self.main.call(move |w| {
             let (retained, model) = w.model(parse_id, &settings)?;
-            Ok(semantics::names(retained, model))
+            let mut names = semantics::names(retained, model);
+            if let Some(why) = cobaltite_project::storage_unknown(&settings) {
+                withhold_storage(why, &mut names.definitions, &mut [], &mut names.messages);
+            }
+            Ok(names)
         })
     }
 
@@ -251,22 +270,84 @@ impl CobaltiteBackend {
         Ok(entry)
     }
 
-    /// The graph of the programs of a file, as JSON lines (`docs/graph-export.md`), with what was
+    /// The graph of the programs of a file, as JSON lines (`docs/ai/graph-export/README.md`), with what was
     /// read for it besides the file. `unit` is the path of the file in the project, `root` the
     /// folder of the project.
     pub fn graph(&self, job: &IndexJob, root: &Path, unit: &str) -> (Result<cobaltite_graph::Unit, ApiError>, ReadInputs) {
-        let (job, root, unit) = (job.clone(), root.to_path_buf(), unit.to_string());
+        self.graph_with(job, root, unit, true)
+    }
+
+    /// [`Self::graph`]; `with_reaches` false neither computes nor writes the reaching definitions
+    /// (`Definitions`, `DEFINES_INTO`, `REACHES`; [`cobaltite_graph::unit_with`]).
+    pub fn graph_with(&self, job: &IndexJob, root: &Path, unit: &str, with_reaches: bool) -> (Result<cobaltite_graph::Unit, ApiError>, ReadInputs) {
+        self.graph_shared(job, root, unit, with_reaches, &[])
+    }
+
+    /// [`Self::graph_with`], where the programs of `shared_names` are also in other files of the
+    /// project, so that their ids get `@<unit>` ([`cobaltite_graph::Source::shared_names`]).
+    pub fn graph_shared(&self, job: &IndexJob, root: &Path, unit: &str, with_reaches: bool, shared_names: &[String]) -> (Result<cobaltite_graph::Unit, ApiError>, ReadInputs) {
+        let (job, root, unit, shared_names) = (job.clone(), root.to_path_buf(), unit.to_string(), shared_names.to_vec());
         let answer = self.batch.call(move |w| {
             let (lines, read) = cobaltite_core::inputs::recorded(|| -> Result<cobaltite_graph::Unit, ApiError> {
-                let session::Parsed { retained, .. } = w.session.parse_file(&job.file, &job.settings)?;
+                let session::Parsed { result, retained, endings } = w.session.parse_file(&job.file, &job.settings)?;
                 let tree = retained.tree.clone().ok_or_else(|| ApiError::new(format!("{}: could not be parsed", job.file)))?;
                 let model = semantics::model(&retained, session::rules(&job.settings)?);
                 let parse_sql = |sql: &str| w.session.parse_sql(sql);
-                let source = cobaltite_graph::Source { unit: &unit, root: &root, file: Path::new(&job.file), parse_sql: &parse_sql };
-                Ok(cobaltite_graph::unit(&tree, &model, &source))
+                // Where the storage rules of the version are not known, the graph tells no offsets, lengths or sizes
+                // either, and says why (T0436), as names and semantics_with do ([`withhold_storage`]).
+                let storage = cobaltite_project::storage_unknown(&job.settings);
+                let source = cobaltite_graph::Source { unit: &unit, root: &root, file: Path::new(&job.file), parse_sql: &parse_sql, shared_names: &shared_names, storage_unknown: storage.as_deref() };
+                let mut graph = cobaltite_graph::unit_with(&tree, &model, &source, with_reaches);
+                // Bytes which are no character of the encoding, which the graph has as U+FFFD (cobaltite_parser::bad_bytes).
+                graph.bad_bytes = result
+                    .messages
+                    .iter()
+                    .filter(|m| cobaltite_parser::bad_bytes::is_message(&m.text))
+                    .map(|m| cobaltite_graph::BadBytes {
+                        file: m.resource.clone().unwrap_or_else(|| job.file.clone()),
+                        line: m.line.unwrap_or(0),
+                        column: m.column.unwrap_or(0),
+                        text: m.text.clone(),
+                        in_comment: cobaltite_parser::bad_bytes::is_in_comment(&m.text),
+                    })
+                    .collect();
+                // The warnings of its line endings, a point accepted as `check --json` names it (T0429).
+                graph.warnings = endings
+                    .into_iter()
+                    .map(|e| cobaltite_graph::Warning {
+                        file: e.file,
+                        line: e.line,
+                        column: e.column,
+                        id: e.notice.as_ref().map_or(cobaltite_semantics::ids::SOURCE_LONE_CR.to_string(), |n| n.code.clone()),
+                        kind: if e.notice.is_some() { "unspecified" } else { "source" }.to_string(),
+                        name: e.notice.as_ref().map(|n| n.name.clone()),
+                        class: e.notice.as_ref().map(|n| n.class.name().to_string()),
+                        level: e.notice.as_ref().map(|n| n.level.name().to_string()),
+                        source: e.notice.as_ref().and_then(|n| n.source.as_ref()).map(|s| (s.name.clone(), s.version.clone())),
+                        text: e.text,
+                    })
+                    .collect();
+                Ok(graph)
             });
             let shown = |paths: std::collections::BTreeSet<std::path::PathBuf>| paths.into_iter().map(|p| p.to_string_lossy().into_owned()).collect();
             Ok((lines, ReadInputs { folders: shown(read.folders), files: shown(read.files), variables: read.variables.into_iter().collect() }))
+        });
+        answer.unwrap_or_else(|e| (Err(e), ReadInputs::default()))
+    }
+
+    /// The ids of the programs of a file which are in no other program, without `@<unit>`
+    /// ([`cobaltite_graph::top_program_ids`]), with what was read for them besides the file, as
+    /// [`Self::graph_shared`] gives it, so that a cache of the names can tell whether they are still right.
+    pub fn top_program_ids(&self, job: &IndexJob) -> (Result<Vec<String>, ApiError>, ReadInputs) {
+        let job = job.clone();
+        let answer = self.batch.call(move |w| {
+            let (names, read) = cobaltite_core::inputs::recorded(|| -> Result<Vec<String>, ApiError> {
+                let session::Parsed { retained, .. } = w.session.parse_file(&job.file, &job.settings)?;
+                let model = semantics::model(&retained, session::rules(&job.settings)?);
+                Ok(cobaltite_graph::top_program_ids(&model))
+            });
+            let shown = |paths: std::collections::BTreeSet<std::path::PathBuf>| paths.into_iter().map(|p| p.to_string_lossy().into_owned()).collect();
+            Ok((names, ReadInputs { folders: shown(read.folders), files: shown(read.files), variables: read.variables.into_iter().collect() }))
         });
         answer.unwrap_or_else(|e| (Err(e), ReadInputs::default()))
     }
@@ -359,6 +440,19 @@ fn row(file: &str, settings: &ParserSettings, parsed: Result<(&ParseResult, Vec<
     }
 }
 
+/// Withholds where data items are and how long they are, at a version of a dialect where its storage rules are not
+/// known to hold (T0415, `cobaltite_project::storage_unknown`, which gives `why`): `layout` and `run` refuse such a
+/// version, and the hover of the language server and the desktop application show no offsets or lengths there
+/// either. The names, their clauses and the rows of the records stay; one warning, without a place, says why.
+fn withhold_storage(why: String, definitions: &mut [cobaltite_api::DefinitionInfo], layouts: &mut [cobaltite_api::ProgramLayout], messages: &mut Vec<Message>) {
+    definitions.iter_mut().for_each(|d| d.layout = None);
+    for row in layouts.iter_mut().flat_map(|p| p.rows.iter_mut()) {
+        (row.offset, row.size, row.moves, row.assumed) = (None, None, false, false);
+    }
+    let text = format!("{why} Offsets and lengths of data items are not shown.");
+    messages.push(Message { severity: Severity::Warning, text, line: None, column: None, start: None, end: None, token_text: None, resource: None });
+}
+
 /// To be done before looking for copybooks. Parsing only does it when it
 /// expands them.
 fn set_copybook_extensions(settings: &ParserSettings) {
@@ -415,7 +509,7 @@ impl Found {
 }
 
 fn index_file(w: &mut Worker, job: &IndexJob) -> Result<(FileIndex, Vec<Unit<Place>>), ApiError> {
-    let session::Parsed { result, retained } = w.session.parse_file(&job.file, &job.settings)?;
+    let session::Parsed { result, retained, .. } = w.session.parse_file(&job.file, &job.settings)?;
     let model = semantics::model(&retained, session::rules(&job.settings)?);
     Ok(find(&retained, &model, &job.settings)?.entry(&result, &job.settings))
 }
@@ -497,8 +591,8 @@ impl Backend for CobaltiteBackend {
     }
 
     fn parse(&self, request: &ParseRequest) -> Result<ParseResult, ApiError> {
-        let text = session::read_source(&request.path, &request.settings)?;
-        self.parse_text(&request.path, text, &request.settings)
+        let (text, bad) = session::read_source_checked(&request.path, &request.settings)?;
+        self.parse_read(&request.path, text, bad, &request.settings)
     }
 
     fn query_xpath(&self, parse_id: ParseId, xpath: &str) -> Result<QueryResult, ApiError> {
@@ -514,6 +608,7 @@ impl Backend for CobaltiteBackend {
 
     fn semantics_with(&self, parse_id: ParseId, settings: &ParserSettings, executed: &[ExecutedSql]) -> Result<Semantics, ApiError> {
         let rules = session::rules(settings)?;
+        let storage = cobaltite_project::storage_unknown(settings);
         let executed = executed.to_vec();
         let linked = self.linked.clone();
         self.main.call(move |w| {
@@ -526,7 +621,12 @@ impl Backend for CobaltiteBackend {
                 if linked.files.contains(&retained.file.name) { linked.programs.clone() } else { Arc::default() }
             };
             let parse_sql = |sql: &str| session.parse_sql(sql);
-            semantics::semantics(retained, rules, &Outside { programs: &programs, parse_sql: &parse_sql, executed: &executed })
+            let mut s = semantics::semantics(retained, rules, &Outside { programs: &programs, parse_sql: &parse_sql, executed: &executed })?;
+            if let Some(why) = storage {
+                withhold_storage(why.clone(), &mut s.definitions, &mut s.layouts, &mut s.messages);
+                s.storage_unknown = Some(why);
+            }
+            Ok(s)
         })
     }
 

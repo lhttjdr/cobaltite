@@ -5,6 +5,12 @@ place: source
 template: {}.
 icons: MF | the line of icons of HRLHLHOOXT02
 note: the drawing has no period after END CLASS; the template adds it.
+known: CLASS-ID . CLS1 AS "LIT1" . OBJECT SECTION. CLASS-CONTROL. CLS1 IS CLASS "C1". OBJECT. END OBJECT. END CLASS CLS1 | MF:16,MF:17,MF:18 flagged (sourced) | the grammar has one CLASS-ID paragraph for the native class of HRLHLHOOXT02 and the class of HRLHLHPDFX03, and lrpdfx03 of 2.1 to 4.0 (CLASSIDID2010IMG@3.0-4.0) has AS, FINAL, more than one class after INHERITS and USING; lrooxt01 of 2.1 to 2.3 (HRLHLHOOXT01IMG@2.1-2.3) has none of them
+known: CLASS-ID . CLS1 FINAL . OBJECT SECTION. CLASS-CONTROL. CLS1 IS CLASS "C1". OBJECT. END OBJECT. END CLASS CLS1 | MF:16,MF:17,MF:18 flagged (sourced) | the same
+known: CLASS-ID . CLS1 IS FINAL . OBJECT SECTION. CLASS-CONTROL. CLS1 IS CLASS "C1". OBJECT. END OBJECT. END CLASS CLS1 | MF:16,MF:17,MF:18 flagged (sourced) | the same
+known: CLASS-ID . CLS1 INHERITS CLS1 CLS1 . OBJECT SECTION. CLASS-CONTROL. CLS1 IS CLASS "C1". OBJECT. END OBJECT. END CLASS CLS1 | MF:16,MF:17,MF:18 flagged (sourced) | the same
+known: CLASS-ID . CLS1 USING PAR1 . OBJECT SECTION. CLASS-CONTROL. CLS1 IS CLASS "C1". OBJECT. END OBJECT. END CLASS CLS1 | MF:16,MF:17,MF:18 flagged (sourced) | the same
+known: CLASS-ID . CLS1 USING PAR1 PAR1 . OBJECT SECTION. CLASS-CONTROL. CLS1 IS CLASS "C1". OBJECT. END OBJECT. END CLASS CLS1 | MF:16,MF:17,MF:18 flagged (sourced) | the same
 ---
 [ IDENTIFICATION DIVISION "." ]
 CLASS-ID "." class-name-1 [ AS literal-1 ] [ [ IS ] FINAL ]

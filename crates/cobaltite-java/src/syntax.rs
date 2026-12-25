@@ -1,20 +1,45 @@
 //! Helpers for reading the syntax tree.
 
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use cobaltite_core::data::{Tag, TokenRef};
 use cobaltite_core::trees::Tree;
+use cobaltite_ir::{copies, Copies};
 use cobaltite_semantics::text_of;
 
 use crate::{Error, Position};
 
 pub(crate) type Result<T> = std::result::Result<T, Error>;
 
+/// Where a node is in the source, with the COPY statements which brought it in, as the IR has the
+/// positions of its operations (`source_place` of cobaltite-ir): so a statement of a copybook which
+/// is copied several times into the PROCEDURE DIVISION is found for each copy.
 pub(crate) fn position(node: &Tree) -> Position {
     match node.start_position() {
         None => Position::default(),
-        Some(p) => Position { file: p.resource().cloned(), line: p.linenumber, column: p.position_in_line, copied_at: None },
+        Some(p) => Position { file: p.resource().cloned(), line: p.linenumber, column: p.position_in_line, copied_at: copied_at(node) },
     }
+}
+
+thread_local! {
+    /// Those of the last tree asked about, which is kept so that its address stays its own.
+    static COPIES: RefCell<Option<(Rc<Tree>, Rc<Copies>)>> = const { RefCell::new(None) };
+}
+
+/// The COPY statement which brought in the first token of a node, with the COPY which brought that
+/// in, if it is in a copybook: by `copies` of cobaltite-ir, as the IR finds them.
+fn copied_at(node: &Tree) -> Option<Rc<Position>> {
+    let token = node.start_token()?;
+    let root = node.parent()?.root();
+    let copied = COPIES.with(|c| {
+        let mut c = c.borrow_mut();
+        if !c.as_ref().is_some_and(|(r, _)| Rc::ptr_eq(r, &root)) {
+            *c = Some((root.clone(), Rc::new(copies(&root))));
+        }
+        c.as_ref().expect("is there").1.clone()
+    });
+    copied.token(&token)
 }
 
 pub(crate) fn error<T>(node: &Tree, text: impl Into<String>) -> Result<T> {

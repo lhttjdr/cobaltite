@@ -312,6 +312,8 @@ export interface Semantics {
   flows: ProgramFlow[];
   messages: Message[];
   elapsed_ms: number;
+  /** Why the storage rules are not known at the version of the dialect (T0415): the layouts then have no offsets or lengths. */
+  storage_unknown?: string | null;
 }
 
 export type FileStatus = "ok" | "warning" | "error";
@@ -437,7 +439,8 @@ export interface Config {
     "dialog-system": DialogSystem;
     encoding: string;
     extensions: string[];
-    "tab-length": number;
+    /** Not set: 8, or with the dialect mf that of SOURCETABSTOP (HRCDRHCDIRCE). */
+    "tab-length"?: number;
     "tab-stops": number[];
   };
   copybooks: { expand: boolean; paths: string[]; extensions: string[]; "extra-word-characters": string };

@@ -23,6 +23,7 @@ pub use build::oracle_option;
 mod constant_expressions;
 pub mod calls;
 pub mod chart;
+mod cobsql;
 pub mod cics;
 pub mod dataflow;
 pub mod dli;
@@ -30,10 +31,13 @@ mod embedded;
 pub mod flow;
 mod functions;
 pub mod inherited;
+pub mod invoked;
 pub mod hirdb;
 pub mod ids;
 mod layout;
 mod never;
+pub mod line_endings;
+pub mod open_esql;
 mod options;
 pub mod picture;
 pub mod pro_cobol;
@@ -44,6 +48,7 @@ mod syntax;
 mod texts;
 mod types;
 mod uses;
+mod xml_syntax;
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -51,6 +56,7 @@ use std::sync::Arc;
 
 use cobaltite_core::trees::Tree;
 
+pub use options::names_terminal_format;
 pub use flow::Flow;
 pub use picture::{Category, Picture, PictureSettings};
 pub use cobaltite_rules::directives::Directives;
@@ -85,6 +91,19 @@ pub struct Options {
     /// Whether the file of the source began with a byte order mark, which the reader takes away:
     /// see [`Settings::with_byte_order_mark`]. `None` if that is not known.
     pub byte_order_mark: Option<bool>,
+    /// The codes of the characters of the source and its members which their encoding has more
+    /// than one code for, as the reader found them (`ParseResults::source_bytes`): literals keep the
+    /// code of the source (T0273). Empty for text not read from a file, whose codes are not known.
+    pub source_bytes: Arc<cobaltite_core::sources::SourceBytes>,
+    /// The encoding of the program file, for its text where it was not read from a file (as from an editor):
+    /// [`Options::source_bytes`] has the encoding in which each file which was read was read, and that is taken for
+    /// its text, so that nothing depends on the thread which analyses (GUID-8D8BB85B: a byte order mark of UTF-8
+    /// makes its file UTF-8, as [`cobaltite_core::util::program_encoding`] gives it). Its label, UTF-8 by its name too;
+    /// an empty one is UTF-8, as for [`cobaltite_core::util::check_encoding`]. `None` where it is not given, as
+    /// [`Options::of`] has it: the bytes of such text are then not known, and what needs them is refused (a currency
+    /// string with characters other than ASCII, a hexadecimal currency sign), not taken as UTF-8. Those which analyse
+    /// what they read give it: `cobaltite` check, lint, run and java, and the backend (`Retained::encoding`).
+    pub encoding: Option<String>,
 }
 
 impl Default for Options {
@@ -94,8 +113,10 @@ impl Default for Options {
 }
 
 impl Options {
+    /// The options of a dialect, with nothing taken from the thread which makes them: no encoding is given
+    /// ([`Options::encoding`] is `None`), so that a caller which analyses text it read gives it.
     pub fn of(dialect: Dialect) -> Options {
-        Options { rules: Rules::of(dialect), hirdb: false, pro_cobol: false, open_esql: false, oracle: Default::default(), initialized: false, transactions: Arc::default(), directives: Arc::default(), byte_order_mark: None }
+        Options { rules: Rules::of(dialect), hirdb: false, pro_cobol: false, open_esql: false, oracle: Default::default(), initialized: false, transactions: Arc::default(), directives: Arc::default(), byte_order_mark: None, source_bytes: Arc::default(), encoding: None }
     }
 }
 
@@ -116,6 +137,8 @@ pub struct Model {
     pub open_esql: bool,
     /// The options of the precompiler of Pro*COBOL.
     pub oracle: cobaltite_rules::oracle::OracleOptions,
+    /// See [`Options::source_bytes`].
+    pub source_bytes: Arc<cobaltite_core::sources::SourceBytes>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -152,6 +175,16 @@ pub struct Program {
     /// them, by the node of the name: `$SET ASSIGN` of GnuCOBOL counts for those after it, also
     /// in the same program, measured with cobc 3.2. The programs in it have the same list.
     pub assigned: Rc<Vec<(Rc<Tree>, Arc<Rules>)>>,
+    /// [MF] The statements compiled with SPZERO, by the address of their node (`Rc::as_ptr`), such as `moveStatement`:
+    /// those after a `$SET SPZERO`, before the program or in it, up to a `$SET NOSPZERO` ("$SET: Any", Phase Both,
+    /// HRCDRHCDIR64). The programs in it have the same set.
+    pub spaces_zero: Rc<std::collections::HashSet<usize>>,
+    /// [MF] The statements and data description entries compiled with the other setting of DBSPACE than `settings` has,
+    /// by the address of their node (`Rc::as_ptr`), such as `moveStatement` and `dataDescriptionEntry`: those after a
+    /// `$SET DBSPACE` or `NODBSPACE` in the program, where the page of DBSPACE has "$SET: 任意" (HRCDRHCDIR2J of 2.1 to
+    /// 2.3), up to one which sets it back: a later $SET counts for what is compiled after it (HHBUCHCOMP08 of Enterprise
+    /// Developer 2.3). The programs in it have the same set.
+    pub dbcs_space_turned: Rc<std::collections::HashSet<usize>>,
     /// Options and other directives which are not supported, and why. They are in the program, before
     /// it, or after it if it is the last one.
     pub refused: Vec<(Rc<Tree>, String)>,
@@ -163,6 +196,9 @@ pub struct Program {
     /// Whether the names of intrinsic functions do not need the word FUNCTION.
     pub(crate) all_intrinsic: bool,
     pub pictures: PictureSettings,
+    /// Whether a CURRENCY SIGN clause of this program has been seen: the first one takes the place of the default
+    /// currency symbols, the next ones add theirs (the clause can be repeated).
+    pub(crate) currency_by_clause: bool,
     /// Names from ALPHABET clauses which stand for UTF-32.
     utf32_alphabets: Vec<String>,
     pub items: Vec<DataItem>,
@@ -393,7 +429,7 @@ pub struct File {
     pub name_node: Rc<Tree>,
     /// The SELECT statement.
     pub select: Option<Rc<Tree>>,
-    /// The FD or SD entry.
+    /// The FD, SD or XD entry.
     pub description: Option<Rc<Tree>>,
     pub is_sort_file: bool,
     pub global: bool,
@@ -470,7 +506,7 @@ pub enum Certainty {
     Unsure,
     /// The program can be compiled, but has something which does not do
     /// anything, or may not do what it seems to: a lint, whose ID in [`Issue::id`]
-    /// is one of [`remarks::ALL`] (docs/lint.md).
+    /// is one of [`remarks::ALL`] (docs/using/lint.md).
     Remark,
 }
 
@@ -480,7 +516,7 @@ impl Certainty {
     }
 }
 
-/// The IDs of the rules of the remarks, which the linter can turn off or make errors (docs/lint.md,
+/// The IDs of the rules of the remarks, which the linter can turn off or make errors (docs/using/lint.md,
 /// "The rules of check's remarks"). An ID is never changed nor used again.
 pub mod remarks {
     /// A paragraph, section or statement which no path reaches.
@@ -515,6 +551,10 @@ pub mod remarks {
     pub const ORACLE_IFDEF: &str = "lint.sql.oracle-ifdef";
     /// Host tables and scalars together in VALUES, of which only the first element is used.
     pub const VALUES_FIRST_ELEMENT: &str = "lint.sql.values-first-element";
+    /// A wrong value of the last COBSQLTYPE of PREPROCESS(cobsql), for which COBSQL uses Oracle (CSQL-I-003).
+    pub const COBSQL_TYPE: &str = "lint.sql.cobsql-type";
+    /// A directive of cobol.dir which the compiler of the chosen level does not have, and goes on without.
+    pub const COBOL_DIR_REJECTED: &str = "lint.portability.cobol-dir-rejected";
 
     pub const ALL: &[&str] = &[
         NEVER_EXECUTED,
@@ -533,6 +573,8 @@ pub mod remarks {
         COMMAREA,
         ORACLE_IFDEF,
         VALUES_FIRST_ELEMENT,
+        COBSQL_TYPE,
+        COBOL_DIR_REJECTED,
     ];
 }
 
@@ -765,8 +807,10 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     model.pro_cobol = options.pro_cobol;
     model.open_esql = options.open_esql;
     model.oracle = options.oracle;
-    build::programs(tree, &mut model, &options.rules, &options.directives, options.byte_order_mark);
+    model.source_bytes = options.source_bytes.clone();
+    build::programs(tree, &mut model, &options.rules, &options.directives, options.byte_order_mark, options.encoding.as_deref());
     skipped_clauses(tree, &mut model);
+    cobsql::refuse(&mut model, tree, &options.directives);
     if options.pro_cobol {
         pro_cobol::included_areas(&mut model, &options.oracle);
     }
@@ -775,16 +819,22 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
         constant_expressions::after_layout(p);
     }
     resolve::references(&mut model, options);
+    xml_syntax::check(&mut model, tree);
+    invoked::check(&mut model);
     // Pro*COBOL: WHENEVER holds to the end of the source file, across program units (G 8-15, E-69).
     let whenevers = options.pro_cobol.then(|| pro_cobol::whenevers(tree));
     for p in &mut model.programs {
         flow::analyze(p, whenevers.as_ref());
+    }
+    if let Some(all) = &whenevers {
+        pro_cobol::check_whenever_targets(&mut model, all);
     }
     for id in 0..model.programs.len() {
         model.programs[id].calls = calls::find(&model, id, options);
     }
     if options.pro_cobol {
         pro_cobol::check_declare_sections(&mut model, &options.oracle);
+        pro_cobol::refuse_host_variables_in_copybooks(&mut model);
         pro_cobol::refuse_q_quotes(&mut model);
         pro_cobol::warn_of_mixed_values(&mut model);
     }
@@ -796,7 +846,10 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     for p in &mut model.programs {
         calls::check_literals(p, &p.settings.clone().rules);
         for (node, why) in p.refused.clone() {
-            p.issue(Certainty::Unsure, ids::UNSUPPORTED, &node, why);
+            // The refusal of a point of behaviour no manual settles, whose code its text names (as INVOKED in a call
+            // prototype, UCA017): an error, as `run` refuses the program for it; the rest is not supported, or not told.
+            let certainty = if cobaltite_rules::unspecified::registry().named_in(&why).is_some() { Certainty::Sure } else { Certainty::Unsure };
+            p.issue(certainty, ids::UNSUPPORTED, &node, why);
         }
     }
     model

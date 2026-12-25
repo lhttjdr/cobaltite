@@ -5,7 +5,7 @@
 
 use cobaltite_ir::{Argument, Expression, Passing, Position, Program};
 
-use crate::{start, At, Failure, Frame, Machine, Problem, Result1, World};
+use crate::{start, At, Coverage, Failure, Frame, Machine, Problem, Result1, World};
 
 /// How a call which the runner made ended.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -34,6 +34,18 @@ pub struct Called {
 /// after the main entry point was (HRPGRHPROG03 of Visual COBOL 11.0). Its WORKING-STORAGE stays
 /// as the calls before left it.
 pub fn run_entries<'a>(programs: &'a [Program], world: World<'a>, entries: &[&str]) -> Called {
+    entries_run(programs, world, entries, None)
+}
+
+/// As [`run_entries`], counting coverage in all the calls, added to what `coverage` has, as
+/// [`run_counted`](crate::run_counted) does for a run. The programs have to be lowered with
+/// [`coverage`](cobaltite_ir::Options::coverage).
+pub fn run_entries_counted<'a>(programs: &'a [Program], world: World<'a>, entries: &[&str], coverage: &'a mut Coverage) -> Called {
+    coverage.fit(programs);
+    entries_run(programs, world, entries, Some(coverage))
+}
+
+fn entries_run<'a>(programs: &'a [Program], world: World<'a>, entries: &[&str], coverage: Option<&'a mut Coverage>) -> Called {
     let mut called = Called { came: Vec::new(), failure: None, asserted: Vec::new() };
     let mut m = match start(programs, world) {
         Ok(m) => m,
@@ -42,6 +54,7 @@ pub fn run_entries<'a>(programs: &'a [Program], world: World<'a>, entries: &[&st
             return called;
         }
     };
+    m.coverage = coverage;
     m.unit_test = true;
     let mut result = m.run();
     for name in entries.iter().map(Some).chain([None]) {
@@ -73,7 +86,7 @@ impl Machine<'_> {
     /// The first program, called again at an entry point by what runs the tests.
     fn called_by_runner(&mut self, at: cobaltite_ir::BlockId) -> Result<i32, Failure> {
         let base = self.load(0).map_err(|p| p.at(0, &Position::default()))?;
-        self.current = Frame { program: 0, base, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None, copies: Vec::new(), object: None, local: base, saved: Vec::new(), again: None };
+        self.current = Frame { program: 0, base, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None, copies: Vec::new(), object: None, local: base, saved: Vec::new(), again: None, given_null: Vec::new() };
         (self.given, self.has_stopped) = (None, false);
         self.tell_addresses().map_err(|p| p.at(0, &Position::default()))?;
         self.run_at(at)
@@ -82,6 +95,7 @@ impl Machine<'_> {
     /// CALL of a unit test routine (GUID-D6AC86CD of Visual COBOL 11.0). Gives whether it was one.
     pub(crate) fn call_unit_test(&mut self, name: &str, arguments: &[Argument]) -> Result1<bool> {
         let Some(routine) = cobaltite_runtime::unit_test::routine(name) else { return Ok(false) };
+        self.eib_outside(name, false, arguments)?;
         let fail = |text: String| Err(Problem::Text(text));
         let Some(with_length) = routine.with_length else { return fail(routine.not_run()) };
         if !self.unit_test {

@@ -1,11 +1,13 @@
 id: GUID-CCCCC604-AFD0-41C3-BC47-ECB709723CFA
 page: GUID-A1AEE158-6631-4BB8-BDF5-2D4A8F1BEFCD 反復子, iterator-header
-versions: 3.0-11.0
+versions: 2.3-11.0
+# 2.3: the page GUID-A1AEE158-6631-4BB8-BDF5-2D4A8F1BEFCD of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED23/html) references GUID-CCCCC604-AFD0-41C3-BC47-ECB709723CFA-low.png with the bytes of 3.0 (2026-12-21)
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: CLASS-ID. C1.
 template: {}
 template: END ITERATOR.
 template: END CLASS C1.
+known: ITERATOR-ID MB1 (PAR1 AS BINARY-LONG) . | MF:17 flagged (sourced) | specifying parameters in the method signature came with 2.2 Update 1, level 17 (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 79), though the pictures of 2.2 Update 1 and 2 do not draw it
 ---
 ITERATOR-ID member-name [ method-signature ] [ access-modifier ] [ attribute-clause ] "."

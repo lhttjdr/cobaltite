@@ -26,6 +26,7 @@ mod declaratives;
 mod ebcdic;
 mod environment;
 pub mod externals;
+pub mod line_endings;
 mod files;
 mod functions;
 mod lower;
@@ -34,6 +35,7 @@ mod national;
 mod nested;
 mod objects;
 mod operands;
+mod os_vs;
 mod outside;
 mod pointers;
 mod registers;
@@ -59,7 +61,8 @@ use cobaltite_runtime::text::Search;
 use cobaltite_runtime::{Class, Collation, DateTimeFormat, Decimal, Figurative, Form, Kind};
 
 pub use communication::{Communication, Direction, Ending, PathKind};
-pub use calls::{check_return_codes, check_returning, is_little, is_of_type, not_of_type, passed, system_area, with_giving, Passed};
+pub use calls::{check_main_program, check_parameter_count, check_return_codes, check_returning, is_little, is_of_type, not_of_type, passed, system_area, with_giving, Passed};
+pub use syntax::{copies, Copies};
 pub use data::Datum;
 pub use lower::{join, lower, lower_debugging, Options};
 pub use cobaltite_rules::{ByValue, Objects, Pointers, ProgramNames, Screens, Surroundings};
@@ -117,16 +120,41 @@ pub struct Program {
     /// SWITCH-TYPE"1" of Micro Focus: the switches it sets and tests are its own, see
     /// [`Settings::own_switches`](cobaltite_rules::options::Settings::own_switches).
     pub own_switches: bool,
+    /// SWITCH-TYPE"2" of Micro Focus: the switches of the run unit are shared, and a switch which a program that has
+    /// ended since set is refused where a program called after that reads it (HRCDRHCDIR6V), see
+    /// [`Settings::iso_switches`](cobaltite_rules::options::Settings::iso_switches).
+    pub iso_switches: bool,
+    /// COMP of Micro Focus without a value: a store of a number which does not fit a binary item (USAGE COMP, COMP-4,
+    /// BINARY) is refused when it happens, MOVE as well as arithmetic, with ON SIZE ERROR or without (HRCDRHCDIR1Z), see
+    /// [`Settings::comp_overflow_undefined`](cobaltite_rules::options::Settings::comp_overflow_undefined).
+    pub comp_overflow_undefined: bool,
     /// A LINE SEQUENTIAL file can be opened I-O: GnuCOBOL, and Micro Focus without NOREWRITE-LS (HRCDRHCDIR5Q).
     pub rewrites_lines: bool,
     /// COMMAND-LINE-LINKAGE of Micro Focus (GUID-5C6BEF2F, HRRTRHRTCF05): as the first program of the run it gets
     /// the command line as its one parameter, the length in two bytes and then the text, as `parm` of a
     /// description of the input. Called by another program it is as without.
     pub command_line_linkage: bool,
+    /// PARAMCOUNTCHECK of Micro Focus, the default (HRCDRHCDIR51): without it a CALL with fewer arguments than the
+    /// parameters of its USING is refused when it happens, and so is a run which starts with it when parameters of
+    /// its USING get no storage (see [`check_main_program`]).
+    pub checks_parameter_count: bool,
     /// A program, or what object-oriented COBOL has.
     pub unit: Unit,
     /// The names of what it is called with.
     pub parameters: Vec<String>,
+    /// The items of these, in the items of the semantic model's program: a CALL which passes one of them whole, BY
+    /// REFERENCE, while it is omitted, passes it on as omitted (HRLHLHPDF60L, general rule 1c; for GnuCOBOL the point
+    /// UCA001). Empty by the rules of dialects other than Micro Focus and GnuCOBOL, which do not execute the
+    /// omitted-argument condition: there such a CALL fails, as before.
+    pub parameter_items: Vec<cobaltite_semantics::ItemId>,
+    /// [MF] The copies BY CONTENT and BY VALUE which a CALL makes of a whole formal parameter: where each copy is, and
+    /// the number of the parameter. While the parameter is omitted, the copy is not made, and the program which is
+    /// called finds its parameter omitted: general rule 1c of HRLHLHPDF60L names no way of passing. Empty by the rules
+    /// of other dialects (cobc 3.2 stops with a signal on such a copy, measured 2026-12-25).
+    pub parameter_copies: Vec<(usize, usize)>,
+    /// [GC] By the rules of GnuCOBOL: a parameter passed on while omitted, and a null address as an argument, are the
+    /// points UCA001 and UCA002, as no document of GnuCOBOL tells them.
+    pub gnucobol_omitted: bool,
     /// For each of these, if it is BY VALUE: what it is described as.
     pub by_value: Vec<Option<Place>>,
     /// With [`ByValue::GivingByReference`]: the last of `parameters` is the item of GIVING of the
@@ -144,6 +172,12 @@ pub struct Program {
     /// Its data and literals are EBCDIC (`CHARSET"EBCDIC"` of Micro Focus); see
     /// [`cobaltite_runtime::charset`]. All programs of a run unit have the same.
     pub ebcdic: bool,
+    /// The encoding in which the source was read (`--encoding`, or `encoding` of a project), as it
+    /// was given, such as `Shift_JIS`; `None` for UTF-8. Literals have the bytes of their
+    /// characters in it, so the names which they give, of programs, entry points, EXTERNAL data
+    /// and methods, are those bytes read in it: see [`Program::name_of_bytes`]. With
+    /// [`Program::ebcdic`] the literals are EBCDIC, and names are ASCII.
+    pub source_encoding: Option<String>,
     /// Data which all programs with the same names for it share. Those of the
     /// program which contains it are first, in the same order.
     pub externals: Vec<External>,
@@ -154,6 +188,12 @@ pub struct Program {
     pub communications: Vec<Communication>,
     /// For CICS, if the program has to go through its translator.
     pub cics: Option<CicsArea>,
+    /// For each of `parameters`: the bytes from its start which the program reads through it, `(start, end)`; None
+    /// where that cannot be told. If a caller passes the EIB or a field of it there, `CALL ... USING DFHEIBLK` or
+    /// `USING EIBTRNID`, the fields of the EIB which these bytes cover, all of them for None, have to be told by the
+    /// description of the input, as for the names of the EIB. Subscripts and reference modification stay within
+    /// their item, as they are always checked. See `Lowerer::eib_parameters`.
+    pub eib_parameters: Vec<Option<Vec<(u64, u64)>>>,
     /// Those of SQL, also of the other programs in the source.
     pub cursors: Vec<Cursor>,
     /// Where SQL statements tell how they ended.
@@ -220,11 +260,32 @@ pub struct Program {
     /// The places of its reports, which no item has.
     pub report_storage: ReportStorage,
     pub rules: Rules,
+    /// The policy of the user for behaviour no manual settles, for the file of the program
+    /// (docs/unspecified-behaviour.md): what the places which are reached while it runs ask
+    /// [`cobaltite_rules::unspecified::Registry::decide`] with, as the class library does.
+    pub unspecified: cobaltite_rules::unspecified::Policy,
     /// Whether the platform of its rules is Windows, or UNIX; `None` if it is not known.
     pub windows: Option<bool>,
+    /// [MF] Compiled with NATIVE-FLOATING-POINT: its COMP-1 and COMP-2 are IEEE whatever MAINFRAME_FLOATING_POINT and
+    /// the tuner mainframe_floating_point say (HRCDRHCDIRBD, HCOMCMFLTPS002). A run of programs which all have it is
+    /// not refused for those (`configuration::start` of cobaltite-runtime).
+    pub native_floating_point: bool,
     /// For Pro*COBOL: the options of its precompiler, which tell what the SQLLIB routines do
     /// (Pro*COBOL Programmer's Guide 10.2, chapter 14).
     pub oracle: Option<cobaltite_rules::oracle::OracleOptions>,
+    /// The storage which can have undefined bytes, see [`undefined::watched`].
+    pub watched: Vec<(Area, Range<usize>)>,
+    /// Whether MOVE carries the marks of undefined bytes, see [`undefined::carries_marks`].
+    pub carries_undefined: bool,
+    /// The records of its own storage which other programs use too: GLOBAL ones, and EXTERNAL ones
+    /// if they are there. A MOVE does not carry marks into them, see [`undefined::carries`].
+    pub global_storage: Vec<Range<usize>>,
+    /// Whether a statement of it takes or sets the address of a LINKAGE item, see
+    /// [`undefined::refused_call`].
+    pub addresses_linkage: bool,
+    /// The points of behaviour no manual settles which the policy accepted when the program was lowered,
+    /// each with its warning (docs/unspecified-behaviour.md): those of run-time rules without a value.
+    pub unspecified_notices: Vec<cobaltite_rules::unspecified::Notice>,
 }
 
 /// [MF] An entry point which an ENTRY statement sets, another way into the program which is called
@@ -240,6 +301,27 @@ pub struct Entry {
 }
 
 impl Program {
+    /// The characters of a name in these bytes, read in [`Program::source_encoding`]: the name of a
+    /// program which CALL or CANCEL gives at run time, of a file, of a method. A literal has the
+    /// bytes of its characters in that encoding, and so has an item to which one was moved; bytes of
+    /// EBCDIC data are made ASCII before this. Bytes which are no character of the encoding are an
+    /// error, "bytes X'81FD' at offset 2 are no character of Shift_JIS", never U+FFFD, as a name
+    /// with U+FFFD would find another program or file, or none.
+    pub fn name_of_bytes(&self, bytes: &[u8]) -> std::result::Result<String, String> {
+        cobaltite_core::util::decode_strict_with(bytes, self.source_encoding.as_deref())
+    }
+
+    /// [MF] Whether it has STICKY-LINKAGE"2", with which a parameter which a call does not pass keeps the link of the
+    /// call before (HRCDRHCDIR6S).
+    pub fn keeps_all_links(&self) -> bool {
+        self.based.iter().any(|b| b.kept)
+    }
+
+    /// Whether a CALL of it passes a copy, BY CONTENT or of a literal, which is gone after the call.
+    pub fn passes_copies(&self) -> bool {
+        self.blocks.iter().any(|b| matches!(&b.end, End::Call { arguments, .. } if arguments.iter().any(|a| a.is_copy)))
+    }
+
     /// Whether what is at this address of its memory is one of [`Program::local`]: each call
     /// has it of its own, also one before the program came back.
     pub fn is_local(&self, address: usize) -> bool {
@@ -306,6 +388,9 @@ pub struct File {
     pub has_control_byte: bool,
     /// RM-FILE-ERRORS of Micro Focus: see `stops_despite_status` in cobaltite-runtime.
     pub rm_file_errors: u8,
+    /// Whether the platform of the rules is Windows, or UNIX; `None` if they do not tell it. LINE SEQUENTIAL files of
+    /// Micro Focus end their lines by it (BKFHFHORGSS005), see `FileRules::windows` in cobaltite-runtime.
+    pub windows: Option<bool>,
     /// How environment variables map the name it is assigned to, by the rule run.files.variable-contents; see
     /// `assigned_path` in cobaltite-runtime.
     pub mapping: cobaltite_runtime::files::Mapping,
@@ -349,6 +434,19 @@ pub struct Keyed {
     pub keys: Vec<Key>,
     /// RELATIVE KEY
     pub number: Option<Place>,
+    /// KEYCHECK of Micro Focus, the default: keys of an indexed file which do not match those of the file give 39 at
+    /// OPEN. With NOKEYCHECK such an OPEN is refused when it happens (HRCDRHCDIR3Z), see
+    /// [`Settings::checks_keys`](cobaltite_rules::options::Settings::checks_keys).
+    pub checks_keys: bool,
+    /// [MF] IDXFORMAT, if it is given, for an indexed file (HRCDRHCDIR3N); see
+    /// [`Settings::index_format`](cobaltite_rules::options::Settings::index_format). With "0" or "8" the format of the
+    /// file handler configuration file does not count for it (HRFLRHEXFH15); with another value an OPEN of it is
+    /// refused where it is (`Lowerer::open` and SORT and MERGE with USING and GIVING).
+    pub index_format: Option<u8>,
+    /// Some statement opens it: OPEN, or SORT or MERGE with USING or GIVING. The run is refused when it starts if
+    /// the file handler configuration file has a format of indexed files which is not done here (HRFLRHEXFH15;
+    /// `cobaltite_runtime::handler`).
+    pub is_opened: bool,
 }
 
 /// How READ finds a record: by one of [`Keyed::keys`] for a key.
@@ -356,6 +454,9 @@ pub use cobaltite_runtime::connection::Reading;
 
 /// A key of SORT: a part of the record, or of an occurrence.
 pub use cobaltite_runtime::sorting::SortKey;
+
+/// [MF] What Java and compiled code say when they refuse a program with [`Block::spaces_zero`].
+pub const SPACES_ZERO: &str = "SPZERO of Micro Focus, by which statements take spaces in numeric items of USAGE DISPLAY as zeros (HRCDRHCDIR64), which only the interpreter does";
 
 /// Operations which are executed one after the other.
 #[derive(Debug)]
@@ -367,6 +468,9 @@ pub struct Block {
     /// The number of the section it is in, if that is an independent segment and
     /// has to be renewed, see [`Rules::renews_segments`].
     pub segment: Option<u8>,
+    /// [MF] Its statements were compiled with SPZERO: a space in a numeric item of USAGE DISPLAY whose value they use is
+    /// the digit 0 (HRCDRHCDIR64), see `cobaltite_runtime::set_spaces_zero`. Blocks are split where it changes.
+    pub spaces_zero: bool,
 }
 
 #[derive(Debug)]
@@ -388,9 +492,13 @@ pub enum Operation {
         /// It is one of several of the same statement, and fails if one of those
         /// before it has, see [`Condition::Failed`].
         continues: bool,
+        /// [MF] Without `checked`: which targets end the program instead of being set when there is a size
+        /// error, as their value would be undefined. [`Unchecked::CUT`] for the other dialects, and for
+        /// what is not an arithmetic statement.
+        unchecked: Unchecked,
     },
     /// DIVIDE with REMAINDER.
-    Divide { dividend: Expression, divisor: Expression, quotient: Store, remainder: Place, checked: bool },
+    Divide { dividend: Expression, divisor: Expression, quotient: Store, remainder: Place, checked: bool, unchecked: Unchecked },
     /// Goes to the standard input for a line, or gets the date or time.
     Accept { to: Place, from: Input },
     Display { items: Vec<Operand>, newline: bool, to_errors: bool },
@@ -550,6 +658,7 @@ pub struct Store {
 }
 
 pub use cobaltite_runtime::connection::Closing;
+pub use cobaltite_runtime::statements::Unchecked;
 
 /// Where control goes at the end of a block.
 #[derive(Clone, Debug)]
@@ -622,6 +731,9 @@ pub struct Argument {
     pub end: Option<usize>,
     /// It was made for the call.
     pub is_copy: bool,
+    /// [GC] It is NULL, which is passed as a null address, as OMITTED is (calls.null-arguments = "null-address"):
+    /// whether the parameter is then omitted is the point UCA002.
+    pub null: bool,
 }
 
 /// How a program gets an argument.
@@ -984,6 +1096,8 @@ pub enum Condition {
     Numbers(Expression, Relation, Expression),
     /// Compares characters.
     Texts(Operand, Relation, Operand),
+    /// [MF] Compares characters with DBSPACE"MIXED", by `compare_mixed` of cobaltite-runtime (HRCDRHCDIR2J).
+    MixedTexts(Operand, Relation, Operand, cobaltite_runtime::Mixed),
     Addresses(Address, Relation, Address),
     /// Whether an object reference refers to the same object as another one, or with `None`
     /// to none.
@@ -1010,6 +1124,14 @@ pub enum Condition {
     /// The LIKE condition of RM/COBOL: whether the subject matches the pattern, a regular
     /// expression (see [`cobaltite_runtime::pattern`]). Both are alphanumeric items or literals.
     Like(Operand, Operand, cobaltite_runtime::pattern::Like),
+    /// The omitted-argument condition (HRLHLHPDF60L; ISO/IEC FCD 1989:2001 8.8.4.1.7): whether the formal parameter with
+    /// this number in [`Program::parameters`] got no argument from the CALL which activated the program: OMITTED, a
+    /// trailing argument left out, or a parameter which was itself omitted, passed on BY REFERENCE.
+    Omitted(usize),
+    /// [MF] The instance-of condition (HRLHLHPDF60M): whether the object which `object` refers to is one of `class`,
+    /// by the file which CLASS-CONTROL gives it, in lower case; `None` for NIL. FACTORY tests the class object, ONLY
+    /// leaves out the subclasses.
+    InstanceOf { object: Option<Place>, class: String, factory: bool, only: bool },
     /// Coverage (C2, MC/DC): a simple condition of a decision, which tells what it gave. `decision` is
     /// an index into [`Program::decisions`], `index` into its conditions; both are set when the decision
     /// is made, and are `usize::MAX` before. Only with [`Options::coverage`](crate::Options::coverage).
@@ -1085,7 +1207,7 @@ pub enum Probe {
     /// The start of the section or paragraph with this index into [`Program::procedures`].
     Procedure(usize),
     /// An edge of a branch (C1): of the statement with this index, which case it is, as the CFG
-    /// export names it (docs/graph-export.md, "Control flow"): `true`, `false`, `when:<n>`,
+    /// export names it (docs/ai/graph-export/README.md, "Control flow"): `true`, `false`, `when:<n>`,
     /// `when:other`, `at-end`, `not-at-end`, `invalid-key`, `size-error`, `exception`, `loop`,
     /// `loop-exit`, `go-to:<n>`, `go-to:other` and others, and where the phrase or WHEN is.
     Branch { statement: usize, case: String, position: Position },
@@ -1121,5 +1243,37 @@ pub struct Error {
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(f, "{}:{}: {}", self.position.line, self.position.column, self.text)
+    }
+}
+
+impl Error {
+    /// A point of behaviour no manual settles which the policy refuses (docs/unspecified-behaviour.md):
+    /// the text of the place, `place`, with what the registry adds, which names the point.
+    pub fn refused(position: Position, place: &str, refusal: &cobaltite_rules::unspecified::Refusal) -> Error {
+        Error { position, text: refusal.with(place) }
+    }
+
+    /// The code of the point of behaviour no manual settles which this refuses, if it is such a refusal
+    /// ([`Error::refused`]): `run --json` gives it the kind `unspecified` and the code as its ID.
+    pub fn code(&self) -> Option<&'static str> {
+        cobaltite_rules::unspecified::registry().named_in(&self.text).map(|p| p.code.as_str())
+    }
+}
+
+#[cfg(test)]
+mod error_tests {
+    use super::*;
+    use cobaltite_rules::unspecified::{registry, Decision, Policy};
+
+    /// UDI006 (HRCDRHCDIR2J of Visual COBOL): a refusal of the resolver keeps its code on the error of
+    /// the IR; an error of anything else has none.
+    #[test]
+    fn refused_point_keeps_its_code_hrcdrhcdir2j() {
+        let code = "UDI006";
+        let Decision::Refuse(r) = registry().decide(code, &Policy::default()) else { panic!("refused") };
+        let e = Error::refused(Position::default(), "DBSPACE\"MIXED\" with CHARSET\"EBCDIC\"", &r);
+        assert_eq!(e.code(), Some(code));
+        assert!(e.text.starts_with("DBSPACE\"MIXED\" with CHARSET\"EBCDIC\" (UDI006 "), "{}", e.text);
+        assert_eq!(Error { position: Position::default(), text: "there is no rule for run.arithmetic".into() }.code(), None);
     }
 }

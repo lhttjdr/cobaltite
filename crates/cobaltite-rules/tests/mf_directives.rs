@@ -3,7 +3,7 @@
 //! a value which its page names and every value which a list of its parameters names. Each line is a
 //! directive and the ID of its page: whether it is refused whole (all but its NO form), partly (some values or its NO form),
 //! or accepted, with the forms which are refused and those which are accepted. Every refused form has a reason;
-//! what the reasons are is in the tests of `options.rs` and in compatibility.md ("Options in the source").
+//! what the reasons are is in the tests of `options.rs` and in docs/dialects/compatibility/options.md ("Options in the source").
 
 use cobaltite_rules::options::{Line, Place, Settings};
 use cobaltite_rules::{Dialect, Rules};
@@ -29,7 +29,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR17", "ANIM", Accepted, &[], &["ANIM", "NOANIM"]),
     ("HRCDRHCDIR18", "ANS85", Partly, &["NOANS85", r#"ANS85"SYNTAX""#], &["ANS85"]),
     ("HRCDRHCDIR19", "APOST", Accepted, &[], &["APOST"]),
-    ("HRCDRHCDIR1A", "ARITHMETIC", Partly, &[r#"ARITHMETIC"OSVS""#], &[r#"ARITHMETIC"MF""#, r#"ARITHMETIC"ENTCOBOL""#, r#"ARITHMETIC"OS390""#, r#"ARITHMETIC"VSC2""#]),
+    ("HRCDRHCDIR1A", "ARITHMETIC", Accepted, &[], &[r#"ARITHMETIC"MF""#, r#"ARITHMETIC"OSVS""#, r#"ARITHMETIC"ENTCOBOL""#, r#"ARITHMETIC"OS390""#, r#"ARITHMETIC"VSC2""#]),
     ("HRCDRHCDIR1D", "ASSIGN", Accepted, &[], &[r#"ASSIGN"DYNAMIC""#, r#"ASSIGN"EXTERNAL""#]),
     ("HRCDRHCDIR1E", "ASSIGN-PRINTER", Whole, &["ASSIGN-PRINTER"], &["NOASSIGN-PRINTER"]),
     ("HRCDRHCDIR1F", "AUTOLOCK", Accepted, &[], &["AUTOLOCK", "NOAUTOLOCK"]),
@@ -46,12 +46,12 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR1R", "CASE", Accepted, &[], &["CASE", "NOCASE"]),
     ("HRCDRHCDIR1S", "CHANGE-MESSAGE", Accepted, &[], &["CHANGE-MESSAGE", r#"CHANGE-MESSAGE"1 W""#, r#"CHANGE-MESSAGE"S""#, r#"CHANGE-MESSAGE"E""#, r#"CHANGE-MESSAGE"W""#, r#"CHANGE-MESSAGE"I""#, r#"CHANGE-MESSAGE"N""#, r#"CHANGE-MESSAGE"R""#]),
     ("HRCDRHCDIR1T", "CHARSET", Accepted, &[], &[r#"CHARSET"ASCII""#]),
-    ("HRCDRHCDIR1U", "CHECKDIV", Partly, &["NOCHECKDIV", r#"CHECKDIV"ILZERO""#], &["CHECKDIV", r#"CHECKDIV"ANSI""#, r#"CHECKDIV"ACOS""#]),
+    ("HRCDRHCDIR1U", "CHECKDIV", Partly, &[r#"CHECKDIV"ILZERO""#], &["CHECKDIV", "NOCHECKDIV", r#"CHECKDIV"ANSI""#, r#"CHECKDIV"ACOS""#]),
     ("HRCDRHCDIR1V", "CHECKNUM", Accepted, &[], &["CHECKNUM", "NOCHECKNUM"]),
     ("HRCDRHCDIR1W", "COBFSTATCONV", Whole, &["COBFSTATCONV"], &["NOCOBFSTATCONV"]),
     ("HRCDRHCDIR1X", "COBIDY", Accepted, &[], &["COBIDY", "NOCOBIDY", r#"COBIDY"IDY""#]),
     ("HRCDRHCDIR1Y", "COBOLDIR", Accepted, &[], &["COBOLDIR", "NOCOBOLDIR"]),
-    ("HRCDRHCDIR1Z", "COMP", Partly, &["COMP", r#"COMP"DISPLAY""#, r#"COMP"PACKED""#, r#"COMP"UNPACKED""#], &["NOCOMP", r#"COMP"BINARY""#]),
+    ("HRCDRHCDIR1Z", "COMP", Partly, &[r#"COMP"UNPACKED""#], &["COMP", "NOCOMP", r#"COMP"BINARY""#, r#"COMP"DISPLAY""#, r#"COMP"PACKED""#]),
     ("HRCDRHCDIR20", "COMP-5", Accepted, &[], &[r#"COMP-5"2""#, r#"COMP-5"1""#]),
     ("HRCDRHCDIR21", "COMP-6", Accepted, &[], &[r#"COMP-6"2""#, r#"COMP-6"1""#, r#"COMP-6"3""#]),
     ("HRCDRHCDIR23", "CONFIRM", Accepted, &[], &["CONFIRM", "NOCONFIRM"]),
@@ -61,7 +61,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR28", "COPYLBR", Accepted, &[], &["COPYLBR", "NOCOPYLBR"]),
     ("HRCDRHCDIR29", "COPYLIST", Accepted, &[], &["COPYLIST", "NOCOPYLIST"]),
     ("HRCDRHCDIR2A", "CSI", Partly, &["NOCSI"], &["CSI"]),
-    ("HRCDRHCDIR2B", "CURRENCY-SIGN", Accepted, &[], &[r#"CURRENCY-SIGN"36""#, r#"CURRENCY-SIGN"37""#]),
+    ("HRCDRHCDIR2B", "CURRENCY-SIGN", Accepted, &[], &[r#"CURRENCY-SIGN"36""#, r#"CURRENCY-SIGN"37""#, r#"CURRENCY-SIGN"92""#]),
     ("HRCDRHCDIR2C", "CURRENT-DATE", Partly, &["CURRENT-DATE", r#"CURRENT-DATE"DDMMYY""#], &[r#"CURRENT-DATE"MMDDYY""#]),
     ("HRCDRHCDIR2D", "DATA-CONTEXT", Whole, &["DATA-CONTEXT"], &["NODATA-CONTEXT"]),
     ("HRCDRHCDIR2E", "DATACOMPRESS", Partly, &[r#"DATACOMPRESS"1""#, r#"DATACOMPRESS"3""#], &[r#"DATACOMPRESS"0""#]),
@@ -69,14 +69,14 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR2G", "DATE", Accepted, &[], &["DATE", "NODATE", r#"DATE"TODAY""#]),
     ("HRCDRHCDIR2H", "DBCHECK", Accepted, &[], &["DBCHECK", "NODBCHECK"]),
     ("HRCDRHCDIR2I", "DBCS", Partly, &["DBCS"], &["NODBCS", r#"DBCS"3""#, r#"DBCS"2""#, r#"DBCS"1""#]),
-    ("HRCDRHCDIR2J", "DBSPACE", Partly, &[r#"DBSPACE"MIXED""#], &["DBSPACE", "NODBSPACE"]),
+    ("HRCDRHCDIR2J", "DBSPACE", Accepted, &[], &["DBSPACE", "NODBSPACE", r#"DBSPACE"MIXED""#]),
     ("HRCDRHCDIR2K", "DE-EDIT", Partly, &["DE-EDIT", r#"DE-EDIT"3""#, r#"DE-EDIT"1""#], &[r#"DE-EDIT"2""#]),
     ("HRCDRHCDIR2L", "DEFAULTBYTE", Accepted, &[], &[r#"DEFAULTBYTE"32""#, r#"DEFAULTBYTE"33""#]),
     ("HRCDRHCDIR2M", "DEFAULTCALLS", Whole, &["DEFAULTCALLS", r#"DEFAULTCALLS"1""#, r#"DEFAULTCALLS"2""#], &["NODEFAULTCALLS"]),
     ("HRCDRHCDIR2N", "DETECT-LOCK", Accepted, &[], &["DETECT-LOCK", "NODETECT-LOCK"]),
     ("HRCDRHCDIR2O", "DG", Whole, &["DG"], &["NODG"]),
     ("HRCDRHCDIR2P", "DIALECT", Accepted, &[], &[r#"DIALECT"MF""#]),
-    ("HRCDRHCDIR2S", "DIRECTIVES-IN-COMMENTS", Whole, &["DIRECTIVES-IN-COMMENTS"], &["NODIRECTIVES-IN-COMMENTS"]),
+    ("HRCDRHCDIR2S", "DIRECTIVES-IN-COMMENTS", Accepted, &[], &["DIRECTIVES-IN-COMMENTS", "NODIRECTIVES-IN-COMMENTS"]),
     ("HRCDRHCDIR2U", "ECHO", Accepted, &[], &["ECHO", "NOECHO"]),
     ("HRCDRHCDIR2V", "ECHOALL", Accepted, &[], &["ECHOALL", "NOECHOALL"]),
     ("HRCDRHCDIR2Y", "ERRLIST", Accepted, &[], &["ERRLIST", "NOERRLIST", r#"ERRLIST"EMBED""#, r#"ERRLIST"TERSE""#, r#"ERRLIST"END""#, r#"ERRLIST"VERBOSE""#]),
@@ -101,7 +101,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR3J", "HIDE-MESSAGE", Accepted, &[], &["HIDE-MESSAGE", r#"HIDE-MESSAGE"1""#]),
     ("HRCDRHCDIR3L", "IBM-MS", Accepted, &[], &["IBM-MS", "NOIBM-MS"]),
     ("HRCDRHCDIR3M", "IBMCOMP", Accepted, &[], &["IBMCOMP", "NOIBMCOMP"]),
-    ("HRCDRHCDIR3N", "IDXFORMAT", Partly, &["IDXFORMAT", r#"IDXFORMAT"1""#, r#"IDXFORMAT"3""#, r#"IDXFORMAT"4""#, r#"IDXFORMAT"5""#, r#"IDXFORMAT"6""#, r#"IDXFORMAT"8""#, r#"IDXFORMAT"9""#, r#"IDXFORMAT"10""#, r#"IDXFORMAT"11""#, r#"IDXFORMAT"12""#, r#"IDXFORMAT"13""#, r#"IDXFORMAT"14""#, r#"IDXFORMAT"15""#, r#"IDXFORMAT"16""#, r#"IDXFORMAT"17""#, r#"IDXFORMAT"18""#, r#"IDXFORMAT"19""#, r#"IDXFORMAT"20""#, r#"IDXFORMAT"21""#], &[r#"IDXFORMAT"0""#]),
+    ("HRCDRHCDIR3N", "IDXFORMAT", Partly, &["IDXFORMAT"], &[r#"IDXFORMAT"0""#, r#"IDXFORMAT"1""#, r#"IDXFORMAT"3""#, r#"IDXFORMAT"4""#, r#"IDXFORMAT"5""#, r#"IDXFORMAT"6""#, r#"IDXFORMAT"8""#, r#"IDXFORMAT"9""#, r#"IDXFORMAT"10""#, r#"IDXFORMAT"11""#, r#"IDXFORMAT"12""#, r#"IDXFORMAT"13""#, r#"IDXFORMAT"14""#, r#"IDXFORMAT"15""#, r#"IDXFORMAT"16""#, r#"IDXFORMAT"17""#, r#"IDXFORMAT"18""#, r#"IDXFORMAT"19""#, r#"IDXFORMAT"20""#, r#"IDXFORMAT"21""#]),
     ("HRCDRHCDIR3O", "INDD", Whole, &["INDD", r#"INDD"SYSIN 80 R""#, r#"INDD"SYSIN""#], &["NOINDD"]),
     ("HRCDRHCDIR3P", "INFORETURN", Accepted, &[], &["INFORETURN", r#"INFORETURN"0""#, r#"INFORETURN"1""#]),
     ("HRCDRHCDIR3Q", "INITCALL", Whole, &["INITCALL", r#"INITCALL"MOD1""#, r#"INITCALL"H""#, r#"INITCALL"L""#], &[]),
@@ -112,14 +112,14 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR3V", "ISO2002", Whole, &["ISO2002", r#"ISO2002"1""#, r#"ISO2002"2""#], &["NOISO2002"]),
     ("HRCDRHCDIR3W", "IXNLSKEY", Whole, &["IXNLSKEY"], &["NOIXNLSKEY"]),
     ("HRCDRHCDIR3X", "IXNUMKEY", Whole, &["IXNUMKEY"], &["NOIXNUMKEY"]),
-    ("HRCDRHCDIR3Z", "KEYCHECK", Partly, &["NOKEYCHECK"], &["KEYCHECK"]),
+    ("HRCDRHCDIR3Z", "KEYCHECK", Accepted, &[], &["KEYCHECK", "NOKEYCHECK"]),
     ("HRCDRHCDIR40", "KEYCOMPRESS", Partly, &[r#"KEYCOMPRESS"1""#, r#"KEYCOMPRESS"2""#, r#"KEYCOMPRESS"4""#], &[r#"KEYCOMPRESS"0""#]),
     ("HRCDRHCDIR41", "LINE-COUNT", Accepted, &[], &["LINE-COUNT", "NOLINE-COUNT", r#"LINE-COUNT"1""#, r#"LINE-COUNT"60""#, r#"LINE-COUNT"2""#]),
     ("HRCDRHCDIR42", "LINKCHECK", Accepted, &[], &["LINKCHECK", "NOLINKCHECK"]),
     ("HRCDRHCDIR43", "LIST", Accepted, &[], &["LIST", "NOLIST"]),
     ("HRCDRHCDIR44", "LISTPATH", Accepted, &[], &["LISTPATH", "NOLISTPATH", r#"LISTPATH"LST""#]),
     ("HRCDRHCDIR46", "LITLINK", Accepted, &[], &["LITLINK", "NOLITLINK", r#"LITLINK"1""#, r#"LITLINK"2""#]),
-    ("HRCDRHCDIR47", "LITVAL-SIZE", Partly, &["LITVAL-SIZE", r#"LITVAL-SIZE"8""#], &[r#"LITVAL-SIZE"4""#]),
+    ("HRCDRHCDIR47", "LITVAL-SIZE", Partly, &[r#"LITVAL-SIZE"8""#, r#"LITVAL-SIZE"5""#], &[r#"LITVAL-SIZE"4""#, r#"LITVAL-SIZE"1""#, r#"LITVAL-SIZE"2""#, r#"LITVAL-SIZE"3""#]),
     ("HRCDRHCDIR48", "LNKALIGN", Whole, &["LNKALIGN"], &["NOLNKALIGN"]),
     ("HRCDRHCDIR49", "LOCALCOUNT", Accepted, &[], &["LOCALCOUNT", r#"LOCALCOUNT"0""#, r#"LOCALCOUNT"1""#]),
     ("HRCDRHCDIR4A", "LOCKTYPE", Partly, &["LOCKTYPE", r#"LOCKTYPE"1""#], &[r#"LOCKTYPE"0""#]),
@@ -130,7 +130,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR4G", "MOVE-LEN-CHECK", Accepted, &[], &["MOVE-LEN-CHECK", "NOMOVE-LEN-CHECK", r#"MOVE-LEN-CHECK"ALL""#, r#"MOVE-LEN-CHECK"TRUNC""#]),
     ("HRCDRHCDIR4H", "MS", Accepted, &[], &["MS", "NOMS", r#"MS"2""#, r#"MS"3""#, r#"MS"1""#]),
     ("HRCDRHCDIR4I", "NATIVE", Accepted, &[], &[r#"NATIVE"ASCII""#]),
-    ("HRCDRHCDIR4J", "NCHAR", Whole, &["NCHAR", r#"NCHAR"1""#, r#"NCHAR"2""#], &["NONCHAR"]),
+    ("HRCDRHCDIR4J", "NCHAR", Partly, &[r#"NCHAR"1""#], &["NCHAR", r#"NCHAR"2""#, "NONCHAR"]),
     ("HRCDRHCDIR4L", "NLS", Whole, &["NLS"], &["NONLS"]),
     ("HRCDRHCDIR4M", "OBJ", Accepted, &[], &["OBJ", r#"OBJ" source-name. obj""#]),
     ("HRCDRHCDIR4N", "ODOSLIDE", Accepted, &[], &["ODOSLIDE", "NOODOSLIDE"]),
@@ -145,7 +145,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR4Y", "OSVS", Accepted, &[], &["OSVS", "NOOSVS"]),
     ("HRCDRHCDIR4Z", "OUTDD", Whole, &["OUTDD", r#"OUTDD"SYSOUT 121 R""#, r#"OUTDD"SYSOUT""#], &["NOOUTDD"]),
     ("HRCDRHCDIR50", "OVERRIDE", Accepted, &[], &[r#"OVERRIDE"STOP" = "HALT""#]),
-    ("HRCDRHCDIR51", "PARAMCOUNTCHECK", Partly, &["NOPARAMCOUNTCHECK"], &["PARAMCOUNTCHECK"]),
+    ("HRCDRHCDIR51", "PARAMCOUNTCHECK", Accepted, &[], &["PARAMCOUNTCHECK", "NOPARAMCOUNTCHECK"]),
     ("HRCDRHCDIR52", "PC1", Accepted, &[], &["PC1", "NOPC1"]),
     ("HRCDRHCDIR53", "PERFORM-TYPE", Partly, &[r#"PERFORM-TYPE"MVS""#], &[r#"PERFORM-TYPE"MF""#, r#"PERFORM-TYPE"RM""#]),
     ("HRCDRHCDIR54", "PERFORMOPT", Accepted, &[], &["PERFORMOPT"]),
@@ -171,8 +171,8 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR5P", "RETRYLOCK", Accepted, &[], &["RETRYLOCK", "NORETRYLOCK"]),
     ("HRCDRHCDIR5Q", "REWRITE-LS", Accepted, &[], &["REWRITE-LS", "NOREWRITE-LS"]),
     ("HRCDRHCDIR5R", "RM", Partly, &[r#"RM"BEEP""#], &["RM", "NORM", r#"RM"ANSI""#]),
-    ("HRCDRHCDIR5S", "RTNCODE-SIZE", Accepted, &[], &[r#"RTNCODE-SIZE"4""#, r#"RTNCODE-SIZE"2""#]),
-    ("HRCDRHCDIR5T", "RWHARDPAGE", Whole, &["RWHARDPAGE"], &["NORWHARDPAGE"]),
+    ("HRCDRHCDIR5S", "RTNCODE-SIZE", Accepted, &[], &[r#"RTNCODE-SIZE"4""#, r#"RTNCODE-SIZE"2""#, r#"RTNCODE-SIZE"8""#]),
+    ("HRCDRHCDIR5T", "RWHARDPAGE", Accepted, &[], &["RWHARDPAGE", "NORWHARDPAGE"]),
     ("HRCDRHCDIR5U", "SCHEDULER", Accepted, &[], &["SCHEDULER", "NOSCHEDULER"]),
     ("HRCDRHCDIR5V", "SEG", Accepted, &[], &["SEG", "NOSEG"]),
     ("HRCDRHCDIR5W", "SEQCHK", Accepted, &[], &["SEQCHK", "NOSEQCHK"]),
@@ -182,13 +182,13 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR61", "SIGN", Accepted, &[], &[r#"SIGN"ASCII""#, r#"SIGN"MF""#]),
     ("HRCDRHCDIR63", "SOURCEFORMAT", Partly, &["SOURCEFORMAT", r#"SOURCEFORMAT"TERMINAL""#], &[r#"SOURCEFORMAT"FIXED""#, r#"SOURCEFORMAT"FREE""#, r#"SOURCEFORMAT"VARIABLE""#]),
     ("HRCDRHCDIR65", "SQL", Accepted, &[], &["SQL", "NOSQL"]),
-    ("HRCDRHCDIR6Q", "SSRANGE", Partly, &[r#"SSRANGE"3""#], &["SSRANGE", "NOSSRANGE", r#"SSRANGE"1""#, r#"SSRANGE"2""#]),
+    ("HRCDRHCDIR6Q", "SSRANGE", Accepted, &[], &["SSRANGE", "NOSSRANGE", r#"SSRANGE"1""#, r#"SSRANGE"2""#, r#"SSRANGE"3""#]),
     ("HRCDRHCDIR6R", "STDERR", Accepted, &[], &["STDERR", "NOSTDERR"]),
-    ("HRCDRHCDIR6S", "STICKY-LINKAGE", Partly, &[r#"STICKY-LINKAGE"2""#], &["NOSTICKY-LINKAGE", r#"STICKY-LINKAGE"1""#]),
+    ("HRCDRHCDIR6S", "STICKY-LINKAGE", Accepted, &[], &["NOSTICKY-LINKAGE", r#"STICKY-LINKAGE"1""#, r#"STICKY-LINKAGE"2""#]),
     ("HRCDRHCDIR6T", "STICKY-PERFORM", Accepted, &[], &["STICKY-PERFORM", "NOSTICKY-PERFORM"]),
     ("HRCDRHCDIR6U", "SUPFF", Accepted, &[], &["SUPFF", "NOSUPFF"]),
-    ("HRCDRHCDIR6V", "SWITCH-TYPE", Partly, &[r#"SWITCH-TYPE"2""#, r#"SWITCH-TYPE"3""#], &[r#"SWITCH-TYPE"1""#]),
-    ("HRCDRHCDIR6W", "SYMBSTART", Partly, &["SYMBSTART", r#"SYMBSTART"0""#], &[r#"SYMBSTART"1""#]),
+    ("HRCDRHCDIR6V", "SWITCH-TYPE", Partly, &[r#"SWITCH-TYPE"3""#], &[r#"SWITCH-TYPE"1""#, r#"SWITCH-TYPE"2""#]),
+    ("HRCDRHCDIR6W", "SYMBSTART", Partly, &["SYMBSTART"], &[r#"SYMBSTART"1""#, r#"SYMBSTART"0""#]),
     ("HRCDRHCDIR6Y", "TERMPAGE", Accepted, &[], &["TERMPAGE", "NOTERMPAGE"]),
     ("HRCDRHCDIR6Z", "TESTCOVER", Accepted, &[], &["TESTCOVER", "NOTESTCOVER"]),
     ("HRCDRHCDIR70", "TIME", Accepted, &[], &["TIME", "NOTIME"]),
@@ -211,7 +211,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR83", "MFSYNC", Accepted, &[], &["MFSYNC", "NOMFSYNC"]),
     ("HRCDRHCDIR8A", "NSYMBOL", Accepted, &[], &[r#"NSYMBOL"DBCS""#, r#"NSYMBOL"NATIONAL""#]),
     ("HRCDRHCDIR8B", "UNICODE", Accepted, &[], &[r#"UNICODE"NATIVE""#, r#"UNICODE"PORTABLE""#]),
-    ("HRCDRHCDIR8C", "HOSTARITHMETIC", Whole, &["HOSTARITHMETIC"], &["NOHOSTARITHMETIC"]),
+    ("HRCDRHCDIR8C", "HOSTARITHMETIC", Accepted, &[], &["HOSTARITHMETIC", "NOHOSTARITHMETIC"]),
     ("HRCDRHCDIR8D", "IMPLICITSCOPE", Accepted, &[], &["IMPLICITSCOPE"]),
     ("HRCDRHCDIR8E", "CHECK", Accepted, &[], &["CHECK", "NOCHECK"]),
     ("HRCDRHCDIR8F", "AREACHECK", Accepted, &[], &["AREACHECK", "NOAREACHECK"]),
@@ -227,15 +227,15 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR8S", "HOSTFD", Whole, &["HOSTFD"], &["NOHOSTFD"]),
     ("HRCDRHCDIR8T", "HOST-NUMCOMPARE", Accepted, &[], &["HOST-NUMCOMPARE", "NOHOST-NUMCOMPARE"]),
     ("HRCDRHCDIR8U", "HOST-NUMMOVE", Accepted, &[], &["HOST-NUMMOVE", "NOHOST-NUMMOVE"]),
-    ("HRCDRHCDIR8V", "JAPANESE", Whole, &["JAPANESE", r#"JAPANESE"1""#, r#"JAPANESE"2""#], &["NOJAPANESE"]),
-    ("HRCDRHCDIR8W", "LIBRARIAN", Whole, &["LIBRARIAN", r#"LIBRARIAN"1""#, r#"LIBRARIAN"2""#], &["NOLIBRARIAN"]),
+    ("HRCDRHCDIR8V", "JAPANESE", Partly, &[r#"JAPANESE"1""#], &["JAPANESE", r#"JAPANESE"2""#, "NOJAPANESE"]),
+    ("HRCDRHCDIR8W", "LIBRARIAN", Accepted, &[], &["LIBRARIAN", r#"LIBRARIAN"1""#, r#"LIBRARIAN"2""#, "NOLIBRARIAN"]),
     ("HRCDRHCDIR8X", "MAPNAME", Accepted, &[], &["MAPNAME", "NOMAPNAME"]),
     ("HRCDRHCDIR8Y", "MVS", Accepted, &[], &["MVS", "NOMVS"]),
     ("HRCDRHCDIR8Z", "ODOOSVS", Whole, &["ODOOSVS"], &["NOODOOSVS"]),
     ("HRCDRHCDIR90", "OLDCOPY", Whole, &["OLDCOPY"], &["NOOLDCOPY"]),
     ("HRCDRHCDIR91", "OS390", Accepted, &[], &["OS390", "NOOS390"]),
     ("HRCDRHCDIR92", "P64", Accepted, &[], &["P64", "NOP64"]),
-    ("HRCDRHCDIR93", "PANVALET", Whole, &["PANVALET", r#"PANVALET"1""#, r#"PANVALET"2""#], &["NOPANVALET"]),
+    ("HRCDRHCDIR93", "PANVALET", Accepted, &[], &["PANVALET", r#"PANVALET"1""#, r#"PANVALET"2""#, "NOPANVALET"]),
     ("HRCDRHCDIR94", "PROGID-COMMENT", Accepted, &[], &["PROGID-COMMENT", "NOPROGID-COMMENT"]),
     ("HRCDRHCDIR95", "RDW", Accepted, &[], &["RDW", "NORDW"]),
     ("HRCDRHCDIR96", "REMAINDER", Accepted, &[], &[r#"REMAINDER"1""#, r#"REMAINDER"2""#]),
@@ -250,7 +250,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR9H", "PROGID-INT-NAME", Accepted, &[], &["PROGID-INT-NAME", "NOPROGID-INT-NAME"]),
     ("HRCDRHCDIR9I", "RECURSECHECK", Accepted, &[], &["RECURSECHECK", "NORECURSECHECK"]),
     ("HRCDRHCDIR9J", "COPYLISTCOMMENT", Accepted, &[], &["COPYLISTCOMMENT", "COPYLISTCOMMENT(1)", r#"COPYLISTCOMMENT"1""#, r#"COPYLISTCOMMENT"7""#]),
-    ("HRCDRHCDIRBD", "NATIVE-FLOATING-POINT", Whole, &["NATIVE-FLOATING-POINT"], &[]),
+    ("HRCDRHCDIRBD", "NATIVE-FLOATING-POINT", Accepted, &[], &["NATIVE-FLOATING-POINT", "NONATIVE-FLOATING-POINT"]),
     ("HRCDRHCDIRBE", "ILASSEMBLY", Whole, &["ILASSEMBLY", r#"ILASSEMBLY"X""#], &["NOILASSEMBLY"]),
     ("HRCDRHCDIRBF", "ILCOMPANY", Whole, &["ILCOMPANY", r#"ILCOMPANY"X""#], &["NOILCOMPANY"]),
     ("HRCDRHCDIRBG", "ILCOPYRIGHT", Whole, &["ILCOPYRIGHT", r#"ILCOPYRIGHT"X""#], &["NOILCOPYRIGHT"]),
@@ -277,7 +277,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIRC6", "ILVERIFY", Whole, &["ILVERIFY", r#"ILVERIFY"CHECK""#], &["NOILVERIFY"]),
     ("HRCDRHCDIRC7", "ILTARGET", Whole, &["ILTARGET", r#"ILTARGET"ANYCPU""#, r#"ILTARGET"X86""#], &["NOILTARGET"]),
     ("HRCDRHCDIRC8", "ILDYNCALL", Whole, &["ILDYNCALL"], &["NOILDYNCALL"]),
-    ("HRCDRHCDIRC9", "PRESERVECASE", Partly, &["NOPRESERVECASE"], &["PRESERVECASE"]),
+    ("HRCDRHCDIRC9", "PRESERVECASE", Accepted, &[], &["PRESERVECASE", "NOPRESERVECASE"]),
     ("HRCDRHCDIRCC", "TRUNCINC", Accepted, &[], &["NOTRUNCINC", r#"TRUNCINC"10""#, r#"TRUNCINC"11""#]),
     ("HRCDRHCDIRCE", "SOURCETABSTOP", Accepted, &[], &["NOSOURCETABSTOP", r#"SOURCETABSTOP"4""#, r#"SOURCETABSTOP"5""#]),
     ("HRCDRHCDIRCF", "CANCEL", Partly, &["NOCANCEL"], &["CANCEL"]),
@@ -291,7 +291,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIRCN", "ILNATIVERESOURCE", Whole, &["ILNATIVERESOURCE", r#"ILNATIVERESOURCE"X""#], &["NOILNATIVERESOURCE"]),
     ("HRCDRHCDIRCO", "ILMANIFEST", Whole, &["ILMANIFEST", r#"ILMANIFEST"1""#], &["NOILMANIFEST"]),
     ("HRCDRHCDIRCP", "ILDOC", Whole, &["ILDOC", r#"ILDOC"1""#], &["NOILDOC"]),
-    ("HRCDRHCDIRCQ", "COPYPATH", Accepted, &[], &["COPYPATH", "NOCOPYPATH", "COPYPATH($COBCPY)"]),
+    ("HRCDRHCDIRCQ", "COPYPATH", Partly, &["COPYPATH($CPY)", r#"COPYPATH"$COPYDIR""#, r#"COPYPATH"cpy;;/u/copy""#, r#"COPYPATH";cpy""#], &["NOCOPYPATH", "COPYPATH($COBCPY)", r#"COPYPATH"cpy;/u/copy""#, r#"COPYPATH"cpy;'/u/my copy'""#]),
     ("HRCDRHCDIRCR", "DOTNET", Whole, &["DOTNET"], &["NODOTNET"]),
     ("HRCDRHCDIRCT", "HOSTCONTZERO", Accepted, &[], &["HOSTCONTZERO", "NOHOSTCONTZERO"]),
     ("HRCDRHCDIRCU", "PPLITLINK", Accepted, &[], &["PPLITLINK", "NOPPLITLINK"]),
@@ -301,7 +301,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
 /// without the value it needs: refused, without a reason.
 #[rustfmt::skip]
 const NOT_VALUES: &[&str] = &[
-    "ARITHMETIC", "ASSIGN", "CHARSET", "COMP-5", "COMP-6", "CONSTANT", "COPYEXT", "CURRENCY-SIGN", "DATACOMPRESS", "DEFAULTBYTE", "DIALECT", r#"FDCLEAR"0""#, "FILETYPE", "FLAG", "FLAGAS", "FLAGSTD", "FOLD-CALL-NAME", "INTDATE", "KEYCOMPRESS", "NATIVE", "OOCTRL", "OSEXT", "PERFORM-TYPE", r#"PERFORM-TYPE"PERFORM""#, "PRINT-EXT", "RECMODE", "REPORT-LINE", "RTNCODE-SIZE", r#"RTNCODE-SIZE"8""#, "SEQUENTIAL", "SIGN", "STICKY-LINKAGE", "SWITCH-TYPE", "NOSWITCH-TYPE", r#"TRUNC"BINARY""#, "SYSPUNCH", "PROTOTYPE", r#"MFSYNC"1""#, "NSYMBOL", r#"NSYMBOL"DISPLAY-1""#, "UNICODE", r#"UNICODE"UTF-16""#, "FP-ROUNDING", "REMAINDER", "TRUNCCALLNAME", "TRUNCCOPY", r#"TRUNCCOPY"1""#, "AMODE", "DATA", "TRUNCINC", "SOURCETABSTOP",
+    "ARITHMETIC", "ASSIGN", "CHARSET", "COMP-5", "COMP-6", "CONSTANT", "COPYEXT", "COPYPATH", "CURRENCY-SIGN", "DATACOMPRESS", "DEFAULTBYTE", "DIALECT", r#"FDCLEAR"0""#, "FILETYPE", "FLAG", "FLAGAS", "FLAGSTD", "FOLD-CALL-NAME", "INTDATE", "KEYCOMPRESS", "LITVAL-SIZE", "NATIVE", "OOCTRL", "OSEXT", "PERFORM-TYPE", r#"PERFORM-TYPE"PERFORM""#, "PRINT-EXT", "RECMODE", "REPORT-LINE", "RTNCODE-SIZE", "SEQUENTIAL", "SIGN", "STICKY-LINKAGE", "SWITCH-TYPE", "NOSWITCH-TYPE", r#"TRUNC"BINARY""#, "SYSPUNCH", "PROTOTYPE", r#"MFSYNC"1""#, "NSYMBOL", r#"NSYMBOL"DISPLAY-1""#, "UNICODE", r#"UNICODE"UTF-16""#, "FP-ROUNDING", "REMAINDER", "TRUNCCALLNAME", "TRUNCCOPY", "AMODE", "DATA", "TRUNCINC", "SOURCETABSTOP",
 ];
 
 fn apply(form: &str) -> Vec<String> {
@@ -312,7 +312,7 @@ fn apply(form: &str) -> Vec<String> {
 fn each_directive_of_the_list() {
     assert_eq!(DIRECTIVES.len(), 277);
     let count = |v: Verdict| DIRECTIVES.iter().filter(|d| d.2 == v).count();
-    assert_eq!([count(Whole), count(Partly), count(Accepted)], [73, 37, 167]);
+    assert_eq!([count(Whole), count(Partly), count(Accepted)], [65, 33, 179]);
     for &(page, name, verdict, refused, accepted) in DIRECTIVES {
         assert!(page.starts_with("HRCDRHCDIR") || page.starts_with("GUID-"), "{name}: {page}");
         assert_eq!(verdict == Accepted, refused.is_empty(), "{name} ({page})");
@@ -335,5 +335,98 @@ fn what_is_no_value() {
         let all = apply(form);
         let plain = all == [format!("not supported: the option {form}")];
         assert!(plain || all == [format!("not supported: {form}, without a name")], "{form}: {all:?}");
+    }
+}
+
+/// A directive of `cobol.dir` which the compiler rejects. At Enterprise Developer 2.1 to 2.3 (levels 16 to 18) and Server
+/// Express 4.0 SP2 compilation goes on without it (HHBUCHCOMP09 of Enterprise Developer 2.1, 2.2, 2.2 Update 1 and 2, and
+/// 2.3; 10.2.6.2.1 of cycobc, Server Express 4.0 SP2 in Japanese); from Visual COBOL and Enterprise Developer 3.0 on it
+/// ends, as for one of the command line (HHBUCHCOMP09 of 3.0 to 11.0). A rejection here is a directive which the books
+/// of the level do not have: ALPHALITCONT came with level 22 and NATIONAL with Enterprise Developer 2.3 Update 2 (18).
+/// At those levels it is passed over with a remark, and nothing else: a directive of a file which `cobol.dir` names,
+/// a value which the pages of later levels do not take, a name in no list here, and what Cobaltite does not do stay
+/// refused; so does the same directive at the other levels, and of the other products of level 12, of which no page
+/// tells (docs/evidence/micro-focus.md, "Micro Focus: files of directives").
+#[test]
+fn rejected_directive_of_cobol_dir_hhbuchcomp09() {
+    use cobaltite_rules::directives::Directives;
+    use cobaltite_rules::options::passes_over_rejected_in_cobol_dir;
+    let dir = std::env::temp_dir().join(format!("cobaltite-mf-directives-cobol-dir-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("cobol.dir"), "NOTRUNC ALPHALITCONT USE\"more\"\nNOSUCHDIRECTIVE ALPHASTART\"2\"\n").unwrap();
+    std::fs::write(dir.join("more.dir"), "ALPHALITCONT\n").unwrap();
+    // Windows: neither COBOPT nor cobopt counts, whatever the environment has.
+    let outside = Directives::gather(&dir, None, Some(cobaltite_rules::Platform::Windows), &[]);
+    let _ = std::fs::remove_dir_all(&dir);
+    let outside = outside.unwrap();
+    let text = "NOTRUNC ALPHALITCONT ALPHALITCONT NOSUCHDIRECTIVE ALPHASTART\"2\"";
+    assert_eq!(outside.outside, [text]);
+    let own = outside.cobol_dir.as_deref().unwrap();
+    assert_eq!(own, [true, true, false, true, true]);
+    let still = |why: &str| {
+        vec![format!("not supported: the option ALPHALITCONT, {why}"), "not supported: the option NOSUCHDIRECTIVE".to_string(), "not supported: the option ALPHASTART\"2\", as its value is 0 or 1 (HRCDRHCDIR15)".to_string()]
+    };
+    for (syntax, level) in [("MF:SX4.0SP2", 12), ("MF:2.1", 16), ("MF:2.2", 16), ("MF:2.2U1", 17), ("MF:2.2U2", 18), ("MF:2.3", 18), ("MF:16", 16), ("MF:17", 17)] {
+        let rules = Rules::of(Dialect::MicroFocus).with_syntax(syntax);
+        assert!(passes_over_rejected_in_cobol_dir(&rules), "{syntax}");
+        let (refused, passed) = Settings::new(rules).apply_cobol_dir(text, own);
+        assert_eq!(passed.len(), 1, "{syntax}: {passed:?}");
+        assert!(passed[0].starts_with("the directive ALPHALITCONT of cobol.dir is passed over: the compiler of this level rejects it, ") && passed[0].ends_with("and goes on without it (HHBUCHCOMP09 of Enterprise Developer 2.1 to 2.3; 10.2.6.2.1 of cycobc, Server Express 4.0 SP2)"), "{syntax}: {passed:?}");
+        assert!(passed[0].contains(&format!("which is no directive {}", if level == 12 { "up to level 12".to_string() } else { format!("of level {level}") })), "{syntax}: {passed:?}");
+        assert_eq!(refused.len(), 3, "{syntax}: {refused:?}");
+        assert!(refused[0].starts_with("not supported: the option ALPHALITCONT, which is no directive"), "{syntax}: {refused:?}");
+        assert_eq!(refused[1..], still("")[1..], "{syntax}");
+    }
+    // NATIONAL came with 2.3 Update 2: passed over at 2.2 Update 1 to 2.3, taken at 2.3 Update 2 (HRCDRHCDIR0W of
+    // VC23U2 has it, those of ED23 and ED23U1 do not).
+    let national = |syntax: &str| Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax)).apply_cobol_dir("NATIONAL", &[true]);
+    for syntax in ["MF:2.2U1", "MF:2.2U2", "MF:2.3"] {
+        let (refused, passed) = national(syntax);
+        assert!(refused.is_empty() && passed.len() == 1 && passed[0].contains("which came with Visual COBOL and Enterprise Developer 2.3 Update 2"), "{syntax}: {refused:?} {passed:?}");
+    }
+    // Taken at 2.3 Update 2: answered as at the last level, and not passed over.
+    assert_eq!(national("MF:2.3U2"), national("MF"));
+    assert!(national("MF:2.3U2").1.is_empty());
+    // Ends compilation from 2.3 Update 1 on (HHBUCHCOMP09 of ED23U1 and VC23U2, as of 3.0 to 11.0), so also at level 18
+    // alone, which stands for 2.3 Update 2; no page for the other products of level 12, for levels up to 11 and 13 to 15.
+    for syntax in ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:3.0", "MF:4.0", "MF:19", "MF:NE4.0", "MF:SX5.0", "MF:12", "MF:NE3.0", "MF:10", "MF:14"] {
+        let rules = Rules::of(Dialect::MicroFocus).with_syntax(syntax);
+        assert!(!passes_over_rejected_in_cobol_dir(&rules), "{syntax}");
+        let (refused, passed) = Settings::new(rules).apply_cobol_dir(text, own);
+        assert!(passed.is_empty(), "{syntax}: {passed:?}");
+        assert!(refused.len() == 4 && refused[..2].iter().all(|r| r.starts_with("not supported: the option ALPHALITCONT, ")), "{syntax}: {refused:?}");
+    }
+    for syntax in ["MF:SX4.0SP2", "MF:2.3", "MF:3.0", "MF:11.0", "MF"] {
+        let mut settings = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+        let all = settings.apply(&Line::Set("NOTRUNC NOSUCHDIRECTIVE".into()), Place::Outside);
+        assert_eq!(all, ["not supported: the option NOSUCHDIRECTIVE"], "{syntax}");
+    }
+    assert!(!passes_over_rejected_in_cobol_dir(&Rules::of(Dialect::MicroFocus)));
+}
+
+/// A parameter of a directive is in quotation marks or parentheses (HRCDRHCDIR0X of Visual COBOL 11.0, HHBUCHCOMP08 of
+/// Visual COBOL 8.0 and Enterprise Developer 2.3, 6.5.1 of cycomp, Server Express 4.0 SP2). In apostrophes, as
+/// `OOCTRL'-W'`, it is refused, in `$SET` and from outside the source alike, whatever APOST or QUOTE is set; so is the value
+/// of CONSTANT in them. `=` is no form of `$SET` nor of the files of directives (HHBUCHCOMP08: "parameter の前に等号 (=) を
+/// 付けることはできません"); `cob` alone maps it (`equals_in_options_of_cob_cycomp` in directives.rs).
+#[test]
+fn parameters_in_apostrophes_hrcdrhcdir0x() {
+    let quoted = "not supported: the option OOCTRL'-W', as a parameter of a directive is in quotation marks or parentheses, and no page takes apostrophes for it (HRCDRHCDIR0X of Visual COBOL 11.0; HHBUCHCOMP08 of Visual COBOL 8.0 and Enterprise Developer 2.3; 6.5.1 of cycomp, Server Express 4.0 SP2)";
+    for syntax in ["MF", "MF:2.3", "MF:SX4.0SP2"] {
+        for place in [Place::Outside, Place::BeforeAll] {
+            let at = |text: &str| Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax)).apply(&Line::Set(text.into()), place);
+            assert_eq!(at("OOCTRL'-W'"), [quoted], "{syntax} {place:?}");
+            assert_eq!(at("APOST OOCTRL'-W'"), [quoted], "{syntax} {place:?}");
+            assert_eq!(at("QUOTE NOTRUNC OOCTRL'-W'"), [quoted], "{syntax} {place:?}");
+            assert_eq!(at("OOCTRL\"-W\""), [""; 0], "{syntax} {place:?}");
+            assert_eq!(at("OOCTRL(-W)"), [""; 0], "{syntax} {place:?}");
+            assert_eq!(at("APOST OOCTRL\"-W\""), [""; 0], "{syntax} {place:?}");
+            let constant = at("CONSTANT A 'x'");
+            assert!(constant.len() == 1 && constant[0].starts_with("not supported: CONSTANT A'x', as a parameter of a directive is in quotation marks"), "{syntax} {place:?}: {constant:?}");
+            assert_eq!(at("CONSTANT A \"x\""), [""; 0], "{syntax} {place:?}");
+            let equals = at("OOCTRL=-W");
+            assert!(equals.len() == 1 && equals[0].starts_with("not understood as options: "), "{syntax} {place:?}: {equals:?}");
+        }
     }
 }

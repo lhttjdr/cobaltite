@@ -14,7 +14,7 @@
 //! with which the tests compare it.
 
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
-use cobaltite_ir::{End, Expression, Operator, Place, Program, Relation, Store};
+use cobaltite_ir::{End, Expression, Operator, Place, Program, Relation, Store, Unchecked};
 use cobaltite_runtime::{Kind, Number, Signs, Repr, SignPlace};
 
 use super::Gen;
@@ -537,7 +537,7 @@ impl Gen<'_> {
             let h = self.call("i32", "cbl_n_literal", &format!("ptr %ctx, i32 {}, i64 {lo}, i64 {hi}, i32 {}", checked.ty, checked.scale));
             let kind = self.t.kind(&to.kind);
             let a = self.place(to);
-            self.line(format!("call void @cbl_store(ptr %ctx, i32 {h}, i32 {kind}, ptr {}, i64 {}, i1 {}, i1 true)", a.ptr, a.len, checked.rounded));
+            self.line(format!("call void @cbl_store(ptr %ctx, i32 {h}, i32 {kind}, ptr {}, i64 {}, i1 {}, i1 true, i32 0)", a.ptr, a.len, checked.rounded));
             self.line(format!("br label %{after}"));
             self.start(&store);
             self.write_integer(&v, b, to, n, true);
@@ -712,7 +712,9 @@ impl Gen<'_> {
     }
 
     /// COMPUTE and the like, if it can be in the code: then it is, and this gives true.
-    pub(super) fn inline_compute(&mut self, value: &Expression, stores: &[Store], checked: bool, continues: bool) -> bool {
+    /// Not where a size error without ON SIZE ERROR can leave a target undefined (`unchecked`): the runtime ends the
+    /// program then, as the interpreter does.
+    pub(super) fn inline_compute(&mut self, value: &Expression, stores: &[Store], checked: bool, continues: bool, unchecked: Unchecked) -> bool {
         if !self.may_inline() {
             return false;
         }
@@ -751,6 +753,13 @@ impl Gen<'_> {
                     None => return false,
                 },
             };
+            // Only where no size error can be: the digits of the item hold all the value can be.
+            let limit = 10i128.checked_pow(n.digits);
+            let can_fail = limit.is_none_or(|l| at_item.least <= -l || at_item.most >= l);
+            // Nor where a size error ends the program, or is found for NOT ON SIZE ERROR alone (`Unchecked::REPORTS`).
+            if !checked && can_fail && (unchecked.undefined_for(&s.to.kind).is_some() || unchecked.reports()) {
+                return false;
+            }
             targets.push((n, at_item, b.scale));
         }
         // What the runtime does with the outcome of the statement, which cannot fail now.

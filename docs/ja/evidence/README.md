@@ -1,0 +1,936 @@
+# 探した記録
+
+[English](../../evidence/README.md) · [简体中文](../../zh/evidence/README.md) · 日本語
+
+マニュアルやページをどこで探し、それぞれ何が分かったかの記録です。
+
+関連：[compatibility](../dialects/compatibility/README.md) · [compatibility-notes](../dialects/compatibility-notes/README.md) · [todo](../../todo.md) · [文書の目次](../README.md#文書の目次)
+
+文書がページやマニュアルを手に入らないとしているところについて、どこを探したかの記録をこのファイルに残します：試したフォルダー、ミラー、URL、その応答、日付です。結論は [compatibility.md](../dialects/compatibility/README.md) と [compatibility-notes.md](../dialects/compatibility-notes/README.md) にあり、ここの各節は、それが属する段落からリンクしています。
+
+- [探した記録：Micro Focus](micro-focus.md)
+
+<a id="hitachi-functions"></a>
+
+## Hitachi：標準仕様編と関数の名前
+
+「COBOL2002 言語 標準仕様編」は見つからず、挙げられた以外の関数を名前で示すマニュアルもない。結論：[compatibility.md](../dialects/compatibility/execution.md#プログラムの実行)、`HITACHI` の関数。
+
+標準仕様編を探した（2026-12-17）：
+
+- itpfdoc.hitachi.co.jp の 3021-3-604（-00 から -70）、3020-3-D44（A0 から Z0 と 10 から 60）および 4010-1J-804（-10 から -30）の PDF にはどれもなかった。
+- ユーザーズガイド（3020-3-D62）と使用の手引（3000-3-D08、3021-3-602-30 と -40）の関数のページ。
+- NDL Search には「COBOL2002解説」だけがあり、CiNii Books には何もない。
+
+関数の名前をもう一度探した（2026-12-18）：
+
+- 使用の手引 手引編 3021-3-602-50。
+- itpfdoc.hitachi.co.jp の HTML マニュアル、使用の手引 操作編（3021-3-603-40）、操作ガイド（3021-3-601-60）、Cosminexus連携機能ガイド（3021-3-606-50）の全ページ。
+- 3021-3-604（-00 から -80）と 3020-3-D44 の HTML 版、どちらにもない。
+- Hitachi の ISO 規格のページ（`function_iso.html`）は 2014 年の `TRIM` だけを挙げる。
+- これら以外の関数は挙げられていない。
+
+もう一度探した（2026-12-18）：
+
+- ここにある拡張仕様編の古い版（3020-3-D45-Q0、01-02 から 03-05 向け、および 3021-3-605-40 と -50）と使用の手引 3021-3-602-30 の全文：ほかの名前はない（25.5.5 の `NCHARPOS` はデータ項目）。
+
+<a id="hitachi-opentp1"></a>
+
+## 日立：OpenTP1 の CALL インタフェース
+
+**2026-12-21 に見つかった。**OpenTP1 Version 7 の COBOL 言語編と TCP/IP のプロトコル編に、すべての呼び出しが説明されている。必要なものに欠けはなかった。結論：[input.md](../using/input/README.md#opentp1)。
+
+- `reference/hitachi/` には OpenTP1 のマニュアルがなく、COBOL2002 の言語と使用の手引だけがあった。
+- OpenTP1 Version 7 プログラム作成リファレンス COBOL言語編、3000-3-D55-A0（2024 年 4 月、TP1/Server Base 07-60）：HTML ページ PCBL0001 から PCBL0216 が https://itpfdoc.hitachi.co.jp/manuals/3000/30003D55A0/ にあり、同じ場所の PDF `A03D55A0.PDF` を `reference/hitachi/3000-3-d55-a0.pdf` としてローカルに保存した（SHA-256 89d458db0a52a0ea8df45f7d03876f7cf85890433d18dbd2b3209e0b562c58d5）。
+- 同じサイトの古い版：3000-3-D55-90（2023 年 7 月、`30003D5590/A03D5590.PDF`）、3000-3-D55-50（`30003D5550/c3D5550.PDF`）、2010 年の英語版 3000-3-D55-30(E)（`30003D5530e/PCBL0001.HTM`）。引用するのは最新の日本語版。
+- COBOL 言語編は `CBLDCMCF` の `SEND`、`REPLY`、`SENDRECV`、`SENDSYNC`、`RECVSYNC`、`RESEND` の形式をプロトコル編に委ねている（PCBL0088）。見つかったもの：OpenTP1 Version 7 プロトコル TP1/NET/TCP/IP編、3000-3-D70-50（2024 年 4 月）、HTML TCPI0001 から TCPI0217 が https://itpfdoc.hitachi.co.jp/manuals/3000/30003D7050/ にあり、PDF `A03D7050.PDF` を `reference/hitachi/3000-3-d70-50.pdf` としてローカルに保存した（SHA-256 e5f56a08144f69a45bd916540ef7e9ebae1494683a53612d17628472c954cbec）。AIX 版は `30003D7020/c3D7020.PDF`。
+- 取得していないもの（そのプロトコルのプログラムだけが必要とする）：OSI TP などほかのプロトコル編、およびユーザサービス定義の文法がある OpenTP1 システム定義（各サービスのプログラムは記述で示す）。
+
+<a id="invalid-zoned-search-terms"></a>
+
+## IBM と Micro Focus：文字が数字でない数
+
+IBM と Micro Focus がそのような数をどう扱うかを、2026-12-17 にウェブで調べた検索語。見つかったこと：[compatibility.md](../dialects/compatibility/execution.md#文字が数字でない数)。
+
+- "Enterprise COBOL zoned decimal invalid zone ignored arithmetic PACK S0C7 only digit nibble"
+- "Micro Focus COBOL NOCHECKNUM invalid numeric data zoned decimal behavior spaces treated as zero"
+- "Enterprise COBOL ZONEDATA option zone bits ignored PACK instruction invalid zone migration V4 V5"
+- "z/Architecture Principles of Operation PACK zone fields ignored not checked for valid codes"
+- "Micro Focus COBOL incompatible data numeric display item non-numeric characters result undefined 163"
+- "Visual COBOL CHECKNUM directive invalid numeric data default behavior without CHECKNUM spaces in PIC 9 field"
+- "F run-time switch CHECKNUM intermediate code invalid numeric data 163 rocketsoftware"
+- "Micro Focus COBOL native code numeric display invalid data zone ignored arithmetic gnt space x"20" treated as zero without SPZERO"
+- "Enterprise COBOL zoned decimal X'40' space arithmetic S0C7 or not zone ignored ADD MOVE PIC 9 spaces data exception"
+
+<a id="ibm-rest-of-area"></a>
+
+## IBM：READ の後のレコード領域の残り
+
+`READ` がレコード領域より短いレコードを返した後、領域の残りのバイトに何が入るかは、IBM のマニュアルにもサポートページにも書かれていない。触れているものはすべて未定義（undefined）としており、1983 年の OS/VS COBOL から Enterprise COBOL 6.4 まで変わらない。したがって `run.files.rest-of-area = "undefined"` はそのまま。2026-12-22 に調査（T0107）。
+
+決定：これらのバイトを使うプログラムは引き続き拒否する。範囲を広げた調査と下の 14 本の NIST プログラムの確認の後、2026-12-22 にユーザーがそう決めた。どのプログラムも、これらのバイトで PASS か FAIL を決めてはいない。
+
+- ANSI X3.23-1985、READ の一般規則 13（p. VII-47）。
+- ISO/IEC FCD 1989:2001、B.2 の 39（p. 701）と、ISO/IEC CD 1.2 1989:20xx（2009）、A.2 の 42（p. 728）：明示的に未定義。
+
+マニュアルの記述（各版の Language Reference の READ に同じ文がある）：
+
+| マニュアル | ページ | 記述 |
+| --- | --- | --- |
+| IBM VS COBOL for OS/VS、GC26-3857-3（1983） | p. 148 | "only those data items within the range of the current record are replaced; data items stored beyond that range are undefined" |
+| COBOL for VSE/ESA 1.1 Language Reference、SC26-8073-02 | p. 295 | 同上 |
+| COBOL for OS/390 & VM 2.2 Language Reference、SC26-9046-04 | p. 344 | 同上 |
+| Enterprise COBOL 3.2、SC27-1408-01；3.4、SC27-1408-03；4.1、SC23-8528-00；4.2、SC23-8528-01 | pp. 351、402、415、424 | 同上（"Multiple record processing"） |
+| Enterprise COBOL 5.2、6.1、6.2、6.3 | pp. 404、359、379、401 | 同上、さらに "When a shorter record is read, the content of the remaining record area is undefined" |
+| Enterprise COBOL 6.4、SC27-8713-03 | p. 426 | 同上、最後の 10 バイトが "?" の例つき："The "?" characters are undefined characters in input area" |
+| Enterprise COBOL 6.4、SC27-8713-03 | p. 429、"READ statement notes" | "the portion of the record area that is to the right of the last valid character read is undefined"；READ が失敗した後は "the contents of the associated record area ... are undefined" |
+| COBOL/400 V3R0M5 Reference；ILE COBOL 7.3 Language Reference、SC09-2539-09 | pp. 328、384 | OS/VS COBOL と同じ |
+
+同じことを述べている他の IBM 資料：
+
+- Enterprise COBOL 6.4 Programming Guide、SC27-8714-03、"VLR"（p. 423）：同じ文。VLR(STANDARD) ではプログラムは "can add code to test for FS=04 to avoid accessing undefined data in a record"。
+- 同じガイドの "Optimizing buffer and device space"（p. 10）：ファイルが EXTERNAL でも SAME RECORD AREA の中でもなく、AWO でコンパイルされていなければ "the data in the record area is not guaranteed to be accessible by the program (storage undefined)"。
+- Enterprise COBOL 6.4 Migration Guide、GC27-8715-03、"Variable length records - wrong length READ"（p. 204）：1985 年規格を引用し（"the portion of the record area which is to the right of the last valid character read is undefined"）、VS COBOL II、COBOL/370、COBOL for MVS & VM はこの論理（状態 04）を実装していた（特定の APAR 修正を適用したものを除く）と述べる。
+- 技術情報 swg21242182 "ABEND0C4 When MOVING Fixed Area from FD After READ of Variable-Length Record"（Enterprise COBOL 3.4 から 4.2、COBOL for OS/390 & VM、COBOL for VSE/ESA）：公開されているのは要約だけで、残りは IBM のログインが必要。
+- 技術情報 swg21515326 "Excess CPU Usage When Using READ ... INTO on Variable-Block (VB) QSAM Files"：`READ ... INTO` は読んだレコードを "from the file buffer to the work area. Then the remainder of the work area is padded with blanks"。これは INTO の項目の話でレコード領域ではなく、Cobaltite の動作と一致する。
+- 唯一の例外は行順次ファイルで、空白になる（Programming Guide 6.4 第 11 章 "Reading records from line-sequential files"；規則に反映済み）。
+
+調べたが見つからなかったもの：
+
+- `reference/ibm`：すべての Language Reference と Programming Guide（4.2 から 6.4）、6.4 Migration Guide、COBOL/400、ILE COBOL：どれも "undefined" のみ。
+- publibfp.dhe.ibm.com：`igy3lr10.pdf`（3.2）、`igy3lr30.pdf`（3.4）、`igy3lr40.pdf`（4.1）、`igylr205.pdf`、`igypg205.pdf`、`igymg202.pdf`（COBOL for OS/390 & VM 2.2）を取得（HTTP 200）；public.dhe.ibm.com `s390/zos/vse/pdf3/manuals/sc268073.pdf` と `sc268072.pdf`（COBOL for VSE/ESA）："undefined" のみで、ガイドはレコード領域の残りに触れていない。
+- bitsavers（mirrorservice.org）`pdf/ibm/370/OS_VS/cobol/`：GC26-3857-3 を取得。このフォルダーに VS COBOL II と COBOL for MVS & VM のマニュアルはない。`pdf/ibm/370/DOS_VS/cobol/` は DOS/VS COBOL の本だけ。
+- VS COBOL II Application Programming Language Reference（GC26-4047）と COBOL for MVS & VM Language Reference（SC26-4769）：IBM のサーバーにも bitsavers にもない。SC26-4769-04 は Scribd へのアップロードしかなく、プログラムでは取得できない。
+- IBM Support：APAR PH17873（SAME RECORD AREA の中の可変長ソートレコードが 4 バイトずれる）は不具合の話で、領域の残りとは関係ない。"COBOL for OS/390 & VM documentation library" のページから上記の PDF のリンクを得た。
+- Wayback Machine：`web.archive.org/web/2012/http://www-01.ibm.com/support/docview.wss?uid=swg21242182` と `www-1` のホストは 404、`www.ibm.com` のものは IBM のログインページへ転送、CDX 検索は "Temporarily Offline"。
+- Web 検索："VS COBOL II" "Application Programming Language Reference" GC26-4047；"COBOL for MVS & VM" "Language Reference" SC26-4769；IBM Enterprise COBOL READ variable-length record shorter remaining bytes record area technote。
+
+### 範囲を広げた調査（T0129）
+
+COBOL のマニュアルの外にも、これらのバイトを定める資料はない。規格はこれを明示的に未定義（explicitly undefined）とし、処理系定義（implementor-defined）とはしていないので、IBM が文書化する必要はない。QSAM と VSAM はレコードを移すか、バッファー内のレコードを指すだけである。これらのバイトに触れる 14 本の CCVS85 プログラムも、どれもそれで PASS か FAIL を決めてはいない。`run.files.rest-of-area = "undefined"` はそのまま（上の決定）。2026-12-22 に英語、日本語、ドイツ語、フランス語、中国語で調査（T0129）。
+
+規格：
+
+- ANSI X3.23-1985（FIPS PUB 21-2）、Sequential I-O、READ、一般規則 13（p. VII-47）："the portion of the record area which is to the right of the last valid character read is undefined"（スキャンの読み取りでは "to be right"）。
+- 同じ規格の "Undefined Language Element List" の (14)（p. XVII-97）："The contents of any data items which lie beyond the range of the current data record are undefined at the completion of the execution of the READ statement." これが指すのは READ の一般規則 6（p. VII-45：複数のレコード記述が一つの領域を共有する）で、規則 13 ではない。1985 年の一覧に規則 13 を引く項目はない。1.6 節（p. I-9）：そうした状況を許すプログラムも "may nevertheless be a conforming program, although the resultant execution is not defined by Standard COBOL"。
+- ISO/IEC FCD 1989:2001、14.10.29 READ の一般規則 13（p. 504）と、B.2 "Undefined language element list" の 39（p. 701）。この項目は一般規則 13 を直接引いている。処理系が文書化すべき B.1（implementor-defined の一覧）にはない。
+- ISO/IEC 1989:20xx CD 1.2（2009 年、2014 年版の草案）、14.9.29 READ の一般規則 13（p. 535）と A.2 の 42（p. 728）。この項目は一般規則 13 を直接引いている。A.1 にはない。3.4 節（p. 7）："the resultant execution is not defined by standard COBOL"。
+- ISO/IEC 1989:2014 と 2023：ここにあるのは見本（目次）だけで、本文は ISO の販売品。
+
+CCVS85 自身：IBM の規則でこれらのバイトを使う 14 本のプログラムは、どれもそれで PASS か FAIL を決めてはいない。使われるのは、情報テスト、比較されないコピー、より短い項目への MOVE、どちらの状態でも合格とするテストの `REWRITE` のいずれかである。2026-12-22 に `../koopa/testsuite/cobol85` で確認。数字は `.CBL` ファイルの行番号。
+
+| プログラム | これらのバイトが PASS/FAIL を決めるか | 行 |
+| --- | --- | --- |
+| SQ107A | いいえ：情報テスト。`IF SQ-VS7-RECNO` は注記 "MAXIMUM RECORD SIZE WRITTEN" か "NO DEFINITE CONCLUSION POSSIBLE" を選ぶだけ | 節 637–703；IF 649、669、691 |
+| SQ218A | いいえ：同じ情報節（`SQ-VS6-RECNO`）。0001 節は短いレコードの先頭 120 バイトしか見ない（489–496） | 628–694；IF 640、660、682 |
+| SQ219A | いいえ：同上 | 631–697；IF 643、663、685 |
+| SQ220A | いいえ：同上（`SQ-VS7-RECNO`） | 649–715；IF 661、681、703 |
+| SQ221A | いいえ：同上 | 646–712；IF 658、678、700 |
+| SQ222A | いいえ：同上 | 630–696；IF 642、662、684 |
+| SQ223A | いいえ：同上 | 640–706；IF 652、672、694 |
+| SQ224A | いいえ：コピーだけ。READ のたびに `MOVE SQ-VS7R1-FIRST TO VAR-RECORD-18-2048` が 2048 文字すべてを写す。テストが比べるのは `RECORD-LENGTH` と件数だけ（490）。コピーは `READ ... INTO`（504）で上書きされ、比較されない | 484–493、504 |
+| IX105A | いいえ：情報テスト。短いレコード KEY00010、KEY00100、KEY00071 の後、`IF REC-NUMBER-1B/2B/3B` は COMPUTED-A と SHORT-SW を設定するだけで、注記は "INFO ONLY-SEE PROGRAM"。SHORT-SW は文言を選ぶだけ（579–581、717–721、860–864）。PASS のテストは長いレコードを読む（574、712、802、855） | 536–552、676–692、819–835 |
+| RL106A | いいえ：情報テスト。短いレコード 10、5、6、2 の後、`IF REC-NUMBER-4B/5B/6B` は COMPUTED-A を "FIXED LENGTH RECORDS" にするだけ。PASS のテストは長いレコード 7 と 12 を読む（755、804） | 570–587、660–691、769–791 |
+| IX217A | いいえ：コピーだけ。短いレコード 26–50（200 文字）の後の `MOVE IX-VS1R1-F-G-240 TO FILE-RECORD-INFO (1)` で、201–240 バイト目が ALTERNATE-KEY2 と FILLER に入る。テストが比べるのは `XRECORD-NUMBER` だけ（662、672） | 655–675 |
+| IX121A | いいえ：書き出すだけ。240 文字のレコードを 5 回 READ した後、`REWRITE IX-VS2R1-F-G-280` が 280 文字を書き、そのうち 241–280 は一度も設定されていない。テストは状態 00 でも 44 でも合格（743–746）で、ファイルはその後読まれない | 734–756 |
+| RL207A | いいえ：より短い項目への MOVE。レコード 1–10 は 120 文字（RL206A 407–418）で、`MOVE RL-FD1R1-F-G-140 TO FILE-RECORD-INFO-P1-120 (1)` はその分しか使わない。より長い MOVE（701、747、793、856、919）が読むレコードは少なくとも同じ長さ。948–1062 には到達しない（947 で CCVS-EXIT へ飛ぶ）。[compatibility.md](../dialects/compatibility/README.md) の MOVE の規則以降は実行される | 444、521、657 |
+| RL209A | いいえ：より短い項目への MOVE。レコード 1–250 は 120 文字。テストは `XRECORD-NUMBER` を比べる（448）。MOVE の規則以降は実行される | 438 |
+
+したがって 12 本は引き続き拒否され、RL207A と RL209A は実行される。
+
+SQ224A がレコード領域の残りを使う理由：レコードを最大の長さの項目一つ `SQ-VS7R1-FIRST PIC X(2048)`（74 行目）で記述し、読むときはその項目全体を作業用のコピーへ MOVE する。437 行目の書き出しの逆である。`MOVE` は送り出し側の全文字を取るので、最初の 18 文字のレコードでは、READ が与えていない 2030 バイトを取る。
+
+情報テストが問うもの：短いレコードを書いたとき、処理系がレコード領域全体を書くかどうか。SQ107A は節の中でそう述べている（"THIS SECTION CHECKS IF THE ENTIRE RECORD AREA IS WRITTEN ON THE MASS STORAGE DEVICE WHEN A SHORT RECORD IS WRITTEN"）。バイトがあれば RL106A は "FIXED LENGTH RECORDS"、IX105A は "LONG RECORD CREATED" を印字する。どちらの結果も受け入れられる。
+
+- CCVS85 User Guide 2.0 版（1986 年、NTIS PB89151310、161 ページ）：National Technical Reports Library には要約しかなく、本文はない。
+
+COBOL の下のデータ管理（z/OS DFSMS）：
+
+- z/OS 2.1 DFSMS Using Data Sets、SC23-6855-02、第 21 章 "Queued Access Method"（p. 348）："Move Mode. The system moves the record from a system input buffer to your work area"；"Locate Mode. The system does not move the record. Instead, the access method macro places the address of the next input or output buffer in register 1." p. 352："the record address returned from the most recent GET macro remains valid until you issue the next GET"。短いレコードの後ろのバイトには触れていない。
+- z/OS 2.1 DFSMS Macro Instructions for Data Sets、SC23-6852-01、GENCB--RPL の AREA（p. 46）："a work area to and from which VSAM moves a data record"（OPTCD=MVE）、OPTCD=LOC では "the address of a data record within the I/O buffer"。作業域の残りには触れていない。
+- COBOL がどちらを使うか：COBOL for OS/390 & VM 2.2 Programming Guide（SC26-9049-05、p. 12）と Enterprise COBOL 4.2 Programming Guide（p. 13）："The APPLY-WRITE ONLY clause can cause input files to use a record area rather than process the data in the buffer." 6.4 のガイド（p. 10、上述）も同じで、SYSADATA の記号レコードには "Locate mode" フラグがある（Table 139、p. 935）。したがって入力ファイルは通常バッファー内で処理される。短いレコードの後ろのバイトがバッファーのその位置にあるものになるというのは、6.4 のガイドの "storage undefined" からの私たちの推論であり、そう述べたマニュアルはなく、これらのバイトを記述した文書もない。
+- Enterprise COBOL 6.4 Performance Tuning Guide、SC27-9202-02（"AWO" p. 16、"Using QSAM files" p. 57、"QSAM buffers"）：速度とバッファーの位置の話だけ。
+- Enterprise COBOL 6.4 Programming Guide の "File-definition (FD) storage"（p. 592）：プログラムを呼ぶたびに FD のストレージは "is allocated and available in its last-used state"。呼び出しの話で、READ の話ではない。
+
+Language Environment：
+
+- Enterprise COBOL 6.4 Programming Guide の "Location of data areas"（p. 41）：RENT プログラムの FD レコード領域をどこに割り当てるかは DATA オプションと HEAP 実行時オプションで決まる。位置の話だけ。
+- LE の STORAGE 実行時オプション（z/OS LE Programming Reference、`ceea500/clstora.htm`、検索で発見。ibm.com/docs は curl に 403 を返す）は、ヒープの割り当て時や解放時の値を決める。Migration Guide 6.4 は、場合によって（スパンレコードのファイル）WORKING-STORAGE を初期化できないと述べる。どちらも READ には触れていない。
+
+同じ IBM マニュアルの他の言語版（IBM Docs 6.4、`rlpsreada.html` と `rlpsreade.html` を WebFetch で読んだ。PDF の `ibm.com/docs/{ja,de,fr,zh}/SS6SG3_6.4.0/pdf/lrmvs.pdf` は 403）：
+
+- 日本語："短いレコードが読み取られると、残りのレコード域の内容は未定義になります。" 日本語の PDF も同じ：Enterprise COBOL 6.1 言語解説書、SC43-3031-04（publibfp `c4330314.pdf`）、pp. 450、451、454；Enterprise COBOL 3.1 言語解説書、SC88-9117-00（`c8891170.pdf`）、p. 372："この範囲を超えて格納されているデータ項目は定義されていません。"
+- ドイツ語："Datenelemente, die außerhalb dieses Bereichs gespeichert sind, sind nicht definiert."；"Das "?" Zeichen sind nicht definierte Zeichen im Eingabebereich."；READ の注意事項："der Teil des Satzbereichs, der sich rechts vom letzten gültigen gelesenen Zeichen befindet, nicht definiert"。
+- フランス語："la partie de la zone d'enregistrement située à droite du dernier caractère valide lu n'est pas définie."；"Le "?" sont des caractères non définis dans la zone de saisie."
+- 中国語："读取较短的记录时，未定义其余记录区域的内容。"；"如果读取的当前记录的长度小于 file-name-1的记录描述条目指定的最小大小，那么未定义上次读取的有效字符右边的记录区域部分。"
+
+APAR とその他の IBM のページ（どれも不具合か別の話題）：
+
+- APAR PI95094（Enterprise COBOL 6.2、2018 年）："Extraneous garbage characters are seen in the output after a READ INTO of a variable length file"。INTO の項目が最大レコードより長い場合の、INTO の埋め方に関するコンパイラーの不具合で、修正済み。レコード領域の話ではない。
+- APAR PH08300 と PH19230（6.2、6.3）：SAME RECORD AREA の中の可変長ソートレコードが 4 バイトずれる。PH60896（6.4）：可変長ソートファイルの RETURN で予期しない文字が出る。いずれも不具合。
+- APAR PI63286（V5）：PIC X(1) の連絡節項目を越えた参照。ファイルの話ではない。
+- IBM Ideas COBOLVUE-I-60：V5.1 は長さの合わない読み取りに状態 04 を返す。互換スイッチは 5.1.1 の 2014 年 9 月の PTF で提供済み。内容には触れていない。
+- COBOL Set for AIX Programming Guide（SC26-8423-03）と日本語の COBOL for AIX 3.1 プログラミング・ガイド（SC88-5744-00）：該当なし。
+
+フォーラム（手がかりとしてのみ）：
+
+- IBM-MAIN（listserv.ua.edu）：アーカイブの検索にはログインが必要。
+- Broadcom のナレッジ記事 53830（Easytrieve で、IBM COBOL ではない）：バッファーはクリアされないので、短いレコードでは前のレコードのバイトが見える。他社製品なので IBM COBOL の証拠にはならない。
+- 検索で見つかった tek-tips と community.ibm.com のスレッド：IBM の文書は引用されていない。
+
+Web 検索：DFSMS Using Data Sets QSAM GET move mode locate mode "work area" variable-length record；Enterprise COBOL 言語解説書 READ ステートメント 短いレコード 残りのレコード域 未定義；"Mehrere Sätze verarbeiten" OR "Satzbereich" READ Enterprise COBOL "nicht definiert"；ibm.com/docs cobol-zos 6.4 "Multiple record processing" "undefined characters in input area"；IBM-MAIN COBOL READ variable length record short record "record area" garbage locate mode buffer；Language Environment STORAGE heap_alloc_value COBOL FD record area；"COBOL for AIX" OR "COBOL for Linux on x86" Language Reference READ "remaining record area"；"VS COBOL II" "Application Programming Guide" SC26-4045（見つからず）；CCVS85 "NO DEFINITE CONCLUSION POSSIBLE" user guide。
+
+`reference/ibm/` に保存（README と SHA256SUMS への登録は別タスク）：`zos-2.1-dfsms-using-data-sets-sc23-6855-02.pdf`（publibfp `dgt3d402.pdf`）、`zos-2.1-dfsms-macro-instructions-for-data-sets-sc23-6852-01.pdf`（publibz `dgt3d501.pdf`）、`enterprise-cobol-6.1-language-reference-ja-sc43-3031-04.pdf`、`enterprise-cobol-3.1-language-reference-ja-sc88-9117-00.pdf`、`enterprise-cobol-6.4-performance-tuning-guide-sc27-9202-02.pdf`（`igy6tg40.pdf`）、および `support/apar-PI95094.html`、`apar-PH19230.html`、`apar-PH08300.html`、`apar-PH60896.html`。
+
+<a id="xml-json-registry"></a>
+
+## XML と JSON：登録簿の点
+
+IBM の XML のページは、`DECIMAL-POINT IS COMMA` のとき `XML GENERATE` がどの小数点を書くかを示していないので、小数のある数値は拒否のままです（`UXJ010`）。結論：[unspecified-behaviour.md](../unspecified-behaviour.md#登録済みの点)。
+
+調べたところ（2026-12-24）：
+
+- Enterprise COBOL 6.4 の Language Reference（`reference/ibm/enterprise-cobol-6.4-language-reference.pdf`）：`XML GENERATE` とその「Operation of XML GENERATE」（479–488 ページ）はこの句に触れていません。`JSON GENERATE` は、小数点は「regardless of whether the DECIMAL-POINT IS COMMA clause is specified」ピリオドだとしています。
+- Enterprise COBOL 6.4 の Programming Guide：第 38 章「Producing XML output」（663–676 ページ）は、この句にも小数のコンマにも触れていません。
+
+この領域のほかの点は、記録済みの検索によります：[XML の四つの未解決点](micro-focus.md#mf-xml-four-points)、および [compatibility.md](../dialects/compatibility/execution.md#xml-と-json) の「XML と JSON」「Micro Focus の JSON」「Micro Focus の XML」の節。
+
+- [探した記録：Pro\*COBOL、OpenESQL、COBSQL、T-SQL](sql.md)
+- [探した記録：PL/SQL](plsql.md)
+- [探した記録：CICS、IMS、IBM MQ](cics-mq.md)
+
+<a id="nist-suite-and-copybooks-licence"></a>
+## ライセンス：NIST COBOL 85 テストスイートと組み込みのコピーブック
+
+2026-12-22 に調べました（台帳 T0111）。資料が何を述べているかの記録であり、法的助言ではありません。
+
+**NIST COBOL 85 テストスイート（CCVS85、`newcob.val`）は米国政府の著作物ではなく、そのライセンスは見つかりませんでした。** NIST は作者を英国の National Computing Centre としており、プログラム自体が「COPY - NOT FOR DISTRIBUTION」と印字し、配布しているどこも条件を示していません。したがってリポジトリにはスイートのプログラムを一つも置きません。テストは GnuCOBOL や GCC と同じく、テスト時にスイートから `NC215A.CBL` と `SQ101M.CBL` を読みます（`crates/cobaltite-cobol/tests/golden.rs` の `nist_programs_match_java`）。`crates/cobaltite-cobol/tests/licence.rs` がテストデータに含まれていないことを確認します。
+
+- NIST、「COBOL Test Suites」、`http://www.itl.nist.gov/div897/ctg/cobol_form.htm`（Wayback の保存、1997-06-16 から 2023-05-31）：「The COBOL85 test suite is a product of the National Computing Centre, UK.」ページにはライセンスも著作権表示もありません。1997 年はダウンロードの前に氏名、電子メールアドレス、所属を求めていました。1999 年から 2023 年までは `newcob.val.Z`（4417 KB、5/27/99）に直接リンクしていました。2026-12-22 にはこのページも `suites/newcob.val.Z` も `https://www.nist.gov/itl` にリダイレクトされます。
+- 17 U.S.C. 101 と 105（law.cornell.edu）：「Copyright protection under this title is not available for any work of the United States Government」。その著作物とは「prepared by an officer or employee of the United States Government as part of that person's official duties」のものです。National Computing Centre はそのどちらでもありません。
+- NIST、「Copyright, Fair Use, and Licensing Statements for SRD, Data, Software, and Technical Series Publications」（2026-11-05 更新）：「The software developed by NIST employees is not subject to copyright protection within the United States」、「Some works published by NIST may have been written by third parties and may be subject to copyright protection.」
+- NTIS の記録 PB89151310、「COBOL 85 Compiler Validation System (CCVS 85) User Guide (Version 2.0)」、1986：団体著者はマンチェスターの National Computing Centre Ltd. と Falls Church の Office of Software Development and Information Technology（GSA）です。スイート自体はテープ PB89-151260 として販売されていました。記録に条件はありません。
+- GnuCOBOL がミラーしているスイート（`https://gnucobol.sourceforge.io/files/newcob.val.tar.gz`、2016-04-22 の `newcob.val`、先頭行「CCVS85 VERSION 4.0 01 OCT 1992」）：
+  - プログラムの見出し行は「CCVS85 4.2 COPY - NOT FOR DISTRIBUTION」（`CCVS-H-2A` の三つの FILLER）、「FOR OFFICIAL USE ONLY」、「COPYRIGHT 1985」（一部は「COPYRIGHT 1985,1986」）です。`NC215A.CBL`（146 行目から 171 行目）と `SQ101M.CBL`（357 行目から 380 行目）にも同じ行があります。
+  - 通信とデバッグのモジュールのプログラムは「CCVS74 NCC COPY, NOT FOR DISTRIBUTION.」と書いています。
+  - 著作権者を示す行も、ライセンスを与える行もありません。
+- GnuCOBOL 3.2 はスイートを同梱していません。`tests/cobol85/README` と `Makefile.am` は `URL_NEWCOB_Z = https://www.itl.nist.gov/div897/ctg/suites/newcob.val.Z` または `URL_NEWCOB_TAR_GZ = https://gnucobol.sourceforge.io/files/newcob.val.tar.gz` からダウンロードします。Debian のソースパッケージ `gnucobol3` 3.2-4（sources.debian.org）の `tests/cobol85` にも `newcob.val` はありません。
+- GCC のメーリングリスト：
+  - Tim Josling、2003-05-06、gcc リスト：「While they have given permission to use the suite freely, it is not public domain, nor copyright FSF.」Geoff Keating の返答：「It would depend on the exact license.」
+  - James K. Lowden、2025-02-04、gcc-patches、「Re: The COBOL front end, in 8 notes + toplevel patch」：「The code has neither license nor copyright notice.」また CCVS のユーザーガイドには「Copyright 1993 The National Computing Centre Limited All rights reserved」とあり、「CCVS funding came from the US government」とも述べています。
+  - Richard Biener（2025-04-07 に Simon Sobisch が引用）：テストハーネス「plus a contrib/download_cobol_nist script that downloads the NIST file」。つまりツリーに写しを置くのではなく、テスト時にダウンロードします。
+- Koopa（`../koopa`、2009 年の BSD ライセンス）。`README.md`：「a COBOL85 test suite by the National Computing Centre, UK ... The licensing is unclear, but the code is offered publicly at the above site.」`testsuite/cobol85/README.txt`：「I am unsure of the license, but it seems to be in the public domain.」Cobaltite の NIST テストはテスト時にこのフォルダからスイートを読みます。
+- NIST VPL の 1997-10-17 の通知（`vpl/newvplnotice.htm`、Wayback）：「All ITL developed conformance testing material is available without charge. Anyone may freely use this material to conduct their own testing.」これは ITL 自身が開発した資料についてであり、NIST が NCC の製品としている CCVS85 には及びません。
+- 現在の権利者は不明です。National Computing Centre の商業部門は 1999 年に NCC Group になりました。残りは管理手続に入り、新しい会社が The National Computing Centre Limited（Companies House 04225835）と改名してその資産を取得しました。CCVS85 の著作権が誰にあるかを述べる資料はありません。
+
+見つからなかったもの：
+
+- NIST、NTIS、National Computing Centre またはその後継者によるライセンス、許諾、パブリックドメインの表明。CCVS85 のユーザーガイド自体（NTIS PB89151310）はオンラインで入手できず、Web 検索でも見つかりませんでした。
+- Wayback 上の `cobol_form.htm` の周辺ページ（`vpl/intro.htm`、`vpl/language.htm`、`vpl/vplnotic.htm`）は COBOL スイートの条件に触れていません。`language.htm` は写しが「can be downloaded」と言うだけです。
+
+**組み込みのコピーブック 43 個のうち、6 個は Cobaltite 自身の文章、1 個は Apache License 2.0、36 個はベンダーが印刷した宣言を写したものです。この 36 個のライセンスは見つかりませんでした。** 各ファイルの先頭に出典が書いてあります（`crates/cobaltite-copybooks/builtin`）。
+
+- 事実から書いた自身の文章。マニュアルにあるのは名前で、順序と値は他のページから導きました：
+  - `cics/DFHAID.cpy` と `cics/DFHBMSCA.cpy`：名前は CICS TS、値は 3270 Data Stream Programmer's Reference から。
+  - `le/CEEIGZCT.cpy` と `le/IGZIGZCT.cpy`：条件トークンを Language Environment Run-Time Messages（SA22-7566）の番号と Programming Guide（SA22-7561）の形式から計算。
+  - `mfunit/mfunit.cpy` と `mfunit/mfunit_prototypes.cpy`：先頭に挙げた Visual COBOL 11.0 のページをもとに作成。
+  - この 6 個をプロジェクトのライセンス（BSD-3-Clause）で公開する妨げは見つかりませんでした。ただし名前は IBM の一覧（CICS、Language Environment）と Micro Focus のページから取っており、導いたのは値と順序だけです。したがってその位置付けは、下の写した宣言と同じ未解決の法律問題に含まれます。
+- Apache License 2.0：`mq/CMQV.cpy`、`mq-mqi-nodejs` の値（`lib/mqidefs_*.js`、「Copyright (c) IBM Corporation 1993,2026」）。
+  - 条件は満たしています：ライセンスの写し（`builtin/mq/LICENSE-APACHE`）、著作権行、「Changed: turned into COBOL, and without the constants for PCF」という変更の表示。
+  - そのリポジトリに `NOTICE` ファイルはないので（GitHub API、2026-12-22）、第 4(d) 項は当てはまりません。
+  - このファイルがあるため、crate の `license` フィールドは `BSD-3-Clause AND Apache-2.0` です（`crates/cobaltite-copybooks/tests/licence.rs` が確認します）。
+- ベンダーが印刷した宣言の写し（「As in …」、「Written after figure …」）：
+  - `oracle/`（5 個）：Pro\*COBOL Developer's Guide の図 8-2 と 8-3。その前付け（Programmer's Guide 23）：「Except as expressly permitted in your license agreement or allowed by law, you may not use, copy, reproduce, translate, broadcast, modify, license, transmit, distribute, exhibit, perform, publish, or display any part, in any form, or by any means.」
+  - `db2/`（2 個）：Db2 for z/OS SQL Reference の「The included SQLCA」と「The included SQLDA」。
+  - `hirdb/`（5 個）：HiRDB Version 10 UAP Development Guide の付録 A.2、B.2、E.2。
+  - `openesql/SQLCA.cpy`：Visual COBOL 11.0 のページ HRDBRHESQL15。
+  - `dialog-character/`（2 個）：Net Express 3.0 の Dialog System マニュアルの 10.1.1.4 節。
+  - `dialog/DS-CNTRL.MF`：Micro Focus 自身の `ds-cntrl.mf`（Dialog System 2）のデータ項目。ある学生が COBOL のニュースグループに投稿した展開済みリスト（`reference/README.md`、`ds-cntrl-listing.html`）から取ったものです。名前、PICTURE、値、順序はそのリストと同じで、注記行は Cobaltite のものです。
+  - `mq/`（14 個、`CMQV.cpy` 以外）：IBM MQ Application Programming Reference にある MQDLH、MQGMO、MQMD、MQOD、MQPMO、MQTM、MQTMC2 の COBOL 宣言。
+  - `xopen/`（6 個）：X/Open XATMI と TX の仕様の TPINTRO と TXINTRO。
+  - 条件を読んだマニュアルのどれも、その宣言を複製・再配布する権利を与えていません（下記）。相互運用のためにプログラムが合わせなければならないレコード配置が保護されうるかは法律問題で、マニュアルは答えておらず、この調査でも答えられません。
+
+見つからなかったもの：
+
+- Oracle、IBM、Hitachi、Micro Focus（Rocket Software）、The Open Group が印刷した宣言についてのライセンスや許諾。読んだ条件：
+  - Oracle：Pro\*COBOL Programmer's Guide 23 の前付け（上に引用）と Pro\*COBOL Supplement 1.8（A42524-1）の前付け：「provided under a license agreement containing restrictions on use and disclosure and is also protected by copyright law」。
+  - IBM：CICS TS 5.3 Application Programming Reference SC34-7402-00 には「© Copyright IBM Corporation 1989, 2015. US Government Users Restricted Rights - Use, duplication or disclosure restricted by GSA ADP Schedule Contract with IBM Corp.」とあり、複製の許諾はありません。
+  - Micro Focus：`reference/micro-focus/net-express-3.0` の Net Express 3.0 のページ：「Copyright © 1998 Micro Focus Limited. All rights reserved.」
+  - 条件を読んでいないもの：HiRDB UAP Development Guide と X/Open の仕様。どちらも `reference/` にありません。
+
+<a id="characters-across-the-end-of-an-area"></a>
+
+## 桁の中で領域の終わりをまたぐ文字、バイト数の分からない文字、UTF-16
+
+2026-12-22 に確認（作業台帳 T0169）。固定形式や可変形式の領域の終わりをまたぐ文字をコンパイラーがどの領域に入れるかも、UTF-16 での桁が何かも、述べるマニュアルはありません。そのため、こうした行を持つプログラムは実行しません（[input.md](../using/input/README.md#ソースのエンコーディング)）。
+
+- **Micro Focus：記述なし。** 6|7、7|8、72|73 をまたぐ文字、そこでのバイト数の分からない文字、UTF-16 のソースの桁については何も述べていません。ページが述べているのは次のことだけです：
+  - DBCS 文字は 2 バイト、2 文字位置です：「250 single-byte or 125 double-byte characters」（Server Express 4.0 SP2 `lhintr.htm`、Visual COBOL 11.0 Variable Format `ErOIdWdzdhiEX9h8JCbgXw`）、「All Double Byte Character Set (DBCS) symbols are two bytes (two characters) long」（COBCH1008、`kqb1742953214043`）。
+  - 「It is the programmer's responsibility to ensure that the two halves of a DBCS code do not get separated」。データとリテラルについてです（Server Express 4.0 SP2 `lhdbcs01.htm`、`lhedbc01.htm`、Enterprise Developer 2.1 `HRLHLHDBCS01S011`、`HRLHLHDBCS01S015`、Visual COBOL と Enterprise Developer 3.0 から 11.0 の日本語版 `HRLHLHDBCS01S015`）。
+  - DBCS リテラルと N リテラルは「cannot be continued across lines」（Enterprise Developer 2.1 `HRLHLHDBCS01S013`、`HRLHLHDBCS01S012`、Server Express 4.0 SP2 `lhdbcs01.htm`）。
+  - COBCH0570（`qfg1742953180060`）：「You do not have sufficient space in area B for SO/SI characters to be inserted for the DBCS items」。B 領域は 72 桁目までバイトで数えます。それをまたぐ文字については何もありません。
+  - COBCH1001（`soh1742953213426`）：コンパイラーが解釈できない 7 桁目の文字は空白とみなします。これは 1 文字全体の話で、半分の文字の話ではないので、またぐ文字を受け付ける根拠にはしません。
+  - エディターだけ：「You cannot split DBCS characters across margin boundaries」（Object COBOL 4.1 と Server Express 2.0 `prnals.htm`、Server Express 4.0 SP2 日本語版 `classic/prnals.htm`）。
+  - `SOURCE-ENCODING` は `UTF16` を取りますが（`GUID-8D8BB85B`、Visual COBOL 3.0 から 11.0）、桁については何も述べていません。Unicode のソース行の唯一の尺度は自由形式の「256 bytes of source when represented in UTF8 encoding」です（Visual COBOL 11.0 と 12.0 Free Format、`XXEVosWDQ2d60fSqs5d3mw`、`qEqyn_rdUHZxTI1S~ofKyA`）。
+- **IBM：DBCS の文字列は次の行へ続けられません。** 行のプログラムテキストが終わる 72 桁目もこれに含まれます。そこで分かれた文字をコンパイラーがどう扱うかを述べるページはありません（Enterprise COBOL 6.4 Language Reference、SC27-8713-03）：
+  - 12 ページ：「Words formed with DBCS characters cannot be continued across lines.」
+  - 48 ページ：「The embedding of DBCS characters in a comment line must be done on a line-by-line basis. Words containing those characters cannot be continued to a following line.」
+  - 58 ページ：DBCS 利用者語、DBCS リテラル、DBCS 文字を含むリテラルは継続できません。
+  - 117 ページ：「When a comment-entry that is contained on multiple lines uses DBCS characters, shift-out and shift-in characters must be paired on a line.」
+  - Programming Guide 6.4 と 4.2：データの分割だけ（「Avoid operations that might split a multibyte character」）で、ソースの桁については何もありません。
+- **GnuCOBOL の実測**（cobc 3.2、MSYS2 版、`-std=default`、`mf`、`ibm`、EUC-JP、テ = X'A5C6'）：
+  - `DISPLAY 'C'` の後、X'A5' が 72 桁目、X'C6' が 73 桁目：「'?' is not defined」で、コンパイルしません。
+  - 同じ位置でリテラルの中、引用符がその後にあるとき：「continuation character expected」。
+  - 同じ位置で、継続行に続くリテラルの中：コンパイルでき、リテラルには X'A5' だけが残ります（`YZ` の前の出力は `a5 59 5a`）。Shift_JIS で あ = X'82A0' が 72 桁目と 73 桁目にあるときも同じで、X'82' が残ります（2026-12-22 に実測、台帳 T0177）。
+  - X'A5' が 6 桁目、X'C6' が 7 桁目：「invalid indicator '?' at column 7」。
+  - 同じ文字が注記行（7 桁目が `*`）の 72 桁目と 73 桁目にあるとき：コンパイルして実行します。
+  - 可変形式（`-fformat=variable`）：EUC の半角カタカナ 3 文字（6 バイト）と `*` は注記行になり、Shift_JIS（3 バイト）ではその行はプログラムテキストです。
+- **バイト数が分からないもの。** ソースから復号したが、バイトをもう一度知ることができない文字：文字でなかったバイトを表す U+FFFD、EUC-JP の JIS X 0212 の文字（3 バイト。encoding_rs は復号するが符号化しない）、長さの異なるバイト列が表す文字。桁をバイトで数えるとき、その後のテキストの領域が分かりません。
+- **探したが見つからなかったもの**（2026-12-22。最初の調査と、作業台帳 T0169 での広げた調査）：
+  - ローカルの `reference/micro-focus/` の全 43927 個の `.html` と 9193 個の `.htm`：DBCS、double-byte、multi-byte、UTF と column 72、73、7、8、margin R、area B の近接、split、straddle、cross と column、margin、日本語の 2 バイト、DBCS、全角、日本語 と 72 桁、7 桁目、カラム、列、領域 B の近接。上のエディターの注意と行の長さだけでした。
+  - Server Express 4.0 SP2（`https://www.amc.rocketsoftware.co.jp/manuals/SE40SP2/` のローカルコピー）：英語の `lhintr.htm`、`lhdbcs01.htm`、`lhedbc01.htm`、`lhglos01.htm`、日本語の `classic/`（CP932 から変換した 895 ページ）：`atdbcs.htm`、`atedbc.htm`、`prnals.htm`、`emsynt.htm`（メッセージ 0004、0570、0717、0718、1001、1008、1048）、`cyadir.htm`（DBCS、DBCSSOSI、DBCHECK、NCHAR、SOURCEFORMAT）。分かれた文字についての記述はありません。
+  - Visual COBOL 10.0 から 12.0 と Enterprise Developer 12.0 の英語版：ソース形式のページ（`VRvo1vP6nBgcvQF_SDO65A`、`hDrIghe8eoQbbYdkD352SA`、`Z51KXvriH2AzFlWb1sNDDg`、`D6XoYVyaifhU7kvFj5Ke4Q`、`Ktk3TfS4OK2hff5Kl6M0Iw`、`ErOIdWdzdhiEX9h8JCbgXw`、`XXEVosWDQ2d60fSqs5d3mw`）、行の継続（`T7mCy8tjreKqZeLecgKgUg`）、用語集、UTF-8 リテラル（`embiVkXp2eYHNBn35gOp7w`）。
+  - Enterprise Developer 2.1 英語版の 16 ページの `HRLHLHDBCS01*`、Visual COBOL と Enterprise Developer 3.0 から 11.0 の日本語版：`HRLHLHDBCS01*`、`GUID-8D8BB85B`、`GUID-12D27CD2`、7 桁 または 72 列 を含む指令のページ（`HRCDRHCDIR0X`、`HRCDRHCDIR2S`、`HRCDRHCDIR9J`）、`HRLHLHINTR01U904`、Visual COBOL 11.0 日本語版で DBCS と 分割 の両方を含むページ。
+  - Visual COBOL と Enterprise Developer 12.0 のメッセージ（`https://docs-be.rocketsoftware.com/api/bundle/vcedmessages_rg_120/page/<id>.html`）：全 1939 個の COBCH の題名と、ほかの題名の split、column、half、encoding、UTF。COBCH0004、0010、0570、0706、0717、0797、1001、1008、1048 を取得。桁で分かれた文字についてのものはありません。COBCH0570、1001、1008 は `reference/micro-focus/t0169/` に保存。
+  - Wayback Machine の Net Express 4.0 `atdbcs.htm`（`https://web.archive.org/web/20041119164413id_/http://supportline.microfocus.com:80/documentation/books/nx40/atdbcs.htm`）：`lhdbcs01.htm` と同じ文。microfocus.com の Net Express 3.1 の `atdbcs.htm` と `atedbc.htm`：404。
+  - Visual COBOL 9.0「Specifying character encoding」（`GUID-B456C3FA`）：microfocus.com で 444、Wayback Machine と amc で 404。
+  - Web 検索：「Visual COBOL SOURCE-ENCODING directive UTF16 source fixed format columns」、「Micro Focus COBOL DBCS character column 72 split fixed format source」、「docs.rocketsoftware.com Visual COBOL 12.0 SOURCE-ENCODING UTF16」：上のページとコミュニティのスレッドだけ。
+  - IBM 6.4 Language Reference で DBCS と column 72、split、across、Area B：上の規則だけ。Programming Guide 6.4 と 4.2。
+- **Cobaltite にとっての意味。** `ProgramArea::problems`（crates/cobaltite-cobol）がこうした行を記録し、`run`、`ir`、`compile`、`java` は実行せず、ほかのコマンドは警告を出します。
+  - 各方言のメッセージはその方言の根拠だけを挙げます：MF は上のページが述べていないこと（HRLHLHDBCS01S015、`lhdbcs01.htm`、COBCH0570）、IBM は SC27-8713-03 の 12、48、58、117 ページ、cobc の実測は GC だけです（GnuCOBOL は GC だけの根拠です）。
+  - Cobaltite が独自の約束で桁を数える場合（全角文字は 2 桁：ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO）、上のページは DBCS コードのバイトの話なので当てはまりません。拒否はこの約束に基づきます。MF、IBM、GC は UTF-8 のバイトでも数えます（[utf8-source-columns](#utf8-source-columns)）。
+  - 拒否しないもの：Micro Focus の 1 桁目が `*` の行全体の注記（GUID-66D06BD6）、注記行の 72 桁目、72 桁目をまたぐ U+3000（両側とも空白。そこでリテラルが開いていない、つまり行が閉じていないリテラルを残さず、継続行でもない場合）、後ろが空白だけで、何バイトであっても最後の領域の終わりより前で終わるバイト数不明の文字。
+  - FIXED の EXEC SQL ブロックでは、Pro\*COBOL 自身の拒否（oracle.rs）だけをメッセージとして出します。
+  - テスト：`characters_across_the_end_of_an_area`、`characters_across_in_copybooks_and_warnings`、`pro_cobol_refuses_a_character_across_an_area_once`、`characters_of_unknown_bytes_in_the_areas`、`fixed_format_in_utf_16`（apps/cobaltite-cli/tests/input.rs）。
+
+<a id="utf8-source-columns"></a>
+
+## MF、IBM、GC での UTF-8 のソースの桁
+
+2026-12-22 に調査し（台帳 T0172）、T0175 で実装しました。ソースが UTF-8 のとき、MF、IBM、GC は固定形式と可変形式の桁を UTF-8 のバイトで数えます。文字数でも表示幅でもありません。そのためバイトが 6|7、7|8、72|73 をまたぐ UTF-8 の文字は、DBCS コードと同じく分かれることになり、拒否します（[input.md](../using/input/README.md#ソースのエンコーディング)）。
+
+- **Micro Focus：間接的**（◐）。UTF-8 のソースで固定形式の桁の単位を述べるページはありません。ソース行の単位を述べるページはどれもバイトで、そのうち 1 つは UTF-8 についてはっきりそう述べています。用語集と合わせると、Shift_JIS と EUC でバイトを採ったときと同じ程度の根拠です（[euc-halfwidth-kana-columns](micro-focus.md#euc-halfwidth-kana-columns)）。
+  - 英語版 Visual COBOL 11.0（`XXEVosWDQ2d60fSqs5d3mw`）と 12.0（`qEqyn_rdUHZxTI1S~ofKyA`）の Free Format：「There is no fixed right margin, though for practical purposes this implementation restricts the maximum length of a source line to 256 bytes of source when represented in UTF8 encoding.」日本語版 Visual COBOL と Enterprise Developer 3.0 から 11.0 の `HRLHLHINTR01U008` も、手元の 18 部すべてで同じです。
+  - Server Express 4.0 SP2（`lhintr.htm`）と Enterprise Developer 2.1（`HRLHLHINTR01U008`）：「250 single-byte or 125 double-byte characters」で、UTF-8 の文はありません。3.0 より前は UTF-8 のソースが記載されていません（SE 4.0 SP2、SE 5.1、NX 5.1 WS1 では UTF-8 は XML の例と `lhares01.htm` にしか出てきません）。
+  - Variable Format（Visual COBOL 11.0 `ErOIdWdzdhiEX9h8JCbgXw`、12.0 `OBGYGeKWSP4ZyaeXvNcpBQ`）：「250 single-byte or 125 double-byte characters」。
+  - Visual COBOL 12.0 の用語集（`UlZubuEfG3a7MzmmzMWEYg`）：「column: A character position within a print line or a screen line」、「character position: The amount of physical storage required to store a single standard data format character described as USAGE IS DISPLAY」。
+  - Fixed Format（`_TBm1Hdg69jDh9cV7lKJOA`）：「up to a maximum of 80 columns」で、単位はありません。
+  - `SOURCE-ENCODING`（Visual COBOL 11.0 日本語版 `GUID-8D8BB85B`、12.0 英語版 `eY4vVVGe4sV0CftO_viVtA`。`reference/micro-focus/t0172/` に保存）：ANSI、OEM、UTF8、UTF16、UTF16P で、バイト順マークがあればそちらが優先します。桁については何も述べていません。COBOL for Visual Studio Code（`GUID-07A6E876`、保存済み）：「When utf8bom is set, the Compiler will recognise the file encoding as UTF8.」
+  - 分かれた文字に最も近い規則は DBCS のもので、DBCS コードの 2 バイトを分けないのはプログラマーの責任です（`HRLHLHDBCS01S015`）。分かれた UTF-8 のバイト列については何もありません。
+- **IBM：UTF-8 のコンパイラーについては直接的です。**
+  - Enterprise COBOL for z/OS には UTF-8 のソースがありません：「ccsid must be an integer that represents a valid CCSID for an EBCDIC code page」（Programming Guide 6.4、SC27-8714-03、CODEPAGE、353 ページ）。
+  - COBOL for Linux on x86 1.2 はロケールのコード ページでコンパイルします：「The code page that is used for compilation is based on the locale setting at compile time」（Programming Guide、SC28-3118-01、201 ページ）。表 20 にコード ページ utf-8 があります（205 ページ）。
+  - その Language Reference（SC28-3117-01）は「column: A byte position within a print line or within a reference format line」と定義します（用語集、648 ページ）。Enterprise COBOL と同じです（SC27-8713-03、809 ページ）。マルチバイト文字でできた語は継続できません（12 ページ）。マルチバイト文字を含むリテラルは継続できません（35、48 ページ）。
+  - 参考のみ、エディター：IBM LPEX の `useSourceColumns` は既定で Unicode の文字で数え、DBCS/MBCS のソース エンコーディングではバイトで数えます。「to better emulate the editing of host files」のためです（`reference/ibm/t0172/` に保存）。
+- **GnuCOBOL、実測**（cobc 3.2.0、MSYS2 ucrt64。`-std=default`、`mf`、`ibm` で同じ結果。注記がなければ固定形式。ソースはバイト順マークのない UTF-8）：
+
+| ケース | 文字で数えると | バイトで数えると | cobc 3.2 |
+| --- | --- | --- | --- |
+| `DISPLAY 'éééééé'` の後、`'B'` が 68 から 70 文字目 | `B` を表示 | `'B'` は 74 から 76 で無視 | `éééééé` だけ |
+| 同じく `'eeeeee'` | `B` を表示 | `B` を表示 | `eeeeeeB` |
+| `DISPLAY 'ああ'` と、68 から 70 文字目の `'B'` | 問題なし | `'B` が 72 から：リテラルが閉じない | 「continuation character expected」 |
+| あ 8 つと、60 から 62 文字目の `'B'`（Koopa では 68 から 70 桁、バイトでは 76 から 78） | `B` を表示 | 無視 | `B` は表示されない |
+| `12345あ`（6 から 8 バイト目） | 標識は空白 | 標識は X'81' | 「invalid indicator at column 7」 |
+| `12345é`（6 と 7 バイト目） | 標識は空白 | 標識は X'A9' | 「invalid indicator at column 7」 |
+| `123456é`（7 と 8 バイト目） | 標識は é | 標識は X'C3' | 「invalid indicator at column 7」 |
+| 71 桁目までのリテラル、72 と 73 バイト目に é、`'YZ'` で継続 | é で終わる | X'C3' で終わる | コンパイルされ、出力は `c3 59 5a` で終わる（先頭バイトだけ） |
+| 同じく あ が 72 から 74 バイト目 | あ で終わる | X'E3' で終わる | コンパイルされ、出力は `e3 59 5a` で終わる |
+| `*` の注記行で é が 72 をまたぐ | 注記 | 注記 | コンパイルされる |
+| `-fformat=variable`、é 6 つと、246 から 248 文字目の `'B'` | `B` を表示 | 250 を超えて無視 | `éééééé` だけ |
+
+- **決定**（PM、2026-12-22）：MF、IBM、GC は UTF-8 のバイトで数えます。6|7、7|8、72|73 で分かれた文字は拒否します。cobc は 72|73 で残ったバイトをそのまま使いますが、GC でも拒否します。Cobaltite は壊れたバイトを実行しません。MF は ◐ のままです。Pro\*COBOL は 11.1 から、UTF-8 の ASCII でない文字を引き続きすべて拒否します。
+- **調べたが見つからなかったもの**（2026-12-22）：
+  - 手元の `reference/micro-focus/`：日本語版 Visual COBOL 11.0 で UTF-8 と 桁、カラム、列位置、文字位置、72、ソース行、ソース プログラム を含むすべてのページ：リテラル、指令、SQL、`HRCDRHCDIR0X`（72 桁目の $SET、単位なし）、`GUID-03D75585`（UTF-8 のリテラル）だけでした。英語版 Visual COBOL 11.0 と 12.0 の「right margin」、`SOURCE-ENCODING`、「UTF-8 source」：上のページだけです。Enterprise Developer 2.1 から 3.0、Visual COBOL 2.0、3.0、5.0 の手元の写し（部分的なミラー）には `SOURCE-ENCODING` がありません。
+  - docs.rocketsoftware.com（マップ `kqSEc7PNreRDjTSXypD2pg`、Windows 用 Visual COBOL 12.0 for Eclipse）：`SOURCE-ENCODING`、`RUNTIME-ENCODING`（`u0hIaEMU1nBpGX6YmomW3A`）、Unicode Support（`dFfHA2nJK4vtE80sl2838g`）、cobutf8（`zUfW~ByOd16aGFjVldmQPg`）、COBOL and character encoding（`nM6RujG6IaVkbN5jmUBHKA`）、UNIX と Windows の character encoding（`Dj5kZykmzhZniJbLUh9saQ`、`K0LZTqpwRuHNAfI1Ls6iZw`）：どれも見つかりましたが、ソースの桁については何も述べていません。
+  - docs-be.rocketsoftware.com のバンドル `visualcobol_dg4_80_html`：UTF-8 Data（`GUID-ED574236`、データ項目だけ）。「Specifying character encoding」（`GUID-B456C3FA`）：バンドル 80、90、100 と cabs.microfocus.com で 404。
+  - microfocus.com/documentation/visual-cobol/ の VC22、VC23、VC24、VC30、VC40 の `GUID-8D8BB85B`：opentext.com の 404 にリダイレクトされ、Wayback Machine にスナップショットはありません。
+  - Web 検索（Visual COBOL の UTF-8 ソース、固定形式、72 桁目、バイト。日本語で 固定形式 72 桁 バイト 全角。2 バイト文字のあるエディターの余白。COBOL for Linux on x86 の UTF-8 の桁）：上のページ以上のものはありません。
+  - IBM Enterprise COBOL 6.4 Programming Guide（手元の PDF）：UTF-8 と source、column、compile、ASCII と source、compile、「source ... EBCDIC」：CODEPAGE の 353 ページだけです。ibm.com/docs の `SS7FZ2_1.2.0` の PDF は curl では 403 で、Web の取得で読み、`reference/ibm/` に保存しました。
+- **テスト**：`utf8_columns_count_bytes`、`utf8_characters_across_an_area_are_refused`、`pro_cobol_utf8_non_ascii_still_refused_once`（apps/cobaltite-cli/tests/input.rs）、`columns_are_bytes_of_utf8_where_the_dialect_counts_bytes`（apps/cobaltite-cli/tests/format.rs）、`definitions_after_utf8_characters_are_at_the_name`（apps/cobaltite-lsp/tests/server.rs）、`github_30_full_width_characters`（crates/cobaltite-parser/tests/issues.rs）、`source_columns_count_bytes_of_utf_8`（crates/cobaltite-cobol）。
+
+<a id="variable-format-column-250"></a>
+
+## 可変形式の行の終わり、IBM のマルチバイト文字を含むリテラル
+
+2026-12-22 に調査（台帳 T0177）。可変形式のプログラムテキストは 250 桁目で終わり、ほかの桁と同じくバイトで数えます（[utf8-source-columns](#utf8-source-columns)）。GnuCOBOL はその後のテキストを無視します。Micro Focus は上限しか示さないので、その後のテキストは拒否します。IBM には可変形式がありません。別に、IBM はマルチバイト文字を含むリテラルの継続を認めません。
+
+- **Micro Focus：上限だけ。**
+  - "The only difference from fixed format is that the B area has no fixed right margin, though for practical purposes this implementation restricts the maximum length of a source line to 250 single-byte or 125 double-byte characters"（Enterprise Developer 2.1、`HRLHLHINTR01U999`。Enterprise Developer 2.1 から 11.0 の日本語版も同じ。Visual COBOL 11.0 `ErOIdWdzdhiEX9h8JCbgXw`、12.0 `OBGYGeKWSP4ZyaeXvNcpBQ`）。
+  - 250 桁目より後のテキストをコンパイラーがどう扱うか（切る、エラー、読み続ける）を述べるページは見つかりませんでした。
+- **IBM：可変形式なし。** 参照形式は固定形式（B 領域は 72 桁目まで）か拡張形式（B 領域は 252 桁目まで）で、`SRCFORMAT` で選びます（COBOL for Linux on x86 1.2、SC28-3117-01、45 ページ）。Cobaltite の VARIABLE は Micro Focus の形式で、拡張形式はサポートしないので、IBM 方言では 250 桁目より後のテキストを拒否します。
+- **IBM：継続するリテラル。** "The following items cannot be continued: Multibyte user-defined words; DBCS literals; Alphanumeric literals containing multibyte characters; National literals containing multibyte characters"。16 進表記のリテラルは継続できます（SC28-3117-01、48 ページ。日本語リテラルは 35 ページも）。Enterprise COBOL 6.4 は DBCS 文字について同じことを述べます（SC27-8713-03、58 ページ）。
+- **Micro Focus：継続する DBCS リテラル。** N リテラルは "can not be split over two lines"（`HRLHLHDBCS01S012`）、DBCS リテラルは "cannot be continued across lines"（`HRLHLHDBCS01S013`。Enterprise Developer 2.1。Visual COBOL 3.0 から 11.0 の日本語のページも同じ：「N 定数を複数行にわたって続けることはできない」、「複数行にわたって DBCS 定数を記述することはできない」）。混合リテラルは継続できます："A mixed literal cannot be continued across lines. This restriction has been removed"（`HRLHLHDBCS01S015`）。そのとおり拒否します。間の空白行はリテラルを終わらせません（IBM："A blank line can be anywhere in a program"、SC28-3117-01、51 ページ）。
+- **GnuCOBOL、実測**（cobc 3.2.0、MSYS2 ucrt64、`-fformat=variable`、注記がなければソースは UTF-8）：
+
+| 場合 | cobc 3.2 |
+| --- | --- |
+| `DISPLAY 'A'` と 248 から 250 桁目の `'B'`（250 バイトの行） | `AB` を表示 |
+| 同じく `'B'` が 251 から 253 桁目 | `A` を表示：無視。`-std=mf`、`-std=ibm` も同じ |
+| `'B'` が 249 から 251 桁目 | "continuation character expected"：リテラルが 250 桁目で閉じていない |
+| 250 桁目の `X` | "'X' cannot be used here"：250 桁目はプログラムテキスト |
+| 250 から 252 バイト目の あ | バイト X'E3' について "... is not defined"：最初のバイトが残る |
+| 249 桁目までのリテラル、250 と 251 バイト目の é、`'YZ'` で継続 | コンパイルできる。出力の末尾は `c3 59 5a`（`-std=mf`、`ibm` も同じ） |
+| 同じく Shift_JIS の あ（X'82A0'） | コンパイルできる。出力の末尾は `82 59 5a` |
+| 250 桁目より後にテキストがある注記行（7 桁目が `*`） | コンパイルできる |
+
+- **決定**：GC は cobc と同じく 250 桁目より後のテキストを無視します。MF、IBM とその他の方言は、注記行以外の行のそこにある空白でないテキストを拒否します。250 桁目をまたぐ文字はすべての方言で拒否し、GC でも cobc が壊れたバイトを残すので拒否します。Pro\*COBOL は自身のメッセージ（IRECLEN）のままです。IBM 方言では、符号化で 2 バイト以上の文字を含むリテラルを継続する継続行を拒否します。
+- **探して見つからなかったもの**（2026-12-22）：
+  - ローカルの `reference/micro-focus/`（Enterprise Developer 2.1 から 12.0、Visual COBOL 2.0 から 12.0、英語と日本語）："250 single-byte"、「最長 250」：`HRLHLHINTR01U999` と `HRLHLHINTR01U008` だけ。"too long"、"exceed"：COBSQL（CSQL-F-046、コマンド行）と OpenESQL（COBDB0101、COBDB0119）のメッセージ、サンプル プログラムだけで、ソース行のものはありません。
+- **テスト**：`variable_format_ends_at_column_250`、`ibm_literals_with_multibyte_characters_are_not_continued`、`characters_of_unknown_bytes_in_variable_format`、`utf8_characters_across_an_area_are_refused`（apps/cobaltite-cli/tests/input.rs）。
+
+
+<a id="not-on-size-error-alone"></a>
+## ON SIZE ERROR なしの NOT ON SIZE ERROR（2026-12-22、T0220）
+
+NOT ON SIZE ERROR だけのときターゲットを変えないかどうかは方言で異なります：ISO1985、IBM、GnuCOBOL は変えず、Micro Focus（`COMP-5` と `COMP-X` のターゲットを除く）と RM/COBOL は句がないときと同じです。規則は `run.not-on-size-error-alone` です。IBM は T0220 で当初切り捨てと読みましたが、[下記](#not-on-size-error-alone-ibm)を参照。
+
+- ANSI X3.23-1985（FIPS PUB 21-2）6.4.2、VI-68：「If the ON SIZE ERROR phrase is not specified and a size error condition exists ... the values of the affected resultant identifiers are undefined. ... the NOT ON SIZE ERROR phrase, if specified, is ignored.」VI-67：ON SIZE ERROR があれば「the values of the affected resultant identifiers remain unchanged」。IV-37 は「SIZE ERROR or NOT ON SIZE ERROR phrase」を条件句に挙げます。
+- ISO/IEC FCD 1989:2001（COBOL 2002 草案）附属書 D.1 第 17 項、824 ページ：「If a SIZE ERROR phrase is not specified and a NOT SIZE ERROR phrase is specified, checking for the size error condition is done. Justification: In the previous COBOL standard, the rules ... were not clear. ... Most implementors interpreted the rules to have size error checking done when NOT SIZE ERROR was specified and SIZE ERROR was not.」そのため 14.8.4 の規則 1-2（407 ページ）でターゲットは変わらず、規則 3b で NOT 句は飛ばされ、FLAG-85 g)（52 ページ）はそのような文を指摘します。
+- ISO/IEC 1989:20xx CD 1.2（2009、COBOL 2014 草案）14.7.4、430-431 ページ：「specified」と「not specified」（EC-SIZE）だけで、規則 3b と FLAG-85 NOT SIZE はなくなっています。ここの方言には不要です。
+- NIST NC170A の MPY-TEST-F2-23（ANSI 参照「V1-67 6.4.2」）：NOT ON SIZE ERROR だけの MULTIPLY 999999 BY 999999 GIVING で 2 桁のターゲットが 0（前の値。切り捨てなら 01）であること、句が実行されないことを期待します。NC106A、NC171A から NC173A、NC175A から NC177A、NC202A、NC253A も同じで、「no-phrase」ではこの 10 本が失敗します。
+- Micro Focus Visual COBOL 11.0 言語リファレンス：「ON SIZE ERROR Phrase Not Specified」（yaGIFm~isanvDJYFRzN45g）は未定義で「the NOT ON SIZE phrase, if specified, is ignored」。「ON SIZE ERROR Phrase Specified」（X~izEPBZ_fizqEGvwTzZCw）は「If a size error condition occurs, any NOT ON SIZE ERROR phrase is ignored whether or not an ON SIZE ERROR phrase is specified」。V6~82dbDQqwsEQvtWxh6_A と KzS1vKYA3GXq1GkgcvzoqQ に追加はありません。Object COBOL 4.1 lrpdf6.htm 10.1.5.2.1-2（s026、s027）、Net Express 3.0、Mainframe Express 3.0 も同じ文です。
+- Micro Focus の例外、「COMPUTATIONAL-X and COMPUTATIONAL-5 Formats」（gor1gbCfj_mv7KpGDb7mTQ、Server Express 4.0 SP2 の lhclan.htm s043）：「When either clause is present, only arithmetic results falling within this range, that is, not causing a size error, are stored.」
+- IBM Enterprise COBOL 6.4 言語リファレンス（SC27-8713-03）SIZE ERROR phrases、296-297 ページ：ON SIZE ERROR がなければ「truncation rules apply」で、NOT だけでサイズエラーのときの記述はありません。Programming Guide 6.4 の 34 ページも同じで、COBOL for OS/390 & VM 2.2、COBOL/VSE 1.1、COBOL for Linux x86 1.2 にも記述がありません。ILE COBOL（IBM i 7.3、SC09-2539-09）252 ページは ANSI と同じ書き方です。 この文は SIZE ERROR 句がまったくない文のためのもので、NOT ON SIZE ERROR だけのとき IBM はターゲットを変えません（NISTIR 5510 2.7.1、[下記](#not-on-size-error-alone-ibm)）。
+- RM/COBOL 言語リファレンスマニュアル第 2 版（バージョン 12）202 ページ：未定義で「the NOT SIZE ERROR phrase, if specified, is ignored」。
+- GnuCOBOL 3.2 の実測：NOT ON SIZE ERROR だけの MULTIPLY 999999 BY 999999 GIVING T PIC 99 と ADD 999999 TO U PIC 99 は 00 を保ち句を飛ばします。句がなければ 01 と 99 です。`-std=default`、`cobol85`、`cobol2002`、`cobol2014`、`ibm`、`mf`、`rm` とも同じです。
+- **調べたが追加なし：** Visual COBOL 11.0 の ADD、COMPUTE、DIVIDE、MULTIPLY、SUBTRACT のページ（句のページへのリンクだけ）、手元の Visual COBOL 12.0 と Enterprise Developer 12.0 のマニュアル、Server Express 4.0 SP2 の cyadir（日本語）、Enterprise COBOL 6.4 Migration Guide、docs.rocketsoftware.com の map kqSEc7PNreRDjTSXypD2pg、nB056o8QN_tlVXpGJ0JQxA、zDdr5T1zcWtSWe2Dz9ygsA（404）。
+
+<a id="convspace-utf8"></a>
+
+## UTF-8 のソースの U+3000 と CONVSPACE、NODBSPACE
+
+2026-12-22 に調査しました（台帳 T0218）。UTF-8 のソースの U+3000 を CONVSPACE がいくつの 1 バイト空白にするかを述べたページはありません。UTF-8 では 3 バイトあり、したがって 3 桁です（[utf8-source-columns](#utf8-source-columns)）。`NODBSPACE` と `CONVSPACE` が変換する場合、Cobaltite はそのまま残し、空白の個数が効く場所（一連番号領域か標識領域、リテラルの中、行のほかのテキストの前）で拒否します。DBCS のコードでは空白 2 つのままです。
+
+- CONVSPACE は「converts double-byte space characters in COBOL source files to single-byte spaces on input」で、「only has an effect when the DBSPACE Compiler directive is off」です：個数もエンコーディングもありません。
+  - Visual COBOL 8.0 と 11.0（日本語、`HRCDRHCDIR26`、ローカル）、Object COBOL 4.1、Server Express 2.0、4.0 SP2、5.1 の cyadir（ローカル）、Enterprise Developer 12.0 英語（`flt1742953116941_1`、docs-be.rocketsoftware.com、2026-12-22 取得）：同じ文です。
+- DBSPACE：`NODBSPACE` では「the double-byte space character was two ASCII space characters (x"2020")」。DBCS のコードの 2 バイトに 2 バイトです。UTF-8 には触れていません。
+  - Visual COBOL 11.0 日本語 `HRCDRHCDIR2J`（ローカル）、Enterprise Developer 12.0 英語 `scz1742953135728_1`（2026-12-22 取得）。
+- `SOURCE-ENCODING`（Visual COBOL 12.0、`eY4vVVGe4sV0CftO_viVtA`、`reference/micro-focus/t0172/`）：エンコーディングだけで、2 バイト空白には触れていません。
+- Enterprise Developer 12.0 の 2 ページは `reference/micro-focus/t0218/` に保存しました。
+- 見つからなかったもの：上のページの「UTF」（HTML の文字セットと、Server Express 4.0 SP2 の cyadir の国別データの UTF-16 だけ）。
+- 採らなかったもの：x"2020" のように 1 バイトに空白 1 つで 3 つにすること。桁は保たれますが、そう述べたページはありません。2 つでは行の残りが領域に対して 1 桁左にずれます。
+- テスト：`double_byte_spaces_of_the_source`（crates/cobaltite-interp/tests/micro_focus.rs）。
+
+<a id="not-on-size-error-alone-ibm"></a>
+
+## IBM：サイズエラー時に NOT ON SIZE ERROR だけの場合、第三者の資料と正誤（2026-12-22、T0225）
+
+証拠は IBM Enterprise COBOL について「変えない」（keep）を支持します：IBM 自身の COBOL/370 は CCVS85 4.2 で不適合なしと認証されており、その NC170A ほか 10 本はターゲットが変わらないことを求めます。IBM の文章がこれを明言する箇所はなく、Language Reference は「the ON SIZE ERROR phrase is not specified」のとき「truncation」と言うだけです。この節は [NOT ON SIZE ERROR だけの場合](#not-on-size-error-alone)（T0220）の記録を補います。
+
+- **ANSI X3.23b-1993 = ISO 1989:1985/Amd 2:1994**、IBM がサポートを表明する訂正追補（FIPS PUB 21-4B、`reference/iso/fips-21-4b-ansi-x3.23b-1993.pdf`）。第 VI 部への変更は 6.4.2（VI-67、VI-68）に触れず、B-28 の項目 45 と B-35 の項目 8「Size error condition without ON SIZE ERROR phrase」を加えるだけです：「If a size error condition occurs and an ON SIZE ERROR phrase has not been specified, the program will continue and the value of any affected resultant identifier is undefined.」理由は制御の移行についてで、NOT ON SIZE ERROR には触れていません。したがって NOT だけの場合はこの追補でも決まらず、FCD 1989:2001 D.1 の項目 17 は規則を「not clear」としています。
+- **NIST Validated Products List 1994 No. 4**（NISTIR 5510、1994 年 10 月）と **1995 No. 4**（NISTIR 5731）、`reference/iso/nistir-*.pdf`：
+  - 2.5：現行の COBOL テストスイートは「COBOL 85 (CCVS85) 4.2 PB93-504918」。
+  - 2.4：証明書を再テストなしで延長できるのは「no new version of the validation system has been officially released during the interim period」の場合だけ。
+  - 2.7.1「Language processors with certificates – no nonconformities」、両冊とも 2-8 ページ：「IBM SAA AD/CYCLE COBOL/370 Version 1 Release 1」、High サブセット、NIST-94/1081 と NIST-94/1082（1994）、NIST-94/1923（有効期限 1996-06-01）。
+  - CCVS85 4.2（「COBOL 85 VERSION 4.2, Apr 1993」）の NC170A MPY-TEST-F2-23：MULTIPLY 999999 BY 999999 GIVING で PIC 99 のターゲット、NOT ON SIZE ERROR だけのとき、ターゲットは 0 のままでなければなりません。切り捨てなら 01 になります。NC は核モジュールで、どのサブセットでもテストされます。
+  - よって Enterprise COBOL の前身 COBOL/370 はターゲットを変えませんでした。VSR（テストの詳細）はネット上に見つからず、使われたスイートの版は日付と 2.4 の規則からの推定です。
+- **NISTIR 5103**（VPL 1993 No. 1）：COBOL/370 V1R1 NIST-93/1021 と 93/1022、High、NONCONFORMITIES 欄に「Yes」なし。当時のスイートは CCVS85 3.1 なので、NOT だけのテストについては分かりません。
+- **ここにある IBM Language Reference はどの版も同じ文です**：「If the ON SIZE ERROR phrase is not specified and a size error condition occurs, truncation rules apply and the value of the affected resultant identifier is computed.」COBOL/VSE 1.1（SC26-8073-02）、COBOL for OS/390 & VM 2.2（SC26-9046-04）、Enterprise COBOL 3.2、3.4、4.1、4.2、5.2、6.1、6.2、6.3、6.4（296-297 ページ）、COBOL for Linux x86 1.2、オンラインの Enterprise COBOL 6.5（`SS6SG3_6.5/lr/ref/rlpdssiz.html`、2026-12-22 取得）。どれも「NOT だけでサイズエラー」の文はありません。
+- **同じ本の中で「検査する」側を示す手がかり**：命令文の一覧は ADD、COMPUTE、DIVIDE、MULTIPLY、SUBTRACT を「Without the ON SIZE ERROR or the NOT ON SIZE ERROR phrase」のときだけ命令文とします（6.4 LR）。表 32 は「a SIZE ERROR clause」と書きます。付録 H は ISO 1989:1985 と AMD1、AMD2 のサポートを表明し、「All required modules are supported at the highest level」とします。
+- **IBM i（z/OS ではない）**：COBOL/400 V3R0M5 Reference 189 ページ：ON SIZE ERROR がないとき「the value of the affected resultant identifier is unpredictable」。ILE COBOL 7.3 の 252 ページは ANSI の文言です。COBOL/400 V2R2（NIST-92/2071）と V3R1（NIST-94/2121）も Intermediate、不適合なしで載っています。
+- **探したが見つからなかったもの**：
+  - ローカルの `reference/ibm`：Enterprise COBOL 6.4 Programming Guide（34 ページ「If you do not specify the ON SIZE ERROR phrase, the assignment is carried out with truncation」、「Handling errors in arithmetic operations」は ON SIZE ERROR だけ）、6.2 と 4.2 の Programming Guide、6.4 Migration Guide と COBOL for OS/390 & VM 2.2 Migration Guide（DIVIDE と MULTIPLY の中間結果の変更だけ）、6.4 Performance Tuning Guide、FLAGSTD の分類（6.4 PG 表 125：NOT SIZE の分類なし）、OS/VS COBOL 2.4（NOT 句なし）、日本語版 3.1 と 6.1 の LR（pdftotext で日本語が失われる）；
+  - COBOL/VSE Migration Guide GC26-8070-00（public.dhe.ibm.com）：DIVIDE と MULTIPLY の中間結果だけ；
+  - IBM COBOL for MVS & VM Release 2 の発表文（public.dhe.ibm.com `cobolwpl.txt`）：「meets the specifications of ... FIPS Publication 21-3」、SIZE ERROR についてはなし；
+  - `reference/ibm/support` の APAR とネット上の APAR（PH47833、PH48674、PH49828：19 桁の 2 進/パック 10 進の結果で ON SIZE ERROR が実行されない；NOT ON SIZE ERROR だけのものはなし）；
+  - VS COBOL II Language Reference GC26-4047：bitsavers（`pdf/IndexByDate.txt`）になく、ウェブ検索でも見つからず。COBOL/370 Language Reference：見つからず；
+  - NISTIR 5693（VPL 1995 No. 3）：nvlpubs で 404。VSR NIST-94/1081、1082、1923：見つからず（NTIS、DTIC、ウェブ）；
+  - ウェブ検索（2026-12-22、7 回）：IBM の文書、IBM-MAIN、ibmmainframes、解説サイト（mainframestechhelp、ibmmainframer、datafield.dev、srinimf）：NOT だけでサイズエラーのとき IBM がどうするかを述べたものはなし；
+  - ibm.com/docs の API（`/docs/api/v1/content/...`）：curl には 403、ページは取得ツールで読みました。
+
+## IBM、GnuCOBOL、Micro Focus：監査で結果のなかった指令（T0200、2026-12-22）
+
+T0200 で拒否している IBM、GnuCOBOL、OpenESQL の指令を監査したとき、次のものはページが見つかりませんでした。引き続き拒否します。
+
+- Micro Focus の `CBL` 文と `PROCESS` 文：`reference/micro-focus/**/*.htm*` を「CBL 文」「PROCESS 文」「CBL/PROCESS」「PROCESS statement」で検索しても、Enterprise Developer 5.0 から 11.0 の目次（`mf-toc.html`）の項目しかなく、どれも Micro Focus の指令についてのものではありません。Web 検索でも IBM の PROCESS (CBL) のページと Micro Focus の `$SET` のページ（HHBUCHCOMP08）しか見つかりませんでした。
+- Micro Focus の `>>TURN`、`>>PROPAGATE`、`>>CALL-CONVENTION`、`LEAP-SECOND`：Visual COBOL 8.0 と 11.0（日本語）のページにも `toc.tsv` にもありません。
+- IBM の `SQL('...')` の Db2 SQL 処理オプション（`APOSTSQL`、`DATE`、`DEC`、`STDSQL`、`CONNECT` など）：`reference/` に Db2 for z/OS のマニュアルがなく、その読み取り専用のタスクでは取得していません。
+
+## CALL の引数としての NULL と、既定のコンテキストでの SQLROWIDGET（T0023、2026-12-23）
+
+`CALL` の引数として `NULL` を受け付けるのは GnuCOBOL（`-std=cobol85` と `xopen` を除く）で、null アドレスを渡します。RM/COBOL は認めていますが、何を渡すかは書いていません。Micro Focus、IBM、Fujitsu、日立、ANSI 1985、ISO のマニュアルは、Cobaltite が扱う形式のどこにもこれを認めていません。Pro\*COBOL が `SQLROWIDGET` の既定のコンテキストに使う `NULL` はこの null アドレスで、ガイドはそれを認めないコンパイラ向けに `BY VALUE` の 0 を示しています（[compatibility.md](../dialects/compatibility/README.md#call-の引数としての-null)、[input.md](../using/input/sql.md#sqlrowidget)）。
+
+- Pro\*COBOL Programmer's Guide 10.2、4-26 と 4-27（26ai の 4.8.1 も同じ）："To use the default context, pass the figurative constant NULL as the first parameter in the call to SQLROWIDGET"、そして "If your compiler does not allow using the figurative constant NULL in a CALL statement, you can declare a variable with picture S9(9) COMP VALUE 0 and use that with the BY VALUE clause"：ルーチンが受け取るのは null アドレスです。
+- Micro Focus、Visual COBOL と Enterprise Developer 4.0 から 11.0 の HRLHLHPDF804（CALL 文、日本語、`reference/micro-focus/*/HRLHLHPDF804.html`）："literal-3, literal-4 および literal-5 は、表意定数であってはならない"。構文図（11.0 の GUID-53ED6D97）の BY REFERENCE、BY CONTENT、BY VALUE の定数です。Enterprise Developer 2.1 と Server Express 6.0（英語）："Literal-1, literal-2, and literal-3 cannot be a figurative constant"。同じページ：OMITTED は "is equivalent to passing a null address"、"identical to BY VALUE 0"。
+- Micro Focus、Visual COBOL 11.0 の HRLHLHCLANU014F004（表意定数）：NULL と NULLS は表意定数で、アドレスを持たないポインタを表します。
+- IBM Enterprise COBOL for z/OS 6.4 Language Reference、CALL 文、318 から 322 ページ：BY REFERENCE は定数を取りません。BY CONTENT の literal-2 は "A figurative constant (except ALL literal or NULL/NULLS)"。BY VALUE の literal-3 は数字定数、ZERO、1 文字、または 1 バイトの表意定数（SPACE、QUOTE、HIGH-VALUE、LOW-VALUE）。COBOL for Linux on x86 1.2 Language Reference（SC28-3117-01）も同じです。
+- Fujitsu NetCOBOL 12.2 Language Reference（B1WD-3477-04ENZ0）、6.4.6：BY REFERENCE と BY VALUE は一意名だけを取ります。BY CONTENT の literal-2 は "must be a nonnumeric literal, hexadecimal nonnumeric literal, or national nonnumeric literal"。
+- ISO/IEC 1989 CD 1.2（2009）、8.4.2.10.2：NULL は "may be used only as a sending operand in an INITIALIZE or a SET statement; as an argument in a program-prototype format CALL statement, a function-prototype format function activation, or a method invocation; or in a pointer-or-object-reference relation condition"。そこでは "references a data item of category data-pointer that contains the null address"（8.4.2.10.3）。
+- GnuCOBOL 3.2、2026-12-23 に cobc で測定：`CALL 'CALLEE' USING NULL R`、`BY REFERENCE NULL`、`BY CONTENT NULL`、`NULLS` を `-std=default`、`mf`、`ibm`、`cobol2014`、`rm` で試すと、呼ばれたプログラムはパラメータの `ADDRESS OF` が NULL になります。`BY VALUE NULL` は `*(NULL)` を含む C を生成し、gcc が拒否します（"invalid use of void expression"）。`-std=rm` は例外です。GnuCOBOL のマニュアルには `call "CBL_GC_HOSTED" using null "argc"` があります。
+- 日立 COBOL2002 言語 拡張仕様編、04-70（3021-3-605-60）、16.3.2（BY VALUE 指定の CALL 文）、構文規則 3：`BY VALUE` の定数は英数字定数、数字定数、ZERO のいずれかで、NULL はありません。T0024（2026-12-23）による訂正：同じ本の 25.4.5 は `NULL` を `BY VALUE` の定数として認め、25.1.4 (e) も同じです。取らないのは `BY REFERENCE` と `BY CONTENT` だけです（[hitachi-call-constants](#hitachi-call-constants)）。
+- RM/COBOL Language Reference Manual 第 2 版（バージョン 12）：NULL は "may only be used in VALUE clauses associated with a pointer data item, in relation conditions involving another pointer item, in the USING phrase of the CALL statement, ..."（p. 26）。指定のない定数は BY CONTENT で渡されます（p. 282）。CALL の形式には BY REFERENCE と BY CONTENT があり、BY VALUE はなく、OMITTED の作用対象は "have a null address"（p. 281）。"A pointer is a 24-byte structure that includes address, offset, and length fields"、実装依存（p. 145）。BY CONTENT で渡す NULL がこの 24 バイトに何を持つかは書かれていないので、未対応です。
+- IBM Enterprise COBOL for z/OS 6.4 Programming Guide、"Testing for OMITTED arguments"、p. 567："you can test whether an argument was passed as OMITTED by comparing the address of the corresponding parameter to NULL"。Language Reference は "Indicates that no argument is passed" とだけ書いています。
+- ANSI X3.23-1985、4.2.2.2.3（IV-10）：表意定数は ZERO、SPACE、HIGH-VALUE、LOW-VALUE、QUOTE、ALL literal（と記号文字）で、NULL はありません。
+- GnuCOBOL 3.2、2026-12-23 に同じプログラムを cobc でさらに測定：`-std=mvs`、`gcos`、`cobol2002`、`bs2000`、`acu`、`realia`、`mf-strict`：null アドレス（`NONE ABCD`。`acu` と `realia` は `DISPLAY` が端末を開くので `DISPLAY ... UPON SYSOUT` で）。`-std=cobol85` と `xopen`："'NULL' is not defined, but is a reserved word in another dialect"。`-std=ibm-strict`：`USING NULL R` は null アドレスを渡し、`BY CONTENT NULL` は "syntax error, unexpected Identifier, expecting CONTENT or REFERENCE or VALUE" で、IBM のページのとおりです。Cobaltite には `ibm-strict` の規則はありません。
+- `compile --dialect gc` は `01 MY-ROWID SQL-ROWID.` を拒否していました（"not supported: 01 MY-ROWID SQL-ROWID."）。GnuCOBOL では VALUE のない項目すべてに初期値があり、Pro\*COBOL のハンドルはポインタ項目なのに、ポインタのように null で始まらず、SPACE や ZERO でのクリアに回されていました。ポインタはこれらを受け取れません。Cobaltite の欠陥で、crates/cobaltite-ir/src/lower.rs で直しました（`is_sql_handle`）。ガイドはこれらの項目に VALUE を与えていません（G 10.2、4-12、E-7）。
+
+<a id="characters-written-as-another"></a>
+
+## コードが別の文字にデコードされる文字：¥、‾、− と ISO-2022-JP の半角カタカナ（T0313、2026-12-23）
+
+エンコーダーのコードをデコードすると別の文字になる文字には、Cobaltite はコードを書きません。Shift_JIS と EUC-JP の ¥（U+00A5）、‾（U+203E）、−（U+2212）、ISO-2022-JP の − と半角カタカナです（[input.md](../using/input/README.md#characters-written-as-another)）。COBOL のマニュアルはこれらの文字に触れておらず、エンコーディングの標準が触れています。
+
+- WHATWG Encoding Standard、2026-12-21 版（`reference/whatwg/encoding-standard.html`）、12.3.2 "Shift_JIS encoder"："If codePoint is U+00A5 (¥), then return byte 0x5C. If codePoint is U+203E (‾), then return byte 0x7E. … If codePoint is U+2212 (−), then set it to U+FF0D (－)." 12.1.2 "EUC-JP encoder" にも同じ三つの手順があります。デコーダー（12.1.1、12.3.1）は ASCII のバイトを同じ値のコードポイントとして返すので、X'5C' は U+005C、X'7E' は U+007E、X'817C' と X'A1DD' は U+FF0D です（index jis0208）。
+- 同じ標準の 12.2.2 "ISO-2022-JP encoder"：¥ と ‾ は Roman 状態（JIS X 0201）の X'5C' と X'7E' で、デコーダーは ¥ と ‾ に読み戻します。− はそこでも U+FF0D に置き換えられ、半角カタカナ（U+FF61〜U+FF9F）は index ISO-2022-JP katakana のコードポイント、つまり JIS X 0208 の全角カタカナに置き換えられます（ｱ は ア、U+30A2）。JIS X 0201 カタカナの状態がないためです。
+- Microsoft CP932 to Unicode table 2.01、1998-04-15（unicode.org `Public/MAPPINGS/VENDORS/MICSFT/WINDOWS/CP932.TXT`、`reference/unicode/vendors/CP932.TXT`）：0x5C は U+005C、0x7E は U+007E、0x817C は U+FF0D です。U+00A5、U+203E、U+2212 はどの行にもありません。
+- Java ランタイムはもともとデコーダーのコードだけを持っており（`Cobol.codesOf`、`bytesIn` とクラスライブラリの名前で使用）、この三文字を拒否していましたが、cobaltite-core の `encode_with` は X'5C'、X'7E'、X'817C' を書いていました（T0311 で発見）。core を修正し、Rust と Java のバイトが一致しました。
+- 採らなかったもの：unicode.org の廃止された JIS X 0208 Shift_JIS 表（`OBSOLETE/EASTASIA/JIS/SHIFTJIS.TXT`）は X'5C' を ¥（JIS X 0201 ローマ字）と読みます。Cobaltite は Shift_JIS を WHATWG 標準（CP932 のマッピング）でデコードし、使うデコーダーが同じ文字に戻すときだけコードを書きます。
+
+<a id="ibm-6-5-manuals"></a>
+## IBM Enterprise COBOL 6.5：マニュアルと 6.4 からの変更（T0013、2026-12-23）
+
+Enterprise COBOL for z/OS 6.5（2025）の英語の移行ガイド（GC27-8715-04、2026 年 5 月 31 日更新版）と日本語の言語解説書（© 1991, 2025）が `reference/ibm/` に入りました。どちらも Wayback Machine から取得しました。英語の言語解説書（SC27-8713-04）はプログラムでは取得できませんでした。予約語は 6.4 と同じで、文脈依存語が三つ増えています。
+
+- **ファイルの出所。** `publibfp.dhe.ibm.com/epubs/pdf/igy6lr50.pdf`、`igy6mg50.pdf`、`igy6pg50.pdf` は 404（6.4 のファイル名は `igy6lr40` など）。`www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf`、`mg.pdf`、`pgmvs.pdf`、`download/cobolv6r5_en.zip`、`Local_build_files/pdfversion.html` は curl に「IBM notice」ページ（HTTP 403）を返します。IBM Support のページ「Enterprise COBOL for z/OS documentation library」（`ibm.com/support/pages/node/611415`）がこれらのアドレスを載せ、言語解説書を SC27-8713-04 としています。
+- **Wayback Machine、2026-12-23。** `docs/en/SS6SG3_6.5/pdf/mg.pdf`（2026-06-07）、`pgmvs.pdf`、`msg.pdf`、`Ent_COBOL_zos_6_5_LPS.pdf` と、`docs/ja/SS6SG3_6.5/pdf/` の `lrmvs.pdf`（2026-06-08）、`mg.pdf`、`pgmvs.pdf`、`cg.pdf`、`perfguide.pdf`、`msg.pdf` があります。英語の `lrmvs.pdf` は `SS6SG3_6.5` にも `SS6SG3_6.5.0` にもなく、文書一式の zip もありません。6.5 の下の日本語 `mg.pdf` は 6.4 の移行ガイド（GC27-8715-03、2022）なので保存していません。プログラミング・ガイドは取得していません。
+- **変更の要約は 6.4 までです。** 6.5 の移行ガイドの「Summary of changes」（pp. xvi-xvii）とオンラインの 6.5 言語解説書の同じページ（`SS6SG3_6.5/lr/rlsummvs.html`、web fetch で読んだもの）は 6.4 とその PTF だけを挙げています。6.5 で加わったものはページ「What's new in Enterprise COBOL for z/OS 6.5 and COBOL 6.5 with PTFs installed」（`SS6SG3_6.5/new/sum.html`、web fetch で読んだもの）にあります。
+
+6.5 で言語に加わったもの。ページは日本語の言語解説書（2025）のものです：
+
+- `TYPEDEF` 句と `TYPE` 句、ユーザー定義型（p. 65、`TYPEDEF` p. 242、`TYPE` pp. 243-244）。`TYPEDEF ... STRONG` と型を限定したポインターは PTF PH73209（2026 年 9 月）で加わり、オンラインにしかありません。
+- `::` による最上位からの修飾。例 `Move space to A::B::C`（pp. 49-50、69-76）。指標名にも使え、例 `Set mytab2::idx1 to 7`（p. 79）。
+- `PROCEDURE DIVISION USING` の `BY REFERENCE` の後の `OPTIONAL`（pp. 267、269）と、省略引数条件 `data-name-1 IS [NOT] OMITTED`（p. 291）。
+- `JSON GENERATE` の `COUNT BYTES identifier-11`（pp. 379、383）。
+- `FUNCTION ULENGTH` の二つの省略可能な引数（pp. 669-670）。
+- VSAMDB ファイル、VSAM の JSON 文書（pp. 142-146 とファイルの各ステートメント）。
+- オンラインだけにある、日本語版より後の PTF：指令 `PUSH` と `POP`（PH73031）、UTF-8 と数字項目の `MOVE` と比較（PH69556）。
+- 構文ではなくコンパイラー・オプション：`ARCH(15)`、`ARCH(10)` の廃止、既定は `ARCH(11)`。`TUNE` も同じ（移行ガイド p. 187）。`SMARTBIN(NAMES|NONAMES)`、`ADATA(EMBEDDED|SEPARATE)`（PH70635）、`TERM(SOURCELINE)`（PH72005）。`cjbuild` はデータ・セットに出力する DLL に「LIB」を付けなくなりました（移行ガイド p. 189）。
+
+予約語、6.4 と 6.5 の比較：
+
+- **予約語の表は変わっていません。** 6.4 の言語解説書（SC27-8713-03、Table 83、pp. 761-778）の潜在的予約語 61 語と規格のみの予約語 52 語は、オンラインの 6.5 のページ「Reserved words」（web fetch で読んだもの）と同じです。日本語の 6.5 言語解説書（pp. 773-787）で読めた行は列も同じです。pdftotext が CMap なしでは読めないフォントで印刷された 49 行は、日本語版に欠けている 6.4 の語の数と一致します。
+- **`TYPEDEF` は 6.5 でも潜在的予約語のままです**。6.5 にはこの句があるのにです：日本語の言語解説書 p. 786、オンラインのページ、そして移行ガイドでは `TYPEDEF` と `::` が RFD、「reserved for future development」です（付録 B、pp. 295、298）。`TYPE`、`OPTIONAL`、`OMITTED` は 6.4 ですでに予約語です。`STRONG` は表にありません。
+- **文脈依存語。** 6.4（Table 84、p. 779）は 18 語。日本語の 6.5 版（p. 788）は `IGNORING`（`JSON PARSE`）を加え、オンラインのページはさらに `CODEPAGE`（`ENCODING` 句）と `STRONG`（`TYPEDEF` 句）を加えています。`CODEPAGE` と `IGNORING` は 6.4 版の構文にすでにあり、表に載っていなかっただけです。
+
+探したが見つからなかったもの：上のアドレス、および Wayback Machine のロケール en、de、zh、es、it、ko、pt-br、zh-tw の下の英語の 6.5 言語解説書（fr はアーカイブがオフラインでした）。
+
+<a id="national-items-of-other-dialects"></a>
+
+## 他の方言：国別項目、DBCS 項目、PIC U 項目（T0042、2026-12-23）
+
+NetCOBOL、COBOL2002、ILE COBOL、ACUCOBOL-GT、RM/COBOL、ISO の草案、Enterprise COBOL 6.4 のマニュアルは、国別項目、DBCS 項目、`PIC U` 項目がどのエンコードをとるかに答えています。結論は [compatibility.md](../dialects/compatibility/execution.md#他の方言の国別項目と-dbcs-項目) にあります。二点が不明のままです。
+
+- **`reference/` で読み、答えがあったもの。**
+  - NetCOBOL：Language Reference 12.2（B1WD-3477-04ENZ0）、1.2.3.4、1.2.4、4.2.3.4、5.4.4、5.4.9、6.3.4；ユーザーズガイド V13.0 Windows（B1WD-3698-01Z0）、6.2.3、6.2.4、6.3、A.3.14、A.3.36、A.3.42、M.4.1。
+  - COBOL2002：言語 拡張仕様編 04-70（3021-3-605-60）、1.2、1.2.1、表 1-1、1.6.4、1.6.5、24.3.5、25.5.1；使用の手引 手引編（3021-3-602-50）、27 章。
+  - ILE COBOL Language Reference 7.3（SC09-2539-09）、pp. 7–11、34、180、186、240。
+  - ACUCOBOL-GT 8.1.3 Reference Manual（p. 5-52）と Appendices（B-10、B-11、H-44、H-107）；extend 9.0 から 10.2 のリリースノート（10.1 の ECN-4363）。
+  - RM/COBOL 12 Language Reference（pp. 124、140）と User's Guide（p. 374）。
+  - ISO/IEC FCD 1989:2001 と 2009 年の CD 1.2、8.1.1。
+  - Enterprise COBOL 6.4 Language Reference、pp. 7–8、Programming Guide、CODEPAGE、pp. 353–354。`PIC U` の拒否（T0333）には Language Reference の p. 176（1 文字 4 バイト）、p. 195（`DYNAMIC LENGTH`）、p. 207（`BYTE-LENGTH`）。
+  - ANSI X3.23-1985（FIPS PUB 21-2）、5.9.4、p. VI-29：データの項類は五つで、国別はありません（T0333）。
+- **ダウンロードしたもの。** NetCOBOL V12.2 ユーザーズガイド Linux(64)、J2UL-2305-03Z0 を resources.global.fujitsu から（200、PDF）、Linux での `ENCODE` の省略値のために取得し、`reference/fujitsu/j2ul-2305-03z0.pdf` に保存。同じファイルは software.fujitsu.com と www.fujitsu.com/jp では PDF ではなく Vercel のセキュリティチェックのページを返し、Wayback Machine には保存がありませんでした（`2024id_`）。
+- **探したが見つからなかったもの。**
+  - ACUCOBOL-GT：8.1.3 の Reference Manual と Appendices で「national」「PIC N」「DBCS」「double-byte」「UTF-16」：国別項目はありません。www.microfocus.com の extend-acucobol 9.2.5 のページ（BKRFRFDATAS043、BKUSUSCOMPUS2.2.10）はリダイレクトの後「Access Denied」を返し、Web 検索でも ACUCOBOL-GT の国別項目についての docs.rocketsoftware.com のページは見つかりませんでした。
+  - RM/COBOL 12：Language Reference と User's Guide で「national」「PIC N」「unicode」「UTF-16」：TERM-ATTR の端末の DBCS だけです。
+  - COBOL2002：`-UniObjGen` も `-JPN,V3JPNSpace` もないときの国別の空白は 24.3.5 の例だけが示し、そのオプションの説明は `-CompatiV3` にも触れています。1.2.1 と表 1-1 は `-UniObjGen` の場合だけを示します。AIX の EUC 環境での `PIC N` のエンコードは示されていません（25.5.1 は関数だけを挙げます）。標準仕様編は `reference/` にありません（上の [Hitachi：標準仕様編](#hitachi-functions) を参照）。
+  - Hitachi と Fujitsu：`reference/` のどのマニュアルにも `PIC U` はありません。
+
+<a id="hitachi-call-constants"></a>
+
+## 日立 COBOL2002：CALL の引数としての定数（T0024、2026-12-23）
+
+標準仕様編の CALL 文（10.8.4）は今も入手できませんが、拡張仕様編の 25.4.5 が CALL の取る定数を示しています：`BY CONTENT` と `BY VALUE` で取り、`BY REFERENCE` では取らず、`NULL` は `BY VALUE` だけです。以前の読み（定数は `BY VALUE` だけで `NULL` はない、16.3.2 による）は誤りでした。結論：[compatibility.md](../dialects/compatibility/README.md#constants-as-arguments-of-call-in-cobol2002)。
+
+- **見つかったもの。**
+  - 04-70 の言語 拡張仕様編（3021-3-605-60）、25.4.5「CALL 文の引数指定の拡張」、p. 502：形式で `定数3` が `BY CONTENT`、`定数4` が `BY VALUE` の下にあります。構文規則 1「定数 3，定数 4 は，英数字定数，小数点のない 9 けた以内の数字定数，浮動小数点数字定数，および表意定数 ZERO でなければならない。ただし，定数 4 には表意定数 NULL も指定できる」。一般規則 3：`定数3` は `[BY REFERENCE]` で受け取られ、「(a) 英数字定数：指定した定数と同じ長さの項目 (b) 数字定数／表意定数 ZERO：4 バイトの 2 進項目 (c) 浮動小数点定数：USAGE COMP-2 の項目」。「標準仕様編 10.8.4 CALL 文」を参照しています。
+  - 同じ文が 3021-3-605-40（p. 426）と -50（p. 503）の 25.4.5、3020-3-D45-Q0（2017。PDF と HTML ページ GD450550、図 ZU352700.GIF）の 26.4.5、3020-3-D45-J0（2013。HTML ページ GD450532、同じ図の描き直し）の 24.4.5 にあります。
+  - 25.1.4 表意定数（POINTER 項目）、一般規則 1 (e)：NULL は「CALL 文，INVOKE 文の BY VALUE に指定する定数」に書けます（04-70 p. 484。-Q0 の 26.1.4、GD450535。-J0 の 24.1.4、GD450517）。
+  - 使用の手引 手引編 3021-3-602-50、17.1.3 (2)「CALL 文での定数指定の引数」、pp. 345-346、-30 と -40 も同じ：「数字定数，および ZERO は 4 バイトの 2 進形式」「浮動小数点数字定数は，倍精度浮動小数点形式」「AIX(32)，Linux(x86)の場合，NULL はポインタ（4 バイト 2 進形式）」「AIX(64)，Linux(x64)の場合，NULL はポインタ（8 バイト 2 進形式）」。表 17-1 は定数ごとに受け取れる項目を示し、`NULL` は指標、アドレス、ポインタの項目です。このページは `BY VALUE` だけを扱い、Windows での `NULL` の大きさは書いていません。
+  - 3020-3-D45-Q0 で 10.8.4 を挙げるほかのページが加えるのは：USING の浮動小数点項目（6.8.2 (3)）、19〜38 けたの項目（21.9.5、21.11.2）、動的長基本項目（22.6.2）、OLE オブジェクト（18.4 (2)）、プログラム名（26.1.6）、`NULL`（26.1.4）、`-UscoreStart` での下線付き定数（26.4.6）だけです。使用の手引が 10.8.4 (3) を挙げるのは CALL での例外についてだけです。
+- **探したが見つからなかったもの**（10.8.4 そのもの）：
+  - `reference/hitachi/`（COBOL2002 の PDF 七つ）の全文で「10.8.4」：上の参照だけ。
+  - Web 検索、2026-12-23：「COBOL2002 言語 標準仕様編 CALL文 10.8.4」「site:itpfdoc.hitachi.co.jp COBOL2002 CALL文 BY CONTENT 定数」「"標準仕様編" COBOL2002 日立 CALL文 PDF」「日立 COBOL85 言語 マニュアル CALL文 itpfdoc」「itpfdoc.hitachi.co.jp manuals link cobol_CDRM」：拡張仕様編、使用の手引、ユーザーズガイドの各版だけ。
+  - https://itpfdoc.hitachi.co.jp/manuals/link/cobol_CDRM3203A0/、CD-ROM のファイル：知られているのは `WUSERS2/c3D4290.PDF`（使用の手引 手引編 3000-3-D42-90、2011、UNIX。テキスト層に使える日本語がない）だけ。フォルダは 302 で一覧に飛び、一覧は 401 を返します。推測した名前（`WUSERS1`、`WUSERS3`、`WLANG`、`WSTD`、`WEXT`、`WGRAM`、`WREF` など、`c3D40`…`c3D45` + `90`）：404。Wayback CDX で `itpfdoc.hitachi.co.jp/manuals/link/`：`cobol_CDRM3203A0` の下はその PDF と `WUSERS2.epub` だけ。
+  - https://itpfdoc.hitachi.co.jp/manuals/3000/ の 3000-3-D40、D41、D43、D44 の PDF（版 10〜90 と A0〜M0）：404。
+  - 2026-12-17 と -18 の標準仕様編の検索（[hitachi-functions](#hitachi-functions)）は繰り返していません。
+- **ダウンロードしたもの。** `reference/hitachi/3020-3-d45-j0/` と `3020-3-d45-q0/`：上の HTML ページとその図、目次ページ GD450001。
+- **Cobaltite にとっての意味。** T0339 で対応済み：`calls.numeric-literals = "hitachi"` は `BY CONTENT` の定数を受け付け、`BY REFERENCE` の定数を拒否します。`calls.null-arguments = "pointer-by-value"` は `NULL` を `BY VALUE` でだけ受け付けます。理由には 25.4.5 を挙げます（[compatibility.md](../dialects/compatibility/README.md#constants-as-arguments-of-call-in-cobol2002)）。表 17-1 は、テキスト層に日本語がないため、3021-3-602-50 を描画した 345-346 ページから読みました。
+
+<a id="ibm-numcheck-arith-extend-gnucobol-callfh-remove"></a>
+
+## IBM の ABD 付き NUMCHECK と ARITH(EXTEND) の浮動小数点、GnuCOBOL の CALLFH と REMOVE（T0047、2026-12-23）
+
+`ABD` 付きの `NUMCHECK` は、2 進項目でもゾーン 10 進やパック 10 進の項目でも拒否のままです。`ARITH(EXTEND)` の浮動小数点は、マニュアルが `ARITH(COMPAT)` と同じにする場合だけ実行します。GnuCOBOL では単独の `CALLFH` と `CALLFH"EXTFH"` を受け付け、ほかのハンドラーと `REMOVE` は拒否のままです（[compatibility.md](../dialects/compatibility/options.md#ソース中のオプション)）。
+
+- **NUMCHECK、書かれていること。** 6.4 の Programming Guide（SC27-8714-03）の "NUMCHECK"、388-392 ページ：各文がデータを使う前の "sending data items" の検査；ZON、PAC、BIN（"similar to ON SIZE ERROR" のコード、COMP-5 は除く）、ALPHNUM、LAX、MSG、ABD；コンパイル時に無効とわかる検査は "a compile-time error-level message" になり、"the check is removed regardless of whether MSG or ABD is in effect"；"There may be fewer messages at higher OPT levels"（389 ページ）。"Checking for incompatible data"、53-54 ページ：クラス検査は符号も NUMPROC に照らして調べます。
+- **NUMCHECK、6.4 の Migration Guide（GC27-8715-03）。** xl ページ（6.3 の変更）："invalid data found at compile time will produce a compile-time error message and the check will be removed"；172 ページも同じ；xli ページの PH08642（冗長な検査の削除、一部はコンパイル時）、PH11667（TRUNC(BIN) での BIN）。異常終了の IGZ メッセージは示されていません。
+- **NUMCHECK、書かれていないこと。** 添字、部分参照の指定、DISPLAY や比較のオペランド、OCCURS DEPENDING ON の目的語、PERFORM TIMES や VARYING、SET、GO TO DEPENDING ON が "sending data item" かどうか；コンパイラーがコンパイル時に見つけて取り除く検査はどれか。調べたもの：6.4 と 6.2 の Programming Guide（SC27-8714-01）、6.4 の Language Reference（NUMCHECK なし）、6.4 と 6.5 の Migration Guide（GC27-8715-04）、6.4 の Performance Tuning Guide（SC27-9202-02、22 ページ："IS NUMERIC class tests ... whenever a numeric data item is used as a sender"）。
+- **ARITH(EXTEND)、書かれていること。** 6.4 の Programming Guide、794-800 ページの "Intermediate results and arithmetic precision" と "Floating-point data and intermediate results"：拡張モードでは "if all receivers and operands are COMP-1 data items and the expression contains no multiplication or exponentiation operations" なら単精度、COMP-1 か COMP-2 だけで COMP-2 が少なくとも 1 つありそのような演算がなければ倍精度、"in all other cases, extended precision"；互換モードでは同じ条件で単精度、ほかは倍精度。したがってこの 2 つの場合はどちらのオプションでも同じに計算され、Cobaltite はそれを実行します。
+- **ARITH(EXTEND)、書かれていないこと。** 拡張精度の各演算が 16 進数を何桁保ち、どう丸めるか；固定小数点の受け取り側が何桁を受け取るか（"Conversions and precision" には COMP-1 の 9 と COMP-2 の 18 だけ）；拡張精度での浮動小数点の関数の結果。調べたものは上と同じ；Principles of Operation（SA22-7832-13）は命令を説明しますが、コンパイラーがどれを使うかは示しません。
+- **GnuCOBOL の CALLFH、cobc 3.2 で実測**（Windows の MSYS2 版）：`$SET CALLFH`、`CALLFH"EXTFH"`、`CALLFH(EXTFH)`、`CALL-FH "EXTFH"`、`>>SET CALLFH"EXTFH"` では `cobc -C` は `cob_extfh_*` の呼び出しを生成せず、ないときと同じです。`-fcallfh=EXTFH` も同じです。`CALLFH"MYFH"` と `CALLFH"extfh"` は OPEN、WRITE、READ、CLOSE のたびにそのプログラムを呼び出し（`cob_extfh_open (MYFH, …)`）、それがないとリンクに失敗します。`NOCALLFH` は前のハンドラーを取り消しません。GnuCOBOL 3.2 のマニュアルにあるのは "-fcallfh=name specifies name to be used for I/O as external provided EXTFH interface module" だけです；テストスイート（`run_file.at`）は `-fcallfh=EXTFH` で "back to our own EXTFH entry point" とし、C のハンドラー `TSTFH` でもコンパイルします。
+- **GnuCOBOL の REMOVE、cobc 3.2 で実測。** どの `$SET REMOVE` でも（"TITLE"、(TITLE)、予約語でない語；`-std=default`、`mf`、`ibm`）、Windows では cobc はメッセージなしに状態 127 で終わり、Linux（EC2 の版）では "unknown (signal)" と浮動小数点例外になります。マニュアルは REMOVE を説明していません（`-fno-reserved=word` だけ）；`syn_misc.at` はこの形式を有効としていますが、そのテストはほかの行のためにコンパイルに失敗します。
+
+## 定数の分離符：`&` の前後の空白とほかのベンダー（T0321、2026-12-23）
+
+- **Micro Focus の現在のページ。** Concatenation Expressions（HRLHLHCLANU014F006、Enterprise Developer 2.1 から 11.0）は空白について何も述べていない。Separators（HRLHLHCLANU904）は終了区切り記号の後に来てよいもの、開始区切り記号の前に来てよいものを挙げており、`&` はその中にない。
+- **Micro Focus の古いページ。** MPE/iX 5.0 向けに再版された COBOL for UNIX の Language Reference（`reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/language-reference-6.htm`、1994 年 4 月版）の "Definition of the Concatenation Operator"：「&」は直前と直後に分離符の空白が必要。Net Express 3.0 の `lrclan` と Mainframe Express 3.0 の `lhclan` は現在のページと同じで、空白の規則はない。
+- **ほかのベンダー。** ISO/IEC FCD 1989:2001 8.7.3（p. 120）、NetCOBOL V11.1 Language Reference 1.2.1（p. 3）、RM/COBOL 12 Language Reference Manual の Separators（p. 6、7）。`&` は分離符ではない。
+- **ほかの方言の分離符と演算子。** ACUCOBOL-GT 8.1.3 Reference Manual 2.1.4（p. 2-8、2-9）、p. 6-6、RM/COBOL 12 の p. 6、7、205、NetCOBOL V11.1 の p. 2、3、242、ILE COBOL 7.3（SC09-2539-09）の p. 40、228、NonStop COBOL 862332-003 の p. 58、274、IBM Enterprise COBOL 6.4 の p. 50、267。
+- **Hitachi。** `reference/hitachi/` の COBOL2002 マニュアル（拡張仕様編 3021-3-605、使用の手引 3021-3-602、3000-3-D55、3000-3-D70、3020-3-D45）は、VOS3 互換のオプション（`-V3RecEased,QuoteCheck`）を除いて分離符について述べていない。拡張仕様編は標準の文法を「COBOL2002 言語 標準仕様編」に譲る。関連マニュアルは 3021-3-600 から 3021-3-609（PDF から書名は取り出せない）で、600 から 605 のうちオンラインにない唯一の 3021-3-604 をその巻とみなす。itpfdoc.hitachi.co.jp（2026-12-23）では 3021-3-600（`3021360010`）、3021-3-601（`3021360110`）、3021-3-603（`3021360310`）、3021-3-605（`3021360560`）の HTML は応答するが、NN が 00 から 99 の `manuals/3021/30213604NN/INDEX.HTM` と NN が 00 から 60 の `H03604NN.PDF` は 404 であり、Wayback Machine の CDX は応答しなかった。3021-3-605-60 のはじめに（`GD450002.HTM`）は、COBOL2002 が「COBOL2002 規格（ISO/IEC 1989:2002）の主な機能に対応」し、COBOL85 互換のオプションでは ISO 85 の上位水準に準拠すると述べる。したがって PM の決定（未知の規則は受け入れない）どおり、Hitachi は ISO 2002 の 8.3.2 と 8.7 により報告する。
+
+<a id="rm-run-rules"></a>
+## RM/COBOL：プログラムを実行する規則（T0040、2026-12-24）
+
+すべてのプログラムが必要とする 6 つの規則を RM/COBOL 12 のマニュアルから決めました。残りの 22 はマニュアルになく、それに依存する部分だけを拒否します（[RM-run.toml](../../../crates/cobaltite-rules/rules/RM-run.toml)）。
+
+- **決まったもの**（Language Reference Manual 第 2 版「LRM」、User's Guide 第 2 版「UG」）：
+  - `run.division-by-zero = "undefined"`：ゼロ除算は「always causes a size error condition」で、SIZE ERROR がなければ受け取り側は「are undefined」です（LRM p. 202）。
+  - `run.invalid-zoned = "error"`、したがって `run.zoned-moves = "by-value"`：「No checking is done ... results are undefined」（LRM p. 203、Incompatible Data）。
+  - `run.return-code = "s9(4)-binary"`：RETURN-CODE は `PICTURE S9999 COMP-4` です（LRM p. 21）。RM/COBOL は「treats index data items as if they contained occurrence numbers」（LRM p. 407）ので、指標データ項目は出現番号を 4 バイトで持ちます（UG p. 168）。
+  - `run.data-without-value = "spaces"`：埋め文字（既定は空白）は WORKING-STORAGE の VALUE のない項目に入ります（F オプション、UG p. 205、FILL-CHARACTER、UG p. 367）。EXTERNAL レコードもそのような項目ですが、規則では LOW-VALUES になるため拒否します。
+  - `run.length-digits = "as-needed"`：LENGTH OF は「may be used wherever an integer literal may be used」（LRM p. 17、p. 149）。
+- **マニュアルにないもの**（必要なところで拒否）：
+  - `run.arithmetic`：COMPUTE 以外では作用対象の合成桁数が最大 30 桁（LRM pp. 201, 292）、「The maximum guaranteed precision for mathematical calculations is 36 decimal digits」で、べき乗は 18 桁です（UG p. 448）。商が小数を何桁持つか、それより長い中間結果をどう切るかは書かれていません。加算、減算、乗算だけで各結果が 30 桁以下の式は規則のどの値でも正確に計算されるため実行し、除算、べき乗、それより長い結果は拒否します。
+  - `run.comp-5`：COMP-5 は機械のバイト順の BINARY で（LRM pp. 143-144）、合う値がありません。`run.program-names`：CALL は名前が「matches」するプログラムを探しますが（UG p. 240）、大文字小文字を区別するかは書かれておらず、語であるプログラム名の値は大文字です（LRM p. 21）。`run.accept`、`run.display-numbers`、`run.pointers`、すべてのファイルが依存する 5 つの `run.files.*`、RM/COBOL に該当機能がない規則（関数、Debug、Report Writer、表の SORT）：RM-run.toml を参照。
+- **算術について探したが答えがなかったもの**：`reference/rm-cobol/` の 7.5、8.0、9 の言語リファレンスと 7.5、8.0、9 のユーザーズ ガイド（7.5 と 8.0 の UG も 36 桁、「Arithmetic Statements」に中間結果の説明なし）、11 と 12.07 から 12.14 の補足、10.01 の readme（算術については Table 20（p. 204）の訂正と、PICTURE より少ないバイトの 2 進項目の SIZE ERROR の修正 1066808 のみ）。DIVIDE の、商と被除数が 19 桁を超えると「the accuracy of the REMAINDER data item may be greater than that obtainable by the use of a COMPUTE statement」という記述（LRM p. 316、7.5 と 8.0 も同じ）は COMPUTE の制限をうかがわせますが、その内容は書かれていません。
+- **テスト**：`run_rules_from_the_manuals` と `run_rules_not_told`（cobaltite-rules、`tests/rm_cobol.rs`）、`programs_run_with_the_rules_of_rm_ug448`、`arithmetic_not_told_lrm_p201`、`incompatible_data_lrm_p203`、`bytes_of_index_data_items_lrm_p145`、`return_code_lrm_p21`、`refused_where_a_rule_is_not_told`、`files_not_told`（cobaltite-interp、`tests/rm_cobol.rs`）。
+
+<a id="condition-name-relation-object-t0423"></a>
+## 比較条件の目的語としての条件名（T0423、2026-12-25）
+
+条件名またはスイッチ状態名を比較条件の目的語として書いたもの（`IF A = F-ON`、`A = 3 OR = F-ON`、`EVALUATE A WHEN = F-ON`）は、何も実行する前に拒否する。T0423 より前は条件だけとして実行され、比較が落ちていた。GnuCOBOL では、cobc 3.2 が受け付ける書き方を点 `UDT044` とする（[unspecified-behaviour.md](../unspecified-behaviour.md)）。
+
+- **規則**：比較条件の作用対象は識別子、定数、算術式（および指標名）であり、条件名はそのどれでもない。
+  - Micro Focus：Relation Condition、HRLHLHPDF60A（ED 2.1 en）。
+  - ANSI X3.23-1985 6.3.1.1、VI-54。ISO/IEC FCD 1989:2001 8.8.4.1.1.1。
+  - IBM Enterprise COBOL 4.2 Language Reference、「General relation conditions」、p. 279。
+  - ACUCOBOL-GT 8.1.3 Reference Manual、6.3.1、pp. 6-8 から 6-9（「an arithmetic expression, a data name, or a literal」）。
+  - GnuCOBOL：GnuCOBOL Manual 3.2-dev に比較条件の節はない。
+  - ほかの方言：調べたマニュアルを挙げるメッセージで拒否する。
+- **GnuCOBOL 3.2**、-std=default、mf、ibm、cobol85 で実測。スイッチは `COB_SWITCH_1` のオフとオンで測った：
+  - 演算子とその NOT を落とし、警告なしに条件だけを取る（`UDT044`）：省略形の後の条件名、`A = 3 OR = C`、`A = 3 OR NOT = C`、`A = 3 AND = C`、`A > 3 OR < C`、`A = 3 OR NOT < C`。スイッチ状態名は `A = S`、`NOT A = S`、`(A = S)`、`NOT (A = S)`、`A NOT = S`、`A > S`、`A = 3 OR (A = S)`、`A = 3 OR NOT A = S`、`A = 3 OR [NOT] = S`、`EVALUATE A WHEN = S`、`WHEN NOT = S`。
+  - 「invalid expression: unfinished expression」：主語のある条件名、`A = C`、`A NOT = C`、`F-ON = A`、`A = 3 OR A = C`、`A = 3 OR NOT A = C`、`A = 3 OR (A = C)`。WHEN の演算子の後、`WHEN = C`、`WHEN NOT = C`。括弧内の最初で主語がないもの、`A = 3 OR (= C)`、`A = 3 OR ((= C))`、`A = 3 OR (= S)`。
+  - 「unknown (signal)」、コンパイラが止まる：条件が NOT または括弧で始まるときの主語のある条件名、`NOT A = C`、`NOT (A = C)`、`(A = C)`、`((A = C))`。WHEN の括弧内の目的語はすべて、`WHEN (= C)`、`WHEN (= S)`、`WHEN (= 2)` でも同じ。
+  - 「syntax error」：WHEN の中の省略形、`WHEN = 3 OR = C` と `WHEN = 3 OR = S`。
+  - `EVALUATE A WHEN F-ON`：「invalid use of 88 level in WHEN expression」（Cobaltite は以前から拒否）。
+  - `A = 2 OR F-ON`、`A = 3 OR NOT F-ON`、`NOT A = 2 AND F-ON`：OR や AND の後に演算子なしで書いた条件名は独立した条件である（HRLHLHPDF60Q）。Cobaltite も cobc と同じく実行する。
+- **テスト**：`condition_name_as_relation_object_is_refused_hrlhlhpdf60a_vi_54`、`operator_before_a_condition_name_of_gnucobol_udt044`（cobaltite-interp、`tests/programs.rs`）。
+
+<a id="abbreviation-past-condition-name-t0427"></a>
+## 条件名の後の省略された比較条件（T0427、2026-12-25）
+
+同じ並びの中で条件名またはスイッチ状態の後にある省略された比較条件（`A = 1 OR F-ON AND = 3` の `3`）には主語がなく、何も実行する前に拒否する。T0427 より前は条件名の前に書かれた主語と演算子を挿入し、A を 3 と比較していた。GnuCOBOL では cobc 3.2 がそれらを挿入するので、点 `UDT045` とする（[unspecified-behaviour.md](../unspecified-behaviour.md)）。
+
+- **規則**：省略された主語と比較演算子の挿入は、完全な単純条件に出会ったところで終わる。
+  - Micro Focus：Abbreviated Combined Relation Conditions、HRLHLHPDF60Q（ED 2.1 en）。
+  - ANSI X3.23-1985 6.3.3、VI-61。ISO/IEC FCD 1989:2001 8.8.4.2.4.3、一般規則 1（p. 138）。
+  - IBM Enterprise COBOL 4.2 Language Reference、"Abbreviated combined relation conditions"、規則 10b、p. 297：「a condition-name」に出会うと挿入は終わる。
+  - ACUCOBOL-GT 8.1.3 Reference Manual、6.3.8、p. 6-16。
+  - GnuCOBOL：GnuCOBOL Manual 3.2-dev には比較条件の節がなく、OpenCOBOL 1.1 Programmer's Guide（6.1.4.2.6、p. 6-8）は `A = 1 OR 2 OR 7` を示すだけである。
+  - その他の方言：調べたマニュアルを挙げるメッセージで拒否する。
+- **GnuCOBOL 3.2**、-std=default、mf、ibm、cobol85 で実測（A は 3、次に 4。F-ON は真。スイッチは `COB_SWITCH_1` をオフとオンで）。試したすべての書き方で、条件名の前に書かれた主語と演算子を警告なしに挿入する（`UDT045`）：
+  - `A = 1 OR F-ON AND = 3`、`A > 5 OR F-ON AND 2`（`A > 2` として）、`A = 1 OR F-ON OR > 3`。
+  - NOT の後：`A = 1 OR NOT F-ON AND = 3`、`A = 1 OR F-ON AND NOT = 3`、`A = 1 OR F-ON AND NOT 3`（`NOT A = 3` として）。
+  - 括弧の中 `A = 1 OR (F-ON AND = 3)`、および WHEN の中 `EVALUATE A WHEN = 1 OR F-ON AND = 3`。
+  - スイッチ状態の後：`A = 1 OR S-ON AND = 3`、`A = 1 OR S-ON OR 3`。
+  - `UDT044` が単独で取る条件名の後：`A = 3 OR = F-ON AND = 4`、`A = 1 OR = F-ON AND = 4`、`A = 1 OR = F-ON AND 4`、`A = 1 OR = S-ON AND = 4`（-std=default、mf、cobol85）。`measured` は両方の点を受け付ける。
+- **テスト**：`abbreviation_after_a_condition_name_is_refused_hrlhlhpdf60q_vi_61`、`abbreviation_after_a_condition_name_of_gnucobol_udt045`（cobaltite-interp、`tests/programs.rs`）。
+
+## ソースの改行（T0411、2026-12-25）
+
+CR LF と LF の両方、または単独の CR を含むソースがどの行を持つかを述べるコンパイラのページは、Micro Focus の `SOURCEFORMAT"TERMINAL"` のものだけです。CR または改行が行を終えます（GUID-69AC447D）。Micro Focus のほかの形式では点 `USR001` で、その `unguaranteed` はそのページと同じく読みます。GC 以外のほかの方言では `USR002` です（[docs/using/input/README.md](../using/input/README.md#line-endings)）。GnuCOBOL 3.2 は実測し、その読み方を GC の規則と `USR002` の `unguaranteed` の選択にしています。
+
+- ISO/IEC FCD 1989:2001、6 Reference format、規則 1c：行の意味は処理系が定めます。2014 と 2023 のサンプルはそれ以上探していません。
+- Micro Focus のコンパイラ：ソースの行がどう終わるかについて見つかった唯一のページは `SOURCEFORMAT"TERMINAL"` のページです："The line ends when a carriage-return or new-line is found"（GUID-69AC447D、"Source Formats"、Enterprise Developer 2.3 Update 1、2.3 Update 2、3.0、4.0、Visual COBOL 2.3 Update 2 から 4.0 と 11.0、日本語の Enterprise Developer 2.3 Update 1 の `BKUSUSCOMPS033`）。TERMINAL はここでは読まず、FIXED、VARIABLE、FREE のページはこれについて何も述べていません。
+- Micro Focus のファイル ハンドラ（ソースの根拠にはならない）：既定ではすべての環境で LF が行順ファイルのレコード終端で、単独の CR が終端だったのは V3.1 より前の DOS と Windows だけです（Server Express 4.0 SP2 classic/fhcnfg.htm 6.3.1 L2、Object COBOL 4.1 fhmisc.htm 12.2.2、Server Express 1.0 と 2.0 の fhcnfg.htm）。行順ファイルはプログラムが "source or text files" を読むためのものです（classic/fhfile.htm 15.2.1、Server Express 2.0 fhfile.htm 14.2.1）。これはプログラムが読むものであり、コンパイラが受け取るものではありません。
+- Net Express 3.0、UNIX Option、Import Wizard："Convert UNIX Text file to PC" はコピーのときにテキスト ファイルの行終端を変換します（uoimpt.htm、supportline.microfocus.com/documentation/books/nx30books/ の Wayback Machine 2012-03-26 のスナップショット）。変換が用意されていることは分かりますが、変換しないときにコンパイラが何をするかは分かりません。Net Express 5.1 のこのページは microfocus.com では今は別の場所にリダイレクトされ、Wayback Machine にも写しはありません。
+- docs.rocketsoftware.com、2026-12-25 にその検索（`api/khub/clustered-search`）で "COBOL source file line feed"、"source file line endings"、"carriage return line feed source"、"source line carriage return character"、"illegal character in source carriage return"、"record terminator source program"、"x"0A" source file"、"end of record source file x"0D""、"line sequential files source text editor" を検索：上の TERMINAL のページ、行順ファイルのページ、メッセージ ガイドの LINE ADVANCING、ほかの製品（ChangeMan ZMF、Data Express）のナレッジ ベース記事だけでした。
+- Web（DuckDuckGo）、2026-12-25："micro focus cobol compiler source file unix line endings CRLF"、"Net Express compile source UNIX line feed only"、"Visual COBOL compile source file LF only Windows"、"Server Express source file DOS carriage return compile error"、"micro focus cobol source file ^M carriage return compile"、community.rocketsoftware.com で "cobol source CRLF LF compile"：データ ファイルについてのスレッド（レコード末尾の `x'0D0A'`、RM/COBOL と ACUCOBOL の行順ファイル）と Enterprise Analyzer のソース形式についてのスレッドで、コンパイラがソースの行をどう終えるかについてのものはありませんでした。
+- ローカルのマニュアル：日本語の Enterprise Developer 2.3 のページ（`x"0D0A"`、キャリッジ リターン、改行文字、改行）、英語の Visual COBOL 11.0 のページ（"record delimiter"、"new-line"、"line terminator"）、`reference/micro-focus/` 全体で "source" の近くの "line sequential"、"carriage return"、"line feed"。
+- GnuCOBOL 3.2、`cobc -fsyntax-only`：LF の行を 1 つ含む CR LF ファイル、CR LF の行を 1 つ含む LF ファイル、注釈行に単独の CR がある CR LF ファイル、CR だけのファイル。LF と CR LF が行を終え、単独の CR は次の行を注釈につなげ、CR だけのファイルは 1 行になります（"line not terminated by a newline"）。
+
+<a id="mf-syntax-rule-violations-t0412"></a>
+## Micro Focus：括弧で囲んだ英数字項目と、数字項目への STRING INTO（T0406、T0410、T0412、2026-12-25）
+
+`IF (A OF T1) NOT = (B OF T2)`（英数字項目）や `PIC 9(010)` 項目への `STRING ... INTO` をコンパイラがどう扱うかは、Micro Focus のどのマニュアルにも書かれていません。どちらも実際の 2.3 のプログラムではコンパイルされています。どちらも構文規則に反するので、点 `UDT042` と `UDT043` です（[unspecified-behaviour.md](../unspecified-behaviour.md)）。ISO、IBM、GnuCOBOL にはそれぞれの規則があります。
+
+- **構文規則**（MF）：
+  - 関係条件、ED 2.1 から 2.3 U2 と VC 2.3 U2 ja の HRLHLHPDF60A（日本語本文 HRLHLHDPF608）：作用対象は一意名、定数、または「the value resulting from an arithmetic expression」で、「[OSVS][VSC2] A nonnumeric literal can be enclosed in parentheses.」。VC 11.0 QIxrHjnntjA2fe1C1WBuqw、VC 12.0 vhwR3haDc2wyc8Tsy9uNTA、SE 5.1 と NE 5.0/5.1 の lhpdf60a.htm、NE 3.0 の lrpdf6.htm も同じです。
+  - 算術式、ED 2.3 ja HRLHLPDF603 と VC 12.0 q0PTTUfJimHFzCIkocBJFw：その中の一意名は「must represent either numeric elementary items or numeric literals」。
+  - STRING、ED 2.3 ja HRLHLHPDFC07 の規則 3、ED 2.1 en、NE 3.0 lrpdfc.htm、VC 12.0 hTLo1dF188xJCHq_aJW34Q、Level II COBOL Language Reference（1985 年 5 月、09-01991-08）p. 3-113：一意名-3 は「must represent an elementary alphanumeric data item without editing symbols or the JUSTIFIED clause」。12.0 の DBCS と NCHAR のページ（~Vj0Ub_aNEfHnhVHJo6s_Q、RwWh9iJf73hMmMiR3_pErQ）と BS2000（ygEkgKgdeEnL_hcDhuftMw）も数字の受け取り側を加えていません。
+- **コンパイラメッセージ**（MF）では動作が決まりません：
+  - どの版もメッセージごとの重大度を示しません：SE 4.0 SP2 ja `classic/emsynt.htm` 第 2 節、ED 2.3 ja と 2.3 U2 の HRERRHSERR01、VC/ED 12.0 muu1742953140145。重大度は指令によって変わります。
+  - レベル（HRERRHSERR02、12.0 ckk1742953108921）：S ではコードが生成されません。「E Error. The compiler will make an assumption about what you meant」ですが、どんな仮定かを述べるページはありません。HRCMRHCOML16（2.3 U2 ja）：S は 12、E は 8。BKCYCYFLAGS001F029：`cob` は既定で S 以上で止まります。したがって `cob` でビルドされた 2.3 U2 のプログラムはこれらの行で S レベルのメッセージを出していませんが、どんなコードが生成されたかはわかりません。
+  - どちらの場合を名指すメッセージもなく、一般的な見出しだけです：COBCH0034「Operand operand should be numeric」（HRERRHSERR1D、12.0 jdf1742953142752）、COBCH0313「Invalid arithmetic expression」（12.0 bml1742953163069）、COBCH0036「Should be alphanumeric」（HRERRHSERR1F、12.0 dhp1742953142885）。どれも COBCH1108 や COBCH1025 のように仮定を述べていません。
+  - CHANGE-MESSAGE（HRCDRHCDIR1S）、HIDE-MESSAGE（HRCDRHCDIR3J）、WARNING（HRCDRHCDIR77）と FLAG 系の指令（HRCDRHCDIR39、3A、3E、8Q）はメッセージの報告の仕方を変えるだけです。2.3 U2 の方言のページも他の指令のページ（HRCDR の全 344 ページ）も、作用対象を囲む括弧や STRING の受け取り側に触れていません。
+- **他の方言**（規則であり、点ではありません）：
+  - ANSI X3.23-1985：6.2.1（VI-51）と 6.3.1.1（VI-54）、算術式の一意名は数字。6.25.3（VI-131）規則 2 から 4、STRING の一意名-3 は USAGE DISPLAY、部分参照なし、編集なし、JUSTIFIED なしで、字類の規則はありません。
+  - ISO/IEC FCD 1989:2001：8.8.1 と 8.8.4.1.1.1。14.10.39.2 規則 1、3、4（DISPLAY または NATIONAL）、一般規則 4a（英数字から英数字への転記、空白の補充なし）。CD 1.2 2009 14.9.39.2 も同じです。
+  - IBM Enterprise COBOL 4.2 Language Reference：「Arithmetic expressions」p. 270、STRING 文 p. 462（DISPLAY、DISPLAY-1 または NATIONAL、編集なし、外部浮動小数点なし、JUSTIFIED なし）。
+  - GnuCOBOL 3.2 を -std=default、mf、ibm、cobol85（STRING は cobol2002 も）で測定：`(A OF R) NOT = (B OF R)`、`(X) = (Y)`、`(X) = 'AB'`、`(Z) = N`、`(Z) = 12` は括弧がないものとして比較されます。STRING "12" "34" INTO PIC 9(010) VALUE 0 は 1234000000、"12" INTO PIC S9(4) VALUE -1 は -1201 です。編集項目、JUSTIFIED、2 進の受け取り側も受け付けてバイトを左詰めで入れますが、Cobaltite は ISO 2002 の規則 4 によりこれらを拒否したままです。
+- **EVALUATE**（T0418）：括弧で囲んだ選択主体や選択対象も算術式なので、同じ規則がそこにも当てはまります。GnuCOBOL はここでも括弧がないものとして比較します。
+  - MF：HRLHLHPDF903 の構文規則 6a（主体や対象は比較に使える正しいオペランドでなければならない）と一般規則 1c（算術式の値をとる）、および HRLHLPDF603。そこにある英数字項目は、主体、対象、NOT の後、入れ子、範囲のどこでも点 `UDT042` です。数字項目は算術式で、どの点にも当たりません。
+  - ANSI X3.23-1985 6.13.3 構文規則 6a と 6.13.4 一般規則 1c（VI-85）、ISO/IEC FCD 1989:2001 14.10.12 構文規則 7a、Enterprise COBOL 4.2 Language Reference の EVALUATE 文 p. 356。比較条件のページを示して拒否します。
+  - GnuCOBOL 3.2 を -std=default、mf、ibm、cobol85 で測定：`EVALUATE (X) WHEN 'AB'`、`EVALUATE X WHEN (Y)`、`EVALUATE (A OF R) WHEN NOT (B OF R)`、`EVALUATE (Z) WHEN 12`、`EVALUATE A WHEN (A OF R) THRU (B OF R)` は括弧がないものとして比較され、GC 方言も同じです。
+  - 未解決：cobc は括弧で囲んだ数字と英数字項目の比較（`IF (N) = Z`、`EVALUATE (N) WHEN (Z)`）も等しいとしますが、Cobaltite は拒否します（T0422）。
+- **検索したが結果なし**（2026-12-25）：
+  - ローカル：SE 4.0 SP2 ja `classic/emsynt.htm`（全構文メッセージ）、ED 2.3 U2 ja の HRCDRHCDIR 全 344 ページ、ED/VC 2.3 と 2.3 U2 ja の重大度、`vcedmessages-12.0-en/toc.json` の COBCH 見出し 1939 件（parenth、STRING、receiv、treat、assumed、ignored）、Level II COBOL 1984 と 1985、reference/micro-focus の ED 2.1 en/ja、2.2、2.2 U1/U2、2.3、2.3 U1/U2 ja、VC 2.3 U2 ja、11.0、12.0、NE 3.0/4.0/5.0/5.1、SE 5.1。
+  - Web：amc `ED23/html/HRERRHSERR00` は 404（208 個の ID が 404）、`01`、`02`、`1D`、`1F` は 200。`ED23U2/Eclipse/HRERRHSERR02`、`1D`、`1F`、`HRCMRHCOML16`、`BKCYCYFLAGS001F029` は 200。`ED23U2/html`、`VC23U2/html`、`VC23/html`、`CS23/html` は 404。上記の docs-be 12.0 API のページ。Web 検索「Micro Focus COBOL STRING INTO numeric receiving field」「COBCH0034 OR COBCH0036 severity」：関係する結果なし。
+- **テスト**：`alphanumeric_items_in_parentheses_are_refused`、`alphanumeric_items_in_parentheses_in_evaluate_hrlhlhpdf903`、`string_into_a_number_is_refused`（cobaltite-interp、`tests/micro_focus.rs`）、`alphanumeric_item_in_parentheses_by_dialect_vi_51`、`alphanumeric_item_in_parentheses_in_evaluate_by_dialect_vi_85`、`string_into_a_number_by_dialect_vi_131_hrlhlhpdfc07`（`tests/programs.rs`）、`operand_errors_are_told_at_the_operand_hrlhlhpdf903`（cobaltite-cli、`tests/copy_positions.rs`）。
+
+<a id="conditions-where-read-t0418"></a>
+## ある方言だけの条件：読んだ場所で実行または拒否（T0418、2026-12-25）
+
+文法がある方言だけに受け付ける 6 つの条件は、読んだ場所でそれぞれのページを示して決まり、それより前には何も実行されません。1 つは実行され、残りは拒否されます。`IS OMITTED` と `IS INSTANCE OF` は T0426 から実行されます。
+
+- **実行**：ACU の `EVALUATE ... WHEN = cond`、「[=] cond-obj」（ACUCOBOL-GT 8.1.3 Reference Manual、EVALUATE、pp. 6-221～6-223、構文規則 2 と 9b、一般規則 1c と 2b）。条件の真理値を主体の真理値と比較します。主体は TRUE、FALSE または条件でなければならず、値の主体に対しては拒否します。
+- **拒否**：
+  - GC の `XOR`：GnuCOBOL Manual 3.2-dev、Appendix B、p. 64（「XOR ... No」）。cobc 3.2 は「'XOR' is a reserved word, but isn't supported」と報告します（-std=default、mf、ibm で測定）。
+  - マネージ COBOL の `CONTAINS`：GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16。マネージ COBOL は実行しません。
+  - Hitachi のデータベース条件（`CURRENT IS NULL`）：3021-3-605-60、19.1.2 (12)、pp. 372-373。そのようなデータベースはありません。
+- **その後実行（T0426）**：`IS OMITTED` は MF と GC の規則で実行し、ほかの方言の規則では拒否します。MF の `IS INSTANCE OF`。[省略引数条件と INSTANCE OF 条件](#omitted-and-instance-of-t0426)を参照。
+- **テスト**：`equals_before_a_condition_of_acu_p_6_221`、`conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l`（cobaltite-interp、`tests/programs.rs`）、`contains_is_refused_guid_cf8f85bd`（`tests/micro_focus.rs`）。
+
+<a id="omitted-and-instance-of-t0426"></a>
+## 省略引数条件と INSTANCE OF 条件（T0426、2026-12-25）
+
+どちらもページのとおりに実行し、ページが述べないことは拒否します（[execution.md](../dialects/compatibility/execution.md#the-omitted-argument-condition)、[oo-micro-focus.md](../dialects/compatibility/oo-micro-focus.md#the-instance-of-condition)）。
+
+- `IS OMITTED`、Micro Focus：HRLHLHPDF60L（英語の Enterprise Developer 2.1、日本語の Enterprise Developer と Visual COBOL 3.0～11.0。ここにある 2.1～2.3 の日本語のページにはない）。ISO/IEC FCD 1989:2001 8.8.4.1.7 と同じ文（構文規則 1、一般規則 1a～1c）。FCD の 14.10.4 `CALL` 文、一般規則 11 と 12（p. 432）も参照。
+- `IS OMITTED`、GnuCOBOL：
+  - GnuCOBOL Manual 3.2-dev（`reference/gnucobol/gnucobol-manual.pdf`）：「omitted」を検索。予約語の `OMITTED` と例外 EC-PROGRAM-ARG-OMITTED、EC-FUNCTION-ARG-OMITTED、EC-OO-ARG-OMITTED だけで、この条件はない。
+  - OpenCOBOL 1.1 Programmers Guide（2009、`reference/gnucobol/opencobol-programmers-guide.pdf`）、6.1.4.2.2、注 6、p. 6-6：`OMITTED` の字類条件で、その識別子は「must be a LINKAGE SECTION item defined on the USING clause」。
+  - cobc 3.2、`-std=default` と `mf`、2026-12-25 に測定：`OMITTED`、省略した末尾の引数、省略されたまま渡したパラメータ、`BY REFERENCE` の `NULL` は省略されたものになる。`WORKING-STORAGE` の項目、パラメータの下の項目、`USING` にない `LINKAGE` の項目に対する `IS OMITTED` はメッセージなしでコンパイルされる。`USING` のある主プログラムは拒否される（「executable program requested but PROCEDURE/ENTRY has USING clause」）。
+- `IS INSTANCE OF`、Micro Focus：HRLHLHPDF60M（英語の Enterprise Developer 2.1、日本語の Enterprise Developer 2.1～11.0 と Visual COBOL 2.3 Update 2～11.0）。一般規則 2（`FACTORY` があり `ONLY` がない）は「the factory of the class named by class-name-1」についてだけ述べ、規則 4 は「and not one of its subclasses」を加える。そのためサブクラスのファクトリはここで拒否する。
+- `IS OMITTED`、渡すこと（T0426 のレビュー）：HRLHLHPDF60L の一般規則 1c は渡し方を指定せず、FCD 14.10.4 の一般規則 12 は「as an argument」の使用だけを除外しています。そのため Micro Focus では、省略されたパラメータを全体のまま `BY CONTENT` や `BY VALUE` で渡しても省略です。
+- `IS OMITTED`、GnuCOBOL、2026-12-25 に再測定（cobc 3.2、`-std=default` と `mf`）。点 `UCA001` と `UCA002` のため：
+  - 省略されたパラメータを `BY REFERENCE` で渡す：省略。`BY CONTENT`：「attempt to reference invalid memory address (signal)」。`BY VALUE` には到達せず。
+  - `NULL` を `BY REFERENCE`、`BY CONTENT`、どちらもなしで渡す、アドレスのない `BASED` 項目、`USING` にないアドレスのない `LINKAGE` 項目：省略。
+  - パラメータの `SET ADDRESS`（T0426 の 2 回目のレビュー）：省略されたパラメータに `WORKING-STORAGE` 項目のアドレスを与えると省略ではなくなり、`BY REFERENCE` で渡すと呼ばれたプログラムはその項目を得る。あったパラメータを `NULL` にすると省略になり、渡すと省略として届く。
+- Micro Focus の版。`reference/micro-focus/` で「omitted-argument」「instance-of」と文「The simple conditions are」（lrpdf6、lhpdf609）を検索：
+  - 省略引数条件があるもの：Net Express 4.0 と Server Express 4.0（lrpdf6）、Server Express 4.0 SP1 から 5.1 WP2、Net Express 5.0 と 5.1 WP1、Mainframe Express 3.0（lhpdf609、lhpdf60l）。INSTANCE OF 条件：同じ本の lhpdf60m と、Net Express 4.0 と Server Express 4.0 の lrpdf6 の「Instance-of Condition」。
+  - どちらもないもの：HP MPE/iX 5.0 の COBOL 3.2（language-reference-44）、Object COBOL 4.1 と UNIX 版 4.1.20、Object COBOL Developer Suite 4.1.40 と 4.2、Net Express 3.0 と 3.1、Server Express 1.0 から 2.2 SP1、Mainframe Express 2.5 SP1（lrpdf6：「relation, class, condition-name, switch-status, and sign conditions」）。
+- NilObject：「A null object handle is always taken to refer to the NilObject」（"OO Programming with Object COBOL" 10.6.1）。そのクラス "nil" は Base を継承する（`class-id. nilobject ... inherits from base`、Personal COBOL for Windows 1.1 の nil.cbl、`reference/micro-focus/personal-cobol-1.1/`）。
+
+## Micro Focus：ファイル ハンドラー構成ファイルと IDXFORMAT（T0416、2026-12-25）
+
+2.3 のページはファイル名とオプションを示しますが、`extfh.cfg` がどこにあるかは述べていません。場所はそれを述べるページから取りました（[execution.md](../dialects/compatibility/execution.md#micro-focus-のファイル-ハンドラー構成)）。
+
+- 取得したもの：Visual COBOL 2.3 Update 2 Eclipse 版のファイル処理ガイド（`https://www.amc.rocketsoftware.co.jp/manuals/VC23U2/Eclipse/<page>`）、96 ページ。BKFHFHCNFG*、GUID-E050FCC9、GUID-040699E3 とそのタグのページ、HRFLRHEXFH0P と 71 のオプションそれぞれのページ（HRFLRHEXFH0Q ～ HRFLRHEXFH32、GUID-*）。`reference/micro-focus/visual-cobol-2.3-u2-ja/` にあります。
+- ファイルの場所：2.3 Update 2 の BKFHFHCNFGU002 は EXTFH とデフォルトの名前だけを示します。Server Express 4.0 SP2（UNIX）の fhcnfg 6.1：EXTFH、`COBDIR/etc/extfh.cfg`、カレント フォルダー。Visual COBOL 8.0 の BKFHFHCNFGU002：UNIX では同じ、Windows では EXTFH、カレント フォルダー、`%COBDIR%\etc\extfh.cfg`。Net Express 3.0 と 3.1（fhcnfg）は EXTFH だけを示します。
+- コメント：形式を述べるページ（GUID-040699E3、タグのページ、Server Express 4.0 SP2 と Net Express 3.1 の fhcnfg）は、どれもコメント行を述べていません。大文字・小文字を区別しないと述べるのはストライピングのオプションだけです（「ストライピングオプションでは、大文字小文字を区別しません」、Server Express 4.0 SP2 の fhcnfg）。
+- ストライプ化（T0416 のレビュー）：2.3 Update 2 の BKFHFHCNFGS008 は取得済みでしたが、最初はオプションのページとして読んでいませんでした。さらに 6 つのオプション、MAXSTRIPEDIGITS（2）、MAXSTRIPEFILES（16）、MAXSTRIPESIZE（1 GB、1,073,741,824 バイト）、STRIPE-x（デフォルトなし）、STRIPENAMETYPE（0）、STRIPING（OFF）があり、「ストライプ化オプションでは、大文字と小文字を区別しません」と述べています。BKFHFHCNFGS009 は `Striping=on`、`Stripe-1=dir2` と書きます。HRFLRHEXFH15 は、IDXFORMAT 17 ～ 21 は [XFH-DEFAULT] の下に置けないと述べています。
+- IDXFORMAT：`"0"` は指令（HRCDRHCDIR3N、2.3 Update 2 ～ 11.0）でもオプション（HRFLRHEXFH15）でも「オペレーティング システムのデフォルトの形式 (8 と同等)」です。指令がこのファイルより優先します。HRCDRHCDIR3N は IDXFORMAT"2" を ANS85 と一緒に使えないことも述べています。
+- 道具：amc のミラーに curl。VC23U2 の目次（`tocView.html`）は 404 なので、BKFHFHCNFGU002 からリンクをたどってページを取得しました。
+
+## Micro Focus：EXTERNAL ファイルの IDXFORMAT（T0430、2026-12-25）
+
+同じ EXTERNAL 索引ファイルを記述するプログラムの `IDXFORMAT` が異なるとき、どのプログラムの指令で開かれるかを述べるページはないため、そのような実行は拒否します（[execution.md](../dialects/compatibility/execution.md)）。
+
+- EXTERNAL 句（HRLHLHPDF409、Visual COBOL 2.3 Update 2）は同じ外部名とレコード長を求め、EXTERNAL ファイルについてはファイル処理のマニュアルを参照させています。
+- ファイル管理記述項（HRLHLHPDF209、2.3 Update 2）と COBOL for UNIX 5.0 の同じ項（`user-guide-63.htm`）は、外部ファイル結合子について PADDING CHARACTER やキーなど一部の句が同じであることだけを求め、指令には触れていません。
+- IDXFORMAT（HRCDRHCDIR3N、2.3 Update 2）は `$SET` でどこでも設定でき、EXTERNAL ファイルには触れていません。2.3 Update 2、Enterprise Developer 11.0、Visual COBOL 8.0 の手元のファイル処理ページ（`BKFHFHNAME*`、`HHFLCHNAME*`）は外部ファイル名（ASSIGN TO EXTERNAL）だけを扱い、EXTERNAL 句は扱いません。
+- Web：2026-12-25 に Playwright（ヘッドレス Chromium）で Bing、DuckDuckGo、Google を検索しました。"IDXFORMAT EXTERNAL file Micro Focus"、"IDXFORMAT 指令 EXTERNAL ファイル"、"IDXFORMAT 外部文件 Micro Focus"、"Micro Focus EXTERNAL file connector compiled with different directives"、"site:docs.rocketsoftware.com EXTERNAL files file handler FCD shared programs"、"外部ファイル結合子 指令 Micro Focus 索引ファイル 形式"。Google はヘッドレス ブラウザーに結果を返しませんでした。ヒットしたのは IDXFORMAT のページ（指令とオプション）、SimoTime のページ、FCD のページ、Rocket コミュニティの投稿 "Scope of inline usage of IDXFORMAT"（2015）で、この投稿は EXTERNAL ファイルのないプログラムで指令、`$SET`、`extfh.cfg` を組み合わせています。EXTERNAL ファイルを扱うものはありませんでした。
+
+<a id="browser-search-t0435"></a>
+
+## 欠けている Language Reference のブラウザーによる再調査（T0435、2026-12-25）
+
+実際のブラウザー（Playwright MCP ツール、ヘッドレス Chromium）で探し直し、これまでの curl、Wayback CDX、WebSearch による調査で見落としていたマニュアルを 9 点見つけました。[reference/README.md](../../../reference/README.md) の T0435 の行にあります。Micro Focus のレベル 2～9 と 13～15、COBOL 3.2 と 3.2J、富士通 NetCOBOL 13、日立の 標準仕様編 は見つかりませんでした。
+
+見つかったもの：
+
+- Micro Focus Net Express 3.0 J：Language Reference と Additional Topics の PDF。構文図を含みます（`amc …/manuals/NE/books/Language_Reference.pdf`、`Language_Reference_Additional_Topics.pdf`）。amc の `support/manuals.asp` が「3.0 J」の下に挙げています。以前の記録は、フォルダー `NE` が 403 を返すことだけを記していました。
+- Micro Focus Net Express 4.0 J：Language Reference の PDF（`NE40/books/bklr.pdf`、741 ページ、2003 年 5 月）。Yahoo! JAPAN のヒット `NE40/books/bkmc.pdf` から見つけました。`bk??.pdf` のすべての名前を試すと 16 冊で、`manuals.asp` と同じです。
+- ACUCOBOL-GT 9.2.5：docs.rocketsoftware.com にある Reference Manual 全体と付録 B、F（map `QjVsiGgw1dSZ_0w6TnJ99g`）。その検索 API（`/api/khub/clustered-search`）で見つけました。
+- ACUCOBOL-GT 10.0、10.0.1、10.2：Wayback Machine にあるヘルプの CHM。5 MiB で切れていますが、`hh.exe -decompile` で各版の Reference Manual 239 ページを取り出せ、すべて完全です。
+- IBM Enterprise COBOL 3.1（SC27-1408-00）、3.3（SC27-1408-02）、5.1.1（SC14-7381-02）：`publibfp.dhe.ibm.com/epubs/pdf/igy3lr00.pdf`、`igy3lr20.pdf`、`igy5lr11.pdf`。
+- 富士通 NetCOBOL V13.0.0 リリース情報（B1WD-3695-01Z0）：リリース情報であり、文法書ではありません。
+
+検索エンジン（2026-12-25）：
+
+- Google：最初の検索で `/sorry/`、HTTP 429（キャプチャ）。回避していません。
+- DuckDuckGo：`html.duckduckgo.com` も `duckduckgo.com` もキャプチャ（アヒルの写ったマスを選ぶ）。回避していません。
+- Bing（`www.bing.com`、`ensearch=1` 付きの `cn.bing.com`、`setlang=en-US&cc=US`）：応答はありますが、COBOL のどの検索にも無関係な結果（Netflix、GEICO、Hikvision、DAC のレビュー）を返すので、使いませんでした。
+- Yahoo! JAPAN（Google のインデックス）：使えます。結果ページから同一オリジンの fetch で、英語・日本語・中国語の検索を約 90 件実行しました。途中しばらく空のページが返ったので、その分はやり直しました。
+
+Yahoo! JAPAN での検索と結果：
+
+- `site:amc.rocketsoftware.co.jp`（と `/manuals/NE40`、`NE50`、`NE51`、`NE60`、`SE22`、`SE51`、`SE60`、`VCR1`）：`NE40/books/bkmc.pdf`、`NE50/books/capubb.pdf`、`NE51/Readme/00hwsw.htm`、`NE/books/*.pdf`、`SE/index.htm`。`NE60`、`SE60`、`VCR1`、`NX60` はヒットなし。
+- "Net Express" / "Server Express" 5.1 WrapPack、6.0、"Visual COBOL R1"、"Studio Enterprise Edition" と "Language Reference"、および `lhpubb.pdf`、`lrpubb.pdf`、`nx60indx.htm`：既知のページ（docs.rocketsoftware.com の NE 5.1 WP1）か無関係なものだけ。
+- "COBOL/2" "Language Reference" "Micro Focus"、"Micro Focus COBOL" 3.1/3.2 "Language Reference" / "System Reference"、"COBOL Workbench"、"Object COBOL" 4.0、Micro Focus COBOL 3.2J / 3.1J マニュアル / 言語リファレンス、マイクロフォーカス COBOL/2 マニュアル、Micro Focus COBOL 语言参考 手册：typewritten.org（3.2 のノート、既にあり）、3kranger（既にあり）、roug.org（CIS COBOL と LEVEL II のみ）、archive.org の貸出用 "Micro Focus COBOL for DOS, Windows and OS/2"（1993、本文なし）、RM/COBOL だけ。
+- `site:archive.org`、`site:bitsavers.org` と Micro Focus COBOL：新しいものなし。bitsavers には Micro Focus のフォルダーがありません。
+- NetCOBOL V13 COBOL文法書（`site:resources.global.fujitsu`、`site:docs.fujitsu` 付きも）、"NetCOBOL" V13 "Language Reference"、NetCOBOL V13 语法 手册：V10.2 の文法書（既にあり）、V13 のユーザーズガイド、入門ガイド B1WD-3697、マニュアル体系 B1WD-3696、リリース情報 B1WD-3695 だけ。
+- "COBOL2002 言語 標準仕様編"、`site:itpfdoc.hitachi.co.jp` 標準仕様編、"3021-3-604"、"3020-3-D44"、日立 COBOL2002 標準仕様編 PDF：拡張仕様編 のページ、標準仕様編 の名前を挙げるマニュアル一覧、manualzz にある他の COBOL2002 マニュアルの写しだけ。
+- "SC27-8713-04"、`site:ibm.com` "Enterprise COBOL" 6.5 "Language Reference"：`www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf`。
+- "ACUCOBOL-GT" "Reference Manual" 10.2 / "Version 10"、`site:docs.rocketsoftware.com` acucobol、`site:microfocus.com` extend-acucobol：docs.rocketsoftware.com の 9.2.5 と 10.5.1、microfocus.com の `acuarchive` と `acumanuals<v>` のページ。
+
+直接開いた・試したところ：
+
+- amc `support/manuals.asp`（ページ全体）：Net Express 5.0 J、4.0 J（PDF 16 点 `NE40/books/bk??.pdf`）、3.0 J（PDF 20 点 `NE/books/<name>.pdf`）、Server Express 5.0 J、4.0 J SP2、4.0 J、2.2 J、2.0 J（`SE/index.htm`）。
+- amc `SE/books/`：`SE/index.htm`（Server Express 2.0）がリンクする Language Reference を `lrtocc.htm` からたどりました。118 ページと図 544 点で、ナビゲーション画像 3 点を除き `SE22/books/`（`server-express-2.2-ja` として既にあり）と同じバイトです。したがって Server Express 2.0 の新しい図はありません。
+- amc `NE40/books/` に `NE50/books/` の 13 のファイル名（`lrpubb.pdf` など）：404。`NE30`、`NE31`、`NE50`、`NE51`、`NE60`、`SE20`～`SE60`、`OC41`、`NX40` の `bklr.pdf`：404。`NE51`、`NE51WS1`、`NE51WP1`、`NE60`、`NE30`、`NE31`、`SE40`、`SE51`、`SE60`、`OC41`、`NE41`、`NE45`、`NE40SP1`、`NE40SP2` の `lrpubb.pdf`、`bklr.pdf`、`lhpubb.pdf`：404。
+- docs.rocketsoftware.com：`/api/khub/maps` は 1000 の map を返し、Net Express はなく、Server Express は 5.1 WrapPack 2 だけで、Visual COBOL R1 もありません。`/bundle?labelkey=prod_net_express` は 404 のページ。検索 API で見つかる ACUCOBOL-GT は 9.2.5、10.5.0、10.5.1 だけです。"ACUCOBOL-GT Version 9.0 / 9.1 / 10.0 / 10.1 / 10.2 Documentation Set" を検索しても、それらの版は見つかりません。
+- microfocus.com（ブラウザー）：`ja-jp/documentation/extend-acucobal/acuarchive/` は 8.1.3 以前だけを挙げます。`acumanuals900`～`acumanuals925`、`acumanuals1001`、`1010`、`1020` はリリースノートと CHM またはオンラインヘルプへのリンク。`acumanuals1000`、`1030`、`1040` は 404。10.2 の Web ヘルプは opentext.com へ転送されます。
+- Wayback CDX（ときどき "Temporarily Offline" になり、やり直しました）：
+  - `supportline …/books/Acu/<v>/extend_<v>.chm`：`10`、`1001`、`1010`、`925` にキャプチャがあります。1010 は 1 MiB で切れています。
+  - `www.microfocus.com/documentation/extend-acucobol/1020/`：`extend_1020.chm` と Web ヘルプの 1 ページ。
+  - `documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.extendACUSuite`：381 のアドレス。どれも単独のページで、取得していません。
+  - `microfglobal.http.internapcdn.net/…/acu/900/`：なし。`supportline …/ACU/901/`：ヘルプなし。
+  - 9.0～9.2.4 の CHM：なし。
+  - `www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf`：なし。
+- www.ibm.com（ブラウザー）：`docs/en/cobol-zos/6.5.0?topic=resources-download-pdfs` と `lrmvs.pdf` は 403（"IBM notice: The page you requested cannot be displayed"）。回避していません。
+- publibfp.dhe.ibm.com：`igy3lr00`、`igy3lr20`、`igy5lr11` は 200（取得済み）。`igy5lr00`、`igy5lr01`、`igy5lr10`、`igy5lr12`、`igy5lr13`、`igy5lr21`、`igy3lr01`、`igy3lr21`、`igy6lr41`、`igy6lr5`、`igy6lr50`～`igy6lr54`、`igy65lr`：404。
+- resources.global.fujitsu：`b1wd-1361/{07..10}z000/`：404。`b1wd-36{90..95,99}`、`b1wd-37{00..15}` `/01z000/`：3695 はリリース情報 V13.0.0、3699 は NetCOBOL Studio ユーザーズガイド V13.0、3704 と 3708 は他の製品、残りは 404。リリース情報とマニュアル体系（B1WD-3696）によると、V13 のマニュアルは製品の中で読むオンラインマニュアルです（"NetCOBOLソフトウェア説明書" の "マニュアルの参照と検索方法"）。
+- archive.org の詳細検索（タイトル "micro focus" AND cobol、"net express"、"server express"、"object cobol"、"cobol/2"、主題 "micro focus"）：
+  - Object COBOL の本は貸出用のスキャンだけで、Personal COBOL 1.1 はディスクイメージです。
+  - アイテム `net-express` は 1999 年のフランスの雑誌 CD で、Micro Focus ではありません。
+  - `MicrofocusVisualObjectCobol1.0Beta2` は 1995 年のベータ版の 530 MB の ISO で、取得していません。
+- www.informatik.uni-leipzig.de `…/Cobol/LangRefzOS.pdf`：Enterprise COBOL 4.1 Language Reference SC23-8528-00。既にあるものと同じ版で（バイトは異なる）、保存していません。
+
+行わなかったこと：Google と DuckDuckGo のキャプチャ、www.ibm.com の 403 は回避していません。archive.today はキャプチャのため試していません。
+
+<a id="number-in-parentheses-vs-characters-t0422"></a>
+## 括弧で囲んだ数字と文字の比較（T0422、2026-12-25）
+
+N が数字項目、Z が英数字項目のとき、`IF (N) = Z` と `EVALUATE (N) WHEN Z` は Micro Focus、ISO の方言、IBM で拒否され、拒否のメッセージにページを示すようになりました。括弧で囲んだ数字は算術式であり、文字と比較する数字の作用対象は整数データ項目か整数定数でなければなりません。
+
+- **Micro Focus**：
+  - Comparison of Nonnumeric Operands、HRLHLHPDF60C（ED 2.1 en、ED 2.1 から 2.3 U2 ja、VC 2.3 U2 ja、VC 3.0 から 11.0 ja、VC 11.0 en Vxh3lsxQsU4dRYdy8bgVSA、VC 12.0 en ijW50SIhwvZIpfrdytckiQ）：「If one of the operands is specified as numeric, it must be an integer data item or an integer literal」「A non-integer numeric operand cannot be compared to a nonnumeric operand.」
+  - 日本語本文、ED 2.3 ja と VC 2.3 U2 ja の HRLHLHDPF608：「一方の作用対象が数字である場合、整数データ項目または整数定数にする。」
+  - `(N)` が算術式であること：HRLHLHPDF60A と HRLHLPDF603（上の T0406 の節を参照）。
+- **他の方言**：
+  - ANSI X3.23-1985 6.3.1.1.2、VI-55 ページ：同じ文。
+  - ISO/IEC FCD 1989:2001 8.8.4.1.1.4：「The numeric integer operand shall be an integer literal or an integer numeric data item of usage display or national.」
+  - IBM Enterprise COBOL 4.2 Language Reference の Table 24、p. 282：「Arithmetic expression」を含む「Native numeric items」の行は英数字の列に記入がありません（「Blank: Comparison is not allowed」）。
+  - OpenCOBOL 1.1 Programmers Guide 6.1.4.2.5（p. 6-8）：記述なし。
+- **GnuCOBOL 3.2** を -std=default、mf、ibm、cobol85、cobol2002 で測定（GC 方言だけの証拠）、N PIC 9(3) VALUE 12、診断なし：
+
+  | 条件 | 結果 |
+  | --- | --- |
+  | `(N) = Z`、Z = "012" | 等しい |
+  | `(N) = Z`、Z = "12 " | 等しくない |
+  | `(N) = Z`、Z PIC X(2) "12" | 等しくない |
+  | `(N + 1) = "013"` | 等しい |
+  | `EVALUATE (N) WHEN (Z)`、Z = "012" | 等しい |
+
+  つまり cobc は値をその桁数の数字列に転記したものとして比較します。GC 方言はまだ拒否します。cobc に合わせるのは別の実行時の変更です。
+- **検索した範囲**：ローカルの reference/micro-focus（ED 2.1 en/ja、2.2 から 2.3 U2 ja、VC 2.3 U2 から 12.0）、reference/iso（X3.23-1985、FCD 1989:2001）、reference/ibm（Enterprise COBOL 4.2、6.4）、reference/gnucobol（GnuCOBOL Manual 3.2-dev、OpenCOBOL 1.1 Programmers Guide）、2026-12-25。ローカルの Micro Focus のマニュアルで決まるので、Web 検索は不要でした。
+- **テスト**：`arithmetic_expression_compared_with_characters_refused_hrlhlhpdf60c`（cobaltite-interp、`tests/micro_focus.rs`）、`arithmetic_expression_compared_with_characters_by_dialect_vi_55`（IBM、ISO 1985、GC、`tests/gnucobol.rs`）。
+
+<a id="length-nchar-t0443"></a>
+
+## Micro Focus：NCHAR・DBCS の項目と定数に対する FUNCTION LENGTH（T0443、2026-12-25）
+
+NCHAR や DBCS の項目・定数に対して LENGTH が何を返すかを明言する Micro Focus のページはありません。項目については証拠が文字数を指し、NCHAR・DBCS 定数を決めるページはなく、COBOL 3.2 は DBCS の引数を禁じています。
+
+各ページの記述：
+
+- LENGTH、Object COBOL 4.1 から Visual COBOL 11.0 まで（OC 4.1、NE 3.0～4.0、SE 1.0～2.2 SP1、amc の SE40 の lrpdf7；NE 5.0、5.1 WP1、SE 4.0 SP1～5.1 WP2、SE 5.1 ja の lhpdf70o；ED 2.1 en と 2.1～11.0 ja の HRLHLHPDF70O；VC 11.0 `ticpU4pG~nzD4cO9Pbadsg`）："If argument-1 is an alphanumeric literal or is an elementary data item of class other than national ... the length of argument-1 in alphanumeric character positions"（日本語版「字類が各国語型以外の基本データ項目 … 英数字文字位置にある引数-1の長さ」）。national の項目と定数は national character positions。Argument-1 は "can be a nonnumeric literal or a data item of any class or category"。OC 4.1、NE 3.0、3.1 は順序が違うだけで同じ規則です（"Otherwise, if argument-1 is an alphanumeric literal or an elementary data item"）。NE 5.1 WP1 と ED 2.1 の文言は同じなので、2.1 で決まってレベル 15 で決まらないことはありません。
+- COBOL 3.2 の LENGTH（Language Reference、Issue 14 April 1994、HP の MPE/iX 5.0 向け再版、`language-reference-48.htm`）："the length of argument-1 in character positions"。Arguments に "For MF only: It must not be DBCS."
+- NCHAR の章（Wayback の NE 3.1 の lhedbc01、NE 5.1 WP1、amc の SE 4.0 ja `atedbc.htm`、SE 5.1 ja；ED 2.1～11.0 の HRLHLHEDBC01；COBOL 3.2 `additional-topics-45.htm`）："each "N", "B", "/" or "0" represents one 2-byte character position. Except where otherwise stated, the length of the data item for all purposes is the number of "N"s, "B"s, "/"s and "0"s"（日本語版「NCHARデータ項目の長さは … の数で表わす。ただし、例外として別途規定している場合がある」）。部分参照は "DBCS characters, not bytes"。NCHAR 項目の INSPECT の計数は "DBCS characters, not bytes"（lhedbc0w）。VALUE 句の NCHAR 定数は "must not exceed the size given by the PICTURE character-string"（HRLHLHEDBC0P、lhedbc0p）。
+- DBCS の章（lhdbcs01、HRLHLHDBCS01S010、COBOL 3.2 `additional-topics-31.htm`）："G" と "B" に同じ規則。
+- NCHAR・DBCS 定数："a fourth type of literal in addition to the nonnumeric, numeric and national literals"。"All DBCS literals can be used wherever nonnumeric literals can be used"（lhedbc01 "Category of NCHAR Literals"、HRLHLHDBCS01S014）。混合定数は英数字で "not NCHAR"。DBCS 指令での N 定数は "equivalent to the DBCS literal"（lhdbcs01、HRLHLHDBCS01S012）。
+- Character position："The amount of physical storage required to store a single standard data format character described as USAGE IS DISPLAY"（用語集 lrglos、lhglos01、HRLHLHGLOS01）。概念の章は "Extra character positions (bytes)"、"Character-Position (Byte) Storage Assignment" と書いています（lhclan、NE 5.1 WP1）。
+- AMC Software Japan のホワイトペーパー 074「UTF-8 標準の Linux 上での COBOL の活用手法」（MFWPV3-2402-00MFB、2024 年 2 月、Visual COBOL 2.2 Update 2 を対象）：PIC G・N USAGE DISPLAY-1 と PIC N USAGE JAPANESE/NCHAR を「２バイト文字項目」と呼び、`FUNCTION LENGTH("あいうえお")` は SJIS で 10、UTF-8 で 15。２バイト文字項目は USAGE NATIONAL にすれば「UTF-8 環境に移行後も同様に LENGTH 組み込み関数に文字数単位で計数させることが可能」。つまり SJIS ではこれらの項目について LENGTH が文字数で数えます。`reference/micro-focus/other-books/t0443/white_paper_074.pdf` に保存しました。
+
+結論：
+
+- NCHAR 項目（NCHAR"1"、NCHAR"2"）と DBCS 項目：文字数。章の規則 "for all purposes" とホワイトペーパー 074 が文字数を示します。バイト数は "alphanumeric character positions" を用語集でバイトと読むことにしか拠らず、これらの字類についてバイトと書くページはありません。
+- NCHAR 定数（NCHAR 指令での引用符内の 2 バイト文字、NCHAR 指令での N"..."）と DBCS 定数（G"..."、DBCS 指令での N"..."）：どのレベルでも決まりません。LENGTH が挙げるのは英数字定数と national 定数だけで、定数の章は使える場所を述べるだけです。VALUE の規則は定数を文字数で数える PICTURE の大きさと比べ、ホワイトペーパー 074 が測ったのは英数字定数だけです。拒否する未規定点になります。
+- NCHAR 指令なしで引用符に 2 バイト文字だけを書いたものは混合定数で英数字：バイト数（HRLHLHPDF70O；ホワイトペーパー 074、SJIS で 10）。
+- COBOL 3.2（`MF:3.2`）：DBCS の項目・定数の LENGTH は拒否（"It must not be DBCS"）。NCHAR 項目は "character positions" と章の "2-byte character position" から文字数と読めます。
+
+結果のなかった検索（2026-12-25）：
+
+- ローカルの `reference/micro-focus/`：上に挙げた LENGTH のページや NCHAR・DBCS の章を持つすべてのフォルダー、日本語版 SE 2.2、4.0 SP1、5.0、5.1、COBOL 3.2.20 と 4.0.5（DG/UX）と 3.2（Sun）のリリースノート、COBOL 3.2 の Getting Started と Compatibility Guide、`VC_compatibility_nxsx_vc8.0.pdf`、T0424 の AMC FAQ 196 ページ。NCHAR・DBCS の作用対象に LENGTH が何を返すかを書いたものはありません。BYTE-LENGTH（VC 11.0）はバイトで定義され、LENGTH には触れていません。
+- curl で amc.rocketsoftware.co.jp：`manuals/SE40/atdbcs.htm`、`SE40/atedbc.htm`、`SE40/lrpdf7.htm`、`SE40/prnals.htm`、`SE50/prnals.htm`（各国語対応 の章：LENGTH の記述なし）、ホワイトペーパー 059（Unicode：ULENGTH のみ）と 074（上記）。
+- microfocus.com `documentation/net-express/nx31books/atedbc.htm`、`atdbcs.htm`：curl では 404、WebFetch では 403。Wayback（`web.archive.org/web/2010id_/…`、2021-06-22 の取得）には両方あり、本文は NE 5.1 WP1 と同じ。
+- WebSearch："Micro Focus COBOL FUNCTION LENGTH PIC N NCHAR returns bytes or characters"、"Micro Focus COBOL PIC N NCHAR LENGTH関数 バイト数 文字数"。ヒットは上記の LENGTH、LENGTH-AN、BYTE-LENGTH、NCHAR、DBCS のページと IBM のページ。
+- ブラウザー（Playwright MCP、ヘッドレス Chromium）：
+  - Yahoo! JAPAN：`"PIC N" "LENGTH" 関数 NCHAR Micro Focus COBOL`、`site:amc.rocketsoftware.co.jp LENGTH "PIC N"`、`COBOL 日本語項目 "FUNCTION LENGTH" バイト数 文字数 PIC N`、`site:amc.rocketsoftware.co.jp whitepaper ２バイト文字項目 LENGTH`。結果は SE 4.0 `atdbcs.htm`、SE 5.0 `prnals.htm`、ホワイトペーパー 059 と 074、ほかに日立・IBM・富士通のページ。最後の検索はヒットなし。
+  - Bing：`"FUNCTION LENGTH" "PIC N" NCHAR "Micro Focus"`、`Micro Focus COBOL PIC N NCHAR LENGTH 函数 字节 字符`。検索と無関係な結果（知乎、Microsoft、Wikipedia）。
+  - Google と DuckDuckGo はキャプチャが出るため（T0435）試していません。
+
+## Micro Focus：呼び出しプロトタイプの INVOKED AS（T0450、2026-12-25）
+
+呼び出しプロトタイプ（`PROGRAM-ID. ... IS EXTERNAL`）の `INVOKED` を定義する Micro Focus のマニュアルはありません。定義しているページはすべて、外部クラスの中のメソッド インターフェイス定義に置き、各シグネチャに `<SELF>` を求めます。`DSLANG.CPY`（Dialog System、1994 年）のプログラム形式は早期リリース（Early Release）の構文で、指令 `EARLY-RELEASE` で有効になり、説明するマニュアルはありません。
+
+各ページの記述：
+
+- メソッド インターフェイス定義（ED 2.1 en と ED 2.1～11.0 ja の HRLHLHOOXT08、構文図 HRLHLHOOXT08IMG と 09IMG、2.1～12.0；Object COBOL 4.1、NE 3.0～4.0、SE 1.0 と 2.0 の lrooxt；Mainframe Express 3.0 の lhooxt08）："A method interface definition must be nested within an external class." "The INVOKED phrase, shown in the format above, may optionally be included in the header just before the terminating period." "The words <OBJECT>, <SELF> and <THIS> are equivalent. One of them must be present once and only once in each verb-signature." 日本語版：「メソッド インターフェイス定義は、外部クラス内で入れ子にする必要がある。」
+- Requirements-based Vocabulary（Object COBOL Programmer's Guide 第 13 章 oprbvo、SE 2.0 と SE 4.0 SP2；amc の日本語版 Net Express『オブジェクト指向プログラミング』第 20 章）："Each vocabulary is defined by an external class." "<SELF> must always appear once (and only once) in the interface definition." 例はすべてメソッドです。
+- 手続き部の見出しの書き方 2、呼び出しプロトタイプの唯一の書き方（ED 2.1 の HRLHLHDPF602、構文図 HRLHLHPDF604IMG、2.1～12.0）："Format 2 can only be used in a program in which the EXTERNAL clause is specified in the Program-ID paragraph, that is a call prototype." 構文図は GIVING または RETURNING とピリオドで終わり、`INVOKED` はありません。
+- Call Prototypes（ED 2.1 の HRLHLHCPRO01U905）："a Data Division with a Linkage Section, a PROCEDURE DIVISION header, and optional ENTRY statements"。シグネチャはありません。
+- COBOL 3.2（Language Reference、Issue 14 April 1994、HP の再版、`language-reference-81.htm` と `-82.htm`）：`INVOKED` の記号は "MFER  Word reserved as part of Early Release syntax"。3.2 の注記（`changes.1`、Sun と DG/UX）は "The new MFOO directive causes ... to become reserved" の語の中に挙げています。
+- `EARLY-RELEASE`（Object COBOL 4.1、SE 1.0～2.0.11 SP1 の cyadir）："Enables support for Early User Syntax"、既定値 `NOEARLY-RELEASE`。3.2 の注記："Enables use of the following Micro Focus Early User Syntax support: CALL prototypes, OMITTED parameter and TYPEDEF phrase." 早期リリース機能は "will not have undergone full testing or have full documentation"（3.2.20 の `earlfeat.1`）、"are documented in on-disk supplements"（3.2 の Getting Started、HP の再版、`getting-started-12.htm`）。3.2.20（Sun と DG/UX）のディスク上の補足は GNT Animator だけを扱っています。
+- `DSLANG.CPY` そのもの（"(c) Micro Focus Limited 1994"、コーパス `shujuuu/kello` 内）："This is an Early Release feature ... do not rely on these features being supported in future products"、および "Compile your program including the directives 'MFOO EARLY-RELEASE'"。そのプロトタイプには `<SELF>` がありません。
+
+結論：マニュアルが支える読み方は「拒否する未規定点」です。文書化された `INVOKED` はプログラム プロトタイプでは HRLHLHOOXT08 の二つの規則（外部クラス、`<SELF>`）に反し、登録集が必要とする構文は `EARLY-RELEASE` の先にあります。Cobaltite はこの指令を、どの構文を加えるかを書いたページがないため既に拒否しています（option-effects.md）。今受け付けているのはプログラムにあるからにすぎません。`unguaranteed`（警告）として構文解析で受け付け続けるか、既定のレベルで拒否するかは PM が決めます。
+
+決定（T0476）：未規定点 `UCA017`。既定では拒否し、`unguaranteed` は HRLHLHOOXT08 を挙げる警告付きで受け入れ、`measured` は拒否します。[未規定の動作](../unspecified-behaviour.md#registered-points)を参照。
+
+探して見つからなかったもの（2026-12-25）：
+
+- ローカルの `reference/micro-focus/`：すべてのフォルダーを `INVOKED`、`verb-signature`、`vocabulary`、`dslang`、`EARLY-RELEASE` で grep（ED と VC 2.0～12.0 en と ja、NE 3.0～6.0、SE 1.0～6.0、OC 4.1 と 4.2、Mainframe Express 2.0～3.0、COBOL 3.2 と 4.0.5 の注記、HP の COBOL 3.2 再版、PCW 1.1 のクラス ライブラリのソースと登録集）。`INVOKED` があるのは上のページだけで、PCW 1.1 ではこの語は注釈と一つのデータ名にしか出てきません。`DSLANG` を挙げるページはありません。
+- curl で amc.rocketsoftware.co.jp：`support/manuals.asp` とそのリンク先の PDF 50 冊すべて（NE 4.0 `bk*.pdf`、NE 5.0 `*pubb.pdf`、`manuals/NE/books/*.pdf`。Dialog System の本を含む）。`INVOKED` は Language Reference（メソッド インターフェイス定義、予約語）、Migration Cookbook（予約語）、OO Programming（ボキャブラリの章、メソッド）にだけあります。
+- typewritten.org：Solaris 版 COBOL 3.2 のディレクトリには、既に `reference/` にある八つのディスク上の注記しかありません。
+- microfocus.com `documentation/reuze/60d/dcprog.htm`（Dialog System、Programming）：ボキャブラリの記述なし。`nx30books/dcprog.htm`：404。
+- Wayback CDX（`supportline.microfocus.com/*dslang*`、`microfocus.com/*dslang*`、`microfocus.com/documentation/*vocab*`、`typewritten.org/Manual/*MicroFocus*`）：アーカイブなし、または "Temporarily Offline"。
+- WebSearch：`"dslang.cpy" Dialog System`、`Micro Focus "INVOKED AS" "program-id" "is external" call prototype vocabulary`、`"INVOKED AS" COBOL "Dialog System" OR "DS-CNTRL" vocabulary copybook`、`"invoked as" "early release" Micro Focus COBOL 1994`。呼び出しプロトタイプと Dialog System のページが出ましたが、`INVOKED` のあるものはありません。
+- ブラウザー（Playwright MCP、ヘッドレス Chromium）と curl による Yahoo! JAPAN：
+  - Yahoo! JAPAN：`"INVOKED AS" COBOL "program-id" external`、`dslang.cpy`、`"INVOKED AS" COBOL ボキャブラリ プロトタイプ`、`"invoked as" "requirements-based vocabulary" program`、`"INVOKED AS ==" COBOL`、`"INVOKED AS" COBOL 调用原型`、`"INVOKED AS" site:amc.rocketsoftware.co.jp`、`"INVOKED AS" site:docs.rocketsoftware.com`、`"INVOKED AS" site:web.archive.org`、`"INVOKED AS" "early release" COBOL`、`"INVOKED AS" "is external" COBOL`、`"invoked as" "program-id" vocabulary "Dialog System"`。ヒット：NE OO Programming の PDF（上記）、Scribd にある OO プログラミングの本の写し（メソッド）、GnuCOBOL、IBM、富士通、日立のページ、無関係なページ。
+  - Bing（`"INVOKED AS" "is external" COBOL "program-id"`、中国と米国の市場）：無関係な結果。
+  - Google と DuckDuckGo：キャプチャが出たため、回避していません。
+
+## COBSQL：「Constants in a Value clause」（T0448、2026-12-25）
+
+「Constants in a Value clause」が何を指すかを述べたマニュアルはありません。定数（literal）と表意定数は除外できます。Micro Focus 自身の用語で読むと、レベル 78 の定数か VALUE 句の中の定数名を指す可能性が高いのですが、それを裏付けるページはありません。Oracle 自身のマニュアルは 8.1.6 以降、レベル 78 の記述項を含み Pro\*COBOL でプリコンパイルされるプログラムを載せています。
+
+見つかったもの：
+
+- この項目はどの版にもあり、例はありません。一覧の文言は版で変わります：
+  - Server Express 2.0 `dbcsql.htm`：「Pro\*COBOL 8.x rejects some MERANT Micro Focus COBOL language extensions, data definitions and section headings: ... Constants in a Value clause」。
+  - Net Express 3.1 `dbcsql.htm`：「Some Micro Focus COBOL language extensions, data definitions and section headings are rejected by Pro\*COBOL 8.x: ... Constants in a Value clause」。
+  - Enterprise Developer 2.3 ja `BKDBDBCSQL`：「Value 句の定数」。
+  - Visual COBOL 12.0 usv1742952511467：「Pro\*COBOL 8.x (or later) rejects some Rocket COBOL language extensions, data definitions and section headings」。
+- Micro Focus はレベル 78 の記述項を VALUE 句の定数と呼びます：
+  - 「The VALUE clause defines the value of constants, the initial value of working storage and local storage items, and the values associated with a condition name」（Visual COBOL 12.0、The VALUE Clause、t62PrCl8FDmbM3_1MLt2iA）。
+  - 「Format 3 can be used only in a constant-name entry」（Net Express 3.1 LRM `lrpdf4.htm`、Constant-Name Rules）。
+- 定数名はどの VALUE 句でも定数（literal）の代わりに書けます：「A constant-name may be used wherever a literal appears in a format」（Net Express 3.1 `lrclan.htm`）、「can be used wherever a literal is allowed」（Visual COBOL 12.0、Constant-names、sCuf~87RxfV~V5EqX8y_MQ）。
+- 日本語版では「literal」も「定数」と訳されるので、日本語版でも決まりません。たとえば COBCH1007「VALUE literal size size1 > data item size size2」の日本語の題は「VALUE 句の定数サイズ」です（Visual COBOL 5.0 ja、HRERRHSERRKK）。
+- Pro\*COBOL は VALUE 句の定数（literal）と表意定数を受け付けます：
+  - 「You can initialize host variables, except pseudo-type host variables, using the VALUE clause」、例は `VALUE "SCOTT"`（Pro\*COBOL Programmer's Guide 8.0.5、3-18）。
+  - サンプルプログラム QUERY は DECLARE SECTION の中で `VALUE ZERO` を使います（同じマニュアル、2-17）。
+- Pro\*COBOL 8.1.6 以降は、主ソースファイルにあるレベル 78 の定義、ポインター、EXTERNAL 項目、Thread-Local-Storage Section を受け付けます。サンプル `orathrd2.pco`（「Precompile with THREADS=YES」）には `78 MAX-LOOPS VALUE 10.`、`USAGE POINTER`、`USAGE THREAD-POINTER OCCURS MAX-LOOPS`、EXTERNAL 項目と `THREAD-LOCAL-STORAGE SECTION` があります。載っているのは Pro\*COBOL Programmer's Guide 8.1.6 の 12-15、19 と 26 の 12.5「Multithreaded Example」12-12 です。また 8.1.6 の「New Features」：「declarations for host variables are now allowed in the LOCAL-STORAGE and THREAD-LOCAL-STORAGE sections」（10.2 のマニュアル、What's New）。別の項目の VALUE 句で定数名を使う例を載せた Oracle のページはありません。
+- ホスト変数に使えるレベル番号は 01 から 49 と 77 だけです（「Level Numbers」、8.0.5 3-6、19 2.2.18）。レベル 78 の記述項はホスト変数ではないので、この規則とは関係しません。
+
+見つからなかった検索（2026-12-25）：
+
+- ローカルの `reference/micro-focus/`：Visual COBOL 12.0 の他の COBSQL ページ（qzy1742952329320、mwm1742952510851、vpw1742952351254、zir1742952510930、czc1742952511148、cpe1742952510998、znh1742952511316、wsr1742952511382、pda1742952467598、fvj1742952479855、xcr1742952469651、udl1742952469882）は、定数にも VALUE にも触れていません。Visual COBOL 11.0 ja の COBSQL・CSQL の 73 ページ、Net Express 3.0・3.1・4.0 と Server Express 2.0・4.0 SP2 の COBSQL の章も調べましたが、この項目の説明はありません。
+- ローカルの `reference/oracle/`：Pro\*COBOL Programmer's Guide 8.0.5、8.1.6、9.2、10.2、19、23、26、8.0.3 の HTML 版、Pro\*COBOL 1.8 と 8.0.5 の readme（w27、w28）。level 78、constant、VALUE clause、pointer、Local-Storage で検索しました。readme で関係するのは不具合 571777「An error was produced when FALSE was used in the VALUE clause of a variable declaration」だけです。
+- WebSearch：`"Constants in a Value clause" Pro*COBOL`、`Pro*COBOL level 78 constant VALUE clause PCC error Micro Focus`。ヒットは Micro Focus と他社の VALUE 句のページで、レベル 78 についての Oracle の記述はありません。
+- ブラウザー（Playwright MCP、ヘッドレス Chromium）：
+  - Yahoo! JAPAN：`"Value 句の定数" Pro*COBOL` では amc の VALUE 句、COBCH1007、VC 4.0 の「Oracle 8 および Micro Focus COBOL」（`BKDBDBCSQLU002`、同じ一覧）が出ました。`"Pro*COBOL" "level 78" OR "78 level" precompiler` と `Pro*COBOL COBSQL 常量 VALUE子句 78` では、Oracle のマニュアル（8.1.5、9.2 ja、12.1 ja、26）、amc の「Oracle を使用する際の考察事項」と SE40 `dbcsql.htm`、入門記事が出ました。新しい内容はありません。
+  - Bing：`"Pro*COBOL" "78" level constant COBSQL rejected`。検索と無関係な結果でした。
+  - Google と DuckDuckGo はキャプチャが出るため（T0435）試していません。
+- Wayback Machine：Net Express 3.1、Server Express 2.0・4.0 SP2 の COBSQL ページは `reference/` にあるため不要でした。
+
+## Micro Focus：XML Extensions のコピーファイル、再調査（T0449、2026-12-25）
+
+`lixmlrpl.cpy` の本文は見つからず、各 XML Extensions 文が何に置き換えられるかも分からないままである。これは製品にだけ付属する（`sample/xmlext`）。マニュアルには小さい二つのコピーファイルの全文、`lixmlall.cpy` の構成、`lixmldef.cpy` の一部があり、2026-12-23 の記録（[micro-focus.md](micro-focus.md#mf-xml-extensions)）はこれを見落としていた。
+
+マニュアルにあるもの（Visual COBOL 11.0 日本語版、ブック GUID-94C902E2。Visual COBOL 2.2 XML Extensions User's Guide と RM/COBOL XML Extensions User's Guide 12.20 も同じ）：
+
+- `lixmltrm.cpy` の全文：`Display "Status: " XML-Status.`、`Perform Display-Status.`、`XML TERMINATE.`、`Perform Display-Status.`（GUID-4119B965「アプリケーションの終了」、RM 12.20 の 102 ページ "Application Termination"）。
+- `lixmldsp.cpy` の全文：段落 `Display-Status.` で、`If Not XML-IsSuccess`、`Perform With Test After Until XML-NoMore`、`XML GET STATUS-TEXT`、`Display XML-StatusText`、`End-Perform`、`End-If.`（GUID-AAA1CAEE「状態情報の表示」、RM 12.20 の 101 ページ "Displaying Status Information"）。
+- `lixmlall.cpy`：オペランドが `COPY "lixmlrpl.cpy"` である `REPLACE` 文、続いて `COPY "lixmldef.cpy"`。`lixmlrpl.cpy` は "the operands of the REPLACE statement needed to define the XML statements, but not the REPLACE statement itself" を含む（GUID-5C5BE432「REPLACE 文の考慮事項」、GUID-A1EA9089「文の定義」、RM 12.20 の 99–100 ページ）。
+- `lixmldef.cpy`：集団項目 `XML-data-group`（GUID-889B3758）。Micro Focus では `XML-Status PIC S9(4) COMP-5`、`XML-OK VALUE XML-WarningLimit THROUGH XML-StatusNonFatal`、`XML-Status-Edited PIC +9(4)`、`XML-MoreFlag PIC X COMP-X`、`XML-Flags PIC X(4) COMP-X`、"Used by XMLSetVersion" の `XML-COBOL-Version`。RM/COBOL は別の配置（`PIC S9(4) Sign Leading Separate`、`XML-OK VALUE XML-Success THROUGH …`、`XML-Status-Edited` なし）。定数名（`XML-TraceOffV` など、フラグと空白フラグの名前）は各文のページに名前だけがあり、トレースフラグ 0、1、3 以外は値がない（GUID-2F057417）。
+- xmlif のエントリポイントはトレース出力にだけ現れる：`XMLImportFile`（GUID-2F057417 "XML TRACE"）、`XMLTrace`、`XMLSetVersion`、`XMLInitialize`、`XMLExportFile`、`XMLTerminate`（RM 12.20 の 87 ページ、XML TRACE）。トレースから、`XML INITIALIZE` が `XMLInitialize` の前に `XMLSetVersion` を呼ぶこと、呼び出しにソースの行番号とプログラム名が渡ることが分かる。各 `CALL` の引数は書かれていない。
+
+したがって、マニュアルからこれらの文を正確に展開することはできない。コピーファイルでの拒否はそのまま（compatibility execution.md、XML Extensions）。
+
+`lixmlrpl.cpy` の本文が見つからなかった調査先（2026-12-25）：
+
+- ローカルの `reference/`：`micro-focus/visual-cobol-11.0-ja/` の GUID-94C902E2 の 218 ページ（全ページのタイトル、`CALL` を含む全ページ）、`rm-cobol/rm-cobol-12.20-xml-extensions.pdf`（`lixml`、`CALL "`、`xmlif`、`entry point`）。
+- Visual COBOL 2.2 XML Extensions User's Guide（PDF、142 ページ）：Wayback Machine の `https://www.microfocus.com/documentation/visual-cobol/VC22/Visual_COBOL_XML_Extensions_Users_Guide.pdf` の 2024-07-18 のキャプチャ（2024-02-29 のキャプチャは 1 MiB で切れている。二つの範囲に分けて取得）。本文は 11.0 と同じ。`reference/micro-focus/visual-cobol-2.2-xml-extensions.pdf` として保存。
+- microfocus.com：VC 2.2 と VC 4.0 の PDF、RM/COBOL 12.14 の PDF、extend ACUCOBOL-GT 9.2.5 の GUID-FD5AFA62 "COPY Files Simplify Coding" は、いずれも opentext.com の 404 ページへリダイレクトされる。Wayback Machine には GUID-FD5AFA62 のキャプチャがなく、liant.com と acucorp.com の `*xml*` もない（CDX、一時 "Temporarily Offline"）。
+- amc.rocketsoftware.co.jp の `support/manuals.asp`：ACUCOBOL-GT と RM/COBOL のマニュアルはない。ED 2.3 英語版のページ GUID-5C81B0F3 は 11.0 と同じ本文。
+- docplayer.net（古い RM/COBOL ガイド）：ホスト名が解決できない。
+- grep.app（GitHub のコード検索）：Vercel のチェックポイントで「无法验证您的浏览器」（コード 29）。回避はしていない。
+- WebSearch：`"lixmlrpl.cpy"`、`"XMLInitialize" OR "XML-Initialize" xmlif CALL cobol "lixmldef"`、`site:docs.rocketsoftware.com ACUCOBOL-GT XML Extensions "COPY Files Simplify Coding"`。結果はマニュアルのページだけ（amc、microfocus.com、docs.rocketsoftware.com、RM の PDF）。
+- ブラウザー（Playwright MCP、ヘッドレス Chromium）：
+  - Yahoo! JAPAN：`"lixmlrpl"`、`"lixmldef.cpy"`、`"lixmlall" github`、`"lixmlrpl" ACUCOBOL`、`"==XML INITIALIZE=="`、`"XML EXPORT FILE" CALL xmlif`、`"lixmlall.cpy" REPLACE`、`"lixmlrpl.cpy" 内容`、`"lixmltrm.cpy"`、`"lixmldsp.cpy"`、`"XML-data-group" "XML-Status" PIC`。amc と docs.rocketsoftware.com のマニュアルページだけで、コピーファイルの写しはない。
+  - Bing：`"lixmlrpl.cpy"` と `"lixmlall.cpy" REPLACE`（en-US）：無関係な結果。
+  - Google（"unusual traffic"）と DuckDuckGo（画像による確認）は CAPTCHA を出した。回避はしていない。

@@ -138,18 +138,22 @@ const OF_MF: &[(u8, &[&str])] = &[
     // so have Net Express 5.0, 5.0 WS3 and 5.1 WS1 and Server Express 5.1 (12; the entries "... Function"
     // of their contents, lhtocc.htm and lrtocc.htm), Visual COBOL and Enterprise Developer 2.1 and 2.2
     // (16), 2.2 Update 1 (17), 2.2 Update 2 and 2.3 (18) (HRLHLHPDF795 of ED21, ED22, ED22U1, ED22U2 and
-    // ED23 on amc.rocketsoftware.co.jp), 3.0 and 4.0 (19). No list of the functions of levels 13 to 15
+    // ED23 on amc.rocketsoftware.co.jp; level 18 adds the U functions, below), 3.0 and 4.0 (19). No list of the functions of levels 13 to 15
     // (Net Express 5.1 WS2 to 6.0 SP1, Visual COBOL R1) was found: of Net Express 6.0 only the first
     // page of the chapter (lhpdf790.htm) is here, and the help of Studio Enterprise Edition 6.0 SP1
     // for UNIX (SEUX60SP1.chm) is cut in the Wayback Machine before its table (HRLHLHPDF795); its
     // directory names 56 function pages with the codes of ED21, the 23 still whole (ABS to
     // INTEGER-PART) with their names, and its MFLEVEL page (HRCDRHCDIR4E) goes up to 12 (search record
-    // in docs/evidence.md, mf-functions-13-15). With the same functions before and after them, they
+    // in docs/evidence/micro-focus.md, mf-functions-13-15). With the same functions before and after them, they
     // are taken to have these too; one which came after level 12 is refused there as not known
     // (`mf_without_book`), not as one which they do not have.
     (11, &["DATE-TO-YYYYMMDD", "DAY-TO-YYYYDDD", "YEAR-TO-YYYY"]),
-    // Visual COBOL and Enterprise Developer 5.0.
-    (20, &["ULENGTH", "UPOS", "USUBSTR", "USUPPLEMENTARY", "UVALID", "UWIDTH"]),
+    // Visual COBOL and Enterprise Developer 2.2 Update 2 and 2.3 (level 18): the U functions on alphabetic and
+    // alphanumeric arguments of UTF-8 text, "argument-1 must be alphabetic or alphanumeric, and must contain valid
+    // UTF-8 encoded characters" (ULENGTH, GUID-B1074B5A, and its siblings of ED22U2; the page of ED21, ED22 and
+    // ED22U1 answers 404). The table HRLHLHPDF795 of those books does not list them, but their pages are there; 6.0
+    // (21) adds national and UTF-8 arguments (GUID-60E2DD1E). Search record: docs/evidence/micro-focus.md, mf-pic-u.
+    (18, &["ULENGTH", "UPOS", "USUBSTR", "USUPPLEMENTARY", "UVALID", "UWIDTH"]),
     // 6.0 and 7.0; BOOLEAN-OF-INTEGER and INTEGER-OF-BOOLEAN have pages (HRLHLHPDF910, 911) but
     // no line in the table. TEST-DATE-YYYYMMDD and TEST-DAY-YYYYDDD came with 7.0.
     (
@@ -413,6 +417,12 @@ impl Lowerer<'_> {
                 _ => return unsupported(node),
             }
         }
+        // The rules which these functions depend on, which may not be known (RM/COBOL has no functions).
+        match name.as_str() {
+            "ORD" | "CHAR" => self.needs("run.ord-and-char", node)?,
+            "NUMVAL-F" | "TEST-NUMVAL-F" => self.needs("run.numval-f-sign", node)?,
+            _ => {}
+        }
         // Another name, such as FRACTION-PART, is that of a function of the user for IBM:
         // "function-name-1 must be one of the intrinsic function names or a user-defined
         // function name" (Language Reference of Enterprise COBOL 6.4, "Function definitions").
@@ -475,6 +485,12 @@ impl Lowerer<'_> {
             }
             Some((None, of)) => return error(node, format!("not supported: FUNCTION {name}, which is not among the functions known of {of}")),
             _ => {}
+        }
+        // The U functions count characters of UTF-8 text, which the runtime does not do yet (T0336); the version has
+        // them: Micro Focus from level 18 (GUID-B1074B5A), IBM from 5.1.
+        if matches!(name.as_str(), "ULENGTH" | "UPOS" | "USUBSTR" | "USUPPLEMENTARY" | "UVALID" | "UWIDTH") {
+            let page = if dialect == "MF" { " (Micro Focus from level 18, GUID-B1074B5A)" } else { "" };
+            return error(node, format!("not supported: FUNCTION {name}, a function of UTF-8 text{page}, which is not executed yet"));
         }
         let count = |n: usize| {
             if arguments.len() == n { Ok(()) } else { error(node, format!("{name} needs {n} arguments")) }
@@ -645,13 +661,14 @@ impl Lowerer<'_> {
             if let ("LENGTH" | "BYTE-LENGTH", Some(n)) = (name.as_str(), self.register_length(&arguments[0], &name)?) {
                 return Ok(self.known_length(n));
             }
+            let mut dbcs_literal = false;
             let operand = match name.as_str() {
-                // [MF] Also a DBCS literal (HRLHLHDBCS01S014), whose length is that of an alphanumeric
-                // one, in bytes, as for an item of any class but national (HRLHLHPDF70O).
+                // [MF] Also a DBCS literal (HRLHLHDBCS01S014) or NCHAR literal (lhedbc01.htm "Category of NCHAR
+                // Literals"): BYTE-LENGTH gives its bytes, LENGTH is `micro_focus_dbcs_length`.
                 "LENGTH" | "BYTE-LENGTH" => {
                     let before = self.dbcs_literals.replace(Some(false));
                     let measured = self.measured(&arguments[0]);
-                    self.dbcs_literals.set(before);
+                    dbcs_literal = self.dbcs_literals.replace(before) == Some(true);
                     measured?
                 }
                 _ if name.contains("NUMVAL") => self.narrow_characters(&arguments[0])?,
@@ -664,6 +681,14 @@ impl Lowerer<'_> {
                     // Reference of Enterprise COBOL 6.4); for Micro Focus one of any class (HRLHLHPDF70O).
                     if name == "LENGTH" && operand.is_dbcs() && operand.dbcs_space().is_none() {
                         return error(node, "LENGTH cannot have DBCS characters as its argument");
+                    }
+                    if name == "LENGTH" {
+                        if let Some(length) = self.micro_focus_dbcs_length(&operand, dbcs_literal, node)? {
+                            return Ok(match length {
+                                Expression::Number(n) if self.rules.length_digits.is_none() => self.known_length(n),
+                                e => Value::Expression(e),
+                            });
+                        }
                     }
                     let length = if name == "LENGTH" && operand.is_national() {
                         self.national_length(operand, node)
@@ -731,7 +756,13 @@ impl Lowerer<'_> {
                 Some(every) => Value::Operand(Operand::Item(every.place.clone())),
                 None => self.value(a)?,
             };
-            let e = self.number_of(value, a)?;
+            let e = self.computed_of(value, a)?;
+            self.computed_argument(&e, a)?;
+            // [MF] Reached only where the policy accepts UAR001: a function with a COMP-2 argument is itself COMP-2
+            // (HRLHLHCLANU038), a format which the register of 40 digits of UAR001 does not give it.
+            if self.rules.precision == Precision::Forty && crate::operands::has_floating_item(&e) {
+                return error(a, format!("not supported: a function of {} with a COMP-1 or COMP-2 argument: such a function is COMP-2 if an argument is COMP-2 and it is not defined to return an integer (HRLHLHCLANU038), a format which point UAR001 does not choose, and the other functions with such an argument are not taken with that point yet", name));
+            }
             if computes(&e, &[Operator::Power]) {
                 return error(a, "not supported: an exponent which is not an integer literal from 1 to 100, in an argument of a function");
             }
@@ -920,6 +951,47 @@ impl Lowerer<'_> {
         })
     }
 
+    /// [MF] FUNCTION LENGTH of an item of class DBCS or NCHAR, or of a DBCS or NCHAR literal (`literal`, as
+    /// `dbcs_literals` told), or none for any other argument. See docs/evidence/README.md#length-nchar-t0443.
+    ///
+    /// - An item counts its characters: "except where otherwise stated, the length of the data item for all purposes is
+    ///   the number of" its N, B, / and 0, each "one 2-byte character position" (Net Express 5.1 WP1 lhedbc01.htm;
+    ///   HRLHLHEDBC01; COBOL 3.2 additional-topics-45), and of its G and B under DBCS (lhdbcs01.htm, HRLHLHDBCS01S010);
+    ///   AMC white paper 074 (MFWPV3-2402-00MFB) counts "２バイト文字項目" in characters too.
+    /// - A literal is the point UNC020: the Returned Values of LENGTH name only an alphanumeric and a national literal
+    ///   (HRLHLHPDF70O, lhpdf70o.htm), and the chapters of DBCS and NCHAR tell only where these literals can be used.
+    /// - COBOL 3.2: "For MF only: It must not be DBCS" (Language Reference, Issue 14, "LENGTH",
+    ///   language-reference-48.htm), so an item or literal of class DBCS is an error; NCHAR items count characters.
+    fn micro_focus_dbcs_length(&self, operand: &Operand, literal: bool, node: &Tree) -> Result<Option<Expression>> {
+        let is_item = operand.dbcs_space().is_some();
+        if !literal && !is_item {
+            return Ok(None);
+        }
+        let is_nchar_item = matches!(operand, Operand::Item(p) if matches!(*p.kind, Kind::Dbcs(_, _, Some(_))));
+        let is_nchar_literal = literal && self.program.settings.nchar;
+        let at_3_2 = self.program.settings.rules.syntax.as_deref() == Some("MF:3.2");
+        if at_3_2 && ((is_item && !is_nchar_item) || (literal && !is_nchar_literal)) {
+            return error(
+                node,
+                "LENGTH cannot have an item or literal of class DBCS as its argument in Micro Focus COBOL 3.2: \"For MF only: It must not \
+                 be DBCS\" (COBOL 3.2 Language Reference, Issue 14, \"LENGTH\", language-reference-48.htm)",
+            );
+        }
+        if literal {
+            let place = "not supported: FUNCTION LENGTH of a DBCS or NCHAR literal, as no page tells whether it counts characters or bytes: the \
+                         Returned Values of LENGTH name only an \"alphanumeric literal\" and a \"national literal\" (HRLHLHPDF70O; lhpdf70o.htm of \
+                         Net Express 5.1 WP1), and the chapters of DBCS and NCHAR tell only where these literals can be used \
+                         (HRLHLHDBCS01S014; lhedbc01.htm \"Category of NCHAR Literals\")";
+            let Operand::Text(t) = operand else { return unsupported(node) };
+            return match self.decide("UNC020", place) {
+                Ok("characters") => Ok(Some(Expression::Number(Decimal::new((t.len() / 2) as i128, 0)))),
+                Ok(_) => Ok(Some(Expression::Number(Decimal::new(t.len() as i128, 0)))),
+                Err(text) => error(node, text),
+            };
+        }
+        self.national_length(operand.clone(), node).map(Some)
+    }
+
     /// The argument of HEX-OF and BIT-OF, whatever it is.
     fn stored_bytes(&self, node: &Rc<Tree>) -> Result<Operand> {
         match self.operand(node)? {
@@ -1002,7 +1074,8 @@ impl Lowerer<'_> {
 
     /// An argument which has to be an integer.
     fn integer(&self, node: &Rc<Tree>, function: &str) -> Result<Expression> {
-        let mut e = self.number_of(self.value(node)?, node)?;
+        let mut e = self.integer_of(self.value(node)?, node)?;
+        self.computed_argument(&e, node)?;
         if has_floating(&e) {
             return error(node, format!("not supported: a function of {}, which is in floating point", upper(node)));
         }
@@ -1154,14 +1227,29 @@ impl Lowerer<'_> {
             }
             _ => return unsupported(s),
         };
+        if matches!(from, Input::Line | Input::Records) {
+            self.needs("run.accept", s)?;
+        }
         let to = self.changed(target)?;
         // Of Micro Focus: "DBCS data can be entered only if identifier is of class DBCS" (HRLHLHDBCS11), but no
         // page tells what a shorter line is padded with.
         match *to.kind {
-            Kind::Dbcs(Some(_), _) => {
+            // NCHAR: in format 1 "SBCS data is not converted to DBCS data", and for NCHAR-EDITED there is "no validation,
+            // conversion or justification" (HRLHLHEDBC0V), but no page tells what a shorter line is padded with.
+            Kind::Dbcs(Some(_), _, Some(_)) => {
+                return error(
+                    s,
+                    format!(
+                        "not supported: ACCEPT for {}, which is of class NCHAR: the page says only that characters of one byte typed are not \
+                         converted (HRLHLHEDBC0V), not what a shorter line is padded with",
+                        to.name
+                    ),
+                );
+            }
+            Kind::Dbcs(Some(_), ..) => {
                 return error(s, format!("not supported: ACCEPT for {}, which has DBCS characters, as no page tells what a shorter line is padded with (HRLHLHDBCS11)", to.name));
             }
-            Kind::Dbcs(None, _) => return error(s, format!("not supported: ACCEPT for {}, which has DBCS characters", to.name)),
+            Kind::Dbcs(None, ..) => return error(s, format!("not supported: ACCEPT for {}, which has DBCS characters", to.name)),
             _ => {}
         }
         if to.kind.is_national() && matches!(from, Input::Line | Input::Records) {

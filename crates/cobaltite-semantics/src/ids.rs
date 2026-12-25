@@ -1,13 +1,13 @@
-//! The IDs of the diagnostics of `check`, `run` and `test` (docs/json.md, "IDs"): `<tool>.<group>.<name>`,
+//! The IDs of the diagnostics of `check`, `run` and `test` (docs/using/json.md, "IDs"): `<tool>.<group>.<name>`,
 //! lowercase, with `-` in names. Tools match diagnostics by them, so an ID is kept once given, and one
 //! which goes away is not used again. The linter has `lint.*`; these do not overlap.
 //!
-//! [`ALL`] is the table, in the order of docs/json.md; tests keep it, the code and the docs equal.
+//! [`ALL`] is the table, in the order of docs/using/json.md; tests keep it, the code and the docs equal.
 
 macro_rules! ids {
     ($($name:ident = $id:literal, $what:literal;)*) => {
         $(#[doc = $what] pub const $name: &str = $id;)*
-        /// Each ID with what it is about, as docs/json.md has it.
+        /// Each ID with what it is about, as docs/using/json.md has it.
         pub const ALL: &[(&str, &str)] = &[$(($id, $what)),*];
     };
 }
@@ -19,7 +19,10 @@ ids! {
     SYNTAX_UNPARSABLE = "check.syntax.unparsable", "the file could not be parsed";
     SYNTAX_SKIPPED = "check.syntax.skipped", "a clause which the grammar does not know, and skips";
     PREPROCESSING = "check.preprocessing.problem", "a problem of the preprocessor, such as a missing copybook";
+    ENCODING_BYTES = "check.encoding.bytes", "bytes of a source, copybook or member which are no character of its encoding";
+    SOURCE_LONE_CR = "check.source.lone-cr", "a CR which ends no line, with text after it on its line";
     DIALECT_STRICT = "check.dialect.strict", "syntax which the dialect does not have (--strict)";
+    DIALECT_STORAGE = "check.dialect.storage-unchecked", "a version of the dialect at which its storage rules are not known to hold; check goes on with them";
 
     // Names.
     NAMES_UNDEFINED = "check.names.undefined", "a name which is not defined";
@@ -27,6 +30,7 @@ ids! {
     NAMES_AMBIGUOUS = "check.names.ambiguous", "a name with several definitions";
     NAMES_ALL_OF_ITEM = "check.names.all-of-item", "ALL with a data item, not a symbolic character";
     NAMES_TYPE_AS_ITEM = "check.names.type-as-item", "a type where a data item is wanted";
+    NAMES_PREXML = "check.names.prexml", "a name beginning PREXML--, which the XML preprocessor of Micro Focus keeps for itself";
 
     // Qualification and literals.
     QUALIFICATION_METHOD = "check.qualification.method", "`::` of NetCOBOL, which is an in-line method invocation";
@@ -58,10 +62,12 @@ ids! {
     DATA_RENAMES = "check.data.renames", "RENAMES of what is not in the record";
     DATA_VARYING = "check.data.varying", "VARYING of Pro*COBOL with a picture which is not alphanumeric";
     DATA_XD = "check.data.xd", "a clause which an item of an XD cannot have";
+    DATA_XD_CONSTANT = "check.data.xd-constant", "a level 78 of an XD used outside it, or one used in an XD which does not describe it";
     DATA_PICTURE = "check.data.picture", "a picture string which is wrong or not understood";
     DATA_CURRENCY_SIGN = "check.data.currency-sign", "a CURRENCY SIGN which cannot be one";
     DATA_CURRENCY_SYMBOL = "check.data.currency-symbol", "a currency symbol which cannot be one";
     DATA_CURRENCY_CASE = "check.data.currency-case", "two currency symbols which differ only in case";
+    DATA_BWZ_STAR = "check.data.bwz-star", "BLANK WHEN ZERO of a picture with * under NOBWZSTAR";
 
     // Types: TYPEDEF, USAGE and TYPE with a type, SAME AS.
     TYPES_TYPEDEF_LEVEL = "check.types.typedef-level", "TYPEDEF of an item which is not of level 01";
@@ -122,7 +128,14 @@ ids! {
     CALLS_PASSING = "check.calls.passing", "BY VALUE where BY REFERENCE is expected, or the other way";
     CALLS_SIZE = "check.calls.size", "an argument which is shorter than the parameter";
     CALLS_NUMBERS = "check.calls.numbers", "an argument whose number differs in form, decimals or byte order from the parameter";
-    CALLS_LITERAL = "check.calls.literal", "a numeric literal as an argument which the compiler does not pass so";
+    CALLS_LITERAL = "check.calls.literal", "a constant as an argument which the compiler does not take or pass so";
+
+    // Files.
+    FILES_XML_PHRASE = "check.files.xml-phrase", "AT END or INVALID KEY of READ or WRITE for an XML file of Micro Focus";
+
+    // Objects.
+    OBJECTS_INVOKED = "check.objects.invoked", "a verb-signature of INVOKED without one of <OBJECT>, <SELF> and <THIS>, or with more than one";
+    OBJECTS_INVOKED_PLACE = "check.objects.invoked-place", "INVOKED in the PROCEDURE DIVISION header of a unit which is neither a method of an external class nor a call prototype";
 
     // CICS.
     CICS_COMMAREA_SIZE = "check.cics.commarea-size", "a COMMAREA of another length than DFHCOMMAREA";
@@ -143,7 +156,7 @@ ids! {
 mod tests {
     use super::ALL;
 
-    /// Unique, of the form `<tool>.<group>.<name>`, and each used by the code (docs/json.md, "IDs").
+    /// Unique, of the form `<tool>.<group>.<name>`, and each used by the code (docs/using/json.md, "IDs").
     #[test]
     fn ids_are_unique_well_formed_and_used() {
         let mut seen = std::collections::HashSet::new();

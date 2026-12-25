@@ -11,6 +11,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -48,8 +49,27 @@ final class CobolSql {
         return new Wrong(text);
     }
 
-    private static Wrong notYet(String what) {
-        return new Wrong("not supported in Java yet: " + what);
+    /**
+     * The notices of the points of behaviour no manual settles which the run reached and accepted (`note` of
+     * cobaltite_rules::unspecified), by their text in the order of the first, each with how often: told on standard error when the
+     * run ends, after what the program wrote, as `cobaltite run` tells them ("warning: ... (reached n times)").
+     */
+    private static final Map<String, long[]> REACHED = new LinkedHashMap<>();
+
+    /** `Decision::noted`: the notice of an accepted point is recorded. */
+    static synchronized void noted(Unspecified.Decision d) {
+        if (REACHED.isEmpty()) {
+            Runtime.getRuntime().addShutdownHook(new Thread(CobolSql::tellReached));
+        }
+        REACHED.computeIfAbsent(d.text, k -> new long[1])[0]++;
+    }
+
+    private static synchronized void tellReached() {
+        System.out.flush();
+        for (Map.Entry<String, long[]> e : REACHED.entrySet()) {
+            System.err.println("warning: " + e.getKey() + " (reached " + e.getValue()[0] + " times)");
+        }
+        System.err.flush();
     }
 
     // -- text as the Rust has it -------------------------------------------------------------------------------
@@ -134,7 +154,7 @@ final class CobolSql {
                 case '"' -> out.append("\\\"");
                 case 0 -> out.append("\\0");
                 default -> {
-                    if (c < 0x20 || c >= 0x7F && c < 0xA0) {
+                    if (!printable(c)) {
                         out.append("\\u{").append(Integer.toHexString(c)).append('}');
                     } else {
                         out.appendCodePoint(c);
@@ -143,6 +163,117 @@ final class CobolSql {
             }
         });
         return out.append('"').toString();
+    }
+
+    /**
+     * Whether Rust's `{:?}` writes the character as it is: `char::escape_debug` with grapheme extenders escaped, which
+     * `Debug` of `str` and `char` use (`core::unicode::printable` and the property Grapheme_Extend). The code points it
+     * escapes as a backslash, u and the code in braces are those of {@link #ESCAPED}, taken from rustc 1.100.1 (all of
+     * U+0000 to U+10FFFF) rather than from the Unicode of the JDK, so that the two agree for every character; the test
+     * `debug_escapes_what_rust_escapes` of cobaltite-java checks the table against the Rust which builds it. Such are
+     * ideographic space (U+3000), the user-defined characters (U+E000 on) and U+09BE and U+302E, which extend a
+     * grapheme; not the half-width sound marks (U+FF9E, U+FF9F), which this Rust writes as they are.
+     */
+    static boolean printable(int c) {
+        int[] ranges = Escaped.RANGES;
+        int lo = 0;
+        int hi = ranges.length / 2 - 1;
+        while (lo <= hi) {
+            int mid = (lo + hi) >>> 1;
+            if (c < ranges[2 * mid]) {
+                hi = mid - 1;
+            } else if (c > ranges[2 * mid + 1]) {
+                lo = mid + 1;
+            } else {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The code points which Rust's `{:?}` escapes, as ranges in hexadecimal (generated, see {@link #printable}). */
+    static final String ESCAPED =
+            "1-8 B-C E-1F 7F-A0 AD-AD 300-36F 378-379 380-383 38B-38B 38D-38D 3A2-3A2 483-489 530-530 557-557 "
+            + "590-5BD 5BF-5BF 5C1-5C2 5C4-5C5 5C7-5CF 5EB-5EE 5F5-605 610-61A 61C-61C 64B-65F 670-670 6D6-6DD 6DF-6E4 6E7-6E8 "
+            + "6EA-6ED 70E-70F 711-711 730-74C 7A6-7B0 7B2-7BF 7EB-7F3 7FB-7FD 816-819 81B-823 825-827 829-82F 83F-83F 859-85D "
+            + "85F-85F 86B-86F 890-89F 8CA-902 93A-93A 93C-93C 941-948 94D-94D 951-957 962-963 981-981 984-984 98D-98E 991-992 "
+            + "9A9-9A9 9B1-9B1 9B3-9B5 9BA-9BC 9BE-9BE 9C1-9C6 9C9-9CA 9CD-9CD 9CF-9DB 9DE-9DE 9E2-9E5 9FE-A02 A04-A04 A0B-A0E "
+            + "A11-A12 A29-A29 A31-A31 A34-A34 A37-A37 A3A-A3D A41-A58 A5D-A5D A5F-A65 A70-A71 A75-A75 A77-A82 A84-A84 A8E-A8E "
+            + "A92-A92 AA9-AA9 AB1-AB1 AB4-AB4 ABA-ABC AC1-AC8 ACA-ACA ACD-ACF AD1-ADF AE2-AE5 AF2-AF8 AFA-B01 B04-B04 B0D-B0E "
+            + "B11-B12 B29-B29 B31-B31 B34-B34 B3A-B3C B3E-B3F B41-B46 B49-B4A B4D-B5B B5E-B5E B62-B65 B78-B82 B84-B84 B8B-B8D "
+            + "B91-B91 B96-B98 B9B-B9B B9D-B9D BA0-BA2 BA5-BA7 BAB-BAD BBA-BBE BC0-BC0 BC3-BC5 BC9-BC9 BCD-BCF BD1-BE5 BFB-C00 "
+            + "C04-C04 C0D-C0D C11-C11 C29-C29 C3A-C3C C3E-C40 C45-C57 C5B-C5B C5E-C5F C62-C65 C70-C76 C81-C81 C8D-C8D C91-C91 "
+            + "CA9-CA9 CB4-CB4 CBA-CBC CBF-CC0 CC2-CC2 CC5-CDB CDF-CDF CE2-CE5 CF0-CF0 CF4-D01 D0D-D0D D11-D11 D3B-D3C D3E-D3E "
+            + "D41-D45 D49-D49 D4D-D4D D50-D53 D57-D57 D62-D65 D80-D81 D84-D84 D97-D99 DB2-DB2 DBC-DBC DBE-DBF DC7-DCF DD2-DD7 "
+            + "DDF-DE5 DF0-DF1 DF5-E00 E31-E31 E34-E3E E47-E4E E5C-E80 E83-E83 E85-E85 E8B-E8B EA4-EA4 EA6-EA6 EB1-EB1 EB4-EBC "
+            + "EBE-EBF EC5-EC5 EC7-ECF EDA-EDB EE0-EFF F18-F19 F35-F35 F37-F37 F39-F39 F48-F48 F6D-F7E F80-F84 F86-F87 F8D-FBD "
+            + "FC6-FC6 FCD-FCD FDB-FFF 102D-1030 1032-1037 1039-103A 103D-103E 1058-1059 105E-1060 1071-1074 1082-1082 1085-1086 108D-108D 109D-109D "
+            + "10C6-10C6 10C8-10CC 10CE-10CF 115F-1160 1249-1249 124E-124F 1257-1257 1259-1259 125E-125F 1289-1289 128E-128F 12B1-12B1 12B6-12B7 12BF-12BF "
+            + "12C1-12C1 12C6-12C7 12D7-12D7 1311-1311 1316-1317 135B-135F 137D-137F 139A-139F 13F6-13F7 13FE-13FF 1680-1680 169D-169F 16F9-16FF 1712-171E "
+            + "1732-1734 1737-173F 1752-175F 176D-176D 1771-177F 17B4-17B5 17B7-17BD 17C6-17C6 17C9-17D3 17DD-17DF 17EA-17EF 17FA-17FF 180B-180F 181A-181F "
+            + "1879-187F 1885-1886 18A9-18A9 18AB-18AF 18F6-18FF 191F-1922 1927-1928 192C-192F 1932-1932 1939-193F 1941-1943 196E-196F 1975-197F 19AC-19AF "
+            + "19CA-19CF 19DB-19DD 1A17-1A18 1A1B-1A1D 1A56-1A56 1A58-1A60 1A62-1A62 1A65-1A6C 1A73-1A7F 1A8A-1A8F 1A9A-1A9F 1AAE-1B03 1B34-1B3D 1B42-1B44 "
+            + "1B4D-1B4D 1B6B-1B73 1B80-1B81 1BA2-1BA5 1BA8-1BAD 1BE6-1BE6 1BE8-1BE9 1BED-1BED 1BEF-1BFB 1C2C-1C33 1C36-1C3A 1C4A-1C4C 1C8B-1C8F 1CBB-1CBC "
+            + "1CC8-1CD2 1CD4-1CE0 1CE2-1CE8 1CED-1CED 1CF4-1CF4 1CF8-1CF9 1CFB-1CFF 1DC0-1DFF 1F16-1F17 1F1E-1F1F 1F46-1F47 1F4E-1F4F 1F58-1F58 1F5A-1F5A "
+            + "1F5C-1F5C 1F5E-1F5E 1F7E-1F7F 1FB5-1FB5 1FC5-1FC5 1FD4-1FD5 1FDC-1FDC 1FF0-1FF1 1FF5-1FF5 1FFF-200F 2028-202F 205F-206F 2072-2073 20C5-20FF "
+            + "218C-218F 242A-243F 244B-245F 2B74-2B75 2CEF-2CF1 2CF4-2CF8 2D26-2D26 2D28-2D2C 2D2E-2D2F 2D68-2D6E 2D71-2D7F 2D97-2D9F 2DA7-2DA7 2DAF-2DAF "
+            + "2DB7-2DB7 2DBF-2DBF 2DC7-2DC7 2DCF-2DCF 2DD7-2DD7 2DDF-2DFF 2E5E-2E5F 2E64-2E7F 2E9A-2E9A 2EF4-2EFF 2FD6-2FEF 3000-3000 302A-302F 3040-3040 "
+            + "3097-309A 3100-3104 3130-3130 3164-3164 318F-318F 31E6-31EE 321F-321F A48D-A48F A4C7-A4CF A62C-A63F A66F-A672 A674-A67D A69E-A69F A6F0-A6F1 "
+            + "A6F8-A6FF A7DE-A7E1 A7E3-A7F0 A802-A802 A806-A806 A80B-A80B A825-A826 A82C-A82F A83A-A83F A878-A87F A8C4-A8CD A8DA-A8F1 A8FF-A8FF A926-A92D "
+            + "A947-A951 A953-A95E A97D-A982 A9B3-A9B3 A9B6-A9B9 A9BC-A9BD A9C0-A9C0 A9CE-A9CE A9DA-A9DD A9E5-A9E5 A9FF-A9FF AA29-AA2E AA31-AA32 AA35-AA3F "
+            + "AA43-AA43 AA4C-AA4C AA4E-AA4F AA5A-AA5B AA7C-AA7C AAB0-AAB0 AAB2-AAB4 AAB7-AAB8 AABE-AABF AAC1-AAC1 AAC3-AADA AAEC-AAED AAF6-AB00 AB07-AB08 "
+            + "AB0F-AB10 AB17-AB1F AB27-AB27 AB2F-AB2F AB6E-AB6F ABE5-ABE5 ABE8-ABE8 ABED-ABEF ABFA-ABFF D7A4-D7AF D7C7-D7CA D7FC-F8FF FA6E-FA6F FADA-FAFF "
+            + "FB07-FB12 FB18-FB1C FB1E-FB1E FB37-FB37 FB3D-FB3D FB3F-FB3F FB42-FB42 FB45-FB45 FDD0-FDEF FE00-FE0F FE1A-FE2F FE53-FE53 FE67-FE67 FE6C-FE6F "
+            + "FE75-FE75 FEFD-FF00 FFA0-FFA0 FFBF-FFC1 FFC8-FFC9 FFD0-FFD1 FFD8-FFD9 FFDD-FFDF FFE7-FFE7 FFEF-FFFB FFFE-FFFF 1000C-1000C 10027-10027 1003B-1003B "
+            + "1003E-1003E 1004E-1004F 1005E-1007F 100FB-100FF 10103-10106 10134-10136 1018F-1018F 1019D-1019F 101A1-101CF 101FD-1027F 1029D-1029F 102D1-102E0 102FC-102FF 10324-1032C "
+            + "1034B-1034F 10376-1037F 1039E-1039E 103C4-103C7 103D6-103FF 1049E-1049F 104AA-104AF 104D4-104D7 104FC-104FF 10528-1052F 10564-1056E 1057B-1057B 1058B-1058B 10593-10593 "
+            + "10596-10596 105A2-105A2 105B2-105B2 105BA-105BA 105BD-105BF 105F4-105FF 10737-1073F 10756-1075F 10768-1077F 10786-10786 107B1-107B1 107C0-107FF 10806-10807 10809-10809 "
+            + "10836-10836 10839-1083B 1083D-1083E 10856-10856 1089F-108A6 108B0-108DF 108F3-108F3 108F6-108FA 1091C-1091E 1093A-1093E 1095A-1097F 109B8-109BB 109D0-109D1 10A01-10A0F "
+            + "10A14-10A14 10A18-10A18 10A36-10A3F 10A49-10A4F 10A59-10A5F 10AA0-10ABF 10AE5-10AEA 10AF7-10AFF 10B36-10B38 10B56-10B57 10B73-10B77 10B92-10B98 10B9D-10BA8 10BB0-10BFF "
+            + "10C49-10C7F 10CB3-10CBF 10CF3-10CF9 10D24-10D2F 10D3A-10D3F 10D66-10D6D 10D86-10D8D 10D90-10E5F 10E7F-10E7F 10EAA-10EAC 10EAE-10EAF 10EB2-10EC1 10EC8-10EC8 10ECB-10ECF "
+            + "10EEF-10EFF 10F28-10F2F 10F46-10F50 10F5A-10F6F 10F82-10F85 10F8A-10FAF 10FCC-10FDF 10FF7-10FFF 11001-11001 11038-11046 1104E-11051 11070-11070 11073-11074 11076-11081 "
+            + "110B3-110B6 110B9-110BA 110BD-110BD 110C2-110CF 110E9-110EF 110FA-11102 11127-1112B 1112D-11135 11148-1114F 11173-11173 11177-11181 111B6-111BE 111C0-111C0 111C9-111CC "
+            + "111CF-111CF 111E0-111E0 111F5-111FF 11212-11212 1122F-11231 11234-11237 1123E-1123E 11241-1127F 11287-11287 11289-11289 1128E-1128E 1129E-1129E 112AA-112AF 112DF-112DF "
+            + "112E3-112EF 112FA-11301 11304-11304 1130D-1130E 11311-11312 11329-11329 11331-11331 11334-11334 1133A-1133C 1133E-1133E 11340-11340 11345-11346 11349-1134A 1134D-1134F "
+            + "11351-1135C 11364-1137F 1138A-1138A 1138C-1138D 1138F-1138F 113B6-113B6 113B8-113B8 113BB-113C9 113CB-113CB 113CE-113D0 113D2-113D2 113D6-113D6 113D9-113FF 11438-1143F "
+            + "11442-11444 11446-11446 1145C-1145C 1145E-1145E 11462-1147F 114B0-114B0 114B3-114B8 114BA-114BA 114BD-114BD 114BF-114C0 114C2-114C3 114C8-114CF 114DA-1157F 115AF-115AF "
+            + "115B2-115B7 115BC-115BD 115BF-115C0 115DC-115FF 11633-1163A 1163D-1163D 1163F-11640 11645-1164F 1165A-1165F 1166D-1167F 116AB-116AB 116AD-116AD 116B0-116B7 116BA-116BF "
+            + "116CA-116CF 116E4-116FF 1171B-1171D 1171F-1171F 11722-11725 11727-1172F 11747-117FF 1182F-11837 11839-1183A 1183C-1189F 118F3-118FE 11907-11908 1190A-1190B 11914-11914 "
+            + "11917-11917 11930-11930 11936-11936 11939-1193E 11943-11943 11947-1194F 1195A-1199F 119A8-119A9 119D4-119DB 119E0-119E0 119E5-119FF 11A01-11A0A 11A33-11A38 11A3B-11A3E "
+            + "11A47-11A4F 11A51-11A56 11A59-11A5B 11A8A-11A96 11A98-11A99 11AA3-11AAF 11AF9-11AFF 11B0B-11B60 11B62-11B64 11B66-11B66 11B68-11BBF 11BE2-11BEF 11BFA-11BFF 11C09-11C09 "
+            + "11C30-11C3D 11C3F-11C3F 11C46-11C4F 11C6D-11C6F 11C90-11CA8 11CAA-11CB0 11CB2-11CB3 11CB5-11CFF 11D07-11D07 11D0A-11D0A 11D31-11D45 11D47-11D4F 11D5A-11D5F 11D66-11D66 "
+            + "11D69-11D69 11D8F-11D92 11D95-11D95 11D97-11D97 11D99-11D9F 11DAA-11DAF 11DDC-11DDF 11DEA-11DF0 11DF2-11EDF 11EF3-11EF4 11EF9-11F01 11F11-11F11 11F36-11F3D 11F40-11F42 "
+            + "11F5A-11FAF 11FB1-11FBF 11FF2-11FFE 1239A-123FF 12544-1254F 12687-12F8F 12FF3-12FFF 13430-13440 13447-1345F 143FB-143FF 14647-160FF 1611E-16129 1612D-1612F 1613A-167FF "
+            + "16A39-16A3F 16A5F-16A5F 16A6A-16A6D 16ABF-16ABF 16ACA-16ACF 16AEE-16AF4 16AF6-16AFF 16B30-16B36 16B46-16B4F 16B5A-16B5A 16B62-16B62 16B78-16B7C 16B90-16D3F 16D7A-16E3F "
+            + "16E9B-16E9F 16EB9-16EBA 16ED4-16EFF 16F4B-16F4F 16F88-16F92 16FA0-16FDF 16FE4-16FF1 16FF7-16FFF 18CDB-18CFE 18D21-18D7F 18DF3-18DFF 19192-1919F 191D3-1AFEF 1AFF4-1AFF4 "
+            + "1AFFC-1AFFC 1AFFF-1AFFF 1B129-1B131 1B133-1B14F 1B153-1B154 1B156-1B163 1B169-1B16F 1B2FC-1BBFF 1BC6B-1BC6F 1BC7D-1BC7F 1BC89-1BC8F 1BC9A-1BC9B 1BC9D-1BC9E 1BCA0-1CBFF "
+            + "1CCFD-1CCFF 1CEB4-1CEB9 1CED1-1CED1 1CED5-1CEDC 1CEFE-1CF4F 1CFC4-1CFFF 1D0F6-1D0FF 1D127-1D128 1D165-1D169 1D16D-1D182 1D185-1D18B 1D1AA-1D1AD 1D242-1D244 1D246-1D252 "
+            + "1D25B-1D25C 1D25F-1D25F 1D280-1D2BF 1D2D4-1D2DF 1D2F4-1D2FF 1D357-1D35F 1D379-1D3FF 1D455-1D455 1D49D-1D49D 1D4A0-1D4A1 1D4A3-1D4A4 1D4A7-1D4A8 1D4AD-1D4AD 1D4BA-1D4BA "
+            + "1D4BC-1D4BC 1D4C4-1D4C4 1D506-1D506 1D50B-1D50C 1D515-1D515 1D51D-1D51D 1D53A-1D53A 1D53F-1D53F 1D545-1D545 1D547-1D549 1D551-1D551 1D6A7-1D6A7 1D7CC-1D7CD 1DA00-1DA36 "
+            + "1DA3B-1DA6C 1DA75-1DA75 1DA84-1DA84 1DA8C-1DAFF 1DB1D-1DEFF 1DF82-1DF8F 1DF97-1DFCC 1E000-1E02F 1E06E-1E0FF 1E12D-1E136 1E13E-1E13F 1E14A-1E14D 1E150-1E28F 1E2AE-1E2BF "
+            + "1E2EC-1E2EF 1E2FA-1E2FE 1E300-1E4CF 1E4EC-1E4EF 1E4FA-1E5CF 1E5EE-1E5EF 1E5FB-1E5FE 1E600-1E6BF 1E6DF-1E6DF 1E6E3-1E6E3 1E6E6-1E6E6 1E6EE-1E6EF 1E6F5-1E6FD 1E700-1E7DF "
+            + "1E7E7-1E7E7 1E7EC-1E7EC 1E7EF-1E7EF 1E7FF-1E7FF 1E8C5-1E8C6 1E8D0-1E8FF 1E944-1E94A 1E94C-1E94F 1E95A-1E95D 1E960-1EC70 1ECB5-1ED00 1ED3E-1EDFF 1EE04-1EE04 1EE20-1EE20 "
+            + "1EE23-1EE23 1EE25-1EE26 1EE28-1EE28 1EE33-1EE33 1EE38-1EE38 1EE3A-1EE3A 1EE3C-1EE41 1EE43-1EE46 1EE48-1EE48 1EE4A-1EE4A 1EE4C-1EE4C 1EE50-1EE50 1EE53-1EE53 1EE55-1EE56 "
+            + "1EE58-1EE58 1EE5A-1EE5A 1EE5C-1EE5C 1EE5E-1EE5E 1EE60-1EE60 1EE63-1EE63 1EE65-1EE66 1EE6B-1EE6B 1EE73-1EE73 1EE78-1EE78 1EE7D-1EE7D 1EE7F-1EE7F 1EE8A-1EE8A 1EE9C-1EEA0 "
+            + "1EEA4-1EEA4 1EEAA-1EEAA 1EEBC-1EEEF 1EEF2-1EFFF 1F02C-1F02F 1F094-1F09F 1F0AF-1F0B0 1F0C0-1F0C0 1F0D0-1F0D0 1F0F6-1F0FF 1F1AF-1F1E5 1F203-1F20F 1F23C-1F23F 1F249-1F24F "
+            + "1F252-1F25F 1F266-1F2FF 1F6DA-1F6DB 1F6ED-1F6EF 1F6FD-1F6FF 1F7DC-1F7DF 1F7EC-1F7EF 1F80C-1F80F 1F848-1F84F 1F85A-1F85F 1F888-1F88F 1F8AE-1F8AF 1F8BC-1F8BF 1F8C2-1F8CF "
+            + "1F8D9-1F8FF 1FA58-1FA5F 1FA6E-1FA6F 1FA7D-1FA7F 1FAC7-1FAC7 1FAC9-1FACB 1FADE-1FADE 1FAEC-1FAEE 1FAFB-1FAFF 1FB93-1FB93 1FBFB-1FFFF 2A6E0-2A6FF 2B81F-2B81F 2CEAE-2CEAF "
+            + "2EBE1-2EBEF 2EE5E-2F7FF 2FA1E-2FFFF 3134B-3134F 3347A-3CFFF 3FC40-10FFFF";
+
+    /** {@link #ESCAPED} read, made when first used. */
+    private static final class Escaped {
+        static final int[] RANGES = read();
+
+        private static int[] read() {
+            String[] parts = ESCAPED.trim().split(" ");
+            int[] out = new int[2 * parts.length];
+            for (int i = 0; i < parts.length; i++) {
+                int dash = parts[i].indexOf('-');
+                out[2 * i] = Integer.parseInt(parts[i].substring(0, dash), 16);
+                out[2 * i + 1] = Integer.parseInt(parts[i].substring(dash + 1), 16);
+            }
+            return out;
+        }
     }
 
     /** `{c:?}` of a character. */
@@ -547,6 +678,8 @@ final class CobolSql {
         Long precision;
         Long scale;
         Long convBuffer;
+        /** `little_prefix`: the length field of VARCHAR, VARRAW, LONG VARCHAR and LONG VARRAW has its lowest byte first (only the buffers of Method 4 on a little-endian machine). */
+        boolean littlePrefix;
     }
 
     /** `ArrayLen` */
@@ -679,6 +812,10 @@ final class CobolSql {
         Place indicatorName;
         Place indicatorNameMax;
         Place indicatorNameLen;
+        /** `is_little`: the buffers of INTEGER (3) and the indicators are in the order of the bytes of the machine, with the lowest byte first if true (Pro*COBOL Programmer's Guide 10.2, 11-3; 26, GUID-55C667BD). */
+        boolean isLittle;
+        /** `binary_floats`: COMP-1 and COMP-2 of the program are binary floating point, not hexadecimal: what a buffer of FLOAT (4) is (Pro*COBOL Programmer's Guide 10.2, 11-14). */
+        boolean binaryFloats;
     }
 
     /** One host variable of `LobStatement`, with its `LobRole`. */
@@ -737,6 +874,8 @@ final class CobolSql {
         String dbms = "Native";
         boolean selectError = true;
         boolean oraca;
+        /** CWH_SQL99: ROLLBACK closes cursors WITH HOLD, from 11.2 on by default */
+        boolean cwhSql99 = true;
         int release = 2600;
     }
 
@@ -756,6 +895,66 @@ final class CobolSql {
         boolean detectDate;
         boolean testSqlstate;
         boolean picxBinary;
+        /** BEHAVIOR=UNOPTIMIZED */
+        boolean unoptimized;
+        boolean autocommit;
+        boolean transactionAuto;
+
+        /** `OpenEsqlOptions::commits_each` */
+        boolean commitsEach() {
+            return autocommit || transactionAuto;
+        }
+    }
+
+    /**
+     * `Codes` of cobaltite-runtime: the codes of some characters of the text of a statement (`Sql::codes`), for each of them one
+     * code, the bytes which the text has for it, which Pro*COBOL sends (Pro*COBOL Programmer's Guide 12.2, 4-33; GUID-372A5104).
+     */
+    static final class Codes {
+        final List<Integer> chars = new ArrayList<>();
+        final List<byte[]> codes = new ArrayList<>();
+
+        boolean isEmpty() {
+            return chars.isEmpty();
+        }
+
+        /** `Codes::of`: the code of `c`, if it has one here. */
+        byte[] of(int c) {
+            int i = chars.indexOf(c);
+            return i < 0 ? null : codes.get(i);
+        }
+
+        /** `Codes::add`: null if it is added, or `c` has this code already; else the code which it has, as a text has one code for each character. */
+        byte[] add(int c, byte[] code) {
+            byte[] had = of(c);
+            if (had == null) {
+                chars.add(c);
+                codes.add(code.clone());
+                return null;
+            }
+            return Arrays.equals(had, code) ? null : had;
+        }
+
+        /** An empty code for `c`, which a text has at two codes (`decode_coded`, `statement_chars`). */
+        void clear(int c) {
+            int i = chars.indexOf(c);
+            if (i < 0) {
+                chars.add(c);
+                codes.add(new byte[0]);
+            } else {
+                codes.set(i, new byte[0]);
+            }
+        }
+
+        /** Without the empty codes (`statement_text`). */
+        void dropEmpty() {
+            for (int i = chars.size() - 1; i >= 0; i--) {
+                if (codes.get(i).length == 0) {
+                    chars.remove(i);
+                    codes.remove(i);
+                }
+            }
+        }
     }
 
     /** `Sql`: an EXEC SQL statement. */
@@ -788,6 +987,12 @@ final class CobolSql {
         /** `for_the_database`: why only the database of [database] decides whether it is executed. */
         String forTheDatabase;
         String encoding;
+        /** `bytes_not_known`: why the bytes which the source has for its text are not known. */
+        String bytesNotKnown;
+        /** `codes`: the characters of its text which the source has at a code other than the one of the character set, with that code (`Sql::codes`). */
+        Codes codes = new Codes();
+        /** `unspecified`: the levels other than refuse of the points of EXEC SQL of behaviour no manual settles (`Sql::unspecified`), code and level. */
+        Map<String, String> unspecified = new HashMap<>();
 
         Sql copy() {
             Sql s = new Sql();
@@ -818,6 +1023,9 @@ final class CobolSql {
             s.refusedByDatabase = refusedByDatabase;
             s.forTheDatabase = forTheDatabase;
             s.encoding = encoding;
+            s.bytesNotKnown = bytesNotKnown;
+            s.codes = codes;
+            s.unspecified = unspecified;
             return s;
         }
     }
@@ -842,6 +1050,8 @@ final class CobolSql {
         boolean currentOf;
         /** `Cursor::locators`: for each column, whether a FETCH of the program puts it into a locator of a LOB (G 13-5). */
         List<Boolean> locators = new ArrayList<>();
+        /** `Cursor::nationals`: for each column, whether a FETCH of the program puts it into a PIC N host variable (14.8.5). */
+        List<Boolean> nationals = new ArrayList<>();
     }
 
     /** `OracaArea` */
@@ -1008,6 +1218,7 @@ final class CobolSql {
                 x.precision = optionalInteger(e.get("precision"));
                 x.scale = optionalInteger(e.get("scale"));
                 x.convBuffer = optionalInteger(e.get("conv_buffer"));
+                x.littlePrefix = bool(e.get("little_prefix"));
                 h.external = x;
             }
             if (m.get("arraylen") != null) {
@@ -1074,6 +1285,8 @@ final class CobolSql {
             d.indicatorName = place(m.get("indicator_name"));
             d.indicatorNameMax = place(m.get("indicator_name_max"));
             d.indicatorNameLen = place(m.get("indicator_name_len"));
+            d.isLittle = bool(m.get("is_little"));
+            d.binaryFloats = bool(m.get("binary_floats"));
             return d;
         }
 
@@ -1243,6 +1456,7 @@ final class CobolSql {
                 x.dbms = (String) o.get("dbms");
                 x.selectError = bool(o.get("select_error"));
                 x.oraca = bool(o.get("oraca"));
+                x.cwhSql99 = o.get("cwh_sql99") == null || bool(o.get("cwh_sql99"));
                 x.release = (int) integer(o.get("release"));
                 s.oracle = x;
             }
@@ -1263,6 +1477,9 @@ final class CobolSql {
                 x.detectDate = bool(o.get("detect_date"));
                 x.testSqlstate = bool(o.get("test_sqlstate"));
                 x.picxBinary = bool(o.get("picx_binary"));
+                x.unoptimized = bool(o.get("unoptimized"));
+                x.autocommit = bool(o.get("autocommit"));
+                x.transactionAuto = bool(o.get("transaction_auto"));
                 s.openEsql = x;
             }
             s.errorMap = (String) m.get("error_map");
@@ -1288,6 +1505,20 @@ final class CobolSql {
             s.refusedByDatabase = (String) m.get("refused_by_database");
             s.forTheDatabase = (String) m.get("for_the_database");
             s.encoding = (String) m.get("encoding");
+            s.bytesNotKnown = (String) m.get("bytes_not_known");
+            for (Object one : m.get("codes") == null ? List.of() : list(m.get("codes"))) {
+                List<Object> pair = list(one);
+                List<Object> code = list(pair.get(1));
+                byte[] bytes = new byte[code.size()];
+                for (int i = 0; i < bytes.length; i++) {
+                    bytes[i] = (byte) integer(code.get(i));
+                }
+                s.codes.add(((String) pair.get(0)).codePointAt(0), bytes);
+            }
+            for (Object one : m.get("unspecified") == null ? List.of() : list(m.get("unspecified"))) {
+                List<Object> pair = list(one);
+                s.unspecified.put((String) pair.get(0), (String) pair.get(1));
+            }
             return s;
         }
 
@@ -1313,6 +1544,11 @@ final class CobolSql {
             if (m.get("locators") != null) {
                 for (Object o : list(m.get("locators"))) {
                     c.locators.add(Boolean.TRUE.equals(o));
+                }
+            }
+            if (m.get("nationals") != null) {
+                for (Object o : list(m.get("nationals"))) {
+                    c.nationals.add(Boolean.TRUE.equals(o));
                 }
             }
             return c;
@@ -1433,7 +1669,35 @@ final class CobolSql {
             if (why != null) {
                 throw wrong(Cobol.unknownText(p.name, why));
             }
+            // What SQL reads of storage, as an input host variable, must not be undefined (`undefined::forgotten`).
+            Cobol.used(a, p.name);
             return bytesOf(a.text());
+        }
+
+        /** `Memory::size`: how many bytes the place has, without reading them. */
+        int size(Place p) {
+            return area(p).size();
+        }
+
+        /** `Memory::bytes_part`: `length` bytes from `offset` on, read and checked as `bytes` checks them. */
+        byte[] bytesPart(Place p, int offset, int length) {
+            if (offset + length > size(p)) {
+                throw wrong(p.name + " has " + size(p) + " bytes, not " + (offset + length));
+            }
+            return bytes(partOf(p, offset, length, p.kind));
+        }
+
+        /** `Memory::bytes_mut_part`: only these bytes are put there, and only they are known and no longer undefined. */
+        void writePart(Place p, int offset, byte[] bytes) {
+            if (offset + bytes.length > size(p)) {
+                throw wrong(p.name + " has " + size(p) + " bytes, not " + (offset + bytes.length));
+            }
+            write(partOf(p, offset, bytes.length, p.kind), bytes);
+        }
+
+        /** What `Memory::text_bytes` checks: bytes which READ left undefined are not read. */
+        void checkUsed(Place p) {
+            Cobol.used(area(p), p.name);
         }
 
         private static byte[] bytesOf(String text) {
@@ -1481,7 +1745,12 @@ final class CobolSql {
             if (why != null) {
                 throw wrong(Cobol.unknownText(p.name, why));
             }
-            throw notYet("a host variable of hexadecimal floating point, " + p.name);
+            Cobol.used(area(p), p.name);
+            // `Machine::evaluate` of the item: by the rules of IBM, the only ones with which Java has hexadecimal
+            // floating point (rules.rs, has_hexadecimal_floats), it is computed in floating point with 18 digits.
+            String text = area(p).text();
+            HexFloat f = kind(p).floating.equals("HexadecimalShort") ? HexFloat.fromComp1(text) : HexFloat.fromComp2(text);
+            return f.decimal();
         }
     }
 
@@ -1564,9 +1833,14 @@ final class CobolSql {
                     int size = x.m.rawBytes(args.get(0)).length;
                     String message = SESSION.lastMessage == null ? "" : SESSION.lastMessage;
                     int limit = max.signum() < 0 ? 0 : (int) Math.min(Math.min(max.min(BigInteger.valueOf(Integer.MAX_VALUE)).longValue(), size), 512);
-                    String text = prefixBytes(message, limit);
-                    x.sqllibPutText(args.get(0), text, "SQLGLM");
-                    x.sqllibPut(args.get(2), BigInteger.valueOf(text.getBytes(StandardCharsets.UTF_8).length));
+                    // In bytes of the character set of NLS_LANG, as SQLERRMC (`message_start` of sql.rs).
+                    CobolDescription.Kind.Is is = args.get(0).kind.is;
+                    if (is != CobolDescription.Kind.Is.TEXT && is != CobolDescription.Kind.Is.RIGHT_TEXT) {
+                        throw wrong("CALL \"SQLGLM\": " + x.m.name(args.get(0)) + " is not PIC X");
+                    }
+                    byte[] bytes = x.messageStart(message, limit);
+                    x.giveBytes(args.get(0), bytes, message);
+                    x.sqllibPut(args.get(2), BigInteger.valueOf(bytes.length));
                 } else {
                     // "SQLSTM ... blank padded ... STMLEN returns the actual number of bytes ... SQLFC ... the SQL function
                     // code" (8-16, 8-17).
@@ -1575,14 +1849,20 @@ final class CobolSql {
                     CobolDescription.Kind.Is is = args.get(0).kind.is;
                     boolean valid = (is == CobolDescription.Kind.Is.TEXT || is == CobolDescription.Kind.Is.RIGHT_TEXT) && in.signum() >= 0
                             && in.compareTo(BigInteger.valueOf(size)) <= 0;
+                    if (is != CobolDescription.Kind.Is.TEXT && is != CobolDescription.Kind.Is.RIGHT_TEXT) {
+                        throw wrong("CALL \"SQLGLS\": " + x.m.name(args.get(0)) + " is not PIC X");
+                    }
+                    // The bytes which Pro*COBOL has for the text, with the codes of the source (`statement_start_in` of sql.rs).
                     String text = "";
+                    byte[] bytes = new byte[0];
                     int code = 0;
                     if (valid && SESSION.lastStatement != null) {
-                        text = prefixBytes(SESSION.lastStatement, in.intValue());
+                        text = SESSION.lastStatement;
+                        bytes = x.statementStart(text, SESSION.lastStatementCodes, SESSION.lastStatementNotKnown, in.intValue());
                         code = SESSION.lastStatementCode;
                     }
-                    x.sqllibPutText(args.get(0), text, "SQLGLS");
-                    x.sqllibPut(args.get(1), BigInteger.valueOf(text.getBytes(StandardCharsets.UTF_8).length));
+                    x.giveBytes(args.get(0), bytes, text);
+                    x.sqllibPut(args.get(1), BigInteger.valueOf(bytes.length));
                     x.sqllibPut(args.get(2), BigInteger.valueOf(code));
                 }
             }
@@ -1628,31 +1908,61 @@ final class CobolSql {
         }
     }
 
-    /** A parameter of the first program, which {@link #parameters} fills: its name, its area, and its items. */
+    /** A parameter of the first program, which {@link #parameters} fills: its name and its area. */
     static final class Parameter {
         final String name;
         final Cobol.Area area;
-        final Item[] items;
 
-        Parameter(String name, Cobol.Area area, Item... items) {
+        Parameter(String name, Cobol.Area area) {
             this.name = name;
             this.area = area;
-            this.items = items;
         }
     }
 
-    /** An item of a parameter: its name, its groups, its place in the parameter, and its kind: 0 text, 1 number, 2 bytes. */
+    /**
+     * An item of the first program, as `given::Item` has it: the parameter it is in (-1 for none), its name and the
+     * groups it is in (the innermost first, in capitals), where it is in its area and its size (of the first
+     * occurrence), its kind, the tables it is in (the bytes of an occurrence and how many there are, from the
+     * outermost), whether it is a group or redefines something, the record whose pointer gives its address if it is
+     * BASED, and what ZERO puts into it for `rest = "initialized"` (null if it is no number, floating point or
+     * numeric-edited item).
+     */
     static final class Item {
+        final int parameter;
         final String name;
         final String[] groups;
-        final int offset, size, kind;
+        final int offset, size;
+        private final String kindJson;
+        private CobolDescription.Kind kind;
+        final int[] tables;
+        final boolean isGroup, redefines;
+        final String based, zero;
 
-        Item(String name, String[] groups, int offset, int size, int kind) {
+        Item(int parameter, String name, String[] groups, int offset, int size, String kind, int[] tables, boolean isGroup, boolean redefines, String based,
+                String zero) {
+            this.parameter = parameter;
             this.name = name;
             this.groups = groups;
             this.offset = offset;
             this.size = size;
-            this.kind = kind;
+            this.kindJson = kind;
+            this.tables = tables;
+            this.isGroup = isGroup;
+            this.redefines = redefines;
+            this.based = based;
+            this.zero = zero;
+        }
+
+        /** One which is not in a parameter: the description can name it, which is refused. */
+        Item(String name, String[] groups, int[] tables, String based) {
+            this(-1, name, groups, 0, 0, null, tables, false, false, based, null);
+        }
+
+        CobolDescription.Kind kind() {
+            if (kind == null) {
+                kind = kindOf(Json.read(kindJson));
+            }
+            return kind;
         }
     }
 
@@ -1661,9 +1971,12 @@ final class CobolSql {
      * (`given.rs`): `parm`, or `parameters` with `value`, `values` and `rest`. A parameter which
      * the description does not have is not known when the statements of SQL are recorded, and one
      * whose `rest` is `unknown` has the bytes which `values` does not tell not known, as the
-     * characters of `Cobol.unknownChar`.
+     * characters of `Cobol.unknownChar`. The texts go in as the bytes of their characters in the
+     * encoding of the source, `encoding`: the decoder of `Cobol.nameOf` ("" for one it has not)
+     * and the name under which it was given, see {@link #textBytes}. `items` are those of the
+     * program, which the description names.
      */
-    static void parameters(String program, Parameter... parameters) {
+    static void parameters(String program, String[] encoding, Parameter[] parameters, Item... items) {
         if (!CobolDescription.given()) {
             return;
         }
@@ -1672,9 +1985,10 @@ final class CobolSql {
             if (parameters.length != 1) {
                 throw wrong("there is a `parm` in the description of the input, but " + program + " has " + parameters.length + " parameters, not one");
             }
-            byte[] text = description.parm.getBytes(StandardCharsets.UTF_8);
+            byte[] text = textBytes("`parm`", description.parm, encoding);
+            // Its length has to fit into a halfword, in the bytes of the encoding (`given::given`).
             if (text.length > Short.MAX_VALUE) {
-                throw wrong("parm is too long");
+                throw wrong("parm is too long: it has " + text.length + " bytes in " + encoding[1] + ", and its length has to fit into a halfword");
             }
             char[] all = new char[2 + text.length];
             all[0] = (char) ((text.length >> 8) & 0xFF);
@@ -1685,6 +1999,9 @@ final class CobolSql {
             Cobol.Area area = parameters[0].area;
             int room = Math.min(all.length, Cobol.sizeOf(area));
             area.put(1, room, new String(all, 0, room));
+            // The interpreter calls the program with these bytes only, and a place which goes beyond them ends the run
+            // where it is used, read or written (`beyond_parameter`): `Cobol.reach` checks it before each statement.
+            Cobol.calledWith(area, all.length);
             return;
         }
         List<CobolDescription.Parameter> given = description.parameters;
@@ -1696,16 +2013,45 @@ final class CobolSql {
                 throw wrong("the parameters in the description of the input are not those of " + program + " in their order: " + parameterNames(parameters));
             }
         }
+        for (int i = 0; i < given.size(); i++) {
+            fillParameter(i, parameters, given.get(i), items, program, encoding);
+        }
+        // To find the statements of SQL, a parameter which the description does not have is there, as long as its
+        // record, but what is in it is not known. Else the program is called without it, and using it ends the run
+        // (`missing_parameter`, which `Cobol.reach` tells).
         boolean recording = System.getProperty("cobaltite.sql.record") != null;
-        for (int i = 0; i < parameters.length; i++) {
+        for (int i = given.size(); i < parameters.length; i++) {
             Parameter p = parameters[i];
-            if (i < given.size()) {
-                fillParameter(p, given.get(i), program);
-            } else if (recording) {
-                String why = "the parameter " + p.name + ", which the description of the input does not have";
-                fillUnknown(p.area, 0, Cobol.sizeOf(p.area), why);
+            Item record = record(items, i);
+            // The interpreter stops at the first one without a record: those after it are not there either.
+            recording &= record != null;
+            if (!recording) {
+                Cobol.calledWithout(p.area, p.name);
+                continue;
+            }
+            String why = "the parameter " + p.name + ", which the description of the input does not have";
+            fillUnknown(p.area, 0, Math.min(record.size, Cobol.sizeOf(p.area)), why);
+            Cobol.calledWith(p.area, record.size);
+        }
+    }
+
+    /** `given::parameter_record`: the record of parameter `number`, or null. */
+    private static Item record(Item[] items, int number) {
+        for (Item d : items) {
+            if (d.parameter == number && d.groups.length == 0 && !d.redefines) {
+                return d;
             }
         }
+        return null;
+    }
+
+    /** The items which the methods of a program give, together. */
+    static Item[] items(Item[]... parts) {
+        List<Item> all = new ArrayList<>();
+        for (Item[] part : parts) {
+            all.addAll(java.util.Arrays.asList(part));
+        }
+        return all.toArray(new Item[0]);
     }
 
     private static String parameterNames(Parameter[] parameters) {
@@ -1722,52 +2068,69 @@ final class CobolSql {
         return out.toString();
     }
 
-    private static void fillParameter(Parameter p, CobolDescription.Parameter given, String program) {
-        int size = Cobol.sizeOf(p.area);
+    /**
+     * `given::fill_parameter`: fills parameter `number`, which was low values, as `given` tells. Its bytes are
+     * changed as in the Rust, and put into its area at the end.
+     */
+    private static void fillParameter(int number, Parameter[] parameters, CobolDescription.Parameter given, Item[] items, String program, String[] encoding) {
+        Parameter p = parameters[number];
+        Item record = record(items, number);
+        if (record == null) {
+            throw wrong("not supported: a value for the parameter " + given.name);
+        }
+        // The interpreter calls the program with the bytes of the record, which a REDEFINES after it can pass:
+        // what goes beyond them is not there (`Cobol.reach`).
+        byte[] bytes = new byte[Math.min(record.size, Cobol.sizeOf(p.area))];
+        Cobol.calledWith(p.area, record.size);
         if (given.value != null) {
-            Item item = null;
-            for (Item it : p.items) {
-                if (it.offset == 0 && it.size == size) {
-                    item = it;
-                }
-            }
-            if (item == null) {
-                item = new Item(p.name, new String[0], 0, size, 0);
-            }
-            give(p, item, given.value);
+            give(given.name, record.kind(), bytes, given.value, encoding);
+            put(p.area, 0, bytes);
             return;
         }
-        if (given.rest == CobolDescription.Rest.SPACES) {
-            fill(p.area, 0, size, ' ');
-        } else if (given.rest == CobolDescription.Rest.INITIALIZED) {
-            fill(p.area, 0, size, ' ');
-            for (Item it : p.items) {
-                if (it.kind == 1) {
-                    fill(p.area, it.offset, it.size, '0');
+        if (given.rest == CobolDescription.Rest.SPACES || given.rest == CobolDescription.Rest.INITIALIZED) {
+            java.util.Arrays.fill(bytes, (byte) ' ');
+        }
+        if (given.rest == CobolDescription.Rest.INITIALIZED) {
+            for (Item d : items) {
+                if (d.parameter == number && d.zero != null) {
+                    for (int at : places(d)) {
+                        for (int i = 0; i < d.size; i++) {
+                            bytes[at + i] = (byte) d.zero.charAt(i);
+                        }
+                    }
                 }
             }
         }
-        boolean[] told = new boolean[size];
-        if (given.rest == CobolDescription.Rest.SPACES || given.rest == CobolDescription.Rest.INITIALIZED || given.rest == CobolDescription.Rest.LOW_VALUES) {
+        boolean[] told = new boolean[bytes.length];
+        if (given.rest != null && given.rest != CobolDescription.Rest.UNKNOWN) {
             java.util.Arrays.fill(told, true);
         }
         for (CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value> v : given.values) {
-            Item it = findItem(p, v.first, program);
-            give(p, it, v.second);
-            for (int j = Math.max(0, it.offset); j < it.offset + it.size && j < size; j++) {
-                told[j] = true;
+            CobolDescription.ItemName name = v.first;
+            Item d = find(items, name, program, parameters, number);
+            int start = d.offset;
+            for (int t = 0; t < d.tables.length; t += 2) {
+                start += (int) (name.subscripts.get(t / 2) - 1) * d.tables[t];
             }
+            if (d.parameter != number || start + d.size > bytes.length) {
+                throw wrong("in the description of the input, " + name.text + " is not in the parameter " + given.name);
+            }
+            java.util.Arrays.fill(told, start, start + d.size, true);
+            byte[] target = java.util.Arrays.copyOfRange(bytes, start, start + d.size);
+            give(name.text, d.kind(), target, v.second, encoding);
+            System.arraycopy(target, 0, bytes, start, d.size);
         }
+        put(p.area, 0, bytes);
         if (given.rest == CobolDescription.Rest.UNKNOWN) {
             String why = "the parameter " + p.name + ", of which the description of the input does not tell all";
             int i = 0;
-            while (i < size) {
+            while (i < told.length) {
                 if (told[i]) {
                     i++;
                     continue;
                 }
                 int j = i + 1;
-                while (j < size && !told[j]) {
+                while (j < told.length && !told[j]) {
                     j++;
                 }
                 fillUnknown(p.area, i, j - i, why);
@@ -1775,29 +2138,61 @@ final class CobolSql {
             }
             return;
         }
-        for (int i = 0; i < size; i++) {
+        for (int i = 0; i < told.length; i++) {
             if (!told[i]) {
-                throw wrong("the description of the input does not tell what is in " + p.name + " from byte " + (i + 1) + " on: it needs more values, or `rest`");
+                throw wrong("the description of the input does not tell what is in " + given.name + " from byte " + (i + 1) + " on: it needs more values, or `rest`");
             }
         }
     }
 
-    private static Item findItem(Parameter p, CobolDescription.ItemName name, String program) {
+    /** Where each occurrence of an item is in its area. */
+    private static int[] places(Item d) {
+        int[] places = {d.offset};
+        for (int t = 0; t < d.tables.length; t += 2) {
+            int stride = d.tables[t];
+            int max = d.tables[t + 1];
+            int[] more = new int[places.length * max];
+            for (int i = 0; i < places.length; i++) {
+                for (int n = 0; n < max; n++) {
+                    more[i * max + n] = places[i] + n * stride;
+                }
+            }
+            places = more;
+        }
+        return places;
+    }
+
+    private static void put(Cobol.Area area, int offset, byte[] bytes) {
+        char[] chars = new char[bytes.length];
+        for (int i = 0; i < bytes.length; i++) {
+            chars[i] = (char) (bytes[i] & 0xFF);
+        }
+        area.put(offset + 1, bytes.length, new String(chars));
+    }
+
+    /**
+     * `given::find`: the item which `name` stands for, of all items of the program: its name, and its groups in their
+     * order, the innermost first, with the subscripts which its tables need. Its area has to be there, as the
+     * interpreter's `area_of` finds it while parameter `number` is filled: a parameter after it, or a record which a
+     * pointer gives an address, has none yet (`missing_parameter`, `storage_at`).
+     */
+    private static Item find(Item[] items, CobolDescription.ItemName name, String program, Parameter[] parameters, int number) {
         Item found = null;
-        for (Item it : p.items) {
-            if (!it.name.equalsIgnoreCase(name.name)) {
+        for (Item d : items) {
+            if (!d.name.equals(name.name)) {
                 continue;
             }
+            int at = 0;
             boolean all = true;
             for (String g : name.groups) {
-                boolean there = false;
-                for (String h : it.groups) {
-                    there |= h.equalsIgnoreCase(g);
+                while (at < d.groups.length && !d.groups[at].equals(g)) {
+                    at++;
                 }
-                if (!there) {
+                if (at == d.groups.length) {
                     all = false;
                     break;
                 }
+                at++;
             }
             if (!all) {
                 continue;
@@ -1805,42 +2200,167 @@ final class CobolSql {
             if (found != null) {
                 throw wrong("in the description of the input, " + name.text + " can be several items: name a group with OF");
             }
-            found = it;
+            found = d;
         }
         if (found == null) {
             throw wrong("in the description of the input, " + name.text + " is not an item of " + program + ", or one which is not supported");
         }
-        if (!name.subscripts.isEmpty()) {
-            throw wrong("not supported in Java: the subscript of " + name.text + " in a parameter");
+        int tables = found.tables.length / 2;
+        if (tables != name.subscripts.size()) {
+            throw wrong("in the description of the input, " + name.text + " needs " + tables + " subscripts, not " + name.subscripts.size());
+        }
+        if (found.parameter > number || found.parameter < 0 && found.based != null) {
+            throw wrong(found.based != null ? found.based + " is used, but it has no address" : parameters[found.parameter].name + " is used, but the program was called without it");
+        }
+        for (int t = 0; t < tables; t++) {
+            long n = name.subscripts.get(t);
+            int max = found.tables[2 * t + 1];
+            if (n < 1 || n > max) {
+                throw wrong("in the description of the input, a subscript of " + name.text + " has to be from 1 to " + max);
+            }
         }
         return found;
     }
 
-    private static void give(Parameter p, Item it, CobolDescription.Value value) {
-        if (value.isBytes()) {
-            if (value.bytes.length != it.size) {
-                throw wrong("in the description of the input, " + it.name + " has " + it.size + " bytes, not " + value.bytes.length);
+    /**
+     * `given::give_in`: puts a value into an item, `target`, which has its bytes. A text which is not national goes in
+     * as the bytes of its characters in the encoding of the source; the rest is `given::give`, which
+     * {@link CobolDescription#give} is.
+     */
+    private static void give(String name, CobolDescription.Kind kind, byte[] target, CobolDescription.Value value, String[] encoding) {
+        CobolDescription.Kind.Is is = kind.is;
+        boolean numeric = is == CobolDescription.Kind.Is.NUMBER || is == CobolDescription.Kind.Is.FLOATING || is == CobolDescription.Kind.Is.POINTER;
+        if (value.isText() && !kind.isNational() && !numeric && !"UTF-8".equals(encoding[0]) && !CobolDescription.isAscii(value.text)) {
+            byte[] bytes = textBytes(name, value.text, encoding);
+            if (bytes.length > target.length) {
+                throw wrong("in the description of the input, " + debug(value.text) + " is too long for " + name + ", which has " + target.length + " bytes, and it has "
+                        + bytes.length + " in " + encoding[1]);
             }
-            char[] chars = new char[it.size];
-            for (int i = 0; i < it.size; i++) {
-                chars[i] = (char) (value.bytes[i] & 0xFF);
-            }
-            p.area.put(it.offset + 1, it.size, new String(chars));
+            CobolDescription.giveTextBytes(name, kind, target, bytes, value.text);
             return;
         }
-        if (value.isNumber()) {
-            if (it.kind != 1) {
-                throw wrong("in the description of the input, " + it.name + " needs a text, not a number");
+        CobolDescription.give(name, kind, target, value);
+    }
+
+    /**
+     * `given::text_bytes`: the bytes of a text of the description which goes into the data of the program, those of
+     * its characters in the encoding of the source, as a literal of the program has them. `encoding` is the decoder of
+     * `Cobol.nameOf` ("" for one which it has not) and the name under which the encoding was given (`given` names it
+     * so). `what` names the text: a character which the encoding has no code for, or more than one (U+7E8A is X'ED40' and
+     * X'FA5C' of Shift_JIS), is refused naming it, as `cobaltite_core::util::encode_with` refuses it: first one of
+     * more than one code (or U+FFFD), then one of none. The codes are those which decode to the character: U+00A5,
+     * U+203E and U+2212, which the WHATWG encoder writes as X'5C', X'7E' and the code of U+FF0D, have none (T0313).
+     */
+    static byte[] textBytes(String what, String text, String[] encoding) {
+        String decoder = encoding[0];
+        if (text.chars().allMatch(c -> c < 0x80) || decoder.equals("UTF-8")) {
+            return text.getBytes(StandardCharsets.UTF_8);
+        }
+        int[] chars = text.codePoints().toArray();
+        byte[][] codes = new byte[chars.length][];
+        switch (decoder) {
+            case "ISO-8859-1", "US-ASCII" -> {
+                int top = decoder.equals("US-ASCII") ? 0x7F : 0xFF;
+                for (int i = 0; i < chars.length; i++) {
+                    if (chars[i] > top) {
+                        throw noCode(what, text, chars[i], encoding);
+                    }
+                    codes[i] = new byte[] {(byte) chars[i]};
+                }
             }
-            throw wrong("not supported in Java: the number " + value.number.toPlainString() + " for " + it.name + ", which needs a number item");
+            case "Shift_JIS", "EUC-JP" -> {
+                Map<Integer, List<byte[]>> all = sourceCodes(decoder);
+                for (int c : chars) {
+                    List<byte[]> some = all.get(c);
+                    if (c == 0xFFFD || some != null && some.size() > 1) {
+                        throw noCode(what, text, c, encoding);
+                    }
+                }
+                boolean gaiji = false;
+                for (int i = 0; i < chars.length; i++) {
+                    List<byte[]> some = all.get(chars[i]);
+                    // One of three bytes (JIS X 0212) is none which the encoder writes.
+                    codes[i] = some != null && some.get(0).length < 3 ? some.get(0) : null;
+                    gaiji |= decoder.equals("Shift_JIS") && chars[i] >= 0xE000 && chars[i] <= 0xE757;
+                }
+                // Which character `encode_with` names: with a user-defined character the first without a code; else
+                // the first which the encoder cannot write, and only then the first which it writes as another one.
+                int named = -1;
+                for (int i = 0; i < chars.length && named < 0; i++) {
+                    boolean another = chars[i] == 0xA5 || chars[i] == 0x203E || chars[i] == 0x2212;
+                    if (codes[i] == null && (gaiji || !another)) {
+                        named = chars[i];
+                    }
+                }
+                for (int i = 0; i < chars.length && named < 0; i++) {
+                    if (codes[i] == null) {
+                        named = chars[i];
+                    }
+                }
+                if (named >= 0) {
+                    throw noCode(what, text, named, encoding);
+                }
+            }
+            default -> throw wrong("not supported in Java: the text " + debug(text) + " for " + what + " in the description of the input, as the source is read in "
+                    + encoding[1] + ": Java makes the bytes of texts of the description only in UTF-8, Shift_JIS, EUC-JP, ISO-8859-1 and US-ASCII");
         }
-        if (it.kind == 1) {
-            throw wrong("in the description of the input, " + it.name + " needs a number, not a text");
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        for (byte[] code : codes) {
+            out.write(code, 0, code.length);
         }
-        if (value.text.length() > it.size) {
-            throw wrong("in the description of the input, \"" + value.text + "\" is too long for " + it.name + ", which has " + it.size + " bytes");
+        return out.toByteArray();
+    }
+
+    private static Wrong noCode(String what, String text, int c, String[] encoding) {
+        return wrong("in the description of the input, not supported: " + debug(text) + " for " + what + " has " + debugChar(c) + ", for which " + encoding[1]
+                + ", the encoding in which the source of the program is read, has no code, or more than one");
+    }
+
+    private static final Map<String, Map<Integer, List<byte[]>>> SOURCE_CODES = new HashMap<>();
+
+    /**
+     * Each character of Shift_JIS or EUC-JP with its codes, as `Cobol.nameOf` reads them, which `ambiguous` of
+     * cobaltite-core counts: one byte, two after a byte of X'80' or more, and in EUC-JP three after X'8F' (JIS X 0212,
+     * which encoding_rs decodes and never encodes: a character which has only such a code has none for {@link #textBytes}).
+     */
+    private static synchronized Map<Integer, List<byte[]>> sourceCodes(String decoder) {
+        Map<Integer, List<byte[]>> found = SOURCE_CODES.get(decoder);
+        if (found != null) {
+            return found;
         }
-        p.area.put(it.offset + 1, it.size, value.text);
+        Map<Integer, List<byte[]>> codes = new HashMap<>();
+        java.util.function.Consumer<char[]> count = chars -> {
+            String text;
+            try {
+                text = Cobol.nameOf(new String(chars), decoder, decoder, "");
+            } catch (IllegalStateException e) {
+                return;
+            }
+            if (!text.isEmpty() && text.codePointCount(0, text.length()) == 1) {
+                byte[] code = new byte[chars.length];
+                for (int i = 0; i < chars.length; i++) {
+                    code[i] = (byte) chars[i];
+                }
+                codes.computeIfAbsent(text.codePointAt(0), k -> new ArrayList<>()).add(code);
+            }
+        };
+        for (int a = 0; a < 256; a++) {
+            count.accept(new char[] {(char) a});
+        }
+        for (int a = 0x80; a < 256; a++) {
+            for (int b = 0; b < 256; b++) {
+                count.accept(new char[] {(char) a, (char) b});
+            }
+        }
+        if (decoder.equals("EUC-JP")) {
+            for (int b = 0xA1; b <= 0xFE; b++) {
+                for (int c = 0xA1; c <= 0xFE; c++) {
+                    count.accept(new char[] {(char) 0x8F, (char) b, (char) c});
+                }
+            }
+        }
+        SOURCE_CODES.put(decoder, codes);
+        return codes;
     }
 
     private static void fill(Cobol.Area area, int offset, int size, char c) {
@@ -1875,6 +2395,7 @@ final class CobolSql {
         x.cutsAtNull = s.openEsql != null && !s.openEsql.allowNullChar;
         x.detectsDates = s.openEsql != null && s.openEsql.detectDate ? s.openEsql : null;
         x.refusesBytes = s.openEsql != null && !s.openEsql.picxBinary;
+        x.keepsBlanks = s.oracle != null && s.oracle.picx.equals("Charf");
         x.encoding = s.encoding;
         x.oracle = s.oracle != null;
         try {
@@ -1921,6 +2442,10 @@ final class CobolSql {
 
     /** A prepared statement or an open cursor, by its source and name. */
     record Key(int source, String name) {
+    }
+
+    /** What `Session::prepared` keeps of a prepared statement: its text, the codes of its characters (`Sql::codes`) and why the bytes of some of them are not known (`LastStatement::not_known`). */
+    record Prepared(String text, Codes codes, String notKnown) {
     }
 
     /** The key of a descriptor of ANSI dynamic SQL: its scope (null for GLOBAL) and its name. */
@@ -2049,7 +2574,7 @@ final class CobolSql {
 
     /** `Session`: what the statements of all programs have left behind. */
     static final class Session {
-        HashMap<Key, String> prepared = new HashMap<>();
+        HashMap<Key, Prepared> prepared = new HashMap<>();
         HashMap<Key, Open> open = new HashMap<>();
         /** The descriptors of ANSI dynamic SQL of Pro*COBOL, by their scope (null for GLOBAL) and name. */
         HashMap<AnsiKey, AnsiArea> descriptors = new HashMap<>();
@@ -2068,11 +2593,21 @@ final class CobolSql {
         /** The database of [database], once a statement is for it. */
         CobolDatabase.Database database;
         final HashMap<String, Long> transactions = new HashMap<>();
+        /** `Session::autocommit`: what SET AUTOCOMMIT set last, by the database (null for the default one). */
+        final HashMap<String, Boolean> autocommit = new HashMap<>();
+        /** `Session::begun`: the databases where BEGIN TRANSACTION started a transaction in autocommit mode. */
+        final java.util.HashSet<String> begun = new java.util.HashSet<>();
+        /** `Session::connection`: the current connection of OpenESQL (null for the one without a name), if it is known. */
+        String connection;
+        boolean connectionKnown = true;
         long lastHandle;
         final HashMap<Long, Contexted> contexts = new HashMap<>();
         boolean threads;
         String lastMessage;
         String lastStatement;
+        /** `LastStatement::codes` and `not_known` of sql.rs. */
+        Codes lastStatementCodes = new Codes();
+        String lastStatementNotKnown;
         int lastStatementCode;
         boolean executed;
 
@@ -2101,7 +2636,7 @@ final class CobolSql {
 
         /** `Session::swap_context` */
         void swapContext(Contexted other) {
-            HashMap<Key, String> p = prepared;
+            HashMap<Key, Prepared> p = prepared;
             prepared = other.prepared;
             other.prepared = p;
             HashMap<Key, Open> o = open;
@@ -2118,12 +2653,12 @@ final class CobolSql {
                 boolean closes;
                 if (oracle == null && openEsql != null) {
                     OpenEsqlOptions o = openEsql;
-                    boolean byOption = all ? o.closeOnRollback : o.closeOnCommit && !open.holds;
+                    boolean byOption = o.unoptimized ? false : all ? o.closeOnRollback : o.closeOnCommit && !open.holds;
                     closes = byOption || o.ansi92Entry && !open.holds;
                 } else if (oracle == null) {
                     closes = all || !open.holds;
                 } else {
-                    closes = open.forUpdate || oracle.closeOnCommit && (all || !open.holds);
+                    closes = open.forUpdate || oracle.closeOnCommit && (all || !open.holds) || all && open.holds && oracle.cwhSql99;
                 }
                 if (closes && (!forOne || java.util.Objects.equals(database, open.database))) {
                     if (open.endedBy == null) {
@@ -2148,7 +2683,7 @@ final class CobolSql {
 
     /** `Contexted`: what a runtime context of Pro*COBOL has of a session. */
     static final class Contexted {
-        HashMap<Key, String> prepared = new HashMap<>();
+        HashMap<Key, Prepared> prepared = new HashMap<>();
         HashMap<Key, Open> open = new HashMap<>();
         HashMap<AnsiKey, AnsiArea> descriptors = new HashMap<>();
     }
@@ -2165,6 +2700,8 @@ final class CobolSql {
         String endedBy;
         ArrayDeque<List<List<CobolDescription.Cell>>> resultSets = new ArrayDeque<>();
         String database;
+        /** `Open::nationals`: of a cursor variable with a database, the host variables of its first FETCH which are PIC N; null before it. */
+        List<Boolean> nationals;
     }
 
     /** `At`: the rows which a cursor is on, from 1 on. */
@@ -2779,11 +3316,11 @@ final class CobolSql {
         return out.unscaledValue().bitLength() < 128 ? out : null;
     }
 
-    /** `signed_prefix`: the signed number in a length field, the high-order byte first. */
-    static long signedPrefix(byte[] bytes, int from, int to) {
+    /** `signed_prefix`: the signed number in a length field, the high-order byte first, or the lowest first if `little`. */
+    static long signedPrefix(byte[] bytes, int from, int to, boolean little) {
         long n = 0;
         for (int i = from; i < to; i++) {
-            n = n << 8 | (bytes[i] & 0xFF);
+            n = n << 8 | (bytes[little ? from + to - 1 - i : i] & 0xFF);
         }
         int bits = (to - from) * 8;
         if (bits < 64 && (n & 1L << bits - 1) != 0) {
@@ -2793,12 +3330,79 @@ final class CobolSql {
     }
 
     /** `write_prefix` */
-    static void writePrefix(long n, byte[] bytes, int length) {
+    static void writePrefix(long n, byte[] bytes, int length, boolean little) {
         long rest = n;
         for (int i = length - 1; i >= 0; i--) {
-            bytes[i] = (byte) rest;
+            bytes[little ? length - 1 - i : i] = (byte) rest;
             rest >>= 8;
         }
+    }
+
+    /** `Executing::connection_key` when the current connection is not known. */
+    static final String KNOWN_NOT = new String("not known");
+
+    /**
+     * `Change`: CONNECT, SET CONNECTION or DISCONNECT of OpenESQL. `kind` is Connect, ConnectAt (without AS, with AT), Set, Current, All or Named; `name` upper case,
+     * null for the connection without a name; `host` when a host variable names it.
+     */
+    record ConnectionChange(String kind, String name, boolean host) {}
+
+    /** `connection_name` */
+    static String connectionName(String name) {
+        String t = name.trim();
+        int a = 0;
+        int b = t.length();
+        while (a < b && (t.charAt(a) == '\'' || t.charAt(a) == '"')) {
+            a++;
+        }
+        while (b > a && (t.charAt(b - 1) == '\'' || t.charAt(b - 1) == '"')) {
+            b--;
+        }
+        return t.substring(a, b).trim().toUpperCase(Locale.ROOT);
+    }
+
+    /** `connection_change` */
+    static ConnectionChange connectionChange(List<String> w) {
+        String first = w.isEmpty() ? "" : w.get(0);
+        if (first.equals("CONNECT") && w.size() > 1 && w.get(1).equals("RESET")) {
+            return disconnect(w, 2);
+        }
+        if (first.equals("CONNECT")) {
+            int i = w.indexOf("AS");
+            if (i < 0 && w.contains("AT")) {
+                return new ConnectionChange("ConnectAt", null, false);
+            }
+            return named("Connect", i < 0 ? null : w, i + 1);
+        }
+        if (first.equals("SET") && w.size() > 1 && w.get(1).equals("CONNECTION")) {
+            return named("Set", w, 2);
+        }
+        if (first.equals("DISCONNECT")) {
+            return disconnect(w, 1);
+        }
+        return null;
+    }
+
+    private static ConnectionChange disconnect(List<String> w, int i) {
+        String target = w.size() > i ? w.get(i) : null;
+        if (target == null || target.equals("CURRENT")) {
+            return new ConnectionChange("Current", null, false);
+        }
+        if (target.equals("ALL")) {
+            return new ConnectionChange("All", null, false);
+        }
+        return named("Named", w, i);
+    }
+
+    private static ConnectionChange named(String kind, List<String> w, int i) {
+        String word = w == null || i >= w.size() ? null : w.get(i);
+        if (":".equals(word)) {
+            return new ConnectionChange(kind, null, true);
+        }
+        if (word == null || word.equals("DEFAULT")) {
+            return new ConnectionChange(kind, null, false);
+        }
+        return new ConnectionChange(kind, connectionName(word), false);
     }
 
     /** `without_count`: what comes after `FOR :N`. */
@@ -2817,6 +3421,30 @@ final class CobolSql {
         return words;
     }
 
+    /** `raw_text`: the bytes of a RAW host variable as the answers compare them: the text of UTF-8 which they are,
+     * else each byte B as U+100000 + B, of the private use plane 16, which no text of the answers has. */
+    static String rawText(byte[] bytes) {
+        String text = strictUtf8(bytes);
+        if (text != null) {
+            return text;
+        }
+        StringBuilder out = new StringBuilder();
+        for (byte b : bytes) {
+            out.appendCodePoint(0x100000 + (b & 0xFF));
+        }
+        return out.toString();
+    }
+
+    /** `shown_raw`: a value as a message shows it, the bytes of `rawText` as X'..'. */
+    static String shownRaw(String value) {
+        if (value.isEmpty() || !value.codePoints().allMatch(c -> c >= 0x100000 && c <= 0x1000FF)) {
+            return value;
+        }
+        StringBuilder out = new StringBuilder("X'");
+        value.codePoints().forEach(c -> out.append(String.format(Locale.ROOT, "%02X", c - 0x100000)));
+        return out.append("'").toString();
+    }
+
     /** `is_value`: whether this is what an answer is for. */
     static boolean isValue(CobolDescription.Cell wanted, String value) {
         switch (wanted.is) {
@@ -2833,7 +3461,8 @@ final class CobolSql {
                 if (wanted.value.isText()) {
                     return trimSpaces(wanted.value.text).equals(trimSpaces(value));
                 }
-                throw new IllegalStateException("there are none in a description");
+                // `{ hex = "..." }`, for RAW: the same bytes.
+                return rawText(wanted.value.bytes).equals(value);
             case DATETIME:
                 return value != null && wanted.datetime.iso().equals(trimSpaces(value));
             default:
@@ -2853,6 +3482,26 @@ final class CobolSql {
                 BigDecimal d = CobolDescription.parseDecimal(t);
                 return d == null ? null : d.signum() != 0;
         }
+    }
+
+    /**
+     * `cobaltite_core::util::DoubleByteCode::of`: "ShiftJis" or "Euc" for a label of Shift_JIS or EUC-JP of the Encoding Standard (and
+     * cp932, ms932, windows-932), null for any other or none.
+     */
+    static String doubleByteCode(String encoding) {
+        if (encoding == null) {
+            return null;
+        }
+        String n = encoding.trim().toLowerCase(java.util.Locale.ROOT);
+        String windows = n.replace('_', '-');
+        if (windows.equals("cp932") || windows.equals("ms932") || windows.equals("windows-932")) {
+            return "ShiftJis";
+        }
+        return switch (n) {
+            case "csshiftjis", "ms932", "ms_kanji", "shift-jis", "shift_jis", "sjis", "windows-31j", "x-sjis" -> "ShiftJis";
+            case "cseucpkdfmtjapanese", "euc-jp", "x-euc-jp" -> "Euc";
+            default -> null;
+        };
     }
 
     /** `short`: the start of a text, for messages. */
@@ -2888,6 +3537,30 @@ final class CobolSql {
 
     /** `CHARSET_PAGES` */
     private static final String CHARSET_PAGES = "Pro*COBOL Programmer's Guide 12.2, 4-33, 4-34";
+
+    /** `SAME_CHARSET` of sql.rs: why bytes of the client which would change on the way to the database, or from it, are refused. */
+    private static final String SAME_CHARSET = "the character set of NLS_LANG is that of the database, so Oracle converts nothing and keeps the bytes as they "
+            + "are (Database Globalization Support Guide 19, \"Should the NLS_LANG Setting Match the Database Character Set?\", GUID-372A5104), "
+            + "while Cobaltite sends and gets characters, which the database converts";
+
+    /**
+     * `nls::code_at`: the length of the code at `at` of the bytes of a text in the character set `set` (null: UTF-8), which is not
+     * past their end.
+     */
+    static int codeAt(Charset set, byte[] bytes, int at) {
+        int b = bytes[at] & 0xFF;
+        int n;
+        if (set == Charset.SHIFT_JIS || set == Charset.SHIFT_JIS_TILDE || set == Charset.EUC || set == Charset.EUC_TILDE) {
+            n = set.codeLength(bytes, at);
+        } else if (set == Charset.US_ASCII) {
+            n = 1;
+        } else if (set == Charset.AL16UTF16) {
+            n = b >= 0xD8 && b <= 0xDB ? 4 : 2;
+        } else {
+            n = b >= 0xF0 && b <= 0xF7 ? 4 : b >= 0xE0 && b <= 0xEF ? 3 : b >= 0xC0 && b <= 0xDF ? 2 : 1;
+        }
+        return Math.min(n, bytes.length - at);
+    }
 
     /** `nls::Charset`: a character set of the client of Oracle. */
     enum Charset {
@@ -2936,10 +3609,20 @@ final class CobolSql {
             return this == SHIFT_JIS || this == SHIFT_JIS_TILDE || this == EUC || this == EUC_TILDE;
         }
 
-        /** `Charset::decode`: the characters of the bytes of a host variable. */
+        /** `Charset::decode`: the characters of the bytes of a host variable, where it is not known whether blanks at their end go with them. */
         String decode(byte[] bytes) throws CobolDescription.Why {
+            return decodeAs(bytes, false);
+        }
+
+        /** `Charset::decode_sent`: the characters of bytes which go to the database as they are, blanks at their end too (T0453). */
+        String decodeSent(byte[] bytes) throws CobolDescription.Why {
+            return decodeAs(bytes, true);
+        }
+
+        /** `Charset::decode_as`. */
+        String decodeAs(byte[] bytes, boolean sent) throws CobolDescription.Why {
             if (this == SHIFT_JIS || this == SHIFT_JIS_TILDE) {
-                return decodeSjis(this == SHIFT_JIS_TILDE, bytes);
+                return decodeSjis(this == SHIFT_JIS_TILDE, bytes, sent);
             }
             if (this == EUC || this == EUC_TILDE) {
                 return decodeEuc(this == EUC_TILDE, bytes);
@@ -3056,18 +3739,64 @@ final class CobolSql {
         /** `TO_GARBLED_SJIS` of nls.rs. */
         private static final int[] TO_GARBLED_SJIS = {0x00EA, 0x0110, 0x2054, 0x4632, 0x4953, 0x4F20, 0x5554, 0x6C78, 0x7332, 0x800F, 0x8083};
 
+        /**
+         * `not_known` of nls.rs: bytes of JA16EUC which are no character and not one code of it, for which what Oracle does was not
+         * measured: Oracle does not document the layout of its character sets (Database Globalization Support Guide 19, "Character
+         * Sets", GUID-344E34CA), and the measurement of JA16SJIS (`sjisLeadWithoutTrail`) was made at a database of that set.
+         */
         private static String notKnown(byte[] bytes) {
-            return "the bytes X'" + hex(bytes) + "' are no character of it, and it is not known what Oracle takes for them (" + ORACLE_FREE
-                    + " gives U+FFFD for other bytes which are none, but an error for a first byte at the end)";
+            return "the bytes X'" + hex(bytes) + "' are no character of it, and it is not known what Oracle takes for them: Oracle does not document the layout of"
+                    + " its character sets (Database Globalization Support Guide 19, GUID-344E34CA), and " + ORACLE_FREE + " was measured for JA16SJIS only";
+        }
+
+        /**
+         * `sjis_lead_without_trail` of nls.rs: how Oracle converts a first byte of JA16SJIS where it cannot start a character, measured
+         * through OCI with NLS_LANG in JA16SJIS and a database in AL32UTF8 for each of the 55 first bytes (tests/oracle `sjislead`,
+         * `sjiscut`, T0335), and through the conversion of the server to UTF-8 for JDBC (Database Globalization Support Guide 19,
+         * Table 7-6, GUID-B53EF51C): before a byte which cannot follow it both bytes are one U+FFFD (2 is given); at the end of the
+         * text it is dropped (-1); before blanks at the end U+FFFD with the first blank where they go (`sent`, T0453; `withoutBlanks` takes them
+         * away first where they do not, T0342); alone, and before blanks which are not known to go, refused, as `run` does (T0335).
+         */
+        private static int sjisLeadWithoutTrail(byte[] bytes, int at, boolean sent) throws CobolDescription.Why {
+            int lead = bytes[at] & 0xFF;
+            if (at + 1 >= bytes.length) {
+                if (at == 0) {
+                    throw new CobolDescription.Why("the byte X'" + String.format(Locale.ROOT, "%02X", lead) + "' is a first byte of a character alone, which Oracle converts to no character, so that the text is NULL ("
+                            + ORACLE_FREE + "), while a database in this character set keeps it as it is (Database Globalization Support Guide 19, GUID-372A5104)");
+                }
+                return -1;
+            }
+            boolean blanks = true;
+            for (int k = at + 1; k < bytes.length; k++) {
+                blanks &= bytes[k] == ' ';
+            }
+            if (blanks && !sent) {
+                throw new CobolDescription.Why("the bytes X'" + hex(Arrays.copyOfRange(bytes, at, bytes.length)) + "' are a first byte of a character before blanks at the end, which Oracle converts with the first blank to U+FFFD,"
+                        + " but drops where the blanks are taken away first, as Pro*COBOL does with PIC X (PICX=VARCHAR2, Pro*COBOL Programmer's Guide"
+                        + " 10.2, 14-25) (" + ORACLE_FREE + "), while it is not known whether the blanks of this text go with it");
+            }
+            return 2;
+        }
+
+        /**
+         * `sjis_unit` of nls.rs: the length of what Oracle converts as one at `at` of `bytes` of JA16SJIS: a first byte and the next
+         * one, whatever it is (`sjisLeadWithoutTrail`), and one byte otherwise.
+         */
+        private static int sjisUnit(byte[] bytes, int at) {
+            int b = bytes[at] & 0xFF;
+            if (b <= 0x80 || b >= 0xA0 && b <= 0xDF || b >= 0xFD || b == 0x85 || b == 0x86 || b == 0xEB || b == 0xEC || b == 0xEF) {
+                return 1;
+            }
+            return Math.min(2, bytes.length - at);
         }
 
         private static String garbled(byte[] bytes) {
-            return "not supported: the bytes X'" + hex(bytes) + "', which are no character of it, and for which " + ORACLE_FREE
-                    + " gives characters which are no mapping of Shift-JIS (X'EAA5' to X'EAFC')";
+            return "the bytes X'" + hex(bytes) + "' are no character of it, and " + ORACLE_FREE
+                    + " gives characters for them which are no mapping of Shift-JIS (X'EAA5' to X'EAFC'), so they are not supported";
         }
 
         /** `decode_sjis` of nls.rs: JA16SJIS, or JA16SJISTILDE with `tilde`. */
-        private static String decodeSjis(boolean tilde, byte[] bytes) throws CobolDescription.Why {
+        private static String decodeSjis(boolean tilde, byte[] bytes, boolean sent) throws CobolDescription.Why {
             StringBuilder out = new StringBuilder();
             int at = 0;
             while (at < bytes.length) {
@@ -3081,7 +3810,14 @@ final class CobolSql {
                 } else {
                     int t = at + 1 < bytes.length ? bytes[at + 1] & 0xFF : -1;
                     if (!(t >= 0x40 && t <= 0x7E || t >= 0x80 && t <= 0xFC)) {
-                        throw new CobolDescription.Why(notKnown(Arrays.copyOfRange(bytes, at, Math.min(at + 2, bytes.length))));
+                        int n = sjisLeadWithoutTrail(bytes, at, sent);
+                        if (n < 0) {
+                            // Dropped at the end.
+                            break;
+                        }
+                        out.append('\uFFFD');
+                        at += n;
+                        continue;
                     }
                     byte[] pair = {(byte) b, (byte) t};
                     int code = b << 8 | t;
@@ -3258,6 +3994,232 @@ final class CobolSql {
             byte[] one = oneWay(ONE_WAY_EUC, c);
             return one != null ? one : REPLACEMENT_EUC.clone();
         }
+
+        /** `Charset::code_length`: how many bytes the code at the start of `bytes` has, at least 1. */
+        int codeLength(byte[] bytes, int at) {
+            int b = bytes[at] & 0xFF;
+            int t1 = at + 1 < bytes.length ? bytes[at + 1] & 0xFF : -1;
+            int t2 = at + 2 < bytes.length ? bytes[at + 2] & 0xFF : -1;
+            if (b <= 0x7F) {
+                return 1;
+            }
+            if (this == SHIFT_JIS || this == SHIFT_JIS_TILDE) {
+                if (b >= 0xA1 && b <= 0xDF || b == 0x80 || b == 0xA0 || b >= 0xFD || b == 0x85 || b == 0x86 || b == 0xEB || b == 0xEC || b == 0xEF) {
+                    return 1;
+                }
+                return t1 >= 0x40 && t1 <= 0x7E || t1 >= 0x80 && t1 <= 0xFC ? 2 : 1;
+            }
+            if (this == EUC || this == EUC_TILDE) {
+                if (b == 0x8E) {
+                    return t1 >= 0xA1 && t1 <= 0xDF ? 2 : 1;
+                }
+                if (b == 0x8F) {
+                    return t1 >= 0xA1 && t1 <= 0xFE && t2 >= 0xA1 && t2 <= 0xFE ? 3 : 1;
+                }
+                if (b >= 0xA1 && b <= 0xFE) {
+                    return t1 >= 0xA1 && t1 <= 0xFE ? 2 : 1;
+                }
+            }
+            return 1;
+        }
+
+        /** What `Charset::decode_coded` gives: the characters, the codes, and why the text has a character at two codes (null if not). */
+        record Coded(String text, Codes codes, String two) {
+        }
+
+        /**
+         * `Charset::decode_coded`: the characters of the bytes of the text of a statement in `what`, and the code of each character
+         * which does not come back from it as it is; bytes which are no character are refused. A character at two codes has an
+         * empty code, and `two` tells it (GUID-372A5104). `name` is that of the set, as NLS_LANG has it.
+         */
+        Coded decodeCoded(byte[] bytes, String what, String name) throws CobolDescription.Why {
+            String notOf = what + " has a text which is not of " + name + ", the character set of NLS_LANG: ";
+            Codes codes = new Codes();
+            if (!isJapanese()) {
+                // Each character of UTF-8, ASCII and UTF-16 has one code.
+                try {
+                    return new Coded(decode(bytes), codes, null);
+                } catch (CobolDescription.Why why) {
+                    throw new CobolDescription.Why(notOf + why.getMessage());
+                }
+            }
+            Codes seen = new Codes();
+            String two = null;
+            StringBuilder out = new StringBuilder();
+            int at = 0;
+            while (at < bytes.length) {
+                byte[] code = Arrays.copyOfRange(bytes, at, at + codeLength(bytes, at));
+                String text;
+                try {
+                    text = decode(code);
+                } catch (CobolDescription.Why why) {
+                    throw new CobolDescription.Why(notOf + why.getMessage());
+                }
+                if (text.isEmpty() || text.codePointCount(0, text.length()) != 1 || text.codePointAt(0) == 0xFFFD) {
+                    throw new CobolDescription.Why(notOf + no(code));
+                }
+                int c = text.codePointAt(0);
+                // The code of each character beyond ASCII, so that one at two codes is seen, whichever comes first; only those
+                // which do not come back from the character are kept.
+                byte[] had = c < 0x80 ? null : seen.add(c, code);
+                if (had == null) {
+                    byte[] back;
+                    try {
+                        back = encodeChar(c);
+                    } catch (CobolDescription.Why why) {
+                        back = null;
+                    }
+                    if (!Arrays.equals(back, code)) {
+                        codes.add(c, code);
+                    }
+                } else {
+                    if (two == null) {
+                        two = twoCodes(c, had, code, what);
+                    }
+                    codes.clear(c);
+                }
+                out.appendCodePoint(c);
+                at += code.length;
+            }
+            return new Coded(out.toString(), codes, two);
+        }
+
+        /** `Charset::is_code_of`: whether `code` is a code of `c` in this set. */
+        boolean isCodeOf(byte[] code, int c) {
+            if (c == 0xFFFD) {
+                return false;
+            }
+            try {
+                String text = decode(code);
+                return !text.isEmpty() && text.codePointCount(0, text.length()) == 1 && text.codePointAt(0) == c;
+            } catch (CobolDescription.Why why) {
+                return false;
+            }
+        }
+
+        /** `nls::two_codes`: why a text with the codes `had` and `code` for `c` is refused. */
+        static String twoCodes(int c, byte[] had, byte[] code, String what) {
+            return "not supported: " + what + " has the character " + new String(Character.toChars(c)) + " (U+" + String.format(Locale.ROOT, "%04X", c)
+                    + ") both as X'" + hex(had) + "' and as X'" + hex(code) + "', and a text goes to the database with one code for each character";
+        }
+
+        /** What `Charset::first_changed` gives: the code, the character, and what that becomes (null if it is refused). */
+        record Changed(byte[] code, int ch, byte[] back) {
+        }
+
+        /**
+         * `Charset::first_changed`: the first code of `bytes` which does not come back as it is from the character which this
+         * set reads it as; null if all do, or if the bytes are no text of the set (Globalization Support Guide 19, GUID-372A5104).
+         * A first byte of JA16SJIS which Oracle drops at the end of the text (`sjisLeadWithoutTrail`) does not come back either: it
+         * is given with the code before it, which the set reads as the character before it (X'4182' as A, which comes back as X'41').
+         */
+        Changed firstChanged(byte[] bytes) {
+            String text;
+            try {
+                text = decodeSent(bytes);
+            } catch (CobolDescription.Why why) {
+                return null;
+            }
+            int at = 0;
+            int lastAt = -1;
+            int lastChar = 0;
+            byte[] lastBack = null;
+            for (int i = 0; i < text.length(); ) {
+                int c = text.codePointAt(i);
+                i += Character.charCount(c);
+                byte[] back;
+                try {
+                    back = encodeChar(c);
+                } catch (CobolDescription.Why why) {
+                    back = null;
+                }
+                if (back != null && at + back.length <= bytes.length && Arrays.equals(Arrays.copyOfRange(bytes, at, at + back.length), back)) {
+                    lastAt = at;
+                    lastChar = c;
+                    lastBack = back;
+                    at += back.length;
+                    continue;
+                }
+                // The code of the character: what Shift-JIS converts as one, or the shortest bytes from here which are read as it
+                // alone.
+                int n = 1;
+                if (this == SHIFT_JIS || this == SHIFT_JIS_TILDE) {
+                    return new Changed(Arrays.copyOfRange(bytes, at, at + sjisUnit(bytes, at)), c, back);
+                }
+                for (int k = 1; k <= Math.min(4, bytes.length - at); k++) {
+                    try {
+                        String one = decode(Arrays.copyOfRange(bytes, at, at + k));
+                        if (one.codePointCount(0, one.length()) == 1 && one.codePointAt(0) == c) {
+                            n = k;
+                            break;
+                        }
+                    } catch (CobolDescription.Why why) {
+                        // Not yet a whole code.
+                    }
+                }
+                return new Changed(Arrays.copyOfRange(bytes, at, at + n), c, back);
+            }
+            // `decode` refuses a first byte alone, so that there is a character before a dropped one.
+            if (lastAt < 0 || at >= bytes.length) {
+                return null;
+            }
+            return new Changed(Arrays.copyOfRange(bytes, lastAt, bytes.length), lastChar, lastBack);
+        }
+
+        /** The tables of `Charset::several_codes`, by the ordinal of the set, made when first wanted. */
+        private static final Map<Charset, Map<Integer, List<byte[]>>> SEVERAL = new java.util.concurrent.ConcurrentHashMap<>();
+
+        /** `Charset::several_codes`: the codes which this set reads as `c`, if it has more than one; empty otherwise. */
+        List<byte[]> severalCodes(int c) {
+            if (!isJapanese()) {
+                return List.of();
+            }
+            return SEVERAL.computeIfAbsent(this, Charset::duplicates).getOrDefault(c, List.of());
+        }
+
+        /** `Charset::duplicates` */
+        private static Map<Integer, List<byte[]>> duplicates(Charset set) {
+            List<byte[]> codes = new ArrayList<>();
+            for (int b = 0x80; b <= 0xFF; b++) {
+                codes.add(new byte[] {(byte) b});
+            }
+            if (set == SHIFT_JIS || set == SHIFT_JIS_TILDE) {
+                for (int lead = 0x81; lead <= 0xFC; lead++) {
+                    if (lead > 0x9F && lead < 0xE0) {
+                        continue;
+                    }
+                    for (int t = 0x40; t <= 0xFC; t++) {
+                        if (t != 0x7F) {
+                            codes.add(new byte[] {(byte) lead, (byte) t});
+                        }
+                    }
+                }
+            } else {
+                for (int k = 0xA1; k <= 0xDF; k++) {
+                    codes.add(new byte[] {(byte) 0x8E, (byte) k});
+                }
+                for (int a = 0xA1; a <= 0xFE; a++) {
+                    for (int b = 0xA1; b <= 0xFE; b++) {
+                        codes.add(new byte[] {(byte) a, (byte) b});
+                        codes.add(new byte[] {(byte) 0x8F, (byte) a, (byte) b});
+                    }
+                }
+            }
+            Map<Integer, List<byte[]>> all = new HashMap<>();
+            for (byte[] code : codes) {
+                String text;
+                try {
+                    text = set.decode(code);
+                } catch (CobolDescription.Why why) {
+                    continue;
+                }
+                if (text.codePointCount(0, text.length()) == 1 && text.codePointAt(0) != 0xFFFD) {
+                    all.computeIfAbsent(text.codePointAt(0), k -> new ArrayList<>()).add(code);
+                }
+            }
+            all.values().removeIf(list -> list.size() < 2);
+            return all;
+        }
     }
 
     private static String hex(byte[] bytes) {
@@ -3269,7 +4231,7 @@ final class CobolSql {
     }
 
     /** `outside::is_same_variable`: the names of variables are the same in any case on Windows. */
-    private static boolean isSameVariable(String a, String b) {
+    static boolean isSameVariable(String a, String b) {
         boolean windows = System.getProperty("os.name", "").startsWith("Windows");
         return windows ? a.toUpperCase(Locale.ROOT).equals(b.toUpperCase(Locale.ROOT)) : a.equals(b);
     }
@@ -3363,8 +4325,93 @@ final class CobolSql {
         boolean cutsAtNull;
         OpenEsqlOptions detectsDates;
         boolean refusesBytes;
+        /** `Executing::keeps_blanks`: Pro*COBOL with PICX=CHARF, the default, sends a PIC X with its trailing blanks (4-23, 14-25). */
+        boolean keepsBlanks;
         String encoding;
         boolean oracle;
+        /** `Executing::changed`: why the bytes of a host variable would not reach the database as they are, if they would not. */
+        String changed;
+        /** The texts of `chars` which are not ASCII, each with the bytes which it is of (`Bind.sent`), by identity. */
+        final IdentityHashMap<String, byte[]> sentBytes = new IdentityHashMap<>();
+        /**
+         * The texts of `chars` whose bytes would not come back from their characters, each with why (`changed`), in the order in
+         * which they were read, so that a refusal names the first, as `changed` of Rust does; matched by identity.
+         */
+        final List<CobolDescription.Pair<String, String>> changedAt = new ArrayList<>();
+
+        /**
+         * `Executing::decide` and `refused_at`: the text of a place which refuses at the point {@code code} of behaviour no manual
+         * settles (docs/unspecified-behaviour.md), with what the registry adds, at the level which the policy of the source file
+         * of the statement gives it (`Sql::unspecified`; refuse if it is not there), for the points whose place takes no value: one which got a value before its place
+         * can take it is refused with a defect of Cobaltite. USQ006 to USQ008 take theirs (`measuredLob`).
+         */
+        String refusedAt(String code, String place) {
+            String level = program.statement.unspecified.getOrDefault(code, "refuse");
+            if (!level.equals("refuse") && !level.equals("measured") && !level.equals("unguaranteed")) {
+                return place + " (" + code + ": the statement carries the level \"" + level + "\", which is not a level of the policy, which is a defect of Cobaltite)";
+            }
+            Unspecified.Decision d = Unspecified.decide(code, level);
+            if (d.accepted) {
+                return place + " (" + code + ": the value " + d.value + " cannot be taken here yet, which is a defect of Cobaltite)";
+            }
+            return place + " (" + d.text + ")";
+        }
+
+        /**
+         * `Executing::measured_lob`: the decision at the point {@code code} of a LOB statement which the database answers (USQ006 to
+         * USQ008): the decision which accepts the value measured on Oracle Database Free, which has to be {@code value}, for the
+         * caller to note when the statement takes that value, or the refusal at {@code place}. {@code message} is the text of the error which the database gave, if any, measured with NLS_LANG
+         * in AMERICAN: with another language of NLS_LANG its text is not known, and the place refuses at every level.
+         */
+        Unspecified.Decision measuredLob(String code, Unspecified.Decision d, String place, String value, String message) {
+            if (d == null) {
+                throw wrong(refusedAt(code, place));
+            }
+            if (!d.accepted) {
+                throw wrong(place + " (" + d.text + ")");
+            }
+            if (!d.value.equals(value)) {
+                throw wrong(place + " (" + code + ": the value " + d.value + " cannot be taken here, which is a defect of Cobaltite)");
+            }
+            if (message != null) {
+                CobolDatabase.SessionNls nls = CobolDatabase.sessionNls(description);
+                if (nls != null && !nls.language().equals("AMERICAN")) {
+                    String version = d.version == null ? "" : " " + d.version;
+                    throw wrong(place + " (" + code + ": Oracle Database Free" + version + " gave \"" + message + "\" with NLS_LANG in AMERICAN; its text in "
+                            + nls.language() + ", which NLS_LANG asks for, was not measured)");
+                }
+            }
+            return d;
+        }
+
+        /**
+         * `Executing::decide`: the decision at the point {@code code} at the level which the statement carries, or null for one which is no
+         * level of the policy, which {@code measuredLob} refuses as {@code refusedAt} does. Callers give the literal code, which the
+         * registry test finds.
+         */
+        private Unspecified.Decision decide(String code) {
+            String level = program.statement.unspecified.getOrDefault(code, "refuse");
+            if (!level.equals("refuse") && !level.equals("measured") && !level.equals("unguaranteed")) {
+                return null;
+            }
+            return Unspecified.decide(code, level);
+        }
+
+        /** `oracle_ending` of lob.rs: the ending of the error ORA-{@code code} of the database, with its SQLSTATE as with a database. */
+        private static Result2 oracleEnding(int code, String message) {
+            Result2 r = new Result2();
+            r.ending.code = -code;
+            r.ending.state = CobolDatabase.stateOfOra(code);
+            r.ending.message = message;
+            return r;
+        }
+
+        /** `LOB_OPENED` of lob.rs: the text of ORA-22293 (USQ007, measured with NLS_LANG in AMERICAN, T0380). */
+        private static final String LOB_OPENED = "ORA-22293: LOB already opened in the same transaction";
+
+        /** What `Executing::open_file` gives: the content of the file, and the ending of ORA-22289 if the locator did not open it (USQ008). */
+        record OpenedFile(byte[] content, Result2 unopened, Unspecified.Decision notice) {
+        }
 
         Executing(Memory m, CobolDescription.Description description, Session session, int[] given, Statement program) {
             this.m = m;
@@ -3420,24 +4467,534 @@ final class CobolSql {
                     + "Environment Variable\"), and NLS_NCHAR that of NLS_LANG");
         }
 
+        /**
+         * The codes of the characters of the text of the statement which is executed (`Sql::codes`, those of a text of dynamic SQL
+         * or of the prepared statement), which go with it to a database (`codes` of `Executing::execute`).
+         */
+        Codes textCodes = new Codes();
+        /** Why the bytes of some characters of that text are not known (`not_known` of `Executing::execute`), which CALL "SQLGLS" gives. */
+        String textNotKnown;
+
         /** `Executing::chars`: the characters of a host variable of PIC X. */
         String chars(byte[] bytes, String name) {
+            return charsAs(bytes, name, false);
+        }
+
+        /** `Executing::chars_sent`: as `chars`, for the bytes which go to the database, blanks at their end too (T0453). */
+        String charsSent(byte[] bytes, String name) {
+            return charsAs(bytes, name, true);
+        }
+
+        /** `Executing::chars_as`. */
+        String charsAs(byte[] bytes, String name, boolean sent) {
             if (!oracle) {
                 onlyAscii(bytes, name);
                 return lossy(bytes);
             }
             CobolDescription.Pair<String, Charset> c = clientCharset(false);
             if (c != null) {
+                String text;
                 try {
-                    return c.second.decode(bytes);
+                    text = c.second.decodeAs(bytes, sent);
                 } catch (CobolDescription.Why why) {
                     throw wrong(name + " has a text which is not of " + c.first + ", the character set of NLS_LANG: " + why.getMessage());
                 }
+                if (!isAscii(bytes)) {
+                    sentBytes.put(text, bytes.clone());
+                    Charset.Changed ch = c.second.firstChanged(bytes);
+                    if (ch != null) {
+                        String back = ch.back() == null ? "nothing, as it is refused" : "X'" + hex(ch.back()) + "'";
+                        String why = "not supported: the bytes X'" + hex(ch.code()) + "' in " + name + ", which " + c.first + " reads as U+"
+                                + String.format(Locale.ROOT, "%04X", ch.ch()) + ", which Cobaltite sends, and which the database stores as " + back + ": "
+                                + SAME_CHARSET;
+                        changedAt.add(new CobolDescription.Pair<>(text, why));
+                        if (changed == null) {
+                            changed = why;
+                        }
+                    }
+                }
+                return text;
             }
             if (isAscii(bytes)) {
                 return lossy(bytes);
             }
             throw notTold(false, name);
+        }
+
+        /**
+         * The texts of `sentChars` whose bytes are no characters of the set of NLS_LANG, each with why `chars` would refuse them, in
+         * the order in which they were read, matched by identity: they go to the database only as the bytes of their host variables
+         * (`asTheyAre`).
+         */
+        final List<CobolDescription.Pair<String, String>> notCharsAt = new ArrayList<>();
+
+        /**
+         * `Executing::sent_text`: the characters of the bytes of a host variable which go to the database as they are, where it takes
+         * them so (`exact`): the characters which the database reads them as (`decodeSent`, X'4182' of JA16SJIS as A), as in Rust;
+         * bytes which `decodeSent` refuses are only shown, each code which is no character of the set of NLS_LANG as U+FFFD (`shown`,
+         * Rust's `decode_shown`), and kept with why they would be refused (`notCharsAt`), as Rust sends them as they are
+         * (GUID-372A5104); otherwise as `charsSent`, as the bytes are those which go (T0453, T0454).
+         */
+        String sentChars(byte[] bytes, String name) {
+            if (!sendsSomeBytes() || isAscii(bytes)) {
+                return charsSent(bytes, name);
+            }
+            CobolDescription.Pair<String, Charset> c = clientCharset(false);
+            if (c == null) {
+                throw notTold(false, name);
+            }
+            try {
+                c.second.decodeSent(bytes);
+            } catch (CobolDescription.Why why) {
+                String text = shown(bytes);
+                sentBytes.put(text, bytes.clone());
+                notCharsAt.add(new CobolDescription.Pair<>(text, name + " has a text which is not of " + c.first + ", the character set of NLS_LANG: "
+                        + why.getMessage()));
+                return text;
+            }
+            return charsSent(bytes, name);
+        }
+
+        /** `b` with the bytes of its text (`Bind.sent`), where `chars` read it from bytes which are not ASCII. */
+        CobolDatabase.Bind sent(CobolDatabase.Bind b) {
+            if (b.value != null && (b.kind.equals("Text") || b.kind.equals("Char"))) {
+                b.sent = sentBytes.get(b.value);
+            }
+            return b;
+        }
+
+        /**
+         * `without_blanks` of sql.rs: the bytes of a host variable of characters without the blanks at their end, which Pro*COBOL takes
+         * away from what it sends as VARCHAR2, a PIC X with PICX=VARCHAR2 (Pro*COBOL Programmer's Guide 10.2, 4-23, 14-25): from the
+         * bytes, before their characters are read, so that a first byte of JA16SJIS before the blanks is at the end, where Oracle drops
+         * it (X'82A08220' is U+3042, `sjisLeadWithoutTrail`, T0342). The blank is X'20' in each character set of NLS_LANG which is taken,
+         * and no byte of a code of more bytes in them.
+         */
+        static byte[] withoutBlanks(byte[] bytes) {
+            int end = bytes.length;
+            while (end > 0 && bytes[end - 1] == ' ') {
+                end--;
+            }
+            return end == bytes.length ? bytes : Arrays.copyOf(bytes, end);
+        }
+
+        /** `Executing::same_charset`: whether the database of the connection now has `set`, the character set of the client. */
+        boolean sameCharset(String set) {
+            String db = session.database == null ? null : session.database.charset();
+            return db != null && db.equalsIgnoreCase(set);
+        }
+
+        /**
+         * `Executing::source_bytes_kept`: refuses a statement of Pro*COBOL whose bytes in the source are not known (`bytes_not_known`),
+         * at a database which has the character set of the client, which keeps the bytes of the source that Pro*COBOL sends (GUID-372A5104).
+         */
+        void sourceBytesKept(Sql s) {
+            if (s.bytesNotKnown == null || s.oracle == null || session.database == null || session.database.charset() == null) {
+                return;
+            }
+            CobolDescription.Pair<String, Charset> c = clientCharset(false);
+            if (c == null) {
+                throw notTold(false, "the text of the statement");
+            }
+            if (sameCharset(c.first)) {
+                throw wrong("not supported: " + shortly(s.text) + ", as " + s.bytesNotKnown + ", and Pro*COBOL sends the bytes of the source: " + SAME_CHARSET);
+            }
+        }
+
+        /**
+         * `Executing::text_in_nls_lang`: refuses a statement of Pro*COBOL whose text from the source, which goes to the database, has a
+         * character other than ASCII, where NLS_LANG is UTF8 or AL32UTF8 (Pro*COBOL Programmer's Guide 19, 4.9, GUID-E8EED541) or a set
+         * whose bytes are not those of the source (docs/evidence/sql.md, procobol-sql-text-not-nls), or is not told: Pro*COBOL sends the bytes
+         * of the source, which Oracle takes as those of NLS_LANG (Database Globalization Support Guide 19, GUID-50BE1BB8, GUID-302CBDBC).
+         */
+        void textInNlsLang(Sql s) {
+            if (s.oracle == null) {
+                return;
+            }
+            String text;
+            String what = "its text";
+            switch (s.action.kind) {
+                case "Execute", "Call" -> text = CobolDatabase.bound(s.text).first;
+                case "Open" -> {
+                    Query q = cursor().query;
+                    if (q.text == null) {
+                        return;
+                    }
+                    text = CobolDatabase.bound(q.text).first;
+                    what = "the query of the cursor " + cursor().name;
+                }
+                case "Prepare", "ExecuteImmediate" -> {
+                    if (s.action.from == null || s.action.from.literal == null) {
+                        return;
+                    }
+                    text = s.action.from.literal;
+                }
+                default -> {
+                    return;
+                }
+            }
+            int c = text.codePoints().filter(x -> x >= 0x80).findFirst().orElse(-1);
+            if (c < 0) {
+                return;
+            }
+            CobolDescription.Pair<String, Charset> set = clientCharset(false);
+            if (set == null) {
+                throw notTold(false, what);
+            }
+            String source = s.encoding != null ? s.encoding : "UTF-8";
+            String has = what + " has the character " + new String(Character.toChars(c)) + " (U+" + String.format("%04X", c) + ") from the source, which is in "
+                    + source + ", and NLS_LANG has " + set.first;
+            if (set.second == Charset.AL32UTF8 || set.second == Charset.UTF8) {
+                throw wrong("not supported: " + shortly(s.text) + ", as " + has + ": Pro*COBOL does not support source code written with Unicode, and with "
+                        + "UTF8 the source has to have only ASCII (Pro*COBOL Programmer's Guide 19, 4.9, GUID-E8EED541); it sends the text in the bytes of the "
+                        + "source, which Oracle takes as those of NLS_LANG (Database Globalization Support Guide 19, GUID-302CBDBC, GUID-50BE1BB8)");
+            }
+            String family = doubleByteCode(s.encoding);
+            boolean same = "ShiftJis".equals(family) && (set.second == Charset.SHIFT_JIS || set.second == Charset.SHIFT_JIS_TILDE)
+                    || "Euc".equals(family) && (set.second == Charset.EUC || set.second == Charset.EUC_TILDE);
+            if (!same) {
+                throw wrong("not supported: " + shortly(s.text) + ", as " + has + ": Pro*COBOL does not convert the text, but sends the bytes of the source, "
+                        + "which Oracle takes as those of NLS_LANG (Database Globalization Support Guide 19, GUID-50BE1BB8), and no page tells what becomes of "
+                        + "characters other than ASCII then (docs/evidence/sql.md, procobol-sql-text-not-nls)");
+            }
+        }
+
+        /**
+         * The codes of the text of a statement at a database (`codes`, see `textCodes`). Each has to be one of its character in the
+         * set of NLS_LANG, in which the text is sent (`nls::encode_coded`), as the Rust runtime refuses it otherwise. Pro*COBOL sends
+         * them (Pro*COBOL Programmer's Guide 12.2, 4-33), and JDBC takes the text as characters: a database of another character set
+         * converts each code to its character, as from the characters, but one of the set of NLS_LANG keeps the code as it is
+         * (GUID-372A5104), which JDBC does not send, so it is refused there (as `Executing::codes_kept` refuses it for the
+         * interpreter of PL/SQL; the bytes through JDBC are T0271 S4b).
+         */
+        void codesKept(Sql s, Codes codes) {
+            if (codes.isEmpty()) {
+                return;
+            }
+            CobolDescription.Pair<String, Charset> c = clientCharset(false);
+            for (int i = 0; i < codes.chars.size(); i++) {
+                int ch = codes.chars.get(i);
+                byte[] code = codes.codes.get(i);
+                boolean fits;
+                String name;
+                if (c != null) {
+                    fits = c.second.isCodeOf(code, ch);
+                    name = c.first;
+                } else {
+                    String one = strictUtf8(code);
+                    fits = one != null && one.codePointCount(0, one.length()) == 1 && one.codePointAt(0) == ch;
+                    name = "AL32UTF8";
+                }
+                if (!fits) {
+                    throw wrong("not supported: the code X'" + hex(code) + "' of the character " + new String(Character.toChars(ch)) + " (U+"
+                            + String.format(Locale.ROOT, "%04X", ch) + ") in the text of the statement, which is not one of it in " + name
+                            + ", the character set of NLS_LANG, in which the text is sent");
+                }
+            }
+            if (c != null && sameCharset(c.first)) {
+                int ch = codes.chars.get(0);
+                throw wrong("not supported in Java: " + shortly(s.text) + ", whose text has the character " + new String(Character.toChars(ch)) + " (U+"
+                        + String.format(Locale.ROOT, "%04X", ch) + ") as X'" + hex(codes.codes.get(0)) + "', which Pro*COBOL sends, while JDBC takes "
+                        + "the characters of the text: " + SAME_CHARSET);
+            }
+        }
+
+        /** `Executing::keeps_bytes`: whether the database keeps the bytes of the text of a statement as they are, as it has the character set of NLS_LANG. */
+        boolean keepsBytes() {
+            if (session.database == null || session.database.charset() == null) {
+                return false;
+            }
+            CobolDescription.Pair<String, Charset> c = clientCharset(false);
+            if (c == null) {
+                throw notTold(false, "the text of the statement");
+            }
+            return sameCharset(c.first);
+        }
+
+        /**
+         * `Executing::statement_text`: the text of a statement of dynamic SQL, with the codes of its characters put into `codes`, and
+         * why the bytes of some of them are not known into `textNotKnown`.
+         */
+        String statementText(Sql s, SqlText from, Codes codes) {
+            if (from.literal != null) {
+                codes.chars.addAll(s.codes.chars);
+                codes.codes.addAll(s.codes.codes);
+                textNotKnown = s.bytesNotKnown;
+                return from.literal;
+            }
+            String text = trimEnd(partialText(from.host.value, codes));
+            // A character with two codes goes as the character (see `statementChars`), so that which bytes the text has for it is
+            // not kept.
+            textNotKnown = null;
+            for (int i = 0; i < codes.chars.size() && textNotKnown == null; i++) {
+                if (codes.codes.get(i).length == 0) {
+                    int c = codes.chars.get(i);
+                    textNotKnown = from.host.name + " has the character " + new String(Character.toChars(c)) + " (U+"
+                            + String.format(Locale.ROOT, "%04X", c) + ") at more than one code";
+                }
+            }
+            codes.dropEmpty();
+            return text;
+        }
+
+        /**
+         * `Executing::statement_chars`: the characters of bytes of the text of a statement of dynamic SQL, in the character set of
+         * NLS_LANG for Pro*COBOL (Pro*COBOL Programmer's Guide 12.2, 4-33), with the code of each character which does not come back
+         * from it as it is put into `codes` (`Charset::decode_coded`). Bytes which are no character are refused; two codes of one
+         * character only at a database which keeps them apart, one of the set of NLS_LANG (GUID-372A5104).
+         */
+        String statementChars(byte[] bytes, String name, Codes codes) {
+            CobolDescription.Pair<String, Charset> c = oracle ? clientCharset(false) : null;
+            if (c == null) {
+                return chars(bytes, name);
+            }
+            Charset.Coded got;
+            try {
+                got = c.second.decodeCoded(bytes, name, c.first);
+            } catch (CobolDescription.Why why) {
+                throw wrong(why.getMessage());
+            }
+            String two = got.two();
+            for (int i = 0; i < got.codes().chars.size(); i++) {
+                int ch = got.codes().chars.get(i);
+                byte[] code = got.codes().codes.get(i);
+                byte[] had = codes.add(ch, code);
+                if (had != null) {
+                    if (had.length > 0 && code.length > 0 && two == null) {
+                        two = Charset.twoCodes(ch, had, code, name);
+                    }
+                    codes.clear(ch);
+                }
+            }
+            if (two != null && keepsBytes()) {
+                throw wrong(two + ": " + SAME_CHARSET);
+            }
+            return got.text();
+        }
+
+        /** `Executing::as_they_are` */
+        void asTheyAre() {
+            asTheyAre(java.util.Collections.emptySet());
+        }
+
+        /**
+         * `Executing::as_they_are`; `asBytes` are the texts which go to the database as the bytes of their host variables
+         * (`Bind.sent`), which a database of the character set of NLS_LANG keeps as they are, so that they are not refused.
+         */
+        void asTheyAre(java.util.Set<String> asBytes) {
+            // Bytes which are no characters go only as they are, wherever the database is.
+            List<CobolDescription.Pair<String, String>> notChars = new ArrayList<>(notCharsAt);
+            notCharsAt.clear();
+            for (CobolDescription.Pair<String, String> e : notChars) {
+                if (!asBytes.contains(e.first)) {
+                    throw wrong(e.second);
+                }
+            }
+            String why = changed;
+            changed = null;
+            List<CobolDescription.Pair<String, String>> all = new ArrayList<>(changedAt);
+            changedAt.clear();
+            if (why == null) {
+                return;
+            }
+            CobolDescription.Pair<String, Charset> c = clientCharset(false);
+            if (c != null && sameCharset(c.first)) {
+                if (all.isEmpty()) {
+                    throw wrong(why);
+                }
+                for (CobolDescription.Pair<String, String> e : all) {
+                    if (!asBytes.contains(e.first)) {
+                        throw wrong(e.second);
+                    }
+                }
+            }
+        }
+
+        /**
+         * `Executing::exact`: Pro*COBOL at a database whose texts of CHAR data come as their bytes (`Value.chars`), and to which the
+         * bytes of host variables go as they are: in Java a connection to a database of the character set of NLS_LANG
+         * (`CobolDatabase.Database.carriesBytes`), which keeps them (GUID-372A5104). Not so for the answers of the description.
+         */
+        boolean exact() {
+            return oracle && session.database != null && session.database.carriesBytes();
+        }
+
+        /**
+         * Whether bytes of host variables can go to the database as they are (`Database.sendsSomeBytes`): where `exact`, and in Java
+         * also at a database in JA16SJIS, as RAWs in UTL_RAW.CAST_TO_VARCHAR2 (T0350), where Rust's `exact` holds too.
+         */
+        boolean sendsSomeBytes() {
+            return oracle && session.database != null && session.database.sendsSomeBytes();
+        }
+
+        /**
+         * `Executing::fetched_text`: refuses a text which the database gives for a host variable, if it has the character set of the
+         * client. Not where its texts of CHAR data come as bytes (`exact`), as in Rust: the texts then are those of national data, which
+         * Pro*COBOL gets in the character set of NLS_NCHAR (4-33), and those which Oracle makes, such as a DATE in the format of the session. But a CLOB which
+         * the JDBC driver gave only as characters (`Value.charData`) is refused there where its bytes are not known. Nor, where the
+         * connection does not keep bytes (a database in JA16SJIS), a text which the database holds as characters (`Value.held`: a
+         * CLOB, national data, a text which Oracle makes), of which Oracle gives the one code of each character, as `run` gets
+         * X'81E0' for a CLOB which has U+2252 (T0293).
+         */
+        void fetchedText(CobolDescription.Value value, String name) {
+            if (value.held || exact() && !value.charData) {
+                return;
+            }
+            charactersOfTheDatabase(value.text, name);
+        }
+
+        /**
+         * Refuses a text of CHAR data which the database gave as characters, if it has the character set of the client: Oracle gives the
+         * bytes which it has as they are, and from the characters these are known only where one code is read as them (GUID-372A5104).
+         * For `fetchedText`, and for the elements of host tables which a block gives back, which the JDBC driver gives as characters
+         * also where the connection keeps the bytes.
+         */
+        void charactersOfTheDatabase(String text, String name) {
+            if (!oracle || CobolDescription.isAscii(text)) {
+                return;
+            }
+            CobolDescription.Pair<String, Charset> c = clientCharset(false);
+            if (c == null || !sameCharset(c.first)) {
+                return;
+            }
+            for (int i = 0; i < text.length(); ) {
+                int ch = text.codePointAt(i);
+                i += Character.charCount(ch);
+                if (ch < 0x80) {
+                    continue;
+                }
+                List<byte[]> codes = c.second.severalCodes(ch);
+                if (ch == 0xFFFD || !codes.isEmpty()) {
+                    String which;
+                    if (codes.isEmpty()) {
+                        which = "bytes which are no character of it, which Cobaltite gets as U+FFFD";
+                    } else {
+                        List<String> all = new ArrayList<>();
+                        for (byte[] b : codes) {
+                            all.add("X'" + hex(b) + "'");
+                        }
+                        which = "U+" + String.format(Locale.ROOT, "%04X", ch) + ", which it has at " + String.join(", ", all) + ", and Cobaltite gets only the character";
+                    }
+                    throw wrong("not supported: what the database has for " + name + ": " + which + ", so that the bytes are not known: " + SAME_CHARSET);
+                }
+            }
+        }
+
+        /**
+         * `Executing::chars_got`: the characters of a text of CHAR data which the database gave as the bytes of NLS_LANG (`Value.chars`),
+         * for a host variable which takes characters: a number, PIC N, or an external datatype of its own format. Strictly: bytes which
+         * are no character of the set, or a code which is not the only one of its character, are refused, as the character which a PIC
+         * N host variable would hold is not known then, while Pro*COBOL takes national data in the character set of NLS_NCHAR
+         * (Pro*COBOL Programmer's Guide 12.2, 4-33, 4-34).
+         */
+        String charsGot(byte[] chars, String name) {
+            String ascii = CobolDescription.Value.chars(chars).ascii();
+            if (ascii != null) {
+                return ascii;
+            }
+            CobolDescription.Pair<String, Charset> set = clientCharset(false);
+            if (set == null) {
+                // Only a connection in the character set of NLS_LANG gives bytes (`exact`).
+                throw new IllegalStateException("internal error: bytes of a text of the database without NLS_LANG");
+            }
+            String text;
+            try {
+                text = set.second.decode(chars);
+            } catch (CobolDescription.Why why) {
+                throw notReceived(set.first, "X'" + hex(chars) + "'", name);
+            }
+            Charset.Changed changed = set.second.firstChanged(chars);
+            if (changed != null) {
+                throw notReceived(set.first, "X'" + hex(changed.code()) + "'", name);
+            }
+            boolean replacesNoCharacter = set.second == Charset.SHIFT_JIS || set.second == Charset.SHIFT_JIS_TILDE || set.second == Charset.EUC
+                    || set.second == Charset.EUC_TILDE;
+            if (text.indexOf('\uFFFD') >= 0 && replacesNoCharacter) {
+                throw notReceived(set.first, "in X'" + hex(chars) + "'", name);
+            }
+            return text;
+        }
+
+        /** `text_received`: why the bytes `what` of a text of the database are refused for `name`. */
+        private Wrong notReceived(String set, String what, String name) {
+            return wrong("not supported: the bytes " + what + " which the database gives for " + name + ", which are no character of " + set
+                    + ", the character set of NLS_LANG, or one which has other bytes, so that the character is not known (" + CHARSET_PAGES + ")");
+        }
+
+        /**
+         * `Executing::as_received`: a value which the database gave, for a host variable which does not take the bytes of a text as they
+         * are (see `charsGot`): `Value.chars` becomes a text; any other value stays.
+         */
+        CobolDescription.Value asReceived(Host h, CobolDescription.Value value) {
+            if ((value.isText() && value.nlsData || value.isChars()) && isNational(h)) {
+                nationalReceived(h.name);
+            }
+            if (!value.isChars() || takesBytes(h)) {
+                return value;
+            }
+            return CobolDescription.Value.text(charsGot(value.chars, h.name));
+        }
+
+        /**
+         * `Executing::takes_bytes`: whether a host variable takes the bytes of a text as they are: PIC X and VARCHAR, and the external
+         * datatypes of characters and RAW (Pro*COBOL Programmer's Guide 10.2, 4-4 to 4-8).
+         */
+        boolean takesBytes(Host h) {
+            if (h.external != null) {
+                return h.external.kind.isText() || h.external.kind.isRaw();
+            }
+            CobolDescription.Kind kind = m.kind(h.value.place());
+            return !kind.isNational() && kind.is != CobolDescription.Kind.Is.NUMBER && kind.is != CobolDescription.Kind.Is.FLOATING
+                    && kind.is != CobolDescription.Kind.Is.POINTER;
+        }
+
+        /**
+         * `Executing::shown`: the characters of a text of the database as its bytes, as they are shown in messages: U+FFFD for a code
+         * which is no character of NLS_LANG (`Texts::shown`).
+         */
+        String shown(byte[] chars) {
+            String ascii = CobolDescription.Value.chars(chars).ascii();
+            if (ascii != null) {
+                return ascii;
+            }
+            CobolDescription.Pair<String, Charset> set;
+            try {
+                set = clientCharset(false);
+            } catch (Wrong why) {
+                set = null;
+            }
+            if (set == null) {
+                return new String(chars, StandardCharsets.UTF_8);
+            }
+            StringBuilder out = new StringBuilder();
+            for (int at = 0; at < chars.length; ) {
+                int n = codeAt(set.second, chars, at);
+                try {
+                    out.append(set.second.decode(Arrays.copyOfRange(chars, at, at + n)));
+                } catch (CobolDescription.Why why) {
+                    out.append('\uFFFD');
+                }
+                at += n;
+            }
+            return out.toString();
+        }
+
+        /** `nls::fitting`: how many of the bytes of a text of the database fit into `room`, cut before a code, never inside one (4-19). */
+        int fitting(byte[] chars, int room) {
+            Charset set = null;
+            if (CobolDescription.Value.chars(chars).ascii() == null) {
+                CobolDescription.Pair<String, Charset> c = clientCharset(false);
+                set = c == null ? null : c.second;
+            }
+            int at = 0;
+            while (at < chars.length) {
+                int n = codeAt(set, chars, at);
+                if (at + n > room) {
+                    break;
+                }
+                at += n;
+            }
+            return at;
         }
 
         /** `Executing::host_bytes`: the bytes of a text for a host variable of PIC X. */
@@ -3571,7 +5128,7 @@ final class CobolSql {
             if (kind.is == CobolDescription.Kind.Is.NUMBER) {
                 value = CobolDescription.Value.number(new BigDecimal(new BigInteger(Long.toUnsignedString(handle))));
             } else if (kind.is == CobolDescription.Kind.Is.POINTER) {
-                int size = Math.min(m.bytes(p).length, 8);
+                int size = Math.min(m.size(p), 8);
                 byte[] bytes = new byte[size];
                 for (int i = 0; i < size; i++) {
                     byte b = (byte) (handle >>> 8 * i);
@@ -3609,7 +5166,7 @@ final class CobolSql {
                         String allocated = s.action.handleKind;
                         if (lobsOnDatabase() && isLob(allocated) && !allocated.equals("Bfile")) {
                             if (session.database == null) {
-                                session.database = CobolDatabase.open(description.database);
+                                session.database = CobolDatabase.open(description);
                             }
                             CobolDatabase.LobOp op = new CobolDatabase.LobOp("Initialize");
                             op.handle = handle;
@@ -3718,7 +5275,14 @@ final class CobolSql {
                 s.through = null;
             }
             CobolDescription.Description description = this.description;
-            String dynamic = s.action.is("Prepare") || s.action.is("ExecuteImmediate") ? dynamicText(s.action.from) : null;
+            // The codes of the characters of the text which it sends (`Sql::codes`): a text of dynamic SQL has its own.
+            textCodes = s.codes;
+            textNotKnown = s.bytesNotKnown;
+            String dynamic = null;
+            if (s.action.is("Prepare") || s.action.is("ExecuteImmediate")) {
+                textCodes = new Codes();
+                dynamic = statementText(s, s.action.from, textCodes);
+            }
             Long used;
             if (s.rows == null || s.action.is("Fetch")) {
                 used = null;
@@ -3736,7 +5300,12 @@ final class CobolSql {
                         other = dynamic;
                     }
                 }
-                case "ExecutePrepared", "Describe" -> other = prepared(s.action.name);
+                case "ExecutePrepared", "Describe" -> {
+                    Prepared p = prepared(s.action.name);
+                    other = p.text();
+                    textCodes = p.codes();
+                    textNotKnown = p.notKnown();
+                }
                 case "Open" -> {
                     List<Host> own = s.uses;
                     if (s.rows != null && s.rows.wanted != null && s.rows.wanted.host != null && !s.uses.isEmpty()) {
@@ -3744,7 +5313,10 @@ final class CobolSql {
                     }
                     Query q = cursor().query;
                     if (q.prepared != null) {
-                        other = prepared(q.prepared);
+                        Prepared p = prepared(q.prepared);
+                        other = p.text();
+                        textCodes = p.codes();
+                        textNotKnown = p.notKnown();
                     } else if (own.isEmpty()) {
                         values.addAll(hostValues(q.uses, null));
                         other = q.text;
@@ -3814,7 +5386,7 @@ final class CobolSql {
                 throw wrong("not supported: " + shortly(s.text) + ", as the statement has bind variables but no USING: the manual says that this is an error at runtime, but not which (Pro*COBOL Programmer's Guide 10.2, 10-18)");
             }
             if (s.intoAnsi != null && isDynamic) {
-                throw wrong("not supported: " + shortly(s.text) + ", as the manual does not say which descriptor the host variables of RETURNING belong to, which INTO DESCRIPTOR is for (Pro*COBOL Programmer's Guide 10.2, 10-17, 10-18)");
+                throw wrong(refusedAt("USQ027", "not supported: " + shortly(s.text) + ", as the manual does not say which descriptor the host variables of RETURNING belong to, which INTO DESCRIPTOR is for (Pro*COBOL Programmer's Guide 10.2, 10-17, 10-18)"));
             }
             String executes = switch (s.action.kind) {
                 case "ExecuteImmediate", "ExecutePrepared" -> other;
@@ -3835,6 +5407,8 @@ final class CobolSql {
                 return;
             }
             session.unknown = null;
+            sourceBytesKept(s);
+            textInNlsLang(s);
             if (s.oracle != null) {
                 List<String> w = CobolDescription.words(s.text);
                 boolean commits = !w.isEmpty() && (w.get(0).equals("COMMIT") && !w.contains("FORCE") || DEFINITIONS.contains(w.get(0)));
@@ -3846,6 +5420,12 @@ final class CobolSql {
             if (s.forTheDatabase != null && !toTheDatabase(s, other)) {
                 throw wrong("not supported without a database: " + shortly(s.text) + ", as " + s.forTheDatabase
                         + ", of which the manual tells nothing, so only the database of [database] decides");
+            }
+            if (s.openEsql != null) {
+                String why = autocommitRefused(s.text);
+                if (why != null) {
+                    throw wrong("not supported: " + shortly(s.text) + ", " + why);
+                }
             }
             Result2 result = answered(s, other, values);
             if (s.refusedByDatabase != null && result.ending.code >= 0) {
@@ -3866,6 +5446,8 @@ final class CobolSql {
             };
             session.lastStatement = parsed;
             session.lastStatementCode = sqlFunctionCode(parsed);
+            session.lastStatementCodes = textCodes;
+            session.lastStatementNotKnown = textNotKnown;
             this.parsed = parsed;
             truncated = false;
             if (!s.into.isEmpty()) {
@@ -3955,7 +5537,7 @@ final class CobolSql {
             if (s.action.is("Prepare")) {
                 Key key = new Key(program.source, s.action.name);
                 if (dynamic != null && code >= 0) {
-                    session.prepared.put(key, dynamic);
+                    session.prepared.put(key, new Prepared(dynamic, textCodes, textNotKnown));
                 } else {
                     session.prepared.remove(key);
                 }
@@ -3978,6 +5560,9 @@ final class CobolSql {
                 String database = this.at == null ? null : this.at[1];
                 session.closesCursors(endedBy, endedBy.equals("ROLLBACK"), s.oracle, s.openEsql, true, database);
                 transactionEnded(database, endedBy.equals("ROLLBACK"));
+            }
+            if (s.openEsql != null) {
+                autocommits(s.openEsql, what, code, endedBy != null);
             }
             if (s.oracle != null && first.equals("REQUEST") && code >= 0) {
                 String by = what.contains("BEGIN") ? "REQUEST BEGIN" : "REQUEST END";
@@ -4040,19 +5625,131 @@ final class CobolSql {
                     || s.action.is("Open")) && !first.equals("REQUEST");
             String text = this.parsed;
             if (text == null || !parses) {
-                String why = "the ORACA after " + shortly(s.text) + ", as the Pro*COBOL Programmer's Guide 10.2 does not say whether Oracle parses it, and so whether its text is saved (8-20)";
+                String why = refusedAt("USQ028", "the ORACA after " + shortly(s.text) + ", as the Pro*COBOL Programmer's Guide 10.2 does not say whether Oracle parses it, and so whether its text is saved (8-20)");
                 oracaNotKnown(places, reads, why);
                 return;
             }
             if (!s.hasSource) {
                 throw new IllegalStateException("a statement with ORACA=YES has its source");
             }
-            String file = prefixBytes(s.sourceFile, 70);
-            setPlace(area.textLength, whole(utf8Length(text)));
-            setPlace(area.text, CobolDescription.Value.text(prefixBytes(text, 70)));
-            setPlace(area.fileLength, whole(utf8Length(file)));
-            setPlace(area.file, CobolDescription.Value.text(file));
+            // ORASTXTC: the bytes which CALL "SQLGLS" gives, at most 70, cut before a character; ORASTXTL: the bytes of the whole text
+            // (Pro*COBOL Programmer's Guide 19, 8.4.5.8, 8-22; `Executing::oraca` of sql.rs).
+            String gives = "ORASTXTC of the ORACA holds";
+            int size = Math.min(m.rawBytes(area.text).length, 70);
+            byte[] bytes = null;
+            try {
+                bytes = statementBytes(text, session.lastStatementCodes, session.lastStatementNotKnown, size, gives);
+            } catch (Wrong why) {
+                oracaNotKnown(List.of(area.textLength, area.text), reads, why.getMessage());
+            }
+            if (bytes != null) {
+                giveBytes(area.text, bytes, text);
+                byte[] all = null;
+                try {
+                    all = statementBytes(text, session.lastStatementCodes, session.lastStatementNotKnown, Integer.MAX_VALUE, "ORASTXTL of the ORACA counts");
+                } catch (Wrong why) {
+                    oracaNotKnown(List.of(area.textLength), reads, why.getMessage());
+                }
+                if (all != null) {
+                    setPlace(area.textLength, whole(all.length));
+                }
+            }
+            // ORASFNMC: the bytes of the name of the file in the encoding of the source, at most 70, cut before a character; ORASFNML:
+            // their number (19, 8.4.5.9, 8-23; `file_name_bytes` of sql.rs, T0319).
+            byte[] name = null;
+            try {
+                name = fileNameBytes(s.sourceFile, s.encoding, Math.min(m.rawBytes(area.file).length, 70));
+            } catch (Wrong why) {
+                oracaNotKnown(List.of(area.fileLength, area.file), reads, why.getMessage());
+            }
+            if (name != null) {
+                if (isAsciiBytes(name)) {
+                    setPlace(area.file, CobolDescription.Value.text(new String(name, StandardCharsets.US_ASCII)));
+                } else {
+                    giveBytes(area.file, name, s.sourceFile);
+                }
+                setPlace(area.fileLength, whole(name.length));
+            }
             setPlace(area.line, whole(s.sourceLine));
+        }
+
+        /** Whether all of these bytes are of ASCII. */
+        private static boolean isAsciiBytes(byte[] bytes) {
+            for (byte b : bytes) {
+                if (b < 0) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        /**
+         * `file_name_bytes` of sql.rs: the bytes of the name of the file which has the statement, at most `limit`, cut before a
+         * character, which ORASFNMC of the ORACA holds (Pro*COBOL Programmer's Guide 19, 8.4.5.9, 8-23): those of its characters in
+         * `encoding`, the encoding of the source (null: UTF-8), as a literal has them (`Cobol.bytesIn`). A character which goes into
+         * the field with no code there, or more than one, or U+FFFD, makes them not known.
+         */
+        static byte[] fileNameBytes(String file, String encoding, int limit) {
+            String label = encoding == null || encoding.trim().isEmpty() ? "UTF-8" : encoding;
+            String decoder = nameDecoder(encoding);
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            for (int i = 0; i < file.length(); ) {
+                if (out.size() >= limit) {
+                    break;
+                }
+                int ch = file.codePointAt(i);
+                i += Character.charCount(ch);
+                byte[] code;
+                if (ch < 0x80) {
+                    code = new byte[] {(byte) ch};
+                } else if (ch == 0xFFFD) {
+                    throw wrong("ORASFNMC of the ORACA holds what is not known: the bytes of the name of the file " + file
+                            + ", which has a character which Cobaltite does not know (U+FFFD)");
+                } else if (decoder == null) {
+                    throw wrong("not supported in Java: the bytes of the name of the file " + file + " for ORASFNMC of the ORACA in " + label
+                            + ", the encoding of the source: Cobol.bytesIn has only UTF-8, Shift_JIS, EUC-JP, ISO-8859-1 and US-ASCII");
+                } else {
+                    String one = new String(Character.toChars(ch));
+                    try {
+                        code = Cobol.bytesIn(one, "ORASFNMC", decoder, label).getBytes(StandardCharsets.ISO_8859_1);
+                    } catch (IllegalStateException e) {
+                        code = null;
+                    }
+                    // ISO-8859-1 and US-ASCII give the characters themselves: one above X'FF', or above X'7F' in US-ASCII, has no code.
+                    if (code != null && (decoder.equals("ISO-8859-1") && ch > 0xFF || decoder.equals("US-ASCII"))) {
+                        code = null;
+                    }
+                    if (code == null) {
+                        throw wrong("ORASFNMC of the ORACA holds what is not known: the bytes of the name of the file " + file + ", as " + label
+                                + ", the encoding of the source, has no code for its character " + one + " (U+" + String.format(Locale.ROOT, "%04X", ch)
+                                + "), or more than one");
+                    }
+                }
+                if (out.size() + code.length > limit) {
+                    break;
+                }
+                out.writeBytes(code);
+            }
+            return out.toByteArray();
+        }
+
+        /**
+         * `decoder` of encoded.rs (cobaltite-java): the decoder of `Cobol.bytesIn` for the encoding of the source, as cobaltite-core
+         * names it; null for one which it has none for.
+         */
+        static String nameDecoder(String encoding) {
+            if (encoding == null || encoding.trim().isEmpty()) {
+                return "UTF-8";
+            }
+            String name = encoding.trim().toLowerCase(Locale.ROOT).replace('_', '-');
+            return switch (name) {
+                case "csshiftjis", "ms932", "ms-kanji", "shift-jis", "sjis", "windows-31j", "x-sjis", "cp932", "windows-932" -> "Shift_JIS";
+                case "cseucpkdfmtjapanese", "euc-jp", "x-euc-jp" -> "EUC-JP";
+                case "unicode-1-1-utf-8", "unicode11utf8", "unicode20utf8", "utf-8", "utf8", "x-unicode20utf8" -> "UTF-8";
+                case "iso-8859-1", "iso8859-1", "latin1", "l1", "8859-1", "iso-latin-1", "cp819" -> "ISO-8859-1";
+                case "us-ascii", "ascii", "646", "iso646-us" -> "US-ASCII";
+                default -> null;
+            };
         }
 
         /** `Executing::oraca_not_known` */
@@ -4076,13 +5773,13 @@ final class CobolSql {
             return program.cursor;
         }
 
-        /** `Executing::prepared`: the text of a prepared statement. */
-        String prepared(String name) {
-            String text = session.prepared.get(new Key(program.source, name));
-            if (text == null) {
+        /** `Executing::prepared`: the text of a prepared statement, with its codes. */
+        Prepared prepared(String name) {
+            Prepared p = session.prepared.get(new Key(program.source, name));
+            if (p == null) {
                 throw wrong("the statement " + name + " is not prepared");
             }
-            return text;
+            return p;
         }
 
         /** `Executing::cursor_key` */
@@ -4127,10 +5824,10 @@ final class CobolSql {
             throw wrong("CALL \"SQLROWIDGET\": " + what + " is not a handle of SQL-CONTEXT or SQL-ROWID (Pro*COBOL Programmer's Guide 10.2, 4-27)");
         }
 
-        /** `context_in`: the runtime context of CALL "SQLROWIDGET", in an item of SQL-CONTEXT; NULL as an argument of CALL is not supported yet. */
+        /** `context_in`: the runtime context of CALL "SQLROWIDGET", in an item of SQL-CONTEXT passed BY REFERENCE or BY CONTENT (the default one, a null address or 0 BY VALUE, is refused before, in the translation). */
         long sqllibContext(Place p) {
             if (m.kind(p).is != CobolDescription.Kind.Is.NUMBER) {
-                throw wrong("not supported: CALL \"SQLROWIDGET\" with other than an item of SQL-CONTEXT for the runtime context, such as NULL for the default one (Pro*COBOL Programmer's Guide 10.2, 4-27), as NULL as an argument of CALL is not supported yet");
+                throw wrong("not supported: CALL \"SQLROWIDGET\" with other than an item of SQL-CONTEXT for the runtime context, or a null address or 0 BY VALUE for the default one (Pro*COBOL Programmer's Guide 10.2, 4-27)");
             }
             return sqllibHandle(p, "the runtime context");
         }
@@ -4140,13 +5837,101 @@ final class CobolSql {
             give(m.name(p), p, CobolDescription.Value.number(new BigDecimal(n)));
         }
 
-        /** `oracle_put_text` of the interpreter: puts a text into an argument of a routine of SQLLIB. */
-        void sqllibPutText(Place p, String text, String what) {
-            CobolDescription.Kind.Is is = m.kind(p).is;
-            if (is != CobolDescription.Kind.Is.TEXT && is != CobolDescription.Kind.Is.RIGHT_TEXT) {
-                throw wrong("CALL \"" + what + "\": " + m.name(p) + " is not PIC X");
+        /**
+         * `statement_start_in` of sql.rs: the start of the text of the last statement with at most `limit` bytes, which CALL "SQLGLS"
+         * puts into SQLSTM (Pro*COBOL Programmer's Guide 10.2, 8-16, 8-17): the bytes which Pro*COBOL has for it, in the character set
+         * of NLS_LANG (12.2, 4-33; GUID-50BE1BB8) with the codes of the source (`LastStatement::codes`, GUID-372A5104), cut before a
+         * character.
+         */
+        byte[] statementStart(String text, Codes codes, String notKnown, int limit) {
+            return statementBytes(text, codes, notKnown, limit, "CALL \"SQLGLS\" gives");
+        }
+
+        /**
+         * `statement_bytes_in` of sql.rs: the bytes of `statementStart`, which ORASTXTC of the ORACA holds too (Pro*COBOL Programmer's
+         * Guide 19, 8.4.5.8, 8-22). `gives` names in the messages what has them.
+         */
+        byte[] statementBytes(String text, Codes codes, String notKnown, int limit, String gives) {
+            if (CobolDescription.isAscii(text)) {
+                byte[] all = text.getBytes(StandardCharsets.US_ASCII);
+                return Arrays.copyOf(all, Math.min(all.length, limit));
             }
-            give(m.name(p), p, CobolDescription.Value.text(text));
+            CobolDescription.Pair<String, Charset> c = clientCharset(false);
+            if (c == null) {
+                throw wrong("the description of the input does not tell NLS_LANG, the character set of the bytes of the text of a statement ("
+                        + CHARSET_PAGES + "), and the text which " + gives + " has characters other than ASCII: " + shortly(text));
+            }
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            for (int i = 0; i < text.length(); ) {
+                int ch = text.codePointAt(i);
+                i += Character.charCount(ch);
+                byte[] code = codes.of(ch);
+                if (code == null) {
+                    try {
+                        code = c.second.encodeChar(ch);
+                    } catch (CobolDescription.Why why) {
+                        throw wrong("not supported: the character " + new String(Character.toChars(ch)) + " (U+" + String.format(Locale.ROOT, "%04X", ch)
+                                + ") in the text which " + gives + ", which " + c.first + ", the character set of NLS_LANG, does not have");
+                    }
+                }
+                if (out.size() + code.length > limit) {
+                    break;
+                }
+                // Where the bytes of some characters are not known, those of a character which the set has at more than one code and
+                // which has no code here; the bytes before it are known.
+                if (notKnown != null && codes.of(ch) == null && !c.second.severalCodes(ch).isEmpty()) {
+                    throw wrong(gives + " what is not known: the bytes of the text of " + shortly(text) + ", which Pro*COBOL has, as " + notKnown);
+                }
+                out.writeBytes(code);
+            }
+            return out.toByteArray();
+        }
+
+        /**
+         * `message_start` of sql.rs: the start of the message of an error of Pro*COBOL with at most `limit` bytes in the character set
+         * of the client, that of NLS_LANG (Pro*COBOL Programmer's Guide 12.2, 4-33), cut before a character: what SQLERRMC gets, with
+         * SQLERRML its length (19, 8.3.4.4, 8-11), and MSG-TEXT of CALL "SQLGLM", with MSG-LENGTH (10.2, 8-9, 8-10).
+         */
+        byte[] messageStart(String message, int limit) {
+            // Only a message which is not ASCII needs the character set.
+            CobolDescription.Pair<String, Charset> c = CobolDescription.isAscii(message) ? null : clientCharset(false);
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            for (int i = 0; i < message.length(); ) {
+                int ch = message.codePointAt(i);
+                i += Character.charCount(ch);
+                byte[] code;
+                if (ch < 0x80) {
+                    code = new byte[] {(byte) ch};
+                } else if (c != null) {
+                    try {
+                        code = c.second.encodeChar(ch);
+                    } catch (CobolDescription.Why why) {
+                        throw wrong("not supported: the character " + new String(Character.toChars(ch)) + " (U+" + String.format(Locale.ROOT, "%04X", ch)
+                                + ") in the message of an error, which " + c.first + ", the character set of NLS_LANG, does not have");
+                    }
+                } else {
+                    throw wrong("the description of the input does not tell NLS_LANG, the character set in which Pro*COBOL gives the text of host "
+                            + "variables and of messages (" + CHARSET_PAGES + "), and the message of an error has characters other than ASCII: " + message);
+                }
+                if (out.size() + code.length > limit) {
+                    break;
+                }
+                // The message of a database of the character set of NLS_LANG has its bytes, which Pro*COBOL gives as they are
+                // (GUID-372A5104), while the JDBC driver gives it as characters (SQLException.getMessage): a character which is
+                // stored is refused where its bytes are not known from it.
+                if (ch >= 0x80) {
+                    charactersOfTheDatabase(new String(Character.toChars(ch)), "the message of the error");
+                }
+                out.writeBytes(code);
+            }
+            return out.toByteArray();
+        }
+
+        /** Puts the bytes of a text in the character set of the client into a place of PIC X, blank-padded. */
+        void giveBytes(Place p, byte[] bytes, String text) {
+            byte[] target = m.rawBytes(p);
+            CobolDescription.giveTextBytes(m.name(p), m.kind(p), target, bytes, text);
+            m.write(p, target);
         }
 
         /** `Executing::sql_number`: an integer in an SQL statement. */
@@ -4544,7 +6329,7 @@ final class CobolSql {
                         r.totalWhy = "whether Db2 tells the rows of the cursor " + name + " in SQLERRD(1) and SQLERRD(2) when a FETCH other than LAST ends on the last row is not clear: " + shortly(s.text);
                     } else if (countsRows == null && (after || isLast || onLast)) {
                         r.hasTotal = true;
-                        r.totalWhy = "whether Db2 tells the rows of the cursor " + name + " in SQLERRD(1) and SQLERRD(2) is not known, as it is neither INSENSITIVE nor SENSITIVE STATIC: " + shortly(s.text);
+                        r.totalWhy = refusedAt("USQ029", "whether Db2 tells the rows of the cursor " + name + " in SQLERRD(1) and SQLERRD(2) is not known, as it is neither INSENSITIVE nor SENSITIVE STATIC: " + shortly(s.text));
                     }
                     return r;
                 }
@@ -4707,9 +6492,128 @@ final class CobolSql {
             return sp < 0 ? "" : text.substring(sp + 1);
         }
 
+        /** `Executing::connection_key`: the connection of AT, or the current one; KNOWN_NOT when it is not known. */
+        String connectionKey() {
+            if (this.at != null) {
+                return connectionName(this.at[1]);
+            }
+            return session.connectionKnown ? session.connection : KNOWN_NOT;
+        }
+
+        /** `Executing::commits_each`: OpenESQL, whether a statement is committed after it (HRDBRHSQLO06, GUID-89019343). */
+        boolean commitsEach(OpenEsqlOptions o) {
+            String key = connectionKey();
+            if (key == KNOWN_NOT) {
+                return o.commitsEach();
+            }
+            Boolean set = session.autocommit.get(key);
+            return !session.begun.contains(key) && (set != null ? set : o.commitsEach());
+        }
+
+        /** `Executing::autocommit_refused` */
+        String autocommitRefused(String text) {
+            List<String> w = CobolDescription.words(text);
+            String first = w.isEmpty() ? "" : w.get(0);
+            String second = w.size() > 1 ? w.get(1) : "";
+            boolean sets = first.equals("SET") && second.equals("AUTOCOMMIT") || first.equals("BEGIN") && (second.equals("TRAN") || second.equals("TRANSACTION"));
+            if (sets && !session.connectionKnown) {
+                return "as the current connection was chosen by a host variable, whose autocommit mode is not followed here (SET AUTOCOMMIT, HRDBRHSQLO06)";
+            }
+            ConnectionChange change = connectionChange(w);
+            boolean byHost = change != null && change.host;
+            if (byHost && !(session.autocommit.isEmpty() && session.begun.isEmpty())) {
+                return "as it names a connection by a host variable after SET AUTOCOMMIT or BEGIN TRANSACTION gave a connection its own autocommit mode, which is then not followed here (SET AUTOCOMMIT, HRDBRHSQLO06)";
+            }
+            return null;
+        }
+
+        /**
+         * `Executing::autocommits`: OpenESQL after a statement. SET AUTOCOMMIT sets the autocommit mode of the connection; in it
+         * BEGIN TRANSACTION starts a transaction which the next COMMIT or ROLLBACK ends; CONNECT starts a connection with the mode
+         * of the directives and DISCONNECT ends one; each other statement is committed after it, and whether that closes the open
+         * cursors no page tells (HRDBRHSQLO06, GUID-89019343).
+         */
+        void autocommits(OpenEsqlOptions o, List<String> what, int code, boolean ends) {
+            ConnectionChange change = code >= 0 ? connectionChange(what) : null;
+            if (change != null) {
+                switch (change.kind) {
+                    case "Connect" -> {
+                        if (!change.host) {
+                            session.autocommit.remove(change.name);
+                            session.begun.remove(change.name);
+                        }
+                        session.connectionKnown = !change.host;
+                        session.connection = change.host ? null : change.name;
+                    }
+                    case "ConnectAt" -> {
+                        if (this.at != null) {
+                            String key = connectionName(this.at[1]);
+                            session.autocommit.remove(key);
+                            session.begun.remove(key);
+                        }
+                    }
+                    case "Set" -> {
+                        session.connectionKnown = !change.host;
+                        session.connection = change.host ? null : change.name;
+                    }
+                    case "All" -> {
+                        session.autocommit.clear();
+                        session.begun.clear();
+                        session.connectionKnown = true;
+                        session.connection = null;
+                    }
+                    case "Current" -> {
+                        if (session.connectionKnown) {
+                            session.autocommit.remove(session.connection);
+                            session.begun.remove(session.connection);
+                        }
+                    }
+                    case "Named" -> {
+                        if (!change.host) {
+                            session.autocommit.remove(change.name);
+                            session.begun.remove(change.name);
+                        }
+                    }
+                    default -> throw new IllegalStateException(change.kind);
+                }
+                return;
+            }
+            String first = what.isEmpty() ? "" : what.get(0);
+            String second = what.size() > 1 ? what.get(1) : "";
+            String key = connectionKey();
+            if (first.equals("SET") && second.equals("AUTOCOMMIT")) {
+                if (key != KNOWN_NOT && code >= 0) {
+                    session.autocommit.put(key, what.stream().skip(2).anyMatch(w -> w.endsWith("ON")));
+                }
+                return;
+            }
+            if (ends) {
+                if (key != KNOWN_NOT) {
+                    session.begun.remove(key);
+                }
+                return;
+            }
+            boolean commits = commitsEach(o);
+            if (first.equals("BEGIN") && (second.equals("TRAN") || second.equals("TRANSACTION"))) {
+                if (key != KNOWN_NOT && commits && code >= 0) {
+                    session.begun.add(key);
+                }
+                return;
+            }
+            // All open cursors are marked, also those WITH HOLD and those which CLOSE_ON_COMMIT=NO or UNOPTIMIZED keep open
+            // after COMMIT (see Executing::autocommits): a mark only asks for the answer of the next FETCH.
+            if (commits) {
+                for (Open open : session.open.values()) {
+                    if (open.endedBy == null) {
+                        open.endedBy = "the commit of autocommit mode";
+                    }
+                }
+            }
+        }
+
         /**
          * `Executing::to_the_database`: whether the database of `[database]` executes a statement, and not the answers of the
-         * description (input.md, "A database for Pro*COBOL"): with `connect` each statement but the blocks of PL/SQL of
+         * description (docs/using/input/databases.md, "A database for Pro*COBOL"): with `connect` each statement but the blocks of PL/SQL of
          * `plsql = "mock"`; without it only the blocks of `plsql = "interpreter"`.
          */
         boolean toTheDatabase(Sql s, String other) {
@@ -4779,6 +6683,39 @@ final class CobolSql {
                 }
             }
             String variable = s.action.is("FetchVariable") || s.action.is("CloseVariable") ? CobolDatabase.variableCursor(cursorHandle(s, s.action.host)) : null;
+            // `defines` of to_database.rs: the first FETCH of a cursor variable defines the columns which it puts into PIC N in the
+            // national character set (`Database.nationals`, 14.8.5); a later one which puts a column otherwise is refused before it
+            // fetches: into a host variable which takes the bytes of NLS_LANG one which is national now, and into PIC N one which is
+            // not, whose CHAR data comes through OCI in the set of NLS_LANG, where that lacks characters of the database (the JDBC
+            // driver has not that set, but the Java runtime refuses the same).
+            Long definesHandle = null;
+            List<Boolean> definesNationals = null;
+            if (s.action.is("FetchVariable")) {
+                long handle = cursorHandle(s, s.action.host);
+                List<Boolean> nationals = new ArrayList<>();
+                for (Host h : s.into) {
+                    nationals.add(isNational(h));
+                }
+                Open o = session.variables.get(handle);
+                if (o != null && o.nationals == null) {
+                    definesHandle = handle;
+                    definesNationals = nationals;
+                } else if (o != null) {
+                    for (int i = 0; i < s.into.size(); i++) {
+                        Host h = s.into.get(i);
+                        boolean national = i < o.nationals.size() && o.nationals.get(i);
+                        if (national && !nationals.get(i) && takesBytes(h)) {
+                            throw refuseWithDatabase(h.name + ", which takes the bytes of the character set of NLS_LANG, gets the column " + (i + 1)
+                                    + " of a cursor variable which its first FETCH puts into a PIC N host variable, so that it is defined in the national"
+                                    + " character set (CHARSET_PICN=NCHAR_CHARSET, Pro*COBOL Developer's Guide 26, 14.8.5)", text);
+                        }
+                        String why = !national && nationals.get(i) && clientCharset(false) != null ? nationalLossless(h.name) : null;
+                        if (why != null) {
+                            throw wrong(why + ": " + text);
+                        }
+                    }
+                }
+            }
             boolean fetchesTables = (s.action.is("Fetch") && !s.action.isRowset || s.action.is("FetchVariable")) && s.uses.stream().allMatch(h -> h.occurs == null)
                     && !s.into.isEmpty() && s.into.stream().allMatch(h -> h.occurs != null);
             boolean hasTables = descriptorN == null && s.rows != null || both.stream().anyMatch(h -> h.occurs != null);
@@ -4842,7 +6779,7 @@ final class CobolSql {
             }
             if (session.database == null) {
                 // Only statements of `[database]` come here (`toTheDatabase`).
-                session.database = CobolDatabase.open(description.database);
+                session.database = CobolDatabase.open(description);
             }
             List<Host> hosts = s.action.is("Open") && program.cursor != null && program.cursor.query.prepared == null && s.uses.isEmpty() ? program.cursor.query.uses : s.uses;
             Integer tableN = tableRows != null ? tableRows : repeatedRows != null ? repeatedRows : blockRows;
@@ -4860,7 +6797,7 @@ final class CobolSql {
                 for (int i = 0; i < kindsGiven.size(); i++) {
                     List<CobolDatabase.Bind> column = new ArrayList<>();
                     for (int j = 0; j < n; j++) {
-                        column.add(new CobolDatabase.Bind(values.get(i * n + j).second, kindsGiven.get(i)));
+                        column.add(sent(new CobolDatabase.Bind(values.get(i * n + j).second, kindsGiven.get(i))));
                     }
                     columns.add(column);
                 }
@@ -4884,9 +6821,17 @@ final class CobolSql {
                         at += k;
                         continue;
                     }
-                    // EXEC SQL VAR DATE and BOOLEAN are sent as such: the text of `hostValue` (`to_database.rs`).
+                    // EXEC SQL VAR DATE and BOOLEAN are sent as such: the text of `hostValue` (`to_database.rs`). A PIC N item, which
+                    // has no VAR (4-34), is a national text, NULL too.
+                    boolean national = h.external == null && h.value.isItem() && m.kind(h.value.item).isNational();
                     String kind;
-                    if (h.external != null && h.external.kind == ExternalType.DATE) {
+                    // A PIC X item with PICX=CHARF, and EXEC SQL VAR CHARF, are a CHAR (`charSize`).
+                    int charSize = national ? 0 : charSize(h);
+                    if (national) {
+                        kind = "National";
+                    } else if (charSize > 0) {
+                        kind = "Char";
+                    } else if (h.external != null && h.external.kind == ExternalType.DATE) {
                         kind = "Date";
                     } else if (h.external != null && h.external.kind == ExternalType.BOOLEAN) {
                         kind = "Boolean";
@@ -4907,8 +6852,10 @@ final class CobolSql {
                                 hex.append(String.format(Locale.ROOT, "%02X", b & 0xFF));
                             }
                             value = hex.toString();
+                            column.add(new CobolDatabase.Bind(value, kind));
+                            continue;
                         }
-                        column.add(new CobolDatabase.Bind(value, kind));
+                        column.add(sent(new CobolDatabase.Bind(value, kind)));
                     }
                     columns.add(column);
                     at += k;
@@ -4922,6 +6869,14 @@ final class CobolSql {
             List<String> kinds = new ArrayList<>();
             for (Host h : hosts) {
                 kinds.add(isNumber(h) ? "Number" : varchar2 || h.external != null && h.external.kind == ExternalType.VARCHAR2 ? "Varchar2" : "Char");
+            }
+            // A host table of PIC N, whose elements are national texts (26, 14.8.5): a PL/SQL table of them is not bound yet (`to_database.rs`).
+            if (blockRows != null) {
+                for (int i = 0; i < hosts.size() && i < columns.size(); i++) {
+                    if (hosts.get(i).occurs != null && columns.get(i).stream().anyMatch(b -> b.kind.equals("National"))) {
+                        throw refuseWithDatabase("a host table of PIC N in a block of PL/SQL, whose elements go as national texts (Pro*COBOL Developer's Guide 26, 14.8.5), as a PL/SQL table of them is not bound yet", text);
+                    }
+                }
             }
             List<List<CobolDatabase.Bind>> rowsOfBinds = new ArrayList<>();
             Integer manyRows = tableRows != null ? tableRows : repeatedRows;
@@ -4974,6 +6929,12 @@ final class CobolSql {
             for (Host h : s.into) {
                 intoNumbers.add(isNumber(h));
             }
+            // `into_nationals`: the PIC N host variables of INTO, which get the texts of the database in the national character set
+            // (Pro*COBOL Developer's Guide 26, 14.8.5; Programmer's Guide 12.2, 4-34).
+            List<Boolean> intoNationals = new ArrayList<>();
+            for (Host h : s.into) {
+                intoNationals.add(isNational(h));
+            }
             // `Returning`: a locator of a LOB gets the LOB of the row for its handle (G 10.2, 13-5, 13-8).
             List<CobolDatabase.Returning> intoReturns = new ArrayList<>();
             for (int k = 0; k < intoNumbers.size(); k++) {
@@ -4981,7 +6942,7 @@ final class CobolSql {
                 if (isLobHost(h)) {
                     intoReturns.add(new CobolDatabase.Returning(h.handle, handleOf(h)));
                 } else {
-                    intoReturns.add(new CobolDatabase.Returning(intoNumbers.get(k) ? "Number" : "Text"));
+                    intoReturns.add(new CobolDatabase.Returning(intoNumbers.get(k) ? "Number" : intoNationals.get(k) ? "National" : "Text"));
                 }
             }
             // FOR n FETCH into a descriptor or an SQLDA gets n rows (10-7, 11-33).
@@ -4990,6 +6951,40 @@ final class CobolSql {
             boolean intoAnsi = s.intoAnsi != null;
             CobolDatabase.Database db = session.database;
             db.at(connection);
+            // Bytes which would not reach a database of the character set of the client as they are (GUID-372A5104), now that it is
+            // known which database that is.
+            // The texts which go as the bytes of their host variables: those of each bind variable, which JDBC binds one at a time,
+            // except in a block of PL/SQL, whose host tables go as characters; and only where they go so (`Database.sendsBytes`): where
+            // the driver keeps them (`exact`), and at a database in JA16SJIS, whose bytes it converts through their characters
+            // (CobolDatabase.DRIVER_KEEPS), as RAWs in UTL_RAW.CAST_TO_VARCHAR2, of up to 2000 bytes (T0350), but not in CALL, whose
+            // parameters may give values back, which a RAW in a function does not take: there `asTheyAre` refuses them.
+            java.util.Set<String> asBytes = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+            boolean calls = callText != null || dynamicBlock && other != null && CobolDatabase.isPlsql(other);
+            if (!block && (exact() || sendsSomeBytes() && !calls)) {
+                for (List<CobolDatabase.Bind> c : columns) {
+                    for (CobolDatabase.Bind b : c) {
+                        if (b.sent != null && db.sendsBytes(b)) {
+                            asBytes.add(b.value);
+                        }
+                    }
+                }
+            }
+            if (block && blockRows != null && sendsSomeBytes() && !exact() && kindsGiven == null) {
+                // At a database in JA16SJIS a host table of VARCHAR2 goes into a block as the bytes of its elements, in hexadecimal
+                // characters (CobolDatabase.wrapped, "TextTable", T0358).
+                for (int i = 0; i < hosts.size() && i < columns.size(); i++) {
+                    if (hosts.get(i).occurs != null && kinds.get(i).equals("Varchar2")) {
+                        for (CobolDatabase.Bind b : columns.get(i)) {
+                            if (b.sent != null) {
+                                asBytes.add(b.value);
+                            }
+                        }
+                    }
+                }
+            }
+            asTheyAre(asBytes);
+            codesKept(s, textCodes);
+            db.codes(textCodes);
             try {
                 switch (s.action.kind) {
                     case "Execute" -> {
@@ -5000,16 +6995,16 @@ final class CobolSql {
                             String user;
                             String password;
                             if (w.contains("IDENTIFIED")) {
-                                user = bindText(binds, 0);
-                                password = bindText(binds, 1);
+                                user = connectText(binds, 0);
+                                password = connectText(binds, 1);
                             } else {
                                 // USERNAME/PASSWORD in one host variable (Pro*COBOL Programmer's Guide 10.2, 3-2).
-                                String both2 = bindText(binds, 0);
+                                String both2 = connectText(binds, 0);
                                 int slash = both2.indexOf('/');
                                 user = slash < 0 ? both2 : both2.substring(0, slash);
                                 password = slash < 0 ? "" : both2.substring(slash + 1);
                             }
-                            String using = w.contains("USING") ? bindText(binds, Math.max(binds.size() - 1, 0)) : null;
+                            String using = w.contains("USING") ? connectText(binds, Math.max(binds.size() - 1, 0)) : null;
                             db.connect(user, password, using);
                             return done(null);
                         }
@@ -5056,18 +7051,22 @@ final class CobolSql {
                                 if (r.rows().size() == 1) {
                                     List<CobolDescription.Cell> row = new ArrayList<>();
                                     List<String> one = r.rows().get(0);
+                                    List<byte[]> oneChars = r.chars().get(0);
                                     for (int k = 0; k < one.size(); k++) {
                                         CobolDatabase.Returning kind = intoReturns.get(k);
                                         row.add(one.get(k) == null ? CobolDescription.Cell.NULL
                                                 : CobolDescription.Cell.value(kind.isNumber() ? valueOf(one.get(k), true)
-                                                        : kind.isText() ? valueOf(one.get(k), false) : CobolDescription.Value.text("")));
+                                                        : kind.isNational() ? CobolDescription.Value.text(one.get(k))
+                                                        : kind.isText() ? (oneChars.get(k) != null ? CobolDescription.Value.chars(oneChars.get(k)) : valueOf(one.get(k), false))
+                                                        : CobolDescription.Value.text("")));
                                     }
                                     List<List<CobolDescription.Cell>> rows = new ArrayList<>();
                                     rows.add(row);
                                     return ofDatabase(rows, new ArrayList<>(), ending);
                                 }
                                 if (r.rows().isEmpty()) {
-                                    throw refuseWithDatabase("RETURNING which returned no row, of which the Guide does not tell what happens (5-7, 8-7)", text);
+                                    // No row without NOT FOUND: only MERGE does that (USQ013 retired), whose RETURNING the grammar does not take.
+                                    throw wrong("RETURNING returned no row and the statement did not end with NOT FOUND, which only MERGE does, whose RETURNING Cobaltite does not take: a defect of Cobaltite: " + text);
                                 }
                                 throw wrong(RETURNING_ROWS + ": " + text);
                             }
@@ -5083,7 +7082,7 @@ final class CobolSql {
                             List<List<CobolDescription.Cell>> rows = null;
                             CobolDatabase.Failed failed = null;
                             try {
-                                db.open(SELECTED, b.first, chosen(binds, b.second), false, locators);
+                                db.open(SELECTED, b.first, chosen(binds, b.second), false, locators, intoNationals);
                                 rows = db.fetch(SELECTED, most + 1, lobInto);
                             } catch (CobolDatabase.Failed f) {
                                 failed = f;
@@ -5185,12 +7184,13 @@ final class CobolSql {
                                 } else if (variables.containsKey(hosts.get(p).name)) {
                                     given.add(CobolDatabase.Bound.cursor(variables.get(hosts.get(p).name)));
                                 } else if (hosts.get(p).occurs != null) {
-                                    given.add(CobolDatabase.Bound.table(kinds.get(p), elementsOf(columns.get(p))));
+                                    given.add(CobolDatabase.Bound.table(kinds.get(p), columns.get(p)));
                                 } else {
                                     given.add(CobolDatabase.Bound.one(binds.get(p).copy()));
                                 }
                             }
                             db.executeBlock(t, given);
+                            tableTexts(places, given, hosts);
                             List<CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value>> sets = tableSets(places, given, hosts);
                             List<List<CobolDescription.Cell>> row = null;
                             int at = places.indexOf(null);
@@ -5257,7 +7257,7 @@ final class CobolSql {
                                 }
                                 for (int k = 0; k < b.second.size(); k++) {
                                     CobolDatabase.Bind after = given.get(k);
-                                    back.add(new CobolDescription.Pair<>(itemNameAt(hosts.get(b.second.get(k)).name, r + 1), after.value == null ? null : valueOf(after.value, after.isNumber())));
+                                    back.add(new CobolDescription.Pair<>(itemNameAt(hosts.get(b.second.get(k)).name, r + 1), after.value == null ? null : valueOf(after)));
                                 }
                             }
                             return ofDatabase(null, back, ending);
@@ -5267,9 +7267,10 @@ final class CobolSql {
                             List<Integer> places = new ArrayList<>(b.second);
                             List<CobolDatabase.Bound> given = new ArrayList<>();
                             for (int i : b.second) {
-                                given.add(hosts.get(i).occurs != null ? CobolDatabase.Bound.table(kinds.get(i), elementsOf(columns.get(i))) : CobolDatabase.Bound.one(binds.get(i).copy()));
+                                given.add(hosts.get(i).occurs != null ? CobolDatabase.Bound.table(kinds.get(i), columns.get(i)) : CobolDatabase.Bound.one(binds.get(i).copy()));
                             }
                             db.executeBlock(t, given);
+                            tableTexts(places, given, hosts);
                             return ofDatabase(null, tableSets(places, given, hosts), new CobolDescription.Ending());
                         }
                         List<CobolDatabase.Bind> given = chosen(binds, b.second);
@@ -5295,7 +7296,7 @@ final class CobolSql {
                             // As `let _ = db.close(&cursor)`.
                         }
                         session.currentRows.remove(key);
-                        db.open(cursor, t, chosen(binds, b.second), c.scrolls, c.locators);
+                        db.open(cursor, t, chosen(binds, b.second), c.scrolls, c.locators, c.nationals);
                         return ofDatabase(new ArrayList<>(), new ArrayList<>(), new CobolDescription.Ending());
                     }
                     case "Fetch" -> {
@@ -5310,6 +7311,22 @@ final class CobolSql {
                         }
                         if (lost && to != null && List.of("Next", "Prior", "Current", "Relative").contains(to.to())) {
                             throw wrong(beyondRows(key.name()) + ": " + text);
+                        }
+                        // OPEN got each column which a FETCH puts into PIC N in the national character set (`Cursor::nationals`): a host
+                        // variable which takes the bytes of NLS_LANG is refused for it, before anything is fetched (`to_database.rs`).
+                        if (declared != null) {
+                            // So does a FETCH into a descriptor or an SQLDA, as `to_database.rs`.
+                            if ((s.intoAnsi != null || s.intoOracle != null) && declared.nationals.contains(Boolean.TRUE)) {
+                                throw refuseWithDatabase("FETCH into a descriptor or an SQLDA from a cursor which another FETCH puts into a PIC N host variable, so that OPEN gets those columns in the national character set (CHARSET_PICN=NCHAR_CHARSET, Pro*COBOL Developer's Guide 26, 14.8.5)", text);
+                            }
+                            for (int i = 0; i < s.into.size(); i++) {
+                                Host h = s.into.get(i);
+                                if (i < declared.nationals.size() && declared.nationals.get(i) && !intoNationals.get(i) && takesBytes(h)) {
+                                    throw refuseWithDatabase(h.name + ", which takes the bytes of the character set of NLS_LANG, gets the column " + (i + 1)
+                                            + " of a cursor which another FETCH puts into a PIC N host variable, so that OPEN gets it in the national character set"
+                                            + " (CHARSET_PICN=NCHAR_CHARSET, Pro*COBOL Developer's Guide 26, 14.8.5)", text);
+                                }
+                            }
                         }
                         Long position = null;
                         List<List<CobolDescription.Cell>> rows;
@@ -5334,6 +7351,9 @@ final class CobolSql {
                             CobolDescription.Cell last = rows.isEmpty() || rows.get(0).isEmpty() ? null : rows.get(0).remove(rows.get(0).size() - 1);
                             if (last != null && last.is == CobolDescription.Cell.Is.VALUE && last.value.isText()) {
                                 session.currentRows.put(key, last.value.text);
+                            } else if (last != null && last.is == CobolDescription.Cell.Is.VALUE && last.value.isChars() && last.value.ascii() != null) {
+                                // The ROWID as CHAR data, which is ASCII (SQL Language Reference 23, "ROWID Pseudocolumn").
+                                session.currentRows.put(key, last.value.ascii());
                             } else {
                                 session.currentRows.remove(key);
                             }
@@ -5356,6 +7376,9 @@ final class CobolSql {
                         List<CobolDatabase.Described> described = db.describe(t);
                         List<CobolDescription.Column> cols = new ArrayList<>();
                         for (CobolDatabase.Described d : described) {
+                            // The name, which DESCRIBE puts into the SQLDA or the descriptor, comes from the JDBC driver as characters,
+                            // while Pro*COBOL gets the bytes which the database has (GUID-372A5104): refused where they are not known.
+                            charactersOfTheDatabase(d.name(), "the name of the column " + (cols.size() + 1));
                             long length = switch (d.code()) {
                                 case 1, 2, 23, 96 -> d.size();
                                 // A DATE is "fixed at 7 bytes" (Pro*COBOL Programmer's Guide 10.2, Table 4-1 on 4-2).
@@ -5389,6 +7412,13 @@ final class CobolSql {
                     }
                     // FETCH of a cursor variable gets its rows "as you would from a static cursor" (G 6-25).
                     case "FetchVariable" -> {
+                        // The first FETCH defines the columns into PIC N (`definesNationals`).
+                        if (definesNationals != null) {
+                            if (definesNationals.contains(Boolean.TRUE)) {
+                                db.nationals(variable, definesNationals);
+                            }
+                            session.variables.get(definesHandle).nationals = definesNationals;
+                        }
                         List<List<CobolDescription.Cell>> rows = db.fetch(variable, rowsWanted, new ArrayList<>());
                         int code = fetchesTables && rows.size() < rowsWanted ? nothingFound : 0;
                         return ofDatabase(rows, new ArrayList<>(), ending(code, null, null, null));
@@ -5468,8 +7498,12 @@ final class CobolSql {
             return a;
         }
 
-        private static String bindText(List<CobolDatabase.Bind> binds, int i) {
-            return i < binds.size() && binds.get(i).value != null ? binds.get(i).value : "";
+        /**
+         * The user, the password or the database of CONNECT: the characters of the host variable without the trailing blanks, which a
+         * PIC X has with PICX=CHARF, the default (3-2; `value` of CONNECT in `to_database.rs`).
+         */
+        private static String connectText(List<CobolDatabase.Bind> binds, int i) {
+            return i < binds.size() && binds.get(i).value != null ? trimSpaces(binds.get(i).value) : "";
         }
 
         private static List<CobolDatabase.Bind> chosen(List<CobolDatabase.Bind> binds, List<Integer> at) {
@@ -5488,16 +7522,8 @@ final class CobolSql {
             return out;
         }
 
-        private static List<String> elementsOf(List<CobolDatabase.Bind> column) {
-            List<String> out = new ArrayList<>();
-            for (CobolDatabase.Bind b : column) {
-                out.add(b.value);
-            }
-            return out;
-        }
-
         private static List<List<CobolDescription.Cell>> oneCell(CobolDatabase.Bind b) {
-            CobolDescription.Cell c = b.value == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(valueOf(b.value, b.isNumber()));
+            CobolDescription.Cell c = b.value == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(valueOf(b));
             List<List<CobolDescription.Cell>> rows = new ArrayList<>();
             rows.add(new ArrayList<>(List.of(c)));
             return rows;
@@ -5581,9 +7607,33 @@ final class CobolSql {
                     continue;
                 }
                 CobolDatabase.Bind after = given.get(k);
-                out.add(new CobolDescription.Pair<>(itemName(h.name), after.value == null ? null : valueOf(after.value, after.isNumber())));
+                out.add(new CobolDescription.Pair<>(itemName(h.name), after.value == null ? null : valueOf(after)));
             }
             return out;
+        }
+
+        /**
+         * Refuses, where the connection keeps the bytes of texts (`exact`), an element of a host table of characters which a block gave
+         * back and whose bytes are not known: the JDBC driver gives the elements of a PL/SQL table as characters (getPlsqlIndexTable),
+         * while Oracle gives the bytes which the database has (GUID-372A5104). Elsewhere `setHost` refuses them (`fetchedText`). Not
+         * a table whose bytes the block gave (`Bound.got`, at a database in JA16SJIS, T0358).
+         */
+        void tableTexts(List<Integer> places, List<CobolDatabase.Bound> given, List<Host> hosts) {
+            if (!exact()) {
+                return;
+            }
+            for (int k = 0; k < places.size(); k++) {
+                Integer p = places.get(k);
+                CobolDatabase.Bound b = given.get(k);
+                if (p == null || !b.is.equals("Table") || b.kind.equals("Number") || b.got != null) {
+                    continue;
+                }
+                for (int j = 0; j < b.elements.size(); j++) {
+                    if (b.elements.get(j) != null) {
+                        charactersOfTheDatabase(b.elements.get(j), itemNameAt(hosts.get(p).name, j + 1).text);
+                    }
+                }
+            }
         }
 
         /** `table_sets`: one item for a scalar, and for a host table an item for each element which its PL/SQL table has after the block. */
@@ -5599,16 +7649,23 @@ final class CobolSql {
                 switch (b.is) {
                     case "Cursor" -> {
                     }
-                    case "One" -> out.add(new CobolDescription.Pair<>(itemName(host), b.one.value == null ? null : valueOf(b.one.value, b.one.isNumber())));
+                    case "One" -> out.add(new CobolDescription.Pair<>(itemName(host), b.one.value == null ? null : valueOf(b.one)));
                     default -> {
                         for (int j = 0; j < b.elements.size(); j++) {
                             String e = b.elements.get(j);
-                            out.add(new CobolDescription.Pair<>(itemNameAt(host, j + 1), e == null ? null : valueOf(e, b.kind.equals("Number"))));
+                            // The bytes which the database has, where the block gave them (`Bound.got`), as `valueOf` of a `Bind`.
+                            CobolDescription.Value v = e == null ? null : b.got != null ? CobolDescription.Value.chars(b.got.get(j)) : valueOf(e, b.kind.equals("Number"));
+                            out.add(new CobolDescription.Pair<>(itemNameAt(host, j + 1), v));
                         }
                     }
                 }
             }
             return out;
+        }
+
+        /** What a block gave back in a bind variable: the bytes of a text where the connection keeps them (`Bind.got`), else `valueOf`. */
+        private static CobolDescription.Value valueOf(CobolDatabase.Bind b) {
+            return b.got != null ? CobolDescription.Value.chars(b.got) : valueOf(b.value, b.isNumber());
         }
 
         /** `value_of` of to_database.rs */
@@ -5659,7 +7716,9 @@ final class CobolSql {
         private static String sentKind(int code, String what) {
             return switch (code) {
                 case 2, 3, 4, 6, 7, 91 -> "Number";
-                case 1, 5, 8, 9, 94, 96, 97, 11 -> "Text";
+                case 1, 5, 8, 9, 94, 97, 11 -> "Text";
+                // CHARF (96) with its trailing blanks, as a CHAR, as a PIC X with PICX=CHARF goes (4-23, T0352).
+                case 96 -> "Char";
                 case 12 -> "Date";
                 case 15, 23, 24, 95 -> "Raw";
                 default -> throw wrong("not supported with a database yet: " + what + ", of the external datatype " + code + ", which is sent as its bytes");
@@ -5667,12 +7726,58 @@ final class CobolSql {
         }
 
         /** `Executing::is_number` of to_database.rs */
+        /**
+         * `Executing::national_received`: refuses CHAR data which comes in the set of NLS_LANG (`Value.nlsData`, or bytes) for the PIC N
+         * host variable `name`, where that set lacks characters of the database: a descriptor of ANSI dynamic SQL (14.8.5).
+         */
+        void nationalReceived(String name) {
+            String why = clientCharset(false) != null ? nationalLossless(name) : null;
+            if (why != null) {
+                throw wrong(why);
+            }
+        }
+
+        /** `Executing::is_national`: a PIC N host variable, without VAR (4-34), which is no handle. */
+        boolean isNational(Host h) {
+            return h.handle == null && h.external == null && h.value.isItem() && m.kind(h.value.item).isNational();
+        }
+
+        /**
+         * `Executing::national_lossless`: null where the character set of NLS_LANG has every character of the database (a set of Unicode,
+         * or that of the database), else why a PIC N host variable `name` cannot get CHAR data in it.
+         */
+        String nationalLossless(String name) {
+            CobolDescription.Pair<String, Charset> client = clientCharset(false);
+            boolean lossless = client != null && (client.second == Charset.AL32UTF8 || client.second == Charset.UTF8 || sameCharset(client.first));
+            if (lossless) {
+                return null;
+            }
+            String set = client == null ? "US7ASCII" : client.first;
+            String database = session.database == null || session.database.charset() == null ? "not known" : session.database.charset();
+            return "not supported with a database yet: CHAR data for " + name + ", a PIC N host variable, which Pro*COBOL gets in the national"
+                    + " character set (CHARSET_PICN=NCHAR_CHARSET, Pro*COBOL Developer's Guide 26, 14.8.5), but which comes here from a cursor"
+                    + " variable or into a descriptor in " + set + ", the character set of NLS_LANG, to which Oracle converts it from " + database
+                    + ", the character set of the database, with another character for one which " + set + " lacks; TO_NCHAR makes it national";
+        }
+
         boolean isNumber(Host h) {
             if (h.handle != null || !h.value.isItem()) {
                 return false;
             }
             CobolDescription.Kind k = m.kind(h.value.item);
             return k.is == CobolDescription.Kind.Is.NUMBER || k.is == CobolDescription.Kind.Is.FLOATING;
+        }
+
+        /**
+         * `Executing::char_kind`: the size of the CHAR which Pro*COBOL sends a host variable as ("Char"), or 0: a PIC X item with
+         * PICX=CHARF, the default, and one of EXEC SQL VAR ... IS CHARF or CHAR (CHARF then) (4-23, 14-25, 4-34 to 4-37), the elements of a host table too.
+         */
+        int charSize(Host h) {
+            if (h.handle != null || !h.value.isItem() || !m.kind(h.value.item).isText()) {
+                return 0;
+            }
+            boolean charf = h.external == null ? keepsBlanks : h.external.kind == ExternalType.CHAR || h.external.kind == ExternalType.CHAR_F;
+            return charf ? Math.max(m.size(h.value.item), 1) : 0;
         }
 
         /** `Executing::answer`: the next answer for a statement. */
@@ -5700,7 +7805,7 @@ final class CobolSql {
                 setHost(plain, whole(b ? 1 : 0));
             } else if (kind.isText()) {
                 String word = b ? "TRUE" : "FALSE";
-                int size = m.bytes(place).length;
+                int size = m.size(place);
                 if (size < word.length()) {
                     throw wrong(h.name + " has " + size + " bytes, too few for " + word + ": a CAST of BOOLEAN to CHAR(n) or VARCHAR(n) is an error then (SQL Language "
                             + "Reference 23, Boolean Data Type), whose number the manuals do not give; the description of the input can give it as "
@@ -5764,7 +7869,10 @@ final class CobolSql {
             return hostValue(h);
         }
 
-        /** `Executing::host_value`: what is in a host variable, as a text; null for NULL. */
+        /**
+         * `Executing::host_value`: what is in a host variable, as a text; null for NULL. The elements of a host table go as a host
+         * variable of their kind does: a PIC X with its trailing blanks with PICX=CHARF (14-25; T0352).
+         */
         String hostValue(Host h) {
             String[] handle = handleValue(h);
             if (handle != null) {
@@ -5790,7 +7898,7 @@ final class CobolSql {
                                 return CobolDescription.written(m.hexadecimal(p));
                             }
                             if (k.is == CobolDescription.Kind.Is.FLOATING) {
-                                throw notYet("the value of " + m.name(p) + ", a host variable of COMP-1 or COMP-2");
+                                return binaryFloating(p);
                             }
                         }
                     }
@@ -5822,8 +7930,8 @@ final class CobolSql {
                     return internal;
                 }
                 return switch (e.kind) {
-                    case CHAR, CHAR_F, LONG -> chars(data, name);
-                    case VARCHAR2, VARCHAR, LONG_VARCHAR -> trimSpaces(chars(data, name));
+                    case CHAR, CHAR_F, LONG -> sentChars(data, name);
+                    case VARCHAR2, VARCHAR, LONG_VARCHAR -> sentChars(withoutBlanks(data), name);
                     case STRING, CHAR_Z -> {
                         int end = data.length;
                         for (int i = 0; i < data.length; i++) {
@@ -5832,17 +7940,34 @@ final class CobolSql {
                                 break;
                             }
                         }
-                        String text = chars(Arrays.copyOfRange(data, 0, end), name);
-                        yield e.kind == ExternalType.STRING ? trimSpaces(text) : text;
+                        byte[] cut = Arrays.copyOfRange(data, 0, end);
+                        yield sentChars(e.kind == ExternalType.STRING ? withoutBlanks(cut) : cut, name);
                     }
-                    case RAW, LONG_RAW, VARRAW, LONG_VARRAW -> lossy(data);
-                    // The text of the ROWID, which a statement puts there filled with spaces (`host_value`).
-                    case ROWID -> trimSpaces(lossy(data));
-                    default -> trimSpaces(chars(data, name));
+                    // `host_value`: the bytes, which the answers of the description compare as bytes (`rawText`); with a
+                    // database it gets their hexadecimal digits.
+                    case RAW, LONG_RAW, VARRAW, LONG_VARRAW -> {
+                        String text = strictUtf8(data);
+                        if (text != null) {
+                            yield text;
+                        }
+                        if (description.database != null && description.database.connect() != null) {
+                            yield hex(data);
+                        }
+                        yield rawText(data);
+                    }
+                    // The text of the ROWID, which a statement puts there filled with spaces, in ASCII (`host_value`).
+                    case ROWID -> {
+                        if (!isAscii(data)) {
+                            throw wrong("not supported: " + name + " of ROWID has the bytes X'" + hex(data)
+                                    + "', which no ROWID has: it is the text which a statement put into it, in ASCII");
+                        }
+                        yield trimSpaces(new String(data, StandardCharsets.US_ASCII));
+                    }
+                    default -> sentChars(withoutBlanks(data), name);
                 };
             }
             if (!h.value.isItem()) {
-                return hostText(h.value);
+                return hostText(h.value, true);
             }
             Place p = h.value.item;
             CobolDescription.Kind k = m.kind(p);
@@ -5853,7 +7978,7 @@ final class CobolSql {
                 return CobolDescription.written(m.hexadecimal(p));
             }
             if (k.is == CobolDescription.Kind.Is.FLOATING) {
-                throw notYet("the value of " + m.name(p) + ", a host variable of COMP-1 or COMP-2");
+                return binaryFloating(p);
             }
             if (k.isText() && (cutsAtNull || detectsDates != null)) {
                 byte[] bytes = m.bytes(p);
@@ -5866,7 +7991,7 @@ final class CobolSql {
                         }
                     }
                 }
-                String text = trimSpaces(chars(Arrays.copyOfRange(bytes, 0, end), m.name(p)));
+                String text = sentChars(withoutBlanks(Arrays.copyOfRange(bytes, 0, end)), m.name(p));
                 if (detectsDates != null) {
                     String d = detected(text, detectsDates);
                     if (d != null) {
@@ -5875,34 +8000,55 @@ final class CobolSql {
                 }
                 return text;
             }
-            return hostText(h.value);
+            return hostText(h.value, true);
+        }
+
+        /**
+         * What `host_value` sends of a host variable of COMP-1 or COMP-2 in binary floating point: what DISPLAY shows
+         * of it (`display_as(Style::Readable, ..)`, which is `Floating::display`), such as {@code -0.75} or
+         * {@code 1.5E-16}.
+         */
+        String binaryFloating(Place p) {
+            byte[] bytes = m.bytes(p);
+            StringBuilder text = new StringBuilder();
+            for (byte b : bytes) {
+                text.append((char) (b & 0xFF));
+            }
+            boolean isShort = m.kind(p).floating.equals("Short");
+            double value = isShort ? Cobol.fromComp1(text.toString()) : Cobol.fromComp2(text.toString());
+            if (!Double.isFinite(value)) {
+                // `Fault::NotNumeric` of `Floating::get`.
+                throw wrong("this is not a valid number");
+            }
+            return (isShort ? Cobol.show((float) value) : Cobol.show(value)).trim();
         }
 
         /** `Executing::external_data`: the bytes which a host variable sends, and how many there are with the length field. */
         CobolDescription.Pair<byte[], Integer> externalData(Host h, External e) {
             if (!h.value.isItem()) {
-                byte[] bytes = m.bytes(h.value.text);
+                int size = m.size(h.value.text);
                 BigInteger n = CobolDescription.toInteger(number(h.value.length));
-                if (n == null || n.signum() < 0 || n.compareTo(BigInteger.valueOf(bytes.length)) > 0) {
-                    throw wrong("the length of " + m.name(h.value.text) + " is not from 0 to " + bytes.length);
+                if (n == null || n.signum() < 0 || n.compareTo(BigInteger.valueOf(size)) > 0) {
+                    throw wrong("the length of " + m.name(h.value.text) + " is not from 0 to " + size);
                 }
-                return new CobolDescription.Pair<>(Arrays.copyOfRange(bytes, 0, n.intValue()), bytes.length);
+                // Only the bytes which are sent are read, and checked.
+                return new CobolDescription.Pair<>(m.bytesPart(h.value.text, 0, n.intValue()), size);
             }
             Place p = h.value.item;
-            byte[] all = m.bytes(p);
+            int size = m.size(p);
             Integer k = e.kind.varying();
             if (k == null) {
-                return new CobolDescription.Pair<>(all, all.length);
+                return new CobolDescription.Pair<>(m.bytes(p), size);
             }
-            if (all.length < k) {
-                throw wrong(m.name(p) + " has " + all.length + " bytes, but " + e.kind.written + " needs a " + k + "-byte length field");
+            if (size < k) {
+                throw wrong(m.name(p) + " has " + size + " bytes, but " + e.kind.written + " needs a " + k + "-byte length field");
             }
-            long n = signedPrefix(all, 0, k);
-            int cap = all.length - k;
+            long n = signedPrefix(m.bytesPart(p, 0, k), 0, k, e.littlePrefix);
+            int cap = size - k;
             if (n < 0 || n > cap) {
                 throw wrong("the length field of " + m.name(p) + " is " + n + ", which is not from 0 to " + cap);
             }
-            return new CobolDescription.Pair<>(Arrays.copyOfRange(all, k, k + (int) n), cap);
+            return new CobolDescription.Pair<>(m.bytesPart(p, k, (int) n), cap);
         }
 
         /** `Executing::host_values`: `rows`, how many of the tables are used. */
@@ -5923,6 +8069,15 @@ final class CobolSql {
 
         /** `Executing::host_text`: the characters; spaces at the end of an item of fixed length do not count. */
         String hostText(HostValue value) {
+            return hostText(value, false);
+        }
+
+        /**
+         * `host_text`, or with `sent` `host_sent`: the characters of a bind variable which goes to the database as the bytes of its host
+         * variable (`sentChars`).
+         */
+        String hostText(HostValue value, boolean sent) {
+            // PIC N: a bind variable, a national text, as the precompiler refuses it where no bind takes it (`host_text`).
             if (value.isItem() && m.kind(value.item).isNational()) {
                 Place p = value.item;
                 byte[] text = CobolDescription.charactersOfNational(m.bytes(p));
@@ -5933,15 +8088,19 @@ final class CobolSql {
                 return trimSpaces(lossy(text));
             }
             if (value.isItem()) {
-                return trimSpaces(chars(m.bytes(value.item), m.name(value.item)));
+                // A bind of PICX=CHARF keeps the trailing blanks, VARCHAR2 strips them (PICX, 4-23, 14-25; `host_sent`).
+                byte[] bytes = sent && keepsBlanks ? m.bytes(value.item) : withoutBlanks(m.bytes(value.item));
+                return sent ? sentChars(bytes, m.name(value.item)) : chars(bytes, m.name(value.item));
             }
             BigDecimal n = number(value.length);
-            byte[] bytes = m.bytes(value.text);
+            int size = m.size(value.text);
             BigInteger k = CobolDescription.toInteger(n);
-            if (k == null || k.signum() < 0 || k.compareTo(BigInteger.valueOf(bytes.length)) > 0) {
-                throw wrong("the length of " + m.name(value.text) + " is not from 0 to " + bytes.length);
+            if (k == null || k.signum() < 0 || k.compareTo(BigInteger.valueOf(size)) > 0) {
+                throw wrong("the length of " + m.name(value.text) + " is not from 0 to " + size);
             }
-            return chars(Arrays.copyOfRange(bytes, 0, k.intValue()), m.name(value.text));
+            // Only the characters as far as its length goes are read, and checked.
+            byte[] part = m.bytesPart(value.text, 0, k.intValue());
+            return sent ? sentChars(part, m.name(value.text)) : chars(part, m.name(value.text));
         }
 
         /** `Executing::dynamic_text` */
@@ -5954,14 +8113,21 @@ final class CobolSql {
 
         /** `Executing::partial_text`: as host_text, with PART for each part which is not known. */
         String partialText(HostValue value) {
+            return partialText(value, null);
+        }
+
+        /** As `partialText`; with `codes` as the text of a statement (`statementChars`). */
+        String partialText(HostValue value, Codes codes) {
             byte[] bytes;
             List<int[]> unknown;
             Integer n = null;
             if (value.isItem()) {
+                m.checkUsed(value.item);
                 bytes = m.rawBytes(value.item);
                 unknown = m.unknownRanges(value.item);
             } else {
                 BigDecimal length = number(value.length);
+                m.checkUsed(value.text);
                 bytes = m.rawBytes(value.text);
                 unknown = m.unknownRanges(value.text);
                 BigInteger k = CobolDescription.toInteger(length);
@@ -5979,13 +8145,13 @@ final class CobolSql {
                     continue;
                 }
                 if (r[0] > at) {
-                    out.append(chars(Arrays.copyOfRange(used, at, r[0]), name));
+                    out.append(codes == null ? chars(Arrays.copyOfRange(used, at, r[0]), name) : statementChars(Arrays.copyOfRange(used, at, r[0]), name, codes));
                 }
                 out.append('\uFFFC');
                 at = Math.min(r[1], used.length);
             }
             if (at < used.length) {
-                out.append(chars(Arrays.copyOfRange(used, at, used.length), name));
+                out.append(codes == null ? chars(Arrays.copyOfRange(used, at, used.length), name) : statementChars(Arrays.copyOfRange(used, at, used.length), name, codes));
             }
             String text = out.toString();
             return n != null ? text : trimSpaces(text);
@@ -6041,7 +8207,7 @@ final class CobolSql {
                 setPlace(d.kind.occurrence(n), whole(c.kind));
                 setPlace(d.size.occurrence(n), whole(c.length));
                 HostValue name = d.name.occurrence(n);
-                int space = m.bytes(name.text).length;
+                int space = m.size(name.text);
                 String cut = prefixBytes(c.name, space);
                 setPlace(name.length, whole(utf8Length(cut)));
                 setPlace(name.text, CobolDescription.Value.text(cut));
@@ -6050,7 +8216,7 @@ final class CobolSql {
                         throw wrong("the SQLDA has no SQLDATA, where DESCRIBE puts the CCSID of " + c.name);
                     }
                     Place codes = d.codes.occurrence(n);
-                    int size = m.bytes(codes).length;
+                    int size = m.size(codes);
                     if (size != 4) {
                         throw wrong("SQLDATA has " + size + " bytes, but DESCRIBE puts 4 there");
                     }
@@ -6095,17 +8261,16 @@ final class CobolSql {
             if (most < 0) {
                 throw wrong(what + ": the length of its buffer is " + most);
             }
-            byte[] bytes0 = name.getBytes(StandardCharsets.UTF_8);
+            // In the character set of NLS_LANG, as the text of host variables (4-33).
+            byte[] bytes0 = hostBytes(name, what);
             if (bytes0.length > most) {
-                throw wrong("not supported: " + what + " is " + bytes0.length + " bytes, but its buffer has " + most + ": the manual does not tell what DESCRIBE puts there when the name is longer (Pro*COBOL Programmer's Guide 11-9)");
+                throw wrong(refusedAt("USQ030", "not supported: " + what + " is " + bytes0.length + " bytes, but its buffer has " + most + ": the manual does not tell what DESCRIBE puts there when the name is longer (Pro*COBOL Programmer's Guide 11-9)"));
             }
             if (addr == 0) {
                 throw wrong(what + ": the address of its buffer is 0, and CALL \"SQLADR\" has not set it (Pro*COBOL Programmer's Guide 11-10)");
             }
             Place p = m.atNumberAddress(addr, (int) most, textKind(), what);
-            byte[] bytes = m.rawBytes(p);
-            System.arraycopy(bytes0, 0, bytes, 0, bytes0.length);
-            m.write(p, bytes);
+            m.writePart(p, 0, bytes0);
             setPlace(length.occurrence(j), whole(bytes0.length));
         }
 
@@ -6151,7 +8316,7 @@ final class CobolSql {
         }
 
         /** `method4_type` of sql.rs: the external datatype of a buffer of Oracle dynamic SQL Method 4, with the kind of its `len` bytes (Table 11-2 on 11-12). */
-        static CobolDescription.Pair<External, CobolDescription.Kind> method4Type(int code, int len, String field, int[] format) {
+        static CobolDescription.Pair<External, CobolDescription.Kind> method4Type(int code, int len, String field, int[] format, boolean isLittle, boolean binaryFloats) {
             switch (code) {
                 case 7 -> {
                     if (format == null) {
@@ -6174,41 +8339,41 @@ final class CobolSql {
                     return new CobolDescription.Pair<>(e, k);
                 }
                 case 2 -> {
-                    return textExternal(ExternalType.NUMBER);
+                    return textExternal(ExternalType.NUMBER, isLittle);
                 }
                 case 6 -> {
-                    return textExternal(ExternalType.VARNUM);
+                    return textExternal(ExternalType.VARNUM, isLittle);
                 }
                 case 9 -> {
-                    return textExternal(ExternalType.VARCHAR);
+                    return textExternal(ExternalType.VARCHAR, isLittle);
                 }
                 case 11 -> {
-                    return textExternal(ExternalType.ROWID);
+                    return textExternal(ExternalType.ROWID, isLittle);
                 }
                 case 12 -> {
-                    return textExternal(ExternalType.DATE);
+                    return textExternal(ExternalType.DATE, isLittle);
                 }
                 case 15 -> {
-                    return textExternal(ExternalType.VARRAW);
+                    return textExternal(ExternalType.VARRAW, isLittle);
                 }
                 case 23 -> {
-                    return textExternal(ExternalType.RAW);
+                    return textExternal(ExternalType.RAW, isLittle);
                 }
                 case 24 -> {
-                    return textExternal(ExternalType.LONG_RAW);
+                    return textExternal(ExternalType.LONG_RAW, isLittle);
                 }
                 case 94 -> {
-                    return textExternal(ExternalType.LONG_VARCHAR);
+                    return textExternal(ExternalType.LONG_VARCHAR, isLittle);
                 }
                 case 95 -> {
-                    return textExternal(ExternalType.LONG_VARRAW);
+                    return textExternal(ExternalType.LONG_VARRAW, isLittle);
                 }
                 case 4 -> {
                     String floating;
                     if (len == 4) {
-                        floating = "Short";
+                        floating = binaryFloats ? "Short" : "HexadecimalShort";
                     } else if (len == 8) {
-                        floating = "Long";
+                        floating = binaryFloats ? "Long" : "HexadecimalLong";
                     } else {
                         throw wrong("not supported: " + field + " is " + len + " for the external datatype 4 (FLOAT), which is COMP-1 or COMP-2: 4 or 8 bytes (Pro*COBOL Programmer's Guide 11-12)");
                     }
@@ -6223,9 +8388,10 @@ final class CobolSql {
             }
         }
 
-        private static CobolDescription.Pair<External, CobolDescription.Kind> textExternal(ExternalType kind) {
+        private static CobolDescription.Pair<External, CobolDescription.Kind> textExternal(ExternalType kind, boolean isLittle) {
             External e = new External();
             e.kind = kind;
+            e.littlePrefix = isLittle;
             return new CobolDescription.Pair<>(e, textKind());
         }
 
@@ -6404,8 +8570,8 @@ final class CobolSql {
                 throw wrong("not supported: " + shortly(text) + " has RETURNING ... INTO: Oracle dynamic SQL Method 4 does not support DML RETURNING (Pro*COBOL Programmer's Guide 11-1)");
             }
             if (names.size() != room) {
-                throw wrong("not supported: " + shortly(text) + " has " + names.size() + " bind variables, but SQLDNUM is " + room
-                        + ": the manual does not tell what happens then (Pro*COBOL Programmer's Guide 11-5, 11-6)");
+                throw wrong(refusedAt("USQ031", "not supported: " + shortly(text) + " has " + names.size() + " bind variables, but SQLDNUM is " + room
+                        + ": the manual does not tell what happens then (Pro*COBOL Programmer's Guide 11-5, 11-6)"));
             }
             long elements = rows == null ? 1 : rows;
             List<CobolDescription.Pair<String, String>> out = new ArrayList<>();
@@ -6424,7 +8590,7 @@ final class CobolSql {
                     long indAt = indAddr == 0 ? 0 : indAddr + (n - 1) * 4;
                     boolean isNull = false;
                     if (indAt != 0) {
-                        Place p = m.atNumberAddress(indAt, 4, wholeBinary(9), "the indicator of a bind variable");
+                        Place p = m.atNumberAddress(indAt, 4, machineBinary(9, d.isLittle), "the indicator of a bind variable");
                         isNull = sqldaValue(p).compareTo(BigInteger.valueOf(-1)) == 0;
                     }
                     String value;
@@ -6436,10 +8602,12 @@ final class CobolSql {
                             throw wrong(what + " has no address in BNDDV(" + j + "): CALL \"SQLADR\" has to set it (Pro*COBOL Programmer's Guide 11-6)");
                         }
                         value = switch (code) {
-                            // The external datatypes which are characters: VARCHAR2 (1), LONG (8) and CHARF (96) (Table 11-2 on 11-12).
+                            // The external datatypes which are characters: VARCHAR2 (1), LONG (8) and CHARF (96) (Table 11-2 on 11-12):
+                            // VARCHAR2 strips the trailing blanks, LONG and CHARF keep them (4-23), as with EXEC SQL VAR (`oracle_values`).
                             case 1, 8, 96 -> {
                                 Place p = m.atNumberAddress(at, (int) len, textKind(), what);
-                                yield hostText(new HostValue(p, null, null));
+                                byte[] data = m.bytes(p);
+                                yield sentChars(code == 1 ? withoutBlanks(data) : data, m.name(p));
                             }
                             case 3 -> {
                                 int size = (int) len;
@@ -6450,11 +8618,11 @@ final class CobolSql {
                                     case 8 -> digits = 18;
                                     default -> throw wrong("not supported: BNDDVLN(" + j + ") is " + len + " for the external datatype 3 (INTEGER), which has to be the size of PIC S9(n) COMP: 2, 4 or 8 bytes (Pro*COBOL Programmer's Guide 11-12)");
                                 }
-                                Place p = m.atNumberAddress(at, size, wholeBinary(digits), what);
+                                Place p = m.atNumberAddress(at, size, machineBinary(digits, d.isLittle), what);
                                 yield CobolDescription.written(number(p));
                             }
                             default -> {
-                                CobolDescription.Pair<External, CobolDescription.Kind> t = method4Type(code, (int) len, "BNDDVTYP(" + j + ")", method4Format(d, j, "BND", code));
+                                CobolDescription.Pair<External, CobolDescription.Kind> t = method4Type(code, (int) len, "BNDDVTYP(" + j + ")", method4Format(d, j, "BND", code), d.isLittle, d.binaryFloats);
                                 Place p = m.atNumberAddress(at, (int) len, t.second, what);
                                 Host h = new Host();
                                 h.name = name;
@@ -6505,20 +8673,28 @@ final class CobolSql {
                         // The external datatypes which are characters: VARCHAR2 (1), LONG (8) and CHARF (96). "Oracle, using the lengths stored
                         // in SELDVLN, left-justifies CHAR or VARCHAR2 data, and right-justifies NUMBER data" (11-28).
                         case 1, 8, 96 -> {
-                            String text;
+                            int size = (int) len;
+                            byte[] tail;
+                            int length;
                             boolean right;
-                            if (value.isText()) {
-                                text = value.text;
+                            if (value.isChars()) {
+                                // A text of the database as its bytes, cut before a character (4-19).
+                                tail = Arrays.copyOf(value.chars, fitting(value.chars, size));
+                                length = value.chars.length;
                                 right = false;
-                            } else if (value.isNumber()) {
-                                text = CobolDescription.written(value.number);
-                                right = true;
+                            } else if (value.isText() || value.isNumber()) {
+                                String text = value.isText() ? value.text : CobolDescription.written(value.number);
+                                right = value.isNumber();
+                                if (value.isText()) {
+                                    fetchedText(value, what);
+                                }
+                                // In the character set of the client.
+                                CobolDescription.Pair<String, Integer> cut = cutText(text, size, what);
+                                tail = hostBytes(cut.first, what);
+                                length = cut.second;
                             } else {
                                 throw wrong("not supported: bytes for " + what + ", which is of the external datatype " + code + " (Pro*COBOL Programmer's Guide 11-12)");
                             }
-                            int size = (int) len;
-                            CobolDescription.Pair<String, Integer> cut = cutText(text, size, what);
-                            byte[] tail = hostBytes(cut.first, what);
                             byte[] bytes = new byte[size];
                             Arrays.fill(bytes, (byte) ' ');
                             if (right) {
@@ -6526,8 +8702,8 @@ final class CobolSql {
                             } else {
                                 System.arraycopy(tail, 0, bytes, 0, tail.length);
                             }
-                            if (cut.second > size) {
-                                truncated = BigInteger.valueOf(cut.second);
+                            if (length > size) {
+                                truncated = BigInteger.valueOf(length);
                             }
                             Place p = m.atNumberAddress(at, size, textKind(), what);
                             m.write(p, bytes);
@@ -6541,11 +8717,11 @@ final class CobolSql {
                                 case 8 -> digits = 18;
                                 default -> throw wrong("not supported: SELDVLN(" + j + ") is " + len + " for the external datatype 3 (INTEGER), which has to be the size of PIC S9(n) COMP: 2, 4 or 8 bytes (Pro*COBOL Programmer's Guide 11-12)");
                             }
-                            Place p = m.atNumberAddress(at, size, wholeBinary(digits), what);
+                            Place p = m.atNumberAddress(at, size, machineBinary(digits, d.isLittle), what);
                             give(what, p, value);
                         }
                         default -> {
-                            CobolDescription.Pair<External, CobolDescription.Kind> t = method4Type(code, (int) len, "SELDVTYP(" + j + ")", method4Format(d, j, "SEL", code));
+                            CobolDescription.Pair<External, CobolDescription.Kind> t = method4Type(code, (int) len, "SELDVTYP(" + j + ")", method4Format(d, j, "SEL", code), d.isLittle, d.binaryFloats);
                             Place p = m.atNumberAddress(at, (int) len, t.second, what);
                             setExternalHost(what, p, t.first, value);
                         }
@@ -6553,7 +8729,7 @@ final class CobolSql {
                 }
                 if (indAt != 0) {
                     long v = cell.is == CobolDescription.Cell.Is.NULL ? -1 : truncated == null ? 0 : truncated.longValue();
-                    Place p = m.atNumberAddress(indAt, 4, wholeBinary(9), "the indicator of " + what);
+                    Place p = m.atNumberAddress(indAt, 4, machineBinary(9, d.isLittle), "the indicator of " + what);
                     setPlace(p, whole(v));
                 } else if (cell.is == CobolDescription.Cell.Is.NULL) {
                     return false;
@@ -6695,6 +8871,11 @@ final class CobolSql {
             return new CobolDescription.Kind(CobolDescription.Kind.Is.TEXT, null, null, false);
         }
 
+        /** `Repr::Native`: a buffer of INTEGER (3) or an indicator of the SQLDA of Method 4, in the order of the bytes of the machine (`OracleSqlda::is_little`). */
+        private static CobolDescription.Kind machineBinary(int digits, boolean isLittle) {
+            return new CobolDescription.Kind(CobolDescription.Kind.Is.NUMBER, new CobolDescription.NumberKind("Native", null, isLittle, digits, 0, true, "Ascii"), null, false);
+        }
+
         private static CobolDescription.Kind wholeBinary(int digits) {
             return new CobolDescription.Kind(CobolDescription.Kind.Is.NUMBER, new CobolDescription.NumberKind("WholeBinary", null, false, digits, 0, true, "Ascii"), null, false);
         }
@@ -6754,7 +8935,7 @@ final class CobolSql {
                         indicated = 0;
                     }
                     default -> {
-                        CobolDescription.Value v = asCharacters(s, h, cell.value);
+                        CobolDescription.Value v = asCharacters(s, h, asReceived(h, cell.value));
                         CobolDescription.Pair<CobolDescription.Value, Long> cut = fitted(s, h, v, occurrence != null, false);
                         if (cut != null) {
                             setHost(h, cut.first);
@@ -6784,10 +8965,12 @@ final class CobolSql {
 
         /** `Executing::fitted`: for Pro*COBOL, a text longer than its host variable: as much as fits, and how long it is. */
         CobolDescription.Pair<CobolDescription.Value, Long> fitted(Sql s, Host h, CobolDescription.Value value, boolean isTable, boolean fromBlock) {
-            if (!value.isText()) {
+            if (!value.isText() && !value.isChars()) {
                 return null;
             }
-            String t = value.text;
+            // A text of the database as its bytes (`Value.chars`) is cut by them, before a character; its characters are for the messages.
+            byte[] chars = value.isChars() ? value.chars : null;
+            String t = chars != null ? shown(chars) : value.text;
             if (h.external != null && (h.external.kind == ExternalType.DATE || h.external.kind == ExternalType.NUMBER || h.external.kind == ExternalType.VARNUM)) {
                 return null;
             }
@@ -6804,16 +8987,16 @@ final class CobolSql {
             boolean national = !isExternalText && kind.isNational();
             int size;
             if (national) {
-                size = m.bytes(place).length / 2;
+                size = m.size(place) / 2;
             } else if (h.value.isItem() && h.external != null && h.external.kind.varying() != null) {
-                size = Math.max(m.bytes(place).length - h.external.kind.varying(), 0);
+                size = Math.max(m.size(place) - h.external.kind.varying(), 0);
             } else if (h.value.isItem() && h.external != null && (h.external.kind == ExternalType.STRING || h.external.kind == ExternalType.CHAR_Z)) {
-                size = Math.max(m.bytes(place).length - 1, 0);
+                size = Math.max(m.size(place) - 1, 0);
             } else {
-                size = m.bytes(place).length;
+                size = m.size(place);
             }
             boolean asItIs = CobolDescription.isAscii(t) || h.external != null && h.external.kind.isRaw();
-            int length = national ? t.length() : asItIs ? utf8Length(t) : hostBytes(t, h.name).length;
+            int length = chars != null ? chars.length : national ? t.length() : asItIs ? utf8Length(t) : hostBytes(t, h.name).length;
             if (length <= size) {
                 return null;
             }
@@ -6833,6 +9016,9 @@ final class CobolSql {
             if (h.indicator == null && o.dbms.equals("Native") && o.mode.equals("Oracle")) {
                 throw wrong("not supported: the description of the input has " + debug(t) + " for " + h.name + ", which has " + size + " " + unit + " and no indicator: the "
                         + "Pro*COBOL Programmer's Guide says on page 4-20 that this is an error with MODE=ORACLE, on 5-5 that it is not: " + shortly(s.text));
+            }
+            if (chars != null) {
+                return new CobolDescription.Pair<>(CobolDescription.Value.chars(Arrays.copyOf(chars, fitting(chars, size))), (long) length);
             }
             String cut;
             if (national) {
@@ -6863,14 +9049,14 @@ final class CobolSql {
             String end = shortly(s.text);
             if (uses.count) {
                 String why = "SQLERRD, whose third element is undefined after a statement which failed, and for host tables the number of rows processed successfully, which the manual does not tell of the row with the NULL (Pro*COBOL Programmer's Guide 10.2, 8-9)";
-                throw wrong(start + " " + why + ": " + end);
+                throw wrong(refusedAt("USQ032", start + " " + why + ": " + end));
             }
             String message;
             try {
                 message = fetchedNull(s.oracle == null ? new OracleOptions().release : s.oracle.release);
             } catch (CobolDescription.Why why) {
                 if (uses.message) {
-                    throw wrong(start + " SQLERRM, whose text " + why.getMessage() + ": " + end);
+                    throw wrong(refusedAt("USQ017", start + " SQLERRM, whose text " + why.getMessage() + ": " + end));
                 }
                 message = null;
             }
@@ -6889,6 +9075,25 @@ final class CobolSql {
         /** `Executing::give`: puts a value into a place, with the name for messages. */
         void give(String name, Place p, CobolDescription.Value value) {
             CobolDescription.Kind kind = m.kind(p);
+            // A text of the database goes into a character item as its bytes, which have to fit (see `fitted`); into others as its
+            // characters.
+            if (value.isChars()) {
+                if (!kind.isNational() && kind.is != CobolDescription.Kind.Is.NUMBER && kind.is != CobolDescription.Kind.Is.FLOATING
+                        && kind.is != CobolDescription.Kind.Is.POINTER) {
+                    byte[] target = m.rawBytes(p);
+                    CobolDescription.giveTextBytes(name, kind, target, value.chars, shown(value.chars));
+                    m.write(p, target);
+                    return;
+                }
+                if (kind.isNational()) {
+                    nationalReceived(name);
+                }
+                give(name, p, CobolDescription.Value.text(charsGot(value.chars, name)));
+                return;
+            }
+            if (value.isText() && value.nlsData && kind.isNational()) {
+                nationalReceived(name);
+            }
             if (value.isText() && !CobolDescription.isAscii(value.text) && !kind.isNational() && kind.is != CobolDescription.Kind.Is.NUMBER
                     && kind.is != CobolDescription.Kind.Is.FLOATING && kind.is != CobolDescription.Kind.Is.POINTER) {
                 byte[] bytes = hostBytes(value.text, name);
@@ -6926,12 +9131,12 @@ final class CobolSql {
             }
             int room;
             if (h.value.isItem() && h.external == null && m.kind(h.value.item).isText()) {
-                room = m.bytes(h.value.item).length;
+                room = m.size(h.value.item);
             } else if (!h.value.isItem() && h.external == null) {
-                room = m.bytes(h.value.text).length;
+                room = m.size(h.value.text);
             } else if (h.value.isItem() && h.external != null && h.external.kind.isText() && h.external.kind != ExternalType.CHAR_Z && h.external.kind != ExternalType.STRING) {
                 Integer v = h.external.kind.varying();
-                room = Math.max(m.bytes(h.value.item).length - (v == null ? 0 : v), 0);
+                room = Math.max(m.size(h.value.item) - (v == null ? 0 : v), 0);
             } else {
                 return value;
             }
@@ -6948,8 +9153,15 @@ final class CobolSql {
         void setHost(Host h, CobolDescription.Value value) {
             if (value.isText()) {
                 Place place = h.value.place();
-                if (m.kind(place).isNational()) {
+                // A PIC N host variable holds the characters, which the database gives it in the national character set (14.8.5): no
+                // bytes of NLS_LANG have to be known for it, as `set_host`.
+                if (m.kind(place).isNational() && h.external == null) {
                     nationalCharset(CobolDescription.isAscii(value.text), h.name);
+                } else {
+                    fetchedText(value, h.name);
+                    if (m.kind(place).isNational()) {
+                        nationalCharset(CobolDescription.isAscii(value.text), h.name);
+                    }
                 }
             }
             if (h.value.isItem()) {
@@ -6961,30 +9173,38 @@ final class CobolSql {
                 boolean isText = m.kind(p).isText();
                 if (value.isBytes() && refusesBytes && isText && !h.binary) {
                     String why = "as without PICXBINARY its page (GUID-4C913416) does not tell what a PIC X host variable gets from a binary column";
-                    throw wrong("not supported: bytes of the description of the input for " + h.name + ", which is not SQL TYPE IS BINARY, " + why);
+                    throw wrong(refusedAt("USQ033", "not supported: bytes of the description of the input for " + h.name + ", which is not SQL TYPE IS BINARY, " + why));
                 }
                 give(h.name, p, value);
                 return;
             }
-            if (!value.isText()) {
+            if (!value.isText() && !value.isChars()) {
                 throw wrong("in the description of the input, " + h.name + " needs a text");
             }
             give(h.name, h.value.text, value);
-            int n = hostBytes(value.text, h.name).length;
+            int n = value.isChars() ? value.chars.length : hostBytes(value.text, h.name).length;
             setPlace(h.value.length, whole(n));
         }
 
         /** `Executing::set_external_host`: into a host variable which EXEC SQL VAR gave an external datatype. */
-        void setExternalHost(String name, Place p, External e, CobolDescription.Value value) {
+        void setExternalHost(String name, Place p, External e, CobolDescription.Value given) {
+            // A text of the database of a character type (`Value.chars`) is its bytes; for NUMBER, VARNUM and DATE, which have their own
+            // format, its characters.
+            CobolDescription.Value value = given;
+            if (given.isChars() && (e.kind == ExternalType.NUMBER || e.kind == ExternalType.VARNUM || e.kind == ExternalType.DATE)) {
+                value = CobolDescription.Value.text(charsGot(given.chars, name));
+            }
             byte[] textData = null;
-            if (value.isText() && !e.kind.isRaw()) {
+            if (value.isChars()) {
+                textData = value.chars;
+            } else if (value.isText() && !e.kind.isRaw()) {
                 textData = hostBytes(value.text, name);
             } else if (value.isText()) {
                 textData = value.text.getBytes(StandardCharsets.UTF_8);
             }
             final byte[] text = textData;
             java.util.function.Function<CobolDescription.Value, byte[]> dataOf = v -> {
-                if (v.isText()) {
+                if (v.isText() || v.isChars()) {
                     return text == null ? new byte[0] : text;
                 }
                 if (v.isBytes()) {
@@ -6994,7 +9214,7 @@ final class CobolSql {
             };
             Integer prefix = e.kind.varying();
             if (prefix != null) {
-                int size = m.bytes(p).length;
+                int size = m.size(p);
                 if (size < prefix) {
                     throw wrong(name + " has " + size + " bytes, but " + e.kind.written + " needs at least " + (prefix + 1) + " with its length field");
                 }
@@ -7004,15 +9224,15 @@ final class CobolSql {
                     throw wrong(debug(lossy(data)) + " is too long for " + name + ", which has " + cap + " bytes of " + e.kind.written);
                 }
                 byte fill = e.kind.isRaw() ? 0 : (byte) ' ';
-                byte[] bytes = m.bytes(p);
-                writePrefix(data.length, bytes, prefix);
+                byte[] bytes = m.rawBytes(p);
+                writePrefix(data.length, bytes, prefix, e.littlePrefix);
                 System.arraycopy(data, 0, bytes, prefix, data.length);
                 Arrays.fill(bytes, prefix + data.length, bytes.length, fill);
                 m.write(p, bytes);
                 return;
             }
             if (e.kind == ExternalType.STRING || e.kind == ExternalType.CHAR_Z) {
-                int size = m.bytes(p).length;
+                int size = m.size(p);
                 if (size == 0) {
                     throw wrong(name + " has no byte for the LOW-VALUE which " + e.kind.written + " adds");
                 }
@@ -7021,7 +9241,7 @@ final class CobolSql {
                 if (data.length > cap) {
                     throw wrong(debug(lossy(data)) + " is too long for " + name + ", which has " + cap + " bytes and one for LOW-VALUE");
                 }
-                byte[] bytes = m.bytes(p);
+                byte[] bytes = m.rawBytes(p);
                 Arrays.fill(bytes, 0, cap, (byte) ' ');
                 System.arraycopy(data, 0, bytes, 0, data.length);
                 bytes[cap] = 0;
@@ -7053,30 +9273,29 @@ final class CobolSql {
                     System.arraycopy(data, 0, with, 1, data.length);
                     data = with;
                 }
-                byte[] bytes = m.bytes(p);
-                int size = bytes.length;
+                int size = m.size(p);
                 if (data.length > size) {
                     throw wrong(name + " has " + size + " bytes, but the " + e.kind.written + " needs " + data.length);
                 }
                 if (e.kind == ExternalType.DATE && size != 7) {
                     throw wrong(name + " has " + size + " bytes, but a DATE has 7");
                 }
-                System.arraycopy(data, 0, bytes, 0, data.length);
-                m.write(p, bytes);
+                // Only the bytes of the number are put there; the rest is left as it was, with its marks.
+                m.writePart(p, 0, data);
                 return;
             }
             if (e.kind.isText() || e.kind.isRaw() || e.kind == ExternalType.DATE || e.kind == ExternalType.NUMBER || e.kind == ExternalType.ROWID || e.kind == ExternalType.VARNUM) {
-                byte[] bytes = m.bytes(p);
+                byte[] bytes = m.rawBytes(p);
                 int size = bytes.length;
                 if (value.isBytes()) {
                     if (value.bytes.length != size) {
                         throw wrong(name + " has " + size + " bytes, not " + value.bytes.length);
                     }
                     m.write(p, value.bytes.clone());
-                } else if (value.isText()) {
+                } else if (value.isText() || value.isChars()) {
                     byte[] data = text == null ? new byte[0] : text;
                     if (data.length > size) {
-                        throw wrong(debug(value.text) + " is too long for " + name + ", which has " + size + " bytes");
+                        throw wrong(debug(value.isChars() ? shown(value.chars) : value.text) + " is too long for " + name + ", which has " + size + " bytes");
                     }
                     Arrays.fill(bytes, e.kind.isRaw() ? 0 : (byte) ' ');
                     System.arraycopy(data, 0, bytes, 0, data.length);
@@ -7211,7 +9430,7 @@ final class CobolSql {
                 throw wrong("not supported: { null = true } in `sets`, which is for Pro*COBOL (Pro*COBOL Programmer's Guide 10.2, 6-2): " + shortly(s.text));
             }
             if (bareNull) {
-                String why = "what the other host variables of a block get when a NULL for one without an indicator ends it with ORA-01405, which the manual does not tell (Pro*COBOL Programmer's Guide 10.2, 14-30)";
+                String why = refusedAt("USQ034", "what the other host variables of a block get when a NULL for one without an indicator ends it with ORA-01405, which the manual does not tell (Pro*COBOL Programmer's Guide 10.2, 14-30)");
                 for (CobolDescription.Pair<Host, CobolDescription.Value> g : given) {
                     if (g.second == null) {
                         continue;
@@ -7239,6 +9458,7 @@ final class CobolSql {
                 if (putHandleValue(s, h, CobolDescription.Cell.value(value))) {
                     continue;
                 }
+                value = asReceived(h, value);
                 if (s.oracle != null) {
                     fitted(s, h, value, false, true);
                 }
@@ -7348,7 +9568,7 @@ final class CobolSql {
             Long oracleCount = oracleCount(result, s);
             if (area.count != null && tooManyForTables(s, ending)) {
                 String why = "SQLERRD(3) after SQL-02112 of SELECT INTO host tables, which the manuals do not tell: after an error it is \"undefined\", but for one \"during a table operation\" it has the rows processed before the row of the error, and they do not tell whether SQL-02112 is such an error, nor at which row (Pro*COBOL Programmer's Guide 23, 7-6, 8-9; Programmer's Guide to the Oracle Precompilers 1.8, chapter 8, \"SQLERRD\"): " + shortly(s.text);
-                oracaNotKnown(List.of(area.count), uses.count, why);
+                oracaNotKnown(List.of(area.count), uses.count, refusedAt("USQ035", why));
             } else if (area.count != null && result.count != null) {
                 long n = ending.rows != null ? ending.rows : result.count;
                 setPlace(area.count, whole(n));
@@ -7376,9 +9596,17 @@ final class CobolSql {
                 String message = ending.message == null ? "" : ending.message;
                 // Its size only: what is in it may not be known, and is replaced.
                 int size = m.rawBytes(area.message).length;
-                String stored = prefixBytes(message, size);
-                setPlace(area.message, CobolDescription.Value.text(stored));
-                setPlace(area.messageLength, whole(utf8Length(stored)));
+                // SQLERRMC has the start of the message, and SQLERRML its length, in bytes of the character set of the client, that of
+                // NLS_LANG (Pro*COBOL Programmer's Guide 12.2, 4-33), cut before a character (19, 8.3.4.4, 8-11).
+                if (oracle) {
+                    byte[] bytes = messageStart(message, size);
+                    giveBytes(area.message, bytes, message);
+                    setPlace(area.messageLength, whole(bytes.length));
+                } else {
+                    String stored = prefixBytes(message, size);
+                    setPlace(area.message, CobolDescription.Value.text(stored));
+                    setPlace(area.messageLength, whole(utf8Length(stored)));
+                }
             }
             if (area.longMessage != null && ending.code != 0) {
                 setPlace(area.longMessage, CobolDescription.Value.text(ending.message == null ? "" : ending.message));
@@ -7502,7 +9730,7 @@ final class CobolSql {
             }
             long n = sqlNumber(set.number);
             if (n < 1 || n > area.count) {
-                throw wrong("not supported: SET DESCRIPTOR " + key.name() + " VALUE " + n + ", as the manual does not tell what happens when it is not from 1 to COUNT " + area.count + " (Pro*COBOL Programmer's Guide 10.2, 10-11)");
+                throw wrong(refusedAt("USQ037", "not supported: SET DESCRIPTOR " + key.name() + " VALUE " + n + ", as the manual does not tell what happens when it is not from 1 to COUNT " + area.count + " (Pro*COBOL Programmer's Guide 10.2, 10-11)"));
             }
             Long array = set.array == null ? null : sqlNumber(set.array);
             String what = "SET DESCRIPTOR " + key.name() + " VALUE " + n;
@@ -7528,7 +9756,7 @@ final class CobolSql {
                             Host typed = ansiTyped(o, entry.kind, host);
                             List<String> values = new ArrayList<>();
                             for (long at = 1; at <= count; at++) {
-                                values.add(descriptorValue(typed.occurrence(at)));
+                                values.add(descriptorValue(ansiSent(o, entry.kind, typed).occurrence(at)));
                             }
                             entry.data = new AnsiData(m.kept(typed), values);
                         }
@@ -7653,7 +9881,7 @@ final class CobolSql {
                             // The value which the FETCH kept in the item, by its TYPE and LENGTH, goes into the host
                             // variable of GET as into any host variable (10-4, 10-12), cut with SQLWARN1 if it does not
                             // fit (Sample Program 12, 10-24, 10-25).
-                            CobolDescription.Value v = asCharacters(s, host, fetched.value());
+                            CobolDescription.Value v = asCharacters(s, host, asReceived(host, fetched.value()));
                             CobolDescription.Pair<CobolDescription.Value, Long> f = fitted(s, host, v, false, false);
                             if (f != null) {
                                 setHost(host, f.first);
@@ -7665,7 +9893,7 @@ final class CobolSql {
                         }
                         Host typed = ansiTyped(o, entry.kind, host);
                         ansiExternal(o, what, typed, entry);
-                        setHost(typed, fetched.value());
+                        setHost(typed, asReceived(typed, fetched.value()));
                     }
                 }
                 case "ReturnedLength", "ReturnedOctetLength" -> {
@@ -7673,7 +9901,7 @@ final class CobolSql {
                         throw wrong("not supported: " + what + " before a FETCH");
                     }
                     if (fetched.returnedLength() == null) {
-                        throw wrong("not supported: " + what + ", as it is undefined for fixed-length character types, and not told for others (Pro*COBOL Programmer's Guide 10.2, 10-12, 10-19)");
+                        throw wrong(refusedAt("USQ038", "not supported: " + what + ", as it is undefined for fixed-length character types, and not told for others (Pro*COBOL Programmer's Guide 10.2, 10-12, 10-19)"));
                     }
                     setHost(host, ansiNumber(fetched.returnedLength()));
                 }
@@ -7719,6 +9947,37 @@ final class CobolSql {
         }
 
         /**
+         * `Executing::ansi_sent`: the host variable of a descriptor as its value is sent: `ansiTyped`, and a PIC X whose TYPE makes it
+         * VARCHAR2 (1), LONG (8) or CHARF (96), as `ansiExternal` reads TYPE, as that external datatype, so that VARCHAR2 strips the
+         * trailing blanks and LONG and CHARF keep them whatever PICX says (4-23, Table 10-1 on 10-3, Table 11-2 on 11-12; T0352).
+         */
+        Host ansiSent(OracleOptions o, Integer kind, Host host) {
+            if (!host.value.isItem() || host.external != null || !m.kind(host.value.item).isText() || kind == null) {
+                return host;
+            }
+            Integer code;
+            if (o.typeCodeAnsi && kind > 0) {
+                // CHARACTER (1) of ANSI is VARCHAR2 (1) of Oracle (`ansiExternal`).
+                code = kind == 1 ? 1 : null;
+            } else {
+                code = o.typeCodeAnsi ? -kind : kind;
+            }
+            ExternalType external = code == null ? null : switch (code) {
+                case 1 -> ExternalType.VARCHAR2;
+                case 8 -> ExternalType.LONG;
+                case 96 -> ExternalType.CHAR_F;
+                default -> null;
+            };
+            if (external == null) {
+                return host;
+            }
+            Host h = host.copy();
+            h.external = new External();
+            h.external.kind = external;
+            return h;
+        }
+
+        /**
          * `Executing::ansi_external`: the TYPE and the LENGTH of an item, which must be those of the host variable of
          * its data, as Table 11-2 on page 11-12 and the datatypes of chapter 4 have them.
          */
@@ -7730,7 +9989,7 @@ final class CobolSql {
                 throw wrong("not supported: " + what + ", as it is a VARCHAR, which is not supported");
             }
             Place p = host.value.item;
-            int size = m.bytes(p).length;
+            int size = m.size(p);
             CobolDescription.Kind k = m.kind(p);
             boolean isText = k.isText();
             boolean isBinary = false;
@@ -7773,13 +10032,14 @@ final class CobolSql {
                     code = 7;
                 } else if (c == 6 && isFloating) {
                     code = 4;
+                } else if (c == 2 || c == 5 || c == 7 || c == 8 || c == 9 || c == 12) {
+                    throw wrong(refusedAt("USQ039", no + "the manual does not say which COBOL datatype the ANSI type " + c + " of Table 10-1 on page 10-3 is for"));
                 } else {
                     throw wrong(no + switch (c) {
                         case 1 -> "CHARACTER (1) is for a character string";
                         case 4 -> "INTEGER (4) is for a binary integer of 2, 4 or 8 bytes";
                         case 3 -> "DECIMAL (3) is for COMP-3";
                         case 6 -> "FLOAT (6) is for COMP-1 or COMP-2";
-                        case 2, 5, 7, 8, 9, 12 -> "the manual does not say which COBOL datatype the ANSI type " + c + " of Table 10-1 on page 10-3 is for";
                         default -> c + " is not a type code of Table 10-1 on page 10-3";
                     });
                 }
@@ -7832,8 +10092,8 @@ final class CobolSql {
         /** `Executing::ansi_external_var`: the TYPE and LENGTH of a host variable which EXEC SQL VAR gave an external datatype (4-34 to 4-36, Table 11-2 on 11-12). */
         long[] ansiExternalVar(OracleOptions o, String what, Host host, External e, AnsiEntry entry) {
             String no = "not supported: " + what + ", as ";
-            long size = host.value.isItem() ? m.bytes(host.value.item).length : m.bytes(host.value.length).length + m.bytes(host.value.text).length;
-            long prefix = host.value.isItem() ? e.kind.varying() == null ? 0 : e.kind.varying() : m.bytes(host.value.length).length;
+            long size = host.value.isItem() ? m.size(host.value.item) : m.size(host.value.length) + m.size(host.value.text);
+            long prefix = host.value.isItem() ? e.kind.varying() == null ? 0 : e.kind.varying() : m.size(host.value.length);
             long effective = e.kind.varying() != null ? e.length == null ? size : e.length + prefix : e.length == null ? size : e.length;
             long code;
             if (entry.kind == null) {
@@ -7854,13 +10114,14 @@ final class CobolSql {
                     code = 7;
                 } else if (c == 6 && e.kind == ExternalType.FLOAT) {
                     code = 4;
+                } else if (c == 2 || c == 5 || c == 7 || c == 8 || c == 9 || c == 12) {
+                    throw wrong(refusedAt("USQ039", no + "the manual does not say which COBOL datatype the ANSI type " + c + " of Table 10-1 on page 10-3 is for"));
                 } else {
                     throw wrong(no + switch (c) {
                         case 1 -> "CHARACTER (1) is for a character string, not for VAR " + e.kind.written;
                         case 4 -> "INTEGER (4) is for a binary integer, not for VAR " + e.kind.written;
                         case 3 -> "DECIMAL (3) is for COMP-3, not for VAR " + e.kind.written;
                         case 6 -> "FLOAT (6) is for COMP-1 or COMP-2, not for VAR " + e.kind.written;
-                        case 2, 5, 7, 8, 9, 12 -> "the manual does not say which COBOL datatype the ANSI type " + c + " of Table 10-1 on page 10-3 is for";
                         default -> c + " is not a type code of Table 10-1 on page 10-3";
                     });
                 }
@@ -7893,7 +10154,7 @@ final class CobolSql {
             AnsiKey key = ansiKey(s.usingAnsi);
             AnsiArea area = ansiArea(key);
             if (names.size() != area.count) {
-                throw wrong("not supported: " + shortly(text) + " has " + names.size() + " bind variables, but the descriptor " + key.name() + " has COUNT " + area.count + ": the manual does not tell what happens then (Pro*COBOL Programmer's Guide 10.2, 10-18)");
+                throw wrong(refusedAt("USQ041", "not supported: " + shortly(text) + " has " + names.size() + " bind variables, but the descriptor " + key.name() + " has COUNT " + area.count + ": the manual does not tell what happens then (Pro*COBOL Programmer's Guide 10.2, 10-18)"));
             }
             List<CobolDescription.Pair<String, String>> out = new ArrayList<>();
             for (int i = 0; i < names.size(); i++) {
@@ -7919,7 +10180,7 @@ final class CobolSql {
                     if (entry.data.values() != null) {
                         value = at - 1 < entry.data.values().size() ? entry.data.values().get((int) (at - 1)) : null;
                     } else {
-                        value = descriptorValue(host.occurrence(at));
+                        value = descriptorValue(ansiSent(o, entry.kind, host).occurrence(at));
                     }
                     boolean isNull;
                     if (entry.indicator == null) {
@@ -8011,36 +10272,42 @@ final class CobolSql {
                         default -> {
                             CobolDescription.Value v = cell.value;
                             String text = v.isText() ? v.text : null;
-                            long textLength = text == null ? 0 : text.getBytes(StandardCharsets.UTF_8).length;
-                            boolean isCut = text != null && textLength > length;
+                            // A text of the database as its bytes (`Value.chars`).
+                            boolean isTextual = text != null || v.isChars();
+                            long textLength = text != null ? text.getBytes(StandardCharsets.UTF_8).length : v.isChars() ? v.chars.length : 0;
+                            boolean isCut = isTextual && textLength > length;
                             // "It is undefined for fixed-length character types" (10-12, 10-19).
-                            Long returnedLength = (code == 1 || code == 8) && text != null && !isCut ? Long.valueOf(textLength) : null;
+                            Long returnedLength = (code == 1 || code == 8) && isTextual && !isCut ? Long.valueOf(textLength) : null;
                             if (entry.returnedLength != null) {
                                 if (returnedLength == null) {
-                                    throw wrong("not supported: RETURNED_LENGTH of VALUE " + (j + 1) + " of the descriptor " + key.name() + ", as it is undefined for fixed-length character types, and not told for others (Pro*COBOL Programmer's Guide 10.2, 10-12, 10-19)");
+                                    throw wrong(refusedAt("USQ038", "not supported: RETURNED_LENGTH of VALUE " + (j + 1) + " of the descriptor " + key.name() + ", as it is undefined for fixed-length character types, and not told for others (Pro*COBOL Programmer's Guide 10.2, 10-12, 10-19)"));
                                 }
                                 setPlace(ansiPlace(entry.returnedLength, at), ansiNumber(returnedLength));
                             }
                             if (entry.data != null && entry.data.values() == null) {
                                 Host h = ansiTyped(o, entry.kind, entry.data.host()).occurrence(at);
+                                CobolDescription.Value got = asReceived(h, v);
                                 long indicated;
-                                CobolDescription.Pair<CobolDescription.Value, Long> f = fitted(s, h, v, array != null, false);
+                                CobolDescription.Pair<CobolDescription.Value, Long> f = fitted(s, h, got, array != null, false);
                                 if (f != null) {
                                     setHost(h, f.first);
                                     truncated = true;
                                     indicated = f.second;
                                 } else {
-                                    setHost(h, v);
+                                    setHost(h, got);
                                     indicated = 0;
                                 }
                                 if (entry.indicator != null && entry.indicator.ref() != null) {
                                     setPlace(ansiPlace(entry.indicator.ref(), at), ansiNumber(indicated));
                                 }
-                                ansiPut(entry, new AnsiFetched(false, v, indicated, returnedLength), i, array != null);
+                                ansiPut(entry, new AnsiFetched(false, got, indicated, returnedLength), i, array != null);
                             } else {
                                 // The value is kept for GET DESCRIPTOR, cut to the length of the item.
                                 CobolDescription.Value value = v;
-                                if (isCut) {
+                                if (isCut && v.isChars()) {
+                                    truncated = true;
+                                    value = CobolDescription.Value.chars(Arrays.copyOf(v.chars, fitting(v.chars, (int) length)));
+                                } else if (isCut) {
                                     int end = 0;
                                     int bytes = 0;
                                     for (int k = 0; k < text.length(); ) {
@@ -8054,7 +10321,8 @@ final class CobolSql {
                                         end = k;
                                     }
                                     truncated = true;
-                                    value = CobolDescription.Value.text(text.substring(0, end));
+                                    // Still CHAR data in the set of NLS_LANG, where it was (`Value.nlsData`).
+                                    value = v.nlsData ? CobolDescription.Value.text(text.substring(0, end)).inNlsLang() : CobolDescription.Value.text(text.substring(0, end));
                                 }
                                 long indicator = isCut ? textLength : 0;
                                 if (entry.indicator != null && entry.indicator.ref() != null) {
@@ -8078,7 +10346,7 @@ final class CobolSql {
                 // "Only COUNT and NAME are implemented for bind variables in this version" (10-16).
                 Binds b = bindsOf(text);
                 if (!b.outputs().isEmpty() || b.strange()) {
-                    throw wrong("not supported: DESCRIBE INPUT of " + shortly(text) + ", which has RETURNING ... INTO: the manual does not say whether its bind variables are those of the input descriptor (Pro*COBOL Programmer's Guide 10.2, 10-15)");
+                    throw wrong(refusedAt("USQ043", "not supported: DESCRIBE INPUT of " + shortly(text) + ", which has RETURNING ... INTO: the manual does not say whether its bind variables are those of the input descriptor (Pro*COBOL Programmer's Guide 10.2, 10-15)"));
                 }
                 for (String name : b.inputs()) {
                     AnsiEntry e = new AnsiEntry();
@@ -8270,6 +10538,12 @@ final class CobolSql {
                     rowid = null;
                 } else if (value.isText()) {
                     rowid = value.text;
+                } else if (value.isChars()) {
+                    // A ROWID which the database gave as CHAR data is ASCII (SQL Language Reference 23, "ROWID Pseudocolumn").
+                    rowid = value.ascii();
+                    if (rowid == null) {
+                        throw wrong("not supported: the ROWID " + value.debug().substring("Chars(".length(), value.debug().length() - 1) + " for " + h.name + ", which is not ASCII");
+                    }
                 } else {
                     throw wrong("in the description of the input, the ROWID for " + h.name + " needs a text");
                 }
@@ -8434,7 +10708,7 @@ final class CobolSql {
             int i = internal(s, h, what);
             Lob lob = session.lobs.get(i);
             if (lob.origin.equals("Allocated")) {
-                throw wrong("not supported: " + shortly(s.text) + ", as the LOB of " + h.name + " is the empty one which ALLOCATE gave, which is of no table: the manual does not say whether it can be changed (Pro*COBOL Programmer's Guide 10.2, 13-5)");
+                throw wrong(refusedAt("USQ004", "not supported: " + shortly(s.text) + ", as the LOB of " + h.name + " is the empty one which ALLOCATE gave, which is of no table: the manual does not say whether it can be changed (Pro*COBOL Programmer's Guide 10.2, 13-5)"));
             }
             if (lob.origin.equals("Table") && !lob.locked) {
                 throw wrong("not supported: " + shortly(s.text) + ", as the row of the LOB of " + h.name + " is not locked, which the statement which got it does by FOR UPDATE: the manual says that it must be, but not what happens else (Pro*COBOL Programmer's Guide 10.2, 13-5)");
@@ -8474,9 +10748,9 @@ final class CobolSql {
         int bufferRoom(Sql s, LobStatement l, Host buffer) {
             int room;
             if (!buffer.value.isItem()) {
-                room = m.bytes(buffer.value.text).length;
+                room = m.size(buffer.value.text);
             } else {
-                int size = m.bytes(buffer.value.item).length;
+                int size = m.size(buffer.value.item);
                 Integer k = buffer.external == null ? null : buffer.external.kind.varying();
                 room = size - Math.min(k == null ? 0 : k, size);
             }
@@ -8497,13 +10771,20 @@ final class CobolSql {
             int room = bufferRoom(s, l, buffer);
             byte[] bytes;
             if (!buffer.value.isItem()) {
-                bytes = given ? Arrays.copyOf(m.bytes(buffer.value.text), room) : hostText(buffer.value).getBytes(StandardCharsets.UTF_8);
+                // `buffer_bytes`: the bytes of the VARCHAR as far as its length, as they are (12.2, 4-33), after
+                // `hostText` has checked them; not its characters encoded again.
+                if (given) {
+                    bytes = m.bytesPart(buffer.value.text, 0, room);
+                } else {
+                    hostText(buffer.value, true);
+                    bytes = m.bytesPart(buffer.value.text, 0, CobolDescription.toInteger(number(buffer.value.length)).intValue());
+                }
             } else if (buffer.external != null) {
                 Integer v = buffer.external.kind.varying();
                 int k = v == null ? 0 : v;
-                bytes = given || k == 0 ? Arrays.copyOfRange(m.bytes(buffer.value.item), k, k + room) : externalData(buffer, buffer.external).first;
+                bytes = given || k == 0 ? m.bytesPart(buffer.value.item, k, room) : externalData(buffer, buffer.external).first;
             } else {
-                bytes = Arrays.copyOf(m.bytes(buffer.value.item), room);
+                bytes = m.bytesPart(buffer.value.item, 0, room);
             }
             List<Integer> out = new ArrayList<>();
             if (kind.equals("Blob")) {
@@ -8512,8 +10793,20 @@ final class CobolSql {
                 }
                 return out;
             }
-            // In the character set of the client (Pro*COBOL Programmer's Guide 12.2, 4-33).
-            chars(bytes, buffer.name).codePoints().forEach(out::add);
+            // In the character set of the client (Pro*COBOL Programmer's Guide 12.2, 4-33). Pro*COBOL sends the bytes of a CLOB as they
+            // are, also those which are no character of the set (as `buffer_data` of Rust does where they go as they are, `exact`), but the
+            // JDBC driver takes a CLOB only as characters.
+            if (kind.equals("Clob") && exact() && !isAscii(bytes)) {
+                CobolDescription.Pair<String, Charset> c = clientCharset(false);
+                try {
+                    c.second.decodeSent(bytes);
+                } catch (CobolDescription.Why why) {
+                    throw wrong("not supported in Java: " + shortly(s.text) + ", as " + buffer.name + " has bytes which are no character of " + c.first
+                            + " (" + why.getMessage() + "), which Pro*COBOL sends to the CLOB as they are, which the JDBC driver takes only as characters "
+                            + "(Clob.setString; JDBC Developer's Guide 19, 4.4.3, GUID-CFA6BCB6)");
+                }
+            }
+            charsSent(bytes, buffer.name).codePoints().forEach(out::add);
             return out;
         }
 
@@ -8521,9 +10814,7 @@ final class CobolSql {
         void putBuffer(Host buffer, byte[] data, boolean isText) {
             int n = data.length;
             if (!buffer.value.isItem()) {
-                byte[] bytes = m.rawBytes(buffer.value.text);
-                System.arraycopy(data, 0, bytes, 0, n);
-                m.write(buffer.value.text, bytes);
+                m.writePart(buffer.value.text, 0, Arrays.copyOf(data, n));
                 setPlace(buffer.value.length, whole(n));
                 return;
             }
@@ -8532,13 +10823,14 @@ final class CobolSql {
             int k = v == null ? 0 : v;
             byte[] bytes = m.rawBytes(p);
             if (k > 0) {
-                writePrefix(n, bytes, k);
+                writePrefix(n, bytes, k, buffer.external != null && buffer.external.littlePrefix);
             }
             System.arraycopy(data, 0, bytes, k, n);
             if (isText && k == 0) {
                 Arrays.fill(bytes, k + n, bytes.length, (byte) ' ');
             }
-            m.write(p, bytes);
+            // Only what is put there is known: the rest of the buffer of a BLOB stays as it is.
+            m.writePart(p, 0, isText && k == 0 ? bytes : Arrays.copyOf(bytes, k + n));
         }
 
         /** `Executing::lob_statement`: the statements of LOBs (13-8 to 13-19). */
@@ -8665,7 +10957,7 @@ final class CobolSql {
                     internal(s, source, enable ? "ENABLE BUFFERING" : "DISABLE BUFFERING");
                     Locator x = session.locators.get(locator(s, source));
                     if (!enable && x.unflushed) {
-                        throw wrong("not supported: " + shortly(s.text) + ", as what was written through the buffers of " + source.name + " is not flushed, which DISABLE BUFFERING does not do: the manual does not say what becomes of it (Pro*COBOL Programmer's Guide 10.2, 13-11)");
+                        throw wrong(refusedAt("USQ005", "not supported: " + shortly(s.text) + ", as what was written through the buffers of " + source.name + " is not flushed, which DISABLE BUFFERING does not do: the manual does not say what becomes of it (Pro*COBOL Programmer's Guide 10.2, 13-11)"));
                     }
                     x.buffering = enable;
                 }
@@ -8728,13 +11020,24 @@ final class CobolSql {
                     if (!source.handle.equals("Bfile")) {
                         throw lobError(s, source.name + " is not a BFILE", "13-7, 13-14");
                     }
-                    byte[] content = openFile(s, source, handle, "LOAD");
+                    OpenedFile opened = openFile(s, source, handle, "LOAD", "LOADFROMFILE");
+                    byte[] content = opened.content();
                     long toHandle = locator(s, target);
                     int to = changed(s, target, "LOAD");
                     // No conversion of characters (13-14); it stops at the end of the file.
                     int start = (int) Math.min(fromAt - 1, content.length);
                     int end = (int) Math.min(start + amount, content.length);
                     byte[] bytes = Arrays.copyOfRange(content, start, end);
+                    // A BFILE which its locator did not open (USQ008, measured): ORA-22289, also when nothing is left to load. An
+                    // amount of 0 gave ORA-21560 on Oracle Database Free through DBMS_LOB.LOADFROMFILE, opened or not, which is no value
+                    // of this point.
+                    if (opened.unopened() != null) {
+                        if (amount == 0) {
+                            throw nothingLoaded(s, source);
+                        }
+                        noted(opened.notice());
+                        return opened.unopened();
+                    }
                     String toKind = session.locators.get(toHandle).kind;
                     List<Integer> units = new ArrayList<>();
                     if (toKind.equals("Blob")) {
@@ -8743,7 +11046,7 @@ final class CobolSql {
                         }
                     } else {
                         // The bytes as AL16UTF16, pairs of bytes, big-endian, as the database took them
-                        // (measured; see input.md); a byte left over is dropped.
+                        // (measured; see docs/using/input/README.md); a byte left over is dropped.
                         int n = bytes.length - bytes.length % 2;
                         new String(bytes, 0, n, StandardCharsets.UTF_16BE).codePoints().forEach(units::add);
                     }
@@ -8761,7 +11064,9 @@ final class CobolSql {
                             throw wrong("not supported: " + shortly(s.text) + ", as the file " + names[1] + " of the DIRECTORY " + names[0] + " is not in `bfiles` of the description of the input: the manual says that the database tells it, but not how (Pro*COBOL Programmer's Guide 10.2, 13-6, 13-15)");
                         }
                         if (session.locators.get(handle).isOpen) {
-                            throw wrong("not supported: " + shortly(s.text) + ", as " + source.name + " opened its BFILE already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)");
+                            // USQ006, measured: no error; the BFILE stays open by its locator, as one of SESSION_MAX_OPEN_FILES, and one CLOSE closes it.
+                            noted(measuredLob("USQ006", decide("USQ006"), "not supported: " + shortly(s.text) + ", as " + source.name + " opened its BFILE already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)", "no-error", null));
+                            return result;
                         }
                         if (session.locators.values().stream().filter(x -> x.isOpen).count() >= OPEN_FILES) {
                             throw wrong("not supported: " + shortly(s.text) + ", as " + OPEN_FILES + " BFILEs are open, which is as many as the database allows by default with SESSION_MAX_OPEN_FILES");
@@ -8770,7 +11075,9 @@ final class CobolSql {
                     } else {
                         int i = internal(s, source, "OPEN");
                         if (session.lobs.get(i).open != null) {
-                            throw wrong("not supported: " + shortly(s.text) + ", as the LOB of " + source.name + " is open already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)");
+                            // USQ007, measured: ORA-22293, whatever the two modes; the LOB stays open as it was.
+                            noted(measuredLob("USQ007", decide("USQ007"), "not supported: " + shortly(s.text) + ", as the LOB of " + source.name + " is open already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)", "ora-22293", LOB_OPENED));
+                            return oracleEnding(22293, LOB_OPENED);
                         }
                         if (session.lobs.stream().filter(x -> x.open != null).count() >= OPEN_LOBS) {
                             throw lobError(s, "32 LOBs are open, and that is the most", "13-14");
@@ -8802,17 +11109,26 @@ final class CobolSql {
             }
         }
 
-        /** `Executing::open_file`: the content of the file of a BFILE, which must be open by the locator, and in the description (13-15). */
-        byte[] openFile(Sql s, Host h, long handle, String what) {
+        /**
+         * `Executing::open_file`: the content of the file of a BFILE, which must be in the description, and which READ reads only when
+         * the locator opened it (13-15, 13-16). One which it did not open is the point USQ008: refused by default; with the value
+         * measured on Oracle Database Free, the ending of ORA-22289 for the {@code operation} of DBMS_LOB which the database names.
+         */
+        OpenedFile openFile(Sql s, Host h, long handle, String what, String operation) {
             String[] names = new String[2];
             CobolDescription.Bfile found = file(s, h, handle, names);
+            Result2 unopened = null;
+            Unspecified.Decision notice = null;
             if (!session.locators.get(handle).isOpen) {
-                throw wrong("not supported: " + shortly(s.text) + ", as " + h.name + " did not open its BFILE: the manual says that a BFILE which READ reads must be, and does not say it of " + what + " (Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16)");
+                String text = "not supported: " + shortly(s.text) + ", as " + h.name + " did not open its BFILE: the manual says that a BFILE which READ reads must be, and does not say it of " + what + " (Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16)";
+                String message = "ORA-22289: cannot perform " + operation + " operation on an unopened file or LOB";
+                notice = measuredLob("USQ008", decide("USQ008"), text, "ora-22289", message);
+                unopened = oracleEnding(22289, message);
             }
             if (found == null) {
                 throw wrong("the file " + names[1] + " of the DIRECTORY " + names[0] + " is not in `bfiles` of the description of the input");
             }
-            return found.content();
+            return new OpenedFile(found.content(), unopened, notice);
         }
 
         /** `Executing::lob_read`: READ, in one piece, or by polling (13-15). */
@@ -8826,9 +11142,11 @@ final class CobolSql {
             long handle = locator(s, src);
             String kind = src.handle;
             List<Integer> units;
+            OpenedFile opened = null;
             if (kind.equals("Bfile")) {
                 units = new ArrayList<>();
-                for (byte b : openFile(s, src, handle, "READ")) {
+                opened = openFile(s, src, handle, "READ", "FILEREAD");
+                for (byte b : opened.content()) {
                     units.add(b & 0xFF);
                 }
             } else {
@@ -8840,6 +11158,12 @@ final class CobolSql {
             long left = Math.max(units.size() - (start - 1), 0);
             // As many as fit into the buffer, a character of a CLOB in its bytes of UTF-8.
             long wanted = polling ? left : Math.min(left, amount);
+            // A BFILE which its locator did not open (USQ008, measured): ORA-22289, also beyond its end; the amount and the buffer
+            // stay as they are.
+            if (opened != null && opened.unopened() != null) {
+                noted(opened.notice());
+                return opened.unopened();
+            }
             int taken = 0;
             java.io.ByteArrayOutputStream data = new java.io.ByteArrayOutputStream();
             for (long k = start - 1; k < units.size() && k < start - 1 + wanted; k++) {
@@ -8899,11 +11223,11 @@ final class CobolSql {
             boolean oneOrFirst = piece.equals("One") || piece.equals("First");
             long at;
             if (oneOrFirst && writing != null) {
-                throw wrong("not supported: " + shortly(s.text) + ", as a WRITE by polling is not ended by LAST: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)");
+                throw wrong(refusedAt("USQ001", "not supported: " + shortly(s.text) + ", as a WRITE by polling is not ended by LAST: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)"));
             } else if (!oneOrFirst && writing == null) {
-                throw wrong("not supported: " + shortly(s.text) + ", as there is no WRITE FIRST before it: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)");
+                throw wrong(refusedAt("USQ002", "not supported: " + shortly(s.text) + ", as there is no WRITE FIRST before it: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)"));
             } else if (!oneOrFirst && givenAt != null) {
-                throw wrong("not supported: " + shortly(s.text) + ", as it has an offset, which the manual does not have for NEXT and LAST, whose data follow those of the WRITE before (Pro*COBOL Programmer's Guide 10.2, 13-20)");
+                throw wrong(refusedAt("USQ003", "not supported: " + shortly(s.text) + ", as it has an offset, which the manual does not have for NEXT and LAST, whose data follow those of the WRITE before (Pro*COBOL Programmer's Guide 10.2, 13-20)"));
             } else if (writing != null) {
                 at = writing[0];
             } else if (l.append) {
@@ -9010,7 +11334,7 @@ final class CobolSql {
                 long indicated = 0;
                 if (value.isText()) {
                     String t = value.text;
-                    int room = h.value.isItem() ? m.bytes(h.value.item).length : m.bytes(h.value.text).length;
+                    int room = h.value.isItem() ? m.size(h.value.item) : m.size(h.value.text);
                     byte[] utf8 = t.getBytes(StandardCharsets.UTF_8);
                     if (utf8.length > room) {
                         indicated = utf8.length;
@@ -9090,6 +11414,8 @@ final class CobolSql {
 
         /** `Executing::on_database`: `op` on the database; an error of the database is the ending of the statement. */
         private LobResult onDatabase(Sql s, CobolDatabase.LobOp op) {
+            // A text for a LOB, as for a statement (GUID-372A5104).
+            asTheyAre();
             if (session.database == null) {
                 throw wrong("not supported with a database: " + shortly(s.text) + " before CONNECT");
             }
@@ -9162,6 +11488,16 @@ final class CobolSql {
                         }
                         if (target.handle.equals("Bfile")) {
                             throw lobError(s, "a BFILE cannot be written", "13-14");
+                        }
+                        // An amount of 0 from a BFILE which its locator did not open: refused as with the answers.
+                        if (amount == 0) {
+                            LobResult open = onDatabase(s, handleOp("IsOpen", from));
+                            if (open.ending != null) {
+                                return lobEnding(open.ending);
+                            }
+                            if (!open.done.flag) {
+                                throw nothingLoaded(s, source);
+                            }
                         }
                     }
                     return lobDone(s, op, -1, false);
@@ -9246,6 +11582,15 @@ final class CobolSql {
             }
         }
 
+        /**
+         * `Executing::nothing_loaded`: LOAD of an amount of 0 from a BFILE which `file` did not open, with the answers and with the
+         * database: 13-14 does not say what it does, and DBMS_LOB.LOADFROMFILE gave ORA-21560 for it on Oracle Database Free 23.26.4,
+         * opened or not, which is not a value of USQ008, so it is refused at every level, before anything is done.
+         */
+        private static Wrong nothingLoaded(Sql s, Host file) {
+            return wrong("not supported: " + shortly(s.text) + ", as " + file.name + " did not open its BFILE and the amount is 0: the manual does not say what LOAD does then (Pro*COBOL Programmer's Guide 10.2, 13-14), and Oracle Database Free 23.26.4 gave \"ORA-21560: argument at position 3 is null, invalid, or out of range\" through DBMS_LOB.LOADFROMFILE, which is not a value of USQ008");
+        }
+
         /** `Executing::lob_read_on_database`: READ, as with the answers, of the LOB of the database. */
         private Result2 lobReadOnDatabase(Sql s, LobStatement l) {
             Host src = role(l, "Source");
@@ -9267,12 +11612,22 @@ final class CobolSql {
             long left = Math.max(length - (start - 1), 0);
             long wanted = polling ? left : Math.min(left, amount);
             long asked = Math.min(wanted, room);
+            // Nothing left of a BFILE which its locator did not open: the database still gives ORA-22289 (USQ008, measured on Oracle
+            // Database Free 23.26.4: DBMS_LOB.READ beyond the end of an unopened BFILE), so it is asked for one byte, which it refuses.
+            boolean unopened = false;
+            if (asked == 0 && kind.equals("Bfile")) {
+                LobResult open = onDatabase(s, handleOp("IsOpen", handle));
+                if (open.ending != null) {
+                    return lobEnding(open.ending);
+                }
+                unopened = !open.done.flag;
+            }
             byte[] bytes = new byte[0];
             long taken = 0;
-            if (asked > 0) {
+            if (asked > 0 || unopened) {
                 CobolDatabase.LobOp op = handleOp("Read", handle);
                 op.at = start;
-                op.amount = asked;
+                op.amount = Math.max(asked, 1);
                 LobResult r = onDatabase(s, op);
                 if (r.ending != null) {
                     return lobEnding(r.ending);
@@ -9284,6 +11639,11 @@ final class CobolSql {
                     taken = n;
                 } else {
                     String t = d.text == null ? "" : d.text;
+                    if (kind.equals("Clob") && exact()) {
+                        // ODPI-C reads the bytes of a CLOB in the set of NLS_LANG, the JDBC driver only its characters: refused
+                        // where the bytes are not known (GUID-372A5104), as the CLOB of a row (`fetchedText`).
+                        charactersOfTheDatabase(t, buffer.name);
+                    }
                     java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
                     for (int k = 0; k < t.length(); ) {
                         int cp = t.codePointAt(k);
@@ -9332,11 +11692,11 @@ final class CobolSql {
             boolean oneOrFirst = piece.equals("One") || piece.equals("First");
             long at;
             if (oneOrFirst && writing != null) {
-                throw wrong("not supported: " + shortly(s.text) + ", as a WRITE by polling is not ended by LAST: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)");
+                throw wrong(refusedAt("USQ001", "not supported: " + shortly(s.text) + ", as a WRITE by polling is not ended by LAST: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)"));
             } else if (!oneOrFirst && writing == null) {
-                throw wrong("not supported: " + shortly(s.text) + ", as there is no WRITE FIRST before it: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)");
+                throw wrong(refusedAt("USQ002", "not supported: " + shortly(s.text) + ", as there is no WRITE FIRST before it: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)"));
             } else if (!oneOrFirst && givenAt != null) {
-                throw wrong("not supported: " + shortly(s.text) + ", as it has an offset, which the manual does not have for NEXT and LAST, whose data follow those of the WRITE before (Pro*COBOL Programmer's Guide 10.2, 13-20)");
+                throw wrong(refusedAt("USQ003", "not supported: " + shortly(s.text) + ", as it has an offset, which the manual does not have for NEXT and LAST, whose data follow those of the WRITE before (Pro*COBOL Programmer's Guide 10.2, 13-20)"));
             } else if (writing != null) {
                 at = writing[0];
             } else if (append) {
@@ -9353,6 +11713,8 @@ final class CobolSql {
             }
             List<Integer> units = piece.equals("One") ? new ArrayList<>(data.subList(0, (int) amount)) : data;
             CobolDatabase.LobOp op = new CobolDatabase.LobOp("Write");
+            // For the log of the database, which writes the text of an NCLOB as it is (`database::Logged`).
+            op.lobKind = kind;
             op.handle = handle;
             op.at = at;
             if (kind.equals("Blob")) {
@@ -9455,7 +11817,7 @@ final class CobolSql {
             long indicated = 0;
             if (value.isText()) {
                 String t = value.text;
-                int room = h.value.isItem() ? m.bytes(h.value.item).length : m.bytes(h.value.text).length;
+                int room = h.value.isItem() ? m.size(h.value.item) : m.size(h.value.text);
                 byte[] utf8 = t.getBytes(StandardCharsets.UTF_8);
                 if (utf8.length > room) {
                     indicated = utf8.length;
@@ -9986,7 +12348,7 @@ final class CobolSql {
         if (found.isEmpty() && otherValues > 0) {
             List<String> parts = new ArrayList<>();
             for (CobolDescription.Pair<String, String> v : values) {
-                parts.add(v.first + " = " + (v.second == null ? "NULL" : v.second));
+                parts.add(v.first + " = " + (v.second == null ? "NULL" : shownRaw(v.second)));
             }
             text = "the description of the input has no answer with " + String.join(", ", parts) + " for " + sText;
         } else if (found.isEmpty()) {

@@ -6,13 +6,14 @@
 //! From these follow the values which are never used, and the items which are
 //! used without one.
 
+use std::cell::OnceCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 
 use crate::calls::{ArgumentId, Depends, Effect, Pending};
-use crate::flow::{StepId, StepKind};
+use crate::flow::{Flow, StepId, StepKind};
 use crate::picture::Category;
 use crate::syntax::*;
 use crate::*;
@@ -814,23 +815,60 @@ struct Judge<'a> {
     /// For each item, the first one of the records which share its storage.
     roots: Vec<ItemId>,
     items: HashMap<ItemId, Vec<ItemId>>,
-    /// Indices of the uses.
+    /// Indices of the uses, by the root of the item.
     uses: HashMap<ItemId, Vec<usize>>,
+    /// Indices of the uses, by the item itself.
+    by_item: HashMap<ItemId, Vec<usize>>,
+    /// Indices of the uses, by their step.
+    by_step: HashMap<Option<StepId>, Vec<usize>>,
     /// For each section or paragraph, the PERFORMs which end with it.
     returns: HashMap<usize, Vec<StepId>>,
     /// The steps which return to the program which called this one.
     leaves: HashSet<StepId>,
+    /// What can follow what, for data which is not kept and which is; made when first asked.
+    later: [OnceCell<Later>; 2],
+}
+
+/// What [`Judge::remarks`] needs to know of an item before it looks at the order of the
+/// statements; none of it depends on the other items.
+struct Facts<'u> {
+    item: ItemId,
+    /// The uses as an argument of a CALL in this program; the arguments depend on the programs
+    /// which are called.
+    passed: Vec<&'u Use>,
+    /// The other uses of what shares its storage only give it a value, or measure it.
+    all_written: bool,
+    /// It has a value from the start, or the options say that all have one.
+    has_value: bool,
+    /// The uses of its value in this program, at steps which can be executed.
+    gets: Vec<(&'u Use, StepId)>,
+    /// Those of the other uses which give it a value, or may do so.
+    sources: Vec<&'u Use>,
+    /// If the order of the statements is looked at: whether the value is kept to the next call,
+    /// and the steps which give it one.
+    order: Option<(bool, Vec<StepId>)>,
+}
+
+/// For an item of which the order is looked at, aligned with [`Facts::gets`]: whether each can
+/// be executed after a step which gives it a value, and after each step which passes it.
+#[derive(Default)]
+struct Order {
+    after: Vec<bool>,
+    behind: HashMap<StepId, Vec<bool>>,
 }
 
 impl<'a> Judge<'a> {
     fn new(p: &'a Program, id: ProgramId, all_complete: bool, options: &'a Options) -> Judge<'a> {
         let roots: Vec<ItemId> = (0..p.items.len()).map(|i| first_there(p, p.record_of(i))).collect();
         let (mut items, mut uses, mut returns) = (HashMap::new(), HashMap::new(), HashMap::new());
+        let (mut by_item, mut by_step) = (HashMap::new(), HashMap::new());
         for (i, &r) in roots.iter().enumerate() {
             items.entry(r).or_insert_with(Vec::new).push(i);
         }
         for (i, u) in p.uses.iter().enumerate() {
             uses.entry(roots[u.item]).or_insert_with(Vec::new).push(i);
+            by_item.entry(u.item).or_insert_with(Vec::new).push(i);
+            by_step.entry(u.step).or_insert_with(Vec::new).push(i);
         }
         for (i, s) in p.flow.steps.iter().enumerate() {
             if let StepKind::Perform { last, .. } = s.kind {
@@ -838,27 +876,100 @@ impl<'a> Judge<'a> {
             }
         }
         let leaves = p.flow.steps.iter().enumerate().filter(|(_, s)| gives_back(&s.kind)).map(|(i, _)| i).collect();
-        Judge { p, id, all_complete, options, roots, items, uses, returns, leaves }
+        let later = [OnceCell::new(), OnceCell::new()];
+        Judge { p, id, all_complete, options, roots, items, uses, by_item, by_step, returns, leaves, later }
+    }
+
+    /// The uses of an item in this program which say what they do with it, at a step.
+    fn own(&self, item: ItemId, wanted: &'static [Access]) -> impl Iterator<Item = (&'a Use, StepId)> + '_ {
+        let p = self.p;
+        let id = self.id;
+        let uses = self.by_item.get(&item).into_iter().flatten().map(move |&i| &p.uses[i]);
+        uses.filter(move |u| u.program == id && !u.implicit && wanted.contains(&u.access)).filter_map(|u| Some((u, u.step?)))
+    }
+
+    /// See [`Facts`].
+    fn facts(&self, item: ItemId, reach: &crate::flow::Reach) -> Facts<'_> {
+        let p = self.p;
+        let (passed, others): (Vec<&Use>, Vec<&Use>) =
+            self.sharing(item).into_iter().partition(|u| u.argument.is_some() && u.program == self.id);
+        let all_written = others.iter().all(|o| matches!(o.access, Access::Write | Access::Update | Access::Length));
+        let has_value = self.options.initialized || self.has_value(item);
+        let gets: Vec<(&Use, StepId)> = self
+            .own(item, &[Access::Read, Access::Update, Access::ReadWrite, Access::Any])
+            .filter(|(u, step)| reach.steps[*step] && (u.access != Access::Any || u.argument.is_some()))
+            .collect();
+        // After the others it has a value only if it had one before.
+        let sources: Vec<&Use> = others.iter().copied().filter(|o| matches!(o.access, Access::Write | Access::Any)).collect();
+        let is_here = |s: &&Use| s.program == self.id && s.step.is_some();
+        let is_elsewhere = p.flow.asynchronous || !sources.iter().all(is_here) || !passed.iter().all(is_here);
+        let is_ordered =
+            !(all_written && passed.is_empty()) && !has_value && !is_elsewhere && !(sources.is_empty() && passed.is_empty());
+        let order = is_ordered.then(|| {
+            let is_kept = p.items[item].section != Section::LocalStorage && !p.is_initial;
+            (is_kept, sources.iter().filter_map(|s| s.step).collect())
+        });
+        Facts { item, passed, all_written, has_value, gets, sources, order }
+    }
+
+    /// The [`Order`] of each item which has one, from as few passes over the flow as can be.
+    fn orders(&self, facts: &[Facts]) -> Vec<Option<Order>> {
+        let targets: Vec<Vec<StepId>> = facts.iter().map(|f| f.gets.iter().map(|&(_, s)| s).collect()).collect();
+        // The steps which pass each item, each once.
+        let passing: Vec<Vec<StepId>> = facts
+            .iter()
+            .map(|f| {
+                let mut seen = HashSet::new();
+                f.passed.iter().map(|a| a.step.unwrap_or_default()).filter(|&s| seen.insert(s)).collect()
+            })
+            .collect();
+        // For data which is not kept and which is: the questions, and of which item each is.
+        let mut asked: [Vec<(usize, Option<StepId>)>; 2] = Default::default();
+        let mut questions: [Vec<(&[StepId], &[StepId])>; 2] = Default::default();
+        for (k, f) in facts.iter().enumerate() {
+            let Some((is_kept, from)) = &f.order else { continue };
+            let kept = usize::from(*is_kept);
+            asked[kept].push((k, None));
+            questions[kept].push((&from[..], &targets[k][..]));
+            for at in &passing[k] {
+                asked[kept].push((k, Some(*at)));
+                questions[kept].push((std::slice::from_ref(at), &targets[k][..]));
+            }
+        }
+        let mut out: Vec<Option<Order>> = facts.iter().map(|f| f.order.as_ref().map(|_| Order::default())).collect();
+        for kept in 0..2 {
+            let answers = self.after_all(&questions[kept], kept == 1);
+            for (&(k, at), answer) in asked[kept].iter().zip(answers) {
+                let Some(order) = out[k].as_mut() else { continue };
+                match at {
+                    None => order.after = answer,
+                    Some(at) => {
+                        order.behind.insert(at, answer);
+                    }
+                }
+            }
+        }
+        out
     }
 
     /// Those which are so whatever other programs do, and the others.
     fn remarks(&self) -> (Vec<(Rc<Tree>, &'static str, String)>, Vec<Pending>) {
         let p = self.p;
         let reach = p.flow.reach();
-        let (mut out, mut pending) = (Vec::new(), Vec::new());
-        let mut behind: HashMap<(StepId, bool), Vec<bool>> = HashMap::new();
-        let mut unused: Vec<ItemId> = Vec::new();
         let mut seen = HashSet::new();
-        for item in p.uses.iter().map(|u| u.item) {
-            if !seen.insert(item) || !self.is_own(item) {
-                continue;
-            }
+        let items = p.uses.iter().map(|u| u.item).filter(|&item| seen.insert(item) && self.is_own(item));
+        let facts: Vec<Facts> = items.map(|item| self.facts(item, &reach)).collect();
+        let orders = self.orders(&facts);
+        let (mut out, mut pending) = (Vec::new(), Vec::new());
+        // The items of which something is pending.
+        let mut pending_items = HashSet::new();
+        let mut unused: Vec<ItemId> = Vec::new();
+        for (f, order) in facts.iter().zip(orders) {
+            let item = f.item;
             // FILLER has uses only by its condition names.
             let of_condition = || p.uses.iter().find(|u| u.item == item).map(|u| name_of(&u.node));
             let name = p.items[item].name.clone().or_else(of_condition).unwrap_or_default();
-            // The arguments depend on the programs which are called.
-            let (passed, others): (Vec<&Use>, Vec<&Use>) =
-                self.sharing(item).into_iter().partition(|u| u.argument.is_some() && u.program == self.id);
+            let passed = &f.passed;
             // What is said first holds, if it does.
             let groups: Vec<ItemId> = self.groups_of(item).collect();
             let mut say = |u: &Use, what: &str, is_unused: bool, unread: Vec<ArgumentId>, unwritten: Vec<ArgumentId>| {
@@ -877,9 +988,10 @@ impl<'a> Judge<'a> {
                     _ => crate::remarks::NEVER_SET,
                 };
                 let is_certain = unread.is_empty() && unwritten.is_empty() && needed.is_none();
-                if is_certain && !pending.iter().any(|r: &Pending| r.item == item) {
+                if is_certain && !pending_items.contains(&item) {
                     out.push((u.node.clone(), rule, text));
                 } else {
+                    pending_items.insert(item);
                     pending.push(Pending {
                         place: u.node.clone(),
                         text,
@@ -895,55 +1007,36 @@ impl<'a> Judge<'a> {
                 is_certain
             };
             let arguments = |of: &[&Use]| of.iter().filter_map(|u| u.argument).collect::<Vec<_>>();
-            // Those in this program which say what they do with it.
-            let own = |wanted: &'static [Access]| {
-                let is = move |u: &&Use| {
-                    u.item == item && u.program == self.id && !u.implicit && wanted.contains(&u.access)
-                };
-                p.uses.iter().filter(is).filter_map(|u| Some((u, u.step?)))
-            };
-            let mut sets = own(&[Access::Write, Access::Update]);
-            if others.iter().all(|o| matches!(o.access, Access::Write | Access::Update | Access::Length)) {
+            let mut sets = self.own(item, &[Access::Write, Access::Update]);
+            if f.all_written {
                 if let (Some((u, _)), false) = (sets.next(), unused.iter().any(|&i| self.contains(i, item))) {
-                    say(u, "it is never used", true, arguments(&passed), Vec::new());
+                    say(u, "it is never used", true, arguments(passed), Vec::new());
                 }
                 if passed.is_empty() {
                     unused.push(item);
                     continue;
                 }
             }
-            if self.options.initialized || self.has_value(item) {
+            if f.has_value {
                 continue;
             }
-            let gets: Vec<(&Use, StepId)> = own(&[Access::Read, Access::Update, Access::ReadWrite, Access::Any])
-                .filter(|(u, step)| reach.steps[*step] && (u.access != Access::Any || u.argument.is_some()))
-                .collect();
-            // After the others it has a value only if it had one before.
-            let sources: Vec<&Use> =
-                others.into_iter().filter(|o| matches!(o.access, Access::Write | Access::Any)).collect();
             // All but the one which uses it.
             let without = |of: Vec<&Use>, u: &Use| arguments(&of).into_iter().filter(|&a| Some(a) != u.argument).collect::<Vec<_>>();
-            if sources.is_empty() && gets.iter().any(|(u, _)| say(u, "never given a value", false, Vec::new(), without(passed.clone(), u))) {
+            if f.sources.is_empty() && f.gets.iter().any(|(u, _)| say(u, "never given a value", false, Vec::new(), without(passed.clone(), u))) {
                 continue;
             }
-            let is_here = |s: &&Use| s.program == self.id && s.step.is_some();
-            if p.flow.asynchronous || !sources.iter().all(is_here) || !passed.iter().all(is_here) {
-                continue;
-            }
-            if sources.is_empty() && passed.is_empty() {
-                continue;
-            }
-            let is_kept = p.items[item].section != Section::LocalStorage && !p.is_initial;
-            let from: Vec<StepId> = sources.iter().filter_map(|s| s.step).collect();
-            let after = self.after(&from, is_kept);
-            for (u, step) in gets {
+            // Not if it is set elsewhere, or not at all; the items before this point have
+            // continued already.
+            let (Some((_, from)), Some(order)) = (&f.order, order) else { continue };
+            let from: HashSet<StepId> = from.iter().copied().collect();
+            for (g, &(u, step)) in f.gets.iter().enumerate() {
                 let first = u.argument.is_some() || reads_first(u);
-                if after[step] || from.contains(&step) && !first {
+                if order.after[g] || from.contains(&step) && !first {
                     continue;
                 }
                 let before = passed.iter().copied().filter(|a| {
                     let at = a.step.unwrap_or_default();
-                    at == step && !first || behind.entry((at, is_kept)).or_insert_with(|| self.after(&[at], is_kept))[step]
+                    at == step && !first || order.behind[&at][g]
                 });
                 if say(u, BEFORE, false, Vec::new(), without(before.collect(), u)) {
                     break;
@@ -977,9 +1070,28 @@ impl<'a> Judge<'a> {
         if p.flow.complete && p.gaps.is_empty() && !p.flow.asynchronous && uses.iter().all(is_here) {
             let sources: Vec<StepId> =
                 uses.iter().filter(|u| matches!(u.access, Access::Write | Access::Any)).filter_map(|u| u.step).collect();
-            let mut reached = self.after(&[entry], false);
-            reached[entry] = true;
-            for u in uses.iter().filter(|u| u.step.is_some_and(|s| reached[s])) {
+            // Which steps of the uses can be executed after the entry, and after the sources; for
+            // an argument, after the sources but its own step.
+            let steps: Vec<StepId> = uses.iter().filter_map(|u| u.step).collect();
+            let mut seen = HashSet::new();
+            let passing: Vec<(StepId, Vec<StepId>)> = uses
+                .iter()
+                .filter(|u| u.argument.is_some())
+                .filter_map(|u| u.step)
+                .filter(|&s| seen.insert(s))
+                .map(|s| (s, sources.iter().copied().filter(|&x| x != s).collect()))
+                .collect();
+            let mut questions: Vec<(&[StepId], &[StepId])> = vec![(std::slice::from_ref(&entry), &steps[..]), (&sources[..], &steps[..])];
+            questions.extend(passing.iter().map(|(s, before)| (&before[..], std::slice::from_ref(s))));
+            let answers = self.after_all(&questions, false);
+            let mut index = HashMap::new();
+            for (i, &s) in steps.iter().enumerate() {
+                index.entry(s).or_insert(i);
+            }
+            let reached = |s: StepId| s == entry || answers[0][index[&s]];
+            let after_others: HashMap<StepId, bool> = passing.iter().zip(&answers[2..]).map(|((s, _), a)| (*s, a[0])).collect();
+            let is_source: HashSet<StepId> = sources.iter().copied().collect();
+            for u in uses.iter().filter(|u| u.step.is_some_and(reached)) {
                 let Some(start) = p.items[u.item].layout.map(|l| l.offset) else { continue };
                 match u.argument {
                     Some((c, a)) => {
@@ -990,12 +1102,16 @@ impl<'a> Judge<'a> {
                 }
             }
             for u in &uses {
-                let Some(step) = u.step.filter(|&s| reached[s]) else { continue };
-                let before: Vec<StepId> = sources.iter().copied().filter(|&s| u.argument.is_none() || s != step).collect();
+                let Some(step) = u.step.filter(|&s| reached(s)) else { continue };
                 if matches!(u.access, Access::Write) || u.access == Access::Any && u.argument.is_none() {
                     continue;
                 }
-                if self.after(&before, false)[step] || before.contains(&step) && !reads_first(u) {
+                // The sources but the step itself for an argument; all of them for the others.
+                let (is_after, is_before) = match u.argument {
+                    Some(_) => (after_others[&step], false),
+                    None => (answers[1][index[&step]], is_source.contains(&step)),
+                };
+                if is_after || is_before && !reads_first(u) {
                     continue;
                 }
                 match u.argument {
@@ -1035,7 +1151,7 @@ impl<'a> Judge<'a> {
                 };
                 path.get(1).is_some_and(|n| n.is_node_named("sending"))
                     && !path[0].has_child("corresponding")
-                    && self.p.uses.iter().filter(takes_all).any(|o| !says_part(&o.node))
+                    && self.by_step.get(&u.step).into_iter().flatten().map(|&i| &self.p.uses[i]).filter(takes_all).any(|o| !says_part(&o.node))
             }
             (Access::Write, "initializeStatement") => !item.is_group(),
             (Access::Write, "moveStatement" | "acceptStatement" | "setStatement") => true,
@@ -1089,8 +1205,23 @@ impl<'a> Judge<'a> {
         overlap(self.p, a, b)
     }
 
+    /// For each question, a set of steps and the steps asked about: whether each of these can be
+    /// executed at some time after one of the set, as a walk of the flow from the set finds them. If the data is kept,
+    /// also in the next call of the program.
+    fn after_all(&self, questions: &[(&[StepId], &[StepId])], is_kept: bool) -> Vec<Vec<bool>> {
+        if questions.is_empty() {
+            return Vec::new();
+        }
+        let flow = &self.p.flow;
+        let later = self.later[usize::from(is_kept)].get_or_init(|| Later::new(flow, &self.returns, &self.leaves, is_kept));
+        later.answer(questions)
+    }
+
     /// The steps which can be executed at some time after one of these. If the
-    /// data is kept, also those in the next call of the program.
+    /// data is kept, also those in the next call of the program. A walk of the
+    /// flow for each set: [`Judge::after_all`] answers the same in one pass for
+    /// 64 of them, and the tests check that against this.
+    #[cfg(test)]
     fn after(&self, from: &[StepId], is_kept: bool) -> Vec<bool> {
         let flow = &self.p.flow;
         let mut seen = vec![false; flow.steps.len()];
@@ -1117,6 +1248,163 @@ impl<'a> Judge<'a> {
         }
         seen
     }
+}
+
+/// The steps which come right after one in a walk of the flow: after a PERFORM the
+/// start of what it performs; after the end of a procedure what follows it, and what follows
+/// each PERFORM which ends with it; if the data is kept, after a step which returns to the caller
+/// also the entries.
+fn following(flow: &Flow, returns: &HashMap<usize, Vec<StepId>>, leaves: &HashSet<StepId>, is_kept: bool, i: StepId) -> Vec<StepId> {
+    let mut out = Vec::new();
+    if is_kept && leaves.contains(&i) {
+        out.extend(&flow.entries);
+    }
+    match flow.steps[i].kind {
+        StepKind::Perform { first, .. } => out.push(flow.procedures[first].0),
+        StepKind::End(p) => {
+            out.extend(&flow.steps[i].next);
+            for &r in returns.get(&p).into_iter().flatten() {
+                out.extend(&flow.steps[r].next);
+            }
+        }
+        _ => out.extend(&flow.steps[i].next),
+    }
+    out
+}
+
+/// What can be executed after what, for many questions at once (T0236). The graph of
+/// [`following`] is reduced to its strongly connected components; in their topological order one
+/// pass answers 64 questions, one bit each. A step comes after one of a set if its component
+/// can be reached from the component of one of the set by one edge or more, or if it is in the
+/// same component and that has a cycle.
+struct Later {
+    /// The component of each step, numbered in topological order.
+    component: Vec<u32>,
+    /// For each component: whether a path of one step or more leads from it to itself.
+    cyclic: Vec<bool>,
+    /// For each component: those which follow it directly, all with higher numbers.
+    next: Vec<Vec<u32>>,
+}
+
+impl Later {
+    fn new(flow: &Flow, returns: &HashMap<usize, Vec<StepId>>, leaves: &HashSet<StepId>, is_kept: bool) -> Later {
+        let edges: Vec<Vec<StepId>> = (0..flow.steps.len()).map(|i| following(flow, returns, leaves, is_kept, i)).collect();
+        let (found, count) = components(&edges);
+        // Tarjan finds a component after all those which it leads to.
+        let component: Vec<u32> = found.iter().map(|&c| (count - 1 - c as usize) as u32).collect();
+        let mut sizes = vec![0usize; count];
+        for &c in &component {
+            sizes[c as usize] += 1;
+        }
+        let mut cyclic: Vec<bool> = sizes.iter().map(|&n| n > 1).collect();
+        let mut next = vec![Vec::new(); count];
+        for (i, to) in edges.iter().enumerate() {
+            let c = component[i];
+            for &j in to {
+                let d = component[j];
+                if c != d {
+                    next[c as usize].push(d);
+                } else if i == j {
+                    cyclic[c as usize] = true;
+                }
+            }
+        }
+        for n in &mut next {
+            n.sort_unstable();
+            n.dedup();
+        }
+        Later { component, cyclic, next }
+    }
+
+    /// See [`Judge::after_all`].
+    fn answer(&self, questions: &[(&[StepId], &[StepId])]) -> Vec<Vec<bool>> {
+        let n = self.cyclic.len();
+        // For each component, by a bit for each question: whether one of its set is in it, and
+        // whether one of its set is in a component before it, from which it can be reached.
+        let (mut from, mut reached) = (vec![0u64; n], vec![0u64; n]);
+        let mut out = Vec::with_capacity(questions.len());
+        for chunk in questions.chunks(64) {
+            from.fill(0);
+            reached.fill(0);
+            for (bit, (sources, _)) in chunk.iter().enumerate() {
+                for &s in sources.iter() {
+                    from[self.component[s] as usize] |= 1u64 << bit;
+                }
+            }
+            for c in 0..n {
+                let carried = reached[c] | from[c];
+                if carried != 0 {
+                    for &d in &self.next[c] {
+                        reached[d as usize] |= carried;
+                    }
+                }
+            }
+            for (bit, (_, targets)) in chunk.iter().enumerate() {
+                let is_after = |t: StepId| {
+                    let c = self.component[t] as usize;
+                    let bits = reached[c] | if self.cyclic[c] { from[c] } else { 0 };
+                    (bits >> bit) & 1 == 1
+                };
+                out.push(targets.iter().map(|&t| is_after(t)).collect());
+            }
+        }
+        out
+    }
+}
+
+/// The strongly connected components of a graph (Tarjan's algorithm, without recursion): for
+/// each node its component, numbered so that a component comes after all those it leads to; and
+/// how many there are.
+fn components(edges: &[Vec<usize>]) -> (Vec<u32>, usize) {
+    const NONE: u32 = u32::MAX;
+    let n = edges.len();
+    let (mut index, mut low) = (vec![NONE; n], vec![0u32; n]);
+    let (mut on_stack, mut stack) = (vec![false; n], Vec::new());
+    let mut component = vec![NONE; n];
+    let (mut count, mut next) = (0usize, 0u32);
+    // The nodes being visited, with the number of their edges already followed.
+    let mut visits: Vec<(usize, usize)> = Vec::new();
+    for root in 0..n {
+        if index[root] != NONE {
+            continue;
+        }
+        (index[root], low[root]) = (next, next);
+        next += 1;
+        stack.push(root);
+        on_stack[root] = true;
+        visits.push((root, 0));
+        while let Some(top) = visits.last_mut() {
+            let v = top.0;
+            if let Some(&w) = edges[v].get(top.1) {
+                top.1 += 1;
+                if index[w] == NONE {
+                    (index[w], low[w]) = (next, next);
+                    next += 1;
+                    stack.push(w);
+                    on_stack[w] = true;
+                    visits.push((w, 0));
+                } else if on_stack[w] {
+                    low[v] = low[v].min(index[w]);
+                }
+                continue;
+            }
+            visits.pop();
+            if let Some(&(u, _)) = visits.last() {
+                low[u] = low[u].min(low[v]);
+            }
+            if low[v] == index[v] {
+                while let Some(w) = stack.pop() {
+                    on_stack[w] = false;
+                    component[w] = count as u32;
+                    if w == v {
+                        break;
+                    }
+                }
+                count += 1;
+            }
+        }
+    }
+    (component, count)
 }
 
 /// Whether two items of a program share storage: the same, one in the other, or one where the
@@ -1173,4 +1461,325 @@ fn first_there(p: &Program, mut item: ItemId) -> ItemId {
         item = i;
     }
     item
+}
+
+#[cfg(test)]
+mod tests {
+    //! [`Later`] answers what [`Judge::after`] does, by walks of the flow (T0236): checked for
+    //! each step and some sets of them, and through the remarks and the effects on parameters,
+    //! which the judge made with walks before. Loops, PERFORM THRU, GO TO and GO TO DEPENDING,
+    //! falling through, ALTER, sections, ENTRY, GOBACK and EXIT PROGRAM, and a program in another.
+
+    use super::*;
+    use crate::{analyze, Model, Options};
+    use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
+
+    fn model(source: &str) -> Model {
+        let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+        let results = CobolParser::new(config).unwrap().parse_string(source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        analyze(&results.tree.unwrap(), Options::default())
+    }
+
+    fn program(header: &str, procedure: &str) -> String {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {header}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 A PIC 9.\n01 V PIC 9 VALUE 1.\nPROCEDURE DIVISION.\n{procedure}\n"
+        )
+    }
+
+    const NESTED: &str = "IDENTIFICATION DIVISION.\nPROGRAM-ID. OUTER.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+        01 A PIC 9.\nPROCEDURE DIVISION.\nM. CALL 'INNER' USING A. DISPLAY A. CALL 'INNER' USING A. STOP RUN.\n\
+        IDENTIFICATION DIVISION.\nPROGRAM-ID. INNER.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 B PIC 9.\n\
+        LINKAGE SECTION.\n01 L PIC 9.\nPROCEDURE DIVISION USING L.\n\
+        N. IF B = 0 DISPLAY L END-IF. PERFORM UNTIL B > 3 ADD 1 TO B MOVE B TO L END-PERFORM. GOBACK.\n\
+        END PROGRAM INNER.\nEND PROGRAM OUTER.\n";
+
+    /// The procedures of the tests.
+    const PROCEDURES: [&str; 6] = [
+        // Loops: out of line with VARYING, WITH TEST AFTER, TIMES.
+        "M. PERFORM P VARYING V FROM 1 BY 1 UNTIL V > 3. PERFORM WITH TEST AFTER UNTIL A = 5 ADD 1 TO A END-PERFORM.\n\
+         PERFORM 2 TIMES DISPLAY A END-PERFORM. STOP RUN.\nP. DISPLAY V.",
+        // PERFORM THRU, sections, falling through.
+        "S1 SECTION.\nM. PERFORM P THRU Q. PERFORM S2. DISPLAY A. STOP RUN.\nP. MOVE 1 TO A.\nQ. DISPLAY A.\n\
+         S2 SECTION.\nR. MOVE 2 TO A.\nU. DISPLAY A.",
+        // GO TO, GO TO DEPENDING, ENTRY, GOBACK, EXIT PROGRAM.
+        "M. GO TO P Q DEPENDING ON V. DISPLAY A. GOBACK.\nP. MOVE 1 TO A. GO TO M.\n\
+         Q. IF A = 1 GO TO P END-IF. ENTRY 'E'. DISPLAY A. EXIT PROGRAM.",
+        // ALTER.
+        "M. ALTER X TO PROCEED TO C. GO TO X.\nX. GO TO B.\nB. DISPLAY A. STOP RUN.\nC. MOVE 1 TO A. GO TO M.",
+        // Passed to another program before and after it is used.
+        "M. DISPLAY A. CALL 'X' USING A. PERFORM P. CALL 'Y' USING A V. STOP RUN.\nP. DISPLAY A V.",
+        // A PERFORM of the paragraph it is in, and one which is never executed.
+        "M. PERFORM P. STOP RUN.\nP. IF A = 1 PERFORM P END-IF. MOVE 1 TO A.\nQ. DISPLAY A.",
+    ];
+
+    /// 40 paragraphs which perform and go to each other: more than 64 steps, so more than
+    /// one pass, and large components.
+    fn tangled() -> String {
+        let mut out = String::new();
+        for i in 0..40 {
+            let (to, perform) = ((i * 7 + 3) % 40, (i * 11 + 5) % 40);
+            let set = if i % 3 == 0 { "MOVE 1 TO A." } else { "DISPLAY A." };
+            out.push_str(&format!("P{i}. {set} IF V = {} GO TO P{to} END-IF. IF V = 2 PERFORM P{perform} END-IF.\n", i % 10));
+        }
+        out.push_str("PZ. STOP RUN.");
+        out
+    }
+
+    fn sources() -> Vec<String> {
+        let mut out: Vec<String> = PROCEDURES.iter().map(|p| program("T", p)).collect();
+        out.extend(PROCEDURES.iter().map(|p| program("T IS INITIAL", p)));
+        out.push(program("T", &tangled()));
+        out.push(NESTED.to_string());
+        out
+    }
+
+    #[test]
+    fn later_answers_as_the_walks_of_after() {
+        let options = Options::default();
+        let (mut cyclic, mut passes, mut kinds) = (false, false, HashSet::new());
+        for source in sources() {
+            let m = model(&source);
+            for (id, p) in m.programs.iter().enumerate() {
+                let judge = Judge::new(p, id, true, &options);
+                let n = p.flow.steps.len();
+                let all: Vec<StepId> = (0..n).collect();
+                let mut sets: Vec<Vec<StepId>> = (0..n).map(|s| vec![s]).collect();
+                sets.extend([Vec::new(), (0..n).step_by(3).collect(), (1..n).step_by(5).collect(), p.flow.entries.clone()]);
+                let questions: Vec<(&[StepId], &[StepId])> = sets.iter().map(|s| (&s[..], &all[..])).collect();
+                for is_kept in [false, true] {
+                    let answers = judge.after_all(&questions, is_kept);
+                    assert_eq!(answers.len(), sets.len());
+                    for (from, answer) in sets.iter().zip(&answers) {
+                        assert_eq!(answer, &judge.after(from, is_kept), "{source}\nfrom {from:?}, kept: {is_kept}");
+                    }
+                    cyclic |= judge.later[usize::from(is_kept)].get().is_some_and(|l| l.cyclic.iter().any(|&c| c));
+                }
+                passes |= sets.len() > 64;
+                kinds.extend(p.flow.steps.iter().map(|s| std::mem::discriminant(&s.kind)));
+            }
+        }
+        assert!(cyclic && passes, "cycles: {cyclic}, more than 64 questions: {passes}");
+        // Statement, Start, End, Perform, Round, Finish.
+        assert_eq!(kinds.len(), 6);
+    }
+
+    #[test]
+    fn remarks_and_effects_as_with_walks() {
+        let options = Options::default();
+        let mut parameters = 0;
+        for source in sources() {
+            let m = model(&source);
+            for (id, p) in m.programs.iter().enumerate() {
+                let judge = Judge::new(p, id, true, &options);
+                let ((out, pending), (old_out, old_pending)) = (judge.remarks(), judge.remarks_by_walks());
+                let said = |out: &[(Rc<Tree>, &'static str, String)]| {
+                    out.iter().map(|(n, rule, text)| (Rc::as_ptr(n), *rule, text.clone())).collect::<Vec<_>>()
+                };
+                assert_eq!(said(&out), said(&old_out), "{source}");
+                assert_eq!(format!("{pending:?}"), format!("{old_pending:?}"), "{source}");
+                let headers = calls::headers(p);
+                for h in &headers {
+                    for d in h.parameters.iter().flatten() {
+                        let Some(item) = d.item else { continue };
+                        let effect = judge.effect(item, h.step, d.by_value, &headers);
+                        assert_eq!(effect, judge.effect_by_walks(item, h.step, d.by_value, &headers), "{source}");
+                        parameters += 1;
+                    }
+                }
+            }
+        }
+        assert!(parameters > 0);
+    }
+
+    /// What the walks found, and still is: items used before they are given a value.
+    #[test]
+    fn used_before_set_through_the_flow() {
+        const EARLY: &str = "A is used before it is given a value";
+        let check = |procedure: &str, expected: &[&str]| {
+            let m = model(&program("T IS INITIAL", procedure));
+            let found: Vec<&str> = m.programs[0].issues.iter().map(|i| i.text.as_str()).collect();
+            assert_eq!(found, expected, "{procedure}");
+        };
+        // PERFORM THRU
+        check("M. PERFORM P THRU Q. STOP RUN.\nP. DISPLAY A.\nQ. MOVE 1 TO A.", &[EARLY]);
+        check("M. PERFORM P THRU Q. DISPLAY A. STOP RUN.\nP. CONTINUE.\nQ. MOVE 1 TO A.", &[]);
+        // GO TO back
+        check("M. CONTINUE.\nP. IF V = 1 DISPLAY A STOP RUN END-IF. MOVE 1 TO A. GO TO P.", &[]);
+        check("M. CONTINUE.\nP. IF V = 1 DISPLAY A STOP RUN END-IF. MOVE 1 TO A. STOP RUN.", &[EARLY]);
+        // Falling through
+        check("P. DISPLAY A.\nQ. MOVE 1 TO A. STOP RUN.", &[EARLY]);
+        check("Q. MOVE 1 TO A.\nP. DISPLAY A. STOP RUN.", &[]);
+        // Sections
+        check("S1 SECTION.\nP. PERFORM S2. DISPLAY A. STOP RUN.\nS2 SECTION.\nQ. MOVE 1 TO A.", &[]);
+        check("S1 SECTION.\nP. PERFORM S2. MOVE 1 TO A. STOP RUN.\nS2 SECTION.\nQ. DISPLAY A.", &[EARLY]);
+    }
+
+    // The judge as it was before T0236, with a walk of the flow for each question.
+    impl Judge<'_> {
+        fn remarks_by_walks(&self) -> (Vec<(Rc<Tree>, &'static str, String)>, Vec<Pending>) {
+            let p = self.p;
+            let reach = p.flow.reach();
+            let (mut out, mut pending) = (Vec::new(), Vec::new());
+            let mut behind: HashMap<(StepId, bool), Vec<bool>> = HashMap::new();
+            let mut unused: Vec<ItemId> = Vec::new();
+            let mut seen = HashSet::new();
+            for item in p.uses.iter().map(|u| u.item) {
+                if !seen.insert(item) || !self.is_own(item) {
+                    continue;
+                }
+                // FILLER has uses only by its condition names.
+                let of_condition = || p.uses.iter().find(|u| u.item == item).map(|u| name_of(&u.node));
+                let name = p.items[item].name.clone().or_else(of_condition).unwrap_or_default();
+                // The arguments depend on the programs which are called.
+                let (passed, others): (Vec<&Use>, Vec<&Use>) =
+                    self.sharing(item).into_iter().partition(|u| u.argument.is_some() && u.program == self.id);
+                // What is said first holds, if it does.
+                let groups: Vec<ItemId> = self.groups_of(item).collect();
+                let mut say = |u: &Use, what: &str, is_unused: bool, unread: Vec<ArgumentId>, unwritten: Vec<ArgumentId>| {
+                    let needed = u.argument.filter(|_| u.program == self.id && !is_unused);
+                    let text = match needed {
+                        Some((c, _)) => format!("{name} is used by {}, but {what}", p.calls[c].to.join(" or ")),
+                        None => match what {
+                            BEFORE => format!("{name} is used before it is given a value"),
+                            _ if is_unused => format!("{name} is given a value, but {what}"),
+                            _ => format!("{name} is used, but {what}"),
+                        },
+                    };
+                    let rule = match what {
+                        _ if is_unused => crate::remarks::NEVER_USED,
+                        BEFORE => crate::remarks::USED_BEFORE_SET,
+                        _ => crate::remarks::NEVER_SET,
+                    };
+                    let is_certain = unread.is_empty() && unwritten.is_empty() && needed.is_none();
+                    if is_certain && !pending.iter().any(|r: &Pending| r.item == item) {
+                        out.push((u.node.clone(), rule, text));
+                    } else {
+                        pending.push(Pending {
+                            place: u.node.clone(),
+                            text,
+                            rule,
+                            item,
+                            groups: groups.clone(),
+                            is_unused,
+                            if_none_reads: unread,
+                            if_none_writes: unwritten,
+                            if_needed: needed,
+                        });
+                    }
+                    is_certain
+                };
+                let arguments = |of: &[&Use]| of.iter().filter_map(|u| u.argument).collect::<Vec<_>>();
+                // Those in this program which say what they do with it.
+                let own = |wanted: &'static [Access]| {
+                    let is = move |u: &&Use| {
+                        u.item == item && u.program == self.id && !u.implicit && wanted.contains(&u.access)
+                    };
+                    p.uses.iter().filter(is).filter_map(|u| Some((u, u.step?)))
+                };
+                let mut sets = own(&[Access::Write, Access::Update]);
+                if others.iter().all(|o| matches!(o.access, Access::Write | Access::Update | Access::Length)) {
+                    if let (Some((u, _)), false) = (sets.next(), unused.iter().any(|&i| self.contains(i, item))) {
+                        say(u, "it is never used", true, arguments(&passed), Vec::new());
+                    }
+                    if passed.is_empty() {
+                        unused.push(item);
+                        continue;
+                    }
+                }
+                if self.options.initialized || self.has_value(item) {
+                    continue;
+                }
+                let gets: Vec<(&Use, StepId)> = own(&[Access::Read, Access::Update, Access::ReadWrite, Access::Any])
+                    .filter(|(u, step)| reach.steps[*step] && (u.access != Access::Any || u.argument.is_some()))
+                    .collect();
+                // After the others it has a value only if it had one before.
+                let sources: Vec<&Use> =
+                    others.into_iter().filter(|o| matches!(o.access, Access::Write | Access::Any)).collect();
+                // All but the one which uses it.
+                let without = |of: Vec<&Use>, u: &Use| arguments(&of).into_iter().filter(|&a| Some(a) != u.argument).collect::<Vec<_>>();
+                if sources.is_empty() && gets.iter().any(|(u, _)| say(u, "never given a value", false, Vec::new(), without(passed.clone(), u))) {
+                    continue;
+                }
+                let is_here = |s: &&Use| s.program == self.id && s.step.is_some();
+                if p.flow.asynchronous || !sources.iter().all(is_here) || !passed.iter().all(is_here) {
+                    continue;
+                }
+                if sources.is_empty() && passed.is_empty() {
+                    continue;
+                }
+                let is_kept = p.items[item].section != Section::LocalStorage && !p.is_initial;
+                let from: Vec<StepId> = sources.iter().filter_map(|s| s.step).collect();
+                let after = self.after(&from, is_kept);
+                for (u, step) in gets {
+                    let first = u.argument.is_some() || reads_first(u);
+                    if after[step] || from.contains(&step) && !first {
+                        continue;
+                    }
+                    let before = passed.iter().copied().filter(|a| {
+                        let at = a.step.unwrap_or_default();
+                        at == step && !first || behind.entry((at, is_kept)).or_insert_with(|| self.after(&[at], is_kept))[step]
+                    });
+                    if say(u, BEFORE, false, Vec::new(), without(before.collect(), u)) {
+                        break;
+                    }
+                }
+            }
+            (out, pending)
+        }
+
+        fn effect_by_walks(&self, item: ItemId, entry: StepId, by_value: bool, headers: &[calls::Header]) -> (Effect, bool) {
+            let p = self.p;
+            let declared = |n: &Rc<Tree>| {
+                headers.iter().flat_map(|h| h.parameters.iter().flatten()).any(|d| Rc::ptr_eq(&d.node, n))
+            };
+            let uses: Vec<&Use> = self.sharing(item).into_iter().filter(|u| u.access != Access::Length && !declared(&u.node)).collect();
+            let depends = |wanted: &[Access]| Depends {
+                always: uses.iter().any(|u| u.argument.filter(|_| u.program == self.id).is_none() && wanted.contains(&u.access)),
+                on: uses.iter().filter(|u| u.program == self.id).filter_map(|u| u.argument).collect(),
+            };
+            let mut effect = Effect {
+                reads: depends(&[Access::Read, Access::ReadWrite, Access::Any]),
+                writes: depends(&[Access::Write, Access::Update, Access::ReadWrite, Access::Any]),
+                ..Default::default()
+            };
+            if by_value {
+                effect.writes = Depends::default();
+            }
+            let is_here = |u: &&Use| u.program == self.id && u.step.is_some();
+            if p.flow.complete && p.gaps.is_empty() && !p.flow.asynchronous && uses.iter().all(is_here) {
+                let sources: Vec<StepId> =
+                    uses.iter().filter(|u| matches!(u.access, Access::Write | Access::Any)).filter_map(|u| u.step).collect();
+                let mut reached = self.after(&[entry], false);
+                reached[entry] = true;
+                for u in uses.iter().filter(|u| u.step.is_some_and(|s| reached[s])) {
+                    let Some(start) = p.items[u.item].layout.map(|l| l.offset) else { continue };
+                    match u.argument {
+                        Some((c, a)) => {
+                            let argument = p.calls[c].arguments.as_ref().and_then(|x| x.get(a));
+                            effect.extent_on.extend(argument.filter(|a| a.size.is_some()).map(|_| ((c, a), start)));
+                        }
+                        None => effect.extent = effect.extent.max(self.bytes_used(u).map_or(0, |n| start + n)),
+                    }
+                }
+                for u in &uses {
+                    let Some(step) = u.step.filter(|&s| reached[s]) else { continue };
+                    let before: Vec<StepId> = sources.iter().copied().filter(|&s| u.argument.is_none() || s != step).collect();
+                    if matches!(u.access, Access::Write) || u.access == Access::Any && u.argument.is_none() {
+                        continue;
+                    }
+                    if self.after(&before, false)[step] || before.contains(&step) && !reads_first(u) {
+                        continue;
+                    }
+                    match u.argument {
+                        Some(a) => effect.needs.on.push(a),
+                        None => effect.needs.always = true,
+                    }
+                }
+            }
+            let is_tested = uses.iter().any(|u| u.access == Access::Any && u.argument.is_none());
+            (effect, is_tested)
+        }
+    }
 }

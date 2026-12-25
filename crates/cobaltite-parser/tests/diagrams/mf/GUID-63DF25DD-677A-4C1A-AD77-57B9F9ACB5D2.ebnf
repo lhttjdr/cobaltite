@@ -1,6 +1,8 @@
 id: GUID-63DF25DD-677A-4C1A-AD77-57B9F9ACB5D2
 page: HRLHLHPDF60D 指標名および指標データ項目を含む比較 (比較条件)
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: the pages HRLHLHPDF60B, HRLHLHPDF60C and HRLHLHPDF60D of ED21 to ED23 (www.amc.rocketsoftware.co.jp/manuals/ED21 to ED23/html) draw lhpdf605.gif (2.1 to 2.2 Update 1) or HRLHLHPDF605IMG-low.gif (2.2 Update 2, 2.3) with the bytes of this picture of 3.0 (SHA-256 d399a093…, 2026-12-22; reference/micro-focus/enterprise-developer-2.1-ja)
+# 2.3 Update 1 and 2 (ED23U1, ED23U2, VC23U2): HRLHLHPDF60D draws GUID-63DF25DD-677A-4C1A-AD77-57B9F9ACB5D2 with the bytes of 3.0
 place: procedure
 template: IF {} DISPLAY "A".
 ---

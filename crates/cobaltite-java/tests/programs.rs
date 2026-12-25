@@ -4,7 +4,7 @@
 mod common;
 
 use cobaltite_semantics::Dialect;
-use common::{check_all, check_groups_by, model_by, source, translated};
+use common::{check_all, check_groups_by, interpreted_by, model_by, source, translated, translated_together};
 
 const N: &str = "01 N PIC 9(3) VALUE 0.\n01 M PIC S9(3)V99 VALUE 0.\n01 I PIC 99 VALUE 0.\n01 J PIC 99 VALUE 0.\n\
                  01 B PIC S9(9) COMP VALUE 0.\n01 X PIC X(5) VALUE SPACES.";
@@ -481,7 +481,6 @@ fn what_is_refused() {
         let errors = translated(&source("T", data, procedure)).map(|c| c.source).unwrap_err();
         assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
     };
-    refused(N, "CALL 'X'.", "CALL of X, which is not among the given programs");
     refused("01 E PIC ZZPP.\n01 N PIC 9(3).", "COMPUTE E ROUNDED = N.", "ROUNDED for E, which has P in its picture");
     refused(N, "S SECTION. A. IF N = 0 EXIT SECTION. B. DISPLAY N.", "EXIT SECTION");
     let table = "01 N PIC 9 VALUE 2.\n01 G.\n 05 T PIC X OCCURS 1 TO 5 DEPENDING ON N VALUE 'A'.\n01 X PIC X(5).";
@@ -494,6 +493,9 @@ fn what_is_refused() {
     refused("01 T.\n 05 E PIC X OCCURS 3.", "SORT E ASCENDING.", "not supported in Java: SORT");
     refused("01 N PIC 9(4).", "MOVE SORT-RETURN TO N.", "not supported in Java: SORT-RETURN");
     refused("01 X PIC X(5).", "STRING 'A' X INTO X.", "STRING into X, which is also one of the items it uses");
+    // IBM takes a number of usage DISPLAY there (Enterprise COBOL 4.2 Language Reference, STRING statement, p. 462),
+    // whose characters Java does not keep.
+    refused("01 K PIC 9(10) VALUE 0.", "STRING '12' '34' DELIMITED BY SIZE INTO K.", "not supported in Java: STRING into K, which is a number");
     refused("01 X PIC X(5).\n01 N PIC 9(12).", "STRING 'A' INTO X POINTER N.", "the POINTER N");
     refused("01 X PIC X(5).\n01 N PIC 9.", "STRING 'A' INTO X(N:).", "a part of X here, as its length is not known");
     refused("01 X PIC X(5).", "DISPLAY FUNCTION TRIM(X)(1:2).", "a part of what a function gives");
@@ -503,11 +505,67 @@ fn what_is_refused() {
     for exponent in ["N", "-N"] {
         refused("01 N PIC 9 VALUE 2.", &format!("COMPUTE N = N ** {exponent}."), "not supported in Java: an exponent which is not an integer literal from 1 to 100");
     }
-    let edited = "01 E PIC ZZ9 VALUE '  7'.\n01 F PIC Z9.\n01 N PIC 999.\n01 S PIC S99 VALUE 12.";
-    refused(edited, "STOP 'A'. DISPLAY N.", "not supported in Java: STOP with a literal");
 
     // Everything which is not supported is found at once.
-    refused(N, "CALL 'X'. STRING 'A' X INTO X.", "STRING into X");
+    refused(N, "COMPUTE B = FUNCTION ORD(X). STRING 'A' X INTO X.", "STRING into X");
+    refused(N, "COMPUTE B = FUNCTION ORD(X). STRING 'A' X INTO X.", "FUNCTION ORD of something");
+}
+
+/// STOP with a literal shows it and waits for a line of the standard input, which is not kept; at the end of the
+/// input the program goes on at once. As `stop_with_a_literal` of the interpreter's tests, whose line for each
+/// STOP the input of the tests gives here, also the one with a carriage return, and ACCEPT gets the next one.
+/// SC27-8713-03 (Enterprise COBOL 6.4 Language Reference), p. 457: "the literal is communicated to the operator",
+/// and execution "continues at the next executable statement in sequence".
+#[test]
+fn stop_with_a_literal() {
+    let procedure = "DISPLAY 'a' NO ADVANCING STOP 'HELLO' STOP 7 STOP -1.5 STOP ZERO STOP QUOTE ACCEPT X DISPLAY X STOP 'END' DISPLAY 'z'. STOP RUN.";
+    for (i, dialect) in [Dialect::GnuCobol, Dialect::Ibm].into_iter().enumerate() {
+        check_groups_by(&format!("stop-literal-{i}"), &[vec![source("STOPS", "01 X PIC X(3).", procedure)]], &[], dialect);
+    }
+    // It goes on after the operator, so a GO TO after it is reached, as in OBNC1M of NIST.
+    let procedure = "A. STOP 'GO ON'. DISPLAY 'a'. GO TO C. B. DISPLAY 'b'. C. DISPLAY 'c'. STOP 'AGAIN'. D. DISPLAY 'd'. STOP RUN.";
+    check_groups_by("stop-literal-go-to", &[vec![source("STOPG", "01 X PIC X(3).", procedure)]], &[], Dialect::GnuCobol);
+    // With a description of the input only its `accept = "standard-input"` gives an operator, a key which Java
+    // refuses; main reads the description before the program starts, so that this is refused before anything is
+    // executed, and with one which Java takes the program goes on at once. As `cobaltite java` writes them: the
+    // classes and only the runtime classes which they need, here CobolDescription without EXEC SQL.
+    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("stop-descriptions-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    let (empty, accept) = (folder.join("empty.toml"), folder.join("accept.toml"));
+    std::fs::write(&empty, "format = 1\n").unwrap();
+    std::fs::write(&accept, "format = 1\naccept = \"standard-input\"\n").unwrap();
+    let classes = translated_together(&[source("STOPD", "", "DISPLAY 'a'. STOP 'HELLO'. DISPLAY 'z'. STOP RUN.")], Dialect::GnuCobol).unwrap();
+    let runtime = cobaltite_java::runtime(&classes);
+    assert!(runtime.iter().any(|(name, _)| *name == "CobolDescription"), "{:?}", runtime.iter().map(|r| r.0).collect::<Vec<_>>());
+    let mut files = Vec::new();
+    for (name, text) in classes.iter().map(|c| (c.name.as_str(), c.source.as_str())).chain(runtime.iter().copied()) {
+        files.push(format!("{name}.java"));
+        std::fs::write(folder.join(files.last().unwrap()), text).unwrap();
+    }
+    let made = std::process::Command::new("javac").args(common::JAVAC_FLAGS).args(["-encoding", "UTF-8"]).args(&files).current_dir(&folder).output().unwrap();
+    assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+    let run = |description: Option<&std::path::Path>| {
+        use std::io::Write;
+        let mut java = std::process::Command::new("java");
+        java.args(common::JAVA_FLAGS).args(["-cp", "."]).arg(&classes[0].name).current_dir(&folder).env_remove("COBALTITE_INPUT");
+        if let Some(path) = description {
+            java.env("COBALTITE_INPUT", path);
+        }
+        let mut child = java.stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped()).spawn().unwrap();
+        child.stdin.take().unwrap().write_all(b"typed\n").unwrap();
+        let out = child.wait_with_output().unwrap();
+        (out.status.code(), String::from_utf8_lossy(&out.stdout).into_owned(), String::from_utf8_lossy(&out.stderr).into_owned())
+    };
+    assert_eq!(run(None), (Some(0), "a\nHELLO\nz\n".to_string(), String::new()));
+    assert_eq!(run(Some(&empty)), (Some(0), "a\nHELLO\nz\n".to_string(), String::new()));
+    let (code, out, err) = run(Some(&accept));
+    assert!(code != Some(0) && out.is_empty() && err.contains("accept is not taken by a program translated to Java"), "{code:?} {out:?} {err}");
+    let _ = std::fs::remove_dir_all(&folder);
+    // The interpreter shows it on the screen once the screen is used; Java has no screen, and refuses it then.
+    let screen = source("STOPW", "01 FN PIC X.\n01 GR PIC X(4).", "CALL X\"AF\" USING FN GR. STOP 'A'. STOP RUN.");
+    let errors = translated_together(&[screen], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported in Java: STOP with a literal in a run which uses the screen")), "{errors:?}");
 }
 
 /// COPY is still in the tree after preprocessing.
@@ -535,6 +593,25 @@ fn copybooks() {
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
+/// The same copybook several times in the PROCEDURE DIVISION, also with other words for REPLACING (the COPY
+/// statement, HRLHLHCOMP02 of Visual COBOL 11.0): each copy is a place of its own, as in the interpreter,
+/// whose operations know the COPY statement which brought them in.
+#[test]
+fn same_copybook_several_times_hrlhlhcomp02() {
+    let twice: &[u8] = b"ADD 1 TO N.\nIF N > 2 DISPLAY 'BIG ' N ELSE DISPLAY 'SMALL ' N END-IF.\n";
+    let step: &[u8] = b"MOVE :X: TO N.\nDISPLAY 'STEP ' N.\n";
+    // One copied by another, and a loop which the IR knows by where it is.
+    let inner: &[u8] = b"DISPLAY 'INNER ' N.\n";
+    let outer: &[u8] = b"COPY INNER.\nPERFORM VARYING I FROM 1 BY 1 UNTIL I > 2 ADD 1 TO N DISPLAY 'I ' I ' ' N END-PERFORM.\nCOPY INNER.\n";
+    let procedure = "COPY TWICE.\nCOPY TWICE.\nCOPY STEP REPLACING ==:X:== BY ==5==.\nCOPY STEP REPLACING ==:X:== BY ==1==.\nCOPY TWICE.\n\
+                     COPY OUTER.\nMOVE 0 TO N.\nCOPY OUTER.\nSTOP RUN.";
+    let source = source("COPIES", "01 N PIC 9 VALUE 0.\n01 I PIC 9.", procedure);
+    let books = [("TWICE.cpy", twice), ("STEP.cpy", step), ("INNER.cpy", inner), ("OUTER.cpy", outer)];
+    common::with_source_files("copies", "UTF-8", cobaltite_parser::SourceFormat::FREE, &books, || {
+        check_all("copies", &[source]);
+    });
+}
+
 /// Options in the source count in Java as well.
 #[test]
 fn options() {
@@ -548,12 +625,52 @@ fn options() {
     refused("CBL NUMCHECK(ABD)", "not supported: the option NUMCHECK(ABD)");
     refused("CBL DISPSIGN(SEP)", "display-numbers = \"sign-in-front\"");
     refused("CBL ARITH(EXTEND)", "arithmetic = \"limited-31\"");
-    // Reference modification which can have the length 0 is not in Java yet; without it the
-    // option does not matter.
-    let empty = |procedure: &str| translated(&format!("       CBL SSRANGE(ZLEN)\n{}", source("T", "01 X PIC X(3) VALUE 'ABC'.\n01 L PIC 9 VALUE 1.", procedure)));
-    let errors = empty("DISPLAY X(2:L).").map(|c| c.source).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains("not supported in Java: reference modification with SSRANGE(ZLEN)")), "{errors:?}");
-    assert!(empty("DISPLAY X.").is_ok());
+    // Reference modification which can have the length 0 is in Java where it is read or moved to
+    // (see `ibm_parts_of_length_0`), not yet in a group whose size varies.
+    let empty = |data: &str, procedure: &str| translated(&format!("       CBL SSRANGE(ZLEN)\n{}", source("T", data, procedure)));
+    let counted = "01 L PIC 9 VALUE 1.\n01 G.\n 05 C PIC 9 VALUE 1.\n 05 E PIC X OCCURS 1 TO 3 DEPENDING ON C.";
+    let errors = empty(counted, "DISPLAY G(2:L).").map(|c| c.source).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported in Java: reference modification whose length can be 0 at run time (SSRANGE(ZLEN) of IBM, SSRANGE\"3\" of Micro Focus)")), "{errors:?}");
+    assert!(empty("01 X PIC X(3) VALUE 'ABC'.\n01 L PIC 9 VALUE 1.", "DISPLAY X(2:L).").is_ok());
+}
+
+/// "SSRANGE" in the Programming Guide of 6.4 (SC27-8714-03): with ZLEN reference modification can have
+/// the length 0 when the program is executed, and then is an item of no characters; its start still has
+/// to be within the item. Java does what the interpreter does (`ibm_parts_of_length_0` of cobaltite-interp),
+/// and fails where it fails.
+#[test]
+fn ibm_parts_of_length_0() {
+    let data = "01 X PIC X(5) VALUE 'ABCDE'.\n01 L PIC 9 VALUE 0.\n01 Y PIC X(3) VALUE 'xyz'.\n01 N PIC 9(3) VALUE 7.\n\
+                01 S PIC X(6) VALUE ALL '*'.\n01 P PIC 9 VALUE 1.\n01 C PIC 9 VALUE 0.";
+    let procedure = "DISPLAY '[' X(2:L) ']'\nMOVE X(2:L) TO Y DISPLAY '[' Y ']'\nMOVE 'Q' TO X(3:L) DISPLAY X\n\
+                     IF X(1:L) = SPACES DISPLAY 'SPACES' END-IF\nIF X(1:L) < 'A' DISPLAY 'LESS' END-IF\n\
+                     MOVE X(1:L) TO N DISPLAY N\nSTRING 'AB' X(4:L) 'C' DELIMITED BY SIZE\nINTO S WITH POINTER P DISPLAY S ' ' P\n\
+                     INSPECT X(5:L) TALLYING C FOR ALL 'E' DISPLAY C\nDISPLAY '[' FUNCTION UPPER-CASE('abc')(2:L) ']'\n\
+                     MOVE 2 TO L DISPLAY '[' X(2:L) ']' MOVE 'QR' TO X(4:L) DISPLAY X.";
+    let zlen = |name: &str, procedure: &str| vec![format!("       CBL SSRANGE(ZLEN)\n{}", source(name, data, procedure))];
+    let groups = [
+        zlen("ZLEN1", procedure),
+        zlen("ZLEN2", "MOVE 6 TO P DISPLAY 'BEFORE' DISPLAY X(P:L)."),
+        zlen("ZLEN3", "MOVE 9 TO L DISPLAY 'BEFORE' MOVE 'Q' TO X(2:L)."),
+        vec![source("ZLEN4", data, "DISPLAY 'BEFORE' DISPLAY X(2:L).")],
+    ];
+    check_groups_by("zero-length", &groups, &[], Dialect::Ibm);
+    // SSRANGE"3" of Micro Focus (HRCDRHCDIR6Q) gives parts the same rule.
+    let mf = [format!("$SET SSRANGE\"3\"\n{}", source("ZLENMF1", data, procedure)), format!("$SET SSRANGE\"3\"\n{}", source("ZLENMF2", data, "MOVE 6 TO P DISPLAY 'BEFORE' DISPLAY X(P:L)."))];
+    check_groups_by("zero-length-mf", &[vec![mf[0].clone()], vec![mf[1].clone()]], &[], Dialect::MicroFocus);
+    assert_eq!(interpreted_by(&[mf[0].clone()], Dialect::MicroFocus), interpreted_by(&groups[0], Dialect::Ibm));
+    // Not yet passed to CALL, BY REFERENCE or BY CONTENT.
+    let sub = source("ZSUB", "LINKAGE SECTION.\n01 A PIC X(5).", "DISPLAY 'IN'.").replace("PROCEDURE DIVISION.", "PROCEDURE DIVISION USING A.");
+    let sub = sub.replace("WORKING-STORAGE SECTION.\nLINKAGE SECTION.", "LINKAGE SECTION.");
+    for how in ["", "BY CONTENT "] {
+        let main = format!("       CBL SSRANGE(ZLEN)\n{}", source("ZMAIN", data, &format!("CALL 'ZSUB' USING {how}X(2:L).")));
+        let errors = common::translated_together(&[main, sub.clone()], Dialect::Ibm).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("CALL with a part of X") && e.contains("whose length can be 0 at run time")), "{how}: {errors:?}");
+    }
+    assert_eq!(interpreted_by(&groups[0], Dialect::Ibm), "[]\n[   ]\nABCDE\nSPACES\nLESS\n000\nABC*** 4\n0\n[]\n[BC]\nABCQR\n");
+    for g in &groups[1..] {
+        assert_eq!(interpreted_by(g, Dialect::Ibm), "BEFORE\nFAILED");
+    }
 }
 
 /// The subscript ALL by the rules of IBM, where each step of a sum has no more digits before the
@@ -723,7 +840,7 @@ fn what_scaled_pictures_look_like() {
 /// remainder, and of numbers with a P in their picture.
 const SIZES: &str = "01 G.\n 05 A PIC 99 VALUE 95.\n 05 B PIC S9V9 VALUE 1.5.\n 05 C PIC 9 VALUE 3.\n01 H.\n 05 A PIC 99 VALUE 10.\n 05 B PIC S9V9 VALUE 9.\n 05 C PIC 9 VALUE 8.\n\
                      01 Q PIC S99 VALUE 0.\n01 Q2 PIC S9V9 VALUE 0.\n01 R PIC S9V99 VALUE 0.\n01 N PIC S9(3) VALUE 17.\n01 Z PIC 9 VALUE 0.\n\
-                     01 P1 PIC 99PP VALUE 0.\n01 P2 PIC PP99 VALUE 0.\n01 P3 PIC SVPP9 VALUE 0.\n01 W PIC S9(6)V9(6).\n01 E1 PIC $999.00.\n01 E2 PIC .9999/99.\n01 E3 PIC ***99.";
+                     01 P1 PIC 99PP VALUE 0.\n01 P2 PIC PP99 VALUE 0.\n01 P3 PIC SVPP9 VALUE 0.\n01 W PIC S9(6)V9(6).\n01 E1 PIC $999.00.\n01 E2 PIC $$$$$.9999/99.\n01 E3 PIC ***99.";
 const SIZE_ERRORS: &[&str] = &[
     "SUBTRACT -9 FROM N GIVING E1 ROUNDED ON SIZE ERROR DISPLAY 'SE' NOT ON SIZE ERROR DISPLAY 'OK' END-SUBTRACT DISPLAY E1.
      MULTIPLY N BY 100 GIVING E1 Q ROUNDED ON SIZE ERROR DISPLAY 'SE' END-MULTIPLY DISPLAY E1 ' ' Q.
@@ -758,6 +875,40 @@ fn size_errors() {
         let sources: Vec<_> = SIZE_ERRORS.iter().enumerate().map(|(i, p)| vec![source(&format!("S{i}"), SIZES, p)]).collect();
         check_groups_by(what, &sources, &[], dialect);
     }
+}
+
+/// [IBM] NOT ON SIZE ERROR alone keeps the targets at a size error and skips the phrase: IBM COBOL/370 V1R1 was
+/// certified with no nonconformities (NISTIR 5510 2.7.1 COBOL/370 NIST-94/1081, p. 2-8) against CCVS85 4.2, whose
+/// NC170A MPY-TEST-F2-23 expects the targets unchanged. Java does as the interpreter.
+#[test]
+fn ibm_not_on_size_error_alone_keeps_nistir_5510() {
+    let data = "01 D PIC 99 VALUE 13.\n01 E PIC 99 VALUE 0.\n01 F PIC 9V9 VALUE 0.";
+    let procedure = "ADD 150 TO D NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD DISPLAY D. \
+                     MULTIPLY 999999 BY 999999 GIVING E F ROUNDED NOT ON SIZE ERROR DISPLAY 'NOT' END-MULTIPLY DISPLAY E ' ' F. \
+                     ADD 1 TO D NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD DISPLAY D.";
+    check_groups_by("ibm-not-alone", &[vec![source("NOTALONE", data, procedure)]], &[], Dialect::Ibm);
+}
+
+/// Numeric editing (the editing rules of the PICTURE clause, HRLHLHPDF40G): `Cobol.edit` edits by the codes
+/// of `Editing::symbol_codes`, as the interpreter does, with fixed and floating signs and currency signs,
+/// insertion characters, CR and DB, zeros suppressed by Z and *, BLANK WHEN ZERO, P at either end, and
+/// DECIMAL-POINT IS COMMA, for positive, negative and zero values and values with more digits than fit.
+#[test]
+fn editing_by_symbol_codes_hrlhlhpdf40g() {
+    let data = "01 A PIC +$$,$$9.99.\n01 B PIC --,--9.99.\n01 C PIC **,**9.99CR.\n01 D PIC ZZ9.99DB.\n01 E PIC +9B0/9.\n\
+                01 F PIC Z,ZZZ.ZZ BLANK WHEN ZERO.\n01 G PIC $$$$$.\n01 H PIC ***.**.\n01 I PIC ++++.\n01 J PIC ZZ.ZZ-.\n\
+                01 K PIC $$$PP.\n01 L PIC PP99-.\n01 V PIC S9(6)V9(3).";
+    let one = "MOVE V TO A B C D E F G H I J K L DISPLAY A '|' B '|' C '|' D '|' E '|' F '|' G '|' H '|' I '|' J '|' K '|' L '|'.";
+    let values = ["0", "-0.5", "1234.567", "-98765.4", "0.01", "-7", "999999.999", "0.002"];
+    let procedure: String = values.iter().map(|v| format!("MOVE {v} TO V {one}\n")).collect();
+    let plain = source("ED", data, &procedure);
+    let comma = plain.replace("DATA DIVISION.", "ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES. DECIMAL-POINT IS COMMA.\nDATA DIVISION.")
+        .replace("PROGRAM-ID. ED.", "PROGRAM-ID. EDC.")
+        .replace(",$$9.99", ".$$9,99").replace("--,--9.99", "--.--9,99").replace("**,**9.99CR", "**.**9,99CR").replace("ZZ9.99DB", "ZZ9,99DB")
+        .replace("Z,ZZZ.ZZ", "Z.ZZZ,ZZ").replace("***.**", "***,**").replace("ZZ.ZZ-", "ZZ,ZZ-")
+        .replace("MOVE -0.5 ", "MOVE -0,5 ").replace("MOVE 1234.567 ", "MOVE 1234,567 ").replace("MOVE -98765.4 ", "MOVE -98765,4 ")
+        .replace("MOVE 0.01 ", "MOVE 0,01 ").replace("MOVE 999999.999 ", "MOVE 999999,999 ").replace("MOVE 0.002 ", "MOVE 0,002 ");
+    check_all("editing-codes", &[plain, comma]);
 }
 
 /// A RENAMES of one edited item is edited as that item is.
@@ -795,6 +946,81 @@ fn initialize_replacing() {
         let sources: Vec<_> = REPLACING.iter().enumerate().map(|(i, p)| vec![source(&format!("R{i}"), REPLACED, p)]).collect();
         check_groups_by(what, &sources, &[], dialect);
     }
+}
+
+/// INITIALIZE with an item after BY of a group with tables in it: each occurrence gets it
+/// ("INITIALIZE statement", p. 352 of the Language Reference of Enterprise COBOL 6.4), also of a
+/// table in a table, and of one occurrence of the outer table, with a number or an item as subscript.
+const REPLACED_TABLES: &str = "01 TB.\n 03 TE OCCURS 2.\n  05 TA PIC X(3).\n  05 TN PIC 9(2).\n  05 TI PIC X(2) OCCURS 3.\n\
+                               01 W PIC X(4) VALUE 'wxyz'.\n01 N PIC 9(3) VALUE 42.\n01 K PIC 9 VALUE 2.";
+const REPLACING_TABLES: &[&str] = &[
+    "MOVE ALL '*' TO TB. INITIALIZE TB REPLACING ALPHANUMERIC BY W NUMERIC BY N. DISPLAY TB '|'.",
+    "MOVE ALL '*' TO TB. INITIALIZE TE(2) REPLACING ALPHANUMERIC BY W. DISPLAY TB '|'.",
+    "MOVE ALL '-' TO TB. INITIALIZE TE(K) REPLACING NUMERIC BY N ALPHANUMERIC BY W. DISPLAY TB '|'. INITIALIZE TE(1) REPLACING NUMERIC BY N. DISPLAY TB '|'.",
+    "INITIALIZE TB REPLACING ALPHANUMERIC BY W. DISPLAY TA(1) '|' TA(2) '|' TI(1, 1) '|' TI(2, 3) '|'.",
+];
+
+/// What GnuCOBOL 3.2 (`cobc -std=ibm`) displays for each of [`REPLACING_TABLES`].
+const REPLACED_TABLES_SHOWN: &[&[&str]] = &[
+    &["wxy42wxwxwxwxy42wxwxwx|"],
+    &["***********wxy**wxwxwx|"],
+    &["-----------wxy42wxwxwx|", "---42------wxy42wxwxwx|"],
+    &["wxy|wxy|wx|wx|"],
+];
+
+#[test]
+fn initialize_replacing_tables_by_item() {
+    for (what, dialect) in [("replacing-tables", Dialect::Ibm), ("gc-replacing-tables", Dialect::GnuCobol)] {
+        let sources: Vec<_> = REPLACING_TABLES.iter().enumerate().map(|(i, p)| vec![source(&format!("RT{i}"), REPLACED_TABLES, p)]).collect();
+        // The values themselves, so that the interpreter and Java cannot be wrong together.
+        for (group, shown) in sources.iter().zip(REPLACED_TABLES_SHOWN) {
+            let out = interpreted_by(group, dialect);
+            assert_eq!(out.lines().collect::<Vec<_>>(), *shown, "{what}");
+        }
+        check_groups_by(what, &sources, &[], dialect);
+    }
+}
+
+/// INITIALIZE with an item after BY of a group with an OCCURS DEPENDING ON table is refused, by
+/// `cobaltite run` and so by Java: which occurrences it sets is not settled here (the IR lowers it
+/// to a MOVE for each occurrence, and the number of them is that of the ODO object only when it
+/// is executed), and no manual we have tells it for an item after BY.
+#[test]
+fn initialize_replacing_by_item_with_occurs_depending_on() {
+    let data = "01 C PIC 9 VALUE 2.\n01 TD.\n 03 TDE PIC XX OCCURS 1 TO 3 DEPENDING ON C.\n01 W PIC XX VALUE 'ww'.";
+    let program = source("T", data, "INITIALIZE TD REPLACING ALPHANUMERIC BY W. DISPLAY TD '|'.");
+    let errors = translated(&program).map(|c| c.source).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("which is of variable length")), "{errors:?}");
+    let lowered = cobaltite_ir::lower_debugging(&model_by(&program, Dialect::Ibm), cobaltite_ir::Options { utf8: true, coverage: false }, false);
+    let errors: Vec<String> = lowered.err().unwrap_or_default().iter().map(|e| e.text.clone()).collect();
+    assert!(errors.iter().any(|e| e.contains("which is of variable length")), "{errors:?}");
+}
+
+/// A table after one with OCCURS DEPENDING ON in its record: for Micro Focus it stays where the
+/// longest table puts it (NOODOSLIDE, the default: `after-variable-table = "stays"` in the rule file
+/// MF.toml), so each occurrence has its place and INITIALIZE with an item after BY sets each one
+/// in Java as `cobaltite run` does. Where it moves (IBM, GnuCOBOL, or ODOSLIDE) the IR refuses
+/// INITIALIZE of it before Java sees it.
+#[test]
+fn initialize_replacing_by_item_after_a_variable_table() {
+    let data = "01 R.\n 05 C PIC 9 VALUE 2.\n 05 T PIC X OCCURS 1 TO 3 DEPENDING ON C.\n 05 G.\n  10 GE PIC XX OCCURS 2.\n01 W PIC XX VALUE 'ww'.";
+    let program = source("RV", data, "MOVE ALL '*' TO G. INITIALIZE G REPLACING ALPHANUMERIC BY W. DISPLAY G '|'.");
+    assert_eq!(interpreted_by(&[program.clone()], Dialect::MicroFocus).lines().collect::<Vec<_>>(), ["wwww|"]);
+    check_groups_by("replacing-after-variable", &[vec![program.clone()]], &[], Dialect::MicroFocus);
+    let errors = common::translated_together(&[program], Dialect::Ibm).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("whose place or length depends on an OCCURS DEPENDING ON")), "{errors:?}");
+}
+
+/// FASTINIT of Micro Focus copies the FILLER items of the first element of a table in G to the
+/// others; G has nothing else to set, so the next is the MOVE for X(1:2). That is not an item after
+/// BY: Java refuses it as a statement it does not have, not with the message for an item after BY.
+#[test]
+fn fastinit_without_a_group_to_copy_in() {
+    let data = "01 G.\n 05 GE OCCURS 2.\n  10 FILLER PIC X VALUE 'a'.\n01 X PIC X(4).";
+    let program = source("FI", data, "INITIALIZE G X(1:2). DISPLAY G X.");
+    let errors = common::translated_together(&[program], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.starts_with("not supported in Java: INITIALIZE G")), "{errors:?}");
+    assert!(!errors.iter().any(|e| e.contains("FASTINIT")), "{errors:?}");
 }
 
 /// MOVE of a numeric-edited item to a number: the number which it shows, also

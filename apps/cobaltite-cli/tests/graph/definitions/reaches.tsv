@@ -1,0 +1,10 @@
+statement:OTHER//MAIN#1	statement:OTHER//MAIN#2	data:OTHER/K
+statement:SETS//MAIN#1	statement:SETS//MAIN#5	data:SETS/N
+statement:SETS//MAIN#11	statement:SETS//MAIN#12	data:SETS/G.GA
+statement:SETS//MAIN#11	statement:SETS//MAIN#13	data:SETS/G.GB
+statement:SETS//MAIN#2	statement:SETS//MAIN#3	data:SETS/A
+statement:SETS//MAIN#2	statement:SETS//MAIN#4	data:SETS/A
+statement:SETS//MAIN#6	statement:SETS//MAIN#8	data:SETS/A
+statement:SETS//MAIN#7	statement:SETS//MAIN#8	data:SETS/A
+statement:SETS//MAIN#9	statement:SETS//MAIN#10	data:SETS/X
+statement:SETS//MAIN#9	statement:SETS//MAIN#10	data:SETS/Y

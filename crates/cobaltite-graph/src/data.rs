@@ -1,7 +1,7 @@
 //! Data: the data items and files of each program (`DataItem`, `FileDescription`, `DEFINES`,
 //! `HAS_PART`, `HAS_RECORD`, `REDEFINES`, `OVERLAPS`), the items each statement reads and writes
-//! (`USES`, from `Program::uses`), and which writes may reach which reads (`REACHES`), over the
-//! control flow between statements that the blocks are made of.
+//! (`USES`, from `Program::uses`), and which writes may reach which reads (`Definitions`,
+//! `DEFINES_INTO`, `REACHES`), over the control flow between the statements of the blocks.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
@@ -14,9 +14,13 @@ use serde_json::json;
 use super::{Graph, Places};
 use crate::control::{Cfg, Node};
 
-pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String], cfgs: &[Cfg], data_ids: &[Vec<String>], parse_sql: &dyn Fn(&str) -> Option<Rc<Tree>>) {
+/// `with_reaches` false leaves out the reaching definitions (`Definitions`, `DEFINES_INTO`, `REACHES`),
+/// which nothing else here needs: the control level of `analyze` has none of them. `sizes` false where the storage
+/// rules are not known (`Source::storage_unknown`, T0436): no data item then has an offset or a length ([`layout`]).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String], cfgs: &[Cfg], data_ids: &[Vec<String>], parse_sql: &dyn Fn(&str) -> Option<Rc<Tree>>, with_reaches: bool, sizes: bool) {
     for (i, p) in model.programs.iter().enumerate() {
-        items(g, places, p, &ids[i], &data_ids[i]);
+        items(g, places, p, &ids[i], &data_ids[i], sizes);
         files(g, places, p, &ids[i], &data_ids[i]);
     }
     // The uses of each program's statements, with the program of the item.
@@ -28,9 +32,14 @@ pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String
             }
         }
     }
+    // The ids of the sets of writes are told apart across all programs of the unit: the item of a
+    // GLOBAL item read in a nested program is of the program that has it.
+    let mut sets = Sets::default();
     for (q, list) in by_program.iter().enumerate() {
-        uses(g, places, &cfgs[q], list, data_ids);
-        reaches(g, places, model, q, &cfgs[q], list, data_ids);
+        uses(g, places, model, &cfgs[q], list, data_ids);
+        if with_reaches {
+            reaches(g, places, model, q, &cfgs[q], list, data_ids, &mut sets);
+        }
     }
     for (q, p) in model.programs.iter().enumerate() {
         sql_edges(g, places, p, &cfgs[q], &data_ids[q], parse_sql);
@@ -100,7 +109,7 @@ fn kebab(debug: &str) -> String {
     out
 }
 
-fn items(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]) {
+fn items(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String], sizes: bool) {
     let program = format!("program:{prog}");
     for (i, item) in p.items.iter().enumerate() {
         let mut props = places.of(&item.node);
@@ -122,7 +131,7 @@ fn items(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]
         if let Some(r) = item.redefines {
             props.insert("redefines".into(), json!(ids[r]));
         }
-        layout(&mut props, item);
+        layout(&mut props, item, sizes);
         g.node("DataItem", &ids[i], props);
         // Level 66 belongs to its record, which qualifies it, but is no part of it.
         match item.parent.filter(|_| item.level != 66) {
@@ -155,9 +164,14 @@ fn items(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]
 /// `length`, the bytes of one occurrence. `offset_varies` is the `~` of `layout`: an OCCURS
 /// DEPENDING ON before the item moves it, and the offset is that for the most occurrences.
 /// `assumed` has `layout` for its `!`: rules which are only assumed decide it. Where it cannot be
-/// told, its `?`, `unknown` has `layout`.
-fn layout(props: &mut serde_json::Map<String, serde_json::Value>, item: &cobaltite_semantics::DataItem) {
+/// told, its `?`, `unknown` has `layout`. Where the storage rules of the version are not known (`sizes`
+/// false, T0436), as `layout` refuses such a version, none of this is told: `unknown` has `storage-rules`, and
+/// the program has the reason as `storage_unknown`.
+fn layout(props: &mut serde_json::Map<String, serde_json::Value>, item: &cobaltite_semantics::DataItem, sizes: bool) {
     match item.layout {
+        _ if !sizes => {
+            props.insert("unknown".into(), json!(["storage-rules"]));
+        }
         Some(l) => {
             props.insert("offset".into(), json!(l.offset));
             props.insert("length".into(), json!(l.size));
@@ -241,7 +255,8 @@ fn files(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]
             props.insert("organization".into(), json!(organization));
             props.insert("access".into(), json!(access));
             if let Some(assign) = find(select, "assignClause") {
-                let w = words(&assign);
+                // As written: `DISK-1`, not `DISK- 1` (crate::source_words).
+                let w = crate::source_words(&assign);
                 let skip = w.iter().take_while(|x| matches!(x.to_uppercase().as_str(), "ASSIGN" | "TO" | "USING")).count();
                 props.insert("assign".into(), json!(w[skip..].join(" ")));
             }
@@ -308,18 +323,32 @@ fn access(u: &Use) -> &'static str {
     }
 }
 
-fn uses(g: &mut Graph, places: &Places, cfg: &Cfg, list: &[(usize, &Use)], data_ids: &[Vec<String>]) {
-    let mut found: BTreeMap<(String, String), BTreeMap<&'static str, bool>> = BTreeMap::new();
+/// An argument passed by reference in a call of the MQI whose parameters are known: the
+/// parameter and its direction.
+fn mq_parameter(model: &Model, u: &Use) -> Option<(&'static str, crate::mq::Direction)> {
+    let argument = u.argument.filter(|_| u.access == Access::Any)?;
+    crate::mq::parameter(model.programs.get(u.program)?, argument)
+}
+
+fn uses(g: &mut Graph, places: &Places, model: &Model, cfg: &Cfg, list: &[(usize, &Use)], data_ids: &[Vec<String>]) {
+    // Whether all are implicit, and the parameters of the MQI they are passed as.
+    let mut found: BTreeMap<(String, String), BTreeMap<&'static str, (bool, BTreeSet<&'static str>)>> = BTreeMap::new();
     for (owner, u) in list {
         let Some(sid) = u.step.and_then(|s| cfg.statements.get(&s)) else { continue };
-        let implicit = found.entry((sid.clone(), data_ids[*owner][u.item].clone())).or_default().entry(access(u)).or_insert(true);
-        *implicit &= u.implicit;
+        let mq = mq_parameter(model, u);
+        let how = mq.map_or_else(|| access(u), |(_, d)| d.access());
+        let entry = found.entry((sid.clone(), data_ids[*owner][u.item].clone())).or_default().entry(how).or_insert((true, BTreeSet::new()));
+        entry.0 &= u.implicit;
+        if let Some((name, _)) = mq {
+            entry.1.insert(name);
+        }
     }
     for ((sid, item), all) in found {
-        for (access, implicit) in &all {
+        for (access, (implicit, parameters)) in &all {
             let mut props = places.unit();
             props.insert("access".into(), json!(access));
             props.insert("implicit".into(), json!(implicit));
+            props.insert("mq_parameters".into(), json!(parameters));
             let label = if all.len() > 1 { format!("USES[{access}]") } else { "USES".to_string() };
             g.edge_as("USES", &label, ("Statement", &sid), ("DataItem", &item), props);
         }
@@ -363,21 +392,80 @@ fn whole(p: &Program, u: &Use) -> bool {
     true
 }
 
-/// Whether `outer` is `inner` or a group around it.
-fn covers(p: &Program, outer: usize, inner: usize) -> bool {
-    let mut at = Some(inner);
-    while let Some(i) = at {
-        if i == outer {
-            return true;
+/// Where each item of a program is in a walk of its records from the top: `(first, end)`, so
+/// that the items inside an item, by their parents, and the item itself are those whose
+/// `first` is in `first..end`: whether one item is another or a group around it, as a
+/// comparison of numbers.
+fn spans(p: &Program) -> Vec<(usize, usize)> {
+    let mut below: Vec<Vec<usize>> = vec![Vec::new(); p.items.len()];
+    let mut tops = Vec::new();
+    for (i, item) in p.items.iter().enumerate() {
+        match item.parent {
+            Some(up) => below[up].push(i),
+            None => tops.push(i),
         }
-        at = p.items[i].parent;
     }
-    false
+    let mut out = vec![(0, 0); p.items.len()];
+    let mut at = 0;
+    // (item, whether its insides are done)
+    let mut todo: Vec<(usize, bool)> = tops.iter().rev().map(|&i| (i, false)).collect();
+    while let Some((i, done)) = todo.pop() {
+        if done {
+            out[i].1 = at;
+            continue;
+        }
+        out[i].0 = at;
+        at += 1;
+        todo.push((i, true));
+        todo.extend(below[i].iter().rev().map(|&c| (c, false)));
+    }
+    out
+}
+
+/// The item whose storage an item is in: its level 01 or 77 item, or the one which that
+/// redefines. Two items can share storage ([`share_storage`]) only if this is the same.
+fn storage_root(p: &Program, item: usize) -> usize {
+    let mut at = p.record_of(item);
+    while let Some(r) = p.items[at].redefines {
+        at = r;
+    }
+    at
+}
+
+/// Clears the bits `from..to`.
+fn clear_bits(bits: &mut [u64], from: usize, to: usize) {
+    let mut i = from;
+    while i < to {
+        if i % 64 == 0 && i + 64 <= to {
+            bits[i / 64] = 0;
+            i += 64;
+        } else {
+            bits[i / 64] &= !(1 << (i % 64));
+            i += 1;
+        }
+    }
+}
+
+/// A write which may reach reads.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct Def {
+    owner: usize,
+    root: usize,
+    first: usize,
+    node: usize,
+    item: usize,
+    kills: bool,
 }
 
 /// Reaching definitions: a write reaches a read of storage it shares if some path between them
 /// has no write that gives all of the written item a value.
-fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], data_ids: &[Vec<String>]) {
+///
+/// The writes are ordered by the storage they are in (program, then [`storage_root`]), and in
+/// it by [`spans`], so that the writes of one storage are a range of bits and those that a write
+/// of all of an item replaces are a range inside it. The data flow runs over the nodes in
+/// reverse postorder, and a read looks only at the bits of its own storage.
+#[allow(clippy::too_many_arguments)]
+fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], data_ids: &[Vec<String>], sets: &mut Sets) {
     let flow = &model.programs[q].flow;
     let stores = |u: &Use| match u.step.map(|s| &flow.steps[s].kind) {
         Some(StepKind::Statement(t)) => always_stores(t) || (u.implicit && u.access == Access::Write && crate::sql::below(t, "execSQLStatement").is_some()),
@@ -385,39 +473,55 @@ fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, l
     };
     let index: HashMap<Node, usize> = cfg.nodes.iter().enumerate().map(|(i, n)| (*n, i)).collect();
     let node_of = |u: &Use| u.step.and_then(|s| index.get(&Node::Statement(s)).copied());
-    // Writes: (node, program of the item, item, gives it all a value).
-    let mut defs: Vec<(usize, usize, usize, bool)> = Vec::new();
+    let mut spans_of: HashMap<usize, Vec<(usize, usize)>> = HashMap::new();
+    let mut defs: Vec<Def> = Vec::new();
     let mut reads: Vec<(usize, usize, usize)> = Vec::new();
     for (owner, u) in list {
         let Some(n) = node_of(u) else { continue };
-        let by_reference = u.access == Access::Any && u.argument.is_some();
-        if matches!(u.access, Access::Write | Access::Update | Access::ReadWrite) || by_reference {
-            let kills = !by_reference && (stores(u) && whole(&model.programs[*owner], u) || (u.implicit && u.access == Access::Write));
-            defs.push((n, *owner, u.item, kills));
+        // An argument of the MQI is read, written or both as its parameter's direction says; a
+        // call may still leave it (it ends no earlier write).
+        let (access, by_reference) = match mq_parameter(model, u) {
+            Some((_, crate::mq::Direction::Input)) => (Access::Read, false),
+            Some((_, crate::mq::Direction::Output)) => (Access::Write, false),
+            Some((_, crate::mq::Direction::InputOutput)) => (Access::Update, false),
+            None => (u.access, u.access == Access::Any && u.argument.is_some()),
+        };
+        let p = &model.programs[*owner];
+        if matches!(access, Access::Write | Access::Update | Access::ReadWrite) || by_reference {
+            let kills = !by_reference && (stores(u) && whole(p, u) || (u.implicit && access == Access::Write));
+            let first = spans_of.entry(*owner).or_insert_with(|| spans(p))[u.item].0;
+            defs.push(Def { owner: *owner, root: storage_root(p, u.item), first, node: n, item: u.item, kills });
         }
-        if matches!(u.access, Access::Read | Access::Update | Access::ReadWrite) || by_reference {
+        if matches!(access, Access::Read | Access::Update | Access::ReadWrite) || by_reference {
             reads.push((n, *owner, u.item));
         }
     }
     defs.sort();
     defs.dedup();
+    reads.sort();
+    reads.dedup();
     if defs.is_empty() || reads.is_empty() {
         return;
     }
-    let words = defs.len().div_ceil(64);
-    let set = |bits: &mut Vec<u64>, i: usize| bits[i / 64] |= 1 << (i % 64);
+    // The range of the writes of each storage.
+    let mut storage: HashMap<(usize, usize), (usize, usize)> = HashMap::new();
+    for (d, def) in defs.iter().enumerate() {
+        storage.entry((def.owner, def.root)).and_modify(|r| r.1 = d + 1).or_insert((d, d + 1));
+    }
     let n = cfg.nodes.len();
-    let mut gen = vec![vec![0u64; words]; n];
-    let mut kill = vec![vec![0u64; words]; n];
-    for (d, &(node, owner, item, kills)) in defs.iter().enumerate() {
-        set(&mut gen[node], d);
-        if kills {
-            let p = &model.programs[owner];
-            for (e, &(other, o, it, _)) in defs.iter().enumerate() {
-                if other != node && o == owner && covers(p, item, it) {
-                    set(&mut kill[node], e);
-                }
-            }
+    let mut gen: Vec<Vec<usize>> = vec![Vec::new(); n];
+    let mut kill: Vec<Vec<(usize, usize)>> = vec![Vec::new(); n];
+    for (d, def) in defs.iter().enumerate() {
+        gen[def.node].push(d);
+        if def.kills {
+            // The writes of the item and of the items in it. Those of the same node are in
+            // `gen` as well, which wins.
+            let (lo, hi) = storage[&(def.owner, def.root)];
+            let end = spans_of[&def.owner][def.item].1;
+            let range = &defs[lo..hi];
+            let from = lo + range.partition_point(|e| e.first < def.first);
+            let to = lo + range.partition_point(|e| e.first < end);
+            kill[def.node].push((from, to));
         }
     }
     let mut preds: Vec<Vec<usize>> = vec![Vec::new(); n];
@@ -428,25 +532,63 @@ fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, l
             succs[x].push(y);
         }
     }
-    let mut inn = vec![vec![0u64; words]; n];
-    let mut out = gen.clone();
-    let mut todo: Vec<usize> = (0..n).collect();
+    // Reverse postorder, from the nodes nothing leads to, then from any not reached.
+    let mut order: Vec<usize> = Vec::with_capacity(n);
+    let mut seen = vec![false; n];
+    let starts = (0..n).filter(|&x| preds[x].is_empty()).chain(0..n).collect::<Vec<_>>();
+    for start in starts {
+        if std::mem::replace(&mut seen[start], true) {
+            continue;
+        }
+        let mut stack = vec![(start, 0usize)];
+        while let Some(top) = stack.last_mut() {
+            let (x, next) = *top;
+            if let Some(&s) = succs[x].get(next) {
+                top.1 += 1;
+                if !std::mem::replace(&mut seen[s], true) {
+                    stack.push((s, 0));
+                }
+            } else {
+                order.push(x);
+                stack.pop();
+            }
+        }
+    }
+    order.reverse();
+    let mut rank = vec![0usize; n];
+    for (i, &x) in order.iter().enumerate() {
+        rank[x] = i;
+    }
+    let words = defs.len().div_ceil(64);
+    let set = |bits: &mut [u64], i: usize| bits[i / 64] |= 1 << (i % 64);
+    let mut out: Vec<Vec<u64>> = (0..n)
+        .map(|x| {
+            let mut bits = vec![0u64; words];
+            gen[x].iter().for_each(|&d| set(&mut bits, d));
+            bits
+        })
+        .collect();
+    let mut todo: std::collections::BinaryHeap<std::cmp::Reverse<usize>> = (0..n).map(std::cmp::Reverse).collect();
     let mut queued = vec![true; n];
-    while let Some(x) = todo.pop() {
+    let mut scratch = vec![0u64; words];
+    while let Some(std::cmp::Reverse(r)) = todo.pop() {
+        let x = order[r];
         queued[x] = false;
-        let mut new_in = vec![0u64; words];
+        scratch.iter_mut().for_each(|w| *w = 0);
         for &p in &preds[x] {
-            for (w, v) in new_in.iter_mut().zip(&out[p]) {
+            for (w, v) in scratch.iter_mut().zip(&out[p]) {
                 *w |= v;
             }
         }
-        let new_out: Vec<u64> = (0..words).map(|w| gen[x][w] | (new_in[w] & !kill[x][w])).collect();
-        inn[x] = new_in;
-        if new_out != out[x] {
-            out[x] = new_out;
+        for &(from, to) in &kill[x] {
+            clear_bits(&mut scratch, from, to);
+        }
+        gen[x].iter().for_each(|&d| set(&mut scratch, d));
+        if scratch != out[x] {
+            std::mem::swap(&mut out[x], &mut scratch);
             for &s in &succs[x] {
                 if !std::mem::replace(&mut queued[s], true) {
-                    todo.push(s);
+                    todo.push(std::cmp::Reverse(rank[s]));
                 }
             }
         }
@@ -455,24 +597,141 @@ fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, l
         Node::Statement(s) => cfg.statements.get(&s),
         Node::Empty(_) => None,
     };
-    let mut found: BTreeMap<(String, String), BTreeSet<String>> = BTreeMap::new();
+    let mut share: HashMap<(usize, usize, usize), bool> = HashMap::new();
+    let mut pairs: BTreeSet<(usize, usize, usize, usize)> = BTreeSet::new();
     for &(node, owner, item) in &reads {
+        if statement(node).is_none() {
+            continue;
+        }
         let p = &model.programs[owner];
-        let Some(to) = statement(node) else { continue };
-        for (d, &(from_node, o, it, _)) in defs.iter().enumerate() {
-            if o == owner && inn[node][d / 64] & (1 << (d % 64)) != 0 && share_storage(p, it, item) {
-                if let Some(from) = statement(from_node) {
-                    found.entry((from.clone(), to.clone())).or_default().insert(data_ids[owner][item].clone());
+        let Some(&(lo, hi)) = storage.get(&(owner, storage_root(p, item))) else { continue };
+        for w in lo / 64..hi.div_ceil(64) {
+            let mut bits = preds[node].iter().fold(0u64, |acc, &x| acc | out[x][w]);
+            while bits != 0 {
+                let d = w * 64 + bits.trailing_zeros() as usize;
+                bits &= bits - 1;
+                if d < lo || d >= hi {
+                    continue;
+                }
+                let it = defs[d].item;
+                if *share.entry((owner, it, item)).or_insert_with(|| share_storage(p, it, item)) {
+                    pairs.insert((defs[d].node, node, owner, item));
                 }
             }
         }
     }
-    for ((from, to), items) in found {
-        for item in &items {
-            let mut props = places.unit();
-            props.insert("item".into(), json!(item));
-            let label = if items.len() > 1 { format!("REACHES[{item}]") } else { "REACHES".to_string() };
-            g.edge_as("REACHES", &label, ("Statement", &from), ("Statement", &to), props);
+    // Each read of an item, with the writes that reach it.
+    let mut into: BTreeMap<(&String, &String), BTreeSet<&String>> = BTreeMap::new();
+    for (from_node, node, owner, item) in pairs {
+        if let (Some(from), Some(to)) = (statement(from_node), statement(node)) {
+            into.entry((&data_ids[owner][item], to)).or_default().insert(from);
         }
+    }
+    definitions(g, places, into, sets);
+}
+
+/// The sets of writes of a unit which have an id: each id with the item and the writes, sorted,
+/// of its set. Kept across the programs of the unit, so that two sets with the same hash are told
+/// apart wherever they are: the sets of a GLOBAL item come from the programs that read it.
+#[derive(Default)]
+struct Sets {
+    taken: HashMap<String, (String, Vec<String>)>,
+}
+
+impl Sets {
+    /// The id of the set of `item` with `writes` (sorted), `<base>#<hash>`, and whether it is new.
+    /// Two sets with the same hash, which 64 bits make unlikely: the later one, in the order of
+    /// the programs and the reads, takes the next salt. The same set again has its id.
+    fn claim(&mut self, base: &str, item: &str, writes: Vec<String>, hash: impl Fn(u32) -> u64) -> (String, bool) {
+        let mut salt = 0u32;
+        loop {
+            let id = format!("{base}#{:016x}", hash(salt));
+            match self.taken.get(&id) {
+                None => {
+                    self.taken.insert(id.clone(), (item.to_string(), writes));
+                    return (id, true);
+                }
+                Some((it, ws)) if it == item && *ws == writes => return (id, false),
+                Some(_) => salt += 1,
+            }
+        }
+    }
+}
+
+/// The REACHES of the reads, through shared sets of writes (format 12): a read of an item gets the
+/// `Definitions` vertex of the item and of the set of the writes which reach it, the writes go
+/// to it by `DEFINES_INTO`, and it goes to the read by `REACHES`. Reads of one item that the
+/// same writes reach share the vertex. A write reaches a read for an item exactly when the write
+/// `DEFINES_INTO` the set that `REACHES` the read and the set is of that item.
+///
+/// The id of a set is `definitions:<item id without data:>#<hash>`, the hash ([`set_hash`]) of
+/// the ids of its writes, sorted: the same writes give the same id in every run, whatever else
+/// changed in the program. A set whose id another set of the unit has (in this program or an
+/// earlier one) takes the next salt; one which is the same set as that one shares its vertex.
+fn definitions(g: &mut Graph, places: &Places, into: BTreeMap<(&String, &String), BTreeSet<&String>>, sets: &mut Sets) {
+    let mut ids: HashMap<(&String, &BTreeSet<&String>), String> = HashMap::new();
+    for ((item, read), writes) in &into {
+        let id = match ids.get(&(*item, writes)) {
+            Some(id) => id.clone(),
+            None => {
+                let base = format!("definitions:{}", item.strip_prefix("data:").unwrap_or(item));
+                let list: Vec<String> = writes.iter().map(|w| (*w).clone()).collect();
+                let (id, new) = sets.claim(&base, item, list, |salt| set_hash(writes, salt));
+                if new {
+                    let mut props = places.unit();
+                    props.insert("item".into(), json!(item));
+                    g.node("Definitions", &id, props);
+                    for w in writes {
+                        g.edge("DEFINES_INTO", ("Statement", w), ("Definitions", &id), places.unit());
+                    }
+                }
+                ids.insert((*item, writes), id.clone());
+                id
+            }
+        };
+        g.edge("REACHES", ("Definitions", &id), ("Statement", read), places.unit());
+    }
+}
+
+/// 64 bits of FNV-1a of the ids of the writes, sorted, each ended by a newline; a salt other than
+/// 0 is hashed first.
+fn set_hash(writes: &BTreeSet<&String>, salt: u32) -> u64 {
+    let mut h: u64 = 0xcbf29ce484222325;
+    let mut eat = |bytes: &[u8]| {
+        for b in bytes {
+            h ^= u64::from(*b);
+            h = h.wrapping_mul(0x100000001b3);
+        }
+    };
+    if salt > 0 {
+        eat(format!("{salt}\n").as_bytes());
+    }
+    for w in writes {
+        eat(w.as_bytes());
+        eat(b"\n");
+    }
+    h
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The ids of the sets are told apart across the programs of a unit (T0166 review): with a
+    /// hash that is always the same, a second set of a GLOBAL item (the same item id, other
+    /// writes, as from a nested program) takes salt 1, and a set seen again keeps its id and is
+    /// not new, so its vertex is written once.
+    #[test]
+    fn set_ids_unique_across_programs() {
+        let mut sets = Sets::default();
+        let same = |salt: u32| u64::from(salt);
+        let w = |ids: &[&str]| ids.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let (base, item) = ("definitions:OUTER/FLAG", "data:OUTER/FLAG");
+        let outer = sets.claim(base, item, w(&["statement:OUTER/MAIN#1"]), same);
+        assert_eq!(outer, (format!("{base}#0000000000000000"), true));
+        let inner = sets.claim(base, item, w(&["statement:OUTER/INNER/MAIN#1"]), same);
+        assert_eq!(inner, (format!("{base}#0000000000000001"), true));
+        assert_eq!(sets.claim(base, item, w(&["statement:OUTER/INNER/MAIN#1"]), same), (inner.0.clone(), false));
+        assert_eq!(sets.claim(base, item, w(&["statement:OUTER/MAIN#1"]), same), (outer.0.clone(), false));
     }
 }

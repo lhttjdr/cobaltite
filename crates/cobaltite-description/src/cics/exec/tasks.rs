@@ -10,7 +10,7 @@
 use cobaltite_runtime::cics::{Command, EIB_SIZE};
 
 use super::eib::NOT_KNOWN;
-use super::{has, raised, wrong, Containers, Done, Executes, Passed, Storage, Store, Times};
+use super::{decide, has, raised, unsettled, wrong, Commands, Containers, Done, Executes, Passed, Storage, Store, Times};
 use crate::cics::Retrieve;
 use crate::executing::Problem;
 
@@ -20,7 +20,10 @@ pub struct Started {
     due: u64,
     /// How many STARTs were before it.
     order: u64,
-    transaction: String,
+    /// The bytes of the transaction and of the terminal, as EIBTRNID and EIBTRMID of the task have them: those which
+    /// the program gave, or those of the characters in the encoding in which the source is read.
+    transaction_bytes: Vec<u8>,
+    terminal_bytes: Option<Vec<u8>>,
     /// Which program it starts, as [`Executes::program_named`] gives it.
     pub program: usize,
     terminal: Option<String>,
@@ -91,8 +94,8 @@ pub trait Tasks: Executes {
     /// The task comes after this one, if its program is one of those which are executed.
     fn starts(&mut self, c: &Command<Self::Parts>) -> Done<()> {
         let seconds = self.seconds(c, if has(c, "TIME") { "TIME" } else { "INTERVAL" })?;
-        match self.name_in(c, "REQID")? {
-            Some(name) => self.eib_text("EIBREQID", name.as_bytes()),
+        match self.name_with_bytes_in(c, "REQID")? {
+            Some((_, bytes)) => self.eib_text("EIBREQID", &bytes)?,
             None if self.is_eib_used("EIBREQID") => {
                 return wrong(format!("not supported: EIBREQID after START without REQID, as CICS makes it up: {}", c.text));
             }
@@ -102,6 +105,14 @@ pub trait Tasks: Executes {
         let channel = self.channel_for(c, "CHANNEL", false)?;
         let lines = self.told_containers(channel);
         self.tells(c, &lines)?;
+        // To a remote system which `cics.systems` describes it is only written, as the task runs
+        // there: "You can, however, name a remote system explicitly in the SYSID option. This use of
+        // the START command is thus essentially a special case of CICS function shipping"
+        // (Intercommunication Guide 5.3, SC34-7415-00, "Starting a transaction on a remote
+        // system", p. 259).
+        if self.is_shipped(c)? {
+            return Ok(());
+        }
         self.schedule(c, seconds, channel)
     }
 
@@ -109,7 +120,7 @@ pub trait Tasks: Executes {
         let starts = &mut self.state_mut().starts;
         let order = starts.count;
         starts.count += 1;
-        let transaction = self.name_in(c, "TRANSID")?.unwrap_or_default();
+        let (transaction, transaction_bytes) = self.name_with_bytes_in(c, "TRANSID")?.unwrap_or_default();
         let reqid = self.name_in(c, "REQID")?;
         let cics = self.description().and_then(|d| d.cics.as_ref());
         let Some(name) = cics.and_then(|x| x.transactions.get(&transaction.to_uppercase())).cloned() else { return self.only_written(reqid) };
@@ -132,10 +143,10 @@ pub trait Tasks: Executes {
         } else {
             None
         };
-        let terminal = self.name_in(c, "TERMID")?;
+        let (terminal, terminal_bytes) = self.name_with_bytes_in(c, "TERMID")?.map_or((None, None), |(t, b)| (Some(t), Some(b)));
         let channel = channel.map(|id| self.pass(id));
         let committed = !has(c, "PROTECT");
-        let started = Started { due: delayed + delay, order, transaction, program, terminal, retrieve, has_data, channel, committed, reqid, chained: false };
+        let started = Started { due: delayed + delay, order, transaction_bytes, program, terminal, terminal_bytes, retrieve, has_data, channel, committed, reqid, chained: false };
         self.state_mut().starts.pending.push(started);
         Ok(())
     }
@@ -143,9 +154,11 @@ pub trait Tasks: Executes {
     /// The chain request of CSPG: the transaction is started at the terminal, as the next task
     /// ("messchnyyyy [parameters]", SC33-0511-1 (1991) p. 127). It comes before every task which
     /// START started.
-    fn chains(&mut self, transaction: String, program: usize, terminal: String) {
+    /// The transaction and the terminal come with their bytes in the encoding in which the source is read.
+    fn chains(&mut self, transaction_bytes: Vec<u8>, program: usize, terminal: (String, Vec<u8>)) {
+        let (terminal, terminal_bytes) = terminal;
         let started = Started {
-            due: 0, order: 0, transaction, program, terminal: Some(terminal), retrieve: None, has_data: false, channel: None, committed: true, reqid: None, chained: true,
+            due: 0, order: 0, transaction_bytes, program, terminal: Some(terminal), terminal_bytes: Some(terminal_bytes), retrieve: None, has_data: false, channel: None, committed: true, reqid: None, chained: true,
         };
         // Of those which are due first, the first one comes first.
         self.state_mut().starts.pending.insert(0, started);
@@ -208,7 +221,7 @@ pub trait Tasks: Executes {
         self.not_when_chained(c, "what RETRIEVE gets")?;
         let Some(task) = &mut self.state_mut().starts.task else { return Ok(None) };
         if task.has_channel {
-            return wrong(format!("not supported: {} in a task which START started with a channel, as the API reference does not say what it gets", c.text));
+            return unsettled(decide("UCI035"), format!("not supported: {} in a task which START started with a channel, as the API reference does not say what it gets", c.text));
         }
         match task.retrieve.take() {
             Some(r) => Ok(Some(r)),
@@ -221,7 +234,7 @@ pub trait Tasks: Executes {
         self.not_when_chained(c, "what STARTCODE has")?;
         let Some(task) = &self.state().starts.task else { return Ok(None) };
         if task.has_channel {
-            return wrong(format!("not supported: {} in a task which START started with a channel, as the API reference does not say what STARTCODE has then", c.text));
+            return unsettled(decide("UCI036"), format!("not supported: {} in a task which START started with a channel, as the API reference does not say what STARTCODE has then", c.text));
         }
         Ok(Some(if task.has_data { "SD" } else { "S" }))
     }
@@ -274,9 +287,10 @@ pub trait Tasks: Executes {
         self.eib_bytes()[..EIB_SIZE].fill(0);
         let mut unknown = NOT_KNOWN.to_vec();
         unknown.extend(["EIBTASKN", "EIBAID", "EIBCPOSN"]);
-        self.eib_text("EIBTRNID", s.transaction.as_bytes());
-        match &s.terminal {
-            Some(t) => self.eib_text("EIBTRMID", t.as_bytes()),
+        // START gave at most 4 bytes, TRANSID(4) and TERMID(4), and CSPG and `cics.terminal` were checked.
+        self.eib_text("EIBTRNID", &s.transaction_bytes).expect("at most 4 bytes");
+        match &s.terminal_bytes {
+            Some(t) => self.eib_text("EIBTRMID", t).expect("at most 4 bytes"),
             None => unknown.push("EIBTRMID"),
         }
         match self.time_now() {

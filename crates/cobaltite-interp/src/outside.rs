@@ -3,7 +3,7 @@
 
 use cobaltite_ir::{Operand, Outside, Place};
 use cobaltite_rules::Surroundings;
-use cobaltite_runtime::outside::{is_same_variable, name_of_variable, variable};
+use cobaltite_runtime::outside::{os_name, os_variable, shown_os_name, trimmed_name};
 use cobaltite_runtime::{move_to, Decimal, Source};
 
 use crate::exceptions::Exception;
@@ -18,7 +18,10 @@ impl Machine<'_> {
             Outside::CountArguments(to) => {
                 let count = self.all_arguments()?.len();
                 let range = self.range(to)?;
-                move_to(&to.kind, &mut self.memory[range], Source::Literal(Decimal::new(count as i128, 0), 1))?;
+                let source = Source::Literal(Decimal::new(count as i128, 0), 1);
+                // [MF] COMP without a value (HRCDRHCDIR1Z).
+                self.comp_fits(to, &range, source)?;
+                move_to(&to.kind, &mut self.memory[range], source)?;
                 true
             }
             Outside::ChooseArgument(n) => {
@@ -27,17 +30,17 @@ impl Machine<'_> {
                 self.changed.choose_argument(n, all, surroundings).map_err(Problem::Text)?
             }
             Outside::NextArgument(to) => {
-                let all = self.all_arguments()?.to_vec();
+                let all = self.all_arguments()?;
                 match self.changed.next_argument(&all).map_err(Problem::Text)? {
                     Some(text) => {
-                        self.put_outside(to, text.as_bytes())?;
+                        self.put_outside(to, text)?;
                         true
                     }
                     None => false,
                 }
             }
             Outside::Line(to) => {
-                let line = self.changed.line(self.all_arguments()?);
+                let line = self.changed.line(&self.all_arguments()?);
                 self.put_outside(to, &line)?;
                 true
             }
@@ -48,11 +51,11 @@ impl Machine<'_> {
             }
             Outside::Name(name) => {
                 let name = self.name_of_variable(name)?;
-                self.changed.set_name(name);
+                self.changed.set_name_bytes(name);
                 true
             }
             Outside::Value(to) => {
-                let name = self.changed.name();
+                let name = self.changed.name_bytes();
                 self.variable_into(&name, to, false)?
             }
             Outside::Variable { name, to } => {
@@ -62,7 +65,7 @@ impl Machine<'_> {
                 let keeps = self.rules().surroundings == Surroundings::MicroFocus;
                 self.variable_into(&name, to, keeps)?
             }
-            Outside::SetValue(value) => match self.changed.name_to_set() {
+            Outside::SetValue(value) => match self.changed.name_bytes_to_set() {
                 Some(name) => self.set_variable(&name, value)?,
                 None => false,
             },
@@ -81,31 +84,50 @@ impl Machine<'_> {
         Ok(())
     }
 
-    pub(crate) fn all_arguments(&self) -> Result1<&[String]> {
+    /// The arguments as bytes: those of a description in the encoding of the source of the current program, as its
+    /// literals (see `Description::arguments_in`).
+    pub(crate) fn all_arguments(&self) -> Result1<Vec<Vec<u8>>> {
         match &self.described {
-            None => Ok(&self.arguments),
-            Some(d) => d.description().arguments.as_deref().ok_or_else(|| {
-                Problem::Text("the program needs its arguments, but there is no `arguments` in the description of the input".into())
-            }),
+            None => Ok(self.arguments.iter().map(|a| a.as_bytes().to_vec()).collect()),
+            Some(d) => {
+                let encoding = self.programs[self.current.program].source_encoding.as_deref();
+                d.description().arguments_in(encoding).map_err(Problem::Text)?.ok_or_else(|| {
+                    Problem::Text("the program needs its arguments, but there is no `arguments` in the description of the input".into())
+                })
+            }
         }
     }
 
-    fn name_of_variable(&self, name: &Operand) -> Result1<String> {
-        Ok(name_of_variable(&self.characters(name, 1)?))
+    /// The bytes of the name of a variable for the system (see `os_name`), which have to be characters of the
+    /// encoding of the source.
+    fn name_of_variable(&self, name: &Operand) -> Result1<Vec<u8>> {
+        let bytes = self.characters(name, 1)?;
+        let what = match name {
+            Operand::Item(p) => format!("the name of the environment variable in {}", p.name),
+            _ => "the name of the environment variable".to_string(),
+        };
+        let bytes = trimmed_name(&bytes);
+        Ok(os_name(bytes, &self.name_in_source(bytes, &what)?))
+    }
+
+    /// The characters of the bytes of a name of a variable, for the description of the input and for messages.
+    fn shown_variable(&self, name: &[u8]) -> String {
+        let program = &self.programs[self.current.program];
+        shown_os_name(name, |b| program.name_of_bytes(b))
     }
 
     /// Whether there is one.
     /// Puts the value of a variable into an item; spaces if it is not there, but with `keeps`.
-    fn variable_into(&mut self, name: &str, to: &Place, keeps: bool) -> Result1<bool> {
+    fn variable_into(&mut self, name: &[u8], to: &Place, keeps: bool) -> Result1<bool> {
+        let shown = self.shown_variable(name);
         let described = self.described.as_ref().map(|d| d.description());
+        // A value of the description is in the encoding of the source, as a literal (see `Description::variable_in`).
+        let encoding = self.programs[self.current.program].source_encoding.as_deref();
         let value = self
             .changed
-            .value(name, |name| match described {
-                None => Ok(variable(name).map(|v| v.to_string_lossy().into_owned().into_bytes())),
-                Some(d) => match d.environment.iter().find(|(n, _)| is_same_variable(n, name)) {
-                    Some((_, value)) => Ok(value.clone().map(String::into_bytes)),
-                    None => Err(cobaltite_runtime::outside::not_described(name)),
-                },
+            .value_of(name, |name| match described {
+                None => os_variable(name),
+                Some(d) => d.variable_in(&shown, encoding),
             })
             .map_err(Problem::Text)?;
         if value.is_some() || !keeps {
@@ -118,10 +140,11 @@ impl Machine<'_> {
         Ok(value.is_some())
     }
 
-    fn set_variable(&mut self, name: &str, value: &Operand) -> Result1<bool> {
+    fn set_variable(&mut self, name: &[u8], value: &Operand) -> Result1<bool> {
         let value = self.characters(value, 1)?;
         let surroundings = self.rules().surroundings;
-        self.changed.set_variable(name, value, surroundings).map_err(Problem::Text)?;
+        let shown = self.shown_variable(name);
+        self.changed.set_variable_of(name, &shown, value, surroundings).map_err(Problem::Text)?;
         Ok(true)
     }
 

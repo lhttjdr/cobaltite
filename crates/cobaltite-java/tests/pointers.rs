@@ -94,6 +94,28 @@ LINKAGE SECTION.
     check_groups_by("ptr-tables", &groups("PTAB", data, &procedures), &[], Dialect::GnuCobol);
 }
 
+/// Micro Focus: INITIALIZE ... REPLACING DATA-POINTER BY and ALPHANUMERIC BY an item sets each occurrence of
+/// the pointers and items in a table (HRLHLHPDF90B; T0152: Java once had no subscript there). With FASTINIT,
+/// the default, the first element first gives its pointers to the others (HRLHLHPDF90B): Java has no group to
+/// copy them in then, and refuses it; with NOFASTINIT it does as `cobaltite run`.
+#[test]
+fn initialize_tables_of_pointers() {
+    let data = "WORKING-STORAGE SECTION.
+01 G. 05 GE OCCURS 3. 10 GP USAGE POINTER. 10 GX PIC XX.
+01 A PIC X(3) VALUE 'ABC'.
+01 W PIC XX VALUE 'ww'.
+LINKAGE SECTION.
+01 L PIC X(3).";
+    let procedures = ["INITIALIZE G REPLACING DATA-POINTER BY ADDRESS OF A ALPHANUMERIC BY W
+        SET ADDRESS OF L TO GP(3) DISPLAY L GX(1) GX(3) IF GP(1) = GP(2) DISPLAY 'SAME' END-IF
+        SET GP(2) TO NULL INITIALIZE GE(2) REPLACING DATA-POINTER BY ADDRESS OF A IF GP(2) = GP(1) DISPLAY 'AGAIN' END-IF"];
+    let fast = groups("PMFT", data, &procedures);
+    let errors = translated_together(&fast[0], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("whose first element FASTINIT copies to the others")), "{errors:?}");
+    let plain: Vec<Vec<String>> = fast.iter().map(|g| g.iter().map(|s| format!("$SET NOFASTINIT\n{s}")).collect()).collect();
+    check_groups_by("ptr-mf-tables", &plain, &[], Dialect::MicroFocus);
+}
+
 /// GnuCOBOL: MOVE of pointers, and SET UP BY and DOWN BY, which can go outside the record; only
 /// using the address then fails.
 #[test]
@@ -227,8 +249,13 @@ fn address_of_parameters() {
     check_groups_by("ptr-pass-along-ibm", &[group("I")], &[], Dialect::Ibm);
     let omitted = heading("T", "WORKING-STORAGE SECTION.\n01 R PIC X(4) VALUE 'ABCD'.", "", "CALL 'S' USING OMITTED CALL 'S' USING R STOP RUN.\nEND PROGRAM T.");
     let tells = heading("S", "LINKAGE SECTION.\n01 K PIC X(4).", " USING K", "IF ADDRESS OF K = NULL DISPLAY 'NONE' ELSE DISPLAY K END-IF GOBACK.\nEND PROGRAM S.");
-    let errors = translated_together(&[omitted, tells], Dialect::GnuCobol).map(|_| ()).unwrap_err();
+    let errors = translated_together(&[omitted, tells.clone()], Dialect::GnuCobol).map(|_| ()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("CALL with OMITTED")), "{errors:?}");
+    // NULL, which cobc passes as a null address as well (`null_as_an_argument_of_call` of the
+    // interpreter), the same.
+    let null = heading("T", "WORKING-STORAGE SECTION.\n01 R PIC X(4) VALUE 'ABCD'.", "", "CALL 'S' USING NULL STOP RUN.\nEND PROGRAM T.");
+    let errors = translated_together(&[null, tells], Dialect::GnuCobol).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("CALL with OMITTED or NULL, which pass a null address")), "{errors:?}");
 }
 
 /// A pointer to WORKING-STORAGE of another program, which CANCEL makes new, and to its

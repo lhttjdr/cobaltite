@@ -43,11 +43,13 @@ pub struct Called {
 }
 
 /// A parameter, of one host variable: its text, `None` for NULL; a number as its digits, with
-/// a point and a sign where it has them.
+/// a point and a sign where it has them. `fixed`: a text as fixed-length data (SQL_CHAR), as
+/// PICXBINDING has a PIC X host variable go (ski1742952487030), else as SQL_VARCHAR.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Param {
     pub value: Option<String>,
     pub number: bool,
+    pub fixed: bool,
 }
 
 /// What a column of a row is, by its SQL type (SQLDescribeCol).
@@ -112,6 +114,8 @@ pub trait Odbc {
     fn open(&mut self, cursor: &str, text: &str, params: &[Param]) -> Odbced<Called>;
     /// The next row of an open cursor, `None` after the last.
     fn fetch(&mut self, cursor: &str) -> Odbced<(Option<Vec<Column>>, Called)>;
+    /// Whether a cursor is open: not after CONNECT RESET of its connection.
+    fn is_open(&self, cursor: &str) -> bool;
     /// Closes a cursor; nothing if it is not open.
     fn close(&mut self, cursor: &str);
     /// SQLEndTran of the current connection: COMMIT, or ROLLBACK.
@@ -148,6 +152,30 @@ pub fn sqlcode_of(state: &str) -> Option<i32> {
         Some("01") => Some(1),
         Some("IM") | None => None,
         Some(_) => Some(-10000),
+    }
+}
+
+/// The SQLCODE of SQL_ERROR from its diagnostic records: -10000 with "The first error message
+/// returned by the ODBC call SQLError after the OpenESQL run-time module detected an error"
+/// (SQLCODE Values, hqm1742952528237 of the messages of Visual COBOL 12.0), so the first record of
+/// an error gives the message and the SQLSTATE, past warnings of class 01 which a driver may put
+/// before it. `Ok(None)` when there is no record, which is -10000, "Unable to retrieve ODBC error".
+/// Refused: an error of class `IM`, whose SQLCODE no page gives (fne1742952527671), and records
+/// with no error at all, which have no such message.
+pub fn error_of(records: &[Diagnostic]) -> Result<Option<(i32, &Diagnostic)>, String> {
+    if records.is_empty() {
+        return Ok(None);
+    }
+    let Some(d) = records.iter().find(|d| !matches!(sqlcode_of(&d.state), Some(0 | 1))) else {
+        let states = records.iter().map(|d| d.state.as_str()).collect::<Vec<_>>().join(", ");
+        return Err(format!("not supported: an error of the driver whose diagnostic records, of SQLSTATE {states}, have no error, as SQLCODE -10000 has the first error message (hqm1742952528237) and no page says what OpenESQL gives without one"));
+    };
+    match sqlcode_of(&d.state) {
+        Some(code) => Ok(Some((code, d))),
+        None => Err(format!(
+            "not supported: SQLSTATE {} of class IM, \"specific to warnings and errors that derive from the implementation of ODBC itself\", for which no page gives the SQLCODE (fne1742952527671): {}",
+            d.state, d.message
+        )),
     }
 }
 
@@ -399,6 +427,24 @@ mod tests {
         assert_eq!(sqlcode_of("42P01"), Some(-10000));
         assert_eq!(sqlcode_of("08001"), Some(-10000));
         assert_eq!(sqlcode_of("IM002"), None);
+    }
+
+    /// SQL_ERROR is -10000 with "The first error message returned by the ODBC call SQLError"
+    /// (hqm1742952528237 of the messages of Visual COBOL 12.0): the first record of an error, past
+    /// warnings before it; none is "Unable to retrieve ODBC error"; IM, and records without an
+    /// error, are refused (fne1742952527671).
+    #[test]
+    fn first_error_message_of_sqlerror_hqm1742952528237() {
+        let d = |state: &str, message: &str| Diagnostic { state: state.into(), native: 0, message: message.into() };
+        assert_eq!(error_of(&[]), Ok(None));
+        let records = [d("23505", "duplicate"), d("42000", "second")];
+        assert_eq!(error_of(&records), Ok(Some((-10000, &records[0]))));
+        let records = [d("01004", "cut"), d("01S02", "changed"), d("42P01", "no table")];
+        assert_eq!(error_of(&records), Ok(Some((-10000, &records[2]))));
+        let e = error_of(&[d("01004", "cut"), d("IM001", "no function")]).unwrap_err();
+        assert!(e.starts_with("not supported: SQLSTATE IM001 of class IM") && e.contains("fne1742952527671"), "{e}");
+        let e = error_of(&[d("01004", "cut"), d("00000", "")]).unwrap_err();
+        assert!(e.contains("diagnostic records, of SQLSTATE 01004, 00000, have no error") && e.contains("hqm1742952528237"), "{e}");
     }
 
     #[test]

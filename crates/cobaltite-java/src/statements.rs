@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir::{
-    Condition, End, Expression, Given, NumberFunction, Operand, Operation, Operator, Place, Reading, Relation, Store,
+    Area, Condition, End, Expression, Given, NumberFunction, Operand, Operation, Operator, Place, Reading, Relation, Store,
 };
 use cobaltite_runtime::{Floating, Kind};
 use cobaltite_semantics::ItemId;
@@ -230,6 +230,7 @@ impl<'a> Translator<'a> {
     }
 
     fn statement_with_place(&mut self, s: &Rc<Tree>) -> Result<Reach> {
+        self.reach_before(s)?;
         self.undefined_before(s)?;
         self.unknown_before(s)?;
         self.section_functions(s)?;
@@ -287,7 +288,7 @@ impl<'a> Translator<'a> {
             "cancelStatement" => self.cancel(s)?,
             "gobackStatement" if upper(s) != "GOBACK" => return self.give_back(s, true),
             "gobackStatement" if self.is_called() => return Ok(self.go_back()),
-            "stopStatement" if matches!(self.operations(s).first(), Some(Operation::Pause { .. })) => return self.no("STOP with a literal"),
+            "stopStatement" if self.pauses(s) => self.pause(s)?,
             "stopStatement" | "gobackStatement" => return Ok(self.end_run()),
             "execSQLStatement" => self.exec_sql(s)?,
             // It only tells how the precompiler works, as in cobaltite-ir.
@@ -308,27 +309,24 @@ impl<'a> Translator<'a> {
                     if i + 1 < to.len() && !is_itself && sources.iter().any(|s| self.can_overlap(s, t)) {
                         return self.no(format!("MOVE to several items, if setting {} can change what is moved", t.name));
                     }
-                    if let (Some(_), Operand::Item(p)) = (self.ir.byte_moves, from) {
-                        let is_characters = |k: &Kind| matches!(k, Kind::Text | Kind::RightText);
-                        // Where both are known, only a target which starts within the source, after its start.
-                        let is_known = |q: &Place| q.subscripts.is_empty() && q.part.is_none() && q.slides.is_none() && q.cut.is_none();
-                        let starts_within = match is_known(p) && is_known(t) && p.area == t.area {
-                            true => p.address < t.address && t.address < p.address + p.size,
-                            false => self.can_overlap(p, t),
-                        };
-                        if is_characters(&p.kind) && is_characters(&t.kind) && starts_within {
-                            return self.no(format!("MOVE from {} to {}, which can overlap, as Micro Focus moves what overlaps as BYTE-MODE-MOVE tells", p.name, t.name));
-                        }
+                    self.check_byte_move(from, t)?;
+                    if let Some(guard) = self.zoned_move_guard(from, t)? {
+                        self.method.line(guard);
                     }
                     let code = self.moved(from, t)?;
                     self.method.line(code + ";");
                 }
             }
-            Operation::Compute { value, stores, checked: false, .. } => self.compute(value, stores)?,
+            Operation::Compute { value, stores, checked: false, unchecked, .. } => self.undefined_by(*unchecked, |t| t.compute(value, stores))?,
             // [MF] SWITCH-TYPE"1": with more than one program a switch which one sets is its own, which the
             // switches of all programs together here are not (HRCDRHCDIR6V).
             Operation::Switch { .. } if self.ir.own_switches && self.world.all.len() > 1 => {
                 return self.no("SET of a switch where each program has switches of its own (SWITCH-TYPE\"1\" of Micro Focus) and the run has more than one program");
+            }
+            // [MF] SWITCH-TYPE"2": what a program changed is lost when it ends before another is called (HRCDRHCDIR6V), which
+            // the interpreter refuses where a switch is read so, and Java does not check.
+            Operation::Switch { .. } if self.ir.iso_switches && self.world.all.len() > 1 => {
+                return self.no(crate::ISO_SWITCHES);
             }
             Operation::Switch { number, on } => {
                 self.switches.insert(*number);
@@ -341,8 +339,77 @@ impl<'a> Translator<'a> {
             Operation::SetObject { to, from, class } => self.set_object(to, from.as_ref(), class.as_deref())?,
             Operation::SetClass { to, class } => self.set_class(to, class)?,
             Operation::Sql(q) => self.sql(q)?,
+            Operation::Outside(what) => self.outside(what)?,
             _ => return unsupported(s),
         }
+        Ok(())
+    }
+
+    /// DISPLAY UPON ENVIRONMENT-NAME and ENVIRONMENT-VALUE (HRLHLHPDF80D) and SET ENVIRONMENT of
+    /// GnuCOBOL: the variables which the program sets, which the filename mapping reads before
+    /// those of the system (BKFHFHNAMEU002), see `Cobol.Environment`. A name is read in the
+    /// encoding of the source, strictly, as the interpreter reads it (`name_of_variable`), which
+    /// `Cobol.Environment` takes to refuse a name with a character of more than one code.
+    fn outside(&mut self, what: &'a cobaltite_ir::Outside) -> Result<()> {
+        let trims = self.ir.rules.surroundings == cobaltite_ir::Surroundings::GnuCobol;
+        match what {
+            cobaltite_ir::Outside::Name(name) => {
+                let name = self.variable_name(name)?;
+                let encoding: String = crate::encoded::encoding_arguments(self.ir).iter().map(|e| format!(", {e}")).collect();
+                self.method.line(format!("Cobol.Environment.name({name}{encoding});"));
+            }
+            cobaltite_ir::Outside::SetValue(value) => {
+                let value = self.text(value, 1)?.code;
+                self.method.line(format!("Cobol.Environment.setValue({value}, {trims});"));
+            }
+            cobaltite_ir::Outside::SetVariable { name, value } => {
+                let name = self.variable_name(name)?;
+                let value = self.text(value, 1)?.code;
+                let encoding: String = crate::encoded::encoding_arguments(self.ir).iter().map(|e| format!(", {e}")).collect();
+                self.method.line(format!("Cobol.Environment.set({name}, {value}, {trims}{encoding});"));
+            }
+            _ => return self.no("the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)"),
+        }
+        Ok(())
+    }
+
+    /// The Java expression of the name of an environment variable: a literal read now, an item
+    /// when the program runs.
+    fn variable_name(&mut self, name: &Operand) -> Result<String> {
+        match name {
+            Operand::Text(bytes) => {
+                let to = bytes.iter().rposition(|b| !matches!(b, b' ' | 0)).map_or(0, |i| i + 1);
+                let name = self.ir.name_of_bytes(&bytes[..to]).map_err(|e| crate::Error {
+                    position: self.position.clone(),
+                    text: format!("the name of the environment variable X'{}': {e}, the encoding in which the source is read", bytes.iter().map(|b| format!("{b:02X}")).collect::<String>()),
+                })?;
+                Ok(crate::encoded::quoted_text(&name))
+            }
+            Operand::Item(p) => {
+                let chars = self.text(name, 1)?.code;
+                self.name_in_item(&chars, crate::encoded::Named::Variable, &p.name)
+            }
+            _ => self.no("the name of an environment variable which is no literal or alphanumeric item"),
+        }
+    }
+
+    /// Whether a STOP statement is one with a literal, which goes on after the operator, unlike STOP RUN.
+    pub(crate) fn pauses(&self, s: &Rc<Tree>) -> bool {
+        matches!(self.operations(s).first(), Some(Operation::Pause { .. }))
+    }
+
+    /// STOP with a literal: the text for the operator, who lets the program go on with a line, as
+    /// `pause` of the interpreter has it (`Cobol.pause`).
+    fn pause(&mut self, s: &Rc<Tree>) -> Result<()> {
+        let [Operation::Pause { text }] = self.operations(s)[..] else { return unsupported(s) };
+        // The interpreter shows it on the screen once the screen is used (`pause` in cobaltite-interp); Java
+        // refuses DISPLAY and ACCEPT on the screen, and here also the CALLs for it, so it never has a screen.
+        let screens = self.world.all.iter().flat_map(|(_, l)| &l.blocks).flat_map(|b| &b.operations);
+        if screens.map(|(o, _)| o).any(|o| matches!(o, Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_))) {
+            return self.no("STOP with a literal in a run which uses the screen");
+        }
+        let text = self.displayed(text)?;
+        self.method.line(format!("Cobol.pause({text});"));
         Ok(())
     }
 
@@ -356,6 +423,10 @@ impl<'a> Translator<'a> {
                 }
                 if let Operation::DisplayOnScreen(_) = o {
                     return self.no("DISPLAY on the screen");
+                }
+                if let Operation::Outside(_) = o {
+                    self.operation(o, s)?;
+                    continue;
                 }
                 return unsupported(s);
             };
@@ -400,7 +471,13 @@ impl<'a> Translator<'a> {
                 continue;
             }
             if !copies.is_empty() {
-                let Operation::Fill { to: group, .. } = o else { return unsupported(s) };
+                // With an item after BY the IR has a MOVE for each item, and no group to copy in.
+                let Operation::Fill { to: group, .. } = o else {
+                    if let (true, Operation::Move { .. }) = (replaces, o) {
+                        return self.no("INITIALIZE with an item after BY of a table whose first element FASTINIT copies to the others (its FILLER items and pointers)");
+                    }
+                    return unsupported(s);
+                };
                 let Some(item) = group.item.filter(|_| group.part.is_none() && group.cut.is_none() && self.is_viewed(group.item.unwrap_or_default())) else {
                     return unsupported(s);
                 };
@@ -411,14 +488,36 @@ impl<'a> Translator<'a> {
                     self.method.line(format!("{area}.part({b}, {}).set({area}.part({a}, {}).text());", to.size, from.size));
                 }
             }
-            // REPLACING by an item is a MOVE to each item of the category.
-            if let (true, Operation::Move { .. }) = (replaces, o) {
+            // REPLACING by an item is a MOVE to each item of the category; one in a table is
+            // there once for each occurrence, at its address, see `element_of`.
+            if let (true, Operation::Move { from, to }) = (replaces, o) {
+                if let [t] = to.as_slice() {
+                    if let Some(element) = self.element_of(t)? {
+                        self.check_byte_move(from, t)?;
+                        if let Some(guard) = self.zoned_move_guard(from, &element)? {
+                            self.method.line(guard);
+                        }
+                        let code = self.moved(from, &element)?;
+                        self.method.line(code + ";");
+                        continue;
+                    }
+                }
                 self.operation(o, s)?;
                 continue;
             }
-            // A pointer gets NULL, or with REPLACING what it says; for Micro Focus an object reference too.
-            if let Operation::Point { .. } | Operation::SetObject { .. } = o {
-                self.operation(o, s)?;
+            // A pointer gets NULL, or with REPLACING what it says; for Micro Focus an object reference
+            // too. Those in a table are there for each occurrence, as with a MOVE.
+            if let Operation::Point { to, at } = o {
+                let mut elements = Vec::new();
+                for t in to {
+                    elements.push(self.element_of(t)?.unwrap_or_else(|| t.clone()));
+                }
+                self.point(&elements, at)?;
+                continue;
+            }
+            if let Operation::SetObject { to, from, class } = o {
+                let element = self.element_of(to)?.unwrap_or_else(|| to.clone());
+                self.set_object(&element, from.as_ref(), class.as_deref())?;
                 continue;
             }
             let Operation::Fill { to, pieces } = o else { return unsupported(s) };
@@ -464,6 +563,57 @@ impl<'a> Translator<'a> {
             return unsupported(s);
         }
         Ok(())
+    }
+
+    /// [MF] A MOVE which BYTE-MODE-MOVE moves otherwise than Java: from text to text which
+    /// starts within it, after its start.
+    fn check_byte_move(&self, from: &Operand, t: &Place) -> Result<()> {
+        let (Some(_), Operand::Item(p)) = (self.ir.byte_moves, from) else { return Ok(()) };
+        let is_characters = |k: &Kind| matches!(k, Kind::Text | Kind::RightText);
+        // Where both are known, only a target which starts within the source, after its start.
+        let is_known = |q: &Place| q.subscripts.is_empty() && q.part.is_none() && q.slides.is_none() && q.cut.is_none();
+        let starts_within = match is_known(p) && is_known(t) && p.area == t.area {
+            true => p.address < t.address && t.address < p.address + p.size,
+            false => self.can_overlap(p, t),
+        };
+        if is_characters(&p.kind) && is_characters(&t.kind) && starts_within {
+            return self.no(format!("MOVE from {} to {}, which can overlap, as Micro Focus moves what overlaps as BYTE-MODE-MOVE tells", p.name, t.name));
+        }
+        Ok(())
+    }
+
+    /// INITIALIZE with an item after BY moves it to each occurrence of an item in a table, at the
+    /// address of that occurrence and with only the subscripts of the group after INITIALIZE
+    /// (`initialize_by_moves` in cobaltite-ir; "INITIALIZE statement", p. 352 of the Language
+    /// Reference of Enterprise COBOL 6.4: each occurrence is set). Here that occurrence gets the
+    /// other subscripts as numbers, from where it is. `None` for one with all its subscripts.
+    pub(crate) fn element_of(&self, t: &Place) -> Result<Option<Place>> {
+        let Some(item) = t.item else { return Ok(None) };
+        let items = &self.program.items;
+        let chain = self.fields.chain(self.program, item);
+        let tables = chain.iter().filter(|&&i| items[i].occurs.is_some()).count();
+        if t.subscripts.len() >= tables {
+            return Ok(None);
+        }
+        let refused = || self.no(format!("INITIALIZE with an item after BY of {}, which is in a table, where the occurrence is not known", t.name));
+        if t.part.is_some() || t.cut.is_some() || t.slides.is_some() {
+            return refused();
+        }
+        // The item with the groups around it, innermost first, at its first occurrence.
+        let name = |i: ItemId| items[i].name.as_deref().unwrap_or("FILLER").to_uppercase();
+        let groups: Vec<String> = chain.iter().rev().skip(1).map(|&i| name(i)).collect();
+        // A GLOBAL item of a program around this one is among the data of that program, in its own storage.
+        let (ir, area) = match t.area {
+            Area::Outer(_) => (self.world.all[self.world.owner(self.id, t.area)].1, Area::Own),
+            Area::OuterParameter(_, n) => (self.world.all[self.world.owner(self.id, t.area)].1, Area::Parameter(n)),
+            _ => (self.ir, t.area),
+        };
+        let mut found = ir.data.iter().filter_map(|d| {
+            let is_it = d.area == area && d.name == name(item) && d.groups == groups && d.tables.len() == tables && d.address <= t.address;
+            is_it.then(|| occurrences(&t.subscripts, &d.tables, t.address - d.address)).flatten().map(|s| (s, d.address))
+        });
+        let (Some((subscripts, address)), None) = (found.next(), found.next()) else { return refused() };
+        Ok(Some(Place { subscripts, address, ..t.clone() }))
     }
 
     /// INITIALIZE with REPLACING by a literal, or of an edited item: the bytes
@@ -525,24 +675,35 @@ impl<'a> Translator<'a> {
         }
         let mut reach = Reach::Yes;
         let operations = self.operations(s);
+        // NOT ON SIZE ERROR alone, where that is as without the phrase (`Unchecked::REPORTS`): the targets get what they
+        // get without it, and a size error skips the phrase. `compute_checked` does that; DIVIDE does not yet.
+        let reports = |o: &&Operation| matches!(o, Operation::Divide { unchecked, .. } if unchecked.reports());
+        if operations.iter().any(reports) {
+            return self.no("DIVIDE with NOT ON SIZE ERROR without ON SIZE ERROR, which is as without the phrase by these rules, so that a size error stores what it stores without it and skips the phrase");
+        }
         // ADD and SUBTRACT CORRESPONDING: each is computed, and a size error of any of them counts.
-        let several = operations.iter().filter(|o| matches!(o, Operation::Compute { checked: true, .. })).count() > 1;
+        let found = |o: &&&Operation| matches!(o, Operation::Compute { checked: true, .. }) || matches!(o, Operation::Compute { unchecked, .. } if unchecked.reports());
+        let several = operations.iter().filter(found).count() > 1;
         let shared = several.then(|| self.method.names.add("sizeError"));
         if let Some(flag) = &shared {
             self.method.line(format!("boolean {flag} = false;"));
         }
         for o in operations {
             match o {
-                Operation::Compute { value, stores, checked: false, .. } => self.compute(value, stores)?,
+                Operation::Compute { value, stores, checked: false, unchecked, .. } if unchecked.reports() => {
+                    let shared = shared.as_deref();
+                    reach = self.undefined_by(*unchecked, |t| t.compute_checked(value, stores, s, None, succeeded.as_ref(), shared))?;
+                }
+                Operation::Compute { value, stores, checked: false, unchecked, .. } => self.undefined_by(*unchecked, |t| t.compute(value, stores))?,
                 Operation::Compute { value, stores, checked: true, .. } => {
                     reach = self.compute_checked(value, stores, s, failed.as_ref(), succeeded.as_ref(), shared.as_deref())?;
                 }
-                Operation::Divide { dividend, divisor, quotient, remainder, checked: false } if !quotient.rounded => {
-                    self.unless_zero(&[dividend, divisor], |t| t.divide(dividend, divisor, &quotient.to, remainder))?;
+                Operation::Divide { dividend, divisor, quotient, remainder, checked: false, unchecked } if !quotient.rounded => {
+                    self.undefined_by(*unchecked, |t| t.unless_zero(&[dividend, divisor], |t| t.divide(dividend, divisor, &quotient.to, remainder)))?;
                 }
-                Operation::Divide { dividend, divisor, quotient, remainder, checked } => {
+                Operation::Divide { dividend, divisor, quotient, remainder, checked, unchecked } => {
                     let phrases = (failed.as_ref(), succeeded.as_ref());
-                    reach = self.divide_by_store((dividend, divisor), quotient, remainder, *checked, s, phrases.0, phrases.1)?;
+                    reach = self.undefined_by(if *checked { cobaltite_ir::Unchecked::CUT } else { *unchecked }, |t| t.divide_by_store((dividend, divisor), quotient, remainder, *checked, s, phrases.0, phrases.1))?;
                 }
                 _ => return unsupported(s),
             }
@@ -559,10 +720,10 @@ impl<'a> Translator<'a> {
         let condition = self.condition(s)?;
         let mut operations = self.operations(s);
         if s.child_named("giving").is_some() {
-            let Operation::Compute { value, stores, checked: false, .. } = operations.remove(0) else { return unsupported(s) };
+            let Operation::Compute { value, stores, checked: false, unchecked, .. } = operations.remove(0) else { return unsupported(s) };
             let test = self.test(condition, false)?.code;
             self.method.open(&format!("if ({test})"));
-            self.compute(value, stores)?;
+            self.undefined_by(*unchecked, |t| t.compute(value, stores))?;
             self.method.close(" else {");
             self.method.indent += 1;
         } else {
@@ -571,12 +732,12 @@ impl<'a> Translator<'a> {
         }
         for o in operations {
             match o {
-                Operation::Compute { value, stores, checked: false, .. } => self.compute(value, stores)?,
-                Operation::Divide { dividend, divisor, quotient, remainder, checked: false } if !quotient.rounded => {
-                    self.divide(dividend, divisor, &quotient.to, remainder)?;
+                Operation::Compute { value, stores, checked: false, unchecked, .. } => self.undefined_by(*unchecked, |t| t.compute(value, stores))?,
+                Operation::Divide { dividend, divisor, quotient, remainder, checked: false, unchecked } if !quotient.rounded => {
+                    self.undefined_by(*unchecked, |t| t.divide(dividend, divisor, &quotient.to, remainder))?;
                 }
-                Operation::Divide { dividend, divisor, quotient, remainder, checked: false } => {
-                    self.divide_by_store((dividend, divisor), quotient, remainder, false, s, None, None)?;
+                Operation::Divide { dividend, divisor, quotient, remainder, checked: false, unchecked } => {
+                    self.undefined_by(*unchecked, |t| t.divide_by_store((dividend, divisor), quotient, remainder, false, s, None, None))?;
                 }
                 _ => return unsupported(s),
             }
@@ -588,7 +749,8 @@ impl<'a> Translator<'a> {
     /// The value which several targets need, if it is not a literal, as a
     /// variable.
     fn set_value(&mut self, value: &Expression, stores: &[Store]) -> Result<()> {
-        let is_shared = stores.len() > 1;
+        // With NOT ON SIZE ERROR alone the value is stored once more at a size error (`unchecked_store`).
+        let is_shared = stores.len() > 1 || self.unchecked.reports();
         // Each store takes those which it needs.
         let decimals = |t: &Store| match &*t.to.kind {
             Kind::Number(n) => n.scale.max(0) as u32 + t.rounded as u32,
@@ -615,7 +777,21 @@ impl<'a> Translator<'a> {
         Ok(())
     }
 
+    /// Writes an arithmetic statement without ON SIZE ERROR, whose targets in `unchecked` end the run
+    /// at a size error, as their value is undefined then (yaGIFm~isanvDJYFRzN45g): see `stored_as` and
+    /// `edited`, which check them.
+    fn undefined_by<T>(&mut self, unchecked: cobaltite_ir::Unchecked, write: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
+        let before = std::mem::replace(&mut self.unchecked, unchecked);
+        let result = write(self);
+        self.unchecked = before;
+        result
+    }
+
     fn compute(&mut self, value: &'a Expression, stores: &'a [Store]) -> Result<()> {
+        if self.is_hexadecimal(value, stores) && !self.unchecked.is_cut() {
+            // Only IBM has hexadecimal floating point, whose rules cut; the stores of that code are not checked.
+            return self.no("a size error without ON SIZE ERROR, whose value is undefined, with hexadecimal floating point");
+        }
         if self.is_hexadecimal(value, stores) {
             return self.compute_hexadecimal(value, stores);
         }
@@ -670,6 +846,10 @@ impl<'a> Translator<'a> {
             let name = self.method.names.clone().add("e");
             self.method.close(&format!(" catch (Functions.DivisionByZero {name}) {{"));
             self.method.indent += 1;
+            if self.ir.rules.refuses_division_by_zero() {
+                // A power without a result stays a size error (Fault::NoPower in the interpreter).
+                self.method.line(format!("if (!({name} instanceof Functions.NoPower)) throw new IllegalStateException({});", undefined_division()));
+            }
             self.method.line("// Nothing is stored then.");
             self.method.close("");
             return result;
@@ -684,6 +864,7 @@ impl<'a> Translator<'a> {
         }
         if !tests.is_empty() {
             self.method.wrap(from, &format!("if ({})", tests.join(" && ")));
+            self.refuse_otherwise();
         }
         Ok(())
     }
@@ -707,6 +888,12 @@ impl<'a> Translator<'a> {
         into: Option<&str>,
     ) -> Result<Reach> {
         let all = || std::iter::once(value).chain(stores.iter().filter_map(|t| t.with.as_ref()));
+        // NOT ON SIZE ERROR alone as without the phrase (`Unchecked::REPORTS`): a target with a size error gets
+        // what it gets without the phrase, see `unchecked_store`; only the simple paths below do that.
+        let reporting = self.unchecked.reports();
+        if reporting && (self.is_hexadecimal(value, stores) || all().any(|e| has_every(e) || has_power(e) || self.has_hexadecimal_parts(e))) {
+            return self.no("NOT ON SIZE ERROR without ON SIZE ERROR, which is as without the phrase by these rules, with ALL subscripts, ** or hexadecimal floating point");
+        }
         // Those which find a size error while they compute have a `try` of their own.
         if into.is_some() && (self.is_hexadecimal(value, stores) || all().any(|e| has_every(e) || has_power(e) || self.has_hexadecimal_parts(e))) {
             return unsupported(s);
@@ -726,7 +913,7 @@ impl<'a> Translator<'a> {
         // A power can have no result, which is a size error, and zero to the power of zero is one, but
         // also a size error.
         if is_exact && (all().any(has_power) || (!divisors.is_empty() && all().any(has_function_to_call_once))) {
-            if into.is_some() {
+            if into.is_some() || reporting {
                 return unsupported(s);
             }
             return self.catching_zero(true, |t| t.compute_parts_checked(value, stores, s, failed, succeeded));
@@ -755,6 +942,12 @@ impl<'a> Translator<'a> {
                 self.method.open(&format!("if ({test})"));
                 self.method.line(store);
                 let reach = self.phrase(succeeded);
+                if reporting && !self.unchecked.stores_as_checked(&t.to.kind) {
+                    let store = self.unchecked_store(t)?;
+                    self.method.close(" else {");
+                    self.method.indent += 1;
+                    self.method.line(store);
+                }
                 self.method.close("");
                 return Ok(reach.or(Reach::Yes));
             };
@@ -799,6 +992,10 @@ impl<'a> Translator<'a> {
             self.method.close(" else {");
             self.method.indent += 1;
             self.method.line(format!("{flag} = true;"));
+            if reporting && !self.unchecked.stores_as_checked(&t.to.kind) {
+                let store = self.unchecked_store(t)?;
+                self.method.line(store);
+            }
             self.method.close("");
             if !zero.is_empty() {
                 self.method.close("");
@@ -814,6 +1011,14 @@ impl<'a> Translator<'a> {
             return Ok(Reach::Yes);
         }
         self.branch(&flag, &format!("!{flag}"), failed, succeeded)
+    }
+
+    /// What a target gets at a size error without ON SIZE ERROR (`Unchecked::REPORTS`): the store of `compute`,
+    /// checked as `self.unchecked` says, of the value which `set_value` set or of the target's own.
+    fn unchecked_store(&mut self, t: &'a Store) -> Result<String> {
+        let scale = self.value.as_ref().map(|n| n.scale).expect("set by set_value");
+        let same = Expression::Value(cobaltite_runtime::Form { integer: 0, decimals: scale });
+        Ok(self.assignment(&t.to, t.with.as_ref().unwrap_or(&same), t.rounded)? + ";")
     }
 
     /// The same if a function in it is computed in floating point of IBM, which can
@@ -990,6 +1195,7 @@ impl<'a> Translator<'a> {
             }
             if skips_zero {
                 self.method.close("");
+                self.refuse_otherwise();
             }
             return Ok(Reach::Yes);
         };
@@ -1065,8 +1271,23 @@ impl<'a> Translator<'a> {
         self.divide_numbers((a, b), (dividend, divisor.clone()), quotient, rest)?;
         if self.ir.rules.ignores_division_by_zero() && !is_not_zero(b) {
             self.method.wrap(from, &format!("if ({})", compared_to_zero(&divisor, "!=")));
+            self.refuse_otherwise();
         }
         Ok(())
+    }
+
+    /// [MF] Where the result of a division by zero is undefined (CHECKDIV"ANSI" and the like,
+    /// Z6vC1BSsRIsd7rmAXRBZ4A of Visual COBOL 12.0), the block which a test for divisors that are not zero just
+    /// closed gets an `else` which refuses it when it happens, as the interpreter does.
+    fn refuse_otherwise(&mut self) {
+        if !self.ir.rules.refuses_division_by_zero() {
+            return;
+        }
+        let last = self.method.lines.len() - 1;
+        self.method.lines[last].push_str(" else {");
+        self.method.indent += 1;
+        self.method.line(format!("throw new IllegalStateException({});", undefined_division()));
+        self.method.close("");
     }
 
     /// The number, as a variable if it must not be computed twice.
@@ -1757,6 +1978,8 @@ impl<'a> Translator<'a> {
                 };
                 all.iter().any(is_passed).then_some(at)
             }))
+            // By the place in its file alone, as the tokens below have no COPY statements: all copies of a copybook count.
+            .map(|(file, line, column, _)| (file.clone(), *line, *column))
             .collect();
         if setting.is_empty() {
             return false;
@@ -1813,6 +2036,11 @@ fn find_divisors<'e>(e: &'e Expression, in_functions: bool, out: &mut Vec<&'e Ex
     }
 }
 
+/// The text of the refusal of a division by zero whose result is undefined, the same as in the interpreter.
+fn undefined_division() -> String {
+    crate::texts::quoted(cobaltite_runtime::UNDEFINED_DIVISION.as_bytes())
+}
+
 fn compared_to_zero(n: &Num, operator: &str) -> String {
     if n.kind == Type::Big { format!("{}.signum() {operator} 0", n.big()) } else { format!("{} {operator} 0", n.code) }
 }
@@ -1864,5 +2092,46 @@ fn has_every(e: &Expression) -> bool {
         Expression::Binary { left, right, .. } => has_every(left) || has_every(right),
         Expression::Function(f) => f.numbers.iter().any(|n| matches!(n, Given::Every(_)) || matches!(n, Given::One(e) if has_every(e))),
         _ => false,
+    }
+}
+
+/// The subscripts of the tables after those `given`, as numbers, of the occurrence which is
+/// `offset` bytes after the first one. `tables` are those around it, from the outermost: the bytes
+/// of an occurrence and how many there are. `None` if it is not at the start of one.
+fn occurrences(given: &[cobaltite_ir::Subscript], tables: &[(usize, u64)], mut offset: usize) -> Option<Vec<cobaltite_ir::Subscript>> {
+    let mut out = given.to_vec();
+    for &(stride, max) in tables.get(given.len()..)? {
+        let n = offset.checked_div(stride)?;
+        offset %= stride;
+        if n as u64 >= max {
+            return None;
+        }
+        let value = Expression::Number(cobaltite_runtime::Decimal::new(n as i128 + 1, 0));
+        out.push(cobaltite_ir::Subscript { value, max, stride });
+    }
+    (offset == 0).then_some(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{occurrences, Expression};
+
+    /// The subscripts which `element_of` gives an occurrence, and where it refuses: an offset
+    /// which is not the start of an occurrence, or beyond the last one.
+    #[test]
+    fn occurrences_from_offsets() {
+        // TE OCCURS 2 of 11 bytes, TI OCCURS 3 of 2 bytes in it, 5 bytes after the start of TE.
+        let tables = [(11, 2), (2, 3)];
+        let number = |e: &Expression| match e {
+            Expression::Number(n) => n.to_integer(),
+            _ => None,
+        };
+        let numbers = |o: usize| occurrences(&[], &tables, o).map(|s| s.iter().map(|s| number(&s.value)).collect::<Vec<_>>());
+        assert_eq!(numbers(0), Some(vec![Some(1), Some(1)]));
+        assert_eq!(numbers(11 + 4), Some(vec![Some(2), Some(3)]));
+        assert_eq!(occurrences(&[], &tables, 11 + 4).unwrap().iter().map(|s| (s.max, s.stride)).collect::<Vec<_>>(), [(2, 11), (3, 2)]);
+        assert!(numbers(11 + 5).is_none(), "not at the start of an occurrence");
+        assert!(numbers(22).is_none(), "after the last occurrence");
+        assert!(occurrences(&[], &[(0, 2)], 0).is_none(), "no bytes");
     }
 }

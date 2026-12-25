@@ -245,10 +245,18 @@ impl ReservedWords {
     /// with one after the other, nor with `>>` or `$` before a word in the text of one.
     fn check_line(&mut self, directive: &Rc<Tree>) {
         let tokens: Vec<TokenRef> = directive.tokens().into_iter().filter(|t| !t.has_tag(Tag::COMMENT)).collect();
-        let Some(first) = tokens.iter().position(|t| matches!(t.text(), ">" | "$")) else { return };
-        let place = (tokens[first].start().resource().cloned(), tokens[first].start().linenumber);
-        let start = if tokens.get(first + 1).is_some_and(|t| t.text() == ">") { first + 2 } else { first + 1 };
+        // The `$` of `$SET` in the indicator area is outside the tree of the directive; `>>` is in it.
+        let lead = tokens.iter().take_while(|t| t.has_tag(Tag::SEQUENCE_NUMBER_AREA) || t.text().trim().is_empty()).count();
+        let Some(at) = tokens.get(lead) else { return };
+        let place = (at.start().resource().cloned(), at.start().linenumber);
+        let start = match tokens[lead..].iter().take(2).map(|t| t.text()).collect::<Vec<_>>().as_slice() {
+            [">", ">", ..] => lead + 2,
+            ["$", ..] => lead + 1,
+            _ => lead,
+        };
         let rest = tokens.get(start..).unwrap_or_default();
+        // In the rest of a `$SET` which its grammar does not read (`unreadable` in Directives.kg), another
+        // `$SET` or `>>SET` is there as tokens of its own.
         let is_second = |(i, t): (usize, &TokenRef)| match t.text() {
             ">" => rest.get(i + 1).is_some_and(|n| n.text() == ">"),
             "$" => rest.get(i + 1).is_some_and(|n| n.text().starts_with(char::is_alphabetic)),

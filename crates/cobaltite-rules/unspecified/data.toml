@@ -1,0 +1,59 @@
+# Behaviour no manual settles: the points of the area data (codes UDT000-UDT999).
+# Format and rules: docs/unspecified-behaviour.md, "The registry". A code is never reused: a point
+# which goes away moves to [retired] with the reason.
+
+[UDT042]
+name = "unspecified.data.parenthesized-nonnumeric-operand-mf"
+class = "undefined"
+scope = "MF"
+what = "what the compiler does with an identifier which is not numeric in parentheses as an operand of a relation condition, as (A OF T1)"
+searched = "HRLHLHPDF60A and HRLHLPDF603 of Enterprise Developer 2.1 to 2.3 Update 2 (VC 12.0 vhwR3haDc2wyc8Tsy9uNTA, q0PTTUfJimHFzCIkocBJFw) make it an arithmetic expression, whose identifiers must be numeric, and allow only a nonnumeric literal in parentheses; the books of compiler messages give no severity, as it depends on directives (HRERRHSERR01), and no message names this case (docs/evidence/README.md)"
+values = ["as-without-parentheses"]
+
+[UDT042.unguaranteed]
+value = "as-without-parentheses"
+why = "the item is compared as if the parentheses were not there, as cobc 3.2 does with every -std; no page of Micro Focus tells what its compiler does"
+
+[UDT043]
+name = "unspecified.data.string-into-number-mf"
+class = "undefined"
+scope = "MF"
+what = "what the compiler does with STRING INTO a number of USAGE DISPLAY"
+searched = "HRLHLHPDFC07 of Enterprise Developer 2.1 to 2.3 Update 2 (NE 3.0 lrpdfc.htm, VC 12.0 hTLo1dF188xJCHq_aJW34Q; Level II COBOL 1985, p. 3-113); the books of compiler messages give no severity, as it depends on directives (HRERRHSERR01), and no message names this case (docs/evidence/README.md)"
+values = ["as-alphanumeric"]
+
+[UDT043.unguaranteed]
+value = "as-alphanumeric"
+why = "the characters are moved as from alphanumeric to alphanumeric without space filling, the rule of ISO 1985 and 2002 and IBM Enterprise COBOL, which allow such a receiver; no page of Micro Focus tells what its compiler does"
+
+[UDT044]
+name = "unspecified.data.operator-before-condition-name-gc"
+class = "unknown"
+scope = "GC"
+what = "a relational operator before a condition-name in an abbreviated relation, as A = 3 OR = C, or before the name of a switch status, as A = S or EVALUATE A WHEN = S"
+searched = "the GnuCOBOL Manual 3.2-dev has no section on relation conditions; MF HRLHLHPDF60A, ANSI X3.23-1985 6.3.1.1, ISO/IEC FCD 1989:2001 8.8.4.1.1.1, IBM Enterprise COBOL 4.2 LR p. 279 and ACUCOBOL-GT 8.1.3 6.3.1 allow no condition-name as an operand; docs/evidence/README.md, a condition-name as the object of a relation condition (T0423)"
+values = ["condition-alone"]
+
+# cobc 3.2 takes the condition alone, dropping the operator and its NOT, without a warning (measured 2026-12-25
+# with -std=default, mf, ibm, cobol85; the switch with COB_SWITCH_1 off and on).
+[[UDT044.measured]]
+source = "cobc"
+version = "3.2"
+value = "condition-alone"
+test = "crates/cobaltite-interp/tests/programs.rs::operator_before_a_condition_name_of_gnucobol_udt044"
+
+[UDT045]
+name = "unspecified.data.abbreviation-past-condition-name-gc"
+class = "unknown"
+scope = "GC"
+what = "an abbreviated relation after a condition-name or switch status in the same sequence, as 3 in A = 1 OR C AND = 3 or A = 1 OR C OR 3, where the insertion of the omitted subject and operator ends at the condition-name"
+searched = "the GnuCOBOL Manual 3.2-dev has no section on relation conditions and the OpenCOBOL 1.1 Programmer's Guide (6.1.4.2.6) shows only A = 1 OR 2 OR 7; MF HRLHLHPDF60Q, ANSI X3.23-1985 6.3.3 (VI-61), ISO/IEC FCD 1989:2001 8.8.4.2.4.3 rule 1, IBM Enterprise COBOL 4.2 LR rule 10b (p. 297) and ACUCOBOL-GT 8.1.3 6.3.8 end the insertion at a complete simple condition; docs/evidence/README.md, an abbreviation after a condition-name (T0427)"
+values = ["carried"]
+
+# cobc 3.2 inserts the subject and operator stated before the condition-name, without a warning (measured 2026-12-25
+# with -std=default, mf, ibm, cobol85; IF and EVALUATE WHEN, in parentheses, after NOT, the switch with COB_SWITCH_1 off and on).
+[[UDT045.measured]]
+source = "cobc"
+version = "3.2"
+value = "carried"
+test = "crates/cobaltite-interp/tests/programs.rs::abbreviation_after_a_condition_name_of_gnucobol_udt045"

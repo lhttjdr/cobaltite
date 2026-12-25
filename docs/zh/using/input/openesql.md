@@ -1,0 +1,319 @@
+# OpenESQL
+
+[English](../../../using/input/openesql.md) · 简体中文 · [日本語](../../../ja/using/input/openesql.md)
+
+本文是英文版 [`docs/using/input/openesql.md`](../../../using/input/openesql.md) 的翻译，以英文版为准。
+
+属于 [描述程序的输入](README.md)。相关：[文档目录](../../README.md#文档目录)
+
+设置 `sql = "openesql"`（`--sql openesql`）后，Micro Focus 的预编译器 OpenESQL 的语句也会执行。源程序中有指令 `SQL` 时也一样，因为其默认是 `DBMAN=ODBC`（Visual COBOL 11.0 的 HRDBRHSQLO0H）；内置的 `SQLCA` 仍需 `sql = "openesql"`。
+
+## 改变语句结果的选项
+
+- `CHECKSINGLETON`、`NOCHECKSINGLETON` 和 `ANSI92ENTRY`（见下）。
+- `CLOSE_ON_COMMIT=NO` 和 `CLOSE_ON_ROLLBACK=NO` 使游标在 `COMMIT` 和 `ROLLBACK` 之后保持打开（GUID-A6D23CA1、GUID-773F494B），但 `ANSI92ENTRY` 会关闭不是 `WITH HOLD` 的游标（HRDBRHSQLO05）。
+- 对已打开的游标执行 `OPEN` 会将其关闭后再次打开，带 `CHECKDUPCURSOR` 时不查描述而给出 -19516 和 `24000`，但带 `ANSI92ENTRY` 时被拒绝，因为页面没有说明那时会怎样（HRDBRHSQLO0A）。
+- `PIC X` 宿主变量发送到其第一个 NUL 为止，带 `ALLOWNULLCHAR` 时整个发送（HRDBRHSQLO04）。
+- 带 `CURSORCASE` 时游标名按书写区分大小写，不带时不区分（HRDBRHSQLO0F）。
+- `BEHAVIOR` 决定未声明为 `SCROLL`、`KEYSET`、`DYNAMIC`、`STATIC` 或 `FORWARD` 的游标能否滚动：在默认的 `OPTIMIZED` 和 `MAINFRAME` 下，除非是 `FOR UPDATE`，游标为只读；在 `ANSI` 下，除非是 `FOR READ ONLY`（或 `DECLARE` 中的 `READ ONLY`），游标可更新；只读游标只能向前，可更新游标是 `KEYSET` 或 `DYNAMIC`，可以滚动（HRDBRHSQLO08、GUID-F656FCDD、GUID-0B03FC41）。
+- 在 `BEHAVIOR` 和 `TARGETDB` 之后，其基本指令 `DEF_CURSOR`、`RO_CURSOR` 和 `UPD_CURSOR` 改变这一点，用于预取、并发和隔离的基本指令在这里不改变任何东西；在它们之前出现的基本指令被拒绝，因为它只在它们之后起作用（RHDBRHSQLO09F008）。
+- `BEHAVIOR=UNOPTIMIZED` 恢复以前产品的行为：未声明为只读的游标可以滚动和更新，游标在 `COMMIT` 和 `ROLLBACK` 之后保持打开，无论 `CLOSE_ON_COMMIT` 和 `CLOSE_ON_ROLLBACK` 怎么说。与它一起被拒绝的有：
+  - 滚动 `FOR READ ONLY` 游标的 `FETCH`，因为没有页面说明它能否滚动；
+  - 基本指令，因为 `BEHAVIOR` 的表中没有 `UNOPTIMIZED` 一列；
+  - 在事务结束时关闭游标的 `ANSI92ENTRY`，因为没有页面说明两者谁优先；
+  - `SET SCROLLOPTION`，只有这时它才在运行时决定之后声明的游标能否滚动（HRDBRHESQL0Y）；以及这时使之后的游标成为只读的 `SET CONCURRENCY READONLY`（HRDBRHESQL0V）。
+  - 这些游标可以滚动，依据的是 `SET SCROLLOPTION` 的默认值 `DYNAMIC`；HRDBRHESQL0Y 还说 ODBC 驱动程序没有 `DYNAMIC` 时它为 `FORWARD`，HRDBRHESQL0V 说驱动程序没有 `LOCKCC` 时并发为 `READONLY`。使用描述时没有驱动程序，因此依赖这类驱动程序的程序不会像那样运行。
+  - 页面：HRDBRHSQLO08、GUID-643BE97C 和 GUID-F83D3B45（Enterprise Developer 2.3）、GUID-A6D23CA1、GUID-773F494B、HRDBRHSQLO05。
+- `AUTOCOMMIT`、`TRANSACTION=AUTO` 和 `ESQLVERSION=2.0` 在每条语句之后提交；`ESQLVERSION=2.0` 还设置 `CURSORCASE`。这一提交是否关闭已打开的游标，没有页面说明，因此那时对其执行 `FETCH` 需要自己的应答，与 `COMMIT` 之后相同。
+  - `SET AUTOCOMMIT OFF` 和 `ON` 对该连接覆盖指令；`BEGIN TRANSACTION` 在自动提交模式下开始一个事务，由下一个 `COMMIT` 或 `ROLLBACK` 结束。
+  - 每个连接有自己的模式：`CONNECT` 以指令的模式开始一个连接，`SET CONNECTION` 和 `AT` 选择连接，`DISCONNECT` 和 `CONNECT RESET` 结束连接。由宿主变量命名的连接不被跟踪：一旦某个连接有了自己的模式，带宿主变量的 `CONNECT`、`SET CONNECTION` 和 `DISCONNECT` 被拒绝；宿主变量选择了当前连接之后，`SET AUTOCOMMIT` 和 `BEGIN TRANSACTION` 被拒绝。
+  - 在 `2.0` 之后给出其他值的 `ESQLVERSION` 被拒绝，因为页面说明了每个值设置什么，却没有说明之后的值是否撤销 `AUTOCOMMIT` 和 `CURSORCASE`。
+  - 其他语句与没有它时一样执行。
+  - 页面：HRDBRHSQLO06、GUID-89019343、HRDBRHSQLO0K。
+
+## 在这里不改变任何东西的选项
+
+- `DBMAN=ODBC`、`NOAUTOCOMMIT`、`STMTCACHE`、`PREFETCH`、`CONNECTIONPOOL`、`THREAD`（只有一个线程），以及跟踪（`CTRACE`、`HSFTRACE`、`ODBCTRACE`、`TRACELEVEL`）。
+- 只用于编译的：`CHECK`、`FIPSFLAG`、`DB`、`PASS`，还有只让预编译器不把 SQLDA 当作宿主变量的 `USER-SQLDA`（GUID-80529280）。
+- `PICXBINDING`，因为它只改变 `PIC X` 宿主变量所发送内容末尾的空格，或对全是空格的变量发送空文本，答案不区分这些（Oracle 把它保存为 NULL 是数据库的行为）；但带 `ALLOWNULLCHAR` 时只接受 `PICXBINDING=DEFAULT`（GUID-B62C5427）。通过 ODBC 连接数据库时，它改变发送的内容：见 [通过 ODBC 运行的内容](#通过-odbc-运行的内容)。
+- `TARGETDB`，在程序得到的结果中它只保留或删除 OpenESQL 自己加上的 `FOR READ ONLY`（HRDBRHSQLO12）。它还决定接受哪些其他选项：`BEHAVIOR` 之前需要 `DB2` 或 `ORACLE`，`ORACLE` 不能与 `UPD_CURSOR=DYNAMIC` 一起用（见下面的拒绝）；`MSSQLSERVER`、`PGSQL` 和 `PGSQLAWS` 被拒绝。
+- `DECDEL`，即数值传给 ODBC 的文本中的小数点，因为答案按值比较数值（HRDBRHSQLO0I）。
+- `ARRAYCHECK` 和 `NOARRAYCHECK`，它们只决定预编译器是否报告 COBES0125 和 COBES0112，而对于带非表宿主变量的指示变量表，预编译器可能错误地给出这些消息（GUID-3970CF2B、GUID-5C18BD3D、HRDBRHSQLE0L）；此时组项按顺序得到各指示变量，与 BKDBDBEDB2S011 所说的相同。
+
+## 被拒绝的选项
+
+- `DBMAN=JDBC`，因为它用于 JVM COBOL。
+- `NIST`，因为其页面只说它遵循 NIST 对 ANSI 92 入门级的解释（HRDBRHSQLO0R；Server Express 4.0 SP2 也一样，2026-12-17 的搜索在 Visual COBOL 2.3 到 5.0 的页面中也没有找到更多内容）。
+- `TARGETDB=MSSQLSERVER`，因为那时在默认的 `BEHAVIOR=OPTIMIZED` 下 `AUTOFETCH` 开启，而其页面一处说 `OPEN` 的错误推迟到下一个 `FETCH` 只适用于 UNIX，另一处却没有这个限定（HRDBRHSQLO07）。
+- 之前没有 `DB2`、`ORACLE` 或 `MSSQLSERVER` 的 `TARGETDB` 的 `BEHAVIOR`，这是错误（COBES0201，GUID-34A47026）。
+- `UPD_CURSOR=DYNAMIC` 与 `TARGETDB=ORACLE` 一起，不论先后顺序，这是错误（COBES0208，GUID-BE5DA735）。
+- `TARGETDB=PGSQL` 和 `TARGETDB=PGSQLAWS`，Visual COBOL 12.0 增加了它们（qqt1742952490982），因为这里的规则依据没有它们的 11.0。
+- `ODBCV3`，因为其页面说 SQLCODE 和 SQLSTATE 可能不同，却没说哪些不同，而 OpenESQL 自己给出 `02000`、`21000` 和 `24000`，`ANSI92ENTRY` 的页面中 `ODBCV3` 把其中一个 `24000` 改为 `07005`（HRDBRHSQLO0U、HRDBRHSQLO05）。
+
+其他选项见下文 `ERRORMAP` 之后。
+
+## 答案
+
+它们的答案与上表相同：
+
+| 语句 | 需要的内容 |
+| --- | --- |
+| `BEGIN TRAN`、`SYNCPOINT`、`RESET CONNECTION`、`BIND CONNECTION`、`SET AUTOCOMMIT`、`SET SCROLLOPTION` 及其他设置 | `sqlcode`，或 `other-sql` 所说的值 |
+| `SET :H = CURRENT CONNECTION`、`GET HDBC INTO :H`、`CONNECT ... RETURNING :H`、`INTO :H DELETE ... OUTPUT ...` | 只有一行的 `rows` |
+| `:R = CALL P(...)` | 与 `CALL ... INTO` 相同：只有一行的 `rows`，以及其参数的 `sets` |
+| `EXECSP P :A OUTPUT` | 与 `CALL` 相同：`sqlcode` 和 `sets` |
+| `CALL`、`EXECSP`、`QUERY ODBC` 或 `INSERT ... OUTPUT` 的游标的 `OPEN` | `rows`，`statement` 写该语句 |
+| `GET NEXT RESULT SET FOR C` | 不需要：第一个之后的结果集写在 `OPEN` 的答案的 `result-sets` 中 |
+| 带表的 `FOR :N CALL P(:A, :B)` | 一个答案，与带表的 `INSERT` 相同：`with` 给出元素（`"A(1)"`），`sets` 给出它所针对的行的元素 |
+
+```toml
+[[sql]]
+statement = ":RC = CALL GETDEPT(:EMP IN, :DEPT OUT)"
+rows = [[0]]
+sets = { DEPT = "SALES" }
+```
+
+存储过程可以给出多个结果集（GUID-B5756FC8、BKDBDBESQLS017）：
+
+- `rows` 是第一个，`result-sets = [[["C"]], []]` 是其后的各个结果集，每个都是行的列表。
+- 一个结果集的最后一行之后，`FETCH` 一直给出 100，直到 `GET NEXT RESULT SET` 使下一个结果集可用并给出 0；没有下一个时它给出 100 和 `02000`。
+- 其前的 `AT` 被拒绝，因为页面只说明没有它时语句在游标的数据库执行。
+
+由多个查询组成、每个后面跟 `;` 的游标，每个查询给出一个结果集（GUID-F76DC9CA）。它的 `statement` 是全部查询的文本，如 `"SELECT A FROM T; SELECT B FROM U;"`；其 `OPEN` 的答案中，第一个结果集写在 `rows` 中，其余的写在 `result-sets` 中。
+
+## 日期和时间
+
+数据库的日期、时间或时间戳写作 `{ date = "2026-12-07" }`、`{ time = "13:05:09" }` 或 `{ timestamp = "2026-12-07 13:05:09.123456" }`，按 ISO 8601 的形式，可用于行和 `with` 中；它只用于 OpenESQL，并且只有 `PIC X` 宿主变量能得到它。默认按原样得到（GUID-E8BBD698、GUID-33CA5D04、GUID-E47A78EC、GUID-CEFF4D8D、GUID-B051F24F、GUID-297498B4）：
+
+- `DATE`（`USA` 为 mm/dd/yyyy，`EUR` 为 dd.mm.yyyy）和 `DATEDELIM` 改变日期。
+- `TIME`（`ISO` 和 `EUR` 为 hh.mm.ss，`USA` 为 hh:mm AM 或 PM）和 `TIMEDELIM` 改变时间。`TIME=USA` 拒绝凌晨 1 点之前的时间，因为其页面把 00:00 AM 当作特例，却没有说明这样的时间写作 12 还是 00。
+- `TSTAMPSEP` 改变时间戳中日期与时间之间的字符，`TSTAMPSEP='-'` 时为 yyyy-mm-dd-hh.mm.ss；小数部分与单元格中的相同，因为其位数取决于平台。
+
+带 `DETECTDATE`（`CLIENT` 或 `PICX`）时，发送的 `PIC X` 宿主变量中这些形式的日期、时间或时间戳按 ISO 8601 的形式发送，`with` 针对的就是这个形式；`TIME=USA` 时分钟可以省略，AM 和 PM 大小写均可，前面要有空格（HRDBRHSQLO0J）。
+
+- `DETECTDATE=SQLTYPE` 只用于 `SQLTYPE` 宿主变量，而它们已不再依赖于它。
+- `DETECTDATE=SERVER` 被拒绝，因为它要向数据库询问哪些宿主变量对应日期和时间的列。
+
+## 错误映射
+
+带 `ERRORMAP=NAME` 时，以 0 以外的 SQLCODE 或 `00000` 以外的 SQLSTATE 结束的语句，其 SQLCODE、SQLSTATE 和消息取自 `error-maps` 中的错误映射 `NAME`，其名字按书写区分大小写（GUID-E6B632EE、GUID-7736738D）。`WHENEVER` 看的是新的 SQLCODE。
+
+- 记录与 .emap 文件中的相同，每条是一个文本：SQLCODE、SQLSTATE、消息须含有的部分、新的 SQLCODE、新的 SQLSTATE，以及可有可无的新消息。
+- 0 和 `00000` 适用于任何 SQLCODE 和 SQLSTATE，消息部分为空时适用于任何消息；须含有的部分区分大小写查找，单引号或双引号中的值可以含逗号，并保留其空格。
+- 取第一条适用于该语句的记录；新消息为 `~` 时消息变为空格，`SQLERRML` 为 0，没有新消息时保留原消息。
+- 被拒绝：把 `~` 用作消息须含有的部分，因为页面只把 `~` 说成消息变成的样子；以及 `SET ERRORMAP`。
+
+```toml
+[error-maps]
+PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique constraint violation"]
+```
+
+## 其他选项
+
+其他选项（HRDBRHSQLO03）。OpenESQL 没有的选项被拒绝。
+
+接受的选项及其在这里的作用：
+
+- `PICXBINARY` 让 `PIC X` 宿主变量原样得到二进制列（`{ hex = "..." }`）的字节，字节数须与其相同；不带它（默认）时这被拒绝，因为页面没有说明那时得到什么，但 `SQL TYPE IS BINARY(n)` 的项会得到它们（GUID-4C913416）。
+- `TESTSQLSTATE` 让 `WHENEVER` 按 SQLSTATE 的类别判断，与其示例相同：01 为 `SQLWARNING`，00、01、02 以外的为 `SQLERROR`。此时错误的答案需要 `sqlstate`，`CONTINUE` 以外的 `WHENEVER NOT FOUND` 被拒绝，因为示例中没有它的代码（GUID-299C4668）。
+- 带 `GEN-HV-FROM-GROUP` 时，`FETCH` 或单行 `SELECT` 的 `INTO` 之后含有组项的组项是其各基本项，按其顺序；不带它时以及在其他地方被拒绝，因为预编译器给出 COBES0103（GUID-244188B3）。
+- `GEN-SQLCA` 让程序得到 `EXEC SQL INCLUDE SQLCA` 会给出的 SQLCA，而不必写该语句（GUID-F3AFCCF2；测试 `gen_sqlca_of_open_esql_guid_f3afccf2`）：
+  - 其布局和值是 SQLCA 数据结构的（HRDBRHESQL15），其名字可以用包含它们的组项限定；
+  - 程序自己声明 `SQLCA` 时被拒绝：多于一个定义是错误 COBES0003（HRDBRHSQLE01），页面说与之等价的 STDSQL(YES) 也禁止这样做（Db2 12 SQL Reference SC27-8859-02，"SQL standard language"）；
+  - 程序在 01 或 77 层自己声明 `SQLCODE` 或 `SQLSTATE` 时，这些名字指程序自己的数据项，每条 `EXEC SQL` 语句之后它们得到 SQLCA 相应字段的值；SQLCA 把自己的字段放在别的名字下，并定义程序没有声明的那一个（BKDBDBESQLS015；GUID-F3AFCCF2，"equivalent to STDSQL(YES)"；Db2 12 SQL Reference SC27-8859-02，"SQL standard language"，p. 334-335；测试 `gen_sqlca_own_sqlcode_copied_after_each_statement_bkdbdbesqls015`、`gen_sqlca_own_sqlcode_sqlstate_defined_by_sqlca_guid_f3afccf2`；[证据](../../evidence/sql.md#openesql-gen-sqlca)）；
+  - 该 `SQLCODE` 不是 `PIC S9(9)` 的 `BINARY`、`COMP`、`COMP-4` 或 `COMP-5`，该 `SQLSTATE` 不是 `PIC X(5)`，或其中之一有 `OCCURS`、在组项中、被声明两次、不在 WORKING-STORAGE 和 LOCAL-STORAGE SECTION 中时被拒绝：没有 Micro Focus 页面给出它们的 PICTURE，这里用的是 Db2 在 STDSQL(YES) 下的规则（Db2 12 Application Programming and SQL Guide SC27-8845-02，p. 323-324；测试 `gen_sqlca_own_sqlcode_picture_refused_db2z_definesqlcommunicationcobol`）；
+  - 程序这时引用 SQLCA 自己的字段（如 `SQLCODE OF SQLCA`）时被拒绝：它在那里有别的名字（Db2 中为 SQLCADE），没有 Micro Focus 页面给出；
+  - 程序自己声明该 SQLCA 的任何其他名字（`SQLERRD`、`SQLWARN0`、`SQLEXT` 等），或用 `EXEC SQL INCLUDE SQLCA` 引入它时被拒绝：那时名字被声明了两次，也没有页面说明它指哪一个；
+  - 在嵌套程序中被拒绝，OpenESQL 不支持嵌套程序（COBES0004）；
+  - Java 尚不支持，会拒绝这样的程序。
+
+以下选项在这里不改变任何东西：
+
+- `ACCESS` 和 `BIND`，它们把语句做成 SQL Server 的存储过程（GUID-1C2B755B、GUID-ABD2838D）；
+- `ALLOWSERVERSELECT`，它把预编译器不认识的 `SELECT` 交给服务器，而答案针对的是所写的文本（GUID-800C6712）；
+- 默认的 `CONCAT=33` 和 `NOT=172`；
+- `DESCRIBEDTCHAR`、`DESCRIBEDTREC`、`DESCRIBEVARCHAR49` 和 `DESCRIBEVARCHARPICX`，因为 `columns` 中的 `type` 就是 `DESCRIBE` 放入的 SQLTYPE（GUID-158F8CE2、GUID-D9FDAD96、GUID-AE7E4012、GUID-56744C9F）；
+- `ESQLVERSION=1.0`、`3.0`（默认）和 `3.1`，因为只有 2.0 改变 `SET CONCURRENCY` 和 `SET SCROLLOPTION` 的默认（HRDBRHESQL0V、HRDBRHESQL0Y），3.1 只给出更详细的消息（HRDBRHSQLO0K）；`ESQLVERSION=2.0` 见上文；
+- 只影响预编译器所生成代码的 `GEN-CC2`、`GEN-CLASS-VAR`、`IGNORE-NESTED`、`JIT`、`PRE` 和 `OPTPER`（GUID-0891C8D3、GUID-8D21CEC7、HRDBRHSQLO0O、HRDBRHSQLO16、HRDBRHSQLO0X、GUID-5F42D98C）；
+- 用于编译时 `CHECK` 的 `IGNORESCHEMAERRORS`（GUID-5F8603A6）；
+- 在程序异常结束时保护数据库的 `INIT=PROT`（HRDBRHSQLO0P）；
+- `MARS`、`PARAMARRAY` 和 `RESULTARRAY`，即 SQL Server 如何发送结果集以及 ODBC 如何绑定数组（HRDBRHSQLO17、HRDBRHSQLO0V、HRDBRHSQLO10）；
+- 默认的 `ODBCVER=20`（GUID-0D50DB78）；
+- 关于内存和锁的 `OPTIMIZECURSORS=YES`（GUID-9800783A）；
+- `OPTION=`，它就是它所指的选项（GUID-B3314EA8）；
+- `QUALFIX`，即数据库消息中宿主变量的名字（GUID-A06C691A）；
+- `SAVE-RETURN-CODE`，因为这些语句不改变 `RETURN-CODE`（GUID-9EF40673）；
+- 默认的 `TRANSACTION=LOCAL`（GUID-89019343）；
+- ODBC 游标库的 `USECURLIB`（HRDBRHSQLO15）；
+- `WHERECURRENT`，即 PostgreSQL 和 MySQL 对定位 `UPDATE`、`DELETE` 的需要（GUID-DC52546D）。
+
+被拒绝的有：
+
+- 其他代码的 `CONCAT` 和 `NOT`，因为其页面没有说明那时该字符在语句中变成什么，而 `CONCAT` 的页面对 `|` 给出 33，即 `!`（HRDBRHSQLO0C、HRDBRHSQLO0S）；
+- `GEN-INIT-FLAG`，因为没有页面说明 SQL-INIT-FLAG 的图像和值（HRDBRHSQLO0N）；
+- 在开始时连接的 `INIT`，因为其页面没有说明连接失败时程序得到什么；
+- 只用于 `DBMAN=JDBC` 的 `JNDI` 和 `JNDIENC`（GUID-32A34C25）；
+- `ODBCVER=30` 和 `38`，与 `ODBCV3` 相同；
+- 做 Visual COBOL 3.0 之前所做之事的 `OPTIMIZECURSORS=NO`；
+- 页面只提到名字的 `OPTION=OPTIMIZESPCURSORS`；
+- `NOSAVE-RETURN-CODE`，因为其页面没有说明那时 `RETURN-CODE` 得到什么；
+- `SPDISPLAY`，它写出 SQL Server 的信息消息，而答案中没有这些（GUID-542FD1FD）；
+- 使用分布式事务管理器的 `TRANSACTION=GLOBAL` 和 `MIXED`（GUID-89019343）；
+- `XAID`，即 Enterprise Server 区域的 XAR 的连接（GUID-61CB4D2C）。
+
+## OpenESQL 与 Db2 的不同
+
+`OPEN` 的行就是各 `FETCH` 语句得到的行，对 `KEYSET` 或 `DYNAMIC` 游标也是如此，尽管这类游标会显示打开期间行中的改动。OpenESQL 与 Db2 不同之处：
+
+- `WHENEVER SQLWARNING` 对应 SQLCODE +1；100 以外的其他正值不属于任何条件。
+- 答案中有多行的 `SELECT ... INTO` 保留第一行，并给出 SQLCODE +1、`SQLSTATE` `21000` 和 `SQLWARN4`，除非答案写了 `sqlcode`；有 `NOCHECKSINGLETON` 时给出 0 和 `00000`（HRDBRHSQLO0B）。有 `CHECKSINGLETON`（-811）或 `ANSI92ENTRY`（-1）而答案没有 `sqlcode` 时被拒绝，因为页面没有说明此时宿主变量得到什么。
+- `FETCH` 把它取到的行数放入 `SQLERRD(3)`，使用 `FOR :N` 和表时也是如此。
+- 单独声明的 `MFSQLMESSAGETEXT`（`PIC X(n)`）在 SQLCODE 不为 0 时得到答案的整个 `message`，也包括超出 `SQLERRMC` 70 字节的部分；SQLCODE 为 0 时保持不变（BKDBDBESQLS015）。
+- `SQLERRD(1)` 和 `SQLERRD(2)` 是服务器错误的编号和严重程度。查看它们的程序会被拒绝，因为描述不提供它们。
+- `sqlwarn` 可以设置 `SQLWARN2` 到 `SQLWARN4`，与 Pro*COBOL 相同。
+
+仍然拒绝的内容见 [compatibility.md](../../dialects/compatibility/README.md#预编译器)。
+
+## 通过 ODBC 连接数据库
+
+OpenESQL 不固定数据库：本机程序在运行时连到它的 ODBC 数据源所指的数据库。所以 Cobaltite 需要 `[database] kind` 才知道是哪一个。已实现其中一部分：有 cargo 特性 `odbc` 且 `[database]` 是 ODBC 种类时，[通过 ODBC 运行的内容](#通过-odbc-运行的内容) 中的语句交给数据库，其他语句被拒绝。检索记录见 [evidence.md](../../evidence/sql.md#openesql-odbc)。
+
+OpenESQL 怎样找到数据库：
+
+- 本机代码经由 ODBC。`DBMAN=ODBC` 是本机代码的默认值，"Uses any ODBC drivers and data providers"，"Connects to one or more ODBC data sources"（Visual COBOL 12.0 的 ivi1742952477591 和 lnp1742952472170，11.0 的 GUID-59EAB9A1）。OpenESQL "supports access to relational databases using ODBC 3.0-compliant drivers"（txg1742951277566）。
+- 数据库就是 `CONNECT` 所指数据源的数据库：一个 DSN、一个 ODBC 连接字符串，或者在没有指定时"默认的 ODBC 数据源"（12.0 的 bcj1764777205979，11.0 的 HRDBRHESQL07）。
+- 有 `INIT` 时，程序在开始时连接到 `DB` 所指的数据源，使用 `PASS` 的登录信息。
+  - Net Express 3.0 的 OpenESQL，7.4 Database Connections：“the compiler inserts a call at the start of the program to automatically connect the program to the data source specified in the DB option of the SQL Compiler directive using the login information specified in the PASS option”（dbesql.htm）。
+  - `DB` 是“The name of the data source to connect to”（Net Express 3.0 至 4.0，Server Express 2.0 至 5.1 的 rhsqlo0g），对 ODBC 运行时是“An ODBC DSN”（11.0 的 HRDBRHSQLO0G，12.0 的 njx1742952484881，12.0 的 Linux/UNIX 手册中也一样）。
+  - `INIT` 不带名称：它的值是 `INIT`、`INIT=PROT` 和 `INIT=P`，并且“you can use it with the DB and PASS SQL compiler directive options”（12.0 的 ibk1742952485065，8.0 的 HRDBRHSQLO0P）。
+  - `INIT=S` 和 `INIT=X` 被拒绝。ibk1742952485065 的 Comments 提到它们（“instead of using INIT, INIT=S or INIT=X”），但它们是 Db2 预处理器的 `INIT` 的值，`INIT[={[PROT|P] | S | X}]`：`INIT=S` 与 `INIT` 一样以共享模式连接，`INIT=X` “Generates a CONNECT statement in exclusive mode”（12.0 的 pev1742952501134）。
+  - OpenESQL 的 `INIT` 的语法在任何版本中都没有这两个值：ibk1742952485065，3.0 至 11.0 的 HRDBRHSQLO0P，Server Express 4.0 SP2 dbesql.htm 和 5.1 WP2 rhsqlo0p 的 `[NO]INIT`。
+  - 概述页 Database Connections 写着“INIT - to identify the data source name”和“DB - to identify the database”（8.0 和 11.0 的 GUID-CFEF4211，12.0 的 nbj1742952474252）。只有这一页这样说，而 `INIT` 没有可以用来指定名称的值，所以以选项本身的页面为准。
+- 没有哪个指令选择数据库。`TARGETDB` 只是为某个数据库调优："Set this directive if you want to optimize performance for a specific data source"，默认 `NOTARGETDB`（HRDBRHSQLO12；12.0 的 qqt1742952490982 增加了 `PGSQL` 和 `PGSQLAWS`）。这两个值被拒绝，因为这里的规则依据 11.0。
+- `TARGETDB` 改变的东西：只有 `DB2` 保留 `FOR READ ONLY`；`AUTOFETCH` 只在 `MSSQLSERVER` 下起作用（HRDBRHSQLO07）；`BEHAVIOR` 之前需要 `DB2`、`ORACLE` 或 `MSSQLSERVER` 的 `TARGETDB`（COBES0201，GUID-34A47026）；`UPD_CURSOR=DYNAMIC` 与 `ORACLE` 一起是错误（COBES0208，GUID-BE5DA735）。这两种错误在这里都被拒绝，后者不论先后顺序（测试 `behavior_of_open_esql`）。
+- Enterprise Developer 的 `DIALECT`（HCOSS、HCOPG）把 Db2 的 SQL 改写为 T-SQL 或 PostgreSQL（Enterprise Developer 12.0 的 tko1742951800123、ogr1742952786371）。默认值 `DIALECT=NONE` “Equivalent to not specifying DIALECT”，予以接受。`MAINFRAME` 和 `MIXED` 被拒绝。
+- `DIALECT` 只是 Enterprise Developer 的选项，不是 Visual COBOL 的。
+  - Enterprise Developer 12.0 把它列在“SQL Compiler Directive Options - HCOSS”（rtw1742951807493）和“- HCOPG”（aod1742952786018）下，不在两个产品共用的总列表（iog1742952486558）中。
+  - Visual COBOL 12.0 的目录，无论 Visual Studio 版还是 Linux/UNIX 的 Eclipse 版，既没有 `DIALECT`，也没有这两个列表。
+  - “Enterprise Developer also provides tooling that enables you to migrate DB2 to SQL Server. For details, see HCO for SQL Server (HCOSS)”（Enterprise Developer 12.0 的 rme1742952214503）。
+- 语句前缀（`EXEC SQL [prefix] ...`）是 Enterprise Developer 的语法。`[NOPLAN]` 按 Enterprise Developer 在 `DIALECT=NONE` 下的做法接受；`[MAINFRAME]` 和 `[NODIALECT]` 被拒绝，因为 `DIALECT` 是 `NONE`。
+  - 前缀有 `[NOPLAN]`、`[MAINFRAME]` 和 `[NODIALECT]`（omn1742951800388，HCOSS）；HCOPG 只有 `[MAINFRAME]` 和 `[NODIALECT]`（pul1742952785439）。
+  - 两页都写着：“Statement prefixes must be used in conjunction with the DIALECT compiler directive option”。`DIALECT` 只是 Enterprise Developer 的选项（见上），Visual COBOL 没有页面含 `NOPLAN` 或 `DIALECT`。
+  - `NONE` “Supports only the [NOPLAN] statement prefix”（tko1742951800123）。在 `NONE` 下，`[MAINFRAME]` 和 `[NODIALECT]` “cause compilation errors”；“However, you can specify the [NOPLAN] prefix on statements of your choice”（yke1742951800539）。这两页说的正是 `NONE`，即 “Equivalent to not specifying DIALECT”，所以对 `[NOPLAN]` 而言，它们优先于依赖关系那一行。
+  - Cobaltite 不区分 Visual COBOL 和 Enterprise Developer。没有页面说 Visual COBOL 如何处理前缀。
+  - `[NOPLAN]`：“The SQLStatement is not written to a DBRM even if SQL(DBRMLIB) is specified, but instead treats the statement as dynamic SQL at run time”（omn1742951800388）。它的 Example 1 还加上 `BIND` 的绑定脚本和 `ACCESS` 的存储过程。
+  - Cobaltite 不生成这些输出，每条语句都在执行时交给数据库，所以 `[NOPLAN]` 语句与其他语句一样执行。这是 Cobaltite 的决定：没有页面说“as dynamic SQL at run time”处理的语句，其结果与不带前缀的同一语句有何不同。
+  - `TARGETDB` 为 PostgreSQL（`POSTGRESQL`、`PGSQL`、`PGSQLAWS`，qqt1742952490982）时 `[NOPLAN]` 也被拒绝：HCOPG 的 `DIALECT` 页面没有为 `NONE` 列出任何前缀，它的前缀页面也没有 `[NOPLAN]`（ogr1742952786371、pul1742952785439）。两个 `DIALECT` 页面在这里不同，没有哪一页说 `NONE` 适用哪一个。
+
+`kind` 决定什么：
+
+| `kind` | 数据源 | 它决定什么 |
+| --- | --- | --- |
+| `"sqlserver"` | Microsoft ODBC Driver for SQL Server | 只用真实的 SQL Server；`CONNECT` 的 `AS db_name` 同时也是数据库（bcj1764777205979） |
+| `"sqlserver:V"`，如 `"sqlserver:2022"` | 同上 | 还允许 Cobaltite 的 T-SQL 解释器，按该版本的 T-SQL 参考构建 |
+| `"postgresql"` | psqlODBC | 拒绝 `ALLOWNULLCHAR`，因为 PostgreSQL 的 `CHAR` 不接受 NUL（HRDBRHSQLO04）；定位 `UPDATE` 和 `DELETE` 需要伪列 `oid`（GUID-DC52546D） |
+| `"mysql"` | MySQL Connector/ODBC | 定位 `UPDATE` 和 `DELETE` 需要 `_rowid`（GUID-DC52546D） |
+| `"db2"` | IBM Db2 ODBC 驱动 | Db2 的 SQL |
+
+- OpenESQL 只接受它认识的语句，语句内部的 SQL 是服务器的。除非 `TARGETDB=DB2`，它会去掉它自己加上的 `FOR READ ONLY`（HRDBRHSQLO12）；它不认识的 `SELECT` 在默认的 `NOALLOWSERVERSELECT` 下是错误，在 `ALLOWSERVERSELECT` 下原样交给服务器（GUID-800C6712）。
+  - 在 `NOALLOWSERVERSELECT` 下，Cobaltite 语法不认识的 `SELECT` 被拒绝，因为没有页面列出 OpenESQL 认识哪些 `SELECT`。
+- 存储过程因数据库而异："stored procedure calls are much less portable between data sources than other OpenESQL statements"（yiw1742952217328）。
+- `kind` 不改变 SQLSTATE 和 SQLCODE（见下）：它们是 OpenESQL 对所有驱动的规则。
+- 通过 ODBC 连 Oracle 不在范围内，这不是缺口：页面允许这样做，但 Oracle 有 Pro\*COBOL（`sql = "oracle"`）。
+
+`CONNECT` 的各种形式（bcj1764777205979，HRDBRHESQL07）：
+
+| 形式 | 驱动得到什么 |
+| --- | --- |
+| 1 `CONNECT TO ds [AS name] USER u[.p]` | DSN `ds`，用户 `u`，密码 `p` |
+| 2 `CONNECT u IDENTIFIED BY p [AT name] [USING ds]` | 同上 |
+| 3 `CONNECT WITH PROMPT` | 拒绝 |
+| 4 `CONNECT RESET [CURRENT \| DEFAULT \| ALL]` | 断开连接 |
+| 5 `CONNECT DSN conn`，6 `CONNECT USING conn [AS name]` | 文本 `conn` 作为 ODBC 连接字符串 |
+
+- 接受 `WITH NO PROMPT`，其连接方式与不带该子句的同一形式相同；两者都不提示。这是 Cobaltite 的决定：任何版本都没有页面说明 `WITH NO PROMPT`，也没有页面说不带 `WITH PROMPT` 的形式是否提示。该子句只出现在语法图中（Server Express 2.0 至 5.1，Visual COBOL 和 Enterprise Developer 3.0 至 12.0）。
+  - 只有 `WITH PROMPT` 被说明会提示：“To cause the ODBC run-time module to prompt at run-time for entry or confirmation of connection details, use CONNECT WITH PROMPT”（12.0 的 bcj1764777205979，Server Express 5.1 WP2 的 rhesql07）。
+  - 明确写出的 `NO` 暗示默认可能不同，因为 ODBC 本身有一种只在缺少信息时才提示的模式。没有 OpenESQL 页面说不带该子句的形式向驱动要求什么。
+  - Net Express 3.0 和 3.1 的示例 connect.app（dbesql.htm）只在第五个测试中显示对话框，在此之前是“Four tests which perform connects and disconnects using a variety of syntax options”；该页没有说每个测试用哪种语法。
+- 形式 1、2、6 也可以带 `WITH PROMPT`，它在所有形式中都被拒绝。手册让它的效果取决于平台：在 Windows 上是 ODBC 运行时的对话框，在 UNIX 上 Server Express 2.0 至 4.0 说“no effect”，Server Express 5.1 和 Visual COBOL 12.0 的 Linux/UNIX 手册对 UNIX 什么也没说。Cobaltite 不挑选某一个平台的规则。
+  - 在 Windows 上 ODBC 运行时会提示，即对话框（上面那句）。
+  - “The WITH PROMPT option has no effect in a UNIX environment”（Server Express 2.0、2.0.11 SP1、2.2 SP1 和 4.0 的 dbembe.htm）。Server Express 5.1 和 Visual COBOL 12.0 的 Linux/UNIX 手册有同样的语法，但没有这条说明。
+  - 使用 Oracle OCI 时，“WITH PROMPT parameter on CONNECT statement (not available on UNIX)”属于不支持的内容（Net Express 5.0、5.0 WS3、5.1 WP1 和 6.0，以及 Server Express 2.0、2.0.11 SP1、2.2 SP1、4.0 SP2、5.0 和 5.1 WP2 的 dbesql.htm）。Net Express 4.0 有这一项，但没有“(not available on UNIX)”。
+  - “The CONNECT WITH PROMPT syntax is not supported for applications compiled with SQL(DBMAN=ADO)”（bcj1764777205979）。
+- `CONNECT RESET` 接受页面为 `name` 列出的 `CURRENT`、`DEFAULT` 或 `ALL`；其他名称被拒绝，尽管页面说"Resets (disconnects) the specified connection"。
+- `RETURNING :out` 得到驱动返回的连接字符串。
+- 操作系统认证（用户为单个 `/` 且密码为空格或省略，或者完全没有用户）只写明"When using Oracle, DB2 or SQL Server"。`kind = "postgresql"` 或 `"mysql"` 时被拒绝。
+- 这时 `[database]` 的 `connect` 是默认数据源：用于没有数据源的 `CONNECT` 和 `INIT`。
+- 有数据库时，`INIT` 在开始时连接失败会给出 SQLCODE -1，"Autoconnect failure"（hqm1742952528237、HRDBRHESQL17）。尚未实现：通过 ODBC 连接数据库时 `INIT=PROT` 和 `INIT=P` 被拒绝，`INIT` 仍被拒绝（HRDBRHSQLO0P）。这些页面没有给出 -1 的 SQLSTATE，所以之后读取 SQLSTATE 的程序也将被拒绝。
+- OpenESQL 自身的错误（12.0 消息手册的 hqm1742952528237）：-19701 和 -19702，连接不存在；-19703，无法建立连接；-19707，名称重复。
+
+SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
+
+- SQLSTATE 是驱动给出的值。类 `01` 是警告，SQLCODE 为 1；除 `IM` 外的其他类是错误，SQLCODE 为 -10000（12.0 消息手册的 fne1742952527671，11.0 的 HRDBRHESQL16，Server Express 5.1 WP2 的 rhesql16）。
+- SQLCODE 页面写着"database-provided SQLCODE values"，但它对 ODBC 错误给出的唯一值是 -10000，并带有 `SQLError` 的第一条消息（hqm1742952528237；8.0 起的 HRDBRHESQL17）。所以驱动的错误是 -10000。
+- 没有更多行是 100 和 `02000`，这是上述类规则的例外：`FETCH`（HRDBRHESQL0I；12.0 的 wyi1742952484157）和 `GET NEXT RESULT SET`（GUID-B5756FC8）。
+- `ANSI92ENTRY`、`CHECKDUPCURSOR` 和 `CHECKSINGLETON` "can affect" SQLCODE、SQLSTATE 和 SQLWARN（hqm1742952528237）。它们的作用如 [改变语句结果的选项](#改变语句结果的选项) 和 [OpenESQL 与 Db2 的不同](#openesql-与-db2-的不同) 所述，那里被拒绝的内容在有数据库时仍然被拒绝。
+- 消息与答案一样放入 `SQLERRMC`（70 字节）和 `MFSQLMESSAGETEXT`（BKDBDBESQLS015）。之后应用 `ERRORMAP`（rzl1742952189757）。
+- 拒绝：类 `IM`，因为没有页面给出它的 SQLCODE；读取 `SQLERRD(1)` 或 `SQLERRD(2)`（"SQL server error number"和"SQL server severity"，12.0 的 iaf1742952518103，Server Express 5.1 WP2 的 rhesql15）的程序，因为没有页面说明它们得到 ODBC 诊断信息中的什么。
+
+宿主变量：
+
+- 输出按 HRDBRHESQL13（12.0 的 uie1742952528511）的表，从 ODBC 类型到 COBOL 项：
+  - `SQL_CHAR(n)` 和 `SQL_VARCHAR(n)`：`PIC X(n)`；`SQL_NCHAR(n)` 和 `SQL_NVARCHAR(n)`：`PIC X(n)` 或 `PIC N(n)`。
+  - `SQL_LONGVARCHAR`：`PIC X(max)` 或 `SQL TYPE LONG-VARCHAR(max)`；`SQL_NTEXT`：`PIC X(max)` 或 `PIC N(max)`。
+  - `SQL_DECIMAL(p,s)` 和 `SQL_NUMERIC(p,s)`：`PIC S9(p-s)V9(s) COMP-3`。无符号压缩十进制被拒绝："OpenESQL doesn't support using unsigned packed decimal host variables"。
+  - `SQL_SMALLINT`、`SQL_BIT` 和 `SQL_TINYINT`：`PIC S9(4) COMP-5`；`SQL_INTEGER`：`PIC S9(9) COMP-5`；`SQL_BIGINT`：`PIC S9(18) COMP-3`。
+  - `SQL_REAL`：`COMP-1`；`SQL_FLOAT` 和 `SQL_DOUBLE`：`COMP-2`。
+  - `SQL_BINARY(n)`、`SQL_VARBINARY(n)` 和 `SQL_LONGVARBINARY`：`SQL TYPE BINARY(n)`、`VARBINARY(n)` 和 `LONG-VARBINARY(max)`。
+  - `SQL_DATE` 和 `SQL_TYPE_DATE`：`PIC X(10)` 或 `SQL TYPE DATE`，yyyy-mm-dd。
+  - `SQL_TIME`、`SQL_TYPE_TIME` 和 `SQL_SS_TIME2`：`PIC X(8)`、`SQL TYPE TIME` 或 `SQL TYPE TIME-RECORD`，hh:mm:ss。
+  - `SQL_TIMESTAMP` 和 `SQL_TYPE_TIMESTAMP`：`PIC X(29)`、`SQL TYPE TIMESTAMP` 或 `SQL TYPE TIMESTAMP-RECORD`。
+  - `SQL_SS_TIMESTAMPOFFSET`：`PIC X(34)`，带偏移 +/-hh:mm。
+  - [日期和时间](#日期和时间) 的选项适用于 `PIC X` 的形式。
+- 输入，从 COBOL 项到 SQL 类型，按"COBOL to SQL Data Type Mapping"（12.0 的 djy1742952468182）及其提到的 SQL Data Types 各页（vup1742952488715）。
+
+由什么执行过程，与 Pro\*COBOL 的 `plsql` 相同：
+
+- `"database"`：数据库，通过 `CALL` 或 `EXECSP`。
+- `"interpreter"`：Cobaltite 的 T-SQL 解释器，只用于带版本的 kind，如 `"sqlserver:2022"`。
+- `"mock"`：文件中的答案。
+- 这个键是 `tsql`：`tsql = "database" | "interpreter" | "mock"`。
+
+由哪个数据库来检验：
+
+- PostgreSQL，配 psqlODBC 和 unixODBC：开源，可以在构建机上运行；最先做。PostgreSQL 和 MySQL 需要的 `WHERECURRENT` 在 Linux 上也成立。
+  - 它的页面在 Visual COBOL 12.0 的 Linux/UNIX 手册中（`visualcoboleclux_ug_120` 的 hff1742952527287），没有关于平台的说明。
+  - “本トピックは Windows 環境にのみ該当します”（本主题只适用于 Windows）这条说明在 Visual COBOL 和 Enterprise Developer 4.0 的日文页面（GUID-DC52546D）上是显示的。从 5.0 到 11.0 它在 HTML 注释里，不显示；9.0 的日文页面和 5.0 至 12.0 的英文页面都没有它。以较新的手册为准。
+- SQL Server、MySQL 和 Db2 不与数据库核对（2026-12-22 的决定）：它们的 kind 保持 ◐，“未与数据库核对”。
+- Java 翻译与 Pro\*COBOL 一样使用各数据库的 JDBC 驱动，交叉检验测试让它与 Rust 一侧保持一致。OpenESQL 自己的 JVM 路径 `DBMAN=JDBC` 仍然被拒绝。
+### 通过 ODBC 运行的内容
+
+有 cargo 特性 `odbc` 且 `[database]` 是 ODBC 种类时，下面这些 OpenESQL 语句经由 unixODBC 或 Windows 的驱动程序管理器交给数据库；OpenESQL 的其余规则照样作用于驱动程序给出的结果，与答案相同。已在构建机上用 PostgreSQL 16 和 psqlODBC 检查（`tools/odbc-test.sh`）；其他种类会读取，但没有检查。
+
+- `[database]` 的 `kind = "postgresql"`、`"sqlserver"`、`"sqlserver:V"`、`"mysql"` 或 `"db2"`，可以有默认数据源 `connect`，也可以没有。它回答每一条语句，所以不能同时有 `sql` 和 `other-sql`；`plsql` 和 `session` 属于 Pro\*COBOL。测试 `a_description_with_a_database_through_odbc_bcj1764777205979`。
+- `CONNECT` 的形式 1、2、5、6，带 `AS` 或 `AT` 名称、`WITH NO PROMPT` 和 `RETURNING`；`CONNECT RESET`、`RESET CURRENT`、`RESET DEFAULT` 和 `RESET ALL`（bcj1764777205979）。测试 `forms_of_connect_bcj1764777205979`、`connect_through_odbc_bcj1764777205979`。
+  - 没有名称的连接是 `DEFAULT`："If db_name is omitted, DEFAULT is assumed"。同名的第二个连接是 -19707，"Duplicate connection name"；`RESET` 一个不存在的连接是 -19702；在任何 `CONNECT` 之前，或 "after all connections have been disconnected" 时的语句是 -19701（hqm1742952528237）。
+  - 当前连接被 `RESET` 而其他连接仍然打开时，没有页面说明此时哪个连接是当前连接，或者是否有当前连接。此时的语句，以及对当前连接的 `RESET`，都被拒绝。
+  - `RESET` 关闭其连接的游标。对这样的游标执行 `FETCH` 和 `CLOSE` 被拒绝，与 `COMMIT` 之后相同。
+  - 这些页面没有给出 -19701、-19702 和 -19707 的 SQLSTATE，所以之后读取 SQLSTATE 的程序被拒绝。
+  - 形式 1 或 2 的数据源是 DSN，含 `=` 时是连接字符串。用户 `u.p` 或 `u/p` 给出 `UID` 和 `PWD`。
+  - 以 `CURRENT`、`DEFAULT` 和 `ALL` 为名称被拒绝：页面说它们 "are invalid"，但没有说程序得到什么。
+  - 驱动程序拒绝的 `CONNECT` 被拒绝：页面对驱动程序的错误给出 -10000（fne1742952527671），又有 -19703 "Could not make connection"（hqm1742952528237），没有说它得到哪一个。
+  - 对 SQL Server，`AS` 的名称同时是数据库（bcj1764777205979）；在对 SQL Server 检查之前被拒绝。
+  - `WITH PROMPT` 在任何形式中都在程序运行之前被拒绝。
+- `COMMIT [WORK]` 和 `ROLLBACK [WORK]`。自动提交关闭，因为默认是 `NOAUTOCOMMIT`（见上文）。运行结束时仍未结束的事务被回滚：没有页面说 OpenESQL 这时做什么，这是 Cobaltite 的选择。
+- `INSERT`、`UPDATE`、`DELETE`、`CREATE`、`DROP`、`ALTER`、`GRANT`、`REVOKE` 和 `TRUNCATE` 按原文发送，每个宿主变量换成 `?`。`SQLERRD(3)` 是 `INSERT`、`UPDATE` 和 `DELETE` 改变的行数。没有改变任何行（ODBC 的 SQL_NO_DATA）是 100 和 `02000`："No rows were processed"（hqm1742952528237）。测试 `sqlcode_of_the_driver_through_odbc_fne1742952527671`。
+- `SELECT INTO`：一行；没有行是 100；多于一行时保留第一行，按上文 `CHECKSINGLETON` 的规则（HRDBRHSQLO0B）。测试 `select_into_and_cursors_through_odbc_hrdbrhsqlo0b`。
+- 查询的 `DECLARE CURSOR`、`OPEN`、`FETCH`（向前，一行）和 `CLOSE`。最后一行之后 `FETCH` 是 100（HRDBRHESQL0I）。
+  - 对已打开的游标执行 `OPEN`，在它被拒绝的情况下（带 `ANSI92ENTRY`，见上文），在数据库执行查询之前就被拒绝。测试 `open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`。
+- SQLCODE 和 SQLSTATE 按上文来自驱动程序的诊断：`01` 是 1，其他类是 -10000，`IM` 被拒绝（测试 `sqlcode_of_sqlstate_fne1742952527671`）。消息进入 `SQLERRMC` 和 `MFSQLMESSAGETEXT`。
+  - 错误是 -10000，带 "The first error message returned by the ODBC call SQLError"（hqm1742952528237）：第一个错误记录给出消息和 SQLSTATE，跳过它前面的警告。没有错误的记录被拒绝。测试 `first_error_message_of_sqlerror_hqm1742952528237`。
+  - 没有诊断记录的错误是 -10000，"Unable to retrieve ODBC error"，没有 SQLSTATE。
+- 宿主变量以文本交给驱动程序，NULL 由指示变量给出。`COMP-1` 或 `COMP-2` 宿主变量被拒绝，因为还没有以 `SQL_DOUBLE` 绑定。
+  - `PIC X` 宿主变量按 `PICXBINDING` 发送（Visual COBOL 12.0 的 ski1742952487030，11.0 的 GUID-B62C5427）。`DEFAULT` 去掉末尾空格，全是空格时发送一个空格，作为定长数据（`SQL_CHAR`）。`PAD` 和 `FIXED` 保留空格，作为定长数据。`TRIM` 和 `VARIABLE` 与 `DEFAULT` 相同，但作为变长数据（`SQL_VARCHAR`）。`TRIMALL` 对全是空格的变量发送空字符串。测试 `picxbinding_through_odbc_ski1742952487030`。
+  - 对 SQL Server，`DEFAULT` 在 SBCS 区域设置下发送定长数据，在 DBCS 区域设置下发送变长数据。描述没有给出区域设置，所以 `DEFAULT` 且 `kind = "sqlserver"` 时的 `PIC X` 宿主变量被拒绝。
+  - 对未打开的游标，或已被 `COMMIT`、`ROLLBACK` 关闭的游标执行 `CLOSE`，与 `FETCH` 一样被拒绝：页面没有给出它的 SQLCODE。
+  - 长于 `SQLGetData` 缓冲区的值分段读取。列以文本（`SQL_C_CHAR`）返回：数字按其数字，日期、时间和时间戳作为日期时间，由 [日期和时间](#日期和时间) 放进 `PIC X`；时间戳带驱动程序给出的 1 到 9 位小数秒。它们与答案中的相同值一样放进宿主变量，包括指示变量和 NULL（测试 `nulls_and_timestamps_through_odbc_guid_e8bbd698`）。长于其 `PIC X` 宿主变量的文本由 OpenESQL 截断，这里尚未实现截断，所以被拒绝。二进制列暂时被拒绝。
+- 在询问驱动程序之前被拒绝：无符号压缩十进制宿主变量（uie1742952528511）；`kind = "postgresql"` 时的 `ALLOWNULLCHAR`（HRDBRHSQLO04）；`INIT=PROT` 和 `INIT=P`；需要 `kind = "oracle"` 的 Pro\*COBOL 语句；`kind = "oracle"` 时的 OpenESQL。测试 `open_esql_through_odbc_without_a_driver_bcj1764777205979`。
+- `INIT=S` 和 `INIT=X` 在任何运行中都被拒绝（测试 `other_options_of_open_esql`）。
+- 尚未实现、因而被拒绝：动态 SQL，`CALL` 和存储过程的其他语句，宿主表，可滚动游标和向前以外的 `FETCH`，`WHERE CURRENT OF`，`AT`，`GET NEXT RESULT SET`，不是 SQL 的 OpenESQL 语句（如 `SET CONNECTION`、`BEGIN TRAN`、`QUERY ODBC`），语句前缀（尚未解析），二进制列和宿主变量表的其余部分，以及 Java 翻译。

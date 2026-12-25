@@ -104,7 +104,7 @@ fn variables() {
     both(&format!("{set}."), "EXC\n");
     both(&format!("DISPLAY 'QQ' UPON ENVIRONMENT-NAME {set} {VARIABLE}."), "OK \nOK aa      \n");
     fails(Dialect::MicroFocus, "DISPLAY 'OTHER' UPON ENVIRONMENT-NAME ACCEPT X FROM ENVIRONMENT-VALUE.", "does not tell what the environment variable OTHER is");
-    // The message tells how to write one which is not set (docs/input.md, `environment`).
+    // The message tells how to write one which is not set (docs/using/input/README.md, `environment`).
     fails(Dialect::MicroFocus, "DISPLAY 'OTHER' UPON ENVIRONMENT-NAME ACCEPT X FROM ENVIRONMENT-VALUE.", "or `false` for one which is not set, as `environment = { \"OTHER\" = false }`");
 }
 
@@ -141,6 +141,9 @@ fn variables_of_micro_focus() {
     // A use of it after the statement ends the program, until something is put there.
     let used = "X is used, but ACCEPT ... FROM ENVIRONMENT left it undefined, as the environment variable was not there";
     fails(Dialect::MicroFocus, "MOVE 'NOPE' TO NM ACCEPT X FROM ENVIRONMENT NM END-ACCEPT DISPLAY 'A' X.", used);
+    // A MOVE of it is a use too: HRLHLHPDF801 says only that the item is undefined, and no page of
+    // Micro Focus puts off the error to a later use of what it is moved to.
+    fails(Dialect::MicroFocus, "MOVE 'NOPE' TO NM ACCEPT X FROM ENVIRONMENT NM END-ACCEPT MOVE X TO W DISPLAY 'NO'.", used);
     fails(Dialect::MicroFocus, "MOVE 'NOPE' TO NM ACCEPT X FROM ENVIRONMENT NM END-ACCEPT IF X(3:2) = SPACES DISPLAY 'S' END-IF.", used);
     mf("MOVE 'NOPE' TO NM ACCEPT X FROM ENVIRONMENT NM END-ACCEPT MOVE 'a' TO X DISPLAY X.", "a       \n");
     mf("MOVE 'NOPE' TO NM ACCEPT X FROM ENVIRONMENT NM END-ACCEPT MOVE 'EV' TO NM ACCEPT X FROM ENVIRONMENT NM END-ACCEPT DISPLAY X.", "hello   \n");

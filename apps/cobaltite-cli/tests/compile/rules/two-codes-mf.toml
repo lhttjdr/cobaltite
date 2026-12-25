@@ -1,0 +1,6 @@
+# Micro Focus on UNIX: lines of line sequential files end with x"0A" (BKFHFHORGSS005), and are not read
+# or written where the rules do not tell the platform.
+format = 1
+name = 'two-codes-mf'
+extends = ['MF']
+platform = 'unix'

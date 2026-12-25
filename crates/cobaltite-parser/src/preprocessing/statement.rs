@@ -83,6 +83,15 @@ fn starts_with_word(line: &Line) -> bool {
     })
 }
 
+/// Whether a digit follows at once, as after the point of `1.5` in `COPY BOOK REPLACING 1.5 BY 2.`:
+/// a period is a separator only with a space after it (ISO/IEC 1989:2002 8.3.2, rule 3, p. 83;
+/// [MF] Separators HRLHLHCLANU904), so it ends no statement there (T0462).
+fn starts_with_digit(line: &Line) -> bool {
+    line.front().and_then(|d| d.as_token()).is_some_and(|t| {
+        t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::COMMENT) && t.text().starts_with(|c: char| c.is_ascii_digit())
+    })
+}
+
 /// Puts `taken` back in front of `line`.
 fn give_back(line: &mut Line, mut taken: Vec<Data>) {
     while let Some(d) = taken.pop() {
@@ -116,7 +125,7 @@ pub(crate) fn get_dotted_statement(source: &mut dyn Source, line: &mut Line) -> 
             }
         } else {
             let d = line.pop_front().unwrap();
-            let dot = is_dot(&d) && !(in_text_name(&statement) && starts_with_word(line));
+            let dot = is_dot(&d) && !(in_text_name(&statement) && starts_with_word(line)) && !starts_with_digit(line);
             statement.push(d);
             if dot {
                 return Some(statement);
@@ -162,7 +171,11 @@ pub(crate) fn parse_statement(
     let p = grammars.rule(grammar, rule)?;
     let list: Box<dyn Source> = Box::new(ListSource::new(statement.iter().cloned()));
     let source: Box<dyn Source> = if continuations { Box::new(ContinuationOfLines::new(list)) } else { list };
-    let mut parse = Parse::new(grammars, source).to(Box::new(TreeBuilder::new(false)));
+    // The period is the decimal point of the literals of COPY and REPLACE, which DECIMAL-POINT IS
+    // COMMA does not change (ISO/IEC 1989:2002 12.2.6, the note to general rule 14, p. 205; T0462).
+    let mut parse = Parse::new(grammars, source)
+        .with_decimal_comma(|_| cobaltite_core::decimal_comma::DecimalComma::default())
+        .to(Box::new(TreeBuilder::new(false)));
     let accepts = parse.accepts(p);
     parse.done();
     if !accepts {

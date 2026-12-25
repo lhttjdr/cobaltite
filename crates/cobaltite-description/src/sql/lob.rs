@@ -4,6 +4,7 @@
 
 use super::*;
 use cobaltite_runtime::sql::{LobAttribute, LobPiece, LobRole, LobStatement, LobVerb};
+use cobaltite_rules::unspecified::Notice;
 
 mod database;
 
@@ -113,6 +114,16 @@ fn write_at(data: &mut Vec<u32>, at: u64, units: &[u32], fill: u32) {
         data.resize(end, fill);
     }
     data[start..end].copy_from_slice(units);
+}
+
+/// The text of ORA-22293, which Oracle Database Free 23.26.4 gives for OPEN of a LOB which is open
+/// already (USQ007; measured with NLS_LANG in AMERICAN, T0380).
+const LOB_OPENED: &str = "ORA-22293: LOB already opened in the same transaction";
+
+/// The ending of the error ORA-`code` of the database, with its SQLSTATE as with a database
+/// (`state_of_ora`).
+fn oracle_ending(code: i32, message: String) -> Ending {
+    Ending { code: -code, state: Some(crate::sql::database::state_of_ora(code).into()), message: Some(message), ..Ending::default() }
 }
 
 /// The most LOBs which may be open at once (13-14).
@@ -242,6 +253,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let rowid = match value {
                 None => None,
                 Some(Value::Text(t)) => Some(t.clone()),
+                // A ROWID which the database gave as CHAR data is ASCII (SQL Language Reference
+                // 23, "ROWID Pseudocolumn").
+                Some(Value::Chars(c)) => match c.ascii() {
+                    Some(t) => Some(t.to_string()),
+                    None => return wrong(format!("not supported: the ROWID {c:?} for {}, which is not ASCII", h.name)),
+                },
                 Some(_) => return wrong(format!("in the description of the input, the ROWID for {} needs a text", h.name)),
             };
             self.session.rowids.insert(handle, rowid);
@@ -377,7 +394,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         match &lob.origin {
             Origin::Allocated => {
                 let text = format!("not supported: {}, as the LOB of {} is the empty one which ALLOCATE gave, which is of no table: the manual does not say whether it can be changed (Pro*COBOL Programmer's Guide 10.2, 13-5)", short(&s.text), h.name);
-                return wrong(text);
+                return wrong(refused_at(self.decide("USQ004"), text));
             }
             Origin::Table { locked: false, .. } => {
                 let text = format!("not supported: {}, as the row of the LOB of {} is not locked, which the statement which got it does by FOR UPDATE: the manual says that it must be, but not what happens else (Pro*COBOL Programmer's Guide 10.2, 13-5)", short(&s.text), h.name);
@@ -416,9 +433,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// variable (13-16).
     fn buffer_room(&self, s: &Sql<M::Place>, l: &LobStatement<M::Place>, buffer: &Host<M::Place>) -> Done<usize> {
         let room = match &buffer.value {
-            HostValue::Varying { text, .. } => self.m.bytes(text)?.len(),
+            HostValue::Varying { text, .. } => self.m.size(text)?,
             HostValue::Item(p) => {
-                let size = self.m.bytes(p)?.len();
+                let size = self.m.size(p)?;
                 size - buffer.external.as_ref().and_then(|e| e.kind.varying()).unwrap_or(0).min(size)
             }
         };
@@ -431,25 +448,32 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
     }
 
-    /// The data in the buffer of WRITE: as much as WITH LENGTH says, else that of VARCHAR or
-    /// of its length field, else all of it.
-    fn buffer_data(&self, s: &Sql<M::Place>, l: &LobStatement<M::Place>, buffer: &Host<M::Place>, kind: HandleKind) -> Done<Vec<u32>> {
+    /// The bytes in the buffer of WRITE: as much as WITH LENGTH says, else that of VARCHAR or
+    /// of its length field, else all of it. A CLOB goes to a database as these bytes, which are
+    /// in the character set of the client (Pro*COBOL Programmer's Guide 12.2, 4-33).
+    pub(super) fn buffer_bytes(&self, s: &Sql<M::Place>, l: &LobStatement<M::Place>, buffer: &Host<M::Place>) -> Done<Vec<u8>> {
         let given = Self::role(l, LobRole::Length).is_some();
         let room = self.buffer_room(s, l, buffer)?;
-        let bytes: Vec<u8> = match (&buffer.value, &buffer.external) {
-            (HostValue::Varying { text, .. }, _) if given => self.m.bytes(text)?[..room].to_vec(),
-            (HostValue::Varying { .. }, _) => self.host_text(&buffer.value)?.into_bytes(),
+        Ok(match (&buffer.value, &buffer.external) {
+            (HostValue::Varying { text, .. }, _) if given => self.m.bytes_part(text, 0, room)?.to_vec(),
+            (HostValue::Varying { .. }, _) => self.host_sent(&buffer.value)?.bytes.map(|b| b.0).unwrap_or_default(),
             (HostValue::Item(p), Some(e)) => {
                 let k = e.kind.varying().unwrap_or(0);
-                if given || k == 0 { self.m.bytes(p)?[k..k + room].to_vec() } else { self.external_data(buffer, e)?.0.to_vec() }
+                if given || k == 0 { self.m.bytes_part(p, k, room)?.to_vec() } else { self.external_data(buffer, e)?.0.to_vec() }
             }
-            (HostValue::Item(p), None) => self.m.bytes(p)?[..room].to_vec(),
-        };
+            (HostValue::Item(p), None) => self.m.bytes_part(p, 0, room)?.to_vec(),
+        })
+    }
+
+    /// The data in the buffer of WRITE (see [`Self::buffer_bytes`]): the bytes of a BLOB, the
+    /// characters of a CLOB.
+    fn buffer_data(&self, s: &Sql<M::Place>, l: &LobStatement<M::Place>, buffer: &Host<M::Place>, kind: HandleKind) -> Done<Vec<u32>> {
+        let bytes = self.buffer_bytes(s, l, buffer)?;
         if kind == HandleKind::Blob {
             return Ok(bytes.iter().map(|&b| b as u32).collect());
         }
         // In the character set of the client (Pro*COBOL Programmer's Guide 12.2, 4-33).
-        let text = self.chars(&bytes, &buffer.name)?;
+        let text = self.sent_text(&bytes, &buffer.name)?;
         Ok(text.chars().map(|c| c as u32).collect())
     }
 
@@ -459,14 +483,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let n = data.len();
         match &buffer.value {
             HostValue::Varying { length, text } => {
-                self.m.bytes_mut(text)?[..n].copy_from_slice(data);
+                self.m.bytes_mut_part(text, 0, n)?.copy_from_slice(data);
                 self.set_place(length, &Value::Number(Decimal::new(n as i128, 0)))
             }
             HostValue::Item(p) => {
                 let k = buffer.external.as_ref().and_then(|e| e.kind.varying()).unwrap_or(0);
-                let bytes = self.m.bytes_mut(p)?;
+                // Only what is put there is known: the rest of the buffer of a BLOB stays as it is.
+                let end = if is_text && k == 0 { self.m.size(p)? } else { k + n };
+                let bytes = self.m.bytes_mut_part(p, 0, end)?;
                 if k > 0 {
-                    write_prefix(n as i64, &mut bytes[..k]);
+                    write_prefix(n as i64, &mut bytes[..k], buffer.external.as_ref().is_some_and(|e| e.little_prefix));
                 }
                 bytes[k..k + n].copy_from_slice(data);
                 if is_text && k == 0 {
@@ -587,7 +613,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let locator = self.session.locators.get_mut(&handle).expect("it is allocated");
                 if !enable && locator.unflushed {
                     let text = format!("not supported: {}, as what was written through the buffers of {} is not flushed, which DISABLE BUFFERING does not do: the manual does not say what becomes of it (Pro*COBOL Programmer's Guide 10.2, 13-11)", short(&s.text), src.name);
-                    return wrong(text);
+                    return wrong(refused_at(self.decide("USQ005"), text));
                 }
                 locator.buffering = enable;
             }
@@ -653,12 +679,22 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if kind != HandleKind::Bfile {
                     return self.lob_error(s, &format!("{} is not a BFILE", file.name), "13-7, 13-14");
                 }
-                let content = self.open_file(s, file, handle, "LOAD")?;
+                let (content, unopened) = self.open_file(s, file, handle, "LOAD", "LOADFROMFILE")?;
                 let (to_handle, to) = self.changed(s, dst, "LOAD")?;
                 // No conversion of characters (13-14); it stops at the end of the file. Into a CLOB or an
                 // NCLOB the bytes are AL16UTF16, pairs of bytes, big-endian, as the database took them
-                // (measured; see input.md), and a byte left over is dropped.
+                // (measured; see docs/using/input/README.md), and a byte left over is dropped.
                 let bytes: Vec<u8> = content.iter().skip((from_at - 1) as usize).take(amount as usize).copied().collect();
+                // A BFILE which its locator did not open (USQ008, measured): ORA-22289, also when
+                // nothing is left to load. An amount of 0 gave ORA-21560 on Oracle Database Free
+                // through DBMS_LOB.LOADFROMFILE, opened or not, which is no value of this point.
+                if let Some((ending, notice)) = unopened {
+                    if amount == 0 {
+                        return Self::nothing_loaded(s, file);
+                    }
+                    cobaltite_rules::unspecified::note(&notice);
+                    return Ok(Result2 { ending, ..Result2::default() });
+                }
                 let to_kind = self.session.locators[&to_handle].kind;
                 let units: Vec<u32> = if to_kind == HandleKind::Blob {
                     bytes.iter().map(|&b| b as u32).collect()
@@ -680,7 +716,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         return wrong(format!("not supported: {}, as the file {f} of the DIRECTORY {d} is not in `bfiles` of the description of the input: the manual says that the database tells it, but not how (Pro*COBOL Programmer's Guide 10.2, 13-6, 13-15)", short(&s.text)));
                     }
                     if self.session.locators[&handle].is_open {
-                        return wrong(format!("not supported: {}, as {} opened its BFILE already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)", short(&s.text), src.name));
+                        // USQ006, measured: no error; the BFILE stays open by its locator, as one of
+                        // SESSION_MAX_OPEN_FILES, and one CLOSE closes it.
+                        let place = format!("not supported: {}, as {} opened its BFILE already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)", short(&s.text), src.name);
+                        cobaltite_rules::unspecified::note(&self.measured_lob("USQ006", self.decide("USQ006"), place, "no-error", None)?);
+                        return Ok(result);
                     }
                     if self.session.locators.values().filter(|l| l.is_open).count() >= OPEN_FILES {
                         return wrong(format!("not supported: {}, as {OPEN_FILES} BFILEs are open, which is as many as the database allows by default with SESSION_MAX_OPEN_FILES", short(&s.text)));
@@ -689,7 +729,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 } else {
                     let (_, i) = self.internal(s, src, "OPEN")?;
                     if self.session.lobs[i].open.is_some() {
-                        return wrong(format!("not supported: {}, as the LOB of {} is open already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)", short(&s.text), src.name));
+                        // USQ007, measured: ORA-22293, whatever the two modes; the LOB stays open as it was.
+                        let place = format!("not supported: {}, as the LOB of {} is open already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)", short(&s.text), src.name);
+                        cobaltite_rules::unspecified::note(&self.measured_lob("USQ007", self.decide("USQ007"), place, "ora-22293", Some(LOB_OPENED))?);
+                        return Ok(Result2 { ending: oracle_ending(22293, LOB_OPENED.to_string()), ..Result2::default() });
                     }
                     if self.session.lobs.iter().filter(|l| l.open.is_some()).count() >= OPEN_LOBS {
                         return self.lob_error(s, "32 LOBs are open, and that is the most", "13-14");
@@ -722,17 +765,59 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         Ok(())
     }
 
-    /// The content of the file of a BFILE, which must be open by the locator, and in the
-    /// description (13-15).
-    fn open_file(&self, s: &Sql<M::Place>, h: &Host<M::Place>, handle: u64, what: &str) -> Done<&'a [u8]> {
+    /// The content of the file of a BFILE, which must be in the description, and which READ reads
+    /// only when the locator opened it (13-15, 13-16). One which it did not open is the point
+    /// USQ008: refused by default; with the value measured on Oracle Database Free, the ending of
+    /// ORA-22289 for the `operation` of DBMS_LOB which the database names (FILEREAD for READ,
+    /// LOADFROMFILE for LOAD), which the caller gives with the notice of the point, also when
+    /// nothing is left to read or load (measured too).
+    fn open_file(&self, s: &Sql<M::Place>, h: &Host<M::Place>, handle: u64, what: &str, operation: &str) -> Done<(&'a [u8], Option<(Ending, Notice)>)> {
         let (d, f, found) = self.file(s, h, handle)?;
+        let mut unopened = None;
         if !self.session.locators[&handle].is_open {
             let text = format!("not supported: {}, as {} did not open its BFILE: the manual says that a BFILE which READ reads must be, and does not say it of {what} (Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16)", short(&s.text), h.name);
-            return wrong(text);
+            let message = format!("ORA-22289: cannot perform {operation} operation on an unopened file or LOB");
+            let notice = self.measured_lob("USQ008", self.decide("USQ008"), text, "ora-22289", Some(&message))?;
+            unopened = Some((oracle_ending(22289, message), notice));
         }
         match found {
-            Some(b) => Ok(&b.content),
+            Some(b) => Ok((&b.content, unopened)),
             None => wrong(format!("the file {f} of the DIRECTORY {d} is not in `bfiles` of the description of the input")),
+        }
+    }
+
+    /// LOAD of an amount of 0 from a BFILE which `file` did not open, with the answers and with the
+    /// database: 13-14 does not say what it does, and DBMS_LOB.LOADFROMFILE gave ORA-21560 for it on
+    /// Oracle Database Free 23.26.4, opened or not, which is not a value of USQ008, so it is refused
+    /// at every level, before anything is done.
+    pub(super) fn nothing_loaded<T>(s: &Sql<M::Place>, file: &Host<M::Place>) -> Done<T> {
+        wrong(format!("not supported: {}, as {} did not open its BFILE and the amount is 0: the manual does not say what LOAD does then (Pro*COBOL Programmer's Guide 10.2, 13-14), and Oracle Database Free 23.26.4 gave \"ORA-21560: argument at position 3 is null, invalid, or out of range\" through DBMS_LOB.LOADFROMFILE, which is not a value of USQ008", short(&s.text), file.name))
+    }
+
+    /// The decision at the point `code` of a LOB statement which the database answers (USQ006 to
+    /// USQ008, `unspecified/sql.toml`), as `decided` (each caller asks with the literal code, which
+    /// the registry test finds): the notice of the value measured on Oracle Database Free,
+    /// which has to be `value`, for the caller to note when the statement takes that value, or the
+    /// refusal at `place`. `message` is the text of
+    /// the error which the database gave, if any, measured with NLS_LANG in AMERICAN: with another
+    /// language of NLS_LANG its text is not known, and the place refuses at every level.
+    fn measured_lob(&self, code: &str, decided: Result<Decision<'static>, String>, place: String, value: &str, message: Option<&str>) -> Done<Notice> {
+        match decided {
+            Err(defect) => wrong(format!("{place} ({defect})")),
+            Ok(Decision::Refuse(r)) => wrong(r.with(&place)),
+            Ok(Decision::Accept { value: taken, notice }) => {
+                if taken != value {
+                    return wrong(format!("{place} ({code}: the value {taken} cannot be taken here, which is a defect of Cobaltite)"));
+                }
+                if let Some(message) = message {
+                    let language = crate::sql::database::session_nls(self.description).or_else(wrong)?.map(|n| n.language);
+                    if let Some(language) = language.filter(|l| l != "AMERICAN") {
+                        let version = notice.source.as_ref().map_or(String::new(), |s| format!(" {}", s.version));
+                        return wrong(format!("{place} ({code}: Oracle Database Free{version} gave \"{message}\" with NLS_LANG in AMERICAN; its text in {language}, which NLS_LANG asks for, was not measured)"));
+                    }
+                }
+                Ok(notice)
+            }
         }
     }
 
@@ -747,8 +832,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let at = self.offset(s, Self::role(l, LobRole::SourceAt))?;
         let room = self.buffer_room(s, l, buffer)?;
         let (handle, kind) = self.locator(s, src)?;
+        let mut unopened = None;
         let units: Vec<u32> = if kind == HandleKind::Bfile {
-            self.open_file(s, src, handle, "READ")?.iter().map(|&b| b as u32).collect()
+            let (content, closed) = self.open_file(s, src, handle, "READ", "FILEREAD")?;
+            unopened = closed;
+            content.iter().map(|&b| b as u32).collect()
         } else {
             let (_, i) = self.internal(s, src, "READ")?;
             self.session.lobs[i].units.clone()
@@ -759,6 +847,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let left = units.len().saturating_sub((start - 1) as usize);
         // As many as fit into the buffer, a character of a CLOB in its bytes of UTF-8.
         let wanted = if polling { left } else { left.min(amount as usize) };
+        // A BFILE which its locator did not open (USQ008, measured): ORA-22289, also beyond its end
+        // (`lob_read_on_database`); the amount and the buffer stay as they are.
+        if let Some((ending, notice)) = unopened {
+            cobaltite_rules::unspecified::note(&notice);
+            return Ok(Result2 { ending, ..Result2::default() });
+        }
         let mut taken = 0;
         let mut data = Vec::new();
         for &u in units.iter().skip((start - 1) as usize).take(wanted) {
@@ -814,13 +908,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let writing = self.session.locators[&handle].writing.as_ref().map(|w| (w.at, w.written, w.wanted));
         let at = match (piece, writing) {
             (LobPiece::One | LobPiece::First, Some(_)) => {
-                return wrong(format!("not supported: {}, as a WRITE by polling is not ended by LAST: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)", short(&s.text)));
+                let place = format!("not supported: {}, as a WRITE by polling is not ended by LAST: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)", short(&s.text));
+                return wrong(refused_at(self.decide("USQ001"), place));
             }
             (LobPiece::Next | LobPiece::Last, None) => {
-                return wrong(format!("not supported: {}, as there is no WRITE FIRST before it: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)", short(&s.text)));
+                let place = format!("not supported: {}, as there is no WRITE FIRST before it: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)", short(&s.text));
+                return wrong(refused_at(self.decide("USQ002"), place));
             }
             (LobPiece::Next | LobPiece::Last, Some(_)) if given_at.is_some() => {
-                return wrong(format!("not supported: {}, as it has an offset, which the manual does not have for NEXT and LAST, whose data follow those of the WRITE before (Pro*COBOL Programmer's Guide 10.2, 13-20)", short(&s.text)));
+                let place = format!("not supported: {}, as it has an offset, which the manual does not have for NEXT and LAST, whose data follow those of the WRITE before (Pro*COBOL Programmer's Guide 10.2, 13-20)", short(&s.text));
+                return wrong(refused_at(self.decide("USQ003"), place));
             }
             (_, Some((at, ..))) => at,
             _ if append => length + 1,
@@ -937,8 +1034,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         match value {
             Value::Text(t) => {
                 let room = match &h.value {
-                    HostValue::Varying { text, .. } => self.m.bytes(text)?.len(),
-                    HostValue::Item(p) => self.m.bytes(p)?.len(),
+                    HostValue::Varying { text, .. } => self.m.size(text)?,
+                    HostValue::Item(p) => self.m.size(p)?,
                 };
                 if t.len() > room {
                     indicated = t.len() as i128;

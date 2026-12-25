@@ -80,6 +80,61 @@ pub struct Sql<P> {
     /// of host variables (for Pro*COBOL that of NLS_LANG or NLS_NCHAR, 12.2, 4-33, 4-34).
     #[serde(default)]
     pub encoding: Option<String>,
+    /// Why the bytes which the source has for its text are not known, if they are not, although
+    /// [`Sql::codes`] has the codes which the reader recorded: a character which more than one
+    /// code of the encoding of the source is, such as U+2252, which X'81E0' and X'8790' of
+    /// Shift_JIS both are, in a text not read from a file in that encoding (as an editor gives
+    /// it), or such a character at two codes in the statement (see `codes_of_text` of
+    /// cobaltite-ir). Pro*COBOL sends the bytes of the source, which a database with the character
+    /// set of NLS_LANG keeps as they are (Database Globalization Support Guide 19, GUID-372A5104),
+    /// so the statement is refused there.
+    #[serde(default)]
+    pub bytes_not_known: Option<String>,
+    /// For Pro*COBOL: the code which the source has for each character of its text, and of the
+    /// query of the cursor of OPEN, which its encoding has at more than one code (such as X'8790'
+    /// of Shift_JIS for U+2252, whose other code is X'81E0'), where it is not the one which the
+    /// character set of the client gives the character. Pro*COBOL sends the bytes of the source,
+    /// which a database with the character set of NLS_LANG keeps as they are (Database
+    /// Globalization Support Guide 19, GUID-372A5104; Pro*COBOL Programmer's Guide 12.2, 4-33), so
+    /// the text goes to it with these codes. Empty for a source in UTF-8 (cobaltite-ir fills it).
+    #[serde(default)]
+    pub codes: Codes,
+    /// The levels of the points of EXEC SQL (`USQ`) of behaviour no manual settles
+    /// (docs/unspecified-behaviour.md) which are not `refuse`, as the policy of its source file
+    /// gives them when it is lowered: code and level (`measured` or `unguaranteed`). A point which
+    /// is not here is refused. Interpreted, compiled and Java programs read it alike: `decide` of
+    /// cobaltite-description and `Statement.unspecified` of `CobolSql.java`.
+    #[serde(default)]
+    pub unspecified: Vec<(String, String)>,
+}
+
+/// The codes of some characters of the text of a statement ([`Sql::codes`]): for each of them
+/// one code, the bytes which the text has for it.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Codes(pub Vec<(char, Vec<u8>)>);
+
+impl Codes {
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    /// The code of `c`, if it has one here.
+    pub fn of(&self, c: char) -> Option<&[u8]> {
+        self.0.iter().find(|(k, _)| *k == c).map(|(_, code)| code.as_slice())
+    }
+
+    /// Adds the code of `c`. `Err` with the code which it has already, if that is another one: a
+    /// text has one code for each character.
+    pub fn add(&mut self, c: char, code: &[u8]) -> Result<(), Vec<u8>> {
+        match self.of(c) {
+            Some(had) if had == code => Ok(()),
+            Some(had) => Err(had.to_vec()),
+            None => {
+                self.0.push((c, code.to_vec()));
+                Ok(())
+            }
+        }
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -297,6 +352,19 @@ pub struct OracleSqlda<P> {
     pub indicator_name: Option<P>,
     pub indicator_name_max: Option<P>,
     pub indicator_name_len: Option<P>,
+    /// The buffers of the external datatype INTEGER (3) and the indicators which the SQLDA
+    /// addresses are in the order of the bytes of the machine, which the rules tell
+    /// (`run.byte-order`): with the lowest byte first if this is true. "For byte-swapped
+    /// platforms, use COMP5 instead of COMP when declaring a SQLDA" (Pro*COBOL Programmer's
+    /// Guide 10.2, 11-3), and Table 11-2 has COMP5 for INTEGER there (26, GUID-55C667BD).
+    /// The same order for the length fields of VARCHAR (9), VARRAW (15), LONG VARCHAR (94)
+    /// and LONG VARRAW (95), which Pro*COBOL declares `PIC S9(4) COMP` (10.2, 4-21), COMP-5
+    /// with `COMP-5=yes`; with `COMP-5=no` "precompiled files generally do not run on Intel
+    /// platforms" (Getting Started for Windows 10.2, 2-2).
+    pub is_little: bool,
+    /// COMP-1 and COMP-2 of the program are binary floating point, not hexadecimal: what a
+    /// buffer of FLOAT (4) is, "the length of COMP-1 numbers on your system" (10.2, 11-14).
+    pub binary_floats: bool,
 }
 
 /// A descriptor of ANSI dynamic SQL of Pro*COBOL (Programmer's Guide 10.2, chapter 10), by
@@ -534,6 +602,11 @@ pub struct External {
     pub scale: Option<i64>,
     /// CONVBUFSZ, which only tells the runtime how large its conversion buffer is (4-36).
     pub conv_buffer: Option<u64>,
+    /// The length field of VARCHAR, VARRAW, LONG VARCHAR and LONG VARRAW has its lowest byte
+    /// first. Only for the buffers of Oracle dynamic SQL Method 4 on a little-endian machine,
+    /// which SQLLIB reads in the order of the bytes of the machine, as it reads INTEGER (3)
+    /// (see `OracleSqlda::is_little`); EXEC SQL VAR keeps the high-order byte first.
+    pub little_prefix: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -578,6 +651,11 @@ pub struct Cursor<P> {
     /// locator of a LOB (G 13-5), so that OPEN gets it from the database as one.
     #[serde(default)]
     pub locators: Vec<bool>,
+    /// Pro*COBOL: for each column, from the first, whether a FETCH of the program puts it into a
+    /// PIC N host variable, so that OPEN gets it from the database in the national character set
+    /// (CHARSET_PICN=NCHAR_CHARSET, the default: Pro*COBOL Developer's Guide 26, 14.8.5).
+    #[serde(default)]
+    pub nationals: Vec<bool>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -606,6 +684,11 @@ pub struct SqlArea<P> {
     /// MFSQLMESSAGETEXT of OpenESQL, an item of its own which gets the message whenever SQLCODE is
     /// not 0 (BKDBDBESQLS015 of Visual COBOL 11.0).
     pub long_message: Option<P>,
+    /// [MF] The program's own SQLCODE and SQLSTATE with GEN-SQLCA of OpenESQL, which get the values of
+    /// `code` and `state` after each statement (BKDBDBESQLS015 of Visual COBOL 11.0, GUID-F3AFCCF2; Db2 12
+    /// SQL Reference SC27-8859-02, "SQL standard language", p. 334-335).
+    pub own_code: Option<P>,
+    pub own_state: Option<P>,
     /// The program has these names in it, so they have to be right. It can be
     /// for the area of another one.
     pub uses_state: bool,
@@ -649,6 +732,8 @@ impl<P> Default for SqlArea<P> {
             message: None,
             warnings: None,
             long_message: None,
+            own_code: None,
+            own_state: None,
             uses_state: false,
             uses_count: false,
             uses_message: false,
@@ -733,6 +818,9 @@ impl<P> Sql<P> {
             refused_by_database: self.refused_by_database.clone(),
             for_the_database: self.for_the_database.clone(),
             encoding: self.encoding.clone(),
+            bytes_not_known: self.bytes_not_known.clone(),
+            codes: self.codes.clone(),
+            unspecified: self.unspecified.clone(),
         }
     }
 }
@@ -755,6 +843,8 @@ impl<P> OracleSqlda<P> {
             indicator_name: self.indicator_name.as_ref().map(&mut *f),
             indicator_name_max: self.indicator_name_max.as_ref().map(&mut *f),
             indicator_name_len: self.indicator_name_len.as_ref().map(&mut *f),
+            is_little: self.is_little,
+            binary_floats: self.binary_floats,
         }
     }
 }
@@ -919,8 +1009,9 @@ impl<P> Cursor<P> {
         };
         let Cursor { holds, scrolls, counts_rows, has_rowsets, is_foreign, current_of, .. } = *self;
         let locators = self.locators.clone();
+        let nationals = self.nationals.clone();
         let at = self.at.as_ref().map(|t| t.map(f));
-        Cursor { name: self.name.clone(), query, holds, scrolls, counts_rows, has_rowsets, is_foreign, at, current_of, locators }
+        Cursor { name: self.name.clone(), query, holds, scrolls, counts_rows, has_rowsets, is_foreign, at, current_of, locators, nationals }
     }
 }
 
@@ -939,6 +1030,8 @@ impl<P> SqlArea<P> {
             message: self.message.as_ref().map(|(l, t)| (f(l), f(t))),
             warnings: self.warnings.as_ref().map(&mut *f),
             long_message: self.long_message.as_ref().map(&mut *f),
+            own_code: self.own_code.as_ref().map(&mut *f),
+            own_state: self.own_state.as_ref().map(&mut *f),
             uses_state: self.uses_state,
             uses_count: self.uses_count,
             uses_message: self.uses_message,

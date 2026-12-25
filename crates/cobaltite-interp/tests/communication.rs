@@ -1,6 +1,6 @@
 //! Programs with the communication module. No compiler which is available
 //! executes it, so what is expected here is what the standard says, and what
-//! docs/communication.md tells of the rest.
+//! docs/execution/communication.md tells of the rest.
 
 use std::path::Path;
 
@@ -247,7 +247,7 @@ fn description_of_the_input() {
         "{start}started-by-queue = ['Q', 'B']\nmessages = [\n{{ queue = ['Q', 'B'], source = 'T', segments = ['a', 'b'], ends-group = true }},\n{{ queue = ['Q', 'B'], text = 'c', times = 2 }}]"
     ));
     let d = d.unwrap();
-    let mut mcs = d.communication(&cobaltite_interp::now).unwrap();
+    let mut mcs = d.communication(&cobaltite_interp::now, None).unwrap();
     let text = program(&IN.replace("FOR", "FOR INITIAL"),
         "RECEIVE I MESSAGE INTO X. DISPLAY X(1:ILEN) IQ1 IEND IDATE ITIME. ACCEPT N FROM TIME. ACCEPT N FROM TIME. ACCEPT X FROM TIME. DISPLAY X. ACCEPT X FROM DATE. DISPLAY X.\n\
          ACCEPT I COUNT. DISPLAY ICNT.");
@@ -262,9 +262,47 @@ fn description_of_the_input() {
     wrong(&message("{ queue = 'Q' }"), "line 6: a message must have a text or segments");
     wrong(&message("{ queue = 'Q', text = 'a', segments = ['b'] }"), "line 6: a message cannot have both text and segments");
     let failed = |text: &str, expected: &str| {
-        let error = description(text).unwrap().communication(&cobaltite_interp::now).map(|_| ()).unwrap_err();
+        let error = description(text).unwrap().communication(&cobaltite_interp::now, None).map(|_| ()).unwrap_err();
         assert_eq!(error, expected);
     };
     failed("communication = { configuration = 'mcs.toml' }", "in.toml: communication needs `now`, as messages have the time when they arrived");
     failed(&message("{ queue = 'R', text = 'a' }"), "in.toml: the message \"a\" cannot be put in: there is no queue R");
+}
+
+/// Hitachi's CD, SEND and RECEIVE are the data communication function whose meaning OpenTP1
+/// defines, not the communication module of the standard (COBOL2002 言語 拡張仕様編 3021-3-605-60,
+/// chapter 8; OpenTP1 V7 プログラム作成リファレンス COBOL 言語編 3000-3-D55-A0, chapter 3, p. 419),
+/// and NetCOBOL has no communication module (NetCOBOL V11.1 Language Reference B1WD-3304-05ENZ0,
+/// chapter 2): with `run.communication = "none"` a CD never goes to the message control system.
+/// Their other rules for executing programs are not known, so the whole run is refused first;
+/// with those of GnuCOBOL filled in, the CD itself is refused.
+#[test]
+fn hitachi_and_fujitsu_refuse_the_communication_module() {
+    let no = "this compiler does not have the communication module of COBOL 85, by the rule run.communication";
+    let text = program(IN, "RECEIVE I MESSAGE INTO X. ACCEPT I MESSAGE COUNT.");
+    for d in [Dialect::Hitachi, Dialect::Hitachi64, Dialect::Fujitsu, Dialect::Fujitsu64] {
+        let errors = lowered(&text, d).map(|_| ()).unwrap_err();
+        assert!(errors.len() == 1 && errors[0].starts_with(&format!("it is not known how {} executes programs", d.name())), "{errors:?}");
+        let mut rules = (*cobaltite_semantics::Rules::of(d)).clone();
+        rules.run = rules.run.or(&cobaltite_semantics::Rules::of(Dialect::GnuCobol).run);
+        let errors = lowered_with(&text, cobaltite_semantics::Options { rules: rules.into(), ..cobaltite_semantics::Options::of(d) }).map(|_| ()).unwrap_err();
+        assert!(!errors.is_empty() && errors.iter().all(|e| e == no), "{}: {errors:?}", d.name());
+    }
+}
+
+/// [MF] Up to level 12 SEND reaches its ADVANCING, where a COMP-1 item "cannot be used where integer data items are
+/// required" (HRLHLHCLANU941): refused at every level of UAR001 (docs/unspecified-behaviour.md), before anything runs.
+#[test]
+fn micro_focus_advancing_by_floating_item_uar001_hrlhlhclanu941() {
+    let text = program(OUT, "DISPLAY 'NOT HERE'. SEND O FROM X WITH EMI AFTER ADVANCING G LINES.").replace("01 N PIC 9(5).\n", "01 N PIC 9(5).\n01 G COMP-1.\n");
+    let integer = "not supported: G here, as a COMP-1 or COMP-2 item cannot be used where an integer is required (HRLHLHCLANU941)";
+    for level in [None, Some("UAR001=unguaranteed")] {
+        let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+        rules.syntax = Some("MF:12".to_string());
+        if let Some(level) = level {
+            rules.unspecified.take(level).unwrap();
+        }
+        let errors = lowered_with(&text, cobaltite_semantics::Options { rules: rules.into(), ..Default::default() }).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(integer)), "{level:?}: {errors:?}");
+    }
 }

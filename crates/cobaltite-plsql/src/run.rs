@@ -497,6 +497,9 @@ fn bind_kind_for(t: &Type) -> BindKind {
         Type::Date => BindKind::Date,
         Type::Boolean => BindKind::Boolean,
         Type::Raw { .. } => BindKind::Raw,
+        // A national text goes as one, an NVARCHAR2, so that a character which the set of NLS_LANG
+        // lacks keeps (Pro*COBOL Developer's Guide 26, 14.8.5; 12.2, 4.9 on 4-32).
+        Type::Nvarchar2 { .. } | Type::Nchar { .. } => BindKind::National,
         _ => BindKind::Text,
     }
 }
@@ -601,6 +604,9 @@ fn bind_for_value(value: &Value, family: Option<Family>, table: bool) -> Done<Bi
         Some(Family::Composite(_) | Family::Record { .. }) => {
             return Err(not_yet(if table { "a host table itself in a statement of SQL, which takes an element :T(i) of it" } else { "a value of this type in a statement of SQL" }));
         }
+        // A national text (an NVARCHAR2 or NCHAR, a PIC N host variable) as an NVARCHAR2
+        // (`bind_kind_for`).
+        _ if matches!(value, Value::NText(_) | Value::NChar(_)) => BindKind::National,
         _ => BindKind::Text,
     };
     let value = match value {
@@ -6363,7 +6369,7 @@ impl<'a> Checker<'_, '_, 'a> {
 fn outside(e: crate::datetime::Outside, at: Pos) -> Stop {
     match e {
         crate::datetime::Outside::Year => raised(1841, "ORA-01841: (full) year must be between -4713 and +9999, and not be 0", at),
-        crate::datetime::Outside::BeforeChrist => not_yet("dates before Christ, about which Oracle Database Free 23.26 is not the same with itself, and which no page explains (SQL Language Reference 12.2 to 26, Using Julian Days and Table 2-4, give only the range from 4712 BC and the astronomical years of the Julian days; docs/evidence.md)"),
+        crate::datetime::Outside::BeforeChrist => not_yet("dates before Christ, about which Oracle Database Free 23.26 is not the same with itself, and which no page explains (SQL Language Reference 12.2 to 26, Using Julian Days and Table 2-4, give only the range from 4712 BC and the astronomical years of the Julian days; docs/evidence/plsql.md)"),
     }
 }
 
@@ -6619,7 +6625,7 @@ fn datetime_arithmetic(op: Binary, x: &Value, y: &Value, at: Pos) -> Option<Done
                 let move_months = |d: DateTime| {
                     d.plus_months(m).map_err(|e| match e {
                         crate::datetime::Months::NotInMonth => raised(1839, "ORA-01839: date not valid for month specified", at),
-                        crate::datetime::Months::Gap => not_yet("months added into the days 1582-10-05 to 1582-10-14, which Oracle keeps as they are with the Julian day of other days (docs/evidence.md)"),
+                        crate::datetime::Months::Gap => not_yet("months added into the days 1582-10-05 to 1582-10-14, which Oracle keeps as they are with the Julian day of other days (docs/evidence/plsql.md)"),
                     })
                 };
                 let stamp = match (x, y) {
@@ -7672,7 +7678,7 @@ impl Machine<'_> {
 
     /// The value of a session function: USER, UID, SYS_GUID, or SYS_CONTEXT(namespace, attribute
     /// [, length]) (SQL Language Reference 23, chapter 7; measured on Oracle Database Free
-    /// 23.26.4; docs/evidence.md#plsql-session-functions). The values come from
+    /// 23.26.4; docs/evidence/plsql.md#plsql-session-functions). The values come from
     /// [`Sql::session`]: the database, or `[database.session]` of the description of the input.
     fn session_value(&mut self, f: session::Function, args: &[Expr], at: Pos) -> Done<Value> {
         match f {
@@ -10440,7 +10446,7 @@ fn ora_06550(errors: &[Compiled]) -> Failed {
 /// gives them: the last line of each is `Help:` with the address of the page of its first error,
 /// which no manual tells, and which ERROR_MESSAGE_DETAILS = OFF does not take away (it takes away
 /// only the details of the values, Database Reference 26, "ERROR_MESSAGE_DETAILS"); see
-/// docs/evidence.md, "The Help line of the errors of Oracle 26". The errors of
+/// docs/evidence/plsql.md, "The Help line of the errors of Oracle 26". The errors of
 /// RAISE_APPLICATION_ERROR, -20000 to -20999, have no such line (measured). Release 23 has the
 /// texts of 26: the Error Help pages of 26ai are those of 23ai, which has none of its own
 /// (reference/oracle/database-error-help). Other releases have other texts (ORA-06502 is
@@ -10467,13 +10473,18 @@ pub enum BlockBind {
 }
 
 /// The type of the elements of a host table (Pro*COBOL Programmer's Guide 10.2, 6-11, Table
-/// 6-1): NUMBER, CHARF (a PIC X, which is CHAR(2000) of the database) or VARCHAR2 (PICX=VARCHAR2
-/// or EXEC SQL VAR VARCHAR2, VARCHAR2(8000) of the database), as the database path binds them
-/// (cobaltite-description src/sql/oracle.rs).
+/// 6-1), as the database path binds them (cobaltite-description src/sql/oracle.rs): NUMBER;
+/// CHARF, a PIC X with PICX=CHARF, as a CHAR of the bytes of its element ("Oracle reads the number
+/// of bytes specified for the input host variable", Pro*COBOL Programmer's Guide 19c, 4.1.2.2
+/// GUID-C6E97CC3; "this can only be mapped to PL/SQL tables of type CHAR", 6.6 GUID-F737A34F;
+/// T0387, T0391); CHAR(2000) for the other texts which go as CHAR, of EXEC SQL VAR such as STRING
+/// or CHARZ; or VARCHAR2 (PICX=VARCHAR2 or EXEC SQL VAR VARCHAR2, VARCHAR2(8000) of the database).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TableKind {
     Number,
     Char,
+    /// A CHAR of this many bytes, those of the element.
+    Charf(u32),
     Varchar2,
 }
 
@@ -10488,13 +10499,13 @@ pub fn run_block(text: &str, binds: &mut [BlockBind], sql: &mut dyn Sql, session
 
 /// Whether an error has the `Help:` line of Oracle Database 23 and 26. Releases 19 and 21 do not
 /// have it: the messages of Database Error Messages 19 and 21, and of the error help pages of 21c
-/// and 19c, have none (docs/evidence.md#plsql-versions).
+/// and 19c, have none (docs/evidence/plsql.md#plsql-versions).
 fn has_help_line(version: &str) -> bool {
     matches!(version, "23" | "26")
 }
 
 /// The releases whose errors have older texts than those of 26ai: 19 and 21, from the 19c and
-/// 21c tabs of the error help pages (docs/evidence.md#plsql-versions).
+/// 21c tabs of the error help pages (docs/evidence/plsql.md#plsql-versions).
 fn has_old_messages(version: &str) -> bool {
     matches!(version, "19" | "21")
 }
@@ -10850,11 +10861,13 @@ pub fn drop_object(text: &str, session: &mut Session, options: &Options) -> Answ
     }
 }
 
-/// The element type of a host table of this kind, as the database binds it: NUMBER, CHAR(2000)
-/// or VARCHAR2(8000) (`OracleType` of cobaltite-description src/sql/oracle.rs).
+/// The element type of a host table of this kind, as the database binds it: NUMBER, CHAR of the
+/// bytes of the element for CHARF, CHAR(2000) or VARCHAR2(8000) (cobaltite-description
+/// src/sql/oracle.rs, `bind_char_array_bytes` and `OracleType`).
 fn table_element(kind: TableKind) -> Type {
     match kind {
         TableKind::Number => Type::Number { precision: None, scale: None },
+        TableKind::Charf(n) => Type::Char { size: n.max(1), chars: false },
         TableKind::Char => Type::Char { size: 2000, chars: false },
         TableKind::Varchar2 => Type::Varchar2 { size: 8000, chars: false },
     }
@@ -10908,9 +10921,11 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
                     (Some(t), TableKind::Number) => Value::Number(Number::parse(t.trim()).ok_or_else(|| {
                         Failed::Refused(format!("the value {t} of the element {} of the host table :{name} is no NUMBER", i + 1))
                     })?),
-                    // A CHARF host table is bound as CHAR(2000), but OCI gives the characters of
-                    // each element with their own length: LENGTH(:1(3)) of "C" is 1 (measured).
-                    (Some(t), TableKind::Char) if !t.is_empty() => Value::Char(t.clone()),
+                    // A CHAR element has the characters which OCI gives it, with their own length
+                    // (measured: LENGTH(:1(3)) of "C" in a CHAR(2000) table is 1); one of CHARF
+                    // has the bytes of the host element, with its trailing blanks (ledger
+                    // T0384-afc.out: LENGTH(:T(1)) of "AB  " is 4).
+                    (Some(t), TableKind::Char | TableKind::Charf(_)) if !t.is_empty() => Value::Char(t.clone()),
                     (Some(t), TableKind::Varchar2) if !t.is_empty() => Value::Text(t.clone()),
                     (Some(_), _) => Value::Null,
                 };
@@ -10982,6 +10997,21 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
             return Err(Failed::Refused(format!(
                 "not supported yet in PL/SQL: a locator of a LOB as the bind variable :{name} of a block: the interpreter keeps the LOBs which the block makes (DBMS_LOB.CREATETEMPORARY), not the LOB of a Pro*COBOL locator (Pro*COBOL Programmer's Guide 10.2, 13-5 to 13-8)"
             )));
+        } else if let BindKind::Char(n) = b.kind {
+            // A CHARF host variable (a PIC X with PICX=CHARF) is a CHAR of its bytes, as the
+            // database path binds it (Pro*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3;
+            // cobaltite-description sql/oracle.rs, `bind_char_bytes`; T0387, T0391). Its value is
+            // as it came, with the trailing blanks of the item; a value which the block gives it
+            // is padded to the bytes, and a longer one is ORA-06502 "character string buffer too
+            // small" (measured on Oracle Database Free 23.26.4, ledger T0384-afc.out and
+            // T0387-afcm.out: LENGTH(:C) after :C := 'Q' is 4 for a PIC X(4), :C := 'ABCDEF' that
+            // error), which is USQ051 for the program (cobaltite-description to_database.rs).
+            let value = b.value.clone().map_or(Value::Null, |t| if t.is_empty() { Value::Null } else { Value::Char(t) });
+            (Type::Char { size: n.max(1), chars: false }, value)
+        } else if b.kind == BindKind::National {
+            // An NVARCHAR2, of a PIC N host variable (Pro*COBOL Developer's Guide 26, 14.8.5), of
+            // 8191 characters, as the database path binds it (cobaltite-description sql/oracle.rs).
+            (Type::Nvarchar2 { size: 8191 }, b.value.clone().map_or(Value::Null, Value::ntext))
         } else {
             // A text bind variable is a VARCHAR2 of 32764 bytes, as the database path binds it: 8191
             // characters of up to 4 bytes (measured: 8192 are a LONG for PL/SQL, see

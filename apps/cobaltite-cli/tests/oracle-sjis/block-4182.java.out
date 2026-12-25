@@ -1,0 +1,4 @@
+SQLCODE        0
+SQLCODE        0
+--- refused
+not supported in Java yet: the CHARF host variable of the bind variable 1

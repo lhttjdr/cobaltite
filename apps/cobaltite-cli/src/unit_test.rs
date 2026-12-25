@@ -9,16 +9,20 @@
 //! (GUID-C5A44CCA): the Status line of a test case which failed, the `<failure>` element of its
 //! JUnit report, and the name of a JUnit report without -junit-packname. These were looked for in
 //! the pages of Visual COBOL and Enterprise Developer 5.0 to 11.0 (Japanese), in the tutorials
-//! CBVCEL00_1100_NAUT and CBVCEL00_1100_01_JVUT, and in the older English pages, of which none
-//! could be fetched.
+//! CBVCEL00_1100_NAUT and CBVCEL00_1100_01_JVUT, and in the English pages of 7.0 to 12.0 on
+//! docs.rocketsoftware.com (docs/evidence/micro-focus.md, "the reports of a failed MFUnit test case").
+//!
+//! With `--coverage` or `COBALTITE_COVERAGE` each test case is counted in a session of its name
+//! (docs/execution/coverage.md, "Unit tests"), which is Cobaltite's own.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
 
-use cobaltite_interp::{run_entries, Came, Failure, World};
+use cobaltite_interp::{run_entries, run_entries_counted, Came, Coverage, Failure, World};
 
+use crate::coverage::Agent;
 use crate::json::{self, Sink};
 use crate::run::{lowered_into, Lowered};
 use crate::terminal::complain;
@@ -85,7 +89,7 @@ struct Runner {
     /// Whether the test suite is translated to Java, and each test case run in a JVM of its own.
     java: bool,
     /// With `--json`: what file names are made relative to. The outcome is then one JSON document
-    /// (docs/json.md), and what the test cases display goes into it.
+    /// (docs/using/json.md), and what the test cases display goes into it.
     json: Option<json::Paths>,
 }
 
@@ -291,7 +295,8 @@ struct Calls {
 
 /// Runs a test case in a machine of its own: the program, then its set-up, the test case and its
 /// teardown (GUID-E6B7EBE0).
-fn run_one(all: &Lowered, case: TestCase, runner: &Runner) -> Result<Ran, Stop> {
+fn run_one(all: &Lowered, case: TestCase, runner: &Runner, counting: &mut Option<Agent>) -> Result<Ran, Stop> {
+    let mut counts = Coverage::default();
     let (mut written, mut written_errors) = (Vec::new(), Vec::new());
     let mut out: Box<dyn Write + '_> = if runner.json.is_some() { Box::new(&mut written) } else { Box::new(std::io::stdout()) };
     let mut errors: Box<dyn Write + '_> = if runner.json.is_some() { Box::new(&mut written_errors) } else { Box::new(std::io::stderr()) };
@@ -300,10 +305,20 @@ fn run_one(all: &Lowered, case: TestCase, runner: &Runner) -> Result<Ran, Stop> 
     let started = cobaltite_interp::now();
     let clock = Instant::now();
     let entries = case.entries();
-    let called = run_entries(&all.programs, world, &entries);
+    let called = match counting {
+        Some(_) => run_entries_counted(&all.programs, world, &entries, &mut counts),
+        None => run_entries(&all.programs, world, &entries),
+    };
     let millis = clock.elapsed().as_millis();
     let _ = out.flush();
     drop((out, errors));
+    // Also when the test case failed or errored, as `run --coverage` writes whatever the end.
+    if let Some(agent) = counting {
+        let counted = crate::coverage::counted(&all.programs, &all.sources, &all.texts, &all.ids, &counts, Some(&session_of(agent, &case)));
+        let path = agent.path();
+        crate::coverage::write(&path, counted, agent.append).map_err(|e| stop(CANNOT_CREATE, &format!("{}: {e}", path.display())))?;
+        agent.append = true;
+    }
     let failure = called.failure.as_ref().map(|f| (all.explained(f), matches!(f, Failure::Program { text, .. } if text.starts_with("not supported"))));
     let failure_at = match (&called.failure, &runner.json) {
         (Some(Failure::Program { program, position, text }), Some(paths)) => Some((text.clone(), all.json_position(paths, *program, position))),
@@ -330,7 +345,9 @@ fn judge(all: &Lowered, case: TestCase, called: Calls, millis: u128, started: co
         }
         // Its place is in the text when the test case ran as a process of its own.
         let (plain, at) = called.failure_at.unwrap_or_else(|| (text.clone(), serde_json::Value::Null));
-        let error = Some(serde_json::json!({ "text": plain, "position": at }));
+        // The code of a point of behaviour no manual settles which the run refused, also of Java (docs/using/json.md).
+        let id = cobaltite_rules::unspecified::registry().named_in(&text).map(|p| p.code.as_str());
+        let error = Some(serde_json::json!({ "text": plain, "id": id, "position": at }));
         return Ok(Ran { case, outcome: Outcome::Errored(text), millis, started, error, output: Vec::new(), errors: Vec::new() });
     }
     for (i, came) in called.came.iter().enumerate() {
@@ -370,7 +387,7 @@ fn test(args: &[String]) -> Result<ExitCode, Stop> {
         }
         rest.splice(0..0, added);
     }
-    let o = crate::parse_args(&rest).map_err(|e| stop(INVALID_ARGUMENT, &format!("{e}\n\n{}", crate::USAGE)))?;
+    let mut o = crate::parse_args(&rest).map_err(|e| stop(INVALID_ARGUMENT, &format!("{e}\n\n{}", crate::USAGE)))?;
     if !o.arguments.is_empty() || !o.inputs.is_empty() || o.switches.is_some() || o.mcs.is_some() {
         return Err(stop(INVALID_ARGUMENT, "test takes no --input, --switches, --mcs, nor arguments after --, which are for run."));
     }
@@ -402,6 +419,11 @@ fn test(args: &[String]) -> Result<ExitCode, Stop> {
     if runner.json.is_some() {
         runner.json = Some(json::Paths::new(o.project.as_deref()));
     }
+    let mut counting = counting(&o, &runner)?;
+    // The programs are lowered, and compiled, with the probes of coverage.
+    if let Some(agent) = &counting {
+        o.coverage = Some(PathBuf::from(&agent.destfile));
+    }
     let mut sink = Sink::new(runner.json.is_some(), o.project.as_deref());
     let all = match lowered_into(&o, &mut sink) {
         Ok(all) => all,
@@ -428,8 +450,8 @@ fn test(args: &[String]) -> Result<ExitCode, Stop> {
     let mut ran = Vec::new();
     for case in cases {
         let one = match &compiled {
-            Some(c) => c.run(&all, case, &runner)?,
-            None => run_one(&all, case, &runner)?,
+            Some(c) => c.run(&all, case, &runner, &mut counting)?,
+            None => run_one(&all, case, &runner, &mut counting)?,
         };
         if runner.verbose && runner.json.is_none() {
             show(&one);
@@ -462,7 +484,39 @@ fn test(args: &[String]) -> Result<ExitCode, Stop> {
     Ok(ExitCode::from(code))
 }
 
-/// The document of `test --json` (docs/json.md).
+/// The agent of coverage, as for `cobaltite run`: `--coverage[=<file>]`, or `COBALTITE_COVERAGE`
+/// (docs/execution/coverage.md). Not in Java, where JaCoCo counts.
+fn counting(o: &crate::Options, runner: &Runner) -> Result<Option<Agent>, Stop> {
+    let agent = match &o.coverage {
+        _ if runner.java && o.coverage.is_some() => {
+            return Err(stop(INVALID_ARGUMENT, "test --java takes no --coverage: in Java JaCoCo counts, and `cobaltite coverage jacoco` maps its report to the COBOL (docs/execution/coverage.md)."));
+        }
+        _ if runner.java && Agent::from_env().is_some() => {
+            return Err(stop(INVALID_ARGUMENT, "test --java does not count with COBALTITE_COVERAGE: in Java JaCoCo counts, and `cobaltite coverage jacoco` maps its report to the COBOL (docs/execution/coverage.md)."));
+        }
+        _ if runner.java => None,
+        Some(path) => Some(Agent { destfile: path.to_string_lossy().into_owned(), append: true, session: Agent::from_env().and_then(|a| a.session), output: None, address: "127.0.0.1:6300".into() }),
+        None => Agent::from_env(),
+    };
+    if agent.as_ref().is_some_and(|a| a.output.is_some()) {
+        return Err(stop(INVALID_ARGUMENT, "output= of COBALTITE_COVERAGE is for run: test writes the counts of each test case when it ends (docs/execution/coverage.md)."));
+    }
+    if agent.as_ref().is_some_and(|a| a.destfile.contains(',')) {
+        return Err(stop(INVALID_ARGUMENT, "the file of coverage of test has no comma, as COBALTITE_COVERAGE takes it so (docs/execution/coverage.md)."));
+    }
+    Ok(agent)
+}
+
+/// The session of the counts of a test case: its name, after the session of the agent and a slash
+/// if it has one, so that `cobaltite coverage report --session` shows those of one test case.
+fn session_of(agent: &Agent, case: &TestCase) -> String {
+    match &agent.session {
+        Some(s) => format!("{s}/{}", case.name),
+        None => case.name.clone(),
+    }
+}
+
+/// The document of `test --json` (docs/using/json.md).
 fn document(o: &crate::Options, sink: Sink, ran: &[Ran], code: u8) -> Result<ExitCode, Stop> {
     let Sink::Json(paths, diagnostics) = sink else { unreachable!("document is only for --json") };
     let cases: Vec<serde_json::Value> = ran
@@ -547,7 +601,7 @@ impl Compiled {
     /// Runs a test case as a process of its own, as -process:separate has it (GUID-E3D17BF8): the
     /// program, then its set-up, the test case and its teardown (GUID-E6B7EBE0), which the
     /// runtime calls, and tells what came of them in a file (see `cobaltite_native::unit`).
-    fn run(&self, all: &Lowered, case: TestCase, runner: &Runner) -> Result<Ran, Stop> {
+    fn run(&self, all: &Lowered, case: TestCase, runner: &Runner, counting: &mut Option<Agent>) -> Result<Ran, Stop> {
         let results = self.folder.join("results");
         let _ = std::fs::remove_file(&results);
         let started = cobaltite_interp::now();
@@ -568,6 +622,11 @@ impl Compiled {
             }
         };
         command.env("COBALTITE_UNIT_RESULTS", &results);
+        // The runtime of the compiled suite writes the counts of the test case when it ends.
+        if let Some(agent) = counting.as_mut() {
+            command.env("COBALTITE_COVERAGE", format!("destfile={},append={},sessionid={}", agent.destfile, agent.append, session_of(agent, &case)));
+            agent.append = true;
+        }
         let (status, written) = match runner.json {
             Some(_) => match command.stdin(std::process::Stdio::inherit()).output() {
                 Ok(o) => (Ok(o.status), Some((o.stdout, o.stderr))),

@@ -15,8 +15,9 @@ import java.util.TreeMap;
 
 /**
  * The SQL part of a description of the input, as `cobaltite_description` has it (lib.rs), for {@link CobolSql}: the
- * answers, `other-sql`, `error-maps`, `not-found` and `environment`, read from the TOML file which the system property
- * cobaltite.input names. What it has of other parts is refused, as a program in Java does not take it. With it the
+ * answers, `other-sql`, `error-maps`, `not-found` and `environment`, and where files are (`files`, `other-files`, for
+ * Cobol.describedFile), read from the TOML file which the system property cobaltite.input names. What it has of other
+ * parts is refused, as a program in Java does not take it. With it the
  * parts of given.rs which EXEC SQL uses, and the codecs of the kinds of items of cobaltite_runtime which they need.
  *
  * <p>The methods have the names of the Rust ones in lowerCamelCase, each with a comment which names it, in the same
@@ -46,6 +47,15 @@ final class CobolDescription {
         String parm;
         /** The parameters of the first program (`[[parameters]]`). */
         final List<Parameter> parameters = new ArrayList<>();
+        /**
+         * `files`: where each file is, by the name to which it is assigned, from the folder of the description. A TreeMap,
+         * as the BTreeMap of the Rust, which `Description::file` goes through in this order.
+         */
+        final TreeMap<String, String> files = new TreeMap<>();
+        /** `other-files = "environment"`: files which are not in `files` are found as without a description. */
+        boolean hasOtherFiles;
+        /** The file which was read, from whose folder the paths of `files` are. */
+        String file;
     }
 
     /** `Parameter`: a parameter of the first program, which the description fills. */
@@ -137,28 +147,84 @@ final class CobolDescription {
     /** `INTERPRETED`: the major versions of Oracle which the interpreter of PL/SQL is for: 19, 21, 23 and 26. */
     static final List<Integer> INTERPRETED = List.of(19, 21, 23, 26);
 
-    /** `Value`: what is put into an item. */
+    /**
+     * `Value`: what is put into an item. `chars` are the bytes of a text of CHAR data which the database gave in the character set
+     * of NLS_LANG, as they are (Rust's `Value::Chars`): a database of that set keeps the bytes (Database Globalization Support Guide
+     * 19, GUID-372A5104), and the JDBC driver gives them by `getBytes` (docs/evidence/sql.md#jdbc-bytes). They are not the bytes of a
+     * RAW, which are `bytes`.
+     */
     static final class Value {
         final String text;
         final BigDecimal number;
         final byte[] bytes;
+        final byte[] chars;
+        /**
+         * Whether `text` is a text of CHAR data which the JDBC driver gave only as characters, also where the connection keeps the
+         * bytes of texts: a CLOB, whose bytes `getBytes` does not give (CobolDatabase.cell). They are known only where one code is
+         * read as its characters.
+         */
+        final boolean charData;
+        /**
+         * Whether `text` is one which the database holds as characters, not as bytes of the character set of NLS_LANG: a CLOB, NCHAR,
+         * NVARCHAR2, NCLOB, or a text which Oracle makes, where the connection does not keep bytes (CobolDatabase.cell). Oracle gives
+         * the one code of each character in that set, as the runtime does, so a character of more than one code is not refused.
+         */
+        final boolean held;
+        /**
+         * Whether `text` is CHAR data (CHAR, VARCHAR2, LONG, CLOB) which OCI gives in the character set of NLS_LANG, where Rust has
+         * `Value::Chars`: a PIC N host variable takes it only where that set lacks no character of the database
+         * (`Executing::national_received`, CobolSql.nationalReceived).
+         */
+        boolean nlsData;
 
-        private Value(String text, BigDecimal number, byte[] bytes) {
+        /** This value, as CHAR data in the set of NLS_LANG (`nlsData`). */
+        Value inNlsLang() {
+            nlsData = true;
+            return this;
+        }
+
+        private Value(String text, BigDecimal number, byte[] bytes, byte[] chars) {
+            this(text, number, bytes, chars, false);
+        }
+
+        private Value(String text, BigDecimal number, byte[] bytes, byte[] chars, boolean charData) {
+            this(text, number, bytes, chars, charData, false);
+        }
+
+        private Value(String text, BigDecimal number, byte[] bytes, byte[] chars, boolean charData, boolean held) {
+            this.held = held;
             this.text = text;
             this.number = number;
             this.bytes = bytes;
+            this.chars = chars;
+            this.charData = charData;
         }
 
         static Value text(String t) {
-            return new Value(t, null, null);
+            return new Value(t, null, null, null);
+        }
+
+        /** A text of CHAR data which came as characters where the bytes would be wanted (`charData`). */
+        static Value charDataText(String t) {
+            return new Value(t, null, null, null, true);
+        }
+
+        /** A text which the database holds as characters (`held`). */
+        static Value heldText(String t) {
+            return new Value(t, null, null, null, false, true);
         }
 
         static Value number(BigDecimal n) {
-            return new Value(null, n, null);
+            return new Value(null, n, null, null);
         }
 
         static Value bytes(byte[] b) {
-            return new Value(null, null, b);
+            return new Value(null, null, b, null);
+        }
+
+        /** `Value::Chars` */
+        static Value chars(byte[] c) {
+            return new Value(null, null, null, c);
         }
 
         boolean isText() {
@@ -173,6 +239,20 @@ final class CobolDescription {
             return bytes != null;
         }
 
+        boolean isChars() {
+            return chars != null;
+        }
+
+        /** `Chars::ascii`: the text of `chars`, if they are ASCII, which are the same bytes in every character set of the client. */
+        String ascii() {
+            for (byte b : chars) {
+                if (b < 0) {
+                    return null;
+                }
+            }
+            return new String(chars, StandardCharsets.US_ASCII);
+        }
+
         /** As `{value:?}` writes it. */
         String debug() {
             if (text != null) {
@@ -180,6 +260,14 @@ final class CobolDescription {
             }
             if (number != null) {
                 return "Number(Decimal { value: " + number.unscaledValue() + ", scale: " + number.scale() + " })";
+            }
+            if (chars != null) {
+                String a = ascii();
+                StringBuilder hex = new StringBuilder();
+                for (byte b : chars) {
+                    hex.append(String.format(java.util.Locale.ROOT, "%02X", b & 0xFF));
+                }
+                return "Chars(" + (a != null ? CobolSql.debug(a) : "X'" + hex + "'") + ")";
             }
             StringBuilder out = new StringBuilder("Bytes([");
             for (int i = 0; i < bytes.length; i++) {
@@ -745,6 +833,7 @@ final class CobolDescription {
             }
             Description out = new Description();
             out.name = file;
+            out.file = file;
             for (Map.Entry<String, Object> e : document.map.entrySet()) {
                 if (!e.getKey().equals("format")) {
                     entry(out, e.getKey(), e.getValue());
@@ -766,12 +855,28 @@ final class CobolDescription {
 
     /** The keys of a description which are not of SQL, which a program in Java does not take. */
     private static final List<String> NOT_OF_SQL = List.of("accept", "keys", "arguments", "now", "tick", "communication", "cics", "ims",
-            "switches", "debugging", "files", "other-files", "calls");
+            "switches", "debugging", "calls");
 
     /** `Description::entry`, of what Java takes. */
     private static void entry(Description self, String key, Object item) {
         switch (key) {
             case "name" -> self.name = text(key, item);
+            // Where the files are, by the name to which each is assigned, from the folder of the description, as
+            // `Description::entry` reads them (docs/using/input/README.md, files); `Cobol.describedFile` finds them.
+            case "files" -> {
+                for (Map.Entry<String, Object> e : table(key, item).map.entrySet()) {
+                    String path = text("files." + e.getKey(), e.getValue());
+                    self.files.put(e.getKey(), Path.of(self.file).resolveSibling(path).toString());
+                }
+            }
+            // Files which are not in `files` are found as without a description (docs/using/input/README.md,
+            // other-files): the only value, as `Description::entry` takes it.
+            case "other-files" -> {
+                if (!"environment".equals(item instanceof String s ? s : null)) {
+                    throw problem("other-files must be \"environment\"", item);
+                }
+                self.hasOtherFiles = true;
+            }
             case "environment" -> {
                 for (Map.Entry<String, Object> e : table(key, item).map.entrySet()) {
                     String value = e.getValue() instanceof TomlBool b && !b.value ? null : text("environment." + e.getKey(), e.getValue());
@@ -907,7 +1012,9 @@ final class CobolDescription {
             }
             case "parm" -> {
                 String parm = text(key, item);
-                if (parm.getBytes(StandardCharsets.UTF_8).length > Short.MAX_VALUE) {
+                // Its length has to fit into a halfword, in the bytes of the encoding of the source, which is not known here (see
+                // `CobolSql.parameters`): a character has one byte at least in every encoding of a source, as `Description::parse`.
+                if (parm.codePointCount(0, parm.length()) > Short.MAX_VALUE) {
                     throw problem("parm is too long", item);
                 }
                 self.parm = parm;
@@ -918,10 +1025,14 @@ final class CobolDescription {
                     self.parameters.add(parameter(t));
                 }
             }
+            // IBM MQ (docs/execution/communication.md, "IBM MQ: the mode \"ibm-mq\""): cobaltite run and compiled programs pass the calls to
+            // the C client of IBM MQ; Java stays pure Java, without a client of its own, so it makes none.
+            case "mq" -> throw problem("mq is not taken by a program translated to Java: the calls of IBM MQ (CALL 'MQCONN' and the others) are made "
+                    + "only by cobaltite run and by compiled programs, through the C client of IBM MQ, and Java has no client of IBM MQ; nothing was executed", item);
             default -> {
                 if (NOT_OF_SQL.contains(key)) {
-                    throw problem(key + " is not taken by a program translated to Java, which takes only what EXEC SQL needs of a description of the input: "
-                            + "name, environment, sql, other-sql, error-maps, not-found, bfiles and database", item);
+                    throw problem(key + " is not taken by a program translated to Java, which takes only what EXEC SQL needs of a description of the input and where files are: "
+                            + "name, environment, files, other-files, sql, other-sql, error-maps, not-found, bfiles and database", item);
                 }
                 throw problem(key + " is not something which a description of the input has", item);
             }
@@ -997,8 +1108,8 @@ final class CobolDescription {
         for (Map.Entry<String, Object> e : table("with", item).map.entrySet()) {
             String name = e.getKey();
             Cell cell = cellOf(e.getValue());
-            if (cell == null || cell.is == Cell.Is.VALUE && cell.value.isBytes()) {
-                throw problem(name + " must be a text, a number, true, false, a date, a time, a timestamp or { null = true }", e.getValue());
+            if (cell == null) {
+                throw problem(name + " must be a text, a number, true, false, a date, a time, a timestamp, bytes as { hex = \"00FF\" } or { null = true }", e.getValue());
             }
             String n = name;
             while (n.startsWith(":")) {
@@ -2519,6 +2630,15 @@ final class CobolDescription {
         }
         if (kind.is == Kind.Is.POINTER) {
             throw wrong(name + " is a pointer, and cannot get a value");
+        }
+        // The bytes of a text of a database go into a character item as they are (see `Value.chars`); the SQL of Pro*COBOL makes
+        // characters of them for the others.
+        if (value.isChars()) {
+            if (!kind.isNational() && kind.is != Kind.Is.NUMBER && kind.is != Kind.Is.FLOATING) {
+                giveTextBytes(name, kind, target, value.chars, new String(value.chars, StandardCharsets.UTF_8));
+                return;
+            }
+            throw wrong(name + " does not take the bytes of a text of the database as they are");
         }
         if (value.isText()) {
             byte[] t = value.text.getBytes(StandardCharsets.UTF_8);

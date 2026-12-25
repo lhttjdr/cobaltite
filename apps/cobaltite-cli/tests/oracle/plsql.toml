@@ -1,6 +1,6 @@
 format = 1
 # Only CONNECT and COMMIT have answers: the interpreter of PL/SQL executes the blocks, of
-# plsql = "interpreter" without connect (input.md, "The interpreter of PL/SQL"), and does what
+# plsql = "interpreter" without connect (docs/using/input/interpreters.md, "The interpreter of PL/SQL"), and does what
 # Oracle Database Free does with them.
 
 [[sql]]

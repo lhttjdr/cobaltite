@@ -1,0 +1,4 @@
+format = 1
+
+# Typed into items of a program in Shift_JIS: in its bytes.
+keys = ["表{Left}x{Enter}", "日本{Enter}"]

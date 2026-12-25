@@ -6,7 +6,7 @@
 //! Julian calendar, those from it of the Gregorian (measured on Oracle Database Free 23.26.4: the
 //! Julian day of DATE '1582-10-04' is 2299160 and of DATE '1582-10-15' 2299161, 1500-02-29 is a
 //! date, and the dates 1582-10-05 to 1582-10-14, which are in neither, are 1582-10-15). The years
-//! before Christ are not done yet: Oracle is not the same with itself about them (docs/evidence.md,
+//! before Christ are not done yet: Oracle is not the same with itself about them (docs/evidence/plsql.md,
 //! "PL/SQL: datetimes and intervals"), so they are refused.
 
 use crate::number::Number;

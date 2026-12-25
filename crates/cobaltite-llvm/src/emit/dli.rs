@@ -131,6 +131,7 @@ impl Gen<'_> {
         let is = self.call("i1", "cbl_is_dli", &format!("ptr %ctx, ptr {name}, i64 {length}"));
         self.line(format!("br i1 {is}, label %{yes}, label %{no}"));
         self.start(&yes);
+        self.eib_outside(false, name, length, false, arguments);
         // A count of the rest can come first, as a binary fullword.
         let (number, rest) = match arguments.split_first() {
             Some((first, rest)) if matches!(&*first.place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_) | Repr::Packed | Repr::UnsignedPacked | Repr::Decimal)) => {

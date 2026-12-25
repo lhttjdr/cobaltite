@@ -1,9 +1,12 @@
 id: GUID-DB8D444E-0890-40B1-A6C6-758155ECBBD9
 page: GUID-55B785D7-6DA6-44F6-9ECF-40F5AB654754 DETACH 文
-versions: 3.0-12.0
+versions: 2.3-12.0
+# 2.3: the managed COBOL reference of ED23 has the page GUID-55B785D7-6DA6-44F6-9ECF-40F5AB654754 (DETACH 文, www.amc.rocketsoftware.co.jp/manuals/ED23/html, 2026-12-25), which draws GUID-DB8D444E with the bytes of 3.0; ED21 to ED22U2 answer 404 for the page (read 2026-12-25, T0434)
+# 2.3 Update 1 and 2 (ED23U1, ED23U2, VC23U2): GUID-55B785D7-6DA6-44F6-9ECF-40F5AB654754 draws GUID-DB8D444E-0890-40B1-A6C6-758155ECBBD9 with the bytes of 3.0
 place: procedure
 template: {}.
 icons: NET JVM | the line of icons of GUID-55B785D7
 note: neither DETACH nor FROM is underlined in the drawing; both are taken as required, as the statement has no other word.
+before: accepted | ATTACH and DETACH came with 2.2, level 16 as 2.1 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 92: "The ATTACH and DETACH statements"; Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 84); no page of ED21 to ED22U2 draws them (the statement list GUID-4ED9B3DC of ED21 to ED22U2 has no entry; the pages GUID-C8E7DF38 and GUID-55B785D7 answer 404 there, 2026-12-25), though ED22U1 and ED22U2 serve the picture GUID-DB8D444E with the bytes of 3.0, which alone does not date it
 ---
 DETACH { delegate-instance | method-group } FROM event-expression

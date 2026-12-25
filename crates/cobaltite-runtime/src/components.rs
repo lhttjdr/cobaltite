@@ -10,10 +10,12 @@
 //! either ignore or respond to the signal".
 //!
 //! The names of signals, sockets and methods are null-terminated strings, "up to 32 characters
-//! long". What the pages do not tell is refused: a name defined twice without "duplicatesOK", as
+//! long", read in the encoding of the source of the program, strictly; one name is the same bytes.
+//! What the pages do not tell is refused: a name defined twice without "duplicatesOK", as
 //! no page tells which is the default nor which exception "duplicatesNotOK" raises (clbase0r,
 //! clbase0s); a signal which the component did not define; a component connected twice to one
-//! socket; and a method without a parameter for a signal with one, or the other way round.
+//! socket; a method without a parameter for a signal with one, or the other way round; and a name
+//! in other bytes of the characters of one before, as a character of Shift_JIS with two codes.
 //! "getSignalHandlers", "disconnectSignal", "removeSignalDependant", the spies and
 //! "translateEventToSignal" are not executed, see `not_executed` of the class library.
 
@@ -41,11 +43,11 @@ pub struct Components {
 #[derive(Clone, Debug, Default)]
 struct Component {
     /// The signals which it sends.
-    signals: Vec<Vec<u8>>,
+    signals: Vec<Name>,
     /// Its input sockets, with the signals which they recognize and their methods.
-    sockets: Vec<(Vec<u8>, Vec<(Vec<u8>, String)>)>,
+    sockets: Vec<(Name, Vec<(Name, String)>)>,
     /// The components and sockets which its outputs are connected to, in the order of "connect".
-    connected: Vec<(usize, Vec<u8>)>,
+    connected: Vec<(usize, Name)>,
     /// "duplicatesOK": "Duplicate signal definition is ignored" (clbase0s).
     duplicates_ok: bool,
 }
@@ -73,9 +75,47 @@ impl Components {
     }
 }
 
+/// A name of a signal or socket: the bytes which the program gave, and their characters in the
+/// encoding of its source.
+#[derive(Clone, Debug)]
+struct Name {
+    bytes: Vec<u8>,
+    text: String,
+}
+
+/// Whether two names are one: when they have the same bytes. The same characters in other bytes,
+/// as a character of Shift_JIS has two codes (X'ED40' and X'FA5C' are both U+7E8A), are refused:
+/// the pages tell only that the names are null-terminated (21.2), and none whether such two are one.
+fn same<E: From<String>>(a: &Name, b: &Name, what: &str) -> Result<bool, E> {
+    if a.bytes == b.bytes {
+        return Ok(true);
+    }
+    if a.text != b.text {
+        return Ok(false);
+    }
+    let hex = |n: &Name| n.bytes.iter().map(|b| format!("{b:02X}")).collect::<String>();
+    wrong(format!(
+        "not supported: the {what} {} in X'{}', which was given in X'{}' before: the same characters in other bytes, as the pages tell only that the names are null-terminated (21.2), not whether such two are one",
+        b.text,
+        hex(b),
+        hex(a)
+    ))
+}
+
+/// Where the name `name` is among `names`, see [`same`].
+fn position<'n, E: From<String>>(names: impl Iterator<Item = &'n Name>, name: &Name, what: &str) -> Result<Option<usize>, E> {
+    for (i, n) in names.enumerate() {
+        if same(n, name, what)? {
+            return Ok(Some(i));
+        }
+    }
+    Ok(None)
+}
+
 /// A null-terminated name "up to 32 characters long" (21.2.1, 21.2.2), from an alphanumeric item
-/// or literal.
-fn name_in<O: Objects + ?Sized>(h: &O, method: &str, what: &str, argument: &O::Arg) -> Result<Vec<u8>, O::Error> {
+/// or literal, read in the encoding of the source of the program (`Objects::name_in`): bytes
+/// which are no character of it are refused, as the name would be another one.
+fn name_in<O: Objects + ?Sized>(h: &O, method: &str, what: &str, argument: &O::Arg) -> Result<Name, O::Error> {
     if h.is_object(argument) {
         return wrong(format!("the method {method:?} takes the name of {what}, but {} is an object reference", h.name_of(argument)));
     }
@@ -89,11 +129,9 @@ fn name_in<O: Objects + ?Sized>(h: &O, method: &str, what: &str, argument: &O::A
     if end == 0 {
         return wrong(format!("the name of {what} for {method:?} in {} is empty", h.name_of(argument)));
     }
-    Ok(bytes[..end].to_vec())
-}
-
-fn shown(name: &[u8]) -> String {
-    String::from_utf8_lossy(name).into_owned()
+    let bytes = bytes[..end].to_vec();
+    let text = h.name_in(&bytes, &format!("the name of {what} for {method:?} in {}", h.name_of(argument)))?;
+    Ok(Name { bytes, text })
 }
 
 /// A message of [`SIGNALLING`] to `object`, an object of a class written in COBOL or its class
@@ -143,15 +181,15 @@ pub fn to_component<O: Objects + ?Sized>(c: &mut Components, h: &O, object: usiz
         // name" (21.2.1).
         count(1)?;
         let signal = name_in(h, name, "a signal", &arguments[0])?;
-        must_be(c, object, &format!("\"defineOutSignal\" defines the signal {} of an object", shown(&signal)))?;
+        must_be(c, object, &format!("\"defineOutSignal\" defines the signal {} of an object", signal.text))?;
         let me = c.made.get_mut(&object).expect("it is one");
-        if me.signals.contains(&signal) {
+        if position(me.signals.iter(), &signal, "signal")?.is_some() {
             if me.duplicates_ok {
                 return Ok(Done::Nothing);
             }
             return wrong(format!(
                 "not supported: the signal {} defined again without \"duplicatesOK\", as no page tells whether that is ignored or raises an exception, nor which (clbase0r, clbase0s)",
-                shown(&signal)
+                signal.text
             ));
         }
         me.signals.push(signal);
@@ -163,10 +201,10 @@ pub fn to_component<O: Objects + ?Sized>(c: &mut Components, h: &O, object: usiz
         // sockets for a component as you want, as long as each one has a different name" (21.2.2).
         count(1)?;
         let socket = name_in(h, name, "a socket", &arguments[0])?;
-        must_be(c, object, &format!("{name:?} defines the socket {} of an object", shown(&socket)))?;
+        must_be(c, object, &format!("{name:?} defines the socket {} of an object", socket.text))?;
         let me = c.made.get_mut(&object).expect("it is one");
-        if me.sockets.iter().any(|(s, _)| *s == socket) {
-            return wrong(format!("not supported: the socket {} defined again, as each one has \"a different name\" (21.2.2) and no page tells what happens otherwise", shown(&socket)));
+        if position(me.sockets.iter().map(|(s, _)| s), &socket, "socket")?.is_some() {
+            return wrong(format!("not supported: the socket {} defined again, as each one has \"a different name\" (21.2.2) and no page tells what happens otherwise", socket.text));
         }
         me.sockets.push((socket, Vec::new()));
         return Ok(Done::Nothing);
@@ -178,15 +216,16 @@ pub fn to_component<O: Objects + ?Sized>(c: &mut Components, h: &O, object: usiz
         let signal = name_in(h, name, "a signal", &arguments[0])?;
         let socket = name_in(h, name, "a socket", &arguments[1])?;
         let method = name_in(h, name, "a method", &arguments[2])?;
-        must_be(c, object, &format!("\"defineInSignal\" maps the signal {} of an object", shown(&signal)))?;
+        must_be(c, object, &format!("\"defineInSignal\" maps the signal {} of an object", signal.text))?;
         let me = c.made.get_mut(&object).expect("it is one");
-        let Some((_, mapped)) = me.sockets.iter_mut().find(|(s, _)| *s == socket) else {
-            return wrong(format!("\"defineInSignal\" maps the signal {} on the socket {}, which the component has not defined: \"Having defined an input socket, you need to map all the signals\" (21.2.2)", shown(&signal), shown(&socket)));
+        let at = position(me.sockets.iter().map(|(s, _)| s), &socket, "socket")?;
+        let Some((_, mapped)) = at.map(|i| &mut me.sockets[i]) else {
+            return wrong(format!("\"defineInSignal\" maps the signal {} on the socket {}, which the component has not defined: \"Having defined an input socket, you need to map all the signals\" (21.2.2)", signal.text, socket.text));
         };
-        if mapped.iter().any(|(s, _)| *s == signal) {
-            return wrong(format!("not supported: the signal {} mapped again on the socket {}, as no page tells which method it invokes then", shown(&signal), shown(&socket)));
+        if position(mapped.iter().map(|(s, _)| s), &signal, "signal")?.is_some() {
+            return wrong(format!("not supported: the signal {} mapped again on the socket {}, as no page tells which method it invokes then", signal.text, socket.text));
         }
-        mapped.push((signal, shown(&method)));
+        mapped.push((signal, method.text));
         return Ok(Done::Nothing);
     }
     if is("connect") || is("connectTo") {
@@ -203,13 +242,13 @@ pub fn to_component<O: Objects + ?Sized>(c: &mut Components, h: &O, object: usiz
         // methods "makeComponent" on both components" and "defineInSocket" on the input one
         // (clbase0a, clbase0b).
         must_be(c, output, &format!("{name:?} connects the outputs of an object"))?;
-        must_be(c, input, &format!("{name:?} connects to the socket {} of an object", shown(&socket)))?;
-        if !c.made[&input].sockets.iter().any(|(s, _)| *s == socket) {
-            return wrong(format!("{name:?} connects to the socket {}, which the input component has not defined (clbase0a, clbase0b)", shown(&socket)));
+        must_be(c, input, &format!("{name:?} connects to the socket {} of an object", socket.text))?;
+        if position(c.made[&input].sockets.iter().map(|(s, _)| s), &socket, "socket")?.is_none() {
+            return wrong(format!("{name:?} connects to the socket {}, which the input component has not defined (clbase0a, clbase0b)", socket.text));
         }
         let me = c.made.get_mut(&output).expect("it is one");
-        if me.connected.iter().any(|(o, s)| *o == input && *s == socket) {
-            return wrong(format!("not supported: a component connected again to the socket {} of the same component, as no page tells whether its methods are then invoked twice", shown(&socket)));
+        if position(me.connected.iter().filter(|(o, _)| *o == input).map(|(_, s)| s), &socket, "socket")?.is_some() {
+            return wrong(format!("not supported: a component connected again to the socket {} of the same component, as no page tells whether its methods are then invoked twice", socket.text));
         }
         me.connected.push((input, socket));
         return Ok(Done::Nothing);
@@ -225,19 +264,20 @@ pub fn to_component<O: Objects + ?Sized>(c: &mut Components, h: &O, object: usiz
         if with_data && !h.is_object(&arguments[1]) {
             return wrong(format!("the method \"signal\" sends \"one object handle as a parameter\" (21.2.4), but {} is not an object reference", h.name_of(&arguments[1])));
         }
-        must_be(c, object, &format!("\"signal\" sends the signal {} from an object", shown(&signal)))?;
+        must_be(c, object, &format!("\"signal\" sends the signal {} from an object", signal.text))?;
         let me = &c.made[&object];
-        if !me.signals.contains(&signal) {
-            return wrong(format!("not supported: the signal {}, which the component did not define with \"defineOutSignal\", as \"A component must define a name for all the signals it will generate\" (21.2.1) and no page tells what happens otherwise", shown(&signal)));
+        if position(me.signals.iter(), &signal, "signal")?.is_none() {
+            return wrong(format!("not supported: the signal {}, which the component did not define with \"defineOutSignal\", as \"A component must define a name for all the signals it will generate\" (21.2.1) and no page tells what happens otherwise", signal.text));
         }
         let mut deliveries = Vec::new();
         for (input, socket) in &me.connected {
             if h.is_gone(*input) {
-                return wrong(format!("not supported: the signal {} to a component which \"finalize\" destroyed, as no page tells whether it is still connected", shown(&signal)));
+                return wrong(format!("not supported: the signal {} to a component which \"finalize\" destroyed, as no page tells whether it is still connected", signal.text));
             }
-            let (_, mapped) = c.made[input].sockets.iter().find(|(s, _)| s == socket).expect("connect checks it");
+            let (_, mapped) = c.made[input].sockets.iter().find(|(s, _)| s.bytes == socket.bytes).expect("connect checks it");
             // "The input socket of a component does not have to define behavior for every signal".
-            if let Some((_, method)) = mapped.iter().find(|(s, _)| *s == signal) {
+            if let Some(at) = position(mapped.iter().map(|(s, _)| s), &signal, "signal")? {
+                let method = &mapped[at].1;
                 deliveries.push(Delivery { receiver: *input, method: method.clone(), with_data });
             }
         }
@@ -247,7 +287,8 @@ pub fn to_component<O: Objects + ?Sized>(c: &mut Components, h: &O, object: usiz
         // "Respond true if output signal lnkSignalId is defined for this component" (clbase1d).
         count(1)?;
         let signal = name_in(h, name, "a signal", &arguments[0])?;
-        return Ok(Done::Boolean(c.made.get(&object).is_some_and(|me| me.signals.contains(&signal))));
+        let Some(me) = c.made.get(&object) else { return Ok(Done::Boolean(false)) };
+        return Ok(Done::Boolean(position(me.signals.iter(), &signal, "signal")?.is_some()));
     }
     if is("isInputSignal") {
         // "Respond true if input signal lnkSignalId has been defined on socket lnkSocketId"
@@ -255,7 +296,9 @@ pub fn to_component<O: Objects + ?Sized>(c: &mut Components, h: &O, object: usiz
         count(2)?;
         let socket = name_in(h, name, "a socket", &arguments[0])?;
         let signal = name_in(h, name, "a signal", &arguments[1])?;
-        let is_there = c.made.get(&object).and_then(|me| me.sockets.iter().find(|(s, _)| *s == socket)).is_some_and(|(_, m)| m.iter().any(|(s, _)| *s == signal));
+        let Some(me) = c.made.get(&object) else { return Ok(Done::Boolean(false)) };
+        let Some(at) = position(me.sockets.iter().map(|(s, _)| s), &socket, "socket")? else { return Ok(Done::Boolean(false)) };
+        let is_there = position(me.sockets[at].1.iter().map(|(s, _)| s), &signal, "signal")?.is_some();
         return Ok(Done::Boolean(is_there));
     }
     unreachable!("{name} is not one of SIGNALLING")

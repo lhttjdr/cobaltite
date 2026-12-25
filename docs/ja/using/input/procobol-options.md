@@ -1,0 +1,180 @@
+# Pro*COBOL のオプション
+
+[English](../../../using/input/procobol-options.md) · [简体中文](../../../zh/using/input/procobol-options.md) · 日本語
+
+この文書は英語版 [`docs/using/input/procobol-options.md`](../../../using/input/procobol-options.md) の翻訳です。正式なのは英語版です。
+
+[プログラムの入力の記述](README.md) の一部です。関連：[文書の目次](../../README.md#文書の目次)
+
+プログラムの動作を変える Pro*COBOL のオプションは、そのコマンド行と同じ形で指定します：`--precompiler-option MODE=ANSI`（繰り返し可）、または `cobaltite.toml` の `[source]` か `[[override]]` に `precompiler-options = ["MODE=ANSI"]`。どちらも `sql = "oracle"` のときだけです。そこの `pro-cobol = "8.0.5"` も同じで、`--strict` が SQL を検査するバージョンを選びます（`--sql oracle:8.0.5`、[compatibility.md](../../dialects/compatibility/README.md#プリコンパイラ) を参照）。コマンド行のものはプロジェクトのものの後に来ます。MODE は Table 14-1 のオプションを設定しますが、同じレベルかそれより後のレベルで指定されたものはそちらが優先されます（Pro\*COBOL Programmer's Guide 10.2、14-3）。何も指定しなければ MODE=ORACLE のとおりです。
+
+`cobaltite.toml` でも、コマンド行と同じように `sql` にバージョンを書けます：`sql = "oracle:19"` は `sql = "oracle"` と `pro-cobol = "19"` を合わせたもので、`[source]` でも `[[override]]` でも使えます。
+
+- バージョンは `--sql oracle:V` と同じです。それ以外は、使えるバージョンの一覧とともに拒否します。
+- 隣の `pro-cobol` が別のバージョンなら、両者が食い違うので拒否します。
+- 記述の `[database]` にある `kind = "oracle:23"` は別物で、サーバーのメジャーバージョンです。CONNECT がそれを検査します（[Pro\*COBOL のデータベース](databases.md#procobol-のデータベース) を参照）。
+
+| オプション | 変わること |
+|---|---|
+| `MODE` | ORACLE、ANSI、ANSI14 または ANSI13（ISO、ISO14、ISO13 も可）。ほかのオプションを設定します（Table 14-1）。ANSI と ANSI14 では、状態変数が `SQLCODE`、`SQLSTATE`、SQLCA のどれになるかは、どれをどこで宣言したかにより Table 8-5（8-28）のとおりです。そこでサポートされない組み合わせは拒否されます。ANSI では、開いているカーソルは再び開かれず（5-11）、標識変数なしでテキストが切り詰められてもエラーになりません（5-5）。 |
+| `CLOSE_ON_COMMIT` | YES：COMMIT と ROLLBACK が WITH HOLD のないカーソルをすべて閉じます（5-11、14-11）。 |
+| `CWH_SQL99` | 11.2 からです。既定の YES では ROLLBACK が WITH HOLD のカーソルも閉じます。NO では 11.2 より前のすべてのリリースと同じく開いたままです（Programmer's Guide 11.2、What's New xxvii、E-18；26、Table 14-2、E.14）。COMMIT は変わりません。それより前のリリースでは拒否し、「command-line option」であるため（11.2、E-18）`EXEC ORACLE OPTION` でも拒否します。テスト `cwh_sql99_values`、`cwh_sql99_rollback_closes_held_cursor`。 |
+| `DECLARE_SECTION` | YES：Declare Section の中の項目だけがホスト変数になります（2-15、14-13）。そのため SQL 文の名前はそれらの中だけで探します：Declare Section の外にある同じ名前の項目は、名前をあいまいにせず、ネストしたプログラムで外側のプログラムの GLOBAL 項目を隠すこともありません（2-17、2-18）。いくつかのホスト変数が持つ名前は拒否されます。Pro\*COBOL も PCB-00224 "Ambiguously referenced variable" で拒否します：`GROUP.ITEM` と修飾する必要があります（4-17、4-18。8.0.5 から 26 までのどのガイドも同じ）。デフォルトの NO では、すべての項目が対象です。 |
+| `END_OF_FETCH` | 100 または 1403：行がないときの `SQLCODE`（14-14）。記述の `not-found` が優先されます。 |
+| `DYNAMIC`、`TYPE_CODE` | ANSI：ANSI 動的 SQL の記述子のため（10-9）。 |
+| `UNSAFE_NULL` | YES：標識変数がないとき、NULL はホスト変数をそのままにし、その内容は以後不明になります（5-4、14-30）。MODE=ORACLE のときだけです。 |
+| `VARCHAR` | YES：レベル 49 の 2 項目からなる集団項目は VARCHAR です。既定の NO では 2 つのホスト変数です（4-21、14-31）。 |
+| `ASSUME_SQLCODE` | YES：MODE=ANSI または ANSI14 では、`SQLCODE` は Declare Section の外でも状態変数で、宣言が必要です（Table 8-6、8-29）。DECLARE_SECTION=NO とは併用できません（8-28）。 |
+| `DBMS` | V7 または V8：標識変数なしでテキストが切り詰められてもエラーになりません（7-4）。標識変数の表がないホスト表は拒否されます。8.0.5 版のガイドがそのとき ORA-01406 で止まると述べているからです（10-6）。 |
+| `PICX` | 既定の CHARF は `PIC X` のホスト変数を末尾の空白ごと送り（空白だけのものも同じ）、データベースへはデータ項目と同じ大きさの CHAR として送ります。Oracle は CHAR とは空白を補って比較し、VARCHAR2 とは補わずに比較します（T0352）。ホスト表の要素も同じで、それぞれその大きさの CHAR として送られ、PL/SQL ブロックは要素がそのバイト数の CHAR の表として受け取ります（6-11、Table 6-1、19c、6.6 GUID-F737A34F）。CONNECT のユーザー名とパスワードは末尾の空白なしです。PL/SQL ブロックはスカラーもデータ項目のバイト数の CHAR として受け取り（19c、4.1.2.2 GUID-C6E97CC3）、ブロックがそれより長い値を与えるときは `USQ051` です（[マニュアルが定めていない動作](../../unspecified-behaviour.md#exec-sql-の点)）。ブロックがそのスカラーに値を与えうるとき、Java はブロックの実行前に拒否します（まだ）。VARCHAR2 は末尾の空白を取り除いて VARCHAR2 として送るので、空白だけのものは空のテキストになり、Oracle は NULL とします。VARCHAR2 では、`EXEC SQL VAR ... IS CHAR` は VARCHAR2（1）になり、末尾の空白を取り除きます。ANSI 動的 SQL での PIC X の型コードは 1 です（4-23、4-37、14-25）。ANSI 記述子の TYPE と SQLDA の BNDDVTYP は、PICX にかかわらずその値の送り方を決めます。VARCHAR2（1）は空白を取り除き、LONG（8）と CHARF（96）は残し、CHARF は CHAR として送られます（10-3、Table 11-2 on 11-12、`descriptor_texts_1_8_96_and_their_blanks_4_23`、tests/oracle `ansicharf`）。Java は CHAR を setFixedCHAR でバインドし、バイトをそのまま送るところ（setCHAR、または JA16SJIS のデータベースでの RAW）では文の中で `CHAR(n BYTE)` にキャストして同じく空白を補って比較させ、そこで CHAR の 2000 バイトを超えるものと、JA16SJIS の第 1 バイトだけで終わるもの（Oracle Free 23.26.4 はそのキャストでそれを捨てます）は拒否します（tests/oracle `samecharset-charf`、tests/oracle-sjis `charf-82a0`、`invalid-82`、`invalid-4182`）。どちらでも、回答は末尾の空白を除いた値で照合されます。 |
+| `SELECT_ERROR` | NO：`SELECT ... INTO` が受け取れるより多くの行を見つけてもエラーになりません。ORDER BY があれば先頭の行を取り、なければどの行かは分からないので、回答には実際に得る行を書きます（14-27）。 |
+| `COMMON_PARSER` | YES：コロンのないホスト変数は拒否されます（Programmer's Guide 11.2、14-33）。そこにあるほかの制限は、データベースにつながるプリコンパイラのもので、ここにはありません。 |
+| `DEFINE` | `EXEC ORACLE IFDEF` の記号（2-18、14-14）で、`--define` と同じです。 |
+| `NESTED` | NO：`EXEC SQL INCLUDE` による SQLCA、ORACA、SQLDA は GLOBAL になりません（2-17、14-23）。上を参照。 |
+| `ORACA` | YES：ORACA が埋められます（8-17）。上を参照。`EXEC ORACLE OPTION` にも書けます。 |
+| `THREADS` | YES：`ENABLE THREADS` を使え、各実行文は実行時コンテキストの `CONTEXT USE` の後になければなりません（12-5、14-29）。MODE のマイクロ・オプションではなく、デフォルトは NO です。 |
+| `MEMFORPREFETCH` | `PREFETCH` と同じく結果は変わりません：OPEN が行を先に取り出すためのメモリーで、単一行の FETCH を速くするもので、既定値はありません（Programmer's Guide 12.2、14-35、14-36）。`EXEC ORACLE OPTION` にも書けます。12.1 からのオプションなので、それより前のリリース（`--sql oracle:11.2`）では拒否します。値は 0 から 4294967294 です（12.1 から 26 のオプションの表）。最後のものだけが有効です（26、14.3.1）。 |
+| `PREFETCH` | 結果は変わりません：OPEN が行を先に取り出し、サーバーとの往復を減らすだけです（10.2、5-13；26、14.8.50）。`EXEC ORACLE OPTION` にも書けます。8.1.5 から 26 までのどのガイドも、そのために後の行のエラーが OPEN で報告されるとは述べていません。8.1.3 で入ったため（Programmer's Guide 9.2、xli；8.1.5、A-2）、8.0.5 と 1.8 では拒否します。値は 0 から 9999 です（8.1.5、5-20；10.2、5-13）。11.1 以降はスクロール可能カーソルの下の 2 つ目の節が 0 から 65535 とし（11.1、5-16；26、5.6.3）、1 つ目の節の 9999（11.1、5-13；26、5.5.9）と食い違います。オプションのページはどのガイドでも範囲を示さないため、10000 から 65535 は拒否します（テスト `prefetch_ranges_by_release`）。リリースがまだわからない `PREPROCESS(cobsql)` でも、どのリリースも拒否するため拒否します。最後のものだけが有効です（26、14.3.1）。 |
+| `FORMAT`、`IRECLEN`、`ORECLEN` | Pro\*COBOL がソースの行を読む方法で、Cobaltite がそれを読む形式と一致しなければなりません。[COMP5 と FORMAT](#comp5-と-format) を参照してください。`EXEC ORACLE OPTION` には書けません。FORMAT=TERMINAL と COMP5 は拒否します。 |
+
+UNSAFE_NULL=NO（デフォルト）のとき、標識変数のない NULL は文を SQLCODE -1405、SQLSTATE 22002 で終わらせます（14-30、7-4、7-7）。そのとき SQLERRMC には、`pro-cobol` のリリースの Oracle Database Error Messages にある ORA-01405 のテキストが入ります：8.0.5 から 19 では `ORA-01405: fetched column value is NULL`（8.0.5、15-112；19、72-58；10.1 から 11.2 のマニュアルにはこの項目がなく、その前後のマニュアルは一致しています）、26 では `ORA-01405: The fetched column returned a NULL value.`（その error help のページ）。1.8、20、21、23 では、SQLERRM を使うプログラムは拒否します：1.8、20、23 のこのマニュアルはここになく、21 のもの（72-59）は 21c の error help のページと食い違うためです。SQLERRD を使うプログラムも拒否します。失敗した文の後の SQLERRD(3) は未定義で、ホスト表についてはマニュアルが NULL の行を数えるかどうかを述べていないためです（8-9）。
+
+リスト、メッセージ、生成されるコード、実行速度だけに関わるオプションは何もしません。第 14 章のほかのオプションは下の表のとおり 1 つずつ決め、拒否にはそれぞれ理由とページを付けます。マニュアルが同時に認めない値の組み合わせも拒否します。
+
+- 8.0.5 から 26 までのガイドのどのオプション表にもない名前は拒否します（26、14.7、Table 14-2）。
+- 名前の省略形は、それが表すオプションとして扱います。あいまいな省略形は、表しうる名前を示して拒否します：「You can abbreviate the names of options unless the abbreviation is ambiguous」（26、14.3；10.2、14-3）。
+  - コマンド行、構成、`PREPROCESS(cobsql)`、`EXEC ORACLE OPTION` のどこでも同じです。
+  - 省略形は 8.0.5 から 26 までのすべてのガイドのオプション名の中で解決するため、古いリリースでだけ一意になる省略形（11.1 より前の PIC は PICX）もあいまいとして拒否します。
+  - テスト `option_abbreviations_by_14_3`、`cobsql_prefetch_range_and_abbreviations`、`inline_options_by_table_14_2`。
+- YES か NO をとるオプションは、YES として TRUE と 1、NO として FALSE と 0 も受け付けます：「Some options take Boolean values, which you can represent with the strings YES or NO, TRUE or FALSE, or with the integer literals 1 or 0, respectively」（26、14.3；10.2、14-2）。
+  - Precompilers 1.8（第 6 章「Precompiler Options」）と 8.0.5 から 26 までのどのガイドもそう書いているため、すべてのリリースで同じです。
+  - コマンド行、構成、`PREPROCESS(cobsql)`、`EXEC ORACLE OPTION` のどこでも同じです。メッセージには YES か NO を示します。
+  - 対象は `{YES | NO}` のオプションです（Table 14-2）。名前もとる OUTLINE と PLAN_BASELINE、数値のオプションは、与えられた値のままです。テスト `boolean_values_by_14_3`。
+- 同じオプションを何度も指定したときは最後のものだけが有効で、その値だけを検査します（26、14.3.1）。PREFETCH と MEMFORPREFETCH も同じです（テスト `prefetch_checked_at_the_last_one_by_14_3_1`）。DEFINE と INCLUDE は例外で、出現ごとに記号またはフォルダーを一つ加えます（[INCLUDE](#procobol-include-option)）。
+- `pro-cobol` より後のリリースのオプションは、そのリリースでは拒否します。
+- ソースの `EXEC ORACLE OPTION` には、ページに「Cannot be entered inline」とないオプションを、何もしない場合に書けます（26、14.8）。ORACA はその位置で従います。SELECT_ERROR、DEFINE、空でない INCLUDE はそこでは拒否します。インラインのオプションはソースでその後にある文に効くためです（26、14.6；10.2、14-7）。
+- メッセージは USERID をパスワードなしで示します。
+
+| オプション | 受け付ける値 | 拒否とその理由 | 26、14.8 |
+|---|---|---|---|
+| `ERRORS`、`HOLD_CURSOR`、`LTYPE`、`MAXLITERAL`、`MAXOPENCURSORS`、`RELEASE_CURSOR`、`SQLCHECK`、`XREF` | それぞれのページの値：YES か NO、LTYPE は LONG、SHORT、NONE、MAXLITERAL と MAXOPENCURSORS は整数で、範囲はページにないので検査しない、SQLCHECK は SEMANTICS、FULL、SYNTAX、LIMITED で、1.8 と 8.0.5 は NONE も | ほかの値（19c、14.7、テスト `values_of_the_options_which_do_nothing`）。プログラム中で最初の EXEC SQL 文の後、または 2 回目の MAXLITERAL は厳格モードが報告する（[SQLCHECK](sql.md#procobol-の-sqlcheck)） | .16、.20、.29、.31、.32、.51、.54、.60 |
+| `ASACC`、`LNAME`、`ONAME`、`PAGELEN`、`USERID` | 認められるどの値も | インライン | .1、.27、.36、.41、.58 |
+| `LRECLEN` | 132 まで。80 未満は 80 として扱う | 132 超。「an error occurs」のため。インライン | .28 |
+| `FIPS`、`LITDELIM` | YES、NO；APOST、QUOTE：フラガーは警告だけ、区切り文字は生成されるコードのもの | | .18、.26 |
+| `FILE_ID`、`STMT_CACHE` | 0 から 65535 | 11.1 より前（11.1、14-18、14-34） | .17、.55 |
+| `IMPLICIT_SVPT` | YES、NO：バッファー付き挿入にだけ効く | 11.1 より前 | .22 |
+| `OUTLINE`、`OUTLNPREFIX` | NO、NONE。ほかの値は SQLCHECK=SEMANTICS か FULL のとき。SQL のファイルを書くだけのため | それがないときのほかの値。Pro\*COBOL がエラーにするため。11.1 より前。インラインでの NO と NONE 以外。インラインの SQLCHECK が効く位置を追わないため | .39、.40 |
+| `RUNOUTLINE` | NO | YES。プリコンパイラーがデータベースで CREATE OUTLINE を実行するため | .52 |
+| `PLAN_BASELINE`、`PLAN_PREFIX`、`PLAN_FIXED`、`PLAN_ENABLED`、`PLAN_RUN` | どの値も。SQLCHECK=FULL がなければ「are ignored」 | PLAN_BASELINE と SQLCHECK=FULL のある PLAN_RUN=YES。データベースで計画を実行するため。12.1 より前（12.1、14-31）。インラインの PLAN_RUN=YES。インラインの SQLCHECK が効く位置を追わないため | .44 から .48 |
+| `AUTO_CONNECT` | NO | YES。最初の文で OPS$ とユーザー名でログオンするため。インライン | .3 |
+| `CHARSET_PICX` | DB_CHARSET | NCHAR_CHARSET。各国語文字セットで変換するため。10.2 より前。インライン | .4 |
+| `CHARSET_PICN` | NCHAR_CHARSET | DB_CHARSET。データベース文字セットで変換するため。10.2 より前。インライン | .5 |
+| `DATE_FORMAT` | LOCAL | ISO、USA、EUR、JIS と書式モデル（Table 14-3）。インライン | .9 |
+| `DB2_ARRAY` | NO | YES。DB2 の配列構文のため。11.1 より前 | .10 |
+| `HOST` | COBOL | COB74。何が変わるかを述べるページがないため。プラットフォームの値。インライン | .21 |
+| `MAX_ROW_INSERT` | 0 | 1 から 1000。バッファー付き挿入で、行のエラーが報告される位置が変わるため。11.1 より前 | .30 |
+| `NLS_LOCAL` | NO | YES。SQLLIB が自分で空白を埋め、取り除くため。インライン | .35 |
+| `PICN_ENDIAN` | BIG | OS。マシンのバイト順の UCS2 で、ここでは PIC N は AL16UTF16 のため。11.1 より前 | .42 |
+| `INAME` | | 常に。ソースは Cobaltite に渡したもの | .23 |
+| `INCLUDE` | 任意のフォルダー、出現ごとに一つ、空の値は何も加えない：`EXEC SQL INCLUDE` のフォルダー（[後述](#procobol-include-option)） | 括弧で囲んだリスト（Pro\*C/C++ の書き方）；空でないインライン | .24 |
+| `CONFIG` | | 常に。そのファイルは読みません。中のオプションは `precompiler-options` として指定してください | .8 |
+
+テスト：`listing_and_output_options_do_nothing`、`options_which_only_check_or_speed`、`default_values_accepted_others_refused`、`outline_and_plan_options`、`options_by_release`、`unknown_option_reason_names_its_page`（crates/cobaltite-rules/src/oracle.rs）と `inline_options_by_table_14_2`（sql/cases.rs。Java も実行します）。
+
+MODE=ANSI14 では、マニュアルは 3-11 と 3-12 で COMMIT と ROLLBACK がすべてのカーソルを閉じるとし、Table 14-1 では CLOSE_ON_COMMIT を NO としています。そのため、そのようなカーソルは閉じている可能性があり、それに対する FETCH には記述での回答が必要です。
+
+<a id="procobol-include-option"></a>
+
+## INCLUDE：EXEC SQL INCLUDE のフォルダー
+
+INCLUDE= は `EXEC SQL INCLUDE` がメンバーを探すフォルダーを与えます。カレント フォルダーの後、標準ファイルの前です。`COPY` はそこを探しません。COPY はコンパイラのものだからです（Programmer's Guide 19c、14.7.24、GUID-FEDE115B；2.3.3.2、GUID-29FE45D4；26、14.8.24）。
+
+- 順序：カレント フォルダー（プロジェクトではそのフォルダー、それ以外では Cobaltite を実行しているフォルダー）、INCLUDE= のフォルダーを指定順に、登録集のフォルダー（`-I`、プロジェクトのもの）、最後に内蔵の SQLCA、ORACA、SQLDA。"Pro\*COBOL searches first in the current directory, then in the directory named by path1, then in the directory named by path2, and finally in the directory for standard INCLUDE files"（GUID-FEDE115B）。
+- この検索での登録集のフォルダーは Cobaltite の規則で、Pro\*COBOL のものではありません。そのページが挙げるのはカレント ディレクトリ、INCLUDE、標準ファイルだけです。INCLUDE= を受け付ける前から探しており、今も探します（テスト `pro_cobol_include_option_guid_fede115b_29fe45d4`）。
+- コマンドライン（`--precompiler-option`）、`cobaltite.toml` とその `[[override]]` の `precompiler-options`、`PREPROCESS(cobsql)` の END-C と ENDP の間で受け付けます。省略形（`INC=`）も同じです。出現ごとにフォルダーを一つ加えます。最後のものだけが有効なほかのオプションとは違います。
+- 空の値（`include=`）はフォルダーを加えません。相対フォルダーはカレント フォルダーを基準にします。"the syntax for specifying a directory path is system-specific" だからです（GUID-FEDE115B）。
+- 拒否するもの（それぞれ理由付き）：
+  - INCLUDE= が複数のレベル（構成とコマンドライン）にあるとき、読み方によって別のファイルが見つかる、またはどれかで見つからないメンバー。読み方は、フォルダーを足す（低いレベルが先）、足す（高いレベルが先）、最も高いレベルのフォルダーで置き換える、の三つです。ガイドが順序を定めるのはコマンドラインのフォルダーだけで、14.3.1 はコマンドラインが構成に優先するとしますが、INCLUDE= が構成に加わるのか置き換えるのかは述べていません。三つとも同じファイルなら受け付けます。
+  - `INCLUDE=(path1,path2)`。Pro\*C/C++ のリストです（その Programmer's Guide 9.2、INCLUDE）。Pro\*COBOL は `INCLUDE=path` しか示していません。
+  - 空でない `EXEC ORACLE OPTION (INCLUDE=...)`。Table 14-2 はインラインを認め、その後の `EXEC SQL INCLUDE` に効きますが、メンバーはオプションを読む前に取り込まれます。
+- レベルについて調べたもの：[evidence.md](../../evidence/sql.md#procobol-include-levels)。
+- テスト：`include_option_guid_fede115b_29fe45d4`（crates/cobaltite-rules/src/oracle.rs）、`pro_cobol_include_option_guid_fede115b_29fe45d4`（apps/cobaltite-cli/tests/input.rs）、`inline_options_by_table_14_2`（sql/cases.rs）。
+
+## COMP5 と FORMAT
+
+COMP5 はどちらの値でも、コマンドラインやプロジェクトのオプションでも `EXEC ORACLE OPTION` でも拒否します。マニュアルが名指ししない項目の USAGE を変え、NO の効果は書かれていないためです。調査記録は [evidence.md](../../evidence/sql.md#procobol-comp5-format) にあります。
+
+- 1.8 から 26 までのどの Programmer's Guide も、COMP5 をオプションの表に載せていません。「on byte-swapped platforms the option COMP5 governs the use of certain COMPUTATIONAL items」とだけ述べ、プラットフォームのマニュアルを参照させています（10.2、Table 14-2 の前の注、14-7、および A-2；26、GUID-AFBB4EE2 と GUID-1DC74BAF）。
+- これを説明しているのは Windows 版の Getting Started だけで、ファイル `pcbcfg.cfg` の `COMP-5= yes | no`（8.1.6 では `comp5`）としてです（8.1.6 A73024-01、2-3；9.0.1 A90168-01、2-3；9.2 A96113-01、2-3；10.2 A96113-04、2-2；日本語版 E05651-01、`build.htm#sthref64`）。
+- YES：「All COMP data items (if they are potential host variables) are converted to COMP-5」とあり、プリコンパイラが生成する項目も COMP-5 になります。これはバイト順序と、その項目に入る値の範囲を変え、REDEFINES、集団項目の転記、ファイルに現れます。どの項目が「potential host variables」なのかを述べるマニュアルはありません。
+- NO：「The precompiler ignores COMP-5 host variables」、「Precompiled files generally do not run on Intel platforms」とあります。これでは、そのようなプログラムがどう動くのかがわかりません。
+- 26 からは、COMP5 は「is not supported on SPARC Solaris 64 bit Computers」（GUID-AFBB4EE2）、「The COMP5 precompiler option is not available on SPARC Solaris 64 bit computers」（GUID-2A80FF01）です。
+- まだテストしていないこと：ここで SQLDA にこのオプションが要るかどうか。SQLDA のフィールドは名前で探し、それぞれの USAGE で読むので、`sqlda5.cob`（COMP-5）と `sqlda.cob`（COMP）は同じ値になるはずですが、これを固定するテストはまだありません。
+
+FORMAT は Pro\*COBOL がソースを読む形式で、Cobaltite がそれを読む形式（`--format` または `[source]` の `format`）と一致しなければなりません。Cobaltite はソースを一度だけ読むためです。Pro\*COBOL が別の形で読む行を含むプログラムは実行しません。
+
+- `run`、`compile`、`java`、`sql`、`ir` はそれを拒否し、そのような最初の行と、ほかに何行あるかを示します。
+- `check`、`lint` などのほかのコマンドは何も実行せず、指定された形式でソースを読みます。
+- ソースの行と `EXEC SQL INCLUDE` のメンバーの行を検査します。メンバーの中のメンバーも同じです。「each EXEC SQL INCLUDE statement is replaced by a copy of the file named in the statement」（26、2.3.3、GUID-807D6563；10.2、2-15）であり、FORMAT と IRECLEN はプログラム中で指定できないので、入力全体に効きます。拒否するときはメンバー名と行番号を示します（テスト `pro_cobol_line_rules_in_include_members`）。
+- COPY の登録集の行は、メンバーの中でも FORMAT と IRECLEN について検査しません。「Copy statements are not parsed by Pro\*COBOL」（26、2.2.8、GUID-0499C071；10.2、2-10）だからです。Pro\*COBOL がそこから読む必要のあるもの、つまり EXEC SQL のブロックやホスト変数は、代わりに拒否します（下記）。
+
+<a id="procobol-exec-sql-in-copy"></a>
+
+COPY の登録集にある `EXEC SQL`（または ORACLE、TOOLS、IAF）のブロックは拒否します。`EXEC SQL INCLUDE` のメンバーの中の COPY の登録集でも同じです。Pro\*COBOL はそれを読まないので、プリコンパイルも展開もされず、そのまま COBOL コンパイラに渡ってしまいます。`run`、`compile`、`java`、`sql` と `ir` は登録集とブロックが始まる行を示します（テスト `pro_cobol_exec_sql_in_a_copybook_of_copy`）。
+
+- 9.0 から 26：「Copy statements are not parsed by Pro\*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables or contain embedded SQL statements. Instead, use the INCLUDE precompiler statement」（26、2.2.8、GUID-0499C071；9.0 と 9.2、2-14；10.2 と 11.1、2-10；12.2 から 23、2-11）。
+- 8.1.5 と 8.1.6：「Copy statements are not supported by Pro\*COBOL. Instead, use the INCLUDE precompiler statement」（8.1.6、2-14）。
+- 8.0.5：「If a file contains embedded SQL, you must INCLUDE it because only INCLUDEd files are precompiled」（8.0.5、INCLUDE Statements、2-12）。
+- `EXEC SQL INCLUDE` のメンバーの中の `EXEC SQL` は実行します。EXEC SQL をコメントやリテラルの中にだけ書いた登録集も実行します。`--sql oracle` がなければ何も変わりません。登録集の中でコンパイルされない `$IF` の分岐にあるブロックは拒否しません。コンパイラがそこで捨てるからです。
+- Micro Focus の `PREPROCESS(cobsql)` のあるプログラムは Pro\*COBOL のプログラムとして実行します。[COBSQL](../../dialects/compatibility/README.md#cobsql-of-micro-focus) が挙げる拒否は除きます。
+- 記述項が COPY の登録集にあるホスト変数は、SQL 文が使うところで拒否します。同じ文がそこでの「definitions of Host variables」を禁じているからです。標識変数、登録集からの項を含む集団項目、メンバーの中の登録集でも同じで、DECLARE_SECTION=YES でも NO でも変わりません。プリコンパイラはどちらでもその記述項を読まないからです。メッセージは登録集と記述項の行を示します。どの SQL 文も使わない登録集の項目はコンパイラのものです（テスト `pro_cobol_host_variables_in_a_copybook_of_copy`）。
+- 同じ理由で、名前が見つかったプログラム（その名前を持つ最も内側のプログラム）の中では、COPY の登録集にある項目は Pro\*COBOL にとってホスト変数名をあいまいにしません。ただし選ばれた記述項は、Pro\*COBOL が生成するコードの中で COBOL コンパイラにとっても一意でなければなりません。生成コードはホスト変数を `CALL "SQLADR" USING item IN group ...` として渡し、解析した集団項目で修飾します（README のバグ 634854、693570、631374。[evidence.md](../../evidence/sql.md#procobol-areas-tabs-host-whenever)）。コンパイラはほかの記述項にない修飾の組を求めます（Object COBOL 4.1、2.6.5.1；Enterprise Developer 2.1、HRLHLHCLANU045F001）。テスト `host_name_in_source_group_with_copy_twins_passes`、`host_name_level01_with_copy_twins_is_refused`、`host_name_group_outside_declare_section_is_not_a_qualifier`、`pro_cobol_host_variables_in_a_copybook_of_copy`：
+  - プログラムか `EXEC SQL INCLUDE` のメンバーにある記述項が一つで、Pro\*COBOL が読む集団項目の下にあり、その名前で COPY のものを含むすべての記述項に対して一意になる（`G-PROG.H` と `G-COPY.H`）：実行します；
+  - 登録集に同名の項目がある 01 レベルの項目、Pro\*COBOL に集団項目が見えない項目（登録集にある、または DECLARE_SECTION=YES か MODE=ANSI で宣言節の外にある）、集団項目で一意にならない項目：修飾の規則を示して拒否します；
+  - Pro\*COBOL が読む記述項が二つ：あいまい、PCB-00224（Error Messages 9.2、A96525-01、p. 43-9）；
+  - 登録集にしかない：上のとおり拒否します。入れ子のプログラムでは、外側のプログラムの GLOBAL 項目はその代わりになりません。DECLARE_SECTION=YES で宣言節に登録集の記述項しかない場合も拒否します。
+  - 二つの推論で、どのページにも書かれていません：01 レベルの項目は修飾なしで生成される（例は集団項目しか示していない）、COPY の登録集にある集団項目は修飾の連なりに入らない（GUID-0499C071 から。宣言節の外の集団項目についてはバグ 634854 が同じことを示す）。
+
+| 値 | マニュアル | Cobaltite の扱い |
+|---|---|---|
+| `ANSI`（既定値） | 1 から 6 桁目は一連番号、7 桁目は標識領域、A 領域は 8 から 11 桁目、B 領域は 12 から 72 桁目（26、Coding Areas、GUID-776F3ADD；10.2、2-8）。8.0.5 には「You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)」ともあります（Programmer's Guide 8.0.5、3-2）。後のガイドは括弧内を削り、73 から 80 桁目には触れません | FIXED 形式だけを受け付けます。FIXED のプログラム本文も 72 桁目で終わります。73 から 80 桁目は 8.0.5 のとおり無視します。後のガイドが触れない点は古いガイドに従うためです。FIXED 形式もこれらの桁を除くため、`run` はそれを知らせません。ただし END-EXEC そのものが 72 桁目を越えて文に終わりがなくなるときは、構文解析が警告します。EXEC SQL または EXEC ORACLE のブロックの行でそこにあるテキストは lint 規則 `SQL008`（`lint.sql.identification-area`、info、[lint.md](../lint.md#lint-sql-identification-area)）が示します。FORMAT を指定しない場合も同じです（ユーザーが 2026-12-22 に決定）。FREE、VARIABLE、TANDEM 形式で読む行は拒否します。Micro Focus の `$SET SOURCEFORMAT` の後の行も同じです |
+| `TERMINAL` | 1.8 と 8.0.5：1 から 6 桁目は「are dropped」（8.0.5 では「are omitted」）、「making column 7 the leftmost column」（Pro\*COBOL Supplement 1.8、A42524-1、第 1 章 Coding Area；Programmer's Guide 8.0.5、3-2）。8.1.5 から 26：「COBOL statements can begin in column 1 (the left-most column), or column 1 can be the indicator area」（8.1.5、2-12；26、GUID-776F3ADD） | 拒否します。リリースによって説明が 2 通りあり、Cobaltite は TERMINAL 形式を読まないためです（[compatibility.md](../../dialects/compatibility/README.md) を参照） |
+| `VARIABLE` | 11.1 から（11.1、14-17；26、GUID-B054DAC4）。「Pro\*Cobol now supports B area length up to 253 when a Pro\*Cobol application is precompiled with the FORMAT=VARIABLE IRECLEN=300 options」（26、5.7 Flexible B Area Length、GUID-B871F7A4；11.1、5-16）。VARIABLE だけのときの行の長さは書かれていないので、行の長さは IRECLEN です | VARIABLE 形式です。形式を指定しない場合はこれにし、ほかの形式で読む行は拒否します。11.1 より前のリリースでは拒否します（`--sql oracle:10.2`）。1 行は IRECLEN 桁、既定値で 80 桁です |
+
+FORMAT がなければ ANSI が適用されます。マニュアルがそれを既定値としているためです（26、GUID-B054DAC4；10.2、14-16）。ユーザーが 2026-12-22 にそう決めました。
+
+<a id="procobol-ireclen"></a>
+
+IRECLEN は入力行の長さで、ガイドの記述どおりに受け付けます。ORECLEN は出力行の長さで、ここではほかに何も変えないので、下の検査にだけ使います。
+
+| | マニュアル | Cobaltite の扱い |
+|---|---|---|
+| 構文と既定値 | `IRECLEN=integer`、既定値 80、「Specifies the record length of the input file」（8.0.5、7-25；9.2、14-25；10.2、14-19；11.1、14-20；26、14.8.25、GUID-251BA944；Programmer's Guide to the Oracle Precompilers 1.8、A42525-1、第 6 章） | 指定しなければ 80 |
+| インライン | 「Cannot be entered inline」（同じページ。ORECLEN は 10.2、14-24 と 26、GUID-0CB1B401） | IRECLEN、ORECLEN、FORMAT は `EXEC ORACLE OPTION` では拒否します |
+| 値 | 「The maximum value allowed is system-dependent」：最大値を示すページはありません | 任意の正の整数 |
+| ORECLEN との関係 | 「The value you specify for IRECLEN should not exceed the value of ORECLEN」（同じページ）。ORECLEN の既定値は 80（26、GUID-0CB1B401） | IRECLEN が ORECLEN より大きければ拒否します（ユーザーが 2026-12-22 に決定）。FORMAT=VARIABLE の例は ORECLEN なしで IRECLEN=300 を指定しており（26、GUID-B871F7A4）、これと矛盾します。ここでは ORECLEN=300 以上が必要です |
+
+- IRECLEN 桁より後のテキストは拒否します。Pro\*COBOL がそれをどう扱うかを書いたページがないためです。FORMAT=ANSI で既定値 80 なら、行の 73 から 80 桁目は見出し領域で、その後にテキストは置けません。
+- タブの後のテキストが何桁目になるかを書いたページはないため、EXEC SQL のブロックの行にタブがあれば拒否します。Micro Focus がそれを空白にした後でも、空白一つだけになった場合も含めて同じです。ガイドは入力行の書式をコンパイラに委ねています（GUID-776F3ADD、GUID-B054DAC4）。これは[マニュアルが定めない動作](../../unspecified-behaviour.md#exec-sql-の点)の点 `USQ052` で、`--unspecified USQ052=unguaranteed` と方言 MF では行を SOURCETABSTOP（HRCDRHCDIRCE）で読み、警告付きで動きます。ブロック内のコメント行の 7 桁目より後のタブは受け付けます。そこのテキストはすべてコメントだからです（[後述](#procobol-block-area-ends)）。
+- 桁、IRECLEN、ORECLEN は、ソースを読むエンコーディング（`--encoding`）のバイトで数えます。ユーザーが 2026-12-22 に決めました。根拠は間接的で、入力行についてそう書いたページはありません（[evidence.md](../../evidence/sql.md#procobol-multibyte-columns)）：
+  - バグ 265143 と 606918（8.0.5 と 10.1 の README）は、生成する行をバイトで切ります：「72 *bytes* not columns」；
+  - Pro\*C はソースを NLS_LANG の文字セットのバイトとして読みます（COMP_CHARSET、Pro\*C/C++ 9.2）；
+  - コーディング領域は「can be overridden by your compiler's rules」（26、GUID-776F3ADD）。
+- そのため Shift_JIS や EUC の行は、バイト数が収まれば実行します。テキストはバイトで IRECLEN 桁までです。Cobaltite もこうしたソースをバイトで読むので（[ソースのエンコーディング](README.md#ソースのエンコーディング)）、EUC の半角カタカナは 2 桁になり、ブロック内でその後のテキストが 73 桁目から 80 桁目に移って無視されることがあります。同じ行は Shift_JIS では B 領域に残ります（テスト `pro_cobol_columns_of_euc_and_shift_jis`、[evidence.md](../../evidence/micro-focus.md#euc-halfwidth-kana-columns)）。
+- 72 桁目と 73 桁目にまたがる全角文字や Shift_JIS の § のように、ブロックの行で 6/7、7/8、72/73 桁の境目をまたぐ文字は、Pro\*COBOL がどの領域に入れるかをどのガイドも書いていないので拒否します（拒否しない場合は[コメント行と領域の境目](#procobol-block-area-ends)を参照）。バイト数のわからない文字（文字にならないバイトを表す U+FFFD や、Shift_JIS の U+FFE8 から U+FFEE のようにそのエンコーディングにない文字）は、後のテキストの桁がわからないため、どの行でも拒否します。
+- UTF-8 として読むソースは、11.1 からコメントも含めて ASCII だけです：「Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code」（11.1、B28428-03、4-30；26、GUID-E8EED541）。バージョンのない kind もこの規則です。11.1 より前（`oracle:10.2` 以前）では、UTF-8 の行もほかのエンコーディングと同じくバイトで数えます。ただし、データベースに送る SQL 文のテキストに ASCII 以外の文字があり NLS_LANG が UTF8 か AL32UTF8 のときは、これらのリリースでも拒否します。10.2 以前のマニュアルにはこのページがなく、Pro\*COBOL が何を送るか分からないため、Cobaltite は分からないものを拒否します（design.md、[データベースと同じ文字セット](sqlca.md#データベースと同じ文字セット)、テスト `static_text_not_converted_to_nls_lang_guid_e8eed541_guid_302cbdbc_guid_50be1bb8`）。Cobaltite も Pro\*COBOL のソースを UTF-8 のバイトで桁を数えて読むので、拒否するのは IRECLEN より後のテキストと、ブロックの領域の終わりをまたぐ文字だけです。
+- `format` のないプロジェクトでは、FORMAT=VARIABLE は各ファイル自身の `sql` とオプション（`--precompiler-option` を含む）で形式を決めます。ほかのプリコンパイラや FORMAT=VARIABLE のないオプションでは `[source]` の形式のままです。
+- VARIABLE の 253 桁は「with the FORMAT=VARIABLE IRECLEN=300 options」のときだけ成り立ちます。Cobaltite 自身の VARIABLE 形式は 250 桁目までで（[compatibility.md](../../dialects/compatibility/README.md) を参照）、この限界は Oracle のどのページにも基づきません。IRECLEN がそれより大きいとき、250 桁目より後のテキストはこの限界によって拒否します。
+- FORMAT のページは残りをプラットフォームに任せています：「The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler.」
+- テスト：`comp5_is_refused`、`format_values`、`ireclen_values`、`input_line_problems_by_format_and_ireclen`、`input_line_problems_by_counting`（crates/cobaltite-rules）、`oracle_options`（crates/cobaltite-interp/tests/sql）、`pro_cobol_format_and_ireclen`、`pro_cobol_line_rules_in_include_members`（apps/cobaltite-cli/tests/input.rs）、`pro_cobol_format_variable`（crates/cobaltite-project）。
+
+<a id="procobol-block-area-ends"></a>
+
+EXEC SQL のブロックで Pro\*COBOL が読む内容を変える領域の境目は、6/7、7/8、72/73 の三つだけです。コメント行は 7 桁目より後を検査せず、SQL のコメントの中で 72/73 をまたぐ文字はそのまま読みます（[evidence.md](../../evidence/sql.md#procobol-areas-tabs-host-whenever)）。
+
+- **11/12、A 領域の終わり。** 検査しません。EXEC SQL は B 領域「columns 12 through 72」に置きます（26、Coding Areas、GUID-776F3ADD；19c、2.2.4、2-10）が、A 領域についての唯一のメッセージはキーワードの始まる位置だけを扱います：「PCB-00403 EXEC statement cannot begin in Area A」（Error Messages 9.2、A96525-01、p. 43-19；11.2、E17766-03、p. 108-15）。マルチバイト文字が EXEC の E になることはないので、どちらの領域でも同じに読まれます。
+- **コメント行。** ブロック内で 7 桁目（バイトで数える）が `*` の行は、領域の境目も 7 桁目より後のタブも検査しません：「COBOL comment lines start with an asterisk (*) in the indicator area」（26、Comments、GUID-EA15DD4C；19c、2.2.6、2-10）。そのテキストはすべてコメントです。7 桁目より前のタブは標識領域を動かすので、従来どおり拒否します。7 桁目が `/` の行は SQL のテキストとして検査します。そのページはアスタリスクしか挙げていないからです。
+- **SQL のコメント。** SQL のコメントの中で 72/73 をまたぐ文字は読みます。その行がリテラルの外で `--` か `*>` で始めたコメント、または `/* ... */` の中で、ブロックの前の行で始まったものも含みます。Pro\*COBOL がどのバイトを残してもコメントに意味はないからです（「columns 73 through 80 are ignored」、8.0.5、3-2）。コメントを始めたり終えたりするのは 8 から 72 桁目だけです。リテラルが次の行に続くのは継続行で、その引用符からだけです（26、Continuation Lines、GUID-11119814；19c、2.2.7、2-10）。Cobaltite もそう読みます。END-EXEC の後は COBOL のテキストなので（「END-EXEC.    -- illegal Comment」、GUID-EA15DD4C）、そこではコメントと見なしません。
+- **拒否のまま：** どの行でも 6/7 または 7/8 をまたぐ文字。リテラルの中、語の中（`:A--B` のような語の中の `--` はコメントを始めません）、END-EXEC の後で 72/73 をまたぐ文字。
+- **COBOL 側。** Pro\*COBOL はコンパイラがソースを読む前にブロックの行をコメントにするので、コンパイラのための桁の検査（[ソースのエンコーディング](README.md#ソースのエンコーディング)）は、固定形式のブロックの行で領域の境目をまたぐ文字を上の規則に任せます。こうした行の規則は一つなので、二つの検査が食い違うことはありません。
+- テスト：`pro_cobol_comment_lines_of_a_block_have_no_area_check`、`pro_cobol_multibyte_across_72_in_an_sql_comment_is_read`、`pro_cobol_sql_comments_over_lines_of_a_block`（crates/cobaltite-rules）、`pro_cobol_comment_lines_of_a_block_are_read`（apps/cobaltite-cli/tests/input.rs、`run` を通して）。

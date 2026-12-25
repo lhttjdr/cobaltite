@@ -1,6 +1,7 @@
 id: GUID-1CDEB574-FD3E-4B22-AEA8-54C7F3F14041
 page: HRLHLHDRMF01U916 DISPLAY 文 (RM/COBOL)
-versions: 3.0-12.0
+versions: 2.3-12.0
+# 2.3: the page HRLHLHDRMF01U916 of ED23 (www.amc.rocketsoftware.co.jp/manuals/ED23/html, the chapter for RM/COBOL version 12) references GUID-1CDEB574-FD3E-4B22-AEA8-54C7F3F14041-low.png with the bytes of 3.0 (SHA-256 c2a18a1c…, 2026-12-22; reference/micro-focus/enterprise-developer-2.3-ja)
 place: source
 template: $SET DIALECT"RM"
 template: IDENTIFICATION DIVISION.
@@ -39,6 +40,7 @@ known: DISPLAY ID1 END-DISPLAY | FLAG"COBOL370" not flagged | the page has no ic
 known: DISPLAY ID1 END-DISPLAY | FLAG"ENTCOBOL" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
 known: DISPLAY ID1 END-DISPLAY | FLAG"ISO2002" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
 known: DISPLAY ID1 END-DISPLAY | FLAG"OS390" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+before: accepted | format 1 of DISPLAY of the Language Reference of 2.1 (HRLHLHPDF80D) has UPON, WITH NO ADVANCING and END-DISPLAY; low-volume-I-O-name is a name, which no level tells apart
 ---
 DISPLAY { identifier-1 | literal-1 } ... [ UPON { mnemonic-name | low-volume-I-O-name } ]
   [ [ WITH ] NO ADVANCING ]

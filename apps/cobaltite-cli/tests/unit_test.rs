@@ -67,7 +67,8 @@ fn timeless(report: &str) -> String {
 
 /// GUID-F0EE10E3: the text report; GUID-E6B7EBE0: set-up, test case and teardown, each test case
 /// as if the program had not run before (-isolate:true of GUID-E3D17BF8); CBVCEL00_1100_NAUT
-/// p. 26: "Overall Result Passed".
+/// p. 26: "Overall Result Passed". A test case passes with return code 0 and no routine of failure
+/// (GUID-338FFB06, GUID-530BEEE6).
 #[test]
 fn test_cases_which_pass() {
     let p = Place::new("pass");
@@ -240,11 +241,12 @@ fn test_suites_do_the_same_compiled_and_in_java() {
     for ((name, _, _), ran) in suites.iter().zip(ran_all) {
         assert_eq!(ran[1], ran[0], "{name}, compiled");
         if *name == "errored" {
-            // Java has only the programs which it is given: a CALL of another is refused when the
-            // suite is translated, as for `cobaltite java`, with the code of what is refused.
+            // A CALL of a program which is not given ends the run in Java as in the interpreter; the
+            // translation notes it, as a description of the input could tell of the program.
             let (code, out, err, report) = &ran[2];
-            assert_eq!((*code, out.as_str(), report), (42, "", &None), "{name}, in Java");
-            assert!(err.contains("errored.cbl:25:8: not supported in Java: CALL of NoSuchProgram, which is not among the given programs"), "{err}");
+            assert_eq!((code, out, report), (&ran[0].0, &ran[0].1, &ran[0].3), "{name}, in Java");
+            let note = "errored.cbl:25:8: note: CALL of NoSuchProgram, which is not among the given programs, does what cobaltite run does";
+            assert!(err.starts_with(ran[0].2.as_str()) && err.contains(note), "{err}");
         } else {
             assert_eq!(ran[2], ran[0], "{name}, in Java");
         }
@@ -265,4 +267,115 @@ fn test_suites_do_the_same_compiled_and_in_java() {
     // Options of compile which test takes only with --compiled.
     assert_eq!(p.test(&[options[0].as_str(), options[1].as_str(), "pass.cbl"]).0, 32);
     assert_eq!(p.test(&["--compiled", "-o", "x", "pass.cbl"]).0, 32);
+}
+
+/// The statements of DISPLAY and CALL in the file of coverage, by session, as `session line count`.
+fn counted(file: &str) -> Vec<String> {
+    let all: serde_json::Value = serde_json::from_str(file).unwrap();
+    assert_eq!(all["format"], "cobaltite-coverage");
+    let mut shown = Vec::new();
+    for p in all["programs"].as_array().unwrap() {
+        for s in p["statements"].as_array().unwrap() {
+            if ["displayStatement", "callStatement"].contains(&s["kind"].as_str().unwrap()) {
+                shown.push(format!("{} {} {}", p["session"].as_str().unwrap_or("-"), s["position"]["line"], s["count"]));
+            }
+        }
+    }
+    shown
+}
+
+/// `cobaltite test --coverage[=<file>]` and `COBALTITE_COVERAGE`, Cobaltite's own (docs/execution/coverage.md,
+/// "Unit tests"): each test case is counted alone, in the session of its name, as each runs as if
+/// in a process of its own (-process:separate and -isolate:true, GUID-E3D17BF8); the program and
+/// the set-up, test case and teardown entry points of GUID-E6B7EBE0 are counted, also when the test
+/// case errored. Compiled, the runtime writes the same file; in Java JaCoCo counts.
+#[test]
+fn test_cases_count_coverage() {
+    let p = Place::new("coverage");
+    let bad = "\nentry MFU-TC-PREFIX & \"Bad\".\ncall \"NoSuchProgram\"\ngoback.";
+    p.write("suite.cbl", &suite(&format!("{PASSING}{bad}")));
+    let (code, out, err) = p.test(&["--coverage=cov.json", "-report:noprintfile", "-verbose:false", "suite.cbl"]);
+    assert_eq!((code, out.as_str()), (1, "one\nteardown\n0\n3 run, 2 passed, 0 failed, 1 errored\n"), "{err}");
+    let interpreted = p.read("cov.json");
+    // Line 16 is the DISPLAY of MFUT_One, 19 that of its teardown, 22 that of MFUT_Two, 25 the CALL
+    // of MFUT_Bad.
+    let expected = [
+        "MFUT_One 16 1", "MFUT_One 19 1", "MFUT_One 22 0", "MFUT_One 25 0",
+        "MFUT_Two 16 0", "MFUT_Two 19 0", "MFUT_Two 22 1", "MFUT_Two 25 0",
+        "MFUT_Bad 16 0", "MFUT_Bad 19 0", "MFUT_Bad 22 0", "MFUT_Bad 25 1",
+    ];
+    assert_eq!(counted(&interpreted), expected);
+    // A test case alone, with the report of coverage: lines of the source which it executed.
+    let report = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["coverage", "report", "--format", "lcov", "--session", "MFUT_Two", "cov.json"]).current_dir(&p.0).output().unwrap();
+    let lcov = String::from_utf8(report.stdout).unwrap();
+    assert!(lcov.contains("DA:22,1") && lcov.contains("DA:16,0"), "{lcov}");
+    // Counts are added, as with `run --coverage`; COBALTITE_COVERAGE names the file and a session,
+    // before the name of the test case, and append=false makes the file again at the first.
+    let (code, _, _) = p.test(&["--coverage=cov.json", "-report:noprintfile", "suite.cbl"]);
+    assert_eq!(code, 1);
+    assert!(counted(&p.read("cov.json")).contains(&"MFUT_One 16 2".to_string()));
+    let with_env = |options: &str, arguments: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("test").args(arguments).env("COBALTITE_COVERAGE", options).current_dir(&p.0).output().unwrap();
+        (out.status.code().unwrap(), String::from_utf8(out.stderr).unwrap())
+    };
+    for _ in 0..2 {
+        assert_eq!(with_env("destfile=env.json,append=false,sessionid=ci", &["-report:noprintfile", "suite.cbl"]).0, 1);
+    }
+    assert_eq!(counted(&p.read("env.json")), expected.map(|e| format!("ci/{e}")));
+    // What test does not do with it.
+    let (code, _, err) = p.test(&["--java", "--coverage", "-report:noprintfile", "suite.cbl"]);
+    assert_eq!(code, 32, "{err}");
+    assert!(err.contains("test --java takes no --coverage"), "{err}");
+    let (code, err) = with_env("destfile=t.json,output=tcpserver", &["-report:noprintfile", "suite.cbl"]);
+    assert_eq!(code, 32, "{err}");
+    assert!(err.contains("output= of COBALTITE_COVERAGE is for run"), "{err}");
+    let (code, err) = with_env("destfile=j.json", &["--java", "-report:noprintfile", "suite.cbl"]);
+    assert_eq!(code, 32, "{err}");
+    assert!(err.contains("test --java does not count with COBALTITE_COVERAGE"), "{err}");
+    assert!(!p.has("j.json"));
+    let (code, _, err) = p.test(&["--coverage=a,b.json", "-report:noprintfile", "suite.cbl"]);
+    assert_eq!(code, 32, "{err}");
+    assert!(err.contains("the file of coverage of test has no comma"), "{err}");
+    assert!(!p.has("a,b.json"));
+    // Compiled, each test case is a process of its own, whose runtime adds its counts to the
+    // same file, with the same ids, positions, hash and sessions.
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let mut arguments = vec!["--compiled", "--coverage=compiled.json", "-report:noprintfile", "-verbose:false"];
+    arguments.extend(options.iter().map(String::as_str));
+    arguments.push("suite.cbl");
+    let (code, out, err) = p.test(&arguments);
+    assert_eq!((code, out.as_str()), (1, "one\nteardown\n0\n3 run, 2 passed, 0 failed, 1 errored\n"), "{err}");
+    let compiled: serde_json::Value = serde_json::from_str(&p.read("compiled.json")).unwrap();
+    assert_eq!(compiled, serde_json::from_str::<serde_json::Value>(&interpreted).unwrap());
+}
+
+/// [MF] A program which a test case calls first, and which describes an EXTERNAL record longer than the suite
+/// (HRLHLHPDF409: the same length), ends the test case with the message of the interpreter (`external_record` of
+/// cobaltite-runtime). In Java its object is made in the initializer of its class, and the runner of `--java`
+/// (`CobolUnit.run`) tells the failure inside the ExceptionInInitializerError as the generated main does (T0312,
+/// T0317): the same outcome, messages and report as interpreted.
+#[test]
+fn external_record_longer_in_a_called_program_in_java_hrlhlhpdf409() {
+    let procedure = "entry MFU-TC-PREFIX & \"One\".\nmove \"abcd\" to shared\ndisplay \"before\"\ncall \"Sub\"\ndisplay \"after\"\ngoback returning MFU-PASS-RETURN-CODE.";
+    let called = "program-id. Sub.\ndata division.\nworking-storage section.\n01 shared pic x(6) external.\nprocedure division.\ndisplay \"in sub \" shared\ngoback.\nend program Sub.\n";
+    let text = suite(procedure).replace("01 n pic 9 value 0.", "01 n pic 9 value 0.\n       01 shared pic x(4) external.");
+    let text = text + &called.lines().map(|l| format!("       {l}\n")).collect::<String>();
+    let mut ran = Vec::new();
+    for how in ["interpreted", "in Java"] {
+        let place = Place::new(&format!("external-{}", how.replace(' ', "_")));
+        place.write("suite.cbl", &text);
+        let mut arguments = vec!["-report:noprintfile"];
+        if how == "in Java" {
+            arguments.push("--java");
+        }
+        arguments.push("suite.cbl");
+        ran.push(place.test(&arguments));
+    }
+    let (code, out, _) = &ran[0];
+    assert_eq!(*code, 1, "{out}");
+    assert!(out.starts_with("before\n") && out.contains("the EXTERNAL record SHARED has 6 bytes in Sub, but 4 bytes in the program before") && !out.contains("after"), "{out}");
+    assert_eq!(ran[1], ran[0], "in Java");
 }

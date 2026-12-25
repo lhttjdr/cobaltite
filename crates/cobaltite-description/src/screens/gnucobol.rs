@@ -182,19 +182,21 @@ pub(super) trait GnuCobol: Shared {
     fn display_for_gnucobol(&mut self, all: &[Showing<Self::Parts>]) -> Done<()> {
         let mut screen = self.take_screen()?;
         let mut behind = screen.end_of(Verb::Display);
-        let mut has_bell = false;
+        // cobc 3.2 rings once for each entry of a screen with BELL: measured (tools/screens/gnucobol.out,
+        // cases u11a and u11b).
+        let mut bells = 0;
         for s in all {
             let start = self.corner_for_gnucobol(&s.at, Verb::Display, &screen, behind)?.unwrap_or(screen.end_of(Verb::Display));
             let places = self.places_for_gnucobol(&s.pieces, start, &screen)?;
             let mut end = None;
             for (p, &at) in s.pieces.iter().zip(&places) {
                 end = self.show_for_gnucobol(p, at, &mut screen)?.or(end);
-                has_bell |= p.has_bell;
+                bells += p.has_bell as usize;
             }
             behind = end.unwrap_or(start);
         }
         self.put_screen(screen)?;
-        if has_bell { self.bell() } else { Ok(()) }
+        (0..bells).try_for_each(|_| self.bell())
     }
 
     /// A DISPLAY on the console while the screen is used: it is in the first line.
@@ -385,7 +387,7 @@ pub(super) trait GnuCobol: Shared {
         let options = cobaltite_runtime::screen::FieldOptions { prompt: Some(b'_'), ..Default::default() };
         let input = Input { place: to.clone(), to: Vec::new(), options };
         let piece = Piece { spot: Spot::Offset(0), size: 0, what: What::Field(Box::new(input)), colours: Colours::default(), blank: None, erase: None, has_bell: false, control: None };
-        let form = ScreenForm { fields: Showing { at: Corner::First, pieces: vec![piece] }, status: None, cursor: None, comma_is_point: false, timeout: None };
+        let form = ScreenForm { fields: Showing { at: Corner::First, pieces: vec![piece], levels: Default::default() }, status: None, cursor: None, comma_is_point: false, timeout: None };
         self.accept_item_for_gnucobol(&form)
     }
 
@@ -438,6 +440,10 @@ pub(super) trait GnuCobol: Shared {
         }
         let seconds = self.timeout_seconds(form)?;
         let mut described = self.keys_for_accept()?.map(Vec::into_iter);
+        // BELL rings once for an entry which is shown, and twice for the field (of which the
+        // lowering allows only one then): measured (tools/screens/gnucobol.out, cases u12a to u12c).
+        let bells: usize = form.fields.pieces.iter().filter(|p| p.has_bell).map(|p| if matches!(p.what, What::Field(_)) { 2 } else { 1 }).sum();
+        (0..bells).try_for_each(|_| self.bell())?;
         let mut is_first = true;
         let status = loop {
             for f in &typing.fields {

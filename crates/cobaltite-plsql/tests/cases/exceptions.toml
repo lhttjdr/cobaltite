@@ -182,7 +182,7 @@ gives = [{ value = "outer ORA-06502: PL/SQL: value or conversion error: number p
 
 [[case]]
 name = "an exception of a declaration of the outermost block is not handled, as Example 12-16 tells"
-manual = "LR 23, ch. 12, Propagation of Exceptions Raised in Declarations, Example 12-16 (ORA-06512: at line 2); Oracle Database Free 23.26.4 runs the handler instead (measured), see docs/evidence.md"
+manual = "LR 23, ch. 12, Propagation of Exceptions Raised in Declarations, Example 12-16 (ORA-06512: at line 2); Oracle Database Free 23.26.4 runs the handler instead (measured), see docs/evidence/plsql.md"
 block = """
 DECLARE
    credit_limit CONSTANT NUMBER(3) := 5000; -- Maximum value is 999
@@ -455,7 +455,7 @@ message = ["ORA-20002: two", "ORA-06512: at line 12", "ORA-20001: one", "ORA-065
 
 [[case]]
 name = "RAISE_APPLICATION_ERROR with NULL replaces the stack, as the manual tells"
-manual = "LR 23, ch. 12, RAISE_APPLICATION_ERROR Procedure (\"If you specify TRUE ... Otherwise, PL/SQL replaces the error stack\"); Oracle Database Free 23.26.4 keeps it (measured), see docs/evidence.md"
+manual = "LR 23, ch. 12, RAISE_APPLICATION_ERROR Procedure (\"If you specify TRUE ... Otherwise, PL/SQL replaces the error stack\"); Oracle Database Free 23.26.4 keeps it (measured), see docs/evidence/plsql.md"
 block = """
 DECLARE
   N NUMBER := 0;

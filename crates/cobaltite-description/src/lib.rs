@@ -12,6 +12,7 @@ mod clock;
 pub mod dli;
 pub mod given;
 pub mod markup;
+pub mod mq;
 pub mod screens;
 pub mod sql;
 
@@ -83,6 +84,12 @@ pub struct Description {
     pub not_found: Option<i32>,
     /// The database which executes the SQL statements, in place of `sql` and `other-sql`.
     pub database: Option<Database>,
+    /// What executes the calls of the MQI of IBM MQ, `[mq]` (communication.md, "IBM MQ: the mode \"ibm-mq\"").
+    pub mq: Option<mq::Mq>,
+    /// Its text and the folder of its paths, from which `cics` is read again in the encoding of the program: see
+    /// [`Description::with_cics_in`].
+    source: Rc<str>,
+    folder: PathBuf,
 }
 
 #[derive(Clone, Debug)]
@@ -106,6 +113,11 @@ pub enum Value {
     Number(Decimal),
     /// As they are, for any kind of item.
     Bytes(Vec<u8>),
+    /// For Pro*COBOL, a text of CHAR data which a database gave: the bytes of the character set
+    /// of the connection, that of NLS_LANG (Pro*COBOL Programmer's Guide 12.2, 4-33;
+    /// GUID-372A5104), which go into a character host variable as they are. The description
+    /// itself never has it.
+    Chars(sql::database::Chars),
 }
 
 /// `NAME OF GROUP (1, 2)`
@@ -193,6 +205,9 @@ pub struct Answer {
 #[derive(Clone, Debug)]
 pub struct Column {
     pub name: String,
+    /// For Pro*COBOL, the name as the database gave it, in the bytes of the character set of the
+    /// connection (see [`Value::Chars`]); `None` for the answers of the description.
+    pub name_chars: Option<sql::database::Chars>,
     /// SQLTYPE and SQLLEN
     pub kind: i32,
     pub length: i32,
@@ -230,6 +245,11 @@ pub struct Ending {
     pub state: Option<String>,
     /// SQLERRMC
     pub message: Option<String>,
+    /// For Pro*COBOL, the message as the database gave it, in the bytes of the character set of
+    /// the connection, which SQLERRMC and CALL "SQLGLM" get as they are (Pro*COBOL Programmer's
+    /// Guide 12.2, 4-33); `message` is how it is shown. `None` for the answers of the description,
+    /// whose message is encoded when it is put.
+    pub message_chars: Option<sql::database::Chars>,
     /// SQLERRD(3)
     pub rows: Option<i32>,
     /// Pro*COBOL: the ROWID of the last row which it inserted, updated or selected, which CALL
@@ -498,7 +518,7 @@ pub struct Database {
 
 /// The values of the session functions of the interpreter of PL/SQL, `[database.session]` of
 /// `[database]`: USER, UID, and SYS_CONTEXT('USERENV', parameter) for each parameter of `userenv`
-/// (input.md, "The interpreter of PL/SQL").
+/// (docs/using/input/interpreters.md, "The interpreter of PL/SQL").
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SessionValues {
     /// USER, the name of the session user; SYS_CONTEXT('USERENV', 'SESSION_USER') is the same
@@ -547,7 +567,7 @@ pub enum Plsql {
 /// The major versions of Oracle which the interpreter of PL/SQL is for: 19, 21, 23 and 26, whose
 /// messages are in the 19c and 21c tabs of the error help pages and the measured 26ai (Oracle AI
 /// Database 26ai is release 23.26, of major version 23; 23 and 26 have the texts of 26ai), and
-/// whose PL/SQL is in the Language Reference of each (docs/evidence.md#plsql-versions). Releases
+/// whose PL/SQL is in the Language Reference of each (docs/evidence/plsql.md#plsql-versions). Releases
 /// 20c and before 19 are refused: their texts are not known.
 pub const INTERPRETED: &[u16] = &[19, 21, 23, 26];
 
@@ -646,6 +666,9 @@ impl Description {
             not_found: None,
             bfiles: Vec::new(),
             database: None,
+            mq: None,
+            source: Rc::from(text),
+            folder: folder.to_path_buf(),
         };
         for (key, item) in document.iter().filter(|(k, _)| *k != "format") {
             out.entry(key, item, text, folder).map_err(failed)?;
@@ -674,6 +697,56 @@ impl Description {
         Ok(out)
     }
 
+    /// Reads `cics` again with its texts in `encoding`, that in which the source of the program is read (`None`:
+    /// UTF-8), before a task starts. CICS gives the program its data as the program has it: the texts of the
+    /// description (records of files and queues, `input`, `commarea`, `retrieve`, `tctua`, `load`, `templates`)
+    /// are the bytes of their characters in that encoding, as the literals of the program, so that the lengths of
+    /// records and the places of keys are counted in them. A character which the encoding has no code for, or
+    /// more than one, is refused naming it. `web.body` stays UTF-8: it is what a client sends, not the program.
+    /// Only a description with such texts which are not ASCII is read again (UTF-8 included, whose lengths are
+    /// checked then); ASCII has the same bytes in every encoding of a source. The transactions which were added
+    /// to `cics.transactions` after it was read stay.
+    pub fn with_cics_in(&mut self, encoding: Option<&str>) -> Result<(), DescriptionError> {
+        let Some(old) = self.cics.as_ref().filter(|c| c.texts_not_yet) else { return Ok(()) };
+        let transactions = old.transactions.clone();
+        let text = self.source.clone();
+        let failed = |(message, span): Problem| DescriptionError { file: self.name.clone(), line: span.map(|s| line_at(&text, &s)), message };
+        let document = Document::parse(&*text).map_err(|e| failed((e.message().trim().to_string(), e.span())))?;
+        let Some(item) = document.get("cics") else { return Ok(()) };
+        let mut read = cics::cics(table("cics", item).map_err(failed)?, &text, &self.folder, cics::Enc::In(encoding)).map_err(failed)?;
+        read.transactions = transactions;
+        self.cics = Some(read);
+        Ok(())
+    }
+
+    /// Reads `ims` again with its texts in `encoding`, that in which the source of the program is read (`None`:
+    /// UTF-8), before the program starts, as [`Description::with_cics_in`] does for `cics`. The texts of the segments
+    /// of `records` and of `messages` are what DL/I gives the program in its I/O area, and what it compares with the
+    /// keys of the qualifications a program gives: the bytes of their characters in that encoding, as the literals of
+    /// the program have them in character data (GUID-12D27CD2, which is about the encoding of `PIC X` data, the I/O
+    /// area being such data; it says nothing of DL/I, and `reference/` has no manual of IMS), so that the lengths of
+    /// segments are counted in them. A
+    /// character which the encoding has no code for, or more than one, is refused naming it. Only a description with
+    /// such texts which are not ASCII is read again.
+    pub fn with_ims_in(&mut self, encoding: Option<&str>) -> Result<(), DescriptionError> {
+        if !self.has_ims_texts_not_yet() {
+            return Ok(());
+        }
+        let text = self.source.clone();
+        let failed = |(message, span): Problem| DescriptionError { file: self.name.clone(), line: span.map(|s| line_at(&text, &s)), message };
+        let document = Document::parse(&*text).map_err(|e| failed((e.message().trim().to_string(), e.span())))?;
+        let Some(item) = document.get("ims") else { return Ok(()) };
+        let read = dli::ims(table("ims", item).map_err(failed)?, item, &text, cics::Enc::In(encoding)).map_err(failed)?;
+        self.ims = Some(Rc::new(read));
+        Ok(())
+    }
+
+    /// Whether `ims` has texts which are not ASCII, whose bytes depend on the encoding of the source: see
+    /// [`Description::with_ims_in`].
+    pub fn has_ims_texts_not_yet(&self) -> bool {
+        self.ims.as_ref().is_some_and(|i| i.texts_not_yet)
+    }
+
     /// Whether the standard input is for the program. With a description which has the lines
     /// itself nobody is there to answer.
     pub fn has_operator(&self) -> bool {
@@ -681,15 +754,17 @@ impl Description {
     }
 
     /// What ACCEPT gets, when `accepted` lines were taken before; `None` if it reads the
-    /// standard input.
-    pub fn accepted_line(&self, accepted: &mut usize) -> Result<Option<Vec<u8>>, String> {
+    /// standard input. The line is in `encoding`, that in which the source of the program is read,
+    /// see [`given::text_bytes`].
+    pub fn accepted_line_in(&self, accepted: &mut usize, encoding: Option<&str>) -> Result<Option<Vec<u8>>, String> {
         match &self.accept {
             Some(Accept::Standard) => Ok(None),
             None => Err("there is no `accept` in the description of the input".into()),
             Some(Accept::Lines(all)) => match all.get(*accepted) {
                 Some(line) => {
+                    let bytes = given::text_bytes(&format!("the value {} for ACCEPT", *accepted + 1), line, encoding)?;
                     *accepted += 1;
-                    Ok(Some(line.clone().into_bytes()))
+                    Ok(Some(bytes))
                 }
                 None => Err(format!("the description of the input has {} values for ACCEPT, but this is another one", all.len())),
             },
@@ -704,6 +779,25 @@ impl Description {
         }
     }
 
+    /// The value of the environment variable `shown` (its name as characters), as the program gets it: `None` if
+    /// it is not set. It is in `encoding`, that in which the source of the program is read, see
+    /// [`given::text_bytes`]. A variable which the description does not have is refused.
+    pub fn variable_in(&self, shown: &str, encoding: Option<&str>) -> Result<Option<Vec<u8>>, String> {
+        use cobaltite_runtime::outside::{is_same_variable, not_described};
+        match self.environment.iter().find(|(n, _)| is_same_variable(n, shown)) {
+            Some((name, Some(value))) => given::text_bytes(&format!("environment.{name}"), value, encoding).map(Some),
+            Some((_, None)) => Ok(None),
+            None => Err(not_described(shown)),
+        }
+    }
+
+    /// The `arguments`, as the program gets them, `None` without: each in `encoding`, that in which the source of
+    /// the program is read, see [`given::text_bytes`].
+    pub fn arguments_in(&self, encoding: Option<&str>) -> Result<Option<Vec<Vec<u8>>>, String> {
+        let Some(all) = &self.arguments else { return Ok(None) };
+        all.iter().enumerate().map(|(i, a)| given::text_bytes(&format!("the argument {}", i + 1), a, encoding)).collect::<Result<_, _>>().map(Some)
+    }
+
     /// Where a file is. `None` if the environment tells that.
     pub fn file(&self, assigned: &str) -> Result<Option<PathBuf>, String> {
         let files = &self.files;
@@ -716,8 +810,9 @@ impl Description {
 
     /// The message control system for a program with a CD, with the messages which
     /// it gets. `None` if the description has none. `now`: the time of the
-    /// computer.
-    pub fn communication(&self, now: &dyn Fn() -> Now) -> Result<Option<Local>, String> {
+    /// computer. The texts of the messages are in `encoding`, that in which the source of the
+    /// programs is read, see [`given::text_bytes`].
+    pub fn communication(&self, now: &dyn Fn() -> Now, encoding: Option<&str>) -> Result<Option<Local>, String> {
         let Some(c) = &self.communication else { return Ok(None) };
         let now = match self.now {
             Some(Clock::Stopped(now)) => now,
@@ -727,8 +822,11 @@ impl Description {
         let configuration = Configuration::read(&c.configuration).map_err(|e| e.to_string())?;
         let mut local = Local::new(&configuration, moment(&now), c.started.clone())?;
         for m in &c.messages {
+            // They were read as texts, so they are UTF-8.
+            let text = |s: &Vec<u8>| String::from_utf8(s.clone()).expect("a text of the description");
+            let segments = m.segments.iter().map(|s| given::text_bytes("a message of `communication`", &text(s), encoding)).collect::<Result<Vec<_>, _>>()?;
             for _ in 0..m.times {
-                let put = local.put(m.to.clone(), &m.source, m.segments.clone(), m.ends_group);
+                let put = local.put(m.to.clone(), &m.source, segments.clone(), m.ends_group);
                 put.map_err(|e| format!("{}: the message {:?} cannot be put in: {e}", self.name, String::from_utf8_lossy(&m.segments[0])))?;
             }
         }
@@ -780,8 +878,8 @@ impl Description {
                 self.tick = n.ok_or_else(|| ("tick must be a number of seconds from 1 to 86400".to_string(), item.span()))?;
             }
             "communication" => self.communication = Some(messages(table(key, item)?, item.span(), folder)?),
-            "cics" => self.cics = Some(cics::cics(table(key, item)?, source, folder)?),
-            "ims" => self.ims = Some(Rc::new(dli::ims(table(key, item)?, item, source)?)),
+            "cics" => self.cics = Some(cics::cics(table(key, item)?, source, folder, cics::Enc::NotYet)?),
+            "ims" => self.ims = Some(Rc::new(dli::ims(table(key, item)?, item, source, cics::Enc::NotYet)?)),
             "switches" => {
                 let switches = switches(&text(key, item)?).map_err(|e| (format!("switches: {e}"), item.span()))?;
                 self.switches = Some(switches);
@@ -795,8 +893,9 @@ impl Description {
             "other-files" => self.has_other_files = choice(key, item, &[("environment", true)], "")?,
             "parm" => {
                 let parm = text(key, item)?;
-                // Its length has to fit into a halfword.
-                if parm.len() > i16::MAX as usize {
+                // Its length has to fit into a halfword, in the bytes of the encoding of the source, which is not known
+                // here (see `given::given`): a character has one byte at least in every encoding of a source.
+                if parm.chars().count() > i16::MAX as usize {
                     return Err(("parm is too long".into(), item.span()));
                 }
                 self.parm = Some(parm);
@@ -916,6 +1015,7 @@ impl Description {
                 }
                 self.database = Some(Database { server: Server::Oracle, version, connect, plsql, session: session.map(|(s, _)| s) });
             }
+            "mq" => self.mq = Some(mq::Mq::read(table(key, item)?)?),
             "not-found" => {
                 let code = integer(key, item)?;
                 self.not_found = Some(code);
@@ -1040,7 +1140,7 @@ fn bfile((table, span): Entry) -> Read<Bfile> {
                 content = Some(match value_of(key, item)? {
                     Value::Text(t) => t.into_bytes(),
                     Value::Bytes(b) => b,
-                    Value::Number(_) => return Err(("content must be a text, or bytes as { hex = \"00FF\" }".into(), item.span())),
+                    Value::Number(_) | Value::Chars(_) => return Err(("content must be a text, or bytes as { hex = \"00FF\" }".into(), item.span())),
                 })
             }
             _ => return Err(unknown(key, "a BFILE", item)),
@@ -1155,8 +1255,9 @@ fn answer((table, span): Entry, source: &str) -> Read<Answer> {
 /// `{ NAME = "A", N = 1, I = { null = true } }`
 fn with_of(item: &Item) -> Read<Vec<(String, Cell)>> {
     let one = |(name, value): (&str, &Item)| {
-        let cell = value.as_value().and_then(cell_of).filter(|c| !matches!(c, Cell::Value(Value::Bytes(_))));
-        let cell = cell.ok_or_else(|| (format!("{name} must be a text, a number, true, false, a date, a time, a timestamp or {{ null = true }}"), value.span()))?;
+        // `{ hex = "..." }` is for RAW, whose bytes the answers compare (`sql::raw_text`).
+        let cell = value.as_value().and_then(cell_of);
+        let cell = cell.ok_or_else(|| (format!("{name} must be a text, a number, true, false, a date, a time, a timestamp, bytes as {{ hex = \"00FF\" }} or {{ null = true }}"), value.span()))?;
         Ok((name.trim_start_matches(':').replace(' ', "").to_uppercase(), cell))
     };
     table("with", item)?.iter().map(one).collect()
@@ -1208,7 +1309,7 @@ fn column((table, span): Entry) -> Read<Column> {
             (false, Some(_)) => return Err((format!("ccsid is only for columns of character and graphic strings, not of the type {kind}"), span)),
             _ => {}
         }
-        return Ok(Column { name, kind, length, ccsid, oracle: None });
+        return Ok(Column { name, name_chars: None, kind, length, ccsid, oracle: None });
     }
     let Some(name) = name else {
         return Err(("a column must have name, oracle-type and oracle-length".into(), span));
@@ -1219,7 +1320,7 @@ fn column((table, span): Entry) -> Read<Column> {
     if kind.is_some() || length.is_some() || ccsid.is_some() {
         return Err(("a column has type, length and ccsid of Db2, or oracle-type and oracle-length of Pro*COBOL, not both".into(), span));
     }
-    Ok(Column { name, kind: 0, length: 0, ccsid: None, oracle: Some(OracleColumn { kind: o_kind, length: o_length, precision, scale, nullable, octet_length, internal_length, character_set, national }) })
+    Ok(Column { name, name_chars: None, kind: 0, length: 0, ccsid: None, oracle: Some(OracleColumn { kind: o_kind, length: o_length, precision, scale, nullable, octet_length, internal_length, character_set, national }) })
 }
 
 /// SQLTYPE of a column of characters or graphic characters: VARCHAR, CHAR, LONG VARCHAR,

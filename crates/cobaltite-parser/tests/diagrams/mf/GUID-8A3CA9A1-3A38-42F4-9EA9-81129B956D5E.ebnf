@@ -1,9 +1,11 @@
 id: GUID-8A3CA9A1-3A38-42F4-9EA9-81129B956D5E
 page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, contains-expression
 versions: 3.0-11.0
+# 2.3 Update 1 and 2 (ED23U1, ED23U2, VC23U2): GUID-CF8F85BD shows the same seven pictures as 2.3, none of them this one, so the before: holds for them (read 2026-12-25, T0433)
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: IF {} CONTINUE END-IF
 note: a primary conditional expression (the text); expression-1 is a dictionary or a list.
+before: flagged | the page of expressions of 2.1 to 2.3 (GUID-CF8F85BD, www.amc.rocketsoftware.co.jp/manuals/ED21 to ED23/html, 2026-12-22) draws only expression, unary-, binary-, method-invocation- and subscript-expression, literal and identifier; no page of the managed COBOL reference of 2.1 uses CONTAINS as an expression (grep of the pages of ED21, 2026-12-22), nor do the Cumulative Changes before 3.0 name it (Cumulative Changes of Visual COBOL for Visual Studio 10.0)
 ---
 expression-1 CONTAINS expression-2

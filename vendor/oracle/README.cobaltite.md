@@ -28,8 +28,8 @@ latest version, cannot scroll. The workspace uses it in place of the crate from 
 
 ## What was added
 
-All of it uses `dpiStmt_scroll`, `dpiStmt_define` and `dpiStmt_getRowCount` of ODPI-C, which `odpic-sys` already has; nothing
-else changes.
+The first part uses `dpiStmt_scroll`, `dpiStmt_define` and `dpiStmt_getRowCount` of ODPI-C, which `odpic-sys` already has; nothing
+else changes. The last part, the text in the encoding of the connection, uses only what `odpic-sys` already has as well.
 
 - `StatementBuilder::scrollable()` (`src/statement.rs`): sets the `scrollable` field which the builder
   already had and passed to `dpiConn_prepareStmt`, but had no way to set.
@@ -56,5 +56,87 @@ else changes.
   passes the chosen type to `SqlValue::for_column` instead of the column's own.
 - `Bfile` (`src/sql_type/mod.rs`): exported (`pub use` instead of `pub(crate) use`), so that a BFILE
   locator which a SELECT gives can be held and bound back for Pro*COBOL's LOB FILE statements.
+- `ResultSet::define` (`src/row.rs`, with `Stmt::define_again` in `src/statement.rs`): defines
+  the columns again with such a function, before any row is fetched, by building the row of the
+  crate again (`dpiStmt_define` for each column); an error after a row was fetched. A
+  `RefCursor` gets its columns defined by the statement which gave it, before the program knows
+  how it fetches them: Cobaltite defines the columns which a cursor variable fetches into PIC N
+  host variables in the national character set at its first FETCH.
+
+### Text in the encoding of the connection
+
+Pro*COBOL's OCI connects in the character set of NLS_LANG, so that the bytes of host variables reach
+a database of the same character set as they are (Database Globalization Support Guide 19,
+GUID-372A5104). The crate always connected in UTF-8, the default of ODPI-C, and read every text as
+UTF-8. These additions let a connection take another encoding and pass its text as bytes; the
+functions with `&str` and `String` are unchanged.
+
+- `Connector::encoding` and `Connector::nencoding` (`src/connection.rs`): set
+  `dpiCommonCreateParams.encoding` and `nencoding` (an IANA or Oracle name such as `JA16SJIS`,
+  null-terminated as ODPI-C takes it; empty or with a NUL it is an error). ODPI-C then has the user
+  name and password, the SQL of statements, CHAR, VARCHAR2, LONG and CLOB values, the names of
+  columns and of bind variables, and the messages of OCI errors in it (odpi-c.readthedocs.io,
+  `dpiCommonCreateParams`, `dpiConn_prepareStmt`, `dpiQueryInfo`, `dpiErrorInfo`). The doc comment
+  of `Connector::encoding` says what is in characters (sizes of columns and binds, offsets and
+  amounts of LOBs) and what in bytes (the values). `Connection::encodings` gives the encodings
+  which ODPI-C has for the connection (`dpiConn_getEncodingInfo`).
+- `Connection::statement_bytes` and `Connection::batch_bytes` (`src/connection.rs`): statements and
+  batches from SQL as bytes. `StatementBuilder` and `BatchBuilder` hold the SQL as `&[u8]`;
+  `statement` and `batch` pass the UTF-8 of their `&str`.
+- Bind names: binding by name passes the name as UTF-8, and the names which ODPI-C gives are read as
+  UTF-8 (`src/statement.rs`, `Statement::new`). So a name which is not ASCII would not be found on a
+  connection whose CHAR data is not UTF-8; `BindIndex` and `BatchBindIndex` for `&str` refuse it
+  at once with an error which says to bind by position (`InnerConn::check_bind_name`).
+- `sql_type::CharBytes` (`src/sql_type/char_bytes.rs`): a text as bytes, bound as a VARCHAR2 (or the
+  type given with it) through `dpiVar_setFromBytes`, and fetched from `dpiData_getBytes`, or from a
+  CLOB locator with `dpiLob_readBytes`, as they are. `SqlValue::to_char_bytes` and `set_char_bytes`
+  (`src/sql_value.rs`) do it; for the types which the crate converts itself (dates, intervals,
+  numbers as Rust numbers, BOOLEAN, ROWID) they use the ASCII text of `String`.
+- `Clob` and `Nclob` (`src/sql_type/lob.rs`): `read_bytes_at(offset, amount)`,
+  `write_bytes_at(offset, bytes)` and `append_bytes(bytes)`, with offsets and amounts in
+  characters, counted from 1 as in `DBMS_LOB`, and the text as bytes of the encoding of CHAR data
+  (CLOB) or NCHAR data (NCLOB). `read_bytes_at` gives how many characters it read, the smaller of
+  `amount` and those up to the end; `append_bytes` how many it added, from the size before and
+  after. Their `Read`, `Write` and `SeekInChars` are unchanged and take UTF-8.
+- `ColumnInfo::name_bytes` (`src/statement.rs`) and `DbError::message_bytes` (`src/error.rs`): the
+  bytes which ODPI-C gives, beside `name` and `message`, which read them as UTF-8.
+- Tests in `src/sql_type/char_bytes.rs`: three without a database, four with
+  one (`COBALTITE_ORACLE`, ignored without it), which connect in JA16SJIS to the AL32UTF8 database
+  of `tools/oracle-db.sh`, so Oracle converts. A database with the character set of the
+  connection, where it converts nothing (GUID-372A5104), and X'8790' of the NEC row 13, are tested
+  only with a database of JA16SJIS.
+  As the crate is outside the workspace, `cargo test -p oracle` finds no package; from the root:
+  `cp Cargo.lock vendor/oracle/ && cargo test --manifest-path vendor/oracle/Cargo.toml --lib
+  sql_type::char_bytes -- --include-ignored` after `. tools/oracle-db.sh`, and then remove that
+  `Cargo.lock`. The tests of upstream need a database of their own and are left out.
+- The statement cache of ODPI-C: the same SQL text prepared once without `lob_locator` and once
+  with it on one connection gets the cached statement, whose CLOB column is defined as LONG, and
+  the server answers ORA-03106 (measured on Oracle Database Free 23.26.4; the test uses two texts). The
+  runtime of Cobaltite therefore connects with `Connector::stmt_cache_size(0)`.
+- `Statement::bind_array_bytes` and `Statement::array_value_bytes` (`src/statement.rs`): as
+  `bind_array` and `array_value`, with the elements as bytes in the encoding of the connection
+  (`SqlValue::set_array_element_bytes`, `array_elements_bytes`).
+- `Statement::bind_char_array_bytes` (`src/statement.rs`, with `SqlValue::for_char_array_bind_bytes`
+  and `SqlValue::new_var` in `src/sql_value.rs`): as `bind_array_bytes`, an array of CHAR whose
+  size counts bytes (`sizeIsBytes` of `dpiConn_newVar`), not characters as `OracleType::Char(n)`
+  does. OCI then binds it as SQLT_AFC with `value_sz` of that many bytes and `maxarr_len` of the
+  number of elements, as Pro*COBOL binds a host table of CHARF to PL/SQL (Pro*COBOL Programmer's
+  Guide 19c, 4.1.2.2 GUID-C6E97CC3, 6.6 GUID-F737A34F; T0387). `init_handle` is unchanged; it now
+  calls `new_var` with sizes in characters.
+  - ODPI-C sets OCI_ATTR_MAXDATA_SIZE to the size (`dpiStmt__bind`), which the OCI guide advises
+    against for PL/SQL binds (19c, GUID-2A4C92CD). Changing that would mean patching ODPI-C, which
+    `odpic-sys` builds.
+  - It makes no difference to the sizes PL/SQL sees. Measured with raw OCI on Oracle Database Free
+    23.26.4 (ledger T0387), both databases and three client character sets: the same as without the
+    attribute (T0384).
+  - One apparent exception: a block that reads, assigns and measures both binds in one go
+    (`:L1 := LENGTH(:T(1)); :T(2) := 'ZZ'; ...; :C := 'Q'; :L4 := LENGTH(:C)`) ended with ORA-06502
+    "host bind array too small". The cause is the shared cursor, not the attribute: Oracle reuses a
+    child cursor of the same text whose bind was larger (V$SQL_BIND_METADATA showed MAX_LENGTH 4000
+    for a child parsed with the earlier CHAR(2000) bind, beside 4 for a fresh text), and PL/SQL then
+    pads to the larger size. A session of another character set, whose bind PL/SQL sees larger, does
+    the same (`a_charf_table_in_a_block_is_bound_by_its_bytes_guid_f737a34f`).
+- `Statement::bind_char_bytes`: one CHAR whose size counts bytes, the same for a CHARF scalar in a
+  block (`SqlValue::init_char_bytes_handle`).
 
 The changes are small enough to be offered upstream; that is for the owners of Cobaltite to decide.

@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use cobaltite_runtime::cics::{CicsCommand, Command, Value};
 use cobaltite_runtime::Decimal;
 
-use super::{has, option, raised, wrong, Done, Executes};
+use super::{decide, has, option, raised, unsettled, wrong, Done, Executes};
 use crate::executing::Problem;
 
 /// "Up to 32 levels of embedding are allowed."
@@ -86,7 +86,7 @@ pub trait Docs: Executes {
     }
 
     fn token_in(&self, c: &Command<Self::Parts>, name: &str) -> Result<[u8; 16], Problem> {
-        let bytes = self.bytes(self.part_of(c, name, 16)?, 16);
+        let bytes = self.sent_bytes(c, name, self.part_of(c, name, 16)?, 16)?;
         Ok(bytes.try_into().expect("it has 16 bytes"))
     }
 
@@ -127,7 +127,7 @@ pub trait Docs: Executes {
                     Some(n) => n as usize,
                     None => self.area_in(c, data)?.unwrap_or(0),
                 };
-                let bytes = self.bytes(self.part_of(c, data, length)?, length).to_vec();
+                let bytes = self.sent_bytes(c, data, self.part_of(c, data, length)?, length)?.to_vec();
                 if data == "FROM" {
                     // "If the data is a template, symbol substitution will take place"
                     new = self.expands(c, token, &bytes, 0)?;
@@ -150,7 +150,7 @@ pub trait Docs: Executes {
                 let name = self.name_in(c, "SYMBOL")?.unwrap_or_default();
                 let document = &self.state().documents.all[&token];
                 let Some(s) = document.symbols.get(name.trim_end().as_bytes()) else {
-                    return wrong(format!("not supported: SYMBOL('{name}') which has no value, as the API reference does not say what then: {}", c.text));
+                    return unsettled(decide("UCI013"), format!("not supported: SYMBOL('{name}') which has no value, as the API reference does not say what then: {}", c.text));
                 };
                 new.push(Piece::Data(s.value.clone()));
             }
@@ -161,7 +161,7 @@ pub trait Docs: Executes {
                     return raised("INVREQ", 2);
                 }
                 if name == "TOP" {
-                    return wrong(format!("not supported: BOOKMARK('TOP'), the bookmark which CICS has, as the API reference does not say what then: {}", c.text));
+                    return unsettled(decide("UCI014"), format!("not supported: BOOKMARK('TOP'), the bookmark which CICS has, as the API reference does not say what then: {}", c.text));
                 }
                 new.push(Piece::Bookmark(name));
             }
@@ -174,7 +174,7 @@ pub trait Docs: Executes {
                 return if given.first() == Some(&"BOOKMARK") {
                     raised("DUPREC", 0)
                 } else {
-                    wrong(format!("not supported: inserting the bookmark {m} which the document has already, as the API reference does not say what then: {}", c.text))
+                    unsettled(decide("UCI015"), format!("not supported: inserting the bookmark {m} which the document has already, as the API reference does not say what then: {}", c.text))
                 };
             }
         }
@@ -202,7 +202,7 @@ pub trait Docs: Executes {
             _ => at,
         };
         if document.pieces[at..to].iter().any(|p| matches!(p, Piece::Bookmark(_))) {
-            return wrong(format!("not supported: an overlay of bookmarks, as the API reference does not say whether they go too: {}", c.text));
+            return unsettled(decide("UCI016"), format!("not supported: an overlay of bookmarks, as the API reference does not say whether they go too: {}", c.text));
         }
         self.state_mut().documents.all.get_mut(&token).expect("it is there").pieces.splice(at..to, new);
         Ok(())
@@ -234,7 +234,7 @@ pub trait Docs: Executes {
                 }
                 Some(_) => {}
                 None => {
-                    return wrong(format!(
+                    return unsettled(decide("UCI017"), format!(
                         "not supported: the template command <!--{}-->, as RESP2 of TEMPLATERR is its offset, and the pages do not say from where it counts: {}",
                         String::from_utf8_lossy(command),
                         c.text
@@ -309,7 +309,7 @@ pub trait Docs: Executes {
             let delimiter = match option(c, "DELIMITER") {
                 None => b'&',
                 // "an optional 1-byte value"
-                Some(_) => match self.bytes(self.part_of(c, "DELIMITER", 1)?, 1)[0] {
+                Some(_) => match self.sent_bytes(c, "DELIMITER", self.part_of(c, "DELIMITER", 1)?, 1)?[0] {
                     d if NOT_DELIMITERS.contains(&d) => return if is_set { raised("INVREQ", 8) } else { raised("NOTFND", 8) },
                     d => d,
                 },
@@ -319,14 +319,14 @@ pub trait Docs: Executes {
                 Some(n) => n as usize,
                 None => self.area_in(c, "SYMBOLLIST")?.unwrap_or(0),
             };
-            let list = self.bytes(self.part_of(c, "SYMBOLLIST", length)?, length).to_vec();
+            let list = self.sent_bytes(c, "SYMBOLLIST", self.part_of(c, "SYMBOLLIST", length)?, length)?.to_vec();
             for definition in list.split(|b| *b == delimiter) {
                 let Some(equals) = definition.iter().position(|b| *b == b'=') else {
-                    return wrong(format!("not supported: a symbol list with {:?}, which has no equals sign, as the pages do not say what then: {}", String::from_utf8_lossy(definition), c.text));
+                    return unsettled(decide("UCI018"), format!("not supported: a symbol list with {:?}, which has no equals sign, as the pages do not say what then: {}", String::from_utf8_lossy(definition), c.text));
                 };
                 let name = definition[..equals].to_vec();
                 if !is_symbol_name(&name) {
-                    return wrong(format!(
+                    return unsettled(decide("UCI019"), format!(
                         "not supported: the symbol {:?} which is not valid in a symbol list, as RESP2 of SYMBOLERR is its offset, and the pages do not say from where it counts: {}",
                         String::from_utf8_lossy(&name),
                         c.text
@@ -349,7 +349,7 @@ pub trait Docs: Executes {
             if !is_symbol_name(&name) {
                 return raised("SYMBOLERR", 0);
             }
-            let value = self.bytes(self.part_of(c, "VALUE", length)?, length).to_vec();
+            let value = self.sent_bytes(c, "VALUE", self.part_of(c, "VALUE", length)?, length)?.to_vec();
             // "unescaping symbol values contained in a symbol list or in the VALUE option"
             pairs.push((name, if unescaped { value } else { unescape(&value) }));
         }
@@ -435,17 +435,19 @@ fn server_side_includes(template: &[u8]) -> Vec<(usize, usize, Vec<u8>)> {
 
 /// `#set var=NAME value='VALUE'`, `#echo var=NAME`, `#include template=NAME` or with the name
 /// in double quotes.
+/// The template has the bytes of the program, so the value of `#set` is its bytes, such as those of Japanese
+/// characters in Shift_JIS.
 fn parse(command: &[u8]) -> Option<Include> {
-    let text = std::str::from_utf8(command).ok()?;
-    let name_of = |s: &str| (is_symbol_name(s.as_bytes())).then(|| s.as_bytes().to_vec());
-    if let Some(rest) = text.strip_prefix("#set var=") {
-        let (name, value) = rest.split_once(" value='")?;
-        let value = value.strip_suffix('\'')?;
-        return Some(Include::Set(name_of(name)?, value.as_bytes().to_vec()));
+    let name_of = |s: &[u8]| is_symbol_name(s).then(|| s.to_vec());
+    if let Some(rest) = command.strip_prefix(b"#set var=") {
+        let at = find(rest, b" value='")?;
+        let value = rest[at + b" value='".len()..].strip_suffix(b"'")?;
+        return Some(Include::Set(name_of(&rest[..at])?, value.to_vec()));
     }
-    if let Some(name) = text.strip_prefix("#echo var=") {
+    if let Some(name) = command.strip_prefix(b"#echo var=") {
         return Some(Include::Echo(name_of(name)?));
     }
+    let text = std::str::from_utf8(command).ok()?;
     let name = text.strip_prefix("#include template=")?;
     let name = name.strip_prefix('"').and_then(|n| n.strip_suffix('"')).unwrap_or(name);
     (!name.is_empty() && name.len() <= 48 && !name.contains(' ')).then(|| Include::Template(name.to_string()))

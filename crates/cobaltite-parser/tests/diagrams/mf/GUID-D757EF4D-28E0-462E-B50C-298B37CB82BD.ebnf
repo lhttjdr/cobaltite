@@ -1,10 +1,13 @@
 id: GUID-D757EF4D-28E0-462E-B50C-298B37CB82BD
 page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, binary-expression
-versions: 3.0-12.0
+versions: 2.3-12.0
+# 2.3: the page GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED23/html) references GUID-D757EF4D-28E0-462E-B50C-298B37CB82BD-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the English image (expressionbinarymanagedpng_guid-d757ef4d-28e0-_zxq1742957224, page HUcnAvhCszBiGmhjd64oMg) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: SET ID9 TO {}
 note: the two forms are drawn one above the other without a brace. binary-operator is +, -, *, /, **, b-and, b-or, b-xor, b-left or b-right (the text).
+known: - ID1 | MF:16,MF:17 flagged (sourced) | a unary expression alone is the diagram unary-expression (GUID-461206A0), which 2.1 to 2.2 Update 2 draw with the bytes of 3.0; this picture of 2.1 to 2.2 Update 2 draws only the binary form
+known: - ID1 * - ID1 * - ID1 | MF:16,MF:17 flagged (sourced) | the picture of 2.1 to 2.2 Update 2 draws one operator between two primary expressions and does not say whether a binary expression is one; arithmetic expressions of the Language Reference of every version join any number of operands
 ---
 { unary-expression | unary-expression { binary-operator unary-expression } ... }

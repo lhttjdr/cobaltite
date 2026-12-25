@@ -35,6 +35,10 @@ pub struct Based {
     /// only the parameters of the entry point which is called are, and others keep their address:
     /// so it is here, as ENTRY is not supported, and a program has one.
     pub unlinked: bool,
+    /// A call which does not pass the parameter keeps its address: STICKY-LINKAGE"2" of Micro Focus, with which
+    /// all records of the LINKAGE SECTION keep their links unless the program is in its initial state, at its first
+    /// call or after a CANCEL, when they are NULL (HRCDRHCDIR6S).
+    pub kept: bool,
 }
 
 /// What a pointer is set to, or compared with.
@@ -65,7 +69,7 @@ pub(crate) fn addressed(model: &sem::Model) -> HashSet<(ProgramId, ItemId)> {
     out
 }
 
-fn with_address(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
+pub(crate) fn with_address(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
     match node.name().unwrap_or_default() {
         "addressOf" | "dataAddressIdentifier" => out.extend(below(node, "dataName")),
         "allocateStatement" => out.extend(node.child_named("qualifiedDataName").and_then(|n| below(&n, "dataName"))),
@@ -142,7 +146,8 @@ impl Lowerer<'_> {
         let pointer = self.pointer(&format!("ADDRESS OF {name}"))?;
         let item = &self.program.items[id];
         let unlinked = parameter.is_none() && item.section == Section::Linkage && !self.is_based(id) && self.program.settings.keeps_links == Some(false);
-        self.based.push(Based { name, record: id, pointer, parameter, unlinked });
+        let kept = parameter.is_some() && self.program.settings.keeps_all_links;
+        self.based.push(Based { name, record: id, pointer, parameter, unlinked, kept });
         Ok(Area::Based(self.based.len() - 1))
     }
 
@@ -291,7 +296,7 @@ impl Lowerer<'_> {
         if self.program.settings.record_words {
             return error(s, "not supported: a pointer which goes up or down with RDW, as the 4 bytes before the record area of a file, where RDW puts the length of the record, are not kept here");
         }
-        let by = self.number_of(self.value(value)?, value)?;
+        let by = self.integer_of(self.value(value)?, value)?;
         if by.is_float() || matches!(&by, Expression::Number(n) if n.scale > 0) {
             return error(value, "not supported: this number for a pointer to go up or down by, as it is not an integer");
         }
@@ -382,7 +387,7 @@ impl Lowerer<'_> {
     }
 
     fn bytes_to_allocate(&self, node: &Rc<Tree>) -> Result<Expression> {
-        let mut e = self.number_of(self.value(node)?, node)?;
+        let mut e = self.integer_of(self.value(node)?, node)?;
         let wanted = decimals(&e);
         shape(&mut e, wanted, crate::rules::most_digits(&self.rules));
         if e.is_float() || has_quotient(&e) {

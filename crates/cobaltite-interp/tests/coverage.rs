@@ -107,7 +107,7 @@ fn branches(lines: &[String]) -> Vec<&str> {
 }
 
 /// C1: each edge of each kind of branch is counted as often as control takes it, named as the CFG
-/// export names its cases (docs/graph-export.md, "Control flow"): IF `true` and `false`, also without
+/// export names its cases (docs/ai/graph-export/README.md, "Control flow"): IF `true` and `false`, also without
 /// ELSE; EVALUATE `when:<n>` and `when:other`, also without WHEN OTHER, where nothing matched; the
 /// conditions of PERFORM VARYING, UNTIL and TIMES, `loop` and `loop-exit`; ON SIZE ERROR `size-error`
 /// and `not-size-error`, also without NOT ON SIZE ERROR; GO TO DEPENDING ON `go-to:<n>` and

@@ -2,7 +2,6 @@
 //! interpreter's `outside` does.
 
 use cobaltite_rules::Surroundings;
-use cobaltite_runtime::outside::name_of_variable;
 use cobaltite_runtime::statements::{self, NotAccepted};
 use cobaltite_runtime::{move_to, Decimal, Source};
 
@@ -34,9 +33,10 @@ impl Ctx {
         }
     }
 
-    fn set_variable(&mut self, program: u32, name: &str, value: Vec<u8>) -> bool {
+    fn set_variable(&mut self, program: u32, name: &[u8], value: Vec<u8>) -> bool {
         let surroundings = self.rules(program).surroundings;
-        if let Err(text) = self.changed.set_variable(name, value, surroundings) {
+        let shown = self.shown_os_name(name);
+        if let Err(text) = self.changed.set_variable_of(name, &shown, value, surroundings) {
             self.fail(&text);
         }
         true
@@ -73,7 +73,7 @@ pub unsafe extern "C" fn cbl_outside(ctx: *mut Ctx, program: u32, what: u32, kin
         }
         NEXT_ARGUMENT => {
             let all = std::mem::take(&mut ctx.arguments);
-            let next = ctx.changed.next_argument(&all).map(|a| a.map(|a| a.as_bytes().to_vec()));
+            let next = ctx.changed.next_argument(&all).map(|a| a.map(<[u8]>::to_vec));
             ctx.arguments = all;
             match next {
                 Ok(Some(text)) => {
@@ -91,10 +91,10 @@ pub unsafe extern "C" fn cbl_outside(ctx: *mut Ctx, program: u32, what: u32, kin
         }
         VALUE | VARIABLE => {
             let variable = match what {
-                VALUE => ctx.changed.name(),
-                _ => name_of_variable(&given.next().expect("the name")),
+                VALUE => ctx.changed.name_bytes(),
+                _ => variable_name(ctx, &given.next().expect("the name")),
             };
-            let value = match ctx.changed.value(&variable, |n| ctx.variable_outside(n)) {
+            let value = match ctx.changed.value_of(&variable, |n| ctx.variable_outside(n)) {
                 Ok(value) => value,
                 Err(text) => ctx.fail(&text),
             };
@@ -114,18 +114,19 @@ pub unsafe extern "C" fn cbl_outside(ctx: *mut Ctx, program: u32, what: u32, kin
             true
         }
         NAME => {
-            ctx.changed.set_name(name_of_variable(&given.next().expect("the name")));
+            let variable = variable_name(ctx, &given.next().expect("the name"));
+            ctx.changed.set_name_bytes(variable);
             true
         }
         SET_VALUE => {
             let value = given.next().expect("the value");
-            match ctx.changed.name_to_set() {
+            match ctx.changed.name_bytes_to_set() {
                 Some(variable) => ctx.set_variable(program, &variable, value),
                 None => false,
             }
         }
         SET_VARIABLE => {
-            let variable = name_of_variable(&given.next().expect("the name"));
+            let variable = variable_name(ctx, &given.next().expect("the name"));
             let value = given.next().expect("the value");
             ctx.set_variable(program, &variable, value)
         }
@@ -146,4 +147,13 @@ pub unsafe extern "C" fn cbl_choose_argument(ctx: *mut Ctx, program: u32, h: u32
         Ok(is_there) => ctx.arguments_outside(is_there),
         Err(text) => ctx.fail(&text),
     }
+}
+
+/// The bytes for the system (`cobaltite_runtime::outside::os_name`) of the name of an environment variable which
+/// the program gives, without the spaces and NULs at its end, which are read in the encoding of the source, as the
+/// interpreter reads them; bytes which are no character of it end the run.
+fn variable_name(ctx: &mut Ctx, bytes: &[u8]) -> Vec<u8> {
+    let bytes = cobaltite_runtime::outside::trimmed_name(bytes);
+    let characters = ctx.decoded_name(bytes, |_| "the name of the environment variable".to_string());
+    cobaltite_runtime::outside::os_name(bytes, &characters)
 }

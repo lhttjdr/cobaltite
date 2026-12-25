@@ -7,6 +7,12 @@
 //! - `PGMnnnn.pco`: programs of about the lines asked for, with `EXEC SQL` (SELECT INTO, cursors,
 //!   INSERT, UPDATE, DELETE, COMMIT), nested statements, and CALLs of the other programs.
 //!
+//! - With [`write_corpus_with`] and `members`, the records which the SQL uses are members of
+//!   `EXEC SQL INCLUDE`, `copy/Rnn<tag>.cob`, one for each record and prefix, as Pro*COBOL reads
+//!   host variables only there ("files included with the COPY command should not contain definitions
+//!   of Host variables", Programmer's Guide 26, 2.2.8, GUID-0499C071); one record of `PGM0000` stays
+//!   a COPY, which `check` refuses where the SQL uses it.
+//!
 //! Everything comes from the number of each program, so the same arguments give the same files.
 //! Check it with `--dialect MF --sql oracle --preprocess -I copy`.
 
@@ -23,6 +29,11 @@ pub fn records(programs: usize) -> usize {
 /// Writes the corpus to `dir`, and gives the number of lines written, those of the copybooks
 /// counted once.
 pub fn write_corpus(dir: &Path, programs: usize, lines: usize) -> usize {
+    write_corpus_with(dir, programs, lines, false)
+}
+
+/// The same, with the records of the programs as members of `EXEC SQL INCLUDE` if `members`.
+pub fn write_corpus_with(dir: &Path, programs: usize, lines: usize, members: bool) -> usize {
     let copy = dir.join("copy");
     std::fs::create_dir_all(&copy).unwrap();
     let mut written = 0;
@@ -36,8 +47,22 @@ pub fn write_corpus(dir: &Path, programs: usize, lines: usize) -> usize {
         written += text.lines().count();
         std::fs::write(copy.join(format!("ERR{n:02}.cpy")), text).unwrap();
     }
+    if members {
+        // Each record with each prefix which a program gives it, once.
+        let mut written_members = std::collections::BTreeSet::new();
+        for n in 0..programs {
+            let uses = tags(n, records(programs)).into_iter().chain([(linkage(n, programs), "LK".to_string())]);
+            for (record, tag) in uses {
+                if written_members.insert((record, tag.clone())) {
+                    let text = record_member(record, &tag);
+                    written += text.lines().count();
+                    std::fs::write(copy.join(format!("{}.cob", member_name(record, &tag))), text).unwrap();
+                }
+            }
+        }
+    }
     for n in 0..programs {
-        let text = program(n, programs, lines);
+        let text = program_with(n, programs, lines, members);
         written += text.lines().count();
         std::fs::write(dir.join(format!("PGM{n:04}.pco")), text).unwrap();
     }
@@ -99,6 +124,17 @@ pub fn record(n: usize) -> String {
     s
 }
 
+/// The name of the member of `EXEC SQL INCLUDE` of the record copybook `n` with the prefix `tag`.
+fn member_name(n: usize, tag: &str) -> String {
+    format!("R{n:02}{tag}")
+}
+
+/// The record copybook `n` with its names beginning with `tag`, as a member of `EXEC SQL INCLUDE`,
+/// which has no REPLACING.
+pub fn record_member(n: usize, tag: &str) -> String {
+    record(n).replace(":TAG:", tag)
+}
+
 /// The copybook `ERRnn`: a paragraph for an error of SQL, `:TAG:` the name of the program.
 pub fn error_paragraph(n: usize) -> String {
     format!(
@@ -135,6 +171,12 @@ fn linkage(m: usize, programs: usize) -> usize {
 
 /// The program `n` of `programs`, of about `lines` lines.
 pub fn program(n: usize, programs: usize, lines: usize) -> String {
+    program_with(n, programs, lines, false)
+}
+
+/// The same, with its records as members of `EXEC SQL INCLUDE` if `members`, but the first record of
+/// `PGM0000`, which stays a COPY.
+pub fn program_with(n: usize, programs: usize, lines: usize, members: bool) -> String {
     let mut r = Numbers::new(500_000 + n);
     let tags = tags(n, records(programs));
     // The programs which take a record which this one has, most of which its CALLs call.
@@ -162,13 +204,20 @@ pub fn program(n: usize, programs: usize, lines: usize) -> String {
            EXEC SQL INCLUDE SQLCA END-EXEC.
 "
     );
-    for (record, tag) in &tags {
-        let _ = writeln!(s, "           COPY REC{record:02} REPLACING ==:TAG:== BY =={tag}==.");
+    for (i, (record, tag)) in tags.iter().enumerate() {
+        match members && (n, i) != (0, 0) {
+            true => _ = writeln!(s, "           EXEC SQL INCLUDE {} END-EXEC.", member_name(*record, tag)),
+            false => _ = writeln!(s, "           COPY REC{record:02} REPLACING ==:TAG:== BY =={tag}==."),
+        }
     }
+    let lk = match members {
+        true => format!("EXEC SQL INCLUDE {} END-EXEC.", member_name(linkage(n, programs), "LK")),
+        false => format!("COPY REC{:02} REPLACING ==:TAG:== BY ==LK==.", linkage(n, programs)),
+    };
     let _ = write!(
         s,
         "       LINKAGE SECTION.
-           COPY REC{:02} REPLACING ==:TAG:== BY ==LK==.
+           {lk}
        PROCEDURE DIVISION USING LK-RECORD.
        MAIN-PARAGRAPH.
            EXEC SQL WHENEVER SQLERROR
@@ -176,8 +225,7 @@ pub fn program(n: usize, programs: usize, lines: usize) -> String {
            END-EXEC
            EXEC SQL WHENEVER NOT FOUND CONTINUE END-EXEC
            MOVE LK-ID TO T0-ID
-",
-        linkage(n, programs)
+"
     );
     // The paragraphs, then MAIN-PARAGRAPH performs each, and the error paragraphs come last.
     let mut body = String::new();

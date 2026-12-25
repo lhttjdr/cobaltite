@@ -1,6 +1,7 @@
 id: GUID-C995F192-7A7E-4364-A7FF-0F6CD635CD22
 page: GUID-3148BD21-D07E-4C06-AE05-CE0C00CEF7FF インデクサー, indexer-specification
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: the page GUID-3148BD21-D07E-4C06-AE05-CE0C00CEF7FF of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21, ED22, ED22U1, ED22U2, ED23/html) references GUID-C995F192-7A7E-4364-A7FF-0F6CD635CD22-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the English image (indexerspecmanaged_guid-c995f192-7a7e-4364-a7f_oem1742957193, page hpb6irkJFZ4S1uqBlYGNUQ) has the size of the Japanese image of 11.0, with the same syntax
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference

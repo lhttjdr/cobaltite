@@ -6,7 +6,8 @@ pub mod exec;
 use cobaltite_rules::line_at;
 use toml_edit::{Item, TableLike, Value as Toml};
 
-use super::{choice, integer, table, tables, text, unknown, words, yes_or_no, Entry, Read, Value};
+use super::cics::{not_yet, Enc};
+use super::{choice, integer, table, tables, text, unknown, words, yes_or_no, Entry, Read};
 
 #[derive(Clone, Debug, Default)]
 pub struct Ims {
@@ -20,6 +21,9 @@ pub struct Ims {
     /// Whether each message is a unit of work: MODE=SNGL of the transaction.
     pub single: Option<bool>,
     pub status: Vec<Forced>,
+    /// It has texts which are not ASCII and were read before the encoding of the program was known ([`Enc::NotYet`]):
+    /// [`crate::Description::with_ims_in`] reads it again in that encoding.
+    pub(crate) texts_not_yet: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -114,16 +118,17 @@ pub struct Forced {
     pub repeats: bool,
 }
 
-pub(super) fn ims(all: &dyn TableLike, at: &Item, source: &str) -> Read<Ims> {
+pub(super) fn ims(all: &dyn TableLike, at: &Item, source: &str, e: Enc) -> Read<Ims> {
+    let before = not_yet();
     let mut out = Ims::default();
     let line = |entry: &Entry| entry.1.as_ref().map_or(0, |s| line_at(source, s));
     let mut pcbs = Vec::new();
     for (key, item) in all.iter() {
         match key {
             "psb" => out.psb = Some(name(key, item)?),
-            "databases" => out.databases = tables(key, item)?.into_iter().map(database).collect::<Read<_>>()?,
+            "databases" => out.databases = tables(key, item)?.into_iter().map(|t| database(t, e)).collect::<Read<_>>()?,
             "pcbs" => pcbs = tables(key, item)?,
-            "messages" => out.messages = Some(tables(key, item)?.into_iter().map(|t| message(line(&t), t)).collect::<Read<_>>()?),
+            "messages" => out.messages = Some(tables(key, item)?.into_iter().map(|t| message(line(&t), t, e)).collect::<Read<_>>()?),
             "mode" => out.single = Some(choice(key, item, &[("single", true), ("multiple", false)], "")?),
             "status" => out.status = tables(key, item)?.into_iter().map(|t| forced(line(&t), t)).collect::<Read<_>>()?,
             _ => return Err(unknown(key, "ims", item)),
@@ -150,15 +155,17 @@ pub(super) fn ims(all: &dyn TableLike, at: &Item, source: &str) -> Read<Ims> {
             return Err((format!("two PCBs are called {}", p.name.as_deref().unwrap_or_default()), at.span()));
         }
     }
+    out.texts_not_yet = not_yet() > before;
     Ok(out)
 }
 
-/// A name in upper case, of 8 characters at most.
+/// A name in upper case, of 8 characters of ASCII at most: the names of IMS are of letters, digits
+/// and a few signs, and a program gives them as bytes, which are compared with these (`dli::exec`).
 fn name(key: &str, item: &Item) -> Read<String> {
     let name = text(key, item)?;
     match name.len() {
-        1..=8 if !name.contains(' ') => Ok(name.to_uppercase()),
-        _ => Err((format!("{key} must have from 1 to 8 characters, and no spaces"), item.span())),
+        1..=8 if !name.contains(' ') && name.is_ascii() => Ok(name.to_uppercase()),
+        _ => Err((format!("{key} must have from 1 to 8 characters of ASCII, and no spaces"), item.span())),
     }
 }
 
@@ -188,7 +195,7 @@ fn field(key: &str, item: &dyn TableLike, at: Option<std::ops::Range<usize>>, le
     Ok((Field { name: called, start: start - 1, length: size }, unique))
 }
 
-fn database((all, span): Entry) -> Read<Database> {
+fn database((all, span): Entry, e: Enc) -> Read<Database> {
     let (mut called, mut organization, mut segments, mut records) = (None, None, Vec::new(), None);
     for (key, item) in all.iter() {
         match key {
@@ -225,8 +232,12 @@ fn database((all, span): Entry) -> Read<Database> {
                 let Some(kind) = segments.iter().position(|s: &Segment| s.name.eq_ignore_ascii_case(kind)) else {
                     return Err((format!("{kind} is not a segment of {name}"), v.span()));
                 };
-                let data = parts.map(|p| characters("records", p)).collect::<Read<Vec<_>>>()?.concat();
-                if let Err(why) = fits(&segments[kind], &data) {
+                let before = not_yet();
+                let data = parts.map(|p| characters("records", p, e)).collect::<Read<Vec<_>>>()?.concat();
+                // The length of a segment with a text which is not ASCII is checked when `ims` is read again in the
+                // encoding of the source.
+                let is_known = not_yet() == before;
+                if let Err(why) = fits(&segments[kind], &data).or_else(|why| if is_known { Err(why) } else { Ok(()) }) {
                     return Err((format!("a segment {} of {name} {why}", segments[kind].name), v.span()));
                 }
                 out.push((kind, data));
@@ -378,27 +389,24 @@ fn pcb((all, span): Entry, databases: &[Database]) -> Read<Pcb> {
     Ok(Pcb { name: called, kind })
 }
 
-/// Characters: a text, `{ hex = "00FF" }`, or a list of these, one after the other.
-fn characters(key: &str, value: &Toml) -> Read<Vec<u8>> {
-    if let Some(all) = value.as_array() {
-        return Ok(all.iter().map(|v| characters(key, v)).collect::<Read<Vec<_>>>()?.concat());
-    }
-    match super::value_in(value) {
-        Some(Value::Text(t)) => Ok(t.into_bytes()),
-        Some(Value::Bytes(b)) => Ok(b),
-        _ => Err((format!("{key} must be a text, bytes as {{ hex = \"00FF\" }}, or a list of these"), value.span())),
-    }
+/// Characters: a text, `{ hex = "00FF" }`, or a list of these, one after the other. A text is the bytes of its
+/// characters in the encoding of the source, as the literals of the program have them, which DL/I compares with the
+/// keys a program gives byte by byte: see [`crate::Description::with_ims_in`]. A character which the encoding has no
+/// code for, or more than one, is refused, naming it.
+fn characters(key: &str, value: &Toml, e: Enc) -> Read<Vec<u8>> {
+    super::cics::characters(key, value, e)
 }
 
-fn message(line: u32, (all, span): Entry) -> Read<Message> {
+fn message(line: u32, (all, span): Entry, e: Enc) -> Read<Message> {
+    let before = not_yet();
     let mut out = Message { line, terminal: String::new(), segments: Vec::new(), user: None, group: None, module: None };
     for (key, item) in all.iter() {
         match key {
             "terminal" => out.terminal = name(key, item)?,
-            "text" => out.segments = vec![characters(key, item.as_value().ok_or_else(|| (format!("{key} must be a text"), item.span()))?)?],
+            "text" => out.segments = vec![characters(key, item.as_value().ok_or_else(|| (format!("{key} must be a text"), item.span()))?, e)?],
             "segments" => {
                 let wrong = || ("segments must be a list of texts".to_string(), item.span());
-                out.segments = item.as_array().ok_or_else(wrong)?.iter().map(|v| characters(key, v)).collect::<Read<_>>()?;
+                out.segments = item.as_array().ok_or_else(wrong)?.iter().map(|v| characters(key, v, e)).collect::<Read<_>>()?;
             }
             "user" => out.user = Some(name(key, item)?),
             "group" => out.group = Some(name(key, item)?),
@@ -409,7 +417,9 @@ fn message(line: u32, (all, span): Entry) -> Read<Message> {
     if out.terminal.is_empty() {
         return Err(("a message must have the terminal which sent it".into(), span));
     }
-    if out.segments.is_empty() || out.segments.iter().any(|s| s.len() > 32763) {
+    // The lengths of texts which are not ASCII are checked when `ims` is read again in the encoding of the source.
+    let is_known = not_yet() == before;
+    if out.segments.is_empty() || (is_known && out.segments.iter().any(|s| s.len() > 32763)) {
         return Err(("a message must have a text or segments, of 32763 bytes at most".into(), span));
     }
     Ok(out)

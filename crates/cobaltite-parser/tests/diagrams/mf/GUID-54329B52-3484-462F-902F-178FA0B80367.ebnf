@@ -1,6 +1,7 @@
 id: GUID-54329B52-3484-462F-902F-178FA0B80367
 page: GUID-AD6B1202-D992-430A-A712-9E1C53796710 フィールド, field
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: the page GUID-AD6B1202-D992-430A-A712-9E1C53796710 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21, ED22, ED22U1, ED22U2, ED23/html) references GUID-54329B52-3484-462F-902F-178FA0B80367-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the JVM COBOL reference names the two variable-or-constant-field and level-78-constant-field (page xnMg092cwh1MQ1Aj9KquTg), the same choice
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference

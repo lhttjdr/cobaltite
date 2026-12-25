@@ -12,7 +12,7 @@ use std::io::Write;
 use std::ops::Range;
 
 use cobaltite_ir::{
-    Address, Area, Argument, BlockId, Cics, CicsCommand, CicsValue, Expression, InProgram, Operand, Place, EIB,
+    Address, Area, Argument, BlockId, Cics, CicsCommand, CicsValue, Expression, InProgram, Operand, Passing, Place, EIB,
     EIB_SIZE,
 };
 use cobaltite_runtime::functions::Now;
@@ -113,15 +113,38 @@ impl<'a> Machine<'a> {
     // -- the task ------------------------------------------------------------
 
     /// Makes the EIB, if a program needs one.
-    pub(crate) fn prepare_cics(&mut self) {
+    /// The texts of `cics` are read again in the encoding of the source of the first program
+    /// (`Description::with_cics_in`), as the program has its data.
+    pub(crate) fn prepare_cics(&mut self) -> Result1<()> {
+        if !self.programs.iter().any(|p| p.cics.is_some()) {
+            return Ok(());
+        }
+        // The texts of `cics` are read once, in the encoding of the sources, which EXEC CICS takes for every program
+        // (`source_encoding`): programs read in different encodings would need them in each, so they are refused.
+        let encoding = self.programs[0].source_encoding.clone();
+        if let Some(other) = self.programs.iter().find(|p| p.source_encoding != encoding) {
+            return Err(Problem::Text(format!(
+                "not supported: EXEC CICS with programs whose sources are read in different encodings: {} in {}, {} in {}",
+                self.programs[0].name,
+                encoding.as_deref().unwrap_or("UTF-8"),
+                other.name,
+                other.source_encoding.as_deref().unwrap_or("UTF-8")
+            )));
+        }
+        // Before the run starts nobody else has the description, so `make_mut` changes it in place; were it shared,
+        // the copy would be the one this run and its statements use, as they all take it from `described`.
+        if let Some(d) = self.described.as_mut() {
+            std::rc::Rc::make_mut(&mut d.description).with_cics_in(encoding.as_deref()).map_err(|e| Problem::Text(e.to_string()))?;
+        }
         let description = self.described.as_ref().and_then(|d| d.description.cics.clone());
-        let Some(cics) = description.filter(|_| self.programs.iter().any(|p| p.cics.is_some())) else { return };
+        let Some(cics) = description else { return Ok(()) };
         let start = self.memory.len();
         self.memory.resize(start + EIB_SIZE, 0);
         self.cics.eib = Some(start);
         self.cics.state.stores = Stores::new(&cics);
         let now = self.time_now().ok();
-        self.cics.state.unknown = eib::first(&mut self.memory[start..start + EIB_SIZE], &cics, now.as_ref());
+        self.cics.state.unknown = eib::first(&mut self.memory[start..start + EIB_SIZE], &cics, now.as_ref(), encoding.as_deref())?;
+        Ok(())
     }
 
     /// Where the EIB is, for the EXTERNAL record which stands for it.
@@ -142,8 +165,12 @@ impl<'a> Machine<'a> {
         if description.parm.is_some() || !description.parameters.is_empty() {
             return wrong("a program for CICS has no `parm` or `parameters`, but `cics.commarea`");
         }
+        if let Some(c) = description.cics.as_ref() {
+            eib::in_ebcdic(c)?;
+        }
         self.cics.base = self.current.base;
         self.needs_eib(0)?;
+        self.entered(0)?;
         let has_commarea = self.programs[0].cics.as_ref().is_some_and(|c| c.has_commarea);
         let commarea = match description.cics.as_ref().and_then(|c| c.commarea.as_ref()) {
             None => None,
@@ -166,7 +193,8 @@ impl<'a> Machine<'a> {
                         self.memory.resize(start + record.size, 0);
                         self.current.parameters.push(Some(start..self.memory.len()));
                         self.tell_addresses()?;
-                        self.fill_parameter(0, &c.given, record, start)?;
+                        let encoding = self.programs[0].source_encoding.clone();
+                        self.fill_parameter(0, &c.given, record, start, encoding.as_deref())?;
                         self.current.parameters.clear();
                         length
                     }
@@ -185,6 +213,13 @@ impl<'a> Machine<'a> {
         self.tell_addresses()
     }
 
+    /// Whether program `id`, which CICS enters, can be entered so: see [`eib::entered`].
+    fn entered(&self, id: usize) -> Result1<()> {
+        let p = &self.programs[id];
+        let linkage = p.cics.as_ref().is_none_or(|c| c.linkage);
+        Ok(eib::entered(&p.name, linkage, !p.parameters.is_empty())?)
+    }
+
     /// Whether the argument is a COMMAREA which is not there, so that the program can pass it on.
     pub(crate) fn is_missing(&self, a: &Argument) -> bool {
         let is_for_cics = self.programs[self.current.program].cics.is_some() && a.place.part.is_none();
@@ -197,12 +232,60 @@ impl<'a> Machine<'a> {
     pub(crate) fn without_eib<'b>(&self, id: usize, arguments: &'b [Argument]) -> Result1<&'b [Argument]> {
         self.needs_eib(id)?;
         let callee = &self.programs[id];
-        let Some(cics) = callee.cics.as_ref().filter(|_| callee.parent.is_none()) else { return Ok(arguments) };
-        let eib = self.eib()?;
-        if arguments.len() < 2 || self.argument_range(&arguments[0])?.start != eib {
-            return wrong(format!("{} is a program for CICS, so it has to be called with {EIB} and DFHCOMMAREA first", callee.name));
+        // With NOLINKAGE the translator did not put them into its USING phrase.
+        let rest = match callee.cics.as_ref().filter(|c| callee.parent.is_none() && c.linkage) {
+            None => arguments,
+            Some(cics) => {
+                let eib = self.eib()?;
+                if arguments.len() < 2 || self.argument_range(&arguments[0])?.start != eib {
+                    return wrong(format!("{} is a program for CICS, so it has to be called with {EIB} and DFHCOMMAREA first", callee.name));
+                }
+                &arguments[if cics.has_commarea { 1 } else { 2 }..]
+            }
+        };
+        self.eib_arguments(id, rest)?;
+        Ok(rest)
+    }
+
+    /// What a program reads of the EIB which it gets as an argument, `CALL ... USING DFHEIBLK` or `USING EIBTRNID`, has to be known,
+    /// as for a program for CICS (see `Program::eib_parameters` in cobaltite-ir).
+    fn eib_arguments(&self, id: usize, arguments: &[Argument]) -> Result1<()> {
+        let Some(eib) = self.cics.eib else { return Ok(()) };
+        let callee = &self.programs[id];
+        for (a, bytes) in arguments.iter().zip(&callee.eib_parameters) {
+            if bytes.as_ref().is_some_and(Vec::is_empty) {
+                continue;
+            }
+            let Some(offset) = self.into_eib(a, eib)? else { continue };
+            let state = &self.cics.state;
+            eib::through_argument(&callee.name, offset, bytes.as_deref(), &state.unknown, state.starts.is_started())?;
         }
-        Ok(&arguments[if cics.has_commarea { 1 } else { 2 }..])
+        Ok(())
+    }
+
+    /// How far into the EIB, at `eib`, an argument which is passed BY REFERENCE starts, if it starts in it.
+    fn into_eib(&self, a: &Argument, eib: usize) -> Result1<Option<usize>> {
+        // What has no address is not the EIB: a COMMAREA which is not there, and for GnuCOBOL an item of the
+        // LINKAGE SECTION without one, as `parameters_for` has them.
+        let unaddressed = self.rules().has_gnucobol_pointers() && a.place.address == 0 && self.has_no_address(a.place.area);
+        if !matches!(a.passing, Passing::Reference) || self.is_missing(a) || unaddressed {
+            return Ok(None);
+        }
+        let start = self.argument_range(a)?.start;
+        Ok((eib..eib + EIB_SIZE).contains(&start).then(|| start - eib))
+    }
+
+    /// The EIB, or a part of it, passed BY REFERENCE by CALL to a routine `name` which is not a program of this run,
+    /// or by INVOKE to a method (`invoked`): what is read of it there cannot be told, see [`eib::outside`]. Only when
+    /// the routine or the method is there: a CALL of a name which is nothing reads nothing.
+    pub(crate) fn eib_outside(&self, name: &str, invoked: bool, arguments: &[Argument]) -> Result1<()> {
+        let Some(eib) = self.cics.eib else { return Ok(()) };
+        for a in arguments {
+            if self.into_eib(a, eib)?.is_some() {
+                return Ok(eib::outside(name, invoked, &self.cics.state.unknown)?);
+            }
+        }
+        Ok(())
     }
 
     // -- commands ------------------------------------------------------------
@@ -322,12 +405,13 @@ impl<'a> Machine<'a> {
 
     /// A program as it starts, with new data.
     fn enters(&mut self, id: usize, commarea: Option<Range<usize>>, then: BlockId) -> Result1<Frame<'a>> {
+        self.entered(id)?;
         let base = self.load(id)?;
         let length = commarea.as_ref().map_or(0, |c| c.len() as i128);
         self.eib_number("EIBCALEN", length);
         let has_commarea = self.programs[id].cics.as_ref().is_some_and(|c| c.has_commarea);
         let parameters = if has_commarea { vec![commarea] } else { Vec::new() };
-        Ok(Frame { program: id, base, parameters, returning: None, performs: Vec::new(), then, declarative: None, copies: Vec::new(), object: None, local: base, saved: Vec::new(), again: None })
+        Ok(Frame { program: id, base, parameters, returning: None, performs: Vec::new(), then, declarative: None, copies: Vec::new(), object: None, local: base, saved: Vec::new(), again: None, given_null: Vec::new() })
     }
 
     fn transfer(&mut self, c: &'a Cics) -> Done<Next> {
@@ -415,6 +499,7 @@ impl<'a> Machine<'a> {
             self.current = self.callers.pop().expect("there are more");
         }
         self.cics.left(depth);
+        self.came_back_to(depth);
     }
 
     // -- conditions and abends -----------------------------------------------
@@ -466,7 +551,7 @@ impl<'a> Executes for Machine<'a> {
 
     fn set_count(&mut self, n: &Expression, value: Decimal) -> Result1<()> {
         match n {
-            Expression::Item(p) => self.put(p, value, false, false),
+            Expression::Item(p) => Executes::set_number(self, p, value),
             _ => Ok(()),
         }
     }
@@ -495,7 +580,9 @@ impl<'a> Executes for Machine<'a> {
         Ok((range.start, range.len()))
     }
 
+    /// What CICS puts there is not undefined any more, as with `bytes_mut`.
     fn set_number(&mut self, p: &Place, value: Decimal) -> Result1<()> {
+        self.undefined.defines(self.range(p)?);
         self.put(p, value, false, false)
     }
 
@@ -503,7 +590,14 @@ impl<'a> Executes for Machine<'a> {
         &self.memory[at..at + length]
     }
 
+    /// Exactly the bytes sent, which can go on past the item (FROM with FROMLENGTH).
+    fn sent(&self, a: &Argument, at: usize, length: usize) -> Result1<()> {
+        self.undefined.check(at..at + length, &a.place.name).map_err(Problem::Text)
+    }
+
+    /// What CICS puts there is not undefined any more, and only that (`undefined::end_forgotten`).
     fn bytes_mut(&mut self, at: usize, length: usize) -> &mut [u8] {
+        self.undefined.defines(at..at + length);
         &mut self.memory[at..at + length]
     }
 
@@ -530,7 +624,9 @@ impl<'a> Executes for Machine<'a> {
         &mut self.cics.state
     }
 
+    /// SET: what CICS puts there is not undefined any more, as with `bytes_mut`.
     fn put_pointer(&mut self, p: &Place, address: u64) -> Result1<()> {
+        self.undefined.defines(self.range(p)?);
         self.put_address(p, address)
     }
 
@@ -628,6 +724,10 @@ impl<'a> Executes for Machine<'a> {
     fn program_named(&self, name: &str) -> Option<(usize, bool)> {
         let found = self.programs.iter().position(|p| p.parent.is_none() && p.name.eq_ignore_ascii_case(name))?;
         Some((found, self.programs[found].cics.is_some()))
+    }
+
+    fn source_encoding(&self) -> Option<&str> {
+        self.programs[self.current.program].source_encoding.as_deref()
     }
 
     fn delayed(&self) -> u64 {

@@ -1,0 +1,3 @@
+statement:MAIN//#1	statement:MAIN//#2	data:MAIN/A
+statement:MAIN//#1	statement:MAIN//#3	data:MAIN/A
+statement:MAIN//#2	statement:MAIN//#3	data:MAIN/A

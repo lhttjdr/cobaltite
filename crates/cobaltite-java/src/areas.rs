@@ -117,8 +117,8 @@ impl Translator<'_> {
     /// descriptions which are used, by the first one.
     pub fn find_areas(&mut self, used: &HashSet<ItemId>, in_use: &HashMap<ItemId, Vec<ItemId>>, bases: &HashMap<ItemId, Option<usize>>) {
         let p = self.program;
-        // Whether bytes are a number, which decides some of the areas, is as the run reads them.
-        cobaltite_runtime::set_invalid_zoned(self.ir.rules.invalid_zoned);
+        // Whether bytes are a number, which decides some of the areas, is as the run reads them: by the rule of the run (`run_unit.rs`).
+        self.world.run[self.id].in_force();
         let shared = &self.world.sharing.areas[self.id];
         let read: HashSet<usize> = (self.ir.blocks.iter().flat_map(|b| &b.operations))
             .filter_map(|(o, _)| match o {
@@ -153,7 +153,7 @@ impl Translator<'_> {
                 // The area is declared before the first one.
                 all.sort_unstable();
                 self.add_area(first.expect("a file with records"), all, size);
-            } else if records.len() > 1 || is_shared || records.iter().any(is_shorter) || (tracks && !records.is_empty()) || !with_numbers.is_empty() || (file.external.is_some() && !records.is_empty()) {
+            } else if records.len() > 1 || is_shared || records.iter().any(is_shorter) || ((tracks || self.has_longer_area(n)) && !records.is_empty()) || !with_numbers.is_empty() || (file.external.is_some() && !records.is_empty()) {
                 self.add_area(f.records[0], records, file.record.size);
             }
             let mut numbers = HashSet::new();
@@ -245,6 +245,20 @@ impl Translator<'_> {
                     }
                 }
             }
+        }
+        // What a MOVE carries undefined bytes to is watched (`cobaltite_ir::undefined::watched`):
+        // only an area knows them.
+        let mut carried: Vec<ItemId> = Vec::new();
+        for (o, _) in self.ir.blocks.iter().flat_map(|b| &b.operations) {
+            let Operation::Move { from: Operand::Item(from), to } = o else { continue };
+            if cobaltite_ir::undefined::carries(self.ir, from, to) && cobaltite_ir::undefined::is_watched(self.ir, from) {
+                carried.extend(to.iter().filter_map(|t| t.item).filter(|&i| p.has(i)).map(|i| first_of(p, self.fields.chain(p, i)[0])));
+            }
+        }
+        carried.sort_unstable();
+        carried.dedup();
+        for r in carried {
+            self.add_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
         }
         // What a pointer can point into, or where one says, has the bytes of an area.
         let mut pointed: Vec<ItemId> = self.pointed_records().into_iter().collect();
@@ -555,8 +569,8 @@ impl Translator<'_> {
             let has_case = e.of_file && self.ir.rules.external_files_have_case;
             let key = if has_case { e.name.clone() } else { e.name.to_ascii_uppercase() };
             let key = if e.of_file { format!("FD {key}") } else { key };
-            let (shorter, program) = (self.ir.rules.externals_can_be_shorter, quoted(self.ir.name.as_bytes()));
-            let (record, key) = (quoted(e.name.as_bytes()), quoted(key.as_bytes()));
+            let (shorter, program) = (self.ir.rules.externals_can_be_shorter, crate::encoded::quoted_text(&self.ir.name));
+            let (record, key) = (crate::encoded::quoted_text(&e.name), quoted(key.as_bytes()));
             return Ok(format!("{indent}{access}final Cobol.Area {name} = Cobol.external({record}, {key}, {}, {program}, {shorter});", e.size));
         }
         let record = self.fields.chain(self.program, area.members[0])[0];
@@ -569,6 +583,20 @@ impl Translator<'_> {
         for (start, _) in &places {
             let mut bytes = vec![b' '; size];
             self.starting(first, *start, &mut bytes[..end])?;
+            // After the first record of a file whose area is longer than a record: the storage
+            // of the interpreter, which WRITE of a shorter record gives to the file
+            // (`has_longer_area`).
+            let file = self.program.files.iter().position(|f| f.records.contains(&first));
+            if let (Some(a), true) = (start, file.is_some_and(|f| self.has_longer_area(f)) && end < size) {
+                // Not expected: the lowering reserves the storage of a record area as long as the clause
+                // (cobaltite-ir lower.rs, `longest_by_clause`, capped at MAX_MEMORY). An invariant, so no test reaches
+                // the error; it keeps a broken invariant from giving spaces.
+                let Some(there) = self.ir.memory.get(a + end..a + size) else {
+                    let text = format!("the storage of {} ends before its record area, which RECORD CONTAINS makes {size} long", self.program.items[first].name.as_deref().unwrap_or("the record"));
+                    return error(&self.program.items[first].node, text);
+                };
+                bytes[end..].copy_from_slice(there);
+            }
             all.push(characters(&bytes));
         }
         let mut more = String::new();
@@ -713,7 +741,7 @@ impl Translator<'_> {
         // the way `get` strips the character X'20', which is half of one of them.
         let get = if crate::data::is_national(i) { format!("{area}part({at}, {size}).text()") } else { format!("{area}get({at}, {size})") };
         let little = self.ir.rules.has_little_pointers();
-        let quoted_name = crate::texts::quoted(i.name.as_deref().unwrap_or_default().as_bytes());
+        let quoted_name = crate::encoded::quoted_text(i.name.as_deref().unwrap_or_default());
         let (java, value, code) = match number {
             _ if i.usage.is_pointer() => (
                 "long",

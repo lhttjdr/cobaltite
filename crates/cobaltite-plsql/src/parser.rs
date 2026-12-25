@@ -581,7 +581,7 @@ impl<'v> Parser<'v> {
         let bad = || Unparsed::Syntax { at: word.at, pls: 166, message: "bad format for date, time, timestamp or interval literal".into() };
         // A year before Christ, which Oracle writes with a minus (measured: DATE '-0001-01-01').
         if w != "INTERVAL" && value.trim_start().starts_with('-') {
-            return Err(Unparsed::NotYet { at: word.at, what: "dates before Christ, about which Oracle Database Free 23.26 is not the same with itself, and which no page explains (SQL Language Reference 12.2 to 26, Using Julian Days and Table 2-4, give only the range from 4712 BC and the astronomical years of the Julian days; docs/evidence.md)".into() });
+            return Err(Unparsed::NotYet { at: word.at, what: "dates before Christ, about which Oracle Database Free 23.26 is not the same with itself, and which no page explains (SQL Language Reference 12.2 to 26, Using Julian Days and Table 2-4, give only the range from 4712 BC and the astronomical years of the Julian days; docs/evidence/plsql.md)".into() });
         }
         let kind = match w.as_str() {
             "DATE" => ExprKind::Datetime { value: date_literal(&value).ok_or_else(bad)?, timestamp: false, zone: None },
@@ -1660,7 +1660,8 @@ fn power(&mut self) -> Parsed<Expr> {
             }
             Kind::Text { national: true, .. } => return self.not_yet("national character literals"),
             // Oracle takes them (2-62 of the SQL Language Reference 26), but the grammar of blocks
-            // of the compiler does not have them yet (docs/todo.md, item 41 of Pro*COBOL).
+            // of the compiler does not have them yet, so they are refused as not yet done (docs/todo.md,
+            // Pro*COBOL item 40, "Later"; T0475).
             Kind::Text { alternative: true, .. } => return self.not_yet("the alternative quoting mechanism, q'...', which the grammar of blocks does not have yet"),
             Kind::Text { value, .. } => {
                 self.bump();

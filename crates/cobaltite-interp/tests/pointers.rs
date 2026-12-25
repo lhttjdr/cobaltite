@@ -6,14 +6,18 @@ use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 use cobaltite_semantics::{Dialect, Rules};
 
 fn lowered(source: &str, dialect: Dialect) -> Result<Vec<cobaltite_ir::Program>, String> {
+    lowered_in(source, dialect, Rules::of(dialect))
+}
+
+/// With these rules, which may be other than those of `dialect`.
+fn lowered_in(source: &str, dialect: Dialect, rules: std::sync::Arc<Rules>) -> Result<Vec<cobaltite_ir::Program>, String> {
     thread_local! {
         static PARSER: CobolParser =
             CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
     }
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    let rules = Rules::of(dialect);
-    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), ..cobaltite_semantics::Options::of(dialect) });
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules, ..cobaltite_semantics::Options::of(dialect) });
     let lowered = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false });
     lowered.map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>().join("\n"))
 }
@@ -187,6 +191,139 @@ fn address_of_parameters() {
     let main = program("T", "WORKING-STORAGE SECTION.\n01 R PIC X(4) VALUE 'ABCD'.", "", "CALL 'S' USING OMITTED CALL 'S' USING R STOP RUN.\nEND PROGRAM T.");
     let sub = program("S", "LINKAGE SECTION.\n01 K PIC X(4).", " USING K", "IF ADDRESS OF K = NULL DISPLAY 'NONE' ELSE DISPLAY K END-IF GOBACK.\nEND PROGRAM S.");
     check_all(&BOTH, &format!("{main}{sub}"), "NONE\nABCD\n");
+}
+
+/// NULL as an argument of CALL, as in `CALL "SQLROWIDGET" USING NULL rowid` (Pro*COBOL
+/// Programmer's Guide 10.2, 4-27). cobc 3.2 passes a null address for it BY REFERENCE, BY CONTENT
+/// and without either, as for OMITTED (measured with -std=default, mf, ibm, mvs, gcos, cobol2002,
+/// cobol2014, bs2000 and rm), and makes C which does not compile of NULL BY VALUE; with
+/// -std=cobol85 it refuses NULL, which COBOL 85 does not have (ANSI X3.23-1985, 4.2.2.2.3, IV-10):
+/// the rules GC+COBOL85 and ISO1985. IBM allows no NULL there (Enterprise COBOL 6.4 Language
+/// Reference, CALL statement: literal-2 "except ALL literal or NULL/NULLS", literal-3); nor Micro
+/// Focus, whose literal-3, literal-4 and literal-5 "cannot be figurative constants" (HRLHLHPDF804),
+/// NULL being one (HRLHLHCLANU014F004); nor NetCOBOL, whose BY CONTENT takes only nonnumeric
+/// literals (NetCOBOL 12.2 Language Reference, 6.4.6). Hitachi takes NULL only BY VALUE
+/// (`constants_of_hitachi_call_25_4_5`). RM/COBOL allows
+/// it (Language Reference Manual, second edition, p. 26), BY CONTENT as a pointer of 24 bytes
+/// whose fields are not told (pp. 145, 282), so it is not supported.
+#[test]
+fn null_as_an_argument_of_call() {
+    let sub = program("S", "LINKAGE SECTION.\n01 K PIC X(4).\n01 L PIC X(4).", " USING K L", "IF ADDRESS OF K = NULL DISPLAY 'NONE ' L ELSE DISPLAY K END-IF GOBACK.\nEND PROGRAM S.");
+    let main = |using: &str| program("T", "WORKING-STORAGE SECTION.\n01 R PIC X(4) VALUE 'ABCD'.", "", &format!("CALL 'S' USING {using} STOP RUN.\nEND PROGRAM T."));
+    for using in ["NULL R", "NULLS R", "BY REFERENCE NULL R", "BY CONTENT NULL BY REFERENCE R"] {
+        check_all(&G, &format!("{}{sub}", main(using)), "NONE ABCD\n");
+    }
+    let cobc = lowered(&format!("{}{sub}", main("BY VALUE NULL BY REFERENCE R")), Dialect::GnuCobol).unwrap_err();
+    assert!(cobc.contains("not supported: NULL BY VALUE as an argument of CALL, as cobc 3.2 makes C of it which does not compile"), "{cobc}");
+    // GC+COBOL85 does not tell all that executing needs (cobaltite-rules tests/files.rs,
+    // other_standards_of_cobc): its rule on NULL, with those of GC for the rest.
+    let of_cobol85 = Rules::load(&["GC".into(), "GC+COBOL85".into()], std::path::Path::new("")).unwrap().null_arguments;
+    assert_eq!(of_cobol85, Some(cobaltite_rules::NullArguments::Refused));
+    let cobol85 = std::sync::Arc::new(Rules { null_arguments: of_cobol85, ..(*Rules::of(Dialect::GnuCobol)).clone() });
+    for using in ["NULL R", "BY CONTENT NULL BY REFERENCE R", "BY VALUE NULL BY REFERENCE R"] {
+        let source = format!("{}{sub}", main(using));
+        let refused = |dialect: Dialect, rules: std::sync::Arc<Rules>, expected: &str| {
+            let text = lowered_in(&source, dialect, rules).unwrap_err();
+            assert!(text.contains(expected), "{dialect:?}: {text}");
+        };
+        let cobol_85 = "NULL cannot be an argument of CALL here: COBOL 85 has no figurative constant NULL (ANSI X3.23-1985, IV-10), and cobc 3.2 -std=cobol85 refuses it";
+        refused(Dialect::GnuCobol, cobol85.clone(), cobol_85);
+        refused(Dialect::Iso1985, Rules::of(Dialect::Iso1985), cobol_85);
+        refused(Dialect::Ibm, Rules::of(Dialect::Ibm), "NULL cannot be an argument of CALL: the literal BY CONTENT cannot be NULL, the one BY VALUE is numeric, ZERO or one character, and BY REFERENCE takes none (Enterprise COBOL 6.4 Language Reference, CALL statement)");
+        refused(Dialect::MicroFocus, Rules::of(Dialect::MicroFocus), "NULL cannot be an argument of CALL, as the literals of BY REFERENCE, BY CONTENT and BY VALUE cannot be figurative constants (HRLHLHPDF804, HRLHLHCLANU014F004)");
+        // These rules do not tell all that executing needs: their syntax and rule on NULL, with
+        // those of GC for the rest.
+        let like = |d: Dialect| {
+            let of = Rules::of(d);
+            std::sync::Arc::new(Rules { syntax: of.syntax.clone(), null_arguments: of.null_arguments, ..(*Rules::of(Dialect::GnuCobol)).clone() })
+        };
+        for fujitsu in [Dialect::Fujitsu, Dialect::Fujitsu64] {
+            refused(Dialect::GnuCobol, like(fujitsu), "NULL cannot be an argument of CALL: BY CONTENT takes only nonnumeric, hexadecimal and national literals, and BY REFERENCE and BY VALUE only identifiers (NetCOBOL 12.2 Language Reference, 6.4.6)");
+        }
+        refused(Dialect::GnuCobol, like(Dialect::Rm), "not supported: NULL as an argument of CALL, which RM/COBOL passes BY CONTENT as a pointer (Language Reference Manual, second edition, pp. 26, 282)");
+        // Rules without calls.null-arguments, as those of a file of `--rules` can be.
+        let unknown = std::sync::Arc::new(Rules { null_arguments: None, ..(*Rules::of(Dialect::GnuCobol)).clone() });
+        refused(Dialect::GnuCobol, unknown, "not supported: NULL as an argument of CALL, as these rules have no calls.null-arguments");
+    }
+}
+
+/// Hitachi COBOL2002: constants BY CONTENT and BY VALUE, none BY REFERENCE (言語 拡張仕様編 of
+/// 04-70, 25.4.5, p. 502, syntax rule 1). BY CONTENT the program which is called gets an
+/// alphanumeric constant as an item of its length, a numeric one and ZERO as a binary item of 4
+/// bytes, a floating-point one as COMP-2 (general rule 3). NULL is a constant only BY VALUE (25.4.5,
+/// syntax rule 1; 25.1.4, general rule 1 (e)), a pointer of 4 bytes on AIX(32) and Linux(x86) and
+/// of 8 on AIX(64) and Linux(x64) (使用の手引 手引編 3021-3-602-50, 17.1.3 (2), p. 345, whose
+/// table 17-1 lets index data, address data and pointer items receive it). How Hitachi executes
+/// programs is not known (HITACHI-run.toml), so they are refused whole; these use the run rules of
+/// Micro Focus, and of IBM for BY VALUE, with those of Hitachi on CALL and its addresses.
+#[test]
+fn constants_of_hitachi_call_25_4_5() {
+    let like = |base: Dialect, hitachi: Dialect| {
+        let of = Rules::of(hitachi);
+        let mut rules = (*Rules::of(base)).clone();
+        rules.syntax = of.syntax.clone();
+        rules.numeric_arguments = of.numeric_arguments;
+        rules.null_arguments = of.null_arguments;
+        rules.storage.address = of.storage.address;
+        std::sync::Arc::new(rules)
+    };
+    let sub = program("S", "WORKING-STORAGE SECTION.\n01 E PIC -(9)9.\n01 D PIC -(4)9.99.\nLINKAGE SECTION.\n01 K PIC S9(9) COMP.\n01 F COMP-2.\n01 X PIC X(3).", " USING K F X", "MOVE K TO E MOVE F TO D DISPLAY E D X GOBACK.\nEND PROGRAM S.");
+    let main = |statements: &str| format!("{}END PROGRAM T.\n{sub}", program("T", "WORKING-STORAGE SECTION.\n01 R PIC X(4) VALUE 'ABCD'.", "", &format!("{statements}\nSTOP RUN.")));
+    let calls = main("CALL 'S' USING BY CONTENT 123 1.5E1 'ABC' CALL 'S' USING BY CONTENT -7 -2.5E-1 'XYZ' CALL 'S' USING BY CONTENT ZERO 0.0E0 X'414243'");
+    for hitachi in [Dialect::Hitachi, Dialect::Hitachi64] {
+        // The rules of Hitachi themselves do not tell how programs execute.
+        let whole = lowered(&calls, hitachi).unwrap_err();
+        assert!(whole.contains("it is not known how HITACHI"), "{whole}");
+        let rules = like(Dialect::MicroFocus, hitachi);
+        let mut out = Vec::new();
+        let programs = lowered_in(&calls, Dialect::MicroFocus, rules.clone()).unwrap_or_else(|e| panic!("{hitachi:?}: {e}"));
+        let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
+        run_in(&programs, world).unwrap_or_else(|e| panic!("{hitachi:?}: {e}"));
+        assert_eq!(String::from_utf8(out).unwrap(), "       123   15.00ABC\n        -7   -0.25XYZ\n         0    0.00ABC\n", "{hitachi:?}");
+        let refused = |statements: &str, rules: std::sync::Arc<Rules>, base: Dialect, expected: &str| {
+            let text = lowered_in(&main(statements), base, rules).unwrap_err();
+            assert!(text.contains(expected), "{hitachi:?}: {statements}: {text}");
+        };
+        let rule_1 = "(COBOL2002 言語 拡張仕様編 25.4.5, syntax rule 1)";
+        refused("CALL 'S' USING 123 BY CONTENT 1.5E1 'ABC'", rules.clone(), Dialect::MicroFocus, &format!("123 cannot be an argument of CALL, as COBOL2002 takes no constant BY REFERENCE {rule_1}"));
+        refused("CALL 'S' USING BY CONTENT 1.5 1.5E1 'ABC'", rules.clone(), Dialect::MicroFocus, &format!("1.5 cannot be an argument of CALL, as a numeric constant there is an integer of up to 9 digits without a decimal point, or floating-point {rule_1}"));
+        let null = "NULL cannot be an argument of CALL other than BY VALUE: BY REFERENCE takes no constant, and NULL is a constant only BY VALUE (COBOL2002 言語 拡張仕様編 of 04-70, 25.4.5, syntax rule 1; 25.1.4, general rule 1 (e))";
+        for using in ["NULL R", "BY REFERENCE NULL R", "BY CONTENT NULL BY REFERENCE R"] {
+            refused(&format!("CALL 'S' USING {using}"), rules.clone(), Dialect::MicroFocus, null);
+        }
+        // NULL BY VALUE: a pointer of the length of addresses.
+        let by_value = program("S", "LINKAGE SECTION.\n01 Q USAGE POINTER.", " USING BY VALUE Q", "IF Q = NULL DISPLAY 'NULL' END-IF GOBACK.\nEND PROGRAM S.");
+        let null_by_value = format!("{}END PROGRAM T.\n{by_value}", program("T", "", "", "CALL 'S' USING BY VALUE NULL STOP RUN."));
+        let ibm = like(Dialect::Ibm, hitachi);
+        let mut out = Vec::new();
+        let programs = lowered_in(&null_by_value, Dialect::Ibm, ibm.clone()).unwrap_or_else(|e| panic!("{hitachi:?}: {e}"));
+        let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
+        run_in(&programs, world).unwrap_or_else(|e| panic!("{hitachi:?}: {e}"));
+        assert_eq!(String::from_utf8(out).unwrap(), "NULL\n", "{hitachi:?}");
+        let mut unknown = (*ibm).clone();
+        unknown.storage.address = None;
+        let text = lowered_in(&null_by_value, Dialect::Ibm, std::sync::Arc::new(unknown)).unwrap_err();
+        assert!(text.contains("not supported: NULL BY VALUE, as the length of addresses is not known, and COBOL2002 passes it as a pointer of 4 bytes on AIX(32) and Linux(x86) and of 8 on AIX(64) and Linux(x64), and names no other (使用の手引 手引編 3021-3-602-50, 17.1.3 (2), p. 345)"), "{hitachi:?}: {text}");
+        // Addresses of another length, as a file of `--rules` can give: 17.1.3 (2) names none.
+        let mut other = (*ibm).clone();
+        other.storage.address = Some(2);
+        let text = lowered_in(&null_by_value, Dialect::Ibm, std::sync::Arc::new(other)).unwrap_err();
+        assert!(text.contains("not supported: NULL BY VALUE with addresses of 2 bytes, as COBOL2002 passes it as a pointer of 4 bytes on AIX(32) and Linux(x86) and of 8 on AIX(64) and Linux(x64), and names no other (使用の手引 手引編 3021-3-602-50, 17.1.3 (2), p. 345)"), "{hitachi:?}: {text}");
+        // Rules which extend those of Hitachi with calls.null-arguments = "refused" still name
+        // 25.4.5, not COBOL 85.
+        let mut refusing = (*ibm).clone();
+        refusing.null_arguments = Some(cobaltite_rules::NullArguments::Refused);
+        let refusing = std::sync::Arc::new(refusing);
+        let text = lowered_in(&null_by_value, Dialect::Ibm, refusing.clone()).unwrap_err();
+        assert!(text.contains("not supported: NULL BY VALUE, which COBOL2002 takes (言語 拡張仕様編 of 04-70, 25.4.5, syntax rule 1; 25.1.4, general rule 1 (e)), as these rules have calls.null-arguments = \"refused\""), "{hitachi:?}: {text}");
+        refused("CALL 'S' USING BY CONTENT NULL BY REFERENCE R", refusing, Dialect::Ibm, null);
+    }
+    // Without a rule for BY VALUE, NULL BY VALUE is not executed.
+    let mut no_by_value = (*like(Dialect::Ibm, Dialect::Hitachi)).clone();
+    no_by_value.run.by_value = None;
+    let source = format!("{}END PROGRAM T.\n{}", program("T", "", "", "CALL 'S' USING BY VALUE NULL STOP RUN."), program("S", "", "", "GOBACK.\nEND PROGRAM S."));
+    let text = lowered_in(&source, Dialect::Ibm, std::sync::Arc::new(no_by_value)).unwrap_err();
+    assert!(text.contains("there is no rule for run.by-value"), "{text}");
 }
 
 /// What has no address is passed as nothing by cobc.

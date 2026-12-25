@@ -1,0 +1,13 @@
+id: GUID-451A097C-17EC-4933-8A14-D1DA2F8E20B7
+page: HRLHLHPDF90C INSPECT 文, format 5, as the English text of 2.1 gives it
+versions: 2.1-2.3U1
+# 2.1 to 2.3: from the text of the English HRLHLHPDF90C of 2.1 (reference/micro-focus/enterprise-developer-2.1-en): "TRAILING is an MF extension, used to find the rightmost occurrence ...", "The REPLACING option enables you to replace all contiguous occurrences", and identifier-3 to identifier-5 and literal-1 to literal-3 single characters; the Japanese pages of ED21 to ED23 draw formats 1 to 4 only (lrpdf917 to lrpdf920). What 2.1 has, 2.2 to 2.3 keep. The picture which the English page names is not dated: amc serves the files of 3.0 in the 2.x bundles
+# 2.3 Update 1 (ED23U1): HRLHLHPDF90C shows the same pictures as 2.3; 2.3 Update 2 (ED23U2, VC23U2): HRLHLHPDF90C draws GUID-451A097C-17EC-4933-8A14-D1DA2F8E20B7 with the bytes of 3.0 (GUID-451A097C-17EC-4933-8A14-D1DA2F8E20B7)
+place: procedure
+template: {}.
+icons: MF | the box around the diagram of format 5
+note: the text does not draw the order of the phrases: TALLYING identifier-2 FOR and REPLACING ... BY are taken from formats 1 and 2 of the page, as the picture of 3.0 has them.
+---
+INSPECT identifier-1
+{ TALLYING identifier-2 FOR TRAILING { identifier-3 | literal-1 }
+| REPLACING TRAILING { identifier-4 | literal-2 } BY { identifier-5 | literal-3 } }

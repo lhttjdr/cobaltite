@@ -1,0 +1,6572 @@
+{
+ "fileMap": {
+  "docs/architecture.md": "docs/start/architecture.md",
+  "docs/zh/architecture.md": "docs/zh/start/architecture.md",
+  "docs/ja/architecture.md": "docs/ja/start/architecture.md",
+  "docs/gui-features.md": "docs/using/gui-features.md",
+  "docs/zh/gui-features.md": "docs/zh/using/gui-features.md",
+  "docs/ja/gui-features.md": "docs/ja/using/gui-features.md",
+  "docs/formatter.md": "docs/using/formatter.md",
+  "docs/zh/formatter.md": "docs/zh/using/formatter.md",
+  "docs/ja/formatter.md": "docs/ja/using/formatter.md",
+  "docs/lint.md": "docs/using/lint.md",
+  "docs/zh/lint.md": "docs/zh/using/lint.md",
+  "docs/ja/lint.md": "docs/ja/using/lint.md",
+  "docs/json.md": "docs/using/json.md",
+  "docs/zh/json.md": "docs/zh/using/json.md",
+  "docs/ja/json.md": "docs/ja/using/json.md",
+  "docs/ai-loop.md": "docs/ai/ai-loop.md",
+  "docs/zh/ai-loop.md": "docs/zh/ai/ai-loop.md",
+  "docs/ja/ai-loop.md": "docs/ja/ai/ai-loop.md",
+  "docs/corpus.md": "docs/ai/corpus.md",
+  "docs/zh/corpus.md": "docs/zh/ai/corpus.md",
+  "docs/ja/corpus.md": "docs/ja/ai/corpus.md",
+  "docs/semantic-rules.md": "docs/execution/semantic-rules.md",
+  "docs/zh/semantic-rules.md": "docs/zh/execution/semantic-rules.md",
+  "docs/ja/semantic-rules.md": "docs/ja/execution/semantic-rules.md",
+  "docs/cics.md": "docs/execution/cics.md",
+  "docs/zh/cics.md": "docs/zh/execution/cics.md",
+  "docs/ja/cics.md": "docs/ja/execution/cics.md",
+  "docs/dli.md": "docs/execution/dli.md",
+  "docs/zh/dli.md": "docs/zh/execution/dli.md",
+  "docs/ja/dli.md": "docs/ja/execution/dli.md",
+  "docs/communication.md": "docs/execution/communication.md",
+  "docs/zh/communication.md": "docs/zh/execution/communication.md",
+  "docs/ja/communication.md": "docs/ja/execution/communication.md",
+  "docs/precompilers.md": "docs/execution/precompilers.md",
+  "docs/zh/precompilers.md": "docs/zh/execution/precompilers.md",
+  "docs/ja/precompilers.md": "docs/ja/execution/precompilers.md",
+  "docs/mfunit.md": "docs/execution/mfunit.md",
+  "docs/zh/mfunit.md": "docs/zh/execution/mfunit.md",
+  "docs/ja/mfunit.md": "docs/ja/execution/mfunit.md",
+  "docs/coverage.md": "docs/execution/coverage.md",
+  "docs/zh/coverage.md": "docs/zh/execution/coverage.md",
+  "docs/ja/coverage.md": "docs/ja/execution/coverage.md",
+  "docs/performance.md": "docs/execution/performance.md",
+  "docs/zh/performance.md": "docs/zh/execution/performance.md",
+  "docs/ja/performance.md": "docs/ja/execution/performance.md",
+  "docs/java.md": "docs/translation/java.md",
+  "docs/zh/java.md": "docs/zh/translation/java.md",
+  "docs/ja/java.md": "docs/ja/translation/java.md",
+  "docs/native.md": "docs/translation/native.md",
+  "docs/zh/native.md": "docs/zh/translation/native.md",
+  "docs/ja/native.md": "docs/ja/translation/native.md",
+  "docs/dialect-versions.md": "docs/dialects/dialect-versions.md",
+  "docs/zh/dialect-versions.md": "docs/zh/dialects/dialect-versions.md",
+  "docs/ja/dialect-versions.md": "docs/ja/dialects/dialect-versions.md",
+  "docs/dialect-history.md": "docs/dialects/dialect-history.md",
+  "docs/zh/dialect-history.md": "docs/zh/dialects/dialect-history.md",
+  "docs/ja/dialect-history.md": "docs/ja/dialects/dialect-history.md",
+  "docs/gnucobol-layout.md": "docs/dialects/gnucobol-layout.md",
+  "docs/zh/gnucobol-layout.md": "docs/zh/dialects/gnucobol-layout.md",
+  "docs/ja/gnucobol-layout.md": "docs/ja/dialects/gnucobol-layout.md",
+  "docs/typedef.md": "docs/dialects/typedef.md",
+  "docs/zh/typedef.md": "docs/zh/dialects/typedef.md",
+  "docs/ja/typedef.md": "docs/ja/dialects/typedef.md",
+  "docs/syntax-diagrams.md": "docs/dialects/syntax-diagrams.md",
+  "docs/zh/syntax-diagrams.md": "docs/zh/dialects/syntax-diagrams.md",
+  "docs/ja/syntax-diagrams.md": "docs/ja/dialects/syntax-diagrams.md",
+  "docs/syntax-diagrams/acucobol.md": "docs/dialects/syntax-diagrams/acucobol.md",
+  "docs/syntax-diagrams/fujitsu.md": "docs/dialects/syntax-diagrams/fujitsu.md",
+  "docs/syntax-diagrams/hitachi.md": "docs/dialects/syntax-diagrams/hitachi.md",
+  "docs/syntax-diagrams/ibm.md": "docs/dialects/syntax-diagrams/ibm.md",
+  "docs/syntax-diagrams/mf.md": "docs/dialects/syntax-diagrams/mf.md",
+  "docs/syntax-diagrams/openesql.md": "docs/dialects/syntax-diagrams/openesql.md",
+  "docs/syntax-diagrams/rm.md": "docs/dialects/syntax-diagrams/rm.md",
+  "docs/zh/syntax-diagrams/acucobol.md": "docs/zh/dialects/syntax-diagrams/acucobol.md",
+  "docs/zh/syntax-diagrams/fujitsu.md": "docs/zh/dialects/syntax-diagrams/fujitsu.md",
+  "docs/zh/syntax-diagrams/hitachi.md": "docs/zh/dialects/syntax-diagrams/hitachi.md",
+  "docs/zh/syntax-diagrams/ibm.md": "docs/zh/dialects/syntax-diagrams/ibm.md",
+  "docs/zh/syntax-diagrams/mf.md": "docs/zh/dialects/syntax-diagrams/mf.md",
+  "docs/zh/syntax-diagrams/openesql.md": "docs/zh/dialects/syntax-diagrams/openesql.md",
+  "docs/zh/syntax-diagrams/rm.md": "docs/zh/dialects/syntax-diagrams/rm.md",
+  "docs/ja/syntax-diagrams/acucobol.md": "docs/ja/dialects/syntax-diagrams/acucobol.md",
+  "docs/ja/syntax-diagrams/fujitsu.md": "docs/ja/dialects/syntax-diagrams/fujitsu.md",
+  "docs/ja/syntax-diagrams/hitachi.md": "docs/ja/dialects/syntax-diagrams/hitachi.md",
+  "docs/ja/syntax-diagrams/ibm.md": "docs/ja/dialects/syntax-diagrams/ibm.md",
+  "docs/ja/syntax-diagrams/mf.md": "docs/ja/dialects/syntax-diagrams/mf.md",
+  "docs/ja/syntax-diagrams/openesql.md": "docs/ja/dialects/syntax-diagrams/openesql.md",
+  "docs/ja/syntax-diagrams/rm.md": "docs/ja/dialects/syntax-diagrams/rm.md",
+  "docs/architecture.svg": "docs/start/architecture.svg",
+  "docs/pipeline.svg": "docs/start/pipeline.svg",
+  "docs/input-model.svg": "docs/using/input/input-model.svg",
+  "docs/ai-loop.svg": "docs/ai/ai-loop.svg",
+  "docs/cics-tasks.svg": "docs/execution/cics-tasks.svg",
+  "docs/precompilers.svg": "docs/execution/precompilers.svg",
+  "docs/mf-item7.tsv": "docs/dialects/compatibility-notes/mf-item7.tsv",
+  "docs/compatibility.md": "docs/dialects/compatibility/README.md",
+  "docs/zh/compatibility.md": "docs/zh/dialects/compatibility/README.md",
+  "docs/ja/compatibility.md": "docs/ja/dialects/compatibility/README.md",
+  "docs/compatibility-notes.md": "docs/dialects/compatibility-notes/README.md",
+  "docs/zh/compatibility-notes.md": "docs/zh/dialects/compatibility-notes/README.md",
+  "docs/ja/compatibility-notes.md": "docs/ja/dialects/compatibility-notes/README.md",
+  "docs/input.md": "docs/using/input/README.md",
+  "docs/zh/input.md": "docs/zh/using/input/README.md",
+  "docs/ja/input.md": "docs/ja/using/input/README.md",
+  "docs/evidence.md": "docs/evidence/README.md",
+  "docs/zh/evidence.md": "docs/zh/evidence/README.md",
+  "docs/ja/evidence.md": "docs/ja/evidence/README.md",
+  "docs/graph-export.md": "docs/ai/graph-export/README.md",
+  "docs/zh/graph-export.md": "docs/zh/ai/graph-export/README.md",
+  "docs/ja/graph-export.md": "docs/ja/ai/graph-export/README.md",
+  "docs/zh/README.md": "README.zh.md",
+  "docs/ja/README.md": "README.ja.md"
+ },
+ "folderMap": [
+  [
+   "docs/syntax-diagrams/",
+   "docs/dialects/syntax-diagrams/"
+  ],
+  [
+   "docs/zh/syntax-diagrams/",
+   "docs/zh/dialects/syntax-diagrams/"
+  ],
+  [
+   "docs/ja/syntax-diagrams/",
+   "docs/ja/dialects/syntax-diagrams/"
+  ]
+ ],
+ "anchorMaps": {
+  "docs/compatibility.md": {
+   "versions-and-what-is-supported": [
+    "docs/dialects/compatibility/README.md",
+    "versions-and-what-is-supported"
+   ],
+   "dialects-and-versions": [
+    "docs/dialects/compatibility/README.md",
+    "dialects-and-versions"
+   ],
+   "precompilers": [
+    "docs/dialects/compatibility/README.md",
+    "precompilers"
+   ],
+   "cobsql-of-micro-focus": [
+    "docs/dialects/compatibility/README.md",
+    "cobsql-of-micro-focus"
+   ],
+   "compilers-which-are-not-compared": [
+    "docs/dialects/compatibility/README.md",
+    "compilers-which-are-not-compared"
+   ],
+   "more-on-record-layouts": [
+    "docs/dialects/compatibility/README.md",
+    "more-on-record-layouts"
+   ],
+   "what-does-not-depend-on-the-dialect": [
+    "docs/dialects/compatibility/README.md",
+    "what-does-not-depend-on-the-dialect"
+   ],
+   "numeric-literals-as-arguments-of-call": [
+    "docs/dialects/compatibility/README.md",
+    "numeric-literals-as-arguments-of-call"
+   ],
+   "null-as-an-argument-of-call": [
+    "docs/dialects/compatibility/README.md",
+    "null-as-an-argument-of-call"
+   ],
+   "constants-as-arguments-of-call-in-cobol2002": [
+    "docs/dialects/compatibility/README.md",
+    "constants-as-arguments-of-call-in-cobol2002"
+   ],
+   "null-terminated-literals-of-micro-focus": [
+    "docs/dialects/compatibility/README.md",
+    "null-terminated-literals-of-micro-focus"
+   ],
+   "hexadecimal-numeric-literals-of-micro-focus": [
+    "docs/dialects/compatibility/README.md",
+    "hexadecimal-numeric-literals-of-micro-focus"
+   ],
+   "parameterized-sections-of-micro-focus": [
+    "docs/dialects/compatibility/README.md",
+    "parameterized-sections-of-micro-focus"
+   ],
+   "products-which-programs-use": [
+    "docs/dialects/compatibility/README.md",
+    "products-which-programs-use"
+   ],
+   "features": [
+    "docs/dialects/compatibility/README.md",
+    "features"
+   ],
+   "exporting-a-project-and-finding-in-it": [
+    "docs/dialects/compatibility/README.md",
+    "exporting-a-project-and-finding-in-it"
+   ],
+   "source-formats-and-embedded-languages": [
+    "docs/dialects/compatibility/sources.md",
+    "source-formats-and-embedded-languages"
+   ],
+   "where-copybooks-are-looked-for": [
+    "docs/dialects/compatibility/sources.md",
+    "where-copybooks-are-looked-for"
+   ],
+   "executing-programs": [
+    "docs/dialects/compatibility/execution.md",
+    "executing-programs"
+   ],
+   "by-value-and-returning": [
+    "docs/dialects/compatibility/execution.md",
+    "by-value-and-returning"
+   ],
+   "national-and-dbcs-items-of-other-dialects": [
+    "docs/dialects/compatibility/execution.md",
+    "national-and-dbcs-items-of-other-dialects"
+   ],
+   "national-and-dbcs-items-of-micro-focus": [
+    "docs/dialects/compatibility/national-dbcs.md",
+    "national-and-dbcs-items-of-micro-focus"
+   ],
+   "numbers-whose-characters-are-not-digits": [
+    "docs/dialects/compatibility/execution.md",
+    "numbers-whose-characters-are-not-digits"
+   ],
+   "move-of-display-numbers-which-are-not-digits": [
+    "docs/dialects/compatibility/execution.md",
+    "move-of-display-numbers-which-are-not-digits"
+   ],
+   "pointers": [
+    "docs/dialects/compatibility/execution.md",
+    "pointers"
+   ],
+   "the-screen-of-micro-focus": [
+    "docs/dialects/compatibility/screens.md",
+    "the-screen-of-micro-focus"
+   ],
+   "the-screen-of-gnucobol": [
+    "docs/dialects/compatibility/screens.md",
+    "the-screen-of-gnucobol"
+   ],
+   "xml-and-json": [
+    "docs/dialects/compatibility/execution.md",
+    "xml-and-json"
+   ],
+   "json-of-micro-focus": [
+    "docs/dialects/compatibility/execution.md",
+    "json-of-micro-focus"
+   ],
+   "xml-of-micro-focus": [
+    "docs/dialects/compatibility/execution.md",
+    "xml-of-micro-focus"
+   ],
+   "object-oriented-cobol-of-ibm": [
+    "docs/dialects/compatibility/execution.md",
+    "object-oriented-cobol-of-ibm"
+   ],
+   "object-oriented-cobol-of-micro-focus": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "object-oriented-cobol-of-micro-focus"
+   ],
+   "classes-and-objects": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "classes-and-objects"
+   ],
+   "initialization-of-a-class": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "initialization-of-a-class"
+   ],
+   "with-data": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "with-data"
+   ],
+   "class-extensions": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "class-extensions"
+   ],
+   "ooctrl": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "ooctrl"
+   ],
+   "methods-and-invoke": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "methods-and-invoke"
+   ],
+   "nil-and-null-object-references": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "nil-and-null-object-references"
+   ],
+   "methods-of-base-and-behavior": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "methods-of-base-and-behavior"
+   ],
+   "the-component-framework": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "the-component-framework"
+   ],
+   "delegates": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "delegates"
+   ],
+   "becomes": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "becomes"
+   ],
+   "dependents": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "dependents"
+   ],
+   "characterarray-and-bytearray": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "characterarray-and-bytearray"
+   ],
+   "in-a-double-byte-environment": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "in-a-double-byte-environment"
+   ],
+   "methods-of-characterarray-and-bytearray-which-are-refused": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "methods-of-characterarray-and-bytearray-which-are-refused"
+   ],
+   "dbcscharacterarray": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "dbcscharacterarray"
+   ],
+   "filename": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "filename"
+   ],
+   "the-class-event": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "the-class-event"
+   ],
+   "dictionaries": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "dictionaries"
+   ],
+   "dictionaries-ofassociations": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "dictionaries-ofassociations"
+   ],
+   "methods-of-both-kinds-of-dictionary": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "methods-of-both-kinds-of-dictionary"
+   ],
+   "iterators-of-dictionaries": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "iterators-of-dictionaries"
+   ],
+   "the-places-of-the-keys": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "the-places-of-the-keys"
+   ],
+   "the-order-of-the-entries": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "the-order-of-the-entries"
+   ],
+   "systemdictionary-symboltable-and-cobolcomp5association": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "systemdictionary-symboltable-and-cobolcomp5association"
+   ],
+   "bags-and-sets": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "bags-and-sets"
+   ],
+   "arrays-and-orderedcollections": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "arrays-and-orderedcollections"
+   ],
+   "new-collections-of-their-species": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "new-collections-of-their-species"
+   ],
+   "sortedcollection": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "sortedcollection"
+   ],
+   "methods-of-collection": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "methods-of-collection"
+   ],
+   "iterators-of-collections": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "iterators-of-collections"
+   ],
+   "sorted-copies-deep-copies-and-deep-finalization": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "sorted-copies-deep-copies-and-deep-finalization"
+   ],
+   "collections-of-values-and-the-intrinsic-classes": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "collections-of-values-and-the-intrinsic-classes"
+   ],
+   "association": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "association"
+   ],
+   "the-methods-of-collections-of-values": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "the-methods-of-collections-of-values"
+   ],
+   "invoke--as": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "invoke--as"
+   ],
+   "instances-of-the-intrinsic-classes": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "instances-of-the-intrinsic-classes"
+   ],
+   "intrinsic-data-in-a-double-byte-environment": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "intrinsic-data-in-a-double-byte-environment"
+   ],
+   "signedcobolcomp5-and-dbcspicx": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "signedcobolcomp5-and-dbcspicx"
+   ],
+   "callback-and-entrycallback": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "callback-and-entrycallback"
+   ],
+   "the-exceptionmanager": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "the-exceptionmanager"
+   ],
+   "other-classes-of-the-library": [
+    "docs/dialects/compatibility/oo-micro-focus.md",
+    "other-classes-of-the-library"
+   ],
+   "the-command-line-and-the-environment": [
+    "docs/dialects/compatibility/execution.md",
+    "the-command-line-and-the-environment"
+   ],
+   "options-in-the-source": [
+    "docs/dialects/compatibility/options.md",
+    "options-in-the-source"
+   ],
+   "flag-of-micro-focus-and-the-icons-of-the-boxes": [
+    "docs/dialects/compatibility/options.md",
+    "flag-of-micro-focus-and-the-icons-of-the-boxes"
+   ],
+   "flagstd-flagmig-and-flagcd-of-micro-focus": [
+    "docs/dialects/compatibility/options.md",
+    "flagstd-flagmig-and-flagcd-of-micro-focus"
+   ],
+   "directives-of-each-level-of-micro-focus": [
+    "docs/dialects/compatibility/options.md",
+    "directives-of-each-level-of-micro-focus"
+   ],
+   "other-directives-of-micro-focus": [
+    "docs/dialects/compatibility/options.md",
+    "other-directives-of-micro-focus"
+   ],
+   "more-on-flag-of-micro-focus": [
+    "docs/dialects/compatibility/options.md",
+    "more-on-flag-of-micro-focus"
+   ],
+   "which-options-change-what-programs-do": [
+    "docs/dialects/compatibility/option-effects.md",
+    "which-options-change-what-programs-do"
+   ],
+   "options-of-cobc": [
+    "docs/dialects/compatibility/execution.md",
+    "options-of-cobc"
+   ],
+   "line-sequential-files-of-micro-focus": [
+    "docs/dialects/compatibility/execution.md",
+    "line-sequential-files-of-micro-focus"
+   ],
+   "files-which-are-not-there-for-micro-focus": [
+    "docs/dialects/compatibility/execution.md",
+    "files-which-are-not-there-for-micro-focus"
+   ],
+   "environment-variables-of-files-for-ibm": [
+    "docs/dialects/compatibility/execution.md",
+    "environment-variables-of-files-for-ibm"
+   ],
+   "environment-variables-of-files-for-micro-focus": [
+    "docs/dialects/compatibility/execution.md",
+    "environment-variables-of-files-for-micro-focus"
+   ],
+   "device-names-of-micro-focus": [
+    "docs/dialects/compatibility/execution.md",
+    "device-names-of-micro-focus"
+   ],
+   "the-run-time-configuration-of-micro-focus": [
+    "docs/dialects/compatibility/execution.md",
+    "the-run-time-configuration-of-micro-focus"
+   ],
+   "what-can-be-executed": [
+    "docs/dialects/compatibility/execution.md",
+    "what-can-be-executed"
+   ],
+   "translating-to-java": [
+    "docs/dialects/compatibility/README.md",
+    "translating-to-java"
+   ],
+   "compiling-programs": [
+    "docs/dialects/compatibility/README.md",
+    "compiling-programs"
+   ],
+   "what-it-was-compared-with": [
+    "docs/dialects/compatibility/README.md",
+    "what-it-was-compared-with"
+   ],
+   "platforms": [
+    "docs/dialects/compatibility/README.md",
+    "platforms"
+   ],
+   "cobsql-comp-items": [
+    "docs/dialects/compatibility/README.md",
+    "cobsql-comp-items"
+   ],
+   "utf-8-items-of-micro-focus": [
+    "docs/dialects/compatibility/national-dbcs.md",
+    "utf-8-items-of-micro-focus"
+   ]
+  },
+  "docs/zh/compatibility.md": {
+   "版本与支持情况": [
+    "docs/zh/dialects/compatibility/README.md",
+    "版本与支持情况"
+   ],
+   "方言和版本": [
+    "docs/zh/dialects/compatibility/README.md",
+    "方言和版本"
+   ],
+   "预编译器": [
+    "docs/zh/dialects/compatibility/README.md",
+    "预编译器"
+   ],
+   "micro-focus-的-cobsql": [
+    "docs/zh/dialects/compatibility/README.md",
+    "micro-focus-的-cobsql"
+   ],
+   "不做比较的编译器": [
+    "docs/zh/dialects/compatibility/README.md",
+    "不做比较的编译器"
+   ],
+   "关于记录布局的补充": [
+    "docs/zh/dialects/compatibility/README.md",
+    "关于记录布局的补充"
+   ],
+   "与方言无关的内容": [
+    "docs/zh/dialects/compatibility/README.md",
+    "与方言无关的内容"
+   ],
+   "作为-call-实参的数值字面量": [
+    "docs/zh/dialects/compatibility/README.md",
+    "作为-call-实参的数值字面量"
+   ],
+   "作为-call-实参的-null": [
+    "docs/zh/dialects/compatibility/README.md",
+    "作为-call-实参的-null"
+   ],
+   "cobol2002-中作为-call-实参的常量": [
+    "docs/zh/dialects/compatibility/README.md",
+    "cobol2002-中作为-call-实参的常量"
+   ],
+   "micro-focus-的以-null-结尾的字面量": [
+    "docs/zh/dialects/compatibility/README.md",
+    "micro-focus-的以-null-结尾的字面量"
+   ],
+   "micro-focus-的十六进制数值字面量": [
+    "docs/zh/dialects/compatibility/README.md",
+    "micro-focus-的十六进制数值字面量"
+   ],
+   "micro-focus-的参数化节": [
+    "docs/zh/dialects/compatibility/README.md",
+    "micro-focus-的参数化节"
+   ],
+   "程序所用的产品": [
+    "docs/zh/dialects/compatibility/README.md",
+    "程序所用的产品"
+   ],
+   "功能": [
+    "docs/zh/dialects/compatibility/README.md",
+    "功能"
+   ],
+   "导出项目以及在其中查找": [
+    "docs/zh/dialects/compatibility/README.md",
+    "导出项目以及在其中查找"
+   ],
+   "源格式和嵌入语言": [
+    "docs/zh/dialects/compatibility/sources.md",
+    "源格式和嵌入语言"
+   ],
+   "副本在哪里查找": [
+    "docs/zh/dialects/compatibility/sources.md",
+    "副本在哪里查找"
+   ],
+   "执行程序": [
+    "docs/zh/dialects/compatibility/execution.md",
+    "执行程序"
+   ],
+   "by-value-和-returning": [
+    "docs/zh/dialects/compatibility/execution.md",
+    "by-value-和-returning"
+   ],
+   "其他方言的国家字符和-dbcs-数据项": [
+    "docs/zh/dialects/compatibility/execution.md",
+    "其他方言的国家字符和-dbcs-数据项"
+   ],
+   "micro-focus-的国家字符和-dbcs-数据项": [
+    "docs/zh/dialects/compatibility/national-dbcs.md",
+    "micro-focus-的国家字符和-dbcs-数据项"
+   ],
+   "字符不是数字的数": [
+    "docs/zh/dialects/compatibility/execution.md",
+    "字符不是数字的数"
+   ],
+   "字符不是数字的-display-数的-move": [
+    "docs/zh/dialects/compatibility/execution.md",
+    "字符不是数字的-display-数的-move"
+   ],
+   "指针": [
+    "docs/zh/dialects/compatibility/execution.md",
+    "指针"
+   ],
+   "micro-focus-的屏幕": [
+    "docs/zh/dialects/compatibility/screens.md",
+    "micro-focus-的屏幕"
+   ],
+   "gnucobol-的屏幕": [
+    "docs/zh/dialects/compatibility/screens.md",
+    "gnucobol-的屏幕"
+   ],
+   "xml-和-json": [
+    "docs/zh/dialects/compatibility/execution.md",
+    "xml-和-json"
+   ],
+   "micro-focus-的-json": [
+    "docs/zh/dialects/compatibility/execution.md",
+    "micro-focus-的-json"
+   ],
+   "micro-focus-的-xml": [
+    "docs/zh/dialects/compatibility/execution.md",
+    "micro-focus-的-xml"
+   ],
+   "ibm-的面向对象-cobol": [
+    "docs/zh/dialects/compatibility/execution.md",
+    "ibm-的面向对象-cobol"
+   ],
+   "micro-focus-的面向对象-cobol": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "micro-focus-的面向对象-cobol"
+   ],
+   "类和对象": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "类和对象"
+   ],
+   "类的初始化": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "类的初始化"
+   ],
+   "with-data": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "with-data"
+   ],
+   "类扩展": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "类扩展"
+   ],
+   "ooctrl": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "ooctrl"
+   ],
+   "方法和-invoke": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "方法和-invoke"
+   ],
+   "nil-和-null-对象引用": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "nil-和-null-对象引用"
+   ],
+   "base-和-behavior-的方法": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "base-和-behavior-的方法"
+   ],
+   "组件框架": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "组件框架"
+   ],
+   "委托": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "委托"
+   ],
+   "becomes": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "becomes"
+   ],
+   "依赖者": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "依赖者"
+   ],
+   "characterarray-和-bytearray": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "characterarray-和-bytearray"
+   ],
+   "双字节环境中": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "双字节环境中"
+   ],
+   "characterarray-和-bytearray-被拒绝的方法": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "characterarray-和-bytearray-被拒绝的方法"
+   ],
+   "dbcscharacterarray": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "dbcscharacterarray"
+   ],
+   "filename": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "filename"
+   ],
+   "event-类": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "event-类"
+   ],
+   "字典": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "字典"
+   ],
+   "ofassociations-的字典": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "ofassociations-的字典"
+   ],
+   "两种字典的方法": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "两种字典的方法"
+   ],
+   "字典的迭代器": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "字典的迭代器"
+   ],
+   "键的位置": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "键的位置"
+   ],
+   "条目的顺序": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "条目的顺序"
+   ],
+   "systemdictionarysymboltable-和-cobolcomp5association": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "systemdictionarysymboltable-和-cobolcomp5association"
+   ],
+   "bag-和集合": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "bag-和集合"
+   ],
+   "array-和-orderedcollection": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "array-和-orderedcollection"
+   ],
+   "同-species-的新集合": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "同-species-的新集合"
+   ],
+   "sortedcollection": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "sortedcollection"
+   ],
+   "collection-的方法": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "collection-的方法"
+   ],
+   "集合的迭代器": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "集合的迭代器"
+   ],
+   "排序副本深复制和深度-finalize": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "排序副本深复制和深度-finalize"
+   ],
+   "值的集合和固有类": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "值的集合和固有类"
+   ],
+   "association": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "association"
+   ],
+   "值的集合的方法": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "值的集合的方法"
+   ],
+   "invoke--as": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "invoke--as"
+   ],
+   "固有类的实例": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "固有类的实例"
+   ],
+   "双字节环境中的固有数据": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "双字节环境中的固有数据"
+   ],
+   "signedcobolcomp5-和-dbcspicx": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "signedcobolcomp5-和-dbcspicx"
+   ],
+   "callback-和-entrycallback": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "callback-和-entrycallback"
+   ],
+   "exceptionmanager": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "exceptionmanager"
+   ],
+   "类库的其他类": [
+    "docs/zh/dialects/compatibility/oo-micro-focus.md",
+    "类库的其他类"
+   ],
+   "命令行和环境": [
+    "docs/zh/dialects/compatibility/execution.md",
+    "命令行和环境"
+   ],
+   "源程序中的选项": [
+    "docs/zh/dialects/compatibility/options.md",
+    "源程序中的选项"
+   ],
+   "micro-focus-的-flag-和框的图标": [
+    "docs/zh/dialects/compatibility/options.md",
+    "micro-focus-的-flag-和框的图标"
+   ],
+   "micro-focus-的-flagstdflagmig-和-flagcd": [
+    "docs/zh/dialects/compatibility/options.md",
+    "micro-focus-的-flagstdflagmig-和-flagcd"
+   ],
+   "micro-focus-各级别的指令": [
+    "docs/zh/dialects/compatibility/options.md",
+    "micro-focus-各级别的指令"
+   ],
+   "micro-focus-的其他指令": [
+    "docs/zh/dialects/compatibility/options.md",
+    "micro-focus-的其他指令"
+   ],
+   "关于-micro-focus-的-flag-的补充": [
+    "docs/zh/dialects/compatibility/options.md",
+    "关于-micro-focus-的-flag-的补充"
+   ],
+   "哪些选项改变程序的行为": [
+    "docs/zh/dialects/compatibility/option-effects.md",
+    "哪些选项改变程序的行为"
+   ],
+   "cobc-的选项": [
+    "docs/zh/dialects/compatibility/execution.md",
+    "cobc-的选项"
+   ],
+   "micro-focus-的-line-sequential-文件": [
+    "docs/zh/dialects/compatibility/execution.md",
+    "micro-focus-的-line-sequential-文件"
+   ],
+   "micro-focus-中不存在的文件": [
+    "docs/zh/dialects/compatibility/execution.md",
+    "micro-focus-中不存在的文件"
+   ],
+   "ibm-中文件的环境变量": [
+    "docs/zh/dialects/compatibility/execution.md",
+    "ibm-中文件的环境变量"
+   ],
+   "文件的环境变量micro-focus": [
+    "docs/zh/dialects/compatibility/execution.md",
+    "文件的环境变量micro-focus"
+   ],
+   "micro-focus-的设备名": [
+    "docs/zh/dialects/compatibility/execution.md",
+    "micro-focus-的设备名"
+   ],
+   "micro-focus-的运行时配置": [
+    "docs/zh/dialects/compatibility/execution.md",
+    "micro-focus-的运行时配置"
+   ],
+   "可以执行的内容": [
+    "docs/zh/dialects/compatibility/execution.md",
+    "可以执行的内容"
+   ],
+   "翻译为-java": [
+    "docs/zh/dialects/compatibility/README.md",
+    "翻译为-java"
+   ],
+   "编译程序": [
+    "docs/zh/dialects/compatibility/README.md",
+    "编译程序"
+   ],
+   "与什么做了比较": [
+    "docs/zh/dialects/compatibility/README.md",
+    "与什么做了比较"
+   ],
+   "平台": [
+    "docs/zh/dialects/compatibility/README.md",
+    "平台"
+   ],
+   "cobsql-of-micro-focus": [
+    "docs/zh/dialects/compatibility/README.md",
+    "cobsql-of-micro-focus"
+   ],
+   "cobsql-comp-items": [
+    "docs/zh/dialects/compatibility/README.md",
+    "cobsql-comp-items"
+   ],
+   "constants-as-arguments-of-call-in-cobol2002": [
+    "docs/zh/dialects/compatibility/README.md",
+    "constants-as-arguments-of-call-in-cobol2002"
+   ],
+   "utf-8-items-of-micro-focus": [
+    "docs/zh/dialects/compatibility/national-dbcs.md",
+    "utf-8-items-of-micro-focus"
+   ]
+  },
+  "docs/ja/compatibility.md": {
+   "バージョンとサポート範囲": [
+    "docs/ja/dialects/compatibility/README.md",
+    "バージョンとサポート範囲"
+   ],
+   "方言とバージョン": [
+    "docs/ja/dialects/compatibility/README.md",
+    "方言とバージョン"
+   ],
+   "プリコンパイラ": [
+    "docs/ja/dialects/compatibility/README.md",
+    "プリコンパイラ"
+   ],
+   "micro-focus-の-cobsql": [
+    "docs/ja/dialects/compatibility/README.md",
+    "micro-focus-の-cobsql"
+   ],
+   "比較していないコンパイラ": [
+    "docs/ja/dialects/compatibility/README.md",
+    "比較していないコンパイラ"
+   ],
+   "レコードレイアウトの詳細": [
+    "docs/ja/dialects/compatibility/README.md",
+    "レコードレイアウトの詳細"
+   ],
+   "方言に依存しないもの": [
+    "docs/ja/dialects/compatibility/README.md",
+    "方言に依存しないもの"
+   ],
+   "call-の引数としての数字定数": [
+    "docs/ja/dialects/compatibility/README.md",
+    "call-の引数としての数字定数"
+   ],
+   "call-の引数としての-null": [
+    "docs/ja/dialects/compatibility/README.md",
+    "call-の引数としての-null"
+   ],
+   "cobol2002-の-call-の引数としての定数": [
+    "docs/ja/dialects/compatibility/README.md",
+    "cobol2002-の-call-の引数としての定数"
+   ],
+   "micro-focus-の-null-終端定数": [
+    "docs/ja/dialects/compatibility/README.md",
+    "micro-focus-の-null-終端定数"
+   ],
+   "micro-focus-の-16-進数値定数": [
+    "docs/ja/dialects/compatibility/README.md",
+    "micro-focus-の-16-進数値定数"
+   ],
+   "micro-focus-のパラメーター化セクション": [
+    "docs/ja/dialects/compatibility/README.md",
+    "micro-focus-のパラメーター化セクション"
+   ],
+   "プログラムが使用する製品": [
+    "docs/ja/dialects/compatibility/README.md",
+    "プログラムが使用する製品"
+   ],
+   "機能": [
+    "docs/ja/dialects/compatibility/README.md",
+    "機能"
+   ],
+   "プロジェクトの書き出しとその中での検索": [
+    "docs/ja/dialects/compatibility/README.md",
+    "プロジェクトの書き出しとその中での検索"
+   ],
+   "ソース形式と埋め込み言語": [
+    "docs/ja/dialects/compatibility/sources.md",
+    "ソース形式と埋め込み言語"
+   ],
+   "コピーブックを探す場所": [
+    "docs/ja/dialects/compatibility/sources.md",
+    "コピーブックを探す場所"
+   ],
+   "プログラムの実行": [
+    "docs/ja/dialects/compatibility/execution.md",
+    "プログラムの実行"
+   ],
+   "by-value-と-returning": [
+    "docs/ja/dialects/compatibility/execution.md",
+    "by-value-と-returning"
+   ],
+   "他の方言の国別項目と-dbcs-項目": [
+    "docs/ja/dialects/compatibility/execution.md",
+    "他の方言の国別項目と-dbcs-項目"
+   ],
+   "micro-focus-の国別項目と-dbcs-項目": [
+    "docs/ja/dialects/compatibility/national-dbcs.md",
+    "micro-focus-の国別項目と-dbcs-項目"
+   ],
+   "文字が数字でない数": [
+    "docs/ja/dialects/compatibility/execution.md",
+    "文字が数字でない数"
+   ],
+   "文字が数字でない-display-の数の-move": [
+    "docs/ja/dialects/compatibility/execution.md",
+    "文字が数字でない-display-の数の-move"
+   ],
+   "ポインタ": [
+    "docs/ja/dialects/compatibility/execution.md",
+    "ポインタ"
+   ],
+   "micro-focus-の画面": [
+    "docs/ja/dialects/compatibility/screens.md",
+    "micro-focus-の画面"
+   ],
+   "gnucobol-の画面": [
+    "docs/ja/dialects/compatibility/screens.md",
+    "gnucobol-の画面"
+   ],
+   "xml-と-json": [
+    "docs/ja/dialects/compatibility/execution.md",
+    "xml-と-json"
+   ],
+   "micro-focus-の-json": [
+    "docs/ja/dialects/compatibility/execution.md",
+    "micro-focus-の-json"
+   ],
+   "micro-focus-の-xml": [
+    "docs/ja/dialects/compatibility/execution.md",
+    "micro-focus-の-xml"
+   ],
+   "ibm-のオブジェクト指向-cobol": [
+    "docs/ja/dialects/compatibility/execution.md",
+    "ibm-のオブジェクト指向-cobol"
+   ],
+   "micro-focus-のオブジェクト指向-cobol": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "micro-focus-のオブジェクト指向-cobol"
+   ],
+   "クラスとオブジェクト": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "クラスとオブジェクト"
+   ],
+   "クラスの初期化": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "クラスの初期化"
+   ],
+   "with-data": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "with-data"
+   ],
+   "クラス拡張": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "クラス拡張"
+   ],
+   "ooctrl": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "ooctrl"
+   ],
+   "メソッドと-invoke": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "メソッドと-invoke"
+   ],
+   "nil-と-null-のオブジェクト参照": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "nil-と-null-のオブジェクト参照"
+   ],
+   "base-と-behavior-のメソッド": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "base-と-behavior-のメソッド"
+   ],
+   "コンポーネントフレームワーク": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "コンポーネントフレームワーク"
+   ],
+   "委譲先": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "委譲先"
+   ],
+   "becomes": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "becomes"
+   ],
+   "依存物": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "依存物"
+   ],
+   "characterarray-と-bytearray": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "characterarray-と-bytearray"
+   ],
+   "2-バイト環境で": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "2-バイト環境で"
+   ],
+   "拒否する-characterarray-と-bytearray-のメソッド": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "拒否する-characterarray-と-bytearray-のメソッド"
+   ],
+   "dbcscharacterarray": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "dbcscharacterarray"
+   ],
+   "filename": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "filename"
+   ],
+   "クラス-event": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "クラス-event"
+   ],
+   "辞書": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "辞書"
+   ],
+   "ofassociations-の辞書": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "ofassociations-の辞書"
+   ],
+   "両方の種類の辞書のメソッド": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "両方の種類の辞書のメソッド"
+   ],
+   "辞書のイテレータ": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "辞書のイテレータ"
+   ],
+   "キーの位置": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "キーの位置"
+   ],
+   "項目の順序": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "項目の順序"
+   ],
+   "systemdictionarysymboltablecobolcomp5association": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "systemdictionarysymboltablecobolcomp5association"
+   ],
+   "bag-と集合": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "bag-と集合"
+   ],
+   "array-と-orderedcollection": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "array-と-orderedcollection"
+   ],
+   "同じ-species-の新しいコレクション": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "同じ-species-の新しいコレクション"
+   ],
+   "sortedcollection": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "sortedcollection"
+   ],
+   "collection-のメソッド": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "collection-のメソッド"
+   ],
+   "コレクションのイテレータ": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "コレクションのイテレータ"
+   ],
+   "並べ替えたコピー深いコピー深い-finalize": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "並べ替えたコピー深いコピー深い-finalize"
+   ],
+   "値のコレクションと固有クラス": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "値のコレクションと固有クラス"
+   ],
+   "association": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "association"
+   ],
+   "値のコレクションのメソッド": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "値のコレクションのメソッド"
+   ],
+   "invoke--as": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "invoke--as"
+   ],
+   "固有クラスのインスタンス": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "固有クラスのインスタンス"
+   ],
+   "2-バイト環境での固有データ": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "2-バイト環境での固有データ"
+   ],
+   "signedcobolcomp5-と-dbcspicx": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "signedcobolcomp5-と-dbcspicx"
+   ],
+   "callback-と-entrycallback": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "callback-と-entrycallback"
+   ],
+   "exceptionmanager": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "exceptionmanager"
+   ],
+   "クラスライブラリのほかのクラス": [
+    "docs/ja/dialects/compatibility/oo-micro-focus.md",
+    "クラスライブラリのほかのクラス"
+   ],
+   "コマンドラインと環境": [
+    "docs/ja/dialects/compatibility/execution.md",
+    "コマンドラインと環境"
+   ],
+   "ソース中のオプション": [
+    "docs/ja/dialects/compatibility/options.md",
+    "ソース中のオプション"
+   ],
+   "micro-focus-の-flag-と枠のアイコン": [
+    "docs/ja/dialects/compatibility/options.md",
+    "micro-focus-の-flag-と枠のアイコン"
+   ],
+   "micro-focus-の-flagstdflagmigflagcd": [
+    "docs/ja/dialects/compatibility/options.md",
+    "micro-focus-の-flagstdflagmigflagcd"
+   ],
+   "micro-focus-の各レベルの指令": [
+    "docs/ja/dialects/compatibility/options.md",
+    "micro-focus-の各レベルの指令"
+   ],
+   "micro-focus-のほかの指令": [
+    "docs/ja/dialects/compatibility/options.md",
+    "micro-focus-のほかの指令"
+   ],
+   "micro-focus-の-flag-についての補足": [
+    "docs/ja/dialects/compatibility/options.md",
+    "micro-focus-の-flag-についての補足"
+   ],
+   "プログラムの動作を変えるオプション": [
+    "docs/ja/dialects/compatibility/option-effects.md",
+    "プログラムの動作を変えるオプション"
+   ],
+   "cobc-のオプション": [
+    "docs/ja/dialects/compatibility/execution.md",
+    "cobc-のオプション"
+   ],
+   "micro-focus-の-line-sequential-ファイル": [
+    "docs/ja/dialects/compatibility/execution.md",
+    "micro-focus-の-line-sequential-ファイル"
+   ],
+   "micro-focus-で存在しないファイル": [
+    "docs/ja/dialects/compatibility/execution.md",
+    "micro-focus-で存在しないファイル"
+   ],
+   "ibm-のファイルの環境変数": [
+    "docs/ja/dialects/compatibility/execution.md",
+    "ibm-のファイルの環境変数"
+   ],
+   "ファイルの環境変数micro-focus": [
+    "docs/ja/dialects/compatibility/execution.md",
+    "ファイルの環境変数micro-focus"
+   ],
+   "micro-focus-のデバイス名": [
+    "docs/ja/dialects/compatibility/execution.md",
+    "micro-focus-のデバイス名"
+   ],
+   "micro-focus-の実行時構成": [
+    "docs/ja/dialects/compatibility/execution.md",
+    "micro-focus-の実行時構成"
+   ],
+   "実行できるもの": [
+    "docs/ja/dialects/compatibility/execution.md",
+    "実行できるもの"
+   ],
+   "java-への変換": [
+    "docs/ja/dialects/compatibility/README.md",
+    "java-への変換"
+   ],
+   "プログラムのコンパイル": [
+    "docs/ja/dialects/compatibility/README.md",
+    "プログラムのコンパイル"
+   ],
+   "比較の対象": [
+    "docs/ja/dialects/compatibility/README.md",
+    "比較の対象"
+   ],
+   "プラットフォーム": [
+    "docs/ja/dialects/compatibility/README.md",
+    "プラットフォーム"
+   ],
+   "cobsql-of-micro-focus": [
+    "docs/ja/dialects/compatibility/README.md",
+    "cobsql-of-micro-focus"
+   ],
+   "cobsql-comp-items": [
+    "docs/ja/dialects/compatibility/README.md",
+    "cobsql-comp-items"
+   ],
+   "constants-as-arguments-of-call-in-cobol2002": [
+    "docs/ja/dialects/compatibility/README.md",
+    "constants-as-arguments-of-call-in-cobol2002"
+   ],
+   "utf-8-items-of-micro-focus": [
+    "docs/ja/dialects/compatibility/national-dbcs.md",
+    "utf-8-items-of-micro-focus"
+   ]
+  },
+  "docs/compatibility-notes.md": {
+   "notes-on-the-versions-table": [
+    "docs/dialects/compatibility-notes/README.md",
+    "notes-on-the-versions-table"
+   ],
+   "note-2-levels-and-versions-of-micro-focus": [
+    "docs/dialects/compatibility-notes/README.md",
+    "note-2-levels-and-versions-of-micro-focus"
+   ],
+   "micro-focus-language-references-and-diagrams": [
+    "docs/dialects/compatibility-notes/diagrams.md",
+    "micro-focus-language-references-and-diagrams"
+   ],
+   "how-the-diagrams-are-checked": [
+    "docs/dialects/compatibility-notes/diagrams.md",
+    "how-the-diagrams-are-checked"
+   ],
+   "diagrams-of-strings-given-at-run-time": [
+    "docs/dialects/compatibility-notes/diagrams.md",
+    "diagrams-of-strings-given-at-run-time"
+   ],
+   "skipped-text-is-an-error": [
+    "docs/dialects/compatibility-notes/diagrams.md",
+    "skipped-text-is-an-error"
+   ],
+   "progress": [
+    "docs/dialects/compatibility-notes/diagrams.md",
+    "progress"
+   ],
+   "what-each-part-of-110-changed": [
+    "docs/dialects/compatibility-notes/diagrams.md",
+    "what-each-part-of-110-changed"
+   ],
+   "images-under-other-headings": [
+    "docs/dialects/compatibility-notes/diagrams.md",
+    "images-under-other-headings"
+   ],
+   "boxes-read-enlarged": [
+    "docs/dialects/compatibility-notes/diagrams.md",
+    "boxes-read-enlarged"
+   ],
+   "the-periods-of-the-procedure-division": [
+    "docs/dialects/compatibility-notes/diagrams.md",
+    "the-periods-of-the-procedure-division"
+   ],
+   "diagrams-of-30-to-100-only": [
+    "docs/dialects/compatibility-notes/diagrams.md",
+    "diagrams-of-30-to-100-only"
+   ],
+   "syntax-by-level-from-the-older-diagrams": [
+    "docs/dialects/compatibility-notes/diagrams.md",
+    "syntax-by-level-from-the-older-diagrams"
+   ],
+   "the-jvm-cobol-reference": [
+    "docs/dialects/compatibility-notes/diagrams.md",
+    "the-jvm-cobol-reference"
+   ],
+   "syntax-by-the-release-which-brought-it": [
+    "docs/dialects/compatibility-notes/diagrams.md",
+    "syntax-by-the-release-which-brought-it"
+   ],
+   "ibm-enterprise-cobol-language-references-and-diagrams": [
+    "docs/dialects/compatibility-notes/diagrams.md",
+    "ibm-enterprise-cobol-language-references-and-diagrams"
+   ],
+   "how-the-diagrams-were-found": [
+    "docs/dialects/compatibility-notes/diagrams.md",
+    "how-the-diagrams-were-found"
+   ],
+   "what-is-transcribed-by-part": [
+    "docs/dialects/compatibility-notes/diagrams.md",
+    "what-is-transcribed-by-part"
+   ],
+   "what-changed-by-version": [
+    "docs/dialects/compatibility-notes/diagrams.md",
+    "what-changed-by-version"
+   ],
+   "what-changed-by-part": [
+    "docs/dialects/compatibility-notes/diagrams.md",
+    "what-changed-by-part"
+   ],
+   "rmcobol-language-reference-and-diagrams": [
+    "docs/dialects/compatibility-notes/diagrams.md",
+    "rmcobol-language-reference-and-diagrams"
+   ],
+   "hitachi-cobol2002-拡張仕様編-and-diagrams": [
+    "docs/dialects/compatibility-notes/diagrams.md",
+    "hitachi-cobol2002-拡張仕様編-and-diagrams"
+   ],
+   "acucobol-gt-reference-manual-and-diagrams": [
+    "docs/dialects/compatibility-notes/diagrams.md",
+    "acucobol-gt-reference-manual-and-diagrams"
+   ],
+   "what-the-specs-take": [
+    "docs/dialects/compatibility-notes/diagrams.md",
+    "what-the-specs-take"
+   ],
+   "note-4-strict-mode-by-level-of-micro-focus": [
+    "docs/dialects/compatibility-notes/strict-mode.md",
+    "note-4-strict-mode-by-level-of-micro-focus"
+   ],
+   "enterprise-developer-21-to-23-in-part": [
+    "docs/dialects/compatibility-notes/strict-mode.md",
+    "enterprise-developer-21-to-23-in-part"
+   ],
+   "visual-cobol-120": [
+    "docs/dialects/compatibility-notes/strict-mode.md",
+    "visual-cobol-120"
+   ],
+   "by-the-lists-of-changes": [
+    "docs/dialects/compatibility-notes/strict-mode.md",
+    "by-the-lists-of-changes"
+   ],
+   "constants-of-conditional-compilation": [
+    "docs/dialects/compatibility-notes/strict-mode.md",
+    "constants-of-conditional-compilation"
+   ],
+   "note-5-reserved-words-of-each-micro-focus-version": [
+    "docs/dialects/compatibility-notes/strict-mode.md",
+    "note-5-reserved-words-of-each-micro-focus-version"
+   ],
+   "levels-1-to-9": [
+    "docs/dialects/compatibility-notes/strict-mode.md",
+    "levels-1-to-9"
+   ],
+   "levels-13-to-16": [
+    "docs/dialects/compatibility-notes/strict-mode.md",
+    "levels-13-to-16"
+   ],
+   "server-express-40-50-and-51": [
+    "docs/dialects/compatibility-notes/strict-mode.md",
+    "server-express-40-50-and-51"
+   ],
+   "100-to-120": [
+    "docs/dialects/compatibility-notes/strict-mode.md",
+    "100-to-120"
+   ],
+   "note-6-layouts-of-micro-focus": [
+    "docs/dialects/compatibility-notes/README.md",
+    "note-6-layouts-of-micro-focus"
+   ],
+   "note-17-what-is-executed-of-procobol": [
+    "docs/dialects/compatibility-notes/procobol.md",
+    "note-17-what-is-executed-of-procobol"
+   ],
+   "blocks-of-plsql": [
+    "docs/dialects/compatibility-notes/procobol.md",
+    "blocks-of-plsql"
+   ],
+   "with-a-database": [
+    "docs/dialects/compatibility-notes/procobol.md",
+    "with-a-database"
+   ],
+   "sqlerrd3": [
+    "docs/dialects/compatibility-notes/procobol.md",
+    "sqlerrd3"
+   ],
+   "note-18-what-each-version-of-procobol-has": [
+    "docs/dialects/compatibility-notes/procobol.md",
+    "note-18-what-each-version-of-procobol-has"
+   ],
+   "the-clauses-of-json_value-json_query-and-json_exists": [
+    "docs/dialects/compatibility-notes/procobol.md",
+    "the-clauses-of-json_value-json_query-and-json_exists"
+   ],
+   "the-other-sqljson-functions": [
+    "docs/dialects/compatibility-notes/procobol.md",
+    "the-other-sqljson-functions"
+   ],
+   "blocks-of-plsql-by-version": [
+    "docs/dialects/compatibility-notes/procobol.md",
+    "blocks-of-plsql-by-version"
+   ],
+   "note-19-openesql": [
+    "docs/dialects/compatibility-notes/procobol.md",
+    "note-19-openesql"
+   ],
+   "what-is-executed": [
+    "docs/dialects/compatibility-notes/procobol.md",
+    "what-is-executed"
+   ],
+   "strict-mode": [
+    "docs/dialects/compatibility-notes/procobol.md",
+    "strict-mode"
+   ],
+   "the-other-versions": [
+    "docs/dialects/compatibility-notes/procobol.md",
+    "the-other-versions"
+   ],
+   "statements-of-other-precompilers": [
+    "docs/dialects/compatibility-notes/procobol.md",
+    "statements-of-other-precompilers"
+   ],
+   "note-21-synchronized-with-micro-focus": [
+    "docs/dialects/compatibility-notes/README.md",
+    "note-21-synchronized-with-micro-focus"
+   ],
+   "note-22-string-into-a-numeric-item-and-items-in-parentheses-in-a-relation-b4": [
+    "docs/dialects/compatibility-notes/README.md",
+    "note-22-string-into-a-numeric-item-and-items-in-parentheses-in-a-relation-b4"
+   ],
+   "note-23-what-may-not-follow-a-numeric-literal": [
+    "docs/dialects/compatibility-notes/README.md",
+    "note-23-what-may-not-follow-a-numeric-literal"
+   ],
+   "note-24-what-follows-giving-and-returning-of-goback": [
+    "docs/dialects/compatibility-notes/README.md",
+    "note-24-what-follows-giving-and-returning-of-goback"
+   ],
+   "note-2": [
+    "docs/dialects/compatibility-notes/README.md",
+    "note-2"
+   ],
+   "micro-focus-diagrams": [
+    "docs/dialects/compatibility-notes/diagrams.md",
+    "micro-focus-diagrams"
+   ],
+   "ibm-diagrams": [
+    "docs/dialects/compatibility-notes/diagrams.md",
+    "ibm-diagrams"
+   ],
+   "rm-diagrams": [
+    "docs/dialects/compatibility-notes/diagrams.md",
+    "rm-diagrams"
+   ],
+   "hitachi-diagrams": [
+    "docs/dialects/compatibility-notes/diagrams.md",
+    "hitachi-diagrams"
+   ],
+   "acucobol-diagrams": [
+    "docs/dialects/compatibility-notes/diagrams.md",
+    "acucobol-diagrams"
+   ],
+   "note-4": [
+    "docs/dialects/compatibility-notes/strict-mode.md",
+    "note-4"
+   ],
+   "micro-focus-2x": [
+    "docs/dialects/compatibility-notes/strict-mode.md",
+    "micro-focus-2x"
+   ],
+   "micro-focus-12": [
+    "docs/dialects/compatibility-notes/strict-mode.md",
+    "micro-focus-12"
+   ],
+   "note-5": [
+    "docs/dialects/compatibility-notes/strict-mode.md",
+    "note-5"
+   ],
+   "note-6": [
+    "docs/dialects/compatibility-notes/README.md",
+    "note-6"
+   ],
+   "note-17": [
+    "docs/dialects/compatibility-notes/procobol.md",
+    "note-17"
+   ],
+   "note-18": [
+    "docs/dialects/compatibility-notes/procobol.md",
+    "note-18"
+   ],
+   "note-19": [
+    "docs/dialects/compatibility-notes/procobol.md",
+    "note-19"
+   ],
+   "note-21": [
+    "docs/dialects/compatibility-notes/README.md",
+    "note-21"
+   ],
+   "note-22": [
+    "docs/dialects/compatibility-notes/README.md",
+    "note-22"
+   ]
+  },
+  "docs/zh/compatibility-notes.md": {
+   "版本表的注释": [
+    "docs/zh/dialects/compatibility-notes/README.md",
+    "版本表的注释"
+   ],
+   "注-2micro-focus-的级别和版本": [
+    "docs/zh/dialects/compatibility-notes/README.md",
+    "注-2micro-focus-的级别和版本"
+   ],
+   "micro-focus语言参考和语法图": [
+    "docs/zh/dialects/compatibility-notes/diagrams.md",
+    "micro-focus语言参考和语法图"
+   ],
+   "语法图如何检查": [
+    "docs/zh/dialects/compatibility-notes/diagrams.md",
+    "语法图如何检查"
+   ],
+   "运行时给出的字符串的语法图": [
+    "docs/zh/dialects/compatibility-notes/diagrams.md",
+    "运行时给出的字符串的语法图"
+   ],
+   "被跳过的文本是错误": [
+    "docs/zh/dialects/compatibility-notes/diagrams.md",
+    "被跳过的文本是错误"
+   ],
+   "进度": [
+    "docs/zh/dialects/compatibility-notes/diagrams.md",
+    "进度"
+   ],
+   "110-各部分带来的改动": [
+    "docs/zh/dialects/compatibility-notes/diagrams.md",
+    "110-各部分带来的改动"
+   ],
+   "其他标题下的图像": [
+    "docs/zh/dialects/compatibility-notes/diagrams.md",
+    "其他标题下的图像"
+   ],
+   "放大后读取的框": [
+    "docs/zh/dialects/compatibility-notes/diagrams.md",
+    "放大后读取的框"
+   ],
+   "过程部的句点": [
+    "docs/zh/dialects/compatibility-notes/diagrams.md",
+    "过程部的句点"
+   ],
+   "仅-30-到-100-有的语法图": [
+    "docs/zh/dialects/compatibility-notes/diagrams.md",
+    "仅-30-到-100-有的语法图"
+   ],
+   "按级别区分的语法来自旧图": [
+    "docs/zh/dialects/compatibility-notes/diagrams.md",
+    "按级别区分的语法来自旧图"
+   ],
+   "jvm-cobol-参考": [
+    "docs/zh/dialects/compatibility-notes/diagrams.md",
+    "jvm-cobol-参考"
+   ],
+   "按引入版本划分的语法": [
+    "docs/zh/dialects/compatibility-notes/diagrams.md",
+    "按引入版本划分的语法"
+   ],
+   "ibm-enterprise-cobol语言参考和语法图": [
+    "docs/zh/dialects/compatibility-notes/diagrams.md",
+    "ibm-enterprise-cobol语言参考和语法图"
+   ],
+   "语法图是如何找出的": [
+    "docs/zh/dialects/compatibility-notes/diagrams.md",
+    "语法图是如何找出的"
+   ],
+   "按部分列出已转写的内容": [
+    "docs/zh/dialects/compatibility-notes/diagrams.md",
+    "按部分列出已转写的内容"
+   ],
+   "按版本列出的改动": [
+    "docs/zh/dialects/compatibility-notes/diagrams.md",
+    "按版本列出的改动"
+   ],
+   "按部分列出的改动": [
+    "docs/zh/dialects/compatibility-notes/diagrams.md",
+    "按部分列出的改动"
+   ],
+   "rmcobol语言参考和语法图": [
+    "docs/zh/dialects/compatibility-notes/diagrams.md",
+    "rmcobol语言参考和语法图"
+   ],
+   "hitachi-cobol2002拡張仕様編和语法图": [
+    "docs/zh/dialects/compatibility-notes/diagrams.md",
+    "hitachi-cobol2002拡張仕様編和语法图"
+   ],
+   "acucobol-gt参考手册和语法图": [
+    "docs/zh/dialects/compatibility-notes/diagrams.md",
+    "acucobol-gt参考手册和语法图"
+   ],
+   "规格接受的内容": [
+    "docs/zh/dialects/compatibility-notes/diagrams.md",
+    "规格接受的内容"
+   ],
+   "注-4micro-focus-各级别的严格模式": [
+    "docs/zh/dialects/compatibility-notes/strict-mode.md",
+    "注-4micro-focus-各级别的严格模式"
+   ],
+   "enterprise-developer-21-到-23部分": [
+    "docs/zh/dialects/compatibility-notes/strict-mode.md",
+    "enterprise-developer-21-到-23部分"
+   ],
+   "visual-cobol-120": [
+    "docs/zh/dialects/compatibility-notes/strict-mode.md",
+    "visual-cobol-120"
+   ],
+   "依据变更列表": [
+    "docs/zh/dialects/compatibility-notes/strict-mode.md",
+    "依据变更列表"
+   ],
+   "条件编译的常量": [
+    "docs/zh/dialects/compatibility-notes/strict-mode.md",
+    "条件编译的常量"
+   ],
+   "注-5micro-focus-各版本的保留字": [
+    "docs/zh/dialects/compatibility-notes/strict-mode.md",
+    "注-5micro-focus-各版本的保留字"
+   ],
+   "级别-1-至-9": [
+    "docs/zh/dialects/compatibility-notes/strict-mode.md",
+    "级别-1-至-9"
+   ],
+   "级别-13-至-16": [
+    "docs/zh/dialects/compatibility-notes/strict-mode.md",
+    "级别-13-至-16"
+   ],
+   "server-express-4050-和-51": [
+    "docs/zh/dialects/compatibility-notes/strict-mode.md",
+    "server-express-4050-和-51"
+   ],
+   "100-至-120": [
+    "docs/zh/dialects/compatibility-notes/strict-mode.md",
+    "100-至-120"
+   ],
+   "注-6micro-focus-的布局": [
+    "docs/zh/dialects/compatibility-notes/README.md",
+    "注-6micro-focus-的布局"
+   ],
+   "注-17procobol-执行的内容": [
+    "docs/zh/dialects/compatibility-notes/procobol.md",
+    "注-17procobol-执行的内容"
+   ],
+   "plsql-块": [
+    "docs/zh/dialects/compatibility-notes/procobol.md",
+    "plsql-块"
+   ],
+   "使用数据库时": [
+    "docs/zh/dialects/compatibility-notes/procobol.md",
+    "使用数据库时"
+   ],
+   "sqlerrd3": [
+    "docs/zh/dialects/compatibility-notes/procobol.md",
+    "sqlerrd3"
+   ],
+   "注-18procobol-各版本的功能": [
+    "docs/zh/dialects/compatibility-notes/procobol.md",
+    "注-18procobol-各版本的功能"
+   ],
+   "json_valuejson_query-和-json_exists-的子句": [
+    "docs/zh/dialects/compatibility-notes/procobol.md",
+    "json_valuejson_query-和-json_exists-的子句"
+   ],
+   "其他-sqljson-函数": [
+    "docs/zh/dialects/compatibility-notes/procobol.md",
+    "其他-sqljson-函数"
+   ],
+   "各版本的-plsql-块": [
+    "docs/zh/dialects/compatibility-notes/procobol.md",
+    "各版本的-plsql-块"
+   ],
+   "注-19openesql": [
+    "docs/zh/dialects/compatibility-notes/procobol.md",
+    "注-19openesql"
+   ],
+   "执行的内容": [
+    "docs/zh/dialects/compatibility-notes/procobol.md",
+    "执行的内容"
+   ],
+   "严格模式": [
+    "docs/zh/dialects/compatibility-notes/procobol.md",
+    "严格模式"
+   ],
+   "其他版本": [
+    "docs/zh/dialects/compatibility-notes/procobol.md",
+    "其他版本"
+   ],
+   "其他预编译器的语句": [
+    "docs/zh/dialects/compatibility-notes/procobol.md",
+    "其他预编译器的语句"
+   ],
+   "注-21micro-focus-的-synchronized": [
+    "docs/zh/dialects/compatibility-notes/README.md",
+    "注-21micro-focus-的-synchronized"
+   ],
+   "注-22string-送入数字项以及关系条件中括号里的数据项b4": [
+    "docs/zh/dialects/compatibility-notes/README.md",
+    "注-22string-送入数字项以及关系条件中括号里的数据项b4"
+   ],
+   "注-23数字常量之后不能紧跟的字符": [
+    "docs/zh/dialects/compatibility-notes/README.md",
+    "注-23数字常量之后不能紧跟的字符"
+   ],
+   "注-24goback-的-giving-和-returning-之后可写什么": [
+    "docs/zh/dialects/compatibility-notes/README.md",
+    "注-24goback-的-giving-和-returning-之后可写什么"
+   ],
+   "note-2": [
+    "docs/zh/dialects/compatibility-notes/README.md",
+    "note-2"
+   ],
+   "micro-focus-diagrams": [
+    "docs/zh/dialects/compatibility-notes/diagrams.md",
+    "micro-focus-diagrams"
+   ],
+   "ibm-diagrams": [
+    "docs/zh/dialects/compatibility-notes/diagrams.md",
+    "ibm-diagrams"
+   ],
+   "rm-diagrams": [
+    "docs/zh/dialects/compatibility-notes/diagrams.md",
+    "rm-diagrams"
+   ],
+   "hitachi-diagrams": [
+    "docs/zh/dialects/compatibility-notes/diagrams.md",
+    "hitachi-diagrams"
+   ],
+   "acucobol-diagrams": [
+    "docs/zh/dialects/compatibility-notes/diagrams.md",
+    "acucobol-diagrams"
+   ],
+   "note-4": [
+    "docs/zh/dialects/compatibility-notes/strict-mode.md",
+    "note-4"
+   ],
+   "micro-focus-2x": [
+    "docs/zh/dialects/compatibility-notes/strict-mode.md",
+    "micro-focus-2x"
+   ],
+   "micro-focus-12": [
+    "docs/zh/dialects/compatibility-notes/strict-mode.md",
+    "micro-focus-12"
+   ],
+   "note-5": [
+    "docs/zh/dialects/compatibility-notes/strict-mode.md",
+    "note-5"
+   ],
+   "note-6": [
+    "docs/zh/dialects/compatibility-notes/README.md",
+    "note-6"
+   ],
+   "note-17": [
+    "docs/zh/dialects/compatibility-notes/procobol.md",
+    "note-17"
+   ],
+   "note-18": [
+    "docs/zh/dialects/compatibility-notes/procobol.md",
+    "note-18"
+   ],
+   "the-other-sqljson-functions": [
+    "docs/zh/dialects/compatibility-notes/procobol.md",
+    "the-other-sqljson-functions"
+   ],
+   "blocks-of-plsql-by-version": [
+    "docs/zh/dialects/compatibility-notes/procobol.md",
+    "blocks-of-plsql-by-version"
+   ],
+   "note-19": [
+    "docs/zh/dialects/compatibility-notes/procobol.md",
+    "note-19"
+   ],
+   "note-21": [
+    "docs/zh/dialects/compatibility-notes/README.md",
+    "note-21"
+   ],
+   "note-22": [
+    "docs/zh/dialects/compatibility-notes/README.md",
+    "note-22"
+   ]
+  },
+  "docs/ja/compatibility-notes.md": {
+   "バージョンの表の注": [
+    "docs/ja/dialects/compatibility-notes/README.md",
+    "バージョンの表の注"
+   ],
+   "注-2micro-focus-のレベルとバージョン": [
+    "docs/ja/dialects/compatibility-notes/README.md",
+    "注-2micro-focus-のレベルとバージョン"
+   ],
+   "micro-focus言語リファレンスと構文図": [
+    "docs/ja/dialects/compatibility-notes/diagrams.md",
+    "micro-focus言語リファレンスと構文図"
+   ],
+   "構文図の突き合わせ方": [
+    "docs/ja/dialects/compatibility-notes/diagrams.md",
+    "構文図の突き合わせ方"
+   ],
+   "実行時に与える文字列の構文図": [
+    "docs/ja/dialects/compatibility-notes/diagrams.md",
+    "実行時に与える文字列の構文図"
+   ],
+   "読み飛ばしたテキストはエラー": [
+    "docs/ja/dialects/compatibility-notes/diagrams.md",
+    "読み飛ばしたテキストはエラー"
+   ],
+   "進み具合": [
+    "docs/ja/dialects/compatibility-notes/diagrams.md",
+    "進み具合"
+   ],
+   "110-の各部で変えたもの": [
+    "docs/ja/dialects/compatibility-notes/diagrams.md",
+    "110-の各部で変えたもの"
+   ],
+   "ほかの見出しの下の画像": [
+    "docs/ja/dialects/compatibility-notes/diagrams.md",
+    "ほかの見出しの下の画像"
+   ],
+   "拡大して読んだ枠": [
+    "docs/ja/dialects/compatibility-notes/diagrams.md",
+    "拡大して読んだ枠"
+   ],
+   "手続き部のピリオド": [
+    "docs/ja/dialects/compatibility-notes/diagrams.md",
+    "手続き部のピリオド"
+   ],
+   "30-から-100-だけの構文図": [
+    "docs/ja/dialects/compatibility-notes/diagrams.md",
+    "30-から-100-だけの構文図"
+   ],
+   "古い構文図によるレベルごとの構文": [
+    "docs/ja/dialects/compatibility-notes/diagrams.md",
+    "古い構文図によるレベルごとの構文"
+   ],
+   "jvm-cobol-リファレンス": [
+    "docs/ja/dialects/compatibility-notes/diagrams.md",
+    "jvm-cobol-リファレンス"
+   ],
+   "持ち込んだリリースごとの構文": [
+    "docs/ja/dialects/compatibility-notes/diagrams.md",
+    "持ち込んだリリースごとの構文"
+   ],
+   "ibm-enterprise-cobol言語リファレンスと構文図": [
+    "docs/ja/dialects/compatibility-notes/diagrams.md",
+    "ibm-enterprise-cobol言語リファレンスと構文図"
+   ],
+   "構文図の見つけ方": [
+    "docs/ja/dialects/compatibility-notes/diagrams.md",
+    "構文図の見つけ方"
+   ],
+   "部ごとに書き写したもの": [
+    "docs/ja/dialects/compatibility-notes/diagrams.md",
+    "部ごとに書き写したもの"
+   ],
+   "版ごとに変わったもの": [
+    "docs/ja/dialects/compatibility-notes/diagrams.md",
+    "版ごとに変わったもの"
+   ],
+   "部ごとに変わったもの": [
+    "docs/ja/dialects/compatibility-notes/diagrams.md",
+    "部ごとに変わったもの"
+   ],
+   "rmcobol言語リファレンスと構文図": [
+    "docs/ja/dialects/compatibility-notes/diagrams.md",
+    "rmcobol言語リファレンスと構文図"
+   ],
+   "hitachi-cobol2002拡張仕様編と構文図": [
+    "docs/ja/dialects/compatibility-notes/diagrams.md",
+    "hitachi-cobol2002拡張仕様編と構文図"
+   ],
+   "acucobol-gtリファレンスマニュアルと構文図": [
+    "docs/ja/dialects/compatibility-notes/diagrams.md",
+    "acucobol-gtリファレンスマニュアルと構文図"
+   ],
+   "spec-が受け付けるもの": [
+    "docs/ja/dialects/compatibility-notes/diagrams.md",
+    "spec-が受け付けるもの"
+   ],
+   "注-4micro-focus-のレベルごとの厳格モード": [
+    "docs/ja/dialects/compatibility-notes/strict-mode.md",
+    "注-4micro-focus-のレベルごとの厳格モード"
+   ],
+   "enterprise-developer-21-から-23一部": [
+    "docs/ja/dialects/compatibility-notes/strict-mode.md",
+    "enterprise-developer-21-から-23一部"
+   ],
+   "visual-cobol-120": [
+    "docs/ja/dialects/compatibility-notes/strict-mode.md",
+    "visual-cobol-120"
+   ],
+   "変更一覧による": [
+    "docs/ja/dialects/compatibility-notes/strict-mode.md",
+    "変更一覧による"
+   ],
+   "条件付きコンパイルの定数": [
+    "docs/ja/dialects/compatibility-notes/strict-mode.md",
+    "条件付きコンパイルの定数"
+   ],
+   "注-5micro-focus-の各バージョンの予約語": [
+    "docs/ja/dialects/compatibility-notes/strict-mode.md",
+    "注-5micro-focus-の各バージョンの予約語"
+   ],
+   "レベル-1-から-9": [
+    "docs/ja/dialects/compatibility-notes/strict-mode.md",
+    "レベル-1-から-9"
+   ],
+   "レベル-13-から-16": [
+    "docs/ja/dialects/compatibility-notes/strict-mode.md",
+    "レベル-13-から-16"
+   ],
+   "server-express-405051": [
+    "docs/ja/dialects/compatibility-notes/strict-mode.md",
+    "server-express-405051"
+   ],
+   "100-から-120": [
+    "docs/ja/dialects/compatibility-notes/strict-mode.md",
+    "100-から-120"
+   ],
+   "注-6micro-focus-のレイアウト": [
+    "docs/ja/dialects/compatibility-notes/README.md",
+    "注-6micro-focus-のレイアウト"
+   ],
+   "注-17procobol-で実行するもの": [
+    "docs/ja/dialects/compatibility-notes/procobol.md",
+    "注-17procobol-で実行するもの"
+   ],
+   "plsql-ブロック": [
+    "docs/ja/dialects/compatibility-notes/procobol.md",
+    "plsql-ブロック"
+   ],
+   "データベースがあるとき": [
+    "docs/ja/dialects/compatibility-notes/procobol.md",
+    "データベースがあるとき"
+   ],
+   "sqlerrd3": [
+    "docs/ja/dialects/compatibility-notes/procobol.md",
+    "sqlerrd3"
+   ],
+   "注-18procobol-の各バージョンにあるもの": [
+    "docs/ja/dialects/compatibility-notes/procobol.md",
+    "注-18procobol-の各バージョンにあるもの"
+   ],
+   "json_valuejson_queryjson_exists-の句": [
+    "docs/ja/dialects/compatibility-notes/procobol.md",
+    "json_valuejson_queryjson_exists-の句"
+   ],
+   "ほかの-sqljson-関数": [
+    "docs/ja/dialects/compatibility-notes/procobol.md",
+    "ほかの-sqljson-関数"
+   ],
+   "バージョンごとの-plsql-ブロック": [
+    "docs/ja/dialects/compatibility-notes/procobol.md",
+    "バージョンごとの-plsql-ブロック"
+   ],
+   "注-19openesql": [
+    "docs/ja/dialects/compatibility-notes/procobol.md",
+    "注-19openesql"
+   ],
+   "実行するもの": [
+    "docs/ja/dialects/compatibility-notes/procobol.md",
+    "実行するもの"
+   ],
+   "厳格モード": [
+    "docs/ja/dialects/compatibility-notes/procobol.md",
+    "厳格モード"
+   ],
+   "ほかのバージョン": [
+    "docs/ja/dialects/compatibility-notes/procobol.md",
+    "ほかのバージョン"
+   ],
+   "ほかのプリコンパイラの文": [
+    "docs/ja/dialects/compatibility-notes/procobol.md",
+    "ほかのプリコンパイラの文"
+   ],
+   "注-21micro-focus-の-synchronized": [
+    "docs/ja/dialects/compatibility-notes/README.md",
+    "注-21micro-focus-の-synchronized"
+   ],
+   "注-22数字項目への-string-と比較条件のかっこ内のデータ項目b4": [
+    "docs/ja/dialects/compatibility-notes/README.md",
+    "注-22数字項目への-string-と比較条件のかっこ内のデータ項目b4"
+   ],
+   "注-23数字定数の直後に書けないもの": [
+    "docs/ja/dialects/compatibility-notes/README.md",
+    "注-23数字定数の直後に書けないもの"
+   ],
+   "注-24goback-の-giving-と-returning-の後に書けるもの": [
+    "docs/ja/dialects/compatibility-notes/README.md",
+    "注-24goback-の-giving-と-returning-の後に書けるもの"
+   ],
+   "note-2": [
+    "docs/ja/dialects/compatibility-notes/README.md",
+    "note-2"
+   ],
+   "micro-focus-diagrams": [
+    "docs/ja/dialects/compatibility-notes/diagrams.md",
+    "micro-focus-diagrams"
+   ],
+   "ibm-diagrams": [
+    "docs/ja/dialects/compatibility-notes/diagrams.md",
+    "ibm-diagrams"
+   ],
+   "rm-diagrams": [
+    "docs/ja/dialects/compatibility-notes/diagrams.md",
+    "rm-diagrams"
+   ],
+   "hitachi-diagrams": [
+    "docs/ja/dialects/compatibility-notes/diagrams.md",
+    "hitachi-diagrams"
+   ],
+   "acucobol-diagrams": [
+    "docs/ja/dialects/compatibility-notes/diagrams.md",
+    "acucobol-diagrams"
+   ],
+   "note-4": [
+    "docs/ja/dialects/compatibility-notes/strict-mode.md",
+    "note-4"
+   ],
+   "micro-focus-2x": [
+    "docs/ja/dialects/compatibility-notes/strict-mode.md",
+    "micro-focus-2x"
+   ],
+   "micro-focus-12": [
+    "docs/ja/dialects/compatibility-notes/strict-mode.md",
+    "micro-focus-12"
+   ],
+   "note-5": [
+    "docs/ja/dialects/compatibility-notes/strict-mode.md",
+    "note-5"
+   ],
+   "note-6": [
+    "docs/ja/dialects/compatibility-notes/README.md",
+    "note-6"
+   ],
+   "note-17": [
+    "docs/ja/dialects/compatibility-notes/procobol.md",
+    "note-17"
+   ],
+   "note-18": [
+    "docs/ja/dialects/compatibility-notes/procobol.md",
+    "note-18"
+   ],
+   "the-other-sqljson-functions": [
+    "docs/ja/dialects/compatibility-notes/procobol.md",
+    "the-other-sqljson-functions"
+   ],
+   "blocks-of-plsql-by-version": [
+    "docs/ja/dialects/compatibility-notes/procobol.md",
+    "blocks-of-plsql-by-version"
+   ],
+   "note-19": [
+    "docs/ja/dialects/compatibility-notes/procobol.md",
+    "note-19"
+   ],
+   "note-21": [
+    "docs/ja/dialects/compatibility-notes/README.md",
+    "note-21"
+   ],
+   "note-22": [
+    "docs/ja/dialects/compatibility-notes/README.md",
+    "note-22"
+   ]
+  },
+  "docs/input.md": {
+   "describing-the-input-of-a-program": [
+    "docs/using/input/README.md",
+    "describing-the-input-of-a-program"
+   ],
+   "the-encoding-of-the-source": [
+    "docs/using/input/README.md",
+    "the-encoding-of-the-source"
+   ],
+   "keys": [
+    "docs/using/input/README.md",
+    "keys"
+   ],
+   "values": [
+    "docs/using/input/README.md",
+    "values"
+   ],
+   "parameters": [
+    "docs/using/input/README.md",
+    "parameters"
+   ],
+   "cics": [
+    "docs/using/input/README.md",
+    "cics"
+   ],
+   "ims": [
+    "docs/using/input/README.md",
+    "ims"
+   ],
+   "opentp1": [
+    "docs/using/input/README.md",
+    "opentp1"
+   ],
+   "calls": [
+    "docs/using/input/README.md",
+    "calls"
+   ],
+   "messages": [
+    "docs/using/input/README.md",
+    "messages"
+   ],
+   "sql": [
+    "docs/using/input/sql.md",
+    "sql"
+   ],
+   "several-rows-and-not-the-next-one": [
+    "docs/using/input/sql.md",
+    "several-rows-and-not-the-next-one"
+   ],
+   "keywords-of-procobol-as-names": [
+    "docs/using/input/sql.md",
+    "keywords-of-procobol-as-names"
+   ],
+   "reserved-words-of-plsql-in-sql": [
+    "docs/using/input/sql.md",
+    "reserved-words-of-plsql-in-sql"
+   ],
+   "sqlcheck-of-procobol": [
+    "docs/using/input/sql.md",
+    "sqlcheck-of-procobol"
+   ],
+   "exec-sql-var-and-arraylen-of-procobol": [
+    "docs/using/input/sql.md",
+    "exec-sql-var-and-arraylen-of-procobol"
+   ],
+   "pseudotypes-of-procobol": [
+    "docs/using/input/sql.md",
+    "pseudotypes-of-procobol"
+   ],
+   "handles-and-runtime-contexts-of-procobol": [
+    "docs/using/input/sql.md",
+    "handles-and-runtime-contexts-of-procobol"
+   ],
+   "cursor-variables-of-procobol": [
+    "docs/using/input/sql.md",
+    "cursor-variables-of-procobol"
+   ],
+   "lobs-of-procobol": [
+    "docs/using/input/sql.md",
+    "lobs-of-procobol"
+   ],
+   "commit-of-procobol": [
+    "docs/using/input/sql.md",
+    "commit-of-procobol"
+   ],
+   "describe": [
+    "docs/using/input/sql.md",
+    "describe"
+   ],
+   "descriptors-of-procobol": [
+    "docs/using/input/sql.md",
+    "descriptors-of-procobol"
+   ],
+   "the-sqlda-of-method-4": [
+    "docs/using/input/sql.md",
+    "the-sqlda-of-method-4"
+   ],
+   "whenever-of-procobol": [
+    "docs/using/input/sql.md",
+    "whenever-of-procobol"
+   ],
+   "a-subquery-as-the-table-of-procobol": [
+    "docs/using/input/sql.md",
+    "a-subquery-as-the-table-of-procobol"
+   ],
+   "what-statements-and-directives-of-procobol-do-here": [
+    "docs/using/input/sql.md",
+    "what-statements-and-directives-of-procobol-do-here"
+   ],
+   "statements-of-procobol-which-are-refused": [
+    "docs/using/input/sql.md",
+    "statements-of-procobol-which-are-refused"
+   ],
+   "request-begin-request-end-and-boolean-of-procobol": [
+    "docs/using/input/sql.md",
+    "request-begin-request-end-and-boolean-of-procobol"
+   ],
+   "sql99-in-the-sql-of-procobol": [
+    "docs/using/input/sql.md",
+    "sql99-in-the-sql-of-procobol"
+   ],
+   "oracles-own-sql-in-procobol": [
+    "docs/using/input/sql.md",
+    "oracles-own-sql-in-procobol"
+   ],
+   "programs-of-one-source": [
+    "docs/using/input/sql.md",
+    "programs-of-one-source"
+   ],
+   "after-commit-and-the-sqlca": [
+    "docs/using/input/sql.md",
+    "after-commit-and-the-sqlca"
+   ],
+   "the-sqlca-and-the-answers-of-procobol": [
+    "docs/using/input/sqlca.md",
+    "the-sqlca-and-the-answers-of-procobol"
+   ],
+   "the-oraca": [
+    "docs/using/input/sqlca.md",
+    "the-oraca"
+   ],
+   "warnings-and-cut-text": [
+    "docs/using/input/sqlca.md",
+    "warnings-and-cut-text"
+   ],
+   "numbers": [
+    "docs/using/input/sqlca.md",
+    "numbers"
+   ],
+   "character-sets": [
+    "docs/using/input/sqlca.md",
+    "character-sets"
+   ],
+   "the-language-and-territory-of-the-session": [
+    "docs/using/input/sqlca.md",
+    "the-language-and-territory-of-the-session"
+   ],
+   "the-same-character-set-as-the-database": [
+    "docs/using/input/sqlca.md",
+    "the-same-character-set-as-the-database"
+   ],
+   "options-of-procobol": [
+    "docs/using/input/procobol-options.md",
+    "options-of-procobol"
+   ],
+   "include-the-folders-of-exec-sql-include": [
+    "docs/using/input/procobol-options.md",
+    "include-the-folders-of-exec-sql-include"
+   ],
+   "comp5-and-format": [
+    "docs/using/input/procobol-options.md",
+    "comp5-and-format"
+   ],
+   "a-database-for-procobol": [
+    "docs/using/input/databases.md",
+    "a-database-for-procobol"
+   ],
+   "databases-of-cobol": [
+    "docs/using/input/databases.md",
+    "databases-of-cobol"
+   ],
+   "the-interpreter-of-plsql": [
+    "docs/using/input/interpreters.md",
+    "the-interpreter-of-plsql"
+   ],
+   "the-interpreter-of-t-sql": [
+    "docs/using/input/interpreters.md",
+    "the-interpreter-of-t-sql"
+   ],
+   "openesql": [
+    "docs/using/input/openesql.md",
+    "openesql"
+   ],
+   "options-which-change-what-statements-give": [
+    "docs/using/input/openesql.md",
+    "options-which-change-what-statements-give"
+   ],
+   "options-which-change-nothing-here": [
+    "docs/using/input/openesql.md",
+    "options-which-change-nothing-here"
+   ],
+   "options-which-are-refused": [
+    "docs/using/input/openesql.md",
+    "options-which-are-refused"
+   ],
+   "answers": [
+    "docs/using/input/openesql.md",
+    "answers"
+   ],
+   "dates-and-times": [
+    "docs/using/input/openesql.md",
+    "dates-and-times"
+   ],
+   "error-maps": [
+    "docs/using/input/openesql.md",
+    "error-maps"
+   ],
+   "the-other-options": [
+    "docs/using/input/openesql.md",
+    "the-other-options"
+   ],
+   "where-openesql-differs-from-db2": [
+    "docs/using/input/openesql.md",
+    "where-openesql-differs-from-db2"
+   ],
+   "a-database-through-odbc": [
+    "docs/using/input/openesql.md",
+    "a-database-through-odbc"
+   ],
+   "finding-dynamic-sql": [
+    "docs/using/input/README.md",
+    "finding-dynamic-sql"
+   ],
+   "directives-of-micro-focus": [
+    "docs/using/input/README.md",
+    "directives-of-micro-focus"
+   ],
+   "characters-written-as-another": [
+    "docs/using/input/README.md",
+    "characters-written-as-another"
+   ],
+   "copybook-encodings": [
+    "docs/using/input/README.md",
+    "copybook-encodings"
+   ],
+   "byte-order-mark": [
+    "docs/using/input/README.md",
+    "byte-order-mark"
+   ],
+   "texts-of-the-description": [
+    "docs/using/input/README.md",
+    "texts-of-the-description"
+   ],
+   "sqlrowidget": [
+    "docs/using/input/sql.md",
+    "sqlrowidget"
+   ],
+   "procobol-include-option": [
+    "docs/using/input/procobol-options.md",
+    "procobol-include-option"
+   ],
+   "procobol-exec-sql-in-copy": [
+    "docs/using/input/procobol-options.md",
+    "procobol-exec-sql-in-copy"
+   ],
+   "procobol-ireclen": [
+    "docs/using/input/procobol-options.md",
+    "procobol-ireclen"
+   ],
+   "procobol-block-area-ends": [
+    "docs/using/input/procobol-options.md",
+    "procobol-block-area-ends"
+   ]
+  },
+  "docs/zh/input.md": {
+   "描述程序的输入": [
+    "docs/zh/using/input/README.md",
+    "描述程序的输入"
+   ],
+   "源程序的编码": [
+    "docs/zh/using/input/README.md",
+    "源程序的编码"
+   ],
+   "按键": [
+    "docs/zh/using/input/README.md",
+    "按键"
+   ],
+   "值": [
+    "docs/zh/using/input/README.md",
+    "值"
+   ],
+   "参数": [
+    "docs/zh/using/input/README.md",
+    "参数"
+   ],
+   "cics": [
+    "docs/zh/using/input/README.md",
+    "cics"
+   ],
+   "ims": [
+    "docs/zh/using/input/README.md",
+    "ims"
+   ],
+   "opentp1": [
+    "docs/zh/using/input/README.md",
+    "opentp1"
+   ],
+   "调用": [
+    "docs/zh/using/input/README.md",
+    "调用"
+   ],
+   "消息": [
+    "docs/zh/using/input/README.md",
+    "消息"
+   ],
+   "sql": [
+    "docs/zh/using/input/sql.md",
+    "sql"
+   ],
+   "多行以及非下一行": [
+    "docs/zh/using/input/sql.md",
+    "多行以及非下一行"
+   ],
+   "procobol-的关键字用作名字": [
+    "docs/zh/using/input/sql.md",
+    "procobol-的关键字用作名字"
+   ],
+   "sql-中的-plsql-保留字": [
+    "docs/zh/using/input/sql.md",
+    "sql-中的-plsql-保留字"
+   ],
+   "procobol-的-sqlcheck": [
+    "docs/zh/using/input/sql.md",
+    "procobol-的-sqlcheck"
+   ],
+   "procobol-的-exec-sql-var-与-arraylen": [
+    "docs/zh/using/input/sql.md",
+    "procobol-的-exec-sql-var-与-arraylen"
+   ],
+   "procobol-的伪类型": [
+    "docs/zh/using/input/sql.md",
+    "procobol-的伪类型"
+   ],
+   "procobol-的句柄与运行时上下文": [
+    "docs/zh/using/input/sql.md",
+    "procobol-的句柄与运行时上下文"
+   ],
+   "procobol-的游标变量": [
+    "docs/zh/using/input/sql.md",
+    "procobol-的游标变量"
+   ],
+   "procobol-的-lob": [
+    "docs/zh/using/input/sql.md",
+    "procobol-的-lob"
+   ],
+   "procobol-的-commit": [
+    "docs/zh/using/input/sql.md",
+    "procobol-的-commit"
+   ],
+   "describe": [
+    "docs/zh/using/input/sql.md",
+    "describe"
+   ],
+   "procobol-的描述符": [
+    "docs/zh/using/input/sql.md",
+    "procobol-的描述符"
+   ],
+   "method-4-的-sqlda": [
+    "docs/zh/using/input/sql.md",
+    "method-4-的-sqlda"
+   ],
+   "procobol-的-whenever": [
+    "docs/zh/using/input/sql.md",
+    "procobol-的-whenever"
+   ],
+   "procobol-中作为表的子查询": [
+    "docs/zh/using/input/sql.md",
+    "procobol-中作为表的子查询"
+   ],
+   "procobol-的语句和指令在这里做什么": [
+    "docs/zh/using/input/sql.md",
+    "procobol-的语句和指令在这里做什么"
+   ],
+   "被拒绝的-procobol-语句": [
+    "docs/zh/using/input/sql.md",
+    "被拒绝的-procobol-语句"
+   ],
+   "procobol-的-request-beginrequest-end-和-boolean": [
+    "docs/zh/using/input/sql.md",
+    "procobol-的-request-beginrequest-end-和-boolean"
+   ],
+   "procobol-的-sql-中的-sql99": [
+    "docs/zh/using/input/sql.md",
+    "procobol-的-sql-中的-sql99"
+   ],
+   "procobol-中-oracle-自己的-sql": [
+    "docs/zh/using/input/sql.md",
+    "procobol-中-oracle-自己的-sql"
+   ],
+   "同一源文件的程序": [
+    "docs/zh/using/input/sql.md",
+    "同一源文件的程序"
+   ],
+   "commit-之后以及-sqlca": [
+    "docs/zh/using/input/sql.md",
+    "commit-之后以及-sqlca"
+   ],
+   "procobol-的-sqlca-与回答": [
+    "docs/zh/using/input/sqlca.md",
+    "procobol-的-sqlca-与回答"
+   ],
+   "oraca": [
+    "docs/zh/using/input/sqlca.md",
+    "oraca"
+   ],
+   "警告与截断的文本": [
+    "docs/zh/using/input/sqlca.md",
+    "警告与截断的文本"
+   ],
+   "数字": [
+    "docs/zh/using/input/sqlca.md",
+    "数字"
+   ],
+   "字符集": [
+    "docs/zh/using/input/sqlca.md",
+    "字符集"
+   ],
+   "会话的语言和地区": [
+    "docs/zh/using/input/sqlca.md",
+    "会话的语言和地区"
+   ],
+   "与数据库相同的字符集": [
+    "docs/zh/using/input/sqlca.md",
+    "与数据库相同的字符集"
+   ],
+   "procobol-的选项": [
+    "docs/zh/using/input/procobol-options.md",
+    "procobol-的选项"
+   ],
+   "includeexec-sql-include-的文件夹": [
+    "docs/zh/using/input/procobol-options.md",
+    "includeexec-sql-include-的文件夹"
+   ],
+   "comp5-与-format": [
+    "docs/zh/using/input/procobol-options.md",
+    "comp5-与-format"
+   ],
+   "procobol-的数据库": [
+    "docs/zh/using/input/databases.md",
+    "procobol-的数据库"
+   ],
+   "cobol-常用的数据库": [
+    "docs/zh/using/input/databases.md",
+    "cobol-常用的数据库"
+   ],
+   "plsql-解释器": [
+    "docs/zh/using/input/interpreters.md",
+    "plsql-解释器"
+   ],
+   "t-sql-解释器": [
+    "docs/zh/using/input/interpreters.md",
+    "t-sql-解释器"
+   ],
+   "openesql": [
+    "docs/zh/using/input/openesql.md",
+    "openesql"
+   ],
+   "改变语句结果的选项": [
+    "docs/zh/using/input/openesql.md",
+    "改变语句结果的选项"
+   ],
+   "在这里不改变任何东西的选项": [
+    "docs/zh/using/input/openesql.md",
+    "在这里不改变任何东西的选项"
+   ],
+   "被拒绝的选项": [
+    "docs/zh/using/input/openesql.md",
+    "被拒绝的选项"
+   ],
+   "答案": [
+    "docs/zh/using/input/openesql.md",
+    "答案"
+   ],
+   "日期和时间": [
+    "docs/zh/using/input/openesql.md",
+    "日期和时间"
+   ],
+   "错误映射": [
+    "docs/zh/using/input/openesql.md",
+    "错误映射"
+   ],
+   "其他选项": [
+    "docs/zh/using/input/openesql.md",
+    "其他选项"
+   ],
+   "openesql-与-db2-的不同": [
+    "docs/zh/using/input/openesql.md",
+    "openesql-与-db2-的不同"
+   ],
+   "通过-odbc-连接数据库": [
+    "docs/zh/using/input/openesql.md",
+    "通过-odbc-连接数据库"
+   ],
+   "查找动态-sql": [
+    "docs/zh/using/input/README.md",
+    "查找动态-sql"
+   ],
+   "micro-focus-的指令": [
+    "docs/zh/using/input/README.md",
+    "micro-focus-的指令"
+   ],
+   "characters-written-as-another": [
+    "docs/zh/using/input/README.md",
+    "characters-written-as-another"
+   ],
+   "copybook-encodings": [
+    "docs/zh/using/input/README.md",
+    "copybook-encodings"
+   ],
+   "byte-order-mark": [
+    "docs/zh/using/input/README.md",
+    "byte-order-mark"
+   ],
+   "texts-of-the-description": [
+    "docs/zh/using/input/README.md",
+    "texts-of-the-description"
+   ],
+   "sqlrowidget": [
+    "docs/zh/using/input/sql.md",
+    "sqlrowidget"
+   ],
+   "procobol-include-option": [
+    "docs/zh/using/input/procobol-options.md",
+    "procobol-include-option"
+   ],
+   "procobol-exec-sql-in-copy": [
+    "docs/zh/using/input/procobol-options.md",
+    "procobol-exec-sql-in-copy"
+   ],
+   "procobol-ireclen": [
+    "docs/zh/using/input/procobol-options.md",
+    "procobol-ireclen"
+   ],
+   "procobol-block-area-ends": [
+    "docs/zh/using/input/procobol-options.md",
+    "procobol-block-area-ends"
+   ]
+  },
+  "docs/ja/input.md": {
+   "プログラムの入力の記述": [
+    "docs/ja/using/input/README.md",
+    "プログラムの入力の記述"
+   ],
+   "ソースのエンコーディング": [
+    "docs/ja/using/input/README.md",
+    "ソースのエンコーディング"
+   ],
+   "キー": [
+    "docs/ja/using/input/README.md",
+    "キー"
+   ],
+   "値": [
+    "docs/ja/using/input/README.md",
+    "値"
+   ],
+   "パラメータ": [
+    "docs/ja/using/input/README.md",
+    "パラメータ"
+   ],
+   "cics": [
+    "docs/ja/using/input/README.md",
+    "cics"
+   ],
+   "ims": [
+    "docs/ja/using/input/README.md",
+    "ims"
+   ],
+   "opentp1": [
+    "docs/ja/using/input/README.md",
+    "opentp1"
+   ],
+   "呼び出し": [
+    "docs/ja/using/input/README.md",
+    "呼び出し"
+   ],
+   "メッセージ": [
+    "docs/ja/using/input/README.md",
+    "メッセージ"
+   ],
+   "sql": [
+    "docs/ja/using/input/sql.md",
+    "sql"
+   ],
+   "複数の行と次でない行": [
+    "docs/ja/using/input/sql.md",
+    "複数の行と次でない行"
+   ],
+   "名前としての-procobol-のキーワード": [
+    "docs/ja/using/input/sql.md",
+    "名前としての-procobol-のキーワード"
+   ],
+   "sql-の中の-plsql-の予約語": [
+    "docs/ja/using/input/sql.md",
+    "sql-の中の-plsql-の予約語"
+   ],
+   "procobol-の-sqlcheck": [
+    "docs/ja/using/input/sql.md",
+    "procobol-の-sqlcheck"
+   ],
+   "procobol-の-exec-sql-var-と-arraylen": [
+    "docs/ja/using/input/sql.md",
+    "procobol-の-exec-sql-var-と-arraylen"
+   ],
+   "procobol-の疑似型": [
+    "docs/ja/using/input/sql.md",
+    "procobol-の疑似型"
+   ],
+   "procobol-のハンドルと実行時コンテキスト": [
+    "docs/ja/using/input/sql.md",
+    "procobol-のハンドルと実行時コンテキスト"
+   ],
+   "procobol-のカーソル変数": [
+    "docs/ja/using/input/sql.md",
+    "procobol-のカーソル変数"
+   ],
+   "procobol-の-lob": [
+    "docs/ja/using/input/sql.md",
+    "procobol-の-lob"
+   ],
+   "procobol-の-commit": [
+    "docs/ja/using/input/sql.md",
+    "procobol-の-commit"
+   ],
+   "describe": [
+    "docs/ja/using/input/sql.md",
+    "describe"
+   ],
+   "procobol-の記述子": [
+    "docs/ja/using/input/sql.md",
+    "procobol-の記述子"
+   ],
+   "method-4-の-sqlda": [
+    "docs/ja/using/input/sql.md",
+    "method-4-の-sqlda"
+   ],
+   "procobol-の-whenever": [
+    "docs/ja/using/input/sql.md",
+    "procobol-の-whenever"
+   ],
+   "procobol-の表としての副問合せ": [
+    "docs/ja/using/input/sql.md",
+    "procobol-の表としての副問合せ"
+   ],
+   "procobol-の文と指令がここで行うこと": [
+    "docs/ja/using/input/sql.md",
+    "procobol-の文と指令がここで行うこと"
+   ],
+   "拒否する-procobol-の文": [
+    "docs/ja/using/input/sql.md",
+    "拒否する-procobol-の文"
+   ],
+   "procobol-の-request-beginrequest-end-と-boolean": [
+    "docs/ja/using/input/sql.md",
+    "procobol-の-request-beginrequest-end-と-boolean"
+   ],
+   "procobol-の-sql-における-sql99": [
+    "docs/ja/using/input/sql.md",
+    "procobol-の-sql-における-sql99"
+   ],
+   "procobol-における-oracle-独自の-sql": [
+    "docs/ja/using/input/sql.md",
+    "procobol-における-oracle-独自の-sql"
+   ],
+   "一つのソースのプログラム": [
+    "docs/ja/using/input/sql.md",
+    "一つのソースのプログラム"
+   ],
+   "commit-の後と-sqlca": [
+    "docs/ja/using/input/sql.md",
+    "commit-の後と-sqlca"
+   ],
+   "procobol-の-sqlca-と回答": [
+    "docs/ja/using/input/sqlca.md",
+    "procobol-の-sqlca-と回答"
+   ],
+   "oraca": [
+    "docs/ja/using/input/sqlca.md",
+    "oraca"
+   ],
+   "警告と切り詰めたテキスト": [
+    "docs/ja/using/input/sqlca.md",
+    "警告と切り詰めたテキスト"
+   ],
+   "数値": [
+    "docs/ja/using/input/sqlca.md",
+    "数値"
+   ],
+   "文字セット": [
+    "docs/ja/using/input/sqlca.md",
+    "文字セット"
+   ],
+   "セッションの言語と地域": [
+    "docs/ja/using/input/sqlca.md",
+    "セッションの言語と地域"
+   ],
+   "データベースと同じ文字セット": [
+    "docs/ja/using/input/sqlca.md",
+    "データベースと同じ文字セット"
+   ],
+   "procobol-のオプション": [
+    "docs/ja/using/input/procobol-options.md",
+    "procobol-のオプション"
+   ],
+   "includeexec-sql-include-のフォルダー": [
+    "docs/ja/using/input/procobol-options.md",
+    "includeexec-sql-include-のフォルダー"
+   ],
+   "comp5-と-format": [
+    "docs/ja/using/input/procobol-options.md",
+    "comp5-と-format"
+   ],
+   "procobol-のデータベース": [
+    "docs/ja/using/input/databases.md",
+    "procobol-のデータベース"
+   ],
+   "cobol-でよく使うデータベース": [
+    "docs/ja/using/input/databases.md",
+    "cobol-でよく使うデータベース"
+   ],
+   "plsql-インタープリター": [
+    "docs/ja/using/input/interpreters.md",
+    "plsql-インタープリター"
+   ],
+   "t-sql-インタープリター": [
+    "docs/ja/using/input/interpreters.md",
+    "t-sql-インタープリター"
+   ],
+   "openesql": [
+    "docs/ja/using/input/openesql.md",
+    "openesql"
+   ],
+   "文の結果を変えるオプション": [
+    "docs/ja/using/input/openesql.md",
+    "文の結果を変えるオプション"
+   ],
+   "ここでは何も変えないオプション": [
+    "docs/ja/using/input/openesql.md",
+    "ここでは何も変えないオプション"
+   ],
+   "拒否するオプション": [
+    "docs/ja/using/input/openesql.md",
+    "拒否するオプション"
+   ],
+   "回答": [
+    "docs/ja/using/input/openesql.md",
+    "回答"
+   ],
+   "日付と時刻": [
+    "docs/ja/using/input/openesql.md",
+    "日付と時刻"
+   ],
+   "エラー-マップ": [
+    "docs/ja/using/input/openesql.md",
+    "エラー-マップ"
+   ],
+   "ほかのオプション": [
+    "docs/ja/using/input/openesql.md",
+    "ほかのオプション"
+   ],
+   "openesql-が-db2-と異なる点": [
+    "docs/ja/using/input/openesql.md",
+    "openesql-が-db2-と異なる点"
+   ],
+   "odbc-を通したデータベース": [
+    "docs/ja/using/input/openesql.md",
+    "odbc-を通したデータベース"
+   ],
+   "動的-sql-を見つける": [
+    "docs/ja/using/input/README.md",
+    "動的-sql-を見つける"
+   ],
+   "micro-focus-の指令": [
+    "docs/ja/using/input/README.md",
+    "micro-focus-の指令"
+   ],
+   "characters-written-as-another": [
+    "docs/ja/using/input/README.md",
+    "characters-written-as-another"
+   ],
+   "copybook-encodings": [
+    "docs/ja/using/input/README.md",
+    "copybook-encodings"
+   ],
+   "byte-order-mark": [
+    "docs/ja/using/input/README.md",
+    "byte-order-mark"
+   ],
+   "texts-of-the-description": [
+    "docs/ja/using/input/README.md",
+    "texts-of-the-description"
+   ],
+   "sqlrowidget": [
+    "docs/ja/using/input/sql.md",
+    "sqlrowidget"
+   ],
+   "procobol-include-option": [
+    "docs/ja/using/input/procobol-options.md",
+    "procobol-include-option"
+   ],
+   "procobol-exec-sql-in-copy": [
+    "docs/ja/using/input/procobol-options.md",
+    "procobol-exec-sql-in-copy"
+   ],
+   "procobol-ireclen": [
+    "docs/ja/using/input/procobol-options.md",
+    "procobol-ireclen"
+   ],
+   "procobol-block-area-ends": [
+    "docs/ja/using/input/procobol-options.md",
+    "procobol-block-area-ends"
+   ]
+  },
+  "docs/evidence.md": {
+   "search-records": [
+    "docs/evidence/README.md",
+    "search-records"
+   ],
+   "micro-focus-pointer-dereferencing-100": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-pointer-dereferencing-100"
+   ],
+   "micro-focus-tables-of-reserved-words-of-levels-13-to-15": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-tables-of-reserved-words-of-levels-13-to-15"
+   ],
+   "micro-focus-tables-of-reserved-words-of-server-express-40-and-51": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-tables-of-reserved-words-of-server-express-40-and-51"
+   ],
+   "micro-focus-english-tables-of-reserved-words-of-100-and-110-from-their-own-year": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-english-tables-of-reserved-words-of-100-and-110-from-their-own-year"
+   ],
+   "micro-focus-intrinsic-functions-of-level-9": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-intrinsic-functions-of-level-9"
+   ],
+   "micro-focus-intrinsic-functions-of-levels-13-to-15": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-intrinsic-functions-of-levels-13-to-15"
+   ],
+   "hitachi-標準仕様編-and-the-names-of-functions": [
+    "docs/evidence/README.md",
+    "hitachi-標準仕様編-and-the-names-of-functions"
+   ],
+   "hitachi-the-call-interface-of-opentp1": [
+    "docs/evidence/README.md",
+    "hitachi-the-call-interface-of-opentp1"
+   ],
+   "ibm-and-micro-focus-numbers-whose-characters-are-not-digits": [
+    "docs/evidence/README.md",
+    "ibm-and-micro-focus-numbers-whose-characters-are-not-digits"
+   ],
+   "ibm-the-rest-of-the-record-area-after-read": [
+    "docs/evidence/README.md",
+    "ibm-the-rest-of-the-record-area-after-read"
+   ],
+   "wider-search-t0129": [
+    "docs/evidence/README.md",
+    "wider-search-t0129"
+   ],
+   "micro-focus-the-copybooks-of-the-xml-extensions": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-the-copybooks-of-the-xml-extensions"
+   ],
+   "micro-focus-the-four-open-points-of-xml": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-the-four-open-points-of-xml"
+   ],
+   "xml-and-json-points-of-the-registry": [
+    "docs/evidence/README.md",
+    "xml-and-json-points-of-the-registry"
+   ],
+   "micro-focus-dialect-icons-of-formats-2-to-4-of-copy": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-dialect-icons-of-formats-2-to-4-of-copy"
+   ],
+   "micro-focus-lists-of-the-directives-of-levels-13-to-15": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-lists-of-the-directives-of-levels-13-to-15"
+   ],
+   "micro-focus-on-exception-of-invoke": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-on-exception-of-invoke"
+   ],
+   "micro-focus-storingobjects-of-the-nilobject": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-storingobjects-of-the-nilobject"
+   ],
+   "micro-focus-the-pages-of-filename-in-other-versions": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-the-pages-of-filename-in-other-versions"
+   ],
+   "micro-focus-the-order-of-the-entries-of-a-dictionary": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-the-order-of-the-entries-of-a-dictionary"
+   ],
+   "micro-focus-the-directive-ms": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-the-directive-ms"
+   ],
+   "micro-focus-the-file-statuses-of-noans85-and-iso2002": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-the-file-statuses-of-noans85-and-iso2002"
+   ],
+   "micro-focus-directives-refused-because-the-books-do-not-tell-enough": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-directives-refused-because-the-books-do-not-tell-enough"
+   ],
+   "micro-focus-the-end-of-the-download-of-the-old-manuals-and-the-run-time-rules-in-them": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-the-end-of-the-download-of-the-old-manuals-and-the-run-time-rules-in-them"
+   ],
+   "micro-focus-cobsql-the-precompilers-which-the-compiler-runs": [
+    "docs/evidence/sql.md",
+    "micro-focus-cobsql-the-precompilers-which-the-compiler-runs"
+   ],
+   "plsql-the-arithmetic-of-number-and-the-errors-of-oracle-database-free-2326": [
+    "docs/evidence/plsql.md",
+    "plsql-the-arithmetic-of-number-and-the-errors-of-oracle-database-free-2326"
+   ],
+   "the-help-line-of-every-error": [
+    "docs/evidence/plsql.md",
+    "the-help-line-of-every-error"
+   ],
+   "a-result-of-10-x-10126-or-more": [
+    "docs/evidence/plsql.md",
+    "a-result-of-10-x-10126-or-more"
+   ],
+   "-overflow-and-a-fractional-exponent": [
+    "docs/evidence/plsql.md",
+    "-overflow-and-a-fractional-exponent"
+   ],
+   "rules-which-are-measured-only": [
+    "docs/evidence/plsql.md",
+    "rules-which-are-measured-only"
+   ],
+   "plsql-datetimes-and-intervals-on-oracle-database-free-2326": [
+    "docs/evidence/plsql.md",
+    "plsql-datetimes-and-intervals-on-oracle-database-free-2326"
+   ],
+   "plsql-conversions-and-format-models-on-oracle-database-free-2326": [
+    "docs/evidence/plsql.md",
+    "plsql-conversions-and-format-models-on-oracle-database-free-2326"
+   ],
+   "plsql-control-statements-on-oracle-database-free-2326": [
+    "docs/evidence/plsql.md",
+    "plsql-control-statements-on-oracle-database-free-2326"
+   ],
+   "plsql-functions-of-sql-in-expressions-on-oracle-database-free-2326": [
+    "docs/evidence/plsql.md",
+    "plsql-functions-of-sql-in-expressions-on-oracle-database-free-2326"
+   ],
+   "plsql-characters-other-than-ascii-in-functions-on-oracle-database-free-2326": [
+    "docs/evidence/plsql.md",
+    "plsql-characters-other-than-ascii-in-functions-on-oracle-database-free-2326"
+   ],
+   "plsql-national-character-types-soundex-compose-decompose-nchr-and-cast-on-oracle-database-free-2326": [
+    "docs/evidence/plsql.md",
+    "plsql-national-character-types-soundex-compose-decompose-nchr-and-cast-on-oracle-database-free-2326"
+   ],
+   "plsql-nls-functions-and-extract-on-oracle-database-free-2326": [
+    "docs/evidence/plsql.md",
+    "plsql-nls-functions-and-extract-on-oracle-database-free-2326"
+   ],
+   "plsql-binary_float-and-binary_double-on-oracle-database-free-2326": [
+    "docs/evidence/plsql.md",
+    "plsql-binary_float-and-binary_double-on-oracle-database-free-2326"
+   ],
+   "plsql-the-numeric-and-math-functions-on-oracle-database-free-2326": [
+    "docs/evidence/plsql.md",
+    "plsql-the-numeric-and-math-functions-on-oracle-database-free-2326"
+   ],
+   "plsql-functions-of-dates-on-oracle-database-free-2326": [
+    "docs/evidence/plsql.md",
+    "plsql-functions-of-dates-on-oracle-database-free-2326"
+   ],
+   "plsql-local-subprograms-on-oracle-database-free-2326": [
+    "docs/evidence/plsql.md",
+    "plsql-local-subprograms-on-oracle-database-free-2326"
+   ],
+   "plsql-stored-subprograms-and-packages-on-oracle-database-free-2326": [
+    "docs/evidence/plsql.md",
+    "plsql-stored-subprograms-and-packages-on-oracle-database-free-2326"
+   ],
+   "plsql-overloaded-subprograms-on-oracle-database-free-2326": [
+    "docs/evidence/plsql.md",
+    "plsql-overloaded-subprograms-on-oracle-database-free-2326"
+   ],
+   "plsql-exceptions-on-oracle-database-free-2326": [
+    "docs/evidence/plsql.md",
+    "plsql-exceptions-on-oracle-database-free-2326"
+   ],
+   "plsql-the-releases-19-21-23-and-26": [
+    "docs/evidence/plsql.md",
+    "plsql-the-releases-19-21-23-and-26"
+   ],
+   "plsql-static-sql-on-oracle-database-free-2326": [
+    "docs/evidence/plsql.md",
+    "plsql-static-sql-on-oracle-database-free-2326"
+   ],
+   "static-sql-of-other-types": [
+    "docs/evidence/plsql.md",
+    "static-sql-of-other-types"
+   ],
+   "plsql-cursors-and-dynamic-sql-on-oracle-database-free-2326": [
+    "docs/evidence/plsql.md",
+    "plsql-cursors-and-dynamic-sql-on-oracle-database-free-2326"
+   ],
+   "plsql-host-tables-in-a-block-on-oracle-database-free-2326": [
+    "docs/evidence/plsql.md",
+    "plsql-host-tables-in-a-block-on-oracle-database-free-2326"
+   ],
+   "plsql-dbms_output-on-oracle-database-free-2326": [
+    "docs/evidence/plsql.md",
+    "plsql-dbms_output-on-oracle-database-free-2326"
+   ],
+   "plsql-dbms_random-on-oracle-database-free-2326": [
+    "docs/evidence/plsql.md",
+    "plsql-dbms_random-on-oracle-database-free-2326"
+   ],
+   "plsql-utl_raw-hextoraw-and-rawtohex-on-oracle-database-free-2326": [
+    "docs/evidence/plsql.md",
+    "plsql-utl_raw-hextoraw-and-rawtohex-on-oracle-database-free-2326"
+   ],
+   "plsql-user-uid-sys_context-and-sys_guid-on-oracle-database-free-2326": [
+    "docs/evidence/plsql.md",
+    "plsql-user-uid-sys_context-and-sys_guid-on-oracle-database-free-2326"
+   ],
+   "plsql-time-zones-on-oracle-database-free-2326": [
+    "docs/evidence/plsql.md",
+    "plsql-time-zones-on-oracle-database-free-2326"
+   ],
+   "plsql-dbms_lob-on-oracle-database-free-2326": [
+    "docs/evidence/plsql.md",
+    "plsql-dbms_lob-on-oracle-database-free-2326"
+   ],
+   "plsql-records-and-collections-on-oracle-database-free-2326": [
+    "docs/evidence/plsql.md",
+    "plsql-records-and-collections-on-oracle-database-free-2326"
+   ],
+   "procobol-the-refused-statements-in-the-manuals-on-docsoraclecom": [
+    "docs/evidence/sql.md",
+    "procobol-the-refused-statements-in-the-manuals-on-docsoraclecom"
+   ],
+   "micro-focus-the-english-and-managed-pictures-of-enterprise-developer-21-to-23": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-the-english-and-managed-pictures-of-enterprise-developer-21-to-23"
+   ],
+   "cics-five-options-which-enterprise-developer-supports": [
+    "docs/evidence/cics-mq.md",
+    "cics-five-options-which-enterprise-developer-supports"
+   ],
+   "cics-the-conversion-of-containers": [
+    "docs/evidence/cics-mq.md",
+    "cics-the-conversion-of-containers"
+   ],
+   "the-byte-order-of-ccsids-1201-and-1202": [
+    "docs/evidence/cics-mq.md",
+    "the-byte-order-of-ccsids-1201-and-1202"
+   ],
+   "procobol-the-options-comp5-and-format": [
+    "docs/evidence/sql.md",
+    "procobol-the-options-comp5-and-format"
+   ],
+   "micro-focus-openesql-through-odbc": [
+    "docs/evidence/sql.md",
+    "micro-focus-openesql-through-odbc"
+   ],
+   "searched-again-with-no-prompt-init-and-db-wherecurrent-dialect-statement-prefixes": [
+    "docs/evidence/sql.md",
+    "searched-again-with-no-prompt-init-and-db-wherecurrent-dialect-statement-prefixes"
+   ],
+   "cics-and-ims-implementations-and-translator-options": [
+    "docs/evidence/cics-mq.md",
+    "cics-and-ims-implementations-and-translator-options"
+   ],
+   "ibm-mq-and-opentp1-implementations-and-data": [
+    "docs/evidence/cics-mq.md",
+    "ibm-mq-and-opentp1-implementations-and-data"
+   ],
+   "licences-the-nist-cobol-85-test-suite-and-the-built-in-copybooks": [
+    "docs/evidence/README.md",
+    "licences-the-nist-cobol-85-test-suite-and-the-built-in-copybooks"
+   ],
+   "ibm-mq-the-pages-of-the-mqi-calls": [
+    "docs/evidence/cics-mq.md",
+    "ibm-mq-the-pages-of-the-mqi-calls"
+   ],
+   "ibm-mq-structures-and-the-encoding-field": [
+    "docs/evidence/cics-mq.md",
+    "ibm-mq-structures-and-the-encoding-field"
+   ],
+   "ibm-mq-the-ccsid-of-the-c-client": [
+    "docs/evidence/cics-mq.md",
+    "ibm-mq-the-ccsid-of-the-c-client"
+   ],
+   "ibm-mq-the-pages-for-the-mode-mock": [
+    "docs/evidence/cics-mq.md",
+    "ibm-mq-the-pages-for-the-mode-mock"
+   ],
+   "micro-focus-the-reports-of-a-failed-mfunit-test-case": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-the-reports-of-a-failed-mfunit-test-case"
+   ],
+   "ibm-mq-the-licence-of-ibm-mq-advanced-for-developers": [
+    "docs/evidence/cics-mq.md",
+    "ibm-mq-the-licence-of-ibm-mq-advanced-for-developers"
+   ],
+   "the-developer-licence": [
+    "docs/evidence/cics-mq.md",
+    "the-developer-licence"
+   ],
+   "usage-data": [
+    "docs/evidence/cics-mq.md",
+    "usage-data"
+   ],
+   "the-java-client": [
+    "docs/evidence/cics-mq.md",
+    "the-java-client"
+   ],
+   "licensing-tools-on-ec2": [
+    "docs/evidence/cics-mq.md",
+    "licensing-tools-on-ec2"
+   ],
+   "the-password-secret": [
+    "docs/evidence/cics-mq.md",
+    "the-password-secret"
+   ],
+   "the-image-and-its-configuration": [
+    "docs/evidence/cics-mq.md",
+    "the-image-and-its-configuration"
+   ],
+   "unclear": [
+    "docs/evidence/cics-mq.md",
+    "unclear"
+   ],
+   "not-found": [
+    "docs/evidence/cics-mq.md",
+    "not-found"
+   ],
+   "procobol-multibyte-characters-in-the-columns-ireclen-and-oreclen": [
+    "docs/evidence/sql.md",
+    "procobol-multibyte-characters-in-the-columns-ireclen-and-oreclen"
+   ],
+   "procobol-area-ends-in-blocks-tabs-copy-and-host-names-whenever-do-perform": [
+    "docs/evidence/sql.md",
+    "procobol-area-ends-in-blocks-tabs-copy-and-host-names-whenever-do-perform"
+   ],
+   "micro-focus-and-procobol-euc-half-width-katakana-in-the-columns": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-and-procobol-euc-half-width-katakana-in-the-columns"
+   ],
+   "characters-across-the-end-of-an-area-characters-of-unknown-bytes-and-utf-16-in-the-columns": [
+    "docs/evidence/README.md",
+    "characters-across-the-end-of-an-area-characters-of-unknown-bytes-and-utf-16-in-the-columns"
+   ],
+   "the-columns-of-a-source-in-utf-8-for-mf-ibm-and-gc": [
+    "docs/evidence/README.md",
+    "the-columns-of-a-source-in-utf-8-for-mf-ibm-and-gc"
+   ],
+   "micro-focus-tab-stops-after-multibyte-characters": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-tab-stops-after-multibyte-characters"
+   ],
+   "t-sql-the-procedures-which-cobol-calls-through-openesql": [
+    "docs/evidence/sql.md",
+    "t-sql-the-procedures-which-cobol-calls-through-openesql"
+   ],
+   "micro-focus-the-column-of-include": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-the-column-of-include"
+   ],
+   "micro-focus-command-line-linkage-with-charsetebcdic": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-command-line-linkage-with-charsetebcdic"
+   ],
+   "the-end-of-a-line-of-variable-format-ibm-literals-with-multibyte-characters": [
+    "docs/evidence/README.md",
+    "the-end-of-a-line-of-variable-format-ibm-literals-with-multibyte-characters"
+   ],
+   "micro-focus-cobsql-comp-comp-4-and-binary-items-with-oracle": [
+    "docs/evidence/sql.md",
+    "micro-focus-cobsql-comp-comp-4-and-binary-items-with-oracle"
+   ],
+   "micro-focus-the-column-of-the--of-a-directive-line": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-the-column-of-the--of-a-directive-line"
+   ],
+   "micro-focus-value-above-the-picture-on-comp-5-and-comp-x": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-value-above-the-picture-on-comp-5-and-comp-x"
+   ],
+   "micro-focus-dbcs3-pic-n-value-move-to-an-alphanumeric-item-comparisons": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-dbcs3-pic-n-value-move-to-an-alphanumeric-item-comparisons"
+   ],
+   "micro-focus-hostarithmetic-native-floating-point-and-its-default": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-hostarithmetic-native-floating-point-and-its-default"
+   ],
+   "micro-focus-the-stored-value-after-a-size-error-without-on-size-error": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-the-stored-value-after-a-size-error-without-on-size-error"
+   ],
+   "not-on-size-error-without-on-size-error-2026-12-22-t0220": [
+    "docs/evidence/README.md",
+    "not-on-size-error-without-on-size-error-2026-12-22-t0220"
+   ],
+   "micro-focus-nchar-the-sbcs-to-dbcs-table-of-move": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-nchar-the-sbcs-to-dbcs-table-of-move"
+   ],
+   "procobol-the-options-of-chapter-14-cwh_sql99-the-range-of-prefetch-an-option-both-in-preprocesscobsql-and-elsewhere": [
+    "docs/evidence/sql.md",
+    "procobol-the-options-of-chapter-14-cwh_sql99-the-range-of-prefetch-an-option-both-in-preprocesscobsql-and-elsewhere"
+   ],
+   "micro-focus-the-refusals-of-directives-audited-again-2026-12-22": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-the-refusals-of-directives-audited-again-2026-12-22"
+   ],
+   "micro-focus-comp-without-a-value-nokeycheck-switch-type2-and-sticky-linkage2-t0216-2026-12-22": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-comp-without-a-value-nokeycheck-switch-type2-and-sticky-linkage2-t0216-2026-12-22"
+   ],
+   "micro-focus-dbspacemixed-t0228-2026-12-22": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-dbspacemixed-t0228-2026-12-22"
+   ],
+   "convspace-and-nodbspace-with-u3000-in-a-source-in-utf-8": [
+    "docs/evidence/README.md",
+    "convspace-and-nodbspace-with-u3000-in-a-source-in-utf-8"
+   ],
+   "ibm-not-on-size-error-alone-at-a-size-error-third-party-sources-and-errata-2026-12-22-t0225": [
+    "docs/evidence/README.md",
+    "ibm-not-on-size-error-alone-at-a-size-error-third-party-sources-and-errata-2026-12-22-t0225"
+   ],
+   "micro-focus-rwhardpage-and-late-initial-directives-t0217-2026-12-22": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-rwhardpage-and-late-initial-directives-t0217-2026-12-22"
+   ],
+   "micro-focus-directives-in-comments-t0226-2026-12-22": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-directives-in-comments-t0226-2026-12-22"
+   ],
+   "micro-focus-spzero-t0227-2026-12-22": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-spzero-t0227-2026-12-22"
+   ],
+   "ibm-gnucobol-and-micro-focus-directives-audited-without-result-t0200-2026-12-22": [
+    "docs/evidence/README.md",
+    "ibm-gnucobol-and-micro-focus-directives-audited-without-result-t0200-2026-12-22"
+   ],
+   "cics-nolength-and-function-and-option-of-cicsecm-t0229-2026-12-22": [
+    "docs/evidence/cics-mq.md",
+    "cics-nolength-and-function-and-option-of-cicsecm-t0229-2026-12-22"
+   ],
+   "openesql-behaviorunoptimized-autocommit-transactionauto-and-esqlversion20-t0234-2026-12-23": [
+    "docs/evidence/sql.md",
+    "openesql-behaviorunoptimized-autocommit-transactionauto-and-esqlversion20-t0234-2026-12-23"
+   ],
+   "openesql-gen-sqlca-t0237-t0322-2026-12-23": [
+    "docs/evidence/sql.md",
+    "openesql-gen-sqlca-t0237-t0322-2026-12-23"
+   ],
+   "micro-focus-cobol-32-and-32j-for-solaris-t0238-2026-12-23": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-cobol-32-and-32j-for-solaris-t0238-2026-12-23"
+   ],
+   "procobol-include-at-more-than-one-level": [
+    "docs/evidence/sql.md",
+    "procobol-include-at-more-than-one-level"
+   ],
+   "procobol-the-language-and-territory-of-the-session-t0249-2026-12-23": [
+    "docs/evidence/sql.md",
+    "procobol-the-language-and-territory-of-the-session-t0249-2026-12-23"
+   ],
+   "micro-focus-files-of-directives-t0247-2026-12-23": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-files-of-directives-t0247-2026-12-23"
+   ],
+   "micro-focus-quotes-of-the-parameters-of-directives-t0254-t0255-2026-12-23": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-quotes-of-the-parameters-of-directives-t0254-t0255-2026-12-23"
+   ],
+   "procobol-bytes-as-they-are-with-the-character-set-of-the-database-t0251-2026-12-23": [
+    "docs/evidence/sql.md",
+    "procobol-bytes-as-they-are-with-the-character-set-of-the-database-t0251-2026-12-23"
+   ],
+   "procobol-in-java-the-bytes-of-char-and-varchar2-through-jdbc-t0292-2026-12-23": [
+    "docs/evidence/sql.md",
+    "procobol-in-java-the-bytes-of-char-and-varchar2-through-jdbc-t0292-2026-12-23"
+   ],
+   "procobol-characters-which-ja16sjis-does-not-have-t0289-2026-12-23": [
+    "docs/evidence/sql.md",
+    "procobol-characters-which-ja16sjis-does-not-have-t0289-2026-12-23"
+   ],
+   "micro-focus-and-ibm-one-character-with-two-codes-in-names-replacing-and-literals-t0281-2026-12-23": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-and-ibm-one-character-with-two-codes-in-names-replacing-and-literals-t0281-2026-12-23"
+   ],
+   "null-as-an-argument-of-call-and-sqlrowidget-in-the-default-context-t0023-2026-12-23": [
+    "docs/evidence/README.md",
+    "null-as-an-argument-of-call-and-sqlrowidget-in-the-default-context-t0023-2026-12-23"
+   ],
+   "cics-bms-namel-of-a-field-with-dbcs-characters-t0295-2026-12-23": [
+    "docs/evidence/cics-mq.md",
+    "cics-bms-namel-of-a-field-with-dbcs-characters-t0295-2026-12-23"
+   ],
+   "procobol-sql-text-when-the-source-encoding-is-not-the-nls_lang-set-t0301-2026-12-23": [
+    "docs/evidence/sql.md",
+    "procobol-sql-text-when-the-source-encoding-is-not-the-nls_lang-set-t0301-2026-12-23"
+   ],
+   "characters-whose-code-decodes-to-another-one----and-the-iso-2022-jp-half-width-katakana-t0313-2026-12-23": [
+    "docs/evidence/README.md",
+    "characters-whose-code-decodes-to-another-one----and-the-iso-2022-jp-half-width-katakana-t0313-2026-12-23"
+   ],
+   "micro-focus-backspace-in-replace-mode-of-an-accept-field-t0309-2026-12-23": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-backspace-in-replace-mode-of-an-accept-field-t0309-2026-12-23"
+   ],
+   "procobol-the-bytes-of-the-file-name-in-orasfnmc-t0319-2026-12-23": [
+    "docs/evidence/sql.md",
+    "procobol-the-bytes-of-the-file-name-in-orasfnmc-t0319-2026-12-23"
+   ],
+   "micro-focus-the-characters-and-colours-of-the-window-syntax-of-acucobol-gt-t0034-2026-12-23": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-the-characters-and-colours-of-the-window-syntax-of-acucobol-gt-t0034-2026-12-23"
+   ],
+   "ibm-enterprise-cobol-65-the-manuals-and-what-changed-from-64-t0013-2026-12-23": [
+    "docs/evidence/README.md",
+    "ibm-enterprise-cobol-65-the-manuals-and-what-changed-from-64-t0013-2026-12-23"
+   ],
+   "other-dialects-national-dbcs-and-pic-u-items-t0042-2026-12-23": [
+    "docs/evidence/README.md",
+    "other-dialects-national-dbcs-and-pic-u-items-t0042-2026-12-23"
+   ],
+   "procobol-the-codes-of-ja16sjis-where-tables-of-shift-jis-differ-and-bytes-which-are-none-t0328-2026-12-23": [
+    "docs/evidence/sql.md",
+    "procobol-the-codes-of-ja16sjis-where-tables-of-shift-jis-differ-and-bytes-which-are-none-t0328-2026-12-23"
+   ],
+   "hitachi-cobol2002-constants-as-arguments-of-call-t0024-2026-12-23": [
+    "docs/evidence/README.md",
+    "hitachi-cobol2002-constants-as-arguments-of-call-t0024-2026-12-23"
+   ],
+   "ibm-numcheck-with-abd-and-arithextend-floating-point-gnucobol-callfh-and-remove-t0047-2026-12-23": [
+    "docs/evidence/README.md",
+    "ibm-numcheck-with-abd-and-arithextend-floating-point-gnucobol-callfh-and-remove-t0047-2026-12-23"
+   ],
+   "procobol-in-java-a-jdbc-way-to-the-stored-bytes-of-char-data-at-a-ja16sjis-database-t0334-2026-12-23": [
+    "docs/evidence/sql.md",
+    "procobol-in-java-a-jdbc-way-to-the-stored-bytes-of-char-data-at-a-ja16sjis-database-t0334-2026-12-23"
+   ],
+   "procobol-a-first-byte-of-ja16sjis-without-its-second-t0335-2026-12-23": [
+    "docs/evidence/sql.md",
+    "procobol-a-first-byte-of-ja16sjis-without-its-second-t0335-2026-12-23"
+   ],
+   "separators-of-literals-spaces-around--the-other-vendors-t0321-2026-12-23": [
+    "docs/evidence/README.md",
+    "separators-of-literals-spaces-around--the-other-vendors-t0321-2026-12-23"
+   ],
+   "micro-focus-pic-u-utf-8-items-and-the-u-functions-t0346-2026-12-23": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-pic-u-utf-8-items-and-the-u-functions-t0346-2026-12-23"
+   ],
+   "rmcobol-the-rules-for-executing-programs-t0040-2026-12-24": [
+    "docs/evidence/README.md",
+    "rmcobol-the-rules-for-executing-programs-t0040-2026-12-24"
+   ],
+   "cics-and-dli-points-no-manual-settles-t0368-2026-12-24": [
+    "docs/evidence/cics-mq.md",
+    "cics-and-dli-points-no-manual-settles-t0368-2026-12-24"
+   ],
+   "procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24": [
+    "docs/evidence/sql.md",
+    "procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24"
+   ],
+   "mf-pointer-dereferencing": [
+    "docs/evidence/micro-focus.md",
+    "mf-pointer-dereferencing"
+   ],
+   "mf-reserved-words-13-15": [
+    "docs/evidence/micro-focus.md",
+    "mf-reserved-words-13-15"
+   ],
+   "mf-reserved-words-server-express": [
+    "docs/evidence/micro-focus.md",
+    "mf-reserved-words-server-express"
+   ],
+   "mf-reserved-words-10-11": [
+    "docs/evidence/micro-focus.md",
+    "mf-reserved-words-10-11"
+   ],
+   "mf-functions-level-9": [
+    "docs/evidence/micro-focus.md",
+    "mf-functions-level-9"
+   ],
+   "mf-functions-13-15": [
+    "docs/evidence/micro-focus.md",
+    "mf-functions-13-15"
+   ],
+   "hitachi-functions": [
+    "docs/evidence/README.md",
+    "hitachi-functions"
+   ],
+   "hitachi-opentp1": [
+    "docs/evidence/README.md",
+    "hitachi-opentp1"
+   ],
+   "invalid-zoned-search-terms": [
+    "docs/evidence/README.md",
+    "invalid-zoned-search-terms"
+   ],
+   "ibm-rest-of-area": [
+    "docs/evidence/README.md",
+    "ibm-rest-of-area"
+   ],
+   "mf-xml-extensions": [
+    "docs/evidence/micro-focus.md",
+    "mf-xml-extensions"
+   ],
+   "mf-xml-four-points": [
+    "docs/evidence/micro-focus.md",
+    "mf-xml-four-points"
+   ],
+   "xml-json-registry": [
+    "docs/evidence/README.md",
+    "xml-json-registry"
+   ],
+   "mf-copy-formats-icons": [
+    "docs/evidence/micro-focus.md",
+    "mf-copy-formats-icons"
+   ],
+   "mf-directives-13-15": [
+    "docs/evidence/micro-focus.md",
+    "mf-directives-13-15"
+   ],
+   "mf-oo-invoke-on-exception": [
+    "docs/evidence/micro-focus.md",
+    "mf-oo-invoke-on-exception"
+   ],
+   "mf-oo-nilobject-storingobjects": [
+    "docs/evidence/micro-focus.md",
+    "mf-oo-nilobject-storingobjects"
+   ],
+   "mf-oo-filename": [
+    "docs/evidence/micro-focus.md",
+    "mf-oo-filename"
+   ],
+   "mf-oo-dictionary-order": [
+    "docs/evidence/micro-focus.md",
+    "mf-oo-dictionary-order"
+   ],
+   "mf-ms-web-search": [
+    "docs/evidence/micro-focus.md",
+    "mf-ms-web-search"
+   ],
+   "mf-noans85-iso2002": [
+    "docs/evidence/micro-focus.md",
+    "mf-noans85-iso2002"
+   ],
+   "mf-refused-directives-web": [
+    "docs/evidence/micro-focus.md",
+    "mf-refused-directives-web"
+   ],
+   "mf-old-manuals-download": [
+    "docs/evidence/micro-focus.md",
+    "mf-old-manuals-download"
+   ],
+   "mf-cobsql": [
+    "docs/evidence/sql.md",
+    "mf-cobsql"
+   ],
+   "plsql-number-arithmetic": [
+    "docs/evidence/plsql.md",
+    "plsql-number-arithmetic"
+   ],
+   "plsql-datetime": [
+    "docs/evidence/plsql.md",
+    "plsql-datetime"
+   ],
+   "plsql-other-characters": [
+    "docs/evidence/plsql.md",
+    "plsql-other-characters"
+   ],
+   "plsql-national-functions": [
+    "docs/evidence/plsql.md",
+    "plsql-national-functions"
+   ],
+   "plsql-nls-functions": [
+    "docs/evidence/plsql.md",
+    "plsql-nls-functions"
+   ],
+   "plsql-binary-float": [
+    "docs/evidence/plsql.md",
+    "plsql-binary-float"
+   ],
+   "plsql-math-functions": [
+    "docs/evidence/plsql.md",
+    "plsql-math-functions"
+   ],
+   "plsql-date-functions": [
+    "docs/evidence/plsql.md",
+    "plsql-date-functions"
+   ],
+   "plsql-subprograms": [
+    "docs/evidence/plsql.md",
+    "plsql-subprograms"
+   ],
+   "plsql-stored": [
+    "docs/evidence/plsql.md",
+    "plsql-stored"
+   ],
+   "plsql-overloads": [
+    "docs/evidence/plsql.md",
+    "plsql-overloads"
+   ],
+   "plsql-versions": [
+    "docs/evidence/plsql.md",
+    "plsql-versions"
+   ],
+   "plsql-static-sql": [
+    "docs/evidence/plsql.md",
+    "plsql-static-sql"
+   ],
+   "plsql-cursors": [
+    "docs/evidence/plsql.md",
+    "plsql-cursors"
+   ],
+   "plsql-host-tables": [
+    "docs/evidence/plsql.md",
+    "plsql-host-tables"
+   ],
+   "plsql-dbms-random": [
+    "docs/evidence/plsql.md",
+    "plsql-dbms-random"
+   ],
+   "plsql-utl-raw": [
+    "docs/evidence/plsql.md",
+    "plsql-utl-raw"
+   ],
+   "plsql-session-functions": [
+    "docs/evidence/plsql.md",
+    "plsql-session-functions"
+   ],
+   "plsql-time-zones": [
+    "docs/evidence/plsql.md",
+    "plsql-time-zones"
+   ],
+   "plsql-dbms-lob": [
+    "docs/evidence/plsql.md",
+    "plsql-dbms-lob"
+   ],
+   "plsql-records": [
+    "docs/evidence/plsql.md",
+    "plsql-records"
+   ],
+   "cics-five-options-of-enterprise-developer": [
+    "docs/evidence/cics-mq.md",
+    "cics-five-options-of-enterprise-developer"
+   ],
+   "cics-container-conversion": [
+    "docs/evidence/cics-mq.md",
+    "cics-container-conversion"
+   ],
+   "procobol-comp5-format": [
+    "docs/evidence/sql.md",
+    "procobol-comp5-format"
+   ],
+   "openesql-odbc": [
+    "docs/evidence/sql.md",
+    "openesql-odbc"
+   ],
+   "cics-ims-implementations": [
+    "docs/evidence/cics-mq.md",
+    "cics-ims-implementations"
+   ],
+   "mq-opentp1-implementations": [
+    "docs/evidence/cics-mq.md",
+    "mq-opentp1-implementations"
+   ],
+   "nist-suite-and-copybooks-licence": [
+    "docs/evidence/README.md",
+    "nist-suite-and-copybooks-licence"
+   ],
+   "ibm-mq-calls": [
+    "docs/evidence/cics-mq.md",
+    "ibm-mq-calls"
+   ],
+   "ibm-mq-structures": [
+    "docs/evidence/cics-mq.md",
+    "ibm-mq-structures"
+   ],
+   "ibm-mq-client-ccsid": [
+    "docs/evidence/cics-mq.md",
+    "ibm-mq-client-ccsid"
+   ],
+   "ibm-mq-mock-pages": [
+    "docs/evidence/cics-mq.md",
+    "ibm-mq-mock-pages"
+   ],
+   "mfunit-failed-test-cases": [
+    "docs/evidence/micro-focus.md",
+    "mfunit-failed-test-cases"
+   ],
+   "ibm-mq-developers-licence": [
+    "docs/evidence/cics-mq.md",
+    "ibm-mq-developers-licence"
+   ],
+   "procobol-multibyte-columns": [
+    "docs/evidence/sql.md",
+    "procobol-multibyte-columns"
+   ],
+   "procobol-areas-tabs-host-whenever": [
+    "docs/evidence/sql.md",
+    "procobol-areas-tabs-host-whenever"
+   ],
+   "euc-halfwidth-kana-columns": [
+    "docs/evidence/micro-focus.md",
+    "euc-halfwidth-kana-columns"
+   ],
+   "characters-across-the-end-of-an-area": [
+    "docs/evidence/README.md",
+    "characters-across-the-end-of-an-area"
+   ],
+   "utf8-source-columns": [
+    "docs/evidence/README.md",
+    "utf8-source-columns"
+   ],
+   "mf-tab-stops-in-bytes": [
+    "docs/evidence/micro-focus.md",
+    "mf-tab-stops-in-bytes"
+   ],
+   "tsql": [
+    "docs/evidence/sql.md",
+    "tsql"
+   ],
+   "micro-focus-include-column": [
+    "docs/evidence/micro-focus.md",
+    "micro-focus-include-column"
+   ],
+   "variable-format-column-250": [
+    "docs/evidence/README.md",
+    "variable-format-column-250"
+   ],
+   "cobsql-comp-items": [
+    "docs/evidence/sql.md",
+    "cobsql-comp-items"
+   ],
+   "mf-dollar-column": [
+    "docs/evidence/micro-focus.md",
+    "mf-dollar-column"
+   ],
+   "mf-comp5-value-storage": [
+    "docs/evidence/micro-focus.md",
+    "mf-comp5-value-storage"
+   ],
+   "mf-dbcs-strictness": [
+    "docs/evidence/micro-focus.md",
+    "mf-dbcs-strictness"
+   ],
+   "native-floating-point-default": [
+    "docs/evidence/micro-focus.md",
+    "native-floating-point-default"
+   ],
+   "mf-size-error-without-phrase": [
+    "docs/evidence/micro-focus.md",
+    "mf-size-error-without-phrase"
+   ],
+   "not-on-size-error-alone": [
+    "docs/evidence/README.md",
+    "not-on-size-error-alone"
+   ],
+   "procobol-cwh-prefetch-cobsql-twice": [
+    "docs/evidence/sql.md",
+    "procobol-cwh-prefetch-cobsql-twice"
+   ],
+   "mf-directive-audit-2026-12-22": [
+    "docs/evidence/micro-focus.md",
+    "mf-directive-audit-2026-12-22"
+   ],
+   "dbspace-mixed": [
+    "docs/evidence/micro-focus.md",
+    "dbspace-mixed"
+   ],
+   "convspace-utf8": [
+    "docs/evidence/README.md",
+    "convspace-utf8"
+   ],
+   "not-on-size-error-alone-ibm": [
+    "docs/evidence/README.md",
+    "not-on-size-error-alone-ibm"
+   ],
+   "mf-spzero": [
+    "docs/evidence/micro-focus.md",
+    "mf-spzero"
+   ],
+   "openesql-gen-sqlca": [
+    "docs/evidence/sql.md",
+    "openesql-gen-sqlca"
+   ],
+   "mf-cobol-32j": [
+    "docs/evidence/micro-focus.md",
+    "mf-cobol-32j"
+   ],
+   "procobol-include-levels": [
+    "docs/evidence/sql.md",
+    "procobol-include-levels"
+   ],
+   "mf-directive-files": [
+    "docs/evidence/micro-focus.md",
+    "mf-directive-files"
+   ],
+   "mf-directive-quotes": [
+    "docs/evidence/micro-focus.md",
+    "mf-directive-quotes"
+   ],
+   "jdbc-bytes": [
+    "docs/evidence/sql.md",
+    "jdbc-bytes"
+   ],
+   "plane16-ja16sjis": [
+    "docs/evidence/sql.md",
+    "plane16-ja16sjis"
+   ],
+   "two-code-characters": [
+    "docs/evidence/micro-focus.md",
+    "two-code-characters"
+   ],
+   "bms-namel-dbcs": [
+    "docs/evidence/cics-mq.md",
+    "bms-namel-dbcs"
+   ],
+   "procobol-sql-text-not-nls": [
+    "docs/evidence/sql.md",
+    "procobol-sql-text-not-nls"
+   ],
+   "characters-written-as-another": [
+    "docs/evidence/README.md",
+    "characters-written-as-another"
+   ],
+   "mf-backspace-replace-mode": [
+    "docs/evidence/micro-focus.md",
+    "mf-backspace-replace-mode"
+   ],
+   "procobol-orasfnmc-bytes": [
+    "docs/evidence/sql.md",
+    "procobol-orasfnmc-bytes"
+   ],
+   "acu-window-characters": [
+    "docs/evidence/micro-focus.md",
+    "acu-window-characters"
+   ],
+   "ibm-6-5-manuals": [
+    "docs/evidence/README.md",
+    "ibm-6-5-manuals"
+   ],
+   "national-items-of-other-dialects": [
+    "docs/evidence/README.md",
+    "national-items-of-other-dialects"
+   ],
+   "ja16sjis-round-trip": [
+    "docs/evidence/sql.md",
+    "ja16sjis-round-trip"
+   ],
+   "hitachi-call-constants": [
+    "docs/evidence/README.md",
+    "hitachi-call-constants"
+   ],
+   "ibm-numcheck-arith-extend-gnucobol-callfh-remove": [
+    "docs/evidence/README.md",
+    "ibm-numcheck-arith-extend-gnucobol-callfh-remove"
+   ],
+   "jdbc-stored-bytes-ja16sjis": [
+    "docs/evidence/sql.md",
+    "jdbc-stored-bytes-ja16sjis"
+   ],
+   "ja16sjis-first-byte": [
+    "docs/evidence/sql.md",
+    "ja16sjis-first-byte"
+   ],
+   "mf-pic-u": [
+    "docs/evidence/micro-focus.md",
+    "mf-pic-u"
+   ],
+   "rm-run-rules": [
+    "docs/evidence/README.md",
+    "rm-run-rules"
+   ],
+   "cics-and-dli-points-no-manual-settles": [
+    "docs/evidence/cics-mq.md",
+    "cics-and-dli-points-no-manual-settles"
+   ]
+  },
+  "docs/zh/evidence.md": {
+   "查找记录": [
+    "docs/zh/evidence/README.md",
+    "查找记录"
+   ],
+   "micro-focuspointer-dereferencing100": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focuspointer-dereferencing100"
+   ],
+   "micro-focus级别-13-至-15-的保留字表": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focus级别-13-至-15-的保留字表"
+   ],
+   "micro-focusserver-express-40-和-51-的保留字表": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focusserver-express-40-和-51-的保留字表"
+   ],
+   "micro-focus100-和-110-当年的英文保留字表": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focus100-和-110-当年的英文保留字表"
+   ],
+   "micro-focus级别-9-的内部函数": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focus级别-9-的内部函数"
+   ],
+   "micro-focus级别-13-到-15-的内部函数": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focus级别-13-到-15-的内部函数"
+   ],
+   "hitachi標準仕様編和函数名": [
+    "docs/zh/evidence/README.md",
+    "hitachi標準仕様編和函数名"
+   ],
+   "日立opentp1-的-call-接口": [
+    "docs/zh/evidence/README.md",
+    "日立opentp1-的-call-接口"
+   ],
+   "ibm-和-micro-focus字符不是数字的数": [
+    "docs/zh/evidence/README.md",
+    "ibm-和-micro-focus字符不是数字的数"
+   ],
+   "ibmread-之后记录区的其余部分": [
+    "docs/zh/evidence/README.md",
+    "ibmread-之后记录区的其余部分"
+   ],
+   "扩大检索t0129": [
+    "docs/zh/evidence/README.md",
+    "扩大检索t0129"
+   ],
+   "micro-focusxml-扩展的副本": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focusxml-扩展的副本"
+   ],
+   "micro-focusxml-的四个未决点": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focusxml-的四个未决点"
+   ],
+   "xml-和-json登记表中的点": [
+    "docs/zh/evidence/README.md",
+    "xml-和-json登记表中的点"
+   ],
+   "micro-focuscopy-格式-2-至-4-的方言图标": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focuscopy-格式-2-至-4-的方言图标"
+   ],
+   "micro-focus级别-13-至-15-的指令列表": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focus级别-13-至-15-的指令列表"
+   ],
+   "micro-focusinvoke-的-on-exception": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focusinvoke-的-on-exception"
+   ],
+   "micro-focusnilobject-的-storingobjects": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focusnilobject-的-storingobjects"
+   ],
+   "micro-focus其他版本中-filename-的页面": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focus其他版本中-filename-的页面"
+   ],
+   "micro-focusdictionary-的条目顺序": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focusdictionary-的条目顺序"
+   ],
+   "micro-focus指令-ms": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focus指令-ms"
+   ],
+   "micro-focusnoans85-和-iso2002-的文件状态": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focusnoans85-和-iso2002-的文件状态"
+   ],
+   "micro-focus因书里说得不够而拒绝的指令": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focus因书里说得不够而拒绝的指令"
+   ],
+   "micro-focus旧手册下载的结束及其中的运行时规则": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focus旧手册下载的结束及其中的运行时规则"
+   ],
+   "micro-focuscobsql由编译器运行的预编译器": [
+    "docs/zh/evidence/sql.md",
+    "micro-focuscobsql由编译器运行的预编译器"
+   ],
+   "plsqlnumber-的运算和-oracle-database-free-2326-的报错": [
+    "docs/zh/evidence/plsql.md",
+    "plsqlnumber-的运算和-oracle-database-free-2326-的报错"
+   ],
+   "每条错误的-help-行": [
+    "docs/zh/evidence/plsql.md",
+    "每条错误的-help-行"
+   ],
+   "结果绝对值--1010126": [
+    "docs/zh/evidence/plsql.md",
+    "结果绝对值--1010126"
+   ],
+   "-的溢出和分数指数": [
+    "docs/zh/evidence/plsql.md",
+    "-的溢出和分数指数"
+   ],
+   "只有实测依据的规则": [
+    "docs/zh/evidence/plsql.md",
+    "只有实测依据的规则"
+   ],
+   "plsqloracle-database-free-2326-上的日期时间和间隔": [
+    "docs/zh/evidence/plsql.md",
+    "plsqloracle-database-free-2326-上的日期时间和间隔"
+   ],
+   "plsqloracle-database-free-2326-上的转换与格式模型": [
+    "docs/zh/evidence/plsql.md",
+    "plsqloracle-database-free-2326-上的转换与格式模型"
+   ],
+   "plsqloracle-database-free-2326-上的控制语句": [
+    "docs/zh/evidence/plsql.md",
+    "plsqloracle-database-free-2326-上的控制语句"
+   ],
+   "plsqloracle-database-free-2326-上表达式中的-sql-函数": [
+    "docs/zh/evidence/plsql.md",
+    "plsqloracle-database-free-2326-上表达式中的-sql-函数"
+   ],
+   "plsqloracle-database-free-2326-上函数中-ascii-以外的字符": [
+    "docs/zh/evidence/plsql.md",
+    "plsqloracle-database-free-2326-上函数中-ascii-以外的字符"
+   ],
+   "plsql国家字符类型soundexcomposedecomposenchr-和-castoracle-database-free-2326": [
+    "docs/zh/evidence/plsql.md",
+    "plsql国家字符类型soundexcomposedecomposenchr-和-castoracle-database-free-2326"
+   ],
+   "plsqloracle-database-free-2326-上的-nls-函数和-extract": [
+    "docs/zh/evidence/plsql.md",
+    "plsqloracle-database-free-2326-上的-nls-函数和-extract"
+   ],
+   "plsqloracle-database-free-2326-上的-binary_float-和-binary_double": [
+    "docs/zh/evidence/plsql.md",
+    "plsqloracle-database-free-2326-上的-binary_float-和-binary_double"
+   ],
+   "plsqloracle-database-free-2326-上的数值和数学函数": [
+    "docs/zh/evidence/plsql.md",
+    "plsqloracle-database-free-2326-上的数值和数学函数"
+   ],
+   "plsqloracle-database-free-2326-上的日期函数": [
+    "docs/zh/evidence/plsql.md",
+    "plsqloracle-database-free-2326-上的日期函数"
+   ],
+   "plsqloracle-database-free-2326-上的局部子程序": [
+    "docs/zh/evidence/plsql.md",
+    "plsqloracle-database-free-2326-上的局部子程序"
+   ],
+   "plsqloracle-database-free-2326-上的存储子程序和包": [
+    "docs/zh/evidence/plsql.md",
+    "plsqloracle-database-free-2326-上的存储子程序和包"
+   ],
+   "plsqloracle-database-free-2326-上的重载子程序": [
+    "docs/zh/evidence/plsql.md",
+    "plsqloracle-database-free-2326-上的重载子程序"
+   ],
+   "plsqloracle-database-free-2326-上的异常": [
+    "docs/zh/evidence/plsql.md",
+    "plsqloracle-database-free-2326-上的异常"
+   ],
+   "plsql192123-和-26-版": [
+    "docs/zh/evidence/plsql.md",
+    "plsql192123-和-26-版"
+   ],
+   "plsqloracle-database-free-2326-上的静态-sql": [
+    "docs/zh/evidence/plsql.md",
+    "plsqloracle-database-free-2326-上的静态-sql"
+   ],
+   "其他类型的静态-sql": [
+    "docs/zh/evidence/plsql.md",
+    "其他类型的静态-sql"
+   ],
+   "plsqloracle-database-free-2326-上的游标和动态-sql": [
+    "docs/zh/evidence/plsql.md",
+    "plsqloracle-database-free-2326-上的游标和动态-sql"
+   ],
+   "plsqloracle-database-free-2326-上块中的宿主表": [
+    "docs/zh/evidence/plsql.md",
+    "plsqloracle-database-free-2326-上块中的宿主表"
+   ],
+   "plsqloracle-database-free-2326-上的-dbms_output": [
+    "docs/zh/evidence/plsql.md",
+    "plsqloracle-database-free-2326-上的-dbms_output"
+   ],
+   "plsqloracle-database-free-2326-上的-dbms_random": [
+    "docs/zh/evidence/plsql.md",
+    "plsqloracle-database-free-2326-上的-dbms_random"
+   ],
+   "plsqloracle-database-free-2326-上的-utl_rawhextoraw-和-rawtohex": [
+    "docs/zh/evidence/plsql.md",
+    "plsqloracle-database-free-2326-上的-utl_rawhextoraw-和-rawtohex"
+   ],
+   "plsqloracle-database-free-2326-上的-useruidsys_context-和-sys_guid": [
+    "docs/zh/evidence/plsql.md",
+    "plsqloracle-database-free-2326-上的-useruidsys_context-和-sys_guid"
+   ],
+   "plsqloracle-database-free-2326-上的时区": [
+    "docs/zh/evidence/plsql.md",
+    "plsqloracle-database-free-2326-上的时区"
+   ],
+   "plsqloracle-database-free-2326-上的-dbms_lob": [
+    "docs/zh/evidence/plsql.md",
+    "plsqloracle-database-free-2326-上的-dbms_lob"
+   ],
+   "plsqloracle-database-free-2326-上的记录与集合": [
+    "docs/zh/evidence/plsql.md",
+    "plsqloracle-database-free-2326-上的记录与集合"
+   ],
+   "procoboldocsoraclecom-上关于拒绝语句的手册": [
+    "docs/zh/evidence/sql.md",
+    "procoboldocsoraclecom-上关于拒绝语句的手册"
+   ],
+   "micro-focusenterprise-developer-21-至-23-的英文图与托管-cobol-参考图": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focusenterprise-developer-21-至-23-的英文图与托管-cobol-参考图"
+   ],
+   "cicsenterprise-developer-支持的五个选项": [
+    "docs/zh/evidence/cics-mq.md",
+    "cicsenterprise-developer-支持的五个选项"
+   ],
+   "cics容器的转换": [
+    "docs/zh/evidence/cics-mq.md",
+    "cics容器的转换"
+   ],
+   "ccsid-1201-和-1202-的字节序": [
+    "docs/zh/evidence/cics-mq.md",
+    "ccsid-1201-和-1202-的字节序"
+   ],
+   "procobol选项-comp5-与-format": [
+    "docs/zh/evidence/sql.md",
+    "procobol选项-comp5-与-format"
+   ],
+   "micro-focus通过-odbc-的-openesql": [
+    "docs/zh/evidence/sql.md",
+    "micro-focus通过-odbc-的-openesql"
+   ],
+   "重新调查with-no-promptinit-与-dbwherecurrentdialect语句前缀": [
+    "docs/zh/evidence/sql.md",
+    "重新调查with-no-promptinit-与-dbwherecurrentdialect语句前缀"
+   ],
+   "cics-与-ims实现与翻译器选项": [
+    "docs/zh/evidence/cics-mq.md",
+    "cics-与-ims实现与翻译器选项"
+   ],
+   "ibm-mq-与-opentp1实现与数据": [
+    "docs/zh/evidence/cics-mq.md",
+    "ibm-mq-与-opentp1实现与数据"
+   ],
+   "许可nist-cobol-85-测试套件与内置副本文件": [
+    "docs/zh/evidence/README.md",
+    "许可nist-cobol-85-测试套件与内置副本文件"
+   ],
+   "ibm-mqmqi-调用的页面": [
+    "docs/zh/evidence/cics-mq.md",
+    "ibm-mqmqi-调用的页面"
+   ],
+   "ibm-mq结构和-encoding-字段": [
+    "docs/zh/evidence/cics-mq.md",
+    "ibm-mq结构和-encoding-字段"
+   ],
+   "ibm-mqc-客户端的-ccsid": [
+    "docs/zh/evidence/cics-mq.md",
+    "ibm-mqc-客户端的-ccsid"
+   ],
+   "ibm-mq模式-mock-所依据的页面": [
+    "docs/zh/evidence/cics-mq.md",
+    "ibm-mq模式-mock-所依据的页面"
+   ],
+   "micro-focusmfunit-失败的测试用例的报告": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focusmfunit-失败的测试用例的报告"
+   ],
+   "ibm-mqibm-mq-advanced-for-developers-的许可": [
+    "docs/zh/evidence/cics-mq.md",
+    "ibm-mqibm-mq-advanced-for-developers-的许可"
+   ],
+   "开发者许可": [
+    "docs/zh/evidence/cics-mq.md",
+    "开发者许可"
+   ],
+   "使用数据": [
+    "docs/zh/evidence/cics-mq.md",
+    "使用数据"
+   ],
+   "java-客户端": [
+    "docs/zh/evidence/cics-mq.md",
+    "java-客户端"
+   ],
+   "ec2-上的许可工具": [
+    "docs/zh/evidence/cics-mq.md",
+    "ec2-上的许可工具"
+   ],
+   "密码-secret": [
+    "docs/zh/evidence/cics-mq.md",
+    "密码-secret"
+   ],
+   "镜像及其配置": [
+    "docs/zh/evidence/cics-mq.md",
+    "镜像及其配置"
+   ],
+   "不明确的": [
+    "docs/zh/evidence/cics-mq.md",
+    "不明确的"
+   ],
+   "没有找到的": [
+    "docs/zh/evidence/cics-mq.md",
+    "没有找到的"
+   ],
+   "procobol多字节字符与列ireclen-和-oreclen": [
+    "docs/zh/evidence/sql.md",
+    "procobol多字节字符与列ireclen-和-oreclen"
+   ],
+   "procobol块中的区边界制表符copy-与宿主变量名whenever-do-perform": [
+    "docs/zh/evidence/sql.md",
+    "procobol块中的区边界制表符copy-与宿主变量名whenever-do-perform"
+   ],
+   "micro-focus-与-procobol列中的-euc-半角片假名": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focus-与-procobol列中的-euc-半角片假名"
+   ],
+   "列中跨过区末尾的字符字节数未知的字符和-utf-16": [
+    "docs/zh/evidence/README.md",
+    "列中跨过区末尾的字符字节数未知的字符和-utf-16"
+   ],
+   "mfibm-和-gc-中-utf-8-源程序的列": [
+    "docs/zh/evidence/README.md",
+    "mfibm-和-gc-中-utf-8-源程序的列"
+   ],
+   "micro-focus多字节字符后的制表位": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focus多字节字符后的制表位"
+   ],
+   "t-sqlcobol-通过-openesql-调用的存储过程": [
+    "docs/zh/evidence/sql.md",
+    "t-sqlcobol-通过-openesql-调用的存储过程"
+   ],
+   "micro-focusinclude-的列": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focusinclude-的列"
+   ],
+   "micro-focuscharsetebcdic-下的-command-line-linkage": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focuscharsetebcdic-下的-command-line-linkage"
+   ],
+   "可变格式行的结尾ibm-含多字节字符的字面量": [
+    "docs/zh/evidence/README.md",
+    "可变格式行的结尾ibm-含多字节字符的字面量"
+   ],
+   "micro-focus-cobsqloracle-下的-compcomp-4-和-binary-项": [
+    "docs/zh/evidence/sql.md",
+    "micro-focus-cobsqloracle-下的-compcomp-4-和-binary-项"
+   ],
+   "micro-focus指令行中--的列": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focus指令行中--的列"
+   ],
+   "micro-focuscomp-5-和-comp-x-上超出-picture-的-value": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focuscomp-5-和-comp-x-上超出-picture-的-value"
+   ],
+   "micro-focus-dbcs3pic-n-的-value向字母数字项的-move比较": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focus-dbcs3pic-n-的-value向字母数字项的-move比较"
+   ],
+   "micro-focushostarithmeticnative-floating-point-及其默认值": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focushostarithmeticnative-floating-point-及其默认值"
+   ],
+   "micro-focus没有-on-size-error-的长度溢出后存放的值": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focus没有-on-size-error-的长度溢出后存放的值"
+   ],
+   "没有-on-size-error-的-not-on-size-error2026-12-22t0220": [
+    "docs/zh/evidence/README.md",
+    "没有-on-size-error-的-not-on-size-error2026-12-22t0220"
+   ],
+   "micro-focus-ncharmove-的单字节到双字节对照表": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focus-ncharmove-的单字节到双字节对照表"
+   ],
+   "procobol第-14-章的选项cwh_sql99prefetch-的范围同时出现在-preprocesscobsql-和别处的选项": [
+    "docs/zh/evidence/sql.md",
+    "procobol第-14-章的选项cwh_sql99prefetch-的范围同时出现在-preprocesscobsql-和别处的选项"
+   ],
+   "micro-focus再次复查指令的拒绝2026-12-22": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focus再次复查指令的拒绝2026-12-22"
+   ],
+   "micro-focus不带值的-compnokeycheckswitch-type2-和-sticky-linkage2t02162026-12-22": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focus不带值的-compnokeycheckswitch-type2-和-sticky-linkage2t02162026-12-22"
+   ],
+   "micro-focusdbspacemixedt02282026-12-22": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focusdbspacemixedt02282026-12-22"
+   ],
+   "utf-8-源程序中-u3000-的-convspace-和-nodbspace": [
+    "docs/zh/evidence/README.md",
+    "utf-8-源程序中-u3000-的-convspace-和-nodbspace"
+   ],
+   "ibm发生大小错误时只有-not-on-size-error第三方资料与勘误2026-12-22t0225": [
+    "docs/zh/evidence/README.md",
+    "ibm发生大小错误时只有-not-on-size-error第三方资料与勘误2026-12-22t0225"
+   ],
+   "micro-focusrwhardpage-和写在后面的-initial-指令t02172026-12-22": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focusrwhardpage-和写在后面的-initial-指令t02172026-12-22"
+   ],
+   "micro-focusdirectives-in-commentst02262026-12-22": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focusdirectives-in-commentst02262026-12-22"
+   ],
+   "micro-focusspzerot02272026-12-22": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focusspzerot02272026-12-22"
+   ],
+   "ibmgnucobol-和-micro-focus审查中没有结果的指令t02002026-12-22": [
+    "docs/zh/evidence/README.md",
+    "ibmgnucobol-和-micro-focus审查中没有结果的指令t02002026-12-22"
+   ],
+   "cicsnolength以及-cicsecm-的-function-和-optiont02292026-12-22": [
+    "docs/zh/evidence/cics-mq.md",
+    "cicsnolength以及-cicsecm-的-function-和-optiont02292026-12-22"
+   ],
+   "openesqlbehaviorunoptimizedautocommittransactionauto-和-esqlversion20t02342026-12-23": [
+    "docs/zh/evidence/sql.md",
+    "openesqlbehaviorunoptimizedautocommittransactionauto-和-esqlversion20t02342026-12-23"
+   ],
+   "openesqlgen-sqlcat0237t03222026-12-23": [
+    "docs/zh/evidence/sql.md",
+    "openesqlgen-sqlcat0237t03222026-12-23"
+   ],
+   "micro-focussolaris-版-cobol-32-和-32jt02382026-12-23": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focussolaris-版-cobol-32-和-32jt02382026-12-23"
+   ],
+   "procobol多个级别的-include": [
+    "docs/zh/evidence/sql.md",
+    "procobol多个级别的-include"
+   ],
+   "procobol会话的语言和地区t02492026-12-23": [
+    "docs/zh/evidence/sql.md",
+    "procobol会话的语言和地区t02492026-12-23"
+   ],
+   "micro-focus指令文件t02472026-12-23": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focus指令文件t02472026-12-23"
+   ],
+   "micro-focus指令参数的引号t0254t02552026-12-23": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focus指令参数的引号t0254t02552026-12-23"
+   ],
+   "procobol与数据库字符集相同时原样传字节t02512026-12-23": [
+    "docs/zh/evidence/sql.md",
+    "procobol与数据库字符集相同时原样传字节t02512026-12-23"
+   ],
+   "java-中的-procobol经-jdbc-传-char-和-varchar2-的字节t02922026-12-23": [
+    "docs/zh/evidence/sql.md",
+    "java-中的-procobol经-jdbc-传-char-和-varchar2-的字节t02922026-12-23"
+   ],
+   "procobolja16sjis-没有的字符t02892026-12-23": [
+    "docs/zh/evidence/sql.md",
+    "procobolja16sjis-没有的字符t02892026-12-23"
+   ],
+   "micro-focus-和-ibm名字replacing-和字面量中有两个编码的同一字符t02812026-12-23": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focus-和-ibm名字replacing-和字面量中有两个编码的同一字符t02812026-12-23"
+   ],
+   "作为-call-实参的-null以及默认上下文中的-sqlrowidgett00232026-12-23": [
+    "docs/zh/evidence/README.md",
+    "作为-call-实参的-null以及默认上下文中的-sqlrowidgett00232026-12-23"
+   ],
+   "cics-bms含-dbcs-字符的字段的-namelt02952026-12-23": [
+    "docs/zh/evidence/cics-mq.md",
+    "cics-bms含-dbcs-字符的字段的-namelt02952026-12-23"
+   ],
+   "procobol源代码编码不是-nls_lang-字符集时的-sql-文本t03012026-12-23": [
+    "docs/zh/evidence/sql.md",
+    "procobol源代码编码不是-nls_lang-字符集时的-sql-文本t03012026-12-23"
+   ],
+   "代码解码成另一个字符的字符-和-iso-2022-jp-的半角片假名t03132026-12-23": [
+    "docs/zh/evidence/README.md",
+    "代码解码成另一个字符的字符-和-iso-2022-jp-的半角片假名t03132026-12-23"
+   ],
+   "micro-focusaccept-字段替换模式下的-backspacet03092026-12-23": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focusaccept-字段替换模式下的-backspacet03092026-12-23"
+   ],
+   "procobolorasfnmc-中文件名的字节t03192026-12-23": [
+    "docs/zh/evidence/sql.md",
+    "procobolorasfnmc-中文件名的字节t03192026-12-23"
+   ],
+   "micro-focusacucobol-gt-窗口语法的字符与颜色t00342026-12-23": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focusacucobol-gt-窗口语法的字符与颜色t00342026-12-23"
+   ],
+   "ibm-enterprise-cobol-65手册以及相对-64-的变化t00132026-12-23": [
+    "docs/zh/evidence/README.md",
+    "ibm-enterprise-cobol-65手册以及相对-64-的变化t00132026-12-23"
+   ],
+   "其他方言国家字符dbcs-和-pic-u-数据项t00422026-12-23": [
+    "docs/zh/evidence/README.md",
+    "其他方言国家字符dbcs-和-pic-u-数据项t00422026-12-23"
+   ],
+   "procobolshift-jis-各表不一致的-ja16sjis-编码以及不是字符的字节t03282026-12-23": [
+    "docs/zh/evidence/sql.md",
+    "procobolshift-jis-各表不一致的-ja16sjis-编码以及不是字符的字节t03282026-12-23"
+   ],
+   "日立-cobol2002作为-call-实参的常量t00242026-12-23": [
+    "docs/zh/evidence/README.md",
+    "日立-cobol2002作为-call-实参的常量t00242026-12-23"
+   ],
+   "ibm-带-abd-的-numcheck-与-arithextend-下的浮点gnucobol-的-callfh-与-removet00472026-12-23": [
+    "docs/zh/evidence/README.md",
+    "ibm-带-abd-的-numcheck-与-arithextend-下的浮点gnucobol-的-callfh-与-removet00472026-12-23"
+   ],
+   "java-中的-procobol在-ja16sjis-数据库上用-jdbc-取得-char-数据的存储字节t03342026-12-23": [
+    "docs/zh/evidence/sql.md",
+    "java-中的-procobol在-ja16sjis-数据库上用-jdbc-取得-char-数据的存储字节t03342026-12-23"
+   ],
+   "procobol缺少第二个字节的-ja16sjis-首字节t03352026-12-23": [
+    "docs/zh/evidence/sql.md",
+    "procobol缺少第二个字节的-ja16sjis-首字节t03352026-12-23"
+   ],
+   "常量的分隔符-前后的空格和其他厂商t03212026-12-23": [
+    "docs/zh/evidence/README.md",
+    "常量的分隔符-前后的空格和其他厂商t03212026-12-23"
+   ],
+   "micro-focuspic-uutf-8-数据项和-u-函数t03462026-12-23": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focuspic-uutf-8-数据项和-u-函数t03462026-12-23"
+   ],
+   "rmcobol执行程序的规则t00402026-12-24": [
+    "docs/zh/evidence/README.md",
+    "rmcobol执行程序的规则t00402026-12-24"
+   ],
+   "cics-与-dli手册未确定的点t03682026-12-24": [
+    "docs/zh/evidence/cics-mq.md",
+    "cics-与-dli手册未确定的点t03682026-12-24"
+   ],
+   "procobol手册未规定的-exec-sql-各点t03622026-12-24": [
+    "docs/zh/evidence/sql.md",
+    "procobol手册未规定的-exec-sql-各点t03622026-12-24"
+   ],
+   "mf-pointer-dereferencing": [
+    "docs/zh/evidence/micro-focus.md",
+    "mf-pointer-dereferencing"
+   ],
+   "mf-reserved-words-13-15": [
+    "docs/zh/evidence/micro-focus.md",
+    "mf-reserved-words-13-15"
+   ],
+   "mf-reserved-words-server-express": [
+    "docs/zh/evidence/micro-focus.md",
+    "mf-reserved-words-server-express"
+   ],
+   "mf-reserved-words-10-11": [
+    "docs/zh/evidence/micro-focus.md",
+    "mf-reserved-words-10-11"
+   ],
+   "mf-functions-level-9": [
+    "docs/zh/evidence/micro-focus.md",
+    "mf-functions-level-9"
+   ],
+   "mf-functions-13-15": [
+    "docs/zh/evidence/micro-focus.md",
+    "mf-functions-13-15"
+   ],
+   "hitachi-functions": [
+    "docs/zh/evidence/README.md",
+    "hitachi-functions"
+   ],
+   "hitachi-opentp1": [
+    "docs/zh/evidence/README.md",
+    "hitachi-opentp1"
+   ],
+   "invalid-zoned-search-terms": [
+    "docs/zh/evidence/README.md",
+    "invalid-zoned-search-terms"
+   ],
+   "ibm-rest-of-area": [
+    "docs/zh/evidence/README.md",
+    "ibm-rest-of-area"
+   ],
+   "mf-xml-extensions": [
+    "docs/zh/evidence/micro-focus.md",
+    "mf-xml-extensions"
+   ],
+   "mf-xml-four-points": [
+    "docs/zh/evidence/micro-focus.md",
+    "mf-xml-four-points"
+   ],
+   "xml-json-registry": [
+    "docs/zh/evidence/README.md",
+    "xml-json-registry"
+   ],
+   "mf-copy-formats-icons": [
+    "docs/zh/evidence/micro-focus.md",
+    "mf-copy-formats-icons"
+   ],
+   "mf-directives-13-15": [
+    "docs/zh/evidence/micro-focus.md",
+    "mf-directives-13-15"
+   ],
+   "mf-oo-invoke-on-exception": [
+    "docs/zh/evidence/micro-focus.md",
+    "mf-oo-invoke-on-exception"
+   ],
+   "mf-oo-nilobject-storingobjects": [
+    "docs/zh/evidence/micro-focus.md",
+    "mf-oo-nilobject-storingobjects"
+   ],
+   "mf-oo-filename": [
+    "docs/zh/evidence/micro-focus.md",
+    "mf-oo-filename"
+   ],
+   "mf-oo-dictionary-order": [
+    "docs/zh/evidence/micro-focus.md",
+    "mf-oo-dictionary-order"
+   ],
+   "mf-ms-web-search": [
+    "docs/zh/evidence/micro-focus.md",
+    "mf-ms-web-search"
+   ],
+   "mf-noans85-iso2002": [
+    "docs/zh/evidence/micro-focus.md",
+    "mf-noans85-iso2002"
+   ],
+   "mf-refused-directives-web": [
+    "docs/zh/evidence/micro-focus.md",
+    "mf-refused-directives-web"
+   ],
+   "mf-old-manuals-download": [
+    "docs/zh/evidence/micro-focus.md",
+    "mf-old-manuals-download"
+   ],
+   "mf-cobsql": [
+    "docs/zh/evidence/sql.md",
+    "mf-cobsql"
+   ],
+   "plsql-number-arithmetic": [
+    "docs/zh/evidence/plsql.md",
+    "plsql-number-arithmetic"
+   ],
+   "plsql-datetime": [
+    "docs/zh/evidence/plsql.md",
+    "plsql-datetime"
+   ],
+   "plsql-other-characters": [
+    "docs/zh/evidence/plsql.md",
+    "plsql-other-characters"
+   ],
+   "plsql-national-functions": [
+    "docs/zh/evidence/plsql.md",
+    "plsql-national-functions"
+   ],
+   "plsql-nls-functions": [
+    "docs/zh/evidence/plsql.md",
+    "plsql-nls-functions"
+   ],
+   "plsql-binary-float": [
+    "docs/zh/evidence/plsql.md",
+    "plsql-binary-float"
+   ],
+   "plsql-math-functions": [
+    "docs/zh/evidence/plsql.md",
+    "plsql-math-functions"
+   ],
+   "plsql-date-functions": [
+    "docs/zh/evidence/plsql.md",
+    "plsql-date-functions"
+   ],
+   "plsql-subprograms": [
+    "docs/zh/evidence/plsql.md",
+    "plsql-subprograms"
+   ],
+   "plsql-stored": [
+    "docs/zh/evidence/plsql.md",
+    "plsql-stored"
+   ],
+   "plsql-overloads": [
+    "docs/zh/evidence/plsql.md",
+    "plsql-overloads"
+   ],
+   "plsql-versions": [
+    "docs/zh/evidence/plsql.md",
+    "plsql-versions"
+   ],
+   "plsql-static-sql": [
+    "docs/zh/evidence/plsql.md",
+    "plsql-static-sql"
+   ],
+   "plsql-cursors": [
+    "docs/zh/evidence/plsql.md",
+    "plsql-cursors"
+   ],
+   "plsql-host-tables": [
+    "docs/zh/evidence/plsql.md",
+    "plsql-host-tables"
+   ],
+   "plsql-dbms-random": [
+    "docs/zh/evidence/plsql.md",
+    "plsql-dbms-random"
+   ],
+   "plsql-utl-raw": [
+    "docs/zh/evidence/plsql.md",
+    "plsql-utl-raw"
+   ],
+   "plsql-session-functions": [
+    "docs/zh/evidence/plsql.md",
+    "plsql-session-functions"
+   ],
+   "plsql-time-zones": [
+    "docs/zh/evidence/plsql.md",
+    "plsql-time-zones"
+   ],
+   "plsql-dbms-lob": [
+    "docs/zh/evidence/plsql.md",
+    "plsql-dbms-lob"
+   ],
+   "plsql-records": [
+    "docs/zh/evidence/plsql.md",
+    "plsql-records"
+   ],
+   "procobol-the-refused-statements-in-the-manuals-on-docsoraclecom": [
+    "docs/zh/evidence/sql.md",
+    "procobol-the-refused-statements-in-the-manuals-on-docsoraclecom"
+   ],
+   "cics-five-options-of-enterprise-developer": [
+    "docs/zh/evidence/cics-mq.md",
+    "cics-five-options-of-enterprise-developer"
+   ],
+   "cics-container-conversion": [
+    "docs/zh/evidence/cics-mq.md",
+    "cics-container-conversion"
+   ],
+   "procobol-comp5-format": [
+    "docs/zh/evidence/sql.md",
+    "procobol-comp5-format"
+   ],
+   "openesql-odbc": [
+    "docs/zh/evidence/sql.md",
+    "openesql-odbc"
+   ],
+   "cics-ims-implementations": [
+    "docs/zh/evidence/cics-mq.md",
+    "cics-ims-implementations"
+   ],
+   "mq-opentp1-implementations": [
+    "docs/zh/evidence/cics-mq.md",
+    "mq-opentp1-implementations"
+   ],
+   "nist-suite-and-copybooks-licence": [
+    "docs/zh/evidence/README.md",
+    "nist-suite-and-copybooks-licence"
+   ],
+   "ibm-mq-calls": [
+    "docs/zh/evidence/cics-mq.md",
+    "ibm-mq-calls"
+   ],
+   "ibm-mq-structures": [
+    "docs/zh/evidence/cics-mq.md",
+    "ibm-mq-structures"
+   ],
+   "ibm-mq-client-ccsid": [
+    "docs/zh/evidence/cics-mq.md",
+    "ibm-mq-client-ccsid"
+   ],
+   "ibm-mq-mock-pages": [
+    "docs/zh/evidence/cics-mq.md",
+    "ibm-mq-mock-pages"
+   ],
+   "mfunit-failed-test-cases": [
+    "docs/zh/evidence/micro-focus.md",
+    "mfunit-failed-test-cases"
+   ],
+   "ibm-mq-developers-licence": [
+    "docs/zh/evidence/cics-mq.md",
+    "ibm-mq-developers-licence"
+   ],
+   "procobol-multibyte-columns": [
+    "docs/zh/evidence/sql.md",
+    "procobol-multibyte-columns"
+   ],
+   "procobol-areas-tabs-host-whenever": [
+    "docs/zh/evidence/sql.md",
+    "procobol-areas-tabs-host-whenever"
+   ],
+   "euc-halfwidth-kana-columns": [
+    "docs/zh/evidence/micro-focus.md",
+    "euc-halfwidth-kana-columns"
+   ],
+   "characters-across-the-end-of-an-area": [
+    "docs/zh/evidence/README.md",
+    "characters-across-the-end-of-an-area"
+   ],
+   "utf8-source-columns": [
+    "docs/zh/evidence/README.md",
+    "utf8-source-columns"
+   ],
+   "mf-tab-stops-in-bytes": [
+    "docs/zh/evidence/micro-focus.md",
+    "mf-tab-stops-in-bytes"
+   ],
+   "tsql": [
+    "docs/zh/evidence/sql.md",
+    "tsql"
+   ],
+   "micro-focus-include-column": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focus-include-column"
+   ],
+   "micro-focus-command-line-linkage-with-charsetebcdic": [
+    "docs/zh/evidence/micro-focus.md",
+    "micro-focus-command-line-linkage-with-charsetebcdic"
+   ],
+   "variable-format-column-250": [
+    "docs/zh/evidence/README.md",
+    "variable-format-column-250"
+   ],
+   "cobsql-comp-items": [
+    "docs/zh/evidence/sql.md",
+    "cobsql-comp-items"
+   ],
+   "mf-dollar-column": [
+    "docs/zh/evidence/micro-focus.md",
+    "mf-dollar-column"
+   ],
+   "mf-comp5-value-storage": [
+    "docs/zh/evidence/micro-focus.md",
+    "mf-comp5-value-storage"
+   ],
+   "mf-dbcs-strictness": [
+    "docs/zh/evidence/micro-focus.md",
+    "mf-dbcs-strictness"
+   ],
+   "native-floating-point-default": [
+    "docs/zh/evidence/micro-focus.md",
+    "native-floating-point-default"
+   ],
+   "mf-size-error-without-phrase": [
+    "docs/zh/evidence/micro-focus.md",
+    "mf-size-error-without-phrase"
+   ],
+   "not-on-size-error-alone": [
+    "docs/zh/evidence/README.md",
+    "not-on-size-error-alone"
+   ],
+   "procobol-cwh-prefetch-cobsql-twice": [
+    "docs/zh/evidence/sql.md",
+    "procobol-cwh-prefetch-cobsql-twice"
+   ],
+   "mf-directive-audit-2026-12-22": [
+    "docs/zh/evidence/micro-focus.md",
+    "mf-directive-audit-2026-12-22"
+   ],
+   "dbspace-mixed": [
+    "docs/zh/evidence/micro-focus.md",
+    "dbspace-mixed"
+   ],
+   "convspace-utf8": [
+    "docs/zh/evidence/README.md",
+    "convspace-utf8"
+   ],
+   "not-on-size-error-alone-ibm": [
+    "docs/zh/evidence/README.md",
+    "not-on-size-error-alone-ibm"
+   ],
+   "mf-spzero": [
+    "docs/zh/evidence/micro-focus.md",
+    "mf-spzero"
+   ],
+   "openesql-gen-sqlca": [
+    "docs/zh/evidence/sql.md",
+    "openesql-gen-sqlca"
+   ],
+   "mf-cobol-32j": [
+    "docs/zh/evidence/micro-focus.md",
+    "mf-cobol-32j"
+   ],
+   "procobol-include-levels": [
+    "docs/zh/evidence/sql.md",
+    "procobol-include-levels"
+   ],
+   "mf-directive-files": [
+    "docs/zh/evidence/micro-focus.md",
+    "mf-directive-files"
+   ],
+   "mf-directive-quotes": [
+    "docs/zh/evidence/micro-focus.md",
+    "mf-directive-quotes"
+   ],
+   "jdbc-bytes": [
+    "docs/zh/evidence/sql.md",
+    "jdbc-bytes"
+   ],
+   "plane16-ja16sjis": [
+    "docs/zh/evidence/sql.md",
+    "plane16-ja16sjis"
+   ],
+   "two-code-characters": [
+    "docs/zh/evidence/micro-focus.md",
+    "two-code-characters"
+   ],
+   "bms-namel-dbcs": [
+    "docs/zh/evidence/cics-mq.md",
+    "bms-namel-dbcs"
+   ],
+   "procobol-sql-text-not-nls": [
+    "docs/zh/evidence/sql.md",
+    "procobol-sql-text-not-nls"
+   ],
+   "characters-written-as-another": [
+    "docs/zh/evidence/README.md",
+    "characters-written-as-another"
+   ],
+   "mf-backspace-replace-mode": [
+    "docs/zh/evidence/micro-focus.md",
+    "mf-backspace-replace-mode"
+   ],
+   "procobol-orasfnmc-bytes": [
+    "docs/zh/evidence/sql.md",
+    "procobol-orasfnmc-bytes"
+   ],
+   "acu-window-characters": [
+    "docs/zh/evidence/micro-focus.md",
+    "acu-window-characters"
+   ],
+   "ibm-6-5-manuals": [
+    "docs/zh/evidence/README.md",
+    "ibm-6-5-manuals"
+   ],
+   "national-items-of-other-dialects": [
+    "docs/zh/evidence/README.md",
+    "national-items-of-other-dialects"
+   ],
+   "ja16sjis-round-trip": [
+    "docs/zh/evidence/sql.md",
+    "ja16sjis-round-trip"
+   ],
+   "hitachi-call-constants": [
+    "docs/zh/evidence/README.md",
+    "hitachi-call-constants"
+   ],
+   "ibm-numcheck-arith-extend-gnucobol-callfh-remove": [
+    "docs/zh/evidence/README.md",
+    "ibm-numcheck-arith-extend-gnucobol-callfh-remove"
+   ],
+   "jdbc-stored-bytes-ja16sjis": [
+    "docs/zh/evidence/sql.md",
+    "jdbc-stored-bytes-ja16sjis"
+   ],
+   "ja16sjis-first-byte": [
+    "docs/zh/evidence/sql.md",
+    "ja16sjis-first-byte"
+   ],
+   "mf-pic-u": [
+    "docs/zh/evidence/micro-focus.md",
+    "mf-pic-u"
+   ],
+   "rm-run-rules": [
+    "docs/zh/evidence/README.md",
+    "rm-run-rules"
+   ],
+   "cics-and-dli-points-no-manual-settles": [
+    "docs/zh/evidence/cics-mq.md",
+    "cics-and-dli-points-no-manual-settles"
+   ]
+  },
+  "docs/ja/evidence.md": {
+   "探した記録": [
+    "docs/ja/evidence/README.md",
+    "探した記録"
+   ],
+   "micro-focuspointer-dereferencing100": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focuspointer-dereferencing100"
+   ],
+   "micro-focusレベル-13-から-15-の予約語の表": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focusレベル-13-から-15-の予約語の表"
+   ],
+   "micro-focusserver-express-40-と-51-の予約語の表": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focusserver-express-40-と-51-の予約語の表"
+   ],
+   "micro-focus100-と-110-のその年の英語の予約語の表": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focus100-と-110-のその年の英語の予約語の表"
+   ],
+   "micro-focusinvoke-の-on-exception": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focusinvoke-の-on-exception"
+   ],
+   "micro-focusnilobject-の-storingobjects": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focusnilobject-の-storingobjects"
+   ],
+   "micro-focusほかの版の-filename-のページ": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focusほかの版の-filename-のページ"
+   ],
+   "micro-focusdictionary-の項目の順序": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focusdictionary-の項目の順序"
+   ],
+   "micro-focusレベル-9-の組み込み関数": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focusレベル-9-の組み込み関数"
+   ],
+   "micro-focusレベル-13-から-15-の組み込み関数": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focusレベル-13-から-15-の組み込み関数"
+   ],
+   "hitachi標準仕様編と関数の名前": [
+    "docs/ja/evidence/README.md",
+    "hitachi標準仕様編と関数の名前"
+   ],
+   "日立opentp1-の-call-インタフェース": [
+    "docs/ja/evidence/README.md",
+    "日立opentp1-の-call-インタフェース"
+   ],
+   "ibm-と-micro-focus文字が数字でない数": [
+    "docs/ja/evidence/README.md",
+    "ibm-と-micro-focus文字が数字でない数"
+   ],
+   "ibmread-の後のレコード領域の残り": [
+    "docs/ja/evidence/README.md",
+    "ibmread-の後のレコード領域の残り"
+   ],
+   "範囲を広げた調査t0129": [
+    "docs/ja/evidence/README.md",
+    "範囲を広げた調査t0129"
+   ],
+   "micro-focusxml-拡張のコピーブック": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focusxml-拡張のコピーブック"
+   ],
+   "micro-focusxml-の四つの未決点": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focusxml-の四つの未決点"
+   ],
+   "xml-と-json登録簿の点": [
+    "docs/ja/evidence/README.md",
+    "xml-と-json登録簿の点"
+   ],
+   "micro-focuscopy-の形式-2-から-4-の方言アイコン": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focuscopy-の形式-2-から-4-の方言アイコン"
+   ],
+   "micro-focusレベル-13-から-15-の指令の一覧": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focusレベル-13-から-15-の指令の一覧"
+   ],
+   "micro-focus指令-ms": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focus指令-ms"
+   ],
+   "micro-focusnoans85-と-iso2002-のファイル状態": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focusnoans85-と-iso2002-のファイル状態"
+   ],
+   "micro-focus本の説明が足りないために拒否する指令": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focus本の説明が足りないために拒否する指令"
+   ],
+   "micro-focus古いマニュアルのダウンロードの終わりとその中の実行時の規則": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focus古いマニュアルのダウンロードの終わりとその中の実行時の規則"
+   ],
+   "micro-focuscobsqlコンパイラが動かすプリコンパイラ": [
+    "docs/ja/evidence/sql.md",
+    "micro-focuscobsqlコンパイラが動かすプリコンパイラ"
+   ],
+   "plsqlnumber-の演算と-oracle-database-free-2326-のエラー": [
+    "docs/ja/evidence/plsql.md",
+    "plsqlnumber-の演算と-oracle-database-free-2326-のエラー"
+   ],
+   "すべてのエラーにある-help-行": [
+    "docs/ja/evidence/plsql.md",
+    "すべてのエラーにある-help-行"
+   ],
+   "絶対値-10--10126-以上の結果": [
+    "docs/ja/evidence/plsql.md",
+    "絶対値-10--10126-以上の結果"
+   ],
+   "-のオーバーフローと小数指数": [
+    "docs/ja/evidence/plsql.md",
+    "-のオーバーフローと小数指数"
+   ],
+   "実測だけが根拠の規則": [
+    "docs/ja/evidence/plsql.md",
+    "実測だけが根拠の規則"
+   ],
+   "plsqloracle-database-free-2326-での日時と期間": [
+    "docs/ja/evidence/plsql.md",
+    "plsqloracle-database-free-2326-での日時と期間"
+   ],
+   "plsqloracle-database-free-2326-での変換と書式モデル": [
+    "docs/ja/evidence/plsql.md",
+    "plsqloracle-database-free-2326-での変換と書式モデル"
+   ],
+   "plsqloracle-database-free-2326-での制御文": [
+    "docs/ja/evidence/plsql.md",
+    "plsqloracle-database-free-2326-での制御文"
+   ],
+   "plsqloracle-database-free-2326-での式の中の-sql-関数": [
+    "docs/ja/evidence/plsql.md",
+    "plsqloracle-database-free-2326-での式の中の-sql-関数"
+   ],
+   "plsql-oracle-database-free-2326-での関数の-ascii-以外の文字": [
+    "docs/ja/evidence/plsql.md",
+    "plsql-oracle-database-free-2326-での関数の-ascii-以外の文字"
+   ],
+   "plsql国家文字型soundexcomposedecomposenchrcastoracle-database-free-2326": [
+    "docs/ja/evidence/plsql.md",
+    "plsql国家文字型soundexcomposedecomposenchrcastoracle-database-free-2326"
+   ],
+   "plsqloracle-database-free-2326-での-nls-の関数と-extract": [
+    "docs/ja/evidence/plsql.md",
+    "plsqloracle-database-free-2326-での-nls-の関数と-extract"
+   ],
+   "plsqloracle-database-free-2326-の-binary_float-と-binary_double": [
+    "docs/ja/evidence/plsql.md",
+    "plsqloracle-database-free-2326-の-binary_float-と-binary_double"
+   ],
+   "plsqloracle-database-free-2326-での数値と数学の関数": [
+    "docs/ja/evidence/plsql.md",
+    "plsqloracle-database-free-2326-での数値と数学の関数"
+   ],
+   "plsqloracle-database-free-2326-での日付の関数": [
+    "docs/ja/evidence/plsql.md",
+    "plsqloracle-database-free-2326-での日付の関数"
+   ],
+   "plsqloracle-database-free-2326-でのローカル-サブプログラム": [
+    "docs/ja/evidence/plsql.md",
+    "plsqloracle-database-free-2326-でのローカル-サブプログラム"
+   ],
+   "plsqloracle-database-free-2326-でのストアド-サブプログラムとパッケージ": [
+    "docs/ja/evidence/plsql.md",
+    "plsqloracle-database-free-2326-でのストアド-サブプログラムとパッケージ"
+   ],
+   "plsqloracle-database-free-2326-でのオーバーロードされたサブプログラム": [
+    "docs/ja/evidence/plsql.md",
+    "plsqloracle-database-free-2326-でのオーバーロードされたサブプログラム"
+   ],
+   "plsqloracle-database-free-2326-での例外": [
+    "docs/ja/evidence/plsql.md",
+    "plsqloracle-database-free-2326-での例外"
+   ],
+   "plsqlリリース-19212326": [
+    "docs/ja/evidence/plsql.md",
+    "plsqlリリース-19212326"
+   ],
+   "plsqloracle-database-free-2326-での静的-sql": [
+    "docs/ja/evidence/plsql.md",
+    "plsqloracle-database-free-2326-での静的-sql"
+   ],
+   "その他の型の静的-sql": [
+    "docs/ja/evidence/plsql.md",
+    "その他の型の静的-sql"
+   ],
+   "plsqloracle-database-free-2326-でのカーソルと動的-sql": [
+    "docs/ja/evidence/plsql.md",
+    "plsqloracle-database-free-2326-でのカーソルと動的-sql"
+   ],
+   "plsqloracle-database-free-2326-でのブロック内のホスト表": [
+    "docs/ja/evidence/plsql.md",
+    "plsqloracle-database-free-2326-でのブロック内のホスト表"
+   ],
+   "plsqloracle-database-free-2326-での-dbms_output": [
+    "docs/ja/evidence/plsql.md",
+    "plsqloracle-database-free-2326-での-dbms_output"
+   ],
+   "plsqloracle-database-free-2326-での-dbms_random": [
+    "docs/ja/evidence/plsql.md",
+    "plsqloracle-database-free-2326-での-dbms_random"
+   ],
+   "plsqloracle-database-free-2326-での-utl_rawhextorawrawtohex": [
+    "docs/ja/evidence/plsql.md",
+    "plsqloracle-database-free-2326-での-utl_rawhextorawrawtohex"
+   ],
+   "plsqloracle-database-free-2326-での-useruidsys_contextsys_guid": [
+    "docs/ja/evidence/plsql.md",
+    "plsqloracle-database-free-2326-での-useruidsys_contextsys_guid"
+   ],
+   "plsqloracle-database-free-2326-のタイムゾーン": [
+    "docs/ja/evidence/plsql.md",
+    "plsqloracle-database-free-2326-のタイムゾーン"
+   ],
+   "plsqloracle-database-free-2326-での-dbms_lob": [
+    "docs/ja/evidence/plsql.md",
+    "plsqloracle-database-free-2326-での-dbms_lob"
+   ],
+   "plsqloracle-database-free-2326-でのレコードとコレクション": [
+    "docs/ja/evidence/plsql.md",
+    "plsqloracle-database-free-2326-でのレコードとコレクション"
+   ],
+   "procoboldocsoraclecom-での拒否する文についてのマニュアル": [
+    "docs/ja/evidence/sql.md",
+    "procoboldocsoraclecom-での拒否する文についてのマニュアル"
+   ],
+   "micro-focusenterprise-developer-21-から-23-の英語の図とマネージ-cobol-リファレンスの図": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focusenterprise-developer-21-から-23-の英語の図とマネージ-cobol-リファレンスの図"
+   ],
+   "cicsenterprise-developer-がサポートする五つのオプション": [
+    "docs/ja/evidence/cics-mq.md",
+    "cicsenterprise-developer-がサポートする五つのオプション"
+   ],
+   "cicsコンテナの変換": [
+    "docs/ja/evidence/cics-mq.md",
+    "cicsコンテナの変換"
+   ],
+   "ccsid-1201-と-1202-のバイト順": [
+    "docs/ja/evidence/cics-mq.md",
+    "ccsid-1201-と-1202-のバイト順"
+   ],
+   "procobolオプション-comp5-と-format": [
+    "docs/ja/evidence/sql.md",
+    "procobolオプション-comp5-と-format"
+   ],
+   "micro-focusodbc-を通した-openesql": [
+    "docs/ja/evidence/sql.md",
+    "micro-focusodbc-を通した-openesql"
+   ],
+   "調べ直しwith-no-promptinit-と-dbwherecurrentdialect文のプレフィックス": [
+    "docs/ja/evidence/sql.md",
+    "調べ直しwith-no-promptinit-と-dbwherecurrentdialect文のプレフィックス"
+   ],
+   "cics-と-ims実装とトランスレーターのオプション": [
+    "docs/ja/evidence/cics-mq.md",
+    "cics-と-ims実装とトランスレーターのオプション"
+   ],
+   "ibm-mq-と-opentp1実装とデータ": [
+    "docs/ja/evidence/cics-mq.md",
+    "ibm-mq-と-opentp1実装とデータ"
+   ],
+   "ライセンスnist-cobol-85-テストスイートと組み込みのコピーブック": [
+    "docs/ja/evidence/README.md",
+    "ライセンスnist-cobol-85-テストスイートと組み込みのコピーブック"
+   ],
+   "ibm-mqmqi-呼び出しのページ": [
+    "docs/ja/evidence/cics-mq.md",
+    "ibm-mqmqi-呼び出しのページ"
+   ],
+   "ibm-mq構造体と-encoding-フィールド": [
+    "docs/ja/evidence/cics-mq.md",
+    "ibm-mq構造体と-encoding-フィールド"
+   ],
+   "ibm-mqc-クライアントの-ccsid": [
+    "docs/ja/evidence/cics-mq.md",
+    "ibm-mqc-クライアントの-ccsid"
+   ],
+   "ibm-mq-モード-mock-の根拠となるページ": [
+    "docs/ja/evidence/cics-mq.md",
+    "ibm-mq-モード-mock-の根拠となるページ"
+   ],
+   "micro-focusmfunit-の失敗したテスト-ケースのレポート": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focusmfunit-の失敗したテスト-ケースのレポート"
+   ],
+   "ibm-mqibm-mq-advanced-for-developers-のライセンス": [
+    "docs/ja/evidence/cics-mq.md",
+    "ibm-mqibm-mq-advanced-for-developers-のライセンス"
+   ],
+   "開発者ライセンス": [
+    "docs/ja/evidence/cics-mq.md",
+    "開発者ライセンス"
+   ],
+   "使用状況データ": [
+    "docs/ja/evidence/cics-mq.md",
+    "使用状況データ"
+   ],
+   "java-クライアント": [
+    "docs/ja/evidence/cics-mq.md",
+    "java-クライアント"
+   ],
+   "ec2-でのライセンス管理ツール": [
+    "docs/ja/evidence/cics-mq.md",
+    "ec2-でのライセンス管理ツール"
+   ],
+   "パスワードの-secret": [
+    "docs/ja/evidence/cics-mq.md",
+    "パスワードの-secret"
+   ],
+   "イメージとその設定": [
+    "docs/ja/evidence/cics-mq.md",
+    "イメージとその設定"
+   ],
+   "はっきりしないこと": [
+    "docs/ja/evidence/cics-mq.md",
+    "はっきりしないこと"
+   ],
+   "見つからなかったこと": [
+    "docs/ja/evidence/cics-mq.md",
+    "見つからなかったこと"
+   ],
+   "procobolマルチバイト文字と桁ireclen-と-oreclen": [
+    "docs/ja/evidence/sql.md",
+    "procobolマルチバイト文字と桁ireclen-と-oreclen"
+   ],
+   "procobolブロック内の領域の境目タブcopy-とホスト変数名whenever-do-perform": [
+    "docs/ja/evidence/sql.md",
+    "procobolブロック内の領域の境目タブcopy-とホスト変数名whenever-do-perform"
+   ],
+   "micro-focus-と-procobol桁の中の-euc-半角カタカナ": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focus-と-procobol桁の中の-euc-半角カタカナ"
+   ],
+   "桁の中で領域の終わりをまたぐ文字バイト数の分からない文字utf-16": [
+    "docs/ja/evidence/README.md",
+    "桁の中で領域の終わりをまたぐ文字バイト数の分からない文字utf-16"
+   ],
+   "mfibmgc-での-utf-8-のソースの桁": [
+    "docs/ja/evidence/README.md",
+    "mfibmgc-での-utf-8-のソースの桁"
+   ],
+   "micro-focusマルチバイト文字の後のタブ位置": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focusマルチバイト文字の後のタブ位置"
+   ],
+   "t-sqlcobol-が-openesql-を通して呼ぶストアド-プロシージャ": [
+    "docs/ja/evidence/sql.md",
+    "t-sqlcobol-が-openesql-を通して呼ぶストアド-プロシージャ"
+   ],
+   "micro-focusinclude-の桁": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focusinclude-の桁"
+   ],
+   "micro-focuscharsetebcdic-での-command-line-linkage": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focuscharsetebcdic-での-command-line-linkage"
+   ],
+   "可変形式の行の終わりibm-のマルチバイト文字を含むリテラル": [
+    "docs/ja/evidence/README.md",
+    "可変形式の行の終わりibm-のマルチバイト文字を含むリテラル"
+   ],
+   "micro-focus-cobsqloracle-での-compcomp-4binary-の項目": [
+    "docs/ja/evidence/sql.md",
+    "micro-focus-cobsqloracle-での-compcomp-4binary-の項目"
+   ],
+   "micro-focus指令行の--の桁": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focus指令行の--の桁"
+   ],
+   "micro-focuscomp-5-と-comp-x-で-picture-を超える-value": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focuscomp-5-と-comp-x-で-picture-を超える-value"
+   ],
+   "micro-focus-dbcs3pic-n-の-value英数字項目への-move比較": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focus-dbcs3pic-n-の-value英数字項目への-move比較"
+   ],
+   "micro-focushostarithmeticnative-floating-point-とそのデフォルト": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focushostarithmeticnative-floating-point-とそのデフォルト"
+   ],
+   "micro-focuson-size-error-なしのサイズエラーの後に格納される値": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focuson-size-error-なしのサイズエラーの後に格納される値"
+   ],
+   "on-size-error-なしの-not-on-size-error2026-12-22t0220": [
+    "docs/ja/evidence/README.md",
+    "on-size-error-なしの-not-on-size-error2026-12-22t0220"
+   ],
+   "micro-focus-ncharmove-の-1-バイトから-2-バイトへの表": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focus-ncharmove-の-1-バイトから-2-バイトへの表"
+   ],
+   "procobol第-14-章のオプションcwh_sql99prefetch-の範囲preprocesscobsql-とほかの場所の両方にあるオプション": [
+    "docs/ja/evidence/sql.md",
+    "procobol第-14-章のオプションcwh_sql99prefetch-の範囲preprocesscobsql-とほかの場所の両方にあるオプション"
+   ],
+   "micro-focus指令の拒否の再監査2026-12-22": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focus指令の拒否の再監査2026-12-22"
+   ],
+   "micro-focus値なしの-compnokeycheckswitch-type2sticky-linkage2t02162026-12-22": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focus値なしの-compnokeycheckswitch-type2sticky-linkage2t02162026-12-22"
+   ],
+   "micro-focusdbspacemixedt02282026-12-22": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focusdbspacemixedt02282026-12-22"
+   ],
+   "utf-8-のソースの-u3000-と-convspacenodbspace": [
+    "docs/ja/evidence/README.md",
+    "utf-8-のソースの-u3000-と-convspacenodbspace"
+   ],
+   "ibmサイズエラー時に-not-on-size-error-だけの場合第三者の資料と正誤2026-12-22t0225": [
+    "docs/ja/evidence/README.md",
+    "ibmサイズエラー時に-not-on-size-error-だけの場合第三者の資料と正誤2026-12-22t0225"
+   ],
+   "micro-focusrwhardpage-と後に書いた-initial-の指令t02172026-12-22": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focusrwhardpage-と後に書いた-initial-の指令t02172026-12-22"
+   ],
+   "micro-focusdirectives-in-commentst02262026-12-22": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focusdirectives-in-commentst02262026-12-22"
+   ],
+   "micro-focusspzerot02272026-12-22": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focusspzerot02272026-12-22"
+   ],
+   "ibmgnucobolmicro-focus監査で結果のなかった指令t02002026-12-22": [
+    "docs/ja/evidence/README.md",
+    "ibmgnucobolmicro-focus監査で結果のなかった指令t02002026-12-22"
+   ],
+   "cicsnolength-とcicsecm-の-function-と-optiont02292026-12-22": [
+    "docs/ja/evidence/cics-mq.md",
+    "cicsnolength-とcicsecm-の-function-と-optiont02292026-12-22"
+   ],
+   "openesqlbehaviorunoptimizedautocommittransactionautoesqlversion20t02342026-12-23": [
+    "docs/ja/evidence/sql.md",
+    "openesqlbehaviorunoptimizedautocommittransactionautoesqlversion20t02342026-12-23"
+   ],
+   "openesqlgen-sqlcat0237t03222026-12-23": [
+    "docs/ja/evidence/sql.md",
+    "openesqlgen-sqlcat0237t03222026-12-23"
+   ],
+   "micro-focussolaris-版-cobol-32-と-32jt02382026-12-23": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focussolaris-版-cobol-32-と-32jt02382026-12-23"
+   ],
+   "procobol複数のレベルの-include": [
+    "docs/ja/evidence/sql.md",
+    "procobol複数のレベルの-include"
+   ],
+   "procobolセッションの言語と地域t02492026-12-23": [
+    "docs/ja/evidence/sql.md",
+    "procobolセッションの言語と地域t02492026-12-23"
+   ],
+   "micro-focus指令ファイルt02472026-12-23": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focus指令ファイルt02472026-12-23"
+   ],
+   "micro-focus指令のパラメータの引用符t0254t02552026-12-23": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focus指令のパラメータの引用符t0254t02552026-12-23"
+   ],
+   "procobolデータベースと同じ文字セットでのバイトのそのままの受け渡しt02512026-12-23": [
+    "docs/ja/evidence/sql.md",
+    "procobolデータベースと同じ文字セットでのバイトのそのままの受け渡しt02512026-12-23"
+   ],
+   "java-の-procoboljdbc-での-char-と-varchar2-のバイトt02922026-12-23": [
+    "docs/ja/evidence/sql.md",
+    "java-の-procoboljdbc-での-char-と-varchar2-のバイトt02922026-12-23"
+   ],
+   "procobolja16sjis-にない文字t02892026-12-23": [
+    "docs/ja/evidence/sql.md",
+    "procobolja16sjis-にない文字t02892026-12-23"
+   ],
+   "micro-focus-と-ibm名前replacing定数で-2-つのコードを持つ同じ文字t02812026-12-23": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focus-と-ibm名前replacing定数で-2-つのコードを持つ同じ文字t02812026-12-23"
+   ],
+   "call-の引数としての-null-と既定のコンテキストでの-sqlrowidgett00232026-12-23": [
+    "docs/ja/evidence/README.md",
+    "call-の引数としての-null-と既定のコンテキストでの-sqlrowidgett00232026-12-23"
+   ],
+   "cics-bmsdbcs-文字のフィールドの-namelt02952026-12-23": [
+    "docs/ja/evidence/cics-mq.md",
+    "cics-bmsdbcs-文字のフィールドの-namelt02952026-12-23"
+   ],
+   "procobolソースのエンコードが-nls_lang-の文字セットでないときの-sql-テキストt03012026-12-23": [
+    "docs/ja/evidence/sql.md",
+    "procobolソースのエンコードが-nls_lang-の文字セットでないときの-sql-テキストt03012026-12-23"
+   ],
+   "コードが別の文字にデコードされる文字-と-iso-2022-jp-の半角カタカナt03132026-12-23": [
+    "docs/ja/evidence/README.md",
+    "コードが別の文字にデコードされる文字-と-iso-2022-jp-の半角カタカナt03132026-12-23"
+   ],
+   "micro-focusaccept-のフィールドの置換モードでの-backspacet03092026-12-23": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focusaccept-のフィールドの置換モードでの-backspacet03092026-12-23"
+   ],
+   "procobolorasfnmc-のファイル名のバイトt03192026-12-23": [
+    "docs/ja/evidence/sql.md",
+    "procobolorasfnmc-のファイル名のバイトt03192026-12-23"
+   ],
+   "micro-focusacucobol-gt-のウィンドウ構文の文字と色t00342026-12-23": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focusacucobol-gt-のウィンドウ構文の文字と色t00342026-12-23"
+   ],
+   "ibm-enterprise-cobol-65マニュアルと-64-からの変更t00132026-12-23": [
+    "docs/ja/evidence/README.md",
+    "ibm-enterprise-cobol-65マニュアルと-64-からの変更t00132026-12-23"
+   ],
+   "他の方言国別項目dbcs-項目pic-u-項目t00422026-12-23": [
+    "docs/ja/evidence/README.md",
+    "他の方言国別項目dbcs-項目pic-u-項目t00422026-12-23"
+   ],
+   "procobolshift-jis-の表ごとに違う-ja16sjis-のコードと文字でないバイトt03282026-12-23": [
+    "docs/ja/evidence/sql.md",
+    "procobolshift-jis-の表ごとに違う-ja16sjis-のコードと文字でないバイトt03282026-12-23"
+   ],
+   "日立-cobol2002call-の引数としての定数t00242026-12-23": [
+    "docs/ja/evidence/README.md",
+    "日立-cobol2002call-の引数としての定数t00242026-12-23"
+   ],
+   "ibm-の-abd-付き-numcheck-と-arithextend-の浮動小数点gnucobol-の-callfh-と-removet00472026-12-23": [
+    "docs/ja/evidence/README.md",
+    "ibm-の-abd-付き-numcheck-と-arithextend-の浮動小数点gnucobol-の-callfh-と-removet00472026-12-23"
+   ],
+   "java-の-procobolja16sjis-のデータベースで-char-データの格納バイトを-jdbc-で得る方法t03342026-12-23": [
+    "docs/ja/evidence/sql.md",
+    "java-の-procobolja16sjis-のデータベースで-char-データの格納バイトを-jdbc-で得る方法t03342026-12-23"
+   ],
+   "procobol第-2-バイトのない-ja16sjis-の第-1-バイトt03352026-12-23": [
+    "docs/ja/evidence/sql.md",
+    "procobol第-2-バイトのない-ja16sjis-の第-1-バイトt03352026-12-23"
+   ],
+   "定数の分離符-の前後の空白とほかのベンダーt03212026-12-23": [
+    "docs/ja/evidence/README.md",
+    "定数の分離符-の前後の空白とほかのベンダーt03212026-12-23"
+   ],
+   "micro-focuspic-uutf-8-項目u-関数t03462026-12-23": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focuspic-uutf-8-項目u-関数t03462026-12-23"
+   ],
+   "rmcobolプログラムを実行する規則t00402026-12-24": [
+    "docs/ja/evidence/README.md",
+    "rmcobolプログラムを実行する規則t00402026-12-24"
+   ],
+   "cics-と-dliマニュアルが定めない点t03682026-12-24": [
+    "docs/ja/evidence/cics-mq.md",
+    "cics-と-dliマニュアルが定めない点t03682026-12-24"
+   ],
+   "procobolマニュアルが決めていない-exec-sql-の点t03622026-12-24": [
+    "docs/ja/evidence/sql.md",
+    "procobolマニュアルが決めていない-exec-sql-の点t03622026-12-24"
+   ],
+   "mf-pointer-dereferencing": [
+    "docs/ja/evidence/micro-focus.md",
+    "mf-pointer-dereferencing"
+   ],
+   "mf-reserved-words-13-15": [
+    "docs/ja/evidence/micro-focus.md",
+    "mf-reserved-words-13-15"
+   ],
+   "mf-reserved-words-server-express": [
+    "docs/ja/evidence/micro-focus.md",
+    "mf-reserved-words-server-express"
+   ],
+   "mf-reserved-words-10-11": [
+    "docs/ja/evidence/micro-focus.md",
+    "mf-reserved-words-10-11"
+   ],
+   "mf-oo-invoke-on-exception": [
+    "docs/ja/evidence/micro-focus.md",
+    "mf-oo-invoke-on-exception"
+   ],
+   "mf-oo-nilobject-storingobjects": [
+    "docs/ja/evidence/micro-focus.md",
+    "mf-oo-nilobject-storingobjects"
+   ],
+   "mf-oo-filename": [
+    "docs/ja/evidence/micro-focus.md",
+    "mf-oo-filename"
+   ],
+   "mf-oo-dictionary-order": [
+    "docs/ja/evidence/micro-focus.md",
+    "mf-oo-dictionary-order"
+   ],
+   "mf-functions-level-9": [
+    "docs/ja/evidence/micro-focus.md",
+    "mf-functions-level-9"
+   ],
+   "mf-functions-13-15": [
+    "docs/ja/evidence/micro-focus.md",
+    "mf-functions-13-15"
+   ],
+   "hitachi-functions": [
+    "docs/ja/evidence/README.md",
+    "hitachi-functions"
+   ],
+   "hitachi-opentp1": [
+    "docs/ja/evidence/README.md",
+    "hitachi-opentp1"
+   ],
+   "invalid-zoned-search-terms": [
+    "docs/ja/evidence/README.md",
+    "invalid-zoned-search-terms"
+   ],
+   "ibm-rest-of-area": [
+    "docs/ja/evidence/README.md",
+    "ibm-rest-of-area"
+   ],
+   "mf-xml-extensions": [
+    "docs/ja/evidence/micro-focus.md",
+    "mf-xml-extensions"
+   ],
+   "mf-xml-four-points": [
+    "docs/ja/evidence/micro-focus.md",
+    "mf-xml-four-points"
+   ],
+   "xml-json-registry": [
+    "docs/ja/evidence/README.md",
+    "xml-json-registry"
+   ],
+   "mf-copy-formats-icons": [
+    "docs/ja/evidence/micro-focus.md",
+    "mf-copy-formats-icons"
+   ],
+   "mf-directives-13-15": [
+    "docs/ja/evidence/micro-focus.md",
+    "mf-directives-13-15"
+   ],
+   "mf-ms-web-search": [
+    "docs/ja/evidence/micro-focus.md",
+    "mf-ms-web-search"
+   ],
+   "mf-noans85-iso2002": [
+    "docs/ja/evidence/micro-focus.md",
+    "mf-noans85-iso2002"
+   ],
+   "mf-refused-directives-web": [
+    "docs/ja/evidence/micro-focus.md",
+    "mf-refused-directives-web"
+   ],
+   "mf-old-manuals-download": [
+    "docs/ja/evidence/micro-focus.md",
+    "mf-old-manuals-download"
+   ],
+   "mf-cobsql": [
+    "docs/ja/evidence/sql.md",
+    "mf-cobsql"
+   ],
+   "plsql-number-arithmetic": [
+    "docs/ja/evidence/plsql.md",
+    "plsql-number-arithmetic"
+   ],
+   "plsql-datetime": [
+    "docs/ja/evidence/plsql.md",
+    "plsql-datetime"
+   ],
+   "plsql-other-characters": [
+    "docs/ja/evidence/plsql.md",
+    "plsql-other-characters"
+   ],
+   "plsql-national-functions": [
+    "docs/ja/evidence/plsql.md",
+    "plsql-national-functions"
+   ],
+   "plsql-nls-functions": [
+    "docs/ja/evidence/plsql.md",
+    "plsql-nls-functions"
+   ],
+   "plsql-binary-float": [
+    "docs/ja/evidence/plsql.md",
+    "plsql-binary-float"
+   ],
+   "plsql-math-functions": [
+    "docs/ja/evidence/plsql.md",
+    "plsql-math-functions"
+   ],
+   "plsql-date-functions": [
+    "docs/ja/evidence/plsql.md",
+    "plsql-date-functions"
+   ],
+   "plsql-subprograms": [
+    "docs/ja/evidence/plsql.md",
+    "plsql-subprograms"
+   ],
+   "plsql-stored": [
+    "docs/ja/evidence/plsql.md",
+    "plsql-stored"
+   ],
+   "plsql-overloads": [
+    "docs/ja/evidence/plsql.md",
+    "plsql-overloads"
+   ],
+   "plsql-versions": [
+    "docs/ja/evidence/plsql.md",
+    "plsql-versions"
+   ],
+   "plsql-static-sql": [
+    "docs/ja/evidence/plsql.md",
+    "plsql-static-sql"
+   ],
+   "plsql-cursors": [
+    "docs/ja/evidence/plsql.md",
+    "plsql-cursors"
+   ],
+   "plsql-host-tables": [
+    "docs/ja/evidence/plsql.md",
+    "plsql-host-tables"
+   ],
+   "plsql-dbms-random": [
+    "docs/ja/evidence/plsql.md",
+    "plsql-dbms-random"
+   ],
+   "plsql-utl-raw": [
+    "docs/ja/evidence/plsql.md",
+    "plsql-utl-raw"
+   ],
+   "plsql-session-functions": [
+    "docs/ja/evidence/plsql.md",
+    "plsql-session-functions"
+   ],
+   "plsql-time-zones": [
+    "docs/ja/evidence/plsql.md",
+    "plsql-time-zones"
+   ],
+   "plsql-dbms-lob": [
+    "docs/ja/evidence/plsql.md",
+    "plsql-dbms-lob"
+   ],
+   "plsql-records": [
+    "docs/ja/evidence/plsql.md",
+    "plsql-records"
+   ],
+   "procobol-the-refused-statements-in-the-manuals-on-docsoraclecom": [
+    "docs/ja/evidence/sql.md",
+    "procobol-the-refused-statements-in-the-manuals-on-docsoraclecom"
+   ],
+   "cics-five-options-of-enterprise-developer": [
+    "docs/ja/evidence/cics-mq.md",
+    "cics-five-options-of-enterprise-developer"
+   ],
+   "cics-container-conversion": [
+    "docs/ja/evidence/cics-mq.md",
+    "cics-container-conversion"
+   ],
+   "procobol-comp5-format": [
+    "docs/ja/evidence/sql.md",
+    "procobol-comp5-format"
+   ],
+   "openesql-odbc": [
+    "docs/ja/evidence/sql.md",
+    "openesql-odbc"
+   ],
+   "cics-ims-implementations": [
+    "docs/ja/evidence/cics-mq.md",
+    "cics-ims-implementations"
+   ],
+   "mq-opentp1-implementations": [
+    "docs/ja/evidence/cics-mq.md",
+    "mq-opentp1-implementations"
+   ],
+   "nist-suite-and-copybooks-licence": [
+    "docs/ja/evidence/README.md",
+    "nist-suite-and-copybooks-licence"
+   ],
+   "ibm-mq-calls": [
+    "docs/ja/evidence/cics-mq.md",
+    "ibm-mq-calls"
+   ],
+   "ibm-mq-structures": [
+    "docs/ja/evidence/cics-mq.md",
+    "ibm-mq-structures"
+   ],
+   "ibm-mq-client-ccsid": [
+    "docs/ja/evidence/cics-mq.md",
+    "ibm-mq-client-ccsid"
+   ],
+   "ibm-mq-mock-pages": [
+    "docs/ja/evidence/cics-mq.md",
+    "ibm-mq-mock-pages"
+   ],
+   "mfunit-failed-test-cases": [
+    "docs/ja/evidence/micro-focus.md",
+    "mfunit-failed-test-cases"
+   ],
+   "ibm-mq-developers-licence": [
+    "docs/ja/evidence/cics-mq.md",
+    "ibm-mq-developers-licence"
+   ],
+   "procobol-multibyte-columns": [
+    "docs/ja/evidence/sql.md",
+    "procobol-multibyte-columns"
+   ],
+   "procobol-areas-tabs-host-whenever": [
+    "docs/ja/evidence/sql.md",
+    "procobol-areas-tabs-host-whenever"
+   ],
+   "euc-halfwidth-kana-columns": [
+    "docs/ja/evidence/micro-focus.md",
+    "euc-halfwidth-kana-columns"
+   ],
+   "characters-across-the-end-of-an-area": [
+    "docs/ja/evidence/README.md",
+    "characters-across-the-end-of-an-area"
+   ],
+   "utf8-source-columns": [
+    "docs/ja/evidence/README.md",
+    "utf8-source-columns"
+   ],
+   "mf-tab-stops-in-bytes": [
+    "docs/ja/evidence/micro-focus.md",
+    "mf-tab-stops-in-bytes"
+   ],
+   "tsql": [
+    "docs/ja/evidence/sql.md",
+    "tsql"
+   ],
+   "micro-focus-include-column": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focus-include-column"
+   ],
+   "micro-focus-command-line-linkage-with-charsetebcdic": [
+    "docs/ja/evidence/micro-focus.md",
+    "micro-focus-command-line-linkage-with-charsetebcdic"
+   ],
+   "variable-format-column-250": [
+    "docs/ja/evidence/README.md",
+    "variable-format-column-250"
+   ],
+   "cobsql-comp-items": [
+    "docs/ja/evidence/sql.md",
+    "cobsql-comp-items"
+   ],
+   "mf-dollar-column": [
+    "docs/ja/evidence/micro-focus.md",
+    "mf-dollar-column"
+   ],
+   "mf-comp5-value-storage": [
+    "docs/ja/evidence/micro-focus.md",
+    "mf-comp5-value-storage"
+   ],
+   "mf-dbcs-strictness": [
+    "docs/ja/evidence/micro-focus.md",
+    "mf-dbcs-strictness"
+   ],
+   "native-floating-point-default": [
+    "docs/ja/evidence/micro-focus.md",
+    "native-floating-point-default"
+   ],
+   "mf-size-error-without-phrase": [
+    "docs/ja/evidence/micro-focus.md",
+    "mf-size-error-without-phrase"
+   ],
+   "not-on-size-error-alone": [
+    "docs/ja/evidence/README.md",
+    "not-on-size-error-alone"
+   ],
+   "procobol-cwh-prefetch-cobsql-twice": [
+    "docs/ja/evidence/sql.md",
+    "procobol-cwh-prefetch-cobsql-twice"
+   ],
+   "mf-directive-audit-2026-12-22": [
+    "docs/ja/evidence/micro-focus.md",
+    "mf-directive-audit-2026-12-22"
+   ],
+   "dbspace-mixed": [
+    "docs/ja/evidence/micro-focus.md",
+    "dbspace-mixed"
+   ],
+   "convspace-utf8": [
+    "docs/ja/evidence/README.md",
+    "convspace-utf8"
+   ],
+   "not-on-size-error-alone-ibm": [
+    "docs/ja/evidence/README.md",
+    "not-on-size-error-alone-ibm"
+   ],
+   "mf-spzero": [
+    "docs/ja/evidence/micro-focus.md",
+    "mf-spzero"
+   ],
+   "openesql-gen-sqlca": [
+    "docs/ja/evidence/sql.md",
+    "openesql-gen-sqlca"
+   ],
+   "mf-cobol-32j": [
+    "docs/ja/evidence/micro-focus.md",
+    "mf-cobol-32j"
+   ],
+   "procobol-include-levels": [
+    "docs/ja/evidence/sql.md",
+    "procobol-include-levels"
+   ],
+   "mf-directive-files": [
+    "docs/ja/evidence/micro-focus.md",
+    "mf-directive-files"
+   ],
+   "mf-directive-quotes": [
+    "docs/ja/evidence/micro-focus.md",
+    "mf-directive-quotes"
+   ],
+   "jdbc-bytes": [
+    "docs/ja/evidence/sql.md",
+    "jdbc-bytes"
+   ],
+   "plane16-ja16sjis": [
+    "docs/ja/evidence/sql.md",
+    "plane16-ja16sjis"
+   ],
+   "two-code-characters": [
+    "docs/ja/evidence/micro-focus.md",
+    "two-code-characters"
+   ],
+   "bms-namel-dbcs": [
+    "docs/ja/evidence/cics-mq.md",
+    "bms-namel-dbcs"
+   ],
+   "procobol-sql-text-not-nls": [
+    "docs/ja/evidence/sql.md",
+    "procobol-sql-text-not-nls"
+   ],
+   "characters-written-as-another": [
+    "docs/ja/evidence/README.md",
+    "characters-written-as-another"
+   ],
+   "mf-backspace-replace-mode": [
+    "docs/ja/evidence/micro-focus.md",
+    "mf-backspace-replace-mode"
+   ],
+   "procobol-orasfnmc-bytes": [
+    "docs/ja/evidence/sql.md",
+    "procobol-orasfnmc-bytes"
+   ],
+   "acu-window-characters": [
+    "docs/ja/evidence/micro-focus.md",
+    "acu-window-characters"
+   ],
+   "ibm-6-5-manuals": [
+    "docs/ja/evidence/README.md",
+    "ibm-6-5-manuals"
+   ],
+   "national-items-of-other-dialects": [
+    "docs/ja/evidence/README.md",
+    "national-items-of-other-dialects"
+   ],
+   "ja16sjis-round-trip": [
+    "docs/ja/evidence/sql.md",
+    "ja16sjis-round-trip"
+   ],
+   "hitachi-call-constants": [
+    "docs/ja/evidence/README.md",
+    "hitachi-call-constants"
+   ],
+   "ibm-numcheck-arith-extend-gnucobol-callfh-remove": [
+    "docs/ja/evidence/README.md",
+    "ibm-numcheck-arith-extend-gnucobol-callfh-remove"
+   ],
+   "jdbc-stored-bytes-ja16sjis": [
+    "docs/ja/evidence/sql.md",
+    "jdbc-stored-bytes-ja16sjis"
+   ],
+   "ja16sjis-first-byte": [
+    "docs/ja/evidence/sql.md",
+    "ja16sjis-first-byte"
+   ],
+   "mf-pic-u": [
+    "docs/ja/evidence/micro-focus.md",
+    "mf-pic-u"
+   ],
+   "rm-run-rules": [
+    "docs/ja/evidence/README.md",
+    "rm-run-rules"
+   ],
+   "cics-and-dli-points-no-manual-settles": [
+    "docs/ja/evidence/cics-mq.md",
+    "cics-and-dli-points-no-manual-settles"
+   ]
+  },
+  "docs/graph-export.md": {
+   "graph-export-control-flow-and-data-flow-as-json-lines-format-13": [
+    "docs/ai/graph-export/README.md",
+    "graph-export-control-flow-and-data-flow-as-json-lines-format-13"
+   ],
+   "the-command": [
+    "docs/ai/graph-export/README.md",
+    "the-command"
+   ],
+   "layers": [
+    "docs/ai/graph-export/README.md",
+    "layers"
+   ],
+   "the-line-format": [
+    "docs/ai/graph-export/README.md",
+    "the-line-format"
+   ],
+   "ids": [
+    "docs/ai/graph-export/README.md",
+    "ids"
+   ],
+   "names-of-programs": [
+    "docs/ai/graph-export/README.md",
+    "names-of-programs"
+   ],
+   "positions": [
+    "docs/ai/graph-export/README.md",
+    "positions"
+   ],
+   "vertices": [
+    "docs/ai/graph-export/README.md",
+    "vertices"
+   ],
+   "characters-with-two-codes": [
+    "docs/ai/graph-export/README.md",
+    "characters-with-two-codes"
+   ],
+   "edges": [
+    "docs/ai/graph-export/README.md",
+    "edges"
+   ],
+   "control-flow": [
+    "docs/ai/graph-export/README.md",
+    "control-flow"
+   ],
+   "data-flow": [
+    "docs/ai/graph-export/README.md",
+    "data-flow"
+   ],
+   "between-programs": [
+    "docs/ai/graph-export/README.md",
+    "between-programs"
+   ],
+   "ibm-mq": [
+    "docs/ai/graph-export/README.md",
+    "ibm-mq"
+   ],
+   "unknown": [
+    "docs/ai/graph-export/README.md",
+    "unknown"
+   ],
+   "units-keys-and-the-manifest": [
+    "docs/ai/graph-export/units.md",
+    "units-keys-and-the-manifest"
+   ],
+   "unit-files": [
+    "docs/ai/graph-export/units.md",
+    "unit-files"
+   ],
+   "the-upper-layer": [
+    "docs/ai/graph-export/units.md",
+    "the-upper-layer"
+   ],
+   "control-level": [
+    "docs/ai/graph-export/units.md",
+    "control-level"
+   ],
+   "summary-level": [
+    "docs/ai/graph-export/units.md",
+    "summary-level"
+   ],
+   "drill-down-to-one-program": [
+    "docs/ai/graph-export/units.md",
+    "drill-down-to-one-program"
+   ],
+   "importing-into-arcadedb": [
+    "docs/ai/graph-export/arcadedb.md",
+    "importing-into-arcadedb"
+   ],
+   "for-the-indexing-tool-a-complete-example": [
+    "docs/ai/graph-export/arcadedb.md",
+    "for-the-indexing-tool-a-complete-example"
+   ],
+   "compression-and-speed": [
+    "docs/ai/graph-export/speed.md",
+    "compression-and-speed"
+   ],
+   "a-repository-of-1000-programs": [
+    "docs/ai/graph-export/speed.md",
+    "a-repository-of-1000-programs"
+   ],
+   "the-cobol-of-the-tests": [
+    "docs/ai/graph-export/speed.md",
+    "the-cobol-of-the-tests"
+   ],
+   "format-8-size-by-type-gzip-by-default-summary-level": [
+    "docs/ai/graph-export/speed.md",
+    "format-8-size-by-type-gzip-by-default-summary-level"
+   ],
+   "format-12-shared-sets-of-reaching-definitions": [
+    "docs/ai/graph-export/speed.md",
+    "format-12-shared-sets-of-reaching-definitions"
+   ],
+   "tests": [
+    "docs/ai/graph-export/speed.md",
+    "tests"
+   ],
+   "what-it-is-built-from": [
+    "docs/ai/graph-export/speed.md",
+    "what-it-is-built-from"
+   ]
+  },
+  "docs/zh/graph-export.md": {
+   "图导出控制流与数据流的-json-lines格式-13": [
+    "docs/zh/ai/graph-export/README.md",
+    "图导出控制流与数据流的-json-lines格式-13"
+   ],
+   "命令": [
+    "docs/zh/ai/graph-export/README.md",
+    "命令"
+   ],
+   "分层": [
+    "docs/zh/ai/graph-export/README.md",
+    "分层"
+   ],
+   "行格式": [
+    "docs/zh/ai/graph-export/README.md",
+    "行格式"
+   ],
+   "id": [
+    "docs/zh/ai/graph-export/README.md",
+    "id"
+   ],
+   "程序的名字": [
+    "docs/zh/ai/graph-export/README.md",
+    "程序的名字"
+   ],
+   "位置": [
+    "docs/zh/ai/graph-export/README.md",
+    "位置"
+   ],
+   "顶点": [
+    "docs/zh/ai/graph-export/README.md",
+    "顶点"
+   ],
+   "有两种码位的字符": [
+    "docs/zh/ai/graph-export/README.md",
+    "有两种码位的字符"
+   ],
+   "边": [
+    "docs/zh/ai/graph-export/README.md",
+    "边"
+   ],
+   "控制流": [
+    "docs/zh/ai/graph-export/README.md",
+    "控制流"
+   ],
+   "数据流": [
+    "docs/zh/ai/graph-export/README.md",
+    "数据流"
+   ],
+   "程序之间": [
+    "docs/zh/ai/graph-export/README.md",
+    "程序之间"
+   ],
+   "ibm-mq": [
+    "docs/zh/ai/graph-export/README.md",
+    "ibm-mq"
+   ],
+   "未知": [
+    "docs/zh/ai/graph-export/README.md",
+    "未知"
+   ],
+   "单元键与清单": [
+    "docs/zh/ai/graph-export/units.md",
+    "单元键与清单"
+   ],
+   "单元文件": [
+    "docs/zh/ai/graph-export/units.md",
+    "单元文件"
+   ],
+   "上层": [
+    "docs/zh/ai/graph-export/units.md",
+    "上层"
+   ],
+   "控制级别": [
+    "docs/zh/ai/graph-export/units.md",
+    "控制级别"
+   ],
+   "摘要级别": [
+    "docs/zh/ai/graph-export/units.md",
+    "摘要级别"
+   ],
+   "下钻到单个程序": [
+    "docs/zh/ai/graph-export/units.md",
+    "下钻到单个程序"
+   ],
+   "导入-arcadedb": [
+    "docs/zh/ai/graph-export/arcadedb.md",
+    "导入-arcadedb"
+   ],
+   "索引工具完整示例": [
+    "docs/zh/ai/graph-export/arcadedb.md",
+    "索引工具完整示例"
+   ],
+   "压缩与速度": [
+    "docs/zh/ai/graph-export/speed.md",
+    "压缩与速度"
+   ],
+   "1000-个程序的仓库": [
+    "docs/zh/ai/graph-export/speed.md",
+    "1000-个程序的仓库"
+   ],
+   "测试里的-cobol": [
+    "docs/zh/ai/graph-export/speed.md",
+    "测试里的-cobol"
+   ],
+   "格式-8按类型的体积默认-gzip摘要级别": [
+    "docs/zh/ai/graph-export/speed.md",
+    "格式-8按类型的体积默认-gzip摘要级别"
+   ],
+   "格式-12共享的到达定义集合": [
+    "docs/zh/ai/graph-export/speed.md",
+    "格式-12共享的到达定义集合"
+   ],
+   "测试": [
+    "docs/zh/ai/graph-export/speed.md",
+    "测试"
+   ],
+   "基于哪些现有分析": [
+    "docs/zh/ai/graph-export/speed.md",
+    "基于哪些现有分析"
+   ]
+  },
+  "docs/ja/graph-export.md": {
+   "グラフ出力制御フローとデータフローの-json-lines形式-13": [
+    "docs/ja/ai/graph-export/README.md",
+    "グラフ出力制御フローとデータフローの-json-lines形式-13"
+   ],
+   "コマンド": [
+    "docs/ja/ai/graph-export/README.md",
+    "コマンド"
+   ],
+   "層": [
+    "docs/ja/ai/graph-export/README.md",
+    "層"
+   ],
+   "行の形式": [
+    "docs/ja/ai/graph-export/README.md",
+    "行の形式"
+   ],
+   "id": [
+    "docs/ja/ai/graph-export/README.md",
+    "id"
+   ],
+   "プログラムの名前": [
+    "docs/ja/ai/graph-export/README.md",
+    "プログラムの名前"
+   ],
+   "位置": [
+    "docs/ja/ai/graph-export/README.md",
+    "位置"
+   ],
+   "頂点": [
+    "docs/ja/ai/graph-export/README.md",
+    "頂点"
+   ],
+   "二つのコードを持つ文字": [
+    "docs/ja/ai/graph-export/README.md",
+    "二つのコードを持つ文字"
+   ],
+   "辺": [
+    "docs/ja/ai/graph-export/README.md",
+    "辺"
+   ],
+   "制御フロー": [
+    "docs/ja/ai/graph-export/README.md",
+    "制御フロー"
+   ],
+   "データフロー": [
+    "docs/ja/ai/graph-export/README.md",
+    "データフロー"
+   ],
+   "プログラム間": [
+    "docs/ja/ai/graph-export/README.md",
+    "プログラム間"
+   ],
+   "ibm-mq": [
+    "docs/ja/ai/graph-export/README.md",
+    "ibm-mq"
+   ],
+   "不明": [
+    "docs/ja/ai/graph-export/README.md",
+    "不明"
+   ],
+   "単位キーマニフェスト": [
+    "docs/ja/ai/graph-export/units.md",
+    "単位キーマニフェスト"
+   ],
+   "単位ファイル": [
+    "docs/ja/ai/graph-export/units.md",
+    "単位ファイル"
+   ],
+   "上層": [
+    "docs/ja/ai/graph-export/units.md",
+    "上層"
+   ],
+   "制御レベル": [
+    "docs/ja/ai/graph-export/units.md",
+    "制御レベル"
+   ],
+   "要約レベル": [
+    "docs/ja/ai/graph-export/units.md",
+    "要約レベル"
+   ],
+   "1-本のプログラムへのドリルダウン": [
+    "docs/ja/ai/graph-export/units.md",
+    "1-本のプログラムへのドリルダウン"
+   ],
+   "arcadedb-への取り込み": [
+    "docs/ja/ai/graph-export/arcadedb.md",
+    "arcadedb-への取り込み"
+   ],
+   "索引ツール完全な例": [
+    "docs/ja/ai/graph-export/arcadedb.md",
+    "索引ツール完全な例"
+   ],
+   "圧縮と速度": [
+    "docs/ja/ai/graph-export/speed.md",
+    "圧縮と速度"
+   ],
+   "1000-本のプログラムのリポジトリ": [
+    "docs/ja/ai/graph-export/speed.md",
+    "1000-本のプログラムのリポジトリ"
+   ],
+   "テストにある-cobol": [
+    "docs/ja/ai/graph-export/speed.md",
+    "テストにある-cobol"
+   ],
+   "形式-8型ごとの大きさ既定の-gzip要約レベル": [
+    "docs/ja/ai/graph-export/speed.md",
+    "形式-8型ごとの大きさ既定の-gzip要約レベル"
+   ],
+   "形式-12到達定義の共有集合": [
+    "docs/ja/ai/graph-export/speed.md",
+    "形式-12到達定義の共有集合"
+   ],
+   "テスト": [
+    "docs/ja/ai/graph-export/speed.md",
+    "テスト"
+   ],
+   "既存の解析との関係": [
+    "docs/ja/ai/graph-export/speed.md",
+    "既存の解析との関係"
+   ]
+  },
+  "docs/zh/README.md": {
+   "cobaltite": [
+    "README.zh.md",
+    "cobaltite"
+   ],
+   "文档": [
+    "README.zh.md",
+    "文档"
+   ],
+   "功能": [
+    "README.zh.md",
+    "功能"
+   ],
+   "解析": [
+    "README.zh.md",
+    "解析"
+   ],
+   "分析": [
+    "README.zh.md",
+    "分析"
+   ],
+   "桌面应用程序": [
+    "README.zh.md",
+    "桌面应用程序"
+   ],
+   "在编辑器中": [
+    "README.zh.md",
+    "在编辑器中"
+   ],
+   "进行中": [
+    "README.zh.md",
+    "进行中"
+   ],
+   "与-java-版本的比较": [
+    "README.zh.md",
+    "与-java-版本的比较"
+   ],
+   "可以信赖什么": [
+    "README.zh.md",
+    "可以信赖什么"
+   ],
+   "方言": [
+    "README.zh.md",
+    "方言"
+   ],
+   "超出通用-cobol-的语法": [
+    "README.zh.md",
+    "超出通用-cobol-的语法"
+   ],
+   "sqlcics-和其他产品": [
+    "README.zh.md",
+    "sqlcics-和其他产品"
+   ],
+   "版本": [
+    "README.zh.md",
+    "版本"
+   ],
+   "命令行": [
+    "README.zh.md",
+    "命令行"
+   ],
+   "桌面应用程序-1": [
+    "README.zh.md",
+    "桌面应用程序-1"
+   ],
+   "语言服务器": [
+    "README.zh.md",
+    "语言服务器"
+   ],
+   "编译器规则": [
+    "README.zh.md",
+    "编译器规则"
+   ],
+   "文法": [
+    "README.zh.md",
+    "文法"
+   ],
+   "源代码编码": [
+    "README.zh.md",
+    "源代码编码"
+   ],
+   "架构": [
+    "README.zh.md",
+    "架构"
+   ],
+   "crate": [
+    "README.zh.md",
+    "crate"
+   ],
+   "测试": [
+    "README.zh.md",
+    "测试"
+   ],
+   "文档目录": [
+    "docs/zh/README.md",
+    "文档目录"
+   ],
+   "1-入门": [
+    "docs/zh/README.md",
+    "1-入门"
+   ],
+   "2-使用": [
+    "docs/zh/README.md",
+    "2-使用"
+   ],
+   "3-面向-ai-和索引器": [
+    "docs/zh/README.md",
+    "3-面向-ai-和索引器"
+   ],
+   "4-执行": [
+    "docs/zh/README.md",
+    "4-执行"
+   ],
+   "5-翻译与编译": [
+    "docs/zh/README.md",
+    "5-翻译与编译"
+   ],
+   "6-方言与兼容性": [
+    "docs/zh/README.md",
+    "6-方言与兼容性"
+   ],
+   "7-证据与进度": [
+    "docs/zh/README.md",
+    "7-证据与进度"
+   ],
+   "许可证": [
+    "README.zh.md",
+    "许可证"
+   ]
+  },
+  "docs/ja/README.md": {
+   "cobaltite": [
+    "README.ja.md",
+    "cobaltite"
+   ],
+   "文書": [
+    "README.ja.md",
+    "文書"
+   ],
+   "機能": [
+    "README.ja.md",
+    "機能"
+   ],
+   "構文解析": [
+    "README.ja.md",
+    "構文解析"
+   ],
+   "分析": [
+    "README.ja.md",
+    "分析"
+   ],
+   "デスクトップアプリケーション": [
+    "README.ja.md",
+    "デスクトップアプリケーション"
+   ],
+   "エディタで": [
+    "README.ja.md",
+    "エディタで"
+   ],
+   "開発中": [
+    "README.ja.md",
+    "開発中"
+   ],
+   "java-版との比較": [
+    "README.ja.md",
+    "java-版との比較"
+   ],
+   "信頼できる範囲": [
+    "README.ja.md",
+    "信頼できる範囲"
+   ],
+   "方言": [
+    "README.ja.md",
+    "方言"
+   ],
+   "共通の-cobol-を超える構文": [
+    "README.ja.md",
+    "共通の-cobol-を超える構文"
+   ],
+   "sqlcics-その他の製品": [
+    "README.ja.md",
+    "sqlcics-その他の製品"
+   ],
+   "バージョン": [
+    "README.ja.md",
+    "バージョン"
+   ],
+   "コマンドライン": [
+    "README.ja.md",
+    "コマンドライン"
+   ],
+   "デスクトップアプリケーション-1": [
+    "README.ja.md",
+    "デスクトップアプリケーション-1"
+   ],
+   "言語サーバー": [
+    "README.ja.md",
+    "言語サーバー"
+   ],
+   "コンパイラの規則": [
+    "README.ja.md",
+    "コンパイラの規則"
+   ],
+   "文法": [
+    "README.ja.md",
+    "文法"
+   ],
+   "ソースの文字コード": [
+    "README.ja.md",
+    "ソースの文字コード"
+   ],
+   "アーキテクチャ": [
+    "README.ja.md",
+    "アーキテクチャ"
+   ],
+   "クレート": [
+    "README.ja.md",
+    "クレート"
+   ],
+   "テスト": [
+    "README.ja.md",
+    "テスト"
+   ],
+   "文書の目次": [
+    "docs/ja/README.md",
+    "文書の目次"
+   ],
+   "1-はじめに": [
+    "docs/ja/README.md",
+    "1-はじめに"
+   ],
+   "2-使い方": [
+    "docs/ja/README.md",
+    "2-使い方"
+   ],
+   "3-ai-とインデクサーのために": [
+    "docs/ja/README.md",
+    "3-ai-とインデクサーのために"
+   ],
+   "4-実行": [
+    "docs/ja/README.md",
+    "4-実行"
+   ],
+   "5-変換とコンパイル": [
+    "docs/ja/README.md",
+    "5-変換とコンパイル"
+   ],
+   "6-方言と互換性": [
+    "docs/ja/README.md",
+    "6-方言と互換性"
+   ],
+   "7-根拠と進み具合": [
+    "docs/ja/README.md",
+    "7-根拠と進み具合"
+   ],
+   "ライセンス": [
+    "README.ja.md",
+    "ライセンス"
+   ]
+  }
+ },
+ "splitLang": {
+  "docs/compatibility.md": "en",
+  "docs/zh/compatibility.md": "zh",
+  "docs/ja/compatibility.md": "ja",
+  "docs/compatibility-notes.md": "en",
+  "docs/zh/compatibility-notes.md": "zh",
+  "docs/ja/compatibility-notes.md": "ja",
+  "docs/input.md": "en",
+  "docs/zh/input.md": "zh",
+  "docs/ja/input.md": "ja",
+  "docs/evidence.md": "en",
+  "docs/zh/evidence.md": "zh",
+  "docs/ja/evidence.md": "ja",
+  "docs/graph-export.md": "en",
+  "docs/zh/graph-export.md": "zh",
+  "docs/ja/graph-export.md": "ja",
+  "docs/zh/README.md": "zh",
+  "docs/ja/README.md": "ja"
+ }
+}

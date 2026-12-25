@@ -179,6 +179,8 @@ impl Lowerer<'_> {
     fn describe_file(&self, id: FileId, linage: Option<Linage>, instead: Option<Place>) -> Result<File> {
         let file = &self.program.files[id];
         let name = &file.name;
+        // Every file depends on these, which RM/COBOL leaves unknown (rules/RM-run.toml).
+        self.needs_all(&cobaltite_rules::FILE_RULES, &format!("the file {name}"), &file.name_node)?;
         let (Some(select), Some(description)) = (&file.select, &file.description) else {
             return error(&file.name_node, format!("{name} needs both a SELECT and an FD"));
         };
@@ -218,7 +220,7 @@ impl Lowerer<'_> {
                     Some("DYNAMIC") => access = Access::Dynamic,
                     _ => return unsupported(&c),
                 },
-                // No other program uses the files at the same time, see docs/compatibility.md.
+                // No other program uses the files at the same time, see docs/dialects/compatibility/README.md.
                 "lockModeClause" if self.rules.has_gnucobol_statuses && !upper(&c).ends_with("MASS-UPDATE") => {}
                 "sharingClause" if self.rules.has_gnucobol_statuses => {}
                 // MS: there is only one run unit, so the locks do nothing (HRLHLHDMSO01U913).
@@ -404,7 +406,10 @@ impl Lowerer<'_> {
         if organization == Organization::Lines && file.records.iter().any(|&r| self.has_national(r)) {
             return error(description, format!("the records of {name} have national characters, which are not for LINE SEQUENTIAL files"));
         }
-        let keyed = (is_indexed || is_relative).then_some(Keyed { access, keys, number });
+        // [MF] NOKEYCHECK counts for indexed files only (HRCDRHCDIR3Z).
+        let checks_keys = self.program.settings.checks_keys || !is_indexed;
+        let index_format = self.program.settings.index_format.filter(|_| is_indexed);
+        let keyed = (is_indexed || is_relative).then_some(Keyed { access, keys, number, checks_keys, index_format, is_opened: false });
         if keyed.is_some() && organization == Organization::Lines || file.is_sort_file && (keyed.is_some() || length.is_some()) {
             return unsupported(select);
         }
@@ -486,7 +491,7 @@ impl Lowerer<'_> {
         };
         let name = name.clone();
         let written = text_of(&file.name_node);
-        Ok(File { name, written, outer: None, external, is_optional, is_not_optional, assigned, organization, keyed, is_for_sort, record, shares_record, smallest, length, length_read: None, status, linage, has_reports, has_control_byte, rm_file_errors: self.program.settings.rm_file_errors, mapping, fits, declaratives })
+        Ok(File { name, written, outer: None, external, is_optional, is_not_optional, assigned, organization, keyed, is_for_sort, record, shares_record, smallest, length, length_read: None, status, linage, has_reports, has_control_byte, rm_file_errors: self.program.settings.rm_file_errors, windows: self.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows), mapping, fits, declaratives })
     }
 
     fn key_name(&self, clause: &Rc<Tree>) -> Result<Rc<Tree>> {
@@ -638,6 +643,31 @@ impl Lowerer<'_> {
         }
     }
 
+    /// [MF] IDXFORMAT (HRCDRHCDIR3N of Visual COBOL 2.3 Update 2): "索引ファイルを作成または開く際に使用する形式".
+    /// Indexed files are kept here in a format of their own, which stands for the default, "0", the format of the
+    /// operating system, and for "8", which the page makes the same ("8 と同等"); the other formats (C-ISAM,
+    /// Btrieve, Vision, a database, ...) are not written or read here, so that opening an indexed file in one of them,
+    /// by OPEN or by SORT or MERGE with USING or GIVING, is refused at that statement. A program which does not open
+    /// an indexed file is not. It marks the file as opened (`Keyed::is_opened`).
+    pub(crate) fn check_index_format(&mut self, file: FileId, at: &Rc<Tree>) -> Result<()> {
+        if let Some(k) = self.files[file].as_mut().and_then(|f| f.keyed.as_mut()) {
+            k.is_opened = true;
+        }
+        let Some(f) = self.files[file].as_ref() else { return Ok(()) };
+        match f.keyed.as_ref().and_then(|k| k.index_format) {
+            Some(format) if format != 0 && format != 8 => error(
+                at,
+                format!(
+                    "not supported: opening {}, an indexed file, with IDXFORMAT\"{format}\", as indexed files are kept here in \
+                     a format of their own, which stands only for the default, IDXFORMAT\"0\", and for IDXFORMAT\"8\", which \
+                     is the same (HRCDRHCDIR3N)",
+                    f.name
+                ),
+            ),
+            _ => Ok(()),
+        }
+    }
+
     pub fn open(&mut self, s: &Rc<Tree>) -> Result<()> {
         let mut mode = None;
         let mut locking = None;
@@ -669,6 +699,7 @@ impl Lowerer<'_> {
         }
         for (mode, name, words) in files {
             let file = self.file(&name)?;
+            self.check_index_format(file, s)?;
             let is_sequential = self.files[file].as_ref().is_some_and(|f| f.keyed.is_none());
             if let Some(n) = locking.as_ref().filter(|n| is_sequential && ["MANUAL", "AUTOMATIC"].iter().any(|w| upper(n).ends_with(w))) {
                 return error(n, format!("{} is sequential, so it can only have LOCKING IS EXCLUSIVE", upper(&name)));
@@ -1053,7 +1084,7 @@ impl Lowerer<'_> {
                                 after_one = true;
                                 Advance::Lines(Expression::Number(Decimal::new(1, 0)))
                             }
-                            None => Advance::Lines(self.number_of(self.value(&n)?, &n)?),
+                            None => Advance::Lines(self.integer_of(self.value(&n)?, &n)?),
                         });
                     }
                     _ => return unsupported(s),

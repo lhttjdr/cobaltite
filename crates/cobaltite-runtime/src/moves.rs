@@ -7,7 +7,7 @@ use num_traits::{Signed, ToPrimitive};
 
 use crate::charset;
 use crate::national::{narrow, national, national_figurative, widen};
-use crate::{Collation, DbcsForm, Decimal, Exact, Fault, Kind, Number, Signs, Repr, SignPlace};
+use crate::{Arithmetic, Collation, DbcsForm, Decimal, Exact, Fault, Kind, NcharCode, Number, Signs, Repr, SignPlace};
 
 /// As many of them as are needed.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -66,10 +66,11 @@ impl<'a> Source<'a> {
                 _ => Err(Fault::NotNumeric),
             },
             // As an unsigned integer. There cannot be more digits.
+            // [MF] Not a numeric item of USAGE DISPLAY, so its spaces are no zeros with SPZERO (HRCDRHCDIR64).
             Source::Item(_, text) | Source::Text(text) => {
                 let digits = &text[text.len().saturating_sub(31)..];
                 let repr = Repr::Zoned(SignPlace::Last);
-                Number { repr, digits: digits.len() as u32, scale: 0, signed: false, signs: Signs::Ascii }.get(digits)
+                crate::number::without_spaces_zero(|| Number { repr, digits: digits.len() as u32, scale: 0, signed: false, signs: Signs::Ascii }.get(digits))
             }
             Source::Figurative(_) => Err(Fault::NotNumeric),
         }
@@ -112,6 +113,38 @@ impl<'a> Source<'a> {
     }
 }
 
+/// [MF] Whether a number does not fit a binary item of USAGE COMP (big-endian: COMP, COMP-4, BINARY), which the
+/// COMP directive without a value leaves undefined (HRCDRHCDIR1Z). `false` for other items.
+pub fn comp_overflows(kind: &Kind, target: &[u8], number: impl Arithmetic, rounded: bool) -> bool {
+    match kind {
+        Kind::Number(n) if matches!(n.repr, Repr::Binary | Repr::WholeBinary) => !n.put(&mut target.to_vec(), number, rounded, true),
+        _ => false,
+    }
+}
+
+/// The same for a MOVE of `source`: digits after the point which the item does not have are cut, as MOVE does.
+pub fn comp_overflows_by_move(kind: &Kind, target: &[u8], source: Source) -> Result<bool, Fault> {
+    let Kind::Number(n) = kind else { return Ok(false) };
+    if !matches!(n.repr, Repr::Binary | Repr::WholeBinary) {
+        return Ok(false);
+    }
+    Ok(match source {
+        Source::Item(Kind::Floating(f), bytes) => {
+            let (value, rounded) = f.fixed(bytes)?;
+            comp_overflows(kind, target, value, rounded)
+        }
+        _ => comp_overflows(kind, target, source.number()?, false),
+    })
+}
+
+/// [MF] Why a store to a binary item is refused with the COMP directive without a value (HRCDRHCDIR1Z).
+pub fn comp_overflow_text(name: &str) -> String {
+    format!(
+        "not supported: a number which does not fit {name}, a binary item, with the directive COMP without a value of Micro Focus: \
+         its code for COMP items is then not that of ANSI in the case of numeric overflow, and its page does not tell what it is (HRCDRHCDIR1Z)"
+    )
+}
+
 /// `MOVE source TO target`
 pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fault> {
     if let Source::Item(Kind::Floating(f), bytes) = source {
@@ -124,6 +157,35 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
             _ => unreachable!("is only moved to numbers"),
         }
         return Ok(());
+    }
+    // [GC] run.zoned-moves = "by-characters": from a zoned number to another the characters, as cobc 3.2 moves them.
+    if let Source::Item(Kind::Number(from), bytes) = source {
+        if crate::number::moves_by_characters() && matches!(from.repr, Repr::Zoned(_)) {
+            if let Kind::Number(to) = kind {
+                if from.moves_characters() && to.moves_characters() {
+                    from.moved_by_characters(bytes, to, target);
+                    return Ok(());
+                }
+            }
+            // To alphanumeric and alphanumeric edited items the digits as `digits_by_characters` reads them (measured
+            // 2026-12-23: '12:' in S999 gives 120 to PIC X(5) and 1 20 to PIC XBXXX, and a space where the sign is stays).
+            if from.moves_characters() && takes_characters(kind) {
+                let digits = from.digits_by_characters(bytes).0;
+                return move_to(kind, target, Source::Text(&digits));
+            }
+            if let Some(what) = zoned_move_refused(kind).filter(|_| !from.is_valid(bytes)) {
+                return Err(Fault::ZonedMove(what));
+            }
+        }
+    }
+    // [MF] SPZERO: a MOVE to a numeric item takes spaces as zeros (old KB 3871), one to any other no page tells.
+    let is_numeric = match kind {
+        Kind::Number(_) | Kind::Floating(_) => true,
+        Kind::Edited(e) | Kind::NationalEdited(e) => e.is_numeric,
+        _ => false,
+    };
+    if let (false, Source::Item(Kind::Number(n), bytes)) = (is_numeric, source) {
+        n.refuses_spaces(bytes, "moved to an item which is not numeric")?;
     }
     match kind {
         Kind::Text => {
@@ -167,11 +229,12 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
             target.copy_from_slice(&text);
         }
         // The bytes are moved as they are, and padded with DBCS spaces (HRLHLHDBCS16). SPACE is the
-        // only figurative constant which is a DBCS literal (HRLHLHDBCS01U777).
-        Kind::Dbcs(space, form) => {
+        // only figurative constant which is a DBCS literal (HRLHLHDBCS01U777). To an item of class NCHAR
+        // an alphanumeric or alphabetic item has its characters of one byte converted (HRLHLHEDBC0Y G1, G4).
+        Kind::Dbcs(space, form, code) => {
             // The positions of characters: all of them, or the G and N of an edited item.
             let length = match form {
-                DbcsForm::Edited(b) => 2 * b.iter().filter(|&&b| !b).count(),
+                DbcsForm::Edited(b) => 2 * b.iter().filter(|b| b.is_none()).count(),
                 _ => target.len(),
             };
             let mut data = vec![0; length];
@@ -186,7 +249,10 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
                 }
                 (Source::Figurative(_), _) => return Err(Fault::DbcsSpace),
                 _ => {
-                    let text = source.characters(length)?;
+                    let text = match (source, code, space) {
+                        (Source::Item(Kind::Text | Kind::RightText, bytes), Some(code), Some(space)) => Cow::Owned(nchar_converted(bytes, *space, *code, length)?),
+                        _ => source.characters(length)?,
+                    };
                     let n = text.len().min(length);
                     let spaces = length - n;
                     // JUSTIFIED: on the right, cut on the left (HRLHLHDBCS0S).
@@ -200,11 +266,14 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
                 }
             }
             match (form, space) {
-                // A B is a DBCS space (HRLHLHDBCS0T).
-                (DbcsForm::Edited(b), Some(space)) => {
+                // A B is a DBCS space (HRLHLHDBCS0T); B, / and 0 of NCHAR-EDITED are their characters (HRLHLHEDBC0N).
+                (DbcsForm::Edited(b), Some(_)) => {
                     let mut characters = data.chunks_exact(2);
-                    for (c, &is_b) in target.chunks_exact_mut(2).zip(b) {
-                        c.copy_from_slice(if is_b { space } else { characters.next().expect("a character for each G") });
+                    for (c, put) in target.chunks_exact_mut(2).zip(b) {
+                        c.copy_from_slice(match put {
+                            Some(put) => put,
+                            None => characters.next().expect("a character for each G"),
+                        });
                     }
                 }
                 (DbcsForm::Edited(_), None) => return Err(Fault::DbcsSpace),
@@ -223,6 +292,69 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
     Ok(())
 }
 
+/// [GC] Alphanumeric and alphanumeric edited items, not groups, to which `run.zoned-moves = "by-characters"` moves the
+/// digits of a zoned number as `Number::digits_by_characters` reads them. To a group cobc 3.2 moves the bytes as they are
+/// (`move_to` of cobaltite-ir makes the source characters then).
+fn takes_characters(kind: &Kind) -> bool {
+    matches!(kind, Kind::Text | Kind::RightText) || matches!(kind, Kind::Edited(e) if !e.is_numeric)
+}
+
+/// [GC] Whether a MOVE from `from` to `to` goes by the characters with `run.zoned-moves = "by-characters"`: from a zoned
+/// number to another one, or to an alphanumeric or alphanumeric edited item.
+pub fn zoned_moves_by_characters(from: &Kind, to: &Kind) -> bool {
+    let Kind::Number(from) = from else { return false };
+    crate::number::moves_by_characters()
+        && from.moves_characters()
+        && match to {
+            Kind::Number(to) => to.moves_characters(),
+            other => takes_characters(other),
+        }
+}
+
+/// [GC] Whether a MOVE from `from` to `to` which share bytes is refused with `run.zoned-moves = "by-characters"`
+/// (`crate::ZONED_OVERLAP`): cobc 3.2 gives zeros or bytes of the source then, also with digits (measured 2026-12-23:
+/// -123 in S999 to a PIC 999 over it gives 00p, 123 to PIC 9999 0000, to PIC XBXX "1   "). Of the same description the
+/// bytes are copied as they are.
+pub fn zoned_overlap_refused(from: &Kind, to: &Kind) -> bool {
+    from != to && zoned_moves_by_characters(from, to)
+}
+
+/// [GC] With `run.zoned-moves = "by-characters"`, the bytes of the source after a MOVE of them to `to`, where they
+/// change: cobc 3.2 makes a sign which is not valid valid in the source of a MOVE to another zoned number, not to one
+/// of the same description, and to an alphanumeric or alphanumeric edited item, not to a group (`Number::rewritten_sign`;
+/// measured 2026-12-23). The run puts them back, where the source was when the MOVE started, before the next target.
+pub fn zoned_source_after_move(from: &Kind, bytes: &[u8], to: &Kind) -> Option<Vec<u8>> {
+    if !zoned_moves_by_characters(from, to) || from == to {
+        return None;
+    }
+    let Kind::Number(from) = from else { return None };
+    let (at, new) = from.rewritten_sign(bytes)?;
+    let mut changed = bytes.to_vec();
+    changed[at] = new;
+    Some(changed)
+}
+
+/// [GC] With `run.zoned-moves = "by-characters"`, the kind of a target to which a zoned number whose characters are not
+/// all digits is not moved: cobc 3.2 moves the characters to these as well, but by rules which were not found out (to
+/// numeric edited items spaces stay and floating insertion goes after them, to packed ones the last digit depends on
+/// -std, and USAGE NATIONAL is unfinished in cobc 3.2). Binary and floating-point items get the number which
+/// run.invalid-zoned reads, as with cobc.
+pub fn zoned_move_refused(kind: &Kind) -> Option<&'static str> {
+    match kind {
+        Kind::Number(n) => match n.repr {
+            Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. } => None,
+            Repr::Packed | Repr::UnsignedPacked => Some("a packed item"),
+            Repr::Decimal => Some("an item of COMP-2 with COMP2\"DECIMAL\""),
+            Repr::National(_) => Some("a numeric item of USAGE NATIONAL"),
+            Repr::Zoned(_) => Some("a numeric item of USAGE DISPLAY, where one of the two has P in its PICTURE or other signs"),
+        },
+        Kind::Edited(e) | Kind::NationalEdited(e) if e.is_numeric => Some("a numeric edited item"),
+        // cobc 3.2 says that its USAGE NATIONAL is unfinished, and moves the characters of one byte there.
+        Kind::National | Kind::RightNational | Kind::NationalEdited(_) | Kind::Dbcs(..) => Some("a national or DBCS item"),
+        _ => None,
+    }
+}
+
 /// DBCS spaces in all of it.
 fn fill_dbcs(target: &mut [u8], space: [u8; 2]) -> Result<(), Fault> {
     if target.len() % 2 != 0 {
@@ -230,6 +362,47 @@ fn fill_dbcs(target: &mut [u8], space: [u8; 2]) -> Result<(), Fault> {
     }
     target.chunks_exact_mut(2).for_each(|c| c.copy_from_slice(&space));
     Ok(())
+}
+
+/// [MF] The characters of an alphanumeric or alphabetic item, or literal, as an item of class NCHAR gets
+/// them, as far as the first `length` bytes: "DBCS characters in the source are moved unchanged", and "the
+/// single-byte characters in the source are converted into the equivalent double-byte characters"
+/// (HRLHLHEDBC0Y G1, G4). The only such character with a rule is the space, x"20", which becomes one DBCS
+/// space with NCHAR"2" (HRCDRHCDIR4J), the space of the item (HRCDRHCDIR2J). Any other is a fault, as no
+/// manual of any edition has the table (docs/evidence/README.md), and so is the first byte of a DBCS character
+/// without a byte which ends it. What is cut off is not converted.
+pub fn nchar_converted(bytes: &[u8], space: [u8; 2], code: NcharCode, length: usize) -> Result<Vec<u8>, Fault> {
+    let mut out = Vec::with_capacity(length);
+    let mut i = 0;
+    while i < bytes.len() && out.len() < length {
+        let b = bytes[i];
+        if b == b' ' {
+            out.extend_from_slice(&space);
+            i += 1;
+        } else if code.is_lead(b) {
+            match bytes.get(i + 1) {
+                Some(&t) if code.is_trail(t) => out.extend_from_slice(&[b, t]),
+                _ => return Err(Fault::NcharHalfCharacter),
+            }
+            i += 2;
+        } else if code == NcharCode::Euc && b == 0x8E {
+            // A katakana of half width, two bytes in EUC.
+            return Err(match bytes.get(i + 1) {
+                Some(&t @ 0xA1..=0xDF) => Fault::NcharEucKatakana(t),
+                _ => Fault::NcharHalfCharacter,
+            });
+        } else if code == NcharCode::Euc && b == 0x8F {
+            // A character of three bytes in EUC (JIS X 0212).
+            return Err(match (bytes.get(i + 1), bytes.get(i + 2)) {
+                (Some(&s), Some(&t)) if code.is_trail(s) && code.is_trail(t) => Fault::NcharEucThreeBytes([s, t]),
+                _ => Fault::NcharHalfCharacter,
+            });
+        } else {
+            return Err(Fault::NcharSingleByte(b));
+        }
+    }
+    out.truncate(length);
+    Ok(out)
 }
 
 /// Compares with an item of DBCS characters whose space is known, by the bytes, the shorter
@@ -292,13 +465,20 @@ fn compare_national(a: Source, b: Source) -> Result<Ordering, Fault> {
 /// Compares characters, by the order of their bytes or another one. The shorter
 /// text is taken to have spaces after it.
 pub fn compare(a: Source, b: Source, collation: Option<&Collation>) -> Result<Ordering, Fault> {
+    // [MF] SPZERO: a numeric comparison takes spaces as zeros (DG/UX changes.html, old KB 3871), one with characters
+    // or a figurative constant other than ZERO no page tells.
+    for s in [a, b] {
+        if let Source::Item(Kind::Number(n), bytes) = s {
+            n.refuses_spaces(bytes, "compared with characters or a figurative constant")?;
+        }
+    }
     if a.is_national() || b.is_national() {
         return compare_national(a, b);
     }
-    if let Some(space) = [a, b].iter().find_map(|s| if let Source::Item(Kind::Dbcs(Some(space), _), _) = s { Some(*space) } else { None }) {
+    if let Some(space) = [a, b].iter().find_map(|s| if let Source::Item(Kind::Dbcs(Some(space), ..), _) = s { Some(*space) } else { None }) {
         return compare_dbcs(a, b, space);
     }
-    if let (Source::Item(Kind::Dbcs(None, _), a), Source::Item(Kind::Dbcs(None, _), b)) = (a, b) {
+    if let (Source::Item(Kind::Dbcs(None, ..), a), Source::Item(Kind::Dbcs(None, ..), b)) = (a, b) {
         return if a.len() == b.len() { Ok(a.cmp(b)) } else { Err(Fault::DbcsSpace) };
     }
     let (a, b) = match (a, b) {
@@ -319,6 +499,110 @@ pub fn compare(a: Source, b: Source, collation: Option<&Collation>) -> Result<Or
         collation.map_or(c, |order| order.position(c))
     };
     Ok((0..n).map(|i| padded(&a, i).cmp(&padded(&b, i))).find(|o| o.is_ne()).unwrap_or(Ordering::Equal))
+}
+
+/// [MF] A comparison of characters with DBSPACE"MIXED" (HRCDRHCDIR2J): `space` is the DBCS space of the
+/// system, that of the code page. `defined`: the comparison is one which the page is about, equal or not
+/// equal, in IF, EVALUATE or PERFORM UNTIL, of a data item with SPACE or of two data items, each alphanumeric
+/// or PIC G or N of USAGE DISPLAY (see `Lowerer::texts` in cobaltite-ir).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Mixed {
+    pub space: [u8; 2],
+    pub defined: bool,
+}
+
+/// [MF] [`compare`] with DBSPACE"MIXED" (HRCDRHCDIR2J), for a relation which `holds` of an order. Where
+/// [`mixed_equal`] finds them equal and [`compare`] does not, they are equal if the comparison is `defined`.
+/// Otherwise no page tells: the order of [`compare`] counts where the relation holds of it as it would of
+/// equal ones (`X >= SPACE`), and else it is [`Fault::MixedSpaces`].
+pub fn compare_mixed(a: Source, b: Source, collation: Option<&Collation>, mixed: Mixed, holds: impl Fn(Ordering) -> bool) -> Result<Ordering, Fault> {
+    let order = compare(a, b, collation)?;
+    if order.is_eq() || !mixed_equal(a, b, collation, mixed.space)? {
+        return Ok(order);
+    }
+    match () {
+        _ if mixed.defined => Ok(Ordering::Equal),
+        _ if holds(order) == holds(Ordering::Equal) => Ok(order),
+        _ => Err(Fault::MixedSpaces),
+    }
+}
+
+/// [MF] Whether a relation holds of an order, by its code in compiled programs and in Java: 0 less, 1 less or
+/// equal, 2 equal, 3 not equal, 4 greater or equal, 5 greater (for [`compare_mixed`]).
+pub fn relation_holds(code: u32, order: Ordering) -> bool {
+    match code {
+        0 => order.is_lt(),
+        1 => order.is_le(),
+        2 => order.is_eq(),
+        3 => order.is_ne(),
+        4 => order.is_ge(),
+        _ => order.is_gt(),
+    }
+}
+
+/// [MF] Whether two operands are equal by the rules of DBSPACE"MIXED" (HRCDRHCDIR2J):
+/// - an item of PIC G or N (class DBCS) is equal to SPACE if each pair of bytes is a DBCS space or two
+///   spaces of one byte;
+/// - another item is equal to SPACE if it has only spaces of one byte and DBCS spaces, the DBCS spaces not
+///   only at even places but all within the item;
+/// - of two of different lengths without a difference within the shorter, the rest of the longer is
+///   compared with SPACE by these rules.
+///
+/// Other figurative constants, numbers and national characters are not of the page: false, so that
+/// [`compare`] counts.
+pub fn mixed_equal(a: Source, b: Source, collation: Option<&Collation>, space: [u8; 2]) -> Result<bool, Fault> {
+    let bytes = |s: &Source<'_>| -> Option<(Vec<u8>, bool)> {
+        match *s {
+            Source::Item(Kind::Dbcs(..), t) => Some((t.to_vec(), true)),
+            Source::Item(k, t) if !k.is_national() && !matches!(k, Kind::Number(_) | Kind::Floating(_) | Kind::Pointer(_) | Kind::Object) => {
+                Some((t.to_vec(), false))
+            }
+            Source::Text(t) => Some((t.to_vec(), false)),
+            _ => None,
+        }
+    };
+    let is_space = |s: &Source<'_>| matches!(s, Source::Figurative(Figurative::Space));
+    match (is_space(&a), is_space(&b)) {
+        (true, true) => return Ok(true),
+        (true, false) | (false, true) => {
+            let other = if is_space(&a) { b } else { a };
+            return match bytes(&other) {
+                Some((t, pairs)) => mixed_spaces(&t, pairs, space),
+                None => Ok(false),
+            };
+        }
+        _ => {}
+    }
+    let (Some((x, x_pairs)), Some((y, y_pairs))) = (bytes(&a), bytes(&b)) else { return Ok(false) };
+    let n = x.len().min(y.len());
+    // With an item of class DBCS the bytes are compared, whatever the collating sequence (HRLHLHDBCS0ZU902), as in `compare_dbcs`.
+    let collation = if x_pairs || y_pairs { None } else { collation };
+    let position = |c: u8| collation.map_or(c, |order| order.position(c));
+    if x[..n].iter().zip(&y[..n]).any(|(p, q)| position(*p) != position(*q)) {
+        return Ok(false);
+    }
+    let (rest, pairs) = if x.len() > n { (&x[n..], x_pairs) } else { (&y[n..], y_pairs) };
+    mixed_spaces(rest, pairs, space)
+}
+
+/// [MF] Whether bytes are only spaces by DBSPACE"MIXED" (HRCDRHCDIR2J); `pairs` for PIC G and N, whose bytes
+/// are taken two at a time.
+fn mixed_spaces(bytes: &[u8], pairs: bool, space: [u8; 2]) -> Result<bool, Fault> {
+    if pairs {
+        // Half a pair is no DBCS space nor two spaces: not equal by these rules, so that `compare` counts.
+        return Ok(bytes.len() % 2 == 0 && bytes.chunks_exact(2).all(|c| c == space || c == b"  "));
+    }
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b' ' {
+            i += 1;
+        } else if bytes[i..].starts_with(&space) {
+            i += 2;
+        } else {
+            return Ok(false);
+        }
+    }
+    Ok(true)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -555,6 +839,42 @@ mod tests {
         assert_eq!(moved(&Kind::Text, 5, Source::Figurative(&Figurative::All(b"AB".to_vec()))), b"ABABA");
     }
 
+    /// [MF] HRLHLHEDBC0Y G1, G4: to an item of class NCHAR an alphanumeric item has its DBCS characters moved
+    /// unchanged and its spaces made DBCS spaces (HRCDRHCDIR4J, NCHAR"2"); padded with DBCS spaces, cut on the
+    /// right. Any other character of one byte, whose "equivalent double-byte character" no manual gives, and the
+    /// first byte of a DBCS character alone are faults. NCHAR-EDITED puts in its B, / and 0 (HRLHLHEDBC0N).
+    #[test]
+    fn nchar_converting_move_hrlhlhedbc0y() {
+        let (sjis, euc) = ([0x81, 0x40], [0xA1, 0xA1]);
+        let nchar = |space, form, code| Kind::Dbcs(Some(space), form, Some(code));
+        let to = nchar(sjis, DbcsForm::Left, NcharCode::ShiftJis);
+        let x = Kind::Text;
+        assert_eq!(moved(&to, 8, Source::Item(&x, b"\x93\xFA \x96\x7B")), b"\x93\xFA\x81\x40\x96\x7B\x81\x40");
+        assert_eq!(moved(&to, 4, Source::Item(&x, b"\x93\xFA\x96\x7B\x82\xA0")), b"\x93\xFA\x96\x7B");
+        // What is cut off is not converted.
+        assert_eq!(moved(&to, 2, Source::Item(&x, b"  ab")), b"\x81\x40");
+        let euc_to = nchar(euc, DbcsForm::Left, NcharCode::Euc);
+        assert_eq!(moved(&euc_to, 6, Source::Item(&x, b"\xC6\xFC ")), b"\xC6\xFC\xA1\xA1\xA1\xA1");
+        // NODBSPACE: the DBCS space is x"2020" (HRCDRHCDIR2J).
+        assert_eq!(moved(&nchar(*b"  ", DbcsForm::Left, NcharCode::ShiftJis), 4, Source::Item(&x, b" ")), b"    ");
+        let fault = |kind: &Kind, size: usize, bytes: &[u8]| move_to(kind, &mut vec![0; size], Source::Item(&Kind::Text, bytes)).unwrap_err();
+        assert_eq!(fault(&to, 4, b"a"), Fault::NcharSingleByte(b'a'));
+        // Half-width katakana of Shift JIS (one byte) and of EUC (x"8E" and a byte), and a character of three
+        // bytes of EUC (x"8F"): none is a DBCS character, and each is told with its size.
+        assert_eq!(fault(&to, 4, b"\xB1"), Fault::NcharSingleByte(0xB1));
+        assert_eq!(fault(&euc_to, 4, b"\x8E\xB1"), Fault::NcharEucKatakana(0xB1));
+        assert_eq!(fault(&euc_to, 4, b"\x8F\xB0\xA1"), Fault::NcharEucThreeBytes([0xB0, 0xA1]));
+        assert_eq!(fault(&euc_to, 4, b"\x8E"), Fault::NcharHalfCharacter);
+        assert_eq!(fault(&to, 4, b"\x93"), Fault::NcharHalfCharacter);
+        assert_eq!(fault(&to, 4, b"\x93\x20"), Fault::NcharHalfCharacter);
+        // The bytes of an NCHAR item and of a literal are moved unchanged.
+        assert_eq!(moved(&to, 4, Source::Item(&to, b"\x93\xFA")), b"\x93\xFA\x81\x40");
+        assert_eq!(moved(&to, 4, Source::Text(b"\x93\xFA")), b"\x93\xFA\x81\x40");
+        // NCHAR-EDITED: N/N0 in Shift JIS has no "/" (its x"851E" is no DBCS character), so here NBN0.
+        let edited = nchar(sjis, DbcsForm::Edited(vec![None, Some(sjis), None, Some([0x82, 0x4F])]), NcharCode::ShiftJis);
+        assert_eq!(moved(&edited, 8, Source::Item(&x, b"\x93\xFA")), b"\x93\xFA\x81\x40\x81\x40\x82\x4F");
+    }
+
     #[test]
     fn comparison() {
         let c = |a, b| compare(a, b, None).unwrap();
@@ -591,6 +911,63 @@ mod tests {
         assert_eq!([sep(Packed, true, &[0x22, 0x2C]), sep(Packed, true, &[0x22, 0x2D])], ["+222", "-222"]);
         assert_eq!([sep(Zoned(Last), false, b"333"), sep(Zoned(Last), true, b"333"), sep(Zoned(Last), true, b"33s")], ["333", "+333", "-333"]);
         assert_eq!([sep(Zoned(First), true, b"333"), sep(Zoned(First), true, b"s33"), sep(Zoned(Trailing), true, b"123-")], ["+333", "-333", "123-"]);
+    }
+
+    /// DBSPACE"MIXED" (HRCDRHCDIR2J): PIC G or N is equal to SPACE if each pair of bytes is a DBCS space or two spaces
+    /// of one byte; an alphanumeric item if it has both kinds of space, the DBCS ones anywhere but within it; of two
+    /// of different lengths the rest of the longer is compared with SPACE so. Where these rules make them equal and
+    /// the general rule does not, a comparison which the page does not define is a fault.
+    #[test]
+    fn mixed_spaces_hrcdrhcdir2j() {
+        const SJIS: [u8; 2] = [0x81, 0x40];
+        let defined = Mixed { space: SJIS, defined: true };
+        let undefined = Mixed { space: SJIS, defined: false };
+        let space = Figurative::Space;
+        let dbcs = Kind::Dbcs(Some(SJIS), DbcsForm::Left, None);
+        let text = |t: &'static [u8]| Source::Item(&Kind::Text, t);
+        let equal = |a: Source, b: Source| compare_mixed(a, b, None, defined, Ordering::is_eq).map(|o| o.is_eq());
+        // PIC G and N: by pairs of bytes.
+        assert_eq!(equal(Source::Item(&dbcs, b"\x81\x40  \x81\x40"), Source::Figurative(&space)), Ok(true));
+        assert_eq!(equal(Source::Figurative(&space), Source::Item(&dbcs, b"  \x81\x40")), Ok(true));
+        assert_eq!(equal(Source::Item(&dbcs, b" \x81\x40 "), Source::Figurative(&space)), Ok(false));
+        assert_eq!(equal(Source::Item(&dbcs, b"\x93\xFA\x81\x40"), Source::Figurative(&space)), Ok(false));
+        // Alphanumeric: the DBCS spaces anywhere, but within the item.
+        assert_eq!(equal(text(b" \x81\x40  \x81\x40"), Source::Figurative(&space)), Ok(true));
+        assert_eq!(equal(text(b"   \x81"), Source::Figurative(&space)), Ok(false));
+        assert_eq!(equal(text(b"\x40\x81  "), Source::Figurative(&space)), Ok(false));
+        assert_eq!(equal(text(b" a "), Source::Figurative(&space)), Ok(false));
+        // Different lengths: no difference within the shorter, and the rest of the longer is SPACE by the rules.
+        assert_eq!(equal(text(b"ab"), text(b"ab \x81\x40")), Ok(true));
+        assert_eq!(equal(text(b"ab\x81\x40 "), text(b"ab")), Ok(true));
+        assert_eq!(equal(text(b"ab"), text(b"ac \x81\x40")), Ok(false));
+        assert_eq!(equal(Source::Item(&dbcs, b"\x93\xFA"), Source::Item(&dbcs, b"\x93\xFA  \x81\x40")), Ok(true));
+        // Where the general rule makes them equal, so do these.
+        assert_eq!(equal(text(b"ab  "), text(b"ab")), Ok(true));
+        assert_eq!(compare_mixed(text(b"ab"), text(b"ab  "), None, undefined, Ordering::is_eq), Ok(Ordering::Equal));
+        // Not equal by both: the general order.
+        assert_eq!(compare_mixed(text(b"ab"), text(b"ac"), None, defined, Ordering::is_lt), Ok(Ordering::Less));
+        // Of a comparison which the page does not define, a different result is refused, the same is not.
+        assert_eq!(compare_mixed(text(b"\x81\x40"), Source::Figurative(&space), None, undefined, Ordering::is_gt), Err(Fault::MixedSpaces));
+        assert_eq!(compare_mixed(text(b"a"), Source::Figurative(&space), None, undefined, Ordering::is_gt), Ok(Ordering::Greater));
+        assert_eq!(compare_mixed(Source::Text(b"ab"), text(b"ab\x81\x40"), None, undefined, Ordering::is_eq), Err(Fault::MixedSpaces));
+        // Where the relation holds of the order as of equal ones, it is not refused: X >= SPACE, X <= SPACE.
+        let mixed_x: &[u8] = b" \x81\x40 \x81\x40";
+        assert_eq!(compare_mixed(text(b" \x81\x40 \x81\x40"), Source::Figurative(&space), None, undefined, Ordering::is_ge), Ok(Ordering::Greater));
+        assert_eq!(compare_mixed(Source::Figurative(&space), Source::Item(&Kind::Text, mixed_x), None, undefined, Ordering::is_le), Ok(Ordering::Less));
+        assert_eq!(compare_mixed(Source::Figurative(&space), Source::Item(&Kind::Text, mixed_x), None, undefined, Ordering::is_ge), Err(Fault::MixedSpaces));
+        for (code, holds) in [(0, false), (1, false), (2, false), (3, true), (4, true), (5, true)] {
+            assert_eq!(relation_holds(code, Ordering::Greater), holds, "{code}");
+        }
+        // An odd group against PIC G or N: the general rule pads the group with half a DBCS space, which it refuses,
+        // with or without MIXED; the rules of MIXED add nothing to that.
+        let group = text(b"\x93\xFA ");
+        assert_eq!(compare(Source::Item(&dbcs, b"\x93\xFA  "), group, None), Err(Fault::DbcsHalfSpace));
+        assert_eq!(compare_mixed(Source::Item(&dbcs, b"\x93\xFA  "), group, None, defined, Ordering::is_eq), Err(Fault::DbcsHalfSpace));
+        assert_eq!(mixed_equal(Source::Item(&dbcs, b"\x93\xFA  "), group, None, SJIS), Ok(false));
+        // Other figurative constants and numbers are not of the page.
+        assert_eq!(mixed_equal(text(b"\x81\x40"), Source::Figurative(&Figurative::Zero), None, SJIS), Ok(false));
+        assert_eq!(mixed_equal(Source::Item(&N, b"\x81\x40 "), Source::Figurative(&space), None, SJIS), Ok(false));
+        assert!(Fault::MixedSpaces.to_string().contains("HRCDRHCDIR2J"));
     }
 
     #[test]

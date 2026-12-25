@@ -8,13 +8,14 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_runtime::{Class, Decimal, Figurative, Kind, Repr, SignPlace};
-use cobaltite_semantics::ProgramId;
+use cobaltite_core::util::DoubleByteCode;
+use cobaltite_runtime::{Class, DbcsForm, Decimal, Figurative, Kind, Mixed, Repr, SignPlace};
+use cobaltite_semantics::{Category, ProgramId};
 
 use crate::lower::Lowerer;
-use crate::national::as_bytes;
-use crate::operands::{decimals, is_floating, number_of, shape, Value};
-use crate::syntax::{error, nodes, only, parts, text_of, unsupported, upper, Result};
+use crate::national::{as_bytes, DbcsLiteral};
+use crate::operands::{decimals, is_floating, number_of, unquoted, Value};
+use crate::syntax::{error, internal, nodes, only, parts, text_of, unsupported, upper, Result};
 use crate::*;
 
 type Part = crate::syntax::Part;
@@ -23,13 +24,18 @@ enum Item {
     Not,
     And,
     Or,
-    Open,
+    /// With the condition in parentheses which it opens.
+    Open(Rc<Tree>),
     Close,
     Condition(Condition),
-    /// With whether it is a DBCS literal of Micro Focus.
-    Subject(Value, bool),
+    /// A condition-name or switch written where an abbreviated relation could have its object, as `C` in `A = 1 OR C`;
+    /// with where it is written. Right after a subject or an operator it is an object, which is refused (T0423).
+    /// With whether it is the name of a switch status.
+    Named(Condition, Rc<Tree>, bool),
+    /// With whether it is a DBCS literal of Micro Focus, and which, and where it is written.
+    Subject(Value, DbcsLiteral, Rc<Tree>),
     Relation(Relation),
-    Object(Value, bool, Rc<Tree>),
+    Object(Value, DbcsLiteral, Rc<Tree>),
 }
 
 /// What an EVALUATE is about.
@@ -37,8 +43,8 @@ enum Item {
 pub(crate) enum Subject {
     Truth(bool),
     Condition(Condition),
-    /// [MF] With whether it is a DBCS literal (HRLHLHDBCS01S014).
-    Value(Value, bool),
+    /// [MF] With whether it is a DBCS literal (HRLHLHDBCS01S014), and which.
+    Value(Value, DbcsLiteral),
 }
 
 /// A value of a level 88, or the first and last one of a range.
@@ -64,15 +70,22 @@ impl Lowerer<'_> {
         }
     }
 
-    fn condition_about(&self, node: &Rc<Tree>, subject: Option<Value>) -> Result<Condition> {
+    fn condition_about(&self, node: &Rc<Tree>, subject: Option<(Value, DbcsLiteral)>) -> Result<Condition> {
+        self.condition_about_in(node, subject, false)
+    }
+
+    /// `opened`: the condition is in parentheses which the caller has read, as an object of a WHEN is in `WHEN (= C)`.
+    fn condition_about_in(&self, node: &Rc<Tree>, subject: Option<(Value, DbcsLiteral)>, opened: bool) -> Result<Condition> {
         let mut items = Vec::new();
         self.flatten(node, &mut items)?;
-        let subject = subject.map(|s| (s, false));
-        let mut r = Reader { lowerer: self, node, items: items.into_iter().peekable(), subject, relation: None };
+        let evaluated = subject.is_some();
+        let mut r = Reader { lowerer: self, node, items: items.into_iter().peekable(), subject, relation: None, evaluated, opened, ended: None };
         let out = r.or()?;
         match r.items.next() {
             None => Ok(out),
-            Some(_) => unsupported(node),
+            // A condition read by `Reader::or` ends where only AND, OR or a closing parenthesis may follow, and the
+            // grammar gives no tree with anything else after it.
+            Some(_) => internal(node, "a condition with more after its end"),
         }
     }
 
@@ -87,9 +100,17 @@ impl Lowerer<'_> {
                             "NOT" => Item::Not,
                             "AND" => Item::And,
                             "OR" => Item::Or,
-                            "(" => Item::Open,
+                            "(" => Item::Open(node.clone()),
                             ")" => Item::Close,
-                            _ => return unsupported(node),
+                            // [GC] The grammar takes XOR for GnuCOBOL, but GnuCOBOL 3.2 does not implement it: "XOR ... No"
+                            // in its list of reserved words (GnuCOBOL Manual 3.2-dev, Appendix B, p. 64), and cobc 3.2 says
+                            // "'XOR' is a reserved word, but isn't supported" (measured 2026-12-25, -std=default, mf, ibm).
+                            "XOR" => {
+                                return error(node, "XOR is a reserved word which GnuCOBOL does not implement (GnuCOBOL Manual 3.2-dev, \
+                                                    Appendix B, p. 64; cobc 3.2: \"'XOR' is a reserved word, but isn't supported\")")
+                            }
+                            // NOT, AND, OR, XOR and parentheses are the only words of these rules.
+                            _ => return internal(node, "a word of a condition"),
                         }),
                     }
                 }
@@ -97,27 +118,30 @@ impl Lowerer<'_> {
             "true" => out.push(Item::Condition(Condition::Always(true))),
             "false" => out.push(Item::Condition(Condition::Always(false))),
             "relationSubject" => {
-                let (value, is_dbcs) = self.value_or_dbcs_literal(&only(node)?)?;
-                out.push(Item::Subject(value, is_dbcs));
+                let inner = self.parenthesized_operand(&only(node)?)?;
+                let (value, is_dbcs) = self.value_or_dbcs_literal(&inner)?;
+                out.push(Item::Subject(value, is_dbcs, node.clone()));
             }
             "relop" => out.push(Item::Relation(relation(node)?)),
             "operand" => {
                 let inner = only(node)?;
                 if let Some(c) = self.switch_condition(&inner)? {
-                    out.push(Item::Condition(self.observed(c, &inner)));
+                    out.push(Item::Named(self.observed(c, &inner), inner.clone(), true));
                     return Ok(());
                 }
                 // It looks like an abbreviation, but the name is a condition.
                 match self.condition_name(&inner) {
-                    Some(i) => out.push(Item::Condition(self.observed(self.named_condition(&inner, i)?, &inner))),
+                    Some(i) => out.push(Item::Named(self.observed(self.named_condition(&inner, i)?, &inner), inner.clone(), false)),
                     None => {
+                        let inner = self.parenthesized_operand(&inner)?;
                         let (value, is_dbcs) = self.value_or_dbcs_literal(&inner)?;
                         out.push(Item::Object(value, is_dbcs, inner.clone()));
                     }
                 }
             }
             "signCondition" => {
-                let Some(e) = node.child_named("arithmeticExpression") else { return unsupported(node) };
+                // A sign condition starts with an arithmetic expression in the grammar.
+                let Some(e) = node.child_named("arithmeticExpression") else { return internal(node, "a sign condition without its expression") };
                 out.push(Item::Condition(self.observed(self.sign(Value::Expression(self.raw(&e)?), node)?, node)));
             }
             "classCondition" => out.push(Item::Condition(self.observed(self.class(node)?, node))),
@@ -133,9 +157,207 @@ impl Lowerer<'_> {
                     None => return error(node, format!("{} is not a condition", text_of(node))),
                 }
             }
-            _ => return unsupported(node),
+            "omittedArgumentCondition" => out.push(Item::Condition(self.observed(self.omitted(node)?, node))),
+            "instanceCondition" => out.push(Item::Condition(self.observed(self.instance_condition(node)?, node))),
+            // The kinds of simple conditions which are not executed, each with its page.
+            "containsCondition" => {
+                return error(node, format!(
+                    "not supported: {}, a contains-expression of managed COBOL (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16), as Cobaltite does \
+                     not execute managed COBOL",
+                    upper(node)
+                ))
+            }
+            "databaseCondition" => {
+                return error(node, format!(
+                    "not supported: {}, a database condition of the XDM/SD simulation of Hitachi (19.1.2 (12), pp. 372-373 of 3021-3-605-60), \
+                     as Cobaltite has no such database",
+                    upper(node)
+                ))
+            }
+            // The rules above are all which simpleCondition and relationCondition have.
+            _ => return internal(node, "a kind of condition"),
         }
         Ok(())
+    }
+
+    /// The omitted-argument condition, `data-name-1 IS [NOT] OMITTED` (ISO/IEC FCD 1989:2001 8.8.4.1.7), by the rules of:
+    /// - Micro Focus: HRLHLHPDF60L, from level 12 (see `before_net_express_4`); data-name-1 is a formal
+    ///   parameter of the source element (syntax rule 1);
+    /// - GnuCOBOL: no manual of 3.2 tells it. The OpenCOBOL 1.1 Programmers Guide (2009) has it as a class condition,
+    ///   whose identifier "must be a LINKAGE SECTION item defined on the USING clause" (6.1.4.2.2, note 6, p. 6-6), and
+    ///   cobc 3.2 (measured 2026-12-25, -std=default and mf) finds omitted what OMITTED and a trailing argument left out
+    ///   give, as Micro Focus and the FCD tell (general rule 1). A parameter passed on while omitted, and a null address,
+    ///   which no document tells, are the points UCA001 and UCA002, decided where they happen in the interpreter.
+    ///
+    /// Others are refused, as only these manuals were read for it. So is the condition in a program for CICS, which CICS
+    /// gives DFHEIBLK and DFHCOMMAREA, and in one with an ENTRY statement, as only ENTRY with the name alone is executed,
+    /// and passes nothing to the parameters of the PROCEDURE DIVISION header.
+    fn omitted(&self, node: &Rc<Tree>) -> Result<Condition> {
+        use cobaltite_semantics::{Definition, Target};
+        let text = upper(node);
+        let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
+        let family = syntax.split(':').next().unwrap_or_default();
+        let rule = match family {
+            "MF" => "HRLHLHPDF60L, syntax rule 1",
+            "GC" => "OpenCOBOL 1.1 Programmers Guide, 6.1.4.2.2, note 6, p. 6-6",
+            _ => {
+                return error(node, format!(
+                    "not supported: the omitted-argument condition {text} (ISO/IEC FCD 1989:2001 8.8.4.1.7) by the rules of {}, as \
+                     Cobaltite executes it only by those of Micro Focus (HRLHLHPDF60L) and GnuCOBOL",
+                    if family.is_empty() { "no dialect" } else { family }
+                ))
+            }
+        };
+        if let Some(why) = self.before_net_express_4("the omitted-argument condition", &text) {
+            return error(node, why);
+        }
+        if self.cics_area.is_some() {
+            return error(node, format!(
+                "not supported: the omitted-argument condition {text} in a program for CICS, which CICS gives DFHEIBLK and DFHCOMMAREA, \
+                 while the condition is told for the arguments of a CALL (HRLHLHPDF60L)"
+            ));
+        }
+        let division = std::iter::successors(Some(node.clone()), |n| n.parent()).find(|n| n.is_node_named("procedureDivision"));
+        if division.is_some_and(|d| has_below(&d, "entryStatement")) {
+            return error(node, format!(
+                "not supported: the omitted-argument condition {text} in a program with an ENTRY statement, as a CALL of an entry point \
+                 passes nothing to the parameters of the PROCEDURE DIVISION header here (only ENTRY with the name alone is executed, \
+                 HRLHLHPDF902), so what the condition is then is not known"
+            ));
+        }
+        let Some(name) = node.child_named("dataName") else { return internal(node, "an omitted-argument condition without its data-name") };
+        let n = match self.resolved(&name)? {
+            Some(Target { program, definition: Definition::Item(i) }) if program == self.id => self.parameters.iter().position(|&p| p == i),
+            _ => None,
+        };
+        let Some(n) = n else {
+            return error(&name, format!(
+                "{} is not a formal parameter of this program, which the data-name of the omitted-argument condition {text} has to be ({rule})",
+                upper(&name)
+            ));
+        };
+        let c = Condition::Omitted(n);
+        Ok(if node.has_child("not") { Condition::Not(Box::new(c)) } else { c })
+    }
+
+    /// A condition-name (or the name of a switch status) written as the object of a relation condition, as in `IF A = C`,
+    /// `A = 1 OR = C` or `EVALUATE A WHEN = C`: the operands of a relation condition are identifiers, literals,
+    /// arithmetic expressions and index-names, and a condition-name is none of them. Refused before anything runs,
+    /// instead of taking the condition alone and dropping the comparison (T0423).
+    ///
+    /// [GC] No manual of GnuCOBOL tells it; cobc 3.2 was measured (2026-12-25, -std=default, mf, ibm, cobol85;
+    /// docs/evidence/README.md). Where it takes the condition alone, dropping the operator and its NOT without a warning,
+    /// that is the point UDT044, which `measured` follows; where it refuses or stops, Cobaltite refuses with what it did.
+    fn condition_name_as_object(&self, c: Condition, at: &Rc<Tree>, form: Form) -> Result<Condition> {
+        let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
+        let (family, version) = syntax.split_once(':').unwrap_or((syntax, ""));
+        let name = upper(at);
+        let refused = |pages: &str| error(at, format!("{name} is a condition-name, and cannot be the object of a relation condition: {pages}"));
+        let pages = match family {
+            "MF" => "the operands of a relation condition are identifiers, literals and arithmetic expressions (HRLHLHPDF60A)",
+            "ISO" if version == "1985" => {
+                "the operands of a relation condition are identifiers, literals, arithmetic expressions and index-names (ANSI X3.23-1985 \
+                 6.3.1.1, VI-54)"
+            }
+            "ISO" => {
+                "the operands of a relation condition are identifiers, literals, arithmetic expressions and index-names (ISO/IEC FCD \
+                 1989:2001 8.8.4.1.1.1)"
+            }
+            "IBM" => {
+                "the operands of a general relation condition are identifiers, literals, arithmetic expressions and index-names \
+                 (Enterprise COBOL 4.2 Language Reference, \"General relation conditions\", p. 279)"
+            }
+            "ACU" => {
+                "the operands of a relation condition are arithmetic expressions, data names and literals (ACUCOBOL-GT 8.1.3 Reference \
+                 Manual, 6.3.1, pp. 6-8 to 6-9)"
+            }
+            "GC" => return self.condition_name_as_object_of_gnucobol(c, at, form, &name),
+            _ => {
+                "Cobaltite does not take one there, as the rules were looked up only in the manuals of Micro Focus, ISO, IBM, \
+                 ACUCOBOL-GT and GnuCOBOL"
+            }
+        };
+        refused(pages)
+    }
+
+    /// [GC] What cobc 3.2 does with each form, measured 2026-12-25 with -std=default, mf, ibm and cobol85:
+    /// - it takes the condition alone, dropping the operator, NOT included: a condition-name after an abbreviation, as
+    ///   `A = 3 OR = C`, `A = 3 OR NOT = C`, `A > 3 OR < C`; a switch status in every form but the two below, as `A = S`,
+    ///   `NOT A = S`, `(A = S)`, `A NOT = S`, `A = 3 OR = S`, `EVALUATE A WHEN = S`, `WHEN NOT = S`;
+    /// - "invalid expression: unfinished expression": the first in parentheses without its subject, as `A = 3 OR (= C)`; a
+    ///   condition-name with its subject, as `A = C`, `A NOT = C`, `A = 3 OR A = C`, `A = 3 OR NOT A = C`,
+    ///   `A = 3 OR (A = C)`, or after the operator of a WHEN, as `WHEN = C`, `WHEN NOT = C`;
+    /// - "unknown (signal)", the compiler stops: a condition-name with its subject where the condition begins with NOT or
+    ///   a parenthesis, as `NOT A = C`, `NOT (A = C)`, `(A = C)`, `((A = C))`;
+    /// - "unknown (signal)" also for any object of a WHEN in parentheses, as `WHEN (= C)`, `WHEN (= S)`, `WHEN (= 2)`;
+    /// - "syntax error": an abbreviation in a WHEN, as `WHEN = 3 OR = C`, whatever the object.
+    fn condition_name_as_object_of_gnucobol(&self, c: Condition, at: &Rc<Tree>, form: Form, name: &str) -> Result<Condition> {
+        let did = |what: &str| format!("{name} is a condition-name as the object of a relation condition, which no manual of GnuCOBOL tells; {what} (measured 2026-12-25)");
+        if form.evaluated && form.abbreviated {
+            return error(at, did("cobc 3.2 gives \"syntax error\" for an abbreviation in a WHEN, as WHEN = 3 OR = C"));
+        }
+        if form.evaluated && form.opened {
+            return error(at, did("cobc 3.2 stops with \"unknown (signal)\" on an object of a WHEN in parentheses, as WHEN (= C), and on WHEN (= 2) too"));
+        }
+        if form.opened && !form.subject {
+            return error(at, did("cobc 3.2 says \"invalid expression: unfinished expression\" when it is the first in parentheses without its subject"));
+        }
+        if !form.switch && form.evaluated {
+            return error(at, did("cobc 3.2 says \"invalid expression: unfinished expression\" after the operator of a WHEN"));
+        }
+        if !form.switch && form.subject {
+            return error(at, did(
+                "cobc 3.2 says \"invalid expression: unfinished expression\" when the relation has its subject, and stops with \"unknown \
+                 (signal)\" when the condition begins with NOT or a parenthesis before it",
+            ));
+        }
+        let place = did("cobc 3.2 takes the condition alone, dropping the operator and its NOT");
+        match self.decide("UDT044", &place) {
+            Ok(_) => Ok(c),
+            Err(text) => error(at, text),
+        }
+    }
+
+    /// An abbreviated relation after a condition-name or switch status in the same sequence, as `3` in
+    /// `A = 1 OR F-ON AND = 3` or `A = 1 OR F-ON OR 3`: the insertion of an omitted subject and relational operator ends
+    /// at a complete simple condition, so this relation has no subject. Refused before anything runs, instead of
+    /// comparing A with 3 (T0427). `at` is where the relation is written, `ended` the condition-name.
+    ///
+    /// [GC] No manual of GnuCOBOL tells it; cobc 3.2 carries the subject and the operator past the condition-name in
+    /// every form measured (2026-12-25, -std=default, mf, ibm, cobol85; docs/evidence/README.md), which is the point
+    /// UDT045, which `measured` follows.
+    fn carried_past_condition_name(&self, at: &Rc<Tree>, ended: &Rc<Tree>) -> Result<()> {
+        let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
+        let (family, version) = syntax.split_once(':').unwrap_or((syntax, ""));
+        let (object, name) = (upper(at), upper(ended));
+        let pages = match family {
+            "MF" => "HRLHLHPDF60Q",
+            "ISO" if version == "1985" => "ANSI X3.23-1985 6.3.3, VI-61",
+            "ISO" => "ISO/IEC FCD 1989:2001 8.8.4.2.4.3, general rule 1",
+            "IBM" => "Enterprise COBOL 4.2 Language Reference, \"Abbreviated combined relation conditions\", rule 10b, p. 297",
+            "ACU" => "ACUCOBOL-GT 8.1.3 Reference Manual, 6.3.8, p. 6-16",
+            "GC" => {
+                let place = format!(
+                    "the relation of {object} after the condition-name {name} leaves out its subject, which no manual of GnuCOBOL tells \
+                     how to insert; cobc 3.2 inserts the subject and operator stated before {name} (measured 2026-12-25)"
+                );
+                return match self.decide("UDT045", &place) {
+                    Ok(_) => Ok(()),
+                    Err(text) => error(at, text),
+                };
+            }
+            _ => {
+                return error(at, format!(
+                    "the relation of {object} after the condition-name {name} leaves out its subject, and Cobaltite does not insert one \
+                     past a condition-name, as the rules were looked up only in the manuals of Micro Focus, ISO, IBM, ACUCOBOL-GT and \
+                     GnuCOBOL"
+                ))
+            }
+        };
+        error(at, format!(
+            "the relation of {object} after the condition-name {name} has no subject: the insertion of an omitted subject and \
+             relational operator ends at a complete simple condition ({pages})"
+        ))
     }
 
     /// `node` has the sign, and maybe a NOT.
@@ -197,11 +419,20 @@ impl Lowerer<'_> {
         // and KANJI ask the operating system which characters are valid, and JAPANESE only names double-byte
         // Japanese and single-byte katakana (HRLHLHDBCS0ZU903).
         match *place.kind {
-            Kind::Dbcs(Some(_), _) => {
+            // NCHAR: IS JAPANESE is true if all characters are "valid single-byte Katakana or double-byte characters,
+            // or if the data item contains all spaces" (lhedbc0u.htm of Net Express 5.1 WP1); Visual COBOL names
+            // double-byte Japanese characters and half-width katakana, without the spaces (HRLHLHEDBC0U). Neither
+            // tells which pairs of bytes are valid characters, nor which spaces.
+            Kind::Dbcs(Some(_), _, Some(_)) => {
+                let why = "as no page tells which pairs of bytes are valid double-byte characters, and Net Express 5.1 WP1 counts an item of \
+                           spaces only while Visual COBOL does not (lhedbc0u.htm, HRLHLHEDBC0U)";
+                return error(node, format!("not supported: a class condition for {}, which is of class NCHAR, {why}", place.name));
+            }
+            Kind::Dbcs(Some(_), ..) => {
                 let why = "as the operating system tells which characters are valid for DBCS and KANJI, and the page does not tell which are for JAPANESE (HRLHLHDBCS0ZU903)";
                 return error(node, format!("not supported: a class condition for {}, which has DBCS characters, {why}", place.name));
             }
-            Kind::Dbcs(None, _) => return error(node, format!("not supported: a class condition for {}, which has DBCS characters", place.name)),
+            Kind::Dbcs(None, ..) => return error(node, format!("not supported: a class condition for {}, which has DBCS characters", place.name)),
             _ => {}
         }
         if let Some(name) = class.child_named("name") {
@@ -233,7 +464,7 @@ impl Lowerer<'_> {
     /// Whether the item has one of the values of a level 88.
     fn named_condition(&self, name: &Rc<Tree>, condition: (ProgramId, usize)) -> Result<Condition> {
         let place = self.conditional_variable(name, condition)?;
-        let is_dbcs = matches!(*place.kind, Kind::Dbcs(Some(_), _));
+        let is_dbcs = matches!(*place.kind, Kind::Dbcs(Some(_), ..));
         let item = Value::Operand(Operand::Item(place));
         let mut out: Option<Condition> = None;
         let values = self.condition_values(condition)?;
@@ -249,7 +480,8 @@ impl Lowerer<'_> {
             if !is_dbcs && v.dbcs {
                 return error(&v.node, "a DBCS literal can only be a value of a level 88 of an item of class DBCS (HRLHLHDBCS0X)");
             }
-            let compare = |r, x| compared_with_literals(self, (item.clone(), false), r, (Value::Operand(x), v.dbcs), &v.node);
+            // [MF] Not a comparison which DBSPACE"MIXED" names, but the condition of a level 88 (HRCDRHCDIR2J).
+            let compare = |r: Relation, x: Operand| self.with_mixed(false, || compared_with_literals(self, (item.clone(), DbcsLiteral::No), r, (Value::Operand(x), v.dbcs.into()), &v.node));
             let test = match v.high {
                 None => compare(Relation::Equal, v.low)?,
                 Some(high) => and(compare(Relation::GreaterOrEqual, v.low)?, compare(Relation::LessOrEqual, high)?),
@@ -276,8 +508,16 @@ impl Lowerer<'_> {
                 // What SET ... TO FALSE moves is not one of them.
                 Part::Word(w) if matches!(w.as_str(), "WHEN" | "SET" | "TO" | "FALSE") && !out.is_empty() => break,
                 Part::Node(node) if matches!(node.name(), Some("literal" | "cicsValue")) => {
-                    // [MF] Where a DBCS literal can be (HRLHLHDBCS0X), see `named_condition`.
-                    let before = there.dbcs_literals.replace(Some(false));
+                    // [MF] Where a DBCS literal can be (HRLHLHDBCS0X), see `named_condition`. A quoted literal of DBCS
+                    // characters only, an NCHAR literal up to level 15 (`old_nchar_literal`), is one only for an item of
+                    // class NCHAR: for another item it is an alphanumeric literal (Net Express 5.1 WP1 lhedbc0s.htm
+                    // "Condition-name"; the Japanese HRLHLHEDBC01 of 2.3 Update 2), so it is not looked at there.
+                    let text = text_of(&node);
+                    let upper = text.trim().to_uppercase();
+                    let quoted = unquoted(upper.strip_prefix("ALL ").unwrap_or(&upper).trim_start()).is_some();
+                    let item = there.program.conditions[condition].item;
+                    let of_dbcs = || there.kind_of(item).is_ok_and(|k| matches!(k, Kind::Dbcs(Some(_), ..)));
+                    let before = there.dbcs_literals.replace((!quoted || of_dbcs()).then_some(false));
                     let value = if node.is_node_named("cicsValue") { there.cics_value(&node) } else { there.literal(&node) };
                     let dbcs = there.dbcs_literals.replace(before) == Some(true);
                     let value = value?;
@@ -308,19 +548,120 @@ impl Lowerer<'_> {
         }
     }
 
+    /// An operand of a relation in parentheses around one identifier, as `(A OF T1)`, is an arithmetic expression
+    /// (item 6 of its definition), whose identifiers "must represent either numeric elementary items or numeric
+    /// literals"; of operands only a nonnumeric literal may be enclosed in parentheses ([MF] OSVS VSC2, which the
+    /// grammar takes as a literal). An identifier which is not numeric there is refused with the pages of the dialect,
+    /// but for GnuCOBOL, and for Micro Focus where the policy accepts it:
+    ///
+    /// - [MF] HRLHLHPDF60A (relation condition: "the value resulting from an arithmetic expression"; "A nonnumeric
+    ///   literal can be enclosed in parentheses", ED 2.1 to 2.3 U2, VC 12.0 vhwR3haDc2wyc8Tsy9uNTA) and HRLHLPDF603
+    ///   (arithmetic expressions, VC 12.0 q0PTTUfJimHFzCIkocBJFw).
+    /// - [ISO] ANSI X3.23-1985 6.2.1 (VI-51) and 6.3.1.1 (VI-54); ISO/IEC FCD 1989:2001 8.8.1 and 8.8.4.1.1.1.
+    /// - [IBM] Enterprise COBOL 4.2 Language Reference, "Arithmetic expressions", p. 270.
+    /// - [GC] cobc 3.2 takes it with every -std and compares as without the parentheses: (A OF R) NOT = (B OF R),
+    ///   (X) = (Y) with spaces after the shorter, (X) = 'AB', (Z) = N and (Z) = 12 with Z PIC XX VALUE '12' (measured
+    ///   2026-12-25 with -std=default, mf, ibm and cobol85). For GnuCOBOL the measurement is the evidence, so this is
+    ///   its rule.
+    /// - [MF] No page tells what the compiler does with such a program: the books of messages give no severity, as it
+    ///   depends on directives (HRERRHSERR01), and none names this case. It is the point UDT042 of the registry:
+    ///   refused by default, compared as without the parentheses with `unguaranteed`.
+    ///
+    /// The node to lower in place of `node`: the identifier where the parentheses are taken away.
+    fn parenthesized_operand(&self, node: &Rc<Tree>) -> Result<Rc<Tree>> {
+        let Some(atom) = parenthesized_identifier(node) else { return Ok(node.clone()) };
+        Ok(if self.parenthesized_is_numeric(node, &atom)? { node.clone() } else { atom })
+    }
+
+    /// [EVALUATE] A selection subject or object which is a name in parentheses, as `(X)` or `((A OF R))`, which the
+    /// grammar reads as a condition in parentheses: it is an arithmetic expression, which must be a valid operand for
+    /// comparison as in a relation condition and is assigned the value of an arithmetic expression (HRLHLHPDF903, syntax
+    /// rule 6a and general rule 1c), so it is checked as [`Self::parenthesized_operand`] does. Its value: that of the
+    /// arithmetic expression if the name is numeric, else that of the name where the parentheses are taken away.
+    /// `None` if `node` is no such name; a condition in parentheses stays one.
+    fn parenthesized_name(&self, node: &Rc<Tree>) -> Option<Result<Value>> {
+        let written = match nodes(node).as_slice() {
+            [n] if node.is_node_named("condition") => n.clone(),
+            _ => node.clone(),
+        };
+        if !written.is_node_named("parenthesizedCondition") {
+            return None;
+        }
+        let mut inner = written.clone();
+        while inner.is_node_named("parenthesizedCondition") {
+            inner = only(&inner).ok()?;
+        }
+        let name = only(&inner).ok().filter(|_| self.is_value(&inner))?;
+        Some(match self.parenthesized_is_numeric(&written, &name) {
+            Ok(true) => self.raw(&name).map(Value::Expression),
+            Ok(false) => self.value(&name),
+            Err(e) => Err(e),
+        })
+    }
+
+    /// Whether the identifier `atom`, written in parentheses at `node`, is numeric; if it is not, whether the dialect (or
+    /// the policy, for Micro Focus) takes it as without the parentheses (`false`), else the refusal with its pages.
+    fn parenthesized_is_numeric(&self, node: &Rc<Tree>, atom: &Rc<Tree>) -> Result<bool> {
+        let numeric = match self.value(atom)? {
+            Value::Operand(Operand::Item(p)) => matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_)),
+            Value::Operand(Operand::Figurative(f)) => matches!(f, Figurative::Zero),
+            // A constant of level 78, or a function of characters.
+            Value::Operand(Operand::Text(_) | Operand::National(_) | Operand::Function(_)) => false,
+            _ => true,
+        };
+        if numeric {
+            return Ok(true);
+        }
+        let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
+        let (family, version) = syntax.split_once(':').unwrap_or((syntax, ""));
+        let name = upper(atom);
+        let refused = |pages: &str| format!("({name}) is an arithmetic expression, as an operand in parentheses is one, and {name} is not numeric: {pages}");
+        let text = match family {
+            "GC" => return Ok(false),
+            "MF" => {
+                let place = refused(
+                    "an identifier in an arithmetic expression must be a numeric elementary item (HRLHLPDF603), and of the operands of a \
+                     relation condition only a nonnumeric literal may be enclosed in parentheses (HRLHLHPDF60A)",
+                );
+                match self.decide("UDT042", &place) {
+                    Ok(_) => return Ok(false),
+                    Err(text) => text,
+                }
+            }
+            "ISO" if version == "1985" => refused(
+                "the identifiers in an arithmetic expression must be numeric elementary items (ANSI X3.23-1985 6.2.1, VI-51; the operands \
+                 of a relation condition, 6.3.1.1, VI-54)",
+            ),
+            "ISO" => refused(
+                "the identifiers in an arithmetic expression must be numeric elementary items (ISO/IEC FCD 1989:2001 8.8.1; the operands of \
+                 a relation condition, 8.8.4.1.1.1)",
+            ),
+            "IBM" => refused(
+                "identifiers in arithmetic expressions must be numeric elementary items (Enterprise COBOL 4.2 Language Reference, \
+                 \"Arithmetic expressions\", p. 270)",
+            ),
+            _ => refused("Cobaltite takes there only a numeric one, as the rules for others were looked up only in the manuals of Micro Focus, ISO, IBM and GnuCOBOL"),
+        };
+        error(node, text)
+    }
+
     // -- EVALUATE ------------------------------------------------------------
 
     pub fn subject(&self, node: &Rc<Tree>) -> Result<Subject> {
         let inner = only(node)?;
         if !inner.is_node_named("condition") {
-            let (value, is_dbcs) = self.value_or_dbcs_literal(&inner)?;
+            let (value, is_dbcs) = self.value_or_dbcs_literal(&self.parenthesized_operand(&inner)?)?;
             return Ok(Subject::Value(value, is_dbcs));
+        }
+        // `(X)` of a name X which is no condition.
+        if let Some(value) = self.parenthesized_name(&inner) {
+            return Ok(Subject::Value(value?, DbcsLiteral::No));
         }
         match nodes(&inner).as_slice() {
             [n] if n.is_node_named("true") => Ok(Subject::Truth(true)),
             [n] if n.is_node_named("false") => Ok(Subject::Truth(false)),
             // Any name is taken for that of a condition.
-            [n] if self.is_value(n) => Ok(Subject::Value(self.value(&only(n)?)?, false)),
+            [n] if self.is_value(n) => Ok(Subject::Value(self.value(&only(n)?)?, DbcsLiteral::No)),
             _ => Ok(Subject::Condition(self.condition(&inner)?)),
         }
     }
@@ -331,6 +672,11 @@ impl Lowerer<'_> {
 
     /// Whether an object of a WHEN is true of its subject.
     pub fn selection(&self, subject: &Subject, node: &Rc<Tree>) -> Result<Condition> {
+        self.selection_in(subject, node, false)
+    }
+
+    /// `parenthesized`: the object is in parentheses, as `WHEN (= C)`.
+    fn selection_in(&self, subject: &Subject, node: &Rc<Tree>, parenthesized: bool) -> Result<Condition> {
         let is = |c: Condition| match subject {
             Subject::Truth(true) => Ok(c),
             Subject::Truth(false) => Ok(not(c)),
@@ -342,13 +688,36 @@ impl Lowerer<'_> {
             _ => error(node, "a value cannot be compared with a condition"),
         };
         // [MF] DBCS literals as in relation conditions (HRLHLHDBCS01S014, HRLHLHDBCS0ZU902).
-        let relation = |relation: Relation, n: &Rc<Tree>| compared_with_literals(self, value()?, relation, self.value_or_dbcs_literal(n)?, node);
+        // An error of the comparison is told at the operand it is with, which in a range is not where the object starts.
+        // An operand in parentheses is checked as in a relation condition (HRLHLHPDF903, syntax rule 6a), see
+        // `parenthesized_operand`; `named` is the value of a name in parentheses, see `parenthesized_name`.
+        let compare = |relation: Relation, n: &Rc<Tree>, named: Option<Value>| {
+            let whole = crate::syntax::position(node);
+            let a = value()?;
+            let b = match named {
+                Some(b) => (b, DbcsLiteral::No),
+                None => self.value_or_dbcs_literal(&self.parenthesized_operand(n)?)?,
+            };
+            compared_with_literals(self, a, relation, b, node).map_err(|mut e| {
+                if e.position == whole {
+                    e.position = crate::syntax::position(n);
+                }
+                e
+            })
+        };
+        let relation = |relation: Relation, n: &Rc<Tree>| compare(relation, n, None);
         let no_word = |n: &Rc<Tree>| parts(n).iter().all(|p| matches!(p, Part::Node(_)));
+        // `(X)` and `NOT (X)` of a name X which is no condition, compared with a value.
+        let named = |n: &Rc<Tree>| matches!(subject, Subject::Value(..)).then(|| self.parenthesized_name(n)).flatten();
 
         match parts(node).as_slice() {
             [Part::Word(w)] if w == "ANY" => Ok(Condition::Always(true)),
-            [Part::Word(a), Part::Node(n), Part::Word(b)] if a == "(" && b == ")" => self.selection(subject, n),
+            [Part::Word(a), Part::Node(n), Part::Word(b)] if a == "(" && b == ")" => self.selection_in(subject, n, true),
             [Part::Word(w), Part::Node(n)] if w == "NOT" => relation(Relation::NotEqual, n),
+            // [ACU] "[=] cond-obj": a conditional expression, whose truth value is compared with that of the subject,
+            // which must be TRUE, FALSE or a condition (ACUCOBOL-GT 8.1.3 Reference Manual, EVALUATE, pp. 6-221 to 6-223,
+            // syntax rules 2 and 9b, general rules 1c and 2b).
+            [Part::Word(w), Part::Node(n)] if w == "=" && n.is_node_named("condition") => is(self.condition(n)?),
             [Part::Node(n)] => match n.name().unwrap_or_default() {
                 "true" => is(Condition::Always(true)),
                 "false" => is(Condition::Always(false)),
@@ -357,6 +726,14 @@ impl Lowerer<'_> {
                     [c] if c.is_node_named("negation") && !no_word(c) && only(c).is_ok_and(|x| self.is_value(&x)) => {
                         relation(Relation::NotEqual, &only(&*only(c)?)?)
                     }
+                    [c] if c.is_node_named("parenthesizedCondition") => match named(c) {
+                        Some(b) => compare(Relation::Equal, c, Some(b?)),
+                        None => is(self.condition(n)?),
+                    },
+                    [c] if c.is_node_named("negation") && !no_word(c) => match only(c).ok().and_then(|x| named(&x)) {
+                        Some(b) => compare(Relation::NotEqual, c, Some(b?)),
+                        None => is(self.condition(n)?),
+                    },
                     _ => is(self.condition(n)?),
                 },
                 "rangeExpression" => match parts(n).as_slice() {
@@ -366,16 +743,18 @@ impl Lowerer<'_> {
                     [Part::Word(_), Part::Node(a), Part::Word(_), Part::Node(b)] => {
                         Ok(or(relation(Relation::Less, a)?, relation(Relation::Greater, b)?))
                     }
-                    _ => unsupported(n),
+                    // [NOT] operand THROUGH operand is all the grammar gives.
+                    _ => internal(n, "a range of an EVALUATE other than [NOT] operand THROUGH operand"),
                 },
                 // WHEN ZERO, for example.
                 "abbreviatedSignCondition" => self.sign(value()?.0, n),
                 "relationObject" | "abbreviatedDisjunction" | "abbreviatedConjunction" | "abbreviatedNegation" => {
-                    self.condition_about(n, Some(value()?.0))
+                    self.condition_about_in(n, Some(value()?), parenthesized)
                 }
                 _ => relation(Relation::Equal, n),
             },
-            _ => unsupported(node),
+            // ANY, one node, NOT or (ACU) = before one, and an object in parentheses are all which the rule object has.
+            _ => internal(node, "a selection object"),
         }
     }
 }
@@ -386,8 +765,15 @@ struct Reader<'a, 'b> {
     node: &'a Rc<Tree>,
     items: std::iter::Peekable<std::vec::IntoIter<Item>>,
     /// Those which an abbreviation leaves out.
-    subject: Option<(Value, bool)>,
+    subject: Option<(Value, DbcsLiteral)>,
     relation: Option<Relation>,
+    /// Whether the subject is that of an EVALUATE, not written in the condition.
+    evaluated: bool,
+    /// Whether a parenthesis was just opened: the next simple condition is the first in it.
+    opened: bool,
+    /// The condition-name or switch status, a complete simple condition, read since a subject was last written: the
+    /// insertion of an omitted subject and operator ends there (HRLHLHPDF60Q; T0427).
+    ended: Option<Rc<Tree>>,
 }
 
 impl Reader<'_, '_> {
@@ -420,30 +806,89 @@ impl Reader<'_, '_> {
 
     /// `negated`: a NOT was read which belongs to the operator.
     fn simple(&mut self, mut negated: bool) -> Result<Condition> {
-        if let Some(Item::Subject(s, is_dbcs)) = self.items.next_if(|i| matches!(i, Item::Subject(..))) {
+        // Where the relation is written: from its subject, or, where an abbreviation leaves that out,
+        // at its object. An error of the comparison is told there, not at the start of the whole
+        // condition, which may be lines before it (T0407).
+        let mut written = None;
+        let opened = std::mem::take(&mut self.opened);
+        let abbreviated = self.relation.is_some();
+        if let Some(Item::Subject(s, is_dbcs, at)) = self.items.next_if(|i| matches!(i, Item::Subject(..))) {
             self.subject = Some((s, is_dbcs));
             self.relation = None;
+            self.ended = None;
+            written = Some(at);
             negated = self.items.next_if(|i| matches!(i, Item::Not)).is_some();
         }
+        let mut stated = written.is_some();
         if let Some(Item::Relation(r)) = self.items.next_if(|i| matches!(i, Item::Relation(_))) {
             self.relation = Some(if negated { r.inverse() } else { r });
+            stated = true;
+        }
+        // `A = 1 OR F-ON AND = 3`: the subject, and the operator where it is left out too, would come from before the
+        // condition-name, where their insertion ended.
+        if let (None, Some(ended), Some(Item::Object(_, _, at))) = (&written, &self.ended, self.items.peek()) {
+            self.lowerer.carried_past_condition_name(at, ended)?;
         }
         match self.items.next() {
             Some(Item::Condition(c)) => Ok(c),
-            Some(Item::Open) => {
+            // `A = C` or `A = 1 OR = C` of a condition-name C: the object of a relation, which it cannot be.
+            Some(Item::Named(c, at, switch)) if stated => {
+                let form = Form { switch, subject: written.is_some(), opened, evaluated: self.evaluated, abbreviated };
+                let c = self.lowerer.condition_name_as_object(c, &at, form)?;
+                // [GC] Taken alone (UDT044), it is a complete simple condition too, as `F-ON` in `A = 1 OR = F-ON AND = 4`.
+                self.ended = Some(at);
+                Ok(c)
+            }
+            Some(Item::Named(c, at, _)) => {
+                self.ended = Some(at);
+                Ok(c)
+            }
+            // The grammar gives none of the orders below which are internal errors: a condition in parentheses is closed,
+            // a relation has its subject and its operator before its first object (relationCondition looks ahead for the
+            // operator, also in the OSVS form `X (= A OR > B)`; a partial expression of EVALUATE starts with it), and a
+            // subject comes only first. No program reaches them, so they are no refusals; they are told where they are.
+            Some(Item::Open(within)) => {
+                self.opened = true;
                 let out = self.or()?;
                 match self.items.next() {
                     Some(Item::Close) => Ok(out),
-                    _ => unsupported(self.node),
+                    _ => internal(&within, "a condition in parentheses without its closing parenthesis"),
                 }
             }
             Some(Item::Object(object, b_dbcs, at)) => match (&self.subject, self.relation) {
-                (Some((s, a_dbcs)), Some(r)) => Ok(self.lowerer.observed(compared_with_literals(self.lowerer, (s.clone(), *a_dbcs), r, (object, b_dbcs), self.node)?, &at)),
-                _ => unsupported(self.node),
+                (Some((s, a_dbcs)), Some(r)) => {
+                    let whole = crate::syntax::position(self.node);
+                    let compared = compared_with_literals(self.lowerer, (s.clone(), *a_dbcs), r, (object, b_dbcs), self.node).map_err(|mut e| {
+                        if e.position == whole {
+                            e.position = crate::syntax::position(written.as_ref().unwrap_or(&at));
+                        }
+                        e
+                    })?;
+                    Ok(self.lowerer.observed(compared, &at))
+                }
+                _ => internal(&at, "an object of a relation without its subject or operator"),
             },
-            _ => unsupported(self.node),
+            Some(Item::Subject(_, _, at)) => internal(&at, "a subject of a relation after its operator"),
+            _ => internal(written.as_ref().unwrap_or(self.node), "a relation without its object"),
         }
     }
+}
+
+/// The identifier of an arithmetic expression which is one in parentheses, as `(A OF T1)` or `((A))`.
+fn parenthesized_identifier(node: &Rc<Tree>) -> Option<Rc<Tree>> {
+    if !node.is_node_named("arithmeticExpression") {
+        return None;
+    }
+    let mut inner = only(node).ok().filter(|n| n.is_node_named("nested"))?;
+    while inner.is_node_named("nested") {
+        inner = only(&inner).ok()?;
+    }
+    inner.is_node_named("identifierAtom").then_some(inner)
+}
+
+/// Whether there is a node of this name below, not in the programs which are in this one.
+fn has_below(node: &Rc<Tree>, name: &str) -> bool {
+    node.children().iter().any(|c| c.is_node_named(name) || (!c.is_node_named("sourceUnit") && has_below(c, name)))
 }
 
 pub(crate) fn not(c: Condition) -> Condition {
@@ -459,7 +904,8 @@ pub(crate) fn or(a: Condition, b: Condition) -> Condition {
 }
 
 pub(crate) fn relation(relop: &Rc<Tree>) -> Result<Relation> {
-    let Some(operator) = nodes(relop).into_iter().find(|n| !n.is_node_named("not")) else { return unsupported(relop) };
+    // Each alternative of relop in the grammar has one of the operators below.
+    let Some(operator) = nodes(relop).into_iter().find(|n| !n.is_node_named("not")) else { return internal(relop, "a relational operator") };
     let r = match operator.name().unwrap_or_default() {
         "greaterThanOp" | "exceedsOp" => Relation::Greater,
         "lessThanOp" => Relation::Less,
@@ -467,7 +913,7 @@ pub(crate) fn relation(relop: &Rc<Tree>) -> Result<Relation> {
         "greaterOrEqualOp" => Relation::GreaterOrEqual,
         "lessOrEqualOp" => Relation::LessOrEqual,
         "unequalToOp" => Relation::NotEqual,
-        _ => return unsupported(relop),
+        _ => return internal(relop, "a relational operator"),
     };
     Ok(if relop.has_child("not") { r.inverse() } else { r })
 }
@@ -499,11 +945,11 @@ fn with_sign(operand: Operand, node: &Rc<Tree>) -> Result<Operand> {
 /// characters are not a valid number, as the page tells only that it is like the mainframe for "a
 /// subset" of such comparisons (HRCDRHCDIR8T): what they give is not known.
 fn compared(lowerer: &Lowerer, a: Value, relation: Relation, b: Value, node: &Rc<Tree>) -> Result<Condition> {
-    compared_with_literals(lowerer, (a, false), relation, (b, false), node)
+    compared_with_literals(lowerer, (a, DbcsLiteral::No), relation, (b, DbcsLiteral::No), node)
 }
 
 /// [`compared`], with whether each is a DBCS literal of Micro Focus.
-fn compared_with_literals(lowerer: &Lowerer, (a, a_dbcs): (Value, bool), relation: Relation, (b, b_dbcs): (Value, bool), node: &Rc<Tree>) -> Result<Condition> {
+fn compared_with_literals(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), relation: Relation, (b, b_dbcs): (Value, DbcsLiteral), node: &Rc<Tree>) -> Result<Condition> {
     let mut checked = Vec::new();
     if lowerer.program.settings.host_num_compare {
         zoned_items(&a, &mut checked);
@@ -512,9 +958,21 @@ fn compared_with_literals(lowerer: &Lowerer, (a, a_dbcs): (Value, bool), relatio
     let mut c = compared_as_is(lowerer, (a, a_dbcs), relation, (b, b_dbcs), node)?;
     for p in checked.into_iter().rev() {
         let text = format!("not supported: comparing {} with HOST-NUMCOMPARE, as its characters are not a valid number", p.name);
-        c = and(or(Condition::Class(p, Class::Numeric), Condition::Fail(text)), c);
+        c = and(or(Condition::Class(p.clone(), Class::Numeric), Condition::Fail(text)), c);
+        // [MF] With SPZERO too: no page tells which of the two counts for spaces (HRCDRHCDIR8T, HRCDRHCDIR64).
+        if lowerer.spaces_zero == Some(true) {
+            let text = format!("not supported: comparing {} with spaces in it, with HOST-NUMCOMPARE and SPZERO of Micro Focus, as no page tells which of the two counts then (HRCDRHCDIR8T, HRCDRHCDIR64)", p.name);
+            c = and(or(Condition::Not(Box::new(has_space(lowerer, &p))), Condition::Fail(text)), c);
+        }
     }
     Ok(c)
+}
+
+/// [MF] SPZERO: whether a numeric item of USAGE DISPLAY has a space in it, in the characters of the program.
+pub(crate) fn has_space(lowerer: &Lowerer, p: &Place) -> Condition {
+    let space = if lowerer.is_ebcdic() { 0x40 } else { b' ' };
+    let others: Vec<u8> = (0..=255u8).filter(|b| *b != space).collect();
+    Condition::Not(Box::new(Condition::Characters(p.clone(), others.into())))
 }
 
 /// The numeric items of USAGE DISPLAY in a value, but not those in the arguments of functions.
@@ -541,7 +999,7 @@ pub(crate) fn is_zoned(p: &Place) -> bool {
     matches!(&*p.kind, Kind::Number(n) if matches!(n.repr, Repr::Zoned(_)))
 }
 
-fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, bool), relation: Relation, (b, b_dbcs): (Value, bool), node: &Rc<Tree>) -> Result<Condition> {
+fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), relation: Relation, (b, b_dbcs): (Value, DbcsLiteral), node: &Rc<Tree>) -> Result<Condition> {
     let rules = &lowerer.rules;
     let is_number = |v: &Value| match v {
         Value::Expression(_) | Value::Operand(Operand::Number(..)) => true,
@@ -560,11 +1018,16 @@ fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, bool), relation: Relat
         return error(node, "two figurative constants cannot be compared");
     }
     if (is_number(&a) || is_zero(&a)) && (is_number(&b) || is_zero(&b)) {
-        let (mut a, mut b) = (number_of(rules, a, node)?, number_of(rules, b, node)?);
+        let (mut a, mut b) = (number_of(rules, lowerer, a, node)?, number_of(rules, lowerer, b, node)?);
+        // A floating-point literal or external floating-point item makes the comparison one in extended precision
+        // ("Arithmetic expressions in nonarithmetic statements", Programming Guide of 6.4, SC27-8714-03, p. 801);
+        // COMP-1 and COMP-2 items are refused by `number_of` already.
+        if lowerer.ibm_arith_extend() && (a.is_float() || b.is_float()) {
+            return error(node, format!("not supported: comparing in floating point with ARITH(EXTEND), {}", crate::statements::EXTENDED_FLOATS));
+        }
         let wanted = decimals(&a).max(decimals(&b));
-        let most = crate::rules::most_digits(rules);
-        shape(&mut a, wanted, most);
-        shape(&mut b, wanted, most);
+        lowerer.shaped(&mut a, wanted, node)?;
+        lowerer.shaped(&mut b, wanted, node)?;
         lowerer.host_arithmetic(&a, node)?;
         lowerer.host_arithmetic(&b, node)?;
         return Ok(Condition::Numbers(a, relation, b));
@@ -583,13 +1046,22 @@ fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, bool), relation: Relat
             if allowed { Ok(o) } else { error(node, "only an integer with USAGE DISPLAY can be compared with characters") }
         }
         Value::Address(_) => unreachable!("was looked at before"),
-        Value::Expression(_) => error(node, "an arithmetic expression cannot be compared with characters"),
+        // A numeric operand compared with characters "must be an integer data item or an integer literal": Micro Focus
+        // HRLHLHPDF60C (ED 2.1-2.3, VC 3.0-11.0; ja body HRLHLHDPF608 of ED 2.3; VC 12.0 ijW50SIhwvZIpfrdytckiQ),
+        // ANSI X3.23-1985 6.3.1.1.2 (VI-55), ISO/IEC FCD 1989:2001 8.8.4.1.1.4; Enterprise COBOL 4.2 Table 24 allows
+        // no comparison of an arithmetic expression with alphanumeric items. cobc 3.2 accepts it (T0422, GC only).
+        Value::Expression(_) => error(
+            node,
+            "an arithmetic expression cannot be compared with characters: a numeric operand compared with characters must be \
+             an integer data item or an integer literal (Micro Focus HRLHLHPDF60C; ANSI X3.23-1985 6.3.1.1.2; ISO/IEC FCD 1989:2001 8.8.4.1.1.4; \
+             IBM Enterprise COBOL 4.2 Language Reference, Table 24, p. 282)",
+        ),
     };
     let (mut a, mut b) = (characters(a)?, characters(b)?);
     if !lowerer.program.settings.removes_signs {
         (a, b) = (with_sign(a, node)?, with_sign(b, node)?);
     }
-    if a.dbcs_space().is_some() || b.dbcs_space().is_some() || a_dbcs || b_dbcs {
+    if a.dbcs_space().is_some() || b.dbcs_space().is_some() || a_dbcs.is() || b_dbcs.is() {
         lowerer.check_micro_focus_dbcs(&a, a_dbcs, &b, b_dbcs, node)?;
     } else if a.is_national() || b.is_national() || a.is_dbcs() || b.is_dbcs() {
         let is_group = |o: &Operand| matches!(o, Operand::Item(p) if lowerer.is_plain_group(p));
@@ -605,10 +1077,76 @@ fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, bool), relation: Relat
     if lowerer.program.settings.zero_length_false {
         return lowerer.zero_length_false(a, relation, b, node);
     }
-    Ok(Condition::Texts(a, relation, b))
+    lowerer.texts(a, relation, b, node)
 }
 
 impl Lowerer<'_> {
+    /// [MF] Lowers with the comparisons which DBSPACE"MIXED" defines, or without (HRCDRHCDIR2J), see [`Self::texts`].
+    pub(crate) fn with_mixed<T>(&self, defined: bool, f: impl FnOnce() -> T) -> T {
+        let before = self.mixed_defined.replace(defined);
+        let out = f();
+        self.mixed_defined.set(before);
+        out
+    }
+
+    /// A comparison of characters. [MF] With DBSPACE"MIXED" (HRCDRHCDIR2J) one which its rules can change is
+    /// [`Condition::MixedTexts`]: with SPACE, or of two whose lengths can differ, each SPACE, an item of characters,
+    /// a literal or a function. Of these the page defines those which are equal or not equal, in IF, EVALUATE or
+    /// PERFORM UNTIL (`mixed_defined`), of a data item with SPACE or with another data item, each alphanumeric (a
+    /// group, or a part of an item, too) or PIC G or N (class DBCS, not edited); the others stop the program where
+    /// its rules would give another result than the general one. The DBCS space is that of the system, of the code
+    /// page of the source, which needs to be known.
+    pub(crate) fn texts(&self, a: Operand, relation: Relation, b: Operand, node: &Tree) -> Result<Condition> {
+        if !self.program.settings.dbcs_space_mixed {
+            return Ok(Condition::Texts(a, relation, b));
+        }
+        let is_space = |o: &Operand| matches!(o, Operand::Figurative(Figurative::Space));
+        let is_characters = |o: &Operand| match o {
+            Operand::Item(p) => !p.kind.is_national() && !matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_) | Kind::Pointer(_) | Kind::Object),
+            Operand::Text(_) => true,
+            Operand::Function(f) => !f.is_national,
+            _ => false,
+        };
+        let length = |o: &Operand| match o {
+            Operand::Item(p) if p.part.is_none() && p.has_fixed_length() => Some(p.size),
+            Operand::Text(t) => Some(t.len()),
+            _ => None,
+        };
+        let changes = match (is_space(&a), is_space(&b)) {
+            (true, false) => is_characters(&b),
+            (false, true) => is_characters(&a),
+            (false, false) => is_characters(&a) && is_characters(&b) && (length(&a).is_none() || length(&a) != length(&b)),
+            (true, true) => false,
+        };
+        if !changes {
+            return Ok(Condition::Texts(a, relation, b));
+        }
+        let Some(code) = DoubleByteCode::of_source() else {
+            return error(
+                node,
+                "not supported: this comparison with DBSPACE\"MIXED\", as its DBCS space is that of the system, of the code page, which is \
+                 not known: give the encoding of the source, Shift_JIS or EUC-JP (HRCDRHCDIR2J)",
+            );
+        };
+        let is_alphanumeric = |p: &Place| {
+            let item = p.item.map(|i| &self.owner(p).program.items[i]);
+            p.part.is_some() || self.is_plain_group(p) || item.and_then(|i| i.picture.as_ref()).is_some_and(|picture| picture.category == Category::Alphanumeric)
+        };
+        let is_item = |o: &Operand| match o {
+            Operand::Item(p) => match &*p.kind {
+                Kind::Dbcs(_, DbcsForm::Left | DbcsForm::Right, _) => true,
+                Kind::Text | Kind::RightText => is_alphanumeric(p),
+                _ => false,
+            },
+            _ => false,
+        };
+        let defined = self.mixed_defined.get()
+            && matches!(relation, Relation::Equal | Relation::NotEqual)
+            && (is_space(&a) || is_item(&a))
+            && (is_space(&b) || is_item(&b));
+        Ok(Condition::MixedTexts(a, relation, b, Mixed { space: code.space(), defined }))
+    }
+
     /// ZEROLENGTHFALSE of Micro Focus: all comparisons between two groups of length 0, and
     /// between an item of length 0 and a figurative constant, return false, whatever the
     /// relation (HRCDRHCDIR7G). Without it they are true, as such items are equal. A group can
@@ -618,7 +1156,7 @@ impl Lowerer<'_> {
         let is_figurative = |o: &Operand| matches!(o, Operand::Figurative(_));
         let pair = can_be_empty(&a) && (can_be_empty(&b) || is_figurative(&b)) || can_be_empty(&b) && is_figurative(&a);
         if !pair {
-            return Ok(Condition::Texts(a, relation, b));
+            return self.texts(a, relation, b, node);
         }
         let empty = |o: &Operand| -> Result<Condition> {
             let zero = Expression::Number(Decimal::new(0, 0));
@@ -630,6 +1168,37 @@ impl Lowerer<'_> {
             _ => empty(&b)?,
         };
         // If one of them has a length, then the comparison is as it is; if not, it is false.
-        Ok(Condition::And(Box::new(Condition::Not(Box::new(both))), Box::new(Condition::Texts(a, relation, b))))
+        Ok(Condition::And(Box::new(Condition::Not(Box::new(both))), Box::new(self.texts(a, relation, b, node)?)))
+    }
+}
+
+/// Where a condition-name is written as the object of a relation condition (T0423).
+#[derive(Clone, Copy)]
+struct Form {
+    /// It is the name of a switch status.
+    switch: bool,
+    /// The relation has its subject written.
+    subject: bool,
+    /// It is the first in parentheses.
+    opened: bool,
+    /// The subject is that of an EVALUATE.
+    evaluated: bool,
+    /// An operator came before in the same condition: the relation is an abbreviation.
+    abbreviated: bool,
+}
+
+impl Lowerer<'_> {
+    /// [MF] Why `what` is refused at a level of Micro Focus before 12: the omitted-argument and instance-of conditions came
+    /// with Net Express 4.0 and Server Express 4.0, whose Language Reference has them (lrpdf6: "The simple conditions are
+    /// the relation, class, condition-name, switch-status, sign and omitted-argument conditions"; lhpdf60l and lhpdf60m of
+    /// Server Express 4.0 SP1 and later). Those of Net Express 3.0 and 3.1, Server Express 1.0 to 2.2 SP1 and Object
+    /// COBOL 4.1 have neither: their simple conditions are "the relation, class, condition-name, switch-status, and sign
+    /// conditions" (lrpdf6), and no page tells of an instance-of condition.
+    pub(crate) fn before_net_express_4(&self, what: &str, text: &str) -> Option<String> {
+        let level = self.program.settings.rules.mf_level().filter(|&l| l < 12)?;
+        Some(format!(
+            "not supported: {what} {text} at level {level} of Micro Focus, as it came with Net Express 4.0 and Server Express 4.0 \
+             (level 12): the Language Reference of Net Express 3.1 and Server Express 2.2 SP1 does not have it (lrpdf6)"
+        ))
     }
 }

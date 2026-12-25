@@ -22,6 +22,7 @@ mod comments;
 mod lines;
 pub mod smap;
 mod data;
+mod encoded;
 mod files;
 mod functions;
 mod hexadecimal;
@@ -36,6 +37,7 @@ mod procedures;
 mod recursion;
 mod reports;
 mod rules;
+mod run_unit;
 mod sharing;
 mod sections;
 mod searching;
@@ -76,6 +78,36 @@ pub struct Options {
     /// The source files, one for each model, as a run-time error tells them: where it happened
     /// is `<file>:<line>:<column>`, as with the interpreter.
     pub files: Vec<String>,
+    /// The encoding of the source of each model, where the sources translated together have their own: each is
+    /// lowered in its own, as `cobaltite run` lowers each file after it is read. A model without one has `utf8` and
+    /// the encoding of the thread.
+    pub encodings: Vec<SourceEncoding>,
+}
+
+/// The encoding in which a source was read, for [`Options::encodings`].
+#[derive(Clone, Debug, Default)]
+pub struct SourceEncoding {
+    /// Whether it is UTF-8, as in [`cobaltite_ir::Options`]: also for a file with the byte order mark of UTF-8.
+    pub utf8: bool,
+    /// Its name, as `cobaltite_core::util::set_thread_source_encoding` takes it; empty for that of the process.
+    pub name: String,
+}
+
+/// What `lower` gives with the source encoding of this thread set to `encoding` while it runs, as when the source
+/// was read; then the thread has its own again.
+fn lowered_in<T>(encoding: Option<&SourceEncoding>, lower: impl FnOnce() -> T) -> std::result::Result<T, String> {
+    let Some(encoding) = encoding.filter(|e| !e.utf8) else { return Ok(lower()) };
+    // The thread goes back to what it had, also after a panic.
+    struct Back(Option<String>);
+    impl Drop for Back {
+        fn drop(&mut self) {
+            // It was set before, so it is known.
+            let _ = cobaltite_core::util::set_thread_source_encoding(self.0.as_deref());
+        }
+    }
+    let _back = Back(cobaltite_core::util::thread_source_encoding());
+    cobaltite_core::util::set_thread_source_encoding(Some(&encoding.name))?;
+    Ok(lower())
 }
 
 /// The class with the switches, which all programs have together.
@@ -83,6 +115,26 @@ const SWITCHES: &str = "CobolSwitches";
 
 /// The source of the class `Cobol`, which the generated classes need.
 pub const RUNTIME: &str = include_str!("Cobol.java");
+
+/// Why a program with parameters and NOPARAMCOUNTCHECK of Micro Focus is not translated.
+pub const NO_PARAMETER_COUNT_CHECK: &str = "not supported in Java: NOPARAMCOUNTCHECK with parameters, as Java does not check the number of \
+arguments of a call, nor parameters of a main program which get no storage, which the interpreter refuses then (HRCDRHCDIR51)";
+
+/// Why a program with an indexed file and NOKEYCHECK of Micro Focus is not translated.
+pub const NO_KEY_CHECK: &str = "not supported in Java: an indexed file with NOKEYCHECK, as Java does not refuse an OPEN of it whose keys do not \
+match those of the file, which the interpreter refuses then (HRCDRHCDIR3Z)";
+
+/// Why a program with COMP of Micro Focus without a value is not translated.
+pub const COMP_OVERFLOW: &str = "not supported in Java: the directive COMP without a value, as Java does not refuse a store of a number which \
+does not fit a binary item, which the interpreter refuses then (HRCDRHCDIR1Z)";
+
+/// Why a SET of a switch with SWITCH-TYPE"2" of Micro Focus is not translated where the run has more than one program.
+pub const ISO_SWITCHES: &str = "SET of a switch where the programs share them as ISO 2002 has it (SWITCH-TYPE\"2\" of Micro Focus) and the run \
+has more than one program: what a program changed is lost when it ends before another is called, which only the interpreter checks (HRCDRHCDIR6V)";
+
+/// Why a program with STICKY-LINKAGE"2" of Micro Focus is not translated where the run passes copies.
+pub const KEPT_COPY: &str = "not supported in Java: STICKY-LINKAGE\"2\" in a run which passes copies (BY CONTENT or of literals), as Java does \
+not refuse a link kept to such a copy after its call, which the interpreter refuses then (HRCDRHCDIR6S)";
 
 /// [MF] The source of the class `CobolUnit`, which has the unit test routines and runs a test case
 /// of a test suite: see `unit.rs`.
@@ -117,6 +169,11 @@ pub const DESCRIPTION: &str = include_str!("CobolDescription.java");
 /// with the Oracle JDBC driver, which only has to be on the class path when the program runs.
 pub const DATABASE: &str = include_str!("CobolDatabase.java");
 
+/// The source of the class `Unspecified`: the decisions of the registry of behaviour no manual settles
+/// (docs/unspecified-behaviour.md), generated from `cobaltite_rules::unspecified` by
+/// `tests/unspecified.rs`, which keeps them equal to those of Rust.
+pub const UNSPECIFIED: &str = include_str!("Unspecified.java");
+
 /// The names and sources of the classes which these ones need.
 pub fn runtime(classes: &[Class]) -> Vec<(&'static str, &'static str)> {
     let uses = |f: fn(&Class) -> bool| classes.iter().any(f);
@@ -124,6 +181,8 @@ pub fn runtime(classes: &[Class]) -> Vec<(&'static str, &'static str)> {
         (uses(|c| c.uses_sql), "CobolSql", SQL),
         (uses(|c| c.uses_sql), "CobolDescription", DESCRIPTION),
         (uses(|c| c.uses_sql), "CobolDatabase", DATABASE),
+        // The decisions at the points of behaviour no manual settles which CobolSql asks for.
+        (uses(|c| c.uses_sql), "Unspecified", UNSPECIFIED),
         (!classes.is_empty(), "Cobol", RUNTIME),
         (uses(|c| c.uses_files), "CobolFile", FILES),
         (uses(|c| c.uses_keys), "KeyedFile", KEYED_FILES),
@@ -159,19 +218,48 @@ pub struct Class {
     pub uses_functions: bool,
     /// Whether [`UNIT_TEST`] is needed: of the driver of a test suite.
     pub uses_unit_test: bool,
-    /// Whether [`SQL`] and [`DESCRIPTION`] are needed.
+    /// Whether [`SQL`] and [`DESCRIPTION`] are needed: for EXEC SQL, or to read the description of the input.
     pub uses_sql: bool,
 }
 
 /// Makes a class from each program of some source files, which can call each
 /// other.
 pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>, Vec<Error>> {
+    translate_noting(models, options).0
+}
+
+/// The points of behaviour no manual settles which the lowering of a source accepted: the name of the source, as
+/// [`Options::files`] gives it, and the notice, once for each source and point, as `cobaltite run` warns of them.
+pub type Accepted = (String, cobaltite_rules::unspecified::Notice);
+
+/// As [`translate`], with the points which the lowering of each source accepted, in the order of the sources, so that
+/// `cobaltite java` warns of them as `run` does (docs/unspecified-behaviour.md): also when the translation fails, for
+/// the sources whose lowering did not. Those which the analysis accepted are in the sink of the thread
+/// ([`cobaltite_rules::unspecified::take_reached`]), as for `run`.
+pub fn translate_noting(models: &[&sem::Model], options: Options) -> (Result<Vec<Class>, Vec<Error>>, Vec<Accepted>) {
+    let mut accepted = Vec::new();
+    let made = translate_into(models, options, &mut accepted);
+    (made, accepted)
+}
+
+fn translate_into(models: &[&sem::Model], options: Options, accepted: &mut Vec<Accepted>) -> Result<Vec<Class>, Vec<Error>> {
     let (mut lowered, mut errors) = (Vec::new(), Vec::new());
     lines::start();
-    for m in models {
+    for (k, m) in models.iter().enumerate() {
+        // Each in the encoding of its source (`Options::encodings`).
+        let encoding = options.encodings.get(k);
+        let utf8 = encoding.map_or(options.utf8, |e| e.utf8);
         // Java executes programs as `cobaltite run` does without --debugging: USE FOR DEBUGGING is left out.
-        match ir::lower_debugging(m, ir::Options { utf8: options.utf8, coverage: false }, false) {
+        let lowering = lowered_in(encoding, || ir::lower_debugging(m, ir::Options { utf8, coverage: false }, false));
+        let lowering = lowering.map_err(|text| vec![Error { position: Position { file: options.files.get(k).map(|f| f.as_str().into()), ..Position::default() }, text }]);
+        match lowering.and_then(|l| l) {
             Ok(programs) => {
+                let file = options.files.get(k).cloned().unwrap_or_default();
+                for notice in programs.iter().flat_map(|p| &p.unspecified_notices) {
+                    if !accepted.iter().any(|(f, a)| *f == file && a.code == notice.code) {
+                        accepted.push((file.clone(), notice.clone()));
+                    }
+                }
                 for (program, l) in m.programs.iter().zip(&programs) {
                     let is_object = |i: &cobaltite_semantics::DataItem| i.usage == cobaltite_semantics::Usage::ObjectReference;
                     let is_micro_focus = l.rules.objects == ir::Objects::MicroFocus;
@@ -214,6 +302,12 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         for p in m.programs.iter().filter(|p| p.settings.maps_names) {
             errors.extend(syntax::error::<()>(&p.node, "not supported in Java: MAPNAME, which Micro Focus has for native COBOL only").err());
         }
+        // T0237: the SQLCA which GEN-SQLCA of OpenESQL adds (GUID-F3AFCCF2) is storage which the lowering gives as places
+        // without data items, while the translation declares fields only for items.
+        for p in m.programs.iter().filter(|p| p.settings.open_esql.is_some_and(|o| o.gen_sqlca)) {
+            let text = "not supported in Java: GEN-SQLCA of OpenESQL, whose SQLCA (GUID-F3AFCCF2) has no data items to declare as fields";
+            errors.extend(syntax::error::<()>(&p.node, text).err());
+        }
         for p in m.programs.iter().filter(|p| p.settings.rules.storage.ebcdic == Some(true)) {
             errors.extend(syntax::error::<()>(&p.node, "not supported in Java: EBCDIC data (CHARSET\"EBCDIC\")").err());
         }
@@ -222,9 +316,17 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         sources.resize(programs.len(), options.files.get(k).cloned().unwrap_or_default());
         models_of.resize(programs.len(), k);
     }
-    let lowered: Vec<ir::Program> = lowered.into_iter().flatten().collect();
-    for (program, lowered) in programs.iter().zip(&lowered) {
-        let is_wide = |u: &cobaltite_semantics::Usage| matches!(u, cobaltite_semantics::Usage::Display1);
+    let mut lowered: Vec<ir::Program> = lowered.into_iter().flatten().collect();
+    for (n, (program, lowered)) in programs.iter().zip(&lowered).enumerate() {
+        let nchar = models[models_of[n]].programs.iter().any(|p| p.settings.nchar);
+        // DISPLAY-1, and USAGE NCHAR or JAPANESE of Micro Focus under NCHAR (HRLHLHEDBC0O): the Java runtime has no
+        // DBCS items. Without the directive they are only bytes of a group used as a whole, and lowering refuses all
+        // else with them.
+        let is_wide = |u: &cobaltite_semantics::Usage| match u {
+            cobaltite_semantics::Usage::Display1 => true,
+            cobaltite_semantics::Usage::Other(u) => nchar && (u == "NCHAR" || u == "JAPANESE"),
+            _ => false,
+        };
         for i in program.items.iter().filter(|i| is_wide(&i.usage)) {
             let text = format!("not supported in Java: {}, which has DBCS characters", i.name.as_deref().unwrap_or("FILLER"));
             errors.extend(syntax::error::<()>(&i.node, text).err());
@@ -269,11 +371,27 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
             errors.push(Error { position: position.clone(), text: "not supported in Java: the statements for XML and JSON".into() });
         }
         for (f, described) in lowered.files.iter().zip(&program.files).filter(|(f, _)| f.outer.is_none()) {
+            // The name of a literal is read in the encoding of the source, see `encoded.rs`.
+            if let ir::Operand::Text(name) = &f.assigned {
+                if let Err(e) = lowered.name_of_bytes(name) {
+                    let text = format!("ASSIGN of {}: {e}, the encoding in which the source is read", f.name);
+                    errors.extend(syntax::error::<()>(&described.name_node, text).err());
+                    continue;
+                }
+                let named = crate::encoded::Named::File(f.windows);
+                if !name.is_ascii() && crate::encoded::run_time_name(lowered, "", named, &f.name).is_none() {
+                    let text = format!("not supported in Java: {}", crate::encoded::no_decoder(lowered, named, &f.name));
+                    errors.extend(syntax::error::<()>(&described.name_node, text).err());
+                    continue;
+                }
+            }
             let lengths = described.records.iter().filter_map(|&r| program.items[r].layout).map(|l| l.total() as usize);
             let is_whole = |n: usize| n == f.record.size || f.smallest < f.record.size;
             let what = match () {
                 // Only reports are printed to it, which has no records.
                 _ if f.has_reports => continue,
+                // The area of the others keeps what is after a shorter record: `has_longer_area`.
+                _ if !f.is_for_sort => continue,
                 _ if lengths.clone().max() != Some(f.record.size) => "RECORD CONTAINS with more characters than in the records of",
                 _ if !lengths.clone().all(is_whole) => "records with fewer characters than RECORD CONTAINS has in",
                 _ => continue,
@@ -287,11 +405,19 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         return Err(errors);
     }
 
-    let mut world = calls::World::of(programs.iter().zip(&lowered).collect())?;
-    world.models = models_of;
-    if options.unit_test {
-        world.called_by_runner();
+    // Only a program which a run can start with carries undefined marks, as the first program of
+    // `cobaltite_ir::join` does: Java gives `main` to each program which nobody calls, which need
+    // not be the first. A program which others call is never the first of its run.
+    let starts: Vec<bool> = {
+        let world = calls::World::with(&programs, &lowered, options.unit_test)?;
+        (0..lowered.len()).map(|i| world.starts(i)).collect()
+    };
+    lowered.iter_mut().zip(&starts).filter(|(_, s)| !**s).for_each(|(l, _)| ir::undefined::not_first(l));
+    if let Some((_, position, text)) = ir::undefined::refused_call(&lowered) {
+        return Err(vec![Error { position, text: text.replacen("not supported: ", "not supported in Java: ", 1) }]);
     }
+    let mut world = calls::World::with(&programs, &lowered, options.unit_test)?;
+    world.models = models_of;
     let errors = objects::unsupported_in(&world);
     if !errors.is_empty() {
         return Err(errors);
@@ -312,6 +438,30 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
     if !errors.is_empty() {
         return Err(errors);
     }
+    // [MF] NOPARAMCOUNTCHECK (HRCDRHCDIR51): the interpreter refuses a call with fewer arguments, and a main program whose
+    // parameters get no storage, when they happen (cobaltite_ir::check_parameter_count, check_main_program); Java does not
+    // check them. A LINKAGE SECTION without parameters is as with PARAMCOUNTCHECK.
+    let unchecked = translators.iter().filter(|t| !t.ir.checks_parameter_count && !t.ir.parameters.is_empty());
+    let errors: Vec<Error> = unchecked.flat_map(|t| syntax::error::<()>(&t.program.node, NO_PARAMETER_COUNT_CHECK).err()).collect();
+    if !errors.is_empty() {
+        return Err(errors);
+    }
+    // [MF] What `cobaltite run` refuses when it happens, and Java does not check (T0216): NOKEYCHECK, whose OPEN of a file
+    // with keys that do not match is refused (HRCDRHCDIR3Z), and COMP without a value, whose stores of numbers which do
+    // not fit binary items are (HRCDRHCDIR1Z).
+    let unchecked_keys = translators.iter().filter(|t| t.ir.files.iter().any(|f| f.keyed.as_ref().is_some_and(|k| !k.checks_keys)));
+    let comp = translators.iter().filter(|t| t.ir.comp_overflow_undefined);
+    // [MF] STICKY-LINKAGE"2": a link kept to a copy of a call before, which the interpreter refuses (HRCDRHCDIR6S).
+    let passes_copies = translators.iter().any(|t| t.ir.passes_copies());
+    let kept = translators.iter().filter(|t| passes_copies && t.ir.keeps_all_links());
+    let errors: Vec<Error> = unchecked_keys
+        .flat_map(|t| syntax::error::<()>(&t.program.node, NO_KEY_CHECK).err())
+        .chain(comp.flat_map(|t| syntax::error::<()>(&t.program.node, COMP_OVERFLOW).err()))
+        .chain(kept.flat_map(|t| syntax::error::<()>(&t.program.node, KEPT_COPY).err()))
+        .collect();
+    if !errors.is_empty() {
+        return Err(errors);
+    }
     let errors_of = |all: &mut [Translator]| -> Vec<Error> { all.iter_mut().flat_map(|t| std::mem::take(&mut t.errors)).collect() };
     // Programs in others come after these, and use their names.
     for i in 0..translators.len() {
@@ -323,6 +473,8 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
             let files = (outer.fields.files.clone(), outer.fields.file_records.clone());
             t.outer_files = std::iter::once(files).chain(outer.outer_files.iter().cloned()).collect();
         }
+        // What it reads of cobaltite_runtime follows the rules of its run (`run_unit.rs`), here and below.
+        world.run[t.id].in_force();
         t.find_units();
         t.find_fields();
         objects::inherit_fields(before, t);
@@ -337,6 +489,7 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
     for i in (0..translators.len()).rev() {
         let t = &mut translators[i];
         t.interfaces = interfaces.clone();
+        world.run[t.id].in_force();
         let about = t.about();
         written.push((about, t.procedures()));
         if let Some(outer) = t.program.parent {
@@ -369,6 +522,7 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
     let mut notes_inside = Vec::new();
     let mut switches = BTreeSet::new();
     for (mut t, (about, procedures)) in translators.into_iter().rev().zip(written) {
+        world.run[t.id].in_force();
         let declarations = t.declarations();
         switches.extend(&t.switches);
         if !t.errors.is_empty() {
@@ -422,10 +576,18 @@ fn switches_class(given: &[bool], highest: u8) -> Class {
 }
 
 /// Identifies a [`Position`].
-type At = (Option<Rc<str>>, i32, i32);
+/// A place in the source: its file, line and column, and those of each COPY statement which brought it in,
+/// so that each copy of a copybook is a place of its own.
+type At = (Option<Rc<str>>, i32, i32, Vec<(Option<Rc<str>>, i32, i32)>);
 
 fn key(p: &Position) -> At {
-    (p.file.clone(), p.line, p.column)
+    let mut copies = Vec::new();
+    let mut at = p.copied_at.as_deref();
+    while let Some(c) = at {
+        copies.push((c.file.clone(), c.line, c.column));
+        at = c.copied_at.as_deref();
+    }
+    (p.file.clone(), p.line, p.column, copies)
 }
 
 struct Translator<'a> {
@@ -509,6 +671,10 @@ struct Translator<'a> {
     quotient: Option<u32>,
     /// Sums are for a 4-byte COMP-5 item, where they wrap around as in Java.
     wraps: bool,
+    /// The targets of the arithmetic statement without ON SIZE ERROR being translated whose value a
+    /// size error leaves undefined: these end the run then, as `statements::check_result` of
+    /// cobaltite-runtime does (yaGIFm~isanvDJYFRzN45g); `Unchecked::CUT` elsewhere.
+    unchecked: cobaltite_ir::Unchecked,
     /// The path of the item of a loop, and the largest value it can have while
     /// that goes on.
     limit: Option<(String, u128)>,
@@ -597,6 +763,7 @@ impl<'a> Translator<'a> {
             catches_zero: false,
             quotient: None,
             wraps: false,
+            unchecked: cobaltite_ir::Unchecked::CUT,
             limit: None,
             relative: false,
             conditions: HashMap::new(),
@@ -660,7 +827,8 @@ impl<'a> Translator<'a> {
         }
         // A host variable of the hexadecimal floating point of IBM, which EXEC SQL names in its JSON, is one too.
         let uses_floats = uses("HexFloat") || body.iter().any(|l| l.contains("HexadecimalShort") || l.contains("HexadecimalLong"));
-        let (uses_floats, uses_functions, uses_sql) = (uses_floats, uses("Functions."), uses("CobolSql."));
+        // STOP with a literal reads the description of the input too (`Cobol.describedRun`).
+        let (uses_floats, uses_functions, uses_sql) = (uses_floats, uses("Functions."), uses("CobolSql.") || uses("CobolDescription."));
         comments::javadoc(about, "", &mut lines);
         lines.push(format!("public class {}{} {{", self.class, self.entered()));
         lines.extend(without_gaps(body).into_iter().flat_map(wrap::wrapped));

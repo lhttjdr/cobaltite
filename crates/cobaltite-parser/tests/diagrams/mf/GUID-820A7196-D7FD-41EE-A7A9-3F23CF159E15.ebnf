@@ -4,5 +4,6 @@ versions: 2.2U2-12.0
 place: procedure
 template: DISPLAY {}.
 icons: ENT MF | the line of icons of GUID-E7A9FEE0
+before: flagged | the function came with 2.2 Update 2, level 18 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 84; Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 75); ED21 to ED22U1 have neither the page GUID-E7A9FEE0 nor the picture GUID-820A7196 (www.amc.rocketsoftware.co.jp/manuals, 404, 2026-12-22)
 ---
 FUNCTION UWIDTH "(" argument-1 argument-2 ")"

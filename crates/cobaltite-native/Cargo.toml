@@ -13,6 +13,7 @@ crate-type = ["staticlib", "rlib"]
 [dependencies]
 cobaltite-description = { path = "../cobaltite-description" }
 cobaltite-console = { path = "../cobaltite-console" }
+cobaltite-core = { path = "../cobaltite-core" }
 cobaltite-mcs = { path = "../cobaltite-mcs" }
 cobaltite-rules = { path = "../cobaltite-rules" }
 cobaltite-runtime = { path = "../cobaltite-runtime" }
@@ -23,3 +24,5 @@ serde_json = "1"
 [features]
 # Pro*COBOL with a real Oracle Database (`[database]` of the description of the input).
 oracle = ["cobaltite-description/oracle"]
+# IBM MQ with a real queue manager (`[mq] mode = "ibm-mq"` of the description of the input).
+mq = ["cobaltite-description/mq"]

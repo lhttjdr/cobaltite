@@ -41,6 +41,7 @@ use std::collections::HashSet;
 use std::io::Write;
 use std::ops::Add;
 
+use cobaltite_rules::unspecified::{registry, Decision, Policy};
 use cobaltite_runtime::cics::{Command, Parts, Value};
 use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::{Decimal, Kind, Repr};
@@ -141,6 +142,33 @@ pub fn wrong<T, E: From<Problem>>(text: impl Into<String>) -> Result<T, E> {
     Err(Problem::Text(text.into()).into())
 }
 
+/// What the resolver decides at a point of CICS which no manual settles, found while running
+/// (docs/unspecified-behaviour.md; the points are in `crates/cobaltite-rules/unspecified/cics.toml`).
+///
+/// It decides without the policy of the program, which does not reach the runtime: no point of
+/// CICS has a level which accepts it (no source may be measured for CICS, and none has a recorded
+/// choice), so every policy refuses them alike, and the text of `refuse` says that none accepts it.
+/// `crates/cobaltite-rules/tests/unspecified_cics.rs` keeps it so; a point which gets a choice needs
+/// the policy of the program here first.
+pub fn decide(code: &str) -> Decision<'static> {
+    registry().decide(code, &Policy::default())
+}
+
+/// The text of a refusal by [`decide`]: the text the place had, with the code of the point and what
+/// was searched.
+pub fn unsettled_text(decision: Decision, place: &str) -> String {
+    match decision {
+        Decision::Refuse(r) => r.with(place),
+        Decision::Accept { notice, .. } => unreachable!("{}: the policy of refuse accepts no point", notice.code),
+    }
+}
+
+/// Refuses at a point which no manual settles, as [`wrong`] refuses: with the text of the place, the
+/// code of the point and what was searched.
+pub fn unsettled<T, E: From<Problem>>(decision: Decision, place: impl Into<String>) -> Result<T, E> {
+    wrong(unsettled_text(decision, &place.into()))
+}
+
 pub fn option<'c, P: Parts>(c: &'c Command<P>, name: &str) -> Option<&'c Value<P>> {
     c.options.iter().find(|o| o.0 == name).map(|o| &o.1)
 }
@@ -189,6 +217,12 @@ pub trait Executes {
     fn set_number(&mut self, t: &Item<Self>, value: Decimal) -> Result<(), Problem>;
     fn bytes(&self, at: Self::At, length: usize) -> &[u8];
     fn bytes_mut(&mut self, at: Self::At, length: usize) -> &mut [u8];
+    /// Checks the bytes which a command sends from an area: those whose values are not
+    /// defined, as the rest of a record after a short READ, are refused.
+    fn sent(&self, a: &Area<Self>, at: Self::At, length: usize) -> Result<(), Problem> {
+        let _ = (a, at, length);
+        Ok(())
+    }
     /// The EIB of the task.
     fn eib_bytes(&mut self) -> &mut [u8];
     /// The time, which passes by asking for it.
@@ -213,7 +247,8 @@ pub trait Executes {
     /// How much the program got of the description of the input, which it has.
     fn taken(&mut self) -> Option<(&Description, &mut Taken)>;
     /// The fields of a map which have something in them, as `NAME = 'A'`. Those
-    /// with LOW-VALUES are not sent.
+    /// with LOW-VALUES are not sent. FILLER is not a field; the bytes of each field which is read
+    /// are checked as `sent` does, and only those.
     fn map_fields(&self, a: &Area<Self>) -> Result<Vec<String>, Problem>;
     /// An item which the description of the input names: where it is, its size and kind.
     fn item_named(&self, name: &ItemName) -> Result<(Self::At, usize, Kind), Problem>;
@@ -233,6 +268,10 @@ pub trait Executes {
     /// The program which is not in another one with this name, as LINK, XCTL and START find
     /// it, and whether it went through the translator of CICS.
     fn program_named(&self, name: &str) -> Option<(usize, bool)>;
+    /// The encoding in which the source of the program which executes the command is read (None:
+    /// UTF-8), as `cobaltite_ir::Program::source_encoding`: the names which it gives at run time
+    /// are the bytes of their characters in it, as those which CALL gives.
+    fn source_encoding(&self) -> Option<&str>;
     /// How many seconds the clock went on by DELAY and the like.
     fn delayed(&self) -> u64;
     /// The time, without any time passing by it.
@@ -261,10 +300,49 @@ pub trait Executes {
     // -- the values of options -------------------------------------------------
 
     fn name_in(&self, c: &Command<Self::Parts>, name: &str) -> Result<Option<String>, Problem> {
+        Ok(self.name_with_bytes_in(c, name)?.map(|(text, _)| text))
+    }
+
+    /// The name of an option, as [`Executes::name_in`], with its bytes, in ASCII with CHARSET"EBCDIC", without the
+    /// spaces after it: those go into the EIB as they are, also those of a character which another code stands for
+    /// too (X'8790' and X'81E0' of Shift_JIS), which the characters would not give back.
+    fn name_with_bytes_in(&self, c: &Command<Self::Parts>, name: &str) -> Result<Option<(String, Vec<u8>)>, Problem> {
         let Some(Value::Name(operand, longest)) = option(c, name) else { return Ok(None) };
         let mut bytes = self.characters(operand, *longest)?;
         bytes.truncate(*longest);
-        Ok(Some(String::from_utf8_lossy(&bytes).trim_end_matches([' ', '\0']).to_string()))
+        // With CHARSET"EBCDIC" the name is EBCDIC, and what it is compared with ASCII.
+        let mut bytes = cobaltite_runtime::charset::to_ascii_bytes(&bytes);
+        // The characters of the bytes in the encoding of the source, as CALL reads the name of a
+        // program: bytes which are no character of it are refused, naming them, as they would name
+        // another resource, or none.
+        let what = format!("{name} of EXEC CICS {}", c.command.name());
+        let text = cobaltite_core::util::decode_strict_with(&bytes, self.source_encoding())
+            .map_err(|why| Problem::Text(format!("not supported: {what}: {why}, the encoding in which the source is read")))?;
+        while bytes.last().is_some_and(|b| matches!(b, b' ' | 0)) {
+            bytes.pop();
+        }
+        Ok(Some((text.trim_end_matches([' ', '\0']).to_string(), bytes)))
+    }
+
+    /// The characters of what the operator typed, an input of `cics.input` in line `line` of the description,
+    /// whose bytes are in the encoding in which the source is read (see `Description::with_cics_in`). Bytes which
+    /// are no character of it, from `hex`, are refused, naming them.
+    fn typed_text(&self, t: &[u8], line: u32) -> Result<String, Problem> {
+        cobaltite_core::util::decode_strict_with(t, self.source_encoding()).map_err(|why| {
+            Problem::Text(format!("not supported: the input in line {line} of the description of the input for CSPG: {why}, the encoding in which the source is read"))
+        })
+    }
+
+    /// The bytes of a text which CICS puts into the data of the program, such as the name of a program or of a
+    /// transaction: those of its characters in the encoding in which the source is read, as the literals of the
+    /// program have them (HRLHLHPDF902 for the name of a program). A character which the encoding has no code for,
+    /// or more than one, is refused, naming `what`.
+    fn text_in_program(&self, what: &str, text: &str) -> Result<Vec<u8>, Problem> {
+        let encoding = self.source_encoding();
+        cobaltite_core::util::encode_with(text, encoding).map_err(|ch| {
+            let encoding = encoding.unwrap_or("UTF-8");
+            Problem::Text(format!("not supported: {what} is {text:?}, with {ch:?}, for which {encoding}, the encoding in which the source is read, has no code, or more than one"))
+        })
     }
 
     fn count(&self, c: &Command<Self::Parts>, name: &str) -> Result<Option<i128>, Problem> {
@@ -295,6 +373,14 @@ pub trait Executes {
         Ok(at)
     }
 
+    /// The bytes which a command sends from an area, checked first.
+    fn sent_bytes(&self, c: &Command<Self::Parts>, name: &str, at: Self::At, length: usize) -> Result<&[u8], Problem> {
+        if let Some(Value::Area(a)) = option(c, name) {
+            self.sent(a, at, length)?;
+        }
+        Ok(self.bytes(at, length))
+    }
+
     /// Those of FROM and so on, by LENGTH if that is there. Without it, or if it is
     /// not known how long they can be, `None` is not given but all of the item.
     fn bytes_of(&self, c: &Command<Self::Parts>, name: &str) -> Result<Vec<u8>, Problem> {
@@ -303,7 +389,7 @@ pub trait Executes {
             None => self.area_in(c, name)?.unwrap_or(0),
         };
         let at = self.part_of(c, name, length)?;
-        Ok(self.bytes(at, length).to_vec())
+        Ok(self.sent_bytes(c, name, at, length)?.to_vec())
     }
 
     /// Puts data into INTO as far as there is room, and its length into LENGTH.
@@ -350,9 +436,14 @@ pub trait Executes {
         if length < size {
             return wrong(format!("{name} sets {size} characters, but {} has only {length}", self.target(p).name));
         }
+        // CICS makes the text in the characters of the program: EBCDIC with CHARSET"EBCDIC".
+        let text = cobaltite_runtime::charset::from_ascii_bytes(text);
+        if text.len() > size {
+            return wrong(format!("not supported: {name} gives {size} bytes, but the text has {} in the encoding in which the source is read", text.len()));
+        }
         let target = self.bytes_mut(at, size);
-        target.fill(b' ');
-        target[..text.len()].copy_from_slice(text);
+        target.fill(cobaltite_runtime::charset::local(b' '));
+        target[..text.len()].copy_from_slice(&text);
         Ok(())
     }
 
@@ -362,8 +453,8 @@ pub trait Executes {
         eib::field(self.eib_bytes(), name)
     }
 
-    fn eib_text(&mut self, name: &str, text: &[u8]) {
-        eib::put_text(self.eib_bytes(), name, text);
+    fn eib_text(&mut self, name: &str, text: &[u8]) -> Result<(), Problem> {
+        eib::put_text(self.eib_bytes(), name, text)
     }
 
     fn eib_number(&mut self, name: &str, n: i128) {

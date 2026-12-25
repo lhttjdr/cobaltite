@@ -52,6 +52,10 @@ pub struct Call<P = Rc<Tree>> {
     pub parcels: Vec<Parcel<P>>,
     /// The channel which it passes, if it is always the same one.
     pub channel: Option<String>,
+    /// It passes the current channel of the program, the one which the program was started
+    /// with: it names the channel by an item which only ASSIGN CHANNEL gives a value
+    /// ("The current channel", dfhp3_ch_curif; ASSIGN, dfhp4_assign).
+    pub passes_current: bool,
     pub(crate) step: StepId,
 }
 
@@ -265,6 +269,7 @@ impl Unit {
             arguments: c.arguments.as_ref().map(|a| a.iter().map(argument).collect()),
             parcels: c.parcels.iter().map(parcel).collect(),
             channel: c.channel.clone(),
+            passes_current: c.passes_current,
             step: c.step,
         };
         let pending = |r: &Pending| Pending {
@@ -330,7 +335,7 @@ pub(crate) fn find(model: &Model, id: ProgramId, options: &Options) -> Vec<Call>
             Some(u) if u.has_child("copyStatement") || has_skipped(&u) => None,
             Some(u) => Some(arguments(model, &targets, &u, &p.settings.rules)),
         };
-        out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), channel: None, to, unknown: None, candidates: Vec::new(), text: text_of(&name), place: name, arguments, step });
+        out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&name), place: name, arguments, step });
     }
     out
 }
@@ -376,7 +381,7 @@ fn command(model: &Model, targets: &HashMap<*const Tree, Target>, exec: &Rc<Tree
     let name = unquoted(&text_of(&place));
     let to = if is_transaction { name.and_then(|n| all.transactions.get(&n).cloned()) } else { name };
     let to = to.into_iter().collect();
-    Some(Call { by_cics: true, is_transaction, parcels: Vec::new(), channel: None, to, unknown: None, candidates: Vec::new(), text: text_of(&place), place, arguments, step })
+    Some(Call { by_cics: true, is_transaction, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&place), place, arguments, step })
 }
 
 fn commarea(model: &Model, targets: &HashMap<*const Tree, Target>, area: &Rc<Tree>, passing: Passing) -> Argument {
@@ -449,11 +454,58 @@ type CicsOptions = Vec<(String, Option<Rc<Tree>>)>;
 
 impl Parcels<'_> {
     fn commands(&self) -> impl Iterator<Item = (StepId, String, CicsOptions)> + '_ {
-        self.model.programs[self.id].flow.steps.iter().enumerate().filter_map(|(step, s)| {
-            let StepKind::Statement(statement) = &s.kind else { return None };
-            let s = first_below(&statement.child_named("execCICSStatement")?, "cicsStatement")?;
-            Some((step, name_of(&*s.child_named("command")?), embedded::cics_options(&s)))
-        })
+        (0..self.model.programs[self.id].flow.steps.len()).filter_map(|step| self.command_at(step).map(|(c, o)| (step, c, o)))
+    }
+
+    /// The command of CICS of a step, if it is one.
+    fn command_at(&self, step: StepId) -> Option<(String, CicsOptions)> {
+        let StepKind::Statement(statement) = &self.model.programs[self.id].flow.steps[step].kind else { return None };
+        let s = first_below(&statement.child_named("execCICSStatement")?, "cicsStatement")?;
+        Some((name_of(&*s.child_named("command")?), embedded::cics_options(&s)))
+    }
+
+    /// Whether the value of an option at a step is the name of the current channel of the
+    /// program: an item into which only ASSIGN CHANNEL has put a value whenever the step
+    /// is reached. "A program's current channel is the channel - if there is one - with
+    /// which it was invoked", and it "does not change" in that invocation ("The current
+    /// channel", dfhp3_ch_curif); ASSIGN CHANNEL "Returns the 16-character name of the
+    /// current channel of the program, if one exists; otherwise blanks" (ASSIGN,
+    /// dfhp4_assign; "Discovering which containers were passed to a program",
+    /// dfhp3_ch_whichcon).
+    fn is_current(&self, step: StepId, value: &Rc<Tree>) -> bool {
+        let p = &self.model.programs[self.id];
+        let Some((_, owner, item)) = item_in(self.model, &self.targets, value) else { return false };
+        if !std::ptr::eq(owner, p) || text_of(value).contains('(') {
+            return false;
+        }
+        let x = &p.items[item];
+        let is_text = x.usage == Usage::Display && !x.justified && x.picture.as_ref().is_some_and(|pic| pic.category == Category::Alphanumeric);
+        let in_table = std::iter::successors(Some(item), |&i| p.items[i].parent).any(|i| p.items[i].occurs.is_some());
+        // ASSIGN gives 16 characters; a shorter item has no room for them.
+        let is_long = x.layout.is_some_and(|l| l.size >= 16 && !l.moves);
+        if x.is_group() || !is_text || in_table || !is_long || !matches!(x.section, Section::WorkingStorage | Section::LocalStorage) {
+            return false;
+        }
+        let names_it = |v: &Option<Rc<Tree>>| {
+            v.as_ref().and_then(|v| item_in(self.model, &self.targets, v)).is_some_and(|(_, q, i)| std::ptr::eq(q, p) && i == item)
+        };
+        let assigns = |s: StepId, u: &crate::uses::Use| {
+            u.item == item
+                && u.access == Access::Write
+                && !u.implicit
+                && self.command_at(s).is_some_and(|(command, options)| {
+                    command == "ASSIGN" && options.iter().filter(|(_, v)| names_it(v)).map(|(n, _)| n.as_str()).eq(["CHANNEL"])
+                })
+        };
+        crate::texts::only_set_by(p, self.id, item, step, assigns)
+    }
+
+    /// The calls which pass the current channel of the program, see [`Parcels::is_current`].
+    fn current(&self) -> HashSet<StepId> {
+        let passes = |(step, _, options): &(StepId, String, CicsOptions)| {
+            option(options, "CHANNEL").and_then(Option::as_ref).is_some_and(|v| self.names(v).is_none() && self.is_current(*step, v))
+        };
+        self.commands().filter(passes).map(|(step, _, _)| step).collect()
     }
 
     /// The names which an option can have. `None` if these are not known.
@@ -586,7 +638,7 @@ pub(crate) fn parcels(model: &mut Model, id: ProgramId) -> (Option<Vec<Taken>>, 
         return (Some(Vec::new()), Some(Vec::new()));
     }
     let all = Parcels { model, id, targets: resolved(&model.programs[id]) };
-    let (left, channels, taken, changed) = (all.left(), all.channels(), all.taken(), all.changed());
+    let (left, channels, taken, changed, current) = (all.left(), all.channels(), all.taken(), all.changed(), all.current());
     for call in model.programs[id].calls.iter_mut().filter(|c| c.by_cics) {
         let passed = channels.get(&call.step).map(Vec::as_slice).unwrap_or_default();
         let is_for = |(step, parcel): &&(Option<StepId>, Parcel)| match &parcel.container {
@@ -598,6 +650,7 @@ pub(crate) fn parcels(model: &mut Model, id: ProgramId) -> (Option<Vec<Taken>>, 
         if let [one] = passed {
             call.channel = Some(one.clone());
         }
+        call.passes_current = current.contains(&call.step);
     }
     (taken, changed)
 }
@@ -675,6 +728,16 @@ fn arguments(model: &Model, targets: &HashMap<*const Tree, Target>, using: &Rc<T
                     Some(NumericArguments::MicroFocus) if a.is_number && passing != Passing::Value => {
                         (a.size, a.number) = (Some(4), Some(Number { form: Form::Binary, scale: 0, is_native: false }));
                     }
+                    // COBOL2002 BY CONTENT: a numeric constant and ZERO as a binary item of 4
+                    // bytes, a floating-point one as COMP-2 (言語 拡張仕様編 25.4.5, general rule 3).
+                    Some(NumericArguments::Hitachi) if passing == Passing::Content => {
+                        let is_zero = first_below(&l, "figurativeConstant").is_some_and(|f| matches!(text_of(&f).to_ascii_uppercase().as_str(), "ZERO" | "ZEROS" | "ZEROES"));
+                        if first_below(&l, "floatingPoint").is_some() {
+                            (a.size, a.number) = (Some(8), Some(Number { form: Form::Float, scale: 0, is_native: false }));
+                        } else if a.is_number || is_zero {
+                            (a.size, a.number) = (Some(4), Some(Number { form: Form::Binary, scale: 0, is_native: false }));
+                        }
+                    }
                     _ => {}
                 }
                 a.room = a.size;
@@ -745,10 +808,12 @@ pub(crate) fn check_literals(p: &mut Program, rules: &Rules) {
                 p.issue(Certainty::Remark, crate::remarks::NOT_ALL_COMPILERS, &a.place, format!("{} is a number, which not all compilers can pass other than BY VALUE", a.text));
             }
         }
-        // COBOL2002: a constant is only in the BY VALUE phrase (16.3.2 of the 拡張仕様編).
         Some(NumericArguments::Hitachi) => {
-            for a in all().into_iter().filter(|a| a.passing != Passing::Value) {
-                p.issue(Certainty::Sure, ids::CALLS_LITERAL, &a.place, format!("not supported: {}, as COBOL2002 has constants in CALL only BY VALUE", a.text));
+            let constants = p.calls.iter().flat_map(|c| c.arguments.iter().flatten()).filter_map(|a| Some((a.clone(), a.place.child_named("literal")?))).collect::<Vec<_>>();
+            for (a, literal) in constants {
+                if let Some(why) = hitachi_constant(&a, &literal) {
+                    p.issue(Certainty::Sure, ids::CALLS_LITERAL, &a.place, format!("{} cannot be an argument of CALL, as {why} (COBOL2002 言語 拡張仕様編 25.4.5, syntax rule 1)", a.text));
+                }
             }
         }
         // NetCOBOL: literal-2 must be a nonnumeric literal (6.4.6 of the Language Reference).
@@ -759,6 +824,37 @@ pub(crate) fn check_literals(p: &mut Program, rules: &Rules) {
         }
         _ => {}
     }
+}
+
+/// Why COBOL2002 does not take a constant as an argument of CALL, if it does not. The format of
+/// 25.4.5 of the 言語 拡張仕様編 (04-70, p. 502) has `定数3` BY CONTENT and `定数4` BY VALUE and
+/// none BY REFERENCE; syntax rule 1: "定数 3，定数 4 は，英数字定数，小数点のない 9 けた以内の数字
+/// 定数，浮動小数点数字定数，および表意定数 ZERO でなければならない。ただし，定数 4 には表意定数
+/// NULL も指定できる". NULL is checked where CALL is lowered.
+fn hitachi_constant(a: &Argument, literal: &Rc<Tree>) -> Option<&'static str> {
+    let figurative = first_below(literal, "figurativeConstant").map(|f| text_of(&f).to_ascii_uppercase());
+    if figurative.as_deref().is_some_and(|f| matches!(f, "NULL" | "NULLS")) {
+        return None;
+    }
+    if a.passing == Passing::Reference {
+        return Some("COBOL2002 takes no constant BY REFERENCE");
+    }
+    if let Some(f) = figurative {
+        return (!matches!(f.as_str(), "ZERO" | "ZEROS" | "ZEROES")).then_some("the only figurative constants which COBOL2002 takes there are ZERO, and NULL BY VALUE");
+    }
+    if let Some(number) = first_below(literal, "numericLiteral").filter(|_| first_below(literal, "concatenatedLiteral").is_none()) {
+        if first_below(&number, "floatingPoint").is_some() {
+            return None;
+        }
+        let text = text_of(&number);
+        let digits = text.chars().filter(char::is_ascii_digit).count();
+        return (text.contains(['.', ',']) || digits > 9).then_some("a numeric constant there is an integer of up to 9 digits without a decimal point, or floating-point");
+    }
+    let alphanumeric = first_below(literal, "alphanumericLiteral").is_some_and(|l| {
+        let text = text_of(&l).to_ascii_uppercase();
+        text.strip_prefix('X').unwrap_or(&text).starts_with(['"', '\''])
+    });
+    (!alphanumeric).then_some("the constants which COBOL2002 takes there are alphanumeric, numeric, floating-point and ZERO")
 }
 
 /// The characters in a literal.
@@ -845,9 +941,9 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
     });
     if let Some(step) = start {
         let name = unquoted(&p.name).unwrap_or_else(|| p.name.clone());
+        let by_cics = p.parent.is_none().then(|| commarea_parameter(p, parameters.as_deref()));
         out.push(Header { name: name.clone(), by_cics: false, step, parameters });
-        if p.parent.is_none() {
-            let parameters = commarea_parameter(p);
+        if let Some(parameters) = by_cics {
             out.push(Header { name, by_cics: true, step, parameters });
         }
     }
@@ -873,8 +969,9 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
     out
 }
 
-/// What CICS gives a program: DFHCOMMAREA, if the program uses it.
-fn commarea_parameter(p: &Program) -> Option<Vec<Declared>> {
+/// What CICS gives a program: DFHCOMMAREA, if the program uses it. `using`: the parameters of its header, if
+/// they are known.
+fn commarea_parameter(p: &Program, using: Option<&[Declared]>) -> Option<Vec<Declared>> {
     // With this command it gets the address without naming the item.
     let asks = |s: &Rc<Tree>| {
         s.child_named("command").is_some_and(|c| name_of(&c) == "ADDRESS")
@@ -882,6 +979,24 @@ fn commarea_parameter(p: &Program) -> Option<Vec<Declared>> {
     };
     if !p.gaps.is_empty() || all_below(&p.node, "cicsStatement").iter().any(asks) {
         return None;
+    }
+    // With NOLINKAGE or LINKAGE=NO the translator does not "supply missing DFHEIBLK and DFHCOMMAREA statements"
+    // (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 91; HRCORHCPRE04): CICS passes the EIB and the
+    // COMMAREA to the first two parameters which the header has, USING DFHEIBLK DFHCOMMAREA, so the COMMAREA goes
+    // to the second. Only for a program which uses CICS, as before.
+    if !p.settings.cics_linkage {
+        if !cics::is_used(&p.node) && !mentions(&p.node, &["DFHEIBLK", "DFHCOMMAREA"]) {
+            return None;
+        }
+        return match using? {
+            [] | [_] => Some(Vec::new()),
+            [_, commarea] => {
+                let is_optional = mentions(&p.node, &["EIBCALEN"]);
+                Some(vec![Declared { node: commarea.node.clone(), item: commarea.item, by_value: commarea.by_value, is_optional }])
+            }
+            // CICS passes only two.
+            _ => None,
+        };
     }
     let is_it = |x: &DataItem| x.section == Section::Linkage && x.parent.is_none() && x.name.as_deref() == Some("DFHCOMMAREA");
     if let Some(i) = p.items.iter().position(is_it) {
@@ -1662,7 +1777,9 @@ impl<'a, P: Clone> Linker<'a, P> {
 
     /// Compares a container with the programs to which the one which gets it passes
     /// it on, and so forth. For that, they have to name the channel, as a command
-    /// without one passes none.
+    /// without one passes none: with a literal, an item with a known value, or an item
+    /// which only ASSIGN CHANNEL set, as the channel with which a program is reached is
+    /// its current channel ("The current channel", dfhp3_ch_curif).
     fn follow(&self, parcel: &Parcel<P>, to: EntryId, out: &mut Vec<Finding<P>>) {
         let Some((channel, name)) = &parcel.container else { return };
         let mut seen = HashSet::from([to]);
@@ -1674,7 +1791,7 @@ impl<'a, P: Clone> Linker<'a, P> {
             if changes.is_none_or(|c| c.iter().any(is_it)) {
                 continue; // It may be something else from here on.
             }
-            for call in unit.calls.iter().filter(|c| c.channel.as_ref() == Some(channel)) {
+            for call in unit.calls.iter().filter(|c| c.channel.as_ref() == Some(channel) || c.passes_current) {
                 for next in call.to.iter().filter_map(|n| self.find(id.0, id.1, call.by_cics, n)) {
                     if seen.insert(next) {
                         self.compare_parcel(parcel, next, Some(id), out);

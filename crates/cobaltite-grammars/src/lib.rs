@@ -17,12 +17,14 @@
 //! | `directives` | `DirectivesGrammar`         | `Directives.kg`                               |
 
 pub mod base;
+pub mod decimal_comma;
 pub mod dialects;
 pub mod notes;
 pub mod open_esql;
 pub mod pro_cobol;
 pub mod reserved;
 pub mod tokens;
+pub mod window1;
 pub mod words;
 
 use std::path::{Path, PathBuf};
@@ -153,7 +155,8 @@ impl GrammarSource {
     fn replace_from(&mut self, path: &Path) -> Result<(), Error> {
         // Grammars are UTF-8, whatever the sources are in.
         let bytes = std::fs::read(path).map_err(|e| Error::Io(path.to_path_buf(), e))?;
-        self.text = String::from_utf8_lossy(&bytes).into_owned();
+        self.text = cobaltite_core::util::decode_strict_with(&bytes, None)
+            .map_err(|e| Error::Io(path.to_path_buf(), std::io::Error::new(std::io::ErrorKind::InvalidData, e)))?;
         self.name = path.display().to_string();
         Ok(())
     }

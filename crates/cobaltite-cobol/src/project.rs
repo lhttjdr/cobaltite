@@ -38,6 +38,7 @@ pub trait CobolProject {
         source_file: Option<&Path>,
         first: crate::copybooks::FirstFolder,
         extensions: &crate::copybooks::Extensions,
+        later: &crate::copybooks::Later,
     ) -> Result<Option<PathBuf>, String>;
 
     /// The folder which the compiler would have as its current one, where some dialects look for
@@ -89,6 +90,23 @@ pub trait CobolProject {
     /// (e.g. in `SqlInclude`). `None` for projects without copybook paths.
     fn copybook_paths(&self) -> Option<&[PathBuf]> {
         None
+    }
+
+    /// The folders which the option INCLUDE= of Pro*COBOL gives for EXEC SQL INCLUDE, by the level
+    /// where they were given (the lowest first, as the precompiler options have them), each level in
+    /// its order. EXEC SQL INCLUDE looks in them after the current folder and before the copybook
+    /// paths (Pro*COBOL Programmer's Guide 19c, 14.7.24, GUID-FEDE115B; 2.3.3.2, GUID-29FE45D4). A
+    /// relative one is of [`CobolProject::working_folder`]. None unless set.
+    fn sql_include_folders(&self) -> &[Vec<PathBuf>] {
+        &[]
+    }
+
+    /// The folders of COBCPY, in their order, as the command line or the project gives them: the
+    /// environment of this process is not read. An empty one is the current folder of the
+    /// compiler ([`CobolProject::working_folder`]). Which dialects look in them, and where: see
+    /// [`crate::Later`]. None unless set.
+    fn cobcpy(&self) -> &[PathBuf] {
+        &[]
     }
 }
 

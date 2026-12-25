@@ -246,6 +246,826 @@ fn string() {
     refused("01 N PIC 9V9.\n01 T PIC X.", "STRING N DELIMITED BY SIZE INTO T.", "N has to be an integer");
 }
 
+/// The receiver of STRING by the rules of each dialect (`string_receiver` of cobaltite-ir). ISO 1985 asks only for
+/// USAGE DISPLAY, neither edited nor JUSTIFIED (ANSI X3.23-1985 6.25.3, VI-131, syntax rules 2 and 4), ISO 2002 the
+/// same with NATIONAL (ISO/IEC FCD 1989:2001 14.10.39.2), and IBM the same (Enterprise COBOL 4.2 Language Reference,
+/// STRING statement, p. 462), so a number of USAGE DISPLAY gets the characters as they are, as from alphanumeric to
+/// alphanumeric without space filling (general rule 4a): what is not written keeps its bytes, its sign too. cobc 3.2
+/// gives the same with every -std: 1234000000, and -1201 for "12" into PIC S9(4) VALUE -1 (measured 2026-12-25).
+/// Micro Focus requires an elementary alphanumeric item (HRLHLHPDFC07); edited, JUSTIFIED and binary receivers are
+/// refused in every dialect, each with its page, and dialects whose manuals were not looked up say so.
+#[test]
+fn string_into_a_number_by_dialect_vi_131_hrlhlhpdfc07() {
+    use cobaltite_semantics::Dialect;
+    let at = |dialect: Dialect, syntax: Option<&str>, data: &str, procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\n\
+             PROCEDURE DIVISION.\n{procedure}\n"
+        );
+        let mut rules = (*readable(cobaltite_semantics::Rules::of(dialect))).clone();
+        if let Some(syntax) = syntax {
+            rules.syntax = Some(syntax.to_string());
+        }
+        lowered_with(&source, rules.into())
+    };
+    let data = "01 K PIC 9(010) VALUE 0.\n01 S PIC S9(4) VALUE -1.";
+    let procedure = "STRING '12' '34' DELIMITED BY SIZE INTO K DISPLAY K STRING '12' DELIMITED BY SIZE INTO S DISPLAY S.";
+    for (dialect, syntax) in [(Dialect::Iso1985, None), (Dialect::Iso1985, Some("ISO:2002")), (Dialect::Ibm, None), (Dialect::GnuCobol, None)] {
+        let mut out = Vec::new();
+        run(&at(dialect, syntax, data, procedure).unwrap(), &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(String::from_utf8(out).unwrap(), "1234000000\n-1201\n", "{dialect:?} {syntax:?}");
+    }
+    let iso2002 = "(ISO/IEC FCD 1989:2001 14.10.39.2, syntax rules 1 and 4)";
+    let pages = [
+        (Dialect::Iso1985, None, "(ANSI X3.23-1985 6.25.3, VI-131, syntax rules 2 and 4)"),
+        (Dialect::Iso1985, Some("ISO:2002"), iso2002),
+        (Dialect::GnuCobol, None, iso2002),
+        (Dialect::Ibm, None, "(Enterprise COBOL 4.2 Language Reference, STRING statement, p. 462)"),
+        (Dialect::MicroFocus, None, "elementary alphanumeric data item without editing symbols or the JUSTIFIED clause (HRLHLHPDFC07)"),
+        // The rules of IBM, for the run, with the syntax of Fujitsu, whose manuals were not looked up for this.
+        (Dialect::Ibm, Some("FUJITSU"), "looked up only in the manuals of Micro Focus, ISO, IBM and GnuCOBOL"),
+    ];
+    for (dialect, syntax, page) in pages {
+        for receiver in ["01 E PIC Z(5)9.", "01 E PIC X(6) JUSTIFIED RIGHT.", "01 E PIC 9(4) COMP."] {
+            let errors = at(dialect, syntax, receiver, "STRING '12' DELIMITED BY SIZE INTO E.").map(|_| ()).unwrap_err();
+            assert!(errors.iter().any(|e| e.contains("E cannot be the target of STRING: ") && e.contains(page)), "{dialect:?} {syntax:?} {receiver}: {errors:?}");
+        }
+    }
+    let errors = at(Dialect::MicroFocus, None, data, procedure).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("K cannot be the target of STRING: ") && e.contains("(HRLHLHPDFC07)")), "{errors:?}");
+    // IBM takes a number of usage NATIONAL there too (p. 462); COBOL 85 has no national items.
+    run(&at(Dialect::Ibm, None, "01 K PIC 9(4) USAGE NATIONAL VALUE 0.", "STRING N'12' DELIMITED BY SIZE INTO K DISPLAY K.").unwrap(), &mut Vec::new(), &mut Vec::new()).unwrap();
+}
+
+/// An identifier in parentheses as an operand of a relation is an arithmetic expression, whose identifiers must be
+/// numeric (ANSI X3.23-1985 6.2.1, VI-51, and 6.3.1.1, VI-54; ISO/IEC FCD 1989:2001 8.8.1 and 8.8.4.1.1.1; Enterprise
+/// COBOL 4.2 Language Reference, "Arithmetic expressions", p. 270): an alphanumeric one is refused with the page of the
+/// dialect, and dialects whose manuals were not looked up say so. cobc 3.2 takes it with every -std and compares as
+/// without the parentheses (measured 2026-12-25 with -std=default, mf, ibm and cobol85): for GnuCOBOL the measurement
+/// is the evidence, so the GC dialect does the same. A numeric one in parentheses is compared in every dialect.
+#[test]
+fn alphanumeric_item_in_parentheses_by_dialect_vi_51() {
+    use cobaltite_semantics::Dialect;
+    let at = |dialect: Dialect, syntax: Option<&str>, procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R.\n 05 A PIC X VALUE 'A'.\n 05 B PIC X VALUE 'B'.\n\
+             01 N PIC 99 VALUE 12.\n01 X PIC X(4) VALUE 'AB'.\n01 Y PIC X(2) VALUE 'AB'.\n01 Z PIC X(2) VALUE '12'.\nPROCEDURE DIVISION.\n{procedure}\n"
+        );
+        let mut rules = (*readable(cobaltite_semantics::Rules::of(dialect))).clone();
+        if let Some(syntax) = syntax {
+            rules.syntax = Some(syntax.to_string());
+        }
+        lowered_with(&source, rules.into())
+    };
+    let runs = |dialect: Dialect, syntax: Option<&str>, procedure: &str, expected: &str| {
+        let mut out = Vec::new();
+        run(&at(dialect, syntax, procedure).unwrap(), &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(String::from_utf8(out).unwrap(), expected, "{dialect:?} {syntax:?}");
+    };
+    let pages = [
+        (Dialect::Iso1985, None, "(ANSI X3.23-1985 6.2.1, VI-51; the operands of a relation condition, 6.3.1.1, VI-54)"),
+        (Dialect::Iso1985, Some("ISO:2002"), "(ISO/IEC FCD 1989:2001 8.8.1; the operands of a relation condition, 8.8.4.1.1.1)"),
+        (Dialect::Ibm, None, "(Enterprise COBOL 4.2 Language Reference, \"Arithmetic expressions\", p. 270)"),
+        (Dialect::Ibm, Some("FUJITSU"), "looked up only in the manuals of Micro Focus, ISO, IBM and GnuCOBOL"),
+    ];
+    for (dialect, syntax, page) in pages {
+        let errors = at(dialect, syntax, "DISPLAY 'STARTED' IF (A OF R) NOT = (B OF R) DISPLAY 'NE' END-IF.").map(|_| ()).unwrap_err();
+        let expected = "(A OF R) is an arithmetic expression, as an operand in parentheses is one, and A OF R is not numeric: ";
+        assert!(errors.iter().any(|e| e.contains(expected) && e.contains(page)), "{dialect:?} {syntax:?}: {errors:?}");
+        runs(dialect, syntax, "IF (N) = 12 DISPLAY 'EQ' END-IF.", "EQ\n");
+    }
+    let measured = "IF (A OF R) NOT = (B OF R) DISPLAY 'NE' END-IF IF (A OF R) < (B OF R) DISPLAY 'LT' END-IF \
+                    IF (X) = (Y) DISPLAY 'EQ-PAD' ELSE DISPLAY 'NE-PAD' END-IF IF (X) = 'AB' DISPLAY 'EQ-LIT' END-IF \
+                    IF (Z) = N DISPLAY 'EQ-NUM' ELSE DISPLAY 'NE-NUM' END-IF IF (Z) = 12 DISPLAY 'EQ-12' ELSE DISPLAY 'NE-12' END-IF.";
+    runs(Dialect::GnuCobol, None, measured, "NE\nLT\nEQ-PAD\nEQ-LIT\nEQ-NUM\nEQ-12\n");
+}
+
+/// In EVALUATE a selection subject or object in parentheses is an arithmetic expression too (ANSI X3.23-1985 6.13.3
+/// syntax rule 6a and 6.13.4 general rule 1c, VI-85, with 6.2.1, VI-51; ISO/IEC FCD 1989:2001 14.10.12 syntax rule 7a
+/// with 8.8.1; Enterprise COBOL 4.2 Language Reference, EVALUATE statement, p. 356, with "Arithmetic expressions", p.
+/// 270): an alphanumeric item there is refused with the same pages as in a relation condition, as a subject, an object,
+/// after NOT and in a range, and a numeric one is compared in every dialect. cobc 3.2
+/// takes all of these with -std=default, mf, ibm and cobol85 and compares as without the parentheses (measured
+/// 2026-12-25: EVALUATE (X) WHEN 'AB', EVALUATE X WHEN (Y), EVALUATE (A OF R) WHEN NOT (B OF R), EVALUATE (Z) WHEN 12,
+/// EVALUATE A WHEN (A OF R) THRU (B OF R)), so the GC dialect does the same.
+#[test]
+fn alphanumeric_item_in_parentheses_in_evaluate_by_dialect_vi_85() {
+    use cobaltite_semantics::Dialect;
+    let at = |dialect: Dialect, syntax: Option<&str>, procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R.\n 05 A PIC X VALUE 'A'.\n 05 B PIC X VALUE 'B'.\n\
+             01 N PIC 99 VALUE 12.\n01 X PIC X(4) VALUE 'AB'.\n01 Y PIC X(2) VALUE 'AB'.\n01 Z PIC X(2) VALUE '12'.\nPROCEDURE DIVISION.\n{procedure}\n"
+        );
+        let mut rules = (*readable(cobaltite_semantics::Rules::of(dialect))).clone();
+        if let Some(syntax) = syntax {
+            rules.syntax = Some(syntax.to_string());
+        }
+        lowered_with(&source, rules.into())
+    };
+    let pages = [
+        (Dialect::Iso1985, None, "(ANSI X3.23-1985 6.2.1, VI-51; the operands of a relation condition, 6.3.1.1, VI-54)"),
+        (Dialect::Iso1985, Some("ISO:2002"), "(ISO/IEC FCD 1989:2001 8.8.1; the operands of a relation condition, 8.8.4.1.1.1)"),
+        (Dialect::Ibm, None, "(Enterprise COBOL 4.2 Language Reference, \"Arithmetic expressions\", p. 270)"),
+        (Dialect::Ibm, Some("FUJITSU"), "looked up only in the manuals of Micro Focus, ISO, IBM and GnuCOBOL"),
+    ];
+    let cases = [
+        ("EVALUATE (X) WHEN 'AB' DISPLAY 'S' END-EVALUATE.", "X"),
+        ("EVALUATE X WHEN (Y) DISPLAY 'O' END-EVALUATE.", "Y"),
+        ("EVALUATE A OF R WHEN NOT (B OF R) DISPLAY 'O' END-EVALUATE.", "B OF R"),
+        ("EVALUATE A WHEN (A OF R) THRU (B OF R) DISPLAY 'O' END-EVALUATE.", "A OF R"),
+    ];
+    for (dialect, syntax, page) in pages {
+        for (procedure, name) in cases {
+            let errors = at(dialect, syntax, &format!("DISPLAY 'STARTED' {procedure}")).map(|_| ()).unwrap_err();
+            let expected = format!("({name}) is an arithmetic expression, as an operand in parentheses is one, and {name} is not numeric: ");
+            assert!(errors.iter().any(|e| e.contains(&expected) && e.contains(page)), "{dialect:?} {syntax:?} {procedure}: {errors:?}");
+        }
+        let mut out = Vec::new();
+        run(&at(dialect, syntax, "EVALUATE (N) WHEN 12 DISPLAY 'N-12' END-EVALUATE.").unwrap(), &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(String::from_utf8(out).unwrap(), "N-12\n", "{dialect:?} {syntax:?}");
+    }
+    let measured = "EVALUATE (X) WHEN 'AB' DISPLAY 'S-LIT' WHEN OTHER DISPLAY 'S-OTHER' END-EVALUATE \
+                    EVALUATE X WHEN (Y) DISPLAY 'O-PAD' WHEN OTHER DISPLAY 'O-OTHER' END-EVALUATE \
+                    EVALUATE (A OF R) WHEN (B OF R) DISPLAY 'AB-EQ' WHEN NOT (B OF R) DISPLAY 'AB-NOT' END-EVALUATE \
+                    EVALUATE (Z) WHEN 12 DISPLAY 'Z-12' WHEN OTHER DISPLAY 'Z-OTHER' END-EVALUATE \
+                    EVALUATE A WHEN (A OF R) THRU (B OF R) DISPLAY 'RANGE' WHEN OTHER DISPLAY 'NORANGE' END-EVALUATE.";
+    let mut out = Vec::new();
+    run(&at(Dialect::GnuCobol, None, measured).unwrap(), &mut out, &mut Vec::new()).unwrap();
+    assert_eq!(String::from_utf8(out).unwrap(), "S-LIT\nO-PAD\nAB-NOT\nZ-12\nRANGE\n");
+}
+
+/// Conditions of one dialect which are refused where they are read, each with its page: XOR, which the grammar takes for
+/// GnuCOBOL, but which GnuCOBOL 3.2 does not implement (GnuCOBOL Manual 3.2-dev, Appendix B, p. 64: "XOR ... No"; cobc 3.2
+/// says "'XOR' is a reserved word, but isn't supported", measured 2026-12-25); the omitted-argument condition (ISO/IEC FCD
+/// 1989:2001 8.8.4.1.7) by the rules of IBM, as it is executed only by those of Micro Focus (HRLHLHPDF60L) and GnuCOBOL
+/// (`omitted_argument_condition_hrlhlhpdf60l`); the database conditions of Hitachi (3021-3-605-60, 19.1.2 (12),
+/// pp. 372-373). Nothing runs before.
+#[test]
+fn conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l() {
+    use cobaltite_semantics::Dialect;
+    let at = |dialect: Dialect, linkage: &str, procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9 VALUE 1.\n01 B PIC 9 VALUE 2.\n{linkage}\
+             PROCEDURE DIVISION{}.\nDISPLAY 'STARTED' {procedure}\n",
+            if linkage.is_empty() { "" } else { " USING L" }
+        );
+        // The rules of GnuCOBOL for executing programs where the dialect has none, so that the program comes to its
+        // condition: otherwise HITACHI is refused as a whole (HITACHI-run.toml).
+        let mut rules = (*readable(cobaltite_semantics::Rules::of(dialect))).clone();
+        rules.run = rules.run.or(&cobaltite_semantics::Rules::of(Dialect::GnuCobol).run);
+        lowered_with(&source, rules.into()).map(|_| ()).unwrap_err()
+    };
+    let errors = at(Dialect::GnuCobol, "", "IF A = 1 XOR B = 2 DISPLAY 'T' END-IF.");
+    let xor = "XOR is a reserved word which GnuCOBOL does not implement (GnuCOBOL Manual 3.2-dev, Appendix B, p. 64; cobc 3.2: \"'XOR' is a reserved word, but isn't supported\")";
+    assert!(errors.iter().any(|e| e == xor), "{errors:?}");
+    let errors = at(Dialect::Ibm, "LINKAGE SECTION.\n01 L PIC X.\n", "IF L IS OMITTED DISPLAY 'O' END-IF GOBACK.");
+    let omitted = "not supported: the omitted-argument condition L IS OMITTED (ISO/IEC FCD 1989:2001 8.8.4.1.7) by the rules of IBM, as Cobaltite \
+                   executes it only by those of Micro Focus (HRLHLHPDF60L) and GnuCOBOL";
+    assert!(errors.iter().any(|e| e == omitted), "{errors:?}");
+    let errors = at(Dialect::Hitachi, "", "IF CURRENT IS NULL DISPLAY 'N' END-IF.");
+    let database = "not supported: CURRENT IS NULL, a database condition of the XDM/SD simulation of Hitachi (19.1.2 (12), pp. 372-373 of \
+                    3021-3-605-60), as Cobaltite has no such database";
+    assert!(errors.iter().any(|e| e == database), "{errors:?}");
+}
+
+/// The omitted-argument condition `data-name-1 IS [NOT] OMITTED`: true for OMITTED, for a trailing argument left out, and
+/// for a parameter which the calling program passes on while it is omitted itself (HRLHLHPDF60L, general rule 1a to 1c;
+/// ISO/IEC FCD 1989:2001 8.8.4.1.7, and 14.10.4, general rule 12). Rule 1c names no way of passing, so with Micro Focus a
+/// whole parameter passed on BY REFERENCE, BY CONTENT or BY VALUE while omitted is omitted in the program which is called;
+/// the copy is made while it is not omitted. GnuCOBOL: the OpenCOBOL 1.1 Programmers Guide has the condition (6.1.4.2.2,
+/// note 6, p. 6-6) and tells of OMITTED; passing on is the point UCA001, refused by default where the CALL passes it
+/// (`omitted_argument_condition_of_gnucobol_uca001_uca002`).
+#[test]
+fn omitted_argument_condition_hrlhlhpdf60l() {
+    use cobaltite_semantics::Dialect;
+    let source = |relay: &str, called: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X VALUE 'A'.\n01 B PIC X VALUE 'B'.\n\
+             PROCEDURE DIVISION.\n    CALL 'S' USING A B\n    CALL 'S' USING OMITTED B\n    CALL 'S' USING A OMITTED\n    CALL 'S' USING A\n\
+             CALL 'S'\n    CALL 'P' USING A B\n    CALL 'P' USING OMITTED B\n    STOP RUN.\nEND PROGRAM M.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC X.\n01 Y PIC X.\nPROCEDURE DIVISION USING X Y.\n\
+             DISPLAY 'P'\n    CALL 'S' USING X Y\n{relay}    GOBACK.\nEND PROGRAM P.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC X.\n01 Y PIC X.\nPROCEDURE DIVISION USING X Y.\n\
+             IF X IS OMITTED DISPLAY 'X-O' WITH NO ADVANCING ELSE DISPLAY 'X-P' WITH NO ADVANCING END-IF\n\
+             IF Y IS NOT OMITTED DISPLAY ' Y-P' ELSE DISPLAY ' Y-O' END-IF\n    GOBACK.\nEND PROGRAM S.\n{called}"
+        )
+    };
+    let shown = |source: &str, dialect: Dialect| {
+        let mut out = Vec::new();
+        let result = run(&lowered_with(source, readable(cobaltite_semantics::Rules::of(dialect))).unwrap(), &mut out, &mut Vec::new());
+        let mut text = String::from_utf8(out).unwrap();
+        match result {
+            Err(Failure::Program { text: wrong, .. }) => text += &wrong,
+            Err(other) => panic!("{other}"),
+            Ok(_) => {}
+        }
+        text
+    };
+    let direct = "X-P Y-P\nX-O Y-P\nX-P Y-O\nX-P Y-O\nX-O Y-O\n";
+    // Micro Focus: BY REFERENCE, BY CONTENT and BY VALUE; the copies are made while X is not omitted.
+    let relay = "    CALL 'S' USING BY CONTENT X Y\n    CALL 'V' USING BY VALUE X\n";
+    let called = "IDENTIFICATION DIVISION.\nPROGRAM-ID. V.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC X.\nPROCEDURE DIVISION USING BY VALUE X.\n\
+                  IF X IS OMITTED DISPLAY 'V-O' ELSE DISPLAY 'V-P ' X END-IF\n    GOBACK.\nEND PROGRAM V.\n";
+    assert_eq!(
+        shown(&source(relay, called), Dialect::MicroFocus),
+        format!("{direct}P\nX-P Y-P\nX-P Y-P\nV-P A\nP\nX-O Y-P\nX-O Y-P\nV-O\n")
+    );
+    // GnuCOBOL: passing X on while it is omitted is UCA001, refused by default where the CALL passes it.
+    let refused = shown(&source("", ""), Dialect::GnuCobol);
+    let start = format!("{direct}P\nX-P Y-P\nP\nX is a formal parameter which is omitted, passed on BY REFERENCE in a CALL");
+    assert!(refused.starts_with(&start) && refused.contains("(UCA001 unspecified.calls.omitted-parameter-passed-on-gc, unknown:"), "{refused}");
+    // A part of a parameter which is omitted uses its storage, which it does not have: the call fails where it happens.
+    let part = source("", "").replace("CALL 'S' USING X Y", "CALL 'S' USING X(1:1) Y");
+    assert_eq!(shown(&part, Dialect::MicroFocus), format!("{direct}P\nX-P Y-P\nP\nX is used, but the program was called without it"));
+    // GnuCOBOL: a copy BY CONTENT of it stops cobc 3.2 with a signal (measured 2026-12-25); here the CALL fails where it happens.
+    let copy = source("", "").replace("CALL 'S' USING X Y", "CALL 'S' USING BY CONTENT X Y");
+    assert_eq!(shown(&copy, Dialect::GnuCobol), format!("{direct}P\nX-P Y-P\nP\nX is used, but the program was called without it"));
+    // The main program was activated by no CALL, and cobc 3.2 refuses it with USING ("executable program requested but
+    // PROCEDURE/ENTRY has USING clause"): refused where the condition is evaluated.
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC X.\nPROCEDURE DIVISION USING L.\n\
+                DISPLAY 'STARTED'\n    IF L IS OMITTED DISPLAY 'O' END-IF\n    GOBACK.\n";
+    let why = "not supported: L IS OMITTED in the main program, which no CALL activated: the omitted-argument condition is told for the \
+               arguments of the activating statement (HRLHLHPDF60L; ISO/IEC FCD 1989:2001 8.8.4.1.7)";
+    assert_eq!(shown(main, Dialect::MicroFocus), format!("STARTED\n{why}"));
+    assert_eq!(shown(main, Dialect::GnuCobol), format!("STARTED\n{why}"));
+}
+
+/// [GC] Two ways in which a parameter of GnuCOBOL gets no storage, which no document of GnuCOBOL tells (the GnuCOBOL Manual
+/// 3.2 has no omitted-argument condition; the OpenCOBOL 1.1 Programmers Guide, 6.1.4.2.2, note 6, p. 6-6, tells of OMITTED):
+/// - UCA001: a formal parameter which is omitted itself, passed on whole BY REFERENCE, refused by default where the CALL
+///   passes it; cobc 3.2 passes it on as omitted (measured 2026-12-25, -std=default and mf);
+/// - UCA002: a null address as the argument, NULL or a BASED item without an address, refused by default where IS OMITTED is
+///   evaluated; cobc 3.2 makes the condition true (measured 2026-12-25, -std=default and mf).
+///
+/// `measured` follows cobc with a warning; `unguaranteed` refuses, as no choice is recorded.
+#[test]
+fn omitted_argument_condition_of_gnucobol_uca001_uca002() {
+    use cobaltite_semantics::Dialect;
+    let source = |calls: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 B PIC X VALUE 'B'.\n01 W PIC X BASED.\n\
+             PROCEDURE DIVISION.\n    DISPLAY 'STARTED'\n{calls}    STOP RUN.\nEND PROGRAM M.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC X.\n01 Y PIC X.\nPROCEDURE DIVISION USING X Y.\n\
+             DISPLAY 'P'\n    CALL 'S' USING X Y\n    GOBACK.\nEND PROGRAM P.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC X.\n01 Y PIC X.\nPROCEDURE DIVISION USING X Y.\n\
+             IF X IS OMITTED DISPLAY 'X-O' WITH NO ADVANCING ELSE DISPLAY 'X-P' WITH NO ADVANCING END-IF\n\
+             IF Y IS NOT OMITTED DISPLAY ' Y-P' ELSE DISPLAY ' Y-O' END-IF\n    GOBACK.\nEND PROGRAM S.\n"
+        )
+    };
+    let shown = |calls: &str, levels: &[&str]| {
+        let mut rules = (*readable(cobaltite_semantics::Rules::of(Dialect::GnuCobol))).clone();
+        for level in levels {
+            rules.unspecified.take(level).unwrap();
+        }
+        let mut out = Vec::new();
+        let result = run(&lowered_with(&source(calls), rules.into()).unwrap(), &mut out, &mut Vec::new());
+        let mut reached: Vec<String> = cobaltite_interp::reached().reached.iter().map(|r| r.notice.code.clone()).collect();
+        reached.sort();
+        let mut text = String::from_utf8(out).unwrap();
+        match result {
+            Err(Failure::Program { text: wrong, .. }) => text += &wrong,
+            Err(other) => panic!("{other}"),
+            Ok(_) => {}
+        }
+        (text, reached)
+    };
+    let passed_on = "    CALL 'P' USING OMITTED B\n";
+    let nulls = ["    CALL 'S' USING BY REFERENCE NULL B\n", "    CALL 'S' USING BY CONTENT NULL B\n", "    CALL 'S' USING NULL B\n", "    CALL 'S' USING W B\n"];
+    let uca001 = "STARTED\nP\nX is a formal parameter which is omitted, passed on BY REFERENCE in a CALL, which no document of GnuCOBOL tells; cobc 3.2 \
+                  passes it on as omitted (measured 2026-12-25) (UCA001 unspecified.calls.omitted-parameter-passed-on-gc, unknown:";
+    let uca002 = "STARTED\nX IS OMITTED, where X was given a null address, which no document of GnuCOBOL tells; cobc 3.2 makes the condition \
+                  true (measured 2026-12-25) (UCA002 unspecified.calls.null-address-omitted-gc, unknown:";
+    let no_choice = "unguaranteed was asked, but no choice is recorded";
+    for levels in [&[][..], &["unguaranteed"]] {
+        let (text, _) = shown(passed_on, levels);
+        assert!(text.starts_with(uca001) && (levels.is_empty() || text.contains(no_choice)), "{levels:?}: {text}");
+        for calls in nulls {
+            let (text, _) = shown(calls, levels);
+            assert!(text.starts_with(uca002) && (levels.is_empty() || text.contains(no_choice)), "{levels:?} {calls}: {text}");
+        }
+    }
+    for levels in [&["UCA001=measured", "UCA002=measured"][..], &["measured"]] {
+        let (text, reached) = shown(passed_on, levels);
+        assert_eq!((text.as_str(), reached), ("STARTED\nP\nX-O Y-P\n", vec!["UCA001".to_string()]), "{levels:?}");
+        for calls in nulls {
+            let (text, reached) = shown(calls, levels);
+            assert_eq!((text.as_str(), reached), ("STARTED\nX-O Y-P\n", vec!["UCA002".to_string()]), "{levels:?} {calls}");
+        }
+    }
+    // NULL passed on: UCA001 where P passes it, UCA002 where S asks; with only UCA001 accepted, S is refused.
+    let (text, _) = shown("    CALL 'P' USING NULL B\n", &["UCA001=measured"]);
+    assert!(text.starts_with("STARTED\nP\nX IS OMITTED, where X was given a null address"), "{text}");
+    let (text, reached) = shown("    CALL 'P' USING NULL B\n", &["measured"]);
+    assert_eq!((text.as_str(), reached), ("STARTED\nP\nX-O Y-P\n", vec!["UCA001".to_string(), "UCA002".to_string()]));
+}
+
+/// SET ADDRESS of a formal parameter and the omitted-argument condition:
+/// - GnuCOBOL follows the address the parameter has now (cobc 3.2, measured 2026-12-25, -std=default): omitted and then
+///   given an address, `IS OMITTED` is false and the CALL passes that storage on; there and given a null address, `IS
+///   OMITTED` is true and the CALL passes the null address on. No document tells it: the point UCA002, refused by default
+///   where `IS OMITTED` is evaluated, followed with `measured`.
+/// - Micro Focus tells the condition of the argument of the activating statement (HRLHLHPDF60L, general rule 1), and
+///   not what a CALL passes of an omitted parameter which SET ADDRESS gave an address (general rule 1c): refused there.
+#[test]
+fn omitted_parameter_and_set_address_hrlhlhpdf60l_uca002() {
+    use cobaltite_semantics::Dialect;
+    let source = |call: &str, set: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X VALUE 'A'.\n01 B PIC X VALUE 'B'.\n\
+             PROCEDURE DIVISION.\n    {call}\n    STOP RUN.\nEND PROGRAM M.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC X VALUE 'W'.\nLINKAGE SECTION.\n01 X PIC X.\n\
+             01 Y PIC X.\nPROCEDURE DIVISION USING X Y.\n    IF X IS OMITTED DISPLAY 'P: X OMITTED' END-IF\n    {set}\n\
+             IF X IS OMITTED DISPLAY 'P: STILL OMITTED' ELSE DISPLAY 'P: NOW ' X END-IF\n    CALL 'S' USING X Y\n    GOBACK.\nEND PROGRAM P.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC X.\n01 Y PIC X.\nPROCEDURE DIVISION USING X Y.\n\
+             IF X IS OMITTED DISPLAY 'S: X OMITTED' ELSE DISPLAY 'S: X=' X END-IF\n    GOBACK.\nEND PROGRAM S.\n"
+        )
+    };
+    let shown = |source: &str, dialect: Dialect, levels: &[&str]| {
+        let mut rules = (*readable(cobaltite_semantics::Rules::of(dialect))).clone();
+        for level in levels {
+            rules.unspecified.take(level).unwrap();
+        }
+        let mut out = Vec::new();
+        let result = run(&lowered_with(source, rules.into()).unwrap(), &mut out, &mut Vec::new());
+        let mut text = String::from_utf8(out).unwrap();
+        match result {
+            Err(Failure::Program { text: wrong, .. }) => text += &wrong,
+            Err(other) => panic!("{other}"),
+            Ok(_) => {}
+        }
+        text
+    };
+    let given = source("CALL 'P' USING OMITTED B", "SET ADDRESS OF X TO ADDRESS OF W");
+    let nulled = source("CALL 'P' USING A B", "SET ADDRESS OF X TO NULL");
+    let point = "(UCA002 unspecified.calls.null-address-omitted-gc, unknown:";
+    let refused = shown(&given, Dialect::GnuCobol, &[]);
+    assert!(refused.starts_with("P: X OMITTED\nX IS OMITTED, where X was omitted, and then given an address by SET ADDRESS") && refused.contains(point), "{refused}");
+    let refused = shown(&nulled, Dialect::GnuCobol, &[]);
+    assert!(refused.starts_with("X IS OMITTED, where SET ADDRESS made the address of X null") && refused.contains(point), "{refused}");
+    // As cobc 3.2 does.
+    assert_eq!(shown(&given, Dialect::GnuCobol, &["UCA002=measured"]), "P: X OMITTED\nP: NOW W\nS: X=W\n");
+    assert_eq!(shown(&nulled, Dialect::GnuCobol, &["UCA002=measured"]), "P: STILL OMITTED\nS: X OMITTED\n");
+    assert_eq!(
+        shown(&given, Dialect::MicroFocus, &[]),
+        "P: X OMITTED\nP: STILL OMITTED\nnot supported: X, a formal parameter which was omitted and then given an address by SET ADDRESS, passed \
+         on in a CALL, as HRLHLHPDF60L (general rule 1c) tells only of its omitted-argument condition, not of what the program which is \
+         called then gets"
+    );
+}
+
+/// The rules of other dialects do not pass an omitted parameter on, also not as the record of ADDRESS OF it (IBM: the
+/// omitted-argument condition is not executed, see `conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l`): the CALL
+/// fails where it uses the storage which the parameter does not have.
+#[test]
+fn omitted_parameter_is_not_passed_on_by_ibm_rules_hrlhlhpdf60l() {
+    use cobaltite_semantics::Dialect;
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 B PIC X VALUE 'B'.\n\
+                  PROCEDURE DIVISION.\n    CALL 'P' USING OMITTED B\n    STOP RUN.\nEND PROGRAM M.\n\
+                  IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC X.\n01 Y PIC X.\nPROCEDURE DIVISION USING X Y.\n\
+                  IF ADDRESS OF X = NULL DISPLAY 'NULL' END-IF\n    CALL 'S' USING X Y\n    GOBACK.\nEND PROGRAM P.\n\
+                  IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC X.\n01 Y PIC X.\nPROCEDURE DIVISION USING X Y.\n\
+                  DISPLAY 'S'\n    GOBACK.\nEND PROGRAM S.\n";
+    let mut out = Vec::new();
+    let result = run(&lowered_with(source, readable(cobaltite_semantics::Rules::of(Dialect::Ibm))).unwrap(), &mut out, &mut Vec::new());
+    let text = match result {
+        Err(Failure::Program { text, .. }) => text,
+        Err(other) => panic!("{other}"),
+        Ok(_) => panic!("it ran"),
+    };
+    assert_eq!((String::from_utf8(out).unwrap(), text.as_str()), ("NULL\n".to_string(), "X is used, but it has no address"));
+}
+
+/// What the omitted-argument condition is not executed for, refused before anything runs: a data-name which is not a formal
+/// parameter of the program (HRLHLHPDF60L, syntax rule 1; OpenCOBOL 1.1 Programmers Guide, 6.1.4.2.2, note 6, p. 6-6, while
+/// cobc 3.2 takes any item); a program for CICS, which CICS gives DFHEIBLK and DFHCOMMAREA; a program with an ENTRY statement,
+/// as a CALL of an entry point passes nothing to the parameters of the header here (HRLHLHPDF902); a level of Micro Focus
+/// before 12, whose Language Reference has no such condition (lrpdf6 of Net Express 3.1).
+#[test]
+fn omitted_argument_condition_refused_hrlhlhpdf60l() {
+    use cobaltite_semantics::Dialect;
+    let errors = |dialect: Dialect, linkage: &str, procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC X.\nLINKAGE SECTION.\n01 L.\n    05 L1 PIC X.\n\
+             01 K PIC X.\n{linkage}PROCEDURE DIVISION USING L.\n    DISPLAY 'STARTED'\n{procedure}\n    GOBACK.\n"
+        );
+        lowered_with(&source, readable(cobaltite_semantics::Rules::of(dialect))).map(|_| ()).unwrap_err()
+    };
+    let has = |errors: Vec<String>, expected: &str| assert!(errors.iter().any(|e| e == expected), "{errors:?}");
+    has(
+        errors(Dialect::MicroFocus, "", "    IF W IS OMITTED DISPLAY 'O' END-IF"),
+        "W is not a formal parameter of this program, which the data-name of the omitted-argument condition W IS OMITTED has to be \
+         (HRLHLHPDF60L, syntax rule 1)",
+    );
+    has(
+        errors(Dialect::MicroFocus, "", "    IF K IS OMITTED DISPLAY 'O' END-IF"),
+        "K is not a formal parameter of this program, which the data-name of the omitted-argument condition K IS OMITTED has to be \
+         (HRLHLHPDF60L, syntax rule 1)",
+    );
+    has(
+        errors(Dialect::GnuCobol, "", "    IF L1 IS NOT OMITTED DISPLAY 'O' END-IF"),
+        "L1 is not a formal parameter of this program, which the data-name of the omitted-argument condition L1 IS NOT OMITTED has to \
+         be (OpenCOBOL 1.1 Programmers Guide, 6.1.4.2.2, note 6, p. 6-6)",
+    );
+    has(
+        errors(Dialect::MicroFocus, "", "    IF L IS OMITTED DISPLAY 'O' END-IF\n    GOBACK.\n    ENTRY 'E'."),
+        "not supported: the omitted-argument condition L IS OMITTED in a program with an ENTRY statement, as a CALL of an entry point \
+         passes nothing to the parameters of the PROCEDURE DIVISION header here (only ENTRY with the name alone is executed, \
+         HRLHLHPDF902), so what the condition is then is not known",
+    );
+    has(
+        errors(Dialect::MicroFocus, "01 DFHCOMMAREA PIC X.\n", "    IF L IS OMITTED DISPLAY 'O' END-IF\n    EXEC CICS RETURN END-EXEC"),
+        "not supported: the omitted-argument condition L IS OMITTED in a program for CICS, which CICS gives DFHEIBLK and DFHCOMMAREA, \
+         while the condition is told for the arguments of a CALL (HRLHLHPDF60L)",
+    );
+    // Before level 12 of Micro Focus: the condition came with Net Express 4.0 and Server Express 4.0 (lrpdf6 of NE 4.0 lists it
+    // among the simple conditions, that of NE 3.1 and SX 2.2 SP1 does not).
+    let at = |syntax: &str| {
+        let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC X.\nPROCEDURE DIVISION USING L.\n\
+                      DISPLAY 'STARTED'\n    IF L IS OMITTED DISPLAY 'O' END-IF\n    GOBACK.\n";
+        let mut rules = (*readable(cobaltite_semantics::Rules::of(Dialect::MicroFocus))).clone();
+        rules.syntax = Some(syntax.to_string());
+        lowered_with(source, rules.into()).map(|_| ())
+    };
+    for (syntax, level) in [("MF:NE3.1", 11), ("MF:SX2.2", 11), ("MF:11", 11), ("MF:3.2", 10)] {
+        has(
+            at(syntax).unwrap_err(),
+            &format!(
+                "not supported: the omitted-argument condition L IS OMITTED at level {level} of Micro Focus, as it came with Net Express 4.0 \
+                 and Server Express 4.0 (level 12): the Language Reference of Net Express 3.1 and Server Express 2.2 SP1 does not have it (lrpdf6)"
+            ),
+        );
+    }
+    for syntax in ["MF:NE4.0", "MF:SX4.0SP1", "MF:12", "MF:2.3U2"] {
+        assert_eq!(at(syntax), Ok(()), "{syntax}");
+    }
+}
+
+/// [ACU] "[=] cond-obj" in EVALUATE: a conditional expression, whose truth value is compared with that of the subject, which
+/// must be TRUE, FALSE or a condition (ACUCOBOL-GT 8.1.3 Reference Manual, EVALUATE, pp. 6-221 to 6-223, syntax rules 2 and
+/// 9b, general rules 1c and 2b).
+#[test]
+fn equals_before_a_condition_of_acu_p_6_221() {
+    use cobaltite_semantics::Dialect;
+    let at = |procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 2.\nPROCEDURE DIVISION.\n{procedure}\n"
+        );
+        let mut rules = (*readable(cobaltite_semantics::Rules::of(Dialect::Ibm))).clone();
+        rules.syntax = Some("ACU".to_string());
+        lowered_with(&source, rules.into())
+    };
+    let procedure = "EVALUATE TRUE WHEN = N > 1 DISPLAY 'GT' WHEN OTHER DISPLAY 'LE' END-EVALUATE \
+                     EVALUATE FALSE WHEN = N > 1 DISPLAY 'GT' WHEN OTHER DISPLAY 'NOT FALSE' END-EVALUATE \
+                     EVALUATE N > 5 WHEN = N > 3 DISPLAY 'SAME' WHEN OTHER DISPLAY 'OTHER' END-EVALUATE.";
+    let mut out = Vec::new();
+    run(&at(procedure).unwrap(), &mut out, &mut Vec::new()).unwrap();
+    assert_eq!(String::from_utf8(out).unwrap(), "GT\nNOT FALSE\nSAME\n");
+    let errors = at("EVALUATE N WHEN = N > 1 DISPLAY 'GT' END-EVALUATE.").map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("a condition cannot be compared with a value")), "{errors:?}");
+}
+
+/// A condition-name as the object of a relation condition (`IF A = F-ON`, `A = 3 OR = F-ON`, `EVALUATE A WHEN = F-ON`), or
+/// the name of a switch status there (`IF A = S-ON`), is refused before anything runs, with the page of each dialect: the
+/// operands of a relation condition are identifiers, literals, arithmetic expressions and index-names (MF HRLHLHPDF60A;
+/// ANSI X3.23-1985 6.3.1.1, VI-54; ISO/IEC FCD 1989:2001 8.8.4.1.1.1; Enterprise COBOL 4.2 Language Reference, "General
+/// relation conditions", p. 279; ACUCOBOL-GT 8.1.3 Reference Manual, 6.3.1, pp. 6-8 to 6-9). Before T0423 these ran as the
+/// condition alone. GnuCOBOL: `operator_before_a_condition_name_of_gnucobol_udt044`. A condition-name after OR or AND
+/// without an operator is a condition of its own (HRLHLHPDF60Q), as cobc 3.2 runs it.
+#[test]
+fn condition_name_as_relation_object_is_refused_hrlhlhpdf60a_vi_54() {
+    use cobaltite_semantics::Dialect;
+    let at = |dialect: Dialect, syntax: Option<&str>, procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9 VALUE 2.\n01 F PIC 9 VALUE 5.\n\
+             88 F-ON VALUE 2.\nPROCEDURE DIVISION.\nDISPLAY 'STARTED' {procedure}\n"
+        );
+        let mut rules = (*readable(cobaltite_semantics::Rules::of(dialect))).clone();
+        if let Some(syntax) = syntax {
+            rules.syntax = Some(syntax.to_string());
+        }
+        lowered_with(&source, rules.into())
+    };
+    let mf = "the operands of a relation condition are identifiers, literals and arithmetic expressions (HRLHLHPDF60A)";
+    let pages = [
+        (Dialect::MicroFocus, None, mf),
+        (
+            Dialect::Iso1985,
+            None,
+            "the operands of a relation condition are identifiers, literals, arithmetic expressions and index-names (ANSI X3.23-1985 6.3.1.1, VI-54)",
+        ),
+        (
+            Dialect::Iso1985,
+            Some("ISO:2002"),
+            "the operands of a relation condition are identifiers, literals, arithmetic expressions and index-names (ISO/IEC FCD 1989:2001 8.8.4.1.1.1)",
+        ),
+        (
+            Dialect::Ibm,
+            None,
+            "the operands of a general relation condition are identifiers, literals, arithmetic expressions and index-names (Enterprise COBOL 4.2 \
+             Language Reference, \"General relation conditions\", p. 279)",
+        ),
+        (
+            Dialect::Ibm,
+            Some("ACU"),
+            "the operands of a relation condition are arithmetic expressions, data names and literals (ACUCOBOL-GT 8.1.3 Reference Manual, 6.3.1, \
+             pp. 6-8 to 6-9)",
+        ),
+        (
+            Dialect::Ibm,
+            Some("FUJITSU"),
+            "Cobaltite does not take one there, as the rules were looked up only in the manuals of Micro Focus, ISO, IBM, ACUCOBOL-GT and GnuCOBOL",
+        ),
+    ];
+    let cases = [
+        "IF A = F-ON DISPLAY 'EQ' END-IF.",
+        "IF NOT A = F-ON DISPLAY 'NE' END-IF.",
+        "IF A = 3 OR = F-ON DISPLAY 'EQ' END-IF.",
+        "IF A = 3 OR NOT = F-ON DISPLAY 'NE' END-IF.",
+        "IF A > 3 OR < F-ON DISPLAY 'LT' END-IF.",
+        "EVALUATE A WHEN = F-ON DISPLAY 'EQ' END-EVALUATE.",
+    ];
+    for (dialect, syntax, page) in pages {
+        for procedure in cases {
+            let errors = at(dialect, syntax, procedure).map(|_| ()).unwrap_err();
+            let text = format!("F-ON is a condition-name, and cannot be the object of a relation condition: {page}");
+            assert!(errors.iter().any(|e| *e == text), "{dialect:?} {syntax:?} {procedure}: {errors:?}");
+        }
+    }
+    // The name of a switch status (HRLHLHPDF60J) likewise.
+    let switch = |procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES. SWITCH-1 IS SW1 ON STATUS IS S-ON.\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9 VALUE 2.\nPROCEDURE DIVISION.\nDISPLAY 'STARTED' {procedure}\n"
+        );
+        lowered_with(&source, readable(cobaltite_semantics::Rules::of(Dialect::MicroFocus)))
+    };
+    for procedure in ["IF A = S-ON DISPLAY 'EQ' END-IF.", "IF A = 3 OR = S-ON DISPLAY 'EQ' END-IF.", "EVALUATE A WHEN = S-ON DISPLAY 'EQ' END-EVALUATE."] {
+        let errors = switch(procedure).map(|_| ()).unwrap_err();
+        let text = format!("S-ON is a condition-name, and cannot be the object of a relation condition: {mf}");
+        assert!(errors.iter().any(|e| *e == text), "{procedure}: {errors:?}");
+    }
+    // Without an operator after OR or AND it is a condition of its own; cobc 3.2 shows the same (measured 2026-12-25).
+    let procedure = "IF A = 2 OR F-ON DISPLAY 'T1' ELSE DISPLAY 'F1' END-IF IF A = 3 OR F-ON DISPLAY 'T2' ELSE DISPLAY 'F2' END-IF \
+                     IF A = 3 OR NOT F-ON DISPLAY 'T3' ELSE DISPLAY 'F3' END-IF IF NOT A = 2 AND F-ON DISPLAY 'T4' ELSE DISPLAY 'F4' END-IF.";
+    for dialect in [Dialect::GnuCobol, Dialect::MicroFocus] {
+        let mut out = Vec::new();
+        run(&at(dialect, None, procedure).unwrap(), &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(String::from_utf8(out).unwrap(), "STARTED\nT1\nF2\nT3\nF4\n", "{dialect:?}");
+    }
+}
+
+/// [GC] A condition-name or the name of a switch status as the object of a relation condition, which no manual of GnuCOBOL
+/// tells, follows what cobc 3.2 does (measured 2026-12-25, -std=default, mf, ibm, cobol85; the switch off and on):
+/// - where it takes the condition alone, dropping the operator and its NOT (`A = 3 OR = F-ON`, `A = 3 OR NOT = F-ON`,
+///   `A > 3 OR < F-ON`; `A = S-ON`, `NOT A = S-ON`, `(A = S-ON)`, `A NOT = S-ON`, `A = 3 OR NOT = S-ON`, `WHEN = S-ON`), it
+///   is the point UDT044: refused by default, run as cobc does with `measured`, with a warning naming cobc 3.2; refused with
+///   `unguaranteed`, as no choice is recorded;
+/// - where cobc refuses it or stops (`A = F-ON`, `NOT A = F-ON`, `(A = F-ON)`, `WHEN = F-ON`, `A = 3 OR (= F-ON)`), it is
+///   refused at every level, with what cobc did; so are `WHEN = 3 OR = C` ("syntax error") and `WHEN (= C)` (cobc stops,
+///   also on `WHEN (= 2)`).
+#[test]
+fn operator_before_a_condition_name_of_gnucobol_udt044() {
+    use cobaltite_semantics::Dialect;
+    let at = |levels: &[&str], procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES. SWITCH-1 IS SW1 ON STATUS IS S-ON.\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9 VALUE 2.\n01 F PIC 9 VALUE 5.\n88 F-ON VALUE 2.\n01 G PIC 9 VALUE 2.\n88 G-ON VALUE 2.\n\
+             PROCEDURE DIVISION.\nDISPLAY 'STARTED' {procedure}\n"
+        );
+        let mut rules = (*readable(cobaltite_semantics::Rules::of(Dialect::GnuCobol))).clone();
+        for level in levels {
+            rules.unspecified.take(level).unwrap();
+        }
+        lowered_with(&source, rules.into())
+    };
+    let shown = |programs: &[cobaltite_ir::Program], switches: Vec<bool>| {
+        let mut out = Vec::new();
+        let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches, arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
+        run_in(programs, world).unwrap();
+        String::from_utf8(out).unwrap().replace('\n', " ")
+    };
+    let point = "(UDT044 unspecified.data.operator-before-condition-name-gc, unknown:";
+    let place = |name: &str| {
+        format!("{name} is a condition-name as the object of a relation condition, which no manual of GnuCOBOL tells; cobc 3.2 takes the condition alone, dropping the operator and its NOT (measured 2026-12-25) {point}")
+    };
+    // F-ON is false, G-ON true: with the operator dropped `A = 3 OR = G-ON` is true, though A is 2, not G.
+    let accepted = [
+        ("IF A = 3 OR = F-ON DISPLAY 'T1' ELSE DISPLAY 'F1' END-IF", "F-ON"),
+        ("IF A = 3 OR = G-ON DISPLAY 'T2' ELSE DISPLAY 'F2' END-IF", "G-ON"),
+        ("IF A = 3 OR NOT = G-ON DISPLAY 'T3' ELSE DISPLAY 'F3' END-IF", "G-ON"),
+        ("IF A > 3 OR < G-ON DISPLAY 'T4' ELSE DISPLAY 'F4' END-IF", "G-ON"),
+        ("IF A = S-ON DISPLAY 'T5' ELSE DISPLAY 'F5' END-IF", "S-ON"),
+        ("IF NOT A = S-ON DISPLAY 'T6' ELSE DISPLAY 'F6' END-IF", "S-ON"),
+        ("IF (A = S-ON) DISPLAY 'T7' ELSE DISPLAY 'F7' END-IF", "S-ON"),
+        ("IF A NOT = S-ON DISPLAY 'T8' ELSE DISPLAY 'F8' END-IF", "S-ON"),
+        ("IF A = 3 OR NOT = S-ON DISPLAY 'T9' ELSE DISPLAY 'F9' END-IF", "S-ON"),
+        ("EVALUATE A WHEN = S-ON DISPLAY 'TA' WHEN OTHER DISPLAY 'FA' END-EVALUATE", "S-ON"),
+    ];
+    for (procedure, name) in accepted {
+        let errors = at(&[], &format!("{procedure}.")).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.starts_with(&place(name))), "{procedure}: {errors:?}");
+        let errors = at(&["unguaranteed"], &format!("{procedure}.")).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(point) && e.contains("unguaranteed was asked, but no choice is recorded")), "{procedure}: {errors:?}");
+    }
+    let all: Vec<&str> = accepted.iter().map(|(p, _)| *p).collect();
+    let procedure = all.join(" ") + ".";
+    for levels in [&["UDT044=measured"][..], &["measured"]] {
+        let programs = at(levels, &procedure).unwrap();
+        let notices: Vec<&str> = programs.iter().flat_map(|p| &p.unspecified_notices).map(|n| n.code.as_str()).filter(|c| c.starts_with("UDT")).collect();
+        assert_eq!(notices, ["UDT044"], "{levels:?}");
+        let notice = programs.iter().flat_map(|p| &p.unspecified_notices).find(|n| n.code == "UDT044").unwrap();
+        assert!(notice.text.ends_with("the value condition-alone measured on GnuCOBOL cobc 3.2 is used"), "{}", notice.text);
+        assert_eq!(shown(&programs, vec![]), "STARTED F1 T2 T3 T4 F5 T6 F7 F8 F9 FA ", "{levels:?}");
+        assert_eq!(shown(&programs, vec![false, true]), "STARTED F1 T2 T3 T4 T5 F6 T7 T8 T9 TA ", "{levels:?}");
+    }
+    let unfinished = "cobc 3.2 says \"invalid expression: unfinished expression\"";
+    let with_subject = format!(
+        "{unfinished} when the relation has its subject, and stops with \"unknown (signal)\" when the condition begins with NOT or a parenthesis before it"
+    );
+    let syntax = "cobc 3.2 gives \"syntax error\" for an abbreviation in a WHEN, as WHEN = 3 OR = C".to_string();
+    let signal = "cobc 3.2 stops with \"unknown (signal)\" on an object of a WHEN in parentheses, as WHEN (= C), and on WHEN (= 2) too".to_string();
+    let refused = [
+        ("IF A = F-ON DISPLAY 'EQ' END-IF.", with_subject.clone()),
+        ("IF NOT A = F-ON DISPLAY 'NE' END-IF.", with_subject.clone()),
+        ("IF (A = F-ON) DISPLAY 'EQ' END-IF.", with_subject.clone()),
+        ("IF A = 3 OR A = F-ON DISPLAY 'EQ' END-IF.", with_subject.clone()),
+        ("EVALUATE A WHEN = F-ON DISPLAY 'EQ' END-EVALUATE.", format!("{unfinished} after the operator of a WHEN")),
+        ("EVALUATE A WHEN NOT = F-ON DISPLAY 'NE' END-EVALUATE.", format!("{unfinished} after the operator of a WHEN")),
+        ("IF A = 3 OR (= F-ON) DISPLAY 'EQ' END-IF.", format!("{unfinished} when it is the first in parentheses without its subject")),
+        ("IF A = 3 OR (= S-ON) DISPLAY 'EQ' END-IF.", format!("{unfinished} when it is the first in parentheses without its subject")),
+        ("EVALUATE A WHEN = 3 OR = F-ON DISPLAY 'EQ' END-EVALUATE.", syntax.clone()),
+        ("EVALUATE A WHEN = 3 OR = S-ON DISPLAY 'EQ' END-EVALUATE.", syntax.clone()),
+        ("EVALUATE A WHEN (= F-ON) DISPLAY 'EQ' END-EVALUATE.", signal.clone()),
+        ("EVALUATE A WHEN (= S-ON) DISPLAY 'EQ' END-EVALUATE.", signal.clone()),
+    ];
+    for (procedure, what) in &refused {
+        let name = if procedure.contains("S-ON") { "S-ON" } else { "F-ON" };
+        let text = format!("{name} is a condition-name as the object of a relation condition, which no manual of GnuCOBOL tells; {what} (measured 2026-12-25)");
+        for levels in [&[][..], &["measured"], &["unguaranteed"]] {
+            let errors = at(levels, procedure).map(|_| ()).unwrap_err();
+            assert!(errors.iter().any(|e| *e == text), "{procedure} {levels:?}: {errors:?}");
+        }
+    }
+}
+
+/// An abbreviated relation after a condition-name in the same sequence, as `3` in `A = 1 OR F-ON AND = 3`, has no subject:
+/// the insertion of an omitted subject and relational operator ends once a complete simple condition is encountered (MF
+/// HRLHLHPDF60Q; ANSI X3.23-1985 6.3.3, VI-61; ISO/IEC FCD 1989:2001 8.8.4.2.4.3, general rule 1; Enterprise COBOL 4.2
+/// Language Reference, rule 10b, p. 297, which names the condition-name; ACUCOBOL-GT 8.1.3 Reference Manual, 6.3.8, p. 6-16).
+/// It is refused before anything runs; before T0427 A was compared with 3. A subject written again starts a new
+/// sequence. GnuCOBOL: `abbreviation_after_a_condition_name_of_gnucobol_udt045`.
+#[test]
+fn abbreviation_after_a_condition_name_is_refused_hrlhlhpdf60q_vi_61() {
+    use cobaltite_semantics::Dialect;
+    let at = |dialect: Dialect, syntax: Option<&str>, procedure: &str| {
+        // The name of a switch status (HRLHLHPDF60J) only for Micro Focus.
+        let special = match dialect {
+            Dialect::MicroFocus => "ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES. SWITCH-1 IS SW1 ON STATUS IS S-ON.\n",
+            _ => "",
+        };
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\n{special}\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9 VALUE 3.\n01 F PIC 9 VALUE 2.\n88 F-ON VALUE 2.\nPROCEDURE DIVISION.\n\
+             DISPLAY 'STARTED' {procedure}\n"
+        );
+        let mut rules = (*readable(cobaltite_semantics::Rules::of(dialect))).clone();
+        if let Some(syntax) = syntax {
+            rules.syntax = Some(syntax.to_string());
+        }
+        lowered_with(&source, rules.into())
+    };
+    let pages = [
+        (Dialect::MicroFocus, None, "HRLHLHPDF60Q"),
+        (Dialect::Iso1985, None, "ANSI X3.23-1985 6.3.3, VI-61"),
+        (Dialect::Iso1985, Some("ISO:2002"), "ISO/IEC FCD 1989:2001 8.8.4.2.4.3, general rule 1"),
+        (Dialect::Ibm, None, "Enterprise COBOL 4.2 Language Reference, \"Abbreviated combined relation conditions\", rule 10b, p. 297"),
+        (Dialect::Ibm, Some("ACU"), "ACUCOBOL-GT 8.1.3 Reference Manual, 6.3.8, p. 6-16"),
+    ];
+    let cases = [
+        ("IF A = 1 OR F-ON AND = 3 DISPLAY 'T' END-IF.", "3", "F-ON"),
+        ("IF A > 5 OR F-ON AND 2 DISPLAY 'T' END-IF.", "2", "F-ON"),
+        ("IF A = 1 OR NOT F-ON AND = 3 DISPLAY 'T' END-IF.", "3", "F-ON"),
+        ("IF A = 1 OR F-ON AND NOT = 3 DISPLAY 'T' END-IF.", "3", "F-ON"),
+        ("IF A = 1 OR F-ON AND NOT 3 DISPLAY 'T' END-IF.", "3", "F-ON"),
+        ("IF A = 1 OR F-ON OR > 3 DISPLAY 'T' END-IF.", "3", "F-ON"),
+        ("IF A = 1 OR (F-ON AND = 3) DISPLAY 'T' END-IF.", "3", "F-ON"),
+        ("EVALUATE A WHEN = 1 OR F-ON AND = 3 DISPLAY 'T' END-EVALUATE.", "3", "F-ON"),
+    ];
+    for (dialect, syntax, page) in pages {
+        for (procedure, object, name) in cases {
+            let errors = at(dialect, syntax, procedure).map(|_| ()).unwrap_err();
+            let text = format!(
+                "the relation of {object} after the condition-name {name} has no subject: the insertion of an omitted subject and relational operator \
+                 ends at a complete simple condition ({page})"
+            );
+            assert!(errors.iter().any(|e| *e == text), "{dialect:?} {syntax:?} {procedure}: {errors:?}");
+        }
+    }
+    let errors = at(Dialect::MicroFocus, None, "IF A = 1 OR S-ON AND = 3 DISPLAY 'T' END-IF.").map(|_| ()).unwrap_err();
+    let text = "the relation of 3 after the condition-name S-ON has no subject: the insertion of an omitted subject and relational operator ends at a \
+                complete simple condition (HRLHLHPDF60Q)";
+    assert!(errors.iter().any(|e| e == text), "{errors:?}");
+    let errors = at(Dialect::Ibm, Some("FUJITSU"), cases[0].0).map(|_| ()).unwrap_err();
+    let text = "the relation of 3 after the condition-name F-ON leaves out its subject, and Cobaltite does not insert one past a condition-name, as \
+                the rules were looked up only in the manuals of Micro Focus, ISO, IBM, ACUCOBOL-GT and GnuCOBOL";
+    assert!(errors.iter().any(|e| e == text), "{errors:?}");
+    // A subject written again after the condition-name starts a new sequence.
+    let procedure = "IF A = 1 OR F-ON AND A = 4 OR 3 DISPLAY 'T1' ELSE DISPLAY 'F1' END-IF \
+                     IF A = 1 OR F-ON AND F < 1 OR 3 DISPLAY 'T2' ELSE DISPLAY 'F2' END-IF.";
+    for (dialect, syntax, _) in pages {
+        let mut out = Vec::new();
+        run(&at(dialect, syntax, procedure).unwrap(), &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(String::from_utf8(out).unwrap(), "STARTED\nT1\nT2\n", "{dialect:?} {syntax:?}");
+    }
+}
+
+/// [GC] An abbreviated relation after a condition-name or switch status, which no manual of GnuCOBOL tells: cobc 3.2 inserts
+/// the subject and operator stated before the condition-name, in IF and WHEN, after NOT and in parentheses (measured
+/// 2026-12-25, -std=default, mf, ibm, cobol85; the switch off and on). That is the point UDT045: refused by default, run as
+/// cobc does with `measured`, with a warning naming cobc 3.2; refused with `unguaranteed`, as no choice is recorded.
+#[test]
+fn abbreviation_after_a_condition_name_of_gnucobol_udt045() {
+    use cobaltite_semantics::Dialect;
+    let at = |levels: &[&str], procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES. SWITCH-1 IS SW1 ON STATUS IS S-ON.\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9 VALUE 3.\n01 F PIC 9 VALUE 2.\n88 F-ON VALUE 2.\nPROCEDURE DIVISION.\n\
+             DISPLAY 'STARTED' {procedure}\n"
+        );
+        let mut rules = (*readable(cobaltite_semantics::Rules::of(Dialect::GnuCobol))).clone();
+        for level in levels {
+            rules.unspecified.take(level).unwrap();
+        }
+        lowered_with(&source, rules.into())
+    };
+    let shown = |programs: &[cobaltite_ir::Program], switches: Vec<bool>| {
+        let mut out = Vec::new();
+        let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches, arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
+        run_in(programs, world).unwrap();
+        String::from_utf8(out).unwrap().replace('\n', " ")
+    };
+    let point = "(UDT045 unspecified.data.abbreviation-past-condition-name-gc, unknown:";
+    let place = |object: &str, name: &str| {
+        format!(
+            "the relation of {object} after the condition-name {name} leaves out its subject, which no manual of GnuCOBOL tells how to insert; cobc 3.2 \
+             inserts the subject and operator stated before {name} (measured 2026-12-25) {point}"
+        )
+    };
+    // Each is run with A = 3, then with A = 4; F-ON is true.
+    let forms = [
+        ("IF A = 1 OR F-ON AND = 3 DISPLAY 'T1' ELSE DISPLAY 'F1' END-IF", "3", "F-ON"),
+        ("IF A > 5 OR F-ON AND 2 DISPLAY 'T2' ELSE DISPLAY 'F2' END-IF", "2", "F-ON"),
+        ("IF A = 1 OR NOT F-ON AND = 3 DISPLAY 'T3' ELSE DISPLAY 'F3' END-IF", "3", "F-ON"),
+        ("EVALUATE A WHEN = 1 OR F-ON AND = 3 DISPLAY 'T4' WHEN OTHER DISPLAY 'F4' END-EVALUATE", "3", "F-ON"),
+        ("IF A = 1 OR F-ON AND NOT = 3 DISPLAY 'T5' ELSE DISPLAY 'F5' END-IF", "3", "F-ON"),
+        ("IF A = 1 OR (F-ON AND = 3) DISPLAY 'T6' ELSE DISPLAY 'F6' END-IF", "3", "F-ON"),
+        ("IF A = 1 OR F-ON AND NOT 3 DISPLAY 'T7' ELSE DISPLAY 'F7' END-IF", "3", "F-ON"),
+        ("IF A = 1 OR F-ON OR > 3 DISPLAY 'T8' ELSE DISPLAY 'F8' END-IF", "3", "F-ON"),
+        ("IF A = 1 OR S-ON AND = 3 DISPLAY 'T9' ELSE DISPLAY 'F9' END-IF", "3", "S-ON"),
+        ("IF A = 1 OR S-ON OR 3 DISPLAY 'TA' ELSE DISPLAY 'FA' END-IF", "3", "S-ON"),
+    ];
+    for (procedure, object, name) in forms {
+        let errors = at(&[], &format!("{procedure}.")).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.starts_with(&place(object, name))), "{procedure}: {errors:?}");
+        let errors = at(&["unguaranteed"], &format!("{procedure}.")).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(point) && e.contains("unguaranteed was asked, but no choice is recorded")), "{procedure}: {errors:?}");
+    }
+    let all: Vec<&str> = forms.iter().map(|(p, ..)| *p).collect();
+    let procedure = format!("{} MOVE 4 TO A {}.", all.join(" "), all.join(" "));
+    for levels in [&["UDT045=measured"][..], &["measured"]] {
+        let programs = at(levels, &procedure).unwrap();
+        let notices: Vec<&str> = programs.iter().flat_map(|p| &p.unspecified_notices).map(|n| n.code.as_str()).filter(|c| c.starts_with("UDT")).collect();
+        assert_eq!(notices, ["UDT045"], "{levels:?}");
+        let notice = programs.iter().flat_map(|p| &p.unspecified_notices).find(|n| n.code == "UDT045").unwrap();
+        assert!(notice.text.ends_with("the value carried measured on GnuCOBOL cobc 3.2 is used"), "{}", notice.text);
+        // As cobc 3.2 printed (A = 3, then A = 4).
+        assert_eq!(
+            shown(&programs, vec![]),
+            "STARTED T1 T2 F3 T4 F5 T6 F7 T8 F9 TA F1 T2 F3 F4 T5 F6 T7 T8 F9 FA ",
+            "{levels:?}"
+        );
+        assert_eq!(
+            shown(&programs, vec![false, true]),
+            "STARTED T1 T2 F3 T4 F5 T6 F7 T8 T9 TA F1 T2 F3 F4 T5 F6 T7 T8 F9 TA ",
+            "{levels:?}"
+        );
+    }
+    // After a condition-name which UDT044 takes alone (`A = 1 OR = F-ON`) the insertion ends too: the relation after it asks
+    // UDT045, and only measured, which takes both, runs it as cobc 3.2 printed (carried; measured 2026-12-25).
+    let both = "IF A = 1 OR = F-ON AND = 4 DISPLAY 'TB' ELSE DISPLAY 'FB' END-IF IF A = 1 OR = S-ON AND = 4 DISPLAY 'TC' ELSE DISPLAY 'FC' END-IF";
+    let errors = at(&["UDT044=measured"], &format!("{both}.")).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.starts_with(&place("4", "F-ON"))), "{errors:?}");
+    assert!(errors.iter().any(|e| e.starts_with(&place("4", "S-ON"))), "{errors:?}");
+    for levels in [&["UDT044=measured", "UDT045=measured"][..], &["measured"]] {
+        let programs = at(levels, &format!("{both} MOVE 4 TO A {both}.")).unwrap();
+        let notices: Vec<&str> = programs.iter().flat_map(|p| &p.unspecified_notices).map(|n| n.code.as_str()).filter(|c| c.starts_with("UDT")).collect();
+        assert_eq!(notices.len(), 2, "{notices:?}");
+        assert!(notices.contains(&"UDT044") && notices.contains(&"UDT045"), "{notices:?}");
+        assert_eq!(shown(&programs, vec![]), "STARTED FB FC TB FC ", "{levels:?}");
+        assert_eq!(shown(&programs, vec![false, true]), "STARTED FB FC TB TC ", "{levels:?}");
+    }
+}
+
 #[test]
 fn unstring() {
     let over = "ON OVERFLOW DISPLAY 'OVER' NOT ON OVERFLOW DISPLAY 'FINE' END-UNSTRING DISPLAY A '|' B '|' D C P K";
@@ -1019,7 +1839,8 @@ fn functions_of_versions_of_ibm() {
 }
 
 /// The functions of Micro Focus by the level of MFLEVEL, from its Language References: TRIM came
-/// with Visual COBOL 6.0 (level 21), COMBINED-DATETIME with 8.0 (22), ULENGTH with 5.0 (20); Net
+/// with Visual COBOL 6.0 (level 21), COMBINED-DATETIME with 8.0 (22), ULENGTH and the other U functions with 2.2
+/// Update 2 (18; ULENGTH, GUID-B1074B5A, on alphanumeric UTF-8 text), which are known but not executed yet; Net
 /// Express 3.0 (11) and Visual COBOL 2.1 (16) to 2.3 (18) (HRLHLHPDF795 of ED21 to ED23) have the
 /// functions of Visual COBOL 3.0, and so has Net Express 5.1 (12; the entries "... Function" of
 /// lhtocc.htm); Visual COBOL 12.0 (24, "11.0 or later" by its LANGLEVEL) has those of 8.0 (the topics
@@ -1065,7 +1886,15 @@ fn functions_of_levels_of_micro_focus() {
     runs("MF:24", combined, "+00100001\n");
     runs("MF:24", trim, "[ab]\n");
     refused("MF:24", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "FUNCTION CONCATENATE, which Micro Focus level 24 does not have");
-    refused("MF:19", "DISPLAY FUNCTION ULENGTH('ab').", "FUNCTION ULENGTH, which Micro Focus level 19 does not have");
+    refused("MF:17", "DISPLAY FUNCTION ULENGTH('ab').", "FUNCTION ULENGTH, which Micro Focus level 17 does not have");
+    refused("MF:2.2U1", "DISPLAY FUNCTION UVALID('ab').", "FUNCTION UVALID, which Micro Focus level 2.2U1 does not have");
+    for level in ["MF:18", "MF:2.2U2", "MF:19", "MF:20", "MF"] {
+        for name in ["ULENGTH", "UPOS", "USUBSTR", "USUPPLEMENTARY", "UVALID", "UWIDTH"] {
+            let errors = at(level, &format!("DISPLAY FUNCTION {name}('ab').")).map(|_| ()).unwrap_err();
+            assert!(errors.iter().any(|e| e.contains("GUID-B1074B5A") && e.contains("not executed yet")), "{level}: {errors:?}");
+            assert!(!errors.iter().any(|e| e.contains("does not have")), "{level}: {errors:?}");
+        }
+    }
     runs("MF:11", "COMPUTE N = FUNCTION FRACTION-PART(2.5) * 10 DISPLAY N.", "+00000005\n");
     refused("MF:10", trim, "not supported: FUNCTION TRIM, which Micro Focus level 10 does not have, as a function of the user");
     runs("MF:10", "COMPUTE N = FUNCTION FRACTION-PART(2.5) * 10 DISPLAY N.", "+00000005\n");
@@ -1725,4 +2554,70 @@ fn variables_which_allocate_files_of_ibm() {
     assert_eq!(String::from_utf8(out).unwrap(), "00\n98\n98\n00\n98\n");
     assert_eq!(q1.as_deref(), Some(&b"abc"[..]));
     assert_eq!(q4.as_deref(), Some(&b"def"[..]));
+}
+
+/// T0341: with DECIMAL-POINT IS COMMA, `1,2` is the literal 1.2 (ISO/IEC 1989:2002 12.2.6, general
+/// rule 14; [IBM] Enterprise COBOL 6.4 Language Reference, DECIMAL-POINT IS COMMA clause, p. 131), so
+/// `F(1,2)` has no two subscripts: refused for every dialect but Micro Focus, which reads two with
+/// NODPC-IN-SUBSCRIPT, its default (HRCDRHCDIRCG; `decimal_point_in_subscripts` of micro_focus.rs).
+/// cobc 3.2 refuses `E(1,2)` there ("positive numeric integer is required here", measured 2026-12-23).
+#[test]
+fn a_comma_between_digits_in_subscripts_with_decimal_point_is_comma() {
+    use cobaltite_semantics::Dialect;
+    let source = |subscripts: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n\
+             SPECIAL-NAMES. DECIMAL-POINT IS COMMA.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 T.\n   05 E OCCURS 3.\n      10 F PIC X OCCURS 3.\nPROCEDURE DIVISION.\n\
+             MOVE \"ABCDEF\" TO T\nDISPLAY F({subscripts})\nSTOP RUN.\n"
+        )
+    };
+    for dialect in [Dialect::Ibm, Dialect::GnuCobol, Dialect::Iso1985] {
+        let e = lowered_by(&source("1,2"), dialect).unwrap_err();
+        assert!(e.iter().any(|e| e.contains("a comma between digits in subscripts with DECIMAL-POINT IS COMMA")), "{dialect:?}: {e:?}");
+        assert!(lowered_by(&source("1, 2"), dialect).is_ok(), "{dialect:?}");
+    }
+    assert!(lowered_by(&source("1,2"), Dialect::MicroFocus).is_ok());
+}
+
+/// T0462: [GnuCOBOL] a minus sign right after the closing quote of a literal concatenates, as `&`
+/// does: cobc 3.2 displays `AB` and `ABC` for `DISPLAY 'A'-'B'` and `'A'-'B'-'C'`,
+/// and refuses `DISPLAY 'A'-1` ("only literals with the same category can be concatenated"; measured
+/// 2026-12-25). The concatenation expression with a number is refused when it is lowered, as with `&`.
+#[test]
+fn a_minus_sign_after_a_closing_quote_concatenates() {
+    check_gnucobol("01 B PIC X(4).", "DISPLAY 'A'-'B'. DISPLAY 'A'-'B'-'C'. MOVE 'A'-'B' TO B. DISPLAY B '|'. STOP RUN.", "AB\nABC\nAB  |\n");
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nDISPLAY 'A'-1.\nSTOP RUN.\n";
+    let errors = lowered_by(source, cobaltite_semantics::Dialect::GnuCobol).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("1 is a number, which a concatenation expression cannot have")), "{errors:?}");
+}
+
+/// T0462: [GnuCOBOL] a sign with digits right after a name starts a literal, so `E2(C+1)` has the
+/// two subscripts `C` and `+1`: cobc 3.2 displays the first element for `DISPLAY E2(C+1)` with C 1 of
+/// a table of two dimensions, and refuses `E(C+1)` of one ("'E' requires one subscript"; measured
+/// 2026-12-25). The dialect decides it when the program is parsed, as `cobaltite run` does.
+#[test]
+fn a_sign_with_digits_after_a_name_is_another_subscript_for_gnucobol() {
+    let source = |subscripts: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 C PIC 9 VALUE 1.\n\
+             01 T VALUE 'ABCDEFGHI'.\n 05 R OCCURS 3.\n  10 E2 PIC X OCCURS 3.\n01 U VALUE 'XYZ'.\n 05 E PIC X OCCURS 3.\n\
+             PROCEDURE DIVISION.\nDISPLAY {subscripts}.\nSTOP RUN.\n"
+        )
+    };
+    let lowered = |subscripts: &str| {
+        let config = ParserConfig { format: SourceFormat::FREE, dialect: cobaltite_parser::Dialect::from_name("GC"), ..Default::default() };
+        let results = CobolParser::new(config).unwrap().parse_string(&source(subscripts));
+        assert!(results.valid, "{:?}", results.errors);
+        let rules = readable(cobaltite_semantics::Rules::of(cobaltite_semantics::Dialect::GnuCobol));
+        let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules, ..Default::default() });
+        cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>())
+    };
+    for (subscripts, shown) in [("E2(C+1)", "A\n"), ("E2(C+ 1 C)", "D\n"), ("E(C+ 1)", "Y\n")] {
+        let mut out = Vec::new();
+        run(&lowered(subscripts).unwrap(), &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(String::from_utf8(out).unwrap(), shown, "{subscripts}");
+    }
+    let errors = lowered("E(C+1)").map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("needs 1 subscripts, not 2")), "{errors:?}");
 }

@@ -197,17 +197,27 @@ fn settings_of_the_project() {
     let both = text(f.run(&["run", "--project", ".", "--dialect", "IBM", "MAIN.cbl"]));
     assert!(both.starts_with("--dialect cannot be used together with --project"), "{both}");
     assert!(text(f.run(&["parse", "--project", ".", "MAIN.cbl"])).starts_with("--project is only for"));
-    // Java is made by the same settings, so these have to be the same for all files.
+    // Java translates each file by its own settings, as `run` reads it (T0372): SUB in fixed format and
+    // Shift_JIS, whose literal has the bytes of 日 there (X'93FA', octal escapes in Java), and MAIN in UTF-8.
     std::fs::write(f.0.join("copy/TEXTS.inc"), "01 T PIC X(4) VALUE \"COPY\".\n").unwrap();
-    let out = f.run(&["java", "--project", ".", "MAIN.cbl", "sub/SUB.cbl"]);
-    assert_eq!(out.status.code(), Some(1), "{out:?}");
-    assert!(text(out).contains("have different settings in the project"));
-    // Two encodings other than UTF-8 are different too: the literals of each have their own bytes.
+    let shown = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. SUB.\n       PROCEDURE DIVISION.\n           DISPLAY \"\u{65E5}\".\n           GOBACK.\n";
+    let shown: Vec<u8> = shown.chars().flat_map(|c| if c.is_ascii() { vec![c as u8] } else { vec![0x93, 0xFA] }).collect();
+    std::fs::write(f.0.join("sub/SUB.cbl"), shown).unwrap();
+    let out = f.run(&["java", "--project", ".", "-o", "mixed", "MAIN.cbl", "sub/SUB.cbl"]);
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    assert!(std::fs::read_to_string(f.0.join("mixed/Sub.java")).unwrap().contains("\\223\\372"));
+    assert!(std::fs::read_to_string(f.0.join("mixed/Main.java")).unwrap().contains("COPY"));
+    // Two encodings other than UTF-8: GBK for the project, whose 中 is X'D6D0', and Shift_JIS for SUB; the literals
+    // of each have the bytes of its own.
     let gbk = String::from_utf8_lossy(config).replace("dialect = \"gc\"\n", "dialect = \"gc\"\nencoding = \"GBK\"\n");
     std::fs::write(f.0.join("cobaltite.toml"), gbk).unwrap();
-    let out = f.run(&["java", "--project", ".", "MAIN.cbl", "sub/SUB.cbl"]);
-    assert_eq!(out.status.code(), Some(1), "{out:?}");
-    assert!(text(out).contains("have different settings in the project"));
+    let wide = program("WIDE", "", "DISPLAY \"\u{4E2D}\".\nCALL \"SUB\".\nSTOP RUN.");
+    let wide: Vec<u8> = wide.chars().flat_map(|c| if c.is_ascii() { vec![c as u8] } else { vec![0xD6, 0xD0] }).collect();
+    std::fs::write(f.0.join("WIDE.cbl"), wide).unwrap();
+    let out = f.run(&["java", "--project", ".", "-o", "two", "WIDE.cbl", "sub/SUB.cbl"]);
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    assert!(std::fs::read_to_string(f.0.join("two/Wide.java")).unwrap().contains("\\326\\320"));
+    assert!(std::fs::read_to_string(f.0.join("two/Sub.java")).unwrap().contains("\\223\\372"));
     std::fs::write(f.0.join("sub/SUB.cbl"), program("SUB", "", "DISPLAY \"SUB\".\nGOBACK.")).unwrap();
     std::fs::write(f.0.join("cobaltite.toml"), "[source]\nformat = \"free\"\ndialect = \"gc\"\n[copybooks]\npaths = [\"copy\"]\nextensions = [\"inc\"]\n").unwrap();
     let out = f.run(&["java", "--project", ".", "-o", "java", "MAIN.cbl", "sub/SUB.cbl"]);

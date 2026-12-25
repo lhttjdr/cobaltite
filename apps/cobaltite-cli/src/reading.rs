@@ -1,11 +1,13 @@
 //! How `check` and `lint` read a file: by the options of the command line, or with `--project`
-//! by the settings of the project for that file (docs/project.md), and the settings of the linter
-//! for it (docs/lint.md).
+//! by the settings of the project for that file (docs/using/gui-features.md), and the settings of the linter
+//! for it (docs/using/lint.md).
 
 use std::path::Path;
 use std::sync::Arc;
 
-use cobaltite_api::SqlPrecompiler;
+use cobaltite_api::{ParserSettings, SqlPrecompiler};
+use cobaltite_backend::convert;
+use cobaltite_backend::grammars::{GrammarCache, GrammarSet};
 use cobaltite_backend::session::{self, Session};
 use cobaltite_copybooks::Precompiler;
 use cobaltite_lint::Settings;
@@ -30,47 +32,90 @@ pub struct Read {
     pub strict: bool,
     pub semantics: cobaltite_semantics::Options,
     pub lint: Settings,
+    /// Why the storage rules are not known at its version, where they are not (T0415): check warns and goes on.
+    pub storage: Option<String>,
 }
 
 /// What went wrong, told, and the exit code.
 pub struct Failed(pub String, pub u8);
 
-impl Reading {
-    /// With grammars and a configuration which several threads share, and `need_schema` for lint
-    /// when it needs the database. With a project, the grammars of its backend are used instead.
-    pub fn shared(o: &Options, grammars: Arc<Grammars>, config: ParserConfig, need_schema: bool) -> Result<Reading, Failed> {
-        let schema = if need_schema { crate::schema::open(o)? } else { None };
+/// The grammars which all threads of `check` or `lint` share, built once for the command
+/// (docs/execution/performance.md): those of the options, or with `--project` those of the settings of the
+/// project for the first file, with the project. A thread builds grammars of its own only for a
+/// file whose settings ask for other grammars (another grammar folder or other word rules).
+pub enum Shared {
+    Options(Arc<Grammars>),
+    Project { project: Project, grammars: Arc<GrammarSet>, settings: ParserSettings },
+}
+
+impl Shared {
+    /// Builds the grammars for the files, of which `first` is the first.
+    pub fn new(o: &Options, first: &Path) -> Result<Shared, Failed> {
         let Some(folder) = &o.project else {
-            return CobolParser::with_grammars(config, grammars).map(|p| Reading::Options(p, schema)).map_err(|e| Failed(e.to_string(), 2));
+            return crate::grammars_for(o).map(Shared::Options).map_err(|e| Failed(e, 2));
         };
-        Reading::with_project(folder, schema)
+        let project = open_project(folder)?;
+        let full = crate::run::full_name(first);
+        let settings = project.settings_for(Path::new(&*full));
+        // As a file whose grammars cannot be built is told when it is read.
+        let grammars = GrammarCache::default().get(&settings).map_err(|e| Failed(format!("{}: {}", first.display(), e.message), 3))?;
+        Ok(Shared::Project { project, grammars, settings })
     }
+}
 
-    fn with_project(folder: &std::path::PathBuf, schema: Option<Box<dyn cobaltite_lint::Schema>>) -> Result<Reading, Failed> {
-        if !folder.is_dir() {
-            return Err(Failed(format!("{}: not a folder", folder.display()), 2));
-        }
-        let file = folder.join(cobaltite_project::FILE_NAME);
-        let project = Project::open(folder).map_err(|e| Failed(format!("{}: {e}", file.display()), 2))?;
-        // The project does not know which IDs are rules: those of all files are checked here, as
-        // a mistake in the file is one whichever files are read.
-        let c = project.config();
-        for lint in std::iter::once(&c.lint).chain(c.overrides.iter().filter_map(|o| o.lint.as_ref())) {
-            for (source, severity) in &lint.sources {
-                Settings::default().set_source(source, severity).map_err(|e| Failed(format!("{}: [lint]: {e}", file.display()), 2))?;
-            }
-            for (id, severity) in &lint.rules {
-                Settings::default().set(id, severity).map_err(|e| Failed(format!("{}: [lint]: {e}", file.display()), 2))?;
-            }
-            for (id, options) in &lint.options {
-                for (key, v) in options {
-                    Settings::default().set_option(id, key, crate::lint::value(v)).map_err(|e| Failed(format!("{}: [lint]: {e}", file.display()), 2))?;
-                }
+impl Reading {
+    /// With the grammars and a configuration which several threads share, and `need_schema` for
+    /// lint when it needs the database.
+    pub fn shared(o: &Options, shared: &Shared, config: ParserConfig, need_schema: bool) -> Result<Reading, Failed> {
+        let schema = if need_schema { crate::schema::open(o)? } else { None };
+        match shared {
+            Shared::Options(grammars) => CobolParser::with_grammars(config, grammars.clone()).map(|p| Reading::Options(p, schema)).map_err(|e| Failed(e.to_string(), 2)),
+            Shared::Project { project, grammars, settings } => {
+                let session = Session::with_grammars(grammars.clone(), settings).map_err(|e| Failed(e.message, 2))?;
+                Ok(Reading::Project(project.clone(), session, schema))
             }
         }
-        Ok(Reading::Project(project, Session::default(), schema))
     }
+}
 
+/// Tells on standard error, once, that COBALTITE_ENCODING is not the encoding of a file of a project, which its
+/// `cobaltite.toml` gives (cobaltite_project::Project::environment_disagrees): the file is read in that.
+pub fn tell_encoding(project: &Project, file: &Path) {
+    static TOLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if let Some(text) = project.environment_disagrees(file) {
+        if !TOLD.swap(true, std::sync::atomic::Ordering::Relaxed) {
+            eprintln!("warning: {text} (told once, for the first such file)");
+        }
+    }
+}
+
+/// The project of `folder`, whose lint settings are checked.
+fn open_project(folder: &std::path::PathBuf) -> Result<Project, Failed> {
+    if !folder.is_dir() {
+        return Err(Failed(format!("{}: not a folder", folder.display()), 2));
+    }
+    let file = folder.join(cobaltite_project::FILE_NAME);
+    let project = Project::open(folder).map_err(|e| Failed(format!("{}: {e}", file.display()), 2))?;
+    // The project does not know which IDs are rules: those of all files are checked here, as
+    // a mistake in the file is one whichever files are read.
+    let c = project.config();
+    for lint in std::iter::once(&c.lint).chain(c.overrides.iter().filter_map(|o| o.lint.as_ref())) {
+        for (source, severity) in &lint.sources {
+            Settings::default().set_source(source, severity).map_err(|e| Failed(format!("{}: [lint]: {e}", file.display()), 2))?;
+        }
+        for (id, severity) in &lint.rules {
+            Settings::default().set(id, severity).map_err(|e| Failed(format!("{}: [lint]: {e}", file.display()), 2))?;
+        }
+        for (id, options) in &lint.options {
+            for (key, v) in options {
+                Settings::default().set_option(id, key, crate::lint::value(v)).map_err(|e| Failed(format!("{}: [lint]: {e}", file.display()), 2))?;
+            }
+        }
+    }
+    Ok(project)
+}
+
+impl Reading {
     /// The database for the rules which need one, if lint was given one.
     pub fn schema(&mut self) -> Option<&mut dyn cobaltite_lint::Schema> {
         match self {
@@ -94,27 +139,35 @@ impl Reading {
                     transactions: Arc::new(o.transactions.clone()),
                     directives: o.directives.clone(),
                     byte_order_mark: cobaltite_core::util::has_byte_order_mark(file),
+                    source_bytes: Arc::new(results.source_bytes.clone()),
+                    // That of the command line (--encoding, COBALTITE_ENCODING), as the parser read the file in it.
+                    encoding: Some(convert::program_encoding(file, &ParserSettings { encoding: cobaltite_core::util::source_encoding().unwrap_or_default(), ..Default::default() }).map_err(|e| io(e.message))?),
                 };
                 let lint = crate::lint::settings(&[], &[], &[], &o.lint_rules).map_err(|e| Failed(e, 2))?;
-                Ok(Read { results, syntax: o.syntax, strict: o.strict, semantics, lint })
+                Ok(Read { results, syntax: o.syntax, strict: o.strict, semantics, lint, storage: crate::unchecked_storage(o) })
             }
             Reading::Project(project, session, _) => {
                 let full = crate::run::full_name(file);
-                let mut settings = project.settings_for(Path::new(&*full));
-                // Those of the command line come after those of the project.
-                if !o.precompiler_options.is_empty() {
-                    settings.precompiler_options.push(o.precompiler_options.clone());
+                // Those of the command line come after those of the project; PREPROCESS(cobsql) may choose Pro*COBOL.
+                let mut settings = project.settings_with(Path::new(&*full), &o.precompiler_options);
+                if let Some(why) = settings.refused.first() {
+                    return Err(io(why.clone()));
                 }
+                // --unspecified, for the points met while the lines are read (Dialect::with_unspecified).
+                settings.unspecified_command = o.unspecified_arguments.clone();
+                tell_encoding(project, Path::new(&*full));
+                // FORMAT=VARIABLE of them may give the format (Project::imply_format).
+                project.imply_format(Path::new(&*full), &mut settings);
                 let wrong = |e: cobaltite_api::ApiError| io(e.message);
                 let checking = session.checking(&full, &settings).map_err(wrong)?;
-                let results = checking.parser.parse_text(Some(file), &checking.text);
+                let results = checking.parser.parse_read(Some(file), &checking.text, &checking.read);
                 // Those of the project, then those of --transaction which it does not have, as for run.
                 let mut transactions: std::collections::HashMap<String, String> = project.config().cics.transactions.iter().map(|(id, program)| (id.to_uppercase(), program.to_uppercase())).collect();
                 for (id, program) in &o.transactions {
                     transactions.entry(id.clone()).or_insert_with(|| program.clone());
                 }
                 let semantics = cobaltite_semantics::Options {
-                    rules: session::rules(&settings).map_err(wrong)?,
+                    rules: crate::with_unspecified(session::rules(&settings).map_err(wrong)?, o),
                     initialized: checking.syntax.name == "GC",
                     hirdb: settings.sql == SqlPrecompiler::HiRdb,
                     pro_cobol: settings.sql == SqlPrecompiler::Oracle,
@@ -123,10 +176,86 @@ impl Reading {
                     transactions: Arc::new(transactions),
                     directives: session::directives(&settings).map_err(wrong)?,
                     byte_order_mark: cobaltite_core::util::has_byte_order_mark(file),
+                    source_bytes: Arc::new(results.source_bytes.clone()),
+                    encoding: Some(convert::program_encoding(Path::new(&*full), &settings).map_err(wrong)?),
                 };
                 let lint = crate::lint::settings(&project.lint_sources_for(Path::new(&*full)), &project.lint_for(Path::new(&*full)), &project.lint_options_for(Path::new(&*full)), &o.lint_rules).map_err(|e| Failed(e, 2))?;
-                Ok(Read { results, syntax: checking.syntax, strict: settings.strict, semantics, lint })
+                let storage = cobaltite_project::storage_unknown(&settings);
+                Ok(Read { results, syntax: checking.syntax, strict: settings.strict, semantics, lint, storage })
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A folder of two programs, with a project file if `project` is given.
+    fn programs(name: &str, project: Option<&str>) -> (std::path::PathBuf, Vec<String>) {
+        let dir = std::env::temp_dir().join(format!("cobaltite-reading-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        if let Some(text) = project {
+            std::fs::write(dir.join(cobaltite_project::FILE_NAME), text).unwrap();
+        }
+        let files = ["A", "B"].map(|p| {
+            let file = dir.join(format!("{p}.cbl"));
+            std::fs::write(&file, format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. {p}.\n       PROCEDURE DIVISION.\n           STOP RUN.\n")).unwrap();
+            file.to_string_lossy().into_owned()
+        });
+        (dir, files.to_vec())
+    }
+
+    /// The grammars which a way of reading parses with, for the file.
+    fn grammars_of(o: &Options, reading: &mut Reading, file: &str) -> Arc<Grammars> {
+        assert!(reading.read(o, Path::new(file)).is_ok_and(|r| r.results.valid), "{file} is read");
+        match reading {
+            Reading::Options(parser, _) => parser.grammars().clone(),
+            Reading::Project(project, session, _) => {
+                let full = crate::run::full_name(Path::new(file));
+                let settings = project.settings_for(Path::new(&*full));
+                session.checking(&full, &settings).ok().expect("checking").parser.grammars().clone()
+            }
+        }
+    }
+
+    /// `check` and `lint` build the grammars once for all their threads, with `--project` too,
+    /// where they were built for the options and again in each thread (T0146, docs/execution/performance.md
+    /// "Memory at real size").
+    #[test]
+    fn threads_share_the_grammars_built_once() {
+        for (name, project) in [("options", None), ("project", Some("[source]\nformat = \"fixed\"\n"))] {
+            let (dir, files) = programs(name, project);
+            let mut args: Vec<String> = Vec::new();
+            if project.is_some() {
+                args.extend(["--project".to_string(), dir.to_string_lossy().into_owned()]);
+            }
+            args.extend(files.iter().cloned());
+            let o = crate::parse_args(&args).expect("options");
+            let shared = Shared::new(&o, Path::new(&files[0])).ok().expect("grammars");
+            let built = match &shared {
+                Shared::Options(g) => g.clone(),
+                Shared::Project { grammars, .. } => grammars.grammars.clone(),
+            };
+            assert_eq!(matches!(shared, Shared::Project { .. }), project.is_some(), "{name}");
+            let (o, shared) = (&o, &shared);
+            let used: Vec<Arc<Grammars>> = std::thread::scope(|s| {
+                let threads: Vec<_> = files
+                    .iter()
+                    .map(|file| {
+                        s.spawn(move || {
+                            let mut reading = Reading::shared(o, shared, crate::config_for(o, false, false, cobaltite_parser::CodeTarget::Native), false).ok().expect("reading");
+                            grammars_of(o, &mut reading, file)
+                        })
+                    })
+                    .collect();
+                threads.into_iter().map(|t| t.join().unwrap()).collect()
+            });
+            for g in &used {
+                assert!(Arc::ptr_eq(g, &built), "{name}: a thread parsed with grammars of its own");
+            }
+            let _ = std::fs::remove_dir_all(&dir);
         }
     }
 }

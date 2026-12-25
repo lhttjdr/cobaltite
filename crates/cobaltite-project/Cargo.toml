@@ -10,6 +10,7 @@ description = "Cobaltite projects: cobaltite.toml, and the files which belong to
 cobaltite-api = { path = "../cobaltite-api" }
 cobaltite-core = { path = "../cobaltite-core" }
 cobaltite-grammars = { path = "../cobaltite-grammars" }
+cobaltite-rules = { path = "../cobaltite-rules" }
 encoding_rs = "0.8"
 globset = "0.4"
 serde = { version = "1", features = ["derive"] }

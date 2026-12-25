@@ -195,3 +195,109 @@ fn index_kept_between_runs() {
     assert!(!none.exists());
     std::fs::remove_dir_all(&root).unwrap();
 }
+
+/// The key of the kept index has what the settings of Micro Focus are read from besides the cobaltite.toml:
+/// cobol.dir (HHBUCHCOMP09), a file of directives which it names with USE (HHBUCHCOMP0A), and the rule files
+/// with those they extend. A change of any is a change for all files; nothing changed, none (T0219).
+#[test]
+fn index_key_has_cobol_dir_and_rule_files() {
+    let root = std::env::temp_dir().join(format!("cobaltite-project-mf-key-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    let write = |name: &str, text: &str| std::fs::write(root.join(name), text).unwrap();
+    write("cobaltite.toml", "[project]\nsources = [\"src\"]\n\n[source]\ndialect = \"mf\"\nrules = [\"mine.toml\"]\n");
+    write("base.toml", "format = 1\nname = \"base\"\nextends = [\"MF\"]\n");
+    write("mine.toml", "format = 1\nname = \"mine\"\nextends = [\"base.toml\"]\n");
+    write("cobol.dir", "USE\"more\"\n");
+    write("more.dir", "SOURCETABSTOP\"4\"\n");
+    for name in ["A", "B"] {
+        write(&format!("src/{name}.cbl"), &format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. {name}.\n       PROCEDURE DIVISION.\n           CALL 'C'.\n"));
+    }
+    let all = ["A.cbl", "B.cbl"];
+    find(&root, &["callers", "C"]);
+    assert_eq!(indexed_again(&root), all);
+    find(&root, &["callers", "C"]);
+    assert_eq!(indexed_again(&root), Vec::<String>::new());
+    for (file, text) in [
+        ("cobol.dir", "USE\"more\" NOOSVS\n"),
+        ("more.dir", "SOURCETABSTOP\"3\"\n"),
+        ("base.toml", "format = 1\nname = \"base\"\nextends = [\"MF\"]\n# changed\n"),
+        ("mine.toml", "format = 1\nname = \"mine2\"\nextends = [\"base.toml\"]\n"),
+    ] {
+        write(file, text);
+        find(&root, &["callers", "C"]);
+        assert_eq!(indexed_again(&root), all, "{file}");
+        find(&root, &["callers", "C"]);
+        assert_eq!(indexed_again(&root), Vec::<String>::new(), "{file}");
+    }
+    std::fs::remove_dir_all(&root).unwrap();
+}
+
+/// The folders of INCLUDE= of Pro*COBOL are in the key as those of copybooks are, `.cob` members included,
+/// its default extension (19c, 2.3.3.1; 14.7.24, GUID-FEDE115B): a member added to a folder of INCLUDE=
+/// which comes before the one where it was found indexes the file which includes it again.
+#[test]
+fn index_key_has_include_folders() {
+    let root = std::env::temp_dir().join(format!("cobaltite-project-include-key-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let write = |name: &str, text: &str| {
+        let file = root.join(name);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, text).unwrap();
+    };
+    write(
+        "cobaltite.toml",
+        "[project]\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\nsql = \"oracle\"\nprecompiler-options = [\"INCLUDE=inc1\", \"INCLUDE=inc2\"]\n",
+    );
+    write("inc1/README.txt", "members\n");
+    write("inc2/WHO.cob", "01 WHO PIC X(4).\n");
+    write("src/P.cbl", "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nEXEC SQL INCLUDE WHO END-EXEC.\nPROCEDURE DIVISION.\nCALL 'C'.\n");
+    write("src/Q.cbl", "IDENTIFICATION DIVISION.\nPROGRAM-ID. Q.\nPROCEDURE DIVISION.\nCALL 'C'.\n");
+    let copybooks = find(&root, &["copybooks", "P"]);
+    assert!(copybooks.contains("inc2/WHO.cob"), "{copybooks}");
+    assert_eq!(indexed_again(&root), ["P.cbl", "Q.cbl"]);
+    find(&root, &["copybooks", "P"]);
+    assert_eq!(indexed_again(&root), Vec::<String>::new());
+    // inc1 comes first: P, which looked there, is indexed again and includes that member now.
+    write("inc1/WHO.cob", "01 WHO PIC X(8).\n");
+    let copybooks = find(&root, &["copybooks", "P"]);
+    assert!(copybooks.contains("inc1/WHO.cob") && !copybooks.contains("inc2/WHO.cob"), "{copybooks}");
+    assert_eq!(indexed_again(&root), ["P.cbl"]);
+    std::fs::remove_dir_all(&root).unwrap();
+}
+
+/// `sql = "oracle:8.0.5"` in a cobaltite.toml is `--sql oracle:8.0.5` (T0187): strict mode reports
+/// the joins of SQL99, which came with 11.1 (14-13 of the Programmer's Guide 11.1), as for
+/// `pro-cobol = "8.0.5"`; one which disagrees with pro-cobol is refused.
+#[test]
+fn sql_with_a_version_in_the_project() {
+    let root = std::env::temp_dir().join(format!("cobaltite-project-sql-version-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    let program = root.join("p.cob");
+    std::fs::write(
+        &program,
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(5).\nPROCEDURE DIVISION.\n\
+         \x20   EXEC SQL SELECT A INTO :X FROM T JOIN U ON T.K = U.K END-EXEC.\n",
+    )
+    .unwrap();
+    let check = |toml: &str| {
+        std::fs::write(root.join("cobaltite.toml"), format!("[source]\nformat = \"free\"\nstrict = true\n{toml}")).unwrap();
+        let (out, errors, code) = cobaltite(&root, &["check", program.to_str().unwrap()]);
+        (format!("{out}{errors}"), code)
+    };
+    let old = "does not have the joins of SQL99, which came with 11.1";
+    let (versioned, _) = check("sql = \"oracle:8.0.5\"\n");
+    assert!(versioned.contains(old), "{versioned}");
+    let (split, _) = check("sql = \"oracle\"\npro-cobol = \"8.0.5\"\n");
+    assert_eq!(versioned, split);
+    let (latest, _) = check("sql = \"oracle:26\"\n");
+    assert!(!latest.contains(old), "{latest}");
+    let (wrong, code) = check("sql = \"oracle:8.0.5\"\npro-cobol = \"26\"\n");
+    assert_ne!(code, Some(0));
+    assert!(wrong.contains("sql = \"oracle:8.0.5\" and pro-cobol = \"26\" disagree"), "{wrong}");
+    let (unknown, code) = check("sql = \"oracle:8.2\"\n");
+    assert_ne!(code, Some(0));
+    assert!(unknown.contains("unknown version of Pro*COBOL in sql = \"oracle:8.2\"") && unknown.contains("8.0.5, 8.1.5"), "{unknown}");
+    std::fs::remove_dir_all(&root).unwrap();
+}

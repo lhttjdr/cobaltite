@@ -72,7 +72,26 @@ impl Memory for Machine<'_> {
     fn bytes(&self, p: &Place) -> Result<&[u8], Wrong> {
         let range = self.range(p).map_err(to_wrong)?;
         self.unknown.check(range.clone(), &p.name).map_err(Wrong::Text)?;
+        // What SQL reads of storage, as an input host variable, must not be undefined (`undefined::forgotten`).
+        self.undefined.check(range.clone(), &p.name).map_err(Wrong::Text)?;
         Ok(&self.memory[range])
+    }
+
+    fn size(&self, p: &Place) -> Result<usize, Wrong> {
+        Ok(self.range(p).map_err(to_wrong)?.len())
+    }
+
+    fn bytes_part(&self, p: &Place, offset: usize, length: usize) -> Result<&[u8], Wrong> {
+        let range = self.part_range(p, offset, length)?;
+        self.unknown.check(range.clone(), &p.name).map_err(Wrong::Text)?;
+        self.undefined.check(range.clone(), &p.name).map_err(Wrong::Text)?;
+        Ok(&self.memory[range])
+    }
+
+    fn bytes_mut_part(&mut self, p: &Place, offset: usize, length: usize) -> Result<&mut [u8], Wrong> {
+        let range = self.part_range(p, offset, length)?;
+        self.defines(&range);
+        Ok(&mut self.memory[range])
     }
 
     fn bytes_mut(&mut self, p: &Place) -> Result<&mut [u8], Wrong> {
@@ -83,6 +102,7 @@ impl Memory for Machine<'_> {
 
     fn text_bytes(&self, p: &Place) -> Result<(&[u8], Vec<Range<usize>>), Wrong> {
         let range = self.range(p).map_err(to_wrong)?;
+        self.undefined.check(range.clone(), &p.name).map_err(Wrong::Text)?;
         let unknown = self.unknown.within(&range).into_iter().map(|(r, _)| r).collect();
         Ok((&self.memory[range], unknown))
     }
@@ -98,7 +118,9 @@ impl Memory for Machine<'_> {
     }
 
     fn hexadecimal(&self, p: &Place) -> Result<Decimal, Wrong> {
-        self.unknown.check(self.range(p).map_err(to_wrong)?, &p.name).map_err(Wrong::Text)?;
+        let range = self.range(p).map_err(to_wrong)?;
+        self.unknown.check(range.clone(), &p.name).map_err(Wrong::Text)?;
+        self.undefined.check(range, &p.name).map_err(Wrong::Text)?;
         self.evaluate(&Expression::Item(p.clone())).map_err(to_wrong)
     }
 
@@ -122,21 +144,41 @@ impl Memory for Machine<'_> {
 }
 
 impl Machine<'_> {
+    /// `length` bytes of a place from `offset` on, for `Memory::bytes_part` and `bytes_mut_part`.
+    fn part_range(&self, p: &Place, offset: usize, length: usize) -> Result<Range<usize>, Wrong> {
+        let range = self.range(p).map_err(to_wrong)?;
+        if offset + length > range.len() {
+            return Err(Wrong::Text(format!("{} has {} bytes, not {}", p.name, range.len(), offset + length)));
+        }
+        Ok(range.start + offset..range.start + offset + length)
+    }
+
     /// The integer in an argument of a routine of SQLLIB.
     fn oracle_argument(&self, a: &Argument, what: &str) -> Result1<i128> {
         let value = self.evaluate(&Expression::Item(a.place.clone()))?;
         value.to_integer().ok_or_else(|| Problem::Text(format!("{what} {} is not an integer", a.place.name)))
     }
 
-    /// The handle in an argument of CALL "SQLROWIDGET", see [`sql::handle_in`]; `None` for its
-    /// runtime context, see [`sql::context_in`].
-    fn oracle_handle(&self, a: &Argument, what: Option<&str>) -> Result1<u64> {
+    /// The handle in an argument of CALL "SQLROWIDGET", see [`sql::handle_in`].
+    fn oracle_handle(&self, a: &Argument, what: &str) -> Result1<u64> {
+        let range = self.range(&a.place)?;
+        self.unknown.check(range.clone(), &a.place.name).map_err(Problem::Text)?;
+        sql::handle_in(&a.place.kind, &self.memory[range], what).map_err(Problem::Text)
+    }
+
+    /// The runtime context of CALL "SQLROWIDGET", `None` for the default one: a null address, as
+    /// NULL and OMITTED pass, or 0 BY VALUE (Pro*COBOL Programmer's Guide 10.2, 4-27); else an
+    /// item of SQL-CONTEXT, see [`sql::context_in`].
+    fn oracle_context(&self, a: &Argument) -> Result1<Option<u64>> {
+        if matches!(a.passing, Passing::Omitted) {
+            return Ok(None);
+        }
         let range = self.range(&a.place)?;
         self.unknown.check(range.clone(), &a.place.name).map_err(Problem::Text)?;
         let bytes = &self.memory[range];
-        match what {
-            Some(what) => sql::handle_in(&a.place.kind, bytes, what),
-            None => sql::context_in(&a.place.kind, bytes),
+        match a.passing {
+            Passing::Value(_) => sql::default_context_in(&a.place.kind, bytes).map(|()| None),
+            _ => sql::context_in(&a.place.kind, bytes).map(Some),
         }
         .map_err(Problem::Text)
     }
@@ -146,16 +188,6 @@ impl Machine<'_> {
         let range = self.range(&a.place)?;
         let kind = a.place.kind.clone();
         self.give(&a.place.name, &kind, range, &cobaltite_description::Value::Number(Decimal::new(n, 0)))
-    }
-
-    /// Puts a text into an argument of a routine of SQLLIB.
-    fn oracle_put_text(&mut self, a: &Argument, text: &str, what: &str) -> Result1<()> {
-        if !matches!(&*a.place.kind, Kind::Text | Kind::RightText) {
-            return Err(Problem::Text(format!("CALL \"{what}\": {} is not PIC X", a.place.name)));
-        }
-        let range = self.range(&a.place)?;
-        let kind = a.place.kind.clone();
-        self.give(&a.place.name, &kind, range, &cobaltite_description::Value::Text(text.to_string()))
     }
 
     /// CALL of a routine of the SQLLIB of Pro*COBOL: SQLADR, SQLPRC, SQLPR2 and SQLNUL (Pro*COBOL
@@ -172,7 +204,9 @@ impl Machine<'_> {
             "SQLPRC" | "SQLPR2" | "SQLNUL" | "SQLGLM" | "SQLGLS" => 3,
             _ => return Ok(false),
         };
-        let args: Vec<&Argument> = arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)).collect();
+        self.eib_outside(name, false, arguments)?;
+        // The runtime context of SQLROWIDGET can be a null address (4-27), which NULL and OMITTED pass.
+        let args: Vec<&Argument> = arguments.iter().filter(|a| routine == "SQLROWIDGET" || !matches!(a.passing, Passing::Omitted)).collect();
         if args.len() != count {
             return Err(Problem::Text(format!("CALL \"{routine}\" needs {count} arguments, not {}", args.len())));
         }
@@ -215,8 +249,11 @@ impl Machine<'_> {
             // selected. SQLROWIDGET requires a context or NULL and a ROWID as its arguments"
             // (Pro*COBOL Programmer's Guide 10.2, 4-27).
             "SQLROWIDGET" => {
-                let context = self.oracle_handle(args[0], None)?;
-                let rowid = self.oracle_handle(args[1], Some("the universal ROWID"))?;
+                let context = self.oracle_context(args[0])?;
+                if matches!(args[1].passing, Passing::Omitted) {
+                    return Err(Problem::Text("CALL \"SQLROWIDGET\" needs a universal ROWID, not a null address (Pro*COBOL Programmer's Guide 10.2, 4-27)".into()));
+                }
+                let rowid = self.oracle_handle(args[1], "the universal ROWID")?;
                 self.sql.rowid_get(context, rowid).map_err(Problem::Text)?;
             }
             // "MSG-TEXT ... The field in which to store the error message. (Oracle9i blank-pads
@@ -231,9 +268,21 @@ impl Machine<'_> {
                 let size = self.range(&args[0].place)?.len();
                 let message = self.sql.last_message.clone().unwrap_or_default();
                 let limit = if max < 0 { 0 } else { usize::try_from(max).unwrap_or(usize::MAX).min(size).min(512) };
-                let text = prefix_text(&message, limit);
-                self.oracle_put_text(args[0], text, "SQLGLM")?;
-                self.oracle_put(args[2], text.len() as i128)?;
+                if !matches!(&*args[0].place.kind, Kind::Text | Kind::RightText) {
+                    return Err(Problem::Text(format!("CALL \"SQLGLM\": {} is not PIC X", args[0].place.name)));
+                }
+                // In bytes of the character set of NLS_LANG, as SQLERRMC (`sql::message_start_in`).
+                let bytes = match self.described.as_ref().map(|d| d.description.clone()) {
+                    Some(d) => sql::message_start_in(&d, &message, self.sql.last_message_chars.as_ref(), limit).map_err(Problem::Text)?,
+                    None => prefix_text(&message, limit).as_bytes().to_vec(),
+                };
+                let range = self.range(&args[0].place)?;
+                let kind = args[0].place.kind.clone();
+                cobaltite_description::given::give_text_bytes(&args[0].place.name, &kind, &mut self.memory[range], &bytes, &message).map_err(|w| match w {
+                    Wrong::Text(t) => Problem::Text(t),
+                    Wrong::Fault(f) => Problem::Fault(f),
+                })?;
+                self.oracle_put(args[2], bytes.len() as i128)?;
             }
             // "SQLSTM ... blank padded to the length of the buffer. STMLEN returns the actual
             // number of bytes in the returned statement text, not counting the blank padding.
@@ -243,12 +292,29 @@ impl Machine<'_> {
                 let stmlen_in = self.oracle_argument(args[1], "STMLEN")?;
                 let size = self.range(&args[0].place)?.len();
                 let valid = matches!(&*args[0].place.kind, Kind::Text | Kind::RightText) && stmlen_in >= 0 && (stmlen_in as usize) <= size;
-                let (text, code) = match (valid, self.sql.last_statement.clone()) {
-                    (true, Some((text, code))) => (prefix_text(&text, stmlen_in as usize).to_string(), code),
-                    _ => (String::new(), 0),
+                if !matches!(&*args[0].place.kind, Kind::Text | Kind::RightText) {
+                    return Err(Problem::Text(format!("CALL \"SQLGLS\": {} is not PIC X", args[0].place.name)));
+                }
+                // The bytes which Pro*COBOL has for the text, with the codes of the source
+                // (`sql::statement_start_in`).
+                let (bytes, text, code) = match (valid, self.sql.last_statement.clone()) {
+                    (true, Some(last)) => {
+                        let limit = stmlen_in as usize;
+                        let bytes = match self.described.as_ref().map(|d| d.description.clone()) {
+                            Some(d) => sql::statement_start_in(&d, &last, limit).map_err(Problem::Text)?,
+                            None => unreachable!("CALL \"SQLGLS\" after a statement, which needs a description of the input"),
+                        };
+                        (bytes, last.text, last.code)
+                    }
+                    _ => (Vec::new(), String::new(), 0),
                 };
-                self.oracle_put_text(args[0], &text, "SQLGLS")?;
-                self.oracle_put(args[1], text.len() as i128)?;
+                let range = self.range(&args[0].place)?;
+                let kind = args[0].place.kind.clone();
+                cobaltite_description::given::give_text_bytes(&args[0].place.name, &kind, &mut self.memory[range], &bytes, &text).map_err(|w| match w {
+                    Wrong::Text(t) => Problem::Text(t),
+                    Wrong::Fault(f) => Problem::Fault(f),
+                })?;
+                self.oracle_put(args[1], bytes.len() as i128)?;
                 self.oracle_put(args[2], code as i128)?;
             }
             _ => unreachable!("it is one of the routines"),

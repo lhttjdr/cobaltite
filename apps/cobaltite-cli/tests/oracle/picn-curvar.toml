@@ -1,0 +1,23 @@
+format = 1
+# What Oracle Database Free gave to picn-curvar.cbl, as answers: it does the same with them. The
+# blocks which open a cursor variable give its rows in `opens`.
+environment = { NLS_LANG = "JAPANESE_JAPAN.JA16SJIS", NLS_NCHAR = "AL16UTF16" }
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "EXECUTE BEGIN OPEN :CUR1 FOR SELECT TO_CHAR ..."
+sqlcode = 0
+[sql.opens]
+CUR1 = [["\u00E9\U0001F600", "AB"], ["\u0101\u00E9", "CD"]]
+
+[[sql]]
+statement = "EXECUTE BEGIN CBL_PICNCV_OPEN ..."
+sqlcode = 0
+[sql.opens]
+CUR2 = [["\u00E9\u0101"]]
+
+[[sql]]
+statement = "EXECUTE BEGIN OPEN :CUR1 FOR SELECT 'EF' ..."
+sqlcode = 0
+[sql.opens]
+CUR1 = [["EF", "\u00E9\u0101"]]

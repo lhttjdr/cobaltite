@@ -1,7 +1,9 @@
 id: GUID-37768407-623E-4FD9-A466-8D69480826D7
 page: GUID-5F4A8464-4619-4ADF-829B-23E23CFBF3C4 文, statement-block
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.3: the page GUID-5F4A8464-4619-4ADF-829B-23E23CFBF3C4 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED23/html) references GUID-37768407-623E-4FD9-A466-8D69480826D7-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the English image (statementsmanaged_guid-37768407-623e-4fd9-a466_cqt1742957194, page pquUuU~~fPgcW9GJq2IKaw) has the size of the Japanese image of 11.0, with the same syntax
+# 2.1 to 2.2 Update 2: the page GUID-5F4A8464 references GUID-37768407-…-low.png with other bytes (the same in all four, www.amc.rocketsoftware.co.jp/manuals/ED21 to ED22U2/html, 2026-12-22), a list without attach, dettach, exit, inspect, perform, string and unstring. Neither list is complete (both lack CALL and GO TO); EXIT, INSPECT, PERFORM, STRING and UNSTRING are statements of the Language Reference of 2.1, and ATTACH and DETACH came with 2.2 (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 84), which is level 16 as 2.1: so each level of 2.1 to 2.3 has every statement of this list.
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: CLASS-ID. C1.

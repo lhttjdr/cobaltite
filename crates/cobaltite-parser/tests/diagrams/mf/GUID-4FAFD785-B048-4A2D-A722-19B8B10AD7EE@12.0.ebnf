@@ -13,45 +13,55 @@ known: PERFORM DISPLAY "S1" END-PERFORM | FLAG"ISO2002" flagged | the same
 known: PERFORM USING AUTO LN1 = 1 DISPLAY "S1" END-PERFORM | MF:19 flagged | the grammar takes it before level 23, from the PERFORM of JVM COBOL of Enterprise Developer 9.0 (GUID-0A827FF0), as the managed syntax is not told apart by level before it; the Japanese images of 3.0 to 11.0 do not draw it
 known: PERFORM USING AUTO LN1 = 1 DISPLAY "S1" END-PERFORM | MF:20 flagged | the same
 known: PERFORM USING AUTO LN1 = 1 DISPLAY "S1" END-PERFORM | MF:21 flagged | the same
-known: PERFORM USING AUTO LN1 = 1 DISPLAY "S1" END-PERFORM | MF:22 flagged | the same
+known: PERFORM USING AUTO LN1 = 1 DISPLAY "S1" END-PERFORM | MF:22 flagged (sourced) | the same
 known: PERFORM USING ID10 DISPLAY "S1" END-PERFORM | MF:19 flagged | the same
 known: PERFORM USING ID10 DISPLAY "S1" END-PERFORM | MF:20 flagged | the same
 known: PERFORM USING ID10 DISPLAY "S1" END-PERFORM | MF:21 flagged | the same
-known: PERFORM USING ID10 DISPLAY "S1" END-PERFORM | MF:22 flagged | the same
+known: PERFORM USING ID10 DISPLAY "S1" END-PERFORM | MF:22 flagged (sourced) | the same
 known: PERFORM USING LN1 AS TS1 = 1 LN1 AS TS1 = 1 DISPLAY "S1" END-PERFORM | MF:19 flagged | the same
 known: PERFORM USING LN1 AS TS1 = 1 LN1 AS TS1 = 1 DISPLAY "S1" END-PERFORM | MF:20 flagged | the same
 known: PERFORM USING LN1 AS TS1 = 1 LN1 AS TS1 = 1 DISPLAY "S1" END-PERFORM | MF:21 flagged | the same
-known: PERFORM USING LN1 AS TS1 = 1 LN1 AS TS1 = 1 DISPLAY "S1" END-PERFORM | MF:22 flagged | the same
+known: PERFORM USING LN1 AS TS1 = 1 LN1 AS TS1 = 1 DISPLAY "S1" END-PERFORM | MF:22 flagged (sourced) | the same
 known: PERFORM VARYING AUTO LN1 THROUGH ID9 DISPLAY "S1" END-PERFORM | MF:19 flagged | the same
 known: PERFORM VARYING AUTO LN1 THROUGH ID9 DISPLAY "S1" END-PERFORM | MF:20 flagged | the same
 known: PERFORM VARYING AUTO LN1 THROUGH ID9 DISPLAY "S1" END-PERFORM | MF:21 flagged | the same
-known: PERFORM VARYING AUTO LN1 THROUGH ID9 DISPLAY "S1" END-PERFORM | MF:22 flagged | the same
+known: PERFORM VARYING AUTO LN1 THROUGH ID9 DISPLAY "S1" END-PERFORM | MF:22 flagged (sourced) | the same
 known: PERFORM VARYING ID8 THROUGH "LIT1" DISPLAY "S1" END-PERFORM | MF:19 flagged | the same
 known: PERFORM VARYING ID8 THROUGH "LIT1" DISPLAY "S1" END-PERFORM | MF:20 flagged | the same
 known: PERFORM VARYING ID8 THROUGH "LIT1" DISPLAY "S1" END-PERFORM | MF:21 flagged | the same
-known: PERFORM VARYING ID8 THROUGH "LIT1" DISPLAY "S1" END-PERFORM | MF:22 flagged | the same
+known: PERFORM VARYING ID8 THROUGH "LIT1" DISPLAY "S1" END-PERFORM | MF:22 flagged (sourced) | the same
 known: PERFORM VARYING LN1 AS TS1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | MF:19 flagged | the same
 known: PERFORM VARYING LN1 AS TS1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | MF:20 flagged | the same
 known: PERFORM VARYING LN1 AS TS1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | MF:21 flagged | the same
-known: PERFORM VARYING LN1 AS TS1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | MF:22 flagged | the same
+known: PERFORM VARYING LN1 AS TS1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | MF:22 flagged (sourced) | the same
 known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL EXIT DISPLAY "S1" END-PERFORM | FLAG"ANS85" flagged | the same words as VARYING of format 2 on GUID-FF194F09, a local-name as an identifier, which has no box there
 known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL EXIT DISPLAY "S1" END-PERFORM | FLAG"COBOL370" flagged | the same
 known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL EXIT DISPLAY "S1" END-PERFORM | FLAG"ENTCOBOL" flagged | the same
 known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL EXIT DISPLAY "S1" END-PERFORM | FLAG"ISO2002" flagged | the same
 known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL EXIT DISPLAY "S1" END-PERFORM | FLAG"OS390" flagged | the same
-known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL EXIT DISPLAY "S1" END-PERFORM | MF:19 flagged | the same
-known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL EXIT DISPLAY "S1" END-PERFORM | MF:20 flagged | the same
-known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL EXIT DISPLAY "S1" END-PERFORM | MF:21 flagged | the same
-known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL EXIT DISPLAY "S1" END-PERFORM | MF:22 flagged | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL EXIT DISPLAY "S1" END-PERFORM | MF:19 flagged (sourced) | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL EXIT DISPLAY "S1" END-PERFORM | MF:20 flagged (sourced) | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL EXIT DISPLAY "S1" END-PERFORM | MF:21 flagged (sourced) | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL EXIT DISPLAY "S1" END-PERFORM | MF:22 flagged (sourced) | the same
 known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ANS85" flagged | the same
 known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"COBOL370" flagged | the same
 known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ENTCOBOL" flagged | the same
 known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ISO2002" flagged | the same
 known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"OS390" flagged | the same
-known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | MF:19 flagged | the same
-known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | MF:20 flagged | the same
-known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | MF:21 flagged | the same
-known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | MF:22 flagged | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | MF:19 flagged (sourced) | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | MF:20 flagged (sourced) | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | MF:21 flagged (sourced) | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | MF:22 flagged (sourced) | the same
+known: PERFORM DISPLAY "S1" END-PERFORM | MF:16,MF:17,MF:18 flagged (sourced) | the same words as the in-line PERFORM of format 1 of the English 2.1 (HRLHLHPDFB01), which has no box
+known: PERFORM VARYING ID8 THRU ID9 DISPLAY "S1" END-PERFORM | MF:16,MF:17,MF:18 flagged (sourced) | THRU for THROUGH: the PERFORM of the English 2.1 takes THROUGH and THRU alike (HRLHLHPDFB01, formats 1 and 4), and the grammar takes them alike here
+known: PERFORM VARYING KEY ID8 THROUGH ID9 DISPLAY "S1" END-PERFORM | MF:16,MF:17,MF:18 flagged (sourced) | KEY and VALUE of PERFORM VARYING over a dictionary came with 2.0, level 16 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 101; micro_focus_managed_by_the_lists_of_changes)
+known: PERFORM VARYING KEY ID8 THRU ID9 DISPLAY "S1" END-PERFORM | MF:16,MF:17,MF:18 flagged (sourced) | KEY and VALUE of PERFORM VARYING over a dictionary came with 2.0, level 16 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 101; micro_focus_managed_by_the_lists_of_changes); THRU for THROUGH: the PERFORM of the English 2.1 takes THROUGH and THRU alike (HRLHLHPDFB01, formats 1 and 4), and the grammar takes them alike here
+known: PERFORM VARYING VALUE ID8 THROUGH ID9 DISPLAY "S1" END-PERFORM | MF:16,MF:17,MF:18 flagged (sourced) | KEY and VALUE of PERFORM VARYING over a dictionary came with 2.0, level 16 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 101; micro_focus_managed_by_the_lists_of_changes)
+known: PERFORM VARYING KEY LN1 AS TS1 THROUGH ID9 DISPLAY "S1" END-PERFORM | MF:16,MF:17,MF:18 flagged (sourced) | the declaration of the iterator in PERFORM came with Visual COBOL 2.0, before level 16 (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 90), and KEY and VALUE with 2.0 (Cumulative Changes 12.0, p. 101)
+known: PERFORM VARYING VALUE LN1 AS TS1 THROUGH ID9 DISPLAY "S1" END-PERFORM | MF:16,MF:17,MF:18 flagged (sourced) | the declaration of the iterator in PERFORM came with Visual COBOL 2.0, before level 16 (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 90), and KEY and VALUE with 2.0 (Cumulative Changes 12.0, p. 101)
+known: PERFORM VARYING LN1 AS TS1 THROUGH ID9 DISPLAY "S1" END-PERFORM | MF:16,MF:17,MF:18 flagged (sourced) | the declaration of the iterator in PERFORM came with Visual COBOL 2.0, before level 16 (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 90), and KEY and VALUE with 2.0 (Cumulative Changes 12.0, p. 101)
+known: PERFORM USING LN1 AS TS1 = 1 DISPLAY "S1" END-PERFORM | MF:16,MF:17 flagged | a gap: GUID-FF194F09 of 2.2 Update 2, an English page of ED22U2, draws USING with GUID-4FAFD785, and the PERFORM of the English 2.1 (HRLHLHPDFB01, GUID-70A5E06D) has none, so 16 and 17 are to report it; a mark before 18 contradicts the before: accepted of GUID-79A3B97F and GUID-0A827FF0, which rest on the pages of 3.0 (docs/todo.md)
+known: PERFORM USING LN1 AS TS1 = 1 DISPLAY "S1" END-PERFORM | MF:18 flagged (sourced) | GUID-FF194F09 of 2.2 Update 2, an English page of ED22U2, draws USING local-name AS type-specifier = expression with GUID-4FAFD785, so 2.2 Update 2 and 2.3 have it, which the spec @3.0 names by the Japanese lrpdfb18
 ---
 PERFORM
 [ VARYING { identifier-8 | local-name AS type-specifier | AUTO local-name } { THROUGH | THRU } { identifier-9 | string-literal }

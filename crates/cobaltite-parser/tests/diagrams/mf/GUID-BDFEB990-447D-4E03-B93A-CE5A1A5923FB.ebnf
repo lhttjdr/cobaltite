@@ -13,9 +13,9 @@ known: PERFORM PN1 | FLAG"COBOL370" flagged | the same
 known: PERFORM PN1 | FLAG"ENTCOBOL" flagged | the same
 known: PERFORM PN1 | FLAG"ISO2002" flagged | the same
 known: PERFORM PN1 | FLAG"OS390" flagged | the same
-known: PERFORM PN1 | MF:19 flagged | PERFORM with a procedure name alone is format 1 (GUID-FF194F09), older than the book; only the arguments and RETURNING came with 9.0
-known: PERFORM PN1 | MF:20 flagged | the same
-known: PERFORM PN1 | MF:21 flagged | the same
+known: PERFORM PN1 | MF:19 flagged (sourced) | PERFORM with a procedure name alone is format 1 (GUID-FF194F09), older than the book; only the arguments and RETURNING came with 9.0
+known: PERFORM PN1 | MF:20 flagged (sourced) | the same
+known: PERFORM PN1 | MF:21 flagged (sourced) | the same
 before: flagged | parameterized sections came with 9.0, level 22 (Cumulative Changes 12.0, p. 37)
 ---
 PERFORM parameterized-section-name [ "(" argument-list ")" ] [ RETURNING returning-item ]

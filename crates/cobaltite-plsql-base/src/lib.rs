@@ -22,6 +22,13 @@ pub enum BindKind {
     /// A VARCHAR2, which the database converts where it wants another type.
     #[default]
     Text,
+    /// A CHAR of this many bytes, with its trailing blanks: a `PIC X` host variable with
+    /// PICX=CHARF, the default, and one of `EXEC SQL VAR ... IS CHARF` (or CHAR, which is CHARF
+    /// then), which Pro*COBOL sends as CHARF (96), a fixed-length text which keeps its trailing
+    /// blanks on input (Pro*COBOL Programmer's Guide 10.2, 4-23, 14-25; Table 4-2 on 4-3). The
+    /// database compares it blank-padded with a CHAR (SQL Language Reference 23, "Blank-Padded and
+    /// Nonpadded Comparison Semantics"), and a block of PL/SQL has it as a CHAR of that size.
+    Char(u32),
     /// A NUMBER, of a numeric host variable.
     Number,
     /// A DATE, of a host variable of `EXEC SQL VAR ... IS DATE` (Pro*COBOL Programmer's Guide
@@ -36,6 +43,12 @@ pub enum BindKind {
     Raw,
     /// A locator of a LOB, of its type (Pro*COBOL Programmer's Guide 10.2, 13-5, 13-8).
     Locator(LobType),
+    /// An NVARCHAR2, of a PIC N host variable: with CHARSET_PICN=NCHAR_CHARSET, the default, "the
+    /// PIC N bind or define buffer is converted according to server-side National Character Set"
+    /// (Pro*COBOL Developer's Guide 26, 14.8.5; Programmer's Guide 12.2, 4.9.6.2 on 4-34). Its
+    /// characters are in the client character set of NLS_NCHAR (12.2, 4.9 on 4-32), AL16UTF16 for
+    /// PIC N here; `Bind` has them as a text.
+    National,
 }
 
 /// The type of a LOB whose locator is a bind variable.

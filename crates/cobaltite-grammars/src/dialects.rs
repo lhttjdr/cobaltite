@@ -42,7 +42,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::Mutex;
 
-use cobaltite_cobol::{Extensions, FirstFolder, NameCase};
+use cobaltite_cobol::{Extensions, FirstFolder, Later, NameCase, PathsOrder};
+use std::path::PathBuf;
 use cobaltite_cobol::sources::{Characters, CompilerDirectives, ProgramArea, SourceFormat, Tabs};
 use cobaltite_core::data::{self, tokens, Data, DialectMark, DialectUse, Tag, TokenRef};
 use cobaltite_core::grammar::Grammars;
@@ -96,6 +97,13 @@ pub struct Dialect {
     /// Where it runs, which some defaults of Micro Focus depend on (`platform` of the rules); `None` if it is not
     /// known. See [`Dialect::with_rules`].
     pub platform: Option<Platform>,
+    /// Whether strict mode checks the layout of the source too, not only its syntax; see
+    /// [`Dialect::without_layout_checks`].
+    pub layout_checks: bool,
+    /// Whether a lone CR ends a line of its sources too: in a dialect of Micro Focus whose USR001 the policy accepts
+    /// (T0411, GUID-69AC447D); see [`Dialect::with_unspecified`]. The reader and the parser read with it
+    /// (`cobaltite_core::sources::line_endings::set_thread_cr_ends_lines`).
+    pub cr_ends_lines: bool,
 }
 
 /// The directives of Micro Focus which change its reserved words, by the table of Visual
@@ -145,6 +153,25 @@ pub struct WordDirectives {
     /// PREPROCESS(PREXML), the XML syntax of Micro Focus (BKDIDIXMLOS002, HRLHLHXMLS16 of Visual
     /// COBOL 11.0).
     pub prexml: bool,
+    /// PREPROCESS(BASIS): the BASIS mechanism, with BASIS, INSERT and DELETE (VXx5lDb2L5_aJr7hhpO9UQ
+    /// of Visual COBOL 12.0, General Rules; HRLHLHCOMP0C to 0F).
+    pub basis: bool,
+    /// LIBRARIAN, 1 or 2: -INC is taken; with 1 it is ignored, with 2 the file is included
+    /// (HRCDRHCDIR8W; HRLHLHCOMP0H). Without a level it is 2.
+    pub librarian: Option<u8>,
+    /// PANVALET, 1 or 2: ++INCLUDE is taken; with 1 it is ignored, with 2 the file is included
+    /// (HRCDRHCDIR93; HRLHLHCOMP0I). Without a level it is 2.
+    pub panvalet: Option<u8>,
+    /// NOPANVALET-INCLUDES-IN-COMMENTS: ++INCLUDE in a comment line is not done. Its default is
+    /// PANVALET-INCLUDES-IN-COMMENTS, which needs PANVALET (GUID-5E14B067 of Visual COBOL 11.0).
+    pub no_panvalet_in_comments: bool,
+    /// TRUNCINC: the names of ++INCLUDE are cut to so many characters, 8 to 255; its default is
+    /// TRUNCINC"10", `None` is NOTRUNCINC (HRCDRHCDIRCC).
+    pub inc_names: Option<u8>,
+    /// INC-FORMAT"MAINFRAME": a period in the names of -INC and ++INCLUDE is part of a
+    /// superset.subset name of the mainframe; its default "PC" takes it for an extension
+    /// (GUID-EDF17D22 of Visual COBOL 11.0).
+    pub inc_format_mainframe: bool,
     /// MF-OO: at levels up to 12 the words of object orientation are reserved only with it (the
     /// tables of Object COBOL 4.1, Net Express 3.0 and 4.0, `lrares`: "MFOO Word reserved as part of
     /// OO syntax when MFOO directive used"; the directive MF-OO, default NOMF-OO, in cyadir of Object
@@ -177,6 +204,10 @@ pub struct WordDirectives {
     /// first, the folder of the source or the current one (GUID-FBE3DF53). `None` for its default,
     /// "MF"; DIALECT"RM" sets "RM".
     pub copy_search: Option<&'static str>,
+    /// COPYPATH: the folders which the compiler looks in for copybooks in place of those of COBCPY
+    /// (HRCDRHCDIRCQ), as written, or NOCOPYPATH. `None` for its default, `COPYPATH($COBCPY)`.
+    /// Not a word directive, and DIALECT does not set it. See [`Dialect::copy_later`].
+    pub copy_path: Option<CopyPath>,
     /// FOLD-COPY-NAME: converts the text and library names of COPY, words or literals, to this
     /// case before it looks for the copybook (HRCDRHCDIR3G; cyadir of Server Express 4.0 SP2).
     /// `None` for NOFOLD-COPY-NAME, its default; the DIALECT sets of the mainframe dialects have
@@ -186,6 +217,27 @@ pub struct WordDirectives {
     /// the chapter of it in the Language Reference - Additional Topics marks ANS85 (atcomm of
     /// Server Express 4.0 SP2; cyadir).
     pub coms85: bool,
+}
+
+/// What COPYPATH of Micro Focus gives (HRCDRHCDIRCQ).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CopyPath {
+    /// `COPYPATH"list-of-directories"`: folders parted by semicolons.
+    Listed(&'static str),
+    /// NOCOPYPATH.
+    No,
+}
+
+/// The folders of `COPYPATH"list-of-directories"`: "Separate the directories with semicolons. Enclose a
+/// path which has spaces in quotes" (HRCDRHCDIRCQ). An empty one, and one with an environment variable,
+/// which the page says cannot be a parameter, cobaltite-rules refuses (`copy_path_problem`).
+pub fn copy_path_folders(list: &str) -> Vec<PathBuf> {
+    list.split(';')
+        .map(str::trim)
+        .map(|f| f.strip_prefix('"').and_then(|f| f.strip_suffix('"')).or_else(|| f.strip_prefix('\'').and_then(|f| f.strip_suffix('\''))).unwrap_or(f))
+        .filter(|f| !f.is_empty())
+        .map(PathBuf::from)
+        .collect()
 }
 
 /// The case to which FOLD-COPY-NAME of Micro Focus converts the names of copybooks.
@@ -368,6 +420,12 @@ impl WordDirectives {
         window1: false,
         window1_color: false,
         prexml: false,
+        basis: false,
+        librarian: None,
+        panvalet: None,
+        no_panvalet_in_comments: false,
+        inc_names: Some(10),
+        inc_format_mainframe: false,
         mf_oo: false,
         progid_comment: false,
         mf_level: None,
@@ -377,6 +435,7 @@ impl WordDirectives {
         copy_names: None,
         copy_extensions: None,
         copy_search: None,
+        copy_path: None,
         fold_copy_name: None,
         coms85: false,
     };
@@ -426,8 +485,24 @@ impl WordDirectives {
                     if preprocessor.eq_ignore_ascii_case("prexml") {
                         self.prexml = true;
                     }
+                    if preprocessor.eq_ignore_ascii_case("basis") {
+                        self.basis = true;
+                    }
                 }
-                ("NOPREPROCESS" | "NOP", _) => (self.window1, self.window1_color, self.prexml) = (false, false, false),
+                ("NOPREPROCESS" | "NOP", _) => (self.window1, self.window1_color, self.prexml, self.basis) = (false, false, false, false),
+                // Without a level LIBRARIAN is LIBRARIAN"2", PANVALET PANVALET"2" (HRCDRHCDIR8W, 93).
+                ("LIBRARIAN", None) => self.librarian = Some(2),
+                ("LIBRARIAN", Some(level)) => self.librarian = level.parse().ok().filter(|l| (1..=2).contains(l)).or(self.librarian),
+                ("NOLIBRARIAN", _) => self.librarian = None,
+                ("PANVALET", None) => self.panvalet = Some(2),
+                ("PANVALET", Some(level)) => self.panvalet = level.parse().ok().filter(|l| (1..=2).contains(l)).or(self.panvalet),
+                ("NOPANVALET", _) => self.panvalet = None,
+                ("PANVALET-INCLUDES-IN-COMMENTS" | "PANVALETINCLUDESINCOMMENTS", _) => self.no_panvalet_in_comments = false,
+                ("NOPANVALET-INCLUDES-IN-COMMENTS" | "NOPANVALETINCLUDESINCOMMENTS", _) => self.no_panvalet_in_comments = true,
+                ("TRUNCINC", Some(length)) => self.inc_names = length.parse().ok().filter(|l| *l >= 8).or(self.inc_names),
+                ("NOTRUNCINC", _) => self.inc_names = None,
+                ("INC-FORMAT" | "INCFORMAT", Some(format)) if format.eq_ignore_ascii_case("MAINFRAME") => self.inc_format_mainframe = true,
+                ("INC-FORMAT" | "INCFORMAT", Some(format)) if format.eq_ignore_ascii_case("PC") => self.inc_format_mainframe = false,
                 // LANGLEVEL is the name since Visual COBOL 11.0; MF and MFLEVEL still work
                 // (HRCDRHCDIR4E).
                 ("MF" | "MFLEVEL" | "LANGLEVEL", Some(level)) => {
@@ -501,6 +576,10 @@ impl WordDirectives {
                 ("NOTRUNCCOPY", _) => self.copy_names = None,
                 ("COPYEXT", Some(extensions)) => self.copy_extensions = Some(interned(extensions)),
                 ("COPYSEARCH", Some(search)) => self.copy_search = Some(interned(&search.to_ascii_uppercase())),
+                // COPYPATH($COBCPY), its default as each edition writes it (HRCDRHCDIRCQ): the folders of COBCPY.
+                ("COPYPATH", Some("$COBCPY")) => self.copy_path = None,
+                ("COPYPATH", Some(folders)) => self.copy_path = Some(CopyPath::Listed(interned(folders))),
+                ("NOCOPYPATH", _) => self.copy_path = Some(CopyPath::No),
                 // FOLD-COPY-NAME"UPPER" or "LOWER"; "FOLDCOPYNAME without the hyphens is recognized
                 // too" (HRCDRHCDIR3G). Its default is NOFOLD-COPY-NAME.
                 ("FOLDCOPYNAME" | "FOLD-COPY-NAME", Some(case)) if case.eq_ignore_ascii_case("UPPER") => self.fold_copy_name = Some(FoldCase::Upper),
@@ -518,6 +597,7 @@ impl WordDirectives {
                             mvs: self.mvs,
                             iso2002: self.iso2002,
                             bs2000: self.bs2000,
+                            copy_path: self.copy_path,
                             ..WordDirectives::NONE
                         },
                         _ => match DIALECT_WORDS.iter().find(|(d, _)| *d == dialect) {
@@ -534,6 +614,14 @@ impl WordDirectives {
                             self.copy_extensions = Some(extensions);
                         }
                         self.fold_copy_name = options.fold_copy_name;
+                        // So do most of them NOLIBRARIAN and NOPANVALET (HRCDRHCDIRB0 to BC).
+                        let names = |n: &str| all.split_whitespace().any(|w| w == n);
+                        if names("NOLIBRARIAN") {
+                            self.librarian = None;
+                        }
+                        if names("NOPANVALET") {
+                            self.panvalet = None;
+                        }
                     }
                     // So does DIALECT"RM" set COPYSEARCH"RM" (GUID-FBE3DF53), though it is refused itself.
                     if dialect == "RM" {
@@ -592,11 +680,11 @@ impl WordDirectives {
 }
 
 const fn dialect(name: &'static str, title: &'static str) -> Dialect {
-    Dialect { name, title, versions: &[], version: None, words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, pro_cobol_options: crate::pro_cobol::Options::DEFAULT, open_esql: false, platform: None }
+    Dialect { name, title, versions: &[], version: None, words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, pro_cobol_options: crate::pro_cobol::Options::DEFAULT, open_esql: false, platform: None, layout_checks: true, cr_ends_lines: false }
 }
 
 const fn versioned(name: &'static str, title: &'static str, versions: &'static [&'static str]) -> Dialect {
-    Dialect { name, title, versions, version: Some(versions[versions.len() - 1]), words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, pro_cobol_options: crate::pro_cobol::Options::DEFAULT, open_esql: false, platform: None }
+    Dialect { name, title, versions, version: Some(versions[versions.len() - 1]), words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, pro_cobol_options: crate::pro_cobol::Options::DEFAULT, open_esql: false, platform: None, layout_checks: true, cr_ends_lines: false }
 }
 
 pub const DIALECTS: &[Dialect] = &[
@@ -606,9 +694,9 @@ pub const DIALECTS: &[Dialect] = &[
     // directive LANGLEVEL, formerly MFLEVEL, which have none (see MF_VERSIONS). A level which
     // has products stands for the latest of them (see MF_LEVELS).
     versioned("MF", "Micro Focus", &[
-        "1", "2", "3", "4", "5", "6", "7", "8", "9", "OC4.1", "NE3.0", "NE3.1", "SX2.0", "SX2.2", "NE4.0", "SX4.0SP1",
-        "SX4.0SP2", "NE5.0", "SX5.0", "NE5.1", "13", "14", "15", "2.1", "2.2", "2.2U1", "2.2U2", "2.3", "3.0", "4.0", "5.0",
-        "6.0", "7.0", "8.0", "9.0", "10.0", "11.0", "12.0",
+        "1", "2", "3", "4", "5", "6", "7", "8", "9", "3.2", "OC4.1", "NE3.0", "NE3.1", "SX2.0", "SX2.2", "NE4.0", "SX4.0SP1",
+        "SX4.0SP2", "NE5.0", "SX5.0", "NE5.1", "13", "14", "15", "2.1", "2.2", "2.2U1", "2.2U2", "2.3", "2.3U1", "2.3U2", "3.0", "4.0",
+        "5.0", "6.0", "7.0", "8.0", "9.0", "10.0", "11.0", "12.0",
     ]),
     dialect("GC", "GnuCOBOL"),
     dialect("ACU", "ACUCOBOL-GT"),
@@ -621,7 +709,7 @@ pub const DIALECTS: &[Dialect] = &[
 
 /// Each version of Micro Focus: the table of reserved words which it takes, in `words/mf`, and
 /// what it is. The levels are in [`cobaltite_rules::MICRO_FOCUS_PRODUCTS`]; the products of
-/// one level whose tables do not agree are versions apart (docs/dialect-versions.md). Levels 1
+/// one level whose tables do not agree are versions apart (docs/dialects/dialect-versions.md). Levels 1
 /// to 9 take the table of Appendix D of the Language Reference of Micro Focus COBOL for UNIX, as HP
 /// printed it for MPE/iX 5.0 (pp. 81 to 83, `MPE5.0`), whose column MF gives the level of MF(1) to
 /// MF(10) at which each word is reserved; it agrees with that of Object COBOL 4.1 on these levels
@@ -637,6 +725,15 @@ pub const DIALECTS: &[Dialect] = &[
 /// are at 16 here, with VALIDATING and XML-SCHEMA, the words which the guides list as added by
 /// Visual COBOL R4 (MFLEVEL"16"). Tables which are the same are one file.
 const MF_VERSIONS: &[(&str, &str, &str)] = &[
+    // Micro Focus COBOL 3.2 (1994, UNIX; 3.2J is its Japanese edition), level 10 (MF(10) its default, "COMPATIBILITY
+    // ISSUES IN RELEASE V3.2" of its release notes, changes.1). Its table is that of Appendix D of its Language
+    // Reference (Issue 14, April 1994, as HP printed it for MPE/iX 5.0: MPE5.0) with what changes.1 says: TYPEDEF is
+    // new at MF(10), which Appendix D marks only as early release, and MFOO reserves SELF, SELFCLASS, OOSTACKPTR,
+    // SUPER, FACTORY, METHOD, OBJECT, INHERITING, OBJECT-STORAGE, PRIVATE, PUBLIC, INVOKE, END-INVOKE and INVOKED,
+    // which Appendix D gives to early release but SELFCLASS. Not reserved, unlike Object COBOL 4.1: MODIFIED, which
+    // Appendix D does not list, COMP-6 and COMPUTATIONAL-6, which it marks early release and which need ADDRSV(COMP-6)
+    // since 3.0 (changes.1, "V3.0"), and AS and CLASS-OBJECT, early release or absent, and not among those of MFOO.
+    ("3.2", "3.2", "COBOL 3.2"),
     ("OC4.1", "OC4.1", "Object COBOL 4.1"),
     ("NE3.0", "NE3.0", "Net Express 3.0"),
     // Net Express 3.1 and Server Express 2.0 and 2.2 SP1 have the same table, without FORMAT.
@@ -660,6 +757,13 @@ const MF_VERSIONS: &[(&str, &str, &str)] = &[
     ("2.2U1", "2.1", "Visual COBOL and Enterprise Developer 2.2 Update 1"),
     ("2.2U2", "2.3", "Visual COBOL and Enterprise Developer 2.2 Update 2"),
     ("2.3", "2.3", "Visual COBOL and Enterprise Developer 2.3"),
+    // The MF column of the tables of 2.3 Update 1 and 2 (HRLHLHARES01U005 of ED23U1 and VC23U2, the same) is that of
+    // 3.0 without ALLOCATE, FREE, JSON and END-JSON, which 3.0 reserves at 19, their table of context-sensitive words
+    // (HRLHLHARES04) that of 2.3; so up to 18, their last level, they take the table of 3.0. Unlike 2.3 they reserve
+    // JOINING, DISJOINING, PREFIXING and SUFFIXING at 13, BIT, BOOLEAN and GROUP-USAGE at 14, DATE-AND-TIME and
+    // DAY-AND-TIME at 17, ATTRIBUTE at 18, TIMESTAMP-OFFSET and TIMESTAMP-OFFSET-RECORD at 1, and not TRANSACTION.
+    ("2.3U1", "3.0", "Visual COBOL and Enterprise Developer 2.3 Update 1"),
+    ("2.3U2", "3.0", "Visual COBOL and Enterprise Developer 2.3 Update 2"),
     // 3.0 to 5.0 have the same table, but for that of Enterprise Developer 3.0, which lacks
     // ALLOCATE, FREE, JSON and END-JSON though its pages have these statements.
     ("3.0", "3.0", "Visual COBOL and Enterprise Developer 3.0"),
@@ -671,7 +775,7 @@ const MF_VERSIONS: &[(&str, &str, &str)] = &[
     ("8.0", "8.0", "Visual COBOL and Enterprise Developer 8.0"),
     ("9.0", "9.0", "Visual COBOL and Enterprise Developer 9.0"),
     // The tables of 10.0 to 12.0 are the English ones of docs.rocketsoftware.com, not the Japanese ones of
-    // amc, which for 10.0 and 11.0 are the file of 8.0 (see docs/compatibility-notes.md#note-5). 10.0 adds
+    // amc, which for 10.0 and 11.0 are the file of 8.0 (see docs/dialects/compatibility-notes/strict-mode.md#note-5). 10.0 adds
     // VALIDATING at 16, CONSTANT, LOC and UTF-8 at 21, BOOL and BYTE-LENGTH at 22 and CODEPAGE at 23, as its
     // release notes tell ("a new default level (MF"23") of reserved words", 666134), and has no FIXED;
     // 11.0 adds CONDITION-VALUE and IGNORING at 24 (its release notes: the IGNORING phrase of JSON PARSE,
@@ -692,7 +796,7 @@ const MF_LEVELS: &[(&str, &str)] = &[
     ("12", "NE5.1"),
     ("16", "2.2"),
     ("17", "2.2U1"),
-    ("18", "2.3"),
+    ("18", "2.3U2"),
     ("19", "4.0"),
     ("20", "5.0"),
     ("21", "7.0"),
@@ -705,6 +809,7 @@ const MF_LEVELS: &[(&str, &str)] = &[
 fn micro_focus_table(name: &str) -> &'static str {
     match name {
         "MPE5.0" => include_str!("../words/mf/MPE5.0.txt"),
+        "3.2" => include_str!("../words/mf/3.2.txt"),
         "OC4.1" => include_str!("../words/mf/OC4.1.txt"),
         "NE3.0" => include_str!("../words/mf/NE3.0.txt"),
         "NE3.1" => include_str!("../words/mf/NE3.1.txt"),
@@ -798,6 +903,23 @@ impl Dialect {
             None if self.micro_focus_level().is_some_and(|l| l < 10) => ("MPE5.0", None),
             None => ("OC4.1", None),
         }
+    }
+
+    /// Whether the table of this version of Micro Focus marks the word `ER`: early release, as the eleventh column of
+    /// Appendix D of the Language Reference of COBOL 3.2 (HP's reprint for MPE/iX 5.0, language-reference-81 to -83)
+    /// marks it ("MFER Word reserved as part of Early Release syntax"). Such a word is not reserved, and its syntax is
+    /// not there, unless ADDRSV adds it: COMP-6 needs ADDRSV(COMP-6) (changes.1 of 3.2, V3.0).
+    fn early_release(&self, word: &str) -> bool {
+        self.name == "MF"
+            && micro_focus_table(self.micro_focus_version().0).lines().any(|line| {
+                let mut parts = line.trim_end().split(' ');
+                parts.next().is_some_and(|w| w.eq_ignore_ascii_case(word)) && parts.next() == Some("ER")
+            })
+    }
+
+    /// Whether the table of this version of Micro Focus has words of early release (see [`Dialect::early_release`]).
+    fn has_early_release(&self) -> bool {
+        self.name == "MF" && micro_focus_table(self.micro_focus_version().0).lines().any(|line| line.trim_end().ends_with(" ER"))
     }
 
     /// Each version of the dialect, oldest first; just the dialect if there
@@ -957,6 +1079,18 @@ impl Dialect {
         self.outside.map_or(first, |o| o.outside.iter().fold(first, |c, t| characters_by(t, c)))
     }
 
+    /// The columns from one tab stop to the next where the dialect, and not the tab length of the
+    /// project, tells them, with words which say so: for Micro Focus those of SOURCETABSTOP from outside
+    /// the source, "8" without it, and 1 with NO-SOURCETABSTOP, where a tab is one column (HRCDRHCDIRCE).
+    /// A tab length or tab stops of a project which would say otherwise are refused, not ignored.
+    pub fn own_tab_length(&self) -> Option<(u32, String)> {
+        match self.characters().tabs {
+            Tabs::Stops(n) => Some((u32::try_from(n).unwrap_or(u32::MAX), format!("every {n} columns"))),
+            Tabs::OneColumn => Some((1, "none, with NO-SOURCETABSTOP".to_string())),
+            Tabs::AsTheProject => None,
+        }
+    }
+
     /// Whether a Ctrl-Z after the text of a source is left for its characters to tell what it is (see
     /// [`Dialect::characters`]): for Micro Focus, where EOF-1A tells whether it ends the source, and a NUL
     /// before it makes it a character (NULL-ESCAPE, GUID-4B78F3D5; "except when preceded by a null
@@ -985,12 +1119,54 @@ impl Dialect {
             "MF" => directives.with_format_directives(move |directive| self.source_format_after(directive)),
             _ => directives,
         };
+        // The lines which Pro*COBOL reads, by its FORMAT and IRECLEN (crate::pro_cobol::Options).
+        let directives = match self.pro_cobol {
+            Some(_) => {
+                // The tab stops of the compiler, where the dialect gives them (SOURCETABSTOP of Micro Focus,
+                // HRCDRHCDIRCE): what `unguaranteed` of a tab in a line of EXEC SQL takes.
+                let input = cobaltite_rules::oracle::InputLines { compiler_tab_stops: self.own_tab_length().is_some(), ..self.pro_cobol_options.input };
+                directives.with_precompiler_lines(move |line| {
+                    // The encoding counts only for a line with a character which is not ASCII; that of its file,
+                    // which may be a copybook with one of its own.
+                    let encoding = match line.text.iter().all(char::is_ascii) {
+                        true => None,
+                        false => cobaltite_cobol::util::file_encoding(line.file),
+                    };
+                    let facts = cobaltite_rules::oracle::InputLine { format: line.format.name(), text: line.text, in_block: line.in_block, tab: line.tab, in_comment: line.in_comment, encoding: encoding.as_deref(), in_copybook: line.in_copybook };
+                    // And whether it leaves a comment /* ... */ of SQL open for the next line of the block.
+                    let (found, open) = cobaltite_rules::oracle::input_line_check(input, &facts);
+                    (found.into_iter().map(|(kind, text, refused)| cobaltite_cobol::sources::LineProblem { kind, text, refused }).collect(), open)
+                })
+            }
+            None => directives,
+        };
         directives
             .with_precompiled_blocks(self.pro_cobol.is_some())
             .with_parameters(self.name == "MF", &outside)
+            // cobc 3.2 ignores a CBL or PROCESS line, DEFINE in it too (measured).
+            .ignoring_process_defines(self.name == "GC")
             .with_local_formats(self.has_local_formats())
             .with_local_format_directives(move |directive, before| self.local_formats_after(directive, before))
             .with_line_end_literals(self.has_line_end_literals(), move |directive, before| self.line_end_literals_after(directive, before))
+            .with_directives_in_comments(self.has_directives_in_comments(), move |directive, before| self.directives_in_comments_after(directive, before))
+    }
+
+    /// Whether DIRECTIVES-IN-COMMENTS of Micro Focus holds before the source, by the directives from outside it:
+    /// a `$SET` first in a comment line with an asterisk in column 7 is processed (HRCDRHCDIR2S of Visual COBOL 8.0
+    /// and 11.0; cyadir of Object COBOL 4.1). Its default is NODIRECTIVES-IN-COMMENTS, and no DIALECT sets it.
+    fn has_directives_in_comments(&self) -> bool {
+        self.name == "MF" && self.outside.is_some_and(|o| o.outside.iter().fold(false, |is, t| by_switch("DIRECTIVESINCOMMENTS", t, is)))
+    }
+
+    /// The same after this directive, when it held or did not before: `$SET` with DIRECTIVES-IN-COMMENTS or
+    /// NODIRECTIVES-IN-COMMENTS, which can be anywhere ("$SET: 任意", HRCDRHCDIR2S), also in a comment line.
+    pub fn directives_in_comments_after(&self, directive: &Rc<Tree>, before: bool) -> bool {
+        if self.name != "MF" {
+            return before;
+        }
+        let Some(text) = set_text(directive) else { return before };
+        let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
+        by_switch("DIRECTIVESINCOMMENTS", &text, before)
     }
 
     /// Whether ALPHA-LIT-CONT"CR" of Micro Focus holds before the source, by the directives from
@@ -1012,14 +1188,35 @@ impl Dialect {
     }
 
     /// The program areas of a source, with MFCOMMENT and ACUCOMMENT as this dialect has them, and as `$SET`
-    /// changes them.
+    /// changes them; and for Micro Focus the column of the `$` of a line of directives, the same rule as the look
+    /// for `$SET` before parsing has (`cobaltite_rules::cobsql::dollar_column`).
     pub fn with_comments(self, area: ProgramArea) -> ProgramArea {
+        let area = if self.name == "MF" { area.with_dollar_column(mf_dollar_column) } else { area };
         area.with_comments_by_sequence_numbers(self.has_comments_by_sequence_numbers())
             .with_comment_directives(move |directive, before| self.comments_by_sequence_numbers_after(directive, before))
             .with_pipe_comments(self.has_pipe_comments())
             .with_pipe_directives(move |directive, before| self.pipe_comments_after(directive, before))
             // Tabs are padded before, see [`Dialect::characters`].
             .with_tabs_in_one_column(self.name == "MF")
+            .with_byte_columns(self.counts_bytes())
+    }
+
+    /// Whether a column of the source is a byte of its encoding (`--encoding`, UTF-8 by default), so
+    /// that a katakana of half width in EUC takes two columns, and é of UTF-8 two:
+    /// - Micro Focus: FLAGEUC, message 1092 (Visual COBOL 8.0, HRCDRHCDIRCH), 250 single-byte or 125
+    ///   double-byte characters a line (HRLHLHINTR01U999); in UTF-8 on indirect evidence, 256 bytes of
+    ///   source in UTF8 in free format (Visual COBOL 12.0, qEqyn_rdUHZxTI1S~ofKyA; HRLHLHINTR01U008) and a
+    ///   column as the storage of one character (glossary, UlZubuEfG3a7MzmmzMWEYg);
+    /// - IBM: a column is "a byte position within a print line or within a reference format line"
+    ///   (Enterprise COBOL 6.4 Language Reference, SC27-8713-03, glossary, p. 809; COBOL for Linux on x86
+    ///   1.2, SC28-3117-01, p. 648, whose source may be in UTF-8, SC28-3118-01, pp. 201 and 205);
+    /// - GnuCOBOL: cobc 3.2 measured with -std=default, mf and ibm, in Shift_JIS, EUC and UTF-8;
+    /// - Pro*COBOL: the user's decision of 2026-12-22 (docs/evidence/sql.md, procobol-multibyte-columns).
+    ///
+    /// The other dialects keep the columns of Koopa (two for a character of full width), as their
+    /// manuals were not found to say (docs/evidence/micro-focus.md, euc-halfwidth-kana-columns).
+    pub fn counts_bytes(&self) -> bool {
+        matches!(self.name, "MF" | "IBM" | "GC") || self.pro_cobol.is_some()
     }
 
     /// Whether a line with `*` in the first column is a comment line after this directive,
@@ -1179,12 +1376,36 @@ impl Dialect {
     /// is wrong with them for its version (see [`crate::pro_cobol::Options::of`]).
     pub fn with_pro_cobol_options(self, levels: &[&[String]]) -> Result<Dialect, String> {
         let Some(version) = self.pro_cobol else { return Ok(self) };
-        Ok(Dialect { pro_cobol_options: crate::pro_cobol::Options::of(levels, version)?, ..self })
+        let mut options = crate::pro_cobol::Options::of(levels, version)?;
+        // The level of the point of a tab, which the policy gave (Dialect::with_unspecified), stays.
+        options.input.tabs = self.pro_cobol_options.input.tabs;
+        Ok(Dialect { pro_cobol_options: options, ..self })
+    }
+
+    /// With the policy for behaviour no manual settles (docs/unspecified-behaviour.md) where a point is met
+    /// while the lines are read, before any rules: the level of a tab in a line of EXEC SQL of Pro*COBOL
+    /// ([`cobaltite_rules::oracle::TAB_IN_SQL_LINE`]), which the check of the lines of Pro*COBOL asks; and whether a lone CR ends
+    /// a line ([`Dialect::cr_ends_lines`]).
+    pub fn with_unspecified(mut self, policy: &cobaltite_rules::unspecified::Policy) -> Dialect {
+        let code = cobaltite_rules::oracle::TAB_IN_SQL_LINE;
+        self.pro_cobol_options.input.tabs = policy.level_of(code, cobaltite_rules::unspecified::registry().point(code));
+        // A file whose lines do not all end alike, or with a lone CR: in a dialect of Micro Focus, accepted, a lone CR
+        // ends a line too, as on the page of SOURCEFORMAT"TERMINAL" (GUID-69AC447D, T0411).
+        self.cr_ends_lines = self.name == "MF" && matches!(cobaltite_rules::unspecified::registry().decide("USR001", policy), cobaltite_rules::unspecified::Decision::Accept { .. });
+        self
     }
 
     /// With OpenESQL as the precompiler, or not, as `--sql openesql` gives it.
     pub fn with_open_esql(self, open_esql: bool) -> Dialect {
         Dialect { open_esql, ..self }
+    }
+
+    /// Without the checks of the layout of the source which strict mode makes besides those of syntax: for
+    /// the window syntax of ACUCOBOL-GT, fixed format, column 73, each window statement alone on its lines
+    /// and no literal continued over their ends (BKUIUIWNSYS004, see [`crate::window1`]). For the checks of
+    /// the syntax diagrams, whose sentences are written in free format, one to a line.
+    pub fn without_layout_checks(self) -> Dialect {
+        Dialect { layout_checks: false, ..self }
     }
 
     /// In which order COPY tries the extensions for the name of a copybook without one. Micro Focus
@@ -1235,6 +1456,22 @@ impl Dialect {
             (None, Some(Platform::Windows)) => Extensions::Only(list(WINDOWS_COPYEXT), NameCase::Ignored),
             (None, Some(Platform::Unix)) => Extensions::Only(list(UNIX_COPYEXT), NameCase::Exact),
             (None, None) => Extensions::EitherOf { windows: list(WINDOWS_COPYEXT), unix: list(UNIX_COPYEXT) },
+        }
+    }
+
+    /// The extensions tried for the file of -INC or ++INCLUDE of Micro Focus: with INC-FORMAT"PC", its
+    /// default, a period in the name gives the extension, and those of COPYEXT are then not tried
+    /// (GUID-EDF17D22 of Visual COBOL 11.0); without a period they are, as for COPY.
+    pub fn library_include_extensions(&self, name: &str, explicit: &[String]) -> Extensions {
+        let all = self.copy_extensions_with(explicit);
+        if !name.contains('.') {
+            return all;
+        }
+        let none = || vec![String::new()];
+        match all {
+            Extensions::Only(_, case) => Extensions::Only(none(), case),
+            Extensions::EitherOf { .. } => Extensions::EitherOf { windows: none(), unix: none() },
+            other => other,
         }
     }
 
@@ -1325,6 +1562,51 @@ impl Dialect {
         }
     }
 
+    /// The folders which are looked in after the copybook paths, and where those come (see
+    /// [`Later`]): COBCPY, as the command line or the project gives it, for Micro Focus and
+    /// GnuCOBOL; no other dialect reads it.
+    ///
+    /// - GnuCOBOL: the current folder, -I, then COBCPY, each folder with all its extensions before
+    ///   the next, and the library a folder under those of COBCPY too: so cobc 3.2.0 did on Windows
+    ///   and on Linux on 2026-12-25 (`COBCPY=... cobc -E [-I ...] main/T.cbl`).
+    /// - Micro Focus: "Copybook search order" (HHBUCHCOMP0D) gives the folder of the library or of
+    ///   the main source program, the copybook paths of the project and the folders of COBCPY in
+    ///   their order (指定順); from 4.0 on in this order, in 2.1 to 3.0 with the copybook paths first.
+    ///   Before 2.1, 6.6.1 "Search order" of the Compiler chapter of Server Express 4.0 SP2 names
+    ///   only the folder and COBCPY: where the copybook paths come against COBCPY is not known.
+    /// - COPYPATH lists the folders in place of COBCPY from 2.3 Update 2 on, when the command line
+    ///   (`cobol`, `cob`) compiles; up to 2.3 Update 1 it is "無効" for UNIX and unmanaged Windows
+    ///   code, as it was for .NET in Visual Studio only (HRCDRHCDIRCQ of each version).
+    /// - COPYSEARCH"RM" looks only in the current folder; "RM-EXPANDED" also in COBCPY, "the same
+    ///   as RM" otherwise (GUID-FBE3DF53), which does not tell where the copybook paths come.
+    pub fn copy_later(&self, cobcpy: &[PathBuf]) -> Later {
+        let at = |v: &str| self.versions.iter().position(|x| *x == v);
+        // No version is the latest.
+        let from = |v: &str| self.version.and_then(at).map_or(true, |here| at(v).is_some_and(|first| here >= first));
+        match self.name {
+            "GC" => Later { folders: cobcpy.to_vec(), order: PathsOrder::AfterFirst, under_library: true, or_none: None },
+            "MF" => {
+                let search = self.word_directives.copy_search;
+                if search == Some("RM") {
+                    return Later::default();
+                }
+                let (folders, or_none) = match self.word_directives.copy_path.filter(|_| from("2.3U2")) {
+                    None => (cobcpy.to_vec(), None),
+                    Some(CopyPath::Listed(list)) => (copy_path_folders(list), None),
+                    Some(CopyPath::No) => (cobcpy.to_vec(), Some("the page of COPYPATH does not tell whether with NOCOPYPATH the compiler looks in the folders of COBCPY again or in none (HRCDRHCDIRCQ)")),
+                };
+                let order = match () {
+                    _ if search == Some("RM-EXPANDED") => PathsOrder::NotKnown("COPYSEARCH\"RM-EXPANDED\" adds COBCPY to \"RM\", and its page does not tell where the copybook paths come against COBCPY (GUID-FBE3DF53)"),
+                    _ if from("4.0") => PathsOrder::AfterFirst,
+                    _ if from("2.1") => PathsOrder::BeforeFirst,
+                    _ => PathsOrder::NotKnown("the manual of this version names only the folder of the program and COBCPY (6.6.1 \"Search order\" of the Compiler chapter of Server Express 4.0 SP2), so where the copybook paths come against COBCPY is not known"),
+                };
+                Later { folders, order, under_library: false, or_none }
+            }
+            _ => Later::default(),
+        }
+    }
+
     /// Whether the library of `COPY X OF LIB` is an environment variable which names its folders,
     /// or a literal which is one, as for IBM in the z/OS UNIX shell (see
     /// [`cobaltite_cobol::library_folders`]). Else the library is a folder under each folder which
@@ -1341,6 +1623,16 @@ impl Dialect {
             (Some(_), _) => FirstFolder::Working,
             (None, true) => self.copy_first_folder(),
             (None, false) => FirstFolder::OfSource,
+        }
+    }
+
+    /// The same as [`Dialect::copy_later`] for `EXEC SQL INCLUDE`: that of OpenESQL "is the same as
+    /// the COBOL COPY" (HRDBRHESQL0J); Pro*COBOL looks in the current folder, the folders of INCLUDE=
+    /// and those of copybooks (the INCLUDE option of its guide, 8.0.5 to 26), not in COBCPY.
+    pub fn sql_include_later(&self, cobcpy: &[PathBuf]) -> Later {
+        match (self.pro_cobol, self.open_esql) {
+            (None, true) => self.copy_later(cobcpy),
+            _ => Later::default(),
         }
     }
 
@@ -1693,8 +1985,16 @@ impl Dialect {
         if let Some(t) = tree {
             directives_in(t, &mut directives);
         }
+        let (window1, window1_set) = self.window1_directives(tree, &directives);
         let this = self.with_directives(directives);
         let all_words = Words::of(tree.into_iter().chain(apart));
+        // The limits of the window syntax of ACUCOBOL-GT (BKUIUIWNSYS004, see crate::window1).
+        let window1 = window1.into_iter().chain(tree.filter(|_| self.name == "MF" && window1_set).map(|t| crate::window1::objections(t, apart, self.layout_checks)).unwrap_or_default());
+        let window1 = window1.map(|(token, needs)| {
+            let word = all_words.starting_with(&token);
+            let say = format!("{}: {} with PREPROCESS\"window1\": {needs} ({}).", word.text(), self.full_title(), crate::window1::PAGE);
+            (word, say)
+        });
         let syntax = this.objections(uses).into_iter().map(|u| {
             let word = all_words.starting_with(&u.first);
             let text = this.explain(&u.mark, word.text());
@@ -1726,12 +2026,21 @@ impl Dialect {
         // Syntax which needs a word is only there where it is reserved (HRLHLHNOTN), so
         // Micro Focus with NOMF, NOANS85 or a lower level of MF lacks what needs the words which
         // these drop.
-        let drops = self.name == "MF" && this.word_directives.drops_words();
+        // So too the words of early release of COBOL 3.2 (`ER`), which are reserved only when added: "COMP-6 is now
+        // supported ... you need to set the following directives: COMP-6 ADDRSV(COMP-6)" (changes.1, V3.0).
+        let drops = self.name == "MF" && (this.word_directives.drops_words() || this.has_early_release());
         let dropped = tree.filter(|_| drops).map(|t| keywords(t, NOT_KEYWORDS)).unwrap_or_default().into_iter().filter_map(|t| {
             let word = all_words.starting_with(&t);
             let text = word.text().to_string();
+            if this.reserves(&text) != Some(false) {
+                return None;
+            }
+            if this.early_release(&text) {
+                let say = format!("{text} is no reserved word of {}, so it cannot be used as one: it is early release, reserved only with ADDRSV.", self.full_title());
+                return Some((word, say));
+            }
             let default = Dialect { word_directives: WordDirectives::NONE, ..this };
-            let is_dropped = default.reserves(&text) == Some(true) && this.reserves(&text) == Some(false);
+            let is_dropped = this.word_directives.drops_words() && default.reserves(&text) == Some(true);
             let say = || format!("{text} is no reserved word of {} with {}, so it cannot be used as one.", self.title, this.word_directives);
             is_dropped.then(|| (word, say()))
         });
@@ -1891,7 +2200,35 @@ impl Dialect {
         // OpenESQL: its keywords as names in SQL (see crate::open_esql).
         let open_esql = tree.filter(|_| self.open_esql).map(crate::open_esql::objections).unwrap_or_default();
         let open_esql = open_esql.into_iter().map(|(token, say)| (all_words.starting_with(&token), say));
-        syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).chain(subscripts).chain(contextual).chain(right_names).chain(writes).chain(bare).chain(occurs).chain(iconed).chain(std_iconed).chain(pro_cobol).chain(open_esql).collect()
+        syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).chain(subscripts).chain(contextual).chain(right_names).chain(writes).chain(bare).chain(occurs).chain(iconed).chain(std_iconed).chain(pro_cobol).chain(open_esql).chain(window1).collect()
+    }
+
+    /// What the directives, from outside the source and in it in their order, do to the window syntax of
+    /// Micro Focus: whether `PREPROCESS"window1"` holds at any point, so that its limits are checked
+    /// (BKUIUIWNSYS004, see crate::window1), and where both it and NOANS85 first hold, which a directive
+    /// sets explicitly or implicitly, as `DIALECT"OSVS"` does: the window syntax needs ANS85, which
+    /// "must not" be unset. That is put on the directive which makes it so, or on the first word if the
+    /// directives from outside the source do.
+    fn window1_directives(&self, tree: Option<&Rc<Tree>>, directives: &[Rc<Tree>]) -> (Option<(TokenRef, String)>, bool) {
+        if self.name != "MF" {
+            return (None, false);
+        }
+        let both = |w: &WordDirectives| w.window1 && w.no_ans85;
+        let needs = || "ANS85 must not be unset, explicitly or implicitly".to_string();
+        let mut w = self.word_directives;
+        let mut set = w.window1;
+        let first_word = || tree.and_then(|t| t.tokens().into_iter().find(|t| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.text().trim().is_empty()));
+        let mut found = both(&w).then(|| first_word().map(|t| (t, needs()))).flatten();
+        for d in directives {
+            let Some(text) = set_text(d) else { continue };
+            let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
+            w = w.set(&text);
+            set |= w.window1;
+            if found.is_none() && both(&w) {
+                found = d.start_token().map(|t| (t, needs()));
+            }
+        }
+        (found, set)
     }
 
     /// What this dialect does not have of the syntax without text in a source without any token
@@ -1946,9 +2283,14 @@ impl Dialect {
         }
         // Do some other versions have it?
         let term = terms.iter().find(|t| t.directive.is_none() && t.icon.is_none() && t.std.is_none() && t.dialect.name == self.name);
+        // A product of Micro Focus by its name: "Visual COBOL and Enterprise Developer 2.3 Update 1".
+        let named = |v: &'static str| match MF_VERSIONS.iter().find(|(x, ..)| *x == v).filter(|_| self.name == "MF") {
+            Some((.., title)) => *title,
+            None => v,
+        };
         let when = match (mark.except, term.map(|t| t.range)) {
-            (true, Some(Range::Before(v))) | (false, Some(Range::Since(v))) => format!("which came with {v}"),
-            (true, Some(Range::Since(v))) | (false, Some(Range::Before(v))) => format!("which {v} removed"),
+            (true, Some(Range::Before(v))) | (false, Some(Range::Since(v))) => format!("which came with {}", named(v)),
+            (true, Some(Range::Since(v))) | (false, Some(Range::Before(v))) => format!("which {} removed", named(v)),
             (true, _) => return format!("{}: {} does not have this {}.", word, self.title, rule),
             (false, _) => {
                 // FLAG only takes syntax away: it is no dialect which has it.
@@ -2037,9 +2379,25 @@ pub fn set_text(directive: &Rc<Tree>) -> Option<String> {
     let text = directive.all_text();
     let number = directive.descendant(&["mf", "sequenceNumber"]).map_or(0, |n| n.all_text().len());
     let text = text.get(number..)?.trim_start();
+    // The `*` of a comment line before the `$`, with DIRECTIVES-IN-COMMENTS (HRCDRHCDIR2S), until ProgramArea takes it out.
+    let in_comment = directive.descendant(&["mf", "set", "inComment"]).is_some();
+    let text = if in_comment { text.strip_prefix('*').unwrap_or(text).trim_start() } else { text };
     let text = text.strip_prefix('$').or_else(|| text.strip_prefix(">>")).unwrap_or(text).trim_start();
     let rest = text.get(3..).filter(|_| text.get(..3).is_some_and(|s| s.eq_ignore_ascii_case("SET")))?;
     rest.starts_with(|c: char| c.is_whitespace() || c == '"' || c == '\'').then(|| rest.trim().to_string())
+}
+
+/// The column of the `$` of a line of directives of Micro Focus in the format: 7 in fixed and variable format, 1 in
+/// free format (`cobaltite_rules::cobsql::dollar_column`, which gives the pages); none in another format.
+fn mf_dollar_column(format: SourceFormat) -> Option<i32> {
+    use cobaltite_rules::cobsql::{dollar_column, Layout};
+    let layout = match format {
+        SourceFormat::FIXED => Layout::Fixed,
+        SourceFormat::VARIABLE => Layout::Variable,
+        SourceFormat::FREE => Layout::Free,
+        SourceFormat::TANDEM => return None,
+    };
+    i32::try_from(dollar_column(layout)).ok()
 }
 
 /// Whether MFCOMMENT holds after directives with this text after `SET`, when it did or did not
@@ -2403,8 +2761,17 @@ struct Term {
     std: Option<&'static str>,
 }
 
+/// [MF] Whether the version `own` comes before `bound` of a mark: a level, as `19`, which its products
+/// are, or a product, as `2.3U1`, which the products of its level before it are not (2.2 Update 2 and
+/// 2.3 come before 2.3 Update 1, all of level 18). A level alone stands for its latest product
+/// (`MF:18` is 2.3 Update 2), so it is never before a product of its level.
+fn micro_focus_before(own: &str, bound: &str) -> bool {
+    let (mine, theirs) = (cobaltite_rules::micro_focus_level(own), cobaltite_rules::micro_focus_level(bound));
+    mine < theirs || (mine == theirs && cobaltite_rules::micro_focus_product_before(own, bound))
+}
+
 /// The directives of Micro Focus in marks, with their levels.
-const DIRECTIVES: &[(&str, &[&str])] = &[("OSVS", &[]), ("DOSVS", &[]), ("VSC2", &["1", "2", "3", "4"]), ("WINDOW1", &[]), ("PREXML", &[]), ("COMS85", &[]), ("MS", &["1", "2"]), ("DG", &[]), ("BS2000", &[]), ("PROGIDCOMMENT", &[]), ("NOPROGIDCOMMENT", &[])];
+const DIRECTIVES: &[(&str, &[&str])] = &[("OSVS", &[]), ("DOSVS", &[]), ("VSC2", &["1", "2", "3", "4"]), ("WINDOW1", &[]), ("PREXML", &[]), ("COMS85", &[]), ("MS", &["1", "2"]), ("DG", &[]), ("BS2000", &[]), ("PROGIDCOMMENT", &[]), ("NOPROGIDCOMMENT", &[]), ("BASIS", &[]), ("LIBRARIAN", &[]), ("PANVALET", &[])];
 
 #[derive(Clone, Copy)]
 enum Range {
@@ -2443,14 +2810,16 @@ impl Term {
         let (dialect, versions, directive) = match DIRECTIVES.iter().find(|(n, _)| *n == name) {
             Some((n, levels)) => (Dialect::from_name("MF")?, *levels, Some(*n)),
             None if flag => return None,
-            // Marks of Micro Focus name levels, which its products are (see `Dialect::age`).
+            // Marks of Micro Focus name levels, which its products are (see `Dialect::age`), or a
+            // product where the products of one level differ, as `MF<2.3U1` (see `micro_focus_before`).
             None if name == "MF" => (Dialect::from_name("MF")?, MF_LEVEL_NAMES, None),
             None => {
                 let d = *DIALECTS.iter().find(|d| d.name == name)?;
                 (d, d.versions, None)
             }
         };
-        let version = |v: &str| versions.iter().find(|x| **x == v).copied();
+        let products = if name == "MF" && directive.is_none() { dialect.versions } else { &[] };
+        let version = |v: &str| versions.iter().chain(products).find(|x| **x == v).copied();
         let range = match range.strip_prefix('<') {
             Some(v) => Range::Before(version(v)?),
             None if range.is_empty() => Range::All,
@@ -2486,6 +2855,10 @@ impl Term {
                 "DOSVS" => d.word_directives.dosvs.then_some(0),
                 "WINDOW1" => d.word_directives.window1.then_some(0),
                 "PREXML" => d.word_directives.prexml.then_some(0),
+                "BASIS" => d.word_directives.basis.then_some(0),
+                // With level 1 the statement is ignored, without an error (HRCDRHCDIR8W, 93).
+                "LIBRARIAN" => d.word_directives.librarian.map(|_| 0),
+                "PANVALET" => d.word_directives.panvalet.map(|_| 0),
                 "COMS85" => d.word_directives.coms85.then_some(0),
                 "MS" => d.word_directives.ms,
                 "DG" => d.word_directives.dg.then_some(0),
@@ -2502,6 +2875,16 @@ impl Term {
                     Range::Since(v) => l >= number(v),
                     Range::At(v) => l == number(v),
                 });
+        }
+        if self.dialect.name == "MF" && d.name == "MF" {
+            let own = d.version.unwrap_or_default();
+            return match self.range {
+                Range::All => true,
+                Range::Before(v) => micro_focus_before(own, v),
+                Range::Since(v) => !micro_focus_before(own, v),
+                Range::At(v) if MF_LEVEL_NAMES.contains(&v) => d.age(own) == d.age(v),
+                Range::At(v) => own.eq_ignore_ascii_case(v),
+            };
         }
         let own = d.version.and_then(|v| d.age(v));
         self.dialect.name == d.name
@@ -2535,6 +2918,9 @@ impl Term {
         }
         if *name == "PREXML" {
             return "PREPROCESS(PREXML)".to_string();
+        }
+        if *name == "BASIS" {
+            return "PREPROCESS(BASIS)".to_string();
         }
         if *name == "PROGIDCOMMENT" {
             return "PROGID-COMMENT".to_string();
@@ -2604,6 +2990,15 @@ impl std::fmt::Display for WordDirectives {
         }
         if self.prexml {
             set.push("PREPROCESS(PREXML) ENDP".to_string());
+        }
+        if self.basis {
+            set.push("PREPROCESS(BASIS) ENDP".to_string());
+        }
+        if let Some(l) = self.librarian {
+            set.push(format!("LIBRARIAN\"{l}\""));
+        }
+        if let Some(l) = self.panvalet {
+            set.push(format!("PANVALET\"{l}\""));
         }
         if self.mf_oo {
             set.push("MF-OO".to_string());
@@ -3698,5 +4093,54 @@ mod tests {
         assert_eq!(set("NOLANGLEVEL"), set("NOMF"));
         assert!(!mf_comment("NOALTCOMMENT", true) && mf_comment("NOALTCOMMENT ALTCOMMENT", false));
         assert!(!mf_comment("DIALECT\"ANS85\"", true) && mf_comment("DIALECT\"ANS85\" DIALECT\"ROCKET\"", false));
+    }
+
+    /// Micro Focus without a version is the latest product, Visual COBOL and Enterprise Developer
+    /// 12.0, at its default level, LANGLEVEL"24" (the page of LANGLEVEL of 12.0,
+    /// ~E4ZeWhLTSvyOkPcN7EanA; HRCDRHCDIR4E of 11.0): the reserved words of its table up to 24, as
+    /// the rules take `MF` alone for the last level. MFLEVEL from outside, with no version, chooses
+    /// the words of that table up to its level, not the table of the product of that level
+    /// (HRCDRHCDIR4E: the level "enables the reserved words" of that level).
+    #[test]
+    fn micro_focus_without_a_version_e4zewhltsvyokpcn7eana() {
+        let mf = Dialect::from_name("MF").unwrap();
+        assert_eq!(mf.version, Some("12.0"));
+        assert_eq!(mf.micro_focus_level(), Some(24));
+        assert_eq!(Dialect::from_name("MF:24").unwrap().version, Some("12.0"));
+        // Words which the table of 11.0 and 12.0 reserves at 24, and JSON at 19.
+        for word in ["IGNORING", "CONDITION-VALUE", "JSON", "MOVE"] {
+            assert_eq!(mf.reserves(word), Some(true), "{word}");
+        }
+        assert_eq!(Dialect::from_name("MF:10.0").unwrap().reserves("IGNORING"), Some(false));
+        // The rules: no level of their own is the last, 24, as the reserved words.
+        let rules = cobaltite_rules::Rules::of(cobaltite_rules::Dialect::MicroFocus);
+        assert_eq!(rules.syntax.as_deref(), Some("MF"));
+        assert_eq!(rules.level_of_micro_focus(), None);
+        assert!(!rules.mf_has_communication() && !rules.with_syntax("MF:24").mf_has_communication());
+        assert_eq!(rules.with_syntax("MF:12.0").level_of_micro_focus(), mf.micro_focus_level());
+        // MFLEVEL"10" without a version: the table of 12.0 up to 10, so no JSON (19) nor IGNORING
+        // (24), and no FORMAT, which that table does not have, though Object COBOL 4.1, the
+        // product of level 10, reserves it (MF7).
+        let directives = Directives { outside: vec!["MFLEVEL\"10\"".into()], ..Default::default() };
+        let ten = mf.with_outside(&directives).unwrap();
+        assert_eq!(ten.version, Some("12.0"));
+        for (word, reserved) in [("JSON", false), ("IGNORING", false), ("FORMAT", false), ("MOVE", true)] {
+            assert_eq!(ten.reserves(word), Some(reserved), "{word}");
+        }
+        assert_eq!(Dialect::from_name("MF:OC4.1").unwrap().reserves("FORMAT"), Some(true));
+    }
+
+    /// The dialects whose columns are bytes of the encoding of the source: Micro Focus (HRCDRHCDIRCH,
+    /// HRLHLHINTR01U999), IBM (SC27-8713-03, p. 809), GnuCOBOL (cobc 3.2, measured) and any with
+    /// Pro*COBOL (the user's decision of 2026-12-22). The others keep the columns of Koopa, as their
+    /// manuals were not found to say (docs/evidence/micro-focus.md, euc-halfwidth-kana-columns).
+    #[test]
+    fn columns_count_bytes_by_dialect() {
+        let counts = |name: &str| Dialect::from_name(name).unwrap().counts_bytes();
+        assert!(counts("MF") && counts("IBM") && counts("GC"));
+        for name in ["ILE", "ACU", "RM", "FUJITSU", "HITACHI", "TANDEM", "ISO"] {
+            assert!(!counts(name), "{name}");
+            assert!(Dialect::from_name(name).unwrap().with_pro_cobol(Some(crate::pro_cobol::LATEST)).unwrap().counts_bytes(), "{name} with Pro*COBOL");
+        }
     }
 }

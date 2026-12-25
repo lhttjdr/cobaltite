@@ -2,9 +2,11 @@ id: GUID-9B718B40-2336-4ED1-AC97-C2165B2562F4
 page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, reference-modification-expression
 versions: 3.0-12.0
 # 12.0: the English image (ref-mod-expressionsmanaged_guid-9b718b40-2336-_qns1742957219, page HUcnAvhCszBiGmhjd64oMg) has the size of the Japanese image of 11.0, with the same syntax
+# 2.3 Update 1 and 2 (ED23U1, ED23U2, VC23U2): GUID-CF8F85BD shows the same seven pictures as 2.3, none of them this one, so the before: holds for them (read 2026-12-25, T0433)
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: SET ID9 TO {}
 note: the brackets are the characters: the offset counts from 0 (the text of the page).
+before: flagged | the page of expressions of 2.1 to 2.3 (GUID-CF8F85BD, www.amc.rocketsoftware.co.jp/manuals/ED21 to ED23/html, 2026-12-22) draws only expression, unary-, binary-, method-invocation- and subscript-expression, literal and identifier; reference modification with square brackets is on no page of 2.1 (the managed pages use a(1:5), GUID-03C3FE69; the English Language Reference of 2.1, HRLHLHCLANU045F005, has parentheses), and the Cumulative Changes before 3.0 give square brackets only to subscripts (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 91)
 ---
 primary-expression "[" offset-expression ":" length-expression "]"

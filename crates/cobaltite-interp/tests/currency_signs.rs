@@ -23,13 +23,19 @@ fn source(names: &str, picture: &str) -> String {
 }
 
 fn lowered(source: &str, dialect: Dialect) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    lowered_in(source, dialect, "UTF-8")
+}
+
+/// As [`lowered`], for a source in `encoding`, which the model is given (`Options::encoding`): the text is not read from a
+/// file, and the model takes no encoding from the thread.
+fn lowered_in(source: &str, dialect: Dialect, encoding: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
     let results = parser.parse_string(source);
     assert!(results.valid, "{:?}\n{source}", results.errors);
     let mut rules = (*Rules::of(dialect)).clone();
     rules.platform = Some(Platform::Windows);
     let rules = std::sync::Arc::new(rules);
-    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules, ..Options::of(dialect) });
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules, encoding: Some(encoding.to_string()), ..Options::of(dialect) });
     cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
@@ -57,6 +63,10 @@ fn refused(names: &str, picture: &str, dialect: Dialect, expected: &str) {
 #[test]
 fn hexadecimal_literals() {
     for dialect in DIALECTS {
+        // Only hexadecimal digits, in pairs: no sign, as `from_str_radix` would take.
+        for literal in ["X\"+4\"", "X\"-1\"", "X\"4\"", "X\"G0\""] {
+            refused(&format!("CURRENCY SIGN IS {literal}"), "9", dialect, "as it is not a right hexadecimal literal");
+        }
         assert_eq!(shown("CURRENCY SIGN IS X\"40\"", "@@9.99", dialect), "[ @5.00]\n", "{dialect:?}");
         assert_eq!(shown("CURRENCY SIGN IS X'40'", "@@9.99", dialect), "[ @5.00]\n", "{dialect:?}");
         assert_eq!(shown("CURRENCY SIGN IS X\"24\"", "$$9.99", dialect), "[ $5.00]\n", "{dialect:?}");
@@ -193,7 +203,9 @@ fn currency_strings() {
 /// A currency symbol in lower case, which IBM and Micro Focus allow (p. 129-130 of the Language Reference of
 /// Enterprise COBOL 6.4; HRLHLHPDF205): without PICTURE SYMBOL it is also the currency string, which editing puts
 /// in as it is. Micro Focus takes the symbol in upper case in a picture as the same symbol; for IBM "D" and "d"
-/// are different symbols, and two which differ only in case are refused, as pictures are read here in upper case.
+/// are different symbols ("Unlike all other PICTURE clause symbols, currency symbols are case sensitive", p. 129),
+/// so that with "f" an "F" in a picture is no symbol and the item is refused, and two which differ only in case
+/// are refused, as pictures are read here in upper case.
 #[test]
 fn symbols_in_lower_case() {
     for dialect in [Dialect::Ibm, Dialect::MicroFocus] {
@@ -201,6 +213,80 @@ fn symbols_in_lower_case() {
         assert_eq!(shown("CURRENCY SIGN IS \"EUR\" WITH PICTURE SYMBOL \"f\"", "f9.99", dialect), "[EUR5.00]\n", "{dialect:?}");
     }
     assert_eq!(shown("CURRENCY SIGN IS \"f\"", "FF9.99", Dialect::MicroFocus), "[ f5.00]\n");
+    let case = "which is not the currency symbol 'f', as currency symbols are case sensitive (the CURRENCY SIGN clause, p. 129 of the Language Reference of Enterprise COBOL 6.4)";
+    refused("CURRENCY SIGN IS \"f\"", "FF9.99", Dialect::Ibm, &format!("picture FF9.99 has 'F', {case}"));
+    refused("CURRENCY SIGN IS \"f\"", "fF9.99", Dialect::Ibm, &format!("picture fF9.99 has 'F', {case}"));
+    refused("CURRENCY SIGN IS \"EUR\" WITH PICTURE SYMBOL \"f\"", "F9.99", Dialect::Ibm, &format!("picture F9.99 has 'F', {case}"));
+    // Upper case symbols are not changed by it.
+    assert_eq!(shown("CURRENCY SIGN IS \"F\"", "FF9.99", Dialect::Ibm), "[ F5.00]\n");
     refused("CURRENCY SIGN IS \"F\" CURRENCY SIGN IS \"f\"", "9", Dialect::Ibm, "\"F\" and \"f\", which differ only in case");
 }
 
+
+/// The 32 bytes of a currency string of Micro Focus (HRLHLHPDF205) are bytes of the encoding of the source,
+/// counted per character: ≒, which Shift_JIS has twice (X'81E0' and X'8790', the NEC duplicates), has two
+/// bytes either way, not the three of UTF-8, so that sixteen of them are 32 bytes. A U+FFFD, which stands for
+/// bytes which were no character of the encoding, has no known length: refused, not counted as UTF-8.
+#[test]
+fn currency_string_bytes_in_the_encoding_of_the_source() {
+    let string = |s: &str| format!("CURRENCY SIGN IS\n    \"{s}\"\n    PICTURE SYMBOL \"@\"");
+    let errors = |s: &str| {
+        cobaltite_core::util::set_thread_source_encoding(Some("Shift_JIS")).unwrap();
+        let found = lowered_in(&source(&string(s), "9"), Dialect::MicroFocus, "Shift_JIS").err().unwrap_or_default();
+        cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+        found
+    };
+    let sixteen = errors(&"≒".repeat(16));
+    assert!(!sixteen.iter().any(|e| e.contains("bytes")), "{sixteen:?}");
+    assert!(errors(&"≒".repeat(17)).iter().any(|e| e.contains("can only have 32 bytes, by HRLHLHPDF205")));
+    let bad = errors("E\u{FFFD}");
+    let why = "has bytes which are no character of Shift_JIS, the encoding of the source, so that it is not known how many bytes it has";
+    assert!(bad.iter().any(|e| e.contains(why) && e.contains("HRLHLHPDF205")), "{bad:?}");
+}
+
+/// [MF] A currency string of characters other than ASCII is refused where a picture uses it (the
+/// semantics, `Picture`), so that the IR and Java, which edit with the bytes of the string
+/// (`with_currency_string`), never get its UTF-8 bytes in place of those of the source: ≒ is X'81E0'
+/// or X'8790' in Shift_JIS, E2 89 92 in UTF-8 (HRLHLHPDF205).
+#[test]
+fn currency_string_beyond_ascii_is_refused_in_a_picture_hrlhlhpdf205() {
+    let names = "CURRENCY SIGN IS\n    \"\u{2252}\"\n    PICTURE SYMBOL \"@\"";
+    cobaltite_core::util::set_thread_source_encoding(Some("Shift_JIS")).unwrap();
+    let e = lowered_in(&source(names, "@9"), Dialect::MicroFocus, "Shift_JIS").map(|_| ()).unwrap_err();
+    cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+    assert!(e.iter().any(|e| e.contains("whose currency string \"\u{2252}\" has characters not in ASCII, in which numbers are edited here")), "{e:?}");
+}
+
+/// [MF] The CURRENCY SIGN clause can be repeated (HRLHLHPDF205): the first one takes the place of the default `$` of
+/// CURRENCY-SIGN (HRCDRHCDIR2B), the next ones add their symbols, also after a first one of `$`.
+#[test]
+fn repeated_clauses_after_the_default_sign_hrlhlhpdf205() {
+    let names = "CURRENCY SIGN IS \"$\"\n    CURRENCY SIGN IS \"F\"";
+    assert_eq!(shown(names, "$$9", Dialect::MicroFocus), "[ $5]\n");
+    assert_eq!(shown(names, "FF9", Dialect::MicroFocus), "[ F5]\n");
+    let names = "CURRENCY SIGN IS \"F\"\n    CURRENCY SIGN IS \"$\"";
+    assert_eq!(shown(names, "$$9", Dialect::MicroFocus), "[ $5]\n");
+    assert_eq!(shown(names, "FF9", Dialect::MicroFocus), "[ F5]\n");
+}
+
+/// [MF] CURRENCY-SIGN"92" in a source in Shift_JIS, where the byte X'5C' is shown as a yen sign: the picture
+/// with that byte is edited with it (HRCDRHCDIR2B), and `$` is then no currency symbol.
+#[test]
+fn currency_sign_92_in_shift_jis_hrcdrhcdir2b() {
+    let program = |picture: &str| {
+        let text = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 E PIC {picture}.\n\
+             PROCEDURE DIVISION.\nMOVE 5 TO E\nDISPLAY \"[\" E \"]\"\nSTOP RUN."
+        );
+        "      $SET CURRENCY-SIGN\"92\"\n".to_string() + &text.lines().map(|l| format!("       {l}\n")).collect::<String>()
+    };
+    cobaltite_core::util::set_thread_source_encoding(Some("Shift_JIS")).unwrap();
+    let yen = lowered_in(&program("\\\\\\9"), Dialect::MicroFocus, "Shift_JIS");
+    let dollar = lowered_in(&program("$$$9"), Dialect::MicroFocus, "Shift_JIS").map(|_| ());
+    cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+    let mut out = Vec::new();
+    run(&yen.unwrap(), &mut out, &mut Vec::new()).unwrap();
+    assert_eq!(out, b"[  \x5C5]\n");
+    let errors = dollar.unwrap_err();
+    assert!(errors.iter().any(|e| e == r#"the length of E is not known: unsupported symbol $ in picture $$$9, which is no currency symbol with CURRENCY-SIGN"92", that is \ alone (HRCDRHCDIR2B)"#), "{errors:?}");
+}

@@ -39,12 +39,15 @@ impl Default for Characters {
 }
 
 impl Characters {
-    /// Whether a double-byte space of the source is read as two single-byte spaces: CONVSPACE "converts
+    /// Whether a double-byte space of the source is read as single-byte spaces: CONVSPACE "converts
     /// double-byte space characters in COBOL source files to single-byte spaces on input", and "only has
     /// an effect when the DBSPACE Compiler directive is off" (HRCDRHCDIR26; the same in cyadir of Object
-    /// COBOL 4.1, Server Express 2.0 and 4.0 SP2). Two, as with NODBSPACE "the double-byte space character
-    /// was two ASCII space characters (x"2020")" (HRCDRHCDIR2J; cyadir of Server Express 2.0), which keeps
-    /// the bytes and the columns of the line. Everywhere in the source, as the pages make no exception.
+    /// COBOL 4.1, Server Express 2.0 and 4.0 SP2). Two in a DBCS code, as with NODBSPACE "the double-byte
+    /// space character was two ASCII space characters (x"2020")" (HRCDRHCDIR2J; cyadir of Server Express
+    /// 2.0), which keeps the bytes and the columns of the line. In a source in UTF-8 U+3000 has three
+    /// bytes, and so three columns ([`crate::util::byte_encoding`]); no page tells how many single-byte
+    /// spaces it becomes there, so it is refused where that number matters ([`crate::sources::ProgramArea::problems`], T0218). Everywhere in
+    /// the source, as the pages make no exception.
     pub fn splits_spaces(self) -> bool {
         self.converts_spaces && !self.dbcs_space
     }
@@ -56,7 +59,9 @@ pub enum Tabs {
     /// As the tab length and tab stops of the project tell.
     #[default]
     AsTheProject,
-    /// SOURCETABSTOP"n": padded with spaces to the next stop, every n columns from the first.
+    /// SOURCETABSTOP"n": padded with spaces to the next stop, every n columns from the first. The columns
+    /// are bytes of the source ([`crate::util::byte_encoding`]), as Micro Focus, whose directive this is,
+    /// counts them (HRCDRHCDIRCH, HRLHLHINTR01U999): a character of two bytes before a tab takes two.
     Stops(usize),
     /// NO-SOURCETABSTOP: a tab as it is, x"09", in one column.
     OneColumn,
@@ -82,17 +87,44 @@ pub struct SourceCharacters {
     /// Whether the end of the line where it ended is still to come, which ends it as other lines.
     ends_line: bool,
     problems: Vec<String>,
+    /// The encoding whose bytes are the columns ([`crate::util::byte_encoding`]), once for the source.
+    encoding: Option<Rc<str>>,
+    /// Whether it is UTF-8, where a double-byte space is kept ([`SourceCharacters::mark_kept_spaces`]).
+    in_utf8: bool,
+    /// The encoding of the source, which a file without one of its own has, and that of the file at hand
+    /// ([`crate::util::byte_encoding_of`]): a copybook may have one of its own.
+    source_encoding: Option<String>,
+    last_file: crate::util::LastFile,
 }
 
 impl SourceCharacters {
     pub fn new(source: Box<dyn Source>, characters: Rc<Cell<Characters>>) -> SourceCharacters {
-        SourceCharacters { source, unseen: Unseen::default(), characters, ended: None, ends_line: false, problems: Vec::new() }
+        let encoding: Option<Rc<str>> = crate::util::byte_encoding().map(Rc::from);
+        let in_utf8 = cobaltite_core::util::is_utf8(encoding.as_deref());
+        SourceCharacters { source, unseen: Unseen::default(), characters, ended: None, ends_line: false, problems: Vec::new(), source_encoding: encoding.as_deref().map(str::to_string), encoding, in_utf8, last_file: Default::default() }
     }
 
     /// What cannot be read as it is not known what Micro Focus does: a NUL character which is not before a
     /// control character, or before a tab or the end of a line.
     pub fn problems(&self) -> &[String] {
         &self.problems
+    }
+
+    /// The line as it is read, with [`Tag::KEPT_DOUBLE_BYTE_SPACES`] if CONVSPACE and NODBSPACE would convert a
+    /// double-byte space, U+3000, of a source in UTF-8. CONVSPACE "converts double-byte space characters in
+    /// COBOL source files to single-byte spaces on input" (HRCDRHCDIR26), and with NODBSPACE "the double-byte
+    /// space character was two ASCII space characters (x"2020")" (HRCDRHCDIR2J): two bytes for the two of a
+    /// DBCS code. In UTF-8 U+3000 has three bytes, and so three columns; neither page, in Visual COBOL 8.0
+    /// and 11.0, Enterprise Developer 12.0 or cyadir of Object COBOL 4.1 and Server Express 2.0 and 4.0 SP2,
+    /// nor any other found, tells how many single-byte spaces it becomes there (docs/evidence/README.md,
+    /// convspace-utf8). The space stays as it is, and [`crate::sources::ProgramArea`] refuses it where the
+    /// number matters, once the areas of the line are known.
+    fn mark_kept_spaces(characters: Characters, in_utf8: bool, read: Data) -> Data {
+        let kept = match &read {
+            Data::Token(t) if characters.splits_spaces() && in_utf8 && t.text().contains('\u{3000}') => Some(t.with_tags(&[Tag::KEPT_DOUBLE_BYTE_SPACES])),
+            _ => None,
+        };
+        kept.map_or(read, Data::Token)
     }
 
     fn read(&mut self) -> Option<Data> {
@@ -119,19 +151,29 @@ impl SourceCharacters {
                 return Some(d);
             }
             let characters = self.characters.get();
-            // The double-byte spaces before the tabs, whose stops count the columns.
+            // The double-byte spaces before the tabs, whose stops count the columns. In UTF-8 they stay,
+            // tagged for ProgramArea (`Characters::splits_spaces`, `SourceCharacters::mark_kept_spaces`).
+            // A count of references, not a copy of the name, for each line.
+            let own = self.last_file.byte_encoding(t.start().resource(), &self.source_encoding);
+            let (encoding, in_utf8) = match own == self.source_encoding {
+                true => (self.encoding.clone(), self.in_utf8),
+                false => (own.as_deref().map(Rc::from), cobaltite_core::util::is_utf8(own.as_deref())),
+            };
             let tabs = |t: TokenRef| {
-                let t = if characters.splits_spaces() && t.text().contains('\u{3000}') { tokens::with_single_byte_spaces(&t) } else { t };
+                let t = if characters.splits_spaces() && !in_utf8 && t.text().contains('\u{3000}') { tokens::with_single_byte_spaces(&t) } else { t };
                 match characters.tabs.every() {
-                    Some(every) if t.text().contains('\t') => tokens::with_tab_stops(&t, every),
+                    Some(every) if t.text().contains('\t') => {
+                        tokens::with_tab_stops(&t, every, |c| crate::util::source_columns(c, encoding.as_deref()) as usize)
+                    }
                     _ => t,
                 }
             };
             if characters.ends_at_1a == Some(false) && !characters.null_escapes {
-                return Some(match characters.tabs {
+                let read = match characters.tabs {
                     Tabs::AsTheProject if !characters.splits_spaces() => d,
                     _ => Data::Token(tabs(t.clone())),
-                });
+                };
+                return Some(Self::mark_kept_spaces(characters, in_utf8, read));
             }
             let text: Vec<char> = t.text().chars().collect();
             let (mut left_out, mut end) = (Vec::new(), None);
@@ -179,7 +221,8 @@ impl SourceCharacters {
                 i += 1;
             }
             let Some(end) = end else {
-                return Some(Data::Token(tabs(if left_out.is_empty() { t.clone() } else { tokens::without(t, &left_out) })));
+                let read = Data::Token(tabs(if left_out.is_empty() { t.clone() } else { tokens::without(t, &left_out) }));
+                return Some(Self::mark_kept_spaces(characters, in_utf8, read));
             };
             // The rest of the file is not there, but for the end of this line.
             self.ended = Some(file);
@@ -188,7 +231,8 @@ impl SourceCharacters {
                 continue;
             }
             let head = tokens::subtoken(t, 0, end);
-            return Some(Data::Token(tabs(if left_out.is_empty() { head } else { tokens::without(&head, &left_out) })));
+            let read = Data::Token(tabs(if left_out.is_empty() { head } else { tokens::without(&head, &left_out) }));
+            return Some(Self::mark_kept_spaces(characters, in_utf8, read));
         }
     }
 }

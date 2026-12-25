@@ -1,0 +1,5 @@
+SQLCODE        0
+SQLCODE        0
+SQLCODE     1403
+--- refused
+not supported with a database yet: the column 1, a LONG, a LONG RAW or a CLOB, into a PIC N host variable

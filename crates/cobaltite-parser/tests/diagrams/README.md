@@ -5,7 +5,7 @@ and Enterprise Developer, in Japanese, `reference/micro-focus/`), transcribed on
 `tests/diagrams.rs` makes sentences from it and checks them against the grammar.
 
 All diagrams of all dialects, with their pages, versions, specs and what strict mode checks, are listed in
-[docs/syntax-diagrams.md](../../../../docs/syntax-diagrams.md) (and its Chinese and Japanese copies), which the test
+[docs/dialects/syntax-diagrams.md](../../../../docs/dialects/syntax-diagrams.md) (and its Chinese and Japanese copies), which the test
 `syntax_diagram_overview_is_current` makes from the lists and specs: `COBALTITE_WRITE_OVERVIEW=1` writes it again.
 
 ## Name
@@ -41,9 +41,9 @@ The lines before `---` give `key: value`, one per line. `#` starts a comment lin
 | `select` | the SELECT entry of FN1, if not `SELECT FN1 ASSIGN TO "F1".`, as for a clause which needs an organization |
 | `icons` | the line of icons over the page, if a whole section belongs to other dialects |
 | `flag` | `none \| why`: `FLAG` is not checked, for a page drawn without the boxes and icons of the Language Reference (the JVM COBOL reference), whose `FLAG` the diagrams of the Language Reference check; no `icons` then |
-| `known` | `sentence \| check \| why`: a check which fails on purpose, and where that is written (docs/compatibility.md, a page). There can be more than one. With the check `refused`, every level must report the sentence, as a rule of the page forbids it, and nothing else is checked. |
+| `known` | `sentence \| check \| why`: a check which fails on purpose, and where that is written (docs/dialects/compatibility-notes/diagrams.md, a page). There can be more than one. With the check `refused`, every level must report the sentence, as a rule of the page forbids it, and nothing else is checked. A check `accepted` of a level of the spec, which that level fails, is a gap of the grammar unless it says why it need not be one: `MF:20 accepted (with OSVS)`, the syntax is there only with that directive, and the test checks that the level takes the sentence after `$SET OSVS`; `MF:19 accepted (slip)`, a slip of the drawing, or a sentence which only the drawing makes and which a rule or another page forbids, named in why. The coverage which the test prints counts both kinds (`Coverage` in `tests/diagrams.rs`). Likewise a check `flagged` of a level, which that level does not report, is a gap of strict mode unless it says why it need not be one: `MF:19 flagged (sourced)`, a page, a rule, an example or a list of changes of that level has the syntax, named in why; `MF:19 flagged (elsewhere)`, the analysis reports it, or the program cannot have it without a sentence which is reported. The strict mode which the test prints counts both kinds (`Strict` in `tests/diagrams.rs`). |
 | `name` | `name \| text`: what the sentences write for a name of this diagram, in place of what `name_for` gives, where the page asks for a particular kind of it, as `function-name-1 \| CURRENT-DATE` |
-| `before` | `flagged \| why`: the syntax is new in the first version of the spec, so each level of the versions of the book before it (which no other file of the diagram has) must report each sentence; `accepted \| why`: the syntax is older than the page, so those levels must take each sentence. Levels which a version of the diagram has are left out, as versions share levels (Micro Focus 3.0 and 4.0 are 19), and strict mode goes by level. A sentence which, by `known:`, no level of the spec takes is left out too. With `by_level` of the book, each diagram which the first version does not have needs `before:` (Micro Focus: docs/compatibility-notes.md, note 4) |
+| `before` | `flagged \| why`: the syntax is new in the first version of the spec, so each level of the versions of the book before it (which no other file of the diagram has) must report each sentence; `accepted \| why`: the syntax is older than the page, so those levels must take each sentence. Levels which a version of the diagram has are left out, as versions share levels (Micro Focus 3.0 and 4.0 are 19), and strict mode goes by level. A sentence which, by `known:`, no level of the spec takes is left out too. With `by_level` of the book, each diagram which the first version does not have needs `before:` (Micro Focus: docs/dialects/compatibility-notes/strict-mode.md, note 4) |
 | `check` | `kind \| why`, for a diagram of a string which the program gives at run time: the sentences go to that check of the run time (`numval`, `numval-c`, `numval-f`, `control`; `CHECKS` in `tests/diagrams.rs`), which has to take each, but those which `known: sentence \| refused \| why` names. No `place`, `template`, `icons` or levels then. For `numval`, `numval-c` and `numval-f` the words are put together without spaces, `space` and `space-string` are a space, `digit` and `n` are `12` and `cs` is `$`; `numval-f` gives the value of the part before `E` with the exponent; for `control` they have a space between them |
 | `wrong` | `"text" \| why`, with `check`: a string which the diagram does not make, which the check has to refuse. There can be more than one. |
 | `flagged` | `sentence \| why`, in a book with strict mode beyond the diagrams (OpenESQL): a sentence which the diagram does not make, nor any other page (why names them), which the grammar takes; each level of the spec has to report it, the program staying valid. There can be more than one. |
@@ -59,16 +59,32 @@ The levels are those of `LANGLEVEL` (HRCDRHCDIR4E of 11.0): 3.0 and 4.0 are 19, 
 and 7.0 are 21, 8.0 and 9.0 are 22. 10.0 and 11.0 (23 and 24) are checked as `MF`, as the grammar
 has no later level than 22.
 
-Enterprise Developer 2.1, 2.2, 2.2U1, 2.2U2 and 2.3 (levels 16, 16, 17, 18, 18) are partial
-versions of the book (`partial` in `tests/diagrams.rs`):
+Enterprise Developer 2.1, 2.2, 2.2U1, 2.2U2 and 2.3, and Visual COBOL and Enterprise Developer
+2.3U1 and 2.3U2 (levels 16, 16, 17, 18, 18, 18, 18) are partial versions of the book (`partial` in
+`tests/diagrams.rs`):
 
 - A spec names one only where the image of 3.0 which it transcribes has the same bytes in the folder
-  of that version (`reference/micro-focus/enterprise-developer-<v>-ja`).
-- Only those specs check them. `by_level` and `before:` start at 3.0, the first version which is not
-  partial, so a diagram which a partial version lacks needs no `before:` yet.
+  of that version (`reference/micro-focus/enterprise-developer-<v>-ja`; for 2.3U1
+  `enterprise-developer-2.3-u1-ja`, for 2.3U2 both `enterprise-developer-2.3-u2-ja` and
+  `visual-cobol-2.3-u2-ja`).
+- 2.3U1 and 2.3U2 show, on most pages, the pictures of 2.3. Where they show a picture of 3.0
+  instead, the spec of 3.0 names them and a `#` line says which page draws it; the `@2.1-2.3`
+  file of the same diagram then stops at 2.3 or 2.3U1. The file names keep the versions they had.
+- Their sentences are checked at their levels: `MF:18` for 2.2U2 to 2.3U2, which stands for 2.3U2,
+  the latest product of level 18. What 2.3U1 or 2.3U2 draws and 2.3 does not has a mark of the
+  grammar that names the product (`MF<2.3U1`, `MF<2.3U2`); the test
+  `micro_focus_2_3_updates_by_product` of `tests/dialects.rs` checks that `MF:2.3` and `MF:2.2U2`
+  report it.
+- `by_level` and `before:` start at 2.1 (T0102): a diagram which a partial version lacks says
+  `before:`, and its value is checked at the levels of 2.1 to 2.3U2 too.
 - A `known:` line of level 19 covers the same check at their levels.
-- `PARTIAL_OPEN` lists the diagrams whose later syntax their levels are not yet checked to report.
-- The test prints, for each, how many families name it.
+- `PARTIAL_OPEN` lists the diagrams whose later syntax their levels are not yet checked to report
+  (empty since T0103).
+- The test prints, for each, how many families name it, how many begin with a later version and how
+  many end before it (a family of 2.x only, as `HRLHLHDRMF03IMG` of 2.1 to 2.2U2, listed in
+  `lists/old.tsv`), and fails if a family names versions before and after it but not it. Every picture
+  of 2.1 to 2.3U2 was read against the specs (T0433, T0434): where a page draws a picture of other
+  bytes with the same syntax, a `#` line of the spec says so.
 
 ## Diagram
 
@@ -133,7 +149,7 @@ to be had. The lists are by chapter, so that each session transcribes its own:
 | `b6` | the second count of 11.0: images under other headings than the general format |
 | `jvm` | the JVM COBOL reference (the images of Visual COBOL 8.0, the same bytes as those of 11.0; the managed COBOL reference of 3.0 to 7.0 has most of them) |
 | `b12` | the images of Visual COBOL 12.0 (English) whose name 11.0 does not have, or which a spec of another name transcribes |
-| `old` | what only 3.0 to 10.0 have; not counted in the 635 |
+| `old` | what only 2.1 to 10.0 have (of 2.1 to 2.3 Update 2, only families which no later version has, as `HRLHLHDRMF03IMG`); not counted in the 635 |
 
 The test prints, for each list, how many of its diagrams are transcribed, and the total of the
 635 of 11.0 and 12.0 (all kinds but `not-syntax`). A spec whose image is in no list fails.

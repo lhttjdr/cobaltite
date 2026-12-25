@@ -480,6 +480,35 @@ fn hexadecimal_numeric_literals() {
     assert!(complained.iter().any(|c| c.contains("which came with 10")), "{complained:?}");
 }
 
+/// The NCHAR extension of COBOL 3.2, level 10 (chapter 6 "Procedure Division" of the Language Reference -
+/// Additional Topics of COBOL for UNIX as HP printed it for MPE/iX 5.0, additional-topics-49.htm): the class
+/// test JAPANESE, older than DBCS and KANJI of level 19 (lhedbc0u.htm of Net Express 5.0, HRLHLHEDBC0U), and
+/// NCHAR and JAPANESE as categories of INITIALIZE ... REPLACING (lhedbc0w.htm of Net Express 5.0,
+/// HRLHLHEDBC0W). No manual of the levels before has them.
+#[test]
+fn nchar_extension_of_cobol_3_2_additional_topics_49() {
+    let source = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 G.\n 05 N PIC N(2) USAGE NCHAR.\n\
+                  PROCEDURE DIVISION.\nIF N IS JAPANESE DISPLAY 'J' END-IF.\nIF N IS NOT JAPANESE DISPLAY 'K' END-IF.\n\
+                  INITIALIZE G REPLACING NCHAR BY SPACE.\nINITIALIZE G REPLACING JAPANESE DATA BY SPACE.\nSTOP RUN.\n";
+    for level in ["MF:10", "MF:11", "MF:12", "MF:18", "MF:19", "MF"] {
+        let r = parse(source, config(level, SourceFormat::FREE));
+        assert_eq!(complaints(&r), Vec::<String>::new(), "{level}");
+        let tree = r.tree.as_ref().unwrap();
+        assert_eq!(count(tree, "classType"), 2, "{level}");
+        assert_eq!(count(tree, "categoryName"), 2, "{level}");
+    }
+    let initialize = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 G PIC X.\n\
+                      PROCEDURE DIVISION.\nINITIALIZE G REPLACING NCHAR BY SPACE.\nSTOP RUN.\n";
+    let complained = complaints(&parse(initialize, config("MF:9", SourceFormat::FREE)));
+    assert!(complained.iter().any(|c| c.contains("which came with 10")), "{complained:?}");
+    // DBCS and KANJI came with 2.3 Update 1 (Cumulative Changes 12.0, p. 76; HRLHLHDBCS0ZU903 of ED23U1 draws
+    // GUID-30277FCB, that of 2.3 says they "are not supported").
+    let dbcs = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 X PIC X(2).\n\
+                PROCEDURE DIVISION.\nIF X IS KANJI DISPLAY 'K' END-IF.\nSTOP RUN.\n";
+    let complained = complaints(&parse(dbcs, config("MF:10", SourceFormat::FREE)));
+    assert!(complained.iter().any(|c| c.contains("which came with Visual COBOL and Enterprise Developer 2.3 Update 1")), "{complained:?}");
+}
+
 /// EOF-1A (GUID-F58A04C3): a character x"1A" ends the source file. Without it, as by default on UNIX, it is a
 /// character as others.
 #[test]
@@ -567,4 +596,239 @@ fn nul_and_1a_at_the_end_of_a_file() {
     let r = GRAMMARS.with(|g| CobolParser::with_grammars(config("MF", SourceFormat::FIXED), g.clone()).unwrap().parse_file(&path)).unwrap();
     std::fs::remove_file(&path).unwrap();
     assert_eq!(complaints(&r), Vec::<String>::new());
+}
+
+/// The `$` of a line of directives of Micro Focus: in column 7 in fixed and variable format ("the $ character must be
+/// in column 7", HHBUCHCOMP08 of Visual COBOL 11.0; "a dollar ($) in column 7 in fixed-format source, or column 1 in
+/// free-format source", Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, AKAY0qIL~GWOgN13Eu~kiQ of
+/// Visual COBOL 12.0 and dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0; variable format has the areas of fixed format,
+/// OBGYGeKWSP4ZyaeXvNcpBQ of Visual COBOL 12.0), in column 1, the indicator area, in free format (Free Format,
+/// qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0). Elsewhere, also after a tab or in a copybook, the line is refused, as
+/// no page tells what the compiler does with it: a program with it is not executed, and an analysis warns of it. The
+/// sequence area may hold text before a `$` in column 7, and a `$IF` after such text holds (both branches were
+/// compiled before). A tab before the `$` leaves the rest of the line to the directive (its text was read again as
+/// program text before).
+///
+/// cobc 3.2 of GnuCOBOL takes the `$` further right in fixed and variable format and does what the line says (measured
+/// with -std=default and mf): the dialect GC reads it so. An indented line of free format is no directive here, as in
+/// Koopa's tests, where a `$` line of PL/SQL in a block of EXEC SQL may stand; outside such a block it is refused for
+/// every dialect (cobc takes it as a directive), never left out without a word.
+#[test]
+fn mf_dollar_column() {
+    const WHERE: &str = "a line of directives with its $ in column";
+    const INDENTED: &str = "indented in free format";
+    // `d` before each line of directives: a $SET, the $IF of a name which is not defined, so that only DISPLAY "B" is
+    // compiled, and a $DISPLAY.
+    let fixed = |d: &str| {
+        format!(
+            "{d}$SET NOTRUNC\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n{d}$IF X DEFINED\n\
+             \x20          DISPLAY \"A\".\n{d}$ELSE\n           DISPLAY \"B\".\n{d}$END\n{d}$DISPLAY hello\n           STOP RUN.\n"
+        )
+    };
+    let free = |d: &str| {
+        format!(
+            "{d}$SET NOTRUNC\nIDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n{d}$IF X DEFINED\n    DISPLAY \"A\".\n\
+             {d}$ELSE\n    DISPLAY \"B\".\n{d}$END\n{d}$DISPLAY hello\n    STOP RUN.\n"
+        )
+    };
+    let refused = |r: &ParseResults| {
+        r.errors.iter().chain(&r.warnings).map(|m| m.to_string()).filter(|m| m.contains(WHERE) || m.contains(INDENTED)).collect::<Vec<_>>()
+    };
+    let cases = [
+        (fixed("      "), SourceFormat::FIXED, None),
+        (fixed("000100"), SourceFormat::FIXED, None),
+        (fixed("      ").replace("\n      $IF", "\n001234$IF"), SourceFormat::FIXED, None),
+        (fixed("       "), SourceFormat::FIXED, Some("column 8, in the format FIXED")),
+        (fixed("           "), SourceFormat::FIXED, Some("column 12, in the format FIXED")),
+        // A tab reaches column 9 with SOURCETABSTOP"8", the default (HRCDRHCDIRCE).
+        (fixed("\t"), SourceFormat::FIXED, Some("column 9, in the format FIXED")),
+        (fixed("      "), SourceFormat::VARIABLE, None),
+        (fixed("       "), SourceFormat::VARIABLE, Some("column 8, in the format VARIABLE")),
+        (free(""), SourceFormat::FREE, None),
+        (free("  "), SourceFormat::FREE, Some(INDENTED)),
+        (free("\t"), SourceFormat::FREE, Some(INDENTED)),
+    ];
+    for (source, format, expected) in &cases {
+        let r = parse(source, config("MF", *format));
+        let run = parse(source, ParserConfig { executing: true, ..config("MF", *format) });
+        match expected {
+            None => {
+                assert_eq!(complaints(&r), Vec::<String>::new(), "{source}");
+                assert!(run.valid && refused(&run).is_empty(), "{source}{:?}", run.errors);
+                assert_eq!(count(r.tree.as_ref().unwrap(), "displayStatement"), 1, "{source}");
+            }
+            Some(what) => {
+                let found = refused(&r);
+                // An indented line is program text then, which the parse may not take.
+                assert!((r.valid || *what == INDENTED) && found.len() == 5 && found.iter().all(|m| m.contains(what) && m.contains("qEqyn_rdUHZxTI1S~ofKyA")), "{source}{found:?}");
+                assert!(r.warnings.iter().any(|m| m.to_string().contains(what)), "an analysis warns: {source}");
+                assert!(!run.valid && refused(&run).len() == 5, "{source}{:?}", run.errors);
+            }
+        }
+    }
+    // GnuCOBOL: the same lines of fixed and variable format are read as directives, none refused, and the $IF holds;
+    // the indented ones of free format are refused as for MF.
+    for (source, format, expected) in &cases {
+        let r = parse(source, ParserConfig { executing: true, ..config("GC", *format) });
+        if *expected == Some(INDENTED) {
+            assert!(!r.valid && refused(&r).len() == 5, "{source}{:?}", r.errors);
+            continue;
+        }
+        assert!(r.valid && refused(&r).is_empty(), "{source}{:?}", r.errors);
+        assert_eq!(count(r.tree.as_ref().unwrap(), "displayStatement"), 1, "{source}");
+        assert_eq!(count(r.tree.as_ref().unwrap(), "set"), 1, "{source}");
+    }
+    // A `$` line of PL/SQL, indented in a block of EXEC SQL, is part of the block (Pro*COBOL Programmer's Guide, the
+    // conditional compilation of PL/SQL), and no indented directive.
+    let block = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    EXEC SQL EXECUTE\n      BEGIN\n        $IF X $THEN NULL;\n        $END\n      END;\n    END-EXEC.\n    STOP RUN.\n";
+    // Without Pro*COBOL too, and for GnuCOBOL: for Micro Focus an indented line is a "normal source line"
+    // (qEqyn_rdUHZxTI1S~ofKyA), text of the statement; cobc 3.2 compiles no EXEC SQL, which a precompiler takes first.
+    for dialect in ["MF", "GC"] {
+        let r = parse(block, config(dialect, SourceFormat::FREE));
+        assert!(refused(&r).is_empty(), "{dialect}: {:?}", r.warnings);
+    }
+    // Each word which a directive line may start with, indented: refused once, also with no blank after the word.
+    for (line, word) in [
+        ("$ELSE-IF X DEFINED", "$ELSE-IF"),
+        ("$ELIF X DEFINED", "$ELIF"),
+        ("$REGION A", "$REGION"),
+        ("$END-REGION", "$END-REGION"),
+        ("$END.", "$END"),
+        ("$SET\"NOTRUNC\"", "$SET"),
+        ("$display hello", "$DISPLAY"),
+    ] {
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n   {line}\n    STOP RUN.\n");
+        let found = refused(&parse(&source, config("MF", SourceFormat::FREE)));
+        assert!(found.len() == 1 && found[0].contains(&format!("a line of {word} indented")), "{line}: {found:?}");
+    }
+    // Not a directive word: no such refusal.
+    let other = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n   $ENDX\n    STOP RUN.\n";
+    assert!(refused(&parse(other, config("MF", SourceFormat::FREE))).is_empty());
+
+    // In a copybook, as in the source.
+    let in_book = |line: &str| {
+        let dir = std::env::temp_dir().join(format!("cobaltite-dollar-column-{}-{}", line.len(), std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("BOOK.CPY"), format!("{line}\n       01 A PIC X.\n")).unwrap();
+        let source = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       COPY BOOK.\n       PROCEDURE DIVISION.\n           STOP RUN.\n";
+        let base = config_on_windows("MF", SourceFormat::FIXED);
+        let r = parse(source, ParserConfig { preprocessing: true, copybook_paths: vec![dir.clone()], executing: true, ..base });
+        let _ = std::fs::remove_dir_all(&dir);
+        r
+    };
+    let r = in_book("      $SET NOTRUNC");
+    assert!(r.valid && refused(&r).is_empty(), "{:?}", r.errors);
+    let r = in_book("       $SET NOTRUNC");
+    let found = refused(&r);
+    assert!(!r.valid && found.len() == 1 && found[0].contains("BOOK") && found[0].contains("column 8"), "{:?}", r.errors);
+}
+
+/// DIRECTIVES-IN-COMMENTS (HRCDRHCDIR2S of Visual COBOL 8.0 and 11.0; cyadir of Object COBOL 4.1 and Server Express 4.0
+/// SP2): "$SET can appear anywhere on a line, provided it is the first thing on the line. However, if this directive is
+/// set, the $SET statement is processed even if the line is a comment line (asterisk in column 7)". Its default,
+/// NODIRECTIVES-IN-COMMENTS, leaves the line a comment. "$SET: 任意": from outside the source, in a `$SET` before the
+/// line (one after it does not count for it), in a comment line itself, and in a copybook. Seen here by NOMFCOMMENT,
+/// which makes `*00010     STOP RUN.` a statement (HRCDRHCDIR4F), and by SOURCEFORMAT"FREE". In fixed and variable
+/// format, after a sequence number, after spaces, in lower case, before an inline comment; between a continued line and
+/// its continuation as a `$SET` line there. Not processed: `*>`, `**` and other text before `$SET`, which then is not
+/// the first thing on the line, and `$DISPLAY`, which is no `$SET`. Refused while it holds, as its page names no other
+/// comment line: `/` in column 7, and `*` or `/` in column 1 of free format.
+#[test]
+fn directives_in_comments_hrcdrhcdir2s() {
+    const ON: &str = "      $SET DIRECTIVES-IN-COMMENTS\n";
+    const NOT: &str = "with DIRECTIVES-IN-COMMENTS";
+    let source = |before: &str, line: &str| {
+        format!(
+            "{before}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n{line}\n\
+             *00010     STOP RUN.\n           STOP RUN.\n"
+        )
+    };
+    let refused = |r: &ParseResults| r.errors.iter().chain(&r.warnings).map(|m| m.to_string()).filter(|m| m.contains(NOT)).collect::<Vec<_>>();
+    let stops_in = |text: &str, config: ParserConfig| {
+        let r = parse(text, config);
+        assert_eq!(complaints(&r), Vec::<String>::new(), "{text}");
+        count(r.tree.as_ref().unwrap(), "stopStatement")
+    };
+    let stops = |before: &str, line: &str| stops_in(&source(before, line), config("MF", SourceFormat::FIXED));
+
+    // The default leaves the comment line, and so does the NO form.
+    assert_eq!(stops("", "      *$SET NOMFCOMMENT"), 1);
+    assert_eq!(stops("      $SET NODIRECTIVES-IN-COMMENTS\n", "      *$SET NOMFCOMMENT"), 1);
+    // With it the line is a $SET: the first thing after the asterisk, wherever it is.
+    for line in [
+        "      *$SET NOMFCOMMENT",
+        "      *    $SET NOMFCOMMENT",
+        "000100*$SET NOMFCOMMENT",
+        "      *$set nomfcomment",
+        "      *$SET NOMFCOMMENT *> the rest of the line is a comment",
+    ] {
+        assert_eq!(stops(ON, line), 2, "{line}");
+    }
+    // Executed so: the $ after the asterisk is no $ out of column 7 (HHBUCHCOMP08 is for lines of directives).
+    let run = parse(&source(ON, "      *$SET NOMFCOMMENT"), ParserConfig { executing: true, ..config("MF", SourceFormat::FIXED) });
+    assert!(run.valid && !run.errors.iter().any(|m| m.to_string().contains("its $ in column")), "{:?}", run.errors);
+    // NODIRECTIVES-IN-COMMENTS after it, also in a comment line; DIRECTIVES-IN-COMMENTS only after the line.
+    assert_eq!(stops("      $SET DIRECTIVES-IN-COMMENTS NODIRECTIVES-IN-COMMENTS\n", "      *$SET NOMFCOMMENT"), 1);
+    assert_eq!(stops(&format!("{ON}      *$SET NODIRECTIVES-IN-COMMENTS\n"), "      *$SET NOMFCOMMENT"), 1);
+    assert_eq!(stops("", &format!("      *$SET NOMFCOMMENT\n{}", ON.trim_end())), 1);
+    // Not the first thing on the line, or no $SET: a comment line, of which nothing is said.
+    for line in ["      *> $SET NOMFCOMMENT", "      * NOTE $SET NOMFCOMMENT", "      **$SET NOMFCOMMENT", "      *$DISPLAY hello"] {
+        assert_eq!(stops(ON, line), 1, "{line}");
+    }
+    // From outside the source.
+    let outside = cobaltite_grammars::dialects::Directives { outside: vec!["DIRECTIVES-IN-COMMENTS".to_string()], ..Default::default() };
+    let mf = Some(Dialect::from_name("MF").unwrap().with_outside(&outside).unwrap());
+    assert_eq!(stops_in(&source("", "      *$SET NOMFCOMMENT"), ParserConfig { strict: mf, dialect: mf, ..config("MF", SourceFormat::FIXED) }), 2);
+    // Variable format has the indicator area in column 7 too.
+    let set_nodes = |text: &str, format: SourceFormat| count(parse(text, config("MF", format)).tree.as_ref().unwrap(), "set");
+    assert_eq!(set_nodes(&source(ON, "      *$SET NOMFCOMMENT"), SourceFormat::VARIABLE), 2);
+    assert_eq!(set_nodes(&source("", "      *$SET NOMFCOMMENT"), SourceFormat::VARIABLE), 0);
+    // The format which it sets.
+    let free_after = format!("{ON}      *$SET SOURCEFORMAT\"FREE\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    STOP RUN.\n");
+    assert_eq!(stops_in(&free_after, config("MF", SourceFormat::FIXED)), 1);
+    // In a copybook.
+    let dir = std::env::temp_dir().join(format!("cobaltite-directives-in-comments-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("BOOK.CPY"), "      *$SET NOMFCOMMENT\n").unwrap();
+    let in_book = |before: &str| {
+        let base = config_on_windows("MF", SourceFormat::FIXED);
+        stops_in(&source(before, "           COPY BOOK."), ParserConfig { preprocessing: true, copybook_paths: vec![dir.clone()], ..base })
+    };
+    let (off, on) = (in_book(""), in_book(ON));
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!((off, on), (1, 2));
+    // Between a continued literal and its continuation, as a $SET line there.
+    let continued = |line: &str| {
+        let text = format!(
+            "{ON}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n           DISPLAY \"AB\n{line}\n\
+             \x20     -    \"CD\".\n           STOP RUN.\n"
+        );
+        let r = parse(&text, config("MF", SourceFormat::FIXED));
+        let tree = r.tree.as_ref().unwrap();
+        (r.valid, complaints(&r).len(), count(tree, "displayStatement"), count(tree, "set"))
+    };
+    assert_eq!(continued("      *$SET KEYCHECK"), continued("      $SET KEYCHECK"));
+
+    // `/` in column 7: refused while it holds, a comment line otherwise.
+    for format in [SourceFormat::FIXED, SourceFormat::VARIABLE] {
+        let r = parse(&source(ON, "      /$SET NOMFCOMMENT"), config("MF", format));
+        let found = refused(&r);
+        assert!(found.len() == 1 && found[0].contains("/ in column 7") && found[0].contains("HRCDRHCDIR2S"), "{format:?}: {found:?}");
+        assert_eq!(count(r.tree.as_ref().unwrap(), "stopStatement"), 1, "{format:?}");
+        let run = parse(&source(ON, "      /$SET NOMFCOMMENT"), ParserConfig { executing: true, ..config("MF", format) });
+        assert!(!run.valid && refused(&run).len() == 1, "{format:?}: {:?}", run.errors);
+    }
+    assert_eq!(stops("", "      /$SET NOMFCOMMENT"), 1);
+    // Free format, whose comment lines have `*` or `/` in column 1: refused while it holds.
+    let free = |before: &str, line: &str| format!("{before}IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n{line}\n    STOP RUN.\n");
+    for line in ["*$SET NOTRUNC", "/ $SET NOTRUNC"] {
+        let text = free("$SET DIRECTIVES-IN-COMMENTS\n", line);
+        let r = parse(&text, config("MF", SourceFormat::FREE));
+        let found = refused(&r);
+        assert!(r.valid && found.len() == 1 && found[0].contains("column 1 of free format") && found[0].contains("HRCDRHCDIR2S"), "{line}: {found:?}");
+        let run = parse(&text, ParserConfig { executing: true, ..config("MF", SourceFormat::FREE) });
+        assert!(!run.valid && refused(&run).len() == 1, "{line}: {:?}", run.errors);
+        assert_eq!(complaints(&parse(&free("", line), config("MF", SourceFormat::FREE))), Vec::<String>::new(), "{line}");
+    }
+    assert!(refused(&parse(&free("$SET DIRECTIVES-IN-COMMENTS\n", "*> $SET NOTRUNC"), config("MF", SourceFormat::FREE))).is_empty());
 }

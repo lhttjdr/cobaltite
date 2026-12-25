@@ -1,7 +1,8 @@
 # Cobaltite for VS Code
 
-Starts the language server `cobaltite-lsp`, which shows problems, the outline, and
-where names and programs are defined. What it can do is under "Language server" in the
+Starts the language server `cobaltite-lsp`, which shows problems, the outline,
+where names and programs are defined, declarations on hover, and completes names and
+reserved words. What it can do is under "Language server" in the
 README of the project.
 
 It is plain JavaScript, so there is nothing to compile. In this folder:

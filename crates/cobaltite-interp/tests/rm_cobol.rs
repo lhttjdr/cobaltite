@@ -246,15 +246,112 @@ fn communication() {
     lowered_source(source).unwrap();
 }
 
-/// What the rules do not tell is refused with the name of the rule. With only those of RM/COBOL
-/// every program is, as its arithmetic is not told of (LRM p. 201; UG p. 448).
+/// What a program shows with the rules of RM/COBOL alone (rules/RM-run.toml), or why it is refused.
+fn ran_by_rm(data: &str, procedure: &str) -> Result<String, Vec<String>> {
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\n\
+         PROCEDURE DIVISION.\n{procedure}\n    STOP RUN.\n"
+    );
+    let model = analyzed(&source, Options::of(Dialect::Rm));
+    let programs = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: false, coverage: false });
+    let programs = programs.map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>())?;
+    let mut out = Vec::new();
+    match run(&programs, &mut out, &mut Vec::new()) {
+        Err(Failure::Program { text, .. }) => out.extend(format!("error: {text}").bytes()),
+        other => other.map(|_| ()).unwrap(),
+    }
+    Ok(String::from_utf8_lossy(&out).into_owned())
+}
+
+#[track_caller]
+fn refused_by_rm(data: &str, procedure: &str, expected: &str) {
+    let errors = ran_by_rm(data, procedure).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+}
+
+/// No rule which every program needs is unknown any more, so programs run with the rules of RM/COBOL
+/// alone: data without a VALUE has the fill character, a space (UG pp. 205, 367); LENGTH OF is an
+/// integer (LRM p. 17); ROUNDED (LRM pp. 201-202); and arithmetic which only adds, subtracts and
+/// multiplies with at most 30 digits, which RM/COBOL computes exactly as it guarantees 36 (UG p. 448).
 #[test]
-fn unknown_rules() {
-    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nSTOP RUN.\n";
+fn programs_run_with_the_rules_of_rm_ug448() {
+    let data = "01 A PIC X(3).\n01 N PIC 9(3) VALUE 5.\n01 M PIC 9(5)V99 VALUE 1.25.\n01 R PIC 9(7)V99.";
+    let procedure = "DISPLAY \"[\" A \"]\".\nADD 1 TO N.\nDISPLAY N.\nCOMPUTE R ROUNDED = M * 3 + N - 0.005.\nDISPLAY R.\n\
+                     MOVE LENGTH OF A TO N.\nDISPLAY N.\nIF N + 1 > 3 DISPLAY \"MORE\" END-IF.\nMULTIPLY 2 BY N.\nDISPLAY N.";
+    assert_eq!(ran_by_rm(data, procedure).unwrap(), "[   ]\n006\n000000975\n003\nMORE\n006\n");
+}
+
+/// The arithmetic which the manuals do not tell is refused with run.arithmetic: how many decimals a
+/// quotient keeps and how intermediate results are cut (LRM pp. 200-205, 292, 316), of which 36 digits are
+/// guaranteed, and 18 of exponentiation (UG p. 448).
+#[test]
+fn arithmetic_not_told_lrm_p201() {
+    let data = "01 M PIC 9(5)V99 VALUE 1.25.\n01 R PIC 9(7)V99.\n01 N PIC 9(3).\n01 B PIC 9(30) VALUE 1.";
+    refused_by_rm(data, "COMPUTE R = M / 3.", "there is no rule for run.arithmetic, and it divides");
+    refused_by_rm(data, "DIVIDE 3 INTO M.", "there is no rule for run.arithmetic, and it divides");
+    refused_by_rm(data, "DIVIDE M BY 3 GIVING R REMAINDER N.", "there is no rule for run.arithmetic");
+    refused_by_rm(data, "COMPUTE R = M ** 2.", "there is no rule for run.arithmetic, and it raises to a power");
+    refused_by_rm(data, "ADD 1 TO B.", "there is no rule for run.arithmetic, and a result can have more than 30 digits");
+    refused_by_rm(data, "IF M / 2 > 1 DISPLAY \"MORE\" END-IF.", "there is no rule for run.arithmetic, and it divides");
+}
+
+/// "results are undefined" where a numeric item does not hold a number (LRM p. 203): the program ends.
+#[test]
+fn incompatible_data_lrm_p203() {
+    let shown = ran_by_rm("01 G.\n 05 D PIC 9(3).", "MOVE \"1A3\" TO G.\nADD 1 TO D.\nDISPLAY D.").unwrap();
+    assert!(shown.starts_with("error: "), "{shown}");
+}
+
+/// An index data item "can be part of a group that is referred to in a MOVE statement ..., in which case, no
+/// conversion will take place" (LRM p. 145), but its bytes are not told: a group which holds one, and an item
+/// which redefines it, are refused where they are used; the index data item itself runs.
+#[test]
+fn bytes_of_index_data_items_lrm_p145() {
+    let data = "01 G.\n 05 I INDEX.\n 05 A PIC X.\n01 H REDEFINES G PIC X(5).\n01 J INDEX.\n01 T.\n 05 E PIC X OCCURS 3 INDEXED BY K.\n01 N PIC 9.";
+    let expected = "here, as its bytes are those of the index data item I";
+    refused_by_rm(data, "MOVE G TO T.", expected);
+    refused_by_rm(data, "DISPLAY G.", expected);
+    refused_by_rm(data, "DISPLAY H.", expected);
+    let shown = ran_by_rm(data, "SET K TO 2.\nSET J TO K.\nSET I TO J.\nSET K TO I.\nSET N TO K.\nMOVE \"Z\" TO A.\nDISPLAY N A.");
+    assert_eq!(shown.unwrap(), "2Z\n");
+}
+
+/// RETURN-CODE is PICTURE S9999 COMP-4 (LRM p. 21), and COMP-4 holds the digits of its picture.
+#[test]
+fn return_code_lrm_p21() {
+    assert_eq!(ran_by_rm("01 N PIC 9(5).", "MOVE 12345 TO RETURN-CODE.\nMOVE RETURN-CODE TO N.\nDISPLAY N.").unwrap(), "02345\n");
+}
+
+/// What depends on a rule which the manuals do not tell is refused with its name (rules/RM-run.toml).
+#[test]
+fn refused_where_a_rule_is_not_told() {
+    // COMP-5 has the size errors of BINARY, by its picture, and no sign without S (LRM pp. 143-144).
+    refused_by_rm("01 C PIC 9(4) COMP-5.", "MOVE 1 TO C.", "there is no rule for run.comp-5");
+    // Whether the case of a name counts when CALL matches it (UG p. 240; LRM p. 21).
+    refused_by_rm("01 A PIC X.", "CALL \"SUB\".", "there is no rule for run.program-names");
+    refused_by_rm("01 A PIC X.", "CANCEL \"SUB\".", "there is no rule for run.program-names");
+    // The end of the input ends the run (UG p. 44).
+    refused_by_rm("01 A PIC X(3).", "ACCEPT A.", "there is no rule for run.accept");
+    // DISPLAY shows the bytes of a number as they are (LRM pp. 301, 306); those of a number without a sign
+    // of USAGE DISPLAY are its digits, which every value of the rule shows.
+    refused_by_rm("01 S PIC S9(3) VALUE -12.", "DISPLAY S.", "there is no rule for run.display-numbers");
+    refused_by_rm("01 S PIC 9(3) COMP-3 VALUE 12.", "DISPLAY S.", "there is no rule for run.display-numbers");
+    assert_eq!(ran_by_rm("01 S PIC 9(3)V9 VALUE 12.5.", "DISPLAY S.").unwrap(), "0125\n");
+    // The fill character is in EXTERNAL records too (UG pp. 205, 367).
+    refused_by_rm("01 E PIC X(4) EXTERNAL.", "DISPLAY E.", "the EXTERNAL record E, which RM/COBOL fills with its fill character");
+}
+
+/// Every file depends on five rules which the manuals leave unknown (LRM pp. 80, 105-106, 379, 440;
+/// UG pp. 248, 419): files are refused, with their names.
+#[test]
+fn files_not_told() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+                  SELECT F ASSIGN TO \"F\".\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X.\nPROCEDURE DIVISION.\nM1.\nSTOP RUN.\n";
     let model = analyzed(source, Options::of(Dialect::Rm));
     let errors = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: false, coverage: false }).unwrap_err();
-    let expected = "it is not known how RM executes programs: there are no rules for run.arithmetic";
-    assert!(errors[0].text.starts_with(expected), "{}", errors[0].text);
+    let expected = "it is not known how RM executes the file F: there are no rules for run.files.assigned-name, run.files.length-of-record, \
+                    run.files.rest-of-area, run.files.status and run.files.record-contains";
+    assert!(errors.iter().any(|e| e.text == expected), "{errors:?}");
     // COMP-6 has no sign (LRM p. 144).
     refused("01 N PIC S9(3) COMP-6.", "MOVE 1 TO N.", "has USAGE COMP-6, which has no sign");
 }
@@ -309,9 +406,15 @@ fn value_registers() {
     // PIC S9(3)V9, one digit in a byte.
     assert_eq!(shows("HIGHEST-VALUE OF Z"), " 000999.90\n");
     assert_eq!(shows("MIN-VALUE OF Z"), "-000999.90\n");
-    // LRM p. 19: MOVE cuts the digits. That COMPUTE without ON SIZE ERROR keeps them is a rule of
-    // arithmetic, which RM-run.toml does not have yet.
+    // LRM p. 19: MOVE cuts the digits, and COMPUTE without ON SIZE ERROR keeps what the bytes hold (run.size-error-binary =
+    // "bytes"); beyond them, and for other items, the value is undefined (LRM p. 202), and the program ends.
     assert_eq!(registers("MOVE MAX-VALUE OF B TO B. MOVE B TO R. DISPLAY R."), " 002767.00\n");
+    assert_eq!(registers("COMPUTE B = MAX-VALUE OF B. MOVE B TO R. DISPLAY R."), " 032767.00\n");
+    assert_eq!(registers("MOVE 9999 TO B. ADD 20000 TO B. MOVE B TO R. DISPLAY R."), " 029999.00\n");
+    let ended = registers("MOVE 9999 TO B. ADD 30000 TO B. DISPLAY \"NOT HERE\".");
+    assert!(ended.contains("a size error without ON SIZE ERROR, where the result does not fit the bytes of the binary target") && ended.contains("LRM pp. 19-20, 202"), "{ended}");
+    let ended = registers("COMPUTE P = 999 + 1. DISPLAY \"NOT HERE\".");
+    assert!(ended.contains("a size error without ON SIZE ERROR, after which") && ended.contains("RM/COBOL: LRM p. 202"), "{ended}");
     let high = "MOVE HIGHEST-VALUE OF A TO H. IF H = HIGH-VALUES DISPLAY \"HIGH\" END-IF.\n\
                 MOVE MIN-VALUE OF A TO H. IF H = LOW-VALUES DISPLAY \"LOW\" END-IF.";
     assert_eq!(registers(high), "HIGH\nLOW\n");
@@ -399,4 +502,15 @@ fn when_compiled_register() {
     assert_eq!(shown.len(), 22, "{out}");
     assert!(shown.ends_with("  "), "20 characters: {out}");
     assert_eq!(rest, "\nOSVS\n", "{out}");
+}
+
+/// "If the SIZE ERROR phrase is not specified ...: The values of resultant identifiers for which a size error condition
+/// exists are undefined ... and the NOT SIZE ERROR phrase, if specified, is ignored" (LRM p. 202): NOT ON SIZE ERROR
+/// alone ends the program at a size error of a DISPLAY item as no phrase does.
+#[test]
+fn not_on_size_error_alone_p202() {
+    let data = "01 D PIC 99 VALUE 13.";
+    let ended = String::from_utf8(shown(data, "ADD 150 TO D NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD DISPLAY D.")).unwrap();
+    assert!(ended.starts_with("not supported: a size error without ON SIZE ERROR, ") && ended.contains("RM/COBOL: LRM p. 202"), "{ended}");
+    assert_eq!(shown(data, "ADD 1 TO D NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD DISPLAY D."), b"NOT\n14\n");
 }

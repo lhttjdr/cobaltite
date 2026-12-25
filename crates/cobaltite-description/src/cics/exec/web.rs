@@ -13,7 +13,7 @@ use cobaltite_runtime::cics::{CicsCommand, Command, Value};
 use cobaltite_runtime::Decimal;
 
 use super::documents::Document;
-use super::{has, is_container_name, option, quoted, raised, wrong, Containers, Docs, Done, Executes};
+use super::{decide, has, is_container_name, option, quoted, raised, unsettled, wrong, Containers, Docs, Done, Executes};
 use crate::cics::{Http, Request};
 use crate::executing::Problem;
 
@@ -183,11 +183,11 @@ pub trait Webs: Executes {
         let (request, http) = self.http()?;
         self.no_conversion(c)?;
         let data = match http.method.as_str() {
-            "GET" => http.query.clone().unwrap_or_default().into_bytes(),
+            "GET" => self.text_in_program("the query string of `cics.web`", http.query.as_deref().unwrap_or_default())?,
             "POST" => match content_type(&http).as_deref().map(media_type) {
                 Some(t) if t.eq_ignore_ascii_case("application/x-www-form-urlencoded") => request.body,
                 Some(t) if t.eq_ignore_ascii_case("multipart/form-data") => {
-                    return wrong(format!("not supported: forms of multipart/form-data, as the API reference does not say what WEB READ FORMFIELD gives for the headers and files of their parts: {}", c.text));
+                    return unsettled(decide("UCI037"), format!("not supported: forms of multipart/form-data, as the API reference does not say what WEB READ FORMFIELD gives for the headers and files of their parts: {}", c.text));
                 }
                 _ => return raised(unknown, 153),
             },
@@ -207,7 +207,7 @@ pub trait Webs: Executes {
     fn query(&self, c: &Command<Self::Parts>) -> Done<Pairs> {
         let (_, http) = self.http()?;
         self.no_conversion(c)?;
-        let data = http.query.unwrap_or_default().into_bytes();
+        let data = self.text_in_program("the query string of `cics.web`", http.query.as_deref().unwrap_or_default())?;
         // "No keyword parameters were supplied in the HTTP request."
         if data.is_empty() {
             return raised("INVREQ", 13);
@@ -221,7 +221,9 @@ pub trait Webs: Executes {
         if http.headers.is_empty() {
             return raised("INVREQ", 43);
         }
-        Ok(http.headers.iter().map(|(n, v)| (n.as_bytes().to_vec(), v.as_bytes().to_vec())).collect())
+        // In the characters of the program, as CICS gives them (see the top): those of the encoding of the source.
+        let text = |what: &str, t: &str| self.text_in_program(&format!("{what} of `cics.web`"), t);
+        http.headers.iter().map(|(n, v)| Ok((text("the name of an HTTP header", n)?, text(&format!("the HTTP header {n}"), v)?))).collect()
     }
 
     /// The name which an option has, of NAMELENGTH bytes, or as many as it has: "LENGERR 1: The
@@ -232,7 +234,7 @@ pub trait Webs: Executes {
             Some(n) => n as usize,
             None => self.area_in(c, name)?.unwrap_or(0),
         };
-        Ok(self.bytes(self.part_of(c, name, n)?, n).to_vec())
+        Ok(self.sent_bytes(c, name, self.part_of(c, name, n)?, n)?.to_vec())
     }
 
     /// Puts as much of `data` as there is `room` for into the area of an option, and sets the option
@@ -276,7 +278,7 @@ pub trait Webs: Executes {
             return raised("LENGERR", 1);
         }
         // "The form field with the given name cannot be found."
-        let Some((_, value)) = pairs.iter().find(|(n, _)| n.eq_ignore_ascii_case(&wanted)) else { return raised("NOTFND", 1) };
+        let Some((_, value)) = pairs.iter().find(|(n, _)| same_name(n, &wanted, self.source_encoding())) else { return raised("NOTFND", 1) };
         if has(c, "SET") {
             // "The pointer reference is valid until the end of the task."
             self.copy_for_set(c, value)?;
@@ -300,14 +302,14 @@ pub trait Webs: Executes {
             return raised("LENGERR", 1);
         }
         // The names of header fields are "case-insensitive" (RFC 7230, 3.2).
-        let found: Vec<&Vec<u8>> = pairs.iter().filter(|(n, _)| n.eq_ignore_ascii_case(&wanted)).map(|(_, v)| v).collect();
+        let found: Vec<&Vec<u8>> = pairs.iter().filter(|(n, _)| same_name(n, &wanted, self.source_encoding())).map(|(_, v)| v).collect();
         match found[..] {
             [] => raised("NOTFND", 1),
             [value] => {
                 let value = value.clone();
                 if self.puts_part(c, "VALUE", "VALUELENGTH", room as usize, &value, false)? { raised("LENGERR", 2) } else { Ok(()) }
             }
-            _ => wrong(format!("not supported: WEB READ HTTPHEADER of a header which the request has {} times, as the API reference does not say which it gives: {}", found.len(), c.text)),
+            _ => unsettled(decide("UCI039"), format!("not supported: WEB READ HTTPHEADER of a header which the request has {} times, as the API reference does not say which it gives: {}", found.len(), c.text)),
         }
     }
 
@@ -325,7 +327,7 @@ pub trait Webs: Executes {
                 return wrong(format!("{} needs NAMELENGTH with the name", c.text));
             }
             let wanted = self.given_name(c, name)?;
-            match pairs.iter().position(|(n, _)| n.eq_ignore_ascii_case(&wanted)) {
+            match pairs.iter().position(|(n, _)| same_name(n, &wanted, self.source_encoding())) {
                 Some(i) => next = i,
                 None => return raised("NOTFND", 1),
             }
@@ -370,7 +372,7 @@ pub trait Webs: Executes {
                 return raised("INVREQ", 3);
             }
             if let Some(o) = ["SCHEME", "HOST", "HOSTTYPE", "PORTNUMBER", "QUERYSTRING"].into_iter().find(|o| has(c, o)) {
-                return wrong(format!("not supported: {o} of a message of the USER protocol, as the API reference does not say what it gives: {}", c.text));
+                return unsettled(decide("UCI040"), format!("not supported: {o} of a message of the USER protocol, as the API reference does not say what it gives: {}", c.text));
             }
             return Ok(self.puts_number(c, "REQUESTTYPE", HTTPNO, 4)?);
         };
@@ -415,7 +417,8 @@ pub trait Webs: Executes {
                     }
                 }
             }
-            if self.puts_part(c, area, length, room as usize, text.as_bytes(), false)? {
+            let text = self.text_in_program(&format!("{area} of `cics.web`"), text)?;
+            if self.puts_part(c, area, length, room as usize, &text, false)? {
                 first.get_or_insert(truncated);
             }
         }
@@ -426,9 +429,15 @@ pub trait Webs: Executes {
     fn parses_url(&mut self, c: &Command<Self::Parts>) -> Done<()> {
         let n = self.count(c, "URLLENGTH")?.expect("URLLENGTH is there");
         let n = usize::try_from(n).unwrap_or(0);
-        let url = String::from_utf8_lossy(self.bytes(self.part_of(c, "URL", n)?, n)).into_owned();
+        let url = self.sent_bytes(c, "URL", self.part_of(c, "URL", n)?, n)?;
+        // A URL has only ASCII characters (RFC 3986, 2); the API reference does not say what WEB PARSE
+        // URL does with other bytes, which would also be read as no character or as another one.
+        if !url.is_ascii() {
+            return unsettled(decide("UCI041"), format!("not supported: a URL with the bytes {}, which are not ASCII, as a URL has only ASCII characters (RFC 3986, 2) and the API reference does not say what WEB PARSE URL does with others: {}", hex_of(url), c.text));
+        }
+        let url = String::from_utf8(url.to_vec()).expect("it is ASCII");
         if url.contains('#') {
-            return wrong(format!("not supported: a URL with a fragment, as the API reference does not say what WEB PARSE URL does with it: {}", c.text));
+            return unsettled(decide("UCI042"), format!("not supported: a URL with a fragment, as the API reference does not say what WEB PARSE URL does with it: {}", c.text));
         }
         // "Incorrect URL."
         let Some((scheme, rest)) = url.split_once("://") else { return raised("INVREQ", 28) };
@@ -449,7 +458,7 @@ pub trait Webs: Executes {
             None => (rest, ""),
         };
         if path.is_empty() {
-            return wrong(format!("not supported: a URL without a path, as the API reference does not say what WEB PARSE URL gives for it: {}", c.text));
+            return unsettled(decide("UCI043"), format!("not supported: a URL without a path, as the API reference does not say what WEB PARSE URL gives for it: {}", c.text));
         }
         // "If you specify an IPv6 address in a URL, for example, http://[::a:b:c:d]:80, HOST returns
         // the address without brackets."
@@ -517,7 +526,7 @@ pub trait Webs: Executes {
         self.puts_number(c, "TYPE", if request.http.is_some() { HTTPYES } else { HTTPNO }, 4)?;
         if has(c, "MEDIATYPE") {
             let Some(t) = &content_type else {
-                return wrong(format!("not supported: MEDIATYPE of a request without a Content-Type header, as the API reference does not say what it gives then: {}", c.text));
+                return unsettled(decide("UCI044"), format!("not supported: MEDIATYPE of a request without a Content-Type header, as the API reference does not say what it gives then: {}", c.text));
             };
             self.puts_padded(c, "MEDIATYPE", media_type(t).as_bytes(), 56)?;
         }
@@ -687,7 +696,7 @@ pub trait Webs: Executes {
                 return raised("INVREQ", 148);
             }
             if let Some(o) = ["STATUSCODE", "STATUSTEXT", "STATUSLEN", "LENGTH", "MEDIATYPE", "CLOSESTATUS", "CLOSE", "NOCLOSE"].into_iter().find(|o| has(c, o)) {
-                return wrong(format!("not supported: {o} of a message of the USER protocol, as the API reference does not say what it does then: {}", c.text));
+                return unsettled(decide("UCI045"), format!("not supported: {o} of a message of the USER protocol, as the API reference does not say what it does then: {}", c.text));
             }
             let body = self.body(c, chunking)?;
             return self.responds(c, Response { is_http: false, status: 0, text: None, headers: Vec::new(), body }, action);
@@ -702,7 +711,7 @@ pub trait Webs: Executes {
         }
         if state == Sent::Chunking {
             if !is_chunk {
-                return wrong(format!("not supported: WEB SEND without CHUNKING during a chunked response, as the API reference does not say what it does: {}", c.text));
+                return unsettled(decide("UCI046"), format!("not supported: WEB SEND without CHUNKING during a chunked response, as the API reference does not say what it does: {}", c.text));
             }
             for (options, resp2) in [
                 (&["STATUSCODE", "STATUSTEXT"][..], 90),
@@ -721,7 +730,7 @@ pub trait Webs: Executes {
             return wrong(format!("not supported: a chunked response from a document or a container, which the API reference says cannot be: {}", c.text));
         }
         if chunking == CHUNKEND && state != Sent::Chunking {
-            return wrong(format!("not supported: CHUNKEND without a chunk before it, as the API reference does not say what it does: {}", c.text));
+            return unsettled(decide("UCI047"), format!("not supported: CHUNKEND without a chunk before it, as the API reference does not say what it does: {}", c.text));
         }
         let body = self.body(c, chunking)?;
         if state == Sent::Chunking {
@@ -737,7 +746,7 @@ pub trait Webs: Executes {
                 Some(n) => usize::try_from(n).unwrap_or(0),
                 None => self.area_in(c, "STATUSTEXT")?.unwrap_or(0),
             };
-            Some(self.bytes(self.part_of(c, "STATUSTEXT", n)?, n).to_vec())
+            Some(self.sent_bytes(c, "STATUSTEXT", self.part_of(c, "STATUSTEXT", n)?, n)?.to_vec())
         } else {
             None
         };
@@ -745,8 +754,13 @@ pub trait Webs: Executes {
         let written = |headers: &Pairs, name: &str| headers.iter().any(|(n, _)| n.eq_ignore_ascii_case(name.as_bytes()));
         if has(c, "MEDIATYPE") {
             let n = self.area_in(c, "MEDIATYPE")?.unwrap_or(0).min(56);
-            let given = self.bytes(self.part_of(c, "MEDIATYPE", n)?, n).to_vec();
-            let given = String::from_utf8_lossy(&given).trim_end().to_string();
+            let given = self.sent_bytes(c, "MEDIATYPE", self.part_of(c, "MEDIATYPE", n)?, n)?.to_vec();
+        // "up to 56 alphanumeric characters, including appropriate punctuation": the media types of
+        // RFC 6838 (4.2) are ASCII; what CICS does with other bytes is not told.
+        if !given.is_ascii() {
+            return unsettled(decide("UCI048"), format!("not supported: a MEDIATYPE with the bytes {}, which are not ASCII, as media types are ASCII (RFC 6838, 4.2) and the API reference does not say what CICS does with others: {}", hex_of(&given), c.text));
+        }
+        let given = String::from_utf8(given).expect("it is ASCII").trim_end().to_string();
             // "CICS checks that the format of the media type is correct": "up to 56 alphanumeric
             // characters, including appropriate punctuation, but not spaces".
             if !is_media_type(&given) {
@@ -796,7 +810,7 @@ pub trait Webs: Executes {
                 Some(n) if n < 0 => return raised("LENGERR", 50),
                 Some(n) => n as usize,
             };
-            return Ok(self.bytes(self.part_of(c, "FROM", n)?, n).to_vec());
+            return Ok(self.sent_bytes(c, "FROM", self.part_of(c, "FROM", n)?, n)?.to_vec());
         }
         if length.is_some() {
             // "CHUNKNO specified, FROM option required", or "FROM option required".
@@ -892,10 +906,10 @@ pub trait Webs: Executes {
         }
         let web = &self.state().web;
         if web.sent != Sent::Nothing {
-            return wrong(format!("not supported: WEB WRITE HTTPHEADER after the response was sent, which would be a trailing header, as the API reference does not say which headers are \"not allowed as a trailing header\": {}", c.text));
+            return unsettled(decide("UCI049"), format!("not supported: WEB WRITE HTTPHEADER after the response was sent, which would be a trailing header, as the API reference does not say which headers are \"not allowed as a trailing header\": {}", c.text));
         }
         if web.eventual.is_some() {
-            return wrong(format!("not supported: WEB WRITE HTTPHEADER after WEB SEND ACTION(EVENTUAL), as the API reference does not say whether the header is of that response: {}", c.text));
+            return unsettled(decide("UCI050"), format!("not supported: WEB WRITE HTTPHEADER after WEB SEND ACTION(EVENTUAL), as the API reference does not say whether the header is of that response: {}", c.text));
         }
         // "The length in NAMELENGTH is not greater than zero", and "The length in VALUELENGTH is not
         // greater than zero or greater than 32000".
@@ -913,8 +927,8 @@ pub trait Webs: Executes {
         if !(1..=32000).contains(&value_length) {
             return raised("LENGERR", 55);
         }
-        let name = self.bytes(self.part_of(c, "HTTPHEADER", name_length as usize)?, name_length as usize).to_vec();
-        let value = self.bytes(self.part_of(c, "VALUE", value_length as usize)?, value_length as usize).to_vec();
+        let name = self.sent_bytes(c, "HTTPHEADER", self.part_of(c, "HTTPHEADER", name_length as usize)?, name_length as usize)?.to_vec();
+        let value = self.sent_bytes(c, "VALUE", self.part_of(c, "VALUE", value_length as usize)?, value_length as usize)?.to_vec();
         self.state_mut().web.headers.push((name, value));
         Ok(())
     }
@@ -981,6 +995,23 @@ fn is_media_type(t: &str) -> bool {
     }
 }
 
+/// Whether two names, in the bytes of `encoding` (that of the source), are the same without regard to case: the
+/// letters of ASCII of single-byte characters are folded, the bytes of a character of more than one byte are compared
+/// as they are, as the second byte of one of Shift_JIS can be a letter (ア X'8341', ヂ X'8361').
+fn same_name(a: &[u8], b: &[u8], encoding: Option<&str>) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    if a.is_ascii() && b.is_ascii() {
+        return a.eq_ignore_ascii_case(b);
+    }
+    let (ca, cb) = (cobaltite_core::util::characters_with(a, encoding), cobaltite_core::util::characters_with(b, encoding));
+    ca.len() == cb.len()
+        && ca.iter().zip(&cb).all(|((ra, _), (rb, _))| {
+            ra == rb && if ra.len() == 1 { a[ra.clone()].eq_ignore_ascii_case(&b[rb.clone()]) } else { a[ra.clone()] == b[rb.clone()] }
+        })
+}
+
 /// "HOSTNAME: The HOST option contains a character host name. IPV4: The address is a dotted
 /// decimal IPv4 address. IPV6: The address is a colon hexadecimal IPv6 address."
 fn host_type(host: &str) -> i128 {
@@ -1023,4 +1054,9 @@ fn unescape(text: &[u8]) -> Option<Vec<u8>> {
         i += 1;
     }
     Some(out)
+}
+
+/// The bytes which are not ASCII in some bytes, as X'..' of COBOL, for messages.
+fn hex_of(bytes: &[u8]) -> String {
+    format!("X'{}'", bytes.iter().filter(|b| !b.is_ascii()).map(|b| format!("{b:02X}")).collect::<String>())
 }

@@ -14,6 +14,22 @@ use cobaltite_core::trees::Tree;
 /// A compilation variable: defined without a value, or with one.
 type Value = Option<String>;
 
+/// The mark of a CBL or PROCESS line with DEFINE or NODEFINE which gave or dropped parameters when the source was read,
+/// as for IBM ("DEFINE" in the Programming Guide of Enterprise COBOL 6.4, SC27-8714-03, pp. 360-361).
+pub const PROCESS_DEFINES_COUNTED: &str = "processDefinesCounted";
+/// The mark of such a line whose DEFINE or NODEFINE was ignored when the source was read, as cobc 3.2 ignores the line (measured).
+pub const PROCESS_DEFINES_IGNORED: &str = "processDefinesIgnored";
+
+/// Whether the options of a CBL or PROCESS line have DEFINE or NODEFINE, which `define_options` takes: NODEFINE
+/// drops the parameters given before it, also those from outside the source.
+fn has_define_options(options: &Rc<Tree>) -> bool {
+    options.children_named("option").iter().any(|option| {
+        let text = option.all_text();
+        let name = text.split_once('(').map_or(text.as_str(), |(name, _)| name);
+        matches!(name.trim().to_uppercase().as_str(), "DEFINE" | "DEF" | "NODEFINE" | "NODEF")
+    })
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Branch {
     /// The lines of this branch count.
@@ -42,6 +58,9 @@ pub struct ConditionalCompilation {
     parameters: HashMap<String, Value>,
     /// `$SET DEFINE name value` of Micro Focus gives such a parameter (GUID-57C303C9 of Visual COBOL 11.0).
     parameters_by_set: bool,
+    /// Whether DEFINE in a CBL or PROCESS line gives no parameter, as with GnuCOBOL: cobc 3.2 ignores
+    /// the whole line ("ignoring unknown directive", measured with -std=default, ibm and mf).
+    ignores_process_defines: bool,
     blocks: Vec<Block>,
     /// Those which the compiler defines itself, or not, by what is not known here: a condition with one of
     /// them is marked `notKnown`, so that the semantics refuses the program.
@@ -80,6 +99,11 @@ impl ConditionalCompilation {
         }
     }
 
+    /// Whether DEFINE in a CBL or PROCESS line is ignored, as cobc 3.2 does (see `ignores_process_defines`).
+    pub fn ignoring_process_defines(&mut self, ignores: bool) {
+        self.ignores_process_defines = ignores;
+    }
+
     /// Do lines count at this point?
     pub fn is_active(&self) -> bool {
         self.blocks.iter().all(|b| matches!(b.branch, Branch::Taken | Branch::Unclear))
@@ -92,14 +116,23 @@ impl ConditionalCompilation {
             return self.saw_oracle(&oracle);
         }
         if let Some(options) = directive.descendant(&["ibm", "process", "optionsList"]).filter(|_| self.is_active()) {
-            self.define_options(&options);
+            // How DEFINE in it was taken, so that the rules which the program is analysed by can refuse it where
+            // they take it otherwise (a parser given no dialect, or another one, as by a library caller).
+            let marker = if self.ignores_process_defines { PROCESS_DEFINES_IGNORED } else { PROCESS_DEFINES_COUNTED };
+            if let Some(process) = options.parent().filter(|p| has_define_options(&options) && !p.has_child(marker)) {
+                process.add_child(Tree::new(Data::Start(NodeName::new(process.namespace().unwrap_or_default(), marker))));
+            }
+            if !self.ignores_process_defines {
+                self.define_options(&options);
+            }
             return false;
         }
         let Some(instruction) = directive.descendant(&["iso", "instruction"]).or_else(|| directive.child_named("mf"))
         else {
             return false;
         };
-        let Some(kind) = instruction.children().into_iter().find(|c| c.is_node()) else { return false };
+        // A sequence number may come before the $ of Micro Focus, in columns 1 to 6.
+        let Some(kind) = instruction.children().into_iter().find(|c| c.is_node() && !c.is_node_named("sequenceNumber")) else { return false };
         match kind.name().unwrap_or_default() {
             "if" => {
                 let holds = self.condition_of(&kind);

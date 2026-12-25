@@ -3,7 +3,7 @@
       * Pro*COBOL with a database: CALL "SQLROWIDGET" after DELETE.
       * OCI gives the ROWID of the last row deleted (Pro*COBOL
       * Programmer's Guide 10.2, 4-27), which the JDBC driver does not
-      * (docs/java.md, "A database through JDBC").
+      * (docs/translation/java.md, "A database through JDBC").
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.

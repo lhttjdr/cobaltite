@@ -1,11 +1,13 @@
 id: GUID-DFCD0020-35BF-4FAF-83E7-507150680859
 page: GUID-AD6B1202-D992-430A-A712-9E1C53796710 フィールド, constant-field
-versions: 3.0-12.0
+versions: 2.3-12.0
+# 2.3: the page GUID-AD6B1202-D992-430A-A712-9E1C53796710 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED23/html) references GUID-DFCD0020-35BF-4FAF-83E7-507150680859-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the English image (constantfieldmanaged-png_guid-dfcd0020-35bf-4f_vhg1742957190, page xnMg092cwh1MQ1Aj9KquTg) has the size of the Japanese image of 11.0, with the same syntax
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: CLASS-ID. C1.
 template: {}
 template: END CLASS C1.
+known: 78 DN1 VALUE 1 . | MF:16,MF:17 flagged (sourced) | the same words as format 4 of the data description entry of the English 2.1 (HRLHLHPDF310IMG, named by HRLHLHPDF402: 78 constant-name VALUE IS literal-5, box MF), which a constant field of a class may use
 ---
 78 data-name [ type-specifier ] [ VALUE value-expression ] [ STATIC ] [ access-modifier ] [ attribute-clause ] "."

@@ -65,6 +65,8 @@ class CobolFile {
     private final Kind kind;
     private final String name;
     private String assigned;
+    /** Where the description of the input places the file at the last OPEN (Cobol.describedFile), or null. */
+    private String described;
     /** The length of the longest record. */
     final int size;
     /** The length of the shortest record. */
@@ -151,6 +153,8 @@ class CobolFile {
     private boolean isWide;
     /** What {@link #ofMicroFocus} says. */
     private boolean hasMicroFocusLines;
+    /** For those: how lines end, see {@link #ofMicroFocus}. */
+    private byte[] lineEnd;
     /** For those: where the line which was read last starts, and its length on disk without its end; or -1. */
     private long lineAt = -1;
     private int lineOnDisk;
@@ -194,10 +198,14 @@ class CobolFile {
     /**
      * LINE SEQUENTIAL as Micro Focus has it with its default run-time switches: a NUL is written before each control
      * character, and taken away when read; tabs which are read become spaces up to the next column after a multiple of
-     * 8; it can be opened I-O, and REWRITE replaces a line by one which is as long on disk.
+     * 8; it can be opened I-O, and REWRITE replaces a line by one which is as long on disk. Lines end with x"0D0A" on
+     * Windows and with x"0A" on UNIX (BKFHFHORGSS005): {@code windows} tells which platform the rules have. With null,
+     * where they do not tell it, lines are neither read nor written, as {@code FileRules::windows} of
+     * cobaltite-runtime has it.
      */
-    CobolFile ofMicroFocus() {
+    CobolFile ofMicroFocus(Boolean windows) {
         hasMicroFocusLines = true;
+        lineEnd = windows == null ? null : windows ? new byte[] {'\r', '\n'} : new byte[] {'\n'};
         return this;
     }
 
@@ -209,9 +217,12 @@ class CobolFile {
         return new CobolFile(Kind.ADVANCING, name, assigned, size);
     }
 
-    /** The name of the file which is opened next, if an item has it: a path, or an environment variable with one. */
+    /**
+     * The name of the file which is opened next, if an item has it: a path, or an environment variable with one. It is read
+     * in the encoding of the source already, by {@link Cobol#fileName}.
+     */
     CobolFile named(String name) {
-        assigned = new String(name.getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8).replaceAll("[ \0]+\\z", "");
+        assigned = name;
         return this;
     }
 
@@ -487,6 +498,8 @@ class CobolFile {
 
     /** It keeps the mode in which it is open already. One which was closed WITH LOCK cannot be opened. */
     private void opening(OpenMode newMode, Runnable open) {
+        // As in cobaltite run, which finds where the file is before anything else of OPEN.
+        described = Cobol.describedFile(assigned);
         boolean noRewind = isNoRewind;
         isNoRewind = false;
         if (!isOpen()) {
@@ -660,7 +673,7 @@ class CobolFile {
      * record at a time, as ACCEPT reads it too; what is written goes where DISPLAY writes, or DISPLAY UPON SYSERR.
      */
     private boolean openedOnDevice(OpenMode newMode) {
-        if (!microFocus || isOpen() || assigned.isEmpty()) {
+        if (!microFocus || isOpen() || assigned.isEmpty() || described != null) {
             return false;
         }
         Device device = microFocusDevice(microFocusPlace(), onWindows);
@@ -1116,8 +1129,11 @@ class CobolFile {
         return line.toByteArray();
     }
 
-    /** How Micro Focus ends lines: as the system does. */
-    private static final byte[] LINE_END = System.lineSeparator().getBytes(StandardCharsets.ISO_8859_1);
+    /** Why a line of Micro Focus is not read or written where the platform is not known, as `NO_PLATFORM` of cobaltite-runtime. */
+    private IllegalStateException noPlatform(String what) {
+        return new IllegalStateException("not supported: " + what + " " + name + ", as Micro Focus ends lines with x\"0D0A\" on"
+                + " Windows and with x\"0A\" on UNIX (BKFHFHORGSS005), and the rules do not tell the platform: " + HOW_TO_SET);
+    }
 
     /** What it is not known what Micro Focus does with. */
     private IllegalStateException notKnown(String what, String with) {
@@ -1130,6 +1146,9 @@ class CobolFile {
      * record, and another control character without a NUL, are not known.
      */
     private String readMicroFocusLine() throws IOException {
+        if (lineEnd == null) {
+            throw noPlatform("reading");
+        }
         long start = position;
         StringBuilder line = new StringBuilder();
         int onDisk = 0;
@@ -1137,7 +1156,7 @@ class CobolFile {
         if (c < 0) {
             return atEnd();
         }
-        boolean endsWithReturn = LINE_END.length == 2;
+        boolean endsWithReturn = lineEnd.length == 2;
         while (c != '\n') {
             if (c == '\r' && endsWithReturn && peek() == '\n') {
                 // The end of the line comes next.
@@ -1234,7 +1253,7 @@ class CobolFile {
      * the other compilers do is not known, so the program ends. Gives whether the name is only spaces.
      */
     final boolean isNameless(boolean asGnuCobol) {
-        if (!assigned.isEmpty()) {
+        if (!assigned.isEmpty() || described != null) {
             return false;
         }
         if (!asGnuCobol) {
@@ -1339,7 +1358,7 @@ class CobolFile {
     }
 
     final Path path() throws IOException {
-        if (assigned.isEmpty()) {
+        if (assigned.isEmpty() && described == null) {
             throw new NoSuchFileException("");
         }
         return Path.of(place());
@@ -1442,9 +1461,108 @@ class CobolFile {
         return windows;
     }
 
-    private static String setVariable(String name) {
-        String value = System.getenv(name);
-        return value == null || value.isEmpty() ? null : value;
+    /**
+     * The value of an environment variable which gives the place of the file, null if it has none: one which the program
+     * set (see {@link #programValue}), else one of the system. On UNIX the bytes of one of the system go to
+     * the file system as they are, as in the interpreter; Java has them only as characters, which the JVM read in its
+     * encoding of file names (sun.jnu.encoding), and gives them back in it. Bytes which are no character of that encoding
+     * are U+FFFD then, and would be other bytes: such a value is refused.
+     */
+    private String setVariable(String variable) {
+        String own = Cobol.Environment.of(variable);
+        if (own != null) {
+            return own.isEmpty() ? null : programValue(variable, own);
+        }
+        String value = systemVariable(variable);
+        if (value == null || value.isEmpty()) {
+            return null;
+        }
+        boolean windows = onWindows != null ? onWindows : System.getProperty("os.name", "").startsWith("Windows");
+        if (!windows && value.indexOf('\uFFFD') >= 0) {
+            String jnu = System.getProperty("sun.jnu.encoding", System.getProperty("file.encoding", "UTF-8"));
+            throw new IllegalStateException("not supported in Java: the value of the environment variable " + variable + ", which gives the file "
+                    + name + ", has bytes which are no character of " + jnu + ", in which the JVM reads it, so that Java would give other"
+                    + " bytes to the file system of UNIX (run Java with a locale of the encoding of the value)");
+        }
+        return value;
+    }
+
+    /**
+     * The value of the variable `variable` of the environment of the run. On UNIX the interpreter looks a name up by the
+     * bytes of the program (`os_variable` of cobaltite-runtime), Java by its characters, which the JVM makes bytes in its
+     * encoding of names: a name beyond ASCII whose bytes these are not is looked up among all the variables, by the
+     * bytes which the JVM gives the name of each. One whose name has bytes which are no character of that encoding
+     * (U+FFFD) may be it: then the name is refused, as is a name with a character of more than one code.
+     */
+    private String systemVariable(String variable) {
+        if (Cobol.onWindows(null) || variable.chars().allMatch(c -> c < 0x80)) {
+            return System.getenv(variable);
+        }
+        String what = "the name of the environment variable which gives the file " + name;
+        String own = Cobol.bytesIn(variable, what, encoding);
+        if (own.equals(Cobol.jvmBytes(variable))) {
+            return System.getenv(variable);
+        }
+        for (java.util.Map.Entry<String, String> e : System.getenv().entrySet()) {
+            if (e.getKey().indexOf('\uFFFD') >= 0) {
+                throw new IllegalStateException("not supported in Java: " + what + ", " + variable + ", whose bytes are X'" + hex(own) + "', which the JVM does not"
+                        + " give the name of a variable: the environment has a variable whose name has bytes which are no character of " + Cobol.jnu()
+                        + ", which may be those (run Java with a locale of the encoding of the program)");
+            }
+            if (own.equals(Cobol.jvmBytes(e.getKey()))) {
+                return e.getValue();
+            }
+        }
+        return null;
+    }
+
+    /** The bytes of these characters, a character each, in hexadecimal. */
+    private static String hex(String chars) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < chars.length(); i++) {
+            out.append(String.format("%02X", chars.charAt(i) & 0xFF));
+        }
+        return out.toString();
+    }
+
+    /**
+     * A part of the name to which the file is assigned which goes to the file system as it is, after the filename mapping:
+     * on UNIX the bytes of the program, which Java has to give as characters (`Cobol.toSystem`). A part which an
+     * environment variable mapped is not looked at here, so that a Japanese element which dd_ maps to a path of ASCII
+     * is opened on a JVM of any encoding.
+     */
+    private String asGiven(String part) {
+        if (Cobol.onWindows(onWindows) || part.chars().allMatch(c -> c < 0x80)) {
+            return part;
+        }
+        String what = "the name to which the file " + name + " is assigned";
+        return Cobol.toSystem(part, Cobol.bytesIn(part, what, encoding), what, onWindows);
+    }
+
+    /**
+     * The value `own` which the program set for an environment variable (DISPLAY UPON ENVIRONMENT-VALUE, SET ENVIRONMENT),
+     * the bytes of the program, a character each, as `os_value` of cobaltite-runtime reads it: in the encoding of the source
+     * of the program which opens the file, strictly. On UNIX its bytes go to the file system as they are, which Java gives
+     * as characters: see {@link Cobol#toSystem}.
+     */
+    private String programValue(String variable, String own) {
+        String what = "the value of the environment variable " + variable + ", which gives the file " + name;
+        if (encoding.length > 0 && encoding[0].isEmpty()) {
+            throw new IllegalStateException("not supported in Java: " + what + ", read in " + encoding[1] + " when the program runs:"
+                    + " Cobol.nameOf reads only UTF-8, Shift_JIS, EUC-JP, ISO-8859-1 and US-ASCII");
+        }
+        String decoder = encoding.length > 0 ? encoding[0] : "UTF-8";
+        String value = Cobol.nameOf(own, decoder, encoding.length > 1 ? encoding[1] : decoder, what);
+        return Cobol.toSystem(value, own, what, onWindows);
+    }
+
+    /** The encoding of the source of the program, as {@link Cobol#nameOf} takes it, see `Cobol.Objects.encoding`. */
+    private String[] encoding = {};
+
+    /** The names and values of environment variables which the program gives are read in this encoding of its source. */
+    CobolFile namesIn(String... encoding) {
+        this.encoding = encoding;
+        return this;
     }
 
     /** As `by` in `micro_focus_mapped_path` of cobaltite-runtime: the procedures of the version, which have to agree. */
@@ -1478,7 +1596,7 @@ class CobolFile {
     private String objectCobolMapped(String name, char separator) {
         String refused = "not supported: the file " + name + ", ";
         if (!name.isEmpty() && (name.charAt(0) == separator || name.charAt(0) == '-' || (name.charAt(0) >= '0' && name.charAt(0) <= '9'))) {
-            return name;
+            return asGiven(name);
         }
         for (String element : name.split(java.util.regex.Pattern.quote(String.valueOf(separator)), -1)) {
             if (element.startsWith("$")) {
@@ -1504,10 +1622,10 @@ class CobolFile {
             value = setVariable(variable);
         }
         if (value == null) {
-            return name;
+            return asGiven(name);
         }
         value = mappingValue(name, first, value);
-        return at < 0 ? value : value + separator + name.substring(at + 1);
+        return at < 0 ? value : value + separator + asGiven(name.substring(at + 1));
     }
 
     /** As `mapped_by` of cobaltite-runtime. */
@@ -1525,7 +1643,7 @@ class CobolFile {
             String element = elements[i];
             boolean isLast = i + 1 == elements.length;
             if (i > 0 && !procedure.everyElement()) {
-                path.append(element);
+                path.append(asGiven(element));
                 if (!isLast) {
                     path.append(separator);
                 }
@@ -1553,7 +1671,7 @@ class CobolFile {
             } else if (dollar && elements.length > 1) {
                 part = null;
             } else {
-                part = element;
+                part = asGiven(element);
             }
             if (part != null) {
                 path.append(part);
@@ -1567,15 +1685,22 @@ class CobolFile {
 
     /** As `assigned_path` of cobaltite-runtime. */
     private String place() throws NotAllocated {
+        // A path of the description is the file, without mapping, devices or variables. Found each time, as `located`
+        // of cobaltite run does, also for the message of a failed operation, which a file the description does not
+        // place ends with the refusal instead.
+        String at = Cobol.describedFile(assigned);
+        if (at != null) {
+            return at;
+        }
         if (microFocus) {
             return withCobdata(microFocusPlace());
         }
         if (!assigned.isEmpty() && assigned.chars().noneMatch(c -> c == '/' || c == '\\' || c == '=' || c == 0)) {
-            String path = System.getenv("DD_" + assigned);
+            String path = setVariable("DD_" + assigned);
             if (path != null && !path.isEmpty()) {
                 return path;
             }
-            String value = System.getenv(assigned);
+            String value = setVariable(assigned);
             if (value != null && !value.isEmpty()) {
                 if (allocated == null) {
                     return value;
@@ -1587,7 +1712,7 @@ class CobolFile {
                 return allocatedPath;
             }
         }
-        return assigned;
+        return asGiven(assigned);
     }
 
     /** For messages: where the file is, or the name it is assigned to if that cannot be found out. */
@@ -1955,8 +2080,11 @@ class CobolFile {
                 return;
             }
             if (kind == Kind.LINES && hasMicroFocusLines) {
+                if (lineEnd == null) {
+                    throw noPlatform("writing");
+                }
                 output.write(onDisk(bytes));
-                output.write(LINE_END);
+                output.write(lineEnd);
                 return;
             }
             if (hasLengths()) {

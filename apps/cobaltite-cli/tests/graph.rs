@@ -1,4 +1,4 @@
-//! `cobaltite analyze`: the graph export of docs/graph-export.md. Each project in `tests/graph/`
+//! `cobaltite analyze`: the graph export of docs/ai/graph-export/README.md. Each project in `tests/graph/`
 //! has `expected.jsonl`, the lines of `graph.ndjson`, sorted. With COBALTITE_WRITE_GRAPH=1 the
 //! test writes them, to be read before they are kept.
 
@@ -21,7 +21,7 @@ fn copy(from: &Path, to: &Path) {
         let (p, name) = (e.path(), e.file_name());
         if p.is_dir() {
             copy(&p, &to.join(name));
-        } else if name != "expected.jsonl" {
+        } else if name != "expected.jsonl" && name != "reaches.tsv" {
             std::fs::copy(&p, to.join(name)).unwrap();
         }
     }
@@ -95,7 +95,7 @@ fn manifest() {
     let out = root.join("out");
     analyze(&root, &out);
     let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
-    assert_eq!(manifest["format"], 9);
+    assert_eq!(manifest["format"], 14);
     assert_eq!(manifest["layer"], "base");
     let unit = &manifest["units"]["src/main.cbl"];
     assert_eq!(unit["programs"], serde_json::json!(["program:MAIN", "program:MAIN/INNER"]));
@@ -113,7 +113,7 @@ fn manifest() {
     assert_eq!(manifest["analyzed"], serde_json::json!(["src/main.cbl"]));
     assert_eq!(manifest["graph"]["file"], "graph.ndjson.gz");
     assert!(unit["read"]["folders"].is_array() && unit["summary"].is_array() && unit["not_found"].is_array());
-    // The binary unit file (docs/graph-export.md, "Unit files"): gzip of CGU1, then its lines with a
+    // The binary unit file (docs/ai/graph-export/units.md, "Unit files"): gzip of CGU1, then its lines with a
     // string table; graph.ndjson holds them as text, so the ids are written once in the unit file.
     let gzip = std::fs::read(out.join("units/src/main.cbl.cgu.gz")).unwrap();
     let mut binary = Vec::new();
@@ -127,7 +127,409 @@ fn manifest() {
     let schema = std::fs::read_to_string(out.join("schema.sql")).unwrap();
     assert!(schema.contains("CREATE INDEX IF NOT EXISTS ON Paragraph (id) UNIQUE;"), "{schema}");
     assert!(schema.contains("CREATE INDEX IF NOT EXISTS ON CALLS (id) UNIQUE;"), "{schema}");
+    // Format 12: the sets of reaching definitions, a vertex type with the index of a unit.
+    for line in ["CREATE VERTEX TYPE Definitions IF NOT EXISTS;", "CREATE INDEX IF NOT EXISTS ON Definitions (id) UNIQUE;", "CREATE INDEX IF NOT EXISTS ON Definitions (unit) NOTUNIQUE;", "CREATE EDGE TYPE DEFINES_INTO IF NOT EXISTS;", "CREATE INDEX IF NOT EXISTS ON DEFINES_INTO (id) UNIQUE;", "CREATE INDEX IF NOT EXISTS ON REACHES (id) UNIQUE;"] {
+        assert!(schema.contains(line), "{line} not in {schema}");
+    }
     let _ = std::fs::remove_dir_all(&root);
+}
+
+/// The REACHES relation of format 11, `write\tread\titem` sorted, from a graph of format 12: a
+/// write reaches a read for an item exactly when it DEFINES_INTO a Definitions vertex of that
+/// item which REACHES the read. Checks the shape on the way: DEFINES_INTO goes from a Statement
+/// to a Definitions vertex, REACHES from a Definitions vertex to a Statement, one REACHES for each
+/// read and item, every set has writes and reads, no id is on two Definitions lines, and its id is
+/// `definitions:<item id without data:>#<FNV-1a of its sorted write ids, each ended by \n>`.
+fn reaches_expanded(graph: &str) -> Vec<String> {
+    use std::collections::{BTreeMap, BTreeSet, HashSet};
+    let mut item: BTreeMap<String, String> = BTreeMap::new();
+    let mut writes: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    let mut reads: Vec<(String, String)> = Vec::new();
+    for line in graph.lines() {
+        let v: serde_json::Value = serde_json::from_str(line).unwrap();
+        let s = |k: &str| v[k]["id"].as_str().unwrap_or_default().to_string();
+        let l = |k: &str| v[k]["labels"][0].as_str().unwrap_or_default().to_string();
+        if v["type"] == "node" && v["labels"][0] == "Definitions" {
+            let before = item.insert(v["id"].as_str().unwrap().to_string(), v["properties"]["item"].as_str().unwrap().to_string());
+            assert!(before.is_none(), "two Definitions vertices with one id: {line}");
+        } else if v["label"] == "DEFINES_INTO" {
+            assert_eq!((l("start").as_str(), l("end").as_str()), ("Statement", "Definitions"), "{line}");
+            assert!(writes.entry(s("end")).or_default().insert(s("start")), "{line}");
+        } else if v["label"] == "REACHES" {
+            assert_eq!((l("start").as_str(), l("end").as_str()), ("Definitions", "Statement"), "{line}");
+            assert!(v["properties"].get("item").is_none() && !v["properties"]["id"].as_str().unwrap().contains('['), "{line}");
+            reads.push((s("start"), s("end")));
+        }
+    }
+    let fnv = |text: &str| text.bytes().fold(0xcbf29ce484222325u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x100000001b3));
+    for (id, it) in &item {
+        let ws = writes.get(id).unwrap_or_else(|| panic!("{id} has no DEFINES_INTO"));
+        let text: String = ws.iter().map(|w| format!("{w}\n")).collect();
+        assert_eq!(id, &format!("definitions:{}#{:016x}", it.strip_prefix("data:").unwrap(), fnv(&text)), "the id of a set");
+        assert!(reads.iter().any(|(s, _)| s == id), "{id} has no REACHES");
+    }
+    let mut once = HashSet::new();
+    let mut out = Vec::new();
+    for (set, read) in &reads {
+        let it = item.get(set).unwrap_or_else(|| panic!("REACHES from {set}, which is no Definitions vertex"));
+        assert!(once.insert((read.clone(), it.clone())), "two REACHES to {read} for {it}");
+        out.extend(writes[set].iter().map(|w| format!("{w}\t{read}\t{it}")));
+    }
+    assert_eq!(writes.len(), item.len(), "DEFINES_INTO to a vertex which is no Definitions vertex");
+    out.sort();
+    out
+}
+
+/// Format 12 loses nothing of the REACHES of format 11: in every fixture, DEFINES_INTO joined with
+/// REACHES gives exactly the triples (write, read, item) of the REACHES edges that format 11
+/// wrote, kept in `reaches.tsv` (written by the cobaltite of format 11, c36d31aaa, for every fixture;
+/// none where there is no such file).
+#[test]
+fn reaches_through_definitions_equal_format_11() {
+    let mut total = 0;
+    for name in ["calls", "cics", "control", "copybooks", "data", "definitions", "embedded", "files", "incremental", "layout", "mq", "sql", "structure"] {
+        let root = copy_of(name, "definitions-equal");
+        let out = outside(&root, "out");
+        analyze(&root, &out);
+        let got = reaches_expanded(&read_text(&out.join("graph.ndjson")));
+        let tsv = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/graph").join(name).join("reaches.tsv");
+        let want: Vec<String> = std::fs::read_to_string(&tsv).unwrap_or_default().replace("\r\n", "\n").lines().map(str::to_string).collect();
+        assert_eq!(got, want, "{name}: REACHES expanded from the Definitions vertices");
+        total += want.len();
+        let _ = std::fs::remove_dir_all(&root);
+        let _ = std::fs::remove_dir_all(&out);
+    }
+    assert!(total >= 71, "the fixtures have REACHES: {total}");
+}
+
+/// The Definitions, DEFINES_INTO and REACHES lines of a graph, sorted, without the APOC ids of the
+/// edges (graph.ndjson numbers the edges).
+fn definitions_lines(text: &str) -> Vec<String> {
+    let mut v: Vec<String> = text
+        .lines()
+        .filter(|l| l.contains("\"labels\":[\"Definitions\"]") || l.contains("\"label\":\"DEFINES_INTO\"") || l.contains("\"label\":\"REACHES\""))
+        .map(|l| {
+            let v: serde_json::Value = serde_json::from_str(l).unwrap();
+            format!("{} {}", v["id"].as_str().filter(|_| v["type"] == "node").unwrap_or(""), v["properties"])
+        })
+        .collect();
+    v.sort();
+    v
+}
+
+/// The ids of the Definitions vertices of a graph, by their item.
+fn set_ids(text: &str) -> std::collections::BTreeMap<String, std::collections::BTreeSet<String>> {
+    let mut out: std::collections::BTreeMap<String, std::collections::BTreeSet<String>> = Default::default();
+    for l in text.lines().filter(|l| l.starts_with("{\"type\":\"node\"") && l.contains("\"labels\":[\"Definitions\"]")) {
+        let v: serde_json::Value = serde_json::from_str(l).unwrap();
+        out.entry(v["properties"]["item"].as_str().unwrap().to_string()).or_default().insert(v["id"].as_str().unwrap().to_string());
+    }
+    out
+}
+
+/// The id of each statement of a graph, by its text.
+fn statement_by_text(graph: &[serde_json::Value], text: &str) -> String {
+    let all: Vec<&serde_json::Value> = graph.iter().filter(|v| v["type"] == "node" && v["labels"][0] == "Statement" && v["properties"]["text"] == text).collect();
+    assert_eq!(all.len(), 1, "{text}: {all:?}");
+    all[0]["id"].as_str().unwrap().to_string()
+}
+
+/// The sets of reaching definitions (format 12): one write reaching two reads shares one set; two
+/// writes reaching one read make one set of two; one statement writing two items read by one
+/// statement, and a group write reaching two of its fields, make a set for each item, with the
+/// same hash of the writes but other ids, as the item is part of the id (format 11 had
+/// `REACHES[<item id>]` there). The ids are the same in another run, and an edit which keeps the
+/// statements where they are keeps every set id.
+#[test]
+fn definitions_sets() {
+    check("definitions");
+    let root = copy_of("definitions", "sets");
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let text = read_text(&out.join("graph.ndjson"));
+    let graph = json_lines(&out.join("graph.ndjson"));
+    let st = |t: &str| statement_by_text(&graph, t);
+    // The sets which reach a read, with their items and writes.
+    let sets_of = |read: &str| -> Vec<(String, String, Vec<String>)> {
+        let mut out: Vec<(String, String, Vec<String>)> = graph
+            .iter()
+            .filter(|v| v["label"] == "REACHES" && v["end"]["id"] == read)
+            .map(|v| {
+                let set = v["start"]["id"].as_str().unwrap().to_string();
+                let item = graph.iter().find(|n| n["id"] == set.as_str()).unwrap()["properties"]["item"].as_str().unwrap().to_string();
+                let mut ws: Vec<String> = graph.iter().filter(|e| e["label"] == "DEFINES_INTO" && e["end"]["id"] == set.as_str()).map(|e| e["start"]["id"].as_str().unwrap().to_string()).collect();
+                ws.sort();
+                (set, item, ws)
+            })
+            .collect();
+        out.sort();
+        out
+    };
+    let (one, two) = (sets_of(&st("DISPLAY A")), sets_of(&st("DISPLAY \"AGAIN\" A")));
+    assert_eq!(one.len(), 1, "{one:?}");
+    assert_eq!(one, two, "one write reaching two reads: one set");
+    assert_eq!(one[0].1, "data:SETS/A");
+    assert_eq!(one[0].2, vec![st("MOVE 1 TO A")]);
+    let branch = sets_of(&st("DISPLAY \"BRANCH\" A"));
+    let mut both = vec![st("MOVE 2 TO A"), st("MOVE 3 TO A")];
+    both.sort();
+    assert_eq!(branch.len(), 1, "{branch:?}");
+    assert_eq!(branch[0].2, both, "two writes reaching one read: one set of two");
+    let hash = |id: &str| id.rsplit('#').next().unwrap().to_string();
+    for (read, items) in [("DISPLAY X Y", vec!["data:SETS/X", "data:SETS/Y"])] {
+        let sets = sets_of(&st(read));
+        assert_eq!(sets.iter().map(|s| s.1.as_str()).collect::<Vec<_>>(), items, "{read}: a set for each item");
+        assert_ne!(sets[0].0, sets[1].0);
+        assert_eq!(hash(&sets[0].0), hash(&sets[1].0), "the same writes, the same hash");
+        assert_eq!(sets[0].2, vec![st("MOVE \"B\" TO X Y")]);
+    }
+    let (g1, g2) = (sets_of(&st("DISPLAY GA")), sets_of(&st("DISPLAY GB")));
+    assert_eq!((g1.len(), g2.len()), (1, 1));
+    assert_eq!((g1[0].1.as_str(), g2[0].1.as_str()), ("data:SETS/G.GA", "data:SETS/G.GB"));
+    assert_eq!(g1[0].2, vec![st("MOVE SPACES TO G")]);
+    assert_eq!(g1[0].2, g2[0].2);
+    assert_eq!(hash(&g1[0].0), hash(&g2[0].0));
+    assert_ne!(g1[0].0, g2[0].0, "a set for each item");
+    assert!(!text.contains("REACHES["), "no REACHES[<item>] edges in format 12");
+    let defs = definitions_lines;
+    // Another run: the same sets and ids. An edit which keeps the statements (a literal) keeps them too.
+    let again = outside(&root, "again");
+    analyze(&root, &again);
+    assert_eq!(defs(&read_text(&again.join("graph.ndjson"))), defs(&text));
+    let sets = root.join("src/sets.cbl");
+    std::fs::write(&sets, std::fs::read_to_string(&sets).unwrap().replace("MOVE 1 TO A", "MOVE 7 TO A")).unwrap();
+    let edited = outside(&root, "edited");
+    analyze(&root, &edited);
+    assert_eq!(defs(&read_text(&edited.join("graph.ndjson"))), defs(&text), "the set ids follow the write ids, not the text");
+    for dir in [&root, &out, &again, &edited] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// The set ids with another `-j`, and in an upper layer after a statement is added
+/// (docs/ai/graph-export/README.md, Data flow; T0156/T0166 review). The base and the upper layer have the
+/// same Definitions lines with `--jobs 1` and `--jobs 4`. Adding one statement in the middle of
+/// `sets.cbl` changes that unit only: the sets whose writes are before the new statement keep
+/// their ids; those whose writes are after it get new ids, as statement ids are numbered by
+/// position (`MAIN#n`); the sets of the other unit are not written again.
+#[test]
+fn definitions_ids_with_any_jobs_and_after_an_edit() {
+    let root = copy_of("definitions", "stable");
+    let base: Vec<PathBuf> = ["1", "4"].iter().map(|j| {
+        let out = outside(&root, &format!("base-{j}"));
+        analyze_with(&root, &out, &["--jobs", j]);
+        out
+    }).collect();
+    let base_text = read_text(&base[0].join("graph.ndjson"));
+    assert_eq!(definitions_lines(&read_text(&base[1].join("graph.ndjson"))), definitions_lines(&base_text), "the sets with --jobs 1 and 4");
+    let sets = root.join("src/sets.cbl");
+    let source = std::fs::read_to_string(&sets).unwrap();
+    assert!(source.contains("    MOVE \"B\" TO X Y"));
+    std::fs::write(&sets, source.replace("    MOVE \"B\" TO X Y", "    DISPLAY \"NEW\"\n    MOVE \"B\" TO X Y")).unwrap();
+    let upper: Vec<PathBuf> = ["1", "4"].iter().map(|j| {
+        let out = outside(&root, &format!("upper-{j}"));
+        analyze_with(&root, &out, &["--base", base[0].join("manifest.json").to_str().unwrap(), "--jobs", j]);
+        out
+    }).collect();
+    let upsert = read_text(&upper[0].join("upsert.jsonl"));
+    assert_eq!(definitions_lines(&read_text(&upper[1].join("upsert.jsonl"))), definitions_lines(&upsert), "the upper layer with --jobs 1 and 4");
+    let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper[0].join("changes.json")).unwrap()).unwrap();
+    assert_eq!(changed_units(&changes, "changed"), vec!["src/sets.cbl"]);
+    let (before, after) = (set_ids(&base_text), set_ids(&upsert));
+    // Writes before the new statement: MOVE 1 TO A, and MOVE 2 and 3 TO A in the IF.
+    assert_eq!(before["data:SETS/A"].len(), 2, "{before:?}");
+    assert_eq!(after["data:SETS/A"], before["data:SETS/A"], "sets of writes before the new statement keep their ids");
+    // Writes after it: renumbered, so new ids, with the same number of sets.
+    for item in ["data:SETS/X", "data:SETS/Y", "data:SETS/G.GA", "data:SETS/G.GB"] {
+        assert_eq!(after[item].len(), before[item].len(), "{item}");
+        assert!(after[item].is_disjoint(&before[item]), "{item}: the writes after the new statement are renumbered: {:?} {:?}", before[item], after[item]);
+    }
+    assert!(before.contains_key("data:OTHER/K") && !after.contains_key("data:OTHER/K"), "the other unit is not written again");
+    for dir in [&root, &base[0], &base[1], &upper[0], &upper[1]] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// The `text` of a statement is the source as written, each gap one space
+/// (docs/ai/graph-export/README.md, Vertices). `names.cbl`, fixed format: names with hyphens and digits
+/// (`G-1`, `A-1B`), signed numeric literals, a reference modification written against its name, a
+/// statement over three lines with a comment line between (its sequence number and indicator are
+/// a gap too), a continued word, a continued literal and a floating continued literal (one piece,
+/// no space added inside), a tab, COPY REPLACING `==(TAG)==` of Micro Focus on `(TAG)-WEEK` and
+/// REPLACE `==(P)==` on `(P)-A` (the names the parser reads, `PAYROLL-WEEK`, `WS-A`). `free.cbl`,
+/// free format: an inline comment inside a statement. In both, a literal keeps its spaces.
+/// `assign` of a file the same: `DISK-1`.
+/// Joining the tokens with a space wrote `DISPLAY G- 1`; joining by source positions wrote
+/// `ABC- DEFGHIJ` and `PAYROLL -WEEK` (T0170 review).
+#[test]
+fn statement_text_as_written() {
+    check("text");
+    let root = copy_of("text", "text");
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let graph = json_lines(&out.join("graph.ndjson"));
+    let texts = |unit: &str| -> Vec<String> {
+        let mut v: Vec<String> = graph
+            .iter()
+            .filter(|v| v["type"] == "node" && v["labels"][0] == "Statement" && v["properties"]["unit"] == unit)
+            .filter_map(|v| v["properties"]["text"].as_str().map(str::to_string))
+            .collect();
+        v.sort();
+        v
+    };
+    let sorted = |v: &[&str]| -> Vec<String> {
+        let mut v: Vec<String> = v.iter().map(|s| s.to_string()).collect();
+        v.sort();
+        v
+    };
+    assert_eq!(
+        texts("src/names.cbl"),
+        sorted(&[
+            "DISPLAY G-1",
+            "MOVE A-1B TO G-1",
+            "COMPUTE N = -1.5 + +2",
+            "MOVE G-1(1:2) TO A-1B (3:2)",
+            "DISPLAY \"A-1\" G-1 A-1B",
+            "MOVE G-1 TO ABC-DEFGHIJ",
+            "DISPLAY \"HELLO WORLD\"",
+            "DISPLAY \"HELLO WORLD\"",
+            "DISPLAY A-1B G-1",
+            "MOVE 1 TO PAYROLL-WEEK",
+            "MOVE \"Q\" TO WS-A",
+            "DISPLAY \"A  B\"",
+            "STOP RUN",
+        ])
+    );
+    assert_eq!(texts("src/free.cbl"), sorted(&["MOVE G-1(1:2) TO A-1B", "DISPLAY \"A-1\" G-1", "DISPLAY \"A  B\"", "STOP RUN"]));
+    let assign: Vec<&str> = graph.iter().filter(|v| v["type"] == "node" && v["labels"][0] == "FileDescription").filter_map(|v| v["properties"]["assign"].as_str()).collect();
+    assert_eq!(assign, vec!["DISK-1"]);
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&out);
+}
+
+/// ≒ of Shift_JIS: X'8790' (NEC row 13), and X'81E0' (JIS X 0208), which encoding it gives.
+const NEAR_NEC: &[u8] = b"\x87\x90";
+const NEAR_JIS: &[u8] = b"\x81\xE0";
+
+/// A program in Shift_JIS, fixed format: `MOVE '<first>' TO A`, `DISPLAY 'AB'`, COPY of `book` and
+/// `MOVE '<first><second>' TO A`.
+fn two_code_program(name: &str, book: &str, first: &[u8], second: &[u8]) -> Vec<u8> {
+    let mut p = format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. {name}.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 A PIC X(4).\n       PROCEDURE DIVISION.\n           MOVE '").into_bytes();
+    p.extend_from_slice(first);
+    p.extend_from_slice(format!("' TO A.\n           DISPLAY 'AB'.\n           COPY {book}.\n           MOVE '").as_bytes());
+    p.extend_from_slice(first);
+    p.extend_from_slice(second);
+    p.extend_from_slice(b"' TO A.\n           STOP RUN.\n");
+    p
+}
+
+/// The hex of a text in Shift_JIS, `≒` standing for `code`.
+fn hex_with(text: &str, code: &[u8]) -> String {
+    let mut out = String::new();
+    for part in text.split_inclusive('≒') {
+        let (ascii, near) = part.strip_suffix('≒').map_or((part, false), |a| (a, true));
+        out.extend(ascii.bytes().map(|b| format!("{b:02X}")));
+        if near {
+            out.extend(code.iter().map(|b| format!("{b:02X}")));
+        }
+    }
+    out
+}
+
+/// The `text` and `bytes` of the statements of a unit, by id.
+fn statement_bytes(graph: &[serde_json::Value], unit: &str) -> Vec<(String, String, Option<String>)> {
+    let mut v: Vec<(String, String, Option<String>)> = graph
+        .iter()
+        .filter(|v| v["type"] == "node" && v["labels"][0] == "Statement" && v["properties"]["unit"] == unit)
+        .map(|v| (v["id"].as_str().unwrap().to_string(), v["properties"]["text"].as_str().unwrap().to_string(), v["properties"]["bytes"].as_str().map(str::to_string)))
+        .collect();
+    v.sort();
+    v
+}
+
+/// A character which the encoding of the source has two codes for: ≒ of Shift_JIS, X'8790' (NEC
+/// row 13) and X'81E0' (JIS X 0208). For Micro Focus the two are two characters, DBCS characters
+/// being compared by their bytes (HRLHLHDBCS0ZU902), but decoding gives one `text` for both. So a
+/// statement whose text has a code which is not the one encoding the text gives has `bytes`, the
+/// hex of its text as the source has it; also in a copybook, and with both codes in one literal.
+/// Without such a code, as in all of `JIS.cbl` (X'81E0' only), there is no `bytes` and the lines are
+/// those of before (T0280). An upper layer: changing the code changes the unit, and its upsert has
+/// `bytes`; the units not changed keep their keys.
+#[test]
+fn two_code_characters_have_bytes_hrlhlhdbcs0zu902() {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-two-codes-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::create_dir_all(root.join("copy")).unwrap();
+    let toml = "[project]\nname = \"two-codes\"\nsources = [\"src\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\nencoding = \"Shift_JIS\"\n\n[copybooks]\npaths = [\"copy\"]\nextensions = [\"cpy\"]\n";
+    std::fs::write(root.join("cobaltite.toml"), toml).unwrap();
+    let book = |code: &[u8]| [b"           DISPLAY '".as_slice(), code, b"'.\n"].concat();
+    std::fs::write(root.join("copy/STEPN.cpy"), book(NEAR_NEC)).unwrap();
+    std::fs::write(root.join("copy/STEPJ.cpy"), book(NEAR_JIS)).unwrap();
+    std::fs::write(root.join("src/NEC.cbl"), two_code_program("NEC", "STEPN", NEAR_NEC, NEAR_JIS)).unwrap();
+    std::fs::write(root.join("src/JIS.cbl"), two_code_program("JIS", "STEPJ", NEAR_JIS, NEAR_JIS)).unwrap();
+    let base = outside(&root, "base");
+    analyze(&root, &base);
+    let graph = json_lines(&base.join("graph.ndjson"));
+
+    let nec = statement_bytes(&graph, "src/NEC.cbl");
+    let both = format!("{}{}", hex_with("MOVE '≒", NEAR_NEC), hex_with("≒' TO A", NEAR_JIS));
+    let expected = |p: &str, b: [Option<String>; 3]| {
+        let [first, copied, mixed] = b;
+        vec![
+            (format!("statement:{p}//#1"), "MOVE '≒' TO A".to_string(), first),
+            (format!("statement:{p}//#2"), "DISPLAY 'AB'".to_string(), None),
+            (format!("statement:{p}//#3"), "DISPLAY '≒'".to_string(), copied),
+            (format!("statement:{p}//#4"), "MOVE '≒≒' TO A".to_string(), mixed),
+            (format!("statement:{p}//#5"), "STOP RUN".to_string(), None),
+        ]
+    };
+    assert_eq!(nec, expected("NEC", [Some(hex_with("MOVE '≒' TO A", NEAR_NEC)), Some(hex_with("DISPLAY '≒'", NEAR_NEC)), Some(both)]));
+    assert_eq!(statement_bytes(&graph, "src/JIS.cbl"), expected("JIS", [None, None, None]));
+    // No other vertex or edge has the field.
+    let with_bytes = graph.iter().filter(|v| v["properties"].get("bytes").is_some()).count();
+    assert_eq!(with_bytes, 3, "{graph:?}");
+
+    // The code of the first literal of JIS.cbl changed: the unit is changed, NEC.cbl is not.
+    let jis = root.join("src/JIS.cbl");
+    std::fs::write(&jis, two_code_program("JIS", "STEPJ", NEAR_NEC, NEAR_JIS)).unwrap();
+    let upper = outside(&root, "upper");
+    analyze_with(&root, &upper, &["--base", base.join("manifest.json").to_str().unwrap(), "--apply-sql"]);
+    let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("changes.json")).unwrap()).unwrap();
+    assert_eq!(changed_units(&changes, "changed"), vec!["src/JIS.cbl"]);
+    let upserts = json_lines(&upper.join("upsert.jsonl"));
+    let first = upserts.iter().find(|v| v["id"] == "statement:JIS//#1").unwrap_or_else(|| panic!("{upserts:?}"));
+    assert_eq!(first["properties"]["text"], "MOVE '≒' TO A");
+    assert_eq!(first["properties"]["bytes"].as_str(), Some(hex_with("MOVE '≒' TO A", NEAR_NEC).as_str()), "{first}");
+    let manifest = |dir: &Path| -> serde_json::Value { serde_json::from_str(&std::fs::read_to_string(dir.join("manifest.json")).unwrap()).unwrap() };
+    let (before, after) = (manifest(&base), manifest(&upper));
+    assert_eq!(after["units"]["src/NEC.cbl"]["key"], before["units"]["src/NEC.cbl"]["key"]);
+    assert_ne!(after["units"]["src/JIS.cbl"]["key"], before["units"]["src/JIS.cbl"]["key"]);
+    for dir in [&root, &base, &upper] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// A GLOBAL item read in its program and in a nested one (`kills.cbl` of `data`): a set of the
+/// item for each program, under the item's own id, each written once, their ids told apart across
+/// the programs of the unit (T0166 review).
+#[test]
+fn definitions_of_a_global_item_in_two_programs() {
+    let root = copy_of("data", "global");
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let text = read_text(&out.join("graph.ndjson"));
+    reaches_expanded(&text);
+    let flag = &set_ids(&text)["data:KILLS/FLAG"];
+    assert_eq!(flag.len(), 2, "{flag:?}");
+    let writes: std::collections::BTreeSet<String> = json_lines(&out.join("graph.ndjson"))
+        .iter()
+        .filter(|v| v["label"] == "DEFINES_INTO" && flag.contains(v["end"]["id"].as_str().unwrap()))
+        .map(|v| v["start"]["id"].as_str().unwrap().to_string())
+        .collect();
+    assert_eq!(writes, ["statement:KILLS//MAIN#14", "statement:KILLS/INNER//WORK#1"].iter().map(|s| s.to_string()).collect());
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&out);
 }
 
 /// A command of SQL of ArcadeDB on the server of COBALTITE_ARCADEDB, by its HTTP API: `server`
@@ -210,6 +612,17 @@ fn arcadedb_imports_the_base() {
         values(&db, "SELECT expand(in('CONTAINS')) FROM Statement WHERE id = 'statement:MAIN/FIRST-SECTION/STEP-TWO#2'", "id"),
         ["paragraph:MAIN/FIRST-SECTION/STEP-TWO"]
     );
+    // The two hops of format 12 (docs/ai/graph-export/README.md, Data flow): the writes that reach a read,
+    // and the reads that a write reaches, through the Definitions vertex.
+    assert_eq!(
+        values(&db, "SELECT expand(in('REACHES').in('DEFINES_INTO')) FROM Statement WHERE id = 'statement:MAIN/FIRST-SECTION/STEP-TWO#2'", "id"),
+        ["statement:MAIN/FIRST-SECTION/STEP-TWO#1"]
+    );
+    assert_eq!(
+        values(&db, "SELECT expand(out('DEFINES_INTO').out('REACHES')) FROM Statement WHERE id = 'statement:MAIN/FIRST-SECTION/#1'", "id"),
+        ["statement:MAIN/FIRST-SECTION/STEP-ONE#1", "statement:MAIN/FIRST-SECTION/STEP-TWO#1"]
+    );
+    assert_eq!(values(&db, "SELECT item FROM Definitions WHERE id = 'definitions:MAIN/N#3ea514e648d761b4'", "item"), ["data:MAIN/N"]);
     // Properties of a vertex, with the chain of COPY statements as a list, and of an edge.
     let row = &arcadedb("query", &db, "SELECT file, line, copy FROM Statement WHERE id = 'statement:MAIN/FIRST-SECTION/STEP-TWO#2'")["result"][0];
     assert_eq!(row["file"], "copy/MORE.cpy");
@@ -241,7 +654,11 @@ fn embedded() {
 /// Data items with groups, FILLER, REDEFINES, RENAMES and OCCURS; files; what each statement
 /// reads and writes (MOVE, MOVE CORRESPONDING, INITIALIZE, ACCEPT, READ INTO, WRITE FROM, CALL
 /// BY REFERENCE, CONTENT and VALUE, the FILE STATUS); and which writes reach which reads,
-/// through a branch, through a PERFORM, through a REDEFINES and a table element.
+/// through a branch, through a PERFORM, through a REDEFINES and a table element. `kills.cbl`:
+/// a write of a group replaces an earlier write of its field; a write by reference modification
+/// or of a table element replaces nothing; in a REDEFINES pair the redefining record replaces
+/// its field but the record it redefines does not; a GLOBAL item written in a nested program
+/// reaches only that program's reads (a CALL carries no data flow).
 #[test]
 fn data() {
     check("data");
@@ -253,6 +670,63 @@ fn data() {
 #[test]
 fn calls() {
     check("calls");
+}
+
+/// IBM MQ: a CALL of the MQI (IBM MQ 9.4 q023750_, a plain CALL with no precompiler) has `mqi` on
+/// its statement and CALLS a `Routine` of kind `mq`, not a missing program. The arguments of
+/// MQCLOSE are used as IBM MQ 9.4 q101740_ gives its parameters (Hconn input, Hobj input/output,
+/// Options input, CompCode and Reason output), with `mq_parameters`; so the handle that MQOPEN
+/// may set reaches MQCLOSE. MQOPEN as IBM MQ 9.4 q101870_ gives it: Hconn input, ObjDesc
+/// input/output, Options input, Hobj, CompCode and Reason output. A CALL of MQCLOSE with too few
+/// arguments is `mq-arguments`.
+#[test]
+fn mq_calls_q023750_q101740_q101870() {
+    check("mq");
+    let root = copy_of("mq", "mq");
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let graph = json_lines(&out.join("graph.ndjson"));
+    let statement = |n: usize| graph.iter().find(|v| v["id"] == format!("statement:MAIN//#{n}")).cloned().unwrap_or_else(|| panic!("statement {n} not in {graph:?}"));
+    assert_eq!(statement(2)["properties"]["mqi"], "MQOPEN");
+    assert_eq!(statement(3)["properties"]["mqi"], "MQCLOSE");
+    assert_eq!(statement(4)["properties"]["unknown"], serde_json::json!(["mq-arguments"]));
+    assert!(statement(5)["properties"].get("mqi").is_none());
+    let uses = |n: usize, item: &str| -> Vec<serde_json::Value> {
+        graph
+            .iter()
+            .filter(|v| v["label"] == "USES" && v["start"]["id"] == format!("statement:MAIN//#{n}") && v["end"]["id"] == format!("data:MAIN/{item}"))
+            .map(|v| v["properties"].clone())
+            .collect()
+    };
+    for (item, access, parameter) in [("HCONN", "read", "Hconn"), ("HOBJ", "update", "Hobj"), ("CLOSE-OPTIONS", "read", "Options"), ("COMPCODE", "write", "CompCode"), ("REASON", "write", "Reason")] {
+        let all = uses(3, item);
+        assert_eq!(all.len(), 1, "{item}: {all:?}");
+        assert_eq!(all[0]["access"], access, "{item}");
+        assert_eq!(all[0]["mq_parameters"], serde_json::json!([parameter]), "{item}");
+    }
+    for (item, access, parameter) in [("HCONN", "read", "Hconn"), ("OBJDESC", "update", "ObjDesc"), ("OPEN-OPTIONS", "read", "Options"), ("HOBJ", "write", "Hobj"), ("COMPCODE", "write", "CompCode"), ("REASON", "write", "Reason")] {
+        let all = uses(2, item);
+        assert_eq!(all.len(), 1, "{item}: {all:?}");
+        assert_eq!(all[0]["access"], access, "{item}");
+        assert_eq!(all[0]["mq_parameters"], serde_json::json!([parameter]), "{item}");
+    }
+    assert!(uses(4, "COMPCODE").iter().all(|u| u["access"] == "update"), "mq-arguments keeps the CALL as it is");
+    let expanded = reaches_expanded(&read_text(&out.join("graph.ndjson")));
+    let reaches = |from: usize, to: usize, item: &str| expanded.contains(&format!("statement:MAIN//#{from}\tstatement:MAIN//#{to}\tdata:MAIN/{item}"));
+    assert!(reaches(2, 3, "HOBJ"), "the handle of MQOPEN reaches MQCLOSE");
+    assert!(!reaches(2, 3, "COMPCODE"), "MQCLOSE does not read CompCode");
+    let links = json_lines(&out.join("links.jsonl"));
+    for name in ["MQOPEN", "MQCLOSE"] {
+        assert!(links.iter().any(|v| v["id"] == format!("routine:{name}") && v["properties"]["kind"] == "mq"), "{name}: {links:?}");
+        assert!(links.iter().any(|v| v["label"] == "CALLS" && v["end"]["id"] == format!("routine:{name}")), "{name}");
+    }
+    assert!(links.iter().any(|v| v["id"] == "routine:MQCLOSE" && v["properties"]["page"] == "IBM MQ 9.4 q101740_"), "{links:?}");
+    assert!(links.iter().any(|v| v["id"] == "program:MQNOTACALL" && v["properties"]["found"] == false), "{links:?}");
+    assert!(!graph.iter().any(|v| v["id"] == "program:MQOPEN" || v["id"] == "program:MQCLOSE"));
+    let not_found = |n: usize| statement(n)["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "not-found"));
+    assert!(!not_found(2) && !not_found(3) && not_found(5));
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&out);
 }
 
 /// Files: ASSIGN literals share a File vertex in the shared unit (ASSIGNED_TO), and ASSIGN to a
@@ -635,21 +1109,26 @@ fn units_plain_and_gzip_graph() {
     let _ = std::fs::remove_dir_all(&gz);
 }
 
-/// A base manifest of another format is refused, with the reason.
+/// A base manifest of another format is refused, with the reason: format 1; format 11, whose
+/// REACHES went from statement to statement (format 12 has the Definitions vertices); format 12, whose
+/// ids of the factory, object, CLASS-OBJECT and methods of a class were not their own (format 13); and format 13,
+/// which told offsets, lengths and group sizes where the storage rules of the version are not known (format 14).
 #[test]
 fn old_base_format_is_refused() {
     let root = copy_of("incremental", "old-base");
     let base = outside(&root, "base");
     analyze(&root, &base);
     let path = base.join("manifest.json");
-    let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
-    m["format"] = serde_json::json!(1);
-    std::fs::write(&path, serde_json::to_string(&m).unwrap()).unwrap();
     let upper = outside(&root, "upper");
-    let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
-    assert_ne!(run.status.code(), Some(0));
-    let err = String::from_utf8_lossy(&run.stderr);
-    assert!(err.contains("format 1") && err.contains("write a new base layer"), "{err}");
+    for old in [1, 11, 12, 13] {
+        let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        m["format"] = serde_json::json!(old);
+        std::fs::write(&path, serde_json::to_string(&m).unwrap()).unwrap();
+        let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
+        assert_ne!(run.status.code(), Some(0));
+        let err = String::from_utf8_lossy(&run.stderr);
+        assert!(err.contains(&format!("format {old},")) && err.contains("format 14") && err.contains("write a new base layer"), "{err}");
+    }
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&base);
     let _ = std::fs::remove_dir_all(&upper);
@@ -901,8 +1380,14 @@ fn summary_level() {
     }
 }
 
-/// --level control: all but the REACHES edges; the schema still has REACHES. An upper layer of
-/// the control level works.
+/// A line of the reaching definitions of format 12: a Definitions vertex, a DEFINES_INTO or a
+/// REACHES edge.
+fn is_reaching(l: &str) -> bool {
+    l.starts_with("{\"type\":\"node\",\"id\":\"definitions:") || (l.starts_with("{\"type\":\"relationship\",") && (l.contains(",\"label\":\"REACHES\",") || l.contains(",\"label\":\"DEFINES_INTO\",")))
+}
+
+/// --level control: all but the reaching definitions (Definitions, DEFINES_INTO, REACHES); the
+/// schema still has their types. An upper layer of the control level works.
 #[test]
 fn control_level() {
     let root = copy_of("data", "control-level");
@@ -914,20 +1399,24 @@ fn control_level() {
     assert_eq!(m["level"], "control");
     let full_text = read_text(&full.join("graph.ndjson"));
     let ctl_text = read_text(&ctl.join("graph.ndjson"));
-    assert!(full_text.contains("\"label\":\"REACHES\""), "the fixture has REACHES");
-    assert!(!ctl_text.contains("\"label\":\"REACHES\""), "control level has no REACHES");
+    for what in ["\"label\":\"REACHES\"", "\"label\":\"DEFINES_INTO\"", "\"labels\":[\"Definitions\"]"] {
+        assert!(full_text.contains(what), "the fixture has {what}");
+        assert!(!ctl_text.contains(what), "control level has no {what}");
+    }
     let norm = |s: &str| -> Vec<String> {
         s.lines()
-            .filter(|l| !l.contains("\"label\":\"REACHES\""))
+            .filter(|l| !is_reaching(l))
             .map(|l| match l.strip_prefix("{\"type\":\"relationship\",\"id\":\"e").and_then(|r| r.find('"').map(|q| &r[q + 1..])) {
                 Some(after) if after.starts_with(",\"label\":") => format!("{{\"type\":\"relationship\",\"id\":\"e\"{after}"),
                 _ => l.to_string(),
             })
             .collect()
     };
-    assert_eq!(norm(&ctl_text), norm(&full_text), "control is the full graph without REACHES");
+    assert_eq!(norm(&ctl_text), norm(&full_text), "control is the full graph without the reaching definitions");
     let schema = read_text(&ctl.join("schema.sql"));
-    assert!(schema.contains("CREATE EDGE TYPE REACHES IF NOT EXISTS;") && schema.contains("ON REACHES (id) UNIQUE;"), "{schema}");
+    for t in ["REACHES", "DEFINES_INTO", "Definitions"] {
+        assert!(schema.contains(&format!("ON {t} (id) UNIQUE;")), "{t}: {schema}");
+    }
     // An upper layer of the control level: one program changed.
     let croot = copy_of("incremental", "control-inc");
     let base = outside(&croot, "base");
@@ -939,12 +1428,68 @@ fn control_level() {
     let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("changes.json")).unwrap()).unwrap();
     assert_eq!(changed_units(&changes, "changed"), vec!["src/a.cbl"]);
     let upserts = read_text(&upper.join("upsert.jsonl"));
-    assert!(!upserts.contains("\"label\":\"REACHES\"") && upserts.contains("statement:A//"), "{upserts}");
+    assert!(!upserts.lines().any(is_reaching) && upserts.contains("statement:A//"), "{upserts}");
     let um: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("manifest.json")).unwrap()).unwrap();
     assert_eq!(um["level"], "control");
     for dir in [&root, &full, &ctl, &croot, &base, &upper] {
         let _ = std::fs::remove_dir_all(dir);
     }
+}
+
+/// The control and summary levels do not compute the reaching definitions, and their output is
+/// what it was when they were computed and then dropped. In every fixture:
+/// - each unit file of the control level is that of the full level without its Definitions,
+///   DEFINES_INTO and REACHES lines, byte for byte;
+/// - links.jsonl and shared.jsonl of the control level are those of the full level, and its
+///   manifest differs only in `level`;
+/// - the summary level has none of those lines, each of its unit lines and links is one of the
+///   full level, its shared.jsonl is that of the full level, and its manifest differs only in
+///   `level`.
+#[test]
+fn control_level_is_full_without_reaches() {
+    let mut reaching = 0;
+    let manifest = |out: &Path| -> serde_json::Value {
+        let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
+        m.as_object_mut().unwrap().remove("level");
+        m
+    };
+    let text = |b: &[u8]| String::from_utf8(b.to_vec()).unwrap();
+    for name in ["calls", "cics", "control", "copybooks", "data", "definitions", "embedded", "files", "incremental", "layout", "mq", "sql", "structure"] {
+        let root = copy_of(name, "control-bytes");
+        let full = outside(&root, "full");
+        let ctl = outside(&root, "control");
+        let sum = outside(&root, "summary");
+        analyze_with(&root, &full, &["--units-plain", "--compress", "none"]);
+        analyze_with(&root, &ctl, &["--level", "control", "--units-plain", "--compress", "none"]);
+        analyze_with(&root, &sum, &["--level", "summary", "--units-plain", "--compress", "none"]);
+        let units = |out: &Path| folder(&out.join("units"));
+        let (f, c, s) = (units(&full), units(&ctl), units(&sum));
+        assert_eq!(f.iter().map(|(n, _)| n).collect::<Vec<_>>(), c.iter().map(|(n, _)| n).collect::<Vec<_>>(), "{name}: unit files");
+        assert_eq!(f.iter().map(|(n, _)| n).collect::<Vec<_>>(), s.iter().map(|(n, _)| n).collect::<Vec<_>>(), "{name}: unit files of the summary level");
+        for (((unit, fb), (_, cb)), (_, sb)) in f.iter().zip(&c).zip(&s) {
+            let full_text = text(fb);
+            reaching += full_text.lines().filter(|l| is_reaching(l)).count();
+            // Every line of a plain unit file ends in a newline.
+            let expected: String = full_text.lines().filter(|l| !is_reaching(l)).map(|l| format!("{l}\n")).collect();
+            assert_eq!(text(cb), expected, "{name}: {unit}");
+            let full_lines: std::collections::HashSet<&str> = full_text.lines().collect();
+            let summary = text(sb);
+            assert!(summary.lines().all(|l| !is_reaching(l) && full_lines.contains(l)), "{name}: {unit} of the summary level");
+        }
+        for file in ["links.jsonl", "shared.jsonl"] {
+            assert_eq!(read_text(&ctl.join(file)), read_text(&full.join(file)), "{name}: {file} of the control level");
+        }
+        assert_eq!(read_text(&sum.join("shared.jsonl")), read_text(&full.join("shared.jsonl")), "{name}: shared.jsonl of the summary level");
+        let full_links = read_text(&full.join("links.jsonl"));
+        let full_links: std::collections::HashSet<&str> = full_links.lines().collect();
+        assert!(read_text(&sum.join("links.jsonl")).lines().all(|l| full_links.contains(l)), "{name}: links.jsonl of the summary level");
+        assert_eq!(manifest(&ctl), manifest(&full), "{name}: manifest of the control level");
+        assert_eq!(manifest(&sum), manifest(&full), "{name}: manifest of the summary level");
+        for dir in [&root, &full, &ctl, &sum] {
+            let _ = std::fs::remove_dir_all(dir);
+        }
+    }
+    assert!(reaching > 0, "the fixtures have reaching definitions");
 }
 
 /// Literal SQL in EXECUTE IMMEDIATE and PREPARE is static for its tables and columns, as an
@@ -1076,4 +1621,618 @@ fn program_drill() {
     for dir in [&root, &full, &drill, &croot, &cout, &outside(&croot, "none"), &outside(&croot, "sum")] {
         let _ = std::fs::remove_dir_all(dir);
     }
+}
+
+/// The project `incremental` with a second program `B` in `src/b2.cbl`, which has a nested
+/// program, and two programs `T` in one file and a third in another.
+fn with_duplicates(test: &str) -> PathBuf {
+    let root = copy_of("incremental", test);
+    add_second_b(&root);
+    std::fs::write(
+        root.join("src/t.cbl"),
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    DISPLAY \"T1\".\n    GOBACK.\nEND PROGRAM T.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    DISPLAY \"T2\".\n    GOBACK.\nEND PROGRAM T.\n",
+    )
+    .unwrap();
+    std::fs::write(root.join("src/t2.cbl"), "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    DISPLAY \"T3\".\n    GOBACK.\n").unwrap();
+    root
+}
+
+fn add_second_b(root: &Path) {
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(
+        root.join("src/b2.cbl"),
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. B.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L-X PIC X(4).\nPROCEDURE DIVISION USING L-X.\n    DISPLAY \"OLD \" L-X.\n    CALL \"INNER\".\n    GOBACK.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. INNER.\nPROCEDURE DIVISION.\n    DISPLAY \"IN\".\n    GOBACK.\nEND PROGRAM INNER.\nEND PROGRAM B.\n",
+    )
+    .unwrap();
+}
+
+fn manifest_of(dir: &Path) -> serde_json::Value {
+    serde_json::from_str(&std::fs::read_to_string(dir.join("manifest.json")).unwrap()).unwrap()
+}
+
+/// The id of a line: of a vertex, or the property `id` of an edge.
+fn line_id(v: &serde_json::Value) -> String {
+    if v["type"] == "relationship" { v["properties"]["id"].as_str() } else { v["id"].as_str() }.unwrap().to_string()
+}
+
+/// Two programs of one PROGRAM-ID in two files of a project: each has `@<unit>` after its name,
+/// and so do all ids under it (docs/ai/graph-export/README.md#ids); a program that is unique keeps its id;
+/// two of one name in one file stay `T` and `T~2`, and only `T`, which another file has, gets
+/// `@<unit>`. A CALL and a CICS transaction of the name go to both, `ambiguous`.
+#[test]
+fn duplicate_program_ids_get_the_unit() {
+    let root = with_duplicates("dup-ids");
+    let toml = root.join("cobaltite.toml");
+    std::fs::write(&toml, std::fs::read_to_string(&toml).unwrap() + "\n[cics.transactions]\nTB = \"B\"\nTA = \"A\"\n").unwrap();
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let graph = json_lines(&out.join("graph.ndjson"));
+    let nodes: Vec<String> = graph.iter().filter(|v| v["type"] == "node").map(line_id).collect();
+    let mut seen = std::collections::BTreeSet::new();
+    for id in graph.iter().map(line_id) {
+        assert!(seen.insert(id.clone()), "two lines have the id {id}");
+    }
+    let has = |id: &str| nodes.iter().any(|n| n == id);
+    for id in [
+        "program:A",
+        "program:C",
+        "program:B@src/b.cbl",
+        "program:B@src/b2.cbl",
+        "program:B@src/b2.cbl/INNER",
+        "statement:B@src/b.cbl//#1",
+        "statement:B@src/b2.cbl//#1",
+        "statement:B@src/b2.cbl/INNER//#1",
+        "data:B@src/b.cbl/L-X",
+        "data:B@src/b2.cbl/L-X",
+        "program:T@src/t.cbl",
+        "program:T~2",
+        "program:T@src/t2.cbl",
+        "statement:T~2//#1",
+    ] {
+        assert!(has(id), "{id} in {nodes:?}");
+    }
+    assert!(!has("program:B") && !has("program:T"), "{nodes:?}");
+    let b = graph.iter().find(|v| v["id"] == "program:B@src/b2.cbl").unwrap();
+    assert_eq!(b["properties"]["name"], "B");
+    assert_eq!(b["properties"]["unit"], "src/b2.cbl");
+    // CALL "B" of A goes to both, each ambiguous, with its PASSES; the CALL "INNER" of the nested
+    // program's parent goes to the one program of that name.
+    let calls: Vec<&serde_json::Value> = graph.iter().filter(|v| v["label"] == "CALLS" && v["start"]["id"] == "statement:A//#2").collect();
+    let mut ends: Vec<&str> = calls.iter().map(|c| c["end"]["id"].as_str().unwrap()).collect();
+    ends.sort();
+    assert_eq!(ends, vec!["program:B@src/b.cbl", "program:B@src/b2.cbl"]);
+    assert!(calls.iter().all(|c| c["properties"]["ambiguous"] == true), "{calls:?}");
+    let inner: Vec<&serde_json::Value> = graph.iter().filter(|v| v["label"] == "CALLS" && v["end"]["id"] == "program:B@src/b2.cbl/INNER").collect();
+    assert_eq!(inner.len(), 1, "{inner:?}");
+    assert!(inner[0]["properties"].get("ambiguous").is_none());
+    let passes: Vec<&str> = graph.iter().filter(|v| v["label"] == "PASSES" && v["start"]["id"] == "data:A/WS-A").map(|v| v["end"]["id"].as_str().unwrap()).collect();
+    assert!(passes.contains(&"data:B@src/b.cbl/L-X") && passes.contains(&"data:B@src/b2.cbl/L-X"), "{passes:?}");
+    // RUNS of the transaction TB, which names B: both, ambiguous; TA: A alone. No Program of
+    // `found: false` is made for B.
+    let runs = |t: &str| -> Vec<(String, serde_json::Value)> {
+        let mut v: Vec<(String, serde_json::Value)> = graph
+            .iter()
+            .filter(|v| v["label"] == "RUNS" && v["start"]["id"] == format!("transaction:{t}"))
+            .map(|v| (v["end"]["id"].as_str().unwrap().to_string(), v["properties"].get("ambiguous").cloned().unwrap_or(serde_json::Value::Null)))
+            .collect();
+        v.sort_by(|a, b| a.0.cmp(&b.0));
+        v
+    };
+    assert_eq!(runs("TB"), vec![("program:B@src/b.cbl".to_string(), serde_json::json!(true)), ("program:B@src/b2.cbl".to_string(), serde_json::json!(true))]);
+    assert_eq!(runs("TA"), vec![("program:A".to_string(), serde_json::Value::Null)]);
+    assert!(!graph.iter().any(|v| v["properties"]["found"] == false), "nothing is not found");
+    // The manifest lists the programs by their ids.
+    let m = manifest_of(&out);
+    assert_eq!(m["units"]["src/b.cbl"]["programs"], serde_json::json!(["program:B@src/b.cbl"]));
+    assert_eq!(m["units"]["src/b2.cbl"]["programs"], serde_json::json!(["program:B@src/b2.cbl", "program:B@src/b2.cbl/INNER"]));
+    assert_eq!(m["units"]["src/t.cbl"]["programs"], serde_json::json!(["program:T@src/t.cbl", "program:T~2"]));
+    assert_eq!(m["units"]["src/a.cbl"]["programs"], serde_json::json!(["program:A"]));
+    assert_eq!(m["units"]["src/b.cbl"]["summary"][0]["plain"], "program:B");
+    assert!(m["units"]["src/a.cbl"]["summary"][0].get("plain").is_none());
+    // The same with more jobs.
+    let out4 = outside(&root, "out4");
+    analyze_with(&root, &out4, &["--jobs", "4"]);
+    assert_eq!(read_text(&out4.join("graph.ndjson")), read_text(&out.join("graph.ndjson")));
+    for dir in [&root, &out, &out4] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// `analyze --base`: adding a second program of an id that one unit had alone changes that unit
+/// (its ids get `@<unit>`), and removing it changes it back; a unit that keeps its `@<unit>` is
+/// reused. Each upper layer has the keys and program ids of a base written anew from the same
+/// files (docs/ai/graph-export/units.md, "Units, keys and the manifest").
+#[test]
+fn incremental_duplicate_program_id_added_and_removed() {
+    let root = copy_of("incremental", "inc-dup");
+    let base = outside(&root, "base");
+    analyze(&root, &base);
+    let base_m = manifest_of(&base);
+
+    // Added: src/b2.cbl is added, src/b.cbl is changed; A is not parsed, its links are new.
+    add_second_b(&root);
+    let upper = outside(&root, "upper");
+    analyze_with(&root, &upper, &["--base", base.join("manifest.json").to_str().unwrap()]);
+    let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("changes.json")).unwrap()).unwrap();
+    assert_eq!(changed_units(&changes, "added"), vec!["src/b2.cbl"]);
+    assert_eq!(changed_units(&changes, "changed"), vec!["src/b.cbl"]);
+    assert_eq!(changed_units(&changes, "removed"), Vec::<String>::new());
+    let changed_b = changes["changed"].as_array().unwrap().iter().find(|u| u["unit"] == "src/b.cbl").unwrap();
+    assert_eq!(changed_b["programs"], serde_json::json!(["program:B@src/b.cbl"]));
+    let upper_m = manifest_of(&upper);
+    assert_eq!(upper_m["analyzed"], serde_json::json!(["src/b.cbl", "src/b2.cbl"]));
+    assert_ne!(upper_m["units"]["src/b.cbl"]["key"], base_m["units"]["src/b.cbl"]["key"]);
+    let deletes = json_lines(&upper.join("delete.jsonl"));
+    assert!(deletes.contains(&serde_json::json!({"type":"delete","unit":"src/b.cbl"})), "{deletes:?}");
+    assert!(deletes.iter().any(|d| d["id"] == "statement:A//#2 CALLS program:B"), "{deletes:?}");
+    let upserts = json_lines(&upper.join("upsert.jsonl"));
+    let ids: Vec<String> = upserts.iter().map(line_id).collect();
+    for id in ["program:B@src/b.cbl", "program:B@src/b2.cbl", "statement:A//#2 CALLS program:B@src/b.cbl", "statement:A//#2 CALLS program:B@src/b2.cbl"] {
+        assert!(ids.iter().any(|i| i == id), "{id} in {ids:?}");
+    }
+    assert!(!ids.iter().any(|i| i == "program:B" || i.starts_with("statement:A//#1")), "A is not written again: {ids:?}");
+
+    // The upper layer is what a new base of these files is.
+    let base2 = outside(&root, "base2");
+    analyze(&root, &base2);
+    let base2_m = manifest_of(&base2);
+    for unit in ["src/a.cbl", "src/b.cbl", "src/c.cbl", "src/b2.cbl"] {
+        assert_eq!(upper_m["units"][unit]["key"], base2_m["units"][unit]["key"], "{unit}");
+        assert_eq!(upper_m["units"][unit]["programs"], base2_m["units"][unit]["programs"], "{unit}");
+    }
+
+    // A change elsewhere: src/b.cbl keeps its `@<unit>` and is reused.
+    let c = root.join("src/c.cbl");
+    let c_text = std::fs::read_to_string(&c).unwrap();
+    std::fs::write(&c, format!("{c_text}\n")).unwrap();
+    let upper3 = outside(&root, "upper3");
+    analyze_with(&root, &upper3, &["--base", base2.join("manifest.json").to_str().unwrap()]);
+    let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper3.join("changes.json")).unwrap()).unwrap();
+    assert_eq!(changed_units(&changes, "changed"), vec!["src/c.cbl"]);
+    assert_eq!(manifest_of(&upper3)["analyzed"], serde_json::json!(["src/c.cbl"]));
+    std::fs::write(&c, c_text).unwrap();
+
+    // Removed: src/b.cbl is changed back to `program:B`, with the key of the first base.
+    std::fs::remove_file(root.join("src/b2.cbl")).unwrap();
+    let upper2 = outside(&root, "upper2");
+    analyze_with(&root, &upper2, &["--base", base2.join("manifest.json").to_str().unwrap()]);
+    let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper2.join("changes.json")).unwrap()).unwrap();
+    assert_eq!(changed_units(&changes, "removed"), vec!["src/b2.cbl"]);
+    assert_eq!(changed_units(&changes, "changed"), vec!["src/b.cbl"]);
+    let upper2_m = manifest_of(&upper2);
+    assert_eq!(upper2_m["units"]["src/b.cbl"]["programs"], serde_json::json!(["program:B"]));
+    assert_eq!(upper2_m["units"]["src/b.cbl"]["key"], base_m["units"]["src/b.cbl"]["key"]);
+    let deletes = json_lines(&upper2.join("delete.jsonl"));
+    assert!(deletes.contains(&serde_json::json!({"type":"delete","unit":"src/b.cbl"})), "{deletes:?}");
+    assert!(deletes.contains(&serde_json::json!({"type":"delete","unit":"src/b2.cbl"})), "{deletes:?}");
+    assert!(deletes.iter().any(|d| d["id"] == "statement:A//#2 CALLS program:B@src/b.cbl"), "{deletes:?}");
+    let upserts = json_lines(&upper2.join("upsert.jsonl"));
+    assert!(upserts.iter().any(|v| line_id(v) == "statement:A//#2 CALLS program:B"), "{upserts:?}");
+    for dir in [&root, &base, &upper, &base2, &upper2, &upper3] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// The names of the programs of the other files, which decide the `@<unit>` of a drill's ids, come
+/// from `.cobaltite-analyze/names.json` while the key of a file is unchanged (docs/ai/graph-export/units.md,
+/// "Drill down to one program"): an unchanged project writes nothing and takes the kept names (a
+/// name put into the cache by hand is used); a changed file is parsed again and gets the new run;
+/// a file which takes the PROGRAM-ID of another gives both `@<unit>`, as the full graph does; a
+/// removed file leaves the cache and the ids are plain again.
+#[test]
+fn drill_names_from_the_cache() {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-drill-names-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"names\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\n").unwrap();
+    let program = |name: &str, text: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nPROCEDURE DIVISION.\n    DISPLAY \"{text}\".\n    GOBACK.\n");
+    std::fs::write(root.join("src/one.cbl"), program("PROGA", "one")).unwrap();
+    std::fs::write(root.join("src/two.cbl"), program("PROGB", "two")).unwrap();
+    std::fs::write(root.join("src/three.cbl"), program("PROGC", "three")).unwrap();
+    let cache = root.join(".cobaltite-analyze/names.json");
+    let cached = || -> serde_json::Value { serde_json::from_str(&std::fs::read_to_string(&cache).unwrap()).unwrap() };
+    let found_in = |v: &serde_json::Value| -> Vec<(String, u64)> { v["units"].as_object().unwrap().iter().map(|(u, e)| (u.clone(), e["found_in"].as_u64().unwrap())).collect() };
+    let drill = outside(&root, "drill");
+    let drill_of = |want: &str| -> serde_json::Value {
+        analyze_with(&root, &drill, &["--program", want]);
+        manifest_of(&drill)
+    };
+
+    // The first drill parses every file for its names and keeps them.
+    let m = drill_of("proga");
+    assert_eq!(m["units"]["src/one.cbl"]["programs"], serde_json::json!(["program:PROGA"]));
+    let first = cached();
+    assert_eq!(first["runs"], 1);
+    assert_eq!(found_in(&first), vec![("src/one.cbl".into(), 1), ("src/three.cbl".into(), 1), ("src/two.cbl".into(), 1)]);
+    assert_eq!(first["units"]["src/two.cbl"]["names"], serde_json::json!(["PROGB"]));
+
+    // Nothing changed: the cache is not written again, and what it has is taken without parsing.
+    let bytes = std::fs::read(&cache).unwrap();
+    drill_of("proga");
+    assert_eq!(std::fs::read(&cache).unwrap(), bytes);
+    let mut by_hand = first.clone();
+    by_hand["units"]["src/two.cbl"]["names"] = serde_json::json!(["PROGA"]);
+    std::fs::write(&cache, by_hand.to_string()).unwrap();
+    let m = drill_of("proga");
+    assert_eq!(m["units"]["src/one.cbl"]["programs"], serde_json::json!(["program:PROGA@src/one.cbl"]), "the kept name was not taken");
+
+    // A changed file is parsed again: its names are right again, and it has the new run.
+    std::fs::write(root.join("src/two.cbl"), program("PROGB", "two again")).unwrap();
+    let m = drill_of("proga");
+    assert_eq!(m["units"]["src/one.cbl"]["programs"], serde_json::json!(["program:PROGA"]));
+    let second = cached();
+    assert_eq!(second["runs"], 2);
+    assert_eq!(found_in(&second), vec![("src/one.cbl".into(), 1), ("src/three.cbl".into(), 1), ("src/two.cbl".into(), 2)]);
+    assert_eq!(second["units"]["src/two.cbl"]["names"], serde_json::json!(["PROGB"]));
+
+    // A file which takes the PROGRAM-ID of another: both have `@<unit>`, in the drill as in the full graph.
+    std::fs::write(root.join("src/two.cbl"), program("PROGA", "two")).unwrap();
+    let m = drill_of("proga@src/one.cbl");
+    assert_eq!(m["analyzed"], serde_json::json!(["src/one.cbl"]));
+    assert_eq!(m["units"]["src/one.cbl"]["programs"], serde_json::json!(["program:PROGA@src/one.cbl"]));
+    let third = cached();
+    assert_eq!(found_in(&third), vec![("src/one.cbl".into(), 1), ("src/three.cbl".into(), 1), ("src/two.cbl".into(), 3)]);
+    let full = outside(&root, "full");
+    analyze(&root, &full);
+    assert_eq!(std::fs::read(drill.join("units/src/one.cbl.cgu.gz")).unwrap(), std::fs::read(full.join("units/src/one.cbl.cgu.gz")).unwrap());
+    // After a full run (which keeps the names of every file), a drill still has the ids of the full graph.
+    drill_of("proga@src/one.cbl");
+    assert_eq!(std::fs::read(drill.join("units/src/one.cbl.cgu.gz")).unwrap(), std::fs::read(full.join("units/src/one.cbl.cgu.gz")).unwrap());
+
+    // A removed file leaves the cache; the id is plain again, as in the full graph.
+    std::fs::remove_file(root.join("src/two.cbl")).unwrap();
+    let m = drill_of("proga");
+    assert_eq!(m["units"]["src/one.cbl"]["programs"], serde_json::json!(["program:PROGA"]));
+    let fourth = cached();
+    assert!(fourth["units"].get("src/two.cbl").is_none(), "{fourth}");
+    analyze(&root, &full);
+    assert_eq!(std::fs::read(drill.join("units/src/one.cbl.cgu.gz")).unwrap(), std::fs::read(full.join("units/src/one.cbl.cgu.gz")).unwrap());
+    for dir in [&root, &drill, &full] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// --program of a name which two units have is refused, naming the units; `NAME@<unit>` takes
+/// one, with the ids of the whole project.
+#[test]
+fn program_drill_of_a_duplicate_id() {
+    let root = copy_of("incremental", "drill-dup");
+    add_second_b(&root);
+    let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&root).arg("--program").arg("b").arg("-o").arg(outside(&root, "both")).output().unwrap();
+    assert_ne!(run.status.code(), Some(0));
+    let err = String::from_utf8_lossy(&run.stderr);
+    assert!(err.contains("more than one unit") && err.contains("src/b.cbl") && err.contains("src/b2.cbl") && err.contains("NAME@<unit>"), "{err}");
+    let drill = outside(&root, "drill");
+    analyze_with(&root, &drill, &["--program", "b@src/b2.cbl"]);
+    let m = manifest_of(&drill);
+    assert_eq!(m["analyzed"], serde_json::json!(["src/b2.cbl"]));
+    assert_eq!(m["units"]["src/b2.cbl"]["programs"], serde_json::json!(["program:B@src/b2.cbl", "program:B@src/b2.cbl/INNER"]));
+    let full = outside(&root, "full");
+    analyze(&root, &full);
+    assert_eq!(std::fs::read(drill.join("units/src/b2.cbl.cgu.gz")).unwrap(), std::fs::read(full.join("units/src/b2.cbl.cgu.gz")).unwrap());
+    for dir in [&root, &drill, &full, &outside(&root, "both")] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// `run --coverage --project`: the ids of coverage are those of the graph, `@<unit>` included, for
+/// the program, a nested one, its paragraphs and statements (docs/ai/graph-export/README.md, "Names of
+/// programs"); without the second file they are plain. Every id of the coverage file is a vertex
+/// of the graph.
+#[test]
+fn coverage_ids_of_a_duplicate_id() {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-cov-dup-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"dup\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\n").unwrap();
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    DISPLAY \"P\".\n    CALL \"Q\".\n    STOP RUN.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. Q.\nPROCEDURE DIVISION.\nMAIN-PARA.\n    DISPLAY \"Q\".\n    GOBACK.\nEND PROGRAM Q.\nEND PROGRAM P.\n";
+    std::fs::write(root.join("src/p.cbl"), program).unwrap();
+    let coverage_of = |root: &Path, file: &str| -> serde_json::Value {
+        let _ = std::fs::remove_file(root.join("cov.json"));
+        let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(root).args(["run", "--project", ".", "--coverage=cov.json", file]).output().unwrap();
+        assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
+        let v = serde_json::from_str(&std::fs::read_to_string(root.join("cov.json")).unwrap()).unwrap();
+        std::fs::remove_file(root.join("cov.json")).unwrap();
+        v
+    };
+    // The ids of programs, procedures and statements in a coverage file.
+    let ids_of = |v: &serde_json::Value| -> Vec<String> {
+        let mut out = Vec::new();
+        for p in v["programs"].as_array().unwrap() {
+            out.push(p["id"].as_str().unwrap().to_string());
+            for key in ["procedures", "statements"] {
+                out.extend(p[key].as_array().unwrap().iter().map(|x| x["id"].as_str().unwrap().to_string()));
+            }
+        }
+        out
+    };
+    let graph_ids = |root: &Path| -> std::collections::BTreeSet<String> {
+        let out = outside(root, "out");
+        analyze(root, &out);
+        let ids = json_lines(&out.join("graph.ndjson")).iter().filter(|v| v["type"] == "node").map(line_id).collect();
+        let _ = std::fs::remove_dir_all(&out);
+        ids
+    };
+    let coverage = |root: &Path| coverage_of(root, "src/p.cbl");
+    let alone = ids_of(&coverage(&root));
+    for id in ["program:P", "program:P/Q", "statement:P//#1", "paragraph:P/Q//MAIN-PARA", "statement:P/Q//MAIN-PARA#1"] {
+        assert!(alone.iter().any(|i| i == id), "{id} in {alone:?}");
+    }
+    let graph = graph_ids(&root);
+    assert!(alone.iter().all(|i| graph.contains(i)), "{alone:?} in {graph:?}");
+    std::fs::write(root.join("src/p2.cbl"), program).unwrap();
+    let both = ids_of(&coverage(&root));
+    for id in ["program:P@src/p.cbl", "program:P@src/p.cbl/Q", "statement:P@src/p.cbl//#1", "statement:P@src/p.cbl/Q//MAIN-PARA#1"] {
+        assert!(both.iter().any(|i| i == id), "{id} in {both:?}");
+    }
+    // The same ids when the command line names the file through `..`, or (on UNIX) through a
+    // symbolic link to the project: the file is found by its canonical path.
+    assert_eq!(ids_of(&coverage_of(&root, "src/../src/p.cbl")), both);
+    #[cfg(unix)]
+    {
+        let link = outside(&root, "link");
+        let _ = std::fs::remove_file(&link);
+        std::os::unix::fs::symlink(&root, &link).unwrap();
+        let via = link.join("src/p.cbl");
+        assert_eq!(ids_of(&coverage_of(&root, via.to_str().unwrap())), both);
+        let _ = std::fs::remove_file(&link);
+    }
+    let graph = graph_ids(&root);
+    assert!(both.iter().all(|i| graph.contains(i)), "{both:?} in {graph:?}");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A project of its own in a temporary folder, free format, with these files under `src`.
+fn project_of(test: &str, files: &[(&str, &str)]) -> PathBuf {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-{test}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\n").unwrap();
+    for (name, text) in files {
+        std::fs::write(root.join("src").join(name), text).unwrap();
+    }
+    root
+}
+
+/// `--program PAY` of `x.cbl`, which also has `UTIL`, which `y.cbl` has too: the drill writes
+/// `program:UTIL@src/x.cbl`, as the full graph does, though it makes the graph of `x.cbl` alone
+/// (docs/ai/graph-export/units.md, "Drill down to one program").
+#[test]
+fn program_drill_ids_are_those_of_the_full_graph() {
+    let util = "IDENTIFICATION DIVISION.\nPROGRAM-ID. UTIL.\nPROCEDURE DIVISION.\n    GOBACK.\nEND PROGRAM UTIL.\n";
+    let x = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. PAY.\nPROCEDURE DIVISION.\n    CALL \"UTIL\".\n    GOBACK.\nEND PROGRAM PAY.\n{util}");
+    let root = project_of("drill-full", &[("x.cbl", &x), ("y.cbl", util)]);
+    let (full, drill) = (outside(&root, "full"), outside(&root, "drill"));
+    analyze(&root, &full);
+    analyze_with(&root, &drill, &["--program", "pay"]);
+    let (fm, dm) = (manifest_of(&full), manifest_of(&drill));
+    assert_eq!(dm["analyzed"], serde_json::json!(["src/x.cbl"]));
+    assert_eq!(fm["units"]["src/x.cbl"]["programs"], serde_json::json!(["program:PAY", "program:UTIL@src/x.cbl"]));
+    assert_eq!(dm["units"]["src/x.cbl"]["programs"], fm["units"]["src/x.cbl"]["programs"]);
+    assert_eq!(dm["units"]["src/x.cbl"]["key"], fm["units"]["src/x.cbl"]["key"]);
+    assert_eq!(std::fs::read(drill.join("units/src/x.cbl.cgu.gz")).unwrap(), std::fs::read(full.join("units/src/x.cbl.cgu.gz")).unwrap());
+    for dir in [&root, &full, &drill] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// `@` in a name is `%40` (docs/ai/graph-export/README.md, "Names of programs"): a literal PROGRAM-ID
+/// "P@X.CBL" cannot be taken for `P` of a unit `X.CBL`, which a project with a second `P` in
+/// `X.CBL` would write as `P@X.CBL`.
+#[test]
+fn at_in_a_name_is_escaped() {
+    let p = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    GOBACK.\n";
+    let root = project_of("at-escaped", &[("a.cbl", "IDENTIFICATION DIVISION.\nPROGRAM-ID. \"P@X.CBL\".\nPROCEDURE DIVISION.\n    GOBACK.\n"), ("p.cbl", p), ("x.cbl", p)]);
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let m = manifest_of(&out);
+    assert_eq!(m["units"]["src/a.cbl"]["programs"], serde_json::json!(["program:P%40X.CBL"]));
+    assert_eq!(m["units"]["src/p.cbl"]["programs"], serde_json::json!(["program:P@src/p.cbl"]));
+    assert_eq!(m["units"]["src/x.cbl"]["programs"], serde_json::json!(["program:P@src/x.cbl"]));
+    for dir in [&root, &out] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// A CALL of an ENTRY name which two programs have goes to both, each `ambiguous: true`, with the
+/// PASSES of each (docs/ai/graph-export/README.md, "Between programs"); a CALL of a name which one program
+/// enters is not ambiguous.
+#[test]
+fn call_of_an_entry_of_two_programs_is_ambiguous() {
+    let callee = |name: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L-X PIC X(4).\nPROCEDURE DIVISION.\n    GOBACK.\nENTRY \"ENT\" USING L-X.\n    DISPLAY L-X.\n    GOBACK.\n");
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W-X PIC X(4).\nPROCEDURE DIVISION.\n    CALL \"ENT\" USING W-X.\n    CALL \"E1\".\n    STOP RUN.\n";
+    let root = project_of("entry-ambiguous", &[("main.cbl", main), ("e1.cbl", &callee("E1")), ("e2.cbl", &callee("E2"))]);
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let graph = json_lines(&out.join("graph.ndjson"));
+    let calls = |from: &str| -> Vec<(String, serde_json::Value)> {
+        let mut v: Vec<(String, serde_json::Value)> = graph
+            .iter()
+            .filter(|v| v["label"] == "CALLS" && v["start"]["id"] == from)
+            .map(|v| (v["end"]["id"].as_str().unwrap().to_string(), v["properties"].get("ambiguous").cloned().unwrap_or(serde_json::Value::Null)))
+            .collect();
+        v.sort_by(|a, b| a.0.cmp(&b.0));
+        v
+    };
+    assert_eq!(calls("statement:MAIN//#1"), vec![("program:E1".to_string(), serde_json::json!(true)), ("program:E2".to_string(), serde_json::json!(true))]);
+    assert_eq!(calls("statement:MAIN//#2"), vec![("program:E1".to_string(), serde_json::Value::Null)]);
+    let passes: Vec<&str> = graph.iter().filter(|v| v["label"] == "PASSES" && v["start"]["id"] == "data:MAIN/W-X").map(|v| v["end"]["id"].as_str().unwrap()).collect();
+    assert!(passes.contains(&"data:E1/L-X") && passes.contains(&"data:E2/L-X"), "{passes:?}");
+    for dir in [&root, &out] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// Coverage of a file with two top-level programs of one PROGRAM-ID has `P` and `P~2`, the ids of
+/// the graph (docs/ai/graph-export/README.md, "Names of programs"); with a third `P` in another file, `P@<unit>`
+/// and `P~2`.
+#[test]
+fn coverage_ids_with_a_repeated_name_in_one_file() {
+    let two = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    DISPLAY \"P1\".\n    STOP RUN.\nEND PROGRAM P.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    DISPLAY \"P2\".\n    GOBACK.\nEND PROGRAM P.\n";
+    let root = project_of("cov-repeated", &[("p.cbl", two)]);
+    let ids = |root: &Path| -> (Vec<String>, std::collections::BTreeSet<String>) {
+        let _ = std::fs::remove_file(root.join("cov.json"));
+        let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(root).args(["run", "--project", ".", "--coverage=cov.json", "src/p.cbl"]).output().unwrap();
+        assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
+        let cov: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(root.join("cov.json")).unwrap()).unwrap();
+        std::fs::remove_file(root.join("cov.json")).unwrap();
+        let mut programs = Vec::new();
+        let mut all = Vec::new();
+        for p in cov["programs"].as_array().unwrap() {
+            programs.push(p["id"].as_str().unwrap().to_string());
+            all.push(p["id"].as_str().unwrap().to_string());
+            all.extend(p["statements"].as_array().unwrap().iter().map(|s| s["id"].as_str().unwrap().to_string()));
+        }
+        let out = outside(root, "out");
+        analyze(root, &out);
+        let graph: std::collections::BTreeSet<String> = json_lines(&out.join("graph.ndjson")).iter().filter(|v| v["type"] == "node").map(line_id).collect();
+        let _ = std::fs::remove_dir_all(&out);
+        assert!(all.iter().all(|i| graph.contains(i)), "{all:?} in {graph:?}");
+        (programs, graph)
+    };
+    assert_eq!(ids(&root).0, vec!["program:P", "program:P~2"]);
+    std::fs::write(root.join("src/q.cbl"), "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    GOBACK.\n").unwrap();
+    assert_eq!(ids(&root).0, vec!["program:P@src/p.cbl", "program:P~2"]);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// At a version of Micro Focus whose storage pages were not read (cobaltite_rules::STORAGE_CHECKED: 3.0 is not
+/// known, 4.0 on lets COMP-X have 16 bytes, HRLHLHPDF40Q), `analyze` tells no offset or length of a data item and
+/// no size of a group parameter in the id of a method; each data item has `unknown: ["storage-rules"]` and each
+/// program the reason as `storage_unknown`, as `layout` refuses such a version and the backend withholds them
+/// (T0415, T0425, T0436). At 11.0, whose pages were read, they are there and no program has `storage_unknown`.
+#[test]
+fn storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q() {
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R.\n    05 A PIC X(3).\n    05 B PIC 9(4) COMP-X.\n01 S REDEFINES R PIC X(5).\n\
+                   PROCEDURE DIVISION.\n    MOVE 'ABC' TO A.\n    MOVE 1 TO B.\n    DISPLAY A S.\n    GOBACK.\n";
+    let class = "IDENTIFICATION DIVISION.\nCLASS-ID. Shows INHERITS Base.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n\
+                 CLASS Base IS \"java.lang.Object\".\nIDENTIFICATION DIVISION.\nOBJECT.\nPROCEDURE DIVISION.\n\
+                 IDENTIFICATION DIVISION.\nMETHOD-ID. \"show\".\nDATA DIVISION.\nLINKAGE SECTION.\n01 G.\n    05 C PIC X(3).\n    05 D PIC 9(4) COMP-X.\n\
+                 PROCEDURE DIVISION USING G.\n    DISPLAY C.\nEND METHOD \"show\".\nEND OBJECT.\nEND CLASS Shows.\n";
+    let at = |dialect: &str| {
+        let root = std::env::temp_dir().join(format!("cobaltite-graph-storage-{}-{}", dialect.replace([':', '.'], "-"), std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.join("cobaltite.toml"), format!("[project]\nname = \"t\"\nsources = [\".\"]\n\n[source]\nformat = \"free\"\ndialect = \"{dialect}\"\n")).unwrap();
+        std::fs::write(root.join("t.cbl"), program).unwrap();
+        std::fs::write(root.join("shows.cbl"), class).unwrap();
+        let out = root.join("out");
+        analyze(&root, &out);
+        let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
+        for unit in ["t.cbl", "shows.cbl"] {
+            assert_eq!(manifest["units"][unit]["errors"], serde_json::json!([]), "{dialect}: {manifest}");
+        }
+        assert_eq!(manifest["format"], serde_json::json!(14));
+        let graph: Vec<serde_json::Value> = read_text(&out.join("graph.ndjson")).lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+        let _ = std::fs::remove_dir_all(&root);
+        let nodes = |label: &str| -> std::collections::BTreeMap<String, serde_json::Value> {
+            graph.iter().filter(|v| v["type"] == "node" && v["labels"][0] == label).map(|v| (v["id"].as_str().unwrap().to_string(), v["properties"].clone())).collect()
+        };
+        // The ids of the edges, with the size of the group in the method id as it is at MF:3.0.
+        let edges: std::collections::BTreeSet<String> =
+            graph.iter().filter(|v| v["type"] == "relationship").map(|v| v["properties"]["id"].as_str().unwrap().replace("show(G5)", "show(G?)")).collect();
+        (nodes("Program"), nodes("DataItem"), edges)
+    };
+    use serde_json::json;
+
+    let (programs, items, known_edges) = at("MF:11.0");
+    assert!(programs.contains_key("program:SHOWS/OBJECT/show(G5)"), "{programs:?}");
+    assert!(programs.values().all(|p| p.get("storage_unknown").is_none()), "{programs:?}");
+    let place = |id: &str| (items[id]["offset"].clone(), items[id]["length"].clone(), items[id].get("unknown").cloned());
+    assert_eq!(place("data:T/R"), (json!(0), json!(5), None));
+    assert_eq!(place("data:T/R.B"), (json!(3), json!(2), None));
+    assert_eq!(place("data:SHOWS/OBJECT/show(G5)/G"), (json!(0), json!(5), None));
+
+    let (programs, items, edges) = at("MF:3.0");
+    assert_eq!(programs.keys().cloned().collect::<Vec<_>>(), ["program:SHOWS", "program:SHOWS/OBJECT", "program:SHOWS/OBJECT/show(G?)", "program:T"]);
+    for (id, p) in &programs {
+        let why = p["storage_unknown"].as_str().unwrap_or_else(|| panic!("{id}: {p}"));
+        assert!(why.starts_with("The storage rules of ") && why.contains("MF:2.1, MF:2.2"), "{id}: {why}");
+    }
+    assert!(items.contains_key("data:T/R.B") && items.contains_key("data:SHOWS/OBJECT/show(G?)/G.D"), "{items:?}");
+    for (id, p) in &items {
+        assert_eq!(p["unknown"], json!(["storage-rules"]), "{id}: {p}");
+        for key in ["offset", "length", "offset_varies", "assumed"] {
+            assert!(p.get(key).is_none(), "{id}: {p}");
+        }
+    }
+    // The rest of the item stays.
+    assert_eq!((items["data:T/R.B"]["usage"].clone(), items["data:T/R.B"]["picture"].clone()), (json!("comp-x"), json!("9(4)")));
+    // The edges stay, the same as at 11.0: parts, REDEFINES and OVERLAPS, USES, REACHES, statements and blocks.
+    assert_eq!(edges, known_edges);
+    for label in [" HAS_PART ", " REDEFINES ", " OVERLAPS ", " USES", " REACHES ", " CONTAINS ", " HAS_BLOCK ", " DEFINES ", " DEFINES_INTO "] {
+        assert!(edges.iter().any(|e| e.contains(label)), "{label}: {edges:?}");
+    }
+    assert!(edges.contains("data:T/S OVERLAPS data:T/R"), "{edges:?}");
+}
+
+/// A group parameter whose size cannot be told, as with a missing copybook in it (the `?` of `layout`), is `G?` in
+/// the id of its method, not a guessed `G0` (T0436; docs/ai/graph-export/README.md, "Names of programs").
+#[test]
+fn group_parameter_of_unknown_size_is_g_question_mark() {
+    let class = "IDENTIFICATION DIVISION.\nCLASS-ID. Shows INHERITS Base.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n\
+                 CLASS Base IS \"java.lang.Object\".\nIDENTIFICATION DIVISION.\nOBJECT.\nPROCEDURE DIVISION.\n\
+                 IDENTIFICATION DIVISION.\nMETHOD-ID. \"show\".\nDATA DIVISION.\nLINKAGE SECTION.\n01 G.\n    05 C PIC X(3).\n    COPY NOWHERE.\n\
+                 PROCEDURE DIVISION USING G.\n    DISPLAY C.\nEND METHOD \"show\".\nEND OBJECT.\nEND CLASS Shows.\n";
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-unknown-group-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"t\"\nsources = [\".\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    std::fs::write(root.join("shows.cbl"), class).unwrap();
+    let out = root.join("out");
+    analyze(&root, &out);
+    let graph = read_text(&out.join("graph.ndjson"));
+    let _ = std::fs::remove_dir_all(&root);
+    let programs: Vec<String> = graph
+        .lines()
+        .map(|l| serde_json::from_str::<serde_json::Value>(l).unwrap())
+        .filter(|v| v["type"] == "node" && v["labels"][0] == "Program")
+        .map(|v| v["id"].as_str().unwrap().to_string())
+        .collect();
+    assert!(programs.iter().any(|p| p == "program:SHOWS/OBJECT/show(G?)"), "{programs:?}");
+    assert!(graph.contains("\"id\":\"data:SHOWS/OBJECT/show(G?)/G\""), "{graph}");
+    assert!(graph.contains("\"unknown\":[\"layout\"]"), "{graph}");
+}
+
+/// Overloads which differ only in the size of a group parameter have one signature where the storage rules are not
+/// known (MF:3.0; HRLHLHPDF40Q): the first in the source is `show(G?)`, the second `show(G?)~2`, so their ids follow
+/// the order of the methods and swap when the methods do (T0436; docs/ai/graph-export/README.md, "Storage rules not
+/// known"). At 11.0 each has its size, `show(G3)` and `show(G4)`, whatever the order.
+#[test]
+fn overloads_by_group_size_follow_their_order_where_the_storage_rules_are_not_known_hrlhlhpdf40q() {
+    let method = |group: &str, picture: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nMETHOD-ID. \"show\".\nDATA DIVISION.\nLINKAGE SECTION.\n01 {group}.\n    05 F-{group} PIC {picture}.\n\
+             PROCEDURE DIVISION USING {group}.\n    DISPLAY F-{group}.\nEND METHOD \"show\".\n"
+        )
+    };
+    let (three, four) = (method("G1", "X(3)"), method("G2", "X(4)"));
+    let ids = |dialect: &str, methods: [&str; 2]| -> std::collections::BTreeSet<String> {
+        let class = format!(
+            "IDENTIFICATION DIVISION.\nCLASS-ID. Shows INHERITS Base.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n\
+             CLASS Base IS \"java.lang.Object\".\nIDENTIFICATION DIVISION.\nOBJECT.\nPROCEDURE DIVISION.\n{}END OBJECT.\nEND CLASS Shows.\n",
+            methods.concat()
+        );
+        let root = std::env::temp_dir().join(format!("cobaltite-graph-overloads-{}-{}", dialect.replace([':', '.'], "-"), std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.join("cobaltite.toml"), format!("[project]\nname = \"t\"\nsources = [\".\"]\n\n[source]\nformat = \"free\"\ndialect = \"{dialect}\"\n")).unwrap();
+        std::fs::write(root.join("shows.cbl"), class).unwrap();
+        let out = root.join("out");
+        analyze(&root, &out);
+        let graph = read_text(&out.join("graph.ndjson"));
+        let _ = std::fs::remove_dir_all(&root);
+        graph
+            .lines()
+            .map(|l| serde_json::from_str::<serde_json::Value>(l).unwrap())
+            .filter(|v| v["type"] == "node" && v["labels"][0] == "DataItem")
+            .map(|v| v["id"].as_str().unwrap().to_string())
+            .filter(|id| !id.contains(".F-"))
+            .collect()
+    };
+    let set = |ids: &[&str]| ids.iter().map(|s| format!("data:SHOWS/OBJECT/{s}")).collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(ids("MF:11.0", [&three, &four]), set(&["show(G3)/G1", "show(G4)/G2"]));
+    assert_eq!(ids("MF:11.0", [&four, &three]), set(&["show(G3)/G1", "show(G4)/G2"]));
+    assert_eq!(ids("MF:3.0", [&three, &four]), set(&["show(G?)/G1", "show(G?)~2/G2"]));
+    assert_eq!(ids("MF:3.0", [&four, &three]), set(&["show(G?)/G2", "show(G?)~2/G1"]));
 }

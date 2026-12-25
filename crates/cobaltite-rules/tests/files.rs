@@ -124,14 +124,15 @@ fn rules_for_executing() {
     let sets = sets.map(|s| format!("{:#?}", f.load(s).unwrap().run.complete().unwrap()));
     let [first, others @ ..] = &sets;
     // These are for Micro Focus, the standard, or for options of IBM.
-    let others_have = ["remainder_of_stored_quotient", "wraps_binaries", "cuts_comp_5_moves", "screens:", "surroundings", "quote_is_apostrophe", "has_lilian_dates", "lines_of_micro_focus", "missing_for_update"];
+    let others_have = ["remainder_of_stored_quotient", "wraps_binaries", "cuts_comp_5_moves", "screens:", "surroundings", "quote_is_apostrophe", "has_lilian_dates", "lines_of_micro_focus", "missing_for_update", "size_errors"];
     let is_other = |a: &str| others_have.iter().any(|k| a.contains(k));
     let same = |(n, a): &(usize, &str)| a.contains(':') && !is_other(a) && others.iter().all(|o| o.lines().nth(*n) == Some(*a));
     let same: Vec<_> = first.lines().enumerate().filter(same).collect();
     assert!(same.is_empty(), "{same:?}");
 
-    // run.configuration too, which is not set for Fujitsu: its manuals were not checked for it.
-    assert_eq!(Rules::of(Dialect::Fujitsu).run.complete().unwrap_err().len(), 64);
+    // run.configuration too, which is not set for Fujitsu: its manuals were not checked for it. All
+    // but run.communication, which B1WD-3304-05ENZ0 chapter 2 tells (see below).
+    assert_eq!(Rules::of(Dialect::Fujitsu).run.complete().unwrap_err().len(), 68);
     // Not what the manual does not tell, or where what it tells is none of the values.
     let missing = Rules::of(Dialect::MicroFocus).run.complete().unwrap_err();
     // Since Micro Focus has its own classes, run.objects is known too.
@@ -141,8 +142,8 @@ fn rules_for_executing() {
     assert!(missing.contains(&"run.sort.sort-return"), "{missing:?}");
     assert!(!missing.contains(&"run.files.advancing-names"), "{missing:?}");
     // Programs which do not depend on these can be executed.
-    assert_eq!(Rules::of(Dialect::MicroFocus).run.for_programs().unwrap().1, missing);
-    assert_eq!(Rules::of(Dialect::Fujitsu).run.for_programs().unwrap_err().len(), 64);
+    assert_eq!(Rules::of(Dialect::MicroFocus).for_programs().unwrap().unknown, missing);
+    assert_eq!(Rules::of(Dialect::Fujitsu).for_programs().unwrap_err().len(), 68);
     f.write("x.toml", "format = 1\nname = 'x'\nextends = ['GC']\n[run]\ninspect = 'by-position'\n[run.sort]\nrecords = 'unknown'\n");
     let run = f.load(&["x.toml"]).unwrap().run;
     assert_eq!((run.inspects_by_phrase, run.complete()), (Some(false), Err(vec!["run.sort.records"])));
@@ -263,7 +264,7 @@ fn moves_and_comparisons() {
 /// What the documentation shows has to work.
 #[test]
 fn example_in_the_documentation() {
-    let text = include_str!("../../../docs/semantic-rules.md").replace("\r\n", "\n");
+    let text = include_str!("../../../docs/execution/semantic-rules.md").replace("\r\n", "\n");
     let f = Folder::new("documentation");
     let mut names = Vec::new();
     let blocks = text.split("```toml\n").skip(1).map(|b| b.split("```").next().unwrap());
@@ -272,12 +273,15 @@ fn example_in_the_documentation() {
         f.write(&name, block);
         names.push(name);
     }
-    assert_eq!(names, ["our-mf.toml", "ibmcomp.toml", "our-run.toml"]);
+    assert_eq!(names, ["our-mf.toml", "ibmcomp.toml", "our-run.toml", "mf-solaris.toml"]);
     let r = f.load(&["our-mf.toml"]).unwrap();
     assert_eq!(r.storage.signed_binary.as_ref().unwrap().get(3), Some(2));
     assert_eq!(r.storage.address, Some(8));
-    let run = f.load(&["our-run.toml"]).unwrap().run.for_programs().unwrap().0;
+    let run = f.load(&["our-run.toml"]).unwrap().for_programs().unwrap().rules;
     assert!(run.shown == Shown::DigitsAndSign && !run.inspects_by_phrase);
+    // The recipe for COBOL 3.2J on Solaris (user-guide-23.htm): UNIX, the highest byte first.
+    let solaris = f.load(&["mf-solaris.toml"]).unwrap();
+    assert_eq!((solaris.platform, solaris.run.is_little_endian), (Some(Platform::Unix), Some(false)));
 }
 
 /// As -freserved and -fnot-reserved of cobc: each word is a rule, and the last file wins.
@@ -315,13 +319,35 @@ fn other_standards_of_cobc() {
             ],
         ),
         ("GC+MVS", &[]),
-        ("GC+ACU", &["run.accept"]),
-        ("GC+RM", &["run.accept"]),
+        ("GC+ACU", &[]),
+        ("GC+RM", &[]),
         ("GC+GCOS", &["run.floating-point", "run.byte-order", "run.files.length-of-record"]),
     ];
     for (name, expected) in not_measured {
         let rules = Rules::load(&["GC".into(), name.into()], Path::new("")).unwrap();
-        let missing = rules.run.for_programs().err().unwrap_or_default();
+        let missing = rules.for_programs().err().unwrap_or_default();
         assert_eq!(missing, expected, "{name}");
+    }
+    // run.accept is needed only by ACCEPT from the console and SYSIN, which cobaltite-ir refuses with it.
+    for name in ["GC+ACU", "GC+RM"] {
+        let rules = Rules::load(&["GC".into(), name.into()], Path::new("")).unwrap();
+        assert_eq!(rules.for_programs().unwrap().unknown, ["run.accept"], "{name}");
+    }
+}
+
+/// Hitachi and Fujitsu have no communication module of the standard, so `run.communication` is
+/// "none" from their manuals: Hitachi's CD, SEND and RECEIVE are the data communication function
+/// whose meaning OpenTP1 defines (COBOL2002 言語 拡張仕様編 3021-3-605-60, chapter 8; OpenTP1 V7
+/// プログラム作成リファレンス COBOL 言語編 3000-3-D55-A0, chapter 3, p. 419), and the ten modules of
+/// NetCOBOL have none for communication (NetCOBOL V11.1 Language Reference B1WD-3304-05ENZ0,
+/// chapter 2). The other rules for executing their programs stay unknown.
+#[test]
+fn hitachi_and_fujitsu_have_no_communication_module() {
+    for d in [Dialect::Hitachi, Dialect::Hitachi64, Dialect::Fujitsu, Dialect::Fujitsu64] {
+        let rules = Rules::of(d);
+        assert_eq!(rules.run.has_communication, Some(false), "{}", d.name());
+        assert_eq!(rules.known.get("run.communication").and_then(|k| k.evidence), Some(Evidence::Manual), "{}", d.name());
+        let missing = rules.run.complete().unwrap_err();
+        assert!(!missing.contains(&"run.communication") && missing.contains(&"run.arithmetic"), "{}: {missing:?}", d.name());
     }
 }

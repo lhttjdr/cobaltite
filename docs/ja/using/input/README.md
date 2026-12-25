@@ -1,0 +1,469 @@
+# プログラムの入力の記述
+
+この文書は英語版 [`docs/using/input/README.md`](../../../using/input/README.md) の翻訳です。正式なのは英語版です。翻訳元はコミット `5bec3e5e` です。
+
+`cobaltite run` のためにプログラムの入力（`ACCEPT`、ファイル、パラメーター、日付、存在しないプログラム）を記述するファイルと、`EXEC SQL` の実行方法を説明します：Pro*COBOL の規則、実際の Oracle データベース、PL/SQL インタープリター、OpenESQL、動的 SQL の発見、Micro Focus の指令。
+
+関連：[precompilers](../../execution/precompilers.md) · [cics](../../execution/cics.md) · [dli](../../execution/dli.md) · [communication](../../execution/communication.md) · [文書の目次](../../README.md#文書の目次)
+
+`cobaltite run --input case.toml PROG.cbl` は、ファイルが記述する内容でプログラムを実行します。記述するのは、`ACCEPT` が受け取るもの、ファイルの場所、プログラムを呼び出すときの引数、日付と時刻、スイッチの初期状態、そして存在しないプログラムが何をするか、です。
+
+![プログラムが外から得るもの](../../../using/input/input-model.svg)
+
+プログラムが外から使うものには、それぞれ記述のキーが答えます。その一部は、記述によって本物（コンピューターそのもの、ディスク上のファイル、Oracle Database）や Cobaltite の代役（PL/SQL インタプリタ、`cobaltite-mcs` のキュー）に任せることもできます。与えられたソースの中にあるプログラムはそのまま実行されます。
+
+**ファイルが記述していないことは、プログラムがそれを必要とした時点でエラーになります。** 何かを勝手に作り出すことはしません。別の動作をさせたい場合は、以下のようにファイルにそれを書く必要があります。
+
+```toml
+format = 1                            # has to be there
+name = "a customer with one order"    # for reports; else the path of this file
+
+accept = ["4711", "Y"]                # one for each ACCEPT
+now = 2024-12-31T08:30:00+01:00       # stays the same while the program runs
+switches = "101"                      # UPSI-0 and UPSI-2 are on
+debugging = false                     # no USE FOR DEBUGGING
+
+[files]                               # by the name after ASSIGN, from the folder of this file
+CUSTIN = "data/customers.dat"
+REPORT = "out/report.txt"
+
+[[parameters]]                        # in the order of PROCEDURE DIVISION USING
+name = "LK-REQUEST"
+rest = "initialized"
+[parameters.values]
+LK-FUNCTION = "READ"
+"LK-KEY OF LK-CUSTOMER" = 4711
+"LK-PRICE(2)" = -12.50
+
+[[calls]]                             # of a program which is not there
+program = "GETRATE"
+return-code = 0
+[calls.sets]
+WS-RATE = 1.0825
+```
+
+キー `format` は、[規則ファイル](../../execution/semantic-rules.md)と同じく、形式のバージョンです。知らないキーはすべてエラーになります。プログラムの終了後、ファイルにあったのに使われなかったものを報告します。間違いの可能性があるからです。
+
+| キー | ない場合 | 書けるもの |
+| --- | --- | --- |
+| `accept` | `ACCEPT` はエラーになります | テキストのリスト、または `"standard-input"`。後者の場合、リテラル付きの `STOP` も標準入力から 1 行を受け取ります |
+| `keys` | 画面に対する `ACCEPT` には端末が必要です | テキストのリスト。画面に対する `ACCEPT` ごとに一つです。[後述](#キー)を参照してください |
+| `arguments` | コマンド行を使うとエラーになります | テキストのリスト。`ARGUMENT-VALUE`、`ARGUMENT-NUMBER`、`COMMAND-LINE` からの `ACCEPT` 用です |
+| `environment` | 環境変数を問い合わせるとエラーになります。ただしプログラム自身が設定した場合を除きます | 各変数のテキストを持つテーブル。存在しない変数には `false` を書きます：`environment = { HOME = "/home/me", DEBUG = false }` |
+| `now` | 日付や時刻を問い合わせるとエラーになります | グリニッジとの時差付きの日付と時刻、または `"computer"` |
+| `tick` | 時刻は変わりません | プログラムが日付や時刻を問い合わせるたびに経過する秒数。それによって待つプログラムのためのものです。`now` が日付と時刻の場合だけ使えます |
+| `switches` | スイッチを調べるとエラーになります。ただしプログラム自身が設定した場合を除きます | `UPSI-0` または `SWITCH-0` から順に、各スイッチの 0 か 1 を並べたテキスト。それより後のスイッチはオフです |
+| `debugging` | `USE FOR DEBUGGING` を持つ節が実行されうる時点でエラーになります | `true` または `false`：デバッグが有効かどうか。GnuCOBOL の `COB_SET_DEBUG`、IBM の実行時オプション `DEBUG` に相当します |
+| `files` | ここにないファイルを開くとエラーになります | パス |
+| `other-files` | | `"environment"`：`files` にないファイルは、記述がない場合と同じ方法で探します |
+| `parm` | | ジョブ制御の `PARM` のテキスト。プログラムはその長さを 2 バイトで受け取り、続いてテキストを受け取ります |
+| `parameters` | パラメータを使うとエラーになります。`cobaltite sql` では、その内容は分かりません | 後述を参照してください。`parm` とは併用できません |
+| `calls` | 存在しないプログラムを呼び出すと、`ON EXCEPTION` があってもエラーになります | 後述を参照してください |
+| `communication` | `CD` を持つプログラムには `--mcs` が必要です | 後述を参照してください |
+| `sql` | SQL を実行するとエラーになります | 後述を参照してください |
+| `other-sql` | `sql` に応答のない SQL はエラーになります | 後述を参照してください |
+| `error-maps` | OpenESQL の `ERRORMAP` はエラーになります | エラー マップ。後述の「OpenESQL」を参照してください |
+| `bfiles` | Pro\*COBOL の BFILE を開くこと、読むことはエラーになります | BFILE のファイル。後述の「Pro\*COBOL の LOB」を参照してください |
+| `not-found` | 100。`--sql oracle` では END_OF_FETCH の値：1403、MODE=ANSI では 100 | 行がない（残っていない）場合の `SQLCODE`。下の Pro\*COBOL のオプションを参照（Pro\*COBOL Programmer's Guide 10.2、14-14） |
+
+プログラムが問い合わせた環境変数が `environment` になければ、実行は止まります。設定されていない変数は `false` と書きます：`environment = { "SEC-ENV" = false }`。メッセージもそう示します。
+
+プログラムが書き出すファイルは実際に書き出されます。`DISPLAY` は、画面を除き、記述によって変わりません。
+
+## ソースのエンコーディング
+
+`--encoding Shift_JIS`（またはプロジェクトの `encoding`、または `COBALTITE_ENCODING`）は、ソースと登録集を読むエンコーディングを指定します。既定は UTF-8 です。
+
+- 知られていないエンコーディングは拒否し、UTF-8 として読むことはありません。`--encoding` は "Unknown encoding"、`COBALTITE_ENCODING` は "Unknown encoding in COBALTITE_ENCODING" で、どちらもファイルを読む前に拒否します（終了コード 2）。
+- 言語サーバーでは、どのプロジェクトにも属さないファイルと `cobaltite.toml` のないプロジェクトはそのような `COBALTITE_ENCODING` でファイルを拒否して一度だけ報告し、`cobaltite.toml` のあるプロジェクトは異なるエンコーディングの警告の代わりにそれを報告します（[独自のエンコーディングの登録集](#copybook-encodings)）。
+- 英数字リテラルはソースにあるとおりのバイトを持ち、VALUE、MOVE、比較でも同じです。`DISPLAY` とファイルは項目のバイトを変換せずにそのまま出します。
+- N リテラル、G リテラル、Micro Focus の `PIC N` はこれによって変わりません。
+- Pro*COBOL のホスト変数のテキストは代わりに NLS_LANG の文字セットになります。[Pro*COBOL の SQLCA と回答](sqlca.md#procobol-の-sqlca-と回答)を参照してください。
+- Micro Focus の `SOURCE-ENCODING` と `RUNTIME-ENCODING` は [compatibility.md](../../dialects/compatibility/README.md) を参照してください。
+
+方言 MF、IBM、GC と、Pro\*COBOL がソースを読む場合には、固定形式と可変形式の桁をソースのエンコーディングのバイトで数えます。UTF-8 も同じです。そのため半角カタカナは Shift_JIS では 1 桁、EUC では 2 桁、Shift_JIS の § は 2 桁、UTF-8 の é は 2 桁、あ は 3 桁です（[evidence.md](../../evidence/micro-focus.md#euc-halfwidth-kana-columns)、[evidence.md](../../evidence/README.md#utf8-source-columns)）：
+
+- Micro Focus：FLAGEUC のメッセージ 1092。Shift_JIS の半角カタカナは EUC で 2 バイトに拡張され、ソース コードがずれます（Visual COBOL 8.0、HRCDRHCDIRCH）。可変形式の 1 行は「250 single-byte or 125 double-byte characters」です（HRLHLHINTR01U999）。
+- IBM：桁（column）は「a byte position within a print line or within a reference format line」です（Enterprise COBOL 6.4 Language Reference、SC27-8713-03、用語集、809 ページ）。
+- GnuCOBOL：cobc 3.2 はバイトで数えます。`-std=default`、`mf`、`ibm`、`cobol85`、`cobol2002`、`cobol2014`、`rm`、`mvs`、`bs2000`、`xopen`、`ibm-strict`、`mf-strict`、`rm-strict` で実測し、可変形式（`-fformat=variable`）でも同じです。
+- Pro\*COBOL：バイト。ユーザーが 2026-12-22 に決めました（[COMP5 と FORMAT](procobol-options.md#comp5-と-format) を参照）。
+- `COPY` の登録集と `EXEC SQL INCLUDE` のメンバーも、プログラムと同じように数えます。可変形式も同じで、1 桁目から 6 桁目と 7 桁目は固定形式と同じく一連番号と標識です。
+- UTF-8（2026-12-22 から）：MF、IBM、GC はそのバイトでも数えます。文字数でも Koopa の幅でもありません（[evidence.md](../../evidence/README.md#utf8-source-columns)）：
+  - Micro Focus は間接的な根拠です（◐）。UTF-8 のソースで固定形式の桁の単位を述べるページはありません。Unicode のソース行の唯一の尺度は、自由形式での「256 bytes of source when represented in UTF8 encoding」です（Visual COBOL 12.0、`qEqyn_rdUHZxTI1S~ofKyA`。3.0 からの `HRLHLHINTR01U008`）。用語集は桁を USAGE DISPLAY の 1 文字を格納する記憶域としています（`UlZubuEfG3a7MzmmzMWEYg`）。
+  - IBM：COBOL for Linux on x86 1.2 はロケールのコード ページでコンパイルし、UTF-8 も含みます（SC28-3118-01、201、205 ページ）。桁は「a byte position」です（SC28-3117-01、648 ページ）。Enterprise COBOL for z/OS は EBCDIC のソースしか読みません（SC27-8714-03、353 ページ）。
+  - GnuCOBOL：cobc 3.2 は `-std=default`、`mf`、`ibm` で、固定形式でも可変形式でも UTF-8 のバイトで数えます（実測）。
+  - Pro\*COBOL は 11.1 から、UTF-8 の ASCII でない文字を引き続きすべて拒否し、そうした行にはそのメッセージだけを出します（テスト `pro_cobol_utf8_non_ascii_still_refused_once`）。
+  - テスト：`utf8_columns_count_bytes`、`utf8_characters_across_an_area_are_refused`（apps/cobaltite-cli/tests/input.rs）、`source_columns_count_bytes_of_utf_8`（crates/cobaltite-cobol）、`github_30_full_width_characters`（crates/cobaltite-parser/tests/issues.rs）。
+- タブはこのバイトで数えたタブ位置まで進みます。そのためタブの前の 2 バイトの文字は、タブ位置までの桁のうち 2 桁を占めます（[evidence.md](../../evidence/micro-focus.md#mf-tab-stops-in-bytes)）：
+  - Micro Focus、間接的な根拠による（◐）：`SOURCETABSTOP` はタブを「指定された次のタブ位置」まで埋め（HRCDRHCDIRCE）、タブは領域を決める前に展開され（GUID-66D06BD6）、桁はバイトです（HRCDRHCDIRCH）。
+  - IBM：タブの読み方を述べるページはありません。プロジェクトのタブ長とタブ位置を IBM の桁、つまりバイトで数えます。
+  - GnuCOBOL：cobc 3.2 は `-std=default`、`mf`、`ibm` で、UTF-8 と Shift_JIS のバイトで数えた 8 の倍数でタブを止めます（実測）。
+  - テスト：`tab_stops_count_bytes_of_the_encoding`（apps/cobaltite-cli/tests/input.rs）、`tab_stops_count_the_columns_of_the_characters_hrcdrhcdirce`（crates/cobaltite-core）。
+- ほかの方言（ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO）は、どのエンコーディングでも Koopa の桁のままです。半角文字は 1 桁、全角文字は 2 桁です。これらの方言のマニュアルにはこの点の記述が見つかりませんでした。
+- フォーマッター（`cobaltite format`）も同じ桁で数えます（docs/using/formatter.md、エンコーディングと幅）。言語サーバーには読み取りの桁は要りません。受け取る位置は行の中の文字で数えます（テスト `definitions_after_euc_half_width_katakana_are_at_the_name`、`definitions_after_utf8_characters_are_at_the_name`、apps/cobaltite-lsp/tests/server.rs）。
+- テスト：`fixed_format_columns_count_bytes_of_the_encoding`、`byte_columns_in_copybooks_includes_and_variable_format`、`pro_cobol_columns_of_euc_and_shift_jis`（apps/cobaltite-cli/tests/input.rs）、`source_columns_count_bytes_of_the_encoding`（crates/cobaltite-cobol）、`columns_count_bytes_by_dialect`（crates/cobaltite-grammars）。
+
+固定形式または可変形式の行で、テキストがどの領域にあるか分からないとき、プログラムは実行しません。プログラムを読むだけのコマンドは代わりに警告を出します（[evidence.md](../../evidence/README.md#characters-across-the-end-of-an-area)）：
+
+- 空白とタブ以外の文字が領域の終わりをまたぐとき：固定形式では 6、7、72 桁目の後、可変形式では 6、7、250 桁目の後（注記行では 6、7 桁目の後）、TANDEM では 1 桁目の後。固定形式の Pro\*COBOL のブロックの行では、代わりに Pro\*COBOL の規則によります（[ブロック内の領域の境目](procobol-options.md#procobol-block-area-ends)）。テスト `characters_across_the_end_of_an_area`、`characters_across_in_copybooks_and_warnings`、`variable_format_ends_at_column_250`。
+  - 桁をバイトで数える場合（MF、IBM、GC と Pro\*COBOL）、こうして分かれた文字をコンパイラーがどの領域に入れるかを述べるページは見つかりませんでした。Micro Focus は Object COBOL 4.1 から Visual COBOL 12.0 まで調べましたが、DBCS コードの 2 つの半分を分けないことはプログラマーの責任であること（HRLHLHDBCS01S015、Server Express 4.0 SP2 `lhdbcs01.htm`）と、B 領域がバイトで 72 桁目までであること（COBCH0570、`qfg1742953180060`）しか述べていません。Enterprise COBOL は DBCS の語、リテラル、注記を次の行へ続けられません（SC27-8713-03、12、48、58、117 ページ）。GC については、cobc 3.2 が `-std=default`、`mf`、`ibm` で、6 桁目か 7 桁目の後ではこうした行を拒否し（「invalid indicator」）、72 桁目の後では文字の最初のバイトを残します。それは文字ではなく、リテラルの外では定義されていない語になり、継続するリテラルの中ではそのままコンパイルされます（実測、EUC-JP と Shift_JIS も UTF-8 と同じ）。
+  - MF、IBM、GC では、こうして分かれた UTF-8 の文字も拒否します（テスト `utf8_characters_across_an_area_are_refused`）。Micro Focus には分かれた UTF-8 のバイト列についての規則がありません。IBM COBOL for Linux on x86 はマルチバイト文字を含む語とリテラルを次の行へ続けられません（SC28-3117-01、12、48 ページ）。cobc 3.2 は 6 桁目または 7 桁目の後では「invalid indicator」とし、72 桁目（可変形式では 250 桁目）の後ではその文字の先頭のバイトを残し、それはもう文字ではありません（実測）。Cobaltite はそうしたバイトを実行しません。
+  - それ以外（ILE、ACU、RM、FUJITSU、HITACHI、TANDEM、ISO）では、こうした文字の桁数は Cobaltite 独自の約束で、全角文字は 2 桁です。これらの方言のマニュアルはそれを示していません。拒否はこの約束に基づくもので、上のページに基づくものではありません。
+  - 拒否しないもの：注記行（7 桁目が `*` または `/`）の 72 桁目の終わり（テキストがすべて注記だから）、Micro Focus の 1 桁目が `*` または制御文字の行全体の注記（GUID-66D06BD6）、72 桁目をまたぐ全角空白（U+3000。両側とも空白だから）。ただし、そこでリテラルが開いていないとき、つまりその行が閉じていないリテラルを残さず、継続行でもないときに限ります。リテラルは 72 桁目まで取られるので、リテラルの中でその桁をまたぐ空白は拒否します。デバッグ行（`D`）は WITH DEBUGGING MODE ではプログラムテキストなので検査します。
+  - FIXED の EXEC SQL ブロックでは Pro\*COBOL が独自のメッセージでこうした文字を拒否し（[COMP5 と FORMAT](procobol-options.md#comp5-と-format)）、そのメッセージだけを出します（テスト `pro_cobol_refuses_a_character_across_an_area_once`）。
+- 桁をバイトで数える場合で、72 桁目の終わり（可変形式では 250 桁目、注記行では 7 桁目）より前にバイト数の分からない文字があるとき：そのエンコーディングの文字でないバイトを表す U+FFFD（UTF-8 も同じ）、EUC-JP の JIS X 0212 の文字（3 バイトで、符号化し直せません）、長さの異なるバイト列が表す文字。後ろが空白だけで、何バイトであってもその桁より前で終わるなら受け付けます。テスト `characters_of_unknown_bytes_in_the_areas`、`characters_of_unknown_bytes_in_variable_format`。
+- 桁をバイトで数える場合の、UTF-16（`--encoding UTF-16LE`、`UTF-16BE`）の固定形式と可変形式：1 文字が 2 または 4 バイトで、そこでの桁が何かを述べるマニュアルはありません。Micro Focus はこうしたソースを読みますが（`SOURCE-ENCODING"UTF16"`、GUID-8D8BB85B）、そのページは桁について何も述べていません。Unicode のソース行の唯一の尺度は、自由形式での UTF-8 の 256 バイトです（Visual COBOL 12.0、`qEqyn_rdUHZxTI1S~ofKyA`）。自由形式は実行します。テスト `fixed_format_in_utf_16`。
+
+可変形式のプログラムテキストは 250 桁目で終わり、上の桁と同じく数えます。その後のテキストはプログラムテキストではありません（[evidence.md](../../evidence/README.md#variable-format-column-250)）：
+
+- GC：無視します。cobc 3.2 と同じです（`-fformat=variable` と `-std=default`、`mf`、`ibm` で実測：248 から 250 桁目の `'B'` は表示され、251 から 253 桁目のものは表示されません）。
+- MF：拒否します。Micro Focus は可変形式の 1 行を "250 single-byte or 125 double-byte characters" に制限しますが（HRLHLHINTR01U999、Visual COBOL 12.0 `OBGYGeKWSP4ZyaeXvNcpBQ`）、その後のテキストをコンパイラーがどう扱うかを述べるページは見つかりませんでした。
+- IBM：拒否します。IBM には可変形式がありません。拡張ソース形式は B 領域が 252 桁目で終わる別の形式で（COBOL for Linux on x86 1.2、SC28-3117-01、45 ページ、`SRCFORMAT`）、Cobaltite はサポートしません。`PROCESS` 文や `CBL` 文の `SRCFORMAT` は拒否します。cob2 か COBOPT か構成ファイルでしか指定できないためです（SC28-3118-01、284 ページ）。
+- その他の方言：その方言のページがこうした行の長さを示さないので拒否します。Pro\*COBOL は代わりに自身のメッセージを出します（IRECLEN、[COMP5 と FORMAT](procobol-options.md#comp5-と-format) を参照）。
+- 拒否しないもの：250 桁目より後の空白と、注記行（7 桁目が `*` か `/`）。タブは到達する桁で数え、登録集はプログラムと同じです。自由形式にはこうした終わりはありません。
+- テスト `variable_format_ends_at_column_250`（apps/cobaltite-cli/tests/input.rs）。
+
+IBM 方言では、マルチバイト文字（ソースの符号化で 2 バイト以上の文字）を含むリテラルは継続できません。そうしたリテラルを続ける継続行は、その文字が改行の前でも後でも拒否します。
+
+- "The following items cannot be continued: ... Alphanumeric literals containing multibyte characters; National literals containing multibyte characters"（COBOL for Linux on x86 1.2、SC28-3117-01、48 ページ）。Enterprise COBOL 6.4 は DBCS 文字について同じことを述べます（SC27-8713-03、58 ページ）。
+- 16 進表記のリテラルは継続できます。こうした文字は含みません。
+- DBCS リテラル（`G"`）も継続できません（48 ページ）。間の空白行や注記行は終わりとしません（空白行はどこにあってもよい、SC28-3117-01、51 ページ）。
+- Micro Focus は混合リテラル（DBCS 文字を含む英数字リテラル）を継続します："A mixed literal cannot be continued across lines. This restriction has been removed"（HRLHLHDBCS01S015）。N リテラルは "can not be split over two lines"（HRLHLHDBCS01S012）、DBCS リテラル（`G"`）は "cannot be continued across lines"（HRLHLHDBCS01S013。Visual COBOL 11.0 までの日本語のページも同じ）なので、その継続は拒否します。
+- GC はどれも継続します。cobc 3.2 もそうです（実測、[evidence.md](../../evidence/README.md#utf8-source-columns)）。
+- テスト `ibm_literals_with_multibyte_characters_are_not_continued`（apps/cobaltite-cli/tests/input.rs）。
+
+エンコーディングの文字でないバイトは、読み込むところではどこでも報告します：ソース、copybook（COPY）、`-INC` や `++INCLUDE` のメンバー、EXEC SQL INCLUDE のメンバー。読み込みでは Koopa と同じくそれらを一つの U+FFFD に置き換えるので、解析と生の構文木は変わりません。
+
+- メッセージは U+FFFD の位置（パーサーの他のメッセージと同じ行と列）で、バイトとエンコーディングを示します：`` BOOK.cpy:1:29: bytes X'8A' are no character of UTF-8, the encoding of the sources (--encoding, or `encoding` of the project) ``。
+- 解析と `check` では警告です。実行（`run`、`compile` などすべての実行）では、プログラムテキスト（A 領域と B 領域、リテラル、PICTURE、名前、注記でない copybook のテキスト）にあるバイトはプログラムを拒否させ、何も実行しません。注記行、行内注記（`*>`）、注記項目、一連番号領域や識別領域にあるバイトは実行内容を変えないので、警告のままです。そのテキストは "; in a comment, which does not change what runs" で終わります。古いコードの注記はよく文字化けしています。どの方言でも同じです。
+- `--json` では ID `check.encoding.bytes` になり（[json.md](../json.md)）、`in` が `comment` か `program` を示します。`analyze` は manifest のユニットの `bad_bytes` に挙げます（[graph-export.md](../../ai/graph-export/README.md)）。同じファイルは何回コピーされても一度だけ報告します。
+- `cobaltite format` はそのようなファイルを拒否し、最初のバイトとその行を示します。
+- 文法ファイル（`.kg`）はソースのエンコーディングにかかわらず UTF-8 です。UTF-8 の文字でないバイトは、ファイルを示すエラーになります。
+- 言語サーバーは、開いた文書のテキスト（エディターが自分のエンコーディングでデコードしたもの）を、プロジェクトのエンコーディングで読んだディスク上のファイルと比べ、違うところで警告します（テスト `editor_text_against_the_file_in_the_encoding_of_the_project`、apps/cobaltite-lsp/tests/server.rs）：
+  - テキストが同じ場合：ディスク上でそのエンコーディングの文字でないバイトを、その U+FFFD の位置で 16 進で示します；
+  - 別のエンコーディング（UTF-8、Shift_JIS、EUC-JP、GBK、Big5、EUC-KR、windows-1252、UTF-16LE）でバイトをデコードするとそのテキストになる場合：エディターはファイルをそのエンコーディングで読み、`check`、`run` とその copybook はプロジェクトのエンコーディングで読みます。警告は最初に違う行に出ます；
+  - そのようなバイトで説明できないテキストの U+FFFD。エディターが入れたものや入力されたものです。
+- テスト：`crates/cobaltite-parser/tests/bad_bytes.rs`（Shift_JIS を UTF-8 として、EUC-JP を Shift_JIS として読む場合、copybook、-INC、EXEC SQL INCLUDE）、`apps/cobaltite-cli/tests/bad_bytes.rs`（`check --json`、`run --json`、`analyze`）、`shift_jis_stays_shift_jis`（apps/cobaltite-cli/tests/format.rs）。
+
+次のものは、ソースのバイトが分からないので拒否します：
+
+- そのエンコーディングの文字でないバイトを持つリテラル（たとえば `--encoding` なしで Shift_JIS のファイルを UTF-8 として読んだとき）。
+- そのエンコーディングで複数のバイト列が表す文字のうち、ソースでのコードが分からないもの（次の段落を参照）。
+- Pro\*COBOL の `WHENEVER ... DO CALL` の名前も同じです。CALL のリテラルと同じくソースのバイトで渡します。ｱ は Shift_JIS で X'B1' で、UTF-8 のバイトではありません（テスト `whenever_do_call_in_the_encoding_of_the_source`）。
+- Pro\*COBOL の文のテキストも同じですが、データベースがそのバイトをそのまま保存する場合だけです（[データベースと同じ文字セット](sqlca.md#データベースと同じ文字セット)）。
+
+ソースのエンコーディングで複数のコードを持つ文字は、リテラルの中でソースのコードを保ちます。Shift_JIS では ≒ が X'8790'（NEC 13 区）と X'81E0'（JIS X 0208）、纊 が X'ED40'（NEC 選定 IBM 拡張）と X'FA5C'（IBM 拡張）で、デコードするとそれぞれ一つの文字になります。
+
+- Micro Focus では二つのコードは二つの文字です。DBCS 文字はバイトで比較され（HRLHLHDBCS0ZU902、HRLHLHDBCS01S007）、RUNTIME-ENCODING がソースのエンコーディングと同じときリテラルは変換されません（SOURCE-ENCODING GUID-8D8BB85B、RUNTIME-ENCODING GUID-12D27CD2）。したがって X'8790' の `MOVE '≒'` は X'81E0' のリテラルと等しくなりません。
+- 読み込み時に、そのような文字のコードを位置ごとに記録します（ソースとすべての copybook）。リテラルは自分のトークンのコードを取り、継続されたリテラル、COPY、COPY REPLACING をまたいでも同じです。一つのリテラルが両方のコードを持つこともできます。
+- インタプリタでは、VALUE、88 の値、MOVE、比較、DISPLAY、WRITE FROM、`ALL`、78 定数の英数字リテラルに適用されます。コンパイルしたプログラムと Java も IR から同じバイトを受け取り、同じものを表示し書き出します。EXEC SQL のテキストはまだ対象外です（T0273）。
+- `analyze` のグラフは二つのコードを区別します。`Statement` のテキストに、エンコードして得られないコードがあるとき、ソースのとおりのテキストの 16 進を `bytes` に持ちます（[graph-export.md](../../ai/graph-export/README.md#二つのコードを持つ文字)）。
+- 拒否：ファイルから読んでいないテキスト（言語サーバーがエディターから受け取るテキストなど）。リテラルのノードの中でその文字が複数の場所に異なるコードで現れ、リテラルのものがどれか分からない場合（名前に X'ED40' の 纊、リテラルに X'FA5C' の 纊 を持つ 78 定数など）。そのような文字を含む国別リテラル（`N"…"`）。実行時の値は、どのページも表を示さない変換で決まるからです（HRLHLHCLANU014F003）。
+- テスト：`crates/cobaltite-interp/tests/two_code_literals.rs`。コンパイル：`apps/cobaltite-cli/tests/compile/two-codes-mf.cbl`（バイトは `two-codes-mf.bytes`）。Java：`crates/cobaltite-java/tests/two_code_literals.rs`。
+
+<a id="characters-written-as-another"></a>
+
+Cobaltite が文字からソースのエンコーディングのバイトを書くときは、デコードすると同じ文字に戻るコードだけを使います。エンコーダーのコードをデコードすると別の文字になる文字にはコードを与えず拒否し、メッセージではエンコーディング名を与えられたとおりに示します（`sjis` は `sjis` のまま）。
+
+- Shift_JIS と EUC-JP：¥（U+00A5）、‾（U+203E）、−（U+2212）。
+- ISO-2022-JP：− と半角カタカナ 63 文字（U+FF61〜U+FF9F）。エンコーダーはこれらを JIS X 0208 の全角カタカナとして書きます（ｱ は ア になり、U+30A2 にデコードされる。12.2.2 "ISO-2022-JP encoder"、index ISO-2022-JP katakana）。
+
+- 記述ファイルのテキスト（CICS の入力、`cics.assign` など）、クラスライブラリが返す名前、そのほか cobaltite-core の `encode_with` がエンコードするすべてに当てはまります。`encoded_length` と `encoder_bytes` もこれらにコードを返しません。
+- WHATWG Encoding Standard のエンコーダーは ¥ を X'5C'、‾ を X'7E'、− を －（U+FF0D）のコード X'817C' と X'A1DD' に書きます（12.1.2 "EUC-JP encoder"、12.3.2 "Shift_JIS encoder"、2026-12-21 版）。
+- そのデコーダーはこれらのコードを `\`、`~`、－ と読み、CP932 のマッピングも同じです（unicode.org MICSFT/WINDOWS/CP932.TXT、0x5C、0x7E、0x817C）。そのため、バイトは別の文字に戻ってしまいます。
+- Java ランタイムも同じく拒否します（`Cobol.bytesIn`、クラスライブラリが返す名前）。そのコードはデコーダーから作られるためです。
+- `\`、`~`、－ そのものは従来どおり書きます。ISO-2022-JP では ¥ と ‾ に固有のコード（JIS X 0201 ローマ字）があり、デコードするとそれらに戻ります。Shift_JIS と EUC-JP には半角カタカナがあります（ｱ は X'B1' と X'8EB1'）。
+- テスト：`characters_written_as_another_are_not_encoded_whatwg_12_3_2_and_12_2_2`（crates/cobaltite-core）、`cics_texts_with_characters_written_as_another_are_refused_whatwg_12_3_2`（crates/cobaltite-interp/tests/cics_names_in_source_encoding.rs）、Java でのエンコーディング名について `class_names_in_the_encoding_of_the_source_clbase06`（crates/cobaltite-java/tests/names_in_source_encoding.rs）。調査記録：[evidence.md](../../evidence/README.md#characters-written-as-another)。
+
+一つのプログラムのソースのエンコーディングが異なるとき、`cobaltite java` はそれを拒否します。すべてのソースのリテラルを一つのエンコーディングで変換するからです。
+
+リテラルが与える名前は、ソースのエンコーディングにおけるそのリテラルの文字であり、ソースに書かれたプログラム名と同じです。`--encoding Shift_JIS` で読んだソースの `ENTRY "日本語"` は入口点 日本語 です。
+
+- 対象は ENTRY（HRLHLHPDF902）、EXTERNAL データ、METHOD-ID（HRLHLHOOXT07）、CLASS-CONTROL のクラスのファイル、クラスの Java 名、EXEC CICS の MAP、MAPNAME が作る名前（HRCDRHCDIR8X）です。
+- CALL や CANCEL の national リテラルも、ソースのエンコーディングで渡します。
+- 入口点の名前の 127 バイトの上限（HRPGRHPROG03）は、ソースのエンコーディングのバイトで数えます。漢字 60 文字は Shift_JIS では 120 バイト、UTF-8 では 180 バイトです。
+- `CHARSET"EBCDIC"` では、名前は EBCDIC リテラルの ASCII 文字で、CALL と同じです（HRCDRHCDIR1T）。ASCII 以外のバイトは拒否します。名前の中でそれがどの文字かを述べたページはありません（HRCDRHCDIR1T と Server Express 2.0 の prnals 8.11 を確認）。
+- MAPNAME で拒否するもの：PROGRAM-ID、ENTRY、CALL、CANCEL の、ASCII 以外の文字を含み 8 バイトを超える名前。MAPNAME は「先頭 8 文字」を残しますが、2 バイトの文字を 1 文字と数えるか 2 と数えるかを述べたページはありません（Visual COBOL 11.0 の HRCDRHCDIR8X、Object COBOL 4.1 と Server Express 2.0 から 5.0 の cyadir）。8 バイト以下の名前はどちらでも同じです。
+- UTF-8 でないソースの national リテラル（`N"…"`）はその文字です。中間表現への変換が内部エラーで止まることはなくなりました。
+- 中間表現への変換時に拒否するもの：エンコーディングの文字でないバイトを含む名前。16 進リテラルで起こりえます。`ENTRY X"81FD": bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read`。
+- テストファイル `crates/cobaltite-interp/tests/names_in_source_encoding.rs`（Shift_JIS と EUC-JP）。
+
+`cobaltite run` は、プログラムが実行時に与える名前もソースのエンコーディングで読みます。`CALL "日本語"` も、N に 日本語 が入っているときの `CALL N` も、プログラム 日本語 を見つけます。
+
+- 対象は CALL と CANCEL（プログラムまたは入口点）、INVOKE（メソッド）、ASSIGN のファイル名、環境変数の名前と値、"respondsTo"、"implements"、Callback と SortedCollection のメソッドが受け取る名前、ENABLE と DISABLE の KEY です。
+- UNIX では、ファイル名はプログラムのバイトのままファイルシステムに渡します。Shift_JIS の `ASSIGN "データ.txt"` は、UTF-8 の名前ではなく、名前が X'8366815B835E2E747874' のファイルを開きます。Windows ではファイルシステムに文字を渡します。バイトの検査は変わらず、エンコーディングの文字でないバイトは拒否します。
+- プログラムが環境変数に設定したパス（Micro Focus のファイル名マッピングが読みます。BKFHFHNAMEU002）も同じです。実行環境から来たパスは、名前の残りとバイトとして連結します。
+- UNIX では環境変数の名前と値もバイトです。`DISPLAY "dd_日本" UPON ENVIRONMENT-NAME`、ACCEPT FROM ENVIRONMENT、ファイル名マッピングが探す変数（`dd_` と要素、COBDATA、MFEXTMAP、COBDIR）は、プログラムのバイトを使います。COBDATA のフォルダ（HRENRHENVV01）はこのバイトで探し、mfextmap.dat（BKFHFHNAMES016、BKFHFHNAMES017）もこのバイトで読みます。mfextmap.dat の内容もバイトです。Windows では名前は UTF-8 なので、mfextmap.dat も UTF-8 として照合します。
+- 区切り文字、`$`、実行時構成の引用符とエスケープ文字（`filename_quote_char`、`filename_escape_char`）、大文字小文字を区別しない英字は、そのエンコーディングの文字の先頭でだけ認識します。Shift_JIS の文字の 2 バイト目（表 の X'5C' や タ の X'5E' など）はどれにもなりません。
+- 文が何かをする前に拒否するもの：エンコーディングの文字でないバイトを含む名前。たとえば Shift_JIS の `CALL X"81FD"` は `not supported: the name of the program: bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read` となります。メッセージには項目（`the name of the program in N`）や、環境変数とファイルも示します。
+- コンパイルしたプログラム（`cobaltite compile`）も同じように読み、同じ名前を同じメッセージで拒否します。ソースのエンコーディングはプログラムに入ります。テストケースは `apps/cobaltite-cli/tests/compile` の `names-shift-jis-mf`（日本語の PROGRAM-ID と ENTRY の、リテラルと項目による CALL と CANCEL、ASSIGN のファイル）と `names-shift-jis-oo-mf`（日本語の METHOD-ID の INVOKE、クラスのファイル）です。
+- [通信モジュール](../../execution/communication.md)の CD の領域にある名前（SYMBOLIC QUEUE、SUB-QUEUE-1 から 3、SOURCE、TERMINAL、DESTINATION）もそのエンコーディングで読みます。これらは 12 文字位置の項目だからです（Server Express 4.0 SP2 の atcomm）。そのエンコーディングの文字でないバイトは、文がメッセージ制御システムに問い合わせる前に拒否します：`not supported: the SYMBOLIC QUEUE of INQ: bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read`。そこに入れる名前（`--started-by`、`--started-by-terminal`、受け取ったメッセージの名前）はそのエンコーディングで書きます。そのエンコーディングで 12 バイトに収まらない名前や、そのエンコーディングにない文字を含む名前は、切り詰めずに拒否します。コンパイルしたプログラムも同じです（テストケース `mcs-names-shift-jis` と `mcs-names-euc-jp`）。テストファイルは `crates/cobaltite-interp/tests/communication_names_in_source_encoding.rs` です。
+- 未対応：`cobaltite java`。
+- テストファイル `crates/cobaltite-interp/tests/run_time_names_in_source_encoding.rs`（Shift_JIS と EUC-JP）。
+
+<a id="copybook-encodings"></a>
+
+**独自のエンコーディングを持つ copybook。** `cobaltite.toml` の `encoding` を持つ `[[override]]` は、それが挙げるプログラムだけでなく、copybook とメンバー（COPY、`-INC`、`++INCLUDE`、EXEC SQL INCLUDE）にもそれ自身のパスで適用されます。そのメンバーは自身のエンコーディングで読まれ、桁もそのエンコーディングのバイトで数えます。
+
+- そのパスに合う最後の `[[override]]` が優先されます。どれにも合わないメンバーは、これまでどおりコピーするプログラムのエンコーディングで読みます。
+- プログラムと同じエンコーディングを別名で指定したメンバー（`sjis` と `Shift_JIS`）は、独自のエンコーディングを持たないものとします。
+- メンバーのエンコーディングの文字でないバイトは上記のとおり報告し、そのエンコーディングを示します。
+- 実行時（`run`、`compile`、`java`）、そのメンバーのプログラムテキストに ASCII 以外の文字があればプログラムを拒否します。Cobaltite はそのリテラルをプログラムのエンコーディングに変換することになりますが、そうするコンパイラはありません。Micro Focus は一つのコンパイルのすべてのファイルを一つの `SOURCE-ENCODING` で読み、それを上書きできるのはファイルのバイト順マークだけです（GUID-8D8BB85B、Visual COBOL 11.0）。エンコーディングの異なる copybook に触れたマニュアルはありません。コメントは数えません。解析と `check` は警告します。
+- `cobaltite.toml` がないとき、プロジェクトのエンコーディングはプログラムから推測しただけなので、代わりに `COBALTITE_ENCODING` を使います。あるときはそれがファイルに与えるエンコーディングを保ち、異なる `COBALTITE_ENCODING` は標準エラー出力に一度だけ警告します。`--encoding` と `--project` の併用はこれまでどおり拒否します。
+- テスト：`copybooks_in_encodings_of_their_own_guid_8d8bb85b`、`names_of_the_same_encoding`、`a_detected_project_gives_no_encoding`（crates/cobaltite-project）、`shift_jis_copybook_under_a_utf8_program_guid_8d8bb85b`、`utf8_copybook_under_a_shift_jis_program_guid_8d8bb85b`、`the_same_encoding_by_another_label`、`cobaltite_encoding_and_the_encoding_of_the_project`（apps/cobaltite-cli/tests/project_encoding.rs）。
+
+<a id="byte-order-mark"></a>
+
+**UTF-8 のバイト順マークはそのファイルを UTF-8 にします。** バイト X'EFBBBF' で始まるプログラム、copybook、メンバーは、プロジェクトのエンコーディング、`--encoding`、`[[override]]` が何であっても UTF-8 で読みます。桁は UTF-8 のバイトで数えます。Micro Focus の `SOURCE-ENCODING` は "can be overridden if the source file includes a Unicode byte order mark (BOM) for UTF-8, UTF-16" です（GUID-8D8BB85B、Visual COBOL 11.0。`eY4vVVGe4sV0CftO_viVtA`、12.0）。
+
+- マーク付きのプログラムファイルは UTF-8 のプログラムです。`check`、`run`、`compile`、`java` はそれを UTF-8 として読み、実行し、リテラルは `SOURCE-ENCODING"UTF8"` と同じく UTF-8 です。
+- マークはそのファイル自身にだけ効きます。マークのない copybook はソースのエンコーディングで読みます。
+- ファイルとそのプログラムがこのように食い違うとき、そのファイルのプログラムテキストにある ASCII 以外の文字は、`[[override]]` を持つ copybook（上記）と同じく実行時に拒否します。そのようなリテラルが何になるかを述べたマニュアルはありません。マークのないプログラムの下のマーク付き copybook も、マーク付きプログラムファイルの下のマークのない copybook も同様です。コメントは数えません。解析と `check` は警告します。両方にマークを付けるか、どちらにも付けないでください。
+- ソースがもともと UTF-8 なら、マークは何も変えません。
+- UTF-8 の文字でないバイトは "no character of UTF-8, the encoding of the file by its byte order mark" と報告します。
+- `cobaltite format` はそのファイルを UTF-8 で読み書きし、マークを保ちます。
+- 言語サーバーはエディターと同じようにファイルを読むので、差異を報告しません。また、`cobaltite.toml` がファイルに与えるエンコーディングと異なる `COBALTITE_ENCODING` を、コマンドラインが標準エラー出力に出すのと同様に、ドキュメントの 1 行目で報告します。マーク付きのファイルでは、メッセージがそれを示します。
+- UTF-16 のバイト順マーク（リトルエンディアン X'FFFE'、ビッグエンディアン X'FEFF'）で始まるファイルは、マークを示して拒否します。ただし、もともとその UTF-16 で読む場合（`--encoding` または `encoding`）は、マークをテキストから除きます。Micro Focus はそれを UTF-16 で読みます。別のエンコーディングで読むと、テキストでないバイトをテキストにしてしまいます。
+- テスト：`byte_order_mark_makes_a_file_utf8_guid_8d8bb85b`、`byte_order_mark_of_utf16_guid_8d8bb85b`（crates/cobaltite-core）、`copybook_with_a_byte_order_mark_is_utf8_guid_8d8bb85b`、`bad_bytes_of_a_copybook_with_a_byte_order_mark_guid_8d8bb85b`、`program_with_a_byte_order_mark_is_utf8_guid_8d8bb85b`（crates/cobaltite-parser/tests/source_bytes.rs）、`copybook_with_a_byte_order_mark_under_a_shift_jis_program_guid_8d8bb85b`、`program_with_a_byte_order_mark_guid_8d8bb85b`、`byte_order_mark_of_utf16_is_refused_guid_8d8bb85b`（apps/cobaltite-cli/tests/project_encoding.rs）、`a_byte_order_mark_keeps_utf8_under_shift_jis_guid_8d8bb85b`（apps/cobaltite-cli/tests/format.rs）、`byte_order_mark_of_utf8_in_a_shift_jis_project_guid_8d8bb85b`（apps/cobaltite-lsp/tests/server.rs）、`cobaltite_encoding_against_the_project`（apps/cobaltite-lsp/tests/environment.rs）。
+
+<a id="line-endings"></a>
+
+**すべての行が CR LF で終わる、またはすべて LF で終わるソースはそのまま読みます。両方が混ざる、または行を終えない CR を含むソースは[マニュアルが定めない動作](../../unspecified-behaviour.md#登録済みの点)の点で、既定では拒否します。Micro Focus の方言では `USR001`、GC 以外のほかの方言では `USR002` です。** GC では下の GnuCOBOL の読み方が規則です。
+
+- GnuCOBOL の読み方：各 LF は前に CR があってもなくても行を終え、単独の CR は行を終えません。GnuCOBOL 3.2 はこう読みます（実測：どちらの種類のファイルでも LF と CR LF が行を終える。注釈行の中の単独の CR はその行の残りも注釈にする。CR だけのファイルは 1 行になる）。
+- Micro Focus は 1 つの形式について定めています。`SOURCEFORMAT"TERMINAL"` では "the line ends when a carriage-return or new-line is found"（GUID-69AC447D）です。そのためそのようなソースは点ではありません。この形式自体は、ここでは読まないため拒否します（HRCDRHCDIR63）。
+- 形式 FIXED、VARIABLE、FREE については Micro Focus のページはありません：`USR001`。`--unspecified USR001=unguaranteed`（または `cobaltite.toml` の `[unspecified]`）はそのページと同じく、CR、LF、CR LF のそれぞれが行を終えるものとして読みます。警告はそのページを示します。このとき CR だけのファイルはすべての行が同じように終わりますが、ポリシーが選んだ読み方なので、やはり警告が出ます（既定では最初の CR で拒否します）。
+- ほかの方言：ISO は行の意味を処理系に任せ（ISO/IEC FCD 1989:2001、6 Reference format、規則 1c）、それらのコンパイラのページもありません：`USR002`。`--unspecified USR002=unguaranteed` は GnuCOBOL と同じく読み、保証されないという警告を出します。
+- Micro Focus のファイル ハンドラのページは行順ファイルについてのもので、ソースについてではありません。検索の記録は[証拠](../../evidence/README.md#ソースの改行t04112026-12-25)にあります。
+- 拒否すると、`run`、`compile`、`java`、`test` はそのファイルを何も実行も翻訳もしません。`check`、`lint`、`flow`、`uses`、`layout` は拒否をそのファイルのエラーとして報告し、ほかには何も報告しません。拒否した読み方の診断は出しません。位置は最初の異なる改行または単独の CR の位置です。
+- 読み方は、符号化と同じく各ファイルの方言に従います。`[[override]]` で一部のファイルに別の方言を与えたプロジェクトでは、各ファイルをそれぞれの方言で読み、判定します（`Dialect::cr_ends_lines`、そのファイルの構文解析に設定）。
+- `COBALTITE_LINE_ENDINGS` は改行そのものを与えます。それで読み、点は問いません。そのため使わない読み方について GUID-69AC447D を示す警告は出ません。
+- `analyze`、`export`、`find` はバックエンドを通して読み、バックエンドはコマンドラインと同じく判定します。拒否したファイルはグラフも索引も作らず、その位置で拒否をファイルのエラーとして示すだけです。受け入れると `run` と同じく読みます。
+- 受け入れた点の警告は、グラフではなく `analyze` の manifest にあります。ユニットの `warnings` に `check --json` の診断と同じ形で（`id` は `USR001`、`kind` は `unspecified`、それに `name`、`class`、`level`、`source`、`position`）挙げ、標準エラーにも出します。警告 `check.source.lone-cr` もそこにあります（[units.md](../../ai/graph-export/units.md)）。`export` と `find` は文書を出さないので、警告を標準エラーに出します。
+- `parse`、`query`、`batch`、`unknown`、`dialects` は `check` と同じく判定します。拒否すると、そのファイルについては拒否だけを示し（木もヒットも行もありません）、実行は失敗します（終了コード 1。`batch --expected` も同じ）。これらは `--unspecified` を受け付けないので、ここでそのようなファイルを読むのは GC だけです。デスクトップアプリケーションの構文解析とバッチも判定します。拒否すると拒否だけを示し、受け入れると警告がメッセージにあります。エディタのテキストは、それ自身の設定による単独の CR の読み方で読みます。
+- 単独の CR を行の終わりとしない読み方（GC、または `USR002` を受け入れたとき）では、同じ行のその後に文字がある単独の CR に警告 `check.source.lone-cr` が出ます。その文字はその行の一部なので、注釈の標識の後では注釈になりますが、エディタでは別の行に表示されることがあります。
+- 以前はファイルで最初に現れた改行だけが改行だったため、CR LF のファイルに単独の LF があると、その後の行番号が 1 つ少なく報告されました。
+- 符号化の文字でないバイトの位置も同じ数え方で行を数え、`COBALTITE_LINE_ENDINGS` が設定されていればその改行を使います。
+- 言語サーバーは構文解析器の位置を構文解析器の行で対応付けます。その行はファイルの方言のとおりに読みます。GnuCOBOL と同じく読むか、`USR001` を受け入れたときは単独の CR でも行を終えます。エディタは単独の CR でも行を終えるため（言語サーバーのプロトコルも同じ）、単独の CR が行を終えないところでは、その後の位置はエディタではより後の行に表示されます。言語サーバーは `USR001` も `USR002` も報告しません。
+- `cobaltite.toml` の `[parser]` の `line-endings` は既定で `"13-10,10"` で、これは上の読み方です（`USR001` を受け入れたときは単独の CR も含む）。`sticky-line-endings` は既定で false です。文法ファイルのトークンは Koopa の改行（CR LF、CR、LF、sticky）のままです。
+- テスト：
+  - apps/cobaltite-cli/tests/line_endings.rs：`mixed_endings_are_refused_by_default_usr001_usr002`、`mixed_endings_unguaranteed_usr002`、`micro_focus_unguaranteed_ends_lines_at_a_cr_usr001_guid_69ac447d`、`every_command_decides_the_line_endings_usr001_usr002`、`the_refusal_comes_before_the_parse_usr001_usr002`、`a_project_decides_each_file_with_its_dialect_usr001_usr002`、`cobaltite_line_endings_asks_no_point`、`terminal_format_ends_lines_at_a_cr_guid_69ac447d`、`terminal_format_from_outside_guid_69ac447d`、`gnucobol_reads_mixed_endings_as_measured`、`a_copybook_with_mixed_endings_usr002`、`analyze_decides_the_line_endings_usr001`、`export_decides_the_line_endings_usr001`、`parse_and_query_decide_the_line_endings_usr001_usr002`、`bad_bytes_follow_cobaltite_line_endings`。
+  - crates/cobaltite-core：`cobol_source_ends_lines_at_lf_and_cr_lf_usr002`、`mixed_endings_and_lone_cr_are_found_usr001`、`micro_focus_ends_lines_at_a_lone_cr_guid_69ac447d`、`reading_checked`、Koopa の golden（tests/golden.rs）。
+  - そのほか：`indexes_follow_the_lines_of_the_reader`（crates/cobaltite-parser）、`mixed_line_endings_usr002`（crates/cobaltite-backend/tests/backend.rs、`[parser]` の既定値）、`the_parse_of_a_file_decides_the_line_endings_usr001_usr002`（デスクトップアプリケーションの構文解析とバッチ）、`the_text_of_an_editor_is_read_as_its_settings_say_usr001_guid_69ac447d`、`places_of_the_parser_after_a_lone_cr_and_mixed_endings` と `places_of_the_parser_where_a_cr_ends_a_line_usr001_guid_69ac447d`（apps/cobaltite-lsp）。
+
+## キー
+
+`keys` には、画面に対する各 `ACCEPT` で打ち込まれる内容を書きます。画面は `--dialect MF` に[あり](../../dialects/compatibility/screens.md#micro-focus-の画面)、`--dialect GC` にも[あります](../../dialects/compatibility/screens.md#gnucobol-の画面)：
+
+```toml
+keys = ["4711{Tab}Smith{Enter}", "{F3}"]
+```
+
+文字はそのまま打ち込まれます。`{{}` は波括弧で、ほかに `{Enter}`、`{Tab}`、`{BackTab}`、`{Left}`、`{Right}`、`{Up}`、`{Down}`、`{Home}`、`{End}`、`{Backspace}`、`{Delete}`、`{Insert}`、`{ClearField}`、`{ClearToEnd}`、`{Undo}`、`{Esc}`、`{PgUp}`、`{PgDn}`、`{F1}` から `{F12}` があります。すべてを打ち込む前に `ACCEPT` が終わった場合や、`ACCEPT` が終わらない場合はエラーになります。
+
+このとき画面は 80 桁 25 行です。画面は各 `ACCEPT` の時点と終了時の状態のまま、テキストとして標準出力に書き出されます。色は含まれません。`keys = []` とすれば、表示するだけのプログラムを実行できます。
+
+## 値
+
+データ項目は COBOL と同じように名前で指定します：`A`、`"A OF B"`、`"A(1, 2)"`。複数の語からなる場合、TOML では引用符が必要です。数値項目には数値を、それ以外には必ずテキストを書きます。テキストには、`MOVE` と同じように後ろに空白が補われます。編集項目には文字がそのまま入ります。
+
+値は収まらなければなりません。文字や桁が失われる場合はエラーになります。`{ hex = "000C" }` はどのデータ項目にもバイトをそのまま与え、その項目の長さとちょうど同じバイト数が必要です。
+
+Micro Focus の `CHARSET"EBCDIC"` では、テキストと数値はすべてのデータと同じく EBCDIC で入ります。ASCII 以外の文字を含むテキストは、実行が始まる前に拒否します（[互換性](../../dialects/compatibility/README.md)、`CHARSET"EBCDIC"`）。
+
+<a id="texts-of-the-description"></a>
+記述の次のテキストは、リテラルと同じく、その文字のソースのエンコーディング（`--encoding`）でのバイトとしてプログラムのデータに入ります。RUNTIME-ENCODING がソースのエンコーディングである間、Micro Focus はリテラルを変換せず（GUID-12D27CD2、SOURCE-ENCODING GUID-8D8BB85B）、プログラムが外から受け取るものもそのエンコーディングです。
+
+- そのため `--encoding Shift_JIS` または `EUC-JP` では、`accept = ['日本語']` は `PIC X(6)` をちょうど満たし、リテラル `"日本語"` と等しくなります。UTF-8 では 9 バイトです。
+- これは `ACCEPT` の値（HRLHLHPDF801）、`parm`（長さはこのバイトで数えます。記述を読むときも同じで、漢字 11000 字は UTF-8 では 33000 バイトですが Shift_JIS では入ります）、`parameters` の値、`calls` が設定し返すもの（CALL、HRLHLHPDF902、EXEC CICS の `LINK`）、`environment`（ENVIRONMENT-VALUE、HRLHLHPDF80D）に当てはまります。`cics` のテキストは [cics.md](../../execution/cics.md#値と文字) にあります。
+- エンコーディングにコードがない文字（한）や、コードが複数ある文字（∪ は Shift_JIS の X'81BE' と X'879B'）は、プログラムがそれを受け取る前に、その文字を示して拒否します：`not supported: "∪" for the value 1 for ACCEPT has '∪', for which Shift_JIS, the encoding in which the source of the program is read, has no code, or more than one`。`parm` と `parameters` はプログラムの開始前に拒否します。
+- `{ hex = "..." }` はそのままです。ASCII はどのソースのエンコーディングでも同じバイトです。
+- コンパイルしたプログラムも同じです。Java も `parm` と `parameters` の値では同じです（`CobolSql.textBytes`、同じ拒否と同じメッセージ。[java.md](../../translation/java.md) を参照）。`accept` と `calls` は拒否します。
+- `arguments`（ACCEPT FROM ARGUMENT-VALUE と COMMAND-LINE）も同じく入ります。入れられないものはプログラムの開始前に拒否します。`cobaltite run` 自身のコマンド行の引数は、システムが与えるままです。
+- `communication` のメッセージ（`text` と `segments`）も、メッセージ制御システムを作るときに同じく入ります：`日本語ソ表` は Shift_JIS で 10 バイトです。
+- `ims` のテキストも同じです：`records` のセグメント（DL/I が入出力領域に渡し、そのキーをプログラムが与えるキーとバイトごとに比べるもの）と `messages` です。長さはこのバイトで数えます：`"表01日本語"` は Shift_JIS では 10 バイト、UTF-8 では 14 バイトのセグメントです。根拠はこれらのテキストと同じく `PIC X` データのエンコーディングについての GUID-12D27CD2 で、入出力領域はそのようなデータです。DL/I そのものについては何も述べておらず、`reference/` に IMS のマニュアルはありません。
+- 画面の `ACCEPT` に入力するキー（`keys`、および端末で打ち込むもの）も同じです：`'日本{Enter}'` は `PIC X(4)` を満たします。Left、Right、Backspace、Delete はそのエンコーディングの文字単位で動き、2 バイト目が ASCII のバックスラッシュである Shift_JIS の 表（X'955C'）も同様です。文字の一部は残しません：上書き中の Backspace は上書きされたものをすべて戻し、挿入で末尾から押し出される文字は丸ごと捨てます。記述のキーにそのエンコーディングでコードがない、または複数ある文字があれば、その文字を示して拒否します（`` not supported: "∪" for value 1 of `keys` has '∪', ... ``）。端末で打ち込まれたそのような文字はベルを鳴らし、受け付けません。
+- テスト `description_texts_*`（crates/cobaltite-interp/tests/description_texts_in_source_encoding.rs）、コンパイルのケース `description-texts-shift-jis-mf`、`description-parameters-euc-jp-mf`、`description-texts-refused-mf`、`description-arguments-refused-mf`、`description-parm-long-shift-jis-mf`、`description-messages-shift-jis`、`cics-web-texts-shift-jis-mf`（apps/cobaltite-cli/tests/compile）。`ims` と `keys` についてはテスト `ims_texts_*` と `screen_keys_*`（crates/cobaltite-interp/tests/dli_and_screen_texts_in_source_encoding.rs）、`texts_in_the_encoding_of_the_source_guid_12d27cd2`（crates/cobaltite-runtime/src/screen.rs）、コンパイルのケース `dli-texts-shift-jis-mf`、`screens-keys-shift-jis-mf`、`screens-keys-cut-shift-jis-mf`、`screens-keys-refused-mf`。`communication` には `description-messages-refused-shift-jis` もあります。
+
+## パラメータ
+
+各パラメータには、パラメータの名前と、その全体に対する `value` か、その中のデータ項目に対する `values` のどちらかを書きます。後者で全体を覆わない場合は、残りの部分の内容を `rest` で指定します：`"spaces"`、`"low-values"`、数値に 0、それ以外に空白を入れる `"initialized"`、または `"unknown"` です。指定がなければエラーになります。末尾のパラメータは省略でき、その場合プログラムはそれらなしで呼び出されます。ただし `cobaltite sql` は除きます（後述）。
+
+`"unknown"` であるものは、文字として受け渡すことしかできません。その転記先も内容が不明になります。行う内容が不明な部分に左右されない限り、次のものがそうします：
+
+- JUSTIFIED でない文字への文字の MOVE。
+- 文字から文字への STRING。転記先のうち何も入れない部分の不明な内容はそのまま残します。`DELIMITED BY` がある場合、区切り文字の位置が分かっていなければなりません。つまり、不明な部分を見ずに見つかること、たとえばそれより前にあることです。
+- 文字の UNSTRING。各部分がどこで終わるかも同じく分かっていなければならないので、`DELIMITED BY` があれば区切り文字は不明な部分より前に見つからなければなりません。なければ各部分は受け取り側の項目と同じ長さです。部分は不明な内容を文字の項目に受け渡します。数値の項目に入れるとプログラムは終了します。`DELIMITER IN`、`COUNT IN`、`POINTER`、`TALLYING` は分かっています。
+- 文字の INSPECT。BEFORE と AFTER が決める範囲は分かっていなければなりません。TALLYING は、不明な内容が何であっても見つかるものが同じ場合にだけ数えます。不明な文字と比べる必要があってはならないので、その前で止まる `FOR LEADING` や `FOR CHARACTERS` は数えられますが、それを越える `FOR ALL` は数えられません。REPLACING も同じ場合に置き換え、入れたものはその後分かっています。各句が `CHARACTERS` か 1 文字の `ALL` なら、各文字はそれ自体で置き換えられるので、分かっている文字は置き換えられ、不明な文字は不明のままです。CONVERTING も同様です。
+- MOVE か STRING の中で、文字の項目 1 つに対する関数 UPPER-CASE、LOWER-CASE、REVERSE、TRIM で、結果に部分参照がないもの。TRIM では、空白でない最初の文字（LEADING）、最後の文字（TRAILING）、またはその両方が分かっていなければなりません。
+
+それ以外の使い方をすると、そのパラメータを名指しするエラーでプログラムが終了します：比較、算術、DISPLAY、日本語文字や数字に対する上記の操作、不明な区切り文字・POINTER・パターン、ほかの関数、実行に含まれないプログラムの呼び出し、ファイルに対する文です。動的 SQL 文のテキストに入れることはでき、その文は一部しか分からないものになります（後述）。コンパイルしたプログラムにはこれはありません。
+
+プログラムが `USING` の後に `COMMAREA` を持つ場合も、同じように記述します。`EXEC CICS` を持つプログラムでは、代わりに `cics.commarea` に書きます。
+
+## CICS
+
+テーブル `cics` には、`EXEC CICS` が与えるもの（ファイル、キュー、端末からの入力など）を書きます。[cics.md](../../execution/cics.md) を参照してください。
+
+## IMS
+
+テーブル `ims` には、DL/I が `EXEC DLI`、`CALL 'CBLTDLI'`、`CALL 'AIBTDLI'` に与えるものを書きます：PCB、セグメントとレコードを持つデータベース、入力メッセージです。[dli.md](../../execution/dli.md) を参照してください。PCB はプログラムのパラメータなので、このような記述には `parameters` も `parm` もありません。
+
+## OpenTP1
+
+プログラムが `CALL` で呼び出す日立 OpenTP1 のサービスは、まだ実行しません。今は登録集だけを知っています。実装されるまでは、各呼び出しに、存在しないプログラムの呼び出しと同じように答えられます（[呼び出し](#呼び出し)）。ステータスコードは `sets` に書きます。実装のために、マニュアルの記述を以下にまとめます。探した記録は [evidence.md](../../evidence/README.md#hitachi-opentp1) にあります。
+
+マニュアル（日本語、itpfdoc.hitachi.co.jp。ページ ID は HTML ページのファイル名）：
+
+- OpenTP1 Version 7 プログラム作成リファレンス COBOL言語編、3000-3-D55-A0、2024 年 4 月（PCBL….HTM）。
+- OpenTP1 Version 7 プロトコル TP1/NET/TCP/IP編、3000-3-D70-50、2024 年 4 月（TCPI….HTM）。前者がメッセージの呼び出しの形式をここに委ねています。
+
+呼び出しの形：
+
+- **`CALL` で呼ぶ。**「OpenTP1のライブラリにある関数に対応したCOBOL-UAP作成用プログラムをCALL文で呼び出します」（PCBL0027）。
+- **プログラム。**CBLDCADM、CBLDCADT、CBLDCDAM、CBLDCDMB、CBLDCIST、CBLDCJNL、CBLDCJUP、CBLDCLCK、CBLDCLOG、CBLDCMCF、CBLDCPRF、CBLDCRAP、CBLDCRPC、CBLDCRSV、CBLDCRTS、CBLDCTAM、CBLDCTRN、CBLDCUTO（PCBL0032 から PCBL0147）と CBLDCXAT（PCBL0190）。
+- **要求コード。**最初のパラメータの最初の項目、`PIC X(8)` が何を求めるかを示します。例えば `'CALL    '` や `'BEGIN   '`（PCBL0114、PCBL0139）。
+- **ステータスコード。**次の項目、`PIC X(5)` に 5 けたの数字が返ります：「COBOL言語のステータスコードは5けたの数字列で，USING句で指定する最初の一意名に含まれます」（PCBL0027）。`00000` は成功で、各要求コードの表の最初の行です。例えば「00000 正常に終了しました。」（PCBL0114。ほかに PCBL0139、PCBL0043、PCBL0083）。
+- **例外。**CBLDCDAM は要求コードが `'DCDAMSVC'` で、`'READ'` などの機能は 2 番目のパラメータにあります（PCBL0043）。CBLDCDMB は `'DCDAMINT'` で、`'OPEN'` や `'BSEK'` などの機能を同じように渡します（PCBL0049、PCBL0055）。TAM は 4 文字のコードのあとにステータスコードがあります（PCBL0134）。
+
+ステータスコード（ページごとに一覧があります）：
+
+| サービス | コード | ページ |
+| --- | --- | --- |
+| RPC | 003nn：00301 値の誤り、00302 `OPEN` していない、00307 応答待ち時間の満了、… | PCBL0114、PCBL0124 |
+| トランザクション | 009nn | PCBL0139、PCBL0140 |
+| 排他制御 | 004nn | PCBL0069 |
+| メッセージログ | 019nn | PCBL0073 |
+| DAM | 016nn | PCBL0043 |
+| TAM | 017nn | PCBL0134 |
+| MCF | 71nnn、72nnn | PCBL0083、TCPI0073 |
+
+サービスとプログラム：
+
+- **RPC。**`CBLDCRPC('CALL    ')` はサービスグループ名、サービス名、入力とその長さ、応答の領域とその長さを渡します。データ名 C は形態です：0 同期応答型、2 非同期応答型、1 非応答型、4 連鎖、トランザクションにしないときは 32 を加えます（PCBL0114）。
+- **サービスプログラム。**`PROCEDURE DIVISION USING` の 4 項目で入力、その長さ、応答、その長さを受け取り、応答とその長さを設定します。ステータスコードはありません：「ステータスコードはありません。OpenTP1でもステータスコードを参照しません。」（PCBL0030）。
+- **サービス名。**「サービス名は，サービスプログラムのプログラムIDに対応させます」、ユーザサービス定義で指定します（PCBL0030、PCBL0011）。したがってソースにあるサービスプログラムは実行でき、記述ではサービス名がどのプログラムかを示す必要があります。
+- **メインプログラム。**SUP は `CBLDCRPC('OPEN    ')`、`CBLDCADM('COMPLETE')`、`CBLDCRPC('CLOSE   ')` を呼びます。SPP は `OPEN`、`CBLDCRSV('MAINLOOP')`、`CLOSE` を呼びます。MHP はさらに `CBLDCMCF('OPEN    ')`、`('MAINLOOP')`、`('CLOSE   ')` を呼びます。`EXIT PROGRAM` ではなく `STOP RUN` で終わります（PCBL0029）。
+- **サービスプログラムから呼べないもの。**`OPEN`、`COMPLETE`、`MAINLOOP`、`CLOSE`、`CBLDCMCF('RECEIVE ')`（PCBL0030）。
+- **メッセージ。**`SEND`、`REPLY`、`SENDRECV`、`SENDSYNC`、`RECVSYNC`、`RESEND` の形式はプロトコル編にあります：「形式については，マニュアル「OpenTP1 プロトコル」の該当するプロトコル編を参照してください」（PCBL0088）。TCP/IP では TCPI0068 から TCPI0086 です。
+- **XATMI と TX。**X/Open の COBOL の呼び出し：`TPCALL` などは TPSVCDEF、TPTYPE、TPSTATUS を使い（PCBL0163、PCBL0168）、TX の呼び出しは TX-RETURN-STATUS を使います。その値は TX-OK 0、TX-ROLLBACK -2 などです（PCBL0179）。
+- **DML。**MCF は、OpenTP1 独自の句（`FOR … STORAGE`、`JOURNAL`、`PROGRAM`、`COMMAND`、`MAP NAME`、`SYNCHRONOUS MODE` など）を持つ通信節と、`RECEIVE`、`SEND`、`DISABLE`、`COMMIT`、`ROLLBACK [WITH STOPPING]` の文でも使えます。TP1/Server Base だけです（PCBL0149）。これが規格の通信モジュールでないというのは推論です。PCBL0149 は両者を比べていませんが、ANSI X3.23-1985 の CD 記述項（XIV-2 から XIV-4、Communication Description Entry、形式 1 から 3）にはこれらの句がなく、このモジュールには `COMMIT` も `ROLLBACK` もありません。
+
+## 呼び出し
+
+与えられたソースの中にあるプログラムは実行されます。それ以外のプログラムに対する各エントリは、そのプログラムの 1 回の呼び出しに対応し、ファイル中の順に使われます。`repeat = true` の場合は、それ以降のすべての呼び出しに対応します。
+
+`sets` には、呼び出す側のプログラムのデータ項目、またはそれを囲むプログラムの `GLOBAL` なデータ項目を書きます。それらは `BY REFERENCE` で渡すものの中になければなりません。`sets` にないものは値を保ちます。`return-code` は `RETURN-CODE` に入ります。書かれていなければ、`RETURN-CODE` を設定しないプログラムと同じく 0 です。`CALL` がデータ項目付きの `RETURNING` を持つ場合、`returning` にその値を書き、`return-code` は書きません。そのとき `RETURN-CODE` は設定されないからです。`missing = true` の場合、`ON EXCEPTION` の場合と同じく、そのプログラムは呼び出せません。
+
+## メッセージ
+
+[通信モジュール](../../execution/communication.md)を使うプログラムのために、プログラムの開始前から存在するメッセージを書きます：
+
+```toml
+[communication]
+configuration = "mcs.toml"            # the queues, terminals and destinations
+started-by-queue = ["ORDERS", "EAST"] # only for a CD with INITIAL; or started-by-terminal
+
+[[communication.messages]]
+queue = ["ORDERS", "EAST"]            # all names of the queue; or terminal = "T1" for a CD FOR I-O
+source = "T1"                         # the terminal which it is from; not known without it
+text = "ONE ORDER"
+times = 3                             # three of them; one without it
+
+[[communication.messages]]
+queue = ["ORDERS", "EAST"]
+segments = ["A MESSAGE ", "WITH TWO SEGMENTS"]
+ends-group = true
+```
+
+メッセージは到着した日付と時刻を持つので、これには `now` が必要です。使用不可のキューに対するメッセージや、使用不可の端末からのメッセージは、プログラムがそれを使用可能にした時点で到着します。プログラムが受信しなかったものは終了後に報告されます。ファイルもキューも持たない宛先に送信したものも同様です。
+
+- [SQL](sql.md)
+
+## 動的 SQL を見つける
+
+デスクトップアプリケーションでは、**Data** の下の **Execute to find SQL…** が同じことを行い、図の中に表を示します。こうして見つかった表への線にポインタを置くと、入力、それを見つけた各文のテキスト（不明な部分は `…`）、そしてテキストの既知の部分からのみ見つかったかどうかが表示されます。API では `DataTransfer` の `inputs`、`texts`、`partial` です。コマンド行では、`cobaltite sql --input a.toml --input b.toml PROG.cbl` が記述ごとにプログラムを 1 回ずつ実行し、組み立てられた文とその表を出力します：
+
+```
+PROGRAM PROG
+  PROG.cbl:21:5: EXECUTE IMMEDIATE :TXT
+      DELETE FROM CUST2023
+          with a.toml
+      DELETE FROM CUST2024
+          with b.toml
+  PROG.cbl:28:5: PREPARE S1 FROM :TXT
+      was not executed
+  Tables, as the program itself tells:
+      MAIN reads CONFIG
+      CLEAR writes SQL which is not known
+  Tables, only known from these inputs:
+      CLEAR writes CUST2023, with a.toml
+      CLEAR writes CUST2024, with b.toml
+```
+
+最初の表は常に成り立ちます。最後の表は、これらの入力から導かれるものにすぎません。ほかの入力からはほかの SQL が導かれうるので、わからないものはわからないものとして残ります。プログラムが表示するものは示しません。プログラムが書き出すファイルは実際に書き出され、次の入力のときにも存在します。
+
+記述に何かが欠けていると、プログラムはそこでエラーで終了します。それまでに見つかったものは出力され、終了ステータスは 3 です。多くの場合、これが記述を書く方法になります：エラーが次に必要なものを教えてくれます。`--all` を付けると、すべての SQL 文も、実行された順に、そのホスト変数の値とともに出力されます。
+
+記述にないパラメータは、`cobaltite sql` では、全体に `rest = "unknown"` を指定したかのように存在します。テキストの一部がそのようなバイトから来る動的な文は、分からない部分ごとに `…` を付けて出力され、その表は残りの部分から求められます。たとえば `CLEAR writes CUST2023, from part of the text, with a.toml` です。残りについては何も推測しません：文が何をするかは分からないので、それが SQLCA やホスト変数に入れるものも分からず、WHENEVER のようにそれを使うとプログラムは終了します。そのような文に対するカーソルは開けず、記述することもできません。すべてがそのようなバイトから来る文は、分からない SQL です。
+
+Pro*COBOL の PL/SQL ブロック（`EXEC SQL EXECUTE BEGIN ... END; END-EXEC`）では、`EXECUTE IMMEDIATE` の表も、テキストが次のいずれかであれば、プログラム自体が示す表に含まれます：リテラル；ホスト変数で、`EXEC SQL EXECUTE IMMEDIATE :TXT` と同様に、プログラムが入れ得たテキストを持つもの；またはブロックの変数で、宣言の中か `:=` でリテラルだけを与えられ、ほかの所、たとえば `INTO` の後や引数として現れないもの。ほかのテキスト、たとえば `||` でつないだものは、不明な SQL です。
+
+このようなブロックは構造を解析します（PL/SQL Language Reference 23、第 13 章）。PL/SQL を解析するのはこのためだけです：実行はせず、そのエラーも報告しません。
+
+- 解析するもの：宣言（値を持つ変数と定数、カーソル、プロシージャとファンクション、そしてそのままの TYPE、SUBTYPE、PRAGMA）、文（`:=`、IF、CASE、LOOP、WHILE と FOR、EXIT と CONTINUE、入れ子のブロック、呼出し、OPEN、FETCH と CLOSE、INTO、USING、RETURNING 付きの `EXECUTE IMMEDIATE`、RETURN、RAISE、GOTO、NULL、ラベル、SQL の文）と例外ハンドラ。
+- 式は解析しません：分かるのはそのホスト変数、括弧、括弧の中の問合せだけです。
+
+ブロックがホスト変数にすること：
+
+- ブロックが読むだけのホスト変数は、たとえば条件や問合せの WHERE の中のものは、ブロックの後も同じです。
+- ブロックが変更し得るもの、たとえば `:=` や `INTO` の対象、引数（プロシージャが変更できる）、USING のバインド、カーソル変数は、プログラムが別のものを入れるまでブロックの後では不明です。ストアド・プロシージャのホスト変数もすべてそうです。
+
+構造が分からないブロックは、以前のとおりに扱います：分かるのは SQL の文とホスト変数で、どのホスト変数も変更され得ます。そのようなブロックとは、条件に CASE 式があるもの、どれにも当たらずそれらの語を含む文があるもの、この一覧になく自身の文を持つ PL/SQL の文があるものです。
+
+Pro*COBOL（`--sql oracle`）では、`SCOTT.EMP@REMOTE.EXAMPLE.COM` のように、後ろの `@` がデータベースリンクを指定する表またはプロシージャは、`SCOTT.EMP through the database link REMOTE.EXAMPLE.COM` と示されます。ほかのデータベースでは `@` は名前の一部です。
+Pro*COBOL では、`AT` とデータベースは、答えの対象となる文の前に書きます：`AT REMOTE DELETE FROM T1` には `statement = "AT REMOTE DELETE ..."` が必要です。`DELETE ...` の答えはデフォルトのデータベースのためのものだからです。`AT :DB-NAME` なら `"AT :DB-NAME DELETE ..."` と書き、`with = { DB-NAME = "ORACLE1" }` でデータベースを区別します。カーソルの `OPEN` にはその `DECLARE` の `AT` が、`PREPARE`、`EXECUTE`、`DESCRIBE` にはその文の `DECLARE STATEMENT` の `AT` が付きます。`COMMIT` と `ROLLBACK` が閉じるのは、同じデータベースのカーソルだけです。表は `EMP at the database REMOTE` と表示されます。
+
+Pro*COBOL では、実務にあるようなバッチプログラムで試しました：固定形式で、ORACA と WHENEVER を使い、方法 1、2、3 の文を STRING でオペレーターの入力から組み立てます（テスト `pro_cobol_dynamic_sql_of_a_batch_program`）。Guide にあるこれらの方法のサンプルプログラム（G 9-7 から 9-17）でも試しました。これらには `EXEC ORACLE OPTION (ORACA=YES)` があります。結果は同じで、記述で Oracle のエラーを与えると、テストのプログラムと同じように ORACA のテキスト、ファイル、行を表示します。
+
+## Micro Focus の指令
+
+Micro Focus の IDE のプロジェクトファイル（`.cblproj`、`.mfproj`）は読みません。プロジェクトのプロパティの設定も読みません（そこにある `DIALECT` など）。そのような設定が示すことは、Micro Focus の指令として書きます。指令はそれぞれ `$SET` の後ろに書くテキストで、`cobaltite.toml` かコマンドラインに書きます。方言が `mf` のときだけ使えます。
+
+```toml
+[source]
+dialect = "mf"
+directives = ['DIALECT"OSVS"', 'USE"proj"']
+```
+
+```
+cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
+```
+
+`DIRECTIVES"file"`、`DIR"file"`、`USE"file"` は、その場所で指令ファイルを読ませます。ファイルはプロジェクトのフォルダ（コマンドラインでは現在のフォルダ）、次に環境変数 `COBDIR` のフォルダで探します。拡張子のない名前は、まず `.dir` を試します。フォルダが分からないとき、たとえば外部からの指令なしに解析をライブラリとして呼ぶときは、これらを拒否します（HRCDRHCDIR74、HRCDRHCDIR2R。cobaltite-rules のテスト `micro_focus_rest_of_the_list`）。
+
+指令は Micro Focus のマニュアル（Visual COBOL 8.0 の GUID-BC811861）の順序で効きます。後ろのものが前のものを上書きします。
+
+1. `cobol.dir`。現在のフォルダ、次に `COBDIR` の下の `etc` で探します。`NOCOBOLDIR` を与えたときは読みません。
+2. `$COBDIR/etc/cobopt` の `-C` オプション、次に環境変数 `COBOPT` のもの。マニュアルはこれらを UNIX のみのものとしているので、Cobaltite を動かすマシンにかかわらず、規則の `platform` が `"unix"` のときだけ読みます。`platform` がなければ、どちらかがあるとエラーになります。
+3. `cobaltite.toml` の指令とコマンドラインの指令。
+4. ソースの中の `$SET`。
+
+**指令ファイルの読み方。** `cobol.dir`、`$COBDIR/etc/cobopt`、`USE` と `DIRECTIVES` のファイルは、ソースのエンコーディング（`--encoding`）で読みます。たとえば Shift_JIS や EUC-JP です。詳細は [evidence.md](../../evidence/micro-focus.md#mf-directive-files)。
+
+- そのエンコーディングの文字でないバイトはエラーで、メッセージはファイル名を示します。U+FFFD として読むことはしません。
+- 単一引用符で囲んだファイル名（`USE'name'` など）は拒否します：調べたページはパラメータを二重引用符かかっこで囲み（HRCDRHCDIR0X）、単一引用符を認めるものはありません。
+- ほかの単一引用符で囲んだパラメータ（`OOCTRL'-W'` など）も拒否します。`$SET`、指令ファイル、`cob` の `-C` のテキストの中でも同じです。`-C` のテキスト全体を囲む引用符は受け付けます。`cobopt` や `COBOPT` の `-C name=value` は、`cob` のマップと同じく `name(value)` として読みます（Server Express 4.0 SP2 cycomp の 6.5.1）。詳細：[evidence.md](../../evidence/micro-focus.md#mf-directive-quotes)。
+- 選んだレベルのマニュアルにない `cobol.dir` の指令は、2.3 Update 1 より前の Enterprise Developer 2.1 ～ 2.3（`MF:2.1`、`MF:2.2`、`MF:2.2U1`、`MF:2.2U2`、`MF:2.3`、およびレベル 16 と 17）と Server Express 4.0 SP2（`MF:SX4.0SP2`）では注意 `PRT002` を出して飛ばします。これらのコンパイラはそれを飛ばしてコンパイルを続けます（HHBUCHCOMP09、cycobc の 10.2.6.2.1）。ほかのレベルでは拒否します。2.3 Update 1（`MF:2.3U1`、`MF:2.3U2`、`MF:18`）と 3.0 からはコンパイラがコンパイルを終了します（3.0 ～ 11.0 の HHBUCHCOMP09）。誤った値と、`cobol.dir` が指定するファイルの指令は、すべてのレベルで拒否します。
+- テスト：`files_in_the_encoding_of_the_sources`、`names_of_files_in_single_quotes_hrcdrhcdir0x`、`equals_in_options_of_cob_cycomp`、`directives_of_cobol_dir_itself_hhbuchcomp09`（`directives.rs`）、`rejected_directive_of_cobol_dir_hhbuchcomp09` と `parameters_in_apostrophes_hrcdrhcdir0x`（`mf_directives.rs`）、`rejected_directive_of_cobol_dir_hhbuchcomp09`（cobaltite-semantics）、`cobol_dir_by_the_encoding_hhbuchcomp09`（cobaltite-project）。
+
+**`$` の位置。** Micro Focus の `$SET`、`$IF`、`$ELSE`、`$END`、`$DISPLAY` の行は、固定形式と可変形式では `$` を 7 桁目に、自由形式では 1 桁目に置きます。方言 `mf` では、`$` がそれ以外の位置にあるこの種の行は拒否されます。それを含むプログラムは実行されず、解析では警告が出ます。詳細は [evidence.md](../../evidence/micro-focus.md#mf-dollar-column)。
+
+- 7 桁目：「the $ character must be in column 7」（Visual COBOL 11.0 の HHBUCHCOMP08）、「a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source」（Conditional Compilation、Enterprise Developer 2.1 の HRLHLHCOMP0J、Visual COBOL 11.0 の dWJcfTu5q8~Ds0KaT3rEyw）。可変形式の領域は固定形式と同じです（Visual COBOL 12.0 の OBGYGeKWSP4ZyaeXvNcpBQ）。
+- 自由形式では 1 桁目、つまり標識領域で、`$` は「special line (for example, directive, conditional compilation)」を表します（Free Format、Visual COBOL 12.0 の qEqyn_rdUHZxTI1S~ofKyA）。
+- 拒否：8 桁目以降の `$`（タブの後も含む。`SOURCETABSTOP"8"` では 9 桁目）、自由形式で字下げした `$`。ソースでもコピーブックでも同じです。このような行をコンパイラがどう扱うかを述べたページはありません。
+- 受理：7 桁目の `$` の前、1 から 6 桁目の一連番号。
+- GnuCOBOL（`gc`）は cobc 3.2 と同じく（実測）、固定形式と可変形式ではより右の `$` も受け付けます。方言を指定しない場合も同様に読みます。
+- 自由形式で字下げした行は指令ではありません。Koopa のテストと同じで、`EXEC SQL` ブロックの中の PL/SQL の `$` 行もそうです。このブロックの外では、どの方言でも拒否され、黙って捨てられることはありません。cobc 3.2 はこれを指令として扱い（実測）、Micro Focus にはそのコンパイラの扱いを述べたページがありません。
+- 桁の規則は cobaltite-rules の `cobsql::dollar_column` ひとつだけで、読み取り、構文解析前の `PREPROCESS(cobsql)` の検索、意味解析のすべてがこれを使います。テスト `mf_dollar_column`（cobaltite-parser）。
+- 構文解析前の検索は、指令の行をソースのエンコーディング（`--encoding` またはプロジェクトのもの）で読みます。その文字でないバイトと、固定形式の 72 桁目が二つに切る文字は、行と桁を示して拒否され、U+FFFD としては読みません（HHBUCHCOMP08、テスト `cobsql_pre_scan_in_shift_jis_and_euc_jp_hhbuchcomp08`、cobaltite-rules）。

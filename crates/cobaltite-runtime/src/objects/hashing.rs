@@ -22,7 +22,7 @@
 
 use std::collections::BTreeMap;
 
-use super::{are_equal_in, hash_of, wrong, Ask, Host, Library, Passed, Takes};
+use super::{are_equal_in, decide, hash_of, wrong, Ask, Host, Library, Passed, Takes};
 
 /// [MF] The capacity of a Dictionary, and the entry in each of its places while they are known.
 #[derive(Clone, Debug, PartialEq)]
@@ -357,18 +357,18 @@ pub fn key_settable<H: Host + ?Sized>(h: &H, method: &str, holders: &[(bool, Tab
             ));
         }
         if table.slots.is_none() {
-            return wrong(format!(
+            return wrong(decide("UOO030", h.unspecified(), format!(
                 "not supported: {method:?} of an Association which a Dictionary \"ofAssociations\" holds, which then finds it by its new key in the place of the old one, which is not known, as the dictionary holds keys of a \"hash\" of the class library, for which the places are not kept, as that of Base is the object handle, which no page tells"
-            ));
+            )));
         }
         let known = match key {
             Some(k) => own(h, k)?.1,
             None => false,
         };
         if !known {
-            return wrong(format!(
+            return wrong(decide("UOO031", h.unspecified(), format!(
                 "not supported: {method:?} of an Association which a Dictionary \"ofAssociations\" holds with a new key whose \"hash\" is not known, by which \"findKey\" would look for it, as that of Base is the object handle, which no page tells"
-            ));
+            )));
         }
     }
     Ok(())

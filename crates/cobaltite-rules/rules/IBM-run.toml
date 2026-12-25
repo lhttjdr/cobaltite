@@ -1,5 +1,5 @@
 # How IBM Enterprise COBOL executes programs. From its manuals, except for what
-# docs/compatibility.md says is not certain. Not compared with the compiler.
+# docs/dialects/compatibility/README.md says is not certain. Not compared with the compiler.
 format = 1
 name = "IBM-run"
 
@@ -18,11 +18,25 @@ return-code = "s9(4)-binary"
 binary = "picture"
 comp-5 = "by-bytes"
 comp-5-moves = "as-others"
+# "If the ON SIZE ERROR phrase is not specified and a size error condition occurs, truncation rules apply
+# and the value of the affected resultant identifier is computed" (SIZE ERROR phrases of the Language
+# Reference of Enterprise COBOL 6.4, page 296).
+size-error-decimal = "cut"
+size-error-binary = "cut"
+size-error-bytes = "cut"
+# NOT ON SIZE ERROR alone keeps the targets at a size error and skips the phrase: the sentence of p. 296 is for
+# statements with no SIZE ERROR phrase at all (a statement with NOT ON SIZE ERROR is not imperative, p. 290), and
+# IBM COBOL/370 V1R1 was certified with no nonconformities (NISTIR 5510 2.7.1, p. 2-8, NIST-94/1081) against
+# CCVS85 4.2, whose NC170A MPY-TEST-F2-23 expects the targets unchanged. docs/evidence/README.md#not-on-size-error-alone-ibm.
+not-on-size-error-alone = "keep"
 independent-segments = "initial"
 # Incompatible data: "your results are unpredictable" (Programming Guide 6.4, page 53), and with
 # NOINVDATA, the default, they depend on OPTIMIZE (page 377). INVDATA(FORCENUMCMP) leaves out the
 # zones only for comparisons. So no value is known, and the program ends.
 invalid-zoned = "error"
+# Characters which are not digits end the program by invalid-zoned, so the number is moved; with digits
+# the two values of zoned-moves move the same.
+zoned-moves = "by-value"
 length-digits = 9
 floating-point = "hexadecimal"
 # With DISPSIGN(COMPAT), the default.
@@ -107,8 +121,13 @@ tables = "native"
 "run.binary" = "manual"
 "run.comp-5" = "manual"
 "run.comp-5-moves" = "manual"
+"run.size-error-decimal" = "manual"
+"run.size-error-binary" = "manual"
+"run.size-error-bytes" = "manual"
+"run.not-on-size-error-alone" = "manual"
 "run.independent-segments" = "manual"
 "run.invalid-zoned" = "open"
+"run.zoned-moves" = "open"
 "run.files.advancing-names" = "manual"
 "run.files.lines-of-page" = "manual"
 "run.files.record-contains" = "manual"

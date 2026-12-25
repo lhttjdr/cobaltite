@@ -52,6 +52,26 @@ pub struct Cics {
     pub page: Option<(usize, usize)>,
     /// The codes of CSPG, and whether the terminal has ATI.
     pub paging: Option<Paging>,
+    /// The remote systems, which SYSID can name besides the local one.
+    pub systems: Vec<System>,
+    /// It has texts which are not ASCII and were read before the encoding of the program was known ([`Enc::NotYet`]):
+    /// [`crate::Description::with_cics_in`] reads it again in that encoding.
+    pub(crate) texts_not_yet: bool,
+}
+
+/// A remote system, "defined by a CONNECTION or IPCONN definition" (dfhp4_read), to which the
+/// commands for its files and queues are shipped: "Requests that are shipped to a remote system can
+/// raise any of the exception conditions for the command that can occur if the resource is local"
+/// (Intercommunication Guide 5.3, SC34-7415-00, "Function shipping exception conditions", p. 253).
+#[derive(Clone, Debug)]
+pub struct System {
+    pub name: String,
+    /// "The link to the remote system is out of service", so its commands end with SYSIDERR.
+    pub out_of_service: bool,
+    pub files: Vec<DataSet>,
+    /// All its temporary storage queues, if the description tells them.
+    pub temporary: Option<Vec<Queue>>,
+    pub transient: Vec<Queue>,
 }
 
 /// What CSPG needs: the codes of PGRET and PGPURGE of the SIT, which have no default
@@ -114,6 +134,13 @@ pub struct DataSet {
     pub is_variable: bool,
     pub records: BTreeMap<Vec<u8>, Vec<u8>>,
     pub recoverable: Option<bool>,
+    /// For an entry-sequenced file, the addresses which WRITE gives its new records, in their
+    /// order, as RIDFLD has them: "This RBA value is calculated for you by CICS" (dfhp4_write).
+    pub new_rbas: Vec<Vec<u8>>,
+    /// Whether it is accessed in RLS mode, which only `rls = true` makes it: "If you specify
+    /// RLSACCESS(NO) or allow it to default, CICS opens the file in LSR or NSR access mode" (FILE
+    /// attributes, dfha4_attributes). Only then can READNEXT and READPREV have UPDATE and TOKEN.
+    pub rls: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -160,41 +187,42 @@ pub struct Forced {
     pub repeats: bool,
 }
 
-pub(super) fn cics(all: &dyn TableLike, source: &str, folder: &Path) -> Read<Cics> {
+pub(super) fn cics(all: &dyn TableLike, source: &str, folder: &Path, e: Enc) -> Read<Cics> {
     let mut out = Cics::default();
+    let before = not_yet();
     let line = |entry: &Entry| entry.1.as_ref().map_or(0, |s| line_at(source, s));
     for (key, item) in all.iter() {
         match key {
-            "transaction" => out.transaction = Some(name(key, item, 4)?),
-            "terminal" => out.terminal = Some(name(key, item, 4)?),
+            "transaction" => out.transaction = Some(name(key, item, 4, e)?),
+            "terminal" => out.terminal = Some(name(key, item, 4, e)?),
             "task" => out.task = Some(integer(key, item)?),
             "ccsid" => out.ccsid = Some(integer(key, item)?),
             "aid" => out.key = Some(attention(key, item)?),
             "cursor" => out.cursor = Some(integer(key, item)?),
-            "commarea" => out.commarea = Some(commarea(table(key, item)?, item)?),
-            "tctua" => out.tctua = Some(characters_of(key, item)?),
+            "commarea" => out.commarea = Some(commarea(table(key, item)?, item, e)?),
+            "tctua" => out.tctua = Some(characters_of(key, item, e)?),
             "load" => {
                 for (program, value) in table(key, item)?.iter() {
-                    if program.is_empty() || program.len() > 8 {
-                        return Err((format!("the name of the program {program} must have 1 to 8 characters"), value.span()));
+                    if program.is_empty() || bytes_in(program, program, e, value)? > 8 {
+                        return Err((format!("the name of the program {program} must have 1 to 8 bytes in the encoding of the source"), value.span()));
                     }
-                    out.loads.insert(program.to_uppercase(), characters_of(program, value)?);
+                    out.loads.insert(program.to_uppercase(), characters_of(program, value, e)?);
                 }
             }
             "templates" => {
                 for (name, value) in table(key, item)?.iter() {
                     // "the 48-byte name of a template"
-                    if name.is_empty() || name.len() > 48 || name.contains(' ') {
-                        return Err((format!("the name of the template {name} must have 1 to 48 characters and no spaces"), value.span()));
+                    if name.is_empty() || name.contains(' ') || bytes_in(name, name, e, value)? > 48 {
+                        return Err((format!("the name of the template {name} must have 1 to 48 bytes in the encoding of the source and no spaces"), value.span()));
                     }
-                    out.templates.insert(name.to_string(), characters_of(name, value)?);
+                    out.templates.insert(name.to_string(), characters_of(name, value, e)?);
                 }
             }
-            "files" => out.files = tables(key, item)?.into_iter().map(data_set).collect::<Read<_>>()?,
-            "ts" => out.temporary = Some(tables(key, item)?.into_iter().map(|t| queue(t, "items", 16)).collect::<Read<_>>()?),
-            "td" => out.transient = tables(key, item)?.into_iter().map(|t| queue(t, "records", 4)).collect::<Read<_>>()?,
-            "input" => out.inputs = Some(tables(key, item)?.into_iter().map(|t| input(line(&t), t)).collect::<Read<_>>()?),
-            "retrieve" => out.retrieves = Some(tables(key, item)?.into_iter().map(retrieve).collect::<Read<_>>()?),
+            "files" => out.files = tables(key, item)?.into_iter().map(|t| data_set(t, e)).collect::<Read<_>>()?,
+            "ts" => out.temporary = Some(tables(key, item)?.into_iter().map(|t| queue(t, "items", 16, e)).collect::<Read<_>>()?),
+            "td" => out.transient = tables(key, item)?.into_iter().map(|t| queue(t, "records", 4, e)).collect::<Read<_>>()?,
+            "input" => out.inputs = Some(tables(key, item)?.into_iter().map(|t| input(line(&t), t, e)).collect::<Read<_>>()?),
+            "retrieve" => out.retrieves = Some(tables(key, item)?.into_iter().map(|t| retrieve(t, e)).collect::<Read<_>>()?),
             "assign" => {
                 for (name, value) in table(key, item)?.iter() {
                     out.assigns.insert(name.to_uppercase(), value_of(name, value)?);
@@ -203,10 +231,10 @@ pub(super) fn cics(all: &dyn TableLike, source: &str, folder: &Path) -> Read<Cic
             "conditions" => out.conditions = tables(key, item)?.into_iter().map(|t| forced(line(&t), t)).collect::<Read<_>>()?,
             "transactions" => {
                 for (id, program) in table(key, item)?.iter() {
-                    if id.is_empty() || id.len() > 4 {
-                        return Err((format!("the name of the transaction {id} must have 1 to 4 characters"), program.span()));
+                    if id.is_empty() || bytes_in(id, id, e, program)? > 4 {
+                        return Err((format!("the name of the transaction {id} must have 1 to 4 bytes in the encoding of the source"), program.span()));
                     }
-                    out.transactions.insert(id.to_uppercase(), name(id, program, 8)?.to_uppercase());
+                    out.transactions.insert(id.to_uppercase(), name(id, program, 8, e)?.to_uppercase());
                 }
             }
             "date-format" => {
@@ -233,10 +261,45 @@ pub(super) fn cics(all: &dyn TableLike, source: &str, folder: &Path) -> Read<Cic
                 if key == "screen" { out.screen = size } else { out.page = size }
             }
             "paging" => out.paging = Some(paging(table(key, item)?, item)?),
+            "systems" => out.systems = tables(key, item)?.into_iter().map(|t| system(t, e)).collect::<Read<_>>()?,
             _ => return Err(unknown(key, "cics", item)),
         }
     }
+    if let Some(item) = all.get("systems") {
+        let local = match out.assigns.get("SYSID") {
+            Some(Value::Text(t)) => Some(t.trim_end().to_string()),
+            _ => None,
+        };
+        for (i, s) in out.systems.iter().enumerate() {
+            if out.systems[..i].iter().any(|o| o.name == s.name) {
+                return Err((format!("the system {} is in `cics.systems` twice", s.name), item.span()));
+            }
+            if local.as_deref() == Some(s.name.as_str()) {
+                return Err((format!("the system {} is the local one, SYSID in `cics.assign`, so not a remote one of `cics.systems`", s.name), item.span()));
+            }
+        }
+    }
+    out.texts_not_yet = not_yet() > before;
     Ok(out)
+}
+
+/// `[[cics.systems]]`: `name`, of 1 to 4 characters, as SYSID has it; `out-of-service`; and its
+/// `files`, `ts` and `td`, as those of `cics`.
+fn system((all, span): Entry, e: Enc) -> Read<System> {
+    let mut called = None;
+    let (mut out_of_service, mut files, mut temporary, mut transient) = (false, Vec::new(), None, Vec::new());
+    for (key, item) in all.iter() {
+        match key {
+            "name" => called = Some(name(key, item, 4, e)?),
+            "out-of-service" => out_of_service = yes_or_no(key, item)?,
+            "files" => files = tables(key, item)?.into_iter().map(|t| data_set(t, e)).collect::<Read<_>>()?,
+            "ts" => temporary = Some(tables(key, item)?.into_iter().map(|t| queue(t, "items", 16, e)).collect::<Read<_>>()?),
+            "td" => transient = tables(key, item)?.into_iter().map(|t| queue(t, "records", 4, e)).collect::<Read<_>>()?,
+            _ => return Err(unknown(key, "a system", item)),
+        }
+    }
+    let Some(name) = called else { return Err(("a system must have a name".into(), span)) };
+    Ok(System { name, out_of_service, files, temporary, transient })
 }
 
 /// `[cics.paging]`: `retrieve` and `purge`, the codes of PGRET and PGPURGE, `chain` and `copy`,
@@ -274,29 +337,54 @@ fn paging(all: &dyn TableLike, at: &Item) -> Read<Paging> {
     Ok(Paging { retrieve, purge, chain, copy, ati })
 }
 
-/// A mapset: the path of its file of macros, from the folder of the description, or
-/// `{ source = "..." }` with the macros themselves.
+/// A mapset: the path of its file of macros, from the folder of the description, or a table with
+/// `path` or `source` (the macros themselves) and `encoding`, the encoding of the bytes of the file
+/// (UTF-8 if it is not there), as `--encoding` names them. Its texts in quotes go to the screen as
+/// their bytes are; a program whose source is read in another encoding cannot send a map with texts
+/// which are not ASCII (see `cics::exec::bms`).
 fn mapset(name: &str, item: &Item, folder: &Path) -> Read<bms::Mapset> {
-    let (source, file) = match item.as_str() {
+    let read = |path: &str| {
+        let path = folder.join(path);
+        let bytes = std::fs::read(&path).map_err(|e| (format!("the mapset {name}, {}: {e}", path.display()), item.span()))?;
+        Ok::<_, (String, Option<std::ops::Range<usize>>)>((bytes, path.display().to_string()))
+    };
+    let (source, file, encoding) = match item.as_str() {
         Some(path) => {
-            let path = folder.join(path);
-            let source = std::fs::read_to_string(&path).map_err(|e| (format!("the mapset {name}, {}: {e}", path.display()), item.span()))?;
-            (source, path.display().to_string())
+            let (bytes, file) = read(path)?;
+            (bytes, file, None)
         }
         None => {
-            let wrong = || (format!("the mapset {name} is the path of a file, or {{ source = \"...\" }}"), item.span());
+            let wrong = || (format!("the mapset {name} is the path of a file, or {{ path = \"...\" }} or {{ source = \"...\" }}, maybe with encoding"), item.span());
             let t = item.as_table_like().ok_or_else(wrong)?;
-            let mut source = None;
+            let (mut path, mut source, mut encoding) = (None, None, None);
             for (key, value) in t.iter() {
                 match key {
+                    "path" => path = Some(text(key, value)?),
                     "source" => source = Some(text(key, value)?),
+                    "encoding" => {
+                        let e = text(key, value)?;
+                        cobaltite_core::util::check_encoding(&e).map_err(|why| (format!("encoding of the mapset {name}: {why}"), value.span()))?;
+                        encoding = Some(e);
+                    }
                     _ => return Err(unknown(key, "a mapset", value)),
                 }
             }
-            (source.ok_or_else(wrong)?, "its source".to_string())
+            match (path, source) {
+                (Some(path), None) => {
+                    let (bytes, file) = read(&path)?;
+                    (bytes, file, encoding)
+                }
+                // The text of the description is Unicode: it is the bytes of its characters in the encoding.
+                (None, Some(source)) => {
+                    let bytes = cobaltite_core::util::encode_with(&source, encoding.as_deref())
+                        .map_err(|c| (format!("the mapset {name}: its source has {c:?}, which is no character of {}", encoding.as_deref().unwrap_or("UTF-8")), item.span()))?;
+                    (bytes, "its source".to_string(), encoding)
+                }
+                _ => return Err(wrong()),
+            }
         }
     };
-    bms::mapset(&source).map_err(|(message, line)| (format!("the mapset {name}, {file}, line {line}: {message}"), item.span()))
+    bms::mapset_in(&source, encoding.as_deref()).map_err(|(message, line)| (format!("the mapset {name}, {file}, line {line}: {message}"), item.span()))
 }
 
 /// A name in upper case, as CICS has them.
@@ -309,7 +397,7 @@ fn request(all: &dyn TableLike, at: &Item) -> Read<Request> {
     for (key, item) in all.iter() {
         match key {
             "user" => is_user = yes_or_no(key, item)?,
-            "body" => body = characters_of(key, item)?,
+            "body" => body = characters_of(key, item, Enc::In(None))?,
             "method" | "path" | "query" | "version" | "host" => {
                 texts.insert(["method", "path", "query", "version", "host"].into_iter().find(|k| *k == key).expect("it is one"), text(key, item)?);
             }
@@ -345,12 +433,27 @@ fn request(all: &dyn TableLike, at: &Item) -> Read<Request> {
     Ok(Request { http: Some(http), body })
 }
 
-fn name(key: &str, item: &Item, longest: usize) -> Read<String> {
+/// Its length is that of its bytes in the encoding of the source, as the program has the name: '端末' fits into 4
+/// in Shift_JIS. Before that encoding is known, one which is not ASCII is checked when `cics` is read again.
+fn name(key: &str, item: &Item, longest: usize, e: Enc) -> Read<String> {
     let name = text(key, item)?;
-    match name.len() {
-        n if n > longest => Err((format!("{key} has {longest} characters at most"), item.span())),
+    match bytes_in(key, &name, e, item)? {
+        n if n > longest => Err((format!("{key} has {longest} bytes at most in the encoding of the source"), item.span())),
         0 => Err((format!("{key} must not be empty"), item.span())),
         _ => Ok(name),
+    }
+}
+
+/// How many bytes `text`, given by `item`, has in the encoding of the source. While that is not known, a text
+/// which is not ASCII counts as 1 byte and is checked when `cics` is read again (see [`Enc::NotYet`]).
+fn bytes_in(key: &str, text: &str, e: Enc, item: &Item) -> Read<usize> {
+    match e {
+        Enc::NotYet if !text.is_ascii() => {
+            NOT_YET.with(|n| n.set(n.get() + 1));
+            Ok(1)
+        }
+        Enc::NotYet => Ok(text.len()),
+        Enc::In(e) => cobaltite_core::util::encode_with(text, e).map(|b| b.len()).map_err(|c| (no_character(key, c, e), item.span())),
     }
 }
 
@@ -358,26 +461,64 @@ fn attention(key: &str, item: &Item) -> Read<Key> {
     let name = text(key, item)?.to_uppercase();
     match KEYS.iter().find(|k| k.0 == name) {
         Some(&(name, Some(byte))) => Ok((name, byte)),
-        Some(_) => Err((format!("not supported: the key {name}, as its character is not in ASCII"), item.span())),
+        // DFHAID of IBM has X'4A' for PF22 and X'6A' for CLRPARTN, which are not ASCII; the description is read
+        // before the characters of the program are known, so they are refused with CHARSET"EBCDIC" too.
+        Some(_) => Err((format!("not supported: the key {name}, as its character is not in ASCII, and its byte in EBCDIC is not taken either"), item.span())),
         None => Err((format!("{key} must be a key such as ENTER, CLEAR, PA1 or PF3"), item.span())),
     }
 }
 
-/// Characters: a text, `{ hex = "00FF" }`, or a list of these, one after the other.
-fn characters(key: &str, value: &Toml) -> Read<Vec<u8>> {
+/// The encoding in which the source of the program is read: the texts of `cics` which go into its data are the bytes
+/// of their characters in it, see [`crate::Description::with_cics_in`].
+#[derive(Clone, Copy)]
+pub(super) enum Enc<'a> {
+    /// Not known yet, when the description is read: a text of ASCII has the same bytes in every encoding which a
+    /// source can have; one with other characters is in UTF-8 for now, and `cics` is read again when the program
+    /// is known, so that what its bytes tell, the length of a record and the place of its key, is checked then.
+    NotYet,
+    /// That encoding, `None` for UTF-8.
+    In(Option<&'a str>),
+}
+
+thread_local! {
+    /// How many texts which are not ASCII were read with [`Enc::NotYet`].
+    static NOT_YET: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// Characters: a text, `{ hex = "00FF" }`, or a list of these, one after the other. A text is the bytes of its
+/// characters in the encoding `e`, as a literal of the program has them; a character which the encoding has no code
+/// for, or more than one, is refused. The bytes of `hex` stay as they are.
+pub(super) fn characters(key: &str, value: &Toml, e: Enc) -> Read<Vec<u8>> {
     if let Some(all) = value.as_array() {
-        return Ok(all.iter().map(|v| characters(key, v)).collect::<Read<Vec<_>>>()?.concat());
+        return Ok(all.iter().map(|v| characters(key, v, e)).collect::<Read<Vec<_>>>()?.concat());
     }
-    match super::value_in(value) {
-        Some(Value::Text(t)) => Ok(t.into_bytes()),
-        Some(Value::Bytes(b)) => Ok(b),
+    match (super::value_in(value), e) {
+        (Some(Value::Text(t)), Enc::NotYet) => {
+            if !t.is_ascii() {
+                NOT_YET.with(|n| n.set(n.get() + 1));
+            }
+            Ok(t.into_bytes())
+        }
+        (Some(Value::Text(t)), Enc::In(e)) => cobaltite_core::util::encode_with(&t, e).map_err(|c| (no_character(key, c, e), value.span())),
+        (Some(Value::Bytes(b)), _) => Ok(b),
         _ => Err((format!("{key} must be a text, bytes as {{ hex = \"00FF\" }}, or a list of these"), value.span())),
     }
 }
 
-fn characters_of(key: &str, item: &Item) -> Read<Vec<u8>> {
+/// How many texts which are not ASCII were read so far without their encoding.
+pub(super) fn not_yet() -> usize {
+    NOT_YET.with(std::cell::Cell::get)
+}
+
+/// Why a text of `cics` cannot go into the data of the program.
+pub(super) fn no_character(key: &str, c: char, e: Option<&str>) -> String {
+    let encoding = e.unwrap_or("UTF-8");
+    format!("not supported: {key} has {c:?}, for which {encoding}, the encoding in which the source of the program is read, has no code, or more than one")
+}
+
+fn characters_of(key: &str, item: &Item, e: Enc) -> Read<Vec<u8>> {
     let value = item.as_value().ok_or_else(|| (format!("{key} must be a text, or bytes"), item.span()))?;
-    characters(key, value)
+    characters(key, value, e)
 }
 
 fn length(key: &str, item: &Item, most: i32) -> Read<usize> {
@@ -385,11 +526,11 @@ fn length(key: &str, item: &Item, most: i32) -> Read<usize> {
     if (0..=most).contains(&n) { Ok(n as usize) } else { Err((format!("{key} must be from 0 to {most}"), item.span())) }
 }
 
-fn commarea(all: &dyn TableLike, at: &Item) -> Read<Commarea> {
+fn commarea(all: &dyn TableLike, at: &Item, e: Enc) -> Read<Commarea> {
     let (mut given, mut size) = (Parameter { name: "DFHCOMMAREA".into(), value: None, values: Vec::new(), rest: None }, None);
     for (key, item) in all.iter() {
         match key {
-            "value" => given.value = Some(Value::Bytes(characters_of(key, item)?)),
+            "value" => given.value = Some(Value::Bytes(characters_of(key, item, e)?)),
             "values" => given.values = items(key, item)?,
             "rest" => {
                 let all = [("spaces", Rest::Spaces), ("low-values", Rest::LowValues), ("initialized", Rest::Initialized)];
@@ -406,12 +547,14 @@ fn commarea(all: &dyn TableLike, at: &Item) -> Read<Commarea> {
     Ok(Commarea { given, length: size })
 }
 
-fn data_set((all, span): Entry) -> Read<DataSet> {
+fn data_set((all, span): Entry, e: Enc) -> Read<DataSet> {
     let (mut called, mut key, mut size, mut is_variable, mut records, mut recoverable) = (None, None, None, false, Vec::new(), None);
     let (mut is_relative, mut is_entry_sequenced, mut is_extended) = (false, false, false);
+    let mut new_rbas: Option<(Vec<u64>, Item)> = None;
+    let mut rls = false;
     for (entry, item) in all.iter() {
         match entry {
-            "name" => called = Some(name(entry, item, 8)?),
+            "name" => called = Some(name(entry, item, 8, e)?),
             "key" => {
                 let (mut start, mut length) = (None, None);
                 for (k, item) in table(entry, item)?.iter() {
@@ -431,12 +574,18 @@ fn data_set((all, span): Entry) -> Read<DataSet> {
             "records" => {
                 let wrong = || ("records must be a list of records".to_string(), item.span());
                 let all = item.as_array().ok_or_else(wrong)?;
-                records = all.iter().map(record).collect::<Read<Vec<_>>>()?;
+                records = all.iter().map(|v| record(v, e)).collect::<Read<Vec<_>>>()?;
             }
             "recoverable" => recoverable = Some(yes_or_no(entry, item)?),
             "relative" => is_relative = yes_or_no(entry, item)?,
             "entry-sequenced" => is_entry_sequenced = yes_or_no(entry, item)?,
             "extended" => is_extended = yes_or_no(entry, item)?,
+            "rls" => rls = yes_or_no(entry, item)?,
+            "new-rbas" => {
+                let all = item.as_array().map(|a| a.iter().map(|v| v.as_integer().and_then(|n| u64::try_from(n).ok())).collect::<Option<Vec<_>>>());
+                let Some(Some(all)) = all else { return Err(("new-rbas must be a list of numbers from 0 on".into(), item.span())) };
+                new_rbas = Some((all, item.clone()));
+            }
             _ => return Err(unknown(entry, "a file", item)),
         }
     }
@@ -459,8 +608,9 @@ fn data_set((all, span): Entry) -> Read<DataSet> {
     };
     let mut sorted = BTreeMap::new();
     let mut next = 1;
-    for (number, r, at) in records {
-        let fits = if is_variable { (key.end.max(1)..=size).contains(&r.len()) } else { r.len() == size };
+    for (number, r, at, not_known) in records {
+        // The bytes of a text which is not ASCII are those of the program only when it is read again.
+        let fits = not_known || if is_variable { (key.end.max(1)..=size).contains(&r.len()) } else { r.len() == size };
         if !fits {
             return Err((format!("a record of {called} has {} bytes, which does not fit", r.len()), at));
         }
@@ -470,7 +620,7 @@ fn data_set((all, span): Entry) -> Read<DataSet> {
                 // no rule for it here.
                 Some(Number::Rba(n)) if is_extended => n.to_be_bytes().to_vec(),
                 Some(Number::Rba(n)) if n < u64::from(u32::MAX) => (n as u32).to_be_bytes().to_vec(),
-                Some(Number::Rba(_)) => return Err((format!("an rba of {called}, which is not extended, is less than 4294967295"), at)),
+                Some(Number::Rba(_)) => return Err((format!("an rba of {called}, which is not extended, must be less than 4294967295"), at)),
                 _ => return Err((format!("each record of {called}, which is entry-sequenced, needs its rba"), at)),
             },
             (Some(Number::Rba(_)), _) => return Err((format!("only an entry-sequenced file has rba: {called}"), at)),
@@ -481,13 +631,38 @@ fn data_set((all, span): Entry) -> Read<DataSet> {
                 next = n + 1;
                 n.to_be_bytes().to_vec()
             }
-            (None, false) => r[key.clone()].to_vec(),
+            (None, false) => r.get(key.clone()).unwrap_or(&r).to_vec(),
         };
-        if sorted.insert(key, r).is_some() {
+        if sorted.insert(key, r).is_some() && !not_known {
             return Err((format!("two records of {called} have the same key, or number"), at));
         }
     }
-    Ok(DataSet { name: called, key, is_relative, address, size, is_variable, records: sorted, recoverable })
+    let new_rbas = match new_rbas {
+        None => Vec::new(),
+        Some(_) if !is_entry_sequenced => return Err((format!("only an entry-sequenced file has new-rbas: {called}"), span)),
+        Some((all, item)) => {
+            // "the record is always added at the end of the data set" (dfhp4_write).
+            let mut last = sorted.keys().next_back().map(|k| rba_of(k));
+            let mut out = Vec::new();
+            for n in all {
+                if last.is_some_and(|l| n <= l) {
+                    return Err((format!("each of new-rbas of {called} must be beyond the records and the new-rbas before it, as WRITE adds a record at the end"), item.span()));
+                }
+                if !is_extended && n >= u64::from(u32::MAX) {
+                    return Err((format!("a new rba of {called}, which is not extended, must be less than 4294967295"), item.span()));
+                }
+                last = Some(n);
+                out.push(if is_extended { n.to_be_bytes().to_vec() } else { (n as u32).to_be_bytes().to_vec() });
+            }
+            out
+        }
+    };
+    Ok(DataSet { name: called, key, is_relative, address, size, is_variable, records: sorted, recoverable, new_rbas, rls })
+}
+
+/// The address of a record of an entry-sequenced file, from the bytes of RIDFLD.
+fn rba_of(key: &[u8]) -> u64 {
+    key.iter().fold(0, |n, b| n << 8 | u64::from(*b))
 }
 
 /// Where a record of the description is.
@@ -500,10 +675,12 @@ enum Number {
 /// A record of a file, or `{ rrn = 5, record = "..." }` for that number of one with relative
 /// records, or `{ rba = 0, record = "..." }` for the address of one of an entry-sequenced file.
 /// Relative records without a number come after the one before.
-fn record(value: &Toml) -> Read<(Option<Number>, Vec<u8>, Option<std::ops::Range<usize>>)> {
+/// The last is whether it has a text which is not ASCII, whose bytes are not known yet ([`Enc::NotYet`]).
+fn record(value: &Toml, e: Enc) -> Read<(Option<Number>, Vec<u8>, Option<std::ops::Range<usize>>, bool)> {
     let at = value.span();
+    let before = not_yet();
     let numbered = |t: &&toml_edit::InlineTable| t.contains_key("rrn") || t.contains_key("rba");
-    let Some(t) = value.as_inline_table().filter(numbered) else { return Ok((None, characters("records", value)?, at)) };
+    let Some(t) = value.as_inline_table().filter(numbered) else { return Ok((None, characters("records", value, e)?, at, not_yet() > before)) };
     let (mut number, mut data) = (None, None);
     for (k, v) in t.iter() {
         match k {
@@ -515,23 +692,23 @@ fn record(value: &Toml) -> Read<(Option<Number>, Vec<u8>, Option<std::ops::Range
                 Some(n) => number = Some(Number::Rba(n)),
                 None => return Err(("rba must be a number from 0 on".into(), v.span())),
             },
-            "record" => data = Some(characters(k, v)?),
+            "record" => data = Some(characters(k, v, e)?),
             _ => return Err((format!("a record with rrn or rba has only that and record, not {k}"), v.span())),
         }
     }
     let Some(data) = data else { return Err(("a record with rrn or rba needs record".into(), value.span())) };
-    Ok((number, data, at))
+    Ok((number, data, at, not_yet() > before))
 }
 
-fn queue((all, span): Entry, what: &str, longest: usize) -> Read<Queue> {
+fn queue((all, span): Entry, what: &str, longest: usize, e: Enc) -> Read<Queue> {
     let (mut called, mut records, mut recoverable) = (None, Vec::new(), None);
     for (key, item) in all.iter() {
         match key {
-            "name" => called = Some(name(key, item, longest)?),
+            "name" => called = Some(name(key, item, longest, e)?),
             "recoverable" => recoverable = Some(yes_or_no(key, item)?),
             _ if key == what => {
                 let all = item.as_array().ok_or_else(|| (format!("{key} must be a list"), item.span()))?;
-                records = all.iter().map(|v| characters(key, v)).collect::<Read<_>>()?;
+                records = all.iter().map(|v| characters(key, v, e)).collect::<Read<_>>()?;
             }
             _ => return Err(unknown(key, "a queue", item)),
         }
@@ -543,14 +720,14 @@ fn queue((all, span): Entry, what: &str, longest: usize) -> Read<Queue> {
     Ok(Queue { name, records, recoverable })
 }
 
-fn input(line: u32, (all, span): Entry) -> Read<Input> {
+fn input(line: u32, (all, span): Entry, e: Enc) -> Read<Input> {
     let (mut key, mut cursor, mut typed, mut map, mut values) = (None, None, None, None, None);
     for (entry, item) in all.iter() {
         match entry {
             "aid" => key = Some(attention(entry, item)?),
             "cursor" => cursor = Some(integer(entry, item)?),
-            "text" => typed = Some(characters_of(entry, item)?),
-            "map" => map = Some(name(entry, item, 7)?),
+            "text" => typed = Some(characters_of(entry, item, e)?),
+            "map" => map = Some(name(entry, item, 7, e)?),
             "values" => values = Some(items(entry, item)?),
             _ => return Err(unknown(entry, "an input", item)),
         }
@@ -568,14 +745,14 @@ fn input(line: u32, (all, span): Entry) -> Read<Input> {
     Ok(Input { line, key, cursor, what })
 }
 
-fn retrieve((all, _): Entry) -> Read<Retrieve> {
+fn retrieve((all, _): Entry, e: Enc) -> Read<Retrieve> {
     let mut out = Retrieve { data: None, transaction: None, terminal: None, queue: None };
     for (key, item) in all.iter() {
         match key {
-            "data" => out.data = Some(characters_of(key, item)?),
-            "rtransid" => out.transaction = Some(name(key, item, 4)?),
-            "rtermid" => out.terminal = Some(name(key, item, 4)?),
-            "queue" => out.queue = Some(name(key, item, 8)?),
+            "data" => out.data = Some(characters_of(key, item, e)?),
+            "rtransid" => out.transaction = Some(name(key, item, 4, e)?),
+            "rtermid" => out.terminal = Some(name(key, item, 4, e)?),
+            "queue" => out.queue = Some(name(key, item, 8, e)?),
             _ => return Err(unknown(key, "retrieve", item)),
         }
     }

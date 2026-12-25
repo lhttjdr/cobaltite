@@ -1,10 +1,11 @@
 //! Coverage of `cobaltite run --coverage[=<file>]`: what each program counted, written as JSON, added
 //! to what the file has, as the agent of JaCoCo adds to its exec file with `append=true`.
 //!
-//! Positions and ids are those of the JSON output and the CFG/DFD export (docs/graph-export.md, "Ids",
+//! Positions and ids are those of the JSON output and the CFG/DFD export (docs/ai/graph-export/README.md, "Ids",
 //! "Positions" and "Control flow"): a position is `{file, line, column, copy}`, the file relative to
 //! the current folder with `/`, `copy` the COPY statements which brought the text in, outermost
-//! first; ids are `program:PROG`, `section:PROG/SEC`, `paragraph:PROG/SEC/PARA` (`PROG//PARA` in no
+//! first; ids are `program:PROG` (the name of the export, `cobaltite_graph::program_ids`, so that the two
+//! join), `section:PROG/SEC`, `paragraph:PROG/SEC/PARA` (`PROG//PARA` in no
 //! section), `statement:<paragraph>#<n>` from 1 in each paragraph; the cases of branches are those of
 //! the edges of the export. The counts of a program are added only to those of the same source: the
 //! same id, file and hash of its text after COPY and REPLACE; others are kept beside them.
@@ -40,13 +41,34 @@ fn file_of(p: &Position, file: &Path) -> String {
     f.replace('\\', "/")
 }
 
-/// The id of a program: its name, after those of the programs which contain it.
-fn program_id(programs: &[Program], i: usize) -> String {
-    let p = &programs[i];
-    let name = p.written_name.to_uppercase();
-    match p.parent {
-        Some(outer) => format!("{}/{name}", program_id(programs, outer)),
-        None => name,
+/// The programs of a project whose ids have `@<unit>`, as `analyze` gives them (docs/ai/graph-export/README.md,
+/// "Names of programs"): for each file of the project, the ids of its programs in no other one which
+/// another file of the project has too. Empty without a project.
+#[derive(Default, Debug)]
+pub struct SharedIds {
+    /// The program files of the project, by their canonical paths, with their units.
+    files: std::collections::BTreeMap<std::path::PathBuf, String>,
+    by_unit: std::collections::BTreeMap<String, Vec<String>>,
+}
+
+impl SharedIds {
+    /// Those of the project in `folder`: every program file of it is parsed for the names of its
+    /// programs, as `analyze` does.
+    pub fn of_project(folder: &Path) -> Result<SharedIds, String> {
+        let (files, by_unit) = crate::analyze::project_shared_names(folder)?;
+        Ok(SharedIds { files, by_unit })
+    }
+
+    /// The unit of a source file, and the ids of its programs which have `@<unit>`
+    /// ([`cobaltite_graph::program_ids_in`]). The file is found by its canonical path, as the
+    /// command line may name it through `..`, a symbolic link or another case; a file which is no
+    /// program file of the project is no unit of `analyze` either, and has no `@<unit>`.
+    pub fn of_file(&self, file: &Path) -> (String, &[String]) {
+        let Some(unit) = std::fs::canonicalize(file).ok().and_then(|p| self.files.get(&p)) else {
+            return (String::new(), &[]);
+        };
+        let shared = self.by_unit.get(unit).map_or(&[][..], Vec::as_slice);
+        (unit.clone(), shared)
     }
 }
 
@@ -63,11 +85,11 @@ fn procedure_path(program: &str, p: &Program, i: usize) -> String {
 /// What a run of these programs counted: one entry for each, with its procedures, statements,
 /// branches and decisions, and how often each was reached. `files` is the source of each program,
 /// `texts` its text after COPY and REPLACE, for its hash.
-pub fn counted(programs: &[Program], files: &[std::path::PathBuf], texts: &[String], coverage: &cobaltite_interp::Coverage, session: Option<&str>) -> Value {
+pub fn counted(programs: &[Program], files: &[std::path::PathBuf], texts: &[String], program_ids: &[String], coverage: &cobaltite_interp::Coverage, session: Option<&str>) -> Value {
     let mut out = Vec::new();
     for (i, p) in programs.iter().enumerate() {
         let file = &files[i];
-        let id = program_id(programs, i);
+        let id = program_ids[i].clone();
         let counts = coverage.counts.get(i).map(Vec::as_slice).unwrap_or_default();
         let count = |probe: &Probe| p.probes.iter().position(|q| q == probe).and_then(|k| counts.get(k).copied()).unwrap_or(0);
         let procedures: Vec<Value> = (0..p.procedures.len())
@@ -82,7 +104,7 @@ pub fn counted(programs: &[Program], files: &[std::path::PathBuf], texts: &[Stri
             .statements
             .iter()
             .map(|s| {
-                let owner = s.procedure.map_or(id.clone(), |k| procedure_path(&id, p, k));
+                let owner = s.procedure.map_or_else(|| format!("{id}//"), |k| procedure_path(&id, p, k));
                 let n = numbers.entry(owner.clone()).and_modify(|n| *n += 1).or_insert(1);
                 format!("statement:{owner}#{n}")
             })
@@ -335,11 +357,11 @@ pub fn cmd_merge(args: &[String]) -> std::process::ExitCode {
 
 /// For `cobaltite compile --coverage`: for each program, its JSON record, as [`counted`] writes it,
 /// with `"@COUNT:<probe>@"` in place of each count; see `cobaltite-native::coverage`.
-pub fn templates(programs: &[Program], files: &[std::path::PathBuf], texts: &[String]) -> Vec<String> {
+pub fn templates(programs: &[Program], files: &[std::path::PathBuf], texts: &[String], program_ids: &[String]) -> Vec<String> {
     let mut out = Vec::new();
     for (i, p) in programs.iter().enumerate() {
         let file = &files[i];
-        let id = program_id(programs, i);
+        let id = program_ids[i].clone();
         let marker = |probe: &Probe| -> String {
             let k = p.probes.iter().position(|q| q == probe).unwrap_or(0);
             format!("@COUNT:{k}@")
@@ -355,7 +377,7 @@ pub fn templates(programs: &[Program], files: &[std::path::PathBuf], texts: &[St
             .statements
             .iter()
             .map(|s| {
-                let owner = s.procedure.map_or(id.clone(), |k| procedure_path(&id, p, k));
+                let owner = s.procedure.map_or_else(|| format!("{id}//"), |k| procedure_path(&id, p, k));
                 let n = numbers.entry(owner.clone()).and_modify(|n| *n += 1).or_insert(1);
                 format!("statement:{owner}#{n}")
             })
@@ -429,6 +451,8 @@ pub fn cmd_dump(args: &[String]) -> std::process::ExitCode {
     let Ok(mut stream) = std::net::TcpStream::connect(&address) else {
         return fail(format!("cannot connect to {address}: is a program running with output=tcpserver there?"));
     };
+    // A listener which is not the server never answers: the client does not wait for ever.
+    let _ = stream.set_read_timeout(Some(std::time::Duration::from_secs(60)));
     let command = if reset { "dump-reset\n" } else { "dump\n" };
     if let Err(e) = stream.write_all(command.as_bytes()).and_then(|()| stream.flush()) {
         return fail(format!("{address}: {e}"));
@@ -455,10 +479,10 @@ pub fn cmd_dump(args: &[String]) -> std::process::ExitCode {
 
 /// Serves the counts over TCP for `output=tcpserver`, as the JaCoCo agent does: a client sends a line,
 /// `dump` or `dump-reset`, and gets the JSON document of the counts with its length in 8 bytes before
-/// it. `on_command` gives the bytes; `stop` ends the loop after the program.
-pub fn serve_tcp(address: &str, stop: &std::sync::atomic::AtomicBool, mut on_command: impl FnMut(&str) -> Vec<u8>) {
+/// it. `on_command` gives the bytes; `stop` ends the loop after the program. The listener is that of
+/// [`listen`], bound before the program starts.
+pub fn serve_tcp(listener: std::net::TcpListener, stop: &std::sync::atomic::AtomicBool, mut on_command: impl FnMut(&str) -> Vec<u8>) {
     use std::io::{Read, Write};
-    let Ok(listener) = std::net::TcpListener::bind(address) else { return };
     let _ = listener.set_nonblocking(true);
     while !stop.load(std::sync::atomic::Ordering::Relaxed) {
         match listener.accept() {
@@ -488,6 +512,12 @@ pub fn serve_tcp(address: &str, stop: &std::sync::atomic::AtomicBool, mut on_com
     }
 }
 
+/// Listens on the address of `output=tcpserver`. What does not listen is told, naming the address,
+/// so that the run does not go on without the server which was asked for.
+pub fn listen(address: &str) -> Result<std::net::TcpListener, String> {
+    std::net::TcpListener::bind(address).map_err(|e| format!("COBALTITE_COVERAGE: output=tcpserver cannot listen on {address}: {e}"))
+}
+
 /// For the TCP server of `output=tcpserver`: what a thread may hold of the programs, without the IR
 /// (which is not for other threads): for each program, its JSON record with `"@COUNT:<probe>@"` and its
 /// decisions, to fill with the counts while the program runs.
@@ -498,18 +528,18 @@ pub struct ProgramDump {
 }
 
 /// The [`ProgramDump`]s of the programs, as [`templates`] and the decisions of [`counted`].
-pub fn dumpable(programs: &[Program], files: &[std::path::PathBuf], texts: &[String]) -> Vec<ProgramDump> {
-    let templates = templates(programs, files, texts);
+pub fn dumpable(programs: &[Program], files: &[std::path::PathBuf], texts: &[String], program_ids: &[String]) -> Vec<ProgramDump> {
+    let templates = templates(programs, files, texts, program_ids);
     let mut out = Vec::new();
     for (i, p) in programs.iter().enumerate() {
         let file = &files[i];
-        let id = program_id(programs, i);
+        let id = program_ids[i].clone();
         let mut numbers = std::collections::HashMap::new();
         let ids: Vec<String> = p
             .statements
             .iter()
             .map(|s| {
-                let owner = s.procedure.map_or(id.clone(), |k| procedure_path(&id, p, k));
+                let owner = s.procedure.map_or_else(|| format!("{id}//"), |k| procedure_path(&id, p, k));
                 let n = numbers.entry(owner.clone()).and_modify(|n| *n += 1).or_insert(1);
                 format!("statement:{owner}#{n}")
             })

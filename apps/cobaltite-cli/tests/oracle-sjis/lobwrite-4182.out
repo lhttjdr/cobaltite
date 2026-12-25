@@ -1,0 +1,7 @@
+SQLCODE        0
+SQLCODE        0
+AMOUNT        1
+STORED 41  
+--- refused
+the buffer has 1 units, less than the amount 2
+Pro*COBOL Programmer's Guide 10.2, 13-17

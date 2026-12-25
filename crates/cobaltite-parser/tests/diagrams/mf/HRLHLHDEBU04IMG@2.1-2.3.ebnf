@@ -1,0 +1,68 @@
+id: HRLHLHDEBU04IMG
+page: HRLHLHDEBU0A USE FOR DEBUGGING 文
+versions: 2.1-2.3U2
+# 2.1 to 2.3: atdebu04.gif (the same bytes in all five), on the page HRLHLHDEBU01 of 2.x; 3.0 draws HRLHLHDEBU04IMG
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X WITH DEBUGGING MODE.
+template: OBJECT-COMPUTER. X.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: SELECT FN1 ASSIGN TO "F1".
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1 LABEL RECORDS ARE STANDARD.
+template: 01 R1 PIC X.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X.
+template: PROCEDURE DIVISION.
+template: DECLARATIVES.
+template: {}
+template: END DECLARATIVES.
+template: M1 SECTION.
+template: PN1.
+template: STOP RUN.
+note: the box of the section header has the icon OSVS at both brackets: leaving the header out is what it has.
+note: the drawing writes segment number for segment-number.
+note: the picture has the name of a communication description among the operands, which 3.0 leaves out.
+known: USE FOR DEBUGGING CD1 . | MF:19,MF:20,MF:21,MF:22,MF flagged (elsewhere) | a cd-name is a user-defined word, which the grammar cannot tell from a data name or a procedure name, so it takes the sentence at every level; no program here can name a communication description, as the communication section is refused from level 13 on (COBCH1895: later levels do not support the module)
+known: USE FOR DEBUGGING ON CD1 . | MF:19,MF:20,MF:21,MF:22,MF flagged (elsewhere) | the same
+known: USE FOR DEBUGGING CD1 ALL PROCEDURES . | MF:19,MF:20,MF:21,MF:22,MF flagged (elsewhere) | the same
+known: PN1 SECTION . USE FOR DEBUGGING CD1 . | MF:19,MF:20,MF:21,MF:22,MF flagged (elsewhere) | the same
+known: PN1 SECTION 10 . USE FOR DEBUGGING CD1 . | MF:19,MF:20,MF:21,MF:22,MF flagged (elsewhere) | the same
+known: USE FOR DEBUGGING CD1 . | FLAG"COBOL370" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
+known: USE FOR DEBUGGING CD1 . | FLAG"OS390" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
+known: USE FOR DEBUGGING CD1 . | FLAG"ENTCOBOL" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
+known: USE FOR DEBUGGING ID1 . | FLAG"COBOL370" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
+known: USE FOR DEBUGGING ID1 . | FLAG"OS390" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
+known: USE FOR DEBUGGING ID1 . | FLAG"ENTCOBOL" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
+known: USE FOR DEBUGGING ON CD1 . | FLAG"COBOL370" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
+known: USE FOR DEBUGGING ON CD1 . | FLAG"OS390" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
+known: USE FOR DEBUGGING ON CD1 . | FLAG"ENTCOBOL" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
+known: USE FOR DEBUGGING ALL ID1 . | FLAG"COBOL370" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
+known: USE FOR DEBUGGING ALL ID1 . | FLAG"OS390" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
+known: USE FOR DEBUGGING ALL ID1 . | FLAG"ENTCOBOL" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
+known: USE FOR DEBUGGING ALL REFERENCES ID1 . | FLAG"COBOL370" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
+known: USE FOR DEBUGGING ALL REFERENCES ID1 . | FLAG"OS390" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
+known: USE FOR DEBUGGING ALL REFERENCES ID1 . | FLAG"ENTCOBOL" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
+known: USE FOR DEBUGGING ALL OF ID1 . | FLAG"COBOL370" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
+known: USE FOR DEBUGGING ALL OF ID1 . | FLAG"OS390" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
+known: USE FOR DEBUGGING ALL OF ID1 . | FLAG"ENTCOBOL" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
+known: USE FOR DEBUGGING FN1 . | FLAG"COBOL370" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
+known: USE FOR DEBUGGING FN1 . | FLAG"OS390" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
+known: USE FOR DEBUGGING FN1 . | FLAG"ENTCOBOL" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
+known: USE FOR DEBUGGING PN1 . | FLAG"COBOL370" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
+known: USE FOR DEBUGGING PN1 . | FLAG"OS390" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
+known: USE FOR DEBUGGING PN1 . | FLAG"ENTCOBOL" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
+known: USE FOR DEBUGGING ALL PROCEDURES . | FLAG"COBOL370" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
+known: USE FOR DEBUGGING ALL PROCEDURES . | FLAG"OS390" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
+known: USE FOR DEBUGGING ALL PROCEDURES . | FLAG"ENTCOBOL" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
+known: USE FOR DEBUGGING CD1 ALL PROCEDURES . | FLAG"COBOL370" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
+known: USE FOR DEBUGGING CD1 ALL PROCEDURES . | FLAG"OS390" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
+known: USE FOR DEBUGGING CD1 ALL PROCEDURES . | FLAG"ENTCOBOL" flagged | the header of a declarative section can be left out in VS COBOL II too: HRLHLHRWRI23IMG boxes it OSVS VSC2
+---
+<omit OSVS: [ section-name SECTION [ segment-number ] "." ]>
+USE FOR DEBUGGING [ ON ] { cd-name-1 | [ ALL [ REFERENCES ] [ OF ] ] identifier-1 | file-name-1 | procedure-name-1 | ALL PROCEDURES } ... "."

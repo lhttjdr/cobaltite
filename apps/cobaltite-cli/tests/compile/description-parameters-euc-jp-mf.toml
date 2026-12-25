@@ -1,0 +1,14 @@
+format = 1
+
+# The texts go into the data of the program in EUC-JP, the encoding of its source.
+accept = ["日本語"]
+
+[[parameters]]
+name = "P"
+rest = "spaces"
+[parameters.values]
+T = "日本語"
+
+[[parameters]]
+name = "Q"
+value = "日本"

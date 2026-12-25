@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use cobaltite_core::data::Tag;
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::Model;
@@ -24,8 +25,14 @@ pub const UNCHECKED: &str = "lint.sql.unchecked";
 
 /// A character host variable (PIC X, A or alphanumeric-edited) shorter than the column which it gets, in a
 /// SELECT ... INTO or a FETCH INTO of a cursor: fewer characters than the CHAR_LENGTH of a VARCHAR2 or CHAR
-/// column of the table (docs/lint.md). Needs the database.
+/// column of the table (docs/using/lint.md). Needs the database.
 pub const HOST_LENGTH: &str = "lint.sql.host-length";
+
+/// Text in the identification area, columns 73 to 80 and after, of a line of program text of a block of EXEC ORACLE or
+/// `EXEC SQL` in fixed format, which is FORMAT=ANSI of Pro*COBOL: "columns 73 through 80 are ignored"
+/// (Pro*COBOL Programmer's Guide 8.0.5, 3-2), and Cobaltite ignores them too, so a statement cut there is
+/// read without the rest. Comment lines are left out, as all their text is comment.
+pub const IDENTIFICATION_AREA: &str = "lint.sql.identification-area";
 
 fn first_below(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
     if node.is_node_named(name) {
@@ -187,6 +194,74 @@ pub(super) fn find(tree: &Rc<Tree>, _settings: &Settings, found: &mut Vec<(&'sta
         }
     }
     walk(tree, found);
+    identification_area(tree, found);
+}
+
+/// Text in the identification area (columns 73 to 80 and after) of the lines of blocks of EXEC SQL and EXEC ORACLE in fixed format, one
+/// finding a line (`IDENTIFICATION_AREA`). The tree has the identification area as tokens of its own, which
+/// no statement node holds: they are matched to a block by their resource and line.
+fn identification_area(tree: &Rc<Tree>, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
+    use std::collections::HashSet;
+    // The blocks of the sentence of 8.0.5, 3-2: EXEC SQL, and EXEC ORACLE as a statement (OPTION and the
+    // others, read as text) or as a directive (DEFINE, IFDEF, IFNDEF, ELSE, ENDIF).
+    fn blocks(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
+        let oracle_text = node.is_node_named("execTextDataStatement")
+            && node.child_named("textName").is_some_and(|n| n.all_text().trim().eq_ignore_ascii_case("ORACLE"));
+        let oracle_directive = node.is_node_named("directive") && node.has_child("oracle");
+        if node.is_node_named("execSQLStatement") || oracle_text || oracle_directive {
+            out.push(node.clone());
+            return;
+        }
+        for c in node.children() {
+            blocks(&c, out);
+        }
+    }
+    let mut all = Vec::new();
+    blocks(tree, &mut all);
+    let key = |t: &cobaltite_core::data::TokenRef| (t.start().resource().map(|r| r.to_string()), t.start().linenumber);
+    // The lines with text of a block: not comment lines, whose text is all comment.
+    let areas = [Tag::COMMENT, Tag::SEQUENCE_NUMBER_AREA, Tag::INDICATOR_AREA, Tag::IDENTIFICATION_AREA, Tag::END_OF_LINE];
+    let lines: HashSet<(Option<String>, i32)> =
+        all.iter().flat_map(|b| b.tokens()).filter(|t| !t.has_any_tag(&areas) && !t.text().trim().is_empty()).map(|t| key(&t)).collect();
+    if lines.is_empty() {
+        return;
+    }
+    let tokens = tree.tokens();
+    for (i, t) in tokens.iter().enumerate() {
+        if !t.has_tag(Tag::FIXED) || !lines.contains(&key(t)) {
+            continue;
+        }
+        let shown: String = if t.has_tag(Tag::IDENTIFICATION_AREA) {
+            t.text().trim_end().to_string()
+        } else if t.has_tag(Tag::COMMENT) && t.start().position_in_line > 7 && t.end().position_in_line >= 73 {
+            // A directive of one line (EXEC ORACLE IFDEF ... END-EXEC.) takes the rest of its line as one
+            // comment, the identification area with it: the part from column 73.
+            let skip = usize::try_from(73 - t.start().position_in_line).unwrap_or(0);
+            t.text().chars().skip(skip).collect::<String>().trim_end().to_string()
+        } else {
+            continue;
+        };
+        if shown.trim().is_empty() {
+            continue;
+        }
+        // A comment has no place of its own (`Place::of_node` skips comments): that of the directive, then.
+        let node = match t.has_tag(Tag::IDENTIFICATION_AREA) {
+            true => tree.find(t),
+            false => all.iter().find(|b| b.is_node_named("directive") && b.tokens().iter().any(|x| !x.has_tag(Tag::COMMENT) && key(x) == key(t))).cloned(),
+        };
+        let Some(node) = node else { continue };
+        // The text before it goes up to the area without a space: a word may go on into it.
+        let joined = t.has_tag(Tag::IDENTIFICATION_AREA)
+            && !t.text().starts_with(char::is_whitespace)
+            && i.checked_sub(1).map(|p| &tokens[p]).is_some_and(|p| key(p) == key(t) && !p.has_any_tag(&[Tag::END_OF_LINE, Tag::INDICATOR_AREA, Tag::SEQUENCE_NUMBER_AREA]) && !p.text().is_empty() && !p.text().ends_with(char::is_whitespace));
+        let run_on = if joined { "; the text before it goes up to the identification area, so a word may be cut there" } else { "" };
+        // The area is counted in columns of the line as read (tabs, bytes), and holds what follows column 80 too.
+        let text = format!(
+            "`{}` in the identification area of a line of EXEC SQL or EXEC ORACLE, which Pro*COBOL ignores with FORMAT=ANSI (\"columns 73 through 80 are ignored\", Programmer's Guide 8.0.5, 3-2), and so does Cobaltite: the statement is read without it{run_on}",
+            shown.trim_start()
+        );
+        found.push((IDENTIFICATION_AREA, node, text));
+    }
 }
 
 /// What the rules of this group find in the model. `schema` is the database, if there is one.
@@ -200,7 +275,7 @@ pub(super) fn model_rules(model: &Model, settings: &Settings, schema: Option<&mu
     Ok(())
 }
 
-/// Host variables shorter than the columns which they get (docs/lint.md, lint.sql.host-length).
+/// Host variables shorter than the columns which they get (docs/using/lint.md, lint.sql.host-length).
 fn host_length(model: &Model, schema: &mut dyn Schema, found: &mut Vec<(&'static str, Rc<Tree>, String)>) -> Result<(), String> {
     use std::collections::{HashMap, HashSet};
     let programs: HashSet<*const Tree> = model.programs.iter().map(|p| Rc::as_ptr(&p.node)).collect();

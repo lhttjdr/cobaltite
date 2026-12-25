@@ -1,0 +1,7 @@
+format = 1
+# The source is in Shift_JIS, as NLS_LANG: its text goes as it is.
+environment = { NLS_LANG = "JAPANESE_JAPAN.JA16SJIS" }
+
+[[sql]]
+statement = "INSERT INTO T VALUES ('≒')"
+sqlcode = 0

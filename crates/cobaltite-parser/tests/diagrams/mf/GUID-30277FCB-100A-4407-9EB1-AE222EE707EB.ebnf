@@ -1,8 +1,11 @@
 id: GUID-30277FCB-100A-4407-9EB1-AE222EE707EB
 page: HRLHLHDBCS0ZU903 字類条件 (DBCS)
-versions: 3.0-12.0
+versions: 2.3U1-12.0
+# 2.3 Update 1 and 2 (ED23U1, ED23U2, VC23U2): HRLHLHDBCS0ZU903 draws GUID-30277FCB with the bytes of 3.0 and tells what DBCS, KANJI and JAPANESE do, where 2.1 to 2.3 say "DBCS and KANJI class tests are not supported"
 place: procedure
 template: IF {} DISPLAY "A".
 note: the page has no line of icons; the whole diagram is in a box MF. identifier-1 is a DBCS item in the text; the test's ID1 is PIC 9.
+before: flagged | HRLHLHDBCS0ZU903 of ED21 to ED23 and of the English 2.1: "The class tests for DBCS items are DBCS and KANJI." and, marked MF, "DBCS and KANJI class tests are not supported."; the class tests came with 2.3 Update 1 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 76: "New and updated class condition tests are available for DBCS, KANJI, and JAPANESE"; Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 66), which is level 18 too: the grammar marks them from that product (`MF<2.3U1`), and 2.3 and 2.2 Update 2, also of level 18, report them (micro_focus_2_3_updates_by_product of dialects.rs)
+known: ID1 IS JAPANESE | MF:16,MF:17 flagged (sourced) | JAPANESE is older than DBCS and KANJI: the NCHAR chapter has it in 2.1 (HRLHLHEDBC0U of the English 2.1), Net Express 5.0 (lhedbc0u.htm) and COBOL 3.2, level 10 (additional-topics-49.htm of the Additional Topics as HP printed them for MPE/iX 5.0); the sentence with NOT, the same, is not made by the test
 ---
 <MF: identifier-1 IS [ NOT ] { DBCS | KANJI | JAPANESE }>

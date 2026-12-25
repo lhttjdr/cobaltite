@@ -17,7 +17,9 @@ use cobaltite_core::{Data, Position, Tag, TokenRef};
 use cobaltite_grammars::dialects::{CodeTarget, Dialect};
 
 use crate::preprocessing::{CopyInclude, Replace, SqlInclude};
-use crate::tokens::cobol_tokens;
+use crate::tokens::{cobol_tokens_with_codes, columns_for};
+use cobaltite_core::sources::{LineSplitter, SourceBytes};
+use cobaltite_core::util::ReadBytes;
 
 /// How files get parsed. Turned into a [`StandardCobolProject`] by
 /// [`CobolParser::new`]; use [`CobolParser::with_project`] for other
@@ -40,6 +42,12 @@ pub struct ParserConfig {
     pub copy_extensions_first: Vec<String>,
     /// Variables for conditional compilation, as `NAME` or `NAME=value`.
     pub defines: Vec<String>,
+    /// The folders of INCLUDE= of Pro*COBOL, by level, for EXEC SQL INCLUDE only (see
+    /// [`cobaltite_cobol::CobolProject::sql_include_folders`]). Need not exist.
+    pub sql_include_folders: Vec<Vec<PathBuf>>,
+    /// The folders of COBCPY, in their order, as given: the environment of this process is not
+    /// read (see [`cobaltite_cobol::CobolProject::cobcpy`]). Need not exist.
+    pub cobcpy: Vec<PathBuf>,
     /// Tab length, as a number of spaces (at least 1). The default is 8, as it
     /// is for compilers. (It was 1 in Java.)
     pub tab_length: i32,
@@ -71,6 +79,8 @@ impl Default for ParserConfig {
             working_folder: None,
             copy_extensions_first: Vec::new(),
             defines: Vec::new(),
+            sql_include_folders: Vec::new(),
+            cobcpy: Vec::new(),
             tab_length: 8,
             tab_stops: TabStops::new(),
             build_trees: true,
@@ -175,6 +185,12 @@ pub struct ParseResults {
     /// Problems met while preprocessing (e.g. missing copybooks). These do
     /// not affect the outcome; Java only logged them.
     pub preprocessing_problems: Vec<String>,
+    /// The codes of the characters which the encoding has more than one code for (Shift_JIS ≒
+    /// X'8790' and X'81E0'), by their places, in the source read from a file and in the members it
+    /// includes, each in the encoding it was read in: for the bytes of literals and the comparison of
+    /// words, by the ranges of their tokens ([`SourceBytes::codes_in`]). Empty for text not read from
+    /// a file ([`CobolParser::parse_text`]), whose codes are not known.
+    pub source_bytes: SourceBytes,
     /// See [`cobaltite_core::parse::Parse::reads`].
     pub reads: u64,
     pub time: Duration,
@@ -313,6 +329,8 @@ impl CobolParser {
         project.set_defines(predefined.into_iter().chain(config.defines).collect());
         project.set_working_folder(config.working_folder);
         project.set_explicit_copybook_extensions(config.copy_extensions_first);
+        project.set_sql_include_folders(config.sql_include_folders);
+        project.set_cobcpy(config.cobcpy);
         for path in config.copybook_paths {
             project.add_copybook_path(path).map_err(ConfigError)?;
         }
@@ -365,10 +383,28 @@ impl CobolParser {
 
     /// Reads and parses a file. The encoding is UTF-8 unless set otherwise
     /// with `COBALTITE_ENCODING` (see [`cobaltite_core::util::read_source_file`]).
+    ///
+    /// Bytes which are no character of the encoding are read as U+FFFD, as Koopa reads them, and
+    /// told ([`crate::bad_bytes`]): a warning, an error when executing.
     pub fn parse_file(&self, path: impl AsRef<Path>) -> std::io::Result<ParseResults> {
         let path = path.as_ref();
-        let text = cobaltite_core::util::read_source_file_with(path, !self.dialect.is_some_and(|d| d.keeps_ctrl_z()))?;
-        Ok(self.parse_text(Some(path), &text))
+        // How a lone CR is read goes with the dialect (Dialect::cr_ends_lines, T0411), for this thread.
+        cobaltite_core::sources::line_endings::set_thread_cr_ends_lines(self.dialect.is_some_and(|d| d.cr_ends_lines));
+        let (text, read) = cobaltite_core::util::read_source_file_checked(path, !self.dialect.is_some_and(|d| d.keeps_ctrl_z()))?;
+        Ok(self.parse_read(Some(path), &text, &read))
+    }
+
+    /// As [`CobolParser::parse_text`], for text read with
+    /// [`cobaltite_core::util::read_source_file_checked`]: `read.bad` are its bytes which were no
+    /// character of the encoding, told as [`CobolParser::parse_file`] tells them, and `read.codes`
+    /// the codes of its characters with more than one ([`ParseResults::source_bytes`]).
+    pub fn parse_read(&self, file: Option<&Path>, text: &str, read: &ReadBytes) -> ParseResults {
+        self.parse(file, text, None, Some(read))
+    }
+
+    /// As [`CobolParser::parse_again`], for text read as for [`CobolParser::parse_read`].
+    pub fn parse_again_read(&self, file: Option<&Path>, text: &str, kept: &mut KeptParse, read: &ReadBytes) -> ParseResults {
+        self.parse(file, text, Some(kept), Some(read))
     }
 
     /// Parses text. `file`, if given, is used to pick the grammar rule
@@ -378,21 +414,29 @@ impl CobolParser {
     /// The file's extension does not always tell a copybook from a program:
     /// a file which is not a program is also tried as a copybook.
     pub fn parse_text(&self, file: Option<&Path>, text: &str) -> ParseResults {
-        self.parse(file, text, None)
+        self.parse(file, text, None, None)
     }
 
     /// As [`CobolParser::parse_text`], but faster if only a few things changed
     /// since the last time with the same `kept`. Gives exactly the same.
     pub fn parse_again(&self, file: Option<&Path>, text: &str, kept: &mut KeptParse) -> ParseResults {
-        self.parse(file, text, Some(kept))
+        self.parse(file, text, Some(kept), None)
     }
 
-    fn parse(&self, file: Option<&Path>, text: &str, mut kept: Option<&mut KeptParse>) -> ParseResults {
+    /// `read`: what reading `text` from `file` found of its bytes; `None` for text not read.
+    fn parse(&self, file: Option<&Path>, text: &str, mut kept: Option<&mut KeptParse>, read: Option<&ReadBytes>) -> ParseResults {
         let start = Instant::now();
+        // How a lone CR is read goes with the dialect (Dialect::cr_ends_lines, T0411): the lines and the copybooks.
+        cobaltite_core::sources::line_endings::set_thread_cr_ends_lines(self.dialect.is_some_and(|d| d.cr_ends_lines));
+        if let Some(folder) = std::env::var_os("COBALTITE_DUMP_SOURCES") {
+            self.dump_source_into(Path::new(&folder), file, text);
+        }
+        // A program file with the byte order mark of UTF-8 is a program in UTF-8 (GUID-8D8BB85B).
+        let _marked = crate::bad_bytes::MarkedProgram::enter(file);
         let kind = self.project.parser_for(file);
-        let mut results = self.do_parse(file, text, kind, kept.as_deref_mut());
+        let mut results = self.do_parse(file, text, kind, kept.as_deref_mut(), read);
         if !results.valid && file.is_some() && matches!(kind, ParserKind::CompilationGroup) {
-            let copybook = self.do_parse(file, text, ParserKind::Copybook, kept);
+            let copybook = self.do_parse(file, text, ParserKind::Copybook, kept, read);
             if copybook.valid {
                 results = copybook;
             }
@@ -401,16 +445,66 @@ impl CobolParser {
         results
     }
 
+    /// With `COBALTITE_DUMP_SOURCES=<folder>`, writes a text which is parsed without a file to
+    /// `<folder>/<program>/<format>[-<dialect>]/<hash>.cbl`, `<program>` being the name of this
+    /// process without the suffix which cargo gives test programs. The tests build most of their
+    /// programs with `format!` from fragments; `tools/analyze-test-sources.sh` collects them this
+    /// way and runs `cobaltite analyze` on them (docs/ai/ai-loop.md). Nothing is written without the
+    /// variable, and a text which cannot be written is left out.
+    ///
+    /// Text from a file (`file`) is not written: the file is there already. Gives the path written, if it was.
+    fn dump_source_into(&self, folder: &Path, file: Option<&Path>, text: &str) -> Option<PathBuf> {
+        if file.is_some() {
+            return None;
+        }
+        use std::hash::{Hash, Hasher};
+        let program = std::env::current_exe()
+            .ok()
+            .and_then(|p| p.file_stem().map(|s| s.to_string_lossy().into_owned()))
+            .map(|s| match s.rsplit_once('-') {
+                Some((name, hash)) if hash.len() == 16 && hash.bytes().all(|b| b.is_ascii_hexdigit()) => name.to_string(),
+                _ => s,
+            })
+            .unwrap_or_else(|| "unknown".into());
+        let format = format!("{:?}", self.project.default_format()).to_lowercase();
+        let kind = match self.dialect {
+            Some(d) => format!("{format}-{}", d.name.to_lowercase()),
+            None => format,
+        };
+        // The hasher of the standard library with its fixed keys: the same text has the same name in
+        // every run, so that texts which many tests parse are written once.
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        text.hash(&mut hasher);
+        let dir = folder.join(program).join(kind);
+        let path = dir.join(format!("{:016x}.cbl", hasher.finish()));
+        if path.exists() {
+            return Some(path);
+        }
+        std::fs::create_dir_all(&dir).ok()?;
+        // Through a file of this process and thread, renamed: tests in threads and processes may write the same text at once.
+        let partial = dir.join(format!("{:016x}.{}.{:?}.part", hasher.finish(), std::process::id(), std::thread::current().id()).replace(['(', ')'], ""));
+        std::fs::write(&partial, text).ok()?;
+        std::fs::rename(&partial, &path).ok()?;
+        Some(path)
+    }
+
     /// Parses text which does not come from a file, as a compilation group.
     pub fn parse_string(&self, text: &str) -> ParseResults {
         self.parse_text(None, text)
     }
 
-    fn do_parse(&self, file: Option<&Path>, text: &str, kind: ParserKind, kept: Option<&mut KeptParse>) -> ParseResults {
+    fn do_parse(&self, file: Option<&Path>, text: &str, kind: ParserKind, kept: Option<&mut KeptParse>, read: Option<&ReadBytes>) -> ParseResults {
+        let bad = read.map_or(&[][..], |r| &r.bad[..]);
         let grammars = &*self.grammars;
         let cobol = grammars.grammar_id(cobaltite_grammars::COBOL).expect("the COBOL grammar");
 
-        let source = Box::new(LOCCount::new(cobol_tokens(file, text, &self.project, &self.grammars, self.dialect, self.executing)));
+        // The codes of the source, under the name its splitter gives its positions, and of the members
+        // as the preprocessing reads them, which COPY REPLACING and REPLACE compare.
+        let codes = crate::bad_bytes::SharedCodes::default();
+        if let Some(read) = read {
+            codes.borrow_mut().add(file.map(cobaltite_core::sources::canonical_name).as_deref(), read.codes.clone());
+        }
+        let source = Box::new(LOCCount::new(cobol_tokens_with_codes(file, text, &self.project, &self.grammars, self.dialect, self.executing, codes.clone())));
         let mut parse = Parse::new(grammars, source).with_units(&cobaltite_grammars::units(grammars));
         if let Some(dialect) = self.dialect {
             parse = parse.with_names_and_statements(
@@ -421,6 +515,11 @@ impl CobolParser {
             parse = parse.with_statements(cobaltite_grammars::dialects::defined_statements);
         }
         let is_copybook = matches!(kind, ParserKind::Copybook);
+        // A copybook by itself does not tell whether the program which copies it has
+        // DECIMAL-POINT IS COMMA, so its parse does not know the decimal point.
+        if !is_copybook {
+            parse = parse.with_decimal_comma(cobaltite_grammars::decimal_comma::decimal_comma_of(self.dialect.or(self.strict)));
+        }
         let mut kept = kept;
         if let Some(kept) = &mut kept {
             parse = parse.keeping(kept.take(&self.grammars, is_copybook));
@@ -519,9 +618,21 @@ impl CobolParser {
         for problem in problems {
             parse.messages().error(None, problem);
         }
-        // Lines of which it is not known what they are: a program with them is not executed.
-        let unclear: Vec<String> =
+        // Lines of which it is not known what they are, or in which area their text is
+        // (`ProgramArea::problems`): a program with them is not executed.
+        let mut unclear: Vec<String> =
             parse.source_mut().find_source::<SourceCharacters>().map(|a| a.problems().to_vec()).unwrap_or_default();
+        // With the message of Pro*COBOL instead where it refuses the same line.
+        let refused = parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.precompiler_refused_lines().to_vec()).unwrap_or_default();
+        let block = parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.precompiler_block_lines().to_vec()).unwrap_or_default();
+        let executing = self.executing;
+        unclear.extend(parse.source_mut().find_source::<ProgramArea>().map(|a| a.problems_but(&refused, &block, executing)).unwrap_or_default());
+        // Indented lines of free format which look like directives (CompilerDirectives::indented_directives).
+        unclear.extend(parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.indented_directives().to_vec()).unwrap_or_default());
+        // Copybooks in an encoding of their own with characters other than ASCII in program text.
+        if let Some(own) = parse.source_mut().find_source::<crate::bad_bytes::BadByteTokens>() {
+            unclear.extend(own.in_own_encoding().into_iter().map(|(_, text)| text));
+        }
         for problem in unclear {
             if self.executing {
                 accepts = false;
@@ -530,9 +641,44 @@ impl CobolParser {
                 parse.messages().warn(None, problem);
             }
         }
+        // Bytes which are no character of the encoding, in the source and in what it includes: a
+        // program with them is not executed (crate::bad_bytes).
+        let mut bad_bytes = Vec::new();
+        if !bad.is_empty() {
+            let splitter = LineSplitter::for_source(file, text);
+            bad_bytes = crate::bad_bytes::placed(splitter.with_column_rule(columns_for(&self.project, file, self.dialect)), text, bad);
+        }
+        if let Some(copy) = parse.source_mut().find_source::<CopyInclude>() {
+            bad_bytes.extend(copy.bad_bytes().iter().cloned());
+        }
+        if let Some(sql) = parse.source_mut().find_source::<SqlInclude>() {
+            bad_bytes.extend(sql.bad_bytes().iter().cloned());
+        }
+        if !bad_bytes.is_empty() {
+            // In a comment they cannot change what runs: a warning also when executing.
+            let seen = parse.source_mut().find_source::<crate::bad_bytes::BadByteTokens>().map(|s| s.seen().to_vec()).unwrap_or_default();
+            let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
+            for told in crate::bad_bytes::sorted(bad_bytes, &seen, tree.as_ref()) {
+                if self.executing && !told.in_comment {
+                    accepts = false;
+                    parse.messages().error(told.token, told.text);
+                } else {
+                    parse.messages().warn(told.token, told.text);
+                }
+            }
+        }
         // Statements which may be cut at column 72: a remark only, see `ProgramArea::cut_lines`.
         if let Some(cut) = parse.source_mut().find_source::<ProgramArea>().and_then(|a| a.cut_lines()) {
             parse.messages().warn(None, cut);
+        }
+        // Lines which Pro*COBOL would read otherwise, by its FORMAT and IRECLEN: a program with them
+        // is not executed (CompilerDirectives::with_precompiler_lines).
+        if self.executing {
+            let refused = parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.precompiler_problems()).unwrap_or_default();
+            for problem in refused {
+                accepts = false;
+                parse.messages().error(None, problem);
+            }
         }
 
         let mut dialect_uses = Vec::new();
@@ -585,6 +731,8 @@ impl CobolParser {
         let mut preprocessed_directives = 0;
         let mut sql_includes = 0;
         let mut preprocessing_problems = Vec::new();
+        // The codes of the source and of the members, which the preprocessing stages noted.
+        let source_bytes: SourceBytes = codes.borrow().clone();
         if let Some(copy) = source.find_source::<CopyInclude>() {
             preprocessed_directives += copy.handled_directives().len();
             preprocessing_problems.extend(copy.problems().iter().cloned());
@@ -636,6 +784,7 @@ impl CobolParser {
             preprocessed_directives,
             sql_includes,
             preprocessing_problems,
+            source_bytes,
             reads,
             time: Duration::ZERO,
         }
@@ -656,4 +805,44 @@ fn find_token_at(data: &[Data], best: &Position) -> Option<TokenRef> {
         }
     }
     first.cloned()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `COBALTITE_DUMP_SOURCES` (tools/analyze-test-sources.sh, docs/ai/ai-loop.md): a text parsed without a
+    /// file goes to `<folder>/<program>/<format>[-<dialect>]/<hash>.cbl`, once for the same text.
+    #[test]
+    fn texts_are_dumped_by_format_and_dialect() {
+        let folder = std::env::temp_dir().join(format!("cobaltite-dump-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        let text = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\n";
+        let free = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+        let path = free.dump_source_into(&folder, None, text).unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), text);
+        assert_eq!(path.parent().unwrap().file_name().unwrap(), "free");
+        // The program is that of the test, without cargo's hash.
+        let program = path.parent().unwrap().parent().unwrap().file_name().unwrap().to_string_lossy().into_owned();
+        assert!(program.starts_with("cobaltite_parser"), "{program}");
+        assert_eq!(free.dump_source_into(&folder, None, text).unwrap(), path, "the same text, the same file");
+        let mf = CobolParser::new(ParserConfig { dialect: Dialect::from_name("MF"), ..Default::default() }).unwrap();
+        let fixed = mf.dump_source_into(&folder, None, text).unwrap();
+        assert_eq!(fixed.parent().unwrap().file_name().unwrap(), "fixed-mf");
+        assert_eq!(fixed.file_name(), path.file_name());
+        let written = std::fs::read_dir(path.parent().unwrap()).unwrap().count();
+        assert_eq!(written, 1, "no file of a thread is left");
+        let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    /// Text read from a file is not dumped, whatever the folder: the file is there already.
+    #[test]
+    fn texts_are_dumped_only_without_a_file() {
+        let folder = std::env::temp_dir().join(format!("cobaltite-dump-file-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+        let text = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\n";
+        assert_eq!(parser.dump_source_into(&folder, Some(Path::new("T.cbl")), text), None);
+        assert!(!folder.exists(), "nothing is written for a text from a file");
+    }
 }

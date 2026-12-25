@@ -19,14 +19,14 @@ pub mod source_characters;
 pub mod sql_comments;
 mod source_format;
 
-pub use compiler_directives::{CompilerDirectives, Directive, DirectiveParser};
+pub use compiler_directives::{CompilerDirectives, Directive, DirectiveParser, LineProblem, PrecompilerLine, PrecompilerMembers, RefusedLine};
 pub use continuation_of_lines::ContinuationOfLines;
 pub use debugging_lines::{is_debugging_text, DebuggingIndicators, DebuggingLines, DebuggingText};
 pub use debugging_mode::DebuggingMode;
 pub use inline_comments::InlineComments;
 pub use is_sql_include_named::{locate_sql_include_file, locate_sql_include_in_order, IsSqlIncludeNamed};
 pub use loc_count::LOCCount;
-pub use program_area::ProgramArea;
+pub use program_area::{AreaProblem, ProgramArea};
 pub use replacement_data::{ReplacementData, ReplacingPhrase, ReplacingPhrases};
 pub use replacing::{splits_word, Replacing};
 pub use source_characters::{Characters, SourceCharacters, Tabs};

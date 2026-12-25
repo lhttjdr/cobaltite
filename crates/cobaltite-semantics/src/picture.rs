@@ -56,6 +56,15 @@ pub struct PictureSettings {
     /// characters of the string to the size of the item (p. 210 of the Language Reference of
     /// Enterprise COBOL 6.4, HRLHLHPDF40G).
     pub currency_strings: Vec<(char, String)>,
+    /// A currency symbol in a picture is only the one of its case: IBM, "Unlike all other PICTURE clause symbols,
+    /// currency symbols are case sensitive. For example, 'D' and 'd' specify different currency symbols" (the
+    /// CURRENCY SIGN clause, p. 129 of the Language Reference of Enterprise COBOL 6.4). Otherwise a symbol in lower
+    /// case is the same as in upper case: Micro Focus (HRLHLHPDF205), GnuCOBOL (an open item of docs/todo.md) and the
+    /// others, whose pictures are read in upper case.
+    pub currency_case_sensitive: bool,
+    /// Why `$`, `\` or `¥` is no currency symbol here, where a rule of the dialect tells it: for Micro Focus that of the
+    /// directive CURRENCY-SIGN (HRCDRHCDIR2B), until a CURRENCY SIGN clause takes its place.
+    pub currency_rule: Option<String>,
 }
 
 impl PictureSettings {
@@ -69,7 +78,15 @@ impl PictureSettings {
 
 impl Default for PictureSettings {
     fn default() -> PictureSettings {
-        PictureSettings { decimal_point_is_comma: false, currency: vec!['$', '\\', '¥'], numeric_sign: None, floating_form: false, currency_strings: Vec::new() }
+        PictureSettings {
+            decimal_point_is_comma: false,
+            currency: vec!['$', '\\', '¥'],
+            numeric_sign: None,
+            floating_form: false,
+            currency_strings: Vec::new(),
+            currency_case_sensitive: false,
+            currency_rule: None,
+        }
     }
 }
 
@@ -78,6 +95,17 @@ const MAX_POSITIONS: usize = 1 << 28;
 
 impl Picture {
     pub fn parse(text: &str, settings: &PictureSettings) -> Result<Picture, String> {
+        // With currency symbols of one case, a letter of the other case is no symbol of the picture: none of them
+        // is a letter which is another symbol of pictures (p. 129 of the Language Reference of Enterprise COBOL 6.4).
+        if settings.currency_case_sensitive {
+            let other = |c: char| settings.currency.iter().find(|s| s.eq_ignore_ascii_case(&c)).copied().filter(|_| !settings.currency.contains(&c));
+            if let Some((c, symbol)) = text.chars().filter(char::is_ascii_alphabetic).find_map(|c| other(c).map(|s| (c, s))) {
+                return Err(format!(
+                    "picture {text} has {c:?}, which is not the currency symbol {symbol:?}, as currency symbols are case sensitive \
+                     (the CURRENCY SIGN clause, p. 129 of the Language Reference of Enterprise COBOL 6.4)"
+                ));
+            }
+        }
         let text: String = text.chars().filter(|c| !c.is_whitespace()).collect::<String>().to_uppercase();
         let currency = |c: char| settings.currency.iter().any(|s| s.to_ascii_uppercase() == c);
         let (point, comma) = if settings.decimal_point_is_comma { (',', '.') } else { ('.', ',') };
@@ -87,7 +115,10 @@ impl Picture {
             Some(rest) if rest.starts_with(['X', 'A']) => (true, rest),
             _ => (false, text.as_str()),
         };
-        let runs = runs(symbols, &currency)?;
+        let runs = runs(symbols, &currency).map_err(|e| match (&settings.currency_rule, symbols.chars().find(|&c| matches!(c, '$' | '\\' | '¥') && !currency(c))) {
+            (Some(rule), Some(c)) if e.starts_with(&format!("unsupported symbol {c} ")) => format!("{e}, {rule}"),
+            _ => e,
+        })?;
         if variable && runs.len() > 1 {
             return Err(format!("picture {text} must only have X or A after the L"));
         }

@@ -21,7 +21,7 @@ impl Translator<'_> {
         }
         // What the interpreter finds wrong when it executes the CALL.
         let fails = |t: &mut Self, text: String| -> Result<Reach> {
-            t.method.line(format!("throw new IllegalStateException({});", quoted(text.as_bytes())));
+            t.method.line(format!("throw new IllegalStateException({});", crate::encoded::quoted_text(&text)));
             Ok(Reach::No)
         };
         let Some(with_length) = routine.with_length else { return fails(self, routine.not_run()) };
@@ -39,7 +39,7 @@ impl Translator<'_> {
             None => self.bytes_of(place)?,
         };
         let message = if text.varies { format!("Cobol.pad({}, {})", text.full, place.size) } else { text.full };
-        let (name, what) = (quoted(routine.name.as_bytes()), quoted(place.name.as_bytes()));
+        let (name, what) = (quoted(routine.name.as_bytes()), crate::encoded::quoted_text(&place.name));
         if !with_length {
             self.method.line(format!("CobolUnit.sayZ({name}, {message}, {what});"));
             return Ok(Reach::Yes);
@@ -92,7 +92,8 @@ pub(crate) fn driver(class: &str, program: &cobaltite_ir::Program, uses_files: b
     lines.push(format!("        {class} program = {class}.program;"));
     let enter = if program.entries.is_empty() { "entry -> { throw new IllegalArgumentException(\"no entry point \" + entry); }" } else { "program::enterAt" };
     // What the call gives back: the system area, else RETURN-CODE (HRLHLHPDF907).
-    let code = if crate::calls::gives(program) { "(int) program.systemArea()" } else { "program.returnCode" };
+    let cast = if program.return_code.size == 8 { "(int) " } else { "" };
+    let code = if crate::calls::gives(program) { "(int) program.systemArea()".to_string() } else { format!("{cast}program.returnCode") };
     let end = if uses_files { "CobolFile::closeAll" } else { "() -> { }" };
     lines.push(format!("        CobolUnit.run(args, program::run, {enter}, () -> {code}, {end});"));
     lines.push("    }".into());

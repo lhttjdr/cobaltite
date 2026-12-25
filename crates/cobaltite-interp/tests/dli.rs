@@ -419,11 +419,13 @@ fn a_roll_back_forgets_changes_and_messages() {
     check(&toml, &source, "DL/I ROLB\n  |001ALICE  \nDL/I CHKP 'CHK2    '\n  \n  |001ALICE  \n");
 }
 
+/// The abend after a status which the program does not get is DH and the status, "xx is the HLPI status code"
+/// (CICS/MVS 2.1.2 Messages and Codes, SC33-0514-2, 1991, p. 263); HANDLE ABEND for it is not executed yet.
 #[test]
 fn exec_dli_in_cics() {
     let toml = format!("now = 2024-12-31T08:30:05+01:00\n[cics]\n[ims]\npsb = 'SHOPPSB'\n{SHOP}");
     let procedure = "DLI{GU SEGMENT(CUST) INTO(AREA)}.";
-    fails(&toml, &program("", "", "", &format!("CICS{{ASKTIME}}. {procedure}")), "the status TH");
+    fails(&toml, &program("", "", "", &format!("CICS{{ASKTIME}}. {procedure}")), "not supported: the abend DHTH, which ends the task or goes to the exit of HANDLE ABEND, after the status TH");
     let procedure = "CICS{ASKTIME}. DLI{SCHD PSB(OTHER) NODHABEND}. DISPLAY DIBSTAT.
         DLI{SCHD PSB(SHOPPSB)}. DLI{GU SEGMENT(CUST) INTO(AREA)}. DISPLAY DIBSTAT '|' AREA(1:10).
         DLI{TERM}. DLI{TERM}. DISPLAY DIBSTAT.
@@ -465,3 +467,80 @@ fn what_the_description_needs() {
     assert!(result.unwrap_err().contains("EXEC DLI needs `ims`"));
 }
 
+
+/// EXEC DLI hands over the I/O area of ISRT, REPL, DLET and LOAD (FROM) and gets that of the GET
+/// commands (INTO): the ISRT, GU, GN and GNP commands of "EXEC DLI commands" in IMS Application
+/// Programming APIs, as docs/execution/dli.md cites it (no copy with a version and pages is in reference/,
+/// and ibm.com/docs answers 403 to a download). So passing bytes which a shorter record left
+/// undefined ("READ statement notes" of the Enterprise COBOL 6.4 Language Reference) with FROM is
+/// the error where the command takes them, and INTO defines the bytes which GU puts there.
+#[test]
+fn undefined_bytes_sent_by_exec_dli() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-dli-{}-undefined", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let main = |procedure: &str| {
+        let procedure = procedure.replace("DLI{", "EXEC DLI ").replace('}', " END-EXEC");
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO '{}/f' FILE STATUS S.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F RECORD VARYING FROM 1 TO 10 DEPENDING ON L.\n01 R PIC X(10).\n01 R2. 05 RK PIC X(3). 05 FILLER PIC X(7).\n\
+             WORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 99.\n\
+             PROCEDURE DIVISION.\nOPEN OUTPUT F MOVE '005' TO R MOVE 3 TO L WRITE R CLOSE F OPEN INPUT F READ F.\n{procedure}\nSTOP RUN.\n",
+            folder.display()
+        )
+    };
+    let toml = format!("other-files = 'environment'\n[ims]\n[[ims.pcbs]]\ntype = 'io'\n{SHOP}");
+    let undefined = cobaltite_ir::undefined::message("R", "F");
+    let (out, result, _) = outcome(&toml, &main("DLI{ISRT SEGMENT(CUST) FROM(R)}. DISPLAY 'no'."));
+    assert_eq!((out.as_str(), result), ("", Err(undefined.clone())));
+    let (out, result, _) = outcome(&toml, &main("DLI{GU USING PCB(2) SEGMENT(CUST) INTO(R)}. DISPLAY R '|'."));
+    assert_eq!((out.as_str(), result), ("001ALICE  |\n", Ok(0)));
+    // GE: GU puts nothing into INTO, and the rest of R keeps its marks.
+    let (out, result, _) = outcome(&toml, &main("DLI{GU USING PCB(2) SEGMENT(CUST) WHERE(CUSTNO = '009') INTO(R)}. DISPLAY DIBSTAT. DISPLAY R."));
+    assert_eq!((out.as_str(), result), ("GE\n", Err(undefined)));
+    // Without SEGLENGTH the segment goes on past RK, whose 3 bytes the record has, and only
+    // the bytes of the segment are checked: those of all of it after GU.
+    let (out, result, _) = outcome(&toml, &main("DLI{ISRT SEGMENT(CUST) FROM(RK)}. DISPLAY 'no'."));
+    assert_eq!((out.as_str(), result), ("", Err(cobaltite_ir::undefined::message("RK", "F"))));
+    let insert = "DLI{GU USING PCB(2) SEGMENT(CUST) INTO(R)}. MOVE '007' TO RK. DLI{ISRT USING PCB(2) SEGMENT(CUST) FROM(RK)}.";
+    let (out, result, _) = outcome(&toml, &main(&format!("{insert} DISPLAY '[' DIBSTAT ']'.")));
+    assert_eq!((out.as_str(), result), ("[  ]\n", Ok(0)));
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// Names which a program gives IMS are bytes, which IMS compares with the names of the DBD and the PSB, all of
+/// letters, digits and a few signs of ASCII ("SSA", "AC", "AK" and "AD" status codes of IMS Application
+/// Programming APIs). A name with other bytes, of Japanese characters or no characters at all, names nothing of
+/// the description, so the call ends as IMS ends it for a name it does not know: AC for the segment of an SSA, AK
+/// for its field, AD for the function. It is never read as other characters, as U+FFFD would be.
+#[test]
+fn names_which_are_not_ascii_name_nothing() {
+    let data = format!("{SSAS}\n01 BAD-SEG PIC X(9) VALUE X'FF4355535420202020'. 01 JP-SEG PIC X(9) VALUE '日本'.
+01 BAD-FIELD. 05 FILLER PIC X(9) VALUE 'CUST    ('. 05 FILLER PIC X(8) VALUE '番号'. 05 FILLER PIC X(6) VALUE ' =001)'.
+01 BAD-FUNC PIC X(4) VALUE X'FFFFFFFF'.");
+    let procedure = "CALL 'CBLTDLI' USING GU PCB AREA BAD-SEG DISPLAY ST
+        CALL 'CBLTDLI' USING GU PCB AREA JP-SEG DISPLAY ST
+        CALL 'CBLTDLI' USING GU PCB AREA BAD-FIELD DISPLAY ST
+        CALL 'CBLTDLI' USING BAD-FUNC PCB AREA DISPLAY ST
+        GOBACK.";
+    let source = program(&data, DB_PCB, "", &format!("ENTRY 'DLITCBL' USING PCB.\n{procedure}"));
+    check(&shop(), &source, "AC\nAC\nAK\nAD\n");
+}
+
+/// The description cannot have a name of IMS which is not ASCII: no program could name it by its bytes.
+#[test]
+fn names_of_the_description_are_ascii() {
+    let toml = "format = 1\n[ims]\n[[ims.pcbs]]\ntype = 'db'\nname = '日本'\ndatabase = 'SHOPDB'\n";
+    let e = Description::parse(toml, "in.toml", Path::new("")).unwrap_err().to_string();
+    assert!(e.contains("name must have from 1 to 8 characters of ASCII, and no spaces"), "{e}");
+}
+
+/// CHNG to a destination whose bytes are not ASCII is refused: what IMS does with it is not looked up, and the
+/// name would not be read as the characters which it has.
+#[test]
+fn chng_to_a_destination_which_is_not_ascii() {
+    let toml = "[ims]\n[[ims.pcbs]]\ntype = 'io'\n[[ims.pcbs]]\ntype = 'alternate'\nmodifiable = true\n[[ims.messages]]\nterminal = 'LTERM1'\ntext = 'HELLO'\n";
+    let linkage = "01 IOPCB PIC X(48). 01 ALTPCB. 05 ALT-DEST PIC X(8). 05 FILLER PIC XX. 05 ALT-ST PIC XX.";
+    let data = "01 DEST PIC X(8) VALUE X'FF'.";
+    let source = program(data, linkage, "", "ENTRY 'DLITCBL' USING IOPCB ALTPCB.\nCALL 'CBLTDLI' USING CHNG ALTPCB DEST\nGOBACK.");
+    fails(toml, &source, "not supported: CHNG to the destination X'FF', whose bytes are not ASCII, which the names of IMS are");
+}

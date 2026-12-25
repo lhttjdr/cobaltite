@@ -17,18 +17,18 @@ known: 78 DN1 TS1 . | MF:21 flagged | the same
 known: 78 DN1 TS1 . | MF:22 flagged | the same
 known: 78 DN1 VALUE 2 + 3 . | refused | the same
 known: 01 . | refused | the drawing lets every part of a level-01 field be left out, which leaves 01 alone; a field is named by its data-name or its type
-known: 01 DN1 . | MF:19 flagged | the same
-known: 01 DN1 . | MF:20 flagged | the same
-known: 01 DN1 . | MF:21 flagged | the same
-known: 01 DN1 . | MF:22 flagged | the same
-known: 01 TS1 . | MF:19 flagged | the same
-known: 01 TS1 . | MF:20 flagged | the same
-known: 01 TS1 . | MF:21 flagged | the same
-known: 01 TS1 . | MF:22 flagged | the same
-known: 01 CONSTANT . | MF:19 flagged | the same
-known: 01 CONSTANT . | MF:20 flagged | the same
-known: 01 CONSTANT . | MF:21 flagged | the same
-known: 01 CONSTANT . | MF:22 flagged | the same
+known: 01 DN1 . | MF:19 flagged (sourced) | the same
+known: 01 DN1 . | MF:20 flagged (sourced) | the same
+known: 01 DN1 . | MF:21 flagged (sourced) | the same
+known: 01 DN1 . | MF:22 flagged (sourced) | the same
+known: 01 TS1 . | MF:19 flagged (sourced) | the same
+known: 01 TS1 . | MF:20 flagged (sourced) | the same
+known: 01 TS1 . | MF:21 flagged (sourced) | the same
+known: 01 TS1 . | MF:22 flagged (sourced) | the same
+known: 01 CONSTANT . | MF:19 flagged (sourced) | the same
+known: 01 CONSTANT . | MF:20 flagged (sourced) | the same
+known: 01 CONSTANT . | MF:21 flagged (sourced) | the same
+known: 01 CONSTANT . | MF:22 flagged (sourced) | the same
 known: 01 VALUE 2 + 3 . | refused | an enum value is an integer (VALUE integer, the enum field of 11.0); the grammar takes no constant expression there, nor a level-01 value without a name
 ---
 { 78 data-name [ type-specifier ] [ VALUE constant-expression ] "."

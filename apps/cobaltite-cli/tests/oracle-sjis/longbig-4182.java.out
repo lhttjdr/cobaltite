@@ -1,0 +1,5 @@
+SQLCODE        0
+SQLCODE        0
+--- refused
+not supported in Java: a LONG column 1 of more than 32767 bytes
+the runtime reads a LONG through DBMS_SQL as a VARCHAR2 of PL/SQL, of at most 32767 bytes

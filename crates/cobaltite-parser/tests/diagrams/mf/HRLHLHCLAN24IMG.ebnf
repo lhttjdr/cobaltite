@@ -1,6 +1,7 @@
 id: HRLHLHCLAN24IMG
 page: HRLHLHCLANU045F002 添え字付け
-versions: 3.0-6.0
+versions: 2.1-6.0
+# 2.1: the English page (HRLHLHCLANU045F002 of enterprise-developer-2.1-en) has HRLHLHCLAN24IMG with the bytes of 3.0, and its rules tell what arithmetic-expression-1 does. The Japanese pages of 2.1 to 2.3 draw an older picture, lrclan24, without the arithmetic expression. What 2.1 has, 2.2 to 2.3 keep.
 place: procedure
 template: MOVE {} TO ID1.
 also: working-storage | 01 G1. 05 DN1 PIC 9 OCCURS 3 INDEXED BY IX1. 88 CN1 VALUE 1.

@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 23;
+pub const VERSION: u32 = 32;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -43,6 +43,13 @@ pub struct Meta {
     /// If a program has EXEC SQL: the position of the first statement, and why the run needs a
     /// description of the input.
     pub sql_needs: Option<(u32, String)>,
+    /// Each CALL of the MQI by a literal which a description with `[mq]` refuses before the run
+    /// starts, in the order of the programs: its position, the name called, and why
+    /// (`cobaltite_description::mq::refused_before`). Calls of programs of the run and of their
+    /// entry points are not among them; those which `calls` of the description answers are left
+    /// out when the run starts, as `cobaltite run` does.
+    #[serde(default)]
+    pub mq_refused: Vec<(u32, String, String)>,
     /// Each EXEC CICS command.
     pub cics: Vec<crate::cics::CicsMeta>,
     /// Each EXEC DLI command.
@@ -58,14 +65,22 @@ pub struct Meta {
     /// With coverage: for each program, how many simple conditions each of its decisions has.
     #[serde(default)]
     pub coverage_decisions: Vec<Vec<u32>>,
+    /// The encoding which the source is read in, as `cobaltite_ir::Program::source_encoding`
+    /// (None: UTF-8): names which items and literals give at run time, of programs, files and
+    /// methods, are characters in it.
+    pub source_encoding: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ProgramMeta {
     pub name: String,
     pub rules: RunRules,
+    /// See `Program::unspecified` in cobaltite-ir.
+    pub unspecified: cobaltite_rules::unspecified::Policy,
     /// See `Program::windows` in cobaltite-ir.
     pub windows: Option<bool>,
+    /// See `Program::native_floating_point` in cobaltite-ir.
+    pub native_floating_point: bool,
     /// DECIMAL-POINT IS COMMA.
     pub comma_is_point: bool,
     /// Its data and literals are EBCDIC, as `cobaltite_ir::Program::ebcdic`.
@@ -105,6 +120,8 @@ pub struct ProgramMeta {
     pub cds: Vec<crate::communication::CdMeta>,
     /// The names of its parameters, and whether each is BY VALUE.
     pub parameters: Vec<String>,
+    /// See `Program::eib_parameters` in cobaltite-ir.
+    pub eib_parameters: Vec<Option<Vec<(u64, u64)>>>,
     pub by_value: Vec<bool>,
     /// See `Program::command_line_linkage` in cobaltite-ir.
     pub command_line_linkage: bool,

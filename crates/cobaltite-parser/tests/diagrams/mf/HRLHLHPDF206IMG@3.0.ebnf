@@ -7,44 +7,44 @@ place: file-control
 select:
 template: {}.
 note: as in the file of 6.0 to 11.0, the omitted ORGANIZATION is the box of ANS85 around its brackets; PADDING and RECORD DELIMITER share one box of ANS85 and come before ACCESS MODE; LOCK MODE is in a box of MF and XOPEN with WITH required inside its brackets; PASSWORD is drawn here, boxed OSVS and VSC2.
-known: SELECT FN1 ASSIGN EXTF1 PASSWORD DN4 | MF:19 accepted | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN EXTF1 PASSWORD DN4 | MF:19 accepted (with OSVS) | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
 known: SELECT FN1 ASSIGN EXTF1 PASSWORD DN4 | FLAG"COBOL370" not flagged | the same
 known: SELECT FN1 ASSIGN EXTF1 PASSWORD DN4 | FLAG"OS390" not flagged | the same
 known: SELECT FN1 ASSIGN EXTF1 PASSWORD DN4 | FLAG"ENTCOBOL" not flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 PASSWORD IS DN4 | MF:19 accepted | the same
+known: SELECT FN1 ASSIGN EXTF1 PASSWORD IS DN4 | MF:19 accepted (with OSVS) | the same
 known: SELECT FN1 ASSIGN EXTF1 PASSWORD IS DN4 | FLAG"COBOL370" not flagged | the same
 known: SELECT FN1 ASSIGN EXTF1 PASSWORD IS DN4 | FLAG"OS390" not flagged | the same
 known: SELECT FN1 ASSIGN EXTF1 PASSWORD IS DN4 | FLAG"ENTCOBOL" not flagged | the same
-known: SELECT FN1 ASSIGN DISK | MF:21 flagged | the rules of 6.0 to 11.0 allow what their drawing leaves out: DISK without external-file-reference, data-name-1 or literal-1 names the file of VALUE OF FILE-ID, else file-name-1 (HRLHLHPDF209, "external-file-reference、data-name-1、または literal-1 なしで DISK を使用し、FROM オプションを使用しない場合、ファイル記述内の VALUE OF FILE-ID 句で名前が指定されたディスク ファイルが指定される"), KEYBOARD, DISPLAY, PRINTER and PRINTER-1 name the console and the printers ("KEYBOARD はコンソール入力を意味する"), and the keyword is ignored only when a name follows ("…のいずれかの後に external-file-reference、data-name-1、または literal-1 が続く場合、そのキーワードは無視される"); so a device name stands alone at every level
-known: SELECT FN1 ASSIGN DISK | MF:22 flagged | the same
-known: SELECT FN1 ASSIGN DISK | MF flagged | the same
-known: SELECT FN1 ASSIGN EXTERNAL DISK | MF:21 flagged | the same
-known: SELECT FN1 ASSIGN EXTERNAL DISK | MF:22 flagged | the same
-known: SELECT FN1 ASSIGN EXTERNAL DISK | MF flagged | the same
-known: SELECT FN1 ASSIGN DYNAMIC DISK | MF:21 flagged | the same
-known: SELECT FN1 ASSIGN DYNAMIC DISK | MF:22 flagged | the same
-known: SELECT FN1 ASSIGN DYNAMIC DISK | MF flagged | the same
-known: SELECT FN1 ASSIGN KEYBOARD | MF:21 flagged | the same
-known: SELECT FN1 ASSIGN KEYBOARD | MF:22 flagged | the same
-known: SELECT FN1 ASSIGN KEYBOARD | MF flagged | the same
-known: SELECT FN1 ASSIGN DISPLAY | MF:21 flagged | the same
-known: SELECT FN1 ASSIGN DISPLAY | MF:22 flagged | the same
-known: SELECT FN1 ASSIGN DISPLAY | MF flagged | the same
-known: SELECT FN1 ASSIGN PRINTER | MF:21 flagged | the same
-known: SELECT FN1 ASSIGN PRINTER | MF:22 flagged | the same
-known: SELECT FN1 ASSIGN PRINTER | MF flagged | the same
-known: SELECT FN1 ASSIGN PRINTER-1 | MF:21 flagged | the same
-known: SELECT FN1 ASSIGN PRINTER-1 | MF:22 flagged | the same
-known: SELECT FN1 ASSIGN PRINTER-1 | MF flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 STATUS DN2 | MF:21 flagged | the rules allow what the drawing of 6.0 to 11.0 leaves out: HRLHLHPDF206IMG to 209IMG of 11.0 underline IS, but the example of HRLHLHXMLS01 of 11.0 writes "FILE STATUS xml-status.", and 3.0 to 5.0 draw [ IS ] (lrpdf206 to 209, HRLHLHPDF206IMG to 209IMG of 4.0 and 5.0); so IS stays optional at every level
-known: SELECT FN1 ASSIGN EXTF1 STATUS DN2 | MF:22 flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 STATUS DN2 | MF flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 FILE STATUS DN2 | MF:21 flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 FILE STATUS DN2 | MF:22 flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 FILE STATUS DN2 | MF flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 STATUS DN2 DN3 | MF:21 flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 STATUS DN2 DN3 | MF:22 flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 STATUS DN2 DN3 | MF flagged | the same
+known: SELECT FN1 ASSIGN DISK | MF:21 flagged (sourced) | the rules of 6.0 to 11.0 allow what their drawing leaves out: DISK without external-file-reference, data-name-1 or literal-1 names the file of VALUE OF FILE-ID, else file-name-1 (HRLHLHPDF209, "external-file-reference、data-name-1、または literal-1 なしで DISK を使用し、FROM オプションを使用しない場合、ファイル記述内の VALUE OF FILE-ID 句で名前が指定されたディスク ファイルが指定される"), KEYBOARD, DISPLAY, PRINTER and PRINTER-1 name the console and the printers ("KEYBOARD はコンソール入力を意味する"), and the keyword is ignored only when a name follows ("…のいずれかの後に external-file-reference、data-name-1、または literal-1 が続く場合、そのキーワードは無視される"); so a device name stands alone at every level
+known: SELECT FN1 ASSIGN DISK | MF:22 flagged (sourced) | the same
+known: SELECT FN1 ASSIGN DISK | MF flagged (sourced) | the same
+known: SELECT FN1 ASSIGN EXTERNAL DISK | MF:21 flagged (sourced) | the same
+known: SELECT FN1 ASSIGN EXTERNAL DISK | MF:22 flagged (sourced) | the same
+known: SELECT FN1 ASSIGN EXTERNAL DISK | MF flagged (sourced) | the same
+known: SELECT FN1 ASSIGN DYNAMIC DISK | MF:21 flagged (sourced) | the same
+known: SELECT FN1 ASSIGN DYNAMIC DISK | MF:22 flagged (sourced) | the same
+known: SELECT FN1 ASSIGN DYNAMIC DISK | MF flagged (sourced) | the same
+known: SELECT FN1 ASSIGN KEYBOARD | MF:21 flagged (sourced) | the same
+known: SELECT FN1 ASSIGN KEYBOARD | MF:22 flagged (sourced) | the same
+known: SELECT FN1 ASSIGN KEYBOARD | MF flagged (sourced) | the same
+known: SELECT FN1 ASSIGN DISPLAY | MF:21 flagged (sourced) | the same
+known: SELECT FN1 ASSIGN DISPLAY | MF:22 flagged (sourced) | the same
+known: SELECT FN1 ASSIGN DISPLAY | MF flagged (sourced) | the same
+known: SELECT FN1 ASSIGN PRINTER | MF:21 flagged (sourced) | the same
+known: SELECT FN1 ASSIGN PRINTER | MF:22 flagged (sourced) | the same
+known: SELECT FN1 ASSIGN PRINTER | MF flagged (sourced) | the same
+known: SELECT FN1 ASSIGN PRINTER-1 | MF:21 flagged (sourced) | the same
+known: SELECT FN1 ASSIGN PRINTER-1 | MF:22 flagged (sourced) | the same
+known: SELECT FN1 ASSIGN PRINTER-1 | MF flagged (sourced) | the same
+known: SELECT FN1 ASSIGN EXTF1 STATUS DN2 | MF:21 flagged (sourced) | the rules allow what the drawing of 6.0 to 11.0 leaves out: HRLHLHPDF206IMG to 209IMG of 11.0 underline IS, but the example of HRLHLHXMLS01 of 11.0 writes "FILE STATUS xml-status.", and 3.0 to 5.0 draw [ IS ] (lrpdf206 to 209, HRLHLHPDF206IMG to 209IMG of 4.0 and 5.0); so IS stays optional at every level
+known: SELECT FN1 ASSIGN EXTF1 STATUS DN2 | MF:22 flagged (sourced) | the same
+known: SELECT FN1 ASSIGN EXTF1 STATUS DN2 | MF flagged (sourced) | the same
+known: SELECT FN1 ASSIGN EXTF1 FILE STATUS DN2 | MF:21 flagged (sourced) | the same
+known: SELECT FN1 ASSIGN EXTF1 FILE STATUS DN2 | MF:22 flagged (sourced) | the same
+known: SELECT FN1 ASSIGN EXTF1 FILE STATUS DN2 | MF flagged (sourced) | the same
+known: SELECT FN1 ASSIGN EXTF1 STATUS DN2 DN3 | MF:21 flagged (sourced) | the same
+known: SELECT FN1 ASSIGN EXTF1 STATUS DN2 DN3 | MF:22 flagged (sourced) | the same
+known: SELECT FN1 ASSIGN EXTF1 STATUS DN2 DN3 | MF flagged (sourced) | the same
 ---
 SELECT [ OPTIONAL | <MF: NOT OPTIONAL> ] file-name-1 ASSIGN [ TO ]
   { [ EXTERNAL | DYNAMIC ] [ { LINE ADVANCING | MULTIPLE { REEL | UNIT } } FILE | DISK ] { external-file-reference | data-name-1 | literal-1 } ...

@@ -12,6 +12,10 @@ known: USAGE COMP | FLAG"ANS74" flagged | the text of HRLHLHPDF40Q gives COMPUTA
 known: USAGE COMP | FLAG"ANS85" flagged | the text of HRLHLHPDF40Q gives COMPUTATIONAL and COMP no icon, unlike COMP-1 to COMP-X: the box is taken as the one of (integer-1)
 known: USAGE COMP | FLAG"ISO2002" flagged | the text of HRLHLHPDF40Q gives COMPUTATIONAL and COMP no icon, unlike COMP-1 to COMP-X: the box is taken as the one of (integer-1)
 name: typedef-name-2 | T1
+known: USAGE BIT | MF:16,MF:17,MF:18 flagged (sourced) | BIT is in the USAGE of the English 2.1 (GUID-BA7A2ACD, named by HRLHLHPDF40Q of reference/micro-focus/enterprise-developer-2.1-en; same bytes on ED21 to ED22U2), unboxed with the icons of JVM; the Japanese lrpdf40q of 2.1 to 3.0 leaves it out
+known: USAGE BINARY ( 2 ) | MF:18 flagged (sourced) | the chapter for RM/COBOL of 2.3 has these words (HRLHLHDRMF01U909 of ED23 draws GUID-19C46888: BINARY(n), COMP-4(n), COMP-5(n)), and the grammar takes them alike in both chapters
+known: USAGE COMPUTATIONAL-4 ( 2 ) | MF:18 flagged (sourced) | the chapter for RM/COBOL of 2.3 has these words (HRLHLHDRMF01U909 of ED23 draws GUID-19C46888: BINARY(n), COMP-4(n), COMP-5(n)), and the grammar takes them alike in both chapters
+known: USAGE COMPUTATIONAL-5 ( 2 ) | MF:18 flagged (sourced) | the chapter for RM/COBOL of 2.3 has these words (HRLHLHDRMF01U909 of ED23 draws GUID-19C46888: BINARY(n), COMP-4(n), COMP-5(n)), and the grammar takes them alike in both chapters
 ---
 USAGE [ IS ]
 { <ANS85: BINARY <MF: [ "(" integer-1 ")" ]>>

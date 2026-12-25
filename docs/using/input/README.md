@@ -1,0 +1,568 @@
+# Describing the input of a program
+
+The file that describes the input of a program for `cobaltite run` (`ACCEPT`, files, parameters, the date, missing programs), and how `EXEC SQL` is executed: the rules of Pro*COBOL, a real Oracle database, the PL/SQL interpreter, OpenESQL, finding dynamic SQL and the directives of Micro Focus.
+
+Related: [precompilers](../../execution/precompilers.md) · [cics](../../execution/cics.md) · [dli](../../execution/dli.md) · [communication](../../execution/communication.md) · [all docs](../../README.md)
+
+`cobaltite run --input case.toml PROG.cbl` executes a program with what a file
+describes: what `ACCEPT` gets, where files are, what the program is called with, the
+date and time, what switches are at first, and what programs do which are not there.
+
+![What a program gets from outside](input-model.svg)
+
+Each thing a program uses from outside is answered by a key of the description. For some the description can choose the real thing instead (the computer, files on disk, an Oracle Database) or a stand-in of Cobaltite (the PL/SQL interpreter, the queues of `cobaltite-mcs`); programs among the given sources are executed.
+
+**What the file does not tell is an error as soon as the program needs it.** Nothing is
+made up. If something else should happen, the file has to say so, as below.
+
+```toml
+format = 1                            # has to be there
+name = "a customer with one order"    # for reports; else the path of this file
+
+accept = ["4711", "Y"]                # one for each ACCEPT
+now = 2024-12-31T08:30:00+01:00       # stays the same while the program runs
+switches = "101"                      # UPSI-0 and UPSI-2 are on
+debugging = false                     # no USE FOR DEBUGGING
+
+[files]                               # by the name after ASSIGN, from the folder of this file
+CUSTIN = "data/customers.dat"
+REPORT = "out/report.txt"
+
+[[parameters]]                        # in the order of PROCEDURE DIVISION USING
+name = "LK-REQUEST"
+rest = "initialized"
+[parameters.values]
+LK-FUNCTION = "READ"
+"LK-KEY OF LK-CUSTOMER" = 4711
+"LK-PRICE(2)" = -12.50
+
+[[calls]]                             # of a program which is not there
+program = "GETRATE"
+return-code = 0
+[calls.sets]
+WS-RATE = 1.0825
+```
+
+The key `format` is the version of the format, as in [rule files](../../execution/semantic-rules.md). Any key
+which is not known is an error. After the program, what was in the file but not needed is
+reported, as it can be a mistake.
+
+| Key | Without it | What can be there |
+| --- | --- | --- |
+| `accept` | an `ACCEPT` is an error | a list of texts, or `"standard-input"`, from which `STOP` with a literal then also takes a line |
+| `keys` | an `ACCEPT` on the screen needs a terminal | a list of texts, one for each `ACCEPT` on the screen, see [below](#keys) |
+| `arguments` | using the command line is an error | a list of texts, for `ACCEPT` from `ARGUMENT-VALUE`, `ARGUMENT-NUMBER` and `COMMAND-LINE` |
+| `environment` | asking for an environment variable is an error, unless the program has set it | a table with the text of each, or `false` for one which is not there: `environment = { HOME = "/home/me", DEBUG = false }` |
+| `now` | asking for the date or time is an error | a date and time with the difference to Greenwich, or `"computer"` |
+| `tick` | the time stays the same | how many seconds pass each time that the program asks for the date or time, for programs which wait by that; only with a date and time as `now` |
+| `switches` | testing a switch is an error, unless the program has set it | a text with 0 or 1 for each, from `UPSI-0` or `SWITCH-0` on; those after it are off |
+| `debugging` | it is an error as soon as a section with `USE FOR DEBUGGING` could be performed | `true` or `false`: whether it is, as with `COB_SET_DEBUG` for GnuCOBOL and the run-time option `DEBUG` for IBM |
+| `files` | opening a file which is not in it is an error | the paths |
+| `other-files` | | `"environment"`: files which are not in `files` are found as without a description |
+| `parm` | | the text of `PARM` in the job control. The program gets its length in two bytes, and then the text |
+| `parameters` | using a parameter is an error; for `cobaltite sql` what is in it is not known | see below; not together with `parm` |
+| `calls` | calling a program which is not there is an error, also with `ON EXCEPTION` | see below |
+| `communication` | a program with a `CD` needs `--mcs` | see below |
+| `sql` | executing SQL is an error | see below |
+| `other-sql` | SQL without an answer in `sql` is an error | see below |
+| `error-maps` | `ERRORMAP` of OpenESQL is an error | the error maps, see "OpenESQL" below |
+| `bfiles` | opening or reading a BFILE of Pro\*COBOL is an error | the files of BFILEs, see "LOBs of Pro\*COBOL" below |
+| `not-found` | 100, and with `--sql oracle` that of END_OF_FETCH: 1403, or 100 with MODE=ANSI | the `SQLCODE` if there is no row (left); see the options of Pro\*COBOL below (Pro\*COBOL Programmer's Guide 10.2, 14-14) |
+
+An environment variable which the program asks for and which is not in `environment` stops the run;
+one which is not set is written as `false`: `environment = { "SEC-ENV" = false }`. The message says so.
+
+Files which the program writes are written. `DISPLAY` is not changed by the description, except for the screen.
+
+## The encoding of the source
+
+`--encoding Shift_JIS` (or `encoding` of a project, or `COBALTITE_ENCODING`) tells the encoding in which the sources and copybooks are read; UTF-8 is the default.
+
+- An encoding which is not known is refused, never read as UTF-8: `--encoding` with "Unknown encoding", and `COBALTITE_ENCODING` with "Unknown encoding in COBALTITE_ENCODING", before any file is read (exit code 2).
+- In the language server, a file outside any project and a project without a `cobaltite.toml` refuse their files for such a `COBALTITE_ENCODING`, told once; a project with one tells it in place of the warning of a different encoding ([copybooks in an encoding of their own](#copybook-encodings)).
+- An alphanumeric literal has the bytes which it has in the source, also in VALUE, MOVE and comparisons, and `DISPLAY` and the files give the bytes of the items as they are, without converting them.
+- N and G literals and `PIC N` of Micro Focus are not changed by this.
+- The text of host variables of Pro*COBOL is in the character set of NLS_LANG instead, see [the answers of Pro*COBOL](sqlca.md#the-sqlca-and-the-answers-of-procobol).
+- For `SOURCE-ENCODING` and `RUNTIME-ENCODING` of Micro Focus see [compatibility.md](../../dialects/compatibility/README.md).
+
+The columns of fixed and variable format count bytes of the encoding of the source, UTF-8 included, for the dialects MF, IBM and GC, and wherever Pro\*COBOL reads the source. So a katakana of half width takes one column in Shift_JIS and two in EUC, § in Shift_JIS two, é in UTF-8 two and あ three ([evidence.md](../../evidence/micro-focus.md#euc-halfwidth-kana-columns), [evidence.md](../../evidence/README.md#utf8-source-columns)):
+
+- Micro Focus: FLAGEUC, message 1092, a Shift_JIS katakana of half width expands to two bytes in EUC and moves the source code (Visual COBOL 8.0, HRCDRHCDIRCH); a line of variable format has "250 single-byte or 125 double-byte characters" (HRLHLHINTR01U999).
+- IBM: a column is "a byte position within a print line or within a reference format line" (Enterprise COBOL 6.4 Language Reference, SC27-8713-03, glossary, p. 809).
+- GnuCOBOL: cobc 3.2 counts bytes, measured with `-std=default`, `mf`, `ibm`, `cobol85`, `cobol2002`, `cobol2014`, `rm`, `mvs`, `bs2000`, `xopen`, `ibm-strict`, `mf-strict` and `rm-strict`, and in variable format (`-fformat=variable`).
+- Pro\*COBOL: bytes, as the user decided on 2026-12-22 (see [COMP5 and FORMAT](procobol-options.md#comp5-and-format)).
+- Copybooks of `COPY` and members of `EXEC SQL INCLUDE` are counted as the program is. So is variable format, whose columns 1 to 6 and 7 are the sequence number and the indicator as in fixed format.
+- UTF-8 (since 2026-12-22): MF, IBM and GC count its bytes too, not characters and not the widths of Koopa ([evidence.md](../../evidence/README.md#utf8-source-columns)):
+  - Micro Focus, on indirect evidence (◐): no page gives the unit of a column of fixed format in a UTF-8 source. Its only measure of a Unicode source line is "256 bytes of source when represented in UTF8 encoding" in free format (Visual COBOL 12.0, `qEqyn_rdUHZxTI1S~ofKyA`; `HRLHLHINTR01U008` from 3.0), and its glossary makes a column the storage of one character of USAGE DISPLAY (`UlZubuEfG3a7MzmmzMWEYg`).
+  - IBM: COBOL for Linux on x86 1.2 compiles in the code page of the locale, UTF-8 among them (SC28-3118-01, pp. 201 and 205), and a column is "a byte position" (SC28-3117-01, p. 648). Enterprise COBOL for z/OS reads only EBCDIC sources (SC27-8714-03, p. 353).
+  - GnuCOBOL: cobc 3.2 counts bytes of UTF-8 with `-std=default`, `mf` and `ibm`, in fixed and variable format (measured).
+  - Pro\*COBOL from 11.1 on still refuses any character of UTF-8 which is not ASCII, and only its message is given for such a line (test `pro_cobol_utf8_non_ascii_still_refused_once`).
+  - Tests: `utf8_columns_count_bytes`, `utf8_characters_across_an_area_are_refused` (apps/cobaltite-cli/tests/input.rs), `source_columns_count_bytes_of_utf_8` (crates/cobaltite-cobol), `github_30_full_width_characters` (crates/cobaltite-parser/tests/issues.rs).
+- A tab goes to its stop counted in these bytes, so a character of two bytes before a tab takes two of the columns up to the stop ([evidence.md](../../evidence/micro-focus.md#mf-tab-stops-in-bytes)):
+  - Micro Focus, on indirect evidence (◐): `SOURCETABSTOP` pads a tab to "the next specified tab position" (HRCDRHCDIRCE), the tabs are expanded before the areas are told (GUID-66D06BD6), and the columns are bytes (HRCDRHCDIRCH).
+  - IBM: no page tells how a tab is read; the tab length and tab stops of the project count in its columns, bytes.
+  - GnuCOBOL: cobc 3.2 stops a tab at a multiple of 8 counted in bytes of UTF-8 and Shift_JIS, with `-std=default`, `mf` and `ibm` (measured).
+  - Tests: `tab_stops_count_bytes_of_the_encoding` (apps/cobaltite-cli/tests/input.rs), `tab_stops_count_the_columns_of_the_characters_hrcdrhcdirce` (crates/cobaltite-core).
+- The other dialects (ILE, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO) keep the columns of Koopa in every encoding: one for a character of half width, two for one of full width. No manual of those dialects was found to say.
+- The formatter (`cobaltite format`) counts the same columns (docs/using/formatter.md, encodings and widths). The language server needs no column of the reader: the places it gets count characters within a line (tests `definitions_after_euc_half_width_katakana_are_at_the_name` and `definitions_after_utf8_characters_are_at_the_name`, apps/cobaltite-lsp/tests/server.rs).
+- Tests: `fixed_format_columns_count_bytes_of_the_encoding`, `byte_columns_in_copybooks_includes_and_variable_format` and `pro_cobol_columns_of_euc_and_shift_jis` (apps/cobaltite-cli/tests/input.rs), `source_columns_count_bytes_of_the_encoding` (crates/cobaltite-cobol), `columns_count_bytes_by_dialect` (crates/cobaltite-grammars).
+
+A program is not executed when the area of some text of a line in fixed or variable format is not known; commands which only read it give a warning instead ([evidence.md](../../evidence/README.md#characters-across-the-end-of-an-area)):
+
+- A character other than a space or a tab across the end of an area: after column 6, 7 or 72 in fixed format, after 6, 7 or 250 in variable format (6 or 7 in a comment line), after 1 in TANDEM. On a line of a block of Pro\*COBOL in fixed format the rule of Pro\*COBOL applies instead ([area ends in a block](procobol-options.md#procobol-block-area-ends)). Tests `characters_across_the_end_of_an_area`, `characters_across_in_copybooks_and_warnings`, `variable_format_ends_at_column_250`.
+  - Where the columns are bytes (MF, IBM and GC, Pro\*COBOL), no page found tells in which area the compiler takes a character split so. Micro Focus, searched from Object COBOL 4.1 to Visual COBOL 12.0, says only that the programmer keeps the two halves of a DBCS code together (HRLHLHDBCS01S015; Server Express 4.0 SP2, `lhdbcs01.htm`) and that area B ends at column 72 in bytes (COBCH0570, `qfg1742953180060`); Enterprise COBOL lets no DBCS word, literal or comment run onto the next line (SC27-8713-03, pp. 12, 48, 58 and 117); for GC, cobc 3.2 with `-std=default`, `mf` and `ibm` rejects such a line after column 6 or 7 ("invalid indicator"), and after column 72 keeps the first bytes of the character, which are no character: a word which is not defined outside a literal, compiled into a literal which goes on (measured, in EUC-JP and Shift_JIS as in UTF-8).
+  - A character of UTF-8 split so is refused in MF, IBM and GC as well (test `utf8_characters_across_an_area_are_refused`). Micro Focus has no rule for a split sequence of UTF-8; IBM COBOL for Linux on x86 lets no word or literal with a multibyte character run onto the next line (SC28-3117-01, pp. 12 and 48); cobc 3.2 gives "invalid indicator" after column 6 or 7, and after column 72, or 250 in variable format, keeps the first bytes of the character, which are then no character (measured). Cobaltite executes no such bytes.
+  - Elsewhere (ILE, ACU, RM, FUJITSU, HITACHI, TANDEM, ISO) the columns of such a character are Cobaltite's own convention, two for one of full width, which no page of these dialects gives. The refusal rests on that convention, not on the pages above.
+  - Not refused: the end of column 72 in a comment line (`*` or `/` in column 7), whose text is all comment; a whole line of comment by `*` or a control character in column 1 of Micro Focus (GUID-66D06BD6); an ideographic space (U+3000) across column 72, which is blank on both sides, where no literal is open there: the line leaves none open and is no continuation line. A literal is taken up to column 72, so a space across it inside a literal is refused. A debugging line (`D`) is program text WITH DEBUGGING MODE and is checked.
+  - In a block of EXEC SQL in FIXED, Pro\*COBOL refuses such a character with its own message ([COMP5 and FORMAT](procobol-options.md#comp5-and-format)), and only that message is given (test `pro_cobol_refuses_a_character_across_an_area_once`).
+- Where the columns are bytes, a character whose bytes are not known, before the end of column 72 (250 in variable format; 7 in a comment line): U+FFFD for bytes which are no character of the encoding (UTF-8 too), a character of JIS X 0212 in EUC-JP (three bytes, which are not encoded back), or one which sequences of different lengths stand for. Such a character is taken when only blanks follow it and it ends before that column however many bytes it has. Test `characters_of_unknown_bytes_in_the_areas`, `characters_of_unknown_bytes_in_variable_format`.
+- Where the columns are bytes, fixed and variable format in UTF-16 (`--encoding UTF-16LE`, `UTF-16BE`): no manual tells what a column is there, where a character has two or four bytes. Micro Focus reads such sources (`SOURCE-ENCODING"UTF16"`, GUID-8D8BB85B), and its page says nothing of columns. Its only measure of a Unicode source line is 256 bytes of UTF-8 in free format (Visual COBOL 12.0, `qEqyn_rdUHZxTI1S~ofKyA`). Free format runs. Test `fixed_format_in_utf_16`.
+
+The program text of variable format ends at column 250, counted as the columns above; the text after it is no program text ([evidence.md](../../evidence/README.md#variable-format-column-250)):
+
+- GC: ignored, as cobc 3.2 does (measured with `-fformat=variable` and `-std=default`, `mf` and `ibm`: `'B'` in columns 248 to 250 is displayed, in 251 to 253 not).
+- MF: refused. Micro Focus restricts a line of variable format to "250 single-byte or 125 double-byte characters" (HRLHLHINTR01U999; Visual COBOL 12.0, `OBGYGeKWSP4ZyaeXvNcpBQ`), and no page found tells what the compiler does with text after that.
+- IBM: refused. IBM has no variable format: its extended source format, whose area B ends at column 252 (COBOL for Linux on x86 1.2, SC28-3117-01, p. 45, `SRCFORMAT`), is another format, which Cobaltite does not support. `SRCFORMAT` in a `PROCESS` or `CBL` statement is refused: it can only be given to cob2, in COBOPT or in a configuration file (SC28-3118-01, p. 284).
+- Other dialects: refused, as no page of theirs gives the length of such a line. Pro\*COBOL gives its own message instead (IRECLEN, see [COMP5 and FORMAT](procobol-options.md#comp5-and-format)).
+- Not refused: blanks after column 250, and comment lines (`*` or `/` in column 7). A tab counts as the columns it reaches, a copybook as the program; free format has no such end.
+- Test `variable_format_ends_at_column_250` (apps/cobaltite-cli/tests/input.rs).
+
+In the dialect IBM a literal with a multibyte character, one of more than one byte in the encoding of the source, is not continued: a continuation line which goes on with such a literal is refused, whether the character is before or after the line break.
+
+- "The following items cannot be continued: ... Alphanumeric literals containing multibyte characters; National literals containing multibyte characters" (COBOL for Linux on x86 1.2, SC28-3117-01, p. 48). Enterprise COBOL 6.4 says the same of DBCS characters (SC27-8713-03, p. 58).
+- Literals in hexadecimal notation may be continued; they hold no such character.
+- A DBCS literal (`G"`) is not continued either (p. 48), nor a blank line or a comment line between taken as an end (blank lines may be anywhere, SC28-3117-01, p. 51).
+- Micro Focus continues a mixed literal, an alphanumeric one with DBCS characters: "A mixed literal cannot be continued across lines. This restriction has been removed" (HRLHLHDBCS01S015). It refuses to continue an N literal, which "can not be split over two lines" (HRLHLHDBCS01S012), and a DBCS literal (`G"`), which "cannot be continued across lines" (HRLHLHDBCS01S013; the same in the Japanese pages up to Visual COBOL 11.0).
+- GC continues all of them; cobc 3.2 does (measured, [evidence.md](../../evidence/README.md#utf8-source-columns)).
+- Test `ibm_literals_with_multibyte_characters_are_not_continued` (apps/cobaltite-cli/tests/input.rs).
+
+Bytes which are no character of the encoding are told wherever they are read: in the source, a copybook (COPY), a member of `-INC` or `++INCLUDE`, and a member of EXEC SQL INCLUDE. The reader puts one U+FFFD in their place, as Koopa does, so the parse and the raw tree stay as they were.
+
+- The message names the bytes and the encoding at the place of their U+FFFD, the line and column of the parser's other messages: `` BOOK.cpy:1:29: bytes X'8A' are no character of UTF-8, the encoding of the sources (--encoding, or `encoding` of the project) ``.
+- Parsing and `check` warn. When executing (`run`, `compile` and every other execution), bytes in program text (areas A and B, literals, pictures, names, copybook text which is no comment) refuse the program, which executes nothing. Bytes in a comment line, an inline comment (`*>`), a comment entry, or the sequence number or identification area cannot change what runs: they stay a warning, whose text ends with "; in a comment, which does not change what runs". Old code often has garbled comments. The same in every dialect.
+- `--json` gives it the ID `check.encoding.bytes` ([json.md](../json.md)) and `in`, `comment` or `program`; `analyze` lists it under `bad_bytes` of the unit in the manifest ([graph-export.md](../../ai/graph-export/README.md)). Each file is told once, however often it is copied.
+- `cobaltite format` refuses such a file, naming the first bytes and their line.
+- The grammar files (`.kg`) are UTF-8 whatever the encoding of the sources: bytes which are no character of UTF-8 are an error naming the file.
+- The language server compares the text of an open document, which the editor decoded in its own encoding, with the file on disk read in the encoding of the project, and warns where they differ (test `editor_text_against_the_file_in_the_encoding_of_the_project`, apps/cobaltite-lsp/tests/server.rs):
+  - the same text: the bytes on disk which are no character of the encoding, named in hex at their U+FFFD;
+  - the bytes decoded in another encoding (UTF-8, Shift_JIS, EUC-JP, GBK, Big5, EUC-KR, windows-1252, UTF-16LE) give the text: the editor reads the file in that encoding, while `check`, `run` and its copybooks read it in that of the project; the warning is at the first line that differs;
+  - a U+FFFD of the text which no such bytes explain, as one the editor put in or which was typed.
+- Tests: `crates/cobaltite-parser/tests/bad_bytes.rs` (Shift_JIS read as UTF-8, EUC-JP read as Shift_JIS, copybooks, -INC and EXEC SQL INCLUDE), `apps/cobaltite-cli/tests/bad_bytes.rs` (`check --json`, `run --json`, `analyze`), `shift_jis_stays_shift_jis` (apps/cobaltite-cli/tests/format.rs).
+
+Refused, as the bytes of the source are then not known:
+
+- a literal with bytes which are no character of the encoding, as when a file in Shift_JIS is read as UTF-8 without `--encoding`;
+- a character which more than one sequence of bytes of the encoding stands for, where the code which the source has is not known (see the next paragraph).
+- the same in the name of `WHENEVER ... DO CALL` of Pro\*COBOL, which goes with the bytes of the source as the literal of a CALL does: ｱ is X'B1' in Shift_JIS, not the bytes of UTF-8 (test `whenever_do_call_in_the_encoding_of_the_source`);
+- the same in the text of a statement of Pro\*COBOL, but only where the database keeps its bytes ([the same character set as the database](sqlca.md#the-same-character-set-as-the-database)).
+
+A character which the encoding of the source has more than one code for keeps, in a literal, the code which the source has. In Shift_JIS ≒ is X'8790' (NEC row 13) and X'81E0' (JIS X 0208), and 纊 is X'ED40' (NEC-selected IBM extension) and X'FA5C' (IBM extension); decoding makes one character of each pair.
+
+- For Micro Focus the two codes are two characters: DBCS characters are compared by their bytes (HRLHLHDBCS0ZU902, HRLHLHDBCS01S007), and a literal is not converted while RUNTIME-ENCODING is the encoding of the source (SOURCE-ENCODING GUID-8D8BB85B, RUNTIME-ENCODING GUID-12D27CD2). So `MOVE '≒'` of X'8790' does not equal a literal of X'81E0'.
+- The reader records the code of each such character by its place, in the source and in every copybook; a literal takes those of its own tokens, through continued literals, COPY and COPY REPLACING. One literal may have both codes.
+- This holds in the interpreter for alphanumeric literals in VALUE, 88 values, MOVE, comparisons, DISPLAY, WRITE FROM, `ALL` and 78 constants. Compiled programs and Java take the same bytes from the IR and show and write the same; the text of EXEC SQL is not yet covered (T0273).
+- The graph of `analyze` tells the two codes apart: a `Statement` whose text has a code which encoding the text does not give has `bytes`, the hex of the text as the source has it ([graph-export.md](../../ai/graph-export/README.md#characters-with-two-codes)).
+- Refused: text not read from a file (as the language server has it from the editor); a character which the node of the literal has in more places with different codes, so that which is the literal's is not known (a 78 constant whose name has 纊 of X'ED40' and whose literal has X'FA5C'); a national literal (`N"…"`) with such a character, as its value at run time comes from a conversion whose table no page names (HRLHLHCLANU014F003).
+- Tests: `crates/cobaltite-interp/tests/two_code_literals.rs`; compiled, `apps/cobaltite-cli/tests/compile/two-codes-mf.cbl` with its bytes in `two-codes-mf.bytes`; Java, `crates/cobaltite-java/tests/two_code_literals.rs`.
+
+<a id="characters-written-as-another"></a>
+
+Text which Cobaltite writes in the encoding of the source from characters gets only codes which decode back to the same character: a character whose code from the encoder decodes to another character gets no code and is refused, naming the encoding as it was given (`sjis` stays `sjis`).
+
+- Shift_JIS and EUC-JP: ¥ (U+00A5), ‾ (U+203E) and − (U+2212).
+- ISO-2022-JP: − and the 63 katakana of half width, U+FF61 to U+FF9F, which its encoder writes as the katakana of full width of JIS X 0208 (ｱ as ア, decoded as U+30A2; 12.2.2 "ISO-2022-JP encoder", index ISO-2022-JP katakana).
+
+- This holds for the texts of a description (CICS input, `cics.assign` and the like), the names which the class library gives, and everything else that `encode_with` of cobaltite-core encodes; `encoded_length` and `encoder_bytes` know no code for them either.
+- The encoders of the WHATWG Encoding Standard write X'5C' for ¥, X'7E' for ‾ and the code of － (U+FF0D) for −, X'817C' and X'A1DD' (12.1.2 "EUC-JP encoder", 12.3.2 "Shift_JIS encoder", version of 2026-12-21).
+- Its decoders read those codes as `\`, `~` and －, as the mapping of CP932 does (unicode.org MICSFT/WINDOWS/CP932.TXT, 0x5C, 0x7E, 0x817C), so the bytes would come back as other characters.
+- The Java runtime refuses them the same way (`Cobol.bytesIn`, the names of the class library), as its codes come from its decoder.
+- `\`, `~` and － themselves are written as before. ISO-2022-JP has codes of its own for ¥ and ‾ (JIS X 0201 Roman), which decode back to them; Shift_JIS and EUC-JP have the katakana of half width (X'B1' and X'8EB1' for ｱ).
+- Tests: `characters_written_as_another_are_not_encoded_whatwg_12_3_2_and_12_2_2` (crates/cobaltite-core), `cics_texts_with_characters_written_as_another_are_refused_whatwg_12_3_2` (crates/cobaltite-interp/tests/cics_names_in_source_encoding.rs), `class_names_in_the_encoding_of_the_source_clbase06` for the name of the encoding in Java (crates/cobaltite-java/tests/names_in_source_encoding.rs). Search record: [evidence.md](../../evidence/README.md#characters-written-as-another).
+
+`cobaltite java` refuses sources of one program with different encodings, as it lowers the literals of all in one.
+
+A name which a literal gives is the characters of the literal in the encoding of the source, the same as the program names written there. `ENTRY "日本語"` in a source read with `--encoding Shift_JIS` is the entry point 日本語.
+
+- This holds for ENTRY (HRLHLHPDF902), EXTERNAL data, METHOD-ID (HRLHLHOOXT07), the file of a class in CLASS-CONTROL, the Java name of a class, the MAP of EXEC CICS, and the name which MAPNAME makes (HRCDRHCDIR8X).
+- A national literal in CALL or CANCEL is passed in the encoding of the source too.
+- The limit of 127 bytes for the name of an entry point (HRPGRHPROG03) counts the bytes in the encoding of the source: 60 kanji are 120 bytes in Shift_JIS, but 180 in UTF-8.
+- With `CHARSET"EBCDIC"` the name is the ASCII characters of the EBCDIC literal, as CALL takes it (HRCDRHCDIR1T). Bytes beyond ASCII are refused: no page tells which characters they are in a name (HRCDRHCDIR1T and prnals 8.11 of Server Express 2.0 were read).
+- Refused with MAPNAME: a name of characters other than ASCII in more than 8 bytes, in PROGRAM-ID, ENTRY, CALL and CANCEL. MAPNAME keeps the "first eight characters", and no page tells whether a character of two bytes counts as one or as two (HRCDRHCDIR8X of Visual COBOL 11.0; cyadir of Object COBOL 4.1 and Server Express 2.0 to 5.0). A name of 8 bytes or less is the same either way.
+- A national literal (`N"…"`) in a source which is not UTF-8 is its characters; it no longer stops the lowering with an internal error.
+- Refused when the program is lowered: a name with bytes which are no character of the encoding, as a hexadecimal literal can give: `ENTRY X"81FD": bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read`.
+- Test file `crates/cobaltite-interp/tests/names_in_source_encoding.rs` (Shift_JIS and EUC-JP).
+
+`cobaltite run` reads the names which a program gives at run time in the encoding of its source too, so `CALL "日本語"` or `CALL N` with N holding 日本語 finds the program 日本語.
+
+- This holds for CALL and CANCEL (a program or an entry point), INVOKE (a method), the name of a file in ASSIGN, the name and the value of an environment variable, the names which "respondsTo", "implements" and the methods of Callback and SortedCollection take, and the KEY of ENABLE and DISABLE.
+- The name of a file goes to the file system as the bytes of the program on UNIX, unchanged: Shift_JIS `ASSIGN "データ.txt"` opens the file whose name is X'8366815B835E2E747874', not the UTF-8 name. On Windows the file system gets the characters. The bytes are still checked: those of no character of the encoding are refused.
+- So is a path which the program sets in an environment variable, which the filename mapping of Micro Focus reads (BKFHFHNAMEU002). A path from the environment of the run is joined to the rest of the name as bytes.
+- The names and values of environment variables are bytes on UNIX too: `DISPLAY "dd_日本" UPON ENVIRONMENT-NAME`, ACCEPT FROM ENVIRONMENT and the variables which the filename mapping looks up (`dd_` and the element, COBDATA, MFEXTMAP, COBDIR) have the bytes of the program. The folders of COBDATA (HRENRHENVV01) are probed, and mfextmap.dat (BKFHFHNAMES016, BKFHFHNAMES017) is read, with these bytes, and the contents of mfextmap.dat are bytes as well. On Windows the names are UTF-8, so mfextmap.dat is matched as UTF-8 there.
+- Separators, `$`, the quote and the escape of the run-time configuration (`filename_quote_char`, `filename_escape_char`) and the letters whose case is ignored are found only where a character of the encoding starts: the second byte of a character of Shift_JIS, such as the X'5C' of 表 or the X'5E' of タ, is none of them.
+- Refused before the statement does anything: a name with bytes which are no character of the encoding, such as `CALL X"81FD"` in Shift_JIS: `not supported: the name of the program: bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read`. An item is named in the message (`the name of the program in N`), and so are the variable and the file.
+- Compiled programs (`cobaltite compile`) read them the same way and refuse the same names with the same message: the encoding of the source goes into the program. Test cases `names-shift-jis-mf` (CALL and CANCEL of a PROGRAM-ID and an ENTRY in Japanese, by literal and by item, a file in ASSIGN) and `names-shift-jis-oo-mf` (INVOKE of a METHOD-ID in Japanese, the file of a class) in `apps/cobaltite-cli/tests/compile`.
+- The names in the area of a CD of the [communication module](../../execution/communication.md) (SYMBOLIC QUEUE, SUB-QUEUE-1 to 3, SOURCE, TERMINAL, DESTINATION) are read in it too, as they are items of 12 character positions (atcomm of Server Express 4.0 SP2). Bytes which are no character of the encoding are refused before the statement asks the message control system: `not supported: the SYMBOLIC QUEUE of INQ: bytes X'81FD' at offset 0 are no character of Shift_JIS, the encoding in which the source is read`. Names put there (`--started-by`, `--started-by-terminal`, and those of a message received) are written in it; one which the item cannot hold in 12 bytes of the encoding, or with a character which the encoding does not have, is refused rather than cut. The same in compiled programs (test cases `mcs-names-shift-jis` and `mcs-names-euc-jp`); test file `crates/cobaltite-interp/tests/communication_names_in_source_encoding.rs`.
+- Not yet: `cobaltite java`.
+- Test file `crates/cobaltite-interp/tests/run_time_names_in_source_encoding.rs` (Shift_JIS and EUC-JP).
+
+<a id="copybook-encodings"></a>
+
+**Copybooks in an encoding of their own.** An `[[override]]` of a `cobaltite.toml` with `encoding` applies to copybooks and members (COPY, `-INC`, `++INCLUDE`, EXEC SQL INCLUDE) by their own paths, not only to the programs it names. Such a member is read in its encoding, and its columns are bytes of that encoding.
+
+- The last `[[override]]` which has the path wins. A member which none has is read in the encoding of the program that copies it, as before.
+- A member whose encoding is that of the program by another label (`sjis` and `Shift_JIS`) has none of its own.
+- Bytes which are no character of the member's encoding are told as above, naming that encoding.
+- When executing (`run`, `compile`, `java`), a program is refused when such a member has characters other than ASCII in program text. Cobaltite would convert its literals into the encoding of the program, but no compiler does that. Micro Focus reads all files of a compilation in one `SOURCE-ENCODING`, which only a byte order mark of a file overrides (GUID-8D8BB85B, Visual COBOL 11.0), and no manual tells of a copybook in another encoding. Comments do not count. Parsing and `check` give a warning.
+- Without a `cobaltite.toml`, the encoding of a project is only guessed from its programs, so `COBALTITE_ENCODING` is taken instead. With one, the encoding it gives a file is kept; a different `COBALTITE_ENCODING` gets a warning on standard error, once. `--encoding` is refused together with `--project`, as before.
+- Tests: `copybooks_in_encodings_of_their_own_guid_8d8bb85b`, `names_of_the_same_encoding` and `a_detected_project_gives_no_encoding` (crates/cobaltite-project); `shift_jis_copybook_under_a_utf8_program_guid_8d8bb85b`, `utf8_copybook_under_a_shift_jis_program_guid_8d8bb85b`, `the_same_encoding_by_another_label` and `cobaltite_encoding_and_the_encoding_of_the_project` (apps/cobaltite-cli/tests/project_encoding.rs).
+
+<a id="byte-order-mark"></a>
+
+**A byte order mark of UTF-8 makes its file UTF-8.** A program, copybook or member which begins with the bytes X'EFBBBF' is read in UTF-8, whatever the encoding of the project, `--encoding` or an `[[override]]` says. Its columns are bytes of UTF-8. `SOURCE-ENCODING` of Micro Focus "can be overridden if the source file includes a Unicode byte order mark (BOM) for UTF-8, UTF-16" (GUID-8D8BB85B, Visual COBOL 11.0; `eY4vVVGe4sV0CftO_viVtA`, 12.0).
+
+- A program file with the mark is a program in UTF-8: `check`, `run`, `compile` and `java` read and run it as UTF-8, and its literals are UTF-8, as with `SOURCE-ENCODING"UTF8"`.
+- The mark counts for its own file only. Copybooks without it are still read in the encoding of the sources.
+- Where a file and its program differ in this way, characters other than ASCII in the file's program text are refused when executing, as for a copybook with an `[[override]]` (above); no manual tells what such literals are. This holds for a copybook with the mark under a program without it, and for one without the mark under a program file with it. Comments do not count; parsing and `check` give a warning. Give both the mark, or neither.
+- Where the sources are UTF-8 anyway, the mark changes nothing.
+- Bytes which are no character of UTF-8 are told as "no character of UTF-8, the encoding of the file by its byte order mark".
+- `cobaltite format` reads and writes such a file in UTF-8 and keeps the mark.
+- The language server reads the file as editors do, so it tells no difference for it. It also tells, on the first line of a document, a `COBALTITE_ENCODING` which is not the encoding the `cobaltite.toml` gives the file, as the command line does on standard error; for a file with the mark the message says so.
+- A file which begins with the byte order mark of UTF-16 (X'FFFE' little endian, X'FEFF' big endian) is refused, naming the mark, unless it is read in that UTF-16 anyway (`--encoding` or `encoding`), where the mark is left out of the text. Micro Focus would read it in UTF-16; reading it in another encoding would make text of bytes which are none.
+- Tests: `byte_order_mark_makes_a_file_utf8_guid_8d8bb85b` and `byte_order_mark_of_utf16_guid_8d8bb85b` (crates/cobaltite-core); `copybook_with_a_byte_order_mark_is_utf8_guid_8d8bb85b`, `bad_bytes_of_a_copybook_with_a_byte_order_mark_guid_8d8bb85b` and `program_with_a_byte_order_mark_is_utf8_guid_8d8bb85b` (crates/cobaltite-parser/tests/source_bytes.rs); `copybook_with_a_byte_order_mark_under_a_shift_jis_program_guid_8d8bb85b`, `program_with_a_byte_order_mark_guid_8d8bb85b` and `byte_order_mark_of_utf16_is_refused_guid_8d8bb85b` (apps/cobaltite-cli/tests/project_encoding.rs); `a_byte_order_mark_keeps_utf8_under_shift_jis_guid_8d8bb85b` (apps/cobaltite-cli/tests/format.rs); `byte_order_mark_of_utf8_in_a_shift_jis_project_guid_8d8bb85b` (apps/cobaltite-lsp/tests/server.rs) and `cobaltite_encoding_against_the_project` (apps/cobaltite-lsp/tests/environment.rs).
+
+<a id="line-endings"></a>
+
+**A source whose lines all end in CR LF, or all in LF, is read as it is; one which mixes the two, or has a CR which ends no line, is a point of [behaviour no manual settles](../../unspecified-behaviour.md#registered-points), refused by default: `USR001` in the dialects of Micro Focus, `USR002` in the others but GC.** For GC the reading of GnuCOBOL below is the rule.
+
+- The reading of GnuCOBOL: each LF ends a line, with a CR before it or not, and a lone CR ends none. GnuCOBOL 3.2 reads so (measured: LF and CR LF end lines in either kind of file; a lone CR inside a comment line makes the rest of the line comment; a file of CRs only is one line).
+- Micro Focus settles it for one format: under `SOURCEFORMAT"TERMINAL"` "the line ends when a carriage-return or new-line is found" (GUID-69AC447D). Such a source is therefore no point; the format itself is refused, as it is not read here (HRCDRHCDIR63).
+- For its formats FIXED, VARIABLE and FREE no page of Micro Focus speaks: `USR001`. `--unspecified USR001=unguaranteed` (or `[unspecified]` of `cobaltite.toml`) reads as that page does: a CR, an LF and CR LF each end a line. The warning names the page. A file of CRs only then ends all its lines alike, but as the policy chose, so it gets the warning too (by default it is refused at its first CR).
+- The other dialects: ISO leaves lines to the implementor (ISO/IEC FCD 1989:2001, 6 Reference format, rule 1c), and no page of their compilers speaks: `USR002`. `--unspecified USR002=unguaranteed` reads as GnuCOBOL does, with a warning which says that this is not guaranteed.
+- The pages of the file handler of Micro Focus are about line sequential files, not source. The search is in [evidence](../../evidence/README.md#the-line-endings-of-a-source-t0411-2026-12-25).
+- Refused, `run`, `compile`, `java` and `test` execute and translate nothing of the file. `check`, `lint`, `flow`, `uses` and `layout` tell the refusal as the error of the file and nothing else of it: no diagnostic of a reading which is refused. The place is that of the first other ending or lone CR.
+- The reading goes with the dialect of each file, as its encoding does: in a project whose `[[override]]` gives some files another dialect, each file is read and decided with its own (`Dialect::cr_ends_lines`, set for the parse of the file).
+- `COBALTITE_LINE_ENDINGS` gives the line endings itself: they are read, and no point is asked, so no warning names GUID-69AC447D for a reading which is not used.
+- `analyze`, `export` and `find` read through the backend, which decides it as the command line does: a refused file gives no graph and no index, only the refusal, at its place, as the error of the file. Accepted, it is read as `run` reads it.
+- The warning of an accepted point is in the manifest of `analyze`, not in the graph: the list `warnings` of the unit, each as the diagnostic of `check --json` (`id` `USR001`, `kind` `unspecified`, `name`, `class`, `level`, `source`, `position`), and on standard error. The warning `check.source.lone-cr` is there too ([units.md](../../ai/graph-export/units.md)). `export` and `find` write no document, so they tell the warning on standard error.
+- `parse`, `query`, `batch`, `unknown` and `dialects` decide it as `check` does: refused, the refusal is all that is told of the file (no tree, hit or row), and the run fails (exit 1, `batch --expected` too). They take no `--unspecified`, so only GC reads such a file there. The parse and the batch of the desktop application decide it too: refused, they show only the refusal; accepted, the warning is among the messages. The text of an editor is read with the reading of a lone CR of its own settings.
+- Where a lone CR is read as no end of a line (GC, or `USR002` accepted), one with text after it on its line gets the warning `check.source.lone-cr`. That text is part of the line, so after the indicator of a comment it is comment, though an editor may show it on a line of its own.
+- Before, the first ending of a file was the only one, so after a lone LF in a file of CR LF the lines were told one short.
+- The places of bytes which are no character of the encoding count lines the same way, with the line endings of `COBALTITE_LINE_ENDINGS` where it is set.
+- The language server maps the places of the parser by the lines of the parser, read as the dialect of the file reads them: as GnuCOBOL does, or with a lone CR ending a line where `USR001` is accepted. An editor ends a line at a lone CR too (as the protocol of the language server does), so where a lone CR ends no line, a place after it shows on a later line of the editor. It tells neither `USR001` nor `USR002`.
+- `[parser]` `line-endings` of `cobaltite.toml` is `"13-10,10"` by default, which is the reading above (with a lone CR where `USR001` is accepted), and `sticky-line-endings` is false. The tokens of the grammars keep the endings of Koopa (CR LF, CR, LF, sticky).
+- Tests:
+  - apps/cobaltite-cli/tests/line_endings.rs: `mixed_endings_are_refused_by_default_usr001_usr002`, `mixed_endings_unguaranteed_usr002`, `micro_focus_unguaranteed_ends_lines_at_a_cr_usr001_guid_69ac447d`, `every_command_decides_the_line_endings_usr001_usr002`, `the_refusal_comes_before_the_parse_usr001_usr002`, `a_project_decides_each_file_with_its_dialect_usr001_usr002`, `cobaltite_line_endings_asks_no_point`, `terminal_format_ends_lines_at_a_cr_guid_69ac447d`, `terminal_format_from_outside_guid_69ac447d`, `gnucobol_reads_mixed_endings_as_measured`, `a_copybook_with_mixed_endings_usr002`, `analyze_decides_the_line_endings_usr001`, `export_decides_the_line_endings_usr001`, `parse_and_query_decide_the_line_endings_usr001_usr002` and `bad_bytes_follow_cobaltite_line_endings`.
+  - crates/cobaltite-core: `cobol_source_ends_lines_at_lf_and_cr_lf_usr002`, `mixed_endings_and_lone_cr_are_found_usr001`, `micro_focus_ends_lines_at_a_lone_cr_guid_69ac447d` and `reading_checked`; the goldens of Koopa (tests/golden.rs).
+  - Others: `indexes_follow_the_lines_of_the_reader` (crates/cobaltite-parser); `mixed_line_endings_usr002` (crates/cobaltite-backend/tests/backend.rs, the defaults of `[parser]`) and `the_parse_of_a_file_decides_the_line_endings_usr001_usr002` (the parse and the batch of the desktop application) and `the_text_of_an_editor_is_read_as_its_settings_say_usr001_guid_69ac447d`; `places_of_the_parser_after_a_lone_cr_and_mixed_endings` and `places_of_the_parser_where_a_cr_ends_a_line_usr001_guid_69ac447d` (apps/cobaltite-lsp).
+
+## Keys
+
+`keys` has what is typed for each `ACCEPT` on the screen, which `--dialect MF`
+[has](../../dialects/compatibility/screens.md#the-screen-of-micro-focus), and `--dialect GC` [too](../../dialects/compatibility/screens.md#the-screen-of-gnucobol):
+
+```toml
+keys = ["4711{Tab}Smith{Enter}", "{F3}"]
+```
+
+Characters are typed as they are. `{{}` is a brace, and the others are `{Enter}`, `{Tab}`, `{BackTab}`, `{Left}`, `{Right}`,
+`{Up}`, `{Down}`, `{Home}`, `{End}`, `{Backspace}`, `{Delete}`, `{Insert}`, `{ClearField}`, `{ClearToEnd}`, `{Undo}`, `{Esc}`,
+`{PgUp}`, `{PgDn}` and `{F1}` to `{F12}`. It is an error if the `ACCEPT` ends before all of them are typed, or does not end.
+
+The screen has 25 lines of 80 columns then. It is written to the standard output as text, as it is at each
+`ACCEPT` and at the end. Colours are not in there. With `keys = []` a program can be executed which only displays something.
+
+## Values
+
+Items are named as in COBOL: `A`, `"A OF B"`, `"A(1, 2)"`. TOML needs the quotes if there is
+more than one word. A number needs a number, and all others need a text. A text gets spaces
+after it as with `MOVE`. An edited item gets its characters as they are.
+
+A value has to fit: it is an error if characters or digits would be lost. `{ hex = "000C" }`
+gives the bytes as they are for any item, and needs exactly as many as that has.
+
+With `CHARSET"EBCDIC"` of Micro Focus texts and numbers are put in EBCDIC, as all data; a text beyond ASCII is
+refused before the run starts ([compatibility](../../dialects/compatibility/README.md), `CHARSET"EBCDIC"`).
+
+<a id="texts-of-the-description"></a>
+These texts of a description go into the data of a program as the bytes of their characters in the encoding of its source (`--encoding`), as its literals have them. Micro Focus does not convert a literal while RUNTIME-ENCODING is the encoding of the source (GUID-12D27CD2, SOURCE-ENCODING GUID-8D8BB85B), and what a program gets from outside is in that encoding too.
+
+- So with `--encoding Shift_JIS` or `EUC-JP`, `accept = ['日本語']` fills `PIC X(6)`, and equals the literal `"日本語"`; in UTF-8 it has 9 bytes.
+- This holds for the values for `ACCEPT` (HRLHLHPDF801), `parm`, whose length counts these bytes (also when the description is read: 11000 kanji fit in Shift_JIS, though they have 33000 bytes in UTF-8), the values of `parameters`, what `calls` set and return (CALL, HRLHLHPDF902, and `LINK` of EXEC CICS), and `environment` (ENVIRONMENT-VALUE, HRLHLHPDF80D). The texts of `cics` are in [cics.md](../../execution/cics.md#values-and-characters).
+- A character which the encoding has no code for (한), or more than one (∪ is X'81BE' and X'879B' of Shift_JIS), is refused, naming it, before the program gets anything of it: `not supported: "∪" for the value 1 for ACCEPT has '∪', for which Shift_JIS, the encoding in which the source of the program is read, has no code, or more than one`. `parm` and `parameters` are refused before the program starts.
+- `{ hex = "..." }` stays as it is. ASCII has the same bytes in every encoding of a source.
+- Compiled programs do the same. So does Java with `parm` and the values of `parameters` (`CobolSql.textBytes`, the same refusals and messages, see [java.md](../../translation/java.md)); it refuses `accept` and `calls`.
+- `arguments` (ACCEPT FROM ARGUMENT-VALUE and COMMAND-LINE) go in the same way; one which cannot is refused before the program starts. The arguments of the command line of `cobaltite run` itself stay as the system gives them.
+- So do the messages of `communication` (`text` and `segments`), when the message control system is made: `日本語ソ表` has 10 bytes in Shift_JIS.
+- So do the texts of `ims`: the segments of `records`, which DL/I gives the I/O area and whose keys it compares with those which the program gives byte by byte, and the `messages`. Their lengths are counted in these bytes: `"表01日本語"` is a segment of 10 bytes in Shift_JIS, of 14 in UTF-8. The basis is that of all these texts, GUID-12D27CD2 on the encoding of `PIC X` data, the I/O area being such data; it says nothing of DL/I itself, and `reference/` has no manual of IMS.
+- So do the keys typed for `ACCEPT` on the screen (`keys`, and what is typed on a terminal): `'日本{Enter}'` fills `PIC X(4)`. Left, Right, Backspace and Delete go over whole characters of the encoding, also over 表, X'955C' in Shift_JIS, whose second byte is the backslash of ASCII. No part of a character stays: Backspace while typing over brings back all of what was typed over, and an insert drops all of a character which it pushes beyond the end. A key of the description which the encoding has no code for, or more than one, is refused naming it (`` not supported: "∪" for value 1 of `keys` has '∪', ... ``); one typed on a terminal rings the bell and is not taken.
+- Tests `description_texts_*` (crates/cobaltite-interp/tests/description_texts_in_source_encoding.rs), compiled `description-texts-shift-jis-mf`, `description-parameters-euc-jp-mf`, `description-texts-refused-mf`, `description-arguments-refused-mf`, `description-parm-long-shift-jis-mf`, `description-messages-shift-jis` and `cics-web-texts-shift-jis-mf` (apps/cobaltite-cli/tests/compile); for `ims` and `keys` the tests `ims_texts_*` and `screen_keys_*` (crates/cobaltite-interp/tests/dli_and_screen_texts_in_source_encoding.rs), `texts_in_the_encoding_of_the_source_guid_12d27cd2` (crates/cobaltite-runtime/src/screen.rs), and compiled `dli-texts-shift-jis-mf`, `screens-keys-shift-jis-mf`, `screens-keys-cut-shift-jis-mf` and `screens-keys-refused-mf`; for `communication` also `description-messages-refused-shift-jis`.
+
+## Parameters
+
+Each has the name of a parameter, and either `value` for all of it, or `values` for the items
+in it. If these are not all of it, `rest` tells what is in the rest: `"spaces"`,
+`"low-values"`, `"initialized"` for zeros in numbers and spaces in all others, or `"unknown"`.
+Without that it is an error. Parameters at the end can be left out; then the program is called
+without them, except for `cobaltite sql` (see below).
+
+What is `"unknown"` can only be moved on as characters; what it is moved to is then not known
+either. What does so, as long as what it does does not depend on what is not known:
+
+- MOVE of characters to characters which are not JUSTIFIED.
+- STRING of characters into characters. It keeps what is not known of its target where it puts
+  nothing. With `DELIMITED BY`, where the delimiter is has to be known: it is found without looking
+  at what is not known, as when it is before that.
+- UNSTRING of characters. Where each piece ends has to be known in the same way, so with
+  `DELIMITED BY` the delimiter has to be found before what is not known; without it the pieces are
+  as long as the fields. A piece moves what is not known on into a field of characters; into one of
+  a number it ends the program. `DELIMITER IN`, `COUNT IN`, `POINTER` and `TALLYING` are known.
+- INSPECT of characters. Where BEFORE and AFTER put the region has to be known. TALLYING counts
+  only if what it finds is the same whatever is not known: it must not have to compare a character
+  which is not known, so `FOR LEADING` which stops before it and `FOR CHARACTERS` count, but
+  `FOR ALL` over it does not. REPLACING replaces in the same case, and what it puts there is then
+  known; if each phrase is `CHARACTERS` or `ALL` of one character, each character is replaced by
+  what it is, so it replaces the known ones and those which are not known stay so. CONVERTING does
+  that too.
+- The functions UPPER-CASE, LOWER-CASE, REVERSE and TRIM of one item of characters, in MOVE or
+  STRING, without reference modification of what they give. TRIM needs its first character which
+  is not a space (LEADING), or its last (TRAILING), or both, to be known.
+
+Any other use of it ends the program with an error which names the parameter: a comparison,
+arithmetic, DISPLAY, the same of national characters or numbers, a delimiter, POINTER or pattern
+which is not known, other functions, a call of a program which is not in the run, or a statement
+for files. It can be put into the text of a dynamic SQL statement, which is then known only in
+part (see below). Compiled programs do not have it.
+
+A `COMMAREA` is described in the same way, if the program has it after `USING`.
+For a program with `EXEC CICS` it is in `cics.commarea` instead.
+
+## CICS
+
+The table `cics` has what `EXEC CICS` gives: files, queues, what comes from the terminal, and more. See [cics.md](../../execution/cics.md).
+
+## IMS
+
+The table `ims` has what DL/I gives to `EXEC DLI`, `CALL 'CBLTDLI'` and `CALL 'AIBTDLI'`: the PCBs, the databases with their
+segments and records, and the input messages. See [dli.md](../../execution/dli.md). The PCBs are the parameters of the program, so such a
+description has no `parameters` or `parm`.
+
+## OpenTP1
+
+The services of Hitachi OpenTP1, which programs call by `CALL`, are not executed yet; only their copybooks are known.
+Until they are, each call can be answered as that of a program which is not there ([Calls](#calls)), with the status
+code in `sets`. What the manuals say, for the implementation, is below; the search record is in
+[evidence.md](../../evidence/README.md#hitachi-opentp1).
+
+Manuals (Japanese, on itpfdoc.hitachi.co.jp; page IDs are the names of their HTML pages):
+
+- OpenTP1 Version 7 プログラム作成リファレンス COBOL言語編, 3000-3-D55-A0, April 2024 (PCBL….HTM).
+- OpenTP1 Version 7 プロトコル TP1/NET/TCP/IP編, 3000-3-D70-50, April 2024 (TCPI….HTM), for the message calls which the first sends there.
+
+How a call looks:
+
+- **By `CALL`.** "OpenTP1のライブラリにある関数に対応したCOBOL-UAP作成用プログラムをCALL文で呼び出します" (PCBL0027).
+- **Programs.** CBLDCADM, CBLDCADT, CBLDCDAM, CBLDCDMB, CBLDCIST, CBLDCJNL, CBLDCJUP, CBLDCLCK, CBLDCLOG, CBLDCMCF, CBLDCPRF, CBLDCRAP, CBLDCRPC, CBLDCRSV, CBLDCRTS, CBLDCTAM, CBLDCTRN, CBLDCUTO (PCBL0032 to PCBL0147) and CBLDCXAT (PCBL0190).
+- **Request code.** The first item of the first parameter, `PIC X(8)`, says what is asked, such as `'CALL    '` or `'BEGIN   '` (PCBL0114, PCBL0139).
+- **Status code.** The next item, `PIC X(5)`, gets five digits: "COBOL言語のステータスコードは5けたの数字列で，USING句で指定する最初の一意名に含まれます" (PCBL0027). `00000` is success, the first row of the table of each request code, such as "00000 正常に終了しました。" (PCBL0114; also PCBL0139, PCBL0043, PCBL0083).
+- **Exceptions.** CBLDCDAM has `'DCDAMSVC'` as the request code and the function, such as `'READ'`, in the second parameter (PCBL0043); CBLDCDMB has `'DCDAMINT'` and the function, such as `'OPEN'` or `'BSEK'`, likewise (PCBL0049, PCBL0055). TAM has a code of four characters, then the status code (PCBL0134).
+
+Status codes, each page with its own list:
+
+| Service | Codes | Pages |
+| --- | --- | --- |
+| RPC | 003nn: 00301 a wrong value, 00302 no `OPEN`, 00307 no answer in time, … | PCBL0114, PCBL0124 |
+| Transactions | 009nn | PCBL0139, PCBL0140 |
+| Locks | 004nn | PCBL0069 |
+| Message log | 019nn | PCBL0073 |
+| DAM | 016nn | PCBL0043 |
+| TAM | 017nn | PCBL0134 |
+| MCF | 71nnn, 72nnn | PCBL0083, TCPI0073 |
+
+The services and programs:
+
+- **RPC.** `CBLDCRPC('CALL    ')` passes the service group, the service name, the input with its length, and room for the answer with its length. Data name C is the kind: 0 synchronous, 2 asynchronous, 1 without an answer, 4 chained, and 32 added for no transaction (PCBL0114).
+- **Service programs.** They get the input, its length, the answer and its length as the four items of `PROCEDURE DIVISION USING`, and set the answer and its length. They have no status code: "ステータスコードはありません。OpenTP1でもステータスコードを参照しません。" (PCBL0030).
+- **Service names.** "サービス名は，サービスプログラムのプログラムIDに対応させます", in the user service definition (PCBL0030, PCBL0011). A service program among the sources can thus be executed, and the description has to say which program a service name is.
+- **Main programs.** A SUP calls `CBLDCRPC('OPEN    ')`, `CBLDCADM('COMPLETE')` and `CBLDCRPC('CLOSE   ')`. An SPP calls `OPEN`, `CBLDCRSV('MAINLOOP')` and `CLOSE`. An MHP calls also `CBLDCMCF('OPEN    ')`, `('MAINLOOP')` and `('CLOSE   ')`. They end with `STOP RUN`, not `EXIT PROGRAM` (PCBL0029).
+- **Not from service programs.** `OPEN`, `COMPLETE`, `MAINLOOP`, `CLOSE`, and `CBLDCMCF('RECEIVE ')` (PCBL0030).
+- **Messages.** The formats of `SEND`, `REPLY`, `SENDRECV`, `SENDSYNC`, `RECVSYNC` and `RESEND` are in the protocol manuals: "形式については，マニュアル「OpenTP1 プロトコル」の該当するプロトコル編を参照してください" (PCBL0088). For TCP/IP they are TCPI0068 to TCPI0086.
+- **XATMI and TX.** The COBOL calls of X/Open: `TPCALL` and the others with TPSVCDEF, TPTYPE and TPSTATUS (PCBL0163, PCBL0168), and the TX calls with TX-RETURN-STATUS, whose values are TX-OK 0, TX-ROLLBACK -2 and so on (PCBL0179).
+- **DML.** MCF can also be used by a communication section with clauses of OpenTP1 (`FOR … STORAGE`, `JOURNAL`, `PROGRAM`, `COMMAND`, `MAP NAME`, `SYNCHRONOUS MODE`, …) and the statements `RECEIVE`, `SEND`, `DISABLE`, `COMMIT` and `ROLLBACK [WITH STOPPING]`, with TP1/Server Base only (PCBL0149). That it is not the communication module of the standard is our inference, as PCBL0149 does not compare the two: the CD entry of ANSI X3.23-1985 (XIV-2 to XIV-4, Communication Description Entry, formats 1 to 3) has none of these clauses, and the module has no `COMMIT` or `ROLLBACK`.
+
+## Calls
+
+Programs which are among the given sources are executed. Each entry for another one is for one
+call of it, in the order of the file. With `repeat = true` it is for all calls from then on.
+
+`sets` has items of the program which calls, or `GLOBAL` ones of those around it. They have to
+be in what it passes `BY REFERENCE`. What is not in `sets` keeps its value.
+`return-code` goes into `RETURN-CODE`; it is 0 if it is not there, as for a program which does
+not set it. If the `CALL` has `RETURNING` with an item, `returning` has the value for that, and there is no
+`return-code`, as `RETURN-CODE` is not set then. With `missing = true` the program cannot be called, as for `ON EXCEPTION`.
+
+## Messages
+
+For programs with the [communication module](../../execution/communication.md), the messages which are there before
+the program starts:
+
+```toml
+[communication]
+configuration = "mcs.toml"            # the queues, terminals and destinations
+started-by-queue = ["ORDERS", "EAST"] # only for a CD with INITIAL; or started-by-terminal
+
+[[communication.messages]]
+queue = ["ORDERS", "EAST"]            # all names of the queue; or terminal = "T1" for a CD FOR I-O
+source = "T1"                         # the terminal which it is from; not known without it
+text = "ONE ORDER"
+times = 3                             # three of them; one without it
+
+[[communication.messages]]
+queue = ["ORDERS", "EAST"]
+segments = ["A MESSAGE ", "WITH TWO SEGMENTS"]
+ends-group = true
+```
+
+This needs `now`, as a message has the date and time when it arrived. Messages for a queue, or from a terminal, which
+is disabled arrive when the program enables it. What the program did not receive is reported after it. So is what it sent
+to destinations without a file or queue.
+
+- [SQL](sql.md)
+
+## Finding dynamic SQL
+
+The desktop application does the same with **Execute to find SQL…** under **Data**, and
+shows the tables in its picture. The line to a table found so tells, when the pointer is on it,
+the inputs, the text of each statement it was found from, with `…` for a part which is not known,
+and whether it was only found from such a part. The API has these as `inputs`, `texts` and
+`partial` of a `DataTransfer`. On the command line,
+`cobaltite sql --input a.toml --input b.toml PROG.cbl` executes the program once for each
+description, and prints the statements which it has put together, and their tables:
+
+```
+PROGRAM PROG
+  PROG.cbl:21:5: EXECUTE IMMEDIATE :TXT
+      DELETE FROM CUST2023
+          with a.toml
+      DELETE FROM CUST2024
+          with b.toml
+  PROG.cbl:28:5: PREPARE S1 FROM :TXT
+      was not executed
+  Tables, as the program itself tells:
+      MAIN reads CONFIG
+      CLEAR writes SQL which is not known
+  Tables, only known from these inputs:
+      CLEAR writes CUST2023, with a.toml
+      CLEAR writes CUST2024, with b.toml
+```
+
+The first tables always hold. The last ones are only what these inputs lead to: others can lead
+to other SQL, so what is not known stays there as such. What the program displays is
+not shown. Files which it writes are written, and are there for the next input.
+
+If a description lacks something, the program ends there with an error. What was found up to
+that is still printed, and the exit status is 3. Often that is the way to write a description: the
+error tells what it needs next. With `--all` every SQL statement is printed as well, in the
+order in which they were executed, with the values of its host variables.
+
+A parameter which the description does not have is there for `cobaltite sql`, as if it had
+`rest = "unknown"` for all of it. A dynamic statement whose text is partly from such bytes is
+printed with `…` for each part which is not known, and its tables are found from the rest, as
+`CLEAR writes CUST2023, from part of the text, with a.toml`. Nothing is guessed for the rest: what
+the statement does is not known, so neither is what it puts into the SQLCA or into host variables,
+and using that, as WHENEVER does, ends the program. A cursor for such a statement cannot be opened,
+nor can it be described. A statement which is all from such bytes is SQL which is not known.
+
+In a block of PL/SQL of Pro*COBOL (`EXEC SQL EXECUTE BEGIN ... END; END-EXEC`), the tables of
+its `EXECUTE IMMEDIATE` are among those which the program itself tells, when the text is one of
+these: a literal; a host variable, with the texts which the program can have put into it, as for
+`EXEC SQL EXECUTE IMMEDIATE :TXT`; or a variable of the block which is given only literals, in its
+declaration or with `:=`, and is named nowhere else, as after `INTO` or as an argument. Any other
+text, as one put together with `||`, is SQL which is not known.
+
+The structure of such a block is parsed (PL/SQL Language Reference 23, chapter 13). The PL/SQL is parsed only for this: it is not executed, and its errors are not reported.
+
+- Parsed: its declarations (variables and constants with their values, cursors, procedures and functions, and TYPE, SUBTYPE and PRAGMA as they are), its statements (`:=`, IF, CASE, LOOP, WHILE and FOR, EXIT and CONTINUE, nested blocks, calls, OPEN, FETCH and CLOSE, `EXECUTE IMMEDIATE` with INTO, USING and RETURNING, RETURN, RAISE, GOTO, NULL, labels and the statements of SQL) and its exception handlers.
+- Expressions are not parsed: only their host variables, their parentheses and the queries in those are known.
+
+What a block does to its host variables:
+
+- A host variable which the block only reads, as in a condition or in the WHERE of a query, is the same after it.
+- One which it can change, as the target of `:=` or `INTO`, an argument, which a procedure can change, a bind of USING or a cursor variable, is not known after it until the program puts something else into it; neither is any host variable of a stored procedure.
+
+A block whose structure is not understood is taken as before: its statements of SQL and its host variables are known, and every host variable may be changed. Such blocks are one with a CASE expression in a condition, a statement which none of these is and which has one of their words in it, or a statement of PL/SQL which is not in this list and has its own statements.
+
+For Pro*COBOL (`--sql oracle`), a table or a procedure after which `@` names a database link, as
+`SCOTT.EMP@REMOTE.EXAMPLE.COM`, is shown as `SCOTT.EMP through the database link
+REMOTE.EXAMPLE.COM`. For other databases `@` is part of the name.
+
+For Pro*COBOL, `AT` and the database go before the statement which an answer is for: `AT REMOTE
+DELETE FROM T1` needs `statement = "AT REMOTE DELETE ..."`, as an answer for `DELETE ...` is for
+the default database. With `AT :DB-NAME` it is `"AT :DB-NAME DELETE ..."`, and `with = { DB-NAME =
+"ORACLE1" }` tells the databases apart. `OPEN` of a cursor has the `AT` of its `DECLARE`, and
+`PREPARE`, `EXECUTE` and `DESCRIBE` that of the `DECLARE STATEMENT` of their statement. `COMMIT` and
+`ROLLBACK` close only the cursors at their own database. A table is shown as `EMP at the database
+REMOTE`.
+
+For Pro*COBOL this was tried on a batch program as one from practice would be: fixed format, the
+ORACA, WHENEVER, and statements of methods 1, 2 and 3 put together with STRING from what the
+operator gives (the test `pro_cobol_dynamic_sql_of_a_batch_program`); and on the samples of the
+Guide for these methods (G 9-7 to 9-17), which have `EXEC ORACLE OPTION (ORACA=YES)`. Those run
+alike, and with an error of Oracle in the description they display the text, the file and the line
+from the ORACA, as the program of the test does.
+
+## Directives of Micro Focus
+
+The project files of the IDE of Micro Focus (`.cblproj`, `.mfproj`) are not read, and the
+settings of its project properties are not either, such as the `DIALECT` there. What such a
+setting says is written as a directive of Micro Focus, each a text as after `$SET`, in
+`cobaltite.toml` or on the command line. They are only for the dialect `mf`.
+
+```toml
+[source]
+dialect = "mf"
+directives = ['DIALECT"OSVS"', 'USE"proj"']
+```
+
+```
+cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
+```
+
+`DIRECTIVES"file"`, `DIR"file"` and `USE"file"` read a file of directives where they are. A
+file is looked for in the folder of the project (on the command line: the current folder)
+and then in the folder of the environment variable `COBDIR`; a name without an extension is
+tried with `.dir` first. Where no folder is known, as when the analysis is called as a library without
+directives from outside, they are refused (HRCDRHCDIR74, HRCDRHCDIR2R; the test `micro_focus_rest_of_the_list` in
+cobaltite-rules).
+
+The directives count in the order of the manual of Micro Focus (GUID-BC811861 of Visual
+COBOL 8.0), and what comes later overrides what comes before it:
+
+1. `cobol.dir`, in the current folder and then in `etc` below `COBDIR`, unless `NOCOBOLDIR`
+   is given.
+2. The options `-C` in `$COBDIR/etc/cobopt`, then those in the environment variable `COBOPT`.
+   The manual has these for UNIX only, so they are read only where `platform` of the rules is `"unix"`,
+   whichever machine runs Cobaltite; without `platform`, either of them is an error.
+3. The directives of `cobaltite.toml` and those of the command line.
+4. `$SET` in the source.
+
+**How the files of directives are read.** `cobol.dir`, `$COBDIR/etc/cobopt` and the files of `USE` and `DIRECTIVES` are read in the encoding of the sources (`--encoding`), such as Shift_JIS or EUC-JP. Details: [evidence.md](../../evidence/micro-focus.md#mf-directive-files).
+
+- Bytes which are no characters of that encoding are an error that names the file; they are never read as U+FFFD.
+- A file name in single quotes, as `USE'name'`, is refused: the pages searched put a parameter in double quotes or parentheses (HRCDRHCDIR0X), and none takes single quotes.
+- Any other parameter in apostrophes, as `OOCTRL'-W'`, is refused too, in `$SET`, in files of directives and inside the text of `-C` of `cob`; quotes around the whole text of `-C` are taken. `-C name=value` in `cobopt` or `COBOPT` is read as `name(value)`, as `cob` maps it (cycomp 6.5.1 of Server Express 4.0 SP2). Details: [evidence.md](../../evidence/micro-focus.md#mf-directive-quotes).
+- A directive of `cobol.dir` which the books of the chosen level do not have is passed over with the remark `PRT002` at Enterprise Developer 2.1 to 2.3 before 2.3 Update 1 (`MF:2.1`, `MF:2.2`, `MF:2.2U1`, `MF:2.2U2`, `MF:2.3`, and levels 16 and 17) and Server Express 4.0 SP2 (`MF:SX4.0SP2`): their compilers go on without it (HHBUCHCOMP09; 10.2.6.2.1 of cycobc). At the other levels it is refused; from 2.3 Update 1 on (`MF:2.3U1`, `MF:2.3U2`, `MF:18`) the compiler ends compilation (HHBUCHCOMP09 of ED23U1, VC23U2 and of 3.0 to 11.0). Wrong values and the directives of files which `cobol.dir` names are refused at every level.
+- Tests: `files_in_the_encoding_of_the_sources`, `names_of_files_in_single_quotes_hrcdrhcdir0x`, `equals_in_options_of_cob_cycomp` and `directives_of_cobol_dir_itself_hhbuchcomp09` (`directives.rs`), `rejected_directive_of_cobol_dir_hhbuchcomp09` and `parameters_in_apostrophes_hrcdrhcdir0x` (`mf_directives.rs`), `rejected_directive_of_cobol_dir_hhbuchcomp09` (cobaltite-semantics), `cobol_dir_by_the_encoding_hhbuchcomp09` (cobaltite-project).
+
+**Where the `$` goes.** A line of `$SET`, `$IF`, `$ELSE`, `$END` or `$DISPLAY` of Micro Focus has its `$` in column 7 in fixed and variable format and in column 1 in free format. With the dialect `mf`, such a line with its `$` elsewhere is refused: a program with it is not executed, and an analysis warns of it. Details: [evidence.md](../../evidence/micro-focus.md#mf-dollar-column).
+
+- Column 7: "the $ character must be in column 7" (HHBUCHCOMP08 of Visual COBOL 11.0); "a dollar ($) in column 7 in fixed-format source, or column 1 in free-format source" (Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1, dWJcfTu5q8~Ds0KaT3rEyw of Visual COBOL 11.0). Variable format has the areas of fixed format (OBGYGeKWSP4ZyaeXvNcpBQ of Visual COBOL 12.0).
+- Column 1 in free format, the indicator area, where `$` marks a "special line (for example, directive, conditional compilation)" (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0).
+- Refused: a `$` in column 8 or further right, also after a tab (column 9 with `SOURCETABSTOP"8"`), an indented `$` in free format, in the source or in a copybook. No page tells what the compiler does with such a line.
+- Taken: a sequence number in columns 1 to 6 before a `$` in column 7.
+- GnuCOBOL (`gc`) takes the `$` further right in fixed and variable format, as cobc 3.2 does (measured); without a dialect the lines are read so as well.
+- An indented line of free format is no directive, as in the tests of Koopa, and as a `$` line of PL/SQL in a block of `EXEC SQL` has it. Outside such a block it is refused for every dialect, never left out without a word: cobc 3.2 takes it as a directive (measured), and no page of Micro Focus tells what its compiler does.
+- One rule for the column, `cobsql::dollar_column` of cobaltite-rules, for the reader, the look for `PREPROCESS(cobsql)` before parsing and the semantics. Test `mf_dollar_column` (cobaltite-parser).
+- The look before parsing reads the lines of directives in the encoding of the sources (`--encoding`, or that of
+  the project). Bytes which are no character of it, and a character which column 72 of fixed format cuts in two,
+  are refused with the line and column, not read as U+FFFD (HHBUCHCOMP08; test
+  `cobsql_pre_scan_in_shift_jis_and_euc_jp_hhbuchcomp08`, cobaltite-rules).

@@ -2,7 +2,7 @@
 //! `cobaltite-llvm`. The program owns its data and its flow of control, and calls these
 //! functions for what statements do. They do it with the same functions of
 //! `cobaltite-runtime` as the interpreter, so that compiled programs do exactly what
-//! `cobaltite run` does. docs/native.md describes the interface.
+//! `cobaltite run` does. docs/translation/native.md describes the interface.
 //!
 //! Every function takes the context which [`cbl_start`] made. Items are given as a pointer to
 //! their bytes, their length, and the index of their description in [`Meta::kinds`]. Numbers
@@ -20,6 +20,7 @@ pub mod dli;
 mod levels;
 mod meta;
 pub mod markup;
+pub mod mq;
 pub mod objects;
 pub mod outside;
 mod pointers;
@@ -40,7 +41,7 @@ use cobaltite_runtime::sorting::{self, Lengths, Work};
 use cobaltite_runtime::output::Characters;
 use cobaltite_runtime::statements::{self, NotAccepted};
 use cobaltite_runtime::{
-    class_test, compare, compare_floating, figurative_bytes, forward_overlap, move_overlapping, move_to, nearest_to_zero, Arithmetic, Class, Decimal, Exact, Fault, Float, Form,
+    class_test, compare, compare_floating, figurative_bytes, forward_overlap, move_overlapping, move_to, nearest_to_zero, zoned_overlap_refused, zoned_source_after_move, Arithmetic, Class, Decimal, Exact, Fault, Float, Form,
     Forty, Kind, Source,
 };
 
@@ -85,6 +86,9 @@ type Connector = Connection<Option<Work>>;
 /// What a run of compiled programs has.
 pub struct Ctx {
     meta: Meta,
+    /// The name which `cbl_called` gives, of a program which is only described, in the encoding of
+    /// the source, as the names in items are.
+    called_name: Vec<u8>,
     input: Box<dyn BufRead>,
     out: Box<dyn Write>,
     errors: Box<dyn Write>,
@@ -105,6 +109,8 @@ pub struct Ctx {
     moved_at: usize,
     /// Whether a target of the MOVE started within its source, see `cobaltite_runtime::moved_over`.
     moved_over: bool,
+    /// Set by `cbl_move_rewrites`: whether the source of a MOVE statement may be rewritten where it is.
+    moved_rewrites: Option<bool>,
     /// What a DISPLAY has so far.
     shown: Vec<u8>,
     files: Vec<Connector>,
@@ -150,7 +156,7 @@ pub struct Ctx {
     sticky: Vec<Vec<Performed>>,
     /// The arguments of the run, without the name of the program, what programs have done to
     /// them and to the environment, and the operands of the next `cbl_outside`.
-    arguments: Vec<String>,
+    arguments: Vec<Vec<u8>>,
     changed: cobaltite_runtime::outside::Changed,
     /// [MF] What took the command line with `command_line_accept` (HRRTRHRTCF0R).
     first_input: cobaltite_runtime::configuration::FirstInput,
@@ -186,6 +192,8 @@ pub struct Ctx {
     cics: cics::Session,
     /// What there is of IMS, and the masks of its PCBs.
     dli: cobaltite_description::dli::exec::Session,
+    /// The C client of IBM MQ, with `[mq]` in the description (`mq`).
+    mq: Option<Box<dyn cobaltite_description::mq::Client>>,
     masks: Vec<Box<[u8]>>,
     /// What is on the screen, and what is known of it.
     on_screen: cobaltite_description::screens::OnScreen,
@@ -225,10 +233,20 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     }
     cobaltite_runtime::charset::set(if meta.programs.first().is_some_and(|p| p.ebcdic) { cobaltite_runtime::charset::Charset::Ebcdic } else { cobaltite_runtime::charset::Charset::Ascii });
     cobaltite_runtime::set_invalid_zoned(meta.programs.first().map_or(cobaltite_rules::InvalidZoned::Error, |p| p.rules.invalid_zoned));
+    cobaltite_runtime::set_zoned_moves(meta.programs.first().map_or(cobaltite_rules::ZonedMoves::ByValue, |p| p.rules.zoned_moves));
     // [MF] The run-time configuration file, before anything else (HRRTRHRTCF01).
     if let Some(first) = meta.programs.first().filter(|p| p.rules.reads_configuration) {
-        if let Err(e) = cobaltite_runtime::configuration::start(first.windows) {
+        // NATIVE-FLOATING-POINT of each program decides whether MAINFRAME_FLOATING_POINT counts for it (HRCDRHCDIRBD).
+        let native = cobaltite_runtime::configuration::NativeFloats::of(meta.programs.iter().map(|p| p.native_floating_point));
+        if let Err(e) = cobaltite_runtime::configuration::start(first.windows, native) {
             end_before(&e);
+        }
+        // [MF] An indexed file which some statement opens, in a format of the file handler configuration file which is
+        // not done here: refused before anything runs, with the file of the first name, as `cobaltite run` (HRFLRHEXFH15).
+        let handler = cobaltite_runtime::handler::current();
+        let refused = meta.files.iter().filter_map(|f| f.shape.refused_by_handler(&f.name, &handler).map(|text| (f.name.clone(), text))).min();
+        if let Some((_, text)) = refused {
+            end_before(&text);
         }
     }
     // As `cobaltite run` does.
@@ -241,11 +259,19 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     let external_files = meta.external_files.len();
     let records = meta.programs.iter().flat_map(|p| &p.externals).map(|e| e.0 as usize + 1).max().unwrap_or(0);
     let arguments = arguments();
-    let (described, mcs) = described::read(!arguments.is_empty());
+    let (described, mcs) = described::read(!arguments.is_empty(), meta.source_encoding.as_deref());
     let debugging = if described.is_some() { false } else { debugging() };
-    let arguments = described.as_ref().and_then(|d| d.description.arguments.clone()).unwrap_or(arguments);
+    // Those of a description in the encoding of the source, as its literals; one which cannot be is refused when the
+    // first program starts (`make_parameters`).
+    let encoding = meta.source_encoding.clone();
+    let arguments = match described.as_ref().map(|d| d.description.arguments_in(encoding.as_deref())) {
+        Some(Ok(Some(all))) => all,
+        Some(_) => Vec::new(),
+        None => arguments.into_iter().map(String::into_bytes).collect(),
+    };
     let ctx = Ctx {
         meta,
+        called_name: Vec::new(),
         input: Box::new(io::stdin().lock()),
         out,
         errors,
@@ -260,6 +286,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         moved_from: (0, 0, 0),
         moved_at: 0,
         moved_over: false,
+        moved_rewrites: None,
         shown: Vec::new(),
         files,
         declared: None,
@@ -306,6 +333,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         undefined: Default::default(),
         cics: Default::default(),
         dli: Default::default(),
+        mq: None,
         masks: Vec::new(),
         observed: Vec::new(),
         vectors: Vec::new(),
@@ -714,7 +742,8 @@ pub unsafe extern "C" fn cbl_computed(ctx: *mut Ctx, program: u32, checked: bool
     if std::mem::take(&mut ctx.zero_power) && checked {
         ctx.outcome = Outcome::Failed;
     }
-    match ctx.fault.take() {
+    let refuses = ctx.rules(program).refuses_division_by_zero();
+    match ctx.fault.take().map(|fault| statements::undefined_division(fault, checked, refuses)) {
         None => 1,
         Some(fault) if statements::is_size_error(fault, checked, ctx.rules(program).ignores_division_by_zero()) => {
             ctx.outcome = Outcome::Failed;
@@ -724,18 +753,19 @@ pub unsafe extern "C" fn cbl_computed(ctx: *mut Ctx, program: u32, checked: bool
     }
 }
 
-/// Puts a number into an item.
+/// Puts a number into an item. `unchecked`: the bits of `statements::Unchecked`, see `statements::put_result`.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_store(ctx: *mut Ctx, h: u32, kind: u32, ptr: *mut u8, len: u64, rounded: bool, checked: bool) {
+pub unsafe extern "C" fn cbl_store(ctx: *mut Ctx, h: u32, kind: u32, ptr: *mut u8, len: u64, rounded: bool, checked: bool, unchecked: u32) {
     let ctx = &mut *ctx;
     ctx.undefined.defines(ptr, len);
     let target = bytes_mut(ptr, len);
     let kind = ctx.kind(kind).clone();
+    let unchecked = statements::Unchecked::new(unchecked as u8);
     let fits = match ctx.num(h).clone() {
-        Num::Forty(x) => statements::put_number(&kind, target, x, rounded, checked),
-        Num::Exact(x) => statements::put_number(&kind, target, x, rounded, checked),
-        Num::Float(x) => statements::put_number(&kind, target, x, rounded, checked),
-        Num::Decimal(x) => statements::put_number(&kind, target, x, rounded, checked),
+        Num::Forty(x) => statements::put_result(&kind, target, x, rounded, checked, unchecked),
+        Num::Exact(x) => statements::put_result(&kind, target, x, rounded, checked, unchecked),
+        Num::Float(x) => statements::put_result(&kind, target, x, rounded, checked, unchecked),
+        Num::Decimal(x) => statements::put_result(&kind, target, x, rounded, checked, unchecked),
     };
     match fits {
         Ok(true) => {}
@@ -990,6 +1020,34 @@ pub unsafe extern "C" fn cbl_compare(ctx: *mut Ctx, program: u32, at: u32, ai: u
     }
 }
 
+/// [MF] [`cbl_compare`] with DBSPACE"MIXED" (HRCDRHCDIR2J): `space` is the DBCS space, its first byte high;
+/// `defined` is 1 if the page defines the comparison (see `Mixed` in cobaltite-runtime); `relation` is the code of the
+/// relation, see `relation_holds` there.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_compare_mixed(
+    ctx: *mut Ctx,
+    program: u32,
+    at: u32,
+    ai: u32,
+    ap: *const u8,
+    al: u64,
+    bt: u32,
+    bi: u32,
+    bp: *const u8,
+    bl: u64,
+    space: u32,
+    defined: u32,
+    relation: u32,
+) -> i32 {
+    let ctx = &mut *ctx;
+    let mixed = cobaltite_runtime::Mixed { space: (space as u16).to_be_bytes(), defined: defined != 0 };
+    let result = cobaltite_runtime::compare_mixed(ctx.source(at, ai, bytes(ap, al)), ctx.source(bt, bi, bytes(bp, bl)), ctx.meta.programs[program as usize].collation.as_ref(), mixed, |o| cobaltite_runtime::relation_holds(relation, o));
+    match result {
+        Ok(o) => ordering(o),
+        Err(fault) => ctx.fault(fault),
+    }
+}
+
 /// The LIKE condition of RM/COBOL. `how` has 1 for TRIMMED LEFT, 2 for TRIMMED RIGHT, 4 for
 /// CASE-INSENSITIVE and 8 if the pattern is an item, whose trailing spaces are not part of it.
 #[no_mangle]
@@ -1023,6 +1081,15 @@ pub unsafe extern "C" fn cbl_move_from(ctx: *mut Ctx, tag: u32, id: u32, ptr: *c
     ctx.moved_from = (tag, id, name);
     ctx.moved_at = ptr as usize;
     ctx.moved_over = false;
+    ctx.moved_rewrites = None;
+}
+
+/// [GC] run.zoned-moves: after [`cbl_move_from`] of a MOVE statement, as the interpreter does it there: the sign of the
+/// source is made valid where it was, if no target can change that place (`fixed`), and a target which shares bytes
+/// with the source is refused.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_move_rewrites(ctx: *mut Ctx, fixed: bool) {
+    (*ctx).moved_rewrites = Some(fixed);
 }
 
 /// [`cbl_move_to`] for Micro Focus, which moves to an item which starts within the source as
@@ -1053,9 +1120,26 @@ pub unsafe extern "C" fn cbl_move_to(ctx: *mut Ctx, kind: u32, ptr: *mut u8, len
     let ctx = &mut *ctx;
     ctx.undefined.defines(ptr, len);
     let (tag, id, name) = ctx.moved_from;
+    let rewrites = ctx.moved_rewrites.filter(|_| tag == ITEM);
+    if rewrites.is_some() {
+        let (at, size, to) = (ctx.moved_at, ctx.moved.len(), ptr as usize);
+        if at < to + len as usize && to < at + size && zoned_overlap_refused(ctx.kind(id), ctx.kind(kind)) {
+            ctx.fail(cobaltite_runtime::ZONED_OVERLAP)
+        }
+    }
     let target = bytes_mut(ptr, len);
     let result = move_to(ctx.kind(kind), target, ctx.source(tag, id, &ctx.moved));
     match result {
+        // [GC] run.zoned-moves: cobc 3.2 makes a sign which is not valid valid in the source.
+        Ok(()) if rewrites.is_some() => {
+            if let Some(changed) = zoned_source_after_move(ctx.kind(id), &ctx.moved, ctx.kind(kind)) {
+                if rewrites == Some(false) {
+                    ctx.fail(cobaltite_runtime::ZONED_MOVED_SOURCE)
+                }
+                bytes_mut(ctx.moved_at as *mut u8, changed.len() as u64).copy_from_slice(&changed);
+                ctx.moved = changed;
+            }
+        }
         Ok(()) => {}
         Err(Fault::NotNumeric) if tag == ITEM => {
             let text = statements::not_a_number(ctx.text(name), &ctx.moved);
@@ -1308,11 +1392,40 @@ impl Ctx {
     }
 
     /// Where the file is, a path or a device of Micro Focus, or the status of OPEN if it cannot be found out, as
-    /// `located` of the interpreter.
+    /// `located` of the interpreter: `cobaltite_runtime::files::assigned_os_path`, with the bytes of the program on
+    /// UNIX.
     fn located(&mut self, file: u32, areas: &Areas) -> Result<Result<PathBuf, files::Device>, files::Status> {
-        let name = self.assigned_name(areas);
+        let (bytes, name) = self.assigned_name(file, areas);
         let mapping = self.meta.files[file as usize].mapping;
-        match self.described_file(&name).map_or_else(|| files::assigned_path(&name, mapping, |n| self.changed.variable(n)), Ok) {
+        if let Some(path) = self.described_file(&name) {
+            return Ok(Ok(path));
+        }
+        let file_name = &self.meta.files[file as usize].name;
+        // The value of a variable which the program has set is in the encoding of the source too, as
+        // in the interpreter.
+        let refused = std::cell::RefCell::new(None);
+        let value = |n: &[u8]| {
+            let decode = |bytes: &[u8]| {
+                let n = self.shown_os_name(n);
+                self.name_in_source(bytes, &format!("the value of the environment variable {n}, which gives the file {file_name}"))
+            };
+            self.changed.os_value(n, decode).unwrap_or_else(|why| {
+                refused.borrow_mut().get_or_insert(why);
+                None
+            })
+        };
+        // On UNIX the names are the bytes of the program, whose characters the decoder of the encoding tells; on
+        // Windows UTF-8.
+        let system = if cfg!(unix) { self.meta.source_encoding.as_deref() } else { None };
+        let starts = |b: &[u8]| cobaltite_core::util::character_starts_with(b, system);
+        let bytes_of = |c: char| cobaltite_core::util::encode_with(&c.to_string(), system).ok();
+        let shown = |b: &[u8]| self.shown_os_name(b);
+        let names = files::SystemNames { starts: &starts, bytes_of: &bytes_of, shown: &shown };
+        let located = files::assigned_os_path(&cobaltite_runtime::outside::os_name(&bytes, &name), mapping, &value, &names);
+        if let Some(why) = refused.into_inner() {
+            self.fail(&why);
+        }
+        match located {
             Ok(path) => Ok(Ok(path)),
             Err(files::Unlocated::Device(device)) => Ok(Err(device)),
             Err(files::Unlocated::Status(status)) => Err(status),
@@ -1353,21 +1466,38 @@ impl Ctx {
         }
     }
 
-    /// Where the file is, for messages: the name it is assigned to if that cannot be found out.
+    /// Where the file is, for messages: the name it is assigned to if that cannot be found out. A path of the system
+    /// is shown in the characters of the encoding of the source, as in the interpreter.
     fn path(&mut self, file: u32, areas: &Areas) -> PathBuf {
         match self.located(file, areas) {
-            Ok(Ok(path)) => path,
-            _ => self.assigned_name(areas).into(),
+            Ok(Ok(path)) => self.shown_path(path),
+            _ => self.assigned_name(file, areas).1.into(),
         }
     }
 
-    fn assigned_name(&mut self, areas: &Areas) -> String {
+    #[cfg(unix)]
+    fn shown_path(&self, path: PathBuf) -> PathBuf {
+        use std::os::unix::ffi::OsStrExt;
+        self.shown_os_name(path.as_os_str().as_bytes()).into()
+    }
+
+    #[cfg(not(unix))]
+    fn shown_path(&self, path: PathBuf) -> PathBuf {
+        path
+    }
+
+    /// The bytes of the name a file is assigned to, without the spaces and NULs at the end, and its characters in
+    /// the encoding of the source: bytes which are no character of it end the run, never U+FFFD, with which another
+    /// file would be opened.
+    fn assigned_name(&mut self, file: u32, areas: &Areas) -> (Vec<u8>, String) {
         let (ptr, len) = self.reached(Some(areas), areas.assigned as *mut u8, areas.assigned_length, &areas.assigned_reach);
         // SAFETY: the program gives the area of the name with its length.
         let name = unsafe { bytes(ptr, len) };
         // The name is in the characters of the run unit (8.11.1 of prnals).
         let name = cobaltite_runtime::charset::to_ascii_bytes(name);
-        String::from_utf8_lossy(&name).trim_end_matches([' ', '\0']).to_string()
+        let name = cobaltite_runtime::outside::trimmed_name(&name).to_vec();
+        let characters = self.decoded_name(&name, |c| format!("the name to which the file {} is assigned", c.meta.files[file as usize].name));
+        (name, characters)
     }
 
     /// As `done` of the interpreter.
@@ -1520,6 +1650,12 @@ pub unsafe extern "C" fn cbl_open(ctx: *mut Ctx, file: u32, areas: *const Areas,
         Ok(Err(device)) => ctx.open_device(file, device, mode),
         Err(status) => status,
     };
+    // [MF] NOKEYCHECK, as `cobaltite run` (HRCDRHCDIR3Z).
+    if status == *b"39" {
+        if let Some(why) = ctx.files[file as usize].opened.refused_open(&ctx.meta.files[file as usize].name) {
+            ctx.fail(&why);
+        }
+    }
     if status[0] == b'0' && ctx.meta.files[file as usize].has_linage {
         ctx.opening = Some((status, no_rewind));
         return true;
@@ -2080,6 +2216,12 @@ impl Ctx {
             Ok(Err(device)) => self.open_device(file, device, mode),
             Err(status) => status,
         };
+        // [MF] NOKEYCHECK, as OPEN and `cobaltite run` (HRCDRHCDIR3Z).
+        if status == *b"39" {
+            if let Some(why) = self.files[file as usize].opened.refused_open(&self.meta.files[file as usize].name) {
+                self.fail(&why);
+            }
+        }
         self.pass_output(file);
         if status[0] != b'0' && self.rules_of(file).sorts_without_files {
             self.set_sort_return(sort_return, sorting::FAILED);

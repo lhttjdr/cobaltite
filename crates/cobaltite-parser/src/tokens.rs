@@ -6,15 +6,16 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use cobaltite_cobol::sources::{
-    CompilerDirectives, ContinuationOfLines, DebuggingIndicators, DebuggingLines, DebuggingMode, InlineComments, ProgramArea, Replacing, SourceCharacters, SqlComments,
+    CompilerDirectives, ContinuationOfLines, DebuggingIndicators, DebuggingLines, DebuggingMode, InlineComments, ProgramArea, Replacing, SourceCharacters, SqlComments, Tabs,
 };
-use cobaltite_cobol::{column_rule, CobolProject};
+use cobaltite_cobol::{column_rule, CobolProject, TabStops};
 use cobaltite_core::data::ColumnRule;
 use cobaltite_core::grammar::Grammars;
-use cobaltite_core::sources::{line_endings, LineSplitter, Source, StackOfSources, TokenSeparator};
+use cobaltite_core::sources::{LineSplitter, Source, StackOfSources, TokenSeparator};
 use cobaltite_grammars::dialects::Dialect;
 use cobaltite_grammars::tokens::directive_parser;
 
+use crate::bad_bytes::SharedCodes;
 use crate::preprocessing::{CopyInclude, Replace, SqlInclude};
 
 /// Builds the token source for COBOL text (`CobolTokens.getNewSource`):
@@ -42,12 +43,24 @@ pub fn cobol_tokens(
     dialect: Option<Dialect>,
     executing: bool,
 ) -> Box<dyn Source> {
+    cobol_tokens_with_codes(file, text, project, grammars, dialect, executing, SharedCodes::default())
+}
+
+/// [`cobol_tokens`], where `codes` has those of the file as it was read, if it was, and gets those
+/// of the members which the preprocessing stages read. COPY REPLACING and REPLACE compare them:
+/// text-words of the same characters but in other codes do not match (T0281).
+pub fn cobol_tokens_with_codes(
+    file: Option<&Path>,
+    text: &str,
+    project: &Rc<dyn CobolProject>,
+    grammars: &Arc<Grammars>,
+    dialect: Option<Dialect>,
+    executing: bool,
+    codes: SharedCodes,
+) -> Box<dyn Source> {
     let mut input_stack = StackOfSources::new();
-    let splitter = match file {
-        Some(f) => LineSplitter::for_file(f, text, line_endings::choices()),
-        None => LineSplitter::with_line_endings(None, text, line_endings::choices()),
-    };
-    input_stack.push(Box::new(splitter.with_column_rule(columns_for(project, file))));
+    let splitter = LineSplitter::for_source(file, text);
+    input_stack.push(Box::new(splitter.with_column_rule(columns_for(project, file, dialect))));
     // What some characters are, as the directives say.
     let characters = Rc::new(std::cell::Cell::new(dialect.map(|d| d.characters()).unwrap_or_default()));
     let read = SourceCharacters::new(Box::new(input_stack), characters.clone());
@@ -59,6 +72,9 @@ pub fn cobol_tokens(
         CompilerDirectives::new(Box::new(read), format, directive_parser(grammars.clone()))
             .with_defines(project.defines())
             .with_not_known(&dialect.map(|d| d.not_known()).unwrap_or_default());
+    // The members of EXEC SQL INCLUDE, whose lines a precompiler reads as those of the source.
+    let members = cobaltite_cobol::sources::PrecompilerMembers::default();
+    let directives = directives.with_precompiler_members(members.clone());
     let directives = match dialect {
         Some(d) => d.with_formats(directives).with_character_directives(characters, move |directive, before| d.characters_after(directive, before)),
         None => directives,
@@ -67,7 +83,7 @@ pub fn cobol_tokens(
     // Split lines according to the source format.
     let area = ProgramArea::new(Box::new(directives), project.tab_length(file), project.tab_stops(file).clone());
     let area = match dialect {
-        Some(d) => d.with_comments(area),
+        Some(d) => d.with_comments(area).with_dialect(d.name),
         None => area,
     };
 
@@ -93,7 +109,7 @@ pub fn cobol_tokens(
         }
     };
     if !preprocessing {
-        return words(Box::new(ContinuationOfLines::new(Box::new(SqlComments::new(comments)))));
+        return words(Box::new(ContinuationOfLines::new(Box::new(crate::bad_bytes::BadByteTokens::new(Box::new(SqlComments::new(comments)))))));
     }
 
     let debugging_lines = dialect.is_none_or(|d| d.replaces_in_debugging_lines());
@@ -103,17 +119,61 @@ pub fn cobol_tokens(
     let ignores_libraries = dialect.is_some_and(|d| d.ignores_missing_libraries());
     let copy = CopyInclude::new(comments, grammars.clone(), grammar, project.clone(), debugging_lines)
         .ignoring_missing_libraries(ignores_libraries)
-        .with_dialect(dialect);
+        .with_dialect(dialect)
+        .with_codes(codes.clone());
     let cuts_ctrl_z = !dialect.is_some_and(|d| d.keeps_ctrl_z());
-    let sql = SqlInclude::new(Box::new(copy), grammars.clone(), grammar, project.clone(), cuts_ctrl_z).with_dialect(dialect);
+    let sql = SqlInclude::new(Box::new(copy), grammars.clone(), grammar, project.clone(), cuts_ctrl_z)
+        .with_dialect(dialect)
+        .with_members(members)
+        .with_codes(codes.clone());
     // After the copybooks, which can have SQL as well.
-    let continuations = ContinuationOfLines::new(Box::new(SqlComments::new(Box::new(sql))));
+    let continuations = ContinuationOfLines::new(Box::new(crate::bad_bytes::BadByteTokens::new(Box::new(SqlComments::new(Box::new(sql))))));
     let replaced = replacing(Box::new(continuations));
-    let replace = Replace::new(Box::new(replaced), grammars.clone(), grammar, debugging_lines);
+    let replace = Replace::new(Box::new(replaced), grammars.clone(), grammar, debugging_lines).with_codes(codes);
     words(Box::new(replacing(Box::new(replace))))
 }
 
 /// How wide characters, and tabs above all, are in a file of the project.
-pub(crate) fn columns_for(project: &Rc<dyn CobolProject>, file: Option<&Path>) -> ColumnRule {
-    column_rule(project.tab_length(file), project.tab_stops(file).clone())
+/// Its columns are bytes where the dialect counts them so ([`Dialect::counts_bytes`]).
+/// Where the dialect tells what a tab is, that counts and not the project: for Micro Focus
+/// SOURCETABSTOP from outside the source, "8" without it, or one column with NO-SOURCETABSTOP
+/// (HRCDRHCDIRCE), as [`SourceCharacters`] pads the tabs. A `$SET` in the source changes it for
+/// the lines after it, to which [`SourceCharacters`] gives their columns anew.
+pub(crate) fn columns_for(project: &Rc<dyn CobolProject>, file: Option<&Path>, dialect: Option<Dialect>) -> ColumnRule {
+    let bytes = dialect.is_some_and(|d| d.counts_bytes());
+    // Bytes of the encoding of the file, which a copybook may have of its own. One which is not known is told
+    // when the file is read (crate::bad_bytes::MemberBytes::read), which fails then.
+    let _own = crate::bad_bytes::InOwnEncoding::enter(file.filter(|_| bytes)).ok();
+    match dialect.map(|d| d.characters().tabs) {
+        Some(Tabs::Stops(n)) => column_rule(i32::try_from(n).unwrap_or(i32::MAX), TabStops::new(), bytes),
+        Some(Tabs::OneColumn) => column_rule(1, TabStops::new(), bytes),
+        Some(Tabs::AsTheProject) | None => column_rule(project.tab_length(file), project.tab_stops(file).clone(), bytes),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A tab of a source of Micro Focus is as wide as SOURCETABSTOP from outside the source tells,
+    /// "8" without it and one column with NO-SOURCETABSTOP, whatever the tab length of the project
+    /// (HRCDRHCDIRCE of Visual COBOL 11.0); other dialects keep that of the project.
+    #[test]
+    fn columns_of_micro_focus_follow_sourcetabstop_hrcdrhcdirce() {
+        // A tab length of 1, which no case below has.
+        let project: Rc<dyn CobolProject> = Rc::new(cobaltite_cobol::BasicCobolProject::default());
+        let mf = Dialect::from_name("MF").expect("MF");
+        let with = |lines: &[&str]| {
+            let outside = cobaltite_grammars::dialects::Directives { outside: lines.iter().map(|l| l.to_string()).collect(), ..Default::default() };
+            mf.with_outside(&outside).expect("directives")
+        };
+        // The column after a tab in the first column.
+        let after_tab = |dialect: Option<Dialect>| columns_for(&project, None, dialect)(0, '\t');
+        assert_eq!(after_tab(Some(with(&["SOURCETABSTOP\"4\""]))), 4);
+        assert_eq!(after_tab(Some(with(&["SOURCETABSTOP(3)"]))), 3);
+        assert_eq!(after_tab(Some(with(&["NOSOURCETABSTOP"]))), 1);
+        assert_eq!(after_tab(Some(mf)), 8);
+        assert_eq!(after_tab(Some(Dialect::from_name("IBM").expect("IBM"))), 1);
+        assert_eq!(after_tab(None), 1);
+    }
 }

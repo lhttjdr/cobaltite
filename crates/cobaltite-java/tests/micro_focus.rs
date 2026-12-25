@@ -10,6 +10,14 @@ fn check(what: &str, data: &str, procedure: &str) {
     check_groups_by(what, &[vec![source("MFPROG", data, procedure)]], &[], Dialect::MicroFocus);
 }
 
+/// `f` with the rules of Micro Focus on UNIX, for programs with line sequential files: their lines end by the
+/// platform, and are not read or written without it (BKFHFHORGSS005).
+fn on_unix<T>(f: impl FnOnce() -> T) -> T {
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.platform = Some(cobaltite_semantics::Platform::Unix);
+    common::with_rules(rules, f)
+}
+
 /// Data without a VALUE is spaces, also in numbers (run.data-without-value = "spaces").
 #[test]
 fn data_without_value() {
@@ -54,15 +62,33 @@ fn display_of_numbers() {
                                 ADD 1 TO B2. DISPLAY B2. STOP RUN.");
 }
 
+/// DISPLAY of numbers with P by the rules of Micro Focus: they are converted to USAGE DISPLAY, of
+/// the size after the conversion (HRLHLHPDF80D), and P is no character position of them
+/// (HRLHLHPDF40G), so only the digits which are stored are shown, without the zeros which P stands
+/// for and without a point, with the sign as for other numbers; a zoned one which is no number is
+/// shown as it is.
+#[test]
+fn display_of_numbers_with_p_hrlhlhpdf80d_hrlhlhpdf40g() {
+    let data = "01 A PIC 99PPP VALUE 12000.\n01 B PIC S99PP VALUE -1200.\n01 C PIC VPP99 VALUE .00045.\n\
+                01 D PIC SVPP9 SIGN TRAILING SEPARATE VALUE -.007.\n01 L PIC S9PP SIGN LEADING SEPARATE VALUE 300.\n\
+                01 E PIC S9(3)PP COMP VALUE -12300.\n01 F PIC PP99 COMP-5 VALUE .0012.\n01 G PIC 9PP COMP-3 VALUE 300.\n\
+                01 H PIC S99P COMP-5 VALUE -120.\n01 W PIC 99PPP.";
+    check("mf-display-p", data, "DISPLAY A ' ' B ' ' C ' ' D ' ' L. DISPLAY E ' ' F ' ' G ' ' H. DISPLAY '[' W ']'. \
+                                  ADD 5000 TO A. SUBTRACT 300 FROM B. MOVE 0.0009 TO C. MOVE 0 TO D. \
+                                  COMPUTE E = E * 2. MOVE 0.0099 TO F. MOVE 900 TO G. \
+                                  DISPLAY A ' ' B ' ' C ' ' D. DISPLAY E ' ' F ' ' G ' ' H. STOP RUN.");
+}
+
+/// [MF] COMP-5 keeps the whole result while it fits its bytes, also with more digits than its PICTURE
+/// (gor1gbCfj_mv7KpGDb7mTQ, e_tGrNvvqQi1SuyfwFUsHw: 163); only ON SIZE ERROR goes by the PICTURE. A
+/// value beyond the bytes is undefined (yaGIFm~isanvDJYFRzN45g): see `size_error_undefined_yagifm`.
 #[test]
 fn comp_5_keeps_its_bytes() {
-    // MF COMP-5 keeps the last bytes, also of a number with more digits than
-    // its PICTURE; only ON SIZE ERROR goes by the PICTURE.
     let data = "01 U1 PIC 9(3) COMP-5 VALUE 999.\n01 U2 PIC 9(4) COMP-5 VALUE 3.\n01 S1 PIC S9(4) COMP-5 VALUE 9999.\n\
                 01 S2 PIC S9(9) COMP-5 VALUE 999999999.\n01 D1 PIC S9(3)V9 COMP-5 VALUE 12.5.\n01 N PIC S9(9) VALUE -2.";
-    check("mf-comp-5", data, "ADD 70000 TO U1. DISPLAY U1. SUBTRACT 5 FROM U2. DISPLAY U2. \
-                              MOVE N TO U2. DISPLAY U2. ADD 30000 TO S1. DISPLAY S1. ADD 2000000000 TO S2. DISPLAY S2. \
-                              COMPUTE D1 = D1 * 1000. DISPLAY D1. \
+    check("mf-comp-5", data, "ADD 7000 TO U1. DISPLAY U1. SUBTRACT 5 FROM U2. DISPLAY U2. \
+                              MOVE N TO U2. DISPLAY U2. ADD 20000 TO S1. DISPLAY S1. ADD 1000000000 TO S2. DISPLAY S2. \
+                              COMPUTE D1 = D1 * 100. DISPLAY D1. \
                               ADD 1 TO U1 ON SIZE ERROR DISPLAY 'SIZE' NOT ON SIZE ERROR DISPLAY U1 END-ADD. \
                               MOVE 999 TO U1. ADD 1 TO U1 ON SIZE ERROR DISPLAY 'SIZE ' U1 END-ADD. \
                               COMPUTE U2 = N * 3 ON SIZE ERROR DISPLAY 'SIZE' NOT ON SIZE ERROR DISPLAY U2 END-COMPUTE. \
@@ -196,6 +222,58 @@ fn giving_to_the_system() {
     let _ = std::fs::remove_dir_all(&folder);
 }
 
+/// RTNCODE-SIZE"8" (HRCDRHCDIR5S), which P64 sets on UNIX (HRCDRHCDIR92): RETURN-CODE is PIC S9(18) COMP in 8
+/// bytes, a long in Java, also where a program which is called gives it back through the system area of 8 bytes
+/// (HRLHLHPDF804), as in the interpreter.
+#[test]
+fn return_code_of_eight_bytes_hrcdrhcdir5s() {
+    let data = "01 R PIC S9(18) COMP-5.\n01 E PIC -9(18).";
+    let main = "MOVE 123456789012345678 TO RETURN-CODE ADD 1 TO RETURN-CODE MOVE RETURN-CODE TO E DISPLAY E \
+                CALL 'SUB' MOVE RETURN-CODE TO E DISPLAY E \
+                CALL 'SUB' RETURNING R MOVE R TO E DISPLAY E \
+                MOVE -3 TO RETURN-CODE CALL 'SUB' ADD RETURN-CODE TO R MOVE R TO E DISPLAY E \
+                MOVE 0 TO RETURN-CODE STOP RUN.";
+    let group = vec![
+        format!("$SET P64\n{}", program("M", data, "", "", main)),
+        format!("$SET P64\n{}", program("SUB", "", "", "", "MOVE 5000000000 TO RETURN-CODE GOBACK.")),
+    ];
+    on_unix(|| check_groups_by("mf-return-code-8", &[group], &[], Dialect::MicroFocus));
+    // RTNCODE-SIZE"8" itself, on either platform; addresses then keep 4 bytes, and so does the system area, through
+    // which a RETURN-CODE comes back as a MOVE to COMP-5 of 4 bytes (HRLHLHPDF804): its high bytes are cut.
+    let alone = "MOVE 123456789012345678 TO RETURN-CODE ADD 1 TO RETURN-CODE MOVE RETURN-CODE TO E DISPLAY E MOVE 0 TO RETURN-CODE STOP RUN.";
+    let explicit = vec![format!("$SET RTNCODE-SIZE\"8\"\n{}", program("M", data, "", "", alone))];
+    check_groups_by("mf-rtncode-size-8", &[explicit], &[], Dialect::MicroFocus);
+    let four = "01 R PIC S9(9) COMP-5.\n01 E PIC -9(18).";
+    let through = "CALL 'SUB' MOVE RETURN-CODE TO E DISPLAY E CALL 'SUB' RETURNING R MOVE R TO E DISPLAY E \
+                   CALL 'GIVER' MOVE RETURN-CODE TO E DISPLAY E MOVE 0 TO RETURN-CODE STOP RUN.";
+    let area = vec![
+        format!("$SET RTNCODE-SIZE\"8\"\n{}", program("M", four, "", "", through)),
+        format!("$SET RTNCODE-SIZE\"8\"\n{}", program("SUB", "", "", "", "MOVE -5000000000 TO RETURN-CODE GOBACK.")),
+        // Once with GIVING, so that its class keeps the system area, which then has the RETURN-CODE.
+        format!("$SET RTNCODE-SIZE\"8\"\n{}", program("GIVER", "01 N PIC 9 VALUE 0.", "", "", "MOVE 5000000000 TO RETURN-CODE IF N = 1 GOBACK GIVING 2 END-IF GOBACK.")),
+    ];
+    assert_eq!(common::interpreted_by(&area, Dialect::MicroFocus), "-000000000705032704\n-000000000705032704\n 000000000705032704\n");
+    check_groups_by("mf-rtncode-size-8-area-4", &[area], &[], Dialect::MicroFocus);
+}
+
+/// A CALL between programs whose RETURN-CODE differ in size, through the system area, is refused when it is made
+/// (HRCDRHCDIR5S), in Java as in the interpreter; one which is not made does not stop the run.
+#[test]
+fn return_codes_of_other_sizes_hrcdrhcdir5s() {
+    let main = |procedure: &str| format!("$SET P64\n{}", program("M", "01 F PIC 9 VALUE 0.", "", "", procedure));
+    let sub = format!("$SET P64 RTNCODE-SIZE\"4\"\n{}", program("SUB", "", "", "", "MOVE 7 TO RETURN-CODE GOBACK."));
+    let not_made = vec![main("DISPLAY 'BEFORE' IF F = 1 CALL 'SUB' END-IF DISPLAY 'AFTER' STOP RUN."), sub.clone()];
+    on_unix(|| check_groups_by("mf-return-codes-not-made", &[not_made], &[], Dialect::MicroFocus));
+    let made = vec![main("DISPLAY 'BEFORE' CALL 'SUB' DISPLAY 'AFTER' STOP RUN."), sub];
+    let why = "M calls SUB, whose RETURN-CODE has 4 bytes and its own 8";
+    let (interpreted, failures) = on_unix(|| {
+        (common::interpreted_failure(&made, Dialect::MicroFocus), common::java_failures("mf-return-codes-made", &[made.clone()], Dialect::MicroFocus))
+    });
+    assert!(interpreted.contains(why), "{interpreted}");
+    assert!(failures.contains(why), "{failures}");
+    on_unix(|| check_groups_by("mf-return-codes-made-shown", &[made], &[], Dialect::MicroFocus));
+}
+
 /// Records of different lengths as Micro Focus has them (run.files.length-of-record =
 /// "micro-focus"): a header of 128 bytes, and one before each record, of 4 bytes if records
 /// can have 4095 or more. The files are compared as well.
@@ -221,6 +299,20 @@ fn files_with_headers() {
     check_groups_by("mf-headed", &[group], &[("plain.dat", b"no header here\n")], Dialect::MicroFocus);
 }
 
+/// RECORD CONTAINS with more characters than the records: with RECMODE"F" the file has records of one
+/// length, that of the clause (run.files.record-contains = "fixed", HRCDRHCDIR5H, HRLHLHPDF40J), and WRITE
+/// of a shorter record gives it what the record area has after the record.
+#[test]
+fn record_contains_more_than_the_records_hrcdrhcdir5h_hrlhlhpdf40j() {
+    let select = "SELECT F ASSIGN TO '@/f.dat' ORGANIZATION SEQUENTIAL FILE STATUS FS.";
+    let files = "FD F RECORD CONTAINS 6 CHARACTERS.\n01 R PIC X(4).\n01 Q PIC X(2).";
+    let data = "01 FS PIC XX.\n01 W PIC X(8).";
+    let procedure = "OPEN OUTPUT F. WRITE R FROM 'abcd'. MOVE 'yz' TO Q. WRITE Q. DISPLAY FS. CLOSE F.\n\
+                     OPEN INPUT F. READ F INTO W. DISPLAY FS ' ' R '|' W '|'. READ F. DISPLAY FS ' ' Q R '|'. CLOSE F. STOP RUN.";
+    let group = vec![with_files("CONTAINS", select, files, data, procedure)];
+    check_groups_by("mf-record-contains", &[group], &[], Dialect::MicroFocus);
+}
+
 /// LINE SEQUENTIAL as Micro Focus has it (run.files.line-sequential = "micro-focus"): a NUL
 /// before each control character, tabs to the next column after a multiple of 8, and REWRITE
 /// of a line which is as long on disk.
@@ -238,7 +330,72 @@ fn lines_of_micro_focus() {
                      OPEN INPUT F. PERFORM 5 TIMES READ F AT END DISPLAY 'END' NOT AT END DISPLAY '[' R ']' END-READ END-PERFORM. CLOSE F. \
                      OPEN INPUT G. READ G. DISPLAY '[' RG ']'. READ G. DISPLAY '[' RG ']'. CLOSE G. STOP RUN.";
     let group = vec![with_files("MFLINES", select, files, data, procedure)];
-    check_groups_by("mf-lines", &[group], &[("in.txt", b"a\tb\tc\n12345678\tx\n")], Dialect::MicroFocus);
+    on_unix(|| check_groups_by("mf-lines", &[group], &[("in.txt", b"a\tb\tc\n12345678\tx\n")], Dialect::MicroFocus));
+}
+
+/// Lines end with x"0D0A" on Windows and with x"0A" on UNIX (BKFHFHORGSS005): by `platform` of the rules, in Java
+/// as in the interpreter, whichever machine runs the test. The file is read back in records of 3 bytes, which
+/// show the end of the line, and the files the two write are compared byte for byte.
+#[test]
+fn line_ends_by_the_platform_bkfhfhorgss005() {
+    use cobaltite_semantics::Platform;
+    let select = "SELECT F ASSIGN TO '@/ends.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS FS.\n\
+                  SELECT B ASSIGN TO '@/ends.txt' ORGANIZATION SEQUENTIAL FILE STATUS FS.\n\
+                  SELECT G ASSIGN TO '@/in.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS FS.";
+    let files = "FD F.\n01 R PIC X(4).\nFD B.\n01 RB PIC X(3).\nFD G.\n01 RG PIC X(4).";
+    let data = "01 FS PIC XX.";
+    for (platform, read) in [(Platform::Windows, "OPEN INPUT G. READ G. DISPLAY '[' RG ']' FS. READ G. DISPLAY '[' RG ']' FS. CLOSE G."), (Platform::Unix, "")] {
+        let procedure = format!(
+            "OPEN OUTPUT F. MOVE 'AB' TO R WRITE R. MOVE 'C' TO R WRITE R. CLOSE F. \
+             OPEN INPUT B. READ B. IF RB(3:1) = X'0D' DISPLAY 'CR' END-IF. IF RB(3:1) = X'0A' DISPLAY 'LF' END-IF. CLOSE B. \
+             {read} STOP RUN."
+        );
+        let group = vec![with_files("LINEENDS", select, files, data, &procedure)];
+        let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+        rules.platform = Some(platform);
+        common::with_rules(rules, || check_groups_by("mf-line-ends", &[group], &[("in.txt", b"AB\r\nC\n")], Dialect::MicroFocus));
+    }
+    // On UNIX a line read with x"0D0A" has a control character without a NUL before it, which ends the program as
+    // not known, in Java as in the interpreter (HRRTRHRTSW0N). The file is where both find it.
+    let crlf = std::env::temp_dir().join(format!("cobaltite-java-mf-{}-crlf.txt", std::process::id()));
+    std::fs::write(&crlf, b"AB\r\nC\n").unwrap();
+    let select = format!("SELECT G ASSIGN TO '{}' ORGANIZATION LINE SEQUENTIAL FILE STATUS FS.", crlf.display().to_string().replace('\\', "/"));
+    let procedure = "DISPLAY 'BEFORE'. OPEN INPUT G. READ G. DISPLAY 'NOT HERE'. CLOSE G. STOP RUN.";
+    let group = vec![with_files("CRLFUNIX", &select, "FD G.\n01 RG PIC X(4).", data, procedure)];
+    on_unix(|| check_groups_by("mf-crlf-unix", &[group.clone()], &[], Dialect::MicroFocus));
+    let failures = on_unix(|| common::java_failures("mf-crlf-unix-failure", &[group], Dialect::MicroFocus));
+    assert!(failures.contains("not supported: reading G, as it is not known what Micro Focus does with a control character without a NUL"), "{failures}");
+    let _ = std::fs::remove_file(&crlf);
+}
+
+/// Where the rules do not tell the platform, a line sequential file of Micro Focus is neither written nor read, in
+/// Java as in the interpreter, whichever machine runs the test: its lines end by the platform (BKFHFHORGSS005). The
+/// reason tells how to set `platform`.
+#[test]
+fn lines_without_platform_refused_bkfhfhorgss005() {
+    let input = std::env::temp_dir().join(format!("cobaltite-java-mf-{}-no-platform.txt", std::process::id()));
+    std::fs::write(&input, b"AB\n").unwrap();
+    let data = "01 FS PIC XX.";
+    let write = with_files(
+        "NOPLATW",
+        "SELECT F ASSIGN TO '@/out.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS FS.",
+        "FD F.\n01 R PIC X(4).",
+        data,
+        "DISPLAY 'BEFORE'. OPEN OUTPUT F. MOVE 'AB' TO R WRITE R. DISPLAY 'NOT HERE'. CLOSE F. STOP RUN.",
+    );
+    let select = format!("SELECT G ASSIGN TO '{}' ORGANIZATION LINE SEQUENTIAL FILE STATUS FS.", input.display().to_string().replace('\\', "/"));
+    let read = with_files("NOPLATR", &select, "FD G.\n01 RG PIC X(4).", data, "DISPLAY 'BEFORE'. OPEN INPUT G. READ G. DISPLAY 'NOT HERE'. CLOSE G. STOP RUN.");
+    let groups = [vec![write], vec![read]];
+    check_groups_by("mf-no-platform", &groups, &[], Dialect::MicroFocus);
+    let failures = common::java_failures("mf-no-platform-failures", &groups, Dialect::MicroFocus);
+    let why = format!(
+        "as Micro Focus ends lines with x\"0D0A\" on Windows and with x\"0A\" on UNIX (BKFHFHORGSS005), and the rules do not tell the platform: {}",
+        cobaltite_semantics::Platform::HOW_TO_SET
+    );
+    for what in ["writing F", "reading G"] {
+        assert!(failures.contains(&format!("not supported: {what}, {why}")), "{what}: {failures}");
+    }
+    let _ = std::fs::remove_file(&input);
 }
 
 /// Level 78: expressions, LENGTH OF and SIZE OF, in a PICTURE and in OCCURS.
@@ -313,7 +470,7 @@ fn record_cleared_after_write() {
         vec![program("T2", "$SET FDCLEAR\"1\" DEFAULTBYTE\"0\"\n", "")],
         vec![program("T3", "$SET FDCLEAR\n", "I-O-CONTROL.\nSAME RECORD AREA FOR F G.\n")],
     ];
-    check_groups_by("mf-fdclear", &groups, &[], Dialect::MicroFocus);
+    on_unix(|| check_groups_by("mf-fdclear", &groups, &[], Dialect::MicroFocus));
 }
 
 /// DECLARE (GUID-E7356F19) outside of parameterized sections.
@@ -451,6 +608,16 @@ fn initialize_of_tables_with_filler() {
     check("mf-fastinit", data, procedure);
 }
 
+/// NOFASTINIT, the default of Enterprise Developer 2.1 to 2.3 Update 2 (GUID-4ADDAE29 of each; FASTINIT from 3.0): there
+/// INITIALIZE leaves the FILLER items of the other elements as they are, in Java as in the interpreter. T0399.
+#[test]
+fn initialize_of_tables_without_fastinit_2_3_guid_4addae29() {
+    let data = "01 T.\n  05 TE OCCURS 3.\n    10 FILLER PIC X.\n    10 TX PIC X.\n01 TV REDEFINES T PIC X(6).\n";
+    let procedure = "MOVE 'abcdef' TO TV INITIALIZE T DISPLAY TV MOVE 'abcdef' TO TV INITIALIZE TE(2) DISPLAY TV STOP RUN.";
+    let rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus).with_syntax("MF:2.3")).clone();
+    common::with_rules(rules, || check("mf-nofastinit-2-3", data, procedure));
+}
+
 /// A program with a LOCAL-STORAGE SECTION is recursive (HRLHLHPDFX02, HRLHLHPDF306): each call has
 /// its own LOCAL-STORAGE and parameters, and WORKING-STORAGE is shared.
 #[test]
@@ -576,7 +743,7 @@ fn rm() {
          PROCEDURE DIVISION USING L.\nOPEN OUTPUT F WRITE R FROM L EXIT PROGRAM.\nEND PROGRAM RMSUB.\n"
     );
     let groups = [vec![format!("$SET RM\n{}", source("RMDATA", data, procedure))], vec![top]];
-    check_groups_by("mf-rm", &groups, &[], Dialect::MicroFocus);
+    on_unix(|| check_groups_by("mf-rm", &groups, &[], Dialect::MicroFocus));
 }
 
 /// RM-FILE-ERRORS (GUID-E8684D0C): "1" ends the run at a status greater than 2 despite FILE STATUS, "2" at an
@@ -654,6 +821,80 @@ fn division_by_zero_of_acos() {
     check_groups_by("mf-acos", &[vec![program.to_string()]], &[], Dialect::MicroFocus);
 }
 
+/// CHECKDIV"ANSI", the default, CHECKDIV"ISO2002" and NOCHECKDIV: a division by zero without ON SIZE ERROR has an
+/// undefined result (Z6vC1BSsRIsd7rmAXRBZ4A of Visual COBOL 12.0, HRCDRHCDIR1U), so Java refuses it when it happens,
+/// with the text of the interpreter; divisions by other numbers, and those with ON SIZE ERROR, are as in the interpreter.
+#[test]
+fn division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a() {
+    let program = |name: &str, set: &str, procedure: &str| {
+        format!(
+            "{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 N PIC 9(3) VALUE 5.\n01 M PIC 9(3) VALUE 6.\n01 Z PIC 9 VALUE 0.\n01 T PIC 9 VALUE 2.\n\
+             PROCEDURE DIVISION.\n{procedure} STOP RUN.\n"
+        )
+    };
+    let fine = "DIVIDE 1 BY Z GIVING N ON SIZE ERROR DISPLAY 'SE' END-DIVIDE DIVIDE 4 BY T GIVING N DISPLAY N \
+                COMPUTE N = 9 / T DISPLAY N DIVIDE 7 BY T GIVING N REMAINDER M DISPLAY N ' ' M DIVIDE T INTO N DISPLAY N";
+    check_groups_by("mf-undefined-division", &[vec![program("UD0", "", fine)]], &[], Dialect::MicroFocus);
+    let statements = ["COMPUTE N = 1 / Z", "DIVIDE Z INTO N", "DIVIDE 7 BY Z GIVING N REMAINDER M", "DIVIDE 1 BY Z GIVING N"];
+    let sets = ["", "$SET CHECKDIV\"ISO2002\"\n", "$SET NOCHECKDIV\n", "$SET CHECKDIV\n"];
+    let groups: Vec<Vec<String>> = statements
+        .iter()
+        .zip(sets)
+        .enumerate()
+        .map(|(i, (s, set))| vec![program(&format!("UD{}", i + 1), set, &format!("DISPLAY 'BEFORE' {s} DISPLAY 'AFTER'"))])
+        .collect();
+    let failures = common::java_failures("mf-undefined-division-refused", &groups, Dialect::MicroFocus);
+    assert_eq!(failures.matches(cobaltite_runtime::UNDEFINED_DIVISION).count(), statements.len(), "{failures}");
+}
+
+/// NOPARAMCOUNTCHECK (HRCDRHCDIR51): the interpreter refuses a call with fewer arguments and a main program whose
+/// parameters get no storage when they happen; Java checks neither, so programs with parameters are not translated.
+/// Without parameters (also with a LINKAGE SECTION), or with PARAMCOUNTCHECK, they are as before (T0205).
+#[test]
+fn parameter_count_check_off_hrcdrhcdir51() {
+    let program = |set: &str, linkage: &str, using: &str| {
+        format!(
+            "{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. PC.\nDATA DIVISION.\n{linkage}PROCEDURE DIVISION{using}.\nDISPLAY 'PC' GOBACK.\n"
+        )
+    };
+    let with = |set: &str, linkage: &str, using: &str| translated_together(&[program(set, linkage, using)], Dialect::MicroFocus).map(|_| ());
+    let errors = with("$SET NOPARAMCOUNTCHECK\n", "LINKAGE SECTION.\n01 A PIC X.\n", " USING A").unwrap_err();
+    assert!(errors.iter().any(|e| e == cobaltite_java::NO_PARAMETER_COUNT_CHECK), "{errors:?}");
+    assert!(with("$SET NOPARAMCOUNTCHECK\n", "", "").is_ok());
+    assert!(with("$SET NOPARAMCOUNTCHECK\n", "LINKAGE SECTION.\n01 A PIC X.\n", "").is_ok());
+    assert!(with("$SET PARAMCOUNTCHECK\n", "LINKAGE SECTION.\n01 A PIC X.\n", " USING A").is_ok());
+}
+
+/// The run-time directives of T0216 in Java. STICKY-LINKAGE"2" (HRCDRHCDIR6S): a parameter which a call does not pass
+/// keeps its link from the call before, which the field of the class keeps. NOKEYCHECK (HRCDRHCDIR3Z) and COMP without a
+/// value (HRCDRHCDIR1Z), whose cases the interpreter refuses when they happen, are refused when they are translated, and
+/// so is SET of a switch with SWITCH-TYPE"2" (HRCDRHCDIR6V) where the run has more than one program.
+#[test]
+fn run_time_directives_t0216() {
+    let caller = "$SET STICKY-LINKAGE\"2\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. SL1.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                  01 PARAM PIC X VALUE 'a'.\nPROCEDURE DIVISION.\nCALL 'SL2' USING PARAM\nCALL 'SL2'\nSTOP RUN.\n";
+    let called = "$SET STICKY-LINKAGE\"2\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. SL2.\nDATA DIVISION.\nLINKAGE SECTION.\n\
+                  01 LINK-1 PIC X.\nPROCEDURE DIVISION USING LINK-1.\nDISPLAY LINK-1\nEXIT PROGRAM.\n";
+    check_groups_by("mf-sticky-linkage-2", &[vec![caller.to_string(), called.to_string()]], &[], Dialect::MicroFocus);
+    let errors_of = |sources: &[String]| translated_together(sources, Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    let comp = format!("$SET COMP\n{}", source("CP", "01 B PIC 99 COMP.", "ADD 1 TO B. STOP RUN."));
+    assert!(errors_of(&[comp]).iter().any(|e| e == cobaltite_java::COMP_OVERFLOW));
+    let select = "SELECT F ASSIGN TO 'nokeycheck.dat' ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY K.";
+    let keyed = format!("$SET NOKEYCHECK\n{}", with_files("NK", select, "FD F.\n01 R.\n   03 K PIC XX.", "01 X PIC X.", "OPEN INPUT F. CLOSE F. STOP RUN."));
+    assert!(errors_of(&[keyed]).iter().any(|e| e == cobaltite_java::NO_KEY_CHECK));
+    let set = "$SET SWITCH-TYPE\"2\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. SW1.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n\
+               SPECIAL-NAMES. SWITCH-1 IS S1 ON IS S1-ON.\nPROCEDURE DIVISION.\nSET S1 TO ON\nCALL 'SW2'\nSTOP RUN.\n";
+    let other = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SW2.\nPROCEDURE DIVISION.\nEXIT PROGRAM.\n";
+    // A link kept to a copy BY CONTENT, which the interpreter refuses at the call which would use it.
+    let by_content = caller.replace("USING PARAM", "USING BY CONTENT PARAM");
+    let errors = errors_of(&[by_content, called.to_string()]);
+    assert!(errors.iter().any(|e| e == cobaltite_java::KEPT_COPY), "{errors:?}");
+    let expected = format!("not supported in Java: {}", cobaltite_java::ISO_SWITCHES);
+    let errors = errors_of(&[set.to_string(), other.to_string()]);
+    assert!(errors.iter().any(|e| *e == expected), "{errors:?}");
+}
+
 /// COMMAND-LINE-LINKAGE (GUID-5C6BEF2F): the first program gets the command line as its parameter, but in Java a
 /// program with parameters is not run first. Called by another program it is as without.
 #[test]
@@ -668,6 +909,43 @@ fn command_line_linkage() {
     let errors = translated_together(&[called.to_string()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
     let expected = "not supported in Java: COMMAND-LINE-LINKAGE, as a program with parameters cannot be run first";
     assert!(errors.iter().any(|e| e == expected), "{errors:?}");
+}
+
+/// NCHAR: items of class NCHAR, PIC N, NCHAR-EDITED without a USAGE and USAGE NCHAR (HRLHLHEDBC0N, HRLHLHEDBC0O), are refused, as the Java
+/// runtime has no DBCS items and so not the converting MOVE of the interpreter (HRLHLHEDBC0Y).
+#[test]
+fn nchar_items_refused_hrlhlhedbc0o() {
+    let program = "$SET NCHAR\"2\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. NC.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                   01 U PIC N(2) USAGE NCHAR.\n01 P PIC N(2).\n01 E PIC NBN0.\nPROCEDURE DIVISION.\nDISPLAY U P E STOP RUN.\n";
+    cobaltite_core::util::set_thread_source_encoding(Some("Shift_JIS")).unwrap();
+    let errors = translated_together(&[program.to_string()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+    for name in ["U", "P", "E"] {
+        let expected = format!("not supported in Java: {name}, which has DBCS characters");
+        assert!(errors.iter().any(|e| *e == expected), "{errors:?}");
+    }
+}
+
+/// FUNCTION LENGTH of DBCS: Java does what the interpreter does or refuses before running
+/// (docs/evidence/README.md#length-nchar-t0443). LENGTH of a DBCS item, which counts characters in the interpreter
+/// (HRLHLHDBCS01S010), is refused with the item, as Java has no DBCS items. LENGTH of a DBCS literal is the point UNC020
+/// (HRLHLHPDF70O), refused by default when the program is lowered, so before Java; at `unguaranteed` it is a number of
+/// characters folded there, and Java shows what the interpreter shows.
+#[test]
+fn dbcs_length_unc020_hrlhlhpdf70o() {
+    cobaltite_core::util::set_thread_source_encoding(Some("Shift_JIS")).unwrap();
+    let item = format!("$SET DBCS\"3\"\n{}", source("MFDBLEN1", "01 G PIC G(3) USAGE DISPLAY-1.\n01 L PIC 99.", "MOVE FUNCTION LENGTH(G) TO L DISPLAY L STOP RUN."));
+    let item_errors = translated_together(&[item], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    let literal = vec![format!("$SET DBCS\"3\"\n{}", source("MFDBLEN2", "01 L PIC 99.", "MOVE FUNCTION LENGTH(G\"日本\") TO L DISPLAY L STOP RUN."))];
+    let literal_errors = translated_together(&literal, Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.unspecified.take("UNC020=unguaranteed").unwrap();
+    let shown = common::with_rules(rules.clone(), || common::interpreted_by(&literal, Dialect::MicroFocus));
+    common::with_rules(rules, || check_groups_by("mf-unc020", &[literal.clone()], &[], Dialect::MicroFocus));
+    cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+    assert!(item_errors.iter().any(|e| e == "not supported in Java: G, which has DBCS characters"), "{item_errors:?}");
+    assert!(literal_errors.iter().any(|e| e.contains("(UNC020 unspecified.national.length-of-dbcs-literal-mf")), "{literal_errors:?}");
+    assert_eq!(shown, "02\n");
 }
 
 /// A currency string which is not its symbol (HRLHLHPDF205, HRLHLHPDF40G), as "EUR" WITH PICTURE SYMBOL "@" or a
@@ -887,7 +1165,7 @@ fn devices() {
                      WRITE Q FROM 'xyz'. DISPLAY ' fixed'. READ I. WRITE P FROM R. \
                      PERFORM 4 TIMES READ I AT END DISPLAY 'END' NOT AT END DISPLAY R END-READ END-PERFORM. CLOSE I O F. DISPLAY S. STOP RUN.";
     let group = vec![with_files("DEVICES", select, files, data, procedure)];
-    common::check_groups_with("mf-devices", &[group], &[], Dialect::MicroFocus, "one\ntwo\nthree\nfour\nlast");
+    on_unix(|| common::check_groups_with("mf-devices", &[group], &[], Dialect::MicroFocus, "one\ntwo\nthree\nfour\nlast"));
     let select = "SELECT O ASSIGN TO 'LPT1' ORGANIZATION LINE SEQUENTIAL.";
     let group = vec![with_files("PRINTER", select, "FD O.\n01 P PIC X(5).", "01 X PIC X.", "OPEN OUTPUT O. STOP RUN.")];
     let failures = common::java_failures("mf-printer", &[group], Dialect::MicroFocus);
@@ -943,4 +1221,230 @@ fn qualification_with_colons_and_subscripts() {
                      MOVE 'ABC' TO TABLE2::GRP1(I + 2)::GRP2(I)::X2. \
                      DISPLAY X1 OF TABLE2(2, 2) X2 OF TABLE2(2 2) TABLE2::GRP1(3)::X2(1). STOP RUN.";
     check("mf-colons", data, procedure);
+}
+
+/// ARITHMETIC"OSVS" (HRLHLPDF603S005): the intermediate results of IBM VS COBOL for OS/VS, GC26-3857-3 Appendix D,
+/// pp. 419-421 (run.arithmetic = "os-vs"): dmax decimals in a quotient and Figure 105 (pp. 420-421), the last
+/// operation into the receiver itself (p. 420), and a single pair into a COMP item under TRUNC (p. 419).
+#[test]
+fn os_vs_arithmetic() {
+    let data = "01 A PIC 9V99 VALUE 1.11.\n01 B PIC 9V99 VALUE 1.11.\n01 C PIC 9 VALUE 3.\n01 D PIC 9 VALUE 2.\n\
+                01 X PIC 99V99.\n01 Y PIC 9V99.\n01 L PIC 9(18) VALUE 123456789012345678.\n01 Z PIC 9(18).\n\
+                01 G PIC 9(9)V9(9) VALUE 0.000000001.\n01 H PIC 9(4)V9(9) VALUE 0.000000001.\n01 S PIC V9(18).\n\
+                01 CB PIC 9 COMP VALUE 3.\n01 DB PIC 9 COMP VALUE 2.\n01 YB PIC 9V99 COMP VALUE 0.\n01 RB PIC 9V99 COMP VALUE 0.\n\
+                01 DQ PIC 9V9(5) COMP VALUE 1.5.\n01 YP PIC 9(2)V9(16) COMP.\n01 P PIC S9(3)V9 COMP-3 VALUE -12.5.\n01 Q PIC S9(5)V99.";
+    let procedure = "COMPUTE X = A * B / C * 100. DISPLAY X. COMPUTE Z = L * 1. DISPLAY Z. \
+                     IF G * H = 0 DISPLAY 'CUT' ELSE DISPLAY 'KEPT' END-IF. COMPUTE S = G * H. DISPLAY S. \
+                     COMPUTE Y ROUNDED = D / C. DISPLAY Y. COMPUTE Y = D / C + 0. DISPLAY Y. \
+                     COMPUTE X = A ** 2 + 1. DISPLAY X. COMPUTE YB = DB / CB. DISPLAY YB. ADD DB TO YB. DISPLAY YB. \
+                     COMPUTE YP = DQ ** 3. DISPLAY YP. DIVIDE DB BY CB GIVING YB REMAINDER RB. DISPLAY YB ' ' RB. \
+                     ADD A B TO X. DISPLAY X. COMPUTE Q = P * A - D / C. DISPLAY Q. \
+                     SUBTRACT A FROM P GIVING Q. DISPLAY Q. STOP RUN.";
+    let source = format!("$SET ARITHMETIC\"OSVS\"\n{}", source("MFOSVS", data, procedure));
+    check_groups_by("mf-os-vs", &[vec![source]], &[], Dialect::MicroFocus);
+}
+
+/// [MF] A size error without ON SIZE ERROR: "the value of those resultant-identifier(s) affected is undefined"
+/// (yaGIFm~isanvDJYFRzN45g of Visual COBOL 11.0, HRLHLHPDF60TU902), which ends the run in Java as in the
+/// interpreter, with the same message; the documented cases keep their value: HOSTARITHMETIC cuts DISPLAY
+/// and COMP-3 targets without `**` (HRCDRHCDIR8C), TRUNC cuts COMP to its picture (HRCDRHCDIR73,
+/// e_tGrNvvqQi1SuyfwFUsHw: 13 + 150 gives 63), COMP-5 and COMP-X keep what fits their bytes (gor1gbCfj_mv7KpGDb7mTQ).
+/// NOT ON SIZE ERROR alone is as no phrase (yaGIFm~isanvDJYFRzN45g, X~izEPBZ_fizqEGvwTzZCw), except that COMP-5 and
+/// COMP-X then keep their value at a size error, which the 9s decide (gor1gbCfj_mv7KpGDb7mTQ).
+/// NOTRUNC binary items, which Java does not translate (rules.rs), are tested in the interpreter only. Each program
+/// ends at its last statement but STOP RUN.
+#[test]
+fn size_error_undefined_yagifm() {
+    let undefined = "not supported: a size error without ON SIZE ERROR, ";
+    let data = "01 D PIC 99 VALUE 13.\n01 P PIC 99 COMP-3 VALUE 13.\n01 B PIC 99 COMP VALUE 13.\n01 F PIC 99 COMP-5 VALUE 13.\n\
+                01 X PIC 99 COMP-X VALUE 13.\n01 E PIC Z9.\n01 V PIC 9V9 VALUE 1.5.\n01 Q PIC 9.\n01 R PIC 9.\n01 N PIC 999.";
+    // Name, directives, statements, and the reason in the message (none: no size error is undefined).
+    let cases: [(&str, &str, &str, Option<&str>); 15] = [
+        ("SEDISP", "", "ADD 150 TO D ON SIZE ERROR DISPLAY 'SE' END-ADD. DISPLAY D. ADD 150 TO D.", Some("DISPLAY, COMP-3 or COMP-6 target")),
+        ("SEPACK", "", "COMPUTE P = P * 10.", Some("DISPLAY, COMP-3 or COMP-6 target")),
+        ("SECONST", "", "COMPUTE D = 100.", Some("DISPLAY, COMP-3 or COMP-6 target")),
+        ("SEDECS", "", "COMPUTE D = V * 70.", Some("DISPLAY, COMP-3 or COMP-6 target")),
+        ("SEHOST", "$SET HOSTARITHMETIC\n", "ADD 150 TO D. DISPLAY D. COMPUTE P = P + 150. DISPLAY P. COMPUTE D = 100. DISPLAY D.", None),
+        ("SEPOWER", "$SET HOSTARITHMETIC\n", "COMPUTE D = D ** 3.", Some("HOSTARITHMETIC cuts its high-order digits only")),
+        ("SETRUNC", "$SET TRUNC\n", "ADD 150 TO B. DISPLAY B. ADD 150 TO F. DISPLAY F.", None),
+        ("SEANSI", "$SET TRUNC\"ANSI\"\n", "ADD 150 TO B.", Some("binary target which holds the digits of its picture")),
+        ("SECOMP5", "", "ADD 150 TO F. DISPLAY F. ADD 70000 TO F.", Some("does not fit the bytes of the target")),
+        ("SECOMPX", "", "ADD 150 TO X. MOVE X TO N. DISPLAY N. ADD 100 TO X.", Some("does not fit the bytes of the target")),
+        ("SEEDIT", "", "ADD 150 TO D GIVING E.", Some("numeric-edited or national target")),
+        ("SEDIVIDE", "", "DIVIDE 7 INTO 50 GIVING Q REMAINDER R. DISPLAY Q R. DIVIDE 7 INTO 99 GIVING Q.", Some("DISPLAY, COMP-3 or COMP-6 target")),
+        ("SECHECKED", "", "COMPUTE D = D * 100 ON SIZE ERROR DISPLAY 'SE' END-COMPUTE. DISPLAY D.", None),
+        ("SENOT", "", "ADD 1 TO D NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD. ADD 150 TO D NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD.", Some("DISPLAY, COMP-3 or COMP-6 target")),
+        ("SENOTX", "", "ADD 150 TO F NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD. DISPLAY F. ADD 250 TO X NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD. MOVE X TO N. DISPLAY N. ADD 1 TO X NOT ON SIZE ERROR DISPLAY 'NOT' END-ADD. MOVE X TO N. DISPLAY N.", None),
+    ];
+    for (name, directives, statements, why) in cases {
+        let program = format!("{directives}{}", source(name, data, &format!("{statements} DISPLAY 'END'. STOP RUN.")));
+        let groups = [vec![program]];
+        check_groups_by(name, &groups, &[], Dialect::MicroFocus);
+        let failures = common::java_failures(name, &groups, Dialect::MicroFocus);
+        match why {
+            Some(why) => assert!(failures.contains(undefined) && failures.contains(why), "{name}: {failures}"),
+            None => assert!(!failures.contains(undefined), "{name}: {failures}"),
+        }
+    }
+}
+
+/// SPZERO (HRCDRHCDIR64): the interpreter takes spaces in numeric items of USAGE DISPLAY as zeros in the statements
+/// compiled with it (`spzero_*` in micro_focus.rs of cobaltite-interp); Java refuses the program. NOSPZERO, the
+/// default, changes nothing.
+#[test]
+fn spzero_refused_hrcdrhcdir64() {
+    let program = |set: &str| {
+        format!(
+            "$SET {set}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. SZ.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 N PIC 9(3) VALUE 5.\nPROCEDURE DIVISION.\nADD 1 TO N DISPLAY N STOP RUN.\n"
+        )
+    };
+    let errors = translated_together(&[program("SPZERO")], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    let expected = format!("not supported in Java: {}", cobaltite_ir::SPACES_ZERO);
+    assert!(errors.iter().any(|e| *e == expected), "{errors:?}");
+    check_groups_by("mf-nospzero", &[vec![program("NOSPZERO")]], &[], Dialect::MicroFocus);
+}
+
+/// DBSPACE"MIXED" (HRCDRHCDIR2J) in Java, by its own `Cobol.compareMixed`, the same as `compare_mixed` of the interpreter:
+/// in IF, EVALUATE and PERFORM UNTIL an alphanumeric item is equal to SPACE with spaces of one byte and DBCS spaces mixed,
+/// and of two data items of different lengths the rest of the longer is compared with SPACE so. A comparison which the page
+/// does not define (an order, a literal, a level 88) stops the program with the text of the interpreter where the rules
+/// differ. The DBCS space is that of the code page of the source, Shift JIS here; Java has no DBCS items.
+#[test]
+fn dbspace_mixed_hrcdrhcdir2j() {
+    let program = |name: &str, data: &str, statements: &str| format!("$SET DBSPACE\"MIXED\"\n{}", source(name, data, &format!("{statements} STOP RUN.")));
+    let data = "01 X PIC X(6).\n   88 EMPTY VALUE SPACE.\n01 Y PIC X(4) VALUE 'AB'.\n01 I PIC 9 VALUE 0.\n\
+                01 T.\n   05 E OCCURS 3 ASCENDING KEY K INDEXED BY J.\n      10 K PIC X(4).";
+    let defined = "MOVE X\"208140208140\" TO X IF X = SPACE DISPLAY '1' END-IF IF X NOT = SPACES DISPLAY 'NO' END-IF \
+                   EVALUATE X WHEN SPACE DISPLAY '2' END-EVALUATE EVALUATE TRUE WHEN X = SPACE DISPLAY '3' END-EVALUATE \
+                   PERFORM UNTIL X = SPACE OR I = 5 ADD 1 TO I END-PERFORM DISPLAY I \
+                   MOVE X\"414220208140\" TO X IF X = Y DISPLAY '5' END-IF IF Y NOT = X DISPLAY 'NO' END-IF \
+                   MOVE 'AB' TO X IF X = 'AB' DISPLAY 'AB' END-IF IF X > SPACE DISPLAY 'GT' END-IF \
+                   MOVE SPACES TO X IF EMPTY DISPLAY 'EMPTY' END-IF \
+                   MOVE X\"208140208140\" TO X IF X >= SPACE DISPLAY 'GE' END-IF IF SPACE <= X DISPLAY 'LE' END-IF \
+                   EVALUATE X WHEN SPACE THRU 'Z' DISPLAY 'IN' END-EVALUATE \
+                   MOVE X\"414120204142202041432020\" TO T \
+                   SEARCH ALL E AT END DISPLAY 'NONE' WHEN K(J) = 'AB' DISPLAY 'FOUND' END-SEARCH \
+                   MOVE X\"414120204142202020202020\" TO T SET J TO 1 \
+                   SEARCH E AT END DISPLAY 'NONE' WHEN K(J) = SPACE DISPLAY 'SP' END-SEARCH \
+                   MOVE X\"208140204120\" TO X IF X = SPACE DISPLAY 'NO' ELSE DISPLAY '7' END-IF";
+    let undefined = [
+        "MOVE X\"208140208140\" TO X DISPLAY 'BEFORE' IF X > SPACE DISPLAY 'GT' END-IF DISPLAY 'AFTER'",
+        "MOVE X\"208140208140\" TO X DISPLAY 'BEFORE' IF EMPTY DISPLAY 'EMPTY' END-IF DISPLAY 'AFTER'",
+        "MOVE X\"208140208140\" TO X DISPLAY 'BEFORE' IF X <= SPACE DISPLAY 'LE' END-IF DISPLAY 'AFTER'",
+        "MOVE X\"414120204142814041432020\" TO T DISPLAY 'BEFORE' SEARCH ALL E WHEN K(J) = 'AB' DISPLAY 'AB' END-SEARCH DISPLAY 'AFTER'",
+        "MOVE X\"414120202081402041432020\" TO T DISPLAY 'BEFORE' SET J TO 1 SEARCH E WHEN K(J) = SPACE DISPLAY 'SP' END-SEARCH DISPLAY 'AFTER'",
+        "MOVE X\"414220208140\" TO X DISPLAY 'BEFORE' IF X = 'AB' DISPLAY 'AB' END-IF DISPLAY 'AFTER'",
+    ];
+    cobaltite_core::util::set_thread_source_encoding(Some("Shift_JIS")).unwrap();
+    let groups = [vec![program("MX0", data, defined)]];
+    let shown = common::interpreted_by(&groups[0], Dialect::MicroFocus);
+    check_groups_by("mf-dbspace-mixed", &groups, &[], Dialect::MicroFocus);
+    let refused: Vec<Vec<String>> = undefined.iter().enumerate().map(|(i, s)| vec![program(&format!("MX{}", i + 1), data, s)]).collect();
+    let interpreted = common::interpreted_failure(&refused[0], Dialect::MicroFocus);
+    let failures = common::java_failures("mf-dbspace-mixed-refused", &refused, Dialect::MicroFocus);
+    cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+    assert_eq!(shown, "1\n2\n3\n0\n5\nAB\nGT\nEMPTY\nGE\nLE\nIN\nFOUND\nSP\n7\n");
+    assert!(interpreted.contains(cobaltite_runtime::MIXED_SPACES), "{interpreted}");
+    assert_eq!(failures.matches(cobaltite_runtime::MIXED_SPACES).count(), undefined.len(), "{failures}");
+}
+
+/// UAR001 at `unguaranteed` (docs/unspecified-behaviour.md): COMP-1 and COMP-2 in arithmetic and comparisons with
+/// ARITHMETIC"MF" are computed in the register of 40 digits (HRLHLPDF603S005) with the exact value of the item, and a
+/// floating-point receiver gets the nearest binary number (HRLHLHDPF60R), in Java as in the interpreter. By default the
+/// program is refused before Java gets it (`crates/cobaltite-interp/tests/micro_focus.rs`).
+#[test]
+fn floating_items_unguaranteed_uar001_hrlhlpdf603s005() {
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.unspecified.take("UAR001=unguaranteed").unwrap();
+    let data = "01 F COMP-2 VALUE 0.1.\n01 G COMP-1 VALUE 1.5.\n01 D COMP-2.\n01 N PIC 9(3)V9(4).\n01 I PIC 9.";
+    let procedure = "COMPUTE N = G * 3 + 0.25 DISPLAY N. IF G > 1.4 DISPLAY 'GT' END-IF. IF F < 0.1 DISPLAY 'LT' END-IF.
+                     ADD 1 TO G DISPLAY G. COMPUTE D = F * 3 DISPLAY D. COMPUTE D = 1 / 4 DISPLAY D. COMPUTE I = G * 3 DISPLAY I.
+                     EVALUATE G WHEN 2.5 DISPLAY 'TWO AND A HALF' END-EVALUATE. SUBTRACT G FROM D DISPLAY D. STOP RUN.";
+    let program = vec![source("MFUAR001", data, procedure)];
+    let shown = common::with_rules(rules.clone(), || common::interpreted_by(&program, Dialect::MicroFocus));
+    assert_eq!(shown, "0047500\nGT\nLT\n .25000000E 01\n .299999999999999989E 00\n .250000000000000000E 00\n7\nTWO AND A HALF\n-.225000000000000000E 01\n");
+    common::with_rules(rules, || check_groups_by("mf-uar001", &[program], &[], Dialect::MicroFocus));
+}
+
+/// INVOKED in a call prototype, the point UCA017 (HRLHLHOOXT08, HRLHLHPDF604IMG): Java refuses the source before anything
+/// is translated, as `run` does (`crates/cobaltite-interp/tests/micro_focus.rs`): by default with the refusal of the point,
+/// and with `unguaranteed` as a prototype, which is not a program that can be run.
+#[test]
+fn invoked_in_a_call_prototype_is_refused_as_by_run_uca017_hrlhlhooxt08() {
+    let sources = "PROGRAM-ID. PROTO IS EXTERNAL.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC 9(8) COMP-X.\n01 B PIC X(255).\n\
+                   PROCEDURE DIVISION USING A B\n    INVOKED AS ==SHOW-BOX <a> <b>==.\nEND PROGRAM PROTO.\n\
+                   IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    DISPLAY 'T'\n    STOP RUN.\nEND PROGRAM T.\n";
+    let point = "(UCA017 unspecified.calls.invoked-in-call-prototype-mf, unknown:";
+    let not_run = "not supported: PROTO is not a program";
+    let errors = translated_together(&[sources.to_string()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.starts_with("INVOKED in the PROCEDURE DIVISION header of the call prototype PROTO") && e.contains(point)), "{errors:?}");
+    assert!(errors.iter().any(|e| e == not_run), "{errors:?}");
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.unspecified.take("UCA017=unguaranteed").unwrap();
+    let errors = common::with_rules(rules, || translated_together(&[sources.to_string()], Dialect::MicroFocus)).map(|_| ()).unwrap_err();
+    cobaltite_rules::unspecified::take_reached();
+    assert_eq!(errors, [not_run]);
+}
+
+/// INVOKED in the header of an ordinary program, or of a method of a class which is not external, which no format has
+/// (HRLHLHOOXT08: "A method interface definition must be nested within an external class"): Java refuses the source
+/// before anything is translated, with the error `run` gives (`crates/cobaltite-interp/tests/micro_focus.rs`).
+#[test]
+fn invoked_outside_a_method_of_an_external_class_is_refused_as_by_run_hrlhlhooxt08() {
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION\n    INVOKED AS ==SHOW-BOX <SELF>==.\n    DISPLAY 'T'\n    STOP RUN.\nEND PROGRAM T.\n";
+    let method = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    DISPLAY 'T'\n    STOP RUN.\nEND PROGRAM T.\n\
+                  CLASS-ID. C1.\nOBJECT.\nMETHOD-ID. M1.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L1 PIC X.\n\
+                  PROCEDURE DIVISION USING L1\n    INVOKED AS ==ADDIT <SELF> <L1>==.\n    EXIT METHOD.\nEND METHOD M1.\nEND OBJECT.\nEND CLASS C1.\n";
+    let rule = "the INVOKED phrase is in the header of a method interface definition, and \"a method interface definition must be nested \
+                within an external class\" (HRLHLHOOXT08)";
+    for (source, unit) in [(program, "the program T"), (method, "the method M1 of the class C1, which is not external")] {
+        let errors = translated_together(&[source.to_string()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        let error = format!("INVOKED in the PROCEDURE DIVISION header of {unit}: {rule}");
+        assert!(errors.contains(&error), "{unit}: {errors:?}");
+    }
+}
+
+/// The omitted-argument condition (HRLHLHPDF60L), which the interpreter executes, is not translated to Java yet: it is
+/// refused with its page.
+#[test]
+fn omitted_argument_condition_is_not_translated_hrlhlhpdf60l() {
+    let sources = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    CALL 'S' USING OMITTED\n    STOP RUN.\nEND PROGRAM M.\n\
+                   IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC X.\nPROCEDURE DIVISION USING X.\n\
+                   IF X IS OMITTED DISPLAY 'O' END-IF\n    GOBACK.\nEND PROGRAM S.\n";
+    let errors = translated_together(&[sources.to_string()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported in Java: the omitted-argument condition (HRLHLHPDF60L)")), "{errors:?}");
+}
+
+/// A formal parameter passed on whole where it can be omitted, which the interpreter passes on as omitted (HRLHLHPDF60L,
+/// general rule 1c), is not translated to Java yet: in the first program, whose parameters can be left out, BY REFERENCE
+/// and BY CONTENT, and a parameter whose ADDRESS OF is used, which a CALL need not give. A parameter which every CALL
+/// gives, as the program uses it, is translated.
+#[test]
+fn omitted_parameter_passed_on_is_not_translated_hrlhlhpdf60l() {
+    let program = |name: &str, statements: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC X.\nPROCEDURE DIVISION USING X.\n{statements}\n\
+             GOBACK.\nEND PROGRAM {name}.\n"
+        )
+    };
+    let called = program("S", "DISPLAY 'S'");
+    let text = "not supported in Java: passing on X, a formal parameter which can be omitted here, as the program which is called then finds \
+                it omitted (HRLHLHPDF60L, general rule 1c), which Java does not do yet";
+    for (dialect, statements) in [
+        (Dialect::MicroFocus, "CALL 'S' USING X"),
+        (Dialect::MicroFocus, "CALL 'S' USING BY CONTENT X"),
+        (Dialect::GnuCobol, "CALL 'S' USING X"),
+    ] {
+        let errors = translated_together(&[format!("{}{called}", program("M", statements))], dialect).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(text)), "{dialect:?} {statements}: {errors:?}");
+    }
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    CALL 'P'\n    STOP RUN.\nEND PROGRAM M.\n";
+    let based = program("P", "IF ADDRESS OF X = NULL DISPLAY 'N' END-IF\n    CALL 'S' USING X");
+    let errors = translated_together(&[format!("{main}{based}{called}")], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains(text)), "{errors:?}");
+    let given = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X VALUE 'A'.\nPROCEDURE DIVISION.\n\
+                 CALL 'P' USING A\n    STOP RUN.\nEND PROGRAM M.\n";
+    let used = program("P", "DISPLAY X\n    CALL 'S' USING X\n    CALL 'S' USING BY CONTENT X");
+    assert!(translated_together(&[format!("{given}{used}{called}")], Dialect::MicroFocus).is_ok());
 }

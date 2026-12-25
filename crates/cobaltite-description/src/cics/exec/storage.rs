@@ -49,7 +49,7 @@ pub trait Storage: Executes {
                 if size != 1 {
                     return wrong(format!("INITIMG of {} needs one byte, not {size}", c.text));
                 }
-                Some(self.bytes(self.part_of(c, "INITIMG", 1)?, 1)[0])
+                Some(self.sent_bytes(c, "INITIMG", self.part_of(c, "INITIMG", 1)?, 1)?[0])
             }
             _ => None,
         };

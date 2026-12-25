@@ -2,8 +2,10 @@ id: GUID-23BEDA32-A46D-4E09-9292-B5A3CCCD8FB2
 page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, delegate-invocation-expression
 versions: 3.0-12.0
 # 12.0: the image of the JVM COBOL reference (page HUcnAvhCszBiGmhjd64oMg) has the size of the Japanese image of 11.0, with the same syntax
+# 2.3 Update 1 and 2 (ED23U1, ED23U2, VC23U2): GUID-CF8F85BD shows the same seven pictures as 2.3, none of them this one, so the before: holds for them (read 2026-12-25, T0433)
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: SET ID9 TO {}
+before: accepted | the page of expressions of 2.1 to 2.3 (GUID-CF8F85BD, www.amc.rocketsoftware.co.jp/manuals/ED21 to ED23/html, 2026-12-22) draws only expression, unary-, binary-, method-invocation- and subscript-expression, literal and identifier; the RUN statement to invoke a delegate and named parameters came with 2.2 (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 84), which is level 16 as 2.1
 ---
 RUN primary-expression "(" positional-argument ... { { PARAM | PARAMETER } param-name "=" named-argument } ... ")"

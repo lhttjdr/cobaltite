@@ -1,0 +1,48 @@
+# Behaviour no manual settles: the points of the area calls (codes UCA000-UCA999).
+# Format and rules: docs/unspecified-behaviour.md, "The registry". A code is never reused: a point
+# which goes away moves to [retired] with the reason.
+
+[UCA001]
+name = "unspecified.calls.omitted-parameter-passed-on-gc"
+class = "unknown"
+scope = "GC"
+what = "a formal parameter which is omitted itself, passed on whole BY REFERENCE in a CALL: whether the program which is called finds its parameter omitted"
+searched = "the GnuCOBOL Manual 3.2 has no omitted-argument condition, and the OpenCOBOL 1.1 Programmers Guide (6.1.4.2.2, note 6, p. 6-6) tells only of OMITTED in the CALL; MF HRLHLHPDF60L general rule 1c and ISO/IEC FCD 1989:2001 14.10.4 general rule 12 make it omitted; docs/evidence/README.md, IS OMITTED and INSTANCE OF (T0426)"
+values = ["omitted"]
+
+# cobc 3.2 passes the null address on: the program which is called finds its parameter omitted (measured 2026-12-25 with
+# -std=default and mf). BY CONTENT the same program stops with "attempt to reference invalid memory address (signal)".
+[[UCA001.measured]]
+source = "cobc"
+version = "3.2"
+value = "omitted"
+test = "crates/cobaltite-interp/tests/programs.rs::omitted_argument_condition_of_gnucobol_uca001_uca002"
+
+[UCA002]
+name = "unspecified.calls.null-address-omitted-gc"
+class = "unknown"
+scope = "GC"
+what = "a null address as the argument of a CALL, NULL or a BASED or LINKAGE item which has no address, and SET ADDRESS of a formal parameter: whether the omitted-argument condition follows the address the parameter has now"
+searched = "the GnuCOBOL Manual 3.2 has no omitted-argument condition, and the OpenCOBOL 1.1 Programmers Guide (6.1.4.2.2, note 6, p. 6-6) tells only of OMITTED; MF takes no NULL as an argument (HRLHLHPDF804); docs/evidence/README.md, IS OMITTED and INSTANCE OF (T0426)"
+values = ["by-address"]
+
+# cobc 3.2 finds the parameter omitted for NULL BY REFERENCE, BY CONTENT and without either, and for a BASED item and an
+# item of the LINKAGE SECTION which have no address; after SET ADDRESS of the parameter it follows its address: false once an
+# omitted one was given an address, true once one which was there was set to NULL (measured 2026-12-25 with -std=default and mf).
+[[UCA002.measured]]
+source = "cobc"
+version = "3.2"
+value = "by-address"
+test = "crates/cobaltite-interp/tests/programs.rs::omitted_argument_condition_of_gnucobol_uca001_uca002"
+
+[UCA017]
+name = "unspecified.calls.invoked-in-call-prototype-mf"
+class = "unknown"
+scope = "MF"
+what = "INVOKED in the PROCEDURE DIVISION header of a call prototype, which defines statements and functions for the programs which copy it"
+searched = "docs/evidence/README.md#micro-focus-invoked-as-in-a-call-prototype-t0450-2026-12-25: INVOKED is only in a method interface definition, nested within an external class (HRLHLHOOXT08, HRLHLHOOXT08IMG, HRLHLHOOXT09IMG of Enterprise Developer 2.1 to 12.0; lrooxt of Object COBOL 4.1, Net Express 3.0 to 4.0, Server Express 1.0 and 2.0); format 2 of the header, that of a call prototype, has none (HRLHLHDPF602, HRLHLHPDF604IMG); COBOL 3.2 marks INVOKED as early release syntax (MFER), which EARLY-RELEASE enables and no page describes"
+values = ["as-written"]
+
+[UCA017.unguaranteed]
+value = "as-written"
+why = "the phrase is taken as it is written, as the copybook DSLANG.CPY of 1994 uses it, without the rules of a method interface definition (HRLHLHOOXT08), whose <OBJECT>, <SELF> or <THIS> a program has no object for; the parser defines the statements of its verb-signatures without FUNCTION at every level, a prototype is not run, and a statement written with them is not executed"

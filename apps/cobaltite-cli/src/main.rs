@@ -68,12 +68,12 @@ Commands:
                                    copybooks or unsupported syntax.
   lint <source>...                 Report what check reports, and what is legal
                                    but doubtful, each with the ID of its rule
-                                   (docs/lint.md). --rule <id>=<severity> sets
+                                   (docs/using/lint.md). --rule <id>=<severity> sets
                                    one to error, warning, info or off; comments
                                    cobaltite-lint: allow ... turn rules off in
                                    the sources. --list-rules lists the rules.
   format <source>...               Lay out the sources, without changing what
-                                   they say (docs/formatter.md). Files which
+                                   they say (docs/using/formatter.md). Files which
                                    cannot be parsed, or whose text the parser
                                    did not understand, are left as they are.
                                    With --project, each file is read with the
@@ -118,15 +118,15 @@ Commands:
                                    --java it translates the suite to Java and
                                    runs each test case in a JVM of its own.
                                    With --json the outcome is one JSON
-                                   document (docs/json.md).
-                                   See docs/mfunit.md.
+                                   document (docs/using/json.md).
+                                   See docs/execution/mfunit.md.
   compile <source>... -o <program>
                                    Compile programs to a native program, with
                                    clang of LLVM, which is found as --clang or
                                    COBALTITE_CLANG tell, or on the PATH. It
                                    does what run does, with less: whatever is
                                    not supported yet is reported, and nothing
-                                   is written then. See docs/native.md.
+                                   is written then. See docs/translation/native.md.
   mcs --config <file.toml>         Exchange messages between programs which run at
                                    the same time. mcs send and mcs receive are
                                    terminals for it; mcs help tells more.
@@ -142,7 +142,7 @@ Commands:
                                    or COBALTITE_COVERAGE: text, LCOV, JaCoCo
                                    XML, Cobertura and HTML; jacoco maps the
                                    JaCoCo report of the Java translation to
-                                   the COBOL. See docs/coverage.md.
+                                   the COBOL. See docs/execution/coverage.md.
   java <source>... [-o <folder>]   Translate programs to Java which is meant to
                                    be read and maintained. Writes a class for
                                    each, and the classes which they need, such
@@ -188,7 +188,7 @@ Commands:
                                    source in units, all in graph.ndjson,
                                    schema.sql and manifest.json. With --base
                                    <manifest> only what differs from that base.
-                                   See docs/graph-export.md.
+                                   See docs/ai/graph-export/README.md.
   analyze --base <manifest> -o <folder> [--whole-callers] [--apply-sql]
                                    Write an upper layer: changes.json,
                                    delete.jsonl, upsert.jsonl, manifest.json
@@ -198,8 +198,8 @@ Commands:
                                    with IMPORT DATABASE (the default).
   analyze --stats                  Print the lines and bytes of the graph by vertex
                                    and edge type, largest first.
-  analyze --level control          All but the REACHES edges (the reaching definitions);
-                                   programs, paragraphs, statements, blocks, data flow
+  analyze --level control          All but the reaching definitions (Definitions,
+                                   DEFINES_INTO, REACHES); statements, blocks, data flow
                                    otherwise, for a repository scan.
   analyze --program <name>         Write the base layer of one program only: the unit of
                                    its source file at the full level, the shared
@@ -241,6 +241,10 @@ Options for all commands:
                                    Environment and OpenTP1 which are not found
                                    are replaced by built-in ones.
   -I, --copybook-path <folder>     Where to look for copybooks (repeatable).
+  --cobcpy <folders>               The value of COBCPY, folders parted as in PATH
+                                   (repeatable): Micro Focus and GnuCOBOL look
+                                   in them after the copybook paths. COBCPY of
+                                   the environment is not read.
   --sql <precompiler>              The SQL precompiler of the sources: none (the
                                    default), oracle, db2, hirdb or openesql, as
                                    `sql` in a cobaltite.toml. Its SQLCA and the
@@ -262,7 +266,9 @@ Options for all commands:
                                    (repeatable).
   -D, --define <name>[=<value>]    Define a variable for conditional compilation,
                                    i.e. >>IF and $IF (repeatable).
-  --tab-length <n>                 Distance between tab stops (default 8).
+  --tab-length <n>                 Distance between tab stops (default 8). With
+                                   --dialect MF that of SOURCETABSTOP; another
+                                   one, and --tab-stops, are refused.
   --tab-stops <csv>                Tab stops, as the number of columns before
                                    each, e.g. 7,11,15 to go to columns 8, 12
                                    and 16. --tab-length applies after the last.
@@ -291,6 +297,11 @@ Options for all commands:
                                    default: ISO:1985, :2002, :2014, :2023,
                                    IBM:4.2 to IBM:6.4, MF:1 to MF:22 (the
                                    levels of MFLEVEL) and FUJITSU:10.2 to :13.
+                                   A version has the storage rules of its
+                                   dialect only where its storage pages were
+                                   read (MF:2.1 to MF:2.3U2, MF:11.0,
+                                   MF:12.0, IBM:6.4, FUJITSU:10.2); others
+                                   need --rules, and check warns.
                                    The command dialects lists them.
   --rules <names>                  Rules to use instead of those of the
                                    dialect, separated by commas: rule files
@@ -301,7 +312,15 @@ Options for all commands:
                                    words, as far as known. For check these are
                                    problems.
   --json                           For check, lint, run and test: the outcome as one JSON
-                                   document on standard output (docs/json.md).
+                                   document on standard output (docs/using/json.md).
+  --unspecified <level>|<key>=<level>
+                                   What to do where no manual settles what a
+                                   program does: refuse (the default), measured
+                                   or unguaranteed; for all points, or for a
+                                   code, prefix, name or class. Wins over the
+                                   [unspecified] of a project. Can be given
+                                   more than once
+                                   (docs/unspecified-behaviour.md).
   --directives <text>              Directives of Micro Focus, as after $SET,
                                    which come before the $SET of the source and
                                    after cobol.dir of the current folder or of
@@ -350,7 +369,7 @@ Options for run, sql and lint:
                                    files, parameters, date and time, what SQL
                                    gives, and what programs do which are not
                                    there. What it does not tell is an error when
-                                   it is needed. See docs/input.md. Repeatable
+                                   it is needed. See docs/using/input/README.md. Repeatable
                                    for sql, which needs at least one.
                                    For lint, where [database] connect is for
                                    lint.sql.host-length, with COBALTITE_DATABASE_USER
@@ -368,7 +387,7 @@ Options for run, sql and lint:
                                    destinations there are for this run only. With
                                    --input this can be in that file, which can
                                    also have the messages. See
-                                   docs/communication.md.
+                                   docs/execution/communication.md.
   --started-by <names>             With --mcs: the queue with the message which
                                    the program was started for, such as
                                    ORDERS/EAST, for a CD with INITIAL.
@@ -380,9 +399,11 @@ Options for run, sql and lint:
                                    and branches are executed, and add the counts
                                    to the file (cobaltite-coverage.json if not
                                    given), as the agent of JaCoCo does.
+                                   For test: the same for each test case, in a
+                                   session of its name.
                                    For compile: put the counts into the program,
                                    which COBALTITE_COVERAGE makes write them.
-                                   See docs/coverage.md.
+                                   See docs/execution/coverage.md.
   --all                            For sql: also print every SQL statement which
                                    was executed, with the values of its host
                                    variables. For detect: everything which
@@ -403,6 +424,10 @@ struct Options {
     config: ParserConfig,
     /// Whether the format was given.
     has_format: bool,
+    /// The tab length of --tab-length if it was given, told apart from the default.
+    tab_length_given: Option<i32>,
+    /// Whether --tab-stops was given.
+    tab_stops_given: bool,
     grammars: Option<PathBuf>,
     recursive: bool,
     output: Option<PathBuf>,
@@ -438,6 +463,8 @@ struct Options {
     sql: Option<Precompiler>,
     /// The version of Pro*COBOL of `--sql oracle:8.0.5`.
     pro_cobol: Option<String>,
+    /// What --sql gave, as it was written, if it was given.
+    sql_given: Option<String>,
     /// Those given with --precompiler-option.
     precompiler_options: Vec<String>,
     /// What they and the defaults of Pro*COBOL say.
@@ -466,6 +493,11 @@ struct Options {
     /// For lint: those of --rule, as <id>=<severity>, and whether --list-rules was given.
     lint_rules: Vec<String>,
     list_rules: bool,
+    /// Those of --unspecified, after those of the project (docs/unspecified-behaviour.md).
+    unspecified: cobaltite_rules::unspecified::Policy,
+    /// The arguments of --unspecified as they were given, which a project takes for the points met while
+    /// the lines are read (ParserSettings::unspecified_command).
+    unspecified_arguments: Vec<String>,
     /// For export and find: where the index is kept between runs, and whether it is.
     index: Option<PathBuf>,
     no_cache: bool,
@@ -494,14 +526,14 @@ struct Options {
     emit_llvm: bool,
     /// For compile: the level of optimization of clang, as `--optimize 0` (-O0). 2 if not given.
     optimize: Option<String>,
-    /// For check, lint, run and test: the output as JSON (docs/json.md).
+    /// For check, lint, run and test: the output as JSON (docs/using/json.md).
     json: bool,
     args: Vec<String>,
 }
 
 /// The options which a project has settings for.
 const READING: &[&str] = &[
-    "--format", "--free-format", "--variable-format", "--fixed-format", "--preprocess", "-I", "--copybook-path", "--sql", "--dialog-system",
+    "--format", "--free-format", "--variable-format", "--fixed-format", "--preprocess", "-I", "--copybook-path", "--cobcpy", "--sql", "--dialog-system",
     "--transaction", "-D", "--define", "--tab-length", "-tab-length", "--tab-stops", "-tab-stops", "--encoding",
     "--word-length", "--grammars", "--dialect", "--rules", "--strict", "--directives",
 ];
@@ -510,6 +542,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     let mut o = Options {
         config: ParserConfig::default(),
         has_format: false,
+        tab_length_given: None,
+        tab_stops_given: false,
         grammars: None,
         recursive: false,
         output: None,
@@ -533,6 +567,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         strict: false,
         sql: None,
         pro_cobol: None,
+        sql_given: None,
         precompiler_options: Vec::new(),
         oracle: Default::default(),
         dialog_system: DialogSystem::ByNames,
@@ -549,6 +584,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         project: None,
         lint_rules: Vec::new(),
         list_rules: false,
+        unspecified: Default::default(),
+        unspecified_arguments: Vec::new(),
         index: None,
         no_cache: false,
         jobs: None,
@@ -595,6 +632,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--fixed-format" => o.config.format = SourceFormat::FIXED,
             "--preprocess" => o.config.preprocessing = true,
             "-I" | "--copybook-path" => o.config.copybook_paths.push(PathBuf::from(value(&mut i, a)?)),
+            // As COBCPY would be: folders parted by the separator of PATH, an empty one the current folder.
+            "--cobcpy" => o.config.cobcpy.extend(std::env::split_paths(&value(&mut i, a)?)),
             "--sql" => {
                 let given = value(&mut i, a)?.to_lowercase();
                 // A version of Pro*COBOL after the name: oracle:8.0.5.
@@ -604,6 +643,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                     None => (given.as_str(), None),
                 };
                 o.pro_cobol = version;
+                o.sql_given = Some(given.clone());
                 o.sql = match name {
                     "none" => None,
                     "oracle" => Some(Precompiler::Oracle),
@@ -634,8 +674,12 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                     .ok()
                     .filter(|n| *n > 0)
                     .ok_or_else(|| "Tab length must be a positive number.".to_string())?;
+                o.tab_length_given = Some(o.config.tab_length);
             }
-            "--tab-stops" | "-tab-stops" => o.config.tab_stops = TabStops::from_csv(&value(&mut i, a)?)?,
+            "--tab-stops" | "-tab-stops" => {
+                o.config.tab_stops = TabStops::from_csv(&value(&mut i, a)?)?;
+                o.tab_stops_given = true;
+            }
             "-D" | "--define" => o.config.defines.push(value(&mut i, a)?),
             "--encoding" => cobaltite_core::util::set_source_encoding(Some(&value(&mut i, a)?))?,
             "--word-length" => {
@@ -708,7 +752,16 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                     "ISO:1985" => Some(cobaltite_semantics::Dialect::Iso1985),
                     "RM" => Some(cobaltite_semantics::Dialect::Rm),
                     other if other.ends_with("64") => return Err(format!("Unknown dialect: {v}.")),
-                    _ => None,
+                    // A version, as MF:2.3U2, has the storage rules of its dialect only where they are known to hold
+                    // there (cobaltite_rules::STORAGE_CHECKED: the pages were read); Rules::with_syntax then gives what
+                    // differs at that version. Any other version, and ISO after 1985, has none: --rules gives them.
+                    _ if !cobaltite_rules::storage_checked(&o.syntax.full_name()) => None,
+                    _ => match o.syntax.name {
+                        "IBM" => Some(cobaltite_semantics::Dialect::Ibm),
+                        "MF" => Some(cobaltite_semantics::Dialect::MicroFocus),
+                        "FUJITSU" => Some(cobaltite_semantics::Dialect::Fujitsu),
+                        _ => None,
+                    },
                 };
             }
             "--input" => o.inputs.push(PathBuf::from(value(&mut i, a)?)),
@@ -733,6 +786,11 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--all" => o.all = true,
             "--rule" => o.lint_rules.push(value(&mut i, a)?),
             "--list-rules" => o.list_rules = true,
+            "--unspecified" => {
+                let v = value(&mut i, a)?;
+                o.unspecified.take(&v).map_err(|e| format!("--unspecified {v}: {e}"))?;
+                o.unspecified_arguments.push(v);
+            }
             "--json" => o.json = true,
             "--clang" => o.clang = Some(PathBuf::from(value(&mut i, a)?)),
             "--native-lib" => o.native_lib = Some(PathBuf::from(value(&mut i, a)?)),
@@ -769,14 +827,21 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         i += 1;
     }
     if let Some(a) = reading.filter(|_| o.project.is_some()) {
-        return Err(format!("{a} cannot be used together with --project, which tells how to read the sources."));
+        // Where the project has it, when the name of the option does not tell.
+        let setting = match a {
+            "--grammars" => ": the grammar folder of a project is `grammars` in its [parser]",
+            "--word-length" => ": the word length of a project is `word-length` in its [parser]",
+            _ => "",
+        };
+        return Err(format!("{a} cannot be used together with --project, which tells how to read the sources{setting}."));
     }
     o.storage_known = storage.is_some();
     o.rules = Rules::of(storage.unwrap_or(match o.syntax.name {
-        // The nearest: these have COMP-X and the like. A level of Micro Focus, as MF:12, has
-        // its storage rules, though which of them that level had is not known.
+        // The nearest: these have COMP-X and the like. A version of Micro Focus or Fujitsu whose storage pages
+        // were not read (cobaltite_rules::STORAGE_CHECKED) has the built-in rules of its dialect for check, which
+        // warns (unchecked_storage), as layout and run refuse it.
         "ACU" | "MF" => cobaltite_semantics::Dialect::MicroFocus,
-        "RM" => cobaltite_semantics::Dialect::Rm,
+        "FUJITSU" => cobaltite_semantics::Dialect::Fujitsu,
         _ => cobaltite_semantics::Dialect::Ibm,
     }));
     o.extends = vec![o.rules.name.clone()];
@@ -794,20 +859,10 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     o.syntax = o.syntax.with_rules(&o.rules)?.with_pro_cobol(pro_cobol)?.with_open_esql(o.sql == Some(Precompiler::OpenEsql));
     // The version of --dialect, as MF:12, counts for the options in the source and the functions.
     o.rules = o.rules.with_syntax(&o.syntax.full_name());
-    if o.project.is_none() {
-        if o.sql != Some(Precompiler::Oracle) && !o.precompiler_options.is_empty() {
-            return Err("--precompiler-option is only for --sql oracle.".into());
-        }
-        o.oracle = cobaltite_rules::oracle::OracleOptions::of(&[o.precompiler_options.as_slice()])?;
-        // SQLCHECK and COMMON_PARSER count for strict mode too (crate::pro_cobol::Options).
-        o.syntax = o.syntax.with_pro_cobol_options(&[o.precompiler_options.as_slice()])?;
-        // DEFINE= of Pro*COBOL defines a symbol of its conditional precompilation (14-14).
-        o.config.defines.extend(cobaltite_rules::oracle::define_symbols(&[o.precompiler_options.as_slice()]));
-    }
     if o.syntax.name == "MF" && o.project.is_none() {
         let current = std::env::current_dir().map_err(|e| e.to_string())?;
         let cobdir = std::env::var_os("COBDIR").map(PathBuf::from);
-        o.directives = Arc::new(cobaltite_semantics::Directives::gather(&current, cobdir.as_deref(), &directives)?);
+        o.directives = Arc::new(cobaltite_semantics::Directives::gather(&current, cobdir.as_deref(), o.rules.platform, &directives)?);
         o.syntax = o.syntax.with_outside(&o.directives)?;
         // SOURCEFORMAT of these is the format of the sources (HRCDRHCDIR63); --format, which Micro
         // Focus does not have, may not say another.
@@ -822,10 +877,72 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             o.config.format = format;
             o.has_format = true;
         }
+        // PREPROCESS(cobsql) makes the precompiler of Oracle, Pro*COBOL, run (qfm1742952511753), which has to
+        // be known before the sources are parsed, with the options which it passes to Pro*COBOL.
+        if let Some(cobsql) = cobsql_of_inputs(&o)? {
+            if let Some(given) = o.sql_given.as_deref().filter(|_| o.sql != Some(Precompiler::Oracle)) {
+                return Err(format!("--sql {given} and PREPROCESS(cobsql), with which the precompiler of Oracle, Pro*COBOL, runs (qfm1742952511753), disagree."));
+            }
+            if let Some(why) = cobaltite_rules::cobsql::named_twice(&cobsql.precompiler_options, &[o.precompiler_options.as_slice()]) {
+                return Err(format!("{why}: --precompiler-option and PREPROCESS(cobsql)."));
+            }
+            o.sql = Some(Precompiler::Oracle);
+            // No option is in both, so their order does not count.
+            o.precompiler_options.splice(0..0, cobsql.precompiler_options);
+            o.syntax = o.syntax.with_pro_cobol(Some(o.pro_cobol.as_deref().unwrap_or(cobaltite_grammars::pro_cobol::LATEST)))?;
+        }
     } else if !directives.is_empty() {
         return Err("--directives is only for Micro Focus.".into());
     }
+    // With --project neither --dialect nor --tab-length nor --tab-stops can be given (READING): the
+    // project tells them, and refuses its own `tab-length` and `tab-stops` with the dialect mf
+    // (cobaltite_project::Project::settings_for), with its SOURCETABSTOP, which is not gathered here.
+    if o.project.is_none() {
+        if let Some(problem) = micro_focus_tabs_problem(o.syntax, o.tab_length_given, o.tab_stops_given) {
+            return Err(problem);
+        }
+    }
+    if o.project.is_none() {
+        if o.sql != Some(Precompiler::Oracle) && !o.precompiler_options.is_empty() {
+            return Err("--precompiler-option is only for --sql oracle.".into());
+        }
+        o.oracle = cobaltite_rules::oracle::OracleOptions::of(&[o.precompiler_options.as_slice()])?;
+        // SQLCHECK and COMMON_PARSER count for strict mode too (crate::pro_cobol::Options).
+        o.syntax = o.syntax.with_pro_cobol_options(&[o.precompiler_options.as_slice()])?;
+        // The release counts for what runs too, as in a project (cobaltite_backend::session::oracle):
+        // the options it does not have, and CWH_SQL99, which only 11.2 and later have.
+        if let Some(release) = o.syntax.pro_cobol.and_then(cobaltite_rules::oracle::release_of) {
+            o.oracle = o.oracle.for_release(&[o.precompiler_options.as_slice()], release)?;
+        }
+        // DEFINE= of Pro*COBOL defines a symbol of its conditional precompilation (14-14).
+        o.config.defines.extend(cobaltite_rules::oracle::define_symbols(&[o.precompiler_options.as_slice()]));
+        // INCLUDE= of Pro*COBOL gives folders for EXEC SQL INCLUDE only (19c, 14.7.24, GUID-FEDE115B).
+        let include = cobaltite_rules::oracle::include_folders(&[o.precompiler_options.as_slice()]);
+        o.config.sql_include_folders = include.into_iter().map(|l| l.into_iter().map(PathBuf::from).collect()).collect();
+    }
+    // FORMAT=VARIABLE of Pro*COBOL is the format VARIABLE where no other is given (26, GUID-B054DAC4);
+    // another one, and FORMAT=ANSI with another one than FIXED, refuse the lines when they are executed
+    // (cobaltite_rules::oracle::input_line_problem).
+    if o.project.is_none() && o.syntax.pro_cobol.is_some() && o.syntax.pro_cobol_options.input.variable && !o.has_format {
+        o.config.format = SourceFormat::VARIABLE;
+        o.has_format = true;
+    }
+    // The policy for behaviour no manual settles goes with the rules to every place which asks
+    // (cobaltite_rules::unspecified); with --project the rules of each file have that of the project.
+    o.rules = with_unspecified(o.rules.clone(), &o);
+    // And to the points met while the lines are read (Dialect::with_unspecified); with --project the
+    // session gives each file that of the project and of --unspecified (ParserSettings::unspecified_command).
+    o.syntax = o.syntax.with_unspecified(&o.rules.unspecified);
     Ok(o)
+}
+
+/// The rules with --unspecified, which wins over the policy of the project which they carry
+/// (cobaltite_project::rules_of).
+pub(crate) fn with_unspecified(mut rules: Arc<Rules>, o: &Options) -> Arc<Rules> {
+    if o.unspecified != Default::default() {
+        Arc::make_mut(&mut rules).unspecified.merge(&o.unspecified);
+    }
+    rules
 }
 
 fn make_parser(o: &Options, keep_tokens: bool) -> Result<CobolParser, String> {
@@ -841,6 +958,32 @@ fn executing_parser(o: &Options, target: CodeTarget) -> Result<CobolParser, Stri
 fn parser_for(o: &Options, keep_tokens: bool, executing: bool, target: CodeTarget) -> Result<CobolParser, String> {
     let grammars = grammars_for(o)?;
     CobolParser::with_grammars(config_for(o, keep_tokens, executing, target), grammars).map_err(|e| e.to_string())
+}
+
+/// Why --tab-length or --tab-stops cannot be taken: Micro Focus has no tab length of a project,
+/// only SOURCETABSTOP, from outside the source (cobol.dir, cobopt and COBOPT, --directives) or
+/// "8", the default of the command line (HRCDRHCDIRCE). A tab is read by it for every command,
+/// so a --tab-length which differs from it, and any --tab-stops, would have no effect, and are
+/// refused rather than ignored. One which is the same, such as 8 where no SOURCETABSTOP is given, is taken.
+fn micro_focus_tabs_problem(syntax: Dialect, tab_length: Option<i32>, tab_stops: bool) -> Option<String> {
+    if syntax.name != "MF" {
+        return None;
+    }
+    let (every, stops) = match syntax.characters().tabs {
+        cobaltite_cobol::sources::Tabs::Stops(n) => (i32::try_from(n).unwrap_or(i32::MAX), format!("every {n} columns")),
+        cobaltite_cobol::sources::Tabs::OneColumn => (1, "none, with NO-SOURCETABSTOP".to_string()),
+        cobaltite_cobol::sources::Tabs::AsTheProject => return None,
+    };
+    let given = match (tab_length.filter(|n| *n != every), tab_stops) {
+        (None, false) => return None,
+        (Some(n), false) => format!("--tab-length {n}"),
+        (None, true) => "--tab-stops".to_string(),
+        (Some(n), true) => format!("--tab-length {n} and --tab-stops"),
+    };
+    Some(format!(
+        "{given}: the tab stops of Micro Focus are those of SOURCETABSTOP (HRCDRHCDIRCE), here {stops}; \
+         give SOURCETABSTOP\"n\" with --directives, in cobol.dir or in COBOPT instead."
+    ))
 }
 
 /// The configuration of a parser of `o`, with the options of the command.
@@ -891,6 +1034,76 @@ fn inputs(o: &Options, skip: usize) -> Result<Vec<PathBuf>, ExitCode> {
     })
 }
 
+/// PREPROCESS(cobsql) in the directives from outside the sources and at the start of the sources given
+/// (cobaltite_rules::cobsql::leading_sets). The precompiler is chosen once for all of them, so they all have
+/// to have it, with the same options for Pro*COBOL, or none does. Folders are looked into as the commands do. The
+/// files of --input are descriptions of the input, not sources.
+fn cobsql_of_inputs(o: &Options) -> Result<Option<cobaltite_rules::cobsql::Cobsql>, String> {
+    use cobaltite_rules::cobsql::{of_source, Layout};
+    use std::io::Read;
+    let layout = if o.config.format == SourceFormat::FREE {
+        Layout::Free
+    } else if o.config.format == SourceFormat::VARIABLE {
+        Layout::Variable
+    } else {
+        Layout::Fixed
+    };
+    let given: Vec<PathBuf> = o.args.iter().map(PathBuf::from).filter(|p| p.exists()).collect();
+    let files = files::expand(&given, o.recursive).unwrap_or_default();
+    let outside = &o.directives.outside;
+    if files.is_empty() {
+        return of_source(outside, b"", layout);
+    }
+    let mut found = Vec::new();
+    for file in &files {
+        // The directives are at the start; 64 KiB of it are more than enough.
+        let mut head = Vec::new();
+        let _ = std::fs::File::open(file).and_then(|f| f.take(64 * 1024).read_to_end(&mut head));
+        found.push((file, of_source(outside, &head, layout).map_err(|why| format!("{}: {why}", file.display()))?));
+    }
+    let (with, without): (Vec<_>, Vec<_>) = found.into_iter().partition(|(_, c)| c.is_some());
+    let Some((first, cobsql)) = with.first() else { return Ok(None) };
+    if let Some((other, _)) = without.first() {
+        return Err(format!(
+            "PREPROCESS(cobsql) is in {} but not in {}: the precompiler is chosen once for all the sources given, so give them separately or in a project.",
+            first.display(),
+            other.display()
+        ));
+    }
+    let options = |c: &Option<cobaltite_rules::cobsql::Cobsql>| c.as_ref().map(|c| c.precompiler_options.clone());
+    if let Some((other, _)) = with.iter().find(|(_, c)| options(c) != options(cobsql)) {
+        return Err(format!(
+            "PREPROCESS(cobsql) passes other options to Pro*COBOL in {} than in {}: they are taken once for all the sources given, so give them separately or in a project.",
+            other.display(),
+            first.display()
+        ));
+    }
+    Ok(cobsql.clone())
+}
+
+/// The line endings of a file parsed by parse, query and batch, which USR001 (Micro Focus) or USR002 decides (T0411,
+/// T0429), told on standard error as check tells them; `false` if refused, when nothing else of the file is told
+/// (neither its messages nor its tree, its hits or its row). Read under GC, it gets the warning at a lone CR.
+fn line_endings_taken(o: &Options, file: &Path, results: &ParseResults) -> bool {
+    let terminal = results.tree.as_ref().is_some_and(|t| cobaltite_semantics::names_terminal_format(t, &o.directives));
+    let found = cobaltite_ir::line_endings::line_endings(&results.source_bytes, &o.rules, terminal);
+    let place = |p: &cobaltite_ir::Position| format!("{}:{}:{}", p.file.as_deref().map_or_else(|| file.display().to_string(), run::from_here), p.line, p.column);
+    for e in &found.refused {
+        eprintln!("{}: {}", place(&e.position), e.text);
+    }
+    if !found.refused.is_empty() {
+        return false;
+    }
+    // Internal error, not a branch: these commands take neither --unspecified nor a project (both refused in main), and
+    // no rule file sets the policy, so USR001 and USR002 have their default level, refuse, and none is accepted here.
+    assert!(found.accepted.is_empty(), "internal error: a point of the line endings was accepted without a policy which accepts it");
+    // GC reads such a file as GnuCOBOL 3.2 does: the warning at a lone CR with text after it.
+    for w in &found.warnings {
+        eprintln!("{}: warning: {}", place(&w.position), w.text);
+    }
+    true
+}
+
 fn report_messages(file: &Path, results: &ParseResults) {
     eprint!("{}", messages(file, results));
 }
@@ -916,8 +1129,12 @@ fn json_messages(paths: &json::Paths, file: &Path, results: &ParseResults, stric
     let counted = |m: &cobaltite_parser::Message| {
         m.token.as_ref().is_some_and(|t| strict.iter().any(|(s, text)| std::rc::Rc::ptr_eq(s, t) && *text == m.text))
     };
-    let errors = results.errors.iter().map(|m| json::diagnostic("error", "syntax", ids::SYNTAX_ERROR, &text(m), at(m)));
+    let errors = results.errors.iter().map(|m| match cobaltite_parser::bad_bytes::is_message(&m.text) {
+        true => json::diagnostic("error", "encoding", ids::ENCODING_BYTES, &text(m), at(m)),
+        false => json::diagnostic("error", "syntax", ids::SYNTAX_ERROR, &text(m), at(m)),
+    });
     let warnings = results.warnings.iter().map(|m| match counted(m) {
+        _ if cobaltite_parser::bad_bytes::is_message(&m.text) => json::diagnostic("warning", "encoding", ids::ENCODING_BYTES, &text(m), at(m)),
         true => json::diagnostic("error", "dialect", ids::DIALECT_STRICT, &text(m), at(m)),
         false => json::diagnostic("warning", "syntax", ids::SYNTAX_WARNING, &text(m), at(m)),
     });
@@ -952,6 +1169,11 @@ fn start() -> ExitCode {
         print!("{}", USAGE);
         return ExitCode::SUCCESS;
     }
+    // COBALTITE_ENCODING with a label which is no encoding is refused as --encoding is, never read as UTF-8.
+    if let Err(e) = cobaltite_core::util::environment_encoding() {
+        eprintln!("{e}");
+        return ExitCode::from(2);
+    }
     if command == "mcs" {
         return mcs::cmd_mcs(&args[1..]);
     }
@@ -974,6 +1196,10 @@ fn start() -> ExitCode {
     }
     if (!o.lint_rules.is_empty() || o.list_rules) && command != "lint" {
         eprintln!("--rule and --list-rules are only for lint.");
+        return ExitCode::from(2);
+    }
+    if o.unspecified != Default::default() && !matches!(command.as_str(), "check" | "run" | "test" | "ir" | "java" | "compile") {
+        eprintln!("--unspecified is only for check, run, test, ir, java and compile.");
         return ExitCode::from(2);
     }
     if o.json && !matches!(command.as_str(), "check" | "lint" | "run") {
@@ -1053,6 +1279,10 @@ fn cmd_parse(o: &Options) -> ExitCode {
                 return ExitCode::from(3);
             }
         };
+        if !line_endings_taken(o, file, &results) {
+            failed += 1;
+            continue;
+        }
         report_messages(file, &results);
         if !results.valid {
             eprintln!("Could not parse {}", file.display());
@@ -1132,6 +1362,10 @@ fn cmd_query(o: &Options) -> ExitCode {
                 return ExitCode::from(3);
             }
         };
+        if !line_endings_taken(o, file, &results) {
+            failed += 1;
+            continue;
+        }
         if !results.valid {
             report_messages(file, &results);
             eprintln!("Could not parse {}", file.display());
@@ -1193,9 +1427,23 @@ enum Show {
     Lint,
 }
 
+/// Why the rules of `--dialect` are not there, and what gives them: a dialect without storage rules of its own,
+/// as ISO:2002, ILE or ACU, takes those of --rules; none are made up for it.
+fn storage_unknown(o: &Options) -> String {
+    cobaltite_rules::storage_unknown(&o.syntax.full_title(), &o.syntax.full_name(), "--rules")
+}
+
+/// Why the storage rules of `--dialect` are not known at its version, where it is a version of a dialect with built-in
+/// ones (MF:12, IBM:6.2): check warns and goes on with those (T0415). None for other dialects, which have no versions
+/// of storage rules to check, and with --rules.
+fn unchecked_storage(o: &Options) -> Option<String> {
+    let versioned = o.syntax.version.is_some() && matches!(o.syntax.name, "MF" | "IBM" | "FUJITSU");
+    (o.project.is_none() && !o.storage_known && versioned).then(|| storage_unknown(o))
+}
+
 fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
     if show == Show::Layout && o.project.is_none() && !o.storage_known {
-        eprintln!("The storage rules of {} are not known.", o.syntax.title);
+        eprintln!("{}", storage_unknown(o));
         return ExitCode::from(2);
     }
     let files = match inputs(o, 0) {
@@ -1207,11 +1455,12 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
         eprintln!("{e}");
         return ExitCode::from(2);
     }
-    let grammars = match grammars_for(o) {
-        Ok(g) => g,
-        Err(e) => {
-            eprintln!("{}", e);
-            return ExitCode::from(2);
+    // Built once, for all threads.
+    let shared = match reading::Shared::new(o, &files[0]) {
+        Ok(s) => s,
+        Err(reading::Failed(e, code)) => {
+            eprintln!("{e}");
+            return ExitCode::from(code);
         }
     };
     let config = config_for(o, false, false, CodeTarget::Native);
@@ -1220,7 +1469,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
     let jobs = o.jobs.unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get())).min(files.len()).max(1);
     let mut shown = Shown::default();
     let stopped = if jobs == 1 {
-        let mut reading = match reading::Reading::shared(o, grammars.clone(), config.clone(), show == Show::Lint) {
+        let mut reading = match reading::Reading::shared(o, &shared, config.clone(), show == Show::Lint) {
             Ok(r) => r,
             Err(reading::Failed(e, code)) => {
                 eprintln!("{e}");
@@ -1229,7 +1478,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
         };
         files.iter().find_map(|file| shown.show(semantic_of(o, &paths, &mut reading, file, show)))
     } else {
-        semantic_on_threads(o, &grammars, &config, &paths, &files, show, jobs, &mut shown)
+        semantic_on_threads(o, &shared, &config, &paths, &files, show, jobs, &mut shown)
     };
     if let Some(code) = stopped {
         return code;
@@ -1328,11 +1577,11 @@ impl Shown {
 /// [`cmd_semantic`] with `jobs` threads, each with its own way of reading the files, which take
 /// them one after the other; what each finds is shown in the order of the files. The grammars are
 /// shared by all of them.
-fn semantic_on_threads(o: &Options, grammars: &Arc<Grammars>, config: &ParserConfig, paths: &json::Paths, files: &[PathBuf], show: Show, jobs: usize, shown: &mut Shown) -> Option<ExitCode> {
+fn semantic_on_threads(o: &Options, shared: &reading::Shared, config: &ParserConfig, paths: &json::Paths, files: &[PathBuf], show: Show, jobs: usize, shown: &mut Shown) -> Option<ExitCode> {
     cobaltite_cli::scan::on_threads(
         jobs,
         files.len(),
-        || reading::Reading::shared(o, grammars.clone(), config.clone(), show == Show::Lint).map_err(|reading::Failed(e, code)| (e, code)),
+        || reading::Reading::shared(o, shared, config.clone(), show == Show::Lint).map_err(|reading::Failed(e, code)| (e, code)),
         |reading, i| semantic_of(o, paths, reading, &files[i], show),
         |_, found| {
             let found = match found {
@@ -1355,6 +1604,38 @@ fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading,
             return found;
         }
     };
+    // Mixed line endings, which USR001 (Micro Focus) or USR002 decides (T0411), for every command which reads with
+    // this (check, lint, flow, uses, layout): refused, the refusal is all that is told of the file, as nothing of a
+    // reading which is refused may be; accepted, the warning of the point; and one at a lone CR with text after it.
+    let endings = {
+        let terminal = read.results.tree.as_ref().is_some_and(|t| cobaltite_semantics::names_terminal_format(t, &read.semantics.directives));
+        cobaltite_ir::line_endings::line_endings(&read.semantics.source_bytes, &read.semantics.rules, terminal)
+    };
+    let place = |p: &cobaltite_ir::Position| format!("{}:{}:{}", p.file.as_deref().map_or_else(|| file.display().to_string(), run::from_here), p.line, p.column);
+    if !endings.refused.is_empty() {
+        for e in &endings.refused {
+            found.failed += 1;
+            match e.code().and_then(|code| cobaltite_cli::unspecified::refusal_of(code, &read.semantics.rules.unspecified)) {
+                Some((point, level)) if o.json => found.diagnostics.push(cobaltite_cli::unspecified::refused(point, level, &e.text, json::ir_position(paths, file, &e.position))),
+                _ => found.errors.push_str(&format!("{}: {}\n", place(&e.position), e.text)),
+            }
+        }
+        return found;
+    }
+    let mut told_endings = Vec::new();
+    let mut endings_text = String::new();
+    for (notice, at) in &endings.accepted {
+        match o.json {
+            true => told_endings.push(cobaltite_cli::unspecified::noticed(notice, json::ir_position(paths, file, at))),
+            false => endings_text.push_str(&format!("{}: warning: {}\n", place(at), notice.text)),
+        }
+    }
+    for w in &endings.warnings {
+        match o.json {
+            true => told_endings.push(json::diagnostic("warning", "source", ids::SOURCE_LONE_CR, &w.text, json::ir_position(paths, file, &w.position))),
+            false => endings_text.push_str(&format!("{}: warning: {}\n", place(&w.position), w.text)),
+        }
+    }
     let results = &read.results;
     // What --strict finds, which check and lint count as problems.
     let strict = match &results.tree {
@@ -1366,6 +1647,8 @@ fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading,
     } else {
         found.errors = messages(file, results);
     }
+    found.diagnostics.extend(told_endings);
+    found.errors.push_str(&endings_text);
     let tree = match &results.tree {
         Some(t) if results.valid => t,
         _ => {
@@ -1378,7 +1661,29 @@ fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading,
             return found;
         }
     };
+    let policy = read.semantics.rules.unspecified.clone();
     let model = cobaltite_semantics::analyze(tree, read.semantics);
+    // The points of behaviour no manual settles which the analysis accepted: warnings of the file
+    // (docs/using/json.md, "Behaviour no manual settles").
+    let noticed = cobaltite_rules::unspecified::take_reached();
+    // Storage rules which are not known to hold at the version of the dialect: told once a file (T0415).
+    if let Some(why) = read.storage.as_deref().filter(|_| matches!(show, Show::Problems)) {
+        let text = cobaltite_rules::storage_unchecked(why);
+        if o.json {
+            found.diagnostics.push(json::diagnostic("warning", "uncertain", ids::DIALECT_STORAGE, &text, paths.file(file)));
+        } else {
+            found.errors.push_str(&format!("{}: warning: {text}\n", file.display()));
+        }
+    }
+    if matches!(show, Show::Problems) {
+        for (notice, _) in &noticed {
+            if o.json {
+                found.diagnostics.push(cobaltite_cli::unspecified::noticed(notice, paths.file(file)));
+            } else {
+                found.errors.push_str(&format!("{}: warning: {}\n", file.display(), notice.text));
+            }
+        }
+    }
     let each = |f: fn(&cobaltite_semantics::Program) -> String| model.programs.iter().map(f).collect::<Vec<_>>().join("\n");
     found.text = match show {
         Show::Layout => each(semantic::layout),
@@ -1390,7 +1695,11 @@ fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading,
             // Those of --strict were reported above.
             found.failed += strict.len();
             if o.json {
-                found.diagnostics.extend(semantic::issues(&model).map(|(certainty, id, node, text)| semantic::json_finding(certainty, id, text, paths.node(file, node))));
+                found.diagnostics.extend(semantic::issues(&model).map(|(certainty, id, node, text)| match semantic::refused_point(certainty, text, &policy) {
+                    // The refusal of a point no manual settles: an error of kind `unspecified`, its code as the ID, as `run` gives it.
+                    Some((point, level)) => cobaltite_cli::unspecified::refused(point, level, text, paths.node(file, node)),
+                    None => semantic::json_finding(certainty, id, text, paths.node(file, node)),
+                }));
                 found.placed_units = semantic::units_at(&model, &|n| paths.node(file, n));
                 String::new()
             } else {
@@ -1468,7 +1777,11 @@ fn cmd_format(o: &Options) -> ExitCode {
         let formatted = match (&mut project, &parser) {
             (Some((project, session)), _) => {
                 let full = run::full_name(file);
-                let settings = project.settings_for(Path::new(&*full));
+                let mut settings = project.settings_for(Path::new(&*full));
+                // As run and check read it (Dialect::with_unspecified); format takes no --unspecified, so this
+                // is empty, and as it executes nothing it refuses no point either.
+                settings.unspecified_command = o.unspecified_arguments.clone();
+                reading::tell_encoding(project, Path::new(&*full));
                 match session.formatting(&full, &settings) {
                     Ok(f) => {
                         let encoding = Some(f.encoding.as_str()).filter(|e| !e.trim().is_empty());
@@ -1529,6 +1842,10 @@ fn cmd_unknown(o: &Options) -> ExitCode {
                 return ExitCode::from(3);
             }
         };
+        if !line_endings_taken(o, file, &results) {
+            failed += 1;
+            continue;
+        }
         let tree = match &results.tree {
             Some(t) if results.valid => t,
             _ => {
@@ -1583,6 +1900,10 @@ fn cmd_dialects(o: &Options) -> ExitCode {
                 return ExitCode::from(3);
             }
         };
+        if !line_endings_taken(o, file, &results) {
+            failed += 1;
+            continue;
+        }
         if !results.valid {
             report_messages(file, &results);
             eprintln!("Could not parse {}", file.display());
@@ -1608,7 +1929,7 @@ fn cmd_dialects(o: &Options) -> ExitCode {
 
 fn cmd_rules(o: &Options) -> ExitCode {
     if !o.storage_known {
-        eprintln!("The rules of {} are not known.", o.syntax.title);
+        eprintln!("{}", storage_unknown(o));
         return ExitCode::from(2);
     }
     let widths = |of: fn((&String, &Known)) -> usize| o.rules.known.iter().map(of).max().unwrap_or_default();
@@ -1656,7 +1977,7 @@ fn cmd_batch(o: &Options) -> ExitCode {
 
     let start = Instant::now();
     let mut parse_time = Duration::ZERO;
-    let (mut failed, mut matching, mut differing, mut unknown) = (0, 0, 0, 0);
+    let (mut failed, mut matching, mut differing, mut unknown, mut refused) = (0, 0, 0, 0, 0);
     let mut out = std::io::stdout().lock();
     if expected.is_none() && writeln!(out, "{}", report::HEADER).is_err() {
         return ExitCode::from(3);
@@ -1670,6 +1991,12 @@ fn cmd_batch(o: &Options) -> ExitCode {
             }
         };
         parse_time += results.time;
+        // Refused, it has no row to compare: it fails the run with or without --expected.
+        if !line_endings_taken(o, file, &results) {
+            failed += 1;
+            refused += 1;
+            continue;
+        }
         if !results.valid {
             failed += 1;
         }
@@ -1708,7 +2035,7 @@ fn cmd_batch(o: &Options) -> ExitCode {
     );
     if expected.is_some() {
         eprintln!("{} match, {} differ, {} not in the expected results", matching, differing, unknown);
-        if differing > 0 || unknown > 0 {
+        if differing > 0 || unknown > 0 || refused > 0 {
             return ExitCode::from(1);
         }
         return ExitCode::SUCCESS;

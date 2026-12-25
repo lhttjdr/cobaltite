@@ -144,7 +144,7 @@ fn directives_of_micro_focus() {
         assert_eq!(errors(&r), [problem], "{directive}");
     }
     // From outside the source, as ADDSYN here, and what is wrong with it.
-    let outside = |line: &str| Directives::gather(&std::env::temp_dir(), None, &[line.to_string()]).unwrap();
+    let outside = |line: &str| Directives::gather(&std::env::temp_dir(), None, None, &[line.to_string()]).unwrap();
     let d = mf.with_outside(&outside("ADDSYN \"DISPLAY\" = \"FOO\"")).unwrap();
     assert!(parse(&program("", "01 X PIC X.", "FOO X"), d).valid);
     assert_eq!(mf.with_outside(&outside("ADDSYN \"NOSUCH\" = \"FOO\"")).unwrap_err(), "'NOSUCH' is not a reserved word");

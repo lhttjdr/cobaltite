@@ -47,7 +47,7 @@
 //! ends it when a message asks for that. [`Operator`] does this.
 //!
 //! With `COBALTITE_NIST_COMPILE=1` each program is compiled with `cobaltite compile` instead, and
-//! the native program is executed; see docs/native.md. Its row has to be that of the table, or
+//! the native program is executed; see docs/translation/native.md. Its row has to be that of the table, or
 //! else it was refused. Those which need `--input`, `--debugging` or the operator are refused, as
 //! compiled programs do not have them yet. The work is in `target/tmp/nist-compiled/<dialect>`;
 //! `messages.tsv` there tells what keeps how many programs from being compiled. A program
@@ -56,11 +56,12 @@
 //! (with exit code 1), as a disk which is full or clang which failed, is an error of the test.
 //!
 //! With `COBALTITE_NIST_JAVA=1` each program is also translated with `cobaltite java`, compiled
-//! with `javac` and executed with `java`, which have to be on the PATH; see docs/java.md. Its
+//! with `javac` and executed with `java`, which have to be on the PATH; see docs/translation/java.md. Its
 //! report has to be the same as that of `cobaltite run`, which is executed as always, next to it.
-//! Those which need `--input`, `--debugging` or the operator are not tried, as Java does not
-//! have them. The work is in `target/tmp/nist-java/<dialect>`: `java.tsv` there has what became of
-//! each program, and `messages.tsv` what keeps how many from being translated.
+//! Those which need `--input` or `--debugging` are not tried, as Java does not have them; the
+//! operator answers OBNC1M in Java too. The work is in `target/tmp/nist-java/<dialect>`:
+//! `java.tsv` there has what became of each program, and `messages.tsv` what keeps how many from
+//! being translated.
 
 mod native;
 
@@ -460,58 +461,27 @@ impl Suite {
         assert!(made.status.success(), "the runtime of Java did not compile: {}", String::from_utf8_lossy(&made.stderr));
         // The compilers of the programs start now, and compile each one of them without starting
         // another JVM.
-        let _ = self.servers.set(
-            (0..8)
-                .map(|_| {
-                    let mut child = Command::new("java")
-                        .args(["-XX:ActiveProcessorCount=1", "-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-cp"])
-                        .arg(&dir)
-                        .arg("NistCompiler")
-                        .stdin(Stdio::piped())
-                        .stdout(Stdio::piped())
-                        .spawn()
-                        .expect("java has to be on the PATH");
-                    let input = child.stdin.take().unwrap();
-                    let output = std::io::BufReader::new(child.stdout.take().unwrap());
-                    Mutex::new(Server { child, input, output })
-                })
-                .collect(),
-        );
+        let _ = self.servers.set((0..8).map(|n| Mutex::new(Server::start(&dir, n, false))).collect());
     }
 
     /// Compiles the Java sources of a program into `classes` against the runtime, with one of the
     /// compilers of [`COMPILER`]; `Err` has what they said.
+    ///
+    /// Each answer carries the number of its request, so that an answer is never taken for that of
+    /// another program. A compiler which answers anything else, or ends, is replaced at once with a
+    /// new one: the program which met it gets `Err` with what went wrong and what the compiler
+    /// wrote to its standard error, and the programs after it do not meet it. Before, one line too
+    /// many on a compiler's standard output put it out of step for good: each later request to it
+    /// got the `OK` of the one before, before its own classes were written, so `java` did not find
+    /// the main class; with 8 compilers that is about one program in 8 (T0133: 1 "javac" and 49
+    /// "Could not find or load main class" of 383 in GC). Nothing is tried again.
     fn compiler_javac(&self, sources: &[&PathBuf], runtime: &Path, classes: &Path) -> std::result::Result<(), String> {
-        use std::io::{BufRead, Write};
         use std::sync::atomic::{AtomicUsize, Ordering};
         static NEXT: AtomicUsize = AtomicUsize::new(0);
+        static REQUEST: AtomicUsize = AtomicUsize::new(0);
         let pool = self.servers.get().expect("the runtime was compiled first");
         let mut server = pool[NEXT.fetch_add(1, Ordering::Relaxed) % pool.len()].lock().unwrap();
-        let mut request = format!("{}\t{}", runtime.display(), classes.display());
-        for source in sources {
-            request.push('\t');
-            request.push_str(&source.display().to_string());
-        }
-        request.push('\n');
-        server.input.write_all(request.as_bytes()).and_then(|()| server.input.flush()).map_err(|e| format!("the compiler: {e}"))?;
-        let mut answer = String::new();
-        server.output.read_line(&mut answer).map_err(|e| format!("the compiler: {e}"))?;
-        match answer.trim_end() {
-            "OK" => Ok(()),
-            "ERR" => {
-                let mut errors = String::new();
-                loop {
-                    let mut line = String::new();
-                    server.output.read_line(&mut line).map_err(|e| format!("the compiler: {e}"))?;
-                    if line.trim_end() == "END" {
-                        break;
-                    }
-                    errors.push_str(&line);
-                }
-                Err(errors)
-            }
-            other => Err(format!("the compiler said {other:?}")),
-        }
+        server.request(REQUEST.fetch_add(1, Ordering::Relaxed), sources, runtime, classes)
     }
 
     /// Executes it in the folder.
@@ -534,7 +504,7 @@ impl Suite {
         let is_debugging = program.starts_with("DB") && program != "DB102A" && !is_described;
         if let Some(classes) = folder.ends_with(JAVA).then(|| file(program, "classes")) {
             let refused = |errors: String| Result { row: format!("{program}\trefused\t0\t0\t0\t0"), errors, failures: Vec::new() };
-            let needs = [(operator.is_some(), "an operator"), (is_described, "--input"), (is_debugging, "--debugging")];
+            let needs = [(is_described, "--input"), (is_debugging, "--debugging")];
             if let Some((_, what)) = needs.iter().find(|(is, _)| *is) {
                 return refused(format!("not tried: it needs {what}\n"));
             }
@@ -561,7 +531,9 @@ impl Suite {
             let runtime = self.runtime_classes();
             let sources: Vec<&PathBuf> = all.iter().filter(|p| !RUNTIME_NAMES.iter().any(|n| p.file_stem().is_some_and(|s| s == *n))).collect();
             if let Err(said) = self.compiler_javac(&sources, &runtime, &classes) {
-                let errors = said.lines().filter_map(|l| Some(format!("{JAVAC}{}\n", l.split_once(": error: ")?.1))).collect();
+                // A diagnostic of javac is shortened to its message; anything else, such as a
+                // compiler which failed, is kept whole, so that the report says what happened.
+                let errors = said.lines().map(|l| format!("{JAVAC}{}\n", l.split_once(": error: ").map_or(l, |(_, m)| m))).collect();
                 return Result { row: format!("{program}\t{JAVAC}\t0\t0\t0\t0"), errors, failures: Vec::new() };
             }
             let classpath = std::env::join_paths([&runtime, &classes]).unwrap();
@@ -789,13 +761,23 @@ const JAVA: &str = "java";
 /// The outcome of a program which `javac` did not compile, and what its messages start with.
 const JAVAC: &str = "javac: ";
 /// The classes of the runtime of Java (`cobaltite_java::runtime`), which are compiled once.
-const RUNTIME_NAMES: [&str; 10] =
-    ["Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSql", "CobolDescription", "CobolDatabase", "HexFloat", "Functions", "CobolUnit"];
+const RUNTIME_NAMES: [&str; 11] =
+    ["Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSql", "CobolDescription", "CobolDatabase", "Unspecified", "HexFloat", "Functions", "CobolUnit"];
 
 /// The compiler of the programs, which stays in a JVM of its own: `javac` takes 0.3 s or more to
 /// start, and a program compiles in 20 ms (`tests/sql.rs` has the same for its tests). It reads a
-/// request on each line of its standard input: the classpath, the folder of the classes, and then
-/// the files, separated by tabs. It answers `OK`, or `ERR`, the errors and `END`.
+/// request on each line of its standard input: its number, the classpath, the folder of the
+/// classes, and then the files, separated by tabs. It answers `OK <number>`, or `ERR <number>`,
+/// the errors and `END <number>`.
+///
+/// Its standard output carries only these answers. The JVM writes its own warnings there too
+/// (`tty` of HotSpot, such as "CodeCache is full"): `-XX:+DisplayVMOutputToStderr` sends them to
+/// standard error, and `System.out` is standard error as well, so that nothing else which prints
+/// can come between the answers. An exception of javac is an answer `ERR`, not the end of the JVM.
+/// javac which fails without a diagnostic is an answer `ERR` which says so, never one without text.
+///
+/// With `-Dnist.stray=true` it writes one line which is no answer before its first answer: the
+/// test `a_stray_line_fails_one_program` makes a compiler out of step with it.
 const COMPILER: &str = r#"
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -804,43 +786,163 @@ import javax.tools.*;
 
 public class NistCompiler {
     public static void main(String[] args) throws IOException {
+        PrintWriter out = new PrintWriter(new OutputStreamWriter(new FileOutputStream(FileDescriptor.out), StandardCharsets.UTF_8), true);
+        System.setOut(System.err);
         JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
         BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
-        PrintWriter out = new PrintWriter(new OutputStreamWriter(System.out, StandardCharsets.UTF_8), true);
+        boolean stray = Boolean.getBoolean("nist.stray");
         String line;
         while ((line = in.readLine()) != null) {
             String[] parts = line.split("\t");
-            List<String> options = new ArrayList<>(Arrays.asList("-encoding", "UTF-8", "-nowarn", "-classpath", parts[0], "-d", parts[1]));
-            List<File> files = new ArrayList<>();
-            for (int i = 2; i < parts.length; i++) {
-                files.add(new File(parts[i]));
-            }
-            DiagnosticCollector<JavaFileObject> diagnostics = new DiagnosticCollector<>();
+            String id = parts[0];
+            List<String> errors = new ArrayList<>();
             boolean ok;
-            try (StandardJavaFileManager manager = compiler.getStandardFileManager(diagnostics, null, StandardCharsets.UTF_8)) {
-                ok = compiler.getTask(null, manager, diagnostics, options, null, manager.getJavaFileObjectsFromFiles(files)).call();
-            }
-            if (ok) {
-                out.println("OK");
-            } else {
-                out.println("ERR");
+            try {
+                List<String> options = new ArrayList<>(Arrays.asList("-encoding", "UTF-8", "-nowarn", "-classpath", parts[1], "-d", parts[2]));
+                List<File> files = new ArrayList<>();
+                for (int i = 3; i < parts.length; i++) {
+                    files.add(new File(parts[i]));
+                }
+                DiagnosticCollector<JavaFileObject> diagnostics = new DiagnosticCollector<>();
+                try (StandardJavaFileManager manager = compiler.getStandardFileManager(diagnostics, null, StandardCharsets.UTF_8)) {
+                    ok = compiler.getTask(null, manager, diagnostics, options, null, manager.getJavaFileObjectsFromFiles(files)).call();
+                }
                 for (Diagnostic<? extends JavaFileObject> d : diagnostics.getDiagnostics()) {
                     if (d.getKind() != Diagnostic.Kind.NOTE) {
-                        out.println(d.toString().replace('\n', ' '));
+                        errors.add(d.toString());
                     }
                 }
-                out.println("END");
+            } catch (Throwable t) {
+                t.printStackTrace();
+                ok = false;
+                errors.add("javac threw " + t);
+                for (Throwable c = t.getCause(); c != null; c = c.getCause()) {
+                    errors.add("caused by " + c);
+                }
+            }
+            if (!ok && errors.isEmpty()) {
+                errors.add("javac failed without a diagnostic");
+            }
+            if (stray) {
+                out.println("a stray line");
+                stray = false;
+            }
+            if (ok) {
+                out.println("OK " + id);
+            } else {
+                out.println("ERR " + id);
+                for (String e : errors) {
+                    out.println(e.replace('\r', ' ').replace('\n', ' '));
+                }
+                out.println("END " + id);
             }
         }
     }
 }
 "#;
 
-/// A compiler of [`COMPILER`], which runs, and the pipes to it.
+/// A compiler of [`COMPILER`], which runs, and the pipes to it. What it writes to its standard
+/// error goes to a file, which is shown when it fails.
 struct Server {
     child: Child,
     input: std::process::ChildStdin,
     output: std::io::BufReader<std::process::ChildStdout>,
+    /// Which of the compilers it is, the folder of its classes, and the name of its file of
+    /// standard error.
+    number: usize,
+    dir: PathBuf,
+    stderr: PathBuf,
+}
+
+impl Server {
+    /// Starts compiler `number` with the classes of the runtime in `dir`; `stray` only for the
+    /// test of a compiler out of step (see [`COMPILER`]).
+    fn start(dir: &Path, number: usize, stray: bool) -> Server {
+        // A compiler which is replaced keeps the standard error of the one before it.
+        let stderr = dir.join(format!("compiler-{number}.err"));
+        let log = fs::OpenOptions::new().create(true).append(true).open(&stderr).unwrap();
+        let mut child = Command::new("java")
+            .args(["-XX:ActiveProcessorCount=1", "-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:+DisplayVMOutputToStderr"])
+            .args(stray.then_some("-Dnist.stray=true"))
+            .arg("-cp")
+            .arg(dir)
+            .arg("NistCompiler")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(log)
+            .spawn()
+            .expect("java has to be on the PATH");
+        let input = child.stdin.take().unwrap();
+        let output = std::io::BufReader::new(child.stdout.take().unwrap());
+        Server { child, input, output, number, dir: dir.to_path_buf(), stderr }
+    }
+
+    /// Compiles `sources` into `classes` with request `id`; `Err` has what javac said. A compiler
+    /// which does not keep to [`COMPILER`] (it answers something else, out of step, or ends) is
+    /// replaced at once with a new one, so that no later request meets it; this request gets `Err`
+    /// with what went wrong and what the compiler wrote to its standard error. It is not tried
+    /// again.
+    fn request(&mut self, id: usize, sources: &[&PathBuf], runtime: &Path, classes: &Path) -> std::result::Result<(), String> {
+        match self.compile(id, sources, runtime, classes) {
+            Ok(answer) => answer,
+            Err(broken) => {
+                let said = self.said();
+                let (dir, number) = (self.dir.clone(), self.number);
+                *self = Server::start(&dir, number, false);
+                Err(format!("the compiler of the programs failed: {broken}\n{said}"))
+            }
+        }
+    }
+
+    /// Sends request `id`. The outer `Err` is a compiler which did not keep to [`COMPILER`]; the
+    /// inner one what javac said.
+    fn compile(&mut self, id: usize, sources: &[&PathBuf], runtime: &Path, classes: &Path) -> std::result::Result<std::result::Result<(), String>, String> {
+        use std::io::BufRead;
+        let mut request = format!("{id}\t{}\t{}", runtime.display(), classes.display());
+        for source in sources {
+            request.push('\t');
+            request.push_str(&source.display().to_string());
+        }
+        request.push('\n');
+        self.input.write_all(request.as_bytes()).and_then(|()| self.input.flush()).map_err(|e| format!("request {id} not sent: {e}"))?;
+        let mut line = || -> std::result::Result<String, String> {
+            let mut line = String::new();
+            match self.output.read_line(&mut line) {
+                Ok(0) => Err(format!("it ended before it answered request {id}")),
+                Ok(_) => Ok(line.trim_end().to_string()),
+                Err(e) => Err(format!("its answer to request {id} was not read: {e}")),
+            }
+        };
+        let answer = line()?;
+        if answer == format!("OK {id}") {
+            return Ok(Ok(()));
+        }
+        if answer != format!("ERR {id}") {
+            return Err(format!("it answered {answer:?} to request {id}"));
+        }
+        let mut errors = String::new();
+        loop {
+            let said = line()?;
+            if said == format!("END {id}") {
+                if errors.is_empty() {
+                    return Err(format!("it answered ERR without any message to request {id}"));
+                }
+                return Ok(Err(errors));
+            }
+            errors.push_str(&said);
+            errors.push('\n');
+        }
+    }
+
+    /// What it wrote to its standard error, and how it ended if it did.
+    fn said(&mut self) -> String {
+        let ended = match self.child.try_wait() {
+            Ok(Some(status)) => format!("compiler {} ended: {status}\n", self.number),
+            _ => format!("compiler {} still runs\n", self.number),
+        };
+        let text = fs::read(&self.stderr).map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
+        format!("{ended}its standard error ({}):\n{text}", self.stderr.display())
+    }
 }
 
 impl Drop for Server {
@@ -1032,8 +1134,15 @@ fn check(dialect: &'static str) {
         differences.join("\n"),
         work.display()
     );
-    let wrong: Vec<String> =
-        java.iter().filter(|(_, (s, _))| matches!(*s, "different" | "javac")).map(|(p, (s, why))| format!("{p}\t{s}\t{}", why.lines().next().unwrap_or_default())).collect();
+    // What javac (or the compiler which failed) said is shown whole, not only its first line.
+    let wrong: Vec<String> = java
+        .iter()
+        .filter(|(_, (s, _))| matches!(*s, "different" | "javac"))
+        .map(|(p, (s, why))| match *s {
+            "javac" => format!("{p}\t{s}\n{}", why.lines().map(|l| format!("    {l}\n")).collect::<String>().trim_end()),
+            _ => format!("{p}\t{s}\t{}", why.lines().next().unwrap_or_default()),
+        })
+        .collect();
     assert!(wrong.is_empty(), "{dialect}: {} programs do something else in Java:\n{}\nSee {}.", wrong.len(), wrong.join("\n"), work.display());
 }
 
@@ -1112,4 +1221,50 @@ fn water_of_the_recovery() {
     println!("{} runs of water in {} programs (by dialect)", rows.len(), programs.len());
     fs::write(base.join("water.tsv"), rows.iter().map(|r| format!("{r}\n")).collect::<String>()).unwrap();
     assert!(rows.is_empty(), "the recovery skips text in {} programs", programs.len());
+}
+
+/// T0133: a compiler of the programs which writes one line which is no answer fails only the
+/// program which meets it. It is replaced at once, and the programs after it get their own answers,
+/// so their classes are there when the answer is (before, each later program got the `OK` of the
+/// one before it, and `java` did not find its main class). Java is needed, as for the rest of
+/// `COBALTITE_NIST_JAVA`.
+#[test]
+fn a_stray_line_fails_one_program() {
+    if !is_java() {
+        eprintln!("skipped: COBALTITE_NIST_JAVA is not 1");
+        return;
+    }
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("nist-java-stray");
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    let compiler = dir.join("NistCompiler.java");
+    fs::write(&compiler, COMPILER).unwrap();
+    let made = Command::new("javac")
+        .args(["-encoding", "UTF-8", "-nowarn", "-d"])
+        .arg(&dir)
+        .arg(&compiler)
+        .output()
+        .expect("javac has to be on the PATH");
+    assert!(made.status.success(), "the compiler did not compile: {}", String::from_utf8_lossy(&made.stderr));
+    let mut server = Server::start(&dir, 0, true);
+    let mut compile = |i: usize, text: &str| {
+        let folder = dir.join(format!("P{i}"));
+        fs::create_dir_all(&folder).unwrap();
+        let source = folder.join(format!("P{i}.java"));
+        fs::write(&source, text).unwrap();
+        let result = server.request(i, &[&source], &dir, &folder);
+        (result, folder.join(format!("P{i}.class")).exists())
+    };
+    let program = |i: usize| format!("public class P{i} {{ public static void main(String[] a) {{}} }}\n");
+    let (first, _) = compile(0, &program(0));
+    let said = first.expect_err("the line out of step fails the program which meets it");
+    assert!(said.contains("it answered \"a stray line\" to request 0"), "{said}");
+    for i in 1..4 {
+        let (result, is_there) = compile(i, &program(i));
+        assert!(result.is_ok() && is_there, "P{i}, after the compiler was replaced: {result:?}, class written: {is_there}");
+    }
+    // What javac says about a program which it does not compile comes back whole.
+    let (wrong, _) = compile(4, "public class P4 {\n");
+    let said = wrong.expect_err("P4 does not compile");
+    assert!(said.contains("P4.java") && !said.contains("the compiler of the programs failed"), "{said}");
 }

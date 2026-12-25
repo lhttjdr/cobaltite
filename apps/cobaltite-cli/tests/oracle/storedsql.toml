@@ -2,11 +2,17 @@ format = 1
 # Only CONNECT and COMMIT WORK RELEASE among the statements of the program have answers here:
 # CREATE, DROP and CALL of stored subprograms and packages are the interpreter's, and the SQL in
 # their bodies goes to the answers of the statements, with the variables of PL/SQL as binds
-# (input.md, "The interpreter of PL/SQL").
+# (docs/using/input/interpreters.md, "The interpreter of PL/SQL").
 
 [[sql]]
 statement = "CONNECT :USR IDENTIFIED BY :PWD"
 sqlcode = 0
+
+[[sql]]
+statement = "DROP TABLE CBL_SS_T"
+sqlcode = -942
+sqlstate = "42000"
+message = "ORA-00942: table or view \"COBALTITE\".\"CBL_SS_T\" does not exist\nHelp: https://docs.oracle.com/error-help/db/ora-00942/"
 
 [[sql]]
 statement = "CREATE TABLE CBL_SS_T (ID NUMBER, NAME VARCHAR2(20))"

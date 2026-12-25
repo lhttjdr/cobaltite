@@ -5,6 +5,7 @@
 //! CICS Transaction Server for z/OS. All commands and options which are not
 //! in [`COMMANDS`] are refused by their names.
 
+use std::collections::HashSet;
 use std::rc::Rc;
 
 use cobaltite_core::data::Tag;
@@ -12,12 +13,14 @@ use cobaltite_core::trees::Tree;
 use cobaltite_runtime::{Decimal, Kind, Number, Signs, Repr};
 pub use cobaltite_runtime::cics::CicsCommand;
 use cobaltite_runtime::cics::{Command, Parts};
-use cobaltite_semantics::{Definition, ItemId, Outcome, Section, Target};
+use cobaltite_rules::options::CicsUnsupported;
+use cobaltite_rules::unspecified::{registry, Decision};
+use cobaltite_semantics::{Definition, ItemId, Outcome, Reference, Section, Target};
 
 use crate::lower::Lowerer;
 use crate::operands::{binary, shape, Value};
 use crate::statements::Context;
-use crate::syntax::{error, position, text_of, unsupported, upper, Result};
+use crate::syntax::{below, error, nodes, only_of, position, text_of, unsupported, upper, Result};
 use crate::*;
 
 /// What a program has for CICS. Its EIB is the [`External`] `DFHEIBLK`.
@@ -25,7 +28,13 @@ use crate::*;
 pub struct CicsArea {
     /// The first of its parameters is DFHCOMMAREA.
     pub has_commarea: bool,
-    /// The fields of the EIB which it uses.
+    /// The translator put DFHEIBLK and DFHCOMMAREA into its USING phrase: LINKAGE, the default (CICS TS 5.3
+    /// Application Programming Guide SC34-7401-00, p. 89), or LINKAGE=YES of CICSECM (HRCORHCPRE04). With
+    /// NOLINKAGE (p. 91) or LINKAGE=NO it did not: CALL passes the arguments of the caller as they are, and a
+    /// program which CICS starts, or enters by LINK or XCTL, has no parameters here.
+    pub linkage: bool,
+    /// The fields of the EIB which it uses, by their names or through a record of its own which has the
+    /// address of the EIB (see [`Lowerer::eib_overlays`]).
     pub uses: Vec<&'static str>,
 }
 
@@ -363,6 +372,70 @@ const EITHER: &[&[&str]] = &[
     &["INTO", "SET", "NODATA"],
 ];
 
+/// The commands which the preprocessor of Enterprise Developer 11.0 does not support: "command not supported" on their
+/// pages under CICS サポート コマンド (GUID-D2DCA8F6), with the commands of the SPI on CICS SPI 呼び出し (GUID-8E9BC9BF),
+/// as reference/micro-focus/other-books/cics-support.tsv lists them. The words after the first are options. What
+/// CICSECM(FUNCTION=...) makes of them is in [`Lowerer::cics`] (HRCORHCPRE02).
+const ED_UNSUPPORTED: &[&str] = &[
+    "ADD SUBEVENT", "BIF DIGEST", "BUILD ATTACH", "CHANGE PASSWORD", "CHANGE PHRASE", "CHECK ACQACTIVITY",
+    "CHECK ACQPROCESS", "CHECK ACTIVITY", "CHECK TIMER", "DEFINE ACTIVITY", "DEFINE COMPOSITE EVENT",
+    "DEFINE COUNTER", "DEFINE DCOUNTER", "DEFINE INPUT EVENT", "DEFINE PROCESS", "DEFINE TIMER", "DELETE ACTIVITY",
+    "DELETE COUNTER", "DELETE DCOUNTER", "DELETE EVENT", "DELETE TIMER", "ENDBROWSE ACTIVITY", "ENDBROWSE EVENT",
+    "ENDBROWSE PROCESS", "FEPI", "FORCE TIMER", "GET COUNTER", "GET DCOUNTER", "GETNEXT ACTIVITY", "GETNEXT EVENT",
+    "GETNEXT PROCESS", "ISSUE ABORT", "ISSUE ADD", "ISSUE COPY", "ISSUE END", "ISSUE ENDFILE", "ISSUE ENDOUTPUT",
+    "ISSUE EODS", "ISSUE ERASE", "ISSUE LOAD", "ISSUE NOTE", "ISSUE PASS", "ISSUE QUERY", "ISSUE RECEIVE",
+    "ISSUE REPLACE", "ISSUE SEND", "ISSUE WAIT", "LINK ACQACTIVITY", "LINK ACQPROCESS", "LINK ACTIVITY", "MONITOR",
+    "POINT", "QUERY COUNTER", "QUERY DCOUNTER", "RECEIVE MAP MAPPINGDEV", "RECEIVE PARTN", "REMOVE SUBEVENT",
+    "RESET ACQPROCESS", "RESET ACTIVITY", "RESUME", "RETRIEVE REATTACH", "RETRIEVE SUBEVENT", "REWIND COUNTER",
+    "REWIND DCOUNTER", "ROUTE", "RUN", "SEND MAP MAPPINGDEV", "SEND PARTNSET", "SIGNAL EVENT", "SPOOLOPEN ESCAPE",
+    "SPOOLOPEN INPUT", "SPOOLOPEN MAPNAME", "SPOOLOPEN REPORT SCS", "SPOOLOPEN REPORT T3270", "SPOOLOPEN RESUME",
+    "SPOOLREAD", "SPOOLWRITE MAPNAME", "START ATTACH", "STARTBROWSE ACTIVITY", "STARTBROWSE EVENT",
+    "STARTBROWSE PROCESS", "TEST EVENT", "TRACE", "UPDATE COUNTER", "UPDATE DCOUNTER", "WAIT EXTERNAL",
+    "WAIT JOURNALNAME", "WAIT SIGNAL", "WAIT TERMINAL", "WRITE JOURNALNAME", "WSACONTEXT BUILD",
+    "WSACONTEXT DELETE", "WSACONTEXT GET", "WSAEPR CREATE", "ACQUIRE TERMINAL", "COLLECT STATISTICS",
+    "CREATE CONNECTION", "CREATE CORBASERVER", "CREATE DB2CONN", "CREATE DB2ENTRY", "CREATE DB2TRAN", "CREATE DJAR",
+    "CREATE DOCTEMPLATE", "CREATE ENQMODEL", "CREATE FILE", "CREATE JOURNALMODEL", "CREATE LSRPOOL",
+    "CREATE MAPSET", "CREATE PARTITIONSET", "CREATE PARTNER", "CREATE PROCESSTYPE", "CREATE PROFILE",
+    "CREATE PROGRAM", "CREATE REQUESTMODEL", "CREATE SESSIONS", "CREATE TCPIPSERVICE", "CREATE TDQUEUE",
+    "CREATE TERMINAL", "CREATE TRANCLASS", "CREATE TRANSACTION", "CREATE TSMODEL", "CREATE TYPETERM",
+    "DISCARD AUTINSTMODEL", "DISCARD CONNECTION", "DISCARD CORBASERVER", "DISCARD DB2CONN", "DISCARD DB2ENTRY",
+    "DISCARD DB2TRAN", "DISCARD DJAR", "DISCARD ENQMODEL", "DISCARD FILE", "DISCARD JOURNALMODEL",
+    "DISCARD JOURNALNAME", "DISCARD PARTNER", "DISCARD PROCESSTYPE", "DISCARD PROFILE", "DISCARD REQUESTMODEL",
+    "DISCARD TDQUEUE", "DISCARD TERMINAL", "DISCARD TRANCLASS", "DISCARD TRANSACTION", "DISCARD TSMODEL",
+    "EXTRACT ATTACH", "EXTRACT LOGONMSG", "EXTRACT TCT", "INQUIRE ACTIVITYID", "INQUIRE ASSOCIATION",
+    "INQUIRE AUTINSTMODEL", "INQUIRE AUTOINSTALL", "INQUIRE BEAN", "INQUIRE BRFACILITY", "INQUIRE CFDTPOOL",
+    "INQUIRE CONTAINER", "INQUIRE CORBASERVER", "INQUIRE DB2CONN", "INQUIRE DB2ENTRY", "INQUIRE DB2TRAN",
+    "INQUIRE DELETSHIPPED", "INQUIRE DISPATCHER", "INQUIRE DJAR", "INQUIRE DSNAME", "INQUIRE DUMPDS", "INQUIRE ENQ",
+    "INQUIRE ENQMODEL", "INQUIRE EVENT", "INQUIRE EXCI", "INQUIRE EXITPROGRAM", "INQUIRE IRC",
+    "INQUIRE JOURNALMODEL", "INQUIRE JOURNALNAME", "INQUIRE JVMPOOL", "INQUIRE MODENAME", "INQUIRE MONITOR",
+    "INQUIRE PARTNER", "INQUIRE PROCESS", "INQUIRE PROCESSTYPE", "INQUIRE PROFILE", "INQUIRE REQUESTMODEL",
+    "INQUIRE RRMS", "INQUIRE STATISTICS", "INQUIRE STORAGE", "INQUIRE STREAMNAME", "INQUIRE SYSDUMPCODE",
+    "INQUIRE TCPIP", "INQUIRE TIMER", "INQUIRE TRACEDEST", "INQUIRE TRACEFLAG", "INQUIRE TRACETYPE",
+    "INQUIRE TRANDUMPCODE", "INQUIRE TSMODEL", "INQUIRE TSPOOL", "INQUIRE TSQNAME", "INQUIRE UOW",
+    "INQUIRE UOWDSNFAIL", "INQUIRE UOWENQ", "INQUIRE UOWLINK", "INQUIRE VOLUME", "INQUIRE VTAM", "INQUIRE WEB",
+    "PERFORM CORBASERVER", "PERFORM DELETSHIPPED", "PERFORM DJAR", "PERFORM ENDAFFINITY",
+    "PERFORM SECURITY REBUILD", "PERFORM STATISTICS RECORD", "RESYNC ENTRYNAME", "SET AUTOINSTALL",
+    "SET BRFACILITY", "SET CORBASERVER", "SET DB2CONN", "SET DB2ENTRY", "SET DB2TRAN", "SET DELETSHIPPED",
+    "SET DISPATCHER", "SET DSNAME", "SET DUMPDS", "SET ENQMODEL", "SET IRC", "SET JOURNALNAME", "SET JVMPOOL",
+    "SET MODENAME", "SET MONITOR", "SET PROCESSTYPE", "SET STATISTICS", "SET SYSDUMPCODE", "SET TCPIP",
+    "SET TRACEDEST", "SET TRACEFLAG", "SET TRACETYPE", "SET TRANDUMPCODE", "SET TSQNAME", "SET TSQUEUE", "SET UOW",
+    "SET UOWLINK", "SET VOLUME", "SET VTAM", "SET WEB",
+];
+
+/// Options which are executed here for IBM as the API reference of CICS has them, but which the page of the command in
+/// Enterprise Developer 11.0 does not list (docs/execution/cics.md), with that page: refused for Micro Focus in [`Lowerer::cics`].
+fn unlisted_by_enterprise_developer(command: CicsCommand, option: &str) -> Option<&'static str> {
+    match (command, option) {
+        (CicsCommand::Deq, "UOW") => Some("HRRHCAPIAD0K"),
+        (CicsCommand::GetContainer, "BYTEOFFSET") => Some("HRRHCAPIAG0F"),
+        (CicsCommand::GetMain, "EXECUTABLE") => Some("HRRHCAPIAG0I"),
+        (CicsCommand::ReadNext, "NOSUSPEND") => Some("HRRHCAPIAR02"),
+        (CicsCommand::ReadPrevious, "NOSUSPEND") => Some("HRRHCAPIAR03"),
+        (CicsCommand::Rewrite, "NOSUSPEND") => Some("HRRHCAPIAR0P"),
+        _ => None,
+    }
+}
+
 pub use cobaltite_runtime::cics::{EibKind, CONDITIONS, EIB_FIELDS, EIB_SIZE, KEYS};
 
 /// For all of the PA and PF keys and CLEAR, but not ENTER.
@@ -532,7 +605,8 @@ impl<'l> Reader<'l, '_> {
                 if let Some(Target { program, definition: Definition::Constant(i) }) = self.l.resolved(node)? {
                     let Some((_, there)) = self.l.around(program) else { return self.fails() };
                     self.at += 1;
-                    return self.l.literal_text(&there.program.constants[i].value, node).map(Value::Operand);
+                    let constant = &there.program.constants[i];
+                    return self.l.with_codes_of(&constant.node, || self.l.literal_text(&constant.value, node)).map(Value::Operand);
                 }
                 self.place().map(|p| Value::Operand(Operand::Item(p)))
             }
@@ -598,6 +672,17 @@ impl<'l> Reader<'l, '_> {
     }
 }
 
+/// The text of a refusal at a point of CICS which no manual settles (docs/unspecified-behaviour.md,
+/// `crates/cobaltite-rules/unspecified/cics.toml`), decided with the policy of the program: the text the
+/// place had, with the code of the point and what was searched. No point of CICS has a level which
+/// accepts it (`crates/cobaltite-rules/tests/unspecified_cics.rs`), so every policy refuses them.
+fn unsettled(decision: Decision, place: &str) -> String {
+    match decision {
+        Decision::Refuse(r) => r.with(place),
+        Decision::Accept { notice, .. } => unreachable!("{}: no point of CICS has a level which accepts it", notice.code),
+    }
+}
+
 fn number(n: i32) -> Operand {
     Operand::Number(Decimal::new(n as i128, 0), n.to_string().len() as u32)
 }
@@ -628,6 +713,29 @@ impl Lowerer<'_> {
         let Some(s) = exec.child_named("cicsStatement") else { return unsupported(exec) };
         let Some(first) = s.child_named("command").map(|c| upper(&c)) else { return unsupported(exec) };
         let all = options(&s);
+        // FUNCTION of CICSECM: what becomes of a command which the preprocessor of Enterprise Developer does not
+        // support. Without it, the default, the compiler gives an error, and such a command is refused below.
+        if let Some(function) = self.program.settings.cics_ecm_function {
+            let is_it = |command: &&&str| {
+                let mut words = command.split(' ');
+                words.next() == Some(first.as_str()) && words.all(|w| all.iter().any(|o| o.0 == w))
+            };
+            if ED_UNSUPPORTED.iter().any(|c| is_it(&c)) {
+                if function == CicsUnsupported::Noop {
+                    // "サポートされていない関数をコメントとして扱う" (HRCORHCPRE02): nothing is done.
+                    return Ok(());
+                }
+                // "実行時に異常終了する" (HRCORHCPRE02), with the abend code FUNC: "これは、プリプロセッサによってサポート
+                // 対象外として識別された EXEC CICS コマンドの実行と /CICSECM(FUNCTION=ABEND) ... の指定によって発生します"
+                // (HCOMCMDEVES009). An abend is no condition, so RESP and NOHANDLE do not keep it off.
+                let code = self.alphanumeric_bytes_of("FUNC", &s)?;
+                let options = vec![("ABCODE".to_string(), CicsValue::Name(Operand::Text(code), 4))];
+                let command = Cics { text: text_of(&s), command: CicsCommand::Abend, function: [0x0e, 0x0c], options, resp: None, resp2: None, handled: false };
+                let then = self.block();
+                self.end(End::Cics { command: Box::new(command), then }, exec, then);
+                return Ok(());
+            }
+        }
         let fits = |f: &&Form| f.words[0] == first && f.words[1..].iter().all(|w| all.iter().any(|o| o.0 == *w));
         let Some(form) = COMMANDS.iter().find(fits) else {
             let is_known = COMMANDS.iter().any(|f| f.words[0] == first);
@@ -653,6 +761,19 @@ impl Lowerer<'_> {
                     let Some((option, want)) = form.option(option) else {
                         return error(node, format!("not supported: the option {option} of EXEC CICS {name}"));
                     };
+                    // An option of the API reference of CICS which the page of the command in Enterprise Developer does
+                    // not list. Its preprocessor reports an option which is not valid as an error (COBEC1210E), and one
+                    // which it does not support as an error too unless CICSECM has OPTION, which then makes it a comment
+                    // or an abend (COBEC1213E, HRCORHCPRE05). No page tells which of the two these are, so they are
+                    // refused for Micro Focus, with or without OPTION; IBM takes them as the API reference has them.
+                    if let Some(page) = unlisted_by_enterprise_developer(form.command, option).filter(|_| self.is_micro_focus()) {
+                        return error(node, format!(
+                            "not supported: the option {option} of EXEC CICS {name} for Micro Focus, as {page} of Enterprise Developer \
+                             does not list it, and no page tells whether its preprocessor takes it as an option which is not valid \
+                             (COBEC1210E), or as one which it does not support, an error without CICSECM(OPTION=...) and with it a \
+                             comment or an abend (COBEC1213E, HRCORHCPRE05)"
+                        ));
+                    }
                     if out.iter().any(|(o, _)| *o == option) {
                         return error(node, format!("{option} is there twice"));
                     }
@@ -686,6 +807,58 @@ impl Lowerer<'_> {
         if let Some((a, b)) = needs_one.filter(|(a, b)| !given(a) && !given(b)) {
             return error(&s, format!("EXEC CICS {name} needs {a} or {b}"));
         }
+        // With NOLENGTH the translator makes no length for a command which leaves it out but has a data area as its
+        // source or target (APG SC34-7401-00, p. 91): the length "must be specified" then, as in C (APR SC34-7402-00,
+        // p. 10), and CICS would get none. Each data area has the length options of its page: FROMLENGTH and
+        // STATUSLEN or LENGTH of STATUSTEXT, VALUELENGTH, and NAMELENGTH of HTTPHEADER, FORMFIELD and QUERYPARM of WEB;
+        // LISTLENGTH of SYMBOLLIST of DOCUMENT CREATE.
+        // Without LENGTH, RESOURCE of ENQ and DEQ is the address (APR p. 200), not a data area whose length is made.
+        // FLENGTH, of the commands which have no LENGTH, is refused as well: the pages speak of LENGTH, and of
+        // "certain lengths" which the translator makes (APR p. 10), but not of whether NOLENGTH keeps it from making
+        // FLENGTH.
+        if !self.program.settings.cics_default_length {
+            let pages = "(CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 91; Application Programming Reference SC34-7402-00, p. 10)";
+            let takes = |name: &str| form.options.iter().any(|(o, w)| *o == name && matches!(w, Count | OptCount));
+            let is_web = form.words[0] == "WEB";
+            // TEXT of SEND TEXT is no data area, but a word of the command.
+            let is_area = |name: &str| form.options.iter().any(|(o, w)| *o == name && matches!(w, Bytes | OptBytes));
+            let areas = ["FROM", "INTO", "COMMAREA", "TEXT", "BINARY", "VALUE", "SYMBOLLIST", "STATUSTEXT", "HTTPHEADER", "FORMFIELD", "QUERYPARM"];
+            for area in areas.into_iter().filter(|a| given(a) && is_area(a)) {
+                let lengths: &[&str] = match (area, is_web) {
+                    ("FROM", true) => &["FROMLENGTH"],
+                    ("HTTPHEADER" | "FORMFIELD" | "QUERYPARM", true) => &["NAMELENGTH"],
+                    ("STATUSTEXT", true) => &["STATUSLEN", "LENGTH"],
+                    ("VALUE", true) => &["VALUELENGTH"],
+                    ("SYMBOLLIST", _) if form.command == CicsCommand::DocumentCreate => &["LISTLENGTH"],
+                    _ => &["LENGTH", "FLENGTH"],
+                };
+                let taken: Vec<&str> = lengths.iter().copied().filter(|l| takes(l)).collect();
+                match taken.first() {
+                    None => {}
+                    Some(_) if taken.iter().any(|l| given(l)) => {}
+                    Some(&"FLENGTH") => {
+                        return error(&s, format!(
+                            "not supported: EXEC CICS {name} without FLENGTH, as with NOLENGTH the translator of CICS makes no LENGTH, \
+                             and no page tells whether it makes FLENGTH then {pages}"
+                        ));
+                    }
+                    Some(length) => {
+                        return error(&s, format!(
+                            "not supported: EXEC CICS {name} without {length}, as with NOLENGTH the translator of CICS makes no length \
+                             for {area}, which then has to be given {pages}"
+                        ));
+                    }
+                }
+            }
+            // Without FROM the name of the data area "defaults to the name of the map suffixed with an O" (APR, SEND MAP),
+            // and no page tells whether the translator makes its LENGTH then.
+            if form.command == CicsCommand::SendMap && !given("FROM") && !given("MAPONLY") && !given("LENGTH") {
+                return error(&s, format!(
+                    "not supported: EXEC CICS {name} without FROM and LENGTH, as with NOLENGTH the translator of CICS makes no \
+                     length, and no page tells whether it makes one for the record of the map which it takes for FROM {pages}"
+                ));
+            }
+        }
         if form.command == CicsCommand::GetContainer {
             if !["INTO", "SET", "NODATA"].iter().any(|o| given(o)) {
                 return error(&s, "EXEC CICS GET CONTAINER needs INTO, SET or NODATA");
@@ -700,15 +873,16 @@ impl Lowerer<'_> {
             }
         }
         if given("COMMAREA") && given("CHANNEL") {
-            return error(&s, format!("not supported: EXEC CICS {name} with both COMMAREA and CHANNEL, as the API reference does not say what the program gets then"));
+            let place = format!("not supported: EXEC CICS {name} with both COMMAREA and CHANNEL, as the API reference does not say what the program gets then");
+            return error(&s, unsettled(registry().decide("UCI051", &self.program.settings.rules.unspecified), &place));
         }
         if matches!(form.command, CicsCommand::ReadTs | CicsCommand::ReadTd | CicsCommand::Read | CicsCommand::ReadNext | CicsCommand::ReadPrevious)
             && !given("INTO") && !given("SET") {
             return error(&s, format!("EXEC CICS {} needs INTO or SET", form.command.name()));
         }
-        // The pages of READNEXT and READPREV have them for files accessed in RLS mode only, which the description does not tell.
-        if matches!(form.command, CicsCommand::ReadNext | CicsCommand::ReadPrevious) && (given("UPDATE") || given("TOKEN")) {
-            return error(&s, format!("not supported: EXEC CICS {} with UPDATE or TOKEN, which the API reference has only for files accessed in RLS mode", form.command.name()));
+        // "If you specify UPDATE, you must also specify TOKEN" (dfhp4_readnext, dfhp4_readprev).
+        if matches!(form.command, CicsCommand::ReadNext | CicsCommand::ReadPrevious) && given("UPDATE") && !given("TOKEN") {
+            return error(&s, format!("EXEC CICS {} with UPDATE needs TOKEN", form.command.name()));
         }
         if form.command == CicsCommand::Delete && given("TOKEN") && given("RIDFLD") {
             return error(&s, "not supported: EXEC CICS DELETE with both TOKEN and RIDFLD, as the API reference only has TOKEN for the record of a READ UPDATE");
@@ -752,7 +926,7 @@ impl Lowerer<'_> {
         let is_map = matches!(form.command, CicsCommand::SendMap | CicsCommand::ReceiveMap);
         if is_map && !given(option) && !given("MAPONLY") {
             let place = self.map_record(&out, suffix, &s)?;
-            out.push((option, CicsValue::Area(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false })));
+            out.push((option, CicsValue::Area(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false })));
         }
         let options = out.into_iter().map(|(name, value)| (name.to_string(), value)).collect();
         let command = Cics { text: text_of(&s), command: form.command, function: form.function, options, resp, resp2, handled };
@@ -764,9 +938,11 @@ impl Lowerer<'_> {
     /// The record of a map which a command uses without saying so.
     fn map_record(&self, options: &[(&'static str, CicsValue)], suffix: &str, s: &Rc<Tree>) -> Result<Place> {
         let name = options.iter().find_map(|o| match o {
-            ("MAP", CicsValue::Name(Operand::Text(t), _)) => Some(String::from_utf8_lossy(t).trim().to_uppercase()),
+            ("MAP", CicsValue::Name(Operand::Text(t), _)) => Some(t),
             _ => None,
         });
+        // The characters of the literal in the encoding of the source, as the names of the items.
+        let name = name.map(|t| self.name_of(t, "MAP", s)).transpose()?.map(|n| n.trim().to_uppercase());
         let Some(name) = name else { return error(s, "FROM or INTO is needed if the name of the map is not a literal") };
         let name = format!("{name}{suffix}");
         for l in self.outwards() {
@@ -796,14 +972,14 @@ impl Lowerer<'_> {
                 return error(node, format!("{} has more than {n} characters", text_of(node)));
             }
             (Named(n), Value::Operand(Operand::Text(t))) => CicsValue::Name(Operand::Text(t), n),
-            (Bytes | OptBytes, Value::Operand(Operand::Item(p))) => CicsValue::Area(Argument { end: self.end_of(&p), place: text(p), passing: Passing::Reference, is_copy: false }),
+            (Bytes | OptBytes, Value::Operand(Operand::Item(p))) => CicsValue::Area(Argument { end: self.end_of(&p), place: text(p), passing: Passing::Reference, is_copy: false, null: false }),
             (Bytes | OptBytes, Value::Operand(Operand::Text(t))) => {
                 let place = self.temporary(&text_of(node), t.len());
                 self.add(Operation::Move { from: Operand::Text(t), to: vec![place.clone()] }, exec);
                 // It has storage of its own.
-                CicsValue::Area(Argument { end: Some(place.address + place.size), place, passing: Passing::Reference, is_copy: false })
+                CicsValue::Area(Argument { end: Some(place.address + place.size), place, passing: Passing::Reference, is_copy: false, null: false })
             }
-            (Count | OptCount, value) => CicsValue::Number(self.number_of(value, node)?),
+            (Count | OptCount, value) => CicsValue::Number(self.integer_of(value, node)?),
             _ => return unsupported(node),
         })
     }
@@ -855,14 +1031,21 @@ impl Lowerer<'_> {
     }
 
     /// If the program has to go through the translator of CICS, what it gets.
-    /// DFHCOMMAREA is its first parameter then, if it has it.
+    /// DFHCOMMAREA is its first parameter then, if it has it. With NOLINKAGE of
+    /// the translator, or LINKAGE=NO of CICSECM, the translator does not "supply
+    /// missing DFHEIBLK and DFHCOMMAREA statements" nor declare the EIB (CICS TS
+    /// 5.3 Application Programming Guide SC34-7401-00, p. 91; HRCORHCPRE04 of
+    /// Enterprise Developer 11.0): the parameters are those of its header, and it
+    /// reaches the EIB and the COMMAREA with ADDRESS EIB and ADDRESS COMMAREA. What
+    /// it reads of the EIB through records of its own is in [`Lowerer::eib_overlays`].
     pub fn cics_header(&self, division: &Rc<Tree>, mut parameters: Vec<ItemId>) -> (Option<CicsArea>, Vec<ItemId>) {
         let items = &self.program.items;
         let is_commarea = |i: &ItemId| {
             let item = &items[*i];
             item.section == Section::Linkage && item.parent.is_none() && item.name.as_deref() == Some(COMMAREA)
         };
-        let commarea = (0..items.len()).find(is_commarea).filter(|_| self.program.parent.is_none());
+        let linkage = self.program.settings.cics_linkage;
+        let commarea = (0..items.len()).find(is_commarea).filter(|_| linkage && self.program.parent.is_none());
         let has_names = self.uses_eib(|n| n == EIB || EIB_FIELDS.iter().any(|f| f.0 == n));
         if !has_command(division) && !has_names && commarea.is_none_or(|c| parameters.contains(&c)) {
             return (None, parameters);
@@ -872,7 +1055,308 @@ impl Lowerer<'_> {
             parameters.insert(0, c);
         }
         let uses = EIB_FIELDS.iter().map(|f| f.0).filter(|f| self.uses_eib(|n| n == *f)).collect();
-        (Some(CicsArea { has_commarea: commarea.is_some(), uses }), parameters)
+        (Some(CicsArea { has_commarea: commarea.is_some(), linkage, uses }), parameters)
+    }
+
+    /// What a program for CICS which went through the translator with NOLINKAGE
+    /// cannot have here: a name of the EIB which it does not declare, as the
+    /// translator does not declare it then. Its parameters are refused when CICS
+    /// enters it, by the runtime, as CALL gives them as without CICS.
+    pub fn without_linkage(&self) -> Vec<Error> {
+        if self.program.settings.cics_linkage || self.cics_area.is_none() {
+            return Vec::new();
+        }
+        let is_eib = |n: &str| n == EIB || EIB_FIELDS.iter().any(|f| f.0 == n);
+        let names = self.program.references.iter().filter(|r| r.outcome == Outcome::BuiltIn && is_eib(&r.name));
+        names
+            .map(|r| Error {
+                position: position(&r.node),
+                text: format!("not supported: {}, which the program does not declare, as with NOLINKAGE or LINKAGE=NO the translator of CICS does not declare the EIB (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 91; HRCORHCPRE04)", r.name),
+            })
+            .collect()
+    }
+
+    /// The fields of the EIB which the program reads through records of its own,
+    /// by where they are in the EIB, not by their names: a record of the LINKAGE
+    /// SECTION gets the address of the EIB with `EXEC CICS ADDRESS EIB(ADDRESS OF
+    /// record)`, or with `ADDRESS EIB(pointer)` and then `SET ADDRESS OF record TO
+    /// pointer` (ADDRESS EIB, CICS TS 5.3 Application Programming Reference
+    /// SC34-7402-00, pp. 38-39; "you can provide COBOL copybooks", NOLINKAGE, p. 91 of the
+    /// Application Programming Guide). Each name in such a record uses the fields
+    /// of the EIB which its bytes, those of the whole table in a table, cover. The
+    /// description of the input has to give these, as for the names of the EIB.
+    ///
+    /// Refused, as which fields are read cannot be told then: the pointer used in
+    /// any other way (moved, passed, compared, in the LINKAGE SECTION, GLOBAL or
+    /// EXTERNAL), ADDRESS OF such a record used in any other way, such a record
+    /// GLOBAL, and the EIB as a whole, `DFHEIBLK` of the translator, other than as
+    /// an argument of CALL, whose program for CICS gets it as its EIB.
+    pub fn eib_overlays(&self, division: &Rc<Tree>) -> (Vec<&'static str>, Vec<Error>) {
+        let p = &self.program;
+        let items = &p.items;
+        let qualifying = qualifiers(division);
+        // The one reference in a part of the program: whether it is to this program, its item, and its node.
+        let item_of = |node: &Rc<Tree>| {
+            let all = subtree(node);
+            let found: Vec<_> = p.references.iter().filter(|r| all.contains(&Rc::as_ptr(&r.node)) && !qualifying.contains(&Rc::as_ptr(&r.node))).collect();
+            match found.as_slice() {
+                [r] => match r.outcome {
+                    Outcome::Resolved(Target { program, definition: Definition::Item(i) }) => Some((program == self.id, i, Rc::as_ptr(&r.node))),
+                    _ => None,
+                },
+                _ => None,
+            }
+        };
+        let mut errors = Vec::new();
+        let fail = |node: &Rc<Tree>, text: String| Error { position: position(node), text };
+        let why = "as which fields of the EIB are read through it cannot be told here, and the description of the input gives only some (ADDRESS EIB, CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39)";
+        let (mut pointers, mut records, mut allowed) = (HashSet::new(), HashSet::new(), HashSet::new());
+        let mut execs = Vec::new();
+        all_named(division, "execCICSStatement", &mut execs);
+        for exec in &execs {
+            let Some(s) = exec.child_named("cicsStatement") else { continue };
+            if s.child_named("command").map(|c| upper(&c)).as_deref() != Some("ADDRESS") {
+                continue;
+            }
+            for (_, value, option) in options(&s).into_iter().filter(|o| o.0 == "EIB") {
+                let Some(v) = value else { continue };
+                let words = v.children_named("cobolWord");
+                let names: Vec<String> = words.iter().map(|w| upper(w)).collect();
+                let text: String = upper(&v).split_whitespace().collect();
+                let (word, is_pointer) = match names.as_slice() {
+                    [n] if text == *n => (&words[0], true),
+                    [a, o, n] if a == "ADDRESS" && o == "OF" && text == format!("ADDRESSOF{n}") => (&words[2], false),
+                    _ => {
+                        errors.push(fail(&option, format!("not supported: ADDRESS EIB({}), {why}", text_of(&v).trim())));
+                        continue;
+                    }
+                };
+                let node = match item_of(word) {
+                    Some((true, i, node)) if is_pointer => {
+                        pointers.insert(i);
+                        node
+                    }
+                    Some((true, i, node)) => {
+                        records.insert(p.record_of(i));
+                        node
+                    }
+                    Some((false, _, _)) => {
+                        errors.push(fail(word, format!("not supported: {}, which is of a program around this one, in ADDRESS EIB, {why}", upper(word))));
+                        continue;
+                    }
+                    // Refused where the command is lowered.
+                    None => continue,
+                };
+                allowed.insert(node);
+            }
+        }
+        // SET ADDRESS OF record ... TO pointer
+        let mut sets = Vec::new();
+        all_named(division, "setStatement", &mut sets);
+        for s in &sets {
+            let parts = nodes(s);
+            let [targets @ .., to] = parts.as_slice() else { continue };
+            if targets.is_empty() || !to.is_node_named("to") || !targets.iter().all(|t| t.is_node_named("addressOf")) {
+                continue;
+            }
+            let Ok(value) = only_of(to, |c| !c.is_node_named("pointerCoercion")) else { continue };
+            let plain = below(&value, "subscript").is_none() && below(&value, "referenceModifier").is_none();
+            let Some((true, i, name)) = item_of(&value).filter(|_| plain) else { continue };
+            if !pointers.contains(&i) {
+                continue;
+            }
+            allowed.insert(name);
+            for t in targets {
+                if let Some((true, r, record)) = item_of(t) {
+                    records.insert(p.record_of(r));
+                    allowed.insert(record);
+                }
+            }
+        }
+        if pointers.is_empty() && records.is_empty() {
+            return (Vec::new(), [errors, self.whole_eib(division)].concat());
+        }
+        self.with_redefinitions(&mut records);
+        for &r in &records {
+            if items[r].global || items[r].external {
+                errors.push(fail(&items[r].node, format!("not supported: {}, which gets the address of the EIB and is GLOBAL or EXTERNAL, {why}", items[r].name.as_deref().unwrap_or("FILLER"))));
+            }
+        }
+        // The records which have the bytes of each pointer: its own, and those which redefine it or which it redefines.
+        let mut holding = Vec::new();
+        for &i in &pointers {
+            let mut same = HashSet::from([p.record_of(i)]);
+            self.with_redefinitions(&mut same);
+            if same.iter().any(|&r| items[r].section == Section::Linkage || items[r].global || items[r].external) {
+                errors.push(fail(&items[i].node, format!("not supported: {}, which gets the address of the EIB and is in the LINKAGE SECTION, GLOBAL or EXTERNAL, or redefines or is redefined by such a record, {why}", items[i].name.as_deref().unwrap_or("FILLER"))));
+            }
+            holding.push((i, same));
+        }
+        for r in &p.references {
+            let node = Rc::as_ptr(&r.node);
+            let Outcome::Resolved(Target { program, definition: Definition::Item(j) }) = r.outcome else { continue };
+            if program != self.id || allowed.contains(&node) || qualifying.contains(&node) {
+                continue;
+            }
+            let record = p.record_of(j);
+            if holding.iter().any(|(i, same)| same.contains(&record) && overlap(self.item_bytes(*i), self.item_bytes(j))) {
+                errors.push(fail(&r.node, format!("not supported: {}, which has the address of the EIB from ADDRESS EIB, or is part of what has it or redefines it, used other than in SET ADDRESS OF a record TO it, {why}", r.name)));
+            }
+        }
+        let reads = self.reads_through(division, &records, &allowed);
+        for r in reads.addressed {
+            errors.push(fail(&r.node, format!("not supported: ADDRESS OF {}, which has the address of the EIB, other than in SET ADDRESS OF ... TO a pointer from ADDRESS EIB, {why}", r.name)));
+        }
+        for r in reads.unplaced {
+            let place = format!("not supported: {}, in a record which has the address of the EIB, as where it is in the record is not known", r.name);
+            errors.push(fail(&r.node, unsettled(registry().decide("UCI052", &self.program.settings.rules.unspecified), &place)));
+        }
+        (reads.fields, [errors, self.whole_eib(division)].concat())
+    }
+
+    /// For each parameter: the bytes from its start which the program reads through it, for when the caller passes
+    /// the EIB or a field of it there, `CALL ... USING DFHEIBLK` (see `Program::eib_parameters`). None where that
+    /// cannot be told: with the address of the parameter, or through a GLOBAL record, the program can reach any byte
+    /// of the EIB, also before the field passed.
+    pub fn eib_parameters(&self, division: &Rc<Tree>) -> Vec<Option<Vec<(u64, u64)>>> {
+        let parameters = self.parameters.clone();
+        parameters
+            .iter()
+            .map(|&i| {
+                let mut records = HashSet::from([self.program.record_of(i)]);
+                self.with_redefinitions(&mut records);
+                // Programs which it contains read a GLOBAL record, which are not looked at here.
+                if records.iter().any(|&r| self.program.items[r].global) {
+                    return None;
+                }
+                let reads = self.reads_through(division, &records, &HashSet::new());
+                (reads.addressed.is_empty() && reads.unplaced.is_empty()).then_some(reads.bytes)
+            })
+            .collect()
+    }
+
+    /// Adds the records of level 01 which redefine these, or which these redefine, as they have the same storage.
+    fn with_redefinitions(&self, records: &mut HashSet<ItemId>) {
+        let items = &self.program.items;
+        loop {
+            let more: Vec<ItemId> = (0..items.len())
+                .filter(|&i| items[i].parent.is_none() && !records.contains(&i))
+                .filter(|&i| items[i].redefines.is_some_and(|r| records.contains(&r)) || records.iter().any(|&r| items[r].redefines == Some(i)))
+                .collect();
+            if more.is_empty() {
+                break;
+            }
+            records.extend(more);
+        }
+    }
+
+    /// The bytes of an item from the start of its record: those of the whole table in a table, or of the record
+    /// if they move.
+    fn item_bytes(&self, i: ItemId) -> Option<(u64, u64)> {
+        let items = &self.program.items;
+        let (mut top, mut at) = (i, i);
+        while let Some(parent) = items[at].parent {
+            if items[at].occurs.is_some() {
+                top = at;
+            }
+            at = parent;
+        }
+        let layout = items[top].layout.as_ref()?;
+        if layout.moves {
+            let whole = items[at].layout.as_ref()?;
+            return Some((0, whole.total()));
+        }
+        Some((layout.offset, layout.offset + layout.total()))
+    }
+
+    /// What the program reads through these records if they have the address of the EIB: the fields of the EIB
+    /// which the bytes of each name in them cover. A record passed BY REFERENCE to CALL from its first byte reads
+    /// nothing here: the program called is checked when the call passes the EIB to it. `skip`: references which
+    /// only take or pass on the address.
+    fn reads_through<'p>(&'p self, division: &Rc<Tree>, records: &HashSet<ItemId>, skip: &HashSet<*const Tree>) -> Reads<'p> {
+        let p = &self.program;
+        let items = &p.items;
+        let qualifying = qualifiers(division);
+        let addressed = addressed(division);
+        // The header and ENTRY name the parameters, which reads nothing.
+        let mut declaring = Vec::new();
+        all_named(division, "entryStatement", &mut declaring);
+        declaring.extend(division.child_named("header"));
+        let declaring: HashSet<*const Tree> = declaring.iter().flat_map(subtree).collect();
+        let passed = passed_by_reference(division);
+        let mut reads = Reads { fields: Vec::new(), bytes: Vec::new(), addressed: Vec::new(), unplaced: Vec::new() };
+        if records.is_empty() {
+            return reads;
+        }
+        // From the first byte, and not in a table.
+        let at_start = |j: ItemId| {
+            let mut at = Some(j);
+            while let Some(i) = at {
+                if items[i].occurs.is_some() {
+                    return false;
+                }
+                at = items[i].parent;
+            }
+            self.item_bytes(j).is_some_and(|b| b.0 == 0)
+        };
+        for r in &p.references {
+            let node = Rc::as_ptr(&r.node);
+            let Outcome::Resolved(Target { program, definition: Definition::Item(j) }) = r.outcome else { continue };
+            if program != self.id || skip.contains(&node) || qualifying.contains(&node) || declaring.contains(&node) || !records.contains(&p.record_of(j)) {
+                continue;
+            }
+            if addressed.contains(&node) {
+                reads.addressed.push(r);
+                continue;
+            }
+            if passed.contains(&node) && at_start(j) {
+                continue;
+            }
+            match self.item_bytes(j) {
+                Some((start, end)) => {
+                    if !reads.bytes.contains(&(start, end)) {
+                        reads.bytes.push((start, end));
+                    }
+                    let covered = EIB_FIELDS.iter().filter(|f| f.1 < end as usize && (start as usize) < f.1 + f.2).map(|f| f.0);
+                    for f in covered {
+                        if !reads.fields.contains(&f) {
+                            reads.fields.push(f);
+                        }
+                    }
+                }
+                None => reads.unplaced.push(r),
+            }
+        }
+        reads.fields.sort_by_key(|f| EIB_FIELDS.iter().position(|e| e.0 == *f));
+        reads
+    }
+
+    /// `DFHEIBLK` of the translator other than as an argument which CALL passes BY REFERENCE, and ADDRESS OF a field
+    /// of the EIB (`CALL ... BY VALUE ADDRESS OF EIBTRNID`): which of its fields are read then cannot be told. See
+    /// [`Lowerer::eib_overlays`].
+    fn whole_eib(&self, division: &Rc<Tree>) -> Vec<Error> {
+        // With NOLINKAGE it is refused as a name which the program does not declare, see [`Lowerer::without_linkage`].
+        if !self.program.settings.cics_linkage {
+            return Vec::new();
+        }
+        let passed = passed_by_reference(division);
+        let qualifying = qualifiers(division);
+        let is_left = |n: &Rc<Tree>| qualifying.contains(&Rc::as_ptr(n)) || passed.contains(&Rc::as_ptr(n));
+        let whole = self.program.references.iter().filter(|r| r.outcome == Outcome::BuiltIn && r.name == EIB && !is_left(&r.node));
+        let mut errors: Vec<Error> = whole
+            .map(|r| Error {
+                position: position(&r.node),
+                text: format!("not supported: {EIB} as a whole, other than as an argument which CALL passes BY REFERENCE, as which fields of the EIB are read through it cannot be told here, and the description of the input gives only some (ADDRESS EIB, CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39)"),
+            })
+            .collect();
+        // ADDRESS OF a field: with the address, what is read from there, also before the field, cannot be told.
+        let addressed = addressed(division);
+        let fields = self.program.references.iter().filter(|r| r.outcome == Outcome::BuiltIn && EIB_FIELDS.iter().any(|f| f.0 == r.name));
+        errors.extend(fields.filter(|r| addressed.contains(&Rc::as_ptr(&r.node))).map(|r| Error {
+            position: position(&r.node),
+            text: format!("not supported: ADDRESS OF {}, a field of the EIB, as which fields of the EIB are read through its address cannot be told here (ADDRESS EIB, CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39)", r.name),
+        }));
+        errors
     }
 
     /// Adds the EIB to the EXTERNAL records, unless a program around this one
@@ -951,4 +1435,69 @@ fn has_command(node: &Rc<Tree>) -> bool {
         Some("sourceUnit") => false,
         _ => node.children().iter().any(has_command),
     }
+}
+
+/// The parts with this name, not those of a program which it contains.
+fn all_named(node: &Rc<Tree>, name: &str, out: &mut Vec<Rc<Tree>>) {
+    for c in node.children().iter().filter(|c| c.is_node()) {
+        match c.name() {
+            Some("sourceUnit") => {}
+            Some(n) if n == name => {
+                out.push(c.clone());
+                all_named(c, name, out);
+            }
+            _ => all_named(c, name, out),
+        }
+    }
+}
+
+/// A part of the program and all parts in it.
+fn subtree(node: &Rc<Tree>) -> HashSet<*const Tree> {
+    let mut out = HashSet::from([Rc::as_ptr(node)]);
+    for c in node.children() {
+        out.extend(subtree(&c));
+    }
+    out
+}
+
+/// The parts of a program which take the address of a record: ADDRESS OF it and the like.
+fn addressed(division: &Rc<Tree>) -> HashSet<*const Tree> {
+    let mut nodes = Vec::new();
+    crate::pointers::with_address(division, &mut nodes);
+    nodes.iter().flat_map(subtree).collect()
+}
+
+/// The names which qualify others, `OF` or `IN` and what follows: they read nothing themselves.
+fn qualifiers(division: &Rc<Tree>) -> HashSet<*const Tree> {
+    let mut nodes = Vec::new();
+    all_named(division, "qualifier", &mut nodes);
+    nodes.iter().flat_map(subtree).collect()
+}
+
+/// What [`Lowerer::reads_through`] finds.
+struct Reads<'p> {
+    fields: Vec<&'static str>,
+    /// The bytes of each name read, from the start of its record.
+    bytes: Vec<(u64, u64)>,
+    /// ADDRESS OF a name in the records, other than where the address is only passed on.
+    addressed: Vec<&'p Reference>,
+    /// Names whose place in their record is not known.
+    unplaced: Vec<&'p Reference>,
+}
+
+/// Whether two ranges of bytes overlap; they may if one is not known.
+fn overlap(a: Option<(u64, u64)>, b: Option<(u64, u64)>) -> bool {
+    match (a, b) {
+        (Some(a), Some(b)) => a.0 < b.1 && b.0 < a.1,
+        _ => true,
+    }
+}
+
+/// The parts of the arguments which CALL passes BY REFERENCE, without ADDRESS OF.
+fn passed_by_reference(division: &Rc<Tree>) -> HashSet<*const Tree> {
+    let mut calls = Vec::new();
+    all_named(division, "callStatement", &mut calls);
+    let addressed = addressed(division);
+    let groups = calls.iter().flat_map(|c| c.children_named("using")).flat_map(|u| u.children_named("byReference"));
+    groups.flat_map(|g| subtree(&g)).filter(|n| !addressed.contains(n)).collect()
 }

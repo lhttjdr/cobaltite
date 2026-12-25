@@ -697,3 +697,45 @@ fn methods() {
                   END OBJECT.\nEND CLASS C.\n";
     assert_eq!(issues(source), ["B is not defined"]);
 }
+
+/// Pro*COBOL puts the action of a WHENEVER at each SQL statement in its scope, also in the program
+/// units after it, so its paragraph is one of the program of that statement (Programmer's Guide,
+/// G 8-15, 8-17): a name in SQL which is no paragraph of this program is not looked up here, one
+/// which is, is. Without Pro*COBOL both are. The paragraphs are known by name once for each program,
+/// not searched for each name in SQL (T0159, docs/execution/performance.md "Language server: latency per edit").
+#[test]
+fn whenever_labels_of_pro_cobol() {
+    let source = program(
+        "01 A PIC 9.",
+        "EXEC SQL WHENEVER SQLERROR GO TO MAIN-PARA END-EXEC.\nEXEC SQL WHENEVER NOT FOUND GO TO ELSEWHERE END-EXEC.",
+    );
+    let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+    let results = CobolParser::new(config).unwrap().parse_string(&source);
+    assert!(results.valid, "{:?}", results.errors);
+    let tree = results.tree.unwrap();
+    let of = |pro_cobol: bool| {
+        let m = analyze(&tree, Options { pro_cobol, ..Options::of(Dialect::Ibm) });
+        let p = &m.programs[0];
+        let names: Vec<String> = p.references.iter().filter(|r| matches!(r.outcome, Outcome::Resolved(_))).map(|r| r.name.clone()).collect();
+        let elsewhere = p.issues.iter().any(|i| i.text.contains("ELSEWHERE") && i.text.contains("no section or paragraph"));
+        (names, elsewhere)
+    };
+    assert_eq!(of(true), (vec!["MAIN-PARA".to_string()], false));
+    assert_eq!(of(false), (vec!["MAIN-PARA".to_string()], true));
+}
+
+/// An item with DYNAMIC LENGTH has a length which varies at run time (Enterprise COBOL 6.4 Language Reference,
+/// pp. 195-196), and the group which holds it is a dynamic-length group (p. 177). Which offsets stay: the items
+/// before it keep theirs; it, what redefines it, the items after it and the group have none, as where they are
+/// depends on its current length. Other records are not touched.
+#[test]
+fn dynamic_length_items_leave_only_the_offsets_before_them() {
+    let data = "01 G.
+                  05 A PIC X(2).
+                  05 D PIC X DYNAMIC LENGTH LIMIT 10.
+                  05 R REDEFINES D PIC X(3).
+                  05 B PIC X(2).
+                01 K PIC X(3).";
+    assert_eq!(layouts(data), ["G ?", "A 0+2", "D ?", "R ?", "B ?", "K 0+3"]);
+    assert!(issues(&program(data, "")).contains(&"? the length of D is not known: it has DYNAMIC LENGTH, so its length varies at run time".to_string()));
+}

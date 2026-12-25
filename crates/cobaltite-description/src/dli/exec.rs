@@ -83,6 +83,12 @@ pub trait Executes {
     fn block(&self, t: &<Self::Parts as Parts>::Target) -> Done<Range<usize>>;
     fn bytes(&self, r: Range<usize>) -> &[u8];
     fn bytes_mut(&mut self, r: Range<usize>) -> &mut [u8];
+    /// Checks the bytes which a command sends from an area: those whose values are not
+    /// defined, as the rest of a record after a short READ, are refused.
+    fn sent(&self, a: &<Self::Parts as Parts>::Area, r: Range<usize>) -> Done<()> {
+        let _ = (a, r);
+        Ok(())
+    }
     fn out(&mut self) -> &mut dyn Write;
     fn time_now(&self) -> Done<Now>;
     /// How much of the description was used, if there is one.
@@ -193,6 +199,11 @@ impl Session {
     /// The databases of the description, and the PCBs, whose masks are at `masks`, as
     /// [`first_mask`] makes them. In CICS the PSB is there after SCHD.
     pub fn new(ims: Rc<Ims>, is_cics: bool, masks: Vec<Range<usize>>) -> Result<Session, String> {
+        // Before the program starts, so also for CALL 'CBLTDLI', which EXEC DLI becomes (GUID-32A6B455 of
+        // Enterprise Developer 11.0).
+        if cobaltite_runtime::charset::ebcdic() {
+            return Err("not supported: `ims` of the description of the input with CHARSET\"EBCDIC\", as its segments and keys, the function codes, segment names and search arguments which the program gives, and the status codes and names which DL/I puts into the PCBs are not converted between ASCII and EBCDIC here".into());
+        }
         let trees = ims.databases.iter().map(Tree::new).collect::<Result<Vec<_>, _>>()?;
         let pcbs = masks.into_iter().map(|r| State { start: r.start, size: r.len(), ..State::default() }).collect();
         Ok(Session { committed: trees.clone(), trees, pcbs, is_cics, scheduled: !is_cics, ims: Some(ims), ..Session::default() })
@@ -601,6 +612,19 @@ fn day_of_year(year: i32, month: u32, day: u32) -> u32 {
     chrono::NaiveDate::from_ymd_opt(year, month, day).map_or(0, |d| d.ordinal())
 }
 
+/// A name which a program gives IMS, without the blanks after it: of a segment, a field, a PCB, a
+/// function, an MFS module. The names of IMS and of the description are ASCII (`crate::dli`), so a
+/// name with other bytes is shown as X'..', which names nothing: what IMS does for a name which it
+/// does not know then happens, as AC for a segment or AD for a function. Its bytes are never read
+/// as characters which they are not.
+fn name_text(bytes: &[u8]) -> String {
+    let bytes = bytes.trim_ascii_end();
+    match bytes.is_ascii() {
+        true => String::from_utf8(bytes.to_vec()).expect("it is ASCII"),
+        false => format!("X'{}'", bytes.iter().map(|b| format!("{b:02X}")).collect::<String>()),
+    }
+}
+
 /// The segment type of a name in a database.
 fn kind_of(d: &Database, name: &str) -> Option<usize> {
     d.segments.iter().position(|s| s.name.eq_ignore_ascii_case(name.trim_end()))
@@ -791,7 +815,7 @@ trait Pcbs: Executes {
     fn change(&mut self, p: usize, destination: &[u8]) -> Status {
         match self.dli().ims().pcbs[p].kind {
             PcbKind::Alternate { modifiable: true, .. } => {
-                let name = String::from_utf8_lossy(destination).trim_end().to_string();
+                let name = name_text(destination);
                 put_text(&mut self.mask(p)[..8], &name);
                 self.dli_mut().pcbs[p].destination = Some(name);
                 BLANK

@@ -1,0 +1,4 @@
+BEFORE
+not supported: writing F, as Micro Focus ends lines with x"0D0A" on Windows and with x"0A" on UNIX (BKFHFHORGSS005)
+set `platform = 'windows'` or `'unix'` in a rule file
+!NOT HERE

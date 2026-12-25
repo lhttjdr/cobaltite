@@ -1,6 +1,7 @@
 id: GUID-39FA2022-6091-4704-BF68-02E1D91BABCD
 page: GUID-6B8BB4BF-3BC5-40FD-99FD-C62763AB7DCB メソッドのシグネチャ, method-signature
-versions: 3.0-11.0
+versions: 2.2U1-11.0
+# 2.2 Update 1 to 2.3: the page GUID-6B8BB4BF-3BC5-40FD-99FD-C62763AB7DCB of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED22U1, ED22U2, ED23/html) references GUID-39FA2022-6091-4704-BF68-02E1D91BABCD-low.png with the bytes of 3.0 (2026-12-21)
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: CLASS-ID. C1.
@@ -8,11 +9,13 @@ template: METHOD-ID M1 {}.
 template: END METHOD.
 template: END CLASS C1.
 note: the ellipsis inside the parentheses repeats the parameter with its word; the sentences put the signature on a method.
-known: RETURNING RI1 AS TS1 TS1 | MF:19 accepted | the drawing has an ellipsis after the type of the returned item, but a method returns one item: RETURNING takes one data name and its type (the procedure division header of GUID-166F104C, the example of GUID-13A76989), so the ellipsis is taken as a slip of the drawing
-known: RETURNING RI1 AS TS1 TS1 | MF:20 accepted | the drawing has an ellipsis after the type of the returned item, but a method returns one item: RETURNING takes one data name and its type (the procedure division header of GUID-166F104C, the example of GUID-13A76989), so the ellipsis is taken as a slip of the drawing
-known: RETURNING RI1 AS TS1 TS1 | MF:21 accepted | the drawing has an ellipsis after the type of the returned item, but a method returns one item: RETURNING takes one data name and its type (the procedure division header of GUID-166F104C, the example of GUID-13A76989), so the ellipsis is taken as a slip of the drawing
-known: RETURNING RI1 AS TS1 TS1 | MF:22 accepted | the drawing has an ellipsis after the type of the returned item, but a method returns one item: RETURNING takes one data name and its type (the procedure division header of GUID-166F104C, the example of GUID-13A76989), so the ellipsis is taken as a slip of the drawing
-known: RETURNING RI1 AS TS1 TS1 | MF accepted | the drawing has an ellipsis after the type of the returned item, but a method returns one item: RETURNING takes one data name and its type (the procedure division header of GUID-166F104C, the example of GUID-13A76989), so the ellipsis is taken as a slip of the drawing
+known: RETURNING RI1 AS TS1 TS1 | MF:19 accepted (slip) | the drawing has an ellipsis after the type of the returned item, but a method returns one item: RETURNING takes one data name and its type (the procedure division header of GUID-166F104C, the example of GUID-13A76989), so the ellipsis is taken as a slip of the drawing
+known: RETURNING RI1 AS TS1 TS1 | MF:20 accepted (slip) | the drawing has an ellipsis after the type of the returned item, but a method returns one item: RETURNING takes one data name and its type (the procedure division header of GUID-166F104C, the example of GUID-13A76989), so the ellipsis is taken as a slip of the drawing
+known: RETURNING RI1 AS TS1 TS1 | MF:21 accepted (slip) | the drawing has an ellipsis after the type of the returned item, but a method returns one item: RETURNING takes one data name and its type (the procedure division header of GUID-166F104C, the example of GUID-13A76989), so the ellipsis is taken as a slip of the drawing
+known: RETURNING RI1 AS TS1 TS1 | MF:22 accepted (slip) | the drawing has an ellipsis after the type of the returned item, but a method returns one item: RETURNING takes one data name and its type (the procedure division header of GUID-166F104C, the example of GUID-13A76989), so the ellipsis is taken as a slip of the drawing
+known: RETURNING RI1 AS TS1 TS1 | MF accepted (slip) | the drawing has an ellipsis after the type of the returned item, but a method returns one item: RETURNING takes one data name and its type (the procedure division header of GUID-166F104C, the example of GUID-13A76989), so the ellipsis is taken as a slip of the drawing
+before: flagged | the managed COBOL reference of 2.1 and 2.2 has no page GUID-6B8BB4BF (www.amc.rocketsoftware.co.jp/manuals/ED21, ED22/html answer 404, 2026-12-22); specifying parameters in the method signature came with 2.2 Update 1 (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 79)
+known:  | MF:16 flagged (sourced) | the shortest sentence leaves the signature out: a method without one, which 2.1 has (the METHOD-ID paragraph, HRLHLHPDZ116IMG of 2.1); what came with 2.2 Update 1 is a signature with parameters or RETURNING
 ---
 [ "(" [ { [ { VALUE | REFERENCE | OUTPUT | PARAMS } ] param-name AS type-specifier } ... ] ")" ]
 [ { RETURNING | YIELDING } return-item-name AS type-specifier ... ]

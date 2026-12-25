@@ -8,11 +8,12 @@
 //! are checked at its start, except those which an operation before puts something into; and
 //! those of a condition right before it is evaluated.
 
+use std::borrow::Cow;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir::undefined;
-use cobaltite_ir::{Condition, FileId, Operation, Place};
+use cobaltite_ir::{Condition, FileId, Operand, Operation, Place};
 
 use crate::syntax::{position, Result};
 use crate::texts::quoted;
@@ -24,6 +25,12 @@ impl Translator<'_> {
         undefined::has_tracked(self.ir)
     }
 
+    /// The program whose storage the marks which it makes are in, as `Cobol.forget` forgets only
+    /// those (`cobaltite_ir::undefined::own_watched`).
+    fn owner(&self) -> String {
+        quoted(self.ir.name.as_bytes())
+    }
+
     /// Whether READ can leave bytes of the record area of this file undefined.
     pub fn tracks_file(&self, file: FileId) -> bool {
         undefined::tracks(&self.ir.rules, &self.ir.files[file])
@@ -33,6 +40,13 @@ impl Translator<'_> {
     pub fn watched_area(&mut self, p: &Place) -> Result<Option<String>> {
         if !undefined::is_watched(self.ir, p) {
             return Ok(None);
+        }
+        // The record area of a file, which a CALL uses (`undefined::call_uses`).
+        let is_record = |f: &cobaltite_ir::File| f.record.area == p.area && f.record.address == p.address && f.record.size == p.size && p.subscripts.is_empty() && p.part.is_none();
+        if let Some(file) = p.item.is_none().then(|| self.ir.files.iter().position(is_record)).flatten() {
+            if let Some((area, _)) = self.record_area(file) {
+                return Ok(Some(area));
+            }
         }
         let Some(item) = p.item else { return self.no(format!("{}, which a shorter record can leave undefined", p.name)) };
         if p.slides.is_some() || (p.cut.is_some() && p.part.is_some()) {
@@ -49,7 +63,7 @@ impl Translator<'_> {
         let mut out = Vec::new();
         for p in places {
             if let Some(area) = self.watched_area(p)? {
-                let line = format!("Cobol.used({area}, {});", quoted(p.name.as_bytes()));
+                let line = format!("Cobol.used({area}, {});", crate::encoded::quoted_text(&p.name));
                 if !out.contains(&line) {
                     out.push(line);
                 }
@@ -77,7 +91,12 @@ impl Translator<'_> {
         Ok(Some(all.join(" && ")))
     }
 
-    /// Before a statement: forgets the marks, or checks what its operations use.
+    /// Before a statement: forgets the marks, or checks what its operations use. The moves which
+    /// [carry](undefined::carries) bytes of the statements of [`carries_in`] do not use their sending
+    /// item: the statement takes its marks, which the receiving items get after the move
+    /// ([`Translator::undefined_after`], or [`Translator::carry`] right after the move of WRITE or
+    /// REWRITE FROM, before the record is written). In other statements such an item is checked as
+    /// used, which is stricter than the interpreter.
     pub fn undefined_before(&mut self, s: &Rc<Tree>) -> Result<()> {
         if !self.tracks_undefined() {
             return Ok(());
@@ -85,40 +104,162 @@ impl Translator<'_> {
         let operations = self.operations(s);
         let ends = self.ends.get(&key(&position(s))).cloned().unwrap_or_default();
         if !operations.iter().all(|o| undefined::is_followed(o)) || !ends.iter().all(|e| undefined::end_is_followed(e)) {
-            self.method.line("Cobol.forget();");
+            // The marks of what its operations which are not followed can change are forgotten,
+            // or all if that is not known (`undefined::forgotten`).
+            let forgotten: Option<Vec<&Place>> = operations.iter().filter(|o| !undefined::is_followed(o)).map(|o| undefined::forgotten(o)).collect::<Option<Vec<_>>>().map(|v| v.concat());
+            // What STRING, UNSTRING and INSPECT use is checked first (`undefined::forgetting_uses`).
+            let read: Vec<&Place> = operations.iter().filter(|o| !undefined::is_followed(o)).flat_map(|o| undefined::forgetting_uses(o)).collect();
+            for line in self.check_places(&read)? {
+                self.method.line(line);
+            }
+            // What its operations which are followed use, such as the copies for BY CONTENT, which
+            // no operation before put something into; then the arguments of a CALL
+            // (`undefined::call_uses`). Not after an operation which forgets all marks.
+            let mut used: Vec<Cow<Place>> = Vec::new();
+            let mut set: Vec<&Place> = Vec::new();
+            let same = |a: &Place, b: &Place| format!("{a:?}") == format!("{b:?}");
+            let mut forgets_all = false;
+            for o in &operations {
+                if !undefined::is_followed(o) {
+                    match undefined::forgotten(o) {
+                        Some(places) => set.extend(places),
+                        None => {
+                            forgets_all = true;
+                            break;
+                        }
+                    }
+                    continue;
+                }
+                // As the interpreter: a MOVE uses only the bytes which reach its receiving item.
+                let mut these: Vec<Cow<Place>> = match self.ir.carries_undefined {
+                    true => undefined::uses(o).into_iter().map(Cow::Borrowed).collect(),
+                    false => undefined::used(self.ir, o),
+                };
+                these.retain(|p| !set.iter().any(|s| same(s, p)));
+                used.extend(these);
+                set.extend(changed(o));
+            }
+            if !forgets_all {
+                used.extend(ends.iter().flat_map(|e| undefined::call_uses(self.ir, e)).map(Cow::Borrowed));
+                // What EXEC CICS and EXEC DLI hand over (`undefined::end_sent`); Java refuses both today.
+                used.extend(ends.iter().flat_map(|e| undefined::end_sent(e)));
+            }
+            let used: Vec<&Place> = used.iter().map(|p| &**p).collect();
+            for line in self.check_places(&used)? {
+                self.method.line(line);
+            }
+            // A CALL forgets the marks of what the program called can change (`undefined::call_forgotten`).
+            let called: Vec<&Place> = ends.iter().flat_map(|e| undefined::call_forgotten(e)).collect();
+            let ends_known = ends.iter().all(|e| undefined::end_is_followed(e) || undefined::end_forgotten(e).is_some() || undefined::called(e).is_some());
+            let forgotten: Option<Vec<&Place>> = forgotten.map(|a| [a, called].concat());
+            match forgotten.filter(|_| ends_known) {
+                Some(places) => {
+                    for p in places {
+                        if let Some(area) = self.watched_area(p)? {
+                            self.method.line(format!("Cobol.defines({area});"));
+                        }
+                    }
+                }
+                None => self.method.line(format!("Cobol.forget({});", self.owner())),
+            }
             return Ok(());
         }
         // What READ INTO moves is what was read.
         if operations.iter().any(|o| matches!(o, Operation::Read { .. })) {
             return Ok(());
         }
-        let mut used: Vec<&Place> = Vec::new();
+        let is_move = carries_in(s);
+        let mut used: Vec<Cow<Place>> = Vec::new();
         let mut set: Vec<&Place> = Vec::new();
         let same = |a: &Place, b: &Place| format!("{a:?}") == format!("{b:?}");
+        let mut takes = Vec::new();
         for o in &operations {
-            used.extend(undefined::uses(o).into_iter().filter(|p| !set.iter().any(|s| same(s, p))));
+            // A place which `used` cut is one without a reference modification.
+            let whole = |p: &Cow<Place>| match p {
+                Cow::Owned(p) => Place { part: None, ..p.clone() },
+                Cow::Borrowed(p) => Place::clone(p),
+            };
+            let mut these = match is_move || !self.ir.carries_undefined {
+                true => undefined::used(self.ir, o),
+                false => undefined::uses(o).into_iter().map(Cow::Borrowed).collect(),
+            };
+            these.retain(|p| !set.iter().any(|s| same(s, &whole(p))));
+            used.extend(these);
+            if let Some(from) = self.carried(o).filter(|_| is_move) {
+                takes.push(from);
+            }
             set.extend(changed(o));
         }
         for e in &ends {
-            used.extend(undefined::end_uses(e));
+            used.extend(undefined::end_uses(e).into_iter().map(Cow::Borrowed));
         }
+        let used: Vec<&Place> = used.iter().map(|p| &**p).collect();
         for line in self.check_places(&used)? {
             self.method.line(line);
+        }
+        if !takes.is_empty() {
+            // What a statement before took and did not carry, as it ended with an error.
+            self.method.line("Cobol.carried();");
+        }
+        for from in takes {
+            let area = self.watched_area(from)?.expect("it is watched");
+            self.method.line(format!("Cobol.take({area});"));
         }
         Ok(())
     }
 
-    /// After a statement: INITIALIZE puts something into all of its items.
+    /// The sending item of a MOVE which carries the marks of its bytes, if it can have some.
+    fn carried<'o>(&self, o: &'o Operation) -> Option<&'o Place> {
+        match o {
+            Operation::Move { from: Operand::Item(from), to } if undefined::carries(self.ir, from, to) && undefined::is_watched(self.ir, from) => Some(from),
+            _ => None,
+        }
+    }
+
+    /// Right after the move `o`, the `taken`th of its statement whose marks [`Translator::undefined_before`]
+    /// took: its receiving items get them. Whether `o` is such a move.
+    pub fn carry(&mut self, o: &Operation, taken: usize) -> Result<bool> {
+        if !self.tracks_undefined() {
+            return Ok(false);
+        }
+        let (Some(_), Operation::Move { to, .. }) = (self.carried(o), o) else { return Ok(false) };
+        for t in to {
+            // An occurrence in a table which INITIALIZE moves to, with its subscripts (`element_of`).
+            let element = self.element_of(t)?;
+            let area = self.watched_area(element.as_ref().unwrap_or(t))?.expect("what a watched item is moved to is watched");
+            let owner = self.owner();
+            self.method.line(format!("Cobol.carry({taken}, {area}, {}, {owner});", undefined::is_justified(t)));
+        }
+        Ok(true)
+    }
+
+    /// After a statement: INITIALIZE puts something into all of its items, and the receiving items
+    /// of a MOVE or INITIALIZE statement get the marks which [`Translator::undefined_before`] took.
+    /// WRITE and REWRITE FROM [carry](Translator::carry) them before the record is written.
     pub fn undefined_after(&mut self, s: &Rc<Tree>) -> Result<()> {
         if !self.tracks_undefined() {
             return Ok(());
         }
-        for o in self.operations(s) {
+        let operations = self.operations(s);
+        for o in &operations {
             if let Operation::Fill { to, .. } = o {
                 if let Some(area) = self.watched_area(to)? {
                     self.method.line(format!("Cobol.defines({area});"));
                 }
             }
+        }
+        let is_followed = operations.iter().all(|o| undefined::is_followed(o) && !matches!(o, Operation::Read { .. }));
+        if !carries_in(s) || is_write(s) || !is_followed {
+            return Ok(());
+        }
+        let mut taken = 0;
+        for o in &operations {
+            if self.carry(o, taken)? {
+                taken += 1;
+            }
+        }
+        if taken > 0 {
+            self.method.line("Cobol.carried();");
         }
         Ok(())
     }
@@ -126,17 +267,31 @@ impl Translator<'_> {
     /// After READ has put a record into the area `area`.
     pub fn read_to(&self, file: FileId, area: &str) -> Option<String> {
         let name = &self.fields.files[file];
-        let file_name = quoted(self.ir.files[file].name.as_bytes());
-        self.tracks_file(file).then(|| format!("Cobol.readTo({area}, {name}.length(), {file_name});"))
+        let file_name = crate::encoded::quoted_text(&self.ir.files[file].name);
+        self.tracks_file(file).then(|| format!("Cobol.readTo({area}, {name}.length(), {file_name}, {});", self.owner()))
     }
 
     /// Before WRITE or REWRITE: what checks the part of the record which is written.
     pub fn writing(&mut self, record: &Place) -> Result<String> {
         Ok(match self.watched_area(record)? {
-            Some(area) => format!("checking({area}, {}).", quoted(record.name.as_bytes())),
+            Some(area) => format!("checking({area}, {}).", crate::encoded::quoted_text(&record.name)),
             None => String::new(),
         })
     }
+}
+
+/// The statements whose moves Java makes in storage as the interpreter does, so that the marks of
+/// what they [carry](undefined::carries) can go with the bytes: MOVE; INITIALIZE, "as if a series of
+/// implicit MOVE statements" ("INITIALIZE statement", p. 352 of the Language Reference of 6.4); and
+/// WRITE and REWRITE FROM, "equivalent to ... MOVE identifier-1 TO record-name-1" and then the WRITE
+/// or REWRITE ("FROM phrase", pp. 304, 432 and 473). RELEASE FROM checks its sending item as used,
+/// as a program with SORT carries no marks.
+fn carries_in(s: &Tree) -> bool {
+    matches!(s.name(), Some("moveStatement" | "initializeStatement")) || is_write(s)
+}
+
+fn is_write(s: &Tree) -> bool {
+    matches!(s.name(), Some("writeStatement" | "rewriteStatement"))
 }
 
 /// What an operation puts something into.

@@ -225,9 +225,9 @@ def ibm =
     # TODO: SERVICE RELOAD ? "has no effect on the execution of the program", so ignore ?
     )
 
-  # Micro Focus has BASIS, INSERT and DELETE only with the directive PREPROCESS(BASIS)
-  # (HRLHLHCOMP0C of Visual COBOL 8.0).
-  where def basis = %except(MF)
+  # Micro Focus has BASIS, INSERT and DELETE only with the directive PREPROCESS(BASIS), the term BASIS
+  # (HRLHLHCOMP0C of Visual COBOL 8.0; VXx5lDb2L5_aJr7hhpO9UQ of 12.0).
+  where def basis = %except(MF BASIS)
       [ (%not BASIS) sequenceNumber ]
       BASIS anything
   end
@@ -365,7 +365,7 @@ def ibm =
     where def option =  (SOURCE | NOSOURCE | LIST | NOLIST | MAP | NOMAP)   end
   end
   
-  where def delete = %except(MF)
+  where def delete = %except(MF BASIS)
       [ (%not DELETE) sequenceNumber ]
       DELETE sequenceNumberFieldOrRange (',' sequenceNumberFieldOrRange)*
 
@@ -381,7 +381,7 @@ def ibm =
       ENTER anything [(%not .) anything] .
   end
   
-  where def insert = %except(MF)
+  where def insert = %except(MF BASIS)
       [ (%not INSERT) sequenceNumber ]
       INSERT sequenceNumberField
   end
@@ -426,23 +426,29 @@ def mf =
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) display
       | elseIf
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) else
-      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) endRegion
+      # [MF] $REGION and $END-REGION from 2.3 Update 1 (level 18), as the Cumulative Changes 12.0 (p. 75)
+      # date them: the later manual wins where the pages are silent. No page of ED23U1 has them (no
+      # GUID-9D3EA245, and HRLHLHCOMP0J names $IF, $ELSE, $END and $DISPLAY alone); ED23U2 and VC23U2
+      # are the first with GUID-9D3EA245 (GUID-C858519F with the bytes of 3.0). ED21 to ED23 have none.
+      | %except(MF<2.3U1 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) endRegion
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) `end
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) if
-      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) region
+      | %except(MF<2.3U1 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) region
       )
     )
 
   # -INC and ++INCLUDE pull a library text file into the source, like COPY.
   # The operand is the file's text-name, named as in CobolPreprocessing.
   # Micro Focus has -INC only with the directive LIBRARIAN, and ++INCLUDE only with
-  # PANVALET; DIALECT"MF" sets NOLIBRARIAN and NOPANVALET (HRCDRHCDIRB7).
-  where def inc = %except(MF)
+  # PANVALET; DIALECT"MF" sets NOLIBRARIAN and NOPANVALET (HRCDRHCDIRB7). The terms LIBRARIAN and
+  # PANVALET are those directives at either level (HRCDRHCDIR8W, 93; HRLHLHCOMP0H, 0I). Micro Focus
+  # includes the file as CopyInclude of cobaltite-parser does.
+  where def inc = %except(MF LIBRARIAN)
       ((<1..1> '-') ++ 'INC')
       (textName: anything) [comment: anything+]
   end
 
-  where def include = %except(MF)
+  where def include = %except(MF PANVALET)
       ((<8..8> '+') ++ ('+' 'INCLUDE'))
       (textName: anything) [comment: anything+]
   end
@@ -451,17 +457,31 @@ def mf =
   # [MF - Directives for Compiler]
   # [MF - Compiler Directives - Alphabetical List]
   where def set =
-      (indicator ++ SET)
+      ( indicator ++ SET
+      # [MF] DIRECTIVES-IN-COMMENTS: "$SET can appear anywhere on a line, provided it is the first thing
+      # on the line. However, if this directive is set, the $SET statement is processed even if the line
+      # is a comment line (asterisk in column 7)" (HRCDRHCDIR2S of Visual COBOL 8.0 and 11.0; cyadir of
+      # Object COBOL 4.1). Taken here always; CompilerDirectives of cobaltite-cobol keeps it as a
+      # directive only while DIRECTIVES-IN-COMMENTS holds, and as the comment line it is otherwise.
+      | %only(MF) ((inComment: (@FIXED <7..7> | @VARIABLE <7..7>) '*' '$') ++ SET)
+      )
       ( sourceformat: SOURCEFORMAT parameter
       | constant: (CONSTANT name (@STRING _ | @NUMBER _ | '(' (@STRING _ | @NUMBER _) ')'))
       # ADDSYN "word" = "word", ADDRSV "word" "word", OVERRIDE "word" = "word" "word" = "word"
       # Micro Focus lets a slash come before each (HRCDRHCDIR0X of Visual COBOL 11.0).
-      | setting: (%only(MF) ('/' ++ name) | name) (parameter ['=' parameter])*
-      )+
-    
+      | setting: (%only(MF) ('/' ++ optionName) | optionName) (parameter ['=' parameter] | '=' (parameter | anything))*
+      )*
+      # What is left is kept, so that the line is not lost: cobaltite-rules reads the text of the
+      # whole line and refuses what it does not understand.
+      [unreadable: _+]
+
+    # [MF] `NAME=value`: the options of COBSQL and of Pro*COBOL after PREPROCESS(cobsql), such as
+    # `csqlt=oracle8`, `mode=ansi` and `declare_section=yes`, and `list()` with nothing in the
+    # parentheses (qfm1742952511753). Which of them are taken is told by cobaltite-rules.
+    where def optionName = (@WORD _) ++ ((@WORD _ | @NUMBER _ | '_' | '-')*) end
     where def parameter =
       ( @STRING _
-      | '(' ( (%not ')') _ )+ ')'
+      | '(' ( (%not ')') _ )* ')'
       )
     end
   end

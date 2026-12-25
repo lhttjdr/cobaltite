@@ -5,7 +5,7 @@ use std::ops::Range;
 use std::path::PathBuf;
 
 use cobaltite_ir::undefined;
-use cobaltite_ir::{externals, Advance, Closing, Declarative, Expression, File, FileId, Place, Reading, Rules};
+use cobaltite_ir::{externals, Advance, Closing, Declarative, End, Expression, File, FileId, Operation, Place, Reading, Rules};
 use cobaltite_runtime::connection::{self, Connection};
 use cobaltite_runtime::files::{self, OpenMode, Organization, Page, Status};
 use cobaltite_runtime::keyed::Start;
@@ -45,7 +45,8 @@ fn opened(f: &File, rules: &Rules, organization: Organization) -> Opened {
     }
 }
 
-use files::{assigned_path as path, NO_TAPE};
+use cobaltite_runtime::outside::{os_name, shown_os_name, trimmed_name};
+use files::NO_TAPE;
 
 
 impl<'a> Machine<'a> {
@@ -97,7 +98,7 @@ impl<'a> Machine<'a> {
     pub(crate) fn feed(&mut self, id: FileId) -> Result1<()> {
         let i = self.home_at(id);
         let line = match cobaltite_runtime::configuration::FirstInput::is_on() {
-            true => Some(self.changed.line(self.all_arguments()?)),
+            true => Some(self.changed.line(&self.all_arguments()?)),
             false => None,
         };
         self.files[i].connection.opened.feed_first(&mut *self.input, &mut self.first_input, i, line.as_deref()).map_err(Problem::Text)
@@ -144,18 +145,53 @@ impl<'a> Machine<'a> {
     }
 
     /// Where the file is, a path or a device of Micro Focus, or the status of OPEN if it cannot be found out (see
-    /// `assigned_path`).
+    /// `assigned_os_path`).
     pub(crate) fn located(&self, file: &File) -> Result1<Result<Result<PathBuf, files::Device>, Status>> {
-        let name = self.characters(&file.assigned, 1)?;
+        let bytes = self.characters(&file.assigned, 1)?;
         // The name is in the characters of the run unit (8.11.1 of prnals).
-        let name = cobaltite_runtime::charset::to_ascii_bytes(&name);
-        let name = String::from_utf8_lossy(&name);
-        let name = name.trim_end_matches([' ', '\0']);
+        let bytes = cobaltite_runtime::charset::to_ascii_bytes(&bytes);
+        let bytes = trimmed_name(&bytes);
+        // Its characters are those of the encoding of the source, as those of a literal (T0261): bytes of no
+        // character are refused.
+        let name = self.name_in_source(bytes, &format!("the name to which the file {} is assigned", file.name))?;
         let described = match &self.described {
-            Some(d) => d.file(name).map_err(Problem::Text)?,
+            Some(d) => d.file(&name).map_err(Problem::Text)?,
             None => None,
         };
-        match described.map_or_else(|| path(name, file.mapping, |n| self.changed.variable(n)), Ok) {
+        if let Some(path) = described {
+            return Ok(Ok(Ok(path)));
+        }
+        let program = &self.programs[self.current.program];
+        // The value of a variable which the program has set is in that encoding too.
+        let refused = std::cell::RefCell::new(None);
+        let value = |n: &[u8]| {
+            let decode = |bytes: &[u8]| {
+                program.name_of_bytes(bytes).map_err(|why| {
+                    let n = shown_os_name(n, |n| program.name_of_bytes(n));
+                    format!(
+                        "not supported: the value of the environment variable {n}, which gives the file {}: {why}, the \
+                         encoding in which the source is read",
+                        file.name
+                    )
+                })
+            };
+            self.changed.os_value(n, decode).unwrap_or_else(|why| {
+                refused.borrow_mut().get_or_insert(why);
+                None
+            })
+        };
+        // On UNIX the names are the bytes of the program, whose characters the decoder of the encoding tells; on
+        // Windows UTF-8.
+        let system = if cfg!(unix) { program.source_encoding.as_deref() } else { None };
+        let starts = |b: &[u8]| cobaltite_core::util::character_starts_with(b, system);
+        let bytes_of = |c: char| cobaltite_core::util::encode_with(&c.to_string(), system).ok();
+        let shown = |b: &[u8]| shown_os_name(b, |b| program.name_of_bytes(b));
+        let names = files::SystemNames { starts: &starts, bytes_of: &bytes_of, shown: &shown };
+        let located = files::assigned_os_path(&os_name(bytes, &name), file.mapping, &value, &names);
+        if let Some(why) = refused.into_inner() {
+            return Err(Problem::Text(why));
+        }
+        match located {
             Ok(path) => Ok(Ok(Ok(path))),
             Err(cobaltite_runtime::files::Unlocated::Device(device)) => Ok(Ok(Err(device))),
             Err(cobaltite_runtime::files::Unlocated::Status(status)) => Ok(Err(status)),
@@ -163,16 +199,30 @@ impl<'a> Machine<'a> {
         }
     }
 
-    /// Where the file is, for messages: the name it is assigned to if that cannot be found out.
+    /// Where the file is, for messages: the name it is assigned to if that cannot be found out. A path of the system
+    /// is shown in the characters of the encoding of the source.
     pub(crate) fn path(&self, file: &File) -> Result1<PathBuf> {
         match self.located(file)? {
-            Ok(Ok(path)) => Ok(path),
+            Ok(Ok(path)) => Ok(self.shown_path(path)),
             _ => {
                 let name = self.characters(&file.assigned, 1)?;
                 let name = cobaltite_runtime::charset::to_ascii_bytes(&name);
-                Ok(String::from_utf8_lossy(&name).trim_end_matches([' ', '\0']).into())
+                let name = self.name_in_source(trimmed_name(&name), &format!("the name to which the file {} is assigned", file.name))?;
+                Ok(name.into())
             }
         }
+    }
+
+    #[cfg(unix)]
+    fn shown_path(&self, path: PathBuf) -> PathBuf {
+        use std::os::unix::ffi::OsStrExt;
+        let program = &self.programs[self.current.program];
+        shown_os_name(path.as_os_str().as_bytes(), |b| program.name_of_bytes(b)).into()
+    }
+
+    #[cfg(not(unix))]
+    fn shown_path(&self, path: PathBuf) -> PathBuf {
+        path
     }
 
     /// Sets the FILE STATUS, and finds the declarative which is needed, if
@@ -182,7 +232,8 @@ impl<'a> Machine<'a> {
     /// not open ends the run.
     pub(crate) fn unlock(&mut self, id: FileId, open_needed: bool) -> Result1<()> {
         if open_needed && self.home(id).connection.mode.is_none() {
-            let name = &self.programs[self.current.program].files[id].name;
+            let programs = self.programs;
+            let name = &programs[self.current.program].files[id].name;
             return Err(Problem::Text(files::not_known_text("unlocking", name, files::UNLOCK_NOT_OPEN)));
         }
         self.done("unlocking", id, *b"00", false)
@@ -225,6 +276,14 @@ impl<'a> Machine<'a> {
             }
             Err(status) => status,
         };
+        // [MF] NOKEYCHECK: keys which do not match, which the page leaves to the I/O that names them (HRCDRHCDIR3Z).
+        if status == *b"39" {
+            let programs = self.programs;
+            let name = &programs[self.current.program].files[id].name;
+            if let Some(why) = self.home(id).connection.opened.refused_open(name) {
+                return Err(Problem::Text(why));
+            }
+        }
         if status[0] == b'0' {
             if let Some(page) = self.page(id)? {
                 let (started, line) = self.home(id).connection.opened.start_page(page);
@@ -297,6 +356,10 @@ impl<'a> Machine<'a> {
             // What is after a shorter record, see [`cobaltite_ir::undefined`].
             if undefined::tracks(self.rules(), file) && length < range.len() {
                 self.undefined.mark(range.start + length..range.end, &file.name);
+            } else if length < range.len() {
+                if let Some(text) = undefined::refused_short(self.rules(), file) {
+                    return Err(Problem::Text(text));
+                }
             }
             self.memory[range].copy_from_slice(&record);
             if let Some(place) = &file.length {
@@ -412,6 +475,53 @@ impl<'a> Machine<'a> {
         Ok(())
     }
 
+    /// Before an operation which is not followed: the marks of what it can change are forgotten,
+    /// or all if that is not known ([`undefined::forgotten`]). A place whose subscripts are not
+    /// valid is left to the operation, which fails on it; all marks are forgotten then.
+    pub(crate) fn forget_changed(&mut self, operation: &Operation) {
+        let Some(places) = undefined::forgotten(operation) else { return self.forget_own() };
+        let program = &self.programs[self.current.program];
+        let watched: Vec<&Place> = places.into_iter().filter(|p| undefined::is_watched(program, p)).collect();
+        for p in watched {
+            match self.range(p) {
+                Ok(range) => self.undefined.defines(range),
+                Err(_) => return self.forget_own(),
+            }
+        }
+    }
+
+    /// Where all marks are forgotten: those of the current program's own storage, which only it
+    /// marks ([`undefined::own_watched`]); those of the programs which called it stay.
+    pub(crate) fn forget_own(&mut self) {
+        let own = undefined::own_watched(&self.programs[self.current.program]);
+        for p in &own {
+            if let Ok(range) = self.range(p) {
+                self.undefined.defines(range);
+            }
+        }
+    }
+
+    /// Before a CALL: only the marks of what the program called can change in its arguments are
+    /// forgotten ([`undefined::call_forgotten`]).
+    pub(crate) fn forget_called(&mut self, end: &End) {
+        self.forget_places(undefined::call_forgotten(end));
+    }
+
+    /// Only the marks of these places are forgotten, as of an end which tells what it changes
+    /// ([`undefined::end_forgotten`]); a place whose subscripts are not valid forgets all.
+    pub(crate) fn forget_places(&mut self, places: Vec<&Place>) {
+        let program = &self.programs[self.current.program];
+        let watched: Vec<&Place> = places.into_iter().filter(|p| undefined::is_watched(program, p)).collect();
+        let mut ranges = Vec::new();
+        for p in watched {
+            match self.range(p) {
+                Ok(range) => ranges.push(range),
+                Err(_) => return self.forget_own(),
+            }
+        }
+        ranges.into_iter().for_each(|r| self.undefined.defines(r));
+    }
+
     pub(crate) fn check_defined(&self, range: &Range<usize>, name: &str) -> Result1<()> {
         self.undefined.check(range.clone(), name).map_err(Problem::Text)
     }
@@ -491,3 +601,4 @@ fn pass(taken: Option<(files::Device, Vec<u8>)>, out: &mut dyn io::Write, errors
         None => Ok(()),
     }
 }
+

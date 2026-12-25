@@ -1,9 +1,11 @@
 id: GUID-9DC35258-8915-49FF-A749-703A1350E671
 page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, cast-expression
 versions: 3.0-11.0
+# 2.3 Update 1 and 2 (ED23U1, ED23U2, VC23U2): GUID-CF8F85BD shows the same seven pictures as 2.3, none of them this one, so the before: holds for them (read 2026-12-25, T0433)
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: SET ID9 TO {}
 note: AS is not underlined, as no word of this reference is unless it is drawn so; nothing can stand for it, so it is taken as required. The text tells of an IF which makes a failing cast give null, and the drawing does not have it.
+before: accepted | the page of expressions of 2.1 to 2.3 (GUID-CF8F85BD, www.amc.rocketsoftware.co.jp/manuals/ED21 to ED23/html, 2026-12-22) draws only expression, unary-, binary-, method-invocation- and subscript-expression, literal and identifier; the cast with AS is "Object-view" of the Language Reference of 2.1 (HRLHLHCLANU045F010 of the English pages), and the managed pages of 2.1 use it (GUID-A682E979: ... as type MsgArrivedEventHandler). AS IF (the spec of 12.0) came with 3.0 (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 58)
 ---
 primary-expression AS type-specifier

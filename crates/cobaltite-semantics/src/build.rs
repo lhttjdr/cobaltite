@@ -10,17 +10,32 @@ use crate::syntax::*;
 use crate::*;
 use crate::ids;
 
-pub(crate) fn programs(tree: &Rc<Tree>, model: &mut Model, rules: &Arc<Rules>, directives: &Arc<Directives>, byte_order_mark: Option<bool>) {
-    let mut options = OptionsSoFar::new(rules, directives, byte_order_mark, tree);
-    units(tree, None, &mut Vec::new(), model, &mut options);
+pub(crate) fn programs(tree: &Rc<Tree>, model: &mut Model, rules: &Arc<Rules>, directives: &Arc<Directives>, byte_order_mark: Option<bool>, encoding: Option<&str>) {
+    let mut options = OptionsSoFar::new(rules, directives, byte_order_mark, tree, model.pro_cobol);
+    let bytes = model.source_bytes.clone();
+    let encodings = FileEncodings { read: &bytes, text: encoding };
+    units(tree, None, &mut Vec::new(), model, &mut options, &encodings);
     if let Some(last) = model.programs.iter_mut().rfind(|p| p.parent.is_none()) {
         last.refused.extend(options.refused());
+    }
+    // CSQL-I-003, "COBSQLTYPE is incorrect defaulting to Oracle", for a wrong value of the last COBSQLTYPE
+    // (xqe1742952536056): lint SQL007.
+    if let (Some((at, value)), Some(first)) = (options.wrong_type(), model.programs.iter_mut().find(|p| p.parent.is_none())) {
+        let text = format!("COBSQLTYPE={value} is not among the values on the page of COBSQLTYPE (ORACLE, ORACLE8, SYBASE, INFORMIX-NEW; pbg1742952534367), so COBSQL gives CSQL-I-003 and uses Oracle (xqe1742952536056); the pages disagree for ORA, which the example of PREPROCESS(cobsql) writes (csqlt=ora, qfm1742952511753), and ORA8, which Oracle's guide writes (Pro*COBOL 26ai, F.1.4)");
+        first.issue(Certainty::Remark, remarks::COBSQL_TYPE, &at, text);
+    }
+    // A directive of cobol.dir which the compiler of the level rejects and goes on without (HHBUCHCOMP09 of
+    // Enterprise Developer 2.1 to 2.3, cycobc of Server Express 4.0 SP2): lint PRT002.
+    if let Some(first) = model.programs.iter_mut().find(|p| p.parent.is_none()) {
+        for text in options.passed_over() {
+            first.issue(Certainty::Remark, remarks::COBOL_DIR_REJECTED, tree, text.clone());
+        }
     }
     oracle_conditions(tree, model);
 }
 
 /// `directives`: those which define constants, in this program or before it.
-fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tree>>, model: &mut Model, options: &mut OptionsSoFar) {
+fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tree>>, model: &mut Model, options: &mut OptionsSoFar, encodings: &FileEncodings) {
     for c in tree.children() {
         if c.is_node_named("directive") && parent.is_none() {
             options.saw(&c);
@@ -31,15 +46,27 @@ fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tre
                 directives.extend(all_below(&c, "directive").into_iter().filter(|d| constant_of_directive(d).is_some()));
             }
             // Those in it are for the programs in it as well.
-            let (settings, assigned) = match parent {
-                Some(p) => (model.programs[p].settings.clone(), model.programs[p].assigned.clone()),
+            let (settings, assigned, spaces_zero, dbcs_space_turned) = match parent {
+                Some(p) => {
+                    let parent = &model.programs[p];
+                    (parent.settings.clone(), parent.assigned.clone(), parent.spaces_zero.clone(), parent.dbcs_space_turned.clone())
+                }
                 None => {
-                    let (settings, assigned) = options.of_unit(&c);
-                    (settings, Rc::new(assigned))
+                    let (settings, assigned, changes, dbcs_space) = options.of_unit(&c);
+                    let spaces_zero = crate::options::statements_with_spaces_zero(&c, settings.spaces_zero, &changes);
+                    let dbcs_space_turned = crate::options::turned_dbcs_space(&c, settings.dbcs_space, &dbcs_space);
+                    (settings, Rc::new(assigned), Rc::new(spaces_zero), Rc::new(dbcs_space_turned))
                 }
             };
-            let mut p = program(&c, parent, if parent.is_none() { directives } else { &[] }, &model.programs, settings, assigned);
+            let mut p = program(&c, parent, if parent.is_none() { directives } else { &[] }, &model.programs, settings, assigned, encodings);
+            p.spaces_zero = spaces_zero;
+            p.dbcs_space_turned = dbcs_space_turned;
             p.refused.extend(options.refused());
+            // COBSQL does not take object-oriented and nested programs (COBSQL (Known Issues), qzy1742952329320;
+            // Database Access Preprocessors, pda1742952467598).
+            if p.settings.cobsql.is_some() && (parent.is_some() || p.is_object || !c.is_node_named("sourceUnit")) {
+                p.refused.push((c.clone(), "not supported: a nested program, class or method with PREPROCESS(cobsql), as COBSQL does not take object-oriented or nested programs (qzy1742952329320, pda1742952467598)".to_string()));
+            }
             oracle_options(&c, &mut p.refused, model.oracle.release);
             if parent.is_none() {
                 for t in crate::syntax::line_end_literals_past_margin(&c.tokens_after_preprocessing()) {
@@ -48,9 +75,9 @@ fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tre
                 }
             }
             model.programs.push(p);
-            units(&c, Some(id), directives, model, options);
+            units(&c, Some(id), directives, model, options, encodings);
         } else {
-            units(&c, parent, directives, model, options);
+            units(&c, parent, directives, model, options, encodings);
         }
     }
 }
@@ -85,6 +112,7 @@ fn program(
     before: &[Program],
     settings: Arc<Settings>,
     assigned: Rc<Vec<(Rc<Tree>, Arc<Rules>)>>,
+    encodings: &FileEncodings,
 ) -> Program {
     let rules = &settings.rules.clone();
     let name = part(unit, "identificationDivision")
@@ -103,8 +131,11 @@ fn program(
         all_intrinsic: false,
         // The configuration section applies to contained programs.
         pictures: parent.map_or_else(|| pictures(&settings), |p| before[p].pictures.clone()),
+        currency_by_clause: false,
         settings,
         assigned,
+        spaces_zero: Rc::default(),
+        dbcs_space_turned: Rc::default(),
         refused: Vec::new(),
         items: Vec::new(),
         conditions: Vec::new(),
@@ -135,12 +166,24 @@ fn program(
         p.constants.push(Constant { name: name.clone(), node: d.clone(), name_node, global: true, value, by_directive: true });
         p.define(&name, Definition::Constant(p.constants.len() - 1));
     }
+    // [MF OO COBOL] The data of Base of the class library, for a class which inherits WITH DATA from
+    // it without its source in the run: see `inherited::base_constants`. They are those of the
+    // class object, which its methods, its OBJECT paragraph and the methods there see.
+    if let Some(class) = unit.child_named("classDefinition") {
+        for &(name, value) in crate::inherited::base_constants(&class) {
+            if p.names.contains_key(name) {
+                continue;
+            }
+            p.constants.push(Constant { name: name.to_string(), node: class.clone(), name_node: class.clone(), global: true, value: value.to_string(), by_directive: false });
+            p.define(name, Definition::Constant(p.constants.len() - 1));
+        }
+    }
     if let Some(d) = part(unit, "environmentDivision") {
-        p.environment(&d);
+        p.environment(&d, encodings);
     }
     // [MF OO COBOL] A class has its CLASS-CONTROL paragraph also after its environment division.
     if let Some(d) = part(unit, "objectSection").filter(|_| unit.has_child("classDefinition")) {
-        p.environment(&d);
+        p.environment(&d, encodings);
     }
     // [MF OO COBOL] The constant-names of the Object-Storage Section of the class object,
     // which "may be used wherever a literal appears in a format" and "can only be used after
@@ -183,6 +226,7 @@ fn program(
     if let Some(d) = part(unit, "dataDivision") {
         let (section, file, open, last) = (Section::Other, None, Vec::new(), None);
         DataBuilder { p: &mut p, before, rules, section, file, open, last, after_gap: false, last_communication: None, in_xd: false }.walk(&d);
+        p.blank_when_zero_with_star(&d);
     }
     if let Some(d) = part(unit, "procedureDivision") {
         p.collect_procedures(&d, None);
@@ -200,10 +244,59 @@ fn pictures(settings: &Settings) -> PictureSettings {
     // HRLHLHPDF401IMG of Micro Focus, and p. 214 of the Language Reference of Enterprise COBOL 6.4.
     let family = settings.rules.syntax.as_deref().unwrap_or_default().split(':').next().unwrap_or_default();
     let floating_form = matches!(family, "MF" | "IBM");
-    PictureSettings { currency: settings.currency.map_or(default.currency, |c| vec![c]), numeric_sign, floating_form, ..default }
+    // The sign of the option CURRENCY of IBM, as the CURRENCY SIGN clause has it (see `Program::currency`): a sign in
+    // lower case is also the currency string, which editing puts in as it is, as pictures are read in upper case.
+    // `CURRENCY('f')` keeps the case of its literal (Programming Guide of 6.4, SC27-8714-03, p. 358).
+    let currency_strings = match settings.currency {
+        Some(c) if c.to_ascii_uppercase() != c && family != "GC" => vec![(c, c.to_string())],
+        _ => Vec::new(),
+    };
+    // [MF] Without CURRENCY-SIGN the currency symbol is `$` alone: "省略値: CURRENCY-SIGN"36" (すなわち "$")"
+    // (HRCDRHCDIR2B of Enterprise Developer 2.3); the default of the others, which also takes `\` and `¥`, is not
+    // from a page of Micro Focus.
+    let by_default = if family == "MF" { vec!['$'] } else { default.currency.clone() };
+    let currency_rule = (family == "MF").then(|| match settings.currency {
+        None => "which is no currency symbol without CURRENCY-SIGN, whose default is \"36\", that is $ (HRCDRHCDIR2B)".to_string(),
+        Some(c) => format!("which is no currency symbol with CURRENCY-SIGN\"{}\", that is {c} alone (HRCDRHCDIR2B)", c as u32),
+    });
+    PictureSettings {
+        currency: settings.currency.map_or(by_default, |c| vec![c]),
+        numeric_sign,
+        floating_form,
+        currency_strings,
+        // For IBM currency symbols are case sensitive (the CURRENCY SIGN clause, p. 129 of the Language Reference of
+        // Enterprise COBOL 6.4); see `PictureSettings::currency_case_sensitive`.
+        currency_case_sensitive: family == "IBM",
+        currency_rule,
+        ..default
+    }
 }
 
 impl Program {
+    /// [MF] With NOBWZSTAR "a BLANK WHEN ZERO clause associated with a PIC * field is rejected" (BWZSTAR, cyadir of
+    /// Server Express 1.0 to 2.2 SP1 and Object COBOL 4.1); "NOBWZSTARを指定すると、PIC*フィールドに関連するBLANK WHEN
+    /// ZERO句は使用できない" (HRCDRHCDIR1L of Enterprise Developer 2.1 to 11.0). Its phase is the syntax check, so the
+    /// program is wrong, whichever section of the data division the item is in. With BWZSTAR, the default, the item
+    /// is blank when it is zero.
+    fn blank_when_zero_with_star(&mut self, division: &Rc<Tree>) {
+        if self.settings.flags.bwz_star {
+            return;
+        }
+        for clause in all_below(division, "blankWhenZeroClause") {
+            let mut entry = clause.parent();
+            while let Some(e) = entry.clone().filter(|e| !e.name().unwrap_or_default().ends_with("DescriptionEntry")) {
+                entry = e.parent();
+            }
+            let picture = entry.and_then(|e| e.children().iter().find(|c| c.is_node_named("pictureClause")).cloned());
+            let Some(string) = picture.and_then(|p| first_below(&p, "pictureString")).map(|s| text_of(&s)) else { continue };
+            if string.contains('*') {
+                self.issue(Certainty::Sure, ids::DATA_BWZ_STAR, &clause, format!(
+                    "BLANK WHEN ZERO cannot be given for the picture {string}, which has *, with NOBWZSTAR (HRCDRHCDIR1L)"
+                ));
+            }
+        }
+    }
+
     fn define(&mut self, name: &str, definition: Definition) {
         self.names.entry(name.to_string()).or_default().push(definition);
     }
@@ -288,7 +381,7 @@ impl Program {
         }
     }
 
-    fn environment(&mut self, node: &Rc<Tree>) {
+    fn environment(&mut self, node: &Rc<Tree>, encodings: &FileEncodings) {
         // The grammar skips the rest of the paragraph if it comes across
         // something it does not know.
         if node.is_node_named("specialNamesParagraph") && has_own_text(node) {
@@ -303,7 +396,7 @@ impl Program {
                 "numericSignIs" => {
                     self.pictures.numeric_sign = Some(Sign { leading: c.has_child("leading"), separate: c.has_child("separate") });
                 }
-                "currencySignIs" => self.currency(&c),
+                "currencySignIs" => self.currency(&c, encodings),
                 "alphabetIs" => {
                     self.first_identifier(&c, "alphabet name");
                     let utf32 = first_below(&c, "alphabetType").is_some_and(|t| name_of(&t).starts_with("UTF32"));
@@ -369,7 +462,7 @@ impl Program {
                         self.first(&k, "identifier", "record key");
                     }
                 }
-                _ => self.environment(&c),
+                _ => self.environment(&c, encodings),
             }
         }
     }
@@ -391,30 +484,37 @@ impl Program {
     /// Reference of Enterprise COBOL 6.4, HRLHLHPDF205 of Micro Focus, and for GnuCOBOL what
     /// cobc 3.2 refuses with "invalid character in currency symbol" (the OpenCOBOL 1.1
     /// Programmer's Guide only says "any single character").
-    fn currency(&mut self, node: &Rc<Tree>) {
+    fn currency(&mut self, node: &Rc<Tree>, encodings: &FileEncodings) {
         let Some(sign) = first_below(node, "sign").and_then(|c| first_below(&c, "literal")) else { return };
         let symbol = first_below(node, "symbol").and_then(|c| first_below(&c, "literal"));
         let family = self.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next().unwrap_or_default().to_string();
-        let value = match currency_literal(&text_of(&sign)) {
+        let value = match currency_literal(&text_of(&sign), &encodings.of(&sign)) {
             Ok(v) => v,
             Err(why) => return self.issue(Certainty::Sure, ids::DATA_CURRENCY_SIGN, &sign, format!("{} cannot be the currency sign, {why}", text_of(&sign))),
         };
         let checked = match &symbol {
             None => currency_symbol(&value, &family, false),
-            Some(_) => currency_string(&value, &family),
+            Some(_) => currency_string(&value, &family, &encodings.of(&sign)),
         };
         if let Err(why) = checked {
             return self.issue(Certainty::Sure, ids::DATA_CURRENCY_SIGN, &sign, format!("{} cannot be the currency sign, {why}", text_of(&sign)));
         }
         let c = match &symbol {
             None => value.chars().next().expect("one character"),
-            Some(l) => match currency_literal(&text_of(l)).and_then(|s| currency_symbol(&s, &family, true).map(|_| s)) {
+            Some(l) => match currency_literal(&text_of(l), &encodings.of(l)).and_then(|s| currency_symbol(&s, &family, true).map(|_| s)) {
                 Ok(s) => s.chars().next().expect("one character"),
                 Err(why) => return self.issue(Certainty::Sure, ids::DATA_CURRENCY_SYMBOL, l, format!("{} cannot be a currency symbol, {why}", text_of(l))),
             },
         };
-        if self.pictures.currency == pictures(&self.settings).currency {
+        // The clause takes the place of the default and of the option CURRENCY, which is then ignored ("CURRENCY"
+        // in the Programming Guide of 6.4, SC27-8714-03, p. 358), with the currency string of its sign. Only the
+        // first clause does: the next ones add their symbols, also when the list is still that of the default, as
+        // `$` alone of Micro Focus after CURRENCY SIGN IS "$".
+        let by_default = pictures(&self.settings);
+        if !std::mem::replace(&mut self.currency_by_clause, true) && self.pictures.currency == by_default.currency {
             self.pictures.currency.clear();
+            self.pictures.currency_strings.retain(|s| !by_default.currency_strings.contains(s));
+            self.pictures.currency_rule = None;
         }
         // For IBM "D" and "d" are different currency symbols (p. 129-130), and pictures are read here in
         // upper case.
@@ -655,8 +755,9 @@ impl DataBuilder<'_> {
                 "objectStorageSection" => self.enter(Section::WorkingStorage, &c),
                 "reportSection" | "screenSection" | "threadLocalStorageSection"
                 | "basedStorageSection" | "constantSection" | "windowSection" => self.enter(Section::Other, &c),
-                "fdFileDescriptionEntry" | "sdFileDescriptionEntry" => self.file_description(&c),
-                "xdFileDescriptionEntry" => self.in_xd = true,
+                // [MF] An XD of the XML syntax describes its file as an FD does, with the records after it
+                // (HRLHLHXMLS02); they are not records of the file of an FD before it.
+                "fdFileDescriptionEntry" | "sdFileDescriptionEntry" | "xdFileDescriptionEntry" => self.file_description(&c),
                 "dataDescriptionEntry" => self.entry(&c),
                 "constantEntry" => self.constant(&c),
                 "communicationDescriptionEntry" => {
@@ -826,7 +927,7 @@ impl DataBuilder<'_> {
     }
 
     fn file_description(&mut self, node: &Rc<Tree>) {
-        self.in_xd = false;
+        self.in_xd = node.is_node_named("xdFileDescriptionEntry");
         let Some(name) = first_below(node, "fileName") else { return };
         let f = self.p.file(&name);
         let file = &mut self.p.files[f];
@@ -871,7 +972,7 @@ impl DataBuilder<'_> {
     }
 
     /// Whether TYPEDEF and USAGE with the name of a type are as the manual of Micro Focus has
-    /// them, which is not as GnuCOBOL has them: see docs/typedef.md.
+    /// them, which is not as GnuCOBOL has them: see docs/dialects/typedef.md.
     fn micro_focus_types(&self) -> bool {
         self.rules.micro_focus_types == Some(true)
     }
@@ -1066,19 +1167,26 @@ impl DataBuilder<'_> {
             };
             self.refused_in_types(&value, text);
         }
-        // What the qualifiers of SAME AS stand for, from the inside out.
-        let mut around = self.p.items[source].parent.filter(|_| !qualifiers.is_empty());
+        // What the qualifiers of SAME AS stand for, from the inside out, among the items and files
+        // of the program of what it names. That is this one, as SAME AS names an item of this
+        // program (`item_called`); the type of USAGE, which has no qualifiers, may be of one around.
+        let typed = if program == self.before.len() { &*self.p } else { &self.before[program] };
+        let (of, files): (Vec<(Option<String>, Option<ItemId>)>, Vec<String>) = match qualifiers.is_empty() {
+            true => (Vec::new(), Vec::new()),
+            false => (typed.items.iter().map(|x| (x.name.clone(), x.parent)).collect(), typed.files.iter().map(|f| f.name.clone()).collect()),
+        };
+        let mut around = of.get(source).and_then(|s| s.1);
         for q in &qualifiers {
             let name = name_of(q);
-            while around.is_some_and(|i| self.p.items[i].name.as_ref() != Some(&name)) {
-                around = around.and_then(|i| self.p.items[i].parent);
+            while around.is_some_and(|i| of[i].0.as_ref() != Some(&name)) {
+                around = around.and_then(|i| of[i].1);
             }
-            let file = || self.p.files.iter().position(|f| f.name == name).map(Definition::File);
+            let file = || files.iter().position(|f| *f == name).map(Definition::File);
             if let Some(definition) = around.map(Definition::Item).or_else(file) {
                 let outcome = Outcome::Resolved(Target { program, definition });
                 self.p.references.push(Reference { name, qualifiers: Vec::new(), node: q.clone(), outcome });
             }
-            around = around.and_then(|i| self.p.items[i].parent);
+            around = around.and_then(|i| of[i].1);
         }
         let outcome = Outcome::Resolved(Target { program, definition: Definition::Item(source) });
         let name = name_of(&name_node);
@@ -1105,19 +1213,29 @@ impl DataBuilder<'_> {
     /// The type which USAGE names, as the manual of Micro Focus has it: previously defined in the
     /// same source file (HRLHLHPDF40Q of Visual COBOL 11.0, 8.1.1.23 of Object COBOL 4.1). TYPE
     /// is for a type of .NET or JVM in managed COBOL, which is not a TYPEDEF.
+    ///
+    /// Typedef-names are data-names, unique within a program but excluding any contained program
+    /// (2.2.4 of lrclan of Object COBOL 4.1), so a program, as a method, can have a type of the same
+    /// name as one of the program which contains it: its own is meant, as with other names, then that
+    /// of the nearest program around it (guibase.cbl of Personal COBOL 1.1 copies `c2.cpy` with its
+    /// typedefs into the class and into two of its methods). Among the other programs before it the
+    /// name must be one.
     fn type_of_micro_focus(&mut self, name_node: &Rc<Tree>, is_type_clause: bool, id: ItemId) -> Option<(ProgramId, ItemId)> {
         let name = name_of(name_node);
         let is_type = |x: &DataItem| x.is_type() && x.name.as_deref() == Some(name.as_str());
-        let mut all = self
-            .p
-            .items[..id]
-            .iter()
-            .enumerate()
-            .filter(|(_, x)| is_type(x))
-            .map(|(i, _)| (self.before.len(), i))
-            .chain(self.before.iter().enumerate().flat_map(|(p, program)| {
-                program.items.iter().enumerate().filter(|(_, x)| is_type(x)).map(move |(i, _)| (p, i))
-            }));
+        let of = |program: ProgramId| -> Vec<(ProgramId, ItemId)> {
+            let items = if program == self.before.len() { &self.p.items[..id] } else { &self.before[program].items[..] };
+            items.iter().enumerate().filter(|(_, x)| is_type(x)).map(|(i, _)| (program, i)).collect()
+        };
+        let mut around = vec![self.before.len()];
+        let mut parent = self.p.parent;
+        while let Some(p) = parent {
+            around.push(p);
+            parent = self.before[p].parent;
+        }
+        let rest = (0..self.before.len()).filter(|p| !around.contains(p)).flat_map(&of).collect::<Vec<_>>();
+        let found = around.iter().map(|&p| of(p)).find(|f| !f.is_empty()).unwrap_or(rest);
+        let mut all = found.into_iter();
         let (Some(first), second) = (all.next(), all.next()) else { return None };
         if second.is_some() {
             self.p.issue(Certainty::Sure, ids::TYPES_SEVERAL, name_node, format!("there are several types {name} before this"));
@@ -1391,6 +1509,35 @@ impl DataBuilder<'_> {
         if is_comp && self.p.settings.rules.storage.comp == Some(cobaltite_rules::Comp::Decimal) {
             own_usage = Some(Usage::Decimal);
         }
+        // COMP"DISPLAY" of Micro Focus: COMP is the display representation of the number (HRCDRHCDIR1Z).
+        if is_comp && self.p.settings.rules.storage.comp == Some(cobaltite_rules::Comp::Display) {
+            own_usage = Some(Usage::Display);
+        }
+        // COMP"PACKED" of Micro Focus: packed decimal, with a sign nibble after the digits if the item is signed,
+        // which is COMP-3; an unsigned one has none, the form of COMP-6, which is not supported for Micro Focus
+        // (HRCDRHCDIR1Z).
+        if is_comp && self.p.settings.rules.storage.comp == Some(cobaltite_rules::Comp::Packed) {
+            match picture.as_ref().map(|p| p.signed) {
+                Some(true) => own_usage = Some(Usage::Packed),
+                signed => {
+                    if let Some(c) = clause("usageClause") {
+                        let what = if signed.is_some() { "an unsigned COMP item" } else { "USAGE COMP of a group" };
+                        self.p.refused.push((c, format!(
+                            "not supported: {what} with COMP\"PACKED\": an unsigned packed item has no sign nibble, the form of \
+                             COMP-6, which is not supported for Micro Focus (HRCDRHCDIR1Z)"
+                        )));
+                    }
+                }
+            }
+        }
+        // NOPRESERVECASE of Micro Focus: the external name of a PROPERTY without AS is then upper case (HRCDRHCDIRC9),
+        // which the names of properties here do not follow.
+        if !self.p.settings.preserves_case {
+            if let Some(c) = clause("propertyClause") {
+                self.p.refused.push((c, "not supported: PROPERTY with NOPRESERVECASE, as the external name of the property, \
+                    which is then upper case, is not made so here (HRCDRHCDIRC9)".to_string()));
+            }
+        }
         // COMP2"DECIMAL" (GUID-01D331BD): a digit in each byte, as ACUCOBOL-GT has it.
         let is_comp_2 = matches!(operand.as_deref(), Some("COMP-2" | "COMPUTATIONAL-2"));
         if is_comp_2 && self.p.settings.rules.storage.comp_2 == Some(cobaltite_rules::Comp2::Decimal) {
@@ -1441,6 +1588,9 @@ impl DataBuilder<'_> {
         };
         let usage = own_usage.or(national_group.then_some(Usage::National)).or(inherited).unwrap_or(match picture.as_ref().map(|p| p.category) {
             Some(Category::National) if self.p.settings.n_is_dbcs == Some(true) => Usage::Display1,
+            // Under NCHAR an item whose picture has N with B, / or 0 is NCHAR-EDITED,
+            // of class NCHAR like PIC N (HRLHLHEDBC0N, HRLHLHEDBC0O).
+            Some(Category::NationalEdited) if self.p.settings.nchar && self.p.settings.n_is_dbcs == Some(true) => Usage::Display1,
             Some(Category::National | Category::NationalEdited) => Usage::National,
             Some(Category::Dbcs) => Usage::Display1,
             _ => Usage::Display,
@@ -1701,7 +1851,11 @@ fn constant_value(clause: &Rc<Tree>) -> String {
 }
 
 /// `EXEC ORACLE OPTION (name=value) END-EXEC` of Pro*COBOL (G 14-5): the option and its value,
-/// in upper case. `None` for any other statement.
+/// in upper case, the full name of an abbreviation ("You can abbreviate the names of options unless
+/// the abbreviation is ambiguous", Programmer's Guide 26, 14.3; see
+/// [`option_name`](cobaltite_rules::oracle::option_name)); a name which is no option as written; YES
+/// or NO for TRUE, FALSE, 1 and 0 of an option which takes YES or NO (26, 14.3; see
+/// [`boolean_value`](cobaltite_rules::oracle::boolean_value)). `None` for any other statement.
 pub fn oracle_option(exec: &Tree) -> Option<(String, String)> {
     let name = exec.child_named("textName").filter(|_| exec.is_node_named("execTextDataStatement"))?;
     if !name_of(&name).eq_ignore_ascii_case("ORACLE") {
@@ -1709,42 +1863,70 @@ pub fn oracle_option(exec: &Tree) -> Option<(String, String)> {
     }
     let text: String = exec.child_named("text")?.all_text().split_whitespace().collect::<String>().to_uppercase();
     let (name, value) = text.strip_prefix("OPTION(")?.strip_suffix(')')?.split_once('=')?;
-    Some((name.to_string(), value.to_string()))
+    Some(cobaltite_rules::oracle::inline_option(name, value))
 }
 
 /// Refuses the options of [`oracle_option`] in a program, not in those in it, which change what
-/// it does. The others are for the listing, for messages, or for how fast it runs: of those which
-/// can be inline (G Table 14-2), ERRORS, HOLD_CURSOR, LTYPE, MAXLITERAL, MAXOPENCURSORS,
-/// RELEASE_CURSOR, SQLCHECK and XREF, and PREFETCH with a value which the guides allow (see
-/// [`prefetch`](cobaltite_rules::oracle::prefetch)), and MEMFORPREFETCH so
-/// from 12.1 on ([`memforprefetch`](cobaltite_rules::oracle::memforprefetch)). ORACA=YES and NO are followed where the
-/// statements are lowered (G 14-24, 14-6).
+/// it does or which cannot be inline. "Unless the usage notes say otherwise, the option can be
+/// entered on the command line, inline, or from a configuration file" (Pro*COBOL Developer's Guide
+/// 26, 14.8). Taken, as they do nothing: those for the listing, for messages, or for how fast it
+/// runs, ERRORS, HOLD_CURSOR, LTYPE, MAXLITERAL, MAXOPENCURSORS, RELEASE_CURSOR, SQLCHECK and XREF
+/// with a value which their pages allow ([`only_how`](cobaltite_rules::oracle::only_how)), PREFETCH with a value which the guides allow (see [`prefetch`](cobaltite_rules::oracle::prefetch)),
+/// MEMFORPREFETCH from 12.1 on ([`memforprefetch`](cobaltite_rules::oracle::memforprefetch)), and
+/// what [`other_option`](cobaltite_rules::oracle::other_option) takes, each from the release which
+/// has it ([`option_release`](cobaltite_rules::oracle::option_release)). ORACA=YES and NO are followed
+/// where the statements are lowered (G 14-24, 14-6). Refused, each with its reason: the options which
+/// cannot be inline ([`not_inline`](cobaltite_rules::oracle::not_inline)), the values which
+/// `other_option` refuses, OUTLINE, OUTLNPREFIX, RUNOUTLINE and PLAN_RUN other than their defaults
+/// (they need SQLCHECK=SEMANTICS, and where an inline SQLCHECK holds is not followed), SELECT_ERROR
+/// and DEFINE, whose scope inline is "positional" (26, 14.6; 10.2, 14-7), INCLUDE other than empty, which holds
+/// for the EXEC SQL INCLUDE statements after it (19c, 14.7.24, GUID-FEDE115B), and names which are no option.
 fn oracle_options(node: &Rc<Tree>, refused: &mut Vec<(Rc<Tree>, String)>, release: u16) {
-    use cobaltite_rules::oracle::{memforprefetch, not_inline, prefetch, ONLY_HOW};
+    use cobaltite_rules::oracle::{memforprefetch, not_inline, only_how, option_release, other_option, prefetch, shown, unknown_option, ONLY_HOW, OPTIONS};
     for c in node.children().into_iter().filter(|c| !is_unit(c)) {
-        match oracle_option(&c) {
-            Some((name, value)) if ONLY_HOW.contains(&name.as_str()) || (name == "ORACA" && matches!(value.as_str(), "YES" | "NO")) => {}
-            Some((name, value)) if name == "PREFETCH" => {
-                if let Err(why) = prefetch(&value) {
-                    refused.push((c, format!("not supported: EXEC ORACLE OPTION (PREFETCH={value}), as {why}")));
-                }
-            }
-            Some((name, value)) if name == "MEMFORPREFETCH" => {
-                if let Err(why) = memforprefetch(&value, release) {
-                    refused.push((c, format!("not supported: EXEC ORACLE OPTION (MEMFORPREFETCH={value}), as {why}")));
-                }
-            }
-            Some((name, value)) if not_inline(&name).is_some() => {
-                let page = not_inline(&name).unwrap_or_default();
-                let why = format!("not supported: EXEC ORACLE OPTION ({name}={value}), as Pro*COBOL takes {name} only on its command line or in a configuration file (Pro*COBOL Programmer's Guide {page}): here --precompiler-option, or precompiler-options in a cobaltite.toml");
-                refused.push((c, why));
-            }
-            Some((name, value)) => refused.push((c, format!("not supported: EXEC ORACLE OPTION ({name}={value}), as it changes what the program does"))),
-            None if is_oracle_condition(&c) => {
+        let Some((name, value)) = oracle_option(&c) else {
+            if is_oracle_condition(&c) {
                 let text = c.all_text().split_whitespace().collect::<Vec<_>>().join(" ");
                 refused.push((c, format!("not supported: {text}, as only that on a line of its own is followed")));
+            } else {
+                oracle_options(&c, refused, release);
             }
-            None => oracle_options(&c, refused, release),
+            continue;
+        };
+        let option = shown(&name, &value);
+        let why = match name.as_str() {
+            _ if ONLY_HOW.contains(&name.as_str()) => only_how(&name, &value, release).err().map(|why| format!("EXEC ORACLE OPTION ({option}): {why}")),
+            "ORACA" if matches!(value.as_str(), "YES" | "NO") => None,
+            "ORACA" => Some(format!("EXEC ORACLE OPTION ({option}): ORACA={value} is neither YES nor NO (10.2, 14-24)")),
+            "COMP5" => Some(format!("EXEC ORACLE OPTION ({option}): {}", cobaltite_rules::oracle::COMP5_REFUSED)),
+            _ if not_inline(&name).is_some() => {
+                let page = not_inline(&name).unwrap_or_default();
+                Some(format!("not supported: EXEC ORACLE OPTION ({option}), as Pro*COBOL takes {name} only on its command line or in a configuration file (Pro*COBOL Programmer's Guide {page}): here --precompiler-option, or precompiler-options in a cobaltite.toml"))
+            }
+            _ => match option_release(&name).filter(|(from, _)| release < *from) {
+                Some((from, page)) => Some(format!("not supported: EXEC ORACLE OPTION ({option}), as {name} is only in Pro*COBOL from {}.{} on ({page}), and this is {}.{}", from / 100, from % 100, release / 100, release % 100)),
+                None => match name.as_str() {
+                    "PREFETCH" => prefetch(&value, release).err().map(|why| format!("not supported: EXEC ORACLE OPTION ({option}), as {why}")),
+                    "MEMFORPREFETCH" => memforprefetch(&value, release).err().map(|why| format!("not supported: EXEC ORACLE OPTION ({option}), as {why}")),
+                    "OUTLINE" | "RUNOUTLINE" | "PLAN_RUN" | "OUTLNPREFIX" if !matches!(value.as_str(), "NO" | "NONE") => {
+                        other_option(&name, &value).and_then(Result::err).map(|why| format!("EXEC ORACLE OPTION ({option}): {why}")).or_else(|| Some(format!("not supported: EXEC ORACLE OPTION ({option}), as OUTLINE, OUTLNPREFIX and RUNOUTLINE need SQLCHECK=SEMANTICS or FULL (Programmer's Guide 26, 14.8.39, 14.8.40, 14.8.52), and so does a plan baseline which PLAN_RUN executes (14.8.44, 14.8.46), and where an inline SQLCHECK holds is not followed; give them on the command line")))
+                    }
+                    // Inline it is allowed (the asterisk of Table 14-2) and holds for the EXEC SQL
+                    // INCLUDE statements after it, which were copied in before the options are read.
+                    "INCLUDE" if value.is_empty() => None,
+                    "INCLUDE" => Some(format!("not supported: EXEC ORACLE OPTION ({option}), as an inline INCLUDE holds for the EXEC SQL INCLUDE statements after it in the source (Programmer's Guide 26, 14.6; {}), which Cobaltite does not follow: give it on the command line or in the precompiler-options of a cobaltite.toml", cobaltite_rules::oracle::INCLUDE_PAGES)),
+                    "SELECT_ERROR" | "DEFINE" => Some(format!("not supported: EXEC ORACLE OPTION ({option}), as an inline option holds for the SQL statements after it in the source, \"positional, not logical\" (Programmer's Guide 26, 14.6; 10.2, 14-7), which Cobaltite follows only for ORACA; give it on the command line{}", if name == "DEFINE" { ", or use EXEC ORACLE DEFINE on a line of its own" } else { "" })),
+                    _ => match other_option(&name, &value) {
+                        Some(Ok(())) => None,
+                        Some(Err(why)) => Some(format!("EXEC ORACLE OPTION ({option}): {why}")),
+                        None if OPTIONS.contains(&name.as_str()) => Some(format!("not supported: EXEC ORACLE OPTION ({option}), as of the options which change what a program does only ORACA is followed where it stands in the source (Programmer's Guide 26, 14.6; 10.2, 14-7)")),
+                        None => Some(format!("EXEC ORACLE OPTION ({option}): {}", unknown_option(&name))),
+                    },
+                },
+            },
+        };
+        if let Some(why) = why {
+            refused.push((c, why));
         }
     }
 }
@@ -1820,8 +2002,8 @@ fn oracle_condition(directive: &Rc<Tree>, id: ProgramId, model: &mut Model, unde
 
 /// The characters of an alphanumeric literal of the CURRENCY SIGN clause: what is between the
 /// quotes, with double ones for single ones, or for a hexadecimal literal its bytes in the encoding
-/// of the source.
-fn currency_literal(text: &str) -> Result<String, String> {
+/// of the source (of its file, [`FileEncodings::of`]), which must be given and known.
+fn currency_literal(text: &str, encoding: &FileEncoding) -> Result<String, String> {
     let upper = text.to_ascii_uppercase();
     // [MF] A DBCS literal cannot be the currency sign (HRLHLHDBCS0P), nor a national one.
     if ["G\"", "G'", "N\"", "N'"].iter().any(|p| upper.starts_with(p)) {
@@ -1836,12 +2018,20 @@ fn currency_literal(text: &str) -> Result<String, String> {
     let not_alphanumeric = || "as it is not an alphanumeric literal".to_string();
     if let Some(hex) = upper.strip_prefix('X') {
         let digits = quoted(hex).ok_or_else(not_alphanumeric)?;
-        let bytes = (0..digits.len() / 2)
-            .map(|i| u8::from_str_radix(&digits[2 * i..2 * i + 2], 16).ok())
-            .collect::<Option<Vec<u8>>>()
-            .filter(|_| digits.len() % 2 == 0 && digits.is_ascii())
-            .ok_or("as it is not a right hexadecimal literal")?;
-        let text = cobaltite_core::util::decode_bytes(&bytes);
+        // Only hexadecimal digits, in pairs: `from_str_radix` would also take a sign, as in X"+4".
+        if digits.len() % 2 != 0 || !digits.chars().all(|c| c.is_ascii_hexdigit()) {
+            return Err("as it is not a right hexadecimal literal".into());
+        }
+        let bytes: Vec<u8> = (0..digits.len() / 2).map(|i| u8::from_str_radix(&digits[2 * i..2 * i + 2], 16).expect("hexadecimal digits")).collect();
+        let encoding = match encoding {
+            FileEncoding::NotGiven => return Err(format!("as it is not known which characters its bytes are, as {ENCODING_NOT_GIVEN}")),
+            FileEncoding::Known(e) => e.as_deref(),
+        };
+        if let Some(Err(_)) = encoding.map(cobaltite_core::util::check_encoding) {
+            let named = encoding.unwrap_or_default().trim();
+            return Err(format!("as {named}, the encoding of the source, is no encoding which is known, so that it is not known which characters its bytes are"));
+        }
+        let text = cobaltite_core::util::decode_bytes_with(&bytes, encoding);
         if text.contains('\u{FFFD}') {
             return Err("as its bytes are not characters in the encoding of the source".into());
         }
@@ -1875,8 +2065,47 @@ fn currency_symbol(value: &str, family: &str, by_picture_symbol: bool) -> Result
     Ok(())
 }
 
+/// The encodings in which the files of a parse were read, given to the model, not taken from the thread which
+/// analyses (the LSP and `analyze` may analyse elsewhere than they parse).
+pub(crate) struct FileEncodings<'a> {
+    /// The encoding of each file which was read, as the reader recorded it ([`cobaltite_core::sources::CharCodes`]).
+    read: &'a cobaltite_core::sources::SourceBytes,
+    /// That of text which was not read from a file ([`crate::Options::encoding`]); `None` where it was not given.
+    text: Option<&'a str>,
+}
+
+/// The encoding of the file of a node, as [`FileEncodings::of`] gives it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum FileEncoding {
+    /// The encoding is known: its label, `None` for UTF-8.
+    Known(Option<String>),
+    /// The text was not read from a file and [`crate::Options::encoding`] gives no encoding, so that its bytes are
+    /// not known: what needs them is refused, the text is not taken to be UTF-8.
+    NotGiven,
+}
+
+impl FileEncodings<'_> {
+    /// The encoding of the file of a node, in which it was read: UTF-8 for a file which began with the byte order
+    /// mark of UTF-8, which overrides SOURCE-ENCODING (GUID-8D8BB85B); that of an `[[override]]` of the project for a
+    /// copybook; else that of the sources, as the reader recorded it. For text which was not read, that of
+    /// [`crate::Options::encoding`], or [`FileEncoding::NotGiven`] where it gives none.
+    fn of(&self, node: &Rc<Tree>) -> FileEncoding {
+        let token = node.start_token();
+        match token.as_ref().and_then(|t| self.read.of(t.start().resource_name())) {
+            Some(codes) => FileEncoding::Known(codes.encoding().map(str::to_string)),
+            None => match self.text {
+                Some(label) => FileEncoding::Known(Some(label.trim().to_string()).filter(|e| !e.is_empty())),
+                None => FileEncoding::NotGiven,
+            },
+        }
+    }
+}
+
+/// Why the bytes of a text are not known where its encoding is not given ([`FileEncoding::NotGiven`]).
+const ENCODING_NOT_GIVEN: &str = "the encoding of the text, which was not read from a file, is not given";
+
 /// Why `value` cannot be a currency string with PICTURE SYMBOL (literal-6).
-fn currency_string(value: &str, family: &str) -> Result<(), String> {
+fn currency_string(value: &str, family: &str, encoding: &FileEncoding) -> Result<(), String> {
     let (excluded, page) = match family {
         "IBM" => ("+-.,", "the CURRENCY SIGN clause, p. 129-130 of the Language Reference of Enterprise COBOL 6.4"),
         "MF" => ("+-,.*", "HRLHLHPDF205"),
@@ -1893,8 +2122,37 @@ fn currency_string(value: &str, family: &str) -> Result<(), String> {
     if let Some(c) = value.chars().find(|c| c.is_ascii_digit() || excluded.contains(*c)) {
         return Err(by(format!("as {c:?} cannot be in it")));
     }
-    let bytes = cobaltite_core::util::encode_with(value, cobaltite_core::util::source_encoding().as_deref()).map_or(value.len(), |b| b.len());
-    if family == "MF" && bytes > 32 {
+    if family != "MF" {
+        return Ok(());
+    }
+    // The bytes in the encoding of the source, as many however the source had the character: the NEC and IBM
+    // duplicates of Shift_JIS, such as ≒ (X'81E0' and X'8790'), have two either way, not the three of UTF-8.
+    let encoding = match encoding {
+        FileEncoding::Known(e) => e.as_deref(),
+        // A character of ASCII has one byte in each encoding which is read (encoded_length); one which is not has
+        // as many as its encoding gives it, which is not known.
+        FileEncoding::NotGiven => match value.chars().find(|c| !c.is_ascii()) {
+            Some(c) => return Err(by(format!("as it is not known how many bytes {c:?} has, as {ENCODING_NOT_GIVEN}, and it can only have 32 bytes"))),
+            None if value.len() > 32 => return Err(by("as it can only have 32 bytes".into())),
+            None => return Ok(()),
+        },
+    };
+    let mut bytes = 0;
+    for c in value.chars() {
+        let Some(n) = cobaltite_core::util::encoded_length(c, encoding) else {
+            let named = encoding.map(str::trim).filter(|e| !e.is_empty()).unwrap_or("UTF-8");
+            let why = if cobaltite_core::util::check_encoding(named).is_err() {
+                format!("as {named}, the encoding of the source, is no encoding which is known, so that it is not known how many bytes {c:?} has")
+            } else if c == '\u{FFFD}' {
+                format!("as it has bytes which are no character of {named}, the encoding of the source, so that it is not known how many bytes it has")
+            } else {
+                format!("as it is not known how many bytes {c:?} has in {named}, the encoding of the source")
+            };
+            return Err(by(format!("{why}, and it can only have 32 bytes")));
+        };
+        bytes += n;
+    }
+    if bytes > 32 {
         return Err(by("as it can only have 32 bytes".into()));
     }
     Ok(())

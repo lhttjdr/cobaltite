@@ -172,7 +172,10 @@ impl Ctx {
         loop {
             let last = out[out.len() - 1];
             let UnitMeta::Class { name, parent, .. } = self.unit(last) else { unreachable!("it is a class") };
-            if parent == ROOT || parent == BASE || parent == DEPENDENT || parent.is_empty() {
+            // As `hierarchy` of the interpreter: the source of Base or Dependent is used when it
+            // is in the run.
+            let of_library = (parent == BASE || parent == DEPENDENT) && self.class(parent).is_none();
+            if parent == ROOT || of_library || parent.is_empty() {
                 return Ok(out);
             }
             match self.class(parent) {
@@ -322,7 +325,7 @@ impl Ctx {
                 [] => {}
                 [one] => return Ok(Some(*one)),
                 [..] => {
-                    return Err(format!("not supported: {name:?} to {}, which it has more than once with its class extensions, as the manual does not tell which is executed", self.class_name(k)));
+                    return Err(library::decide("UOO004", library::Objects::unspecified(self), format!("not supported: {name:?} to {}, which it has more than once with its class extensions, as the manual does not tell which is executed", self.class_name(k))));
                 }
             }
         }
@@ -474,13 +477,13 @@ impl Ctx {
             self.fail(&format!("{what} {class_name} does not understand {name:?}, so Base stops the run"));
         };
         if let UnitMeta::Method { returns: true, .. } | UnitMeta::Method { has_parameters: true, .. } = self.unit(own) {
-            self.fail(&format!("not supported: \"doesNotUnderstand\" of {class_name} with parameters or RETURNING, as the manual does not tell what it gets"));
+            self.fail(&library::decide("UOO002", library::Objects::unspecified(&*self), format!("not supported: \"doesNotUnderstand\" of {class_name} with parameters or RETURNING, as the manual does not tell what it gets")));
         }
         if !given.ptr.is_null() {
-            let text = format!(
+            let text = library::decide("UOO003", library::Objects::unspecified(&*self), format!(
                 "not supported: {name:?}, which {what} {class_name} does not understand, with {} after RETURNING, as the manual does not tell what it gets after \"doesNotUnderstand\"",
                 self.text(given.name)
-            );
+            ));
             self.fail(&text);
         }
         // Without the arguments. It can ask for the message with "whatdidntIUnderstand" (clbase25).
@@ -679,7 +682,7 @@ impl Ctx {
                         self.fail(&text);
                     }
                     let Some(d) = self.object_in(delegate.ptr, delegate.len, delegate.name) else {
-                        let text = format!("not supported: \"setDelegate\" with {}, which is null, as the page does not tell whether it removes the delegate or makes the NilObject one", self.text(delegate.name));
+                        let text = library::decide("UOO005", library::Objects::unspecified(&*self), format!("not supported: \"setDelegate\" with {}, which is null, as the page does not tell whether it removes the delegate or makes the NilObject one", self.text(delegate.name)));
                         self.fail(&text);
                     };
                     self.objects.delegates.insert(object, (d, delegate.len));
@@ -708,7 +711,7 @@ impl Ctx {
                     is_executing: objects.current.contains(&x),
                 };
                 let name = self.text(other.name).to_string();
-                if let Some(why) = library::becomes_refused(of(object), found.map(of), &name) {
+                if let Some(why) = library::becomes_refused(library::Objects::unspecified(&*self), of(object), found.map(of), &name) {
                     self.fail(&why);
                 }
                 self.objects.all.swap(object, found.expect("it is not null"));
@@ -731,7 +734,7 @@ impl Ctx {
             "respondsTo" if is_class => {
                 let [message] = arguments else { self.fail(&format!("the method {method:?} has one parameter")) };
                 let characters = library::string_of(&*self, method, Text::CharacterArray, message).unwrap_or_else(|text| self.fail(&text));
-                let asked = String::from_utf8_lossy(&characters).trim_end_matches(' ').to_string();
+                let asked = self.decoded_name(&characters, |c| format!("the name which {} gives to \"respondsTo\"", c.text(message.name))).trim_end_matches(' ').to_string();
                 let classes = self.hierarchy(class);
                 let is_library = |all: &[&str]| all.iter().any(|m| m.eq_ignore_ascii_case(&asked));
                 let responds = self.method_by_name(&classes, true, &asked).is_some() || is_library(OF_BEHAVIOR) || is_library(OF_BASE);
@@ -747,17 +750,20 @@ impl Ctx {
             "Name" => {
                 no_arguments(self, method);
                 let name = self.name_for_people(method, class);
-                self.give_characters(program, method, given, name);
+                let bytes = self.in_source(method, &name);
+                self.give_characters(program, method, given, bytes);
             }
             "className" if !is_class => {
                 no_arguments(self, method);
                 let name = self.name_for_people(method, class);
-                self.give_characters(program, method, given, name);
+                let bytes = self.in_source(method, &name);
+                self.give_characters(program, method, given, bytes);
             }
             "description" => {
                 no_arguments(self, method);
                 let name = self.name_for_people(method, class);
-                self.give_characters(program, method, given, library::description_of(&name, is_class));
+                let bytes = self.in_source(method, &library::description_of(&name, is_class));
+                self.give_characters(program, method, given, bytes);
             }
             // "display" and "displayRecursion", "size" and "sizeInBytes", "implements",
             // "CompatibilityError", "malloc" and "dealloc", as in the interpreter.
@@ -770,7 +776,8 @@ impl Ctx {
                 let name = self.name_for_people(method, class);
                 let description = library::description_of(&name, is_class);
                 let text = if method == "display" { description } else { library::recursion_of(&description) };
-                self.write_out(program, text.as_bytes());
+                let bytes = self.in_source(method, &text);
+                self.write_out(program, &bytes);
             }
             "size" | "sizeInBytes" => {
                 no_arguments(self, method);
@@ -780,7 +787,7 @@ impl Ctx {
             "implements" if is_class => {
                 let [message] = arguments else { self.fail(&format!("the method {method:?} has one parameter")) };
                 let characters = library::string_of(&*self, method, Text::CharacterArray, message).unwrap_or_else(|text| self.fail(&text));
-                let asked = String::from_utf8_lossy(&characters).trim_end_matches(' ').to_string();
+                let asked = self.decoded_name(&characters, |c| format!("the name which {} gives to \"implements\"", c.text(message.name))).trim_end_matches(' ').to_string();
                 if self.objects.extensions.iter().any(|&e| self.extended(e) == Some(class)) {
                     let text = library::implements_refused(&self.class_name(class));
                     self.fail(&text);
@@ -841,8 +848,11 @@ impl Ctx {
             "whatdidntIUnderstand" => {
                 no_arguments(self, method);
                 let running = self.objects.not_understood.last().filter(|n| n.1 == object).map(|n| n.2.clone());
-                match cobaltite_runtime::objects::not_understood(running.as_deref()) {
-                    Ok(message) => self.give_characters(program, method, given, message),
+                match cobaltite_runtime::objects::not_understood(library::Objects::unspecified(&*self), running.as_deref()) {
+                    Ok(message) => {
+                        let bytes = self.in_source(method, &message);
+                        self.give_characters(program, method, given, bytes);
+                    }
                     Err(text) => self.fail(&text),
                 }
             }
@@ -924,7 +934,8 @@ impl Ctx {
             }
             _ => {
                 let of = if OF_BEHAVIOR.contains(&method) && is_class { "Behavior" } else { "Base" };
-                self.fail(&library::not_executed(method, of));
+                let text = library::not_executed(library::Objects::unspecified(&*self), method, of);
+                self.fail(&text);
             }
         }
         DONE
@@ -943,8 +954,8 @@ impl Ctx {
     }
 
     /// A new CharacterArray with these characters.
-    fn give_characters(&mut self, program: usize, method: &str, given: &Given, text: String) {
-        let made = library::Make::new_library(self, Library::Characters(text.into_bytes(), Text::CharacterArray), false);
+    fn give_characters(&mut self, program: usize, method: &str, given: &Given, characters: Vec<u8>) {
+        let made = library::Make::new_library(self, Library::Characters(characters, Text::CharacterArray), false);
         self.give_object(program, method, given, Some(made));
     }
 
@@ -972,11 +983,18 @@ impl Ctx {
     fn name_for_people(&mut self, method: &str, class: usize) -> String {
         let UnitMeta::Class { name, word, .. } = self.unit(class).clone() else { unreachable!("it is a class") };
         if word.to_lowercase() != name {
-            self.fail(&format!(
+            self.fail(&library::decide("UOO006", library::Objects::unspecified(&*self), format!(
                 "not supported: {method:?} of an object of {word}, whose file is {name:?}: whether the class library takes the name of CLASS-ID or that of the file, the manual does not tell"
-            ));
+            )));
         }
         name
+    }
+
+    /// The bytes of a text with a name which the class library gives the program, in the encoding of the source, as the
+    /// interpreter's `in_source`.
+    fn in_source(&mut self, method: &str, text: &str) -> Vec<u8> {
+        let encoding = self.meta.source_encoding.as_deref();
+        library::text_in_encoding(method, cobaltite_core::util::encode_with(text, encoding), encoding).unwrap_or_else(|why| self.fail(&why))
     }
 }
 
@@ -1031,7 +1049,9 @@ pub unsafe extern "C" fn cbl_same(ctx: &mut Ctx, a: *const u8, a_len: u64, a_nam
 
 /// INVOKE in `program`: of the object at `target` with the name `target_name` for
 /// [`TO_OBJECT`], of the class whose name is the text `target_name` for [`TO_CLASS`], or of
-/// SUPER for [`TO_SUPER`]. The name of the method is at `method`. `given` is what is after
+/// SUPER for [`TO_SUPER`]. The name of the method is at `method`, in the encoding of the source or
+/// national; bytes which are no character of it end the run, as the text `method_name` says where
+/// the name is. `given` is what is after
 /// RETURNING, null without RETURNING, with its shape, bits of `SHAPE_*`. Gives the method which the program
 /// calls with the arguments; that number and the number of programs to call it without them;
 /// a class and twice that number, whose PROCEDURE DIVISION the program executes and then the
@@ -1047,6 +1067,7 @@ pub unsafe extern "C" fn cbl_invoke(
     method: *const u8,
     method_len: u64,
     is_national: bool,
+    method_name: u32,
     arguments: *const Arg,
     count: u64,
     given: *mut u8,
@@ -1054,12 +1075,8 @@ pub unsafe extern "C" fn cbl_invoke(
     shape: u32,
     given_name: u32,
 ) -> i32 {
-    let characters = bytes(method, method_len).to_vec();
-    let characters = match is_national {
-        true => cobaltite_runtime::characters_of_national(&characters).unwrap_or_else(|f| ctx.fault(f)),
-        false => characters,
-    };
-    let name = String::from_utf8_lossy(&characters).trim_end_matches(' ').to_string();
+    let name = ctx.name_of_maybe_national(bytes(method, method_len).to_vec(), is_national, |c| c.text(method_name).to_string());
+    let name = name.trim_end_matches(' ').to_string();
     let arguments = if count == 0 { &[][..] } else { std::slice::from_raw_parts(arguments, count as usize) };
     let given = Given { ptr: given, len: given_len, shape, name: given_name };
     ctx.invoke(program as usize, (target_kind, target, target_len, target_name), &name, arguments, &given)
@@ -1094,8 +1111,9 @@ pub extern "C" fn cbl_method_back(ctx: &mut Ctx) {
 #[no_mangle]
 pub unsafe extern "C" fn cbl_extension(ctx: &mut Ctx, name: *const u8, len: u64, is_item: bool, is_given: bool) -> bool {
     let name = match is_item {
-        true => crate::programs::name_in(name, len),
-        false => String::from_utf8_lossy(bytes(name, len)).trim_matches([' ', '\0']).to_string(),
+        true => crate::programs::name_in(ctx, name, len),
+        // A literal, which the program has as the characters of its name.
+        false => std::str::from_utf8(bytes(name, len)).expect("the name of a literal is given as UTF-8").trim_matches([' ', '\0']).to_string(),
     };
     let lower = name.to_lowercase();
     let is_it = |p: &crate::ProgramMeta| matches!(&p.unit, UnitMeta::Class { name: n, extends: Some(_), .. } if *n == lower);
@@ -1120,6 +1138,10 @@ impl library::Objects for Ctx {
 
     fn name_of(&self, argument: &Arg) -> String {
         self.text(argument.name).to_string()
+    }
+
+    fn name_in(&self, bytes: &[u8], what: &str) -> Result<String, String> {
+        self.name_in_source(bytes, what)
     }
 
     fn shape(&self, argument: &Arg) -> u32 {
@@ -1166,6 +1188,11 @@ impl library::Objects for Ctx {
         error
     }
 
+    /// That of the run unit, of its first program, as the characters of the run are, in the interpreter too.
+    fn unspecified(&self) -> &cobaltite_rules::unspecified::Policy {
+        &self.meta.programs[0].unspecified
+    }
+
     fn is_finalizing(&self, object: usize) -> bool {
         self.objects.finalizings.iter().any(|f| f.removed && f.collection == object)
     }
@@ -1210,6 +1237,10 @@ impl library::Objects for Call<'_, '_> {
         library::Objects::name_of(&*self.ctx, argument)
     }
 
+    fn name_in(&self, bytes: &[u8], what: &str) -> Result<String, String> {
+        self.ctx.name_in_source(bytes, what)
+    }
+
     fn shape(&self, argument: &Arg) -> u32 {
         library::Objects::shape(&*self.ctx, argument)
     }
@@ -1248,6 +1279,10 @@ impl library::Objects for Call<'_, '_> {
 
     fn error_text(error: String) -> String {
         error
+    }
+
+    fn unspecified(&self) -> &cobaltite_rules::unspecified::Policy {
+        library::Objects::unspecified(&*self.ctx)
     }
 
     fn is_finalizing(&self, object: usize) -> bool {

@@ -1,6 +1,8 @@
 id: GUID-1C3D56C7-59CB-41A6-9335-69B1A7C964D0
 page: GUID-FF194F09-5D0D-4AC3-BF72-1550018197C4 PERFORM 文, format 1 (out-of-line)
 versions: 4.0-5.0
+# 2.3 and 2.3 Update 1: GUID-FF194F09 of ED23 and ED23U1 is an English page which draws GUID-C3B69CFA (format 1) with the bytes of 4.0 (ED23U1 serves all its pictures, ED23 only GUID-4FAFD785); their Japanese page HRLHLHPDFB01, like GUID-FF194F09 of ED23U2 and VC23U2, draws lrpdfb13 to lrpdfb18, the pictures of 3.0, which the specs of 2.x follow, as for the English page of 2.2 Update 2 (the known: lines of GUID-4FAFD785) (read 2026-12-25, T0433)
+# 2.2 Update 2: the English page GUID-FF194F09 of ED22U2 draws GUID-C3B69CFA with other bytes (SHA-256 aafbbe63…, www.amc.rocketsoftware.co.jp/manuals/ED22U2/html, 2026-12-25): the out-of-line PERFORM of 3.0, without inline-declaration AS type-specifier and with EXIT among the alternatives of UNTIL, the syntax of lrpdfb14 to lrpdfb16, which the specs of 2.x follow (read 2026-12-25, T0434)
 image: 4.0 | GUID-C3B69CFA-4940-40E8-8039-834A2B767AAA
 image: 5.0 | GUID-C3B69CFA-4940-40E8-8039-834A2B767AAA
 place: procedure

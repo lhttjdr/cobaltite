@@ -1,0 +1,11 @@
+# Behaviour no manual settles: the points of the area mq (codes UMQ000-UMQ999).
+# Format and rules: docs/unspecified-behaviour.md, "The registry". A code is never reused: a point
+# which goes away moves to [retired] with the reason.
+
+[UMQ001]
+name = "unspecified.mq.mqlong-byte-order"
+class = "unknown"
+scope = "MQ"
+what = "an MQLONG field of an MQI structure where the program declares no binary item of its size"
+searched = "docs/evidence/cics-mq.md, IBM MQ: structures and the Encoding field (ledger T0150): no page states the byte order the MQI takes from COBOL"
+values = ["machine", "big-endian"]

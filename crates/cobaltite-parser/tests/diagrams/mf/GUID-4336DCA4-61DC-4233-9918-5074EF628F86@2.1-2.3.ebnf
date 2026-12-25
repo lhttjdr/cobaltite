@@ -1,0 +1,14 @@
+id: GUID-4336DCA4-61DC-4233-9918-5074EF628F86
+page: HRLHLHPDF40F OCCURS 句, format 2
+versions: 2.1-2.3U2
+# 2.1 to 2.3: lrpdf323.gif (the same bytes in all five); 3.0 draws GUID-4336DCA4
+place: working-storage
+template: 01 G1.
+template: 05 DN1 PIC 9.
+template: 05 X1 {}.
+template: 10 DN2 PIC X. 10 DN3 PIC X.
+note: the picture has no UNBOUNDED, which 3.0 adds boxed ENT; the boxes around integer-1 TO and the ellipsis are OSVS VSC2 MF; TIMES, ON, KEY, IS and BY are not underlined.
+---
+OCCURS <omit OSVS VSC2 MF: [ integer-1 TO ]> integer-2 [ TIMES ] DEPENDING [ ON ] data-name-1
+  [ { ASCENDING | DESCENDING } [ KEY ] [ IS ] data-name-2 [ data-name-3 ] ... ] ...
+  [ INDEXED [ BY ] index-name-1 [ index-name-2 ] ... ] <OSVS VSC2 MF: ...>

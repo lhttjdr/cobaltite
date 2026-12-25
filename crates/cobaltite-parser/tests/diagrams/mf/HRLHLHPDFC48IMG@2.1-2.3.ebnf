@@ -1,0 +1,18 @@
+id: HRLHLHPDFC48IMG
+page: HRLHLHPDFC0F XML PARSE 文, as the English text of 2.1 gives it
+versions: 2.1-2.3U2
+# 2.1 to 2.3: from the syntax rules of the English HRLHLHPDFC0F of 2.1 (reference/micro-focus/enterprise-developer-2.1-en): codepage of the ENCODING phrase, identifier-2 and xml-schema-name-1 of the VALIDATING phrase, and the RETURNING NATIONAL phrase, each "only when the XMLPARSE(XMLSS) compiler option is in effect"; the Japanese pages of ED21 to ED23 draw lrpdfc48 (its own spec). The picture which the English page names is not dated: amc serves the files of 3.0 in the 2.x bundles
+# 2.3 Update 1 and 2 (ED23U1, ED23U2, VC23U2): HRLHLHPDFC0F shows the same pictures as 2.3, so what is said of 2.3 holds for them
+place: procedure
+template: {}.
+icons: ENT MF NET JVM | the line of icons over the page
+note: the text names the phrases but does not draw their order nor WITH, IS, ON, THROUGH and THRU: these are taken from the picture of 3.0 and lrpdfc48.
+---
+XML PARSE identifier-1
+  [ [ WITH ] ENCODING codepage ]
+  [ RETURNING NATIONAL ]
+  [ VALIDATING [ WITH ] { identifier-2 | FILE xml-schema-name-1 } ]
+  [ PROCESSING PROCEDURE [ IS ] procedure-name-1 [ { THROUGH | THRU } procedure-name-2 ] ]
+  [ [ ON ] EXCEPTION imperative-statement-1 ]
+  [ NOT [ ON ] EXCEPTION imperative-statement-2 ]
+  [ END-XML ]

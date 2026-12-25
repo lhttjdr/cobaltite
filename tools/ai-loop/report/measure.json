@@ -1,0 +1,779 @@
+{
+ "when": "2026-12-21 16:59",
+ "binary": "/home/ubuntu/standard-85/w/t0113-reparse-measure/target/release/cobaltite",
+ "cli": [
+  {
+   "corpus": "sample",
+   "programs": 24,
+   "lines": 898,
+   "check_all": {
+    "exit": 0,
+    "secs": 1.766,
+    "rss_kb": 1587432,
+    "stderr": ""
+   },
+   "check_one": {
+    "exit": 0,
+    "secs": 0.711,
+    "rss_kb": 89236,
+    "stderr": ""
+   },
+   "run": {
+    "exit": 0,
+    "secs": 0.527,
+    "rss_kb": 81376,
+    "stderr": ""
+   },
+   "test": {
+    "exit": 0,
+    "secs": 0.385,
+    "rss_kb": 80996,
+    "stderr": ""
+   }
+  },
+  {
+   "corpus": "3k",
+   "programs": 64,
+   "lines_a_program": 2998,
+   "check_one_options": {
+    "exit": 0,
+    "secs": 0.74,
+    "rss_kb": 79000,
+    "stderr": ""
+   },
+   "check_one": {
+    "exit": 0,
+    "secs": 1.08,
+    "rss_kb": 92380,
+    "stderr": ""
+   },
+   "lint_one": {
+    "exit": 1,
+    "secs": 1.131,
+    "rss_kb": 92424,
+    "stderr": ""
+   },
+   "check_all": {
+    "exit": 0,
+    "secs": 4.094,
+    "rss_kb": 4473908,
+    "stderr": ""
+   },
+   "check_one_jobs1": {
+    "exit": 0,
+    "secs": 1.072,
+    "rss_kb": 92168,
+    "stderr": ""
+   },
+   "analyze": {
+    "exit": 0,
+    "secs": 8.159,
+    "rss_kb": 1534660,
+    "stderr": ""
+   },
+   "analyze_base": {
+    "exit": 0,
+    "secs": 1.757,
+    "rss_kb": 237760,
+    "stderr": "",
+    "changes": {
+     "added": 0,
+     "changed": 1,
+     "removed": 0
+    }
+   },
+   "check_parallel_1": {
+    "wall": 1.094,
+    "slowest": 1.093,
+    "median": 1.093,
+    "exits": [
+     0
+    ]
+   },
+   "check_parallel_8": {
+    "wall": 1.129,
+    "slowest": 1.122,
+    "median": 1.1005,
+    "exits": [
+     0
+    ]
+   },
+   "check_parallel_32": {
+    "wall": 1.38,
+    "slowest": 1.363,
+    "median": 1.2585,
+    "exits": [
+     0
+    ]
+   }
+  },
+  {
+   "corpus": "10k",
+   "programs": 8,
+   "lines_a_program": 10002,
+   "check_one_options": {
+    "exit": 0,
+    "secs": 1.735,
+    "rss_kb": 85080,
+    "stderr": ""
+   },
+   "check_one": {
+    "exit": 0,
+    "secs": 2.074,
+    "rss_kb": 99592,
+    "stderr": ""
+   },
+   "lint_one": {
+    "exit": 1,
+    "secs": 2.208,
+    "rss_kb": 98492,
+    "stderr": ""
+   },
+   "check_all": {
+    "exit": 0,
+    "secs": 2.486,
+    "rss_kb": 685160,
+    "stderr": ""
+   },
+   "check_one_jobs1": {
+    "exit": 0,
+    "secs": 2.067,
+    "rss_kb": 98564,
+    "stderr": ""
+   },
+   "analyze": {
+    "exit": 0,
+    "secs": 16.881,
+    "rss_kb": 5331992,
+    "stderr": ""
+   },
+   "analyze_base": {
+    "exit": 0,
+    "secs": 12.789,
+    "rss_kb": 738240,
+    "stderr": "",
+    "changes": {
+     "added": 0,
+     "changed": 1,
+     "removed": 0
+    }
+   },
+   "check_parallel_1": {
+    "wall": 2.075,
+    "slowest": 2.074,
+    "median": 2.074,
+    "exits": [
+     0
+    ]
+   },
+   "check_parallel_8": {
+    "wall": 2.146,
+    "slowest": 2.139,
+    "median": 2.0975,
+    "exits": [
+     0
+    ]
+   },
+   "check_parallel_32": {
+    "wall": 2.308,
+    "slowest": 2.291,
+    "median": 2.2375,
+    "exits": [
+     0
+    ]
+   }
+  },
+  {
+   "corpus": "30k",
+   "programs": 2,
+   "lines_a_program": 30010,
+   "check_one_options": {
+    "exit": 0,
+    "secs": 5.217,
+    "rss_kb": 191292,
+    "stderr": ""
+   },
+   "check_one": {
+    "exit": 0,
+    "secs": 5.55,
+    "rss_kb": 205632,
+    "stderr": ""
+   },
+   "lint_one": {
+    "exit": 1,
+    "secs": 5.998,
+    "rss_kb": 209676,
+    "stderr": ""
+   },
+   "check_all": {
+    "exit": 0,
+    "secs": 5.717,
+    "rss_kb": 444340,
+    "stderr": ""
+   },
+   "check_one_jobs1": {
+    "exit": 0,
+    "secs": 5.535,
+    "rss_kb": 204632,
+    "stderr": ""
+   },
+   "analyze": {
+    "exit": 0,
+    "secs": 533.084,
+    "rss_kb": 12320128,
+    "stderr": ""
+   },
+   "analyze_base": {
+    "exit": 0,
+    "secs": 529.035,
+    "rss_kb": 5075184,
+    "stderr": "",
+    "changes": {
+     "added": 0,
+     "changed": 1,
+     "removed": 0
+    }
+   },
+   "check_parallel_1": {
+    "wall": 5.535,
+    "slowest": 5.535,
+    "median": 5.535,
+    "exits": [
+     0
+    ]
+   },
+   "check_parallel_8": {
+    "wall": 5.596,
+    "slowest": 5.593,
+    "median": 5.5595,
+    "exits": [
+     0
+    ]
+   },
+   "check_parallel_32": {
+    "wall": 5.757,
+    "slowest": 5.747,
+    "median": 5.724,
+    "exits": [
+     0
+    ]
+   }
+  }
+ ],
+ "phases": [
+  {
+   "name": "sample",
+   "summary": {
+    "open": {
+     "n": 24,
+     "lines": 29.5,
+     "tokens": 573.0,
+     "lex_ms": 1.42,
+     "parse_ms": 3.42,
+     "cold_ms": null,
+     "n_cold": 0,
+     "reused_pct": 0.0,
+     "model_ms": 0.76,
+     "messages_ms": 0.0,
+     "graph_ms": 0.51,
+     "n_graph": 24,
+     "valid": true
+    },
+    "statement": {
+     "n": 72,
+     "lines": 31.5,
+     "tokens": 589.0,
+     "lex_ms": 1.46,
+     "parse_ms": 2.27,
+     "cold_ms": 3.32,
+     "n_cold": 24,
+     "reused_pct": 93.44,
+     "model_ms": 0.78,
+     "messages_ms": 0.0,
+     "graph_ms": 0.54,
+     "n_graph": 72,
+     "valid": true
+    },
+    "paragraph": {
+     "n": 72,
+     "lines": 32.5,
+     "tokens": 597.0,
+     "lex_ms": 1.44,
+     "parse_ms": 2.22,
+     "cold_ms": 3.45,
+     "n_cold": 24,
+     "reused_pct": 100.0,
+     "model_ms": 0.79,
+     "messages_ms": 0.0,
+     "graph_ms": 0.56,
+     "n_graph": 72,
+     "valid": true
+    },
+    "data": {
+     "n": 72,
+     "lines": 34.5,
+     "tokens": 627.5,
+     "lex_ms": 1.45,
+     "parse_ms": 2.38,
+     "cold_ms": 3.47,
+     "n_cold": 24,
+     "reused_pct": 84.62,
+     "model_ms": 0.84,
+     "messages_ms": 0.0,
+     "graph_ms": 0.56,
+     "n_graph": 72,
+     "valid": true
+    },
+    "copybook": {
+     "n": 7,
+     "lines": 30,
+     "tokens": 658,
+     "lex_ms": 1.8,
+     "parse_ms": 2.85,
+     "cold_ms": 4.03,
+     "n_cold": 7,
+     "reused_pct": 88.89,
+     "model_ms": 1.06,
+     "messages_ms": 0.0,
+     "graph_ms": 0.65,
+     "n_graph": 7,
+     "valid": true
+    },
+    "startup": {
+     "grammars_ms": 314.122,
+     "rss_kb_before": 4604,
+     "rss_kb_grammars": 72632
+    },
+    "edits": {
+     "threads": 1,
+     "files": 24,
+     "cycles": 240,
+     "wall_ms": 1825.9,
+     "rss_kb_kept": 85776,
+     "hwm_kb": 85776
+    },
+    "copybook-changed": {
+     "copybook": "ORDHEAD.cpy",
+     "files": 7
+    }
+   }
+  },
+  {
+   "name": "3k",
+   "summary": {
+    "open": {
+     "n": 16,
+     "lines": 2997.0,
+     "tokens": 41586.0,
+     "lex_ms": 40.3,
+     "parse_ms": 320.21,
+     "cold_ms": null,
+     "reused_pct": 0.0,
+     "model_ms": 78.84,
+     "messages_ms": 0.0,
+     "graph_ms": 339.66,
+     "valid": true,
+     "n_cold": 0,
+     "n_graph": 16
+    },
+    "statement": {
+     "n": 80,
+     "lines": 3000.0,
+     "tokens": 41610.0,
+     "lex_ms": 38.66,
+     "parse_ms": 98.04,
+     "cold_ms": 307.47,
+     "reused_pct": 98.2,
+     "model_ms": 83.37,
+     "messages_ms": 0.0,
+     "graph_ms": 334.22,
+     "valid": true,
+     "n_cold": 16,
+     "n_graph": 80
+    },
+    "paragraph": {
+     "n": 80,
+     "lines": 3002.0,
+     "tokens": 41422.0,
+     "lex_ms": 39.08,
+     "parse_ms": 98.72,
+     "cold_ms": 304.69,
+     "reused_pct": 98.21,
+     "model_ms": 83.3,
+     "messages_ms": 0.0,
+     "graph_ms": 324.28,
+     "valid": true,
+     "n_cold": 16,
+     "n_graph": 80
+    },
+    "data": {
+     "n": 80,
+     "lines": 3005.0,
+     "tokens": 41328.0,
+     "lex_ms": 39.22,
+     "parse_ms": 99.95,
+     "cold_ms": 305.03,
+     "reused_pct": 96.95,
+     "model_ms": 85.6,
+     "messages_ms": 0.0,
+     "graph_ms": 323.01,
+     "valid": true,
+     "n_cold": 16,
+     "n_graph": 80
+    },
+    "copybook": {
+     "n": 10,
+     "lines": 2999.5,
+     "tokens": 42331.0,
+     "lex_ms": 37.48,
+     "parse_ms": 85.94,
+     "cold_ms": 306.84,
+     "n_cold": 10,
+     "reused_pct": 99.74,
+     "model_ms": 78.5,
+     "messages_ms": 0.0,
+     "graph_ms": null,
+     "n_graph": 0,
+     "valid": true
+    },
+    "startup": {
+     "grammars_ms": 319.08,
+     "rss_kb_before": 4572,
+     "rss_kb_grammars": 72472
+    },
+    "edits": {
+     "threads": 1,
+     "files": 16,
+     "cycles": 256,
+     "wall_ms": 163569.5,
+     "rss_kb_kept": 306080,
+     "hwm_kb": 332668
+    },
+    "copybook-changed": {
+     "copybook": "REC03.cpy",
+     "files": 10
+    }
+   }
+  },
+  {
+   "name": "3k, 16 threads",
+   "summary": {
+    "open": {
+     "n": 64,
+     "lines": 2998.0,
+     "tokens": 42093.5,
+     "lex_ms": 43.19,
+     "parse_ms": 314.67,
+     "cold_ms": null,
+     "reused_pct": 0.0,
+     "model_ms": 72.42,
+     "messages_ms": 0.0,
+     "graph_ms": 334.49,
+     "valid": true,
+     "n_cold": 0,
+     "n_graph": 64
+    },
+    "statement": {
+     "n": 192,
+     "lines": 3000.0,
+     "tokens": 42109.5,
+     "lex_ms": 42.06,
+     "parse_ms": 90.51,
+     "cold_ms": 318.27,
+     "reused_pct": 98.2,
+     "model_ms": 75.11,
+     "messages_ms": 0.0,
+     "graph_ms": 321.22,
+     "valid": true,
+     "n_cold": 64,
+     "n_graph": 192
+    },
+    "paragraph": {
+     "n": 192,
+     "lines": 3001.0,
+     "tokens": 41975.5,
+     "lex_ms": 41.42,
+     "parse_ms": 90.38,
+     "cold_ms": 317.07,
+     "reused_pct": 98.2,
+     "model_ms": 74.72,
+     "messages_ms": 0.0,
+     "graph_ms": 313.81,
+     "valid": true,
+     "n_cold": 64,
+     "n_graph": 192
+    },
+    "data": {
+     "n": 192,
+     "lines": 3003.0,
+     "tokens": 41956.5,
+     "lex_ms": 41.16,
+     "parse_ms": 88.98,
+     "cold_ms": 315.31,
+     "reused_pct": 96.93,
+     "model_ms": 75.9,
+     "messages_ms": 0.0,
+     "graph_ms": 311.26,
+     "valid": true,
+     "n_cold": 64,
+     "n_graph": 192
+    },
+    "copybook": {
+     "n": 38,
+     "lines": 3000.0,
+     "tokens": 42214.0,
+     "lex_ms": 67.11,
+     "parse_ms": 116.0,
+     "cold_ms": 334.53,
+     "n_cold": 38,
+     "reused_pct": 99.87,
+     "model_ms": 80.72,
+     "messages_ms": 0.0,
+     "graph_ms": null,
+     "n_graph": 0,
+     "valid": true
+    },
+    "startup": {
+     "grammars_ms": 318.063,
+     "rss_kb_before": 4764,
+     "rss_kb_grammars": 72644
+    },
+    "edits": {
+     "threads": 16,
+     "files": 64,
+     "cycles": 640,
+     "wall_ms": 27383.3,
+     "rss_kb_kept": 1911572,
+     "hwm_kb": 1926016
+    },
+    "copybook-changed": {
+     "copybook": "REC00.cpy",
+     "files": 38
+    }
+   }
+  },
+  {
+   "name": "10k",
+   "summary": {
+    "open": {
+     "n": 4,
+     "lines": 10002.0,
+     "tokens": 122517.0,
+     "lex_ms": 89.47,
+     "parse_ms": 974.46,
+     "cold_ms": null,
+     "reused_pct": 0.0,
+     "model_ms": 355.49,
+     "messages_ms": 0.0,
+     "graph_ms": 9050.48,
+     "valid": true,
+     "n_cold": 0,
+     "n_graph": 4
+    },
+    "statement": {
+     "n": 20,
+     "lines": 10004.5,
+     "tokens": 122541.0,
+     "lex_ms": 88.72,
+     "parse_ms": 239.39,
+     "cold_ms": 960.21,
+     "reused_pct": 99.42,
+     "model_ms": 367.46,
+     "messages_ms": 0.0,
+     "graph_ms": 8950.06,
+     "valid": true,
+     "n_cold": 4,
+     "n_graph": 20
+    },
+    "paragraph": {
+     "n": 20,
+     "lines": 10007.0,
+     "tokens": 122337.0,
+     "lex_ms": 89.52,
+     "parse_ms": 239.36,
+     "cold_ms": 958.99,
+     "reused_pct": 99.42,
+     "model_ms": 364.54,
+     "messages_ms": 0.0,
+     "graph_ms": 8812.1,
+     "valid": true,
+     "n_cold": 4,
+     "n_graph": 20
+    },
+    "data": {
+     "n": 20,
+     "lines": 10009.5,
+     "tokens": 122259.0,
+     "lex_ms": 89.8,
+     "parse_ms": 236.13,
+     "cold_ms": 960.89,
+     "reused_pct": 99.01,
+     "model_ms": 368.22,
+     "messages_ms": 0.0,
+     "graph_ms": 8778.01,
+     "valid": true,
+     "n_cold": 4,
+     "n_graph": 20
+    },
+    "copybook": {
+     "n": 4,
+     "lines": 10004.0,
+     "tokens": 122477.0,
+     "lex_ms": 89.41,
+     "parse_ms": 259.03,
+     "cold_ms": 995.98,
+     "n_cold": 4,
+     "reused_pct": 99.96,
+     "model_ms": 378.66,
+     "messages_ms": 0.0,
+     "graph_ms": null,
+     "n_graph": 0,
+     "valid": true
+    },
+    "startup": {
+     "grammars_ms": 323.673,
+     "rss_kb_before": 4540,
+     "rss_kb_grammars": 72408
+    },
+    "edits": {
+     "threads": 1,
+     "files": 4,
+     "cycles": 64,
+     "wall_ms": 649114.9,
+     "rss_kb_kept": 941944,
+     "hwm_kb": 941944
+    },
+    "copybook-changed": {
+     "copybook": "REC03.cpy",
+     "files": 4
+    }
+   }
+  },
+  {
+   "name": "30k",
+   "summary": {
+    "open": {
+     "n": 1,
+     "lines": 30010,
+     "tokens": 351361,
+     "lex_ms": 244.93,
+     "parse_ms": 3134.17,
+     "cold_ms": null,
+     "reused_pct": 0.0,
+     "model_ms": 1865.07,
+     "messages_ms": 0.0,
+     "graph_ms": 509149.09,
+     "valid": true,
+     "n_cold": 0,
+     "n_graph": 1
+    },
+    "statement": {
+     "n": 2,
+     "lines": 30011.5,
+     "tokens": 351373.0,
+     "lex_ms": 239.04,
+     "parse_ms": 727.75,
+     "cold_ms": 2930.09,
+     "reused_pct": 99.8,
+     "model_ms": 1847.45,
+     "messages_ms": 0.0,
+     "graph_ms": null,
+     "valid": true,
+     "n_cold": 1,
+     "n_graph": 0
+    },
+    "paragraph": {
+     "n": 2,
+     "lines": 30012.0,
+     "tokens": 351271.0,
+     "lex_ms": 238.61,
+     "parse_ms": 730.14,
+     "cold_ms": 2921.92,
+     "reused_pct": 99.8,
+     "model_ms": 1857.77,
+     "messages_ms": 0.0,
+     "graph_ms": null,
+     "valid": true,
+     "n_cold": 1,
+     "n_graph": 0
+    },
+    "data": {
+     "n": 2,
+     "lines": 30013.5,
+     "tokens": 351291.5,
+     "lex_ms": 237.8,
+     "parse_ms": 739.97,
+     "cold_ms": 2981.93,
+     "reused_pct": 99.66,
+     "model_ms": 1870.46,
+     "messages_ms": 0.0,
+     "graph_ms": null,
+     "valid": true,
+     "n_cold": 1,
+     "n_graph": 0
+    },
+    "copybook": {
+     "n": 1,
+     "lines": 30012,
+     "tokens": 351326,
+     "lex_ms": 251.15,
+     "parse_ms": 821.99,
+     "cold_ms": 3037.92,
+     "n_cold": 1,
+     "reused_pct": 100.0,
+     "model_ms": 1986.41,
+     "messages_ms": 0.0,
+     "graph_ms": null,
+     "n_graph": 0,
+     "valid": true
+    },
+    "startup": {
+     "grammars_ms": 316.294,
+     "rss_kb_before": 4544,
+     "rss_kb_grammars": 72508
+    },
+    "edits": {
+     "threads": 1,
+     "files": 1,
+     "cycles": 7,
+     "wall_ms": 541191.5,
+     "rss_kb_kept": 2625016,
+     "hwm_kb": 5141136
+    },
+    "copybook-changed": {
+     "copybook": "REC00.cpy",
+     "files": 1
+    }
+   }
+  }
+ ],
+ "perf": {
+  "command": "record -F 999 -g -o <10k corpus>/.perf.data /home/ubuntu/standard-85/w/t0113-reparse-measure/target/release/examples/loop_phases <10k corpus> --files 1 --rounds 1",
+  "children_self_symbol": [
+   "56.93% 52.96% cobaltite_graph::data::build - -",
+   "56.92% 0.00% cobaltite_graph::data::reaches (inlined) - -",
+   "4.64% 4.59% <core::iter::adapters::map::Map<core::ops::range::Range<usize>, cobaltite_graph::data::reaches::{closure#4}> as core::it",
+   "4.45% 0.00% <core::ops::range::Range<usize> as core::iter::traits::iterator::Iterator>::fold::<(), core::iter::adapters::map::map_fo",
+   "3.19% 0.00% core::iter::adapters::map::map_fold::<usize, u64, (), cobaltite_graph::data::reaches::{closure#4}, core::iter::traits::i",
+   "3.02% 0.00% cobaltite_graph::data::reaches::{closure#4} (inlined) - -",
+   "0.52% 0.04% cobaltite_graph::unit - -",
+   "0.32% 0.20% <alloc::vec::Vec<u64> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<u64, core::iter::adapters::map::Map<core:",
+   "0.17% 0.00% cobaltite_graph::data::reaches::{closure#5} (inlined) - -",
+   "0.16% 0.00% <alloc::vec::Vec<u64>>::extend_trusted::<core::iter::adapters::map::Map<core::ops::range::Range<usize>, cobaltite_graph:",
+   "0.16% 0.00% core::iter::traits::iterator::Iterator::for_each::call::<u64, <alloc::vec::Vec<u64>>::extend_trusted<core::iter::adapter",
+   "0.03% 0.00% <core::iter::adapters::map::Map<core::ops::range::Range<usize>, cobaltite_graph::data::reaches::{closure#4}>>::new (inli",
+   "0.03% 0.00% <core::ops::range::Range<usize> as core::iter::traits::iterator::Iterator>::map::<u64, cobaltite_graph::data::reaches::{",
+   "0.02% 0.00% core::iter::adapters::map::map_fold::<usize, u64, (), cobaltite_graph::data::reaches::{closure#4}, core::iter::traits::i",
+   "0.01% 0.01% cobaltite_semantics::analyze_by - -",
+   "0.01% 0.00% cobaltite_graph::data::reaches::{closure#3} (inlined) - -",
+   "0.01% 0.00% <alloc::vec::Vec<u64> as alloc::vec::spec_extend::SpecExtend<u64, core::iter::adapters::map::Map<core::ops::range::Range",
+   "0.01% 0.00% <alloc::vec::Vec<u64>>::extend_trusted::<core::iter::adapters::map::Map<core::ops::range::Range<usize>, cobaltite_graph:",
+   "0.01% 0.00% <alloc::vec::Vec<u64> as alloc::vec::spec_from_iter::SpecFromIter<u64, core::iter::adapters::map::Map<core::ops::range::",
+   "0.01% 0.00% <alloc::vec::Vec<u64> as core::iter::traits::collect::FromIterator<u64>>::from_iter::<core::iter::adapters::map::Map<cor"
+  ]
+ },
+ "redone": {
+  "when": "2026-12-21 18:16",
+  "what": "sample phases; copybook step of each corpus (one round, no graph); perf profile of the 10k corpus"
+ }
+}

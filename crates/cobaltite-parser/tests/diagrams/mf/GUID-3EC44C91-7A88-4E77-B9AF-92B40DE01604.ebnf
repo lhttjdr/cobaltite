@@ -2,15 +2,16 @@ id: GUID-3EC44C91-7A88-4E77-B9AF-92B40DE01604
 page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, name-of-expression
 versions: 8.0-12.0
 # 12.0: the English image (name-of-expression_guid-3ec44c91-7a88-4e77-b9a_yvp1742957227, page HUcnAvhCszBiGmhjd64oMg) has the size of the Japanese image of 11.0, with the same syntax
+# 2.3 Update 1 and 2 (ED23U1, ED23U2, VC23U2): GUID-CF8F85BD shows the same seven pictures as 2.3, none of them this one, so the before: holds for them (read 2026-12-25, T0433)
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: SET ID9 TO {}
 before: flagged | Cumulative Changes 12.0, p. 41: the NAME OF expression came with Visual COBOL 8.0; the page of 3.0 to 7.0 does not have the image (www.amc.rocketsoftware.co.jp/manuals/VC30 to VC70/Eclipse, 2026-12-18)
-known: NAME OF TS1 | MF:19 flagged | without TYPE, NAME OF a name is also a qualified data name, NAME in that name (HRLHLHCLANU045F001), which every level takes; NAME OF TYPE, which no level before 22 takes, is reported
-known: NAME OF TS1 | MF:20 flagged | without TYPE, NAME OF a name is also a qualified data name, NAME in that name (HRLHLHCLANU045F001), which every level takes; NAME OF TYPE, which no level before 22 takes, is reported
-known: NAME OF TS1 | MF:21 flagged | without TYPE, NAME OF a name is also a qualified data name, NAME in that name (HRLHLHCLANU045F001), which every level takes; NAME OF TYPE, which no level before 22 takes, is reported
-known: NAME OF MB1 | MF:19 flagged | without TYPE, NAME OF a name is also a qualified data name, NAME in that name (HRLHLHCLANU045F001), which every level takes; NAME OF TYPE, which no level before 22 takes, is reported
-known: NAME OF MB1 | MF:20 flagged | without TYPE, NAME OF a name is also a qualified data name, NAME in that name (HRLHLHCLANU045F001), which every level takes; NAME OF TYPE, which no level before 22 takes, is reported
-known: NAME OF MB1 | MF:21 flagged | without TYPE, NAME OF a name is also a qualified data name, NAME in that name (HRLHLHCLANU045F001), which every level takes; NAME OF TYPE, which no level before 22 takes, is reported
+known: NAME OF TS1 | MF:19 flagged (sourced) | without TYPE, NAME OF a name is also a qualified data name, NAME in that name (HRLHLHCLANU045F001), which every level takes; NAME OF TYPE, which no level before 22 takes, is reported
+known: NAME OF TS1 | MF:20 flagged (sourced) | without TYPE, NAME OF a name is also a qualified data name, NAME in that name (HRLHLHCLANU045F001), which every level takes; NAME OF TYPE, which no level before 22 takes, is reported
+known: NAME OF TS1 | MF:21 flagged (sourced) | without TYPE, NAME OF a name is also a qualified data name, NAME in that name (HRLHLHCLANU045F001), which every level takes; NAME OF TYPE, which no level before 22 takes, is reported
+known: NAME OF MB1 | MF:19 flagged (sourced) | without TYPE, NAME OF a name is also a qualified data name, NAME in that name (HRLHLHCLANU045F001), which every level takes; NAME OF TYPE, which no level before 22 takes, is reported
+known: NAME OF MB1 | MF:20 flagged (sourced) | without TYPE, NAME OF a name is also a qualified data name, NAME in that name (HRLHLHCLANU045F001), which every level takes; NAME OF TYPE, which no level before 22 takes, is reported
+known: NAME OF MB1 | MF:21 flagged (sourced) | without TYPE, NAME OF a name is also a qualified data name, NAME in that name (HRLHLHCLANU045F001), which every level takes; NAME OF TYPE, which no level before 22 takes, is reported
 ---
 NAME OF { type-specifier | type-specifier "::" member-name | member-name }

@@ -1,12 +1,13 @@
 //! The graph of the programs of a source file: typed vertices and edges, written as the JSON
 //! lines of the APOC export of Neo4j, which the Neo4j importer of ArcadeDB reads. The format,
-//! the ids and the positions are those of `docs/graph-export.md`.
+//! the ids and the positions are those of `docs/ai/graph-export/README.md`.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 use std::rc::Rc;
 
-use cobaltite_core::data::Position;
+use cobaltite_core::data::{Position, Token};
+use cobaltite_core::sources::SourceBytes;
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::{Model, Program};
@@ -16,12 +17,15 @@ mod calls;
 mod cics;
 mod control;
 mod data;
+pub mod mq;
+mod ids;
 mod sql;
+pub use ids::program_ids;
 pub use calls::{links, shared};
 use control::{control, Cfg};
 
 /// The version of the format, part of the key of a unit.
-pub const FORMAT: u32 = 9;
+pub const FORMAT: u32 = 14;
 
 /// How the path of a copybook which comes with cobaltite begins, as `<builtin>/oracle/SQLCA.cpy`.
 const BUILT_IN: &str = "<builtin>";
@@ -99,12 +103,57 @@ impl Graph {
 pub struct Unit {
     pub lines: Vec<String>,
     pub interface: Vec<Value>,
+    /// The bytes of the source and of what it includes which are no character of the encoding, which
+    /// the graph reads as U+FFFD: filled in by whoever parsed the source.
+    pub bad_bytes: Vec<BadBytes>,
+    /// The warnings of what was read which the graph does not show, such as a point of behaviour no manual settles
+    /// which was accepted (USR001, USR002 of the line endings, T0429): filled in by whoever parsed the source.
+    pub warnings: Vec<Warning>,
 }
 
-/// The unit of one source file.
+/// A warning of what was read for a unit, at its place.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Warning {
+    pub file: String,
+    pub line: u32,
+    pub column: u32,
+    /// As `check --json` names it: the code of the point (`USR001`), or the ID of the warning
+    /// (`check.source.lone-cr`).
+    pub id: String,
+    /// As `check --json` has it: `unspecified` for a point, else the kind of the warning (`source`).
+    pub kind: String,
+    /// Of a point: its name, its class, the level which accepted it and, with `measured`, the source as name and
+    /// version; `None` otherwise.
+    pub name: Option<String>,
+    pub class: Option<String>,
+    pub level: Option<String>,
+    pub source: Option<(String, String)>,
+    pub text: String,
+}
+
+/// Bytes which are no character of the encoding, where the parser has their U+FFFD.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BadBytes {
+    pub file: String,
+    pub line: u32,
+    pub column: u32,
+    /// The message of the parser, `bytes X'..' are no character of ...`.
+    pub text: String,
+    /// In a comment, which does not change what runs, rather than in program text.
+    pub in_comment: bool,
+}
+
+/// The unit of one source file, with every edge.
 pub fn unit(tree: &Rc<Tree>, model: &Model, source: &Source) -> Unit {
-    let g = build(tree, model, source);
-    Unit { lines: g.lines().collect(), interface: g.interface }
+    unit_with(tree, model, source, true)
+}
+
+/// The unit of one source file; `with_reaches` false leaves out the reaching definitions and does not
+/// compute them (the control and summary levels of `analyze`). The other lines are those of
+/// [`unit`], in the same order.
+pub fn unit_with(tree: &Rc<Tree>, model: &Model, source: &Source, with_reaches: bool) -> Unit {
+    let g = build_with(tree, model, source, with_reaches);
+    Unit { lines: g.lines().collect(), interface: g.interface, bad_bytes: Vec::new(), warnings: Vec::new() }
 }
 
 /// Where the source file is.
@@ -118,20 +167,37 @@ pub struct Source<'a> {
     /// Parses an SQL statement as it would be in a program, for the literal text of PREPARE and
     /// EXECUTE IMMEDIATE.
     pub parse_sql: &'a dyn Fn(&str) -> Option<Rc<Tree>>,
+    /// The ids of the programs of this file which are in no other program ([`top_program_ids`]) and
+    /// which another file of the project has too: their ids get `@<unit>` after that name, and so do
+    /// all ids under them (docs/ai/graph-export/README.md#ids). Empty where no other file has one of them.
+    pub shared_names: &'a [String],
+    /// Why the storage rules of the dialect at its version are not known, where they are not (T0415, T0436,
+    /// `cobaltite_project::storage_unknown`): the data items then have no `offset` or `length`, a group
+    /// parameter of a method no size in its id, and each program has this as `storage_unknown`.
+    pub storage_unknown: Option<&'a str>,
 }
 
 /// The graph of the programs of one source file.
 pub fn build(tree: &Rc<Tree>, model: &Model, source: &Source) -> Graph {
+    build_with(tree, model, source, true)
+}
+
+/// The graph of the programs of one source file, without the reaching definitions when `with_reaches`
+/// is false.
+pub fn build_with(tree: &Rc<Tree>, model: &Model, source: &Source, with_reaches: bool) -> Graph {
     let mut g = Graph::default();
-    let places = Places::new(tree, source);
-    let ids: Vec<String> = (0..model.programs.len()).map(|i| program_name(model, i)).collect();
+    let places = Places::new(tree, source, &model.source_bytes);
+    let sizes = source.storage_unknown.is_none();
+    let ids = program_ids_in_sized(model, source.unit, source.shared_names, sizes);
+    // The own name of each, the last part of its id: names have no `/` ([`program_ids`]).
+    let owns: Vec<String> = ids::program_ids_sized(model, sizes).iter().map(|id| id.rsplit('/').next().unwrap_or(id).to_string()).collect();
     let mut nested: HashMap<usize, usize> = HashMap::new();
     let mut cfgs = Vec::new();
     let data_ids = data::item_ids_all(model, &ids);
     for (i, p) in model.programs.iter().enumerate() {
         // The COPY statements of a program are not those of the programs in it.
         let inner: HashSet<*const Tree> = model.programs.iter().filter(|q| q.parent == Some(i)).map(|q| Rc::as_ptr(&q.node)).collect();
-        cfgs.push(program(&mut g, &places, p, i, &ids[i], source, &data_ids, &inner));
+        cfgs.push(program(&mut g, &places, p, i, (&ids[i], &owns[i]), source, &data_ids, &inner));
         if let Some(parent) = p.parent {
             let mut props = places.unit();
             let n = nested.entry(parent).or_insert(0);
@@ -140,18 +206,72 @@ pub fn build(tree: &Rc<Tree>, model: &Model, source: &Source) -> Graph {
             g.edge("CONTAINS", ("Program", &format!("program:{}", ids[parent])), ("Program", &format!("program:{}", ids[i])), props);
         }
     }
-    data::build(&mut g, &places, model, &ids, &cfgs, &data_ids, source.parse_sql);
+    data::build(&mut g, &places, model, &ids, &cfgs, &data_ids, source.parse_sql, with_reaches, sizes);
     g
 }
 
-/// `OUTER/INNER`, in upper case.
-fn program_name(model: &Model, i: usize) -> String {
-    let p = &model.programs[i];
-    let own = name(&p.name);
-    match p.parent {
-        Some(parent) => format!("{}/{own}", program_name(model, parent)),
-        None => own,
+/// The names of the programs of a model in their ids ([`program_ids`]), where those of `shared_names`
+/// (programs in no other one whose id another file of the project has too) are `NAME@<unit>`, and the
+/// programs in them are under that: `NAME@<unit>/INNER`. `~n` counts within one file, `@<unit>` tells
+/// files apart: `T@src/t.cbl`, `T~2`, `T@src/t2.cbl` (docs/ai/graph-export/README.md, "Names of programs").
+pub fn program_ids_in(model: &Model, unit: &str, shared_names: &[String]) -> Vec<String> {
+    program_ids_in_sized(model, unit, shared_names, true)
+}
+
+/// [`program_ids_in`]; `sizes` false where the storage rules are not known ([`Source::storage_unknown`]): a group
+/// parameter of a method is then `G?` ([`ids::program_ids_sized`]).
+fn program_ids_in_sized(model: &Model, unit: &str, shared_names: &[String], sizes: bool) -> Vec<String> {
+    let plain = ids::program_ids_sized(model, sizes);
+    let mut ids: Vec<String> = Vec::with_capacity(plain.len());
+    for (p, id) in model.programs.iter().zip(&plain) {
+        let id = match p.parent {
+            // The plain id of a program in another begins with that of the other and `/`.
+            Some(parent) => format!("{}{}", ids[parent], &id[plain[parent].len()..]),
+            None if shared_names.contains(id) => format!("{id}@{unit}"),
+            None => id.clone(),
+        };
+        ids.push(id);
     }
+    ids
+}
+
+/// The ids, without `program:`, of the programs of a file which are in no other program, as they
+/// are without `@<unit>`: `analyze` compares them between the files of a project to find the
+/// [`Source::shared_names`] of each, and `run --coverage` does the same.
+pub fn top_program_ids(model: &Model) -> Vec<String> {
+    model.programs.iter().zip(program_ids(model)).filter(|(p, _)| p.parent.is_none()).map(|(_, id)| id).collect()
+}
+
+/// The names which more than one unit has among its [`top_program_ids`], for each unit that has
+/// one of them: the [`Source::shared_names`] of that unit. A name twice in one unit is `NAME~2`
+/// there already, so only other units count.
+pub fn shared_names<'a>(units: impl IntoIterator<Item = (&'a str, &'a [String])>) -> BTreeMap<String, Vec<String>> {
+    let units: Vec<(&str, &[String])> = units.into_iter().collect();
+    let mut by_name: BTreeMap<&str, std::collections::BTreeSet<&str>> = BTreeMap::new();
+    for (unit, names) in &units {
+        for n in names.iter() {
+            by_name.entry(n.as_str()).or_default().insert(*unit);
+        }
+    }
+    let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for (unit, names) in &units {
+        let mut shared: Vec<String> = names.iter().filter(|n| by_name.get(n.as_str()).is_some_and(|u| u.len() > 1)).cloned().collect();
+        shared.sort();
+        shared.dedup();
+        if !shared.is_empty() {
+            out.insert(unit.to_string(), shared);
+        }
+    }
+    out
+}
+
+/// The id of a program without `program:` and without the `@<unit>` of its outermost program;
+/// `None` where it has none.
+fn plain_id(prog: &str, source: &Source) -> Option<String> {
+    let suffix = format!("@{}", source.unit);
+    let at = prog.find(&suffix)?;
+    let rest = &prog[at + suffix.len()..];
+    (rest.is_empty() || rest.starts_with('/')).then(|| format!("{}{rest}", &prog[..at]))
 }
 
 /// A name as an id has it: in upper case, a literal without its quotes.
@@ -201,15 +321,18 @@ fn copybook_of(places: &Places, copy: &Rc<Tree>) -> (String, Map<String, Value>)
 }
 
 #[allow(clippy::too_many_arguments)]
-fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, prog: &str, source: &Source, data_ids: &[Vec<String>], inner: &HashSet<*const Tree>) -> Cfg {
+fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, (prog, own): (&str, &str), source: &Source, data_ids: &[Vec<String>], inner: &HashSet<*const Tree>) -> Cfg {
     let id = format!("program:{prog}");
-    let own = prog.rsplit('/').next().unwrap_or(prog);
     let mut program_props = places.of(&p.node);
     program_props.insert("name".into(), json!(own));
     program_props.insert("source".into(), json!(source.unit));
     program_props.insert("analysed".into(), json!(true));
+    // Why none of its data items has an offset or a length (T0436).
+    if let Some(why) = source.storage_unknown {
+        program_props.insert("storage_unknown".into(), json!(why));
+    }
     let mut unknown = calls::unknowns(p);
-    for (node, reasons) in cics::unknowns(p).into_iter().chain(sql::unknowns(p, source.parse_sql)) {
+    for (node, reasons) in cics::unknowns(p).into_iter().chain(sql::unknowns(p, source.parse_sql)).chain(mq::unknowns(p)) {
         let all = unknown.entry(node).or_default();
         for reason in reasons {
             if !all.contains(&reason) {
@@ -277,6 +400,7 @@ fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, prog: &str
             }
         }
     }
+    let mq_calls = mq::of_program(p);
     let mut keys: Vec<Option<usize>> = by_procedure.keys().copied().collect();
     keys.sort();
     // The id of each statement, and what has it.
@@ -295,9 +419,15 @@ fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, prog: &str
             let mut props = places.of(s);
             let words = words(s);
             props.insert("verb".into(), json!(verb(&words)));
-            props.insert("text".into(), json!(text(&words)));
+            props.insert("text".into(), json!(text(&source_words(s))));
+            if let Some(bytes) = text_bytes(s, places.codes) {
+                props.insert("bytes".into(), json!(bytes));
+            }
             if let Some(end) = ends(&words) {
                 props.insert("ends".into(), json!(end));
+            }
+            if let Some(m) = mq_calls.get(&Rc::as_ptr(s)) {
+                props.insert("mqi".into(), json!(m.mqi.name));
             }
             if let Some(why) = unknown.get(&Rc::as_ptr(s)) {
                 props.insert("unknown".into(), json!(why));
@@ -343,6 +473,10 @@ fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, prog: &str
         by_book.entry(book).or_insert_with(|| (props, Vec::new())).1.push(places.of(copy));
     }
     let mut summary = summary;
+    // The id without `@<unit>`, by which a CICS transaction names the program (`RUNS`).
+    if let Some(plain) = plain_id(prog, source) {
+        summary["plain"] = json!(format!("program:{plain}"));
+    }
     summary["copybooks"] = Value::Array(by_book.iter().map(|(book, (props, _))| {
         let mut v = props.clone();
         v.insert("id".into(), json!(book));
@@ -362,11 +496,28 @@ fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, prog: &str
     control(g, places, p, index, &id, &procedure_ids, &statement_ids)
 }
 
-/// The words of a statement, without comments, in upper case where they are not literals.
+/// Whether a token is program text: not a comment, not a compiler directive, not skipped text,
+/// and not the sequence number, indicator or identification area of fixed format (the tokens of
+/// a comment line between the lines of a statement are in the statement).
+fn is_program_text(t: &cobaltite_core::data::TokenRef) -> bool {
+    use cobaltite_core::data::Tag;
+    !t.has_any_tag(&[
+        Tag::COMMENT,
+        Tag::SKIPPED,
+        Tag::COMPILER_DIRECTIVE,
+        Tag::SOURCE_FORMAT_DIRECTIVE,
+        Tag::SOURCE_LISTING_DIRECTIVE,
+        Tag::SEQUENCE_NUMBER_AREA,
+        Tag::INDICATOR_AREA,
+        Tag::IDENTIFICATION_AREA,
+    ])
+}
+
+/// The words of a statement, its tokens without comments and the areas of fixed format.
 fn words(s: &Tree) -> Vec<String> {
     s.tokens()
         .iter()
-        .filter(|t| !t.has_tag(cobaltite_core::data::Tag::COMMENT))
+        .filter(|t| is_program_text(t))
         .map(|t| t.text().to_string())
         .filter(|w| !w.trim().is_empty())
         .collect()
@@ -380,12 +531,113 @@ fn verb(words: &[String]) -> String {
     }
 }
 
+/// The text of a node as it is written, from its tokens in order: each run of spaces, line ends,
+/// comments and the areas of fixed format between them is one space, and tokens with nothing
+/// between them stay together (`G-1`, `A-1B`, `+1.5`, `('RATES')`). Skipped tokens, which
+/// continuation leaves (the line end, the indicator `-` and the quote that opens the rest of a
+/// literal), are nothing, so a continued word or literal is one piece (`ABC-DEFGHIJ`,
+/// `"HELLO WORLD"`). The tokens put in by COPY REPLACING or REPLACE are where the replaced ones
+/// were: `(TAG)-WEEK` by `PAYROLL` is `PAYROLL-WEEK`. Joining every token with a space instead
+/// split a name like `G-1`, which the tokenizer reads as more than one token, into `G- 1`; joining
+/// by source positions split continued and replaced text.
+pub(crate) fn source_words(s: &Tree) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut gap = true;
+    for t in s.tokens() {
+        if t.has_tag(cobaltite_core::data::Tag::SKIPPED) {
+            continue;
+        }
+        if !is_program_text(&t) || t.text().trim().is_empty() {
+            gap = true;
+            continue;
+        }
+        match out.last_mut() {
+            Some(word) if !gap => word.push_str(t.text()),
+            _ => out.push(t.text().to_string()),
+        }
+        gap = false;
+    }
+    out
+}
+
 fn text(words: &[String]) -> String {
     let all = words.join(" ");
     match all.char_indices().nth(TEXT_LENGTH) {
         Some((at, _)) => all[..at].to_string(),
         None => all,
     }
+}
+
+/// The bytes of the `text` of a statement in the encodings of its files, as hex (`bytes` of a
+/// `Statement`), where one of its characters which the encoding has more than one code for has in
+/// the source another code than the one which encoding the text back gives: ≒ X'8790' (NEC row 13)
+/// of Shift_JIS, not X'81E0' (JIS X 0208). For Micro Focus these are two characters
+/// (HRLHLHDBCS0ZU902; docs/using/input/README.md), but the text of both is the same. `None` where the text
+/// tells the bytes, and where the code of one of its characters is not known (the text was not read
+/// from a file, or the reader did not see the bytes of a character).
+fn text_bytes(s: &Tree, codes: &SourceBytes) -> Option<String> {
+    if codes.is_empty() {
+        return None;
+    }
+    // The bytes of each character of the text, as `source_words` and `text` make it.
+    let mut chars: Vec<(Vec<u8>, bool)> = Vec::new();
+    let mut gap = true;
+    for t in s.tokens() {
+        if t.has_tag(cobaltite_core::data::Tag::SKIPPED) {
+            continue;
+        }
+        if !is_program_text(&t) || t.text().trim().is_empty() {
+            gap = true;
+            continue;
+        }
+        if gap && !chars.is_empty() {
+            chars.push((vec![b' '], false));
+        }
+        gap = false;
+        chars.extend(token_bytes(&t, codes)?);
+        if chars.len() >= TEXT_LENGTH {
+            // The rest is not in the text.
+            break;
+        }
+    }
+    chars.truncate(TEXT_LENGTH);
+    if !chars.iter().any(|(_, other)| *other) {
+        return None;
+    }
+    Some(chars.iter().flat_map(|(b, _)| b).map(|b| format!("{b:02X}")).collect())
+}
+
+/// The bytes of each character of a token in the encoding of its file, those which the encoding has
+/// more than one code for as the source has them, one for one in order, each with whether it is
+/// another code than the one which encoding the character gives. `None` where they are not known.
+fn token_bytes(t: &Token, codes: &SourceBytes) -> Option<Vec<(Vec<u8>, bool)>> {
+    let file = codes.of(t.ranges().first()?.start.resource_name())?;
+    let encoding = file.encoding();
+    let mut recorded = Vec::new();
+    for (at, bytes) in codes.codes_in(t) {
+        // Characters of a file in another encoding than that of the token's first are not known.
+        if codes.of(at.resource_name())?.encoding() != encoding || bytes.is_empty() {
+            return None;
+        }
+        let decoded = cobaltite_core::util::decode_strict_with(bytes, encoding).ok()?;
+        let mut cs = decoded.chars();
+        let (Some(c), None) = (cs.next(), cs.next()) else { return None };
+        let other = cobaltite_core::util::encoder_bytes(c, encoding).as_deref() != Some(bytes);
+        recorded.push((c, bytes, other));
+    }
+    let mut next = recorded.into_iter();
+    let mut out = Vec::with_capacity(t.text().len());
+    for c in t.text().chars() {
+        match cobaltite_core::util::encode_with(c.encode_utf8(&mut [0; 4]), encoding) {
+            Ok(bytes) => out.push((bytes, false)),
+            Err(_) => match next.next() {
+                Some((r, bytes, other)) if r == c => out.push((bytes.to_vec(), other)),
+                _ => return None,
+            },
+        }
+    }
+    // A code left over belongs to no character of the text.
+    next.next().is_none().then_some(out)
 }
 
 /// How a statement ends the run unit or the program, if it does.
@@ -402,6 +654,8 @@ fn ends(words: &[String]) -> Option<&'static str> {
 /// What positions are written with: the order of the nodes in the text, and the COPY statements.
 struct Places<'a> {
     source: &'a Source<'a>,
+    /// The codes of the characters which the encoding of their file has more than one code for.
+    codes: &'a SourceBytes,
     order: HashMap<*const Tree, usize>,
     /// The COPY statements which brought text in, in the order of the text: where they are, and
     /// the copybook, relative to the project.
@@ -409,8 +663,8 @@ struct Places<'a> {
 }
 
 impl<'a> Places<'a> {
-    fn new(tree: &Rc<Tree>, source: &'a Source<'a>) -> Places<'a> {
-        let mut places = Places { source, order: HashMap::new(), copies: Vec::new() };
+    fn new(tree: &Rc<Tree>, source: &'a Source<'a>, codes: &'a SourceBytes) -> Places<'a> {
+        let mut places = Places { source, codes, order: HashMap::new(), copies: Vec::new() };
         let mut stack = vec![tree.clone()];
         while let Some(t) = stack.pop() {
             let n = places.order.len();

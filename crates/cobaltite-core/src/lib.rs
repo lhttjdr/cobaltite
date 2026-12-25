@@ -11,6 +11,7 @@ pub mod xml;
 pub use data::{Data, NodeName, Position, Range, Replaced, Tag, Tags, Token, TokenRef};
 pub mod grammar;
 pub mod parse;
+pub mod decimal_comma;
 pub mod fluent;
 pub mod names;
 mod kept;

@@ -227,8 +227,8 @@ fn programs() {
     let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. sub.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9.\n\
                PROCEDURE DIVISION.\nADD 1 TO N. DISPLAY N. GOBACK.\n";
     check_groups_by("gc-programs", &[vec![main.into(), sub.into()]], &[], Dialect::GnuCobol);
-    let errors = translated_together(&[main.replace("CALL 'sub'", "CALL 'Sub'"), sub.into()], Dialect::GnuCobol).map(|_| ()).unwrap_err();
-    assert!(errors[0].contains("CALL of Sub, which is not among"), "{errors:?}");
+    // Sub is not sub: the run ends there, as there is no program Sub.
+    check_groups_by("gc-programs-case", &[vec![main.replace("CALL 'sub'", "CALL 'Sub'"), sub.into()]], &[], Dialect::GnuCobol);
 }
 
 #[test]
@@ -654,22 +654,59 @@ fn control_characters_in_lines() {
 
 #[test]
 fn pages_and_lengths_of_files() {
-    let refused = |fd: &str, procedure: &str, dialect, expected: &str| {
-        let text = with_files("T", "SELECT F ASSIGN TO 'f'.", &format!("FD F {fd}"), "01 N PIC 9.", procedure);
-        let errors = translated_together(&[text], dialect).map(|_| ()).unwrap_err();
-        assert!(errors.iter().any(|e| e.contains(&format!("not supported in Java: {expected}"))), "{fd} {dialect:?} {errors:?}");
-    };
     for dialect in [Dialect::GnuCobol, Dialect::Ibm] {
-        let more = "RECORD CONTAINS with more characters than in the records of F";
-        refused("RECORD CONTAINS 5.\n01 R PIC X(3).", "OPEN OUTPUT F.", dialect, more);
         let data = "01 N PIC 9.\nREPORT SECTION.\nRD Q PAGE 10.\n01 D TYPE DE LINE PLUS 1.\n 03 COLUMN 1 PIC 9 SOURCE N.";
         let procedure = "OPEN OUTPUT F. INITIATE Q. GENERATE D. TERMINATE Q.";
         let text = with_files("T", "SELECT F ASSIGN TO 'f'.", "FD F REPORT IS Q.", data, procedure);
         // Reports are translated: see `reports.rs`.
         translated_together(&[text], dialect).unwrap_or_else(|e| panic!("{e:?}"));
     }
-    let fewer = "records with fewer characters than RECORD CONTAINS has in F";
-    refused("RECORD CONTAINS 5.\n01 R PIC X(3).\n01 Q PIC X(5).", "OPEN OUTPUT F.", Dialect::Ibm, fewer);
+    // Only a SORT file is still refused with them: see `lengths_by_record_contains` for the others.
+    let sort = |fd: &str, expected: &str| {
+        let text = with_files("T", "SELECT F ASSIGN TO 'f'.", &format!("SD F {fd}"), "01 N PIC 9.", "STOP RUN.");
+        let errors = translated_together(&[text], Dialect::Ibm).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(&format!("not supported in Java: {expected}"))), "{fd} {errors:?}");
+    };
+    sort("RECORD CONTAINS 5.\n01 R PIC X(3).", "RECORD CONTAINS with more characters than in the records of F");
+    sort("RECORD CONTAINS 5.\n01 R PIC X(3).\n01 Q PIC X(5).", "records with fewer characters than RECORD CONTAINS has in F");
+    // A file without records is refused before Java, by the lowering.
+    let text = with_files("T", "SELECT F ASSIGN TO 'f'.", "FD F RECORD CONTAINS 5.", "01 N PIC 9.", "OPEN OUTPUT F. CLOSE F. STOP RUN.");
+    let errors = translated_together(&[text], Dialect::Ibm).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("F has no records")), "{errors:?}");
+}
+
+/// RECORD CONTAINS with more characters than a record has. For IBM all records have the length of
+/// the clause, and WRITE of a shorter one gives the file what the record area has after it; for
+/// GnuCOBOL each record keeps its own length. The storage for the records is as long as the clause,
+/// and READ fills it. As `lengths_by_record_contains` of the interpreter's tests, and REWRITE too.
+/// SC27-8713-03 (Enterprise COBOL 6.4 Language Reference), pp. 186-187: format 1 of the RECORD clause gives
+/// "the number of bytes contained in each record in the file".
+#[test]
+fn lengths_by_record_contains() {
+    let data = "01 S PIC XX.\n01 W PIC X(9).";
+    let one = "OPEN OUTPUT F. WRITE R FROM 'abc'. DISPLAY S. CLOSE F. OPEN INPUT F. MOVE ALL '-' TO W. READ F INTO W.\n\
+               DISPLAY S ' ' R '|' W '|'. CLOSE F. OPEN I-O F. READ F. MOVE 'xyz' TO R. REWRITE R. DISPLAY S. CLOSE F.\n\
+               OPEN INPUT F. READ F. DISPLAY S ' ' R. CLOSE F. STOP RUN.";
+    // Not REWRITE: a LINE SEQUENTIAL file is not opened I-O (refused in Java).
+    let lines = "OPEN OUTPUT F. WRITE R FROM 'abc'. DISPLAY S. CLOSE F. OPEN INPUT F. MOVE ALL '-' TO W. READ F INTO W.\n\
+                 DISPLAY S ' ' R '|' W '|'. CLOSE F. STOP RUN.";
+    let two = "OPEN OUTPUT F. WRITE Q FROM 'defgh'. WRITE R FROM 'abc'. CLOSE F.\n\
+               OPEN INPUT F. READ F INTO W. DISPLAY W '|'. READ F INTO W. DISPLAY W '|' Q '|'. CLOSE F. STOP RUN.";
+    let cases = [
+        ("", "RECORD CONTAINS 5 CHARACTERS.\n01 R PIC X(3).", one),
+        ("ORGANIZATION LINE SEQUENTIAL", "RECORD 5.\n01 R PIC X(3).", lines),
+        ("ORGANIZATION RELATIVE", "RECORD 5.\n01 R PIC X(3).", one),
+        ("", "RECORD 5.\n01 R PIC X(3).\n01 Q PIC X(5).", two),
+        ("", "RECORD 2 TO 3.\n01 R PIC X(3).", one),
+    ];
+    for (i, dialect) in [Dialect::GnuCobol, Dialect::Ibm].into_iter().enumerate() {
+        let group = cases.iter().enumerate().map(|(n, (kind, fd, procedure))| {
+            let select = format!("SELECT F ASSIGN TO '@/f{n}' {kind} FILE STATUS S.");
+            with_files(&format!("CONTAINS{n}"), &select, &format!("FD F {fd}"), data, procedure)
+        });
+        let groups: Vec<Vec<String>> = group.map(|g| vec![g]).collect();
+        check_groups_by(&format!("record-contains-{i}"), &groups, &[], dialect);
+    }
 }
 
 /// LINAGE: lines on logical pages, END-OF-PAGE and LINAGE-COUNTER. Only
@@ -776,4 +813,68 @@ fn numbers_which_are_not_digits() {
         let groups: Vec<_> = cases.iter().enumerate().map(|(n, c)| vec![source(&format!("ZONED{by}{n}"), data, &format!("{c} STOP RUN."))]).collect();
         check_groups_by(&format!("zoned-{by}"), &groups, &[], dialect);
     }
+}
+
+/// run.zoned-moves = "by-characters" (cobc 3.2, measured 2026-12-23; `zoned_moves` and `zoned_moves_to_characters` of
+/// the interpreter's tests): Java moves the value of a zoned number whose characters are digits, as the interpreter, and
+/// to binary items also of one whose characters are not, and to items of characters the digits.
+/// Where the interpreter moves the characters of a zoned number which are not digits, keeps a space where the sign is,
+/// makes a sign which is not valid valid in the source, or keeps a negative zero, Java refuses with a text of its own; to numeric edited and
+/// packed items, and to a target over the source, both refuse with the same text.
+#[test]
+fn zoned_moves() {
+    let data = "01 X3 PIC X(3).\n01 U3 REDEFINES X3 PIC 999.\n01 XS PIC X(3).\n01 S3 REDEFINES XS PIC S999.\n\
+                01 A4 PIC 9999.\n01 S4 PIC S9999 SIGN LEADING SEPARATE.\n01 B4 PIC S9(4) BINARY.\n01 Z4 PIC ZZZ9.\n\
+                01 P4 PIC S9(4) COMP-3.\n01 X5 PIC X(5).\n01 XE PIC XBXXX.\n01 XL PIC X(4).\n\
+                01 LS REDEFINES XL PIC S999 SIGN LEADING SEPARATE.\n01 S9 PIC S999.\n\
+                01 OV PIC X(4).\n01 OS REDEFINES OV PIC S999.\n01 OW REDEFINES OV PIC 9999.";
+    let cases = [
+        "MOVE '123' TO X3. MOVE U3 TO A4 S4 Z4 P4 X5. DISPLAY A4 ' ' S4 ' ' Z4 ' ' P4 ' ' X5.",
+        "MOVE '12y' TO XS. MOVE S3 TO A4 S4 Z4 P4 X5 B4. DISPLAY A4 ' ' S4 ' ' Z4 ' ' P4 ' ' X5 ' ' B4.",
+        "MOVE '1?2' TO X3. MOVE U3 TO B4. DISPLAY B4. MOVE '12:' TO XS. MOVE S3 TO B4. DISPLAY B4 ' ' XS.",
+        // cobc 3.2 gives 1 29.
+        "MOVE '12y' TO XS. MOVE S3 TO XE. DISPLAY XE ' ' XS. MOVE '123' TO X3. MOVE U3 TO XE. DISPLAY XE.",
+        "MOVE '-012' TO XL. MOVE LS TO S9 XE. DISPLAY S9 ' ' XE.",
+    ];
+    let groups: Vec<_> = cases.iter().enumerate().map(|(n, c)| vec![source(&format!("ZMOVE{n}"), data, &format!("{c} STOP RUN."))]).collect();
+    check_groups_by("gc-zoned-moves", &groups, &[], Dialect::GnuCobol);
+    let refused = [
+        ("MOVE '12A' TO X3. MOVE U3 TO A4.", "whose characters are not all digits, to A4"),
+        ("MOVE '12:' TO XS. MOVE S3 TO S4.", "whose characters are not all digits, to S4"),
+        ("MOVE '12A' TO X3. MOVE U3 TO Z4.", "a numeric edited item"),
+        ("MOVE '1?2' TO X3. MOVE U3 TO P4.", "a packed item"),
+        // The interpreter moves 120 and makes the source 120, as cobc 3.2 does.
+        ("MOVE '12:' TO XS. MOVE S3 TO X5.", "whose characters are not all digits, to X5"),
+        // The interpreter moves 1 A2, as cobc 3.2 does; Java's characters of the number have 1 12.
+        ("MOVE '1A2' TO XS. MOVE S3 TO XE.", "whose characters are not all digits, to XE"),
+        // The interpreter moves 12 and the space, as cobc 3.2 does; Java's characters of the number have 120.
+        ("MOVE '12 ' TO X3. MOVE U3 TO X5.", "whose characters are not all digits, to X5"),
+        // The interpreter moves 00p, as cobc 3.2 does; Java's value has no sign.
+        ("MOVE '-000' TO XL. MOVE LS TO S9.", "which is a negative zero, to S9"),
+        ("MOVE '123 ' TO OV. MOVE OS TO OW.", "shares bytes with it"),
+    ];
+    let groups: Vec<_> = refused
+        .iter()
+        .enumerate()
+        .map(|(n, (c, _))| vec![source(&format!("ZREF{n}"), data, &format!("DISPLAY 'BEFORE'. {c} DISPLAY 'AFTER'. STOP RUN."))])
+        .collect();
+    let failures = common::java_failures("gc-zoned-moves-refused", &groups, Dialect::GnuCobol);
+    assert_eq!(failures.matches("not supported in Java: a MOVE of ").count(), 6, "{failures}");
+    assert_eq!(failures.matches(cobaltite_runtime::ZONED_OVERLAP).count(), 1, "{failures}");
+    for (n, (_, what)) in refused.iter().enumerate() {
+        let text = match *what {
+            "a numeric edited item" | "a packed item" => cobaltite_runtime::zoned_move_text(what),
+            other => other.to_string(),
+        };
+        let count = refused.iter().filter(|(_, w)| *w == *what).count();
+        assert_eq!(failures.matches(&text).count(), count, "{n} {what}: {failures}");
+    }
+}
+
+/// T0462: a minus sign right after a closing quote concatenates for GnuCOBOL (cobc 3.2 displays `AB`
+/// and `ABC`, measured 2026-12-25), in Java as with the interpreter.
+#[test]
+fn a_minus_sign_after_a_closing_quote() {
+    let procedure = "DISPLAY 'A'-'B'. DISPLAY 'A'-'B'-'C'. MOVE 'A'-'B' TO B. DISPLAY B '|'. STOP RUN.";
+    check_groups_by("gc-minus", &[vec![source("MINUS", "01 B PIC X(4).", procedure)]], &[], Dialect::GnuCobol);
 }

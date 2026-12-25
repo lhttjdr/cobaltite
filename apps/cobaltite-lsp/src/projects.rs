@@ -164,9 +164,11 @@ impl Projects {
         self.open.get(root.as_ref()?)
     }
 
-    pub fn settings(&self, root: &Option<PathBuf>, file: &Path) -> ParserSettings {
+    /// The settings for an open document whose text in the editor is `text`: PREPROCESS(cobsql) at its start
+    /// counts before it is saved (`cobaltite_project::Project::settings_of_text`).
+    pub fn settings(&self, root: &Option<PathBuf>, file: &Path, text: &str) -> ParserSettings {
         match self.get(root) {
-            Some(o) => o.workspace.project().settings_for(file),
+            Some(o) => o.workspace.project().settings_of_text(file, text),
             // All there is to go by is the file itself, which is compiled where it is: its folder
             // is the current one of the compiler, where IBM and Pro*COBOL look for copybooks
             // first. Not that of this server, which says nothing about the file.
@@ -174,9 +176,17 @@ impl Projects {
                 format: SourceFormat::Auto,
                 preprocessing: true,
                 directives_folder: file.parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default(),
+                // COBALTITE_ENCODING which is no encoding is refused, never read as UTF-8 (T0308).
+                refused: cobaltite_core::util::environment_encoding().err().into_iter().collect(),
                 ..Default::default()
             },
         }
+    }
+
+    /// What to tell where COBALTITE_ENCODING names another encoding than the `cobaltite.toml` of the project
+    /// gives the file, which it is read in (`cobaltite_project::Project::environment_disagrees`).
+    pub fn environment_disagrees(&self, root: &Option<PathBuf>, file: &Path) -> Option<String> {
+        self.get(root)?.workspace.project().environment_disagrees(file)
     }
 
     /// What has to parse a file so that it can be taken into the index.

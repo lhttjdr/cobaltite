@@ -1,6 +1,7 @@
 id: HRLHLHDMSO04IMG
 page: HRLHLHDMSO01U908 位置指定 (Microsoft COBOL)
 versions: 2.1-12.0
+# 2.1 to 2.3 Update 2: the page of the format (HRLHLHDMSO01U908) draws this picture with the bytes of 3.0; the chapter on one page, HRLHLHDMSO01 (ED21 to ED23U2, VC23U2), draws atamso04.gif, drawn again in Japanese with 整数 (integer) where this picture has identifier before the signed integer; its text ("位置指定", syntax rule: the comma is required) does not settle it, and the spec follows the page of the format (read 2026-12-25, T0433)
 place: source
 template: $SET MS"2"
 template: IDENTIFICATION DIVISION.

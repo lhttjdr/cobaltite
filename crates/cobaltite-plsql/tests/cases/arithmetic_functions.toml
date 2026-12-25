@@ -5,7 +5,7 @@
 # 26ai Free 23.26.4 (measured on 2026-12-21): the manual gives 38 decimal digits of accuracy, 36
 # for the transcendental functions and 30 for ACOS, ASIN, ATAN and ATAN2, so the cases round to 30
 # decimal places where Oracle's last digits are its own noise. `oracle = false` marks what the
-# manual decides and PL/SQL does otherwise (docs/evidence.md).
+# manual decides and PL/SQL does otherwise (docs/evidence/plsql.md).
 
 [[case]]
 name = "SQRT: the square root, zero and exact squares"

@@ -1,0 +1,24 @@
+id: GUID-FCE41781-4391-4E69-A843-9CAEAB3A368E
+page: GUID-44DDA603-8D32-4332-8327-A612403219CC クラス, class-header
+versions: 2.1-2.2U2
+# 2.1 to 2.2 Update 2: the page GUID-44DDA603-8D32-4332-8327-A612403219CC of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21 to ED22U2/html) references GUID-FCE41781-4391-4E69-A843-9CAEAB3A368E-low.png with other bytes than 3.0 (SHA-256 c065c15c…, 2026-12-22; reference/micro-focus/enterprise-developer-2.1-ja); 2.3 has the bytes of 3.0
+place: source
+icons: ISO2002 MF | the page has no line of icons; those of HRLHLHPDFX03, the CLASS-ID paragraph of the COBOL language reference
+template: {}
+template: END CLASS.
+known: CLASS-ID TN1 STATIC . | FLAG"ISO2002" not flagged | boxed NET JVM in the CLASS-ID paragraph of the COBOL language reference (CLASSIDID2010IMG of HRLHLHPDFX03), which FLAG"ISO2002" reports; this page draws no box
+known: CLASS-ID TN1 ATTRIBUTE ATT1 . | FLAG"ISO2002" not flagged | boxed NET JVM in the CLASS-ID paragraph of the COBOL language reference (CLASSIDID2010IMG of HRLHLHPDFX03), which FLAG"ISO2002" reports; this page draws no box
+note: the picture has no SERIALIZABLE, and INHERITS takes several type specifiers. The drawing ends with a period.
+known: CLASS-ID TN1 INHERITS TS1 TS1 . | MF:19,MF:20,MF:21,MF:22,MF flagged (sourced) | the CLASS-ID paragraph of the Language Reference takes several type specifiers after INHERITS at each version (CLASSIDID2010IMG@3.0-4.0, CLASSIDID2010IMG of HRLHLHPDFX03)
+---
+CLASS-ID type-name
+  [ { ABSTRACT | FINAL } ]
+  [ STATIC ]
+  [ PARTIAL ]
+  [ SHARING PARENT ]
+  [ access-modifier ]
+  [ INHERITS type-specifier-1 ... ]
+  [ IMPLEMENTS type-specifier-2 ... ]
+  [ attribute-clause ] ...
+  [ generic-using-phrase ]
+  "."

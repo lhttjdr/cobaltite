@@ -25,8 +25,8 @@ note: 12.0 boxes ID ROCKET alone, where the Japanese image of 11.0 boxes it OSVS
 known: ID DIVISION . PROGRAM-ID . PROG1 . | FLAG"COBOL370" flagged | IBM Enterprise COBOL has ID DIVISION (lr101a, `{ IDENTIFICATION | ID } DIVISION`, in tests/diagrams/ibm), and the Japanese image of 11.0 boxes ID OSVS VSC2 MF; the grammar keeps VSC2 for FLAG
 known: ID DIVISION . PROGRAM-ID . PROG1 . | FLAG"OS390" flagged | the same
 known: ID DIVISION . PROGRAM-ID . PROG1 . | FLAG"ENTCOBOL" flagged | the same
-known: PROGRAM-ID . PROG1 . REMARKS . | MF accepted | REMARKS is a reserved word only with OSVS and DOSVS (HRLHLHARES01U005), as its box says, and the grammar follows that; the test sets no directive
-known: PROGRAM-ID . PROG1 . REMARKS . COMMENT1 | MF accepted | the same
+known: PROGRAM-ID . PROG1 . REMARKS . | MF accepted (with OSVS) | REMARKS is a reserved word only with OSVS and DOSVS (HRLHLHARES01U005), as its box says, and the grammar follows that; the test sets no directive
+known: PROGRAM-ID . PROG1 . REMARKS . COMMENT1 | MF accepted (with OSVS) | the same
 ---
 <omit ISO2002 MF: [ { <MF: ID> | IDENTIFICATION } DIVISION "." ]>
 { program-id-paragraph

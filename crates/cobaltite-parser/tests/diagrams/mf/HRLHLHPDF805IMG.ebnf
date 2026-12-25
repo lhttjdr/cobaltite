@@ -12,6 +12,7 @@ known: ACCEPT ID1 | FLAG"COBOL370" flagged | the same words as format 1 (HRLHLHP
 known: ACCEPT ID1 | FLAG"OS390" flagged | the same words as format 1 (HRLHLHPDF801IMG), which has no box
 known: ACCEPT ID1 | FLAG"ENTCOBOL" flagged | the same words as format 1 (HRLHLHPDF801IMG), which has no box
 known: ACCEPT ID1 | FLAG"ISO2002" flagged | the same words as format 1 (HRLHLHPDF801IMG), which has no box
+known: ACCEPT ID1 AT POSITION NUMBER ID3 | MF:16,MF:17,MF:18 flagged | a gap: no page of 2.1 to 2.3 has POSITION after AT (HRLHLHPDF804IMG to 822IMG of the English 2.1 and the same bytes to ED22U2 have LINE and COLUMN alone; the chapter for RM/COBOL draws POSITION without AT and NUMBER), and the grammar has no mark of level for it yet (docs/todo.md)
 ---
 ACCEPT identifier-1
 [ AT {| LINE NUMBER { identifier-2 | integer-1 } | { COLUMN | COL | POSITION } NUMBER { identifier-3 | integer-2 } |}

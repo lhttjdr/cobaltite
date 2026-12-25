@@ -1,17 +1,19 @@
 id: GUID-C37C8AC1-3FA2-4752-9E87-A443D9680B14
 page: GUID-40C97453-A118-4A9E-B2F3-F177EC8C2764 型指定子, type-specifier
-versions: 3.0-8.0 10.0-11.0
+versions: 2.1-8.0 10.0-11.0
+# 2.1 to 2.3: the page GUID-40C97453-A118-4A9E-B2F3-F177EC8C2764 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21 to ED23/html) references GUID-C37C8AC1-3FA2-4752-9E87-A443D9680B14-low.png with the bytes of 3.0 (SHA-256 f3051637…, 2026-12-22; reference/micro-focus/enterprise-developer-2.1-ja)
+# 2.1 to 2.3: the examples of the page of 2.1 (string occurs 5, binary-long occurs any) agree with the picture, which does not rest on the amc bytes alone
 note: the image of Visual COBOL 3.0 and 4.0 is the same, bytes and name, on the page of the same ID (amc.rocketsoftware.co.jp/manuals/VC30/Eclipse and VC40, checked 2026-12-18); the local copies of 3.0 to 7.0 lack the page
 place: working-storage
 icons: ISO2002 MF | the page has no line of icons; BINARY-CHAR to BINARY-DOUBLE are ISO2002 MF in HRLHLHPDF40Q (USAGE) and HRLHLHPDF402
 template: 01 X1 {}.
 note: the page (managed COBOL reference) has no line of icons; its examples put a type specifier after the name of a data item (01 asNames string occurs 5. 01 abFigures binary-long occurs any.). 9.0 is not in the downloaded manuals (no page GUID-40C97453 there). The name is drawn misspelt, simple-type-specifer. The two lines are drawn one under the other with no brace, which elsewhere on these pages is a sequence; written so.
-known: BINARY-LONG OCCURS | MF accepted | the grammar takes OCCURS only with a size or ANY, as format 3 of the OCCURS clause draws it (HRLHLHPDF333IMG), which the type specifier names for arrays (GUID-40C97453); this drawing makes the integer optional, which no text of the page explains
+known: BINARY-LONG OCCURS | MF accepted (slip) | the grammar takes OCCURS only with a size or ANY, as format 3 of the OCCURS clause draws it (HRLHLHPDF333IMG), which the type specifier names for arrays (GUID-40C97453); this drawing makes the integer optional, which no text of the page explains
 known: BINARY-LONG OCCURS | FLAG"ISO2002" not flagged | the grammar takes OCCURS only with a size or ANY, as format 3 of the OCCURS clause draws it (HRLHLHPDF333IMG), which the type specifier names for arrays (GUID-40C97453); this drawing makes the integer optional, which no text of the page explains
-known: BINARY-LONG OCCURS | MF:19 accepted | the same
-known: BINARY-LONG OCCURS | MF:20 accepted | the same
-known: BINARY-LONG OCCURS | MF:21 accepted | the grammar takes OCCURS only with a size or ANY, as format 3 of the OCCURS clause draws it (HRLHLHPDF333IMG), which the type specifier names for arrays (GUID-40C97453); this drawing makes the integer optional, which no text of the page explains
-known: BINARY-LONG OCCURS | MF:22 accepted | the grammar takes OCCURS only with a size or ANY, as format 3 of the OCCURS clause draws it (HRLHLHPDF333IMG), which the type specifier names for arrays (GUID-40C97453); this drawing makes the integer optional, which no text of the page explains
+known: BINARY-LONG OCCURS | MF:19 accepted (slip) | the same
+known: BINARY-LONG OCCURS | MF:20 accepted (slip) | the same
+known: BINARY-LONG OCCURS | MF:21 accepted (slip) | the grammar takes OCCURS only with a size or ANY, as format 3 of the OCCURS clause draws it (HRLHLHPDF333IMG), which the type specifier names for arrays (GUID-40C97453); this drawing makes the integer optional, which no text of the page explains
+known: BINARY-LONG OCCURS | MF:22 accepted (slip) | the grammar takes OCCURS only with a size or ANY, as format 3 of the OCCURS clause draws it (HRLHLHPDF333IMG), which the type specifier names for arrays (GUID-40C97453); this drawing makes the integer optional, which no text of the page explains
 ---
 simple-type-specifier
   [ OCCURS [ integer ] ... ] ...

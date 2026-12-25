@@ -4,5 +4,8 @@ versions: 4.0-12.0
 place: procedure
 template: {}.
 icons: NET JVM | the line of icons before format 19
+known: SET CONTENT ID14 TO ( ID15 ) | MF:16,MF:17,MF:18 flagged | a gap: the grammar takes ( ID15 ) as an arithmetic expression in parentheses before it tries the list of values, so the identifier is not reported; with more than one value it is (docs/todo.md)
+known: SET CONTENT OF ID14 TO ( ID15 ) | MF:16,MF:17,MF:18 flagged | a gap: the grammar takes ( ID15 ) as an arithmetic expression in parentheses before it tries the list of values, so the identifier is not reported; with more than one value it is (docs/todo.md)
+known: SET CONTENT ID14 = ( ID15 ) | MF:18 flagged | a gap: the grammar takes ( ID15 ) as an arithmetic expression in parentheses before it tries the list of values, so the identifier is not reported; with more than one value it is (docs/todo.md)
 ---
 SET CONTENT [ OF ] identifier-14 { TO | "=" } "(" { identifier-15 | literal-2 } ... ")"

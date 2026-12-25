@@ -31,6 +31,8 @@ pub struct Lowered {
     pub(crate) sources: Vec<PathBuf>,
     /// The text of the source of each, after COPY and REPLACE, for coverage.
     pub(crate) texts: Vec<String>,
+    /// The name of each in the ids of the graph export and of coverage ([`cobaltite_graph::program_ids`]).
+    pub(crate) ids: Vec<String>,
     /// Those of each file, with the same programs in the same order.
     pub models: Vec<(PathBuf, Model)>,
 }
@@ -80,8 +82,8 @@ pub fn from_here(file: &str) -> String {
 /// The sources are read as the options say, or as a project does.
 pub enum Reader<'a> {
     Options(&'a Options, CobolParser),
-    /// With the options of Pro*COBOL from the command line, and what the programs are compiled to.
-    Project(Project, Session, &'a [String], CodeTarget),
+    /// With the options of the command line (those of Pro*COBOL, --unspecified), and what the programs are compiled to.
+    Project(Project, Session, &'a Options, CodeTarget),
 }
 
 /// A source without mistakes.
@@ -92,6 +94,9 @@ pub struct Source {
     pub utf8: bool,
     /// Its encoding, as `--encoding` or the project gives it: the bytes of its literals.
     pub encoding: String,
+    /// The same name as it was written, without spaces around it: for messages, which name it so (T0372); `encoding`
+    /// is in small letters, for comparisons.
+    pub encoding_name: String,
     /// Whether the SQL is for the preprocessor of HiRDB.
     pub hirdb: bool,
     /// Whether the SQL is for Pro*COBOL.
@@ -104,6 +109,8 @@ pub struct Source {
     pub directives: Arc<cobaltite_semantics::Directives>,
     /// Whether the file began with a byte order mark, see `cobaltite_semantics::Options::byte_order_mark`.
     pub byte_order_mark: Option<bool>,
+    /// The codes of its characters which the encoding has more than one code for, see `cobaltite_semantics::Options::source_bytes`.
+    pub source_bytes: Arc<cobaltite_core::sources::SourceBytes>,
 }
 
 impl Reader<'_> {
@@ -115,7 +122,7 @@ impl Reader<'_> {
         };
         let Some(folder) = &o.project else {
             if !o.storage_known {
-                return Err(wrong(format!("The storage rules of {} are not known.", o.syntax.title)));
+                return Err(wrong(crate::storage_unknown(o)));
             }
             return Ok(Reader::Options(o, executing_parser(o, target).map_err(wrong)?));
         };
@@ -124,10 +131,14 @@ impl Reader<'_> {
         }
         let project = Project::open(folder);
         let project = project.map_err(|e| wrong(format!("{}: {e}", folder.join(cobaltite_project::FILE_NAME).display())))?;
-        Ok(Reader::Project(project, Session::default(), &o.precompiler_options, target))
+        Ok(Reader::Project(project, Session::default(), o, target))
     }
 
-    /// Reports the mistakes, to `sink`.
+    /// Reports the mistakes, to `sink`. A file whose lines do not all end alike is decided here, for every
+    /// command which reads with this (run, compile, java, test): refused, it is told and `None`; accepted, the
+    /// warning of its point (T0411, `cobaltite_ir::line_endings`).
+    /// It is decided right after the parse, before any message of it and before whether it parsed: nothing of a
+    /// reading which is refused is told, the refusal is told even where that reading does not parse.
     pub fn read(&mut self, file: &Path, sink: &mut Sink) -> Result<Option<Source>, ExitCode> {
         match self {
             Reader::Options(o, parser) => {
@@ -135,6 +146,9 @@ impl Reader<'_> {
                     complain(&format!("{}: {e}", file.display()));
                     ExitCode::from(3)
                 })?;
+                if !line_endings_decided(file, &results.source_bytes, &o.rules, results.tree.as_ref(), &o.directives, sink) {
+                    return Ok(None);
+                }
                 let tree = results.tree.as_ref().filter(|_| results.valid);
                 let strict = match tree {
                     Some(t) if o.strict => o.syntax.check(&results.dialect_uses, Some(t), &[]),
@@ -149,24 +163,39 @@ impl Reader<'_> {
                 if !strict.is_empty() {
                     return Ok(None);
                 }
-                let encoding = cobaltite_core::util::source_encoding().unwrap_or_default();
-                Ok(Some(Source { tree: tree.clone(), rules: o.rules.clone(), utf8: is_utf8(&encoding), encoding: encoding.trim().to_lowercase(), hirdb: o.sql == Some(Precompiler::HiRdb), pro_cobol: o.sql == Some(Precompiler::Oracle), open_esql: o.sql == Some(Precompiler::OpenEsql), oracle: o.oracle, directives: o.directives.clone(), byte_order_mark: cobaltite_core::util::has_byte_order_mark(file) }))
+                // UTF-8 for a file with the byte order mark of UTF-8, which overrides SOURCE-ENCODING (GUID-8D8BB85B).
+                let encoding = cobaltite_core::util::program_encoding(file, &cobaltite_core::util::source_encoding().unwrap_or_default());
+                Ok(Some(Source { tree: tree.clone(), rules: o.rules.clone(), utf8: is_utf8(&encoding), encoding: encoding.trim().to_lowercase(), encoding_name: encoding.trim().to_string(), hirdb: o.sql == Some(Precompiler::HiRdb), pro_cobol: o.sql == Some(Precompiler::Oracle), open_esql: o.sql == Some(Precompiler::OpenEsql), oracle: o.oracle, directives: o.directives.clone(), byte_order_mark: cobaltite_core::util::has_byte_order_mark(file), source_bytes: Arc::new(results.source_bytes.clone()) }))
             }
-            Reader::Project(project, session, options, target) => {
+            Reader::Project(project, session, o, target) => {
                 let full = full_name(file);
-                let mut settings = project.settings_for(Path::new(&*full));
-                // Those of the command line come after those of the project.
-                if !options.is_empty() {
-                    settings.precompiler_options.push(options.to_vec());
+                // Those of the command line come after those of the project; PREPROCESS(cobsql) may choose Pro*COBOL.
+                let mut settings = project.settings_with(Path::new(&*full), &o.precompiler_options);
+                // --unspecified, for the points met while the lines are read (Dialect::with_unspecified).
+                settings.unspecified_command = o.unspecified_arguments.clone();
+                // A version whose storage rules are not known, as --dialect MF:12 (T0415): nothing is read or run.
+                if let Some(why) = cobaltite_project::storage_unknown(&settings) {
+                    complain(&format!("{}: {why}", file.display()));
+                    return Err(ExitCode::from(2));
                 }
+                crate::reading::tell_encoding(project, Path::new(&*full));
+                if let Some(why) = settings.refused.first() {
+                    complain(&format!("{}: {why}", file.display()));
+                    return Err(ExitCode::from(3));
+                }
+                // FORMAT=VARIABLE of them may give the format (Project::imply_format).
+                project.imply_format(Path::new(&*full), &mut settings);
                 let failed = |e: cobaltite_api::ApiError| {
                     complain(&e.message);
                     ExitCode::from(3)
                 };
-                let rules = session::rules(&settings).map_err(failed)?;
+                let rules = crate::with_unspecified(session::rules(&settings).map_err(failed)?, o);
                 let directives = session::directives(&settings).map_err(failed)?;
                 let oracle = session::oracle(&settings).map_err(failed)?;
                 let outcome = session.outcome(&full, &settings, *target).map_err(failed)?;
+                if !line_endings_decided(file, &outcome.source_bytes, &rules, outcome.tree.as_ref(), &directives, sink) {
+                    return Ok(None);
+                }
                 let told = |(token, text): &(Option<TokenRef>, String)| match token.as_ref().map(|t| t.start()) {
                     Some(p) => {
                         let name = p.resource().map_or_else(|| file.display().to_string(), |r| from_here(r));
@@ -177,14 +206,23 @@ impl Reader<'_> {
                 fn at<'a>(file: &'a Path, token: &'a Option<TokenRef>) -> impl FnOnce(&json::Paths) -> serde_json::Value + 'a {
                     move |p| token.as_ref().map_or_else(|| p.file(file), |t| p.token(file, t))
                 }
-                outcome.errors.iter().for_each(|e| sink.error(&told(e), "syntax", ids::SYNTAX_ERROR, &e.1, at(file, &e.0)));
-                outcome.warnings.iter().for_each(|w| sink.warning(&told(w), "syntax", ids::SYNTAX_WARNING, &w.1, at(file, &w.0)));
+                let bytes = |text: &str| cobaltite_parser::bad_bytes::is_message(text);
+                outcome.errors.iter().for_each(|e| match bytes(&e.1) {
+                    true => sink.error(&told(e), "encoding", ids::ENCODING_BYTES, &e.1, at(file, &e.0)),
+                    false => sink.error(&told(e), "syntax", ids::SYNTAX_ERROR, &e.1, at(file, &e.0)),
+                });
+                outcome.warnings.iter().for_each(|w| match bytes(&w.1) {
+                    true => sink.warning(&told(w), "encoding", ids::ENCODING_BYTES, &w.1, at(file, &w.0)),
+                    false => sink.warning(&told(w), "syntax", ids::SYNTAX_WARNING, &w.1, at(file, &w.0)),
+                });
                 let Some(tree) = outcome.tree.filter(|_| outcome.accepted) else {
                     let text = format!("Could not parse {}", file.display());
                     sink.error(&text, "syntax", ids::SYNTAX_UNPARSABLE, &text, |p| p.file(file));
                     return Ok(None);
                 };
-                Ok(Some(Source { tree, rules, utf8: is_utf8(&settings.encoding), encoding: settings.encoding.trim().to_lowercase(), hirdb: settings.sql == SqlPrecompiler::HiRdb, pro_cobol: settings.sql == SqlPrecompiler::Oracle, open_esql: settings.sql == SqlPrecompiler::OpenEsql, oracle, directives, byte_order_mark: cobaltite_core::util::has_byte_order_mark(file) }))
+                // UTF-8 for a file with the byte order mark of UTF-8, which overrides SOURCE-ENCODING (GUID-8D8BB85B).
+                let encoding = cobaltite_core::util::program_encoding(file, &settings.encoding);
+                Ok(Some(Source { tree, rules, utf8: is_utf8(&encoding), encoding: encoding.trim().to_lowercase(), encoding_name: encoding.trim().to_string(), hirdb: settings.sql == SqlPrecompiler::HiRdb, pro_cobol: settings.sql == SqlPrecompiler::Oracle, open_esql: settings.sql == SqlPrecompiler::OpenEsql, oracle, directives, byte_order_mark: cobaltite_core::util::has_byte_order_mark(file), source_bytes: Arc::new(outcome.source_bytes) }))
             }
         }
     }
@@ -226,10 +264,19 @@ pub fn lowered_into(o: &Options, sink: &mut Sink) -> Result<Lowered, ExitCode> {
 pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowered, ExitCode> {
     let mut reader = Reader::new(o, CodeTarget::Native)?;
     let files = inputs(o, 0)?;
-    let (mut lowered, mut sources, mut models, mut trees, mut texts) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    // Coverage has the ids of `analyze`, `@<unit>` included (docs/ai/graph-export/README.md, "Names of
+    // programs"), which only the whole project tells.
+    let shared_ids = match (&o.project, coverage) {
+        (Some(folder), true) => crate::coverage::SharedIds::of_project(folder).map_err(|e| {
+            complain(&format!("{}: {e}", folder.display()));
+            ExitCode::from(2)
+        })?,
+        _ => crate::coverage::SharedIds::default(),
+    };
+    let (mut lowered, mut sources, mut models, mut trees, mut texts, mut ids) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let mut code = 0;
     for file in &files {
-        let Some(Source { tree, rules, utf8, hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, .. }) = reader.read(file, sink)? else {
+        let Some(Source { tree, rules, utf8, encoding, hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, source_bytes, .. }) = reader.read(file, sink)? else {
             code = 1;
             continue;
         };
@@ -240,18 +287,36 @@ pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowe
             continue;
         }
         trees.push(tree.clone());
-        let model = cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options { rules: rules.clone(), hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, ..Default::default() });
-        match cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8, coverage }) {
+        let model = cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options { rules: rules.clone(), hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, source_bytes, encoding: Some(encoding), ..Default::default() });
+        let lowering = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8, coverage });
+        // The points of behaviour no manual settles which lowering accepted, as warnings of the file
+        // (docs/using/json.md, "Behaviour no manual settles").
+        for (notice, _) in cobaltite_rules::unspecified::take_reached() {
+            let line = format!("{}: warning: {}", file.display(), notice.text);
+            sink.made(&line, false, |p| cobaltite_cli::unspecified::noticed(&notice, p.file(file)));
+        }
+        match lowering {
             Ok(programs) => {
+                accepted_points(&programs, file, sink);
                 sources.extend(programs.iter().map(|_| file.clone()));
                 let text = tree.program_text();
                 texts.extend(programs.iter().map(|_| text.clone()));
+                // lower gives one program for each of the model, in its order.
+                let (unit, shared) = shared_ids.of_file(file);
+                let names = cobaltite_graph::program_ids_in(&model, &unit, shared);
+                assert_eq!(names.len(), programs.len(), "{}: one program of the model for each lowered one", file.display());
+                ids.extend(names);
                 lowered.push(programs);
                 models.push((file.clone(), model));
             }
             Err(errors) => {
                 for e in errors {
-                    sink.error(&format!("{}:{}", place(file, &e.position), e), "not-executable", ids::RUN_NOT_EXECUTABLE, &e.text, |p| json::ir_position(p, file, &e.position));
+                    let line = format!("{}:{}", place(file, &e.position), e);
+                    // A point which the policy refuses: kind `unspecified`, with its code as the ID.
+                    match e.code().and_then(|code| cobaltite_cli::unspecified::refusal_of(code, &rules.unspecified)) {
+                        Some((point, level)) => sink.made(&line, true, |p| cobaltite_cli::unspecified::refused(point, level, &e.text, json::ir_position(p, file, &e.position))),
+                        None => sink.error(&line, "not-executable", ids::RUN_NOT_EXECUTABLE, &e.text, |p| json::ir_position(p, file, &e.position)),
+                    }
                 }
                 code = 1;
             }
@@ -260,7 +325,24 @@ pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowe
     if code != 0 {
         return Err(ExitCode::from(code));
     }
-    Ok(Lowered { programs: cobaltite_ir::join(lowered), sources, texts, models })
+    Ok(Lowered { programs: cobaltite_ir::join(lowered), sources, texts, ids, models })
+}
+
+/// The points of behaviour no manual settles which the policy accepted when the programs of `file` were
+/// lowered: a warning of kind `unspecified` each, once for the file (docs/using/json.md, "Behaviour no manual
+/// settles").
+fn accepted_points(programs: &[Program], file: &Path, sink: &mut Sink) {
+    use cobaltite_rules::unspecified::Decision;
+    let mut seen = std::collections::HashSet::new();
+    for notice in programs.iter().flat_map(|p| &p.unspecified_notices).filter(|n| seen.insert(n.code.clone())) {
+        match sink {
+            Sink::Text => eprintln!("{}: warning: {}", file.display(), notice.text),
+            Sink::Json(paths, found) => {
+                let decision = Decision::Accept { value: &notice.value, notice: notice.clone() };
+                found.push(cobaltite_cli::unspecified::diagnostic(&decision, serde_json::json!({ "file": paths.name(&file.to_string_lossy()) })));
+            }
+        }
+    }
 }
 
 pub fn description(path: &Path) -> Result<Description, ExitCode> {
@@ -283,8 +365,9 @@ pub fn names(text: &str) -> Result<Names, String> {
 }
 
 /// The message control system which a description has.
-pub fn described_system(d: &Description) -> Result<Option<Local>, ExitCode> {
-    d.communication(&cobaltite_interp::now).map_err(|e| {
+/// Its messages are in `encoding`, that in which the source of the programs is read.
+pub fn described_system(d: &Description, encoding: Option<&str>) -> Result<Option<Local>, ExitCode> {
+    d.communication(&cobaltite_interp::now, encoding).map_err(|e| {
         eprintln!("{e}");
         ExitCode::from(2)
     })
@@ -332,10 +415,11 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
         eprintln!("{e}");
         ExitCode::from(2)
     };
-    let described_one = described.as_ref().map_or(Ok(None), |d| described_system(d.description()))?;
+    // The messages of the description are made when the encoding of the programs is known, after they are lowered.
+    let has_described_one = described.as_ref().is_some_and(|d| d.description().communication.is_some());
     let mut remote = None;
     let mut local = match &o.mcs {
-        Some(_) if described_one.is_some() => return Err(wrong("The description of the input has communication already, so --mcs cannot be used.".into())),
+        Some(_) if has_described_one => return Err(wrong("The description of the input has communication already, so --mcs cannot be used.".into())),
         Some(address) if crate::mcs::is_address(address) => {
             remote = Some(Remote::connect(address, o.started.clone()).map_err(wrong)?);
             None
@@ -345,7 +429,7 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
             Some(Local::new(&configuration, moment(&cobaltite_interp::now()), o.started.clone()).map_err(wrong)?)
         }
         None if o.started.is_some() => return Err(wrong("--started-by needs --mcs.".into())),
-        None => described_one,
+        None => None,
     };
     if described.is_some() && o.debugging {
         eprintln!("With --input this is in that file, as debugging = true, so --debugging cannot be used.");
@@ -364,6 +448,21 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
         Err(code) => return Err(code),
     };
     report_assumed(&all, &mut sink);
+    if let (true, Some(d)) = (has_described_one, &described) {
+        let encoding = all.programs.first().and_then(|p| p.source_encoding.as_deref());
+        local = described_system(d.description(), encoding)?;
+    }
+    // The server of output=tcpserver listens before the program starts, or nothing runs.
+    let mut listener = match &agent {
+        Some(a) if a.output.as_deref() == Some("tcpserver") => match crate::coverage::listen(&a.address) {
+            Ok(l) => Some(l),
+            Err(e) => {
+                complain(&e);
+                return Err(ExitCode::from(2));
+            }
+        },
+        _ => None,
+    };
     // With --json what the program writes goes into the document.
     let (mut written, mut written_errors) = (Vec::new(), Vec::new());
     // Whoever looks at a terminal wants to see every line at once.
@@ -392,15 +491,16 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
     let world = World { input: &mut input, out: &mut out, errors: &mut errors, now: &cobaltite_interp::now, switches: o.switches.clone().unwrap_or_default(), arguments: o.arguments.clone(), debugging: o.debugging, mcs, described: described.as_mut(), terminal: console.as_mut().map(|c| c as &mut dyn Terminal) };
     let mut counts = cobaltite_interp::Coverage::default();
     let result = match &agent {
-        Some(a) if a.output.as_deref() == Some("tcpserver") => {
+        Some(a) if listener.is_some() => {
+            let listener = listener.take().expect("listening");
             // The counts may be dumped over TCP while the program runs (`cobaltite coverage dump`).
             let shared = std::sync::Arc::new(std::sync::Mutex::new(counts));
             let stop = std::sync::atomic::AtomicBool::new(false);
-            let meta = crate::coverage::dumpable(&all.programs, &all.sources, &all.texts);
-            let (address, session) = (a.address.clone(), a.session.clone());
+            let meta = crate::coverage::dumpable(&all.programs, &all.sources, &all.texts, &all.ids);
+            let session = a.session.clone();
             let r = std::thread::scope(|scope| {
                 let serve = scope.spawn(|| {
-                    crate::coverage::serve_tcp(&address, &stop, |command| {
+                    crate::coverage::serve_tcp(listener, &stop, |command| {
                         let mut cov = shared.lock().unwrap();
                         let doc = crate::coverage::dumped(&meta, &cov, session.as_deref());
                         if command == "dump-reset" {
@@ -424,9 +524,11 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
         None => cobaltite_interp::run_in(&all.programs, world),
     };
     drop(console);
+    // The points of behaviour no manual settles which the run reached and accepted.
+    let reached = cobaltite_interp::reached();
     // Also after a failure, as JaCoCo writes at the end of the run, whatever its end.
     if let Some(agent) = &agent {
-        let counted = crate::coverage::counted(&all.programs, &all.sources, &all.texts, &counts, agent.session.as_deref());
+        let counted = crate::coverage::counted(&all.programs, &all.sources, &all.texts, &all.ids, &counts, agent.session.as_deref());
         if let Err(e) = crate::coverage::write(&agent.path(), counted, agent.append) {
             complain(&format!("{}: {e}", agent.path().display()));
         }
@@ -437,23 +539,30 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
     if let (Err(e), false) = (&result, o.json) {
         complain(&all.explained(e));
     }
+    if !o.json {
+        // After what the program wrote (docs/unspecified-behaviour.md, "JSON").
+        cobaltite_cli::unspecified::lines(&reached).iter().for_each(|l| eprintln!("{l}"));
+    }
     described.iter().for_each(|d| report_unused(d, &mut sink));
     report_left(local.as_ref(), &mut sink);
     if o.json {
-        return run_document(o, sink, Some((&all, &result)), described.as_ref(), &written, &written_errors);
+        return run_document(o, sink, Some((&all, &result, &reached)), described.as_ref(), &written, &written_errors);
     }
     Ok(result.map_or(ExitCode::from(3), |code| ExitCode::from(code as u8)))
 }
 
-/// The document of `run --json` (docs/json.md). Without `ran` nothing was executed, as a source
+/// The points of behaviour no manual settles which a run reached, with the program and the position.
+type Reached = cobaltite_rules::unspecified::Notices<(usize, Position)>;
+
+/// The document of `run --json` (docs/using/json.md). Without `ran` nothing was executed, as a source
 /// has mistakes.
-fn run_document(o: &Options, sink: Sink, ran: Option<(&Lowered, &Result<i32, Failure>)>, described: Option<&Described>, written: &[u8], written_errors: &[u8]) -> Result<ExitCode, ExitCode> {
+fn run_document(o: &Options, sink: Sink, ran: Option<(&Lowered, &Result<i32, Failure>, &Reached)>, described: Option<&Described>, written: &[u8], written_errors: &[u8]) -> Result<ExitCode, ExitCode> {
     let Sink::Json(paths, diagnostics) = sink else { unreachable!("run_document is only for --json") };
     let files = inputs(o, 0)?;
     let (end, return_code, failure, exit) = match ran {
         None => ("not-run", None, None, json::exit::FOUND),
-        Some((_, Ok(code))) => ("returned", Some(*code), None, *code as u8),
-        Some((all, Err(f))) => {
+        Some((_, Ok(code), _)) => ("returned", Some(*code), None, *code as u8),
+        Some((all, Err(f), _)) => {
             let (end, position) = match f {
                 Failure::Program { program, position, .. } => ("error", all.json_position(&paths, *program, position)),
                 Failure::Input(_) => ("input", serde_json::Value::Null),
@@ -463,7 +572,7 @@ fn run_document(o: &Options, sink: Sink, ran: Option<(&Lowered, &Result<i32, Fai
                 Failure::Program { text, .. } => text.clone(),
                 other => other.to_string(),
             };
-            (end, None, Some(serde_json::json!({ "text": text, "position": position })), json::exit::IO)
+            (end, None, Some(serde_json::json!({ "text": text, "id": f.id(), "position": position })), json::exit::IO)
         }
     };
     let mut document = serde_json::Map::new();
@@ -474,8 +583,13 @@ fn run_document(o: &Options, sink: Sink, ran: Option<(&Lowered, &Result<i32, Fai
     document.insert("end".into(), end.into());
     document.insert("return_code".into(), return_code.into());
     document.insert("failure".into(), failure.into());
+    let unspecified = match ran {
+        Some((all, _, reached)) => cobaltite_cli::unspecified::reached(reached, |(program, position)| all.json_position(&paths, *program, position)),
+        None => serde_json::Value::Array(Vec::new()),
+    };
+    document.insert("unspecified".into(), unspecified);
     let sql = match (ran, described) {
-        (Some((all, _)), Some(d)) => sql_summary(all, &paths, d),
+        (Some((all, _, _)), Some(d)) => sql_summary(all, &paths, d),
         _ => serde_json::Value::Null,
     };
     document.insert("sql".into(), sql);
@@ -486,7 +600,7 @@ fn run_document(o: &Options, sink: Sink, ran: Option<(&Lowered, &Result<i32, Fai
     Ok(ExitCode::from(exit))
 }
 
-/// What the EXEC SQL statements which were executed ended with, for `run --json` (docs/json.md):
+/// What the EXEC SQL statements which were executed ended with, for `run --json` (docs/using/json.md):
 /// how many ended with each SQLCODE and SQLSTATE, as the program got them, and the last one with
 /// an error, SQLCODE below 0. `null` if none was executed.
 fn sql_summary(all: &Lowered, paths: &json::Paths, d: &Described) -> serde_json::Value {
@@ -525,4 +639,30 @@ fn with_transactions(o: &Options, mut d: Description) -> Result<Description, Exi
         cics.transactions.entry(id.clone()).or_insert_with(|| program.clone());
     }
     Ok(d)
+}
+
+/// The line endings of a file read, which USR001 (Micro Focus) or USR002 decides (T0411): told to `sink`;
+/// `false` if refused, when nothing of the file may be executed, translated or told.
+pub(crate) fn line_endings_decided(file: &Path, bytes: &cobaltite_core::sources::SourceBytes, rules: &Rules, tree: Option<&Rc<Tree>>, directives: &cobaltite_semantics::Directives, sink: &mut Sink) -> bool {
+    let terminal = tree.is_some_and(|t| cobaltite_semantics::names_terminal_format(t, directives));
+    let found = cobaltite_ir::line_endings::line_endings(bytes, rules, terminal);
+    for e in &found.refused {
+        let line = format!("{}:{}", place(file, &e.position), e);
+        match e.code().and_then(|code| cobaltite_cli::unspecified::refusal_of(code, &rules.unspecified)) {
+            Some((point, level)) => sink.made(&line, true, |p| cobaltite_cli::unspecified::refused(point, level, &e.text, json::ir_position(p, file, &e.position))),
+            None => unreachable!("a refusal of USR001 or USR002 names it"),
+        }
+    }
+    if !found.refused.is_empty() {
+        return false;
+    }
+    for (notice, at) in &found.accepted {
+        let line = format!("{}:{}:{}: warning: {}", place(file, at), at.line, at.column, notice.text);
+        sink.made(&line, false, |p| cobaltite_cli::unspecified::noticed(notice, json::ir_position(p, file, at)));
+    }
+    for w in &found.warnings {
+        let line = format!("{}:{}:{}: warning: {}", place(file, &w.position), w.position.line, w.position.column, w.text);
+        sink.warning(&line, "source", ids::SOURCE_LONE_CR, &w.text, |p| json::ir_position(p, file, &w.position));
+    }
+    true
 }

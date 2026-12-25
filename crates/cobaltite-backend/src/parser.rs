@@ -52,8 +52,17 @@ pub struct ParseOptions {
     /// The symbols of conditional compilation which are defined from outside the source: those of
     /// DEFINE= of Pro*COBOL (Pro*COBOL Programmer's Guide 10.2, 14-14).
     pub defines: Vec<String>,
+    /// The folders of INCLUDE= of Pro*COBOL by level, for EXEC SQL INCLUDE: see
+    /// [`cobaltite_parser::ParserConfig::sql_include_folders`].
+    pub sql_include_folders: Vec<Vec<PathBuf>>,
+    /// See [`cobaltite_parser::ParserConfig::cobcpy`].
+    pub cobcpy: Vec<PathBuf>,
     /// See [`cobaltite_parser::ParserConfig::target`].
     pub target: CodeTarget,
+    /// What reading the text found of its bytes ([`cobaltite_core::util::read_source_file_checked`]): those which
+    /// were no character of the encoding, told as [`cobaltite_parser::bad_bytes`] tells them, and the codes of the
+    /// characters with more than one ([`ParseOutcome::source_bytes`]). `None` for text not read from the file.
+    pub read: Option<cobaltite_core::util::ReadBytes>,
 }
 
 /// Lines of code, as counted by `LOCCount`.
@@ -81,6 +90,8 @@ pub struct ParseOutcome {
     pub errors: Vec<(Option<TokenRef>, String)>,
     pub warnings: Vec<(Option<TokenRef>, String)>,
     pub loc: Loc,
+    /// See [`cobaltite_parser::ParseResults::source_bytes`].
+    pub source_bytes: cobaltite_core::sources::SourceBytes,
 }
 
 /// Turns COBOL text into a [`ParseOutcome`].
@@ -104,7 +115,7 @@ impl GrammarParser {
     fn source(&self, text: &str, path: &str, opts: &ParseOptions) -> Box<dyn Source> {
         let lines =
             LineSplitter::with_options(Some(path.into()), text, opts.line_endings.clone(), opts.sticky_line_endings)
-                .with_column_rule(column_rule(opts.tab_length, opts.tab_stops.clone()));
+                .with_column_rule(column_rule(opts.tab_length, opts.tab_stops.clone(), opts.dialect.is_some_and(|d| d.counts_bytes())));
         // What some characters are, as the directives say: see `cobol_tokens` in cobaltite-parser.
         let characters = std::rc::Rc::new(std::cell::Cell::new(opts.dialect.map(|d| d.characters()).unwrap_or_default()));
         let lines = SourceCharacters::new(Box::new(lines), characters.clone());
@@ -123,7 +134,7 @@ impl GrammarParser {
         };
         let area = ProgramArea::new(Box::new(directives), opts.tab_length, opts.tab_stops.clone());
         let area = match opts.dialect {
-            Some(d) => d.with_comments(area),
+            Some(d) => d.with_comments(area).with_dialect(d.name),
             None => area,
         };
         let tokens = TokenSeparator::new(Box::new(area));
@@ -133,7 +144,7 @@ impl GrammarParser {
             Some(d) => Box::new(cobaltite_grammars::notes::NoteText::new(comments, d)),
             None => comments,
         };
-        let continued: Box<dyn Source> = Box::new(ContinuationOfLines::new(Box::new(SqlComments::new(comments))));
+        let continued: Box<dyn Source> = Box::new(ContinuationOfLines::new(Box::new(cobaltite_parser::bad_bytes::BadByteTokens::new(Box::new(SqlComments::new(comments))))));
         let words: Box<dyn Source> = match opts.dialect {
             Some(d) => Box::new(cobaltite_grammars::reserved::ReservedWords::new(continued, d)),
             None => continued,
@@ -144,6 +155,8 @@ impl GrammarParser {
 
 impl Parser for GrammarParser {
     fn parse(&self, text: &str, path: &str, opts: &ParseOptions, kept: Option<&mut KeptParse>) -> ParseOutcome {
+        // A program file with the byte order mark of UTF-8 is a program in UTF-8 (GUID-8D8BB85B).
+        let _marked = cobaltite_parser::bad_bytes::MarkedProgram::enter(Some(std::path::Path::new(path)));
         let grammars = &*self.grammars;
         let rule_name = if opts.copybook { "copybook" } else { "compilationGroup" };
         let Some(rule) = grammars.rule(cobaltite_grammars::COBOL, rule_name) else {
@@ -159,6 +172,10 @@ impl Parser for GrammarParser {
             .to(Box::new(TreeBuilder::new(false)));
         if let Some(dialect) = opts.dialect {
             parse = parse.with_names(|source| dialect.names(grammars, source));
+        }
+        // As cobaltite_parser does: a copybook by itself does not tell the decimal point.
+        if !opts.copybook {
+            parse = parse.with_decimal_comma(cobaltite_grammars::decimal_comma::decimal_comma_of(opts.dialect.or(opts.strict)));
         }
         let mut kept = kept;
         if let Some(kept) = &mut kept {
@@ -220,9 +237,17 @@ impl Parser for GrammarParser {
                 comments: l.number_of_lines_with_comments().max(0) as usize,
             })
             .unwrap_or_default();
-        // Lines of which it is not known what they are: a program with them is not executed.
-        let unclear: Vec<String> =
+        // Lines of which it is not known what they are, or in which area their text is
+        // (`ProgramArea::problems`): a program with them is not executed.
+        let mut unclear: Vec<String> =
             parse.source_mut().find_source::<SourceCharacters>().map(|a| a.problems().to_vec()).unwrap_or_default();
+        // With the message of Pro*COBOL instead where it refuses the same line.
+        let refused = parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.precompiler_refused_lines().to_vec()).unwrap_or_default();
+        let block = parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.precompiler_block_lines().to_vec()).unwrap_or_default();
+        let executing = opts.executing;
+        unclear.extend(parse.source_mut().find_source::<ProgramArea>().map(|a| a.problems_but(&refused, &block, executing)).unwrap_or_default());
+        // Indented lines of free format which look like directives (CompilerDirectives::indented_directives).
+        unclear.extend(parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.indented_directives().to_vec()).unwrap_or_default());
         for problem in unclear {
             if opts.executing {
                 accepted = false;
@@ -231,9 +256,41 @@ impl Parser for GrammarParser {
                 parse.messages().warn(None, problem);
             }
         }
+        // Bytes which are no character of the encoding: a program with them is not executed.
+        let read_bad = opts.read.as_ref().map_or(&[][..], |r| &r.bad[..]);
+        let bad = match read_bad.is_empty() {
+            true => Vec::new(),
+            false => {
+                let splitter = LineSplitter::with_options(Some(path.into()), text, opts.line_endings.clone(), opts.sticky_line_endings)
+                    .with_column_rule(column_rule(opts.tab_length, opts.tab_stops.clone(), opts.dialect.is_some_and(|d| d.counts_bytes())));
+                cobaltite_parser::bad_bytes::placed(splitter, text, read_bad)
+            }
+        };
+        if !bad.is_empty() {
+            // In a comment they cannot change what runs: a warning also when executing.
+            let seen = parse.source_mut().find_source::<cobaltite_parser::bad_bytes::BadByteTokens>().map(|s| s.seen().to_vec()).unwrap_or_default();
+            let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
+            for told in cobaltite_parser::bad_bytes::sorted(bad, &seen, tree.as_ref()) {
+                if opts.executing && !told.in_comment {
+                    accepted = false;
+                    parse.messages().error(told.token, told.text);
+                } else {
+                    parse.messages().warn(told.token, told.text);
+                }
+            }
+        }
         // Statements which may be cut at column 72: a remark only, see `ProgramArea::cut_lines`.
         if let Some(cut) = parse.source_mut().find_source::<ProgramArea>().and_then(|a| a.cut_lines()) {
             parse.messages().warn(None, cut);
+        }
+        // Lines which Pro*COBOL would read otherwise, by its FORMAT and IRECLEN: a program with them
+        // is not executed (CompilerDirectives::with_precompiler_lines).
+        if opts.executing {
+            let refused = parse.source_mut().find_source::<CompilerDirectives>().map(|d| d.precompiler_problems()).unwrap_or_default();
+            for problem in refused {
+                accepted = false;
+                parse.messages().error(None, problem);
+            }
         }
         parse.done();
 
@@ -264,7 +321,12 @@ impl Parser for GrammarParser {
             (std::mem::take(&mut m.errors), std::mem::take(&mut m.warnings))
         };
 
-        ParseOutcome { accepted, tree, tokens, token_trees, errors, warnings, loc }
+        // The codes of the text, under the name its splitter gives its positions.
+        let mut source_bytes = cobaltite_core::sources::SourceBytes::default();
+        if let Some(read) = &opts.read {
+            source_bytes.add(Some(path), read.codes.clone());
+        }
+        ParseOutcome { accepted, tree, tokens, token_trees, errors, warnings, loc, source_bytes }
     }
 }
 
@@ -306,6 +368,8 @@ impl Parser for PreprocessingParser {
             dialect: opts.dialect,
             executing: opts.executing,
             defines: opts.defines.clone(),
+            sql_include_folders: opts.sql_include_folders.clone(),
+            cobcpy: opts.cobcpy.clone(),
             target: opts.target,
             ..Default::default()
         };
@@ -317,8 +381,14 @@ impl Parser for PreprocessingParser {
         };
         let file = Some(std::path::Path::new(path));
         let r = match kept {
-            Some(kept) => parser.parse_again(file, text, kept),
-            None => parser.parse_text(file, text),
+            Some(kept) => match &opts.read {
+                Some(read) => parser.parse_again_read(file, text, kept, read),
+                None => parser.parse_again(file, text, kept),
+            },
+            None => match &opts.read {
+                Some(read) => parser.parse_read(file, text, read),
+                None => parser.parse_text(file, text),
+            },
         };
         let mut warnings: Vec<(Option<TokenRef>, String)> =
             r.warnings.into_iter().map(|m| (m.token, m.text)).collect();
@@ -338,6 +408,7 @@ impl Parser for PreprocessingParser {
                     comments: l.lines_with_comments.max(0) as usize,
                 })
                 .unwrap_or_default(),
+            source_bytes: r.source_bytes,
         }
     }
 }

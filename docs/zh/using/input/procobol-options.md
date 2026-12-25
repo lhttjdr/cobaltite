@@ -1,0 +1,180 @@
+# Pro*COBOL 的选项
+
+[English](../../../using/input/procobol-options.md) · 简体中文 · [日本語](../../../ja/using/input/procobol-options.md)
+
+本文是英文版 [`docs/using/input/procobol-options.md`](../../../using/input/procobol-options.md) 的翻译，以英文版为准。
+
+属于 [描述程序的输入](README.md)。相关：[文档目录](../../README.md#文档目录)
+
+改变程序行为的 Pro*COBOL 选项，按其命令行的写法给出：`--precompiler-option MODE=ANSI`（可重复），或在 `cobaltite.toml` 的 `[source]` 或 `[[override]]` 中写 `precompiler-options = ["MODE=ANSI"]`。它们只用于 `sql = "oracle"`；那里的 `pro-cobol = "8.0.5"` 也是，它选择 `--strict` 检查其 SQL 的版本（`--sql oracle:8.0.5`，见 [compatibility.md](../../dialects/compatibility/README.md#预编译器)）。命令行上的排在项目的之后。MODE 设定其 Table 14-1 中的选项，除非这些选项在同一层或更后一层给出（Pro\*COBOL Programmer's Guide 10.2，14-3）。一个都没有时，按 MODE=ORACLE。
+
+`cobaltite.toml` 也可以像命令行那样在 `sql` 中给出版本：`sql = "oracle:19"` 等于 `sql = "oracle"` 加 `pro-cobol = "19"`，在 `[source]` 和 `[[override]]` 中都可以。
+
+- 版本与 `--sql oracle:V` 的相同；其他版本被拒绝，并列出可用的版本。
+- 旁边的 `pro-cobol` 给出不同版本时被拒绝，因为两者矛盾。
+- 描述的 `[database]` 中的 `kind = "oracle:23"` 是另一回事：它是服务器的主版本，由 CONNECT 检查（见 [Pro\*COBOL 的数据库](databases.md#procobol-的数据库)）。
+
+| 选项 | 改变什么 |
+|---|---|
+| `MODE` | ORACLE、ANSI、ANSI14 或 ANSI13（也可写 ISO、ISO14、ISO13），设定其余选项（Table 14-1）。ANSI 和 ANSI14 时，状态变量是 `SQLCODE`、`SQLSTATE` 还是 SQLCA，取决于声明了哪些、声明在哪里，按 Table 8-5（8-28）；它不支持的组合会被拒绝。ANSI 时已打开的游标不会再次打开（5-11），没有指示变量时截断文本不算错误（5-5）。 |
+| `CLOSE_ON_COMMIT` | YES：COMMIT 和 ROLLBACK 关闭所有没有 WITH HOLD 的游标（5-11、14-11）。 |
+| `CWH_SQL99` | 从 11.2 起才有。YES 为默认值：ROLLBACK 也关闭 WITH HOLD 的游标；NO 让它们保持打开，与 11.2 之前的所有版本一样（Programmer's Guide 11.2，What's New xxvii、E-18；26，Table 14-2、E.14）。COMMIT 不受影响。对更早的版本拒绝；在 `EXEC ORACLE OPTION` 中也拒绝，因为它是 “command-line option”（11.2，E-18）。测试 `cwh_sql99_values`、`cwh_sql99_rollback_closes_held_cursor`。 |
+| `DECLARE_SECTION` | YES：只有 Declare Section 中的数据项才是宿主变量（2-15、14-13）。因此 SQL 语句中的名字只在这些数据项中查找：Declare Section 之外的同名数据项既不会使它有歧义，在嵌套程序中也不会遮蔽外层程序的 GLOBAL 数据项（2-17、2-18）。几个宿主变量共有的名字会被拒绝，Pro\*COBOL 也以 PCB-00224 "Ambiguously referenced variable" 拒绝它：必须写成 `GROUP.ITEM` 加以限定（4-17、4-18；8.0.5 到 26 的各版指南都相同）。默认值 NO 时，所有数据项都算。 |
+| `END_OF_FETCH` | 100 或 1403：没有行时的 `SQLCODE`（14-14）。描述中的 `not-found` 优先。 |
+| `DYNAMIC`、`TYPE_CODE` | ANSI：用于 ANSI 动态 SQL 的描述符（10-9）。 |
+| `UNSAFE_NULL` | YES：没有指示变量时，NULL 使宿主变量保持原样，其内容随后视为未知（5-4、14-30）。只能与 MODE=ORACLE 一起用。 |
+| `VARCHAR` | YES：层号 49 的两项组成的组是 VARCHAR；默认 NO，此时它是两个宿主变量（4-21、14-31）。 |
+| `ASSUME_SQLCODE` | YES：MODE=ANSI 或 ANSI14 时，`SQLCODE` 在 Declare Section 之外也是状态变量，并且必须声明（Table 8-6，8-29）。不能与 DECLARE_SECTION=NO 一起用（8-28）。 |
+| `DBMS` | V7 或 V8：没有指示变量时截断文本不算错误（7-4）。没有指示变量表的宿主表会被拒绝，因为 8.0.5 版指南说这时以 ORA-01406 停止（10-6）。 |
+| `PICX` | 默认的 CHARF 发送 `PIC X` 宿主变量时带着末尾空格（全是空格的也一样），经数据库时作为与数据项同样大小的 CHAR，Oracle 与 CHAR 比较时补空格比较，与 VARCHAR2 比较时不补（T0352）；宿主表的元素也一样，各自作为其大小的 CHAR 发送，PL/SQL 块以元素为其字节数的 CHAR 表收到（6-11，Table 6-1；19c，6.6 GUID-F737A34F）；CONNECT 的用户名和密码不带末尾空格；PL/SQL 块也以数据项字节数的 CHAR 收到标量（19c，4.1.2.2 GUID-C6E97CC3），块赋给它的值比这些字节长时属于 `USQ051`（[未规定的行为](../../unspecified-behaviour.md#exec-sql-的点)）；块可能给这种标量赋值时，Java 在块执行前拒绝（尚未支持）。VARCHAR2 去掉末尾空格，作为 VARCHAR2 发送，因此全是空格的成为空文本，Oracle 把它当作 NULL。VARCHAR2 时，`EXEC SQL VAR ... IS CHAR` 是 VARCHAR2（1），会去掉末尾空格；ANSI 动态 SQL 中 PIC X 的类型码是 1（4-23、4-37、14-25）。ANSI 描述符的 TYPE 和 SQLDA 的 BNDDVTYP 不论 PICX 如何都决定其值的发送方式：VARCHAR2（1）去掉空格，LONG（8）和 CHARF（96）保留空格，CHARF 作为 CHAR 发送（10-3，Table 11-2 on 11-12；`descriptor_texts_1_8_96_and_their_blanks_4_23`，tests/oracle `ansicharf`）。Java 用 setFixedCHAR 绑定 CHAR；字节原样发送时（setCHAR，或在 JA16SJIS 的数据库中作为 RAW），在语句文本中把它转换为 `CHAR(n BYTE)`，使其同样补空格比较，超过 CHAR 的 2000 字节时，以及字节以单独的 JA16SJIS 首字节结尾时（Oracle Free 23.26.4 在该转换中丢弃它）拒绝（tests/oracle `samecharset-charf`，tests/oracle-sjis `charf-82a0`、`invalid-82`、`invalid-4182`）。无论哪种，回答都按去掉末尾空格的值匹配。 |
+| `SELECT_ERROR` | NO：`SELECT ... INTO` 找到的行多于它能容纳的行时不算错误；有 ORDER BY 时取前面的行，没有时取哪些行未知，所以回答必须给出它实际得到的行（14-27）。 |
+| `COMMON_PARSER` | YES：没有冒号的宿主变量会被拒绝（Programmer's Guide 11.2，14-33）。那里的其他限制属于连接数据库的预编译器，这里没有。 |
+| `DEFINE` | `EXEC ORACLE IFDEF` 的符号（2-18、14-14），与 `--define` 相同。 |
+| `NESTED` | NO：`EXEC SQL INCLUDE` 给出的 SQLCA、ORACA 和 SQLDA 不是 GLOBAL（2-17、14-23）；见上文。 |
+| `ORACA` | YES：填写 ORACA（8-17）；见上文。也可写在 `EXEC ORACLE OPTION` 中。 |
+| `THREADS` | YES：允许 `ENABLE THREADS`，且每个可执行语句都必须位于某个运行时上下文的 `CONTEXT USE` 之后（12-5、14-29）。它不是 MODE 的微选项；默认值为 NO。 |
+| `MEMFORPREFETCH` | 与 `PREFETCH` 一样不改变结果：它是 OPEN 预先取行所用的内存，用于提高单行 FETCH 的速度，没有默认值（Programmer's Guide 12.2，14-35、14-36）。也可写在 `EXEC ORACLE OPTION` 中。从 12.1 起才有，所以更早的版本（`--sql oracle:11.2`）会拒绝；取值 0 到 4294967294（12.1 到 26 的选项表）。只有最后一个有效（26，14.3.1）。 |
+| `PREFETCH` | 不改变结果：OPEN 预先取行，只是减少与服务器的往返（10.2，5-13；26，14.8.50）。也可写在 `EXEC ORACLE OPTION` 中。8.1.5 到 26 的各版指南都没有说这样一来后面某行的错误会在 OPEN 时报告。它随 8.1.3 出现（Programmer's Guide 9.2，xli；8.1.5，A-2），所以对 8.0.5 和 1.8 拒绝。取值 0 到 9999（8.1.5，5-20；10.2，5-13）。从 11.1 起，可滚动游标下的第二节写的是 0 到 65535（11.1，5-16；26，5.6.3），与第一节的 9999（11.1，5-13；26，5.5.9）不一致，而各版选项本身那一页都没有给出范围，所以 10000 到 65535 被拒绝（测试 `prefetch_ranges_by_release`）；在还不知道版本的 `PREPROCESS(cobsql)` 中也被拒绝，因为每个版本都拒绝它们。只有最后一个有效（26，14.3.1）。 |
+| `FORMAT`、`IRECLEN`、`ORECLEN` | Pro\*COBOL 读取源程序各行的方式，必须与 Cobaltite 读取它们的格式一致：见 [COMP5 与 FORMAT](#comp5-与-format)。不能写在 `EXEC ORACLE OPTION` 中。FORMAT=TERMINAL 和 COMP5 被拒绝。 |
+
+UNSAFE_NULL=NO（默认）时，没有指示变量的 NULL 使语句以 SQLCODE -1405 和 SQLSTATE 22002 结束（14-30、7-4、7-7）。此时 SQLERRMC 是 `pro-cobol` 所指版本的 Oracle Database Error Messages 中 ORA-01405 的文本：8.0.5 到 19 为 `ORA-01405: fetched column value is NULL`（8.0.5，15-112；19，72-58；10.1 到 11.2 的手册没有这一条，其前后的手册一致），26 为 `ORA-01405: The fetched column returned a NULL value.`（其 error help 页）。版本为 1.8、20、21 和 23 时，使用 SQLERRM 的程序会被拒绝：这里没有 1.8、20 和 23 的这本手册，而 21 的手册（72-59）与其 21c 的 error help 页不一致。使用 SQLERRD 的程序同样会被拒绝，因为语句失败后 SQLERRD(3) 没有定义，而对宿主表，手册没有说含 NULL 的那一行是否计入（8-9）。
+
+只影响列表、消息、生成的代码或运行速度的选项不起作用。第 14 章的其他选项按下表逐个决定，每个拒绝都附有理由和页码；手册不允许同时出现的取值也会被拒绝。
+
+- 不在 8.0.5 到 26 各版指南任何选项表中的名称被拒绝（26，14.7，Table 14-2）。
+- 名称的缩写就是它所代表的选项；有歧义的缩写被拒绝，并列出它可能代表的名称：“You can abbreviate the names of options unless the abbreviation is ambiguous”（26，14.3；10.2，14-3）。
+  - 命令行、配置、`PREPROCESS(cobsql)` 和 `EXEC ORACLE OPTION` 中都如此。
+  - 缩写在 8.0.5 到 26 所有指南的选项名中解析，所以只在较早版本中才唯一的缩写（11.1 之前 PIC 表示 PICX）也作为有歧义被拒绝。
+  - 测试 `option_abbreviations_by_14_3`、`cobsql_prefetch_range_and_abbreviations`、`inline_options_by_table_14_2`。
+- 取 YES 或 NO 的选项也接受 TRUE 和 1 表示 YES，FALSE 和 0 表示 NO：“Some options take Boolean values, which you can represent with the strings YES or NO, TRUE or FALSE, or with the integer literals 1 or 0, respectively”（26，14.3；10.2，14-2）。
+  - 从 Precompilers 1.8（第 6 章“Precompiler Options”）、8.0.5 到 26 的每版指南都这样写，所以对所有版本都成立。
+  - 命令行、配置、`PREPROCESS(cobsql)` 和 `EXEC ORACLE OPTION` 中都如此；消息中显示 YES 或 NO。
+  - 适用于 `{YES | NO}` 的选项（Table 14-2）。还接受名称的 OUTLINE 和 PLAN_BASELINE，以及取数字的选项，保持所给的值。测试 `boolean_values_by_14_3`。
+- 同一选项给出多次时只有最后一个有效，也只检查它的值（26，14.3.1），PREFETCH 和 MEMFORPREFETCH 也一样（测试 `prefetch_checked_at_the_last_one_by_14_3_1`）。DEFINE 和 INCLUDE 例外：每次出现都添加一个符号或一个文件夹（[INCLUDE](#procobol-include-option)）。
+- 比 `pro-cobol` 更晚的版本才有的选项，对该版本拒绝。
+- 源代码中的 `EXEC ORACLE OPTION` 可以写那些页面上没有说 “Cannot be entered inline” 的选项（26，14.8），前提是它们不起作用。ORACA 按其所在位置执行；SELECT_ERROR、DEFINE 和非空的 INCLUDE 在那里被拒绝，因为内联选项作用于源代码中位于其后的语句（26，14.6；10.2，14-7）。
+- 消息中的 USERID 不显示密码。
+
+| 选项 | 接受 | 拒绝及理由 | 26，14.8 |
+|---|---|---|---|
+| `ERRORS`、`HOLD_CURSOR`、`LTYPE`、`MAXLITERAL`、`MAXOPENCURSORS`、`RELEASE_CURSOR`、`SQLCHECK`、`XREF` | 各自页面上的值：YES 或 NO；LTYPE 为 LONG、SHORT 或 NONE；MAXLITERAL 和 MAXOPENCURSORS 为整数，页面没有给出范围，因此不检查范围；SQLCHECK 为 SEMANTICS、FULL、SYNTAX 或 LIMITED，1.8 和 8.0.5 还有 NONE | 其他值（19c，14.7；测试 `values_of_the_options_which_do_nothing`）；程序中第一条 EXEC SQL 语句之后或第二次出现的 MAXLITERAL 由严格模式报告（[SQLCHECK](sql.md#procobol-的-sqlcheck)） | .16、.20、.29、.31、.32、.51、.54、.60 |
+| `ASACC`、`LNAME`、`ONAME`、`PAGELEN`、`USERID` | 其允许的任何值 | 内联 | .1、.27、.36、.41、.58 |
+| `LRECLEN` | 不超过 132；小于 80 按 80 计 | 超过 132，因为 “an error occurs”；内联 | .28 |
+| `FIPS`、`LITDELIM` | YES、NO；APOST、QUOTE：标记器只给警告，分隔符只用于生成的代码 | | .18、.26 |
+| `FILE_ID`、`STMT_CACHE` | 0 到 65535 | 11.1 之前（11.1，14-18、14-34） | .17、.55 |
+| `IMPLICIT_SVPT` | YES、NO：只作用于缓冲插入 | 11.1 之前 | .22 |
+| `OUTLINE`、`OUTLNPREFIX` | NO、NONE；其他值在 SQLCHECK=SEMANTICS 或 FULL 时接受，因为只写出一个 SQL 文件 | 没有它时的其他值，因为 Pro\*COBOL 报错；11.1 之前；内联时 NO 和 NONE 以外的值，因为内联 SQLCHECK 的作用位置未被跟踪 | .39、.40 |
+| `RUNOUTLINE` | NO | YES，因为预编译器会在数据库中执行 CREATE OUTLINE | .52 |
+| `PLAN_BASELINE`、`PLAN_PREFIX`、`PLAN_FIXED`、`PLAN_ENABLED`、`PLAN_RUN` | 任何值；没有 SQLCHECK=FULL 时它们 “are ignored” | PLAN_RUN=YES 同时有 PLAN_BASELINE 和 SQLCHECK=FULL，会在数据库中执行计划；12.1 之前（12.1，14-31）；内联的 PLAN_RUN=YES，因为内联 SQLCHECK 的作用位置未被跟踪 | .44 到 .48 |
+| `AUTO_CONNECT` | NO | YES，会在第一条语句时以 OPS$ 加用户名登录；内联 | .3 |
+| `CHARSET_PICX` | DB_CHARSET | NCHAR_CHARSET，按国家字符集转换；10.2 之前；内联 | .4 |
+| `CHARSET_PICN` | NCHAR_CHARSET | DB_CHARSET，按数据库字符集转换；10.2 之前；内联 | .5 |
+| `DATE_FORMAT` | LOCAL | ISO、USA、EUR、JIS 和格式模型（Table 14-3）；内联 | .9 |
+| `DB2_ARRAY` | NO | YES，即 DB2 的数组语法；11.1 之前 | .10 |
+| `HOST` | COBOL | COB74，因为没有页面说明它改变什么；平台的取值；内联 | .21 |
+| `MAX_ROW_INSERT` | 0 | 1 到 1000，即缓冲插入，会改变某行错误被报告的位置；11.1 之前 | .30 |
+| `NLS_LOCAL` | NO | YES，此时 SQLLIB 自己填充和去除空格；内联 | .35 |
+| `PICN_ENDIAN` | BIG | OS，即按机器字节序的 UCS2，而这里 PIC N 是 AL16UTF16；11.1 之前 | .42 |
+| `INAME` | | 总是：源代码就是交给 Cobaltite 的那个 | .23 |
+| `INCLUDE` | 任何文件夹，每次出现一个，空值不添加：`EXEC SQL INCLUDE` 的文件夹（[见下](#procobol-include-option)） | 括号中的列表，即 Pro\*C/C++ 的写法；非空的内联 | .24 |
+| `CONFIG` | | 总是：该文件不会被读取；请把其中的选项作为 `precompiler-options` 给出 | .8 |
+
+测试：`listing_and_output_options_do_nothing`、`options_which_only_check_or_speed`、`default_values_accepted_others_refused`、`outline_and_plan_options`、`options_by_release`、`unknown_option_reason_names_its_page`（crates/cobaltite-rules/src/oracle.rs）以及 `inline_options_by_table_14_2`（sql/cases.rs，因此 Java 也运行它）。
+
+MODE=ANSI14 时，手册在 3-11 和 3-12 说 COMMIT 和 ROLLBACK 关闭所有游标，而其 Table 14-1 说 CLOSE_ON_COMMIT 为 NO：这样的游标可能已关闭，对它的 FETCH 需要描述中给出回答。
+
+<a id="procobol-include-option"></a>
+
+## INCLUDE：EXEC SQL INCLUDE 的文件夹
+
+INCLUDE= 给出 `EXEC SQL INCLUDE` 查找成员的文件夹，在当前文件夹之后、标准文件之前；`COPY` 不在那里查找，因为 COPY 属于编译器（Programmer's Guide 19c，14.7.24，GUID-FEDE115B；2.3.3.2，GUID-29FE45D4；26，14.8.24）。
+
+- 顺序：当前文件夹（项目中是项目的文件夹，否则是 Cobaltite 运行时所在的文件夹），INCLUDE= 的文件夹按给出的顺序，拷贝簿文件夹（`-I`、项目的文件夹），最后是内置的 SQLCA、ORACA 和 SQLDA。"Pro\*COBOL searches first in the current directory, then in the directory named by path1, then in the directory named by path2, and finally in the directory for standard INCLUDE files"（GUID-FEDE115B）。
+- 这一查找中的拷贝簿文件夹是 Cobaltite 的规则，不是 Pro\*COBOL 的，其页面只提到当前目录、INCLUDE 和标准文件：接受 INCLUDE= 之前就查找它们，现在仍然查找（测试 `pro_cobol_include_option_guid_fede115b_29fe45d4`）。
+- 在命令行（`--precompiler-option`）、`cobaltite.toml` 及其 `[[override]]` 的 `precompiler-options`、`PREPROCESS(cobsql)` 的 END-C 与 ENDP 之间都接受；缩写（`INC=`）也可以。每次出现都添加一个文件夹，不同于其他选项只有最后一个有效。
+- 空值（`include=`）不添加文件夹。相对文件夹以当前文件夹为基准，因为 "the syntax for specifying a directory path is system-specific"（GUID-FEDE115B）。
+- 拒绝，各附理由：
+  - INCLUDE= 出现在多个级别（配置和命令行）时，各种解读找到不同文件、或其中一种找不到的成员：文件夹相加、低级别在前；相加、高级别在前；被最高级别的文件夹取代。指南只规定了命令行中文件夹的顺序，14.3.1 说命令行覆盖配置，但没有说 INCLUDE= 是加到配置上还是取代它。三种解读找到同一个文件时接受。
+  - `INCLUDE=(path1,path2)`，Pro\*C/C++ 的列表（其 Programmer's Guide 9.2，INCLUDE），因为 Pro\*COBOL 只写 `INCLUDE=path`。
+  - 非空的 `EXEC ORACLE OPTION (INCLUDE=...)`：Table 14-2 允许内联，作用于其后的 `EXEC SQL INCLUDE`，但成员在读取选项之前就已被复制进来。
+- 关于级别查过的内容：[evidence.md](../../evidence/sql.md#procobol-include-levels)。
+- 测试：`include_option_guid_fede115b_29fe45d4`（crates/cobaltite-rules/src/oracle.rs）、`pro_cobol_include_option_guid_fede115b_29fe45d4`（apps/cobaltite-cli/tests/input.rs）、`inline_options_by_table_14_2`（sql/cases.rs）。
+
+## COMP5 与 FORMAT
+
+COMP5 无论取哪个值都被拒绝，无论是命令行或项目中的选项，还是 `EXEC ORACLE OPTION`：它会改变手册没有指明的那些项的 USAGE，而 NO 的效果手册没有说明。检索记录见 [evidence.md](../../evidence/sql.md#procobol-comp5-format)。
+
+- 1.8 到 26 的 Programmer's Guide 都没有把 COMP5 列入选项表，只说“on byte-swapped platforms the option COMP5 governs the use of certain COMPUTATIONAL items”，并让读者参看各平台的手册（10.2，Table 14-2 之前的注，14-7，以及 A-2；26，GUID-AFBB4EE2 和 GUID-1DC74BAF）。
+- 只有 Windows 版 Getting Started 描述了它：文件 `pcbcfg.cfg` 中的 `COMP-5= yes | no`（8.1.6 为 `comp5`）（8.1.6 A73024-01，2-3；9.0.1 A90168-01，2-3；9.2 A96113-01，2-3；10.2 A96113-04，2-2；日文版 E05651-01，`build.htm#sthref64`）。
+- YES：“All COMP data items (if they are potential host variables) are converted to COMP-5”，预编译器生成的项也是 COMP-5。这会改变字节顺序和这样的项能存放的取值范围，REDEFINES、组移动和文件都看得到。没有哪本手册说明哪些项是“potential host variables”。
+- NO：“The precompiler ignores COMP-5 host variables”，以及“Precompiled files generally do not run on Intel platforms”。这并没有说明这样的程序会怎样运行。
+- 从 26 起，COMP5“is not supported on SPARC Solaris 64 bit Computers”（GUID-AFBB4EE2），以及“The COMP5 precompiler option is not available on SPARC Solaris 64 bit computers”（GUID-2A80FF01）。
+- 尚待测试：这里的 SQLDA 是否需要这个选项。它的字段按名字查找、按各自的 USAGE 读取，所以 `sqlda5.cob`（COMP-5）和 `sqlda.cob`（COMP）应当给出相同的值；目前还没有测试固定这一点。
+
+FORMAT，即 Pro\*COBOL 读取源程序的格式，必须与 Cobaltite 读取它的格式（`--format` 或 `[source]` 的 `format`）一致，因为 Cobaltite 只读一次源程序。Pro\*COBOL 会以另一种方式读取其中某些行的程序不会被执行。
+
+- `run`、`compile`、`java`、`sql` 和 `ir` 拒绝它，并指出第一行这样的行以及另外还有多少行。
+- `check`、`lint` 等其他命令不执行任何东西，按所给的格式读取源程序。
+- 检查源程序的行和 `EXEC SQL INCLUDE` 成员的行，成员中的成员也一样：“each EXEC SQL INCLUDE statement is replaced by a copy of the file named in the statement”（26，2.3.3，GUID-807D6563；10.2，2-15），而 FORMAT 和 IRECLEN 不能在程序中给出，所以对整个输入有效。拒绝时给出成员名和行号（测试 `pro_cobol_line_rules_in_include_members`）。
+- COPY 副本文件的行不按 FORMAT 和 IRECLEN 检查，在成员中也一样，因为“Copy statements are not parsed by Pro\*COBOL”（26，2.2.8，GUID-0499C071；10.2，2-10）。Pro\*COBOL 需要从中读取的内容，即 EXEC SQL 块或宿主变量，则被拒绝（见下）。
+
+<a id="procobol-exec-sql-in-copy"></a>
+
+COPY 的副本文件中的 `EXEC SQL`（或 ORACLE、TOOLS、IAF）块被拒绝，`EXEC SQL INCLUDE` 成员中的 COPY 副本文件也一样：Pro\*COBOL 从不读取它，因此它既不被预编译也不被展开，会原样交给 COBOL 编译器。`run`、`compile`、`java`、`sql` 和 `ir` 指出副本文件和块开始的行（测试 `pro_cobol_exec_sql_in_a_copybook_of_copy`）。
+
+- 9.0 到 26：“Copy statements are not parsed by Pro\*COBOL. Therefore, files included with the COPY command should not contain definitions of Host variables or contain embedded SQL statements. Instead, use the INCLUDE precompiler statement”（26，2.2.8，GUID-0499C071；9.0 和 9.2，2-14；10.2 和 11.1，2-10；12.2 到 23，2-11）。
+- 8.1.5 和 8.1.6：“Copy statements are not supported by Pro\*COBOL. Instead, use the INCLUDE precompiler statement”（8.1.6，2-14）。
+- 8.0.5：“If a file contains embedded SQL, you must INCLUDE it because only INCLUDEd files are precompiled”（8.0.5，INCLUDE Statements，2-12）。
+- `EXEC SQL INCLUDE` 成员中的 `EXEC SQL` 照常执行；只在注释或字面量中写有 EXEC SQL 的副本文件也照常执行。不指定 `--sql oracle` 时没有变化。副本文件中不被编译的 `$IF` 分支里的块不被拒绝，因为编译器在那里丢弃它。
+- 带有 Micro Focus 的 `PREPROCESS(cobsql)` 的程序作为 Pro\*COBOL 的程序运行，[COBSQL](../../dialects/compatibility/README.md#cobsql-of-micro-focus) 所列的拒绝除外。
+- 条目在 COPY 副本文件中的宿主变量，在 SQL 语句使用它时被拒绝，因为同一句话禁止在那里写“definitions of Host variables”。指示变量、含有来自副本文件的项的组、成员中的副本文件同样适用，DECLARE_SECTION=YES 和 NO 都一样，因为预编译器无论如何都不读这个条目。消息指出副本文件和条目所在的行。没有被 SQL 语句使用的副本文件数据项仍归编译器处理（测试 `pro_cobol_host_variables_in_a_copybook_of_copy`）。
+- 出于同样的原因，在找到名字的程序（有该名字的最内层程序）中，COPY 副本文件中的数据项不会让 Pro\*COBOL 认为宿主变量名有歧义。但它选中的条目在其生成的代码中对 COBOL 编译器也必须唯一：生成代码以 `CALL "SQLADR" USING item IN group ...` 传递宿主变量，用它解析到的组来限定（README bug 634854、693570、631374；[evidence.md](../../evidence/sql.md#procobol-areas-tabs-host-whenever)）。编译器要求一组其他条目都没有的限定（Object COBOL 4.1，2.6.5.1；Enterprise Developer 2.1，HRLHLHCLANU045F001）。测试 `host_name_in_source_group_with_copy_twins_passes`、`host_name_level01_with_copy_twins_is_refused`、`host_name_group_outside_declare_section_is_not_a_qualifier`、`pro_cobol_host_variables_in_a_copybook_of_copy`：
+  - 程序或 `EXEC SQL INCLUDE` 成员中的一个条目，位于 Pro\*COBOL 读取的组之下，且这些组名使它相对所有条目（含 COPY 中的）唯一（`G-PROG.H` 与 `G-COPY.H`）：照常执行；
+  - 副本文件中有同名项的 01 级数据项、其组 Pro\*COBOL 看不到的数据项（组在副本文件中，或 DECLARE_SECTION=YES 或 MODE=ANSI 时在声明节之外），或组不能使它唯一：拒绝，并指出限定规则；
+  - Pro\*COBOL 读取的条目有两个：有歧义，PCB-00224（Error Messages 9.2，A96525-01，p. 43-9）；
+  - 只在副本文件中：按上文拒绝。嵌套程序中，外层程序的 GLOBAL 数据项不能代替它们；DECLARE_SECTION=YES 且声明节中只有副本文件的条目时也拒绝。
+  - 两点推断，没有哪一页明说：01 级数据项生成时不带限定（例子只显示组）；COPY 副本文件中的组不进入限定链（依据 GUID-0499C071，bug 634854 对声明节之外的组表明了同样的做法）。
+
+| 取值 | 手册 | Cobaltite 的做法 |
+|---|---|---|
+| `ANSI`（默认） | 第 1 到 6 列为序号，第 7 列为指示区，A 区为 8 到 11 列，B 区为 12 到 72 列（26，Coding Areas，GUID-776F3ADD；10.2，2-8）。8.0.5 还写道：“You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)”（Programmer's Guide 8.0.5，3-2）；后来的指南删去了括号中的话，不再提第 73 到 80 列 | 只接受 FIXED 格式，它的程序正文同样到第 72 列为止。第 73 到 80 列按 8.0.5 所说被忽略：后来的指南没有说到时，以较早的指南为准；FIXED 格式同样略去这些列，因此 `run` 对它们不作提示，只有当 END-EXEC 本身越过第 72 列、语句没有结尾时，解析器才给出警告；lint 规则 `SQL008`（`lint.sql.identification-area`，info，[lint.md](../lint.md#lint-sql-identification-area)）显示 EXEC SQL 或 EXEC ORACLE 块各行在这些列中的文本。没有给出 FORMAT 时也一样（用户于 2026-12-22 决定）。按 FREE、VARIABLE 或 TANDEM 格式读取的行被拒绝，Micro Focus 的 `$SET SOURCEFORMAT` 之后的行也一样 |
+| `TERMINAL` | 1.8 和 8.0.5：第 1 到 6 列“are dropped”（8.0.5 为“are omitted”），“making column 7 the leftmost column”（Pro\*COBOL Supplement 1.8，A42524-1，第 1 章 Coding Area；Programmer's Guide 8.0.5，3-2）。8.1.5 到 26：“COBOL statements can begin in column 1 (the left-most column), or column 1 can be the indicator area”（8.1.5，2-12；26，GUID-776F3ADD） | 拒绝：各版本的描述有两种，而且 Cobaltite 不读取 TERMINAL 格式（见 [compatibility.md](../../dialects/compatibility/README.md)） |
+| `VARIABLE` | 从 11.1 起才有（11.1，14-17；26，GUID-B054DAC4）。“Pro\*Cobol now supports B area length up to 253 when a Pro\*Cobol application is precompiled with the FORMAT=VARIABLE IRECLEN=300 options”（26，5.7 Flexible B Area Length，GUID-B871F7A4；11.1，5-16）。手册没有给出只有 VARIABLE 时的行长，所以行长就是 IRECLEN | VARIABLE 格式：没有给出格式时设为它；按其他格式读取的行被拒绝。11.1 之前的版本拒绝（`--sql oracle:10.2`）。一行有 IRECLEN 列，默认 80 列 |
+
+没有 FORMAT 时适用 ANSI，因为手册把它作为默认值（26，GUID-B054DAC4；10.2，14-16）。用户于 2026-12-22 这样决定。
+
+<a id="procobol-ireclen"></a>
+
+IRECLEN，即输入行的长度，按各版指南所写的接受。ORECLEN，即输出行的长度，只用于下面的检查，因为它在这里不改变别的东西。
+
+| | 手册 | Cobaltite 的做法 |
+|---|---|---|
+| 语法与默认值 | `IRECLEN=integer`，默认 80，“Specifies the record length of the input file”（8.0.5，7-25；9.2，14-25；10.2，14-19；11.1，14-20；26，14.8.25，GUID-251BA944；Programmer's Guide to the Oracle Precompilers 1.8，A42525-1，第 6 章） | 没有给出时为 80 |
+| 内联 | “Cannot be entered inline”（同上各页；ORECLEN 见 10.2，14-24 和 26，GUID-0CB1B401） | IRECLEN、ORECLEN 和 FORMAT 在 `EXEC ORACLE OPTION` 中被拒绝 |
+| 取值 | “The maximum value allowed is system-dependent”：没有哪一页给出最大值 | 任何正整数 |
+| 与 ORECLEN | “The value you specify for IRECLEN should not exceed the value of ORECLEN”（同上各页）；ORECLEN 默认 80（26，GUID-0CB1B401） | IRECLEN 大于 ORECLEN 时拒绝（用户于 2026-12-22 决定）。FORMAT=VARIABLE 的例子给了 IRECLEN=300 而没有给 ORECLEN（26，GUID-B871F7A4），与此矛盾；在这里它需要 ORECLEN=300 或更大 |
+
+- 第 IRECLEN 列之后的文本被拒绝，因为没有哪一页说明 Pro\*COBOL 怎样处理它。FORMAT=ANSI 且取默认值 80 时，一行的第 73 到 80 列是标识区，其后不能再有文本。
+- 没有哪一页说明制表符之后的文本在哪一列，所以 EXEC SQL 块中的行含有制表符时被拒绝，Micro Focus 已把它换成空格时也一样，即使只换成一个空格；手册把输入行的格式交给编译器（GUID-776F3ADD、GUID-B054DAC4）。这是[手册未定的行为](../../unspecified-behaviour.md#exec-sql-的点)中的点 `USQ052`：使用 `--unspecified USQ052=unguaranteed` 且方言为 MF 时，该行按 SOURCETABSTOP（HRCDRHCDIRCE）读取，并在警告下运行。块中注释行第 7 列之后的制表符被接受，因为那里的文本全是注释（[见下](#procobol-block-area-ends)）。
+- 列、IRECLEN 和 ORECLEN 按读取源程序所用编码（`--encoding`）的字节计数，这是用户于 2026-12-22 的决定。依据是间接的，没有哪一页对输入行这样说（[evidence.md](../../evidence/sql.md#procobol-multibyte-columns)）：
+  - bug 265143 和 606918（8.0.5 与 10.1 的 README）按字节截断生成的行：“72 *bytes* not columns”；
+  - Pro\*C 把源程序按 NLS_LANG 字符集的字节读取（COMP_CHARSET，Pro\*C/C++ 9.2）；
+  - 编码区“can be overridden by your compiler's rules”（26，GUID-776F3ADD）。
+- 因此 Shift_JIS 或 EUC 的行在字节数放得下时可以执行：文本按字节不超过第 IRECLEN 列。Cobaltite 读取这样的源程序时也按字节计数（[源程序的编码](README.md#源程序的编码)），所以 EUC 的半角片假名占两列，块中其后的文本可能移到第 73 到 80 列而被忽略；同一行在 Shift_JIS 中仍在 B 区（测试 `pro_cobol_columns_of_euc_and_shift_jis`；[evidence.md](../../evidence/micro-focus.md#euc-halfwidth-kana-columns)）。
+- 块中一行里跨过 6/7、7/8 或 72/73 列的字符，如占第 72 和 73 列的全角字符或 Shift_JIS 的 §，被拒绝，因为没有哪本指南说明 Pro\*COBOL 把它算入哪个区（不拒绝的情形见[注释行与区边界](#procobol-block-area-ends)）。字节数不明的字符（U+FFFD，代表不成字符的字节，或编码中没有的字符，如 Shift_JIS 中的 U+FFE8 到 U+FFEE）在任何行都被拒绝，因为其后文本的列不明。
+- 按 UTF-8 读取的源程序从 11.1 起只能有 ASCII，注释也一样：“Pro*COBOL does not support source code written with Unicode. If you want to set UTF8 to locale, source code should be written with only ASCII code”（11.1，B28428-03，4-30；26，GUID-E8EED541）。没有版本的 kind 也按此规则。11.1 之前（`oracle:10.2` 及更早），UTF-8 的行和其他编码一样按字节计数。但发往数据库的 SQL 语句文本含 ASCII 以外的字符、且 NLS_LANG 为 UTF8 或 AL32UTF8 时，这些版本也拒绝：10.2 及更早的手册没有这一页，Pro\*COBOL 这时发送什么未知，而 Cobaltite 拒绝未知的行为（design.md；[与数据库相同的字符集](sqlca.md#与数据库相同的字符集)，测试 `static_text_not_converted_to_nls_lang_guid_e8eed541_guid_302cbdbc_guid_50be1bb8`）。Cobaltite 读取 Pro\*COBOL 的源程序时也按 UTF-8 的字节计列，所以只拒绝 IRECLEN 之后的文本和块中跨过某区末尾的字符。
+- 项目没有给出 `format` 时，FORMAT=VARIABLE 按每个文件自己的 `sql` 和选项（包括 `--precompiler-option`）决定其格式；其他预编译器，或不含 FORMAT=VARIABLE 的选项，保持 `[source]` 的格式。
+- VARIABLE 的 253 列只在“with the FORMAT=VARIABLE IRECLEN=300 options”时成立。Cobaltite 自己的 VARIABLE 格式到第 250 列为止（见 [compatibility.md](../../dialects/compatibility/README.md)），这一界限不以 Oracle 的任何页为依据：IRECLEN 更大时，第 250 列之后的文本按这一界限被拒绝。
+- FORMAT 一页把其余的交给平台：“The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler.”
+- 测试：`comp5_is_refused`、`format_values`、`ireclen_values` 和 `input_line_problems_by_format_and_ireclen`、`input_line_problems_by_counting`（crates/cobaltite-rules），`oracle_options`（crates/cobaltite-interp/tests/sql），`pro_cobol_format_and_ireclen` 和 `pro_cobol_line_rules_in_include_members`（apps/cobaltite-cli/tests/input.rs），`pro_cobol_format_variable`（crates/cobaltite-project）。
+
+<a id="procobol-block-area-ends"></a>
+
+在 EXEC SQL 块中，只有三处区边界会改变 Pro\*COBOL 读到的内容：6/7、7/8 和 72/73。注释行第 7 列之后不检查，SQL 注释中跨过 72/73 的字符照常读取（[evidence.md](../../evidence/sql.md#procobol-areas-tabs-host-whenever)）。
+
+- **11/12，A 区的末尾。** 不检查。EXEC SQL 应写在 B 区，“columns 12 through 72”（26，Coding Areas，GUID-776F3ADD；19c，2.2.4，2-10），但关于 A 区的唯一消息只管关键字从哪里开始：“PCB-00403 EXEC statement cannot begin in Area A”（Error Messages 9.2，A96525-01，p. 43-19；11.2，E17766-03，p. 108-15）。多字节字符绝不会是 EXEC 的 E，所以在哪个区读起来都一样。
+- **注释行。** 块中第 7 列（按字节计）为 `*` 的行，不检查区边界，也不检查第 7 列之后的制表符：“COBOL comment lines start with an asterisk (*) in the indicator area”（26，Comments，GUID-EA15DD4C；19c，2.2.6，2-10），所以其文本全是注释。第 7 列之前的制表符仍会移动指示区，因而被拒绝。第 7 列为 `/` 的行按 SQL 文本检查，因为该页只提到星号。
+- **SQL 注释。** SQL 注释中跨过 72/73 的字符照常读取：本行在字面量之外以 `--` 或 `*>` 开始的注释，或 `/* ... */` 之中，包括在块中前面某行开始的。无论 Pro\*COBOL 保留哪些字节，注释都没有意义，因为“columns 73 through 80 are ignored”（8.0.5，3-2）。只有第 8 到 72 列能开始或结束注释。字面量只能在续行上从其引号起延续到下一行（26，Continuation Lines，GUID-11119814；19c，2.2.7，2-10），Cobaltite 也这样读。END-EXEC 之后是 COBOL 文本（“END-EXEC.    -- illegal Comment”，GUID-EA15DD4C），那里不认注释。
+- **仍然拒绝：** 任何行中跨过 6/7 或 7/8 的字符；在字面量中、单词中（`:A--B` 这样单词内的 `--` 不开始注释）或 END-EXEC 之后跨过 72/73 的字符。
+- **COBOL 一侧。** Pro\*COBOL 在编译器读取源程序之前把块中的行变成注释，所以为编译器做的列检查（[源程序的编码](README.md#源程序的编码)）把固定格式块中各行跨过区边界的字符交给上面的规则。这类行只有一条规则，两个检查不会不一致。
+- 测试：`pro_cobol_comment_lines_of_a_block_have_no_area_check`、`pro_cobol_multibyte_across_72_in_an_sql_comment_is_read` 和 `pro_cobol_sql_comments_over_lines_of_a_block`（crates/cobaltite-rules），`pro_cobol_comment_lines_of_a_block_are_read`（apps/cobaltite-cli/tests/input.rs，经由 `run`）。

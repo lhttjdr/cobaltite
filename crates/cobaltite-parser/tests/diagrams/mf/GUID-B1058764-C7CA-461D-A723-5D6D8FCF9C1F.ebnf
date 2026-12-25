@@ -1,6 +1,7 @@
 id: GUID-B1058764-C7CA-461D-A723-5D6D8FCF9C1F
 page: GUID-A1AEE158-6631-4BB8-BDF5-2D4A8F1BEFCD 反復子, iterator-specification
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: the page GUID-A1AEE158-6631-4BB8-BDF5-2D4A8F1BEFCD of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21, ED22, ED22U1, ED22U2, ED23/html) references GUID-B1058764-C7CA-461D-A723-5D6D8FCF9C1F-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the English image (iteratorspecmanaged_guid-b1058764-c7ca-461d-a7_zjt1742957205, page q9GufbCPy8vjfwbBlMQ07w) has the size of the Japanese image of 11.0, with the same syntax
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference

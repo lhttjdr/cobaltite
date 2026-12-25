@@ -4,7 +4,7 @@
 //! statement; [`ProgramMeta::cds`](crate::ProgramMeta) has what else the CD is.
 
 use cobaltite_description::moment;
-use cobaltite_mcs::cd::{self, Terminals};
+use cobaltite_mcs::cd::{self, Cd, Terminals};
 use cobaltite_mcs::{Advance, Answer, Control, End, Local, Remote, Request};
 use serde::{Deserialize, Serialize};
 
@@ -78,8 +78,20 @@ impl Ctx {
         }
     }
 
-    fn direction(&self, program: u32, cd: u32) -> cd::Direction {
-        self.meta.programs[program as usize].cds[cd as usize].direction
+    /// The CD `cd` of the program `program`: how it is used, its name, and the encoding which the
+    /// source is read in, in which the names in its area are ([`Cd`]).
+    fn cd_of(&self, program: u32, cd: u32) -> (cd::Direction, String, Option<String>) {
+        let c = &self.meta.programs[program as usize].cds[cd as usize];
+        (c.direction, c.name.clone(), self.meta.source_encoding.clone())
+    }
+
+    /// What a function of `cobaltite_mcs::cd` gave; a name which it refused ends the run, as in the
+    /// interpreter.
+    fn named<T>(&mut self, given: Result<T, String>) -> T {
+        match given {
+            Ok(t) => t,
+            Err(text) => self.fail(&text),
+        }
     }
 
     fn ask(&mut self, request: Request) -> Answer {
@@ -108,12 +120,14 @@ impl Ctx {
 #[no_mangle]
 pub unsafe extern "C" fn cbl_initial_cd(ctx: *mut Ctx, program: u32, cd: u32, area: *mut u8, started: bool) {
     let ctx = &mut *ctx;
-    let direction = ctx.direction(program, cd);
+    let (direction, name, encoding) = ctx.cd_of(program, cd);
     let started = match started {
         true => ctx.mcs.as_ref().and_then(|m| m.sees().started()).cloned(),
         false => None,
     };
-    cd::put_initial(direction, bytes_mut(area, direction.size() as u64), started);
+    let at = Cd { name: &name, encoding: encoding.as_deref() };
+    let put = cd::put_initial(at, direction, bytes_mut(area, direction.size() as u64), started);
+    ctx.named(put);
 }
 
 /// Whether the program `program` is made anew when it is called now: the first time, or after
@@ -126,12 +140,15 @@ pub extern "C" fn cbl_is_new(ctx: &mut Ctx, program: u32) -> bool {
 #[no_mangle]
 pub unsafe extern "C" fn cbl_receive(ctx: *mut Ctx, program: u32, cd: u32, area: *mut u8, into: *mut u8, length: u64, segment: bool, waits: bool) {
     let ctx = &mut *ctx;
-    let direction = ctx.direction(program, cd);
+    let (direction, name, encoding) = ctx.cd_of(program, cd);
+    let at = Cd { name: &name, encoding: encoding.as_deref() };
     let area = bytes_mut(area, direction.size() as u64);
     let key = (program as usize, cd as usize);
-    let request = ctx.cds.terminals.receive(key, direction, area, length as usize, segment, waits);
+    let request = ctx.cds.terminals.receive(key, at, direction, area, length as usize, segment, waits);
+    let request = ctx.named(request);
     let answer = ctx.ask(request);
-    let (got, text) = ctx.cds.terminals.received(key, direction, area, answer);
+    let received = ctx.cds.terminals.received(key, at, direction, area, answer);
+    let (got, text) = ctx.named(received);
     ctx.outcome = if got { Outcome::Succeeded } else { Outcome::Failed };
     if let Some(text) = text {
         bytes_mut(into, text.len() as u64).copy_from_slice(&text);
@@ -141,8 +158,11 @@ pub unsafe extern "C" fn cbl_receive(ctx: *mut Ctx, program: u32, cd: u32, area:
 #[no_mangle]
 pub unsafe extern "C" fn cbl_message_count(ctx: *mut Ctx, program: u32, cd: u32, area: *mut u8) {
     let ctx = &mut *ctx;
-    let area = bytes_mut(area, ctx.direction(program, cd).size() as u64);
-    let answer = ctx.ask(Terminals::count(area));
+    let (direction, name, encoding) = ctx.cd_of(program, cd);
+    let area = bytes_mut(area, direction.size() as u64);
+    let request = Terminals::count(Cd { name: &name, encoding: encoding.as_deref() }, area);
+    let request = ctx.named(request);
+    let answer = ctx.ask(request);
     Terminals::counted(area, answer);
 }
 
@@ -180,7 +200,8 @@ pub unsafe extern "C" fn cbl_send(
     replaces: bool,
 ) {
     let ctx = &mut *ctx;
-    let direction = ctx.direction(program, cd);
+    let (direction, name, encoding) = ctx.cd_of(program, cd);
+    let at = Cd { name: &name, encoding: encoding.as_deref() };
     let area = bytes_mut(area, direction.size() as u64);
     let end = match end {
         END_NOTHING => End::Nothing,
@@ -198,20 +219,25 @@ pub unsafe extern "C" fn cbl_send(
     };
     let from = (!from.is_null()).then(|| bytes(from, from_length));
     let key = (program as usize, cd as usize);
-    let request = ctx.cds.terminals.send(key, direction, area, from, end, advance, before, replaces);
+    let request = ctx.cds.terminals.send(key, at, direction, area, from, end, advance, before, replaces);
+    let request = ctx.named(request);
     let answer = ctx.ask(request);
-    ctx.cds.terminals.sent(key, direction, area, &answer);
+    let sent = ctx.cds.terminals.sent(key, at, direction, area, &answer);
+    ctx.named(sent);
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn cbl_purge(ctx: *mut Ctx, program: u32, cd: u32, area: *mut u8) {
     let ctx = &mut *ctx;
-    let direction = ctx.direction(program, cd);
+    let (direction, name, encoding) = ctx.cd_of(program, cd);
+    let at = Cd { name: &name, encoding: encoding.as_deref() };
     let area = bytes_mut(area, direction.size() as u64);
     let key = (program as usize, cd as usize);
-    let request = ctx.cds.terminals.purge(key, direction, area);
+    let request = ctx.cds.terminals.purge(key, at, direction, area);
+    let request = ctx.named(request);
     let answer = ctx.ask(request);
-    ctx.cds.terminals.sent(key, direction, area, &answer);
+    let sent = ctx.cds.terminals.sent(key, at, direction, area, &answer);
+    ctx.named(sent);
 }
 
 /// ENABLE and DISABLE, `paths` as [`cd::PathKind`] from 0, with the characters of the key, which
@@ -219,14 +245,18 @@ pub unsafe extern "C" fn cbl_purge(ctx: *mut Ctx, program: u32, cd: u32, area: *
 #[no_mangle]
 pub unsafe extern "C" fn cbl_switch_paths(ctx: *mut Ctx, program: u32, cd: u32, area: *mut u8, on: bool, paths: u32) {
     let ctx = &mut *ctx;
-    let direction = ctx.direction(program, cd);
+    let (direction, name, encoding) = ctx.cd_of(program, cd);
+    let at = Cd { name: &name, encoding: encoding.as_deref() };
     let area = bytes_mut(area, direction.size() as u64);
-    let key = String::from_utf8_lossy(&ctx.given.pop().expect("the key")).into_owned();
+    let key = ctx.given.pop().expect("the key");
+    let key = ctx.decoded_name(&key, |_| "the KEY of ENABLE or DISABLE".to_string());
     let paths = PATHS[paths as usize];
-    let at = (program as usize, cd as usize);
-    let request = ctx.cds.terminals.switch(at, direction, area, on, paths, key);
+    let place = (program as usize, cd as usize);
+    let request = ctx.cds.terminals.switch(place, at, direction, area, on, paths, key);
+    let request = ctx.named(request);
     let answer = ctx.ask(request);
-    ctx.cds.terminals.switched(at, direction, area, &answer);
+    let switched = ctx.cds.terminals.switched(place, at, direction, area, &answer);
+    ctx.named(switched);
 }
 
 /// The kinds of paths, in the order which the program gives them.

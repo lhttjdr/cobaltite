@@ -1,6 +1,7 @@
 id: GUID-451A097C-17EC-4933-8A14-D1DA2F8E20B7
 page: HRLHLHPDF90C INSPECT 文, format 5
-versions: 3.0-12.0
+versions: 2.3U2-12.0
+# 2.3 Update 2 (ED23U2, VC23U2): HRLHLHPDF90C draws GUID-451A097C-17EC-4933-8A14-D1DA2F8E20B7 with the bytes of 3.0, where 2.3 and 2.3 Update 1 draw the picture of GUID-451A097C-17EC-4933-8A14-D1DA2F8E20B7@2.1-2.3
 place: procedure
 template: {}.
 icons: MF | the box around the diagram of format 5

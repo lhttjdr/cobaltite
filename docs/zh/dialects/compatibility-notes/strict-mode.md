@@ -1,0 +1,244 @@
+# Micro Focus 的严格模式和保留字
+
+[English](../../../dialects/compatibility-notes/strict-mode.md) · 简体中文 · [日本語](../../../ja/dialects/compatibility-notes/strict-mode.md)
+
+本文是英文版 [`docs/dialects/compatibility-notes/strict-mode.md`](../../../dialects/compatibility-notes/strict-mode.md) 的翻译，以英文版为准。
+
+属于 [版本表的注释](README.md)。相关：[文档目录](../../README.md#文档目录)
+
+<a id="note-4"></a>
+
+## 注 4：Micro Focus 各级别的严格模式
+
+严格模式按 3.0 至 11.0 的各级别（级别 19 至 24）区分。级别改变保留字，而需要某个词的语法只在该词为保留字时才有（HRLHLHNOTN）；其余由语法中带级别的标记（`MF<20`、`MF>=21` 等）完成。
+
+语法图的测试检查这一点（`crates/cobaltite-parser/tests/diagrams.rs` 中的 `diagrams_of_micro_focus`）：
+
+- 每个规格给出图像含有该语法图的版本，这些版本的级别必须接受每个句子；该语法图其他版本的级别，必须报告这些版本画不出的句子。
+- 3.0 没有的语法图用 `before:` 说明，在其第一个版本之前的级别：是报告其语法（依据变更列表，该语法随这个版本而来：Cumulative Changes 12.0，以及 Visual COBOL for Visual Studio 10.0 的变更列表），还是接受它（另一页面或更早的图像已有它）。缺少 `before:` 的语法图会使测试失败（67 个中 67 个都有）。
+- 级别不区分同一级别的版本（3.0 和 4.0 都是 19，8.0 和 9.0 都是 22），也不区分托管代码和本机代码：页面不同时，该级别接受任一页面有的写法，规格中的 `known:` 行逐句写明这类句子及其页面。
+
+其他情况：
+
+- 用 `::` 限定（9.0）由分析报告，而不是由语法分析器报告（`crates/cobaltite-interp/tests/micro_focus.rs` 中的 `qualification_with_colons`）。
+- 10.0 从 9.0 中去掉的语法（`PERFORM VARYING AUTO` 以及[上文](diagrams.md#micro-focus-diagrams)列出的其他语法，还有参数化节）只在级别 23（`MF:10.0`）上报告，由语法的标记 `MF<23 MF>=24` 和 `MF=23`（`=` 只标一个级别）：11.0 和 12.0 的英文页面（级别 24）又画出了它们。
+- 3.0 之前的语言参考只有一部分，语法图都只是图片（见[上文](diagrams.md#micro-focus-diagrams)）：级别 19 之前依据保留字、变更列表（见下文）和语法的标记，严格模式对它们仍为 ◐。从 3.0 起每个级别都已测量，但还没有哪个为 ✔：[版本表](../compatibility/README.md)的注 4 给出每个级别报告了多少、有出处的例外和缺口。
+- Enterprise Developer 2.1 到 2.3 Update 2（级别 16 到 18）是语法图书中的“部分”版本，只检查了一部分（见下文）。
+- 对所有级别：`FLAG"BS2000"`、`"MVS"` 和 `"SAA"` 与 `FLAGAS"S"` 或 `"E"` 同用时被拒绝，因为没有图标代表它们；`FLAGCD` 被拒绝。
+
+<a id="micro-focus-2x"></a>
+
+### Enterprise Developer 2.1 到 2.3（部分）
+
+Enterprise Developer 2.1、2.2、2.2 Update 1、2.2 Update 2 和 2.3，以及 Visual COBOL 和 Enterprise Developer 2.3 Update 1 和 2（级别 16、16、17、18、18、18、18）作为“部分”版本放进了语法图书（`crates/cobaltite-parser/tests/diagrams.rs` 中 `MICRO_FOCUS` 的 `partial`）。它们的 Strict 和 Syntax 格子仍为 ◐。
+
+- 一个规格只有在该版本文件夹（`reference/micro-focus/enterprise-developer-<v>-ja`）中的图画出了它所转写的 3.0 图片的语法时，才写上该版本。包括 `@2.1-…` 规格在内，2.1 和 2.2 是 677 个图族中的 547 个，2.2 Update 1 是 558 个，2.2 Update 2 是 564 个，2.3 是 571 个（2026-12-22），2.3 Update 1 是 575 个，2.3 Update 2 是 577 个（2026-12-25）；测试会打印这些数字。
+  - 这些图大多与 3.0 图片字节相同，2.x 页面名称不同时也一样（例如 `PERFORM` 的 `lrpdfb13.gif` 在 2.x 位于 `HRLHLHPDFB01`，在 3.0 位于 GUID-FF194F09）。
+  - 其余的是用日语重画的（报告书作成机能的 `atrwri01.gif` 对应 `HRLHLHRWRI01IMG`，存储库段落的 `lrpdf216.gif` 对应它的 9 个规格）。这些图逐个对照规格读过；规格中的 `#` 行写明了图名。
+  - 2.1 和 2.2 的页面链接到 `Lrpdf616.gif` 至 `Lrpdf623.gif`（比较运算符表），第一次下载时缺了这些图；网站以 `lrpdf…` 的名字提供它们，字节与 3.0 的图片相同（reference/README.md）。
+- 这些版本的级别必须接受这些规格的每个句子，并报告更晚版本在其外画出的语法。
+- 级别 19（3.0 的级别）的 `known:` 行对这些级别同样成立，因为语法相同（1877 项检查，2026-12-25）。
+- `by_level` 和 `before:` 从 2.1 开始（2026-12-22，T0102）：2.x 没有的每个图族都写了 `before:`，其值也在 2.1 到 2.3 Update 2 的级别上检查。`before: accepted from <version>` 写明语法随哪个版本出现：XML GENERATE 的 `NAME`、`TYPE` 和 `SUPPRESS` 从 2.2 Update 2 起（GUID-117DEEB2、GUID-846684AB），字段上的 `CONSTANT` 从 2.2 Update 1 起（GUID-E062B05B），依据是 12.0 的 Cumulative Changes 第 84 和 88 页。
+- `PARTIAL_OPEN` 已清空：47 个图族在 16 到 18 的检查都已运行，全部由 T0103 移出（证据：[evidence.md](../../evidence/README.md)，“amc 上留下的 2.1 到 2.3 英文图片”）。
+  - 按级别的标记（`Cobol.kg`、`Directives.kg`；测试 `micro_focus_2x_later_syntax_by_level`）。从 19 起：`ACCEPT FROM DATE-AND-TIME` 和 `DAY-AND-TIME`、`ACCEPT FROM ENVIRONMENT`（书写形式 6）、`CHAIN` 的 `ON EXCEPTION` 和 `ON OVERFLOW`、托管的 contains 表达式、`[x:y]` 和属性初始化、`COMPUTATIONAL(n)`、`SET` 中 `UP` 和 `DOWN` 之前的 `ADDRESS OF`、`INVOKE` 中不带 `OF` 的 `ADDRESS` 和 `LENGTH` 以及不带 `IS` 的 `SIZE`（2.1 到 3.0 的 lrpdf922 给它们加了下划线，4.0 没有），以及 `SET CONTENT` 值列表中的标识符。从 18 起：不带过程部头的构造函数语句（2.1 到 2.2 Update 2 的 GUID-123C80FB 画的是完整的过程部）、`READ` 中在不带 `NOT` 的短语之前的 `NOT AT END` 或 `NOT INVALID KEY`（按顺序书写时不报告；英文 2.1 的页面 HRLHLHPDFB02 指向固定顺序的图片，2.2 Update 2 和 2.3 的站点上只有任意顺序的图片，也没有页面画出固定顺序）、集合的 `READ` 和 `DELETE` 中字面量键或值之后的 `INVALID KEY`、`NOT INVALID KEY` 和结束标记、既无类型也无值的常量字段、`SET` 中代替 `TO` 的 `=`、`SERIALIZABLE`、不带 `SEPARATE` 的 `NUMERIC SIGN TRAILING`，以及 `BINARY(n)`、`COMP-4(n)`、`COMP-5(n)`。
+  - 按产品的标记：2.3 Update 1 或 2 画出、2.3 没有画出的语法，三者同为级别 18（T0404；测试 `micro_focus_2_3_updates_by_product`）。`MF:18` 代表该级别最新的产品 2.3 Update 2；`MF:2.3` 和 `MF:2.2U2` 报告这些语法。
+    - 从 2.3 Update 1 起：`OPERATOR-ID` 中的 `B-NOT`、`B-LEFT` 和 `B-RIGHT`（ED23U1、ED23U2 和 VC23U2 的 HRLHLHPDFX11 画出 3.0 的 OPERATORIDEXT2010IMG），以及 DBCS 和 KANJI 字类测试（同样这些版本的 HRLHLHDBCS0ZU903 画出 GUID-30277FCB；ED21 到 ED23 的该页说它们“不支持”）。JAPANESE 更早，在所有级别都保留。
+    - 同样从 2.3 Update 1 起：`$REGION` 和 `$END-REGION`，依据较晚的手册 12.0 的 Cumulative Changes（第 75 页），因为 2.3 Update 1 的页面对此没有记载：ED23U1 的 GUID-9D3EA245 返回 404，其 HRLHLHCOMP0J 只列出 `$IF`、`$ELSE`、`$END` 和 `$DISPLAY`；ED23U2 和 VC23U2 最先有该页（GUID-C858519F）。
+    - 从 2.3 Update 2 起：78 级项目的值 `TRUE` 和 `FALSE`（ED23U2 和 VC23U2 的 HRLHLHPDF402 画出 3.0 的 HRLHLHPDF310IMG）。
+  - 带页面的 `known:` 行，用于语法从该版本另一页面接受同样词语、或变更列表给出日期的情况：`RECORD DELIMITER`（2.1 文件控制项的书写形式 1）、带算术表达式的 `CALL BY CONTENT` 和 `BY VALUE`（2.1 的 `CALL` 书写形式 2）、`USAGE BIT` 以及 RM 一章中的 `BINARY`、`COMP-3`、`COMP-4`、`COMP-5`（2.1 的 GUID-BA7A2ACD）、原生 `SET` 书写形式中的 `=` 和 18 级的 `(n)`（2.3 的页面）、`SET` 的多个接收项（2.1 的书写形式 1）、带字面量的 `ENTRY` 和 `SET ... TO TRUE` 的重复组（2.1 的英文图片）、`PERFORM VARYING` 以及集合 `READ`、`WRITE`、`REWRITE`、`DELETE` 的 `KEY` 与 `VALUE`（Cumulative Changes 12.0，第 101 页）、列表的 `WRITE`（2.1 的 `WRITE` 书写形式 1 和 3）、只带 `VALUE` 的常量字段（2.1 的书写形式 4）、迭代变量的声明（VS 10.0 的 Cumulative Changes，第 90 页）、`ITERATOR-ID` 的访问修饰符和属性子句（2.1 托管 COBOL 参考的方法头，GUID-CCCCC604，字节为其独有）、`METHOD-ID` 中单独的 `AS`、访问修饰符、`OVERRIDE`、`REDEFINE`、`FINAL` 和 `ABSTRACT`（2.1 的 `HRLHLHPDFX06`）、从 17 起的方法签名（Cumulative Changes 12.0，第 87、88 页），以及 RM 一章中 `ACCEPT` 和 `DISPLAY` 的 `AT` 标识符、`MODE IS BLOCK`、`WITH` 加屏幕短语和 `ON EXCEPTION`（2.1 的 `ACCEPT` 书写形式 5 和 `DISPLAY` 书写形式 3）。
+  - 缺口，以不带出处的 `known:` 行记录，并在 [todo.md](../../../todo.md) 中列为待办：`AT` 之后的 `POSITION`（2.1 到 2.3 没有页面画出它；RM 一章画的 `POSITION` 不带 `AT` 和 `NUMBER`）、`>=`、`<=`、`EQUALS`、`EXCEEDS` 之前的 `NOT`（英文 2.1 的 `HRLHLHPDF605IMG` 和 HRLHLHPDF60C 所画的日文 2.1 的 `lhpdf605.gif` 都没有；语法与 `START` 共用这个运算符，其他规格又按 3.0 的页面在 3.0 之前就接受 `NOT EQUALS`）、16 和 17 级 `PERFORM` 的 `USING`（其他规格按 3.0 的页面在 3.0 之前就接受它）、只有一个值的 `SET CONTENT ... TO (标识符)`（被当作算术表达式），以及布尔 `COMPUTE` 中的 `EQUAL`、`EQUALS` 和布尔函数（2.1 的正文只给出 `=`；语法分不出书写形式 2 和书写形式 1），以及 `METHOD-ID` 修饰符的顺序和组合与 `FOR TYPE`（2.1 到 2.3 的图片画的是固定顺序和 `FOR interface-name`；语法接受任意顺序），以及 RM 一章中不带 `WITH` 的 `ACCEPT`、`DISPLAY` 屏幕短语、带字母数字字面量的 `AT` 或 `COLUMN`、不带 `AT` 的 `COLUMN`、带标识符的 `PROMPT CHARACTER` 和 `ON EXCEPTION` 之后的 `NEXT SENTENCE`（2.1 的 `ACCEPT` 书写形式 5 和 `DISPLAY` 书写形式 3 给 `WITH` 加了下划线）。
+  - 只有某版本的 amc 站点上有、却没有该版本可读页面点名的图片，不把级别提前：虽然 2.2 Update 1 的站点上有带 `DATE-AND-TIME` 的图片，它仍从 19 起。
+- 画出与 3.0 不同语法的 2.x 图会有自己的规格，并带上它们在 16 到 18 需要的语法标记：以通信记述项名称限定（`lrclan20.gif`、`lrclan26.gif`、`atdebu04.gif`）；没有 `AS`、`FINAL`、`INHERITS` 后多个类以及 `USING` 的 `CLASS-ID`（`lrooxt01.gif`）；`>=` 和 `<=` 前没有 `NOT`、也没有 `NOT EQUALS` 和 `NOT EXCEEDS` 的比较条件（`lrpdf605.gif`）；没有算术式的下标（`lrclan24.gif`），等等。
+- 每个图族都写上了 2.1、有自己的 2.x 规格，或写了 `before:`（2026-12-22）。只靠 2.1 英文页面引用的文件名、加上 amc 提供的字节来定年的图不采用：amc 在 2.x 的文件包中提供 3.0 的文件。`STOP ITERATOR`、`INSPECT` 的书写形式 5、`ITERATOR-ID` 和 `XML PARSE` 改为按 2.1 的正文转写（`@2.1-2.3`、`@2.1-2.2U1`）；正文没有确定短语顺序之处，规格在 note 中写明。
+- 2.x 页面提到、与 3.0 字节相同的 15 张图（存于 `reference/micro-focus/enterprise-developer-3.0-ja`）已与该页正文核对：11 张一致；4 张（托管 COBOL 参考的 DISPLAY、EXIT、方法和 MOVE）有一部分只靠图，规格中已写明。2.1 的正文指同一项时，2.x 规格用 3.0 的操作数名称（HRLHLHPDF60B 和 60C 的关系条件），并按 3.0 的方式读 RM/COBOL 2.0 版一章中 ACCEPT 和 DISPLAY 的大括号，因此没有检查只因命名或画法而不同。
+- 2.x 的托管 COBOL 参考（www.amc.rocketsoftware.co.jp/manuals/ED21 至 ED23）也同样检查：它的每个图族都写上画出它的 2.x 版本、有 `@2.1-2.2U2` 之类的规格，或写了 `before:`（docs/evidence/README.md）。
+
+<a id="micro-focus-12"></a>
+
+### Visual COBOL 12.0
+
+12.0 的级别与 11.0 相同，都是 24，所以严格模式无法区分两者：在该级别，两者中任一画出的都接受。其语言参考和 JVM COBOL 参考的每张语法图都已于 2026-12-20 与规格对照，653 个规格文件带有 12.0。它的严格模式与其级别一样为 ◐（[版本表](../compatibility/README.md)的注 4）。
+
+其英文语言参考与 11.0 的比较方法（按 571 张图各自的 `data-hash`）：
+
+- 556 张与 11.0 字节相同；6 张是新的，5 张有改动，2 张已去掉。
+- 467 个规格的版本加上了 12.0：432 个是 12.0 的图与 11.0 相同、且与规格所转写的日文图大小相同的，35 个是大小不同的 82 张图中语法与其规格相同的（见下文）。
+- 新增和改动的 11 个语法图有 12.0 的规格（`@12.0`；名字是新的 7 张图在 `lists/b12.tsv` 中）。
+
+语法在级别 24 接受、在其之前的级别报告的：
+
+- SET 的格式 24 和 25：带 `UP BY` 和 `DOWN BY` 的 `SET LENGTH OF` 与 `SET SIZE OF`；
+- 控制字面量：含转义序列的 `C"..."` 或 `c'...'`；
+- `ENTRY` 格式 2 中操作数之后的 `CONSTANT`；
+- `CALL` 中操作数之后的 `AS FIXED LENGTH`；
+- 带 argument-2 和 argument-3 的 `ULENGTH`；
+- JSON GENERATE 的 `COUNT BYTES IN` 和 `COUNT CHARACTERS IN`。
+
+其他改动：
+
+- JSON GENERATE 和 JSON PARSE 的 `INDICATING`、`IGNORING` 和 JSON `NULL`，以前对 Micro Focus 拒绝，现在从级别 24 起接受：它们随 11.0 而来（11.0 发行说明的“They now also have NULL support”），11.0 和 12.0 的英文页面都画出了它们。
+- 12.0 的限定格式 6 就是 9.0 的格式 5，即 `::`；它也标有 ENT。
+- GROUP-USAGE 的画法与 6.0 到 11.0 的日文页面相同。
+- 12.0 标为 ENT 而 11.0 没有的语法（过程部首部的 `OPTIONAL`、`CALL` 的 `OMITTED`、`::`、`TYPE TO`、`VOLATILE`），在级别 24 上 `FLAG"ENTCOBOL"` 依从 12.0；画出它们的 11.0 规格在 `known:` 行中列出这些句子。
+- 12.0 在 `CALL` 中框为 ROCKET 的 `LENGTH OF` 之后的字面量，在所有级别都属于方言 MF（HRLHLHCLANU020），`FLAG` 会报告它。
+
+11.0 和 12.0 的英文页面有而 11.0 日文页面没有的 18 个语法图，也有了 11.0 和 12.0 的规格（`lists/b12.tsv`）。语法从中接受的：
+
+- JSON PARSE（ENCODING、IGNORING、INDICATING、`NAME OF ... IS OMITTED`、CONVERTING），由 release notes 定出版本（8.0、10.0、11.0）；indicating 短语中不带 `IN identifier` 的 `literal AND literal` 从级别 24 起；
+- `OCCURS ... COUNT IN data-name`（OCCURS 格式 4）从级别 22 起：9.0 的英文页面最先画出它，7.0 和 8.0 的没有（The OCCURS Clause，GyHFf_dA_o7BdlHw5wlU5w；HRLHLHPDF40F），变更列表都没有提到它；8.0 也是级别 22；
+- PIC N DYNAMIC 的 `SET SIZE OF`（11.0），`OF` 可省；
+- FUNCTION-ID 的 `ENTRY-NAME` 和 `ENTRY-INTERFACE` 从级别 23 起（10.0，CC 第 32 页），按英文页面的框标为 ENT；
+- 连接表达式格式 2 的 `&`，标为 NET 和 JVM；
+- 指针解引用从级别 23 起，可以执行（见上文“从级别 23 起：指针解引用”）。
+
+MOVE 格式 3、方法定义格式 2、限定格式 5 和过程指针的比较，其词句语法本已接受；它们的 `known:` 行写明 `FLAG` 不报告的句子。带下标的限定格式 5 由分析在 `FLAG` 下报告（见上文“从级别 23 起”）。
+
+大小不同的图：
+
+- 12.0 中与 11.0 日文图大小不同的 82 张图已于 2026-12-19 与其规格对照：2 张是 HRLHLHNOTN 的示例；4 张是上面改动的图；35 张语法与其规格相同，现已加上 12.0（其中 4 个规格自 3.0 起把图中不划线的词写成了必需，已改正）；41 张与规格不同（32 张在语法上，9 张只在方框上；`crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`），已于 2026-12-20 转写：9 张加上了 12.0，因为方框移到了格式上方的图标行里，或只是少了一个句点；32 张有版本为 11.0 和 12.0 的规格 `<id>@12.0`。它们需要的语法已在级别 24 加上：带算术表达式的 VALUE，常量表达式中的 ** 和 B-AND、B-OR、B-XOR、B-NOT，POINTER TO typedef-name，METHOD-ID 的 ASYNC，SET 格式 20 中的条件表达式，以及 9.0 有、10.0 去掉的 PERFORM 短语。12.0 画出的不是语法的东西（EXTERNAL 的字面量前的 F、运算符中的 TRUE | 1、类和接口首部的第二个句点），规格中都写明了，相应的句子被拒绝或按 11.0 写。
+
+其余的于 2026-12-20 对照：最新版本的列表中没能按名字配上 12.0 图的语法图（113 个），以及没有规格的 12.0 图（为此取了 12.0 的 JVM COBOL 参考，见 `reference/README.md`）：
+
+- 89 个与日文图大小相同、语法相同，或只是名字不同，已加上 12.0。RECORDING MODE 格式 2 用的是格式 3 的图，语法相同。
+- 13 个不同，有规格 `<id>@12.0`：JVM COBOL 参考的（只有 12.0，因为这里没有它 11.0 的英文页面）NULLABLE、`AS IF`、带 `= default-value` 的参数表、`self` 的 ITERATOR-ID、常量字段、枚举、带 PROPERTY 或 EVENT 的字段、带 NEW 和 ASYNC 的 METHOD-ID、带表达式的 TABLE OF、`[IS] [NOT] CONTAINS`、`NOT INSTANCE OF`；语言参考的（11.0 和 12.0）带 CONTENT 的通用抑制短语和数据部的一般格式。JVM COBOL 参考中 MOVE 的格式 2 是新的（`lists/b12.tsv`）。
+- 11.0 的 9 个日文语法图在 12.0 中被已有规格的图取代：FUNCTION-ID 格式 1 和 2、JSON PARSE、限定格式 1、标识符格式 2、带节的过程部、过程指针的比较、JVM COBOL 的 PERFORM；局部数据项的声明少了一张图。
+- 10.0 去掉的 9.0 的 11 个语法图，11.0 和 12.0 的英文页面又画了出来（JVM COBOL 的 PERFORM 由 12.0 画出）：参数化节、CONTENT-OF、CALL 格式 2（带 ON EXCEPTION，`@12.0`）、ENTCOBOL 的编译组、限定和标识符格式 1。语法从级别 24 起重新接受它们，只在级别 23 报告，与 PERFORM 短语相同。
+
+语法在级别 24 接受：带算术表达式的 VALUE，常量表达式中的 `**` 和位运算符，POINTER TO typedef-name，METHOD-ID 的 ASYNC，SET 格式 20 中的条件表达式，`[IS] [NOT] CONTAINS`，`NOT INSTANCE OF`。
+
+### 依据变更列表
+
+变更列表是 Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0（下称 CC），以及 Net Express 到 Visual COBOL for Visual Studio 10.0 的同类列表（下称 VS），两者一致；2010 R4 取级别 16，即已知有其产品（2.1）的第一个级别。严格模式在前一级别报告列表中的语法。
+
+从级别 16 起：
+
+- 方法的 `SYNC` 修饰符（2010 R4，CC 第 104 页，VS 第 95 页；Enterprise Developer 2.1 至 4.0 的 lrpdf109 在各版本中是同一张图，是本机方法头的页面，没有这些版本的托管语法）；
+- 随 `LIST` 和 `DICTIONARY` 而来的 `CREATE`、`RESET`，以及 `READ`、`WRITE`、`REWRITE`、`DELETE` 和 `PERFORM VARYING` 的 `KEY` 与 `VALUE` 短语（2.0，CC 第 101 页；这两个是类型名，不是保留字）；
+- 方括号中的下标（2.0，CC 第 102 页）；
+- 方法组前的 `METHOD`（2.1，VS 第 88 页；JVM 上为 2.1 Update 1，CC 第 95 页，那是目标平台而非语法）；
+- 具名实参前的 `PARAM` 和 `PARAMETER`，而单独的名字加 `=` 保留，因为自定义属性早已有这种写法；以及可选参数（2.2，CC 第 92 页）。
+
+从级别 17 起：方法、索引器、迭代器、构造函数和委托头部中的参数和 `RETURNING`，以及字段上的 `CONSTANT`（2.2 Update 1，CC 第 87、88 页）。
+
+从级别 18 起：
+
+- 作为类型实参的 `ANY`，如 `TYPE OF type-name[ANY ...]`（2.3，CC 第 81 页）；
+- `ITERATOR-ID` 中的 `USING`，即泛型迭代器，语法此前没有（2.3 Update 1，CC 第 75 页；GUID-EE7AAA74 把迭代器列为泛型 `USING` 短语的上下文之一）；
+- 类条件 `DBCS`、`KANJI` 和 `JAPANESE`（CC 第 76 页；Enterprise Developer 2.1 的 HRLHLHDBCS0ZU903 以及 Net Express 和 Server Express 5.0 的 lhdbcs0z 说 `DBCS` 和 `KANJI` 检查 "are not supported"，3.0 的页面说明了三者的作用）；
+- 指令 `NATIONAL`，它让数值项和编辑项可以有 `USAGE NATIONAL`（2.3 Update 2，CC 第 72 页；national 项在所有级别都被拒绝）。
+
+无需标记的：
+
+- RM/Panels 语法（2.3 Update 1，CC 第 76 页），它是在 `DIALECT"RM"` 下使用的程序 runpan2.cob、其复制文件和 ADISCTRL 配置（Visual COBOL 8.0 的 GUID-30E5A736、GUID-3623E30C）；
+- 5.0 的 "portable syntax for SET - set[string]"（CC 第 57 页），没有页面说明其形式：4.0 和 5.0 的 `SET` 页面（HRLHLHPDFC03、GUID-F54BF74D）文字和图都相同，这里没有任何页面有 `>>SET`，两次网络搜索也一无所获（2026-12-17）。
+
+类型表达式（`TYPE OF type-name`）是一次表达式（GUID-CF8F85BD），此前无论单独出现还是在成员之前都被跳过，现在可以解析。
+
+测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `micro_focus_managed_by_the_lists_of_changes`，以及 `crates/cobaltite-rules/src/options.rs` 中的 `micro_focus_levels`。
+
+这些列表中从 2010 R4 到 10.0 的每个语言项（CC 第 32 至 104 页）都已在 2026-12-17 逐一检查过，共 52 项：`docs/dialects/compatibility-notes/mf-item7.tsv` 列出了每一项的版本、级别、页码、种类和处理结果。没有遗留未处理的项。
+
+### 条件编译的常量
+
+9.0 起，编译器自己为条件编译定义常量，均只定义、不带值，供 `$IF ... DEFINED` 使用：
+
+- 编译所在平台的 `__unix` 或 `__windows`；
+- 目标代码的 `__dotnet`、`__jvm` 或 `__native`。
+
+来源：Visual COBOL 和 Enterprise Developer 9.0 的 `$IF` 与 `$DISPLAY` 页面，HRLHLHCOMP0N、HRLHLHCOMP0K；CC p. 37 和 VS 都把它们列为 9.0 新增。
+
+哪些版本定义它们：
+
+- `MF:9.0` 及以后、`MF:22` 和 `MF` 定义它们；同属 22 级的 `MF:8.0` 不定义，其页面没有这些常量。
+- 10.0 和 11.0 的页面不再提到它们，但两份变更列表都没有删除它们（VS 中 10.0 不支持或弃用的只有 SafeNet 和 `HOSTSIGNS`），所以保留。
+
+它们的值如何确定：
+
+- 平台取规则中的平台（`platform = "windows"` 或 `"unix"`），而不是 Cobaltite 运行所在的计算机。平台未知时两者都不定义，含有它们的 `$IF`、`$ELIF` 或 `$WHEN` 会被拒绝，并说明如何给出平台，除非用 `-D __windows` 或 `-D __unix` 给出（这时另一个不定义）。
+- `run`、`compile` 及其他命令算原生代码，`cobaltite java` 算 `__jvm`；这里没有 .NET 代码，所以从不定义 `__dotnet`。
+- `-D` 给出的名字照样一并定义。
+- 条件里的名字可以以下划线开头（仅限 Micro Focus）；此前 `$IF __native DEFINED` 是未知条件，两个分支都会被编译。
+
+另外查过、没有更多内容的：8.0、10.0、11.0 的同两页（amc 的 VC80、VC100、VC110 及 Enterprise Developer 11.0）；microfocus.com 的英文页面拒绝自动请求。
+
+测试：`crates/cobaltite-parser/tests/dialects.rs` 和 `crates/cobaltite-backend/tests/backend.rs` 的 `constants_which_micro_focus_defines`，`crates/cobaltite-interp/tests/micro_focus.rs` 的 `compiled_as_native_code` 和 `platform_constants_not_known`，`apps/cobaltite-cli/tests/input.rs` 的 `compiled_for_the_jvm_or_natively`。
+
+<a id="note-5"></a>
+
+## 注 5：Micro Focus 各版本的保留字
+
+每个版本取其产品自己的保留字表（`words/mf`），源程序中的 `MF"n"` 选择该表中到该级别为止的词（HRCDRHCDIR4E）。高于版本级别的级别被拒绝，因为没有手册说明它的作用。
+
+这些表：
+
+- COBOL 3.2 语言参考的附录 D（HP 为 MPE/iX 5.0 的重印本），按其发行说明（`changes.1`）修正，用于 COBOL 3.2（[dialect-versions.md](../dialect-versions.md#mf-3-2-version)）；
+- Object COBOL 4.1、Net Express 3.0、3.1、4.0 和 Server Express 2.0、2.2 SP1 的 `lrares`；
+- Net Express 5.0、5.1 WrapPack 1 和 Server Express 4.0 SP1、SP2 和 5.0 的 `lhares01`；
+- 2.1 至 9.0 的 HRLHLHARES01U005 和 HRLHLHARES04，2026-12-17 核对；
+- docs.rocketsoftware.com 上 10.0 至 12.0 的 Reserved Words Table，2026-12-18 核对。
+
+同一级别中表不同的产品是不同的版本：
+
+- 级别 10 中 COBOL 3.2 不保留 `MODIFIED`、`COMP-6` 和 `COMPUTATIONAL-6`，在 `MF-OO` 下也不保留 `AS` 和 `CLASS-OBJECT`，而 Object COBOL 4.1 保留。
+- 级别 11 中 Net Express 3.0 保留 `FORMAT`，3.1 和 Server Express 2.0、2.2 SP1 不保留。
+- 级别 12 中有 Net Express 4.0（面向对象的词仅在 `MF-OO` 下保留，没有 SQL 类型名，有 `FORMAT`）、Server Express 4.0 SP1（即 Net Express 4.0 的表加上 `NESTED`，面向对象的词在级别 11）、Server Express 4.0 SP2 以及 Net Express 5.0 和 5.1，后两者在 `INTRINSIC` 上不同。
+- 级别 22 中 9.0 只把 `FIXED` 作为上下文相关词，与 8.0 不同。
+
+相同的表合为一个：
+
+- 2.1、2.2 和 2.2 Update 1；
+- 2.2 Update 2 和 2.3；
+- 3.0、4.0 和 5.0（Enterprise Developer 3.0 的表缺少 `JSON`、`END-JSON`、`ALLOCATE` 和 `FREE`，但其页面有这些语句，所以视为不完整）；
+- 6.0 和 7.0；
+- 11.0 和 12.0。
+
+不收录的：
+
+- 2.1 至 5.0 的表称为上下文相关的词；
+- 6.0 起的 `CHAR-VARYING`：它们的表仍把它给了所有方言，包括 1974 和 1985 的标准，但它和其他 SQL 类型一样是 SQL 类型（11.0 的 GUID-4F4D6B22），也是其上下文表唯一漏掉的一个。
+
+测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `micro_focus_versions_of_reserved_words`、`micro_focus_levels_within_a_version`、`micro_focus_object_orientation_directive` 和 `levels_of_micro_focus`。
+
+### 级别 1 至 9
+
+级别 1 至 9 采用 HP 为 MPE/iX 5.0 重印的 Micro Focus COBOL for UNIX 的语言参考附录 D（第 81 至 83 页，`reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/`）的表，其 MF 一栏给出保留每个词的指令级别 MF(1) 至 MF(10)（COBOL 3.2）。在这些级别上它与 Object COBOL 4.1 的表一致，只有三处不同：
+
+- 它没有 `MODIFIED`（Object COBOL 4.1 为级别 7）。
+- `RIGHT-JUSTIFY` 只标了 `MF` 而没有数字，这里取 3，即其中 `LEFT-JUSTIFY` 的级别，也是 Object COBOL 4.1 中两者的级别。
+- 在 MFOO 下它只保留 `SELFCLASS`（第 83 页），不保留 `SELF`、`METHOD`、`INVOKE` 等面向对象的词。
+
+### 级别 13 至 16
+
+级别 13 至 15 采用 Net Express 5.0 的表，加上 2.0 和 10.0 的指南「Upgrading to Visual COBOL」（第 5、6 页，「MFLEVEL of some Micro Focus product releases and reserved words added for them」）列为新增的词：
+
+- 级别 13：没有新增；
+- 级别 14（Net Express 和 Server Express 6.0）：`BIT`、`BOOLEAN`、`GROUP-USAGE`；
+- 级别 15（6.0 WrapPack 2 和 5.1 WrapPack 5）：`DATA-POINTER`、`OBJECT-REFERENCE`。
+
+REUZE Developer 6.0d 的表（microfocus.com 上的 `lhares01`，2026-12-17）的级别到 MF14 为止，即「Net Express 6.0 and Server Express 6.0」，它与 Net Express 5.0 的表相同，只差 `BINARY` 的第二行，其中这三个词都不在级别 14；3.0 起的表与指南一样把它们放在 14。
+
+指南列为在级别 16 新增的词（Visual COBOL R4：`ATTRIBUTES`、`ENCODING`、`NAMESPACE`、`NAMESPACE-PREFIX`、`VALIDATING`、`XML-DECLARATION`、`XML-SCHEMA`）在 2.1 至 2.3 的表中也从 16 起保留：这些表没有 MF15 以上的栏，其中五个词列出而无标记。指南印作 `NAMESPACE-` 和 `XML-`，被截断，3.0 的表在 16 有这两个词。
+
+◐：级别 13 至 15 依据的是这些新增词的列表，因为找不到 Net Express 6.0 SP1、5.1 WrapPack 5、Studio Enterprise Edition 6.0 或 Visual COBOL R1 的表，既没有 `lhares01.htm` 也没有 `HRLHLHARES01.html`（2026-12-17，2026-12-18 再查；查找记录见 [evidence.md](../../evidence/micro-focus.md#mf-reserved-words-13-15)）。
+
+### Server Express 4.0、5.0 和 5.1
+
+- Server Express 5.0 的表就是 Net Express 5.0 的表（Wayback Machine 中 `supportline.microfocus.com/Documentation/books/sx50/` 的 `lhares01.htm`，2006 至 2012 年的七个快照摘要相同），而不是 amc 镜像上 `SE50` 和 `SE51` 的日文 `lhares01.htm`（2006 年）：后者是 Net Express 4.0 的表，没有 4.0 SP1 的 `NESTED`，所以视为未更新。
+- 不带服务包的 Server Express 4.0 和 5.1 在这里没有表。这些产品的表找不到，维持现状（2026-12-17；查找记录见 [evidence.md](../../evidence/micro-focus.md#mf-reserved-words-server-express)）。
+
+### 10.0 至 12.0
+
+12.0 采用 docs.rocketsoftware.com 上其语言参考的 Reserved Words Table（Visual COBOL 12.0 for Eclipse (Windows) 的 `jutqn6Ry1JwIvl3NwdEOsg`，2026-12-02 版，英文；Enterprise Developer 12.0 for Eclipse 和 Visual COBOL 12.0 for Visual Studio 中相同；`reference/micro-focus/visual-cobol-12.0-en/`）。
+
+- 它的级别到 24 为止，与 12.0 的 `LANGLEVEL` 页面所说的一致（「24: Visual COBOL and Enterprise Developer 11.0 or later」），所以 `MF:24` 和 `MF` 是 12.0。
+- 与 6.0 至 9.0 的表不同，它在 21 有 `CONSTANT`、`LOC` 和 `UTF-8`，在 22 有 `BOOL` 和 `BYTE-LENGTH`，在 23 有 `CODEPAGE`，在 24 有 `CONDITION-VALUE` 和 `IGNORING`，在 16 有 `VALIDATING`，没有 `FIXED`；`CHAR-VARYING` 与 6.0 起一样不算。
+- 它和 3.0 起的表一样在 13 有 `DISJOINING`、`JOINING`、`PREFIXING` 和 `SUFFIXING`，没有 `DATA-POINTER`。
+
+10.0 和 11.0 也采用 docs.rocketsoftware.com 的英文表（Visual COBOL 10.0 for Eclipse (Windows) 的 `ts_AAzlpNLhEtIU66aNXAg`，2026-11-10 版；11.0 的 `FS3BfOSjm3z70o3SWTOicQ`，2026-11-25 版，与 12.0 的相同；`reference/micro-focus/visual-cobol-10.0-en/`、`visual-cobol-11.0-en/`），而不是 amc 的日文表：
+
+- 10.0 和 11.0 的 amc 日文表与 8.0 的文件逐字节相同（VC80、VC100 和 VC110 的 `HRLHLHARES01U005` 一样，分别于 2024-10-28 和 2025-12-17 上传），在 23 和 24 没有任何词，而同一目录下的指令页面给出的默认值却是 `MF"23"`（VC100）和 `LANGLEVEL"24"`（VC110）（HRCDRHCDIR4E）。
+- 10.0 的发行说明（2024-06-26）说有「a new default level (MF"23") of reserved words」，以及「a number of reserved and context-sensitive words have been added」（666134）；11.0 的发行说明（2025-09-05）说到 `JSON PARSE` 的 `IGNORING` 短语和原生代码中的 `CONDITION-VALUE`，Visual Studio 版说有「a new LANGLEVEL (LANGLEVEL"24")」。
+- microfocus.com 在 2025 年的 9.0 英文表（Wayback Machine，`vc90/EclUNIX`，2025-03-20）与 docs.rocketsoftware.com 上的逐词相同，所以那里的表重新发布时没有改动。
+- 与它相比，10.0 在 16 增加 `VALIDATING`，在 21 增加 `CONSTANT`、`LOC` 和 `UTF-8`，在 22 增加 `BOOL` 和 `BYTE-LENGTH`，在 23 增加 `CODEPAGE`，并且只把 `FIXED` 作为上下文相关词；11.0 在 24 增加 `CONDITION-VALUE` 和 `IGNORING`。
+
+没有找到 10.0 或 11.0 当年的英文表（查找记录见 [evidence.md](../../evidence/micro-focus.md#mf-reserved-words-10-11)），所以单个词没有当年的表来定日期，但所有有日期的证据都与这些表一致，而与 amc 的表不符（2026-12-18）。

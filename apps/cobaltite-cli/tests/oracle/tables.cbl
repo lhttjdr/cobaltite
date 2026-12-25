@@ -99,7 +99,7 @@
            END-PERFORM.
       * None: NOT FOUND. More rows than that are SQL-02112, in
       * toomany.cbl, as this program looks at SQLERRD(3), which no
-      * manual tells then (input.md).
+      * manual tells then (docs/using/input/README.md).
            EXEC SQL SELECT EMPNO, ENAME INTO :GOT-EMPNOS, :GOT-NAMES
              FROM CBL_TB WHERE EMPNO > 100 END-EXEC.
            PERFORM SHOW-CODE.

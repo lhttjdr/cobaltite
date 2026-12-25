@@ -1,4 +1,4 @@
-//! `cobaltite format` (docs/formatter.md): what it refuses, and the checks every result has to
+//! `cobaltite format` (docs/using/formatter.md): what it refuses, and the checks every result has to
 //! pass, the same tree (but for layout) and the same result when formatted again.
 //!
 //! The cobol85 test suite (CCVS85, by NIST) is taken from the Java project, found via
@@ -9,7 +9,7 @@ mod parallel;
 
 use std::path::{Path, PathBuf};
 
-use cobaltite_cli::format::{difference, format_bytes, format_text, format_text_with, shape, LetterCase, Refusal, Style};
+use cobaltite_cli::format::{difference, encode_keeping, format_bytes, format_text, format_text_with, shape, LetterCase, Refusal, Style};
 use cobaltite_cobol::util::{char_width_in_columns, width_in_columns};
 use cobaltite_parser::{CobolParser, Dialect, ParserConfig, SourceFormat};
 
@@ -137,6 +137,38 @@ fn a_fixed_file_already_laid_out_stays_as_it_is() {
     }
 }
 
+/// A file which begins with the byte order mark of UTF-8 is UTF-8 also where the sources are Shift_JIS, as the
+/// parser reads it (SOURCE-ENCODING is overridden by the mark, GUID-8D8BB85B of Visual COBOL 11.0): laid out in
+/// UTF-8 and written back with the mark, its bytes as they were.
+#[test]
+fn a_byte_order_mark_keeps_utf8_under_shift_jis_guid_8d8bb85b() {
+    let parser = fixed();
+    let text = program(&[(12, "DISPLAY \"\u{6F22}\u{5B57}\"."), (12, "STOP RUN.")]);
+    let bytes = [&b"\xEF\xBB\xBF"[..], text.as_bytes()].concat();
+    assert_eq!(format_bytes(&parser, None, &bytes, Some("Shift_JIS"), true), Ok(bytes.clone()));
+}
+
+/// A file which begins with the byte order mark of UTF-16 (X'FFFE', X'FEFF') would be UTF-16 for Micro Focus
+/// (SOURCE-ENCODING, GUID-8D8BB85B of Visual COBOL 11.0): under another encoding it is refused, naming the mark, as
+/// the parser refuses it, and nothing is written.
+#[test]
+fn a_utf16_byte_order_mark_is_refused_guid_8d8bb85b() {
+    let parser = fixed();
+    let text = program(&[(12, "DISPLAY \"A\"."), (12, "STOP RUN.")]);
+    for (mark, name, hex) in [(&b"\xFF\xFE"[..], "UTF-16LE", "FFFE"), (&b"\xFE\xFF"[..], "UTF-16BE", "FEFF")] {
+        let bytes = [mark, text.as_bytes()].concat();
+        for encoding in [None, Some("Shift_JIS")] {
+            match format_bytes(&parser, None, &bytes, encoding, true) {
+                Err(Refusal::NotEncoded(why)) => assert!(
+                    why.starts_with(&format!("not supported: the file begins with X'{hex}', the byte order mark of {name}, which makes it {name} for Micro Focus (SOURCE-ENCODING, GUID-8D8BB85B)")),
+                    "{why}"
+                ),
+                other => panic!("{name} {encoding:?}: {other:?}"),
+            }
+        }
+    }
+}
+
 /// A file of Shift_JIS is written back in Shift_JIS, its bytes as they were.
 #[test]
 fn shift_jis_stays_shift_jis() {
@@ -149,11 +181,83 @@ fn shift_jis_stays_shift_jis() {
     let mut broken = text.into_bytes();
     let at = broken.iter().position(|&b| b == b'"').unwrap() + 1;
     broken.insert(at, 0xFF);
-    assert!(matches!(format_bytes(&parser, None, &broken, None, true), Err(Refusal::NotEncoded(_))));
+    let line = 1 + broken[..at].iter().filter(|&&b| b == b'\n').count();
+    let refused = |how: String| Err(Refusal::NotEncoded(how));
+    assert_eq!(format_bytes(&parser, None, &broken, None, true), refused(format!("its bytes X'FF' on line {line} are no character of UTF-8")));
+    // EUC-JP read as Shift_JIS: B4, C1 and BB are half-width katakana there, and FA, which begins a
+    // character, is none before the quote (cobaltite_parser::bad_bytes).
+    let euc = program(&[(12, "DISPLAY \"\u{6F22}\u{5B57}\"."), (12, "STOP RUN.")]);
+    let bytes = cobaltite_core::util::encode_with(&euc, Some("EUC-JP")).unwrap();
+    let line = 1 + euc[..euc.find('\u{6F22}').unwrap()].matches('\n').count();
+    assert_eq!(format_bytes(&parser, None, &bytes, Some("Shift_JIS"), true), refused(format!("its bytes X'FA' on line {line} are no character of Shift_JIS")));
+    // Shift_JIS read as UTF-8 has four, one for each byte: the first is named.
+    let sjis = cobaltite_core::util::encode_with(&euc, Some("Shift_JIS")).unwrap();
+    assert_eq!(format_bytes(&parser, None, &sjis, None, true), refused(format!("its bytes X'8A' on line {line} and 3 more are no character of UTF-8")));
+}
+
+/// Characters which Shift_JIS (CP932) has two codes for keep the code of the file: ≒ is X'8790'
+/// (NEC row 13) and X'81E0' (JIS X 0208), 纊 X'ED40' (NEC-selected IBM extension) and X'FA5C'
+/// (IBM extension). For Micro Focus the two codes are two characters (HRLHLHDBCS01S007 of Visual
+/// COBOL; T0273 S4), so the formatter writes back the codes of the file in their order, in
+/// literals and in comments, also where the layout moves them. The bytes are those of the same
+/// file with other characters of two bytes in their places (あいうえ), formatted, with the codes
+/// put back.
+#[test]
+fn two_code_characters_of_shift_jis_keep_their_codes() {
+    let parser = fixed();
+    let sjis = Some("Shift_JIS");
+    let text = program(&[(12, "DISPLAY \"\u{3042}\"."), (14, "DISPLAY   \"X\u{3044}\" ."), (12, "STOP RUN.")]).replace("A COMMENT LINE", "A COMMENT \u{3046}\u{3048}");
+    let placeholders = cobaltite_core::util::encode_with(&text, sjis).unwrap();
+    // X'82A0' X'82A2' X'82A4' X'82A6': あ い う え.
+    let with = |bytes: &[u8], codes: [&[u8]; 4]| {
+        let mut out = bytes.to_vec();
+        for (i, code) in codes.iter().enumerate() {
+            let place = [0x82, 0xA0 + 2 * i as u8];
+            let at = out.windows(2).position(|w| w == place).unwrap();
+            out[at..at + 2].copy_from_slice(code);
+        }
+        out
+    };
+    let laid_out = format_bytes(&parser, None, &placeholders, sjis, true).unwrap();
+    assert_ne!(laid_out, placeholders, "the layout has to move them");
+    let (near_nec, near_jis, kou_nec, kou_ibm): (&[u8], &[u8], &[u8], &[u8]) = (b"\x87\x90", b"\x81\xE0", b"\xED\x40", b"\xFA\x5C");
+    for codes in [
+        // X'8790' alone, X'81E0' alone, both in one file, and 纊 in both codes in a comment.
+        [near_nec, near_nec, b"\x82\xA4", b"\x82\xA6"],
+        [near_jis, near_jis, b"\x82\xA4", b"\x82\xA6"],
+        [near_nec, near_jis, b"\x82\xA4", b"\x82\xA6"],
+        [near_jis, near_nec, kou_ibm, kou_nec],
+        [b"\x82\xA0", b"\x82\xA2", kou_nec, kou_ibm],
+    ] {
+        let file = with(&placeholders, codes);
+        let formatted = format_bytes(&parser, None, &file, sjis, true);
+        assert_eq!(formatted, Ok(with(&laid_out, codes)), "{codes:02X?}");
+        // Formatted again, it stays as it is.
+        let again = formatted.unwrap();
+        assert_eq!(format_bytes(&parser, None, &again, sjis, true), Ok(again.clone()));
+    }
+}
+
+/// Where the characters with two codes of the result are not those of the file, one after the
+/// other, their codes are not known, and the file is refused as a defect of the formatter
+/// (HRLHLHDBCS01S007; T0273 S4).
+#[test]
+fn two_code_characters_changed_by_the_result_are_refused() {
+    let sjis = Some("Shift_JIS");
+    let kept: [(char, &[u8]); 2] = [('\u{2252}', b"\x87\x90"), ('\u{7E8A}', b"\xFA\x5C")];
+    assert_eq!(encode_keeping("A\u{2252}B\u{7E8A}", sjis, &kept), Ok(b"A\x87\x90B\xFA\x5C".to_vec()));
+    let changed = |how: &str| Err(Refusal::Changed(how.into()));
+    assert_eq!(
+        encode_keeping("\u{7E8A}\u{2252}", sjis, &kept),
+        changed("character 1 of those which Shift_JIS has more than one code for is '≒' in the file and '纊' in the result")
+    );
+    assert_eq!(encode_keeping("\u{2252}", sjis, &kept), changed("the result has 1 characters which Shift_JIS has more than one code for, the file 2"));
+    // One which the file has not: no code is known for it.
+    assert_eq!(encode_keeping("\u{2252}\u{7E8A}\u{2160}", sjis, &kept), Err(Refusal::NotEncoded("'Ⅰ' of the result is not a character of Shift_JIS".into())));
 }
 
 /// What cannot be parsed, and what the parser did not understand, is not formatted
-/// (docs/formatter.md, "Guarantees").
+/// (docs/using/formatter.md, "Guarantees").
 #[test]
 fn what_is_not_understood_is_refused() {
     let parser = fixed();
@@ -347,6 +451,169 @@ fn double_byte_characters_take_two_columns() {
     let out = format_bytes(&parser, None, &bytes, Some("Shift_JIS"), true).unwrap();
     let want = cobaltite_core::util::encode_with(&expected, Some("Shift_JIS")).unwrap();
     assert_eq!(out, want);
+}
+
+/// A program in fixed format whose procedure division has a line with `seq` as its sequence
+/// area, if given, the statement written at column 16, and from column `col` a DISPLAY of a literal
+/// of `literal` and "x".
+fn columns_program(seq: Option<&str>, literal: &str, col: usize) -> String {
+    let mut lines = vec![
+        at(100, 8, "IDENTIFICATION DIVISION.", ""),
+        at(200, 8, "PROGRAM-ID. COLS.", ""),
+        at(300, 8, "DATA DIVISION.", ""),
+        at(400, 8, "WORKING-STORAGE SECTION.", ""),
+        at(500, 8, "01 W PIC X(4).", ""),
+        at(600, 8, "PROCEDURE DIVISION.", ""),
+    ];
+    if let Some(seq) = seq {
+        lines.push(format!("{seq} {}DISPLAY   W .\r\n", " ".repeat(8)));
+    }
+    lines.push(at(800, col, &format!("DISPLAY \"{literal}\" \"x\"."), ""));
+    lines.push(at(900, 12, "STOP RUN.", ""));
+    lines.concat()
+}
+
+/// What the formatter makes of [`columns_program`] from column 8 where the columns are bytes: the
+/// statement after `seq` in column 12 of the bytes, and the DISPLAY in column 12 with "x" on a line
+/// of its own, as it would pass column 72.
+fn columns_laid_out(seq: Option<&str>, literal: &str) -> String {
+    let mut lines = vec![
+        at(100, 8, "IDENTIFICATION DIVISION.", ""),
+        at(200, 8, "PROGRAM-ID. COLS.", ""),
+        at(300, 8, "DATA DIVISION.", ""),
+        at(400, 8, "WORKING-STORAGE SECTION.", ""),
+        at(500, 8, "01 W PIC X(4).", ""),
+        at(600, 8, "PROCEDURE DIVISION.", ""),
+    ];
+    if let Some(seq) = seq {
+        lines.push(format!("{seq} {}DISPLAY W.\r\n", " ".repeat(4)));
+    }
+    lines.push(at(800, 12, &format!("DISPLAY \"{literal}\""), ""));
+    lines.push(plain(15, "\"x\"."));
+    lines.push(at(900, 12, "STOP RUN.", ""));
+    lines.concat()
+}
+
+/// A dialect by name, with Pro*COBOL (its latest version) after `+PRO`, as `ILE+PRO`.
+fn dialect_of(name: &str) -> Dialect {
+    match name.strip_suffix("+PRO") {
+        Some(base) => Dialect::from_name(base).unwrap().with_pro_cobol(Some(cobaltite_grammars::pro_cobol::LATEST)).unwrap(),
+        None => Dialect::from_name(name).unwrap(),
+    }
+}
+
+/// Formats `input` in `encoding` with `dialect` (see [`dialect_of`]), checks that the result is
+/// `expected` and stays as it is when formatted again.
+fn formats_in(dialect: Option<&str>, encoding: &str, input: &str, expected: &str) {
+    let parser = parser(ParserConfig { dialect: dialect.map(dialect_of), ..ParserConfig::default() });
+    let bytes = cobaltite_core::util::encode_with(input, Some(encoding)).unwrap();
+    let out = format_bytes(&parser, None, &bytes, Some(encoding), true).unwrap_or_else(|r| panic!("{dialect:?} {encoding}: {r}"));
+    let decoded = cobaltite_core::util::decode_bytes_with(&out, Some(encoding));
+    assert_eq!(decoded, expected, "{dialect:?} {encoding}");
+    assert_eq!(format_bytes(&parser, None, &out, Some(encoding), true), Ok(out.clone()), "{dialect:?} {encoding}");
+    // The reader of the thread is as it was.
+    assert_eq!(cobaltite_core::util::source_encoding(), std::env::var("COBALTITE_ENCODING").ok());
+}
+
+/// The formatter counts the columns as the reader does: bytes of the encoding where the dialect
+/// counts a column as a byte (`Dialect::counts_bytes`). A katakana of half width is two bytes in
+/// EUC-JP, so the sequence area of six columns holds three of them, and a DISPLAY of a literal of
+/// 24 moved from column 8 to 12 ends in column 69, after which "x" no longer fits before column 73.
+/// - Micro Focus: a half-width katakana of EUC "moves source code" (FLAGEUC, message 1092, Visual
+///   COBOL 8.0, HRCDRHCDIRCH); "250 single-byte or 125 double-byte characters" a line
+///   (HRLHLHINTR01U999);
+/// - IBM: a column is "a byte position within a print line or within a reference format line"
+///   (Enterprise COBOL 6.4 Language Reference, SC27-8713-03, glossary, p. 809);
+/// - GnuCOBOL: cobc 3.2 measured (docs/evidence/micro-focus.md, euc-halfwidth-kana-columns);
+/// - Pro*COBOL: bytes with any dialect, the user's decision of 2026-12-22 (docs/evidence/sql.md,
+///   procobol-multibyte-columns): ILE with Pro*COBOL counts bytes, ILE alone does not.
+///
+/// Without a dialect, and with ILE alone, the columns are those of Koopa, one for a katakana of
+/// half width: the DISPLAY with "x" then fits on one line in column 12.
+#[test]
+fn columns_are_bytes_of_euc_half_width_katakana_where_the_dialect_counts_bytes() {
+    let kana = "ｱ".repeat(24);
+    for dialect in ["MF", "IBM", "GC", "MF+PRO", "ILE+PRO"] {
+        formats_in(Some(dialect), "EUC-JP", &columns_program(Some("ｱｲｳ"), &kana, 8), &columns_laid_out(Some("ｱｲｳ"), &kana));
+    }
+    let (from_8, at_12) = (columns_program(None, &kana, 8), columns_program(None, &kana, 12));
+    formats_in(None, "EUC-JP", &from_8, &at_12);
+    formats_in(Some("ILE"), "EUC-JP", &from_8, &at_12);
+}
+
+/// The same in UTF-8, whose bytes are the columns of MF, IBM and GC too (docs/evidence/README.md,
+/// utf8-source-columns): é has two bytes, so the sequence area holds three, and a literal of 24 é is
+/// 48 bytes, after which "x" no longer fits before column 73.
+/// - Micro Focus, on indirect evidence: "256 bytes of source when represented in UTF8 encoding"
+///   (Visual COBOL 12.0, qEqyn_rdUHZxTI1S~ofKyA) and the glossary, UlZubuEfG3a7MzmmzMWEYg;
+/// - IBM: "a byte position" (COBOL for Linux on x86 1.2, SC28-3117-01, p. 648; UTF-8 source,
+///   SC28-3118-01, p. 205);
+/// - GnuCOBOL: cobc 3.2 measured.
+///
+/// Without a dialect, and with ILE, é takes one column, and the DISPLAY with "x" fits in column 12.
+#[test]
+fn columns_are_bytes_of_utf8_where_the_dialect_counts_bytes() {
+    let accents = "é".repeat(24);
+    for dialect in ["MF", "IBM", "GC"] {
+        formats_in(Some(dialect), "UTF-8", &columns_program(Some("ééé"), &accents, 8), &columns_laid_out(Some("ééé"), &accents));
+    }
+    let (from_8, at_12) = (columns_program(None, &accents, 8), columns_program(None, &accents, 12));
+    formats_in(None, "UTF-8", &from_8, &at_12);
+    formats_in(Some("ILE"), "UTF-8", &from_8, &at_12);
+}
+
+/// The same with § and × of Shift_JIS, two bytes each and one column for Koopa (pages as in
+/// [`columns_are_bytes_of_euc_half_width_katakana_where_the_dialect_counts_bytes`]).
+#[test]
+fn columns_are_bytes_of_shift_jis_section_and_times_where_the_dialect_counts_bytes() {
+    let signs = "§×".repeat(12);
+    for dialect in ["MF", "IBM", "GC", "MF+PRO", "ILE+PRO"] {
+        formats_in(Some(dialect), "Shift_JIS", &columns_program(Some("§×§"), &signs, 8), &columns_laid_out(Some("§×§"), &signs));
+    }
+    let (from_8, at_12) = (columns_program(None, &signs, 8), columns_program(None, &signs, 12));
+    formats_in(None, "Shift_JIS", &from_8, &at_12);
+    formats_in(Some("ILE"), "Shift_JIS", &from_8, &at_12);
+}
+
+/// An encoding which is not known is refused: the reader could not count the columns in its bytes.
+#[test]
+fn an_unknown_encoding_is_refused() {
+    let parser = parser(ParserConfig { dialect: Some(Dialect::from_name("MF").unwrap()), ..ParserConfig::default() });
+    let text = columns_program(None, "A", 12);
+    let refusal = format_bytes(&parser, None, text.as_bytes(), Some("no-such-thing"), true).unwrap_err();
+    assert_eq!(refusal, Refusal::NotEncoded("its encoding no-such-thing is not known".into()));
+    assert_eq!(cobaltite_core::util::thread_source_encoding(), None);
+}
+
+/// With --project each file is formatted with its own encoding (an override), and its columns are
+/// bytes there for Micro Focus (pages as in
+/// [`columns_are_bytes_of_euc_half_width_katakana_where_the_dialect_counts_bytes`]): katakana of
+/// half width in an EUC-JP file, § and × in a Shift_JIS one, both through `Session::formatting`.
+#[test]
+fn the_command_with_a_project_counts_bytes_of_each_file() {
+    let root = std::env::temp_dir().join(format!("cobaltite-format-bytes-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(
+        root.join("cobaltite.toml"),
+        "[project]\nname = \"bytes\"\nsources = [\"src\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\nencoding = \"Shift_JIS\"\n\n[[override]]\nfiles = \"src/EUC.cbl\"\nencoding = \"EUC-JP\"\n",
+    )
+    .unwrap();
+    let files = [("src/EUC.cbl", "EUC-JP", "ｱ".repeat(24), "ｱｲｳ"), ("src/SJIS.cbl", "Shift_JIS", "§×".repeat(12), "§×§")];
+    for (name, encoding, literal, seq) in &files {
+        let bytes = cobaltite_core::util::encode_with(&columns_program(Some(seq), literal, 8), Some(encoding)).unwrap();
+        std::fs::write(root.join(name), bytes).unwrap();
+    }
+    let paths: Vec<String> = files.iter().map(|f| root.join(f.0).to_str().unwrap().to_string()).collect();
+    let mut args = vec!["format", "--project", root.to_str().unwrap()];
+    args.extend(paths.iter().map(String::as_str));
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(&args).output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    for (name, encoding, literal, seq) in &files {
+        let want = cobaltite_core::util::encode_with(&columns_laid_out(Some(seq), literal), Some(encoding)).unwrap();
+        assert_eq!(std::fs::read(root.join(name)).unwrap(), want, "{name}");
+    }
+    std::fs::remove_dir_all(&root).unwrap();
 }
 
 /// A line which takes no sequence number or identification area from its source line: one of
@@ -1052,7 +1319,7 @@ fn the_command_with_a_project() {
     // Without the project: not UTF-8, so refused, and left as it is.
     let out = run(&["format", file_s]);
     assert_eq!(out.status.code(), Some(1), "{}", String::from_utf8_lossy(&out.stderr));
-    assert!(String::from_utf8_lossy(&out.stderr).contains("not all of its bytes are characters"), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("are no character of UTF-8"), "{}", String::from_utf8_lossy(&out.stderr));
     assert_eq!(std::fs::read(&file).unwrap(), sjis(&messy));
     // With it: --check lists the file and changes nothing.
     let out = run(&["format", "--project", root_s, "--check", file_s]);

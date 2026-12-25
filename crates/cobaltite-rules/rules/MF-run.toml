@@ -19,7 +19,7 @@
 # Edition 6.0 for UNIX were searched too; on 2026-12-21, after the download had ended, also Mainframe
 # Express 2.5 SP1 and 3.0, Server Express 2.0.11 SP1, 4.0 and 4.0 SP1 in English, the Object COBOL
 # Developer Suite 4.1.40 and 4.2, Net Express 5.0 WrapPack 3 and 5.1 WrapPack 1 and Enterprise
-# Developer 2.1 in English, with nothing more (docs/evidence.md#mf-old-manuals-download). Not known:
+# Developer 2.1 in English, with nothing more (docs/evidence/micro-focus.md#mf-old-manuals-download). Not known:
 # - sort.sort-return: SORT-RETURN is S9(4) COMP, and 16 in it ends SORT or MERGE (HRLHLHCLANU020;
 #   lrclan and lrpdfa 14.1.1 of Server Express 2.0), but nothing tells whether a program in
 #   another one has its own. For JSON-CODE and JSON-STATUS the page tells that they are GLOBAL in
@@ -48,7 +48,9 @@ name = "MF-run"
 # of the Programmer's Guide of Server Express 2.0), and the result of an operation in
 # floating point is always rounded (lrpdf6 of Net Express 4.0), but no page tells how they take part
 # in arithmetic of 40 digits, nor the precision of exponents which are not integers or of SQRT
-# (HRLHLHPDF71D): such programs are refused. Only for OSVS and VSC2 is it told that an expression
+# (HRLHLHPDF71D): such programs are refused. Computing with COMP-1 and COMP-2 is the point UAR001 of
+# unspecified/arithmetic.toml, whose `unguaranteed` takes the register of 40 digits
+# (docs/evidence/micro-focus.md#mf-floating-items). Only for OSVS and VSC2 is it told that an expression
 # with a floating-point operand is then evaluated in floating point (10.3.4 of lrpdf6 of Server
 # Express 4.0 SP2); with NOFP-ROUNDING, the default, a fixed-point target of a calculation in
 # floating point is truncated without ROUNDED (cyadir of Server Express 4.0 SP2), and a function
@@ -60,8 +62,11 @@ arithmetic = "40-digits"
 # (HRCDRHCDIR1U, and cyadir of Server Express 4.0 SP2). Error 048 is only for CHECKDIV"OSVS",
 # "VSC2" and "COBOL370", and the run-time switch O does nothing otherwise (cyswit); intermediate
 # code and generated code give different values (7.4.8 of pracmp). Error 162 is told for a
-# division by zero in floating point (emrunt), but not with which directives.
-division-by-zero = "ignored"
+# division by zero in floating point (emrunt), but not with which directives. Visual COBOL 12.0
+# (Z6vC1BSsRIsd7rmAXRBZ4A) says the same: the program "continues with an undefined result". So such
+# a division without ON SIZE ERROR is refused when it happens (T0205), as with NOCHECKDIV, whose
+# behaviour is undefined (same page). Other size errors without ON SIZE ERROR leave the targets.
+division-by-zero = "undefined"
 # REMAINDER"1" (HRCDRHCDIR96), the algorithm of ANSI 85: the quotient is that of identifier-3
 # (HRLHLHPDF80E).
 remainder = "stored-quotient"
@@ -71,14 +76,37 @@ data-without-value = 32
 separate-signs-without-value = "as-others"
 # (HRLHLHPDF40G)
 max-digits = 38
-# S9(9) COMP, as RTNCODE-SIZE is 4 (HRCDRHCDIR5S). SORT-RETURN is only S9(4).
+# S9(9) COMP, as RTNCODE-SIZE is 4 (HRCDRHCDIR5S). SORT-RETURN is S9(4) COMP whatever this is
+# (HRLHLHCLANU020, whose note 5 on the size is on RETURN-CODE alone): see sort_return in
+# crates/cobaltite-ir/src/rules.rs. From a manual.
 return-code = "s9(9)-comp-5"
 # TRUNC"ANSI" (HRCDRHCDIR73).
 binary = "picture"
-# (HRLHLHCLANU943, and HRCDRHCDIR20 with the default COMP-5"2")
+# (HRLHLHCLANU943, and HRCDRHCDIR20 with the default COMP-5"2"). A VALUE of COMP-5 and COMP-X is
+# limited by the bytes as well, not by the 9s (HRLHLHCLANU943, HRLHLHPDF40R; pic 99 comp-x value 255
+# in uisckb.htm of Server Express 4.0 SP2). From a manual. "wraps" is only what is stored within the
+# bytes: beyond them the value is undefined, see size-error-bytes.
 comp-5 = "wraps"
 # Not with TRUNC"ACU", see options.rs.
 comp-5-moves = "as-others"
+# Without ON SIZE ERROR "When a size error condition occurs, the value of those resultant-
+# identifier(s) affected is undefined" (yaGIFm~isanvDJYFRzN45g of Visual COBOL 11.0, HRLHLHPDF60TU902;
+# the same back to Net Express 3.0), so the program ends with an error instead of storing one. The
+# pages which give a value are kept: HOSTARITHMETIC (HRCDRHCDIR8C) sets size-error-decimal to
+# "host-arithmetic"; plain TRUNC cuts COMP, BINARY and COMP-4 to the picture (HRCDRHCDIR73;
+# e_tGrNvvqQi1SuyfwFUsHw: PIC 99 COMP, 13 + 150 gives 63) and sets size-error-binary to "cut", while
+# with TRUNC"ANSI" "結果は予測できません" (HRCDRHCDIR73); NOTRUNC binary items, COMP-5 and COMP-X
+# keep the whole result while it fits their bytes (e_tGrNvvqQi1SuyfwFUsHw: 163; gor1gbCfj_mv7KpGDb7mTQ,
+# HRLHLHCLANU943), and "ADD 250" beyond them gives "undefined results" (e_tGrNvvqQi1SuyfwFUsHw, from Net
+# Express 5.0 on; Net Express 3.0 to 4.0 showed 7, which MF:NE3.0 to MF:NE4.0 keep for NOTRUNC
+# binary items only, "notrunc-cut", see Rules::with_syntax; COMP-5 and COMP-X have no page there).
+# docs/evidence/README.md has the search.
+size-error-decimal = "undefined"
+size-error-binary = "undefined"
+size-error-bytes = "undefined"
+# The page is "ON SIZE ERROR Phrase Not Specified": with NOT ON SIZE ERROR alone the same, and a size error
+# skips that phrase (yaGIFm~isanvDJYFRzN45g).
+not-on-size-error-alone = "no-phrase"
 # (HRLHLHSEGM01U006)
 independent-segments = "initial"
 # Intermediate code ends with run-time error 163 by default: the F run-time switch, on by default,
@@ -88,9 +116,14 @@ independent-segments = "initial"
 # 2343), so run does what intermediate code does. With NOSPZERO, the default, spaces are not
 # zeros either (HRCDRHCDIR64).
 invalid-zoned = "error-163"
+# Characters which are not digits end the program by invalid-zoned, so the number is moved; with digits
+# the two values of zoned-moves move the same.
+zoned-moves = "by-value"
 # (HRLHLHCLANU020)
 length-digits = 9
-# Unless the environment variable MAINFRAME_FLOATING_POINT is set (HRCDRHCDIRBD).
+# Unless the environment variable MAINFRAME_FLOATING_POINT, or the tuner mainframe_floating_point, asks for the
+# hexadecimal format in a program compiled without NATIVE-FLOATING-POINT (HRCDRHCDIRBD, HCOMCMFLTPS002); the run
+# then refuses to start (src/configuration.rs of cobaltite-runtime).
 floating-point = "binary"
 # (HRLHLHPDF40F)
 whole-groups = "if-changed"
@@ -228,7 +261,11 @@ communication = "none"
 # tuners of ランタイム チューナーのリスト (HRRTRHRTCF02 of Enterprise Developer 11.0) and, on UNIX, environment
 # variables (HRRTRHRTCF01). A tuner which would change what the run gives in a way which is not done, or which its
 # page leaves open, is refused unless it has its default; one which changes only the speed, the memory or what is
-# outside the program takes any value (src/configuration.rs of cobaltite-runtime).
+# outside the program takes any value (src/configuration.rs of cobaltite-runtime). Then the file handler
+# configuration file which EXTFH names, or else extfh.cfg (BKFHFHCNFGU002 of Visual COBOL 2.3 Update 2): its options
+# (HRFLRHEXFH0P) are taken only with their defaults, but those which change only the speed, the memory or traces;
+# IDXFORMAT other than 0 and 8 refuses the OPEN of an indexed file (HRFLRHEXFH15; src/handler.rs of
+# cobaltite-runtime). From the manual.
 configuration = "micro-focus"
 # As in COBOL 85, but with NORWHARDPAGE, the default, a page ends with empty lines up to PAGE LIMIT
 # in place of a form feed (HRCDRHCDIR5T). As there is no form feed, nothing is printed before the
@@ -314,7 +351,7 @@ tables = "by-sequence"
 
 [evidence]
 "run.arithmetic" = "manual"
-"run.division-by-zero" = "open"
+"run.division-by-zero" = "manual"
 "run.remainder" = "manual"
 "run.data-without-value" = "manual"
 "run.separate-signs-without-value" = "manual"
@@ -324,8 +361,13 @@ tables = "by-sequence"
 "run.binary" = "manual"
 "run.comp-5" = "manual"
 "run.comp-5-moves" = "manual"
+"run.size-error-decimal" = "manual"
+"run.size-error-binary" = "manual"
+"run.size-error-bytes" = "manual"
+"run.not-on-size-error-alone" = "manual"
 "run.independent-segments" = "manual"
 "run.invalid-zoned" = "manual"
+"run.zoned-moves" = "manual"
 "run.length-digits" = "manual"
 "run.floating-point" = "manual"
 "run.whole-groups" = "manual"

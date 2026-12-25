@@ -13,6 +13,7 @@ use crate::rules::has_hexadecimal_floats;
 use crate::statements::is_not_zero;
 use crate::stored::Format;
 use crate::syntax::Result;
+use crate::texts::quoted;
 use crate::Translator;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -184,10 +185,11 @@ pub(crate) fn is_native(n: &Number) -> bool {
     matches!(n.repr, Repr::Native { .. } | Repr::Integer { .. })
 }
 
-/// The `double` or `float` for a number, if it is not too large.
-pub(crate) fn floating_constant(n: Decimal, kind: Floating) -> Option<String> {
+/// The `double` or `float` for a number, if it is not too large; `rounded`: at the nearest one, as
+/// `Floating::put_nearest` has it, otherwise as `Floating::put`.
+pub(crate) fn floating_constant(n: Decimal, kind: Floating, rounded: bool) -> Option<String> {
     let mut bytes = vec![0; if kind == Floating::Short { 4 } else { 8 }];
-    kind.put(&mut bytes, &n.into()).ok()?;
+    if rounded { kind.put_nearest(&mut bytes, &n.into()).ok()? } else { kind.put(&mut bytes, &n.into()).ok()? };
     Format::Floating(kind).constant(&bytes)
 }
 
@@ -614,8 +616,9 @@ impl Translator<'_> {
         Ok(Some(n))
     }
 
-    /// What a COMP-1 or COMP-2 item gets.
-    pub fn floating(&mut self, e: &Expression, to: &Place) -> Result<String> {
+    /// What a COMP-1 or COMP-2 item gets; `rounded`: at the nearest number, as a receiver of arithmetic of Micro
+    /// Focus (`Floating::put_nearest`).
+    pub fn floating(&mut self, e: &Expression, to: &Place, rounded: bool) -> Result<String> {
         let kind = floating_of(to).expect("is in floating point");
         if let Expression::Item(p) = e {
             if let Some(from) = floating_of(p) {
@@ -626,7 +629,7 @@ impl Translator<'_> {
         }
         let n = self.number(e)?;
         if let Some(n) = n.literal {
-            return match floating_constant(n, kind) {
+            return match floating_constant(n, kind, rounded) {
                 Some(code) => Ok(code),
                 None => self.no(format!("a number which is too large for {}", to.name)),
             };
@@ -635,7 +638,13 @@ impl Translator<'_> {
             return Ok(n.code);
         }
         let n = if n.kind == Type::Big { n.code } else { n.big() };
-        Ok(format!("Cobol.{}({n})", if kind == Floating::Short { "toFloat" } else { "toDouble" }))
+        let method = match (kind, rounded) {
+            (Floating::Short, false) => "toFloat",
+            (_, false) => "toDouble",
+            (Floating::Short, true) => "nearestFloat",
+            (_, true) => "nearestDouble",
+        };
+        Ok(format!("Cobol.{method}({n})"))
     }
 
     /// A number to store with so many decimals.
@@ -693,6 +702,25 @@ impl Translator<'_> {
         Num::new(code, PRIMARY, Type::Big, max, scale, negative).within(whole).with_scale(decimals, false)
     }
 
+    /// [RM] A binary item which keeps what its bytes hold after a size error without ON SIZE ERROR (RM/COBOL LRM pp. 19-20,
+    /// `Unchecked::BINARY_BYTES`): the fields here keep the digits of the picture.
+    fn keeps_bytes<T>(&self, p: &Place) -> Result<T> {
+        self.no(format!("a size error without ON SIZE ERROR in {}, a binary item which keeps what its bytes hold then (RM/COBOL LRM pp. 19-20)", p.name))
+    }
+
+    /// A constant which an arithmetic statement without ON SIZE ERROR stores into `p`, if that is
+    /// a size error which leaves the value of `p` undefined: the code which ends the run then, as
+    /// `statements::check_result` of cobaltite-runtime does (Micro Focus: yaGIFm~isanvDJYFRzN45g).
+    fn undefined_constant(&self, literal: Decimal, p: &Place, rounded: bool, kind: Type) -> Option<String> {
+        let fault = cobaltite_runtime::statements::check_result(&p.kind, p.size, &literal, rounded, false, self.unchecked).err()?;
+        let name = match kind {
+            Type::Int => "Int",
+            Type::Long => "Long",
+            Type::Big => "Big",
+        };
+        Some(format!("Cobol.undefined{name}({})", quoted(fault.to_string().as_bytes())))
+    }
+
     /// What a number is when it is stored in an item.
     pub fn stored(&mut self, value: Num, p: &Place, rounded: bool) -> Result<String> {
         if let Some(n) = number_of(p).filter(is_scaled) {
@@ -708,6 +736,9 @@ impl Translator<'_> {
         let digits = storage(n);
         let Some((kind, max)) = field_type(&digits, p.size) else { return self.no(format!("the PICTURE of {}", p.name)) };
         if let Some(literal) = value.literal {
+            if let Some(code) = self.undefined_constant(literal, p, rounded, kind) {
+                return Ok(code);
+            }
             let mut bytes = vec![0; p.size];
             n.put(&mut bytes, literal, rounded, false);
             let stored = n.get(&bytes).expect("what was stored");
@@ -729,11 +760,17 @@ impl Translator<'_> {
 
     pub(crate) fn stored_as(&mut self, value: Num, p: &Place, n: Number, kind: Type, max: u128, rounded: bool) -> Result<String> {
         if let Some(literal) = value.literal {
+            if let Some(code) = self.undefined_constant(literal, p, rounded, kind) {
+                return Ok(code);
+            }
             let mut bytes = vec![0; p.size];
             n.put(&mut bytes, literal, rounded, false);
             let stored = n.get(&bytes).expect("what was stored");
             if stored.compare(literal).is_eq() {
                 return Ok(constant(literal, kind));
+            }
+            if self.unchecked.undefined_for(&p.kind) == Some(cobaltite_runtime::statements::Undefined::BinaryBytes) {
+                return self.keeps_bytes(p);
             }
             self.note(format!("{} becomes {} in {}", plain(literal), plain(stored), p.name));
             return Ok(constant(stored, kind));
@@ -752,6 +789,12 @@ impl Translator<'_> {
         let overflows = largest > max || is_wrapped && v.can_be_negative && !n.signed;
         if overflows {
             self.note(format!("{} can lose the first digits of a large number here", p.name));
+        }
+        if let Some(why) = self.unchecked.undefined_for(&p.kind).filter(|_| overflows) {
+            if why == cobaltite_runtime::statements::Undefined::BinaryBytes {
+                return self.keeps_bytes(p);
+            }
+            v = undefined_value(v, why, p, &n);
         }
         if overflows && (is_native(&n) || is_wrapped) {
             return match (v.kind, p.size) {
@@ -810,7 +853,7 @@ impl Translator<'_> {
         }
         let target = self.path(to)?;
         if floating_of(to).is_some() {
-            return Ok(assigned(&target, &self.floating(e, to)?));
+            return Ok(assigned(&target, &self.floating(e, to, rounded)?));
         }
         if number_of(to).is_none() {
             let decimals = self.program.items[description_of(self.program, to.item.expect("an edited item"))].picture.as_ref().map_or(0, |p| p.scale);
@@ -837,6 +880,8 @@ impl Translator<'_> {
             && n.signed
             && n.scale == 0
             && to.size == 4
+            // Not where a sum beyond the bytes ends the run, which needs the whole sum.
+            && self.unchecked.undefined_for(&to.kind).is_none()
             && sum.is_some_and(|(_, left, right)| is_simple(left) && is_simple(right));
         let value = self.number_for(e, decimals);
         self.wraps = false;
@@ -854,6 +899,24 @@ impl Translator<'_> {
         }
         Ok(assigned(&target, &code))
     }
+}
+
+/// The value `v` for the item `p` of the number `n`, which ends the run if it has a size error, whose
+/// value is then undefined for `why` (Micro Focus: yaGIFm~isanvDJYFRzN45g): as `Number::cuts` of
+/// cobaltite-runtime, more digits before the point than the picture has, or for items which keep
+/// what fits their bytes (NOTRUNC, COMP-5, COMP-X) a value beyond those.
+fn undefined_value(mut v: Num, why: cobaltite_runtime::statements::Undefined, p: &Place, n: &Number) -> Num {
+    let text = quoted(cobaltite_runtime::Fault::Undefined(why).to_string().as_bytes());
+    let scale = n.scale.max(0);
+    v.code = match why {
+        cobaltite_runtime::statements::Undefined::Bytes => {
+            let is_wrapped = matches!(n.repr, Repr::Wrapped { .. });
+            format!("Cobol.undefinedBytes({}, {scale}, {}, {}, {is_wrapped}, {}, {text})", v.code, p.size, n.signed, n.digits)
+        }
+        _ => format!("Cobol.undefined({}, {}, {text})", v.code, n.digits as i32 - scale),
+    };
+    v.precedence = PRIMARY;
+    v
 }
 
 /// Whether there is a division in it, also by a literal.

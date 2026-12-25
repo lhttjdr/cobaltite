@@ -1,0 +1,12 @@
+id: GUID-123C80FB-2D90-42AA-AA00-E7EE5B532CB8
+page: GUID-A70711D9-32FD-4C3E-A7FC-84676903700E コンストラクター, constructor-specification
+versions: 2.1-2.2U2
+# 2.1 to 2.2 Update 2: the page GUID-A70711D9-32FD-4C3E-A7FC-84676903700E of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21, ED22, ED22U1, ED22U2/html) references GUID-123C80FB-2D90-42AA-AA00-E7EE5B532CB8-low.png with other bytes than 3.0, the same in all of them, which draws this (2026-12-22); 2.3 draws the image of 3.0. The picture of 2.1 to 2.2 Update 2 draws procedure-division where 3.0 draws procedure-division-header, chained-constructor and statement-block apart.
+place: source
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+template: CLASS-ID. C1.
+template: {}
+template: END CLASS C1.
+name: procedure-division | PROCEDURE DIVISION .
+---
+constructor-header [ local-data-item ... ] [ procedure-division ] END METHOD "."

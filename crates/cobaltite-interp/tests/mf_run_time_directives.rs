@@ -1,0 +1,321 @@
+//! Directives of Micro Focus which change what a run does (T0216): what their pages define is executed, and what
+//! they leave open is refused when it happens. All of it is from the pages of Visual COBOL 11.0, and not compared
+//! with its compiler.
+
+use cobaltite_interp::{run, Failure};
+use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
+use cobaltite_semantics::{Dialect, Options, Rules};
+
+/// The programs of a source in fixed format, as with `--dialect MF`.
+fn lowered(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+    let results = parser.parse_string(source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let rules = Rules::of(Dialect::MicroFocus);
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules, ..Options::of(Dialect::MicroFocus) });
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+}
+
+/// What the run shows, and after it why it ended, if it ended with an error.
+fn shown(source: &str) -> String {
+    let mut out = Vec::new();
+    match run(&lowered(source).unwrap(), &mut out, &mut Vec::new()) {
+        Err(Failure::Program { text, .. }) => out.extend(text.bytes()),
+        other => other.map(|_| ()).unwrap(),
+    }
+    String::from_utf8(out).unwrap()
+}
+
+/// Lines in fixed format, after a line with `$SET` if there are `options`.
+fn fixed(options: &str, text: &str) -> String {
+    let set = if options.is_empty() { String::new() } else { format!("      $SET {options}\n") };
+    set + &text.lines().map(|l| format!("       {l}\n")).collect::<String>()
+}
+
+/// A program with these data and statements.
+fn program(options: &str, data: &str, procedure: &str) -> String {
+    fixed(options, &format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n    STOP RUN."))
+}
+
+/// COMP without a value (HRCDRHCDIR1Z): the code for COMP items is not that of ANSI "in the case of numeric overflow",
+/// which the page does not describe. So a number which does not fit a binary item is refused when it is stored, by an
+/// arithmetic statement with ON SIZE ERROR or without, or by MOVE; what fits is stored as without it. Items which are
+/// not binary, and COMP items with COMP"PACKED" ("COMP は無効"), are as without it.
+#[test]
+fn comp_without_value_overflow_hrcdrhcdir1z() {
+    let data = "01 B PIC 99 COMP VALUE 13.\n01 S PIC S99 COMP VALUE 13.\n01 P PIC 99 COMP-3 VALUE 13.";
+    let refusal = "not supported: a number which does not fit B, a binary item, with the directive COMP without a value of Micro Focus";
+    let execute = |set: &str, procedure: &str| shown(&program(set, data, &format!("    DISPLAY \"BEFORE\"\n{procedure}\n    DISPLAY \"AFTER\"")));
+    // What fits.
+    assert_eq!(execute("COMP", "    ADD 1 TO B\n    MOVE 12.5 TO S\n    DISPLAY B\n    IF S = 12 DISPLAY \"S 12\" END-IF"), "BEFORE\n14\nS 12\nAFTER\n");
+    for statement in ["    ADD 150 TO B", "    ADD 150 TO B ON SIZE ERROR DISPLAY \"SE\" END-ADD", "    COMPUTE B = B * 10", "    MOVE 150 TO B"] {
+        let out = execute("COMP", statement);
+        assert!(out.starts_with("BEFORE\n") && !out.contains("AFTER") && !out.contains("SE\n") && out.contains(refusal), "{statement}: {out}");
+        assert!(out.contains("(HRCDRHCDIR1Z)"), "{out}");
+    }
+    // Without it, and for items which are not binary: as ANSI has it.
+    assert_eq!(execute("", "    ADD 150 TO B ON SIZE ERROR DISPLAY \"SE\" END-ADD\n    DISPLAY B"), "BEFORE\nSE\n13\nAFTER\n");
+    assert_eq!(execute("", "    MOVE 150 TO B\n    DISPLAY B"), "BEFORE\n50\nAFTER\n");
+    assert_eq!(execute("COMP", "    ADD 150 TO P ON SIZE ERROR DISPLAY \"SE\" END-ADD\n    DISPLAY P"), "BEFORE\nSE\n13\nAFTER\n");
+    // COMP"PACKED" makes a signed COMP item packed, and COMP counts no more.
+    let signed = |set: &str, procedure: &str| shown(&program(set, "01 S PIC S99 COMP VALUE 13.", &format!("    DISPLAY \"BEFORE\"\n{procedure}\n    DISPLAY \"AFTER\"")));
+    assert_eq!(signed("COMP\"PACKED\" COMP", "    ADD 150 TO S ON SIZE ERROR DISPLAY \"SE\" END-ADD\n    IF S = 13 DISPLAY \"S 13\" END-IF"), "BEFORE\nSE\nS 13\nAFTER\n");
+}
+
+/// COMP without a value (HRCDRHCDIR1Z) for the other statements which store a number in a binary item: ACCEPT
+/// FROM DATE and INITIALIZE REPLACING refuse one which does not fit, as MOVE and
+/// arithmetic do, instead of cutting it. What fits is stored as without the directive.
+#[test]
+fn comp_without_value_other_stores_hrcdrhcdir1z() {
+    let data = "01 B PIC 99 COMP VALUE 13.";
+    let refusal = "not supported: a number which does not fit B, a binary item, with the directive COMP without a value of Micro Focus";
+    let execute = |set: &str, procedure: &str| shown(&program(set, data, &format!("    DISPLAY \"BEFORE\"\n{procedure}\n    DISPLAY \"AFTER\"")));
+    // YYMMDD is at least 101, which does not fit PIC 99.
+    for statement in ["    ACCEPT B FROM DATE", "    INITIALIZE B REPLACING NUMERIC DATA BY 150"] {
+        let out = execute("COMP", statement);
+        assert!(out.starts_with("BEFORE\n") && !out.contains("AFTER") && out.contains(refusal) && out.contains("(HRCDRHCDIR1Z)"), "{statement}: {out}");
+        assert!(execute("", statement).ends_with("AFTER\n"), "{statement}");
+    }
+    let fits = "    INITIALIZE B REPLACING NUMERIC DATA BY 7\n    DISPLAY B";
+    assert_eq!(execute("COMP", fits), "BEFORE\n07\nAFTER\n");
+    // BINARY and COMP-4 are "equivalent to USAGE IS COMPUTATIONAL" (HRLHLHPDF40Q); COMP-5 is not affected (HRLHLHCLANU943).
+    let usages = |usage: &str| shown(&program("COMP", &format!("01 C PIC 99 {usage} VALUE 13."), "    MOVE 150 TO C\n    DISPLAY \"AFTER\""));
+    for usage in ["BINARY", "COMP-4"] {
+        assert!(usages(usage).contains("not supported: a number which does not fit C, a binary item"), "{usage}");
+    }
+    assert!(usages("COMP-5").ends_with("AFTER\n"));
+}
+
+/// Programs with SPECIAL-NAMES for SWITCH-1, which do what `procedures` has, one after the other.
+fn switching(options: &str, procedures: &[(&str, &str)]) -> String {
+    let all = procedures
+        .iter()
+        .map(|(name, procedure)| {
+            format!(
+                "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n\
+                 SPECIAL-NAMES. SWITCH-1 IS S1 ON IS S1-ON.\nPROCEDURE DIVISION.\n{procedure}\nEND PROGRAM {name}."
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    fixed(options, &all)
+}
+
+const SHOW: &str = "IF S1-ON DISPLAY 'ON' ELSE DISPLAY 'OFF' END-IF";
+
+/// SWITCH-TYPE"2" (HRCDRHCDIR6V): the switches of ISO 2002, which all programs of the run unit share. What A changes B
+/// sees when A calls it, and A sees what B changed when B comes back; "but if A ends before B is called, what A changed
+/// is lost", and what is left the page does not tell: such a switch is refused where a program called after that reads
+/// it. Programs which were active when A ended see what it changed.
+#[test]
+fn iso_switches_hrcdrhcdir6v() {
+    let set = |name: &'static str| format!("    SET S1 TO ON\n    {}\n    EXIT PROGRAM.", if name.is_empty() { "CONTINUE".into() } else { format!("CALL '{name}'") });
+    let show = |back: &str| format!("    {SHOW}\n    {back}.");
+    // A sets it and calls C, which sees it; B, called after A ended, is refused; M, which called A, sees it.
+    let lost = switching(
+        "SWITCH-TYPE\"2\"",
+        &[("M", format!("    CALL 'A'\n    {SHOW}\n    CALL 'B'\n    DISPLAY 'DONE'\n    STOP RUN.").as_str()), ("A", set("C").as_str()), ("C", show("EXIT PROGRAM").as_str()), ("B", show("EXIT PROGRAM").as_str())],
+    );
+    let out = shown(&lost);
+    assert!(out.starts_with("ON\nON\n") && !out.contains("DONE"), "{out}");
+    assert!(out.contains("not supported: switch 1 is read by a program which was called after the program which set it last had ended") && out.contains("(HRCDRHCDIR6V)"), "{out}");
+    // D sets it and ends; M sees it and sets it itself, so B sees what M set.
+    let kept = switching(
+        "SWITCH-TYPE\"2\"",
+        &[("M", format!("    CALL 'D'\n    {SHOW}\n    SET S1 TO OFF\n    CALL 'B'\n    STOP RUN.").as_str()), ("D", set("").as_str()), ("B", show("EXIT PROGRAM").as_str())],
+    );
+    assert_eq!(shown(&kept), "ON\nOFF\n");
+    // SWITCH-TYPE"1", the default: B has its own switches, as the run started.
+    let own = switching("", &[("M", format!("    CALL 'D'\n    {SHOW}\n    CALL 'B'\n    STOP RUN.").as_str()), ("D", set("").as_str()), ("B", show("EXIT PROGRAM").as_str())]);
+    assert_eq!(shown(&own), "OFF\nOFF\n");
+}
+
+/// The example of STICKY-LINKAGE (HRCDRHCDIR6S), with the entry point ENT; with `cancel` a CANCEL instead of the call of ENT.
+fn sticky_example(options: &str, cancel: bool) -> String {
+    let calls = if cancel { "    CANCEL \"SUB\"\n" } else { "    CALL \"ENT\"\n" };
+    fixed(
+        options,
+        &format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PARAM PIC X VALUE \"a\".\n\
+             PROCEDURE DIVISION.\n    CALL \"SUB\" USING PARAM\n{calls}    CALL \"SUB\"\n    STOP RUN.\nEND PROGRAM MAIN.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 LINK-1 PIC X.\n01 LINK-2 PIC X.\n\
+             PROCEDURE DIVISION USING LINK-1.\n    SET ADDRESS OF LINK-2 TO ADDRESS OF LINK-1\n    DISPLAY LINK-1 LINK-2\n\
+             \x20   EXIT PROGRAM.\n    ENTRY \"ENT\"\n    DISPLAY LINK-1 LINK-2\n    EXIT PROGRAM.\nEND PROGRAM SUB."
+        ),
+    )
+}
+
+/// STICKY-LINKAGE"2" (HRCDRHCDIR6S): "the program runs to its end" with the example of the page, as all records of the
+/// LINKAGE SECTION keep their links when the program is called, unless a parameter is passed or SET changes them,
+/// except in the initial state, as at the start and after CANCEL. Without the directive the second CALL fails where
+/// the records are displayed, as they are not parameters of ENT.
+#[test]
+fn sticky_linkage_2_hrcdrhcdir6s() {
+    assert_eq!(shown(&sticky_example("STICKY-LINKAGE\"2\"", false)), "aa\naa\naa\n");
+    // After CANCEL the program is in its initial state, and LINK-1 has no link at the call without a parameter.
+    let out = shown(&sticky_example("STICKY-LINKAGE\"2\"", true));
+    assert!(out.starts_with("aa\n") && !out.starts_with("aa\naa") && out.contains("LINK-1"), "{out}");
+    let out = shown(&sticky_example("", false));
+    assert!(out.starts_with("aa\n") && !out.starts_with("aa\naa") && out.contains("LINK-1"), "{out}");
+    // A link kept from a call BY CONTENT is to the copy made for that call, which the page does not tell about after it.
+    let out = shown(&sticky_example("STICKY-LINKAGE\"2\"", false).replace("USING PARAM", "USING BY CONTENT PARAM"));
+    assert!(out.starts_with("aa\n") && !out.starts_with("aa\naa"), "{out}");
+    assert!(out.contains("not supported: LINK-1 is not passed") && out.contains("BY CONTENT") && out.contains("(HRCDRHCDIR6S)"), "{out}");
+}
+
+/// A program with two descriptions of the same indexed file: F1 with the key in the first two bytes, F2 in the third.
+fn two_keys(options: &str, path: &std::path::Path) -> String {
+    let path = path.display();
+    fixed(
+        options,
+        &format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F1 ASSIGN TO\n    '{path}'\n    ORGANIZATION INDEXED ACCESS DYNAMIC\n    RECORD KEY K1 FILE STATUS S1.\n\
+             SELECT F2 ASSIGN TO\n    '{path}'\n    ORGANIZATION INDEXED ACCESS DYNAMIC\n    RECORD KEY K2 FILE STATUS S2.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F1.\n01 R1.\n    03 K1 PIC XX.\n    03 X1 PIC X.\nFD F2.\n01 R2.\n    03 X2 PIC XX.\n\
+             \x20   03 K2 PIC X.\nWORKING-STORAGE SECTION.\n01 S1 PIC XX.\n01 S2 PIC XX.\nPROCEDURE DIVISION.\n\
+             \x20   OPEN OUTPUT F1\n    MOVE 'AAX' TO R1 WRITE R1\n    MOVE 'BBX' TO R1 WRITE R1\n    CLOSE F1\n\
+             \x20   OPEN INPUT F1 READ F1 NEXT DISPLAY R1 ' ' S1 CLOSE F1\n    OPEN INPUT F2\n    DISPLAY 'F2 ' S2\n    STOP RUN."
+        ),
+    )
+}
+
+/// KEYCHECK, the default, and NOKEYCHECK (HRCDRHCDIR3Z): with KEYCHECK an OPEN of a file whose keys do not match gives
+/// 3/9; with NOKEYCHECK it is not checked at OPEN, and only I/O which names a key that does not match gets 3/9. Here a
+/// key that does not match is found when OPEN reads the records, and what other I/O does with such a file the page does
+/// not tell: so that OPEN is refused. Where the keys match, it is as with KEYCHECK.
+#[test]
+fn key_check_hrcdrhcdir3z() {
+    let path = std::env::temp_dir().join(format!("cobaltite-keycheck-{}", std::process::id()));
+    assert_eq!(shown(&two_keys("", &path)), "AAX 00\nF2 39\n");
+    assert_eq!(shown(&two_keys("KEYCHECK", &path)), "AAX 00\nF2 39\n");
+    let out = shown(&two_keys("NOKEYCHECK", &path));
+    let _ = std::fs::remove_file(&path);
+    assert!(out.starts_with("AAX 00\n") && !out.contains("F2 39"), "{out}");
+    assert!(out.contains(&cobaltite_runtime::keyed::unchecked_keys_text("F2")), "{out}");
+}
+
+/// COMP without a value (HRCDRHCDIR1Z) with NOT ON SIZE ERROR alone on a binary item: the number which does not fit is
+/// refused as with ON SIZE ERROR or without a phrase, and the phrase is not taken. Without the directive Micro Focus
+/// treats the statement as one without a phrase, "the NOT ON SIZE phrase, if specified, is ignored"
+/// (yaGIFm~isanvDJYFRzN45g; docs/evidence/README.md#not-on-size-error-alone, T0211). What fits takes the phrase.
+#[test]
+fn comp_without_value_not_on_size_error_alone_hrcdrhcdir1z() {
+    let data = "01 B PIC 99 COMP VALUE 13.";
+    let refusal = "not supported: a number which does not fit B, a binary item, with the directive COMP without a value of Micro Focus";
+    let execute = |set: &str, procedure: &str| shown(&program(set, data, &format!("    DISPLAY \"BEFORE\"\n{procedure}\n    DISPLAY \"AFTER\"")));
+    let out = execute("COMP", "    ADD 150 TO B NOT ON SIZE ERROR DISPLAY \"NOT\" END-ADD");
+    assert!(out.starts_with("BEFORE\n") && !out.contains("NOT\n") && !out.contains("AFTER") && out.contains(refusal), "{out}");
+    assert!(out.contains("(HRCDRHCDIR1Z)"), "{out}");
+    assert_eq!(execute("COMP", "    ADD 1 TO B NOT ON SIZE ERROR DISPLAY \"NOT\" END-ADD\n    DISPLAY B"), "BEFORE\nNOT\n14\nAFTER\n");
+}
+
+/// COMP without a value (HRCDRHCDIR1Z) does not change COMP-X items, which are not "COMP items" of the page: they keep
+/// the rules of "COMPUTATIONAL-X and COMPUTATIONAL-5 Formats" (gor1gbCfj_mv7KpGDb7mTQ, T0211): without a phrase the
+/// result which fits the byte is stored, and with ON SIZE ERROR or NOT ON SIZE ERROR alone "only arithmetic results
+/// falling within this range [of the 9s] ... are stored", the NOT phrase skipped at a size error (X~izEPBZ_fizqEGvwTzZCw).
+#[test]
+fn comp_without_value_comp_x_target_gor1gbcfj() {
+    let data = "01 X PIC 99 COMP-X VALUE 13.\n01 N PIC 999.";
+    let execute = |set: &str, procedure: &str| shown(&program(set, data, &format!("{procedure}\n    MOVE X TO N\n    DISPLAY N")));
+    for set in ["COMP", ""] {
+        assert_eq!(execute(set, "    ADD 150 TO X"), "163\n", "{set}");
+        assert_eq!(execute(set, "    ADD 150 TO X ON SIZE ERROR DISPLAY \"SE\" END-ADD"), "SE\n013\n", "{set}");
+        assert_eq!(execute(set, "    ADD 150 TO X NOT ON SIZE ERROR DISPLAY \"NOT\" END-ADD"), "013\n", "{set}");
+        assert_eq!(execute(set, "    ADD 1 TO X NOT ON SIZE ERROR DISPLAY \"NOT\" END-ADD"), "NOT\n014\n", "{set}");
+    }
+}
+
+/// A program which writes F1, then does `statement` (a SORT or MERGE of the work file W with OUTPUT PROCEDURE SHOW-IT)
+/// on the same indexed file through F1 or F2, whose key is in the third byte, and shows what it returns.
+fn sorting_two_keys(options: &str, path: &std::path::Path, statement: &str) -> String {
+    let path = path.display();
+    fixed(
+        options,
+        &format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F1 ASSIGN TO\n    '{path}'\n    ORGANIZATION INDEXED ACCESS DYNAMIC\n    RECORD KEY K1.\n\
+             SELECT F2 ASSIGN TO\n    '{path}'\n    ORGANIZATION INDEXED ACCESS DYNAMIC\n    RECORD KEY K2.\n\
+             SELECT W ASSIGN TO 'SORTWK'.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F1.\n01 R1.\n    03 K1 PIC XX.\n    03 X1 PIC X.\nFD F2.\n01 R2.\n    03 X2 PIC XX.\n\
+             \x20   03 K2 PIC X.\nSD W.\n01 RW PIC XXX.\nWORKING-STORAGE SECTION.\n01 E PIC X VALUE 'N'.\nPROCEDURE DIVISION.\nMAIN-PARA.\n\
+             \x20   OPEN OUTPUT F1\n    MOVE 'AAX' TO R1 WRITE R1\n    MOVE 'BBX' TO R1 WRITE R1\n    CLOSE F1\n\
+             \x20   {statement}\n    DISPLAY 'DONE'\n    STOP RUN.\n\
+             SHOW-IT.\n    PERFORM UNTIL E = 'Y'\n        RETURN W AT END MOVE 'Y' TO E\n        NOT AT END DISPLAY RW END-RETURN\n\
+             \x20   END-PERFORM."
+        ),
+    )
+}
+
+/// NOKEYCHECK (HRCDRHCDIR3Z) for the file of SORT USING: the open which SORT does gives 3/9 with KEYCHECK where the keys do
+/// not match, and with NOKEYCHECK the page does not tell what I/O other than that which names such a key does, so it is
+/// refused as OPEN is (T0216), not ended with the 3/9 which NOKEYCHECK would not give; so is that of MERGE USING. Where
+/// the keys match, it sorts.
+#[test]
+fn key_check_sort_using_hrcdrhcdir3z() {
+    let path = std::env::temp_dir().join(format!("cobaltite-keycheck-sort-{}", std::process::id()));
+    let sort = |using: &str| format!("SORT W ON DESCENDING KEY RW USING {using}\n        OUTPUT PROCEDURE SHOW-IT");
+    let checked = shown(&sorting_two_keys("", &path, &sort("F2")));
+    // The 39 ends the run as one of OPEN does, as SORT sets the status of the file (run.sort.file-status of MF).
+    assert!(checked.contains("opening F2 (") && checked.contains("failed with the status 39") && !checked.contains("DONE"), "{checked}");
+    let unchecked = shown(&sorting_two_keys("NOKEYCHECK", &path, &sort("F2")));
+    let matching = shown(&sorting_two_keys("NOKEYCHECK", &path, &sort("F1")));
+    // MERGE opens its files of USING the same way.
+    let merged = shown(&sorting_two_keys("NOKEYCHECK", &path, "MERGE W ON ASCENDING KEY RW USING F1 F2\n        OUTPUT PROCEDURE SHOW-IT"));
+    let _ = std::fs::remove_file(&path);
+    assert!(unchecked.contains(&cobaltite_runtime::keyed::unchecked_keys_text("F2")) && unchecked.contains("NOKEYCHECK"), "{unchecked}");
+    assert!(!unchecked.contains("status 39") && !unchecked.contains("DONE") && !unchecked.contains("AAX"), "{unchecked}");
+    assert_eq!(matching, "BBX\nAAX\nDONE\n");
+    assert!(merged.contains(&cobaltite_runtime::keyed::unchecked_keys_text("F2")) && !merged.contains("status 39") && !merged.contains("DONE"), "{merged}");
+}
+
+/// IDXFORMAT (HRCDRHCDIR3N of Visual COBOL 2.3 Update 2 to 11.0): "索引ファイルを作成または開く際に使用する形式". Indexed
+/// files are kept here in a format of their own, which stands for the default, "0", and for "8", which "0" is the same
+/// as ("8 と同等"): with these a program runs as without the directive. Another format is taken too, as long as no
+/// indexed file is opened; opening one, by OPEN or by SORT or MERGE with USING or GIVING, is refused at that statement,
+/// and the run does not start.
+#[test]
+fn index_format_hrcdrhcdir3n() {
+    let path = std::env::temp_dir().join(format!("cobaltite-idxformat-{}", std::process::id()));
+    for set in ["IDXFORMAT\"0\"", "IDXFORMAT\"8\""] {
+        assert_eq!(shown(&two_keys(set, &path)), "AAX 00\nF2 39\n", "{set}");
+    }
+    let sort = |set: &str, statement: &str| shown(&sorting_two_keys(set, &path, statement));
+    assert_eq!(sort("IDXFORMAT\"8\"", "SORT W ON DESCENDING KEY RW USING F1\n        OUTPUT PROCEDURE SHOW-IT"), "BBX\nAAX\nDONE\n");
+    let _ = std::fs::remove_file(&path);
+    // No indexed file is opened: any format.
+    for set in ["IDXFORMAT\"3\"", "IDXFORMAT\"4\"", "IDXFORMAT\"21\"", "IDXFORMAT\"255\""] {
+        assert_eq!(shown(&program(set, "01 A PIC X VALUE 'A'.", "    DISPLAY A")), "A\n", "{set}");
+    }
+    let refused = |source: &str, file: &str, format: &str| {
+        let errors = lowered(source).expect_err(source);
+        let text = format!(
+            "not supported: opening {file}, an indexed file, with IDXFORMAT\"{format}\", as indexed files are kept here in a \
+             format of their own, which stands only for the default, IDXFORMAT\"0\", and for IDXFORMAT\"8\", which is the same \
+             (HRCDRHCDIR3N)"
+        );
+        assert!(errors.contains(&text), "{file}: {errors:?}");
+    };
+    // OPEN.
+    refused(&two_keys("IDXFORMAT\"3\"", &path), "F1", "3");
+    refused(&two_keys("IDXFORMAT\"17\"", &path), "F1", "17");
+    // SORT and MERGE with USING and GIVING.
+    let sorting = |set: &str, statement: &str| {
+        let path = path.display();
+        fixed(
+            set,
+            &format!(
+                "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+                 SELECT F ASSIGN TO\n    '{path}'\n    ORGANIZATION INDEXED ACCESS DYNAMIC\n    RECORD KEY K.\n\
+                 SELECT Q ASSIGN TO 'IDXQ'.\nSELECT P ASSIGN TO 'IDXP'.\nSELECT W ASSIGN TO 'SORTWK'.\n\
+                 DATA DIVISION.\nFILE SECTION.\nFD F.\n01 R.\n    03 K PIC XX.\n    03 X PIC X.\nFD Q.\n01 RQ PIC XXX.\nFD P.\n01 RP PIC XXX.\n\
+                 SD W.\n01 RW PIC XXX.\nPROCEDURE DIVISION.\n    {statement}\n    STOP RUN."
+            ),
+        )
+    };
+    refused(&sorting("IDXFORMAT\"3\"", "SORT W ON ASCENDING KEY RW USING F GIVING Q"), "F", "3");
+    refused(&sorting("IDXFORMAT\"3\"", "SORT W ON ASCENDING KEY RW USING Q GIVING F"), "F", "3");
+    refused(&sorting("IDXFORMAT\"12\"", "MERGE W ON ASCENDING KEY RW USING Q F GIVING P"), "F", "12");
+    assert!(lowered(&sorting("IDXFORMAT\"8\"", "SORT W ON ASCENDING KEY RW USING Q GIVING F")).is_ok());
+    assert!(!path.exists());
+}

@@ -540,6 +540,37 @@ fn micro_focus_replaces_parts_of_words_between_separators() {
     assert_eq!(entries(&r), feedback);
 }
 
+/// IBM, by the COPY statement of the Enterprise COBOL 6.4 Language Reference (SC27-8713-03)
+/// pp. 693-694: a dummy operand in colons, `:TAG:`, lets REPLACING change a part of a word, and
+/// "parenthesis can also be used as delimiters, as in (TAG)" (Example 3). So `(TAG)-ERR-NO` with
+/// `REPLACING ==(TAG)== BY ==X==` is `X-ERR-NO`, under the IBM dialect as under Micro Focus.
+#[test]
+fn ibm_replaces_parts_of_words_in_parentheses_lr_6_4_p_694() {
+    let ibm = cobaltite_parser::Dialect::from_name("IBM").unwrap();
+    let book = "       01 (TAG)-ERR-NO PIC 9(4).\n       01 (TAG)-ERR-MSG PIC X(30).\n";
+    let colons = "       01 :TAG:.\n          02 :TAG:-WEEK PIC S99.\n          02 :TAG:-HOURS PIC S999 OCCURS 1 TO 52 TIMES\n             DEPENDING ON :TAG:-WEEK OF :TAG:.\n";
+    let dir = Folder::new("ibm-partial", &[("ERRS.CPY", book), ("PAYLIB.CPY", colons)]);
+    let check = |copy: &str, want: &[&str]| {
+        let config = ParserConfig {
+            format: SourceFormat::FREE,
+            preprocessing: true,
+            copybook_paths: vec![dir.path().to_path_buf()],
+            dialect: Some(ibm),
+            ..Default::default()
+        };
+        let r = parse(&data(copy), config);
+        assert_eq!(complaints(&r), Vec::<String>::new(), "{copy}");
+        assert_eq!(r.preprocessing_problems, Vec::<String>::new(), "{copy}");
+        assert_eq!(entries(&r), want, "{copy}");
+    };
+    check("COPY ERRS REPLACING ==(TAG)== BY ==X==.", &["01 X-ERR-NO PIC 9(4).", "01 X-ERR-MSG PIC X(30)."]);
+    // Example 3 of p. 694, with colons.
+    check(
+        "COPY PAYLIB REPLACING ==:TAG:== BY ==PAYROLL==.",
+        &["01 PAYROLL.", "02 PAYROLL-WEEK PIC S99.", "02 PAYROLL-HOURS PIC S999 OCCURS 1 TO 52 TIMES DEPENDING ON PAYROLL-WEEK OF PAYROLL."],
+    );
+}
+
 /// The order of the extensions of a copybook named without one, in the preprocessing. Micro
 /// Focus tries those of COPYEXT in turn (HRCDRHCDIR27 of Visual COBOL 11.0): by default
 /// "cbl,CPY" on Windows and ",cbl,cpy" on UNIX, the platform of the rules; if that is not known,
@@ -1251,12 +1282,45 @@ fn github_27_copy_statements_are_in_the_tree() {
     assert_eq!(found.replaced().unwrap().start.linenumber, 5);
 }
 
-/// A full-width space takes two columns, and may straddle the areas.
+/// A full-width space takes two columns, and may straddle the areas: the line is read all the same.
+/// Across the end of column 7 there is a warning, and a program with it is not executed, as no manual
+/// tells in which area the compiler takes such a character (HRLHLHDBCS01S015 of Micro Focus; IBM
+/// SC27-8713-03, p. 58; `ProgramArea::problems`).
 #[test]
 fn github_30_full_width_characters() {
-    for line in ["\u{3000}    *", "      \u{3000}", "\u{3000}", "\u{3000}\u{3000}\u{3000}\u{3000}CONTINUE"] {
+    for (line, across) in [("\u{3000}    *", false), ("      \u{3000}", true), ("\u{3000}", false), ("\u{3000}\u{3000}\u{3000}\u{3000}CONTINUE", true)] {
         let r = fixed(&format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. S.\n       PROCEDURE DIVISION.\n       MAIN.\n           DISPLAY \"日本語\".\n{line}\n           STOP RUN.\n"));
-        assert_eq!(complaints(&r), Vec::<String>::new(), "{line:?}");
+        let warnings: Vec<String> = r.warnings.iter().map(|m| m.to_string()).collect();
+        let others: Vec<String> = complaints(&r).into_iter().filter(|c| !warnings.contains(c)).collect();
+        assert_eq!(others, Vec::<String>::new(), "{line:?}");
+        match across {
+            true => assert!(
+                warnings.len() == 1 && warnings[0].contains("line 6: not supported: U+3000 in columns 7 to 8, as Cobaltite counts them by its own convention, two for a character of full width, across the end of column 7"),
+                "{line:?}: {warnings:?}"
+            ),
+            false => assert_eq!(warnings, Vec::<String>::new(), "{line:?}"),
+        }
+    }
+    // MF, IBM and GC count bytes of UTF-8 (docs/evidence/README.md, utf8-source-columns; Visual COBOL 12.0
+    // qEqyn_rdUHZxTI1S~ofKyA, IBM SC28-3117-01, p. 648, cobc 3.2 measured): U+3000 has three, so the
+    // first in columns 1 to 3 is in the sequence area, and four of them reach column 12, the third across
+    // the end of column 7. `*` after one and three spaces is in column 7, a comment.
+    for name in ["MF", "IBM", "GC"] {
+        let dialect = cobaltite_parser::Dialect::from_name(name).unwrap();
+        for (line, across) in [("\u{3000}   *", None), ("      \u{3000}", Some("7 to 9")), ("\u{3000}", None), ("\u{3000}\u{3000}\u{3000}\u{3000}CONTINUE", Some("7 to 9"))] {
+            let source = format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. S.\n       PROCEDURE DIVISION.\n       MAIN.\n           DISPLAY \"日本語\".\n{line}\n           STOP RUN.\n");
+            let r = parse(&source, ParserConfig { dialect: Some(dialect), ..ParserConfig::default() });
+            let warnings: Vec<String> = r.warnings.iter().map(|m| m.to_string()).collect();
+            let others: Vec<String> = complaints(&r).into_iter().filter(|c| !warnings.contains(c)).collect();
+            assert_eq!(others, Vec::<String>::new(), "{name} {line:?}");
+            match across {
+                Some(columns) => assert!(
+                    warnings.len() == 1 && warnings[0].contains(&format!("line 6: not supported: U+3000 in columns {columns}, counted in bytes of UTF-8, across the end of column 7")),
+                    "{name} {line:?}: {warnings:?}"
+                ),
+                None => assert_eq!(warnings, Vec::<String>::new(), "{name} {line:?}"),
+            }
+        }
     }
 }
 
@@ -1454,7 +1518,10 @@ fn continuations_without_text() {
 }
 
 /// Statements which a call prototype defines with INVOKED AS (Micro Focus), as the
-/// vocabulary of Dialog System does.
+/// vocabulary of Dialog System does. No page defines INVOKED in a call prototype
+/// (HRLHLHOOXT08, HRLHLHPDF604IMG): it is the point UCA017, which is decided where the
+/// program is analysed (crates/cobaltite-semantics/tests/invoked.rs), so that it is
+/// parsed alike at every level and the programs which use the statements can be read.
 #[test]
 fn defined_statements() {
     let prototype = |statement: &str| {

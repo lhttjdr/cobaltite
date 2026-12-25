@@ -1,0 +1,14 @@
+format = 1
+
+[cics]
+transaction = "CU01"
+
+[ims]
+
+[[calls]]
+program = "GONE"
+missing = true
+
+[[calls]]
+program = "EXTR"
+repeat = true

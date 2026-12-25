@@ -1,0 +1,25 @@
+id: GUID-DAF10DD2-79A1-41D0-8312-6781AE172A18
+page: HRLHLHPDF809 COMPUTE 文, format 2 (boolean), as the English text of 2.1 gives it
+versions: 2.1-2.3U2
+# 2.1 to 2.3: no picture: the Japanese pages HRLHLHPDF809 of ED21 to ED23 draw format 1 only (lrpdf816); the English HRLHLHPDF809 of 2.1 (reference/micro-focus/enterprise-developer-2.1-en) gives format 2 by its rules, identifier-2 a boolean data item and a boolean-expression after =; ED22U2 serves an orphan picture GUID-DAF10DD2 (1bdc81f7…, with EQUAL and EQUALS) which no page names, not used
+# 2.3 Update 1 and 2 (ED23U1, ED23U2, VC23U2): HRLHLHPDF809 shows the same pictures as 2.3, so what is said of 2.3 holds for them
+place: procedure
+template: {}.
+icons: ISO2002 MF | the icons of HRLHLHPDF809 before format 2
+known: COMPUTE ID2 = B"1" | FLAG"ANS74" flagged | the parse of a boolean literal is that of format 1, an arithmetic expression: FLAG cannot tell format 2 from format 1 without the class of the data, and B"..." has no mark, as the reference has no page of boolean literals whose icons a mark could follow (searched HRLHLHCLANU014 and its pages, 2026-12-17)
+known: COMPUTE ID2 = B"1" | FLAG"ANS85" flagged | the parse of a boolean literal is that of format 1, an arithmetic expression: FLAG cannot tell format 2 from format 1 without the class of the data, and B"..." has no mark, as the reference has no page of boolean literals whose icons a mark could follow (searched HRLHLHCLANU014 and its pages, 2026-12-17)
+known: COMPUTE ID2 = B"1" | FLAG"COBOL370" flagged | the parse of a boolean literal is that of format 1, an arithmetic expression: FLAG cannot tell format 2 from format 1 without the class of the data, and B"..." has no mark, as the reference has no page of boolean literals whose icons a mark could follow (searched HRLHLHCLANU014 and its pages, 2026-12-17)
+known: COMPUTE ID2 = B"1" | FLAG"OS390" flagged | the parse of a boolean literal is that of format 1, an arithmetic expression: FLAG cannot tell format 2 from format 1 without the class of the data, and B"..." has no mark, as the reference has no page of boolean literals whose icons a mark could follow (searched HRLHLHCLANU014 and its pages, 2026-12-17)
+known: COMPUTE ID2 = B"1" | FLAG"ENTCOBOL" flagged | the parse of a boolean literal is that of format 1, an arithmetic expression: FLAG cannot tell format 2 from format 1 without the class of the data, and B"..." has no mark, as the reference has no page of boolean literals whose icons a mark could follow (searched HRLHLHCLANU014 and its pages, 2026-12-17)
+note: transcribed from the text; the text does not settle EQUAL, EQUALS or a boolean function, which the picture of 3.0 adds.
+known: COMPUTE ID2 ID2 = B"1" | FLAG"ANS74" flagged | the parse of a boolean literal is that of format 1, an arithmetic expression: FLAG cannot tell format 2 from format 1 without the class of the data, and B"..." has no mark, as the reference has none
+known: COMPUTE ID2 ID2 = B"1" | FLAG"ANS85" flagged | the parse of a boolean literal is that of format 1, an arithmetic expression: FLAG cannot tell format 2 from format 1 without the class of the data, and B"..." has no mark, as the reference has none
+known: COMPUTE ID2 ID2 = B"1" | FLAG"COBOL370" flagged | the parse of a boolean literal is that of format 1, an arithmetic expression: FLAG cannot tell format 2 from format 1 without the class of the data, and B"..." has no mark, as the reference has none
+known: COMPUTE ID2 ID2 = B"1" | FLAG"OS390" flagged | the parse of a boolean literal is that of format 1, an arithmetic expression: FLAG cannot tell format 2 from format 1 without the class of the data, and B"..." has no mark, as the reference has none
+known: COMPUTE ID2 ID2 = B"1" | FLAG"ENTCOBOL" flagged | the parse of a boolean literal is that of format 1, an arithmetic expression: FLAG cannot tell format 2 from format 1 without the class of the data, and B"..." has no mark, as the reference has none
+known: COMPUTE ID2 = B"1" END-COMPUTE | FLAG"ANS85" flagged | the parse of a boolean literal is that of format 1, an arithmetic expression: FLAG cannot tell format 2 from format 1 without the class of the data, and B"..." has no mark, as the reference has none
+known: COMPUTE ID2 = B"1" END-COMPUTE | FLAG"COBOL370" flagged | the parse of a boolean literal is that of format 1, an arithmetic expression: FLAG cannot tell format 2 from format 1 without the class of the data, and B"..." has no mark, as the reference has none
+known: COMPUTE ID2 = B"1" END-COMPUTE | FLAG"OS390" flagged | the parse of a boolean literal is that of format 1, an arithmetic expression: FLAG cannot tell format 2 from format 1 without the class of the data, and B"..." has no mark, as the reference has none
+known: COMPUTE ID2 = B"1" END-COMPUTE | FLAG"ENTCOBOL" flagged | the parse of a boolean literal is that of format 1, an arithmetic expression: FLAG cannot tell format 2 from format 1 without the class of the data, and B"..." has no mark, as the reference has none
+---
+COMPUTE { identifier-2 } ... "=" boolean-expression [ END-COMPUTE ]

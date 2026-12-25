@@ -94,6 +94,12 @@ pub struct ParserSettings {
     pub format: SourceFormat,
     pub preprocessing: bool,
     pub copybook_paths: Vec<String>,
+    /// The folders of COBCPY, in their order, which Micro Focus and GnuCOBOL look in for copybooks
+    /// after the copybook paths (see `Dialect::copy_later` of cobaltite-grammars); an empty one is
+    /// the current folder of the compiler. The environment of this process is not read: COBCPY is
+    /// given here, by `--cobcpy` or by `cobcpy` in `[copybooks]` of the project.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub cobcpy: Vec<String>,
     /// Extensions (without dot, case-insensitive) of COBOL source files.
     pub source_extensions: Vec<String>,
     /// Extensions (without dot, case-insensitive) of copybooks, where the project or the command
@@ -110,7 +116,8 @@ pub struct ParserSettings {
     pub extended_word_chars: String,
     /// Line ending choices, encoded as in Java `LineEndings`:
     /// comma-separated choices of dash-separated char codes,
-    /// e.g. `"13-10,13,10"`.
+    /// e.g. `"13-10,13,10"`. The default, `"13-10,10"` and not sticky, is that of COBOL source
+    /// (`cobaltite_core::sources::line_endings::cobol_source`, T0411).
     pub line_endings: String,
     pub sticky_line_endings: bool,
     pub tab_length: u32,
@@ -158,8 +165,37 @@ pub struct ParserSettings {
     pub dialog_system: DialogSystem,
     /// Encoding of the sources, e.g. `GBK` or `Shift_JIS`; empty for UTF-8.
     pub encoding: String,
+    /// Encodings of files of their own, such as copybooks, by their paths: those of the `[[override]]`s of a
+    /// project which give one, in their order, so that the last one which has the path wins. A member which
+    /// none has is read in `encoding`, as is the file which is parsed (whose own encoding `encoding` is).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub file_encodings: Vec<FileEncoding>,
     /// The program which each transaction of CICS starts.
     pub transactions: BTreeMap<String, String>,
+    /// Why a file cannot be read with these settings, as the project found it (PREPROCESS(cobsql) of Micro
+    /// Focus against `sql` or the options for Pro*COBOL, `cobaltite_project::Project::settings_with`). Reading
+    /// a file with settings which have one fails with it.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub refused: Vec<String>,
+    /// The policy for behaviour no manual settles (docs/unspecified-behaviour.md) as keys with levels, in the
+    /// order in which they are taken: those of `[unspecified]` of a project, then those of each `[[override]]`
+    /// for the file (`cobaltite_project::Project::unspecified_for`). The rules of the settings carry it.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub unspecified: Vec<(String, String)>,
+    /// The arguments of `--unspecified` of a command line, as `unguaranteed` or `USQ052=unguaranteed`, which
+    /// win over [`ParserSettings::unspecified`] (`cobaltite_rules::unspecified::Policy::take`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub unspecified_command: Vec<String>,
+}
+
+/// The encoding of the files which `files` has: patterns as in an `[[override]]` of a `cobaltite.toml`,
+/// relative to `root`, the folder of the project, with forward slashes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct FileEncoding {
+    pub root: String,
+    pub files: Vec<String>,
+    pub encoding: String,
 }
 
 /// The extensions of copybooks where none are set.
@@ -181,6 +217,7 @@ impl Default for ParserSettings {
             format: SourceFormat::Fixed,
             preprocessing: false,
             copybook_paths: Vec::new(),
+            cobcpy: Vec::new(),
             source_extensions: ["cbl", "cob", "cobol", "pco", "cpy", "copy"]
                 .iter()
                 .map(|s| s.to_string())
@@ -189,8 +226,8 @@ impl Default for ParserSettings {
             cobol_word_length: 0,
             extended_word_chars_in_copybooks: false,
             extended_word_chars: String::new(),
-            line_endings: "13-10,13,10".to_string(),
-            sticky_line_endings: true,
+            line_endings: "13-10,10".to_string(),
+            sticky_line_endings: false,
             tab_length: 8,
             tab_stops: Vec::new(),
             custom_columns: Vec::new(),
@@ -208,6 +245,10 @@ impl Default for ParserSettings {
             dialog_system: DialogSystem::ByNames,
             transactions: BTreeMap::new(),
             encoding: String::new(),
+            file_encodings: Vec::new(),
+            refused: Vec::new(),
+            unspecified: Vec::new(),
+            unspecified_command: Vec::new(),
         }
     }
 }
@@ -706,6 +747,10 @@ pub struct Semantics {
     /// not see (a missing copybook) or do not support.
     pub messages: Vec<Message>,
     pub elapsed_ms: u64,
+    /// Why the storage rules of the settings are not known, where they are not (T0415,
+    /// `cobaltite_project::storage_unknown`): the layouts then have no offsets or lengths.
+    #[serde(default)]
+    pub storage_unknown: Option<String>,
 }
 
 // ---------------------------------------------------------------------------

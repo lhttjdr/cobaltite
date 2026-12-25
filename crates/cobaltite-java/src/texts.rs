@@ -42,6 +42,29 @@ impl Text {
     }
 }
 
+/// The digits and the scale of a numeric-edited item, which `Cobol.edit` needs with the codes of
+/// `Editing::symbol_codes`: those of its PICTURE, or for one without an item (such as one of a report)
+/// its digit positions counted in the codes, which are all but the first of a floating string, and the
+/// scale which makes the digits before the point.
+fn edited_size(e: &cobaltite_runtime::Editing, picture: Option<&cobaltite_semantics::Picture>) -> (u32, i32) {
+    if let Some(p) = picture {
+        return (p.digits, p.scale);
+    }
+    let (mut digits, mut floating, mut codes) = (0u32, 0u32, e.symbol_codes().into_bytes().into_iter());
+    while let Some(code) = codes.next() {
+        match code {
+            b'9' | b'Z' => digits += 1,
+            b'L' => floating += 1,
+            _ => {}
+        }
+        if b"ZFLI.".contains(&code) {
+            codes.next();
+        }
+    }
+    let digits = digits + floating.saturating_sub(1);
+    (digits, digits as i32 - e.digits_before_point())
+}
+
 /// A string literal for characters which are a single byte each.
 pub(crate) fn quoted(bytes: &[u8]) -> String {
     // "----------"
@@ -253,8 +276,11 @@ impl Translator<'_> {
 
     /// A part of a text with this size.
     pub fn part_of(&mut self, part: &Part, source: &str, whole: usize) -> Result<Text> {
-        let (start, length, size) = self.part(part, whole)?;
-        let code = format!("Cobol.part({source}, {whole}, {start}, {length})");
+        let (start, length, size) = self.bounds(part, whole)?;
+        // With SSRANGE(ZLEN) of IBM ("SSRANGE" in the Programming Guide of 6.4, SC27-8714-03) the part can
+        // have no characters, as `statements::reference_part` of cobaltite-runtime allows with `may_be_empty`.
+        let method = if part.may_be_empty { "partOrNone" } else { "part" };
+        let code = format!("Cobol.{method}({source}, {whole}, {start}, {length})");
         let varies = literal(part.length.as_ref().unwrap_or(&part.start)).is_none();
         Ok(Text { full: format!("Cobol.pad({code}, {length})"), code, size, is_constant: false, varies })
     }
@@ -262,8 +288,14 @@ impl Translator<'_> {
     /// The start and length of a part of a text, and the most it can be.
     pub fn part(&mut self, part: &Part, whole: usize) -> Result<(String, String, usize)> {
         if part.may_be_empty {
-            return self.no("reference modification with SSRANGE(ZLEN), where its length can be 0");
+            return self.no("reference modification whose length can be 0 at run time (SSRANGE(ZLEN) of IBM, SSRANGE\"3\" of Micro Focus)");
         }
+        self.bounds(part, whole)
+    }
+
+    /// The same where the length can be 0 at run time, for the uses which then take no
+    /// characters: `part_of` and `replaced`.
+    fn bounds(&mut self, part: &Part, whole: usize) -> Result<(String, String, usize)> {
         let start = self.integer(&part.start)?.code;
         let known = |e: &Expression| literal(e).and_then(|n| usize::try_from(n).ok());
         Ok(match (&part.length, known(&part.start)) {
@@ -305,6 +337,79 @@ impl Translator<'_> {
         Ok(assigned(&target, &code))
     }
 
+    /// [GC] `run.zoned-moves = "by-characters"`: the statement which refuses a MOVE of a zoned number whose characters
+    /// are not all digits to `to`, before the statement of [`moved`](Self::moved), which moves its value. Only a number
+    /// in an area can have other characters. To a target to which the interpreter does not move it, with the same text
+    /// (`zoned_move_refused` of cobaltite-runtime); where the interpreter moves the characters or makes the sign of the
+    /// source valid, which Java does not, with a text of Java. Binary items get the value, and items of characters the
+    /// characters, as in the interpreter.
+    pub fn zoned_move_guard(&mut self, from: &Operand, to: &Place) -> Result<Option<String>> {
+        let Operand::Item(p) = from else { return Ok(None) };
+        let Some(n) = number_of(p).filter(|n| matches!(n.repr, Repr::Zoned(_))) else { return Ok(None) };
+        // As the run moves them: by the rule of the program it starts with (`run_unit.rs`).
+        if self.world.run[self.id].zoned_moves != cobaltite_runtime::ZonedMoves::ByCharacters {
+            return Ok(None);
+        }
+        let java = |what: &str| {
+            format!(
+                "not supported in Java: a MOVE of {}, a numeric item of USAGE DISPLAY {what}, to {}: GnuCOBOL moves its characters \
+                 then (run.zoned-moves), which the interpreter and compiled programs do",
+                p.name, to.name
+            )
+        };
+        let throw = |text: &str| format!("throw new IllegalStateException({});", quoted(text.as_bytes()));
+        let takes_characters = matches!(&*to.kind, Kind::Text | Kind::RightText) || matches!(&*to.kind, Kind::Edited(e) if !e.is_numeric);
+        let by_value = match &*to.kind {
+            Kind::Number(t) => !(by_characters(&n) && by_characters(t)),
+            _ => !(by_characters(&n) && takes_characters),
+        };
+        // cobc 3.2 gives zeros or bytes of the source where the target shares bytes with it (ZONED_OVERLAP), also with
+        // digits: where both places are known, and where they can be the same storage, which Java does not tell apart.
+        let known = |q: &Place| q.subscripts.is_empty() && q.slides.is_none() && q.cut.is_none() && q.part.is_none();
+        if !by_value && p.kind != to.kind {
+            let text = if known(p) && known(to) && p.area == to.area {
+                (p.address < to.address + to.size && to.address < p.address + p.size).then(|| cobaltite_runtime::ZONED_OVERLAP.to_string())
+            } else {
+                self.can_overlap(p, to).then(|| java("which can share bytes with the target"))
+            };
+            if let Some(text) = text {
+                return Ok(Some(format!("if (true) {}", throw(&text))));
+            }
+        }
+        // Only a number whose characters Java has (`tested_text`) can have characters which are not digits.
+        let path = self.path(p)?;
+        let Some(field) = self.tested_text(p, &path).map(|t| t.full) else { return Ok(None) };
+        let Repr::Zoned(place) = n.repr else { unreachable!("is zoned") };
+        let first = matches!(place, SignPlace::First | SignPlace::Leading);
+        let separate = matches!(place, SignPlace::Leading | SignPlace::Trailing);
+        // To items of characters the interpreter moves the characters, keeps a space where the sign is, and makes a sign
+        // which is not valid valid in the source; Java's characters of a number have digits for them.
+        if takes_characters {
+            if by_value {
+                return Ok(None);
+            }
+            let valid = self.is_valid(&n, p)?;
+            return Ok(Some(format!("if (!{valid}) {}", throw(&java("whose characters are not all digits")))));
+        }
+        let text = match &*to.kind {
+            Kind::Number(t) if !by_value => {
+                let valid = self.is_valid(&n, p)?;
+                let mut code = format!("if (!{valid}) {}", throw(&java("whose characters are not all digits")));
+                // A negative zero stays negative, as with cobc 3.2 (-000 to S999 gives 00p); Java's value has no sign then.
+                if n.signed && t.signed {
+                    code += &format!(" if (Cobol.zonedNegativeZero({field}, {first}, {separate})) {}", throw(&java("which is a negative zero")));
+                }
+                return Ok(Some(code));
+            }
+            kind => match cobaltite_runtime::zoned_move_refused(kind) {
+                Some(what) => cobaltite_runtime::zoned_move_text(what),
+                None => return Ok(None),
+            },
+        };
+        let valid = self.is_valid(&n, p)?;
+        Ok(Some(format!("if (!{valid}) {}", throw(&text))))
+    }
+
     /// The statement for `MOVE from TO to`.
     pub fn moved(&mut self, from: &Operand, to: &Place) -> Result<String> {
         let is_edited = |p: &Place| matches!(&*p.kind, Kind::Edited(e) if e.is_numeric);
@@ -341,7 +446,10 @@ impl Translator<'_> {
         if let Some(n) = self.number_as_bytes(to) {
             let text = self.text(from, to.size)?;
             let is_digits = matches!(n, Format::Fixed(n) if n.scale == 0 && !n.signed && matches!(n.repr, Repr::Zoned(_)));
-            let is_plain = is_digits && text.size == to.size;
+            // A number which can have any characters gets them as they are, as from a group ("Group
+            // moves", p. 405 of the Language Reference of 6.4), not their value.
+            let is_tested = to.item.is_some_and(|i| self.fields.areas.tested.contains(&i));
+            let is_plain = is_digits && text.size == to.size && !is_tested;
             let number = Place { kind: std::rc::Rc::new(n.kind()), ..to.clone() };
             if is_plain {
                 return self.moved_text(text, &number);
@@ -364,7 +472,7 @@ impl Translator<'_> {
             };
             let code = match has_hexadecimal_floats(&self.ir.rules) {
                 true => self.moved_hexadecimal(&value, to)?,
-                false => self.floating(&value, to)?,
+                false => self.floating(&value, to, false)?,
             };
             return Ok(assigned(&target, &code));
         }
@@ -383,7 +491,8 @@ impl Translator<'_> {
                 return self.no(format!("setting some of the digits of {}", to.name));
             }
             let whole = self.whole_size(to);
-            let (_, length, size) = self.part(part, whole)?;
+            // `replaced` puts nothing into a part of no characters.
+            let (_, length, size) = self.bounds(part, whole)?;
             let text = match from {
                 Operand::Figurative(f) if *f != Figurative::Space && size == whole => self.repeated(f, &length, whole)?,
                 _ => self.text(from, size)?,
@@ -458,10 +567,11 @@ impl Translator<'_> {
         let target = self.path(to)?;
         let part = to.part.as_ref().expect("a part");
         let whole = self.whole_size(to);
-        let (start, length, _) = self.part(part, whole)?;
+        let (start, length, _) = self.bounds(part, whole)?;
         let old = self.text_of(&Place { part: None, size: whole, ..to.clone() })?;
         let source = if self.is_group(to) { old.full } else { old.code };
-        let new = format!("Cobol.replace({source}, {whole}, {start}, {length}, {})", text.code);
+        let method = if part.may_be_empty { "replaceOrNone" } else { "replace" };
+        let new = format!("Cobol.{method}({source}, {whole}, {start}, {length}, {})", text.code);
         Ok(self.set_text(to, &target, &new))
     }
 
@@ -559,10 +669,33 @@ impl Translator<'_> {
             (None, Kind::Edited(e)) => e.blank_when_zero(),
             (None, _) => false,
         };
-        let comma = self.program.pictures.decimal_point_is_comma;
-        let more = if comma || blank_when_zero { format!(", {comma}, {blank_when_zero}") } else { String::new() };
+        // The symbols of its picture, as the interpreter edits by them (`Editing::edit_by_symbols`).
+        let (Kind::Edited(e) | Kind::NationalEdited(e)) = &*p.kind else { unreachable!("a numeric-edited item") };
+        let (digits, scale) = edited_size(e, p.item.and_then(|i| self.program.items[description_of(self.program, i)].picture.as_ref()));
+        let more = format!(", {}, {digits}, {scale}, {blank_when_zero}", quoted(e.symbol_codes().as_bytes()));
+        // In an arithmetic statement without ON SIZE ERROR a size error leaves its value undefined
+        // (Micro Focus: yaGIFm~isanvDJYFRzN45g), which ends the run, as `statements::check_result` of
+        // cobaltite-runtime does.
+        let undefined = match (self.unchecked.undefined_for(&p.kind), &*p.kind) {
+            (Some(why), Kind::Edited(e) | Kind::NationalEdited(e)) => Some((why, e.digits_before_point())),
+            _ => None,
+        };
+        if let (Some((why, _)), Some(literal)) = (undefined, n.literal) {
+            let fault = cobaltite_runtime::statements::check_result(&p.kind, p.size, &literal, false, false, self.unchecked);
+            if fault.is_err() {
+                let text = quoted(cobaltite_runtime::Fault::Undefined(why).to_string().as_bytes());
+                return format!("Cobol.edit(Cobol.undefinedBig({text}){more})");
+            }
+        }
         let value = if n.kind == Type::Big || n.literal.is_some() { n.big() } else { n.code };
-        format!("Cobol.edit({value}, \"{}\"{more})", self.picture(p))
+        let value = match undefined {
+            Some((why, digits)) if n.literal.is_none() => {
+                let text = quoted(cobaltite_runtime::Fault::Undefined(why).to_string().as_bytes());
+                format!("Cobol.undefined({value}, {digits}, {text})")
+            }
+            _ => value,
+        };
+        format!("Cobol.edit({value}{more})")
     }
 
     /// What is moved to a number.
@@ -593,8 +726,12 @@ impl Translator<'_> {
     fn shown_as_stored(&mut self, n: &Number, p: &Place) -> Result<String> {
         let unsupported = match style(&self.ir.rules) {
             Style::DigitsAndSign => Some("digits-and-sign"),
-            Style::MicroFocus if n.scale < 0 || matches!(n.repr, Repr::National(_)) => Some("micro-focus"),
-            Style::MicroFocus => return self.shown_by_micro_focus(n, p),
+            Style::MicroFocus if matches!(n.repr, Repr::National(_)) => Some("micro-focus"),
+            // [MF] It is converted to USAGE DISPLAY, of the size after the conversion (HRLHLHPDF80D),
+            // and P is no character of it (HRLHLHPDF40G): of a number with P only the digits which its
+            // field holds, without the zeros which P stands for and without a point, as `display_as`
+            // in moves.rs of cobaltite-runtime shows them.
+            Style::MicroFocus => return self.shown_by_micro_focus(&storage(*n), p),
             Style::SignInFront if n.signed => Some("sign-in-front"),
             _ => None,
         };
@@ -762,7 +899,7 @@ impl Translator<'_> {
             Condition::Numbers(a, r, b) if has_hexadecimal_floats(&self.ir.rules) && (a.is_float() || b.is_float()) => {
                 self.compare_hexadecimal(a, relation(r), b)?
             }
-            Condition::Numbers(a, r, b) if is_about_the_same(a, b) => self.compare_floating(a, relation(r), b)?,
+            Condition::Numbers(a, r, b) if is_about_the_same(&self.ir.rules, a, b) => self.compare_floating(a, relation(r), b)?,
             Condition::Numbers(a, r, b) => {
                 let (a, b) = (self.number(a)?, self.number(b)?);
                 compare_numbers(a, relation(r), b)
@@ -780,6 +917,29 @@ impl Translator<'_> {
                 }
                 let (a, b) = (self.text(a, sizes.1.unwrap_or(1))?, self.text(b, sizes.0.unwrap_or(1))?);
                 compare_texts(a, relation(r), b, self.collation())
+            }
+            // [MF] DBSPACE"MIXED" (HRCDRHCDIR2J), by `Cobol.compareMixed`, its own implementation of `compare_mixed` of
+            // cobaltite-runtime: SPACE is null, the others with all their characters. Lowering lets only SPACE, alphanumeric
+            // items, literals and functions be here, and Java refuses items of class DBCS.
+            Condition::MixedTexts(a, r, b, mixed) => {
+                let mut sides = Vec::new();
+                for o in [a, b] {
+                    sides.push(match o {
+                        Operand::Figurative(Figurative::Space) => "null".to_string(),
+                        Operand::Figurative(_) | Operand::National(_) | Operand::Number(..) => return self.no("this comparison with DBSPACE\"MIXED\""),
+                        o => self.text(o, 1)?.full,
+                    });
+                }
+                let order = self.collation().map_or_else(|| "null".to_string(), |(order, _)| order.to_string());
+                let undefined = if mixed.defined { "null".to_string() } else { quoted(cobaltite_runtime::MIXED_SPACES.as_bytes()) };
+                // The relation, by the codes of `relation_holds` of cobaltite-runtime.
+                let r = relation(r);
+                let code = [Relation::Less, Relation::LessOrEqual, Relation::Equal, Relation::NotEqual, Relation::GreaterOrEqual, Relation::Greater]
+                    .iter()
+                    .position(|x| *x == r)
+                    .expect("is one");
+                let code = format!("Cobol.compareMixed({}, {}, {order}, {}, {undefined}, {code})", sides[0], sides[1], quoted(&mixed.space));
+                Test::relation(code, r, "0")
             }
             Condition::Class(p, class) => {
                 if let Some(n) = number_of(p) {
@@ -814,6 +974,8 @@ impl Translator<'_> {
             Condition::Sql(outcome) => Test::simple(self.sql_ended(*outcome), negated),
             Condition::Failed | Condition::Succeeded | Condition::Fail(_) => return self.no("this condition"),
             Condition::Like(..) => return self.no("the LIKE condition of RM/COBOL"),
+            Condition::Omitted(_) => return self.no("the omitted-argument condition (HRLHLHPDF60L)"),
+            Condition::InstanceOf { .. } => return self.no("the instance-of condition (HRLHLHPDF60M)"),
         })
     }
 
@@ -850,7 +1012,7 @@ impl Translator<'_> {
         let mut codes = Vec::new();
         for e in [a, b] {
             codes.push(match e {
-                Expression::Number(n) => floating_constant(*n, Floating::Long).expect("has few digits"),
+                Expression::Number(n) => floating_constant(*n, Floating::Long, false).expect("has few digits"),
                 Expression::Item(p) if floating_of(p).is_some() => self.path(p)?,
                 _ => format!("Cobol.toDouble({})", self.number(e)?.code),
             });
@@ -920,14 +1082,8 @@ fn leaves<'c>(c: &'c Condition, out: &mut Vec<&'c Place>) -> bool {
 /// Whether two numbers are also equal if they differ a little: one of them is
 /// in floating point, and the other one is too, or has decimals. Neither is
 /// computed.
-fn is_about_the_same(a: &Expression, b: &Expression) -> bool {
-    let is_floating = |e: &Expression| matches!(e, Expression::Item(p) if floating_of(p).is_some());
-    let has_decimals = |e: &Expression| match e {
-        Expression::Number(n) => n.scale > 0,
-        Expression::Item(p) => number_of(p).is_some_and(|n| n.scale > 0),
-        _ => false,
-    };
-    (is_floating(a) && (is_floating(b) || has_decimals(b))) || (is_floating(b) && has_decimals(a))
+fn is_about_the_same(rules: &cobaltite_ir::Rules, a: &Expression, b: &Expression) -> bool {
+    cobaltite_ir::arithmetic::ordered_with(rules, a, b) == cobaltite_ir::arithmetic::Ordered::Floating
 }
 
 /// For the operands the other way round.
@@ -970,4 +1126,10 @@ fn compare_texts(a: Text, r: Relation, b: Text, order: Option<(&str, bool)>) -> 
     }
     let code = if b.code == "\"\"" { format!("{}.isEmpty()", a.code) } else { format!("{}.equals({})", a.code, b.code) };
     Test::simple(code, r == Relation::NotEqual)
+}
+
+/// [GC] Whether the interpreter moves the characters of a zoned number to or from it (`Number::moves_characters` of
+/// cobaltite-runtime; the run units of GnuCOBOL are ASCII).
+fn by_characters(n: &Number) -> bool {
+    matches!(n.repr, Repr::Zoned(_)) && n.signs == cobaltite_runtime::Signs::Ascii && (0..=n.digits as i32).contains(&n.scale)
 }

@@ -2,9 +2,11 @@ id: GUID-59636E7F-5B06-4FA1-9B90-31C2A27E6587
 page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, size-of-expression
 versions: 3.0-12.0
 # 12.0: the English image (size-of-expression_guid-59636e7f-5b06-4fa1-9b9_yhz1742957222, page HUcnAvhCszBiGmhjd64oMg) has the size of the Japanese image of 11.0, with the same syntax
+# 2.3 Update 1 and 2 (ED23U1, ED23U2, VC23U2): GUID-CF8F85BD shows the same seven pictures as 2.3, none of them this one, so the before: holds for them (read 2026-12-25, T0433)
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: SET ID9 TO {}
 note: OF is not underlined: the text says it may be left out, except in DISPLAY after the first operand.
+before: accepted | the page of expressions of 2.1 to 2.3 (GUID-CF8F85BD, www.amc.rocketsoftware.co.jp/manuals/ED21 to ED23/html, 2026-12-22) draws only expression, unary-, binary-, method-invocation- and subscript-expression, literal and identifier; the managed pages of 2.1 use SIZE OF (GUID-03C3FE69: set n to size of myString; GUID-F9751434: set size of names to 5)
 ---
 SIZE [ OF ] expression

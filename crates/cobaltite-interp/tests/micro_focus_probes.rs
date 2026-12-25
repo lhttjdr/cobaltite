@@ -15,12 +15,23 @@ fn root() -> PathBuf {
 
 /// What a probe displays, or why it is not executed.
 fn probe(source: &str) -> Result<String, String> {
+    probe_with(source, &[])
+}
+
+/// As [`probe`], with these levels for behaviour no manual settles, as `--unspecified` gives them
+/// (docs/unspecified-behaviour.md).
+fn probe_with(source: &str, levels: &[&str]) -> Result<String, String> {
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
     let results = parser.parse_string(source);
     if !results.valid {
         return Err(format!("not parsed: {:?}", results.errors));
     }
-    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options::of(Dialect::MicroFocus));
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    for level in levels {
+        rules.unspecified.take(level).unwrap();
+    }
+    let options = Options { rules: std::sync::Arc::new(rules), ..Options::of(Dialect::MicroFocus) };
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
     let programs = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false })
         .map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>().join("; "))?;
     let mut out = Vec::new();
@@ -64,9 +75,21 @@ fn probes_of_micro_focus() {
         let name = path.file_stem().unwrap().to_string_lossy().into_owned();
         all.insert(name, probe(&source));
     }
+    let mut wrong = Vec::new();
+    for (name, levels, expected) in ACCEPTED {
+        let source = std::fs::read_to_string(probes.join(format!("{name}.cbl"))).unwrap();
+        let result = probe_with(&source, levels);
+        let is_right = match (expected, &result) {
+            (Shown(text), Ok(shown)) => shown == text,
+            (Fails(part), Err(why)) => why.contains(part),
+            _ => false,
+        };
+        if !is_right {
+            wrong.push(format!("{name} with {levels:?}: {result:?}"));
+        }
+    }
     std::env::set_current_dir(before).unwrap();
     let _ = std::fs::remove_dir_all(&folder);
-    let mut wrong = Vec::new();
     for (name, _, expected, _) in PROBES {
         let result = all.remove(*name).unwrap_or_else(|| panic!("there is no {name}"));
         let is_right = match (expected, &result) {
@@ -82,6 +105,26 @@ fn probes_of_micro_focus() {
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
+/// The probes of the rules which no manual of Micro Focus settles (points of the registry, `unspecified/run.toml`
+/// of cobaltite-rules), with levels of `--unspecified` and what they then give. Refused by default, with the code
+/// of the point and how to accept it; `unguaranteed` takes the recorded choice; `measured` refuses, as nothing may
+/// be measured for Micro Focus.
+const ACCEPTED: &[(&str, &[&str], Expected)] = &[
+    // URR020: HRLHLHCLANU020, lrclan and lrpdfa of Server Express 2.0, cyadir of Object COBOL 4.1, udpmda of Server
+    // Express 4.0 SP2 do not tell whether a contained program has its own SORT-RETURN.
+    ("PROBE29", &[], Fails("there is no rule for run.sort.sort-return (URR020 unspecified.run.sort-return-mf, unknown: ")),
+    ("PROBE29", &[], Fails("--unspecified URR020=<level> accepts it with unguaranteed")),
+    ("PROBE29", &["URR020=unguaranteed"], Shown("RULE run.sort.sort-return own\n")),
+    ("PROBE29", &["measured"], Fails("measured was asked, but no source may be measured for MF")),
+    // URR014: HRLHLHPDFC0C (the USE statement) does not tell for which files a declarative for a mode is. With "no",
+    // the WRITE after CLOSE has no declarative, and ends the run.
+    ("PROBE39", &[], Fails("there is no rule for run.files.declaratives-after-close (URR014 ")),
+    ("PROBE39", &["URR014=unguaranteed"], Fails("RULE run.files.declaratives-after-close started\n")),
+    // URR015: only told for USE BEFORE REPORTING (HRLHLHRWRI1C); with URR014 refused, PROBE40 is refused for it first.
+    ("PROBE40", &["URR015=unguaranteed"], Fails("there is no rule for run.files.declaratives-after-close (URR014 ")),
+    ("PROBE40", &["URR=unguaranteed"], Shown("RULE run.files.first-declarative innermost\n")),
+];
+
 /// What a probe has to give with the rules of Micro Focus.
 enum Expected {
     /// All that it displays.
@@ -96,8 +139,8 @@ use Expected::{Fails, Shown};
 const PROBES: &[(&str, &str, Expected, &str)] = &[
     ("PROBE13", "run.arithmetic", Shown("RULE run.arithmetic exact\n"),
         "ARITHMETIC\"MF\", 40 digits (HRCDRHCDIR1A, HRLHLPDF603S005); the probe tells only limited or exact, see micro_focus.rs intermediate_results"),
-    ("PROBE14", "run.division-by-zero", Shown("RULE run.division-by-zero started\nRULE run.division-by-zero ignored\n"),
-        "未定 (evidence open): CHECKDIV\"ANSI\" goes on with a result which cannot be foretold (HRCDRHCDIR1U; cyadir of Server Express 4.0 SP2); kept as it is: the targets stay"),
+    ("PROBE14", "run.division-by-zero", Fails("not supported: division by zero without ON SIZE ERROR, whose result is undefined"),
+        "CHECKDIV\"ANSI\" goes on with an undefined result (Z6vC1BSsRIsd7rmAXRBZ4A of Visual COBOL 12.0, HRCDRHCDIR1U), so it is refused when it happens"),
     ("PROBE15", "run.data-without-value", Shown("RULE run.data-without-value spaces\n"), "DEFAULTBYTE\"32\" (HRCDRHCDIR2L)"),
     ("PROBE16", "run.max-digits", Shown("RULE run.max-digits 18\n"), "38 digits (HRLHLHPDF40G), so 18 compiles"),
     ("PROBE17", "run.max-digits", Shown("RULE run.max-digits 31\n"), "38 digits (HRLHLHPDF40G), so 31 compiles"),
@@ -167,6 +210,10 @@ const OTHERS: &[(&str, &str, &str, &str)] = &[
     ("run.comp-5", "micro_focus", "comp_5_wraps", "HRLHLHCLANU943, HRCDRHCDIR20"),
     ("run.files.variable-contents", "micro_focus", "variables_hold_paths_for_micro_focus", "BKFHFHNAMEU002, HHFLCHNAME06, HRLHLHPDF209; Filename Mapping of mgfile, Server Express 4.0 SP2"),
     ("run.comp-5-moves", "micro_focus", "comp_5_moves", "HRCDRHCDIR73, HRLHLHCLANU943"),
+    ("run.size-error-decimal", "micro_focus", "size_error_undefined_yagifm", "yaGIFm~isanvDJYFRzN45g, HRLHLHPDF60TU902; HOSTARITHMETIC: HRCDRHCDIR8C, see host_arithmetic_hrcdrhcdir8c"),
+    ("run.size-error-binary", "micro_focus", "trunc_decimal_cut_and_ansi_undefined_e_tgrnvvqqi1suyfwfushw_hrcdrhcdir73", "HRCDRHCDIR73, e_tGrNvvqQi1SuyfwFUsHw (HRLHLHCLANU940)"),
+    ("run.size-error-bytes", "micro_focus", "comp_x_comp_5_capacity_gor1gbcfj", "e_tGrNvvqQi1SuyfwFUsHw, gor1gbCfj_mv7KpGDb7mTQ (HRLHLHCLANU943); see notrunc_binary_e_tgrnvvqqi1suyfwfushw"),
+    ("run.not-on-size-error-alone", "size_errors", "micro_focus_not_on_size_error_alone_yagifm", "yaGIFm~isanvDJYFRzN45g: ON SIZE ERROR Phrase Not Specified"),
     ("run.screens", "screens", "what_is_shown", "HRLHLHPDF801, HRLHLHPDF80D, HRLHLHPDF501"),
     ("run.environment", "outside", "variables_of_micro_focus", "HRLHLHPDF801, HRLHLHPDF80D, HRRTRHRTCF0P"),
     ("run.by-value", "micro_focus", "by_value_and_giving", "HRLHLHPDF804, HRLHLHPDF907, HRLHLHPDF908"),
@@ -179,6 +226,7 @@ const OTHERS: &[(&str, &str, &str, &str)] = &[
     ("run.communication", "micro_focus", "no_communication", "NOCOMS85 (HRCDRHCDIRB7), COBCH1895"),
     ("run.configuration", "micro_focus", "run_time_configuration", "HRRTRHRTCF01, HRRTRHRTCF02, HRRTRHRTCF04, HRERRHRERR1T; 14.2 of cyconf, Server Express 4.0 SP2"),
     ("run.files.line-sequential", "micro_focus", "lines_of_micro_focus", "HRRTRHRTSW0N, BKFHFHORGSS005, HRLHLHPDFA07"),
+    ("run.zoned-moves", "gnucobol", "zoned_moves", "by-value: the number, which run.invalid-zoned reads, so error 163 (HRRTRHRTSW0E, COBRT163)"),
 ];
 
 /// The keys of MF-run.toml, with those which its header lists as not known.

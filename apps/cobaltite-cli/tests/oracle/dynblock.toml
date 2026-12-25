@@ -1,7 +1,7 @@
 format = 1
 # What Oracle Database Free gave to dynblock.cbl, as answers: it does the same with them. The
 # answer of a block executed once for each element is one for all the times, and sets the
-# elements which they gave back (input.md).
+# elements which they gave back (docs/using/input/README.md).
 other-sql = { sqlcode = 0 }
 
 [[sql]]

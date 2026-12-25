@@ -10,7 +10,14 @@
 //!   version report it.
 //!
 //! What the grammar does on purpose otherwise is written in the spec as `known:`, and checked
-//! to stay so. The coverage, diagrams transcribed of all, is printed.
+//! to stay so. A level which does not take a sentence of its own diagram is a gap of the grammar,
+//! unless the line says why it need not (`accepted (with OSVS)`, checked with the directive, or
+//! `accepted (slip)`). The coverage is printed: diagrams transcribed of all, and for each version
+//! the sentences its level takes, those it does not take by such an exception, and the gaps (pinned
+//! by `Book::coverage`). Strict mode is measured the same way: a level which does not report a
+//! sentence that only other versions make is a gap, unless the line says why it need not
+//! (`flagged (sourced)`, `flagged (elsewhere)`); the checks, exceptions and gaps of each level are
+//! pinned by `Book::strict`.
 //!
 //! The diagrams of the Language References of IBM Enterprise COBOL are transcribed the same way
 //! into `tests/diagrams/ibm/`, with the versions of those books; they have no `FLAG`.
@@ -47,14 +54,98 @@ struct Book {
     /// The program has `LABEL RECORDS` in its FD, as FLAG"ANS74" wants it.
     label: bool,
     /// Each diagram which the first version does not have says by `before:` what the levels
-    /// before it do with its syntax, as strict mode goes by level (docs/compatibility-notes.md,
+    /// before it do with its syntax, as strict mode goes by level (docs/dialects/compatibility-notes/strict-mode.md,
     /// note 4).
     by_level: bool,
-    /// Versions of the book which are transcribed in part: only the specs which name them check
-    /// them. The first version which is not partial is where `by_level` and `before:` start, so
-    /// that a diagram which a partial version lacks needs no `before:` yet. A version leaves this
-    /// list once each of its diagrams is in a spec or has `before:`.
+    /// Versions of the book whose pictures are read against the specs of a later version (each
+    /// spec names one only where its picture draws the syntax of the spec). `by_level` and
+    /// `before:` start at the first version of the book, so that a diagram which one of them
+    /// lacks needs `before:` too; what stays partial is `PARTIAL_OPEN`, and `known:` lines of
+    /// the first version which is not partial (`carry_known`).
     partial: &'static [&'static str],
+    /// The coverage of the specs which the docs give, pinned for each version. Empty: printed, not
+    /// pinned.
+    coverage: &'static [(&'static str, Coverage)],
+    /// The strict mode of each level of the versions which are not partial, pinned as `coverage`.
+    /// Empty: printed, not pinned.
+    strict: &'static [(&'static str, Strict)],
+}
+
+/// How much of the diagrams of one version its level takes.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+struct Coverage {
+    /// The specs of the version, but those of strings given at run time (`check:`).
+    diagrams: usize,
+    /// Those of them with a sentence which is a gap.
+    with_gap: usize,
+    /// Their sentences, but those which a rule of their page refuses (`known: … | refused`).
+    sentences: usize,
+    /// Sentences which the level does not take with a reason which is no gap: `known: … accepted
+    /// (with DIRECTIVE)`, checked to be taken with the directive, or `(slip)`.
+    exceptions: usize,
+    /// Sentences which the level does not take otherwise (`known: … accepted`): gaps of the grammar.
+    gaps: usize,
+    /// Images of the version which could not be had (`missing` in the lists), but rows which name
+    /// no image ([`NOT_IMAGES`]).
+    missing: usize,
+}
+
+/// Rows of the lists which are `missing` but name no image: a link of the page which the list was
+/// made from took them for one (a button, `about:blank`, a script of the CCSID page of 9.0 and
+/// 10.0). No diagram is missing for them.
+const NOT_IMAGES: &[&str] = &["blankbtn", "about:", "javascript:"];
+
+/// The coverage of the diagrams of Micro Focus 3.0 to 12.0 by the grammar, which note 7 of the
+/// version table in docs/dialects/compatibility/README.md gives, in all three languages, with the mark of each
+/// version (✔ where it has no gap and no image is missing). A change here changes that note too.
+const MF_COVERAGE: &[(&str, Coverage)] = &[
+    ("3.0", coverage(587, 2, 4594, 84, 15, 1)),
+    ("4.0", coverage(509, 2, 4132, 56, 15, 3)),
+    ("5.0", coverage(601, 1, 4658, 83, 2, 6)),
+    ("6.0", coverage(614, 1, 4755, 82, 2, 0)),
+    ("7.0", coverage(618, 1, 4795, 82, 2, 0)),
+    ("8.0", coverage(625, 0, 4897, 82, 0, 1)),
+    ("9.0", coverage(631, 0, 4908, 81, 0, 0)),
+    ("10.0", coverage(629, 0, 4912, 82, 0, 0)),
+    ("11.0", coverage(687, 0, 5682, 89, 0, 0)),
+    ("12.0", coverage(647, 0, 5032, 82, 0, 0)),
+];
+
+/// A [`Coverage`], with its fields in their order.
+const fn coverage(diagrams: usize, with_gap: usize, sentences: usize, exceptions: usize, gaps: usize, missing: usize) -> Coverage {
+    Coverage { diagrams, with_gap, sentences, exceptions, gaps, missing }
+}
+
+/// How much of what a level must report its strict mode reports: the sentences which the versions
+/// of other levels make and the versions of this level do not, by the specs (the levels of the other
+/// versions of a diagram, and the levels before its first version by `before: flagged`).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+struct Strict {
+    /// The checks `<level> flagged` of the level.
+    checks: usize,
+    /// Those which the level does not report with a reason which is no gap: `known: … flagged
+    /// (sourced)`, a page, a rule, an example or a list of changes of the level has the syntax, or
+    /// `(elsewhere)`, the analysis or another sentence of the program reports it.
+    exceptions: usize,
+    /// Those which the level does not report otherwise (`known: … flagged`): gaps of strict mode.
+    gaps: usize,
+}
+
+/// The strict mode of the levels of Micro Focus 3.0 to 12.0, which note 4 of the version table in
+/// docs/dialects/compatibility/README.md gives, in all three languages, with the Strict mode mark of each version
+/// (✔ where its level has no gap). A change here changes that note too. The checks of `FLAG` are not
+/// counted: they are of the dialects of `FLAG`, not of the level.
+const MF_STRICT: &[(&str, Strict)] = &[
+    ("MF:19", strict(542, 169, 77)),
+    ("MF:20", strict(389, 100, 73)),
+    ("MF:21", strict(350, 140, 45)),
+    ("MF:22", strict(296, 152, 37)),
+    ("MF", strict(106, 71, 9)),
+];
+
+/// A [`Strict`], with its fields in their order.
+const fn strict(checks: usize, exceptions: usize, gaps: usize) -> Strict {
+    Strict { checks, exceptions, gaps }
 }
 
 const MICRO_FOCUS: Book = Book {
@@ -64,7 +155,7 @@ const MICRO_FOCUS: Book = Book {
     versions: VERSIONS,
     flags: FLAGS,
     // The diagrams of Enterprise Developer 11.0: 544 of its Language Reference and 84 of the JVM
-    // COBOL reference (docs/compatibility.md); the 7 images of Visual COBOL 12.0 whose name 11.0
+    // COBOL reference (docs/dialects/compatibility/README.md); the 7 images of Visual COBOL 12.0 whose name 11.0
     // does not have, and the 18 of the English pages of 11.0 and 12.0 which the Japanese pages of
     // 11.0 do not have, and format 2 of MOVE of the JVM COBOL reference of 12.0 (lists/b12).
     all: 654,
@@ -73,10 +164,23 @@ const MICRO_FOCUS: Book = Book {
     by_level: true,
     // Enterprise Developer 2.1 to 2.3 (levels 16 to 18): their Language References in Japanese
     // draw the diagrams as GIF images, many redrawn with other bytes than those of 3.0. A spec
-    // names these versions where the image of 3.0 which it transcribes has the same bytes in the
-    // folder of that version; the others wait for the images to be read (docs/todo.md). The JVM
-    // COBOL reference of 2.x is not here, so its diagrams are not part of this check.
-    partial: &["2.1", "2.2", "2.2U1", "2.2U2", "2.3"],
+    // names these versions where the picture of that version draws its syntax (the same bytes as
+    // the image of 3.0, or drawn again and read against it), and a spec `@2.1-2.3` or the like
+    // transcribes a picture which draws other syntax; the rest waits (docs/todo.md). The JVM
+    // COBOL reference of 2.x (the managed COBOL reference, www.amc.rocketsoftware.co.jp/manuals/
+    // ED21 to ED23) is checked the same way: each of its 85 families names the 2.x versions whose
+    // page draws it, has a spec `@2.1-2.2U2` or the like, or says `before:` (docs/evidence/micro-focus.md).
+    // Visual COBOL and Enterprise Developer 2.3 Update 1 and 2 (level 18 too; ED23U1, ED23U2 and
+    // VC23U2 in reference/micro-focus) are read the same way against the specs of 2.3 and 3.0:
+    // most of their pages show the pictures of 2.3, some those of 3.0 (the SERVICE and JVM
+    // pictures of 2.3 Update 2, the relation conditions of both); tests/diagrams/
+    // mf-ja-editions-differs.tsv lists what is left. Every picture of the Language References
+    // of 2.3, 2.3U1 and 2.3U2 (T0433) and of 2.1, 2.2, 2.2U1 and 2.2U2 (T0434) was read against
+    // the specs: each family names the version, begins later or ended before (lists/old), which
+    // `check` asserts for every partial version.
+    partial: &["2.1", "2.2", "2.2U1", "2.2U2", "2.3", "2.3U1", "2.3U2"],
+    coverage: MF_COVERAGE,
+    strict: MF_STRICT,
 };
 
 /// The Language References of Enterprise COBOL for z/OS in `reference/ibm`, and the version of
@@ -93,11 +197,13 @@ const IBM: Book = Book {
     label: false,
     by_level: false,
     partial: &[],
+    coverage: &[],
+    strict: &[],
 };
 
 /// The Language References of NetCOBOL in `reference/fujitsu`: COBOL文法書 of V10.2 and V10.5
 /// (B1WD-1361-03Z0, -06Z0), Language Reference of V11.0, V11.1 (B1WD-3304-01ENZ0, -05ENZ0) and
-/// V12.2 (B1WD-3477-04ENZ0). V10.5 has the reserved words of V10.2 (docs/dialect-versions.md).
+/// V12.2 (B1WD-3477-04ENZ0). V10.5 has the reserved words of V10.2 (docs/dialects/dialect-versions.md).
 const FUJITSU: Book = Book {
     title: "Fujitsu NetCOBOL",
     dir: "fujitsu",
@@ -110,11 +216,13 @@ const FUJITSU: Book = Book {
     label: false,
     by_level: false,
     partial: &[],
+    coverage: &[],
+    strict: &[],
 };
 
 /// The Language Reference Manual of RM/COBOL 12, second edition, in `reference/rm-cobol`. The
 /// supplement of 12.14 and the XML Extensions User's Guide of 12.20 there have no syntax diagram
-/// (docs/compatibility-notes.md), so their versions are not in the specs.
+/// (docs/dialects/compatibility-notes/diagrams.md, RM/COBOL), so their versions are not in the specs.
 const RM_COBOL: Book = Book {
     title: "RM/COBOL",
     dir: "rm",
@@ -127,6 +235,8 @@ const RM_COBOL: Book = Book {
     label: false,
     by_level: false,
     partial: &[],
+    coverage: &[],
+    strict: &[],
 };
 
 /// COBOL2002 言語 拡張仕様編 of Hitachi in `reference/hitachi`, 04-70 (3021-3-605-60). Its
@@ -145,11 +255,13 @@ const HITACHI: Book = Book {
     label: false,
     by_level: false,
     partial: &[],
+    coverage: &[],
+    strict: &[],
 };
 
 /// The Reference Manual of ACUCOBOL-GT 8.1.3 in `reference/acucobol`. The dialect `ACU` of the
 /// grammar has no versions; the release notes of extend 9.0 to 10.2 change none of the formats
-/// of the manual (docs/compatibility-notes.md), so each is of 8.1.3 to 10.2.
+/// of the manual (docs/dialects/compatibility-notes/diagrams.md, ACUCOBOL-GT), so each is of 8.1.3 to 10.2.
 const ACUCOBOL: Book = Book {
     title: "ACUCOBOL-GT",
     dir: "acucobol",
@@ -162,6 +274,8 @@ const ACUCOBOL: Book = Book {
     label: false,
     by_level: false,
     partial: &[],
+    coverage: &[],
+    strict: &[],
 };
 
 /// The embedded SQL of OpenESQL, the statements of 埋め込み SQL 文 in Visual COBOL 11.0 and the
@@ -202,6 +316,8 @@ const OPEN_ESQL: Book = Book {
     label: false,
     by_level: false,
     partial: &[],
+    coverage: &[],
+    strict: &[],
 };
 
 /// The versions of Visual COBOL and Enterprise Developer, and the level of Micro Focus of each
@@ -215,6 +331,8 @@ const VERSIONS: &[(&str, &str)] = &[
     ("2.2U1", "MF:17"),
     ("2.2U2", "MF:18"),
     ("2.3", "MF:18"),
+    ("2.3U1", "MF:18"),
+    ("2.3U2", "MF:18"),
     ("3.0", "MF:19"),
     ("4.0", "MF:19"),
     ("5.0", "MF:20"),
@@ -281,9 +399,10 @@ struct Spec {
     no_flag: bool,
     /// `before: flagged | why`: the levels of the versions of the book before the first of the
     /// spec, which no other file of the diagram has, report each sentence, as the syntax is new;
-    /// `before: accepted | why`: they take each, as the syntax is older than the page. `None`
-    /// without the key.
-    before: Option<bool>,
+    /// `before: accepted | why`: they take each, as the syntax is older than the page;
+    /// `before: accepted from <version> | why`: the syntax came with that version, so its level
+    /// and those after it take each, and the levels before it report each. `None` without the key.
+    before: Option<Before>,
     /// The SELECT of the file `FN1`, if not the plain one.
     select: String,
     known: Vec<Known>,
@@ -308,8 +427,44 @@ struct Spec {
 struct Known {
     sentence: String,
     /// The check as the test names it: `MF:20 accepted`, `MF:19 flagged`, `FLAG"ANS85" flagged`,
-    /// `FLAG"ISO2002" not flagged`.
+    /// `FLAG"ISO2002" not flagged`. Several levels with one outcome and one why are written
+    /// with commas: `MF:16,MF:17 flagged`.
     what: String,
+    /// Why a level does not take what the diagram draws (a check `accepted`), or does not report
+    /// what other versions draw (a check `flagged`), where that is no gap of the grammar: written
+    /// after the check, as `MF:20 accepted (with OSVS)` or `MF:19 flagged (sourced)`. `None`: a gap.
+    exception: Option<Exception>,
+}
+
+/// A sentence of a diagram which a level does not take, or a sentence of other versions which a
+/// level does not report, and the grammar is right not to.
+#[derive(Debug, PartialEq)]
+enum Exception {
+    /// `(with OSVS)`: the syntax is there only with a directive, which the page names; the test
+    /// checks that the level takes the sentence after `$SET` of it, else it is a gap.
+    With(String),
+    /// `(slip)`: a slip of the drawing, or a sentence which only the drawing makes and which a
+    /// rule or another page forbids (why names them).
+    Slip,
+    /// `flagged (sourced)`: the level has the syntax which its drawing lacks, by another page, a
+    /// rule, an example or a list of changes, which why names.
+    Sourced,
+    /// `flagged (elsewhere)`: the parser does not report it, but the analysis does, or the program
+    /// cannot have it without a sentence which is reported (why names the test or the rule).
+    Elsewhere,
+}
+
+impl Known {
+    /// Whether the line names the check.
+    fn says(&self, what: &str) -> bool {
+        if self.what == what {
+            return true;
+        }
+        let (Some((levels, outcome)), Some((level, wanted))) = (self.what.split_once(' '), what.split_once(' ')) else {
+            return false;
+        };
+        outcome == wanted && levels.contains(',') && levels.split(',').any(|l| l == level)
+    }
 }
 
 fn parse_spec(file: &Path, book: &'static Book) -> Spec {
@@ -323,6 +478,7 @@ fn parse_spec(file: &Path, book: &'static Book) -> Spec {
     }
     let one = |k: &str| fields.get(k).and_then(|v| v.first()).cloned().unwrap_or_else(|| panic!("{name}: no {k}"));
     let versions = versions(&one("versions"), &name, book);
+    let first = versions[0].clone();
     let known = fields
         .get("known")
         .into_iter()
@@ -332,7 +488,25 @@ fn parse_spec(file: &Path, book: &'static Book) -> Spec {
             let sentence = parts.next().unwrap().to_string();
             let what = parts.next().unwrap_or_else(|| panic!("{name}: known needs `sentence | what | why`")).to_string();
             assert!(parts.next().is_some_and(|w| !w.is_empty()), "{name}: known needs a reason: {k}");
-            Known { sentence, what }
+            // `MF:20 accepted (with OSVS)`, `MF:19 accepted (slip)`: why the level does not take it;
+            // `MF:19 flagged (sourced)`, `MF:19 flagged (elsewhere)`: why it does not report it.
+            let (what, exception) = match what.split_once(" (") {
+                Some((check, rest)) => {
+                    let class = rest.strip_suffix(')').unwrap_or_else(|| panic!("{name}: no ) after the exception: {k}"));
+                    let exception = match (check.rsplit(' ').next(), class.strip_prefix("with ")) {
+                        (Some("accepted"), Some(set)) if !set.trim().is_empty() => Exception::With(set.trim().to_string()),
+                        (Some("accepted"), _) if class == "slip" => Exception::Slip,
+                        (Some("flagged"), _) if class == "sourced" => Exception::Sourced,
+                        (Some("flagged"), _) if class == "elsewhere" => Exception::Elsewhere,
+                        _ => panic!(
+                            "{name}: the exception of `accepted` is `(with DIRECTIVE)` or `(slip)`, that of `flagged` `(sourced)` or `(elsewhere)`: {k}"
+                        ),
+                    };
+                    (check.to_string(), Some(exception))
+                }
+                None => (what, None),
+            };
+            Known { sentence, what, exception }
         })
         .collect();
     // `icons: ANS85 | HRLHLHPDF409`: the icons, and where they are drawn.
@@ -391,10 +565,20 @@ fn parse_spec(file: &Path, book: &'static Book) -> Spec {
             .collect(),
         icons,
         before: fields.get("before").map(|v| {
-            let need = || format!("{name}: before needs `flagged | why` or `accepted | why`");
+            let need = || format!("{name}: before needs `flagged | why`, `accepted | why` or `accepted from <version> | why`");
             let (what, why) = v[0].split_once('|').unwrap_or_else(|| panic!("{}", need()));
-            assert!(matches!(what.trim(), "flagged" | "accepted") && !why.trim().is_empty(), "{}", need());
-            what.trim() == "flagged"
+            assert!(!why.trim().is_empty(), "{}", need());
+            match what.trim().split_once(" from ") {
+                Some(("accepted", from)) => {
+                    let from = from.trim();
+                    let at = |v: &str| book.versions.iter().position(|x| x.0 == v);
+                    let (Some(f), Some(i)) = (at(from), at(&first)) else { panic!("{name}: before: no version {from} in the book") };
+                    assert!(f < i, "{name}: before: accepted from {from}, which is not before {first}, the first version of the spec");
+                    Before { new: false, from: Some(from.to_string()) }
+                }
+                None if matches!(what.trim(), "flagged" | "accepted") => Before { new: what.trim() == "flagged", from: None },
+                _ => panic!("{}", need()),
+            }
         }),
         no_flag: fields.get("flag").is_some_and(|v| {
             let (what, why) = v[0].split_once('|').unwrap_or_else(|| panic!("{name}: flag needs `none | why`"));
@@ -881,6 +1065,8 @@ fn name_for(name: &str, spec: &str) -> String {
         "literal" | "alphanumeric-literal" | "nonnumeric-literal" => format!("\"LIT{n}\""),
         "integer" | "numeric-literal" => format!("{}", n.parse::<u32>().unwrap() + 1),
         "file-name" => format!("FN{n}"),
+        // The name of a communication description (lrclan20 of Enterprise Developer 2.x).
+        "cd-name" => format!("CD{n}"),
         "record-name" => format!("R{n}"),
         "condition-name" => format!("CN{n}"),
         "index-name" => format!("IX{n}"),
@@ -1488,7 +1674,9 @@ const PLACES: &[&str] =
 fn parse(source: &str, dialect: &str) -> ParseResults {
     // `MF+OpenESQL`: the level, with the embedded SQL of OpenESQL.
     let (dialect, open_esql) = dialect.strip_suffix("+OpenESQL").map_or((dialect, false), |d| (d, true));
-    let d = Some(Dialect::from_name(dialect).unwrap().with_open_esql(open_esql));
+    // Syntax only: the sentences are in free format, which the window syntax of ACUCOBOL-GT does not allow
+    // (BKUIUIWNSYS004); the checks of the layout are tested in tests/dialects.rs.
+    let d = Some(Dialect::from_name(dialect).unwrap().with_open_esql(open_esql).without_layout_checks());
     let config = ParserConfig { format: SourceFormat::FREE, strict: d, dialect: d, ..Default::default() };
     CobolParser::new(config).unwrap().parse_string(source)
 }
@@ -1554,8 +1742,8 @@ fn in_water(tree: &Rc<Tree>) -> Vec<String> {
 // ---------------------------------------------------------------------------------------------
 // The test
 
-/// The lists of the book: each image with its kind, and the heading of the list.
-fn lists(book: &Book) -> Vec<(String, Vec<(String, String, String)>)> {
+/// The lists of the book: (name, rows of (image, kind, heading, versions)).
+fn lists(book: &Book) -> Vec<(String, Vec<(String, String, String, String)>)> {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/diagrams").join(book.lists);
     let Ok(entries) = std::fs::read_dir(&dir) else { return Vec::new() };
     let mut files: Vec<PathBuf> = entries.map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "tsv")).collect();
@@ -1570,7 +1758,7 @@ fn lists(book: &Book) -> Vec<(String, Vec<(String, String, String)>)> {
                 .filter(|l| !l.starts_with('#') && !l.trim().is_empty())
                 .map(|l| {
                     let cols: Vec<&str> = l.trim_end_matches('\r').split('\t').collect();
-                    (cols[0].to_string(), cols.get(3).unwrap_or(&"syntax").to_string(), heading.clone())
+                    (cols[0].to_string(), cols.get(3).unwrap_or(&"syntax").to_string(), heading.clone(), cols.get(4).unwrap_or(&"").to_string())
                 })
                 .collect();
             (f.file_stem().unwrap().to_string_lossy().to_string(), rows)
@@ -1596,6 +1784,13 @@ fn lines_of(source: &str, text: &str) -> std::ops::RangeInclusive<usize> {
 /// The line of a message, `14:6: ...`.
 fn line_of(message: &str) -> Option<usize> {
     message.split(':').next()?.trim().parse().ok()
+}
+
+/// What `before:` says: whether the syntax is new, or the version with which it came.
+#[derive(Clone)]
+struct Before {
+    new: bool,
+    from: Option<String>,
 }
 
 /// The levels of the versions of the spec.
@@ -1645,23 +1840,32 @@ fn outcomes(spec: &Spec, s: &Sentence, family: &[&Spec]) -> Vec<(String, bool, S
     // goes by.
     // A sentence which, by `known:`, no level of the spec takes is no syntax of the page, so not
     // of the levels before either.
-    let refused = levels.iter().all(|l| spec.known.iter().any(|k| k.sentence == text && k.what == format!("{l} accepted")));
-    if let Some(new) = spec.before.filter(|_| !refused) {
-        let first = spec.book.versions.iter().position(|x| x.0 == spec.versions[0]).unwrap();
+    let refused = levels.iter().all(|l| spec.known.iter().any(|k| k.sentence == text && k.says(&format!("{l} accepted"))));
+    if let Some(before) = spec.before.as_ref().filter(|_| !refused) {
+        // The first version of the spec which is not partial: a spec may name 2.1 to 2.3 by the
+        // English pages of 2.1 and then a later version, where the versions between give the
+        // syntax as text (HRLHLHPDFX14IMG).
+        let first_full = spec.versions.iter().find(|v| !spec.book.partial.contains(&v.as_str())).unwrap_or(&spec.versions[0]);
+        let first = spec.book.versions.iter().position(|x| x.0 == first_full).unwrap();
         let has = |v: &str| family.iter().any(|f| f.versions.iter().chain(f.images.iter().map(|i| &i.0)).any(|x| x == v));
         let level_of = |v: &str| spec.book.versions.iter().find(|x| x.0 == v).unwrap().1;
         let taken: Vec<&str> = spec.book.versions.iter().filter(|(v, _)| has(v)).map(|x| x.1).collect();
         let mut done = Vec::new();
-        for (v, level) in &spec.book.versions[..first] {
-            // A partial version is checked only by the specs which name it: what `before:` says
-            // was written for the first version which is not partial.
-            if spec.book.partial.contains(v) || has(v) || taken.contains(&level_of(v)) || done.contains(level) {
+        let from = before.from.as_ref().map(|f| spec.book.versions.iter().position(|x| x.0 == f).unwrap());
+        for (i, (v, level)) in spec.book.versions[..first].iter().enumerate() {
+            if has(v) || taken.contains(&level_of(v)) || done.contains(level) {
                 continue;
             }
             done.push(*level);
+            let new = from.map_or(before.new, |f| i < f);
+            // What the grammar cannot yet tell at the levels of the partial versions
+            // (PARTIAL_OPEN): that they report syntax which came later.
+            if new && spec.book.partial.contains(v) && PARTIAL_OPEN.contains(&spec.family.as_str()) {
+                continue;
+            }
             let c = complaints(&parse(&program(spec, &text, None), level));
             let what = if new { "flagged" } else { "accepted" };
-            out.push((format!("{level} {what}"), c.is_empty() != new, format!("before {}; {}", spec.versions[0], c.join("; "))));
+            out.push((format!("{level} {what}"), c.is_empty() != new, format!("before {first_full}; {}", c.join("; "))));
         }
     }
     // FLAG reports what goes through a box with none of its icons, at the last level of the
@@ -1718,40 +1922,37 @@ fn diagrams_of_open_esql() {
     check(&OPEN_ESQL);
 }
 
+/// `before: accepted from <version>` names the levels before the first version of the spec
+/// (the 2.x syntax of Micro Focus, as GUID-117DEEB2 `accepted from 2.2U2`); a version at or after
+/// the first is a slip of the spec, which parse_spec refuses.
+#[test]
+#[should_panic(expected = "which is not before 2.2U2")]
+fn before_accepted_from_must_precede_the_spec() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-diagrams-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("GUID-117DEEB2-TEST.ebnf");
+    std::fs::write(&file, "id: GUID-117DEEB2-TEST\npage: GUID-117DEEB2\nversions: 2.2U2-12.0\nplace: procedure\ntemplate: {}.\nbefore: accepted from 2.3 | test\n---\nEXIT\n").unwrap();
+    parse_spec(&file, &MICRO_FOCUS);
+}
+
 /// Diagrams of which a later version draws syntax that the image of 3.0 (and so of the partial
 /// versions which have its bytes) does not have, and which the grammar takes at levels 16 to 18:
 /// 3.0 and 4.0 share level 19, so a later variant made at 4.0 never had to be reported at the
 /// level of 3.0, and the grammar has no mark which tells 16 to 18 from 19. The checks that the
 /// partial levels report it are left out until the grammar can tell (docs/todo.md); this list is
-/// to be emptied.
+/// to be emptied. The same holds for JVM families whose picture of 2.1 to 2.2 Update 2 draws less
+/// than that of 2.3, which shares level 18 with 2.2 Update 2, and of which no other page dates
+/// the rest (GUID-123C80FB): levels 16 and 17
+/// are to report it. T0103 took out all 47 families (the list is empty, 2026-12-22): marks by level (Cobol.kg, Directives.kg; the test
+/// micro_focus_2x_later_syntax_by_level of dialects.rs) or `known:` lines with their pages.
 const PARTIAL_OPEN: &[&str] = &[
-    "GUID-0A73140E-019E-4E5E-9D7E-3D9B2A90AF34",
-    "GUID-2A637728-1E7B-4C7F-8292-EC3D462A569B",
-    "GUID-2C833D31-5AAD-4EFB-B312-A20A2627200E",
-    "GUID-4FAFD785-B048-4A2D-A722-19B8B10AD7EE",
-    "GUID-53ED6D97-6A04-4518-98A4-86DE85FCDC2E",
-    "GUID-5A2A8882-BBCA-4B26-95F7-285F41B4B45B",
-    "GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A",
-    "GUID-924AD690-08EE-4983-BCAD-D6DE0D989609",
-    "GUID-C49355E8-0466-49FE-89E7-0DB7F2D64B05",
-    "GUID-C7FFE7AA-B02D-4BF4-8540-01D3A24A9A58",
-    "GUID-CAD90412-06A3-43D8-A188-87ADD6EBA942",
-    "HRLHLHPDF804IMG",
-    "HRLHLHPDF805IMG",
-    "HRLHLHPDF821IMG",
-    "HRLHLHPDF822IMG",
-    "HRLHLHPDF922IMG",
-    "HRLHLHPDFB06IMG",
-    "HRLHLHPDFB09IMG",
-    "HRLHLHPDFB10IMG",
-    "HRLHLHPDFC11IMG",
-    "HRLHLHPDFC14IMG",
 ];
 
 /// The `known:` line which covers a check at the level of a partial version: the same sentence
 /// and outcome at the level of the first version of the book which is not partial. A spec names a
-/// partial version only where its image has the bytes of that version, so the reason of the line
-/// is the same.
+/// partial version only where that version draws the syntax of the spec (an image with the bytes
+/// of 3.0 or of 5.0, a picture drawn again with the same syntax, as HRLHLHPDF310IMG@2.1-2.3, or
+/// the same syntax given as text, as HRLHLHPDF212 of 2.1), so the reason of the line is the same.
 fn carry_known(spec: &Spec, text: &str, what: &str) -> Option<usize> {
     let book = spec.book;
     let (level, outcome) = what.split_once(' ')?;
@@ -1761,7 +1962,7 @@ fn carry_known(spec: &Spec, text: &str, what: &str) -> Option<usize> {
         return None;
     }
     let carried = format!("{full} {outcome}");
-    spec.known.iter().position(|k| k.sentence == text && k.what == carried)
+    spec.known.iter().position(|k| k.sentence == text && k.says(&carried))
 }
 
 /// Checks the specs of the book, and prints how many of its diagrams are transcribed.
@@ -1780,12 +1981,22 @@ fn check(book: &'static Book) {
         /// (`sentence`, `what`) of each `known:` line which no sentence used.
         unused: Vec<(String, String)>,
         file: String,
+        /// For each level of the spec: its sentences, but those which a rule of the page refuses,
+        /// how many of them the level does not take with a reason which is no gap (`known: …
+        /// accepted (with …)` or `(slip)`), and how many it does not take otherwise, the gaps.
+        /// Empty for a spec of a run-time string.
+        taken: BTreeMap<&'static str, (usize, usize, usize)>,
+        /// For each level: its checks `<level> flagged`, those it does not report with a reason which
+        /// is no gap (`known: … flagged (sourced)` or `(elsewhere)`), and the gaps of strict mode.
+        strict: BTreeMap<String, (usize, usize, usize)>,
     }
     let done = parallel::each(&specs, || (), |_, spec| {
         let mut failures = Vec::new();
         let mut count = 0;
         let mut carried_known = 0;
         let mut unused = Vec::new();
+        let mut taken: BTreeMap<&'static str, (usize, usize, usize)> = BTreeMap::new();
+        let mut strict: BTreeMap<String, (usize, usize, usize)> = BTreeMap::new();
         'spec: {
             if let Some(check) = &spec.check {
                 count += check_strings(spec, check, &mut failures);
@@ -1806,8 +2017,41 @@ fn check(book: &'static Book) {
                     }
                     continue;
                 }
+                let spec_levels = levels(spec);
+                // A level is checked once for each version of another spec which has it (3.0 and 4.0
+                // are both 19); strict mode counts it once for the sentence.
+                let mut counted = BTreeSet::new();
                 for (what, ok, said) in outcomes(spec, &s, family) {
-                    let known = spec.known.iter().position(|k| k.sentence == text && k.what == what);
+                    let known = spec.known.iter().position(|k| k.sentence == text && k.says(&what));
+                    let exception = known.and_then(|k| spec.known[k].exception.as_ref()).filter(|_| !ok);
+                    // The coverage: whether a level of the spec takes a sentence of its diagram, and
+                    // if not, whether that is a gap of the grammar.
+                    if let Some(level) = what.strip_suffix(" accepted").and_then(|l| spec_levels.iter().find(|x| **x == l)) {
+                        let t = taken.entry(level).or_default();
+                        t.0 += 1;
+                        t.1 += usize::from(exception.is_some());
+                        t.2 += usize::from(!ok && exception.is_none());
+                    }
+                    // The strict mode of a level: whether it reports what only the versions of other
+                    // levels make, and if not, whether that is a gap.
+                    if let Some(level) = what.strip_suffix(" flagged").filter(|l| !l.starts_with("FLAG") && counted.insert(what.clone())) {
+                        let t = strict.entry(level.to_string()).or_default();
+                        t.0 += 1;
+                        t.1 += usize::from(exception.is_some());
+                        t.2 += usize::from(!ok && exception.is_none());
+                    }
+                    // Syntax which is there only with a directive: the level takes it with the directive.
+                    if let (Some(Exception::With(set)), Some(level)) = (exception, what.strip_suffix(" accepted")) {
+                        let c = complaints(&parse(&format!("$SET {set}\n{}", program(spec, &text, None)), level));
+                        if !c.is_empty() {
+                            failures.push(format!(
+                                "{} ({}): `{text}`: not {what} with $SET {set} either, which `known:` says it is: {}",
+                                spec.file,
+                                spec.id,
+                                c.join("; ")
+                            ));
+                        }
+                    }
                     // A partial version is named by a spec only where its image has the bytes of the
                     // first version which is not partial: a `known:` line of the level of that version
                     // holds for the partial levels too, for the same reason.
@@ -1843,8 +2087,40 @@ fn check(book: &'static Book) {
                 }
             }
         }
-        Done { failures, count, carried_known, unused, file: spec.file.clone() }
+        Done { failures, count, carried_known, unused, file: spec.file.clone(), taken, strict }
     });
+    // The coverage of each version which is not partial.
+    let mut coverage: Vec<(&str, Coverage)> =
+        book.versions.iter().filter(|(v, _)| !book.partial.contains(v)).map(|(v, _)| (*v, Coverage::default())).collect();
+    for (spec, d) in specs.iter().zip(&done) {
+        if spec.check.is_some() {
+            continue;
+        }
+        for (v, c) in coverage.iter_mut().filter(|c| spec.versions.iter().any(|v| v == c.0)) {
+            let level = book.versions.iter().find(|x| x.0 == *v).unwrap().1;
+            let (sentences, exceptions, gaps) = d.taken.get(level).copied().unwrap_or_default();
+            c.diagrams += 1;
+            c.with_gap += usize::from(gaps > 0);
+            c.sentences += sentences;
+            c.exceptions += exceptions;
+            c.gaps += gaps;
+        }
+    }
+    // The strict mode of each level of a version which is not partial.
+    let mut strict: Vec<(&str, Strict)> = Vec::new();
+    for (_, level) in book.versions.iter().filter(|(v, _)| !book.partial.contains(v)) {
+        if strict.iter().all(|s| s.0 != *level) {
+            strict.push((level, Strict::default()));
+        }
+    }
+    for d in &done {
+        for (level, s) in &mut strict {
+            let (checks, exceptions, gaps) = d.strict.get(*level).copied().unwrap_or_default();
+            s.checks += checks;
+            s.exceptions += exceptions;
+            s.gaps += gaps;
+        }
+    }
     let mut failures = Vec::new();
     let mut count = 0;
     let mut carried_known = 0;
@@ -1897,19 +2173,45 @@ fn check(book: &'static Book) {
         families.keys().filter(|f| !newest.contains(*f)).count(),
         specs.len()
     );
-    // How much of each partial version is transcribed: the families which a spec names it in.
+    // Each partial version is settled family by family: a family whose picture the version
+    // draws names it (by `versions` or `image`); every other family begins with a later
+    // version, and its `before:` (required by `by_level`, below) gives what the level of the
+    // version does with its syntax. A family which names versions before and after a partial
+    // version but not that version would leave it unsettled (T0433: the pictures of 2.3,
+    // 2.3U1 and 2.3U2 read page by page, docs/dialects/compatibility-notes/diagrams.md).
+    // A family which ends before the version is a picture which later books dropped, as the
+    // VALUE OF LABEL clause of the chapter for RM/COBOL version 2.0 (HRLHLHDRMF03IMG, 2.1 to
+    // 2.2U2; T0434): it is one of the lists of older versions, not of the newest.
+    let position = |v: &str| book.versions.iter().position(|x| x.0 == v).unwrap();
     for v in book.partial {
-        let has = families.values().filter(|f| f.iter().any(|s| s.versions.iter().any(|x| x == v))).count();
-        println!("{} {v}, transcribed in part: {has} of {} families", book.title, families.len());
+        let at = position(v);
+        let (mut drawn, mut later, mut ended) = (0, 0, 0);
+        for (id, family) in &families {
+            let named: Vec<usize> = family.iter().flat_map(|s| s.versions.iter().chain(s.images.iter().map(|i| &i.0))).map(|x| position(x)).collect();
+            if named.contains(&at) {
+                drawn += 1;
+            } else if named.iter().all(|&x| x > at) {
+                later += 1;
+            } else if named.iter().all(|&x| x < at) {
+                ended += 1;
+                if !lists.iter().any(|(name, rows)| book.older.contains(&name.as_str()) && rows.iter().any(|r| r.0 == **id)) {
+                    failures.push(format!("{id}: ends before {v}: list it in a list of older versions ({:?})", book.older));
+                }
+            } else {
+                failures.push(format!("{id}: names a version before {v} but not {v}: name {v} where its page draws the picture, or give the version a spec of its own"));
+            }
+        }
+        let ended = if ended > 0 { format!(", {ended} ended before") } else { String::new() };
+        println!("{} {v}: {drawn} of {} families drawn, the other {later} later (`before:`){ended}", book.title, families.len());
     }
     if !book.partial.is_empty() {
         println!("checks of the partial versions which a `known:` line of the first full version covers: {carried_known}");
         println!("diagrams whose later syntax the partial levels are not yet checked to report (PARTIAL_OPEN): {}", PARTIAL_OPEN.len());
     }
     // The diagrams which the first version of the book does not have: by `before`, the levels
-    // before them report their syntax or take it. The first version is the first which is not
-    // partial.
-    let first = book.versions.iter().find(|(v, _)| !book.partial.contains(v)).unwrap().0;
+    // before them report their syntax or take it. Partial versions count: each family names
+    // them, has a spec of its own for them, or says `before:`.
+    let first = book.versions[0].0;
     let later: Vec<&str> = families
         .iter()
         .filter(|(_, f)| !f.iter().any(|s| s.versions.iter().chain(s.images.iter().map(|i| &i.0)).any(|v| v == first)))
@@ -1919,6 +2221,58 @@ fn check(book: &'static Book) {
     println!("diagrams of {} which {first} does not have, by level: {}/{}", book.title, later.len() - open.len(), later.len());
     if book.by_level {
         failures.extend(open.iter().map(|id| format!("{id}: not in {first}, and no spec of it says `before:`")));
+    }
+    // The coverage of each version by the grammar: how much of the syntax of its diagrams its level
+    // takes. Complete where no sentence is a gap and no image of the version is missing.
+    for (v, c) in &mut coverage {
+        let level = book.versions.iter().find(|x| x.0 == *v).unwrap().1;
+        c.missing = lists
+            .iter()
+            .flat_map(|(_, rows)| rows)
+            .filter(|r| r.1 == "missing" && r.3.split(' ').any(|x| x == *v) && !NOT_IMAGES.iter().any(|n| r.0.starts_with(n)))
+            .count();
+        let complete = if c.gaps == 0 && c.missing == 0 { "complete" } else { "not complete" };
+        println!(
+            "coverage of {} {v} ({level}): {}/{} diagrams without a gap; {}/{} sentences taken ({:.1}%), {} not taken by a sourced exception, {} not taken (gaps); {} images missing; {complete}",
+            book.title,
+            c.diagrams - c.with_gap,
+            c.diagrams,
+            c.sentences - c.exceptions - c.gaps,
+            c.sentences,
+            (c.sentences - c.exceptions - c.gaps) as f64 * 100.0 / c.sentences.max(1) as f64,
+            c.exceptions,
+            c.gaps,
+            c.missing,
+        );
+    }
+    // The strict mode of each level: how much of what it must report it reports. Complete where no
+    // check is a gap. Only for books whose strict mode goes by level, where the `known:` lines of
+    // `flagged` say which are exceptions.
+    for (level, s) in strict.iter().filter(|_| book.by_level) {
+        let versions: Vec<&str> = book.versions.iter().filter(|(v, l)| l == level && !book.partial.contains(v)).map(|x| x.0).collect();
+        println!(
+            "strict mode of {} {level} ({}): {}/{} checks reported ({:.1}%), {} not reported by a sourced exception, {} not reported (gaps); {}",
+            book.title,
+            versions.join(", "),
+            s.checks - s.exceptions - s.gaps,
+            s.checks,
+            (s.checks - s.exceptions - s.gaps) as f64 * 100.0 / s.checks.max(1) as f64,
+            s.exceptions,
+            s.gaps,
+            if s.gaps == 0 { "complete" } else { "not complete" },
+        );
+    }
+    if !book.strict.is_empty() && strict != book.strict {
+        failures.push(format!(
+            "the strict mode of {} is now {strict:#?}, not that which note 4 of docs/dialects/compatibility/README.md gives: change the note and the Strict mode marks there (en, zh, ja) and the pinned numbers",
+            book.title
+        ));
+    }
+    if !book.coverage.is_empty() && coverage != book.coverage {
+        failures.push(format!(
+            "the coverage of {} is now {coverage:#?}, not that which note 7 of docs/dialects/compatibility/README.md gives: change the note and its marks there (en, zh, ja) and the pinned numbers",
+            book.title
+        ));
     }
     assert!(failures.is_empty(), "{} failures:\n{}", failures.len(), failures.join("\n"));
 }
@@ -1954,7 +2308,7 @@ fn sentences_cover_each_part() {
 
 
 // ---------------------------------------------------------------------------------------------
-// The overview of the diagrams in docs (docs/syntax-diagrams.md, and its Chinese and Japanese
+// The overview of the diagrams in docs (docs/dialects/syntax-diagrams.md, and its Chinese and Japanese
 // copies), made from the lists and the specs. `COBALTITE_WRITE_OVERVIEW=1` writes the three
 // files; without it the test fails when they are not what the lists and specs give.
 
@@ -2039,22 +2393,22 @@ enum Lang {
 impl Lang {
     fn file(self) -> &'static str {
         match self {
-            Lang::En => "docs/syntax-diagrams.md",
-            Lang::Zh => "docs/zh/syntax-diagrams.md",
-            Lang::Ja => "docs/ja/syntax-diagrams.md",
+            Lang::En => "docs/dialects/syntax-diagrams.md",
+            Lang::Zh => "docs/zh/dialects/syntax-diagrams.md",
+            Lang::Ja => "docs/ja/dialects/syntax-diagrams.md",
         }
     }
     /// The folder of the pages of the dialects.
     fn dir(self) -> &'static str {
         match self {
-            Lang::En => "docs/syntax-diagrams",
-            Lang::Zh => "docs/zh/syntax-diagrams",
-            Lang::Ja => "docs/ja/syntax-diagrams",
+            Lang::En => "docs/dialects/syntax-diagrams",
+            Lang::Zh => "docs/zh/dialects/syntax-diagrams",
+            Lang::Ja => "docs/ja/dialects/syntax-diagrams",
         }
     }
     /// From a page of a dialect to the root of the repository.
     fn up(self) -> &'static str {
-        if self == Lang::En { "../../" } else { "../../../" }
+        if self == Lang::En { "../../../" } else { "../../../../" }
     }
     fn t(self, en: &'static str, zh: &'static str, ja: &'static str) -> &'static str {
         match self {
@@ -2211,6 +2565,12 @@ fn overview(lang: Lang) -> Vec<(String, String)> {
         Lang::Zh => "这里各语言参考的每张语法图都转写成一个规格，测试据此造句：拥有该图的各版本的级别都必须接受这些句子，其他级别和 `FLAG` 必须报告它们没有的语法。\n\n".to_string(),
         Lang::Ja => "ここにある言語リファレンスの構文図は、それぞれ一つの仕様に書き写してあり、テストはそこから文を作ります。その図を持つ版の各レベルはそれを受け付け、ほかのレベルと `FLAG` は持たない構文を報告しなければなりません。\n\n".to_string(),
     });
+    // The Related line every doc opens with (checked by cobaltite-rules --test docs_contents).
+    main.push_str(t(
+        "Related: [compatibility](compatibility/README.md) · [compatibility-notes](compatibility-notes/README.md) · [dialect-versions](dialect-versions.md) · [all docs](../README.md)\n\n",
+        "相关：[compatibility](compatibility/README.md) · [compatibility-notes](compatibility-notes/README.md) · [dialect-versions](dialect-versions.md) · [文档目录](../README.md#文档目录)\n\n",
+        "関連：[compatibility](compatibility/README.md) · [compatibility-notes](compatibility-notes/README.md) · [dialect-versions](dialect-versions.md) · [文書の目次](../README.md#文書の目次)\n\n",
+    ));
     main.push_str(&format!(
         "| {} | {} | {} | {} |\n| --- | --- | --- | --- |\n",
         t("Dialect", "方言", "方言"),
@@ -2294,9 +2654,9 @@ fn overview(lang: Lang) -> Vec<(String, String)> {
     }
     main.push('\n');
     main.push_str(&match lang {
-        Lang::En => "Transcribed counts the diagrams of the newest version which have a specification, of all which are syntax; the pages of the dialects add the older versions. The format of the specifications is in the [README of the diagrams](../crates/cobaltite-parser/tests/diagrams/README.md); what strict mode does with them, in [compatibility-notes.md](compatibility-notes.md#note-4).\n\n".to_string(),
-        Lang::Zh => "“已转写”是最新版本中有规格的语法图数，占全部语法图的比例；各方言的页面还列出旧版本。规格的格式见[语法图的 README](../../crates/cobaltite-parser/tests/diagrams/README.md)；严格模式如何使用它们，见 [compatibility-notes.md](compatibility-notes.md#note-4)。\n\n".to_string(),
-        Lang::Ja => "「転記済み」は、構文である最新版の図のうち仕様を持つものの数です。各方言のページには古い版もあります。仕様の形式は[構文図の README](../../crates/cobaltite-parser/tests/diagrams/README.md)に、厳格モードでの使い方は [compatibility-notes.md](compatibility-notes.md#note-4) にあります。\n\n".to_string(),
+        Lang::En => "Transcribed counts the diagrams of the newest version which have a specification, of all which are syntax; the pages of the dialects add the older versions. The format of the specifications is in the [README of the diagrams](../../crates/cobaltite-parser/tests/diagrams/README.md); what strict mode does with them, in [compatibility-notes.md](compatibility-notes/strict-mode.md#note-4).\n\n".to_string(),
+        Lang::Zh => "“已转写”是最新版本中有规格的语法图数，占全部语法图的比例；各方言的页面还列出旧版本。规格的格式见[语法图的 README](../../../crates/cobaltite-parser/tests/diagrams/README.md)；严格模式如何使用它们，见 [compatibility-notes.md](compatibility-notes/strict-mode.md#note-4)。\n\n".to_string(),
+        Lang::Ja => "「転記済み」は、構文である最新版の図のうち仕様を持つものの数です。各方言のページには古い版もあります。仕様の形式は[構文図の README](../../../crates/cobaltite-parser/tests/diagrams/README.md)に、厳格モードでの使い方は [compatibility-notes.md](compatibility-notes/strict-mode.md#note-4) にあります。\n\n".to_string(),
     });
     main.push_str(&format!("{} {regenerate}.\n", t("Made by the test `syntax_diagram_overview_is_current` of `crates/cobaltite-parser/tests/diagrams.rs`; do not edit it by hand:", "由 `crates/cobaltite-parser/tests/diagrams.rs` 的测试 `syntax_diagram_overview_is_current` 生成，请勿手工编辑：", "`crates/cobaltite-parser/tests/diagrams.rs` のテスト `syntax_diagram_overview_is_current` が作ります。手で編集しないでください：")));
     pages.push((lang.file().to_string(), main));

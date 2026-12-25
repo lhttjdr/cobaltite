@@ -50,6 +50,12 @@ fn indexed(o: &Options) -> Result<Index, ExitCode> {
         for m in e.row.messages.iter().filter(|m| m.severity == cobaltite_api::Severity::Error).take(1) {
             eprintln!("{}: {}", e.row.file, m.text);
         }
+        // The warnings of the line endings of a file read, an accepted point USR001 or USR002 among them (T0429):
+        // export and find have no document, so they are told here, as check tells them.
+        for m in e.row.messages.iter().filter(|m| m.severity == cobaltite_api::Severity::Warning && cobaltite_semantics::line_endings::is_warning(&m.text)) {
+            let file = m.resource.as_deref().unwrap_or(&e.row.file);
+            eprintln!("{file}:{}:{}: warning: {}", m.line.unwrap_or(0), m.column.unwrap_or(0), m.text);
+        }
         workspace.add(e);
     }
     Ok(Index { files: workspace.index().cloned().collect(), root })

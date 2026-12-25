@@ -1,0 +1,29 @@
+# Behaviour no manual settles: the points of the area directives (codes UDI000-UDI999).
+# Format and rules: docs/unspecified-behaviour.md, "The registry". A code is never reused: a point
+# which goes away moves to [retired] with the reason.
+
+[UDI006]
+name = "unspecified.directives.dbspace-mixed-ebcdic"
+class = "undefined"
+scope = "MF"
+what = "a program compiled with DBSPACE\"MIXED\" and CHARSET\"EBCDIC\""
+searched = "HRCDRHCDIR2J of Visual COBOL, which calls its behaviour undefined"
+
+[UDI007]
+name = "unspecified.directives.dbcs-default-2x"
+class = "unknown"
+scope = "MF"
+what = "the level of DBCS of a program which gives neither DBCS nor NODBCS, with Visual COBOL and Enterprise Developer 2.1 to 4.0"
+searched = "HRCDRHCDIR2I of 2.1, 2.2, 2.2 Update 1 and 2, 2.3, 2.3 Update 1 and 2, 3.0 and 4.0 gives NODBCS as the default with no platform, while DIALECT\"MF\", their default dialect (HRCDRHCDIR2P), sets DBCS\"3\" (HRCDRHCDIRB7 of the same books); from 5.0 on the page gives DBCS\"3\" on Windows and NODBCS on UNIX"
+values = ["3", "0"]
+
+[UDI007.unguaranteed]
+value = "3"
+why = "what DIALECT\"MF\", the default dialect, sets (HRCDRHCDIRB7), and the default on Windows from 5.0 on (HRCDRHCDIR2I)"
+
+[UDI008]
+name = "unspecified.directives.checkrefmod-failure-2x"
+class = "unknown"
+scope = "MF"
+what = "what a failed check of CHECKREFMOD does, with Visual COBOL and Enterprise Developer 2.2 to 2.3"
+searched = "GUID-874F9C72 of Enterprise Developer 2.3 turns on the check of the bounds of reference modification, with no restriction, and says nothing of what a failed check does, while HRCDRHCDIR0D of the same book has it for managed COBOL; the pages of 2.3 Update 1 to 5.0 support it for managed COBOL only and those from 6.0 on for JVM COBOL only, where it is as SSRANGE\"2\" or \"3\" for reference modification (HRCDRHCDIR0D, GUID-874F9C72 and HRCDRHCDIR6Q of 11.0), none of which is made here"

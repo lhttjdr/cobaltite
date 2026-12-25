@@ -2,6 +2,7 @@ id: GUID-4FAFD785-B048-4A2D-A722-19B8B10AD7EE
 page: GUID-FF194F09-5D0D-4AC3-BF72-1550018197C4 PERFORM 文, format 3
 versions: 2.1-3.0
 # 2.1 to 2.3: lrpdfb18.gif, the same bytes as the image of 3.0
+# 2.3 Update 1 and 2: HRLHLHPDFB01 of ED23U1, ED23U2 and VC23U2 (and GUID-FF194F09 of ED23U2 and VC23U2) draws lrpdfb18.gif with the same bytes (read 2026-12-25, T0433)
 image: 3.0 | lrpdfb18
 place: procedure
 template: {}.

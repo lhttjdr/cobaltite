@@ -6,7 +6,7 @@
 
 use std::ops::Range;
 
-use cobaltite_runtime::objects::{callback_refused, default_handler, default_handler_text, is_default_handler, raised, set_own_system_handler, wrong, Host as _, Library, Text, SHAPE_LITTLE, SHAPE_OBJECT, SHAPE_SIGNED, SHAPE_TEXT, SHAPE_WHOLE};
+use cobaltite_runtime::objects::{callback_refused, decide, default_handler, default_handler_text, is_default_handler, raised, set_own_system_handler, text_in_encoding, wrong, Host as _, Library, Objects, Text, SHAPE_LITTLE, SHAPE_OBJECT, SHAPE_SIGNED, SHAPE_TEXT, SHAPE_WHOLE};
 
 use super::{Arg, Call, Given, BY_CONTENT, BY_VALUE, TO_CLASS};
 use crate::meta::UnitMeta;
@@ -49,11 +49,11 @@ impl Ctx {
             Some(r) => Some(self.receiver_of("the method \"new\" of Callback", r)?),
             None => None,
         };
-        let message = self.message_of(which, &format!("the method \"new\" of {which}"), message)?;
+        let (message, bytes) = self.named_by(which, &format!("the method \"new\" of {which}"), message)?;
         let parameters = parameters.iter().map(|p| self.address_of(which, "new", p)).collect::<Result<Vec<_>, String>>()?;
         let library = match receiver {
-            Some(receiver) => Library::Callback { receiver, message, parameters },
-            None => Library::EntryCallback { entry: message, parameters },
+            Some(receiver) => Library::Callback { receiver, message, bytes, parameters },
+            None => Library::EntryCallback { entry: message, bytes, parameters },
         };
         let made = cobaltite_runtime::objects::Make::new_library(self, library, false);
         Call { ctx: self, program, given }.give_object("new", Some(made))?;
@@ -79,6 +79,11 @@ impl Ctx {
     /// gives it back with "the space terminator" (clentr06); "The maximum message length is 30
     /// characters" (clcalb00, clentr00), and what happens to a longer one the pages do not tell.
     pub(super) fn message_of(&self, which: &str, of: &str, argument: &Arg) -> Result<String, String> {
+        Ok(self.named_by(which, of, argument)?.0)
+    }
+
+    /// [`Self::message_of`] with the bytes which the program gave for the name, which "getMessage" gives back.
+    fn named_by(&self, which: &str, of: &str, argument: &Arg) -> Result<(String, Vec<u8>), String> {
         let name = self.text(argument.name);
         if argument.shape & SHAPE_TEXT == 0 {
             return wrong(format!("{of} takes the name in PIC X(80), but {name} is not alphanumeric"));
@@ -93,9 +98,9 @@ impl Ctx {
             return wrong(format!("not supported: a name with x\"00\" in it for {which}, as its pages tell only of a space after it"));
         }
         if message.len() > 30 {
-            return wrong(format!("not supported: a name of {} characters for {which}, as \"the maximum message length is 30 characters\" and the pages do not tell what happens to a longer one", message.len()));
+            return wrong(decide("UOO007", Objects::unspecified(self), format!("not supported: a name of {} characters for {which}, as \"the maximum message length is 30 characters\" and the pages do not tell what happens to a longer one", message.len())));
         }
-        Ok(String::from_utf8_lossy(message).into_owned())
+        Ok((self.name_in_source(message, &format!("the name which {name} gives to {which}"))?, message.to_vec()))
     }
 
     /// Where an object reference is which a Callback or entryCallback passes on: BY
@@ -118,9 +123,9 @@ impl Ctx {
     /// value the pages do not tell, the methods for dependents, and "prepareToBeSaved", which
     /// is "Not valid on a second run", are not executed.
     pub(super) fn to_callback(&mut self, program: usize, object: usize, arguments: &[Arg], name: &str, given: &Given) -> Done {
-        let (receiver, message, parameters) = match self.objects.all[object].library.clone() {
-            Some(Library::Callback { receiver, message, parameters }) => (Some(receiver), message, parameters),
-            Some(Library::EntryCallback { entry, parameters }) => (None, entry, parameters),
+        let (receiver, message, named, parameters) = match self.objects.all[object].library.clone() {
+            Some(Library::Callback { receiver, message, bytes, parameters }) => (Some(receiver), message, bytes, parameters),
+            Some(Library::EntryCallback { entry, bytes, parameters }) => (None, entry, bytes, parameters),
             _ => unreachable!("it is a Callback or entryCallback"),
         };
         let which = if receiver.is_some() { "Callback" } else { "entryCallback" };
@@ -137,7 +142,8 @@ impl Ctx {
             // "Return the entry-point name of this Callback. Returns 81 characters as it
             // includes the space terminator" (clentr06).
             no_arguments("getMessage")?;
-            let mut bytes = message.into_bytes();
+            // The bytes which the program gave, not the UTF-8 of their characters.
+            let mut bytes = named;
             bytes.resize(81, b' ');
             Call { ctx: self, program, given }.give_bytes("getMessage", &bytes)?;
         } else if let (true, Some(r)) = (is("getReceiver"), receiver) {
@@ -152,7 +158,7 @@ impl Ctx {
             }
             let i = integer_of(n);
             let Some(range) = usize::try_from(i).ok().filter(|&i| i >= 1).and_then(|i| parameters.get(i - 1)) else {
-                return wrong(format!("not supported: \"getParameter\" {i} of {which} with {} parameters, as the page does not tell what it gives back then (clentr07)", parameters.len()));
+                return wrong(decide("UOO008", Objects::unspecified(&*self), format!("not supported: \"getParameter\" {i} of {which} with {} parameters, as the page does not tell what it gives back then (clentr07)", parameters.len())));
             };
             // SAFETY: "new" stored where the object reference is.
             let all = unsafe { bytes(range.start as *const u8, range.len() as u64) };
@@ -177,11 +183,11 @@ impl Ctx {
             let is_same = match (receiver, other) {
                 (Some(r), Some(Library::Callback { receiver, message: m, .. })) => r == receiver && m.eq_ignore_ascii_case(&message),
                 (None, Some(Library::EntryCallback { entry, .. })) if entry != message && entry.eq_ignore_ascii_case(&message) => {
-                    return wrong(format!("not supported: \"equal\" of entryCallbacks for {message:?} and {entry:?}, as the page does not tell whether names of entry-points have case"));
+                    return wrong(decide("UOO009", Objects::unspecified(&*self), format!("not supported: \"equal\" of entryCallbacks for {message:?} and {entry:?}, as the page does not tell whether names of entry-points have case")));
                 }
                 (None, Some(Library::EntryCallback { entry, .. })) => entry == message,
                 (None, Some(Library::Callback { .. })) => {
-                    return wrong("not supported: \"equal\" of an entryCallback with a Callback, as the page does not tell whether a Callback is \"an instance of EntryCallback\" for it".into());
+                    return wrong(decide("UOO010", Objects::unspecified(&*self), "not supported: \"equal\" of an entryCallback with a Callback, as the page does not tell whether a Callback is \"an instance of EntryCallback\" for it".into()));
                 }
                 _ => false,
             };
@@ -333,7 +339,7 @@ impl Ctx {
                 _ => return wrong(format!("the method \"register\" takes a Callback as the handler, but {handler_name} does not refer to one")),
             };
             if self.objects.handlers.iter().any(|&(o, _)| o == object) {
-                return wrong(format!("not supported: \"register\" of {} again, which has an exception handler, as the pages do not tell whether the new one replaces it", self.object_for_people(object)));
+                return wrong(decide("UOO011", Objects::unspecified(&*self), format!("not supported: \"register\" of {} again, which has an exception handler, as the pages do not tell whether the new one replaces it", self.object_for_people(object))));
             }
             self.objects.handlers.push((object, callback));
         } else if is("cancel") {
@@ -396,10 +402,12 @@ impl Ctx {
     fn default_handler(&mut self, program: usize, object: Option<usize>, id: i128) -> Done {
         let description = self.handler_description(object, id)?;
         let text = default_handler_text(id, description)?;
+        let encoding = self.meta.source_encoding.as_deref();
+        let bytes = text_in_encoding("description", cobaltite_core::util::encode_with(&text, encoding), encoding)?;
         let Some((of, at, size, kind)) = self.meta.programs[program].return_code else {
             return wrong(format!("not supported: the system exception handler of the class library in {}, whose RETURN-CODE is not at a fixed place, which it ends the run with", self.meta.programs[program].name));
         };
-        self.write_out(program, text.as_bytes());
+        self.write_out(program, &bytes);
         if let Err(e) = self.out.flush() {
             return wrong(e.to_string());
         }
@@ -548,7 +556,7 @@ impl Ctx {
             None => None,
         };
         let Some(handler) = handler else { return self.default_handler(program, Some(object), id as i128) };
-        let Some(Library::Callback { receiver, message, parameters }) = self.objects.all[handler].library.clone() else { unreachable!("it is a Callback") };
+        let Some(Library::Callback { receiver, message, parameters, .. }) = self.objects.all[handler].library.clone() else { unreachable!("it is a Callback") };
         let raising = match target {
             (TO_CLASS, _, _, c) => {
                 return wrong(format!("not supported: {method:?} to the class {} by its name, as its exception handler gets the object in an object reference, which there is none of", self.text(c)));

@@ -2,9 +2,55 @@
 //! places and expressions of its programs, and a compiled program with what its code finds for
 //! them. `cobaltite_description::screens` executes them for both.
 
+use cobaltite_rules::unspecified::{registry, Decision, Level, Policy};
 use serde::{Deserialize, Serialize};
 
 use super::FieldOptions;
+
+/// The points of behaviour no manual settles which statements on the screen can reach while they
+/// run, by the code of the registry (crates/cobaltite-rules/unspecified/screens.toml,
+/// docs/unspecified-behaviour.md). The others are decided when the statement is lowered.
+pub const RUNNING: &[&str] = &[
+    "USC003", "USC004", "USC005", "USC030", "USC031", "USC032", "USC033", "USC034", "USC035", "USC036", "USC037", "USC038", "USC039",
+    "USC040", "USC041", "USC042", "USC043", "USC044", "USC045", "USC046",
+];
+
+/// The levels of the points of [`RUNNING`] under the policy of the source file of a statement, as
+/// they were resolved when it was lowered: a point reached while running takes the policy of the
+/// source file of the statement which reaches it (docs/unspecified-behaviour.md, "Configuration").
+/// Only levels other than `refuse` are kept, by code, so that a program under the default policy
+/// carries nothing.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Levels(pub Vec<(String, String)>);
+
+impl Levels {
+    pub fn of(policy: &Policy) -> Levels {
+        let level = |code: &str| policy.level_of(code, registry().point(code));
+        Levels(RUNNING.iter().map(|c| (*c, level(c))).filter(|(_, l)| *l != Level::Refuse).map(|(c, l)| (c.to_string(), l.name().to_string())).collect())
+    }
+
+    /// A policy which gives each point of [`RUNNING`] the level it had.
+    pub fn policy(&self) -> Policy {
+        let mut policy = Policy::default();
+        for (code, level) in &self.0 {
+            // Written by `of` only, so the level is one.
+            policy.project.rules.insert(code.clone(), Level::of(level).unwrap_or_default());
+        }
+        policy
+    }
+}
+
+/// The text with which a statement on the screen stops at a point of behaviour no manual settles:
+/// that of the place, with what the registry adds (the code, what was searched, the levels which
+/// could accept it). No point of the screen has a value which these statements can take, so one
+/// which is accepted all the same is refused too, with its value and the place which cannot take it
+/// (docs/unspecified-behaviour.md, "The interpreter, Java and compiled programs").
+pub fn unsettled(decision: Decision<'_>, place: &str) -> String {
+    match decision {
+        Decision::Refuse(r) => r.with(place),
+        Decision::Accept { value, notice } => format!("{place} ({}: the value {value} was chosen, which the screen of Cobaltite cannot take)", notice.code),
+    }
+}
 
 /// The kinds of what the statements have: those of a program, or what the code of a compiled
 /// one gives for them.
@@ -23,6 +69,9 @@ pub trait Parts {
 pub struct Showing<P: Parts> {
     pub at: Corner<P>,
     pub pieces: Vec<Piece<P>>,
+    /// The levels of the points of behaviour no manual settles which it can reach while it runs.
+    #[serde(default)]
+    pub levels: Levels,
 }
 
 /// Where it starts.
@@ -160,7 +209,12 @@ pub enum ScreenCall<P: Parts> {
     /// DISPLAY WINDOW.
     Window(Box<Window<P>>),
     /// CLOSE WINDOW, with the item which POP-UP AREA filled.
-    CloseWindow { area: P::Item },
+    CloseWindow {
+        area: P::Item,
+        /// The levels of the points of behaviour no manual settles which it can reach while it runs.
+        #[serde(default)]
+        levels: Levels,
+    },
 }
 
 /// DISPLAY WINDOW: a part of the screen which is then the screen of ACCEPT and DISPLAY with a
@@ -175,8 +229,66 @@ pub struct Window<P: Parts> {
     pub lines: Option<P::Number>,
     pub erases: bool,
     pub is_reversed: bool,
+    /// FOREGROUND-COLOR and BACKGROUND-COLOR, 0 to 7 (BKUIUIWNSYS003F003).
+    pub foreground: Option<P::Number>,
+    pub background: Option<P::Number>,
+    /// WITH COLOR, the sum of the values of its table (BKUIUIWNSYS003F003).
+    pub colour: Option<P::Number>,
+    /// HIGHLIGHT or LOWLIGHT.
+    pub is_bright: Option<bool>,
     /// POP-UP AREA
     pub area: Option<P::Item>,
+    /// The levels of the points of behaviour no manual settles which it can reach while it runs.
+    #[serde(default)]
+    pub levels: Levels,
+}
+
+/// What the value of WITH COLOR in DISPLAY WINDOW gives.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WindowColour {
+    /// 0 to 7, black to white as in FOREGROUND-COLOR. `None` for 0 in the table: "the corresponding color of the
+    /// default system attribute is used" (BKUIUIWNSYS003F003).
+    pub foreground: Option<u8>,
+    pub background: Option<u8>,
+    /// High intensity (4096) or low intensity (2048).
+    pub is_bright: Option<bool>,
+}
+
+/// Reads the value of WITH COLOR in DISPLAY WINDOW, "obtained by adding together the appropriate values" of the table
+/// of BKUIUIWNSYS003F003 of Visual COBOL 11.0 (uiwnsy of Server Express 4.0 SP2): the foreground black 1 to white 8,
+/// the background black 32 to brown 224 in steps of 32, and reverse video 1024, low intensity 2048, high intensity
+/// 4096, underline 8192 and blink 16384.
+pub fn window_colour(value: u64, policy: &Policy) -> Result<WindowColour, ControlProblem> {
+    let wrong = |why: &str| Err(ControlProblem::Wrong(format!("{value} of WITH COLOR, as {why}")));
+    let unsupported = |decision: Decision<'_>, why: &str| Err(ControlProblem::Unsupported(unsettled(decision, &format!("{value} of WITH COLOR in DISPLAY WINDOW, {why}"))));
+    if value >= 32768 {
+        return wrong("the values of its table add up to at most 32767");
+    }
+    let (foreground, background, attributes) = (value % 32, value % 1024 / 32, value / 1024);
+    if attributes & 1 != 0 {
+        return unsupported(registry().decide("USC030", policy), "as reverse video (1024) is there, and the pages do not tell whether it is REVERSED, which also erases the window, or what else it does to a window");
+    }
+    if attributes & 2 != 0 && attributes & 4 != 0 {
+        return wrong("it has both low intensity (2048) and high intensity (4096)");
+    }
+    if attributes & 24 != 0 {
+        return unsupported(registry().decide("USC036", policy), "as underline (8192) or blink (16384) is there, and the pages tell what COLOR does to the colours of a window and to its intensity, but not to these");
+    }
+    // The page gives 25 for a white background, where the others go up by 32 to 224; the Reference Manual of
+    // ACUCOBOL-GT 8.1.3 gives 256 (p. 6-25). 26 to 31 are 25 with a foreground of 1 to 6.
+    if (25..=31).contains(&foreground) || background == 8 {
+        return unsupported(registry().decide("USC037", policy), "as a white background is 25 on the page (BKUIUIWNSYS003F003), which is also no value of the foreground, and 256 in the manual of ACUCOBOL-GT");
+    }
+    if foreground > 8 || background > 8 {
+        return wrong("the foreground is 1 to 8 and the background 32 to 224 in steps of 32");
+    }
+    let colour = |n: u64| (n > 0).then(|| (n - 1) as u8);
+    let is_bright = match attributes & 6 {
+        2 => Some(false),
+        4 => Some(true),
+        _ => None,
+    };
+    Ok(WindowColour { foreground: colour(foreground), background: colour(background), is_bright })
 }
 
 /// A word of the item of a CONTROL clause (HRLHLHPDF509), as [`control_words`] reads it.
@@ -292,4 +404,61 @@ pub fn control_words(text: &str) -> Result<Vec<(bool, Control)>, ControlProblem>
         out.push((on, control));
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cobaltite_rules::unspecified::{Class, Notice};
+
+    /// The points reached while running are in the registry, as points of the screen.
+    #[test]
+    fn running_points_are_registered() {
+        for code in RUNNING {
+            let p = registry().point(code).unwrap_or_else(|| panic!("{code}"));
+            assert!(p.name.starts_with("unspecified.screens."), "{code}");
+        }
+    }
+
+    /// Only levels other than refuse are kept, and the policy they give back has the same level for each
+    /// point of RUNNING as the policy they came from (docs/unspecified-behaviour.md, "Configuration").
+    #[test]
+    fn levels_keep_the_policy_of_the_source_file() {
+        assert_eq!(Levels::of(&Policy::default()), Levels::default());
+        let mut policy = Policy::default();
+        policy.take("USC=unguaranteed").unwrap();
+        policy.take("USC031=refuse").unwrap();
+        policy.take("USC044=measured").unwrap();
+        let levels = Levels::of(&policy);
+        assert!(!levels.0.iter().any(|(c, _)| c == "USC031"), "{levels:?}");
+        let back = levels.policy();
+        for code in RUNNING {
+            let p = registry().point(code);
+            assert_eq!(back.level_of(code, p), policy.level_of(code, p), "{code}");
+        }
+    }
+
+    /// The text of a refusal is that of the place with what the registry adds; a value accepted all the same
+    /// is refused too, as the screen cannot take it (USC044: uiwnsy, BKUIUIWNSYS003F003).
+    #[test]
+    fn unsettled_adds_the_registry_to_the_place_bkuiuiwnsys003f003() {
+        let text = unsettled(registry().decide("USC044", &Policy::default()), "not supported: a window which goes past the edge of the screen");
+        assert!(text.starts_with("not supported: a window which goes past the edge of the screen (USC044 unspecified.screens.window-past-edge, unknown: "), "{text}");
+        let notice = Notice { code: "USC044".into(), name: String::new(), class: Class::Unknown, level: Level::Unguaranteed, source: None, value: "x".into(), text: String::new() };
+        let text = unsettled(Decision::Accept { value: "x", notice }, "here");
+        assert_eq!(text, "here (USC044: the value x was chosen, which the screen of Cobaltite cannot take)");
+    }
+
+    /// WITH COLOR asks the registry for reverse video, underline and blink, and a white background (BKUIUIWNSYS003F003).
+    #[test]
+    fn window_colour_asks_the_registry_bkuiuiwnsys003f003() {
+        let p = Policy::default();
+        for (value, code) in [(1093, "USC030"), (8261, "USC036"), (16453, "USC036"), (25, "USC037"), (264, "USC037")] {
+            match window_colour(value, &p) {
+                Err(ControlProblem::Unsupported(t)) => assert!(t.contains(&format!("({code} ")), "{value}: {t}"),
+                other => panic!("{value}: {other:?}"),
+            }
+        }
+        assert!(window_colour(69, &p).is_ok());
+    }
 }

@@ -11,7 +11,7 @@
 //!   B-3 to B-7) and not in what the SQL Reference 8.0 and 8.1.5 say of SQL92 (Entry SQL, and Table
 //!   B-1 of 8.1.5 on B-2), and with a syntax of its own, not the call of a function.
 //!
-//! The features without a form here are in docs/input.md, with what was checked.
+//! The features without a form here are in docs/using/input/README.md, with what was checked.
 //!
 //! Then Oracle's own SQL in the same statements, with no feature of the standard: each form is
 //! reported before the first release whose SQL Reference has it, by its "What's New" (or "Changes

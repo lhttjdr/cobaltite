@@ -7,30 +7,47 @@
 //!
 //! - A READ of a file which [`tracks`] marks the bytes after the record it gives, up to the
 //!   end of the record area of the file, with the name of the file.
-//! - What is put into storage is not marked any more.
-//! - Before an operation the places of [`uses`] which are [`is_watched`] must not have marks;
+//! - What is put into storage is not marked any more, except that a MOVE which [`carries`] bytes
+//!   gives the receiving items the marks of the bytes which it puts there.
+//! - Before an operation the places of [`used`] which are [`is_watched`] must not have marks;
 //!   in a condition the same holds for those of [`condition_uses`] of each comparison which is
 //!   evaluated, and for WRITE and REWRITE for the part of the record which is written. A use of
 //!   marked bytes ends the program with [`message`].
-//! - All marks are forgotten before each operation of a statement which [`forgetting`] has,
-//!   and before each end which is not [`end_is_followed`]: those of statements which change
-//!   storage in ways which are not followed, such as ACCEPT, STRING, INSPECT and CALL.
+//! - A statement which [`forgetting`] has changes storage in ways which are not followed, such
+//!   as ACCEPT, STRING, INSPECT and CALL. Before each of its operations which is not followed,
+//!   and before each end which is not [`end_is_followed`], the marks of what [`forgotten`] or
+//!   [`end_forgotten`] tell are forgotten, or if that is not known all of the program's own storage
+//!   ([`own_watched`]), not those of the programs which called it; a program with one of
+//!   those does not carry marks with MOVE ([`carries_marks`]). Its operations which are followed,
+//!   such as the copies for BY CONTENT, are checked as anywhere else, after the marks of the
+//!   operations before them are forgotten.
+//! - Before a CALL its arguments are checked ([`call_uses`]), and then only the marks of what the
+//!   program called can change are forgotten ([`call_forgotten`]).
+//! - Before another EXEC CICS command or an EXEC DLI command its names and numbers are checked
+//!   ([`end_sent`]), and the bytes which it sends are checked where it takes them;
+//!   it forgets no marks in advance ([`end_forgotten`]), nor does EXEC SQL ([`forgotten`]): the
+//!   storage through which CICS, DL/I and SQL put data forgets the marks of the bytes put,
+//!   and the storage through which SQL reads host variables checks them.
 //!
-//! Only places of the program's own storage are checked: that is where the record areas of
-//! the files which can have marks are, see [`tracks`].
+//! Only places of [`watched`] are checked: the record areas of the files which can have marks,
+//! which are in the program's own storage (see [`tracks`]), and where MOVE carries their bytes.
 //!
 //! [MF] ACCEPT ... FROM ENVIRONMENT leaves its item undefined when the variable is not there
 //! (HRLHLHPDF801): it marks the item then, by the same rules, and the items of [`accepted`] are
 //! watched too. As the ACCEPT is not followed, the marks before it are forgotten first.
 
+use std::borrow::Cow;
 use std::collections::HashSet;
+use std::ops::Range;
 use std::rc::Rc;
 
+use cobaltite_runtime::cics::CicsCommand;
 use cobaltite_runtime::files::Organization;
+use cobaltite_runtime::{Decimal, Kind};
 
 use cobaltite_rules::Surroundings;
 
-use crate::{Area, Condition, End, Expression, File, Given, Operand, Operation, Outside, Place, Position, Program, RestOfArea, Rules};
+use crate::{Area, Condition, End, Expression, File, Given, Operand, Operation, Outside, Part, Place, Position, Program, RestOfArea, Rules};
 
 /// Where a statement is: the file, the line and the column of its [`Position`].
 pub type At = (Option<Rc<str>>, i32, i32);
@@ -53,6 +70,31 @@ pub fn tracks(rules: &Rules, file: &File) -> bool {
         && !matches!(file.organization, Organization::Lines | Organization::Print)
 }
 
+/// What ends a program when a READ of a file which can leave bytes undefined, but whose record
+/// area is not in the program's own storage, gives a shorter record: the GLOBAL file of a program
+/// around this one, or an EXTERNAL file. Those bytes are not followed (only the program's own
+/// storage is watched), so such a READ is refused rather than letting the rest be used unchecked
+/// ("READ statement notes" in the Language Reference of 6.4). `None` for files which [`tracks`]
+/// and those whose rest is never undefined.
+pub fn refused_short(rules: &Rules, file: &File) -> Option<String> {
+    let can_leave = rules.rest_of_area == RestOfArea::Undefined
+        && file.smallest < file.record.size
+        && !file.is_for_sort
+        && !matches!(file.organization, Organization::Lines | Organization::Print);
+    if !can_leave || tracks(rules, file) {
+        return None;
+    }
+    let whose = match file.record.area {
+        Area::External(_) => "EXTERNAL",
+        _ if file.outer.is_some() => "GLOBAL in a program around this one",
+        _ => "not in the storage of the program",
+    };
+    let name = &file.name;
+    Some(format!(
+        "not supported: READ {name} gave a record shorter than its record area, whose rest is undefined (\"READ statement notes\" in the Language Reference of 6.4), and {name} is {whose}: that rest is followed only in the record areas of the program's own files"
+    ))
+}
+
 /// Whether some file of the program [`tracks`], or it has items of [`accepted`].
 pub fn has_tracked(program: &Program) -> bool {
     program.files.iter().any(|f| tracks(&program.rules, f)) || accepted(program).next().is_some()
@@ -70,12 +112,9 @@ pub fn accepted(program: &Program) -> impl Iterator<Item = &Place> {
 /// Why a program ends which uses undefined bytes.
 pub use cobaltite_runtime::undefined::text as message;
 
-/// Whether a place can have undefined bytes: one which starts in the record area of a file
-/// which [`tracks`], or which has bytes of an item of [`accepted`].
+/// Whether a place can have undefined bytes: one with bytes of [`watched`].
 pub fn is_watched(program: &Program, place: &Place) -> bool {
-    (place.area == Area::Own
-        && program.files.iter().any(|f| tracks(&program.rules, f) && (f.record.address..f.record.address + f.record.size).contains(&place.address)))
-        || accepted(program).any(|a| a.area == place.area && a.address < place.address + place.size && place.address < a.address + a.size)
+    overlaps(&program.watched, place)
 }
 
 /// Whether all which an operation changes in storage is followed, so that marks stay.
@@ -92,6 +131,7 @@ pub fn is_followed(operation: &Operation) -> bool {
             | Operation::Read { .. }
             | Operation::Write { .. }
             | Operation::Rewrite { .. }
+            | Operation::Release { .. }
             | Operation::Delete { .. }
             | Operation::Start { .. }
             | Operation::Unlock { .. }
@@ -159,9 +199,461 @@ pub fn uses(operation: &Operation) -> Vec<&Place> {
         }
         Operation::Display { items, .. } => items.iter().for_each(|i| operand(i, &mut out)),
         Operation::Fill { to, .. } => inside(to, &mut out),
+        // It puts nothing into storage and writes the record, which the MOVE of FROM before it
+        // filled: RELEASE ... FROM is "MOVE identifier-1 TO record-name-1" and then the RELEASE
+        // ("RELEASE statement", FROM phrase, p. 430 of the Language Reference of 6.4).
+        Operation::Release { record, .. } => place(record, &mut out),
         _ => {}
     }
     out
+}
+
+/// What an end which calls passes: the name of what it calls, if it is in storage; each argument,
+/// with whether the program or method called gets it BY REFERENCE (and so can change it and reach
+/// the rest of its record); and the item of RETURNING. `None` for an end which does not call.
+///
+/// - CALL, with its arguments as they are passed ("CALL statement", pp. 320 and 321 of the
+///   Language Reference of 6.4).
+/// - INVOKE: "Arguments specified in an INVOKE statement must be passed BY VALUE" ("BY VALUE
+///   phrase", p. 363), so the method gets their values and changes none of them; [MF] those which
+///   it gets as a program gets those of a CALL ([`crate::Invoke::cobol`]) are passed as CALL passes
+///   them.
+/// - EXEC CICS LINK and XCTL with COMMAREA: "the data area is passed, and you must give it the name
+///   DFHCOMMAREA in the receiving program" (LINK, COMMAREA option, p. 391 of the CICS TS 5.3
+///   Application Programming Reference, SC34-7402), so the program started works in that area, as
+///   with BY REFERENCE.
+pub struct Called<'a> {
+    pub name: Option<&'a Operand>,
+    pub arguments: Vec<(&'a Place, bool)>,
+    pub returning: Option<&'a Place>,
+}
+
+pub fn called(end: &End) -> Option<Called<'_>> {
+    fn as_call(arguments: &[crate::Argument]) -> Vec<(&Place, bool)> {
+        let passed = arguments.iter().filter(|a| !matches!(a.passing, crate::Passing::Omitted));
+        passed.map(|a| (&a.place, matches!(a.passing, crate::Passing::Reference))).collect()
+    }
+    fn item(r: &crate::Returning) -> Option<&Place> {
+        match r {
+            crate::Returning::Item(p) => Some(p),
+            crate::Returning::Nothing => None,
+        }
+    }
+    match end {
+        End::Call { program, arguments, returning, .. } => {
+            Some(Called { name: Some(program), arguments: as_call(arguments), returning: returning.as_ref().and_then(item) })
+        }
+        End::Invoke(i) => {
+            let arguments = match &i.cobol {
+                Some(arguments) => as_call(arguments),
+                None => i.arguments.iter().map(|s| (&s.place, false)).collect(),
+            };
+            Some(Called { name: i.method.as_ref(), arguments, returning: item(&i.returning) })
+        }
+        End::Cics { command, .. } if matches!(command.command, CicsCommand::Link | CicsCommand::Xctl) => {
+            let commarea = command.options.iter().filter(|(name, _)| name == "COMMAREA");
+            let arguments = commarea.filter_map(|(_, v)| match v {
+                cobaltite_runtime::cics::Value::Area(a) => Some((&a.place, true)),
+                _ => None,
+            });
+            Some(Called { name: None, arguments: arguments.collect(), returning: None })
+        }
+        _ => None,
+    }
+}
+
+/// What an end which calls ([`called`]) uses before the program or method is called: the places of
+/// its arguments, which it gets with what is in them, and what the name of the program or method is
+/// in. BY REFERENCE the item "occupies the same storage area as the data item in the called
+/// program", and BY CONTENT that gets its value ("CALL statement", pp. 320 and 321 of the Language
+/// Reference of 6.4); BY VALUE "the value of the argument is passed" (INVOKE, "BY VALUE phrase",
+/// p. 363). Bytes which READ left undefined are used so when they are passed: no program called
+/// carries their marks, as only the places of its own [`watched`] are checked in it, and its
+/// LINKAGE items are not.
+///
+/// The program called can reach more, and the whole record is used then: BY REFERENCE the rest of
+/// the record of an argument ([`crate::Argument::end`]), also through its address, as no pointer
+/// can be had to a record area otherwise (ADDRESS OF is only of items of the LINKAGE, LOCAL-STORAGE
+/// and WORKING-STORAGE SECTION, "ADDRESS OF", p. 19); and, for a CALL, the records of GLOBAL files,
+/// which a program contained in this one uses as its own.
+pub fn call_uses<'a>(program: &'a Program, end: &'a End) -> Vec<&'a Place> {
+    let mut out = Vec::new();
+    let Some(c) = called(end) else { return out };
+    if let Some(name) = c.name {
+        operand(name, &mut out);
+    }
+    for &(p, _) in &c.arguments {
+        place(p, &mut out);
+    }
+    let overlap = |a: &Place, b: &Place| a.area == b.area && extent(a).start < extent(b).end && extent(b).start < extent(a).end;
+    for r in program.files.iter().filter(|f| tracks(&program.rules, f)).map(|f| &f.record) {
+        let passed = c.arguments.iter().any(|&(a, by_reference)| by_reference && overlap(a, r));
+        let global = matches!(end, End::Call { .. }) && program.global_storage.iter().any(|g| g.start < extent(r).end && extent(r).start < g.end);
+        if passed || global {
+            out.push(r);
+        }
+    }
+    out
+}
+
+/// An end which calls ([`called`]) of a run which is refused before the run: one which passes BY
+/// REFERENCE an item of a record which READ can leave shorter ([`tracks`]), when a program of the
+/// run takes or sets the address of a LINKAGE item ([`Program::addresses_linkage`]). The program
+/// called can keep that address of the record ("ADDRESS OF", p. 19 of the Language Reference of
+/// 6.4) and read the record through it in a later call, after another READ left its rest undefined
+/// ("READ statement notes"), which is not followed. The index of the program, the position of the
+/// end and why.
+pub fn refused_call(programs: &[Program]) -> Option<(usize, Position, String)> {
+    if !programs.iter().any(|p| p.addresses_linkage) {
+        return None;
+    }
+    let overlap = |a: &Place, b: &Place| a.area == b.area && extent(a).start < extent(b).end && extent(b).start < extent(a).end;
+    for (i, program) in programs.iter().enumerate() {
+        let records: Vec<&Place> = program.files.iter().filter(|f| tracks(&program.rules, f)).map(|f| &f.record).collect();
+        for b in &program.blocks {
+            let Some(c) = called(&b.end) else { continue };
+            if let Some((a, _)) = c.arguments.iter().find(|&&(a, by_reference)| by_reference && records.iter().any(|r| overlap(a, r))) {
+                let text = format!(
+                    "not supported: {} is passed BY REFERENCE, and a program of the run takes the address of a LINKAGE item: a program called could keep the address of the record (\"ADDRESS OF\", p. 19 of the Language Reference of 6.4) and read it later, when a shorter record left its rest undefined (\"READ statement notes\"), which is not followed",
+                    a.name
+                );
+                return Some((i, b.end_position.clone(), text));
+            }
+        }
+    }
+    None
+}
+
+/// What an end which calls ([`called`]) can change of the storage of the program which calls, so
+/// that only the marks of those bytes are forgotten: each argument BY REFERENCE (and the COMMAREA
+/// of LINK), and the item of RETURNING; nothing of what INVOKE passes BY VALUE. All other marks
+/// stay, so that what is not followed is refused rather than let through: what the program called
+/// puts after the end of an argument, in the rest of its record ([`crate::Argument::end`]), or by a
+/// statement which is not followed into a GLOBAL, EXTERNAL or addressed record
+/// ([`Program::global_storage`]), keeps its marks, and a later use of those bytes is refused.
+pub fn call_forgotten(end: &End) -> Vec<&Place> {
+    let Some(c) = called(end) else { return Vec::new() };
+    let mut out: Vec<&Place> = c.arguments.iter().filter(|(_, by_reference)| *by_reference).map(|(p, _)| *p).collect();
+    out.extend(c.returning);
+    out
+}
+
+/// What an EXEC CICS command which does not call ([`called`]), or an EXEC DLI command, uses of
+/// the program's items before it is done, checked before the command, which then forgets no marks
+/// ([`end_forgotten`]): the interpreter and compiled programs forget those of the bytes which the
+/// command puts into storage, where it puts them.
+///
+/// These are the names and numbers in items, which the command reads whole, and what the
+/// subscripts, reference modification and OCCURS DEPENDING ON of each data area use. The bytes
+/// which the command sends from a data area are checked where they are taken, exactly those
+/// (`sent` of the CICS and DL/I storage of cobaltite-description): with LENGTH, FLENGTH,
+/// FROMLENGTH or SEGLENGTH they can be fewer than the item has, or go on past it to the end of its
+/// record, and a subscript or reference modification moves them.
+///
+/// - EXEC CICS: FROM of WRITEQ TS "Specifies the data to be written to temporary storage" (p. 864
+///   of the CICS TS 5.3 Application Programming Reference, SC34-7402-00), and so FROM of WRITEQ TD,
+///   SEND, START, PUT CONTAINER, WRITE and REWRITE FILE and WEB SEND, COMMAREA of RETURN, RIDFLD,
+///   and the others which a command takes. INTO and what the command sets (SET, RESP, RESP2,
+///   LENGTH as a target) are received.
+/// - EXEC DLI: the I/O area of a segment of ISRT, REPL, DLET and LOAD (FROM), as many bytes as the
+///   segment has, the KEYS of a segment, FROM of LOG (by its LENGTH) and the areas of CHKP and
+///   SYMCHKP; the values of WHERE are names. INTO and KEYFEEDBACK of the GET commands and of
+///   RETRIEVE, and the areas of XRST, are received ("EXEC DLI commands" of IMS Application
+///   Programming APIs).
+pub fn end_sent(end: &End) -> Vec<Cow<'_, Place>> {
+    use cobaltite_runtime::cics::Value as C;
+    let mut out: Vec<&Place> = Vec::new();
+    match end {
+        End::Cics { command, .. } if !matches!(command.command, CicsCommand::Link | CicsCommand::Xctl) => {
+            for (_, value) in &command.options {
+                match value {
+                    C::Name(n, _) => operand(n, &mut out),
+                    C::Area(a) => inside(&a.place, &mut out),
+                    C::Number(e) => expression(e, &mut out),
+                    C::Target(t) => inside(t, &mut out),
+                    C::None | C::Label(_) => {}
+                }
+            }
+            command.resp.iter().chain(&command.resp2).for_each(|t| inside(t, &mut out));
+        }
+        End::Dli { command, .. } => {
+            command.pcb.iter().for_each(|e| expression(e, &mut out));
+            for s in &command.segments {
+                for v in std::iter::once(&s.name).chain(&s.lock) {
+                    dli_value(v, &mut out);
+                }
+                if let Some(a) = &s.area {
+                    inside(&a.place, &mut out);
+                }
+                s.length.iter().for_each(|e| expression(e, &mut out));
+                for c in s.conditions.iter().flatten() {
+                    operand(&c.value, &mut out);
+                    c.length.iter().for_each(|e| expression(e, &mut out));
+                }
+                if let Some((a, n)) = &s.keys {
+                    inside(&a.place, &mut out);
+                    n.iter().for_each(|e| expression(e, &mut out));
+                }
+            }
+            command.options.iter().for_each(|(_, v)| dli_value(v, &mut out));
+        }
+        _ => {}
+    }
+    out.into_iter().map(Cow::Borrowed).collect()
+}
+
+fn dli_value<'a>(v: &'a cobaltite_runtime::dli::Value<crate::cics::InProgram>, out: &mut Vec<&'a Place>) {
+    use cobaltite_runtime::dli::Value as D;
+    match v {
+        D::Text(n) => operand(n, out),
+        D::Area(a) => inside(&a.place, out),
+        D::Number(e) => expression(e, out),
+        D::None => {}
+    }
+}
+
+/// The places of [`uses`], each with only the bytes which the operation looks at. A MOVE which
+/// [`carries`] its bytes does not look at those of its sending item: their marks go with them to
+/// the receiving items instead, and only what its subscripts, reference modification and OCCURS
+/// DEPENDING ON use is used. In a program which does not carry marks (see [`carries_marks`]) a
+/// MOVE of characters to characters which are not JUSTIFIED uses of a longer item only as many
+/// bytes as the longest target has: "excess characters on the right are truncated after the
+/// receiving item is filled" ("Elementary moves", p. 403 of the Language Reference of 6.4), and a
+/// move with a group is such a move ("Group moves", p. 405).
+pub fn used<'o>(program: &Program, operation: &'o Operation) -> Vec<Cow<'o, Place>> {
+    let mut out: Vec<Cow<Place>> = uses(operation).into_iter().map(Cow::Borrowed).collect();
+    if let Operation::Move { from: Operand::Item(from), to } = operation {
+        if carries(program, from, to) {
+            out.retain(|p| !std::ptr::eq(&**p, from));
+        } else if let Some(n) = moved_bytes(from, to) {
+            if let Some(i) = out.iter().position(|p| std::ptr::eq(&**p, from)) {
+                let number = |n: usize| Expression::Number(Decimal::new(n as i128, 0));
+                let part = Part { start: number(1), length: Some(number(n)), width: 1, may_be_empty: false };
+                out[i] = Cow::Owned(Place { part: Some(Box::new(part)), ..from.clone() });
+            }
+        }
+    }
+    out
+}
+
+/// How many bytes of `from` a MOVE to `to` uses, if not all: the length of the longest target,
+/// when all are characters which are not JUSTIFIED and `from` is too, with lengths which do not
+/// change. A target whose OCCURS DEPENDING ON is at its end counts with its longest length.
+fn moved_bytes(from: &Place, to: &[Place]) -> Option<usize> {
+    let plain = |p: &Place| *p.kind == Kind::Text && p.part.is_none() && p.slides.is_none();
+    if !plain(from) || from.cut.is_some() || !to.iter().all(plain) {
+        return None;
+    }
+    let n = to.iter().map(|t| t.size).max()?;
+    (n < from.size).then_some(n)
+}
+
+/// Whether a MOVE from the item `from` puts its bytes into each of `to` as they are, so that
+/// what is undefined of them is so in the receiving items, and is an error only where they are
+/// used later. That is a move of characters to characters, whose data "is aligned at the leftmost
+/// character position, and (if necessary) truncated or padded with spaces at the right"
+/// ("Alignment rules", p. 174 of the Language Reference of 6.4; "excess characters on the right
+/// are truncated", "Elementary moves", p. 403), or with JUSTIFIED "aligned at the rightmost
+/// character position", the leftmost truncated or filled with spaces ("JUSTIFIED clause",
+/// p. 198); and a group move, which "is treated as though it were an alphanumeric-to-alphanumeric
+/// elementary move" also to a numeric or edited item, "without consideration for the individual
+/// elementary items" ("Group moves", p. 405). The IR makes the receiving items of a group move
+/// characters, so both are moves of [`Kind::Text`] to [`Kind::Text`] or [`Kind::RightText`].
+/// Only in a program which [`carries_marks`], and only into its own storage which no other program
+/// uses: not into LINKAGE, EXTERNAL or GLOBAL items ([`Program::global_storage`]); a MOVE to those
+/// uses its sending item.
+pub fn carries(program: &Program, from: &Place, to: &[Place]) -> bool {
+    let own = |t: &Place| t.area == Area::Own && !program.global_storage.iter().any(|r| r.start < extent(t).end && extent(t).start < r.end);
+    program.carries_undefined && *from.kind == Kind::Text && to.iter().all(|t| matches!(*t.kind, Kind::Text | Kind::RightText) && own(t))
+}
+
+/// Whether marks can go with a MOVE in this program: when each operation and end which is not
+/// followed tells what it changes ([`forgotten`], [`end_forgotten`]), so that only the marks of
+/// that are forgotten. Otherwise all marks are forgotten there, and those which a MOVE carried
+/// would be lost; so a MOVE uses its sending item, as the refusal of undefined bytes is kept.
+///
+/// [`Program::carries_undefined`] is this only for the first program of a run, where the run
+/// starts; another program carries no marks if it [`can_return`] ([`not_first`]).
+pub fn carries_marks(program: &Program) -> bool {
+    program.blocks.iter().all(|b| b.operations.iter().all(|(o, _)| is_followed(o) || forgotten(o).is_some()) && (end_is_followed(&b.end) || end_forgotten(&b.end).is_some()))
+}
+
+/// For a program which is not the first of the run: it carries no marks if it can go back to the
+/// program which called it ([`can_return`]). A CALL there, or what a program called next does,
+/// forgets all marks, also those which this program carried into its own WORKING-STORAGE, which
+/// keeps its contents until the program is called again. The first program, where the run
+/// starts, is not called back to: carrying marks, it has no CALL, so no other program runs.
+pub fn not_first(program: &mut Program) {
+    if program.carries_undefined && can_return(program) {
+        program.carries_undefined = false;
+        program.watched = watched(program);
+    }
+}
+
+/// Whether the program can go back to a program which called it: with PROCEDURE DIVISION USING,
+/// or when a GOBACK, an EXIT PROGRAM or the end of the procedure division ([`End::Leave`]) can be
+/// reached. What can be reached is taken widely: from the start, each ENTRY and each procedure,
+/// which PERFORM, ALTER, declaratives and HANDLE of EXEC CICS go to, along every end.
+pub fn can_return(program: &Program) -> bool {
+    if !program.parameters.is_empty() {
+        return true;
+    }
+    let mut stack: Vec<usize> = std::iter::once(program.entry)
+        .chain(program.entries.iter().map(|e| e.start))
+        .chain(program.procedure_starts.iter().copied())
+        .chain(program.files.iter().flat_map(|f| f.declaratives.iter().map(|d| d.first)))
+        .chain(program.blocks.iter().flat_map(|b| b.operations.iter()).filter_map(|(o, _)| match o {
+            Operation::SortBegin { after, .. } | Operation::Alter { to: after, .. } => Some(*after),
+            _ => None,
+        }))
+        .collect();
+    let mut seen = vec![false; program.blocks.len()];
+    while let Some(b) = stack.pop() {
+        if b >= seen.len() || std::mem::replace(&mut seen[b], true) {
+            continue;
+        }
+        let end = &program.blocks[b].end;
+        match end {
+            End::Leave { .. } => return true,
+            End::Stop => {}
+            End::Jump(to) => stack.push(*to),
+            End::Branch { yes, no, .. } => stack.extend([*yes, *no]),
+            End::Altered { otherwise, .. } => stack.push(*otherwise),
+            End::Switch { targets, otherwise, .. } => stack.extend(targets.iter().copied().chain([*otherwise])),
+            End::Perform { first, then, .. } | End::Debug { first, then, .. } => stack.extend([*first, *then]),
+            End::Return { next, .. } | End::StopSort { next, .. } => stack.push(*next),
+            End::Declare { then, otherwise, .. } => stack.extend([*then, *otherwise]),
+            End::XmlEvent(x) => stack.extend([x.first, x.ask, x.done]),
+            End::Call { then, otherwise, .. } => stack.extend(std::iter::once(*then).chain(*otherwise)),
+            End::Cics { then, .. } | End::Dli { then, .. } => stack.push(*then),
+            End::Invoke(i) => stack.extend(std::iter::once(i.then).chain(i.otherwise)),
+        }
+    }
+    false
+}
+
+/// What an operation which is not followed changes, if that is known: then only the marks there
+/// are forgotten before it. ACCEPT puts an item into the whole of its own, as MOVE does; PAUSE, the
+/// counts of coverage and failures change nothing. STRING changes only the part of its item which
+/// it fills ("STRING statement", p. 461 of the Language Reference of 6.4), and INSPECT REPLACING
+/// and CONVERTING only some characters: what they change is not known, nor that of UNSTRING.
+pub fn forgotten(operation: &Operation) -> Option<Vec<&Place>> {
+    Some(match operation {
+        Operation::Accept { to, .. } => vec![to],
+        // SET of pointers, also those which CALL passes: it puts an address into its pointers.
+        Operation::Point { to, .. } => to.iter().collect(),
+        Operation::Pause { .. } | Operation::Count(_) | Operation::Fail(_) => Vec::new(),
+        // EXEC SQL: what it puts into storage the interpreter, compiled programs and Java put through
+        // `bytes_mut` of their SQL storage (`Memory`), which forgets the marks of those bytes there, and
+        // only of those; a host variable which gets nothing, as one for a NULL or after NOT FOUND, keeps
+        // its marks. What it reads of storage, its input host variables ("You use input host variables
+        // to pass data to the database", Pro*COBOL Programmer's Guide 10.2, 2-5), also those of the
+        // cursor it opens, of FROM, FOR, ABSOLUTE, of LOB buffers, descriptors and SQLDAs, is checked
+        // where it is read (`bytes` of that storage), as many rows of a host table as it sends.
+        Operation::Sql(_) => Vec::new(),
+        _ => return None,
+    })
+}
+
+/// What an operation which is not followed uses, checked before the marks are forgotten: all
+/// that STRING, UNSTRING and INSPECT use, also their receiving items, whose characters which they
+/// do not change stay as they are.
+pub fn forgetting_uses(operation: &Operation) -> Vec<&Place> {
+    match operation {
+        Operation::String { .. } | Operation::Unstring { .. } | Operation::Tally { .. } | Operation::Replace { .. } | Operation::Convert { .. } => {
+            crate::unknown::places(operation).unwrap_or_default()
+        }
+        _ => Vec::new(),
+    }
+}
+
+/// The same for an end of a block: STOP RUN and the end of a program change nothing more. The
+/// marks which a MOVE carried are only in the program's own storage, which no other program uses
+/// (see [`carries`]).
+///
+/// An EXEC CICS command which does not call and an EXEC DLI command forget no marks in advance
+/// either, after [`end_sent`] was checked: what they put into storage is put by the interpreter and
+/// compiled programs (`bytes_mut` of their CICS and DL/I storage), which forget the marks of those
+/// bytes there, and only of those. INTO gets only as many bytes as the data has, and nothing after
+/// QIDERR, ITEMERR, NOTFND or GE, so the rest keeps its marks.
+pub fn end_forgotten(end: &End) -> Option<Vec<&Place>> {
+    let is_command = match end {
+        End::Cics { command, .. } => !matches!(command.command, CicsCommand::Link | CicsCommand::Xctl),
+        End::Dli { .. } => true,
+        _ => false,
+    };
+    (is_command || matches!(end, End::Stop | End::Leave { .. })).then(Vec::new)
+}
+
+/// The storage whose marks are forgotten where all are, before an operation or an end which is not
+/// followed and does not tell what it changes: the places of [`watched`] in the program's own
+/// storage. Marks are made only there, by the program itself (READ of its own files, MOVE into its
+/// own storage), so those of the programs which called it stay: such a statement of a program
+/// called changes their storage only through its arguments, whose marks the CALL forgot
+/// ([`call_forgotten`]), or through GLOBAL, EXTERNAL or addressed records, whose marks are then
+/// kept, so that a later use of those bytes is refused rather than let through.
+pub fn own_watched(program: &Program) -> Vec<Place> {
+    let place = |r: &Range<usize>| Place {
+        name: String::new(),
+        area: Area::Own,
+        address: r.start,
+        size: r.len(),
+        kind: Rc::new(Kind::Text),
+        subscripts: Vec::new(),
+        cut: None,
+        slides: None,
+        part: None,
+        item: None,
+    };
+    program.watched.iter().filter(|(a, _)| *a == Area::Own).map(|(_, r)| place(r)).collect()
+}
+
+/// Whether a receiving item of a MOVE which [`carries`] gets the bytes from the right.
+pub fn is_justified(to: &Place) -> bool {
+    *to.kind == Kind::RightText
+}
+
+/// The storage which can have undefined bytes: the record areas of the files which [`tracks`],
+/// the items of [`accepted`], and the receiving items of each MOVE which [`carries`] bytes of
+/// these, and so on. Each place with all occurrences of its tables. Empty if the program has
+/// nothing which [`has_tracked`].
+pub fn watched(program: &Program) -> Vec<(Area, Range<usize>)> {
+    if !has_tracked(program) {
+        return Vec::new();
+    }
+    let mut out: Vec<(Area, Range<usize>)> = program.files.iter().filter(|f| tracks(&program.rules, f)).map(|f| (Area::Own, f.record.address..f.record.address + f.record.size)).collect();
+    out.extend(accepted(program).map(|a| (a.area, extent(a))));
+    let moves: Vec<(&Place, &[Place])> = (program.blocks.iter().flat_map(|b| &b.operations))
+        .filter_map(|(o, _)| match o {
+            Operation::Move { from: Operand::Item(from), to } if carries(program, from, to) => Some((from, to.as_slice())),
+            _ => None,
+        })
+        .collect();
+    let mut done = vec![false; moves.len()];
+    loop {
+        let mut grew = false;
+        for (i, (from, to)) in moves.iter().enumerate() {
+            if !done[i] && overlaps(&out, from) {
+                done[i] = true;
+                grew = true;
+                out.extend(to.iter().map(|t| (t.area, extent(t))));
+            }
+        }
+        if !grew {
+            return out;
+        }
+    }
+}
+
+/// The bytes which a place can have: with all occurrences of the tables it is in.
+fn extent(p: &Place) -> Range<usize> {
+    let tables: usize = p.subscripts.iter().map(|s| s.stride * (s.max.max(1) as usize - 1)).sum();
+    p.address..p.address + p.size.max(1) + tables
+}
+
+fn overlaps(watched: &[(Area, Range<usize>)], p: &Place) -> bool {
+    let e = extent(p);
+    watched.iter().any(|(a, r)| *a == p.area && r.start < e.end && e.start < r.end)
 }
 
 /// The places which a comparison or a class condition uses. For NOT, AND and OR it is
@@ -173,7 +665,7 @@ pub fn condition_uses(condition: &Condition) -> Vec<&Place> {
             expression(a, &mut out);
             expression(b, &mut out);
         }
-        Condition::Texts(a, _, b) => {
+        Condition::Texts(a, _, b) | Condition::MixedTexts(a, _, b, _) => {
             operand(a, &mut out);
             operand(b, &mut out);
         }

@@ -64,7 +64,11 @@ fn main() {
         let config = ParserConfig { format, preprocessing: true, copybook_paths: vec![folder], ..Default::default() };
         let Ok(results) = CobolParser::new(config).expect("a grammar").parse_file(Path::new(file)) else { continue };
         let Some(tree) = results.tree.filter(|_| results.valid) else { continue };
-        let model = analyze(&tree, Options::of(Dialect::MicroFocus));
+        // As `cobaltite check` gives them: the encoding of each file as it was read, and that of the program file
+        // (COBALTITE_ENCODING, else UTF-8; UTF-8 with a byte order mark, GUID-8D8BB85B).
+        let encoding = cobaltite_core::util::program_encoding(Path::new(file), &cobaltite_core::util::source_encoding().unwrap_or_else(|| "UTF-8".into()));
+        let options = Options { source_bytes: std::sync::Arc::new(results.source_bytes.clone()), encoding: Some(encoding), ..Options::of(Dialect::MicroFocus) };
+        let model = analyze(&tree, options);
         // Of all, as a program's node has those of the programs in it.
         let mut known: HashSet<*const Tree> = HashSet::new();
         for p in &model.programs {

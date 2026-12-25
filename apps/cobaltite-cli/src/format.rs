@@ -1,4 +1,4 @@
-//! `cobaltite format`: the layout of a source file, which changes nothing else (docs/formatter.md).
+//! `cobaltite format`: the layout of a source file, which changes nothing else (docs/using/formatter.md).
 //!
 //! The file is parsed without preprocessing, so the tree has only its own text: what COPY brings
 //! in and what REPLACE makes are not in it. What the parser did not understand is refused. The
@@ -10,10 +10,11 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::rc::Rc;
 
-use cobaltite_cobol::util::width_in_columns;
+use cobaltite_cobol::util::{byte_encoding, width_in_source_columns};
 use cobaltite_core::data::{Tag, TokenRef};
+use cobaltite_core::sources::CharCodes;
 use cobaltite_core::trees::Tree;
-use cobaltite_core::util::{decode_bytes_with, encode_with, end_of_text};
+use cobaltite_core::util::{decode_checked_kept, encode_with, end_of_text};
 use cobaltite_parser::{CobolParser, Dialect, ParseResults};
 
 /// The column where area A starts.
@@ -106,21 +107,137 @@ pub fn format_bytes_with(
     cuts_ctrl_z: bool,
     style: &Style,
 ) -> Result<Vec<u8>, Refusal> {
+    // A byte order mark of UTF-16 under another encoding is refused, as the parser refuses it.
+    if let Some(why) = cobaltite_core::util::byte_order_mark_refused(bytes, encoding) {
+        return Err(Refusal::NotEncoded(why));
+    }
     let mark = if bytes.starts_with(b"\xEF\xBB\xBF") { 3 } else { 0 };
+    // A byte order mark of UTF-8 makes the file UTF-8, whatever the encoding of the sources (GUID-8D8BB85B), as
+    // the parser reads it (cobaltite_core::util::read_source_file_checked).
+    let encoding = match mark > 0 && !cobaltite_core::util::is_utf8(encoding) {
+        true => Some("UTF-8"),
+        false => encoding,
+    };
+    // Until the end: the reader of this thread reads with the encoding of the file.
+    let _reading = ReadingEncoding::set(encoding)?;
     let end = if cuts_ctrl_z { mark + end_of_text(&bytes[mark..]) } else { bytes.len() };
-    let text = decode_bytes_with(&bytes[mark..end], encoding);
+    let (text, bad, codes) = decode_checked_kept(&bytes[mark..end], encoding);
     let name = encoding.unwrap_or("UTF-8");
-    if encode_with(&text, encoding).ok().as_deref() != Some(&bytes[mark..end]) {
+    // Bytes which are no character of it, named with their place, as the parser tells them
+    // (cobaltite_parser::bad_bytes): the result would have U+FFFD in their place.
+    if let Some(b) = bad.first() {
+        let before = &bytes[mark..mark + b.offset];
+        let line = 1 + before.iter().filter(|&&c| c == b'\n').count() + before.windows(2).filter(|w| w[0] == b'\r' && w[1] != b'\n').count() + usize::from(before.last() == Some(&b'\r'));
+        let more = if bad.len() > 1 { format!(" and {} more", bad.len() - 1) } else { String::new() };
+        return Err(Refusal::NotEncoded(format!("its bytes X'{}' on line {line}{more} are no character of {name}", b.hex())));
+    }
+    let kept = kept_codes(&text, &codes, name)?;
+    if encode_keeping(&text, encoding, &kept).ok().as_deref() != Some(&bytes[mark..end]) {
         return Err(Refusal::NotEncoded(format!("not all of its bytes are characters of {name}")));
     }
     let out = format_text_with(parser, file, &text, style)?;
-    let encoded = encode_with(&out, encoding)
-        .map_err(|c| Refusal::NotEncoded(format!("{c:?} of the result is not a character of {name}")))?;
+    let encoded = encode_keeping(&out, encoding, &kept)?;
     let mut all = Vec::with_capacity(bytes.len());
     all.extend_from_slice(&bytes[..mark]);
     all.extend_from_slice(&encoded);
     all.extend_from_slice(&bytes[end..]);
     Ok(all)
+}
+
+/// A character which the encoding has more than one code for, with the code it has in the file:
+/// in Shift_JIS (CP932) ≒ is X'8790' and X'81E0', 纊 X'ED40' and X'FA5C'. Decoding makes one
+/// character of both codes, so the reader keeps the code of each by its place
+/// ([`cobaltite_core::util::decode_checked_kept`]).
+pub type KeptCode<'a> = (char, &'a [u8]);
+
+/// The characters with more than one code of the text, in order, with the codes the file has.
+/// Refused where the bytes of one are not known (the decoder gave it together with another).
+fn kept_codes<'a>(text: &str, codes: &'a CharCodes, name: &str) -> Result<Vec<KeptCode<'a>>, Refusal> {
+    let mut kept = Vec::new();
+    let mut chars = text.chars().enumerate();
+    for (at, bytes) in codes.iter() {
+        let Some((_, c)) = chars.by_ref().find(|(i, _)| i32::try_from(*i + 1).is_ok_and(|i| i == at)) else { break };
+        if bytes.is_empty() {
+            return Err(Refusal::NotEncoded(format!("the bytes of its character {c:?} are not known, as {name} gave it together with another")));
+        }
+        kept.push((c, bytes));
+    }
+    Ok(kept)
+}
+
+/// Encodes a text in the encoding of its file, the characters which the encoding has more than one
+/// code for with the codes of the file in their order (`kept`, from [`kept_codes`]). The formatter
+/// moves only spaces and line ends and changes the case of reserved words, so these characters are
+/// in the result as they were in the file, one after the other; where they are not, the result is
+/// refused as a defect of the formatter, as no code is known for them. A character which the
+/// encoding does not have, or one with more than one code which the file has not, is refused too.
+pub fn encode_keeping(text: &str, encoding: Option<&str>, kept: &[KeptCode<'_>]) -> Result<Vec<u8>, Refusal> {
+    let name = encoding.unwrap_or("UTF-8");
+    let encode = |part: &str| encode_with(part, encoding).map_err(|c| Refusal::NotEncoded(format!("{c:?} of the result is not a character of {name}")));
+    let twice: HashSet<char> = kept.iter().map(|(c, _)| *c).collect();
+    let in_result = text.chars().filter(|c| twice.contains(c)).count();
+    if in_result != kept.len() {
+        return Err(Refusal::Changed(format!(
+            "the result has {in_result} characters which {name} has more than one code for, the file {}",
+            kept.len()
+        )));
+    }
+    let mut out = Vec::with_capacity(text.len());
+    let (mut from, mut next) = (0, kept.iter().enumerate());
+    for (i, c) in text.char_indices().filter(|(_, c)| twice.contains(c)) {
+        out.extend(encode(&text[from..i])?);
+        // As many as `kept`, counted above.
+        let Some((n, &(was, code))) = next.next() else { break };
+        if was != c {
+            return Err(Refusal::Changed(format!(
+                "character {} of those which {name} has more than one code for is {was:?} in the file and {c:?} in the result",
+                n + 1
+            )));
+        }
+        out.extend_from_slice(code);
+        from = i + c.len_utf8();
+    }
+    out.extend(encode(&text[from..])?);
+    Ok(out)
+}
+
+/// The encoding of the file for the reader while it is formatted, on this thread: the columns of
+/// fixed format count its bytes where the dialect says so ([`Dialect::counts_bytes`]), so the
+/// parser has to read the text as from these bytes, and the layout counts the same way. Nothing
+/// changes when the reader has it already (as `cobaltite format` sets it); otherwise the thread's
+/// own setting ([`cobaltite_core::util::thread_source_encoding`]) is set again at the end, so a
+/// thread without one goes on following the encoding of the process.
+struct ReadingEncoding(Option<Option<String>>);
+
+impl ReadingEncoding {
+    /// Refused if the encoding is not known: the reader could not count its bytes.
+    fn set(encoding: Option<&str>) -> Result<ReadingEncoding, Refusal> {
+        use cobaltite_core::util::{check_encoding, is_utf8, set_thread_source_encoding, source_encoding, thread_source_encoding};
+        let wanted = encoding.map(str::trim).filter(|e| !e.is_empty()).unwrap_or("UTF-8");
+        let unknown = |_| Refusal::NotEncoded(format!("its encoding {wanted} is not known"));
+        check_encoding(wanted).map_err(unknown)?;
+        let now = source_encoding();
+        let same = match now.as_deref() {
+            now if is_utf8(now) && is_utf8(Some(wanted)) => true,
+            Some(now) => now.trim().eq_ignore_ascii_case(wanted),
+            None => false,
+        };
+        if same {
+            return Ok(ReadingEncoding(None));
+        }
+        let before = thread_source_encoding();
+        set_thread_source_encoding(Some(wanted)).map_err(unknown)?;
+        Ok(ReadingEncoding(Some(before)))
+    }
+}
+
+impl Drop for ReadingEncoding {
+    fn drop(&mut self) {
+        if let Some(before) = &self.0 {
+            // It was known when it was set.
+            let _ = cobaltite_core::util::set_thread_source_encoding(before.as_deref());
+        }
+    }
 }
 
 /// The text of a source file, laid out; `file` is its name, for COPY and the messages.
@@ -404,7 +521,7 @@ enum Unit {
 
 /// The body of a line begun at `start_col`, in lines which fit `margin` (the column of the last
 /// character). `None` if a token cannot fit: the line then stays as it was.
-fn reflow(body: &[TokenRef], start_col: i32, margin: Option<i32>, cont_col: i32) -> Option<Vec<String>> {
+fn reflow(body: &[TokenRef], start_col: i32, margin: Option<i32>, cont_col: i32, enc: Option<&str>) -> Option<Vec<String>> {
     let mut units = Vec::new();
     let mut i = 0;
     while i < body.len() {
@@ -435,7 +552,7 @@ fn reflow(body: &[TokenRef], start_col: i32, margin: Option<i32>, cont_col: i32)
     for unit in units {
         match unit {
             Unit::Code(t, decimal_point) => {
-                let tw = width_in_columns(t.text());
+                let tw = width_in_source_columns(t.text(), enc);
                 let (mut sep, mut sep_width) = match &prev {
                     Some(p) if space_between(p, &t, decimal_point) => (" ", 1),
                     _ => ("", 0),
@@ -466,7 +583,7 @@ fn reflow(body: &[TokenRef], start_col: i32, margin: Option<i32>, cont_col: i32)
                 prev = Some(t);
             }
             Unit::Comment(text) => {
-                let cw = width_in_columns(&text);
+                let cw = width_in_source_columns(&text, enc);
                 let mut sep = if cur_width > 0 { 1 } else { 0 };
                 if let Some(m) = margin {
                     if col + cur_width + sep + cw - 1 > m {
@@ -751,7 +868,7 @@ fn is_decimal_point(tokens: &[TokenRef], i: usize) -> bool {
 
 /// The tokens of a fragment, with the spaces they had between them, from the column of the
 /// first one on.
-fn raw_spaced(indices: &[usize], tokens: &[TokenRef]) -> String {
+fn raw_spaced(indices: &[usize], tokens: &[TokenRef], enc: Option<&str>) -> String {
     let mut out = String::new();
     let mut col = 0;
     let mut first = true;
@@ -769,7 +886,7 @@ fn raw_spaced(indices: &[usize], tokens: &[TokenRef]) -> String {
             col = start;
         }
         out.push_str(t.text());
-        col += width_in_columns(t.text());
+        col += width_in_source_columns(t.text(), enc);
     }
     out.trim_end().to_string()
 }
@@ -821,6 +938,7 @@ fn lay_out_sentence(
     breaks: &HashMap<usize, i32>,
     style: &Style,
     exec_ranges: &HashMap<usize, usize>,
+    enc: Option<&str>,
 ) -> Option<Vec<OutLine>> {
     let format = lines[line_of[s]].format;
     let base = if format == LineFormat::Free { 1 } else { AREA_B };
@@ -860,7 +978,7 @@ fn lay_out_sentence(
             continue;
         }
         if let Some(&ee) = exec_ranges.get(&i) {
-            // An EXEC block: its own rules (docs/formatter.md). The EXEC line starts at the
+            // An EXEC block: its own rules (docs/using/formatter.md). The EXEC line starts at the
             // statement's column, the lines between move by the same amount, and END-EXEC
             // alone on its line is aligned with EXEC. Nothing inside changes. If it would not
             // fit in fixed format, every line stays at its column.
@@ -922,7 +1040,7 @@ fn lay_out_sentence(
                         orig + delta
                     };
                     if margin_fixed {
-                        let w = width_in_columns(text);
+                        let w = width_in_source_columns(text, enc);
                         if c < AREA_A || c + w.max(1) - 1 > FIXED_MARGIN {
                             return None;
                         }
@@ -941,7 +1059,7 @@ fn lay_out_sentence(
                     col = c;
                     depth = d;
                     origin = li;
-                    width = width_in_columns(&body);
+                    width = width_in_source_columns(&body, enc);
                     prev = Some(ee);
                     started = true;
                 } else {
@@ -968,7 +1086,7 @@ fn lay_out_sentence(
                 j += 1;
             }
             let text = raw.trim_end().to_string();
-            let cw = width_in_columns(&text);
+            let cw = width_in_source_columns(&text, enc);
             if !started {
                 col = base;
                 depth = 0;
@@ -1028,7 +1146,7 @@ fn lay_out_sentence(
             unit_sep_w = 0;
             unit_content_width = 0;
         }
-        let tw = width_in_columns(t.text());
+        let tw = width_in_source_columns(t.text(), enc);
         let dp = is_decimal_point(tokens, i);
         let glued = prev.is_some_and(|p| glued_pair(&tokens[p], t));
         let (mut sep, mut sep_w) = match prev {
@@ -1118,6 +1236,10 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style, dialect: Option<Dialect>) 
     if style.renumber == Some(0) {
         return Err(Refusal::Renumber("the step of --renumber must not be zero".into()));
     }
+    // The columns of the reader: bytes of the encoding where the dialect counts them so
+    // ([`Dialect::counts_bytes`]), else the width of the characters.
+    let encoding = if dialect.as_ref().is_some_and(|d| d.counts_bytes()) { byte_encoding() } else { None };
+    let enc = encoding.as_deref();
     let (protected, exec_tokens, exec_keys) = protected_sets(tree);
     let area_a = area_a_starts(tree);
     let mut tokens = tree.tokens();
@@ -1221,7 +1343,7 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style, dialect: Option<Dialect>) 
                 }
                 break;
             }
-            if let Some(ols) = lay_out_sentence(&tokens, s, e_ext, &line_of, &lines, &info.breaks, style, &exec_ranges) {
+            if let Some(ols) = lay_out_sentence(&tokens, s, e_ext, &line_of, &lines, &info.breaks, style, &exec_ranges, enc) {
                 let idx = accepted.len();
                 sentence_starts.insert(s, idx);
                 last_end = Some(e_ext);
@@ -1273,7 +1395,7 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style, dialect: Option<Dialect>) 
         let code: Vec<usize> = body_idx.iter().copied().filter(|&k| is_code(k)).collect();
         if code.is_empty() {
             if let Some(&c) = body_idx.iter().find(|&&k| tokens[k].has_tag(Tag::COMMENT) && !tokens[k].has_tag(Tag::WHITESPACE)) {
-                let raw = raw_spaced(&body_idx, &tokens);
+                let raw = raw_spaced(&body_idx, &tokens, enc);
                 let col = tokens[c].start().column().max(AREA_A);
                 out_lines.push(OutLine::Formatted { origin: li, col, body: raw });
             }
@@ -1289,14 +1411,14 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style, dialect: Option<Dialect>) 
             _ => (if area_a_line { AREA_A } else { AREA_B }, None, AREA_B),
         };
         let body_tokens: Vec<TokenRef> = body_idx.iter().map(|&k| tokens[k].clone()).collect();
-        match reflow(&body_tokens, start_col, margin, cont_col) {
+        match reflow(&body_tokens, start_col, margin, cont_col, enc) {
             Some(bodies) => {
                 for (bi, b) in bodies.into_iter().enumerate() {
                     out_lines.push(OutLine::Formatted { origin: li, col: if bi == 0 { start_col } else { cont_col }, body: b });
                 }
             }
             None => {
-                let raw = raw_spaced(&body_idx, &tokens);
+                let raw = raw_spaced(&body_idx, &tokens, enc);
                 let col = first.start().column();
                 out_lines.push(OutLine::Formatted { origin: li, col, body: raw });
             }
@@ -1335,7 +1457,7 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style, dialect: Option<Dialect>) 
                     } else if !used[*origin] {
                         line.push_str(tokens[si].text());
                     } else {
-                        line.push_str(&" ".repeat(width_in_columns(tokens[si].text()).max(0) as usize));
+                        line.push_str(&" ".repeat(width_in_source_columns(tokens[si].text(), enc).max(0) as usize));
                     }
                 }
                 if let Some(ii) = l.indicator {
@@ -1345,14 +1467,14 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style, dialect: Option<Dialect>) 
                         line.push(' ');
                     }
                 }
-                let w = width_in_columns(&line);
+                let w = width_in_source_columns(&line, enc);
                 if w < col - 1 {
                     line.push_str(&" ".repeat((col - 1 - w) as usize));
                 }
                 line.push_str(body);
                 if !used[*origin] {
                     if let Some(id) = l.ident {
-                        let lw = width_in_columns(&line);
+                        let lw = width_in_source_columns(&line, enc);
                         if lw < 72 {
                             line.push_str(&" ".repeat((72 - lw) as usize));
                         }

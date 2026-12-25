@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::{ByValue, Shown};
-use cobaltite_runtime::{Class, Decimal, Figurative, Kind, Number, Signs, Pointer, Repr, SignPlace};
+use cobaltite_runtime::{nchar_converted, Class, DbcsForm, Decimal, Figurative, Kind, Number, Signs, Pointer, Repr, SignPlace};
 use cobaltite_semantics as sem;
 use sem::Definition;
 
@@ -20,7 +20,7 @@ use crate::*;
 
 type Part = crate::syntax::Part;
 
-/// Coverage: which case each edge of the next branch is (docs/graph-export.md, "Control flow"); `None`
+/// Coverage: which case each edge of the next branch is (docs/ai/graph-export/README.md, "Control flow"); `None`
 /// for one which is not counted.
 pub(crate) enum Cases {
     /// Of [`End::Branch`], where it goes if the condition holds and if not; of [`End::Call`] with
@@ -81,9 +81,18 @@ struct Target {
 impl Target {
     /// The decimals which have to be computed for it.
     fn decimals(&self) -> u32 {
+        self.places() + self.rounded as u32
+    }
+
+    /// Its decimals, and whether it is ROUNDED: see `shaped_for`.
+    fn receiver(&self) -> (u32, bool) {
+        (self.places(), self.rounded)
+    }
+
+    fn places(&self) -> u32 {
         match &*self.place.kind {
-            Kind::Number(n) => n.form().decimals + self.rounded as u32,
-            Kind::Edited(e) | Kind::NationalEdited(e) => e.decimals() + self.rounded as u32,
+            Kind::Number(n) => n.form().decimals,
+            Kind::Edited(e) | Kind::NationalEdited(e) => e.decimals(),
             _ => 0,
         }
     }
@@ -99,6 +108,52 @@ enum Update {
     /// GIVING, or COMPUTE.
     Replace,
     With(Operator),
+}
+
+/// What text the refusal of floating point with ARITH(EXTEND) gives as its reason.
+pub(crate) const EXTENDED_FLOATS: &str = "which is computed in extended-precision (128-bit) floating point: the Programming Guide of \
+    Enterprise COBOL 6.4 (SC27-8714-03, pp. 794-800) does not tell how many hexadecimal digits each operation keeps and how it \
+    rounds to them, nor how many digits a fixed-point receiver gets from such a number (\"Conversions and precision\" has 9 for \
+    COMP-1 and 18 for COMP-2 only); see docs/evidence/README.md";
+
+/// ARITH(EXTEND): an arithmetic statement with something in floating point is computed in extended precision, which
+/// is refused, but in single or long precision, as with ARITH(COMPAT), where all receivers and operands are COMP-1
+/// or COMP-2 items and there is no multiplication or exponentiation ("Floating-point data and intermediate results"
+/// in the Programming Guide of 6.4, SC27-8714-03, p. 800). A floating-point literal is an operand which is not such
+/// an item, and so is an external floating-point item.
+fn extended_floats(s: &Tree, value: &Expression, targets: &[Target], update: Update) -> Result<()> {
+    fn leaves<'e>(e: &'e Expression, out: &mut Vec<&'e Expression>, multiplies: &mut bool) {
+        match e {
+            Expression::Binary { operator, left, right, .. } => {
+                *multiplies |= matches!(operator, Operator::Multiply | Operator::Power);
+                leaves(left, out, multiplies);
+                leaves(right, out, multiplies);
+            }
+            // A minus sign is no multiplication.
+            Expression::Negate(e) => leaves(e, out, multiplies),
+            e => out.push(e),
+        }
+    }
+    let (mut all, mut multiplies) = (Vec::new(), matches!(update, Update::With(Operator::Multiply)));
+    leaves(value, &mut all, &mut multiplies);
+    let in_float = value.is_float() || targets.iter().any(|t| t.place.is_float());
+    if !in_float {
+        return Ok(());
+    }
+    let is_item = |e: &&Expression| matches!(e, Expression::Item(p) if is_floating(p));
+    if !multiplies && all.iter().all(is_item) && targets.iter().all(|t| is_floating(&t.place)) {
+        return Ok(());
+    }
+    let named = all.iter().find_map(|e| match e {
+        Expression::Item(p) if p.is_float() => Some(p.name.clone()),
+        _ => None,
+    });
+    let named = named.or_else(|| targets.iter().find(|t| t.place.is_float()).map(|t| t.place.name.clone()));
+    let what = match named {
+        Some(name) => format!("computing with {name} with ARITH(EXTEND)"),
+        None => "computing with a floating-point literal with ARITH(EXTEND)".to_string(),
+    };
+    error(s, format!("not supported: {what}, {EXTENDED_FLOATS}"))
 }
 
 /// One of the items of a PERFORM VARYING.
@@ -117,8 +172,28 @@ impl Lowerer<'_> {
     // -- blocks --------------------------------------------------------------
 
     pub fn block(&mut self) -> BlockId {
-        self.blocks.push(Block { operations: Vec::new(), end: End::Stop, end_position: Position::default(), segment: self.segment });
+        let spaces_zero = self.spaces_zero.unwrap_or(false);
+        self.blocks.push(Block { operations: Vec::new(), end: End::Stop, end_position: Position::default(), segment: self.segment, spaces_zero });
         self.blocks.len() - 1
+    }
+
+    /// [MF] Before an operation or the end of the current block for a statement: if it is compiled with SPZERO and the
+    /// block is not, or the other way round, the operations go on in a new block (HRCDRHCDIR64).
+    fn with_spaces_zero(&mut self, node: &Tree) {
+        let Some(on) = self.spaces_zero else { return };
+        let block = &mut self.blocks[self.current];
+        if block.spaces_zero == on {
+            return;
+        }
+        if block.operations.is_empty() {
+            block.spaces_zero = on;
+            return;
+        }
+        let next = self.block();
+        let at = self.source_place(node);
+        let block = &mut self.blocks[self.current];
+        (block.end, block.end_position) = (End::Jump(next), at);
+        self.current = next;
     }
 
     pub fn add(&mut self, operation: Operation, node: &Tree) {
@@ -127,6 +202,7 @@ impl Lowerer<'_> {
                 *read = Some(node.program_text().split_whitespace().collect::<Vec<_>>().join(" "));
             }
         }
+        self.with_spaces_zero(node);
         let at = self.source_place(node);
         self.blocks[self.current].operations.push((operation, at));
     }
@@ -149,6 +225,7 @@ impl Lowerer<'_> {
             (true, Some(cases)) => self.counted(end, cases, node),
             _ => end,
         };
+        self.with_spaces_zero(node);
         let at = self.source_place(node);
         let block = &mut self.blocks[self.current];
         (block.end, block.end_position) = (end, at);
@@ -339,6 +416,18 @@ impl Lowerer<'_> {
 
     fn statement(&mut self, node: &Rc<Tree>, context: Context) -> Result<()> {
         let s = only(node)?;
+        // [MF] SPZERO counts for the statements after its $SET (HRCDRHCDIR64), see `sem::Program::spaces_zero`.
+        let outer_spaces_zero = self.spaces_zero.replace(self.program.spaces_zero.contains(&(Rc::as_ptr(&s) as usize)));
+        // [MF] So does DBSPACE where its page has "$SET: 任意" (HHBUCHCOMP08), see `sem::Program::dbcs_space_turned`.
+        let outer_dbcs_space = self.dbcs_space_turned.replace(self.program.dbcs_space_turned.contains(&(Rc::as_ptr(&s) as usize)));
+        let done = self.statement_with_flag(node, &s, context);
+        self.spaces_zero = outer_spaces_zero;
+        self.dbcs_space_turned.set(outer_dbcs_space);
+        done
+    }
+
+    fn statement_with_flag(&mut self, node: &Rc<Tree>, s: &Rc<Tree>, context: Context) -> Result<()> {
+        let s = s.clone();
         let end = {
             let mut end = self.source_place(&s);
             if let Some(p) = s.end_position() {
@@ -398,6 +487,7 @@ impl Lowerer<'_> {
             "acceptStatement" => self.accept(&s, context),
             "addStatement" | "subtractStatement" | "multiplyStatement" | "divideStatement" | "computeStatement" => {
                 self.rounds_all.set(self.program.settings.rounds_after_floating && has_floating_literal(&s));
+                self.floats_by_statement.set(self.ibm_arith_extend());
                 let lowered = match s.name().unwrap_or_default() {
                     "addStatement" => self.add_statement(&s, context),
                     "subtractStatement" => self.subtract(&s, context),
@@ -406,6 +496,7 @@ impl Lowerer<'_> {
                     _ => self.compute(&s, context),
                 };
                 self.rounds_all.set(false);
+                self.floats_by_statement.set(false);
                 lowered
             }
             "ifStatement" => self.if_statement(&s, context),
@@ -565,9 +656,9 @@ impl Lowerer<'_> {
                     stores.push(Store { to, rounded: false, with: None });
                 }
                 let wanted = decimals(&value);
-                shape(&mut value, wanted, most_digits(&self.rules));
+                self.shaped(&mut value, wanted, s)?;
                 self.host_arithmetic(&value, s)?;
-                self.add(Operation::Compute { value, stores, checked: false, continues: false }, s);
+                self.add(Operation::Compute { value, stores, checked: false, continues: false, unchecked: Unchecked::CUT }, s);
                 for (cut, place, node) in after {
                     self.move_to(Operand::Item(cut), vec![(place, node)], s)?;
                 }
@@ -577,7 +668,7 @@ impl Lowerer<'_> {
         let to = all.map(|n| Ok((self.target(&n)?, n))).collect::<Result<Vec<_>>>()?;
         let (to, after) = self.cut_comp_5(to, s)?;
         self.check_moved(&from, s);
-        self.moved_dbcs_literal.set(is_dbcs_literal);
+        self.moved_dbcs_literal.set(is_dbcs_literal.is());
         let moved = self.move_to(from, to, s);
         self.moved_dbcs_literal.set(false);
         moved?;
@@ -590,13 +681,22 @@ impl Lowerer<'_> {
     /// [MF] Whether a MOVE is one with an item or literal of class DBCS of the directive DBCS, which it
     /// checks. Items of class DBCS and alphanumeric or alphabetic items mix, and the bytes are moved as they
     /// are, padded with DBCS spaces (HRLHLHDBCS16). A literal which is moved to one is a DBCS literal, or
-    /// SPACE, the only figurative constant which is one (HRLHLHDBCS01U777). Where an alphanumeric item would
-    /// be padded, the page says with DBCS spaces, which an alphanumeric item has not, so that is refused; and
-    /// so is a DBCS literal moved to another item, which the page does not mix.
+    /// SPACE, the only figurative constant which is one (HRLHLHDBCS01U777). A DBCS literal moved to another
+    /// item is refused, as the page does not mix them.
+    ///
+    /// An alphanumeric item which would be padded: with NODBSPACE a DBCS space is x"2020", two single-byte
+    /// spaces (HRCDRHCDIR2J), so the DBCS spaces of HRLHLHDBCS16 and the single-byte spaces of mixed data
+    /// items (40QTXoFe5w1Rp8oV1~mJeQ) are the same bytes: it is padded with x"20", by `move_to` of
+    /// cobaltite-runtime. An odd number of them would be half a DBCS space, which no page tells. With
+    /// DBSPACE the pages conflict: DBCS spaces (HRLHLHDBCS16), the single-byte space
+    /// (40QTXoFe5w1Rp8oV1~mJeQ), or no such MOVE (coCjRdkXPXzYULBDaoBD8g), so that is refused.
     fn check_micro_focus_dbcs_move(&self, from: &Operand, place: &Place, node: &Tree) -> Result<bool> {
         let is_literal = self.moved_dbcs_literal.get();
-        if !matches!(*place.kind, Kind::Dbcs(Some(_), _)) && from.dbcs_space().is_none() && !is_literal {
+        if !matches!(*place.kind, Kind::Dbcs(Some(_), ..)) && from.dbcs_space().is_none() && !is_literal {
             return Ok(false);
+        }
+        if self.program.settings.nchar {
+            return self.check_nchar_move(from, place, node);
         }
         let size = |o: &Operand| match o {
             Operand::Item(p) if p.part.is_none() && p.has_fixed_length() => Some(p.size),
@@ -605,25 +705,159 @@ impl Lowerer<'_> {
         };
         let is_group = place.part.is_none() && place.item.is_some_and(|i| self.owner(place).program.items[i].is_group());
         match (&*place.kind, from) {
-            (Kind::Dbcs(None, _), _) => Ok(false),
-            (Kind::Dbcs(Some(_), _), Operand::Item(p)) if matches!(*p.kind, Kind::Dbcs(Some(_), _) | Kind::Text | Kind::RightText) => {
+            (Kind::Dbcs(None, ..), _) => Ok(false),
+            (Kind::Dbcs(Some(_), ..), Operand::Item(p)) if matches!(*p.kind, Kind::Dbcs(Some(_), ..) | Kind::Text | Kind::RightText) => {
                 if size(from).is_some_and(|n| n < place.size && (place.size - n) % 2 != 0) && place.has_fixed_length() {
                     return error(node, format!("not supported: moving {} to {}, which would be padded with half a DBCS space", p.name, place.name));
                 }
                 Ok(true)
             }
-            (Kind::Dbcs(Some(_), _), Operand::Text(_) | Operand::Figurative(Figurative::All(_))) if is_literal => Ok(true),
-            (Kind::Dbcs(Some(_), _), Operand::Figurative(Figurative::Space)) => Ok(true),
-            (Kind::Dbcs(Some(_), _), _) => error(node, format!("this cannot be moved to {}, which is of class DBCS: only an item of class DBCS, an alphanumeric or alphabetic item, a DBCS literal or SPACE can (HRLHLHDBCS16, HRLHLHDBCS01U777)", place.name)),
+            (Kind::Dbcs(Some(_), ..), Operand::Text(_) | Operand::Figurative(Figurative::All(_))) if is_literal => Ok(true),
+            (Kind::Dbcs(Some(_), ..), Operand::Figurative(Figurative::Space)) => Ok(true),
+            (Kind::Dbcs(Some(_), ..), _) => error(node, format!("this cannot be moved to {}, which is of class DBCS: only an item of class DBCS, an alphanumeric or alphabetic item, a DBCS literal or SPACE can (HRLHLHDBCS16, HRLHLHDBCS01U777)", place.name)),
             _ if is_literal => error(node, format!("not supported: moving a DBCS literal to {}, which is not of class DBCS, as the page does not mix them (HRLHLHDBCS16)", place.name)),
             // To a group, as any MOVE to one, see `move_to`.
             (Kind::Text, Operand::Item(_)) if is_group => Ok(false),
-            (Kind::Text, Operand::Item(p)) => match (size(from), (place.part.is_none() && place.has_fixed_length()).then_some(place.size)) {
-                (Some(n), Some(m)) if n >= m => Ok(true),
-                _ => error(node, format!("not supported: moving {} to {}, which would be padded, with DBCS spaces as the page says, which an alphanumeric item does not have (HRLHLHDBCS16)", p.name, place.name)),
-            },
+            (Kind::Text, Operand::Item(p)) => {
+                // x"20" is the single-byte space here, as DBCS items are refused with CHARSET"EBCDIC" (`kind_of`).
+                let nodbspace = from.dbcs_space() == Some([b' ', b' ']);
+                match (size(from), (place.part.is_none() && place.has_fixed_length()).then_some(place.size)) {
+                    (Some(n), Some(m)) if n >= m => Ok(true),
+                    (Some(n), Some(m)) if nodbspace && (m - n) % 2 == 0 => Ok(true),
+                    (Some(_), Some(_)) if nodbspace => error(node, format!(
+                        "not supported: moving {} to {}, which would be padded with an odd number of bytes, half a DBCS space, which no page tells (HRLHLHDBCS16, HRCDRHCDIR2J)",
+                        p.name, place.name
+                    )),
+                    (Some(_), Some(_)) => error(node, format!(
+                        "not supported: moving {} to {}, which would be padded: with DBSPACE the pages conflict, as MOVE (DBCS) pads with DBCS spaces (HRLHLHDBCS16), \
+                         Mixed Data Items has single-byte spaces in an alphanumeric item (40QTXoFe5w1Rp8oV1~mJeQ), and the general MOVE allows no such MOVE \
+                         (coCjRdkXPXzYULBDaoBD8g); with NODBSPACE a DBCS space is x\"2020\" (HRCDRHCDIR2J), and it is padded with x\"20\"",
+                        p.name, place.name
+                    )),
+                    // Whether it is padded, and with how many bytes, is only known when it runs.
+                    (None, _) => error(node, format!(
+                        "not supported: moving {} to {}, as the sending item {} has no fixed length (reference modification or a variable length), so it could be \
+                         padded, with DBCS spaces as MOVE (DBCS) says (HRLHLHDBCS16), or with half of one",
+                        p.name, place.name, p.name
+                    )),
+                    (Some(_), None) => error(node, format!(
+                        "not supported: moving {} to {}, as the receiving item {} has no fixed length (reference modification or a variable length), so it could be \
+                         padded, with DBCS spaces as MOVE (DBCS) says (HRLHLHDBCS16), or with half of one",
+                        p.name, place.name, place.name
+                    )),
+                }
+            }
             _ => error(node, format!("not supported: moving DBCS characters to {}, which is not alphanumeric (HRLHLHDBCS16)", place.name)),
         }
+    }
+
+    /// [MF] NCHAR: a MOVE with an item or literal of class NCHAR, by the table and rules of HRLHLHEDBC0Y; whether
+    /// `move_to` of cobaltite-runtime makes it, by the kind of the receiver.
+    /// - NCHAR to NCHAR, NCHAR-EDITED or JUSTIFIED NCHAR: the bytes unchanged, padded with DBCS spaces (G3, G4, G5).
+    /// - NCHAR to alphanumeric: the bytes unchanged, padded with single-byte spaces (G2).
+    /// - Alphanumeric, alphabetic or group to NCHAR or NCHAR-EDITED (the note of the table counts groups among
+    ///   the senders): DBCS characters unchanged, the single-byte ones converted (G1, G4). The runtime moves
+    ///   them by `nchar_converted`, which stops the program at a character other than a space, whose
+    ///   "equivalent double-byte character" no manual gives. A literal is converted here, see `nchar_literal`.
+    /// - An NCHAR-EDITED sender (S1), and another than NCHAR to JUSTIFIED NCHAR (S2), are errors.
+    fn check_nchar_move(&self, from: &Operand, place: &Place, node: &Tree) -> Result<bool> {
+        let is_literal = self.moved_dbcs_literal.get();
+        let is_nchar = |k: &Kind| matches!(k, Kind::Dbcs(Some(_), _, Some(_)));
+        let is_group = place.part.is_none() && place.item.is_some_and(|i| self.owner(place).program.items[i].is_group());
+        if let Operand::Item(p) = from {
+            if matches!(&*p.kind, Kind::Dbcs(_, DbcsForm::Edited(_), _)) {
+                return error(node, format!("{} is NCHAR-EDITED, which cannot be the sending item of a MOVE (HRLHLHEDBC0Y S1)", p.name));
+            }
+        }
+        if !is_nchar(&place.kind) {
+            return match (&*place.kind, from) {
+                // To a group, as any MOVE to one, see `move_to`.
+                (Kind::Text, Operand::Item(_)) if is_group => Ok(false),
+                (Kind::Text, Operand::Item(_) | Operand::Text(_)) => Ok(true),
+                (_, Operand::Item(p)) => error(
+                    node,
+                    format!(
+                        "not supported: moving {}, which is of class NCHAR, to {}, as the table of HRLHLHEDBC0Y moves NCHAR only to \
+                         alphanumeric items without JUSTIFIED and to items of class NCHAR",
+                        p.name, place.name
+                    ),
+                ),
+                _ => error(
+                    node,
+                    format!(
+                        "not supported: moving an NCHAR literal to {}, as the table of HRLHLHEDBC0Y moves NCHAR only to alphanumeric items \
+                         without JUSTIFIED and to items of class NCHAR",
+                        place.name
+                    ),
+                ),
+            };
+        }
+        let sends_nchar = match from {
+            Operand::Item(p) => is_nchar(&p.kind),
+            Operand::Text(_) | Operand::Figurative(Figurative::All(_)) => is_literal,
+            Operand::Figurative(Figurative::Space) => true,
+            _ => false,
+        };
+        if matches!(&*place.kind, Kind::Dbcs(_, DbcsForm::Right, _)) && !sends_nchar {
+            return error(node, format!("{} is JUSTIFIED and of class NCHAR, so what is moved to it has to be of class NCHAR (HRLHLHEDBC0Y S2)", place.name));
+        }
+        match from {
+            _ if sends_nchar => Ok(true),
+            Operand::Item(p) if matches!(*p.kind, Kind::Text | Kind::RightText) => Ok(true),
+            Operand::Figurative(f) => {
+                let name = match f {
+                    Figurative::Zero => "ZERO",
+                    Figurative::HighValue => "HIGH-VALUE",
+                    Figurative::LowValue => "LOW-VALUE",
+                    Figurative::Quote => "QUOTE",
+                    _ => "this figurative constant",
+                };
+                error(
+                    node,
+                    format!(
+                        "not supported: moving {name} to {}, which is of class NCHAR: as an alphanumeric figurative constant its characters \
+                         of one byte are converted into \"the equivalent double-byte characters\" (HRLHLHEDBC0Y), whose table no manual has; \
+                         Net Express 5.1 WP1 gives NCHAR values only where nothing but an NCHAR literal is allowed (lhedbc01.htm \"Figurative \
+                         Constants\"), which a MOVE to NCHAR is not, and Visual COBOL makes only SPACE a DBCS literal (HRLHLHDBCS01U777)",
+                        place.name
+                    ),
+                )
+            }
+            _ => error(
+                node,
+                format!(
+                    "not supported: moving this to {}, which is of class NCHAR, as the table of HRLHLHEDBC0Y has only alphanumeric, \
+                     alphabetic and NCHAR senders",
+                    place.name
+                ),
+            ),
+        }
+    }
+
+    /// [MF] NCHAR: an alphanumeric literal, or ALL with one, moved to an item of class NCHAR, with its characters
+    /// converted now as `nchar_converted` converts those of an item (HRLHLHEDBC0Y G1, G4): spaces become DBCS spaces,
+    /// DBCS characters stay; any other character is refused here. `None` if it is no such MOVE.
+    fn nchar_literal(&self, from: &Operand, place: &Place, node: &Tree) -> Result<Option<Operand>> {
+        let Kind::Dbcs(Some(space), form, Some(code)) = &*place.kind else { return Ok(None) };
+        // JUSTIFIED needs an NCHAR sender (S2), which `check_nchar_move` tells.
+        if self.moved_dbcs_literal.get() || *form == DbcsForm::Right {
+            return Ok(None);
+        }
+        // What is cut off is not converted.
+        let length = match form {
+            DbcsForm::Edited(b) => Some(2 * b.iter().filter(|b| b.is_none()).count()),
+            _ if place.part.is_none() && place.has_fixed_length() => Some(place.size),
+            _ => None,
+        };
+        let converted = |t: &[u8], length: Option<usize>| match nchar_converted(t, *space, *code, length.unwrap_or(2 * t.len())) {
+            Ok(c) => Ok(c),
+            Err(fault) => error(node, fault.to_string()),
+        };
+        Ok(match from {
+            Operand::Text(t) => Some(Operand::Text(converted(t, length)?)),
+            Operand::Figurative(Figurative::All(t)) if !t.is_empty() => Some(Operand::Figurative(Figurative::All(converted(t, None)?))),
+            _ => None,
+        })
     }
 
     /// HOST-NUMMOVE of Micro Focus: a numeric item of USAGE DISPLAY which is moved stops the
@@ -633,6 +867,12 @@ impl Lowerer<'_> {
         let Operand::Item(p) = from else { return };
         if !self.program.settings.host_num_move || !crate::conditions::is_zoned(p) {
             return;
+        }
+        // [MF] With SPZERO too: no page tells which of the two counts for spaces (HRCDRHCDIR8U, HRCDRHCDIR64).
+        if self.spaces_zero == Some(true) {
+            let text = format!("not supported: moving {} with spaces in it, with HOST-NUMMOVE and SPZERO of Micro Focus, as no page tells which of the two counts then (HRCDRHCDIR8U, HRCDRHCDIR64)", p.name);
+            let has_space = crate::conditions::has_space(self, p);
+            self.when(has_space, s, |l| l.add(Operation::Fail(text), s));
         }
         let text = format!("not supported: moving {} with HOST-NUMMOVE, as its characters are not a valid number", p.name);
         self.when(Condition::Not(Box::new(Condition::Class(p.clone(), Class::Numeric))), s, |l| l.add(Operation::Fail(text), s));
@@ -699,9 +939,11 @@ impl Lowerer<'_> {
         let from_group = matches!(&from, Operand::Item(p) if is_group(self, p));
         let mut moves: Vec<(Operand, Vec<Place>)> = Vec::new();
         for (place, node) in to {
-            let is_dbcs_move = self.check_micro_focus_dbcs_move(&from, &place, &node)?;
+            // [MF] NCHAR: an alphanumeric literal gets its characters converted for an item of class NCHAR.
+            let converted = self.nchar_literal(&from, &place, &node)?;
+            let is_dbcs_move = converted.is_some() || self.check_micro_focus_dbcs_move(&from, &place, &node)?;
             let (from, place) = match &from {
-                _ if is_dbcs_move => (from.clone(), place),
+                _ if is_dbcs_move => (converted.unwrap_or_else(|| from.clone()), place),
                 Operand::Item(_) if from_group => (from.clone(), raw(&place)),
                 Operand::Item(p) if is_wide(&place.kind) && self.is_plain_group(p) => (from.clone(), raw(&place)),
                 // SIGNDISCARD of Micro Focus (GUID-FC4EC52A): the group is taken as an alphanumeric item.
@@ -733,13 +975,18 @@ impl Lowerer<'_> {
             if place.kind.is_national() {
                 self.check_characters(&from, &node)?;
             }
-            if let (Kind::Dbcs(None, _), Operand::Item(p)) = (&*place.kind, &from) {
+            if let (Kind::Dbcs(None, ..), Operand::Item(p)) = (&*place.kind, &from) {
                 if place.part.is_none() && p.part.is_none() && p.size < place.size {
                     let text = "as it is not known which spaces DBCS items have";
                     return error(&node, format!("not supported: moving the shorter {} to {}, {text}", p.name, place.name));
                 }
             }
-            let kind = |o: &Operand| if let Operand::Item(p) = o { Some(p.kind.clone()) } else { None };
+            // Literals only with the same bytes, as one converted for NCHAR has others.
+            let kind = |o: &Operand| match o {
+                Operand::Item(p) => (Some(p.kind.clone()), None),
+                Operand::Text(t) | Operand::Figurative(Figurative::All(t)) => (None, Some(t.clone())),
+                _ => (None, None),
+            };
             match moves.last_mut().filter(|m| kind(&m.0) == kind(&from)) {
                 Some(last) => last.1.push(place),
                 None => moves.push((from, vec![place])),
@@ -782,13 +1029,14 @@ impl Lowerer<'_> {
                 }
                 "up" | "down" => {
                     let value = only(&n)?;
-                    let by = self.number_of(self.value(&value)?, &value)?;
+                    let by = self.integer_of(self.value(&value)?, &value)?;
                     let operator = if n.is_node_named("up") { Operator::Add } else { Operator::Subtract };
                     for t in std::mem::take(&mut targets) {
                         if self.move_pointer(&t, &value, n.is_node_named("down"), s)? {
                             continue;
                         }
                         let item = Target { place: self.place(&t)?, rounded: false };
+                        self.integer_receiver(&item.place, &t)?;
                         let sum = binary(operator, item.as_expression(&t)?, by.clone());
                         self.assign(item.place, sum, s);
                     }
@@ -818,7 +1066,7 @@ impl Lowerer<'_> {
             let (Some(first), "true") = (first, value.name().unwrap_or_default()) else { return unsupported(s) };
             let place = self.conditional_variable(target, i)?;
             // [MF] A DBCS literal or SPACE to an item of class DBCS, see `named_condition`.
-            if matches!(*place.kind, Kind::Dbcs(Some(_), _)) && (first.dbcs || matches!(first.low, Operand::Figurative(Figurative::Space))) {
+            if matches!(*place.kind, Kind::Dbcs(Some(_), ..)) && (first.dbcs || matches!(first.low, Operand::Figurative(Figurative::Space))) {
                 self.add(Operation::Move { from: first.low, to: vec![place] }, s);
                 return Ok(());
             }
@@ -894,6 +1142,11 @@ impl Lowerer<'_> {
         })
     }
 
+    /// Whether the place is an item declared COMP-5 (or COMPUTATIONAL-5), whatever its bytes look like.
+    fn is_comp_5(&self, place: &Place) -> bool {
+        place.part.is_none() && place.item.is_some_and(|i| self.owner(place).program.items[i].usage == sem::Usage::NativeBinary)
+    }
+
     /// Whether it is known what DISPLAY shows of an item.
     fn can_show(&self, operand: &Operand, node: &Rc<Tree>) -> Result<()> {
         let Operand::Item(place) = operand else { return Ok(()) };
@@ -905,12 +1158,24 @@ impl Lowerer<'_> {
         if operand.is_dbcs() && operand.dbcs_space().is_none() {
             return error(node, format!("not supported: DISPLAY of {}, as the code page of DBCS characters is not known", place.name));
         }
+        // Without the rule only a zoned number without a sign and without P is shown. Its bytes are its digits,
+        // which DISPLAY of RM/COBOL shows as they are (LRM pp. 301, 306), and so does the value which the run
+        // has without the rule, `micro-focus` (`SELDOM_NEEDED`); `readable` would put in a decimal point.
+        if let Kind::Number(n) = &*place.kind {
+            if !self.knows("run.display-numbers") && !(matches!(n.repr, Repr::Zoned(_)) && !n.signed && n.scale >= 0) {
+                let why = format!("{} is a number which has a sign, is not of USAGE DISPLAY or has P in its picture", place.name);
+                return Err(self.unknown_rule("run.display-numbers", &why, node));
+            }
+        }
         let unknown = match &*place.kind {
             Kind::Number(n) => match n.repr {
                 Repr::Packed => n.signed.then_some("COMP-3 with a sign"),
                 Repr::Decimal => n.signed.then_some("COMP-2 with COMP2\"DECIMAL\" and a sign"),
                 Repr::Zoned(SignPlace::First) => n.signed.then_some("numbers with the sign in the first digit"),
-                Repr::Wrapped { is_little: false } => Some("COMP-X"),                Repr::Integer { .. } if place.name != "RETURN-CODE" => Some("special registers"),
+                // With the highest byte first (run.byte-order big-endian, as on SPARC) COMP-5 has the
+                // bytes of COMP-X, so its usage tells them apart; COMP-5 is shown by run.display-comp-5.
+                Repr::Wrapped { is_little: false } if !self.is_comp_5(place) => Some("COMP-X"),
+                Repr::Integer { .. } if place.name != "RETURN-CODE" => Some("special registers"),
                 _ => None,
             },
             _ => None,
@@ -994,6 +1259,10 @@ impl Lowerer<'_> {
                 _ => return unsupported(s),
             }
         }
+        // cobc -std=acu shows these on the screen (console-is-crt, rules GC+ACU), which was not measured.
+        if self.rules.screens == crate::Screens::ConsoleIsCrt && (to_console || s.child_named("uponClause").is_none()) {
+            return error(s, "not supported: DISPLAY without UPON or UPON CONSOLE, which is on the screen with console-is-crt (rules GC+ACU), and that was not measured".to_string());
+        }
         // Elsewhere national characters are written as they are stored.
         if to_console {
             items = items.into_iter().map(|o| if o.is_national() { display_of(o) } else { o }).collect();
@@ -1010,6 +1279,12 @@ impl Lowerer<'_> {
     fn round(&self, target: &mut Target, node: &Tree) -> Result<()> {
         // It has no effect then.
         if target.place.is_float() && self.rules.is_limited() {
+            return Ok(());
+        }
+        // [MF] "In a floating-point arithmetic operation, the ROUNDED phrase is treated as documentary; the result of a
+        // floating-point operation is always rounded" (HRLHLHDPF60R): as every such receiver, which only point UAR001 reaches.
+        if is_floating(&target.place) && self.rules.precision == cobaltite_rules::Precision::Forty {
+            target.rounded = true;
             return Ok(());
         }
         if is_floating(&target.place) {
@@ -1029,7 +1304,9 @@ impl Lowerer<'_> {
                     if !matches!(&*place.kind, Kind::Number(_) | Kind::Floating(_)) && place.kind.numeric_editing().is_none() {
                         return error(&n, format!("{} is not a number", place.name));
                     }
-                    crate::operands::can_compute_with(&self.rules, &place, &n)?;
+                    if !(self.floats_by_statement.get() && is_floating(&place)) {
+                        crate::operands::can_compute_with(&self.rules, self, &place, &n)?;
+                    }
                     out.push(Target { place, rounded: false });
                     if self.rounds_all.get() {
                         self.round(out.last_mut().expect("it was pushed"), node)?;
@@ -1050,7 +1327,7 @@ impl Lowerer<'_> {
     /// The operands right in `node`: those before TO, FROM and so on.
     fn addends(&self, node: &Rc<Tree>) -> Result<Vec<Expression>> {
         let is_operand = |n: &Rc<Tree>| matches!(n.name(), Some("identifier" | "literal"));
-        nodes(node).iter().filter(|n| is_operand(n)).map(|n| self.number_of(self.value(n)?, n)).collect()
+        nodes(node).iter().filter(|n| is_operand(n)).map(|n| self.computed_of(self.value(n)?, n)).collect()
     }
 
     /// The items of two groups which have the same names, as the program sees
@@ -1093,12 +1370,17 @@ impl Lowerer<'_> {
                 return error(s, format!("not supported: CORRESPONDING with {name}, which cannot be moved to the other one"));
             }
         }
-        // None of them is in a table which the group is not in.
-        let place = |name: &Name, program, item| {
+        // None of them is in a table which the group is not in. Each is named by its own name, not that of
+        // the group, for what is said about it.
+        let place = |name: &Name, program, item, own: &sem::Program| {
             let target = sem::Target { program, definition: Definition::Item(item) };
-            self.place_in(Some(target), &name.node, self.subscripts(&name.subscripts)?)
+            let place = self.place_in(Some(target), &name.node, self.subscripts(&name.subscripts)?)?;
+            Ok(match own.items[item].name.as_deref() {
+                Some(own) => Place { name: own.to_uppercase(), ..place },
+                None => place,
+            })
         };
-        pairs.into_iter().map(|(i, j)| Ok((place(&a, a_id, i)?, place(&b, b_id, j)?))).collect()
+        pairs.into_iter().map(|(i, j)| Ok((place(&a, a_id, i, a_in)?, place(&b, b_id, j, b_in)?))).collect()
     }
 
     /// ADD and SUBTRACT with CORRESPONDING. All are computed, also if one of them
@@ -1108,11 +1390,18 @@ impl Lowerer<'_> {
         let Some(group) = nodes(&to).into_iter().next() else { return unsupported(s) };
         let rounded = parts(&to).iter().any(|p| matches!(p, Part::Word(w) if w == "ROUNDED"));
         let pairs = self.corresponding(&only(&from)?, &group, s)?;
+        // [MF] FP-ROUNDING but "ISO2002": all receivers are rounded if one of the sending items is in floating point, and but
+        // "ISO2002" and "OSVS" also if one of the receivers is (HRCDRHCDIR8R), whichever pair it is in.
+        let settings = &self.program.settings;
+        let rounded = rounded
+            || (settings.rounds_after_floating && pairs.iter().any(|(from, _)| is_floating(from)))
+            || (settings.rounds_with_floating_receiver && pairs.iter().any(|(_, to)| is_floating(to)));
         if pairs.is_empty() {
             self.compute_for(s, Expression::Number(Decimal::new(0, 0)), Vec::new(), Update::Replace, false)?;
         }
         for (i, (from, place)) in pairs.into_iter().enumerate() {
-            let value = self.number_of(Value::Operand(Operand::Item(from)), &group)?;
+            let value = self.computed_of(Value::Operand(Operand::Item(from)), &group)?;
+            crate::operands::can_compute_with(&self.rules, self, &place, &group)?;
             let mut target = Target { place, rounded: false };
             if rounded {
                 self.round(&mut target, &to)?;
@@ -1220,6 +1509,8 @@ impl Lowerer<'_> {
         let Some(remainder) = s.child_named("remainder") else {
             return self.arithmetic(s, binary(Operator::Divide, dividend, divisor), targets, Update::Replace, context);
         };
+        // The quotient of which the remainder is computed is not shaped as an expression.
+        self.needs("run.arithmetic", s)?;
         let remainder = self.targets(&remainder)?.pop();
         let (Some(t), Some(remainder), true) = (targets.pop(), remainder, targets.is_empty()) else {
             return unsupported(s);
@@ -1240,18 +1531,37 @@ impl Lowerer<'_> {
         // The quotient as an intermediate result.
         if self.program.settings.has_host_arithmetic() {
             let mut quotient = binary(Operator::Divide, dividend.clone(), divisor.clone());
-            shape(&mut quotient, t.decimals(), most_digits(&self.rules));
+            if self.rules.precision == cobaltite_rules::Precision::OsVs {
+                // A single pair, which TRUNC can make an intermediate result (GC26-3857-3, p. 419).
+                // The places of the quotient, from which the remainder is computed (p. 170); edited ones as with none
+                // before the point, which can only refuse more.
+                let places = match &*t.place.kind {
+                    Kind::Number(n) => n.form(),
+                    _ => cobaltite_runtime::Form { integer: 0, decimals: t.places() },
+                };
+                let r = crate::os_vs::Receiver { pair: true, binary: crate::os_vs::is_cut_binary(&t.place), binary_operand: false, stored: Some(places) };
+                self.shaped_for(&mut quotient, &[t.receiver()], 0, Some(r), s)?;
+            } else {
+                shape(&mut quotient, t.decimals(), most_digits(&self.rules));
+            }
             self.host_arithmetic(&quotient, s)?;
         }
-        let checked = has_size_error(s);
+        self.reports_with_acos(s)?;
+        let checked = self.is_checked(s);
         let quotient = Store { to: t.place, rounded: t.rounded, with: None };
-        self.add(Operation::Divide { dividend, divisor, quotient, remainder: remainder.place, checked }, s);
+        let unchecked = self.unchecked(s, &[&dividend, &divisor]);
+        self.add(Operation::Divide { dividend, divisor, quotient, remainder: remainder.place, checked, unchecked }, s);
         self.on_size_error(s, context)
     }
 
     fn compute(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
+        // `**` by an integral literal comes as products, which have n - 2 operations more than the source.
+        self.power_products.set(0);
         let value = self.raw(&part(s, "arithmeticExpression")?)?;
-        self.arithmetic(s, value, self.targets(s)?, Update::Replace, context)
+        self.computed_products.set(Some(self.power_products.get()));
+        let done = self.arithmetic(s, value, self.targets(s)?, Update::Replace, context);
+        self.computed_products.set(None);
+        done
     }
 
     fn arithmetic(
@@ -1270,10 +1580,46 @@ impl Lowerer<'_> {
     }
 
     /// `continues`: see [`Operation::Compute`].
-    fn compute_for(&mut self, s: &Rc<Tree>, mut value: Expression, targets: Vec<Target>, update: Update, continues: bool) -> Result<()> {
-        let wanted = targets.iter().map(Target::decimals).max().unwrap_or(0).max(decimals(&value));
-        let most = most_digits(&self.rules);
-        let form = shape(&mut value, wanted, most);
+    fn compute_for(&mut self, s: &Rc<Tree>, mut value: Expression, mut targets: Vec<Target>, update: Update, continues: bool) -> Result<()> {
+        // [MF] FP-ROUNDING but "ISO2002" rounds the receivers if a sending item is in floating point, and but "ISO2002" and
+        // "OSVS" also if a receiver is (HRCDRHCDIR8R; ADD and SUBTRACT CORRESPONDING decide in `each_corresponding`).
+        // A COMP-1 or COMP-2 item is only reached where the policy accepts UAR001 (`operands::can_compute_with`); a
+        // floating-point receiver is rounded in any case, below.
+        let settings = &self.program.settings;
+        if (settings.rounds_after_floating && has_floating(&value))
+            || (settings.rounds_with_floating_receiver && targets.iter().any(|t| is_floating(&t.place)))
+        {
+            for t in targets.iter_mut().filter(|t| !is_floating(&t.place)) {
+                self.round(t, s)?;
+            }
+        }
+        // [MF] And a floating-point receiver is always rounded (HRLHLHDPF60R, `round`).
+        if self.rules.precision == cobaltite_rules::Precision::Forty {
+            targets.iter_mut().filter(|t| is_floating(&t.place)).for_each(|t| t.rounded = true);
+        }
+        if self.ibm_arith_extend() {
+            extended_floats(s, &value, &targets, update)?;
+        }
+        let receivers: Vec<_> = targets.iter().map(Target::receiver).collect();
+        let products = self.computed_products.take().unwrap_or(0);
+        // ARITHMETIC"OSVS": the last operation stores into the receiver if there is one, with GIVING or COMPUTE
+        // (GC26-3857-3, p. 420); otherwise it is an intermediate result, as with ADD A B TO C.
+        let direct = (matches!(update, Update::Replace) && targets.len() == 1).then(|| crate::os_vs::Receiver {
+            pair: crate::os_vs::operations(&value) as isize - products == 1,
+            binary: crate::os_vs::is_cut_binary(&targets[0].place),
+            ..Default::default()
+        });
+        // ADD A TO B: a single pair, unless the value is computed from several operands.
+        let alone = crate::os_vs::operations(&value) == 0;
+        let binary_operand = matches!(&value, Expression::Item(p) if crate::os_vs::is_cut_binary(p));
+        if self.rules.precision == cobaltite_rules::Precision::OsVs
+            && targets.iter().any(|t| is_floating(&t.place))
+            && matches!(value, Expression::Binary { .. } | Expression::Negate(_))
+        {
+            return error(s, "not supported: an arithmetic expression for a floating-point receiver with ARITHMETIC\"OSVS\", as Appendix D \
+                             of IBM VS COBOL for OS/VS (GC26-3857-3, p. 419) counts the decimals of the receivers in dmax, and those have none");
+        }
+        let form = self.shaped_for(&mut value, &receivers, 0, direct, s)?;
         self.host_arithmetic(&value, s)?;
         let mut stores = Vec::new();
         for t in targets {
@@ -1281,27 +1627,39 @@ impl Lowerer<'_> {
                 Update::Replace => None,
                 Update::With(operator) => {
                     let mut e = binary(operator, t.as_expression(s)?, Expression::Value(form));
-                    let wanted = t.decimals().max(decimals(&e));
-                    shape(&mut e, wanted, most);
+                    let r = crate::os_vs::Receiver { pair: alone, binary: crate::os_vs::is_cut_binary(&t.place), binary_operand, stored: None };
+                    self.shaped_for(&mut e, &[t.receiver()], 0, Some(r), s)?;
                     Some(e)
                 }
             };
             stores.push(Store { to: t.place, rounded: t.rounded, with });
         }
-        self.add(Operation::Compute { value, stores, checked: has_size_error(s), continues }, s);
+        let values: Vec<_> = std::iter::once(&value).chain(stores.iter().filter_map(|s| s.with.as_ref())).collect();
+        let unchecked = self.unchecked(s, &values);
+        self.reports_with_acos(s)?;
+        self.add(Operation::Compute { value, stores, checked: self.is_checked(s), continues, unchecked }, s);
         Ok(())
     }
 
     /// For the program's own assignments, and those without other phrases.
     pub fn assign(&mut self, to: Place, mut value: Expression, node: &Tree) {
         let target = Target { place: to, rounded: false };
-        let wanted = target.decimals().max(decimals(&value));
-        shape(&mut value, wanted, most_digits(&self.rules));
+        let r = crate::os_vs::Receiver {
+            pair: crate::os_vs::operations(&value) == 1,
+            binary: crate::os_vs::is_cut_binary(&target.place),
+            ..Default::default()
+        };
+        if let Err(e) = self.shaped_for(&mut value, &[target.receiver()], 0, Some(r), node) {
+            self.fail(e);
+            return;
+        }
         let stores = vec![Store { to: target.place, rounded: false, with: None }];
-        self.add(Operation::Compute { value, stores, checked: false, continues: false }, node);
+        self.add(Operation::Compute { value, stores, checked: false, continues: false, unchecked: Unchecked::CUT }, node);
     }
 
     fn on_size_error(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
+        // The statements of the phrases are not those which `extended_floats` checked.
+        self.floats_by_statement.set(false);
         self.phrases(s, "onSizeError", "notOnSizeError", context);
         Ok(())
     }
@@ -1348,7 +1706,8 @@ impl Lowerer<'_> {
     fn if_statement(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         // What is in the branches is looked at even if the condition is not
         // supported, to find everything which is not.
-        let condition = self.condition(&part(s, "condition")?);
+        // [MF] Its comparisons are of those which DBSPACE"MIXED" defines (HRCDRHCDIR2J).
+        let condition = self.with_mixed(true, || self.condition(&part(s, "condition")?));
         let body = |n: &str| s.child_named(n).and_then(|p| p.child_named("nestedStatements"));
         let (result, condition) = match condition {
             Ok(c) => (Ok(()), c),
@@ -1360,7 +1719,7 @@ impl Lowerer<'_> {
     }
 
     fn evaluate(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
-        let subjects = s.children_named("subject").iter().map(|n| self.subject(n)).collect::<Result<Vec<_>>>()?;
+        let subjects = s.children_named("subject").iter().map(|n| self.with_mixed(true, || self.subject(n))).collect::<Result<Vec<_>>>()?;
         let after = self.block();
         // Those of a WHEN without statements, which shares the next ones.
         let mut pending: Option<Condition> = None;
@@ -1376,7 +1735,7 @@ impl Lowerer<'_> {
                     }
                     let mut all: Option<Condition> = None;
                     for (subject, object) in subjects.iter().zip(&objects) {
-                        let c = self.selection(subject, object)?;
+                        let c = self.with_mixed(true, || self.selection(subject, object))?;
                         // Each subject and object of a value is a simple condition, for coverage; one of TRUE or FALSE
                         // has its own.
                         let c = if matches!(subject, Subject::Value(..)) { self.observed(c, object) } else { c };
@@ -1518,7 +1877,7 @@ impl Lowerer<'_> {
             "times" => {
                 let n = only(&phrase)?;
                 self.no_mentions(&n)?;
-                let times = self.number_of(self.value(&n)?, &n)?;
+                let times = self.integer_of(self.value(&n)?, &n)?;
                 let left = self.counter("(times)", 18);
                 self.assign(left.clone(), times, s);
                 let (test, start) = (self.block(), self.block());
@@ -1569,7 +1928,8 @@ impl Lowerer<'_> {
     /// `node`: an `until`, or what has one.
     fn until(&self, node: &Rc<Tree>) -> Result<Condition> {
         match node.child_named("condition") {
-            Some(c) => self.condition(&c),
+            // [MF] Its comparisons are of those which DBSPACE"MIXED" defines (HRCDRHCDIR2J).
+            Some(c) => self.with_mixed(true, || self.condition(&c)),
             None if upper(node).ends_with("UNTIL EXIT") || upper(node).ends_with("NO LIMIT") => Ok(Condition::Always(false)),
             None => unsupported(node),
         }
@@ -1583,6 +1943,7 @@ impl Lowerer<'_> {
             if !matches!(&*item.kind, Kind::Number(_) | Kind::Floating(_)) {
                 return error(&target, format!("{} is not a number", item.name));
             }
+            self.changed_number(&item, &target)?;
             let value = |n: &str| -> Result<Expression> {
                 let inner = only(&*part(&node, n)?)?;
                 self.number_of(self.value(&inner)?, &inner)
@@ -1684,7 +2045,7 @@ impl Lowerer<'_> {
         match (s.child_named("dependingOn"), targets.as_slice()) {
             (Some(on), [_, ..]) => {
                 let item = only(&on)?;
-                let on = self.number_of(self.value(&item)?, &item)?;
+                let on = self.integer_of(self.value(&item)?, &item)?;
                 self.debug_statement(s)?;
                 self.because("", s);
                 let otherwise = self.block();
@@ -1868,6 +2229,115 @@ pub(crate) fn part(node: &Rc<Tree>, name: &str) -> Result<Rc<Tree>> {
 
 pub(crate) fn has_size_error(s: &Tree) -> bool {
     s.has_child("onSizeError") || s.has_child("notOnSizeError")
+}
+
+impl Lowerer<'_> {
+    /// Whether the targets of the arithmetic statement `s` keep their values on a size error: with ON SIZE ERROR,
+    /// and with NOT ON SIZE ERROR alone where `run.not-on-size-error-alone` is "keep" (cobc 3.2).
+    pub(crate) fn is_checked(&self, s: &Tree) -> bool {
+        s.has_child("onSizeError") || s.has_child("notOnSizeError") && self.rules.not_alone_size_errors == cobaltite_rules::NotAlone::Keep
+    }
+
+    /// NOT ON SIZE ERROR alone where that is as without a phrase ("If the ON SIZE ERROR phrase is not specified",
+    /// yaGIFm~isanvDJYFRzN45g; RM/COBOL LRM p. 202): the targets
+    /// get what they get without it, and a size error skips the phrase ([`Unchecked::REPORTS`]).
+    pub(crate) fn reports(&self, s: &Tree) -> bool {
+        !s.has_child("onSizeError") && s.has_child("notOnSizeError") && self.rules.not_alone_size_errors == cobaltite_rules::NotAlone::NoPhrase
+    }
+
+    /// [MF] NOT ON SIZE ERROR alone, as without a phrase, with CHECKDIV"ACOS": refused, as its page tells only what
+    /// DIVIDE without ON SIZE ERROR does on division by zero (HRCDRHCDIR1U), not whether that is a size error for the phrase.
+    fn reports_with_acos(&self, s: &Tree) -> Result<()> {
+        if self.reports(s) && self.rules.division_by_zero == cobaltite_rules::DivisionByZero::Dividend {
+            return error(s, "not supported: NOT ON SIZE ERROR without ON SIZE ERROR with CHECKDIV\"ACOS\", as its page does not tell whether division by zero is then a size error (HRCDRHCDIR1U)");
+        }
+        Ok(())
+    }
+
+    /// Which targets of the arithmetic statement `s`, which computes `values`, end the program on a size
+    /// error without ON SIZE ERROR, by `run.size-error-decimal`, `-binary` and `-bytes` (see
+    /// [`Unchecked`]). With `host-arithmetic` (HRCDRHCDIR8C) DISPLAY, COMP-3 and COMP-6 targets lose their
+    /// high-order digits only when no source is in floating point, there is no `**` and no intrinsic
+    /// function, and no operand, no intermediate result and nothing of what is composed of the operands has
+    /// more than 31 digits, as the forms which this gives them count them.
+    pub(crate) fn unchecked(&self, s: &Tree, values: &[&Expression]) -> Unchecked {
+        use cobaltite_rules::SizeErrors;
+        let mut bits = 0;
+        match self.rules.decimal_size_errors {
+            SizeErrors::Cut => {}
+            // "bytes" is only a value of size-error-binary, "notrunc-cut" of size-error-bytes.
+            SizeErrors::Undefined | SizeErrors::Bytes | SizeErrors::NotruncCut => bits |= Unchecked::DECIMAL | Unchecked::OTHER,
+            SizeErrors::HostArithmetic => {
+                bits |= Unchecked::OTHER;
+                if !is_host_arithmetic(s, values) {
+                    bits |= Unchecked::DECIMAL | Unchecked::HOST;
+                }
+            }
+        }
+        match self.rules.binary_size_errors {
+            SizeErrors::Cut => {}
+            SizeErrors::Bytes => bits |= Unchecked::BINARY | Unchecked::BINARY_BYTES,
+            _ => bits |= Unchecked::BINARY,
+        }
+        if self.reports(s) {
+            bits |= Unchecked::REPORTS;
+        }
+        if self.rules.bytes_size_errors != SizeErrors::Cut {
+            bits |= Unchecked::BYTES;
+            if self.rules.bytes_size_errors == SizeErrors::NotruncCut {
+                bits |= Unchecked::WHOLE_CUT;
+            }
+        }
+        Unchecked::new(bits)
+    }
+}
+
+/// [MF] Whether HOSTARITHMETIC cuts the high-order digits of a decimal target of `s` (HRCDRHCDIR8C):
+/// see [`Lowerer::unchecked`].
+fn is_host_arithmetic(s: &Tree, values: &[&Expression]) -> bool {
+    fn has_power(t: &Tree) -> bool {
+        // `**` by an integral literal can be products by now.
+        t.is_node_named("power") || t.children().iter().any(|c| has_power(c))
+    }
+    /// Digits before and after the point of what `e` computes, and in `widest` the most digits of it or any part.
+    /// The forms of intermediate results are capped at their limit, so a sum, a product and a quotient are counted
+    /// from their operands: a sum has one integer digit more than the wider and the most decimals, a product the
+    /// digits of both, a quotient the integer digits of the dividend and the decimals of the divisor before the point.
+    fn shape(e: &Expression, widest: &mut u32) -> Option<(u32, u32)> {
+        let split = |digits: u32, scale: i32| match scale {
+            s if s < 0 => (digits + s.unsigned_abs(), 0),
+            s => (digits.saturating_sub(s as u32), s as u32),
+        };
+        let (integer, decimals) = match e {
+            Expression::Function(_) | Expression::Float(_) => return None,
+            Expression::Number(n) => split(n.value.unsigned_abs().checked_ilog10().map_or(1, |d| d + 1), n.scale),
+            Expression::Item(p) => match &*p.kind {
+                Kind::Number(n) => split(n.digits, n.scale),
+                // "送り側項目が浮動小数点項目ではない" (HRCDRHCDIR8C), which only point UAR001 reaches.
+                Kind::Floating(_) => return None,
+                _ => (0, 0),
+            },
+            Expression::Value(form) => (form.integer, form.decimals),
+            Expression::Negate(e) => shape(e, widest)?,
+            Expression::Binary { operator: Operator::Power, .. } => return None,
+            Expression::Binary { operator, left, right, form } => {
+                let ((li, ld), (ri, rd)) = (shape(left, widest)?, shape(right, widest)?);
+                let (i, d) = match operator {
+                    Operator::Multiply => (li + ri, ld + rd),
+                    Operator::Add | Operator::Subtract => (li.max(ri) + 1, ld.max(rd)),
+                    _ => (li + rd, ld),
+                };
+                (i.max(form.integer), d.max(form.decimals))
+            }
+        };
+        *widest = (*widest).max(integer + decimals);
+        Some((integer, decimals))
+    }
+    let fits = |e: &&Expression| {
+        let mut widest = 0;
+        !e.is_float() && shape(e, &mut widest).is_some() && widest <= 31
+    };
+    !has_power(s) && values.iter().all(fits)
 }
 
 fn sum(all: Vec<Expression>, node: &Tree) -> Result<Expression> {

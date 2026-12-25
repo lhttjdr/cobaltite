@@ -470,7 +470,7 @@ fn operation_roles<'p>(o: &'p Operation, out: &mut Vec<(&'p Place, Role)>) {
             let role = if is_numeric(from) { Role::Set } else { Role::Unknown };
             to.iter().for_each(|t| target(t, role, out));
         }
-        Operation::Compute { value, stores, checked, continues } => {
+        Operation::Compute { value, stores, checked, continues, .. } => {
             add(places_of(&|all| expression(value, all)), Role::Used, out);
             // On a size error a target keeps its value.
             let role = if *checked || *continues { Role::Changed } else { Role::Set };
@@ -480,7 +480,7 @@ fn operation_roles<'p>(o: &'p Operation, out: &mut Vec<(&'p Place, Role)>) {
                 s.with.iter().for_each(|e| add(places_of(&|all| expression(e, all)), Role::Used, out));
             }
         }
-        Operation::Divide { dividend, divisor, quotient, remainder, checked } => {
+        Operation::Divide { dividend, divisor, quotient, remainder, checked, .. } => {
             add(places_of(&|all| expression(dividend, all)), Role::Used, out);
             add(places_of(&|all| expression(divisor, all)), Role::Used, out);
             let role = if *checked || quotient.with.is_some() { Role::Changed } else { Role::Set };

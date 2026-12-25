@@ -1,0 +1,11 @@
+format = 1
+
+[[sql]]
+statement = "INSERT INTO T VALUES (:K)"
+sqlcode = 0
+rowid = "AAAR3sAAEAAAACXAAA"
+
+[[sql]]
+statement = "UPDATE T SET K = 2 WHERE ROWID = :MY-ROWID"
+with = { MY-ROWID = "AAAR3sAAEAAAACXAAA" }
+sqlcode = 0

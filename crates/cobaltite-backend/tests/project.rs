@@ -676,3 +676,45 @@ fn executed_sql() {
     w.refresh(&[f.write("copy/EXEC.cpy", copied.as_bytes())]).unwrap();
     assert!(w.executed(&file).is_empty() && w.changes() > before);
 }
+
+/// The encoding of the text of a program file which was not read from the file, as from an editor whose buffer is not
+/// saved, is that of the `[[override]]` of the project which gives the file one, as the parser has it for the file
+/// (T0305, cobaltite_backend::convert::program_encoding): eleven kanji of a currency string of Micro Focus are 22 bytes
+/// in Shift_JIS, within the 32 which it can have (HRLHLHPDF205), and 33 in UTF-8, the encoding of the project. The
+/// same with the settings of the project for the file (`settings_for`, as the LSP and the GUI give them) and with
+/// those of the project, which have the override only in `file_encodings`.
+#[test]
+fn editor_text_honours_an_override_of_the_project_hrlhlhpdf205() {
+    let toml = "[source]\ndialect = \"mf\"\nformat = \"fixed\"\nencoding = \"UTF-8\"\n[[override]]\nfiles = \"sjis/**\"\nencoding = \"Shift_JIS\"\n";
+    let f = Folder::new("editor-override", &[(cobaltite_project::FILE_NAME, toml.as_bytes())]);
+    let w = Workspace::open(&f.0).unwrap();
+    let text = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       ENVIRONMENT DIVISION.\n       CONFIGURATION SECTION.\n       SPECIAL-NAMES.\n           CURRENCY SIGN IS\n               '漢字漢字漢字漢字漢字漢'\n               WITH PICTURE SYMBOL '#'.\n       PROCEDURE DIVISION.\n           STOP RUN.\n";
+    let long = "can only have 32 bytes, by HRLHLHPDF205";
+    let b = CobaltiteBackend::new();
+    let messages = |path: &str, settings: &ParserSettings| -> Vec<String> {
+        let r = b.parse_text(path, text.to_string(), settings).unwrap();
+        assert!(r.valid_input, "{path}: {:?}", r.messages);
+        b.names(r.parse_id, settings).unwrap().messages.into_iter().map(|m| m.text).collect()
+    };
+    // Not saved: neither file is there.
+    let (sjis, other) = (f.path("sjis/P.cbl"), f.path("P.cbl"));
+    assert!(!Path::new(&sjis).exists() && !Path::new(&other).exists());
+    let for_file = w.project().settings_for(Path::new(&sjis));
+    assert_eq!(for_file.encoding, "Shift_JIS");
+    assert_eq!(cobaltite_backend::convert::program_encoding(Path::new(&sjis), &for_file).unwrap(), "Shift_JIS");
+    let found = messages(&sjis, &for_file);
+    assert!(!found.iter().any(|m| m.contains(long)), "{found:?}");
+    let of_project = w.project().settings_for(Path::new(&other));
+    assert_eq!(of_project.encoding, "UTF-8");
+    assert_eq!(cobaltite_backend::convert::program_encoding(Path::new(&sjis), &of_project).unwrap(), "Shift_JIS");
+    let found = messages(&sjis, &of_project);
+    assert!(!found.iter().any(|m| m.contains(long)), "{found:?}");
+    // Without the override, in UTF-8.
+    let found = messages(&other, &of_project);
+    assert!(found.iter().any(|m| m.contains(long)), "{found:?}");
+    // An empty encoding is UTF-8, by its name; one which is not known is refused.
+    let empty = ParserSettings { encoding: String::new(), file_encodings: Vec::new(), ..of_project.clone() };
+    assert_eq!(cobaltite_backend::convert::program_encoding(Path::new(&other), &empty).unwrap(), "UTF-8");
+    let unknown = ParserSettings { encoding: "no-such-code-set".into(), ..empty };
+    assert!(cobaltite_backend::convert::program_encoding(Path::new(&other), &unknown).unwrap_err().message.contains("no-such-code-set"));
+}

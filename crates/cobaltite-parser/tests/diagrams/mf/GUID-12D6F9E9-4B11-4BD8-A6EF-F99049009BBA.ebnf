@@ -1,6 +1,7 @@
 id: GUID-12D6F9E9-4B11-4BD8-A6EF-F99049009BBA
 page: GUID-A70711D9-32FD-4C3E-A7FC-84676903700E コンストラクター, constructor-header
-versions: 3.0-12.0
+versions: 2.3-12.0
+# 2.3: the page GUID-A70711D9-32FD-4C3E-A7FC-84676903700E of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED23/html) references GUID-12D6F9E9-4B11-4BD8-A6EF-F99049009BBA-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the English image (constuctor-headermanaged-png_guid-12d6f9e9-4b1_hec1742957245, page 3j3mu~pwp6RFLAc40OW12g) has the size of the Japanese image of 11.0, with the same syntax
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
@@ -8,5 +9,9 @@ template: CLASS-ID. C1.
 template: {}
 template: END METHOD.
 template: END CLASS C1.
+known: METHOD-ID NEW (PAR1 AS BINARY-LONG) . | MF:17 flagged (sourced) | specifying parameters in the method signature came with 2.2 Update 1, level 17 (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 79), though the pictures of 2.2 Update 1 and 2 do not draw it
+known: METHOD-ID NEW PUBLIC . | MF:16,MF:17 flagged | access modifiers are in the method-id paragraph of the Language Reference of 2.1 (HRLHLHPDFX06, GUID-AFDE1C5D@3.0-4.0); an inference, not said there: that its method-name-1 may be NEW (the managed pages write a constructor as a method named NEW); the picture of 2.1 to 2.2 Update 2 here does not draw them
+known: METHOD-ID NEW STATIC . | MF:16,MF:17 flagged (sourced) | the managed pages of 2.1 use it (GUID-AD6B1202, フィールド: method-id new static.), though the picture of 2.1 to 2.2 Update 2 here does not draw it
+known: METHOD-ID NEW SYNC . | MF:16,MF:17 flagged (sourced) | the SYNC modifier for methods came with Visual COBOL 2010 R4, level 16 (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 95), though the picture of 2.1 to 2.2 Update 2 here does not draw it
 ---
 METHOD-ID NEW [ method-signature ] [ SYNC ] [ STATIC ] [ access-modifier ] [ attribute-clause ] "."

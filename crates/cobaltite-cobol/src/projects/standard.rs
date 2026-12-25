@@ -15,6 +15,8 @@ pub struct StandardCobolProject {
     defines: Vec<String>,
     working_folder: Option<PathBuf>,
     explicit_copybook_extensions: Vec<String>,
+    sql_include_folders: Vec<Vec<PathBuf>>,
+    cobcpy: Vec<PathBuf>,
 }
 
 impl StandardCobolProject {
@@ -32,6 +34,16 @@ impl StandardCobolProject {
     /// [`CobolProject::explicit_copybook_extensions`]).
     pub fn set_explicit_copybook_extensions(&mut self, extensions: Vec<String>) {
         self.explicit_copybook_extensions = extensions;
+    }
+
+    /// Sets the folders of INCLUDE= of Pro*COBOL, by level (see [`CobolProject::sql_include_folders`]).
+    pub fn set_sql_include_folders(&mut self, folders: Vec<Vec<PathBuf>>) {
+        self.sql_include_folders = folders;
+    }
+
+    /// Sets the folders of COBCPY (see [`CobolProject::cobcpy`]).
+    pub fn set_cobcpy(&mut self, folders: Vec<PathBuf>) {
+        self.cobcpy = folders;
     }
 
     /// Sets the variables for conditional compilation.
@@ -73,9 +85,10 @@ impl CobolProject for StandardCobolProject {
         source_file: Option<&Path>,
         first: crate::copybooks::FirstFolder,
         extensions: &crate::copybooks::Extensions,
+        later: &crate::copybooks::Later,
     ) -> Result<Option<PathBuf>, String> {
         let working = self.working_folder();
-        crate::copybooks::locate_in_order(text_name, library_name, source_file, first, working.as_deref(), &self.copybook_paths, extensions)
+        crate::copybooks::locate_in_order(text_name, library_name, source_file, first, working.as_deref(), &self.copybook_paths, extensions, later)
     }
 
     fn parser_for(&self, file: Option<&Path>) -> ParserKind {
@@ -148,5 +161,13 @@ impl CobolProject for StandardCobolProject {
 
     fn explicit_copybook_extensions(&self) -> &[String] {
         &self.explicit_copybook_extensions
+    }
+
+    fn sql_include_folders(&self) -> &[Vec<PathBuf>] {
+        &self.sql_include_folders
+    }
+
+    fn cobcpy(&self) -> &[PathBuf] {
+        &self.cobcpy
     }
 }

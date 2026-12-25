@@ -1,0 +1,9 @@
+format = 1
+# What Oracle Database Free gave to samecharset-bytes-picn.cbl, as answers: it does the same with them.
+environment = { NLS_LANG = "AMERICAN_AMERICA.AL32UTF8", NLS_NCHAR = "AL16UTF16" }
+other-sql = { sqlcode = 0 }
+
+# X'E38182FF' of a VARCHAR2 in the national character set: X'FF' is U+FFFD.
+[[sql]]
+statement = "SELECT V INTO :NTXT FROM CBL_BYTESN"
+rows = [["\u3042\uFFFD"]]

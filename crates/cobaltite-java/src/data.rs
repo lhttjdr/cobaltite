@@ -299,6 +299,19 @@ pub(crate) fn operation_places<'p>(o: &'p Operation, out: &mut Vec<&'p Place>) {
         Operation::SetObject { to, from, .. } => std::iter::once(to).chain(from).for_each(|p| place(p, out)),
         Operation::SetClass { to, .. } => place(to, out),
         Operation::Sql(s) => s.each_place(&mut |p| out.push(p)),
+        Operation::Outside(what) => match what {
+            cobaltite_ir::Outside::CountArguments(to) | cobaltite_ir::Outside::NextArgument(to) | cobaltite_ir::Outside::Line(to) | cobaltite_ir::Outside::Value(to) => place(to, out),
+            cobaltite_ir::Outside::Variable { name, to } => {
+                operand(name, out);
+                place(to, out);
+            }
+            cobaltite_ir::Outside::ChooseArgument(n) => expression(n, out),
+            cobaltite_ir::Outside::SetLine(o) | cobaltite_ir::Outside::Name(o) | cobaltite_ir::Outside::SetValue(o) => operand(o, out),
+            cobaltite_ir::Outside::SetVariable { name, value } => {
+                operand(name, out);
+                operand(value, out);
+            }
+        },
         // These are refused where the statement is.
         _ => {}
     }
@@ -431,7 +444,7 @@ fn condition<'p>(c: &'p Condition, out: &mut Vec<&'p Place>) {
             expression(a, out);
             expression(b, out);
         }
-        Condition::Texts(a, _, b) => {
+        Condition::Texts(a, _, b) | Condition::MixedTexts(a, _, b, _) => {
             operand(a, out);
             operand(b, out);
         }
@@ -467,7 +480,16 @@ impl<'a> Translator<'a> {
                 continue;
             }
             let offset = p.items[item].layout.map_or(0, |l| l.offset as usize);
-            bases.insert(chain[0], matches!(place.area, Area::Own | Area::Outer(_)).then(|| place.address - offset));
+            // The address is that of the first occurrence of the tables whose subscripts it has.
+            // INITIALIZE with an item after BY moves to the others at their addresses, without
+            // their subscripts (see `element_of`): those are after the start, and the first is not.
+            let base = matches!(place.area, Area::Own | Area::Outer(_)).then(|| place.address - offset);
+            match bases.get(&chain[0]) {
+                Some(&Some(b)) if base.is_some_and(|a| a > b) => {}
+                _ => {
+                    bases.insert(chain[0], base);
+                }
+            }
             if let Area::External(n) = place.area {
                 self.fields.externals.insert(chain[0], n);
             }
@@ -498,13 +520,28 @@ impl<'a> Translator<'a> {
                 used.extend(chain);
             }
         }
+        // The interpreter makes each EXTERNAL record of the program when it loads it, also one which the program does
+        // not use, and so finds then one which is described longer than in a program before (`Machine::external`,
+        // `external_record` of cobaltite-runtime): so does Java, when it makes the object of the program.
+        for d in self.ir.data.iter().filter(|d| d.groups.is_empty()) {
+            let Area::External(n) = d.area else { continue };
+            let is_it = |i: &ItemId| {
+                let x = &p.items[*i];
+                x.external && x.parent.is_none() && x.file.is_none() && x.name.as_deref().is_some_and(|m| m.to_uppercase() == d.name)
+            };
+            if let Some(record) = p.own_items.clone().find(is_it) {
+                self.fields.externals.entry(record).or_insert(n);
+                bases.entry(record).or_insert(None);
+                used.insert(record);
+            }
+        }
         let in_use = self.find_redefinitions(&used);
         self.find_areas(&used, &in_use, &bases);
         self.find_loop_variables();
 
         self.fields.records = (0..p.items.len()).filter_map(|i| Some((i, *bases.get(&i)?))).collect();
         let mut classes = Scope::with(&[
-            "Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSwitches", "HexFloat", "Functions", "String", "Math", "System", "BigDecimal", "RoundingMode", "Arrays", "Paragraph", "Object", "Objects", "Integer",
+            "Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSwitches", "HexFloat", "Functions", "CobolSql", "CobolDescription", "CobolDatabase", "Unspecified", "String", "Math", "System", "BigDecimal", "RoundingMode", "Arrays", "Paragraph", "Object", "Objects", "Integer",
         ]);
         self.world.classes.iter().for_each(|c| drop(classes.add(c)));
         self.find_files(&used);
@@ -710,6 +747,8 @@ impl<'a> Translator<'a> {
             let class = &self.class;
             fields.push("    /** What others call. It keeps its data from one call to the next. */".into());
             fields.push(format!("    static {class} program = new {class}();"));
+            // Once it is made: CANCEL before that does nothing (Cobol.isLoaded).
+            fields.push(format!("    static {{\n        Cobol.loaded({});\n    }}", crate::encoded::quoted_text(class)));
             if self.world.is_called_statically(self.id) {
                 // As long as the program is there: see Cobol.calledAs.
                 fields.push("    /** How it was called, if at all: true if dynamically. */".into());
@@ -773,15 +812,19 @@ impl<'a> Translator<'a> {
             fields.push(format!("    private static final Cobol.Order {name} = {};", crate::texts::order_of(order)));
         }
         if self.uses_return_code && self.program.parent.is_none() {
-            fields.push(format!("    {}int returnCode;", if self.is_called() { "" } else { "private " }));
+            // In 8 bytes with RTNCODE-SIZE"8" (HRCDRHCDIR5S), as `field_type` has it.
+            let java = if self.ir.return_code.size == 8 { "long" } else { "int" };
+            fields.push(format!("    {}{java} returnCode;", if self.is_called() { "" } else { "private " }));
         }
         if crate::calls::gives(self.ir) {
-            let code = if self.uses_return_code { "returnCode" } else { "0" };
+            let code = if self.uses_return_code { crate::calls::return_code_in_area(self.ir, "returnCode") } else { "0".into() };
             fields.push("    /** The system area of Micro Focus, if GIVING of GOBACK or EXIT PROGRAM put a number there. */".into());
             fields.push("    private long givenArea;\n    private boolean isGiven;".into());
             fields.push("    /** The type and usage of what GIVING put there, and of what systemArea() gave. */\n    private String givenKind;\n    String areaKind;".into());
+            fields.push("    /** The name of what GIVING put there, and of what systemArea() gave, for messages. */\n    private String givenName;\n    String areaName;".into());
+            let return_code = crate::encoded::quoted_text(&self.ir.return_code.name);
             let comp_5 = cobaltite_ir::system_area(self.ir).map(|a| crate::calls::area_kind(&Kind::Number(a.1), self.ir.rules.is_little_endian)).unwrap_or_default();
-            fields.push(format!("    /** What the program gave back, else its RETURN-CODE, once. */\n    long systemArea() {{\n        long area = isGiven ? givenArea : {code};\n        areaKind = isGiven ? givenKind : \"{comp_5}\";\n        isGiven = false;\n        return area;\n    }}"));
+            fields.push(format!("    /** What the program gave back, else its RETURN-CODE, once. */\n    long systemArea() {{\n        long area = isGiven ? givenArea : {code};\n        areaKind = isGiven ? givenKind : \"{comp_5}\";\n        areaName = isGiven ? givenName : {return_code};\n        isGiven = false;\n        return area;\n    }}"));
         }
         self.declare_files(&mut fields);
         let inner = (0..self.world.all.len()).filter(|&i| self.world.parents[i] == Some(self.id));
@@ -1211,6 +1254,7 @@ impl<'a> Translator<'a> {
         let numeric = || {
             let e = Editing::numeric(&picture.text, picture.digits, picture.scale, comma, i.blank_when_zero).ok()?;
             Some(match self.program.pictures.currency_string(&picture.text) {
+                // ASCII, as in the IR (`with_currency_string` of cobaltite-ir).
                 Some((symbol, string)) => e.with_currency_string(symbol, string.as_bytes()),
                 None => e,
             })

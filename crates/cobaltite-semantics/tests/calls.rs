@@ -444,6 +444,65 @@ fn containers_which_are_passed_on() {
     }
 }
 
+/// A program which passes on its current channel by the name which ASSIGN CHANNEL gives:
+/// "A program's current channel is the channel - if there is one - with which it was
+/// invoked", and it "does not change" ("The current channel", CICS TS 5.3 Application
+/// Programming Guide SC34-7401-00, dfhp3_ch_curif); ASSIGN CHANNEL "Returns the
+/// 16-character name of the current channel of the program" (Application Programming
+/// Reference SC34-7402-00, dfhp4_assign; dfhp3_ch_whichcon).
+#[test]
+fn containers_passed_on_in_the_current_channel() {
+    let unit = |name: &str, text: &str| {
+        let text = text.replace('{', "EXEC CICS ").replace('}', " END-EXEC.");
+        let source = program(name, "01 L PIC X.", "", &format!("{text} EXEC CICS RETURN END-EXEC."));
+        let storage = "01 CH PIC X(16).\n01 CH8 PIC X(8).\n01 CHV PIC X(16) VALUE 'C'.\n01 CH20 PIC X(20).\n01 GR.\n 05 CHG PIC X(16).\n01 CHR PIC X(16).\n01 CHRR REDEFINES CHR PIC X(16).\n01 P USAGE POINTER.\n";
+        let source = source.replace("LINKAGE SECTION.\n01 L PIC X.", &format!("{storage}LINKAGE SECTION.\n01 L PIC X.\n01 LK PIC X(16)."));
+        let m = model(&source, Dialect::default());
+        summarize(&m).iter().map(|u| u.at(&|_| ())).collect::<Vec<Unit<()>>>()
+    };
+    let check = |between: &str, expected: &[&str]| {
+        let files = [
+            unit("MAIN", "{PUT CONTAINER('X') CHANNEL('C') FROM(W)} {LINK PROGRAM('SUB') CHANNEL('C')}"),
+            unit("SUB", between),
+            unit("LAST", "{GET CONTAINER('X') INTO(A)}"),
+        ];
+        assert_eq!(link(&files)[0].iter().map(|f| f.text.clone()).collect::<Vec<_>>(), expected, "{between}");
+    };
+    let less = "LAST has room for only 4 bytes of the container X, which it gets through SUB, but W has 8 bytes";
+    let on = "{LINK PROGRAM('LAST') CHANNEL(CH)}";
+    check(&format!("{{ASSIGN CHANNEL(CH)}} {on}"), &[less]);
+    check(&format!("{{ASSIGN CHANNEL(CH)}} {}", on.replace("LINK", "XCTL")), &[less]);
+    check(&format!("{{ASSIGN CHANNEL(CH)}} DISPLAY CH. {{PUT CONTAINER('Y') FROM(A)}} {on}"), &[less]);
+    // CH does not have the name of the current channel there, or not always.
+    check(on, &[]);
+    check(&format!("{on} {{ASSIGN CHANNEL(CH)}}"), &[]);
+    check(&format!("IF A = 1 EXEC CICS ASSIGN CHANNEL(CH) END-EXEC END-IF. {on}"), &[]);
+    check(&format!("{{ASSIGN CHANNEL(CH)}} ACCEPT CH. {on}"), &[]);
+    check(&format!("{{ASSIGN CHANNEL(CH)}} MOVE 'D' TO CH. {on}"), &[]);
+    check(&format!("{{ASSIGN CHANNEL(CH) PROGRAM(CH)}} {on}"), &[]);
+    // ASSIGN gives 16 characters, which CH8 has no room for.
+    check("{ASSIGN CHANNEL(CH8)} {LINK PROGRAM('LAST') CHANNEL(CH8)}", &[]);
+    // Its VALUE is gone by then.
+    check("{ASSIGN CHANNEL(CHV)} {LINK PROGRAM('LAST') CHANNEL(CHV)}", &[less]);
+    check("{LINK PROGRAM('LAST') CHANNEL(CHV)}", &[less]);
+    check("{ASSIGN CHANNEL(CHV)} {LINK PROGRAM('LAST') CHANNEL('D')} {LINK PROGRAM('LAST') CHANNEL(CHV)}", &[less]);
+    // The container may be another one from there on.
+    check(&format!("{{ASSIGN CHANNEL(CH)}} {{PUT CONTAINER('X') CHANNEL(CH) FROM(A)}} {on}"), &[]);
+    check(&format!("{{ASSIGN CHANNEL(CH)}} {{PUT CONTAINER('X') FROM(A)}} {on}"), &[]);
+    // A longer item has room for the 16 characters.
+    check("{ASSIGN CHANNEL(CH20)} {LINK PROGRAM('LAST') CHANNEL(CH20)}", &[less]);
+    check("{ASSIGN CHANNEL(CHG)} {LINK PROGRAM('LAST') CHANNEL(CHG)}", &[less]);
+    check("{ASSIGN CHANNEL(CHR)} {LINK PROGRAM('LAST') CHANNEL(CHR)}", &[less]);
+    // Other names of its storage: a group around it, an item which REDEFINES it, a pointer to it.
+    check("{ASSIGN CHANNEL(CHG)} MOVE SPACES TO GR. {LINK PROGRAM('LAST') CHANNEL(CHG)}", &[]);
+    check("{ASSIGN CHANNEL(CHR)} MOVE 'D' TO CHRR. {LINK PROGRAM('LAST') CHANNEL(CHR)}", &[]);
+    check(&format!("SET P TO ADDRESS OF CH. {{ASSIGN CHANNEL(CH)}} SET ADDRESS OF LK TO P. MOVE 'D' TO LK. {on}"), &[]);
+    // ASSIGN in a paragraph which is performed on every path, or only on some (the RETURN which
+    // `unit` adds is in SET-END).
+    check(&format!("PERFORM SET-CH. {on} {{RETURN}} SET-CH. {{ASSIGN CHANNEL(CH)}} SET-END."), &[less]);
+    check(&format!("IF A = 1 PERFORM SET-CH END-IF. {on} {{RETURN}} SET-CH. {{ASSIGN CHANNEL(CH)}} SET-END."), &[]);
+}
+
 #[test]
 fn data_lengths() {
     let issues = |options: &str| {
@@ -475,6 +534,32 @@ fn commareas_which_are_missing() {
     assert_eq!(findings("EXEC CICS LINK PROGRAM('SUB') COMMAREA(V) END-EXEC.", P, " USING P Q", "DISPLAY Q."), Vec::<String>::new());
 }
 
+/// With NOLINKAGE, or LINKAGE=NO of CICSECM, the translator does not "supply missing DFHEIBLK and DFHCOMMAREA
+/// statements" (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 91; HRCORHCPRE04 of Enterprise Developer
+/// 11.0): CICS passes the COMMAREA to the second parameter of USING DFHEIBLK DFHCOMMAREA, a program without that in
+/// its header does not get it, and one which uses nothing of CICS can mean any parameter, as with LINKAGE.
+#[test]
+fn commareas_with_nolinkage_apg_page_91_hrcorhcpre04() {
+    let options = || {
+        let directives = std::sync::Arc::new(Directives { outside: vec!["CICSECM(LINKAGE=NO)".into()], folders: Vec::new(), cobol_dir: None });
+        Options { directives, ..Options::of(Dialect::MicroFocus) }
+    };
+    let found = |caller: &str, linkage: &str, using: &str, sub: &str| {
+        let unit = |source: String| summarize(&model_with(&source, options())).iter().map(|u| u.at(&|_| ())).collect::<Vec<_>>();
+        let files = [unit(program("MAIN", "01 L PIC X.", "", caller)), unit(program("SUB", linkage, using, sub))];
+        link(&files)[0].iter().map(|f| f.text.clone()).collect::<Vec<_>>()
+    };
+    let link_a = "MOVE 1 TO A. EXEC CICS LINK PROGRAM('SUB') COMMAREA(A) END-EXEC. EXEC CICS RETURN END-EXEC.";
+    let own = "01 DFHEIBLK. 05 FILLER PIC X(85).\n01 DFHCOMMAREA PIC 9(4).";
+    let none = Vec::<String>::new();
+    assert_eq!(found(link_a, own, " USING DFHEIBLK DFHCOMMAREA", "DISPLAY DFHCOMMAREA. EXEC CICS RETURN END-EXEC."), none);
+    assert_eq!(found(link_a, own, " USING DFHEIBLK DFHCOMMAREA", "MOVE 1 TO DFHCOMMAREA. EXEC CICS RETURN END-EXEC."), [UNUSED]);
+    // Without it in the header the program does not get it.
+    assert_eq!(found(link_a, "01 DFHCOMMAREA PIC 9(4).", "", "DISPLAY DFHCOMMAREA. EXEC CICS RETURN END-EXEC."), ["SUB does not use DFHCOMMAREA, but gets A", UNUSED]);
+    // Not a program for CICS, so any parameter can be meant.
+    assert_eq!(found("EXEC CICS LINK PROGRAM('SUB') COMMAREA(V) END-EXEC.", P, " USING P Q", "DISPLAY Q."), none);
+}
+
 #[test]
 fn what_is_done_with_commareas() {
     let command = "EXEC CICS LINK PROGRAM('SUB') COMMAREA(A) END-EXEC.";
@@ -503,7 +588,7 @@ fn what_is_done_with_commareas() {
     assert_eq!(texts(&[units(&call), units(&sub)]), none);
 }
 
-/// What the manuals of Micro Focus, Hitachi and Fujitsu say of a numeric literal among the
+/// What the manuals of Micro Focus and Fujitsu say of a numeric literal among the
 /// arguments of CALL. NetCOBOL: rule 8 of 6.4.6, the same in V10.2 (p. 262), V10.5 (p. 264) and
 /// V11.0 to V12.2.
 #[test]
@@ -514,9 +599,6 @@ fn numeric_literals_of_other_compilers() {
     };
     let call = "CALL 'SUB' USING 5 BY CONTENT -1.5 'A' BY VALUE 5.";
     assert_eq!(issues(Dialect::MicroFocus, call), Vec::<String>::new());
-    let hitachi = |n: &str| format!("not supported: {n}, as COBOL2002 has constants in CALL only BY VALUE");
-    assert_eq!(issues(Dialect::Hitachi, call), [hitachi("5"), hitachi("-1.5")]);
-    assert_eq!(issues(Dialect::Hitachi64, "CALL 'SUB' USING BY VALUE 5."), Vec::<String>::new());
     let fujitsu = |n: &str| format!("not supported: {n}, as NetCOBOL has no numeric literal among the arguments of CALL");
     assert_eq!(issues(Dialect::Fujitsu, call), [fujitsu("5"), fujitsu("-1.5"), fujitsu("5")]);
     // Micro Focus: an integer of 32 bits in binary, which is compared with the parameter.
@@ -525,6 +607,44 @@ fn numeric_literals_of_other_compilers() {
     assert_eq!(linked("01 P PIC S9(9)V99 COMP.", "CALL 'SUB' USING 5."), ["!SUB uses 5 bytes of P, but 5 has only 4 bytes"]);
     assert_eq!(linked("01 P PIC S9(7)V99 COMP.", "CALL 'SUB' USING 5."), ["!5 has 0 decimals, but P of SUB has 2"]);
     assert_eq!(linked("01 P PIC S9(9) COMP.", "CALL 'SUB' USING BY VALUE 5."), ["!5 is passed by value, but SUB expects P by reference"]);
+}
+
+/// Hitachi COBOL2002, 言語 拡張仕様編 of 04-70 (3021-3-605-60), 25.4.5 "CALL 文の引数指定の拡張",
+/// p. 502: constants BY CONTENT (定数3) and BY VALUE (定数4), none BY REFERENCE; syntax rule 1:
+/// alphanumeric, integers of up to 9 digits without a decimal point, floating-point and ZERO, and
+/// NULL BY VALUE (which the lowering checks). General rule 3: BY CONTENT the program which is
+/// called gets an alphanumeric item of the same length, a binary item of 4 bytes, or COMP-2.
+#[test]
+fn constants_of_hitachi_call_25_4_5() {
+    let issues = |dialect, procedure: &str| {
+        let m = model(&program("MAIN", "01 L PIC X.", "", procedure), dialect);
+        m.programs[0].issues.iter().map(|i| i.text.clone()).collect::<Vec<_>>()
+    };
+    let none = Vec::<String>::new();
+    let wrong = |n: &str, why: &str| format!("{n} cannot be an argument of CALL, as {why} (COBOL2002 言語 拡張仕様編 25.4.5, syntax rule 1)");
+    let by_reference = "COBOL2002 takes no constant BY REFERENCE";
+    let integer = "a numeric constant there is an integer of up to 9 digits without a decimal point, or floating-point";
+    let figurative = "the only figurative constants which COBOL2002 takes there are ZERO, and NULL BY VALUE";
+    for hitachi in [Dialect::Hitachi, Dialect::Hitachi64] {
+        let call = "CALL 'SUB' USING 5 BY CONTENT -1.5 'A' BY VALUE 5.";
+        assert_eq!(issues(hitachi, call), [wrong("5", by_reference), wrong("-1.5", integer)]);
+        let allowed = "CALL 'SUB' USING BY CONTENT 123456789 -5 1.5E3 ZERO 'AB' X'41' BY VALUE 5 -1.5E-3 ZEROS 'A' NULL.";
+        assert_eq!(issues(hitachi, allowed), none);
+        assert_eq!(issues(hitachi, "CALL 'SUB' USING 'A' BY REFERENCE ZERO 1.5E3."), [wrong("'A'", by_reference), wrong("ZERO", by_reference), wrong("1.5E3", by_reference)]);
+        assert_eq!(issues(hitachi, "CALL 'SUB' USING BY CONTENT 1234567890 BY VALUE 12.5."), [wrong("1234567890", integer), wrong("12.5", integer)]);
+        assert_eq!(issues(hitachi, "CALL 'SUB' USING BY CONTENT SPACE BY VALUE HIGH-VALUE."), [wrong("SPACE", figurative), wrong("HIGH-VALUE", figurative)]);
+        // NULL other than BY VALUE is refused where CALL is lowered (interpreter tests, pointers.rs).
+        assert_eq!(issues(hitachi, "CALL 'SUB' USING BY REFERENCE NULL BY CONTENT NULL."), none);
+    }
+    // What the program which is called gets BY CONTENT is compared with its parameter.
+    let linked = |linkage: &str, caller: &str| findings_of(Dialect::Hitachi, caller, linkage, " USING P", "DISPLAY P.");
+    assert_eq!(linked("01 P PIC S9(9) COMP.", "CALL 'SUB' USING BY CONTENT 5."), none);
+    assert_eq!(linked("01 P PIC S9(9) COMP.", "CALL 'SUB' USING BY CONTENT ZERO."), none);
+    assert_eq!(linked("01 P PIC S9(18) COMP.", "CALL 'SUB' USING BY CONTENT 5."), ["!SUB uses 8 bytes of P, but 5 has only 4 bytes"]);
+    assert_eq!(linked("01 P PIC S9(7)V99 COMP.", "CALL 'SUB' USING BY CONTENT 5."), ["!5 has 0 decimals, but P of SUB has 2"]);
+    assert_eq!(linked("01 P COMP-2.", "CALL 'SUB' USING BY CONTENT 1.5E3."), none);
+    assert_eq!(linked("01 P PIC S9(9) COMP.", "CALL 'SUB' USING BY CONTENT 1.5E3."), ["!1.5E3 is floating point, but P of SUB is binary"]);
+    assert_eq!(linked("01 P PIC X(2).", "CALL 'SUB' USING BY CONTENT 'AB'."), none);
 }
 
 /// A national or DBCS literal names a program as its characters (Micro Focus, `names_of_programs`

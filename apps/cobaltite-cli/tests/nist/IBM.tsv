@@ -108,7 +108,7 @@ IX213A	ended	21	0	0	0
 IX214A	ended	39	0	0	0
 IX215A	ended	33	0	0	0
 IX216A	ended	14	0	1	0
-IX217A	failed	0	0	0	0
+IX217A	ended	6	0	0	0
 IX218A	ended	6	0	0	0
 NC101A	ended	93	0	0	0
 NC102A	ended	42	0	0	0
@@ -234,9 +234,9 @@ RL203A	ended	11	0	0	0
 RL204A	ended	12	0	0	0
 RL205A	ended	66	0	1	0
 RL206A	ended	501	0	0	0
-RL207A	failed	0	0	0	0
-RL208A	ended	9	2	0	0
-RL209A	failed	0	0	0	0
+RL207A	ended	20	0	0	0
+RL208A	ended	11	0	0	0
+RL209A	ended	1	0	0	0
 RL210A	ended	1	0	0	0
 RL211A	ended	501	0	0	0
 RL212A	ended	1	0	0	0
@@ -345,7 +345,7 @@ SQ220A	failed	0	0	0	0
 SQ221A	failed	0	0	0	0
 SQ222A	failed	0	0	0	0
 SQ223A	failed	0	0	0	0
-SQ224A	failed	0	0	0	0
+SQ224A	ended	3	0	0	0
 SQ225A	ended	3	0	0	0
 SQ226A	ended	37	0	0	0
 SQ227A	ended	16	0	0	0

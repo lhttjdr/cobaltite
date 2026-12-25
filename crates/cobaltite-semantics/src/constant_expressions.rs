@@ -33,6 +33,39 @@ pub(crate) fn value(
     length: &dyn Fn(&str) -> Option<i64>,
     offset: &dyn Fn(Option<&str>) -> Option<i64>,
 ) -> Option<i64> {
+    let constant = |name: &str| constant(name).as_deref().and_then(integer).map(Number::plain);
+    let offset = |name: Option<&str>| offset(name).map(Number::plain);
+    evaluate(clause, logic, &constant, length, &offset).and_then(Number::known)
+}
+
+/// A number, or an offset in a record whose own place is not known (`START OF` and `NEXT` outside
+/// the LINKAGE SECTION and EXTERNAL records, see [`known_offset`]). Two offsets in the same record
+/// differ by a number all the same, as `NEXT - START OF R` in it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Number {
+    /// The level 01 or 77 item from whose start `n` counts, if the count does not start there.
+    record: Option<crate::ItemId>,
+    n: i64,
+}
+
+impl Number {
+    fn plain(n: i64) -> Number {
+        Number { record: None, n }
+    }
+
+    fn known(self) -> Option<i64> {
+        self.record.is_none().then_some(self.n)
+    }
+}
+
+/// As [`value`], with offsets in records.
+fn evaluate(
+    clause: &Rc<Tree>,
+    logic: Option<ConstantLogic>,
+    constant: &dyn Fn(&str) -> Option<Number>,
+    length: &dyn Fn(&str) -> Option<i64>,
+    offset: &dyn Fn(Option<&str>) -> Option<Number>,
+) -> Option<Number> {
     let mut pieces = Vec::new();
     for c in clause.children() {
         flatten(&c, &mut pieces);
@@ -77,9 +110,9 @@ struct Evaluation<'a> {
     at: usize,
     /// Without it no operator is worked out.
     logic: Option<ConstantLogic>,
-    constant: &'a dyn Fn(&str) -> Option<String>,
+    constant: &'a dyn Fn(&str) -> Option<Number>,
     length: &'a dyn Fn(&str) -> Option<i64>,
-    offset: &'a dyn Fn(Option<&str>) -> Option<i64>,
+    offset: &'a dyn Fn(Option<&str>) -> Option<Number>,
 }
 
 impl Evaluation<'_> {
@@ -97,7 +130,7 @@ impl Evaluation<'_> {
     }
 
     /// Operands and operators, from left to right.
-    fn expression(&mut self) -> Option<i64> {
+    fn expression(&mut self) -> Option<Number> {
         let mut value = self.operand()?;
         while let Some(op) = self.word().filter(|w| is_operator(w)).map(str::to_string) {
             self.at += 1;
@@ -109,7 +142,7 @@ impl Evaluation<'_> {
             let mut right = self.operand()?;
             if not {
                 right = match self.logic? {
-                    ConstantLogic::Bits => !right,
+                    ConstantLogic::Bits => Number::plain(!right.known()?),
                     ConstantLogic::Truth => return None,
                 };
             }
@@ -118,8 +151,17 @@ impl Evaluation<'_> {
         Some(value)
     }
 
-    fn apply(&self, op: &str, a: i64, b: i64) -> Option<i64> {
+    fn apply(&self, op: &str, a: Number, b: Number) -> Option<Number> {
         let logic = self.logic?;
+        // An offset in a record plus or minus a number is one in the same record; two offsets in the
+        // same record differ by a number.
+        let record = match (op, a.record, b.record) {
+            (_, None, None) => None,
+            ("+" | "-", Some(r), None) | ("+", None, Some(r)) => Some(r),
+            ("-", Some(r), Some(s)) if r == s => None,
+            _ => return None,
+        };
+        let (a, b) = (a.n, b.n);
         let v = match (op, logic) {
             ("+", _) => a.checked_add(b)?,
             ("-", _) => a.checked_sub(b)?,
@@ -133,10 +175,10 @@ impl Evaluation<'_> {
             _ => return None,
         };
         // Micro Focus: a result below zero is not defined.
-        (logic == ConstantLogic::Truth || v >= 0).then_some(v)
+        (logic == ConstantLogic::Truth || v >= 0).then_some(Number { record, n: v })
     }
 
-    fn operand(&mut self) -> Option<i64> {
+    fn operand(&mut self) -> Option<Number> {
         if self.take("(") {
             let v = self.expression()?;
             return self.take(")").then_some(v);
@@ -158,12 +200,15 @@ impl Evaluation<'_> {
                 (true, _) => (self.length)(&text.to_uppercase()),
                 (false, true) => Some(1),
                 (false, false) => length(text),
-            };
+            }
+            .map(Number::plain);
         }
         let Some(Piece::Operand { text, is_name, .. }) = self.pieces.get(self.at) else { return None };
         self.at += 1;
-        let text = if *is_name { (self.constant)(&text.to_uppercase())? } else { text.clone() };
-        integer(&text)
+        if *is_name {
+            return (self.constant)(&text.to_uppercase());
+        }
+        integer(text).map(Number::plain)
     }
 }
 
@@ -201,12 +246,18 @@ fn length(text: &str) -> Option<i64> {
 /// or of one whose size varies, is not worked out.
 pub(crate) fn after_layout(p: &mut Program) {
     let logic = p.settings.rules.constant_logic;
+    // Those which are offsets in a record whose place is not known: they have no value, but those
+    // after them may, as `NEXT - START OF R`.
+    let mut relative: Vec<Option<Number>> = vec![None; p.constants.len()];
     for i in 0..p.constants.len() {
         let Some(clause) = p.constants[i].node.child_named("constantValueClause") else { continue };
         if integer(&p.constants[i].value).is_some() {
             continue;
         }
-        let earlier = |n: &str| p.constants[..i].iter().rev().find(|c| c.name == n).map(|c| c.value.clone());
+        let earlier = |n: &str| {
+            let j = p.constants[..i].iter().rposition(|c| c.name == n)?;
+            relative[j].or_else(|| integer(&p.constants[j].value).map(Number::plain))
+        };
         let length = |n: &str| {
             let mut named = p.items.iter().filter(|item| item.name.as_deref() == Some(n));
             let item = named.next().filter(|_| named.next().is_none())?;
@@ -223,13 +274,14 @@ pub(crate) fn after_layout(p: &mut Program) {
             Some(n) => {
                 let mut named = p.items.iter().enumerate().filter(|(_, item)| item.name.as_deref() == Some(n));
                 let (id, _) = named.next().filter(|_| named.next().is_none())?;
-                let layout = known_offset(p, id)?;
-                i64::try_from(layout.offset).ok()
+                let (layout, record) = known_offset(p, id)?;
+                Some(Number { record, n: i64::try_from(layout.offset).ok()? })
             }
             None => next(p, &p.constants[i].node),
         };
-        if let Some(v) = value(&clause, logic, &earlier, &length, &offset) {
-            p.constants[i].value = v.to_string();
+        match evaluate(&clause, logic, &earlier, &length, &offset) {
+            Some(Number { record: None, n }) => p.constants[i].value = n.to_string(),
+            v => relative[i] = v,
         }
     }
 }
@@ -239,30 +291,33 @@ pub(crate) fn after_layout(p: &mut Program) {
 /// Visual COBOL 11.0, lrpdf4 of Net Express 4.0, Server Express 2.0 and Object COBOL 4.1). Others
 /// count from the start of the DATA DIVISION or of the LOCAL-STORAGE SECTION, and no page tells
 /// where the records are placed there: only that one level 01 item starts a multiple of `ALIGN`
-/// bytes after the one before (the directive ALIGN of Server Express 2.0, cyadir).
-fn known_offset(p: &Program, id: crate::ItemId) -> Option<crate::Layout> {
+/// bytes after the one before (the directive ALIGN of Server Express 2.0, cyadir). With those the
+/// level 01 or 77 item from whose start the offset of the layout counts, as the record is laid out
+/// all the same.
+fn known_offset(p: &Program, id: crate::ItemId) -> Option<(crate::Layout, Option<crate::ItemId>)> {
     let mut record = id;
     while let Some(parent) = p.items[record].parent {
         record = parent;
     }
     let item = &p.items[id];
     let is_counted = p.items[record].section == crate::Section::Linkage || p.items[record].external;
-    item.layout.filter(|l| is_counted && !l.moves && item.renames.is_none())
+    let layout = item.layout.filter(|l| !l.moves && item.renames.is_none())?;
+    Some((layout, (!is_counted).then_some(record)))
 }
 
 /// What `NEXT` in the constant gives: the offset of the next byte after the data description before
 /// it, or after the first element of a table (HRLHLHPDF40R, and the example HRLHLHEXAM0B: after a group
 /// that is where its first item starts). `None` if that is not an item whose offset is known, see
 /// [`known_offset`], or if a constant or a condition is between them.
-fn next(p: &Program, constant: &Rc<Tree>) -> Option<i64> {
+fn next(p: &Program, constant: &Rc<Tree>) -> Option<Number> {
     let mut entries = Vec::new();
     entries_in(&p.node, &mut entries);
     let at = entries.iter().position(|e| Rc::ptr_eq(e, constant))?;
     let before = entries.get(at.checked_sub(1)?)?;
     let id = p.items.iter().position(|item| Rc::ptr_eq(&item.node, before))?;
-    let layout = known_offset(p, id)?;
+    let (layout, record) = known_offset(p, id)?;
     let after = if p.items[id].is_group() { layout.offset } else { layout.offset + layout.size };
-    i64::try_from(after).ok()
+    Some(Number { record, n: i64::try_from(after).ok()? })
 }
 
 /// The entries of the data division in their order. Those of programs inside come after them.

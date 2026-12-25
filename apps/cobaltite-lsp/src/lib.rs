@@ -1,5 +1,5 @@
-//! A language server for COBOL: diagnostics, the outline, and go to
-//! definition, also from a CALL to the program. All analysis is that of `cobaltite-backend`, with the settings
+//! A language server for COBOL: diagnostics, the outline, go to definition,
+//! also from a CALL to the program, hover and completion. All analysis is that of `cobaltite-backend`, with the settings
 //! of `cobaltite.toml` as in the desktop application.
 //!
 //! Files are analyzed as they are in the editor, once no message has come for
@@ -10,8 +10,10 @@
 //! a project are read in the background, see [`projects`].
 
 mod analysis;
+mod encoding;
 mod projects;
 mod text;
+mod words;
 
 use std::collections::BTreeMap;
 use std::error::Error;
@@ -26,10 +28,12 @@ use lsp_server::{Connection, ErrorCode, Message, Notification, Request, RequestI
 use lsp_types::notification::{self as note, Notification as _};
 use lsp_types::request::{self, Request as _};
 use lsp_types::{
-    CancelParams, Diagnostic, DidChangeTextDocumentParams, DidChangeWatchedFilesParams, DidChangeWatchedFilesRegistrationOptions,
+    CancelParams, CompletionList, CompletionOptions, CompletionParams, CompletionResponse, Diagnostic,
+    DidChangeTextDocumentParams, DidChangeWatchedFilesParams, DidChangeWatchedFilesRegistrationOptions,
     DidChangeWorkspaceFoldersParams, DidCloseTextDocumentParams, DidOpenTextDocumentParams, DidSaveTextDocumentParams,
     DocumentSymbolParams, DocumentSymbolResponse, FileSystemWatcher, GlobPattern, GotoDefinitionParams, GotoDefinitionResponse,
-    InitializeParams, InitializeResult, Location, NumberOrString, OneOf, Position, PublishDiagnosticsParams, Range, Registration, RegistrationParams,
+    HoverParams, HoverProviderCapability, InitializeParams, InitializeResult, Location, NumberOrString, OneOf, Position,
+    PublishDiagnosticsParams, Range, Registration, RegistrationParams,
     ServerCapabilities, ServerInfo, TextDocumentSyncCapability, TextDocumentSyncKind, TextDocumentSyncOptions, Url,
     WorkspaceFolder, WorkspaceFoldersServerCapabilities, WorkspaceServerCapabilities,
 };
@@ -40,8 +44,23 @@ use projects::{Event, Projects};
 
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
 
-/// How long nothing has to come from the editor before files are analyzed.
+/// How long nothing has to come from the editor before files are analyzed, at
+/// most. The server cannot stop an analysis once begun, so one begun before the
+/// editor sends the next change delays that change by up to what the analysis
+/// takes. Waiting as long as the last analysis of the document took bounds that
+/// loss by the wait (the break-even rule of ski rental); see [`pause_for`].
 const PAUSE: Duration = Duration::from_millis(250);
+
+/// The least wait, so that changes which the editor sends together (one edit
+/// in several places, an undo) are analyzed once.
+const LEAST_PAUSE: Duration = Duration::from_millis(50);
+
+/// How long to wait after a change before a document is analyzed again: as
+/// long as its last analysis took, between [`LEAST_PAUSE`] and [`PAUSE`];
+/// [`PAUSE`] if it was not analyzed yet.
+fn pause_for(cost: Option<Duration>) -> Duration {
+    cost.map_or(PAUSE, |c| c.clamp(LEAST_PAUSE, PAUSE))
+}
 
 struct Document {
     /// What the parser calls the file.
@@ -54,6 +73,8 @@ struct Document {
     analysis: Option<Analysis>,
     /// The calls between the programs were checked since the analysis.
     is_outdated: bool,
+    /// How long its last analysis took.
+    cost: Option<Duration>,
 }
 
 struct Server {
@@ -107,6 +128,8 @@ fn capabilities() -> ServerCapabilities {
         })),
         document_symbol_provider: Some(OneOf::Left(true)),
         definition_provider: Some(OneOf::Left(true)),
+        hover_provider: Some(HoverProviderCapability::Simple(true)),
+        completion_provider: Some(CompletionOptions::default()),
         workspace: Some(WorkspaceServerCapabilities {
             workspace_folders: Some(WorkspaceFoldersServerCapabilities {
                 supported: Some(true),
@@ -133,7 +156,7 @@ impl Server {
         let (messages, events) = (self.connection.receiver.clone(), self.events.clone());
         let mut last = Instant::now();
         loop {
-            let pause = if self.is_waiting() { PAUSE.saturating_sub(last.elapsed()) } else { Duration::MAX };
+            let pause = if self.is_waiting() { self.pause().saturating_sub(last.elapsed()) } else { Duration::MAX };
             // Events may come all the time, so these do not count.
             if pause.is_zero() && messages.is_empty() {
                 self.catch_up()?;
@@ -175,6 +198,14 @@ impl Server {
 
     fn is_waiting(&self) -> bool {
         self.documents.values().any(|d| d.analysis.is_none() || d.is_outdated) || self.projects.is_waiting()
+    }
+
+    /// How long nothing has to come from the editor before the server catches
+    /// up: the longest wait of the documents to analyze; [`PAUSE`] if there are
+    /// none and only the projects or the calls between programs are behind.
+    fn pause(&self) -> Duration {
+        let documents = self.documents.values().filter(|d| d.analysis.is_none());
+        documents.map(|d| pause_for(d.cost)).max().unwrap_or(PAUSE)
     }
 
     /// Analyzes what has changed, as long as the editor has nothing new.
@@ -220,17 +251,22 @@ impl Server {
     fn analysis(&mut self, uri: &Url) -> Result<Option<&Analysis>> {
         let Some(document) = self.documents.get_mut(uri) else { return Ok(None) };
         if document.analysis.is_none() {
+            let start = Instant::now();
             let (path, file) = (path_of(uri), document.file.clone());
             let root = self.projects.root(&path);
             if root != document.root {
                 let before = std::mem::replace(&mut document.root, root.clone());
                 self.projects.close(&before, &file);
             }
-            let settings = self.projects.settings(&root, &path);
+            let settings = self.projects.settings(&root, &path, &document.text);
             let backend = self.projects.backend(&root, &file);
             let mut new = Analysis::new(backend, file.clone(), document.text.clone(), settings);
+            if let Some(message) = self.projects.environment_disagrees(&root, &path) {
+                new.disagreeing_environment(message);
+            }
             let (between, are_all_checked) = self.projects.add(&root, &file, new.entry().cloned());
             new.check(&between);
+            document.cost = Some(start.elapsed());
             let (diagnostics, version) = (new.diagnostics.clone(), document.version);
             document.analysis = Some(new);
             if are_all_checked {
@@ -311,6 +347,8 @@ impl Server {
         let Request { id, method, params } = request;
         let result = match method.as_str() {
             request::DocumentSymbolRequest::METHOD => self.symbols(params),
+            request::HoverRequest::METHOD => self.hover(params),
+            request::Completion::METHOD => self.completion(params),
             request::GotoDefinition::METHOD => match self.definition(params.clone()).transpose() {
                 Some(result) => result,
                 None => {
@@ -333,6 +371,20 @@ impl Server {
         let params: DocumentSymbolParams = from_value(params)?;
         let Some(a) = self.analysis(&params.text_document.uri)? else { return Ok(Value::Null) };
         Ok(to_value(DocumentSymbolResponse::Nested(a.symbols.clone()))?)
+    }
+
+    fn hover(&mut self, params: Value) -> Result<Value> {
+        let at = from_value::<HoverParams>(params)?.text_document_position_params;
+        let Some(a) = self.analysis(&at.text_document.uri)? else { return Ok(Value::Null) };
+        Ok(to_value(a.hover(at.position))?)
+    }
+
+    /// All there is, which the editor narrows down to what is typed.
+    fn completion(&mut self, params: Value) -> Result<Value> {
+        let at = from_value::<CompletionParams>(params)?.text_document_position;
+        let Some(a) = self.analysis(&at.text_document.uri)? else { return Ok(Value::Null) };
+        let items = a.completions(at.position);
+        Ok(to_value(CompletionResponse::List(CompletionList { is_incomplete: false, items }))?)
     }
 
     /// `None` if the program which is called may be in a file which was not read yet.
@@ -380,7 +432,7 @@ impl Server {
                 let d = from_value::<DidOpenTextDocumentParams>(n.params)?.text_document;
                 let file = canonical_name(&path_of(&d.uri)).to_string();
                 let (text, version) = (d.text, d.version);
-                let new = Document { file, text, version, root: None, analysis: None, is_outdated: false };
+                let new = Document { file, text, version, root: None, analysis: None, is_outdated: false, cost: None };
                 self.documents.insert(d.uri, new);
             }
             note::DidChangeTextDocument::METHOD => {
@@ -454,5 +506,25 @@ impl Server {
             }
         }
         self.publish_config_errors()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// T0160: the wait after a change is as long as the last analysis of the
+    /// document took, between 50 and 250 ms (docs/execution/performance.md, "Language
+    /// server: the wait before an analysis").
+    #[test]
+    fn wait_after_a_change_follows_the_last_analysis() {
+        let ms = Duration::from_millis;
+        assert_eq!(pause_for(None), ms(250), "not analyzed yet: the longest wait");
+        assert_eq!(pause_for(Some(ms(0))), ms(50));
+        assert_eq!(pause_for(Some(ms(20))), ms(50), "changes sent together are analyzed once");
+        assert_eq!(pause_for(Some(ms(50))), ms(50));
+        assert_eq!(pause_for(Some(ms(180))), ms(180), "as long as a wasted analysis would cost");
+        assert_eq!(pause_for(Some(ms(250))), ms(250));
+        assert_eq!(pause_for(Some(ms(3000))), ms(250), "never longer than before");
     }
 }

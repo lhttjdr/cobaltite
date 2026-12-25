@@ -11,9 +11,9 @@ known: SET CN1 TO FALSE | FLAG"ISO2002" flagged | the same
 known: SET CN1 TO FALSE | FLAG"ANS85" flagged | the same
 known: SET CN1 TO FALSE | FLAG"COBOL370" flagged | the same
 known: SET CN1 TO FALSE | FLAG"OS390" flagged | the same
-known: SET CN1 TO TRUE CN1 TO FALSE | MF:21 flagged | lrpdfc09 repeats the group with condition-name-1, the later drawings name the conditions of the later groups condition-name-2 (CN2); the grammar takes both
-known: SET CN1 TO TRUE CN1 TO FALSE | MF:22 flagged | the same
-known: SET CN1 TO TRUE CN1 TO FALSE | MF flagged | the same
-known: SET CN1 TO TRUE CN1 TO FALSE | MF:20 flagged | the same
+known: SET CN1 TO TRUE CN1 TO FALSE | MF:21 flagged (sourced) | lrpdfc09 repeats the group with condition-name-1, the later drawings name the conditions of the later groups condition-name-2 (CN2); the grammar takes both
+known: SET CN1 TO TRUE CN1 TO FALSE | MF:22 flagged (sourced) | the same
+known: SET CN1 TO TRUE CN1 TO FALSE | MF flagged (sourced) | the same
+known: SET CN1 TO TRUE CN1 TO FALSE | MF:20 flagged (sourced) | the same
 ---
 SET { { condition-name-1 } ... TO { TRUE | <MF: FALSE> } } <MF: ...>

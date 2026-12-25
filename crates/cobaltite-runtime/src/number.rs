@@ -9,16 +9,46 @@ use crate::charset;
 use crate::decimal::power;
 use crate::national::{narrow, widen};
 use crate::{Arithmetic, Decimal, Fault, Form};
-pub use cobaltite_rules::InvalidZoned;
+pub use cobaltite_rules::{InvalidZoned, ZonedMoves};
 
 thread_local! {
     static INVALID_ZONED: std::cell::Cell<InvalidZoned> = const { std::cell::Cell::new(InvalidZoned::Error) };
+    static SPACES_ZERO: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static ZONED_MOVES: std::cell::Cell<ZonedMoves> = const { std::cell::Cell::new(ZonedMoves::ByValue) };
+}
+
+/// [MF] SPZERO: whether the statement being executed was compiled with it, so that a space in a numeric item of USAGE
+/// DISPLAY is the digit 0 where its value is used; its bytes stay as they are (HRCDRHCDIR64). The interpreter sets it
+/// before each operation, from the block of the statement (`Block::spaces_zero` of cobaltite-ir).
+pub fn set_spaces_zero(on: bool) {
+    SPACES_ZERO.with(|s| s.set(on));
+}
+
+fn spaces_are_zero() -> bool {
+    SPACES_ZERO.with(|s| s.get())
+}
+
+/// Runs `f` without SPZERO: for what is read as a number but is no numeric item of USAGE DISPLAY.
+pub(crate) fn without_spaces_zero<T>(f: impl FnOnce() -> T) -> T {
+    let was = SPACES_ZERO.with(|s| s.replace(false));
+    let out = f();
+    SPACES_ZERO.with(|s| s.set(was));
+    out
 }
 
 /// How the run unit reads DISPLAY numbers whose bytes are not digits, before it starts: by
 /// the last four bits of each, or else as an error (`run.invalid-zoned`).
 pub fn set_invalid_zoned(rule: InvalidZoned) {
     INVALID_ZONED.with(|r| r.set(rule));
+}
+
+/// How the run unit moves numeric items of USAGE DISPLAY to others, before it starts (`run.zoned-moves`).
+pub fn set_zoned_moves(rule: ZonedMoves) {
+    ZONED_MOVES.with(|r| r.set(rule));
+}
+
+pub(crate) fn moves_by_characters() -> bool {
+    ZONED_MOVES.with(|r| r.get()) == ZonedMoves::ByCharacters
 }
 
 fn reads_low_bits() -> bool {
@@ -258,7 +288,7 @@ impl Number {
 
     pub fn get(&self, bytes: &[u8]) -> Result<Decimal, Fault> {
         if let Some(n) = self.narrow() {
-            return charset::as_ascii(|| n.get(&narrow(bytes)));
+            return without_spaces_zero(|| charset::as_ascii(|| n.get(&narrow(bytes))));
         }
         if self.is_ebcdic() {
             // Only characters of the ASCII half can be digits or signs.
@@ -277,11 +307,17 @@ impl Number {
                     SignPlace::First | SignPlace::Last => None,
                 };
                 if self.signed && separate.is_some_and(|s| !matches!(s, b'+' | b'-')) {
+                    // [MF] SPZERO: no page tells what a space is where the sign is a character of its own.
+                    if separate == Some(&b' ') && spaces_are_zero() {
+                        return Err(Fault::SpacesWithSpzero("with a space where its sign is, a character of its own"));
+                    }
                     return Err(Fault::NotNumeric);
                 }
                 let (digits, negative) = self.zoned(bytes);
                 let mut value = 0i128;
                 for &d in digits.iter() {
+                    // [MF] SPZERO: each space is the digit 0 (HRCDRHCDIR64 of Visual COBOL 8.0 and 11.0).
+                    let d = if d == b' ' && spaces_are_zero() { b'0' } else { d };
                     if !d.is_ascii_digit() {
                         return Err(Fault::NotNumeric);
                     }
@@ -349,6 +385,7 @@ impl Number {
     /// least one digit before the point, and all decimals. A binary number which is cut
     /// to its picture has only those digits.
     pub fn generated(&self, bytes: &[u8], point: char) -> Result<String, Fault> {
+        self.refuses_spaces(bytes, "in XML GENERATE or JSON GENERATE")?;
         let mut value = self.get(bytes)?.value;
         if self.repr == Repr::Binary {
             value %= power(self.digits);
@@ -362,6 +399,16 @@ impl Number {
             digits.insert(digits.len() - decimals, point);
         }
         Ok(if value < 0 { format!("-{digits}") } else { digits })
+    }
+
+    /// [MF] SPZERO: a numeric item of USAGE DISPLAY with a space in it, used `how`, where no page tells whether the
+    /// space is a zero: HRCDRHCDIR64 names no operations, and old KB 3871 only IF statements, MOVEs and calculations,
+    /// with the bytes kept for STRING and DISPLAY. Only while a statement compiled with SPZERO is executed.
+    pub fn refuses_spaces(&self, bytes: &[u8], how: &'static str) -> Result<(), Fault> {
+        if spaces_are_zero() && matches!(self.repr, Repr::Zoned(_)) && bytes.contains(&charset::local(b' ')) {
+            return Err(Fault::SpacesWithSpzero(how));
+        }
+        Ok(())
     }
 
     /// A zoned number as GnuCOBOL reads it, also where its bytes are not digits: each digit is
@@ -552,6 +599,94 @@ impl Number {
         }
     }
 
+    /// [GC] Whether a MOVE from or to it goes by its characters with `run.zoned-moves = "by-characters"`: USAGE
+    /// DISPLAY with the signs of ASCII, without P in its picture. Others were not measured.
+    pub(crate) fn moves_characters(&self) -> bool {
+        matches!(self.repr, Repr::Zoned(_)) && self.signs == Signs::Ascii && !charset::ebcdic() && (0..=self.digits as i32).contains(&self.scale)
+    }
+
+    /// [GC] A MOVE from this zoned number to another, `to`, as cobc 3.2 does it with all values of `-std` (measured
+    /// 2026-12-23, docs/dialects/compatibility/execution.md "MOVE of DISPLAY numbers which are not digits"), also where the characters
+    /// are not digits. Both are [`moves_characters`](Number::moves_characters).
+    /// - Of the same description: the bytes, as they are.
+    /// - Otherwise the characters of the digits, aligned by the point, with `0` where there are none, and a space or
+    ///   x"00" among them is `0`. The character of a digit with the sign in it is that digit, `p` to `y` the digit
+    ///   and negative, any other `0`; a sign of its own is negative only if it is `-`.
+    /// - A sign of its own gets `+` or `-`; a negative sign in a digit sets the bit x"40" of its character, whatever
+    ///   that is, and a positive one leaves it as it is.
+    pub(crate) fn moved_by_characters(&self, bytes: &[u8], to: &Number, target: &mut [u8]) {
+        if self == to && bytes.len() == target.len() {
+            target.copy_from_slice(bytes);
+            return;
+        }
+        let Repr::Zoned(to_place) = to.repr else { unreachable!("only for zoned numbers") };
+        let (digits, negative) = self.digits_by_characters(bytes);
+        let separate = to.signed && matches!(to_place, SignPlace::Leading | SignPlace::Trailing);
+        let first = (separate && to_place == SignPlace::Leading) as usize;
+        let count = target.len() - separate as usize;
+        // The place of the first digit of `to` in those of `self`: the digits before their points are counted.
+        let shift = (self.digits as i64 - self.scale as i64) - (to.digits as i64 - to.scale as i64);
+        for k in 0..count {
+            let c = usize::try_from(shift + k as i64).ok().and_then(|i| digits.get(i)).copied().unwrap_or(b'0');
+            target[first + k] = if c == b' ' || c == 0 { b'0' } else { c };
+        }
+        if !to.signed {
+            return;
+        }
+        match to_place {
+            SignPlace::Leading => target[0] = if negative { b'-' } else { b'+' },
+            SignPlace::Trailing => target[count] = if negative { b'-' } else { b'+' },
+            SignPlace::First if negative => target[0] |= MINUS,
+            SignPlace::Last if negative => target[count - 1] |= MINUS,
+            SignPlace::First | SignPlace::Last => {}
+        }
+    }
+
+    /// [GC] The characters of the digits of a zoned number, as cobc 3.2 moves them (measured 2026-12-23), and whether it
+    /// is negative. The character of a digit with the sign in it is the digit, `p` to `y` the digit and negative, a
+    /// space a space, and any other `0`; a sign of its own is negative only if it is `-`.
+    pub(crate) fn digits_by_characters<'a>(&self, bytes: &'a [u8]) -> (Cow<'a, [u8]>, bool) {
+        let Repr::Zoned(place) = self.repr else { unreachable!("only for zoned numbers") };
+        let n = bytes.len();
+        match place {
+            _ if !self.signed || n == 0 => (bytes.into(), false),
+            SignPlace::Leading => (bytes[1..].into(), bytes[0] == b'-'),
+            SignPlace::Trailing => (bytes[..n - 1].into(), bytes[n - 1] == b'-'),
+            SignPlace::First | SignPlace::Last => {
+                let at = if place == SignPlace::First { 0 } else { n - 1 };
+                let (digit, negative) = match bytes[at] {
+                    b @ (b'0'..=b'9' | b' ') => (b, false),
+                    b @ 0x70..=0x79 => (b & !MINUS, true),
+                    _ => (b'0', false),
+                };
+                let mut digits = Cow::from(bytes);
+                digits.to_mut()[at] = digit;
+                (digits, negative)
+            }
+        }
+    }
+
+    /// [GC] Where cobc 3.2 changes the source of such a MOVE, and what it puts there (measured 2026-12-23): a sign which
+    /// is not valid becomes `+` where it is a character of its own, and `0` in a digit, unless it is a space there.
+    pub(crate) fn rewritten_sign(&self, bytes: &[u8]) -> Option<(usize, u8)> {
+        let Repr::Zoned(place) = self.repr else { return None };
+        let n = bytes.len();
+        if !self.signed || n == 0 {
+            return None;
+        }
+        let (at, new) = match place {
+            SignPlace::Leading => (0, b'+'),
+            SignPlace::Trailing => (n - 1, b'+'),
+            SignPlace::First => (0, b'0'),
+            SignPlace::Last => (n - 1, b'0'),
+        };
+        let valid = match place {
+            SignPlace::Leading | SignPlace::Trailing => matches!(bytes[at], b'+' | b'-'),
+            SignPlace::First | SignPlace::Last => matches!(bytes[at], b'0'..=b'9' | 0x70..=0x79 | b' '),
+        };
+        (!valid).then_some((at, new))
+    }
+
     /// Stores a number, aligned by the decimal point. If digits are lost at
     /// the front that is a size error: it tells so and does not store
     /// anything if `checked`, and otherwise stores the others.
@@ -594,6 +729,37 @@ impl Number {
         };
         self.write(bytes, value.to_i128().expect("a number which fits its field"));
         true
+    }
+
+    /// Whether [`Number::put`] without checking would keep less than the whole value in `size`
+    /// bytes, as after a size error: it cuts the high-order digits, or the bytes of one which
+    /// holds its bytes. [MF] COMP-5 and COMP-X (`Repr::Wrapped`) have a size error by the digits
+    /// of the picture, but then keep the whole value if it fits their bytes (gor1gbCfj_mv7KpGDb7mTQ
+    /// of Visual COBOL 11.0, HRLHLHCLANU943): with a sign from -2 ** (bits - 1) to below
+    /// 2 ** (bits - 1), without one from 0 to below 2 ** bits; the complement of two which `put`
+    /// stores otherwise is not the whole value.
+    pub fn cuts(&self, size: usize, number: impl Arithmetic, rounded: bool) -> bool {
+        let value = number.digits(self.scale, rounded);
+        let bits = 8 * size as u32;
+        let range = BigInt::from(1) << bits;
+        let within = |value: &BigInt, signed: bool| {
+            let (low, high) = if signed {
+                let half = &range / 2u8;
+                (-half.clone(), half)
+            } else {
+                (BigInt::ZERO, range.clone())
+            };
+            *value >= low && *value < high
+        };
+        if let Repr::Wrapped { .. } = self.repr {
+            return value.abs() >= BigInt::from(power(self.digits)) && !within(&value, self.signed);
+        }
+        let value = if self.signed { value } else { value.abs() };
+        if self.holds_bytes() {
+            !within(&value, self.signed)
+        } else {
+            value.abs() >= BigInt::from(power(self.digits))
+        }
     }
 
     fn write(&self, bytes: &mut [u8], value: i128) {
@@ -874,5 +1040,29 @@ mod tests {
         }
         assert!(decimal(Signs::Acu, false, 2, 0).get(b"12").is_err());
         assert!(!decimal(Signs::Acu, false, 2, 0).is_valid(b"12"));
+    }
+
+    /// What `cuts` tells for the size errors of e_tGrNvvqQi1SuyfwFUsHw (Visual COBOL 11.0, the truncation table:
+    /// PIC 99 COMP, 13 + 150 and 13 + 250) and of COMP-5 and COMP-X (gor1gbCfj_mv7KpGDb7mTQ): the digits of the
+    /// picture for those which hold them, the bytes for the others, and for COMP-X and COMP-5 of Micro Focus a size
+    /// error by the picture whose value fits the bytes is kept whole.
+    #[test]
+    fn what_puts_cut_e_tgrnvvqqi1suyfwfushw() {
+        let n = |repr, signed| Number { repr, digits: 2, scale: 0, signed, signs: Signs::Ascii };
+        let cuts = |n: Number, size: usize, text: &str| n.cuts(size, Decimal::parse(text).unwrap(), false);
+        for repr in [Repr::Zoned(SignPlace::Last), Repr::Packed, Repr::Binary] {
+            assert!(!cuts(n(repr, false), 2, "99") && cuts(n(repr, false), 2, "163") && cuts(n(repr, false), 2, "263"), "{repr:?}");
+            // The sign is not stored in an item without one: that is no size error.
+            assert!(!cuts(n(repr, false), 2, "-5"), "{repr:?}");
+        }
+        for repr in [Repr::WholeBinary, Repr::Wrapped { is_little: false }] {
+            assert!(!cuts(n(repr, false), 1, "163") && cuts(n(repr, false), 1, "263"), "{repr:?}");
+            assert!(!cuts(n(repr, true), 1, "-99") && cuts(n(repr, true), 1, "163"), "{repr:?}");
+        }
+        // A negative number in COMP-X without a sign is kept as the complement of two when it fits the picture,
+        // but is no longer the value beyond it.
+        let x = n(Repr::Wrapped { is_little: false }, false);
+        assert!(!cuts(x, 1, "-5") && cuts(x, 1, "-150"));
+        assert_eq!(stored(x, 1, "163"), [163]);
     }
 }

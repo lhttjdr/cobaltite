@@ -1,13 +1,17 @@
 //! Compiles the programs in `tests/compile` with `cobaltite compile`, and checks that each does
 //! what `cobaltite run` does with it: the same output, messages, exit code and files.
-//! `<name>.in` is the standard input of `<name>.cbl`, and `<name>.args` has more options, such as the dialect.
+//! `<name>.in` is the standard input of `<name>.cbl`, and `<name>.args` has more options, such as the dialect
+//! (`{programs}` in them being this folder of the programs). `<name>.bytes` has the bytes which `run` writes,
+//! exactly: on each line `out` (its standard output) or the name of a file, and the bytes in hexadecimal.
 //! `rules/<name>.toml`, if there is one, is given to both with `--rules`.
 //! `<name>.execute` has what the program gets when it is executed: its arguments, and `--debugging`
 //! for the switch for USE FOR DEBUGGING. `<name>.mcs` names the configuration of a message control
 //! system, which `run` gets with `--mcs` and the program with `COBALTITE_MCS`. `<name>.sources`
 //! names more sources, in this folder, which both get after `<name>.cbl`, in that order. `<name>.env` has
 //! environment variables for both, a `NAME=value` on each line, `@` in the value being the folder where it runs and
-//! `{programs}` this folder of the programs.
+//! `{programs}` this folder of the programs. Each line of `<name>.shows` is in what `run` shows (its exit
+//! code, output and messages); with `!` before it, it is not. On UNIX each line of `<name>.disk`, hexadecimal bytes,
+//! is the name of a file which it writes, as the system has it.
 //! Needs clang, as `tests/native` tells; without it the tests are skipped.
 
 mod native;
@@ -40,11 +44,37 @@ fn environment(name: &str, folder: &Path) -> Vec<(String, String)> {
 }
 
 fn args(name: &str) -> Vec<String> {
-    words(name, "args")
+    words(name, "args").into_iter().map(|w| w.replace("{programs}", PROGRAMS)).collect()
+}
+
+/// What `<name>.bytes` has: on each line `out` or the name of a file which it writes, and the
+/// hexadecimal bytes which `run` writes there, exactly.
+fn expected_bytes(name: &str) -> Vec<(String, Vec<u8>)> {
+    let text = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.bytes"))).unwrap_or_default();
+    let hex = |h: &str| -> Vec<u8> { (0..h.len()).step_by(2).map(|i| u8::from_str_radix(&h[i..i + 2], 16).unwrap()).collect() };
+    text.lines().filter_map(|l| l.trim().split_once(' ')).map(|(what, h)| (what.to_string(), hex(h))).collect()
+}
+
+/// Whether a line of messages is the warning of a point of behaviour no manual settles which the policy accepted,
+/// `<file>: warning: <code> ...` (docs/unspecified-behaviour.md).
+fn is_accepted_point(line: &str) -> bool {
+    line.split_once(": warning: ").is_some_and(|(_, rest)| rest.get(..6).is_some_and(cobaltite_rules::unspecified::is_code))
 }
 
 fn shown(o: &Output) -> String {
     format!("exit {:?}\n--- out\n{}--- errors\n{}", o.status.code(), String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
+}
+
+/// On UNIX, the first name in `<name>.disk`, hexadecimal bytes on each line, which no file in `folder` has: the names
+/// of files go to the system as the bytes of the program (docs/using/input/README.md, "The encoding of the source").
+fn names_on_disk(name: &str, folder: &Path) -> Option<String> {
+    let text = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.disk"))).ok()?;
+    if !cfg!(unix) {
+        return None;
+    }
+    let there: Vec<Vec<u8>> = fs::read_dir(folder).unwrap().flatten().map(|e| e.file_name().as_encoded_bytes().to_vec()).collect();
+    let hex = |line: &str| (0..line.len()).step_by(2).map(|i| u8::from_str_radix(&line[i..i + 2], 16).unwrap()).collect::<Vec<u8>>();
+    text.lines().map(str::trim).filter(|l| !l.is_empty()).find(|l| !there.contains(&hex(l))).map(String::from)
 }
 
 /// The files in a folder, with what they have.
@@ -87,13 +117,26 @@ fn compiled_differs(name: &str, work: &Path, options: &[String]) -> Option<Strin
         .stdin(input(name))
         .output()
         .unwrap();
+    // What `run` has to show, so that the program fails on its own and not only when compiled
+    // programs differ.
+    let text = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.shows"))).unwrap_or_default();
+    let shows = shown(&ran);
+    for line in text.lines().filter(|l| !l.is_empty()) {
+        let is_wrong = match line.strip_prefix('!') {
+            Some(not) => shows.contains(not),
+            None => !shows.contains(line),
+        };
+        if is_wrong {
+            return Some(format!("{name}: run does not show what {name}.shows has: {line}\n{shows}"));
+        }
+    }
     let program = work.join(name).join("program");
     let compiled = cobaltite().arg("compile").args(options).args(rules_option()).args(args(name)).arg(&source).args(&more).arg("-o").arg(&program).output().unwrap();
     if !compiled.status.success() {
         return Some(format!("{name}: not compiled\n{}", shown(&compiled)));
     }
     // Nothing else, such as a warning of the linker.
-    let told = String::from_utf8_lossy(&compiled.stderr).lines().filter(|l| !l.contains("only assumed")).count();
+    let told = String::from_utf8_lossy(&compiled.stderr).lines().filter(|l| !l.contains("only assumed") && !is_accepted_point(l)).count();
     if !compiled.stdout.is_empty() || told > 0 {
         return Some(format!("{name}: compile told more than the rules which are only assumed\n{}", shown(&compiled)));
     }
@@ -116,12 +159,34 @@ fn compiled_differs(name: &str, work: &Path, options: &[String]) -> Option<Strin
         Some(line) => Output { stderr: String::from_utf8_lossy(&ran.stderr).replacen(&format!("{line}\n"), "", 1).into_bytes(), ..ran },
         None => ran,
     };
+    // So are the points of behaviour no manual settles which the policy accepted when the program was lowered
+    // (docs/unspecified-behaviour.md): the same warnings, which the compiled program does not tell again.
+    let accepted = |o: &Output| String::from_utf8_lossy(&o.stderr).lines().filter(|l| is_accepted_point(l)).map(String::from).collect::<Vec<_>>();
+    if accepted(&ran) != accepted(&compiled) {
+        return Some(format!("{name}: run and compile do not tell the same accepted points\n{}\n{}", shown(&ran), shown(&compiled)));
+    }
+    let ran = match accepted(&ran).is_empty() {
+        true => ran,
+        false => Output { stderr: String::from_utf8_lossy(&ran.stderr).lines().filter(|l| !is_accepted_point(l)).map(|l| format!("{l}\n")).collect::<String>().into_bytes(), ..ran },
+    };
+    // The bytes of the output, which the text below shows only as far as they are UTF-8.
+    if ran.stdout != executed.stdout {
+        return Some(format!("{name}: run wrote {:02X?}\ncompiled {:02X?}", ran.stdout, executed.stdout));
+    }
+    for (what, bytes) in expected_bytes(name) {
+        let written = if what == "out" { Some(ran.stdout.clone()) } else { fs::read(folders[0].join(&what)).ok() };
+        if written.as_ref() != Some(&bytes) {
+            return Some(format!("{name}: run wrote {written:02X?} to {what}, not {bytes:02X?}"));
+        }
+    }
     // Messages tell the file as it was given.
     let (ran, executed) = (shown(&ran), shown(&executed));
     if ran != executed {
         return Some(format!("{name}: run\n{ran}\ncompiled\n{executed}"));
     } else if files(&folders[0]) != files(&folders[1]) {
         return Some(format!("{name}: the files which it wrote differ, in {}", work.join(name).display()));
+    } else if let Some(missing) = names_on_disk(name, &folders[0]) {
+        return Some(format!("{name}: there is no file whose name has the bytes {missing}"));
     }
     None
 }
@@ -244,6 +309,132 @@ fn storage_which_a_link_level_still_uses_is_not_supported() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// Pro*COBOL with ORACA=YES: ORASFNMC holds the name of the file, at most 70 bytes, and ORASFNML
+/// their number (Pro*COBOL Programmer's Guide 19, 8.4.5.9, 8-23; Figure 8-3, 8-20), in the bytes
+/// of the encoding of the source (T0319): here 顧客更新.cbl in Shift_JIS, X'8CDA8B718D589056' and
+/// .cbl, 12 bytes, the same compiled as with `run`. With ≒ in the name, X'81E0' and X'8790' of
+/// Shift_JIS, the bytes are not known: `run` stops where the program reads them, a compiled
+/// program at the statement.
+#[test]
+fn orasfnmc_in_the_encoding_of_the_source_compiled_8_23() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("orasfnmc-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORAFNM.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SQLCA.
+          05 SQLCODE PIC S9(9) COMP-5.
+          05 SQLERRM.
+             49 SQLERRML PIC S9(4) COMP-5.
+             49 SQLERRMC PIC X(70).
+          05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.
+       01 ORACA.
+          05 ORACAID PIC X(8).
+          05 ORACABC PIC S9(9) COMP.
+          05 ORACCHF PIC S9(9) COMP.
+          05 ORADBGF PIC S9(9) COMP.
+          05 ORAHCHF PIC S9(9) COMP.
+          05 ORASTXTF PIC S9(9) COMP.
+          05 ORASTXT.
+             49 ORASTXTL PIC S9(4) COMP.
+             49 ORASTXTC PIC X(70).
+          05 ORASFNM.
+             49 ORASFNML PIC S9(4) COMP.
+             49 ORASFNMC PIC X(70).
+          05 ORASLNR PIC S9(9) COMP.
+          05 ORAHOC PIC S9(9) COMP.
+          05 ORAMOC PIC S9(9) COMP.
+          05 ORACOC PIC S9(9) COMP.
+          05 ORANOR PIC S9(9) COMP.
+          05 ORANPR PIC S9(9) COMP.
+          05 ORANEX PIC S9(9) COMP.
+           EXEC ORACLE OPTION (ORACA=YES) END-EXEC.
+       01 NAME-LEN PIC 9(4).
+       PROCEDURE DIVISION.
+           MOVE 3 TO ORASTXTF.
+           DISPLAY \"STARTED\".
+           EXEC SQL INSERT INTO T VALUES (1) END-EXEC.
+           MOVE ORASFNML TO NAME-LEN.
+           DISPLAY \"ORASFNML \" NAME-LEN.
+           IF ORASFNMC(1:8) = X'8CDA8B718D589056'
+             DISPLAY \"ORASFNMC IN SHIFT_JIS\"
+           END-IF.
+           IF ORASFNMC(9:62) = \".cbl\"
+             DISPLAY \"ORASFNMC ENDS AFTER THE NAME\"
+           END-IF.
+           STOP RUN.
+";
+    let input = work.join("in.toml");
+    fs::write(&input, "format = 1\n[[sql]]\nstatement = \"INSERT INTO T VALUES (1)\"\nsqlcode = 0\n").unwrap();
+    let language = ["--dialect", "ibm", "--sql", "oracle", "--encoding", "Shift_JIS"];
+    let shows = "STARTED\nORASFNML 0012\nORASFNMC IN SHIFT_JIS\nORASFNMC ENDS AFTER THE NAME\n";
+    let why = "ORASFNMC of the ORACA holds what is not known: the bytes of the name of the file \u{2252}.cbl, as Shift_JIS, the encoding of \
+        the source, has no code for its character \u{2252} (U+2252), or more than one";
+    for (name, known) in [("\u{9867}\u{5BA2}\u{66F4}\u{65B0}.cbl", true), ("\u{2252}.cbl", false)] {
+        let source = work.join(name);
+        fs::write(&source, program).unwrap();
+        let ran = cobaltite().arg("run").arg("--input").arg(&input).args(language).arg(&source).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        let executable = work.join("orafnm");
+        let compiled = cobaltite().arg("compile").args(options).args(language).arg(&source).arg("-o").arg(&executable).output().unwrap();
+        assert!(compiled.status.success(), "{name}: {}", shown(&compiled));
+        let executed = Command::new(&executable).env("COBALTITE_INPUT", &input).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        if known {
+            assert!(ran.status.success(), "{name}: {}", shown(&ran));
+            assert_eq!(String::from_utf8_lossy(&ran.stdout), shows, "{name}: {}", shown(&ran));
+            assert!(executed.status.success(), "{name}: {}", shown(&executed));
+            assert_eq!(String::from_utf8_lossy(&executed.stdout), shows, "{name}: {}", shown(&executed));
+        } else {
+            assert!(!ran.status.success(), "{name}: {}", shown(&ran));
+            assert_eq!(String::from_utf8_lossy(&ran.stdout), "STARTED\n", "{name}: {}", shown(&ran));
+            assert!(String::from_utf8_lossy(&ran.stderr).contains(why), "{name}: {}", shown(&ran));
+            assert_eq!(executed.status.code(), Some(3), "{name}: {}", shown(&executed));
+            assert_eq!(String::from_utf8_lossy(&executed.stdout), "STARTED\n", "{name}: {}", shown(&executed));
+            let refusal = format!("not supported in a compiled program which looks at them: {why}");
+            assert!(String::from_utf8_lossy(&executed.stderr).contains(&refusal), "{name}: {}", shown(&executed));
+        }
+        fs::remove_file(&source).unwrap();
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// Pro*COBOL with ORACA=YES: where the bytes of the text which ORASTXTC holds are not known
+/// (Pro*COBOL Programmer's Guide 19, 8.4.5.8, 8-22), here two codes of one character in the text
+/// of the statement (T0315), `run` marks the field not known and stops where the program reads
+/// it; a compiled program cannot mark bytes, so it stops at the statement, as it reads the text of
+/// the ORACA, with the reason. Neither goes on with bytes which are not those of Pro*COBOL.
+#[test]
+fn oraca_text_not_known_stops_a_compiled_program_8_22() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("refused-oraca-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let refused = Path::new(PROGRAMS).join("refused");
+    let (source, input) = (refused.join("oraca-text-not-known.cbl"), refused.join("oraca-text-not-known.toml"));
+    let language = ["--dialect", "ibm", "--sql", "oracle", "--encoding", "Shift_JIS"];
+    let why = "ORASTXTC of the ORACA holds what is not known: the bytes of the text of INSERT INTO T VALUES ('\u{2252}\u{2252}'), which Pro*COBOL has, \
+        as its text has the character \u{2252} (U+2252) both as X'81E0' and as X'8790' of Shift_JIS";
+    let ran = cobaltite().arg("run").arg("--input").arg(&input).args(language).arg(&source).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+    assert!(!ran.status.success(), "{}", shown(&ran));
+    assert_eq!(String::from_utf8_lossy(&ran.stdout), "STARTED\n", "{}", shown(&ran));
+    assert!(String::from_utf8_lossy(&ran.stderr).contains(why), "{}", shown(&ran));
+    let program = work.join("oraca-text-not-known");
+    let compiled = cobaltite().arg("compile").args(options).args(language).arg(&source).arg("-o").arg(&program).output().unwrap();
+    assert!(compiled.status.success(), "{}", shown(&compiled));
+    let executed = Command::new(&program).env("COBALTITE_INPUT", &input).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+    assert_eq!(executed.status.code(), Some(3), "{}", shown(&executed));
+    assert_eq!(String::from_utf8_lossy(&executed.stdout), "STARTED\n", "{}", shown(&executed));
+    let refusal = format!("not supported in a compiled program which looks at them: {why}");
+    assert!(String::from_utf8_lossy(&executed.stderr).contains(&refusal), "{}", shown(&executed));
+    fs::remove_dir_all(&work).unwrap();
+}
+
 #[test]
 fn what_is_not_supported_is_reported() {
     let options = match native::options() {
@@ -266,7 +457,7 @@ fn what_is_not_supported_is_reported() {
 /// Pro*COBOL: a block of PL/SQL which gives back NULL for a host variable without an indicator
 /// ends with ORA-01405 (G 14-30), and the manual does not tell what its other host variables get
 /// then. The interpreter marks them as not known; a compiled program, which cannot, refuses the
-/// block (input.md, "A block of PL/SQL, or CALL, which gives back NULL").
+/// block (docs/using/input/sql.md, "A block of PL/SQL, or CALL, which gives back NULL").
 #[test]
 fn a_block_which_gives_back_null_without_an_indicator_and_more() {
     let options = match native::options() {
@@ -285,7 +476,12 @@ fn a_block_which_gives_back_null_without_an_indicator_and_more() {
     assert!(o.status.success(), "{}", shown(&o));
     let o = Command::new(&program).env("COBALTITE_INPUT", &input).current_dir(&work).output().unwrap();
     let errors = String::from_utf8_lossy(&o.stderr);
-    assert!(!o.status.success() && errors.contains("not supported in a compiled program: N would not be known, as it comes from what the other host variables of a block get when a NULL for one without an indicator ends it with ORA-01405"), "{}", shown(&o));
+    // The code of the point no manual settles (USQ034, docs/unspecified-behaviour.md).
+    let usq034 = match cobaltite_rules::unspecified::registry().decide("USQ034", &Default::default()) {
+        cobaltite_rules::unspecified::Decision::Refuse(r) => format!(" ({})", r.text),
+        d => panic!("USQ034 is accepted: {d:?}"),
+    };
+    assert!(!o.status.success() && errors.contains("not supported in a compiled program: N would not be known, as it comes from what the other host variables of a block get when a NULL for one without an indicator ends it with ORA-01405") && errors.contains(&usq034), "{}", shown(&o));
     fs::remove_dir_all(&work).unwrap();
 }
 
@@ -352,6 +548,307 @@ fn switches_of_each_program_are_not_supported() {
     let errors = String::from_utf8_lossy(&o.stderr);
     let expected = "not supported when compiling: SET of a switch where each program has switches of its own (SWITCH-TYPE\"1\" of Micro Focus) and the run has more than one program";
     assert!(errors.contains(expected), "{errors}");
+    assert!(!program.exists());
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// NOPARAMCOUNTCHECK of Micro Focus (HRCDRHCDIR51): `run` refuses a call with fewer arguments than the USING of the
+/// program, and a main program whose parameters get no storage, when they happen, which compiled code does not check,
+/// so a program with parameters is refused (T0205).
+#[test]
+fn parameter_count_check_off_is_not_supported() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("paramcount-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let source = work.join("paramcount.cbl");
+    let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. PC1.", "DATA DIVISION.", "LINKAGE SECTION.", "01 K PIC X.",
+        "PROCEDURE DIVISION USING K.", "    CALL \"PC2\" USING K", "    STOP RUN.", "END PROGRAM PC1.",
+        "IDENTIFICATION DIVISION.", "PROGRAM-ID. PC2.", "DATA DIVISION.", "LINKAGE SECTION.", "01 A PIC X.",
+        "PROCEDURE DIVISION USING A.", "    GOBACK.", "END PROGRAM PC2."];
+    let text = "      $SET NOPARAMCOUNTCHECK\n".to_string() + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>();
+    fs::write(&source, text).unwrap();
+    let program = work.join("paramcount");
+    let o = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+    assert_eq!(o.status.code(), Some(1), "{}", shown(&o));
+    let errors = String::from_utf8_lossy(&o.stderr);
+    for expected in [
+        "not supported when compiling: PC1 with NOPARAMCOUNTCHECK and parameters, as compiled code does not check the number of arguments of a call (HRCDRHCDIR51)",
+        "not supported when compiling: PC2 with NOPARAMCOUNTCHECK and parameters, as compiled code does not check the number of arguments of a call (HRCDRHCDIR51)",
+    ] {
+        assert!(errors.contains(expected), "{errors}");
+    }
+    assert!(!program.exists());
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The omitted-argument condition (HRLHLHPDF60L) and the instance-of condition (HRLHLHPDF60M), which `run` executes, are
+/// not compiled yet: refused with their pages, and nothing is made.
+#[test]
+fn omitted_and_instance_of_are_not_supported_hrlhlhpdf60l_hrlhlhpdf60m() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("t0426-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let omitted = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. OM1.", "PROCEDURE DIVISION.", "    CALL \"OM2\" USING OMITTED", "    STOP RUN.",
+        "END PROGRAM OM1.", "IDENTIFICATION DIVISION.", "PROGRAM-ID. OM2.", "DATA DIVISION.", "LINKAGE SECTION.", "01 X PIC X.",
+        "PROCEDURE DIVISION USING X.", "    IF X IS OMITTED DISPLAY \"O\" END-IF", "    GOBACK.", "END PROGRAM OM2."];
+    let instance = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. IO1.", "ENVIRONMENT DIVISION.", "OBJECT SECTION.", "CLASS-CONTROL.",
+        "    Base IS CLASS \"base\".", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 O OBJECT REFERENCE.", "PROCEDURE DIVISION.",
+        "    IF O IS INSTANCE OF Base DISPLAY \"Y\" END-IF", "    STOP RUN."];
+    let cases: [(&str, &[&str], &str); 2] = [
+        ("omitted", &omitted, "not supported when compiling: the omitted-argument condition (HRLHLHPDF60L)"),
+        ("instance", &instance, "not supported when compiling: the instance-of condition (HRLHLHPDF60M)"),
+    ];
+    for (name, lines, expected) in cases {
+        let source = work.join(format!("{name}.cbl"));
+        fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+        let program = work.join(name);
+        let o = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+        assert_eq!(o.status.code(), Some(1), "{}", shown(&o));
+        let errors = String::from_utf8_lossy(&o.stderr);
+        assert!(errors.contains(expected), "{errors}");
+        assert!(!program.exists());
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// A formal parameter passed on while it is omitted (HRLHLHPDF60L, general rule 1c): compiled programs do what `run`
+/// does. With Micro Focus the program which is called finds it omitted, BY REFERENCE, BY CONTENT and BY VALUE, and the
+/// copy is not made. With GnuCOBOL that is the point UCA001: refused by default where the CALL passes it, in both; with
+/// UCA001 accepted, compiling is refused, as compiled programs cannot give its warning yet.
+#[test]
+fn omitted_parameter_passed_on_as_run_does_hrlhlhpdf60l_uca001() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("t0426-on-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let called = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. S.", "DATA DIVISION.", "LINKAGE SECTION.", "01 X PIC X.", "PROCEDURE DIVISION USING X.",
+        "    IF ADDRESS OF X = NULL DISPLAY \"X-O\"", "    ELSE DISPLAY \"X-P \" X END-IF", "    GOBACK.", "END PROGRAM S.",
+        "IDENTIFICATION DIVISION.", "PROGRAM-ID. V.", "DATA DIVISION.", "LINKAGE SECTION.", "01 X PIC X.", "PROCEDURE DIVISION USING BY VALUE X.",
+        "    DISPLAY \"V\"", "    GOBACK.", "END PROGRAM V."];
+    let source = |relay: &[&str], called: &[&str]| {
+        let mut lines = vec!["IDENTIFICATION DIVISION.", "PROGRAM-ID. M.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 A PIC X VALUE \"A\".",
+            "PROCEDURE DIVISION.", "    CALL \"P\" USING A", "    CALL \"P\" USING OMITTED", "    STOP RUN.", "END PROGRAM M.",
+            "IDENTIFICATION DIVISION.", "PROGRAM-ID. P.", "DATA DIVISION.", "LINKAGE SECTION.", "01 X PIC X.", "PROCEDURE DIVISION USING X.",
+            "    DISPLAY \"P\""];
+        lines.extend(relay);
+        lines.extend(["    GOBACK.", "END PROGRAM P."]);
+        lines.extend(called);
+        lines.iter().map(|l| format!("       {l}\n")).collect::<String>()
+    };
+    let both = |name: &str, text: String, args: &[&str]| {
+        let file = work.join(format!("{name}.cbl"));
+        fs::write(&file, text).unwrap();
+        let ran = cobaltite().arg("run").args(args).arg(&file).output().unwrap();
+        let program = work.join(name);
+        let made = cobaltite().arg("compile").args(options).args(args).arg(&file).arg("-o").arg(&program).output().unwrap();
+        assert!(made.status.success(), "{}", shown(&made));
+        let compiled = Command::new(&program).output().unwrap();
+        (ran, compiled)
+    };
+    let mf = ["    CALL \"S\" USING X", "    CALL \"S\" USING BY CONTENT X", "    CALL \"V\" USING BY VALUE X"];
+    let (ran, compiled) = both("mf", source(&mf, &called), &["--dialect", "MF"]);
+    assert_eq!(String::from_utf8_lossy(&ran.stdout), "P\nX-P A\nX-P A\nV\nP\nX-O\nX-O\nV\n", "{}", shown(&ran));
+    assert_eq!((compiled.status.code(), compiled.stdout.clone()), (ran.status.code(), ran.stdout.clone()), "{}", shown(&compiled));
+    // GnuCOBOL, by default: UCA001 refuses where the CALL passes it, after what was displayed, in both.
+    let gc = ["    CALL \"S\" USING X"];
+    // V, whose parameter BY VALUE is PIC X, is for Micro Focus only (cobc wants COMP-5, COMP-1 or COMP-2).
+    let (ran, compiled) = both("gc", source(&gc, &called[..9]), &["--dialect", "GC"]);
+    let point = "X is a formal parameter which is omitted, passed on BY REFERENCE in a CALL, which no document of GnuCOBOL tells";
+    for o in [&ran, &compiled] {
+        assert_eq!((o.status.success(), String::from_utf8_lossy(&o.stdout).into_owned()), (false, "P\nX-P A\nP\n".to_string()), "{}", shown(o));
+        let errors = String::from_utf8_lossy(&o.stderr);
+        assert!(errors.contains(point) && errors.contains("UCA001 unspecified.calls.omitted-parameter-passed-on-gc"), "{errors}");
+    }
+    // With UCA001 accepted `run` passes it on, with a warning, which compiled programs cannot give: not compiled.
+    let file = work.join("gc.cbl");
+    let program = work.join("gc-measured");
+    let o = cobaltite().arg("compile").args(options).args(["--dialect", "GC", "--unspecified", "UCA001=measured"]).arg(&file).arg("-o").arg(&program).output().unwrap();
+    assert_eq!(o.status.code(), Some(1), "{}", shown(&o));
+    let errors = String::from_utf8_lossy(&o.stderr);
+    assert!(errors.contains("not supported when compiling: ") && errors.contains("UCA001 is accepted, which compiled programs do not follow yet"), "{errors}");
+    assert!(!program.exists());
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// SET ADDRESS of a formal parameter which is then passed on: compiled programs do what `run` does. GnuCOBOL passes the
+/// address the parameter has now (cobc 3.2, measured 2026-12-25): omitted and then given one, that storage; there and set
+/// to NULL, a null address. Micro Focus refuses an omitted parameter which SET ADDRESS gave an address where the CALL
+/// passes it, as HRLHLHPDF60L (general rule 1c) tells only of its condition.
+#[test]
+fn set_address_of_omitted_parameter_passed_on_as_run_does_hrlhlhpdf60l() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("t0426-set-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let source = |call: &str, set: &str| {
+        let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. M.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 A PIC X VALUE \"A\".",
+            "PROCEDURE DIVISION.", call, "    STOP RUN.", "END PROGRAM M.",
+            "IDENTIFICATION DIVISION.", "PROGRAM-ID. P.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 W PIC X VALUE \"W\".",
+            "LINKAGE SECTION.", "01 X PIC X.", "PROCEDURE DIVISION USING X.", "    DISPLAY \"P\"", set, "    CALL \"S\" USING X", "    GOBACK.",
+            "END PROGRAM P.",
+            "IDENTIFICATION DIVISION.", "PROGRAM-ID. S.", "DATA DIVISION.", "LINKAGE SECTION.", "01 X PIC X.", "PROCEDURE DIVISION USING X.",
+            "    IF ADDRESS OF X = NULL DISPLAY \"X-O\"", "    ELSE DISPLAY \"X-P \" X END-IF", "    GOBACK.", "END PROGRAM S."];
+        lines.iter().map(|l| format!("       {l}\n")).collect::<String>()
+    };
+    let cases = [
+        ("given-gc", "GC", "    CALL \"P\" USING OMITTED", "    SET ADDRESS OF X TO ADDRESS OF W", "P\nX-P W\n", true),
+        ("nulled-gc", "GC", "    CALL \"P\" USING A", "    SET ADDRESS OF X TO NULL", "P\nX-O\n", true),
+        ("given-mf", "MF", "    CALL \"P\" USING OMITTED", "    SET ADDRESS OF X TO ADDRESS OF W", "P\n", false),
+    ];
+    for (name, dialect, call, set, out, ok) in cases {
+        let file = work.join(format!("{name}.cbl"));
+        fs::write(&file, source(call, set)).unwrap();
+        let ran = cobaltite().arg("run").args(["--dialect", dialect]).arg(&file).output().unwrap();
+        let program = work.join(name);
+        let made = cobaltite().arg("compile").args(options).args(["--dialect", dialect]).arg(&file).arg("-o").arg(&program).output().unwrap();
+        assert!(made.status.success(), "{}", shown(&made));
+        let compiled = Command::new(&program).output().unwrap();
+        for o in [&ran, &compiled] {
+            assert_eq!((o.status.success(), String::from_utf8_lossy(&o.stdout).into_owned()), (ok, out.to_string()), "{name}: {}", shown(o));
+            if !ok {
+                let errors = String::from_utf8_lossy(&o.stderr);
+                assert!(errors.contains("not supported: X, a formal parameter which was omitted and then given an address by SET ADDRESS"), "{errors}");
+            }
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// COMP of Micro Focus without a value (HRCDRHCDIR1Z) and SWITCH-TYPE"2" (HRCDRHCDIR6V): `run` refuses a number which
+/// does not fit a binary item, and a switch read after the program which set it ended, when they happen, which compiled
+/// code does not check, so a program with COMP, and SET of a switch with SWITCH-TYPE"2" in a run of more than one
+/// program, are refused (T0216).
+#[test]
+fn comp_and_iso_switches_are_not_supported() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("t0216-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let cases: [(&str, &[&str], &str); 3] = [
+        (
+            "COMP",
+            &["IDENTIFICATION DIVISION.", "PROGRAM-ID. CP.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 B PIC 99 COMP.",
+              "PROCEDURE DIVISION.", "    ADD 1 TO B", "    STOP RUN."],
+            "not supported when compiling: CP with the directive COMP without a value, as compiled code does not refuse a store of a number which does not fit a binary item (HRCDRHCDIR1Z)",
+        ),
+        (
+            "SWITCH-TYPE\"2\"",
+            &["IDENTIFICATION DIVISION.", "PROGRAM-ID. SW1.", "ENVIRONMENT DIVISION.", "CONFIGURATION SECTION.",
+              "SPECIAL-NAMES. SWITCH-1 IS S1 ON IS S1-ON.", "PROCEDURE DIVISION.", "    SET S1 TO ON", "    CALL \"SW2\"",
+              "    STOP RUN.", "END PROGRAM SW1.", "IDENTIFICATION DIVISION.", "PROGRAM-ID. SW2.", "PROCEDURE DIVISION.",
+              "    EXIT PROGRAM.", "END PROGRAM SW2."],
+            "not supported when compiling: SET of a switch where the programs share them as ISO 2002 has it (SWITCH-TYPE\"2\" of Micro Focus)",
+        ),
+        // STICKY-LINKAGE"2" (HRCDRHCDIR6S): a link kept to a copy BY CONTENT, which the interpreter refuses.
+        (
+            "STICKY-LINKAGE\"2\"",
+            &["IDENTIFICATION DIVISION.", "PROGRAM-ID. SL1.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 PARAM PIC X VALUE \"a\".",
+              "PROCEDURE DIVISION.", "    CALL \"SL2\" USING BY CONTENT PARAM", "    CALL \"SL2\"", "    STOP RUN.", "END PROGRAM SL1.",
+              "IDENTIFICATION DIVISION.", "PROGRAM-ID. SL2.", "DATA DIVISION.", "LINKAGE SECTION.", "01 LINK-1 PIC X.",
+              "PROCEDURE DIVISION USING LINK-1.", "    DISPLAY LINK-1", "    EXIT PROGRAM.", "END PROGRAM SL2."],
+            "not supported when compiling: SL2 with STICKY-LINKAGE\"2\" in a run which passes copies (BY CONTENT or of literals)",
+        ),
+    ];
+    for (i, (set, lines, expected)) in cases.iter().enumerate() {
+        let source = work.join(format!("t0216-{i}.cbl"));
+        let text = format!("      $SET {set}\n") + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>();
+        fs::write(&source, text).unwrap();
+        let program = work.join(format!("t0216-{i}"));
+        let o = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+        assert_eq!(o.status.code(), Some(1), "{set}: {}", shown(&o));
+        let errors = String::from_utf8_lossy(&o.stderr);
+        assert!(errors.contains(expected), "{set}: {errors}");
+        assert!(!program.exists());
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// IBM: a run in which a program takes the address of a LINKAGE item ("ADDRESS OF", p. 19 of the
+/// Language Reference of 6.4) and a CALL passes an item of a record which READ can leave shorter
+/// ("READ statement notes") BY REFERENCE is refused, as `run` refuses it
+/// (`cobaltite_ir::undefined::refused_call`).
+#[test]
+fn addresses_kept_of_passed_records_are_not_supported() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("address-kept-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let source = work.join("kept.cbl");
+    let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. KEPT1.", "ENVIRONMENT DIVISION.", "INPUT-OUTPUT SECTION.", "FILE-CONTROL.",
+        "    SELECT F ASSIGN TO \"KEPT\" FILE STATUS IS S.", "DATA DIVISION.", "FILE SECTION.",
+        "FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.", "01 R PIC X(6).", "WORKING-STORAGE SECTION.", "01 S PIC XX.", "01 L PIC 9.",
+        "PROCEDURE DIVISION.", "    CALL \"KEPT2\" USING R", "    STOP RUN.", "END PROGRAM KEPT1.",
+        "IDENTIFICATION DIVISION.", "PROGRAM-ID. KEPT2.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 P USAGE POINTER.",
+        "LINKAGE SECTION.", "01 K PIC X(3).", "PROCEDURE DIVISION USING K.", "    SET P TO ADDRESS OF K", "    GOBACK.", "END PROGRAM KEPT2."];
+    fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+    let program = work.join("kept");
+    let o = cobaltite().arg("compile").args(options).args(["--dialect", "ibm"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+    assert_eq!(o.status.code(), Some(1), "{}", shown(&o));
+    let errors = String::from_utf8_lossy(&o.stderr);
+    let expected = "not supported when compiling: not supported: R is passed BY REFERENCE, and a program of the run takes the address of a LINKAGE item";
+    assert!(errors.contains(expected), "{errors}");
+    assert!(!program.exists());
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// [MF] NOKEYCHECK (HRCDRHCDIR3Z): the compiled program refuses the open which SORT USING does of a file whose keys do
+/// not match, as OPEN and `run` do (tests/compile/nokeycheck-sort-mf.cbl), instead of ending with the 39 which only
+/// KEYCHECK gives; the SORT of the file whose keys match is done first.
+#[test]
+fn sort_using_a_file_with_unchecked_keys_is_not_supported() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("nokeycheck-sort-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let source = Path::new(PROGRAMS).join("nokeycheck-sort-mf.cbl");
+    let program = work.join("nokeys");
+    let compiled = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+    assert!(compiled.status.success(), "{}", shown(&compiled));
+    let executed = Command::new(&program).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+    let out = shown(&executed);
+    assert!(String::from_utf8_lossy(&executed.stdout).starts_with("BBX\nAAX\nF1 SORTED\n"), "{out}");
+    assert!(out.contains(&cobaltite_runtime::keyed::unchecked_keys_text("F2")), "{out}");
+    assert!(!out.contains("F2 SORTED") && !out.contains("status 39"), "{out}");
+    assert_ne!(executed.status.code(), Some(0), "{out}");
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// SPZERO of Micro Focus (HRCDRHCDIR64): `run` takes spaces in numeric items of USAGE DISPLAY as zeros in the statements
+/// compiled with it, which compiled code does not, so the program is refused (T0232).
+#[test]
+fn spzero_is_not_supported() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("spzero-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let source = work.join("spzero.cbl");
+    let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. SZ.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 N PIC 9(3).",
+        "PROCEDURE DIVISION.", "    ADD 1 TO N", "    DISPLAY N", "    STOP RUN."];
+    let text = "      $SET SPZERO\n".to_string() + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>();
+    fs::write(&source, text).unwrap();
+    let program = work.join("spzero");
+    let o = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+    assert_eq!(o.status.code(), Some(1), "{}", shown(&o));
+    let errors = String::from_utf8_lossy(&o.stderr);
+    assert!(errors.contains("not supported when compiling: SPZERO of Micro Focus, by which statements take spaces in numeric items of USAGE DISPLAY as zeros (HRCDRHCDIR64)"), "{errors}");
     assert!(!program.exists());
     fs::remove_dir_all(&work).unwrap();
 }

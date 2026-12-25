@@ -1,6 +1,8 @@
 id: GUID-331BF2A9-A570-432E-B453-3035AF75A24D
 page: GUID-C251F443-DD31-48CE-8670-705AD4AD8175 EXIT 文 (JVM COBOL), exit-statement
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: the page GUID-C251F443-DD31-48CE-8670-705AD4AD8175 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21 to ED23/html) references GUID-331BF2A9-A570-432E-B453-3035AF75A24D-low.png with the bytes of 3.0 (SHA-256 8db69a78…, 2026-12-22; reference/micro-focus/enterprise-developer-2.1-ja)
+# 2.1 to 2.3, partial: amc serves the bytes of 3.0 in its 2.x bundles, so the picture alone does not date the syntax; the text of the page of 2.1 (perform ループ、メソッド、または反復子を終了します) agrees with PERFORM, METHOD and ITERATOR, while CYCLE rests on the picture alone
 # 12.0: the English image (exitstmtmanaged_guid-331bf2a9-a570-432e-b453-3_fxp1742957211, page KnIHdSgfIpXXVuwgngzioQ) has the size of the Japanese image of 11.0, with the same syntax
 note: the image of Visual COBOL 3.0 and 4.0 is the same, bytes and name, on the page of the same ID (amc.rocketsoftware.co.jp/manuals/VC30/Eclipse and VC40, checked 2026-12-18); the local copies of 3.0 to 7.0 lack the page
 place: source

@@ -1,6 +1,6 @@
 # Cobaltite
 
-English · [简体中文](docs/zh/README.md) · [日本語](docs/ja/README.md)
+English · [简体中文](README.zh.md) · [日本語](README.ja.md)
 
 Reads, analyses, executes and translates COBOL programs, on the command line and
 in a desktop application. The parser began as a Rust port of
@@ -9,6 +9,10 @@ in a desktop application. The parser began as a Rust port of
 It is an *island* parser: it parses what its grammar knows ("land") and skips
 what it does not ("water"). It reads single source files without needing
 their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
+
+## Documentation
+
+All the docs are listed by chapter in [docs/README.md](docs/README.md): using Cobaltite, its output for AI agents and indexers, execution, translation, dialects and the evidence.
 
 ## Features
 
@@ -48,29 +52,29 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
   `ACCEPT`, common intrinsic functions, tables of variable length, sequential,
   indexed and relative files, `SORT`, reports, `CALL` between the given sources, and for IBM classes and methods written in COBOL. What is [missing](#in-progress) is
   reported, and then nothing is executed. The input can be
-  [described in a file](docs/input.md): `ACCEPT`, files, parameters, the date, what
+  [described in a file](docs/using/input/README.md): `ACCEPT`, files, parameters, the date, what
   programs return which are not there, and what `EXEC SQL` gives.
-- Executes the [communication module](docs/communication.md) of COBOL 85, not for IBM: `RECEIVE`,
+- Executes the [communication module](docs/execution/communication.md) of COBOL 85, not for IBM: `RECEIVE`,
   `SEND` and queues, also between programs which run at the same time (`cobaltite mcs`).
-- Finds dynamic SQL by [executing a program](docs/input.md#finding-dynamic-sql) with such
+- Finds dynamic SQL by [executing a program](docs/using/input/README.md#finding-dynamic-sql) with such
   inputs (`cobaltite sql`), and tells it apart from what the program itself tells.
 - Translates programs to Java (`cobaltite java`) which is meant to be read and
   maintained: paragraphs become methods, groups classes, and comments are kept.
   This is for calculations, conditions, loops, paragraphs, files, `SORT` and
   `CALL`, by the rules of IBM or GnuCOBOL;
-  [what is supported](docs/compatibility.md#translating-to-java).
+  [what is supported](docs/dialects/compatibility/README.md#translating-to-java).
   Notes tell where the program can lose digits.
 - Compiles programs to native programs with LLVM (`cobaltite compile`), which do what
   `cobaltite run` does. This has begun: calculations, conditions, loops, paragraphs, `CALL` and
-  sequential files, the rest is refused; [what is supported](docs/compatibility.md#compiling-programs)
-  and [how it works](docs/native.md).
+  sequential files, the rest is refused; [what is supported](docs/dialects/compatibility/README.md#compiling-programs)
+  and [how it works](docs/translation/native.md).
 - Runs the unit tests of the Micro Focus Unit Testing Framework with the interpreter (`cobaltite test`):
   test cases as entry points, set-up and teardown, the assertions, and the text and JUnit reports of
-  `mfurun`; [what it does](docs/mfunit.md).
+  `mfurun`; [what it does](docs/execution/mfunit.md).
 - Exports the calls, external programs, missing copybooks and the users of copybooks of a project
   to CSV (`cobaltite export`), and finds callers, callees, a path between two programs, the
   programs which use a table, and who copies a copybook (`cobaltite find`), with the index of the
-  desktop application; [the columns](docs/compatibility.md#exporting-a-project-and-finding-in-it).
+  desktop application; [the columns](docs/dialects/compatibility/README.md#exporting-a-project-and-finding-in-it).
 
 - Built-in copybooks for CICS, Db2, Pro\*COBOL, HiRDB, IBM MQ, OpenTP1,
   Dialog System of Micro Focus and Language Environment, for when the vendor's are not at hand. Those of a project
@@ -93,8 +97,9 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
 
 ### In editors
 
-- A language server, `cobaltite-lsp`: problems while typing, the outline, and go
-  to definition, also into copybooks and from `CALL` to the program. Calls
+- A language server, `cobaltite-lsp`: problems while typing, the outline, go
+  to definition, also into copybooks and from `CALL` to the program, hover with the
+  declaration, and completion of names and reserved words. Calls
   between the programs of a project are checked. See [Language server](#language-server).
 
 ### In progress
@@ -103,7 +108,7 @@ Not finished, and may be missing from the version you have:
 
 - Executing programs: some of `EXEC CICS` and of DL/I, screens other than those of Micro Focus and GnuCOBOL, national items except for IBM, pointers for Micro Focus
   and some intrinsic functions are not supported yet. All of it is in
-  [docs/compatibility.md](docs/compatibility.md#executing-programs).
+  [docs/dialects/compatibility/README.md](docs/dialects/compatibility/execution.md#executing-programs).
 - Translating to Java has less than that, such as no reports.
 
 ### Compared with the Java version
@@ -127,14 +132,14 @@ Not finished, and may be missing from the version you have:
 Results are compared with those of the Java version, see [Tests](#tests).
 
 All features, with what is supported of each and where, are listed in
-[docs/compatibility.md](docs/compatibility.md).
+[docs/dialects/compatibility/README.md](docs/dialects/compatibility/README.md).
 
 ### What to rely on
 
 What cannot be known for sure, for instance because a copybook is missing, is
 reported as uncertain rather than guessed. The layouts follow the compilers'
 documentation; only those of GnuCOBOL were compared with its compiler. Some vendors do not
-permit that, see [which](docs/compatibility.md#compilers-which-are-not-compared).
+permit that, see [which](docs/dialects/compatibility/README.md#compilers-which-are-not-compared).
 What is known of each dialect, and from where, is under [Dialects](#dialects).
 The desktop application has only been run on Windows 11.
 
@@ -161,12 +166,21 @@ matters for strict mode and for record layouts:
   of what only RM/COBOL and ACUCOBOL-GT have or lack.
 - **Reserved words**: whether strict mode also reports names which the dialect
   reserves.
-- **Record layouts**: `cobaltite layout` refuses dialects without storage rules.
-  `cobaltite check` then uses the nearest ones: those of Micro Focus for ACUCOBOL-GT
-  and RM/COBOL, and those of IBM for the others.
+- **Record layouts**: a version has the storage rules of its dialect only where its
+  storage pages were read: `MF:2.1` to `MF:2.3U2`, `MF:11.0`, `MF:12.0`, `IBM:6.4` and `FUJITSU:10.2`
+  ([dialect-versions.md](docs/dialects/dialect-versions.md)). So `--dialect MF:2.3U2`
+  needs no `--rules`. `cobaltite layout`, `run` and `rules` refuse other versions and
+  dialects without storage rules (ILE, ACU, TANDEM, ISO after 1985), and the message
+  names `--rules`, which gives them. `cobaltite check` then uses the nearest ones: those
+  of Micro Focus for ACUCOBOL-GT and levels of Micro Focus, those of Fujitsu for versions of
+  Fujitsu, and those of IBM for the others;
+  at a version it warns that they are not known to hold there.
 - In projects (`cobaltite.toml`) and the desktop application, `dialect` chooses the
   record layouts, and `syntax` the dialect and version for strict mode if it is
-  another one.
+  another one. The version can be written in `dialect` instead: `dialect = "MF:2.3U2"`
+  is `dialect = "mf"` with `syntax = "MF:2.3U2"` (`ibm:` and `fujitsu:` alike). `run`
+  refuses a version of the dialect whose storage rules are not known, as on the command
+  line, unless `rules` gives them.
 
 ### Syntax beyond common COBOL
 
@@ -198,7 +212,7 @@ Many more are in `crates/cobaltite-semantics/tests/understood`.
 | Language Environment, COBOL run-time | copybooks `CEEIGZCT`, `IGZIGZCT` | none needed |
 | OpenTP1 | copybooks of XATMI and TX, such as `TPSTATUS` and `TXINFDEF` | none needed |
 | Micro Focus Dialog System | copybooks `DS-CNTRL.MF` and, for character mode, `DS-CNTRL.ANS`. Its screens are not executed. | none needed, or `dialog-system` |
-| Micro Focus Unit Testing Framework | copybook `mfunit.cpy`, for `cobaltite test` ([mfunit.md](docs/mfunit.md)) | none needed |
+| Micro Focus Unit Testing Framework | copybook `mfunit.cpy`, for `cobaltite test` ([mfunit.md](docs/execution/mfunit.md)) | none needed |
 
 The setting is for `cobaltite.toml`. On the command line it is `--sql`, and the copybooks
 are there with `--preprocess`. They were written after the vendors' public
@@ -219,8 +233,8 @@ Without one it is the latest:
 The others have one set of syntax, put together from their manuals. Record layouts
 do not depend on the version. Which versions the manuals are for, what was
 compared with a compiler, and what is supported of each feature is listed in
-[docs/compatibility.md](docs/compatibility.md). When each version came out is in
-[docs/dialect-history.md](docs/dialect-history.md).
+[docs/dialects/compatibility/README.md](docs/dialects/compatibility/README.md). When each version came out is in
+[docs/dialects/dialect-history.md](docs/dialects/dialect-history.md).
 
 The layouts of GnuCOBOL are those of version 3.2 with its default configuration;
 `-std=ibm`, `-std=mf` and others store binary items in other sizes.
@@ -250,14 +264,15 @@ cobaltite help                                 # all options
 Lines which conditional compilation (`>>IF`, `$IF`) leaves out are skipped;
 `-D NAME=VALUE` defines its variables. Tab stops are 8 columns apart and words
 at most 63 characters long, unless `--tab-length` and `--word-length` say
-otherwise. Managed COBOL usually needs `--format VARIABLE`, as its lines go on
-past column 72.
+otherwise; with `--dialect MF` the tab stops are those of `SOURCETABSTOP`, and
+another `--tab-length` or any `--tab-stops` is refused. Managed COBOL usually
+needs `--format VARIABLE`, as its lines go on past column 72.
 
 `-I` adds a folder of copybooks. Which folder is looked in before these depends on the
 dialect: IBM, the default, looks in the current folder, not in that of the program, so run
 Cobaltite from the folder of the program or add it with `-I`; Micro Focus and GnuCOBOL look in
 the folder of the program. See "Where copybooks are looked for" in
-[docs/compatibility.md](docs/compatibility.md).
+[docs/dialects/compatibility/README.md](docs/dialects/compatibility/README.md).
 
 ## Desktop application
 
@@ -273,7 +288,7 @@ npm run bundle         # make installers, in target/release/bundle
 `cobaltite-gui PROG.CBL` opens a file with its project, and `cobaltite-gui <folder>`
 a folder. **Run** (F9) executes the program which is shown, in a terminal in the window;
 `cobaltite` does that, which the installers bring along. The Help button in the application explains its features. How they compare with
-those of the Java application is listed in [docs/gui-features.md](docs/gui-features.md).
+those of the Java application is listed in [docs/using/gui-features.md](docs/using/gui-features.md).
 
 ## Language server
 
@@ -304,6 +319,19 @@ packed and installed as described there.
 - Go to definition works for data, files, sections and paragraphs, and from
   `COPY` and `EXEC SQL INCLUDE` to the copybook. From a literal in `CALL`, or in
   `EXEC CICS LINK` and `XCTL`, it goes to the program in the same project.
+- Hover on a name shows its declaration: what it is, its level and clauses (`PICTURE`,
+  `USAGE`, `OCCURS` and the like), its offset and length where they are known, and the file
+  and line where it is declared, also in a copybook. An ambiguous name shows all of its
+  declarations; a name which comes with the compiler, CICS or HiRDB shows what is known of it.
+- Completion offers the names which the program at the cursor declares (data, conditions,
+  indexes, files, sections and paragraphs), those of its copybooks too, and the reserved
+  words of the dialect.
+  - Reserved words are offered only where the parser knows the dialect's list (ISO 2023 has
+    none). For Micro Focus it is the table of the version (`syntax = "MF:11.0"`), at its `MFLEVEL`.
+    Directives from outside the source (`cobol.dir`, `directives` in `cobaltite.toml`) count,
+    also the words which `ADDRSV`, `ADDSYN` and `MAKESYN` add; those in the source, such as
+    `$SET`, do not.
+  - In a nested program, the `GLOBAL` names of the programs which contain it are not offered.
 - Calls are checked as in the application. The programs of the project are read in
   the background once one of them is opened, so what is wrong between them shows a
   little later. Those which are open count as they are in the editor.
@@ -320,7 +348,7 @@ file with what is different, and pass it with `--rules <file>` or name it in
 your compiler, and makes such a file from what they display. The command `rules` lists
 the rules of a dialect, and whether each was measured with a compiler, is from its
 manual, is only assumed, or is left open by the standard. See
-[docs/semantic-rules.md](docs/semantic-rules.md).
+[docs/execution/semantic-rules.md](docs/execution/semantic-rules.md).
 
 ## Grammars
 
@@ -329,7 +357,7 @@ The grammars are `.kg` files, which come from Koopa, in
 to change them, copy the folder and pass it with `--grammars <folder>`, or set
 it as the grammar folder in the application. No compilation is needed. To add a
 statement or change a rule, a small file which extends the built-in ones is enough, see
-[docs/semantic-rules.md](docs/semantic-rules.md#changing-only-a-part-of-the-grammar).
+[docs/execution/semantic-rules.md](docs/execution/semantic-rules.md#changing-only-a-part-of-the-grammar).
 
 They are in step with Koopa's own as of 31 October 2026
 ([4fa7939](https://github.com/krisds/koopa/commit/4fa7939)), plus fixes for
@@ -359,9 +387,9 @@ Sources are read as UTF-8. For others pass `--encoding` (`GBK`, `Shift_JIS`,
 
 ## Architecture
 
-![Overall architecture](docs/architecture.svg)
+![Overall architecture](docs/start/architecture.svg)
 
-[docs/architecture.svg](docs/architecture.svg) shows the whole system in six layers: front ends, parsing,
+[docs/start/architecture.svg](docs/start/architecture.svg) shows the whole system in six layers: front ends, parsing,
 analysis, execution and translation, the subsystems which programs use, and the stand-ins: the parts of
 Cobaltite that take the place of the middleware and the databases when there are none. Below them, in a dashed area, is what lies outside Cobaltite: the databases.
 
@@ -388,8 +416,8 @@ The programs are in [apps](apps), and the libraries they are made of in
 | `cobaltite-copybooks` | Copybooks of CICS, MQ, SQL precompilers and others |
 | `cobaltite-parser` | The COBOL parser with preprocessing: start here to use it as a library |
 | `cobaltite-xpath` | XPath 1.0 on syntax trees |
-| `cobaltite-mcs` | Queues of messages for the [communication module](docs/communication.md), in one process or as a service |
-| `cobaltite-rules` | What compilers do differently, as [rule files](docs/semantic-rules.md) |
+| `cobaltite-mcs` | Queues of messages for the [communication module](docs/execution/communication.md), in one process or as a service |
+| `cobaltite-rules` | What compilers do differently, as [rule files](docs/execution/semantic-rules.md) |
 | `cobaltite-semantics` | Data items, record layouts, name resolution |
 | `cobaltite-project` | Projects: `cobaltite.toml`, and the index of their programs |
 | `cobaltite-ir`, `cobaltite-interp`, `cobaltite-runtime` | Executing programs: intermediate representation, interpreter, arithmetic and `MOVE` |
@@ -413,7 +441,7 @@ COBALTITE_GOLDEN=full cargo test --release     # the whole COBOL 85 test suite
 
 The programs of that suite are also executed, and the results of their tests
 compared with tables: see [nist.rs](apps/cobaltite-cli/tests/nist.rs), and
-[what does not work yet](docs/todo.md#the-cobol-85-test-suite).
+[the results and the tests which fail](docs/dialects/compatibility/README.md#the-cobol-85-test-suite).
 
 Many tests compare results with the Java version, and need its sources: in a
 folder `koopa` next to this one, or in the folder `KOOPA_JAVA` names. Where

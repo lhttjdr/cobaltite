@@ -4,7 +4,7 @@ versions: 4.0-12.0
 place: procedure
 template: {}.
 icons: MF | the mark of HRLHLHPDF801 before format 6
-before: accepted | format 6 of HRLHLHPDF801 is first drawn in 4.0, which is level 19 as 3.0 is; strict mode, which goes by level, has no level before it to report it
+before: flagged | format 6 of HRLHLHPDF801 is first drawn in 4.0; 2.1 to 3.0 draw formats 1 to 5 (lrpdf801 to lrpdf805, the same bytes in ED21 to ED23 and VC30), and the English 2.1 allows the EXCEPTION phrase "only if FROM is specified with either ENVIRONMENT-NAME or ARGUMENT-VALUE, or with the mnemonic-names associated with them"; the Cumulative Changes of 12.0 and 10.0 give no date; level 19 is taken by 4.0
 ---
 ACCEPT identifier FROM ENVIRONMENT env-name
 [ ON EXCEPTION statement-1 ] [ NOT ON EXCEPTION statement-2 ] [ END-ACCEPT ]

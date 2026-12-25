@@ -1,0 +1,53 @@
+      $SET CHARSET"EBCDIC"
+      * EXEC CICS with CHARSET"EBCDIC" (HRCDRHCDIR1T, HCOMCMJCLOS027):
+      * the text fields of the EIB, EIBAID and what ASSIGN and
+      * FORMATTIME set are EBCDIC, names are found, LINK passes the
+      * COMMAREA as it is (CICS TS 5.3 APR SC34-7402-00, Appendix A).
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CICSE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 B PIC X(8).
+       01 D PIC X(8).
+       01 D10 PIC X(10).
+       01 TM PIC S9(15) COMP-3.
+       01 AREA1 PIC X(6) VALUE 'ABCDEF'.
+       PROCEDURE DIVISION.
+           IF EIBTRNID = 'CU01' AND EIBTRNID(1:1) = X'C3'
+               DISPLAY 'EIBTRNID ' EIBTRNID
+           END-IF
+           IF EIBTRMID(3:1) = X'40'
+               DISPLAY 'EIBTRMID ' EIBTRMID '|'
+           END-IF
+           IF EIBAID = X'F3'
+               DISPLAY 'EIBAID PF3'
+           END-IF
+           IF EIBDATE = 124366 AND EIBTIME = 83005 AND EIBCALEN = 0
+               DISPLAY 'PACKED AND BINARY'
+           END-IF
+           EXEC CICS ASSIGN PROGRAM(B) APPLID(D) END-EXEC
+           IF B = 'CICSE' AND D(1:1) = X'D7'
+               DISPLAY 'ASSIGN ' B D
+           END-IF
+           EXEC CICS ASKTIME ABSTIME(TM) END-EXEC
+           EXEC CICS FORMATTIME ABSTIME(TM) YYYYMMDD(D10) DATESEP
+           END-EXEC
+           IF D10(1:1) = X'F2' AND D10(5:1) = X'61'
+               DISPLAY 'FORMATTIME ' D10
+           END-IF
+           EXEC CICS LINK PROGRAM('CICSF') COMMAREA(AREA1) END-EXEC
+           DISPLAY 'BACK ' AREA1
+           EXEC CICS RETURN END-EXEC.
+       END PROGRAM CICSE.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CICSF.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 DFHCOMMAREA PIC X(6).
+       PROCEDURE DIVISION.
+           IF EIBCALEN = 6 AND DFHCOMMAREA(1:1) = X'C1'
+               DISPLAY 'LINKED ' DFHCOMMAREA
+           END-IF
+           MOVE EIBTRNID TO DFHCOMMAREA(1:4)
+           EXEC CICS RETURN END-EXEC.
+       END PROGRAM CICSF.

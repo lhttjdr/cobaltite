@@ -20,10 +20,16 @@
 //!   rows of NEC (X'AD') and IBM (X'F9' to X'FC').
 //! - Bytes which are no character are U+FFFD: a lone byte (and a first byte of a row which has
 //!   none, of Shift-JIS) for itself, two bytes of a code which has none for both.
+//! - A first byte of Shift-JIS before a byte which cannot follow it is U+FFFD with that byte, and
+//!   at the end of the text it is dropped, as Oracle converts them, measured through OCI for
+//!   every first byte (`sjis_lead_without_trail`, T0335). Before blanks at the end it is U+FFFD
+//!   with the first blank where the blanks go (CHARF, VARCHAR, LONG; Cobaltite takes them away
+//!   from the bytes first where they do not, T0342, T0453). Refused alone, and before blanks
+//!   which are not known to go.
 //! - Refused: X'EAA5' to X'EAFC' of Shift-JIS, which are no character, but for some of which
 //!   Oracle gives characters which are no mapping, and the characters which it puts as those
-//!   ([`GARBLED_SJIS`]); and, as for no character set it is known, a first byte at the end of the
-//!   text, or before a byte which cannot follow it.
+//!   ([`GARBLED_SJIS`]); and bytes of EUC which are not one code (a first byte at the end, or
+//!   before a byte which cannot follow it), which were not measured.
 //! - A character goes to its code, and some more to that of a character like them, such as
 //!   U+00A5 and U+301C to X'5C' and X'8160' of JA16SJISTILDE, and U+00C0 to X'41' (the tables
 //!   [`ONE_WAY_SJIS`] and so on); any other to the replacement character, X'8148' and X'A1A9'.
@@ -31,6 +37,7 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
+use cobaltite_runtime::sql::Codes;
 use encoding_rs::{EUC_JP, SHIFT_JIS};
 
 /// A character set of the client.
@@ -127,10 +134,24 @@ impl Charset {
         Ok((name.trim().to_ascii_uppercase(), charset))
     }
 
-    /// The characters of the bytes of a host variable.
+    /// The characters of the bytes of a host variable, where it is not known whether blanks at
+    /// their end go with them to the database: a first byte of JA16SJIS before such blanks is
+    /// refused ([`sjis_lead_without_trail`]).
     pub(crate) fn decode(self, bytes: &[u8]) -> Result<String, String> {
+        self.decode_as(bytes, false)
+    }
+
+    /// The characters of bytes which go to the database as they are, blanks at their end too, as
+    /// the database converts them: a first byte of JA16SJIS before such blanks is one U+FFFD with
+    /// the first blank ([`sjis_lead_without_trail`], T0453).
+    pub(crate) fn decode_sent(self, bytes: &[u8]) -> Result<String, String> {
+        self.decode_as(bytes, true)
+    }
+
+    /// [`Charset::decode_sent`] with `sent`, else [`Charset::decode`].
+    pub(crate) fn decode_as(self, bytes: &[u8], sent: bool) -> Result<String, String> {
         match self {
-            Charset::ShiftJis { tilde } => return decode_sjis(tilde, bytes),
+            Charset::ShiftJis { tilde } => return decode_sjis(tilde, bytes, sent),
             Charset::Euc { tilde } => return decode_euc(tilde, bytes),
             Charset::Al16Utf16 => {
                 if bytes.len() % 2 != 0 {
@@ -190,7 +211,55 @@ impl Charset {
     }
 }
 
-fn decode_sjis(tilde: bool, bytes: &[u8]) -> Result<String, String> {
+/// How Oracle converts a first byte of JA16SJIS where it cannot start a character, measured
+/// through OCI with NLS_LANG in JA16SJIS and a database in AL32UTF8 for each of the 55 first
+/// bytes (X'81' to X'9F' and X'E0' to X'FC' but X'85', X'86', X'EB', X'EC' and X'EF'; tests/oracle
+/// `sjislead`, `sjiscut`, T0335), and through the conversion of the server to UTF-8 for JDBC
+/// (Database Globalization Support Guide 19, Table 7-6, GUID-B53EF51C; tests/oracle_sjis.rs):
+/// - before a byte which cannot follow it (X'00' to X'3F', X'7F', X'FD' to X'FF'), both bytes are
+///   one U+FFFD (X'822041' is U+FFFD A);
+/// - at the end of the text it is dropped (X'4182' is A), and alone it is no character, so that
+///   the text is NULL; refused here, as a database in the character set of NLS_LANG keeps it
+///   (GUID-372A5104), and there is no character before it to tell which bytes change
+///   ([`Charset::first_changed`]);
+/// - before blanks at the end: which of the two applies depends on whether the blanks go, which
+///   Pro*COBOL takes away from PIC X with PICX=VARCHAR2 and sends with CHARF, VARCHAR and LONG
+///   (Programmer's Guide 10.2, 4-23, 14-25). Cobaltite takes them away from the bytes before it
+///   reads them where they do not go (`without_blanks` of sql.rs, T0342: X'82A08220' is あ), so
+///   that with `sent` (the bytes are those which go, [`Charset::decode_sent`]) the first byte is
+///   one U+FFFD with the first blank, as before any other byte which cannot follow it (tests/oracle
+///   `sjiscut`: X'8220' of a CHARF PIC X(2) is stored as X'EFBFBD'; T0453). Without `sent` it is
+///   refused: the text is one whose blanks are not known to go, such as the name of a descriptor.
+fn sjis_lead_without_trail(bytes: &[u8], at: usize, sent: bool) -> Result<Option<usize>, String> {
+    let lead = bytes[at];
+    match bytes.get(at + 1) {
+        None if at == 0 => Err(format!(
+            "the byte X'{lead:02X}' is a first byte of a character alone, which Oracle converts to no character, so that the text is NULL \
+             ({ORACLE_FREE}), while a database in this character set keeps it as it is (Database Globalization Support Guide 19, \
+             GUID-372A5104)"
+        )),
+        None => Ok(None),
+        Some(_) if !sent && bytes[at + 1..].iter().all(|&b| b == b' ') => Err(format!(
+            "the bytes X'{}' are a first byte of a character before blanks at the end, which Oracle converts with the first blank to U+FFFD, \
+             but drops where the blanks are taken away first, as Pro*COBOL does with PIC X (PICX=VARCHAR2, Pro*COBOL Programmer's Guide \
+             10.2, 14-25) ({ORACLE_FREE}), while it is not known whether the blanks of this text go with it",
+            hex(&bytes[at..])
+        )),
+        Some(_) => Ok(Some(2)),
+    }
+}
+
+/// The length of what Oracle converts as one at the start of `bytes`, which is not empty, of
+/// JA16SJIS: a first byte and the next one, whatever it is ([`sjis_lead_without_trail`]), and one
+/// byte otherwise.
+fn sjis_unit(bytes: &[u8]) -> usize {
+    match bytes[0] {
+        0x00..=0x80 | 0xA0..=0xDF | 0xFD..=0xFF | 0x85 | 0x86 | 0xEB | 0xEC | 0xEF => 1,
+        _ => bytes.len().min(2),
+    }
+}
+
+fn decode_sjis(tilde: bool, bytes: &[u8], sent: bool) -> Result<String, String> {
     let mut out = String::new();
     let mut at = 0;
     while at < bytes.len() {
@@ -202,7 +271,15 @@ fn decode_sjis(tilde: bool, bytes: &[u8]) -> Result<String, String> {
             _ => {
                 let pair = match bytes.get(at + 1) {
                     Some(&t @ (0x40..=0x7E | 0x80..=0xFC)) => [b, t],
-                    _ => return Err(not_known(&bytes[at..(at + 2).min(bytes.len())])),
+                    _ => match sjis_lead_without_trail(bytes, at, sent)? {
+                        // Dropped at the end.
+                        None => break,
+                        Some(n) => {
+                            out.push('\u{FFFD}');
+                            at += n;
+                            continue;
+                        }
+                    },
                 };
                 if GARBLED_SJIS.contains(&u16::from_be_bytes(pair)) {
                     return Err(garbled(&pair));
@@ -317,6 +394,185 @@ fn one_way(table: &[(char, u32)], c: char) -> Option<Vec<u8>> {
     Some(code.to_be_bytes().into_iter().skip_while(|b| *b == 0).collect())
 }
 
+/// With the character set of the client the same as that of the database, Oracle converts nothing
+/// (Globalization Support Guide 19, "Should the NLS_LANG Setting Match the Database Character
+/// Set?", GUID-372A5104): it stores the bytes of a host variable as they are, and gives those of
+/// the database. Cobaltite sends and gets characters, so it can only do the same where the bytes
+/// come back from the characters as they were.
+impl Charset {
+    /// The first code of `bytes` which does not come back as it is from the character which this
+    /// set reads it as: the code, the character, and what that becomes (`None` if it is refused).
+    /// `None` if all do, or if the bytes are no text of the set (which is refused before).
+    ///
+    /// A first byte of JA16SJIS which Oracle drops at the end of the text ([`sjis_lead_without_trail`])
+    /// does not come back either: it is given with the code before it, which the set reads as the
+    /// character before it (X'4182' as A, which comes back as X'41'). The bytes are read as sent
+    /// ([`Charset::decode_sent`]): one before blanks at the end is U+FFFD with the first blank
+    /// (X'8220' of X'822020' as U+FFFD, which comes back as X'8148'); where they are not known
+    /// to go, `decode` refuses them before.
+    pub(crate) fn first_changed(self, bytes: &[u8]) -> Option<(Vec<u8>, char, Option<Vec<u8>>)> {
+        let text = self.decode_sent(bytes).ok()?;
+        let mut at = 0;
+        let mut last = None;
+        for c in text.chars() {
+            let back = self.encode_char(c).ok();
+            if let Some(b) = back.as_ref().filter(|b| bytes[at..].starts_with(b)) {
+                let n = b.len();
+                last = Some((at, c, back));
+                at += n;
+                continue;
+            }
+            // The code of the character: what Shift-JIS converts as one, or the shortest bytes
+            // from here which are read as it alone.
+            let rest = bytes.len() - at;
+            let n = match self {
+                Charset::ShiftJis { .. } => sjis_unit(&bytes[at..]),
+                _ => (1..=rest.min(4)).find(|&n| self.decode(&bytes[at..at + n]).is_ok_and(|t| t.chars().eq(std::iter::once(c)))).unwrap_or(1),
+            };
+            return Some((bytes[at..at + n].to_vec(), c, back));
+        }
+        // `decode` refuses a first byte alone, so that there is a character before a dropped one.
+        let (start, c, back) = last.filter(|_| at < bytes.len())?;
+        Some((bytes[start..].to_vec(), c, back))
+    }
+
+    /// The codes which this set reads as `c`, if it has more than one (vendor codes of the same
+    /// character in JA16SJIS, such as X'81E0' and X'8790' for U+2252, or X'ED40' and X'FA5C' for
+    /// U+7E8A); empty otherwise.
+    pub(crate) fn several_codes(self, c: char) -> &'static [Vec<u8>] {
+        static SJIS: OnceLock<HashMap<char, Vec<Vec<u8>>>> = OnceLock::new();
+        static SJIS_TILDE: OnceLock<HashMap<char, Vec<Vec<u8>>>> = OnceLock::new();
+        static EUC: OnceLock<HashMap<char, Vec<Vec<u8>>>> = OnceLock::new();
+        static EUC_TILDE: OnceLock<HashMap<char, Vec<Vec<u8>>>> = OnceLock::new();
+        let table = match self {
+            Charset::ShiftJis { tilde: false } => &SJIS,
+            Charset::ShiftJis { tilde: true } => &SJIS_TILDE,
+            Charset::Euc { tilde: false } => &EUC,
+            Charset::Euc { tilde: true } => &EUC_TILDE,
+            // Each character of UTF-8 and ASCII has one code.
+            _ => return &[],
+        };
+        table.get_or_init(|| self.duplicates()).get(&c).map(Vec::as_slice).unwrap_or(&[])
+    }
+
+    /// The characters of the Japanese sets which more than one code is read as, with those codes.
+    fn duplicates(self) -> HashMap<char, Vec<Vec<u8>>> {
+        let mut codes: Vec<Vec<u8>> = (0x80..=0xFFu8).map(|b| vec![b]).collect();
+        match self {
+            Charset::ShiftJis { .. } => {
+                for lead in (0x81..=0x9Fu8).chain(0xE0..=0xFC) {
+                    codes.extend((0x40..=0x7Eu8).chain(0x80..=0xFC).map(|t| vec![lead, t]));
+                }
+            }
+            _ => {
+                codes.extend((0xA1..=0xDFu8).map(|k| vec![0x8E, k]));
+                for a in 0xA1..=0xFEu8 {
+                    for b in 0xA1..=0xFEu8 {
+                        codes.push(vec![a, b]);
+                        codes.push(vec![0x8F, a, b]);
+                    }
+                }
+            }
+        }
+        let mut all: HashMap<char, Vec<Vec<u8>>> = HashMap::new();
+        for code in codes {
+            let Ok(text) = self.decode(&code) else { continue };
+            let mut chars = text.chars();
+            if let (Some(c), None) = (chars.next(), chars.next()) {
+                if c != '\u{FFFD}' {
+                    all.entry(c).or_default().push(code);
+                }
+            }
+        }
+        all.retain(|_, codes| codes.len() > 1);
+        all
+    }
+}
+
+/// The codes of the bytes of the client, which reach a database as they are: Cobaltite connects to
+/// it in the character set of NLS_LANG, as OCI does for Pro*COBOL (Globalization Support Guide 19,
+/// GUID-372A5104), sends the bytes of host variables and gets those of the database, and the
+/// database converts them where its character set is another. Each code stays bytes: one which
+/// is no character, or not the only code of its character, is put into a host variable as it is,
+/// and cut before, never inside (Pro*COBOL Programmer's Guide 12.2, 4-33; 10.2, 4-19).
+impl Charset {
+    /// Whether `decode` reads a code which is no character of the set as U+FFFD, as Oracle does
+    /// for JA16SJIS and JA16EUC (the module); the other sets refuse such bytes.
+    pub(crate) fn replaces_no_character(self) -> bool {
+        matches!(self, Charset::ShiftJis { .. } | Charset::Euc { .. })
+    }
+
+    /// The length of the code at the start of `bytes`, which is not empty, of JA16SJIS or JA16EUC.
+    /// As `decode_sjis` and `decode_euc` read them: X'85', X'86', X'EB', X'EC' and X'EF' of Shift-JIS,
+    /// first bytes of rows which have no character, are one byte each, as Oracle Free 23.26.4
+    /// gives U+FFFD for each of them alone (the module; measured with UTL_I18N for every code).
+    fn code_length(self, bytes: &[u8]) -> usize {
+        let next = |i: usize, ok: &dyn Fn(u8) -> bool| bytes.get(i).is_some_and(|&b| ok(b));
+        match (self, bytes[0]) {
+            (_, 0x00..=0x7F) => 1,
+            (Charset::ShiftJis { .. }, 0xA1..=0xDF | 0x80 | 0xA0 | 0xFD..=0xFF | 0x85 | 0x86 | 0xEB | 0xEC | 0xEF) => 1,
+            (Charset::ShiftJis { .. }, _) if next(1, &|t| matches!(t, 0x40..=0x7E | 0x80..=0xFC)) => 2,
+            (Charset::Euc { .. }, 0x8E) if next(1, &|t| (0xA1..=0xDF).contains(&t)) => 2,
+            (Charset::Euc { .. }, 0x8F) if next(1, &|t| (0xA1..=0xFE).contains(&t)) && next(2, &|t| (0xA1..=0xFE).contains(&t)) => 3,
+            (Charset::Euc { .. }, 0xA1..=0xFE) if next(1, &|t| (0xA1..=0xFE).contains(&t)) => 2,
+            _ => 1,
+        }
+    }
+
+    /// The characters of bytes of the client, for what is only shown: each code which is no
+    /// character of the set is U+FFFD.
+    pub(crate) fn decode_shown(self, bytes: &[u8]) -> String {
+        let mut out = String::new();
+        let mut at = 0;
+        while at < bytes.len() {
+            let n = code_at(Some(self), &bytes[at..]);
+            match self.decode(&bytes[at..at + n]) {
+                Ok(t) => out.push_str(&t),
+                Err(_) => out.push('\u{FFFD}'),
+            }
+            at += n;
+        }
+        out
+    }
+
+    /// Whether the set is UTF8 or AL32UTF8, with which Pro*COBOL supports only a source in ASCII
+    /// (Pro*COBOL Programmer's Guide 19, 4.9, GUID-E8EED541).
+    pub(crate) fn is_unicode(self) -> bool {
+        matches!(self, Charset::Al32Utf8 | Charset::Utf8)
+    }
+
+    /// Whether the bytes of a source in `encoding` (UTF-8 for `None`) are those of this set for
+    /// the same characters: JA16SJIS and JA16SJISTILDE for Shift_JIS, JA16EUC and JA16EUCTILDE for
+    /// EUC-JP. Where a code of the source is not the one which the set gives its character, the
+    /// text has it (`Sql::codes`). Pro*COBOL sends the bytes of the source, which Oracle takes as
+    /// bytes of this set (Database Globalization Support Guide 19, GUID-50BE1BB8).
+    pub(crate) fn is_that_of(self, encoding: Option<&str>) -> bool {
+        use cobaltite_core::util::DoubleByteCode;
+        match (self, encoding.and_then(DoubleByteCode::of)) {
+            (Charset::ShiftJis { .. }, Some(DoubleByteCode::ShiftJis)) | (Charset::Euc { .. }, Some(DoubleByteCode::Euc)) => true,
+            _ => false,
+        }
+    }
+}
+
+/// The length of the code at the start of `bytes`, which is not empty, in the set `set` (UTF-8
+/// for `None`): one character, or bytes which are none, as the set reads them.
+pub(crate) fn code_at(set: Option<Charset>, bytes: &[u8]) -> usize {
+    let n = match set {
+        Some(c @ (Charset::ShiftJis { .. } | Charset::Euc { .. })) => c.code_length(bytes),
+        Some(Charset::UsAscii) => 1,
+        Some(Charset::Al16Utf16) if (0xD8..=0xDB).contains(&bytes[0]) => 4,
+        Some(Charset::Al16Utf16) => 2,
+        _ => match bytes[0] {
+            0xF0..=0xF7 => 4,
+            0xE0..=0xEF => 3,
+            0xC0..=0xDF => 2,
+            _ => 1,
+        },
+    };
+    n.min(bytes.len())
+}
+
 fn kana(b: u8) -> char {
     char::from_u32(0xFF61 + u32::from(b - 0xA1)).expect("a half-width katakana")
 }
@@ -330,24 +586,225 @@ fn no(bytes: &[u8]) -> String {
     format!("the bytes X'{}' are no character of it", hex(bytes))
 }
 
+/// Bytes of JA16EUC which are no character and not one code of it, for which what Oracle does
+/// was not measured: Oracle does not document the layout of its character sets (Database
+/// Globalization Support Guide 19, "Character Sets", GUID-344E34CA), and the measurement of
+/// JA16SJIS (`sjis_lead_without_trail`) was made at a database of that set.
 fn not_known(bytes: &[u8]) -> String {
     format!(
-        "the bytes X'{}' are no character of it, and it is not known what Oracle takes for them ({ORACLE_FREE} gives U+FFFD for other \
-         bytes which are none, but an error for a first byte at the end)",
+        "the bytes X'{}' are no character of it, and it is not known what Oracle takes for them: Oracle does not document the layout of \
+         its character sets (Database Globalization Support Guide 19, GUID-344E34CA), and {ORACLE_FREE} was measured for JA16SJIS only",
         hex(bytes)
     )
 }
 
 fn garbled(bytes: &[u8]) -> String {
     format!(
-        "not supported: the bytes X'{}', which are no character of it, and for which {ORACLE_FREE} gives characters which \
-         are no mapping of Shift-JIS (X'EAA5' to X'EAFC')",
+        "the bytes X'{}' are no character of it, and {ORACLE_FREE} gives characters for them which are no mapping of Shift-JIS \
+         (X'EAA5' to X'EAFC'), so they are not supported",
         hex(bytes)
     )
 }
 
-fn hex(bytes: &[u8]) -> String {
+/// Bytes of a text in the set `set` (UTF-8 for `None`) without the white space at their end, as
+/// `str::trim_end` takes it away from their characters: the message of an error, whose end the
+/// Oracle client gives with a line break (U+3000 at the end is X'8140' of JA16SJIS). Bytes which
+/// are no character of the set stay, as any code which is no white space.
+#[cfg(any(feature = "oracle", test))]
+pub(crate) fn trim_end_in(set: Option<Charset>, bytes: &[u8]) -> &[u8] {
+    let (mut at, mut end) = (0, 0);
+    while at < bytes.len() {
+        let n = code_at(set, &bytes[at..]);
+        let code = &bytes[at..at + n];
+        let text = match set {
+            None => std::str::from_utf8(code).ok().map(str::to_string),
+            Some(c) => c.decode(code).ok(),
+        };
+        at += n;
+        if !text.is_some_and(|t| !t.is_empty() && t.chars().all(char::is_whitespace)) {
+            end = at;
+        }
+    }
+    &bytes[..end]
+}
+
+/// How many of `bytes`, in the set `set` (UTF-8 for `None`), its first `n` characters are, one
+/// for each code ([`code_at`]): the AMOUNT of characters of a WRITE of a CLOB (Pro*COBOL
+/// Programmer's Guide 10.2, 13-17), sent as the bytes of the client.
+pub(crate) fn bytes_of_chars(set: Option<Charset>, bytes: &[u8], n: usize) -> usize {
+    let mut at = 0;
+    for _ in 0..n {
+        if at >= bytes.len() {
+            break;
+        }
+        at += code_at(set, &bytes[at..]);
+    }
+    at
+}
+
+/// How many of `bytes`, in the set `set` (UTF-8 for `None`), the first `n` characters of `sent_text`
+/// of sql.rs are, which the AMOUNT of a WRITE of a CLOB counts (Pro*COBOL Programmer's Guide 10.2,
+/// 13-17): where `decode` reads the bytes, as it reads them, a first byte of JA16SJIS with the
+/// byte after it whatever that is ([`sjis_unit`]: X'822041' is U+FFFD A, two characters of three
+/// bytes), a first byte at the end, which it drops, the last; where it refuses them, one code each
+/// ([`bytes_of_chars`]), as `decode_shown` gives one U+FFFD for each (T0454).
+pub(crate) fn bytes_of_sent_chars(set: Option<Charset>, bytes: &[u8], n: usize) -> usize {
+    match set {
+        Some(c @ Charset::ShiftJis { .. }) if c.decode(bytes).is_ok() => {
+            let mut at = 0;
+            for _ in 0..n {
+                if at >= bytes.len() {
+                    break;
+                }
+                at += sjis_unit(&bytes[at..]);
+            }
+            at
+        }
+        _ => bytes_of_chars(set, bytes, n),
+    }
+}
+
+/// How many of `bytes`, in the set `set`, fit into `room` bytes with whole codes, and how many
+/// codes those are: a text of the database is cut before a character, never inside one
+/// (Pro*COBOL Programmer's Guide 10.2, 4-19; 12.2, 4-33).
+pub(crate) fn fitting(set: Option<Charset>, bytes: &[u8], room: usize) -> (usize, usize) {
+    let (mut at, mut codes) = (0, 0);
+    while at < bytes.len() {
+        let n = code_at(set, &bytes[at..]);
+        if at + n > room {
+            break;
+        }
+        at += n;
+        codes += 1;
+    }
+    (at, codes)
+}
+
+pub(crate) fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02X}")).collect()
+}
+
+/// The text of a statement, which Cobaltite reads as characters, goes to the database with the
+/// bytes which the program has for it: Pro*COBOL sends them, and a database with the character
+/// set of NLS_LANG keeps them as they are (Globalization Support Guide 19, GUID-372A5104). A
+/// character which the set has at more than one code is held with the code which the text has
+/// for it ([`Codes`]), where that is not the one which [`Charset::encode_char`] gives it.
+impl Charset {
+    /// The characters of the bytes of the text of a statement in `what`, and the code of each
+    /// character which does not come back from it as it is. `Err` for bytes which are no
+    /// character of the set, which the text of a statement cannot have. A character which the
+    /// text has at two codes has an empty code in the codes, as a text holds one code for each,
+    /// and the third part tells it ([`two_codes`]): a database of the set keeps the two apart,
+    /// while one of another set converts both to the character (GUID-372A5104).
+    pub(crate) fn decode_coded(self, bytes: &[u8], what: &str) -> Result<(String, Codes, Option<String>), String> {
+        let not_of = |why: String| format!("{what} has a text which is not of {}, the character set of NLS_LANG: {why}", self.name());
+        let (mut codes, mut seen, mut two) = (Codes::default(), Codes::default(), None);
+        if !matches!(self, Charset::ShiftJis { .. } | Charset::Euc { .. }) {
+            // Each character of UTF-8, ASCII and UTF-16 has one code.
+            return Ok((self.decode(bytes).map_err(not_of)?, codes, None));
+        }
+        let mut out = String::new();
+        let mut at = 0;
+        while at < bytes.len() {
+            let code = &bytes[at..at + self.code_length(&bytes[at..])];
+            let text = self.decode(code).map_err(not_of)?;
+            let c = match one(Some(text.as_str())) {
+                Some(c) if c != '\u{FFFD}' => c,
+                _ => return Err(not_of(no(code))),
+            };
+            // The code of each character beyond ASCII, so that one at two codes is seen, whichever
+            // comes first; only those which do not come back from the character are kept.
+            let again = match c.is_ascii() {
+                true => Ok(()),
+                false => seen.add(c, code),
+            };
+            match again {
+                // One which has two codes already keeps its empty code (`add` gives `Err`).
+                Ok(()) if self.encode_char(c).ok().as_deref() != Some(code) => {
+                    let _ = codes.add(c, code);
+                }
+                Ok(()) => {}
+                Err(had) => {
+                    two.get_or_insert_with(|| two_codes(c, &had, code, what));
+                    match codes.0.iter_mut().find(|(k, _)| *k == c) {
+                        Some((_, kept)) => kept.clear(),
+                        None => codes.0.push((c, Vec::new())),
+                    }
+                }
+            }
+            out.push(c);
+            at += code.len();
+        }
+        Ok((out, codes, two))
+    }
+
+    /// Whether `code` is a code of `c` in this set.
+    pub(crate) fn is_code_of(self, code: &[u8], c: char) -> bool {
+        c != '\u{FFFD}' && one(self.decode(code).ok().as_deref()) == Some(c)
+    }
+
+    /// The name of Oracle of the set ([`Charset::of`]).
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            Charset::UsAscii => "US7ASCII",
+            Charset::Al32Utf8 => "AL32UTF8",
+            Charset::Utf8 => "UTF8",
+            Charset::ShiftJis { tilde: false } => "JA16SJIS",
+            Charset::ShiftJis { tilde: true } => "JA16SJISTILDE",
+            Charset::Euc { tilde: false } => "JA16EUC",
+            Charset::Euc { tilde: true } => "JA16EUCTILDE",
+            Charset::Al16Utf16 => "AL16UTF16",
+        }
+    }
+}
+
+/// Why a text with the codes `had` and `code` for `c` is refused.
+pub(crate) fn two_codes(c: char, had: &[u8], code: &[u8], what: &str) -> String {
+    format!(
+        "not supported: {what} has the character {c} (U+{:04X}) both as X'{}' and as X'{}', and a text goes to the database with one code \
+         for each character",
+        u32::from(c),
+        hex(had),
+        hex(code)
+    )
+}
+
+/// The bytes of a text in the set `set` (UTF-8 for `None`) with the codes `codes` for some of its
+/// characters ([`Charset::decode_coded`]); `encode` gives those of the others. `Err` for a code
+/// which is not one of its character in the set, such as one of a source in another encoding.
+pub(crate) fn encode_coded(set: Option<Charset>, text: &str, codes: &Codes, encode: impl Fn(&str) -> Result<Vec<u8>, String>) -> Result<Vec<u8>, String> {
+    if codes.is_empty() {
+        return encode(text);
+    }
+    for (c, code) in &codes.0 {
+        let fits = match set {
+            Some(set) => set.is_code_of(code, *c),
+            None => std::str::from_utf8(code).ok().and_then(|t| one(Some(t))) == Some(*c),
+        };
+        if !fits {
+            let name = set.map_or("AL32UTF8", Charset::name);
+            return Err(format!(
+                "not supported: the code X'{}' of the character {c} (U+{:04X}) in the text of the statement, which is not one of it in {name}, the \
+                 character set of NLS_LANG, in which the text is sent",
+                hex(code),
+                u32::from(*c)
+            ));
+        }
+    }
+    let mut out = Vec::new();
+    let mut run = String::new();
+    for c in text.chars() {
+        match codes.of(c) {
+            Some(code) => {
+                out.extend(encode(&run)?);
+                run.clear();
+                out.extend_from_slice(code);
+            }
+            None => run.push(c),
+        }
+    }
+    out.extend(encode(&run)?);
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -520,20 +977,276 @@ mod tests {
             assert_eq!(decoded(s, b"\x85\x40\x86\xB1"), "\u{FFFD}@\u{FFFD}\u{FF71}");
             assert_eq!(decoded(s, b"\x81\xAD\xFC\x80"), "\u{FFFD}\u{FFFD}");
             assert_eq!(decoded(e, b"\xA9\xA1\x8F\xA1\xA1"), "\u{FFFD}\u{FFFD}");
-            // Where Oracle gives an error, or it is not known what it does, refused.
-            assert!(s.decode(b"A\x82").unwrap_err().contains("X'82' are no character of it, and it is not known"));
-            assert!(s.decode(b"\x82\x20").unwrap_err().contains("X'8220' are no character"));
+            // Where it is not known what Oracle does, refused (GUID-344E34CA): JA16EUC was not
+            // measured; for Shift-JIS see `a_first_byte_without_its_second_t0335`.
             assert!(e.decode(b"\xA4").unwrap_err().contains("X'A4' are no character"));
+            assert!(e.decode(b"\xA4").unwrap_err().contains("GUID-344E34CA"));
             assert!(e.decode(b"\x8E\xE0").unwrap_err().contains("X'8EE0' are no character"));
             assert!(e.decode(b"\x80").unwrap_err().contains("X'80' are no character"));
             // X'EAA5' to X'EAFC', for some of which Oracle gives characters which are no mapping
             // (X'EAA7' is U+4953), and those characters.
             assert!(s.decode(b"\xEA\xA4").is_ok());
-            assert!(s.decode(b"\xEA\xA7").unwrap_err().contains("not supported: the bytes X'EAA7'"));
+            assert!(s.decode(b"\xEA\xA7").unwrap_err().starts_with("the bytes X'EAA7' are no character of it"));
             assert!(s.decode(b"\xEA\xFC").unwrap_err().contains("X'EAA5' to X'EAFC'"));
             assert_eq!(s.encode("\u{4953}"), Err('\u{4953}'));
             assert_eq!(s.encode("\u{EA}"), Err('\u{EA}'));
             assert_eq!(e.encode("\u{EA}"), Ok(b"\x8F\xAB\xB4".to_vec()));
         }
+    }
+
+    /// A first byte of JA16SJIS without a second, as Oracle AI Database Free 23.26.4 converts it
+    /// from a host variable through OCI to AL32UTF8 for each of the 55 first bytes (tests/oracle
+    /// `sjislead` and `sjiscut`), and on the server to UTF-8 for JDBC (Database Globalization
+    /// Support Guide 19, Table 7-6, GUID-B53EF51C; `jdbc_gets_what_the_server_converts_guid_b53ef51c`):
+    /// before a byte which cannot follow it one U+FFFD for both, at the end dropped.
+    #[test]
+    fn a_first_byte_without_its_second_t0335() {
+        let leads = || (0x81..=0x9Fu8).chain(0xE0..=0xFC).filter(|b| ![0x85, 0x86, 0xEB, 0xEC, 0xEF].contains(b));
+        assert_eq!(leads().count(), 55);
+        for s in [sjis(false), sjis(true)] {
+            for lead in leads() {
+                assert_eq!(decoded(s, &[b'A', lead]), "A", "X'41{lead:02X}'");
+                for trail in (0x00..=0x3Fu8).chain([0x7F, 0xFD, 0xFE, 0xFF]) {
+                    assert_eq!(decoded(s, &[lead, trail, b'A']), "\u{FFFD}A", "X'{lead:02X}{trail:02X}41'");
+                }
+                // Alone, the text is NULL, which a database of the set does not make of it.
+                assert!(s.decode(&[lead]).unwrap_err().contains("a first byte of a character alone, which Oracle converts to no character"));
+            }
+            // X'85' and the like are U+FFFD of their own, the byte after them too.
+            assert_eq!(decoded(s, b"\x85\x20A"), "\u{FFFD} A");
+            assert_eq!(decoded(s, b"A\x85"), "A\u{FFFD}");
+            assert_eq!(decoded(s, b"\x82\xA0\x82"), "\u{3042}");
+            assert_eq!(decoded(s, b"\x82\x20\x20A"), "\u{FFFD} A");
+            // Before blanks at the end: Pro*COBOL takes them away from PIC X first with
+            // PICX=VARCHAR2 (14-25), so that X'8220' of PIC X(2) is NULL, and sends them with CHARF,
+            // VARCHAR and LONG (4-23), so that it is U+FFFD (tests/oracle `sjiscut`, T0453), as
+            // X'822041' is U+FFFD A. Refused where it is not known whether they go.
+            let e = s.decode(b"A\x82\x20\x20").unwrap_err();
+            assert!(e.starts_with("the bytes X'822020' are a first byte of a character before blanks at the end") && e.contains("14-25"), "{e}");
+            assert!(e.ends_with("while it is not known whether the blanks of this text go with it"), "{e}");
+            assert_eq!(s.decode_sent(b"A\x82\x20\x20").as_deref(), Ok("A\u{FFFD} "));
+            assert_eq!(s.decode_sent(b"\x82\x20").as_deref(), Ok("\u{FFFD}"));
+            assert_eq!(s.decode_sent(b"A\x82").as_deref(), Ok("A"));
+            assert!(s.decode_sent(b"\x82").is_err());
+            assert_eq!(s.first_changed(b"A\x82\x20\x20"), Some((b"\x82\x20".to_vec(), '\u{FFFD}', Some(b"\x81\x48".to_vec()))));
+            // What would not come back as it is: the dropped byte with the code before it, the
+            // pair with U+FFFD.
+            assert_eq!(s.first_changed(b"A\x82"), Some((b"A\x82".to_vec(), 'A', Some(b"A".to_vec()))));
+            assert_eq!(s.first_changed(b"\x82\xA0\x82"), Some((b"\x82\xA0\x82".to_vec(), '\u{3042}', Some(b"\x82\xA0".to_vec()))));
+            assert_eq!(s.first_changed(b"A\x82\x0AB"), Some((b"\x82\x0A".to_vec(), '\u{FFFD}', Some(b"\x81\x48".to_vec()))));
+            assert_eq!(s.first_changed(b"A\x82\x41"), Some((b"\x82\x41".to_vec(), '\u{FFFD}', Some(b"\x81\x48".to_vec()))));
+            assert_eq!(s.first_changed(b"A\x82\xA0"), None);
+            // A text of a statement keeps its codes: no first byte without its second.
+            assert!(s.decode_coded(b"A\x82", "Q").is_err());
+            assert!(s.decode_coded(b"\x82\x0AA", "Q").is_err());
+            assert_eq!(s.decode_shown(b"\x82\x0AA"), "\u{FFFD}\nA");
+        }
+    }
+
+    /// With the same character set on the client and in the database Oracle converts nothing
+    /// (Globalization Support Guide 19, GUID-372A5104): the bytes which would not come back as
+    /// they are, and the characters which more than one code is read as.
+    #[test]
+    fn codes_which_do_not_come_back_as_they_are_guid_372a5104() {
+        let s = sjis(false);
+        // The NEC-selected IBM extension X'ED40' is U+7E8A, which goes to the IBM extension X'FA5C'.
+        assert_eq!(s.first_changed(b"A\x82\xa0\xED\x40"), Some((b"\xED\x40".to_vec(), '\u{7E8A}', Some(b"\xFA\x5C".to_vec()))));
+        // The NEC row 13 X'8790' is U+2252, which goes to X'81E0' of JIS X 0208.
+        assert_eq!(s.first_changed(b"\x87\x90"), Some((b"\x87\x90".to_vec(), '\u{2252}', Some(b"\x81\xE0".to_vec()))));
+        // A byte which is no character is U+FFFD, which goes to the replacement character X'8148'.
+        assert_eq!(s.first_changed(b"\x80"), Some((b"\x80".to_vec(), '\u{FFFD}', Some(b"\x81\x48".to_vec()))));
+        assert_eq!(s.first_changed(b"A\x82\xa0\xFA\x5C\x81\xE0\x81\x60"), None);
+        assert_eq!(Charset::Al32Utf8.first_changed("\u{3042}".as_bytes()), None);
+        assert!(s.several_codes('\u{7E8A}').contains(&b"\xED\x40".to_vec()));
+        assert!(s.several_codes('\u{7E8A}').contains(&b"\xFA\x5C".to_vec()));
+        assert!(s.several_codes('\u{2252}').contains(&b"\x87\x90".to_vec()));
+        assert!(s.several_codes('\u{3042}').is_empty());
+        assert!(Charset::Al32Utf8.several_codes('\u{2252}').is_empty());
+        // JA16EUC has no NEC and IBM rows: あ has one code.
+        assert!(euc(false).several_codes('\u{3042}').is_empty());
+    }
+
+    /// The text of a statement goes to the database with the bytes which the program has for it,
+    /// in the character set of NLS_LANG (Pro*COBOL Programmer's Guide 12.2, 4-33), which a
+    /// database with that set keeps as they are (Globalization Support Guide 19, GUID-372A5104):
+    /// Cobaltite reads it as characters, with the code of each character which does not come back
+    /// from it as it is, and sends it with those codes.
+    #[test]
+    fn statement_texts_with_their_codes_guid_372a5104() {
+        let s = sjis(false);
+        let put = |set: Option<Charset>, text: &str, codes: &Codes| {
+            let encode = |t: &str| match set {
+                Some(set) => set.encode(t).map_err(|c| format!("no {c}")),
+                None => Ok(t.as_bytes().to_vec()),
+            };
+            encode_coded(set, text, codes, encode)
+        };
+        // X'8790' of the NEC row 13 is U+2252, whose code is X'81E0'; X'ED40' is U+7E8A, whose
+        // code is X'FA5C'.
+        let nec = b"'\x87\x90' AND '\x82\xa0\xED\x40'";
+        let (text, codes, two) = s.decode_coded(nec, "Q").unwrap();
+        assert_eq!((text.as_str(), two), ("'\u{2252}' AND '\u{3042}\u{7E8A}'", None));
+        assert_eq!(codes, Codes(vec![('\u{2252}', b"\x87\x90".to_vec()), ('\u{7E8A}', b"\xED\x40".to_vec())]));
+        assert_eq!(put(Some(s), &text, &codes).unwrap(), nec);
+        // The same code again, and the codes which the set gives.
+        assert_eq!(s.decode_coded(b"\x87\x90\x87\x90", "Q").unwrap().1.0.len(), 1);
+        assert_eq!(s.decode_coded(b"\x81\xe0\xFA\x5C", "Q").unwrap(), ("\u{2252}\u{7E8A}".to_string(), Codes::default(), None));
+        assert_eq!(put(Some(s), "\u{2252}", &Codes::default()).unwrap(), b"\x81\xe0");
+        // Two codes of one character, in either order and again: the character has an empty code,
+        // and the third part tells why a database of the set would get other bytes (T0290 review
+        // F2: refused only there, see `statement_chars` of sql.rs).
+        let two = "not supported: Q has the character \u{2252} (U+2252) both as X'8790' and as X'81E0', and a text goes to the database with one code for each character";
+        let both = Codes(vec![('\u{2252}', Vec::new())]);
+        assert_eq!(s.decode_coded(b"\x87\x90\x81\xe0", "Q").unwrap(), ("\u{2252}\u{2252}".to_string(), both.clone(), Some(two.to_string())));
+        let (_, codes, why) = s.decode_coded(b"\x81\xe0\x87\x90\x87\x90", "Q").unwrap();
+        assert_eq!((codes, why.unwrap().contains("both as X'81E0' and as X'8790'")), (both, true));
+        // Bytes which are no character.
+        let e = s.decode_coded(b"A\x85", "Q").unwrap_err();
+        assert_eq!(e, "Q has a text which is not of JA16SJIS, the character set of NLS_LANG: the bytes X'85' are no character of it");
+        assert!(s.decode_coded(b"A\x82", "Q").unwrap_err().starts_with("Q has a text which is not of JA16SJIS"));
+        // F6 of the T0290 review: the message of X'EAA5' to X'EAFC' has one "not supported".
+        let e = s.decode_coded(b"\xEA\xA7", "Q").unwrap_err();
+        assert!(e.starts_with("Q has a text which is not of JA16SJIS, the character set of NLS_LANG: the bytes X'EAA7' are no character of it") && !e.contains("not supported:"), "{e}");
+        // Every code of two bytes of JA16SJIS and JA16SJISTILDE comes back as it is.
+        for s in [sjis(false), sjis(true)] {
+            for lead in (0x81..=0x9Fu8).chain(0xE0..=0xFC) {
+                for trail in (0x40..=0x7Eu8).chain(0x80..=0xFC) {
+                    let code = [lead, trail];
+                    if let Ok((text, codes, None)) = s.decode_coded(&code, "Q") {
+                        assert_eq!(put(Some(s), &text, &codes).unwrap(), code, "{} X'{}'", s.name(), hex(&code));
+                    }
+                }
+            }
+        }
+        // Every code of JA16EUC and JA16EUCTILDE (F4 of the T0290 review): two bytes, the kana of
+        // X'8E', and JIS X 0212 of X'8F', three bytes. Only JA16EUCTILDE has a code which is not the
+        // one of its character, X'8FA2B7' of U+FF5E (whose code is X'A1C1').
+        let row = || 0xA1..=0xFEu8;
+        let mut kept = Vec::new();
+        for e in [euc(false), euc(true)] {
+            let mut all: Vec<Vec<u8>> = row().flat_map(|a| row().map(move |b| vec![a, b])).collect();
+            all.extend((0xA1..=0xDFu8).map(|b| vec![0x8E, b]));
+            all.extend(row().flat_map(|a| row().map(move |b| vec![0x8F, a, b])));
+            let mut other = Vec::new();
+            for code in all {
+                if let Ok((text, codes, None)) = e.decode_coded(&code, "Q") {
+                    assert_eq!(put(Some(e), &text, &codes).unwrap(), code, "{} X'{}'", e.name(), hex(&code));
+                    other.extend((!codes.is_empty()).then(|| code.clone()));
+                }
+            }
+            kept.push(other);
+        }
+        assert_eq!(kept, [Vec::<Vec<u8>>::new(), vec![b"\x8f\xa2\xb7".to_vec()]]);
+        let (text, codes, _) = euc(false).decode_coded(b"\x8f\xa2\xaf", "Q").unwrap();
+        assert_eq!(put(Some(euc(false)), &text, &codes).unwrap(), b"\x8f\xa2\xaf");
+        // The TILDE sets: X'8160' of JA16SJISTILDE, X'A1C1' and X'8FA2B7' of JA16EUCTILDE.
+        for (set, code) in [(sjis(true), &b"\x81\x60"[..]), (euc(true), b"\xa1\xc1"), (euc(true), b"\x8f\xa2\xb7")] {
+            let (text, codes, two) = set.decode_coded(code, "Q").unwrap();
+            assert_eq!((put(Some(set), &text, &codes).unwrap().as_slice(), two), (code, None), "{} X'{}'", set.name(), hex(code));
+        }
+        let (a, _, _) = euc(true).decode_coded(b"\xa1\xc1", "Q").unwrap();
+        let (b, _, _) = euc(true).decode_coded(b"\x8f\xa2\xb7", "Q").unwrap();
+        // Both are U+FF5E there, so that one text with both has two codes of it.
+        assert_eq!((a.as_str(), b.as_str()), ("\u{FF5E}", "\u{FF5E}"));
+        assert!(euc(true).decode_coded(b"\xa1\xc1\x8f\xa2\xb7", "Q").unwrap().2.is_some());
+        assert_eq!(Charset::Al32Utf8.decode_coded("\u{2252}".as_bytes(), "Q").unwrap(), ("\u{2252}".to_string(), Codes::default(), None));
+        // A code which is not one of its character in the set of NLS_LANG, as one of a source in
+        // another encoding, is refused.
+        let wrong = Codes(vec![('\u{2252}', b"\x81\x48".to_vec())]);
+        let e = put(Some(s), "\u{2252}", &wrong).unwrap_err();
+        assert!(e.starts_with("not supported: the code X'8148' of the character \u{2252} (U+2252) in the text of the statement, which is not one of it in JA16SJIS"), "{e}");
+        let nec = Codes(vec![('\u{2252}', b"\x87\x90".to_vec())]);
+        assert!(put(None, "\u{2252}", &nec).unwrap_err().contains("which is not one of it in AL32UTF8"));
+        let utf8 = Codes(vec![('\u{2252}', "\u{2252}".as_bytes().to_vec())]);
+        assert_eq!(put(None, "A\u{2252}", &utf8).unwrap(), "A\u{2252}".as_bytes());
+        // One code for each character.
+        let mut codes = Codes::default();
+        assert_eq!(codes.add('\u{2252}', b"\x87\x90"), Ok(()));
+        assert_eq!(codes.add('\u{2252}', b"\x87\x90"), Ok(()));
+        assert_eq!(codes.add('\u{2252}', b"\x81\xe0"), Err(b"\x87\x90".to_vec()));
+        assert_eq!(Charset::of(s.name()), Ok(s));
+    }
+
+    /// Connected in the character set of NLS_LANG, as OCI is for Pro*COBOL, the bytes of a host
+    /// variable go to the database as they are, and those of the database come back as they are
+    /// (Globalization Support Guide 19, GUID-372A5104): a text is cut by its codes, whatever they
+    /// are, and never inside one (Pro*COBOL Programmer's Guide 10.2, 4-19; 12.2, 4-33).
+    #[test]
+    fn bytes_as_they_are_guid_372a5104() {
+        let s = Some(sjis(false));
+        // あ, NEC row 13 X'8790' (U+2252, as X'81E0'), X'85' (no character), B.
+        let bytes = b"A\x82\xa0\x87\x90\x85B";
+        assert_eq!(fitting(s, bytes, 2), (1, 1));
+        assert_eq!(fitting(s, bytes, 3), (3, 2));
+        assert_eq!(fitting(s, bytes, 4), (3, 2));
+        assert_eq!(fitting(s, bytes, 5), (5, 3));
+        assert_eq!(fitting(s, bytes, 99), (7, 5));
+        // JA16EUC of three bytes, and UTF-8.
+        assert_eq!(fitting(Some(euc(false)), b"\x8f\xa2\xaf\xa4\xa2", 4), (3, 1));
+        assert_eq!(fitting(None, "a\u{3042}".as_bytes(), 3), (1, 1));
+        // A trail byte X'5C' (表, X'955C') is inside its code, not a backslash of its own.
+        assert_eq!(fitting(s, b"\x95\x5cA", 1), (0, 0));
+        assert_eq!(fitting(s, b"\x95\x5cA", 2), (2, 1));
+        assert_eq!(fitting(s, b"A\x95\x5c\x95\x5c", 4), (3, 2));
+        // A field shorter than the first character gets none of it.
+        assert_eq!(fitting(s, b"\x82\xa0", 1), (0, 0));
+        assert_eq!(fitting(Some(euc(false)), b"\x8f\xa2\xaf", 2), (0, 0));
+        assert_eq!(fitting(None, "\u{3042}".as_bytes(), 2), (0, 0));
+        assert_eq!(fitting(s, b"", 0), (0, 0));
+        // What is only shown: U+FFFD for a code which is no character.
+        assert_eq!(sjis(false).decode_shown(bytes), "A\u{3042}\u{2252}\u{FFFD}B");
+        assert_eq!(sjis(false).decode_shown(b"A\x82"), "A\u{FFFD}");
+        // A character of the private use planes is no longer anything but a character, which the
+        // set does not have, and for which Oracle puts its replacement character.
+        let s = sjis(false);
+        assert_eq!(s.encode("\u{108790}"), Ok(REPLACEMENT_SJIS.to_vec()));
+        assert!(s.replaces_no_character() && !Charset::Al32Utf8.replaces_no_character());
+    }
+
+    /// The message of an error of the database loses the white space at its end, as its
+    /// characters did before they were bytes (`str::trim_end`; T0287 review L3): U+3000 is
+    /// X'8140' of JA16SJIS, U+00A0 is X'C2A0' of UTF-8; a byte of ASCII where they are not of the
+    /// set (GUID-372A5104).
+    #[test]
+    fn messages_without_the_white_space_at_their_end() {
+        let s = Some(sjis(false));
+        assert_eq!(trim_end_in(s, b"ORA-00001: \x82\xa0\x81\x40 \n"), b"ORA-00001: \x82\xa0");
+        // X'8790' of the NEC row 13 and ＝ (X'8181'), which is no white space, stay.
+        assert_eq!(trim_end_in(s, b"ORA-1: \x87\x90\x81\x81\n"), b"ORA-1: \x87\x90\x81\x81");
+        assert_eq!(trim_end_in(None, "ORA-1: \u{3042}\u{A0}\u{3000}\r\n".as_bytes()), "ORA-1: \u{3042}".as_bytes());
+        assert_eq!(trim_end_in(Some(Charset::UsAscii), b"ORA-1: x\t \n"), b"ORA-1: x");
+        assert_eq!(trim_end_in(None, b"ORA-1: \xff \n"), b"ORA-1: \xff");
+    }
+
+    /// WRITE of a CLOB sends AMOUNT characters (Pro*COBOL Programmer's Guide 10.2, 13-17) as the
+    /// bytes of the client (12.2, 4-33): as many bytes as those characters have, each code one,
+    /// X'8790' and X'85' of JA16SJIS too, as `code_at` reads them.
+    #[test]
+    fn the_bytes_of_the_first_characters_13_17() {
+        let s = Some(sjis(false));
+        assert_eq!(bytes_of_chars(s, b"A\x82\xa0\x87\x90\x85B", 3), 5);
+        assert_eq!(bytes_of_chars(s, b"A\x82\xa0\x87\x90\x85B", 4), 6);
+        assert_eq!(bytes_of_chars(s, b"A\x82\xa0", 9), 3);
+        assert_eq!(bytes_of_chars(Some(euc(false)), b"\x8f\xa2\xaf\xa4\xa2", 1), 3);
+        assert_eq!(bytes_of_chars(None, "a\u{3042}\u{1F600}b".as_bytes(), 3), 8);
+        assert_eq!(bytes_of_chars(Some(Charset::UsAscii), b"abc", 2), 2);
+    }
+
+    /// The bytes of the first characters of `sent_text`, which WRITE of a CLOB sends (Pro*COBOL
+    /// Programmer's Guide 10.2, 13-17), cut as `decode` reads them where it does (T0454): X'822041' is
+    /// U+FFFD A, so its two characters are all three bytes, and X'4182' is A, one byte; where `decode`
+    /// refuses them (X'8220' before blanks at the end), one code each, as `decode_shown`.
+    #[test]
+    fn the_bytes_of_the_characters_which_are_sent_13_17() {
+        let s = Some(sjis(false));
+        assert_eq!(sjis(false).decode(b"\x82\x20A").unwrap(), "\u{FFFD}A");
+        assert_eq!(bytes_of_sent_chars(s, b"\x82\x20A", 2), 3);
+        assert_eq!(bytes_of_sent_chars(s, b"\x82\x20A", 1), 2);
+        assert_eq!(bytes_of_sent_chars(s, b"A\x82", 1), 1);
+        assert_eq!(bytes_of_sent_chars(s, b"A\x82\xa0\x87\x90\x85B", 4), 6);
+        assert!(sjis(false).decode(b"A\x82 ").is_err());
+        assert_eq!(sjis(false).decode_shown(b"A\x82 "), "A\u{FFFD} ");
+        assert_eq!(bytes_of_sent_chars(s, b"A\x82 ", 2), 2);
+        assert_eq!(bytes_of_sent_chars(None, "a\u{3042}b".as_bytes(), 2), 4);
     }
 }

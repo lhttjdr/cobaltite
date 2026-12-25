@@ -4,6 +4,7 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
+use cobaltite_core::data::TokenRef;
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::directives::Directives;
 use cobaltite_rules::options::{Line, Place, Settings};
@@ -20,23 +21,71 @@ pub(crate) struct OptionsSoFar {
     has_programs: bool,
     /// Those which are not supported, with the reasons, since they were last asked for.
     refused: Vec<(Rc<Tree>, String)>,
+    /// Whether the SQL is for Pro*COBOL: PREPROCESS(cobsql) needs it chosen before the source is read.
+    pro_cobol: bool,
+    /// The `$SET` and `$DISPLAY` lines at the start of the source, which `cobaltite_rules::cobsql::leading_sets`
+    /// also reads before parsing: up to the first other text, COPY, `$IF` or `>>`.
+    leading: Vec<Rc<Tree>>,
+    /// The source, and the directive which last changed the COBSQLTYPE, for the remark of CSQL-I-003.
+    source: Rc<Tree>,
+    type_at: Option<Rc<Tree>>,
+    /// The directives of cobol.dir passed over, see [`OptionsSoFar::passed_over`].
+    passed_over: Vec<String>,
 }
 
 impl OptionsSoFar {
     /// For this source file, with those options which count for all of it, wherever they are,
     /// and those from outside it, which come before all others. Those of these which are
     /// refused are told at the start of the source.
-    pub fn new(rules: &Arc<Rules>, outside: &Arc<Directives>, byte_order_mark: Option<bool>, source: &Rc<Tree>) -> OptionsSoFar {
+    pub fn new(rules: &Arc<Rules>, outside: &Arc<Directives>, byte_order_mark: Option<bool>, source: &Rc<Tree>, pro_cobol: bool) -> OptionsSoFar {
         let mut base = Settings::new(rules.clone());
         let mut refused = Vec::new();
-        for text in &outside.outside {
-            refused.extend(base.apply(&Line::Set(text.clone()), Place::Outside).into_iter().map(|why| (source.clone(), why)));
+        let mut passed_over = Vec::new();
+        for (i, text) in outside.outside.iter().enumerate() {
+            // The first is that of cobol.dir, if it was read: see `Settings::apply_cobol_dir`.
+            let why = match outside.cobol_dir.as_deref().filter(|_| i == 0) {
+                Some(own) => {
+                    let (why, passed) = base.apply_cobol_dir(text, own);
+                    passed_over.extend(passed);
+                    why
+                }
+                None => base.apply(&Line::Set(text.clone()), Place::Outside),
+            };
+            refused.extend(why.into_iter().map(|why| (source.clone(), why)));
+        }
+        if base.cobsql.is_some() && !pro_cobol {
+            refused.push((source.clone(), COBSQL_NOT_CHOSEN.to_string()));
         }
         base.with_byte_order_mark(byte_order_mark);
         let mut directives = Vec::new();
         in_order(source, &mut false, &mut directives, &mut Vec::new());
         directives.iter().filter_map(|(d, _)| line(d)).for_each(|l| base.apply_to_file(&l));
-        OptionsSoFar { current: base.clone(), base, outside: outside.clone(), has_own: false, has_programs: false, refused }
+        let mut leading = Vec::new();
+        leading_sets(source, &mut false, &mut None, &mut leading);
+        // As a check: PREPROCESS(cobsql) of the directives at the start, as they are here, and as the look before
+        // parsing (`cobaltite_rules::cobsql::of_source`) reads them from the text, are the same.
+        let texts: Vec<String> = leading.iter().filter_map(|d| match line(d) { Some(Line::Set(t)) => Some(t), _ => None }).collect();
+        if outside.outside.iter().chain(&texts).any(|t| t.to_ascii_lowercase().contains("cobsql")) {
+            use cobaltite_rules::cobsql::{chosen, of_source};
+            let here = chosen(&outside.outside, &texts);
+            let before = of_source(&outside.outside, source.all_text().as_bytes(), layout_of(source));
+            if here.as_ref().ok() != before.as_ref().ok() {
+                refused.push((source.clone(), format!("not supported: PREPROCESS(cobsql) as the directives at the start of the source give it ({here:?}) is not what was read before parsing ({before:?}), so that Pro*COBOL may have other options (qfm1742952511753, HHBUCHCOMP08)")));
+            }
+        }
+        OptionsSoFar { current: base.clone(), base, outside: outside.clone(), has_own: false, has_programs: false, refused, pro_cobol, leading, source: source.clone(), type_at: None, passed_over }
+    }
+
+    /// The directives of cobol.dir which the compiler of the level rejects and goes on without, with why.
+    pub fn passed_over(&self) -> &[String] {
+        &self.passed_over
+    }
+
+    /// The wrong value of the last COBSQLTYPE, with where it was given, for the remark of CSQL-I-003 "COBSQLTYPE
+    /// is incorrect defaulting to Oracle" (xqe1742952536056).
+    pub fn wrong_type(&self) -> Option<(Rc<Tree>, String)> {
+        let value = self.current.cobsql.as_ref()?.wrong_type.clone()?;
+        Some((self.type_at.clone().unwrap_or_else(|| self.source.clone()), value))
     }
 
     /// One which is not in a program.
@@ -47,23 +96,35 @@ impl OptionsSoFar {
     /// The settings for a program which contains others, or none. They are after those for
     /// the one before it, if it does not have some itself. With the rules for the names in
     /// ASSIGN clauses which directives in it change, see [`crate::Program::assigned`].
-    pub fn of_unit(&mut self, unit: &Rc<Tree>) -> (Arc<Settings>, Vec<(Rc<Tree>, Arc<Rules>)>) {
+    /// And the directives in it after which SPZERO is on or off, see [`statements_with_spaces_zero`], and those after
+    /// which DBSPACE is on or off, see [`turned_dbcs_space`].
+    #[allow(clippy::type_complexity)]
+    pub fn of_unit(&mut self, unit: &Rc<Tree>) -> (Arc<Settings>, Vec<(Rc<Tree>, Arc<Rules>)>, Vec<(Rc<Tree>, bool)>, Vec<(Rc<Tree>, bool)>) {
         let (mut directives, mut names) = (Vec::new(), Vec::new());
         in_order(unit, &mut false, &mut directives, &mut names);
         let before = directives.iter().take_while(|(_, is_inside)| !is_inside).count();
         directives[..before].iter().for_each(|(d, _)| self.saw(d));
         let settings = Arc::new(self.current.clone());
         let mut assigned = Vec::new();
+        let mut spaces_zero = Vec::new();
+        let mut dbcs_space = Vec::new();
         let mut names = names.into_iter().peekable();
         for (i, (d, _)) in directives.iter().enumerate().skip(before) {
             while let Some((name, _)) = names.next_if(|(_, after)| *after <= i) {
                 assigned.extend((self.current != *settings).then(|| (name, self.current.rules.clone())));
             }
+            let (was, was_dbcs_space) = (self.current.spaces_zero, self.current.dbcs_space);
             self.take(d, Place::InProgram);
+            if self.current.spaces_zero != was {
+                spaces_zero.push((d.clone(), self.current.spaces_zero));
+            }
+            if self.current.dbcs_space != was_dbcs_space {
+                dbcs_space.push((d.clone(), self.current.dbcs_space));
+            }
         }
         assigned.extend(names.filter(|_| self.current != *settings).map(|(name, _)| (name, self.current.rules.clone())));
         (self.has_own, self.has_programs) = (false, true);
-        (settings, assigned)
+        (settings, assigned, spaces_zero, dbcs_space)
     }
 
     pub fn refused(&mut self) -> Vec<(Rc<Tree>, String)> {
@@ -71,6 +132,18 @@ impl OptionsSoFar {
     }
 
     fn take(&mut self, directive: &Rc<Tree>, place: Place) {
+        // -INC and ++INCLUDE "include all of the data records of one source file" (HRLHLHCOMP0G to 0I): one
+        // which the preprocessing did not apply leaves the program without that text, as a COPY statement
+        // without its copybook; without LIBRARIAN or PANVALET Micro Focus does not recognise it and gives an
+        // error (HRCDRHCDIR8W, 93). Why it was not applied is in the problems of the preprocessing.
+        if let Some(include) = directive.descendant(&["mf", "inc"]).or_else(|| directive.descendant(&["mf", "include"])) {
+            if !include.is_applied() {
+                let text = include.all_text();
+                let text = text.trim();
+                self.refused.push((directive.clone(), format!("not supported: {text}, as its file was not included (HRLHLHCOMP0H, 0I; HRCDRHCDIR8W, 93)")));
+            }
+            return;
+        }
         let Some(mut line) = line(directive) else { return };
         // The directives of the files which it names, in their place (HHBUCHCOMP0A of Visual COBOL 8.0).
         // Without folders it is not known where they are.
@@ -86,8 +159,135 @@ impl OptionsSoFar {
         if matches!(line, Line::Process(_)) && self.base.start_anew() && place != Place::InProgram && !self.has_own {
             (self.current, self.has_own) = (self.base.clone(), true);
         }
+        // DEFINE in a CBL or PROCESS line which the reader took otherwise than these rules do.
+        if let Some(process) = directive.descendant(&["ibm", "process"]) {
+            let ignored = [(PROCESS_DEFINES_IGNORED, true), (PROCESS_DEFINES_COUNTED, false)].into_iter().find(|(mark, _)| process.has_child(mark));
+            if let Some(why) = ignored.and_then(|(_, ignored)| self.current.process_defines_read_otherwise(ignored)) {
+                self.refused.push((directive.clone(), why.to_string()));
+            }
+        }
+        let before = self.current.cobsql.clone();
         self.refused.extend(self.current.apply(&line, place).into_iter().map(|why| (directive.clone(), why)));
+        let after = &self.current.cobsql;
+        if before.as_ref().map(|c| &c.wrong_type) != after.as_ref().map(|c| &c.wrong_type) {
+            self.type_at = Some(directive.clone());
+        }
+        if after.is_some() && *after != before {
+            let why = if !self.leading.iter().any(|d| Rc::ptr_eq(d, directive)) {
+                Some(COBSQL_LATE)
+            } else if !self.pro_cobol {
+                Some(COBSQL_NOT_CHOSEN)
+            } else {
+                None
+            };
+            self.refused.extend(why.map(|why| (directive.clone(), why.to_string())));
+        }
     }
+}
+
+/// PREPROCESS(cobsql) where the source is not looked into before it is parsed: in a copybook, after `$IF` or `>>`,
+/// or after the first line which is not a directive. The compiler runs COBSQL for the program only from a `$SET` on
+/// its first line or from outside it (vpw1742952351254; qfm1742952511753), and Pro*COBOL and its options are chosen
+/// before the source is read (`cobaltite_rules::cobsql::leading_sets`).
+pub(crate) const COBSQL_LATE: &str = "not supported: PREPROCESS(cobsql) in a copybook, after $IF or >>, after the first line of the program, or with its $ elsewhere than in column 7, as COBSQL is set by a $SET on the first line of the program, with its $ in column 7 (HHBUCHCOMP08), or outside it, where Pro*COBOL is chosen before the source is read (vpw1742952351254, qfm1742952511753)";
+
+/// PREPROCESS(cobsql) where Pro*COBOL was not chosen: COBSQL runs Pro*COBOL (qfm1742952511753), and its SQL cannot be
+/// read as that of another precompiler.
+pub(crate) const COBSQL_NOT_CHOSEN: &str = "not supported: PREPROCESS(cobsql) where the SQL is not read for Pro*COBOL, as COBSQL runs the precompiler of Oracle (qfm1742952511753) and Pro*COBOL was not chosen for this source before it was parsed (--sql oracle, or the look at the directives outside it and at its start)";
+
+/// The `$SET` and `$DISPLAY` directives at the start of a source, as [`in_order`] walks it, up to the first text
+/// which is not a directive, a COPY statement, or a directive of another kind (`$IF`, `>>`): those which
+/// `cobaltite_rules::cobsql::leading_sets` also takes.
+/// The `$` must be in column 7 (HHBUCHCOMP08), by `cobaltite_rules::cobsql::dollar_column`, which the look before
+/// parsing uses too; `dollar` is a `$` before the node of its directive.
+fn leading_sets(node: &Rc<Tree>, stopped: &mut bool, dollar: &mut Option<TokenRef>, out: &mut Vec<Rc<Tree>>) {
+    for c in node.children() {
+        if *stopped {
+            return;
+        }
+        if c.is_node_named("directive") {
+            let sign = c.tokens_after_preprocessing().into_iter().find(|t| t.text() == "$").or_else(|| dollar.take());
+            let in_place = sign.is_some_and(|t| usize::try_from(t.start().column()).ok() == Some(cobaltite_rules::cobsql::dollar_column(layout_of_token(&t))));
+            match c.descendant(&["mf", "set"]).or_else(|| c.descendant(&["mf", "display"])) {
+                Some(_) if in_place => out.push(c),
+                _ => *stopped = true,
+            }
+        } else if c.is_node_named("copyStatement") {
+            *stopped = true;
+        } else if c.is_node() {
+            leading_sets(&c, stopped, dollar, out);
+        } else if c.is_token() && c.text().trim() == "$" {
+            *dollar = c.token().cloned();
+        } else if c.is_token() && !c.is_water() && !c.text().trim().is_empty() {
+            // The `$` of a line of directives can be a token before its node, in the compilation group, and so can
+            // the indicator of a comment line.
+            use cobaltite_core::data::Tag;
+            let aside = [Tag::COMMENT, Tag::INDICATOR_AREA, Tag::SEQUENCE_NUMBER_AREA, Tag::IDENTIFICATION_AREA, Tag::COMPILER_DIRECTIVE, Tag::SKIPPED];
+            if !c.token().is_some_and(|t| aside.iter().any(|a| t.has_tag(*a))) {
+                *stopped = true;
+            }
+        }
+    }
+}
+
+/// [MF] The statements of a program, and of those in it, compiled with SPZERO, by the address of their node: SPZERO is
+/// "$SET: Any" with Phase Both, so it counts for the code of each statement after the `$SET` which sets it, up to one
+/// which sets it off (HRCDRHCDIR64; the legend of cyadir of Object COBOL 4.1). `on`: before the program; `changes`: the
+/// directives in it after which it is on or off, in their order.
+pub(crate) fn statements_with_spaces_zero(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, bool)]) -> std::collections::HashSet<usize> {
+    statements_where(unit, on, changes, false)
+}
+
+/// [MF] The statements and data description entries of a program, and of those in it, compiled with the other setting of
+/// DBSPACE than the program has (`Settings::dbcs_space`), by the address of their node: where the page of DBSPACE has
+/// "$SET: 任意" (HRCDRHCDIR2J of 2.1 to 2.3; cyadir of Object COBOL 4.1, Server Express 2.2 SP1 and 4.0 SP2), a directive
+/// in a later $SET counts for what is compiled after that $SET (HHBUCHCOMP08 of Enterprise Developer 2.3), up to one which
+/// sets it back. `on`: DBSPACE before the program; `changes`: the directives in it after which it is on or off.
+pub(crate) fn turned_dbcs_space(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, bool)]) -> std::collections::HashSet<usize> {
+    let turned: Vec<(Rc<Tree>, bool)> = changes.iter().map(|(d, now)| (d.clone(), *now != on)).collect();
+    statements_where(unit, false, &turned, true)
+}
+
+/// The statements, and with `entries` the data description entries, after which a setting is on, by the address of their
+/// node. `on`: before the unit; `changes`: the directives in it after which it is on or off, in their order.
+fn statements_where(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, bool)], entries: bool) -> std::collections::HashSet<usize> {
+    fn walk(node: &Rc<Tree>, on: &mut bool, changes: &[(Rc<Tree>, bool)], entries: bool, out: &mut std::collections::HashSet<usize>) {
+        for c in node.children() {
+            if let Some((_, now)) = changes.iter().find(|(d, _)| Rc::ptr_eq(d, &c)) {
+                *on = *now;
+                continue;
+            }
+            if !c.is_node() {
+                continue;
+            }
+            // A directive line can be the first child of the statement after it; it counts before the statement.
+            let is_counted = c.name().is_some_and(|n| n.ends_with("Statement") || entries && n == "dataDescriptionEntry");
+            if is_counted {
+                leading(&c, on, changes);
+            }
+            if *on && is_counted {
+                out.insert(Rc::as_ptr(&c) as usize);
+            }
+            walk(&c, on, changes, entries, out);
+        }
+    }
+    /// The directives among `changes` before the first text of `node` which is not a directive or a comment.
+    fn leading(node: &Rc<Tree>, on: &mut bool, changes: &[(Rc<Tree>, bool)]) -> bool {
+        for c in node.children() {
+            if let Some((_, now)) = changes.iter().find(|(d, _)| Rc::ptr_eq(d, &c)) {
+                *on = *now;
+            } else if (c.is_node() && !c.is_node_named("directive") && !leading(&c, on, changes)) || (c.is_token() && !c.is_water() && !c.text().trim().is_empty()) {
+                return false;
+            }
+        }
+        true
+    }
+    let mut out = std::collections::HashSet::new();
+    if on || !changes.is_empty() {
+        let mut now = on;
+        walk(unit, &mut now, changes, entries, &mut out);
+    }
+    out
 }
 
 /// The directives in a program, and whether something of it is before them. And the names in
@@ -146,5 +346,49 @@ fn line(directive: &Rc<Tree>) -> Option<Line> {
         "leapSecond" => other("LEAP-SECOND"),
         "refModZeroLength" => other("REF-MOD-ZERO-LENGTH"),
         _ => None,
+    }
+}
+
+/// The layout of the lines of a token, for `cobaltite_rules::cobsql`.
+fn layout_of_token(t: &TokenRef) -> cobaltite_rules::cobsql::Layout {
+    use cobaltite_core::data::Tag;
+    use cobaltite_rules::cobsql::Layout;
+    if t.has_tag(Tag::FREE) {
+        Layout::Free
+    } else if t.has_tag(Tag::VARIABLE) {
+        Layout::Variable
+    } else {
+        Layout::Fixed
+    }
+}
+
+/// The marks of a CBL or PROCESS line with DEFINE or NODEFINE which the preprocessing of cobaltite-cobol counted or
+/// ignored (`conditional_compilation::PROCESS_DEFINES_COUNTED` and `_IGNORED` there, which this crate does not depend
+/// on; the test `process_define_marks_are_those_of_the_preprocessing` keeps them equal).
+const PROCESS_DEFINES_COUNTED: &str = "processDefinesCounted";
+const PROCESS_DEFINES_IGNORED: &str = "processDefinesIgnored";
+
+/// The layout in which a source begins.
+fn layout_of(source: &Rc<Tree>) -> cobaltite_rules::cobsql::Layout {
+    source.tokens_after_preprocessing().first().map_or(cobaltite_rules::cobsql::Layout::Fixed, layout_of_token)
+}
+
+/// [MF] Whether the source, or the directives from outside it, give SOURCEFORMAT"TERMINAL", whose lines end at a CR or a
+/// new-line (GUID-69AC447D), so that how they end is settled and is no point USR001 (T0411); the format itself is
+/// refused (HRCDRHCDIR63, see `cobaltite_rules::options::names_terminal_format`).
+pub fn names_terminal_format(source: &Rc<Tree>, outside: &Directives) -> bool {
+    let names = cobaltite_rules::options::names_terminal_format;
+    let mut directives = Vec::new();
+    in_order(source, &mut false, &mut directives, &mut Vec::new());
+    outside.outside.iter().any(|t| names(t)) || directives.iter().filter_map(|(d, _)| line(d)).any(|l| matches!(l, Line::Set(t) if names(&t)))
+}
+
+#[cfg(test)]
+mod marks {
+    #[test]
+    fn process_define_marks_are_those_of_the_preprocessing() {
+        use cobaltite_cobol::sources::conditional_compilation as preprocessing;
+        assert_eq!(super::PROCESS_DEFINES_COUNTED, preprocessing::PROCESS_DEFINES_COUNTED);
+        assert_eq!(super::PROCESS_DEFINES_IGNORED, preprocessing::PROCESS_DEFINES_IGNORED);
     }
 }

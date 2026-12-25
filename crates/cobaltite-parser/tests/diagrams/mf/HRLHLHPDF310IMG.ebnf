@@ -1,10 +1,15 @@
 id: HRLHLHPDF310IMG
 page: HRLHLHPDF402 データ記述項の骨組み, format 4 (level 78)
-versions: 3.0-12.0
+versions: 2.3U2-12.0
+# 2.3 Update 2 (ED23U2, VC23U2): HRLHLHPDF402 draws HRLHLHPDF310IMG with the bytes of 3.0, where 2.3 and 2.3 Update 1 draw the picture of HRLHLHPDF310IMG@2.1-2.3
 place: working-storage
 template: {}.
 note: the diagram writes the name "indentifier-name". Neither HRLHLHPDF402 nor HRLHLHPDF40R says what a constant-boolean is, nor does the web (searched "Micro Focus COBOL 78 level constant-boolean VALUE IS", 2026-12-17): it is taken as a boolean literal.
 icons: MF | the mark of HRLHLHPDF402 before format 4
+note: IS is not underlined.
+known: 78 K1 VALUE IS 2 + 3 | MF:16,MF:17,MF:18 flagged (sourced) | lrpdf310 of 2.1 to 2.3 draws it as literal-5 + integer-1 (HRLHLHPDF310IMG@2.1-2.3), whose sentences write the literal "LIT1"
+known: 78 K1 VALUE 2 + 3 | MF:16,MF:17,MF:18 flagged (sourced) | the same
+known: 78 K1 VALUE B"1" | MF:16,MF:17,MF:18 flagged (sourced) | a boolean literal is a literal (Boolean Data Rules of HRLHLHPDF40G of 2.1: B"1110"), literal-5 of lrpdf310
 ---
-78 identifier-name VALUE IS
+78 identifier-name VALUE [ IS ]
   { constant-integer-arithmetic-expression | literal | constant-boolean | TRUE | FALSE }

@@ -1,6 +1,8 @@
 id: GUID-D782A2EF-7CAE-40A4-A060-3E5BF4FADCB1
 page: GUID-057A5A55-5AAC-47C0-971B-04AFCD4F4A9E CREATE コレクション文
-versions: 3.0-11.0
+versions: 2.1-11.0
+# 2.1 to 2.3: the page GUID-03EEDEF5-7229-4341-94F8-F3E5664D6C56 (CREATE Collection 文) of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21 to ED23/html) references GUID-D782A2EF-7CAE-40A4-A060-3E5BF4FADCB1-low.png with the bytes of 3.0 (SHA-256 b25c0549…, 2026-12-22; reference/micro-focus/enterprise-developer-2.1-ja)
+# 2.1 to 2.3: the text of the page of 2.1 (identifier は、リストまたは辞書集合タイプの名前です; create stringList) agrees with the picture, which does not rest on the amc bytes alone
 place: procedure
 template: {}.
 icons: NET JVM | the line of icons of GUID-057A5A55

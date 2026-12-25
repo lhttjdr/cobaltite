@@ -1,0 +1,48 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORABYTE9.
+      * NLS_LANG AL32UTF8, the character set of the database, which
+      * keeps X'E38182FF' of UTL_RAW as it is (GUID-372A5104). A
+      * numeric host variable takes the number which its characters
+      * write, and X'FF' is
+      * no character of AL32UTF8: refused with `run`, compiled and in
+      * Java, which gets the bytes by getBytes of the JDBC driver
+      * (docs/evidence/sql.md#jdbc-bytes).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SQLCA.
+          05 SQLCAID PIC X(8).
+          05 SQLCABC PIC S9(9) COMP-5.
+          05 SQLCODE PIC S9(9) COMP-5.
+          05 SQLERRM.
+             49 SQLERRML PIC S9(4) COMP-5.
+             49 SQLERRMC PIC X(70).
+          05 SQLERRP PIC X(8).
+          05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.
+          05 SQLWARN.
+             10 SQLWARN0 PIC X.
+             10 SQLWARN1 PIC X.
+             10 SQLWARN2 PIC X.
+             10 SQLWARN3 PIC X.
+             10 SQLWARN4 PIC X.
+             10 SQLWARN5 PIC X.
+             10 SQLWARN6 PIC X.
+             10 SQLWARN7 PIC X.
+          05 SQLEXT PIC X(8).
+       01 USR PIC X(10) VALUE "COBALTITE".
+       01 PWD PIC X(10) VALUE "COBALTITE".
+       01 NUM PIC S9(4).
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE
+             BEGIN
+               EXECUTE IMMEDIATE 'DROP TABLE CBL_BYTES9';
+             EXCEPTION WHEN OTHERS THEN NULL;
+             END;
+           END-EXEC.
+           EXEC SQL CREATE TABLE CBL_BYTES9 (V VARCHAR2(6)) END-EXEC.
+           EXEC SQL INSERT INTO CBL_BYTES9 VALUES (
+             UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW('E38182FF')))
+             END-EXEC.
+           EXEC SQL SELECT V INTO :NUM FROM CBL_BYTES9 END-EXEC.
+           DISPLAY "FETCHED".
+           STOP RUN.

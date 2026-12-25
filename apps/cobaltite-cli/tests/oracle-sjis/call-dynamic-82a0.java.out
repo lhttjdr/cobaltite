@@ -1,0 +1,6 @@
+SQLCODE        0
+SQLCODE        0
+--- refused
+not supported in Java: the bind variable
+of CALL, which gives back a text
+no function can be put round them

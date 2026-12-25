@@ -16,6 +16,7 @@
        01 L PIC 9.
        01 W PIC X(6).
        01 N PIC 9(3) VALUE 1.
+       01 T PIC X(3).
        PROCEDURE DIVISION.
            OPEN OUTPUT F.
            MOVE "ABC" TO R.
@@ -32,6 +33,10 @@
       * error: "READ statement notes" in the Language Reference of 6.4.
            MOVE R(1:3) TO W.
            DISPLAY W "|".
+      * A MOVE to a shorter item does not use what is truncated on the
+      * right: pp. 403 and 405 of the Language Reference of 6.4.
+           MOVE G TO T.
+           DISPLAY T "|".
            IF R(1:1) = "A" OR G2 = 0
                DISPLAY "FIRST"
            END-IF.

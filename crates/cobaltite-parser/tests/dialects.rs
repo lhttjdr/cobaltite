@@ -201,7 +201,7 @@ fn lists_of_reserved_words() {
 fn micro_focus_versions_of_reserved_words() {
     let all: Vec<Dialect> = Dialect::from_name("MF").unwrap().all_versions().collect();
     let names: Vec<&str> = all.iter().map(|d| d.version.unwrap()).collect();
-    assert_eq!(names.join(" "), "1 2 3 4 5 6 7 8 9 OC4.1 NE3.0 NE3.1 SX2.0 SX2.2 NE4.0 SX4.0SP1 SX4.0SP2 NE5.0 SX5.0 NE5.1 13 14 15 2.1 2.2 2.2U1 2.2U2 2.3 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0");
+    assert_eq!(names.join(" "), "1 2 3 4 5 6 7 8 9 3.2 OC4.1 NE3.0 NE3.1 SX2.0 SX2.2 NE4.0 SX4.0SP1 SX4.0SP2 NE5.0 SX5.0 NE5.1 13 14 15 2.1 2.2 2.2U1 2.2U2 2.3 2.3U1 2.3U2 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0");
     // The versions which reserve the word, with these directives from outside.
     let which = |word: &str, outside: &[&str]| {
         let directives = Directives { outside: outside.iter().map(|d| d.to_string()).collect(), ..Default::default() };
@@ -253,14 +253,15 @@ fn micro_focus_versions_of_reserved_words() {
     assert_eq!(which("THREAD-LOCAL-STORAGE", &[]), span("NE3.0", "12.0"));
     // 2.1 has no level above 15, which adds OBJECT-REFERENCE.
     assert_eq!(which("OBJECT-REFERENCE", &[]), span("15", "12.0"));
-    // The tables of 3.0 on date JOINING back to 13 and 14, but 3.0 is the first which has it.
-    assert_eq!(which("JOINING", &[]), span("3.0", "12.0"));
+    // The tables of 2.3 Update 1 on date JOINING back to 13 (HRLHLHARES01U005 of ED23U1, VC23U2), but 2.3 Update 1 is the
+    // first which has it.
+    assert_eq!(which("JOINING", &[]), span("2.3U1", "12.0"));
     // The words added at 14 and 15 by the guides "Upgrading to Visual COBOL" of 2.0 and 10.0
-    // (pp. 5 and 6): 14 and 15 have them from these lists, 2.1 to 2.3 not, as their own tables
+    // (pp. 5 and 6): 14 and 15 have them from these lists, 2.1 to 2.3 not (2.3 Update 1 on do), as their own tables
     // have BIT and BOOLEAN only for ISO 2002, GROUP-USAGE not at all and DATA-POINTER as
     // context-sensitive (HRLHLHARES04), as later tables have it too.
     for word in ["BIT", "BOOLEAN", "GROUP-USAGE"] {
-        assert_eq!(which(word, &[]), format!("14 15 {}", span("3.0", "12.0")), "{word}");
+        assert_eq!(which(word, &[]), format!("14 15 {}", span("2.3U1", "12.0")), "{word}");
     }
     assert_eq!(which("DATA-POINTER", &[]), "15");
     // And those added at 16 (Visual COBOL R4): the tables of 2.1 to 2.3, with no column above
@@ -283,6 +284,7 @@ fn micro_focus_versions_of_reserved_words() {
     assert_eq!(which("XML-SCHEMA", &[]), span("2.1", "12.0"));
     assert_eq!(which("JSON", &[]), span("3.0", "12.0"));
     assert_eq!(which("DECLARE", &[]), span("6.0", "12.0"));
+    // Not in the tables of 2.3 Update 1 and 2 (HRLHLHARES01U005 of ED23U1, VC23U2), nor later.
     assert_eq!(which("TRANSACTION", &[]), span("7", "2.3"));
     // 2.1 writes NCHAR "N CHAR".
     assert_eq!(which("NCHAR", &[]), span("5", "12.0"));
@@ -291,9 +293,9 @@ fn micro_focus_versions_of_reserved_words() {
     assert_eq!(which("SELF", &[]), span("SX4.0SP1", "12.0"));
     // Levels 1 to 9 have none of them, not even with MFOO, which reserves only SELFCLASS there
     // (MPE/iX 5.0, Appendix D, p. 83).
-    assert_eq!(which("SELF", &["MF-OO"]), span("OC4.1", "12.0"));
+    assert_eq!(which("SELF", &["MF-OO"]), span("3.2", "12.0"));
     assert_eq!(which("METHOD", &[]), span("NE3.0", "12.0"));
-    assert_eq!(which("METHOD", &["MFOO"]), span("OC4.1", "12.0"));
+    assert_eq!(which("METHOD", &["MFOO"]), span("3.2", "12.0"));
     assert_eq!(which("SELFCLASS", &["MFOO"]), all_but(&[]));
     assert_eq!(which("INVOKE", &[]), span("NE4.0", "12.0"));
     assert_eq!(which("CLASS-CONTROL", &["MF-OO"]), span("NE3.0", "12.0"));
@@ -308,7 +310,7 @@ fn micro_focus_versions_of_reserved_words() {
     assert_eq!(which("MODIFIED", &[]), span("OC4.1", "12.0"));
     assert_eq!(which("RIGHT-JUSTIFY", &[]), span("3", "12.0"));
     assert_eq!(which("LEFT-JUSTIFY", &[]), span("3", "12.0"));
-    assert_eq!(which("REPEATED", &[]), span("OC4.1", "12.0"));
+    assert_eq!(which("REPEATED", &[]), span("3.2", "12.0"));
     // Only reserved in some contexts.
     for word in ["ELEMENT", "INITIALIZED", "UNBOUNDED"] {
         assert_eq!(which(word, &[]), "", "{word}");
@@ -417,6 +419,845 @@ fn names_like_the_start_of_a_literal() {
         );
         assert_eq!(objections(&source, "MF"), [word], "{word}");
     }
+}
+
+/// Whether the parse says anything about the program: an error, a warning, a statement which no
+/// rule took, or tokens which a rule skipped as water.
+fn complains(source: &str, dialect: &str) -> bool {
+    use cobaltite_core::data::Tag;
+    let r = parse(source, dialect);
+    let tree = r.tree.as_ref();
+    !r.valid
+        || !r.errors.is_empty()
+        || !r.warnings.is_empty()
+        || tree.is_none_or(skipped_statement)
+        || tree.is_some_and(|t| t.tokens().iter().any(|t| t.has_tag(Tag::WATER)))
+}
+
+/// A decimal after GIVING or RETURNING of GOBACK: Micro Focus takes only an integer or an identifier
+/// there (GOBACK, HRLHLHPDF908), so its strict mode reports `1.5`; GnuCOBOL takes it, as cobc 3.2
+/// compiles `GOBACK RETURNING 1.5` and `GOBACK GIVING 1.5` (measured 2026-12-23). The stage
+/// GobackStatement.stage of Koopa, which has no dialect, takes it since the `1` of `1.5` is no integer.
+#[test]
+fn a_decimal_after_goback() {
+    let data = "01 A PIC 9.";
+    for phrase in ["GIVING", "RETURNING"] {
+        let integer = program(data, &format!("GOBACK {phrase} 1."));
+        let decimal = program(data, &format!("GOBACK {phrase} 1.5."));
+        assert!(!complains(&integer, "MF"), "MF: {phrase} 1");
+        assert!(complains(&decimal, "MF"), "MF: {phrase} 1.5");
+        assert!(!complains(&decimal, "GC"), "GC: {phrase} 1.5");
+    }
+}
+
+/// GIVING or RETURNING of GOBACK takes one operand, not an arithmetic expression, in each dialect
+/// whose manual or compiler says what it takes:
+/// - [MF] an integer, an identifier or ADDRESS OF (GOBACK, HRLHLHPDF908);
+/// - [ACU] "a numeric literal or data item", with or without RETURNING or GIVING, and no RAISING
+///   (ACUCOBOL-GT 8.1.3 Reference Manual, GOBACK Statement, p. 6-229);
+/// - [GnuCOBOL] cobc 3.2 takes a literal of any class, a figurative constant and an identifier, and
+///   refuses `1 + 2`, `A + 1`, `A * 2`, `-A` and `(1)` with "syntax error" (measured 2026-12-23);
+/// - [RM] GOBACK has no phrase (RM/COBOL 12 Language Reference Manual, GOBACK Statement, p. 328);
+/// - [Fujitsu] NetCOBOL has no GOBACK statement (NetCOBOL V11.1 Language Reference
+///   B1WD-3304-05ENZ0, 6.4: EXIT PROGRAM is 6.4.20, GO TO 6.4.22), so it has no phrase either.
+///
+/// Hitachi stays unmarked: only the extensions volume of its COBOL2002 language manual is at hand
+/// (3021-3-605), which has no GOBACK format.
+#[test]
+fn goback_gives_one_operand() {
+    let data = "01 A PIC 9.";
+    let goback = |rest: &str| program(data, &format!("GOBACK {rest}."));
+    for phrase in ["GIVING", "RETURNING"] {
+        for expression in ["1 + 2", "A + 1", "A * 2", "-A", "(1)"] {
+            let source = goback(&format!("{phrase} {expression}"));
+            for dialect in ["MF", "GC", "ACU", "RM", "FUJITSU"] {
+                assert!(complains(&source, dialect), "{dialect}: {phrase} {expression}");
+            }
+            assert!(!complains(&source, "HITACHI"), "HITACHI: {phrase} {expression}");
+        }
+        let takes = |dialect: &str, operand: &str| !complains(&goback(&format!("{phrase} {operand}")), dialect);
+        for operand in ["1", "1.5", "-1", "+1", "\"1\"", "X\"01\"", "ZERO", "A", "A(1:1)", "FUNCTION LENGTH(A)", "LENGTH OF A"] {
+            assert!(takes("GC", operand), "GC: {phrase} {operand}");
+        }
+        for operand in ["1", "1.5", "-1", "A"] {
+            assert!(takes("ACU", operand), "ACU: {phrase} {operand}");
+        }
+        for operand in ["\"1\"", "ZERO", "ADDRESS OF A"] {
+            assert!(!takes("ACU", operand), "ACU: {phrase} {operand}");
+        }
+        for operand in ["1", "A", "ADDRESS OF A"] {
+            assert!(takes("MF", operand), "MF: {phrase} {operand}");
+        }
+        for operand in ["\"1\"", "ZERO"] {
+            assert!(!takes("MF", operand), "MF: {phrase} {operand}");
+        }
+        for dialect in ["RM", "FUJITSU"] {
+            assert!(!takes(dialect, "1"), "{dialect}: {phrase} 1");
+        }
+        // Unmarked: no literal of any class is reported for Hitachi.
+        for operand in ["1", "1.5", "\"1\"", "ZERO", "X\"01\""] {
+            assert!(takes("HITACHI", operand), "HITACHI: {phrase} {operand}");
+        }
+    }
+    // [ACU] Without RETURNING or GIVING, a numeric literal too (p. 6-229); cobc 3.2 refuses GOBACK 1.
+    assert!(!complains(&goback("1.5"), "ACU"));
+    assert!(complains(&goback("1.5"), "GC"));
+    // RAISING: GnuCOBOL takes it (cobc 3.2, -Wpending only); ACU, RM and Fujitsu have none.
+    assert!(!complains(&goback("RAISING LAST"), "GC"));
+    for dialect in ["ACU", "RM", "FUJITSU"] {
+        assert!(complains(&goback("RAISING LAST"), dialect), "{dialect}: RAISING");
+    }
+}
+
+/// A numeric literal is a character-string, and a character-string is delimited by separators, so
+/// `.5E` is one character-string: not the literal `.5` and the alphabet-name `E` of a condition-name
+/// (`VALUE literal [IN] alphabet-name`), as the parser took it. No dialect has such a word, nor
+/// such a literal: `.` is no character of a COBOL word, and the exponent of a floating-point literal
+/// has digits ([Fujitsu] COBOL文法書 1.2.3.1, p. 12; [MF] Numeric Literals HRLHLHCLANU014F002).
+/// - ISO 1989:1985 4.2.1 Separators and 4.2.2 Character-Strings, p. IV-4;
+/// - ISO/IEC 1989:2002 8.3.1 Character-strings, p. 68, and 8.3.2 Separators, p. 83;
+/// - [MF] Character-strings HRLHLHCLANU905 and Separators HRLHLHCLANU904;
+/// - [IBM] Enterprise COBOL for z/OS 6.4 Language Reference, chapter 3, Character-strings (p. 11),
+///   and chapter 4, Separators (p. 49).
+#[test]
+fn a_numeric_literal_ends_at_a_separator() {
+    let data = "01 A PIC S9V9.\n01 B PIC X(4).\n01 12E PIC 9.";
+    for dialect in DIALECTS.iter().map(|d| d.name) {
+        // What ends a numeric literal: a space, the period at the end of a sentence, a comma or a
+        // semicolon, a parenthesis, a colon.
+        for (data, statements) in [
+            ("01 C PIC 9V9 VALUE .5.", "CONTINUE."),
+            ("01 C PIC 9V9. 88 H VALUE .5 THRU .9.", "CONTINUE."),
+            (data, "MOVE .5 TO A."),
+            (data, "ADD .5, 1, -.5; +1.5 TO A."),
+            (data, "MOVE B (1:2) TO B (3:2)."),
+            (data, "COMPUTE A = (1.5 + -1) * +2."),
+            // 12E is a COBOL word: a user-defined word has a letter.
+            (data, "MOVE 1 TO 12E."),
+            ("01 C. 05 D PIC X. 88 E VALUE 'A'.", "CONTINUE."),
+        ] {
+            let source = program(data, statements);
+            assert!(!complains(&source, dialect), "{dialect}: {statements} {:?}", parse(&source, dialect).errors);
+        }
+        // A letter, a hyphen or an underscore right after the digits goes on with the literal.
+        for (data, statements) in [
+            ("01 C PIC 9V9. 88 H VALUE .5E.", "CONTINUE."),
+            ("01 C PIC 9V9 VALUE .5E.", "CONTINUE."),
+            ("01 C PIC 9V9 VALUE 1.5E.", "CONTINUE."),
+            (data, "MOVE .5E TO A."),
+            (data, "MOVE 1.5E TO A."),
+            (data, "MOVE -.5X TO A."),
+            (data, "MOVE +1A TO A."),
+            (data, "MOVE 1.5-A TO A."),
+            (data, "MOVE -1_2 TO A."),
+            // T0307: a level-number is a character-string as well, so 05E, 05-E and 05_E are one
+            // character-string and no level-number ([MF] HRLHLHCLANU905; cobc 3.2 takes 05E for a word).
+            ("01 C. 05E PIC X.", "CONTINUE."),
+            ("01 C. 05-E PIC X.", "CONTINUE."),
+            ("01 C. 05_E PIC X.", "CONTINUE."),
+            // The level-numbers which the grammar writes as literals (01, 1, 66, 78, 88) end at a
+            // separator too; cobc 3.2 takes 88E, 66E, 78E, 01E and 1E for words (measured 2026-12-23).
+            ("01 C. 05 D PIC X. 88E VALUE 'A'.", "CONTINUE."),
+            ("01 C. 05 D PIC X.\n66E RENAMES D.", "CONTINUE."),
+            ("78E VALUE 1.", "CONTINUE."),
+            ("01E PIC X.", "CONTINUE."),
+            ("1E PIC X.", "CONTINUE."),
+        ] {
+            assert!(complains(&program(data, statements), dialect), "{dialect}: {data} {statements}");
+        }
+    }
+    // [GnuCOBOL] A sign after the decimal point and its digits starts another literal. T0321: cobc
+    // 3.2 adds 1.5 and -2 in `ADD 1.5-2 TO A` (A is then -0.5), 1.5 and -.5 in `ADD 1.5-.5 TO A`
+    // (1.0), and 1 and -.5 in `ADD 1-.5 TO A` (0.5), and refuses `MOVE 1.5-2 TO A` ("unexpected
+    // Literal, expecting TO"), measured 2026-12-23; `78 ... VALUE` proved nothing, as cobc takes a
+    // list of literals there. Strict mode of the others reports them.
+    for statements in ["ADD 1.5-2 TO A.", "ADD 1.5-.5 TO A.", "ADD 1-.5 TO A."] {
+        let source = program(data, statements);
+        assert!(!complains(&source, "GC"), "GC: {statements} {:?}", parse(&source, "GC").warnings);
+        for dialect in DIALECTS.iter().map(|d| d.name).filter(|d| *d != "GC") {
+            assert!(complains(&source, dialect), "{dialect}: {statements}");
+        }
+    }
+    assert!(complains(&program(data, "MOVE 1.5-2 TO A."), "GC"));
+    // A floating-point literal, of the dialects which have one, ends after the digits of its exponent
+    // ([MF] HRLHLHCLANU014F002; [Fujitsu] p. 12; [IBM] chapter 3, Rules for floating-point literal values, p. 45).
+    for dialect in ["MF", "IBM", "FUJITSU"] {
+        for statements in ["COMPUTE A = 1.5E+3.", "COMPUTE A = -.5E-3 + 1.5E3."] {
+            assert!(!complains(&program(data, statements), dialect), "{dialect}: {statements}");
+        }
+        // T0307: a period and digits after the exponent go on with it too (cobc 3.2: "invalid
+        // floating-point literal: '1.5E+3.5'"), as does an underscore.
+        for statements in ["COMPUTE A = 1.5E+3A.", "COMPUTE A = 1.5E3-A.", "COMPUTE A = 1.5E+3.5.", "COMPUTE A = 1.5E3_X."] {
+            assert!(complains(&program(data, statements), dialect), "{dialect}: {statements}");
+        }
+    }
+}
+
+/// T0316: an arithmetic operator, a relation character and an opening quote are no separators, so
+/// they cannot end a numeric literal: `1*2`, `1=A` and `1'A'` are one character-string each, and
+/// a word, a number, an operator or a relation character right after a closing quote is no
+/// separator either (`'AB'TO`).
+/// - [MF] Separators HRLHLHCLANU904 (an opening quote has a space or a left parenthesis before it; a
+///   closing quote a space, a comma, a semicolon, a period, a right parenthesis or a pseudo-text
+///   delimiter after it), Character-strings HRLHLHCLANU905, Numeric Literals HRLHLHCLANU014F002;
+///   Arithmetic Operators HRLHLPDF603S001 and Relational Operators HRLHLHPDF60A (a space before and
+///   after them); ISO 1989:1985 4.2.1, p. IV-4.
+/// - T0321, the other vendors: [ACU] ACUCOBOL-GT 8.1.3 Reference Manual 2.1.4 (p. 2-8, 2-9) and
+///   Arithmetic Expressions (p. 6-6); [RM] RM/COBOL 12 Language Reference Manual, Separators (p. 6,
+///   7) and Arithmetic Operators (p. 205); [Fujitsu] NetCOBOL V11.1 Language Reference 1.2.1 (p. 2,
+///   3) and rule 4 of arithmetic expressions (p. 242); [ILE] ILE COBOL Language Reference 7.3, p. 40
+///   and p. 228; [Tandem] NonStop COBOL Manual 862332-003, p. 58 and p. 274.
+/// - [GnuCOBOL] cobc 3.2 takes every case below (measured 2026-12-23 with `-std=default`, `mf`,
+///   `ibm`, `cobol85` and `acu`), so `GC` takes them and strict mode of the others reports them.
+/// - [Hitachi] COBOL2002 "supports the main functions of ISO/IEC 1989:2002" (言語 拡張仕様編 3021-3-605-60, はじめに), so ISO 2002 8.3.2 and 8.7 decide for it; its 標準仕様編 is not published online (T0321, docs/evidence/README.md).
+#[test]
+fn an_operator_or_a_quote_is_no_separator() {
+    let data = "01 A PIC S9(4)V9.\n01 B PIC X(4).\n01 C PIC 9.";
+    let unmarked = ["GC"];
+    let cases = [
+        // Right after a numeric literal.
+        "COMPUTE A = 1*2.",
+        "COMPUTE A = 1/2.",
+        "COMPUTE A = 1**2.",
+        "COMPUTE A = 1+C.",
+        "COMPUTE A = 1.5*2.",
+        "COMPUTE A = 1.5+C.",
+        "COMPUTE A = -1*2.",
+        "IF 1=C CONTINUE END-IF.",
+        "IF 1<C CONTINUE END-IF.",
+        "IF 1>C CONTINUE END-IF.",
+        "IF 1>=C CONTINUE END-IF.",
+        "IF 1<=C CONTINUE END-IF.",
+        "IF 1.5=C CONTINUE END-IF.",
+        "DISPLAY 1'A'.",
+        "DISPLAY 1\"A\".",
+        "DISPLAY 1.5'A'.",
+        // Right after a closing quote.
+        "MOVE 'AB'TO B.",
+        "DISPLAY 'A'1.",
+        "DISPLAY 'A'+1.",
+        "IF 'A'=B CONTINUE END-IF.",
+        "IF 'A'<B CONTINUE END-IF.",
+        "IF B>'A'AND B<'C'CONTINUE END-IF.",
+    ];
+    for statements in cases {
+        let source = program(data, statements);
+        for dialect in unmarked {
+            assert!(!complains(&source, dialect), "{dialect}: {statements} {:?}", parse(&source, dialect).warnings);
+        }
+        for dialect in DIALECTS.iter().map(|d| d.name).filter(|d| !unmarked.contains(d)) {
+            assert!(complains(&source, dialect), "{dialect}: {statements}");
+        }
+    }
+    // With the separators, every dialect takes them.
+    for statements in [
+        "COMPUTE A = 1 * 2 + C / 2.",
+        "IF 1 = C OR 1.5 < A CONTINUE END-IF.",
+        "DISPLAY 1 'A'.",
+        "MOVE 'AB' TO B.",
+        "DISPLAY 'A', 'B'; 'C'.",
+        "IF B = ('A') CONTINUE END-IF.",
+        "MOVE 'AB' TO B (1:2).",
+    ] {
+        for dialect in DIALECTS.iter().map(|d| d.name) {
+            let source = program(data, statements);
+            assert!(!complains(&source, dialect), "{dialect}: {statements} {:?}", parse(&source, dialect).warnings);
+        }
+    }
+    // After the exponent of a floating-point literal ([MF] HRLHLHCLANU014F002); cobc 3.2 takes
+    // COMPUTE A = 1.5E3*2 and DISPLAY 1.5E3'A'.
+    for statements in ["COMPUTE A = 1.5E3*2.", "DISPLAY 1.5E3'A'."] {
+        let source = program(data, statements);
+        assert!(!complains(&source, "GC"), "GC: {statements}");
+        for dialect in ["MF", "IBM", "FUJITSU"] {
+            assert!(complains(&source, dialect), "{dialect}: {statements}");
+        }
+    }
+}
+
+/// T0316, from the review of T0307: with DECIMAL-POINT IS COMMA the decimal point of a
+/// floating-point literal is a comma, and a comma and digits after its exponent go on with it, as a
+/// period and digits do after `1.5E+3` (HRLHLHCLANU014F002, HRLHLHCLANU904/905). cobc 3.2 reports
+/// `1,5E+3,5` as an "invalid floating-point literal", and takes `1,5E+3` and `1,5E+3.5` (measured
+/// 2026-12-23); for the others the period of `1,5E+3.5` is no separator, as no space follows it.
+#[test]
+fn a_floating_point_literal_with_a_decimal_comma_ends_at_a_separator() {
+    let source = |statements: &str| {
+        format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. CONFIGURATION SECTION.\n\
+             SPECIAL-NAMES. DECIMAL-POINT IS COMMA.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             01 A COMP-2.\nPROCEDURE DIVISION.\nMAIN.\n{statements}\n"
+        )
+    };
+    for dialect in ["MF", "IBM", "FUJITSU", "GC"] {
+        assert!(!complains(&source("COMPUTE A = 1,5E+3."), dialect), "{dialect}: 1,5E+3");
+        assert!(complains(&source("COMPUTE A = 1,5E+3,5."), dialect), "{dialect}: 1,5E+3,5");
+        assert!(complains(&source("MOVE 1,5E+3,5 TO A."), dialect), "{dialect}: MOVE 1,5E+3,5");
+    }
+    assert!(!complains(&source("COMPUTE A = 1,5E+3.5."), "GC"));
+    for dialect in ["MF", "IBM", "FUJITSU"] {
+        assert!(complains(&source("COMPUTE A = 1,5E+3.5."), dialect), "{dialect}: 1,5E+3.5");
+    }
+}
+
+/// A program with DECIMAL-POINT IS COMMA, or none, and then the statements given, in free format.
+fn decimal_comma_program(clause: bool, statements: &str) -> String {
+    let clause = if clause { "SPECIAL-NAMES. DECIMAL-POINT IS COMMA.\n" } else { "" };
+    format!(
+        "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. CONFIGURATION SECTION.\n{clause}\
+         DATA DIVISION. WORKING-STORAGE SECTION.\n01 A PIC S9(4)V99.\n01 T.\n 05 E PIC 9 OCCURS 9.\n\
+         PROCEDURE DIVISION.\nMAIN.\n{statements}\n"
+    )
+}
+
+/// The numeric literals of the procedure divisions of a parse, as text.
+fn numeric_literals(r: &ParseResults) -> Vec<String> {
+    fn walk(tree: &Rc<Tree>, found: &mut Vec<String>, procedure: bool) {
+        if procedure && matches!(tree.name(), Some("integerLiteral" | "decimal" | "floatingPoint")) {
+            found.push(tree.tokens().iter().map(|t| t.text().to_string()).collect());
+            return;
+        }
+        let procedure = procedure || tree.name() == Some("procedureDivision");
+        tree.children().iter().for_each(|c| walk(c, found, procedure));
+    }
+    let mut found = Vec::new();
+    walk(r.tree.as_ref().unwrap(), &mut found, false);
+    found
+}
+
+/// T0341: DECIMAL-POINT IS COMMA exchanges the functions of comma and period in numeric literals, so
+/// the parser reads the clause of each program before it parses (cobaltite_grammars::decimal_comma).
+/// - [MF] Special-Names paragraph, HRLHLHPDF205 (Enterprise Developer 2.1 to 11.0); ISO/IEC
+///   1989:2002 12.2.6, general rule 14 (p. 205); [IBM] Enterprise COBOL 6.4 Language Reference,
+///   DECIMAL-POINT IS COMMA clause (p. 131). A literal may start with its decimal point (ISO/IEC
+///   1989:2002 8.3.1.2.2.1, rule 3, p. 76).
+/// - [GnuCOBOL] cobc 3.2 (measured 2026-12-23, `-std=default`, `mf`, `ibm`): with the clause it takes
+///   `ADD 1,5 TO A` (1,50), `ADD ,5` (0,50), `ADD -,5`, `ADD +,5`, `ADD 1 ,5` (1,50), `ADD 1, 5` (6,00),
+///   `ADD 1,5E+0`, and adds 1,5 and ,3 in `ADD 1,5,3` (1,80); it refuses `ADD 1.5`, `ADD 1,5.3` and
+///   `ADD 1.5E+0`. Without it, `ADD 1,2` adds 1 and 2 (3.00), `ADD ,5` adds 5, `ADD 1.5,3` adds 4.50,
+///   and `ADD 1,5E+0` is refused.
+/// - A comma and digits right after a literal with a decimal comma go on with it (HRLHLHCLANU904/905),
+///   so `1,5,3` is no literal; only `GC` takes it.
+#[test]
+fn the_decimal_point_is_the_one_of_the_program() {
+    let comma = |statements: &str| decimal_comma_program(true, statements);
+    let period = |statements: &str| decimal_comma_program(false, statements);
+    for dialect in ["MF", "IBM", "FUJITSU", "ISO", "GC"] {
+        for statements in ["ADD 1,5 TO A.", "ADD ,5 TO A.", "ADD -,5 TO A.", "ADD +,5 TO A.", "ADD 1 ,5 TO A.", "ADD 1, 5 TO A.", "COMPUTE A = 1,5 * 2."] {
+            assert!(!complains(&comma(statements), dialect), "{dialect}: {statements}");
+        }
+        for statements in ["ADD 1.5 TO A.", "ADD 1,5.3 TO A.", "COMPUTE A = 1.5 * 2.", "MOVE .5 TO A."] {
+            assert!(complains(&comma(statements), dialect), "{dialect}: {statements}");
+        }
+        for statements in ["ADD 1.5 TO A.", "MOVE .5 TO A.", "ADD 1, 2 TO A.", "ADD 1 ,2 TO A."] {
+            assert!(!complains(&period(statements), dialect), "{dialect}: {statements}");
+        }
+        assert!(complains(&period("COMPUTE A = 1,5 * 2."), dialect), "{dialect}: COMPUTE A = 1,5 * 2");
+    }
+    for dialect in ["MF", "IBM", "FUJITSU", "GC"] {
+        assert!(!complains(&comma("COMPUTE A = 1,5E+0."), dialect), "{dialect}: 1,5E+0");
+        assert!(complains(&comma("COMPUTE A = 1.5E+0."), dialect), "{dialect}: 1.5E+0");
+        assert!(!complains(&period("COMPUTE A = 1.5E+0."), dialect), "{dialect}: 1.5E+0");
+        assert!(complains(&period("COMPUTE A = 1,5E+0."), dialect), "{dialect}: 1,5E+0");
+    }
+    // What the literals are.
+    let literals = |source: String| numeric_literals(&parse(&source, "GC"));
+    assert_eq!(literals(comma("ADD 1,5 TO A.")), ["1,5"]);
+    assert_eq!(literals(comma("ADD ,5 TO A.")), [",5"]);
+    assert_eq!(literals(comma("ADD -,5 TO A.")), ["-,5"]);
+    assert_eq!(literals(comma("ADD 1 ,5 TO A.")), ["1", ",5"]);
+    assert_eq!(literals(comma("ADD 1, 5 TO A.")), ["1", "5"]);
+    assert_eq!(literals(comma("ADD 1,5,3 TO A.")), ["1,5", ",3"]);
+    assert_eq!(literals(period("ADD 1,2 TO A.")), ["1", "2"]);
+    assert_eq!(literals(period("ADD ,5 TO A.")), ["5"]);
+    assert_eq!(literals(period("ADD 1.5,3 TO A.")), ["1.5", "3"]);
+    assert!(!complains(&comma("ADD 1,5,3 TO A."), "GC"));
+    for dialect in ["MF", "IBM", "FUJITSU", "ISO"] {
+        assert!(complains(&comma("ADD 1,5,3 TO A."), dialect), "{dialect}: 1,5,3");
+    }
+    // [MF] With NODPC-IN-SUBSCRIPT, the default, the clause is off in subscripts (HRCDRHCDIRCG of
+    // Visual COBOL 11.0), so E(1,2) has two; cobaltite_ir refuses it with DPC-IN-SUBSCRIPT.
+    assert_eq!(literals(comma("MOVE 1 TO E(1,2).")), ["1", "1", "2"]);
+}
+
+/// T0341: without DECIMAL-POINT IS COMMA, a comma right between two digits is no separator, as a
+/// comma is one only with a space after it ([MF] Separators HRLHLHCLANU904; ISO/IEC 1989:2002 8.3.2,
+/// p. 83; [IBM] Enterprise COBOL 6.4 Language Reference, Separators, p. 49), so `ADD 1,2 TO A` and
+/// `ADD 1.5,3 TO A` are refused, with or without strict mode.
+/// - [GnuCOBOL] cobc 3.2 adds 1 and 2, and 1.5 and 3 (measured 2026-12-23): `GC` takes them.
+/// - [MF] In subscripts it separates them: DPC-IN-SUBSCRIPT (HRCDRHCDIRCG of Visual COBOL 11.0) makes
+///   it a decimal point only with DECIMAL-POINT IS COMMA, so `E(1,2)` has two subscripts otherwise.
+///   Without a dialect it is the same.
+#[test]
+fn a_comma_between_digits_is_no_separator() {
+    let period = |statements: &str| decimal_comma_program(false, statements);
+    for dialect in ["MF", "IBM", "FUJITSU", "ISO", "HITACHI"] {
+        for statements in ["ADD 1,2 TO A.", "ADD 1.5,3 TO A."] {
+            assert!(complains(&period(statements), dialect), "{dialect}: {statements}");
+        }
+    }
+    for dialect in ["IBM", "FUJITSU", "ISO", "HITACHI"] {
+        assert!(complains(&period("MOVE 1 TO E(1,2)."), dialect), "{dialect}: E(1,2)");
+    }
+    for statements in ["ADD 1,2 TO A.", "ADD 1.5,3 TO A.", "MOVE 1 TO E(1,2)."] {
+        assert!(!complains(&period(statements), "GC"), "GC: {statements}");
+    }
+    assert!(!complains(&period("MOVE 1 TO E(1,2)."), "MF"));
+    // Not only in strict mode: the parse of a dialect refuses it as well.
+    let parsed = |dialect: Option<&str>, statements: &str| {
+        let dialect = dialect.map(|d| Dialect::from_name(d).unwrap());
+        let config = ParserConfig { format: SourceFormat::FREE, dialect, ..Default::default() };
+        CobolParser::new(config).unwrap().parse_string(&period(statements))
+    };
+    for dialect in [Some("MF"), Some("IBM"), None] {
+        assert!(numeric_literals(&parsed(dialect, "ADD 1,2 TO A.")).is_empty(), "{dialect:?}");
+    }
+    assert_eq!(numeric_literals(&parsed(Some("GC"), "ADD 1,2 TO A.")), ["1", "2"]);
+    assert_eq!(numeric_literals(&parsed(Some("MF"), "MOVE 1 TO E(1,2).")), ["1", "1", "2"]);
+    assert_eq!(numeric_literals(&parsed(None, "MOVE 1 TO E(1,2).")), ["1", "1", "2"]);
+}
+
+/// T0341: the clause applies to the programs contained in its own, and not to the next one after
+/// its end marker ([MF] HRLHLHPDF205: "All clauses specified in the Special-Names paragraph for a
+/// source element also apply to source elements contained within that source element"; ISO/IEC
+/// 1989:2002 12.2.3, general rule 1, p. 191, and 10.2, p. 171). cobc 3.2 adds 1,50 with `ADD 1,5
+/// TO A` in a contained program, and 6.00 in the next one after `END PROGRAM` (measured 2026-12-23).
+#[test]
+fn the_decimal_point_of_a_contained_program() {
+    let source = |end_first: bool, statements: &str| {
+        let (inner_end, outer_end) = if end_first { ("END PROGRAM P.\n", "") } else { ("", "END PROGRAM P.\n") };
+        format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. CONFIGURATION SECTION.\n\
+             SPECIAL-NAMES. DECIMAL-POINT IS COMMA.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 B PIC 9V9 VALUE 1,5.\n\
+             PROCEDURE DIVISION.\nMAIN.\nCALL 'Q'.\n{inner_end}\
+             IDENTIFICATION DIVISION. PROGRAM-ID. Q.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 A PIC S9(4)V99.\n\
+             PROCEDURE DIVISION.\nMAIN.\n{statements}\nEND PROGRAM Q.\n{outer_end}"
+        )
+    };
+    for dialect in ["MF", "IBM", "ISO"] {
+        // Contained.
+        assert!(!complains(&source(false, "ADD 1,5 TO A."), dialect), "{dialect}");
+        assert!(complains(&source(false, "ADD 1.5 TO A."), dialect), "{dialect}");
+        // The next one.
+        assert!(!complains(&source(true, "ADD 1.5 TO A."), dialect), "{dialect}");
+        assert!(complains(&source(true, "COMPUTE A = 1,5 * 2."), dialect), "{dialect}");
+    }
+    let literals = |source: String| numeric_literals(&parse(&source, "GC"));
+    assert_eq!(literals(source(false, "ADD 1,5 TO A.")), ["1,5"]);
+    assert_eq!(literals(source(true, "ADD 1,5 TO A.")), ["1", "5"]);
+}
+
+/// T0341: a parse again after a change uses what it kept only where the tokens have the same
+/// decimal point as before (Kept::moved_to), so moving an END PROGRAM, which moves the next program
+/// into one with DECIMAL-POINT IS COMMA or out of it, reads `1,5` as a fresh parse does.
+#[test]
+fn a_parse_again_has_the_decimal_point_of_each_program() {
+    use cobaltite_parser::KeptParse;
+    let program = |end_first: bool| {
+        let (inner_end, outer_end) = if end_first { ("END PROGRAM P.\n", "") } else { ("", "END PROGRAM P.\n") };
+        format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. CONFIGURATION SECTION.\n\
+             SPECIAL-NAMES. DECIMAL-POINT IS COMMA.\nPROCEDURE DIVISION.\nMAIN.\nCALL 'Q'.\n{inner_end}\
+             IDENTIFICATION DIVISION. PROGRAM-ID. Q.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 A PIC S9(4)V99.\n\
+             PROCEDURE DIVISION.\nMAIN.\nADD 1,5 TO A.\nADD 2,5 TO A.\nEND PROGRAM Q.\n{outer_end}"
+        )
+    };
+    let strict = Some(Dialect::from_name("GC").unwrap());
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, strict, dialect: strict, ..Default::default() }).unwrap();
+    let mut kept = KeptParse::default();
+    for end_first in [true, false, true, false] {
+        let text = program(end_first);
+        let again = parser.parse_again(None, &text, &mut kept);
+        let fresh = parser.parse_string(&text);
+        assert_eq!(numeric_literals(&again), numeric_literals(&fresh), "{end_first}");
+        let expected: &[&str] = if end_first { &["1", "5", "2", "5"] } else { &["1,5", "2,5"] };
+        assert_eq!(numeric_literals(&again), expected, "{end_first}");
+    }
+}
+
+/// T0341, a limit: a copybook parsed by itself does not tell whether the program which copies it has
+/// DECIMAL-POINT IS COMMA (HRLHLHPDF205), so its decimal point is not known and either is taken, as
+/// before: `1,5` and `1.5` are each one decimal there. Documented in Note 23.
+#[test]
+fn the_decimal_point_of_a_copybook_by_itself_is_not_known() {
+    let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+    let r = CobolParser::new(config).unwrap().parse_text(Some(std::path::Path::new("PARA.CPY")), "ADD 1,5 TO A.\nADD 1.5 TO A.\n");
+    assert!(r.valid, "{:?}", r.errors);
+    fn walk(tree: &Rc<Tree>, found: &mut Vec<String>) {
+        if matches!(tree.name(), Some("integerLiteral" | "decimal" | "floatingPoint")) {
+            found.push(tree.tokens().iter().map(|t| t.text().to_string()).collect());
+            return;
+        }
+        tree.children().iter().for_each(|c| walk(c, found));
+    }
+    let mut found = Vec::new();
+    walk(r.tree.as_ref().unwrap(), &mut found);
+    assert_eq!(found, ["1,5", "1.5"]);
+}
+
+/// T0341: the clause in a copybook counts where the copybook is expanded. Where it is not (no
+/// preprocessing), the decimal point of the program is not known, and either is taken, as before: a
+/// limit, documented in Note 23.
+#[test]
+fn the_decimal_point_from_a_copybook() {
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/copybooks");
+    let source = |statements: &str| {
+        format!(
+            "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       ENVIRONMENT DIVISION.\n\
+             \x20      CONFIGURATION SECTION.\n       COPY DPC.\n       DATA DIVISION.\n\
+             \x20      WORKING-STORAGE SECTION.\n       01 A PIC S9(4)V99.\n       PROCEDURE DIVISION.\n\
+             \x20          {statements}\n"
+        )
+    };
+    let parse = |preprocessing: bool, statements: &str| {
+        let strict = Some(Dialect::from_name("IBM").unwrap());
+        let config = ParserConfig { preprocessing, copybook_paths: vec![folder.clone()], strict, dialect: strict, ..Default::default() };
+        CobolParser::new(config).unwrap().parse_string(&source(statements))
+    };
+    let r = parse(true, "ADD 1,5 TO A.");
+    assert!(r.valid && r.errors.is_empty() && r.warnings.is_empty(), "{:?} {:?}", r.errors, r.warnings);
+    assert_eq!(r.preprocessing_problems, Vec::<String>::new());
+    assert_eq!(numeric_literals(&r), ["1,5"]);
+    assert!(!parse(true, "ADD 1.5 TO A.").valid);
+    for statements in ["ADD 1,5 TO A.", "ADD 1.5 TO A."] {
+        let r = parse(false, statements);
+        assert!(r.valid, "{statements}: {:?}", r.errors);
+        assert_eq!(numeric_literals(&r), [&statements[4..7]]);
+    }
+}
+
+/// T0462: the period is the decimal point of the literals of COPY and REPLACE statements and of
+/// compiler directives, with DECIMAL-POINT IS COMMA as well: the clause "is not processed until after
+/// the text manipulation stage of the compilation process and therefore does not impact literals
+/// specified in compiler directives, COPY statements, or REPLACE statements" (ISO/IEC 1989:2002
+/// 12.2.6, the note to general rule 14, p. 205). So `COPY ... REPLACING 1.5 BY 2` is taken there and
+/// `1,5` is reported, whether the preprocessor parses the statement or the parser, where the COPY is
+/// not expanded, and the statements after them keep the comma. [MF] Translating a compilation group
+/// with COPY statements is logically the same as processing all of them first and then the
+/// compilation group which results (HRLHLHCOMP02, general rules, Enterprise Developer 11.0).
+/// - The period which ends the statement has a space after it and is not in pseudo-text; RM/COBOL
+///   ends it with END-COPY (RM/COBOL Language Reference Manual, p. 44).
+/// - The directives of the standard take their numbers with a period (`cdfNumber`); a numeric
+///   literal of `$IF` of Micro Focus is zero or a positive integer (HRLHLHCOMP0N, syntax rule 2).
+/// - [GnuCOBOL] cobc 3.2 takes the literals of COPY ... REPLACING as text, with either point:
+///   `REPLACING V BY 1,5`, `BY 1.5`, `BY ,5` and `REPLACING 1,5 BY 2,5`, with the clause and without
+///   it (measured 2026-12-25).
+#[test]
+fn the_decimal_point_of_copy_and_directives_is_the_period() {
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/copybooks");
+    let fixed = |statements: &str| {
+        format!(
+            "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       ENVIRONMENT DIVISION.\n\
+             \x20      CONFIGURATION SECTION.\n       SPECIAL-NAMES. DECIMAL-POINT IS COMMA.\n\
+             \x20      DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 A PIC S9(4)V99.\n\
+             \x20      PROCEDURE DIVISION.\n           {statements}\n           ADD 1,5 TO A.\n"
+        )
+    };
+    // Expanded: the preprocessor parses the COPY statement by itself.
+    let expanded = |statements: &str, dialect: &str| {
+        let strict = Some(Dialect::from_name(dialect).unwrap());
+        let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder.clone()], strict, dialect: strict, ..Default::default() };
+        let r = CobolParser::new(config).unwrap().parse_string(&fixed(statements));
+        assert_eq!(r.preprocessing_problems, Vec::<String>::new(), "{statements}");
+        assert_eq!(numeric_literals(&r).last().map(String::as_str), Some("1,5"), "{statements}");
+        r.valid && r.errors.is_empty() && r.warnings.is_empty()
+    };
+    // Not expanded: the parser reads it, in a program with the clause.
+    let kept = |statements: &str| decimal_comma_program(true, &format!("{statements}\nADD 1,5 TO A."));
+    for dialect in ["MF", "IBM", "FUJITSU", "ISO", "GC"] {
+        for statements in ["COPY NOOP REPLACING 1.5 BY 2.", "COPY NOOP REPLACING ==X. Y== BY ==Z== 1.5 BY 2."] {
+            assert!(expanded(statements, dialect), "{dialect}: {statements}");
+            assert!(!complains(&kept(statements), dialect), "{dialect}: {statements}");
+        }
+        let comma = "COPY NOOP REPLACING 1,5 BY 2.";
+        assert_eq!(expanded(comma, dialect), dialect == "GC", "{dialect}: {comma}");
+        assert_eq!(complains(&kept(comma), dialect), dialect != "GC", "{dialect}: {comma}");
+    }
+    assert_eq!(numeric_literals(&parse(&kept("COPY NOOP REPLACING 1.5 BY 2."), "IBM")), ["1.5", "2", "1,5"]);
+    assert_eq!(numeric_literals(&parse(&kept("COPY NOOP REPLACING 1,5 BY 2."), "GC")), ["1,5", "2", "1,5"]);
+    assert!(!complains(&kept("COPY NOOP REPLACING 1.5 BY 2 END-COPY"), "RM"));
+    assert!(complains(&kept("COPY NOOP REPLACING 1,5 BY 2 END-COPY"), "RM"));
+    // The directives of the standard take a period (cdfNumber of Directives.kg).
+    for dialect in ["MF", "ISO"] {
+        assert!(!complains(&kept(">>DEFINE CV1 AS 1.5"), dialect), "{dialect}");
+    }
+}
+
+/// T0321: a sign with digits right after it is no binary operator, as a binary operator has a space
+/// after it; `+2` in `C +2` is a literal, and two operands are no expression.
+/// - [MF] Arithmetic Operators HRLHLPDF603S001; ISO/IEC 1989:2002 8.7.1 (p. 120); [IBM] Enterprise
+///   COBOL 6.4 Language Reference, chapter 27, Arithmetic operators (p. 267); [ACU] ACUCOBOL-GT 8.1.3
+///   Reference Manual, Arithmetic Expressions (p. 6-6); [RM] RM/COBOL 12 Language Reference Manual,
+///   Arithmetic Operators (p. 205); [Fujitsu] NetCOBOL V11.1 Language Reference, rule 4 of arithmetic
+///   expressions (p. 242); [ILE] ILE COBOL Language Reference 7.3, p. 228; [Tandem] NonStop COBOL
+///   Manual 862332-003, p. 274.
+/// - [GnuCOBOL] cobc 3.2 reads a sign and digits as a literal anywhere: it refuses `COMPUTE A = 1+2`,
+///   `1 +2`, `C+2`, `C +2`, `(C)+2`, `C+.5`, `1.5+2` and `MOVE B(C+1:2) TO B`, and takes `1+ 2`,
+///   `C+C`, `C + +2`, `C - -2` and `ADD 1+2 TO A` (3) (measured 2026-12-23 with `-std=default`, `mf`,
+///   `ibm`, `cobol85` and `acu`).
+/// - [Hitachi] reported, by ISO/IEC 1989:2002 (see the test above).
+#[test]
+fn a_sign_with_digits_after_it_is_no_operator() {
+    let data = "01 A PIC S9(4)V9.\n01 B PIC X(4).\n01 C PIC 9.";
+    // A space before the sign, none after it.
+    for statements in ["COMPUTE A = 1 +2.", "COMPUTE A = C +2.", "COMPUTE A = C -2.", "COMPUTE A = (C) +2.", "COMPUTE A = C +.5.", "MOVE B (C +1:2) TO B."] {
+        let source = program(data, statements);
+        for dialect in DIALECTS.iter().map(|d| d.name) {
+            assert!(complains(&source, dialect), "{dialect}: {statements}");
+        }
+    }
+    // No space before it either: GnuCOBOL, which takes an operator right after a literal, refuses these.
+    for statements in ["COMPUTE A = 1+2.", "COMPUTE A = C+2.", "COMPUTE A = 1.5+2.", "COMPUTE A = (C)+2.", "COMPUTE A = C+.5.", "MOVE B (C+1:2) TO B."] {
+        assert!(complains(&program(data, statements), "GC"), "GC: {statements}");
+    }
+    // With a space after the operator, or a unary sign after it, every dialect takes them.
+    for statements in ["COMPUTE A = C + 2.", "COMPUTE A = C - 2.", "COMPUTE A = C + +2.", "COMPUTE A = C - -2.", "COMPUTE A = C * -2.", "MOVE B (C + 1:2) TO B."] {
+        for dialect in DIALECTS.iter().map(|d| d.name) {
+            let source = program(data, statements);
+            assert!(!complains(&source, dialect), "{dialect}: {statements} {:?}", parse(&source, dialect).warnings);
+        }
+    }
+    for statements in ["COMPUTE A = 1+ 2.", "COMPUTE A = C+C."] {
+        let source = program(data, statements);
+        assert!(!complains(&source, "GC"), "GC: {statements} {:?}", parse(&source, "GC").warnings);
+    }
+    // In a list of operands +2 is the next one: ADD 1 +2 TO A adds 1 and +2 in every dialect, and
+    // GnuCOBOL also takes ADD 1+2 TO A (3).
+    for dialect in DIALECTS.iter().map(|d| d.name) {
+        assert!(!complains(&program(data, "ADD 1 +2 TO A."), dialect), "{dialect}: ADD 1 +2");
+    }
+    assert!(!complains(&program(data, "ADD 1+2 TO A."), "GC"));
+}
+
+/// T0321: a closing quote right before an opening quote is no separator either ('A'"B"), and a
+/// continued literal still is one: the quote which starts its continuation line is skipped text.
+/// Each operator after a closing quote (from the review of T0316), and literals with a prefix.
+/// - [MF] Separators HRLHLHCLANU904 (the closing delimiter has a space, a comma, a semicolon, a
+///   period, a right parenthesis or a closing pseudo-text delimiter after it); the other vendors as
+///   in `an_operator_or_a_quote_is_no_separator`.
+/// - [GnuCOBOL] cobc 3.2 takes `DISPLAY 'A'"B"` (AB) and refuses `MOVE 'A'"B" TO B` ("unexpected
+///   Literal, expecting TO"), so these are two literals for it; it takes `COMPUTE A = H'0A'*2`,
+///   `H'0A'/2`, `H'0A'**2`, `H'0A'-C`, `IF H'0A'>C`, `MOVE X'41'TO B` and `DISPLAY N'A'1` (measured
+///   2026-12-23 with `-std=default`, `mf`, `ibm`, `cobol85` and `acu`).
+/// - A pseudo-text delimiter after a closing quote: pseudo-text is never parsed as literals, so
+///   `REPLACE =='A'== BY =='B'==` is taken in each dialect.
+#[test]
+fn a_closing_quote_ends_at_a_separator() {
+    let data = "01 A PIC S9(4)V9.\n01 B PIC X(4).\n01 C PIC 9.";
+    let unmarked = ["GC"];
+    let others = || DIALECTS.iter().map(|d| d.name).filter(|d| !unmarked.contains(d));
+    for statements in ["DISPLAY 'A'\"B\".", "DISPLAY \"A\"'B'.", "IF 'A'>B CONTINUE END-IF."] {
+        let source = program(data, statements);
+        for dialect in unmarked {
+            assert!(!complains(&source, dialect), "{dialect}: {statements} {:?}", parse(&source, dialect).warnings);
+        }
+        for dialect in others() {
+            assert!(complains(&source, dialect), "{dialect}: {statements}");
+        }
+    }
+    // A minus sign after a closing quote. cobc 3.2 reads it there as a concatenation operator, which
+    // the grammar does not have: it takes DISPLAY 'A'-'B' (AB) and refuses DISPLAY 'A'-1 ("only
+    // literals with the same category can be concatenated"); see Note 23.
+    for statements in ["DISPLAY 'A'-1.", "MOVE 'A'-'B' TO B."] {
+        for dialect in others() {
+            assert!(complains(&program(data, statements), dialect), "{dialect}: {statements}");
+        }
+    }
+    // Two literals, not one, so MOVE refuses them in every dialect.
+    for dialect in DIALECTS.iter().map(|d| d.name) {
+        assert!(complains(&program(data, "MOVE 'A'\"B\" TO B."), dialect), "{dialect}: MOVE 'A'\"B\"");
+    }
+    // A quote twice within a literal is one quote, and a space ends a literal.
+    for statements in ["MOVE 'A''B' TO B.", "DISPLAY 'A' \"B\".", "REPLACE =='A'== BY =='B'==.\nDISPLAY 'A'."] {
+        for dialect in DIALECTS.iter().map(|d| d.name) {
+            let source = program(data, statements);
+            assert!(!complains(&source, dialect), "{dialect}: {statements} {:?}", parse(&source, dialect).warnings);
+        }
+    }
+    // Continued literals: their parts are one literal, as MOVE takes one sending item. The quote
+    // which starts the continuation line is skipped text, which `spaced` lets through.
+    // - Fixed format, a literal open at the end of its line (ISO 1989:1985 IV 7.2.2,
+    //   p. IV-42).
+    // - Fixed format, the closing quote in column 72: the continuation line starts with two
+    //   quotes ([IBM] Enterprise COBOL 6.4 Language Reference, Continuation lines, p. 58).
+    // - Free format, the floating continuation indicator 'ABC '- (ISO/IEC FCD 1989:2001 6.1.2 and 6.2.4, pp. 23 to 25).
+    let head = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n\
+                \x20      WORKING-STORAGE SECTION.\n       01 B PIC X(80).\n       PROCEDURE DIVISION.\n       MAIN.\n";
+    let column_72 = format!("           MOVE '{}'\n      -    ''EFGH' TO B.\n", "A".repeat(54));
+    assert_eq!(column_72.lines().next().unwrap().len(), 72);
+    let forms = [
+        (SourceFormat::FIXED, "           MOVE 'ABCDEFGHIJ\n      -    'EFGH' TO B.\n".to_string(), DIALECTS.iter().map(|d| d.name).collect::<Vec<_>>()),
+        (SourceFormat::FIXED, column_72, DIALECTS.iter().map(|d| d.name).collect()),
+        (SourceFormat::FREE, "MOVE 'ABC '-\n    'DEF' TO B.\n".to_string(), vec!["ISO", "GC"]),
+    ];
+    for (format, statements, dialects) in forms {
+        let source = format!("{head}{statements}");
+        for dialect in dialects {
+            let strict = Some(Dialect::from_name(dialect).unwrap());
+            let config = ParserConfig { format, strict, ..Default::default() };
+            let r = CobolParser::new(config).unwrap().parse_string(&source);
+            assert!(r.valid && r.errors.is_empty() && r.warnings.is_empty(), "{dialect}: {statements} {:?} {:?}", r.errors, r.warnings);
+            assert!(!r.tree.as_ref().is_none_or(skipped_statement), "{dialect}: {statements}");
+        }
+    }
+    // After a numeric literal with quotes: Micro Focus has H'...' (HRLHLHCLANU014F002).
+    for (packed, spaced) in [
+        ("COMPUTE A = H'0A'*2.", "COMPUTE A = H'0A' * 2."),
+        ("COMPUTE A = H'0A'/2.", "COMPUTE A = H'0A' / 2."),
+        ("COMPUTE A = H'0A'**2.", "COMPUTE A = H'0A' ** 2."),
+        ("COMPUTE A = H'0A'-C.", "COMPUTE A = H'0A' - C."),
+        ("IF H'0A'>C CONTINUE END-IF.", "IF H'0A' > C CONTINUE END-IF."),
+        ("MOVE X'41'TO B.", "MOVE X'41' TO B."),
+        ("MOVE N'A'TO B.", "MOVE N'A' TO B."),
+    ] {
+        assert!(!complains(&program(data, packed), "GC"), "GC: {packed}");
+        assert!(complains(&program(data, packed), "MF"), "MF: {packed}");
+        assert!(!complains(&program(data, spaced), "MF"), "MF: {spaced}");
+    }
+}
+
+/// T0321: the concatenation operator has a space before and after it.
+/// - [MF] "&", which must be immediately preceded and followed by the separator space (Language
+///   Reference of COBOL for UNIX as reprinted for MPE/iX 5.0, issue of April 1994, page 6); the page
+///   of Concatenation Expressions (HRLHLHCLANU014F006) says nothing of spaces, and Separators
+///   (HRLHLHCLANU904) has no & among what may follow a closing delimiter or come before an opening one.
+/// - ISO/IEC 1989:2002 8.7.3 (p. 120); [Fujitsu] NetCOBOL V11.1 Language Reference 1.2.1 (p. 3);
+///   [RM] RM/COBOL 12 Language Reference Manual: & is no separator (p. 6, 7), Concatenation
+///   Expressions (p. 27).
+/// - [GnuCOBOL] cobc 3.2 takes `MOVE 'A'&'B' TO B`, `DISPLAY 'A' &'B'` and `DISPLAY 'A'& 'B'`
+///   (measured 2026-12-23); [Hitachi] reported, by ISO/IEC 1989:2002 (see `an_operator_or_a_quote_is_no_separator`).
+#[test]
+fn a_concatenation_operator_has_spaces_around_it() {
+    let data = "01 B PIC X(4).";
+    for statements in ["MOVE 'A'&'B' TO B.", "MOVE 'A' &'B' TO B.", "MOVE 'A'& 'B' TO B."] {
+        let source = program(data, statements);
+        for dialect in ["GC"] {
+            assert!(!complains(&source, dialect), "{dialect}: {statements} {:?}", parse(&source, dialect).warnings);
+        }
+        for dialect in ["MF", "FUJITSU", "RM", "HITACHI", "ISO"] {
+            assert!(complains(&source, dialect), "{dialect}: {statements}");
+        }
+    }
+    let spaced = program(data, "MOVE 'A' & 'B' TO B.");
+    for dialect in ["MF", "FUJITSU", "RM", "ISO", "GC", "HITACHI"] {
+        assert!(!complains(&spaced, dialect), "{dialect}: 'A' & 'B' {:?}", parse(&spaced, dialect).warnings);
+    }
+}
+
+/// How many nodes of a tree have the name.
+fn nodes_named(tree: &Rc<Tree>, name: &str) -> usize {
+    usize::from(tree.name() == Some(name)) + tree.children().iter().map(|c| nodes_named(c, name)).sum::<usize>()
+}
+
+/// T0462: [GnuCOBOL] a minus sign right after the closing quote of a literal without a prefix, or
+/// with N, concatenates, as `&` does: cobc 3.2 displays `AB` for `DISPLAY 'A'-'B'`,
+/// `"A"-'B'` and `'A'-X'42'`, `ABC` for `'A'-'B'-'C'`, `'A'-'B'&'C'` and `'A'&'B'-'C'`, and `A"` for
+/// `'A'-QUOTE`; it refuses `'A' -'B'`, `'A' - 'B'`, `X'41'-'B'` and `Z'A'-'B'` (measured 2026-12-25).
+/// No other dialect has it: a closing quote has a separator after it ([MF] Separators HRLHLHCLANU904;
+/// ISO/IEC 1989:2002 8.3.2, p. 83), and the minus sign is none. Not here: `'A'- 'B'`, which cobc shows as AB,
+/// where the minus sign and the space after it are a floating literal continuation indicator (ISO/IEC
+/// 1989:2002 6.2.4; `string` of cobaltite_core::sources::separation), an open point.
+#[test]
+fn a_minus_sign_after_a_closing_quote_concatenates_for_gnucobol() {
+    let data = "01 B PIC X(4).";
+    let taken = [
+        ("DISPLAY 'A'-'B'.", 1),
+        ("DISPLAY \"A\"-'B'.", 1),
+        ("DISPLAY 'A'-X'42'.", 1),
+        ("DISPLAY 'A'-'B'-'C'.", 2),
+        ("DISPLAY 'A'-'B'&'C'.", 2),
+        ("DISPLAY 'A'&'B'-'C'.", 2),
+        ("DISPLAY 'A'-QUOTE.", 1),
+        ("DISPLAY N'A'-N'B'.", 1),
+        ("MOVE 'A'-'B' TO B.", 1),
+    ];
+    for (statements, joined) in taken {
+        let source = program(data, statements);
+        let r = parse(&source, "GC");
+        assert!(!complains(&source, "GC"), "{statements}: {:?} {:?}", r.errors, r.warnings);
+        assert_eq!(nodes_named(r.tree.as_ref().unwrap(), "concatenatedLiteral"), joined, "{statements}");
+        for dialect in ["MF", "IBM", "FUJITSU", "ISO", "HITACHI"] {
+            assert!(complains(&source, dialect), "{dialect}: {statements}");
+        }
+    }
+    for statements in ["DISPLAY 'A' -'B'.", "DISPLAY 'A' - 'B'.", "DISPLAY X'41'-'B'.", "DISPLAY Z'A'-'B'."] {
+        assert!(complains(&program(data, statements), "GC"), "{statements}");
+    }
+}
+
+/// T0462: a binary arithmetic operator has a space before and after it, whatever comes before or
+/// after it, and so has the operator of a relative subscript:
+/// - "They are represented by specific characters that shall be preceded by a space and followed by
+///   a space except that no space is required between a left parenthesis and a unary operator or
+///   between a unary operator and a left parenthesis" (ISO/IEC 1989:2002 8.7.1, p. 120); [MF]
+///   Arithmetic Operators HRLHLPDF603S001 (Enterprise Developer 11.0); [IBM] Enterprise COBOL 6.4
+///   Language Reference, Arithmetic operators (p. 267) and Relative subscripting: "The operators +
+///   and - must be preceded and followed by a space" (p. 74); [ACU] p. 6-6; [RM] p. 205; [Fujitsu]
+///   p. 242; [ILE] p. 228; [Tandem] p. 274 (see `a_sign_with_digits_after_it_is_no_operator`).
+/// - [GnuCOBOL] cobc 3.2 takes `C*2`, `C/2`, `C**2`, `C*C`, `C+C`, `C +C`, `C *C`, `C* 2`, `C+ 2`,
+///   `C -C`, `(C)*2` and `(C)+C`, and `E(C+ 1)` as a relative subscript (measured 2026-12-25). It
+///   takes `C- 2` as well, where the parser reads the word `C-`, an open point.
+/// - [Hitachi] reported, by ISO/IEC 1989:2002 (see `an_operator_or_a_quote_is_no_separator`).
+#[test]
+fn an_arithmetic_operator_has_a_space_before_and_after_it() {
+    let data = "01 A PIC S9(4)V9.\n01 C PIC 9.\n01 T.\n 05 E PIC 9 OCCURS 9.";
+    let unspaced = [
+        "COMPUTE A = C+C.",
+        "COMPUTE A = C+ 2.",
+        "COMPUTE A = C +C.",
+        "COMPUTE A = C*2.",
+        "COMPUTE A = C* 2.",
+        "COMPUTE A = C *C.",
+        "COMPUTE A = C*C.",
+        "COMPUTE A = C/2.",
+        "COMPUTE A = C**2.",
+        "COMPUTE A = (C)*2.",
+        "COMPUTE A = (C)+C.",
+        "COMPUTE A = C -C.",
+        "MOVE 1 TO E(C+ 1).",
+    ];
+    for statements in unspaced {
+        let source = program(data, statements);
+        assert!(!complains(&source, "GC"), "GC: {statements} {:?}", parse(&source, "GC").warnings);
+        for dialect in DIALECTS.iter().map(|d| d.name).filter(|d| *d != "GC") {
+            assert!(complains(&source, dialect), "{dialect}: {statements}");
+        }
+    }
+    let spaced = ["COMPUTE A = C + C.", "COMPUTE A = C * 2.", "COMPUTE A = C ** 2.", "COMPUTE A = (C) * 2.", "COMPUTE A = C * -2.", "COMPUTE A = (-C) * 2."];
+    for statements in spaced {
+        let source = program(data, statements);
+        for dialect in DIALECTS.iter().map(|d| d.name) {
+            assert!(!complains(&source, dialect), "{dialect}: {statements} {:?}", parse(&source, dialect).warnings);
+        }
+    }
+    for dialect in ["MF", "IBM", "GC"] {
+        let source = program(data, "MOVE 1 TO E(C + 1).");
+        assert!(!complains(&source, dialect), "{dialect}: E(C + 1) {:?}", parse(&source, dialect).warnings);
+    }
+}
+
+/// T0462: [GnuCOBOL] a sign with digits right after it starts a literal, also right after a name, so
+/// `E(C+1)` has the two subscripts `C` and `+1`: cobc 3.2 reports "'E' requires one subscript" for a
+/// table of one dimension, and takes `E2(C+1)` of one of two as `E2(C, 1)`, but `E(C+ 1)` and `E(C +
+/// 1)` as relative subscripts (measured 2026-12-25). The dialect decides it, as the command line and
+/// the backend parse (`ParserConfig::dialect`); the others have a relative subscript there, which
+/// strict mode reports for the operator without spaces (test above).
+#[test]
+fn a_sign_with_digits_after_a_name_is_a_subscript_for_gnucobol() {
+    let data = "01 C PIC 9.\n01 T.\n 05 R OCCURS 3.\n  10 E2 PIC 9 OCCURS 3.";
+    let tree = |statements: &str, dialect: &str| {
+        let strict = Some(Dialect::from_name(dialect).unwrap());
+        let config = ParserConfig { format: SourceFormat::FREE, strict, dialect: strict, ..Default::default() };
+        let r = CobolParser::new(config).unwrap().parse_string(&program(data, statements));
+        assert!(r.valid, "{dialect}: {statements} {:?}", r.errors);
+        r.tree.unwrap()
+    };
+    let gc = tree("MOVE 1 TO E2(C+1).", "GC");
+    assert_eq!((nodes_named(&gc, "subscript"), nodes_named(&gc, "relativeSubscript")), (2, 0));
+    let gc = tree("MOVE 1 TO E2(C-1 C+ 1).", "GC");
+    assert_eq!((nodes_named(&gc, "subscript"), nodes_named(&gc, "relativeSubscript")), (2, 1));
+    let mf = tree("MOVE 1 TO E2(C+1).", "MF");
+    assert_eq!((nodes_named(&mf, "subscript"), nodes_named(&mf, "relativeSubscript")), (1, 1));
 }
 
 /// `COLUMNS 1` of ISO 2002 in a report: Micro Focus does not reserve COLUMNS (HRLHLHARES01U005)
@@ -681,6 +1522,279 @@ fn micro_focus_statements_by_level_and_drawing() {
     assert_eq!(versions("MF", p, "SET P UP BY LENGTH OF A."), none);
 }
 
+/// Syntax which the pages of Enterprise Developer 2.1 to 2.3 (levels 16 to 18) do not have, and
+/// which came with a later version: strict mode reports it before its level (T0103; the specs of the
+/// diagrams say `before: flagged` or have a picture of 2.x without it). From level 19: ACCEPT FROM
+/// DATE-AND-TIME and DAY-AND-TIME (lrpdf802 of 2.1 to 3.0 has neither, GUID-2C833D31), ACCEPT FROM
+/// ENVIRONMENT, format 6 (first drawn in 4.0, GUID-8DFE6307), ON EXCEPTION and ON OVERFLOW of CHAIN
+/// (lrpdf812 of 2.1 to 3.0, GUID-0A73140E), and of managed COBOL the
+/// contains-expression, the reference modification in square brackets and the property initializers
+/// (the page of expressions GUID-CF8F85BD of ED21 to ED23; GUID-8A3CA9A1, GUID-9B718B40,
+/// GUID-D98D505C, GUID-0DF76551). From level 18: = for TO in SET (GUID-EB68BB01 of ED23, TO alone
+/// in ED21 to ED22U2), SERIALIZABLE in the class header (GUID-FCE41781 of
+/// ED23, not of ED21 to ED22U2), NUMERIC SIGN TRAILING without SEPARATE (GUID-120E9C49 of 2.3) and
+/// the number of bytes after BINARY, COMP-4 and COMP-5 (GUID-19C46888 of 2.3); from level 19 after
+/// COMPUTATIONAL too (GUID-2A637728 of 4.0), ADDRESS OF before UP and DOWN (HRLHLHPDFC11IMG of the
+/// English 2.1 has pointer names alone) and identifiers among the values of SET CONTENT
+/// (GUID-924AD690 of the English 2.1 has literals alone).
+#[test]
+fn micro_focus_2x_later_syntax_by_level() {
+    // The versions from level 16 on, those of the diagrams (tests/diagrams.rs).
+    let mf = Dialect::from_name("MF").unwrap();
+    let from_16: Vec<String> =
+        mf.all_versions().filter(|d| d.micro_focus_level().unwrap() >= 16).map(|d| d.version.unwrap().to_string()).collect();
+    let before = |level: u32| -> Vec<String> {
+        mf.all_versions()
+            .filter(|d| (16..level).contains(&d.micro_focus_level().unwrap()))
+            .map(|d| d.version.unwrap().to_string())
+            .collect()
+    };
+    let versions = |data: &str, statement: &str| -> Vec<String> {
+        versions("MF", data, statement).into_iter().filter(|v| from_16.contains(v)).collect()
+    };
+    let d = "01 A PIC X(30). 01 N PIC X(8). 01 W PIC X(3).";
+    for (statement, level) in [
+        ("ACCEPT A FROM DATE-AND-TIME.", 19),
+        ("ACCEPT A FROM DAY-AND-TIME.", 19),
+        ("ACCEPT A FROM ENVIRONMENT N ON EXCEPTION MOVE \"EXC\" TO W END-ACCEPT.", 19),
+        ("CHAIN \"P2\" ON EXCEPTION MOVE \"EXC\" TO W END-CHAIN.", 19),
+        ("CHAIN \"P2\" ON OVERFLOW MOVE \"OVF\" TO W END-CHAIN.", 19),
+        // DBCS and KANJI: from 2.3 Update 1, below (micro_focus_2_3_updates_by_product).
+        // JAPANESE is older, of the NCHAR extension from level 10 (additional-topics-49.htm of COBOL 3.2,
+        // HRLHLHEDBC0U of the English 2.1): it stays at every level, below.
+        // The NOT phrase of READ before the one without NOT: AT END first in HRLHLHPDFB06IMG, B09 and
+        // B10 (.gif), which the English 2.1 page HRLHLHPDFB02 names; any order in the pictures of 2.2
+        // Update 2 on (double bars), and no page of 2.2 Update 2 or 2.3 shows the fixed order.
+        ("READ F NOT AT END MOVE \"N\" TO W AT END MOVE \"E\" TO W END-READ.", 18),
+        ("READ F NOT INVALID KEY MOVE \"N\" TO W INVALID KEY MOVE \"E\" TO W END-READ.", 18),
+    ] {
+        assert_eq!(versions(d, statement), before(level), "{statement}");
+    }
+    // What the pages of 2.1 to 3.0 do have stays at every level.
+    for statement in [
+        "ACCEPT A FROM DATE YYYYMMDD.",
+        "CHAIN \"P2\" USING A.",
+        "IF A IS ALPHABETIC CONTINUE END-IF.",
+        "IF A IS JAPANESE CONTINUE END-IF.",
+        "READ F AT END MOVE \"E\" TO W NOT AT END MOVE \"N\" TO W END-READ.",
+        "READ F INVALID KEY MOVE \"E\" TO W NOT INVALID KEY MOVE \"N\" TO W END-READ.",
+        "READ F NOT AT END MOVE \"N\" TO W END-READ.",
+    ] {
+        assert_eq!(versions(d, statement), Vec::<String>::new(), "{statement}");
+    }
+    // INVOKE: OF after ADDRESS and LENGTH and IS after SIZE are underlined in lrpdf922 of 2.1 to
+    // 3.0 (HRLHLHPDF922IMG of the English 2.1), not from 4.0, which shares level 19.
+    let o = "01 A PIC X(30). 01 O OBJECT REFERENCE.";
+    for statement in [
+        "INVOKE O \"M\" USING ADDRESS A.",
+        "INVOKE O \"M\" USING CONTENT LENGTH A.",
+        "INVOKE O \"M\" USING VALUE LENGTH A.",
+        "INVOKE O \"M\" USING VALUE 2 SIZE 3.",
+        "INVOKE O \"M\" RETURNING ADDRESS A.",
+    ] {
+        assert_eq!(versions(o, statement), before(19), "{statement}");
+    }
+    for statement in [
+        "INVOKE O \"M\" USING ADDRESS OF A.",
+        "INVOKE O \"M\" USING CONTENT LENGTH OF A.",
+        "INVOKE O \"M\" USING VALUE 2 SIZE IS 3.",
+        "INVOKE O \"M\" RETURNING ADDRESS OF A.",
+    ] {
+        assert_eq!(versions(o, statement), Vec::<String>::new(), "{statement}");
+    }
+    for level in ["MF:2.3", "MF:16"] {
+        assert_ne!(directive_warnings("      $REGION R1\n      $END-REGION", level), 0, "{level}");
+    }
+    assert_eq!(directive_warnings("      $REGION R1\n      $END-REGION", "MF:19"), 0);
+    // Managed COBOL, in a method of a class.
+    let method = |data: &str, statement: &str| {
+        format!(
+            "CLASS-ID C1.\nMETHOD-ID M1.\nLOCAL-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{statement}\n\
+             GOBACK.\nEND METHOD.\nEND CLASS C1.\n"
+        )
+    };
+    let at = |source: &str, dialect: &str| objections(source, dialect);
+    let locals = "01 S STRING. 01 O TYPE C1. 01 L LIST[STRING].";
+    for (statement, level) in [
+        ("IF L CONTAINS \"a\" CONTINUE END-IF", 19),
+        ("SET S TO S[1:2]", 19),
+        ("SET O TO NEW C1(PROPERTY F1 = \"a\")", 19),
+        ("SET O TO NEW C1(PROP F1 = \"a\")", 19),
+    ] {
+        let source = method(locals, statement);
+        assert_eq!(at(&source, &format!("MF:{level}")), [""; 0], "{statement}");
+        assert_ne!(at(&source, &format!("MF:{}", level - 1)), [""; 0], "{statement}");
+        assert_ne!(at(&source, "MF:16"), [""; 0], "{statement}");
+    }
+    // A subscript in square brackets and a named argument stay at level 16 (GUID-FB81E549; PARAM,
+    // Cumulative Changes 12.0, p. 92).
+    assert_eq!(at(&method(locals, "SET S TO L[1]"), "MF:16"), [""; 0]);
+    // = for TO in SET from level 18 (GUID-EB68BB01 of ED23; TO alone in ED21 to ED22U2).
+    assert_eq!(at(&method(locals, "SET S = \"a\""), "MF:18"), [""; 0]);
+    assert_ne!(at(&method(locals, "SET S = \"a\""), "MF:17"), [""; 0]);
+    assert_eq!(at(&method(locals, "SET S TO \"a\""), "MF:16"), [""; 0]);
+    let serializable = "CLASS-ID C1 SERIALIZABLE.\nMETHOD-ID M1.\nPROCEDURE DIVISION.\nGOBACK.\nEND METHOD.\nEND CLASS C1.\n";
+    assert_eq!(at(serializable, "MF:18"), [""; 0]);
+    assert_ne!(at(serializable, "MF:17"), [""; 0]);
+    // NUMERIC SIGN IS TRAILING without SEPARATE from level 18: HRLHLHDRMF01U908 of 2.3 draws
+    // GUID-120E9C49, where SEPARATE is optional; SPECIAL-NAMES of the English 2.1 (GUID-E680C92B) and
+    // HRLHLHDRMF04IMG of 2.1 to 2.2 Update 2 have it required.
+    let sign = |clause: &str| {
+        format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. CONFIGURATION SECTION.\n\
+             SPECIAL-NAMES. {clause}.\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        )
+    };
+    assert_eq!(at(&sign("NUMERIC SIGN IS TRAILING"), "MF:18"), [""; 0]);
+    assert_ne!(at(&sign("NUMERIC SIGN IS TRAILING"), "MF:17"), [""; 0]);
+    assert_ne!(at(&sign("NUMERIC SIGN TRAILING"), "MF:16"), [""; 0]);
+    assert_eq!(at(&sign("NUMERIC SIGN IS TRAILING SEPARATE"), "MF:16"), [""; 0]);
+    // The number of bytes after BINARY, COMP-4 and COMP-5 from level 18 (GUID-19C46888 of the
+    // chapter for RM/COBOL of 2.3; GUID-BA7A2ACD of the English 2.1 has none), after COMPUTATIONAL
+    // from level 19 (GUID-2A637728 of 4.0). BIT is in GUID-BA7A2ACD of the English 2.1.
+    for (entry, level) in [
+        ("01 X1 USAGE BINARY (2).", 18),
+        ("01 X1 USAGE COMP-4 (2).", 18),
+        ("01 X1 USAGE COMPUTATIONAL-5 (2).", 18),
+        ("01 X1 USAGE COMPUTATIONAL (2).", 19),
+        ("01 X1 USAGE COMP (2).", 19),
+    ] {
+        assert_eq!(versions(entry, "DISPLAY X1."), before(level), "{entry}");
+    }
+    assert_eq!(versions("01 X1 PIC 9(4) USAGE BINARY.", "DISPLAY X1."), Vec::<String>::new());
+    // ADDRESS OF before UP and DOWN from level 19: HRLHLHPDFC11IMG of the English 2.1 has pointer
+    // names alone (HRLHLHPDFC03).
+    let p = "01 P1 USAGE POINTER. 01 A PIC X(30).";
+    assert_eq!(versions(p, "SET ADDRESS OF A UP BY 2."), before(19));
+    assert_eq!(versions(p, "SET ADDRESS A DOWN BY 2."), before(19));
+    assert_eq!(versions(p, "SET P1 UP BY 2."), Vec::<String>::new());
+    // Identifiers among the values of SET CONTENT from level 19 (GUID-924AD690 of the English 2.1:
+    // literals alone).
+    let arrays = "01 S STRING. 01 N BINARY-LONG OCCURS ANY.";
+    let content = method(arrays, "SET CONTENT OF N TO (1 S)");
+    assert_eq!(at(&content, "MF:19"), [""; 0]);
+    assert_ne!(at(&content, "MF:18"), [""; 0]);
+    assert_eq!(at(&method(arrays, "SET CONTENT OF N TO (1 2)"), "MF:16"), [""; 0]);
+    // INVALID KEY, NOT INVALID KEY and the end marker after a literal key or a value of a collection
+    // from level 18: GUID-129A6E5F and GUID-81641E74 of 2.1 to 2.2 Update 2 draw KEY identifier
+    // alone (GUID-07B98262, GUID-D45B9275), those of 2.3 the phrases; the key itself from 16
+    // (Cumulative Changes 12.0, p. 101).
+    let dl = "01 S STRING. 01 D DICTIONARY[STRING STRING]. 01 L LIST[STRING].";
+    for statement in [
+        "READ D INTO S KEY \"K\" INVALID KEY CONTINUE END-READ",
+        "READ D INTO S KEY \"K\" END-READ",
+        "DELETE D KEY \"K\" NOT INVALID KEY CONTINUE",
+        "DELETE L VALUE S END-DELETE",
+    ] {
+        let source = method(dl, statement);
+        assert_eq!(at(&source, "MF:18"), [""; 0], "{statement}");
+        assert_ne!(at(&source, "MF:17"), [""; 0], "{statement}");
+    }
+    for statement in ["READ D INTO S KEY \"K\"", "DELETE L VALUE S"] {
+        assert_eq!(at(&method(dl, statement), "MF:16"), [""; 0], "{statement}");
+    }
+    // A constant field without a type and without a value from level 18: GUID-DFCD0020 of 2.1 to
+    // 2.2 Update 2 has the type-specifier required (GUID-AD6B1202); format 4 of the English 2.1
+    // (HRLHLHPDF310IMG) has VALUE.
+    let class = |entry: &str| format!("CLASS-ID. C1.\n{entry}\nEND CLASS C1.\n");
+    for entry in ["78 K1 PUBLIC.", "78 K1 STATIC.", "78 K1."] {
+        assert_eq!(at(&class(entry), "MF:18"), [""; 0], "{entry}");
+        assert_ne!(at(&class(entry), "MF:17"), [""; 0], "{entry}");
+    }
+    for entry in ["78 K1 BINARY-LONG.", "78 K1 VALUE 1.", "78 K1 BINARY-LONG VALUE 1 PUBLIC."] {
+        assert_eq!(at(&class(entry), "MF:16"), [""; 0], "{entry}");
+    }
+    // An arithmetic expression is no literal, though it starts with one. With one value in the
+    // parentheses the grammar takes them as an arithmetic expression (a gap, docs/todo.md).
+    for values in ["(1 + S 2)", "(2 1 + 2)"] {
+        let content = method(arrays, &format!("SET CONTENT OF N TO {values}"));
+        assert_eq!(at(&content, "MF:19"), [""; 0], "{values}");
+        assert_ne!(at(&content, "MF:18"), [""; 0], "{values}");
+    }
+    // A constructor: statements without the header of the procedure division from 18 (GUID-123C80FB
+    // of 2.1 to 2.2 Update 2 draws [ procedure-division ], that of 2.3 the header apart). With the
+    // header, and in a method of another name, at every level.
+    let constructor = |body: &str| format!("CLASS-ID C1.\nMETHOD-ID NEW.\n{body}\nEND METHOD.\nEND CLASS C1.\n");
+    let headless = constructor("DISPLAY \"S1\".");
+    assert_eq!(at(&headless, "MF:18"), [""; 0]);
+    assert_ne!(at(&headless, "MF:17"), [""; 0]);
+    assert_ne!(at(&headless, "MF:16"), [""; 0]);
+    let headed = constructor("PROCEDURE DIVISION.\nDISPLAY \"S1\".");
+    assert_eq!(at(&headed, "MF:16"), [""; 0]);
+    let other = "CLASS-ID C1.\nMETHOD-ID M1.\nDISPLAY \"S1\".\nEND METHOD.\nEND CLASS C1.\n";
+    assert_eq!(at(other, "MF:16"), [""; 0]);
+}
+
+/// Syntax which 2.3 Update 1 or 2 draws and 2.3 does not, though all three, and 2.2 Update 2, are level 18:
+/// marks of the grammar name the product (`MF<2.3U1`), and `MF:18` stands for 2.3 Update 2, the latest.
+/// - OPERATOR-ID B-NOT, B-LEFT and B-RIGHT from 2.3 Update 1: HRLHLHPDFX11 of ED23U1, ED23U2 and VC23U2
+///   draws OPERATORIDEXT2010IMG with the bytes of 3.0, that of ED21 to ED23 lhpdfx11.gif without them.
+/// - 78 ... VALUE TRUE and FALSE from 2.3 Update 2: HRLHLHPDF402 of ED23U2 and VC23U2 draws
+///   HRLHLHPDF310IMG with the bytes of 3.0, that of ED21 to ED23U1 lrpdf310.gif without them.
+/// - The class tests DBCS and KANJI from 2.3 Update 1: HRLHLHDBCS0ZU903 of ED23U1, ED23U2 and VC23U2
+///   draws GUID-30277FCB; that of ED21 to ED23 says "DBCS and KANJI class tests are not supported".
+/// - $REGION and $END-REGION from 2.3 Update 1, as the Cumulative Changes 12.0 (p. 75) date them, the later
+///   manual where the pages are silent: GUID-9D3EA245 (GUID-C858519F) is first in ED23U2 and VC23U2, not
+///   in ED21 to ED23U1, whose HRLHLHCOMP0J names $IF, $ELSE, $END and $DISPLAY alone.
+#[test]
+fn micro_focus_2_3_updates_by_product() {
+    let has = |source: &str, dialect: &str| objections(source, dialect).is_empty();
+    let operator = |name: &str| format!("CLASS-ID C1.\nOPERATOR-ID {name}.\nPROCEDURE DIVISION.\nEND OPERATOR.\nEND CLASS C1.\n");
+    for name in ["B-NOT", "B-LEFT", "B-RIGHT"] {
+        let source = operator(name);
+        for version in ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:19"] {
+            assert!(has(&source, version), "{name} {version}");
+        }
+        for version in ["MF:2.3", "MF:2.2U2", "MF:17", "MF:16"] {
+            assert!(!has(&source, version), "{name} {version}");
+        }
+    }
+    // The other operators at every level of 2.x (lhpdfx11.gif).
+    assert!(has(&operator("B-AND"), "MF:2.3"));
+    // What strict mode says names the product with which it came.
+    let texts: Vec<String> = parse(&operator("B-NOT"), "MF:2.3").warnings.iter().map(|w| w.text.clone()).collect();
+    assert!(
+        texts.iter().any(|t| t.contains("which came with Visual COBOL and Enterprise Developer 2.3 Update 1")),
+        "{texts:?}"
+    );
+    for value in ["TRUE", "FALSE"] {
+        let source = program(&format!("78 K1 VALUE {value}."), "STOP RUN.");
+        for version in ["MF:2.3U2", "MF:18", "MF:19"] {
+            assert!(has(&source, version), "{value} {version}");
+        }
+        for version in ["MF:2.3U1", "MF:2.3", "MF:2.2U2", "MF:17"] {
+            assert!(!has(&source, version), "{value} {version}");
+        }
+    }
+    for class in ["DBCS", "KANJI"] {
+        let source = program("01 A PIC X(30).", &format!("IF A IS {class} CONTINUE END-IF."));
+        for version in ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:19"] {
+            assert!(has(&source, version), "{class} {version}");
+        }
+        for version in ["MF:2.3", "MF:2.2U2", "MF:17", "MF:16"] {
+            assert!(!has(&source, version), "{class} {version}");
+        }
+    }
+    let region = "      $REGION R1\n      $END-REGION";
+    for version in ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:19"] {
+        assert_eq!(directive_warnings(region, version), 0, "{version}");
+    }
+    for version in ["MF:2.3", "MF:2.2U2", "MF:17"] {
+        assert_ne!(directive_warnings(region, version), 0, "{version}");
+    }
+    // The messages, where strict mode reports them.
+    let texts = parse(&program("78 K1 VALUE TRUE.", "STOP RUN."), "MF:2.3U1").warnings.iter().map(|w| w.text.clone()).collect::<Vec<_>>();
+    assert!(texts.iter().any(|t| t.contains("which came with Visual COBOL and Enterprise Developer 2.3 Update 2")), "{texts:?}");
+    let source = format!(
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n\
+         \x20      WORKING-STORAGE SECTION.\n{region}\n       PROCEDURE DIVISION.\n           CONTINUE.\n"
+    );
+    let strict = Some(Dialect::from_name("MF:2.3").unwrap());
+    let config = ParserConfig { preprocessing: true, strict, dialect: strict, ..Default::default() };
+    let texts = CobolParser::new(config).unwrap().parse_string(&source).warnings.iter().map(|w| w.text.clone()).collect::<Vec<_>>();
+    assert!(texts.iter().any(|t| t.contains("which came with Visual COBOL and Enterprise Developer 2.3 Update 1")), "{texts:?}");
+}
+
 /// Syntax which Micro Focus has by the Language Reference of Visual COBOL 8.0
 /// (`reference/micro-focus/visual-cobol-8.0-ja`), and which was taken for that of others.
 #[test]
@@ -779,6 +1893,188 @@ fn micro_focus_has_these_directives_only_by_a_directive() {
     // A warning names the whole directive, not its first character.
     assert_eq!(directive_words("-INC SOME", "MF"), ["-INC"]);
     assert_eq!(directive_words("       ++INCLUDE SOME", "MF"), ["++INCLUDE"]);
+    // With the directive, at either level, strict mode takes them: -INC with LIBRARIAN (HRLHLHCOMP0H;
+    // HRCDRHCDIR8W), ++INCLUDE with PANVALET (HRLHLHCOMP0I; HRCDRHCDIR93), BASIS, DELETE and INSERT with
+    // PREPROCESS(BASIS) (HRLHLHCOMP0D to 0F; VXx5lDb2L5_aJr7hhpO9UQ of Visual COBOL 12.0).
+    for (set, line) in [
+        ("LIBRARIAN", "-INC SOME"),
+        ("LIBRARIAN\"1\"", "-INC SOME"),
+        ("PANVALET", "       ++INCLUDE SOME"),
+        ("PANVALET\"1\"", "       ++INCLUDE SOME"),
+        ("PREPROCESS(BASIS) ENDP", "       BASIS SOME"),
+        ("P(BASIS) ENDP", "000100 DELETE 000200, 000300-000400"),
+        ("PREPROCESS(BASIS) ENDP", "       INSERT 000200"),
+    ] {
+        assert_eq!(directive_words(&format!("      $SET {set}\n{line}"), "MF"), [""; 0], "{set}: {line}");
+    }
+    // DIALECT"MF" sets NOLIBRARIAN (HRCDRHCDIRB7), NOPREPROCESS ends the preprocessor.
+    assert_eq!(directive_words("      $SET LIBRARIAN DIALECT\"MF\"\n-INC SOME", "MF"), ["-INC"]);
+    assert_ne!(directive_words("      $SET P(BASIS) ENDP NOPREPROCESS\n       BASIS SOME", "MF"), [""; 0]);
+}
+
+/// -INC and ++INCLUDE of Micro Focus "include all of the data records of one source file in another
+/// source file at compilation time", where they are; "any other text appearing on the line is treated
+/// as a comment" (HRLHLHCOMP0G to 0I). LIBRARIAN and PANVALET "1" ignore them without an error, "2", their
+/// default level, includes the file (HRCDRHCDIR8W, 93). TRUNCINC cuts the names of ++INCLUDE, by default to
+/// 10 characters (HRCDRHCDIRCC); with INC-FORMAT"PC", the default, a period gives the extension, and
+/// COPYEXT is not tried (GUID-EDF17D22); PANVALET-INCLUDES-IN-COMMENTS, the default, does ++INCLUDE in a
+/// comment line too (GUID-5E14B067), in column 8 as the Language Reference has it.
+#[test]
+fn micro_focus_library_includes() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-library-includes-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    for (file, item) in [("CB1.cpy", "ITEM-CB1"), ("ABCDEFGHIJ.cpy", "ITEM-TEN"), ("CB3.TXT", "ITEM-TXT"), ("CB4.cpy", "ITEM-CB4")] {
+        std::fs::write(dir.join(file), format!("       01 {item} PIC X.\n")).unwrap();
+    }
+    let parse = |set: &str, line: &str| {
+        let source = format!(
+            "      $SET {set}\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n\
+             \x20      WORKING-STORAGE SECTION.\n{line}\n       01 AFTER-IT PIC X.\n       PROCEDURE DIVISION.\n           CONTINUE.\n"
+        );
+        let mf = Some(Dialect::from_name("MF").unwrap());
+        let config = ParserConfig { preprocessing: true, copybook_paths: vec![dir.clone()], strict: mf, dialect: mf, ..Default::default() };
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
+        assert!(r.valid && r.errors.is_empty(), "{set} {line}: {:?}", r.errors);
+        let text = r.tree.as_ref().map(|t| t.all_text()).unwrap_or_default();
+        assert!(text.contains("AFTER-IT"), "{set} {line}");
+        let items = ["ITEM-CB1", "ITEM-TEN", "ITEM-TXT", "ITEM-CB4"].into_iter().filter(|i| text.contains(i)).collect::<Vec<_>>();
+        (items, r.preprocessing_problems)
+    };
+    let none: Vec<String> = Vec::new();
+    assert_eq!(parse("LIBRARIAN", "-INC CB1 THE REST IS A COMMENT"), (vec!["ITEM-CB1"], none.clone()));
+    assert_eq!(parse("LIBRARIAN\"2\"", "-INC CB3.TXT"), (vec!["ITEM-TXT"], none.clone()));
+    assert_eq!(parse("LIBRARIAN\"1\"", "-INC CB1"), (vec![], none.clone()));
+    assert_eq!(parse("PANVALET", "       ++INCLUDE CB1"), (vec!["ITEM-CB1"], none.clone()));
+    assert_eq!(parse("PANVALET", "       ++INCLUDE ABCDEFGHIJKLM"), (vec!["ITEM-TEN"], none.clone()));
+    assert_eq!(parse("PANVALET\"1\"", "       ++INCLUDE CB1"), (vec![], none.clone()));
+    // In a comment line.
+    assert_eq!(parse("PANVALET", "      *++INCLUDE CB4"), (vec!["ITEM-CB4"], none.clone()));
+    assert_eq!(parse("PANVALET NOPANVALET-INCLUDES-IN-COMMENTS", "      *++INCLUDE CB4"), (vec![], none.clone()));
+    assert_eq!(parse("NOPANVALET", "      *++INCLUDE CB4"), (vec![], none.clone()));
+    // TRUNCINC"13" keeps the name whole, which is not there; NOTRUNCINC too.
+    for set in ["PANVALET TRUNCINC\"13\"", "PANVALET NOTRUNCINC"] {
+        let (items, problems) = parse(set, "       ++INCLUDE ABCDEFGHIJKLM");
+        assert!(items.is_empty() && problems.len() == 1 && problems[0].contains("Missing copybook ABCDEFGHIJKLM"), "{set}: {problems:?}");
+    }
+    // What is not done is said: without the directive, with INC-FORMAT"MAINFRAME", and the BASIS mechanism.
+    let (items, problems) = parse("NOLIBRARIAN", "-INC CB1");
+    assert!(items.is_empty() && problems.len() == 1 && problems[0].contains("only with LIBRARIAN"), "{problems:?}");
+    let (items, problems) = parse("LIBRARIAN INC-FORMAT\"MAINFRAME\"", "-INC CB1");
+    assert!(items.is_empty() && problems.len() == 1 && problems[0].contains("INC-FORMAT\"MAINFRAME\""), "{problems:?}");
+    let (_, problems) = parse("P(BASIS) ENDP", "       BASIS CB1");
+    assert!(problems.len() == 1 && problems[0].contains("the BASIS mechanism"), "{problems:?}");
+    // Level 1 ignores the statement, also one in lower case, which upper case only would make no -INC.
+    assert_eq!(parse("LIBRARIAN\"1\"", "-inc CB1"), (vec![], none.clone()));
+    let (items, problems) = parse("LIBRARIAN", "-inc CB1");
+    assert!(items.is_empty() && problems.len() == 1 && problems[0].contains("in upper case"), "{problems:?}");
+    // The Language Reference has ++INCLUDE in column 8 (HRLHLHCOMP0I), the page of PANVALET in area A or B
+    // (HRCDRHCDIR93): column 8 is taken, another column of a comment line refused.
+    let (items, problems) = parse("PANVALET", "      *   ++INCLUDE CB4");
+    assert!(items.is_empty() && problems.len() == 1 && problems[0].contains("column 11"), "{problems:?}");
+    // TRUNCINC does not tell whether it cuts an extension (HRCDRHCDIRCC).
+    let (items, problems) = parse("PANVALET", "       ++INCLUDE ABCDEFGHIJK.cpy");
+    assert!(items.is_empty() && problems.len() == 1 && problems[0].contains("whether the extension is cut"), "{problems:?}");
+    // PANVALET with LIBRARIAN: a warning that the program is not compatible with the mainframe (HRCDRHCDIR93).
+    let (items, problems) = parse("LIBRARIAN PANVALET", "-INC CB1");
+    assert!(items == ["ITEM-CB1"] && problems.len() == 1 && problems[0].contains("not compatible with the mainframe"), "{problems:?}");
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+/// BASIS with a quoted file name, and INSERT after a sequence number in columns 1 to 6, in fixed
+/// format: strict mode takes both with PREPROCESS(BASIS) (HRLHLHCOMP0D, HRLHLHCOMP0F;
+/// VXx5lDb2L5_aJr7hhpO9UQ of Visual COBOL 12.0), and the preprocessor says that the BASIS mechanism
+/// is not done (HRLHLHCOMP0C), naming the whole statement.
+#[test]
+fn micro_focus_basis_and_insert_in_fixed_format_hrlhlhcomp0d() {
+    for line in ["       BASIS \"CB1.cpy\"", "000100 INSERT 000200", "000100 BASIS \"CB1.cpy\""] {
+        assert_eq!(directive_words(&format!("      $SET PREPROCESS(BASIS) ENDP\n{line}"), "MF"), [""; 0], "{line}");
+        assert_ne!(directive_words(line, "MF"), [""; 0], "{line}");
+        let source = format!(
+            "      $SET P(BASIS) ENDP\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n\
+             \x20      WORKING-STORAGE SECTION.\n{line}\n       01 AFTER-IT PIC X.\n       PROCEDURE DIVISION.\n           CONTINUE.\n"
+        );
+        let mf = Some(Dialect::from_name("MF").unwrap());
+        let config = ParserConfig { preprocessing: true, strict: mf, dialect: mf, ..Default::default() };
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
+        let statement = line.trim_start_matches(|c: char| c.is_ascii_digit() || c == ' ');
+        let problems = &r.preprocessing_problems;
+        assert!(
+            problems.len() == 1 && problems[0].contains(&format!("not supported: {statement}, as the BASIS mechanism")),
+            "{line}: {problems:?}"
+        );
+        assert!(r.tree.as_ref().is_some_and(|t| t.all_text().contains("AFTER-IT")), "{line}");
+    }
+}
+
+/// The ++INCLUDE pages of Visual COBOL 12.0 still differ: column 8 (HETE0En8QamYlmViTKEfDA), area A or B
+/// (J4cMXaAKOg3eOwXUuYa1dg). Column 8 is taken; another column, of a comment line or of program text in
+/// area A or B, is refused with both page IDs, not read silently nor left as an unexplained error.
+#[test]
+fn micro_focus_include_column_of_visual_cobol_12_hete0en8() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-include-column-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("CB4.cpy"), "       01 ITEM-CB4 PIC X.\n").unwrap();
+    for (line, column, valid) in [
+        ("      *    ++INCLUDE CB4", 12, true),
+        ("           ++INCLUDE CB4", 12, false),
+        ("        ++INCLUDE CB4", 9, false),
+        ("000100     ++INCLUDE CB4", 12, false),
+    ] {
+        let source = format!(
+            "      $SET PANVALET\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n\
+             \x20      WORKING-STORAGE SECTION.\n{line}\n       01 AFTER-IT PIC X.\n       PROCEDURE DIVISION.\n           CONTINUE.\n"
+        );
+        let mf = Some(Dialect::from_name("MF").unwrap());
+        let config = ParserConfig { preprocessing: true, copybook_paths: vec![dir.clone()], strict: mf, dialect: mf, ..Default::default() };
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
+        let problems = &r.preprocessing_problems;
+        assert!(problems.len() == 1 && problems[0].contains(&format!("++INCLUDE in column {column}")), "{line}: {problems:?}");
+        assert!(problems[0].contains("HETE0En8QamYlmViTKEfDA") && problems[0].contains("J4cMXaAKOg3eOwXUuYa1dg"), "{problems:?}");
+        assert!(!r.tree.as_ref().is_some_and(|t| t.all_text().contains("ITEM-CB4")), "{line}");
+        assert_eq!(r.valid, valid, "{line}: {:?}", r.errors);
+    }
+    // Without PANVALET nothing is said of the column: the statement is not known then.
+    let source = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n\
+                  \x20      WORKING-STORAGE SECTION.\n           ++INCLUDE CB4\n       PROCEDURE DIVISION.\n           CONTINUE.\n";
+    let mf = Some(Dialect::from_name("MF").unwrap());
+    let config = ParserConfig { preprocessing: true, copybook_paths: vec![dir.clone()], strict: mf, dialect: mf, ..Default::default() };
+    let r = CobolParser::new(config).unwrap().parse_string(source);
+    assert!(r.preprocessing_problems.is_empty() && !r.valid, "{:?}", r.preprocessing_problems);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+/// ++INCLUDE outside column 8 under PANVALET"1", which ignores the statement "that is, no error message
+/// is generated" (J4cMXaAKOg3eOwXUuYa1dg of Visual COBOL 12.0): a comment line stays silent, as either
+/// reading ends as nothing; program text is still refused, as the parse stops at it. In free format,
+/// of which neither HETE0En8QamYlmViTKEfDA nor J4cMXaAKOg3eOwXUuYa1dg says anything, any column is refused.
+#[test]
+fn micro_focus_include_level_1_and_free_format_hete0en8() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-include-free-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("CB4.cpy"), "       01 ITEM-CB4 PIC X.\n").unwrap();
+    let parse = |format: SourceFormat, set: &str, line: &str| {
+        // In free format $SET starts the line.
+        let indent = if format == SourceFormat::FREE { "" } else { "      " };
+        let source = format!(
+            "{indent}$SET {set}\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n\
+             \x20      WORKING-STORAGE SECTION.\n{line}\n       01 AFTER-IT PIC X.\n       PROCEDURE DIVISION.\n           CONTINUE.\n"
+        );
+        let mf = Some(Dialect::from_name("MF").unwrap());
+        let config =
+            ParserConfig { format, preprocessing: true, copybook_paths: vec![dir.clone()], strict: mf, dialect: mf, ..Default::default() };
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
+        assert!(!r.tree.as_ref().is_some_and(|t| t.all_text().contains("ITEM-CB4")), "{set} {line}");
+        (r.valid, r.preprocessing_problems)
+    };
+    assert_eq!(parse(SourceFormat::FIXED, "PANVALET\"1\"", "      *    ++INCLUDE CB4"), (true, vec![]));
+    let (valid, problems) = parse(SourceFormat::FIXED, "PANVALET\"1\"", "           ++INCLUDE CB4");
+    assert!(!valid && problems.len() == 1 && problems[0].contains("++INCLUDE in column 12"), "{problems:?}");
+    let free = "not supported: ++INCLUDE in free format";
+    for line in ["       ++INCLUDE CB4", "++INCLUDE CB4", "           ++INCLUDE CB4"] {
+        let (_, problems) = parse(SourceFormat::FREE, "PANVALET", line);
+        assert!(problems.len() == 1 && problems[0].contains(free), "{line:?}: {problems:?}");
+    }
+    std::fs::remove_dir_all(&dir).ok();
 }
 
 /// How many warnings strict mode gives for a line in the working-storage section of a
@@ -1060,23 +2356,21 @@ fn micro_focus_has_these_with_the_words_of_ibm() {
 
 /// The window syntax of ACUCOBOL-GT, which Micro Focus has with PREPROCESS"window1"
 /// (the book BKUIUIWNSY: BKUIUIWNSYS002, BKUIUIWNSY01IMG to 03IMG, BKUIUIWNSYS003F001 to F003 of
-/// Visual COBOL 11.0).
+/// Visual COBOL 11.0). In fixed format, which the syntax needs (BKUIUIWNSYS004).
 #[test]
 fn micro_focus_has_the_window_syntax_with_window1() {
     let with = |set: &str, statements: &str| {
-        let source = format!(
-            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
-             01 A PIC X(8). 01 S PIC X(10). 01 N PIC 99.\nPROCEDURE DIVISION.\nMAIN.\n{statements}\n"
-        );
-        objections(&source, "MF")
+        let (valid, warnings) = window1_program(set, statements, SourceFormat::FIXED);
+        assert!(valid, "{set}{statements}");
+        warnings.into_iter().map(|(t, _)| t).collect::<Vec<_>>()
     };
     let window1 = "$SET PREPROCESS\"window1\" ENDP\n";
     for statements in [
-        "DISPLAY WINDOW AT LINE NUMBER 3 AT COLUMN NUMBER 5 SIZE 20 LINES 4 ERASE POP-UP AREA IS S.",
-        "DISPLAY WINDOW LINE 3 COL 5 BOXED SHADOW REVERSED BOTTOM LEFT TITLE IS 'T' WITH NO SCROLL WITH NO WRAP.",
-        "DISPLAY WINDOW FOREGROUND-COLOR IS 7 BACKGROUND-COLOUR 1 HIGHLIGHT.",
+        "DISPLAY WINDOW AT LINE NUMBER 3 AT COLUMN NUMBER 5 SIZE 20\n    LINES 4 ERASE POP-UP AREA IS S.",
+        "DISPLAY WINDOW LINE 3 COL 5 BOXED SHADOW REVERSED\n    BOTTOM LEFT TITLE IS 'T' WITH NO SCROLL WITH NO WRAP.",
+        "DISPLAY WINDOW FOREGROUND-COLOR IS 7\n    BACKGROUND-COLOUR 1 HIGHLIGHT.",
         "DISPLAY LINE AT LINE 2 AT COL 1 SIZE 10 CENTERED TITLE IS A.",
-        "DISPLAY BOX AT LINE N AT COLUMN N SIZE 10 LINES 5 TOP RIGHT TITLE IS 'B'.",
+        "DISPLAY BOX AT LINE N AT COLUMN N SIZE 10 LINES 5\n    TOP RIGHT TITLE IS 'B'.",
         "CLOSE WINDOW S.",
         "ACCEPT A AT 0101 BEFORE TIME 500.",
     ] {
@@ -1085,6 +2379,225 @@ fn micro_focus_has_the_window_syntax_with_window1() {
     }
     // WITH COLOR needs COLOR given to the preprocessor (BKUIUIWNSYS003F003).
     assert_eq!(with("$SET PREPROCESS(window1) COLOR ENDP\n", "DISPLAY WINDOW WITH COLOR 1031."), [""; 0]);
+}
+
+/// Lines in fixed format: those which start with `$` or `-` have it in column 7, the others start in
+/// column 8.
+fn fixed_format(text: &str) -> String {
+    text.lines().map(|l| if l.starts_with(['$', '-']) { format!("      {l}\n") } else { format!("       {l}\n") }).collect()
+}
+
+/// A program with these directives and statements, parsed in strict mode for Micro Focus: whether it
+/// is valid, and the word and text of each warning.
+fn window1_program(set: &str, statements: &str, format: SourceFormat) -> (bool, Vec<(String, String)>) {
+    let text = format!(
+        "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+         01 A PIC X(8). 01 S PIC X(10). 01 N PIC 99.\nPROCEDURE DIVISION.\nMAIN.\n{statements}\n"
+    );
+    let source = if format == SourceFormat::FIXED { fixed_format(&text) } else { text };
+    let strict = Dialect::from_name("MF");
+    let config = ParserConfig { format, strict, dialect: strict, ..Default::default() };
+    let r = CobolParser::new(config).unwrap().parse_string(&source);
+    let warnings = r.warnings.iter().map(|w| (w.token.as_ref().map(|t| t.text().to_string()).unwrap_or_default(), w.text.clone())).collect();
+    (r.valid, warnings)
+}
+
+/// "Each of the following statements must appear on a line by itself: DISPLAY WINDOW DISPLAY BOX
+/// DISPLAY LINE CLOSE WINDOW EXIT PROGRAM" (BKUIUIWNSYS004 of Visual COBOL 11.0, uiwnsy of Server
+/// Express 4.0 SP2). One may take more lines, as the page has literals continued in "any line which
+/// includes a windowing statement"; the period ends the sentence and is no other text.
+#[test]
+fn micro_focus_window1_statements_alone_bkuiuiwnsys004() {
+    let window1 = "$SET PREPROCESS\"window1\" ENDP\n";
+    let objected = |statements: &str| {
+        let (valid, warnings) = window1_program(window1, statements, SourceFormat::FIXED);
+        assert!(valid, "{statements}");
+        warnings
+    };
+    for statements in [
+        "EXIT PROGRAM.",
+        "CLOSE WINDOW S.\nEXIT PROGRAM.",
+        "DISPLAY WINDOW LINE 3\n    SIZE 20.\nDISPLAY A AT 0101.",
+        "IF N = 1\n    EXIT PROGRAM\nEND-IF.",
+        "EXIT PROGRAM. *> the end",
+    ] {
+        assert_eq!(objected(statements), [], "{statements}");
+    }
+    for (statements, word, what) in [
+        ("DISPLAY A. CLOSE WINDOW S.", "CLOSE", "CLOSE WINDOW"),
+        ("CLOSE WINDOW S. DISPLAY A.", "CLOSE", "CLOSE WINDOW"),
+        ("IF N = 1 EXIT PROGRAM END-IF.", "EXIT", "EXIT PROGRAM"),
+        ("DISPLAY BOX AT LINE 1 SIZE 10\n    LINES 5. DISPLAY A.", "DISPLAY", "DISPLAY BOX"),
+        ("DISPLAY LINE SIZE 10 DISPLAY A AT 0101.", "DISPLAY", "DISPLAY LINE"),
+        ("DISPLAY A AT 0101 DISPLAY WINDOW SIZE 10.", "DISPLAY", "DISPLAY WINDOW"),
+    ] {
+        let warnings = objected(statements);
+        assert_eq!(warnings.len(), 1, "{statements}: {warnings:?}");
+        assert_eq!(warnings[0].0, word, "{statements}");
+        assert!(warnings[0].1.contains(&format!("PREPROCESS\"window1\": {what} must be on a line by itself (BKUIUIWNSYS004)")), "{statements}: {warnings:?}");
+    }
+    // Without the window syntax EXIT PROGRAM can share its line.
+    assert_eq!(window1_program("", "DISPLAY A. EXIT PROGRAM.", SourceFormat::FIXED).1, []);
+}
+
+/// "Alphanumeric literals must not be continued over the end of any line which includes a windowing
+/// statement" (BKUIUIWNSYS004, uiwnsy of Server Express 4.0 SP2).
+#[test]
+fn micro_focus_window1_no_continued_literals_bkuiuiwnsys004() {
+    let window1 = "$SET PREPROCESS\"window1\" ENDP\n";
+    let title = format!("DISPLAY WINDOW BOXED TITLE IS 'A TITLE WHICH GOES ON{}\n-    'TO THE NEXT LINE'.", " ".repeat(20));
+    let (valid, warnings) = window1_program(window1, &title, SourceFormat::FIXED);
+    assert!(valid);
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert!(warnings[0].1.contains("an alphanumeric literal must not be continued over the end of a line with DISPLAY WINDOW (BKUIUIWNSYS004)"), "{warnings:?}");
+    // In another statement it can be.
+    let display = format!("DISPLAY 'A TEXT WHICH GOES ON{}\n-    'TO THE NEXT LINE'.", " ".repeat(36));
+    assert_eq!(window1_program(window1, &display, SourceFormat::FIXED).1, []);
+}
+
+/// "The windowing syntax is supported only for fixed format COBOL source" (BKUIUIWNSYS004, uiwnsy of
+/// Server Express 4.0 SP2): free and variable format are reported, once, on their first word.
+#[test]
+fn micro_focus_window1_fixed_format_only_bkuiuiwnsys004() {
+    let (valid, warnings) = window1_program("$SET PREPROCESS\"window1\" ENDP\n", "CLOSE WINDOW S.", SourceFormat::FREE);
+    assert!(valid);
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert_eq!(warnings[0].0, "IDENTIFICATION");
+    assert!(warnings[0].1.contains("the window syntax is supported only in fixed format, not in free format (BKUIUIWNSYS004)"), "{warnings:?}");
+    let (valid, warnings) = window1_program("$SET PREPROCESS\"window1\" ENDP SOURCEFORMAT\"VARIABLE\"\n", "CLOSE WINDOW S.", SourceFormat::FIXED);
+    assert!(valid);
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert!(warnings[0].1.contains("not in variable format"), "{warnings:?}");
+    // Free format without the window syntax is not reported.
+    assert_eq!(window1_program("", "DISPLAY A.", SourceFormat::FREE).1, []);
+}
+
+/// "Column 73 must not be used within source programs which use windowing syntax, as this column is
+/// always treated as being set to a space character" (BKUIUIWNSYS004, uiwnsy of Server Express 4.0
+/// SP2), taken as written: any character but a space from column 73 on, sequence numbers too.
+#[test]
+fn micro_focus_window1_column_73_bkuiuiwnsys004() {
+    let window1 = "$SET PREPROCESS\"window1\" ENDP\n";
+    // The statement from column 8, so that what follows 65 characters is in column 73.
+    let used = format!("{:<65}SEQ001", "CLOSE WINDOW S.");
+    let (valid, warnings) = window1_program(window1, &used, SourceFormat::FIXED);
+    assert!(valid);
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert!(warnings[0].1.contains("column 73 and what follows must not be used, as column 73 is always taken as a space (BKUIUIWNSYS004)"), "{warnings:?}");
+    let after = format!("{:<66}9", "CLOSE WINDOW S.");
+    assert_eq!(window1_program(window1, &after, SourceFormat::FIXED).1.len(), 1);
+    // Blank from column 73 on, and without the window syntax, nothing is said.
+    let blank = format!("{:<65}{:8}", "CLOSE WINDOW S.", "");
+    assert_eq!(window1_program(window1, &blank, SourceFormat::FIXED), (true, vec![]));
+    assert_eq!(window1_program("", &format!("{:<65}SEQ001", "DISPLAY A."), SourceFormat::FIXED), (true, vec![]));
+}
+
+/// The limits are checked when PREPROCESS"window1" held at any point of the directives, also when a
+/// later NOPREPROCESS ends it (BKUIUIWNSYS004); EXIT PROGRAM is no window syntax, so it is the only
+/// objection here.
+#[test]
+fn micro_focus_window1_set_at_any_point_bkuiuiwnsys004() {
+    let set = "$SET PREPROCESS\"window1\" ENDP\n$SET NOPREPROCESS\n";
+    let (valid, warnings) = window1_program(set, "DISPLAY A. EXIT PROGRAM.", SourceFormat::FIXED);
+    assert!(valid);
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert!(warnings[0].1.contains("EXIT PROGRAM must be on a line by itself (BKUIUIWNSYS004)"), "{warnings:?}");
+    assert_eq!(window1_program("$SET NOPREPROCESS\n", "DISPLAY A. EXIT PROGRAM.", SourceFormat::FIXED), (true, vec![]));
+}
+
+/// Without preprocessing COPY and REPLACE stay in the program, and are reported there, once each
+/// (BKUIUIWNSYS004).
+#[test]
+fn micro_focus_window1_replacing_without_preprocessing_bkuiuiwnsys004() {
+    let window1 = "$SET PREPROCESS\"window1\" ENDP\n";
+    let statements = "CLOSE WINDOW S.\nCOPY SOME REPLACING ==X== BY ==Y==.\nREPLACE ==A== BY ==B==.";
+    let (valid, warnings) = window1_program(window1, statements, SourceFormat::FIXED);
+    assert!(valid);
+    assert_eq!(warnings.len(), 2, "{warnings:?}");
+    assert!(warnings.iter().any(|(word, text)| word == "REPLACING" && text.contains("COPY REPLACING must not be used (BKUIUIWNSYS004)")), "{warnings:?}");
+    assert!(warnings.iter().any(|(word, text)| word == "REPLACE" && text.contains("REPLACE must not be used (BKUIUIWNSYS004)")), "{warnings:?}");
+    let without = "COPY SOME REPLACING ==X== BY ==Y==.\nREPLACE ==A== BY ==B==.";
+    assert_eq!(window1_program("", without, SourceFormat::FIXED), (true, vec![]));
+}
+
+/// PREPROCESS"window1" and NOANS85 both from outside the source: reported once, on the first word,
+/// as no directive of the source makes it so (BKUIUIWNSYS004).
+#[test]
+fn micro_focus_window1_ans85_from_outside_bkuiuiwnsys004() {
+    let directives = Directives { outside: vec!["PREPROCESS\"window1\" ENDP NOANS85".to_string()], ..Default::default() };
+    let strict = Some(Dialect::from_name("MF").unwrap().with_outside(&directives).unwrap());
+    let config = ParserConfig { format: SourceFormat::FIXED, strict, dialect: strict, ..Default::default() };
+    let text = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 S PIC X(10).\n\
+                PROCEDURE DIVISION.\nMAIN.\nCLOSE WINDOW S.\n";
+    let r = CobolParser::new(config).unwrap().parse_string(&fixed_format(text));
+    assert!(r.valid, "{:?}", r.errors);
+    let ans85: Vec<_> = r.warnings.iter().filter(|w| w.text.contains("ANS85 must not be unset, explicitly or implicitly (BKUIUIWNSYS004)")).collect();
+    assert_eq!(ans85.len(), 1, "{:?}", r.warnings.iter().map(|w| &w.text).collect::<Vec<_>>());
+    assert_eq!(ans85[0].token.as_ref().map(|t| t.text().to_string()).as_deref(), Some("IDENTIFICATION"));
+}
+
+/// The checks of the syntax diagrams parse without the checks of the layout (free format, column 73, alone on a
+/// line, continued literals; BKUIUIWNSYS004): those of the directives and statements stay.
+#[test]
+fn micro_focus_window1_without_layout_checks_bkuiuiwnsys004() {
+    let strict = Dialect::from_name("MF").map(|d| d.without_layout_checks());
+    let config = ParserConfig { format: SourceFormat::FREE, strict, dialect: strict, ..Default::default() };
+    let source = "$SET PREPROCESS\"window1\" ENDP\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+                  01 S PIC X(10).\nPROCEDURE DIVISION.\nMAIN.\nDISPLAY S. CLOSE WINDOW S.\nREPLACE ==A== BY ==B==.\n";
+    let r = CobolParser::new(config).unwrap().parse_string(source);
+    assert!(r.valid, "{:?}", r.errors);
+    let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
+    assert_eq!(texts.len(), 1, "{texts:?}");
+    assert!(texts[0].contains("REPLACE must not be used (BKUIUIWNSYS004)"), "{texts:?}");
+    // With them, free format and CLOSE WINDOW after DISPLAY are reported too.
+    assert_eq!(window1_program("$SET PREPROCESS\"window1\" ENDP\n", "DISPLAY S. CLOSE WINDOW S.", SourceFormat::FREE).1.len(), 2);
+}
+
+/// "You should not use COPY REPLACING or REPLACE statements" and "the ANS85 Compiler directive is
+/// implied. You must not unset this directive either explicitly or implicitly" (BKUIUIWNSYS004,
+/// uiwnsy of Server Express 4.0 SP2). DIALECT"OSVS" sets NOANS85 (HRCDRHCDIRB0 to BC).
+#[test]
+fn micro_focus_window1_no_replacing_and_ans85_bkuiuiwnsys004() {
+    use cobaltite_grammars::dialects::Platform;
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/copybooks");
+    let warnings = |set: &str, data: &str, statements: &str| {
+        let text = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             {data}\nPROCEDURE DIVISION.\nMAIN.\n{statements}\n"
+        );
+        // SOME.CPY is in upper case: on Windows the default COPYEXT takes it (HRCDRHCDIR27).
+        let strict = Dialect::from_name("MF").map(|d| Dialect { platform: Some(Platform::Windows), ..d });
+        let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder.clone()], strict, dialect: strict, ..Default::default() };
+        let r = CobolParser::new(config).unwrap().parse_string(&fixed_format(&text));
+        assert!(r.valid, "{:?}", r.errors);
+        assert_eq!(r.preprocessing_problems, Vec::<String>::new());
+        r.warnings.iter().map(|w| (w.token.as_ref().map(|t| t.text().to_string()).unwrap_or_default(), w.text.clone())).collect::<Vec<_>>()
+    };
+    let window1 = "$SET PREPROCESS\"window1\" ENDP\n";
+    let copy = "01 G. COPY SOME.";
+    let replacing = "01 G. COPY SOME REPLACING ==SOME-ITEM== BY ==X-ITEM==.";
+    assert_eq!(warnings(window1, copy, "CLOSE WINDOW S."), []);
+    assert_eq!(warnings("", replacing, "DISPLAY A."), []);
+    let found = warnings(window1, replacing, "CLOSE WINDOW S.");
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].0, "REPLACING");
+    assert!(found[0].1.contains("COPY REPLACING must not be used (BKUIUIWNSYS004)"), "{found:?}");
+    let found = warnings(window1, "01 B PIC X.\nREPLACE ==B== BY ==A==.", "CLOSE WINDOW S.\nREPLACE OFF.");
+    assert_eq!(found.len(), 2, "{found:?}");
+    assert!(found.iter().all(|(word, text)| word == "REPLACE" && text.contains("REPLACE must not be used (BKUIUIWNSYS004)")), "{found:?}");
+    // NOANS85, explicitly or by DIALECT"OSVS", before or after the preprocessor: on the directive which
+    // makes both hold.
+    for set in [
+        "$SET PREPROCESS\"window1\" ENDP NOANS85\n",
+        "$SET NOANS85\n$SET PREPROCESS\"window1\" ENDP\n",
+        "$SET DIALECT\"OSVS\"\n$SET PREPROCESS\"window1\" ENDP\n",
+    ] {
+        let found = warnings(set, copy, "CLOSE WINDOW S.");
+        let ans85: Vec<_> = found.iter().filter(|(_, text)| text.contains("ANS85 must not be unset, explicitly or implicitly (BKUIUIWNSYS004)")).collect();
+        assert_eq!(ans85.len(), 1, "{set}: {found:?}");
+    }
+    assert_eq!(warnings("$SET NOANS85\n$SET ANS85\n$SET PREPROCESS\"window1\" ENDP\n", copy, "CLOSE WINDOW S."), []);
+    assert_eq!(warnings("$SET NOANS85\n", copy, "DISPLAY A."), []);
 }
 
 fn count(tree: &Rc<Tree>, name: &str) -> usize {
@@ -1344,6 +2857,79 @@ fn micro_focus_object_orientation_directive() {
     assert_eq!(with("MF:NE4.0", "", "01 INVOKE PIC X."), ["INVOKE"]);
 }
 
+/// Micro Focus COBOL 3.2 (`MF:3.2`, the compiler of 3.2J), level 10: "The default setting of the MF directive is
+/// now MF(10)" ("COMPATIBILITY ISSUES IN RELEASE V3.2", release notes of 3.2, changes.1), and MF(10) is "9 plus
+/// additional features in Micro Focus COBOL Version 3.2" (Appendix D of the Language Reference, Issue 14, April 1994,
+/// HP's reprint for MPE/iX 5.0, language-reference-81 to -83). Its words are those of Appendix D with what changes.1
+/// adds: TYPEDEF at MF(10), which Appendix D marks only as early release (ER), and the fourteen words of MFOO, among
+/// them INVOKED (Appendix D: MFER). Not reserved, unlike Object COBOL 4.1: MODIFIED (not in Appendix D); COMP-6 and
+/// COMPUTATIONAL-6 (ER; since 3.0 they need the directives COMP-6 and ADDRSV(COMP-6), changes.1 "V3.0"); AS and
+/// CLASS-OBJECT, not among the words of MFOO.
+#[test]
+fn micro_focus_3_2_changes_1_and_mpe_appendix_d() {
+    let v32 = Dialect::from_name("MF:3.2").unwrap();
+    assert_eq!(v32.micro_focus_level(), Some(10));
+    assert_eq!(v32.full_title(), "Micro Focus COBOL 3.2 (MFLEVEL 10)");
+    // MF:10 stays the latest product of level 10, Object COBOL 4.1.
+    assert_eq!(Dialect::from_name("MF:10").unwrap().version, Some("OC4.1"));
+    let reserves = |dialect: &str, word: &str, outside: &[&str]| {
+        let directives = Directives { outside: outside.iter().map(|d| d.to_string()).collect(), ..Default::default() };
+        Dialect::from_name(dialect).unwrap().with_outside(&directives).unwrap().reserves(word).unwrap()
+    };
+    for word in ["TYPEDEF", "REPEATED", "OMITTED"] {
+        assert!(reserves("MF:3.2", word, &[]), "{word}");
+    }
+    for word in ["MODIFIED", "COMP-6", "COMPUTATIONAL-6"] {
+        assert!(!reserves("MF:3.2", word, &[]), "{word}");
+        assert!(reserves("MF:OC4.1", word, &[]), "{word}");
+    }
+    let mfoo = [
+        "SELF", "SELFCLASS", "OOSTACKPTR", "SUPER", "FACTORY", "METHOD", "OBJECT", "INHERITING", "OBJECT-STORAGE",
+        "PRIVATE", "PUBLIC", "INVOKE", "END-INVOKE", "INVOKED",
+    ];
+    for word in mfoo {
+        assert!(!reserves("MF:3.2", word, &[]), "{word}");
+        assert!(reserves("MF:3.2", word, &["MFOO"]), "{word}");
+    }
+    for word in ["AS", "CLASS-OBJECT"] {
+        assert!(!reserves("MF:3.2", word, &["MFOO"]), "{word}");
+        assert!(reserves("MF:OC4.1", word, &["MFOO"]), "{word}");
+    }
+    // TYPEDEF and REPEATED from MF(10), so not with MF(9), the level before 3.2.
+    assert!(!reserves("MF:3.2", "TYPEDEF", &["MF\"9\""]));
+    assert!(!reserves("MF:3.2", "REPEATED", &["MF\"9\""]));
+    // COMP-6 with ADDRSV (changes.1, "V3.0").
+    assert!(reserves("MF:3.2", "COMP-6", &["ADDRSV\"COMP-6\""]));
+    // In strict mode.
+    let with = |set: &str, data: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             {data}\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, "MF:3.2")
+    };
+    assert_eq!(with("", "01 MODIFIED PIC X."), [""; 0]);
+    assert_eq!(with("", "01 INVOKED PIC X."), [""; 0]);
+    assert_eq!(with("$SET MFOO\n", "01 INVOKED PIC X."), ["INVOKED"]);
+    // USAGE COMP-6 needs ADDRSV(COMP-6) in 3.2 ("COMP-6 is now supported ... you need to set the following
+    // directives: COMP-6 ADDRSV(COMP-6)", changes.1, V3.0): without it the word is not reserved, so its syntax is
+    // not there. Object COBOL 4.1 reserves it at level 10.
+    let comp6 = "01 N PIC 9(4) COMP-6.";
+    assert_eq!(with("", comp6), ["COMP-6"]);
+    assert_eq!(with("", "01 N PIC 9(4) USAGE COMPUTATIONAL-6."), ["COMPUTATIONAL-6"]);
+    assert_eq!(with("$SET ADDRSV\"COMP-6\"\n", comp6), [""; 0]);
+    let source = |set: &str| {
+        format!("{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n{comp6}\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n")
+    };
+    assert_eq!(objections(&source(""), "MF:OC4.1"), [""; 0]);
+    let r = parse(&source(""), "MF:3.2");
+    let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
+    assert_eq!(
+        texts,
+        ["COMP-6 is no reserved word of Micro Focus COBOL 3.2 (MFLEVEL 10), so it cannot be used as one: it is early release, reserved only with ADDRSV."]
+    );
+}
+
 /// MF"n" chooses the words of the version's own table up to that level (HRCDRHCDIR4E); the
 /// table is that of the version, so that the tables of 3.0 on, which date words back to levels
 /// whose own products did not reserve them, do so with MF"13" too, and Enterprise Developer
@@ -1370,6 +2956,15 @@ fn micro_focus_levels_within_a_version() {
     assert_eq!(reserved_at("MF", "01 JOINING PIC X."), from(13, 24));
     assert_eq!(reserved_at("MF", "01 GROUP-USAGE PIC X."), from(14, 24));
     assert_eq!(reserved_at("MF:2.3", "01 JOINING PIC X."), [0u32; 0]);
+    // 2.3 Update 1 and 2 take the table of 3.0 up to 18 (HRLHLHARES01U005 of ED23U1 and VC23U2): JOINING at 13,
+    // ATTRIBUTE at 18, no TRANSACTION, and not JSON, which 3.0 reserves at 19.
+    for version in ["MF:2.3U1", "MF:2.3U2", "MF:18"] {
+        assert_eq!(reserved_at(version, "01 JOINING PIC X."), from(13, 18), "{version}");
+        assert_eq!(reserved_at(version, "01 ATTRIBUTE PIC X."), [18], "{version}");
+        assert_eq!(reserved_at(version, "01 TRANSACTION PIC X."), [0u32; 0], "{version}");
+        assert_eq!(reserved_at(version, "01 JSON PIC X."), [0u32; 0], "{version}");
+    }
+    assert_eq!(reserved_at("MF:2.3", "01 TRANSACTION PIC X."), from(7, 18));
     // BOOL is at 22 in the tables of 10.0 on, CODEPAGE at 23, IGNORING at 24 in those of 11.0 on; the
     // table of 9.0 has neither BOOL nor CODEPAGE.
     assert_eq!(reserved_at("MF:12.0", "01 BOOL PIC X."), from(22, 24));
@@ -1449,7 +3044,7 @@ fn directives_from_outside() {
     std::fs::write(folder.join("old.dir"), "& the words of level 18\nMF\"18\"\n").unwrap();
     let with = |outside: &[&str], set: &str, data: &str| {
         let lines: Vec<String> = outside.iter().map(|l| l.to_string()).collect();
-        let directives = Directives::gather(&folder, None, &lines).unwrap();
+        let directives = Directives::gather(&folder, None, None, &lines).unwrap();
         let strict = Some(Dialect::from_name("MF").unwrap().with_outside(&directives).unwrap());
         let config = ParserConfig { format: SourceFormat::FREE, strict, dialect: strict, ..Default::default() };
         let source = format!("{set}{}", program(data, "STOP RUN."));
@@ -1477,7 +3072,7 @@ fn exec_statements_which_are_ignored() {
     }
     let execs = |outside: &[&str], source: &str| {
         let lines: Vec<String> = outside.iter().map(|l| l.to_string()).collect();
-        let directives = Directives::gather(&std::env::temp_dir(), None, &lines).unwrap();
+        let directives = Directives::gather(&std::env::temp_dir(), None, None, &lines).unwrap();
         let dialect = Some(Dialect::from_name("MF").unwrap().with_outside(&directives).unwrap());
         let config = ParserConfig { format: SourceFormat::FREE, dialect, ..Default::default() };
         let r = CobolParser::new(config).unwrap().parse_string(source);
@@ -1613,7 +3208,7 @@ fn flags_of_micro_focus() {
 }
 
 /// "A nonnumeric literal can be enclosed in parentheses" in a relation condition, boxed OSVS VSC2 and
-/// not MF (HRLHLHPDF60A, of every version: compatibility-notes.md, Note 22), on either side, as the rule
+/// not MF (HRLHLHPDF60A, of every version: docs/dialects/compatibility-notes/README.md, Note 22), on either side, as the rule
 /// names none. It needs no word, so it is there without a directive (HRLHLHNOTN); FLAG reports it
 /// only for the dialects which have neither icon: ANS85 and ISO2002. COBOL370, OS390 and ENTCOBOL
 /// have all that is boxed VSC2 (HRLHLHNOTN), and MF every icon.
@@ -4067,7 +5662,18 @@ fn micro_focus_managed_by_level() {
     ] {
         by_level(source, 12);
     }
-    by_level(&program("01 A PIC X.", "TRY DISPLAY A CATCH DISPLAY 'X' END-TRY."), 12);
+    // TRY of level 12 names identifier-1 in each CATCH (lrpdfc0h.gif of Server Express 5.0, lhpdfc0h
+    // of Net Express 5.0). From level 16 the English Language Reference of Enterprise Developer 2.1
+    // (HRLHLHPDFC0H) lets identifier-1, CATCH and FINALLY be omitted, as the managed COBOL reference
+    // of 2.1 (GUID-A29D74AC) draws TRY without CATCH.
+    by_level(&program("01 A PIC X.\n01 E1 OBJECT REFERENCE.", "TRY DISPLAY A CATCH E1 DISPLAY 'X' END-TRY."), 12);
+    for statements in [
+        "TRY DISPLAY A CATCH DISPLAY 'X' END-TRY.",
+        "TRY DISPLAY A FINALLY DISPLAY 'X' END-TRY.",
+        "TRY DISPLAY A END-TRY.",
+    ] {
+        by_level(&program("01 A PIC X.", statements), 16);
+    }
     for source in [
         "CLASS-ID C1 SHARING PARENT.\nEND CLASS C1.\n".to_string(),
         "CLASS-ID C1.\nPROPERTY-ID P1 BINARY-LONG.\nPROCEDURE DIVISION\nGETTER.\nSET PROPERTY-VALUE TO 1\nEND PROPERTY.\nEND CLASS C1.\n".to_string(),
@@ -4093,9 +5699,10 @@ fn micro_focus_managed_by_level() {
 /// 2.1 Update 1, CC p. 95), PARAM before a named argument and optional parameters (2.2, CC p. 92).
 /// From level 17: parameters and RETURNING in the header of a method or a delegate, and CONSTANT
 /// on a field (2.2 Update 1, CC pp. 87 and 88). From level 18: TYPE OF type-name[ANY] (2.3, CC p.
-/// 81), generic iterators and the class conditions DBCS, KANJI and JAPANESE (2.3 Update 1, CC pp.
-/// 75 and 76), which HRLHLHDBCS0ZU903 of Enterprise Developer 2.1 and lhdbcs0z of Net Express 5.0
-/// call "not supported".
+/// 81) and generic iterators, and the class conditions DBCS and KANJI (2.3 Update 1, CC pp. 75 and
+/// 76; HRLHLHDBCS0ZU903 of ED23U1 draws GUID-30277FCB), which HRLHLHDBCS0ZU903 of Enterprise
+/// Developer 2.1 to 2.3 and lhdbcs0z of Net Express 5.0 call "not supported": `MF:18` stands for 2.3
+/// Update 2, and 2.3 reports them (micro_focus_2_3_updates_by_product).
 #[test]
 fn micro_focus_managed_by_the_lists_of_changes() {
     // Reported: an objection of strict mode, or text which no rule took, which is reported as skipped
@@ -4147,7 +5754,9 @@ fn micro_focus_managed_by_the_lists_of_changes() {
     by_level(&method("01 T TYPE System.Type.", "SET T TO TYPE OF List[ANY]"), 18);
     by_level(&method("01 S STRING.", "DISPLAY TYPE OF Dictionary[ANY ANY]::FullName"), 18);
     by_level("CLASS-ID C1.\nITERATOR-ID I1 YIELDING R AS T USING T.\nGOBACK.\nEND ITERATOR.\nEND CLASS C1.\n", 18);
-    for class in ["DBCS", "KANJI", "JAPANESE"] {
+    // JAPANESE is of the NCHAR extension from level 10 (additional-topics-49.htm of COBOL 3.2, HRLHLHEDBC0U).
+    // DBCS and KANJI at 18, which stands for 2.3 Update 2; 2.3 reports them (micro_focus_2_3_updates_by_product).
+    for class in ["DBCS", "KANJI"] {
         by_level(&program("01 A PIC X(4).", &format!("IF A IS {class} DISPLAY A END-IF.")), 18);
     }
     // What had these words before is taken at the levels before: a named argument without PARAM, as
@@ -4233,7 +5842,10 @@ fn rm_returning_before_using() {
 #[test]
 fn versions_of_pro_cobol() {
     let seen = |dialect: &str, version: Option<&str>, data: &str, sql: &str| -> Vec<String> {
-        let strict = Some(Dialect::from_name(dialect).unwrap().with_pro_cobol(version).unwrap());
+        // A block of PL/SQL with SQLCHECK=SEMANTICS, which it needs (options_of_pro_cobol_in_strict_mode).
+        let semantics: Vec<String> = if sql.starts_with("EXECUTE BEGIN") || sql.starts_with("EXECUTE DECLARE") { vec!["SQLCHECK=SEMANTICS".into()] } else { vec![] };
+        let dialect = Dialect::from_name(dialect).unwrap().with_pro_cobol(version).unwrap();
+        let strict = Some(dialect.with_pro_cobol_options(&[semantics.as_slice()]).unwrap());
         let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
         let source = program(data, &format!("EXEC SQL {sql} END-EXEC."));
         let r = CobolParser::new(config).unwrap().parse_string(&source);
@@ -4300,7 +5912,7 @@ fn versions_of_pro_cobol() {
     // (Executable Embedded SQL)", and chapter 3, ALTER SESSION SET) and of the Oracle8 SQL Reference 8.0.5.
     none("1.8", x, "ROLLBACK WORK FORCE '1.2.3'");
     none("1.8", x, "ALTER SESSION SET NLS_DATE_FORMAT = 'YYYY'");
-    // TRUE and FALSE as values may be names before 23 (input.md): not reported.
+    // TRUE and FALSE as values may be names before 23 (docs/using/input/README.md): not reported.
     none("21", x, "SELECT A INTO :X FROM T WHERE B = TRUE");
     // WITH READ ONLY and WITH CHECK OPTION: of a view from 8.0 (CREATE VIEW, 4-364 of the Oracle8 SQL
     // Reference 8.0.5); of the subquery of DELETE, INSERT and UPDATE from 8.1.5 (DELETE,
@@ -4534,7 +6146,7 @@ fn versions_of_pro_cobol() {
     let extended = "lists of values and dangling predicates after WHEN";
     came("21", "EXECUTE BEGIN CASE X WHEN 1, 2 THEN NULL; ELSE NULL; END CASE; END;", extended, "23", "1-4, and 3-44");
     came("21", "EXECUTE BEGIN Y := CASE X WHEN > 5 THEN 1 ELSE 0 END; END;", extended, "23", "1-4, and 3-44");
-    // The rules of the former todo item 41: 5-61 and 5-62 of the UG 9.2, 5-13 of 10.1, 2-31 of 10.2, 2-49 of
+    // The rules of record INSERT and UPDATE: 5-61 and 5-62 of the UG 9.2, 5-13 of 10.1, 2-31 of 10.2, 2-49 of
     // the LR 12.2, 4-15 of 23.
     let records = "INSERT ... VALUES record and UPDATE ... SET ROW = record";
     came("9.0", "EXECUTE BEGIN INSERT INTO T VALUES R; END;", records, "9.2", "5-61 and 5-62");
@@ -4589,7 +6201,7 @@ fn versions_of_pro_cobol() {
     came("21", &jq(" PASSING Y AS \"Y\""), "PASSING of JSON_QUERY", "23", "195 of");
     came("21", &jq(" RETURNING JSON"), "the JSON and VECTOR return types of JSON_QUERY", "23", "195 of");
     came("21", &jq(" RETURNING VECTOR"), "the JSON and VECTOR return types of JSON_QUERY", "23", "195 of");
-    // The other SQL/JSON functions (todo 41, 2026-12-20): each clause from the release whose diagram
+    // The other SQL/JSON functions (2026-12-20): each clause from the release whose diagram
     // first has it (sql-img-text-12.1 to 26 of reference/oracle, and the books).
     let sel = |f: &str| format!("SELECT {f} INTO :X FROM T");
     came("12.2", &sel("JSON_ARRAY(A STRICT)"), "STRICT and WITH UNIQUE KEYS of JSON_ARRAY, JSON_ARRAYAGG, JSON_OBJECT and JSON_OBJECTAGG", "18", "7-147, to \"JSON_OBJECTAGG\", 7-156 of the SQL Language Reference 18c");
@@ -4748,7 +6360,9 @@ fn reserved_words_of_pro_cobol() {
     none("8.0.5", "01 HOUR PIC 99.", "SELECT A INTO :HOUR FROM T");
     none("10.2", "01 PRECISION PIC S9(9) COMP. 01 SCALE PIC S9(9) COMP.", "SELECT A, B INTO :PRECISION, :SCALE FROM T");
     none("8.1.6", "01 CONTEXT SQL-CONTEXT.", "CONTEXT ALLOCATE :CONTEXT");
-    none("26", x, "EXECUTE BEGIN UPDATE T SET MODE = 1; END;");
+    // Not in a block of PL/SQL, which with SQLCHECK=SYNTAX, the default, is reported itself.
+    let block = at("26", x, "EXECUTE BEGIN UPDATE T SET MODE = 1; END;");
+    assert!(block.len() == 1 && block[0].starts_with("A block of PL/SQL needs SQLCHECK=SEMANTICS or FULL"), "{block:?}");
     let old = at("8.0.5", x, "UPDATE T SET MODE = 1");
     assert!(old.len() == 1 && old[0].contains("(with SQLCHECK=SYNTAX, its default: 7-35 of the Programmer's Guide 8.0.5"), "{old:?}");
 }
@@ -4759,7 +6373,8 @@ fn reserved_words_of_pro_cobol() {
 /// words (`SQLCHECK={SEMANTICS|FULL|SYNTAX|LIMITED|NONE}`, 7-35 of the guide 8.0.5); from 8.1.5 on it
 /// is not a value (14-28 of 10.2, the same in 8.1.5, 9.0 and 26); in the program it cannot be higher
 /// than from outside (7-35 of 8.0.5; 14-28 of 10.2). COMMON_PARSER came with 11.1, NO by default, and
-/// the syntax of SQL99 needs YES (14-13 and "SQL99 Syntax Support", 2-8 of the guide 11.1).
+/// the syntax of SQL99 needs YES (14-13 and "SQL99 Syntax Support", 2-8 of the guide 11.1). Names may be
+/// abbreviations (26, 14.3).
 #[test]
 fn options_of_pro_cobol_in_strict_mode() {
     let at = |version: &str, options: &[&str], statements: &str| -> Result<Vec<String>, String> {
@@ -4783,7 +6398,8 @@ fn options_of_pro_cobol_in_strict_mode() {
     assert_eq!(at("8.0.5", &["SQLCHECK=NONE"], mode), Ok(vec![]));
     assert_eq!(at("1.8", &["sqlcheck=none"], mode), Ok(vec![]));
     one(at("8.0.5", &["SQLCHECK=LIMITED"], mode), reserved);
-    let semantics = at("8.0.5", &["SQLCHECK=FULL"], mode).unwrap();
+    // With USERID, so that T may be of the data dictionary (sqlcheck_semantics_of_pro_cobol).
+    let semantics = at("8.0.5", &["SQLCHECK=FULL", "USERID=SCOTT/TIGER"], mode).unwrap();
     assert!(semantics.len() == 1 && semantics[0].contains("(with SQLCHECK=SEMANTICS: 7-35 of the Programmer's Guide 8.0.5"), "{semantics:?}");
     // In the program, from there on, and no higher than from outside.
     assert_eq!(at("8.0.5", &[], &option("SQLCHECK=NONE")), Ok(vec![]));
@@ -4804,6 +6420,110 @@ fn options_of_pro_cobol_in_strict_mode() {
     assert_eq!(at("26", &["common_parser=yes"], join), Ok(vec![]));
     assert!(at("10.2", &["COMMON_PARSER=YES"], join).unwrap_err().starts_with("Pro*COBOL 10.2 has no option COMMON_PARSER, which came with 11.1"));
     assert!(at("26", &["COMMON_PARSER=MAYBE"], join).unwrap_err().contains("is not YES or NO"));
+    // An abbreviation is the option it stands for, outside and inline ("You can abbreviate the names of
+    // options unless the abbreviation is ambiguous", Programmer's Guide 26, 14.3; 10.2, 14-3).
+    assert_eq!(at("8.0.5", &["SQLC=NONE"], mode), Ok(vec![]));
+    assert_eq!(at("8.0.5", &[], &option("SQLC=NONE")), Ok(vec![]));
+    assert_eq!(at("26", &["COMMON=YES"], join), Ok(vec![]));
+    assert!(at("10.2", &["COMMON=YES"], join).unwrap_err().starts_with("Pro*COBOL 10.2 has no option COMMON_PARSER"));
+    // TRUE and 1 are YES, FALSE and 0 are NO ("Some options take Boolean values, which you can represent
+    // with the strings YES or NO, TRUE or FALSE, or with the integer literals 1 or 0", 26, 14.3).
+    assert_eq!(at("26", &["COMMON_PARSER=TRUE"], join), Ok(vec![]));
+    assert_eq!(at("11.1", &["COMMON_PARSER=1"], join), Ok(vec![]));
+    one(at("26", &["COMMON_PARSER=0"], join), "Pro*COBOL 26 takes the joins of SQL99 only with COMMON_PARSER=YES");
+    one(at("26", &["COMMON_PARSER=false"], join), "Pro*COBOL 26 takes the joins of SQL99 only with COMMON_PARSER=YES");
+}
+
+/// SQLCHECK of Pro*COBOL in strict mode (Programmer's Guide 19c, 14.7.54, GUID-314BF652; the same in
+/// 10.2, 14-28, and 8.0.5, 7-35):
+/// - with SYNTAX, the default, "PL/SQL blocks are not allowed", nor with NONE of 1.8 and 8.0.5; "You
+///   must specify SQLCHECK=SEMANTICS when precompiling a program with an embedded PL/SQL block" (6.1.4,
+///   GUID-10E4FE55); CALL is no block;
+/// - with SEMANTICS the names of SELECT, INSERT, UPDATE, DELETE and the query of DECLARE CURSOR are
+///   checked against DECLARE TABLE, and without USERID "every table referenced in a data manipulation
+///   statement ... must be defined in a DECLARE TABLE statement" (D.3.1.2, GUID-5667B44F); with USERID
+///   the data dictionary has the others, which strict mode does not read, and "a DECLARE TABLE
+///   definition overrides a data dictionary definition" (D.3, GUID-A93A8256); "only the syntax of
+///   remote data manipulation statements (those using the AT db_name clause)" is checked;
+/// - MAXLITERAL inline "just once, and the EXEC ORACLE statement must precede the first EXEC SQL
+///   statement. Otherwise, Pro*COBOL issues a warning message, ignores the extra or misplaced EXEC
+///   ORACLE statement" (14.7.31, GUID-EF5CB1FC).
+#[test]
+fn sqlcheck_semantics_of_pro_cobol() {
+    let at = |options: &[&str], statements: &str| -> Vec<String> {
+        let options: Vec<String> = options.iter().map(|o| o.to_string()).collect();
+        let version = if options.iter().any(|o| o.eq_ignore_ascii_case("SQLCHECK=NONE")) { "8.0.5" } else { "26" };
+        let dialect = Dialect::from_name("MF").unwrap().with_pro_cobol(Some(version)).unwrap();
+        let strict = Some(dialect.with_pro_cobol_options(&[options.as_slice()]).unwrap());
+        let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
+        let source = program("01 X PIC X(10).", statements);
+        let r = CobolParser::new(config).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?} in {}", r.errors, source);
+        r.warnings.iter().map(|w| w.text.clone()).collect()
+    };
+    let one = |found: Vec<String>, start: &str| assert!(found.len() == 1 && found[0].starts_with(start), "{start}: {found:?}");
+    let none = |found: Vec<String>| assert_eq!(found, Vec::<String>::new());
+    let sql = |s: &str| format!("EXEC SQL {s} END-EXEC.");
+    let semantics = ["SQLCHECK=SEMANTICS"];
+    let userid = ["SQLCHECK=FULL", "USERID=SCOTT/TIGER"];
+
+    // Blocks of PL/SQL.
+    let block = sql("EXECUTE BEGIN NULL; END;");
+    one(at(&[], &block), "A block of PL/SQL needs SQLCHECK=SEMANTICS or FULL: with SQLCHECK=SYNTAX, the default, \"PL/SQL blocks are not allowed\" (Programmer's Guide 19c, 14.7.54, GUID-314BF652, and 6.1.4, GUID-10E4FE55;");
+    one(at(&["SQLCHECK=LIMITED"], &block), "A block of PL/SQL needs SQLCHECK=SEMANTICS or FULL");
+    one(at(&["SQLCHECK=NONE"], &block), "A block of PL/SQL needs SQLCHECK=SEMANTICS or FULL: with SQLCHECK=NONE,");
+    none(at(&semantics, &block));
+    none(at(&["SQLCHECK=FULL"], &sql("EXECUTE DECLARE N NUMBER; BEGIN N := 1; END;")));
+    none(at(&[], &sql("CALL P(:X)")));
+    // Lowered in the program, from there on.
+    let lowered = format!("EXEC ORACLE OPTION (SQLCHECK=SYNTAX) END-EXEC. {block}");
+    one(at(&semantics, &lowered), "A block of PL/SQL needs SQLCHECK=SEMANTICS or FULL");
+    none(at(&semantics, &format!("{block} EXEC ORACLE OPTION (SQLCHECK=SYNTAX) END-EXEC.")));
+
+    // Tables and columns against DECLARE TABLE.
+    let emp = sql("DECLARE EMP TABLE (EMPNO NUMBER(4) NOT NULL, ENAME VARCHAR2(10), DEPTNO NUMBER(2))");
+    let with = |s: &str| format!("{emp} {}", sql(s));
+    none(at(&semantics, &with("SELECT ENAME INTO :X FROM EMP WHERE EMPNO = 1")));
+    none(at(&semantics, &with("DELETE FROM EMP WHERE ENAME = 'A'")));
+    none(at(&semantics, &with("UPDATE EMP E SET E.ENAME = 'B' WHERE E.DEPTNO = 10")));
+    none(at(&semantics, &with("INSERT INTO EMP (EMPNO, ENAME) VALUES (1, :X)")));
+    let dept = "DEPT: no DECLARE TABLE declares it, and with SQLCHECK=SEMANTICS and without USERID Pro*COBOL takes the tables of a data manipulation statement from DECLARE TABLE only (Programmer's Guide 19c, 14.7.54, GUID-314BF652; D.3, GUID-A93A8256; D.3.1.2, GUID-5667B44F).";
+    one(at(&semantics, &with("SELECT DNAME INTO :X FROM DEPT")), dept);
+    one(at(&semantics, &sql("DECLARE C CURSOR FOR SELECT DNAME FROM DEPT")), dept);
+    none(at(&userid, &with("SELECT DNAME INTO :X FROM DEPT")));
+    // A column which the DECLARE TABLE of its table does not have, also with USERID.
+    let job = "JOB: no column of the DECLARE TABLE of EMP, which Pro*COBOL takes with SQLCHECK=SEMANTICS over the data dictionary (";
+    one(at(&semantics, &with("SELECT JOB INTO :X FROM EMP")), job);
+    one(at(&userid, &with("SELECT ENAME INTO :X FROM EMP WHERE JOB = 'A'")), job);
+    one(at(&semantics, &with("UPDATE EMP SET JOB = 'A'")), job);
+    one(at(&semantics, &with("INSERT INTO EMP (EMPNO, JOB) VALUES (1, :X)")), job);
+    one(at(&semantics, &with("SELECT E.JOB INTO :X FROM EMP E")), "E.JOB: JOB is no column of the DECLARE TABLE of EMP");
+    one(at(&semantics, &with("SELECT EMP.JOB INTO :X FROM EMP")), "EMP.JOB: JOB is no column of the DECLARE TABLE of EMP");
+    // Unqualified columns only where every table is declared with its columns; the qualified ones of
+    // a declared table also beside one of the data dictionary.
+    none(at(&userid, &with("SELECT ENAME, DNAME INTO :X, :X FROM EMP, DEPT WHERE EMP.DEPTNO = DEPT.DEPTNO")));
+    one(at(&userid, &with("SELECT DNAME INTO :X FROM EMP, DEPT WHERE EMP.LOC = DEPT.LOC")), "EMP.LOC: LOC is no column of the DECLARE TABLE of EMP");
+    none(at(&semantics, &with("SELECT ENAME INTO :X FROM (SELECT ENAME FROM EMP)")));
+    // Not columns: the pseudocolumns and functions without arguments, the aliases of the list.
+    none(at(&semantics, &with("SELECT ENAME, ROWNUM, SYSTIMESTAMP, ORA_ROWSCN INTO :X, :X, :X, :X FROM EMP")));
+    none(at(&semantics, &with("DECLARE C CURSOR FOR SELECT ENAME N FROM EMP ORDER BY N")));
+    // In double quotes the case counts.
+    let quoted = sql("DECLARE \"Emp\" TABLE (\"Ename\" VARCHAR2(10))");
+    none(at(&semantics, &format!("{quoted} {}", sql("SELECT \"Ename\" INTO :X FROM \"Emp\""))));
+    one(at(&semantics, &format!("{quoted} {}", sql("SELECT ENAME INTO :X FROM \"Emp\""))), "ENAME: no column of the DECLARE TABLE of Emp");
+    // Not checked: AT, a database link, blocks of PL/SQL, SYNTAX, SEMANTICS lowered in the program.
+    none(at(&semantics, &sql("AT DB SELECT DNAME INTO :X FROM DEPT")));
+    none(at(&semantics, &sql("SELECT DNAME INTO :X FROM DEPT@LINK")));
+    none(at(&semantics, &sql("EXECUTE BEGIN SELECT DNAME INTO :X FROM DEPT; END;")));
+    none(at(&[], &with("SELECT JOB INTO :X FROM DEPT")));
+    none(at(&semantics, &format!("EXEC ORACLE OPTION (SQLCHECK=SYNTAX) END-EXEC. {}", sql("SELECT DNAME INTO :X FROM DEPT"))));
+
+    // MAXLITERAL inline: once, before the first EXEC SQL statement.
+    let maxliteral = |n: u32| format!("EXEC ORACLE OPTION (MAXLITERAL={n}) END-EXEC.");
+    none(at(&[], &format!("{} {}", maxliteral(132), sql("COMMIT"))));
+    let ignored = "MAXLITERAL=100: Pro*COBOL ignores it with a warning, as a program sets MAXLITERAL inline just once, before its first EXEC SQL statement (Programmer's Guide 19c, 14.7.31, GUID-EF5CB1FC).";
+    one(at(&[], &format!("{} {}", sql("COMMIT"), maxliteral(100))), ignored);
+    one(at(&[], &format!("{} {}", maxliteral(132), maxliteral(100))), ignored);
 }
 
 /// In SQL Pro*COBOL takes quotation marks for names, and apostrophes for strings ("Delimiters",
@@ -5355,3 +7075,4 @@ fn other_precompilers_in_open_esql() {
         assert_eq!(at(true, "", &format!("EXEC SQL DECLARE C1 CURSOR FOR {queries} END-EXEC.")), Vec::<String>::new(), "{queries}");
     }
 }
+

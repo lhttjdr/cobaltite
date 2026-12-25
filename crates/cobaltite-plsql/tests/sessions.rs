@@ -1,10 +1,10 @@
 //! What a session keeps from block to block: the buffer of DBMS_OUTPUT (PL/SQL Packages and Types
 //! Reference 23, DBMS_OUTPUT). The cases of tests/cases run each block in a session of its own
 //! here, and all in one on Oracle, so these are not cases; each was measured on Oracle Database
-//! Free 23.26 in one session of SQL*Plus without SET SERVEROUTPUT (docs/evidence.md, "PL/SQL:
+//! Free 23.26 in one session of SQL*Plus without SET SERVEROUTPUT (docs/evidence/plsql.md, "PL/SQL:
 //! DBMS_OUTPUT on Oracle Database Free 23.26").
 
-use cobaltite_plsql::{run, Bind, BindKind, Failed, LobType, NoSql, Options, Session};
+use cobaltite_plsql::{run, run_block, Bind, BindKind, BlockBind, Failed, LobType, NoSql, Options, Session, TableKind};
 
 /// The line and the status which GET_LINE gives in a block of its own.
 fn get_line(session: &mut Session) -> (Option<String>, Option<String>) {
@@ -517,7 +517,7 @@ impl cobaltite_plsql::Sql for ZoneSql {
 }
 
 /// A session at +02:00 and a database at +00:00, measured after ALTER SESSION SET TIME_ZONE =
-/// '+02:00' on Oracle Database Free 23.26.4 (docs/evidence.md#plsql-time-zones): TZR of a TIMESTAMP
+/// '+02:00' on Oracle Database Free 23.26.4 (docs/evidence/plsql.md#plsql-time-zones): TZR of a TIMESTAMP
 /// is +00:00 whatever the session's zone, and a text compared with a TIMESTAMP WITH LOCAL TIME ZONE
 /// is the session's wall clock.
 #[test]
@@ -577,7 +577,7 @@ END;";
 }
 
 /// A session at -03:30, measured after ALTER SESSION SET TIME_ZONE = '-03:30' on Oracle Database
-/// Free 23.26.4 (docs/evidence.md#plsql-time-zones): a text without a zone takes the session's,
+/// Free 23.26.4 (docs/evidence/plsql.md#plsql-time-zones): a text without a zone takes the session's,
 /// the difference of a TIMESTAMP WITH LOCAL TIME ZONE and a TIMESTAMP is of their instants, and
 /// AT TIME ZONE keeps the instant.
 #[test]
@@ -633,4 +633,55 @@ fn a_session_time_zone_region_is_refused() {
         }
         other => panic!("{other:?}"),
     }
+}
+
+/// A CHARF bind variable (`BindKind::Char`, a PIC X with PICX=CHARF) is a CHAR of the bytes of its
+/// host variable in a block, as the database path binds it (Pro*COBOL Programmer's Guide 19c,
+/// 4.1.2.2 GUID-C6E97CC3; T0387, T0391), as measured on Oracle Database Free 23.26.4 (ledger
+/// T0384-afc.out, a PIC X(4)): the value as it came, with its blanks (LENGTH 4); what the block
+/// gives it padded to the bytes (LENGTH 4 after := 'Q'); compared blank-padded; a longer value
+/// ORA-06502 "character string buffer too small", which a handler takes.
+#[test]
+fn a_charf_bind_is_a_char_of_its_bytes_guid_c6e97cc3() {
+    let char4 = |v: &str| Bind { value: Some(v.into()), kind: BindKind::Char(4) };
+    let number = || Bind { value: None, kind: BindKind::Number };
+    let mut binds = vec![number(), char4("AB  "), number(), number()];
+    let text = "BEGIN :1 := LENGTH(:2); :3 := CASE WHEN :2 = 'AB' THEN 1 ELSE 0 END; :2 := 'Q'; :4 := LENGTH(:2); END;";
+    run(text, &mut binds, &mut NoSql, &mut Session::default(), &Options::default()).unwrap();
+    let values: Vec<Option<&str>> = binds.iter().map(|b| b.value.as_deref()).collect();
+    assert_eq!(values, [Some("4"), Some("Q   "), Some("1"), Some("4")]);
+    let mut binds = vec![char4("AB  ")];
+    let e = run("BEGIN :1 := 'ABCDEF'; END;", &mut binds, &mut NoSql, &mut Session::default(), &Options::default()).unwrap_err();
+    assert!(matches!(&e, Failed::Database { code: 6502, message } if message.starts_with("ORA-06502: PL/SQL: value or conversion error: character string buffer too small")), "{e:?}");
+    assert_eq!(binds[0].value.as_deref(), Some("AB  "));
+    let mut binds = vec![char4("AB  "), number()];
+    run("BEGIN :1 := 'ABCDEF'; EXCEPTION WHEN VALUE_ERROR THEN :2 := 9; END;", &mut binds, &mut NoSql, &mut Session::default(), &Options::default()).unwrap();
+    assert_eq!((binds[0].value.as_deref(), binds[1].value.as_deref()), (Some("AB  "), Some("9")));
+}
+
+/// A CHARF host table (`TableKind::Charf`) is a PL/SQL table of CHAR of the bytes of its element
+/// (Pro*COBOL Programmer's Guide 19c, 6.6 GUID-F737A34F; T0387, T0391), as measured on Oracle
+/// Database Free 23.26.4 (ledger T0384-afc.out, PIC X(4) OCCURS 3): an element as it came; one
+/// which the block gives padded to the bytes; a copy keeps them; a longer value ORA-06502. A table
+/// of the other texts which go as CHAR (`TableKind::Char`, of EXEC SQL VAR such as STRING) stays
+/// CHAR(2000).
+#[test]
+fn a_charf_host_table_is_a_table_of_char_of_its_bytes_guid_f737a34f() {
+    let table = |kind| BlockBind::Table { kind, elements: vec![Some("AB  ".into()), Some("CDEF".into()), Some("XY  ".into())] };
+    let number = || BlockBind::One(Bind { value: None, kind: BindKind::Number });
+    let mut binds = vec![number(), table(TableKind::Charf(4)), number(), number()];
+    let text = "BEGIN :1 := LENGTH(:2(1)); :2(2) := 'ZZ'; :3 := LENGTH(:2(2)); :2(3) := :2(1); :4 := LENGTH(:2(3)); END;";
+    run_block(text, &mut binds, &mut NoSql, &mut Session::default(), &Options::default()).unwrap();
+    let number_of = |b: &BlockBind| match b {
+        BlockBind::One(b) => b.value.clone(),
+        other => panic!("{other:?}"),
+    };
+    assert_eq!((number_of(&binds[0]), number_of(&binds[2]), number_of(&binds[3])), (Some("4".into()), Some("4".into()), Some("4".into())));
+    assert!(matches!(&binds[1], BlockBind::Table { elements, .. } if elements == &[Some("AB  ".to_string()), Some("ZZ  ".into()), Some("AB  ".into())]), "{:?}", binds[1]);
+    let mut binds = vec![table(TableKind::Charf(4))];
+    let e = run_block("BEGIN :1(3) := 'ABCDE'; END;", &mut binds, &mut NoSql, &mut Session::default(), &Options::default()).unwrap_err();
+    assert!(matches!(&e, Failed::Database { code: 6502, .. }), "{e:?}");
+    let mut binds = vec![table(TableKind::Char), number()];
+    run_block("BEGIN :1(2) := 'ZZ'; :2 := LENGTH(:1(2)); END;", &mut binds, &mut NoSql, &mut Session::default(), &Options::default()).unwrap();
+    assert_eq!(number_of(&binds[1]), Some("2000".into()));
 }

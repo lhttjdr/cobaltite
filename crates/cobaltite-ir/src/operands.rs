@@ -65,6 +65,14 @@ impl Lowerer<'_> {
                     if self.program.settings.comma_in_subscripts && self.program.pictures.decimal_point_is_comma && has_decimal_comma(&node) {
                         return error(&node, "not supported: a comma between digits in subscripts with DPC-IN-SUBSCRIPT, which makes it a decimal point");
                     }
+                    // T0341: with DECIMAL-POINT IS COMMA, 1,2 is the literal 1.2 (ISO/IEC 1989:2002 12.2.6,
+                    // general rule 14; [IBM] Enterprise COBOL 6.4 Language Reference, p. 131), which is no
+                    // subscript; cobc 3.2 refuses E(1,2) there. Only Micro Focus reads two subscripts, with
+                    // NODPC-IN-SUBSCRIPT (HRCDRHCDIRCG), and so does a program without a dialect.
+                    let syntax = self.program.settings.rules.syntax.as_deref().map(|s| s.split(':').next().unwrap_or(s));
+                    if !matches!(syntax, None | Some("MF")) && self.program.pictures.decimal_point_is_comma && has_decimal_comma(&node) {
+                        return error(&node, "not supported: a comma between digits in subscripts with DECIMAL-POINT IS COMMA, which makes them one decimal literal");
+                    }
                     let subscripts = node.children_named("subscript");
                     let Some(name) = node.child_named("dataName") else { return unsupported(&node) };
                     return Ok(Name { node: name, subscripts, modifier });
@@ -112,6 +120,33 @@ impl Lowerer<'_> {
 
     /// The item which a level 88 is for, with the subscripts given to it.
     pub fn conditional_variable(&self, node: &Rc<Tree>, (program, condition): (ProgramId, usize)) -> Result<Place> {
+        let place = self.conditional_variable_shown(node, (program, condition))?;
+        let Some((_, there)) = self.around(program) else { return unsupported(node) };
+        let level_88 = &there.program.conditions[condition];
+        // [MF] A later $SET DBSPACE or NODBSPACE between the level 88 and the statement which uses it: it counts for what is
+        // compiled after it (HHBUCHCOMP08), and no page tells whether the DBCS space of its values, also SPACE and the
+        // padding, is that of the entry or that of the statement (HRCDRHCDIR2J): the point UNC019 of the registry, whose
+        // `unguaranteed` reading takes that of the statement, which the place of the item already has.
+        let is_turned_there = there.program.dbcs_space_turned.contains(&(Rc::as_ptr(&level_88.node) as usize));
+        if matches!(*place.kind, Kind::Dbcs(Some(_), ..)) && is_turned_there != self.dbcs_space_turned.get() {
+            let place_text = format!(
+                "not supported: the condition-name {}, whose conditional variable {} has DBCS characters, as DBSPACE is not the same at its \
+                 level 88 entry and at this statement: a directive in a later $SET counts for what is compiled after it (HHBUCHCOMP08), \
+                 and no page tells whether the DBCS space of its values is that of the entry or of the statement (searched: \
+                 HHBUCHCOMP08, HRCDRHCDIR2J of each product and cyadir, HRLHLHPDF60I, HRLHLHPDF40R, HRLHLHDBCS0X; \
+                 docs/evidence/micro-focus.md#dbspace-level-88)",
+                level_88.name,
+                there.program.items[level_88.item].name.as_deref().unwrap_or("FILLER")
+            );
+            if let Err(why) = self.decide("UNC019", &place_text) {
+                return error(node, why);
+            }
+        }
+        Ok(place)
+    }
+
+    /// The same, without the point UNC019: for what only shows the item, as USE FOR DEBUGGING on a condition-name.
+    pub fn conditional_variable_shown(&self, node: &Rc<Tree>, (program, condition): (ProgramId, usize)) -> Result<Place> {
         let name = self.name(node)?;
         if name.modifier.is_some() {
             return unsupported(node);
@@ -154,7 +189,7 @@ impl Lowerer<'_> {
         }
         if let Some(m) = name.modifier {
             let dbcs = match *place.kind {
-                Kind::Dbcs(space, _) => Some(space),
+                Kind::Dbcs(space, _, code) => Some((space, code)),
                 _ => None,
             };
             let is_wide = dbcs.is_some() || place.kind.is_national();
@@ -166,7 +201,7 @@ impl Lowerer<'_> {
             }
             place.part = Some(Box::new(crate::Part { width: if is_wide { 2 } else { 1 }, ..self.modifier(&m)? }));
             place.kind = Rc::new(match dbcs {
-                Some(space) => Kind::Dbcs(space, cobaltite_runtime::DbcsForm::Left),
+                Some((space, code)) => Kind::Dbcs(space, cobaltite_runtime::DbcsForm::Left, code),
                 None if is_wide => Kind::National,
                 None => Kind::Text,
             });
@@ -369,12 +404,20 @@ impl Lowerer<'_> {
             if text.trim_start().to_uppercase().starts_with("ALL ") {
                 return error(p, format!("{text} cannot be in a concatenation expression, as it is a figurative constant with ALL"));
             }
-            let operand = match p.name() {
-                Some("literalValue") => self.literal_text(&text, p)?,
-                Some("literal") => self.literal(p)?,
-                Some("constant") => self.operand(&only(p)?)?,
-                _ => self.operand(p)?,
-            };
+            // [MF] An NCHAR literal is a quoted literal, not an expression (Net Express 5.1 WP1 lhedbc01.htm "NCHAR Literals"; the
+            // Japanese HRLHLHEDBC01 of 2.1 to 2.3 Update 2, s012): no quoted part of one is taken as an NCHAR literal, see `old_nchar_literal`.
+            let quoted = unquoted(text.trim()).is_some();
+            let outer = quoted.then(|| self.dbcs_literals.replace(None));
+            let operand = (|| match p.name() {
+                Some("literalValue") => self.literal_text(&text, p),
+                Some("literal") => self.literal(p),
+                Some("constant") => self.operand(&only(p)?),
+                _ => self.operand(p),
+            })();
+            if let Some(outer) = outer {
+                self.dbcs_literals.set(outer);
+            }
+            let operand = operand?;
             operands.push((operand, p));
         }
         let is_national = operands.iter().any(|(o, _)| matches!(o, Operand::National(_)));
@@ -485,7 +528,11 @@ impl Lowerer<'_> {
         }
         if let Some(quoted) = unquoted(text) {
             return match quoted {
-                Some(t) if !t.is_empty() => Ok(Operand::Text(self.alphanumeric_bytes_of(&t, node)?)),
+                // [MF] Up to level 15, with NCHAR, of DBCS characters only it is an NCHAR literal (white paper 6.1-2).
+                Some(t) if !t.is_empty() => match self.old_nchar_literal(&t, node)? {
+                    Some(bytes) => Ok(Operand::Text(bytes)),
+                    None => Ok(Operand::Text(self.alphanumeric_bytes_of(&t, node)?)),
+                },
                 // Such as one which is continued on the next line.
                 _ => error(node, format!("not supported: the literal {text}")),
             };
@@ -685,14 +732,15 @@ impl Lowerer<'_> {
             if let Some(joined) = crate::syntax::below(&constant.node, "literal").filter(|l| l.has_child("concatenatedLiteral")) {
                 return self.joined_literals(&joined);
             }
-            return self.literal_text(&constant.value, node);
+            // The codes of its characters are those of its definition.
+            return self.with_codes_of(&constant.node, || self.literal_text(&constant.value, node));
         }
         Ok(Operand::Item(self.any_place(node)?))
     }
 
     // -- expressions ---------------------------------------------------------
 
-    /// ARITHMETIC"VSC2", "ENTCOBOL" and "OS390" of Micro Focus cut intermediate results as the mainframe,
+    /// ARITHMETIC"OSVS", "VSC2", "ENTCOBOL" and "OS390" of Micro Focus cut intermediate results as the mainframe,
     /// but "the maximum integer and decimal places" are 18 each, and "truncation of intermediate results
     /// stops at the point in the expression where this limit is reached"; with an operand or an operation
     /// in floating point "all truncation of intermediate results stops" (HRLHLPDF603S005). It is not told
@@ -734,15 +782,116 @@ impl Lowerer<'_> {
     /// With the decimals which the statement needs at least.
     pub fn expression(&self, node: &Rc<Tree>, wanted: u32) -> Result<Expression> {
         let mut e = self.raw(node)?;
-        let wanted = wanted.max(decimals(&e));
-        shape(&mut e, wanted, most_digits(&self.rules));
+        self.shaped(&mut e, wanted, node)?;
         self.host_arithmetic(&e, node)?;
         Ok(e)
     }
 
-    /// See [`number_of`].
+    /// [`shape`], or with ARITHMETIC"OSVS" the rules of OS/VS COBOL ([`crate::os_vs`]), for an expression
+    /// whose last operation gives an intermediate result, as in a condition. `wanted`: the decimals which
+    /// the statement needs at least, dmax.
+    pub(crate) fn shaped(&self, e: &mut Expression, wanted: u32, node: &Tree) -> Result<Form> {
+        self.shaped_for(e, &[], wanted, None, node)
+    }
+
+    /// With ARITHMETIC"OSVS" an argument of a function is refused if it computes, as OS/VS COBOL has no
+    /// functions and its Appendix D (GC26-3857-3) does not tell the places of what is computed for them.
+    pub(crate) fn computed_argument(&self, e: &Expression, node: &Tree) -> Result<()> {
+        let computes = matches!(e, Expression::Binary { .. }) || matches!(e, Expression::Negate(inner) if matches!(**inner, Expression::Binary { .. }));
+        if self.rules.precision == Precision::OsVs && computes {
+            return error(node, "not supported: an arithmetic expression in an argument of a function with ARITHMETIC\"OSVS\", as OS/VS COBOL \
+                                has no functions, and Appendix D of IBM VS COBOL for OS/VS (GC26-3857-3) does not tell its places");
+        }
+        Ok(())
+    }
+
+    /// The same for an expression whose value goes to receivers with these decimals, and ROUNDED or not.
+    /// `direct`: it goes to one receiver, into which its last operation stores, as "ADD ir5 TO ir1 yielding
+    /// Y" on p. 420 of GC26-3857-3, unless TRUNC makes a single pair an intermediate result (p. 419).
+    pub(crate) fn shaped_for(&self, e: &mut Expression, receivers: &[(u32, bool)], operands: u32, direct: Option<crate::os_vs::Receiver>, node: &Tree) -> Result<Form> {
+        if !self.knows("run.arithmetic") {
+            if let Err(why) = exact_without_rule(e) {
+                return Err(self.unknown_rule("run.arithmetic", why, node));
+            }
+        }
+        let operands = operands.max(decimals(e));
+        let plain = receivers.iter().map(|r| r.0).max().unwrap_or(0).max(operands);
+        let wanted = receivers.iter().map(|r| r.0 + r.1 as u32).max().unwrap_or(0).max(operands);
+        if self.rules.precision != Precision::OsVs {
+            return Ok(shape(e, wanted, most_digits(&self.rules)));
+        }
+        let top = direct.map_or(crate::os_vs::Top::Intermediate, |r| crate::os_vs::Top::of(e, wanted, r));
+        let s = crate::os_vs::Statement { dmax: plain, dmax_rounded: wanted, rounded: receivers.iter().any(|r| r.1), top };
+        crate::os_vs::shape(e, &s).or_else(|why| error(node, format!("not supported: {why}")))
+    }
+
+    /// IBM with ARITH(EXTEND): `run.arithmetic = "limited-31"` with the syntax of IBM. ARITHMETIC"ENTCOBOL" and "OS390" of
+    /// Micro Focus set the same arithmetic, but no page of Micro Focus tells how it computes in floating point then
+    /// (HRLHLPDF603S005), so what p. 800 of the Programming Guide of 6.4 allows is for IBM only.
+    pub(crate) fn ibm_arith_extend(&self) -> bool {
+        self.rules.precision == Precision::Limited31 && self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("IBM")
+    }
+
+    /// An operand of an arithmetic expression or statement, where a COMP-1 or COMP-2 item of Micro Focus is the point
+    /// UAR001 (see [`number_of`]).
+    pub(crate) fn computed_of(&self, value: Value, node: &Tree) -> Result<Expression> {
+        // In an arithmetic statement with ARITH(EXTEND), `extended_floats` of statements.rs decides.
+        if self.floats_by_statement.get() && matches!(&value, Value::Operand(Operand::Item(p)) if is_floating(p)) {
+            return as_number(value, node);
+        }
+        number_of(&self.rules, self, value, node)
+    }
+
+    /// A number used elsewhere: [MF] a COMP-1 or COMP-2 item is refused at every level there, as point UAR001 chooses the
+    /// register of 40 digits only for arithmetic expressions, arithmetic statements and comparisons. By default the
+    /// refusal is that of the point.
     pub fn number_of(&self, value: Value, node: &Tree) -> Result<Expression> {
-        number_of(&self.rules, value, node)
+        if let Some(p) = self.floating_of_micro_focus(&value) {
+            let place = format!("not supported: {} here, as it is not known how Micro Focus converts COMP-1 and COMP-2", p.name);
+            // Refused at every level, so the program gets no warning of an accepted point.
+            use cobaltite_rules::unspecified::{registry, Decision};
+            if let Decision::Refuse(refusal) = registry().decide("UAR001", &self.program.settings.rules.unspecified) {
+                return error(node, refusal.with(&place));
+            }
+            return error(node, format!("{place}, and point UAR001 covers them only in arithmetic expressions, arithmetic statements and comparisons"));
+        }
+        self.computed_of(value, node)
+    }
+
+    /// A number where an integer is required: [MF] "Such data items cannot be used where integer data items are required
+    /// unless explicitly allowed by the rules for a specific COBOL verb" (HRLHLHCLANU941), so a COMP-1 or COMP-2 item is
+    /// refused at every level, whatever point UAR001 says.
+    pub(crate) fn integer_of(&self, value: Value, node: &Tree) -> Result<Expression> {
+        if let Some(p) = self.floating_of_micro_focus(&value) {
+            return error(node, format!("not supported: {} here, as a COMP-1 or COMP-2 item cannot be used where an integer is required (HRLHLHCLANU941)", p.name));
+        }
+        self.computed_of(value, node)
+    }
+
+    /// An item which a statement changes as an integer (SET UP BY): [MF] not a COMP-1 or COMP-2 item, at every level of
+    /// UAR001 (HRLHLHCLANU941, see [`integer_of`](Self::integer_of)).
+    pub(crate) fn integer_receiver(&self, place: &Place, node: &Tree) -> Result<()> {
+        if is_floating(place) && self.rules.precision == Precision::Forty {
+            return error(node, format!("not supported: {} here, as a COMP-1 or COMP-2 item cannot be used where an integer is required (HRLHLHCLANU941)", place.name));
+        }
+        Ok(())
+    }
+
+    /// A number which a statement other than an arithmetic one changes (PERFORM VARYING): [MF] not a COMP-1 or COMP-2
+    /// item, at every level of UAR001 (see [`number_of`](Self::number_of)).
+    pub(crate) fn changed_number(&self, place: &Place, node: &Tree) -> Result<()> {
+        if is_floating(place) && self.rules.precision == Precision::Forty {
+            self.number_of(Value::Operand(Operand::Item(place.clone())), node)?;
+        }
+        Ok(())
+    }
+
+    /// The COMP-1 or COMP-2 item of Micro Focus with ARITHMETIC"MF" which `value` is.
+    fn floating_of_micro_focus<'v>(&self, value: &'v Value) -> Option<&'v Place> {
+        match value {
+            Value::Operand(Operand::Item(p)) if is_floating(p) && self.rules.precision == Precision::Forty => Some(p),
+            _ => None,
+        }
     }
 
     /// An expression which does not have its precision yet, see [`shape`].
@@ -770,6 +919,10 @@ impl Lowerer<'_> {
                         "subtract" => binary(Operator::Subtract, out, right),
                         "multiply" => binary(Operator::Multiply, out, right),
                         "divide" => binary(Operator::Divide, out, right),
+                        // Before `power` makes products of it, which `exact_without_rule` would take.
+                        "power" if !self.knows("run.arithmetic") => {
+                            return Err(self.unknown_rule("run.arithmetic", "it raises to a power, of which 18 digits are guaranteed", &n));
+                        }
                         "power" => self.power(out, right, &n)?,
                         _ => return unsupported(node),
                     };
@@ -781,7 +934,7 @@ impl Lowerer<'_> {
                 [sign, atom] if sign.is_node_named("pos") => self.raw(atom),
                 _ => unsupported(node),
             },
-            _ => self.number_of(self.value(node)?, node),
+            _ => self.computed_of(self.value(node)?, node),
         }
     }
 
@@ -807,7 +960,20 @@ impl Lowerer<'_> {
             return Ok(integer.filter(is_product).map_or_else(|| binary(Operator::Power, base.clone(), exponent), product));
         }
         let no = |what: &str| error(node, format!("not supported: {what}"));
+        // OS/VS COBOL: d1 * op2 decimals for an integral literal, dmax for others, whose value it does not tell
+        // how to compute (p. 420 of GC26-3857-3).
+        if self.rules.precision == Precision::OsVs && !integer.is_some_and(|n| (1..=30).contains(&n)) {
+            return no("** with an exponent which is not an integral literal from 1 to 30, with ARITHMETIC\"OSVS\": Appendix D of \
+                       IBM VS COBOL for OS/VS (GC26-3857-3, p. 420) gives such a power dmax decimals but does not tell how its \
+                       value is computed, which for an exponent with decimals, below 1, or known only when the statement runs (a data-name) \
+                       is no product of the base with itself");
+        }
         let is_extended = self.rules.precision == Precision::Limited31;
+        // "In extended mode, floating-point exponentiations are always evaluated using extended-precision floating-point
+        // arithmetic" (Programming Guide of 6.4, SC27-8714-03, p. 800), also F ** 1, checked before it is folded.
+        if self.ibm_arith_extend() && (base.is_float() || exponent.is_float()) {
+            return no("an exponentiation in floating point with ARITH(EXTEND), which is always evaluated in extended-precision floating point (Enterprise COBOL 6.4 Programming Guide, SC27-8714-03, p. 800)");
+        }
         if is_extended && integer.is_none() {
             return no("an exponent which is not an integer literal with ARITH(EXTEND), as it is computed in floating point");
         }
@@ -824,7 +990,10 @@ impl Lowerer<'_> {
                 return no("a power which has more than 31 digits with ARITH(EXTEND), as it is computed in floating point");
             }
             let power = match times.abs() {
-                n if is_product(&n) && (is_float || is_exact) => product(n),
+                n if is_product(&n) && (is_float || is_exact) => {
+                    self.power_products.set(self.power_products.get() + n as isize - 2);
+                    product(n)
+                }
                 n => binary(Operator::Power, base, Expression::Number(Decimal::new(n, 0))),
             };
             return Ok(if times < 0 { binary(Operator::Divide, Expression::Number(Decimal::new(1, 0)), power) } else { power });
@@ -886,23 +1055,32 @@ pub(crate) fn unquoted(text: &str) -> Option<Option<String>> {
     }))
 }
 
-/// Something to compute with.
-pub(crate) fn number_of(rules: &Rules, value: Value, node: &Tree) -> Result<Expression> {
+/// Something to compute with. `l` decides UAR001 (see [`can_compute_with`]).
+pub(crate) fn number_of(rules: &Rules, l: &Lowerer, value: Value, node: &Tree) -> Result<Expression> {
     if let Value::Operand(Operand::Item(p)) = &value {
-        can_compute_with(rules, p, node)?;
+        can_compute_with(rules, l, p, node)?;
     }
     if rules.precision == Precision::Limited31 && matches!(&value, Value::Expression(Expression::Function(f)) if f.computes_float()) {
-        return error(node, format!("not supported: {} with ARITH(EXTEND), as it is computed in floating point of 128 bits", upper(node)));
+        return error(node, format!("not supported: {} with ARITH(EXTEND), {}", upper(node), crate::statements::EXTENDED_FLOATS));
     }
     as_number(value, node)
 }
 
-pub(crate) fn can_compute_with(rules: &Rules, place: &Place, node: &Tree) -> Result<()> {
+/// [MF] COMP-1 and COMP-2 in the arithmetic of 40 digits of ARITHMETIC"MF" are the point UAR001 of the registry
+/// (docs/unspecified-behaviour.md): every intermediate result is in a register of 40 decimal digits (HRLHLPDF603S005),
+/// but no page tells which digits such an item gives it or how a result is stored into one, and "floating-point
+/// results are, by their nature, inexact" (HRLHLPDF603S005; HRLHLPDF603 of ED 2.3). Refused by default; `unguaranteed`
+/// takes the register as it is, with the exact value of the item, cut to 40 digits as every intermediate result is
+/// ([`cobaltite_runtime::Forty`]), and a warning for the program.
+pub(crate) fn can_compute_with(rules: &Rules, l: &Lowerer, place: &Place, node: &Tree) -> Result<()> {
     if is_floating(place) && rules.precision == Precision::Forty {
-        return error(node, format!("not supported: computing with {}, as it is not known how Micro Focus converts COMP-1 and COMP-2", place.name));
+        let place = format!("not supported: computing with {}, as it is not known how Micro Focus converts COMP-1 and COMP-2", place.name);
+        if let Err(refused) = l.decide("UAR001", &place) {
+            return error(node, refused);
+        }
     }
     if is_floating(place) && rules.precision == Precision::Limited31 {
-        return error(node, format!("not supported: computing with {} with ARITH(EXTEND), which is in floating point of 128 bits", place.name));
+        return error(node, format!("not supported: computing with {} with ARITH(EXTEND), {}", place.name, crate::statements::EXTENDED_FLOATS));
     }
     Ok(())
 }
@@ -946,6 +1124,16 @@ pub(crate) fn has_floating(e: &Expression) -> bool {
         Expression::Number(_) | Expression::Value(_) | Expression::Function(_) => false,
         Expression::Negate(e) => has_floating(e),
         Expression::Binary { left, right, .. } => has_floating(left) || has_floating(right),
+    }
+}
+
+/// Whether a COMP-1 or COMP-2 item is computed with, not counting floating-point literals.
+pub(crate) fn has_floating_item(e: &Expression) -> bool {
+    match e {
+        Expression::Item(p) => is_floating(p),
+        Expression::Float(_) | Expression::Number(_) | Expression::Value(_) | Expression::Function(_) => false,
+        Expression::Negate(e) => has_floating_item(e),
+        Expression::Binary { left, right, .. } => has_floating_item(left) || has_floating_item(right),
     }
 }
 
@@ -993,6 +1181,37 @@ fn form_of_power(base: &Expression, form: Form, times: i128, most: u32) -> Optio
 
 /// Decides on the precision of every intermediate result, with at most as many digits
 /// as `most`.
+/// The most digits which a result can have where `run.arithmetic` is not known.
+const DIGITS_WITHOUT_RULE: u32 = 30;
+
+/// Where `run.arithmetic` is not known: whether each operation of `e` only adds, subtracts or
+/// multiplies, with at most 30 digits in its result. Every value of the rule then computes `e` exactly,
+/// as [`shape`] cuts nothing of it. For RM/COBOL, which guarantees 36 digits (User's Guide, second
+/// edition, p. 448) but tells neither how many decimals a quotient keeps nor how intermediate results
+/// beyond them are cut (Language Reference Manual, second edition, pp. 200-205, 292), such an
+/// expression is all which is known. Otherwise what it does, for the message.
+fn exact_without_rule(e: &Expression) -> std::result::Result<Form, &'static str> {
+    let form = match e {
+        Expression::Number(_) | Expression::Item(_) | Expression::Value(_) => shape(&mut e.clone(), 0, cobaltite_runtime::MAX_DIGITS),
+        Expression::Float(_) => return Err("it is in floating point"),
+        Expression::Function(_) => return Err("it has a function"),
+        Expression::Negate(inner) => exact_without_rule(inner)?,
+        Expression::Binary { operator, left, right, .. } => {
+            let (a, b) = (exact_without_rule(left)?, exact_without_rule(right)?);
+            match operator {
+                Operator::Add | Operator::Subtract => Form { integer: a.integer.max(b.integer) + 1, decimals: a.decimals.max(b.decimals) },
+                Operator::Multiply => Form { integer: a.integer + b.integer, decimals: a.decimals + b.decimals },
+                Operator::Divide => return Err("it divides, and the decimals of a quotient are not known"),
+                Operator::Power => return Err("it raises to a power, of which 18 digits are guaranteed"),
+            }
+        }
+    };
+    match form.integer + form.decimals {
+        n if n > DIGITS_WITHOUT_RULE => Err("a result can have more than 30 digits, and how these are cut is not known"),
+        _ => Ok(form),
+    }
+}
+
 pub(crate) fn shape(e: &mut Expression, wanted: u32, most: u32) -> Form {
     match e {
         Expression::Number(n) => {

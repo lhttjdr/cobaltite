@@ -1,0 +1,1 @@
+FETCH into a descriptor or an SQLDA from a cursor which another FETCH puts into a PIC N host variable

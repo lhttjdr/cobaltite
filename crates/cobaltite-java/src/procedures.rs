@@ -12,13 +12,17 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_runtime::files::OpenMode;
-use cobaltite_semantics::{Definition, ItemId};
+use cobaltite_semantics::Definition;
 
 use crate::comments::javadoc;
 use crate::names::{camel, constant, Scope};
 use crate::statements::Method;
 use crate::syntax::{all_named, body, error, nodes, position, statements, unsupported, upper, Result};
 use crate::{key, Translator};
+
+/// How many items for the description of the input one method makes (see `parameter_item_methods`): an item with many
+/// groups and tables takes a few hundred bytes of code, and a method of Java can have 64 KB.
+const ITEMS_IN_A_METHOD: usize = 100;
 
 pub(crate) struct Unit {
     /// `None` for the statements before any section or paragraph.
@@ -134,12 +138,12 @@ impl Translator<'_> {
         self.find_ranges();
     }
 
-    /// What a statement means is found by its position.
+    /// What a statement means is found by its position, with the COPY statements which brought it in.
     fn check_positions(&mut self, division: &Rc<Tree>) {
         let mut seen = HashSet::new();
         for s in all_named(division, &["statement"]) {
             if !seen.insert(key(&position(&s))) {
-                let text = "not supported in Java: the same copybook several times in the PROCEDURE DIVISION";
+                let text = "not supported in Java: two statements at the same place of the source, brought in by the same COPY statements";
                 return self.fail(error::<()>(&s, text).unwrap_err());
             }
         }
@@ -313,6 +317,8 @@ impl Translator<'_> {
         let of = |phrase: &str| body(s, phrase).map_or(Flow::default(), |b| self.flow(unit, &statements(&b)));
         let stops = Flow { stops: true, ..Flow::default() };
         match s.name().unwrap_or_default() {
+            // STOP with a literal goes on after the operator.
+            "stopStatement" if self.pauses(s) => Flow::default(),
             "stopStatement" | "gobackStatement" => stops,
             "exitStatement" if upper(s) == "EXIT PROGRAM" && self.is_called() => stops,
             "exitStatement" if upper(s) == "EXIT METHOD" => stops,
@@ -386,7 +392,7 @@ impl Translator<'_> {
         let has_jumps = !all_named(&u.node, &["goToStatement", "exitStatement"]).is_empty();
         !has_jumps
             && !u.node.has_child("paragraph")
-            && last.is_some_and(|s| matches!(s.name(), Some("stopStatement" | "gobackStatement")))
+            && last.is_some_and(|s| matches!(s.name(), Some("stopStatement" | "gobackStatement")) && !self.pauses(&s))
     }
 
     /// The units which the program itself goes through from its start.
@@ -629,6 +635,7 @@ impl Translator<'_> {
             catch_go_back(&mut out);
         } else {
             self.main_method(&mut out);
+            out.extend(self.parameter_item_methods());
         }
         out
     }
@@ -807,58 +814,104 @@ impl Translator<'_> {
     }
 
     /// The call which fills the parameters of the first program from the description of the
-    /// input, if it has parameters (`CobolSql.parameters`).
+    /// input, if it has parameters (`CobolSql.parameters`). It has the items of the program as the
+    /// interpreter has them (`given::Item` of the data of the IR): their kinds, tables and areas, so
+    /// that the description names, puts and refuses as `given::fill_parameter` does. They are made in
+    /// the methods of [`Translator::parameter_item_methods`], so that `main` stays small however many there are.
     fn parameters_call(&self) -> Option<String> {
         if self.id != 0 || self.ir.parameters.is_empty() {
             return None;
         }
-        let mut args = Vec::new();
+        let mut parameters = Vec::new();
         for (n, name) in self.ir.parameters.iter().enumerate() {
             let item = crate::sharing::parameter_of(self.program, self.ir, n)?;
             let field = self.fields.areas.field_name(item)?.to_string();
-            let mut items = Vec::new();
-            self.parameter_items(item, item, &[], &mut items);
-            let items: Vec<String> = items
-                .into_iter()
-                .map(|(name, groups, offset, size, kind)| {
-                    let groups: Vec<String> = groups.iter().map(|g| crate::texts::quoted(g.as_bytes())).collect();
-                    format!(
-                        "new CobolSql.Item({}, new String[] {{{}}}, {offset}, {size}, {kind})",
-                        crate::texts::quoted(name.as_bytes()),
-                        groups.join(", ")
-                    )
-                })
-                .collect();
-            let items = if items.is_empty() { String::new() } else { format!(", {}", items.join(", ")) };
-            args.push(format!("new CobolSql.Parameter({}, program.{field}{items})", crate::texts::quoted(name.as_bytes())));
+            parameters.push(format!("new CobolSql.Parameter({}, program.{field})", crate::encoded::quoted_text(name)));
         }
-        Some(format!("CobolSql.parameters({}, {})", crate::texts::quoted(self.ir.name.as_bytes()), args.join(", ")))
+        let parts: Vec<String> = (0..self.ir.data.len().div_ceil(ITEMS_IN_A_METHOD)).map(|i| format!("items{i}()")).collect();
+        // The texts go in in the encoding of the source (`given::text_bytes`): the decoder of `Cobol.nameOf` for it, ""
+        // if it has none, and the name under which messages give it, as `given` does.
+        let encoding = self.ir.source_encoding.as_deref();
+        let decoder = crate::encoded::decoder(encoding).unwrap_or_default();
+        let label = encoding.unwrap_or("UTF-8");
+        Some(format!(
+            "CobolSql.parameters({}, new String[] {{\"{decoder}\", {}}}, new CobolSql.Parameter[] {{{}}},\n                CobolSql.items({}))",
+            crate::encoded::quoted_text(&self.ir.name),
+            crate::encoded::quoted_text(label),
+            parameters.join(", "),
+            parts.join(", ")
+        ))
     }
 
-    /// The items of a parameter, with the groups they are in, from inside out, as the description
-    /// of the input names them (`given::Item`).
-    fn parameter_items(&self, root: ItemId, item: ItemId, groups: &[String], out: &mut Vec<(String, Vec<String>, usize, usize, u8)>) {
-        let i = &self.program.items[item];
-        let Some(l) = i.layout else { return };
-        let base = self.program.items[root].layout.map_or(0, |l| l.offset);
-        let offset = l.offset.saturating_sub(base) as usize;
-        let name = i.name.clone().unwrap_or_else(|| "FILLER".to_string());
-        let kind = if crate::data::number_of_item(self.program, item).is_some() {
-            1
-        } else if i.is_group() || crate::data::is_text(i) {
-            0
-        } else {
-            2
-        };
-        out.push((name.clone(), groups.to_vec(), offset, l.size as usize, kind));
-        for &c in &i.children {
-            if self.program.items[c].layout.is_none() {
-                continue;
-            }
-            let mut inner = groups.to_vec();
-            inner.insert(0, name.clone());
-            self.parameter_items(root, c, &inner, out);
+    /// The methods which make the items of [`Translator::parameters_call`], so many in each, as a method of Java has
+    /// at most 64 KB of code.
+    fn parameter_item_methods(&self) -> Vec<String> {
+        if self.parameters_call().is_none() {
+            return Vec::new();
         }
+        let mut out = Vec::new();
+        for (i, chunk) in self.ir.data.chunks(ITEMS_IN_A_METHOD).enumerate() {
+            out.push(String::new());
+            if i == 0 {
+                out.push("    /** The items of the program, which the description of the input names (`CobolSql.parameters`). */".into());
+            }
+            out.push(format!("    private static CobolSql.Item[] items{i}() {{"));
+            out.push("        return new CobolSql.Item[] {".into());
+            for d in chunk {
+                out.push(format!("            {},", self.parameter_item(d)));
+            }
+            out.push("        };".into());
+            out.push("    }".into());
+        }
+        out
+    }
+
+    /// An item of the program for `CobolSql.parameters`, as `given::Item` has it: the parameter it is in (-1 for
+    /// none), its name and groups, where it is there and its size, its kind (the JSON of `cobaltite_runtime::Kind`),
+    /// the tables it is in, whether it is a group or redefines, the record whose pointer gives its address if it is
+    /// BASED, and what ZERO puts into it for `rest = "initialized"`, if it is a number or numeric-edited.
+    fn parameter_item(&self, d: &cobaltite_ir::Datum) -> String {
+        use cobaltite_ir::Area;
+        let (parameter, based) = match d.area {
+            Area::Parameter(n) => (Some(n), None),
+            Area::Based(n) => (self.ir.based[n].parameter, Some(&self.ir.based[n].name)),
+            _ => (None, None),
+        };
+        let quoted = crate::encoded::quoted_text;
+        let groups: Vec<String> = d.groups.iter().map(|g| quoted(g)).collect();
+        let tables: Vec<String> = d.tables.iter().flat_map(|&(stride, max)| [stride.to_string(), max.to_string()]).collect();
+        let parameter = parameter.map_or("-1".to_string(), |n| n.to_string());
+        let based = based.map_or("null".to_string(), |b| quoted(b));
+        if parameter == "-1" {
+            // Not in a parameter: only found, to say so.
+            return format!("new CobolSql.Item({}, new String[] {{{}}}, new int[] {{{}}}, {based})", quoted(&d.name), groups.join(", "), tables.join(", "));
+        }
+        let kind = serde_json::to_string(&*d.kind).expect("a kind is made of what serde writes");
+        // `given::fill_parameter`: ZERO into the numbers, the floating point and the numeric-edited items. A move fails
+        // only for bytes of its source which are not what their kind is, and ZERO has none: a failure is a defect here.
+        let is_number = matches!(&*d.kind, cobaltite_runtime::Kind::Number(_) | cobaltite_runtime::Kind::Floating(_)) || d.kind.numeric_editing().is_some();
+        let zero = match is_number && !d.is_group && !d.redefines {
+            true => {
+                let mut bytes = vec![0; d.size];
+                let zero = cobaltite_runtime::Source::Figurative(&cobaltite_runtime::Figurative::Zero);
+                if let Err(f) = cobaltite_runtime::move_to(&d.kind, &mut bytes, zero) {
+                    panic!("internal error: ZERO does not go into {} ({:?}): {f:?}", d.name, d.kind);
+                }
+                crate::texts::quoted(&bytes)
+            }
+            false => "null".to_string(),
+        };
+        format!(
+            "new CobolSql.Item({parameter}, {}, new String[] {{{}}}, {}, {}, {}, new int[] {{{}}}, {}, {}, {based}, {zero})",
+            quoted(&d.name),
+            groups.join(", "),
+            d.address,
+            d.size,
+            quoted(&kind),
+            tables.join(", "),
+            d.is_group,
+            d.redefines
+        )
     }
 
     fn main_method(&self, out: &mut Vec<String>) {
@@ -866,8 +919,8 @@ impl Translator<'_> {
         let parameters = self.parameters_call();
         out.push(String::new());
         out.push("    public static void main(String[] args) {".into());
-        // How the run reads numbers whose characters are not digits.
-        let rule = self.ir.rules.invalid_zoned;
+        // How the run reads numbers whose characters are not digits: by the rule of the program it starts with (`run_unit.rs`).
+        let rule = self.world.run[self.id].invalid_zoned;
         out.push(format!("        Cobol.readsLowBits = {};", rule == cobaltite_runtime::InvalidZoned::LowFourBits));
         if rule == cobaltite_runtime::InvalidZoned::Error163 {
             out.push("        Cobol.stopsWith163 = true;".into());
@@ -892,6 +945,25 @@ impl Translator<'_> {
         let all = self.world.all.iter().flat_map(|(_, l)| &l.blocks).flat_map(|b| &b.operations);
         if all.map(|(o, _)| o).any(is_sql) {
             out.push("        CobolSql.needsDescription();".into());
+        }
+        // STOP with a literal waits for the operator only without a description of the input: it is read before
+        // the program starts, so that what Java refuses of it is refused before anything is executed.
+        let pauses = |o: &cobaltite_ir::Operation| matches!(o, cobaltite_ir::Operation::Pause { .. });
+        let all = self.world.all.iter().flat_map(|(_, l)| &l.blocks).flat_map(|b| &b.operations);
+        if all.map(|(o, _)| o).any(pauses) {
+            out.push("        if (CobolDescription.given()) {".into());
+            out.push("            CobolDescription.description();".into());
+            out.push("            Cobol.describedRun = true;".into());
+            out.push("        }".into());
+        }
+        // Where the files are, with a description of the input: as in cobaltite run, its `files` place them, and
+        // without `other-files` one which it does not place ends the run when it is opened
+        // (docs/using/input/README.md). It is read before the program starts, as above.
+        if has_files {
+            out.push("        if (CobolDescription.given()) {".into());
+            out.push("            Cobol.describedFiles = CobolDescription.description().files;".into());
+            out.push("            Cobol.describedOtherFiles = CobolDescription.description().hasOtherFiles;".into());
+            out.push("        }".into());
         }
         // CALL "SQLROWIDGET" (Pro*COBOL Programmer's Guide 10.2, 4-27): only then does the JDBC driver ask
         // for the ROWIDs of the rows which INSERT and UPDATE changed (CobolDatabase.java).
@@ -935,7 +1007,9 @@ impl Translator<'_> {
             out.push("        }".into());
         } else if self.uses_return_code {
             out.push("        if (program.returnCode != 0) {".into());
-            out.push("            System.exit(program.returnCode);".into());
+            // A long with RTNCODE-SIZE"8": the system gets its low 4 bytes, as `cobaltite run` gives them.
+            let cast = if self.ir.return_code.size == 8 { "(int) " } else { "" };
+            out.push(format!("            System.exit({cast}program.returnCode);"));
             out.push("        }".into());
         }
         catch_failure(out, start);
@@ -962,6 +1036,9 @@ fn catch_failure(out: &mut Vec<String>, start: usize) {
     out[start..].iter_mut().filter(|l| !l.is_empty()).for_each(|l| l.insert_str(0, "    "));
     out.insert(start, "        try {".into());
     out.push("        } catch (RuntimeException e) {".into());
+    out.push("            Cobol.failed(e);".into());
+    // A program whose object is made when it is first called, and fails then (an EXTERNAL record longer than before).
+    out.push("        } catch (ExceptionInInitializerError e) {".into());
     out.push("            Cobol.failed(e);".into());
     out.push("        }".into());
     out.push("    }".into());

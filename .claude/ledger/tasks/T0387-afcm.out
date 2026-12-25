@@ -1,0 +1,222 @@
+######## port 1521 NLS_LANG=AMERICAN_AMERICA.AL32UTF8
+== lengths, padding
+   BEGIN :L1 := LENGTH(:T(1)); :T(2) := 'ZZ'; :L2 := LENGTH(:T(2)); :L3 := LENGTH(:C); :C := 'Q'; :L4 := LENGTH(:C); END;
+   status -1 ORA-06502: PL/SQL: value or conversion error: host bind array too small
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [XY  ] alen=4 ind=0 rc=0;
+   C [AB  ] alen=4 ind=0 rc=0
+   L -99 -99 -99 -99
+== copy element
+   BEGIN :T(3) := :T(1); :L1 := LENGTH(:T(3)); END;
+   status 0
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [AB  ] alen=4 ind=0 rc=0;
+   C [AB  ] alen=4 ind=0 rc=0
+   L 4 -99 -99 -99
+== compare
+   BEGIN :L1 := CASE WHEN :T(1) = 'AB' THEN 1 ELSE 0 END; :L2 := CASE WHEN :C = 'AB' THEN 1 ELSE 0 END; END;
+   status 0
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [XY  ] alen=4 ind=0 rc=0;
+   C [AB  ] alen=4 ind=0 rc=0
+   L 1 1 -99 -99
+== table element too long
+   BEGIN :T(3) := 'ABCDEF'; :L1 := LENGTH(:T(3)); END;
+   status -1 ORA-06502: PL/SQL: value or conversion error: host bind array too small
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [XY  ] alen=4 ind=0 rc=0;
+   C [AB  ] alen=4 ind=0 rc=0
+   L -99 -99 -99 -99
+== scalar too long
+   BEGIN :C := 'ABCDEF'; :L1 := LENGTH(:C); END;
+   status -1 ORA-06502: PL/SQL: value or conversion error: character string buffer too small
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [XY  ] alen=4 ind=0 rc=0;
+   C [AB  ] alen=4 ind=0 rc=0
+   L -99 -99 -99 -99
+== table element 5
+   BEGIN :T(3) := 'ABCDE'; :L1 := LENGTH(:T(3)); END;
+   status -1 ORA-06502: PL/SQL: value or conversion error: host bind array too small
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [XY  ] alen=4 ind=0 rc=0;
+   C [AB  ] alen=4 ind=0 rc=0
+   L -99 -99 -99 -99
+######## port 1521 NLS_LANG=JAPANESE_JAPAN.JA16SJIS
+== lengths, padding
+   BEGIN :L1 := LENGTH(:T(1)); :T(2) := 'ZZ'; :L2 := LENGTH(:T(2)); :L3 := LENGTH(:C); :C := 'Q'; :L4 := LENGTH(:C); END;
+   status 0
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [ZZ  ] alen=4 ind=0 rc=0; [XY  ] alen=4 ind=0 rc=0;
+   C [Q   ] alen=4 ind=0 rc=0
+   L 4 12 4 12
+== copy element
+   BEGIN :T(3) := :T(1); :L1 := LENGTH(:T(3)); END;
+   status 0
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [AB  ] alen=4 ind=0 rc=0;
+   C [AB  ] alen=4 ind=0 rc=0
+   L 4 -99 -99 -99
+== compare
+   BEGIN :L1 := CASE WHEN :T(1) = 'AB' THEN 1 ELSE 0 END; :L2 := CASE WHEN :C = 'AB' THEN 1 ELSE 0 END; END;
+   status 0
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [XY  ] alen=4 ind=0 rc=0;
+   C [AB  ] alen=4 ind=0 rc=0
+   L 1 1 -99 -99
+== table element too long
+   BEGIN :T(3) := 'ABCDEF'; :L1 := LENGTH(:T(3)); END;
+   status 0
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [ABCD] alen=4 ind=0 rc=0;
+   C [AB  ] alen=4 ind=0 rc=0
+   L 12 -99 -99 -99
+== scalar too long
+   BEGIN :C := 'ABCDEF'; :L1 := LENGTH(:C); END;
+   status 0
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [XY  ] alen=4 ind=0 rc=0;
+   C [ABCD] alen=4 ind=0 rc=0
+   L 12 -99 -99 -99
+== table element 5
+   BEGIN :T(3) := 'ABCDE'; :L1 := LENGTH(:T(3)); END;
+   status 0
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [ABCD] alen=4 ind=0 rc=0;
+   C [AB  ] alen=4 ind=0 rc=0
+   L 12 -99 -99 -99
+######## port 1521 NLS_LANG=AMERICAN_AMERICA.US7ASCII
+== lengths, padding
+   BEGIN :L1 := LENGTH(:T(1)); :T(2) := 'ZZ'; :L2 := LENGTH(:T(2)); :L3 := LENGTH(:C); :C := 'Q'; :L4 := LENGTH(:C); END;
+   status 0
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [ZZ  ] alen=4 ind=0 rc=0; [XY  ] alen=4 ind=0 rc=0;
+   C [Q   ] alen=4 ind=0 rc=0
+   L 4 12 4 12
+== copy element
+   BEGIN :T(3) := :T(1); :L1 := LENGTH(:T(3)); END;
+   status 0
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [AB  ] alen=4 ind=0 rc=0;
+   C [AB  ] alen=4 ind=0 rc=0
+   L 4 -99 -99 -99
+== compare
+   BEGIN :L1 := CASE WHEN :T(1) = 'AB' THEN 1 ELSE 0 END; :L2 := CASE WHEN :C = 'AB' THEN 1 ELSE 0 END; END;
+   status 0
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [XY  ] alen=4 ind=0 rc=0;
+   C [AB  ] alen=4 ind=0 rc=0
+   L 1 1 -99 -99
+== table element too long
+   BEGIN :T(3) := 'ABCDEF'; :L1 := LENGTH(:T(3)); END;
+   status 0
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [ABCD] alen=4 ind=0 rc=0;
+   C [AB  ] alen=4 ind=0 rc=0
+   L 12 -99 -99 -99
+== scalar too long
+   BEGIN :C := 'ABCDEF'; :L1 := LENGTH(:C); END;
+   status 0
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [XY  ] alen=4 ind=0 rc=0;
+   C [ABCD] alen=4 ind=0 rc=0
+   L 12 -99 -99 -99
+== table element 5
+   BEGIN :T(3) := 'ABCDE'; :L1 := LENGTH(:T(3)); END;
+   status 0
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [ABCD] alen=4 ind=0 rc=0;
+   C [AB  ] alen=4 ind=0 rc=0
+   L 12 -99 -99 -99
+######## port 1522 NLS_LANG=AMERICAN_AMERICA.AL32UTF8
+== lengths, padding
+   BEGIN :L1 := LENGTH(:T(1)); :T(2) := 'ZZ'; :L2 := LENGTH(:T(2)); :L3 := LENGTH(:C); :C := 'Q'; :L4 := LENGTH(:C); END;
+   status 0
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [ZZ  ] alen=4 ind=0 rc=0; [XY  ] alen=4 ind=0 rc=0;
+   C [Q   ] alen=4 ind=0 rc=0
+   L 4 8 4 8
+== copy element
+   BEGIN :T(3) := :T(1); :L1 := LENGTH(:T(3)); END;
+   status 0
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [AB  ] alen=4 ind=0 rc=0;
+   C [AB  ] alen=4 ind=0 rc=0
+   L 4 -99 -99 -99
+== compare
+   BEGIN :L1 := CASE WHEN :T(1) = 'AB' THEN 1 ELSE 0 END; :L2 := CASE WHEN :C = 'AB' THEN 1 ELSE 0 END; END;
+   status 0
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [XY  ] alen=4 ind=0 rc=0;
+   C [AB  ] alen=4 ind=0 rc=0
+   L 1 1 -99 -99
+== table element too long
+   BEGIN :T(3) := 'ABCDEF'; :L1 := LENGTH(:T(3)); END;
+   status 0
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [ABCD] alen=4 ind=0 rc=0;
+   C [AB  ] alen=4 ind=0 rc=0
+   L 8 -99 -99 -99
+== scalar too long
+   BEGIN :C := 'ABCDEF'; :L1 := LENGTH(:C); END;
+   status 0
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [XY  ] alen=4 ind=0 rc=0;
+   C [ABCD] alen=4 ind=0 rc=0
+   L 8 -99 -99 -99
+== table element 5
+   BEGIN :T(3) := 'ABCDE'; :L1 := LENGTH(:T(3)); END;
+   status 0
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [ABCD] alen=4 ind=0 rc=0;
+   C [AB  ] alen=4 ind=0 rc=0
+   L 8 -99 -99 -99
+######## port 1522 NLS_LANG=JAPANESE_JAPAN.JA16SJIS
+== lengths, padding
+   BEGIN :L1 := LENGTH(:T(1)); :T(2) := 'ZZ'; :L2 := LENGTH(:T(2)); :L3 := LENGTH(:C); :C := 'Q'; :L4 := LENGTH(:C); END;
+   status -1 ORA-06502: PL/SQL: 値または変換エラー: ホスト・バインド配列が小さ過ぎます。が発生しました
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [XY  ] alen=4 ind=0 rc=0;
+   C [AB  ] alen=4 ind=0 rc=0
+   L -99 -99 -99 -99
+== copy element
+   BEGIN :T(3) := :T(1); :L1 := LENGTH(:T(3)); END;
+   status 0
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [AB  ] alen=4 ind=0 rc=0;
+   C [AB  ] alen=4 ind=0 rc=0
+   L 4 -99 -99 -99
+== compare
+   BEGIN :L1 := CASE WHEN :T(1) = 'AB' THEN 1 ELSE 0 END; :L2 := CASE WHEN :C = 'AB' THEN 1 ELSE 0 END; END;
+   status 0
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [XY  ] alen=4 ind=0 rc=0;
+   C [AB  ] alen=4 ind=0 rc=0
+   L 1 1 -99 -99
+== table element too long
+   BEGIN :T(3) := 'ABCDEF'; :L1 := LENGTH(:T(3)); END;
+   status -1 ORA-06502: PL/SQL: 値または変換エラー: ホスト・バインド配列が小さ過ぎます。が発生しました
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [XY  ] alen=4 ind=0 rc=0;
+   C [AB  ] alen=4 ind=0 rc=0
+   L -99 -99 -99 -99
+== scalar too long
+   BEGIN :C := 'ABCDEF'; :L1 := LENGTH(:C); END;
+   status -1 ORA-06502: PL/SQL: 値または変換エラー: 文字列バッファが小さすぎます。が発生しました
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [XY  ] alen=4 ind=0 rc=0;
+   C [AB  ] alen=4 ind=0 rc=0
+   L -99 -99 -99 -99
+== table element 5
+   BEGIN :T(3) := 'ABCDE'; :L1 := LENGTH(:T(3)); END;
+   status -1 ORA-06502: PL/SQL: 値または変換エラー: ホスト・バインド配列が小さ過ぎます。が発生しました
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [XY  ] alen=4 ind=0 rc=0;
+   C [AB  ] alen=4 ind=0 rc=0
+   L -99 -99 -99 -99
+######## port 1522 NLS_LANG=AMERICAN_AMERICA.US7ASCII
+== lengths, padding
+   BEGIN :L1 := LENGTH(:T(1)); :T(2) := 'ZZ'; :L2 := LENGTH(:T(2)); :L3 := LENGTH(:C); :C := 'Q'; :L4 := LENGTH(:C); END;
+   status 0
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [ZZ  ] alen=4 ind=0 rc=0; [XY  ] alen=4 ind=0 rc=0;
+   C [Q   ] alen=4 ind=0 rc=0
+   L 4 8 4 8
+== copy element
+   BEGIN :T(3) := :T(1); :L1 := LENGTH(:T(3)); END;
+   status 0
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [AB  ] alen=4 ind=0 rc=0;
+   C [AB  ] alen=4 ind=0 rc=0
+   L 4 -99 -99 -99
+== compare
+   BEGIN :L1 := CASE WHEN :T(1) = 'AB' THEN 1 ELSE 0 END; :L2 := CASE WHEN :C = 'AB' THEN 1 ELSE 0 END; END;
+   status 0
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [XY  ] alen=4 ind=0 rc=0;
+   C [AB  ] alen=4 ind=0 rc=0
+   L 1 1 -99 -99
+== table element too long
+   BEGIN :T(3) := 'ABCDEF'; :L1 := LENGTH(:T(3)); END;
+   status 0
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [ABCD] alen=4 ind=0 rc=0;
+   C [AB  ] alen=4 ind=0 rc=0
+   L 8 -99 -99 -99
+== scalar too long
+   BEGIN :C := 'ABCDEF'; :L1 := LENGTH(:C); END;
+   status 0
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [XY  ] alen=4 ind=0 rc=0;
+   C [ABCD] alen=4 ind=0 rc=0
+   L 8 -99 -99 -99
+== table element 5
+   BEGIN :T(3) := 'ABCDE'; :L1 := LENGTH(:T(3)); END;
+   status 0
+   T cur=3 [AB  ] alen=4 ind=0 rc=0; [CDEF] alen=4 ind=0 rc=0; [ABCD] alen=4 ind=0 rc=0;
+   C [AB  ] alen=4 ind=0 rc=0
+   L 8 -99 -99 -99

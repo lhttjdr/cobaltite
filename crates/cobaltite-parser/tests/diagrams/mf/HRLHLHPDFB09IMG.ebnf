@@ -7,6 +7,7 @@ select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS RELATIVE ACCESS MODE IS RANDOM
 note: 3.0 to 5.0 are the bytes of Visual COBOL; Enterprise Developer 3.0 and 4.0 draw this format in lrpdfb09.
 note: INVALID KEY and NOT INVALID KEY are drawn in a bracket with double bars (HRLHLHNOTN: one or more, each once), written [ {| |} ].
 known: READ FN1 END-READ | FLAG"ANS74" not flagged | END-READ is of the standard of 1985 (3.0 and 4.0 box it ANS85, lrpdfb06 to b10); this drawing has no box on it, and the grammar follows the standard
+known: READ FN1 NOT INVALID DISPLAY "S4" INVALID DISPLAY "S3" | MF:18 flagged | level 18 takes the reversed order: the English 2.1 page HRLHLHPDFB02 names the .gif with the fixed order (16, 17), while the sites of 2.2 Update 2 and 2.3 hold only pictures with double bars (the .png of 2.2 Update 2 drawn again; that of 2.3 with the bytes of Visual COBOL 3.0) and no page of those versions shows the fixed order; the @3.0-4.0 spec carries 2.2 Update 2 and 2.3 by lrpdfb06 to b10 of Enterprise Developer 3.0 and 4.0. Site-dated only, so not (sourced); grammar mark MF<18 in readStatement
 ---
 READ file-name [ RECORD ] [ INTO identifier ]
   <MF: [ WITH { [ KEPT | NO ] LOCK | WAIT } ]>

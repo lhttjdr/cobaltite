@@ -1,0 +1,16 @@
+id: GUID-EF1A710F-B44B-4EDD-9D2C-D6C8EE608CDF
+page: HRLHLHPDF402 データ記述項の骨組み, format 2 (condition-name)
+versions: 2.1-5.0
+image: 3.0 | HRLHLHPDF309IMG
+image: 4.0 | HRLHLHPDF309IMG
+image: 5.0 | HRLHLHPDF309IMG
+# WHEN SET TO FALSE is boxed ISO2002 MF; 6.0 to 11.0 add ENT
+# 2.1: the English page (HRLHLHPDF402 of enterprise-developer-2.1-en) has HRLHLHPDF309IMG with the bytes of 3.0. The Japanese pages of 2.1 to 2.3 draw an older picture, lrpdf309, without IS before literal-4 and boxed MF alone; IS is drawn there by lrpdf415 of the VALUE clause. What 2.1 has, 2.2 to 2.3 keep.
+# 2.3 Update 1 (ED23U1): HRLHLHPDF402 shows the same pictures as 2.3; 2.3 Update 2 (ED23U2, VC23U2): HRLHLHPDF402 draws HRLHLHPDF309IMG with the bytes of 3.0
+place: working-storage
+template: 01 X1 PIC X(4).
+template: {}.
+note: WHEN, SET, TO and IS are not underlined in HRLHLHPDF309IMG; the spec wrote WHEN SET TO as required words before 2026-12-19.
+---
+88 condition-name { VALUE [ IS ] | VALUES [ ARE ] } { literal-2 [ { THROUGH | THRU } literal-3 ] } ...
+  <ISO2002 MF: [ [ WHEN ] [ SET ] [ TO ] FALSE [ IS ] literal-4 ]>

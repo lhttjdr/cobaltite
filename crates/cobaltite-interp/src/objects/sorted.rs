@@ -18,7 +18,7 @@
 use std::ops::Range;
 
 use cobaltite_ir::{Area, Argument, BlockId, Invoke, Invoked, Place, Returning};
-use cobaltite_runtime::objects::{characters_come_first, element_in, members_for_set, value_comes_first, SortStep, Sorter, ORDER_KEPT};
+use cobaltite_runtime::objects::{characters_come_first, decide, element_in, members_for_set, value_comes_first, Objects, SortStep, Sorter, ORDER_KEPT};
 use cobaltite_runtime::{Decimal, Kind};
 
 use super::{raised, wrong, Call, Library, Sorted};
@@ -72,7 +72,7 @@ impl<'a> Machine<'a> {
         // Invoking any other methods on the collection without doing the resort has undefined
         // behavior" (clsrtd03).
         if sorted.is_unsorted && !(is("addNoSort") || is("reSort") || is("finalize")) {
-            return wrong(format!("{name:?} of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)"));
+            return wrong(decide("UOO001", Objects::unspecified(&*self), format!("{name:?} of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)")));
         }
         let nothing_back = |m: &str| match &invoke.returning {
             Returning::Item(to) => wrong(format!("the method {m:?} gives nothing back, but INVOKE has {} after RETURNING", to.name)),
@@ -242,7 +242,7 @@ impl<'a> Machine<'a> {
             if is_default && !self.objects[first].is_gone {
                 if let Some(receiver) = &self.objects[first].library {
                     let other = self.objects[second].library.as_ref().filter(|_| !self.objects[second].is_gone);
-                    if let Some(r) = characters_come_first(receiver, other, &self.object_for_people(second)) {
+                    if let Some(r) = characters_come_first(Objects::unspecified(&*self), receiver, other, &self.object_for_people(second)) {
                         answer = Some(r.or_else(wrong)?);
                         continue;
                     }

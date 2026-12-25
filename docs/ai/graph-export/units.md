@@ -1,0 +1,339 @@
+# Graph export: units, the upper layer and its levels
+
+English · [简体中文](../../zh/ai/graph-export/units.md) · [日本語](../../ja/ai/graph-export/units.md)
+
+Part of [Graph export: control flow and data flow as JSON lines (format 14)](README.md). Related: [all docs](../../README.md)
+
+## Units, keys and the manifest
+
+The unit is one source file: all its programs, nested ones and those after END PROGRAM included. The
+unit id is the path of the file, relative to the project. The links unit has the id `links`, and the
+shared vertices are in the unit `shared`.
+
+The key of a unit is the SHA-256 of all of these:
+
+- the bytes of the source;
+- the bytes of every copybook read for it, and the paths probed for copybooks that were not found;
+- the listing of each folder searched for copybooks; program files (a source extension that is not
+  a copybook extension) are left out of it, unless the folder is a copybook path or the directives
+  set COPYEXT, so adding or removing a program does not change the key of the other units;
+- the settings that apply to the file (from `cobaltite.toml` and its overrides: dialect, format,
+  encoding, SQL, CICS, directives);
+- the bytes of the files the settings are read from besides `cobaltite.toml`, and the paths probed
+  for them that were not there: rule files and those they extend, `cobol.dir`, `$COBDIR/etc/cobopt`,
+  files of directives named by USE or DIRECTIVES;
+- the environment variables COBDIR and COBOPT, and those that USE or DIRECTIVES name with `$`;
+- the version of cobaltite and the hash of its executable;
+- the version of the format;
+- the names of its programs whose ids have `@<unit>` because another unit has a program of that id
+  ([Names of programs](README.md#names-of-programs)); a unit without them has the key it had before.
+
+This is the key of the export index cache (`apps/cobaltite-cli/src/index_cache.rs`), with the format
+version. An upper layer first computes the key of each unit from the `read` inputs kept in the base
+manifest: a unit whose key is that of the base is not parsed and not written again; its summary is
+taken from the base manifest for the links. A changed copybook changes the key of every unit that
+copies it.
+
+A key is computed from the files as they are after the parse, so it is kept only if none of them
+changed while the unit was parsed; otherwise the unit has no key and is parsed again next time:
+
+- the source, the files read or looked for, the folders listed and the grammar folder must all be
+  no newer than the start of the parse;
+- not handled: file times lag the clock (Linux: up to one tick, 4 ms at 250 Hz), so an edit in the
+  first milliseconds of a parse can carry an earlier time and go unseen;
+- this holds for the key in the manifest, for the name cache of drills ([Drill down to one
+  program](#drill-down-to-one-program)) and for the export index cache (`.cobaltite/index.json`);
+- `index_cache.rs` `unchanged_since_the_parse` and `analyze.rs` `a_file_edited_during_the_parse_is_not_kept`.
+
+Within one run, and in the language server and the desktop application, the rules, the directives
+from outside the source and the syntax they give are found once per set of settings, not once per
+file. A kept value is used only while the files and variables above are unchanged:
+
+- each file it was read from must have the same size and times (on UNIX also the inode and its
+  change time), or still be missing;
+- a value found from a file written less than 2 seconds before (or while it was found) is not kept,
+  as a later write may leave the same time; it is found again on the next call.
+
+So an edit of `cobol.dir` or a rule file is seen by the next file that is read. With 400 files of
+Micro Focus, `crates/cobaltite-project/tests/settings_cache.rs` prints the time with and without
+this cache.
+
+The interface summary of a program is what the links depend on:
+- its entries and their USING;
+- the CALLs it makes, with their arguments;
+- its files and their external names;
+- its tables;
+- its CICS COMMAREA, containers and transactions.
+
+Its hash is in the manifest. When a unit is computed again and the hash of its summary is the same,
+no other unit's links change.
+
+`<out>/manifest.json`:
+
+```json
+{
+  "format": 9,
+  "cobaltite": "0.1.0+<hash of the executable>",
+  "layer": "base",
+  "base": null,
+  "units": {
+    "src/payroll.cbl": {
+      "key": "<sha256>",
+      "programs": ["program:PAYROLL"],
+      "inputs": [{"path": "src/payroll.cbl", "sha256": "..."}, {"path": "copy/emprec.cpy", "sha256": "..."}, {"path": "copy/missing.cpy", "sha256": null}],
+      "interface": "<sha256>",
+      "file": "units/src/payroll.cbl.cgu.gz",
+      "errors": [],
+      "bad_bytes": [],
+      "warnings": [],
+      "read": {"folders": ["/project/copy"], "files": ["/project/src/payroll.cbl", "/project/copy/emprec.cpy"], "variables": []},
+      "summary": [{"program": "program:PAYROLL", "entries": [{"name": "PAYROLL", "using": [], "cics": false}], "calls": [], "files": [], "tables": [], "containers": [], "transactions": []}],
+      "not_found": []
+    }
+  },
+  "links": {"file": "links.jsonl"},
+  "shared": {"file": "shared.jsonl"},
+  "graph": {"file": "graph.ndjson.gz"},
+  "level": "full",
+  "unit_files": {"form": "cgu", "compression": "gzip"},
+  "analyzed": ["src/payroll.cbl"]
+}
+```
+
+Of a unit entry, `read` is what the key depends on besides the source (the folders, files and
+variables read, as absolute paths), `summary` is the interface summary the links are computed from (its hash is
+`interface`), and `not_found` lists the statements which name a called program the project does
+not have. `analyzed` lists the units parsed on this run; with `--base` those not reused from the
+base. `graph` names the graph file. `level` is `full` or `summary` ([Summary level](#summary-level)).
+A base manifest of another `format` than that of this cobaltite (12), or of another `level`, is refused, telling to
+write a new base layer with `analyze -o`.
+
+`bad_bytes` of a unit entry lists the bytes of the source and of what it includes which are no character of the encoding, each as `{"file", "line", "column", "text", "in"}` at the place of its U+FFFD, `in` being `comment` or `program`; the graph has U+FFFD there ([input.md](../../using/input/README.md#the-encoding-of-the-source)).
+
+`warnings` of a unit entry lists the warnings of what was read which the graph does not show, each as the diagnostic which `check --json` gives for it ([json.md](../../using/json.md)), and `analyze` tells them on standard error too, for the units it parses (with `--base`, a unit reused from the base keeps its warnings in the manifest and is not told again):
+
+- the point of behaviour no manual settles which was accepted for its line endings, `USR001` or `USR002`: `{"severity": "warning", "kind": "unspecified", "id", "name", "class", "level", "source", "text", "position"}`;
+- a lone CR with text after it on its line: `{"severity": "warning", "kind": "source", "id": "check.source.lone-cr", "text", "position"}`.
+- `position` is `{"file", "line", "column", "copy"}`, the file relative to the project; `copy` is empty, as in check, as the place is in the file read, copybook or not.
+- A refused file has none: its unit has the refusal in `errors` and no programs ([input.md](../../using/input/README.md#line-endings)).
+
+The base folder:
+
+- `manifest.json`;
+- `units/<unit>.cgu.gz`, one per unit, binary ([Unit files](#unit-files); `--units-plain`: `.jsonl`);
+- `shared.jsonl` and `links.jsonl`;
+- `graph.ndjson.gz` (or `graph.ndjson` with `--compress none`): all of them in one file, vertices
+  first, for the importer. Not `.jsonl`: ArcadeDB takes a file ending in `.jsonl` for its own export
+  format, not for a Neo4j one;
+- `schema.sql`: the types and the unique indexes on `id` ([Importing](arcadedb.md#importing-into-arcadedb)).
+
+### Unit files
+
+`units/<unit>.cgu.gz` holds the lines of a unit in a binary form, for cobaltite itself: `graph.ndjson`
+and `upsert.jsonl` are made from it, and an upper layer copies it. Other tools read `graph.ndjson`
+or `upsert.jsonl`; `--units-plain` writes the same lines as `units/<unit>.jsonl`.
+
+- The file is gzip, at its fast level. Inside, it begins with `CGU1`, then the number of lines and the number of vertex lines, which come
+  first. All numbers are LEB128 varints.
+- A line is cut into tokens: a string value, a number, or the text between them with the keys (such
+  as `,"line":`). Each token is a number into a string table which the file builds as it goes: 0
+  brings a new string (its length and bytes), and n is the n-th string. So each id, file name, COPY
+  chain, label and key is written once in a file.
+- An edge line is kept by its parts: its label, the ids and labels of its ends, the label part of its
+  id, and the tokens of its other properties. Its id and its APOC id (the FNV-1a hash of it) are
+  made again when it is read.
+- Reading joins slices of the file: the JSON lines come back byte for byte, without parsing. Tests
+  compare `graph.ndjson` made from binary and from plain unit files, and the whole output with
+  `-j 1`, `4` and `32`.
+- Each unit file is written by the thread which analysed the unit. `graph.ndjson` and
+  `upsert.jsonl` read the unit files on up to 8 threads and write them in the order of the units.
+- The key and the summary of a unit are in the manifest: an upper layer decides what to parse
+  without opening a unit file.
+- Each unit file is compressed and decompressed by the thread which writes or reads it. The
+  manifest says how the unit files of a run are written: `"unit_files": {"form": "cgu", "compression":
+  "gzip"}`, or `{"form": "jsonl", "compression": "none"}` with `--units-plain`; the `file` of each
+  unit names its own file.
+- A unit file holds the lines of its unit as analysed, before the links. The statements whose CALL
+  names a program which no unit has get `not-found` when `graph.ndjson` and `upsert.jsonl` are
+  written, from the `not_found` of the unit in the manifest; no unit file is written again for them.
+- The code: `apps/cobaltite-cli/src/unit_file.rs`.
+
+## The upper layer
+
+`analyze --base <base>/manifest.json -o <upper>` parses only the units whose keys differ from the
+base (and those whose `not_found` statements changed), and computes the links from the summaries of
+all units. It writes:
+
+- `changes.json`: `{"added":[...], "changed":[...], "removed":[...]}`, lists of units, each as
+  `{"unit":"src/payroll.cbl","programs":["program:PAYROLL"]}`, as they differ from the base;
+- `delete.jsonl`: what to delete, one per line:
+  - `{"type":"delete","unit":"src/payroll.cbl"}`: every vertex of the unit, and so its edges, for
+    each changed or removed unit;
+  - `{"type":"delete","id":"<id>","label":"<label>"}`: a links edge or a links vertex (a `Program`
+    with `found: false`) that is no longer there or has changed, or a shared vertex that no unit
+    uses any more or has changed;
+- `upsert.jsonl.gz` (or `upsert.jsonl` with `--compress none`), in [the line format](README.md#the-line-format), vertices first:
+  - the vertices and edges of each added or changed unit;
+  - the shared vertices and links vertices that are new or changed;
+  - the links that are new or changed, and every link to or from a vertex of a changed unit, as
+    deleting that unit's vertices deleted them;
+- `manifest.json`: the manifest of the base with the upper layer applied, `"layer": "upper"`,
+  `"base"` the hash of the base manifest, and `"upsert": {"file": "upsert.jsonl.gz"}`;
+- `apply.sql`, only with `--apply-sql`: the ArcadeDB script for the two files, one statement a line,
+  its lines made from `upsert.jsonl.gz` on threads and written in order;
+- `units/<unit>.cgu.gz` (or `.jsonl` with `--units-plain`): the units written whole, as in the
+  base, for the units in `upsert.jsonl.gz`.
+
+A unit whose key is that of the base is not parsed and not written. A statement whose CALL names a
+program that was removed gets `not-found`, although its own source did not change, and one whose
+callee was added loses it: its unit is then changed, but not parsed again. Its unit file is copied
+from the base, and its new `not_found` is put in the manifest. `manifest.json` lists in `analyzed`
+the units parsed in this run. Write the output folder outside the project: a folder inside it changes the folder listings
+that the keys include (the copybook folders and the project folder).
+
+Applying the upper layer: first `delete.jsonl`, then `upsert.jsonl`. Changed links keep their ids, so
+they replace those of the base.
+
+With `--whole-callers`, each unit with a link that changed is also written as changed, whole, so the
+tool can replace programs and nothing finer.
+
+The ids of a unit can change when another file is added or removed ([Names of programs](README.md#names-of-programs)). Such a unit is
+parsed again and is `changed`, as an edited one is, so the lists of `changes.json` stay right:
+
+- adding `src/b2.cbl` with a second `PROGRAM-ID. B` makes `src/b2.cbl` added and `src/b.cbl` changed:
+  its vertices are deleted with the unit and written again as `program:B@src/b.cbl`, and its entry
+  in `changes.json` lists those ids; the links to `program:B` are deleted and those to both are
+  written, `ambiguous`;
+- removing `src/b2.cbl` again makes it removed and `src/b.cbl` changed, back to `program:B`, with
+  the key it had before;
+- a unit which keeps its `@<unit>` is reused as any other;
+- the keys and the program ids of an upper layer are those of a base written anew from the same
+  files.
+
+## Control level
+
+`analyze --level control` writes the whole graph except the reaching definitions of data, the
+`Definitions` vertices and the `DEFINES_INTO` and `REACHES` edges ([Data flow](README.md#data-flow)):
+programs, sections, paragraphs, statements, basic blocks, `FLOWS_TO`, `PERFORMS`, data items,
+`USES`, files, tables, columns and calls.
+
+- In format 11, `REACHES` was 82% of the bytes of the full graph: on the repository of 1,000
+  programs ([Compression and speed](speed.md#compression-and-speed)) the control level is 3,925.2 MB of JSON
+  lines and 160.1 MB gzipped (12,496,267 lines), against 21,975.8 MB and 684.5 MB for `full`. A full
+  run at the default `-j` takes 108.6 s and 1,795 MB of memory, and the unit files are 224.8 MB
+  (against 413.6 MB).
+- Format 12 writes each set of writes once ([Format 12](speed.md#format-12-shared-sets-of-reaching-definitions)),
+  so the full level now costs little more than the control level: eight 10,000-line programs take
+  4.1 s and 1.83 GB at the full level, 3.4 s and 1.81 GB at the control level.
+
+The control and summary levels do not compute the reaching definitions at all, rather than building
+and dropping them: eight 10,000-line programs take 3.4 s and 1.8 GB instead of 7.6 s and 4.8 GB, with
+the same output ([performance.md](../../execution/performance.md#time-of-the-control-and-summary-levels-2026-12-22)).
+
+The schema still has the `Definitions`, `DEFINES_INTO` and `REACHES` types and their indexes. The
+edge ids, the property `id`, are those of the full level. In `graph.ndjson` and `upsert.jsonl` the
+APOC id of an edge is its number in the file (`e1`, `e2`, ...), so these numbers differ from those of
+the full level; the unit files keep the FNV-1a hash of the edge id ([The line
+format](README.md#the-line-format)), the same at both levels. The manifest has `"level": "control"`; a base of
+another level is refused, and an upper layer of the control level works as the other levels do.
+
+## Summary level
+
+`analyze --level summary` writes the interface of a project and the skeleton of its programs for a
+scan of a large repository, not each statement. On the repository of 1,000 programs
+([Compression and speed](speed.md#compression-and-speed)) it is 118.5 MB of JSON lines and 6.7 MB gzipped,
+against 21,975.8 MB and 684.5 MB for `full`. It writes:
+
+- vertices: `Program`, `Routine`, `Copybook`, `File`, `FileDescription`, `Table`, `Column`,
+  `Container`, `Transaction`, `Section`, `Paragraph`, and the `Statement`s of `CALL` and `EXEC CICS`;
+- edges: `CONTAINS` between programs, sections and paragraphs (and into those statements), `COPIES`,
+  `DEFINES` to file descriptions, `ASSIGNED_TO`, `STARTS`, `CALLS` and `RUNS`;
+- no other statements, `BasicBlock`, `DataItem`, `REACHES`, `USES`, `PERFORMS`, `FLOWS_TO`, `READS`,
+  `WRITES`, `PASSES`, `HAS_PART`, `REDEFINES`, `OVERLAPS` or `HAS_RECORD`.
+
+The unit files hold the summary lines, and `upsert.jsonl.gz` of an upper layer is of the same level.
+The manifest has `"level": "summary"`; a base of another level is refused. The output is the same
+with any `-j`.
+
+## Drill down to one program
+
+`analyze --project <dir> --program <name> -o <dir>` writes the graph which the `full` level gives
+for one program, for a tool which scanned the repository at the `summary` or `control` level and
+now opens one program. `<name>` is its PROGRAM-ID, in any case; a nested program is named
+`OUTER/INNER`, or by its own name. The layer is a base layer, as `analyze -o` writes it:
+
+- `units/` has the unit (the source file) of the program only: all its programs, nested and later
+  ones included, at the `full` level, with statements, basic blocks, data items and `REACHES`;
+- `graph.ndjson.gz` (or `graph.ndjson` with `--compress none`) has the lines of that unit, the
+  shared vertices which it uses (copybooks, files, tables, columns, containers, transactions) and
+  the links made within it: `CALLS` to a program of the same unit or to a `Routine` of the run-time
+  system (with the `Routine` vertex), `PASSES` between its data items, `RUNS`;
+- no links to programs of other units: a `CALL` of a program in another unit stays as its statement
+  in the graph, and its `CALLS` edge, `PASSES` edges and the other program's vertex are not here
+  (they are in the `summary` or `control` graph); no `Program` with `found: false` is made for
+  them, and the statements have no `not_found` here;
+- `manifest.json` is that of a base layer of the one unit, with `"program": "<NAME>"` (the
+  PROGRAM-ID in upper case); `links.jsonl`, `shared.jsonl` and `schema.sql` are those of a base
+  layer, for the unit.
+
+Only files which hold `PROGRAM-ID` and the name are analyzed, so a drill makes the graph of one unit; a name which
+no unit has, or which more than one unit has, is an error, as is `--program` with `--base` or with
+`--level control|summary`. The error for a name in more than one unit names the units; `--program
+NAME@<unit>` takes the program of that unit, with the ids of [Names of programs](README.md#names-of-programs).
+
+The ids of a drill are those of the full graph. To decide the `@<unit>` of every program of the unit,
+a drill needs the names of the programs of every other program file, and takes them from a cache so
+that unchanged files are not parsed again:
+
+- the cache is `<root>/.cobaltite-analyze/names.json`, `<root>` being the project folder: for each program file, the names of
+  its programs in no other program, the key of the file ([Units, keys and the
+  manifest](#units-keys-and-the-manifest), without the shared names) and what was read for it;
+- a file whose key is unchanged is not parsed; a changed or new file is parsed for the names of its
+  programs (not for its graph); a file no longer in the project leaves the cache;
+- a base run which parses every unit (`analyze -o` at any level, without `--program`) writes the
+  names of all of them, so drills after a `summary` or `control` scan parse no other file; an upper
+  layer does not write the cache;
+- `run --coverage --project` takes its names from the same cache;
+- the file is written only when something changed, through a temporary file; the keys leave
+  `.cobaltite-analyze` out of the listing of a folder, so the cache changes no key;
+- an entry whose key matches is taken as it is, without checking its names: a hand-edited entry
+  that is still valid JSON is trusted; an unreadable file or one of another form is rebuilt;
+- to reset it, delete the folder `.cobaltite-analyze`; the next run finds every name again;
+- it belongs in `.gitignore` (`/.cobaltite-analyze/`), as it depends on the machine (the hash of the
+  executable, the current folder);
+- on a read-only tree the cache cannot be written: each run warns `<path>: <error>; the names of the
+  programs are found again in the next run.` on standard error and parses every other file, with
+  the same ids;
+- `apps/cobaltite-cli/tests/graph.rs` `drill_names_from_the_cache`: an unchanged project writes
+  nothing and uses the kept names, a changed file is parsed again, a file which takes the PROGRAM-ID
+  of another gives both `@<unit>` as in the full graph, a removed file leaves the cache.
+
+With the cache a drill parses only the files of the name and those that changed; without it, on
+1,000 programs, it takes seven times as long (23.70 s against 3.24 s). Measured on 2026-12-23:
+
+- projects made by `parse_speed write-corpus <dir> 100|1000 3000`, without a `cobaltite.toml`
+  (default settings);
+- the build machine of [Compression and speed](speed.md#compression-and-speed), `-j 32`, load average 8 to
+  20; one run of `/usr/bin/time` each (wall time, maximum resident set size);
+- "one other file changed": a comment line added at the end of `PGM0001.pco`.
+
+| | `proj100` | 1,000 programs |
+|---|---:|---:|
+| `analyze -o` (full) | 5.90 s, 3,520 MB | |
+| `--program PGM0000`, no cache (every file parsed for its names) | 5.54 s, 3,414 MB | 23.70 s, 3,790 MB |
+| `--program PGM0000`, cache current | 2.31 s, 1,436 MB | 3.24 s, 1,549 MB |
+| `--program PGM0000`, one other file changed | 3.28 s, 1,528 MB | 4.10 s, 1,636 MB |
+| `--program PGM0000` after a full run | 2.33 s, 1,436 MB | |
+| Output of the drill, all | 0.51 MB | 0.50 MB |
+
+Before drills read the names of the other files, on `proj100` with the settings of [Compression and
+speed](speed.md#compression-and-speed):
+
+| | `analyze -o` (full) | `--program PGM0000` |
+|---|---:|---:|
+| Wall time (load average) | 14.0 s (7) | 1.9 s (7) |
+| Peak memory | 1,583 MB | 195 MB |
+| `graph.ndjson.gz` | 68.06 MB | 0.67 MB |
+| `units/` | 41.30 MB | 0.41 MB |
+| `manifest.json` | 2.51 MB | 0.02 MB |
+| all output | 112.3 MB | 1.13 MB |

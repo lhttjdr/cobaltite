@@ -1,7 +1,7 @@
 //! The lines of COBOL in the class files of the Java translation, for debuggers and coverage: a
 //! SourceDebugExtension of JSR-45, which maps the lines of the COBOL to the lines of the generated
 //! Java ([`Class::table`], as `COBOL_LINES` has them). JaCoCo does not read it; `cobaltite coverage
-//! jacoco` maps its report back to the COBOL with it (docs/coverage.md, "Java").
+//! jacoco` maps its report back to the COBOL with it (docs/execution/coverage.md, "Java").
 
 use std::path::Path;
 

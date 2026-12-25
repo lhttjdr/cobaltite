@@ -1,4 +1,4 @@
-//! The machine-readable output of `check`, `run` and `test` (`--json`), see docs/json.md.
+//! The machine-readable output of `check`, `run` and `test` (`--json`), see docs/using/json.md.
 //!
 //! Positions and names are written as in the CFG/DFD export, so that a tool can join them:
 //! `file` relative to the project (or the current folder), with `/`; `line` and `column` from 1, in
@@ -90,7 +90,7 @@ impl Paths {
         json!({ "file": self.name(&source.to_string_lossy()), "copy": [] })
     }
 
-    /// Where a finding of the linter is (docs/lint.md, Output): the place the linter keeps, written as
+    /// Where a finding of the linter is (docs/using/lint.md, Output): the place the linter keeps, written as
     /// `node` writes a position. Without one, only the file.
     pub fn place(&self, source: &Path, place: Option<&cobaltite_lint::Place>) -> Value {
         let Some(p) = place else { return self.file(source) };
@@ -151,7 +151,13 @@ impl Paths {
 /// (syntax, preprocessing, problem, uncertain, remark); `id` is one of [`ids::ALL`].
 pub fn diagnostic(severity: &str, kind: &str, id: &str, text: &str, position: Value) -> Value {
     debug_assert!(ids::ALL.iter().any(|(i, _)| *i == id), "{id}");
-    json!({ "severity": severity, "kind": kind, "id": id, "text": text, "position": position })
+    let mut d = json!({ "severity": severity, "kind": kind, "id": id, "text": text, "position": position });
+    // Bytes which are no character of the encoding: in a comment, which does not change what runs, or
+    // in program text (cobaltite_parser::bad_bytes).
+    if id == ids::ENCODING_BYTES {
+        d["in"] = json!(if cobaltite_parser::bad_bytes::is_in_comment(text) { "comment" } else { "program" });
+    }
+    d
 }
 
 /// Writes the document on one line to standard output.
@@ -194,6 +200,19 @@ impl Sink {
         match self {
             Sink::Text => eprintln!("{line}"),
             Sink::Json(paths, found) => found.push(diagnostic("warning", kind, id, text, at(paths))),
+        }
+    }
+
+    /// A diagnostic made in full by `made`, for those whose ID is not one of [`ids::ALL`], as the codes
+    /// of behaviour no manual settles (`crate::unspecified`). `line` is printed without `--json`.
+    pub fn made(&mut self, line: &str, is_error: bool, made: impl FnOnce(&Paths) -> Value) {
+        match self {
+            Sink::Text if is_error => crate::terminal::complain(line),
+            Sink::Text => eprintln!("{line}"),
+            Sink::Json(paths, found) => {
+                let d = made(paths);
+                found.push(d);
+            }
         }
     }
 

@@ -20,7 +20,7 @@ pub const GO_TO: &str = "lint.flow.go-to";
 pub const FALL_THROUGH: &str = "lint.flow.fall-through";
 
 /// A GO TO from a paragraph which an active PERFORM runs, to a procedure outside the range of that PERFORM.
-/// Which PERFORM returns then differs between compilers and settings (docs/compatibility.md, PERFORM-TYPE), so it is
+/// Which PERFORM returns then differs between compilers and settings (docs/dialects/compatibility/option-effects.md, PERFORM-TYPE), so it is
 /// a matter of style to avoid it.
 pub const GO_TO_OUT_OF_RANGE: &str = "lint.flow.go-to-out-of-range";
 

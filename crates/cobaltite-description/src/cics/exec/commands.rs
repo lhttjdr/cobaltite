@@ -5,7 +5,7 @@
 use cobaltite_runtime::cics::{CicsCommand, Command, Value, CONDITIONS};
 use cobaltite_runtime::Decimal;
 
-use super::{has, option, raised, wrong, Containers, Docs, Done, Executes, Maps, Spools, Storage, Store, Tasks, Terminal, Times, Webs, LONGEST};
+use super::{decide, has, option, raised, unsettled, wrong, Containers, Docs, Done, Executes, Maps, Spools, Storage, Store, Tasks, Terminal, Times, Webs, LONGEST};
 use crate::executing::Problem;
 use crate::{fits, words, Forced};
 
@@ -43,7 +43,8 @@ const RETURN_CODES: &[(u8, &str, usize, u8)] = &[
 ];
 
 /// The abend codes of conditions: "AEIA" in "CICS Transaction Server for z/OS,
-/// Messages and Codes".
+/// Messages and Codes"; ENDINPT and NOTALLOC from the table of AEIx, AEXx and AEYx in CICS/MVS 2.1.2
+/// Messages and Codes (SC33-0514-2, 1991) p. 232, where the pages of CICS TS here are silent.
 const CODES: &[(&str, &str)] = &[
     ("ERROR", "AEIA"), ("EOF", "AEID"), ("EODS", "AEIE"), ("INBFMH", "AEIG"), ("NONVAL", "AEII"), ("NOSTART", "AEIJ"),
     ("TERMIDERR", "AEIK"), ("FILENOTFOUND", "AEIL"), ("NOTFND", "AEIM"), ("DUPREC", "AEIN"), ("DUPKEY", "AEIO"), ("INVREQ", "AEIP"),
@@ -58,11 +59,15 @@ const CODES: &[(&str, &str)] = &[
     ("SEGIDERR", "AEYP"), ("SYSIDERR", "AEYQ"), ("ISCINVREQ", "AEYR"), ("ENVDEFERR", "AEYT"), ("IGREQCD", "AEYU"),
     ("SESSIONERR", "AEYV"), ("USERIDERR", "AEYX"), ("CBIDERR", "AEYZ"), ("INVEXITREQ", "AEY0"), ("INVPARTNSET", "AEY1"),
     ("INVPARTN", "AEY2"), ("PARTNFAIL", "AEY3"), ("NOTAUTH", "AEY7"), ("CHANGED", "AEZE"), ("RESUNAVAIL", "AEZU"),
-    ("CHANNELERR", "AEZV"),
+    ("CHANNELERR", "AEZV"), ("ENDINPT", "AEIH"), ("NOTALLOC", "AEYY"),
 ];
 
-/// The default action for these is to go on.
-pub const IGNORED: [&str; 5] = ["EOC", "RDATT", "WRBRK", "RETPAGE", "EXPIRED"];
+/// The default action for these is to go on. Of the API reference of CICS TS 5.3 (SC34-7402-00):
+/// "ignore the condition" for OVERFLOW (SEND MAP), SIGNAL, SESSBUSY and SYSBUSY (ALLOCATE), and
+/// "return control to the application program at the point immediately following the ROUTE
+/// command" for RTEFAIL and RTESOME (ROUTE); CICS/MVS 2.1.2 (SC33-0512-1, 1991) pp. 218 and 262
+/// say the same of OVERFLOW, SIGNAL, RTEFAIL and RTESOME.
+pub const IGNORED: [&str; 11] = ["EOC", "RDATT", "WRBRK", "RETPAGE", "EXPIRED", "OVERFLOW", "SIGNAL", "SESSBUSY", "SYSBUSY", "RTEFAIL", "RTESOME"];
 
 /// What CICS does by default for a condition which nothing handles: `None` to go on, or else
 /// the code of the abend.
@@ -75,7 +80,7 @@ pub fn by_default(text: &str, condition: &str) -> Result<Option<&'static str>, P
     }
     match CODES.iter().find(|x| x.0 == condition) {
         Some((_, code)) => Ok(Some(code)),
-        None => wrong(format!("not supported: {condition} after {text}, as it is not known what CICS does")),
+        None => unsettled(decide("UCI010"), format!("not supported: {condition} after {text}, as it is not known what CICS does")),
     }
 }
 
@@ -92,10 +97,10 @@ pub trait Commands: Executes {
         let resource = ["FILE", "QUEUE", "MAP", "PROGRAM", "TRANSID"].iter().find_map(|n| option(c, n));
         if let Some(Value::Name(..)) = resource.filter(|_| !matches!(c.command, CicsCommand::Retrieve)) {
             let name = ["FILE", "QUEUE", "MAP", "PROGRAM", "TRANSID"].iter().find(|n| has(c, n)).expect("it has one");
-            let name = self.name_in(c, name)?.unwrap_or_default();
-            self.eib_text("EIBRSRCE", name.as_bytes());
+            let (_, name) = self.name_with_bytes_in(c, name)?.unwrap_or_default();
+            self.eib_text("EIBRSRCE", &name)?;
             if has(c, "FILE") {
-                self.eib_text("EIBDS", name.as_bytes());
+                self.eib_text("EIBDS", &name)?;
             }
         }
         Ok(())
@@ -110,6 +115,24 @@ pub trait Commands: Executes {
             let (at, value) = found.map_or((3, number as u8), |r| (r.2, r.3));
             code[at] = value;
         }
+        // "When SYSIDERR occurs, further information is provided in bytes 1 and 2 of EIBRCODE":
+        // X'0C00', "name not that of TCTSE", for a name which no system has (EIB fields, EIBRCODE,
+        // note 1 and figure 5 of the API reference of 5.3, SC34-7402-00). LINK has no row for
+        // SYSIDERR there, so its byte 3 is EIBRESP, as for every condition without one ("byte 3 of
+        // EIBRCODE has the same value as EIBRESP", the note of EIBRCODE). For a SYSIDERR which the
+        // description gives for another cause, figure 5 has other values, which it does not tell.
+        // X'0800', "no session available, all sessions are out of service, or released, or being
+        // quiesced", under X'08..', "sysid is not available", for a link which is out of service.
+        if condition == "SYSIDERR" && found_row(c.function[0], condition) {
+            if let Some(bytes) = self.unavailable_system(c)? {
+                code[1..3].copy_from_slice(&bytes);
+            } else if self.program_uses("EIBRCODE") {
+                return wrong(format!(
+                    "not supported: SYSIDERR of the description of the input in a program which uses EIBRCODE, as its bytes 1 and 2 tell the cause (figure 5 of EIBRCODE in the API reference), which the description does not give: {}",
+                    c.text
+                ));
+            }
+        }
         self.eib_field("EIBRCODE").copy_from_slice(&code);
         for (field, place, n) in [("EIBRESP", &c.resp, number), ("EIBRESP2", &c.resp2, resp2)] {
             self.eib_number(field, n as i128);
@@ -120,13 +143,13 @@ pub trait Commands: Executes {
         Ok(())
     }
 
-    /// A condition which the description has for this command.
+    /// A condition which the description has for this command, or SYSIDERR for a system which
+    /// is neither the local one nor described.
     fn forced(&mut self, c: &Command<Self::Parts>) -> Result<Option<(&'static str, i32)>, Problem> {
         if let Some(forced) = self.forced_condition(c)? {
             return Ok(Some(forced));
         }
-        self.on_this_system(c)?;
-        Ok(None)
+        self.on_this_system(c)
     }
 
     /// SYSID which names the local system, which ASSIGN SYSID gives: "in which case the resource
@@ -134,18 +157,94 @@ pub trait Commands: Executes {
     /// definitions on the local system are not referenced, unless the SYSID option names the local
     /// system" (function shipping, dfht124), "If you specify a local system name in the SYSID
     /// option ..., CICS ignores the name" (LINK, dfhp4_link).
-    fn on_this_system(&self, c: &Command<Self::Parts>) -> Result<(), Problem> {
-        let Some(sysid) = self.name_in(c, "SYSID")? else { return Ok(()) };
-        let local = self.description().and_then(|d| d.cics.as_ref()).and_then(|c| c.assigns.get("SYSID"));
-        match local {
-            Some(crate::Value::Text(name)) if name.trim_end() == sysid.trim_end() => Ok(()),
-            Some(crate::Value::Text(_)) => wrong(format!(
-                "not supported: SYSID('{}'), which is not the local system, SYSID in `cics.assign`, as nothing describes another one: {}",
-                sysid.trim_end(),
-                c.text
-            )),
-            _ => wrong(format!("the description of the input needs the name of the local system, as a text, as SYSID in `cics.assign`: {}", c.text)),
+    ///
+    /// A name which is "neither the local system nor a remote system that is defined by a
+    /// CONNECTION or IPCONN definition" is SYSIDERR (dfhp4_read, dfhp4_write), with RESP2 130 for
+    /// the commands for files, 4 for READQ TS and WRITEQ TS, 18 for LINK, "The SYSID specified
+    /// cannot be found in the intersystem table" (dfhp4_link), and none for the others.
+    ///
+    /// A system which `cics.systems` describes gets the commands for its files and queues shipped
+    /// to it, with "any of the exception conditions for the command that can occur if the resource
+    /// is local" (Intercommunication Guide 5.3, SC34-7415-00, "Function shipping exception
+    /// conditions", p. 253); START is only written. If "The link to the remote system is out of
+    /// service" (the same page), it is SYSIDERR: RESP2 130 for files, where "SYSIDERR also occurs
+    /// when the link to the remote system is closed" (dfhp4_read, dfhp4_write, dfhp4_delete), 4 for
+    /// READQ TS and WRITEQ TS, of which "The link to the remote system is closed" is one case
+    /// (dfhp4_readqts, dfhp4_writeqts), 28 for LINK, "The remote system specified by SYSID is not
+    /// in service" (dfhp4_link), and none for the others (dfhp4_deleteqts, dfhp4_writeqtd,
+    /// dfhp4_start, dfhp4_cancel).
+    fn on_this_system(&self, c: &Command<Self::Parts>) -> Result<Option<(&'static str, i32)>, Problem> {
+        use CicsCommand::*;
+        let Some(sysid) = self.name_in(c, "SYSID")? else { return Ok(None) };
+        let cics = self.description().and_then(|d| d.cics.as_ref());
+        let Some(crate::Value::Text(local)) = cics.and_then(|c| c.assigns.get("SYSID")) else {
+            return wrong(format!("the description of the input needs the name of the local system, as a text, as SYSID in `cics.assign`: {}", c.text));
+        };
+        if local.trim_end() == sysid {
+            return Ok(None);
         }
+        needs_lengths(c)?;
+        let system = cics.and_then(|x| x.systems.iter().find(|s| s.name == sysid));
+        let resp2 = match (c.command, system) {
+            (_, Some(s)) if !s.out_of_service => {
+                return match c.command {
+                    Link => wrong(format!(
+                        "not supported: LINK with SYSID('{sysid}'), a remote system which `cics.systems` describes, which would run the program there as the server of a distributed program link: {}",
+                        c.text
+                    )),
+                    Cancel => wrong(format!(
+                        "not supported: CANCEL with SYSID('{sysid}'), a remote system which `cics.systems` describes, as the description does not tell which START requests that system has: {}",
+                        c.text
+                    )),
+                    Read | ReadNext | ReadPrevious | Write | Rewrite | Delete | Unlock | StartBrowse | ResetBrowse | EndBrowse | ReadTs | WriteTs
+                    | DeleteTs | ReadTd | WriteTd | DeleteTd | Start => Ok(None),
+                    _ => wrong(format!("not supported: SYSID of EXEC CICS {}, which is not shipped: {}", c.command.name(), c.text)),
+                };
+            }
+            // "Provided that the remote system is directly connected to this CICS system, and that
+            // you specify the NOCHECK option on the START command, you can arrange for the request
+            // to be queued locally", by LOCALQ(YES) or the exits XISLCLQ and XISQLCL
+            // (Intercommunication Guide 5.3, "Local queuing of START commands", p. 59).
+            (Start, Some(_)) if has(c, "NOCHECK") => {
+                return wrong(format!(
+                    "not supported: START NOCHECK to SYSID('{sysid}'), whose link is out of service, as the description does not tell whether the request is queued locally (LOCALQ, XISLCLQ, XISQLCL) or ends with SYSIDERR: {}",
+                    c.text
+                ));
+            }
+            (Read | ReadNext | ReadPrevious | Write | Rewrite | Delete | Unlock | StartBrowse | ResetBrowse | EndBrowse, _) => 130,
+            (ReadTs | WriteTs, _) => 4,
+            (Link, None) => 18,
+            (Link, Some(_)) => 28,
+            // The pages of DELETEQ TS, of the commands for transient data and of CANCEL give no
+            // RESP2 for SYSIDERR; those of START, 1 and 2, are for routing and CHANNEL.
+            (DeleteTs | ReadTd | WriteTd | DeleteTd | Start | Cancel, _) => 0,
+            _ => return wrong(format!("not supported: SYSID of EXEC CICS {}, for which no page gives SYSIDERR: {}", c.command.name(), c.text)),
+        };
+        Ok(Some(("SYSIDERR", resp2)))
+    }
+
+    /// Bytes 1 and 2 of EIBRCODE, if SYSID names a system which is neither the local one nor
+    /// described, X'0C00', or one whose link is out of service, X'0800' (figure 5 of EIBRCODE).
+    fn unavailable_system(&self, c: &Command<Self::Parts>) -> Result<Option<[u8; 2]>, Problem> {
+        let Some(sysid) = self.name_in(c, "SYSID")? else { return Ok(None) };
+        let cics = self.description().and_then(|d| d.cics.as_ref());
+        let Some(crate::Value::Text(local)) = cics.and_then(|c| c.assigns.get("SYSID")) else { return Ok(None) };
+        if local.trim_end() == sysid {
+            return Ok(None);
+        }
+        Ok(match cics.and_then(|x| x.systems.iter().find(|s| s.name == sysid)) {
+            None => Some([0x0c, 0x00]),
+            Some(s) if s.out_of_service => Some([0x08, 0x00]),
+            Some(_) => None,
+        })
+    }
+
+    /// Whether SYSID names a remote system which `cics.systems` describes, to which the command is
+    /// shipped.
+    fn is_shipped(&self, c: &Command<Self::Parts>) -> Result<bool, Problem> {
+        let Some(sysid) = self.name_in(c, "SYSID")? else { return Ok(false) };
+        let cics = self.description().and_then(|d| d.cics.as_ref());
+        Ok(cics.is_some_and(|x| x.systems.iter().any(|s| s.name == sysid)))
     }
 
     fn forced_condition(&mut self, c: &Command<Self::Parts>) -> Result<Option<(&'static str, i32)>, Problem> {
@@ -186,7 +285,11 @@ pub trait Commands: Executes {
             return raised("INVREQ", 2);
         }
         self.no_open_report("RETURN")?;
-        self.commarea_in(c)?;
+        // What RETURN TRANSID passes to the next task is sent: LINK and XCTL pass theirs as CALL
+        // does (`undefined::end_sent`).
+        if let Some((at, length)) = self.commarea_in(c)? {
+            self.sent_bytes(c, "COMMAREA", at, length)?;
+        }
         let channel = self.channel_for(c, "CHANNEL", false)?;
         if !c.options.is_empty() {
             let lines = self.told_containers(channel);
@@ -200,8 +303,18 @@ pub trait Commands: Executes {
     fn common_command(&mut self, c: &Command<Self::Parts>) -> Done<()> {
         use CicsCommand::*;
         match c.command {
-            Read | ReadNext | ReadPrevious | Write | Rewrite | Delete | Unlock | StartBrowse | ResetBrowse | EndBrowse => self.file_command(c),
-            ReadTs | WriteTs | DeleteTs | ReadTd | WriteTd | DeleteTd => self.queue_command(c),
+            Read | ReadNext | ReadPrevious | Write | Rewrite | Delete | Unlock | StartBrowse | ResetBrowse | EndBrowse => {
+                let shipped = self.ships(c)?;
+                let done = self.file_command(c);
+                self.ships_back(shipped);
+                done
+            }
+            ReadTs | WriteTs | DeleteTs | ReadTd | WriteTd | DeleteTd => {
+                let shipped = self.ships(c)?;
+                let done = self.queue_command(c);
+                self.ships_back(shipped);
+                done
+            }
             SyncPoint => self.sync_point(c),
             Send | SendText | SendMap | SendControl | SendPage => self.sends(c),
             PurgeMessage => self.purges_message(c),
@@ -239,3 +352,41 @@ pub trait Commands: Executes {
 }
 
 impl<E: Executes + ?Sized> Commands for E {}
+
+/// Whether the table of EIBRCODE has a row for this condition of a command.
+fn found_row(function: u8, condition: &str) -> bool {
+    RETURN_CODES.iter().any(|r| r.0 == function && r.1 == condition)
+}
+
+/// What a command for a file needs with SYSID of another system, as CICS cannot find it in the
+/// resource definition then (API reference of 5.3, SC34-7402-00):
+/// - LENGTH of READ, READNEXT, READPREV, WRITE and REWRITE: "This option must be specified if
+///   SYSID is specified" (dfhp4_read, dfhp4_readnext, dfhp4_readprev, dfhp4_write,
+///   dfhp4_rewrite); that of WRITE can be left to FROM only in assembler language and PL/I;
+/// - KEYLENGTH of READ, READNEXT, READPREV, DELETE, STARTBR and RESETBR "If you specify SYSID, and
+///   omit both RBA and RRN" (dfhp4_read, dfhp4_readnext, dfhp4_readprev, dfhp4_delete,
+///   dfhp4_startbr, dfhp4_resetbr), and of WRITE without RBA, XRBA and RRN (dfhp4_write).
+///
+/// Without them "an INVREQ with RESP2=23 might occur" (dfhp4_write), which is no rule, so such a
+/// command is refused. XRBA counts as RBA does, as KEYLENGTH does not go with it.
+fn needs_lengths<P: cobaltite_runtime::cics::Parts>(c: &Command<P>) -> Result<(), Problem> {
+    use CicsCommand::*;
+    let numbered = ["RBA", "XRBA", "RRN"].iter().any(|o| has(c, o));
+    let (length, keylength) = match c.command {
+        Read | ReadNext | ReadPrevious | Write => (true, !numbered),
+        Rewrite => (true, false),
+        StartBrowse | ResetBrowse => (false, !numbered),
+        Delete => (false, !numbered && has(c, "RIDFLD")),
+        _ => (false, false),
+    };
+    for (needed, option) in [(length, "LENGTH"), (keylength, "KEYLENGTH")] {
+        if needed && !has(c, option) {
+            return wrong(format!(
+                "not supported: EXEC CICS {} with SYSID of another system and without {option}, which CICS cannot find in the resource definition then: {}",
+                c.command.name(),
+                c.text
+            ));
+        }
+    }
+    Ok(())
+}

@@ -1,6 +1,7 @@
 id: GUID-E8D2C1D1-CB9A-4CE7-9EEC-0B5566B55588
 page: GUID-09EFFEEC-D648-491E-A3A8-B657319CD49B メソッド名 (COBOL 言語リファレンス), method-header
-versions: 3.0-11.0
+versions: 2.3U2-11.0
+# 2.3 Update 2 (ED23U2, VC23U2): GUID-09EFFEEC-D648-491E-A3A8-B657319CD49B draws GUID-E8D2C1D1-CB9A-4CE7-9EEC-0B5566B55588 with the bytes of 3.0, where 2.3 and 2.3 Update 1 draw the picture of GUID-E8D2C1D1-CB9A-4CE7-9EEC-0B5566B55588@2.3
 note: the image of Visual COBOL 3.0 and 4.0 is the same, bytes and name, on the page of the same ID (amc.rocketsoftware.co.jp/manuals/VC30/Eclipse and VC40, checked 2026-12-18); the local copies of 3.0 to 7.0 lack the page
 place: source
 icons: ISO2002 MF | the page has no line of icons; those of HRLHLHPDFX06, the METHOD-ID paragraph of the COBOL language reference
@@ -27,6 +28,23 @@ known: METHOD-ID M1 USING PAR1 PAR1 . | FLAG"ISO2002" not flagged | boxed NET JV
 known: METHOD-ID M1 ATTRIBUTE ATT1 . | FLAG"ISO2002" not flagged | boxed NET JVM in the METHOD-ID paragraph of the COBOL language reference (GUID-AFDE1C5D of HRLHLHPDFX06), which FLAG"ISO2002" reports; this page draws no box
 known: METHOD-ID M1 SYNC ABSTRACT OVERRIDE PUBLIC USING PAR1 ATTRIBUTE ATT1 . | FLAG"ISO2002" not flagged | boxed NET JVM in the METHOD-ID paragraph of the COBOL language reference (GUID-AFDE1C5D of HRLHLHPDFX06), which FLAG"ISO2002" reports; this page draws no box
 known: METHOD-ID M1 ATTRIBUTE ATT1 USING PAR1 PUBLIC OVERRIDE ABSTRACT SYNC . | FLAG"ISO2002" not flagged | boxed NET JVM in the METHOD-ID paragraph of the COBOL language reference (GUID-AFDE1C5D of HRLHLHPDFX06), which FLAG"ISO2002" reports; this page draws no box
+known: METHOD-ID M1 ABSTRACT . | MF:16,MF:17,MF:18 flagged (sourced) | the METHOD-ID paragraph of the COBOL language reference of 2.1 to 4.0 (HRLHLHPDFX06, spec GUID-AFDE1C5D@3.0-4.0) draws AS literal, IS with PUBLIC, PRIVATE, INTERNAL or PROTECTED (one or both of the last two), OVERRIDE or REDEFINE, and IS FINAL or ABSTRACT, each alone, which the method header of the managed COBOL reference of 2.1 to 2.3 does not
+known: METHOD-ID M1 AS "LIT1" . | MF:16,MF:17,MF:18 flagged (sourced) | the same as for ABSTRACT
+known: METHOD-ID M1 FINAL . | MF:16,MF:17,MF:18 flagged (sourced) | the same as for ABSTRACT
+known: METHOD-ID M1 INTERNAL . | MF:16,MF:17,MF:18 flagged (sourced) | the same as for ABSTRACT
+known: METHOD-ID M1 INTERNAL PROTECTED . | MF:16,MF:17,MF:18 flagged (sourced) | the same as for ABSTRACT
+known: METHOD-ID M1 OVERRIDE . | MF:16,MF:17,MF:18 flagged (sourced) | the same as for ABSTRACT
+known: METHOD-ID M1 PRIVATE . | MF:16,MF:17,MF:18 flagged (sourced) | the same as for ABSTRACT
+known: METHOD-ID M1 PROTECTED . | MF:16,MF:17,MF:18 flagged (sourced) | the same as for ABSTRACT
+known: METHOD-ID M1 PROTECTED INTERNAL . | MF:16,MF:17,MF:18 flagged (sourced) | the same as for ABSTRACT
+known: METHOD-ID M1 REDEFINE . | MF:16,MF:17,MF:18 flagged (sourced) | the same as for ABSTRACT
+known: METHOD-ID M1 (PAR1 AS BINARY-LONG) . | MF:17 flagged (sourced) | the method signature came with 2.2 Update 1, level 17 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, pp. 87 and 88; GUID-39FA2022)
+known: METHOD-ID M1 RETURNING R1 AS BINARY-LONG . | MF:17,MF:18 flagged (sourced) | the method signature came with 2.2 Update 1, level 17 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, pp. 87 and 88; GUID-39FA2022)
+known: METHOD-ID M1 ATTRIBUTE ATT1 USING PAR1 PUBLIC OVERRIDE ABSTRACT SYNC . | MF:16,MF:17,MF:18 flagged | a gap: the pictures of 2.1 to 2.3 (the method header GUID-8A2449BE, HRLHLHPDFX06) draw the phrases in a fixed order, STATIC, EXTENSION and FINAL as alternatives, and FOR interface-name without TYPE; the grammar takes the modifiers of the method header in any order and together, at every level
+known: METHOD-ID M1 EXTENSION FINAL STATIC . | MF:16,MF:17,MF:18 flagged | a gap: the pictures of 2.1 to 2.3 (the method header GUID-8A2449BE, HRLHLHPDFX06) draw the phrases in a fixed order, STATIC, EXTENSION and FINAL as alternatives, and FOR interface-name without TYPE; the grammar takes the modifiers of the method header in any order and together, at every level
+known: METHOD-ID M1 STATIC FINAL EXTENSION . | MF:16,MF:17,MF:18 flagged | a gap: the pictures of 2.1 to 2.3 (the method header GUID-8A2449BE, HRLHLHPDFX06) draw the phrases in a fixed order, STATIC, EXTENSION and FINAL as alternatives, and FOR interface-name without TYPE; the grammar takes the modifiers of the method header in any order and together, at every level
+known: METHOD-ID M1 SYNC ABSTRACT OVERRIDE PUBLIC USING PAR1 ATTRIBUTE ATT1 . | MF:16,MF:17,MF:18 flagged | a gap: the pictures of 2.1 to 2.3 (the method header GUID-8A2449BE, HRLHLHPDFX06) draw the phrases in a fixed order, STATIC, EXTENSION and FINAL as alternatives, and FOR interface-name without TYPE; the grammar takes the modifiers of the method header in any order and together, at every level
+known: METHOD-ID M1 FOR TYPE IF1 . | MF:16,MF:17,MF:18 flagged | a gap: the pictures of 2.1 to 2.3 (the method header GUID-8A2449BE, HRLHLHPDFX06) draw the phrases in a fixed order, STATIC, EXTENSION and FINAL as alternatives, and FOR interface-name without TYPE; the grammar takes the modifiers of the method header in any order and together, at every level
 ---
 METHOD-ID method-name [ AS string-literal ]
   [ {| SYNC

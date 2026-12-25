@@ -33,6 +33,11 @@ pub struct Options {
 pub(crate) struct Unknown {
     name: String,
     keys: Vec<&'static str>,
+    /// Of those, the ones whose point of the registry the resolver refused (docs/unspecified-behaviour.md):
+    /// their refusal says how the user can accept them.
+    refused: Vec<(&'static str, cobaltite_rules::unspecified::Refusal)>,
+    /// The points of rules without a value which the policy accepted, with their warnings.
+    notices: Vec<cobaltite_rules::unspecified::Notice>,
     after_table: Option<AfterTable>,
     /// The bytes of an address.
     address: Option<u64>,
@@ -60,6 +65,9 @@ pub(crate) struct Lowerer<'a> {
     /// The program which contains it.
     pub outer: Outer<'a>,
     utf8: bool,
+    /// The codes of the characters of the source which its encoding has more than one code for, see
+    /// [`Lowerer::bytes_of`].
+    source_bytes: &'a cobaltite_core::sources::SourceBytes,
     /// See [`Options::coverage`].
     pub coverage: bool,
     /// What [`Operation::Count`] counts, see [`crate::Program::probes`].
@@ -90,7 +98,29 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) dbcs_literals: Cell<Option<bool>>,
     /// [MF] The MOVE being lowered moves a DBCS literal.
     pub(crate) moved_dbcs_literal: Cell<bool>,
+    /// [MF] `old_nchar_literal` has taken a quoted literal for an NCHAR literal, see `value_or_dbcs_literal`.
+    pub(crate) quoted_dbcs_literal: Cell<bool>,
+    /// [MF] Whether DBSPACE is turned, the other setting than the program has, for the statement or data description which
+    /// is lowered (`sem::Program::dbcs_space_turned`, HHBUCHCOMP08): what [`Self::micro_focus_dbcs`] gives for the DBCS
+    /// space of items and SPACE there. The programs it is in share it, as the same statement is lowered for all of them: a
+    /// GLOBAL item of one around it, used in a statement of this one, has the setting of that statement.
+    pub(crate) dbcs_space_turned: Rc<Cell<bool>>,
+    /// Where the literal being lowered is written, when that is not the node which uses it: the
+    /// definition of a constant, the VALUE of an item. [`Lowerer::bytes_of`] finds the codes of its
+    /// characters there; see [`Lowerer::with_codes_of`].
+    pub(crate) codes_of: std::cell::RefCell<Option<Rc<Tree>>>,
+    /// [MF] The condition being lowered is that of IF, EVALUATE or PERFORM UNTIL, whose comparisons DBSPACE"MIXED"
+    /// defines (HRCDRHCDIR2J), see `Lowerer::texts`.
+    pub(crate) mixed_defined: Cell<bool>,
+    /// [MF] The warning of the point UDI007 (the default of DBCS of 2.1 to 4.0, `Settings::dbcs_level`) where the
+    /// policy accepted it and a DBCS item or literal needed the level.
+    pub(crate) dbcs_notice: std::cell::RefCell<Option<cobaltite_rules::unspecified::Notice>>,
+    /// The warnings of the other points of the registry which the policy accepted while the program was lowered
+    /// (docs/unspecified-behaviour.md), as UDT042 and UDT043.
+    pub(crate) notices: std::cell::RefCell<Vec<cobaltite_rules::unspecified::Notice>>,
     pub parameters: Vec<ItemId>,
+    /// [MF] The copies BY CONTENT and BY VALUE of a whole formal parameter, see [`crate::Program::parameter_copies`].
+    pub(crate) parameter_copies: Vec<(usize, usize)>,
     /// Those which are BY VALUE.
     pub by_value: Vec<ItemId>,
     /// What is after RETURNING in the header.
@@ -121,8 +151,17 @@ pub(crate) struct Lowerer<'a> {
     /// The arithmetic statement being lowered rounds all its receivers, see
     /// `rounds_after_floating` of the settings.
     pub rounds_all: Cell<bool>,
+    /// An arithmetic statement with ARITH(EXTEND) is being lowered: its operands and receivers can be COMP-1 or
+    /// COMP-2 items, which `Lowerer::extended_floats` checks for the whole statement.
+    pub floats_by_statement: Cell<bool>,
     /// In DIVIDE with CHECKDIV"ACOS", where the divisor is known not to be zero, see `Lowerer::divide`.
     pub divides_by_not_zero: Cell<bool>,
+    /// How many operations more than the source the multiplications into which `**` by integral literals was
+    /// expanded have (n - 2 for each, as `**` was one), since it was set to 0, so that
+    /// ARITHMETIC"OSVS" can tell a single pair of operands in the source (GC26-3857-3, p. 419).
+    pub power_products: Cell<isize>,
+    /// Those of the expression of the COMPUTE being lowered, for `compute_for`.
+    pub computed_products: Cell<Option<isize>>,
     /// An item whose value is undefined in the statements being lowered, and the first of them
     /// which reads it: see `accept_from_outside`.
     pub undefined: Option<(Place, Option<String>)>,
@@ -155,6 +194,9 @@ pub(crate) struct Lowerer<'a> {
     pub mentions: Option<crate::debugging::Mentions>,
     /// What new blocks have for [`Block::segment`].
     pub segment: Option<u8>,
+    /// [MF] SPZERO of the statement which is lowered, `None` outside statements: what [`crate::Block::spaces_zero`] has for the
+    /// operations it adds (HRCDRHCDIR64).
+    pub spaces_zero: Option<bool>,
     /// For each token which a COPY statement brought in, where that statement is: see [`crate::syntax::copies`].
     pub copies: crate::syntax::Copies,
     /// The statements so far, see [`crate::Program::statements`].
@@ -169,6 +211,8 @@ pub(crate) struct Lowerer<'a> {
     /// The entries of the SCREEN SECTION.
     pub screens: Vec<crate::screens::Entry>,
     pub cursors: Vec<Cursor>,
+    /// The DECLARE of each of `cursors`, by its index, for the codes of its query which OPEN sends.
+    pub(crate) declarations: Vec<Rc<Tree>>,
     /// The statements which DECLARE STATEMENT puts at a database: the name, AT, and whether
     /// it is in this program.
     pub statements_at: Vec<(String, Rc<Tree>, bool)>,
@@ -178,8 +222,10 @@ pub(crate) struct Lowerer<'a> {
     /// The dimension of each host table from EXEC SQL ARRAYLEN, by its item: the host variable,
     /// its name, and whether it has EXECUTE (G 6-12, 6-13).
     pub arraylens: HashMap<(ProgramId, ItemId), (Target, Rc<Tree>, bool)>,
-    /// The parts of the SQLCA which HiRDB adds.
+    /// The parts of the SQLCA which HiRDB adds, or GEN-SQLCA of OpenESQL.
     pub sqlca: Vec<Place>,
+    /// The starting values of that of GEN-SQLCA, which is in the memory of the program.
+    pub(crate) sqlca_values: Vec<(usize, Vec<u8>)>,
     pub communications: Vec<Communication>,
     /// For parameterized sections.
     pub(crate) sections: crate::sections::Sections,
@@ -210,18 +256,26 @@ pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Vec<Pr
 pub fn lower_debugging(model: &sem::Model, options: Options, debugs: bool) -> std::result::Result<Vec<Program>, Vec<Error>> {
     let whole = |text: &str| vec![Error { position: Position::default(), text: text.into() }];
     let addressed = crate::pointers::addressed(model);
-    let known = |rules: &sem::Rules| match rules.run.for_programs() {
-        Ok((run, keys)) => Ok((run, Unknown { name: rules.name.clone(), keys, after_table: rules.storage.after_variable_table, address: rules.storage.address, addressed: addressed.clone() })),
-        Err(missing) => {
-            let what = match missing.as_slice() {
-                all if all.len() <= 3 => format!("there is no rule for {}", all.join(", ")),
-                [first, second, rest @ ..] => format!("there are no rules for {first}, {second} and {} others", rest.len()),
-                _ => unreachable!("there are more than three"),
-            };
-            Err(whole(&format!("it is not known how {} executes programs: {what}", rules.name)))
+    let known = |settings: &cobaltite_rules::options::Settings| {
+        let rules = &settings.rules;
+        match rules.for_programs() {
+            Ok(decided) => Ok((decided.rules, Unknown { name: rules.name.clone(), keys: decided.unknown, refused: decided.refused, notices: decided.notices, after_table: rules.storage.after_variable_table, address: rules.storage.address, addressed: addressed.clone() })),
+            Err(missing) => {
+                let what = match missing.as_slice() {
+                    all if all.len() <= 3 => format!("there is no rule for {}", all.join(", ")),
+                    [first, second, rest @ ..] => format!("there are no rules for {first}, {second} and {} others", rest.len()),
+                    _ => unreachable!("there are more than three"),
+                };
+                // [MF] Why P64 left RETURN-CODE not known (HRCDRHCDIR92, HRCDRHCDIR5S).
+                let why = match (missing.contains(&"run.return-code"), &settings.return_code_unknown) {
+                    (true, Some(why)) => format!(": {why}"),
+                    _ => String::new(),
+                };
+                Err(whole(&format!("it is not known how {} executes programs: {what}{why}", rules.name)))
+            }
         }
     };
-    let rules = model.programs.iter().map(|p| known(&p.settings.rules)).collect::<std::result::Result<Vec<_>, _>>()?;
+    let rules = model.programs.iter().map(|p| known(&*p.settings)).collect::<std::result::Result<Vec<_>, _>>()?;
     if model.programs.is_empty() {
         return Err(whole("there is no program"));
     }
@@ -277,6 +331,8 @@ pub fn join(files: Vec<Vec<Program>>) -> Vec<Program> {
     for programs in files {
         let before = out.len();
         out.extend(programs.into_iter().map(|p| Program { parent: p.parent.map(|i| i + before), source: p.source + before, ..p }));
+        // Only the first program of the run starts it, see [`crate::undefined::not_first`].
+        out[before.max(1)..].iter_mut().for_each(crate::undefined::not_first);
     }
     out
 }
@@ -304,7 +360,11 @@ fn program<'a>(
         _ => None,
     };
     let Some(heading) = heading else {
-        return Err(wrong(format!("not supported: {} is not a program", p.name)));
+        // What the analysis refused in it comes first, as INVOKED in a call prototype (the point UCA017, refused by
+        // default), so that a refusal of a point names its code here too.
+        let mut errors: Vec<Error> = p.refused.iter().map(|(node, why)| Error { position: position(node), text: why.clone() }).collect();
+        errors.extend(wrong(format!("not supported: {} is not a program", p.name)));
+        return Err(errors);
     };
     // "PGMNAME(LONGMIXED)" in the Programming Guide of IBM: "all program-name definitions must be
     // specified using the literal format of the program-name in the PROGRAM-ID paragraph".
@@ -325,9 +385,11 @@ fn program<'a>(
     let by_storage = rules.recursion == cobaltite_rules::Recursion::MicroFocus
         && (below(&p.node, "localStorageSection").is_some() || outer.as_ref().is_some_and(|o| o.is_recursive));
     let is_recursive = says("RECURSIVE") || unit == Some("method") || by_storage;
+    let dbcs_space_turned = outer.as_ref().map_or_else(Rc::default, |o| o.dbcs_space_turned.clone());
     let l = lowerer.insert(Lowerer {
         program: p,
         oracle: model.pro_cobol.then_some(model.oracle),
+        source_bytes: &model.source_bytes,
         open_esql: p.settings.open_esql.or(model.open_esql.then(Default::default)),
         error_map: p.settings.error_map.clone(),
         id,
@@ -355,7 +417,14 @@ fn program<'a>(
         uses_pointers: Cell::new(false),
         dbcs_literals: Cell::new(None),
         moved_dbcs_literal: Cell::new(false),
+        quoted_dbcs_literal: Cell::new(false),
+        dbcs_space_turned,
+        codes_of: Default::default(),
+        mixed_defined: Cell::new(false),
+        dbcs_notice: std::cell::RefCell::new(None),
+        notices: Default::default(),
         parameters: Vec::new(),
+        parameter_copies: Vec::new(),
         by_value: Vec::new(),
         returning: None,
         has_giving: false,
@@ -370,7 +439,10 @@ fn program<'a>(
         registers: Vec::new(),
         asks_exceptions: Default::default(),
         rounds_all: Cell::new(false),
+        floats_by_statement: Cell::new(false),
         divides_by_not_zero: Cell::new(false),
+        power_products: Cell::new(0),
+        computed_products: Cell::new(None),
         undefined: None,
         undefined_on_failure: None,
         undefined_read: None,
@@ -388,6 +460,7 @@ fn program<'a>(
         is_declarative: false,
         mentions: None,
         segment: None,
+        spaces_zero: None,
         copies: crate::syntax::copies(&p.node.root()),
         statements: Vec::new(),
         taken: Vec::new(),
@@ -396,10 +469,12 @@ fn program<'a>(
         procedures: p.procedures.iter().map(|x| x.name.clone()).collect(),
         screens: Vec::new(),
         cursors: Vec::new(),
+        declarations: Vec::new(),
         statements_at: Vec::new(),
         sql_vars: HashMap::new(),
         arraylens: HashMap::new(),
         sqlca: Vec::new(),
+        sqlca_values: Vec::new(),
         communications: Vec::new(),
         sections: Default::default(),
         cics_area: None,
@@ -443,6 +518,16 @@ fn program<'a>(
             }
         }
         (l.cics_area, l.parameters) = l.cics_header(division, l.parameters.clone());
+        for e in l.without_linkage() {
+            l.fail(e);
+        }
+        if l.cics_area.is_some() {
+            let (uses, errors) = l.eib_overlays(division);
+            errors.into_iter().for_each(|e| l.fail(e));
+            if let Some(area) = &mut l.cics_area {
+                area.uses.extend(uses.into_iter().filter(|f| !area.uses.contains(f)).collect::<Vec<_>>());
+            }
+        }
     }
     l.storage(model);
     if let Some(division) = &division {
@@ -473,6 +558,7 @@ fn program<'a>(
     let mut values = l.markup_registers(model);
     values.extend(l.cleared());
     values.extend(l.initial_values());
+    values.extend(std::mem::take(&mut l.sqlca_values));
     l.describe_files();
     l.describe_communications();
     values.extend(l.describe_debugging().unwrap_or_else(|e| {
@@ -531,6 +617,7 @@ fn program<'a>(
         l.with_copies(&mut errors);
         return Err(errors);
     }
+    let eib_parameters = division.as_ref().map(|d| l.eib_parameters(d)).unwrap_or_default();
     let mut memory = vec![0; l.size];
     for (address, bytes) in values {
         memory[address..address + bytes.len()].copy_from_slice(&bytes);
@@ -545,6 +632,10 @@ fn program<'a>(
         Unit::Method(m) => m.name.clone(),
     };
     if matches!(unit, Unit::Program) {
+        if p.settings.maps_names && p.parent.is_none() {
+            let bytes = l.bytes_of_name(&written_name, "PROGRAM-ID", &heading).map_err(|e| vec![e])?;
+            l.refuses_mapname(&bytes, &written_name, "PROGRAM-ID", &heading).map_err(|e| vec![e])?;
+        }
         if let Some(other) = same_by_mapname(model, id) {
             return Err(wrong(format!("not supported: {} and {other}, which MAPNAME gives the same name {}", p.name, by_mapname(p, &p.name.to_uppercase()))));
         }
@@ -553,7 +644,7 @@ fn program<'a>(
         Unit::Program => rules.program_names.defined(&by_mapname(p, &written_name), p.parent.is_none()),
         _ => written_name.clone(),
     };
-    Ok(Program {
+    let mut program = Program {
         name,
         written_name,
         parent: p.parent,
@@ -564,10 +655,20 @@ fn program<'a>(
         calls_statically: p.settings.calls_statically(),
         exit_closes_files: p.settings.rm == Some(false),
         own_switches: p.settings.own_switches,
+        iso_switches: p.settings.iso_switches,
+        comp_overflow_undefined: p.settings.comp_overflow_is_undefined(),
         rewrites_lines: rewrites_lines(&l.rules, &p.settings),
         command_line_linkage: p.settings.command_line_linkage,
+        checks_parameter_count: p.settings.checks_parameter_count,
         unit,
         parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
+        // Only by the rules of the dialects which execute the omitted-argument condition (see `Lowerer::omitted`).
+        parameter_items: match p.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() {
+            Some("MF" | "GC") => l.parameters.clone(),
+            _ => Vec::new(),
+        },
+        parameter_copies: l.parameter_copies.clone(),
+        gnucobol_omitted: p.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("GC"),
         by_value,
         has_giving: l.has_giving,
         returning,
@@ -576,6 +677,7 @@ fn program<'a>(
         cursors: std::mem::take(&mut l.cursors),
         communications: std::mem::take(&mut l.communications),
         cics: l.cics_area.take(),
+        eib_parameters,
         sql_area,
         files: l.files.iter().flatten().cloned().collect(),
         memory,
@@ -584,6 +686,7 @@ fn program<'a>(
         uses_pointers: l.uses_pointers.get(),
         comma_is_point: p.pictures.decimal_point_is_comma,
         ebcdic: p.settings.rules.storage.ebcdic == Some(true),
+        source_encoding: l.source_encoding(),
         local: std::mem::take(&mut l.local),
         shared,
         frames: l.frame_ranges(),
@@ -607,8 +710,30 @@ fn program<'a>(
         report_storage: l.report_storage(),
         rules,
         windows: l.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows),
+        native_floating_point: l.program.settings.native_floats,
         oracle: l.oracle,
-    })
+        unspecified: l.program.settings.rules.unspecified.clone(),
+        watched: Vec::new(),
+        carries_undefined: false,
+        global_storage: Vec::new(),
+        addresses_linkage: false,
+        unspecified_notices: l.unspecified_notices(),
+    };
+    // The records of its own storage which programs in it use too: GLOBAL ones and those of a GLOBAL
+    // file, EXTERNAL ones if one is there, and those whose address a statement takes, which another
+    // program can use with it.
+    let size = |i: ItemId| p.items[i].layout.map_or(0, |l| l.total() as usize);
+    program.global_storage = (l.records.iter())
+        .filter(|(&i, r)| r.0 == Area::Own && (p.items[i].global || p.items[i].external || p.files.iter().any(|f| f.global && f.records.contains(&i)) || l.unknown.addressed.contains(&(l.id, i))))
+        .map(|(&i, r)| r.1..r.1 + size(i))
+        .collect();
+    program.addresses_linkage = (l.unknown.addressed.iter()).any(|&(of, i)| of == l.id && p.items[i].section == Section::Linkage);
+    program.carries_undefined = crate::undefined::carries_marks(&program);
+    if id > 0 {
+        crate::undefined::not_first(&mut program);
+    }
+    program.watched = crate::undefined::watched(&program);
+    Ok(program)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -728,8 +853,63 @@ impl<'a> Lowerer<'a> {
     /// one of the rules which [`cobaltite_rules::Run::for_programs`] can leave open.
     pub fn needs(&self, key: &str, node: &Tree) -> Result<()> {
         match self.unknown.keys.contains(&key) {
-            true => error(node, format!("it is not known how {} executes this: there is no rule for {key}", self.unknown.name)),
+            true => error(node, self.with_refusals(&[key], format!("it is not known how {} executes this: there is no rule for {key}", self.unknown.name))),
             false => Ok(()),
+        }
+    }
+
+    /// The error of [`needs`](Self::needs) for `key`, with what makes it needed here.
+    pub(crate) fn unknown_rule(&self, key: &str, why: &str, node: &Tree) -> Error {
+        let text = format!("it is not known how {} executes this: there is no rule for {key}, and {why}", self.unknown.name);
+        error::<()>(node, self.with_refusals(&[key], text)).unwrap_err()
+    }
+
+    /// `text` with the refusals of the points of `keys` which the resolver refused, which say how the
+    /// user can accept them (`Refusal::with`, docs/unspecified-behaviour.md).
+    fn with_refusals(&self, keys: &[&str], text: String) -> String {
+        let refusals: Vec<&str> = keys.iter().filter_map(|k| self.unknown.refused.iter().find(|(r, _)| r == k)).map(|(_, r)| r.text.as_str()).collect();
+        match refusals.as_slice() {
+            [] => text,
+            all => format!("{text} ({})", all.join("; ")),
+        }
+    }
+
+    /// Asks the registry at the point `code` (docs/unspecified-behaviour.md) with the policy of the program: the value
+    /// it accepts, whose warning is kept for the program, or `place` with what the registry adds to a refusal.
+    pub(crate) fn decide(&self, code: &str, place: &str) -> std::result::Result<&'static str, String> {
+        use cobaltite_rules::unspecified::{registry, Decision};
+        match registry().decide(code, &self.program.settings.rules.unspecified) {
+            Decision::Accept { value, notice } => {
+                let mut notices = self.notices.borrow_mut();
+                if !notices.iter().any(|n| n.code == notice.code) {
+                    notices.push(notice);
+                }
+                Ok(value)
+            }
+            Decision::Refuse(refusal) => Err(refusal.with(place)),
+        }
+    }
+
+    /// The points of rules without a value which the policy accepted, with their warnings.
+    pub(crate) fn unspecified_notices(&self) -> Vec<cobaltite_rules::unspecified::Notice> {
+        let mut notices = self.unknown.notices.clone();
+        notices.extend(self.dbcs_notice.borrow().clone());
+        notices.extend(self.notices.borrow().iter().cloned());
+        notices
+    }
+
+    /// Whether the rule `key` is known, as [`needs`](Self::needs) asks.
+    pub(crate) fn knows(&self, key: &str) -> bool {
+        !self.unknown.keys.contains(&key)
+    }
+
+    /// An error with all of `keys` which are not known, where `what` depends on all of them.
+    pub(crate) fn needs_all(&self, keys: &[&str], what: &str, node: &Tree) -> Result<()> {
+        let unknown: Vec<&str> = keys.iter().copied().filter(|k| !self.knows(k)).collect();
+        match unknown.as_slice() {
+            [] => Ok(()),
+            [one] => error(node, self.with_refusals(&unknown, format!("it is not known how {} executes {what}: there is no rule for {one}", self.unknown.name))),
+            [all @ .., last] => error(node, self.with_refusals(&unknown, format!("it is not known how {} executes {what}: there are no rules for {} and {last}", self.unknown.name, all.join(", ")))),
         }
     }
 
@@ -740,7 +920,7 @@ impl<'a> Lowerer<'a> {
     }
 
     /// Gives an error which is in a copybook the COPY statements which brought it in, which the
-    /// errors of the statements already have (docs/json.md, Positions).
+    /// errors of the statements already have (docs/using/json.md, Positions).
     pub fn with_copies(&self, errors: &mut [Error]) {
         for e in errors {
             if e.position.copied_at.is_none() {
@@ -852,7 +1032,8 @@ impl<'a> Lowerer<'a> {
 
     /// A special register.
     fn register(&mut self, name: &str) -> Place {
-        let number = crate::rules::return_code(&self.rules, self.program.settings.return_code_comp5);
+        let make = if name == "SORT-RETURN" { crate::rules::sort_return } else { crate::rules::return_code };
+        let number = make(&self.rules, self.program.settings.return_code_comp5);
         Place { kind: Rc::new(Kind::Number(number)), ..self.counter(name, number.digits) }
     }
 
@@ -879,6 +1060,9 @@ impl<'a> Lowerer<'a> {
 
     /// The SQLCA of HiRDB is EXTERNAL, so it is the same one in all programs.
     fn added_sqlca(&mut self, model: &sem::Model) {
+        if self.open_esql.is_some_and(|o| o.gen_sqlca) {
+            return self.generated_sqlca(model);
+        }
         let has_own = self.program.items.iter().any(|i| i.parent.is_none() && i.name.as_deref() == Some("SQLCA"));
         match model.sqlca {
             sem::AddedSqlca::None => {}
@@ -943,7 +1127,14 @@ impl<'a> Lowerer<'a> {
             };
             let place = match (item.section, shared) {
                 (_, Some(place)) => place,
-                _ if self.is_based(i) || self.is_by_reference_local(i) || item.section == Section::Linkage && self.unknown.addressed.contains(&(self.id, i)) && self.returning != Some(i) => {
+                // [MF] With STICKY-LINKAGE"2" a parameter which a call does not pass keeps its link from the call before
+                // (HRCDRHCDIR6S), which the address of a based record keeps (`Based::kept`).
+                _ if self.is_based(i)
+                    || self.is_by_reference_local(i)
+                    || item.section == Section::Linkage
+                        && (self.unknown.addressed.contains(&(self.id, i)) || self.program.settings.keeps_all_links && self.parameters.contains(&i))
+                        && self.returning != Some(i) =>
+                {
                     match self.based_record(i, self.parameters.iter().position(|&x| x == i)) {
                         Ok(area) => {
                             if item.section == Section::LocalStorage {
@@ -987,8 +1178,11 @@ impl<'a> Lowerer<'a> {
                 let string = item.node.descendant(&["pictureClause", "pictureString"]);
                 // Why its picture is not understood.
                 let why = string.as_ref().and_then(|s| self.program.issues.iter().find(|i| Rc::ptr_eq(&i.node, s)));
+                let dynamic = self.dynamic_length_refused(i);
                 let text = match (string.map(|p| upper(&p)), why) {
-                    (Some(p), _) if p.starts_with('U') => format!("not supported: {name}, which has USAGE UTF-8"),
+                    // PIC U DYNAMIC LENGTH as well: its length is that of DYNAMIC LENGTH, whatever its class.
+                    _ if dynamic.is_some() => dynamic.expect("it is some"),
+                    (Some(p), _) if p.starts_with('U') => format!("not supported: {name}, which has USAGE UTF-8: {}", self.utf8_refused()),
                     (_, Some(why)) => format!("the length of {name} is not known: {}", why.text),
                     _ => format!("the length of {name} is not known"),
                 };
@@ -1067,11 +1261,23 @@ impl<'a> Lowerer<'a> {
         let name = match item.node.child_named("externalClause").map(|c| nodes(&c)).as_deref() {
             None | Some([]) => name,
             Some([literal]) => match self.literal(literal)? {
-                Operand::Text(t) => String::from_utf8_lossy(&t).into_owned(),
+                Operand::Text(t) => self.name_of(&t, "EXTERNAL", literal)?,
                 _ => return unsupported(literal),
             },
             _ => return unsupported(&item.node),
         };
+        // RM/COBOL fills the read-write memory of the run unit with its fill character, also the items of
+        // WORKING-STORAGE without a VALUE (User's Guide, second edition, pp. 205, 367), which EXTERNAL
+        // records are; the run starts them as LOW-VALUES.
+        if self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("RM") {
+            return error(
+                &item.node,
+                format!(
+                    "not supported: the EXTERNAL record {name}, which RM/COBOL fills with its fill character, a space unless the F \
+                     Option or FILL-CHARACTER says otherwise (User's Guide, second edition, pp. 205, 367), as other data without a VALUE"
+                ),
+            );
+        }
         let size = self.layout(id, &item.node)?.total() as usize;
         self.externals.push(External { name, size, of_file: false });
         Ok(self.externals.len() - 1)
@@ -1152,8 +1358,8 @@ impl<'a> Lowerer<'a> {
                 out.extend(self.by_type(i));
                 continue;
             }
-            // What is all zero anyway.
-            if matches!(item.usage, Usage::Float | Usage::Double | Usage::Index | Usage::ObjectReference) || self.pointer_usage(&item.usage).is_some() {
+            // What is all zero anyway, with the handles of Pro*COBOL, which are pointers (see `kind_with_any_characters`).
+            if matches!(item.usage, Usage::Float | Usage::Double | Usage::Index | Usage::ObjectReference) || self.pointer_usage(&item.usage).is_some() || is_sql_handle(&item.usage) {
                 continue;
             }
             let is_separate = item.sign.is_some_and(|s| s.separate);
@@ -1187,7 +1393,7 @@ impl<'a> Lowerer<'a> {
                 Err(Error { position: position(&item.node), text: format!("not supported: {name}, a USAGE INDEX item without a VALUE with INIT-BY-TYPE, as its page does not tell whether its \"index items\" are such items") })
             }
             Usage::ObjectReference | Usage::Float | Usage::Double => self.everywhere(i, vec![0; size]),
-            ref u if self.pointer_usage(u).is_some() => self.everywhere(i, vec![0; size]),
+            ref u if self.pointer_usage(u).is_some() || is_sql_handle(u) => self.everywhere(i, vec![0; size]),
             _ => match self.kind_of(i) {
                 Ok(k) if k.numeric_editing().is_some() && !self.program.settings.osvs => self.everywhere(i, vec![charset::local(b' '); size]),
                 Ok(Kind::Dbcs(..)) => {
@@ -1299,6 +1505,15 @@ impl<'a> Lowerer<'a> {
 
     /// The bytes of all occurrences.
     pub fn initial_value(&self, id: ItemId) -> Result<Vec<(usize, Vec<u8>)>> {
+        // [MF] By the setting of DBSPACE where the item is described (HHBUCHCOMP08), see `sem::Program::dbcs_space_turned`.
+        let is_turned = self.program.dbcs_space_turned.contains(&(Rc::as_ptr(&self.program.items[id].node) as usize));
+        let outer = self.dbcs_space_turned.replace(is_turned);
+        let value = self.initial_value_here(id);
+        self.dbcs_space_turned.set(outer);
+        value
+    }
+
+    fn initial_value_here(&self, id: ItemId) -> Result<Vec<(usize, Vec<u8>)>> {
         let item = &self.program.items[id];
         let clause = item.value_clause.clone().expect("the clause of the value");
         let [one] = &nodes(&clause)[..] else { return unsupported(&clause) };
@@ -1322,7 +1537,7 @@ impl<'a> Lowerer<'a> {
             _ => {}
         }
         // [MF] An item of class DBCS has a DBCS literal (HRLHLHDBCS0X).
-        let before = self.dbcs_literals.replace(matches!(*kind, Kind::Dbcs(Some(_), _)).then_some(false));
+        let before = self.dbcs_literals.replace(matches!(*kind, Kind::Dbcs(Some(_), ..)).then_some(false));
         let lowered = (|| -> Result<Operand> { Ok(match (self.floating_literal(one), &*kind) {
             _ if named_constant.is_some() => named_constant.clone().expect("a constant"),
             (Some(number), Kind::Floating(_)) => Operand::Number(number?, 1),
@@ -1339,7 +1554,14 @@ impl<'a> Lowerer<'a> {
             _ => self.literal(one)?,
         }) })();
         let is_dbcs_literal = self.dbcs_literals.replace(before) == Some(true);
-        let literal = lowered?;
+        // [MF] NCHAR: the VALUE of an item of class NCHAR is an NCHAR literal (HRLHLHEDBC0P); which others are one,
+        // by the version, `nchar_value` tells.
+        let literal = match (&*kind, lowered?) {
+            (Kind::Dbcs(Some(_), _, Some(code)), literal) if !is_dbcs_literal && !matches!(literal, Operand::Figurative(Figurative::Space)) => {
+                self.nchar_value(&literal, one, item, *code, &clause)?
+            }
+            (_, literal) => literal,
+        };
         let mut bytes = vec![0; layout.size as usize];
         // It is not edited, nor put to the right.
         let kind = match &*kind {
@@ -1347,12 +1569,21 @@ impl<'a> Lowerer<'a> {
                 Some((*kind).clone())
             }
             Kind::Floating(_) => return error(&clause, "a number needs a numeric VALUE"),
-            Kind::Dbcs(None, _) => return error(&clause, "not supported: a VALUE for DBCS characters, as their code page is not known"),
+            Kind::Dbcs(None, ..) => return error(&clause, "not supported: a VALUE for DBCS characters, as their code page is not known"),
             // Not edited, nor put to the right.
-            Kind::Dbcs(Some(space), _) => match &literal {
-                Operand::Text(_) if is_dbcs_literal => Some(Kind::Dbcs(Some(*space), DbcsForm::Left)),
-                Operand::Figurative(Figurative::Space) => Some(Kind::Dbcs(Some(*space), DbcsForm::Left)),
-                _ => return error(&clause, "an item of class DBCS needs a DBCS literal or SPACE as its VALUE (HRLHLHDBCS0X, HRLHLHDBCS01U777)"),
+            Kind::Dbcs(Some(space), _, code) => match &literal {
+                Operand::Text(_) if is_dbcs_literal => Some(Kind::Dbcs(Some(*space), DbcsForm::Left, *code)),
+                Operand::Figurative(Figurative::Space) => Some(Kind::Dbcs(Some(*space), DbcsForm::Left, *code)),
+                // [MF] NCHAR: an NCHAR literal which `nchar_value` has taken.
+                _ if code.is_some() => Some(Kind::Dbcs(Some(*space), DbcsForm::Left, *code)),
+                // [MF] A quoted literal is alphanumeric, also with DBCS characters (HRLHLHDBCS01S015);
+                // quoted NCHAR literals need NCHAR, which excludes DBCS (HRCDRHCDIR4J).
+                _ => return error(
+                    &clause,
+                    "an item of class DBCS needs a DBCS literal (G\"...\" or N\"...\") or SPACE as its VALUE (HRLHLHDBCS0X, \
+                     HRLHLHDBCS01U777): a quoted literal is alphanumeric even with DBCS characters (HRLHLHDBCS01S015), and \
+                     quoted NCHAR literals need the directive NCHAR, which excludes DBCS (HRCDRHCDIR4J)",
+                ),
             },
             Kind::National | Kind::RightNational | Kind::NationalEdited(_) => {
                 self.check_characters(&literal, &clause)?;
@@ -1364,6 +1595,37 @@ impl<'a> Lowerer<'a> {
                     Operand::Figurative(cobaltite_runtime::Figurative::Zero) => cobaltite_runtime::Decimal::ZERO,
                     _ => return error(&clause, "a number needs a numeric VALUE"),
                 };
+                // [MF] COMP-5 and COMP-X: "the value that can be stored is limited to the largest
+                // binary number for which the allocated storage has space" (HRLHLHCLANU943), and a
+                // VALUE must be "within the range of values indicated by the PICTURE clause or the
+                // USAGE clause" without "truncation of non-zero digits" (HRLHLHPDF40R). So the
+                // bytes, not the 9s, are the limit: PIC 9(4) COMP-5 VALUE H"8AE9" is 35561.
+                if let Repr::Wrapped { .. } = n.repr {
+                    if number.is_negative() && !n.signed {
+                        return error(&clause, "the VALUE is negative, and the PICTURE has no sign (HRLHLHPDF40R)");
+                    }
+                    let dropped = u32::try_from(number.scale - n.scale).ok().filter(|&d| d > 0);
+                    let loses = dropped.is_some_and(|d| 10i128.checked_pow(d).map_or(number.value != 0, |unit| number.value % unit != 0));
+                    if loses {
+                        return error(&clause, "the VALUE has more decimal digits than the PICTURE, and they are not zeros (HRLHLHPDF40R)");
+                    }
+                    let value = number.rescaled(n.scale, false);
+                    let bits = 8 * bytes.len() as u32;
+                    let (low, high) = match n.signed {
+                        true => (-(num_bigint::BigInt::from(1u8) << (bits - 1)), num_bigint::BigInt::from(1u8) << (bits - 1)),
+                        false => (num_bigint::BigInt::ZERO, num_bigint::BigInt::from(1u8) << bits),
+                    };
+                    if value < low || value >= high {
+                        let size = match bytes.len() {
+                            1 => "1 byte".to_string(),
+                            n => format!("{n} bytes"),
+                        };
+                        return error(&clause, format!("the VALUE does not fit the {size} of the COMP-5 or COMP-X item (HRLHLHCLANU943)"));
+                    }
+                    // Not checked by the picture: it wraps only what does not fit the bytes.
+                    n.put(&mut bytes, number, false, false);
+                    return self.everywhere(id, bytes);
+                }
                 if (number.is_negative() && !n.signed) || !n.put(&mut bytes, number, false, true) {
                     return error(&clause, "the VALUE does not fit the PICTURE");
                 }
@@ -1410,6 +1672,43 @@ impl<'a> Lowerer<'a> {
         }
         out.reverse();
         Ok(out)
+    }
+
+    /// Why the record `record` is refused if it is, or holds, an item with DYNAMIC LENGTH: its length varies at run
+    /// time, from zero to its LIMIT, and a group which holds one is a dynamic-length group (Enterprise COBOL 6.4
+    /// Language Reference, pp. 177, 195-196; the DYNAMIC LENGTH clause of Micro Focus from Visual COBOL 7.0,
+    /// GUID-281996F7; the dynamic-length items of Hitachi COBOL2002, 言語 拡張仕様編 3021-3-605-60, chapter 22, DYNAMIC
+    /// LENGTH clause 22.5.1, p. 435; ISO/IEC 1989:2014, 13.18.19). The semantics give such items no layout, and no back end has them.
+    pub(crate) fn dynamic_length_refused(&self, record: ItemId) -> Option<String> {
+        let items = &self.program.items;
+        let mut todo = vec![record];
+        let mut found = None;
+        while let Some(i) = todo.pop() {
+            if items[i].node.has_child("dynamicLengthClause") {
+                found = Some(i);
+                break;
+            }
+            todo.extend(items[i].children.iter().rev());
+        }
+        let found = found?;
+        let name = |i: ItemId| items[i].name.clone().unwrap_or_else(|| "FILLER".into());
+        let source = match self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() {
+            Some("IBM") => "Enterprise COBOL 6.4 Language Reference, pp. 195-196",
+            Some("MF") => "the DYNAMIC LENGTH clause of Visual COBOL 7.0 and later, GUID-281996F7",
+            Some("HITACHI") => "COBOL2002 言語 拡張仕様編 3021-3-605-60, 22.5.1, p. 435",
+            _ => "ISO/IEC 1989:2014, 13.18.19",
+        };
+        let what = format!(
+            "{} has DYNAMIC LENGTH, so its length varies at run time from zero to its LIMIT, in storage which is \
+             allocated as it grows ({source}), and Cobaltite does not execute such items yet",
+            name(found)
+        );
+        Some(if found == record {
+            format!("not supported: {what}")
+        } else {
+            let group = if source.starts_with("Enterprise") { ", a dynamic-length group (p. 177)" } else { "" };
+            format!("not supported: {}{group}, as {what}", name(record))
+        })
     }
 
     pub fn layout(&self, id: ItemId, node: &Tree) -> Result<sem::Layout> {
@@ -1659,12 +1958,54 @@ impl<'a> Lowerer<'a> {
         }
     }
 
+    /// [RM] An index data item whose bytes `id` has, as a group which holds it or an item which redefines
+    /// it or what holds it: RM/COBOL tells only that it "treats index data items as if they contained
+    /// occurrence numbers" (LRM p. 407), in four bytes (UG p. 168), and a group is moved without
+    /// conversion (LRM p. 145), so what these bytes are is not known.
+    fn index_bytes_shown(&self, id: ItemId) -> Option<ItemId> {
+        if self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() != Some("RM") {
+            return None;
+        }
+        let items = &self.program.items;
+        let within = |top: ItemId| {
+            let mut stack = vec![top];
+            while let Some(i) = stack.pop() {
+                if items[i].usage == Usage::Index {
+                    return Some(i);
+                }
+                stack.extend(items[i].children.iter().copied().filter(|&c| items[c].renames.is_none()));
+            }
+            None
+        };
+        if items[id].is_group() {
+            if let Some(i) = within(id) {
+                return Some(i);
+            }
+        }
+        // What this or one around it redefines.
+        let mut around = Some(id);
+        while let Some(a) = around {
+            if let Some(i) = items[a].redefines.and_then(within) {
+                return Some(i);
+            }
+            around = items[a].parent;
+        }
+        None
+    }
+
     fn kind_with_any_characters(&self, id: ItemId) -> Result<Kind> {
         let item = &self.program.items[id];
         let name = item.name.as_deref().unwrap_or("FILLER");
         let no = |what: String| error(&item.node, format!("not supported: {name} {what}"));
         if let Some((first, last)) = item.renames {
             return if first == last { self.kind_of(first) } else { Ok(Kind::Text) };
+        }
+        if let Some(index) = self.index_bytes_shown(id) {
+            let index = self.program.items[index].name.as_deref().unwrap_or("FILLER");
+            return no(format!(
+                "here, as its bytes are those of the index data item {index}, which RM/COBOL moves without conversion (Language \
+                 Reference Manual, second edition, p. 145) but whose bytes it does not tell"
+            ));
         }
         if item.is_group() && item.national_group {
             self.needs_national(&format!("{name}, and other national groups"), &item.node)?;
@@ -1680,7 +2021,7 @@ impl<'a> Lowerer<'a> {
         if item.is_group() {
             return Ok(Kind::Text);
         }
-        if matches!(item.usage, Usage::National | Usage::Display1) {
+        if matches!(item.usage, Usage::National | Usage::Display1) || crate::national::is_nchar_usage(&item.usage) {
             return self.national_kind(item);
         }
         if item.usage == Usage::Index {
@@ -1712,6 +2053,9 @@ impl<'a> Lowerer<'a> {
         if let Some((digits, signed)) = item.layout.and_then(|l| item.usage.as_native(l.size)) {
             return Ok(Kind::Number(Number { repr: Repr::Native { is_little: self.rules.is_little_endian }, digits, scale: 0, signed, signs: Signs::Ascii }));
         }
+        if matches!(item.usage, Usage::Float | Usage::Double) {
+            self.needs("run.floating-point", &item.node)?;
+        }
         match item.usage {
             Usage::Float if self.rules.has_binary_floats => return Ok(Kind::Floating(Floating::Short)),
             Usage::Double if self.rules.has_binary_floats => return Ok(Kind::Floating(Floating::Long)),
@@ -1723,16 +2067,6 @@ impl<'a> Lowerer<'a> {
             Usage::Other(text) => text.clone(),
             u => format!("{u:?}"),
         };
-        // Its characters are in the code page of the locale (Object COBOL 4.1, prnals), Shift
-        // JIS or EUC (HRLHLHEDBC0N); MOVE turns those of one byte into the characters of two
-        // bytes that match them (HRLHLHEDBC0Y), by no table a manual has.
-        if matches!(&item.usage, Usage::Other(u) if u == "NCHAR" || u == "JAPANESE") {
-            return no(format!(
-                "has USAGE {}: its characters of two bytes are in the code page of the locale, Shift JIS or EUC, and no \
-                 manual tells which of them MOVE makes of characters of one byte",
-                usage()
-            ));
-        }
         let Some(picture) = &item.picture else { return no(format!("has USAGE {}", usage())) };
         // `BINARY (n)` of Micro Focus, of n bytes (HRLHLHPDF40Q): a binary item as any other where
         // the bytes hold every value of the picture. No page tells what happens to a number which
@@ -1741,6 +2075,9 @@ impl<'a> Lowerer<'a> {
             let Usage::Other(text) = &item.usage else { return no(format!("has USAGE {}", usage())) };
             let base = text.split('(').next().unwrap_or_default().trim();
             let is_native = matches!(base, "COMP-5" | "COMPUTATIONAL-5");
+            if is_native {
+                self.needs("run.comp-5", &item.node)?;
+            }
             let repr = match (is_native, self.rules.cuts_binaries, self.rules.wraps_binaries) {
                 (true, _, true) => Repr::Wrapped { is_little: self.rules.is_little_endian },
                 (true, _, false) => Repr::Native { is_little: self.rules.is_little_endian },
@@ -1763,6 +2100,9 @@ impl<'a> Lowerer<'a> {
                 ));
             }
             return self.kind_by_picture(picture, repr, item.blank_when_zero, item.justified).or_else(no);
+        }
+        if matches!(item.usage, Usage::NativeBinary | Usage::CompX) {
+            self.needs("run.comp-5", &item.node)?;
         }
         let repr = match item.usage {
             Usage::Display => {
@@ -1840,6 +2180,9 @@ impl<'a> Lowerer<'a> {
     }
 
     /// Editing where the currency symbol of `picture` stands for a currency string of PICTURE SYMBOL.
+    /// The string is ASCII, whose bytes are the same in every encoding of a source: a picture with
+    /// one of other characters is refused (`Picture` of the semantics; the test
+    /// `currency_string_beyond_ascii_is_refused_in_a_picture_hrlhlhpdf205`).
     pub fn with_currency_string(&self, editing: Editing, picture: &str) -> Editing {
         match self.program.pictures.currency_string(picture) {
             Some((symbol, string)) => editing.with_currency_string(symbol, string.as_bytes()),
@@ -1856,8 +2199,7 @@ impl<'a> Lowerer<'a> {
         justified: bool,
     ) -> std::result::Result<Kind, String> {
         let comma = self.program.pictures.decimal_point_is_comma;
-        // NOBWZSTAR of Micro Focus: BLANK WHEN ZERO does not count for a picture with `*` (HRCDRHCDIR1L).
-        let blank_when_zero = blank_when_zero && (self.program.settings.flags.bwz_star || !picture.text.contains('*'));
+        // NOBWZSTAR of Micro Focus rejects BLANK WHEN ZERO with `*` (HRCDRHCDIR1L): see `check.data.bwz-star`.
         let numeric = || {
             Editing::numeric(&picture.text, picture.digits, picture.scale, comma, blank_when_zero).map(|e| Kind::Edited(self.with_currency_string(e, &picture.text)))
         };
@@ -2065,9 +2407,149 @@ impl<'a> Lowerer<'a> {
         let Some(encoding) = encoding.filter(|_| !text.is_ascii()) else { return Ok(text.as_bytes().to_vec()) };
         match cobaltite_core::util::encode_with(text, Some(&encoding)) {
             Ok(bytes) => Ok(bytes),
-            Err(c) => error(node, format!("not supported: the character {c} (U+{:04X}) in a literal, as more than one sequence of bytes of {encoding} is that character, or none, so that it is not known which the source has", u32::from(c))),
+            Err(_) => self.bytes_with_codes(text, &encoding, node),
         }
     }
+
+    /// [`Lowerer::bytes_of`] for a text with characters which more than one code of the encoding
+    /// stands for: each has the code which the source has, as the reader recorded it by its place
+    /// (`sem::Model::source_bytes`), through continuation, COPY and REPLACING. ≒ is X'8790' (NEC row
+    /// 13) and X'81E0' (JIS X 0208) in Shift_JIS, 纊 X'ED40' and X'FA5C'; for Micro Focus the two
+    /// codes are two characters, compared by their bytes (HRLHLHDBCS0ZU902, HRLHLHDBCS01S007), and
+    /// a literal is not converted while RUNTIME-ENCODING is the encoding of the source
+    /// (SOURCE-ENCODING GUID-8D8BB85B, RUNTIME-ENCODING GUID-12D27CD2).
+    ///
+    /// The codes are those of the tokens of the node (or of [`Lowerer::with_codes_of`]): if their
+    /// characters are those of the text, one for one, each takes its own; else a character takes
+    /// the one code which all its places there have. Refused, as which code the source has is not
+    /// known: a character not recorded (text not read from a file, as from an editor, a value from
+    /// outside the source, a file in another encoding) and one with two codes in the node.
+    fn bytes_with_codes(&self, text: &str, encoding: &str, node: &Tree) -> Result<Vec<u8>> {
+        let encode = |c: char| cobaltite_core::util::encode_with(c.encode_utf8(&mut [0; 4]), Some(encoding)).ok();
+        let origin = self.codes_of.borrow().clone();
+        let recorded = self.recorded_codes(origin.as_deref().unwrap_or(node), encoding);
+        let unknown: Vec<char> = text.chars().filter(|c| encode(*c).is_none()).collect();
+        let one_for_one = recorded.len() == unknown.len() && recorded.iter().zip(&unknown).all(|((r, bytes), c)| r == &Some(*c) && !bytes.is_empty());
+        let mut next = recorded.iter();
+        let mut out = Vec::with_capacity(text.len() * 2);
+        for c in text.chars() {
+            if let Some(bytes) = encode(c) {
+                out.extend(bytes);
+                continue;
+            }
+            if one_for_one {
+                out.extend_from_slice(&next.next().expect("one for each").1);
+                continue;
+            }
+            // A character whose bytes were not known may be this one too.
+            let mut codes: Vec<&[u8]> = recorded.iter().filter(|(r, _)| r.is_none_or(|r| r == c)).map(|(_, b)| &**b).collect();
+            codes.sort();
+            codes.dedup();
+            match codes[..] {
+                [one] if !one.is_empty() => out.extend_from_slice(one),
+                _ if codes.iter().all(|b| !b.is_empty()) && codes.len() > 1 => {
+                    let hex = codes.iter().map(|b| format!("X'{}'", b.iter().map(|x| format!("{x:02X}")).collect::<String>())).collect::<Vec<_>>();
+                    return error(node, format!("not supported: the character {c} (U+{:04X}) in a literal, which the source has here as {}, different characters of {encoding} (HRLHLHDBCS0ZU902), so that which of them this literal has is not known", u32::from(c), hex.join(" and ")));
+                }
+                _ => {
+                    return error(node, format!("not supported: the character {c} (U+{:04X}) in a literal, as more than one sequence of bytes of {encoding} is that character, or none, and which the source has is not known: it was not read from a file in {encoding}", u32::from(c)))
+                }
+            }
+        }
+        Ok(out)
+    }
+
+    /// The characters of the tokens of `node` which the reader recorded the codes of, in order, from
+    /// files read in `encoding`: each character (`None` where the reader did not know its own bytes)
+    /// and its bytes (empty then).
+    pub(crate) fn recorded_codes(&self, node: &Tree, encoding: &str) -> Vec<(Option<char>, Box<[u8]>)> {
+        let same = |e: Option<&str>| {
+            let normal = |e: &str| e.trim().to_ascii_lowercase().replace('_', "-");
+            e.is_some_and(|e| normal(e) == normal(encoding))
+        };
+        let mut out = Vec::new();
+        for token in node.tokens_after_preprocessing() {
+            for (at, bytes) in self.source_bytes.codes_in(&token) {
+                if !same(self.source_bytes.of(at.resource_name()).and_then(|c| c.encoding())) {
+                    continue;
+                }
+                let decoded = cobaltite_core::util::decode_strict_with(bytes, Some(encoding)).ok();
+                let mut chars = decoded.iter().flat_map(|d| d.chars());
+                let c = match (chars.next(), chars.next()) {
+                    (Some(c), None) if !bytes.is_empty() => Some(c),
+                    _ => None,
+                };
+                out.push((c, if c.is_some() { bytes.into() } else { Box::default() }));
+            }
+        }
+        out
+    }
+
+    /// Lowers with the codes of the characters of literals taken from `origin`, where the literal is
+    /// written, instead of from the node which uses it (a constant, the VALUE of an item): see
+    /// [`Lowerer::bytes_with_codes`].
+    pub(crate) fn with_codes_of<T>(&self, origin: &Rc<Tree>, lower: impl FnOnce() -> T) -> T {
+        let before = self.codes_of.replace(Some(origin.clone()));
+        let out = lower();
+        self.codes_of.replace(before);
+        out
+    }
+
+    /// The name which a literal gives, of an entry point, EXTERNAL data, a method, the file of a
+    /// class, a class of Java or a map, from the bytes which [`Lowerer::bytes_of`] gives it: they
+    /// are read in the encoding of the source, so that a name in Shift_JIS is the same characters
+    /// as the program names, which the source has as text. With `CHARSET"EBCDIC"` they are made
+    /// ASCII first, as CALL does with its literal. Bytes which are no character of the encoding,
+    /// as a hexadecimal literal can have, are refused, naming them: as U+FFFD the name would be
+    /// another one.
+    pub fn name_of(&self, bytes: &[u8], what: &str, node: &Tree) -> Result<String> {
+        if self.is_ebcdic() {
+            // CALL makes the bytes of its literal ASCII (prnals 8.11 of Server Express 2.0), and so is
+            // the name here. Which characters EBCDIC bytes beyond ASCII are no page tells: the
+            // source is taken to be in the code page 437 there (8.11), CHARSET"EBCDIC" names CCSID
+            // 37 for data (HRCDRHCDIR1T), and neither says it of names.
+            let ascii = bytes.iter().map(|b| charset::to_ascii(*b)).collect::<Vec<_>>();
+            return match String::from_utf8(ascii).ok().filter(|n| n.is_ascii()) {
+                Some(name) => Ok(name),
+                None => error(node, format!("not supported: {what} {} with CHARSET\"EBCDIC\", a name with bytes which are no ASCII character, as no page tells which characters they are in a name: HRCDRHCDIR1T (CCSID 37 for data) and prnals 8.11 of Server Express 2.0 (the source in code page 437, CALL literals in ASCII) were read", text_of(node).trim())),
+            };
+        }
+        match cobaltite_core::util::decode_strict_with(bytes, self.source_encoding().as_deref()) {
+            Ok(name) => Ok(name),
+            Err(e) => error(node, format!("{what} {}: {e}, the encoding in which the source is read", text_of(node).trim())),
+        }
+    }
+
+    /// [MF] MAPNAME keeps the "first eight characters" of a name (HRCDRHCDIR8X of Visual COBOL 11.0;
+    /// the same in cyadir of Object COBOL 4.1 and Server Express 2.0 to 5.0). No page tells whether a
+    /// character of more than one byte counts as one or as its bytes, so a name of characters other
+    /// than ASCII with more than 8 bytes, which one count cuts and the other does not, or cuts
+    /// elsewhere, is refused. `bytes` are those of the name in the encoding of the source.
+    pub fn refuses_mapname(&self, bytes: &[u8], name: &str, what: &str, node: &Tree) -> Result<()> {
+        let from = bytes.iter().position(|b| !matches!(b, b' ' | 0)).unwrap_or(bytes.len());
+        let to = bytes.iter().rposition(|b| !matches!(b, b' ' | 0)).map_or(from, |i| i + 1);
+        let bytes = &bytes[from..to];
+        if !self.program.settings.maps_names || bytes.is_ascii() || bytes.len() <= 8 {
+            return Ok(());
+        }
+        error(node, mapname_refusal(what, name.trim_matches([' ', '\0']), bytes.len()))
+    }
+
+    /// The bytes of a name in the encoding of the source, as CALL passes it and [`Lowerer::name_of`]
+    /// reads it: for a name which MAPNAME changes, or which a national literal gives.
+    pub fn bytes_of_name(&self, name: &str, what: &str, node: &Tree) -> Result<Vec<u8>> {
+        let Some(encoding) = self.source_encoding().filter(|_| !name.is_ascii()) else { return Ok(name.as_bytes().to_vec()) };
+        match cobaltite_core::util::encode_with(name, Some(&encoding)) {
+            Ok(bytes) => Ok(bytes),
+            Err(c) => error(node, format!("not supported: {what} {name}, as {encoding} has no single sequence of bytes for the character {c} (U+{:04X}) of its name", u32::from(c))),
+        }
+    }
+}
+
+/// A pseudotype of Pro*COBOL other than SQL-CONTEXT: a handle, which is a pointer item here,
+/// and so null where pointers are, without a VALUE.
+fn is_sql_handle(usage: &Usage) -> bool {
+    usage.sql_pseudo().is_some_and(|p| p != SqlPseudo::Context)
 }
 
 /// What INITIALIZE puts into an item.
@@ -2092,4 +2574,12 @@ pub(crate) fn source_of(operand: &Operand) -> Source<'_> {
 /// A LINE SEQUENTIAL file can be opened I-O, see `Program::rewrites_lines`.
 fn rewrites_lines(rules: &Rules, settings: &cobaltite_rules::options::Settings) -> bool {
     rules.has_gnucobol_statuses || rules.lines_of_micro_focus && settings.flags.rewrite_ls
+}
+
+/// [MF] Why MAPNAME is refused with a name of characters other than ASCII of more than 8 bytes: see
+/// [`Lowerer::refuses_mapname`].
+pub(crate) fn mapname_refusal(what: &str, name: &str, bytes: usize) -> String {
+    format!(
+        "not supported: {what} {name} with MAPNAME, a name of characters other than ASCII in {bytes} bytes: MAPNAME keeps its \"first eight characters\", and no page tells whether a character of more than one byte counts as one or as its bytes (HRCDRHCDIR8X of Visual COBOL 11.0, and cyadir of Object COBOL 4.1 and Server Express 2.0 to 5.0, were read)"
+    )
 }

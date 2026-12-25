@@ -52,6 +52,8 @@ impl Editor {
         let params = json!({ "processId": null, "rootUri": null, "capabilities": capabilities, "workspaceFolders": folders });
         let result = e.ask("initialize", params).response_result.unwrap();
         assert_eq!(result["capabilities"]["definitionProvider"], true);
+        assert_eq!(result["capabilities"]["hoverProvider"], true);
+        assert!(result["capabilities"]["completionProvider"].is_object());
         e.tell("initialized", json!({}));
         e
     }
@@ -104,6 +106,31 @@ impl Editor {
         let r = self.ask("textDocument/definition", params).response_result.unwrap();
         let found = r.as_array().unwrap().iter();
         found.map(|l| (l["uri"].as_str().unwrap().to_string(), show(&l["range"]))).collect()
+    }
+
+    /// The answer to a request about a line and character, which count from 0.
+    fn at(&mut self, method: &str, uri: &str, (line, character): (usize, usize)) -> Value {
+        let params = json!({ "textDocument": { "uri": uri }, "position": { "line": line, "character": character } });
+        self.ask(method, params).response_result.unwrap()
+    }
+
+    /// What hover shows at the given text, and for which range; `None` if nothing.
+    fn hover(&mut self, uri: &str, at: (usize, usize)) -> Option<(String, String)> {
+        let r = self.at("textDocument/hover", uri, at);
+        if r.is_null() {
+            return None;
+        }
+        assert_eq!(r["contents"]["kind"], "markdown");
+        Some((r["contents"]["value"].as_str().unwrap().to_string(), show(&r["range"])))
+    }
+
+    /// What completion offers at the given text: the label, the kind and the detail of each.
+    fn completion(&mut self, uri: &str, at: (usize, usize)) -> Vec<(String, u64, String)> {
+        let r = self.at("textDocument/completion", uri, at);
+        assert_eq!(r["isIncomplete"], false);
+        let items = r["items"].as_array().unwrap().iter();
+        let detail = |i: &Value| i["detail"].as_str().unwrap_or_default().to_string();
+        items.map(|i| (i["label"].as_str().unwrap().to_string(), i["kind"].as_u64().unwrap(), detail(i))).collect()
     }
 
     fn stop(mut self) {
@@ -205,6 +232,70 @@ fn definitions_in_the_file_and_in_copybooks() {
     e.stop();
 }
 
+/// Where the reader counts a column as a byte of the encoding (Micro Focus: FLAGEUC, message 1092,
+/// Visual COBOL 8.0, HRCDRHCDIRCH), the places of the backend still count characters within a line
+/// (`position_in_line`), and so does `Text::offset_at`: a definition after katakana of half width,
+/// two bytes each in EUC-JP, is at the name itself, not two characters further on.
+#[test]
+fn definitions_after_euc_half_width_katakana_are_at_the_name() {
+    let config = "[source]\ndialect = \"mf\"\nencoding = \"EUC-JP\"\n\n[copybooks]\npaths = [\"copy\"]\n";
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. KANA.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       COPY REC.
+       PROCEDURE DIVISION.
+           MOVE 1 TO REC-ID.
+           GOBACK.
+";
+    let rec = "       01  REC.\n           05 K PIC X(4) VALUE \"ｱｲ\". 05 REC-ID PIC 9(4).\n";
+    let f = Folder::new("euc-columns", &[("cobaltite.toml", config), ("src/KANA.cbl", program)]);
+    std::fs::create_dir_all(f.0.join("copy")).unwrap();
+    std::fs::write(f.0.join("copy/REC.cpy"), cobaltite_core::util::encode_with(rec, Some("EUC-JP")).unwrap()).unwrap();
+    let mut e = Editor::new(Some(&f), json!({}));
+    let uri = f.uri("src/KANA.cbl");
+    e.open(&uri, program);
+    let (line, character) = position(rec, "REC-ID");
+    let found = e.definition(&uri, program, "REC-ID");
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(same_file(&found[0].0, &f.0.join("copy/REC.cpy")));
+    assert_eq!(found[0].1, format!("{line}:{character}-{line}:{}", character + 6));
+    e.stop();
+}
+
+/// The same in UTF-8, whose bytes are the columns of Micro Focus too (on indirect evidence: 256 bytes of
+/// source in UTF8, Visual COBOL 12.0, qEqyn_rdUHZxTI1S~ofKyA; docs/evidence/README.md, utf8-source-columns): after
+/// あい, three bytes each, and é, two, a definition is at the name, and so is a diagnostic in the program.
+#[test]
+fn definitions_after_utf8_characters_are_at_the_name() {
+    let config = "[source]\ndialect = \"mf\"\n\n[copybooks]\npaths = [\"copy\"]\n";
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. UTF.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       COPY REC.
+       PROCEDURE DIVISION.
+           DISPLAY \"あいé\" NOWHERE.
+           MOVE 1 TO REC-ID.
+           GOBACK.
+";
+    let rec = "       01  REC.\n           05 K PIC X(8) VALUE \"あいé\". 05 REC-ID PIC 9(4).\n";
+    let f = Folder::new("utf8-columns", &[("cobaltite.toml", config), ("src/UTF.cbl", program), ("copy/REC.cpy", rec)]);
+    let mut e = Editor::new(Some(&f), json!({}));
+    let uri = f.uri("src/UTF.cbl");
+    e.open(&uri, program);
+    let (_, diagnostics) = e.diagnostics(&uri);
+    let (line, character) = position(program, "NOWHERE");
+    let at: Vec<String> = diagnostics.iter().filter(|d| d["message"].as_str().unwrap().contains("NOWHERE")).map(|d| show(&d["range"])).collect();
+    assert_eq!(at, [format!("{line}:{character}-{line}:{}", character + 7)], "{diagnostics:#?}");
+    let (line, character) = position(rec, "REC-ID");
+    let found = e.definition(&uri, program, "REC-ID");
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(same_file(&found[0].0, &f.0.join("copy/REC.cpy")));
+    assert_eq!(found[0].1, format!("{line}:{character}-{line}:{}", character + 6));
+    e.stop();
+}
+
 #[test]
 fn outline_is_nested() {
     let f = project("outline");
@@ -266,6 +357,49 @@ fn follows_changes_in_the_editor_and_on_disk() {
     f.write("copy/REC.cpy", &REC.replace("Q(4)", "X(4)"));
     e.tell("textDocument/didSave", json!({ "textDocument": { "uri": f.uri("copy/REC.cpy") } }));
     assert!(!has(&e.diagnostics(&uri).1, "REC.cpy"));
+    e.stop();
+}
+
+/// PREPROCESS(cobsql), which makes Pro*COBOL run (qfm1742952511753), is taken from the text in the editor, not
+/// from the file as it is saved (cobaltite_project::Project::settings_of_text): a `$SET P(cobsql)` added or taken
+/// out counts before it is saved. Seen here by what the project cannot take with it, `sql = "db2"`; and by a
+/// U+FFFD in its line of directives, whose bytes in Shift_JIS are not known (HHBUCHCOMP08: columns are bytes).
+#[test]
+fn cobsql_of_unsaved_text() {
+    let plain = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       PROCEDURE DIVISION.\n           GOBACK.\n";
+    let set = format!("      $SET P(cobsql) END-C ENDP\n{plain}");
+    let config = "[source]\ndialect = \"mf\"\nsql = \"db2\"\n";
+    let f = Folder::new("cobsql-unsaved", &[("cobaltite.toml", config), ("A.cbl", plain), ("B.cbl", &set)]);
+    let e = Editor::new(Some(&f), json!({}));
+    let conflict = "sql = Db2 and PREPROCESS(cobsql)";
+    let has = |found: &[Value], text: &str| found.iter().any(|d| d["message"].as_str().unwrap().contains(text));
+    let uri = f.uri("A.cbl");
+    e.open(&uri, plain);
+    assert!(!has(&e.diagnostics(&uri).1, conflict));
+    e.change(&uri, 2, &set);
+    let (version, found) = e.diagnostics(&uri);
+    assert_eq!(version, 2);
+    assert!(has(&found, conflict), "{found:#?}");
+    e.change(&uri, 3, plain);
+    assert!(!has(&e.diagnostics(&uri).1, conflict));
+    // Saved with it, taken out in the editor.
+    let saved = f.uri("B.cbl");
+    e.open(&saved, plain);
+    assert!(!has(&e.diagnostics(&saved).1, conflict));
+    e.stop();
+
+    let f = Folder::new("cobsql-unsaved-sjis", &[("cobaltite.toml", "[source]\ndialect = \"mf\"\nencoding = \"Shift_JIS\"\n"), ("A.cbl", plain)]);
+    let e = Editor::new(Some(&f), json!({}));
+    let uri = f.uri("A.cbl");
+    e.open(&uri, &format!("      $SET P(cobsql) END-C DEFINE=\u{FFFD} ENDP\n{plain}"));
+    let found = e.diagnostics(&uri).1;
+    assert!(has(&found, "line 1: the character U+FFFD of the text in the editor stands for bytes which are no character of Shift_JIS, in a line of directives"), "{found:#?}");
+    // Not in a comment line of a file without directives, also with Ⅰ, which two codes of Shift_JIS stand for.
+    let comment = format!("      * 売上 Ⅰ期 \u{FFFD}\n{plain}");
+    e.change(&uri, 2, &comment);
+    let (version, found) = e.diagnostics(&uri);
+    assert_eq!(version, 2);
+    assert!(!has(&found, "of the text in the editor"), "{found:#?}");
     e.stop();
 }
 
@@ -503,4 +637,356 @@ fn calls_within_a_file_without_a_project() {
     assert_eq!(too_short(&found), ["7:31-7:34"], "{found:#?}");
     assert_eq!(e.definition(&uri, &both, "'CALLED' USING"), [(uri.clone(), "15:19-15:25".to_string())]);
     e.stop();
+}
+
+/// Hover shows the declaration of what a name stands for: what it is, its level and clauses, where
+/// its bytes are, and where it is declared, also in a copybook.
+#[test]
+fn hover_shows_declarations() {
+    let f = project("hover");
+    let mut e = Editor::new(Some(&f), json!({}));
+    let uri = f.uri("src/PAYCALC.cbl");
+    e.open(&uri, PROGRAM);
+    let range = |(line, character): (usize, usize), length: usize| format!("{line}:{character}-{line}:{}", character + length);
+
+    let at = position(PROGRAM, "TOTAL.");
+    let (text, shown) = e.hover(&uri, at).unwrap();
+    assert_eq!(shown, range(at, 5));
+    for part in ["**data item** `TOTAL`", "```cobol\n01 PIC 9(4)\n```", "offset 0, length 4", "Defined in this file, line 7"] {
+        assert!(text.contains(part), "{part}: {text}");
+    }
+    // At the declaration itself.
+    let at = position(PROGRAM, "TOTAL PIC");
+    assert_eq!(e.hover(&uri, at).unwrap().1, range(at, 5));
+
+    let at = position(PROGRAM, "REC-ID");
+    let (text, shown) = e.hover(&uri, at).unwrap();
+    assert_eq!(shown, range(at, 6));
+    for part in ["**data item** `REC-ID OF REC`", "```cobol\n05 PIC 9(4)\n```", "offset 0, length 4", "Defined in copybook `REC.cpy`, line 2"] {
+        assert!(text.contains(part), "{part}: {text}");
+    }
+
+    let (text, _) = e.hover(&uri, position(PROGRAM, "SUB-PARA.")).unwrap();
+    assert_eq!(text, "**paragraph** `SUB-PARA`\n\nDefined in this file, line 14");
+    assert_eq!(e.hover(&uri, (13, 7)).unwrap().1, "13:7-13:15");
+
+    // Not declared, and no name.
+    for of in ["NOWHERE", "GOBACK", "PROCEDURE"] {
+        assert_eq!(e.hover(&uri, position(PROGRAM, of)), None, "{of}");
+    }
+    e.stop();
+}
+
+/// Names which CICS provides are not declared; hover tells what is known of them.
+#[test]
+fn hover_on_names_of_cics() {
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MENU.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  WS-AREA PIC X(10).
+       PROCEDURE DIVISION.
+           IF EIBCALEN = 0 MOVE SPACE TO WS-AREA END-IF.
+           EXEC CICS RETURN END-EXEC.
+";
+    let f = Folder::new("hover-cics", &[("cobaltite.toml", ""), ("MENU.cbl", program)]);
+    let mut e = Editor::new(Some(&f), json!({}));
+    let uri = f.uri("MENU.cbl");
+    e.open(&uri, program);
+    let at = position(program, "EIBCALEN");
+    let (text, shown) = e.hover(&uri, at).unwrap();
+    assert_eq!(text, "**built-in** `EIBCALEN`\n\nCICS: PIC S9(4) COMP");
+    assert_eq!(shown, format!("{}:{}-{}:{}", at.0, at.1, at.0, at.1 + 8));
+    e.stop();
+}
+
+const VARIABLE: u64 = 6;
+const FUNCTION: u64 = 3;
+const STRUCT: u64 = 22;
+const KEYWORD: u64 = 14;
+
+fn labels(found: &[(String, u64, String)], kind: u64) -> Vec<&str> {
+    found.iter().filter(|(_, k, _)| *k == kind).map(|(l, _, _)| l.as_str()).collect()
+}
+
+/// Completion offers the names of the program, those of its copybooks too, and the reserved words
+/// of the dialect: IBM reserves MOVE but not CURSOR, which Table 83 of Appendix E "Reserved words"
+/// (p. 761 ff., Enterprise COBOL for z/OS 6.4 Language Reference, SC27-8713-03) lists without a mark
+/// under Reserved; the parser has that list (`Dialect::reserves`).
+#[test]
+fn completion_offers_names_and_reserved_words() {
+    let f = project("completion");
+    let mut e = Editor::new(Some(&f), json!({}));
+    let uri = f.uri("src/PAYCALC.cbl");
+    e.open(&uri, PROGRAM);
+    let found = e.completion(&uri, position(PROGRAM, "PERFORM"));
+    let mut names = labels(&found, VARIABLE);
+    names.sort();
+    assert_eq!(names, ["REC-BAD", "REC-ID", "TOTAL"]);
+    assert_eq!(labels(&found, STRUCT), ["REC"]);
+    let mut paragraphs = labels(&found, FUNCTION);
+    paragraphs.sort();
+    assert_eq!(paragraphs, ["MAIN-PARA", "SUB-PARA"]);
+    let total = found.iter().find(|(l, ..)| l == "TOTAL").unwrap();
+    assert_eq!(total.2, "data item: 01 PIC 9(4)");
+    let words = labels(&found, KEYWORD);
+    assert!(words.contains(&"MOVE") && words.contains(&"PERFORM"));
+    assert!(!words.contains(&"CURSOR"));
+    // Each once.
+    let mut all: Vec<&str> = found.iter().map(|(l, ..)| l.as_str()).collect();
+    let count = all.len();
+    all.sort();
+    all.dedup();
+    assert_eq!(all.len(), count);
+    e.stop();
+}
+
+/// The names of one program are not offered in another one of the file, nested or not.
+#[test]
+fn completion_offers_the_names_of_the_program_there() {
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. OUTER.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  OUTER-ITEM PIC X.
+       PROCEDURE DIVISION.
+       OUTER-PARA.
+           DISPLAY OUTER-ITEM.
+           GOBACK.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. INNER.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01  INNER-ITEM PIC X.
+       PROCEDURE DIVISION.
+       INNER-PARA.
+           DISPLAY INNER-ITEM.
+           GOBACK.
+       END PROGRAM INNER.
+       END PROGRAM OUTER.
+";
+    let f = Folder::new("completion-nested", &[("cobaltite.toml", ""), ("OUTER.cbl", program)]);
+    let mut e = Editor::new(Some(&f), json!({}));
+    let uri = f.uri("OUTER.cbl");
+    e.open(&uri, program);
+    // After the last END PROGRAM, where the next lines are being written, it is the outer one.
+    let (line, character) = position(program, "END PROGRAM OUTER.");
+    let after_end = (line, character + "END PROGRAM OUTER.".len());
+    let cases = [
+        ("DISPLAY OUTER-ITEM", position(program, "DISPLAY OUTER-ITEM"), "OUTER", "INNER"),
+        ("DISPLAY INNER-ITEM", position(program, "DISPLAY INNER-ITEM"), "INNER", "OUTER"),
+        ("after END PROGRAM OUTER", after_end, "OUTER", "INNER"),
+    ];
+    for (at, cursor, own, other) in cases {
+        let found = e.completion(&uri, cursor);
+        let named = |kind: u64| labels(&found, kind).into_iter().map(String::from).collect::<Vec<_>>();
+        assert_eq!(named(VARIABLE), [format!("{own}-ITEM")], "{at}");
+        assert_eq!(named(FUNCTION), [format!("{own}-PARA")], "{at}");
+        assert!(!found.iter().any(|(l, ..)| l.starts_with(other)), "{at}");
+    }
+    e.stop();
+}
+
+/// The reserved words are those of the table of the version of Micro Focus (HRLHLHARES01U005,
+/// `words/mf`): 11.0 reserves JSON from level 19, Object COBOL 4.1 has no JSON; both reserve CURSOR
+/// and MOVE. Without a version the parser takes a table too, which has JSON.
+#[test]
+fn completion_offers_the_reserved_words_of_the_version() {
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MFPROG.
+       PROCEDURE DIVISION.
+           GOBACK.
+";
+    let cases = [("words-mf11", "syntax = \"MF:11.0\"\n", true), ("words-oc41", "syntax = \"MF:OC4.1\"\n", false), ("words-mf", "", true)];
+    for (name, syntax, has_json) in cases {
+        let config = format!("[source]\ndialect = \"mf\"\n{syntax}");
+        let f = Folder::new(name, &[("cobaltite.toml", &config), ("MFPROG.cbl", program)]);
+        let mut e = Editor::new(Some(&f), json!({}));
+        let uri = f.uri("MFPROG.cbl");
+        e.open(&uri, program);
+        let found = e.completion(&uri, position(program, "GOBACK"));
+        let words = labels(&found, KEYWORD);
+        assert!(words.contains(&"CURSOR") && words.contains(&"MOVE"), "{config}");
+        assert_eq!(words.contains(&"JSON"), has_json, "{config}");
+        e.stop();
+    }
+}
+
+/// The reserved words follow `cobol.dir` as it changes, without a restart: REMOVE takes CURSOR away,
+/// ADDRSV adds a word which no list has (HRCDRHCDIR12, 13, 4C, 50 and 5L of Visual COBOL 11.0), and
+/// MFLEVEL"10" takes away the words of later levels, as JSON of level 19 (HRCDRHCDIR4E).
+#[test]
+fn completion_follows_the_directives_of_cobol_dir() {
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MFPROG.
+       PROCEDURE DIVISION.
+           GOBACK.
+";
+    let keywords = |e: &mut Editor, uri: &str| -> Vec<String> {
+        let found = e.completion(uri, position(program, "GOBACK"));
+        labels(&found, KEYWORD).into_iter().map(String::from).collect()
+    };
+
+    let config = "[source]\ndialect = \"mf\"\nsyntax = \"MF:11.0\"\n";
+    let f = Folder::new("words-cobol-dir", &[("cobaltite.toml", config), ("MFPROG.cbl", program)]);
+    let mut e = Editor::new(Some(&f), json!({}));
+    let uri = f.uri("MFPROG.cbl");
+    e.open(&uri, program);
+    let words = keywords(&mut e, &uri);
+    assert!(words.iter().any(|w| w == "CURSOR") && !words.iter().any(|w| w == "MYWORD"));
+    f.write("cobol.dir", "REMOVE\"CURSOR\" ADDRSV\"MYWORD\"\n");
+    let words = keywords(&mut e, &uri);
+    assert!(!words.iter().any(|w| w == "CURSOR") && words.iter().any(|w| w == "MYWORD"), "{words:?}");
+    e.stop();
+
+    let f = Folder::new("words-cobol-dir-level", &[("cobaltite.toml", "[source]\ndialect = \"mf\"\n"), ("MFPROG.cbl", program)]);
+    let mut e = Editor::new(Some(&f), json!({}));
+    let uri = f.uri("MFPROG.cbl");
+    e.open(&uri, program);
+    assert!(keywords(&mut e, &uri).iter().any(|w| w == "JSON"));
+    f.write("cobol.dir", "MFLEVEL\"10\"\n");
+    let words = keywords(&mut e, &uri);
+    assert!(!words.iter().any(|w| w == "JSON") && words.iter().any(|w| w == "MOVE"), "{words:?}");
+    e.stop();
+}
+
+/// The editor decodes a file in its own encoding, `check`, `run` and the copybooks read it in that of the project
+/// (`encoding` of `cobaltite.toml`; docs/using/input/README.md, bytes which are no character). The server tells where the two
+/// differ: a Shift_JIS file which the editor read as UTF-8, bytes which are no character of EUC-JP, named in hex at
+/// their U+FFFD, and a U+FFFD which no bytes explain.
+#[test]
+fn editor_text_against_the_file_in_the_encoding_of_the_project() {
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ENC.
+       PROCEDURE DIVISION.
+      * 日本語
+           DISPLAY \"ｱｲ\".
+           GOBACK.
+";
+    let has = |found: &[Value], text: &str| found.iter().filter(|d| d["message"].as_str().unwrap().contains(text)).map(|d| show(&d["range"])).collect::<Vec<_>>();
+    // Shift_JIS on disk, read by the editor as UTF-8: its text has U+FFFD.
+    let config = "[source]\nencoding = \"Shift_JIS\"\n";
+    let f = Folder::new("enc-sjis", &[("cobaltite.toml", config)]);
+    let bytes = cobaltite_core::util::encode_with(program, Some("Shift_JIS")).unwrap();
+    std::fs::create_dir_all(f.0.join("src")).unwrap();
+    std::fs::write(f.0.join("src/ENC.cbl"), &bytes).unwrap();
+    let e = Editor::new(Some(&f), json!({}));
+    let uri = f.uri("src/ENC.cbl");
+    let as_utf8 = String::from_utf8_lossy(&bytes).into_owned();
+    e.open(&uri, &as_utf8);
+    let found = e.diagnostics(&uri).1;
+    let line = as_utf8.lines().position(|l| l.contains('\u{FFFD}')).unwrap();
+    let width = as_utf8.lines().nth(line).unwrap().encode_utf16().count();
+    assert_eq!(has(&found, "the editor reads this file as UTF-8, while it is read as Shift_JIS"), [format!("{line}:0-{line}:{width}")], "{found:#?}");
+    assert!(!has(&found, "U+FFFD, which the editor puts in").is_empty(), "{found:#?}");
+    // The same file in the editor as Shift_JIS: nothing about it.
+    e.change(&uri, 2, program);
+    let found = e.diagnostics(&uri).1;
+    assert!(has(&found, "editor").is_empty() && has(&found, "no character").is_empty(), "{found:#?}");
+    // A U+FFFD typed into it.
+    e.change(&uri, 3, &program.replace("ｱｲ", "ｱ\u{FFFD}"));
+    let found = e.diagnostics(&uri).1;
+    assert_eq!(has(&found, "U+FFFD, which the editor puts in"), ["4:21-4:22"], "{found:#?}");
+    assert!(has(&found, "it is no character of Shift_JIS").len() == 1);
+    e.stop();
+
+    // EUC-JP with X'FF', which is no character of it, in the comment: the editor has the U+FFFD where the reader has.
+    let config = "[source]\nencoding = \"EUC-JP\"\n";
+    let f = Folder::new("enc-euc", &[("cobaltite.toml", config)]);
+    let mut bytes = cobaltite_core::util::encode_with(program, Some("EUC-JP")).unwrap();
+    let at = bytes.windows(2).position(|w| w == b"* ").unwrap() + 2;
+    bytes.insert(at, 0xFF);
+    std::fs::create_dir_all(f.0.join("src")).unwrap();
+    std::fs::write(f.0.join("src/ENC.cbl"), &bytes).unwrap();
+    let e = Editor::new(Some(&f), json!({}));
+    let uri = f.uri("src/ENC.cbl");
+    e.open(&uri, &cobaltite_core::util::decode_bytes_with(&bytes, Some("EUC-JP")));
+    let found = e.diagnostics(&uri).1;
+    assert_eq!(has(&found, "bytes X'FF' are no character of EUC-JP"), ["3:8-3:9"], "{found:#?}");
+    assert!(has(&found, "U+FFFD, which the editor puts in").is_empty() && has(&found, "the editor reads").is_empty(), "{found:#?}");
+    e.stop();
+}
+
+/// A file which begins with the byte order mark of UTF-8 is read in UTF-8 in a project in Shift_JIS, as editors read
+/// it: the mark overrides SOURCE-ENCODING for its file (GUID-8D8BB85B of Visual COBOL 11.0). The server tells no
+/// difference from the editor's text then, and names bytes which are no character of UTF-8 as such.
+#[test]
+fn byte_order_mark_of_utf8_in_a_shift_jis_project_guid_8d8bb85b() {
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ENC.
+       PROCEDURE DIVISION.
+      * 日本語
+           GOBACK.
+";
+    let has = |found: &[Value], text: &str| found.iter().filter(|d| d["message"].as_str().unwrap().contains(text)).map(|d| show(&d["range"])).collect::<Vec<_>>();
+    let f = Folder::new("enc-bom", &[("cobaltite.toml", "[source]\nencoding = \"Shift_JIS\"\n")]);
+    std::fs::create_dir_all(f.0.join("src")).unwrap();
+    std::fs::write(f.0.join("src/ENC.cbl"), [&b"\xEF\xBB\xBF"[..], program.as_bytes()].concat()).unwrap();
+    let e = Editor::new(Some(&f), json!({}));
+    let uri = f.uri("src/ENC.cbl");
+    e.open(&uri, program);
+    let found = e.diagnostics(&uri).1;
+    assert!(has(&found, "editor").is_empty() && has(&found, "no character").is_empty(), "{found:#?}");
+    e.stop();
+
+    // X'FF' in the comment: no character of UTF-8, where the editor has its U+FFFD.
+    let mut bytes = [&b"\xEF\xBB\xBF"[..], program.as_bytes()].concat();
+    let at = bytes.windows(2).position(|w| w == b"* ").unwrap() + 2;
+    bytes.insert(at, 0xFF);
+    std::fs::write(f.0.join("src/ENC.cbl"), &bytes).unwrap();
+    let e = Editor::new(Some(&f), json!({}));
+    e.open(&uri, &String::from_utf8_lossy(&bytes[3..]));
+    let found = e.diagnostics(&uri).1;
+    assert_eq!(has(&found, "bytes X'FF' are no character of UTF-8, by the byte order mark of the file"), ["3:8-3:9"], "{found:#?}");
+    assert!(has(&found, "the editor reads").is_empty(), "{found:#?}");
+    e.stop();
+
+    // The byte order mark of UTF-16 in a project in Shift_JIS: the file is refused, naming the mark.
+    let units: Vec<u8> = program.encode_utf16().flat_map(u16::to_le_bytes).collect();
+    std::fs::write(f.0.join("src/ENC.cbl"), [&b"\xFF\xFE"[..], &units[..]].concat()).unwrap();
+    let e = Editor::new(Some(&f), json!({}));
+    e.open(&uri, program);
+    let found = e.diagnostics(&uri).1;
+    assert_eq!(has(&found, "the byte order mark of UTF-16LE"), ["0:0-0:31"], "{found:#?}");
+    e.stop();
+}
+
+/// At a version of Micro Focus whose storage pages were not read (cobaltite_rules::STORAGE_CHECKED; 3.0 is not
+/// known, 4.0 on lets COMP-X have 16 bytes, HRLHLHPDF40Q), hover shows no offset and length but says why, and a
+/// warning tells it once for the file, as `cobaltite layout` refuses such a version (T0415, T0425). At 11.0,
+/// whose pages were read, both are as before.
+#[test]
+fn hover_withholds_layouts_where_the_storage_rules_are_not_known_hrlhlhpdf40q() {
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MFPROG.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 TOTAL PIC 9(4).
+       PROCEDURE DIVISION.
+           MOVE 1 TO TOTAL.
+           GOBACK.
+";
+    for (name, syntax, known) in [("storage-mf30", "MF:3.0", false), ("storage-mf11", "MF:11.0", true)] {
+        let config = format!("[source]\ndialect = \"mf\"\nsyntax = \"{syntax}\"\n");
+        let f = Folder::new(name, &[("cobaltite.toml", &config), ("MFPROG.cbl", program)]);
+        let mut e = Editor::new(Some(&f), json!({}));
+        let uri = f.uri("MFPROG.cbl");
+        e.open(&uri, program);
+        let (_, found) = e.diagnostics(&uri);
+        let warned: Vec<&Value> = found.iter().filter(|d| d["message"].as_str().unwrap().contains("The storage rules of")).collect();
+        let (text, _) = e.hover(&uri, position(program, "TOTAL.")).unwrap();
+        assert!(text.contains("**data item** `TOTAL`"), "{syntax}: {text}");
+        if known {
+            assert!(warned.is_empty(), "{syntax}: {found:#?}");
+            assert!(text.contains("offset 0, length 4") && !text.contains("not shown"), "{syntax}: {text}");
+        } else {
+            assert_eq!(warned.len(), 1, "{syntax}: {found:#?}");
+            assert_eq!(warned[0]["severity"], 2, "{syntax}: a warning");
+            assert!(warned[0]["message"].as_str().unwrap().contains("Offsets and lengths of data items are not shown."), "{warned:#?}");
+            assert!(!text.contains("offset 0"), "{syntax}: {text}");
+            assert!(text.contains("Offset and length not shown: The storage rules of"), "{syntax}: {text}");
+            assert!(text.contains("MF:2.1, MF:2.2"), "{syntax}: names the versions where they are known: {text}");
+        }
+        e.stop();
+    }
 }

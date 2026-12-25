@@ -167,11 +167,39 @@ impl Machine<'_> {
     pub(crate) fn switch(&self, number: u8) -> Result1<bool> {
         let switch = match self.programs[self.current.program].own_switches {
             true => self.loaded[self.current.program].as_ref().expect("it was called").switches[number as usize],
-            false => self.switches[number as usize],
+            false => {
+                // [MF] SWITCH-TYPE"2": "if A ends before B is called, what A changed is lost" (HRCDRHCDIR6V), and what is
+                // left the page does not tell. Those which were active when A ended see what it changed.
+                if let Some((set_at, lowest)) = self.switch_setters[number as usize] {
+                    if lowest < set_at && self.callers.len() > lowest {
+                        return Err(Problem::Text(lost_switch(number)));
+                    }
+                }
+                self.switches[number as usize]
+            }
         };
         switch.ok_or_else(|| {
             Problem::Text(format!("the program needs switch {number}, but there are no `switches` in the description of the input"))
         })
+    }
+
+    /// [MF] After a SET of a switch: with SWITCH-TYPE"2" the program which set a shared switch is told, until another
+    /// sets it (HRCDRHCDIR6V); see `switch`.
+    pub(crate) fn set_by_program(&mut self, number: u8) {
+        let programs = self.programs;
+        let program = &programs[self.current.program];
+        if !program.own_switches {
+            let depth = self.callers.len();
+            self.switch_setters[number as usize] = program.iso_switches.then_some((depth, depth));
+        }
+    }
+
+    /// The program with `depth` programs before it is executed again, as those after it came back or were given up:
+    /// they have ended, see `set_by_program`.
+    pub(crate) fn came_back_to(&mut self, depth: usize) {
+        for (_, lowest) in self.switch_setters.iter_mut().flatten() {
+            *lowest = (*lowest).min(depth);
+        }
     }
 
     /// The switch which SET changes: that of the program, if it has its own, or that of all.
@@ -197,7 +225,8 @@ impl Machine<'_> {
 
     pub(crate) fn described_line(&mut self) -> Result1<Option<Vec<u8>>> {
         let Some(d) = &mut self.described else { return Ok(None) };
-        d.description.accepted_line(&mut d.accepted).map_err(Problem::Text)
+        let encoding = self.programs[self.current.program].source_encoding.as_deref();
+        d.description.accepted_line_in(&mut d.accepted, encoding).map_err(Problem::Text)
     }
 
     // -- items ---------------------------------------------------------------
@@ -221,9 +250,16 @@ impl Machine<'_> {
         Ok((seen_from(d.area, inside), d, range))
     }
 
-    /// Puts a value into an item. It has to fit as it is.
+    /// Puts a value into an item. It has to fit as it is. A text goes in as its bytes in UTF-8.
     pub(crate) fn give(&mut self, name: &str, kind: &Kind, range: Range<usize>, value: &Value) -> Result1<()> {
         given::give(name, kind, &mut self.memory[range], value).map_err(from_wrong)
+    }
+
+    /// The same with a text of the description, which goes in in the encoding in which the source of the current
+    /// program is read, as its literals (`given::give_in`).
+    pub(crate) fn give_in_source(&mut self, name: &str, kind: &Kind, range: Range<usize>, value: &Value) -> Result1<()> {
+        let encoding = self.programs[self.current.program].source_encoding.as_deref();
+        given::give_in(name, kind, &mut self.memory[range], value, encoding).map_err(from_wrong)
     }
 
     // -- the first program ---------------------------------------------------
@@ -231,6 +267,13 @@ impl Machine<'_> {
     /// Makes what the first program is called with.
     pub(crate) fn main_parameters(&mut self) -> Result<(), Failure> {
         let description = self.described.as_ref().map(|d| d.description.clone());
+        // Before anything runs, also for the calls (CHARSET"EBCDIC", HRCDRHCDIR1T).
+        if let Some(d) = &description {
+            given::texts_in_ebcdic(d).map_err(Failure::Input)?;
+            // The arguments in the encoding of the source, also before anything runs, as compiled programs read them
+            // when they start.
+            d.arguments_in(self.programs[0].source_encoding.as_deref()).map_err(Failure::Input)?;
+        }
         let made = match description {
             _ if self.programs[0].command_line_linkage => self.command_line_parameter(description.as_deref()),
             Some(description) => self.make_parameters(&description),
@@ -248,7 +291,7 @@ impl Machine<'_> {
         let program = &self.programs[0];
         let elsewhere = program.cics.is_some() || description.is_some_and(|d| d.ims.is_some());
         if given::gets_command_line(description, elsewhere, &program.name, &program.parameters, &|i| program.by_value[i].is_some()).map_err(Problem::Text)? {
-            let line = self.changed.line(self.all_arguments()?);
+            let line = self.changed.line(&self.all_arguments()?);
             let parm = given::command_line_parameter(&self.programs[0].name, &line).map_err(Problem::Text)?;
             let start = self.memory.len();
             self.memory.extend(parm);
@@ -269,7 +312,8 @@ impl Machine<'_> {
             return self.pcb_parameters();
         }
         let program = &self.programs[0];
-        let parm = given::given(description, &program.name, &program.parameters, &|i| program.by_value[i].is_some()).map_err(Problem::Text)?;
+        let encoding = program.source_encoding.clone();
+        let parm = given::given(description, &program.name, &program.parameters, &|i| program.by_value[i].is_some(), encoding.as_deref()).map_err(Problem::Text)?;
         if let Some(parm) = parm {
             let start = self.memory.len();
             self.memory.extend(parm);
@@ -283,7 +327,7 @@ impl Machine<'_> {
             self.memory.resize(start + record.size, 0);
             self.current.parameters.push(Some(start..self.memory.len()));
             self.tell_addresses()?;
-            self.fill_parameter(i, p, record, start)?;
+            self.fill_parameter(i, p, record, start, encoding.as_deref())?;
         }
         // To find the statements of SQL, a parameter which the description does not have is
         // there, but what is in it is not known.
@@ -302,14 +346,14 @@ impl Machine<'_> {
         Ok(())
     }
 
-    pub(crate) fn fill_parameter(&mut self, number: usize, p: &Parameter, record: &Datum, start: usize) -> Result1<()> {
+    pub(crate) fn fill_parameter(&mut self, number: usize, p: &Parameter, record: &Datum, start: usize, encoding: Option<&str>) -> Result1<()> {
         let program = &self.programs[0];
         let items: Vec<Item> = program.data.iter().map(|d| item(program, d)).collect();
         let record = program.data.iter().position(|d| std::ptr::eq(d, record)).expect("it is an item of the program");
         let mut bytes = self.memory[start..start + items[record].size].to_vec();
         // The area of an item which is named has to be there; the parameter starts at 0.
         let mut area = |_: usize, i: usize| self.area_of(program.data[i].area).map(|_| 0).map_err(to_wrong);
-        let unknown = given::fill_parameter(number, p, record, &items, &program.name, &mut bytes, &mut area).map_err(from_wrong)?;
+        let unknown = given::fill_parameter(number, p, record, &items, &program.name, &mut bytes, &mut area, encoding).map_err(from_wrong)?;
         self.memory[start..start + bytes.len()].copy_from_slice(&bytes);
         let why = cobaltite_runtime::unknown::of_rest(&p.name);
         for r in unknown {
@@ -339,6 +383,8 @@ impl Machine<'_> {
         };
         given::check_returning(name, &call.does, how).map_err(Problem::Text)?;
         let Does::Returns { sets, return_code, returns } = &call.does else { return Ok(false) };
+        // It only sets items and reads none of its arguments, so it needs no field of the EIB which it gets, also by
+        // LINK and XCTL (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39; see `eib::outside`).
         let by_reference = arguments.iter().filter(|a| matches!(a.passing, Passing::Reference));
         let reached = by_reference.map(|a| self.argument_range(a)).collect::<Result1<Vec<_>>>()?;
         for (item, value) in sets {
@@ -347,10 +393,10 @@ impl Machine<'_> {
                 return Err(Problem::Text(given::cannot_set(name, item)));
             }
             let kind = d.kind.clone();
-            self.give(&item.text, &kind, range, value)?;
+            self.give_in_source(&item.text, &kind, range, value)?;
         }
         match (returning, returns) {
-            (Some(Returning::Item(to)), Some(value)) => self.give(&to.name, &to.kind, self.range(to)?, value)?,
+            (Some(Returning::Item(to)), Some(value)) => self.give_in_source(&to.name, &to.kind, self.range(to)?, value)?,
             (Some(_), _) => {}
             (None, _) => {
                 let code = &self.programs[self.current.program].return_code;
@@ -360,4 +406,12 @@ impl Machine<'_> {
         }
         Ok(true)
     }
+}
+
+/// [MF] Why a switch is not read with SWITCH-TYPE"2" (HRCDRHCDIR6V), see `Machine::switch`.
+pub(crate) fn lost_switch(number: u8) -> String {
+    format!(
+        "not supported: switch {number} is read by a program which was called after the program which set it last had ended: \
+         with SWITCH-TYPE\"2\" of Micro Focus what that program changed is lost, and what is left its page does not tell (HRCDRHCDIR6V)"
+    )
 }

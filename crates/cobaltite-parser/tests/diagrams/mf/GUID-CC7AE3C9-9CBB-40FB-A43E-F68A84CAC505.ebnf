@@ -6,12 +6,12 @@ place: procedure
 template: MOVE {} TO ID1.
 also: working-storage | 01 DN2. 05 DN1 PIC X.
 note: format 5 of 9.0, which the Japanese pages of 10.0 and 11.0 do not have (the English page of 10.0 has format 5 with subscripts, qualiformat5_guid-5ca233fe-e0e8-4269-8261-1c3e); the page has no rule for it. The examples of parameterized sections qualify an item of a group of a typedef so (GUID-B798A606: g1::n1).
-known: DN2 :: DN1 | MF:19 flagged | the parser takes :: at each level; the analysis reports it before level 22 (crates/cobaltite-semantics/src/resolve.rs; qualification_with_colons in crates/cobaltite-interp/tests/micro_focus.rs)
-known: DN2 :: DN1 | MF:20 flagged | the same
-known: DN2 :: DN1 | MF:21 flagged | the same
-known: DN2 :: DN1 :: DN1 | MF:19 flagged | the same
-known: DN2 :: DN1 :: DN1 | MF:20 flagged | the same
-known: DN2 :: DN1 :: DN1 | MF:21 flagged | the same
+known: DN2 :: DN1 | MF:19 flagged (elsewhere) | the parser takes :: at each level; the analysis reports it before level 22 (crates/cobaltite-semantics/src/resolve.rs; qualification_with_colons in crates/cobaltite-interp/tests/micro_focus.rs)
+known: DN2 :: DN1 | MF:20 flagged (elsewhere) | the same
+known: DN2 :: DN1 | MF:21 flagged (elsewhere) | the same
+known: DN2 :: DN1 :: DN1 | MF:19 flagged (elsewhere) | the same
+known: DN2 :: DN1 :: DN1 | MF:20 flagged (elsewhere) | the same
+known: DN2 :: DN1 :: DN1 | MF:21 flagged (elsewhere) | the same
 before: flagged | qualification with :: came with 9.0, level 22 (Cumulative Changes 12.0, p. 37), which the analysis reports before level 22, not the parser (the known lines)
 ---
 data-name-2 { "::" data-name-1 } ...

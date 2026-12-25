@@ -28,6 +28,9 @@ struct Place {
     /// The columns of the characters of the line. Only there if these differ
     /// from their positions.
     columns: Option<Rc<[i32]>>,
+    /// The positions in the line of the tabs which were padded with spaces to their stops, so that a
+    /// tab is known also where it became one space ([`Position::is_tab`]).
+    tabs: Option<Rc<[i32]>>,
 }
 
 /// A position in a resource. All counters are 1-based, and counted in
@@ -51,16 +54,34 @@ impl Position {
         linenumber: i32,
         position_in_line: i32,
     ) -> Position {
-        let place = resource.map(|resource| Rc::new(Place { resource: Some(resource), columns: None }));
+        let place = resource.map(|resource| Rc::new(Place { resource: Some(resource), columns: None, tabs: None }));
         Position { place, position_in_file, linenumber, position_in_line }
     }
 
     /// The column, from 1, at which the character shows. Unlike
     /// `position_in_line` this takes the width of tabs into account. A tab
     /// counts as being in the first of its columns.
+    ///
+    /// Past the end of the line, where no character is, each further place takes one column after
+    /// the last one the line has: the columns of a line end with that of the place after its last
+    /// character ([`tokens::with_tab_stops`], `LineSplitter`). So `offset_by(1)` of the last
+    /// character of a line with tabs or characters of more than one column is the column after it,
+    /// and not its place in the line, as it was before T0218 (the end of a literal continued in
+    /// fixed format, 72 + 1 minus that column, `spaces_after` of the semantics).
     pub fn column(&self) -> i32 {
-        let column = |c: &Rc<[i32]>| c.get(usize::try_from(self.position_in_line - 1).ok()?).copied();
-        self.place.as_ref().and_then(|p| p.columns.as_ref()).and_then(column).unwrap_or(self.position_in_line)
+        let Some(columns) = self.place.as_ref().and_then(|p| p.columns.as_ref()) else { return self.position_in_line };
+        let Ok(i) = usize::try_from(self.position_in_line - 1) else { return self.position_in_line };
+        match (columns.get(i), columns.last()) {
+            (Some(c), _) => *c,
+            (None, Some(last)) => last + i32::try_from(i + 1 - columns.len()).unwrap_or(i32::MAX - last),
+            (None, None) => self.position_in_line,
+        }
+    }
+
+    /// Whether this is the place of a tab which was padded with spaces to its stop
+    /// ([`tokens::with_tab_stops`]): each of its spaces starts there, also where it is only one.
+    pub fn is_tab(&self) -> bool {
+        self.place.as_ref().and_then(|p| p.tabs.as_ref()).is_some_and(|t| t.contains(&self.position_in_line))
     }
 
     pub(crate) fn with_columns(self, columns: &Option<Rc<[i32]>>) -> Position {
@@ -71,7 +92,8 @@ impl Position {
         let place = if resource.is_none() && columns.is_none() {
             None
         } else {
-            Some(Rc::new(Place { resource, columns: columns.clone() }))
+            let tabs = self.place.as_ref().and_then(|p| p.tabs.clone());
+            Some(Rc::new(Place { resource, columns: columns.clone(), tabs }))
         };
         Position { place, ..self }
     }
@@ -184,10 +206,14 @@ pub enum Tag {
     // A continued alphanumeric literal ends at the end of the line, not at the right margin:
     // ALPHA-LIT-CONT"CR" of Micro Focus (GUID-134D0D5E of Visual COBOL 11.0).
     LINE_END_LITERALS,
+    // The double-byte spaces, U+3000, of the line which CONVSPACE and NODBSPACE of Micro Focus would
+    // convert to single-byte spaces, kept as they are in a source in UTF-8, where no page tells how many
+    // (HRCDRHCDIR26, HRCDRHCDIR2J): `ProgramArea` refuses them where that number matters (T0218).
+    KEPT_DOUBLE_BYTE_SPACES,
 }
 
 impl Tag {
-    pub const ALL: [Tag; 23] = [
+    pub const ALL: [Tag; 24] = [
         Tag::PROGRAM_TEXT_AREA,
         Tag::COMMENT,
         Tag::SKIPPED,
@@ -211,6 +237,7 @@ impl Tag {
         Tag::VARIABLE,
         Tag::TANDEM,
         Tag::LINE_END_LITERALS,
+        Tag::KEPT_DOUBLE_BYTE_SPACES,
     ];
 
     pub fn name(self) -> &'static str {
@@ -238,6 +265,7 @@ impl Tag {
             Tag::VARIABLE => "VARIABLE",
             Tag::TANDEM => "TANDEM",
             Tag::LINE_END_LITERALS => "LINE_END_LITERALS",
+            Tag::KEPT_DOUBLE_BYTE_SPACES => "KEPT_DOUBLE_BYTE_SPACES",
         }
     }
 
@@ -320,11 +348,26 @@ pub struct Replaced {
     pub start: Position,
     pub end: Position,
     pub context: Option<Rc<Replaced>>,
+    /// Whether a precompiler copies the text in itself, as Pro*COBOL each member of EXEC SQL INCLUDE,
+    /// rather than the compiler, as for COPY: Pro*COBOL reads only the former ("Copy statements are not
+    /// parsed by Pro*COBOL", Programmer's Guide 26, 2.2.8, GUID-0499C071).
+    pub by_precompiler: bool,
 }
 
 impl Replaced {
     pub fn new(start: Position, end: Position, context: Option<Rc<Replaced>>) -> Rc<Replaced> {
-        Rc::new(Replaced { start, end, context })
+        Rc::new(Replaced { start, end, context, by_precompiler: false })
+    }
+
+    /// The same, for text which a precompiler copies in itself (see [`Replaced::by_precompiler`]).
+    pub fn of_precompiler(start: Position, end: Position, context: Option<Rc<Replaced>>) -> Rc<Replaced> {
+        Rc::new(Replaced { start, end, context, by_precompiler: true })
+    }
+
+    /// The first text, from this one outwards, which the compiler copied in (COPY), not a precompiler:
+    /// a precompiler which runs first does not see what is in it.
+    pub fn copybook(self: &Rc<Replaced>) -> Option<&Rc<Replaced>> {
+        std::iter::successors(Some(self), |r| r.context.as_ref()).find(|r| !r.by_precompiler)
     }
 }
 
@@ -748,7 +791,11 @@ pub mod tokens {
                 break;
             }
             let length = range.len();
-            if b > length {
+            // A cut which starts where this range ends starts in the next one. Java Koopa (Tokens.subtoken)
+            // took the place after this range instead, which is that of the next one only where the two are
+            // next to each other: not for the single-byte spaces of a double-byte space, which share its
+            // place (`with_single_byte_spaces`, T0218), nor after a line break.
+            if b > length || (b == length && e > b) {
                 b -= length;
                 e -= length;
                 continue;
@@ -794,21 +841,42 @@ pub mod tokens {
     /// first, or with `None` kept as one column: SOURCETABSTOP and NO-SOURCETABSTOP of Micro Focus
     /// (HRCDRHCDIRCE). Each space has the place of its tab, and the columns of the places of the line
     /// are those which the stops give.
-    pub fn with_tab_stops(line: &TokenRef, every: Option<usize>) -> TokenRef {
+    ///
+    /// `columns_of` gives the columns of each character which is not a tab: the stops are counted in
+    /// them. Micro Focus counts a column of fixed and variable format as a byte of the source (FLAGEUC,
+    /// message 1092, HRCDRHCDIRCH; HRLHLHINTR01U999), and its tab stops are columns of those lines (the
+    /// tabs are expanded before the areas are told, Upgrading to Visual COBOL for Visual Studio 10.0,
+    /// p. 15), so a character of two bytes before a tab takes two of the columns up to its stop.
+    pub fn with_tab_stops(line: &TokenRef, every: Option<usize>, columns_of: impl Fn(char) -> usize) -> TokenRef {
         let chars: Vec<char> = line.text().chars().collect();
         let places: Vec<Position> = (0..chars.len()).map(|i| subtoken(line, i, i + 1).start().clone()).collect();
         let last = places.iter().map(|p| p.position_in_line).max().unwrap_or(0).max(0);
-        let mut columns: Vec<i32> = (1..=last).collect();
+        // The places before the token keep the columns which the line gives them.
+        let mut columns: Vec<i32> = match places.first() {
+            Some(first) => (1..=last).map(|p| first.offset_by(p - first.position_in_line).column()).collect(),
+            None => Vec::new(),
+        };
         let (mut text, mut ranges) = (String::new(), Vec::<Range>::new());
-        let mut column = places.first().map_or(1, |p| p.position_in_line);
+        // In the columns of the line, as what is before the token on it counts them.
+        let mut column = places.first().map_or(1, Position::column);
         let mut was_padded = true;
+        let mut tabs = Vec::new();
+        let mut previous = None;
         for (&c, place) in chars.iter().zip(&places) {
-            if let Some(slot) = usize::try_from(place.position_in_line - 1).ok().and_then(|i| columns.get_mut(i)) {
+            // A place once, at its first character: the single-byte spaces of a double-byte space
+            // ([`tokens::with_single_byte_spaces`]) all have its place, which is in the column of the first.
+            let first_there = previous != Some(place.position_in_line);
+            previous = Some(place.position_in_line);
+            if let Some(slot) = usize::try_from(place.position_in_line - 1).ok().and_then(|i| columns.get_mut(i)).filter(|_| first_there) {
                 *slot = column;
             }
             let padded = c == '\t' && every.is_some();
-            let width = every.filter(|_| padded).map_or(1, |n| n - (column as usize - 1) % n);
-            for _ in 0..width {
+            if padded {
+                tabs.push(place.position_in_line);
+            }
+            // The spaces of a padded tab, else the character once.
+            let copies = every.filter(|_| padded).map_or(1, |n| n - (column as usize - 1) % n);
+            for _ in 0..copies {
                 text.push(if padded { ' ' } else { c });
                 match ranges.last_mut() {
                     Some(r) if !padded && !was_padded && r.end.position_in_file + 1 == place.position_in_file => r.end = place.clone(),
@@ -816,16 +884,23 @@ pub mod tokens {
                 }
             }
             was_padded = padded;
+            let width = if c == '\t' { copies } else { columns_of(c) };
             column += width as i32;
         }
-        let columns = Rc::new(Place { resource: line.start().resource().cloned(), columns: Some(Rc::from(columns)) });
+        // The column of the place after the last character, as `LineSplitter` has it too, so that
+        // [`Position::column`] is right past the end of the line.
+        if places.last().is_some_and(|p| p.position_in_line == last) {
+            columns.push(column);
+        }
+        let columns = Rc::new(Place { resource: line.start().resource().cloned(), columns: Some(Rc::from(columns)), tabs: Some(Rc::from(tabs)) });
         let ranges: Vec<Range> = ranges.into_iter().map(|r| Range::new(r.start.with_place(&columns), r.end.with_place(&columns))).collect();
         Token::from_parts(text, Ranges::from_vec(ranges), line.tags(), line.replaced().cloned())
     }
 
     /// The line with each double-byte space, U+3000, as two single-byte spaces: CONVSPACE of Micro Focus
-    /// (HRCDRHCDIR26). Both have the place of the double-byte space, which takes two columns, so the
-    /// columns of the rest of the line stay as they were.
+    /// (HRCDRHCDIR26). Both have the place of the double-byte space, which takes two columns in a DBCS
+    /// code, so the columns of the rest of the line stay as they were. In UTF-8, where it takes three,
+    /// the caller refuses it instead (T0218).
     pub fn with_single_byte_spaces(line: &TokenRef) -> TokenRef {
         let chars: Vec<char> = line.text().chars().collect();
         let (mut text, mut ranges) = (String::new(), Vec::<Range>::new());
@@ -1217,5 +1292,82 @@ mod tests {
         // Made with it already, as replacing.rs makes tokens on land: both can be there.
         let both = Token::new("C", pos(1), pos(2), &[Tag::LAND]).with_island(Tag::WATER);
         assert!(both.has_tags(&[Tag::LAND, Tag::WATER]));
+    }
+
+    /// The stops of SOURCETABSTOP (HRCDRHCDIRCE) are counted in the columns which `columns_of` gives:
+    /// with Micro Focus bytes of the source (HRCDRHCDIRCH, HRLHLHINTR01U999). あ is three bytes of UTF-8,
+    /// so the tab after it is in column 4 and takes the five columns up to 8, where it takes seven when
+    /// each character is one column; X is in column 9 either way, as the stop is the same.
+    #[test]
+    fn tab_stops_count_the_columns_of_the_characters_hrcdrhcdirce() {
+        let pos = |i| Position::new(None, i - 1, 1, i);
+        let line = Token::new("\u{3042}\tX", pos(1), pos(3), &[]);
+        let column_of_x = |t: &TokenRef| tokens::subtoken(t, t.len() - 1, t.len()).start().column();
+        let bytes = tokens::with_tab_stops(&line, Some(8), char::len_utf8);
+        assert_eq!(bytes.text(), "\u{3042}     X");
+        assert_eq!(column_of_x(&bytes), 9);
+        // Each space has the place of the tab, in column 4, which is a tab.
+        let space = tokens::subtoken(&bytes, 1, 2);
+        assert!(space.start().is_tab() && space.start().column() == 4);
+        let one_each = tokens::with_tab_stops(&line, Some(8), |_| 1);
+        assert_eq!(one_each.text(), "\u{3042}       X");
+        assert_eq!(column_of_x(&one_each), 9);
+        // Stops every 4: the tab in column 4 takes that one column up to the stop, and X is in 5.
+        assert_eq!(tokens::with_tab_stops(&line, Some(4), char::len_utf8).text(), "\u{3042} X");
+        // NO-SOURCETABSTOP: the tab stays, one column after the three of あ.
+        let kept = tokens::with_tab_stops(&line, None, char::len_utf8);
+        assert_eq!(kept.text(), "\u{3042}\tX");
+        assert_eq!(column_of_x(&kept), 5);
+    }
+
+    /// Past the end of a line with tabs padded to their stops (SOURCETABSTOP, HRCDRHCDIRCE) the column
+    /// is the one after the last character, and one more for each place after it; before T0218 it was
+    /// the place in the line. The end of a literal continued in fixed format is told so (72 + 1 minus
+    /// that column, GUID-134D0D5E with ALPHA-LIT-CONT"margin").
+    #[test]
+    fn columns_past_the_end_of_the_line_hrcdrhcdirce() {
+        let pos = |i| Position::new(None, i - 1, 1, i);
+        let line = Token::new("\t\tAB", pos(1), pos(4), &[]);
+        let padded = tokens::with_tab_stops(&line, Some(8), |_| 1);
+        assert_eq!(padded.text(), format!("{}AB", " ".repeat(16)));
+        let b = padded.end();
+        assert_eq!((b.position_in_line, b.column()), (4, 18));
+        assert_eq!(b.offset_by(1).column(), 19);
+        assert_eq!(b.offset_by(3).column(), 21);
+        // A line without columns of its own: its places.
+        assert_eq!(line.end().offset_by(1).column(), 5);
+    }
+
+    /// A cut which starts where a range ends starts in the next range, also where the two are not next to
+    /// each other, as the parts of a literal continued on the next line (T0218): Java Koopa took the place
+    /// after the first range, here line 1, place 3.
+    #[test]
+    fn subtoken_at_the_end_of_a_range() {
+        let a = Token::new("AB", Position::new(None, 0, 1, 1), Position::new(None, 1, 1, 2), &[]);
+        let b = Token::new("CD", Position::new(None, 10, 2, 5), Position::new(None, 11, 2, 6), &[]);
+        let joined = tokens::join(&[a, b], &[]);
+        let c = tokens::subtoken(&joined, 2, 3);
+        assert_eq!(c.text(), "C");
+        assert_eq!((c.start().linenumber, c.start().position_in_line), (2, 5));
+        let bc = tokens::subtoken(&joined, 1, 3);
+        assert_eq!((bc.start().linenumber, bc.start().position_in_line, bc.end().linenumber, bc.end().position_in_line), (1, 2, 2, 5));
+    }
+
+    /// CONVSPACE (HRCDRHCDIR26): a double-byte space of a DBCS code becomes two single-byte spaces, x"2020"
+    /// of NODBSPACE (HRCDRHCDIR2J). Both have its place, in the column of the first, also where a tab
+    /// after them is padded to its stop; before T0218 the place took the column of the second. The
+    /// tab is then in column 3 and X in 9, as in the source.
+    #[test]
+    fn double_byte_spaces_keep_their_columns_hrcdrhcdir26() {
+        let pos = |i| Position::new(None, i - 1, 1, i);
+        let line = Token::new("\u{3000}\tX", pos(1), pos(3), &[]);
+        let two = tokens::with_single_byte_spaces(&line);
+        assert_eq!(two.text(), "  \tX");
+        assert!((0..2).all(|i| tokens::subtoken(&two, i, i + 1).start().position_in_line == 1));
+        let padded = tokens::with_tab_stops(&two, Some(8), |_| 1);
+        assert_eq!(padded.text(), format!("{}X", " ".repeat(8)));
+        let at = |i: usize| tokens::subtoken(&padded, i, i + 1).start().column();
+        assert_eq!((at(0), at(1), at(2), at(8)), (1, 1, 3, 9));
+        assert_eq!(padded.end().offset_by(1).column(), 10);
     }
 }

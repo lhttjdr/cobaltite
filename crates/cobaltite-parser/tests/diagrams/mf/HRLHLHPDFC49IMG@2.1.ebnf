@@ -1,0 +1,14 @@
+id: HRLHLHPDFC49IMG
+page: HRLHLHPDFC0G XML GENERATE 文
+versions: 2.1
+# 2.1: hrlhlhpdfc49img-low.gif; 2.2 to 2.2 Update 2 draw ENCODING to NAMESPACE (the file of 2.2 to 2.2 Update 2), 2.3 NAME, TYPE and SUPPRESS
+place: procedure
+template: {}.
+icons: ENT MF | the line of icons over the page
+note: IN and ON are not underlined.
+---
+XML GENERATE identifier-1 FROM identifier-2
+  [ COUNT [ IN ] identifier-3 ]
+  [ [ ON ] EXCEPTION imperative-statement-1 ]
+  [ NOT [ ON ] EXCEPTION imperative-statement-2 ]
+  [ END-XML ]

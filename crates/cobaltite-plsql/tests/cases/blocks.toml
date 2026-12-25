@@ -52,7 +52,7 @@ binds = [{ type = "text" }]
 gives = [{ value = "Jackie's raincoat" }]
 
 [[case]]
-name = "the alternative quoting mechanism, which the grammar of blocks does not have yet (todo 41)"
+name = "the alternative quoting mechanism, which the grammar of blocks does not have yet"
 manual = "SQL Language Reference 23, Text Literals, 2-62"
 block = "BEGIN :1 := q'<'So,' she said, 'It's finished.'>'; END;"
 binds = [{ type = "text" }]

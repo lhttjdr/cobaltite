@@ -1,4 +1,4 @@
-//! `--json`: the machine-readable output of check and run (docs/json.md). The positions and the
+//! `--json`: the machine-readable output of check and run (docs/using/json.md). The positions and the
 //! exit codes are what other tools rely on.
 
 mod native;
@@ -35,7 +35,7 @@ fn run(folder: &Path, args: &[&str]) -> (Value, String, Option<i32>) {
     let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(folder).args(args).output().unwrap();
     let text = String::from_utf8(out.stdout).unwrap();
     let document: Value = serde_json::from_str(&text).unwrap_or_else(|e| panic!("{e}: {text}"));
-    // Every diagnostic has one of the IDs (docs/json.md, "IDs").
+    // Every diagnostic has one of the IDs (docs/using/json.md, "IDs").
     for d in document["diagnostics"].as_array().unwrap() {
         let id = d["id"].as_str().unwrap_or_default();
         assert!(ids::ALL.iter().any(|(i, _)| *i == id) || cobaltite_semantics::remarks::ALL.contains(&id) || cobaltite_lint::rule(id).is_some(), "{d}");
@@ -129,7 +129,7 @@ fn a_file_which_is_not_there() {
     assert_eq!((out.status.code(), out.stdout.is_empty()), (Some(3), true));
 }
 
-/// A remark is an info with the ID of its lint rule (docs/lint.md), and does not fail.
+/// A remark is an info with the ID of its lint rule (docs/using/lint.md), and does not fail.
 #[test]
 fn a_remark_has_its_rule() {
     let program = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       PROCEDURE DIVISION.\n           STOP RUN.\n       P1.\n           DISPLAY 'X'.\n";
@@ -165,7 +165,7 @@ fn run_a_program_which_ends() {
     assert_eq!((errors.as_str(), code), ("", Some(4)), "{document}");
     let expected = json!({
         "version": 1, "command": "run", "files": ["HELLO.cbl"], "diagnostics": [],
-        "end": "returned", "return_code": 4, "failure": null, "sql": null, "output": "HELLO\n", "errors": "OOPS\n", "exit": 4,
+        "end": "returned", "return_code": 4, "failure": null, "unspecified": [], "sql": null, "output": "HELLO\n", "errors": "OOPS\n", "exit": 4,
     });
     assert_eq!(document, expected);
 }
@@ -185,7 +185,7 @@ fn run_a_program_which_fails() {
     let (document, errors, code) = run(&f.0, &["run", "--json", "--preprocess", "FAIL.cbl"]);
     assert_eq!((errors.as_str(), code), ("", Some(3)), "{document}");
     assert_eq!((&document["end"], &document["return_code"], &document["output"], &document["exit"]), (&json!("error"), &Value::Null, &json!("BEFORE\n"), &json!(3)));
-    let failure = json!({ "text": "there is no program \"NOT-THERE\"", "position": { "file": "FAILING.cpy", "line": 1, "column": 12, "copy": [{ "file": "FAIL.cbl", "line": 5, "column": 12 }] } });
+    let failure = json!({ "text": "there is no program \"NOT-THERE\"", "id": null, "position": { "file": "FAILING.cpy", "line": 1, "column": 12, "copy": [{ "file": "FAIL.cbl", "line": 5, "column": 12 }] } });
     assert_eq!(document["failure"], failure);
     let text = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&f.0).args(["run", "--preprocess", "FAIL.cbl"]).output().unwrap();
     assert_eq!(text.status.code(), Some(3));
@@ -229,7 +229,7 @@ fn test_cases_of_each_outcome() {
                  entry MFU-TC-PREFIX & \"Asserts\".\ncall MFU-ASSERT-FAIL-Z using\n  by reference z\"Condition 6 has failed.\"\ngoback.\n\
                  entry MFU-TC-PREFIX & \"Errs\".\ndisplay \"before\" upon syserr\ncall \"NoSuchProgram\"\ngoback.";
     let f = Folder::new("suite", &[("suite.cbl", &suite(cases))]);
-    // A report of a test case which failed is refused (docs/mfunit.md), so without one.
+    // A report of a test case which failed is refused (docs/execution/mfunit.md), so without one.
     let (document, errors, code) = run(&f.0, &["test", "--json", "-report:noprintfile", "suite.cbl"]);
     assert_eq!((errors.as_str(), code), ("", Some(1)), "{document}");
     assert_eq!((&document["version"], &document["command"], &document["files"], &document["exit"]), (&json!(1), &json!("test"), &json!(["suite.cbl"]), &json!(1)));
@@ -246,7 +246,7 @@ fn test_cases_of_each_outcome() {
         json!({ "name": "MFUT_Code", "outcome": "failed", "return_code": 4, "messages": [], "error": null, "output": "", "errors": "" }),
         json!({ "name": "MFUT_Asserts", "outcome": "failed", "return_code": 0, "messages": ["Condition 6 has failed."], "error": null, "output": "", "errors": "" }),
         json!({ "name": "MFUT_Errs", "outcome": "errored", "return_code": null, "messages": [],
-                "error": { "text": "there is no program \"NoSuchProgram\"", "position": { "file": "suite.cbl", "line": 19, "column": 8, "copy": [] } },
+                "error": { "text": "there is no program \"NoSuchProgram\"", "id": null, "position": { "file": "suite.cbl", "line": 19, "column": 8, "copy": [] } },
                 "output": "", "errors": "before\n" }),
     ];
     assert_eq!(cases.iter().map(without_time).collect::<Vec<_>>(), expected);
@@ -294,7 +294,7 @@ fn test_cases_compiled_and_in_java() {
     }
 }
 
-/// `lint --json` (docs/lint.md, Output): the document of check with "command": "lint"; a finding
+/// `lint --json` (docs/using/lint.md, Output): the document of check with "command": "lint"; a finding
 /// of a rule is of kind `lint`, its ID the rule, its position as `check --json` gives it.
 #[test]
 fn lint_document() {
@@ -348,12 +348,12 @@ fn lint_document_with_copy() {
     assert_eq!(document["summary"], json!({ "errors": count("error"), "warnings": count("warning"), "infos": count("info") }));
 }
 
-/// The table of IDs in docs/json.md, and in zh and ja, is that of the code, in the same order.
+/// The table of IDs in docs/using/json.md, and in zh and ja, is that of the code, in the same order.
 #[test]
 fn ids_in_the_docs() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let expected: Vec<&str> = ids::ALL.iter().map(|(id, _)| *id).collect();
-    for (doc, heading) in [("docs/json.md", "## IDs"), ("docs/zh/json.md", "## ID"), ("docs/ja/json.md", "## ID")] {
+    for (doc, heading) in [("docs/using/json.md", "## IDs"), ("docs/zh/using/json.md", "## ID"), ("docs/ja/using/json.md", "## ID")] {
         let text = std::fs::read_to_string(root.join(doc)).unwrap().replace("\r\n", "\n");
         let start = text.find(&format!("\n{heading}\n")).unwrap_or_else(|| panic!("{doc}: no {heading}"));
         let section = &text[start + 1..];
@@ -411,7 +411,7 @@ PROCEDURE DIVISION.
 }
 
 /// A lowering error (run.program.not-executable) in a copybook has the COPY chain too, as the
-/// errors of the statements and of check do (docs/json.md, Positions).
+/// errors of the statements and of check do (docs/using/json.md, Positions).
 #[test]
 fn a_lowering_error_in_a_copybook() {
     let program = "       IDENTIFICATION DIVISION.
@@ -441,4 +441,39 @@ fn a_lowering_error_in_a_copybook() {
     }
     let not_understood = in_copy.iter().find(|x| x["text"].as_str().is_some_and(|t| t.starts_with("not understood"))).unwrap_or_else(|| panic!("{document}"));
     assert_eq!((&not_understood["position"]["line"], &not_understood["position"]["column"]), (&json!(4), &json!(15)), "{document}");
+}
+
+/// Pro*COBOL: check reports a WHENEVER ... DO PERFORM or GOTO whose paragraph the program does not have,
+/// where a statement in its scope uses it, as the run refuses it: an error with the ID
+/// check.names.no-procedure at the label, with the same text (Pro*COBOL Programmer's Guide 26,
+/// GUID-CA276F71, GUID-3BA38460; COBCH0348, Visual COBOL 12.0 Messages, ovb1742952362934). Without such
+/// a statement there is no PERFORM (12.2, 8-14), and nothing is reported.
+#[test]
+fn check_a_whenever_of_pro_cobol_without_its_paragraph() {
+    let program = |action: &str, rest: &str| {
+        format!(
+            "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n           EXEC SQL WHENEVER SQLERROR {action} SEC-X END-EXEC.\n{rest}           STOP RUN.\n"
+        )
+    };
+    let commit = "           EXEC SQL COMMIT END-EXEC.\n";
+    let missing = |document: &Value| -> Vec<Value> {
+        document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == ids::NAMES_NO_PROCEDURE).cloned().collect()
+    };
+    for (action, performs, column) in [("DO PERFORM", true, 50), ("GOTO", false, 44), ("GO TO", false, 45)] {
+        // The label SEC-X, to its last character.
+        let end = column + 4;
+        let f = Folder::new("whenever-missing", &[("P.cob", program(action, commit).as_str())]);
+        let (document, errors, code) = run(&f.0, &["check", "--json", "--preprocess", "--sql", "oracle", "P.cob"]);
+        assert_eq!((errors.as_str(), code), ("", Some(1)), "{document}");
+        let text = cobaltite_semantics::pro_cobol::missing_whenever_target("SEC-X", performs);
+        let position = json!({ "file": "P.cob", "line": 4, "column": column, "end_line": 4, "end_column": end, "copy": [] });
+        let expected = json!([{ "severity": "error", "kind": "problem", "id": ids::NAMES_NO_PROCEDURE, "text": text, "position": position }]);
+        assert_eq!(Value::Array(missing(&document)), expected, "{document}");
+        // With the paragraph, and without a statement in the scope, there is nothing to report.
+        let with = format!("{}       SEC-X.\n           DISPLAY 'X'.\n", program(action, commit));
+        let g = Folder::new("whenever-there", &[("P.cob", with.as_str())]);
+        assert_eq!(missing(&run(&g.0, &["check", "--json", "--preprocess", "--sql", "oracle", "P.cob"]).0), Vec::<Value>::new());
+        let h = Folder::new("whenever-unused", &[("P.cob", program(action, "").as_str())]);
+        assert_eq!(missing(&run(&h.0, &["check", "--json", "--preprocess", "--sql", "oracle", "P.cob"]).0), Vec::<Value>::new());
+    }
 }

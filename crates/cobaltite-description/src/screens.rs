@@ -5,8 +5,9 @@
 
 use std::io::Write;
 
-use cobaltite_runtime::screen::program::{control_words, Blank, Colours, Control, ControlProblem, Corner, Erase, Form as ScreenForm, Input, Parts, Piece, ScreenCall, Showing, Spot, Step, What, Window};
-use cobaltite_runtime::screen::{shown, Area, Ended, Field, FieldOptions, Form, Key, Marks, Paint, Reaction, Screen, Terminal, Verb, Waited};
+use cobaltite_runtime::screen::program::{control_words, Blank, Colours, Control, ControlProblem, Corner, Erase, Form as ScreenForm, Input, Levels, Parts, Piece, ScreenCall, Showing, Spot, Step, What, Window, unsettled, window_colour};
+use cobaltite_rules::unspecified::registry;
+use cobaltite_runtime::screen::{shown, Area, Encoding, Ended, Field, FieldOptions, Form, Key, Marks, Paint, Reaction, Screen, Terminal, Verb, Waited};
 use cobaltite_runtime::{Decimal, Kind};
 
 use crate::executing::Problem;
@@ -48,6 +49,9 @@ pub trait Executes {
     fn has_screens_of_gnucobol(&self) -> bool;
     fn terminal(&mut self) -> Option<&mut dyn Terminal>;
     fn out(&mut self) -> &mut dyn Write;
+    /// The encoding in which the source of the program is read (`None`: UTF-8): a character typed into an item is
+    /// the bytes of its code in it, as the literals of the program have it (RUNTIME-ENCODING, GUID-12D27CD2).
+    fn screen_encoding(&self) -> Option<&str>;
     /// Whether the description of the input has the keys which are typed.
     fn has_described_keys(&self) -> bool;
     /// The keys of the description of the input for the next ACCEPT, if it has them.
@@ -69,6 +73,19 @@ pub trait Executes {
     fn move_item(&mut self, from: &Item<Self>, to: &[Item<Self>]) -> Done<()>;
     /// What the statement ended with, for ON EXCEPTION.
     fn set_failed(&mut self, failed: bool);
+}
+
+/// The encoding in which the source of the program is read, for what is typed into its items, `None` for UTF-8: a
+/// character is the bytes of its code there, as the literals of the program have it (RUNTIME-ENCODING,
+/// GUID-12D27CD2), with the character helpers of cobaltite-core, also for the second bytes of Shift_JIS which are
+/// those of ASCII (表 is X'955C').
+pub fn source_characters(encoding: Option<&str>) -> Option<Encoding> {
+    let name = encoding.filter(|e| !cobaltite_core::util::is_utf8(Some(e)))?;
+    Some(Encoding {
+        name: name.to_string(),
+        starts: |bytes, e| cobaltite_core::util::character_starts_with(bytes, Some(e)),
+        bytes_of: |c, e| cobaltite_core::util::encode_with(&c.to_string(), Some(e)).ok(),
+    })
 }
 
 /// What an item is shown or typed with.
@@ -97,6 +114,11 @@ enum Colour<'a, N> {
 }
 
 impl<'a, N> Tint<'a, N> {
+    /// It tells nothing of the look.
+    fn is_plain(&self) -> bool {
+        self.foreground.is_none() && self.background.is_none() && self.is_bright.is_none() && !self.blinks && !self.is_reverse && !self.is_underlined
+    }
+
     fn of<P: Parts<Number = N>>(c: &'a Colours<P>) -> Self {
         Tint {
             foreground: c.foreground.as_ref().map(Colour::Given),
@@ -131,8 +153,13 @@ pub struct OnScreen {
     windows: Vec<WindowState>,
     current: Option<usize>,
     had_windows: bool,
+    /// For Micro Focus: whether ACCEPTs left in the restore buffer of Adis, and in its overflow buffer, what is not
+    /// a space, see [`Form::left`].
+    adis_left: [bool; 2],
     /// All of the screen while a statement uses the current window, see [`Shared::take_view`].
     base: Option<Screen>,
+    /// The levels of the points of behaviour no manual settles of the statement which is executed, see [`Levels`].
+    levels: Levels,
 }
 
 /// A window of the window syntax of ACUCOBOL-GT (BKUIUIWNSYS003F003 of Visual COBOL 11.0, uiwnsy
@@ -142,6 +169,12 @@ struct WindowState {
     area: Area,
     marks: Marks,
     is_reversed: bool,
+    /// Whether the colours of `marks`, exchanged if it `is_reversed`, are those which its ACCEPT and DISPLAY take
+    /// where they give none: it or a window around it gave colours or REVERSED (ACUCOBOL-GT 8.1.3, pp. 6-148,
+    /// 6-149). Else they keep the colours which are there, as on the screen.
+    has_colours: bool,
+    /// HIGHLIGHT or LOWLIGHT, of it or of a window around it, for ACCEPT and DISPLAY which give no intensity.
+    is_bright: Option<bool>,
     /// The window which was current when it was made.
     parent: Option<usize>,
     /// With POP-UP AREA: what was put into the item, and what was under the window.
@@ -204,30 +237,37 @@ pub trait Screens: Executes {
         self.put_screen(screen)
     }
 
-    /// The same for ACCEPT: a line, up to Enter.
+    /// The same for ACCEPT: a line, up to Enter. Each character typed is the bytes of its code in the encoding of the
+    /// source (RUNTIME-ENCODING, GUID-12D27CD2; ACCEPT HRLHLHPDF801); one which has no code there, or more than one,
+    /// rings the bell and is not taken.
     fn line_on_screen(&mut self) -> Done<Vec<u8>> {
-        let mut line = String::new();
+        // The bytes of each character, so that Backspace takes away all of the last one.
+        let mut line: Vec<Vec<u8>> = Vec::new();
         let mut screen = self.take_screen()?;
         let start = screen.clone();
         loop {
             screen = start.clone();
-            screen.print(line.as_bytes());
+            screen.print(&line.concat());
             self.put_screen(screen)?;
             match self.terminal_key()? {
-                Key::Character(c) => line.push(c),
+                Key::Character(c) => match Encoding::typed(source_characters(self.screen_encoding()).as_ref(), c) {
+                    Some(bytes) => line.push(bytes),
+                    None => self.bell()?,
+                },
                 Key::Backspace => _ = line.pop(),
                 Key::Enter => break,
                 _ => self.bell()?,
             }
         }
         self.print_on_screen(b"\n")?;
-        Ok(line.into_bytes())
+        Ok(line.concat())
     }
 
     fn display_on_screen(&mut self, all: &[Showing<Self::Parts>]) -> Done<()> {
         if self.has_screens_of_gnucobol() {
             return self.display_for_gnucobol(all);
         }
+        self.on_screen_mut().levels = all.first().map(|s| s.levels.clone()).unwrap_or_default();
         let mut screen = self.take_view()?;
         let mut behind = 0;
         let mut has_bell = false;
@@ -256,10 +296,12 @@ pub trait Screens: Executes {
         if self.has_screens_of_gnucobol() {
             return self.accept_for_gnucobol(form);
         }
+        self.on_screen_mut().levels = form.fields.levels.clone();
         self.has_position_in_window(&form.fields.at)?;
         if form.cursor.is_some() && self.on_screen().current.is_some() {
             let why = "as the pages do not tell whether its line and column count from the corner of the window";
-            return Err(Problem::Text(format!("not supported: CURSOR for an ACCEPT in a window of the window syntax, {why}")));
+            let decision = registry().decide("USC003", &self.on_screen().levels.policy());
+            return Err(Problem::Text(unsettled(decision, &format!("not supported: CURSOR for an ACCEPT in a window of the window syntax, {why}"))));
         }
         // BEFORE TIME: hundredths of a second (BKUIUIWNSYS003F001).
         let mut limit = match &form.timeout {
@@ -285,11 +327,11 @@ pub trait Screens: Executes {
             let paint = self.paint(&look.colours, &screen, matches!(p.spot, Spot::Grid { .. }))?;
             // MS without UPDATE: only fields of characters, see the IR.
             let bytes = if look.field.starts_empty { vec![b' '; bytes.len()] } else { bytes };
-            fields.push(Field::new(at, self.item(&input.place).kind, &bytes, look.field, paint, form.comma_is_point));
+            fields.push(Field::new(at, self.item(&input.place).kind, &bytes, look.field, paint, form.comma_is_point).in_encoding(source_characters(self.screen_encoding())));
             inputs.push(input);
         }
         let functions = self.on_screen().functions.clone();
-        let mut typing = Form::new(fields, functions, screen.columns());
+        let mut typing = Form::new(fields, functions, screen.columns()).after(self.on_screen().adis_left);
         // An item for CURSOR which does not have a place is left alone.
         let wanted = match &form.cursor {
             Some(p) => self.halves(p)?.filter(|&(l, c)| l > 0 && (1..=screen.columns()).contains(&c) && l <= screen.size() / screen.columns()),
@@ -302,7 +344,8 @@ pub trait Screens: Executes {
             // at the start of the first field (BKCICIADISS018, uiadis of Object COBOL 4.1).
             if !typing.go_to(place) {
                 let why = "as the Language Reference puts the cursor in the next field and the book of Adis in the first one";
-                return Err(Problem::Text(format!("not supported: CURSOR at line {line}, column {column}, which is in no field of this ACCEPT, {why}")));
+                let decision = registry().decide("USC040", &self.on_screen().levels.policy());
+                return Err(Problem::Text(unsettled(decision, &format!("not supported: CURSOR at line {line}, column {column}, which is in no field of this ACCEPT, {why}"))));
             }
             // On a character of a numeric edited field which cannot be typed: "the first available
             // character to the right. If there is no further data item, the cursor returns to the
@@ -343,14 +386,17 @@ pub trait Screens: Executes {
             let reaction = typing.key(key);
             if timed.is_some() && !matches!(key, Key::Character(_)) && !matches!(reaction, Reaction::Ended(_)) {
                 let why = "as the page does not tell whether a key which is no data stops the time";
-                return Err(Problem::Text(format!("not supported: {key:?} before the time of BEFORE TIME is over, {why}")));
+                let decision = registry().decide("USC004", &self.on_screen().levels.policy());
+                return Err(Problem::Text(unsettled(decision, &format!("not supported: {key:?} before the time of BEFORE TIME is over, {why}"))));
             }
             match reaction {
                 Reaction::Done => {}
                 Reaction::Refused => self.bell()?,
                 Reaction::Ended(how) => break how,
+                Reaction::Unsettled(adis) => return Err(Problem::Text(adis.refusal(&self.on_screen().levels.policy()))),
             }
         };
+        self.on_screen_mut().adis_left = typing.left();
         if described.is_some_and(|mut rest| rest.next().is_some()) {
             let text = format!("value {} of `keys` in the description of the input goes on after the end of this ACCEPT", self.on_screen().accepted);
             return Err(Problem::Text(text));
@@ -386,7 +432,8 @@ pub trait Screens: Executes {
                 // by the book of Adis (BKCICIADISS031, 032).
                 Ended::Full => {
                     let why = "as the Language Reference gives the character 1 for it and the book of Adis the number 1";
-                    return Err(Problem::Text(format!("not supported: CRT STATUS after the ACCEPT ended by going on from its last field, {why}")));
+                    let decision = registry().decide("USC041", &self.on_screen().levels.policy());
+                    return Err(Problem::Text(unsettled(decision, &format!("not supported: CRT STATUS after the ACCEPT ended by going on from its last field, {why}"))));
                 }
                 Ended::Function(n) => target[..2].copy_from_slice(&[b'1', n]),
             }
@@ -399,7 +446,10 @@ pub trait Screens: Executes {
         let (function, group) = match call {
             ScreenCall::Keys { function, group } => (function, group),
             ScreenCall::Window(w) => return self.open_window(w),
-            ScreenCall::CloseWindow { area } => return self.close_window(area),
+            ScreenCall::CloseWindow { area, levels } => {
+                self.on_screen_mut().levels = levels.clone();
+                return self.close_window(area);
+            }
         };
         let function = self.bytes(function)?[0];
         let &[setting, section, first, count, ..] = &self.bytes(group)?[..] else { unreachable!("it has four bytes") };
@@ -462,7 +512,8 @@ trait Shared: Executes {
         let Some(w) = self.on_screen().current else { return self.put_screen(view) };
         if view.scrolls() > 0 {
             let why = "as the pages do not tell whether the window goes up then, or the screen";
-            return Err(Problem::Text(format!("not supported: a place below the last line of a window of the window syntax, {why}")));
+            let decision = registry().decide("USC005", &self.on_screen().levels.policy());
+            return Err(Problem::Text(unsettled(decision, &format!("not supported: a place below the last line of a window of the window syntax, {why}"))));
         }
         let mut screen = self.on_screen_mut().base.take().expect("it was taken with the view");
         let window = &mut self.on_screen_mut().windows[w];
@@ -477,7 +528,8 @@ trait Shared: Executes {
         match at {
             Corner::First | Corner::Cursor if self.on_screen().current.is_some() => {
                 let why = "as the pages tell only that its items do not appear in the window";
-                Err(Problem::Text(format!("not supported: ACCEPT or DISPLAY without a position in a window of the window syntax, {why}")))
+                let decision = registry().decide("USC042", &self.on_screen().levels.policy());
+                Err(Problem::Text(unsettled(decision, &format!("not supported: ACCEPT or DISPLAY without a position in a window of the window syntax, {why}"))))
             }
             _ => Ok(()),
         }
@@ -485,11 +537,57 @@ trait Shared: Executes {
 
     /// DISPLAY WINDOW (BKUIUIWNSYS003F003 of Visual COBOL 11.0, uiwnsy of Server Express 4.0 SP2).
     fn open_window(&mut self, w: &Window<Self::Parts>) -> Done<()> {
+        self.on_screen_mut().levels = w.levels.clone();
         let number = |n: &Option<Number<Self>>, what: &str| -> Done<usize> {
             n.as_ref().map(|e| self.number(e).and_then(|n| self.not_negative(n, what))).transpose().map(|n| n.unwrap_or(0))
         };
         let (line, column) = (number(&w.line, "the line")?, number(&w.column, "the column")?);
         let (columns, lines) = (number(&w.columns, "SIZE")?, number(&w.lines, "LINES")?);
+        // FOREGROUND-COLOR and BACKGROUND-COLOR: 0 to 7. "If a COLOR phrase is present at the same time as
+        // FOREGROUND-COLOR and/or BACKGROUND-COLOR, then the colors defined in the COLOR phrase are ignored, but any
+        // non-color attributes are actioned" (BKUIUIWNSYS003F003).
+        let colour = |n: &Option<Number<Self>>, what: &str| -> Done<Option<u8>> {
+            let Some(e) = n else { return Ok(None) };
+            match self.not_negative(self.number(e)?, what)? {
+                n @ 0..=7 => Ok(Some(n as u8)),
+                n => Err(Problem::Text(format!("{what} of DISPLAY WINDOW is {n}, but it has to be from 0 to 7"))),
+            }
+        };
+        let (foreground, background) = (colour(&w.foreground, "FOREGROUND-COLOR")?, colour(&w.background, "BACKGROUND-COLOR")?);
+        let with_colour = match &w.colour {
+            Some(e) => Some(window_colour(self.not_negative(self.number(e)?, "the value of WITH COLOR")? as u64, &self.on_screen().levels.policy()).map_err(|p| match p {
+                ControlProblem::Wrong(why) => Problem::Text(why),
+                ControlProblem::Unsupported(why) => Problem::Text(format!("not supported: {why}")),
+            })?),
+            None => None,
+        };
+        let given = match with_colour {
+            // "If the color value for either foreground or background is set to 0 in the COLOR field, then the
+            // corresponding color of the default system attribute is used". "The default run-time system attribute is white
+            // foreground on black background, unless defined otherwise in the terminfo database" (uidatt of Server Express
+            // 4.0 SP2); there is no terminfo database here. This page of Micro Focus wins over p. 6-26 of ACUCOBOL-GT 8.1.3
+            // (rule 3), where a missing colour is that of the current window.
+            Some(c) if foreground.is_none() && background.is_none() => (Some(c.foreground.unwrap_or(7)), Some(c.background.unwrap_or(0))),
+            _ => (foreground, background),
+        };
+        let is_bright = match (w.is_bright, with_colour.and_then(|c| c.is_bright)) {
+            (Some(a), Some(b)) if a != b => {
+                return Err(Problem::Text("HIGHLIGHT or LOWLIGHT of DISPLAY WINDOW is not the intensity which its WITH COLOR gives".into()));
+            }
+            (a, b) => a.or(b),
+        };
+        let parent = self.on_screen().current;
+        // "If the foreground color is not specified, the new window inherits the current window's foreground color",
+        // and so the background and the intensity (ACUCOBOL-GT 8.1.3, p. 6-149).
+        let (had_colours, is_bright) = match parent {
+            Some(p) => (self.on_screen().windows[p].has_colours, is_bright.or(self.on_screen().windows[p].is_bright)),
+            None => (false, is_bright),
+        };
+        if w.is_reversed && is_bright.is_some() {
+            let why = "as the pages tell only that REVERSED exchanges the foreground and the background of the window, and not whether the intensity goes with the foreground";
+            let decision = registry().decide("USC043", &self.on_screen().levels.policy());
+            return Err(Problem::Text(unsettled(decision, &format!("not supported: HIGHLIGHT or LOWLIGHT for a window with REVERSED, {why}"))));
+        }
         let mut screen = self.take_screen()?;
         // Not given, zero or off the screen: the top line, the first column. SIZE and LINES not
         // given or zero: up to the edge of the screen.
@@ -500,16 +598,22 @@ trait Shared: Executes {
         if left + columns > screen.columns() || top + lines > screen.lines() {
             self.put_screen(screen)?;
             let why = "as the pages tell only that it \"extends off the screen\"";
-            return Err(Problem::Text(format!("not supported: a window which goes past the edge of the screen, {why}")));
+            let decision = registry().decide("USC044", &self.on_screen().levels.policy());
+            return Err(Problem::Text(unsettled(decision, &format!("not supported: a window which goes past the edge of the screen, {why}"))));
         }
         let area = Area { top, left, lines, columns };
-        let parent = self.on_screen().current;
-        let colours = match parent {
+        let inherited = match parent {
             Some(p) => self.on_screen().windows[p].marks.colours,
             None => screen.colours(),
         };
-        // "The REVERSED phrase exchanges the window's foreground and background colors."
+        // "The COLOR phrase sets the window's foreground and background colors. These colors are used whenever the
+        // window is erased and as default colors for future ACCEPT and DISPLAY statements" (ACUCOBOL-GT 8.1.3,
+        // p. 6-148), where the pages of Micro Focus say nothing of it.
+        let colours = (given.0.unwrap_or(inherited.0), given.1.unwrap_or(inherited.1));
+        // "The REVERSED phrase exchanges the window's foreground and background colors. This affects every ACCEPT
+        // and DISPLAY statement in the new window" (BKUIUIWNSYS003F003; p. 6-148).
         let colours = if w.is_reversed { (colours.1, colours.0) } else { colours };
+        let has_colours = had_colours || w.is_reversed || given.0.is_some() || given.1.is_some();
         let marks = Marks { after_accept: 0, after_display: 0, cursor: 0, colours };
         let number = self.on_screen().windows.len() + 1;
         let pop_up = match &w.area {
@@ -529,7 +633,7 @@ trait Shared: Executes {
             screen.put_part(area, &part);
             screen.cursor = cursor;
         }
-        let window = WindowState { area, marks, is_reversed: w.is_reversed, parent, pop_up, is_closed: false };
+        let window = WindowState { area, marks, is_reversed: w.is_reversed, has_colours, is_bright, parent, pop_up, is_closed: false };
         let on = self.on_screen_mut();
         on.windows.push(window);
         on.current = Some(on.windows.len() - 1);
@@ -548,7 +652,8 @@ trait Shared: Executes {
         };
         if windows[i + 1..].iter().any(|w| !w.is_closed) {
             let why = "as the pages tell which window is then current, but not what is shown then of the windows made after it";
-            return Err(Problem::Text(format!("not supported: CLOSE WINDOW of a window which is not the last one, {why}")));
+            let decision = registry().decide("USC045", &self.on_screen().levels.policy());
+            return Err(Problem::Text(unsettled(decision, &format!("not supported: CLOSE WINDOW of a window which is not the last one, {why}"))));
         }
         let mut screen = self.take_screen()?;
         let on = self.on_screen_mut();
@@ -600,12 +705,19 @@ trait Shared: Executes {
 
     /// What is typed next. `described` are the rest of the keys which are in a
     /// description for this ACCEPT.
+    /// A character of the description which the encoding of the source has no code for, or more than one, is refused,
+    /// naming it: its bytes in the item would not be known.
     fn typed(&mut self, described: &mut Option<std::vec::IntoIter<Key>>) -> Done<Key> {
         match described {
             None => self.terminal_key(),
-            Some(keys) => keys.next().ok_or_else(|| {
-                Problem::Text(format!("value {} of `keys` in the description of the input does not end this ACCEPT", self.on_screen().accepted))
-            }),
+            Some(keys) => {
+                let accepted = self.on_screen().accepted;
+                let key = keys.next().ok_or_else(|| Problem::Text(format!("value {accepted} of `keys` in the description of the input does not end this ACCEPT")))?;
+                if let Key::Character(c) = key {
+                    crate::given::text_bytes(&format!("value {accepted} of `keys`"), &c.to_string(), self.screen_encoding()).map_err(Problem::Text)?;
+                }
+                Ok(key)
+            }
         }
     }
 
@@ -684,11 +796,17 @@ trait Shared: Executes {
     }
 
     /// `is_item`: one of the SCREEN SECTION, which does not take the colours which are there.
+    /// In a window which gave colours, those of the window are taken where the statement gives none, and its
+    /// intensity where it gives none (ACUCOBOL-GT 8.1.3, pp. 6-148, 6-149); in one with REVERSED the colours of
+    /// the statement are exchanged too, as REVERSED "affects every ACCEPT and DISPLAY statement in the new window"
+    /// (BKUIUIWNSYS003F003).
     fn paint(&self, c: &Tint<'_, Number<Self>>, screen: &Screen, is_item: bool) -> Done<Paint> {
-        let is_reversed = self.on_screen().current.is_some_and(|w| self.on_screen().windows[w].is_reversed);
-        if is_reversed && (c.foreground.is_some() || c.background.is_some() || c.is_reverse) {
-            let why = "as the page tells only that REVERSED exchanges the colours of the window, and not what becomes of those which are given";
-            return Err(Problem::Text(format!("not supported: colours or REVERSE-VIDEO in a window with REVERSED, {why}")));
+        let window = self.on_screen().current.map(|w| &self.on_screen().windows[w]);
+        let is_reversed = window.is_some_and(|w| w.is_reversed);
+        if is_reversed && c.is_reverse {
+            let why = "as the pages tell only that REVERSED of the window exchanges the colours of every ACCEPT and DISPLAY in it, and not whether REVERSE-VIDEO exchanges them back";
+            let decision = registry().decide("USC046", &self.on_screen().levels.policy());
+            return Err(Problem::Text(unsettled(decision, &format!("not supported: REVERSE-VIDEO in a window with REVERSED, {why}"))));
         }
         let colour = |c: &Colour<'_, Number<Self>>| -> Done<(u8, bool)> {
             let (n, is_literal) = match c {
@@ -698,12 +816,29 @@ trait Shared: Executes {
             Ok(((n % 8) as u8, is_literal && n > 7))
         };
         let (foreground, background) = (c.foreground.as_ref().map(colour).transpose()?, c.background.as_ref().map(colour).transpose()?);
+        // A background from 8 on blinks.
+        let blinks = background.is_some_and(|b| b.1);
+        let is_brighter = foreground.is_some_and(|f| f.1) || blinks;
+        if is_reversed && (c.is_bright.is_some() || is_brighter) {
+            let why = "as the pages tell only that REVERSED exchanges the foreground and the background, and not whether the intensity goes with the foreground";
+            let decision = registry().decide("USC043", &self.on_screen().levels.policy());
+            return Err(Problem::Text(unsettled(decision, &format!("not supported: HIGHLIGHT, LOWLIGHT or a colour from 8 on in a window with REVERSED, {why}"))));
+        }
+        // The colours of the window, exchanged if it is reversed, or else those of the screen.
         let (usual_foreground, usual_background) = screen.colours();
+        let given = (foreground.map(|(n, more)| if more { n | 8 } else { n }), background.map(|b| b.0));
+        let (foreground, background) = match window {
+            Some(w) if w.is_reversed => (given.1.or(Some(usual_foreground)), given.0.or(Some(usual_background))),
+            Some(w) if w.has_colours => (given.0.or(Some(usual_foreground)), given.1.or(Some(usual_background))),
+            _ => (given.0.or(is_item.then_some(usual_foreground)), given.1.or(is_item.then_some(usual_background))),
+        };
+        // A colour from 8 on gives its own intensity.
+        let window_bright = window.and_then(|w| w.is_bright).filter(|_| !foreground.is_some_and(|f| f > 7));
         Ok(Paint {
-            foreground: foreground.map(|(n, more)| if more { n | 8 } else { n }).or(is_item.then_some(usual_foreground)),
-            background: background.map(|b| b.0).or(is_item.then_some(usual_background)),
-            is_bright: c.is_bright,
-            blinks: c.blinks || background.is_some_and(|b| b.1),
+            foreground,
+            background,
+            is_bright: c.is_bright.or(window_bright),
+            blinks: c.blinks || blinks,
             is_reverse: c.is_reverse,
             is_underlined: c.is_underlined,
         })
@@ -760,7 +895,7 @@ trait Shared: Executes {
         // UPON CRT statement clears the window to spaces but leaves attributes unchanged" (uiwnsy).
         if self.on_screen().had_windows {
             let clears = look.blank.is_some() || look.erase.is_some() || matches!(p.what, What::ClearToEnd | What::ClearToEndOfLine | What::ClearAll);
-            let is_spaces = matches!(p.what, What::ClearToEnd) && at == 0 && look.blank.is_none() && look.erase.is_none() && paint == Paint::default();
+            let is_spaces = matches!(p.what, What::ClearToEnd) && at == 0 && look.blank.is_none() && look.erase.is_none() && look.colours.is_plain() && !matches!(p.spot, Spot::Grid { .. });
             if is_spaces {
                 screen.spaces(0);
                 screen.ends_at(Verb::Display, 0);
@@ -768,7 +903,8 @@ trait Shared: Executes {
             }
             if clears {
                 let why = "as the pages tell only that DISPLAY SPACES UPON CRT then sets the window to spaces and leaves how it looks";
-                return Err(Problem::Text(format!("not supported: clearing a part of the screen when the window syntax was used, {why}")));
+                let decision = registry().decide("USC038", &self.on_screen().levels.policy());
+                return Err(Problem::Text(unsettled(decision, &format!("not supported: clearing a part of the screen when the window syntax was used, {why}"))));
             }
         }
         match look.blank {
@@ -812,7 +948,8 @@ trait Shared: Executes {
                 // for 7, or in some environments as a space (BKCICIADISS011).
                 if let Some(b) = text.iter().find(|b| **b < b' ') {
                     let why = "as the book of Adis shows the character of the code, such as a diamond for 7, or in some environments a space";
-                    return Err(Problem::Text(format!("not supported: DISPLAY of the control character {b} on the screen, {why}")));
+                    let decision = registry().decide("USC039", &self.on_screen().levels.policy());
+                    return Err(Problem::Text(unsettled(decision, &format!("not supported: DISPLAY of the control character {b} on the screen, {why}"))));
                 }
                 return Ok(Some(screen.write(Verb::Display, at, &text, &paint)));
             }

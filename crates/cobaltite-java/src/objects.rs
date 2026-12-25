@@ -21,6 +21,7 @@ use cobaltite_semantics::Section;
 
 use crate::areas::assigned;
 use crate::calls::{Call, World};
+use crate::encoded::quoted_text;
 use crate::numbers::{Num, Type, PRIMARY};
 use crate::statements::Reach;
 use crate::syntax::{error, position, unsupported, Result};
@@ -194,7 +195,7 @@ impl<'a> Translator<'a> {
                 }
                 continue;
             }
-            let text = crate::texts::Text::known(format!("arguments[{i}].textFor({}, {})", p.size, quoted(cobol.as_bytes())), p.size);
+            let text = crate::texts::Text::known(format!("arguments[{i}].textFor({}, {})", p.size, quoted_text(&cobol)), p.size);
             match self.give(self.id, p, &cobol, text, "this") {
                 Ok(code) => lines.push(format!("        {code};")),
                 Err(_) => refused = Some(cobol.clone()),
@@ -240,7 +241,7 @@ impl<'a> Translator<'a> {
         };
         if let Err(text) = &back {
             lines.truncate(3);
-            lines.push(format!("        throw new IllegalStateException({});", quoted(text.as_bytes())));
+            lines.push(format!("        throw new IllegalStateException({});", quoted_text(text)));
             lines.push("    }".into());
         } else {
             lines.push("        Cobol.Objects.running(this, receiver());".into());
@@ -259,11 +260,11 @@ impl<'a> Translator<'a> {
         };
         let by_value: Vec<String> = (0..interface.parameters.len())
             .map(|i| match self.ir.by_value.get(i) {
-                Some(Some(_)) => quoted(self.ir.parameters[i].as_bytes()),
+                Some(Some(_)) => quoted_text(&self.ir.parameters[i]),
                 _ => "null".into(),
             })
             .collect();
-        let given = self.ir.returning.as_ref().map_or("null".to_string(), |r| quoted(r.name.as_bytes()));
+        let given = self.ir.returning.as_ref().map_or("null".to_string(), |r| quoted_text(&r.name));
         let gives_object = self.ir.returning.as_ref().is_some_and(|r| matches!(&*r.kind, Kind::Object));
         let gives_byte = self.ir.returning.as_ref().is_some_and(|r| r.size == 1 && matches!(&*r.kind, Kind::Number(_)));
         let gives_number = self.ir.returning.as_ref().is_some_and(|r| matches!(&*r.kind, Kind::Number(_)));
@@ -295,7 +296,7 @@ impl<'a> Translator<'a> {
         };
         // All classes of the run inherit from Base.
         if let Some(c) = class.filter(|c| *c != ir::BASE) {
-            value = format!("Cobol.Objects.conforming({value}, {}, {})", self.kind_of(c)?, quoted(to.name.as_bytes()));
+            value = format!("Cobol.Objects.conforming({value}, {}, {})", self.kind_of(c)?, quoted_text(&to.name));
         }
         let code = assigned(&self.path(to)?, &value);
         self.method.line(code + ";");
@@ -337,9 +338,19 @@ impl<'a> Translator<'a> {
         if arguments.iter().any(|a| matches!(a.passing, Passing::Omitted)) {
             return self.no("INVOKE with OMITTED");
         }
+        if let Some(name) = self.passes_on_omittable(arguments) {
+            return self.no(crate::calls::passed_on_text(&name));
+        }
         let (name, known) = match method {
-            Operand::Text(bytes) => (quoted(bytes), Some(String::from_utf8_lossy(bytes).trim_end_matches(' ').to_string())),
-            Operand::Item(p) if !p.kind.is_national() => (self.text(method, p.size)?.code, None),
+            Operand::Text(bytes) => {
+                // Its characters, as those of the method in the switch of its class: see `encoded.rs`.
+                let name = self.name_of_literal(bytes, "INVOKE")?;
+                (quoted(name.as_bytes()), Some(name))
+            }
+            Operand::Item(p) if !p.kind.is_national() => {
+                let chars = self.text(method, p.size)?.code;
+                (self.name_in_item(&chars, crate::encoded::Named::Method, &p.name)?, None)
+            }
             _ => return self.no("the name of a method which is neither a literal nor an item of characters"),
         };
         // The classes which are arguments, as object references which the IR sets to them.
@@ -349,8 +360,8 @@ impl<'a> Translator<'a> {
             }
         }
         let (gives, given, given_area) = match &invoke.returning {
-            Returning::Item(to) if matches!(&*to.kind, Kind::Object) => (shape(to), quoted(to.name.as_bytes()), "null".to_string()),
-            Returning::Item(to) => (shape(to), quoted(to.name.as_bytes()), self.library_area(to)?),
+            Returning::Item(to) if matches!(&*to.kind, Kind::Object) => (shape(to), quoted_text(&to.name), "null".to_string()),
+            Returning::Item(to) => (shape(to), quoted_text(&to.name), self.library_area(to)?),
             _ => ("Cobol.Objects.GIVES_NOTHING", "null".to_string(), "null".to_string()),
         };
         let mut sent = vec![name, gives.to_string(), given, given_area];
@@ -365,7 +376,7 @@ impl<'a> Translator<'a> {
             })
             .collect();
         for a in arguments {
-            let name = quoted(a.place.name.as_bytes());
+            let name = quoted_text(&a.place.name);
             // [MF] How it is passed, and where an object reference is, for a Callback, which
             // stores its address.
             let passing = match a.passing {
@@ -409,6 +420,12 @@ impl<'a> Translator<'a> {
             Some(false) => "Boolean.FALSE",
         };
         self.method.line(format!("Cobol.Objects.dbcs = {dbcs};"));
+        // The encoding in which the class library reads names which the program gives in data
+        // ("respondsTo", a Callback and the like), where a program of the run has one other than UTF-8.
+        if self.world.all.iter().any(|(_, p)| !crate::encoded::encoding_arguments(p).is_empty()) {
+            let encoding = crate::encoded::encoding_arguments(self.ir).join(", ");
+            self.method.line(format!("Cobol.Objects.encoding = new String[] {{{encoding}}};"));
+        }
         let sent = sent.join(", ");
         let send = match &invoke.target {
             Invoked::Class(c) if self.world.class_named(c).is_none() => match is_java_library(c) {
@@ -423,7 +440,7 @@ impl<'a> Translator<'a> {
                 },
             },
             Invoked::Class(c) => format!("Cobol.Objects.sendToClass({}, {sent})", self.kind_of(c)?),
-            Invoked::Object(p) => format!("Cobol.Objects.send({}, {}, {sent})", self.path(p)?, quoted(p.name.as_bytes())),
+            Invoked::Object(p) => format!("Cobol.Objects.send({}, {}, {sent})", self.path(p)?, quoted_text(&p.name)),
             // [MF] INVOKE ... AS, with the item and the class as the first arguments (opfwin).
             Invoked::Data => format!("Cobol.Objects.sendToData({sent})"),
             Invoked::Super => {
@@ -485,7 +502,7 @@ impl<'a> Translator<'a> {
                     false => None,
                 };
                 match failure {
-                    Some(text) => self.method.line(format!("throw new IllegalStateException({});", quoted(text.as_bytes()))),
+                    Some(text) => self.method.line(format!("throw new IllegalStateException({});", quoted_text(&text))),
                     None => {
                         self.invoked = Some(variable.clone());
                         // [MF] For "becomes", which is refused while a method of its objects is executing.
@@ -531,7 +548,7 @@ impl<'a> Translator<'a> {
                 }
                 // An address, which a pointer of four bytes has room for only if it is small.
                 "Cobol.Objects.GIVES_POINTER" => match to.size < 8 {
-                    true => ("Long", format!("Cobol.fitted({given}, {}, {})", to.size, quoted(to.name.as_bytes()))),
+                    true => ("Long", format!("Cobol.fitted({given}, {}, {})", to.size, quoted_text(&to.name))),
                     false => ("Long", given.clone()),
                 },
                 _ => ("", String::new()),
@@ -599,6 +616,10 @@ impl<'a> Translator<'a> {
         if !self.is_as_in_header(id, call) {
             return Some(format!("INVOKE of the method {:?} with BY VALUE or RETURNING where its header has something else", m.name));
         }
+        // RETURN-CODE of other sizes through the system area (HRCDRHCDIR5S), as the interpreter checks it at INVOKE.
+        if let Err(text) = ir::check_return_codes(self.ir, to, call.returning) {
+            return Some(text);
+        }
         None
     }
 
@@ -630,8 +651,9 @@ impl<'a> Translator<'a> {
             out.push("        }".into());
             out.push(String::new());
         }
-        // [MF] Dependent, whose methods are refused (cldepn00).
-        if matches!(&self.ir.unit, ir::Unit::Class { parent, .. } if parent == DEPENDENT) {
+        // [MF] Dependent of the class library (cldepn00); its source in the run, as dependnt.cbl of
+        // Personal COBOL 1.1, is the class of that file, as `hierarchy` of cobaltite-interp has it.
+        if matches!(&self.ir.unit, ir::Unit::Class { parent, .. } if parent == DEPENDENT && world.class_named(parent).is_none()) {
             out.push("        @Override".into());
             out.push("        boolean dependent() {".into());
             out.push("            return true;".into());
@@ -680,7 +702,7 @@ impl<'a> Translator<'a> {
             out.push(format!("            if (part instanceof {part_class} {variable}) {{"));
             out.push("                switch (name) {".into());
             for (j, m) in methods {
-                out.push(format!("                    case {}:", quoted(m.name.to_lowercase().as_bytes())));
+                out.push(format!("                    case {}:", quoted(m.name.to_ascii_lowercase().as_bytes())));
                 out.push(format!("                        return {variable}.new {}();", world.classes[j]));
             }
             out.push("                    default:".into());
@@ -722,7 +744,7 @@ impl<'a> Translator<'a> {
         match cannot {
             Some(item) => {
                 let text = format!("not supported in Java: \"copy\" of an object of {}, whose data have the group or table {item}", self.world.all[p.parent.expect("in a class")].1.name);
-                out.push(format!("        throw new IllegalStateException({});", quoted(text.as_bytes())));
+                out.push(format!("        throw new IllegalStateException({});", quoted_text(&text)));
             }
             None => {
                 if parent.is_some() {
@@ -787,8 +809,8 @@ impl<'a> Translator<'a> {
 
     /// CALL of a class extension, by its name: it registers its methods "with the OO runtime
     /// system" (17.3), and nothing else.
-    pub(crate) fn extension_called(&self, name: &[u8]) -> Option<usize> {
-        let name = String::from_utf8_lossy(name).trim().to_lowercase();
+    pub(crate) fn extension_called(&self, name: &str) -> Option<usize> {
+        let name = name.to_lowercase();
         (0..self.world.all.len()).find(|&k| matches!(self.world.unit(k), ir::Unit::Class { name: n, extends: Some(_), .. } if *n == name))
     }
 

@@ -1,0 +1,640 @@
+# Behaviour no manual settles
+
+When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
+
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 234 points are registered (`URR` 7, `USC` 30, `UXJ` 26, `UOO` 84, `USQ` 28, `UCI` 43, `UDI` 3, `UDT` 4, `UMQ` 1, `UNC` 2, `UAR` 1, `USR` 2, `UCA` 3; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
+- The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
+
+Related: [evidence](evidence/README.md) · [json](using/json.md) · [lint](using/lint.md) · [semantic rules](execution/semantic-rules.md)
+
+## The three levels
+
+Each point has one of three levels, set in `cobaltite.toml`; `refuse` is the default.
+
+| Level | What happens | Diagnostic |
+|---|---|---|
+| `refuse` | nothing is executed, as today | error, with the code of the point |
+| `measured` | the value measured on an allowed source is used | warning, naming the source and its version |
+| `unguaranteed` | Cobaltite's own choice, recorded in the registry, is used | warning, saying that the behaviour is not guaranteed |
+
+- `measured` with no allowed source for the dialect, or with no recorded value, still refuses. The message says which of the two it is.
+- `unguaranteed` for a point without a recorded choice still refuses.
+- Nothing is measured while a program runs. Values are measured beforehand, recorded in the registry and pinned by tests.
+
+## Allowed measurement sources
+
+Only these count; each applies to its own area only.
+
+| Source | For | Notes |
+|---|---|---|
+| GnuCOBOL, `cobc` 3.2 | GC dialects | For GC a measured value is the evidence itself. A GC point stops being unspecified when it is measured: it becomes a rule with evidence `measured`, and leaves the registry. |
+| Oracle Database Free | Pro*COBOL and PL/SQL: what the database answers | Not the precompiler or SQLLIB: Oracle Free has no Pro*COBOL. |
+| IBM MQ developer queue manager, with its C client | MQI calls | Only what the queue manager and the client do. |
+
+- The compilers and run-time systems of IBM, Micro Focus, Fujitsu and Hitachi are never a source.
+- So for Micro Focus, IBM COBOL, CICS, DL/I, RM, Fujitsu and Hitachi points, `measured` refuses.
+
+## Classes
+
+Each entry carries a class, after the terms of the ISO COBOL standard.
+
+- `undefined`: the manual or the standard says that the result is undefined, or that a program must not do it.
+  - Division by zero without ON SIZE ERROR under the Micro Focus default directives.
+  - The rest of the record area after a shorter record is read (IBM).
+- `unspecified`: the standard leaves the choice to the implementor (ISO "unspecified" and "implementor-defined"), and the vendor's manual does not state its choice.
+  - The rules of `ISO1985` with evidence `open`, and `run.remainder` of IBM.
+- `unknown`: the manual neither forbids it nor leaves it open; it is silent, or its pages disagree.
+  - Most points: "the API reference does not say what then" of CICS, methods of the Micro Focus class library.
+
+The class appears in every diagnostic, and it can be addressed in the configuration. It does not change the default.
+
+## What is not in the registry
+
+These stay as they are and the policy does not touch them:
+
+- What is not implemented yet, such as message handles of MQ. Implementing it is the fix.
+- What the manual calls an error. It stays an error.
+- What the user can give: the platform, the encoding of the source, the description of the input, `cics.tctua`.
+- Rules of dialects that have not been researched yet, such as the run-time rules of Fujitsu and Hitachi. The search comes first.
+- Statements the island parser did not recognise.
+
+## The module
+
+The module is `cobaltite_rules::unspecified`, a module of the existing crate, not a crate of its own.
+
+- Thirteen crates depend on `cobaltite-rules` already, among them every back end: `cobaltite-ir`, `-interp`, `-runtime`, `-description`, `-java`, `-llvm`, `-native`, `-semantics`, `-project` and the command line. `cobaltite-cobol` and `cobaltite-parser` reach it through `cobaltite-grammars`.
+- `cobaltite-plsql` adds the dependency. `cobaltite-rules` depends only on `cobaltite-core`, so there is no cycle.
+- Measured values depend on the dialect and its version, as rule files do. The resolver needs `Rules`, which only this crate has. A crate of its own would need `cobaltite-rules` anyway, or would copy it.
+
+### The registry
+
+The registry is a set of TOML files, `crates/cobaltite-rules/unspecified/<area>.toml`, read with `include_str!` as the rule files are.
+
+```toml
+[UCI031]
+name = "unspecified.cics.read-update-twice"
+class = "unknown"
+scope = "CICS"              # a dialect (MF, IBM, GC, ...) or a subsystem (CICS, SQL, MQ, ...)
+what = "READ UPDATE of a record which the task has read for update already"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: READ (dfhp4_read)"
+values = ["invreq", "same-record"]
+
+[UCI031.unguaranteed]
+value = "invreq"
+why = "the condition the page gives for a second READ UPDATE of another record"
+```
+
+A point with an allowed source also records what was measured, one table per source and version (an SQL point here; CICS has no allowed source):
+
+```toml
+[[USQ001.measured]]
+source = "oracle-free"      # or "cobc", "ibm-mq"
+version = "23.5"
+value = "..."
+test = "crates/cobaltite-interp/tests/sql/cases.rs::..."
+```
+
+- `values`: what the place that asks can take. The place reads the value with its own parser, as run rules do with `choice`.
+- `searched` points to the search record in [evidence.md](evidence/README.md).
+- A code is never reused. A point that goes away, for example because a manual was found, moves to a `retired` list with the reason.
+
+### The resolver
+
+One resolver turns the policy and the registry into a decision:
+
+```rust
+pub enum Class { Undefined, Unspecified, Unknown }
+pub enum Level { Refuse, Measured, Unguaranteed }
+
+pub struct Point { pub code: String, pub name: String, pub class: Class, /* ... */ }
+pub struct Layer { pub default: Option<Level>, pub classes: BTreeMap<Class, Level>, pub rules: BTreeMap<String, Level> }
+pub struct Policy { pub project: Layer, pub command: Layer }   // the command line wins
+
+pub enum Decision<'r> {
+    Refuse(Refusal),                                   // text with code, and what the user can set
+    Accept { value: &'r str, notice: Notice },         // the notice has the level and the source
+}
+
+pub fn registry() -> &'static Registry;
+impl Registry {
+    pub fn decide(&self, code: &str, policy: &Policy) -> Decision<'_>;
+}
+```
+
+- The policy travels in `Rules::unspecified`, so every place which has the rules can ask: `registry().decide("UCI031", &rules.unspecified)`. `cobaltite_project::rules_of` puts there the policy of the project for the file, and the command line adds `--unspecified`.
+- A measurement counts when its source is allowed for the scope of the point. When several are recorded, they must agree; the notice names the last one. Otherwise `measured` refuses.
+- Every back end asks `decide` and nothing else. No crate keeps its own switch for these points.
+- `Refusal` keeps today's text and adds the code, and the levels the user could set, if the point has any.
+- `Notice` goes to one sink per run unit. The command line turns it into the diagnostics below.
+
+## Configuration
+
+The policy is in `cobaltite.toml`, in an `[unspecified]` section, ordered as `[lint]` is.
+
+```toml
+[unspecified]
+default = "refuse"                     # refuse | measured | unguaranteed
+classes = { undefined = "refuse" }
+rules = { UCI = "unguaranteed", UCI031 = "refuse", "unspecified.sql.lob-write-without-last" = "measured" }
+
+[[override]]
+files = "legacy/**"
+unspecified = { rules = { UOO = "unguaranteed" } }
+```
+
+- The project: `[unspecified]`, then each `[[override]]` for the file; a later one replaces what an earlier one set for the same key. A point takes the level of its code or name, else of the longest prefix of its code, else of its class, else the default.
+- The command line wins over the project. `--unspecified LEVEL` gives every point that level, whatever the project set, as for a strict run in CI with `--unspecified refuse`. `--unspecified KEY=LEVEL` sets a code, prefix, name or class, and wins over the level of the command line. It is for `check`, `run`, `test`, `ir`, `java` and `compile`.
+- The policy of the project travels in `ParserSettings::unspecified`, and `cobaltite_project::rules_of` puts it into the rules, so the command line, the language server and the desktop application read it alike.
+- `Config::parse` and `Project::new` refuse a policy with a mistake; the message of an `[[override]]` names its place and its files.
+- A code, prefix, name, class or level that is not one is a mistake of `cobaltite.toml`: exit code 2, as for `[lint]`.
+- A point found while running takes the policy of the source file of the statement that reaches it.
+- `compile` and `java` resolve the policy when they translate, and record it in the result. Another policy needs another compilation.
+
+## Codes
+
+Codes are 3 letters and 3 digits, like the lint codes, and all start with `U`. No lint group starts with `U`, so the two never collide; a test keeps it so.
+
+| Prefix | Area |
+|---|---|
+| `URR` | run-time rules of the rule files, undefined run-time results |
+| `UAR` | arithmetic |
+| `UDT` | data, statements, intrinsic functions |
+| `UNC` | DBCS and national characters |
+| `UFI` | files and SORT |
+| `UCA` | CALL, ENTRY, program names |
+| `UCB` | COPY and copybook search |
+| `UDI` | directives, options, run-time configuration |
+| `USR` | the text of a source: its lines |
+| `USC` | screens, ACCEPT and DISPLAY |
+| `UXJ` | XML and JSON |
+| `UOO` | the Micro Focus class library |
+| `USQ` | EXEC SQL |
+| `UPL` | the PL/SQL interpreter |
+| `UMQ` | IBM MQ |
+| `UCI` | CICS |
+| `UDL` | DL/I |
+
+Names are `unspecified.<area>.<name>`, as lint rules have `lint.<group>.<name>`.
+
+## Registered points
+
+The points in the registry now, with the levels that can accept them. A test keeps the rows equal to the registry.
+
+| Code | Name | Class | Scope | Levels |
+|---|---|---|---|---|
+| `UAR001` | `unspecified.arithmetic.floating-items-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA001` | `unspecified.calls.omitted-parameter-passed-on-gc` | unknown | GC | refuse, measured |
+| `UCA002` | `unspecified.calls.null-address-omitted-gc` | unknown | GC | refuse, measured |
+| `UCA017` | `unspecified.calls.invoked-in-call-prototype-mf` | unknown | MF | refuse, unguaranteed |
+| `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
+| `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
+| `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
+| `UCI004` | `unspecified.cics.utf16-byte-order-mark` | unknown | CICS | refuse |
+| `UCI005` | `unspecified.cics.put-container-datatype-and-fromccsid-without-channel` | unknown | CICS | refuse |
+| `UCI006` | `unspecified.cics.noconvert-with-ccsid-to-convert-into` | unknown | CICS | refuse |
+| `UCI007` | `unspecified.cics.get-container-two-conditions` | unknown | CICS | refuse |
+| `UCI009` | `unspecified.cics.byteoffset-and-lengerr` | unknown | CICS | refuse |
+| `UCI010` | `unspecified.cics.condition-default-action` | unknown | CICS | refuse |
+| `UCI013` | `unspecified.cics.document-symbol-without-value` | unknown | CICS | refuse |
+| `UCI014` | `unspecified.cics.document-bookmark-top` | unknown | CICS | refuse |
+| `UCI015` | `unspecified.cics.document-bookmark-twice` | unknown | CICS | refuse |
+| `UCI016` | `unspecified.cics.document-overlay-of-bookmarks` | unknown | CICS | refuse |
+| `UCI017` | `unspecified.cics.templaterr-offset` | unknown | CICS | refuse |
+| `UCI018` | `unspecified.cics.symbol-list-without-equals-sign` | unknown | CICS | refuse |
+| `UCI019` | `unspecified.cics.symbolerr-offset` | unknown | CICS | refuse |
+| `UCI020` | `unspecified.cics.eib-field-in-started-task` | unknown | CICS | refuse |
+| `UCI021` | `unspecified.cics.eib-field-not-known` | unknown | CICS | refuse |
+| `UCI022` | `unspecified.cics.spool-class` | unknown | CICS | refuse |
+| `UCI023` | `unspecified.cics.spool-second-report` | unknown | CICS | refuse |
+| `UCI029` | `unspecified.cics.token-of-another-file` | unknown | CICS | refuse |
+| `UCI030` | `unspecified.cics.browse-token-not-named` | unknown | CICS | refuse |
+| `UCI031` | `unspecified.cics.read-update-twice` | unknown | CICS | refuse |
+| `UCI032` | `unspecified.cics.write-relative-record-there` | unknown | CICS | refuse |
+| `UCI033` | `unspecified.cics.rewrite-esds-length` | unknown | CICS | refuse |
+| `UCI034` | `unspecified.cics.browse-update-twice` | unknown | CICS | refuse |
+| `UCI035` | `unspecified.cics.retrieve-in-task-started-with-channel` | unknown | CICS | refuse |
+| `UCI036` | `unspecified.cics.startcode-in-task-started-with-channel` | unknown | CICS | refuse |
+| `UCI037` | `unspecified.cics.multipart-form` | unknown | CICS | refuse |
+| `UCI039` | `unspecified.cics.http-header-twice` | unknown | CICS | refuse |
+| `UCI040` | `unspecified.cics.user-protocol-extract` | unknown | CICS | refuse |
+| `UCI041` | `unspecified.cics.url-not-ascii` | unknown | CICS | refuse |
+| `UCI042` | `unspecified.cics.url-fragment` | unknown | CICS | refuse |
+| `UCI043` | `unspecified.cics.url-without-path` | unknown | CICS | refuse |
+| `UCI044` | `unspecified.cics.mediatype-without-content-type` | unknown | CICS | refuse |
+| `UCI045` | `unspecified.cics.user-protocol-send` | unknown | CICS | refuse |
+| `UCI046` | `unspecified.cics.send-without-chunking-during-chunks` | unknown | CICS | refuse |
+| `UCI047` | `unspecified.cics.chunkend-without-chunk` | unknown | CICS | refuse |
+| `UCI048` | `unspecified.cics.mediatype-not-ascii` | unknown | CICS | refuse |
+| `UCI049` | `unspecified.cics.trailing-header` | unknown | CICS | refuse |
+| `UCI050` | `unspecified.cics.header-after-eventual` | unknown | CICS | refuse |
+| `UCI051` | `unspecified.cics.commarea-and-channel` | unknown | CICS | refuse |
+| `UCI052` | `unspecified.cics.item-in-record-of-eib-address` | unknown | CICS | refuse |
+| `UDI006` | `unspecified.directives.dbspace-mixed-ebcdic` | undefined | MF | refuse |
+| `UDI007` | `unspecified.directives.dbcs-default-2x` | unknown | MF | refuse, unguaranteed |
+| `UDI008` | `unspecified.directives.checkrefmod-failure-2x` | unknown | MF | refuse |
+| `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
+| `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
+| `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
+| `UDT045` | `unspecified.data.abbreviation-past-condition-name-gc` | unknown | GC | refuse, measured |
+| `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
+| `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
+| `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
+| `UOO001` | `unspecified.objects.sorted-before-resort` | undefined | MF | refuse |
+| `UOO002` | `unspecified.objects.does-not-understand-parameters` | unknown | MF | refuse |
+| `UOO003` | `unspecified.objects.does-not-understand-returning` | unknown | MF | refuse |
+| `UOO004` | `unspecified.objects.method-twice-with-extensions` | unknown | MF | refuse |
+| `UOO005` | `unspecified.objects.set-delegate-null` | unknown | MF | refuse |
+| `UOO006` | `unspecified.objects.class-name-or-file-name` | unknown | MF | refuse |
+| `UOO007` | `unspecified.objects.message-longer-than-30` | unknown | MF | refuse |
+| `UOO008` | `unspecified.objects.get-parameter-beyond` | unknown | MF | refuse |
+| `UOO009` | `unspecified.objects.entry-point-case` | unknown | MF | refuse |
+| `UOO010` | `unspecified.objects.entry-callback-equal-callback` | unknown | MF | refuse |
+| `UOO011` | `unspecified.objects.exception-handler-again` | unknown | MF | refuse |
+| `UOO012` | `unspecified.objects.class-extension-procedure` | unknown | MF | refuse |
+| `UOO026` | `unspecified.objects.array-element-not-stored` | unknown | MF | refuse |
+| `UOO028` | `unspecified.objects.with-all-of-another-object` | unknown | MF | refuse |
+| `UOO029` | `unspecified.objects.identity-of-intrinsic-data` | unknown | MF | refuse |
+| `UOO030` | `unspecified.objects.association-key-moved` | unknown | MF | refuse |
+| `UOO031` | `unspecified.objects.association-key-hash` | unknown | MF | refuse |
+| `UOO033` | `unspecified.objects.with-do-of-values` | unknown | MF | refuse |
+| `UOO036` | `unspecified.objects.undefined-contents` | undefined | MF | refuse |
+| `UOO037` | `unspecified.objects.fold-not-ascii` | unknown | MF | refuse |
+| `UOO038` | `unspecified.objects.internal-filename-quote` | unknown | MF | refuse |
+| `UOO039` | `unspecified.objects.as-comp5-not-digits` | unknown | MF | refuse |
+| `UOO040` | `unspecified.objects.spies` | unknown | MF | refuse |
+| `UOO041` | `unspecified.objects.signal-handlers` | unknown | MF | refuse |
+| `UOO042` | `unspecified.objects.disconnect-signal` | unknown | MF | refuse |
+| `UOO043` | `unspecified.objects.signal-dependency-list` | unknown | MF | refuse |
+| `UOO044` | `unspecified.objects.duplicates-not-ok` | unknown | MF | refuse |
+| `UOO045` | `unspecified.objects.copy-contents` | unknown | MF | refuse |
+| `UOO046` | `unspecified.objects.trace-level` | unknown | MF | refuse |
+| `UOO047` | `unspecified.objects.order-of-classes` | unknown | MF | refuse |
+| `UOO048` | `unspecified.objects.file-name-object` | unknown | MF | refuse |
+| `UOO049` | `unspecified.objects.number-of-objects` | unknown | MF | refuse |
+| `UOO050` | `unspecified.objects.handle-from-file-name` | unknown | MF | refuse |
+| `UOO051` | `unspecified.objects.indexed-instance` | unknown | MF | refuse |
+| `UOO052` | `unspecified.objects.what-didnt-i-understand` | undefined | MF | refuse |
+| `UOO053` | `unspecified.objects.becomes-null` | unknown | MF | refuse |
+| `UOO054` | `unspecified.objects.becomes-class` | unknown | MF | refuse |
+| `UOO055` | `unspecified.objects.becomes-delegate` | unknown | MF | refuse |
+| `UOO056` | `unspecified.objects.becomes-dependents` | unknown | MF | refuse |
+| `UOO057` | `unspecified.objects.becomes-exception-handler` | unknown | MF | refuse |
+| `UOO058` | `unspecified.objects.becomes-while-executing` | unknown | MF | refuse |
+| `UOO059` | `unspecified.objects.nil-storing-objects` | unknown | MF | refuse |
+| `UOO060` | `unspecified.objects.nil-base-methods` | unknown | MF | refuse |
+| `UOO064` | `unspecified.objects.hash-beyond-nine-digits` | unknown | MF | refuse |
+| `UOO065` | `unspecified.objects.byte-array-description` | unknown | MF | refuse |
+| `UOO066` | `unspecified.objects.as-hex-not-hex` | unknown | MF | refuse |
+| `UOO067` | `unspecified.objects.compatible-strings` | unknown | MF | refuse |
+| `UOO068` | `unspecified.objects.position-from-0-or-1` | unknown | MF | refuse |
+| `UOO069` | `unspecified.objects.value-with-size-beyond` | unknown | MF | refuse |
+| `UOO070` | `unspecified.objects.at-into-larger` | unknown | MF | refuse |
+| `UOO071` | `unspecified.objects.index-of-from` | unknown | MF | refuse |
+| `UOO072` | `unspecified.objects.copy-from-to-range` | unknown | MF | refuse |
+| `UOO073` | `unspecified.objects.filename-trailing-spaces` | unknown | MF | refuse |
+| `UOO075` | `unspecified.objects.equal-other-class` | unknown | MF | refuse |
+| `UOO077` | `unspecified.objects.association-template` | unknown | MF | refuse |
+| `UOO078` | `unspecified.objects.system-dictionary-empty-key` | undefined | MF | refuse |
+| `UOO079` | `unspecified.objects.symbol-trailing-space` | unknown | MF | refuse |
+| `UOO080` | `unspecified.objects.bag-remove-missing` | unknown | MF | refuse |
+| `UOO083` | `unspecified.objects.intrinsic-of-another-class` | unknown | MF | refuse |
+| `UOO084` | `unspecified.objects.range-out-of-bounds` | unknown | MF | refuse |
+| `UOO086` | `unspecified.objects.index-out-of-bounds` | unknown | MF | refuse |
+| `UOO087` | `unspecified.objects.not-a-sequence` | unknown | MF | refuse |
+| `UOO088` | `unspecified.objects.empty-sub-collection` | unknown | MF | refuse |
+| `UOO093` | `unspecified.objects.overlapping-occurrences` | unknown | MF | refuse |
+| `UOO099` | `unspecified.objects.compatible-template` | unknown | MF | refuse |
+| `UOO101` | `unspecified.objects.empty-collection` | unknown | MF | refuse |
+| `UOO105` | `unspecified.objects.grow-to-returning` | unknown | MF | refuse |
+| `UOO108` | `unspecified.objects.growth` | unknown | MF | refuse |
+| `UOO110` | `unspecified.objects.sorted-replace-all` | unknown | MF | refuse |
+| `UOO114` | `unspecified.objects.minus-comparison` | unknown | MF | refuse |
+| `UOO115` | `unspecified.objects.new-class-size` | unknown | MF | refuse |
+| `UOO116` | `unspecified.objects.association-object-part` | unknown | MF | refuse |
+| `UOO118` | `unspecified.objects.invoke-as-size` | unknown | MF | refuse |
+| `UOO120` | `unspecified.objects.get-address` | unknown | MF | refuse |
+| `UOO124` | `unspecified.objects.filename-wildcards` | unknown | MF | refuse |
+| `UOO125` | `unspecified.objects.filename-unknown-file` | unknown | MF | refuse |
+| `UOO126` | `unspecified.objects.filename-part` | unknown | MF | refuse |
+| `UOO127` | `unspecified.objects.size-of-file` | unknown | MF | refuse |
+| `UOO128` | `unspecified.objects.filename-class` | unknown | MF | refuse |
+| `UOO129` | `unspecified.objects.filename-attributes` | unknown | MF | refuse |
+| `UOO130` | `unspecified.objects.error-message-user` | unknown | MF | refuse |
+| `UOO131` | `unspecified.objects.class-name-of-class-object` | unknown | MF | refuse |
+| `UOO132` | `unspecified.objects.deep-copy-of-cobol-object` | unknown | MF | refuse |
+| `UOO133` | `unspecified.objects.what-didnt-i-understand-case` | unknown | MF | refuse |
+| `URR014` | `unspecified.run.declaratives-after-close-mf` | unknown | MF | refuse, unguaranteed |
+| `URR015` | `unspecified.run.first-declarative-mf` | unknown | MF | refuse, unguaranteed |
+| `URR020` | `unspecified.run.sort-return-mf` | unknown | MF | refuse, unguaranteed |
+| `URR035` | `unspecified.run.byte-order-mf` | unknown | MF | refuse, unguaranteed |
+| `URR040` | `unspecified.run.accept-gc` | unknown | GC | refuse, unguaranteed |
+| `URR041` | `unspecified.run.arithmetic-rm` | unknown | RM | refuse |
+| `URR042` | `unspecified.run.program-names-rm` | unknown | RM | refuse |
+| `USC003` | `unspecified.screens.cursor-in-window` | unknown | MF | refuse |
+| `USC004` | `unspecified.screens.before-time-other-key` | unknown | MF | refuse |
+| `USC005` | `unspecified.screens.below-window` | unknown | MF | refuse |
+| `USC015` | `unspecified.screens.space-with-size` | unknown | MF | refuse |
+| `USC016` | `unspecified.screens.position-without-line` | unknown | MF | refuse |
+| `USC017` | `unspecified.screens.position-without-column` | unknown | MF | refuse |
+| `USC018` | `unspecified.screens.display-at-one-colour` | unknown | MF | refuse |
+| `USC019` | `unspecified.screens.before-time-exception` | unknown | MF | refuse |
+| `USC020` | `unspecified.screens.before-time-status` | unknown | MF | refuse |
+| `USC021` | `unspecified.screens.ms-number-without-update` | unknown | MF | refuse |
+| `USC022` | `unspecified.screens.nchar-conversion` | unknown | MF | refuse |
+| `USC023` | `unspecified.screens.display-line-box` | unknown | MF | refuse |
+| `USC024` | `unspecified.screens.boxed-shadow` | unknown | MF | refuse |
+| `USC030` | `unspecified.screens.window-colour-reverse` | unknown | MF | refuse |
+| `USC031` | `unspecified.screens.adis-buffer-other-field` | unknown | MF | refuse |
+| `USC032` | `unspecified.screens.adis-buffer-earlier-accept` | unknown | MF | refuse |
+| `USC033` | `unspecified.screens.adis-cleared-number` | unknown | MF | refuse |
+| `USC034` | `unspecified.screens.adis-lengthened-number` | unknown | MF | refuse |
+| `USC035` | `unspecified.screens.adis-left-of-point` | unknown | MF | refuse |
+| `USC036` | `unspecified.screens.window-colour-underline-blink` | unknown | MF | refuse |
+| `USC037` | `unspecified.screens.window-colour-white-background` | unknown | MF | refuse |
+| `USC038` | `unspecified.screens.clear-after-window` | unknown | MF | refuse |
+| `USC039` | `unspecified.screens.control-character` | unknown | MF | refuse |
+| `USC040` | `unspecified.screens.cursor-in-no-field` | unknown | MF | refuse |
+| `USC041` | `unspecified.screens.status-after-last-field` | unknown | MF | refuse |
+| `USC042` | `unspecified.screens.window-without-position` | unknown | MF | refuse |
+| `USC043` | `unspecified.screens.reversed-intensity` | unknown | MF | refuse |
+| `USC044` | `unspecified.screens.window-past-edge` | unknown | MF | refuse |
+| `USC045` | `unspecified.screens.close-earlier-window` | unknown | MF | refuse |
+| `USC046` | `unspecified.screens.reversed-reverse-video` | unknown | MF | refuse |
+| `USQ001` | `unspecified.sql.lob-write-polling-not-ended` | unknown | SQL | refuse |
+| `USQ002` | `unspecified.sql.lob-write-next-without-first` | unknown | SQL | refuse |
+| `USQ003` | `unspecified.sql.lob-write-next-with-offset` | unknown | SQL | refuse |
+| `USQ004` | `unspecified.sql.lob-allocated-changed` | unknown | SQL | refuse |
+| `USQ005` | `unspecified.sql.lob-disable-buffering-unflushed` | unknown | SQL | refuse |
+| `USQ006` | `unspecified.sql.bfile-opened-twice` | unknown | ORACLE | refuse, measured |
+| `USQ007` | `unspecified.sql.lob-opened-twice` | unknown | ORACLE | refuse, measured |
+| `USQ008` | `unspecified.sql.bfile-not-opened` | unknown | ORACLE | refuse, measured |
+| `USQ017` | `unspecified.sql.ora-01405-text` | unknown | SQL | refuse |
+| `USQ027` | `unspecified.sql.returning-into-descriptor` | unknown | SQL | refuse |
+| `USQ028` | `unspecified.sql.oraca-text-not-parsed` | unknown | SQL | refuse |
+| `USQ029` | `unspecified.sql.db2-cursor-rows` | unknown | IBM | refuse |
+| `USQ030` | `unspecified.sql.describe-name-too-long` | unknown | SQL | refuse |
+| `USQ031` | `unspecified.sql.bind-variables-over-sqldnum` | unknown | SQL | refuse |
+| `USQ032` | `unspecified.sql.sqlerrd-after-null-without-indicator` | undefined | SQL | refuse |
+| `USQ033` | `unspecified.sql.openesql-picx-from-binary` | unknown | MF | refuse |
+| `USQ034` | `unspecified.sql.block-after-ora-01405` | unknown | SQL | refuse |
+| `USQ035` | `unspecified.sql.sqlerrd3-after-sql-02112` | undefined | SQL | refuse |
+| `USQ037` | `unspecified.sql.set-descriptor-value-out-of-range` | unknown | SQL | refuse |
+| `USQ038` | `unspecified.sql.returned-length-fixed-character` | undefined | SQL | refuse |
+| `USQ039` | `unspecified.sql.ansi-type-cobol-datatype` | unknown | SQL | refuse |
+| `USQ041` | `unspecified.sql.bind-variables-over-count` | unknown | SQL | refuse |
+| `USQ043` | `unspecified.sql.describe-input-returning` | unknown | SQL | refuse |
+| `USQ044` | `unspecified.sql.openesql-execute-immediate-for` | unknown | MF | refuse |
+| `USQ046` | `unspecified.sql.openesql-fetch-previous` | unknown | MF | refuse |
+| `USQ047` | `unspecified.sql.openesql-gen-hv-table-in-group` | unknown | MF | refuse |
+| `USQ051` | `unspecified.sql.block-charf-longer` | unknown | ORACLE | refuse, measured |
+| `USQ052` | `unspecified.sql.tab-in-sql-line` | unknown | SQL | refuse, unguaranteed |
+| `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
+| `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
+| `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
+| `UXJ002` | `unspecified.markup.table-without-occurrences-mf` | unknown | MF | refuse |
+| `UXJ003` | `unspecified.markup.xml-illegal-characters-mf` | unknown | MF | refuse |
+| `UXJ004` | `unspecified.markup.xml-empty-element-mf` | unknown | MF | refuse |
+| `UXJ005` | `unspecified.markup.xml-not-well-formed-ibm` | unknown | IBM | refuse |
+| `UXJ006` | `unspecified.markup.json-parse-ibm` | unknown | IBM | refuse |
+| `UXJ008` | `unspecified.markup.xml-declaration-mf` | unknown | MF | refuse |
+| `UXJ009` | `unspecified.markup.namespace-and-attributes-ibm` | unknown | IBM | refuse |
+| `UXJ010` | `unspecified.markup.xml-decimal-comma-ibm` | unknown | IBM | refuse |
+| `UXJ011` | `unspecified.markup.suppress-and-json-status-ibm` | unknown | IBM | refuse |
+| `UXJ012` | `unspecified.markup.group-without-name-ibm` | unknown | IBM | refuse |
+| `UXJ013` | `unspecified.markup.names-starting-with-xml-mf` | unknown | MF | refuse |
+| `UXJ014` | `unspecified.markup.suppress-numeric-index-ibm` | unknown | IBM | refuse |
+| `UXJ015` | `unspecified.markup.json-suppress-twice-ibm` | unknown | IBM | refuse |
+| `UXJ016` | `unspecified.markup.floating-point-mf` | unknown | MF | refuse |
+| `UXJ017` | `unspecified.markup.namespace-and-attributes-mf` | unknown | MF | refuse |
+| `UXJ018` | `unspecified.markup.group-without-name-mf` | unknown | MF | refuse |
+| `UXJ019` | `unspecified.markup.suppress-numeric-index-mf` | unknown | MF | refuse |
+| `UXJ020` | `unspecified.markup.json-suppress-twice-mf` | unknown | MF | refuse |
+| `UXJ021` | `unspecified.markup.json-nopreservecase-mf` | unknown | MF | refuse |
+| `UXJ022` | `unspecified.markup.names-other-than-ascii-mf` | unknown | MF | refuse |
+| `UXJ023` | `unspecified.markup.xml-not-well-formed-mf` | unknown | MF | refuse |
+| `UXJ024` | `unspecified.markup.json-parse-mf` | unknown | MF | refuse |
+| `UXJ025` | `unspecified.markup.characters-other-than-ascii-mf` | unknown | MF | refuse |
+| `UXJ027` | `unspecified.markup.json-text-after-value-mf` | unknown | MF | refuse |
+| `UXJ028` | `unspecified.markup.xml-undeclared-prefix-mf` | unknown | MF | refuse |
+
+- `UCA001`, `UCA002` (ledger T0426, GC): the omitted-argument condition (`IS OMITTED`) of a parameter which got no storage in a way the OpenCOBOL 1.1 Programmers Guide (6.1.4.2.2, note 6, p. 6-6) does not name; the GnuCOBOL Manual 3.2 has no such condition.
+  - `UCA001`: a formal parameter which is omitted itself, passed on whole `BY REFERENCE` in a `CALL`. Refused by default where the `CALL` passes it; `measured` passes it on as omitted, as cobc 3.2 does, with a warning. Micro Focus passes it on as omitted by its page (HRLHLHPDF60L, general rule 1c).
+  - `UCA002`: a null address as the argument: `NULL`, or a `BASED` or `LINKAGE` item without an address; and a parameter whose address `SET ADDRESS` changed. Refused by default where `IS OMITTED` is evaluated; `measured` makes the condition follow the address the parameter has now, as cobc 3.2 does, with a warning.
+  - `unguaranteed` refuses both, as no choice is recorded. The measurements are in [evidence](evidence/README.md#omitted-and-instance-of-t0426).
+- `UCA017` (ledger T0476, MF): `INVOKED` in the `PROCEDURE DIVISION` header of a call prototype (`PROGRAM-ID. ... IS EXTERNAL`), as the copybook `DSLANG.CPY` of Dialog System (1994) defines its vocabulary. No page defines it: `INVOKED` is only in a method interface definition nested within an external class (HRLHLHOOXT08), and the header of a call prototype has none (HRLHLHDPF602, HRLHLHPDF604IMG). The search is in [evidence](evidence/README.md#micro-focus-invoked-as-in-a-call-prototype-t0450-2026-12-25).
+  - Decided where the program is analysed, so `check` refuses it as an error of kind `unspecified` (exit code 1) and `run` and `java` refuse the source before anything runs; the grammar parses it at every level, so programs that use the statements it defines can be read.
+  - Refused by default at the phrase; `unguaranteed` takes the phrase as it is written, without the rules of a method interface definition (no `<SELF>` is asked for, as a program has no object), with a warning naming HRLHLHOOXT08; `measured` refuses, as no source may be measured for MF (GnuCOBOL has no `INVOKED`). A prototype is never run, and a statement it defines is not executed.
+  - Tests: `invoked_in_a_call_prototype_is_uca017_hrlhlhooxt08_hrlhlhpdf604img` (`crates/cobaltite-semantics/tests/invoked.rs`), `invoked_in_a_call_prototype_is_refused_before_running_uca017_hrlhlhooxt08_hrlhlhpdf604img` (`crates/cobaltite-interp/tests/micro_focus.rs`), `invoked_in_a_call_prototype_is_refused_as_by_run_uca017_hrlhlhooxt08` (`crates/cobaltite-java/tests/micro_focus.rs`), `check_refuses_invoked_in_a_call_prototype_uca017_hrlhlhooxt08_hrlhlhpdf604img` (`apps/cobaltite-cli/tests/unspecified.rs`).
+- `UCI001` to `UCI052` (CICS, ledger T0368): no level accepts them, as no source may be measured for CICS and none has a recorded choice. The search of each is in [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles).
+  - The places found while running decide without the policy of the program, which gives the same refusal at every level; those found when lowering (`UCI051`, `UCI052`) use it.
+  - With `--unspecified unguaranteed` (or `measured`) a CICS point still refuses: a place found while running gives the text of level `refuse`, one found when lowering says that the level was asked but no choice is recorded (or no source may be measured), and both end with "no level accepts it" (`cics_points_are_refused_at_every_level`).
+  - Codes of the inventory which are no points are retired in `cics.toml` and `dli.toml`, with the reason. DL/I has no point.
+- `UDI006`: HRCDRHCDIR2J of Visual COBOL calls the behaviour undefined. No level accepts it.
+- `UDI007`: with 2.1 to 4.0 the page of `DBCS` gives `NODBCS` as the default on every platform, while `DIALECT"MF"`, the default dialect, sets `DBCS"3"` (HRCDRHCDIR2I, HRCDRHCDIR2P, HRCDRHCDIRB7). A program which gives neither `DBCS` nor `NODBCS` and uses a DBCS item is refused by default. `unguaranteed` takes `DBCS"3"` with a warning; `measured` refuses, as no source may be measured for MF.
+- `UDI008`: with 2.2 to 2.3 the page of `CHECKREFMOD` (GUID-874F9C72 of Enterprise Developer 2.3) turns on the check of the bounds of reference modification, with no restriction, but does not tell what a failed check does, and HRCDRHCDIR0D of the same book says managed COBOL. `$SET CHECKREFMOD` at those levels is refused at every level of the policy, as there is no value to take; from 2.3 Update 1 on the pages restrict it to managed or JVM COBOL, which is not made here.
+- `UDT042`, `UDT043` (ledger T0410): two programs that break a syntax rule of Micro Focus but are built by its compiler in real 2.3 programs. No page tells what the compiler then does: the books of compiler messages give no severity, as it depends on directives (HRERRHSERR01), and no message names either case. Both are refused by default, before anything runs; `measured` refuses, as no source may be measured for MF. The search is in [evidence](evidence/README.md#mf-syntax-rule-violations-t0412).
+  - `UDT042`: an identifier that is not numeric enclosed in parentheses as an operand of a relation condition, as `(A OF T1)`. Such an operand is an arithmetic expression, whose identifiers must be numeric (HRLHLPDF603), and only a nonnumeric literal may be enclosed in parentheses (HRLHLHPDF60A). `unguaranteed` compares the item as without the parentheses, as cobc 3.2 does.
+  - `UDT043`: `STRING ... INTO` a number of USAGE DISPLAY, where identifier-3 must be an elementary alphanumeric item (HRLHLHPDFC07). `unguaranteed` moves the characters as ISO 1985, ISO 2002 and IBM do (as alphanumeric to alphanumeric, no space filling). Edited and `JUSTIFIED` receivers stay refused at every level.
+- `UDT044` (ledger T0423, GC): a relational operator before a condition-name in an abbreviated relation (`A = 3 OR = C`, `A = 3 OR NOT = C`, `A > 3 OR < C`), or before the name of a switch status (`A = S`, `NOT A = S`, `A NOT = S`, `EVALUATE A WHEN = S`). No manual of GnuCOBOL tells it, and the other dialects allow no condition-name as an operand of a relation condition (MF HRLHLHPDF60A).
+  - Refused by default. `measured` does what cobc 3.2 does, with a warning: it takes the condition alone, dropping the operator and its NOT. `unguaranteed` refuses, as no choice is recorded.
+  - The forms cobc 3.2 refuses or stops on (`A = C`, `NOT A = C`, `(A = C)`, `EVALUATE A WHEN = C`, `A = 3 OR (= C)`) are refused at every level, with what cobc did. The other dialects refuse every form with their pages. The search and the measurements are in [evidence](evidence/README.md#condition-name-relation-object-t0423).
+- `UDT045` (ledger T0427, GC): an abbreviated relation after a condition-name or switch status in the same sequence, as `3` in `A = 1 OR C AND = 3` or `A = 1 OR C OR 3`. The other dialects end the insertion of the omitted subject and operator at a complete simple condition (MF HRLHLHPDF60Q), and no manual of GnuCOBOL tells it.
+  - Refused by default. `measured` does what cobc 3.2 does, with a warning: it inserts the subject and operator stated before the condition-name. `unguaranteed` refuses, as no choice is recorded.
+  - The other dialects refuse it with their pages. The search and the measurements are in [evidence](evidence/README.md#abbreviation-past-condition-name-t0427).
+- `UNC020` (ledger T0431, MF): what `FUNCTION LENGTH` gives for a DBCS literal (`G"..."`, `N"..."` under `DBCS`) or an NCHAR literal (`N"..."` under `NCHAR`, and up to level 15 a quoted literal of DBCS characters only). The Returned Values of `LENGTH` name only an "alphanumeric literal" and a "national literal" at every level (HRLHLHPDF70O, lhpdf70o.htm), so no page settles it ([evidence](evidence/README.md#length-nchar-t0443)).
+  - Refused by default. `unguaranteed` counts characters, as for an item of the same class, with a warning; `measured` refuses, as no source may be measured for MF. Test `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`.
+- `UMQ001`: the IBM MQ developer queue manager is an allowed source, but nothing is measured yet, so `measured` still refuses.
+- `UNC019` (ledger T0403, MF 2.1 to 2.3 and levels up to 17): a level 88 of a DBCS item used in a statement where a later `$SET DBSPACE` or `NODBSPACE` makes the setting differ from that at its entry. A directive in a later `$SET` counts for what is compiled after it (HHBUCHCOMP08), and no page tells whether the DBCS space of the values of the level 88 is that of the entry or of the statement.
+  - Refused by default, in conditions and in `SET ... TO TRUE`, before anything runs. `unguaranteed` takes the DBCS space of the statement, with a warning; `measured` refuses, as no source may be measured for MF.
+  - `USE FOR DEBUGGING` on the conditional variable, which such a condition-name mentions, only shows the item, and does not reach the point.
+  - The search is in [evidence](evidence/micro-focus.md#dbspace-level-88).
+- `UOO001` to `UOO133` (84 points; `UOO061`, `UOO121` and `UOO122` are retired, with their reasons in `objects.toml`): the native OO class library of Micro Focus, where its reference (Server Express 2.0 and 4.0 SP2) and the class-library source of Personal COBOL for Windows 1.1 are silent or call the result undefined. None records a value, so every level refuses; the text of the place comes first, and what the registry adds follows in brackets. The interpreter and compiled programs ask with the policy of the first program of the run unit, as the characters of the run are chosen. `UOO012` is the exception: it is refused when the class extension is lowered to the intermediate representation, before a run unit exists, so with the policy of its own source; every source of one run or compile takes the same rules, so the policy is the same.
+- `URR035`: the byte order of Micro Focus, the order of the machine (HRLHLHCLANU944). `unguaranteed` takes little-endian, which `MF-run.toml` assumes.
+- `URR014`, `URR015`, `URR020`: the three run-time rules which `MF-run.toml` leaves without a value, as no manual checked tells them (HRLHLHPDFC0C, HRLHLHRWRI1C, HRLHLHCLANU020). `unguaranteed` takes the value of `IBM-run.toml` or `GC-run.toml` named in the registry.
+- `URR040`: `run.accept` of cobc 3.2 with `-std=acu` and `-std=rm`, which the probe could not measure. `unguaranteed` takes what `-std=default` does; measuring it with `cobc` makes it a rule.
+- `URR041`, `URR042`: `run.arithmetic` and `run.program-names` of RM/COBOL, which its manuals leave open (LRM p. 201, UG p. 448; UG p. 240). No choice is recorded, so no level accepts them.
+- `USC003` to `USC046`: the screen of Micro Focus, 30 points (ledger T0365; `USC025` retired, as no phrase of `DISPLAY WINDOW` reaches its place). None has a source or a choice, so every level refuses them; the refusal keeps its text and adds the code. The rows of GnuCOBOL are measured instead (next item); `USC026` (`BACK` and `FORE`) is no point, as the words are in no manual.
+- The 14 rows of GnuCOBOL (`USC001`, `USC002`, `USC006` to `USC014`, `USC027` to `USC029`) were measured with cobc 3.2 on 2026-12-24 (`tools/screens`, cases `u01a` to `u28e`). For GnuCOBOL the measurement is the evidence, so they are rules, not points of the registry.
+  - Executed as measured: `BEFORE TIME` in seconds, as `TIMEOUT` (`USC007`); `UPDATE` with `SIZE` (`USC009`); `SECURE`, `NO ECHO`, `UPPER` and `LOWER` with unsigned integers (`USC010`); one ring for each entry with `BELL`, two for the field of an accepted screen with one field (`USC011`, `USC012`); in `ACCEPT`, `BLANK SCREEN` clears and `BLANK LINE` and `ERASE` do nothing (`USC014`); Backspace and Delete in a number pull in a 0 (`USC027`); Left and Right at the ends go round (`USC028`, `USC029`).
+  - Measured, not yet executed, so still refused: `ACCEPT OMITTED` (`USC006`), `BLANK WHEN ZERO` with `UPDATE` (`USC008`), numeric-edited items typed into (`USC013`), Backspace and Delete in a number with spaces in it (`USC027`). `USC001` and `USC002` stay refused only where an item held no number before, which was not measured.
+  - Test: `measured_points_of_gnucobol_usc` in `crates/cobaltite-interp/tests/screens_gnucobol.rs`.
+- `USR001` and `USR002` (ledger T0411): a source, copybook or member whose lines end in CR LF and in LF, or with a CR which ends no line; `USR001` in the dialects of Micro Focus, `USR002` in the others but GC. A file whose lines all end alike is no point. The search is in [evidence](evidence/README.md#the-line-endings-of-a-source-t0411-2026-12-25).
+  - Refused, `run`, `compile`, `java` and `test` execute nothing of the file, and `check`, `lint`, `flow`, `uses` and `layout` tell only the refusal; `analyze` gives no graph of it, only the refusal.
+  - `USR001`: Micro Focus settles only `SOURCEFORMAT"TERMINAL"`, whose lines end at a CR or a new-line (GUID-69AC447D); there it is no point (the format itself is refused as not read, HRCDRHCDIR63). For the other formats `unguaranteed` reads as that page does, a CR, an LF and CR LF each ending a line, with a warning naming the page.
+  - `USR002`: `unguaranteed` reads as GnuCOBOL 3.2 does (measured): each LF ends a line, with a CR before it or not, and a lone CR none. For GC that reading is the rule.
+  - Tests: `mixed_endings_are_refused_by_default_usr001_usr002`, `mixed_endings_unguaranteed_usr002`, `every_command_decides_the_line_endings_usr001_usr002`, `a_project_decides_each_file_with_its_dialect_usr001_usr002`, `micro_focus_unguaranteed_ends_lines_at_a_cr_usr001_guid_69ac447d`, `terminal_format_ends_lines_at_a_cr_guid_69ac447d` and `gnucobol_reads_mixed_endings_as_measured` (apps/cobaltite-cli/tests/line_endings.rs).
+- `UXJ001` to `UXJ028`: XML and JSON, where the pages of IBM and Micro Focus are silent (searches in [compatibility.md](dialects/compatibility/execution.md#xml-and-json) and [evidence.md](evidence/micro-focus.md#mf-xml-four-points)). No level accepts them, as none has a value the statements could take.
+  - Where a place is reached for IBM and for Micro Focus, each dialect has a point of its own, as the pages searched differ.
+  - The points met while a program runs are decided when it is lowered and go with the statement, so a compiled program refuses them with the text of the interpreter. Java refuses the statements for XML and JSON altogether.
+  - `UXJ007` and `UXJ026` are retired: other dialects are not researched yet, and `SUPPRESS` which leaves nothing in `JSON GENERATE` of Micro Focus differs by version (GUID-EA039140), which is for the rule files.
+
+## Points of EXEC SQL
+
+26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (ledger T0380, below). `USQ051` (ledger T0387) and `USQ052` (ledger T0408) came later and have values too (below).
+
+- The texts stay those of the place; the registry adds its text in brackets.
+- Rust and Java decide alike. `cobaltite-ir` puts the levels which the policy of the source file gives the `USQ` points into each statement (`Sql::unspecified`). `cobaltite-description` (interpreter and compiled programs) and `CobolSql.java` ask the registry with them.
+- Scopes: 18 `SQL` (the precompiler or SQLLIB decides, no source), 4 `ORACLE` (the database answers, measurable on Oracle Database Free), 4 `MF` (OpenESQL), 1 `IBM` (Db2).
+- The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
+
+`USQ006` to `USQ008`: three LOB statements whose answer the database gives and no guide does (Pro\*COBOL Programmer's Guide 10.2, 13-14, 13-16; 26, 13.4.14). They are refused by default; `measured` does what Oracle Database Free 23.26.4 does, with a warning; `unguaranteed` refuses, as no choice is recorded.
+
+| Point | Statement | Oracle Database Free 23.26.4 |
+|---|---|---|
+| `USQ006` | OPEN of a BFILE which its locator opened already | no error; the BFILE stays open, as one file of SESSION_MAX_OPEN_FILES, and one CLOSE closes it |
+| `USQ007` | OPEN of an internal LOB which is open already, in either mode | ORA-22293 "LOB already opened in the same transaction"; the LOB stays open as it was |
+| `USQ008` | READ or LOAD FROM FILE of a BFILE which its locator did not open | ORA-22289 "cannot perform FILEREAD operation on an unopened file or LOB", LOADFROMFILE for LOAD; the amount and the buffer stay as they were |
+
+- Measured on 2026-12-25 with DBMS_LOB.OPEN, READ and LOADFROMFILE, which `run` with a database sends, in SQL\*Plus and in a program.
+- After the end of the BFILE it is still ORA-22289, as measured: DBMS_LOB.READ from beyond the end of an unopened BFILE, and LOADFROMFILE of an amount from there, gave it, where an open BFILE gives NOT FOUND or loads nothing. With the database, Cobaltite then still asks it (ISOPEN, then one byte or the amount asked), so the database gives the error.
+- LOAD FROM FILE of an amount of 0 from an unopened BFILE is refused at `measured` too, with the answers and with the database (before anything is done): DBMS_LOB.LOADFROMFILE gave ORA-21560 "argument at position 3 is null, invalid, or out of range" for it, opened or not, which is not a value of `USQ008`, and 13-14 does not say what an amount of 0 does.
+- DESCRIBE is no place of `USQ008`: the attributes of a BFILE need no OPEN (DBMS_LOB.GETLENGTH gave the length of an unopened BFILE).
+- The texts of ORA-22293 and ORA-22289 were measured with NLS_LANG in AMERICAN. With another language in NLS_LANG their text is not known, and `measured` refuses `USQ007` and `USQ008` too; `USQ006` has no text.
+- With `[database]` and `connect` these statements go to the database, and no point is decided: the points are those of the answers of a description.
+- Java does the same, and tells the warning when the run ends, as `run` does ("warning: ... (reached n times)").
+- A compiled program does the same, and tells the warnings when it ends, as `run` does (apps/cobaltite-cli/tests/compile: `sql-oracle-lob-measured`, `sql-oracle-lob-refused`).
+- Tests: `lob_points_no_manual_settles` (crates/cobaltite-interp/tests/sql/cases.rs, interpreter and Java: default, `unguaranteed`, `measured`, NLS_LANG in JAPANESE), `accepted_lob_points_warn_as_run_does_13_14_13_16` (crates/cobaltite-java/tests/sql.rs), `lob_points_measured_on_oracle_free_13_14_13_16` (crates/cobaltite-rules/tests/unspecified_sql.rs), `lob_points_measured_usq006_usq007_usq008` (apps/cobaltite-cli/tests/oracle.rs: the database, the answers at both levels, Java with both).
+
+`USQ051`: a block of PL/SQL gives a CHARF host variable, or an element of a CHARF host table, a value longer than its bytes. It is refused by default; `measured` does what Oracle Database Free 23.26.4 does, with a warning.
+
+- Binding: as the guide says, a CHAR of the bytes of the item, and for a table as many elements as its OCCURS (Pro\*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3, 6.6 GUID-F737A34F, 6.6.1 GUID-FD098D13). A shorter value comes back blank-padded.
+- The guide says a longer value is cut, and the indicator gets its length (6.1.3.2 GUID-EDB24807, 6.5.2 GUID-DB2A26EF). The OCI guide leaves open how large PL/SQL makes the bind (19c, GUID-2A4C92CD).
+- Measured with NLS_LANG in the character set of the database: the block ends with ORA-06502. In another character set PL/SQL sees the bytes times the width of a character, and the value comes back cut, with the indicator 0.
+- Oracle shares the cursor of a block: a child parsed with a larger bind (another character set, or the CHAR(2000) of Cobaltite before T0387) keeps its size, and a table then gets ORA-06502 "host bind array too small" even for a shorter value. This is the same point.
+- Places: a static block or CALL, a block of dynamic SQL with or without host tables, and one executed once for each element. After the statement, an ORA-06502 whose text is that of a buffer or host bind array too small (in English or Japanese), which Cobaltite cannot tell from a variable of the block itself too small; another ORA-06502, such as of TO_NUMBER, goes to SQLCODE; one in another language is refused, as Cobaltite cannot tell which it is. Before the statement, when the character sets differ and it may give such a variable a value, as the cut leaves no trace.
+- Tests: `a_longer_value_for_a_charf_table_in_a_block_usq051` and `a_longer_value_by_call_usq051`, `a_longer_value_by_dynamic_sql_usq051` (with TO_NUMBER and French), `a_longer_value_by_dynamic_sql_with_arraylen_usq051`, `a_longer_value_by_dynamic_sql_once_for_each_element_usq051` (tests/oracle.rs, both levels, both character sets), `a_charf_table_in_a_block_is_bound_by_its_bytes_guid_f737a34f` (description), `a_longer_value_for_a_charf_table_in_a_block_guid_edb24807` (registry).
+- The PL/SQL interpreter binds such a variable or element the same way and ends the block with ORA-06502 too, so the point is the same with `plsql = "interpreter"` (T0391). For an element its text is "character string buffer too small", where the database says "host bind array too small". It counts the bytes of a CHAR in AL32UTF8 (without `connect` it stands for a database in AL32UTF8): with NLS_LANG in another character set than the database, the point refuses before the statement at the default level, and at `measured` the interpreter refuses, as it does not know the larger size which Oracle gives PL/SQL. NLS_LANG and the database in one other set (JA16SJIS for both) are not this point, as for Oracle; the interpreter refuses such a block at every level, as it does not count the bytes of that set ([todo](todo.md) item 45 of Pro*COBOL). Tests: `charf_host_variables_by_the_interpreter_guid_c6e97cc3` (cobaltite-interp, both levels, both character sets), `the_interpreter_binds_a_charf_as_the_database_does_guid_c6e97cc3` (tests/oracle.rs).
+- Not yet: Java refuses, before the block runs, such a scalar to which the block may give a value, and such a table ([java.md](translation/java.md)).
+- The search is in [evidence.md](evidence/sql.md#procobol-a-charf-in-a-block-of-plsql-usq051-t0384-t0387-2026-12-24).
+
+`USQ052`: a tab in a line of a block of EXEC SQL of Pro\*COBOL, outside the text of a comment line. No guide tells in which column the text after it is; they leave the format of input lines to the COBOL compiler (Coding Areas, GUID-776F3ADD; FORMAT, GUID-B054DAC4). It is refused by default, while the lines are read, before anything runs.
+
+- `measured`: no source may be measured for the precompiler (scope `SQL`), so it is refused.
+- `unguaranteed`: the value `compiler-tab-stops`. With the dialect MF the line is read by SOURCETABSTOP, every 8 columns by default, or with a tab as one column under NOSOURCETABSTOP (HRCDRHCDIRCE), as Cobaltite reads any line of Micro Focus, and the program runs with the warning of the point. With another dialect there are no tab stops of a compiler to take, and the line is still refused, with the code.
+- The level comes from `--unspecified` and from `[unspecified]` of a project (also through `--project` with `--unspecified`); the policy reaches the reading of the lines through the dialect (`Dialect::with_unspecified`).
+- Java: `cobaltite java` reads the lines alike, so it refuses or accepts the same programs, with the same warning; the Java runtime meets no tab.
+- Tests: `tab_in_a_line_of_a_block_is_point_usq052_guid_776f3add_guid_b054dac4` (crates/cobaltite-rules), `pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4` (apps/cobaltite-cli/tests/input.rs: both levels, measured, the stops "8" and "4" and NOSOURCETABSTOP, a project, `java`, `format`).
+- The search is in [evidence.md](evidence/sql.md#procobol-tab-in-sql-text).
+
+`USQ013` (RETURNING ... INTO of no row) is retired: no statement that Cobaltite takes reaches it (measured on Oracle Database Free 23ai, 2026-12-24, ledger T0362).
+
+- UPDATE and DELETE of no row end with NOT FOUND, which comes first.
+- Only MERGE returns no row without an error (`SQL%ROWCOUNT` 0, the variable after INTO unchanged), and the grammar does not take RETURNING of MERGE yet. The place now reports a defect of Cobaltite; MERGE ... RETURNING will need a new code.
+- INSERT ... SELECT does not take RETURNING (ORA-03049); INSERT ... VALUES always returns its row.
+
+Rows of the inventory without a code:
+
+- The same point as another: `USQ009` to `USQ011` (`USQ001` to `USQ003` on the database), `USQ040` (`USQ039`), `USQ042` (`USQ038`), `USQ018` to `USQ020` (`USQ017`: the text of ORA-01405 for the releases 21, 22 to 25 and before 8.0.5, refused at the same place as that of 20).
+- No point, as the user can give what is missing (the encoding or the description of the input), or a value is not known before: `USQ016`, `USQ021` to `USQ023`, `USQ036`, `USQ045`.
+- No point, as it is a limit of Cobaltite: `USQ024` (Cobaltite sends and gets characters), `USQ026` (no setting for the code page of the client yet); `USQ025` is a label, not a refusal; `USQ049` is the user's decision of 2026-12-22.
+- Not moved yet: `USQ014` and `USQ015` (CALL "SQLROWIDGET" is a CALL, which carries no policy), `USQ012` (a decoder without the statement), `USQ048` (the option COMP5, refused while the options are read), `USQ050` (COBSQL, in `cobaltite-semantics`).
+
+## JSON
+
+Points reach the JSON of `check`, `run` and `test` by one path.
+
+- A point found before the run (lowering, options, copybooks) is a diagnostic of kind `unspecified`:
+
+  ```json
+  {"severity": "warning", "kind": "unspecified", "id": "UCI031", "name": "unspecified.cics.read-update-twice",
+   "class": "unknown", "level": "unguaranteed", "source": null, "text": "...", "position": {...}}
+  ```
+
+  - With `refuse` it is an `error` and counts for exit code 1, as `run.program.not-executable` does today.
+  - `source` is `{"name": "oracle-free", "version": "23.5"}` with `measured`.
+- A point found while running is listed in the document of `run` as `"unspecified": [{"id", "name", "class", "level", "source", "count", "position"}]`, with the first position and how often it was reached.
+- A refusal while running ends with `end: "error"`, and `failure` gets `"id"`.
+- In text output a notice is one line on standard error at the end, after what the program wrote.
+- `run.rules.assumed` stays until the run-time rules move onto the registry.
+- `cobaltite_cli::unspecified` writes the diagnostic and the list, and [json.md](using/json.md) describes them. The ID of the diagnostic is the code of the point, as for lint, so `cobaltite_semantics::ids` does not list them.
+- The document of `run` always has the list `unspecified`, `[]` when no point was reached. Only the interpreter fills it so far: under `test --java` and `test --compiled` a refusal gets its `error.id` from the failure text, but accepted points are not listed yet.
+
+## Tests
+
+- The registry: codes unique and well formed, none reused, every entry with a class, a search record and its values; every code asked for in the code is in the registry, and every entry is asked for somewhere. The three points registered with the module are listed as not asked yet (`NOT_YET_ASKED` in `crates/cobaltite-rules/tests/unspecified.rs`); the list only shrinks.
+- Every point: a test of `refuse`, and one of each level it offers, naming the code and the manual page.
+- Measured values: a test that names the code, the source and its version. It runs against the source when it is there (`COBALTITE_COBC`, `COBALTITE_ORACLE`, the MQ queue manager of `tools/mq-qm.sh`) and checks the recorded value; without the source it checks that the recorded value is used.
+- The table of codes in the docs is generated from the registry, and a test keeps them equal.
+
+## Run-time rules without a value
+
+A run-time rule which a dialect leaves without a value because no manual settles it is a point of the registry, and the resolver decides it when the program is lowered (ledger T0360).
+
+- `POINTS` in `run.rs` of `cobaltite-rules` names the point of each such rule for each scope: the six points `URR014`, `URR015`, `URR020`, `URR040`, `URR041`, `URR042` above.
+- `Rules::for_programs` asks the resolver for each, with the policy which the rules carry. A refused point stays unknown, and `needs` of `cobaltite-ir` refuses what depends on it. Its text ends with the refusal of the point, which says how to accept it.
+- An accepted point gives its rule the recorded or measured value. The program carries the notice, and `run`, `ir`, `compile` and `java` show it as a warning of kind `unspecified`, once for each source file.
+- The interpreter, Java and compiled programs lower the same programs, so they make the same decision.
+- While a point is refused, its rule has the first of the values of the point. Only places where every value does the same read it, as `run.arithmetic` of RM/COBOL is read for `+`, `-` and `*` with at most 30 digits.
+
+Still open (the size of this part was underestimated; see the ledger task):
+
+- `SELDOM_NEEDED` stays, for rules which do not apply to a dialect, or whose manual tells a behaviour no value of the rule has. Most of the rules RM/COBOL leaves without a value are such rules, for example `run.integer-dates`, since RM/COBOL has no intrinsic functions. They are not behaviour no manual settles, so they are not points (see "What is not in the registry").
+- The fields of `RunRules` are public. Accessors that ask the resolver, so that no place can read a value without a decision, need every reading place to handle a refusal: about 1,100 places.
+- `is_limited` and `is_exact` of `run.arithmetic` are still read for other subjects: `environment.rs`, `lower.rs`, `operands.rs` and `national.rs` of `cobaltite-ir`, `calls.rs` of `cobaltite-runtime`, `lib.rs` of `cobaltite-interp`.
+- A refusal found while lowering is a diagnostic of kind `not-executable` whose text has the code. It is not yet of kind `unspecified` with the code as `id`, because `cobaltite_ir::Error` has no field for the code.
+- The 14 rules executed with evidence `open` or `assumed` (`URR026` to `URR039` of the inventory, `URR035` among them) are not asked yet. Refusing them by default refuses every Micro Focus program with a file, a `CALL` or a `COMP-5` item, so the tests and examples of every crate need an explicit level first.
+- `SELDOM_NEEDED` still has stand-ins for `run.arithmetic`, `run.program-names`, `run.files.declaratives-after-close` and `run.files.first-declarative`. Where the syntax has a point for one, the resolver sets the rule; a rule file of the user without a point for them is refused only where a program needs one, as before. Removing the stand-ins is ledger T0375.
+
+## The interpreter, Java and compiled programs
+
+The three must do the same at every level.
+
+- Points found before the run are decided in `cobaltite-ir` and the semantics, which all three share.
+- Points found while running are decided in `cobaltite-runtime` and `cobaltite-description`, which the interpreter and compiled programs share.
+- Java stays pure Java. `Unspecified.java` holds the decision of Rust at every point and level, with its text; `crates/cobaltite-java/tests/unspecified.rs` generates it (`COBALTITE_WRITE_UNSPECIFIED=1`), compares it with the file, and runs it with `java` to compare each decision with Rust.
+- The translated program carries the resolved policy as a table (`Policy::resolved`), and asks `Unspecified.decide(code, level)` as the Rust code asks `decide`.
+- The warnings and refusals have the same texts everywhere: one function in the module writes them, and `Unspecified.java` has them.
+- `cobaltite java` warns of the points which the analysis and the lowering accepted with the same lines as `run`, once for each file (T0476; `java_warns_as_run_does_uca017_hrlhlhooxt08_udt042_hrlhlhpdf60a` in `apps/cobaltite-cli/tests/unspecified.rs`).
+- Cross-check tests run each case at the three levels through the interpreter, Java and a compiled program, and compare output, end, failure and the `unspecified` list byte for byte.
+- A back end that cannot do a chosen value refuses, with the code and the name of the back end.
+
+## Inventory
+
+[unspecified-inventory.tsv](unspecified-inventory.tsv) has 527 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
+
+- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 37 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403).
+- Classes are first guesses: 43 `undefined`, 7 `unspecified`, 477 `unknown`.
+- Codes are proposals. The registry task merges places that are one point, such as the same check in the interpreter and in compiled programs.
+
+| Prefix | Rows | Classes | Measured source |
+|---|---|---|---|
+| `URR` | 42 | 4 undefined, 6 unspecified, 32 unknown | GC values for `ISO1985` only |
+| `UAR` | 11 | 4 undefined, 7 unknown | none |
+| `UDT` | 41 | 4 undefined, 37 unknown | 1 GnuCOBOL |
+| `UNC` | 19 | 1 undefined, 18 unknown | none |
+| `UFI` | 14 | 6 undefined, 8 unknown | none |
+| `UCA` | 16 | 1 undefined, 1 unspecified, 14 unknown | none |
+| `UCB` | 10 | 10 unknown | none |
+| `UDI` | 58 | 5 undefined, 53 unknown | none |
+| `USC` | 46 (12 found by T0365) | 46 unknown | 14 GnuCOBOL |
+| `UXJ` | 28 | 28 unknown | none |
+| `UOO` | 133 | 14 undefined, 119 unknown | none |
+| `USQ` | 51 | 4 undefined, 47 unknown | 47 perhaps Oracle Free, where the database answers |
+| `UMQ` | 3 | 3 unknown | IBM MQ developer queue manager |
+| `UCI` | 52 | 52 unknown | none |
+| `UDL` | 3 | 3 unknown | none |
+
+What the inventory shows:
+
+- No point has a measured value yet.
+- The 15 GnuCOBOL points can simply be measured. They then become rules and leave the registry.
+- Of the 50 SQL points, those of Micro Focus OpenESQL have no source. Each Pro*COBOL point needs a check of whether the database or SQLLIB decides it; only the first can be measured.
+- MQ: the byte order of an MQLONG field where the program declares no binary item, and the COBOL declaration of MQSD, which differs from the C one.
+- PL/SQL: no point was found by the phrases. Its 136 refusals are what is not implemented yet. Its task checks them; Oracle Free is its source.
+
+## Open questions
+
+- Decided (2026-12-24): the 14 run-time rules executed today with evidence `open` or `assumed` join the registry, and are refused by default like every point. Tests and examples which need them set the level explicitly.
+- Entries with a GnuCOBOL source: measuring them makes them rules, which is the existing rule of evidence. The registry keeps them only until they are measured.
+
+## Implementation
+
+Tasks, in this order. The first comes before all others; the area tasks can then run in parallel.
+
+1. The module: registry format, loader, resolver, `Policy` from `cobaltite.toml` and `--unspecified`, the notice sink, diagnostics and the JSON fields, `Unspecified.java` with its generator, the registry tests, docs (json.md, this page). No point moves yet. Done (T0359).
+2. The run-time rules: `SELDOM_NEEDED` goes, `RunRules` gets accessors that ask the resolver, and the rules read for other subjects are split.
+3. One task per area moves its places onto the resolver: a registry entry, its search record, tests of each level, and the Java side.
+   - Micro Focus and Pro*COBOL first: `UAR`, `UDI`, `USQ`, then `UOO`, `UXJ`, `USC`, `UNC`, `UDT`, `UFI`, `UCA`, `UCB`.
+   - Then `UCI`, `UDL`, `UMQ`.
+   - The GnuCOBOL points are measured with `cobc` and become rules instead.

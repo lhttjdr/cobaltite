@@ -321,14 +321,14 @@ message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1
 
 [[case]]
 name = "TO_CHAR(number) with an nls parameter: the leading blanks go, as measured"
-manual = "SQL LR 23, TO_CHAR (number), 7-431 (nlsparam); measured on Oracle Free 23.26.4, docs/evidence.md"
+manual = "SQL LR 23, TO_CHAR (number), 7-431 (nlsparam); measured on Oracle Free 23.26.4, docs/evidence/plsql.md"
 block = "BEGIN :1 := TO_CHAR(12, '9999', 'NLS_NUMERIC_CHARACTERS=''.,'''); :2 := TO_CHAR(1234.5, '99999.99', 'NLS_NUMERIC_CHARACTERS=''.,'''); :3 := TO_CHAR(0, '9999.99', 'NLS_NUMERIC_CHARACTERS=''.,'''); :4 := TO_CHAR(-1234.5, '9999.99', 'NLS_NUMERIC_CHARACTERS=''.,'''); :5 := TO_CHAR(1234.5, '9999.99MI', 'NLS_NUMERIC_CHARACTERS=''.,'''); :6 := TO_CHAR(1234.5, 'FM9999.99', 'NLS_NUMERIC_CHARACTERS=''.,'''); :7 := TO_CHAR(1234.5, 'L9999.99', 'NLS_CURRENCY=''EUR'''); :8 := TO_CHAR(1234.5, 'L9999.99', 'NLS_CURRENCY=''$'''); :9 := TO_CHAR(0, 'B9999', 'NLS_NUMERIC_CHARACTERS=''.,'''); END;"
 binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
 gives = [{ value = "12" }, { value = "1234.50" }, { value = ".00" }, { value = "-1234.50" }, { value = "1234.50 " }, { value = "1234.5" }, { value = "EUR1234.50" }, { value = "$1234.50" }, {}]
 
 [[case]]
 name = "the L element without an nls parameter: ten blanks more than the format, as measured"
-manual = "measured on Oracle Free 23.26.4; docs/evidence.md"
+manual = "measured on Oracle Free 23.26.4; docs/evidence/plsql.md"
 block = "BEGIN :1 := TO_CHAR(1234.5, 'L9999.99'); :2 := TO_CHAR(12, 'L9999.99'); :3 := TO_CHAR(-1234.5, 'L9999.99'); :4 := TO_CHAR(1234.5, 'FML9999.99'); :5 := TO_CHAR(1, 'L99'); END;"
 binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
 gives = [{ value = "          $1234.50" }, { value = "            $12.00" }, { value = "         -$1234.50" }, { value = "$1234.5" }, { value = "           $1" }]

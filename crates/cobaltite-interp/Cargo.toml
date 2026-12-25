@@ -7,6 +7,7 @@ description = "Executes COBOL programs in the intermediate representation of cob
 
 [dependencies]
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
+cobaltite-core = { path = "../cobaltite-core" }
 cobaltite-ir = { path = "../cobaltite-ir" }
 cobaltite-description = { path = "../cobaltite-description" }
 cobaltite-mcs = { path = "../cobaltite-mcs" }
@@ -15,7 +16,6 @@ cobaltite-runtime = { path = "../cobaltite-runtime" }
 toml_edit = "0.25"
 
 [dev-dependencies]
-cobaltite-core = { path = "../cobaltite-core" }
 cobaltite-rules = { path = "../cobaltite-rules" }
 cobaltite-parser = { path = "../cobaltite-parser" }
 cobaltite-semantics = { path = "../cobaltite-semantics" }
@@ -25,3 +25,5 @@ cobaltite-semantics = { path = "../cobaltite-semantics" }
 oracle = ["cobaltite-description/oracle"]
 # OpenESQL with a real database through ODBC (`[database]` of an ODBC kind).
 odbc = ["cobaltite-description/odbc"]
+# IBM MQ with a real queue manager (`[mq] mode = "ibm-mq"` of the description of the input).
+mq = ["cobaltite-description/mq"]

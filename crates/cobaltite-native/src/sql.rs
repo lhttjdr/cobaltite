@@ -82,6 +82,13 @@ struct Storage<'a> {
 }
 
 impl Storage<'_> {
+    /// Bytes which SQL reads: those which READ left undefined end the program (`undefined::forgotten`).
+    fn check_read(&self, ptr: *mut u8, len: usize, p: &Spot) -> Result<(), Wrong> {
+        // SAFETY: see `cbl_sql`.
+        let ctx = unsafe { &*self.ctx };
+        ctx.undefined.check_read(ptr, len, self.name(p)).map_err(Wrong::Text)
+    }
+
     /// What [`SqlLocate`] puts at its last two pointers for place `index`.
     fn located(&self, index: u32, occurrence: Option<u64>, value: bool) -> (*mut u8, u64) {
         let (mut ptr, mut len) = (std::ptr::null_mut(), 0);
@@ -123,16 +130,50 @@ impl Memory for Storage<'_> {
         }
     }
 
+    /// What SQL reads of storage, as an input host variable, must not be undefined (`undefined::forgotten`).
     fn bytes(&self, p: &Spot) -> Result<&[u8], Wrong> {
         let (ptr, size) = self.find(p)?;
+        self.check_read(ptr, size, p)?;
         // SAFETY: see `find`.
         Ok(unsafe { bytes(ptr, size as u64) })
     }
 
+    fn size(&self, p: &Spot) -> Result<usize, Wrong> {
+        Ok(self.find(p)?.1)
+    }
+
+    fn bytes_part(&self, p: &Spot, offset: usize, length: usize) -> Result<&[u8], Wrong> {
+        let (ptr, size) = self.find(p)?;
+        if offset + length > size {
+            return Err(Wrong::Text(format!("{} has {size} bytes, not {}", self.name(p), offset + length)));
+        }
+        // SAFETY: see `find`; it is within the place.
+        let ptr = unsafe { ptr.add(offset) };
+        self.check_read(ptr, length, p)?;
+        // SAFETY: as above.
+        Ok(unsafe { bytes(ptr, length as u64) })
+    }
+
+    /// What SQL puts there is not undefined any more, and only that (`undefined::forgotten`).
     fn bytes_mut(&mut self, p: &Spot) -> Result<&mut [u8], Wrong> {
         let (ptr, size) = self.find(p)?;
+        // SAFETY: see `find` and `cbl_sql`.
+        unsafe { (*self.ctx).undefined.defines(ptr, size as u64) };
         // SAFETY: see `find`.
         Ok(unsafe { bytes_mut(ptr, size as u64) })
+    }
+
+    fn bytes_mut_part(&mut self, p: &Spot, offset: usize, length: usize) -> Result<&mut [u8], Wrong> {
+        let (ptr, size) = self.find(p)?;
+        if offset + length > size {
+            return Err(Wrong::Text(format!("{} has {size} bytes, not {}", self.name(p), offset + length)));
+        }
+        // SAFETY: see `find`; it is within the place.
+        let ptr = unsafe { ptr.add(offset) };
+        // SAFETY: see `find` and `cbl_sql`.
+        unsafe { (*self.ctx).undefined.defines(ptr, length as u64) };
+        // SAFETY: as above.
+        Ok(unsafe { bytes_mut(ptr, length as u64) })
     }
 
     fn not_known(&mut self, p: &Spot, why: &str) -> Result<(), Wrong> {
@@ -143,6 +184,8 @@ impl Memory for Storage<'_> {
 
     fn hexadecimal(&self, p: &Spot) -> Result<Decimal, Wrong> {
         if let Spot::Given { index, occurrence } = p {
+            let (ptr, len) = self.located(*index, *occurrence, false);
+            self.check_read(ptr, len as usize, p)?;
             let (_, h) = self.located(*index, *occurrence, true);
             // SAFETY: the number which the function of the program has just made.
             return Ok(unsafe { (*self.ctx).decimal(h as u32) });
@@ -247,8 +290,8 @@ pub extern "C" fn cbl_sql_ended(ctx: &mut Ctx, outcome: u32) -> bool {
 ///
 /// `ctx` is the context of the run, and the name is at `name`, `len` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_is_oracle_call(_ctx: *const Ctx, name: *const u8, len: u64) -> bool {
-    cobaltite_description::sql::is_oracle_routine(&crate::programs::name_in(name, len))
+pub unsafe extern "C" fn cbl_is_oracle_call(ctx: *mut Ctx, name: *const u8, len: u64) -> bool {
+    cobaltite_description::sql::is_oracle_routine(&crate::programs::name_in(&mut *ctx, name, len))
 }
 
 fn oracle_prefix(text: &str, size: usize) -> &str {
@@ -285,29 +328,55 @@ fn oracle_put_number(ctx: &mut Ctx, arg: (*mut u8, u64, u32), n: i128, what: &st
     }
 }
 
-fn oracle_put_text(ctx: &mut Ctx, arg: (*mut u8, u64, u32), text: &str, what: &str) {
+fn oracle_put_bytes(ctx: &mut Ctx, arg: (*mut u8, u64, u32), bytes: &[u8], what: &str) {
     let (ptr, len, kind) = arg;
     let kind = ctx.kind(kind).clone();
     if !matches!(kind, Kind::Text | Kind::RightText) {
         ctx.fail(&format!("CALL \"{what}\": argument is not PIC X"));
     }
-    if let Err(fault) = move_to(&kind, unsafe { bytes_mut(ptr, len) }, Source::Text(text.as_bytes())) {
+    if let Err(fault) = move_to(&kind, unsafe { bytes_mut(ptr, len) }, Source::Text(bytes)) {
         ctx.fault(fault);
     }
+}
+
+/// The two bits of an argument of [`cbl_oracle_call`] in `passing`, the `i`th at `2 * i`: OMITTED
+/// or NULL, which pass a null address, and BY VALUE. Others are 0.
+pub const ORACLE_OMITTED: u64 = 1;
+pub const ORACLE_BY_VALUE: u64 = 2;
+
+/// How an argument of [`cbl_oracle_call`] is passed, after its two bits.
+#[derive(Clone, Copy, PartialEq)]
+enum OraclePassing {
+    Omitted,
+    Value,
+    Reference,
 }
 
 /// CALL of a routine of the SQLLIB of Pro*COBOL, after [`cbl_is_oracle_call`], as the
 /// interpreter's `call_oracle`:
 /// the arguments of the call are at `ptrs`, with `lens` bytes and the kinds `kinds`, `count` of
-/// them. The program goes on after the call.
+/// them, and how each is passed in two bits of `passing` ([`ORACLE_OMITTED`], [`ORACLE_BY_VALUE`];
+/// those after the 32nd are passed BY REFERENCE or BY CONTENT). The program goes on after the call.
 ///
 /// # Safety
 ///
-/// `ptrs`, `lens` and `kinds` have `count` places each, as the program gives them.
+/// `ptrs`, `lens` and `kinds` have `count` places each, as the program gives them; the place of
+/// an argument which is OMITTED or NULL is null.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_oracle_call(ctx: *mut Ctx, name: *const u8, len: u64, ptrs: *const *mut u8, lens: *const u64, kinds: *const u32, count: u64) {
-    let routine = crate::programs::name_in(name, len).to_uppercase();
-    let args: Vec<(*mut u8, u64, u32)> = (0..count as usize).map(|i| (*ptrs.add(i), *lens.add(i), *kinds.add(i))).collect();
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn cbl_oracle_call(ctx: *mut Ctx, name: *const u8, len: u64, ptrs: *const *mut u8, lens: *const u64, kinds: *const u32, count: u64, passing: u64) {
+    let routine = crate::programs::name_in(&mut *ctx, name, len).to_uppercase();
+    let how = |i: usize| match passing.checked_shr(2 * i as u32).unwrap_or(0) & 3 {
+        ORACLE_OMITTED => OraclePassing::Omitted,
+        ORACLE_BY_VALUE => OraclePassing::Value,
+        _ => OraclePassing::Reference,
+    };
+    // The runtime context of SQLROWIDGET can be a null address (4-27), which NULL and OMITTED
+    // pass; the other routines take no argument which is OMITTED, as in the interpreter.
+    let all: Vec<(OraclePassing, (*mut u8, u64, u32))> = (0..count as usize).map(|i| (how(i), (*ptrs.add(i), *lens.add(i), *kinds.add(i)))).collect();
+    let kept: Vec<(OraclePassing, (*mut u8, u64, u32))> = all.into_iter().filter(|(how, _)| routine == "SQLROWIDGET" || *how != OraclePassing::Omitted).collect();
+    let passed: Vec<OraclePassing> = kept.iter().map(|(how, _)| *how).collect();
+    let args: Vec<(*mut u8, u64, u32)> = kept.into_iter().map(|(_, a)| a).collect();
     let ctx = &mut *ctx;
     let (message, last) = ctx.described.as_ref().map(|d| (d.sql.last_message.clone(), d.sql.last_statement.clone())).unwrap_or((None, None));
     if let Some(why) = ctx.described.as_ref().and_then(|d| d.sql.unknown.clone()).filter(|_| matches!(routine.as_str(), "SQLGLM" | "SQLGLS")) {
@@ -345,20 +414,32 @@ pub unsafe extern "C" fn cbl_oracle_call(ctx: *mut Ctx, name: *const u8, len: u6
         // for the default one (Pro*COBOL Programmer's Guide 10.2, 4-27).
         "SQLROWIDGET" => {
             oracle_need(ctx, &routine, args.len(), 2);
-            let handle = |ctx: &mut Ctx, (ptr, len, kind): (*mut u8, u64, u32), what: Option<&str>| {
-                let kind = ctx.kind(kind).clone();
-                let data = unsafe { bytes(ptr, len) };
-                let found = match what {
-                    Some(what) => sql::handle_in(&kind, data, what),
-                    None => sql::context_in(&kind, data),
-                };
-                match found {
-                    Ok(h) => h,
-                    Err(text) => ctx.fail(&text),
+            // A null address, or 0 BY VALUE, for the default context: `oracle_context` of the interpreter.
+            let context = match passed[0] {
+                OraclePassing::Omitted => None,
+                how => {
+                    let (ptr, len, kind) = args[0];
+                    let kind = ctx.kind(kind).clone();
+                    let data = unsafe { bytes(ptr, len) };
+                    let found = match how {
+                        OraclePassing::Value => sql::default_context_in(&kind, data).map(|()| None),
+                        _ => sql::context_in(&kind, data).map(Some),
+                    };
+                    match found {
+                        Ok(c) => c,
+                        Err(text) => ctx.fail(&text),
+                    }
                 }
             };
-            let context = handle(ctx, args[0], None);
-            let rowid = handle(ctx, args[1], Some("the universal ROWID"));
+            if passed[1] == OraclePassing::Omitted {
+                ctx.fail("CALL \"SQLROWIDGET\" needs a universal ROWID, not a null address (Pro*COBOL Programmer's Guide 10.2, 4-27)");
+            }
+            let (ptr, len, kind) = args[1];
+            let kind = ctx.kind(kind).clone();
+            let rowid = match sql::handle_in(&kind, unsafe { bytes(ptr, len) }, "the universal ROWID") {
+                Ok(h) => h,
+                Err(text) => ctx.fail(&text),
+            };
             let done = match ctx.described.as_mut() {
                 Some(d) => d.sql.rowid_get(context, rowid),
                 None => Err("CALL \"SQLROWIDGET\" needs a description of the input".to_string()),
@@ -372,21 +453,47 @@ pub unsafe extern "C" fn cbl_oracle_call(ctx: *mut Ctx, name: *const u8, len: u6
             let max = oracle_number(ctx, args[1], "MAX-SIZE");
             let size = args[0].1 as usize;
             let limit = if max < 0 { 0 } else { usize::try_from(max).unwrap_or(usize::MAX).min(size).min(512) };
-            let text = oracle_prefix(&message.unwrap_or_default(), limit).to_string();
-            oracle_put_text(ctx, args[0], &text, "SQLGLM");
-            oracle_put_number(ctx, args[2], text.len() as i128, "MSG-LENGTH");
+            let message = message.unwrap_or_default();
+            // MSG-TEXT is PIC X, checked before the message, as in the interpreter and Java.
+            if !matches!(ctx.kind(args[0].2), Kind::Text | Kind::RightText) {
+                ctx.fail("CALL \"SQLGLM\": argument is not PIC X");
+            }
+            // In bytes of the character set of NLS_LANG, as SQLERRMC (`sql::message_start_in`).
+            let made = ctx.described.as_ref().map(|d| sql::message_start_in(&d.description, &message, d.sql.last_message_chars.as_ref(), limit));
+            let bytes = match made {
+                Some(Ok(bytes)) => bytes,
+                Some(Err(text)) => ctx.fail(&text),
+                None => oracle_prefix(&message, limit).as_bytes().to_vec(),
+            };
+            oracle_put_bytes(ctx, args[0], &bytes, "SQLGLM");
+            oracle_put_number(ctx, args[2], bytes.len() as i128, "MSG-LENGTH");
         }
         "SQLGLS" => {
             oracle_need(ctx, &routine, args.len(), 3);
             let stmlen_in = oracle_number(ctx, args[1], "STMLEN");
             let size = args[0].1 as usize;
             let valid = matches!(ctx.kind(args[0].2), Kind::Text | Kind::RightText) && stmlen_in >= 0 && (stmlen_in as usize) <= size;
-            let (text, code) = match (valid, last) {
-                (true, Some((text, code))) => (oracle_prefix(&text, stmlen_in as usize).to_string(), code),
-                _ => (String::new(), 0),
+            // SQLSTM is PIC X, checked before the text, as in the interpreter and Java.
+            if !matches!(ctx.kind(args[0].2), Kind::Text | Kind::RightText) {
+                ctx.fail("CALL \"SQLGLS\": argument is not PIC X");
+            }
+            // The bytes which Pro*COBOL has for the text, with the codes of the source
+            // (`sql::statement_start_in`).
+            let (bytes, code) = match (valid, last) {
+                (true, Some(last)) => {
+                    let limit = stmlen_in as usize;
+                    let made = ctx.described.as_ref().map(|d| sql::statement_start_in(&d.description, &last, limit));
+                    let bytes = match made {
+                        Some(Ok(bytes)) => bytes,
+                        Some(Err(text)) => ctx.fail(&text),
+                        None => ctx.fail("internal error: CALL \"SQLGLS\" after a statement, which needs a description of the input"),
+                    };
+                    (bytes, last.code)
+                }
+                _ => (Vec::new(), 0),
             };
-            oracle_put_text(ctx, args[0], &text, "SQLGLS");
-            oracle_put_number(ctx, args[1], text.len() as i128, "STMLEN");
+            oracle_put_bytes(ctx, args[0], &bytes, "SQLGLS");
+            oracle_put_number(ctx, args[1], bytes.len() as i128, "STMLEN");
             oracle_put_number(ctx, args[2], code as i128, "SQLFC");
         }
         _ => ctx.fail(&format!("CALL \"{runtime}\": not a routine of SQLLIB which is known", runtime = routine)),

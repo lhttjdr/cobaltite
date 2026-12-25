@@ -291,7 +291,7 @@ impl Translator<'_> {
             let i = &self.program.items[c];
             let name = &self.fields.names[&c];
             let little = self.ir.rules.has_little_pointers();
-            let quoted = crate::texts::quoted(i.name.as_deref().unwrap_or_default().as_bytes());
+            let quoted = crate::encoded::quoted_text(i.name.as_deref().unwrap_or_default());
             let one = |name: &str| match self.format(c) {
                 _ if i.usage.is_pointer() => Some(format!("Cobol.pointerBytes({name}, {}, {little}, {quoted})", size_of(i))),
                 _ if i.is_group() => Some(format!("{name}.text()")),

@@ -74,7 +74,7 @@
            MOVE AMT TO SHOWN-N.
            DISPLAY "BL " BUF "|" SHOWN-N.
       * LOAD FROM FILE into the CLOB: the five bytes of the file, which
-      * the database reads as AL16UTF16 (measured, input.md).
+      * the database reads as AL16UTF16 (measured, docs/using/input/).
            EXEC SQL LOB OPEN :BF READ ONLY END-EXEC.
            MOVE 5 TO AMT. MOVE 1 TO OFF. MOVE 1 TO OFF2.
            EXEC SQL LOB LOAD :AMT FROM FILE :BF AT :OFF

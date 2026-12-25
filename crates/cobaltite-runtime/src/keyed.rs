@@ -79,6 +79,15 @@ const EXISTS: Status = *b"22";
 const OUT_OF_ORDER: Status = *b"21";
 const NO_SUCH_NUMBER: Status = *b"24";
 const DOES_NOT_FIT: Status = *b"39";
+
+/// [MF] Why an OPEN with NOKEYCHECK of a file whose keys do not match is refused (HRCDRHCDIR3Z), see
+/// [`KeyedFile::without_key_check`].
+pub fn unchecked_keys_text(name: &str) -> String {
+    format!(
+        "not supported: OPEN of {name} with NOKEYCHECK, as the keys of its records do not match those of the program: \
+         its page tells only that I/O which names such a key gets 3/9, not what other I/O does with the file (HRCDRHCDIR3Z)"
+    )
+}
 const FAILED: Status = *b"30";
 const NUMBER_TOO_LARGE: Status = *b"14";
 
@@ -217,6 +226,10 @@ pub struct KeyedFile {
     open: Option<Open>,
     /// See [`KeyedFile::with_fits`].
     fits: Option<(usize, usize)>,
+    /// [MF] KEYCHECK, the default: see [`KeyedFile::without_key_check`].
+    checks_keys: bool,
+    /// The last OPEN gave 39 as the keys of the records did not match those of the program.
+    keys_differ: bool,
 }
 
 impl Open {
@@ -236,7 +249,20 @@ impl Open {
 impl KeyedFile {
     /// `largest`: the length of the longest record.
     pub fn new(organization: Organization, access: Access, keys: Vec<Key>, largest: usize, rules: FileRules) -> KeyedFile {
-        KeyedFile { organization, access, keys, largest, last_number: u64::MAX, rules, is_optional: false, is_optional_for_update: false, open: None, fits: None }
+        KeyedFile {
+            organization,
+            access,
+            keys,
+            largest,
+            last_number: u64::MAX,
+            rules,
+            is_optional: false,
+            is_optional_for_update: false,
+            open: None,
+            fits: None,
+            checks_keys: true,
+            keys_differ: false,
+        }
     }
 
     /// See [`SequentialFile::optional`](crate::files::SequentialFile::optional).
@@ -263,6 +289,20 @@ impl KeyedFile {
     /// Without this, those which are longer than the area are wrong.
     pub fn with_fits(self, fits: Option<(usize, usize)>) -> KeyedFile {
         KeyedFile { fits, ..self }
+    }
+
+    /// [MF] NOKEYCHECK (HRCDRHCDIR3Z): "the file handler does not check the definitions of the keys when it opens
+    /// the file", and I/O which names a key that does not match gets 3/9. Here keys which do not match are found
+    /// only as records which do not fit them when OPEN reads the file, and what I/O which names no key does with
+    /// such a file the page does not tell: so that OPEN is refused, see [`KeyedFile::refused_open`]. Where the keys
+    /// match nothing changes.
+    pub fn without_key_check(self, unchecked: bool) -> KeyedFile {
+        KeyedFile { checks_keys: !unchecked, ..self }
+    }
+
+    /// Why the last OPEN, which gave 39, is refused: with NOKEYCHECK, when the keys did not match.
+    pub fn refused_open(&self, name: &str) -> Option<String> {
+        (!self.checks_keys && self.keys_differ).then(|| unchecked_keys_text(name))
     }
 
     /// For a RELATIVE KEY with this many digits.
@@ -302,6 +342,7 @@ impl KeyedFile {
         if path.as_os_str().is_empty() {
             return files::without_name(&self.rules);
         }
+        self.keys_differ = false;
         let is_optional = self.is_optional || self.is_optional_for_update && matches!(mode, OpenMode::Both | OpenMode::Extend);
         let was_missing = is_optional && mode != OpenMode::Output && matches!(path.try_exists(), Ok(false));
         let is_missing = was_missing && mode == OpenMode::Input;
@@ -351,9 +392,15 @@ impl KeyedFile {
         // may be of another size than here.
         let is_joined = self.keys.is_empty() && !open.is_missing && !is_directory && mode != OpenMode::Output && is_shared(path);
         let content = if is_joined { &[][..] } else { content };
-        let Some((places, records)) = self.records_in(content, orders) else { return DOES_NOT_FIT };
+        // [MF] With NOKEYCHECK a program can name only some of the alternate keys of the file (mgfile of Server Express
+        // 4.0 SP2), whose orders are then not read here: see `without_key_check`.
+        let Some((places, records)) = self.records_in(content, orders) else {
+            self.keys_differ = orders;
+            return DOES_NOT_FIT;
+        };
         for (i, (key, record)) in records.into_iter().enumerate() {
             if self.conflict(&open, &key, &record.bytes) {
+                self.keys_differ = true;
                 return DOES_NOT_FIT;
             }
             if orders {
@@ -365,11 +412,13 @@ impl KeyedFile {
                 self.add_others(&mut open, &key, &record.bytes);
             }
             if open.records.insert(key, record).is_some() {
+                self.keys_differ = true;
                 return DOES_NOT_FIT;
             }
         }
         // Two with the same place took the place of each other.
         if open.others.iter().any(|o| o.len() != open.records.len()) {
+            self.keys_differ = true;
             return DOES_NOT_FIT;
         }
         if self.keys.is_empty() && !open.is_missing && !is_directory {
@@ -1275,6 +1324,68 @@ mod tests {
         f.open(&path, OpenMode::Extend);
         assert_eq!(f.write(b"dd", 2, None), (OK, Some(4)));
         f.close();
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    /// NOKEYCHECK of Micro Focus (HRCDRHCDIR3Z): where the keys of the program do not match the records, the OPEN
+    /// which gives 39 with KEYCHECK is refused, as the page does not tell what other I/O does; where they match, or
+    /// the 39 is not for the keys, nothing changes.
+    #[test]
+    fn unchecked_keys_hrcdrhcdir3z() {
+        let path = path("unchecked-keys");
+        let file = |place, unchecked| {
+            KeyedFile::new(Organization::Fixed, Access::Dynamic, vec![Key { place, duplicates: false }], 3, FileRules::default())
+                .without_key_check(unchecked)
+        };
+        let mut f = file(0..2, false);
+        assert_eq!(f.open(&path, OpenMode::Output), OK);
+        assert_eq!([f.write(b"aaX", 3, None).0, f.write(b"bbX", 3, None).0], [OK, OK]);
+        assert_eq!(f.close(), OK);
+        // The key in the third byte has the same value twice.
+        let mut checked = file(2..3, false);
+        assert_eq!((checked.open(&path, OpenMode::Input), checked.refused_open("F")), (*b"39", None));
+        let mut unchecked = file(2..3, true);
+        assert_eq!(unchecked.open(&path, OpenMode::Input), *b"39");
+        assert_eq!(unchecked.refused_open("F"), Some(unchecked_keys_text("F")));
+        assert!(unchecked_keys_text("F").ends_with("(HRCDRHCDIR3Z)"));
+        // Keys which match: as with KEYCHECK.
+        let mut matching = file(0..2, true);
+        assert_eq!(matching.open(&path, OpenMode::Input), OK);
+        assert_eq!(matching.close(), OK);
+        // A 39 which is not for the keys: a record cut short.
+        let content = std::fs::read(&path).unwrap();
+        std::fs::write(&path, &content[..content.len() - 1]).unwrap();
+        let mut cut = file(0..2, true);
+        assert_eq!((cut.open(&path, OpenMode::Input), cut.refused_open("F")), (*b"39", None));
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    /// NOKEYCHECK lets a program name only some of the alternate keys of a file (mgfile of Server Express 4.0 SP2;
+    /// HRCDRHCDIR3Z). A file which keeps an order of its records for the others is not read without them, so that OPEN
+    /// is refused; with KEYCHECK it gives 39.
+    #[test]
+    fn unchecked_keys_of_a_subset_hrcdrhcdir3z() {
+        let path = path("unchecked-subset");
+        let rules = FileRules { keeps_rest_of_area: true, writes_without_line: true, has_gnucobol_statuses: true, ..FileRules::default() };
+        let key = |place| Key { place, duplicates: true };
+        let all = vec![Key { place: 0..1, duplicates: false }, key(1..2), key(2..3)];
+        let mut f = KeyedFile::new(Organization::Fixed, Access::Dynamic, all, 3, rules);
+        f.open(&path, OpenMode::Output);
+        for record in [b"cxx", b"axx", b"bxx"] {
+            assert_eq!(f.write(record, 3, None).0, OK);
+        }
+        f.close();
+        f.open(&path, OpenMode::Both);
+        f.rewrite(b"c?x", 3, None);
+        f.rewrite(b"cxx", 3, None);
+        f.close();
+        assert!(std::fs::read(&path).unwrap().starts_with(ORDERS));
+        let primary = |unchecked| KeyedFile::new(Organization::Fixed, Access::Dynamic, vec![Key { place: 0..1, duplicates: false }], 3, rules).without_key_check(unchecked);
+        let mut checked = primary(false);
+        assert_eq!((checked.open(&path, OpenMode::Input), checked.refused_open("F")), (*b"39", None));
+        let mut unchecked = primary(true);
+        assert_eq!(unchecked.open(&path, OpenMode::Input), *b"39");
+        assert_eq!(unchecked.refused_open("F"), Some(unchecked_keys_text("F")));
         std::fs::remove_file(&path).unwrap();
     }
 }

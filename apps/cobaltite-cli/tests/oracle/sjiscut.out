@@ -1,0 +1,21 @@
+SQLCODE        0
+DATABASE AL32UTF8
+SQLCODE        0
+STORED        1 41          
+SQLCODE        0
+STORED        2 NULL        
+SQLCODE        0
+STORED        3 EFBFBD      
+SQLCODE        0
+STORED        4 EFBFBD41    
+SQLCODE        0
+STORED        5 41EFBFBD    
+SQLCODE        0
+STORED        6 E38182      
+SQLCODE        0
+STORED        7 41          
+SQLCODE        0
+STORED        8 E38182      
+SQLCODE        0
+STORED        9 41EFBFBD20  
+SQLCODE        0

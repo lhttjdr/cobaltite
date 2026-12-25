@@ -1,0 +1,56 @@
+id: GUID-279929B9-7449-4E76-9541-BD19DFF728A5
+page: HRLHLHDRMF01U915 ACCEPT 文 (RM/COBOL), as the chapter for RM/COBOL version 2.0 draws it
+versions: 2.1-2.2U1
+# 2.1 to 2.2 Update 1: the page HRLHLHDRMF01U915 of ED21 to ED22U1 (www.amc.rocketsoftware.co.jp/manuals/ED21 to ED22U1/html) draws HRLHLHDRMF06IMG-low.gif (SHA-256 148138f5…, 2026-12-22; reference/micro-focus/enterprise-developer-2.1-ja); 2.2 Update 2 draws HRLHLHDRMF06IMG-low.png, 2.3 the picture GUID-279929B9 of 3.0 (3176993c…)
+# 2.1 to 2.2 Update 1: the one-page chapter HRLHLHDRMF01 of ED21 to ED22U1 draws this syntax again as atarmf06.gif (SHA-256 f3287f01…), the picture of Server Express 4.0 SP2 to 5.1, with the same syntax (read 2026-12-25, T0434); it draws the bracket of ON EXCEPTION with a stray closing bracket after ON EXCEPTION, read as HRLHLHDRMF06IMG draws it
+place: source
+template: $SET DIALECT"RM"
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: SPECIAL-NAMES.
+template: ALPHABET ALPHA1 IS STANDARD-1.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X(8).
+template: 01 ID2 PIC X(8).
+template: 01 ID3 PIC X(8).
+template: 01 ID4 PIC X(8).
+template: 01 ID5 PIC X(8).
+template: 01 ID6 PIC X(8).
+template: 01 ID7 PIC X(8).
+template: 01 ID8 PIC X(8).
+template: 01 ID9 PIC X(8).
+template: 01 ID10 PIC X(8).
+template: 01 ID11 PIC X(8).
+template: PROCEDURE DIVISION.
+template: PN1.
+template: {}.
+template: STOP RUN.
+known: ACCEPT ID1 UNIT ID2 | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: ACCEPT ID1 UNIT "LIT1" | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: ACCEPT ID1 REVERSE | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+flag: none | the chapter for RM/COBOL draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+note: the lines of the picture are drawn one under the other in one brace, followed by an ellipsis; transcribed with the 3.0 reading, as GUID-279929B9 and HRLHLHDRMF07IMG of 2.3 to 12.0 draw it and as the specs of 2.1 to 2.2 Update 2 of the other families read their pictures: identifier-1 is written once and the phrases follow it; the picture draws the phrases one under the other inside the brace of identifier-1, which read literally makes statements without identifier-1 (ACCEPT SIZE ID5, DISPLAY LINE ID3), which no text of the chapter describes and which only the drawing makes. The operands have the names of the picture of 3.0, so that the checks compare syntax, not names.
+known: ACCEPT ID1 POS ID3 | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: ACCEPT ID1 PROMPT "LIT6" | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: ACCEPT ID1 ECHO | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: ACCEPT ID1 CONVERT | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: ACCEPT ID1 TAB | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: ACCEPT ID1 OFF | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: ACCEPT ID1 HIGH | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: ACCEPT ID1 LOW | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: ACCEPT ID1 ID1 REVERSE | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: ACCEPT ID1 ON EXCEPTION ID9 DISPLAY "S1" | refused | no level takes it; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+---
+ACCEPT { identifier-1 [ UNIT { identifier-2 | literal-1 } ]
+  [ LINE { identifier-6 | literal-5 } ] [ { POSITION | POS } { identifier-3 | literal-2 } ]
+  [ SIZE { identifier-7 | literal-7 } ]
+  [ { PROMPT [ literal-6 ] | UPDATE } ]
+  [ ECHO ] [ CONVERT ] [ TAB ] [ ERASE [ { EOL | EOS } ] ]
+  [ NO BEEP ] [ OFF ] [ { HIGH | LOW } ] [ BLINK ]
+  [ REVERSE ] } ...
+  [ ON EXCEPTION identifier-9 imperative-statement-1 ]

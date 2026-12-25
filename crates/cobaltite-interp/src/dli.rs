@@ -18,8 +18,26 @@ fn wrong<T>(text: impl Into<String>) -> Result1<T> {
 }
 
 impl Machine<'_> {
-    /// Makes the PCBs and the databases, if the description has them.
+    /// Makes the PCBs and the databases, if the description has them. The texts of `ims` are read again in the
+    /// encoding of the sources (`Description::with_ims_in`), as the programs have their data.
     pub(crate) fn prepare_dli(&mut self) -> Result1<()> {
+        if self.described.as_ref().is_some_and(|d| d.description.has_ims_texts_not_yet()) {
+            // They are read once, so programs whose sources are read in different encodings would need them in each.
+            let encoding = self.programs[0].source_encoding.clone();
+            if let Some(other) = self.programs.iter().find(|p| p.source_encoding != encoding) {
+                return wrong(format!(
+                    "not supported: texts of `ims` which are not ASCII with programs whose sources are read in different encodings: {} in {}, {} in {}",
+                    self.programs[0].name,
+                    encoding.as_deref().unwrap_or("UTF-8"),
+                    other.name,
+                    other.source_encoding.as_deref().unwrap_or("UTF-8")
+                ));
+            }
+            // Before the run starts nobody else has the description, as in `prepare_cics`.
+            if let Some(d) = self.described.as_mut() {
+                std::rc::Rc::make_mut(&mut d.description).with_ims_in(encoding.as_deref()).map_err(|e| Problem::Text(e.to_string()))?;
+            }
+        }
         let Some(ims) = self.described.as_ref().and_then(|d| d.description.ims.clone()) else { return Ok(()) };
         let mut masks = Vec::new();
         for p in 0..ims.pcbs.len() {
@@ -57,6 +75,7 @@ impl Machine<'_> {
         if d.description.ims.is_none() || d.description.calls.iter().any(|c| c.program.eq_ignore_ascii_case(name)) {
             return Ok(false);
         }
+        self.eib_outside(name, false, arguments)?;
         let mut arguments = arguments;
         let mut count = None;
         // A count of the rest can come first, as a binary fullword.
@@ -107,7 +126,14 @@ impl<'a> Executes for Machine<'a> {
         &self.memory[r]
     }
 
+    /// Exactly the bytes sent, which can go on past the item (FROM without SEGLENGTH).
+    fn sent(&self, a: &Argument, r: Range<usize>) -> Result1<()> {
+        self.undefined.check(r, &a.place.name).map_err(Problem::Text)
+    }
+
+    /// What DL/I puts there is not undefined any more, and only that (`undefined::end_forgotten`).
     fn bytes_mut(&mut self, r: Range<usize>) -> &mut [u8] {
+        self.undefined.defines(r.clone());
         &mut self.memory[r]
     }
 

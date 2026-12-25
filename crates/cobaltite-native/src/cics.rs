@@ -91,6 +91,9 @@ pub struct MapField {
 pub struct ProgramCics {
     /// The first of its parameters is DFHCOMMAREA.
     pub has_commarea: bool,
+    /// See `CicsArea::linkage` in cobaltite-ir: with NOLINKAGE CALL passes the arguments as they are, and CICS
+    /// cannot enter it if it has parameters.
+    pub linkage: bool,
     /// The fields of the EIB which it uses.
     pub uses: Vec<String>,
     /// Where its RETURN-CODE is, with which the task ends if it is at link level 0: the program
@@ -196,9 +199,18 @@ fn text_of_problem(p: Problem) -> String {
 
 impl Ctx {
     /// Makes the EIB, if a program needs one, as the interpreter's `prepare_cics`.
-    pub(crate) fn prepare_cics(&mut self) {
+    /// The texts of `cics` are read again in the encoding of the source (`Description::with_cics_in`). Gives why
+    /// the task cannot start.
+    pub(crate) fn prepare_cics(&mut self) -> Result<(), String> {
+        if !self.meta.programs.iter().any(|p| p.cics.is_some()) {
+            return Ok(());
+        }
+        let encoding = self.meta.source_encoding.clone();
+        if let Some(d) = self.described.as_mut() {
+            d.description.with_cics_in(encoding.as_deref()).map_err(|e| e.to_string())?;
+        }
         let cics = self.described.as_ref().and_then(|d| d.description.cics.clone());
-        let Some(cics) = cics.filter(|_| self.meta.programs.iter().any(|p| p.cics.is_some())) else { return };
+        let Some(cics) = cics else { return Ok(()) };
         let external = self.meta.programs.iter().flat_map(|p| &p.externals).find(|e| e.1 == EIB_NAME).map(|e| self.externals[e.0 as usize]);
         let at = match external {
             Some(at) => at,
@@ -209,7 +221,8 @@ impl Ctx {
         let now = self.time_now().ok();
         // SAFETY: the EIB has its size.
         let eib = unsafe { bytes_mut(at, EIB_SIZE as u64) };
-        self.cics.state.unknown = eib::first(eib, &cics, now.as_ref());
+        self.cics.state.unknown = eib::first(eib, &cics, now.as_ref(), encoding.as_deref()).map_err(text_of_problem)?;
+        Ok(())
     }
 
     fn eib(&self) -> Result<*mut u8, Problem> {
@@ -232,8 +245,12 @@ impl Ctx {
         if description.parm.is_some() || !description.parameters.is_empty() {
             return Err("a program for CICS has no `parm` or `parameters`, but `cics.commarea`".into());
         }
+        if let Some(c) = description.cics.as_ref() {
+            eib::in_ebcdic(c).map_err(text_of_problem)?;
+        }
         self.needs_eib(0).map_err(text_of_problem)?;
         let p = &self.meta.programs[0];
+        eib::entered(&p.name, p.cics.as_ref().is_none_or(|c| c.linkage), !p.parameters.is_empty()).map_err(text_of_problem)?;
         let has_commarea = p.cics.as_ref().is_some_and(|c| c.has_commarea);
         let items: Vec<Item> = p.data.iter().map(|d| crate::described::item(self, d)).collect();
         let record = items.iter().position(|d| d.parameter == Some(0) && d.groups.is_empty() && !d.redefines).filter(|_| has_commarea);
@@ -258,7 +275,7 @@ impl Ctx {
                     let mut bytes = vec![0; size];
                     // The items which can be named are in the record, which is at 0.
                     let mut area = |_: usize, _: usize| Ok(0);
-                    given::fill_parameter(0, &c.given, record, &items, &p.name, &mut bytes, &mut area).map_err(text_of)?;
+                    given::fill_parameter(0, &c.given, record, &items, &p.name, &mut bytes, &mut area, self.meta.source_encoding.as_deref()).map_err(text_of)?;
                     Some((bytes, length))
                 }
             },
@@ -283,6 +300,8 @@ impl Ctx {
     /// The program of the current level starts, with a COMMAREA or none, as the interpreter's
     /// `enters`: what it is called with.
     fn enters(&mut self, id: usize, commarea: Option<(usize, usize)>) -> Result<(), Problem> {
+        let p = &self.meta.programs[id];
+        eib::entered(&p.name, p.cics.as_ref().is_none_or(|c| c.linkage), !p.parameters.is_empty())?;
         let at = self.eib()?;
         // SAFETY: the EIB has its size.
         eib::put_number(unsafe { bytes_mut(at, EIB_SIZE as u64) }, "EIBCALEN", commarea.map_or(0, |c| c.1) as i128);
@@ -373,7 +392,7 @@ impl Ctx {
             let kind = self.meta.kinds[kind as usize].clone();
             // SAFETY: it is within the COMMAREA.
             let target = unsafe { bytes_mut(range.start as *mut u8, range.len() as u64) };
-            given::give(&item_name.text, &kind, target, value).map_err(|w| Problem::Text(text_of(w)))?;
+            given::give_in(&item_name.text, &kind, target, value, self.meta.source_encoding.as_deref()).map_err(|w| Problem::Text(text_of(w)))?;
         }
         if let Some((of, at, size, kind)) = self.meta.programs[caller].cics.as_ref().map(|c| c.return_code) {
             let kind = self.meta.kinds[kind as usize].clone();
@@ -436,6 +455,7 @@ impl Run<'_> {
     fn put(&mut self, which: u32, value: Decimal) -> Result<(), Problem> {
         let (at, len) = self.place(which);
         let kind = self.kind_of(which).clone();
+        self.ctx_mut().undefined.defines(at as *const u8, len as u64);
         // SAFETY: the place, which the program found.
         statements::put_number(&kind, unsafe { bytes_mut(at as *mut u8, len as u64) }, value, false, false)?;
         Ok(())
@@ -724,7 +744,15 @@ impl Executes for Run<'_> {
         unsafe { bytes(at as *const u8, length as u64) }
     }
 
+    /// Exactly the bytes sent, which can go on past the item (FROM with FROMLENGTH).
+    fn sent(&self, a: &u32, at: usize, length: usize) -> Result<(), Problem> {
+        let name = &self.meta.places[*a as usize].name;
+        self.ctx().undefined.check_read(at as *const u8, length, name).map_err(Problem::Text)
+    }
+
     fn bytes_mut(&mut self, at: usize, length: usize) -> &mut [u8] {
+        // What CICS puts there is not undefined any more, and only that (`undefined::end_forgotten`).
+        self.ctx_mut().undefined.defines(at as *const u8, length as u64);
         // SAFETY: as `bytes`.
         unsafe { bytes_mut(at as *mut u8, length as u64) }
     }
@@ -830,8 +858,13 @@ impl Executes for Run<'_> {
         let (mut lines, mut end) = (Vec::new(), 0);
         for f in &self.meta.fields {
             let (offset, size) = (f.offset as usize, f.size as usize);
+            if offset < end {
+                continue;
+            }
+            // Exactly the bytes of the fields which are read are sent, not FILLER, as `run` has it.
+            self.sent(a, start + offset, size)?;
             let bytes = self.bytes(start + offset, size);
-            if offset < end || bytes.iter().all(|b| *b == 0) {
+            if bytes.iter().all(|b| *b == 0) {
                 continue;
             }
             end = offset + size;
@@ -881,6 +914,10 @@ impl Executes for Run<'_> {
         let all = &self.ctx().meta.programs;
         let found = all.iter().position(|p| p.parent.is_none() && p.name.eq_ignore_ascii_case(name))?;
         Some((found, all[found].cics.is_some()))
+    }
+
+    fn source_encoding(&self) -> Option<&str> {
+        self.ctx().meta.source_encoding.as_deref()
     }
 
     fn delayed(&self) -> u64 {
@@ -1104,6 +1141,60 @@ pub extern "C" fn cbl_cics_called(ctx: &mut Ctx, id: u32, is_outermost: bool, fi
         Ok(())
     });
     if let Err(p) = checked {
+        ctx.fail(&text_of_problem(p));
+    }
+}
+
+/// Program `id` is called with `count` arguments at `ptrs`: what it reads of the EIB which it gets as one of them,
+/// `CALL ... USING DFHEIBLK` or `USING EIBTRNID`, has to be known, as the interpreter's `eib_arguments` (see `Program::eib_parameters`
+/// in cobaltite-ir).
+///
+/// # Safety
+///
+/// `ptrs` has `count` pointers.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_eib_arguments(ctx: &mut Ctx, id: u32, ptrs: *const *const u8, count: u64) {
+    let Some(eib) = ctx.cics.eib else { return };
+    let program = &ctx.meta.programs[id as usize];
+    let mut failed = None;
+    for (k, bytes) in program.eib_parameters.iter().enumerate().take(count as usize) {
+        // SAFETY: there are `count` of them.
+        let at = unsafe { *ptrs.add(k) };
+        let offset = (at as usize).wrapping_sub(eib as usize);
+        if bytes.as_ref().is_some_and(Vec::is_empty) || at.is_null() || offset >= EIB_SIZE {
+            continue;
+        }
+        let state = &ctx.cics.state;
+        if let Err(p) = eib::through_argument(&program.name, offset, bytes.as_deref(), &state.unknown, state.starts.is_started()) {
+            failed = Some(text_of_problem(p));
+            break;
+        }
+    }
+    if let Some(text) = failed {
+        ctx.fail(&text);
+    }
+}
+
+/// The EIB, or a part of it, passed BY REFERENCE, at one of the `count` pointers at `ptrs`, by CALL to a routine which
+/// is not a program of this run, or by INVOKE to a method (`invoked`), whose name is at `name`: what is read of it
+/// there cannot be told, as the interpreter's `eib_outside` (see `eib::outside`).
+///
+/// # Safety
+///
+/// `ptrs` has `count` pointers; `name` has `len` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_eib_outside(ctx: &mut Ctx, invoked: bool, name: *const u8, len: u64, is_national: bool, ptrs: *const *const u8, count: u64) {
+    let Some(eib) = ctx.cics.eib else { return };
+    // SAFETY: there are `count` of them.
+    let into = (0..count as usize).map(|k| unsafe { *ptrs.add(k) }).any(|at| !at.is_null() && (at as usize).wrapping_sub(eib as usize) < EIB_SIZE);
+    if !into {
+        return;
+    }
+    let name = match invoked {
+        true => ctx.name_of_maybe_national(bytes(name, len).to_vec(), is_national, |_| "the name of the method".to_string()).trim_end_matches(' ').to_string(),
+        false => crate::programs::name_in(ctx, name, len),
+    };
+    if let Err(p) = eib::outside(&name, invoked, &ctx.cics.state.unknown) {
         ctx.fail(&text_of_problem(p));
     }
 }

@@ -5,6 +5,7 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_ir::undefined;
 use cobaltite_ir::{Advance, Area, Closing, Expression, File, FileId, Operand, Operation, Place, Reading};
 use cobaltite_runtime::files::{OpenMode, Organization};
 use cobaltite_runtime::Kind;
@@ -36,9 +37,28 @@ impl Translator<'_> {
         self.keeps_rest(f) && (f.is_for_sort || f.keyed.as_ref().is_some_and(|k| k.keys.is_empty()))
     }
 
+    /// Whether the record area of a file is longer than one of its records in a way which
+    /// only an area keeps: RECORD CONTAINS says more characters than its longest record has,
+    /// or all records have the length of the clause and one is shorter. The interpreter's
+    /// storage for the records is as long as the clause (`Lowerer::longest_by_clause`), and
+    /// READ fills all of it.
+    pub(crate) fn has_longer_area(&self, file: FileId) -> bool {
+        let (f, described) = (&self.ir.files[file], &self.program.files[file]);
+        let lengths = described.records.iter().filter_map(|&r| self.program.items[r].layout).map(|l| l.total() as usize);
+        !f.has_reports && lengths.clone().any(|n| n < f.record.size) && (lengths.max() < Some(f.record.size) || f.smallest == f.record.size)
+    }
+
+    /// Whether WRITE and REWRITE of this record give all of the record area to the file: a
+    /// record which is shorter than all records of a file have, which is not one of lines. The
+    /// rest is what the area has after it (`connection::record_bytes` with no length).
+    fn writes_whole_area(&self, f: &File, record: &Place) -> bool {
+        let is_text = matches!(f.organization, Organization::Lines | Organization::Print);
+        f.length.is_none() && record.size < f.smallest && f.smallest == f.record.size && !is_text
+    }
+
     /// The area of the records of a file, and only as much of it as the file has: files
     /// with the same record area can have records of other lengths.
-    fn record_area(&self, file: FileId) -> Option<(String, usize)> {
+    pub(crate) fn record_area(&self, file: FileId) -> Option<(String, usize)> {
         let area = self.fields.file_records[file].and_then(|r| self.fields.areas.with(r))?;
         let size = self.ir.files[file].record.size;
         Some(match area.size > size {
@@ -61,9 +81,17 @@ impl Translator<'_> {
     pub fn find_passing_records(&mut self) {
         let p = self.program;
         let mut direct: Vec<Rc<Tree>> = Vec::new();
+        // Not one which can get undefined bytes, which only its area keeps (`cobaltite_ir::undefined::watched`).
+        let mut watched: HashSet<ItemId> = HashSet::new();
         for s in p.named(&["writeStatement", "rewriteStatement", "releaseStatement"]) {
-            let has_from = self.operations(&s).iter().any(|o| matches!(o, Operation::Move { .. }));
+            let operations = self.operations(&s);
+            let has_from = operations.iter().any(|o| matches!(o, Operation::Move { .. }));
             direct.extend(s.child_named("recordName").filter(|_| has_from));
+            for o in operations {
+                if let Operation::Move { to, .. } = o {
+                    watched.extend(to.iter().filter(|t| cobaltite_ir::undefined::is_watched(self.ir, t)).filter_map(|t| t.item));
+                }
+            }
         }
         // The keys of SORT need no field either.
         for s in p.named(&["sortStatement", "mergeStatement"]) {
@@ -81,15 +109,16 @@ impl Translator<'_> {
         }
         // Those with a length of their own are written as they are in storage,
         // and so are those with an OCCURS DEPENDING ON.
-        // Nor are those of files which can leave bytes undefined, whose records are areas.
+        // Nor are those of files which can leave bytes undefined, whose records are areas, or
+        // whose area is longer than a record (`has_longer_area`).
         let files = p.files.iter().zip(&self.ir.files).enumerate();
-        let files = files.filter(|(i, (_, l))| l.length.is_none() && !self.keeps_rest(l) && !self.tracks_file(*i)).map(|(_, f)| f).collect::<Vec<_>>();
+        let files = files.filter(|(i, (_, l))| l.length.is_none() && !self.keeps_rest(l) && !self.tracks_file(*i) && !self.has_longer_area(*i)).map(|(_, f)| f).collect::<Vec<_>>();
         for &r in files.into_iter().flat_map(|(f, _)| &f.records) {
             let i = &p.items[r];
             if !p.has(r) || self.table_in(r).is_some() {
                 continue;
             }
-            if !others.contains(&r) && (i.is_group() || is_text(i)) {
+            if !others.contains(&r) && !watched.contains(&r) && (i.is_group() || is_text(i)) {
                 self.fields.passing.insert(r);
             }
         }
@@ -117,7 +146,12 @@ impl Translator<'_> {
         self.declarative_fields(out);
         let has_modes = self.ir.rules.closed_files_have_modes && self.has_mode_declaratives();
         for (id, file) in self.ir.files.iter().enumerate().filter(|(_, f)| f.outer.is_none()) {
-            let assigned: &[u8] = if let Operand::Text(t) = &file.assigned { t } else { b"" };
+            // Its characters in the encoding of the source: `translate` refused bytes which are none. One
+            // with others than ASCII is named again where it is opened (`to_open`).
+            let assigned = match &file.assigned {
+                Operand::Text(t) => crate::encoded::quoted_text(&self.ir.name_of_bytes(t).unwrap_or_default()),
+                _ => "\"\"".to_string(),
+            };
             let (kind, more) = match &file.keyed {
                 Some(k) => self.keyed_file(id, k),
                 None => ("", String::new()),
@@ -187,7 +221,9 @@ impl Translator<'_> {
                 lengths.push_str(".withControlByte()");
             }
             if file.organization == Organization::Lines && self.ir.rules.lines_of_micro_focus {
-                lengths.push_str(".ofMicroFocus()");
+                // Lines end by the platform of the rules (BKFHFHORGSS005); null: not told, as the machine has it.
+                let windows = file.windows.map_or("null", |w| if w { "Boolean.TRUE" } else { "Boolean.FALSE" });
+                lengths.push_str(&format!(".ofMicroFocus({windows})"));
             }
             // The header of a new file tells the length of the shortest record.
             let sizes = match file.organization {
@@ -206,10 +242,13 @@ impl Translator<'_> {
                     format!(".mappedByMicroFocus({external}, {windows}, {item}, CobolFile.MappingVersion.{version}, {subpaths})")
                 }
             };
+            // The values of environment variables which the program sets are in the encoding of its source.
+            let encoding = crate::encoded::encoding_arguments(self.ir);
+            let names = if encoding.is_empty() { String::new() } else { format!(".namesIn({})", encoding.join(", ")) };
             let class = if file.keyed.is_some() { "KeyedFile" } else { "CobolFile" };
             let made = format!(
-                "{class}.{kind}(\"{name}\", {}, {sizes}){more}{gnucobol}{lengths}{whole}{text}{pages}{directories}{optional}{modes}{allocated}{status}",
-                quoted(assigned),
+                "{class}.{kind}(\"{name}\", {}, {sizes}){more}{gnucobol}{lengths}{whole}{text}{pages}{directories}{optional}{modes}{allocated}{names}{status}",
+                assigned,
             );
             let made = match external {
                 Some(e) => {
@@ -373,7 +412,15 @@ impl Translator<'_> {
     pub fn to_open(&mut self, file: FileId) -> Result<String> {
         let code = self.fields.files[file].clone();
         Ok(match &self.ir.files[file].assigned {
-            name @ Operand::Item(_) => format!("{code}.named({})", self.text(name, 1)?.code),
+            name @ Operand::Item(_) => {
+                let chars = self.text(name, 1)?.code;
+                format!("{code}.named({})", self.name_in_item(&chars, crate::encoded::Named::File(self.ir.files[file].windows), &self.ir.files[file].name)?)
+            }
+            // On UNIX its bytes go to the file system, which `Cobol.fileName` checks: see `encoded.rs`.
+            Operand::Text(name) if !name.is_ascii() => {
+                let named = crate::encoded::Named::File(self.ir.files[file].windows);
+                format!("{code}.named({})", self.name_in_item(&quoted(name), named, &self.ir.files[file].name)?)
+            }
             _ => code,
         })
     }
@@ -437,9 +484,9 @@ impl Translator<'_> {
             if into.is_some() {
                 let text = self.method.names.add("text");
                 self.method.line(format!("String {text} = {next};"));
-                self.set_record(file, into, &text, &after)?;
+                self.set_record(file, into, &text, &after, true)?;
             } else if has_record {
-                self.set_record(file, None, &next, &after)?;
+                self.set_record(file, None, &next, &after, true)?;
             } else {
                 self.method.line(format!("{next};"));
                 after.iter().for_each(|n| self.method.line(n));
@@ -478,7 +525,7 @@ impl Translator<'_> {
             };
             self.method.open(&format!("if ({is_there})"));
             if has_record {
-                self.set_record(file, into, &text, &after)?;
+                self.set_record(file, into, &text, &after, true)?;
             } else {
                 after.iter().for_each(|n| self.method.line(n));
             }
@@ -518,10 +565,11 @@ impl Translator<'_> {
             return unsupported(s);
         }
         let text = format!("{}.repeat({size})", quoted(&bytes[..1]));
-        self.set_record(file, None, &text, &[])
+        self.set_record(file, None, &text, &[], false)
     }
 
-    fn set_record(&mut self, file: FileId, into: Option<(&Operand, &Place)>, text: &str, after: &[String]) -> Result<()> {
+    /// `read`: it is what READ gave, which can be shorter than the area.
+    fn set_record(&mut self, file: FileId, into: Option<(&Operand, &Place)>, text: &str, after: &[String], read: bool) -> Result<()> {
         if let Some((area, _)) = self.record_area(file) {
             let line = format!("{area}.set({text});");
             let marks = self.read_to(file, &area);
@@ -532,6 +580,13 @@ impl Translator<'_> {
             self.note_numbers(&place);
             let code = self.put_bytes(&place, text)?;
             self.method.line(code + ";");
+        }
+        // A shorter record whose rest is not followed ends the program
+        // (`cobaltite_ir::undefined::refused_short`).
+        if let Some(refused) = read.then(|| undefined::refused_short(&self.ir.rules, &self.ir.files[file])).flatten() {
+            let name = &self.fields.files[file];
+            let size = self.ir.files[file].record.size;
+            self.method.line(format!("Cobol.shortRead({name}.length(), {size}, {});", crate::encoded::quoted_text(&refused)));
         }
         after.iter().for_each(|n| self.method.line(n));
         if let Some((from, to)) = into {
@@ -583,6 +638,10 @@ impl Translator<'_> {
                     } else {
                         let code = self.moved(f, &to[0])?;
                         self.method.line(code + ";");
+                        // The record gets the marks of the undefined bytes which FROM moves, before it is written.
+                        if self.carry(o, 0)? {
+                            self.method.line("Cobol.carried();");
+                        }
                     }
                     continue;
                 }
@@ -629,6 +688,10 @@ impl Translator<'_> {
                     };
                     text = self.area_text(file)?;
                     if description.is_for_sort { String::new() } else { format!("withLength({size}).") }
+                }
+                None if !matches!(o, Operation::Release { .. }) && self.writes_whole_area(description, record) => {
+                    text = self.area_text(file)?;
+                    String::new()
                 }
                 None => String::new(),
             };

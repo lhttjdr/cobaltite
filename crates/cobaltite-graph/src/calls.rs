@@ -253,11 +253,14 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
     };
     // The programs that each name enters, with the USING of that entry.
     let mut by_name: BTreeMap<String, Vec<(String, Value, bool)>> = BTreeMap::new();
-    let mut programs: BTreeSet<String> = BTreeSet::new();
+    // The programs by their ids without `@<unit>` (docs/ai/graph-export/README.md#ids): a CICS transaction
+    // names a program by its PROGRAM-ID.
+    let mut programs: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for s in summaries {
         let program = s["program"].as_str().unwrap_or_default();
         if !program.is_empty() {
-            programs.insert(program.to_string());
+            let plain = s["plain"].as_str().unwrap_or(program);
+            programs.entry(plain.to_string()).or_default().push(program.to_string());
         }
         for e in s["entries"].as_array().into_iter().flatten() {
             let name = e["name"].as_str().unwrap_or_default().to_string();
@@ -269,6 +272,7 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
     let mut not_found = BTreeSet::new();
     let mut passes: BTreeMap<(String, String), Vec<Map<String, Value>>> = BTreeMap::new();
     let mut calls = BTreeSet::new();
+    let mut ambiguous: BTreeSet<(String, String)> = BTreeSet::new();
     for s in summaries {
         for c in s["calls"].as_array().into_iter().flatten() {
             let statement = c["statement"].as_str().unwrap_or_default();
@@ -281,13 +285,22 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
                 if targets.is_empty() {
                     // A routine of the run-time system, such as MFU_ASSERT_FAIL_Z: no program of the
                     // project, and not missing either.
-                    if let Some(kind) = routine(name).filter(|_| via_s == "call") {
+                    if let Some(kind) = routine(name).or_else(|| crate::mq::call(name).map(|_| "mq")).filter(|_| via_s == "call") {
                         routines.insert(name.to_string(), kind);
                         calls.insert((statement.to_string(), "Routine", format!("routine:{name}"), c["static"].as_bool().unwrap_or(false), via_s.to_string()));
                         continue;
                     }
                     missing.insert(name.to_string());
                     not_found.insert(statement.to_string());
+                }
+                // More than one program enters by this name: two programs of one PROGRAM-ID in the
+                // files of the project (`NAME@<unit>`), or an ENTRY name of more than one. Which one a
+                // run unit loads depends on how it is built and loaded, which the source does not
+                // tell, so each is joined, and the edges say that the call is ambiguous.
+                if targets.iter().map(|t| &t.0).collect::<BTreeSet<_>>().len() > 1 {
+                    for (program, _) in &targets {
+                        ambiguous.insert((statement.to_string(), program.clone()));
+                    }
                 }
                 for (program, using) in targets {
                     calls.insert((statement.to_string(), "Program", program.clone(), c["static"].as_bool().unwrap_or(false), c["via"].as_str().unwrap_or_default().to_string()));
@@ -320,12 +333,17 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
         let mut props = unit();
         props.insert("name".into(), json!(name));
         props.insert("kind".into(), json!(kind));
+        // A call of the MQI: the page of the IBM MQ reference which it rests on.
+        if let Some(mqi) = crate::mq::call(name).filter(|_| *kind == "mq") {
+            props.insert("page".into(), json!(mqi.page));
+        }
         g.node("Routine", &format!("routine:{name}"), props);
     }
     for (statement, label, target, is_static, via) in calls {
         let mut props = unit();
         props.insert("static".into(), json!(is_static));
         props.insert("via".into(), json!(via));
+        props.insert("ambiguous".into(), json!(ambiguous.contains(&(statement.clone(), target.clone()))));
         g.edge("CALLS", ("Statement", &statement), (label, &target), props);
     }
     for ((from, to), all) in passes {
@@ -346,7 +364,8 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
         runs.insert((t, p), ());
     }
     for (t, p) in runs.keys() {
-        if !programs.contains(p) {
+        let targets = programs.get(p).cloned().unwrap_or_default();
+        if targets.is_empty() {
             let mut props = Map::new();
             props.insert("name".into(), json!(p.trim_start_matches("program:")));
             props.insert("found".into(), json!(false));
@@ -357,9 +376,15 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
                 g.node("Program", p, props);
             }
         }
-        let mut props = Map::new();
-        props.insert("unit".into(), json!("links"));
-        g.edge("RUNS", ("Transaction", &format!("transaction:{t}")), ("Program", p), props);
+        // Two programs of the transaction's PROGRAM-ID in the files of the project: each, ambiguous,
+        // as for CALLS.
+        let ends = if targets.is_empty() { vec![p.clone()] } else { targets.clone() };
+        for end in &ends {
+            let mut props = Map::new();
+            props.insert("unit".into(), json!("links"));
+            props.insert("ambiguous".into(), json!(ends.len() > 1));
+            g.edge("RUNS", ("Transaction", &format!("transaction:{t}")), ("Program", end), props);
+        }
     }
     (g.lines().collect(), not_found.into_iter().collect())
 }

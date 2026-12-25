@@ -1,6 +1,7 @@
 id: GUID-B06EF9E6-B4F0-49DB-A554-3AD8B315B11C
 page: GUID-C343BC7C-9C20-4F55-B63A-EEF2B6803818 RECORD DELIMITER 句 (RM/COBOL)
-versions: 3.0-12.0
+versions: 2.3-12.0
+# 2.3: the page GUID-C343BC7C-9C20-4F55-B63A-EEF2B6803818 of ED23 (www.amc.rocketsoftware.co.jp/manuals/ED23/html, the chapter for RM/COBOL version 12) references GUID-B06EF9E6-B4F0-49DB-A554-3AD8B315B11C-low.png with the bytes of 3.0 (SHA-256 7afb3de3…, 2026-12-22; reference/micro-focus/enterprise-developer-2.3-ja)
 place: source
 template: $SET DIALECT"RM"
 template: IDENTIFICATION DIVISION.
@@ -26,5 +27,9 @@ template: STOP RUN.
 known: RECORD DELIMITER LINE-SEQUENTIAL | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
 known: RECORD DELIMITER IS LINE-SEQUENTIAL | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
 known: RECORD DELIMITER BINARY-SEQUENTIAL | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+before: flagged | the chapter for RM/COBOL of 2.1 to 2.2 Update 2 (RM/COBOL version 2.0, HRLHLHDRMF01U903 to U924 of ED21 to ED22U2) has no RECORD DELIMITER; the chapter for RM/COBOL version 12 came with 2.3 (HRLHLHDRMF01 of ED23); in the file control entry of 2.1 RECORD DELIMITER is documentary (HRLHLHPDF209)
+known: RECORD DELIMITER LINE-SEQUENTIAL | MF:16,MF:17 flagged (sourced) | at 2.1 to 2.2 Update 2 these words are the character-string of RECORD DELIMITER IS {STANDARD-1 | character-string} of the file control entry (HRLHLHPDF206IMG of the English 2.1, box ANS85; documentary only by HRLHLHPDF209), which the grammar takes so
+known: RECORD DELIMITER IS LINE-SEQUENTIAL | MF:16,MF:17 flagged (sourced) | at 2.1 to 2.2 Update 2 these words are the character-string of RECORD DELIMITER IS {STANDARD-1 | character-string} of the file control entry (HRLHLHPDF206IMG of the English 2.1, box ANS85; documentary only by HRLHLHPDF209), which the grammar takes so
+known: RECORD DELIMITER BINARY-SEQUENTIAL | MF:16,MF:17 flagged (sourced) | at 2.1 to 2.2 Update 2 these words are the character-string of RECORD DELIMITER IS {STANDARD-1 | character-string} of the file control entry (HRLHLHPDF206IMG of the English 2.1, box ANS85; documentary only by HRLHLHPDF209), which the grammar takes so
 ---
 RECORD DELIMITER [ IS ] { LINE-SEQUENTIAL | BINARY-SEQUENTIAL }

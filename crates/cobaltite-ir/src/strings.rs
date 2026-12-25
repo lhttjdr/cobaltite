@@ -129,6 +129,23 @@ impl Lowerer<'_> {
                             }
                         }
                     }
+                    // [MF] "NCHAR and JAPANESE may not be specified together or in conjunction with DBCS or
+                    // NATIONAL" (HRLHLHEDBC0W; additional-topics-49.htm of COBOL 3.2).
+                    let nchar = all.iter().filter(|r| matches!(r.0.as_str(), "NCHAR" | "JAPANESE")).count();
+                    if nchar > 1 || nchar == 1 && all.iter().any(|r| matches!(r.0.as_str(), "DBCS" | "NATIONAL")) {
+                        return error(&n, "REPLACING NCHAR and JAPANESE cannot be given together, nor with DBCS or NATIONAL (HRLHLHEDBC0W)");
+                    }
+                    // [MF] They are of the NCHAR extension, which the directive NCHAR or JAPANESE turns on (HRLHLHEDBC01,
+                    // HRCDRHCDIR4J); without it no item is of the category NCHAR, and no page tells what they do then.
+                    if let Some(r) = all.iter().find(|r| matches!(r.0.as_str(), "NCHAR" | "JAPANESE")).filter(|_| !self.program.settings.nchar) {
+                        return error(
+                            &r.2,
+                            format!(
+                                "not supported: INITIALIZE with REPLACING {} without the directive NCHAR, which turns on the extension of the category NCHAR (HRLHLHEDBC01, HRLHLHEDBC0W)",
+                                r.0
+                            ),
+                        );
+                    }
                     replacing = Some(all);
                 }
                 _ => return unsupported(&n),
@@ -184,7 +201,16 @@ impl Lowerer<'_> {
             if is_fast {
                 self.spread_first_elements(&place, item, s)?;
             }
-            if replacing.iter().flatten().any(|r| matches!(r.1, Operand::Item(_))) {
+            // [MF] COMP without a value: a number after BY goes by MOVE, which refuses at run time
+            // one which does not fit a binary item (HRCDRHCDIR1Z).
+            let comp = self.program.settings.comp_overflow_is_undefined();
+            // [MF] REPLACING NCHAR or JAPANESE BY an alphanumeric literal: as a MOVE to the items of the
+            // category NCHAR, which converts the characters of one byte (HRLHLHEDBC0Y).
+            let nchar = self.program.settings.nchar;
+            let converts = |r: &(String, Operand, Rc<Tree>, bool)| {
+                nchar && matches!(r.0.as_str(), "NCHAR" | "JAPANESE") && !r.3 && !matches!(r.1, Operand::Figurative(Figurative::Space))
+            };
+            if replacing.iter().flatten().any(|r| matches!(r.1, Operand::Item(_)) || comp && matches!(r.1, Operand::Number(..)) || converts(r)) {
                 self.initialize_by_moves(&place, item, replacing.as_deref().unwrap_or_default(), sets_pointers, s)?;
             } else {
                 let pieces = self.owner(&place).initial(item, &replacing, sets_pointers)?;
@@ -408,8 +434,8 @@ impl Lowerer<'_> {
                     let name = item.name.as_deref().unwrap_or("FILLER");
                     match &kind {
                         // [MF] A DBCS literal or SPACE (HRLHLHDBCS16, HRLHLHDBCS01U777).
-                        Kind::Dbcs(Some(_), _) if *is_dbcs || matches!(value, Operand::Figurative(Figurative::Space)) => {}
-                        Kind::Dbcs(Some(_), _) => {
+                        Kind::Dbcs(Some(_), ..) if *is_dbcs || matches!(value, Operand::Figurative(Figurative::Space)) => {}
+                        Kind::Dbcs(Some(_), ..) => {
                             return error(node, format!("this cannot be moved to {name}, which is of class DBCS: only a DBCS literal or SPACE can (HRLHLHDBCS16, HRLHLHDBCS01U777)"));
                         }
                         _ => check_move(value, name, &kind, node)?,
@@ -458,7 +484,7 @@ impl Lowerer<'_> {
         }
         // Those which are still without their delimiter.
         let (mut items, mut waiting) = (Vec::new(), Vec::new());
-        let (mut into, mut pointer) = (None, None);
+        let (mut into, mut pointer, mut receiver) = (None, None, None);
         let mut phrase = String::new();
         for p in parts(s) {
             match p {
@@ -470,7 +496,10 @@ impl Lowerer<'_> {
                 },
                 Part::Node(n) if matches!(n.name(), Some("onOverflow" | "notOnOverflow" | "end")) => {}
                 Part::Node(n) => match phrase.as_str() {
-                    "INTO" => into = Some(self.changed(&n)?),
+                    "INTO" => {
+                        into = Some(self.changed(&n)?);
+                        receiver = Some(n.clone());
+                    }
                     "POINTER" => pointer = Some(self.integer_item(&n)?),
                     "DELIMITED" if !waiting.is_empty() => {
                         let delimiter = self.text_with_dbcs(&n)?;
@@ -485,10 +514,19 @@ impl Lowerer<'_> {
             }
         }
         items.extend(waiting.into_iter().map(|i| (i, None)));
-        let Some(into) = into else { return unsupported(s) };
-        // Neither edited nor JUSTIFIED.
-        if !matches!(&*into.kind, Kind::Text | Kind::National | Kind::Dbcs(Some(_), cobaltite_runtime::DbcsForm::Left)) {
-            return error(s, format!("{} cannot be the target of STRING", into.name));
+        let (Some(into), Some(receiver)) = (into, receiver) else { return unsupported(s) };
+        let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
+        if let Err(why) = string_receiver(syntax, &into.kind) {
+            let place = format!("{} cannot be the target of STRING: {why}", into.name);
+            // [MF] A number of USAGE DISPLAY there is the point UDT043: no page tells what the compiler does with the
+            // program, as the books of messages give no severity (HRERRHSERR01) and none names it. `unguaranteed`
+            // moves the characters as ISO and IBM do.
+            if !(syntax.split(':').next() == Some("MF") && is_display_number(&into.kind, false)) {
+                return error(&receiver, place);
+            }
+            if let Err(text) = self.decide("UDT043", &place) {
+                return error(&receiver, text);
+            }
         }
         let space = dbcs_space(&into.kind);
         self.check_dbcs_text(space, items.iter_mut().flat_map(|(i, d)| std::iter::once(i).chain(d.iter_mut())), s, "HRLHLHDBCS19")?;
@@ -542,7 +580,7 @@ impl Lowerer<'_> {
         if matches!(&*from.kind, Kind::Number(_) | Kind::Floating(_)) {
             return error(s, format!("{} is a number, which UNSTRING cannot take apart", from.name));
         }
-        if matches!(*from.kind, Kind::Dbcs(None, _)) {
+        if matches!(*from.kind, Kind::Dbcs(None, ..)) {
             return error(s, format!("not supported: UNSTRING of {}, which has DBCS characters", from.name));
         }
         let space = dbcs_space(&from.kind);
@@ -569,10 +607,10 @@ impl Lowerer<'_> {
     fn receiver(&self, node: &Rc<Tree>) -> Result<Place> {
         let place = self.changed(node)?;
         match &*place.kind {
-            Kind::Edited(_) | Kind::NationalEdited(_) | Kind::Dbcs(_, cobaltite_runtime::DbcsForm::Edited(_)) => {
+            Kind::Edited(_) | Kind::NationalEdited(_) | Kind::Dbcs(_, cobaltite_runtime::DbcsForm::Edited(_), _) => {
                 error(node, format!("not supported: UNSTRING into the edited {}", place.name))
             }
-            Kind::Dbcs(None, _) => error(node, format!("not supported: {} here, which has DBCS characters", place.name)),
+            Kind::Dbcs(None, ..) => error(node, format!("not supported: {} here, which has DBCS characters", place.name)),
             Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_) | Repr::National(_)) || n.scale < 0 => {
                 error(node, format!("{} has to have USAGE DISPLAY here", place.name))
             }
@@ -702,12 +740,30 @@ impl Lowerer<'_> {
 impl Lowerer<'_> {
     /// What REPLACING gives an elementary item, if it does. [MF] Those of class DBCS of the directive DBCS
     /// are of the categories DBCS, NATIONAL and NATIONAL-EDITED (HRLHLHDBCS14); a DBCS literal is only
-    /// for them (HRLHLHDBCS16).
+    /// for them (HRLHLHDBCS16). With NCHAR, PIC N is of the category NCHAR (HRLHLHEDBC0W).
     fn replacement<'r>(&self, item: &sem::DataItem, kind: &Kind, all: &'r [(String, Operand, Rc<Tree>, bool)]) -> Result<Option<&'r (String, Operand, Rc<Tree>, bool)>> {
         let name = item.name.as_deref().unwrap_or("FILLER");
-        if let Kind::Dbcs(Some(_), _) = kind {
+        if let Kind::Dbcs(Some(_), ..) = kind {
             let mut found = all.iter().filter(|r| matches!(r.0.as_str(), "DBCS" | "NATIONAL" | "NATIONAL-EDITED"));
             let first = found.next();
+            // REPLACING NCHAR or JAPANESE: "data items of category NCHAR" are initialized (HRLHLHEDBC0W;
+            // additional-topics-49.htm of COBOL 3.2); the two do not go together, nor with DBCS or NATIONAL,
+            // see `initialize`, but NATIONAL-EDITED may be there too, which names no item of the category NCHAR.
+            let nchar = all.iter().find(|r| matches!(r.0.as_str(), "NCHAR" | "JAPANESE"));
+            if self.program.settings.nchar && nchar.is_some() {
+                return Ok(nchar);
+            }
+            // With NCHAR, PIC N is of the category NCHAR, which only REPLACING NCHAR or JAPANESE initializes
+            // (HRLHLHEDBC0W).
+            if let (true, Some(r)) = (self.program.settings.nchar, first) {
+                return error(
+                    &r.2,
+                    format!("not supported: INITIALIZE of {name} with REPLACING {}, as with NCHAR it is of the category NCHAR, which only REPLACING NCHAR or JAPANESE initializes (HRLHLHEDBC0W)", r.0),
+                );
+            }
+            if self.program.settings.nchar {
+                return Ok(None);
+            }
             if let (Some(_), Some(r)) = (first, found.next()) {
                 return error(&r.2, format!("not supported: INITIALIZE of {name} with REPLACING of more than one of DBCS, NATIONAL and NATIONAL-EDITED, as HRLHLHDBCS14 does not tell which"));
             }
@@ -748,9 +804,48 @@ fn operands_mut(p: &mut Phrase) -> impl Iterator<Item = &mut Operand> {
 /// [MF] The DBCS space of an item of class DBCS of the directive DBCS.
 fn dbcs_space(kind: &Kind) -> Option<[u8; 2]> {
     match kind {
-        Kind::Dbcs(space, _) => *space,
+        Kind::Dbcs(space, ..) => *space,
         _ => None,
     }
+}
+
+/// Whether STRING can put its characters into an item of this kind in the dialect of `syntax`, or the rule
+/// which forbids it. Each dialect has its own:
+///
+/// - [MF] identifier-3 "must represent an elementary alphanumeric data item without editing symbols or the
+///   JUSTIFIED clause" (HRLHLHPDFC07 of Enterprise Developer 2.1 to 2.3, rule 3 of the ja page; NE 3.0
+///   lrpdfc.htm; VC 12.0 hTLo1dF188xJCHq_aJW34Q). No version or icon allows a number.
+/// - [ISO] COBOL 85 asks only for USAGE DISPLAY, neither edited nor JUSTIFIED (ANSI X3.23-1985 6.25.3, VI-131,
+///   syntax rules 2 and 4); 2002 adds NATIONAL (ISO/IEC FCD 1989:2001 14.10.39.2, syntax rules 1 and 4; CD 1.2
+///   2009 14.9.39.2). The characters are moved as from alphanumeric to alphanumeric, without space filling
+///   (general rule 4a), so into a number its bytes.
+/// - [IBM] All identifiers but the pointer DISPLAY, DISPLAY-1 or NATIONAL; identifier-3 not numeric-edited,
+///   alphanumeric-edited, national-edited or external floating point, and not JUSTIFIED (Enterprise COBOL 4.2
+///   Language Reference, STRING statement, p. 462).
+/// - [GC] cobc 3.2 takes a number of USAGE DISPLAY with every -std and puts the bytes there: "12" "34" into
+///   PIC 9(010) VALUE 0 gives 1234000000. It also takes edited, JUSTIFIED and binary items, into which it puts the
+///   bytes as well, left-justified (measured 2026-12-25); these are refused by the rules of ISO 2002, which no page
+///   of GnuCOBOL overrides.
+fn string_receiver(syntax: &str, kind: &Kind) -> std::result::Result<(), String> {
+    if matches!(kind, Kind::Text | Kind::National | Kind::Dbcs(Some(_), cobaltite_runtime::DbcsForm::Left, _)) {
+        return Ok(());
+    }
+    let (family, version) = syntax.split_once(':').unwrap_or((syntax, ""));
+    match family {
+        // COBOL 85 has no national items; 2002, IBM and GnuCOBOL take USAGE NATIONAL too.
+        "ISO" if version == "1985" && is_display_number(kind, false) => Ok(()),
+        "ISO" | "IBM" | "GC" if version != "1985" && is_display_number(kind, true) => Ok(()),
+        "MF" => Err("identifier-3 must be an elementary alphanumeric data item without editing symbols or the JUSTIFIED clause (HRLHLHPDFC07)".into()),
+        "ISO" if version == "1985" => Err("identifier-3 must be of USAGE DISPLAY, and neither edited nor JUSTIFIED (ANSI X3.23-1985 6.25.3, VI-131, syntax rules 2 and 4)".into()),
+        "ISO" | "GC" => Err("identifier-3 must be of USAGE DISPLAY or NATIONAL, and neither edited nor JUSTIFIED (ISO/IEC FCD 1989:2001 14.10.39.2, syntax rules 1 and 4)".into()),
+        "IBM" => Err("identifier-3 must be of usage DISPLAY, DISPLAY-1 or NATIONAL, neither edited nor external floating point, and not JUSTIFIED (Enterprise COBOL 4.2 Language Reference, STRING statement, p. 462)".into()),
+        _ => Err("Cobaltite takes there only an alphanumeric, national or DBCS item which is not JUSTIFIED, as the rules for other receivers were looked up only in the manuals of Micro Focus, ISO, IBM and GnuCOBOL".into()),
+    }
+}
+
+/// A number of USAGE DISPLAY, or with `national` of USAGE NATIONAL too, whose bytes are characters.
+fn is_display_number(kind: &Kind, national: bool) -> bool {
+    matches!(kind, Kind::Number(n) if matches!(n.repr, Repr::Zoned(_)) || national && matches!(n.repr, Repr::National(_)))
 }
 
 fn is_signed(kind: &Kind) -> bool {

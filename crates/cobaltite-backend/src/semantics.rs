@@ -24,7 +24,7 @@ pub fn model(retained: &Retained, rules: Arc<Rules>) -> Model {
     let hirdb = retained.sql == SqlPrecompiler::HiRdb;
     let pro_cobol = retained.sql == SqlPrecompiler::Oracle;
     let open_esql = retained.sql == SqlPrecompiler::OpenEsql;
-    let options = Options { rules, hirdb, pro_cobol, open_esql, oracle: retained.oracle, initialized: false, transactions: retained.transactions.clone(), directives: retained.directives.clone(), byte_order_mark: None };
+    let options = Options { rules, hirdb, pro_cobol, open_esql, oracle: retained.oracle, initialized: false, transactions: retained.transactions.clone(), directives: retained.directives.clone(), byte_order_mark: None, source_bytes: retained.source_bytes.clone(), encoding: Some(retained.encoding.clone()) };
     retained.tree.as_ref().map(|t| analyze(t, options)).unwrap_or_default()
 }
 
@@ -155,7 +155,7 @@ pub fn semantics(retained: &Retained, rules: Arc<Rules>, outside: &Outside) -> R
     let context = |p: usize| Context { passed: &passed[p], parse_sql: outside.parse_sql, executed: &executed[p], oracle: model.pro_cobol, varchar: model.oracle.varchar };
     let flows = (0..model.programs.len()).map(|p| flow(retained, &model.programs, p, &context(p))).filter(|f| !f.nodes.is_empty()).collect();
     let messages = messages(retained, &model);
-    Ok(Semantics { definitions, uses, layouts, flows, messages, elapsed_ms: started.elapsed().as_millis() as u64 })
+    Ok(Semantics { definitions, uses, layouts, flows, messages, elapsed_ms: started.elapsed().as_millis() as u64, storage_unknown: None })
 }
 
 fn flow(retained: &Retained, programs: &[Program], id: usize, context: &Context) -> ProgramFlow {

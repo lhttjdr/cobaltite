@@ -5,7 +5,7 @@ use std::ops::Range;
 use cobaltite_runtime::dli::{Command, DliCommand, Parts, Segment, Value, DIB_FIELDS};
 
 use super::store::{Level, Ordering2, Status, Test};
-use super::{kind_of, quoted, segment_data, wrong, Done, Executes, Function, Pcbs, Units, BLANK};
+use super::{kind_of, name_text, quoted, segment_data, wrong, Done, Executes, Function, Pcbs, Units, BLANK};
 use crate::dli::{Database, PcbKind};
 use crate::executing::Problem;
 
@@ -49,7 +49,9 @@ pub trait Commands: Executes {
         }
         let shown = String::from_utf8_lossy(&status).to_string();
         if self.dli().is_cics {
-            wrong(format!("the task ends with a DHxx abend, which no HANDLE ABEND gets here as its code is not known: the status {shown} after EXEC DLI {}", c.text))
+            // "xx is the HLPI status code" (CICS/MVS 2.1.2 Messages and Codes, SC33-0514-2, 1991, p. 263, "DHxx (IMS)
+            // abend codes"), where the manuals of CICS TS in reference/ are silent. HANDLE ABEND is not executed for it yet.
+            wrong(format!("not supported: the abend DH{shown}, which ends the task or goes to the exit of HANDLE ABEND, after the status {shown} of EXEC DLI {}", c.text))
         } else {
             wrong(format!("the program ends with the abend U1041: the status {shown} after EXEC DLI {}", c.text))
         }
@@ -147,6 +149,7 @@ trait Executing: Executes {
                 if length > r.len() {
                     return wrong(format!("LENGTH of EXEC DLI LOG is {length}, but FROM has {} bytes", r.len()));
                 }
+                self.sent(a, r.start..r.start + length)?;
                 let text = quoted(self.bytes(r.start..r.start + length));
                 writeln!(self.out(), "DL/I LOG {text}")?;
                 BLANK
@@ -222,6 +225,7 @@ trait Executing: Executes {
                         Some(e) => self.dli_number(e)?,
                         None => self.area_size(a),
                     };
+                    self.sent(a, r.start..r.start + length.min(r.len()))?;
                     Some(self.bytes(r.start..r.start + length.min(r.len())).to_vec())
                 }
                 None => None,
@@ -349,15 +353,21 @@ trait Executing: Executes {
 
     // -- the values of options -----------------------------------------------
 
-    fn dli_value_text(&self, v: &Value<Of<Self>>, length: usize) -> Done<String> {
+    /// The first bytes of a name or text which a command gives, without the blanks after them.
+    fn dli_value_bytes(&self, v: &Value<Of<Self>>, length: usize) -> Done<Vec<u8>> {
         match v {
             Value::Text(name) => {
                 let mut bytes = self.characters(name, length)?;
                 bytes.truncate(length);
-                Ok(String::from_utf8_lossy(&bytes).trim_end().to_string())
+                Ok(bytes.trim_ascii_end().to_vec())
             }
-            _ => Ok(String::new()),
+            _ => Ok(Vec::new()),
         }
+    }
+
+    /// A name which a command gives, as [`name_text`] has it.
+    fn dli_value_text(&self, v: &Value<Of<Self>>, length: usize) -> Done<String> {
+        Ok(name_text(&self.dli_value_bytes(v, length)?))
     }
 
     fn dli_text(&self, c: &CommandOf<Self>, name: &str, length: usize) -> Done<String> {
@@ -369,9 +379,10 @@ trait Executing: Executes {
         match option(c, name) {
             Some(Value::Area(a)) => {
                 let r = self.area(a)?;
+                self.sent(a, r.start..r.end.min(r.start + length))?;
                 Ok(self.bytes(r.start..r.end.min(r.start + length)).to_vec())
             }
-            Some(v) => Ok(self.dli_value_text(v, length)?.into_bytes()),
+            Some(v) => self.dli_value_bytes(v, length),
             None => Ok(Vec::new()),
         }
     }
@@ -412,7 +423,12 @@ trait Executing: Executes {
             None => r.len(),
         };
         match segment_data(d, kind, self.bytes(r.start..r.start + room)) {
-            Some(data) => Ok(data),
+            // Exactly the bytes of the segment are sent, which without SEGLENGTH can go on past
+            // the item up to the end of its record.
+            Some(data) => {
+                self.sent(a, r.start..r.start + data.len())?;
+                Ok(data)
+            }
             None => Err(Problem::Text(format!("FROM of {} in EXEC DLI {} is shorter than the segment", d.segments[kind].name, c.command.name()))),
         }
     }

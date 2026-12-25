@@ -58,7 +58,7 @@ pub fn cobol_tokens(
     tab_stops: TabStops,
     grammars: Arc<Grammars>,
 ) -> Box<dyn Source> {
-    let lines = LineSplitter::new(resource, text).with_column_rule(column_rule(tab_length, tab_stops.clone()));
+    let lines = LineSplitter::new(resource, text).with_column_rule(column_rule(tab_length, tab_stops.clone(), false));
     let directives = CompilerDirectives::new(Box::new(lines), format, directive_parser(grammars));
     let area = ProgramArea::new(Box::new(directives), tab_length, tab_stops);
     let tokens = TokenSeparator::new(Box::new(area));

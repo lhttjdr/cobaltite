@@ -1,6 +1,7 @@
 //! Pro*COBOL with an Oracle Database: each program in `tests/oracle` does the same with `run`
 //! and compiled, both with the database, and with `run` and the answers of `<name>.toml`
-//! instead of it; and that is `<name>.out`. `<name>.args` has more options. A program without
+//! instead of it; and that is `<name>.out`. `<name>.args` has more options, and `<name>.err` what
+//! `run` writes to standard error besides, if anything. A program without
 //! `<name>.toml` is of what only the database decides, and with answers it has to be refused.
 //! With `<name>.interpreter` the interpreter of PL/SQL executes the blocks beside the database
 //! too, `run` and compiled, and that is `<name>.out` as well. Translated to Java, each does the same
@@ -13,6 +14,7 @@
 
 #![cfg(feature = "oracle")]
 
+mod jdbc;
 mod native;
 mod parallel;
 
@@ -21,6 +23,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::sync::Mutex;
+
+use jdbc::ojdbc;
 
 const PROGRAMS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/oracle");
 
@@ -113,7 +117,8 @@ fn args(name: &str) -> Vec<String> {
 /// Its kind has the major version 23, which CONNECT checks the server has.
 fn with_database(work: &Path, name: &str, interpreter: bool) -> PathBuf {
     let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
-    let more = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.database"))).unwrap_or_default();
+    // `<name>.database` beside the program, in `tests/oracle` or in `tests/oracle-refused`.
+    let more = [PROGRAMS, REFUSED].iter().find_map(|dir| fs::read_to_string(Path::new(dir).join(format!("{name}.database"))).ok()).unwrap_or_default();
     let (file, plsql) = if interpreter { ("interpreter", "plsql = \"interpreter\"\n") } else { ("database", "") };
     let path = work.join(format!("{name}-{file}.toml"));
     fs::write(&path, format!("format = 1\n{more}\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n{plsql}")).unwrap();
@@ -167,9 +172,13 @@ fn with_the_database_one(name: &str, work: &Path, options: &[String]) -> Vec<Str
         ("run with the interpreter of PL/SQL beside the database", interpreted_run.as_ref()),
         ("compiled with the interpreter of PL/SQL beside the database", interpreted_compiled.as_ref()),
     ];
+    // With `<name>.err` that is what `run` writes to standard error besides, such as the note of
+    // the rules which are only assumed; compiled programs write nothing there.
+    let notes = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.err"))).unwrap_or_default().replace("\r\n", "\n");
     for (how, o) in all.into_iter().filter_map(|(how, o)| Some((how, o?))) {
         let o = shown(o);
-        if o != format!("exit Some(0)\n--- out\n{expected}--- errors\n") {
+        let errors = if how.starts_with("compiled") { "" } else { notes.as_str() };
+        if o != format!("exit Some(0)\n--- out\n{expected}--- errors\n{errors}") {
             wrong.push(format!("{name} {how}:\n{o}"));
         }
     }
@@ -189,31 +198,6 @@ fn with_the_database_and_with_the_answers() {
     let wrong = about_each_program(Path::new(PROGRAMS), &names, |name| with_the_database_one(name, &work, options));
     assert!(wrong.is_empty(), "{} of {} programs differ from what they should do:\n{}", wrong.len(), names.len(), wrong.join("\n\n"));
     fs::remove_dir_all(&work).unwrap();
-}
-
-/// The Oracle JDBC driver which the programs translated to Java run with: ojdbc11 from Maven Central,
-/// under the Oracle Free Use Terms and Conditions (FUTC), the release of Oracle Free 23.26.4, which
-/// the test downloads into the target folder and checks by its SHA-1 of Maven Central. Nothing of it
-/// goes into the repository.
-const OJDBC_VERSION: &str = "23.26.4.0.0";
-const OJDBC_URL: &str = "https://repo1.maven.org/maven2/com/oracle/database/jdbc/ojdbc11/23.26.4.0.0/ojdbc11-23.26.4.0.0.jar";
-const OJDBC_SHA1: &str = "109dbf464e05f2f1770ea05df582170f069c2d29";
-
-/// The jar of [`OJDBC_URL`], downloaded once.
-fn ojdbc() -> PathBuf {
-    let jar = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("ojdbc11-{OJDBC_VERSION}.jar"));
-    let sha1 = |p: &Path| {
-        let o = Command::new("sha1sum").arg(p).output().expect("sha1sum is needed");
-        String::from_utf8_lossy(&o.stdout).split_whitespace().next().unwrap_or_default().to_string()
-    };
-    if !jar.exists() || sha1(&jar) != OJDBC_SHA1 {
-        let part = jar.with_extension("part");
-        let got = Command::new("curl").args(["-fsSL", "-o"]).arg(&part).arg(OJDBC_URL).status().expect("curl is needed");
-        assert!(got.success(), "{OJDBC_URL} could not be downloaded");
-        assert_eq!(sha1(&part), OJDBC_SHA1, "{OJDBC_URL} is not the jar of Maven Central");
-        fs::rename(&part, &jar).unwrap();
-    }
-    jar
 }
 
 /// What Java refuses of the programs, with why: the program, `translated`, `with the answers` or
@@ -242,53 +226,46 @@ const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
     ("calldemo-charf", "with the database", "not supported in Java: a host table of CHARF"),
     // A host table which a block only reads: the JDBC driver cannot give its elements back.
     ("calldemo", "with the database", "not supported in Java: what the block leaves in the host table of the bind variable 1"),
-    // Host tables of locators of LOBs are not in the Java runtime yet (docs/java.md).
+    // Host tables of locators of LOBs are not in the Java runtime yet (docs/translation/java.md).
     ("lobtab", "with the database", "host tables of locators of LOBs"),
-    // NCHAR and NVARCHAR2 in DESCRIBE OUTPUT: JDBC gives no size in bytes for OCTET_LENGTH (docs/java.md).
+    // NCHAR and NVARCHAR2 in DESCRIBE OUTPUT: JDBC gives no size in bytes for OCTET_LENGTH (docs/translation/java.md).
     ("ansinat", "with the database", "whose OCTET_LENGTH in bytes"),
     // CALL "SQLROWIDGET" after DELETE: OCI gives the ROWID of the last row deleted (OCI_ATTR_ROWID); the JDBC
-    // driver gives no key for DELETE (docs/java.md, "A database through JDBC").
+    // driver gives no key for DELETE (docs/translation/java.md, "A database through JDBC").
     ("rowidget-delete", "with the database", "as the JDBC driver gives the ROWID only after INSERT ... VALUES and UPDATE"),
+    // The default runtime context of CALL "SQLROWIDGET", 0 BY VALUE or a null address (G 10.2, 4-27):
+    // `CobolSql.sqllib` is not told how an argument is passed yet.
+    ("rowidget-default", "translated", "CALL \"SQLROWIDGET\" with the runtime context BY VALUE"),
+    // At a database of the set of NLS_LANG, ODPI-C gives the bytes of a CLOB, the JDBC driver only its characters
+    // (getString, and LOB READ): U+FFFD, which TO_CLOB made of X'FF', is refused (GUID-372A5104,
+    // docs/evidence/sql.md#jdbc-bytes).
+    ("samecharset-clob", "with the database", "so that the bytes are not known"),
+    ("samecharset-lobread", "with the database", "so that the bytes are not known"),
+    // The same for the elements of a PL/SQL table which a block gives back: OCI gives their bytes, the JDBC
+    // driver their characters (getPlsqlIndexTable), and U+FFFD of X'FF' is refused (`tableTexts`).
+    ("samecharset-table", "with the database", "so that the bytes are not known"),
+    // LOB WRITE sends the bytes of the buffer (12.2, 4-33), X'FF' too, but the JDBC driver takes a CLOB only as characters
+    // (Clob.setString, GUID-CFA6BCB6): refused where the bytes are no characters (T0323).
+    ("samecharset-lobwrite", "with the database", "which the JDBC driver takes only as characters"),
+    // A first byte of JA16SJIS alone (X'82' in PIC X(1)), which Oracle makes NULL (measured through OCI, T0335): Java sends characters,
+    // and refuses these as the interpreter of PL/SQL does (`CobolSql.sjisLeadWithoutTrail`, T0337). sjisend, sjislead and sjispad pass.
+    ("sjiscut", "with the database", "is a first byte of a character alone, which Oracle converts to no character"),
+    // A CHARF host variable to which a block or CALL may give a value: `run` binds it as a CHAR of its bytes (Pro*COBOL
+    // Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3; T0387), for which the JDBC driver has no bind (`CobolDatabase.refuseCharfGiven`).
+    ("overload", "with the database", "not supported in Java yet: the CHARF host variable of the bind variable"),
+    ("plsql", "with the database", "not supported in Java yet: the CHARF host variable of the bind variable"),
+    ("samecharset-bytes", "with the database", "not supported in Java yet: the CHARF host variable of the bind variable"),
+    ("storedsql", "with the database", "not supported in Java yet: the CHARF host variable of the bind variable"),
+    // The same at a static CALL (`CobolDatabase.execute`, not `executeBlock`), whose OUT parameter goes into a CHARF host
+    // variable (Pro*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3, 6.1.3.2 GUID-EDB24807; T0387).
+    ("call-charf", "with the database", "not supported in Java yet: the CHARF host variable of the bind variable 1, to which the block of PL/SQL or CALL may give a value"),
 ];
 
-/// The log of the database with each ROWID, which is another one each time the tables are made
-/// again, as `ROWID`: a string of JSON of 18 characters of base 64 (SQL Language Reference 23,
-/// "ROWID Pseudocolumn"), or of `*` and base 64, as Oracle writes the universal ROWID of a row of an
-/// index-organized table (SQL Language Reference 23, "UROWID Data Type").
-fn without_rowids(log: &str) -> String {
-    let mut out = String::with_capacity(log.len());
-    let mut chars = log.chars();
-    while let Some(c) = chars.next() {
-        out.push(c);
-        if c != '"' {
-            continue;
-        }
-        let mut word = String::new();
-        let mut escaped = false;
-        for c in chars.by_ref() {
-            if escaped {
-                escaped = false;
-            } else if c == '\\' {
-                escaped = true;
-            } else if c == '"' {
-                break;
-            }
-            word.push(c);
-        }
-        let base64 = |s: &str| s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'+' || b == b'/');
-        let is_rowid = (word.len() == 18 && base64(&word))
-            || word.strip_prefix('*').is_some_and(|rest| !rest.is_empty() && base64(rest));
-        out.push_str(if is_rowid { "ROWID" } else { &word });
-        out.push('"');
-    }
-    out
-}
-
 /// The same programs translated to Java, whose runtime executes their statements through JDBC
-/// (crates/cobaltite-java/src/CobolDatabase.java), with the Oracle JDBC driver of [`OJDBC_URL`]: each
+/// (crates/cobaltite-java/src/CobolDatabase.java), with the Oracle JDBC driver of [`jdbc::OJDBC_URL`]: each
 /// does `<name>.out` with the database, and with the answers of `<name>.toml`, or without it is
 /// refused with them. Where the JDBC driver does otherwise than ODPI-C, what Java does with the
-/// database is `<name>.jdbc.out` (docs/java.md, "A database through JDBC"): the message of an error,
+/// database is `<name>.jdbc.out` (docs/translation/java.md, "A database through JDBC"): the message of an error,
 /// which JDBC writes "ORA-n: text\n\nhttps://..." where ODPI-C has "ORA-n: text\nHelp: https://...",
 /// and the column of an error on the first line of a block of PL/SQL, which JDBC executes within one of
 /// its own (`CobolDatabase.wrapped`). And what it asks of the database is what `run` asks of it through
@@ -367,7 +344,7 @@ fn in_java_one(name: &str, work: &Path, jar: &Path, separator: &str) -> Vec<Stri
     let o = java(&database, Some(&theirs));
     check(&mut wrong, name, "with the database", &o, by_jdbc.as_deref().unwrap_or(&expected));
     let (sent, sent_by_java) = (fs::read_to_string(&ours).unwrap_or_default(), fs::read_to_string(&theirs).unwrap_or_default());
-    let (sent, sent_by_java) = (without_rowids(&sent), without_rowids(&sent_by_java));
+    let (sent, sent_by_java) = (jdbc::without_rowids(&sent), jdbc::without_rowids(&sent_by_java));
     // What a refused program sent is what it sent before it was refused.
     let compared = match refused_in_java(name, "with the database") {
         Some(_) => sent.lines().take(sent_by_java.lines().count()).eq(sent_by_java.lines()),
@@ -404,14 +381,15 @@ const REFUSED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/oracle-refused
 
 /// What is refused with the database, as the manual does not tell what it does: each program in
 /// `tests/oracle-refused` ends with a message which has the text of `<name>.why` in it, with
-/// `run` and compiled, with the options of `<name>.args` if there is one.
+/// `run` and compiled, with the options of `<name>.args` if there is one, and with
+/// `plsql = "interpreter"` if there is `<name>.interpreter`.
 /// What `refused_with_the_database` says of the program `name`, if anything.
 fn refused_one(name: &str, work: &Path, options: &[String]) -> Vec<String> {
     let mut wrong = Vec::new();
     let source = Path::new(REFUSED).join(format!("{name}.cbl"));
     let why = fs::read_to_string(Path::new(REFUSED).join(format!("{name}.why"))).unwrap();
     let why = why.trim();
-    let database = with_database(work, name, false);
+    let database = with_database(work, name, Path::new(REFUSED).join(format!("{name}.interpreter")).exists());
     // `<name>.args` for the options which cannot be in the program, such as TYPE_CODE (G 10-9).
     let more: Vec<String> = fs::read_to_string(Path::new(REFUSED).join(format!("{name}.args"))).unwrap_or_default().split_whitespace().map(String::from).collect();
     let ran = cobaltite().arg("run").arg("--input").arg(&database).args(["--dialect", "ibm", "--sql", "oracle"]).args(&more).arg(&source).current_dir(work).output().unwrap();
@@ -422,12 +400,267 @@ fn refused_one(name: &str, work: &Path, options: &[String]) -> Vec<String> {
         return wrong;
     }
     let executed = Command::new(&program).env("COBALTITE_INPUT", &database).current_dir(work).output().unwrap();
-    for (how, o) in [("run", &ran), ("compiled", &executed)] {
+    let in_java = REFUSED_ALSO_IN_JAVA.contains(&name).then(|| refused_in_java_one(name, &source, &more, &database, work));
+    if let Some(Err(why)) = &in_java {
+        wrong.push(format!("{name} in Java: {why}"));
+    }
+    let in_java = in_java.and_then(Result::ok);
+    for (how, o) in [("run", Some(&ran)), ("compiled", Some(&executed)), ("in Java", in_java.as_ref())] {
+        let Some(o) = o else { continue };
         if o.status.success() || !String::from_utf8_lossy(&o.stderr).contains(why) {
             wrong.push(format!("{name} {how} is not refused with \"{why}\":\n{}", shown(o)));
         }
     }
     wrong
+}
+
+/// The programs of `tests/oracle-refused` which are refused in Java as well, through JDBC, as the
+/// Java runtime has the same rule (`CobolSql.java`).
+const REFUSED_ALSO_IN_JAVA: &[&str] = &[
+    "lob-write-first-twice",
+    "lob-write-next-no-first",
+    "lob-write-next-offset",
+    "picn-clob",
+    "picn-descriptor-char",
+    "picn-descriptor-mixed",
+    "picn-fetch-mixed",
+    "picn-longraw",
+    "picn-table-block",
+    "picn-variable",
+    "picn-variable-clob",
+    "picn-variable-mixed",
+    "samecharset-number",
+    "sqltext-other-set",
+    "twocodes",
+    "twocodes2",
+];
+
+/// The program translated to Java and run with the database: what it did, or why it did not run.
+fn refused_in_java_one(name: &str, source: &Path, args: &[String], database: &Path, work: &Path) -> Result<Output, String> {
+    java_one_logged(name, source, args, database, work, None)
+}
+
+/// [`refused_in_java_one`], with the log of the database (`cobaltite.database.log`) into `log`.
+fn java_one_logged(name: &str, source: &Path, args: &[String], database: &Path, work: &Path, log: Option<&Path>) -> Result<Output, String> {
+    let folder = work.join(format!("{name}-java"));
+    let translated = cobaltite().arg("java").args(["--dialect", "ibm", "--sql", "oracle"]).args(args).arg(source).arg("-o").arg(&folder).output().unwrap();
+    if !translated.status.success() {
+        return Err(format!("not translated\n{}", shown(&translated)));
+    }
+    let sources: Vec<PathBuf> = fs::read_dir(&folder).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "java")).collect();
+    let main = sources.iter().find(|p| fs::read_to_string(p).unwrap().contains("public static void main(")).and_then(|p| p.file_stem()).map(|s| s.to_string_lossy().into_owned());
+    let main = main.ok_or("no class with main")?;
+    let made = Command::new("javac").args(["-encoding", "UTF-8", "-nowarn", "-d"]).arg(&folder).args(&sources).output().expect("javac has to be on the PATH");
+    if !made.status.success() {
+        return Err(format!("not compiled by javac\n{}", shown(&made)));
+    }
+    let separator = if cfg!(windows) { ";" } else { ":" };
+    let classpath = format!("{}{separator}{}", folder.display(), ojdbc().display());
+    let mut java = Command::new("java");
+    java.arg("-cp").arg(&classpath).arg(format!("-Dcobaltite.input={}", database.display()));
+    if let Some(log) = log {
+        java.arg(format!("-Dcobaltite.database.log={}", log.display()));
+    }
+    Ok(java.arg(&main).current_dir(work).env_remove("COBALTITE_INPUT").output().unwrap())
+}
+
+/// USQ006 to USQ008 (T0380): LOB OPEN of a BFILE or a LOB which is open already, and READ or LOAD FROM
+/// FILE of a BFILE which its locator did not open, which the Pro*COBOL Programmer's Guide 10.2 does
+/// not settle (13-14, 13-16). With the database each is what Oracle Database Free does, which is the
+/// measurement of `unspecified/sql.toml`: ORA-22289 for READ (FILEREAD) and LOAD (LOADFROMFILE), no
+/// error for the second OPEN of a BFILE, which stays open until one CLOSE, and ORA-22293 for the
+/// second OPEN of a CLOB, which stays open. With the answers each is refused by default, and
+/// `measured` does the same as the database, `run` and Java alike, with a warning for each point.
+/// The first line of SQLERRMC is shown: a block of DBMS_LOB adds the lines of ORA-06512 after it.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn lob_points_measured_usq006_usq007_usq008() {
+    let _tables = COBALTITE_PROGRAM_TABLES.lock().unwrap_or_else(|e| e.into_inner());
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-lob-points-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let data = [
+        "01 SQLCA.",
+        "   05 SQLCAID PIC X(8).",
+        "   05 SQLCABC PIC S9(9) COMP-5.",
+        "   05 SQLCODE PIC S9(9) COMP-5.",
+        "   05 SQLERRM.",
+        "      49 SQLERRML PIC S9(4) COMP-5.",
+        "      49 SQLERRMC PIC X(70).",
+        "   05 SQLERRP PIC X(8).",
+        "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.",
+        "   05 SQLWARN PIC X(8).",
+        "   05 SQLEXT PIC X(8).",
+        "01 USR PIC X(10) VALUE \"COBALTITE\".",
+        "01 PWD PIC X(10) VALUE \"COBALTITE\".",
+        "01 DIR PIC X(20) VALUE \"CBL_LOB_DIR\".",
+        "01 FNAME PIC X(20) VALUE \"image.gif\".",
+        "01 BF SQL-BFILE.",
+        "01 CL SQL-CLOB.",
+        "01 BL SQL-BLOB.",
+        "01 AMT PIC S9(9) COMP.",
+        "01 N PIC S9(9) COMP.",
+        "01 OFF PIC S9(9) COMP.",
+        "01 SHOWN PIC -(8)9.",
+        "01 BUF PIC X(10).",
+        "01 MSG PIC X(70).",
+    ];
+    let procedure = [
+        "EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+        "EXEC SQL DROP TABLE CBL_LP END-EXEC.",
+        "EXEC SQL CREATE TABLE CBL_LP (K NUMBER(4), C CLOB, B BLOB)",
+        "END-EXEC.",
+        "EXEC SQL INSERT INTO CBL_LP VALUES (1, 'HELLO', EMPTY_BLOB())",
+        "END-EXEC.",
+        "EXEC SQL ALLOCATE :BF END-EXEC.",
+        "EXEC SQL ALLOCATE :CL END-EXEC.",
+        "EXEC SQL ALLOCATE :BL END-EXEC.",
+        "EXEC SQL LOB FILE SET :BF DIRECTORY = :DIR, FILENAME = :FNAME",
+        "END-EXEC.",
+        "EXEC SQL SELECT C, B INTO :CL, :BL FROM CBL_LP WHERE K = 1",
+        "  FOR UPDATE END-EXEC.",
+        "MOVE 3 TO AMT. MOVE \"XXXXX\" TO BUF.",
+        "EXEC SQL LOB READ :AMT FROM :BF INTO :BUF END-EXEC.",
+        "PERFORM SHOW-CODE. MOVE AMT TO SHOWN. DISPLAY BUF SHOWN.",
+        "EXEC SQL LOB LOAD :AMT FROM FILE :BF INTO :BL END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "MOVE 20 TO OFF.",
+        "EXEC SQL LOB READ :AMT FROM :BF AT :OFF INTO :BUF END-EXEC.",
+        "PERFORM SHOW-CODE. MOVE AMT TO SHOWN. DISPLAY BUF SHOWN.",
+        "EXEC SQL LOB LOAD :AMT FROM FILE :BF AT :OFF INTO :BL",
+        "  END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL LOB OPEN :BF READ ONLY END-EXEC.",
+        "EXEC SQL LOB OPEN :BF READ ONLY END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL LOB DESCRIBE :BF GET ISOPEN INTO :N END-EXEC.",
+        "MOVE N TO SHOWN. DISPLAY \"ISOPEN\" SHOWN.",
+        "MOVE SPACES TO BUF.",
+        "EXEC SQL LOB READ :AMT FROM :BF INTO :BUF END-EXEC.",
+        "PERFORM SHOW-CODE. DISPLAY BUF.",
+        "EXEC SQL LOB CLOSE :BF END-EXEC.",
+        "EXEC SQL LOB DESCRIBE :BF GET ISOPEN INTO :N END-EXEC.",
+        "MOVE N TO SHOWN. DISPLAY \"ISOPEN\" SHOWN.",
+        "EXEC SQL LOB OPEN :CL READ WRITE END-EXEC.",
+        "EXEC SQL LOB OPEN :CL READ ONLY END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL LOB DESCRIBE :CL GET ISOPEN INTO :N END-EXEC.",
+        "MOVE N TO SHOWN. DISPLAY \"ISOPEN\" SHOWN.",
+        "EXEC SQL LOB CLOSE :CL END-EXEC.",
+        "PERFORM SHOW-CODE.",
+        "EXEC SQL ROLLBACK WORK END-EXEC.",
+        "EXEC SQL DROP TABLE CBL_LP END-EXEC.",
+        "EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+        "STOP RUN.",
+        "SHOW-CODE.",
+        "    MOVE SQLCODE TO SHOWN. MOVE SPACES TO MSG.",
+        "    IF SQLCODE NOT = 0",
+        "        UNSTRING SQLERRMC(1:SQLERRML) DELIMITED BY X\"0A\"",
+        "            INTO MSG",
+        "        END-UNSTRING",
+        "    END-IF.",
+        "    DISPLAY \"SQLCODE\" SHOWN \" \" MSG.",
+    ];
+    let source = format!(
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. LOBPOINTS.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n{}\n       PROCEDURE DIVISION.\n{}\n",
+        data.map(|l| format!("       {l}")).join("\n"),
+        procedure.map(|l| format!("           {l}")).join("\n")
+    );
+    assert!(source.lines().all(|l| l.len() <= 72), "{source}");
+    let program = work.join("lobpoints.cbl");
+    fs::write(&program, source).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }}\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    // What Oracle Database Free gave, as answers: the BFILE which tools/oracle-db.sh makes, HELLO.
+    let answers = work.join("answers.toml");
+    let toml = "format = 1\nenvironment = { NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }\nother-sql = { sqlcode = 0 }\n\
+        [[bfiles]]\ndirectory = \"CBL_LOB_DIR\"\nfilename = \"image.gif\"\ncontent = \"HELLO\"\n\
+        [[sql]]\nstatement = \"SELECT C, B INTO :CL, :BL FROM CBL_LP WHERE K = 1 FOR UPDATE\"\nrows = [[\"HELLO\", \"\"]]\n";
+    fs::write(&answers, toml).unwrap();
+    let options = ["--dialect", "ibm", "--sql", "oracle"];
+    let run = |input: &Path, level: Option<&str>| {
+        let mut c = cobaltite();
+        c.arg("run").args(options);
+        if let Some(level) = level {
+            c.args(["--unspecified", level]);
+        }
+        c.arg("--input").arg(input).arg(&program).current_dir(&work).output().unwrap()
+    };
+    let line = |code: i32, message: &str| format!("SQLCODE{code:>9} {message:<70}\n");
+    let expected = [
+        line(-22289, "ORA-22289: cannot perform FILEREAD operation on an unopened file or LO"),
+        format!("XXXXX     {:>9}\n", 3),
+        line(-22289, "ORA-22289: cannot perform LOADFROMFILE operation on an unopened file o"),
+        // After the end of the unopened BFILE too.
+        line(-22289, "ORA-22289: cannot perform FILEREAD operation on an unopened file or LO"),
+        format!("XXXXX     {:>9}\n", 3),
+        line(-22289, "ORA-22289: cannot perform LOADFROMFILE operation on an unopened file o"),
+        line(0, ""),
+        format!("ISOPEN{:>9}\n", 1),
+        line(0, ""),
+        "HEL       \n".to_string(),
+        format!("ISOPEN{:>9}\n", 0),
+        line(-22293, "ORA-22293: LOB already opened in the same transaction"),
+        format!("ISOPEN{:>9}\n", 1),
+        line(0, ""),
+    ]
+    .concat();
+    let with_database = run(&database, None);
+    assert_eq!(shown(&with_database), format!("exit Some(0)\n--- out\n{expected}--- errors\n"), "with the database");
+    // The answers: refused by default at the first point, before the READ.
+    let refused = run(&answers, None);
+    let errors = String::from_utf8_lossy(&refused.stderr).into_owned();
+    assert!(refused.stdout.is_empty() && errors.contains("USQ008 unspecified.sql.bfile-not-opened, unknown: ") && errors.contains("accepts it with measured"), "{}", shown(&refused));
+    assert_ne!(refused.status.code(), Some(0), "{}", shown(&refused));
+    // With `measured` as the database, and a warning for each point, after what the program wrote.
+    let notice = |code: &str| {
+        let mut policy = cobaltite_rules::unspecified::Policy::default();
+        policy.take(&format!("{code}=measured")).unwrap();
+        match cobaltite_rules::unspecified::registry().decide(code, &policy) {
+            cobaltite_rules::unspecified::Decision::Accept { notice, .. } => notice.text,
+            d => panic!("{code}: {d:?}"),
+        }
+    };
+    let warnings = format!("warning: {} (reached 4 times)\nwarning: {} (reached 1 times)\nwarning: {} (reached 1 times)\n", notice("USQ008"), notice("USQ006"), notice("USQ007"));
+    let measured = run(&answers, Some("USQ=measured"));
+    assert_eq!(shown(&measured), format!("exit Some(0)\n--- out\n{expected}--- errors\n{warnings}"), "with the answers at measured");
+    // Java: the same with the answers and with the database (JDBC).
+    let args = ["--unspecified".to_string(), "USQ=measured".to_string()];
+    let java = java_one_logged("lobpoints", &program, &args, &answers, &work, None).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(shown(&java), format!("exit Some(0)\n--- out\n{expected}--- errors\n{warnings}"), "in Java with the answers at measured");
+    let java = java_one_logged("lobpoints", &program, &args, &database, &work, None).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(shown(&java), format!("exit Some(0)\n--- out\n{expected}--- errors\n"), "in Java with the database");
+    // LOAD of an amount of 0 from the unopened BFILE: refused before anything is done, with the answers at measured
+    // and with the database, `run` and Java (JDBC) alike (DBMS_LOB.LOADFROMFILE gave ORA-21560; 13-14 is silent).
+    let cut = procedure.iter().position(|l| l.starts_with("  FOR UPDATE")).unwrap() + 1;
+    let tail = procedure.iter().position(|l| l.starts_with("EXEC SQL ROLLBACK")).unwrap();
+    let load = ["MOVE 0 TO AMT.", "EXEC SQL LOB LOAD :AMT FROM FILE :BF INTO :BL END-EXEC.", "DISPLAY \"LOADED\"."];
+    let zero: Vec<String> = procedure[..cut].iter().chain(load.iter()).chain(procedure[tail..].iter()).map(|l| format!("           {l}")).collect();
+    let source = format!(
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. LOBZERO.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n{}\n       PROCEDURE DIVISION.\n{}\n",
+        data.map(|l| format!("       {l}")).join("\n"),
+        zero.join("\n")
+    );
+    let zero_program = work.join("lobzero.cbl");
+    fs::write(&zero_program, source).unwrap();
+    let why = "did not open its BFILE and the amount is 0: the manual does not say what LOAD does then";
+    let refused_here = |o: &Output, what: &str| {
+        assert!(o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(why) && o.status.code() != Some(0), "{what}: {}", shown(o));
+    };
+    for (input, level) in [(&answers, Some("USQ=measured")), (&database, None)] {
+        let mut c = cobaltite();
+        c.arg("run").args(options);
+        if let Some(level) = level {
+            c.args(["--unspecified", level]);
+        }
+        let o = c.arg("--input").arg(input).arg(&zero_program).current_dir(&work).output().unwrap();
+        refused_here(&o, &format!("run with {}", input.display()));
+    }
+    let java = java_one_logged("lobzero", &zero_program, &args, &answers, &work, None).unwrap_or_else(|e| panic!("{e}"));
+    refused_here(&java, "in Java with the answers at measured");
+    let java = java_one_logged("lobzero", &zero_program, &args, &database, &work, None).unwrap_or_else(|e| panic!("{e}"));
+    refused_here(&java, "in Java with the database");
+    let _ = fs::remove_dir_all(&work);
 }
 
 #[test]
@@ -615,7 +848,7 @@ fn make_sample_schema(at: &str, statements: &[String]) {
     let mut db = cobaltite_description::sql::Oracle::new(at.to_string(), None);
     db.connect("SCOTT", "TIGER", None).unwrap_or_else(|e| panic!("SCOTT/TIGER, which tools/oracle-db.sh makes: {e:?}"));
     for s in statements {
-        db.execute(s, &mut []).unwrap_or_else(|e| panic!("{s}: {e:?}"));
+        db.execute(&s.as_str().into(), &mut []).unwrap_or_else(|e| panic!("{s}: {e:?}"));
     }
     db.commit().unwrap();
     db.disconnect().unwrap();
@@ -688,7 +921,127 @@ fn samples_of_the_guide() {
     fs::remove_dir_all(&work).unwrap();
 }
 
-/// `lint.sql.host-length` with the database of `--input` (docs/lint.md): the character host
+/// CSTOP of COBSQL "forces COBSQL to load the stop run module that performs a rollback if the application
+/// terminates abnormally" (kzt1742952534548), and Oracle rolls back what a program which "terminates unusually"
+/// did not commit (Pro*COBOL Developer's Guide 26, 3.5, 3.6, 3.9). So on Windows (CSTOP "is not available on UNIX")
+/// CSTOP is taken and changes nothing, as each way of running a program does that rollback: a COBSQL program with
+/// CSTOP inserts a row and then ends with a
+/// run-time error (OPEN of a file which is not there, no FILE STATUS), with a refusal (bytes which are no
+/// character of AL32UTF8, as `samecharset-number` of `tests/oracle-refused`), or with STOP RUN and no COMMIT,
+/// `run`, compiled and in Java (JDBC). After each a session of its own finds no row, and can lock the table at
+/// once, so the transaction is over; after a COMMIT and the same error the row is there.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn cstop_abnormal_end_rolls_back_kzt1742952534548() {
+    use cobaltite_description::sql::database::Database;
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let options = native::options().unwrap_or_else(|why| panic!("{why}"));
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-cstop-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let mut db = cobaltite_description::sql::Oracle::new(at.clone(), None);
+    db.connect("COBALTITE", "COBALTITE", None).unwrap_or_else(|e| panic!("COBALTITE/COBALTITE, which tools/oracle-db.sh makes: {e:?}"));
+    let _ = db.execute(&"DROP TABLE CBL_CSTOP".into(), &mut []);
+    db.execute(&"CREATE TABLE CBL_CSTOP (N NUMBER(4) PRIMARY KEY)".into(), &mut []).unwrap();
+    db.commit().unwrap();
+    let database = work.join("database.toml");
+    let environment = "format = 1\nenvironment = { NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }\n";
+    let at_database = format!("[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n");
+    // Each way of running takes the place of the file from `[files]`: without it the OPEN would be refused, as the
+    // description does not place the file (docs/using/input/README.md), in Java too (T0479).
+    fs::write(&database, format!("{environment}[files]\n\"cbl-cstop-absent.dat\" = \"cbl-cstop-absent.dat\"\n{at_database}")).unwrap();
+    // CSTOP "is not available on UNIX" (kzt1742952534548): the rules tell Windows.
+    let windows = work.join("windows.toml");
+    fs::write(&windows, "format = 1\nname = 'windows'\nextends = ['MF']\nplatform = 'windows'\n").unwrap();
+    let windows_rules = windows.display().to_string();
+    let reading = ["--dialect", "mf", "--sql", "oracle", "--preprocess", "--rules", windows_rules.as_str()];
+    let program = |name: &str, ending: &[&str]| {
+        let id = format!("PROGRAM-ID. {name}.");
+        let lines = [
+            "IDENTIFICATION DIVISION.",
+            id.as_str(),
+            "ENVIRONMENT DIVISION.",
+            "INPUT-OUTPUT SECTION.",
+            "FILE-CONTROL.",
+            "    SELECT ABSENT-FILE ASSIGN TO \"cbl-cstop-absent.dat\"",
+            "        ORGANIZATION LINE SEQUENTIAL.",
+            "DATA DIVISION.",
+            "FILE SECTION.",
+            "FD ABSENT-FILE.",
+            "01 ABSENT-LINE PIC X(10).",
+            "WORKING-STORAGE SECTION.",
+            "    EXEC SQL INCLUDE SQLCA END-EXEC.",
+            "01 USR PIC X(10) VALUE \"COBALTITE\".",
+            "01 PWD PIC X(10) VALUE \"COBALTITE\".",
+            "01 NUM PIC S9(4).",
+            "PROCEDURE DIVISION.",
+            "    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+            "    EXEC SQL INSERT INTO CBL_CSTOP VALUES (1) END-EXEC.",
+            "    IF SQLCODE = 0",
+            "        DISPLAY \"INSERTED\"",
+            "    END-IF.",
+        ];
+        let body: String = lines.iter().chain(ending).chain(&["    STOP RUN."]).map(|l| format!("       {l}\n")).collect();
+        let path = work.join(format!("{}.cbl", name.to_ascii_lowercase()));
+        fs::write(&path, format!("      $SET P(cobsql) CSTOP END-C ENDP\n{body}")).unwrap();
+        path
+    };
+    let open = "    OPEN INPUT ABSENT-FILE.";
+    let not_a_character = ["    EXEC SQL SELECT UTL_RAW.CAST_TO_VARCHAR2(", "        HEXTORAW('E38182FF')) INTO :NUM FROM DUAL END-EXEC."];
+    // The name, how it ends, what standard error has, and whether the row is kept.
+    let endings: [(&str, Vec<&str>, Option<i32>, &str, u64); 4] = [
+        ("CSTOPERR", vec![open], Some(3), "status 35", 0),
+        ("CSTOPREF", not_a_character.to_vec(), Some(3), "no character of AL32UTF8", 0),
+        ("CSTOPRUN", vec![], Some(0), "", 0),
+        ("CSTOPCOM", vec!["    EXEC SQL COMMIT END-EXEC.", open], Some(3), "status 35", 1),
+    ];
+    let mut wrong = Vec::new();
+    for (name, ending, code, error, kept) in &endings {
+        let source = program(name, ending);
+        let compiled = work.join(name.to_ascii_lowercase());
+        let made = cobaltite().arg("compile").args(options).args(reading).arg(&source).arg("-o").arg(&compiled).output().unwrap();
+        assert!(made.status.success(), "{name}: not compiled\n{}", shown(&made));
+        let ways: [(&str, Box<dyn Fn() -> Output + '_>); 3] = [
+            ("run", Box::new(|| cobaltite().arg("run").arg("--input").arg(&database).args(reading).arg(&source).current_dir(&work).output().unwrap())),
+            ("compiled", Box::new(|| Command::new(&compiled).env("COBALTITE_INPUT", &database).current_dir(&work).output().unwrap())),
+            (
+                "in Java",
+                Box::new(|| {
+                    let more: Vec<String> = ["--dialect", "mf", "--preprocess", "--rules"].map(String::from).into_iter().chain([windows.display().to_string()]).collect();
+                    java_one_logged(name, &source, &more, &database, &work, None).unwrap_or_else(|e| panic!("{name}: {e}"))
+                }),
+            ),
+        ];
+        for (how, way) in &ways {
+            let o = way();
+            let errors = String::from_utf8_lossy(&o.stderr).into_owned();
+            if o.status.code() != *code || String::from_utf8_lossy(&o.stdout) != "INSERTED\n" || !errors.contains(error) {
+                wrong.push(format!("{name} {how}:\n{}", shown(&o)));
+            }
+            // The transaction of the program is over at once: the table can be locked, which a row lock of an
+            // open transaction would stop with ORA-00054. The server ends the session when its connection
+            // closes, which may take a moment after the process has ended.
+            let locked = (0..40).any(|_| {
+                let done = db.execute(&"LOCK TABLE CBL_CSTOP IN EXCLUSIVE MODE NOWAIT".into(), &mut []).is_ok();
+                if !done {
+                    std::thread::sleep(std::time::Duration::from_millis(250));
+                }
+                done
+            });
+            let found = db.execute(&"DELETE FROM CBL_CSTOP".into(), &mut []).unwrap();
+            db.commit().unwrap();
+            if !locked || found != *kept {
+                wrong.push(format!("{name} {how}: the table could {}be locked, and {found} rows were kept, not {kept}", if locked { "" } else { "not " }));
+            }
+        }
+    }
+    db.execute(&"DROP TABLE CBL_CSTOP".into(), &mut []).unwrap();
+    db.commit().unwrap();
+    db.disconnect().unwrap();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// `lint.sql.host-length` with the database of `--input` (docs/using/lint.md): the character host
 /// variables of SELECT ... INTO are compared with CHAR_LENGTH of the VARCHAR2 and CHAR columns of
 /// ALL_TAB_COLUMNS; a wrong password is a mistake of the environment, exit code 3.
 #[test]
@@ -698,8 +1051,8 @@ fn host_length_with_the_database() {
     let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
     let mut db = cobaltite_description::sql::Oracle::new(at.clone(), None);
     db.connect("COBALTITE", "COBALTITE", None).unwrap_or_else(|e| panic!("COBALTITE/COBALTITE, which tools/oracle-db.sh makes: {e:?}"));
-    let _ = db.execute("DROP TABLE LINT_HOSTS", &mut []);
-    db.execute("CREATE TABLE LINT_HOSTS (NAME VARCHAR2(20), CODE CHAR(5), AMOUNT NUMBER(10))", &mut []).unwrap();
+    let _ = db.execute(&"DROP TABLE LINT_HOSTS".into(), &mut []);
+    db.execute(&"CREATE TABLE LINT_HOSTS (NAME VARCHAR2(20), CODE CHAR(5), AMOUNT NUMBER(10))".into(), &mut []).unwrap();
     db.commit().unwrap();
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-lint-host-{}", std::process::id()));
     fs::create_dir_all(&work).unwrap();
@@ -731,8 +1084,960 @@ fn host_length_with_the_database() {
     assert_eq!(ours.len(), 2, "{text}");
     assert!(ours[0].contains("host variable A has 10 characters, shorter than column LINT_HOSTS.NAME: VARCHAR2 of 20 characters"), "{text}");
     assert!(ours[1].contains("host variable B has 4 characters, shorter than column LINT_HOSTS.CODE: CHAR of 5 characters"), "{text}");
-    db.execute("DROP TABLE LINT_HOSTS", &mut []).unwrap();
+    db.execute(&"DROP TABLE LINT_HOSTS".into(), &mut []).unwrap();
     db.commit().unwrap();
     db.disconnect().unwrap();
     let _ = fs::remove_dir_all(&work);
+}
+
+/// The text of dynamic SQL in a host variable goes to the database with its bytes, in the
+/// character set of NLS_LANG (Pro*COBOL Programmer's Guide 12.2, 4-33): X'8790' of the NEC row 13
+/// as it is, not as X'81E0', the code of U+2252 which Oracle reads it as. The AL32UTF8 database of
+/// tools/oracle-db.sh converts it to U+2252 (Database Globalization Support Guide 19,
+/// GUID-372A5104), which comes back as X'81E0'; a database of JA16SJIS keeps it (T0293). The
+/// interpreter of PL/SQL beside the database has the character, which goes to the database in
+/// UTF-8, and does the same. The prepared SELECT keeps its codes until OPEN sends it (its own bytes
+/// `= '` X'8790' in the log, T0290 review F1). A text with both X'8790' and X'81E0' is executed
+/// at this database of another set, which converts both to U+2252 (T0290 review F2): the
+/// characters go, as X'81E0'.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn dynamic_text_with_its_codes_guid_372a5104() {
+    use cobaltite_description::sql::database::Database;
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-dyncodes-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let program = work.join("dyncodes.cbl");
+    // In the format FIXED, the default of Pro*COBOL (FORMAT=ANSI, 10.2, 14-16).
+    let data = [
+        "01 SQLCA.",
+        "   05 SQLCAID PIC X(8).",
+        "   05 SQLCABC PIC S9(9) COMP-5.",
+        "   05 SQLCODE PIC S9(9) COMP-5.",
+        "   05 SQLERRM.",
+        "      49 SQLERRML PIC S9(4) COMP-5.",
+        "      49 SQLERRMC PIC X(70).",
+        "   05 SQLERRP PIC X(8).",
+        "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.",
+        "   05 SQLWARN PIC X(8).",
+        "   05 SQLEXT PIC X(8).",
+        "01 USR PIC X(10) VALUE \"COBALTITE\".",
+        "01 PWD PIC X(10) VALUE \"COBALTITE\".",
+        "01 STMT PIC X(80).",
+        "01 BACK PIC X(20).",
+        "01 K PIC 9(4).",
+        "01 SHOWN PIC -(8)9.",
+    ];
+    // The table is dropped before, by the test.
+    let procedure = [
+        "EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+        "EXEC SQL CREATE TABLE CBL_DYNCODES",
+        "  (K NUMBER(4), NAME VARCHAR2(20)) END-EXEC.",
+        "MOVE SPACES TO STMT.",
+        "STRING \"INSERT INTO CBL_DYNCODES VALUES (1, '\"",
+        "  X'8790' \"')\" DELIMITED BY SIZE INTO STMT.",
+        "EXEC SQL EXECUTE IMMEDIATE :STMT END-EXEC.",
+        "MOVE SQLCODE TO SHOWN. DISPLAY \"INSERT \" SHOWN.",
+        "MOVE SPACES TO STMT.",
+        "STRING \"INSERT INTO CBL_DYNCODES VALUES (2, '\"",
+        "  X'879081E0' \"')\" DELIMITED BY SIZE INTO STMT.",
+        "EXEC SQL EXECUTE IMMEDIATE :STMT END-EXEC.",
+        "MOVE SQLCODE TO SHOWN. DISPLAY \"TWO \" SHOWN.",
+        "EXEC SQL SELECT ASCIISTR(NAME) INTO :BACK",
+        "  FROM CBL_DYNCODES WHERE K = 1 END-EXEC.",
+        "DISPLAY \"STORED \" BACK.",
+        "EXEC SQL SELECT NAME INTO :BACK",
+        "  FROM CBL_DYNCODES WHERE K = 1 END-EXEC.",
+        "IF BACK = X'81E0' DISPLAY \"BACK AS X'81E0'\" END-IF.",
+        "MOVE SPACES TO STMT.",
+        "STRING \"SELECT K FROM CBL_DYNCODES WHERE NAME = '\"",
+        "  X'8790' \"'\" DELIMITED BY SIZE INTO STMT.",
+        "EXEC SQL PREPARE S FROM :STMT END-EXEC.",
+        "EXEC SQL DECLARE C CURSOR FOR S END-EXEC.",
+        "EXEC SQL OPEN C END-EXEC.",
+        "EXEC SQL FETCH C INTO :K END-EXEC.",
+        "MOVE SQLCODE TO SHOWN. DISPLAY \"FOUND \" K SHOWN.",
+        "EXEC SQL CLOSE C END-EXEC.",
+        "EXEC SQL DROP TABLE CBL_DYNCODES END-EXEC.",
+        "EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+        "STOP RUN.",
+    ];
+    let source = format!(
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. DYNCODES.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n{}\n       PROCEDURE DIVISION.\n{}\n",
+        data.map(|l| format!("       {l}")).join("\n"),
+        procedure.map(|l| format!("           {l}")).join("\n")
+    );
+    assert!(source.lines().all(|l| l.len() <= 72), "{source}");
+    fs::write(&program, source).unwrap();
+    let near = ("27879027", "3D2027879027", "2781E081E027");
+    let utf8 = ("27E2899227", "3D2027E2899227", "27E28992E2899227");
+    for (how, plsql, (sent, selected, two)) in [("database", "", near), ("interpreter", "plsql = \"interpreter\"\n", utf8)] {
+        let input = work.join(format!("{how}.toml"));
+        let environment = "environment = { NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }";
+        fs::write(&input, format!("format = 1\n{environment}\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n{plsql}")).unwrap();
+        let log = work.join(format!("{how}.log"));
+        let _ = fs::remove_file(&log);
+        let _serially = COBALTITE_PROGRAM_TABLES.lock().unwrap_or_else(|e| e.into_inner());
+        let mut db = cobaltite_description::sql::Oracle::new(at.clone(), None);
+        db.connect("COBALTITE", "COBALTITE", None).unwrap_or_else(|e| panic!("COBALTITE/COBALTITE, which tools/oracle-db.sh makes: {e:?}"));
+        let _ = db.execute(&"DROP TABLE CBL_DYNCODES".into(), &mut []);
+        db.disconnect().unwrap();
+        let o = cobaltite()
+            .args(["run", "--dialect", "ibm", "--sql", "oracle", "--encoding", "Shift_JIS", "--input"])
+            .arg(&input)
+            .arg(&program)
+            .current_dir(&work)
+            .env("COBALTITE_DATABASE_LOG", &log)
+            .output()
+            .unwrap();
+        let expected = format!("INSERT {0:>9}\nTWO {0:>9}\nSTORED {1:<20}\nBACK AS X'81E0'\nFOUND 0001{0:>9}\n", 0, "\\2252");
+        assert_eq!(shown(&o), format!("exit Some(0)\n--- out\n{expected}--- errors\n"), "{how}");
+        let log = fs::read_to_string(&log).unwrap();
+        for bytes in [sent, selected, two] {
+            assert!(log.contains(bytes), "{how}: {bytes} not in {log}");
+        }
+    }
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// The text of a static statement goes to the database with the codes which the source has
+/// (T0279): Pro*COBOL sends the bytes of the source in the character set of NLS_LANG (Pro*COBOL
+/// Programmer's Guide 12.2, 4-33), here X'8790' of the NEC row 13 for U+2252 in a source in
+/// Shift_JIS, in INSERT, a SELECT and the query of a cursor which OPEN sends. The AL32UTF8 database
+/// of tools/oracle-db.sh converts each code to U+2252 (Database Globalization Support Guide 19,
+/// GUID-372A5104), which comes back as X'81E0'. Two codes of one character in one statement are
+/// executed at this database of another set, as the characters. The interpreter of PL/SQL has the
+/// characters, which go in UTF-8. Java does what `run` does with the database.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn static_text_with_the_codes_of_the_source_guid_372a5104() {
+    use cobaltite_description::sql::database::Database;
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-stcodes-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let program = work.join("stcodes.cbl");
+    let data = [
+        "01 SQLCA.",
+        "   05 SQLCAID PIC X(8).",
+        "   05 SQLCABC PIC S9(9) COMP-5.",
+        "   05 SQLCODE PIC S9(9) COMP-5.",
+        "   05 SQLERRM.",
+        "      49 SQLERRML PIC S9(4) COMP-5.",
+        "      49 SQLERRMC PIC X(70).",
+        "   05 SQLERRP PIC X(8).",
+        "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.",
+        "   05 SQLWARN PIC X(8).",
+        "   05 SQLEXT PIC X(8).",
+        "01 USR PIC X(10) VALUE \"COBALTITE\".",
+        "01 PWD PIC X(10) VALUE \"COBALTITE\".",
+        "01 BACK PIC X(20).",
+        "01 K PIC 9(4).",
+        "01 SHOWN PIC -(8)9.",
+    ];
+    // `@N` is X'8790', `@J` X'81E0'.
+    let procedure = [
+        "EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+        "EXEC SQL CREATE TABLE CBL_STCODES",
+        "  (K NUMBER(4), NAME VARCHAR2(20)) END-EXEC.",
+        "EXEC SQL INSERT INTO CBL_STCODES VALUES (1, '@N')",
+        "  END-EXEC.",
+        "MOVE SQLCODE TO SHOWN. DISPLAY \"INSERT \" SHOWN.",
+        "EXEC SQL INSERT INTO CBL_STCODES VALUES (2, '@N@J')",
+        "  END-EXEC.",
+        "MOVE SQLCODE TO SHOWN. DISPLAY \"TWO \" SHOWN.",
+        "EXEC SQL SELECT K INTO :K FROM CBL_STCODES",
+        "  WHERE NAME = '@N' END-EXEC.",
+        "MOVE SQLCODE TO SHOWN. DISPLAY \"SELECTED \" K SHOWN.",
+        "EXEC SQL SELECT ASCIISTR(NAME) INTO :BACK",
+        "  FROM CBL_STCODES WHERE K = 1 END-EXEC.",
+        "DISPLAY \"STORED \" BACK.",
+        "EXEC SQL DECLARE C CURSOR FOR SELECT K FROM CBL_STCODES",
+        "  WHERE NAME LIKE '@N' END-EXEC.",
+        "EXEC SQL OPEN C END-EXEC.",
+        "EXEC SQL FETCH C INTO :K END-EXEC.",
+        "MOVE SQLCODE TO SHOWN. DISPLAY \"FOUND \" K SHOWN.",
+        "EXEC SQL CLOSE C END-EXEC.",
+        "EXEC SQL DROP TABLE CBL_STCODES END-EXEC.",
+        "EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+        "STOP RUN.",
+    ];
+    let source = format!(
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. STCODES.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n{}\n       PROCEDURE DIVISION.\n{}\n",
+        data.map(|l| format!("       {l}")).join("\n"),
+        procedure.map(|l| format!("           {l}")).join("\n")
+    );
+    assert!(source.lines().all(|l| l.len() <= 72), "{source}");
+    let bytes = source.replace("@N", "\u{1}N").replace("@J", "\u{1}J").into_bytes();
+    let mut shift_jis = Vec::new();
+    let mut i = 0;
+    while i < bytes.len() {
+        match (bytes[i], bytes.get(i + 1)) {
+            (1, Some(b'N')) => shift_jis.extend_from_slice(b"\x87\x90"),
+            (1, Some(b'J')) => shift_jis.extend_from_slice(b"\x81\xE0"),
+            (b, _) => {
+                shift_jis.push(b);
+                i += 1;
+                continue;
+            }
+        }
+        i += 2;
+    }
+    fs::write(&program, shift_jis).unwrap();
+    let near = ("2C2027879027", "3D2027879027", "4B452027879027", "2781E081E027");
+    let utf8 = ("2C2027E2899227", "3D2027E2899227", "4B452027E2899227", "27E28992E2899227");
+    for (how, plsql, (inserted, selected, opened, two)) in [("database", "", near), ("interpreter", "plsql = \"interpreter\"\n", utf8)] {
+        let input = work.join(format!("{how}.toml"));
+        let environment = "environment = { NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }";
+        fs::write(&input, format!("format = 1\n{environment}\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n{plsql}")).unwrap();
+        let log = work.join(format!("{how}.log"));
+        let _ = fs::remove_file(&log);
+        let _serially = COBALTITE_PROGRAM_TABLES.lock().unwrap_or_else(|e| e.into_inner());
+        let mut db = cobaltite_description::sql::Oracle::new(at.clone(), None);
+        db.connect("COBALTITE", "COBALTITE", None).unwrap_or_else(|e| panic!("COBALTITE/COBALTITE, which tools/oracle-db.sh makes: {e:?}"));
+        let _ = db.execute(&"DROP TABLE CBL_STCODES".into(), &mut []);
+        db.disconnect().unwrap();
+        let o = cobaltite()
+            .args(["run", "--dialect", "ibm", "--sql", "oracle", "--encoding", "Shift_JIS", "--input"])
+            .arg(&input)
+            .arg(&program)
+            .current_dir(&work)
+            .env("COBALTITE_DATABASE_LOG", &log)
+            .output()
+            .unwrap();
+        let expected = format!("INSERT {0:>9}\nTWO {0:>9}\nSELECTED 0001{0:>9}\nSTORED {1:<20}\nFOUND 0001{0:>9}\n", 0, "\\2252");
+        assert_eq!(shown(&o), format!("exit Some(0)\n--- out\n{expected}--- errors\n"), "{how}");
+        let log = fs::read_to_string(&log).unwrap();
+        for bytes in [inserted, selected, opened, two] {
+            assert!(log.contains(bytes), "{how}: {bytes} not in {log}");
+        }
+        // Java at the same database: it keeps the codes of the text and gives JDBC the characters
+        // (`CobolSql.Codes`), which this database of another set has then as well, so it stores
+        // U+2252 too, and asks the database what run asks.
+        if how == "database" {
+            let mut db = cobaltite_description::sql::Oracle::new(at.clone(), None);
+            db.connect("COBALTITE", "COBALTITE", None).unwrap_or_else(|e| panic!("COBALTITE/COBALTITE, which tools/oracle-db.sh makes: {e:?}"));
+            let _ = db.execute(&"DROP TABLE CBL_STCODES".into(), &mut []);
+            db.disconnect().unwrap();
+            let theirs = work.join("java.log");
+            let java = java_one_logged("stcodes", &program, &["--encoding".into(), "Shift_JIS".into()], &input, &work, Some(&theirs)).unwrap_or_else(|why| panic!("{why}"));
+            assert_eq!(shown(&java), format!("exit Some(0)\n--- out\n{expected}--- errors\n"), "Java");
+            assert_eq!(fs::read_to_string(&theirs).unwrap(), log, "the log of Java and that of run");
+        }
+    }
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// A text of dynamic SQL with a code other than the one the character set of NLS_LANG gives its
+/// character, here X'8790' of the NEC row 13 for U+2252, at a database of another character set
+/// (AL32UTF8), which converts the code to its character (GUID-372A5104), as
+/// `static_text_with_the_codes_of_the_source_guid_372a5104` measures for static text: both store
+/// U+2252, which ASCIISTR shows as `\2252`. Pro*COBOL sends the bytes
+/// (Pro*COBOL Programmer's Guide 12.2, 4-33), as `run` does; Java keeps the code (`CobolSql.Codes`,
+/// T0271 S4a) and gives JDBC the character, which the database has then as well, so both run it.
+/// At a database of the set of NLS_LANG Java refuses it, as JDBC does not send the code
+/// (`codesKept`). Both write the same log of the database: the text with X'8790' (Java with the
+/// codes of the text), and the bind variable NM with the bytes X'8790' of the host variable, as
+/// Rust's `Chars` (Java's `Bind.sent`, T0292).
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn dynamic_text_with_other_codes_in_java_guid_372a5104() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-jdyncodes-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let program = work.join("jdyncodes.cbl");
+    let data = [
+        "01 SQLCA.",
+        "   05 SQLCAID PIC X(8).",
+        "   05 SQLCABC PIC S9(9) COMP-5.",
+        "   05 SQLCODE PIC S9(9) COMP-5.",
+        "   05 SQLERRM.",
+        "      49 SQLERRML PIC S9(4) COMP-5.",
+        "      49 SQLERRMC PIC X(70).",
+        "   05 SQLERRP PIC X(8).",
+        "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.",
+        "   05 SQLWARN PIC X(8).",
+        "   05 SQLEXT PIC X(8).",
+        "01 USR PIC X(10) VALUE \"COBALTITE\".",
+        "01 PWD PIC X(10) VALUE \"COBALTITE\".",
+        "01 STMT PIC X(80).",
+        "01 SHOWN PIC -(8)9.",
+        "01 NM PIC X(4).",
+        "01 K PIC 9(4).",
+        "01 BACK PIC X(10).",
+    ];
+    let procedure = [
+        "EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+        "EXEC SQL CREATE TABLE CBL_JDYNCODES (T VARCHAR2(10))",
+        "  END-EXEC.",
+        "MOVE SPACES TO STMT.",
+        "STRING \"INSERT INTO CBL_JDYNCODES VALUES ('\" X'8790'",
+        "  \"')\" DELIMITED BY SIZE INTO STMT.",
+        "EXEC SQL EXECUTE IMMEDIATE :STMT END-EXEC.",
+        "MOVE SQLCODE TO SHOWN. DISPLAY \"DONE \" SHOWN.",
+        "EXEC SQL SELECT ASCIISTR(T) INTO :BACK FROM CBL_JDYNCODES",
+        "  END-EXEC.",
+        "DISPLAY \"STORED \" BACK.",
+        "MOVE X'8790' TO NM.",
+        "EXEC SQL SELECT 1 INTO :K FROM DUAL",
+        "  WHERE :NM IS NOT NULL END-EXEC.",
+        "DISPLAY \"BOUND \" K.",
+        "EXEC SQL DROP TABLE CBL_JDYNCODES END-EXEC.",
+        "EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+        "STOP RUN.",
+    ];
+    let source = format!(
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. JDYNCODE.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n{}\n       PROCEDURE DIVISION.\n{}\n",
+        data.map(|l| format!("       {l}")).join("\n"),
+        procedure.map(|l| format!("           {l}")).join("\n")
+    );
+    assert!(source.lines().all(|l| l.len() <= 72), "{source}");
+    fs::write(&program, source).unwrap();
+    let input = work.join("database.toml");
+    fs::write(&input, format!("format = 1\nenvironment = {{ NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }}\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    let drop = || {
+        use cobaltite_description::sql::database::Database;
+        let mut db = cobaltite_description::sql::Oracle::new(at.clone(), None);
+        db.connect("COBALTITE", "COBALTITE", None).unwrap_or_else(|e| panic!("COBALTITE/COBALTITE, which tools/oracle-db.sh makes: {e:?}"));
+        let _ = db.execute(&"DROP TABLE CBL_JDYNCODES".into(), &mut []);
+        db.disconnect().unwrap();
+    };
+    let _serially = COBALTITE_PROGRAM_TABLES.lock().unwrap_or_else(|e| e.into_inner());
+    let (ours, theirs) = (work.join("run.log"), work.join("java.log"));
+    drop();
+    let ran = cobaltite().args(["run", "--dialect", "ibm", "--sql", "oracle", "--input"]).arg(&input).arg(&program).current_dir(&work).env("COBALTITE_DATABASE_LOG", &ours).output().unwrap();
+    // The database has the character U+2252 of the code X'8790', as ASCIISTR shows.
+    let expected = format!("exit Some(0)\n--- out\nDONE {:>9}\nSTORED \\2252     \nBOUND 0001\n--- errors\n", 0);
+    assert_eq!(shown(&ran), expected);
+    drop();
+    let java = java_one_logged("jdyncodes", &program, &[], &input, &work, Some(&theirs)).unwrap_or_else(|why| panic!("{why}"));
+    assert_eq!(shown(&java), expected);
+    let (ours, theirs) = (fs::read_to_string(&ours).unwrap(), fs::read_to_string(&theirs).unwrap());
+    assert!(ours.contains("8790"), "{ours}");
+    assert_eq!(theirs, ours, "the log of Java and that of run");
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// What the Oracle JDBC driver does with the bytes of a CHAR or VARCHAR2 value (T0292, T0271 S4b),
+/// measured with the AL32UTF8 database of tools/oracle-db.sh and the ojdbc11 of [`jdbc::OJDBC_URL`]. The
+/// JDBC Developer's Guide (19 and 23, 4.4.3 "Class oracle.sql.CHAR", GUID-CFA6BCB6, in `reference/oracle/`) says that
+/// all character data goes through UCS2 and that oracle.sql.CHAR "does not prevent conversions";
+/// but an oracle.sql.CHAR in the character set of the database is sent with its bytes as they are,
+/// even bytes which are no character of it (X'8790' in AL32UTF8), and getBytes and getCHAR give
+/// the bytes which the column has, while getString gives U+FFFD for them. setBytes binds a RAW,
+/// which the database converts to hexadecimal characters. These are the ways by which Java could
+/// keep the bytes at a database of the character set of NLS_LANG (GUID-372A5104): Java sends the
+/// bytes of host variables as such a CHAR (T0292) and gets texts of CHAR data by getBytes (T0314,
+/// tests/oracle/samecharset-bytes.cbl); only the text of a statement goes as a String (`codesKept`).
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn jdbc_keeps_the_bytes_of_the_set_of_the_database() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-jdbcbytes-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let probe = r#"import java.sql.*;
+import oracle.jdbc.*;
+import oracle.sql.*;
+
+public class JdbcBytes {
+    static String hex(byte[] b) {
+        if (b == null) return "null";
+        StringBuilder s = new StringBuilder();
+        for (byte x : b) s.append(String.format("%02X", x));
+        return s.toString();
+    }
+
+    static String one(Connection c, String sql) throws SQLException {
+        try (Statement s = c.createStatement(); ResultSet r = s.executeQuery(sql)) {
+            r.next();
+            return r.getString(1);
+        }
+    }
+
+    public static void main(String[] a) throws Exception {
+        Connection c = DriverManager.getConnection("jdbc:oracle:thin:@" + a[0], a[1], a[2]);
+        System.out.println("set " + one(c, "SELECT value FROM nls_database_parameters WHERE parameter = 'NLS_CHARACTERSET'"));
+        try (Statement s = c.createStatement()) {
+            try { s.execute("DROP TABLE CBL_JDBCBYTES"); } catch (SQLException e) { }
+            s.execute("CREATE TABLE CBL_JDBCBYTES (K NUMBER, V VARCHAR2(20))");
+        }
+        CharacterSet set = CharacterSet.make(CharacterSet.AL32UTF8_CHARSET);
+        byte[][] sent = {{(byte) 0x87, (byte) 0x90}, {(byte) 0xE2, (byte) 0x89, (byte) 0x92}};
+        for (int k = 0; k < sent.length; k++) {
+            try (PreparedStatement p = c.prepareStatement("INSERT INTO CBL_JDBCBYTES VALUES (?, ?)")) {
+                p.setInt(1, k);
+                ((OraclePreparedStatement) p).setCHAR(2, new CHAR(sent[k], set));
+                p.execute();
+            }
+        }
+        try (PreparedStatement p = c.prepareStatement("INSERT INTO CBL_JDBCBYTES VALUES (?, ?)")) {
+            p.setInt(1, 2);
+            p.setBytes(2, sent[0]);
+            p.execute();
+        }
+        // A CHAR of another set needs orai18n.jar, which is not on the class path: ORA-17056; Java makes a CHAR only in AL32UTF8 (`CobolDatabase.DRIVER_KEEPS`), so never one of these.
+        try (PreparedStatement p = c.prepareStatement("INSERT INTO CBL_JDBCBYTES VALUES (?, ?)")) {
+            p.setInt(1, 3);
+            ((OraclePreparedStatement) p).setCHAR(2, new CHAR(sent[0], CharacterSet.make(CharacterSet.JA16SJIS_CHARSET)));
+            p.execute();
+            System.out.println("JA16SJIS CHAR bound");
+        } catch (SQLException e) {
+            System.out.println("JA16SJIS CHAR ORA-" + e.getErrorCode());
+        }
+        try (Statement s = c.createStatement(); ResultSet r = s.executeQuery("SELECT K, DUMP(V, 16), V, V, V FROM CBL_JDBCBYTES ORDER BY K")) {
+            while (r.next()) {
+                StringBuilder chars = new StringBuilder();
+                r.getString(5).codePoints().forEach(cp -> chars.append(String.format(" U+%04X", cp)));
+                System.out.println(r.getInt(1) + " " + r.getString(2) + " getBytes " + hex(r.getBytes(3)) + " getCHAR "
+                        + hex(((OracleResultSet) r).getCHAR(4).getBytes()) + " getString" + chars);
+            }
+        }
+        try (Statement s = c.createStatement()) {
+            s.execute("DROP TABLE CBL_JDBCBYTES");
+        }
+        c.close();
+    }
+}
+"#;
+    fs::write(work.join("JdbcBytes.java"), probe).unwrap();
+    let made = Command::new("javac").args(["-encoding", "UTF-8", "-nowarn", "-cp"]).arg(ojdbc()).arg("-d").arg(&work).arg(work.join("JdbcBytes.java")).output().expect("javac has to be on the PATH");
+    assert!(made.status.success(), "{}", shown(&made));
+    let separator = if cfg!(windows) { ";" } else { ":" };
+    let classpath = format!("{}{separator}{}", work.display(), ojdbc().display());
+    let ran = Command::new("java").arg("-cp").arg(&classpath).args(["JdbcBytes", &at, "COBALTITE", "COBALTITE"]).output().unwrap();
+    let expected = [
+        "set AL32UTF8",
+        "JA16SJIS CHAR ORA-17056",
+        "0 Typ=1 Len=2: 87,90 getBytes 8790 getCHAR 8790 getString U+FFFD U+FFFD",
+        "1 Typ=1 Len=3: e2,89,92 getBytes E28992 getCHAR E28992 getString U+2252",
+        "2 Typ=1 Len=4: 38,37,39,30 getBytes 38373930 getCHAR 38373930 getString U+0038 U+0037 U+0039 U+0030",
+    ];
+    assert_eq!(shown(&ran), format!("exit Some(0)\n--- out\n{}\n--- errors\n", expected.join("\n")));
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// A host variable whose bytes are not ASCII, at a database of the character set of NLS_LANG
+/// (AL32UTF8 on both sides): Java binds the bytes of the host variable as an oracle.sql.CHAR in the
+/// set of the database (`Bind.sent`, `setChars`, T0292), which the driver sends as they are
+/// (JDBC Developer's Guide 19, 4.4.3, GUID-CFA6BCB6, and `jdbc_keeps_the_bytes_of_the_set_of_the_database`),
+/// as ODPI-C sends them (GUID-372A5104). Both store X'E28992' with the three blanks of PIC X(6), which
+/// PICX=CHARF, the default, keeps (Pro*COBOL Programmer's Guide 10.2, 4-23, 14-25; T0352), and write the same log. The bytes
+/// which JA16SJIS reads as another code of their character (X'8790') are T0293's, with a database
+/// in JA16SJIS.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn host_bytes_in_java_at_the_set_of_the_database_guid_372a5104() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-jhostbytes-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let program = work.join("jhostbytes.cbl");
+    let data = [
+        "01 SQLCA.",
+        "   05 SQLCAID PIC X(8).",
+        "   05 SQLCABC PIC S9(9) COMP-5.",
+        "   05 SQLCODE PIC S9(9) COMP-5.",
+        "   05 SQLERRM.",
+        "      49 SQLERRML PIC S9(4) COMP-5.",
+        "      49 SQLERRMC PIC X(70).",
+        "   05 SQLERRP PIC X(8).",
+        "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.",
+        "   05 SQLWARN PIC X(8).",
+        "   05 SQLEXT PIC X(8).",
+        "01 USR PIC X(10) VALUE \"COBALTITE\".",
+        "01 PWD PIC X(10) VALUE \"COBALTITE\".",
+        "01 SHOWN PIC -(8)9.",
+        "01 NM PIC X(6).",
+        "01 STORED PIC X(12).",
+    ];
+    // The table is dropped before, by the test.
+    let procedure = [
+        "EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+        "EXEC SQL CREATE TABLE CBL_JHOSTBYTES (T VARCHAR2(10))",
+        "  END-EXEC.",
+        "MOVE X'E28992' TO NM.",
+        "EXEC SQL INSERT INTO CBL_JHOSTBYTES VALUES (:NM) END-EXEC.",
+        "MOVE SQLCODE TO SHOWN. DISPLAY \"INSERT \" SHOWN.",
+        "EXEC SQL SELECT RAWTOHEX(UTL_RAW.CAST_TO_RAW(T))",
+        "  INTO :STORED FROM CBL_JHOSTBYTES END-EXEC.",
+        "DISPLAY \"STORED \" STORED.",
+        "EXEC SQL DROP TABLE CBL_JHOSTBYTES END-EXEC.",
+        "EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+        "STOP RUN.",
+    ];
+    let source = format!(
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. JHOSTBYT.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n{}\n       PROCEDURE DIVISION.\n{}\n",
+        data.map(|l| format!("       {l}")).join("\n"),
+        procedure.map(|l| format!("           {l}")).join("\n")
+    );
+    assert!(source.lines().all(|l| l.len() <= 72), "{source}");
+    fs::write(&program, source).unwrap();
+    let input = work.join("database.toml");
+    fs::write(&input, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }}\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    let drop = || {
+        use cobaltite_description::sql::database::Database;
+        let mut db = cobaltite_description::sql::Oracle::new(at.clone(), None);
+        db.connect("COBALTITE", "COBALTITE", None).unwrap_or_else(|e| panic!("COBALTITE/COBALTITE, which tools/oracle-db.sh makes: {e:?}"));
+        let _ = db.execute(&"DROP TABLE CBL_JHOSTBYTES".into(), &mut []);
+        db.disconnect().unwrap();
+    };
+    let _serially = COBALTITE_PROGRAM_TABLES.lock().unwrap_or_else(|e| e.into_inner());
+    let expected = format!("exit Some(0)\n--- out\nINSERT {:>9}\nSTORED E28992202020\n--- errors\n", 0);
+    let (ours, theirs) = (work.join("run.log"), work.join("java.log"));
+    drop();
+    let ran = cobaltite().args(["run", "--dialect", "ibm", "--sql", "oracle", "--input"]).arg(&input).arg(&program).current_dir(&work).env("COBALTITE_DATABASE_LOG", &ours).output().unwrap();
+    assert_eq!(shown(&ran), expected);
+    drop();
+    let java = java_one_logged("jhostbytes", &program, &[], &input, &work, Some(&theirs)).unwrap_or_else(|why| panic!("{why}"));
+    assert_eq!(shown(&java), expected);
+    let (ours, theirs) = (fs::read_to_string(&ours).unwrap(), fs::read_to_string(&theirs).unwrap());
+    assert!(ours.contains("[\"bytes\",\"E28992"), "{ours}");
+    assert_eq!(theirs, ours, "the log of Java and that of run");
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// A host table of CHARF in a block of PL/SQL is bound as a CHAR of the bytes of its element, and a
+/// CHARF host variable as a CHAR of its bytes (Pro*COBOL Programmer's Guide 19c, 4.1.2.2
+/// GUID-C6E97CC3, 6.6 GUID-F737A34F; T0387): a shorter value which the block gives one comes back blank-padded to the element (PL/SQL Language
+/// Reference 19c, "How Blank-Padding Works"). A longer one is USQ051, which no manual settles (6.1.3.2
+/// GUID-EDB24807; OCI Programmer's Guide 19c, GUID-2A4C92CD), measured on Oracle Database Free
+/// 23.26.4 with the AL32UTF8 database of tools/oracle-db.sh:
+/// - without NLS_LANG, in the character set of the database, it ends with ORA-06502: refused after
+///   the block by default, the SQLCODE -6502 of the database with `measured`, with the notice;
+/// - with NLS_LANG in JA16SJIS it comes back cut to the bytes of the element with no sign of it:
+///   refused by default before the first block runs, cut with `measured`, with the notice.
+/// Java refuses a host table of CHARF in a block before it runs (`blocktable-charf.java.out`).
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn a_longer_value_for_a_charf_table_in_a_block_usq051() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-usq051-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let program = work.join("usq051.cbl");
+    let data = [
+        "01 SQLCA.",
+        "   05 SQLCAID PIC X(8).",
+        "   05 SQLCABC PIC S9(9) COMP-5.",
+        "   05 SQLCODE PIC S9(9) COMP-5.",
+        "   05 SQLERRM.",
+        "      49 SQLERRML PIC S9(4) COMP-5.",
+        "      49 SQLERRMC PIC X(70).",
+        "   05 SQLERRP PIC X(8).",
+        "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.",
+        "   05 SQLWARN PIC X(8).",
+        "   05 SQLEXT PIC X(8).",
+        "01 USR PIC X(10) VALUE \"COBALTITE\".",
+        "01 PWD PIC X(10) VALUE \"COBALTITE\".",
+        "01 SHOWN PIC -(8)9.",
+        "01 ELEM PIC X(4) OCCURS 2 TIMES.",
+        "01 NM PIC X(4).",
+    ];
+    let procedure = [
+        "EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+        "MOVE \"AB\" TO ELEM(1). MOVE \"CD\" TO ELEM(2).",
+        "EXEC SQL EXECUTE BEGIN :ELEM(1) := 'Z';",
+        "  @ END;",
+        "END-EXEC.",
+        "MOVE SQLCODE TO SHOWN.",
+        "DISPLAY \"SHORT\" SHOWN \" [\" ELEM(1) \"][\" ELEM(2) \"]\".",
+        "MOVE \"AB\" TO NM.",
+        "EXEC SQL EXECUTE BEGIN :NM := 'Q';",
+        "  @ END;",
+        "END-EXEC.",
+        "MOVE SQLCODE TO SHOWN. DISPLAY \"ONE\" SHOWN \" [\" NM \"]\".",
+        "EXEC SQL EXECUTE BEGIN :ELEM(1) := 'ABCDEF';",
+        "  @ END;",
+        "END-EXEC.",
+        "MOVE SQLCODE TO SHOWN.",
+        "DISPLAY \"LONG\" SHOWN \" [\" ELEM(1) \"][\" ELEM(2) \"]\".",
+        "EXEC SQL EXECUTE BEGIN :NM := 'ABCDEF';",
+        "  @ END;",
+        "END-EXEC.",
+        "MOVE SQLCODE TO SHOWN. DISPLAY \"ONELONG\" SHOWN \" [\" NM \"]\".",
+        "EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+        "STOP RUN.",
+    ];
+    let source = format!(
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. USQ051.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n{}\n       PROCEDURE DIVISION.\n{}\n",
+        data.map(|l| format!("       {l}")).join("\n"),
+        procedure.map(|l| format!("           {l}")).join("\n")
+    );
+    // Oracle shares the cursor of a block between sessions with the size of each bind which the session
+    // that parsed it gave PL/SQL, so a session of the other character set would get ORA-06502 "host bind
+    // array too small" for the table even with a shorter value (measured, T0387): the blocks of the runs
+    // with NLS_LANG in JA16SJIS differ by one more NULL;, and from those other tests run.
+    let run = |nls_lang: Option<&str>, level: Option<&str>| {
+        let source = source.replace('@', if nls_lang.is_some() { "NULL; NULL;" } else { "NULL;" });
+        assert!(source.lines().all(|l| l.len() <= 72), "{source}");
+        fs::write(&program, source).unwrap();
+        let input = work.join("database.toml");
+        let environment = nls_lang.map_or(String::new(), |n| format!("environment = {{ NLS_LANG = \"{n}\" }}\n"));
+        fs::write(&input, format!("format = 1\n{environment}[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+        let mut c = cobaltite();
+        c.args(["run", "--dialect", "ibm", "--sql", "oracle"]);
+        if let Some(level) = level {
+            c.args(["--unspecified", level]);
+        }
+        c.arg("--input").arg(&input).arg(&program).current_dir(&work).output().unwrap()
+    };
+    let point = "USQ051 unspecified.sql.block-charf-longer, unknown: ";
+    let short = format!("SHORT{:>9} [Z   ][CD  ]\nONE{:>9} [Q   ]\n", 0, 0);
+    // In the character set of the database: ORA-06502.
+    let refused = run(None, None);
+    let (out, errors) = (String::from_utf8_lossy(&refused.stdout).into_owned(), String::from_utf8_lossy(&refused.stderr).into_owned());
+    assert_eq!(out, short, "{}", shown(&refused));
+    assert!(errors.contains("ended with ORA-06502") && errors.contains(point) && errors.contains("--unspecified USQ051=<level> accepts it with measured"), "{}", shown(&refused));
+    assert_ne!(refused.status.code(), Some(0), "{}", shown(&refused));
+    let measured = run(None, Some("USQ051=measured"));
+    let (out, errors) = (String::from_utf8_lossy(&measured.stdout).into_owned(), String::from_utf8_lossy(&measured.stderr).into_owned());
+    assert_eq!(out, format!("{short}LONG{:>9} [Z   ][CD  ]\nONELONG{:>9} [Q   ]\n", -6502, -6502), "{}", shown(&measured));
+    assert!(errors.contains(point) && errors.contains("the value oracle measured on Oracle Database Free 23.26.4 is used"), "{}", shown(&measured));
+    assert_eq!(measured.status.code(), Some(0), "{}", shown(&measured));
+    // NLS_LANG in another character set: cut with no sign of it, so refused before the first block.
+    let sjis = Some("JAPANESE_JAPAN.JA16SJIS");
+    let refused = run(sjis, None);
+    let (out, errors) = (String::from_utf8_lossy(&refused.stdout).into_owned(), String::from_utf8_lossy(&refused.stderr).into_owned());
+    assert_eq!(out, "", "{}", shown(&refused));
+    assert!(errors.contains("with NLS_LANG in another character set than the database") && errors.contains(point), "{}", shown(&refused));
+    assert_ne!(refused.status.code(), Some(0), "{}", shown(&refused));
+    let measured = run(sjis, Some("USQ051=measured"));
+    let (out, errors) = (String::from_utf8_lossy(&measured.stdout).into_owned(), String::from_utf8_lossy(&measured.stderr).into_owned());
+    assert_eq!(out, format!("{short}LONG{:>9} [ABCD][CD  ]\nONELONG{:>9} [ABCD]\n", 0, 0), "{}", shown(&measured));
+    assert!(errors.contains(point) && errors.contains("measured on Oracle Database Free 23.26.4"), "{}", shown(&measured));
+    assert_eq!(measured.status.code(), Some(0), "{}", shown(&measured));
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// A program of the tests of USQ051 at each place which refuses it (to_database.rs, `executed_call`,
+/// `executed_block` and the loop of a block of dynamic SQL executed once for each element): the
+/// SQLCA, USR, PWD, SHOWN, ELEM (PIC X(4) OCCURS 2), NM (PIC X(4)), STMT (PIC X(120)), then `data` and
+/// `procedure`. `@` is where the runs with NLS_LANG in JA16SJIS make the text of a statement other
+/// than that of the runs without it, as Oracle shares a cursor with the sizes of the binds of the
+/// session which parsed it (T0387).
+struct Usq051 {
+    at: String,
+    work: PathBuf,
+    source: String,
+    apart: (&'static str, &'static str),
+}
+
+impl Usq051 {
+    fn new(name: &str, data: &[&str], procedure: &[&str], apart: (&'static str, &'static str)) -> Usq051 {
+        let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+        let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-{name}-{}", std::process::id()));
+        fs::create_dir_all(&work).unwrap();
+        let common = [
+            "01 SQLCA.",
+            "   05 SQLCAID PIC X(8).",
+            "   05 SQLCABC PIC S9(9) COMP-5.",
+            "   05 SQLCODE PIC S9(9) COMP-5.",
+            "   05 SQLERRM.",
+            "      49 SQLERRML PIC S9(4) COMP-5.",
+            "      49 SQLERRMC PIC X(70).",
+            "   05 SQLERRP PIC X(8).",
+            "   05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.",
+            "   05 SQLWARN PIC X(8).",
+            "   05 SQLEXT PIC X(8).",
+            "01 USR PIC X(10) VALUE \"COBALTITE\".",
+            "01 PWD PIC X(10) VALUE \"COBALTITE\".",
+            "01 SHOWN PIC -(8)9.",
+            "01 ELEM PIC X(4) OCCURS 2 TIMES.",
+            "01 NM PIC X(4).",
+            "01 STMT PIC X(120).",
+        ];
+        let source = format!(
+            "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. {}.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n{}\n       PROCEDURE DIVISION.\n{}\n",
+            name.to_uppercase(),
+            common.iter().chain(data).map(|l| format!("       {l}")).collect::<Vec<_>>().join("\n"),
+            procedure.iter().map(|l| format!("           {l}")).collect::<Vec<_>>().join("\n")
+        );
+        Usq051 { at, work, source, apart }
+    }
+
+    /// `run` of the program with NLS_LANG `nls_lang` (none: in the character set of the database) and
+    /// the level `level` of `--unspecified`.
+    fn run(&self, nls_lang: Option<&str>, level: Option<&str>) -> Output {
+        self.run_with(nls_lang, level, false)
+    }
+
+    /// [`Usq051::run`], with `plsql = "interpreter"` if `interpreter`: the interpreter of PL/SQL
+    /// executes the blocks beside the database (T0391).
+    fn run_with(&self, nls_lang: Option<&str>, level: Option<&str>, interpreter: bool) -> Output {
+        let source = self.source.replace('@', if nls_lang.is_some_and(|n| n.ends_with("JA16SJIS")) { self.apart.1 } else { self.apart.0 });
+        assert!(source.lines().all(|l| l.len() <= 72), "{source}");
+        let program = self.work.join("usq051.cbl");
+        fs::write(&program, source).unwrap();
+        let input = self.work.join("database.toml");
+        let environment = nls_lang.map_or(String::new(), |n| format!("environment = {{ NLS_LANG = \"{n}\" }}\n"));
+        let plsql = if interpreter { "plsql = \"interpreter\"\n" } else { "" };
+        fs::write(&input, format!("format = 1\n{environment}[database]\nkind = \"oracle:23\"\nconnect = \"{}\"\n{plsql}", self.at)).unwrap();
+        let mut c = cobaltite();
+        c.args(["run", "--dialect", "ibm", "--sql", "oracle"]);
+        if let Some(level) = level {
+            c.args(["--unspecified", level]);
+        }
+        c.arg("--input").arg(&input).arg(&program).current_dir(&self.work).output().unwrap()
+    }
+
+    /// The four runs: in the character set of the database, refused after the statement by default
+    /// with `short` before, `short` and `same` with `measured`; with NLS_LANG in JA16SJIS refused
+    /// before the first statement by default, `short` and `sjis` with `measured`.
+    fn check(&self, short: &str, same: &str, sjis: &str) {
+        let point = "USQ051 unspecified.sql.block-charf-longer, unknown: ";
+        let out = |o: &Output| (String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned());
+        let refused = self.run(None, None);
+        let (o, e) = out(&refused);
+        assert_eq!(o, short, "{}", shown(&refused));
+        assert!(e.contains("ended with ORA-06502 of a buffer or host bind array too small") && e.contains(point), "{}", shown(&refused));
+        assert_ne!(refused.status.code(), Some(0), "{}", shown(&refused));
+        let measured = self.run(None, Some("USQ051=measured"));
+        let (o, e) = out(&measured);
+        assert_eq!(o, format!("{short}{same}"), "{}", shown(&measured));
+        assert!(e.contains(point) && e.contains("the value oracle measured on Oracle Database Free 23.26.4 is used"), "{}", shown(&measured));
+        assert_eq!(measured.status.code(), Some(0), "{}", shown(&measured));
+        let japanese = Some("JAPANESE_JAPAN.JA16SJIS");
+        let refused = self.run(japanese, None);
+        let (o, e) = out(&refused);
+        assert_eq!(o, "", "{}", shown(&refused));
+        assert!(e.contains("with NLS_LANG in another character set than the database") && e.contains(point), "{}", shown(&refused));
+        assert_ne!(refused.status.code(), Some(0), "{}", shown(&refused));
+        let measured = self.run(japanese, Some("USQ051=measured"));
+        let (o, e) = out(&measured);
+        assert_eq!(o, format!("{short}{sjis}"), "{}", shown(&measured));
+        assert!(e.contains(point) && e.contains("measured on Oracle Database Free 23.26.4"), "{}", shown(&measured));
+        assert_eq!(measured.status.code(), Some(0), "{}", shown(&measured));
+    }
+}
+
+impl Drop for Usq051 {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.work);
+    }
+}
+
+/// USQ051 at the CALL of a stored procedure with a CHARF host variable, which the procedure may give
+/// a value (`executed_call` of a static CALL; Pro*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3,
+/// 6.1.3.2 GUID-EDB24807): a shorter value comes back blank-padded, a longer one is the point, as in
+/// `a_longer_value_for_a_charf_table_in_a_block_usq051`.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn a_longer_value_by_call_usq051() {
+    let p = Usq051::new(
+        "usq051c",
+        &[],
+        &[
+            "EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+            "STRING \"CREATE OR REPLACE PROCEDURE CBL_U51C(X OUT CHAR,\"",
+            "  \" V VARCHAR2) IS BEGIN X := V; END;\"",
+            "  DELIMITED BY SIZE INTO STMT.",
+            "EXEC SQL EXECUTE IMMEDIATE :STMT END-EXEC.",
+            "MOVE \"AB\" TO NM.",
+            "EXEC SQL CALL CBL_U51C(:NM, 'Q' @) END-EXEC.",
+            "MOVE SQLCODE TO SHOWN. DISPLAY \"ONE\" SHOWN \" [\" NM \"]\".",
+            "EXEC SQL CALL CBL_U51C(:NM, 'ABCDEF' @) END-EXEC.",
+            "MOVE SQLCODE TO SHOWN. DISPLAY \"ONELONG\" SHOWN \" [\" NM \"]\".",
+            "EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+            "STOP RUN.",
+        ],
+        ("", "|| NULL"),
+    );
+    p.check(&format!("ONE{:>9} [Q   ]\n", 0), &format!("ONELONG{:>9} [Q   ]\n", -6502), &format!("ONELONG{:>9} [ABCD]\n", 0));
+}
+
+/// The interpreter of PL/SQL beside the database (`plsql = "interpreter"`) binds a CHARF host
+/// variable and an element of a CHARF host table in a block as the database path does, a CHAR of
+/// the bytes of the item (Pro*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3, 6.6
+/// GUID-F737A34F; T0387, T0391), and does what Oracle Database Free does with it: the value as it
+/// came, a shorter one which the block gives padded, compared blank-padded, and a longer one
+/// VALUE_ERROR at the assignment, which a handler of the block takes (case D, measured on Oracle
+/// Database Free 23.26.4 2026-12-25 for an element too, whose ORA-06502 ending a block says "host bind array too small", ledger T0387-afcm.out). A
+/// longer one which ends the block is USQ051 in both alike (6.1.3.2 GUID-EDB24807): refused after
+/// the block by default, its SQLCODE with `measured`; with NLS_LANG in JA16SJIS refused before the
+/// block by default, and with `measured`, where the database cuts it, the interpreter refuses, as
+/// the size which Oracle gives PL/SQL then is in no manual (OCI Programmer's Guide 19c,
+/// GUID-2A4C92CD).
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn the_interpreter_binds_a_charf_as_the_database_does_guid_c6e97cc3() {
+    let out = |o: &Output| (String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned());
+    let lengths = ["01 L1 PIC 9 VALUE 0.", "01 L2 PIC 9 VALUE 0.", "01 L3 PIC 9 VALUE 0."];
+    let p = Usq051::new(
+        "t0391s",
+        &lengths,
+        &[
+            "EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+            "MOVE \"AB\" TO NM ELEM(1). MOVE \"CD\" TO ELEM(2).",
+            "EXEC SQL EXECUTE BEGIN :L1 := LENGTH(:NM); :NM := 'Q';",
+            "  :L2 := LENGTH(:NM);",
+            "  :L3 := CASE WHEN :NM = 'Q' THEN 1 ELSE 0 END;",
+            "  @ END;",
+            "END-EXEC.",
+            "MOVE SQLCODE TO SHOWN.",
+            "DISPLAY \"A\" SHOWN \" [\" NM \"] \" L1 L2 L3.",
+            "EXEC SQL EXECUTE BEGIN :ELEM(2) := 'Z';",
+            "  :L1 := LENGTH(:ELEM(2)); :L2 := LENGTH(:ELEM(1));",
+            "  @ END;",
+            "END-EXEC.",
+            "MOVE SQLCODE TO SHOWN.",
+            "DISPLAY \"B\" SHOWN \" [\" ELEM(1) \"][\" ELEM(2) \"] \" L1 L2.",
+            "MOVE 0 TO L1.",
+            "EXEC SQL EXECUTE BEGIN BEGIN :NM := 'ABCDEF';",
+            "  EXCEPTION WHEN VALUE_ERROR THEN :L1 := 9; END;",
+            "  @ END;",
+            "END-EXEC.",
+            "MOVE SQLCODE TO SHOWN.",
+            "DISPLAY \"C\" SHOWN \" [\" NM \"] \" L1.",
+            "MOVE 0 TO L1.",
+            "EXEC SQL EXECUTE BEGIN BEGIN :ELEM(1) := 'ABCDEF';",
+            "  EXCEPTION WHEN VALUE_ERROR THEN :L1 := 9; END;",
+            "  @ END;",
+            "END-EXEC.",
+            "MOVE SQLCODE TO SHOWN.",
+            "DISPLAY \"D\" SHOWN \" [\" ELEM(1) \"] \" L1.",
+            "EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+            "STOP RUN.",
+        ],
+        ("NULL; NULL; NULL;", "NULL; NULL; NULL; NULL;"),
+    );
+    let expected = format!("A{:>9} [Q   ] 441\nB{:>9} [AB  ][Z   ] 44\nC{:>9} [Q   ] 9\nD{:>9} [AB  ] 9\n", 0, 0, 0, 0);
+    for interpreter in [false, true] {
+        let o = p.run_with(None, None, interpreter);
+        assert_eq!(out(&o).0, expected, "interpreter {interpreter}: {}", shown(&o));
+        assert_eq!(o.status.code(), Some(0), "interpreter {interpreter}: {}", shown(&o));
+    }
+    let q = Usq051::new(
+        "t0391l",
+        &[],
+        &[
+            "EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+            "MOVE \"AB\" TO NM ELEM(1). MOVE \"CD\" TO ELEM(2).",
+            "EXEC SQL EXECUTE BEGIN :NM := 'ABCDEF';",
+            "  @ END; END-EXEC.",
+            "MOVE SQLCODE TO SHOWN. DISPLAY \"ONELONG\" SHOWN \" [\" NM \"]\".",
+            "EXEC SQL EXECUTE BEGIN :ELEM(1) := 'ABCDEF';",
+            "  @ END;",
+            "END-EXEC.",
+            "MOVE SQLCODE TO SHOWN.",
+            "DISPLAY \"LONG\" SHOWN \" [\" ELEM(1) \"][\" ELEM(2) \"]\".",
+            "EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+            "STOP RUN.",
+        ],
+        ("NULL; NULL; NULL;", "NULL; NULL; NULL; NULL;"),
+    );
+    let point = "USQ051 unspecified.sql.block-charf-longer, unknown: ";
+    let japanese = Some("JAPANESE_JAPAN.JA16SJIS");
+    for interpreter in [false, true] {
+        let refused = q.run_with(None, None, interpreter);
+        let (o, e) = out(&refused);
+        assert_eq!(o, "", "interpreter {interpreter}: {}", shown(&refused));
+        assert!(e.contains("ended with ORA-06502 of a buffer or host bind array too small") && e.contains(point), "interpreter {interpreter}: {}", shown(&refused));
+        let measured = q.run_with(None, Some("USQ051=measured"), interpreter);
+        let (o, _) = out(&measured);
+        assert_eq!(o, format!("ONELONG{:>9} [AB  ]\nLONG{:>9} [AB  ][CD  ]\n", -6502, -6502), "interpreter {interpreter}: {}", shown(&measured));
+        let refused = q.run_with(japanese, None, interpreter);
+        let (o, e) = out(&refused);
+        assert_eq!(o, "", "interpreter {interpreter}: {}", shown(&refused));
+        assert!(e.contains("with NLS_LANG in another character set than the database") && e.contains(point), "interpreter {interpreter}: {}", shown(&refused));
+    }
+    let cut = q.run_with(japanese, Some("USQ051=measured"), false);
+    assert_eq!(out(&cut).0, format!("ONELONG{:>9} [ABCD]\nLONG{:>9} [ABCD][CD  ]\n", 0, 0), "{}", shown(&cut));
+    let refused = q.run_with(japanese, Some("USQ051=measured"), true);
+    let (o, e) = out(&refused);
+    assert_eq!(o, "", "{}", shown(&refused));
+    assert!(e.contains("not supported yet in PL/SQL: a CHARF host variable or host table which the block may give a value, with NLS_LANG in JA16SJIS"), "{}", shown(&refused));
+    assert_ne!(refused.status.code(), Some(0), "{}", shown(&refused));
+}
+
+/// USQ051 at a block of dynamic SQL with CHARF host variables (`executed_call` of EXECUTE ... USING;
+/// Pro*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3, 6.1.3.2 GUID-EDB24807). Another ORA-06502,
+/// of TO_NUMBER, is no USQ051: the program gets it in SQLCODE, at the default level too; and an
+/// ORA-06502 in a language whose texts Cobaltite does not know, French, is refused, as it cannot tell
+/// which it is (`too_small` of to_database.rs).
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn a_longer_value_by_dynamic_sql_usq051() {
+    let p = Usq051::new(
+        "usq051d",
+        &["01 SRC PIC X(8)."],
+        &[
+            "EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+            "MOVE \"AB\" TO NM. MOVE \"Q\" TO SRC.",
+            "MOVE \"BEGIN :A := RTRIM(:B); @ END;\" TO STMT.",
+            "EXEC SQL PREPARE S FROM :STMT END-EXEC.",
+            "EXEC SQL EXECUTE S USING :NM, :SRC END-EXEC.",
+            "MOVE SQLCODE TO SHOWN. DISPLAY \"ONE\" SHOWN \" [\" NM \"]\".",
+            "MOVE \"BEGIN :A := TO_NUMBER('X'); @ END;\" TO STMT.",
+            "EXEC SQL PREPARE T FROM :STMT END-EXEC.",
+            "EXEC SQL EXECUTE T USING :NM END-EXEC.",
+            "MOVE SQLCODE TO SHOWN. DISPLAY \"NUMBER\" SHOWN \" [\" NM \"]\".",
+            "MOVE \"ABCDEF\" TO SRC.",
+            "EXEC SQL EXECUTE S USING :NM, :SRC END-EXEC.",
+            "MOVE SQLCODE TO SHOWN. DISPLAY \"ONELONG\" SHOWN \" [\" NM \"]\".",
+            "EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+            "STOP RUN.",
+        ],
+        ("NULL;", "NULL; NULL;"),
+    );
+    let short = format!("ONE{:>9} [Q   ]\nNUMBER{:>9} [Q   ]\n", 0, -6502);
+    p.check(&short, &format!("ONELONG{:>9} [Q   ]\n", -6502), &format!("ONELONG{:>9} [ABCD]\n", 0));
+    let french = p.run(Some("FRENCH_FRANCE.AL32UTF8"), None);
+    let errors = String::from_utf8_lossy(&french.stderr);
+    assert!(errors.contains("in a language whose texts of ORA-06502 Cobaltite does not know"), "{}", shown(&french));
+    assert_ne!(french.status.code(), Some(0), "{}", shown(&french));
+}
+
+/// USQ051 at a block of dynamic SQL with a CHARF host table of ARRAYLEN ... EXECUTE (`executed_block`;
+/// Pro*COBOL Programmer's Guide 19c, 6.6 GUID-F737A34F, 6.6.1 GUID-FD098D13, 6.1.3.2 GUID-EDB24807).
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn a_longer_value_by_dynamic_sql_with_arraylen_usq051() {
+    let p = Usq051::new(
+        "usq051a",
+        &["01 SRC PIC X(8).", "01 DIM PIC S9(9) COMP VALUE 2.", "    EXEC SQL ARRAYLEN ELEM (DIM) EXECUTE END-EXEC."],
+        &[
+            "EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+            "MOVE \"AB\" TO ELEM(1). MOVE \"CD\" TO ELEM(2). MOVE \"Z\" TO SRC.",
+            "MOVE \"BEGIN :A(1) := RTRIM(:B); @ END;\" TO STMT.",
+            "EXEC SQL PREPARE S FROM :STMT END-EXEC.",
+            "EXEC SQL EXECUTE S USING :ELEM, :SRC END-EXEC.",
+            "MOVE SQLCODE TO SHOWN.",
+            "DISPLAY \"SHORT\" SHOWN \" [\" ELEM(1) \"][\" ELEM(2) \"]\".",
+            "MOVE \"ABCDEF\" TO SRC.",
+            "EXEC SQL EXECUTE S USING :ELEM, :SRC END-EXEC.",
+            "MOVE SQLCODE TO SHOWN.",
+            "DISPLAY \"LONG\" SHOWN \" [\" ELEM(1) \"][\" ELEM(2) \"]\".",
+            "EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+            "STOP RUN.",
+        ],
+        ("NULL;", "NULL; NULL;"),
+    );
+    p.check(&format!("SHORT{:>9} [Z   ][CD  ]\n", 0), &format!("LONG{:>9} [Z   ][CD  ]\n", -6502), &format!("LONG{:>9} [ABCD][CD  ]\n", 0));
+}
+
+/// USQ051 at a block of dynamic SQL with CHARF host tables without ARRAYLEN ... EXECUTE, which is
+/// executed once for each element (Pro*COBOL Programmer's Guide 10.2, 6-13; 19c, 4.1.2.2
+/// GUID-C6E97CC3, 6.1.3.2 GUID-EDB24807): the times before the longer value have set their elements.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn a_longer_value_by_dynamic_sql_once_for_each_element_usq051() {
+    let p = Usq051::new(
+        "usq051e",
+        &["01 SRC PIC X(8) OCCURS 2 TIMES."],
+        &[
+            "EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
+            "MOVE \"AB\" TO ELEM(1). MOVE \"CD\" TO ELEM(2).",
+            "MOVE \"Z\" TO SRC(1). MOVE \"Y\" TO SRC(2).",
+            "MOVE \"BEGIN :A := RTRIM(:B); @ END;\" TO STMT.",
+            "EXEC SQL PREPARE S FROM :STMT END-EXEC.",
+            "EXEC SQL EXECUTE S USING :ELEM, :SRC END-EXEC.",
+            "MOVE SQLCODE TO SHOWN.",
+            "DISPLAY \"SHORT\" SHOWN \" [\" ELEM(1) \"][\" ELEM(2) \"]\".",
+            "MOVE \"ABCDEF\" TO SRC(2).",
+            "EXEC SQL EXECUTE S USING :ELEM, :SRC END-EXEC.",
+            "MOVE SQLCODE TO SHOWN.",
+            "DISPLAY \"LONG\" SHOWN \" [\" ELEM(1) \"][\" ELEM(2) \"]\".",
+            "EXEC SQL COMMIT WORK RELEASE END-EXEC.",
+            "STOP RUN.",
+        ],
+        ("NULL;", "NULL; NULL;"),
+    );
+    p.check(&format!("SHORT{:>9} [Z   ][Y   ]\n", 0), &format!("LONG{:>9} [Z   ][Y   ]\n", -6502), &format!("LONG{:>9} [Z   ][ABCD]\n", 0));
 }

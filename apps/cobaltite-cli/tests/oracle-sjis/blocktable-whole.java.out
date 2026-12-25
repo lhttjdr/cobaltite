@@ -1,0 +1,3 @@
+SQLCODE        0
+--- refused
+not supported in Java: the host table of the bind variable 1 in a block of PL/SQL other than by its elements

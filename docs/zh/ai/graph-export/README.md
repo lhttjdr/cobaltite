@@ -1,0 +1,393 @@
+# 图导出：控制流与数据流的 JSON lines（格式 14）
+
+`cobaltite analyze` 输出的 JSON lines：每个程序的控制流和数据流，供图数据库使用。
+
+相关：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文档目录](../../README.md#文档目录)
+
+状态：格式 14（2026-12-25：在格式 13 基础上，版本的存储规则未知时不写偏移、长度和组的大小，见[存储规则未知](#存储规则未知)；格式 13，2026-12-23：在格式 12 基础上，类的工厂、对象、`CLASS-OBJECT` 和方法有了各自的 ID，见 [ID](#id)；格式 12，2026-12-22：在加入 IBM MQ 调用的格式 11 基础上，`REACHES` 改为经过共享的 `Definitions` 顶点，见[数据流](#数据流)），2026-12-21 已实现（大小与速度见[压缩与速度](speed.md#压缩与速度)）。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
+
+`cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
+
+- [命令](#命令)
+- [分层](#分层)
+- [行格式](#行格式)
+- [ID](#id)
+- [位置](#位置)
+- [顶点](#顶点)
+- [边](#边)
+- [控制流](#控制流)
+- [数据流](#数据流)
+- [程序之间](#程序之间)
+- [存储规则未知](#存储规则未知)
+- [未知](#未知)
+- [单元、键与清单](units.md#单元键与清单)
+- [上层](units.md#上层)
+- [控制级别](units.md#控制级别)
+- [摘要级别](units.md#摘要级别)
+- [下钻到单个程序](units.md#下钻到单个程序)
+- [导入 ArcadeDB](arcadedb.md#导入-arcadedb)
+- [压缩与速度](speed.md#压缩与速度)
+- [测试](speed.md#测试)
+- [基于哪些现有分析](speed.md#基于哪些现有分析)
+
+## 命令
+
+```
+cobaltite analyze --project <dir> -o <base> [--level full|summary] [--compress gzip|none]
+cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whole-callers] [--apply-sql]
+```
+
+- `--project <dir>`：项目及其设置 `cobaltite.toml`，与 `export`、`find` 相同：源文件、方言、格式、编码、copybook 路径、SQL 预编译器、CICS。
+- `-o <dir>`：输出目录。每次重新写，原有内容会被删除。
+- `--base <manifest>`：输出上层，即与该底层的差异。不给这个选项时输出底层，即整个项目。
+- `--whole-callers`：在上层里，把与其他程序之间的边有变化的程序整个作为一个单元输出。适用于索引工具只能整程序替换的情况。
+- `-j, --jobs <n>`：同时分析的文件数，每个文件一个线程（默认每个 CPU 一个，最多 12 个，因为每个线程持有约 128 MB 的解析结果：不超过可用内存的一半，也不超过 1.5 GB）。与 `check` 一样，线程数不同，输出相同。
+- `--compress gzip|none`：默认 `gzip`：`graph.ndjson.gz` 和 `upsert.jsonl.gz` 是 gzip（每段 8 MB，多线程压缩，所以任何 `-j` 下字节都相同）。ArcadeDB 26.12.1 的 `IMPORT DATABASE` 能导入 `.gz`，不能读 `.zst`。`none` 写纯文本的 `graph.ndjson` 和 `upsert.jsonl`。
+- `--level full|control|summary`：默认 `full`，完整的图。`control` 是除数据的到达定义（`Definitions` 顶点以及 `DEFINES_INTO` 和 `REACHES` 边）之外的完整图（[控制级别](units.md#控制级别)）。`summary` 只写程序、例程、copybook、文件、文件描述、表、列、容器、事务、节、段落以及 CALL 和 EXEC CICS 语句，程序与其节、段落之间的 CONTAINS，以及 COPIES、到文件描述的 DEFINES、ASSIGNED_TO、STARTS、CALLS、RUNS：没有其他语句、基本块、数据项、`Definitions`、DEFINES_INTO、REACHES、USES、PASSES（[摘要级别](units.md#摘要级别)）。清单记下级别，底层只能在自己的级别下使用。
+- `--apply-sql`（配合 `--base`）：同时写 `apply.sql`，即 `delete.jsonl` 和 `upsert.jsonl` 的 ArcadeDB 脚本。不加这个选项就不写。
+- `--program <name>`：只写一个程序的底层，即它源文件所在的单元在完整级别下的图（[下钻到单个程序](units.md#下钻到单个程序)）。
+- `--stats`：按顶点、边的类型打印图的行数和字节数，从大到小。
+- `--units-plain`：单元文件写成普通的 `.jsonl`，不写二进制的 `.cgu.gz`（调试用）。
+
+只要输出写成功，退出码就是 0，即使有程序分析失败。这些程序和原因记在清单里，见[未知](#未知)。
+
+## 分层
+
+索引工具按层保存这张图：
+
+- **底层**：整个项目，由 `analyze -o <base>` 生成，只导入一次。
+- **上层**：只含与某个底层的差异，由 `analyze --base` 生成。它不是与上一次运行的差异：每个上层都相对它指定的那个底层来算。上层可以丢弃，再从同一个底层重新生成。
+
+两层里的 ID 相同，所以上层按 ID 替换底层的顶点和边。
+
+## 行格式
+
+每行一个 JSON 对象，格式是 Neo4j 的 APOC 导出格式（`apoc.export.json.all`），ArcadeDB 的 Neo4j 导入器能读（ArcadeDB 手册 26.11.1，§7.5 "Neo4j Importer" 和 §7.5.12 "Importing a Neo4j database"）。
+
+顶点：
+
+```json
+{"type":"node","id":"paragraph:PAYROLL//MAIN","labels":["Paragraph"],"properties":{"unit":"src/payroll.cbl","name":"MAIN","file":"src/payroll.cbl","line":12,"column":8,"end_line":20,"end_column":30}}
+```
+
+边：
+
+```json
+{"type":"relationship","id":"e0a1b2c3d4e5f6a7","label":"PERFORMS","start":{"id":"statement:PAYROLL//MAIN#3","labels":["Statement"]},"end":{"id":"paragraph:PAYROLL//CALC","labels":["Paragraph"]},"properties":{"id":"statement:PAYROLL//MAIN#3 PERFORMS paragraph:PAYROLL//CALC","unit":"src/payroll.cbl","thru":"paragraph:PAYROLL//CALC-END"}}
+```
+
+规则：
+
+- 每个顶点只有一个 label，即它的类型。
+- 键按 APOC 的顺序写：先 `type`，再 `id`，然后是其余的键。ArcadeDB 的 `IMPORT DATABASE` 只有在文件里出现 `"type":"node","id":"` 这段文本时，才把它当作 Neo4j 导出（在 ArcadeDB 26.12.1 上试过），所以按字母排序的键导入不了。
+- 顶点的 APOC `id` 就是我们的 ID：导入器用它把边接到顶点上，并把它存进顶点的属性 `id`。所以顶点的 `properties` 里没有 `id`（有的话导入器会把它改名为 `_id`）。
+- 边的 APOC `id` 只是一个短的本地键：`e` 加边在文件里的编号（`e1`、`e2`……），按写出顺序计数。我们的边 ID 在属性 `id` 里，导入器原样保留边的属性。（单元文件里用边 ID 的 FNV-1a 哈希，16 个十六进制数字，见[单元文件](units.md#单元文件)。）导入器的记录 ID（RID）是它内部的，不使用。
+- 值为空的属性（空列表、空字符串或 false；`found` 和 `analysed` 保留 false）不写。
+- 属性是平的：字符串、数、布尔值和字符串列表。APOC 导出里没有 map，所以位置拆成几个属性来写（[位置](#位置)）。
+- 值为空的属性省略：空列表、空字符串、`null`，以及除 `found` 和 `analysed` 外的 `false`（所以没有 COPY 语句的位置不带 `copy`）。
+- 一个文件里，所有顶点在所有边之前，与 APOC 导出相同。
+- 程序的每个顶点和边都有属性 `unit`，即它所属的单元（[单元](units.md#单元键与清单)）。程序之间共享的顶点（文件、表、列、copybook、容器）是 `"unit":"shared"`。
+
+## ID
+
+ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程序 `program:A/B` 与节 `section:A/B`。名字一律大写，与 COBOL 比较名字的方式一致。
+
+| kind | 名字 | 例 |
+|---|---|---|
+| `program` | PROGRAM-ID；嵌套程序为 `OUTER/INNER`；类、方法和重复的名字见[程序的名字](#程序的名字) | `program:PAYROLL`、`program:SHOWS/OBJECT/show(V:S9(9):BINARY)` |
+| `section` | `PROG/SECTION` | `section:PAYROLL/MAIN-SECTION` |
+| `paragraph` | `PROG/SECTION/PARA`；不属于任何节的段落节名为空：`PROG//PARA` | `paragraph:PAYROLL//MAIN` |
+| `statement` | `<段落名>#<n>`，段落里第 n 个语句，从 1 起，嵌套语句按正文顺序计数 | `statement:PAYROLL//MAIN#3` |
+| `block` | `block:` 后接其第一个语句的 ID；没有语句的段落的入口为 `#0` | `block:PAYROLL//MAIN#3` |
+| `data` | `PROG/` 加限定名，最外层在前，用 `.` 连接；FILLER 写作 `FILLER~n`，即其所在组里第 n 个，从 1 起 | `data:PAYROLL/EMP-REC.EMP-NAME` |
+| `fd` | `PROG/` 加 SELECT 的文件名 | `fd:PAYROLL/EMP-FILE` |
+| `file` | ASSIGN 的外部名，照程序里的写法 | `file:EMPFILE` |
+| `table` | SQL 里写的表名，写了模式时带模式 | `table:HR.EMPLOYEE` |
+| `column` | 表加列 | `column:HR.EMPLOYEE.SALARY` |
+| `copybook` | copybook 的路径，相对项目 | `copybook:copy/emprec.cpy` |
+| `container` | 通道加容器，取自 CICS 的字面量 | `container:PAYCHAN/RATES` |
+| `transaction` | CICS 事务 ID | `transaction:PAY1` |
+| `definitions` | 数据项在其 `data` ID 中的名字、`#`，以及该集合中各写的哈希的 16 个十六进制数字（[数据流](#数据流)） | `definitions:PAYROLL/EMP-REC.EMP-NAME#3ea514e648d761b4` |
+
+语句：
+
+- 过程部第一个段落之前的语句属于名字为空的段落：`PROG//#1`。
+- 说明部分（declaratives）的节里的语句，段落名里带该节，与其他语句相同。
+- 别的段落改了，语句 ID 不变。段落内部的改动只会挪动该段落里其后语句的 ID。
+
+边的 ID 写作 `<from id> <LABEL> <to id>`。同一 label 的两条边连接同样两个顶点时，在 label 后加上边的 case：`block:P//A#1 FLOWS_TO[false] block:P//B#1`。
+
+### 程序的名字
+
+程序在 ID 里的名字是它的 PROGRAM-ID、CLASS-ID 等，大写，前面是包含它的程序的名字。没有这样的名字、或名字相同的程序，按下面的规则命名。`run` 的覆盖率用同样的名字（[coverage.md](../../execution/coverage.md#文件)）。
+
+- 类的工厂、对象和类对象（Micro Focus 的 `CLASS-OBJECT`，Object COBOL 4.1 lrooxt 的 17.4）为 `FACTORY`、`OBJECT` 和 `CLASS-OBJECT`；Micro Focus 的索引器为 `INDEXER`。什么也没给出名字的程序按其种类命名（`PROGRAM`、`METHOD`、`PROPERTY`、`ITERATOR`），所以没有 ID 以 `/` 结尾。
+- 方法为名字加签名：USING 参数的类型，每个写作 `[V:|O:]<picture>[:<usage>][[n]]`（BY VALUE、BY OUTPUT；组项为 `G<字节数>`，大小未知时为 `G?`：见[存储规则未知](#存储规则未知)，或缺失的 copybook），如 `show(V:S9(9):BINARY,V:X)`。RETURNING 不在其中，与 Enterprise COBOL 的签名相同（6.4 Language Reference，"Method signature" 第 111 页，"Method overloading" 第 112 页）。所以增加、删除或移动一个重载不会改变其他 ID。
+- 用字面量写的方法名保留大小写。Enterprise COBOL "以区分大小写的方式" 处理它（第 111 页）；Micro Focus 只在 OOCTRL(+F) 时把调用的方法名转成小写，为了 Java（HRLHLHOOXT01）。
+- 名字里的 `%`、`/`、`~`、`,` 和 `@` 写作 `%25`、`%2F`、`%7E`、`%2C` 和 `%40`，所以 `@<unit>` 的 `@` 不会出现在名字里：字面量 `PROGRAM-ID. "P@X.CBL".` 是 `P%40X.CBL`，而不是单元 `X.CBL` 里的 `P`。
+- 在同一个源文件里，同一程序内或顶层与前面同名的程序为 `NAME~n`，即该名字的第 n 个，从 2 起。只有两个 PROGRAM-ID 相同的顶层程序，或两个签名相同的方法（Enterprise COBOL 不接受，第 112 页）才会这样。
+- 在一个项目的两个文件里，PROGRAM-ID 相同的两个程序加 `@<unit>`，如下。
+
+项目里不同文件中 id 相同的两个程序，用它们的单元（文件路径）区分：`program:PAYROLL@src/old/payroll.cbl`。没有其他文件同名的程序保留原来的 id。
+
+- 哪些：不在其他程序里、且项目里另一个文件也有同一 id 的程序。它们全都加 `@<unit>`，没有哪个保留原 id，所以 id 不取决于哪个文件先在。
+- 位置：加在最外层程序的名字之后，它下面的每个 id 都一样：`paragraph:PAYROLL@src/old/payroll.cbl//MAIN`、`data:PAYROLL@src/old/payroll.cbl/EMP-REC`、`program:PAYROLL@src/old/payroll.cbl/INNER`，方法带签名：`program:SHOWS@src/shows.cbl/OBJECT/show(V:X)`。每个顶点的 `unit` 就是该路径，去掉 `@` 和单元即得不带它的 id。
+- 与 `~n` 的关系：同一文件里的两个同名程序是 `NAME` 和 `NAME~2`（见上），`@<unit>` 只因其他文件而加。`src/t.cbl` 里有两个 `T`、`src/t2.cbl` 里有一个时，id 是 `T@src/t.cbl`、`T~2` 和 `T@src/t2.cbl`：`~n` 在文件内计数，`@<unit>` 区分文件。
+- 清单的 `programs` 用这些 id 列出它们；这种程序的摘要带 `plain`，即不带 `@<unit>` 的 id。
+- 对该名字的 CALL，以及写了它的 CICS 事务，连到其中每一个，带 `ambiguous`（[程序之间](#程序之间)）。
+- 加入同一 id 的第二个程序，会使第一个的单元变化：它的 id 加上 `@<unit>`（[上层](units.md#上层)）。删掉它，剩下的那个变回原样。
+- 对这种名字的 `analyze --program NAME` 会报错并列出单元；`--program NAME@<unit>` 选其中一个（[下钻到单个程序](units.md#下钻到单个程序)）。
+- `run --coverage --project <dir>` 写出同样的 id（[coverage.md](../../execution/coverage.md#文件)）。
+
+## 位置
+
+来自源码的顶点有这些属性：
+
+| 属性 | 含义 |
+|---|---|
+| `file` | 文本所在文件，相对项目根，用 `/` 分隔；文本在 copybook 里时为该 copybook |
+| `line`、`column` | 第一个字符；都从 1 起算；column 是物理行里的字符列（固定格式下第 8 列就是 8），按字符计，不按字节 |
+| `end_line`、`end_column` | 最后一个字符（含）；没有时不写 |
+| `copy` | 把这段文本带进来的 COPY 语句链，最外层在前，每项是该 COPY 语句的 `file:line:column`；不在 copybook 里的文本为 `[]` |
+
+`check`、`run`、`test` 的 JSON 和覆盖率输出用同一套写法，在那里写成对象（`{"file":..., "line":..., ..., "copy":[{"file":...,"line":...,"column":...}]}`）。只有这里把属性拆平。
+
+## 顶点
+
+| 类型 | 是什么 | `id`、`unit` 和位置之外的属性 |
+|---|---|---|
+| `Program` | 程序，包括嵌套程序 | `name`、`source`（所在文件）、`dialect`、`entries`（ENTRY 名）、`using`（形参的 ID，按顺序）、`analysed`（分析失败时为 false）、`storage_unknown`（为何没有数据项带偏移和长度：见[存储规则未知](#存储规则未知)） |
+| `Section` | 过程部的节 | `name`、`declarative` |
+| `Paragraph` | 段落 | `name` |
+| `Statement` | 语句 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` 等）、`text`（源码原样，最多 200 个字符，按记号顺序生成：记号之间连续的空格、换行和注释写成一个空格，中间没有间隔的记号保持相连，如 `G-1`、`A-1B (3:2)`；续行的单词或字面量是一个整体；COPY REPLACING 或 REPLACE 的替换文本出现在被替换的位置，如 `(TAG)-WEEK` 写成 `PAYROLL-WEEK`）、`ends`：STOP RUN、GOBACK、EXIT PROGRAM 时为 `stop-run`、`goback`、`exit-program`；`mqi`：IBM MQ 的 CALL（`MQOPEN` 等；[IBM MQ](#ibm-mq)）；`bytes`：`text` 中某字符在源程序中的码位无法从文本得知时（[有两种码位的字符](#有两种码位的字符)） |
+| `BasicBlock` | 依次执行的一串语句 | `statements`（这些语句的 ID，按顺序） |
+| `DataItem` | 数据描述项 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` 等）、`picture`、`usage`（`display`、`binary`、`packed`、`national` 等）、`occurs`（最大次数）、`occurs_depending`、`redefines`（ID）、`offset`、`length`、`offset_varies`（[数据流](#数据流)；存储规则未知时三者都没有） |
+| `Definitions` | 一个数据项的、到达它某次读的那些写的集合（[数据流](#数据流)） | `item`（数据项的 ID）；没有位置 |
+| `FileDescription` | 程序里的一个文件，即 SELECT 与 FD | `name`、`organization`（没写时为 `sequential`）、`access`（没写时为 `sequential`）、`assign`（照原写法）、`sort` |
+| `File` | 外部文件，程序之间共享 | `name` |
+| `Table` | SQL 表或视图 | `name`、`schema` |
+| `Column` | 表的列 | `name` |
+| `Copybook` | COPY 语句所指的 copybook | `path`（相对项目；cobaltite 自带的为 `<builtin>/...`）、`found`、`builtin`；没找到的还有按原文写的 `name` 和 `library` |
+| `Routine` | CALL 所指的运行时例程：Micro Focus Unit Testing Framework、DL/I、Pro*COBOL 的例程；IBM MQ 的调用 | `name`、`kind`（`unit-test`、`dli`、`oracle`、`mq`），`mq` 时有 `page`（IBM MQ 参考的页面） |
+| `Container` | CICS 容器 | `channel`、`name` |
+| `Transaction` | CICS 事务 | `name` |
+
+### 有两种码位的字符
+
+`Statement` 的 `text` 中有字符在源程序中的码位不是把文本编码回去得到的码位时，带 `bytes`：按其文件的编码写出的文本，十六进制（每字节两位大写数字），用源程序中的码位。没有这种字符就没有 `bytes`，其他程序的行与以前相同。
+
+- Shift_JIS 中 ≒ 是 X'8790'（NEC 第 13 区）和 X'81E0'（JIS X 0208），纊 是 X'ED40'（NEC 选定 IBM 扩展）和 X'FA5C'（IBM 扩展）；解码后每对都成为同一个字符。对 Micro Focus 来说两个码位是两个字符（HRLHLHDBCS0ZU902；[input.md](../../using/input/README.md#源程序的编码)）。
+- 编码回去得到的码位按 WHATWG Encoding Standard：≒ 为 X'81E0'，纊 为 X'FA5C'。X'81E0' 的 `MOVE '≒' TO A` 没有 `bytes`；X'8790' 的则有 `bytes` `4D4F5645202787902720544F2041`。
+- `bytes` 覆盖与 `text` 相同的字符（最多 200 个），间隔为一个空格（X'20'）。一个字面量可以同时有两种码位；来自 copybook 的语句用 copybook 中的码位。
+- 这种字符的码位无法得知时也没有 `bytes`：与其 token 其余部分编码不同的文件中的字符，或读取器没有看到其自身字节的字符。ID 和名字仍是文本。
+- 单元的键对其文件的字节做哈希（[单元、键与清单](units.md#单元键与清单)），所以只改码位也会改变该单元；未改的单元保持键和行不变。
+
+## 边
+
+| label | 起点 | 终点 | 属性 | 单元 |
+|---|---|---|---|---|
+| `CONTAINS` | Program、Section、Paragraph | Section、Paragraph、Statement、嵌套 Program | `order` | 程序 |
+| `HAS_BLOCK` | Paragraph；不在段落里的语句用 Section 或 Program | BasicBlock | | 程序 |
+| `FLOWS_TO` | BasicBlock | BasicBlock | `case`（[控制流](#控制流)） | 程序 |
+| `PERFORMS` | Statement（PERFORM、SORT、MERGE、XML PARSE、带 WHENEVER ... DO PERFORM 的 EXEC SQL） | Paragraph 或 Section | `thru`（ID）、`loop`（`once`、`times`、`until`、`varying`）、`test`（`before`、`after`；`once` 没有） | 程序 |
+| `DEFINES` | Program | DataItem（01、77、66 级）、FileDescription | | 程序 |
+| `HAS_RECORD` | FileDescription | DataItem | | 程序 |
+| `HAS_PART` | DataItem | DataItem | `order` | 程序 |
+| `REDEFINES` | DataItem | DataItem | | 程序 |
+| `OVERLAPS` | DataItem | DataItem | | 程序 |
+| `USES` | Statement | DataItem | `access`（`read`、`write`、`update`、`length`、`any`）、`implicit`、`mq_parameters`（[IBM MQ](#ibm-mq)） | 程序 |
+| `DEFINES_INTO` | Statement（写） | Definitions | | 程序 |
+| `REACHES` | Definitions | Statement（读） | | 程序 |
+| `READS`、`WRITES` | Statement | FileDescription、Table、Column、Container | `host`（主变量的 ID）、`into`、`from` | 程序 |
+| `ASSIGNED_TO` | FileDescription | File | | 程序 |
+| `COPIES` | Program | Copybook | COPY 语句的位置（`file`、`line`、`column`，在 copybook 里的还有 `copy`） | 程序 |
+| `CALLS` | Statement | Program、Routine | `static`（目标为字面量时为 true）、`via`（`call`、`link`、`xctl`、`start`） | links |
+| `PASSES` | DataItem | DataItem | `order`、`passing`（`reference`、`content`、`value`、`commarea`）、`statement`（CALL 的 ID） | links |
+| `STARTS` | Statement | Transaction | | 程序 |
+| `RUNS` | Transaction | Program | | links |
+
+## 控制流
+
+每条 `FLOWS_TO` 边有一个 `case`：
+
+| case | 出现在 |
+|---|---|
+| `next` | 正文里的下一个块，或有分支的语句之后的块 |
+| `true`、`false` | IF |
+| `when:<n>`、`when:other` | EVALUATE，第 n 个 WHEN，从 1 起；SEARCH WHEN |
+| `at-end`、`not-at-end` | READ、RETURN、SEARCH |
+| `invalid-key`、`not-invalid-key` | READ、WRITE、REWRITE、DELETE、START |
+| `size-error`、`not-size-error` | 算术语句 |
+| `overflow`、`not-overflow` | STRING、UNSTRING、CALL ON OVERFLOW |
+| `exception`、`not-exception` | CALL、ACCEPT、DISPLAY、XML、JSON、INVOKE |
+| `eop`、`not-eop` | WRITE AT END-OF-PAGE |
+| `escape`、`not-escape` | ACCEPT ON ESCAPE |
+| `no-data`、`with-data` | RECEIVE |
+| `catch`、`finally` | TRY |
+| `go-to` | GO TO |
+| `go-to:<n>`、`go-to:other` | GO TO DEPENDING ON，第 n 个过程名，从 1 起；值超出范围时为 `other` |
+| `altered` | 可能被 ALTER 改掉的 GO TO：某个 ALTER 设的每个目标各一条边 |
+| `perform` | 从 PERFORM 到被执行过程的第一个块 |
+| `return` | 从被执行过程的最后一个块回到 PERFORM 之后的块 |
+| `loop`、`loop-exit` | PERFORM TIMES、UNTIL、VARYING 的判断：回到循环里，和出循环 |
+| `sqlerror`、`sqlwarning`、`notfound` | EXEC SQL，按当时生效的 WHENEVER |
+| `cics:<condition>` | EXEC CICS，按 HANDLE CONDITION 或 RESP |
+| `declarative` | 从语句到可能因它执行的 USE 过程 |
+
+没有 `FLOWS_TO` 出边的块结束运行单元或程序，其最后一个语句带 `ends`。
+
+边的生成方式：
+
+- case 来自控制流分析在建立每条连接时记下的值（`cobaltite_semantics::flow::Case`），导出时不从文本猜测。
+- 块从以下位置开始：有多条边指向的语句、非 `next` 边的目标、有多条出边的语句之后，以及每个段落。
+- 没有语句的段落自成一块 `block:P/S/PARA#0`，`statements` 为空；没有语句的节是 `block:P/S/#0`。
+- 没有语句的 WHEN 共用下一个 WHEN 的语句：每个 WHEN 一条边，如 `when:1` 和 `when:2`。末尾没有语句的 WHEN，以及没有语句或不存在的 WHEN OTHER，走到 EVALUATE 之后。
+- 同时有某个短语和它的 NOT 短语（如 ON SIZE ERROR 和 NOT ON SIZE ERROR）的语句没有 `next` 边：两者必执行其一。
+- PERFORM：从 PERFORM 进入过程是 `perform`；从每个到达最后一个过程（THRU）末尾的块回到 PERFORM 之后是 `return`。有 TIMES、UNTIL 或 VARYING 时，返回到判断：`loop` 回到过程里，`loop-exit` 出循环。先判断时，PERFORM 本身也有一条 `loop-exit` 出边。
+- 有循环的内联 PERFORM 以 `loop` 进入其语句，以 `loop-exit` 出去；最后一个语句以 `next` 回到它。
+- 过程的末尾也走到下一个过程（`next`），即没有被 PERFORM 时的情形。
+- EXEC SQL 在执行过程（DO PERFORM）时也保留其 WHENEVER 的 case。
+- EXEC CICS：从设置 HANDLE CONDITION、AID、ABEND 的命令到其标签，case 为按原文书写的 `cics:<条件>`（`cics:NOTFND`；HANDLE ABEND LABEL 为 `cics:ABEND`）。CICS 实际在之后的某个命令处跳转，这条边代表那次跳转。
+- `declarative`：从 OPEN、CLOSE、READ、WRITE、REWRITE、DELETE、START、UNLOCK 到本程序的 USE AFTER ERROR 节。条件是该节点名了语句的某个文件，或点名了一个模式（INPUT、OUTPUT、I-O、EXTEND），而本程序有 OPEN 以该模式打开其中某个文件。节的末尾以 `return` 回到该语句之后。外层程序的 declarative（GLOBAL）、USE FOR DEBUGGING 和 USE BEFORE REPORTING 暂时没有边。
+
+## 数据流
+
+- `USES` 把每个语句连到它读或写的每个数据项，取自使用分析的结果（`Program::uses`）：
+  - 被写的项：MOVE（含 CORRESPONDING，每个项一条边）、COMPUTE 等算术语句、INITIALIZE（它点名的项）、READ INTO、RETURN INTO、ACCEPT、STRING 和 UNSTRING 的接收项、SET，以及 CALL BY REFERENCE 的实参（`update`：被调程序可能读也可能写它），但 IBM MQ 的调用给出参数方向时按方向（[IBM MQ](#ibm-mq)）；
+  - WRITE FROM 和 REWRITE FROM 读 FROM 项，写记录；
+  - `length`：只用到项的长度；`any`：用到它的地址，或它是文件的键；
+  - 隐含的使用（FILE STATUS、SQLCODE 与 SQLCA、CRT STATUS、文件的键）带 `implicit: true`；
+  - 一个语句以两种方式使用同一项时，每种一条边：`USES[read]` 和 `USES[write]`。
+- 写到达读：写某个项的语句，在控制流的某条路径上可能是读它的语句之前对它的最后一次写。它按存储而不是按名字算：写一个组项能到达读其中项的语句；写一个项能到达读 REDEFINES 它或与它重叠的项（含 66 级 RENAMES）的语句。它表示"可能"：至少一条路径上成立。
+  - 路径就是 `FLOWS_TO` 的路径，含 PERFORM、其返回和 declarative。
+  - 只有确定给前面写过的全部存储赋值的写，才终止前面的写：MOVE、INITIALIZE、SET，以及没有 ON SIZE ERROR 的算术语句，写的项等于或包含前面的项，且不是表的元素，也不是引用修饰的一部分。`EXEC SQL` 语句也会终止它所隐式写入的项（SQLCODE 和 SQLCA）前面的写。READ INTO 和 ACCEPT 可能失败而不改变该项；STRING 和 UNSTRING 可能写不到全部；CALL 可能不写它。
+- 自格式 12 起，到达一次读的那些写经过一个 `Definitions` 顶点，即它们的集合：`写 -DEFINES_INTO-> Definitions -REACHES-> 读`。同一项被同样的写到达的各次读共享这个顶点，所以图里每个集合只存一次，而不是每对写和读一条边。
+  - 一次写对某个项到达一次读，当且仅当它有 `DEFINES_INTO` 指向一个 `item` 为该项、且有 `REACHES` 指向该读的 `Definitions` 顶点。没有丢失信息：把两条边连起来，逐个三元组得到格式 11 的 `REACHES` 边（在每个测试项目、NIST 的 NC 程序和[压缩与速度](speed.md#压缩与速度)里的生成程序上测试过）。
+  - `item` 在顶点上：被读的项。一次读对它所读、且有写到达的每个项各有一条 `REACHES`，来自该项的集合。格式 11 在一次写对一次读涉及多个项时写 `REACHES[<项 ID>]`；格式 12 改为每个项一个集合。
+  - ID 是 `definitions:<项>#<哈希>`：项如其 `data` ID 中所写，哈希是各写的 ID 排序后、每个后跟一个换行，取 64 位 FNV-1a 的 16 个十六进制数字。同一项的同样的写在每次运行、任何 `-j` 下都得到同样的 ID（有测试）。两个集合 ID 相同时（未见过；64 位）在单元的所有程序之间区分开，因为 GLOBAL 项的集合来自每个读它的程序：按程序和读的顺序，后一个先对一个盐值做哈希。
+  - 上层不保留有变化的单元的顶点：它删除该单元的全部顶点，再整个重写（`delete.jsonl`、`apply.sql`）。集合 ID 跟随语句 ID，而语句 ID 按其在段落中的位置编号（`<段落>#n`）：
+    - 语句位置不变的修改（改一个字面量）保留所有集合 ID；
+    - 增删一条语句会给同一段落里其后的语句重新编号，所以含其中某个写的集合都得到新 ID；写全在它之前的集合保留原 ID（两种情况都有测试，`--jobs 1` 和 `--jobs 4`）。
+  - 查询到达一次读的写，Cypher 和 ArcadeDB 的 SQL：
+
+    ```cypher
+    MATCH (w:Statement)-[:DEFINES_INTO]->(d:Definitions)-[:REACHES]->(r:Statement {id: 'statement:PAYROLL//MAIN#5'})
+    RETURN w.id, d.item
+    ```
+
+    ```sql
+    SELECT expand(in('REACHES').in('DEFINES_INTO')) FROM Statement WHERE id = 'statement:PAYROLL//MAIN#5'
+    ```
+
+    一次写到达的读：`out('DEFINES_INTO').out('REACHES')`。每个集合的 `item` 从读出发是 `in('REACHES').item`。
+- `OVERLAPS` 连接存储重叠、但互不包含的两个项：一个项和它 REDEFINES 的项；66 级项和它 RENAMES 的最外层各项。它们的组成部分也相互重叠。
+- 66 级项的 ID 带它的记录名 `data:P/REC.ALIAS`，与 COBOL 的限定方式一致；它由程序定义（DEFINES），不是记录的组成部分。
+- 项在记录里的位置，与 `cobaltite layout` 显示的相同，来自同一个分析：
+  - `offset`：从所在 01 或 77 级项开头算起的字节数；表里的项为第一次出现的位置；
+  - `length`：一次出现所占的字节数（`occurs` 给出最多出现几次）；
+  - `offset_varies: true`：前面有 OCCURS DEPENDING ON 使该项位置变化（`layout` 的 `~`）；此时偏移按最多出现次数计算；
+  - `assumed: ["layout"]`：取决于只是假定的规则（`layout` 的 `!`）；
+  - 算不出时（`layout` 的 `?`，例如记录里有缺失的 copybook），两者都不写，`unknown` 里有 `layout`（[未知](#未知)）。
+  - 版本的存储规则未知时，以上都不写，`unknown` 里有 `storage-rules`（[存储规则未知](#存储规则未知)）。
+  一个项与它 REDEFINES 的项偏移相同。
+
+## 程序之间
+
+程序之间的边取决于不止一个程序，所以不放在任一程序的单元里，而在 links 单元里。该单元每次运行都根据每个程序的接口摘要重新计算（见[单元](units.md#单元键与清单)）。
+
+- **CALL：**
+  - `CALLS` 从 CALL 语句指向被调程序，带 `static`（字面量目标为 true）和 `via`（`call`、`link`、`xctl`、`start`）；
+  - `PASSES` 从每个实参指向被调程序或 ENTRY 的 USING 里同一位置的形参，带 `order`（从 1）、`passing`（`reference`、`content`、`value`、`commarea`）和 `statement`（CALL 的 ID）；
+  - BY REFERENCE 的实参和 COMMAREA 是双向传递的：返回边带 `back: true`；
+  - 一个语句在多条 CALLS 边里，或一对项在多条 PASSES 边里时，ID 里用方括号带上区分：`PASSES[<语句 ID>#<order>]`；
+  - 所有单元里都没有的被调程序是一个 `found: false` 的 `Program`；CALLS 边不输出，该语句带 `unknown`：`not-found`；
+  - 不止一个程序以该名字进入时（项目的几个文件里 PROGRAM-ID 相同的程序，见 [程序的名字](#程序的名字)，或几个程序的同一 ENTRY 名），到每一个都有 CALLS 边，带 `ambiguous: true`，并有到各自 USING 的 PASSES：运行单元载入哪一个取决于构建和载入方式，源代码里看不出。
+- **文件：**
+  - 每个 `FileDescription` 按外部名 `ASSIGNED_TO` 一个 `File`；
+  - ASSIGN 同一名字的两个程序共享这个 `File` 顶点；
+  - ASSIGN 到数据项时，值要到运行时才知道，所以记为[未知](#未知)。
+- **SQL：**
+  - `READS` 和 `WRITES` 从 EXEC SQL 语句指向表，语句写出列名时也指向列；
+  - PREPARE 或 EXECUTE IMMEDIATE 中的字面量 SQL 字符串按 EXEC SQL 语句的 SQL 读取：该语句到它的表和列有 `READS` 和 `WRITES`，不标为[未知](#未知)；主变量或表达式中的文本仍是 `sql-dynamic`；
+  - 选择列表为 `*` 时，读的是表而不是列；
+  - 主变量列在 `host` 里，同时也用 `USES` 连接（输入为 `read`，输出为 `write`）；`into` 列出被写的（INTO、VALUES、SET），`from` 列出被读的；
+  - 语句涉及多个表时，未限定的列不连 Column 边（不猜属于哪个表），Table 边照常。
+- **CICS：**
+  - 带 COMMAREA 的 LINK 和 XCTL 是 `CALLS`（看 `via`），并有从 COMMAREA 项指向被调程序 DFHCOMMAREA 的 `PASSES`，双向（`back: true`）；
+  - PUT、DELETE 和 MOVE 的目标是对 `Container` 的 `WRITES`，GET 和 MOVE 的来源是 `READS`（`channel/name` 取自字面量）；
+  - RETURN TRANSID 和 START 是对 `Transaction` 的 `STARTS`；
+  - 项目的 `[cics.transactions]` 表写了事务对应的程序时，用 `RUNS` 把事务连到该程序（在 links 单元里；表里写了但不在任何单元的程序是 `found: false` 的 `Program`；几个文件里都有的 PROGRAM-ID 到每一个都有 `RUNS`，带 `ambiguous: true`）。
+
+### IBM MQ
+
+MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 kind 为 `mq` 的 `Routine`，而不是缺失的程序。调用的页面给出参数时，每个实参按参数的方向使用。
+
+- COBOL 程序用普通的 `CALL 'MQxxx'` 和 IBM MQ 的 copybook（CMQV 等）调用 IBM MQ，没有预编译器（IBM MQ 9.4 q023750_、q023730_）。调用按字面量名字识别，或按数据项只能取的那一个名字识别。
+- 已知的调用是读过 IBM MQ 9.4.x 中其自身页面的那些（“Function calls” q101640_ 的子页面）：MQBACK、MQBEGIN、MQBUFMH、MQCB、MQCLOSE、MQCMIT、MQCONN、MQCONNX、MQCRTMH、MQDISC、MQGET、MQINQ、MQMHBUF、MQOPEN、MQPUT、MQPUT1、MQSET、MQSUB。其他名字照旧是程序调用，MQCTL、MQDLTMH、MQDLTMP、MQINQMP、MQSETMP、MQSTAT 和 MQSUBRQ 也是：它们的页面已读过（[evidence.md](../../evidence/cics-mq.md#ibm-mq-calls)），但导出尚未使用它们。
+- 参数，取自调用页面的 COBOL 调用形式和每个参数的 `Type: ... - input` 行；每个调用都以 CompCode 和 Reason（output）结尾，此处从略：
+
+  | 调用 | 页面 | 参数（方向） |
+  |---|---|---|
+  | MQBACK | 9.4 q101690_ | Hconn（input） |
+  | MQBEGIN | 9.4 q101700_ | Hconn（input）、BeginOptions（input/output） |
+  | MQBUFMH | 9.4 q101710_ | Hconn、Hmsg、BufMsgHOpts（input）、MsgDesc（input/output）、BufferLength（input）、Buffer（input/output）、DataLength（output） |
+  | MQCB | 9.4 q101720_ | Hconn、Operation、CallbackDesc、Hobj、MsgDesc、GetMsgOpts（input） |
+  | MQCLOSE | 9.4 q101740_ | Hconn（input）、Hobj（input/output）、Options（input） |
+  | MQCMIT | 9.4 q101750_ | Hconn（input） |
+  | MQCONN | 9.4 q101760_ | QMgrName（input）、Hconn（output） |
+  | MQCONNX | 9.4 q101770_ | QMgrName（input）、ConnectOpts（input/output）、Hconn（output） |
+  | MQCRTMH | 9.4 q101780_ | Hconn、CrtMsgHOpts（input）、Hmsg（output） |
+  | MQDISC | 9.4 q101800_ | Hconn（input/output） |
+  | MQGET | 9.4 q101830_ | Hconn、Hobj（input）、MsgDesc、GetMsgOpts（input/output）、BufferLength（input）、Buffer、DataLength（output） |
+  | MQINQ | 9.4 q101840_ | Hconn、Hobj、SelectorCount、Selectors、IntAttrCount（input）、IntAttrs（output）、CharAttrLength（input）、CharAttrs（output） |
+  | MQMHBUF | 9.4 q101860_ | Hconn、Hmsg、MsgHBufOpts、Name（input）、MsgDesc（input/output）、BufferLength（input）、Buffer、DataLength（output） |
+  | MQOPEN | 9.4 q101870_ | Hconn（input）、ObjDesc（input/output）、Options（input）、Hobj（output） |
+  | MQPUT | 9.4 q101880_ | Hconn、Hobj（input）、MsgDesc、PutMsgOpts（input/output）、BufferLength、Buffer（input） |
+  | MQPUT1 | 9.4 q101890_ | Hconn（input）、ObjDesc、MsgDesc、PutMsgOpts（input/output）、BufferLength、Buffer（input） |
+  | MQSET | 9.4 q101900_ | Hconn、Hobj、SelectorCount、Selectors、IntAttrCount、IntAttrs、CharAttrLength、CharAttrs（input） |
+  | MQSUB | 9.4 q101930_ | Hconn（input）、SubDesc、Hobj（input/output）、Hsub（output） |
+
+- 对每个调用，按引用传递的实参的 `USES` 边的 `access` 取自方向（input 为 `read`，output 为 `write`，input/output 为 `update`），并带 `mq_parameters`（参数名）。`REACHES` 也照此：MQOPEN 可能设置的句柄到达读它的 MQCLOSE；之前调用的 CompCode 不到达 MQCLOSE，因为 MQCLOSE 只写它。调用仍可能失败而保留输出原样，所以它不结束之前的写。
+- 实参比参数多或少，或有 OMITTED 时，语句带 `unknown: ["mq-arguments"]`，实参保持 `update`。
+- 队列名是数据：作为对象描述符（MQOD）传递的项里有队列名，`REACHES` 显示给它赋值的 MOVE。MQOD 的各字段尚未区分：作为 ObjDesc 传递的实参整体使用（input/output）。按 COBOL 声明（q098100_），ObjectName 是第 12-59 字节的 PIC X(48)，除 MQOPEN 打开模型队列外为 input（q098105_）；这已记在调用表中，尚未使用。
+- 项目里与调用同名的程序是 `CALLS` 的目标，与其他例程相同。改变的只有 `CALLS`：每个单元在不看项目其余部分的情况下分析，所以语句仍带 `mqi`，`USES` 和 `REACHES` 仍按 MQI 的方向。
+
+## 存储规则未知
+
+方言在该版本的存储规则未知时，图不写偏移、长度和组的大小，每个程序说明原因。`cobaltite layout` 和 `run` 拒绝这样的版本，语言服务器的悬停在那里也不显示偏移。
+
+- 哪些版本：`cobaltite_rules::STORAGE_CHECKED` 里没有读过的版本，例如 `dialect = "MF:3.0"`。Micro Focus 4.0 及以后允许 COMP-X 有 16 字节（HRLHLHPDF40Q），所以 2.x 的规则不能沿用。`cobaltite.toml` 里的 `rules` 或另一种方言给出存储规则（[dialect-versions.md](../../dialects/dialect-versions.md)）。
+- `Program`：`storage_unknown`，原因的文本，如 "The storage rules of ... are not known ... known to hold only at MF:2.1, MF:2.2, ..."。规则已知时不写。
+- `DataItem`：没有 `offset`、`length`、`offset_varies` 和 `assumed`，代之以 `unknown: ["storage-rules"]`。名字、层号、picture、usage、OCCURS、REDEFINES 和各条边保留。
+- 方法 ID：组参数写作 `G?` 而不是 `G<字节数>`：MF:3.0 下是 `show(G?)`，MF:11.0 下是 `show(G5)`。
+- 只在组的大小上不同的重载这时签名相同，源里的第二个是 `show(G?)~2`（[程序的名字](#程序的名字)）。它们的 ID 于是取决于方法的顺序：移动其中一个会使两者互换。以这些 ID 为键的索引工具不应在重排之后把这样的 ID 当作同一个方法。
+- 格式 14 从这里开始。格式 13 的基础层被拒绝，因为其中这类版本的单元带偏移。
+
+## 未知
+
+分析不知道的地方明确标出，不猜。
+
+- 目标或对象未知的顶点带 `unknown`，即原因列表；在 `Statement` 上，只有 `assign` 例外，它在 `FileDescription` 上：
+  - `call-target`：CALL 一个数据项；
+  - `assign`：ASSIGN 到数据项；
+  - `sql-dynamic`：PREPARE 或 EXECUTE IMMEDIATE 的文本是主变量、表达式或无法理解（字面量字符串按静态 SQL 分析）；
+  - `cics-dynamic`：PROGRAM、CHANNEL、CONTAINER 或 TRANSID 的名字是数据项；
+  - `alter`：ALTER 了未知的过程；
+  - `not-found`：被调程序不在项目里的 CALL；
+  - `mq-arguments`：IBM MQ 的 CALL，其实参与页面给出的参数不符。
+  本应生成的边不输出；`mq-arguments` 例外：它的实参保留普通 CALL BY REFERENCE 的 `USES`（`update`）和 `REACHES`。
+- 不在任何单元里的被调程序是 `found: false` 的 `Program`，运行时例程（`Routine`）除外。
+- 分析失败的程序带 `analysed: false`，原因记在清单里。它只有解析得到的顶点，没有 `FLOWS_TO`、`USES`、`REACHES` 边。
+- 找不到的 copybook 带 `found: false`。
+- 在记录里的位置算不出的 `DataItem` 带 `unknown: ["layout"]`，没有 `offset` 和 `length`。
+
+- [单元、键与清单](units.md#单元键与清单)
+- [上层](units.md#上层)
+- [控制级别](units.md#控制级别)
+- [摘要级别](units.md#摘要级别)
+- [下钻到单个程序](units.md#下钻到单个程序)
+- [导入 ArcadeDB](arcadedb.md#导入-arcadedb)
+- [索引工具：完整示例](arcadedb.md#索引工具完整示例)
+- [压缩与速度](speed.md#压缩与速度)
+- [测试](speed.md#测试)
+- [基于哪些现有分析](speed.md#基于哪些现有分析)

@@ -1,0 +1,143 @@
+//! The points of EXEC SQL in the registry of behaviour no manual settles (`unspecified/sql.toml`,
+//! docs/unspecified-behaviour.md, "Points of EXEC SQL"). Each place which asks for one has its
+//! test in crates/cobaltite-interp/tests/sql/cases.rs (interpreter and Java) or in the tests of
+//! cobaltite-ir; this file pins what the registry says of them.
+
+use cobaltite_rules::unspecified::{registry, Decision, Level, Policy, Why};
+
+fn sql_points() -> Vec<&'static cobaltite_rules::unspecified::Point> {
+    registry().points().filter(|p| p.code.starts_with("USQ")).collect()
+}
+
+fn policy(argument: &str) -> Policy {
+    let mut p = Policy::default();
+    p.take(argument).unwrap();
+    p
+}
+
+/// The 28 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
+/// the database answers, MF for OpenESQL of Micro Focus, IBM for Db2. Only the four of ORACLE can be
+/// measured, on Oracle Database Free (Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16: LOB OPEN of a
+/// LOB or BFILE open already, a BFILE read without OPEN; 19c, 6.1.3.2 GUID-EDB24807: a longer value
+/// for a CHARF host variable or element in a block, USQ051).
+#[test]
+fn sql_points_and_their_scopes() {
+    let codes: Vec<(&str, &str)> = sql_points().iter().map(|p| (p.code.as_str(), p.scope.as_str())).collect();
+    let of = |scope: &str| codes.iter().filter(|(_, s)| *s == scope).map(|(c, _)| *c).collect::<Vec<_>>();
+    assert_eq!(codes.len(), 28);
+    assert_eq!(of("ORACLE"), ["USQ006", "USQ007", "USQ008", "USQ051"]);
+    assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047"]);
+    assert_eq!(of("IBM"), ["USQ029"]);
+    assert_eq!(of("SQL").len(), 19);
+    assert_eq!(of("SQL").last(), Some(&"USQ052"));
+    // RETURNING of no row: no place reaches it (Oracle Database Free 23ai, docs/unspecified-behaviour.md).
+    assert!(registry().retired.contains_key("USQ013"));
+    for p in sql_points() {
+        // Each names its search record in docs/evidence/sql.md; USQ052 has its own section there.
+        let record = if p.code == "USQ052" {
+            "docs/evidence/sql.md, procobol-tab-in-sql-text"
+        } else {
+            "docs/evidence/sql.md, points of EXEC SQL"
+        };
+        assert!(p.searched.contains(record), "{}: {}", p.code, p.searched);
+        let measurable = p.allowed_sources() == ["oracle-free"];
+        assert_eq!(measurable, p.scope == "ORACLE", "{}", p.code);
+    }
+}
+
+/// No point of EXEC SQL but USQ006 to USQ008, USQ051 and USQ052 (below) has values yet, so no level accepts one:
+/// refuse is the default, measured has no source (SQL, MF, IBM) or no measured value (ORACLE), and
+/// unguaranteed no choice.
+#[test]
+fn sql_points_are_refused_at_every_level() {
+    for p in sql_points().into_iter().filter(|p| !["USQ006", "USQ007", "USQ008", "USQ051", "USQ052"].contains(&p.code.as_str())) {
+        assert!(p.values.is_empty() && p.levels().is_empty(), "{}", p.code);
+        let why = |argument: Option<&str>| match registry().decide(&p.code, &argument.map(policy).unwrap_or_default()) {
+            Decision::Refuse(r) => {
+                assert!(r.text.starts_with(&format!("{} {}, {}: ", p.code, p.name, p.class)), "{}", r.text);
+                assert!(r.text.ends_with("; no level accepts it"), "{}", r.text);
+                r.why
+            }
+            Decision::Accept { .. } => panic!("{} is accepted", p.code),
+        };
+        assert_eq!(why(None), Why::Refused, "{}", p.code);
+        let measured = if p.scope == "ORACLE" { Why::NotMeasured } else { Why::NoSource };
+        assert_eq!(why(Some("USQ=measured")), measured, "{}", p.code);
+        assert_eq!(why(Some(Level::Unguaranteed.name())), Why::NoChoice, "{}", p.code);
+    }
+}
+
+/// USQ006 to USQ008: LOB OPEN of a BFILE or a LOB which is open already, and READ or LOAD FROM FILE of
+/// a BFILE which its locator did not open, which the Pro*COBOL Programmer's Guide 10.2 (13-14, 13-16)
+/// does not settle. Refused by default; `measured` takes what Oracle Database Free 23.26.4 does (no
+/// error, ORA-22293, ORA-22289), with a notice which names it; `unguaranteed` has no choice. The places
+/// are tested in crates/cobaltite-interp/tests/sql/cases.rs (`lob_points_no_manual_settles`, interpreter
+/// and Java) and apps/cobaltite-cli/tests/oracle.rs (`lob_points_measured_usq006_usq007_usq008`).
+#[test]
+fn lob_points_measured_on_oracle_free_13_14_13_16() {
+    for (code, value) in [("USQ006", "no-error"), ("USQ007", "ora-22293"), ("USQ008", "ora-22289")] {
+        match registry().decide(code, &Policy::default()) {
+            Decision::Refuse(r) => assert_eq!(r.why, Why::Refused, "{}", r.text),
+            d => panic!("{code} is accepted by default: {d:?}"),
+        }
+        match registry().decide(code, &policy(&format!("{code}=measured"))) {
+            Decision::Accept { value: v, notice } => {
+                assert_eq!(v, value);
+                assert!(notice.text.ends_with(&format!(": the value {value} measured on Oracle Database Free 23.26.4 is used")), "{}", notice.text);
+            }
+            d => panic!("{code} is not accepted at measured: {d:?}"),
+        }
+        match registry().decide(code, &policy("USQ=unguaranteed")) {
+            Decision::Refuse(r) => assert_eq!(r.why, Why::NoChoice, "{}", r.text),
+            d => panic!("{code} is accepted at unguaranteed: {d:?}"),
+        }
+    }
+}
+
+/// USQ051: a value longer than an element of a host table of CHARF, which a block gives it (Pro*COBOL
+/// Programmer's Guide 19c, 6.1.3.2 GUID-EDB24807; OCI Programmer's Guide 19c, GUID-2A4C92CD). Refused
+/// by default; `measured` takes what Oracle Database Free 23.26.4 does, "oracle", with a notice which
+/// names it; `unguaranteed` has no choice. The places are tested in apps/cobaltite-cli/tests/oracle.rs
+/// (`a_longer_value_for_a_charf_table_in_a_block_usq051`) and oracle_sjis.rs.
+#[test]
+fn a_longer_value_for_a_charf_table_in_a_block_guid_edb24807() {
+    match registry().decide("USQ051", &Policy::default()) {
+        Decision::Refuse(r) => assert_eq!(r.why, Why::Refused, "{}", r.text),
+        d => panic!("USQ051 is accepted by default: {d:?}"),
+    }
+    match registry().decide("USQ051", &policy("USQ051=measured")) {
+        Decision::Accept { value, notice } => {
+            assert_eq!(value, "oracle");
+            assert!(notice.text.contains("Oracle Database Free") && notice.text.contains("23.26.4"), "{}", notice.text);
+        }
+        d => panic!("USQ051 is not accepted at measured: {d:?}"),
+    }
+    match registry().decide("USQ051", &policy("USQ051=unguaranteed")) {
+        Decision::Refuse(r) => assert_eq!(r.why, Why::NoChoice, "{}", r.text),
+        d => panic!("USQ051 is accepted at unguaranteed: {d:?}"),
+    }
+}
+
+/// USQ052: a tab in a line of EXEC SQL of Pro*COBOL, whose column no guide gives (Pro*COBOL
+/// Programmer's Guide, Coding Areas GUID-776F3ADD, FORMAT GUID-B054DAC4). Refused by default;
+/// `measured` has no source (scope SQL); `unguaranteed` takes the tab stops of the compiler, with a
+/// notice. The place, which refuses that choice outside the dialect MF, is tested in
+/// apps/cobaltite-cli/tests/input.rs.
+#[test]
+fn a_tab_in_a_line_of_exec_sql_guid_776f3add() {
+    match registry().decide("USQ052", &Policy::default()) {
+        Decision::Refuse(r) => assert_eq!(r.why, Why::Refused, "{}", r.text),
+        d => panic!("USQ052 is accepted by default: {d:?}"),
+    }
+    match registry().decide("USQ052", &policy("USQ052=measured")) {
+        Decision::Refuse(r) => assert_eq!(r.why, Why::NoSource, "{}", r.text),
+        d => panic!("USQ052 is accepted at measured: {d:?}"),
+    }
+    match registry().decide("USQ052", &policy("USQ052=unguaranteed")) {
+        Decision::Accept { value, notice } => {
+            assert_eq!(value, "compiler-tab-stops");
+            assert!(notice.text.contains("GUID-776F3ADD") && notice.text.contains("SOURCETABSTOP"), "{}", notice.text);
+        }
+        d => panic!("USQ052 is not accepted at unguaranteed: {d:?}"),
+    }
+}

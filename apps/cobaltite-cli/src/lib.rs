@@ -3,6 +3,7 @@
 pub mod format;
 pub mod scan;
 pub mod semantic;
+pub mod unspecified;
 
 pub mod link {
     //! The libraries of the system which `cobaltite compile` links a program with, besides the

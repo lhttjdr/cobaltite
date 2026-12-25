@@ -199,7 +199,7 @@ mod tests {
     use super::*;
 
     /// Measured on Oracle Database Free 23.26.4 with TZ_OFFSET, FROM_TZ and AT TIME ZONE, which
-    /// give the same for each text (docs/evidence.md#plsql-time-zones).
+    /// give the same for each text (docs/evidence/plsql.md#plsql-time-zones).
     #[test]
     fn offsets_as_oracle_takes_them() {
         assert_eq!(offset_of("+5:3"), Ok(303));

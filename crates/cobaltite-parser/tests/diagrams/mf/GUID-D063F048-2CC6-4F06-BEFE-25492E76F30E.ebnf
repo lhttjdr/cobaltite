@@ -12,12 +12,12 @@ template: PN1.
 template: STOP RUN.
 icons: ANS85 OSVS | the line of icons of HRLHLHPDF202
 note: the box of ANS85 and OSVS at the outer brackets, and those at the brackets of the computer entries, are taken as in HRLHLHPDF202IMG and 203IMG: leaving the part out is what they have. The drawing writes contraint-entry.
-known: CONSTRAINTS . . | MF:19 flagged | lrpdf201 of 3.0 does not draw CONSTRAINTS, CLASS-ATTRIBUTES and ASSEMBLY-ATTRIBUTES, but the managed class-specification GUID-5D2A7FDC of 3.0 to 11.0 draws all three, and HRLHLHPDF211 and HRLHLHPDF202 of 3.0 describe them; so level 19 keeps them
-known: CONSTRAINTS . CONSTRAIN PAR1 . | MF:19 flagged | the same
-known: CLASS-ATTRIBUTES . . | MF:19 flagged | the same
-known: CLASS-ATTRIBUTES . ATTRIBUTE ATT1 . | MF:19 flagged | the same
-known: ASSEMBLY-ATTRIBUTES . . | MF:19 flagged | the same
-known: ASSEMBLY-ATTRIBUTES . ATTRIBUTE ATT1 . | MF:19 flagged | the same
+known: CONSTRAINTS . . | MF:19 flagged (sourced) | lrpdf201 of 3.0 does not draw CONSTRAINTS, CLASS-ATTRIBUTES and ASSEMBLY-ATTRIBUTES, but the managed class-specification GUID-5D2A7FDC of 3.0 to 11.0 draws all three, and HRLHLHPDF211 and HRLHLHPDF202 of 3.0 describe them; so level 19 keeps them
+known: CONSTRAINTS . CONSTRAIN PAR1 . | MF:19 flagged (sourced) | the same
+known: CLASS-ATTRIBUTES . . | MF:19 flagged (sourced) | the same
+known: CLASS-ATTRIBUTES . ATTRIBUTE ATT1 . | MF:19 flagged (sourced) | the same
+known: ASSEMBLY-ATTRIBUTES . . | MF:19 flagged (sourced) | the same
+known: ASSEMBLY-ATTRIBUTES . ATTRIBUTE ATT1 . | MF:19 flagged (sourced) | the same
 ---
 <omit ANS85 OSVS: [ <omit MF: [ CONFIGURATION SECTION "." ]>
   [ SOURCE-COMPUTER "." <omit ANS85 OSVS: [ source-computer-entry ]> ]

@@ -109,7 +109,8 @@ pub trait Times: Executes {
     fn separator(&self, c: &Command<Self::Parts>, name: &str, usual: &str) -> Result<String, Problem> {
         Ok(match option(c, name) {
             None => String::new(),
-            Some(Value::Area(_)) => char::from(self.bytes(self.part_of(c, name, 1)?, 1)[0]).to_string(),
+            // In the characters of the program: EBCDIC with CHARSET"EBCDIC", put back by `puts_text`.
+            Some(Value::Area(_)) => char::from(cobaltite_runtime::charset::to_ascii_bytes(self.sent_bytes(c, name, self.part_of(c, name, 1)?, 1)?)[0]).to_string(),
             Some(_) => usual.to_string(),
         })
     }

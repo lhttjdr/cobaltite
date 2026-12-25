@@ -48,12 +48,34 @@ pub struct Shape {
     pub keyed: Option<KeyedShape>,
 }
 
+impl Shape {
+    /// [MF] Why the run is refused when it starts, before its first statement: the file `name` is indexed, some statement
+    /// opens it, the program does not have IDXFORMAT, and the file handler configuration file of the run has a format of
+    /// indexed files which is not done here (HRFLRHEXFH15; see [`crate::handler`]).
+    pub fn refused_by_handler(&self, name: &str, handler: &crate::handler::Handler) -> Option<String> {
+        let k = self.keyed.as_ref().filter(|k| k.is_opened && !k.keys.is_empty())?;
+        handler.refused_open(name, k.index_format_given)
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct KeyedShape {
     pub access: Access,
     pub keys: Vec<Key>,
     /// Of the RELATIVE KEY, if it is a number.
     pub digits: Option<u32>,
+    /// [MF] NOKEYCHECK (HRCDRHCDIR3Z): keys which do not match those of the file are not a 39 at OPEN, see
+    /// [`KeyedFile::without_key_check`].
+    #[serde(default)]
+    pub unchecked_keys: bool,
+    /// [MF] The program has IDXFORMAT for this indexed file, which wins over the file handler configuration file
+    /// (HRCDRHCDIR3N), see [`Shape::refused_by_handler`]. For an EXTERNAL file: each program which describes it has
+    /// IDXFORMAT, as no page tells which program's directive it is opened with (HRLHLHPDF409).
+    #[serde(default)]
+    pub index_format_given: bool,
+    /// Some statement opens it (OPEN, or SORT or MERGE with USING or GIVING), see [`Shape::refused_by_handler`].
+    #[serde(default)]
+    pub is_opened: bool,
 }
 
 /// A file, or for the interpreter the work file of a SORT, which is `S`.
@@ -70,7 +92,8 @@ impl<S> Opened<S> {
                 let file = KeyedFile::new(shape.organization, k.access, k.keys.clone(), shape.largest, shape.rules)
                     .with_fits(shape.fits)
                     .optional(shape.is_optional)
-                    .optional_for_update(shape.is_optional_for_update);
+                    .optional_for_update(shape.is_optional_for_update)
+                    .without_key_check(k.unchecked_keys);
                 Opened::Keyed(match k.digits {
                     Some(digits) => file.with_digits(digits),
                     None => file,
@@ -129,6 +152,15 @@ impl<S> Opened<S> {
             Opened::Sequential(f) => f.is_open(),
             Opened::Keyed(f) => f.is_open(),
             Opened::Sort(_) => false,
+        }
+    }
+
+    /// [MF] After an OPEN which gave 39: why it is refused instead, if the file has NOKEYCHECK and its keys did not
+    /// match those of the file (HRCDRHCDIR3Z), see [`KeyedFile::without_key_check`].
+    pub fn refused_open(&self, name: &str) -> Option<String> {
+        match self {
+            Opened::Keyed(f) => f.refused_open(name),
+            _ => None,
         }
     }
 

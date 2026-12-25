@@ -16,8 +16,25 @@ pub(crate) fn return_code(rules: &Rules, is_comp5: bool) -> Number {
         ReturnCode::Binary4 if rules.surroundings == Surroundings::MicroFocus && !rules.cuts_binaries => (Repr::WholeBinary, 4),
         ReturnCode::Binary4 => (Repr::Binary, 4),
         ReturnCode::Integer9 => (Repr::Integer { is_little: rules.is_little_endian }, 9),
+        // RTNCODE-SIZE"8": PIC S9(18) COMP in 8 bytes (HRCDRHCDIR5S), kept as the 4 bytes of "4" are.
+        ReturnCode::Integer18 => (Repr::Integer { is_little: rules.is_little_endian }, 18),
     };
     Number { repr, ..Number::counter(digits) }
+}
+
+/// How SORT-RETURN is kept. For Micro Focus it is S9(4) COMP whatever size RETURN-CODE has
+/// (HRLHLHCLANU020, and lrclan of Net Express 3.0 to 4.0, Mainframe Express 2.5 and 3.0, Object COBOL
+/// 4.1): note 5 of the page, on XOPEN, RTNCODE-SIZE and RTNCODE-TYPE, is on RETURN-CODE alone. As
+/// COMP it holds 4 digits with TRUNC, without TRUNC what its 2 bytes do. The others keep it as
+/// RETURN-CODE.
+pub(crate) fn sort_return(rules: &Rules, is_comp5: bool) -> Number {
+    match rules.surroundings {
+        Surroundings::MicroFocus => {
+            let repr = if rules.cuts_binaries { Repr::Binary } else { Repr::WholeBinary };
+            Number { repr, ..Number::counter(4) }
+        }
+        _ => return_code(rules, is_comp5),
+    }
 }
 
 pub use cobaltite_runtime::statements::style;
@@ -32,7 +49,7 @@ pub(crate) fn most_digits(rules: &Rules) -> u32 {
 pub(crate) fn index(rules: &Rules, bytes: Option<u64>) -> Number {
     let repr = match rules.return_code {
         ReturnCode::Binary4 => Repr::Native { is_little: rules.is_little_endian },
-        ReturnCode::Integer9 => Repr::Integer { is_little: rules.is_little_endian },
+        ReturnCode::Integer9 | ReturnCode::Integer18 => Repr::Integer { is_little: rules.is_little_endian },
     };
     match bytes {
         Some(2) => Number { repr: Repr::Native { is_little: rules.is_little_endian }, signed: false, ..Number::counter(4) },
@@ -44,6 +61,9 @@ pub(crate) fn index(rules: &Rules, bytes: Option<u64>) -> Number {
 pub fn shape(f: &crate::File, rules: &Rules) -> cobaltite_runtime::connection::Shape {
     let keyed = f.keyed.as_ref().map(|k| cobaltite_runtime::connection::KeyedShape {
         access: k.access,
+        unchecked_keys: !k.checks_keys,
+        index_format_given: k.index_format.is_some(),
+        is_opened: k.is_opened,
         keys: k.keys.clone(),
         digits: match k.number.as_ref().map(|n| &*n.kind) {
             Some(cobaltite_runtime::Kind::Number(n)) => Some(n.digits),
@@ -57,13 +77,13 @@ pub fn shape(f: &crate::File, rules: &Rules) -> cobaltite_runtime::connection::S
         fits: f.fits,
         is_optional: f.is_optional,
         is_optional_for_update: rules.missing_for_update == cobaltite_rules::MissingForUpdate::Created && !f.is_not_optional,
-        rules: file_rules(rules),
+        rules: file_rules(rules, f.windows),
         keyed,
     }
 }
 
-/// What files do by these rules.
-pub fn file_rules(rules: &Rules) -> cobaltite_runtime::files::FileRules {
+/// What files do by these rules, on Windows or UNIX as `windows` tells (`None`: not told).
+pub fn file_rules(rules: &Rules, windows: Option<bool>) -> cobaltite_runtime::files::FileRules {
     cobaltite_runtime::files::FileRules {
         keeps_rest_of_area: rules.keeps_rest_of_area(),
         writes_without_line: rules.writes_without_line,
@@ -71,5 +91,6 @@ pub fn file_rules(rules: &Rules) -> cobaltite_runtime::files::FileRules {
         pages_have_whole_lines: rules.pages_have_whole_lines,
         report_pages_are_lines: rules.report_pages_are_lines(),
         lines_of_micro_focus: rules.lines_of_micro_focus,
+        windows,
     }
 }

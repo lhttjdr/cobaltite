@@ -1,6 +1,7 @@
 id: GUID-DE841EF9-6C34-47E5-80B3-51F8D19A278F
 page: GUID-3148BD21-D07E-4C06-AE05-CE0C00CEF7FF インデクサー, indexer-header
-versions: 3.0-12.0
+versions: 2.3-12.0
+# 2.3: the page GUID-3148BD21-D07E-4C06-AE05-CE0C00CEF7FF of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED23/html) references GUID-DE841EF9-6C34-47E5-80B3-51F8D19A278F-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the English image (indexer-idheadermanaged_guid-de841ef9-6c34-47e_scc1742957242, page hpb6irkJFZ4S1uqBlYGNUQ) has the size of the Japanese image of 11.0, with the same syntax
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
@@ -9,5 +10,6 @@ template: {}
 template: PROCEDURE DIVISION USING BY VALUE IX1 AS BINARY-LONG.
 template: END INDEXER.
 template: END CLASS C1.
+known: INDEXER-ID TS1 (PAR1 AS BINARY-LONG) . | MF:17 flagged (sourced) | specifying parameters in the method signature came with 2.2 Update 1, level 17 (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 79), though the pictures of 2.2 Update 1 and 2 do not draw it
 ---
 INDEXER-ID type-specifier [ method-signature ] [ access-modifier ] [ attribute-clause ] "."

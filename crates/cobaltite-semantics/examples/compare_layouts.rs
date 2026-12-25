@@ -6,7 +6,7 @@
 //! The first program has an item of each kind in a record of its own. The others
 //! have random records with groups, tables, REDEFINES and SYNCHRONIZED. Some end with
 //! an OCCURS DEPENDING ON; of those only the places are compared, as cobc has errors in
-//! their length, see docs/gnucobol-layout.md. Each is compiled and executed, and tells the address and length of all its items.
+//! their length, see docs/dialects/gnucobol-layout.md. Each is compiled and executed, and tells the address and length of all its items.
 //!
 //! `--std ibm --rules GC,GC+IBM` compares other rules with what cobc does with
 //! `-std=ibm`.
@@ -222,7 +222,8 @@ fn main() -> ExitCode {
         }
     }
     let names: Vec<String> = rules.split(',').map(String::from).collect();
-    let options = Options { rules: Arc::new(Rules::load(&names, Path::new("")).unwrap()), ..Default::default() };
+    // The programs are Rust text, written for cobc in UTF-8: the model is given that encoding.
+    let options = Options { rules: Arc::new(Rules::load(&names, Path::new("")).unwrap()), encoding: Some("UTF-8".into()), ..Default::default() };
     let folder = std::env::temp_dir().join(format!("cobaltite-layouts-{}", std::process::id()));
     std::fs::create_dir_all(&folder).expect("a folder for the programs");
     let conf = configuration(&folder, &std, default_words);

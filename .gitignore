@@ -1,5 +1,6 @@
 /target
-/.claude/
+/.claude/settings.local.json
+/.claude/worktrees/
 node_modules/
 apps/cobaltite-gui/dist/
 apps/cobaltite-gui/src-tauri/binaries/

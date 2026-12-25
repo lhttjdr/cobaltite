@@ -6,10 +6,10 @@ image: 4.0 | lrpdfa07
 place: procedure
 template: {}.
 icons: OSVS | the line of icons of HRLHLHPDFA05
-known: NOTE X | MF:20 accepted | the page has only the icon OSVS: the grammar takes NOTE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDFA05), and the test does not set them
-known: NOTE X | MF:21 accepted | the page has only the icon OSVS: the grammar takes NOTE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDFA05), and the test does not set them
-known: NOTE X | MF:22 accepted | the page has only the icon OSVS: the grammar takes NOTE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDFA05), and the test does not set them
-known: NOTE X | MF accepted | the page has only the icon OSVS: the grammar takes NOTE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDFA05), and the test does not set them
-known: NOTE X | MF:19 accepted | Micro Focus has NOTE only with the directive OSVS, DOSVS or VSC2 (the line of icons OSVS of HRLHLHPDFA05), at level 19 too
+known: NOTE X | MF:20 accepted (with OSVS) | the page has only the icon OSVS: the grammar takes NOTE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDFA05), and the test does not set them
+known: NOTE X | MF:21 accepted (with OSVS) | the page has only the icon OSVS: the grammar takes NOTE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDFA05), and the test does not set them
+known: NOTE X | MF:22 accepted (with OSVS) | the page has only the icon OSVS: the grammar takes NOTE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDFA05), and the test does not set them
+known: NOTE X | MF accepted (with OSVS) | the page has only the icon OSVS: the grammar takes NOTE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDFA05), and the test does not set them
+known: NOTE X | MF:19 accepted (with OSVS) | Micro Focus has NOTE only with the directive OSVS, DOSVS or VSC2 (the line of icons OSVS of HRLHLHPDFA05), at level 19 too
 ---
 NOTE character-string

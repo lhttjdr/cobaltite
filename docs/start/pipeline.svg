@@ -1,0 +1,167 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="930" viewBox="0 0 1400 930" role="img" aria-labelledby="title desc">
+  <title id="title">Cobaltite processing pipeline</title>
+  <desc id="desc">How a COBOL source becomes something run, compiled or translated: the source file is read and cut into lines with its compiler directives, COPY, EXEC SQL INCLUDE and REPLACE are applied, the island parser builds the syntax tree, the semantic model gives record layouts, names, flow and data use, and the intermediate representation is executed by the interpreter, compiled with LLVM, or translated to Java. Project settings, copybooks, grammars and compiler rules feed the stages; the input description, given by --input or COBALTITE_INPUT, feeds all three back ends. The formatter parses the file itself without COPY and REPLACE; check, lint and the CFG and DFD export come from the semantic model.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#4a6580"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#9a6a2f"/>
+    </marker>
+    <marker id="arrow-todo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#b4bcc4"/>
+    </marker>
+    <style>
+      text { font-family: "Segoe UI", "Helvetica Neue", Arial, "Noto Sans", sans-serif; fill: #24323f; }
+      .h1 { font-size: 24px; font-weight: 700; fill: #12324f; }
+      .layer { font-size: 12px; font-weight: 700; letter-spacing: .08em; fill: #6b7f92; }
+      .name { font-size: 15px; font-weight: 700; fill: #12324f; }
+      .crates { font-family: "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: 11.5px; fill: #5b6f82; }
+      .desc { font-size: 12px; fill: #5b6f82; }
+      .foot { font-size: 12px; fill: #6b7f92; }
+      .box { fill: #ffffff; stroke-width: 1.5; rx: 10; }
+      .line { fill: none; stroke: #4a6580; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+      .edge { fill: none; stroke: #4a6580; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; marker-end: url(#arrow); }
+      .edge-dash { fill: none; stroke: #9a6a2f; stroke-width: 2; stroke-dasharray: 6 5; stroke-linejoin: round; marker-end: url(#arrow-dash); }
+      .label { font-size: 11.5px; fill: #4a6580; }
+      .label-dash { font-size: 11.5px; fill: #8a5d27; }
+      .todo { fill: #f6f7f8; stroke: #b4bcc4; stroke-width: 1.5; stroke-dasharray: 5 4; }
+      .todo-text { fill: #98a3ae; }
+      .line-todo { fill: none; stroke: #b4bcc4; stroke-width: 2; stroke-dasharray: 5 4; stroke-linecap: round; }
+      .edge-todo { fill: none; stroke: #b4bcc4; stroke-width: 2; stroke-dasharray: 5 4; stroke-linecap: round; marker-end: url(#arrow-todo); }
+      .label-todo { font-size: 11.5px; fill: #98a3ae; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1400" height="930" fill="#ffffff"/>
+
+  <!-- title and legend -->
+  <text x="40" y="48" class="h1">Cobaltite — processing pipeline</text>
+  <line x1="1150" y1="42" x2="1190" y2="42" class="edge"/>
+  <text x="1198" y="46" class="label">passes on / feeds</text>
+
+  <text x="40" y="78" class="layer">INPUTS</text>
+  <text x="470" y="78" class="layer">STAGES</text>
+  <text x="980" y="78" class="layer">OUTPUTS</text>
+
+  <!-- stages -->
+  <rect x="470" y="90" width="420" height="76" class="box" stroke="#7fa8d4"/>
+  <text x="488" y="116" class="name">Source file</text>
+  <text x="488" y="136" class="crates">cobaltite-core · cobol</text>
+  <text x="488" y="154" class="desc">fixed, variable or free format; UTF-8 or --encoding</text>
+
+  <rect x="470" y="194" width="420" height="76" class="box" stroke="#6fb99b"/>
+  <text x="488" y="220" class="name">Lines and directives</text>
+  <text x="488" y="240" class="crates">cobaltite-cobol · sources</text>
+  <text x="488" y="258" class="desc">source format, $SET and >>, conditional compilation, comments</text>
+
+  <rect x="470" y="298" width="420" height="76" class="box" stroke="#6fb99b"/>
+  <text x="488" y="324" class="name">COPY and REPLACE</text>
+  <text x="488" y="344" class="crates">cobaltite-parser · preprocessing</text>
+  <text x="488" y="362" class="desc">COPY, EXEC SQL INCLUDE, continuation lines, REPLACE</text>
+
+  <rect x="470" y="402" width="420" height="76" class="box" stroke="#a48ad6"/>
+  <text x="488" y="428" class="name">Parser</text>
+  <text x="488" y="448" class="crates">cobaltite-parser · core</text>
+  <text x="488" y="466" class="desc">island parser: syntax tree, and what it skipped</text>
+
+  <rect x="470" y="506" width="420" height="76" class="box" stroke="#d8b16e"/>
+  <text x="488" y="532" class="name">Semantic model</text>
+  <text x="488" y="552" class="crates">cobaltite-semantics</text>
+  <text x="488" y="570" class="desc">record layouts, names, flow, data use, calls</text>
+
+  <rect x="470" y="610" width="420" height="76" class="box" stroke="#7db884"/>
+  <text x="488" y="636" class="name">Intermediate representation</text>
+  <text x="488" y="656" class="crates">cobaltite-ir</text>
+  <text x="488" y="674" class="desc">all or nothing: what is not supported is an error</text>
+
+  <!-- back ends -->
+  <rect x="430" y="750" width="270" height="76" class="box" stroke="#7db884"/>
+  <text x="448" y="776" class="name">Interpreter</text>
+  <text x="448" y="796" class="crates">cobaltite-interp · runtime</text>
+  <text x="448" y="814" class="desc">cobaltite run, test</text>
+
+  <rect x="720" y="750" width="270" height="76" class="box" stroke="#7db884"/>
+  <text x="738" y="776" class="name">Native compiler</text>
+  <text x="738" y="796" class="crates">cobaltite-llvm · native</text>
+  <text x="738" y="814" class="desc">cobaltite compile: an executable</text>
+
+  <rect x="1010" y="750" width="270" height="76" class="box" stroke="#7db884"/>
+  <text x="1028" y="776" class="name">Java translation</text>
+  <text x="1028" y="796" class="crates">cobaltite-java</text>
+  <text x="1028" y="814" class="desc">structure from the tree, meaning from IR</text>
+
+  <!-- inputs -->
+  <rect x="40" y="194" width="340" height="76" class="box" stroke="#9fb3c6"/>
+  <text x="58" y="220" class="name">Project settings</text>
+  <text x="58" y="240" class="crates">cobaltite-project</text>
+  <text x="58" y="258" class="desc">cobaltite.toml: dialect, format, directives</text>
+
+  <rect x="40" y="298" width="340" height="76" class="box" stroke="#9fb3c6"/>
+  <text x="58" y="324" class="name">Copybooks</text>
+  <text x="58" y="344" class="crates">cobaltite-copybooks</text>
+  <text x="58" y="362" class="desc">copybook paths; built-in CICS, SQL, MQ</text>
+
+  <rect x="40" y="402" width="340" height="76" class="box" stroke="#9fb3c6"/>
+  <text x="58" y="428" class="name">Grammars</text>
+  <text x="58" y="448" class="crates">grammars (.kg) · kg</text>
+  <text x="58" y="466" class="desc">COBOL, SQL and CICS, read at run time</text>
+
+  <rect x="40" y="506" width="340" height="76" class="box" stroke="#9fb3c6"/>
+  <text x="58" y="532" class="name">Compiler rules</text>
+  <text x="58" y="552" class="crates">cobaltite-rules</text>
+  <text x="58" y="570" class="desc">what each compiler does differently</text>
+
+  <rect x="40" y="750" width="340" height="76" class="box" stroke="#9fb3c6"/>
+  <text x="58" y="776" class="name">Input description</text>
+  <text x="58" y="796" class="crates">cobaltite-description</text>
+  <text x="58" y="814" class="desc">--input or COBALTITE_INPUT: the outside</text>
+
+  <!-- outputs -->
+  <rect x="980" y="194" width="380" height="76" class="box" stroke="#d189a2"/>
+  <text x="998" y="220" class="name">Formatter</text>
+  <text x="998" y="240" class="crates">cobaltite format</text>
+  <text x="998" y="258" class="desc">parses the file itself: no COPY, no REPLACE</text>
+
+  <rect x="980" y="496" width="380" height="54" class="box" stroke="#d189a2"/>
+  <text x="998" y="519" class="name">Check and lint</text>
+  <text x="1130" y="519" class="crates">cobaltite-lint</text>
+  <text x="998" y="539" class="desc">check --json, lint --json: diagnostics</text>
+
+  <rect x="980" y="560" width="380" height="54" class="box" stroke="#d189a2"/>
+  <text x="998" y="583" class="name">CFG and DFD export</text>
+  <text x="1170" y="583" class="crates">cobaltite-graph</text>
+  <text x="998" y="603" class="desc">analyze: the graph, incremental by unit</text>
+
+  <!-- the stages, top to bottom -->
+  <path d="M 680 166 V 192" class="edge"/>
+  <path d="M 680 270 V 296" class="edge"/>
+  <path d="M 680 374 V 400" class="edge"/>
+  <path d="M 680 478 V 504" class="edge"/>
+  <path d="M 680 582 V 608" class="edge"/>
+  <!-- inputs into the stages -->
+  <path d="M 380 232 H 468" class="edge"/>
+  <path d="M 380 336 H 468" class="edge"/>
+  <path d="M 380 440 H 468" class="edge"/>
+  <path d="M 380 544 H 468" class="edge"/>
+  <path d="M 210 582 V 648 H 468" class="edge"/>
+  <path d="M 210 826 V 852 H 1145" class="line"/>
+  <path d="M 565 852 V 828" class="edge"/>
+  <path d="M 855 852 V 828" class="edge"/>
+  <path d="M 1145 852 V 828" class="edge"/>
+  <!-- IR to the back ends -->
+  <path d="M 680 686 V 718" class="line"/>
+  <path d="M 565 718 H 1145" class="line"/>
+  <path d="M 565 718 V 748" class="edge"/>
+  <path d="M 855 718 V 748" class="edge"/>
+  <path d="M 1145 718 V 748" class="edge"/>
+  <!-- outputs -->
+  <path d="M 890 232 H 978" class="edge"/>
+  <path d="M 890 544 H 935" class="line"/>
+  <path d="M 935 523 V 587" class="line"/>
+  <path d="M 935 523 H 978" class="edge"/>
+  <path d="M 935 587 H 978" class="edge"/>
+
+  <!-- footnote -->
+  <text x="40" y="900" class="foot">The parser skips what its grammar does not know and reports it; the intermediate representation and the back ends execute nothing that is not supported.</text>
+</svg>

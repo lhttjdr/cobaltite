@@ -106,7 +106,7 @@ impl Translator<'_> {
         // TRIM has to know its first or last character which is not a space, as
         // `unknown_of_function` of the interpreter checks.
         let trim_name = match argument {
-            Operand::Item(p) if self.tracks_unknown() && !call.is_national && call.part.is_none() && matches!(*p.kind, Kind::Text) => Some(crate::texts::quoted(p.name.as_bytes())),
+            Operand::Item(p) if self.tracks_unknown() && !call.is_national && call.part.is_none() && matches!(*p.kind, Kind::Text) => Some(crate::encoded::quoted_text(&p.name)),
             _ => None,
         };
         let (code, full, varies) = match call.function {

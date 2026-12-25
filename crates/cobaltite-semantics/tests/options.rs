@@ -47,7 +47,7 @@ fn directives_from_outside() {
     let a = program("A", "01 B PIC 9 COMP.", "DISPLAY B");
     let with = |outside: &[&str], source: &str| {
         let lines: Vec<String> = outside.iter().map(|l| l.to_string()).collect();
-        let directives = std::sync::Arc::new(Directives::gather(&folder, None, &lines).unwrap());
+        let directives = std::sync::Arc::new(Directives::gather(&folder, None, None, &lines).unwrap());
         let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
         let results = parser.parse_string(source);
         analyze(&results.tree.unwrap(), Options { directives, ..Options::of(Dialect::MicroFocus) })
@@ -73,7 +73,7 @@ fn source_formats_which_are_not_read() {
     let a = program("A", "01 B PIC 9.", "DISPLAY B");
     let with = |outside: &[&str], source: &str| {
         let lines: Vec<String> = outside.iter().map(|l| l.to_string()).collect();
-        let directives = std::sync::Arc::new(Directives::gather(&std::env::temp_dir(), None, &lines).unwrap());
+        let directives = std::sync::Arc::new(Directives::gather(&std::env::temp_dir(), None, None, &lines).unwrap());
         let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
         let results = parser.parse_string(source);
         let m = analyze(&results.tree.unwrap(), Options { directives, ..Options::of(Dialect::MicroFocus) });
@@ -87,12 +87,46 @@ fn source_formats_which_are_not_read() {
         assert!(!told.iter().any(|t| t.contains("SOURCEFORMAT")), "{told:?}");
     }
 }
+
+/// A directive of cobol.dir which the books of the level do not have (ALPHALITCONT came with level 22): at Enterprise
+/// Developer 2.3 the compiler goes on without it (HHBUCHCOMP09 of 2.3), and so does the analysis, with the remark
+/// PRT002 and nothing refused; from 3.0 on it ends compilation (HHBUCHCOMP09 of 3.0), and the program is refused.
+#[test]
+fn rejected_directive_of_cobol_dir_hhbuchcomp09() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-semantic-cobol-dir-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("cobol.dir"), "ALPHALITCONT IBMCOMP\n").unwrap();
+    let a = program("A", "01 B PIC 9 COMP.", "DISPLAY B");
+    let at = |syntax: &str| {
+        let directives = std::sync::Arc::new(Directives::gather(&folder, None, Some(cobaltite_rules::Platform::Windows), &[]).unwrap());
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+        let results = parser.parse_string(&a);
+        let rules = Rules::of(Dialect::MicroFocus).with_syntax(syntax);
+        analyze(&results.tree.unwrap(), Options { directives, rules, ..Options::of(Dialect::MicroFocus) })
+    };
+    let m = at("MF:2.3");
+    let _ = std::fs::remove_dir_all(&folder);
+    let p = &m.programs[0];
+    assert_eq!(size(p, "B"), 2);
+    let remarks: Vec<&Issue> = p.issues.iter().filter(|i| i.id == remarks::COBOL_DIR_REJECTED).collect();
+    assert!(remarks.len() == 1 && remarks[0].certainty == Certainty::Remark, "{:?}", p.issues);
+    assert!(remarks[0].text.starts_with("the directive ALPHALITCONT of cobol.dir is passed over: the compiler of this level rejects it, which is no directive of level 18"), "{}", remarks[0].text);
+    assert!(told(p).is_empty(), "{:?}", told(p));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("cobol.dir"), "ALPHALITCONT IBMCOMP\n").unwrap();
+    let m = at("MF:3.0");
+    let _ = std::fs::remove_dir_all(&folder);
+    let p = &m.programs[0];
+    assert!(p.issues.iter().all(|i| i.id != remarks::COBOL_DIR_REJECTED), "{:?}", p.issues);
+    assert!(told(p).iter().any(|(_, t)| t.starts_with("not supported: the option ALPHALITCONT, which is no directive of level 19")), "{:?}", told(p));
+}
 /// It is not certain that this matters.
 #[test]
 fn what_is_not_supported() {
     let m = model(Dialect::Ibm, &format!("       CBL NUMCHECK(ABD)\n{}", program("A", "01 X PIC X.", "DISPLAY X")));
     let text = "not supported: the option NUMCHECK(ABD), as the manual does not tell which uses of binary items it checks";
-    assert_eq!(told(&m.programs[0]), [(Certainty::Unsure, text)]);
+    let all = told(&m.programs[0]);
+    assert!(all.len() == 1 && all[0].0 == Certainty::Unsure && all[0].1.starts_with(text), "{all:?}");
     // Nothing is known of their options.
     assert_eq!(told(&model(Dialect::Hitachi, &format!("       CBL NOZWB\n{}", program("A", "01 X PIC X.", "DISPLAY X"))).programs[0]), []);
 }
@@ -163,4 +197,44 @@ fn assign_of_gnucobol() {
     assert_eq!(issues(source("", "$SET ASSIGN \"EXTERNAL\"")), [""; 0]);
     let undefined = issues(source("$SET ASSIGN \"EXTERNAL\"", ""));
     assert!(undefined.iter().any(|i| i == "WHATEVER is not defined"), "{undefined:?}");
+}
+
+/// TRUNCINC is "$SET: Initial" (BRiMJM_KwBhc0QKOTiep9A of Visual COBOL 12.0; Initial:
+/// lEF4ca4sYyeWktZC6C4gow): a `$SET TRUNCINC` or `NOTRUNCINC` in a program or between programs
+/// refuses the program, through the options of the source; before the first line it is taken.
+#[test]
+fn late_truncinc_refused_bri_mjm() {
+    let a = program("A", "01 B PIC 9.", "DISPLAY B");
+    let b = program("B", "01 B PIC 9.", "DISPLAY B");
+    let refused = |source: &str| {
+        let m = model(Dialect::MicroFocus, source);
+        m.programs.iter().flat_map(|p| p.refused.iter().map(|(_, why)| why.clone())).collect::<Vec<_>>()
+    };
+    let late = "which is not before the first line of COBOL code (BRiMJM_KwBhc0QKOTiep9A; Initial: lEF4ca4sYyeWktZC6C4gow)";
+    for set in ["TRUNCINC\"12\"", "NOTRUNCINC"] {
+        assert_eq!(refused(&format!("      $SET {set}\n{a}")), Vec::<String>::new(), "{set}");
+        let (first, rest) = a.split_once('\n').unwrap();
+        for source in [format!("{first}\n      $SET {set}\n{rest}"), format!("{a}      $SET {set}\n{b}")] {
+            let why = refused(&source);
+            assert!(why.len() == 1 && why[0].contains(set) && why[0].contains(late), "{source}\n{why:?}");
+        }
+    }
+}
+
+/// NOBWZSTAR (HRCDRHCDIR1L): BLANK WHEN ZERO of a picture with `*` is an error of `check`, `check.data.bwz-star`, at
+/// the clause; with BWZSTAR, the default, it is none, nor without `*`.
+#[test]
+fn blank_when_zero_with_star_hrcdrhcdir1l() {
+    let data = "01 E PIC ***9 BLANK WHEN ZERO.\n01 F PIC ZZZ9 BLANK WHEN ZERO.";
+    let of = |set: &str| {
+        let m = model(Dialect::MicroFocus, &format!("{set}{}", program("A", data, "DISPLAY E F")));
+        m.programs[0].issues.iter().filter(|i| i.id == ids::DATA_BWZ_STAR).map(|i| (i.certainty, i.text.clone(), text_of(&i.node))).collect::<Vec<_>>()
+    };
+    let issues = of("      $SET NOBWZSTAR\n");
+    assert_eq!(issues.len(), 1, "{issues:?}");
+    assert_eq!(issues[0].0, Certainty::Sure);
+    assert_eq!(issues[0].1, "BLANK WHEN ZERO cannot be given for the picture ***9, which has *, with NOBWZSTAR (HRCDRHCDIR1L)");
+    assert!(issues[0].2.to_uppercase().starts_with("BLANK"), "{:?}", issues[0].2);
+    assert!(of("").is_empty());
+    assert!(of("      $SET BWZSTAR\n").is_empty());
 }

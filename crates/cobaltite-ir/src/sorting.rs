@@ -44,6 +44,7 @@ impl Lowerer<'_> {
         if let Some(using) = s.child_named("using") {
             for n in using.children_named("fileName") {
                 let from = self.file(&n)?;
+                self.check_index_format(from, &n)?;
                 self.fits(from, file, &n)?;
                 let merges = is_merge.then(|| keys.clone());
                 self.add(Operation::SortUsing { file, from, merges }, &n);
@@ -54,6 +55,7 @@ impl Lowerer<'_> {
         if let Some(giving) = s.child_named("giving") {
             for n in giving.children_named("fileName") {
                 let to = self.file(&n)?;
+                self.check_index_format(to, &n)?;
                 self.fits(file, to, &n)?;
                 self.add(Operation::SortGiving { file, to }, &n);
             }
@@ -73,6 +75,7 @@ impl Lowerer<'_> {
     }
 
     fn sort_table(&mut self, s: &Rc<Tree>) -> Result<()> {
+        self.needs("run.sort.tables", s)?;
         let (mut table, mut phrases) = (None, Vec::new());
         for n in nodes(s) {
             match n.name().unwrap_or_default() {
@@ -240,7 +243,7 @@ fn floating_key<T>(name: &Tree) -> Result<T> {
 fn check_key(kind: &Kind, node: &Rc<Tree>) -> Result<()> {
     match kind {
         Kind::Number(Number { repr: Repr::National(_), .. }) => error(node, "a key cannot be a number with USAGE NATIONAL"),
-        Kind::Dbcs(None, _) => error(node, "a key cannot have DBCS characters"),
+        Kind::Dbcs(None, ..) => error(node, "a key cannot have DBCS characters"),
         _ => Ok(()),
     }
 }

@@ -2,8 +2,10 @@ id: GUID-1178AD23-034B-41A7-8AC5-ABEEB83BC946
 page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, concatenation-expression
 versions: 3.0-12.0
 # 12.0: the English image (concatenationexpmanaged_guid-1178ad23-034b-41a_bhy1742957219, page HUcnAvhCszBiGmhjd64oMg) has the size of the Japanese image of 11.0, with the same syntax
+# 2.3 Update 1 and 2 (ED23U1, ED23U2, VC23U2): GUID-CF8F85BD shows the same seven pictures as 2.3, none of them this one, so the before: holds for them (read 2026-12-25, T0433)
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: SET ID9 TO {}
+before: accepted | the page of expressions of 2.1 to 2.3 (GUID-CF8F85BD, www.amc.rocketsoftware.co.jp/manuals/ED21 to ED23/html, 2026-12-22) draws only expression, unary-, binary-, method-invocation- and subscript-expression, literal and identifier; "Concatenation Expressions" are in the Language Reference of 2.1 (HRLHLHCLANU014F006 of the English pages), and the managed pages of 2.1 use & on strings (GUID-03C3FE69: set a to a(1:5) & "-" & a(7:))
 ---
 primary-expression "&" primary-expression

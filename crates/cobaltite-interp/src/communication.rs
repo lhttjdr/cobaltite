@@ -1,21 +1,25 @@
 //! The communication module: what is in the area of a CD becomes a request to
 //! the message control system, and its answer is put there, by
-//! `cobaltite_mcs::cd`, which compiled programs use too.
+//! `cobaltite_mcs::cd`, which compiled programs use too. The names in the area
+//! are in the encoding which the source of the program is read in.
 
 use std::ops::Range;
 
 use cobaltite_description::moment;
 use cobaltite_ir::{Advance, Communication, Direction, Ending, Operand, PathKind, Place};
 use cobaltite_mcs as mcs;
-use mcs::cd::{self, Terminals};
+use mcs::cd::{self, Cd, Terminals};
 use mcs::{Answer, End, Request};
 
 use crate::{Machine, Outcome, Problem, Result1};
 
-impl Machine<'_> {
-    fn described_area(&self, cd: usize) -> Result1<(Direction, Range<usize>)> {
-        let c = &self.programs[self.current.program].communications[cd];
-        Ok((c.direction, self.range(&c.area)?))
+impl<'a> Machine<'a> {
+    /// The CD `cd` of the program which runs, with its area.
+    fn described_area(&self, cd: usize) -> Result1<(Direction, Range<usize>, Cd<'a>)> {
+        let programs: &'a [cobaltite_ir::Program] = self.programs;
+        let program = &programs[self.current.program];
+        let c = &program.communications[cd];
+        Ok((c.direction, self.range(&c.area)?, Cd { name: &c.name, encoding: program.source_encoding.as_deref() }))
     }
 
     fn ask(&mut self, request: Request) -> Result1<Answer> {
@@ -39,7 +43,8 @@ impl Machine<'_> {
         for c in programs[id].communications.iter().filter(|c| c.is_initial) {
             let start = self.loaded[id].as_ref().expect("it is called").base + c.area.address;
             let started = self.mcs.as_ref().filter(|_| id == 0 && self.callers.is_empty()).and_then(|m| m.started()).cloned();
-            cd::put_initial(c.direction, &mut self.memory[start..start + c.direction.size()], started);
+            let at = Cd { name: &c.name, encoding: programs[id].source_encoding.as_deref() };
+            cd::put_initial(at, c.direction, &mut self.memory[start..start + c.direction.size()], started).map_err(Problem::Text)?;
         }
         Ok(())
     }
@@ -49,11 +54,11 @@ impl Machine<'_> {
     }
 
     pub(crate) fn receive(&mut self, cd: usize, into: &Place, segment: bool, waits: bool) -> Result1<()> {
-        let (direction, area) = self.described_area(cd)?;
+        let (direction, area, at) = self.described_area(cd)?;
         let to = self.range(into)?;
-        let request = self.terminals.receive(self.key(cd), direction, &self.memory[area.clone()], to.len(), segment, waits);
+        let request = self.terminals.receive(self.key(cd), at, direction, &self.memory[area.clone()], to.len(), segment, waits).map_err(Problem::Text)?;
         let answer = self.ask(request)?;
-        let (got, text) = self.terminals.received(self.key(cd), direction, &mut self.memory[area], answer);
+        let (got, text) = self.terminals.received(self.key(cd), at, direction, &mut self.memory[area], answer).map_err(Problem::Text)?;
         self.outcome = if got { Outcome::Succeeded } else { Outcome::Failed };
         if let Some(text) = text {
             self.memory[to.start..to.start + text.len()].copy_from_slice(&text);
@@ -62,8 +67,8 @@ impl Machine<'_> {
     }
 
     pub(crate) fn message_count(&mut self, cd: usize) -> Result1<()> {
-        let (_, area) = self.described_area(cd)?;
-        let answer = self.ask(Terminals::count(&self.memory[area.clone()]))?;
+        let (_, area, at) = self.described_area(cd)?;
+        let answer = self.ask(Terminals::count(at, &self.memory[area.clone()]).map_err(Problem::Text)?)?;
         Terminals::counted(&mut self.memory[area], answer);
         Ok(())
     }
@@ -77,7 +82,7 @@ impl Machine<'_> {
         before: bool,
         replaces: bool,
     ) -> Result1<()> {
-        let (direction, area) = self.described_area(cd)?;
+        let (direction, area, at) = self.described_area(cd)?;
         let end = match end {
             Ending::Nothing => End::Nothing,
             Ending::Segment => End::Segment,
@@ -92,25 +97,25 @@ impl Machine<'_> {
             Some(Advance::Lines(n)) => Some(mcs::Advance::Lines(cd::lines(self.evaluate(n)?.to_integer()).map_err(Problem::Text)?)),
         };
         let from = from.map(|p| self.range(p)).transpose()?;
-        let request = self.terminals.send(self.key(cd), direction, &self.memory[area.clone()], from.map(|r| &self.memory[r]), end, advance, before, replaces);
-        let answer = self.ask(request)?;
-        self.terminals.sent(self.key(cd), direction, &mut self.memory[area], &answer);
-        Ok(())
+        let request = self.terminals.send(self.key(cd), at, direction, &self.memory[area.clone()], from.map(|r| &self.memory[r]), end, advance, before, replaces);
+        let answer = self.ask(request.map_err(Problem::Text)?)?;
+        self.terminals.sent(self.key(cd), at, direction, &mut self.memory[area], &answer).map_err(Problem::Text)
     }
 
     pub(crate) fn purge(&mut self, cd: usize) -> Result1<()> {
-        let (direction, area) = self.described_area(cd)?;
-        let answer = self.ask(self.terminals.purge(self.key(cd), direction, &self.memory[area.clone()]))?;
-        self.terminals.sent(self.key(cd), direction, &mut self.memory[area], &answer);
-        Ok(())
+        let (direction, area, at) = self.described_area(cd)?;
+        let request = self.terminals.purge(self.key(cd), at, direction, &self.memory[area.clone()]).map_err(Problem::Text)?;
+        let answer = self.ask(request)?;
+        self.terminals.sent(self.key(cd), at, direction, &mut self.memory[area], &answer).map_err(Problem::Text)
     }
 
     pub(crate) fn switch_paths(&mut self, cd: usize, on: bool, paths: PathKind, key: &Operand) -> Result1<()> {
-        let (direction, area) = self.described_area(cd)?;
-        let key = String::from_utf8_lossy(&self.characters(key, 1)?).into_owned();
-        let answer = self.ask(self.terminals.switch(self.key(cd), direction, &self.memory[area.clone()], on, paths, key))?;
-        self.terminals.switched(self.key(cd), direction, &mut self.memory[area], &answer);
-        Ok(())
+        let (direction, area, at) = self.described_area(cd)?;
+        // The password is in the characters of the source, as a name.
+        let key = self.name_in_source(&self.characters(key, 1)?, "the KEY of ENABLE or DISABLE")?;
+        let request = self.terminals.switch(self.key(cd), at, direction, &self.memory[area.clone()], on, paths, key).map_err(Problem::Text)?;
+        let answer = self.ask(request)?;
+        self.terminals.switched(self.key(cd), at, direction, &mut self.memory[area], &answer).map_err(Problem::Text)
     }
 }
 

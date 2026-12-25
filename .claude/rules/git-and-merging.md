@@ -1,0 +1,19 @@
+# Commits, merges and pushing
+
+## Commits
+
+- End every commit message with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` (or the trailer the coordinator's latest task names). Never `deepseek` or any other model name.
+- Never commit red, not even work in progress or a merge of main: branch tips are batched without asking, and one red commit fails the batch. To take main into a dirty worktree, finish first, or merge with the changes uncommitted, or stash.
+- `Cargo.toml` dependency changes (dev-dependencies too) commit `Cargo.lock` in the same commit.
+
+## Batch merges (攒批合并)
+
+- Collect the commits of several sessions, merge them together, resolve conflicts once, run the full merge test once (workspace tests, check with 0 warnings, golden full, NIST Java and compiled). Not one run per commit.
+- Fast-forward main only after reading the merge test output.
+- After resolving a conflict, compare the result with both sides line by line. In a test file, compare the sorted lists of `fn` names (`comm`): the result must have the union. A marker-stripping script that keeps one side loses tests.
+- Check the batch: todo.md lost the resolved entries, the compatibility version tables reflect the changes, trailers are right.
+
+## Pushing
+
+- A batch whose full suite passed: fast-forward main and push to GitHub without asking.
+- Look at what is pushed first: no secrets, no stray large files. `reference/SHA256SUMS` (about 9.6 MB) is the known exception to the 2 MB check.

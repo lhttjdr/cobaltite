@@ -1,6 +1,7 @@
 id: GUID-7313A3DF-55E7-4836-A729-F3E4F6896E45
 page: GUID-9720A165-00D4-4141-AA09-6ABF4803BA13 INVOKE 文 (JVM COBOL)
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: the page GUID-9720A165-00D4-4141-AA09-6ABF4803BA13 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED21, ED22, ED22U1, ED22U2, ED23/html) references GUID-7313A3DF-55E7-4836-A729-F3E4F6896E45-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the English image (invokestmtmanagedpng_guid-7313a3df-55e7-4836-a_oqs1742957215, page wMKjlRAObHG2d69Pe~evJA) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference

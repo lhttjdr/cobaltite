@@ -76,7 +76,7 @@ impl Display for Operation {
                 list(f, to)?;
                 write!(f, " := {from}")
             }
-            Operation::Compute { value, stores, checked, continues } => {
+            Operation::Compute { value, stores, checked, continues, .. } => {
                 let check = match (checked, continues) {
                     (true, true) => " checked as well",
                     (true, false) => " checked",
@@ -90,7 +90,7 @@ impl Display for Operation {
                     }
                 }
             }
-            Operation::Divide { dividend, divisor, quotient, remainder, checked } => {
+            Operation::Divide { dividend, divisor, quotient, remainder, checked, .. } => {
                 let check = if *checked { " checked" } else { "" };
                 write!(f, "{quotient}, {remainder} ={check} {dividend} divmod {divisor}")
             }
@@ -248,9 +248,17 @@ impl Display for Operation {
                 if w.is_reversed {
                     write!(f, " reversed")?;
                 }
+                optional(f, "foreground", &w.foreground)?;
+                optional(f, "background", &w.background)?;
+                optional(f, "color", &w.colour)?;
+                match w.is_bright {
+                    Some(true) => write!(f, " highlight")?,
+                    Some(false) => write!(f, " lowlight")?,
+                    None => {}
+                }
                 optional(f, "pop-up", &w.area)
             }
-            Operation::CallForScreen(ScreenCall::CloseWindow { area }) => write!(f, "close window {area}"),
+            Operation::CallForScreen(ScreenCall::CloseWindow { area, .. }) => write!(f, "close window {area}"),
             Operation::Sql(s) => {
                 write!(f, "sql {}", s.text)?;
                 s.into.iter().try_for_each(|h| write!(f, ", sets {}", h.name))
@@ -607,6 +615,7 @@ impl Display for Condition {
             Condition::Or(a, b) => write!(f, "({a} or {b})"),
             Condition::Numbers(a, r, b) => write!(f, "{a} {r} {b}"),
             Condition::Texts(a, r, b) => write!(f, "text {a} {r} {b}"),
+            Condition::MixedTexts(a, r, b, m) => write!(f, "mixed{} text {a} {r} {b}", if m.defined { "" } else { " undefined" }),
             Condition::Addresses(a, r, b) => write!(f, "{a} {r} {b}"),
             Condition::Same(a, Some(b)) => write!(f, "{a} same as {b}"),
             Condition::Same(a, None) => write!(f, "{a} null"),
@@ -619,6 +628,14 @@ impl Display for Condition {
             Condition::Sql(outcome) => write!(f, "sql {outcome:?}"),
             Condition::Fail(text) => write!(f, "fail: {text}"),
             Condition::Like(a, b, how) => write!(f, "{a} like {b} {how:?}"),
+            Condition::Omitted(n) => write!(f, "parameter {n} omitted"),
+            Condition::InstanceOf { object, class, factory, only } => {
+                match object {
+                    Some(p) => write!(f, "{p}")?,
+                    None => write!(f, "nil")?,
+                }
+                write!(f, " instance of {}{class}{}", if *factory { "factory of " } else { "" }, if *only { " only" } else { "" })
+            }
         }
     }
 }

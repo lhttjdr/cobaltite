@@ -3,6 +3,7 @@
 use toml_edit::Value;
 
 use crate::file::choice;
+use crate::unspecified::{registry, Decision, Notice, Policy, Refusal};
 
 /// How an index and RETURN-CODE are kept. SORT-RETURN is the same.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -12,6 +13,9 @@ pub enum ReturnCode {
     /// S9(9) as a COMP-5, but displayed with the digits of its description, or
     /// more if needed. The same for indexes.
     Integer9,
+    /// RETURN-CODE as with `Integer9`, but in 8 bytes with 18 digits: PIC S9(18) COMP of
+    /// RTNCODE-SIZE"8" of Micro Focus (HRCDRHCDIR5S). Indexes are as with `Integer9`.
+    Integer18,
 }
 
 /// Which digits an intermediate result has.
@@ -21,6 +25,10 @@ pub enum Precision {
     Limited,
     /// The same, but at most 31.
     Limited31,
+    /// Those of OS/VS COBOL, at most 30: places by the largest value that each can have, and quotients
+    /// with as many decimals as the statement needs (Appendix D of IBM VS COBOL for OS/VS, GC26-3857-3),
+    /// see `os_vs` in cobaltite-ir.
+    OsVs,
     /// All, and quotients 38 decimals.
     Exact,
     /// The first 40, wherever the decimal point is: decimal floating point.
@@ -88,10 +96,18 @@ pub enum RecordLengths {
 }
 
 impl RunRules {
-    /// Without ON SIZE ERROR, division by zero leaves the targets as they are. Otherwise it ends the program;
-    /// with [`DivisionByZero::Dividend`] only where cobaltite-ir lets it come to that.
+    /// Without ON SIZE ERROR, a size error leaves the targets as they are. Otherwise it ends the program;
+    /// with [`DivisionByZero::Dividend`] only where cobaltite-ir lets it come to that. With
+    /// [`DivisionByZero::Undefined`] the other size errors leave the targets, but a division by zero is refused
+    /// when it happens, see [`RunRules::refuses_division_by_zero`].
     pub fn ignores_division_by_zero(&self) -> bool {
-        self.division_by_zero == DivisionByZero::Ignored
+        matches!(self.division_by_zero, DivisionByZero::Ignored | DivisionByZero::Undefined)
+    }
+
+    /// A division by zero without ON SIZE ERROR is refused when it happens, as its result is undefined
+    /// ([`DivisionByZero::Undefined`]).
+    pub fn refuses_division_by_zero(&self) -> bool {
+        self.division_by_zero == DivisionByZero::Undefined
     }
 
     /// See [`Pointers::GnuCobol`].
@@ -151,7 +167,7 @@ impl RunRules {
     /// Those which an intermediate result can have, if it [is limited](Self::is_limited).
     pub fn most_digits(&self) -> Option<u32> {
         match self.precision {
-            Precision::Limited => Some(30),
+            Precision::Limited | Precision::OsVs => Some(30),
             Precision::Limited31 => Some(31),
             Precision::Exact | Precision::Forty => None,
         }
@@ -197,6 +213,42 @@ pub enum DivisionByZero {
     /// CHECKDIV"ACOS" of Micro Focus (HRCDRHCDIR1U): the quotient and the remainder of DIVIDE get the dividend.
     /// What another division by zero gives is not told, see cobaltite-ir.
     Dividend,
+    /// The result is undefined: CHECKDIV, CHECKDIV"ANSI", CHECKDIV"ISO2002" and NOCHECKDIV of Micro Focus
+    /// (Z6vC1BSsRIsd7rmAXRBZ4A of Visual COBOL 12.0, HRCDRHCDIR1U). Such a division is refused when it happens;
+    /// the other size errors leave the targets as they are, as with `Ignored`.
+    Undefined,
+}
+
+/// What a target of ADD, SUBTRACT, MULTIPLY, DIVIDE or COMPUTE without ON SIZE ERROR gets after a
+/// size error, for one kind of target (`run.size-error-decimal`, `-binary`, `-bytes`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum SizeErrors {
+    /// The digits which fit, or the bytes of one which holds its bytes.
+    Cut,
+    /// Its value is undefined, so that the program ends with an error instead.
+    Undefined,
+    /// [MF] HOSTARITHMETIC (HRCDRHCDIR8C): as `Cut` where there is no floating point, no `**` and no
+    /// intrinsic function, and nothing has more than 31 digits; otherwise as `Undefined`.
+    HostArithmetic,
+    /// [RM] A binary target keeps the whole result while it fits its bytes, as COMPUTE without the SIZE
+    /// ERROR phrase stores 32767 into `PIC S9(4) BINARY(2)` (RM/COBOL LRM pp. 19-20); beyond the bytes its
+    /// value is undefined (LRM p. 202). Only for `size-error-binary`.
+    Bytes,
+    /// [MF] Net Express 3.0 to 4.0: a NOTRUNC binary item keeps the bytes which fit, as their truncation table gives
+    /// 7 for NOTRUNC "ADD 250" to PIC 99 COMP 13 (e_tGrNvvqQi1SuyfwFUsHw); COMP-5 and COMP-X, of which no page of
+    /// those versions says it, are as `Undefined`. Only for `size-error-bytes`.
+    NotruncCut,
+}
+
+/// What an arithmetic statement with NOT ON SIZE ERROR but without ON SIZE ERROR does on a size
+/// error (`run.not-on-size-error-alone`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum NotAlone {
+    /// The targets keep their values, as with ON SIZE ERROR (measured with cobc 3.2).
+    Keep,
+    /// As without any phrase: `size-error-decimal`, `-binary` and `-bytes` say what the targets get, and
+    /// the NOT ON SIZE ERROR phrase is skipped ("If the ON SIZE ERROR phrase is not specified").
+    NoPhrase,
 }
 
 /// What a DISPLAY number whose characters are not digits is, where it is read as a number.
@@ -208,6 +260,18 @@ pub enum InvalidZoned {
     Error163,
     /// Each digit is the last four bits of its character, also 10 to 15, and there is no error.
     LowFourBits,
+}
+
+/// How a MOVE from a numeric item of USAGE DISPLAY to another one goes (`run.zoned-moves`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum ZonedMoves {
+    /// The number which `run.invalid-zoned` reads is moved.
+    ByValue,
+    /// The characters are moved, aligned by the point, as cobc 3.2 does with all values of `-std`: see
+    /// `Number::moved_by_characters` of cobaltite-runtime. To other targets the number is moved where the
+    /// characters are digits; where they are not, binary targets get the number of `run.invalid-zoned`, and
+    /// the others, whose bytes cobc makes by rules which were not found out, are refused.
+    ByCharacters,
 }
 
 /// How DISPLAY shows numbers.
@@ -306,6 +370,9 @@ pub enum Screens {
     MicroFocus,
     /// As cobc 3.2 has them, as measured with `tools/screens`.
     GnuCobol,
+    /// Refused as with `None`, and so are DISPLAY without UPON and DISPLAY UPON CONSOLE, which are on
+    /// the screen too: cobc 3.2 with -std=acu (`console-is-crt: yes` in its acu-strict.conf).
+    ConsoleIsCrt,
 }
 
 /// How CALL and CANCEL find programs by their names.
@@ -436,8 +503,13 @@ pub enum Surroundings {
     MicroFocus,
 }
 
-/// Rules which few programs depend on. `cobaltite-ir` refuses those which do
-/// where one is not known, and so the values here are never used.
+/// Rules which few programs depend on, or only some of their statements, and which the rules of a
+/// dialect leave without a value because they do not apply to it or because its manual tells a
+/// behaviour which no value of the rule has (rules/RM-run.toml): not behaviour which no manual
+/// settles, so not points of the registry (docs/unspecified-behaviour.md, "What is not in the
+/// registry"). `cobaltite-ir` refuses what depends on one of them where it is not known (`needs`), and
+/// so the values here are never used for them. Where a rule is without a value because no manual
+/// settles it, [`POINTS`] has its point, and the resolver decides.
 const SELDOM_NEEDED: Run = Run {
     shown: Some(Shown::MicroFocus),
     has_lilian_dates: Some(false),
@@ -448,29 +520,175 @@ const SELDOM_NEEDED: Run = Run {
     by_value: Some(ByValue::AsDescribed),
     pointers: Some(Pointers::Ibm),
     surroundings: Some(Surroundings::None),
-    closed_files_have_modes: Some(false),
-    finds_files_before_modes: Some(false),
     external_files_have_case: Some(false),
     same_area: Some(SameArea::NoEffect),
     advancing_names: Some(AdvancingNames::ByName),
     reports: Some(Reports::Cobol85),
-    shares_sort_return: Some(false),
     objects: Some(Objects::None),
     recursion: Some(Recursion::None),
     lines_of_micro_focus: Some(false),
     // For rules which do not have it: the run refuses what depends on it when it gets there, as a
     // message can be sent to any object.
     dbcs_environment: Some(None),
+    // Those which RM/COBOL does not have or tells no value of (rules/RM-run.toml), each refused where
+    // cobaltite-ir asks for it (`needs`). run.arithmetic and run.program-names, which its manuals leave
+    // open, are points of the registry (URR041, URR042).
+    // Rules which are points of the registry for some scopes (URR014, URR015, URR041, URR042): where
+    // a point is looked up, the resolver sets the rule; for a rule file without a point for them (a
+    // syntax of the user), they are refused only where needed, as before (ledger T0375 removes this).
+    closed_files_have_modes: Some(false),
+    finds_files_before_modes: Some(false),
+    precision: Some(Precision::Limited),
+    program_names: Some(ProgramNames::AnyCase),
+    // COMP-5 items.
+    wraps_binaries: Some(false),
+    // COMP-1 and COMP-2 in floating point, of which RM/COBOL has none.
+    has_binary_floats: Some(true),
+    // Intrinsic functions, of which RM/COBOL has none (run.integer-dates is above).
+    numbers_by_collation: Some(false),
+    numval_f_signs_after: Some(false),
+    // USE FOR DEBUGGING.
+    debugs_by_cause: Some(false),
+    debugs_all: Some(false),
+    // Files: all of them where one of these is not known (`files.rs` of cobaltite-ir).
+    assigns_to_items: Some(true),
+    record_header: Some(RecordHeader::CountsRecord),
+    rest_of_area: Some(RestOfArea::Undefined),
+    has_gnucobol_statuses: Some(false),
+    record_lengths: Some(RecordLengths::AsDescribed),
+    // SORT of a table.
+    sorts_tables_by_collation: Some(false),
+    // SORT-RETURN, which RM/COBOL does not have (LRM p. 410).
+    shares_sort_return: Some(false),
+    // ACCEPT from the console and SYSIN, which RM/COBOL ends the run at the end of (UG p. 44).
+    accepts_numbers: Some(true),
     ..Run::NONE
 };
 
+/// The points of the registry of behaviour no manual settles (`unspecified/run.toml`) for run-time
+/// rules which the rules of a dialect leave without a value as its manuals do not settle them: the
+/// scope of the dialect ([`crate::Rules::scope`]), the key, and the code. [`Run::for_programs`] asks
+/// the resolver for each such rule. While a point is refused, its rule has the first of the values of
+/// the point, which is read only where every value does the same, as `exact_without_rule` of
+/// cobaltite-ir reads `run.arithmetic` (`needs` refuses the rest).
+pub const POINTS: &[(&str, &str, &str)] = &[
+    // MF-run.toml: the manuals checked do not tell them (PROBE39, PROBE40, PROBE29 of the probes).
+    ("MF", "run.files.declaratives-after-close", "URR014"),
+    ("MF", "run.files.first-declarative", "URR015"),
+    ("MF", "run.sort.sort-return", "URR020"),
+    // GC+ACU and GC+RM: the probe could not measure it with -std=acu and -std=rm (tests/files.rs of
+    // cobaltite-rules, other_standards_of_cobc).
+    ("GC", "run.accept", "URR040"),
+    // RM-run.toml: how many decimals a quotient keeps is not told (LRM pp. 200-205, 292; UG p. 448), nor
+    // whether the case of a name counts for CALL (UG p. 240; LRM p. 21).
+    ("RM", "run.arithmetic", "URR041"),
+    ("RM", "run.program-names", "URR042"),
+];
+
+/// The code of the point of the rule `key` without a value in the rules of `scope`.
+pub fn point_of(scope: &str, key: &str) -> Option<&'static str> {
+    POINTS.iter().find(|(s, k, _)| *s == scope && *k == key).map(|(_, _, code)| *code)
+}
+
+/// The rules for files which every file depends on: where one is not known, cobaltite-ir refuses
+/// each file (see [`SELDOM_NEEDED`]).
+pub const FILE_RULES: [&str; 5] = ["run.files.assigned-name", "run.files.length-of-record", "run.files.rest-of-area", "run.files.status", "run.files.record-contains"];
+
+/// The run-time rules for executing programs, with what the resolver decided for those without a
+/// value (docs/unspecified-behaviour.md, "Run-time rules without a value").
+#[derive(Clone, Debug)]
+pub struct Decided {
+    pub rules: RunRules,
+    /// The keys of the rules which are still not known, in the order of [`Run::complete`]: programs
+    /// which depend on one of these are refused (`needs` of cobaltite-ir).
+    pub unknown: Vec<&'static str>,
+    /// Of those, the ones whose point the resolver refused, with its refusal, which says how the user
+    /// can accept it.
+    pub refused: Vec<(&'static str, Refusal)>,
+    /// The points of rules without a value which the policy accepted, each with its warning.
+    pub notices: Vec<Notice>,
+}
+
+impl Decided {
+    /// The refusal of the point of `key`, if it is one of [`Decided::refused`].
+    pub fn refusal(&self, key: &str) -> Option<&Refusal> {
+        self.refused.iter().find(|(k, _)| *k == key).map(|(_, r)| r)
+    }
+}
+
+/// A value of a point as a rule file would have it: `true`, `false` and numbers as such, else a text.
+fn value_of(text: &str) -> Value {
+    match (text, text.parse::<i64>()) {
+        ("true", _) => Value::from(true),
+        ("false", _) => Value::from(false),
+        (_, Ok(n)) => Value::from(n),
+        _ => Value::from(text),
+    }
+}
+
 impl Run {
-    /// Enough to execute programs, with the keys of those which are still not
-    /// known: programs which depend on these have to be refused. The error has
-    /// all which are not known, if some are needed for any program.
-    pub fn for_programs(&self) -> Result<(RunRules, Vec<&'static str>), Vec<&'static str>> {
+    /// Enough to execute programs, for the rules of `scope` and with `policy` for the rules which no
+    /// manual settles ([`POINTS`]). The result has the keys of those which are still not known:
+    /// programs which depend on these have to be refused. The error has all which are not known, if
+    /// some are needed for any program.
+    pub fn for_programs(&self, scope: Option<&str>, policy: &Policy) -> Result<Decided, Vec<&'static str>> {
         let missing = self.complete().err().unwrap_or_default();
-        self.or(&SELDOM_NEEDED).complete().map(|rules| (rules, missing.clone())).map_err(|_| missing)
+        let mut run = self.or(&SELDOM_NEEDED);
+        let (mut unknown, mut refused, mut notices) = (Vec::new(), Vec::new(), Vec::new());
+        for &key in &missing {
+            let Some(code) = scope.and_then(|s| point_of(s, key)) else {
+                if SELDOM_NEEDED.has(key) {
+                    unknown.push(key);
+                    continue;
+                }
+                return Err(missing);
+            };
+            let all = registry();
+            // The tests of the registry hold that each code of POINTS is there, with values which the
+            // rule reads.
+            let point = all.point(code).unwrap_or_else(|| panic!("{code} of POINTS is not in the registry"));
+            let value = match all.decide(code, policy) {
+                Decision::Accept { value, notice } => {
+                    notices.push(notice);
+                    value
+                }
+                Decision::Refuse(refusal) => {
+                    unknown.push(key);
+                    refused.push((key, refusal));
+                    point.values.first().map_or("", String::as_str)
+                }
+            };
+            let short = key.strip_prefix("run.").unwrap_or(key);
+            run.set(short, Some(&value_of(value))).unwrap_or_else(|e| panic!("{code}: the value {value} of {key} {e}"));
+        }
+        match run.complete() {
+            Ok(rules) => Ok(Decided { rules, unknown, refused, notices }),
+            Err(_) => Err(missing),
+        }
+    }
+
+    /// Whether this has a value for `key`.
+    fn has(&self, key: &str) -> bool {
+        !self.complete().err().unwrap_or_default().contains(&key)
+    }
+}
+
+impl crate::Rules {
+    /// The scope of the registry of behaviour no manual settles which these rules are for: that of the
+    /// dialect of their syntax, `MF` for `MF:12`. `None` for a syntax which is none of them.
+    pub fn scope(&self) -> Option<&'static str> {
+        let dialect = self.syntax.as_deref()?.split(':').next()?;
+        let scope = match dialect {
+            "FUJITSU" => "FJ",
+            "HITACHI" => "HI",
+            other => other,
+        };
+        crate::unspecified::SCOPES.iter().copied().find(|s| *s == scope)
+    }
+
+    /// [`Run::for_programs`] with the scope of these rules and the policy they carry.
+    pub fn for_programs(&self) -> Result<Decided, Vec<&'static str>> {
+        self.run.for_programs(self.scope(), &self.unspecified)
     }
 }
 
@@ -539,13 +757,14 @@ run_rules! {
         choice(v, &[
             ("limited", Precision::Limited),
             ("limited-31", Precision::Limited31),
+            ("os-vs", Precision::OsVs),
             ("exact", Precision::Exact),
             ("40-digits", Precision::Forty),
         ])
     };
     /// What a division by zero does without ON SIZE ERROR.
     division_by_zero: DivisionByZero = "division-by-zero", |v| {
-        choice(v, &[("error", DivisionByZero::Error), ("ignored", DivisionByZero::Ignored), ("dividend", DivisionByZero::Dividend)])
+        choice(v, &[("error", DivisionByZero::Error), ("ignored", DivisionByZero::Ignored), ("dividend", DivisionByZero::Dividend), ("undefined", DivisionByZero::Undefined)])
     };
     /// DIVIDE with REMAINDER computes the remainder with the quotient as its item has it: its
     /// digits, its decimals, and its sign or none, also where it is edited or ROUNDED. Otherwise
@@ -560,7 +779,7 @@ run_rules! {
     separate_signs_are_zero: bool = "separate-signs-without-value", |v| choice(v, &[("as-others", false), ("zero", true)]);
     /// The digits which a number can have.
     max_digits: u32 = "max-digits", |v| digits(v, 38);
-    return_code: ReturnCode = "return-code", |v| choice(v, &[("s9(4)-binary", ReturnCode::Binary4), ("s9(9)-comp-5", ReturnCode::Integer9)]);
+    return_code: ReturnCode = "return-code", |v| choice(v, &[("s9(4)-binary", ReturnCode::Binary4), ("s9(9)-comp-5", ReturnCode::Integer9), ("s9(18)-comp-5", ReturnCode::Integer18)]);
     /// BINARY and COMP only hold numbers with the digits of the picture. Otherwise
     /// all which fit their bytes, as COMP-5 does.
     cuts_binaries: bool = "binary", |v| choice(v, &[("bytes", false), ("picture", true)]);
@@ -572,6 +791,20 @@ run_rules! {
     /// TRUNC"ACU" of Micro Focus does from Visual COBOL 12.0. Otherwise it stores it as
     /// other statements do.
     cuts_comp_5_moves: bool = "comp-5-moves", |v| choice(v, &[("as-others", false), ("picture", true)]);
+    /// What a DISPLAY, COMP-3 or COMP-6 target of an arithmetic statement without ON SIZE ERROR gets
+    /// after a size error; numeric-edited and national ones the same, but with `host-arithmetic` as
+    /// with `undefined`, as HRCDRHCDIR8C does not name them.
+    decimal_size_errors: SizeErrors = "size-error-decimal", |v| {
+        choice(v, &[("cut", SizeErrors::Cut), ("undefined", SizeErrors::Undefined), ("host-arithmetic", SizeErrors::HostArithmetic)])
+    };
+    /// The same for a binary target which holds the digits of its picture (`binary = "picture"`).
+    binary_size_errors: SizeErrors = "size-error-binary", |v| {
+        choice(v, &[("cut", SizeErrors::Cut), ("undefined", SizeErrors::Undefined), ("bytes", SizeErrors::Bytes)])
+    };
+    /// The same for a target which holds its bytes, where the result does not fit these.
+    bytes_size_errors: SizeErrors = "size-error-bytes", |v| choice(v, &[("cut", SizeErrors::Cut), ("undefined", SizeErrors::Undefined), ("notrunc-cut", SizeErrors::NotruncCut)]);
+    /// What a statement with NOT ON SIZE ERROR alone does on a size error.
+    not_alone_size_errors: NotAlone = "not-on-size-error-alone", |v| choice(v, &[("keep", NotAlone::Keep), ("no-phrase", NotAlone::NoPhrase)]);
     /// Whether what ALTER changed in a section with a number from 50 is as at
     /// first again when control gets there from one with another number.
     renews_segments: bool = "independent-segments", |v| choice(v, &[("initial", true), ("as-left", false)]);
@@ -584,6 +817,9 @@ run_rules! {
     invalid_zoned: InvalidZoned = "invalid-zoned", |v| {
         choice(v, &[("error", InvalidZoned::Error), ("error-163", InvalidZoned::Error163), ("low-four-bits", InvalidZoned::LowFourBits)])
     };
+    /// A MOVE from a numeric item of USAGE DISPLAY to another one: the number, which `invalid-zoned` reads,
+    /// or the characters, aligned by the point, as GnuCOBOL moves them.
+    zoned_moves: ZonedMoves = "zoned-moves", |v| choice(v, &[("by-value", ZonedMoves::ByValue), ("by-characters", ZonedMoves::ByCharacters)]);
     /// LENGTH OF is like a literal with this many digits, or else with those
     /// it needs. So is FUNCTION LENGTH in the latter case.
     length_digits: Option<u32> = "length-digits", |v| match v.as_str() {
@@ -624,6 +860,7 @@ run_rules! {
             ("not-supported", Screens::None),
             ("micro-focus", Screens::MicroFocus),
             ("gnucobol", Screens::GnuCobol),
+            ("console-is-crt", Screens::ConsoleIsCrt),
         ])
     };
     surroundings: Surroundings = "environment", |v| {
@@ -709,7 +946,8 @@ run_rules! {
     assigns_to_items: bool = "files.assigned-name", |v| choice(v, &[("after-last-hyphen", false), ("item-or-name", true)]);
     /// The run reads the run-time configuration file of Micro Focus, which COBCONFIG names: its run-time tuners and,
     /// on UNIX, environment variables (HRRTRHRTCF01 of Enterprise Developer 11.0; see
-    /// `cobaltite_runtime::configuration`). Otherwise there is none.
+    /// `cobaltite_runtime::configuration`), and then the file handler configuration file which EXTFH names
+    /// (BKFHFHCNFGU002; `cobaltite_runtime::handler`). Otherwise there is none.
     reads_configuration: bool = "configuration", |v| choice(v, &[("none", false), ("micro-focus", true)]);
     /// What the environment variables with the name which a file is assigned to hold, see [`VariableContents`].
     variable_contents: VariableContents = "files.variable-contents", |v| choice(v, &[

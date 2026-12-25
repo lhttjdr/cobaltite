@@ -8,9 +8,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::OnceLock;
 
 use cobaltite_cli::files;
+use cobaltite_cobol::sources::Tabs;
 use cobaltite_core::grammar::Grammars;
 use cobaltite_parser::detect::{Detector, Evidence, Report, Verdict, LITTLE_KNOWN};
-use cobaltite_parser::{CobolParser, Dialect, ParseResults, SourceFormat, DIALECTS};
+use cobaltite_parser::{CobolParser, Dialect, ParseResults, ParserConfig, SourceFormat, DIALECTS};
 
 use crate::Options;
 
@@ -119,25 +120,35 @@ fn find(o: &Options, sources: &[Source]) -> Result<Vec<Detector>, (String, u8)> 
     found.into_iter().map(read).collect()
 }
 
-/// Editors of Micro Focus have tab stops every 4 columns, its command line every 8, as
-/// the directive SOURCETABSTOP tells. This matters where columns do.
-const OTHER_TABS: i32 = 4;
+/// The distance between tab stops with which the sources are read: that of --tab-length, 8 if it
+/// is not given. For Micro Focus (--dialect MF) it is that of SOURCETABSTOP in the directives from
+/// outside the sources (cobol.dir, cobopt and COBOPT, --directives), or else its default, "8" on the
+/// command line (HRCDRHCDIRCE), as check and run read a tab; NO-SOURCETABSTOP keeps a tab in one
+/// column. A --tab-length which differs from it, and --tab-stops, are refused for every command
+/// (crate::micro_focus_tabs_problem). No other distance is tried: the IDE of Micro Focus has
+/// SOURCETABSTOP"4" (HRCDRHCDIRCE), but builds on the command line (cob) have "8", and a reading
+/// with 4 which they do not give would be told as theirs.
+fn tab_length(syntax: Dialect, config: &ParserConfig) -> i32 {
+    if syntax.name != "MF" {
+        return config.tab_length;
+    }
+    match syntax.characters().tabs {
+        Tabs::AsTheProject => config.tab_length,
+        Tabs::Stops(n) => i32::try_from(n).unwrap_or(i32::MAX),
+        Tabs::OneColumn => 1,
+    }
+}
 
-/// One for the format which was asked for, or for each of them, and then those in which
-/// columns matter with other tab stops.
+/// One for the format which was asked for, or for each of them.
 fn parsers(o: &Options) -> Result<Vec<CobolParser>, String> {
     let formats = match o.has_format {
         true => vec![o.config.format],
         false => vec![SourceFormat::FIXED, SourceFormat::FREE, SourceFormat::VARIABLE, SourceFormat::TANDEM],
     };
-    let own_tabs = o.config.tab_length;
-    let mut kinds: Vec<(SourceFormat, i32)> = formats.into_iter().map(|f| (f, own_tabs)).collect();
-    if !o.has_format {
-        kinds.extend([(SourceFormat::FIXED, OTHER_TABS), (SourceFormat::VARIABLE, OTHER_TABS)]);
-    }
+    let tab_length = tab_length(o.syntax, &o.config);
     let mut grammars: Option<Arc<Grammars>> = None;
     let mut parsers = Vec::new();
-    for (format, tab_length) in kinds {
+    for format in formats {
         let mut config = o.config.clone();
         config.format = format;
         config.tab_length = tab_length;
@@ -158,13 +169,9 @@ fn parsers(o: &Options) -> Result<Vec<CobolParser>, String> {
 /// With the format in which the most is understood.
 fn read(parsers: &[CobolParser], file: &Path, text: &str) -> ParseResults {
     let parse = |p: &CobolParser| p.parse_text(Some(file), text);
-    let [fixed, free, variable, tandem, other_tabs @ ..] = parsers else { return parse(&parsers[0]) };
+    let [fixed, free, variable, tandem] = parsers else { return parse(&parsers[0]) };
     let is_fixed = cobaltite_project::looks_fixed(text);
     let order = if is_fixed { [fixed, variable, free, tandem] } else { [free, variable, tandem, fixed] };
-    let mut order = order.to_vec();
-    if text.contains('\t') {
-        order.extend(other_tabs);
-    }
     let mut best = parse(order[0]);
     for p in &order[1..] {
         if best.valid && best.coverage() >= GOOD {
@@ -273,5 +280,73 @@ fn range(d: &Dialect, versions: &[&str]) -> String {
         (true, false) => format!("up to {level}{last}"),
         _ if first == last => format!("{level}{first}"),
         _ => format!("{level}{first} to {last}"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cobaltite_parser::Directives;
+
+    /// Micro Focus with these directives from outside the sources, given as such, so that no
+    /// cobol.dir, COBDIR or COBOPT of the environment counts.
+    fn micro_focus(outside: &[&str]) -> Dialect {
+        let directives = Directives { outside: outside.iter().map(|d| d.to_string()).collect(), folders: Vec::new(), cobol_dir: None };
+        Dialect::from_name("MF").expect("MF").with_outside(&directives).expect("directives")
+    }
+
+    /// The sources are read with one tab length, 8 by default, and never with 4 unless that is
+    /// given: Micro Focus has SOURCETABSTOP"8" on the command line, "4" only in its IDE
+    /// (HRCDRHCDIRCE, Visual COBOL 11.0 and 8.0).
+    #[test]
+    fn tab_length_is_only_the_given_one_hrcdrhcdirce() {
+        let ibm = Dialect::from_name("IBM").expect("IBM");
+        assert_eq!(tab_length(ibm, &ParserConfig::default()), 8);
+        assert_eq!(tab_length(ibm, &ParserConfig { tab_length: 4, ..ParserConfig::default() }), 4);
+        for (outside, expected) in [
+            (&[][..], 8),
+            (&["SOURCETABSTOP\"4\""][..], 4),
+            (&["SOURCETABSTOP(4)"][..], 4),
+            (&["SOURCETABSTOP\"4\"", "SOURCETABSTOP\"8\""][..], 8),
+            (&["NOSOURCETABSTOP"][..], 1),
+        ] {
+            assert_eq!(tab_length(micro_focus(outside), &ParserConfig::default()), expected, "{outside:?}");
+        }
+    }
+
+    /// Micro Focus has no tab length of the project, only SOURCETABSTOP (HRCDRHCDIRCE): a given
+    /// --tab-length is taken only where it is the same, 8 included, and --tab-stops never.
+    #[test]
+    fn micro_focus_refuses_another_tab_length_hrcdrhcdirce() {
+        let problem = |outside: &[&str], tab_length: Option<i32>, tab_stops: bool| {
+            crate::micro_focus_tabs_problem(micro_focus(outside), tab_length, tab_stops)
+        };
+        assert_eq!(problem(&[], None, false), None);
+        assert_eq!(problem(&[], Some(8), false), None);
+        assert_eq!(problem(&["SOURCETABSTOP\"4\""], Some(4), false), None);
+        assert_eq!(problem(&["NOSOURCETABSTOP"], Some(1), false), None);
+        for (outside, tab_length, tab_stops, given) in [
+            (&[][..], Some(4), false, "--tab-length 4:"),
+            (&["SOURCETABSTOP\"4\""][..], Some(8), false, "--tab-length 8:"),
+            (&[][..], None, true, "--tab-stops:"),
+            (&[][..], Some(8), true, "--tab-stops:"),
+            (&["SOURCETABSTOP\"4\""][..], Some(8), true, "--tab-length 8 and --tab-stops:"),
+        ] {
+            let refused = problem(outside, tab_length, tab_stops).expect("refused");
+            assert!(refused.starts_with(given) && refused.contains("SOURCETABSTOP (HRCDRHCDIRCE)"), "{refused}");
+        }
+        // Other dialects take both.
+        assert_eq!(crate::micro_focus_tabs_problem(Dialect::from_name("IBM").expect("IBM"), Some(4), true), None);
+    }
+
+    /// Without a format, one parser for each of the four, and none more with other tab stops.
+    #[test]
+    fn one_parser_for_each_format_hrcdrhcdirce() {
+        let options = |args: &[&str]| {
+            let args: Vec<String> = args.iter().map(|a| a.to_string()).chain(["a.cbl".to_string()]).collect();
+            crate::parse_args(&args).expect("options")
+        };
+        assert_eq!(parsers(&options(&[])).expect("parsers").len(), 4);
+        assert_eq!(parsers(&options(&["--format", "FIXED"])).expect("parsers").len(), 1);
     }
 }

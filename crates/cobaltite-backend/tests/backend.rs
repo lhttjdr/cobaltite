@@ -774,3 +774,179 @@ fn versions_of_pro_cobol() {
     assert_eq!(warnings(SqlPrecompiler::Oracle, ""), Vec::<String>::new());
     assert_eq!(warnings(SqlPrecompiler::None, ""), ["SQL-BLOB: a pseudotype of Pro*COBOL, only with its precompiler (--sql oracle)."]);
 }
+
+/// The tab length and tab stops of the settings with the dialect of Micro Focus, which has none of its own:
+/// a tab is padded to the stops of SOURCETABSTOP from outside the source, every 8 columns without it, and
+/// one column with NO-SOURCETABSTOP (HRCDRHCDIRCE of Visual COBOL 11.0). Settings which say the same are
+/// taken, and the result tells that tab length, by which the columns are shown; others are refused, not
+/// ignored, as by the command line. Other dialects keep theirs.
+#[test]
+fn micro_focus_tabs_of_the_settings_hrcdrhcdirce() {
+    let b = CobaltiteBackend::new();
+    let text = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n\tSTOP RUN.\n".to_string();
+    let mf = |directives: &[&str], tab_length: u32, tab_stops: &[u32]| ParserSettings {
+        format: SourceFormat::Free,
+        dialect: Dialect::Mf,
+        directives: directives.iter().map(|d| d.to_string()).collect(),
+        tab_length,
+        tab_stops: tab_stops.to_vec(),
+        ..Default::default()
+    };
+    for (settings, shown) in [(mf(&[], 8, &[]), 8), (mf(&["SOURCETABSTOP\"4\""], 4, &[]), 4), (mf(&["NOSOURCETABSTOP"], 1, &[]), 1)] {
+        let r = b.parse_text("p.cbl", text.clone(), &settings).unwrap();
+        // With NO-SOURCETABSTOP the tab stays x"09" in the text.
+        assert!(r.valid_input || shown == 1, "{:?}", r.messages);
+        assert_eq!((r.tab_length, r.tab_stops.len()), (shown, 0));
+    }
+    for (settings, given, stops) in [
+        (mf(&[], 4, &[]), "tab length 4 in the settings:", "every 8 columns"),
+        (mf(&["SOURCETABSTOP\"4\""], 8, &[]), "tab length 8 in the settings:", "every 4 columns"),
+        (mf(&["NOSOURCETABSTOP"], 8, &[]), "tab length 8 in the settings:", "none, with NO-SOURCETABSTOP"),
+        (mf(&[], 8, &[7, 11]), "tab stops in the settings:", "every 8 columns"),
+        (mf(&[], 4, &[7]), "tab length 4 and tab stops in the settings:", "every 8 columns"),
+    ] {
+        let why = b.parse_text("p.cbl", text.clone(), &settings).err().map(|e| e.message).unwrap_or_default();
+        assert!(why.starts_with(&format!("p.cbl: {given}")) && why.contains(&format!("SOURCETABSTOP (HRCDRHCDIRCE), here {stops}")), "{why}");
+    }
+    let ibm = ParserSettings { format: SourceFormat::Free, tab_length: 4, tab_stops: vec![7], ..Default::default() };
+    assert_eq!(b.parse_text("p.cbl", text.clone(), &ibm).unwrap().tab_length, 4);
+    // By the syntax, as a project decides it (cobaltite_project::syntax_of): rules which name another one keep
+    // the tab length with the dialect of Micro Focus, and rules which name that of Micro Focus refuse another
+    // one with another dialect.
+    let mf_with_ibm_rules = ParserSettings { rules: vec!["IBM".to_string()], ..mf(&["SOURCETABSTOP\"4\""], 8, &[7]) };
+    assert_eq!(b.parse_text("p.cbl", text.clone(), &mf_with_ibm_rules).unwrap().tab_length, 8);
+    let ibm_with_mf_rules = ParserSettings { rules: vec!["MF".to_string()], ..ibm };
+    let why = b.parse_text("p.cbl", text, &ibm_with_mf_rules).err().map(|e| e.message).unwrap_or_default();
+    assert!(why.starts_with("p.cbl: tab length 4 and tab stops in the settings:") && why.contains("here every 8 columns"), "{why}");
+}
+
+/// The batch parse reads COBOL source as check and run do: each LF ends a line, after a CR or
+/// not, and a lone CR ends none; the settings say so by default. This is the reading GnuCOBOL 3.2
+/// measures and the one USR002 accepts with `unguaranteed`; text given to the editor is not
+/// checked for USR001 or USR002 (T0411, docs/using/input/README.md#line-endings).
+#[test]
+fn mixed_line_endings_usr002() {
+    let settings = ParserSettings::default();
+    assert_eq!((settings.line_endings.as_str(), settings.sticky_line_endings), ("13-10,10", false));
+    let b = CobaltiteBackend::new();
+    let text = "       IDENTIFICATION DIVISION.\r\n       PROGRAM-ID. MIX.\r\n       PROCEDURE DIVISION.\r\n      * A COMMENT LINE\n           DISPLAY \"A\".\r\n      * A LONE CR\r           DISPLAY \"HIDDEN\".\r\n           DISPLAY \"B\".\n           STOP RUN.\r\n";
+    let r = b.parse_text("mix.cbl", text.to_string(), &settings).unwrap();
+    assert!(r.valid_input, "{:?}", r.messages);
+    let chars: Vec<char> = r.text.chars().collect();
+    let words: Vec<(String, u32, u32)> = r.tokens.iter().map(|t| (chars[t.start..t.end].iter().collect::<String>(), t.line, t.column)).filter(|(w, _, _)| w.chars().all(|c| c.is_ascii_alphabetic() || c == '"')).collect();
+    let displays: Vec<u32> = words.iter().filter(|(w, _, _)| w == "DISPLAY").map(|(_, line, _)| *line).collect();
+    assert_eq!(displays, [5, 7], "{words:?}");
+    assert!(words.contains(&("STOP".to_string(), 8, 12)), "{words:?}");
+    assert!(!words.iter().any(|(w, _, _)| w.contains("HIDDEN")), "{words:?}");
+    check_consistency(&r);
+}
+
+/// The parse of a file, as the desktop application asks for it, decides its line endings as the command line does
+/// (T0411, T0429): refused by default (USR002; USR001 for Micro Focus), nothing of it is given, only why; accepted, the
+/// warning of the point is among the messages, at its place; GC reads it as GnuCOBOL 3.2 does, with the warning at
+/// the lone CR with text after it (check.source.lone-cr).
+#[test]
+fn the_parse_of_a_file_decides_the_line_endings_usr001_usr002() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-backend-endings-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("MIX.cbl");
+    let text = "       IDENTIFICATION DIVISION.\r\n       PROGRAM-ID. MIX.\r\n       PROCEDURE DIVISION.\r\n      * A COMMENT LINE\n           DISPLAY \"A\".\r\n      * A LONE CR\r           DISPLAY \"HIDDEN\".\r\n           STOP RUN.\r\n";
+    std::fs::write(&path, text).unwrap();
+    let path = path.to_string_lossy().into_owned();
+    let b = CobaltiteBackend::new();
+    let parse = |settings: ParserSettings| b.parse(&ParseRequest { path: path.clone(), settings });
+    let refused = parse(ParserSettings::default()).unwrap_err().message;
+    assert!(refused.contains("MIX.cbl:4:23: a source with lines which do not all end in the same way, from here on (USR002 "), "{refused}");
+    let mf = ParserSettings { dialect: Dialect::Mf, ..Default::default() };
+    let refused = parse(mf.clone()).unwrap_err().message;
+    assert!(refused.contains("(USR001 "), "{refused}");
+    let accepted = parse(ParserSettings { unspecified_command: vec!["USR001=unguaranteed".into()], ..mf }).unwrap();
+    let warnings: Vec<&Message> = accepted.messages.iter().filter(|m| m.text.starts_with("USR001 ")).collect();
+    assert_eq!(warnings.len(), 1, "{:?}", accepted.messages);
+    assert_eq!(warnings[0].severity, Severity::Warning);
+    assert!(warnings[0].text.contains("GUID-69AC447D") && warnings[0].resource.as_deref().is_some_and(|r| r.ends_with("MIX.cbl")), "{:?}", warnings[0]);
+    let gc = parse(ParserSettings { dialect: Dialect::Gc, ..Default::default() }).unwrap();
+    let lone: Vec<&Message> = gc.messages.iter().filter(|m| m.text == cobaltite_semantics::line_endings::LONE_CR).collect();
+    assert_eq!(lone.iter().map(|m| (m.line, m.column)).collect::<Vec<_>>(), [(Some(6), Some(18))], "{:?}", gc.messages);
+    assert!(!gc.messages.iter().any(|m| m.text.starts_with("USR00")), "{:?}", gc.messages);
+    // The batch of the desktop application and the program ids of analyze give nothing of a refused file, only why.
+    let row = b.batch_row(&path, &ParserSettings::default());
+    assert!(row.status != FileStatus::Ok && row.messages.iter().any(|m| m.severity == Severity::Error && m.text.contains("(USR002 ")), "{row:?}");
+    let (ids, _) = b.top_program_ids(&IndexJob { file: path.clone(), settings: ParserSettings::default() });
+    assert!(ids.unwrap_err().message.contains("(USR002 "));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The text of an editor (parse_text, parse_again; preprocessing or not) is read with the reading of a lone CR of its
+/// own settings, whatever the same backend parsed before in another dialect (T0429): with USR001 accepted a lone CR
+/// ends a line (GUID-69AC447D), in GC it does not.
+#[test]
+fn the_text_of_an_editor_is_read_as_its_settings_say_usr001_guid_69ac447d() {
+    let text = "       IDENTIFICATION DIVISION.\r\n       PROGRAM-ID. P.\r\n      * X\r       PROCEDURE DIVISION.\r\n           DISPLAY \"U\".\r\n           STOP RUN.\r\n";
+    let b = CobaltiteBackend::new();
+    let display = |r: &ParseResult| {
+        let chars: Vec<char> = r.text.chars().collect();
+        r.tokens.iter().find(|t| chars[t.start..t.end].iter().collect::<String>() == "DISPLAY").map(|t| t.line)
+    };
+    for preprocessing in [false, true] {
+        let gc = ParserSettings { dialect: Dialect::Gc, preprocessing, ..Default::default() };
+        let mf = ParserSettings { dialect: Dialect::Mf, unspecified_command: vec!["USR001=unguaranteed".into()], preprocessing, ..Default::default() };
+        for _ in 0..2 {
+            assert_eq!(display(&b.parse_text("p.cbl", text.to_string(), &gc).unwrap()), Some(4), "GC: {preprocessing}");
+            assert_eq!(display(&b.parse_text("p.cbl", text.to_string(), &mf).unwrap()), Some(5), "MF: {preprocessing}");
+            assert_eq!(display(&b.parse_again("q.cbl", text.to_string(), &gc).unwrap()), Some(4), "GC again: {preprocessing}");
+            assert_eq!(display(&b.parse_again("r.cbl", text.to_string(), &mf).unwrap()), Some(5), "MF again: {preprocessing}");
+        }
+    }
+}
+
+/// At a version of Micro Focus whose storage pages were not read (cobaltite_rules::STORAGE_CHECKED; 3.0 is not
+/// known, 4.0 on lets COMP-X have 16 bytes, HRLHLHPDF40Q), the backend gives no offsets and lengths, in the
+/// layouts and the declarations alike, and says why once, as `cobaltite layout` refuses such a version (T0415,
+/// T0425). The names, the rows of the records and the clauses stay. At 11.0, whose pages were read, they are there.
+#[test]
+fn storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q() {
+    let b = CobaltiteBackend::new();
+    let text = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 R.
+           05 A PIC X(3).
+           05 B PIC 9(4) COMP-X.
+       PROCEDURE DIVISION.
+           MOVE 'ABC' TO A.
+           MOVE 1 TO B.
+           GOBACK.
+";
+    let at = |syntax: &str| ParserSettings { dialect: Dialect::Mf, syntax: syntax.to_string(), ..Default::default() };
+    let r = b.parse_text("t.cbl", text.to_string(), &at("MF:11.0")).unwrap();
+
+    let s = b.semantics(r.parse_id, &at("MF:11.0")).unwrap();
+    assert_eq!(s.storage_unknown, None);
+    let rows: Vec<_> = s.layouts[0].rows.iter().map(|r| (r.name.as_str(), r.offset, r.size)).collect();
+    assert_eq!(rows, [("R", Some(0), Some(5)), ("A", Some(0), Some(3)), ("B", Some(3), Some(2))]);
+    assert!(s.definitions.iter().any(|d| d.layout.as_deref() == Some("offset 3, length 2")), "{:?}", s.definitions);
+    assert!(!s.messages.iter().any(|m| m.text.contains("storage rules")), "{:?}", s.messages);
+
+    let s = b.semantics(r.parse_id, &at("MF:3.0")).unwrap();
+    let why = s.storage_unknown.clone().expect("the storage rules of MF:3.0 are not known");
+    assert!(why.starts_with("The storage rules of ") && why.contains("MF:2.1, MF:2.2"), "{why}");
+    let rows: Vec<_> = s.layouts[0].rows.iter().map(|r| (r.name.as_str(), r.offset, r.size, r.moves, r.assumed)).collect();
+    assert_eq!(rows, [("R", None, None, false, false), ("A", None, None, false, false), ("B", None, None, false, false)]);
+    assert!(s.layouts[0].rows[2].clauses.contains("COMP-X"), "{:?}", s.layouts[0].rows);
+    assert!(s.definitions.iter().all(|d| d.layout.is_none()), "{:?}", s.definitions);
+    let warned: Vec<_> = s.messages.iter().filter(|m| m.text.contains("storage rules")).collect();
+    assert_eq!(warned.len(), 1, "{:?}", s.messages);
+    assert_eq!((warned[0].severity, warned[0].line, warned[0].start), (Severity::Warning, None, None));
+    assert_eq!(warned[0].text, format!("{why} Offsets and lengths of data items are not shown."));
+
+    // What the language server asks for: the names alone.
+    let names = b.names(r.parse_id, &at("MF:3.0")).unwrap();
+    assert!(names.definitions.iter().any(|d| d.name == "B OF R") && names.definitions.iter().all(|d| d.layout.is_none()));
+    assert_eq!(names.messages.iter().filter(|m| m.text.contains("storage rules")).count(), 1, "{:?}", names.messages);
+    let names = b.names(r.parse_id, &at("MF:11.0")).unwrap();
+    assert!(names.definitions.iter().any(|d| d.layout.as_deref() == Some("offset 3, length 2")));
+    assert!(!names.messages.iter().any(|m| m.text.contains("storage rules")));
+}

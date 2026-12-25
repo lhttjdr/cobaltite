@@ -7,14 +7,14 @@
 //! provides.
 
 use std::any::Any;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::rc::Rc;
 
 use cobaltite_core::sources::{Source, Unseen};
 use cobaltite_core::trees::Tree;
 use cobaltite_core::data::{tokens, DialectUse};
-use cobaltite_core::{Data, Replaced, Tag};
+use cobaltite_core::{Data, Replaced, Tag, TokenRef};
 
 use super::conditional_compilation::ConditionalCompilation;
 use super::source_characters::Characters;
@@ -66,6 +66,9 @@ pub struct CompilerDirectives {
     /// Whether the lines now get [`Tag::LINE_END_LITERALS`], see [`CompilerDirectives::with_line_end_literals`].
     line_end_literals: bool,
     line_end_directives: Option<Box<dyn Fn(&Rc<Tree>, bool) -> bool>>,
+    /// Whether a `$SET` in a comment line is a directive now, see [`CompilerDirectives::with_directives_in_comments`].
+    in_comments: bool,
+    in_comments_directives: Option<Box<dyn Fn(&Rc<Tree>, bool) -> bool>>,
     /// See [`CompilerDirectives::with_format_directives`].
     format_directives: Option<Box<dyn Fn(&Rc<Tree>) -> Option<SourceFormat>>>,
     /// See [`CompilerDirectives::with_character_directives`].
@@ -79,7 +82,84 @@ pub struct CompilerDirectives {
     /// Where the lines are, as a precompiler which runs before the compiler sees them, if there
     /// is one: see [`CompilerDirectives::with_precompiled_blocks`].
     precompiled: Option<Exec>,
+    /// See [`CompilerDirectives::with_precompiler_lines`].
+    precompiler_lines: Option<PrecompilerLines>,
+    /// See [`CompilerDirectives::with_precompiler_members`].
+    precompiler_members: Option<PrecompilerMembers>,
+    /// Where the lines are, as for the blocks of `EXEC SQL` (or ORACLE, TOOLS, IAF), whatever the precompiler:
+    /// see [`CompilerDirectives::indented_directives`].
+    blocks: Exec,
+    /// See [`CompilerDirectives::indented_directives`].
+    indented: Vec<String>,
 }
+
+/// The members which a precompiler copies into its input itself, as Pro*COBOL each one of EXEC SQL
+/// INCLUDE: the stage which expands them adds each one, by the [`Replaced`] which its lines carry,
+/// before its lines are read here (see [`CompilerDirectives::with_precompiler_members`]).
+pub type PrecompilerMembers = Rc<RefCell<Vec<Rc<Replaced>>>>;
+
+/// What a precompiler finds in the lines which it reads, with the first line of each kind of
+/// problem and how many lines have it.
+struct PrecompilerLines {
+    check: LineCheck,
+    problems: Vec<(LineProblem, usize)>,
+    /// Each line with a problem which is refused.
+    refused: Vec<RefusedLine>,
+    /// Each line of a block in fixed format which the check read, by its file and number: see
+    /// [`CompilerDirectives::precompiler_block_lines`].
+    block: Vec<(Option<String>, i32)>,
+    /// Whether the line last read in a block left a comment of the precompiler open (`/* ... */` of SQL),
+    /// as the check tells.
+    in_comment: bool,
+}
+
+/// A line with a [`LineProblem`] which is refused, see [`CompilerDirectives::precompiler_refused_lines`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RefusedLine {
+    /// The file of the line, as its tokens have it.
+    pub resource: Option<String>,
+    /// Its number.
+    pub line: i32,
+    /// The kind of the problem.
+    pub kind: &'static str,
+    /// What the precompiler tells of it, as `line n: ...`.
+    pub text: String,
+}
+
+/// A line which a precompiler reads, as [`CompilerDirectives::with_precompiler_lines`] hands it over.
+pub struct PrecompilerLine<'a> {
+    /// The format in which it is read here.
+    pub format: SourceFormat,
+    /// Its characters, as they are read here, without the end of the line.
+    pub text: &'a [char],
+    /// Whether it is in a block of the precompiler, from `EXEC SQL` (or ORACLE, TOOLS, IAF) to `END-EXEC`.
+    pub in_block: bool,
+    /// Where its first tab was, if it had one, which may have become spaces already: the index in `text`
+    /// of the first character which it became, or of the tab itself.
+    pub tab: Option<usize>,
+    /// Whether it starts in a comment which a line before in the block left open, as the check told of
+    /// that line (`/* ... */` of SQL for Pro*COBOL).
+    pub in_comment: bool,
+    /// Whether it is a line of a copybook, which the precompiler does not read, where a block starts:
+    /// only such lines of copybooks are handed over, see [`CompilerDirectives::with_precompiler_lines`].
+    pub in_copybook: bool,
+    /// The file it is in, by the name which the parser gives it: a copybook may have an encoding of its
+    /// own ([`crate::util::file_encoding`]).
+    pub file: Option<&'a str>,
+}
+
+/// What a precompiler does not take of a line, or takes otherwise than it is read here.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LineProblem {
+    /// Problems of one kind are told once, with how many lines have them.
+    pub kind: &'static str,
+    pub text: String,
+    /// Whether a program with it is not executed; the others are not told.
+    pub refused: bool,
+}
+
+/// What a check of a [`PrecompilerLine`] gives: its problems, and whether the line leaves a comment open.
+type LineCheck = Box<dyn Fn(&PrecompilerLine) -> (Vec<LineProblem>, bool)>;
 
 /// Where a line is, as for the blocks of `EXEC` which a precompiler takes.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -88,6 +168,8 @@ struct Exec {
     inside: bool,
     /// After an `EXEC` which ended a line: the next word tells whether a block starts.
     after_exec: bool,
+    /// Whether the line last read had words of a block, see [`exec_after`].
+    touched: bool,
 }
 
 /// What the characters of a source are after a directive, when they were so before.
@@ -109,10 +191,221 @@ impl CompilerDirectives {
             local_format_directives: None,
             line_end_literals: false,
             line_end_directives: None,
+            in_comments: false,
+            in_comments_directives: None,
             format_directives: None,
             character_directives: None,
             cards: true,
             precompiled: None,
+            precompiler_lines: None,
+            precompiler_members: None,
+            blocks: Exec::default(),
+            indented: Vec::new(),
+        }
+    }
+
+    /// Checks each line which the precompiler reads with `check`: those of the source and of the
+    /// members which it copies in itself ([`CompilerDirectives::with_precompiler_members`]), not those
+    /// of copybooks, as "Copy statements are not parsed by Pro*COBOL" (Programmer's Guide 26, 2.2.8,
+    /// GUID-0499C071; 10.2, 2-10). Of a copybook only a line where a block of the precompiler starts is
+    /// handed over, with `in_copybook`: the precompiler does not see that block either, and the compiler
+    /// would get it as it is. See [`CompilerDirectives::precompiler_problems`].
+    pub fn with_precompiler_lines(self, check: impl Fn(&PrecompilerLine) -> (Vec<LineProblem>, bool) + 'static) -> CompilerDirectives {
+        let lines = PrecompilerLines { check: Box::new(check), problems: Vec::new(), refused: Vec::new(), block: Vec::new(), in_comment: false };
+        CompilerDirectives { precompiler_lines: Some(lines), ..self }
+    }
+
+    /// The members which the precompiler copies in itself: their lines are checked as those of the
+    /// source, also in a member of a member. Pro*COBOL: "each EXEC SQL INCLUDE statement is replaced by a
+    /// copy of the file named in the statement" (Programmer's Guide 26, 2.3.3, GUID-807D6563; 10.2, 2-15),
+    /// and FORMAT and IRECLEN, which "cannot be entered inline", hold for the whole input (GUID-B054DAC4,
+    /// GUID-251BA944). A copybook of COPY, also in a member, is the compiler's, and so is a member of
+    /// EXEC SQL INCLUDE in a copybook, which the precompiler does not see: its statement is handed over
+    /// with `in_copybook` ([`CompilerDirectives::with_precompiler_lines`]).
+    pub fn with_precompiler_members(self, members: PrecompilerMembers) -> CompilerDirectives {
+        CompilerDirectives { precompiler_members: Some(members), ..self }
+    }
+
+    /// What the check of [`CompilerDirectives::with_precompiler_lines`] found which is refused: each
+    /// kind of problem with the first line which has it, and how many more have it.
+    pub fn precompiler_problems(&self) -> Vec<String> {
+        let Some(lines) = &self.precompiler_lines else { return Vec::new() };
+        let more = |n: usize| match n {
+            1 => String::new(),
+            2 => " (and 1 more line)".to_string(),
+            n => format!(" (and {} more lines)", n - 1),
+        };
+        lines.problems.iter().filter(|(p, _)| p.refused).map(|(p, n)| format!("{}{}", p.text, more(*n))).collect()
+    }
+
+    /// Each line with a problem which [`CompilerDirectives::precompiler_problems`] refuses, so that the
+    /// same line is not refused twice for the same reason ([`crate::sources::ProgramArea::problems_but`]).
+    pub fn precompiler_refused_lines(&self) -> &[RefusedLine] {
+        self.precompiler_lines.as_ref().map_or(&[], |l| &l.refused)
+    }
+
+    /// The lines of blocks in fixed format which the precompiler read, by file and number. Their columns
+    /// are the precompiler's to check: it comments the lines of a block out before the compiler reads the
+    /// source, so [`crate::sources::ProgramArea::problems_but`] leaves a character across the end of an
+    /// area there to the check of [`CompilerDirectives::with_precompiler_lines`], which refuses it where
+    /// the precompiler would read it otherwise, and the two cannot differ.
+    pub fn precompiler_block_lines(&self) -> &[(Option<String>, i32)] {
+        self.precompiler_lines.as_ref().map_or(&[], |l| &l.block)
+    }
+
+    /// Lines of free format which are indented and start with `$SET`, `$IF`, `$ELSE`, `$ELSE-IF`, `$ELIF`, `$END`,
+    /// `$DISPLAY`, `$REGION` or `$END-REGION` (the word ends where its letters do: `$END.`, `$SET"x"`), as
+    /// `file: line n: ...`. They are no directives here, as the `$` of one is in column 1, the indicator area of
+    /// free format (Micro Focus: Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0; Conditional
+    /// Compilation, HRLHLHCOMP0J), and Koopa's tests have them so. But such a line is not left out without a
+    /// word: no page of Micro Focus tells what its compiler does with it, and cobc 3.2 of GnuCOBOL takes it as a
+    /// directive (measured), so a program with one is not executed.
+    ///
+    /// Not in a block of `EXEC SQL` (or ORACLE, TOOLS, IAF), whatever the precompiler: there the line is text of
+    /// the block for every dialect. For Micro Focus a line of free format with any character but `*`, `/`, `D` or
+    /// `$` in column 1 is a "normal source line" (qEqyn_rdUHZxTI1S~ofKyA), so inside the block it is text of the
+    /// statement which the SQL preprocessor gets (as a `$IF` of PL/SQL); cobc 3.2 does not compile `EXEC SQL` at
+    /// all (a syntax error, measured), so a precompiler of GnuCOBOL takes the block, lines and all, before it does.
+    ///
+    /// Also the comment lines which start with `$SET` where DIRECTIVES-IN-COMMENTS does not tell what it does with
+    /// them, see [`CompilerDirectives::with_directives_in_comments`].
+    pub fn indented_directives(&self) -> &[String] {
+        &self.indented
+    }
+
+    /// Takes note of a line of [`CompilerDirectives::indented_directives`].
+    fn check_indented(&mut self, line: &[Data]) {
+        if self.format != SourceFormat::FREE {
+            return;
+        }
+        let Some(first) = line.iter().find_map(|d| d.as_token()) else { return };
+        let text: String = line.iter().filter_map(|d| d.as_token()).filter(|t| !t.has_tag(Tag::END_OF_LINE)).map(|t| t.text()).collect();
+        let rest = text.trim_start();
+        if rest.len() == text.len() {
+            return;
+        }
+        let Some(after) = rest.strip_prefix('$') else { return };
+        let word: String = after.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '-').collect();
+        let known = ["SET", "IF", "ELSE", "ELSE-IF", "ELIF", "END", "DISPLAY", "REGION", "END-REGION"];
+        // The word ends where its letters do, as in `$END.` or `$SET"x"`.
+        if !known.iter().any(|k| word.eq_ignore_ascii_case(k)) {
+            return;
+        }
+        let resource = first.start().resource_name().map(|r| format!("{r}: ")).unwrap_or_default();
+        self.indented.push(format!(
+            "{resource}line {}: not supported: a line of ${} indented in free format: it is no directive here, as the $ \
+             of one is in column 1, the indicator area (Free Format, qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0; \
+             Conditional Compilation, HRLHLHCOMP0J of Enterprise Developer 2.1); no page of Micro Focus tells what the \
+             compiler does with it, and cobc 3.2 of GnuCOBOL takes it as a directive (docs/evidence/micro-focus.md, mf-dollar-column)",
+            first.start().linenumber,
+            word.to_ascii_uppercase()
+        ));
+    }
+
+    /// Takes note of a comment line which starts with `$SET` while DIRECTIVES-IN-COMMENTS holds, where its page
+    /// does not tell that it is processed: it names only "a comment line (asterisk in column 7)" (HRCDRHCDIR2S of
+    /// Visual COBOL 8.0 and 11.0; cyadir of Object COBOL 4.1 and Server Express 4.0 SP2). So not one with `/` in
+    /// column 7, nor one with `*` or `/` in column 1 of free format. Those with `*` in column 7 are directives
+    /// (`inComment` of the Directives grammar); one of them which the grammar does not read is noted too, as the
+    /// page makes it a `$SET` line. `*>` is no such line, as `$SET` is not the first thing on it.
+    fn check_comment_set(&mut self, line: &[Data]) {
+        if !self.in_comments {
+            return;
+        }
+        let Some(first) = line.iter().find_map(|d| d.as_token()) else { return };
+        if first.start().column() != 1 {
+            return;
+        }
+        let column = match self.format {
+            SourceFormat::FREE => 1,
+            SourceFormat::FIXED | SourceFormat::VARIABLE => 7,
+            _ => return,
+        };
+        // The character in that column, by the place of each character, as one of several bytes may take more
+        // than one column.
+        let column_of = |i: usize| tokens::subtoken(first, i, i + 1).start().column();
+        let Some(at) = (0..first.len()).find(|&i| column_of(i) >= column) else { return };
+        let Some(indicator) = first.char_at(at).filter(|_| column_of(at) == column) else { return };
+        if !matches!(indicator, '*' | '/') {
+            return;
+        }
+        let rest: String = first.text().chars().skip(at + 1).collect();
+        let rest = rest.trim_start();
+        let is_set = rest.get(..4).is_some_and(|w| w.eq_ignore_ascii_case("$SET"))
+            && rest[4..].chars().next().is_none_or(|c| c.is_whitespace() || c == '"' || c == '\'');
+        if !is_set {
+            return;
+        }
+        let resource = first.start().resource_name().map(|r| format!("{r}: ")).unwrap_or_default();
+        // With `*` in column 7 the page makes the line a $SET; this one the Directives grammar does not read as one, so
+        // it is refused as such a `$SET` line would be, not left a comment.
+        if indicator == '*' && column == 7 {
+            self.indented.push(format!(
+                "{resource}line {}: not supported: a $SET in a comment line, with DIRECTIVES-IN-COMMENTS, which is not read as \
+                 a $SET here: with the directive the page makes the line a $SET statement (HRCDRHCDIR2S of Visual COBOL 11.0; \
+                 cyadir of Object COBOL 4.1)",
+                first.start().linenumber
+            ));
+            return;
+        }
+        let place = if column == 1 { format!("{indicator} in column 1 of free format") } else { "/ in column 7".to_string() };
+        self.indented.push(format!(
+            "{resource}line {}: not supported: $SET in a comment line with {place}, with DIRECTIVES-IN-COMMENTS: its page \
+             tells that $SET is processed in a comment line with an asterisk in column 7, and of no other comment line \
+             (HRCDRHCDIR2S of Visual COBOL 11.0; cyadir of Object COBOL 4.1)",
+            first.start().linenumber
+        ));
+    }
+
+    fn check_precompiler_line(&mut self, line: &[Data]) {
+        let Some(lines) = &mut self.precompiler_lines else { return };
+        let Some(first) = line.iter().find_map(|d| d.as_token()) else { return };
+        // A line of a copybook, unless it and all which hold it are members which the precompiler copies in.
+        let in_copybook = first.replaced().is_some_and(|replaced| {
+            let members = self.precompiler_members.as_ref().map(|m| m.borrow());
+            let member = |r: &Rc<Replaced>| members.as_ref().is_some_and(|m| m.iter().any(|m| Rc::ptr_eq(m, r)));
+            !std::iter::successors(Some(replaced), |r| r.context.as_ref()).all(member)
+        });
+        // Of a copybook only a line where a block starts, which the precompiler does not see either, and
+        // only in a branch which is compiled: the compiler drops the others of a copybook, as it reads it.
+        let starts = self.precompiled.is_some_and(|e| !e.inside && exec_after(line, self.format, e).touched);
+        if in_copybook && !(starts && self.conditions.is_active()) {
+            return;
+        }
+        let tokens: Vec<&TokenRef> = line.iter().filter_map(|d| d.as_token()).filter(|t| !t.has_tag(Tag::END_OF_LINE)).collect();
+        let text: Vec<char> = tokens.iter().flat_map(|t| t.text().chars().collect::<Vec<_>>()).collect();
+        // A line without text, as what is left of a line after a directive, is the same in all formats.
+        if text.iter().all(|c| c.is_whitespace()) {
+            return;
+        }
+        // A tab which became spaces leaves a range at its place for each of them (Position::is_tab), also
+        // where it became one space.
+        let tab = tokens.iter().any(|t| t.text().contains('\t') || t.ranges().iter().any(|r| r.start.is_tab()));
+        // Where it was, by the place of each character; at the start of the line where that is not found.
+        let tab = tab.then(|| first_tab(&tokens).unwrap_or(0));
+        let in_block = self.precompiled.is_some_and(|e| e.inside || exec_after(line, self.format, e).touched);
+        let facts = PrecompilerLine { format: self.format, text: &text, in_block, tab, in_comment: in_block && lines.in_comment, in_copybook, file: first.start().resource_name() };
+        // As the lines of a copybook or member name it (ProgramArea::problems).
+        let resource = first.start().resource_name().map(str::to_string);
+        let at = format!("{}line {}", resource.as_deref().map(|r| format!("{r}: ")).unwrap_or_default(), first.start().linenumber);
+        let (problems, open) = (lines.check)(&facts);
+        // A comment goes on only while the block does.
+        lines.in_comment = open && self.precompiled.is_some_and(|e| exec_after(line, self.format, e).inside);
+        if in_block && !in_copybook && self.format == SourceFormat::FIXED {
+            lines.block.push((resource.clone(), first.start().linenumber));
+        }
+        for problem in problems {
+            if problem.refused {
+                let text = format!("{at}: {}", problem.text);
+                lines.refused.push(RefusedLine { resource: resource.clone(), line: first.start().linenumber, kind: problem.kind, text });
+            }
+            match lines.problems.iter_mut().find(|(p, _)| p.kind == problem.kind) {
+                Some((_, n)) => *n += 1,
+                None => {
+                    let text = format!("{at}: {}", problem.text);
+                    lines.problems.push((LineProblem { text, ..problem }, 1));
+                }
+            }
         }
     }
 
@@ -131,6 +424,17 @@ impl CompilerDirectives {
     /// [`Tag::LINE_END_LITERALS`] while it holds.
     pub fn with_line_end_literals(self, at_first: bool, after: impl Fn(&Rc<Tree>, bool) -> bool + 'static) -> CompilerDirectives {
         CompilerDirectives { line_end_literals: at_first, line_end_directives: Some(Box::new(after)), ..self }
+    }
+
+    /// Whether a `$SET` in a comment line is a directive at first, and after each directive, when it was
+    /// or was not before: DIRECTIVES-IN-COMMENTS of Micro Focus, "the $SET statement is processed even if
+    /// the line is a comment line (asterisk in column 7)", where it is "the first thing on the line"
+    /// (HRCDRHCDIR2S of Visual COBOL 8.0 and 11.0; cyadir of Object COBOL 4.1, Server Express 4.0 SP2).
+    /// The Directives grammar takes such a line (`inComment` of its `set`); without this it stays the
+    /// comment line it is. A `$SET` first in a comment line which its page does not name, with `/` in
+    /// column 7 or in free format, is noted in [`CompilerDirectives::indented_directives`] while it holds.
+    pub fn with_directives_in_comments(self, at_first: bool, after: impl Fn(&Rc<Tree>, bool) -> bool + 'static) -> CompilerDirectives {
+        CompilerDirectives { in_comments: at_first, in_comments_directives: Some(Box::new(after)), ..self }
     }
 
     /// Whether the format which a copybook sets ends with it, as the standard has it, which is
@@ -203,6 +507,13 @@ impl CompilerDirectives {
         self
     }
 
+    /// Whether DEFINE in a CBL or PROCESS line is ignored, as with GnuCOBOL: see
+    /// [`ConditionalCompilation::ignoring_process_defines`].
+    pub fn ignoring_process_defines(mut self, ignores: bool) -> CompilerDirectives {
+        self.conditions.ignoring_process_defines(ignores);
+        self
+    }
+
     /// Defines variables for conditional compilation, given as `NAME` or
     /// `NAME=value`.
     pub fn with_defines(mut self, defines: &[String]) -> CompilerDirectives {
@@ -247,6 +558,7 @@ impl CompilerDirectives {
         // Grab a line from the source.
         let line: Vec<Data> = get_line(self.source.as_mut())?.into();
         self.enter_or_leave_copybooks(&line);
+        self.check_precompiler_line(&line);
 
         // Check if it contains a compiler directive. A CBL or PROCESS card is one only where it may
         // stand (see `cards`).
@@ -254,6 +566,10 @@ impl CompilerDirectives {
         // a directive. The precompiler sees all lines, also those which a directive leaves out.
         let in_block = self.precompiled.is_some_and(|e| e.inside);
         let directive = if in_block { None } else { (self.parser)(&line, self.format) };
+        // A `$SET` in a comment line only while DIRECTIVES-IN-COMMENTS holds (HRCDRHCDIR2S); a comment line otherwise.
+        let in_comment = |d: &Directive| d.tree.descendant(&["mf", "set", "inComment"]).is_some();
+        let in_comments = self.in_comments;
+        let directive = directive.filter(|d| in_comments || !in_comment(d));
         if let (Some(exec), None) = (self.precompiled, &directive) {
             self.precompiled = Some(exec_after(&line, self.format, exec));
         }
@@ -261,6 +577,13 @@ impl CompilerDirectives {
         let directive = directive.filter(|_| !card || self.cards);
         self.cards = cards_after(&line, card && self.cards, self.cards);
         let was_active = self.conditions.is_active();
+        if directive.is_none() {
+            if was_active && !self.blocks.inside {
+                self.check_indented(&line);
+                self.check_comment_set(&line);
+            }
+            self.blocks = exec_after(&line, self.format, self.blocks);
+        }
         let splits = directive.as_ref().is_some_and(|d| self.conditions.saw(&d.tree));
 
         match directive {
@@ -308,7 +631,9 @@ impl CompilerDirectives {
                 self.source.unshift(d);
                 continue;
             }
-            let cut = (end - t.start().position_in_file + 1).max(0) as usize;
+            // By the place of each character, not by their count: a tab padded with spaces to its stop
+            // (SOURCETABSTOP of Micro Focus) is several characters in one place of the file.
+            let cut = (0..t.len()).take_while(|&i| tokens::subtoken(t, i, i + 1).start().position_in_file <= end).count();
             let (head, tail) = tokens::split(t, cut);
             if let Some(tail) = tail {
                 self.source.unshift(Data::Token(tail));
@@ -337,6 +662,9 @@ impl CompilerDirectives {
         }
         if let Some(after) = &self.line_end_directives {
             self.line_end_literals = after(&directive, self.line_end_literals);
+        }
+        if let Some(after) = &self.in_comments_directives {
+            self.in_comments = after(&directive, self.in_comments);
         }
         if let Some((characters, after)) = &self.character_directives {
             characters.set(after(&directive, characters.get()));
@@ -448,6 +776,22 @@ fn cards_after(line: &[Data], card: bool, before: bool) -> bool {
     words.windows(2).any(|w| w[0] == "END" && w[1] == "PROGRAM")
 }
 
+/// The index in the text of the tokens of a line of the first character which a tab became: a tab kept as
+/// it is, or the first of the spaces of a tab padded to its stop, which all start at the place of the tab
+/// (`Position::is_tab`), also where it is one space.
+fn first_tab(line: &[&TokenRef]) -> Option<usize> {
+    let mut index = 0;
+    for t in line {
+        for (i, c) in t.text().chars().enumerate() {
+            if c == '\t' || tokens::subtoken(t, i, i + 1).start().is_tab() {
+                return Some(index);
+            }
+            index += 1;
+        }
+    }
+    None
+}
+
 /// Where the line after this one is, as for the blocks of a precompiler, when this one was at
 /// `before`: by the words `EXEC SQL`, `EXEC ORACLE`, `EXEC TOOLS`, `EXEC IAF` and `END-EXEC` of
 /// its program text, not those in literals, in comment lines or after `*>`.
@@ -465,9 +809,10 @@ fn exec_after(line: &[Data], format: SourceFormat, before: Exec) -> Exec {
         SourceFormat::VARIABLE => (text.get(6).copied(), text.get(7..).unwrap_or(&[])),
     };
     if indicator.is_some_and(|c| c == '*' || c == '/') {
-        return before;
+        return Exec { touched: before.inside, ..before };
     }
-    let mut exec = before;
+    // Whether the line has words of a block: inside one at its start, or where one starts.
+    let mut exec = Exec { touched: before.inside, ..before };
     let mut i = 0;
     while i < program.len() {
         let c = program[i];
@@ -491,6 +836,7 @@ fn exec_after(line: &[Data], format: SourceFormat, before: Exec) -> Exec {
             if exec.after_exec {
                 exec.after_exec = false;
                 exec.inside = matches!(word.as_str(), "SQL" | "ORACLE" | "TOOLS" | "IAF");
+                exec.touched |= exec.inside;
             } else if !exec.inside && word == "EXEC" {
                 exec.after_exec = true;
             } else if exec.inside && word == "END-EXEC" {

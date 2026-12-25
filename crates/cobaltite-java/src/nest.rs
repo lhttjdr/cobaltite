@@ -405,7 +405,20 @@ fn operation(o: &mut Operation, f: Change) {
         Operation::SetClass { to, .. } => place(to, f),
         Operation::Receive { .. } | Operation::Send { .. } | Operation::Purge { .. } => {}
         Operation::SwitchPaths { .. } | Operation::MessageCount { .. } => {}
-        Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) | Operation::Outside(_) | Operation::Markup(_) => {}
+        Operation::Outside(what) => match what {
+            ir::Outside::CountArguments(to) | ir::Outside::NextArgument(to) | ir::Outside::Line(to) | ir::Outside::Value(to) => place(to, f),
+            ir::Outside::Variable { name, to } => {
+                operand(name, f);
+                place(to, f);
+            }
+            ir::Outside::ChooseArgument(n) => expression(n, f),
+            ir::Outside::SetLine(o) | ir::Outside::Name(o) | ir::Outside::SetValue(o) => operand(o, f),
+            ir::Outside::SetVariable { name, value } => {
+                operand(name, f);
+                operand(value, f);
+            }
+        },
+        Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) | Operation::Markup(_) => {}
     }
 }
 
@@ -494,7 +507,7 @@ fn condition(c: &mut Condition, f: Change) {
             expression(a, f);
             expression(b, f);
         }
-        Condition::Texts(a, _, b) => {
+        Condition::Texts(a, _, b) | Condition::MixedTexts(a, _, b, _) => {
             operand(a, f);
             operand(b, f);
         }
@@ -505,6 +518,8 @@ fn condition(c: &mut Condition, f: Change) {
         }
         Condition::Always(_) | Condition::Switch(..) | Condition::Debugging | Condition::Failed | Condition::Succeeded | Condition::Sql(_) | Condition::Fail(_) => {}
         Condition::Same(a, b) => std::iter::once(a).chain(b).for_each(|p| place(p, f)),
+        Condition::InstanceOf { object, .. } => object.iter_mut().for_each(|p| place(p, f)),
+        Condition::Omitted(_) => {}
         Condition::Addresses(a, _, b) => {
             address(a, f);
             address(b, f);

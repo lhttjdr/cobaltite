@@ -7,7 +7,8 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::options::OpenEsqlOptions;
 use cobaltite_rules::oracle::{Mode, OracleOptions};
-use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, External as VarType, ExternalType, HandleKind, LobAttribute, LobPiece, LobRole, LobStatement, LobVerb, OracaArea, OracleSqlda};
+use cobaltite_rules::unspecified::{registry, Decision, Level, Policy};
+use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, Codes, External as VarType, ExternalType, HandleKind, LobAttribute, LobPiece, LobRole, LobStatement, LobVerb, OracaArea, OracleSqlda};
 use cobaltite_runtime::{Decimal, Kind, Number, Signs, Repr};
 use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::{DataItem, Definition, ItemId, NotUnderstood, ProgramId, SqlPseudo, Target, Usage};
@@ -262,9 +263,34 @@ fn of_open_esql(s: &Rc<Tree>) -> Option<String> {
     }
 }
 
+/// The levels other than `refuse` which `policy`, that of the source file, gives the points of
+/// EXEC SQL of behaviour no manual settles (`USQ`, docs/unspecified-behaviour.md): what a
+/// statement carries to run time ([`cobaltite_runtime::sql::Sql::unspecified`]), so that the
+/// interpreter, compiled programs and Java decide alike.
+pub(crate) fn sql_levels(policy: &Policy) -> Vec<(String, String)> {
+    registry()
+        .points()
+        .filter(|p| p.code.starts_with("USQ"))
+        .map(|p| (p, policy.level_of(&p.code, Some(p))))
+        .filter(|(_, level)| *level != Level::Refuse)
+        .map(|(p, level)| (p.code.clone(), level.name().to_string()))
+        .collect()
+}
+
+/// The text of a place which refuses at a point of behaviour no manual settles, with what the
+/// registry adds (as `refused_at` of cobaltite-description). The points of EXEC SQL have no
+/// values yet, so no level accepts them; one which got a value before its place can take it is
+/// refused with a defect of Cobaltite.
+fn refused_at(decision: Decision, place: String) -> String {
+    match decision {
+        Decision::Refuse(r) => r.with(&place),
+        Decision::Accept { notice, .. } => format!("{place} ({}: the value {} cannot be taken here yet, which is a defect of Cobaltite)", notice.code, notice.value),
+    }
+}
+
 /// What `sql = "openesql"` still refuses of OpenESQL, with why: what the pages of Visual COBOL
 /// 11.0 leave open, and what an answer of the description cannot give.
-fn refused_in_open_esql(s: &Rc<Tree>) -> Option<String> {
+fn refused_in_open_esql(s: &Rc<Tree>, o: OpenEsqlOptions) -> Option<String> {
     let name = s.name().unwrap_or_default();
     let page = |why: &str, pages: &str| Some(format!("as {why} (Visual COBOL 11.0, {pages})"));
     let words = |c: Rc<Tree>| upper(&c).split_whitespace().map(str::to_string).collect::<Vec<_>>();
@@ -274,12 +300,18 @@ fn refused_in_open_esql(s: &Rc<Tree>) -> Option<String> {
         _ if !["intoStatement", "declareCursorStatement"].contains(&name) && below(s, "outputClause").is_some() => {
             page("the pages tell where the rows of OUTPUT go only for INTO and a cursor", "INTO, DECLARE CURSOR")
         }
-        _ if s.has_child("arrayRows") && name == "executeImmediateStatement" => page("the pages do not tell what FOR does there", "EXECUTE IMMEDIATE"),
         _ if s.child_named("prompt").is_some_and(|p| !words(p).contains(&"NO".to_string())) => page("WITH PROMPT asks for what the connection needs in a dialog", "CONNECT"),
         _ if name == "describeStatement" && s.has_child("cursorName") => Some("as the SQLDA of OpenESQL is not executed".into()),
         _ if s.child_named("cursorScrolling").is_some_and(|c| words(c) == ["DATASET"]) => page("DATASET is only for the OpenESQL Managed Runtime", "DECLARE CURSOR"),
-        _ if s.child_named("openEsqlSetting").is_some_and(|c| words(c) == ["AUTOCOMMIT", "ON"]) => {
-            page("each statement is then committed after it, and the pages do not tell what that does to the cursors which are open", "SET AUTOCOMMIT, AUTOCOMMIT")
+        // With BEHAVIOR=UNOPTIMIZED, and only then, it chooses at run time whether the cursors declared after it
+        // scroll (SET SCROLLOPTION, HRDBRHESQL0Y), which is fixed here when they are declared.
+        _ if o.unoptimized && s.child_named("openEsqlSetting").is_some_and(|c| words(c).first().is_some_and(|w| w == "SCROLLOPTION")) => {
+            page("with BEHAVIOR=UNOPTIMIZED it chooses at run time whether the cursors declared after it scroll, which is told here when they are declared", "SET SCROLLOPTION")
+        }
+        // SET CONCURRENCY READONLY, which also needs UNOPTIMIZED, makes the cursors after it read only (HRDBRHESQL0V), and
+        // whether a read only cursor scrolls then no page tells (as for FOR READ ONLY, GUID-643BE97C).
+        _ if o.unoptimized && s.child_named("openEsqlSetting").is_some_and(|c| words(c) == ["CONCURRENCY", "READONLY"]) => {
+            page("with BEHAVIOR=UNOPTIMIZED it makes the cursors after it read only, and no page tells whether such a cursor scrolls", "SET CONCURRENCY, GUID-643BE97C")
         }
         _ => None,
     }
@@ -438,7 +470,114 @@ fn not_updatable(select: &Rc<Tree>) -> std::result::Result<Option<String>, Strin
     Ok(None)
 }
 
+/// Whether `text` has characters whose bytes in the source are not known without the codes which
+/// the reader recorded ([`Lowerer::codes_of_text`]), and why: a character which more than one code
+/// of `encoding`, the encoding of the source, is (X'8790' of NEC row 13 and X'81E0' of JIS X 0208
+/// are both U+2252 in Shift_JIS, X'ED40' and X'FA5C' both U+7E8A), or bytes which are no character
+/// of it. Pro*COBOL sends the bytes of the source, which a database with the character set of
+/// NLS_LANG keeps as they are (Database Globalization Support Guide 19, GUID-372A5104).
+fn bytes_not_known(text: &str, what: &str, encoding: &str) -> Option<String> {
+    if text.is_ascii() {
+        return None;
+    }
+    let Err(c) = cobaltite_core::util::encode_with(text, Some(encoding)) else { return None };
+    Some(char_not_known(c, what, encoding))
+}
+
+/// Why the bytes which the source has for the character `c` of `what` are not known: see
+/// [`bytes_not_known`].
+fn char_not_known(c: char, what: &str, encoding: &str) -> String {
+    if c == '\u{FFFD}' {
+        return format!("{what} has bytes which are no character of {encoding}, the encoding in which the source is read");
+    }
+    let codes = codes_of(c, encoding);
+    let named = |codes: &[Vec<u8>]| {
+        let hex = |b: &Vec<u8>| format!("X'{}'", b.iter().map(|b| format!("{b:02X}")).collect::<String>());
+        let mut all = codes.iter().map(hex).collect::<Vec<_>>();
+        let last = all.pop().unwrap_or_default();
+        if all.is_empty() { last } else { format!("{} and {last}", all.join(", ")) }
+    };
+    match codes.len() {
+        0 | 1 => format!("{encoding} has no single code for the character {c} (U+{:04X}) of {what}", u32::from(c)),
+        _ => format!("the character {c} (U+{:04X}) of {what} is {} of {encoding}, and which of them the source has is not known", u32::from(c), named(&codes)),
+    }
+}
+
+/// The codes of one, two or three bytes (JIS X 0212 of EUC-JP) which `encoding` reads as `c`, in
+/// the order of their bytes.
+fn codes_of(c: char, encoding: &str) -> Vec<Vec<u8>> {
+    let mut buffer = [0; 4];
+    let wanted: &str = c.encode_utf8(&mut buffer);
+    let is = |bytes: &[u8]| cobaltite_core::util::decode_strict_with(bytes, Some(encoding)).is_ok_and(|t| t == wanted);
+    let mut codes: Vec<Vec<u8>> = (0..=255u8).map(|a| vec![a]).filter(|b| is(b)).collect();
+    for a in 0x80..=255u8 {
+        codes.extend((0..=255u8).map(|b| vec![a, b]).filter(|b| is(b)));
+    }
+    for b in 0xA1..=0xFEu8 {
+        codes.extend((0xA1..=0xFEu8).map(|d| vec![0x8F, b, d]).filter(|code| is(code)));
+    }
+    codes.sort();
+    codes
+}
+
 impl Lowerer<'_> {
+    /// The codes which the source has for the characters of `text`, the text of `nodes` or a part
+    /// of it, which `encoding`, that of the source, has more than one code for (`Sql::codes`):
+    /// X'8790' (NEC row 13) of Shift_JIS for ≒, whose code in JA16SJIS is X'81E0' (JIS X 0208),
+    /// as the reader recorded them (`sem::Model::source_bytes`). Pro*COBOL sends the bytes of the
+    /// source, which a database with the character set of NLS_LANG keeps as they are (Database
+    /// Globalization Support Guide 19, GUID-372A5104; Pro*COBOL Programmer's Guide 12.2, 4-33).
+    /// `all` has the code of each character found so far, also the one which encoding it back
+    /// gives; `codes` gets only the others, as the text goes with that one anyway.
+    ///
+    /// `Some` with why the bytes are not known (`Sql::bytes_not_known`): a character not recorded
+    /// (text not read from a file in `encoding`, as an editor gives it) and one which the source
+    /// has with two codes in the statement, which the database keeps apart only if it has the
+    /// character set of NLS_LANG: elsewhere each is converted to the same character, so such a
+    /// character goes without a code, as in a text of dynamic SQL. Bytes which are no character
+    /// are refused before ([`Lowerer::sql`]).
+    fn codes_of_text(&self, nodes: &[Rc<Tree>], text: &str, what: &str, encoding: &str, all: &mut Codes, codes: &mut Codes) -> Option<String> {
+        let unknown = |c: &char| cobaltite_core::util::encode_with(c.encode_utf8(&mut [0; 4]), Some(encoding)).is_err();
+        if text.is_ascii() || !text.chars().any(|c| unknown(&c)) {
+            return None;
+        }
+        let recorded: Vec<_> = nodes.iter().flat_map(|n| self.recorded_codes(n, encoding)).collect();
+        let (mut seen, mut why) = (Vec::new(), None);
+        for c in text.chars().filter(unknown) {
+            if seen.contains(&c) {
+                continue;
+            }
+            seen.push(c);
+            let mut its: Vec<&[u8]> = recorded.iter().filter(|(r, _)| r.is_none_or(|r| r == c)).map(|(_, b)| &**b).collect();
+            its.sort();
+            its.dedup();
+            // Not recorded, or recorded without its own bytes.
+            if its.is_empty() || its.iter().any(|b| b.is_empty()) {
+                return Some(char_not_known(c, what, encoding));
+            }
+            for code in its {
+                if let Err(had) = all.add(c, code) {
+                    let hex = |b: &[u8]| b.iter().map(|b| format!("{b:02X}")).collect::<String>();
+                    why.get_or_insert_with(|| format!("{what} has the character {c} (U+{:04X}) both as X'{}' and as X'{}' of {encoding}", u32::from(c), hex(&had), hex(code)));
+                    codes.0.retain(|(k, _)| *k != c);
+                    break;
+                }
+                if cobaltite_core::util::encoder_bytes(c, Some(encoding)).as_deref() != Some(code) {
+                    let _ = codes.add(c, code);
+                }
+            }
+        }
+        why
+    }
+
+    /// The query of the cursor `cursor` (an index into `cursors`) as nodes of its DECLARE, which
+    /// [`Lowerer::declared_cursors`] or [`Lowerer::foreign_cursors`] resolved for this program.
+    fn query_node(&self, cursor: usize) -> Option<Vec<Rc<Tree>>> {
+        let d = self.declarations.get(cursor)?;
+        let query = d.child_named("queryExpression")?;
+        Some(std::iter::once(query).chain(d.child_named("moreQueries")).collect())
+    }
+
     pub fn sql(&mut self, exec: &Rc<Tree>, context: Context) -> Result<()> {
         let s = statement(exec)?;
         // USING before INTO is the order of Pro*COBOL in EXECUTE (10-17), and only Pro*COBOL has INTO in
@@ -465,20 +604,14 @@ impl Lowerer<'_> {
         if self.program.settings.open_esql.is_some() && self.oracle.is_some() {
             return error(&s, format!("not supported: {}, as the SQL directive of Micro Focus is for OpenESQL, and sql = \"oracle\" for Pro*COBOL", text_of(&s)));
         }
-        if let Some(why) = refused_in_open_esql(&s).filter(|_| self.open_esql.is_some()) {
+        // FOR of EXECUTE IMMEDIATE, which the pages of OpenESQL do not tell (Visual COBOL 11.0, EXECUTE IMMEDIATE).
+        if self.open_esql.is_some() && s.is_node_named("executeImmediateStatement") && s.has_child("arrayRows") {
+            let place = format!("not supported: {}, as the pages do not tell what FOR does there (Visual COBOL 11.0, EXECUTE IMMEDIATE)", text_of(&s));
+            return error(&s, refused_at(registry().decide("USQ044", &self.program.settings.rules.unspecified), place));
+        }
+        if let Some(why) = self.open_esql.and_then(|o| refused_in_open_esql(&s, o)) {
             return error(&s, format!("not supported: {}, {why}", text_of(&s)));
         }
-        // These only tell something to the precompiler.
-        let is_declaration = [
-            "wheneverStatement",
-            "declareCursorStatement",
-            "declareTableStatement",
-            "declareSectionStatement",
-            "declareDatabaseStatement",
-            "declareStatementStatement",
-            "varStatement",
-            "arraylenStatement",
-        ];
         let words = upper(&s);
         let words = words.split_whitespace().collect::<Vec<_>>();
         let action = words.get(if words.get(1) == Some(&"NOT") { 3 } else { 2 });
@@ -506,7 +639,9 @@ impl Lowerer<'_> {
             }
             return Ok(());
         }
-        if is_declaration.iter().any(|n| s.is_node_named(n)) {
+        // These only tell something to the precompiler; semantics uses the same list for check
+        // (cobaltite_semantics::pro_cobol::whenever_acts_after).
+        if cobaltite_semantics::pro_cobol::is_declaration(&s) {
             return Ok(());
         }
         if s.is_node_named("enableThreadsStatement") && !self.oracle.is_some_and(|o| o.threads) {
@@ -768,9 +903,44 @@ impl Lowerer<'_> {
         let Some(step) = self.program.flow.steps.iter().position(|s| is_this(&s.kind)) else {
             return error(exec, "the flow of the program does not have this statement");
         };
+        let text = text_of(&s);
+        // OPEN sends the query of its cursor, which DECLARE has.
+        let query = match &action {
+            SqlAction::Open { cursor } => match &self.cursors[*cursor].query {
+                Query::Text { text, .. } => Some((text.clone(), format!("the query of {}", self.cursors[*cursor].name), self.query_node(*cursor))),
+                Query::Prepared(_) => None,
+            },
+            _ => None,
+        };
+        // Pro*COBOL sends the bytes of the source (GUID-372A5104): bytes which are no character of
+        // its encoding are refused, wherever it is executed, as in a text of dynamic SQL.
+        if self.oracle.is_some() {
+            let texts = std::iter::once((&text, "its text".to_string())).chain(query.as_ref().map(|(q, what, _)| (q, what.clone())));
+            if let Some((_, what)) = texts.into_iter().find(|(t, _)| t.contains('\u{FFFD}')) {
+                let encoding = self.source_encoding().unwrap_or_else(|| "UTF-8".into());
+                return error(&s, format!("not supported: {}, as {what} has bytes which are no character of {encoding}, the encoding in which the source is read, which Pro*COBOL sends as they are (Database Globalization Support Guide 19, GUID-372A5104)", text_of(&s)));
+            }
+        }
+        // The codes which the source has for its characters (`Sql::codes`), and why its bytes are
+        // not known if they are not.
+        let mut codes = Codes::default();
+        let encoding = self.source_encoding();
+        let mut all = Codes::default();
+        let mut bytes_not_known = encoding.as_ref().and_then(|e| self.codes_of_text(std::slice::from_ref(&s), &text, "its text", e, &mut all, &mut codes));
+        if let (Some(e), Some((q, what, nodes))) = (&encoding, query) {
+            let why = match nodes {
+                Some(nodes) => self.codes_of_text(&nodes, &q, &what, e, &mut all, &mut codes),
+                // Where the DECLARE is not known, nor are the codes of its query.
+                None if self::bytes_not_known(&q, &what, e).is_some() => {
+                    return error(&s, format!("not supported: {}, as the DECLARE of the cursor is not found, so the codes of {what} in the source are not known", text_of(&s)));
+                }
+                None => None,
+            };
+            bytes_not_known = bytes_not_known.or(why);
+        }
         self.add(
             Operation::Sql(Box::new(Sql {
-                text: text_of(&s),
+                text,
                 action,
                 uses,
                 into,
@@ -793,6 +963,9 @@ impl Lowerer<'_> {
                 refused_by_database,
                 for_the_database,
                 encoding: self.source_encoding(),
+                bytes_not_known,
+                codes,
+                unspecified: sql_levels(&self.program.settings.rules.unspecified),
             })),
             exec,
         );
@@ -807,7 +980,10 @@ impl Lowerer<'_> {
                         // SQL statement, so the name is a paragraph of this program.
                         None => match self.program.procedures.iter().position(|p| p.name.eq_ignore_ascii_case(&upper(label))) {
                             Some(to) => Some(Definition::Procedure(to)),
-                            None => return error(label, format!("{} is not defined", upper(label))),
+                            None => {
+                                let performs = matches!(action, WheneverAction::Perform(_));
+                                return error(label, cobaltite_semantics::pro_cobol::missing_whenever_target(&upper(label), performs));
+                            }
                         },
                     };
                     let Some(Definition::Procedure(to)) = definition else { return unsupported(label) };
@@ -839,7 +1015,7 @@ impl Lowerer<'_> {
     fn whenever_call(&mut self, call: &Rc<Tree>, then: BlockId) -> Result<End> {
         let name = part(call, "subprogramName")?;
         let program = match unquoted(&text_of(&name)) {
-            Some(Some(text)) if !text.is_empty() => Operand::Text(text.into_bytes()),
+            Some(Some(text)) if !text.is_empty() => Operand::Text(self.bytes_of_name(&text, "DO CALL", &name)?),
             Some(_) => return unsupported(&name),
             None => {
                 let why = "as the manual tells only that the name may have to be in quotes (G 8-13), and not what it is without them";
@@ -850,7 +1026,7 @@ impl Lowerer<'_> {
         for a in call.children_named("bareHostParameterName") {
             let (node, target) = self.host_item(&a)?;
             let place = self.place_in(Some(target), &node, Vec::new())?;
-            arguments.push(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false });
+            arguments.push(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false });
         }
         Ok(End::Call { program, arguments, returning: None, then, otherwise: None })
     }
@@ -1028,7 +1204,7 @@ impl Lowerer<'_> {
                 // 前の行 (Visual COBOL 11.0).
                 "PREVIOUS" => {
                     let why = "as the page of FETCH of OpenESQL has PREVIOUS (一つ前の行) beside PRIOR (前の行), and does not tell whether they are the same (Visual COBOL 11.0)";
-                    return error(&o, format!("not supported: {}, {why}", text_of(s)));
+                    return error(&o, refused_at(registry().decide("USQ046", &self.program.settings.rules.unspecified), format!("not supported: {}, {why}", text_of(s))));
                 }
                 "FIRST" => FetchFrom::First,
                 "LAST" => FetchFrom::Last,
@@ -1045,7 +1221,7 @@ impl Lowerer<'_> {
         let no = |why: String| error(s, format!("not supported: {}, as {why}", text_of(s)));
         if !matches!(from, FetchFrom::Next) && !c.scrolls {
             if self.open_esql.is_some() {
-                return no(format!("the cursor {} only goes forward: it is not declared SCROLL, KEYSET, DYNAMIC or STATIC, and BEHAVIOR does not give it a database cursor which scrolls, or it cannot be told here which one (HRDBRHSQLO08)", c.name));
+                return no(format!("the cursor {} only goes forward: it is not declared SCROLL, KEYSET, DYNAMIC or STATIC, and BEHAVIOR does not give it a database cursor which scrolls, or it cannot be told here which one (HRDBRHSQLO08; with BEHAVIOR=UNOPTIMIZED one declared FOR READ ONLY, GUID-643BE97C)", c.name));
             }
             return no(format!("the cursor {} is not declared with SCROLL", c.name));
         }
@@ -1309,10 +1485,15 @@ impl Lowerer<'_> {
             let named = items[id].name.clone().unwrap_or_default();
             let mut place = self.place_in(Some(target(id)), &name, first(is_table))?;
             place.name = named;
-            // The codes and the lengths can have any bits of their words.
+            // The codes and the lengths can have any bits of their words: also those of COMP-5 of
+            // Micro Focus, whose size errors are by the picture otherwise, as "for byte-swapped
+            // platforms, use COMP5 instead of COMP when declaring a SQLDA" (10.2, 11-3; 26,
+            // GUID-55C667BD), and DESCRIBE sets the high bit of SELDVTYP for NULL (11-8).
             if let Kind::Number(n) = &*place.kind {
-                if let Repr::Binary = n.repr {
-                    place.kind = Rc::new(Kind::Number(Number { repr: Repr::WholeBinary, ..*n }));
+                match n.repr {
+                    Repr::Binary => place.kind = Rc::new(Kind::Number(Number { repr: Repr::WholeBinary, ..*n })),
+                    Repr::Wrapped { is_little } => place.kind = Rc::new(Kind::Number(Number { repr: Repr::Native { is_little }, ..*n })),
+                    _ => {}
                 }
             }
             Ok(place)
@@ -1329,6 +1510,9 @@ impl Lowerer<'_> {
         };
         let Some(room) = exact("SQLDNUM") else { return error(&name, missing("SQLDNUM")) };
         let Some(found) = exact("SQLDFND") else { return error(&name, missing("SQLDFND")) };
+        // SQLLIB reads the buffers of INTEGER (3) and the indicators in the order of the bytes of
+        // the machine (Pro*COBOL Programmer's Guide 10.2, 11-3; 26, GUID-55C667BD).
+        self.needs("run.byte-order", clause)?;
         Ok(OracleSqlda {
             room: place(room, false)?,
             found: place(found, false)?,
@@ -1345,7 +1529,40 @@ impl Lowerer<'_> {
             indicator_name: optional("I-VNAME")?,
             indicator_name_max: optional("I-MAX-VNAMEL")?,
             indicator_name_len: optional("I-CUR-VNAMEL")?,
+            is_little: self.rules.is_little_endian,
+            binary_floats: self.rules.has_binary_floats,
         })
+    }
+
+    /// `CALL "SQLADR" USING buffer address` of Pro*COBOL with little-endian rules: a buffer which
+    /// is a group whose first item is COMP, BINARY or COMP-4 of 2 or 4 bytes, as `PIC X(n)
+    /// VARYING` and the buffers of VARCHAR (9), VARRAW (15), LONG VARCHAR (94) and LONG VARRAW
+    /// (95) are, is refused, whatever its length holds. SQLLIB reads those length fields in the
+    /// order of the bytes of the machine (see `OracleSqlda::is_little`), and a COMP one is
+    /// big-endian here: with `COMP-5=no` "precompiled files generally do not run on Intel
+    /// platforms" (Getting Started for Windows 10.2, 2-2), so what happens is not told.
+    pub(crate) fn sqladr_buffer(&self, arguments: &[Argument], s: &Rc<Tree>) -> Result<()> {
+        if self.oracle.is_none() || !self.rules.is_little_endian {
+            return Ok(());
+        }
+        let Some(id) = arguments.first().and_then(|a| a.place.item) else { return Ok(()) };
+        let items = &self.program.items;
+        let mut first = id;
+        while let Some(&child) = items[first].children.first() {
+            first = child;
+        }
+        let size = items[first].layout.map(|l| l.size).unwrap_or(0);
+        if first != id && items[first].usage == Usage::Binary && matches!(size, 2 | 4) {
+            return error(
+                s,
+                format!(
+                    "not supported: the buffer {} of CALL \"SQLADR\" begins with {}, which is COMP (big-endian) here: as the length field of VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW, SQLLIB reads it in the order of the bytes of the machine, which needs COMP-5; with COMP-5=no \"precompiled files generally do not run on Intel platforms\" (Pro*COBOL Getting Started for Windows 10.2, 2-2)",
+                    items[id].name.as_deref().unwrap_or("FILLER"),
+                    items[first].name.as_deref().unwrap_or("FILLER")
+                ),
+            );
+        }
+        Ok(())
     }
 
     /// The text after a word in PREPARE or EXECUTE IMMEDIATE.
@@ -1553,7 +1770,7 @@ impl Lowerer<'_> {
                 return error(s, format!("not supported: {}, as the length of FLOAT has to be 4 or 8 (Pro*COBOL Programmer's Guide 10.2, Table 4-12 on 4-36)", text_of(s)));
             }
         }
-        Ok(Some(VarType { kind, length, precision, scale, conv_buffer }))
+        Ok(Some(VarType { kind, length, precision, scale, conv_buffer, little_prefix: false }))
     }
 
     fn var_number(&self, node: &Rc<Tree>, what: &str) -> Result<u64> {
@@ -1619,7 +1836,10 @@ impl Lowerer<'_> {
                 "execSQLStatement" => {
                     if let Some(d) = c.descendant(&["sqlStatement", "declareCursorStatement"]) {
                         match self.declared_cursor(&d) {
-                            Ok(cursor) => self.cursors.push(cursor),
+                            Ok(cursor) => {
+                                self.cursors.push(cursor);
+                                self.declarations.push(d.clone());
+                            }
                             Err(e) => self.fail(e),
                         }
                     }
@@ -1647,12 +1867,13 @@ impl Lowerer<'_> {
                 // What is wrong with it is told for its own program.
                 let Ok(cursor) = self.foreign_cursor(&d) else { continue };
                 if id < this && own.contains(&cursor.name) {
-                    let again = own_declaration(&self.program.node, &cursor.name, self.cursor_case()).unwrap_or(d);
+                    let again = own_declaration(&self.program.node, &cursor.name, self.cursor_case()).unwrap_or_else(|| d.clone());
                     let text = format!("the cursor {} is declared twice in this source", cursor.name);
                     self.fail(Error { position: crate::syntax::position(&again), text });
                 }
                 if !self.cursors.iter().any(|c| c.name == cursor.name) {
                     self.cursors.push(cursor);
+                    self.declarations.push(d.clone());
                 }
             }
         }
@@ -1663,19 +1884,28 @@ impl Lowerer<'_> {
 
     /// The columns of each cursor which a FETCH of the program puts into a locator of a LOB, for
     /// OPEN, which gets them from the database as locators (Pro*COBOL Programmer's Guide 10.2,
-    /// 13-5). After the statements are lowered.
+    /// 13-5). After the statements are lowered. And those which a FETCH puts into a PIC N host
+    /// variable, which OPEN gets in the national character set, as Pro*COBOL defines the PIC N
+    /// buffer with CHARSET_PICN=NCHAR_CHARSET, the default (Pro*COBOL Developer's Guide 26, 14.8.5;
+    /// Programmer's Guide 12.2, 4-34).
     pub fn cursor_locators(&mut self) {
+        fn mark(flags: &mut Vec<bool>, i: usize) {
+            if flags.len() <= i {
+                flags.resize(i + 1, false);
+            }
+            flags[i] = true;
+        }
         for b in &self.blocks {
             for (o, _) in &b.operations {
                 let Operation::Sql(s) = o else { continue };
                 let SqlAction::Fetch { cursor, .. } = &s.action else { continue };
-                let locators = &mut self.cursors[*cursor].locators;
+                let c = &mut self.cursors[*cursor];
                 for (i, h) in s.into.iter().enumerate() {
                     if h.handle.is_some_and(|k| k.is_lob()) {
-                        if locators.len() <= i {
-                            locators.resize(i + 1, false);
-                        }
-                        locators[i] = true;
+                        mark(&mut c.locators, i);
+                    }
+                    if h.external.is_none() && matches!(&h.value, HostValue::Item(p) if p.kind.is_national()) {
+                        mark(&mut c.nationals, i);
                     }
                 }
             }
@@ -2260,7 +2490,8 @@ impl Lowerer<'_> {
                         }
                         for &k in items[i].children.iter().rev().filter(|&&k| items[k].redefines.is_none()) {
                             if items[k].occurs.is_some() {
-                                return error(spec, format!("not supported: {written}, as it has a table in a group in it, which the page of GEN-HV-FROM-GROUP does not tell"));
+                                let place = format!("not supported: {written}, as it has a table in a group in it, which the page of GEN-HV-FROM-GROUP does not tell");
+                                return error(spec, refused_at(registry().decide("USQ047", &self.program.settings.rules.unspecified), place));
                             }
                             todo.push((k, format!("{name}.{}", items[k].name.as_deref().unwrap_or("FILLER"))));
                         }
@@ -2327,6 +2558,154 @@ impl Lowerer<'_> {
         }))
     }
 
+    /// [MF] The SQLCA which GEN-SQLCA of OpenESQL adds, as EXEC SQL INCLUDE SQLCA would (GUID-F3AFCCF2; its
+    /// layout HRDBRHESQL15 of Visual COBOL 11.0, see [`cobaltite_semantics::open_esql`]): its parts go to
+    /// `sqlca`, which its names stand for, in the memory of the program, and its starting values to
+    /// `sqlca_values`, as an item of the WORKING-STORAGE SECTION has them.
+    pub(crate) fn generated_sqlca(&mut self, model: &cobaltite_semantics::Model) {
+        use cobaltite_rules::FirstValue;
+        use cobaltite_runtime::charset;
+        use cobaltite_semantics::open_esql::{field, Field, Value, SQLCA};
+        let p = self.program;
+        // Any name of the SQLCA, also one which EXEC SQL INCLUDE SQLCA brings, but SQLCODE and SQLSTATE of the program's own
+        // as STDSQL(YES) has them, which `own_status` gives.
+        let own = (0..p.items.len()).find(|&i| {
+            let name = p.items[i].name.as_deref();
+            name.and_then(field).is_some() && !p.is_in_type(i) && !(matches!(name, Some("SQLCODE" | "SQLSTATE")) && p.items[i].parent.is_none())
+        });
+        // SQLCODE and SQLSTATE of the program's own: the names stand for them, and they get the values of the SQLCA after
+        // each statement (BKDBDBESQLS015 of Visual COBOL 11.0, GUID-F3AFCCF2 "equivalent to STDSQL(YES)"; Db2 12 SQL
+        // Reference SC27-8859-02, "SQL standard language", p. 334-335). Their pictures are those of Db2, as no page of
+        // Micro Focus has any (Db2 12 Application Programming and SQL Guide SC27-8845-02, "Defining the SQL communications
+        // area, SQLSTATE, and SQLCODE in COBOL", p. 323-324).
+        for name in ["SQLCODE", "SQLSTATE"] {
+            let all = (0..p.items.len()).filter(|&i| p.items[i].name.as_deref() == Some(name) && p.items[i].parent.is_none() && !p.is_in_type(i));
+            let all = all.collect::<Vec<_>>();
+            if let [_, second, ..] = all.as_slice() {
+                let text = format!("not supported: GEN-SQLCA in a program which declares {name} more than once, which is the error COBES0003 (HRDBRHSQLE01)");
+                return self.fail(Error { position: position(&p.items[*second].node), text });
+            }
+            let Some(&i) = all.first() else { continue };
+            let item = &p.items[i];
+            let picture = item.picture.as_ref().filter(|_| item.children.is_empty() && item.occurs.is_none());
+            let right = match name {
+                "SQLCODE" => picture.is_some_and(|c| c.category == cobaltite_semantics::Category::Numeric && c.digits == 9 && c.scale == 0 && c.signed)
+                    && matches!(item.usage, Usage::Binary | Usage::NativeBinary),
+                _ => picture.is_some_and(|c| c.category == cobaltite_semantics::Category::Alphanumeric && c.positions == 5) && item.usage == Usage::Display,
+            };
+            if !right {
+                let wanted = if name == "SQLCODE" { "PIC S9(9) BINARY, COMP, COMP-4 or COMP-5 without OCCURS" } else { "PIC X(5) without OCCURS" };
+                let text = format!(
+                    "not supported: GEN-SQLCA with an own {name} which is not {wanted}, as Db2 wants it with STDSQL(YES), which GUID-F3AFCCF2 \
+                     calls equivalent (Db2 12 Application Programming and SQL Guide SC27-8845-02, \"Defining the SQL communications area, \
+                     SQLSTATE, and SQLCODE in COBOL\", p. 323-324); no page of Micro Focus tells what is copied into another"
+                );
+                return self.fail(Error { position: position(&item.node), text });
+            }
+            // Db2 puts the SQLCA of STDSQL(YES) in the WORKING-STORAGE SECTION (SC27-8845-02, p. 323-324); no page tells what an
+            // item of another section gets, as one of the LINKAGE SECTION, which may not be there.
+            if !matches!(item.section, cobaltite_semantics::Section::WorkingStorage | cobaltite_semantics::Section::LocalStorage) {
+                let text = format!(
+                    "not supported: GEN-SQLCA with an own {name} outside the WORKING-STORAGE and LOCAL-STORAGE SECTION: no page of Micro \
+                     Focus tells what is copied into it, and Db2 declares the SQLCA of STDSQL(YES) in the WORKING-STORAGE SECTION (Db2 12 \
+                     Application Programming and SQL Guide SC27-8845-02, p. 323-324)"
+                );
+                return self.fail(Error { position: position(&item.node), text });
+            }
+        }
+        // The fields of the SQLCA which the names of the program's own stand for elsewhere have other names there (SQLCADE and
+        // SQLSTAT in Db2), which no page of Micro Focus names: SQLCODE OF SQLCA is not one of them.
+        let renamed = p.references.iter().find(|r| matches!(r.outcome, cobaltite_semantics::Outcome::BuiltIn) && self.own_status(&r.name).is_some());
+        if let Some(r) = renamed {
+            let name = &r.name;
+            let text = format!(
+                "not supported: {name} of the SQLCA which GEN-SQLCA adds, in a program which declares {name} itself: the SQLCA then has that field \
+                 under another name (SQLCADE or SQLSTAT with STDSQL(YES) of Db2, SC27-8859-02, \"SQL standard language\", p. 334-335), which \
+                 no page of Micro Focus names (GUID-F3AFCCF2, BKDBDBESQLS015)"
+            );
+            return self.fail(Error { position: position(&r.node), text });
+        }
+        if let Some(i) = own {
+            let name = p.items[i].name.clone().unwrap_or_default();
+            let text = if matches!(name.as_str(), "SQLCA" | "SQLCODE" | "SQLSTATE") {
+                format!(
+                    "not supported: GEN-SQLCA in a program which declares {name} itself{}: its page (GUID-F3AFCCF2) has the SQLCA which it adds \
+                     define SQLCODE and SQLSTATE where the program does not, while more than one definition of SQLCA, SQLCODE or SQLSTATE is \
+                     the error COBES0003 (HRDBRHSQLE01), and STDSQL(YES) of Db2, which it calls equivalent, wants SQLCODE and SQLSTATE \
+                     outside any structure and no SQLCA (Db2 12 SQL Reference SC27-8859-02, \"SQL standard language\", p. 334-335)",
+                    if name == "SQLCA" { "" } else { " in a group" }
+                )
+            } else {
+                // The SQLCA which is added is "equivalent to coding an EXEC SQL INCLUDE SQLCA statement" (GUID-F3AFCCF2), so
+                // the name is declared twice; no page tells whether the name then is ambiguous or which of the two it means.
+                format!(
+                    "not supported: GEN-SQLCA in a program which declares {name} itself, a name of the SQLCA which GEN-SQLCA adds \
+                     (HRDBRHESQL15) as EXEC SQL INCLUDE SQLCA would (GUID-F3AFCCF2): no page tells which of the two {name} then stands for, \
+                     and more than one definition of SQLCA is the error COBES0003 (HRDBRHSQLE01)"
+                )
+            };
+            return self.fail(Error { position: position(&p.items[i].node), text });
+        }
+        if p.parent.is_some() || model.programs.iter().any(|x| x.parent == Some(self.id)) {
+            let text = "not supported: GEN-SQLCA in a program which is in another or has others in it, which OpenESQL does not support \
+                        (COBES0004, HRDBRHSQLE01), so that no page tells which of them get the SQLCA";
+            return self.fail(Error { position: position(&p.node), text: text.into() });
+        }
+        let little = self.rules.is_little_endian;
+        let repr = if self.rules.wraps_binaries { Repr::Wrapped { is_little: little } } else { Repr::Native { is_little: little } };
+        let size: usize = SQLCA.iter().filter(|f| !f.redefines).map(|f| f.size * f.times).sum();
+        let start = self.temporary("SQLCA", size).address;
+        let (mut parts, mut spans) = (Vec::new(), Vec::new());
+        let (mut address, mut before) = (start, start);
+        for f in SQLCA.iter().filter(|f| f.size > 0) {
+            let at = if f.redefines { before } else { address };
+            let digits = if f.size == 2 { 4 } else { 9 };
+            let kind = if f.binary { Kind::Number(Number { repr, ..Number::counter(digits) }) } else { Kind::Text };
+            let subscripts = match f.times {
+                1 => Vec::new(),
+                n => vec![Subscript { value: Expression::Number(Decimal::new(1, 0)), max: n as u64, stride: f.size }],
+            };
+            parts.push(Place { name: f.name.into(), area: Area::Own, address: at, size: f.size, kind: Rc::new(kind), subscripts, cut: None, slides: None, part: None, item: None });
+            spans.push((f, at, f.size * f.times));
+            if !f.redefines {
+                before = address;
+                address += f.size * f.times;
+            }
+        }
+        // A group spans the items in it.
+        let is_in = |f: &Field, group: &str| std::iter::successors(f.parent, |g| SQLCA.iter().find(|x| x.name == *g).and_then(|x| x.parent)).any(|g| g == group);
+        for g in SQLCA.iter().filter(|f| f.size == 0) {
+            let inside = spans.iter().filter(|(f, _, _)| is_in(f, g.name));
+            let from = inside.clone().map(|(_, at, _)| *at).min().unwrap_or(start);
+            let to = inside.map(|(_, at, n)| at + n).max().unwrap_or(start);
+            parts.push(Place { name: g.name.into(), area: Area::Own, address: from, size: to - from, kind: Rc::new(Kind::Text), subscripts: Vec::new(), cut: None, slides: None, part: None, item: None });
+        }
+        // What the items without a VALUE have, as `cleared` gives it: the byte of the rule, then what INITIALIZE
+        // puts there with INIT-BY-TYPE, or where the rule is that.
+        let first = self.rules.first_value;
+        let mut bytes = vec![first.byte(charset::local).unwrap_or(0); size];
+        let by_type = first == FirstValue::Initialized || p.settings.init_by_type;
+        if by_type && !(first == FirstValue::LowValues && !self.rules.separate_signs_are_zero) {
+            for (f, at, n) in spans.iter().filter(|(f, _, _)| f.value.is_none() && !f.redefines) {
+                let fill = if f.binary { 0 } else { charset::local(b' ') };
+                bytes[at - start..at - start + n].fill(fill);
+            }
+        }
+        for (f, at, n) in spans.iter().filter(|(f, _, _)| !f.redefines) {
+            let at = at - start;
+            match f.value {
+                None => {}
+                Some(Value::Text(t)) => bytes[at..at + n].copy_from_slice(&t.bytes().map(charset::local).collect::<Vec<_>>()),
+                Some(Value::Number(v)) => {
+                    let one = if little { (v as i32).to_le_bytes() } else { (v as i32).to_be_bytes() };
+                    bytes[at..at + n].chunks_mut(f.size).for_each(|c| c.copy_from_slice(&one));
+                }
+            }
+        }
+        self.sqlca = parts;
+        self.sqlca_values.push((start, bytes));
+    }
+
     fn sqlca_area(&self) -> Result<SqlArea> {
         let uses = |name: &str| self.program.references.iter().any(|r| r.name == name);
         // Which one of SQLERRD the program looks at, if it is a number.
@@ -2366,7 +2745,10 @@ impl Lowerer<'_> {
         }
         // With MODE=ORACLE and ANSI13 the status is in the SQLCA, which has to be in the scope of the
         // statements (Pro*COBOL Programmer's Guide 10.2, 2-7, 2-20); an SQLCODE of its own is not it.
+        // With GEN-SQLCA of OpenESQL the status is in the SQLCA which it adds, see `generated_sqlca`.
+        let generated = self.open_esql.is_some_and(|o| o.gen_sqlca);
         let found = match self.oracle.filter(|o| matches!(o.mode, Mode::Oracle | Mode::Ansi13)) {
+            _ if generated => None,
             Some(_) => {
                 let area = self.outwards().find_map(|l| {
                     let items = &l.program.items;
@@ -2388,8 +2770,23 @@ impl Lowerer<'_> {
         };
         let Some((l, code)) = found else {
             let named = |name: &str| self.sqlca.iter().find(|p| p.name == name).cloned();
+            // The program's own SQLCODE and SQLSTATE with GEN-SQLCA, which get the values of the SQLCA's.
+            let own = |name: &str| {
+                self.own_status(name)
+                    .map(|id| {
+                        let items = &self.program.items;
+                        let target = Target { program: self.id, definition: Definition::Item(id) };
+                        let place = self.place_in(Some(target), &items[id].node, Vec::new())?;
+                        Ok(Place { name: name.to_string(), ..place })
+                    })
+                    .transpose()
+            };
             return Ok(SqlArea {
+                own_code: own("SQLCODE")?,
+                own_state: own("SQLSTATE")?,
                 code: named("SQLCODE"),
+                // Only that of GEN-SQLCA has SQLSTATE, not that of HiRDB.
+                state: named("SQLSTATE"),
                 count: named("SQLERRD").map(|p| occurrence(&p, 3)),
                 total: named("SQLERRD").map(|p| occurrence(&p, 2)).filter(|_| self.open_esql.is_none()),
                 message: named("SQLERRML").zip(named("SQLERRMC")),
@@ -2518,6 +2915,14 @@ impl Lowerer<'_> {
         })
     }
 
+    /// [MF] SQLCODE or SQLSTATE which the program declares itself at level 01 or 77, with GEN-SQLCA: the name stands for
+    /// it, and it gets the value of the field of the SQLCA after each statement (see `generated_sqlca`, which checks it).
+    fn own_status(&self, name: &str) -> Option<ItemId> {
+        let p = self.program;
+        let generated = self.open_esql.is_some_and(|o| o.gen_sqlca) && matches!(name, "SQLCODE" | "SQLSTATE");
+        (0..p.items.len()).find(|&i| generated && p.items[i].name.as_deref() == Some(name) && p.items[i].parent.is_none() && !p.is_in_type(i))
+    }
+
     /// SQLCODE, if it can be used in this program, or in those in it.
     fn status_item(&self, is_own: bool) -> Option<ItemId> {
         let items = &self.program.items;
@@ -2607,6 +3012,7 @@ fn cursor_of(d: &Rc<Tree>, query: Query, cased: bool, open_esql: Option<OpenEsql
         at: None,
         current_of: false,
         locators: Vec::new(),
+        nationals: Vec::new(),
     })
 }
 

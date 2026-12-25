@@ -153,7 +153,7 @@ impl<'a> Translator<'a> {
             })
             .collect();
         let relation = |c: &Condition| match c {
-            Condition::Numbers(_, r, _) | Condition::Texts(_, r, _) => Some(*r),
+            Condition::Numbers(_, r, _) | Condition::Texts(_, r, _) | Condition::MixedTexts(_, r, _, _) => Some(*r),
             _ => None,
         };
         let same = branches.iter().filter(|b| relation(b.0) == Some(Relation::Equal));

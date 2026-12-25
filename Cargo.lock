@@ -647,6 +647,7 @@ name = "cobaltite-description"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "cobaltite-core",
  "cobaltite-mcs",
  "cobaltite-plsql",
  "cobaltite-plsql-base",
@@ -723,6 +724,7 @@ dependencies = [
  "cobaltite-rules",
  "cobaltite-runtime",
  "cobaltite-semantics",
+ "num-bigint",
 ]
 
 [[package]]
@@ -787,6 +789,7 @@ dependencies = [
 name = "cobaltite-mcs"
 version = "0.1.0"
 dependencies = [
+ "cobaltite-core",
  "cobaltite-rules",
  "serde",
  "toml_edit 0.25.21+spec-1.1.0",
@@ -797,6 +800,7 @@ name = "cobaltite-native"
 version = "0.1.0"
 dependencies = [
  "cobaltite-console",
+ "cobaltite-core",
  "cobaltite-description",
  "cobaltite-mcs",
  "cobaltite-rules",
@@ -839,6 +843,7 @@ dependencies = [
  "cobaltite-api",
  "cobaltite-core",
  "cobaltite-grammars",
+ "cobaltite-rules",
  "encoding_rs",
  "globset",
  "serde",
@@ -859,6 +864,7 @@ name = "cobaltite-runtime"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "cobaltite-core",
  "cobaltite-rules",
  "num-bigint",
  "num-traits",

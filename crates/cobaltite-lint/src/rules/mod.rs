@@ -1,4 +1,4 @@
-//! The rules of the linter which look at the syntax tree and the model (docs/lint.md). Each group
+//! The rules of the linter which look at the syntax tree and the model (docs/using/lint.md). Each group
 //! has a file of its own; the table of all rules (`RULES`) is in the parent, `lib.rs`, and is the
 //! only place where the groups meet.
 
@@ -23,7 +23,7 @@ pub use meta::{BAD_ALLOW, UNUSED_ALLOW};
 pub use names::DUPLICATE_PROCEDURE;
 pub use scope::{EXIT_PROGRAM_MAIN, IMPLICIT_END, MAIN_NO_STOP_RUN, MISSING_END_PROGRAM};
 pub use size::{NESTING, PARAGRAPH};
-pub use sql::{HOST_LENGTH, NO_WHERE, SELECT_STAR, UNCHECKED};
+pub use sql::{HOST_LENGTH, IDENTIFICATION_AREA, NO_WHERE, SELECT_STAR, UNCHECKED};
 pub use style::{EVALUATE_NO_OTHER, MAGIC_NUMBER};
 
 use std::rc::Rc;

@@ -14,7 +14,8 @@ use cobaltite_core::trees::Tree;
 use cobaltite_grammars::dialects::{CodeTarget, Directives};
 use cobaltite_rules::oracle::OracleOptions;
 use cobaltite_parser::KeptParse;
-use cobaltite_rules::{self as rules, Rules};
+use cobaltite_core::util::ReadBytes;
+use cobaltite_rules::Rules;
 use cobaltite_xpath::Mode;
 
 use crate::convert::{self, Retained};
@@ -26,6 +27,9 @@ use crate::parser::{GrammarParser, ParseOptions, ParseOutcome, Parser, Preproces
 pub struct Checking {
     pub parser: cobaltite_parser::CobolParser,
     pub text: String,
+    /// What reading `text` found of its bytes (those which were no character of the encoding, and
+    /// the codes of characters with more than one): for [`cobaltite_parser::CobolParser::parse_read`].
+    pub read: ReadBytes,
     pub syntax: cobaltite_grammars::dialects::Dialect,
 }
 
@@ -54,15 +58,57 @@ impl Session {
 pub struct Parsed {
     pub result: ParseResult,
     pub retained: Retained,
+    /// The warnings of the line endings of the files read (T0411, T0429), which `result.messages` has too: for the
+    /// graph of `analyze`, which has no messages of its own.
+    pub endings: Vec<EndingsWarning>,
+}
+
+/// A warning of the line endings of a file read ([`cobaltite_semantics::line_endings::decide`]): the point USR001
+/// (Micro Focus) or USR002 accepted, or a lone CR with text after it, which ends no line.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EndingsWarning {
+    /// The file, as the parse names it (the file parsed or a copybook).
+    pub file: String,
+    pub line: u32,
+    pub column: u32,
+    /// The point accepted; `None` for the warning at a lone CR (`check.source.lone-cr`).
+    pub notice: Option<cobaltite_rules::unspecified::Notice>,
+    pub text: String,
+}
+
+/// Sets the encoding of the sources for this thread, in which the file and its copybooks are read, and the
+/// encodings which copybooks and members have of their own, by their paths (`[[override]]`s of a project,
+/// cobaltite_project::file_encodings).
+fn set_thread_encodings(settings: &ParserSettings) -> Result<(), ApiError> {
+    cobaltite_core::util::set_thread_source_encoding(Some(&settings.encoding)).map_err(ApiError::new)?;
+    cobaltite_cobol::util::set_thread_file_encodings(cobaltite_project::file_encodings(settings).map_err(ApiError::new)?);
+    Ok(())
 }
 
 /// Reads a source file the way Koopa does (`Files.getReader`).
 pub fn read_source(path: &str, settings: &ParserSettings) -> Result<String, ApiError> {
-    cobaltite_core::util::set_thread_source_encoding(Some(&settings.encoding)).map_err(ApiError::new)?;
+    read_source_checked(path, settings).map(|(text, _)| text)
+}
+
+/// As [`read_source`], to the same text, with what reading found of its bytes
+/// ([`cobaltite_core::util::read_source_file_checked`]): those which are no character of the encoding, which the
+/// parse is to tell, and the codes of the characters with more than one.
+pub fn read_source_checked(path: &str, settings: &ParserSettings) -> Result<(String, ReadBytes), ApiError> {
+    set_thread_encodings(settings)?;
     // Micro Focus leaves the Ctrl-Z after the text to EOF-1A (see `Dialect::keeps_ctrl_z`). Without a syntax, as
     // for `detect_dialect`, it is read as for the others, as it is parsed without a dialect.
     let cuts_ctrl_z = !syntax_of(settings).is_ok_and(|d| d.keeps_ctrl_z());
-    cobaltite_core::util::read_source_file_with(path, cuts_ctrl_z).map_err(|e| ApiError::new(format!("{path}: {e}")))
+    // How a lone CR is read goes with the syntax of the file (Dialect::cr_ends_lines, T0411), for this thread, as the
+    // encoding does: its lines, its copybooks and the parse after it.
+    cobaltite_core::sources::line_endings::set_thread_cr_ends_lines(syntax_of(settings).is_ok_and(|d| d.cr_ends_lines));
+    cobaltite_core::util::read_source_file_checked(path, cuts_ctrl_z).map_err(|e| ApiError::new(format!("{path}: {e}")))
+}
+
+/// Whether a lone CR ends a line of a file read with the settings (`Dialect::cr_ends_lines`: Micro Focus with USR001
+/// accepted, T0411), as [`read_source_checked`] sets it for its thread: for those who count the lines of the file
+/// elsewhere, as the language server (T0429).
+pub fn cr_ends_lines(settings: &ParserSettings) -> bool {
+    syntax_of(settings).is_ok_and(|d| d.cr_ends_lines)
 }
 
 fn has_extension(path: &str, extensions: &[String]) -> bool {
@@ -96,19 +142,37 @@ pub(crate) fn copybook_paths(settings: &ParserSettings) -> Vec<PathBuf> {
     settings.copybook_paths.iter().map(PathBuf::from).chain(cobaltite_copybooks::folders(sql, dialog)).collect()
 }
 
+/// The folders of COBCPY which the settings give, in their order; an empty one is the current folder
+/// of the compiler (see [`cobaltite_cobol::CobolProject::cobcpy`]).
+pub(crate) fn cobcpy(settings: &ParserSettings) -> Vec<PathBuf> {
+    settings.cobcpy.iter().map(PathBuf::from).collect()
+}
+
 /// The parse options for a file.
 pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<ParseOptions, ApiError> {
+    if let Some(why) = settings.refused.first() {
+        return Err(ApiError::new(format!("{path}: {why}")));
+    }
+    if let Some(why) = micro_focus_tabs_problem(settings) {
+        return Err(ApiError::new(format!("{path}: {why}")));
+    }
     let format = match settings.format {
         ApiFormat::Fixed => SourceFormat::FIXED,
         ApiFormat::Free => SourceFormat::FREE,
         ApiFormat::Variable => SourceFormat::VARIABLE,
         ApiFormat::Tandem => SourceFormat::TANDEM,
+        // FORMAT=VARIABLE of Pro*COBOL is the format VARIABLE where no other is given (26,
+        // GUID-B054DAC4); see cobaltite_rules::oracle::input_line_problem.
+        ApiFormat::Auto if syntax_of(settings).is_ok_and(|d| d.pro_cobol.is_some() && d.pro_cobol_options.input.variable) => SourceFormat::VARIABLE,
         ApiFormat::Auto => guess_format(text),
     };
     let stops = settings.tab_stops.iter().map(|s| s.to_string()).collect::<Vec<_>>().join(",");
     let tab_stops = TabStops::from_csv(&stops).map_err(ApiError::new)?;
+    // The default of the settings is the reading of COBOL source, which a lone CR may end too where the settings say
+    // so (Dialect::cr_ends_lines, T0411): from the settings, not from what this thread last read (T0429).
     let line_endings = match settings.line_endings.trim() {
-        "" => line_endings::defaults(),
+        "" => line_endings::cobol_source_with(cr_ends_lines(settings)),
+        def if def == ParserSettings::default().line_endings => line_endings::cobol_source_with(cr_ends_lines(settings)),
         def => line_endings::decode_choices(def)
             .filter(|c| c.iter().any(|l| !l.is_empty()))
             .ok_or_else(|| ApiError::new(format!("Invalid line endings: {def}")))?,
@@ -137,47 +201,41 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
             }
             _ => Vec::new(),
         },
+        // INCLUDE= of Pro*COBOL, for EXEC SQL INCLUDE only (19c, 14.7.24, GUID-FEDE115B).
+        sql_include_folders: match settings.sql {
+            SqlPrecompiler::Oracle => {
+                let levels: Vec<&[String]> = settings.precompiler_options.iter().map(Vec::as_slice).collect();
+                cobaltite_rules::oracle::include_folders(&levels).into_iter().map(|l| l.into_iter().map(PathBuf::from).collect()).collect()
+            }
+            _ => Vec::new(),
+        },
+        // COBCPY as the settings give it: the environment of this process is not read.
+        cobcpy: cobcpy(settings),
         target: CodeTarget::Native,
+        read: None,
     })
 }
 
 /// The rules which the settings ask for, with the version of their syntax, as `MF:12`: see
 /// [`Rules::with_syntax`].
 pub fn rules(settings: &ParserSettings) -> Result<Arc<Rules>, ApiError> {
-    rules_of(settings).map(|rules| rules.with_syntax(&settings.syntax))
-}
-
-fn rules_of(settings: &ParserSettings) -> Result<Arc<Rules>, ApiError> {
-    if settings.rules.is_empty() {
-        return Ok(Rules::of(match settings.dialect {
-            Dialect::Ibm => rules::Dialect::Ibm,
-            Dialect::Mf => rules::Dialect::MicroFocus,
-            Dialect::Fujitsu => rules::Dialect::Fujitsu,
-            Dialect::Fujitsu64 => rules::Dialect::Fujitsu64,
-            Dialect::Hitachi => rules::Dialect::Hitachi,
-            Dialect::Hitachi64 => rules::Dialect::Hitachi64,
-            Dialect::Gc => rules::Dialect::GnuCobol,
-            Dialect::Iso1985 => rules::Dialect::Iso1985,
-            Dialect::Rm => rules::Dialect::Rm,
-        }));
+    // Settings which cannot be taken (ParserSettings::refused) give no rules.
+    if let Some(why) = settings.refused.first() {
+        return Err(ApiError::new(why.clone()));
     }
-    // The paths are absolute by now.
-    Rules::load(&settings.rules, Path::new("")).map(Arc::new).map_err(|e| ApiError::new(e.to_string()))
+    // The same as the project decides its tabs by (cobaltite_project::syntax_of).
+    cobaltite_project::rules_of(settings).map_err(ApiError::new)
 }
 
-/// The dialect of the grammars whose syntax the settings ask for.
+/// The dialect of the grammars whose syntax the settings ask for: that of
+/// [`cobaltite_project::syntax_of`], by which a project takes or refuses its tab length too, with
+/// what Pro*COBOL and OpenESQL add.
 pub(crate) fn syntax_of(settings: &ParserSettings) -> Result<cobaltite_grammars::dialects::Dialect, ApiError> {
-    let name = match &*settings.syntax {
-        "" => {
-            let rules = rules(settings)?;
-            let unknown = || ApiError::new(format!("The rules of {} do not tell whose syntax it has. Set it in the settings.", rules.name));
-            rules.syntax.clone().ok_or_else(unknown)?
-        }
-        name => name.to_string(),
-    };
-    let dialect = cobaltite_grammars::dialects::Dialect::from_name(&name).ok_or_else(|| ApiError::new(format!("Unknown dialect: {name}")))?;
-    let rules = rules(settings)?;
-    let dialect = dialect.with_rules(&rules).map_err(ApiError::new)?.with_outside(&*directives(settings)?).map_err(ApiError::new)?;
+    // Settings which cannot be taken (ParserSettings::refused) give no syntax, as they give no rules.
+    if let Some(why) = settings.refused.first() {
+        return Err(ApiError::new(why.clone()));
+    }
+    let dialect = cobaltite_project::syntax_of(settings).map_err(ApiError::new)?;
     // Pro*COBOL: the version whose SQL strict mode checks, the latest if none is given.
     let pro_cobol = (settings.sql == SqlPrecompiler::Oracle).then(|| match settings.pro_cobol.as_str() {
         "" => cobaltite_grammars::pro_cobol::LATEST,
@@ -189,24 +247,39 @@ pub(crate) fn syntax_of(settings: &ParserSettings) -> Result<cobaltite_grammars:
     let dialect = dialect.with_pro_cobol_options(&levels).map_err(ApiError::new)?;
     // OpenESQL: its keywords as names in SQL.
     let dialect = dialect.with_open_esql(settings.sql == SqlPrecompiler::OpenEsql);
-    Ok(dialect)
+    // The policy for behaviour no manual settles, for the points met while the lines are read.
+    let policy = cobaltite_project::policy_of(settings).map_err(ApiError::new)?;
+    Ok(dialect.with_unspecified(&policy))
+}
+
+/// Why the tab length or tab stops of the settings cannot be taken: a tab of Micro Focus is what
+/// SOURCETABSTOP from outside the source tells, every 8 columns without it, one column with
+/// NO-SOURCETABSTOP (HRCDRHCDIRCE of Visual COBOL 11.0), and it has no tab length of its own. A tab
+/// length which differs from that, and any tab stops, would not count, and are refused rather than
+/// ignored, as --tab-length and --tab-stops are on the command line. A project sets the tab length
+/// to that where its `tab-length` is not set (cobaltite_project::Project::settings_for). By the
+/// syntax, as the project decides it: rules which name another one with the dialect of Micro Focus
+/// keep the tab length, and rules which name that of Micro Focus with another dialect do not.
+pub(crate) fn micro_focus_tabs_problem(settings: &ParserSettings) -> Option<String> {
+    // Settings whose syntax or directives cannot be read are told elsewhere.
+    let (every, stops) = syntax_of(settings).ok()?.own_tab_length()?;
+    let given = match (settings.tab_length != every, !settings.tab_stops.is_empty()) {
+        (false, false) => return None,
+        (true, false) => format!("tab length {}", settings.tab_length),
+        (false, true) => "tab stops".to_string(),
+        (true, true) => format!("tab length {} and tab stops", settings.tab_length),
+    };
+    Some(format!(
+        "{given} in the settings: the tab stops of Micro Focus are those of SOURCETABSTOP (HRCDRHCDIRCE), here {stops}; \
+         set the tab length to {every} without tab stops, or give SOURCETABSTOP\"n\" in the directives or in cobol.dir."
+    ))
 }
 
 /// The directives of Micro Focus from outside the sources: those of `cobol.dir` and the
 /// settings, with the folders where files of directives are looked for.
+/// See [`cobaltite_project::outside_directives`].
 pub fn directives(settings: &ParserSettings) -> Result<Arc<Directives>, ApiError> {
-    if settings.dialect != Dialect::Mf {
-        return match settings.directives.is_empty() {
-            true => Ok(Arc::default()),
-            false => Err(ApiError::new("Directives are only for the dialect of Micro Focus.")),
-        };
-    }
-    let current = match &*settings.directives_folder {
-        "" => std::env::current_dir().map_err(|e| ApiError::new(format!("No current folder: {e}")))?,
-        folder => PathBuf::from(folder),
-    };
-    let cobdir = std::env::var_os("COBDIR").map(PathBuf::from);
-    Directives::gather(&current, cobdir.as_deref(), &settings.directives).map(Arc::new).map_err(ApiError::new)
+    cobaltite_project::outside_directives(settings).map(Arc::new).map_err(ApiError::new)
 }
 
 /// The options of Pro*COBOL from outside the sources, by the levels of the settings.
@@ -245,7 +318,41 @@ impl Session {
 
     /// Parses `text` as the contents of `path`.
     pub fn parse_text(&mut self, path: &str, text: String, settings: &ParserSettings) -> Result<Parsed, ApiError> {
-        self.parse(path, text, settings, None)
+        self.parse(path, text, None, settings, None)
+    }
+
+    /// As [`Session::parse_text`], for text read with [`read_source_checked`]: `read` is what reading
+    /// found of its bytes, the bad ones which the messages tell and the codes of characters with more than one.
+    /// A file whose lines do not all end alike, which USR001 (Micro Focus) or USR002 decides (T0411): refused,
+    /// nothing of it is given, only why, so neither the parse of the desktop application nor the graph and the index
+    /// of `analyze` and `export` have it; accepted, the warning of its point is in the messages and in
+    /// [`Parsed::endings`], with one at each lone CR with text after it (T0429).
+    pub fn parse_read(&mut self, path: &str, text: String, read: ReadBytes, settings: &ParserSettings) -> Result<Parsed, ApiError> {
+        let mut parsed = self.parse(path, text, Some(read), settings, None)?;
+        let outside = directives(settings)?;
+        let terminal = parsed.retained.tree.as_ref().is_some_and(|t| cobaltite_semantics::names_terminal_format(t, &outside));
+        let found = cobaltite_semantics::line_endings::decide(&parsed.retained.source_bytes, &*rules(settings)?, terminal);
+        let file = |p: &cobaltite_semantics::line_endings::Place| p.file.as_deref().unwrap_or(path).to_string();
+        if let Some((p, text)) = found.refused.into_iter().next() {
+            return Err(ApiError::new(format!("{}:{}:{}: {text}", file(&p), p.line, p.column)));
+        }
+        let accepted = found.accepted.into_iter().map(|(n, p)| (Some(n.clone()), p, n.text));
+        let lone = found.warnings.into_iter().map(|(p, text)| (None, p, text));
+        for (notice, p, text) in accepted.chain(lone) {
+            let (line, column) = (p.line.max(0) as u32, p.column.max(0) as u32);
+            parsed.result.messages.push(cobaltite_api::Message {
+                severity: cobaltite_api::Severity::Warning,
+                text: text.clone(),
+                line: Some(line),
+                column: Some(column),
+                start: None,
+                end: None,
+                token_text: None,
+                resource: Some(file(&p)),
+            });
+            parsed.endings.push(EndingsWarning { file: file(&p), line, column, notice, text });
+        }
+        Ok(parsed)
     }
 
     /// As [`Session::parse_text`], but for a file which is being changed: what is
@@ -258,22 +365,26 @@ impl Session {
         settings: &ParserSettings,
         kept: &mut KeptParse,
     ) -> Result<Parsed, ApiError> {
-        self.parse(path, text, settings, Some(kept))
+        self.parse(path, text, None, settings, Some(kept))
     }
 
     fn parse(
         &mut self,
         path: &str,
         text: String,
+        read: Option<ReadBytes>,
         settings: &ParserSettings,
         kept: Option<&mut KeptParse>,
     ) -> Result<Parsed, ApiError> {
         let started = Instant::now();
-        // Copybooks get read while parsing.
-        cobaltite_core::util::set_thread_source_encoding(Some(&settings.encoding)).map_err(ApiError::new)?;
+        // Copybooks get read while parsing, with the reading of a lone CR of these settings (T0411), whatever this
+        // thread read before: the text of an editor too, which read_source_checked did not read (T0429).
+        set_thread_encodings(settings)?;
+        line_endings::set_thread_cr_ends_lines(cr_ends_lines(settings));
         let outside = directives(settings)?;
         let oracle = oracle(settings)?;
-        let opts = options(path, &text, settings)?;
+        let encoding = convert::program_encoding(Path::new(path), settings)?;
+        let opts = ParseOptions { read, ..options(path, &text, settings)? };
         let format = match opts.format {
             SourceFormat::FIXED => ApiFormat::Fixed,
             SourceFormat::FREE => ApiFormat::Free,
@@ -285,7 +396,7 @@ impl Session {
         let outcome = parser.parse(&text, path, &opts, kept);
         let accepted = outcome.accepted;
         let mode = if settings.java_xpath { Mode::Java } else { Mode::Standard };
-        let mut c = convert::convert(outcome, path, mode, settings, outside, oracle, is_shown);
+        let mut c = convert::convert(outcome, path, mode, settings, encoding, outside, oracle, is_shown);
         index::place_missing_copybooks(&c.retained, settings, &mut c.messages)?;
         let result = ParseResult {
             parse_id: 0,
@@ -304,14 +415,14 @@ impl Session {
             metrics: c.metrics,
             elapsed_ms: started.elapsed().as_millis() as u64,
         };
-        Ok(Parsed { result, retained: c.retained })
+        Ok(Parsed { result, retained: c.retained, endings: Vec::new() })
     }
 
     /// Parses a file which is to be executed, without preparing anything to show it.
     pub fn outcome(&mut self, path: &str, settings: &ParserSettings, target: CodeTarget) -> Result<ParseOutcome, ApiError> {
         // Copybooks are read with the same encoding, which this sets.
-        let text = read_source(path, settings)?;
-        let opts = ParseOptions { executing: true, target, ..options(path, &text, settings)? };
+        let (text, read) = read_source_checked(path, settings)?;
+        let opts = ParseOptions { executing: true, target, read: Some(read), ..options(path, &text, settings)? };
         Ok(self.parser(settings)?.parse(&text, path, &opts, None))
     }
 
@@ -321,9 +432,9 @@ impl Session {
     /// encoding of the settings, which this sets for the thread, as the copybooks are read with
     /// it too; and the syntax of the file.
     pub fn checking(&mut self, path: &str, settings: &ParserSettings) -> Result<Checking, ApiError> {
-        let text = read_source(path, settings)?;
+        let (text, read) = read_source_checked(path, settings)?;
         let parser = self.parser_for_text(path, &text, settings, None)?;
-        Ok(Checking { parser, text, syntax: syntax_of(settings)? })
+        Ok(Checking { parser, text, read, syntax: syntax_of(settings)? })
     }
 
     /// As [`Session::checking`], for `cobaltite format`: never with preprocessing.
@@ -339,7 +450,7 @@ impl Session {
     fn parser_for_text(&mut self, path: &str, text: &str, settings: &ParserSettings, preprocessing: Option<bool>) -> Result<cobaltite_parser::CobolParser, ApiError> {
         let opts = options(path, text, settings)?;
         // The parser of cobaltite_parser does not take them for one parse; only the GrammarParser does.
-        if opts.line_endings != line_endings::defaults() || settings.sticky_line_endings != ParserSettings::default().sticky_line_endings {
+        if opts.line_endings != line_endings::cobol_source_with(cr_ends_lines(settings)) || settings.sticky_line_endings != ParserSettings::default().sticky_line_endings {
             return Err(ApiError::new("check, lint and format do not read with other line endings than the usual ones yet."));
         }
         let extensions: Vec<&str> = opts.copybook_extensions.iter().map(|e| e.trim().trim_start_matches('.')).collect();
@@ -356,6 +467,8 @@ impl Session {
             strict: opts.strict,
             dialect: opts.dialect,
             defines: opts.defines,
+            sql_include_folders: opts.sql_include_folders,
+            cobcpy: opts.cobcpy,
             ..Default::default()
         };
         let set = self.grammars.get(settings)?;
@@ -374,8 +487,9 @@ impl Session {
     }
 
     pub fn parse_file(&mut self, path: &str, settings: &ParserSettings) -> Result<Parsed, ApiError> {
-        let text = read_source(path, settings)?;
-        self.parse_text(path, text, settings)
+        // The line endings are decided by parse_read (T0411).
+        let (text, bad) = read_source_checked(path, settings)?;
+        self.parse_read(path, text, bad, settings)
     }
 
     /// For which compiler a file was written, by what is in it: as `cobaltite detect`
@@ -398,6 +512,8 @@ impl Session {
             keep_tokens: true,
             dialect: None,
             defines: opts.defines,
+            sql_include_folders: opts.sql_include_folders,
+            cobcpy: opts.cobcpy,
             ..Default::default()
         };
         let parser = cobaltite_parser::CobolParser::with_grammars(config, set.grammars.clone())

@@ -8,6 +8,7 @@ use super::database::bound;
 use super::odbc::{self, Called, Column, ColumnKind, Connect, Diagnostic, OdbcError, Param, Reset};
 use super::*;
 use crate::Datetime;
+use cobaltite_rules::options::PicxBinding;
 
 /// The name of the cursor of a SELECT INTO, which is not one of the program.
 const SELECTED: &str = "SELECT INTO";
@@ -42,11 +43,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if server == Some(crate::Server::PostgreSql) && s.open_esql.is_some_and(|o| o.allow_null_char) {
             return wrong(format!("not supported: ALLOWNULLCHAR with kind = \"postgresql\", as PostgreSQL does not take NUL in CHAR, which ALLOWNULLCHAR sends (HRDBRHSQLO04): {text}"));
         }
-        // PICXBINDING other than DEFAULT changes the spaces at the end of what a PIC X host variable
-        // sends, and its SQL type; what each value binds with ODBC no page we have tells.
-        if s.open_esql.is_some_and(|o| o.picx_binding_not_default) {
-            return refuse("PICXBINDING other than DEFAULT, as no page we have tells with what type and spaces each value binds a PIC X host variable");
-        }
         if s.at.is_some() {
             return refuse("AT");
         }
@@ -77,6 +73,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
             }
         }
+        // PICXBINDING=DEFAULT passes a PIC X host variable to SQL Server as fixed-length data in an SBCS
+        // locale and as variable-length data in a DBCS locale (ski1742952487030 of Visual COBOL 12.0),
+        // and the description does not tell the locale of the client.
+        let binding = s.open_esql.unwrap_or_default().picx_binding;
+        if server == Some(crate::Server::SqlServer) && binding == PicxBinding::Default && hosts.iter().any(|h| self.is_picx(h)) {
+            return wrong(format!("not supported: a PIC X host variable with PICXBINDING=DEFAULT and kind = \"sqlserver\", which passes it as fixed-length data in an SBCS locale and as variable-length data in a DBCS locale (ski1742952487030), and the description of the input does not tell the locale: {text}"));
+        }
         let w = words(&s.text);
         let first = w.first().map_or("", String::as_str);
         if matches!(s.action, SqlAction::Execute) && first == "CONNECT" {
@@ -84,9 +87,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         // "These two errors (-19701 and -19702) occur when a program refers to a connection which
         // does not exist. The most likely cause is attempting to execute an Embedded SQL statement
-        // before a CONNECT has executed successfully" (SQLCODE Values, hqm1742952528237).
-        if self.session.odbc.as_ref().is_none_or(|o| o.current().is_none()) {
-            return self.own_code(s, -19701, "NULL connection name");
+        // before a CONNECT has executed successfully, or after all connections have been
+        // disconnected" (SQLCODE Values, hqm1742952528237). After CONNECT RESET of the current
+        // connection while others are open, no page says which one is then current, if any.
+        match self.session.odbc.as_deref() {
+            None => return self.own_code(s, -19701, "NULL connection name"),
+            Some(o) if o.current().is_some() => {}
+            Some(o) if o.names().is_empty() => return self.own_code(s, -19701, "NULL connection name"),
+            Some(_) => return wrong(no_current(&text)),
         }
         // The parameters, one for each host variable, in the order of the text.
         let params = |text: &str| -> Done<(String, Vec<Param>)> {
@@ -97,7 +105,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     return wrong(format!("not supported with a database through ODBC yet: host variables which are not those of the statement: {text}"));
                 };
                 let value = values.get(i).and_then(|(_, v)| v.clone());
-                params.push(Param { value, number: self.is_number(hosts[i]) });
+                params.push(self.param(hosts[i], value, binding)?);
             }
             Ok((odbc::with_markers(&t), params))
         };
@@ -120,13 +128,20 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let (t, p) = params(&s.text)?;
                 let db = self.session.odbc.as_mut().expect("it is opened");
                 let opened = db.open(SELECTED, &t, &p);
-                // One row more than it takes, to tell whether there are more.
+                // One row more than it takes, to tell whether there are more. The warnings of the
+                // fetch of the row which it keeps are those of the statement, as with FETCH.
                 let mut rows = Vec::new();
                 let mut fetched = Ok(Called::default());
+                let mut warnings = Vec::new();
                 if opened.is_ok() {
                     for _ in 0..2 {
                         match db.fetch(SELECTED) {
-                            Ok((Some(row), _)) => rows.push(row),
+                            Ok((Some(row), called)) => {
+                                if rows.is_empty() {
+                                    warnings = called.warnings;
+                                }
+                                rows.push(row);
+                            }
                             Ok((None, called)) => {
                                 fetched = Ok(called);
                                 break;
@@ -140,7 +155,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 db.close(SELECTED);
                 let called = match opened.and_then(|c| fetched.map(|_| c)) {
-                    Ok(c) => c,
+                    Ok(mut c) => {
+                        c.warnings.extend(warnings);
+                        c
+                    }
                     Err(e) => return self.called(s, Err(e), None),
                 };
                 let mut cells = Vec::new();
@@ -281,6 +299,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
             }
             Connect::Reset(reset) => {
+                if matches!(reset, Reset::Current) && self.odbc().current().is_none() && !self.odbc().names().is_empty() {
+                    return wrong(no_current(&text));
+                }
                 let names = match reset {
                     Reset::Current => self.odbc().current().into_iter().collect(),
                     Reset::Default => Some("DEFAULT".to_string()).filter(|n| self.odbc().has(n)).into_iter().collect(),
@@ -297,9 +318,44 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         break;
                     }
                 }
+                // The cursors of a connection which is gone are closed with it, which FETCH and
+                // CLOSE then refuse, as for those which COMMIT closed.
+                let gone: Vec<(usize, String)> = self.session.open.iter().filter(|(_, o)| o.ended_by.is_none()).map(|(k, _)| k.clone()).collect();
+                for key in gone {
+                    if !self.odbc().is_open(&format!("{} {}", key.0, key.1)) {
+                        if let Some(o) = self.session.open.get_mut(&key) {
+                            o.ended_by = Some("CONNECT RESET");
+                        }
+                    }
+                }
                 self.called(s, last, None)
             }
         }
+    }
+
+    /// A PIC X(n) host variable, of fixed length: an item of characters which is not PIC N.
+    fn is_picx(&self, h: &Host<M::Place>) -> bool {
+        h.handle.is_none() && h.external.is_none() && !self.is_number(h) && matches!(&h.value, HostValue::Item(p) if !self.m.kind(p).is_national())
+    }
+
+    /// The parameter of a host variable whose value, without the spaces at the end of an item, is
+    /// `value`. A PIC X(n) host variable goes as PICXBINDING says (ski1742952487030 of Visual COBOL
+    /// 12.0, GUID-B62C5427 of 11.0): DEFAULT trims the spaces at the end, and of one of only spaces
+    /// presents one space, as fixed-length data (for all DBMSs but SQL Server, refused in
+    /// `from_odbc`); PAD and FIXED keep them, as fixed-length data; TRIM and VARIABLE are DEFAULT as
+    /// variable-length data; TRIMALL presents an empty string for one of only spaces.
+    fn param(&self, h: &Host<M::Place>, value: Option<String>, binding: PicxBinding) -> Done<Param> {
+        let number = self.is_number(h);
+        let (HostValue::Item(p), true, Some(v)) = (&h.value, self.is_picx(h), &value) else {
+            return Ok(Param { value, number, fixed: false });
+        };
+        let (value, fixed) = match binding {
+            PicxBinding::Pad => (self.sent_chars(self.m.bytes(p)?, self.m.name(p), false)?.text, true),
+            PicxBinding::Default | PicxBinding::Trim if v.is_empty() => (" ".to_string(), binding == PicxBinding::Default),
+            PicxBinding::Default => (v.clone(), true),
+            PicxBinding::Trim | PicxBinding::TrimAll => (v.clone(), false),
+        };
+        Ok(Param { value: Some(value), number, fixed })
     }
 
     /// The driver manager, which `from_odbc` opened.
@@ -325,18 +381,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         };
         match called {
             Err(OdbcError::Refused(why)) => wrong(format!("not supported: {why}: {text}")),
-            Err(OdbcError::Driver(records)) => {
-                let Some(d) = records.first() else {
-                    // "Unable to retrieve ODBC error: An ODBC error occurred, but no more details are
-                    // available" (hqm1742952528237), with no SQLSTATE.
-                    return self.own_code(s, -10000, "Unable to retrieve ODBC error");
-                };
-                match odbc::sqlcode_of(&d.state) {
-                    None => im(d),
-                    Some(code) if code < 0 => Ok(Answer::of_database(None, Vec::new(), ending(d, code))),
-                    Some(_) => wrong(format!("not supported: an error of the driver with SQLSTATE {}, which is not of an error (fne1742952527671): {text}", d.state)),
-                }
-            }
+            Err(OdbcError::Driver(records)) => match odbc::error_of(&records) {
+                Ok(Some((code, d))) => Ok(Answer::of_database(None, Vec::new(), ending(d, code))),
+                // "Unable to retrieve ODBC error: An ODBC error occurred, but no more details are
+                // available" (hqm1742952528237), with no SQLSTATE.
+                Ok(None) => self.own_code(s, -10000, "Unable to retrieve ODBC error"),
+                Err(why) => wrong(format!("{why}: {text}")),
+            },
             Ok(c) if c.no_data && rows.is_none() => {
                 // "Data matching the query was not found or the end of the results set has been
                 // reached. No rows were processed" (hqm1742952528237): a searched UPDATE or DELETE
@@ -373,26 +424,45 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     Some(n) => Cell::Value(Value::Number(n)),
                     None => return wrong(format!("not supported with a database through ODBC yet: the number {v} which the driver gave: {text}")),
                 },
-                ColumnKind::Date => match Datetime::date_of(&v) {
-                    Some(date) => Cell::Datetime(Datetime { date: Some(date), time: None, fraction: None }),
-                    None => return wrong(format!("not supported with a database through ODBC yet: the date {v} which the driver gave: {text}")),
-                },
-                ColumnKind::Time => match Datetime::time_of(&v) {
-                    Some(time) => Cell::Datetime(Datetime { date: None, time: Some(time), fraction: None }),
-                    None => return wrong(format!("not supported with a database through ODBC yet: the time {v} which the driver gave: {text}")),
-                },
-                ColumnKind::Timestamp => {
-                    let (date, time) = v.split_once(' ').unwrap_or((&v, ""));
-                    let (time, fraction) = time.split_once('.').map_or((time, None), |(t, f)| (t, Some(f.to_string())));
-                    match (Datetime::date_of(date), Datetime::time_of(time)) {
-                        (Some(date), Some(time)) => Cell::Datetime(Datetime { date: Some(date), time: Some(time), fraction }),
-                        _ => return wrong(format!("not supported with a database through ODBC yet: the timestamp {v} which the driver gave: {text}")),
+                // As the answers have them: the digits of the fraction as the driver gives them, 1
+                // to 9, as how many there are depends on the platform (GUID-297498B4).
+                ColumnKind::Date | ColumnKind::Time | ColumnKind::Timestamp => {
+                    let key = match c.kind {
+                        ColumnKind::Date => "date",
+                        ColumnKind::Time => "time",
+                        _ => "timestamp",
+                    };
+                    match Datetime::of(key, &v) {
+                        Some(d) => Cell::Datetime(d),
+                        None => return wrong(format!("not supported with a database through ODBC yet: the {key} {v} which the driver gave: {text}")),
                     }
                 }
                 ColumnKind::Binary => return wrong(format!("not supported with a database through ODBC yet: a binary column: {text}")),
             };
             out.push(cell);
         }
+        // A text longer than its PIC X host variable is cut by OpenESQL, with SQLWARN1, which is
+        // not done here yet: refused here, as what puts the rows into the host variables would
+        // say that an answer of the description is too long.
+        for (h, cell) in s.into.iter().zip(&out) {
+            if let (HostValue::Item(p), Cell::Value(Value::Text(t)), true) = (&h.value, cell, self.is_picx(h)) {
+                let (n, size) = (self.host_bytes(t, &h.name)?.len(), self.m.size(p)?);
+                if n > size {
+                    let name = h.name.trim_start_matches(':');
+                    return wrong(format!("not supported with a database through ODBC yet: the text of {n} bytes which the database gives for {name}, which has {size} bytes, as cutting it is not done yet: {text}"));
+                }
+            }
+        }
         Ok(out)
     }
+}
+
+/// Why a statement is refused after CONNECT RESET of the current connection while others are still
+/// open: -19701 is for a program which refers to a connection "after all connections have been
+/// disconnected" (SQLCODE Values, hqm1742952528237), and no page says which connection is current
+/// after the current one is disconnected and others are not.
+fn no_current(text: &str) -> String {
+    format!(
+        "not supported: a statement after CONNECT RESET of the current connection while others are open, as no page says which connection is then current, and -19701 is for no connection or \"after all connections have been disconnected\" (hqm1742952528237): {text}"
+    )
 }

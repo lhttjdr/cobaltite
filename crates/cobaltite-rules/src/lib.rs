@@ -2,10 +2,11 @@
 //!
 //! A rule file says how one environment behaves: a compiler with its options.
 //! It can extend others, and then only has what is different. The built-in
-//! dialects are such files as well, in `rules`. See `docs/semantic-rules.md`.
+//! dialects are such files as well, in `rules`. See `docs/execution/semantic-rules.md`.
 //!
 //! What no file says is `None` here: not known, and never guessed.
 
+pub mod cobsql;
 pub mod directives;
 mod file;
 mod kinds;
@@ -13,6 +14,7 @@ pub mod options;
 pub mod oracle;
 pub mod probe;
 mod run;
+pub mod unspecified;
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -20,7 +22,7 @@ use std::sync::{Arc, OnceLock};
 
 pub use file::{check_format, line_at, Evidence, Known, Problem, RuleError, FORMAT};
 pub use kinds::{ItemKind, Pairs};
-pub use run::{AdvancingNames, ByValue, DivisionByZero, FirstValue, InvalidZoned, MissingForUpdate, Objects, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, Surroundings, VariableContents};
+pub use run::{point_of, Decided, FILE_RULES, POINTS, AdvancingNames, ByValue, DivisionByZero, FirstValue, InvalidZoned, ZonedMoves, MissingForUpdate, NotAlone, Objects, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, SizeErrors, Surroundings, VariableContents};
 
 /// How a compiler behaves.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -66,6 +68,8 @@ pub struct Rules {
     pub compute_addresses: Option<bool>,
     /// How numeric literals are passed to programs.
     pub numeric_arguments: Option<NumericArguments>,
+    /// What CALL does with the figurative constant NULL as an argument.
+    pub null_arguments: Option<NullArguments>,
     /// What can be moved to what.
     pub moves: Pairs,
     /// What can be compared. The order of the two does not matter.
@@ -87,6 +91,10 @@ pub struct Rules {
     pub run: Run,
     /// What was read for each rule which has a value, by its key.
     pub known: BTreeMap<String, Known>,
+    /// The policy of the user for behaviour no manual settles (docs/unspecified-behaviour.md): not
+    /// a rule of a rule file, but carried here so that every place which has the rules can ask
+    /// [`unspecified::Registry::decide`] with it.
+    pub unspecified: unspecified::Policy,
 }
 
 /// The lists of reserved words which `-freserved-words` of cobc 3.2 takes. `default` is the
@@ -301,6 +309,11 @@ pub enum Comp {
     /// A digit in each byte, and a byte for the sign after them if it has one: RM/COBOL
     /// (User's Guide 12, pp. 461-462).
     Decimal,
+    /// The same as DISPLAY: Micro Focus with COMP"DISPLAY" (HRCDRHCDIR1Z).
+    Display,
+    /// Packed decimal, two digits a byte and a sign nibble after them if it is signed: Micro Focus with
+    /// COMP"PACKED" (HRCDRHCDIR1Z). Signed it is COMP-3; unsigned, without a sign nibble, it is refused.
+    Packed,
 }
 
 /// What COMP-2 is.
@@ -351,13 +364,40 @@ pub enum NumericArguments {
     /// the decimal point, in COMP-X if it is not negative and in COMP if it is (HRLHLHPDF804 of
     /// Visual COBOL and Enterprise Developer 4.0 to 11.0), also with addresses of 64 bits.
     MicroFocus,
-    /// As COBOL2002 has them: only BY VALUE, where they are 4 bytes in binary
-    /// (16.3.2 of the 拡張仕様編, 17.1.3 of the ユーザーズガイド).
+    /// As COBOL2002 has them: BY CONTENT and BY VALUE, none BY REFERENCE; an integer of up to 9
+    /// digits without a decimal point, or floating-point. BY CONTENT the program which is called
+    /// gets an integer as a binary item of 4 bytes and a floating-point one as COMP-2 (言語
+    /// 拡張仕様編 of 04-70, 25.4.5, syntax rule 1 and general rule 3, p. 502); BY VALUE they are
+    /// 4 bytes in binary and double precision (使用の手引 手引編 3021-3-602-50, 17.1.3 (2)).
     Hitachi,
     /// NetCOBOL has no numeric literal among the arguments of CALL (6.4.6 of the Language
     /// Reference, syntax rule 8, of V11.0 to V12.2; the same rule in the COBOL文法書 of V10.2,
     /// p. 262, and V10.5, p. 264).
     Fujitsu,
+}
+
+/// What CALL does with the figurative constant NULL as an argument
+/// (`calls.null-arguments`). The dialects which have no such rule refuse it by their pages.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NullArguments {
+    /// A null address, as for OMITTED: cobc 3.2 with -std=default, mf, ibm, mvs, gcos, cobol2002,
+    /// cobol2014, bs2000 and rm.
+    NullAddress,
+    /// NULL is no argument: cobc 3.2 -std=cobol85 ("'NULL' is not defined, but is a reserved word
+    /// in another dialect"), and COBOL 85 has no NULL among its figurative constants (ANSI
+    /// X3.23-1985, 4.2.2.2.3, IV-10).
+    Refused,
+    /// A pointer whose value is NULL, passed BY CONTENT as literals are: RM/COBOL allows NULL "in
+    /// the USING phrase of the CALL statement" (Language Reference Manual, second edition, p. 26),
+    /// a literal without a phrase is passed BY CONTENT (p. 282), and a pointer is a 24-byte
+    /// structure whose fields are implementation-dependent (p. 145).
+    PointerByContent,
+    /// Only BY VALUE, as a pointer whose value is NULL, of the length of addresses: COBOL2002
+    /// takes NULL as `定数4`, the constant BY VALUE, and no constant BY REFERENCE (言語 拡張仕様編
+    /// of 04-70, 25.4.5, syntax rule 1; 25.1.4, general rule 1 (e)), and passes it as a pointer of
+    /// 4 bytes on AIX(32) and Linux(x86) and of 8 on AIX(64) and Linux(x64) (使用の手引 手引編
+    /// 3021-3-602-50, 17.1.3 (2), p. 345).
+    PointerByValue,
 }
 
 /// Bytes by a number of digits or characters.
@@ -445,6 +485,8 @@ const BUILT_IN: &[(&str, &str)] = &[
     ("GC-run", include_str!("../rules/GC-run.toml")),
     ("MF-run", include_str!("../rules/MF-run.toml")),
     ("RM-run", include_str!("../rules/RM-run.toml")),
+    ("HITACHI-run", include_str!("../rules/HITACHI-run.toml")),
+    ("FUJITSU-run", include_str!("../rules/FUJITSU-run.toml")),
     ("IBM", include_str!("../rules/IBM.toml")),
     ("MF", include_str!("../rules/MF.toml")),
     ("FUJITSU", include_str!("../rules/FUJITSU.toml")),
@@ -473,8 +515,11 @@ pub fn built_in() -> impl Iterator<Item = (&'static str, &'static str)> {
 /// The products of Micro Focus which are versions of their own (`MF:NE4.0`), as each has its
 /// own table of reserved words, with the level of `MFLEVEL` (`LANGLEVEL`) which they are: by the
 /// page of that directive (HRCDRHCDIR4E of 2.2 Update 2 and 11.0) and by the highest level in the
-/// table (`lrares`, `lhares01`, HRLHLHARES01U005). See docs/dialect-versions.md.
+/// table (`lrares`, `lhares01`, HRLHLHARES01U005). See docs/dialects/dialect-versions.md.
 pub const MICRO_FOCUS_PRODUCTS: &[(&str, u32)] = &[
+    // MF(10): "additional features in Micro Focus COBOL Version 3.2" (Appendix D of the Language Reference, Issue 14,
+    // HP MPE/iX 5.0 reprint), and its default ("The default setting of the MF directive is now MF(10)", changes.1).
+    ("3.2", 10),
     ("OC4.1", 10),
     ("NE3.0", 11),
     ("NE3.1", 11),
@@ -491,6 +536,11 @@ pub const MICRO_FOCUS_PRODUCTS: &[(&str, u32)] = &[
     ("2.2U1", 17),
     ("2.2U2", 18),
     ("2.3", 18),
+    // 2.3 Update 1 and Update 2 add no level: their pages of MFLEVEL (HRCDRHCDIR4E of ED23U1 and VC23U2) end at 18,
+    // "2.2 Update 2 or later", as that of 2.3 does, and so does the MF column of their table of reserved words
+    // (HRLHLHARES01U005). What they add is in options.rs (DBSPACE"MIXED", NATIONAL, ...).
+    ("2.3U1", 18),
+    ("2.3U2", 18),
     ("3.0", 19),
     ("4.0", 19),
     ("5.0", 20),
@@ -503,10 +553,66 @@ pub const MICRO_FOCUS_PRODUCTS: &[(&str, u32)] = &[
     ("12.0", 24),
 ];
 
+/// The versions at which the built-in storage rules of their dialect are known to hold, by full name (T0415,
+/// docs/dialects/dialect-versions.md): those whose manuals the rule files cite (IBM.toml: the Language Reference
+/// of 6.4; MF.toml: Visual COBOL 11.0, whose storage pages 12.0 has unchanged, docs/dialects/compatibility-notes
+/// note 6), and those whose storage pages were read and say the same. For Micro Focus
+/// 2.1 to 2.3 Update 2, the Japanese Enterprise Developer books (and Visual COBOL 2.3 Update 2): SIGN"ASCII"
+/// (HRCDRHCDIR61; SIGN"TRAILING" there from 2.3 Update 1, before that the trailing digit of HRLHLHCLANU933),
+/// CHARSET"ASCII" (HRCDRHCDIR1T), NOMFSYNC (HRCDRHCDIR83), SYNCHRONIZED documentary under NOIBMCOMP
+/// (HRLHLHPDF40N), an object reference of 4 bytes and COMP-X of 1 to 8 bytes for 2, 4, 7, 9, 12, 14, 16, 18
+/// digits (HRLHLHPDF40Q), and the byte-storage sizes of COMP (HRLHLHCLANU935). Other versions are not known:
+/// 4.0 on lets COMP-X have 16 bytes (HRLHLHPDF40Q), and no one read the pages of the others. FUJITSU.toml is
+/// the COBOL文法書 of NetCOBOL V10.2 (B1WD-1361-03Z0): 1.3.5, 5.4.12 and 5.4.15 there give its sizes and
+/// boundaries (BINARY 2, 4, 8 bytes; INDEX and POINTER 4; SYNCHRONIZED on 2 and 4 bytes, COMP-1 4, COMP-2 8).
+pub const STORAGE_CHECKED: &[&str] = &["MF:2.1", "MF:2.2", "MF:2.2U1", "MF:2.2U2", "MF:2.3", "MF:2.3U1", "MF:2.3U2", "MF:11.0", "MF:12.0", "IBM:6.4", "FUJITSU:10.2"];
+
+/// Whether the built-in storage rules of a dialect hold at the syntax `syntax`, a full name as `MF:2.3U2` (that of
+/// cobaltite_grammars, so a level is the product of the level): without a version they do, with one only where
+/// it is in [`STORAGE_CHECKED`].
+pub fn storage_checked(syntax: &str) -> bool {
+    !syntax.contains(':') || STORAGE_CHECKED.iter().any(|s| s.eq_ignore_ascii_case(syntax))
+}
+
+/// Why the storage rules of the syntax `title` (`syntax` by its full name) are not known, and what gives them:
+/// `setting`, as `--rules`. None are made up for it. For a version, the versions where they are known.
+pub fn storage_unknown(title: &str, syntax: &str, setting: &str) -> String {
+    let mut text = format!(
+        "The storage rules of {title} are not known: give them with {setting}, as a rule file or the built-in rules of a dialect \
+         (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM)."
+    );
+    let name = syntax.split(':').next().unwrap_or_default().to_ascii_uppercase();
+    if syntax.contains(':') && matches!(name.as_str(), "MF" | "IBM" | "FUJITSU") {
+        text += &format!(" The built-in ones are known to hold only at {}, whose storage pages were read.", STORAGE_CHECKED.join(", "));
+    }
+    text
+}
+
+/// The warning of `check` at a version where the storage rules are not known, `why` as [`storage_unknown`] tells it:
+/// it goes on with the built-in ones of the dialect, which may not be those of that version.
+pub fn storage_unchecked(why: &str) -> String {
+    format!("{why} check uses the built-in ones of the dialect, which may lay out data otherwise at this version.")
+}
+
+/// [MF] The products whose manuals give the bytes which fit for a size error of a NOTRUNC item without ON SIZE
+/// ERROR: see [`Rules::with_syntax`].
+const NET_EXPRESS_BYTES: [&str; 3] = ["NE3.0", "NE3.1", "NE4.0"];
+
 /// The level of a version of Micro Focus: `12`, or that of a product, as `NE4.0`.
 pub fn micro_focus_level(version: &str) -> Option<u32> {
     let product = || MICRO_FOCUS_PRODUCTS.iter().find(|(v, _)| v.eq_ignore_ascii_case(version)).map(|(_, l)| *l);
     version.parse().ok().filter(|l| (1..=24).contains(l)).or_else(product)
+}
+
+/// [MF] Whether `version` is a product of Micro Focus that came before the product `first` but has its level, as
+/// 2.3 before 2.3 Update 2 (both 18). A level alone, as `18`, stands for its latest product, so it is never before.
+pub fn micro_focus_product_before(version: &str, first: &str) -> bool {
+    let at = |v: &str| MICRO_FOCUS_PRODUCTS.iter().position(|(each, _)| each.eq_ignore_ascii_case(v));
+    let level = |i: usize| MICRO_FOCUS_PRODUCTS[i].1;
+    match (at(version), at(first)) {
+        (Some(v), Some(f)) => v < f && level(v) == level(f),
+        _ => false,
+    }
 }
 
 impl Rules {
@@ -551,7 +657,15 @@ impl Rules {
         if !syntax.contains(':') || name(syntax) != name(own) || own == syntax {
             return self.clone();
         }
-        Arc::new(Rules { syntax: Some(syntax.to_string()), ..(**self).clone() })
+        let mut rules = Rules { syntax: Some(syntax.to_string()), ..(**self).clone() };
+        // [MF] The truncation table of Net Express 3.0 to 4.0 (e_tGrNvvqQi1SuyfwFUsHw, HRLHLHCLANU940 of those versions)
+        // gives 7 for NOTRUNC "ADD 250" to PIC 99 COMP 13, the byte which fits; from Net Express 5.0 on it has
+        // "undefined results" (docs/evidence/micro-focus.md#mf-size-error-without-phrase), which `run.size-error-bytes` of MF says.
+        let is_old = syntax.strip_prefix("MF:").is_some_and(|v| NET_EXPRESS_BYTES.iter().any(|n| n.eq_ignore_ascii_case(v)));
+        if is_old && rules.run.bytes_size_errors == Some(SizeErrors::Undefined) {
+            rules.run.bytes_size_errors = Some(SizeErrors::NotruncCut);
+        }
+        Arc::new(rules)
     }
 
     /// The keys of the rules which have no value.

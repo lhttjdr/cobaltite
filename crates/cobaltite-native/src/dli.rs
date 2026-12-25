@@ -38,7 +38,12 @@ fn text_of_problem(p: Problem) -> String {
 impl Ctx {
     /// Makes the PCBs and the databases, if the description has them, as the interpreter's
     /// `prepare_dli`.
+    /// The texts of `ims` are read again in the encoding of the source (`Description::with_ims_in`).
     pub(crate) fn prepare_dli(&mut self) -> Result<(), String> {
+        let encoding = self.meta.source_encoding.clone();
+        if let Some(d) = self.described.as_mut() {
+            d.description.with_ims_in(encoding.as_deref()).map_err(|e| e.to_string())?;
+        }
         let Some(ims) = self.described.as_ref().and_then(|d| d.description.ims.clone()) else { return Ok(()) };
         self.masks = (0..ims.pcbs.len()).map(|p| exec::first_mask(&ims, p).into_boxed_slice()).collect();
         let masks = self.masks.iter().map(|m| m.as_ptr() as usize..m.as_ptr() as usize + m.len()).collect();
@@ -157,7 +162,16 @@ impl Executes for DliRun<'_> {
         unsafe { bytes(r.start as *const u8, r.len() as u64) }
     }
 
+    /// Exactly the bytes sent, which can go on past the item (FROM without SEGLENGTH).
+    fn sent(&self, a: &u32, r: Range<usize>) -> Result<(), Problem> {
+        let (meta, _, _) = self.command();
+        let name = &meta.places[*a as usize].name;
+        self.ctx().undefined.check_read(r.start as *const u8, r.len(), name).map_err(Problem::Text)
+    }
+
     fn bytes_mut(&mut self, r: Range<usize>) -> &mut [u8] {
+        // What DL/I puts there is not undefined any more, and only that (`undefined::end_forgotten`).
+        self.ctx_mut().undefined.defines(r.start as *const u8, r.len() as u64);
         // SAFETY: as `bytes`.
         unsafe { bytes_mut(r.start as *mut u8, r.len() as u64) }
     }
@@ -208,8 +222,8 @@ pub unsafe extern "C" fn cbl_dli(ctx: *mut Ctx, index: u32, locate: CicsLocate, 
 ///
 /// `ctx` is the context of the run, and the name is at `name`, `len` bytes.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_is_dli(ctx: *const Ctx, name: *const u8, len: u64) -> bool {
-    let name = crate::programs::name_in(name, len);
+pub unsafe extern "C" fn cbl_is_dli(ctx: *mut Ctx, name: *const u8, len: u64) -> bool {
+    let name = crate::programs::name_in(&mut *ctx, name, len);
     exec::is_dli_call(&name).is_some()
         && (*ctx).described.as_ref().is_some_and(|d| d.description.ims.is_some() && !d.description.calls.iter().any(|c| c.program.eq_ignore_ascii_case(&name)))
 }
@@ -224,7 +238,7 @@ pub unsafe extern "C" fn cbl_is_dli(ctx: *const Ctx, name: *const u8, len: u64) 
 /// `ptrs` and `lens` have `count` places each, as the program gives them.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_dli_call(ctx: *mut Ctx, name: *const u8, len: u64, ptrs: *const *mut u8, lens: *const u64, count: u64, number: u32) {
-    let name = crate::programs::name_in(name, len);
+    let name = crate::programs::name_in(&mut *ctx, name, len);
     let arguments: Vec<Range<usize>> = (0..count as usize).map(|i| *ptrs.add(i) as usize..*ptrs.add(i) as usize + *lens.add(i) as usize).collect();
     let given = (number != u32::MAX).then(|| (*ctx).decimal(number).to_integer());
     let mut run = DliRun { ctx, command: None };

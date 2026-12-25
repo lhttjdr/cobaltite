@@ -1,0 +1,3 @@
+SQLCODE        0
+--- refused
+not supported in Java: a query with functions or procedures of its WITH

@@ -1,9 +1,11 @@
 id: GUID-1B9CC09E-167F-4640-A71E-9256D95F2E4B
 page: GUID-323EADF9-1D67-4125-8849-233B2DFC2367 INSPECT 文 (JVM COBOL), TALLYING
-versions: 3.0-12.0
+versions: 2.2U1-12.0
+# 2.2 Update 1 to 2.3: the page GUID-323EADF9-1D67-4125-8849-233B2DFC2367 of the managed COBOL reference (www.amc.rocketsoftware.co.jp/manuals/ED22U1, ED22U2, ED23/html) references GUID-1B9CC09E-167F-4640-A71E-9256D95F2E4B-low.png with the bytes of 3.0 (2026-12-21)
 # 12.0: the English image (inspect-format1-mgd_guid-1b9cc09e-167f-4640-a7_lpd1742957213, page hTxCtQQlomN4crto8fXp6Q) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+before: accepted | the managed COBOL reference of 2.1 and 2.2 has no page GUID-323EADF9 (www.amc.rocketsoftware.co.jp/manuals/ED21, ED22/html answer 404, 2026-12-22); INSPECT is a statement of the Language Reference of 2.1, and the page came with 2.2 Update 1, which let STRING, UNSTRING and INSPECT take fields of type string (Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 79)
 ---
 INSPECT identifier-1 TALLYING
   { identifier-2 FOR { CHARACTERS [ { BEFORE | AFTER } [ INITIAL ] { identifier-3 | literal-1 } ] ...

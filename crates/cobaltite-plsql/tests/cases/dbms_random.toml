@@ -1,5 +1,5 @@
 # DBMS_RANDOM in PL/SQL (PTR 23, DBMS_RANDOM), as Oracle Database Free 23.26.4 gives it
-# (docs/evidence.md, "PL/SQL: DBMS_RANDOM on Oracle Database Free 23.26"). The values of the
+# (docs/evidence/plsql.md, "PL/SQL: DBMS_RANDOM on Oracle Database Free 23.26"). The values of the
 # generator are not those of Oracle, which the manual does not fix; the cases check what it
 # does fix: the ranges, the sets of STRING, and that the same seed gives the same values.
 

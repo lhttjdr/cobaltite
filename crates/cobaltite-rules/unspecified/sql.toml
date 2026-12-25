@@ -1,0 +1,252 @@
+# Behaviour no manual settles: the points of the area sql (codes USQ000-USQ999).
+# Format and rules: docs/unspecified-behaviour.md, "The registry". A code is never reused: a point
+# which goes away moves to [retired] with the reason.
+#
+# Scope SQL: what the precompiler or SQLLIB decides, which Oracle Database Free cannot show (it has
+# no Pro*COBOL). Scope ORACLE: what the database answers, which it can measure (the measurements
+# still to make are listed in docs/unspecified-behaviour.md, "Points of EXEC SQL"). MF: OpenESQL of
+# Micro Focus. IBM: Db2. The search is in docs/evidence/sql.md, "Pro*COBOL: points of EXEC SQL no manual
+# settles". Codes are those of docs/unspecified-inventory.tsv; rows which are the same point as
+# another, or no point, have no code here (the inventory says which).
+
+[USQ001]
+name = "unspecified.sql.lob-write-polling-not-ended"
+class = "unknown"
+scope = "SQL"
+what = "LOB WRITE ONE or FIRST while a WRITE by polling is not ended by LAST"
+searched = "Pro*COBOL Programmer's Guide 10.2, 13-17; 26, 13.4.17 and 13.4.19; docs/evidence/sql.md, points of EXEC SQL"
+
+[USQ002]
+name = "unspecified.sql.lob-write-next-without-first"
+class = "unknown"
+scope = "SQL"
+what = "LOB WRITE NEXT or LAST without a WRITE FIRST before it"
+searched = "Pro*COBOL Programmer's Guide 10.2, 13-17; 26, 13.4.17 and 13.4.19; docs/evidence/sql.md, points of EXEC SQL"
+
+[USQ003]
+name = "unspecified.sql.lob-write-next-with-offset"
+class = "unknown"
+scope = "SQL"
+what = "LOB WRITE NEXT or LAST with an offset, whose data follow those of the WRITE before"
+searched = "Pro*COBOL Programmer's Guide 10.2, 13-17, 13-20; 26, 13.4.17 and 13.4.19; docs/evidence/sql.md, points of EXEC SQL"
+
+[USQ004]
+name = "unspecified.sql.lob-allocated-changed"
+class = "unknown"
+scope = "SQL"
+what = "a LOB statement which changes the empty LOB that ALLOCATE gave, which is of no table"
+searched = "Pro*COBOL Programmer's Guide 10.2, 13-5; docs/evidence/sql.md, points of EXEC SQL"
+
+[USQ005]
+name = "unspecified.sql.lob-disable-buffering-unflushed"
+class = "unknown"
+scope = "SQL"
+what = "DISABLE BUFFERING of a LOB whose writes through the buffers are not flushed"
+searched = "Pro*COBOL Programmer's Guide 10.2, 13-11; docs/evidence/sql.md, points of EXEC SQL"
+
+[USQ006]
+name = "unspecified.sql.bfile-opened-twice"
+class = "unknown"
+scope = "ORACLE"
+what = "LOB OPEN of a BFILE which its locator opened already"
+searched = "Pro*COBOL Programmer's Guide 10.2, 13-14; 26, 13.4.14; docs/evidence/sql.md, points of EXEC SQL"
+values = ["no-error"]
+
+# What the database does (T0380, measured with DBMS_LOB.OPEN, which `run` with a database sends, and a program of
+# Pro*COBOL): no error; the BFILE stays open by its locator, as one of SESSION_MAX_OPEN_FILES, and one CLOSE closes it.
+[[USQ006.measured]]
+source = "oracle-free"
+version = "23.26.4"
+value = "no-error"
+test = "apps/cobaltite-cli/tests/oracle.rs::lob_points_measured_usq006_usq007_usq008"
+
+[USQ007]
+name = "unspecified.sql.lob-opened-twice"
+class = "unknown"
+scope = "ORACLE"
+what = "LOB OPEN of an internal LOB which is open already"
+searched = "Pro*COBOL Programmer's Guide 10.2, 13-14; 26, 13.4.14; docs/evidence/sql.md, points of EXEC SQL"
+values = ["ora-22293"]
+
+# What the database does (T0380): ORA-22293 "LOB already opened in the same transaction", whatever the two modes;
+# the LOB stays open as it was.
+[[USQ007.measured]]
+source = "oracle-free"
+version = "23.26.4"
+value = "ora-22293"
+test = "apps/cobaltite-cli/tests/oracle.rs::lob_points_measured_usq006_usq007_usq008"
+
+[USQ008]
+name = "unspecified.sql.bfile-not-opened"
+class = "unknown"
+scope = "ORACLE"
+what = "a LOB statement which reads a BFILE that its locator did not open"
+searched = "Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16; docs/evidence/sql.md, points of EXEC SQL"
+values = ["ora-22289"]
+
+# What the database does (T0380): ORA-22289 "cannot perform FILEREAD operation on an unopened file or LOB" for READ,
+# LOADFROMFILE for LOAD FROM FILE; DESCRIBE (DBMS_LOB.GETLENGTH and the other attributes) needs no open BFILE.
+# Also after the end of the file (READ from offset 6 or 20 of 5 bytes, LOADFROMFILE of 3 from 20). An amount of 0 gave
+# ORA-21560 to LOADFROMFILE, opened or not: no value of this point, so LOAD of 0 stays refused at measured.
+[[USQ008.measured]]
+source = "oracle-free"
+version = "23.26.4"
+value = "ora-22289"
+test = "apps/cobaltite-cli/tests/oracle.rs::lob_points_measured_usq006_usq007_usq008"
+
+[USQ017]
+name = "unspecified.sql.ora-01405-text"
+class = "unknown"
+scope = "SQL"
+what = "the text of ORA-01405 in SQLERRM for a release of Pro*COBOL before 8.0.5 or from 20 to 25"
+searched = "Oracle Database Error Messages 8.0.5 to 21 and the error help of 21c and 26ai, which disagree for 21 and are missing for 20 and 23; docs/evidence/sql.md, points of EXEC SQL"
+
+[USQ027]
+name = "unspecified.sql.returning-into-descriptor"
+class = "unknown"
+scope = "SQL"
+what = "a statement with RETURNING ... INTO executed with INTO DESCRIPTOR"
+searched = "Pro*COBOL Programmer's Guide 10.2, 10-17, 10-18; docs/evidence/sql.md, points of EXEC SQL"
+
+[USQ028]
+name = "unspecified.sql.oraca-text-not-parsed"
+class = "unknown"
+scope = "SQL"
+what = "the text which the ORACA saves after a statement which Oracle may not parse, such as CLOSE or DESCRIBE"
+searched = "Pro*COBOL Programmer's Guide 10.2, 8-20; docs/evidence/sql.md, points of EXEC SQL"
+
+[USQ029]
+name = "unspecified.sql.db2-cursor-rows"
+class = "unknown"
+scope = "IBM"
+what = "SQLERRD(1) and SQLERRD(2) after the last row of a Db2 cursor which is neither INSENSITIVE nor SENSITIVE STATIC"
+searched = "the description of FETCH in the SQL Reference of Db2 for z/OS, which tells them for those two kinds only; docs/evidence/sql.md, points of EXEC SQL"
+
+[USQ030]
+name = "unspecified.sql.describe-name-too-long"
+class = "unknown"
+scope = "SQL"
+what = "a name longer than its buffer, which DESCRIBE puts into an SQLDA of Oracle dynamic SQL method 4"
+searched = "Pro*COBOL Programmer's Guide 10.2, 11-9; docs/evidence/sql.md, points of EXEC SQL"
+
+[USQ031]
+name = "unspecified.sql.bind-variables-over-sqldnum"
+class = "unknown"
+scope = "SQL"
+what = "a statement with more bind variables than SQLDNUM of its SQLDA of method 4"
+searched = "Pro*COBOL Programmer's Guide 10.2, 11-5, 11-6; docs/evidence/sql.md, points of EXEC SQL"
+
+[USQ032]
+name = "unspecified.sql.sqlerrd-after-null-without-indicator"
+class = "undefined"
+scope = "SQL"
+what = "SQLERRD after a NULL for a host variable without an indicator ends a statement with ORA-01405"
+searched = "Pro*COBOL Programmer's Guide 10.2, 8-9, which calls SQLERRD(3) undefined after a statement which failed; docs/evidence/sql.md, points of EXEC SQL"
+
+[USQ033]
+name = "unspecified.sql.openesql-picx-from-binary"
+class = "unknown"
+scope = "MF"
+what = "a PIC X host variable which is not SQL TYPE IS BINARY and gets a binary column, without PICXBINARY"
+searched = "GUID-4C913416 of Visual COBOL 11.0 (PICXBINARY); docs/evidence/sql.md, points of EXEC SQL"
+
+[USQ034]
+name = "unspecified.sql.block-after-ora-01405"
+class = "unknown"
+scope = "SQL"
+what = "the other host variables of a PL/SQL block when a NULL for one without an indicator ends it with ORA-01405"
+searched = "Pro*COBOL Programmer's Guide 10.2, 14-30; docs/evidence/sql.md, points of EXEC SQL"
+
+[USQ035]
+name = "unspecified.sql.sqlerrd3-after-sql-02112"
+class = "undefined"
+scope = "SQL"
+what = "SQLERRD(3) after SQL-02112 of SELECT INTO host tables"
+searched = "Pro*COBOL Programmer's Guide 23, 7-6, 8-9, which call it undefined after an error; Programmer's Guide to the Oracle Precompilers 1.8, chapter 8; docs/evidence/sql.md, points of EXEC SQL"
+
+[USQ037]
+name = "unspecified.sql.set-descriptor-value-out-of-range"
+class = "unknown"
+scope = "SQL"
+what = "SET DESCRIPTOR VALUE n where n is not from 1 to the COUNT of the descriptor"
+searched = "Pro*COBOL Programmer's Guide 10.2, 10-11; docs/evidence/sql.md, points of EXEC SQL"
+
+[USQ038]
+name = "unspecified.sql.returned-length-fixed-character"
+class = "undefined"
+scope = "SQL"
+what = "RETURNED_LENGTH or RETURNED_OCTET_LENGTH of an ANSI descriptor item where the database gave no length"
+searched = "Pro*COBOL Programmer's Guide 10.2, 10-12, 10-19, which call it undefined for fixed-length character types and tell nothing of others; docs/evidence/sql.md, points of EXEC SQL"
+
+[USQ039]
+name = "unspecified.sql.ansi-type-cobol-datatype"
+class = "unknown"
+scope = "SQL"
+what = "the COBOL datatype which an ANSI type code of Table 10-1 without a COBOL datatype is for"
+searched = "Pro*COBOL Programmer's Guide 10.2, Table 10-1, 10-3; docs/evidence/sql.md, points of EXEC SQL"
+
+[USQ041]
+name = "unspecified.sql.bind-variables-over-count"
+class = "unknown"
+scope = "SQL"
+what = "a statement with more bind variables than the COUNT of its ANSI descriptor"
+searched = "Pro*COBOL Programmer's Guide 10.2, 10-18; docs/evidence/sql.md, points of EXEC SQL"
+
+[USQ043]
+name = "unspecified.sql.describe-input-returning"
+class = "unknown"
+scope = "SQL"
+what = "DESCRIBE INPUT of a statement with RETURNING ... INTO"
+searched = "Pro*COBOL Programmer's Guide 10.2, 10-15; docs/evidence/sql.md, points of EXEC SQL"
+
+[USQ044]
+name = "unspecified.sql.openesql-execute-immediate-for"
+class = "unknown"
+scope = "MF"
+what = "FOR with EXECUTE IMMEDIATE of OpenESQL"
+searched = "the page of EXECUTE IMMEDIATE of OpenESQL, Visual COBOL 11.0; docs/evidence/sql.md, points of EXEC SQL"
+
+[USQ046]
+name = "unspecified.sql.openesql-fetch-previous"
+class = "unknown"
+scope = "MF"
+what = "FETCH PREVIOUS of OpenESQL, which its page has beside PRIOR"
+searched = "the page of FETCH of OpenESQL, Visual COBOL 11.0 (PREVIOUS 一つ前の行, PRIOR 前の行); docs/evidence/sql.md, points of EXEC SQL"
+
+[USQ047]
+name = "unspecified.sql.openesql-gen-hv-table-in-group"
+class = "unknown"
+scope = "MF"
+what = "a group host variable with a table in a group in it, under GEN-HV-FROM-GROUP"
+searched = "the page of GEN-HV-FROM-GROUP, Visual COBOL 11.0; docs/evidence/sql.md, points of EXEC SQL"
+
+[USQ051]
+name = "unspecified.sql.block-charf-longer"
+class = "unknown"
+scope = "ORACLE"
+what = "a block of PL/SQL which gives a CHARF host variable, or an element of a host table of CHARF, a value longer than its bytes, bound as a CHAR of them"
+searched = "Pro*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3, 6.6 GUID-F737A34F, 6.1.3.2 GUID-EDB24807, 6.5.2 GUID-DB2A26EF; OCI Programmer's Guide 19c, GUID-2A4C92CD, GUID-9603C427; docs/evidence/sql.md, points of EXEC SQL (ledger T0384, T0387)"
+values = ["oracle"]
+
+# What the database does with the bind: ORA-06502 with NLS_LANG in the character set of the database,
+# else the value cut to the bytes of the element with the indicator 0 (ledger T0384-afc.out, T0387-afcm.out).
+[[USQ051.measured]]
+source = "oracle-free"
+version = "23.26.4"
+value = "oracle"
+test = "apps/cobaltite-cli/tests/oracle.rs::a_longer_value_for_a_charf_table_in_a_block_usq051"
+
+[USQ052]
+name = "unspecified.sql.tab-in-sql-line"
+class = "unknown"
+scope = "SQL"
+what = "a tab in a line of EXEC SQL of Pro*COBOL, whose column no guide gives"
+searched = "Pro*COBOL Programmer's Guide 8.0.5 to 26 (Coding Areas GUID-776F3ADD, FORMAT GUID-B054DAC4, IRECLEN GUID-251BA944, Comments GUID-EA15DD4C), Database Administrator's Reference 19c for Linux and UNIX 6.4.5 (GUID-455A7B49), Error Messages 9.2 and 11.2; docs/evidence/sql.md, procobol-tab-in-sql-text (ledger T0189, T0405, T0408)"
+values = ["compiler-tab-stops"]
+
+[USQ052.unguaranteed]
+value = "compiler-tab-stops"
+why = "the guides leave the format of input lines to the COBOL compiler (GUID-776F3ADD, GUID-B054DAC4), and the tab stops of Micro Focus are those of SOURCETABSTOP, every 8 columns by default (HRCDRHCDIRCE); for the dialect MF only"
+
+[retired]
+USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"

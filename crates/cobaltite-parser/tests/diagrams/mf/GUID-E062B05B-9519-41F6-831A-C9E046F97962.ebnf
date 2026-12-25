@@ -4,6 +4,6 @@ versions: 6.0-12.0
 place: working-storage
 template: 01 X1 {}.
 icons: MF | the line of icons of GUID-7F6B6B3B
-before: accepted | CONSTANT on a field came with 2.2 Update 1, level 17 (Cumulative Changes 12.0, p. 88), for managed code; 6.0 brought it to native data (p. 51), which a level does not tell apart
+before: accepted from 2.2U1 | CONSTANT on a field came with 2.2 Update 1, level 17 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 88: "Use the CONSTANT keyword on a field to protect it from being altered."; Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 79), for managed code; 6.0 brought it to native data (the same, p. 51), which a level does not tell apart
 ---
 [ IS ] CONSTANT VALUE [ IS ] literal-1

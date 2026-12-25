@@ -264,7 +264,7 @@ impl<'a> Lowerer<'a> {
                 let Some(at) = children.iter().position(is_it) else { continue };
                 let Some(literal) = children[at + 1..].iter().find(|n| n.is_node_named("literal")) else { return unsupported(&p) };
                 return match l.literal(literal)? {
-                    Operand::Text(t) if !t.is_empty() => Ok(String::from_utf8_lossy(&t).to_lowercase()),
+                    Operand::Text(t) if !t.is_empty() => Ok(l.name_of(&t, "the file of the class", literal)?.to_lowercase()),
                     _ => error(literal, format!("not supported: {}, as the file of a class", text_of(literal))),
                 };
             }
@@ -281,7 +281,7 @@ impl<'a> Lowerer<'a> {
         let Some(specifier) = specifiers.iter().find(is_it) else { return Ok(derived_name(word)) };
         let Some(literal) = specifier.child_named("literal") else { return Ok(derived_name(word)) };
         let name = match self.literal(&literal)? {
-            Operand::Text(t) => String::from_utf8_lossy(&t).into_owned(),
+            Operand::Text(t) => self.name_of(&t, "the class of Java", &literal)?,
             _ => return unsupported(&literal),
         };
         if name.starts_with("jobjectArray") || name.is_empty() {
@@ -368,8 +368,12 @@ impl<'a> Lowerer<'a> {
         crate::environment::all_below(&self.program.node, "procedureDivision", &mut divisions);
         let class = self.program.node.child_named("classDefinition");
         let initializes = divisions.iter().any(|d| d.parent().is_some_and(|p| class.as_ref().is_some_and(|c| Rc::ptr_eq(&p, c))));
+        // Refused when the class is lowered, before any run unit exists, so with the policy of
+        // the class's own source and not that of the first program, as the class library asks at
+        // run time. Every source of one `cobaltite run` or compile takes the same rules, so the
+        // two policies are the same (docs/unspecified-behaviour.md).
         if initializes && extended.is_some() {
-            return error(heading, "not supported: the PROCEDURE DIVISION of a class extension, as the manual does not tell when it is executed: a class \"is guaranteed to be loaded and initialized by the time it receives its first message\" (opclap), and an extension gets none");
+            return error(heading, cobaltite_runtime::objects::decide("UOO012", &self.program.settings.rules.unspecified, "not supported: the PROCEDURE DIVISION of a class extension, as the manual does not tell when it is executed: a class \"is guaranteed to be loaded and initialized by the time it receives its first message\" (opclap), and an extension gets none".into()));
         }
         let parent = match parents.first() {
             Some(p) => self.file_of_class(&upper(p), p)?,
@@ -399,7 +403,7 @@ impl<'a> Lowerer<'a> {
         }
         let name = match nodes(&heading).as_slice() {
             [literal] if literal.is_node_named("alphanumericLiteral") => match self.literal(literal)? {
-                Operand::Text(t) => String::from_utf8_lossy(&t).into_owned(),
+                Operand::Text(t) => self.name_of(&t, "METHOD-ID", literal)?,
                 Operand::National(t) => String::from_utf8_lossy(&cobaltite_runtime::characters_of_national(&t).map_err(|_| self.wrong(&heading))?).into_owned(),
                 _ => return unsupported(literal),
             },
@@ -440,7 +444,7 @@ impl<'a> Lowerer<'a> {
         self.within_parameter_types(self.parameters.len(), heading)?;
         let name = match nodes(heading).as_slice() {
             [literal] if literal.is_node_named("alphanumericLiteral") => match self.literal(literal)? {
-                Operand::Text(t) => String::from_utf8_lossy(&t).into_owned(),
+                Operand::Text(t) => self.name_of(&t, "METHOD-ID", literal)?,
                 _ => return unsupported(literal),
             },
             [name] if name.is_node_named("name") => text_of(name).trim().to_string(),
@@ -770,6 +774,69 @@ impl<'a> Lowerer<'a> {
         }
     }
 
+    /// [MF] The instance-of condition, `object-identifier-1 IS [NOT] INSTANCE OF [FACTORY OF] class-name-1 [ONLY]`
+    /// (HRLHLHPDF60M): object-identifier-1 is an object reference (syntax rule 1), also SELF, SELFCLASS or NIL; class-name-1
+    /// a class of the CLASS-CONTROL paragraph (syntax rule 2), which is named at run time by its file. Not executed: an
+    /// interface (interface-name-1, syntax rule 3), as Cobaltite has none, and the instance-of-expression of managed COBOL,
+    /// whose subject is any expression and whose type any type (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16).
+    pub(crate) fn instance_condition(&self, node: &Rc<Tree>) -> Result<Condition> {
+        self.objects_allowed(node)?;
+        let text = upper(node);
+        if !self.is_micro_focus_objects() {
+            return error(node, format!(
+                "not supported: the instance-of condition {text} with the classes of Java (run.objects = \"java\"), as HRLHLHPDF60M tells \
+                 it for those of Micro Focus"
+            ));
+        }
+        if let Some(why) = self.before_net_express_4("the instance-of condition", &text) {
+            return error(node, why);
+        }
+        let children = nodes(node);
+        let (Some(subject), Some(class)) = (children.first(), node.child_named("typeName")) else {
+            return crate::syntax::internal(node, "an instance-of condition without its object or class");
+        };
+        let managed = |what: &str| {
+            error(node, format!(
+                "not supported: {text}, an instance-of-expression of managed COBOL (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16), as {what}, \
+                 and Cobaltite does not execute managed COBOL"
+            ))
+        };
+        if !subject.is_node_named("identifier") {
+            return managed("its subject is an expression");
+        }
+        let object = match self.special_value(subject) {
+            Some(Ok(Value::Address(Address::Null))) => None,
+            Some(Ok(Value::Operand(Operand::Item(p)))) => Some(p),
+            Some(Ok(_)) => return crate::syntax::internal(subject, "a special register which is no object reference"),
+            Some(Err(e)) => return Err(e),
+            None => match self.object_target(subject)? {
+                Some(p) => Some(p),
+                None => {
+                    return error(subject, format!(
+                        "{} is not an object reference, which the subject of the instance-of condition {text} has to be (HRLHLHPDF60M, \
+                         syntax rule 1)",
+                        upper(subject)
+                    ))
+                }
+            },
+        };
+        let word = upper(&class).trim().to_string();
+        if !word.chars().all(|c| c.is_alphanumeric() || c == '-' || c == '_') {
+            return managed("its type is not the name of a class");
+        }
+        let is_interface = |l: &Lowerer<'a>| l.program.others.iter().any(|o| o.kind == "interface" && o.name == word);
+        if self.outwards().any(is_interface) {
+            return error(&class, format!(
+                "not supported: the instance-of condition {text} with the interface {word} (HRLHLHPDF60M, interface-name-1), as Cobaltite \
+                 does not execute interfaces"
+            ));
+        }
+        let (_, file) = self.class_names(&class)?;
+        let said = |w: &str| parts(node).iter().any(|p| matches!(p, Part::Word(x) if x.eq_ignore_ascii_case(w)));
+        let c = Condition::InstanceOf { object, class: file, factory: said("FACTORY"), only: said("ONLY") };
+        Ok(if node.has_child("not") { Condition::Not(Box::new(c)) } else { c })
+    }
+
     /// INVOKE.
     pub fn invoke(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         self.objects_allowed(s)?;
@@ -915,10 +982,10 @@ impl<'a> Lowerer<'a> {
             let class = match self.class_value(&class)? {
                 Some(c) => {
                     let place = self.class_object_of(c, s);
-                    Argument { end: None, place, passing: crate::Passing::Reference, is_copy: true }
+                    Argument { end: None, place, passing: crate::Passing::Reference, is_copy: true, null: false }
                 }
                 None => match self.object_target(&class)? {
-                    Some(place) => Argument { end: None, place, passing: crate::Passing::Reference, is_copy: false },
+                    Some(place) => Argument { end: None, place, passing: crate::Passing::Reference, is_copy: false, null: false },
                     None => return error(&class, format!("INVOKE ... AS takes an intrinsic class or an object reference to one, but {} is neither", upper(&class))),
                 },
             };
@@ -980,7 +1047,7 @@ impl<'a> Lowerer<'a> {
                 // NIL is not an item, but it is passed as one which is null.
                 Part::Node(n) if using && self.is_nil(&n) && by != By::Value => {
                     let place = self.nil();
-                    arguments.push(Argument { end: None, place, passing: crate::Passing::Reference, is_copy: true });
+                    arguments.push(Argument { end: None, place, passing: crate::Passing::Reference, is_copy: true, null: false });
                 }
                 Part::Node(n) if using && ["identifier", "literal", "arithmeticExpression", "integer"].iter().any(|k| n.is_node_named(k)) => {
                     // The data item of a class in CLASS-CONTROL "holds an object handle to the
@@ -988,7 +1055,7 @@ impl<'a> Lowerer<'a> {
                     if let Some(class) = self.class_value(&n)? {
                         let place = self.class_object_of(class, s);
                         let passing = if by == By::Value { crate::Passing::Value(Operand::Item(place.clone())) } else { crate::Passing::Reference };
-                        arguments.push(Argument { end: None, place, passing, is_copy: true });
+                        arguments.push(Argument { end: None, place, passing, is_copy: true, null: false });
                         continue;
                     }
                     arguments.push(self.argument_of(&n, by, None, s)?);

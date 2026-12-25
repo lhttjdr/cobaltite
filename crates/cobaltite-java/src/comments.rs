@@ -8,7 +8,9 @@ use cobaltite_core::data::{Tag, TokenRef};
 use cobaltite_core::trees::Tree;
 
 use crate::syntax::is_text;
-use crate::At;
+
+/// A place in a file: comments are found by it, the same in each copy of a copybook.
+type At = (Option<Rc<str>>, i32, i32);
 
 type Line = (Option<Rc<str>>, i32);
 

@@ -18,7 +18,7 @@
 //! And the class methods "withAll" of those collections and "withAllandSortMethod" of
 //! SortedCollection ([`with_all`]).
 
-use super::{members_for_set, object_of, sequence_in, wrong, Ask, Host, Left, Library, Sorted, Takes, Template, Text, ARRAY, BAG, IDENTITY_SET, ORDERED, SHAPE_TEXT, SORTED, VALUE_SET};
+use super::{decide, members_for_set, object_of, sequence_in, wrong, Ask, Host, Left, Library, Policy, Sorted, Takes, Template, Text, ARRAY, BAG, IDENTITY_SET, ORDERED, SHAPE_TEXT, SORTED, VALUE_SET};
 
 /// [MF] The names of the methods which [`whole`] executes or refuses.
 pub const WHOLES: &[&str] = &["asSortedCollection", "asDefaultSortedCollection", "asSortedCollectionWithSort", "deepCopy", "deepFinalizeWithDepth", "displayKeysAndData"];
@@ -47,11 +47,11 @@ fn collection(library: &Library) -> Option<(Vec<Option<usize>>, Option<Template>
 
 /// [MF] "Invoking any other methods on the collection without doing the resort has undefined
 /// behavior" (clsrtd03).
-fn unsorted<E: From<String>>(library: &Library, name: &str) -> Result<(), E> {
+fn unsorted<E: From<String>>(policy: &Policy, library: &Library, name: &str) -> Result<(), E> {
     match library {
-        Library::Ordered { sorted: Some(s), .. } if s.is_unsorted => wrong(format!(
+        Library::Ordered { sorted: Some(s), .. } if s.is_unsorted => wrong(decide("UOO001", policy, format!(
             "{name:?} of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)"
-        )),
+        ))),
         _ => Ok(()),
     }
 }
@@ -76,7 +76,7 @@ pub fn whole<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str
     let Some(&method) = WHOLES.iter().find(|m| m.eq_ignore_ascii_case(name)) else { return Ok(None) };
     let Some(library) = h.library(object).cloned() else { return Ok(None) };
     let Some((elements, values, which)) = collection(&library) else { return Ok(None) };
-    unsorted::<H::Error>(&library, method)?;
+    unsorted::<H::Error>(h.unspecified(), &library, method)?;
     let no_arguments = || -> Result<(), H::Error> {
         match arguments.is_empty() {
             true => Ok(()),
@@ -131,7 +131,7 @@ pub fn whole<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str
                 None
             };
             let Some(stored) = elements.iter().copied().collect::<Option<Vec<usize>>>() else {
-                return wrong(format!("not supported: {method:?} of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds"));
+                return wrong(decide("UOO026", h.unspecified(), format!("not supported: {method:?} of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds")));
             };
             // "withAll" makes it with the template and the size of this one (collectn.cbl).
             let sorted = Sorted { method: sort, is_unsorted: false };
@@ -175,9 +175,9 @@ fn sort_message<H: Host>(h: &H, method: &str, argument: &H::Arg) -> Result<Strin
         return wrong("not supported: a name with x\"00\" in it for a SortedCollection, as its pages tell only of a space after it".into());
     }
     if name.len() > 30 {
-        return wrong(format!("not supported: a name of {} characters for a SortedCollection, as \"the maximum message length is 30 characters\" and the pages do not tell what happens to a longer one", name.len()));
+        return wrong(decide("UOO007", h.unspecified(), format!("not supported: a name of {} characters for a SortedCollection, as \"the maximum message length is 30 characters\" and the pages do not tell what happens to a longer one", name.len())));
     }
-    Ok(String::from_utf8_lossy(name).into_owned())
+    h.name_in(name, &format!("the name which {} gives to {of}", h.name_of(argument)))
 }
 
 /// [MF] What "deepCopy" makes: "a copy of this collection, with a copy of all the elements in
@@ -304,7 +304,7 @@ fn copy_of<H: Host>(h: &mut H, element: usize, asked: &mut impl Iterator<Item = 
 fn gathered<H: Host>(h: &H, of: usize, depth: i128, all: &mut Vec<usize>) -> Result<(), H::Error> {
     let library = h.library(of).cloned().expect("a collection");
     let (elements, values, which) = collection(&library).expect("a collection");
-    unsorted::<H::Error>(&library, "deepFinalizeWithDepth")?;
+    unsorted::<H::Error>(h.unspecified(), &library, "deepFinalizeWithDepth")?;
     if values.is_none() {
         for e in elements.into_iter().flatten() {
             if h.is_gone(e) {
@@ -377,10 +377,10 @@ pub fn with_all<H: Host>(h: &mut H, class: &str, arguments: &[H::Arg], name: &st
         Some(Library::Set { elements, values, .. } | Library::Ordered { elements, values, .. }) => (*values, elements.len()),
         Some(Library::Array { elements, values }) => (*values, elements.len()),
         _ => {
-            return wrong(format!(
+            return wrong(decide("UOO028", h.unspecified(), format!(
                 "not supported: {name:?} of {which} with {}, which is not a Bag, ValueSet, IdentitySet, Array, OrderedCollection or SortedCollection, as the class library reference does not tell what the template and the size of another object are",
                 h.name_of(c)
-            ))
+            )))
         }
     };
     let library = match class {
@@ -408,7 +408,7 @@ pub fn with_all<H: Host>(h: &mut H, class: &str, arguments: &[H::Arg], name: &st
         VALUE_SET | IDENTITY_SET => {
             let identity = class == IDENTITY_SET;
             if identity && values.is_some() {
-                return wrong("not supported: an IdentitySet \"ofValues\", whose elements have no object references to compare, as the class library reference does not tell how it compares them".into());
+                return wrong(decide("UOO029", h.unspecified(), "not supported: an IdentitySet \"ofValues\", whose elements have no object references to compare, as the class library reference does not tell how it compares them".into()));
             }
             let members = members_for_set(h, name, a, c, values)?.0;
             let which = if identity { "an IdentitySet" } else { "a ValueSet" };

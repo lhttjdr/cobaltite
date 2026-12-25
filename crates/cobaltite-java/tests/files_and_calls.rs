@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{check_groups, check_groups_by, java_failures, translated_together, with_files};
+use common::{check_group_started_by, check_groups, check_groups_by, java_failures, translated_together, with_files};
 use cobaltite_semantics::Dialect;
 
 fn subprogram(name: &str, data: &str, linkage: &str, using: &str, procedure: &str) -> String {
@@ -346,11 +346,12 @@ fn what_it_looks_like() {
     let report = subprogram("REPORT", "LOCAL-STORAGE SECTION.\n01 LS-PAGE PIC 99 VALUE 1.\n01 LS-TOTALS.\n 05 LS-TOTAL PIC 99 VALUE 0.", "", "", "ADD 1 TO LS-PAGE LS-TOTAL.");
     let classes = translated_together(&[menu, report], Default::default()).unwrap();
     let expected = r#"
-        switch (Cobol.calledName(choice, true)) {
+        String called = Cobol.programName(choice, "WS-CHOICE");
+        switch (Cobol.calledName(called, true)) {
             case "REPORT" -> {
                 Report.program.run();
             }
-            case "MENU" -> throw new IllegalStateException(choice + " cannot be called here");
+            case "MENU" -> throw new IllegalStateException(called + " cannot be called here");
             default -> {
                 Cobol.outPrintln("NONE");
             }
@@ -391,7 +392,9 @@ fn what_is_refused() {
     let s = |linkage: &str, using: &str, procedure: &str| subprogram("S", "", linkage, using, procedure);
     let main = |procedure: &str| main_program("M", data, procedure);
     let two = "01 X PIC X.\n01 Y PIC X.";
-    refused(&[main("CALL 'S'.")], "not among the given programs");
+    // Java makes no calls of IMS or IBM MQ, which the interpreter makes with a description of the input.
+    refused(&[main("CALL 'CBLTDLI' USING A.")], "CALL of CBLTDLI, which is not among the given programs");
+    refused(&[main("CALL 'MQCONN' USING A.")], "CALL of MQCONN, which is not among the given programs");
     refused(&[main("CALL P ON EXCEPTION MOVE 1 TO A NOT ON EXCEPTION DISPLAY 'B' END-CALL."), s("", "", "GOBACK.")], "with both ON EXCEPTION and NOT ON EXCEPTION");
     refused(&[main("CALL P."), s("01 X PIC X(8).", "X", "CALL X.")], "called again before it came back");
     refused(&[main("CALL 'S' USING A."), s(two, "X Y", "MOVE X TO Y.")], "with 1 of the 2 items");
@@ -407,6 +410,33 @@ fn what_is_refused() {
     translated(&[debugging.into()]);
     refused(&[main("EXEC CICS RETURN END-EXEC.")], "not supported in Java: EXEC CICS");
     refused(&[main("EXEC DLI CHKP ID('C1') END-EXEC.")], "not supported in Java: EXEC DLI");
+}
+
+/// CALL of a program which is not given (CALL, HRLHLHPDF902): ON EXCEPTION or ON OVERFLOW is done, and
+/// without one the run ends, as in the interpreter, which says "there is no program". The translation
+/// notes it, as a description of the input could tell the interpreter of such a program.
+#[test]
+fn call_of_a_program_not_given_hrlhlhpdf902() {
+    let data = "01 A PIC X(4) VALUE 'abcd'.\n01 N PIC 9 VALUE 0.";
+    let main = main_program(
+        "M",
+        data,
+        "CALL 'NOPE' ON EXCEPTION DISPLAY 'NONE' END-CALL. CALL 'NOPE' USING A ON OVERFLOW DISPLAY 'OVER' END-CALL. \
+         CALL 'NOPE' USING BY CONTENT A N ON EXCEPTION ADD 1 TO N NOT ON EXCEPTION DISPLAY 'NOT' END-CALL. DISPLAY N. \
+         CALL 'S' USING A. DISPLAY A. IF N = 2 CALL 'NOPE' USING A END-CALL END-IF. DISPLAY 'NOT HERE'. CALL 'NOPE'. DISPLAY 'END'. STOP RUN.",
+    );
+    let called = subprogram("S", "", "01 X PIC X(4).", "X", "MOVE 'wxyz' TO X. GOBACK.");
+    check_groups("not-given", &[vec![main.clone(), called.clone()]], &[]);
+    let notes = translated_together(&[main, called], Default::default()).unwrap().iter().flat_map(|c| c.notes.clone()).map(|n| n.text).collect::<Vec<_>>();
+    assert!(notes.iter().any(|n| n.contains("CALL of NOPE, which is not among the given programs, does what cobaltite run does")), "{notes:?}");
+    // With EXEC SQL, which can leave bytes unknown, the items given are checked first, as in the interpreter.
+    let java = |procedure: &str| {
+        let source = main_program("Q", "01 H PIC X(4).\n01 G.\n 05 G1 PIC X(4).", procedure);
+        translated_together(&[source], Dialect::MicroFocus).unwrap().remove(0).source
+    };
+    let with_sql = java("EXEC SQL SELECT 'a' INTO :H FROM DUAL END-EXEC. CALL 'NOPE' USING H G.");
+    assert_eq!(with_sql.matches("Cobol.checkUnknown(").count(), 1, "{with_sql}");
+    assert!(!java("CALL 'NOPE' USING H G.").contains("Cobol.checkUnknown("));
 }
 
 /// A program of the tests of `cobaltite compile`, in free format, without the sequence and indicator
@@ -490,7 +520,7 @@ fn values_and_returning() {
     refused("CALL 'SUB' USING N.", sub(), not);
     refused("CALL 'SUB' USING BY VALUE N RETURNING R.", sub(), not);
     refused("CALL 'SUB' USING BY VALUE H.", sub(), "CALL with H BY VALUE, which is not described as the parameter");
-    refused("CALL 'SUB' USING OMITTED.", subprogram("SUB", "", "01 X PIC 9.", "X", "CONTINUE."), "CALL with OMITTED");
+    refused("CALL 'SUB' USING OMITTED.", subprogram("SUB", "", "01 X PIC 9.", "X", "CONTINUE."), "CALL with OMITTED or NULL, which pass a null address");
 }
 
 /// NOADV and VLR of IBM, as in `crates/cobaltite-interp/tests/options.rs`.
@@ -546,28 +576,204 @@ fn undefined_rest_of_area() {
             name,
             &format!("SELECT F ASSIGN TO '@/{name}.dat' FILE STATUS S."),
             "FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\n01 G.\n 05 G1 PIC X(3).\n 05 G2 PIC 9(3).",
-            "01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(6).\n01 N PIC 9(3).",
+            "01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(6).\n01 N PIC 9(3).\n01 N6 PIC 9(6).\n01 J PIC X(3) JUSTIFIED RIGHT.\n01 TB.\n 05 TE PIC X(6) OCCURS 2.\n01 GL PIC X(6) GLOBAL.\n01 EX PIC X(6) EXTERNAL.",
             &format!("{write} DISPLAY S ' ' L ' ' R(1:L).\n{procedure}\nCLOSE F. DISPLAY 'END'."),
         )
     };
     let all = [
         // The undefined part is used.
-        ("UMOVE", "MOVE R(4:2) TO W. DISPLAY 'NO'."),
-        ("UGROUP", "MOVE G TO W. DISPLAY 'NO'."),
+        ("UMOVE", "MOVE R(4:2) TO W. DISPLAY W(3:1) '|'. DISPLAY W."),
+        ("UGROUP", "MOVE G TO W. DISPLAY W(1:3) '|'. DISPLAY W."),
         ("UADD", "ADD G2 TO N. DISPLAY 'NO'."),
         ("UIF", "IF R(1:1) = 'A' AND G2 = 0 DISPLAY 'NO' END-IF."),
         ("UWRITE", "MOVE 6 TO L. REWRITE R. DISPLAY 'NO'."),
+        ("USHORT", "MOVE G TO S W. DISPLAY S '|'. DISPLAY W."),
+        // MOVE carries what is undefined to the receiving item, also through others, into a table, and
+        // with JUSTIFIED from the right (pp. 174, 198, 403 of the Language Reference of 6.4).
+        ("UCHAIN", "MOVE ALL '-' TO TB. MOVE R TO W. MOVE W TO TE(2). DISPLAY TE(2)(1:3) '|' TE(1) '|'. IF TE(2) = SPACES DISPLAY 'NO' END-IF."),
+        ("UJUST", "MOVE R TO J. DISPLAY 'MOVED'. DISPLAY J."),
+        ("DCARRY", "MOVE R TO W. MOVE 'XYZ' TO W(4:3). DISPLAY W '|'."),
+        // A group to a number is a group move: the bytes go there as they are ("Group moves", p. 405 of the
+        // Language Reference of 6.4), also those which are not digits, and the marks with them.
+        ("UNUMBER", "MOVE G TO N N6. DISPLAY N(1:3) '|'. DISPLAY N6."),
+        ("DNUMBERG", "MOVE 'ABC123' TO R. MOVE G TO N6. DISPLAY N6(1:6) '|'. MOVE '123456' TO R. MOVE G TO N6. ADD 1 TO N6. DISPLAY N6 '|'."),
+        // REWRITE FROM and INITIALIZE are MOVEs, which carry the marks ("FROM phrase", pp. 304, 432; "INITIALIZE
+        // statement", p. 352 of the Language Reference of 6.4): the record is written with the part
+        // which the length tells.
+        ("UFROM", "MOVE R TO W. MOVE 6 TO L. REWRITE R FROM W. DISPLAY 'NO'."),
+        ("DFROM", "MOVE R TO W. MOVE 3 TO L. REWRITE R FROM W. DISPLAY S."),
+        ("UINIT", "MOVE R TO W. INITIALIZE J REPLACING ALPHANUMERIC BY W. DISPLAY 'MOVED'. DISPLAY J."),
+        // Also into each occurrence of a table (T0152: Java once had no subscript there).
+        ("UINITT", "MOVE R TO W. INITIALIZE TB REPLACING ALPHANUMERIC BY W. DISPLAY 'MOVED'. DISPLAY TE(2)."),
         // Something is put there first, or only the record is used.
         ("DMOVE", "MOVE 'XY' TO R(4:2). MOVE R(1:5) TO W. DISPLAY W '|'. MOVE 'Z' TO R(6:1). DISPLAY R '|'."),
         ("DNUMBER", "MOVE 7 TO G2. ADD G2 TO N. DISPLAY G N. IF R(1:1) = 'B' OR G2 = 7 DISPLAY 'YES' END-IF."),
         ("DWRITE", "MOVE 3 TO L. REWRITE R. DISPLAY S. READ F. DISPLAY S L R."),
         ("DINIT", "INITIALIZE G. DISPLAY G '|'."),
-        // A statement which is not followed forgets what is undefined.
-        ("DACCEPT", "ACCEPT S FROM DATE. DISPLAY R(4:3) '|'."),
-        ("DSTRING", "STRING 'x' DELIMITED BY SIZE INTO W. MOVE G TO W. DISPLAY W '|'."),
+        // Characters truncated on the right are not used (pp. 403, 405 of the Language Reference of 6.4).
+        ("DSHORT", "MOVE R TO S G1. DISPLAY S '|' G1 '|'. MOVE G TO S. DISPLAY S '|'."),
+        // ACCEPT forgets only the marks of its item (`cobaltite_ir::undefined::forgotten`). STRING,
+        // UNSTRING and INSPECT check all they use, and a program with them carries no marks (p. 461
+        // of the Language Reference of 6.4). No marks are carried into EXTERNAL or GLOBAL items.
+        ("UACCEPT", "ACCEPT S FROM DATE. DISPLAY R(4:3) '|'."),
+        ("UACCEPTW", "MOVE R TO W. ACCEPT S FROM DATE. DISPLAY W '|'."),
+        ("USTRING", "STRING 'x' DELIMITED BY SIZE INTO W. MOVE G TO W. DISPLAY W '|'."),
+        ("DACCEPT", "ACCEPT R FROM DATE. IF R(6:1) = SPACE DISPLAY 'S' ELSE DISPLAY 'OK' END-IF."),
+        ("USTRINGW", "MOVE R TO W. DISPLAY 'NO'. STRING 'X' DELIMITED BY SIZE INTO W. DISPLAY W."),
+        ("USTRINGR", "STRING R DELIMITED BY SIZE INTO W. DISPLAY 'NO'."),
+        ("USTRINGI", "STRING 'X' DELIMITED BY SIZE INTO R. DISPLAY 'NO'."),
+        ("UUNSTRING", "UNSTRING R INTO S W. DISPLAY 'NO'."),
+        ("UTALLY", "INSPECT R TALLYING N FOR ALL 'A'. DISPLAY 'NO'."),
+        ("UREPLACE", "MOVE R TO W. DISPLAY 'NO'. INSPECT W REPLACING ALL 'A' BY 'B'. DISPLAY W."),
+        ("UGLOBAL", "MOVE R TO GL. DISPLAY 'NO'."),
+        ("UEXTERNAL", "MOVE R TO EX. DISPLAY 'NO'."),
+        ("DSTRING", "MOVE 'ABCDEF' TO R. STRING 'XY' DELIMITED BY SIZE INTO R. DISPLAY R '|'."),
+        ("DINSPECT", "MOVE 'ABCDEF' TO R. INSPECT R REPLACING ALL 'A' BY 'B'. DISPLAY R '|'."),
     ];
-    let groups: Vec<Vec<String>> = all.iter().map(|(name, procedure)| vec![program(name, procedure)]).collect();
+    let mut groups: Vec<Vec<String>> = all.iter().map(|(name, procedure)| vec![program(name, procedure)]).collect();
+    // WRITE FROM to the record of a file with records of one length ("FROM phrase", p. 473 of the Language
+    // Reference of 6.4): the record gets the marks, and all of it is written.
+    let to_other = |name: &str, procedure: &str, external: &str| {
+        let write = "OPEN OUTPUT F. MOVE 'ABC' TO R. MOVE 3 TO L. WRITE R. CLOSE F. OPEN INPUT F. READ F. MOVE R TO W.";
+        with_files(
+            name,
+            &format!("SELECT F ASSIGN TO '@/{name}.dat' FILE STATUS S.\nSELECT O ASSIGN TO '@/{name}.out' FILE STATUS S."),
+            &format!("FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\nFD O{external}.\n01 OREC PIC X(6)."),
+            "01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(6).",
+            &format!("{write} OPEN OUTPUT O.\n{procedure}\nCLOSE O. CLOSE F. DISPLAY 'END'."),
+        )
+    };
+    let other = [
+        ("UWFROM", "WRITE OREC FROM W. DISPLAY 'NO'.", ""),
+        ("DWFROM", "MOVE 'XYZ' TO W(4:3). WRITE OREC FROM W. DISPLAY S. WRITE OREC FROM W(1:3). DISPLAY S.", ""),
+        // Not into an EXTERNAL record, which other programs use: there WRITE FROM uses the sending item.
+        ("UWEXT", "WRITE OREC FROM W(1:3). DISPLAY S. WRITE OREC FROM W. DISPLAY 'NO'.", " IS EXTERNAL"),
+    ];
+    groups.extend(other.iter().map(|(name, procedure, external)| vec![to_other(name, procedure, external)]));
     check_groups("undefined rest of area", &groups, &[]);
+    // A subprogram does not carry marks into its LINKAGE items: the MOVE is the error.
+    let main = main_program("ULMAIN", "01 W PIC X(6).", "CALL 'ULSUB' USING W. DISPLAY W. STOP RUN.");
+    let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. ULSUB.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+               SELECT F ASSIGN TO '@/ULSUB.dat' FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
+               FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\n\
+               LINKAGE SECTION.\n01 K PIC X(6).\nPROCEDURE DIVISION USING K.\n\
+               OPEN OUTPUT F. MOVE 'ABC' TO R. MOVE 3 TO L. WRITE R. CLOSE F. OPEN INPUT F. READ F.\n\
+               MOVE R TO K. DISPLAY 'MOVED'. CLOSE F. GOBACK.\n";
+    check_groups("undefined moved to linkage", &[vec![main, sub.to_string()]], &[]);
+    // Nor into its own WORKING-STORAGE, kept until the next call, as a program which can go back:
+    // the CALL in its caller forgets all marks.
+    let main = main_program("UKMAIN", "", "CALL 'UKSUB'. CALL 'UKSUB'. STOP RUN.");
+    let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. UKSUB.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+               SELECT F ASSIGN TO '@/UKSUB.dat' FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
+               FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\n\
+               01 W PIC X(6).\n01 N PIC 9 VALUE 0.\nPROCEDURE DIVISION.\n\
+               IF N = 0 MOVE 1 TO N\n\
+               OPEN OUTPUT F MOVE 'ABC' TO R MOVE 3 TO L WRITE R CLOSE F OPEN INPUT F READ F\n\
+               MOVE R TO W DISPLAY 'MOVED' CLOSE F ELSE DISPLAY W '|' END-IF. GOBACK.\n";
+    check_groups("undefined kept between calls", &[vec![main, sub.to_string()]], &[]);
+    // The same with the called program first, as `ksub.cbl kmain.cbl`: Java starts with KMAIN,
+    // which nobody calls, and KSUB, which can go back to it, carries no marks either.
+    let main = main_program("KMAIN", "", "CALL 'KSUB'. CALL 'KSUB'. STOP RUN.");
+    let sub = sub.replace("UKSUB", "KSUB");
+    let shown = check_group_started_by("undefined kept between calls, called first", &[sub, main], "Kmain", 1);
+    assert!(shown.ends_with("FAILED") && !shown.contains('|'), "{shown:?}");
+}
+
+/// A CALL uses its arguments, BY REFERENCE and BY CONTENT ("CALL statement", pp. 320 and 321 of the
+/// Language Reference of 6.4): passing bytes which READ left undefined is the error. After it only
+/// the marks of the arguments are forgotten. RELEASE ... FROM is a MOVE and then the RELEASE
+/// ("RELEASE statement", p. 430): the MOVE uses its sending item, and the marks stay after it.
+#[test]
+fn undefined_passed_and_released() {
+    let main = |name: &str, procedure: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '@/{name}.dat' FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
+             FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\n\
+             01 W PIC X(3) VALUE 'XYZ'.\nPROCEDURE DIVISION.\n\
+             OPEN OUTPUT F. MOVE 'ABC' TO R. MOVE 3 TO L. WRITE R. CLOSE F. OPEN INPUT F. READ F.\n{procedure}\nSTOP RUN.\n"
+        )
+    };
+    let sub = |name: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nLINKAGE SECTION.\n01 K PIC X(3).\nPROCEDURE DIVISION USING K.\nDISPLAY 'CALLED ' K. GOBACK.\n")
+    };
+    let calls = [
+        ("UPASSR", "CALL 'UPASSRS' USING R. DISPLAY 'NO'."),
+        ("UPASSC", "CALL 'UPASSCS' USING BY CONTENT R. DISPLAY 'NO'."),
+        ("UPASSP", "CALL 'UPASSPS' USING R(1:3). DISPLAY R(1:3) '|'. DISPLAY R."),
+        ("UPASSW", "CALL 'UPASSWS' USING W. DISPLAY W '|'. DISPLAY R(3:2)."),
+        ("UPASSB", "CALL 'UPASSBS' USING BY CONTENT R(1:3). DISPLAY R(4:1)."),
+    ];
+    let groups: Vec<Vec<String>> = calls.iter().map(|(name, procedure)| vec![main(name, procedure), sub(&format!("{name}S"))]).collect();
+    check_groups("undefined passed by call", &groups, &[]);
+    // STRING in a program called forgets only the marks of its own storage, not those of its caller.
+    let callee = "IDENTIFICATION DIVISION.\nPROGRAM-ID. UKEPTS.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+                  SELECT G ASSIGN TO '@/UKEPTS.dat' FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
+                  FD G RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 GR PIC X(6).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(6).\n\
+                  PROCEDURE DIVISION.\nSTRING 'X' DELIMITED BY SIZE INTO W. DISPLAY 'DONE'. GOBACK.\n";
+    let caller = main("UKEPT", "CALL 'UKEPTS'. DISPLAY R(1:3) '|'. DISPLAY R.");
+    check_groups("undefined kept by callee", &[vec![caller, callee.to_string()]], &[]);
+    // Nor does a program called without such a file, also not at the end of the INPUT PROCEDURE of its SORT.
+    let callee = "IDENTIFICATION DIVISION.\nPROGRAM-ID. UKSRTS.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT W ASSIGN TO 'w'.\n\
+                  DATA DIVISION.\nFILE SECTION.\nSD W.\n01 SR.\n 05 SK PIC X(3).\nPROCEDURE DIVISION.\nM SECTION. M1.\n\
+                  SORT W ASCENDING KEY SK INPUT PROCEDURE GIVE OUTPUT PROCEDURE TAKE. GOBACK.\n\
+                  GIVE SECTION. G1. RELEASE SR FROM 'XYZ'.\nTAKE SECTION. T1. RETURN W AT END DISPLAY 'NONE' NOT AT END DISPLAY SR END-RETURN.\n";
+    let caller = main("UKSRT", "CALL 'UKSRTS'. DISPLAY R(1:3) '|'. DISPLAY R.");
+    check_groups("undefined kept by callee with SORT", &[vec![caller, callee.to_string()]], &[]);
+    let sorted = |name: &str, release: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '@/{name}.dat' FILE STATUS S.\nSELECT W ASSIGN TO 'w'.\nDATA DIVISION.\nFILE SECTION.\n\
+             FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\nSD W.\n01 SR.\n 05 SK PIC X(3).\n 05 SREST PIC X(3).\n\
+             WORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\nPROCEDURE DIVISION.\nM SECTION. M1.\n\
+             OPEN OUTPUT F. MOVE 'ABC' TO R. MOVE 3 TO L. WRITE R. CLOSE F.\n\
+             SORT W ASCENDING KEY SK INPUT PROCEDURE GIVE OUTPUT PROCEDURE TAKE. STOP RUN.\n\
+             GIVE SECTION. G1. OPEN INPUT F. READ F. {release} CLOSE F.\n\
+             TAKE SECTION. T1. RETURN W AT END DISPLAY 'NONE' NOT AT END DISPLAY SR '|' END-RETURN.\n"
+        )
+    };
+    let releases = [("URELR", "RELEASE SR FROM R."), ("DRELP", "RELEASE SR FROM R(1:3)."), ("URELD", "RELEASE SR FROM R(1:3). DISPLAY R.")];
+    let groups: Vec<Vec<String>> = releases.iter().map(|(name, release)| vec![sorted(name, release)]).collect();
+    check_groups("undefined released", &groups, &[]);
+}
+
+/// The rest of the record area after a shorter record is undefined ("READ statement notes" in the
+/// Language Reference of 6.4) and followed only in the program's own record areas: a READ which
+/// gives a shorter record of a parent's GLOBAL file in a contained program, or of an EXTERNAL file,
+/// ends the run as `run` ends it (`ir::undefined::refused_short`); one as long as the area does not.
+#[test]
+fn undefined_global_and_external_reads() {
+    let program = |name: &str, kind: &str, record: &str, read: &str, inner: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT {name}F ASSIGN TO '@/{name}.dat'.\nDATA DIVISION.\nFILE SECTION.\n\
+             FD {name}F IS {kind} RECORD VARYING FROM 3 TO 6.\n01 R PIC X(6).\n01 R3 PIC X(3).\nPROCEDURE DIVISION.\n\
+             OPEN OUTPUT {name}F. MOVE 'ABCDEF' TO R. WRITE {record}. CLOSE {name}F. OPEN INPUT {name}F.\n{read}\nCLOSE {name}F. STOP RUN.\n{inner}END PROGRAM {name}.\n"
+        )
+    };
+    let inner = |name: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}I.\nPROCEDURE DIVISION.\nREAD {name}F. DISPLAY R '|'. GOBACK.\nEND PROGRAM {name}I.\n");
+    let groups = vec![
+        vec![program("UGLOBR", "GLOBAL", "R3", "CALL 'UGLOBRI'.", &inner("UGLOBR"))],
+        vec![program("DGLOBR", "GLOBAL", "R", "CALL 'DGLOBRI'.", &inner("DGLOBR"))],
+        vec![program("UEXTR", "EXTERNAL", "R3", "READ UEXTRF. DISPLAY R '|'.", "")],
+        vec![program("DEXTR", "EXTERNAL", "R", "READ DEXTRF. DISPLAY R '|'.", "")],
+    ];
+    check_groups("undefined global and external reads", &groups, &[]);
+}
+
+/// A run in which a program takes the address of a LINKAGE item ("ADDRESS OF", p. 19 of the Language
+/// Reference of 6.4) and a CALL passes an item of a record which READ can leave shorter ("READ
+/// statement notes") BY REFERENCE is refused, as `run` refuses it (`ir::undefined::refused_call`).
+#[test]
+fn addresses_kept_of_passed_records_are_refused() {
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. UADDR.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+                SELECT F ASSIGN TO '@/UADDR.dat' FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
+                FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 9.\n\
+                PROCEDURE DIVISION.\nCALL 'UADDRS' USING R. STOP RUN.\n";
+    let sub = subprogram("UADDRS", "01 P USAGE POINTER.", "01 K PIC X(3).", "K", "SET P TO ADDRESS OF K. GOBACK.");
+    let errors = translated_together(&[main.to_string(), sub], Dialect::Ibm).map(|_| ()).unwrap_err();
+    let expected = "not supported in Java: R is passed BY REFERENCE, and a program of the run takes the address of a LINKAGE item";
+    assert!(errors.iter().any(|e| e.starts_with(expected)), "{errors:?}");
 }
 
 /// An index item given to another program, as IC106A and IC207A do: its bytes go there.
@@ -615,4 +821,127 @@ fn unit_test_routines_outside_a_test_suite() {
     let errors = translated_together(&[source], Dialect::MicroFocus).map(|_| ()).unwrap_err();
     let expected = "not supported in Java: CALL \"MFU_ASSERT_FAIL_Z\" outside `cobaltite test`, as the pages tell only what it does in a test case which the Micro Focus Unit Testing Framework runs (GUID-D6AC86CD)";
     assert!(errors.iter().any(|e| e == expected), "{errors:?}");
+}
+
+/// What the program does in the interpreter with the description of the input `toml`, read from `path`: what it
+/// displays, and the message if it fails, or the refusal of the description.
+fn interpreted_with_description(source: &str, dialect: Dialect, toml: &str, path: &std::path::Path) -> (String, Option<String>) {
+    use cobaltite_interp::description::Description;
+    use cobaltite_interp::{run_in, Described, Failure, World};
+    let folder = path.parent().unwrap();
+    let description = match Description::parse(toml, &path.display().to_string(), folder) {
+        Ok(d) => d,
+        Err(e) => return (String::new(), Some(e.to_string())),
+    };
+    let models = common::models_together(&[source.to_string()], dialect).unwrap();
+    let lowered = models.iter().map(|m| {
+        cobaltite_ir::lower(m, cobaltite_ir::Options { utf8: true, coverage: false }).unwrap_or_else(|e| panic!("{:?}", e.iter().map(|e| &e.text).collect::<Vec<_>>()))
+    });
+    let programs = cobaltite_ir::join(lowered.collect());
+    let mut described = Described::new(description);
+    let mut out = Vec::new();
+    let now = || panic!("the time of the computer is not asked for");
+    let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: Some(&mut described), terminal: None };
+    let failure = match run_in(&programs, world) {
+        Ok(_) => None,
+        Err(Failure::Program { text, .. }) => Some(text),
+        Err(e) => panic!("{e}"),
+    };
+    (out.into_iter().map(char::from).collect(), failure)
+}
+
+/// T0479: with a description of the input a program in Java finds its files as `cobaltite run` and compiled programs
+/// do (docs/using/input/README.md, the keys `files` and `other-files`): `files` places a file by the name to which it
+/// is assigned, from the folder of the description, in that case or in other ASCII case; without `other-files` a
+/// file which it does not place ends the run when it is opened ("opening a file which is not in it is an error"),
+/// after what the program did before; with `other-files = "environment"` such a file is found by its name, as
+/// without a description. What is wrong in `files` is refused before the program starts. The same programs run in
+/// the interpreter and in Java, started with the description in COBALTITE_INPUT, display the same and end alike.
+#[test]
+fn files_which_the_description_places_docs_using_input() {
+    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("described-files-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(folder.join("data")).unwrap();
+    // Records of 5 bytes, as ORGANIZATION SEQUENTIAL has them: line sequential files of Micro Focus need the platform.
+    std::fs::write(folder.join("data").join("cust.dat"), "ONE  TWO  ").unwrap();
+    let select = "SELECT F ASSIGN TO 'custin' ORGANIZATION SEQUENTIAL.\n\
+                  SELECT G ASSIGN TO 'absentg.txt' ORGANIZATION SEQUENTIAL FILE STATUS S.";
+    let files = "FD F.\n01 R PIC X(5).\nFD G.\n01 Q PIC X(5).";
+    let procedure = "OPEN INPUT F READ F DISPLAY R CLOSE F DISPLAY 'BEFORE' OPEN INPUT G DISPLAY S DISPLAY 'AFTER' STOP RUN.";
+    let program = with_files("DESCF", select, files, "01 S PIC XX.", procedure);
+    let not_placed = |name: &str| format!("the description of the input does not tell where the file {name} is");
+    let placed = "[files]\nCUSTIN = \"data/cust.dat\"\n";
+    // The description, the dialect, what is displayed, and the message of the refusal.
+    let cases: [(&str, &str, Dialect, &str, Option<String>); 6] = [
+        ("placed", "[files]\nCUSTIN = \"data/cust.dat\"\n\"absentg.txt\" = \"data/absent.txt\"\n", Dialect::MicroFocus, "ONE  \nBEFORE\n35\nAFTER\n", None),
+        ("placed-default", "[files]\ncustin = \"data/cust.dat\"\n\"absentg.txt\" = \"data/absent.txt\"\n", Dialect::default(), "ONE  \nBEFORE\n35\nAFTER\n", None),
+        ("not-placed", placed, Dialect::MicroFocus, "ONE  \nBEFORE\n", Some(not_placed("absentg.txt"))),
+        ("other-files", "other-files = \"environment\"\n[files]\nCUSTIN = \"data/cust.dat\"\n", Dialect::MicroFocus, "ONE  \nBEFORE\n35\nAFTER\n", None),
+        ("no-files", "", Dialect::MicroFocus, "", Some(not_placed("custin"))),
+        ("not-a-text", "[files]\nCUSTIN = 5\n", Dialect::MicroFocus, "", Some("files.CUSTIN must be a text".into())),
+    ];
+    for (i, (what, toml, dialect, out, refused)) in cases.into_iter().enumerate() {
+        let path = folder.join(format!("{what}.toml"));
+        let toml = format!("format = 1\n{toml}");
+        std::fs::write(&path, &toml).unwrap();
+        let (ours, failure) = interpreted_with_description(&program, dialect, &toml, &path);
+        assert_eq!(ours, out, "{what}: the interpreter, which ends with {failure:?}");
+        assert_eq!(failure.is_some(), refused.is_some(), "{what}: the interpreter ends with {failure:?}");
+        if let (Some(failure), Some(refused)) = (&failure, &refused) {
+            assert!(failure.contains(refused.as_str()), "{what}: the interpreter ends with {failure}");
+        }
+        let group = vec![vec![program.clone()]];
+        let shown = common::with_env("COBALTITE_INPUT", path.clone().into_os_string(), || common::java_shown(&format!("described-files-{i}"), &group, dialect)).remove(0);
+        match &failure {
+            None => assert_eq!(shown, out, "{what}: Java"),
+            // The same message as the interpreter's, after what it displayed.
+            Some(failure) => assert!(shown.starts_with(&format!("{out}FAILED")) && shown.contains(failure.as_str()), "{what}: Java shows {shown}"),
+        }
+    }
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+/// T0479: the refusal of a file which the description does not place also where the message of a failed operation
+/// names the file (`located` of cobaltite run, `place` in Java): a READ of such a file which was never opened ends
+/// with the refusal, not with the status 47. A file which the description places is the file of its path, also where
+/// its name is a device of Micro Focus without the description (":CO", HRRTRHRTCF1S): it is written, not shown. The
+/// same programs run in the interpreter and in Java, with the description in COBALTITE_INPUT (docs/using/input/README.md).
+#[test]
+fn placed_devices_and_unplaced_failures_docs_using_input() {
+    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("described-failures-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(folder.join("data")).unwrap();
+    let ran = |what: &str, program: &str, dialect: Dialect, toml: &str| {
+        let path = folder.join(format!("{what}.toml"));
+        let toml = format!("format = 1\n{toml}");
+        std::fs::write(&path, &toml).unwrap();
+        let ours = interpreted_with_description(program, dialect, &toml, &path);
+        let group = vec![vec![program.to_string()]];
+        let theirs = common::with_env("COBALTITE_INPUT", path.clone().into_os_string(), || common::java_shown(&format!("described-{what}"), &group, dialect)).remove(0);
+        (ours, theirs)
+    };
+    // A READ of a file which was never opened, without FILE STATUS.
+    let select = "SELECT F ASSIGN TO 'custin' ORGANIZATION SEQUENTIAL.\nSELECT G ASSIGN TO 'absentg.txt' ORGANIZATION SEQUENTIAL.";
+    let files = "FD F.\n01 R PIC X(5).\nFD G.\n01 Q PIC X(5).";
+    let program = with_files("DESCR", select, files, "", "DISPLAY 'BEFORE' READ G DISPLAY 'AFTER' STOP RUN.");
+    let expected = "the description of the input does not tell where the file absentg.txt is";
+    let ((out, failure), shown) = ran("unopened", &program, Dialect::default(), "[files]\ncustin = \"data/cust.dat\"\n");
+    assert_eq!(out, "BEFORE\n", "the interpreter, which ends with {failure:?}");
+    assert!(failure.as_deref().is_some_and(|f| f.contains(expected)), "the interpreter ends with {failure:?}");
+    assert!(shown.starts_with("BEFORE\nFAILED") && shown.contains(expected), "Java shows {shown}");
+    // A device of Micro Focus which the description places.
+    let program = with_files("DESCD", "SELECT H ASSIGN TO ':CO' ORGANIZATION SEQUENTIAL.", "FD H.\n01 HR PIC X(5).", "", "OPEN OUTPUT H WRITE HR FROM 'abc' CLOSE H DISPLAY 'DONE' STOP RUN.");
+    let written = folder.join("data").join("co.dat");
+    let path = folder.join("device.toml");
+    let toml = "format = 1\n[files]\n\":CO\" = \"data/co.dat\"\n";
+    std::fs::write(&path, toml).unwrap();
+    let (out, failure) = interpreted_with_description(&program, Dialect::MicroFocus, toml, &path);
+    assert_eq!((out.as_str(), failure.as_deref()), ("DONE\n", None), "the interpreter");
+    assert_eq!(std::fs::read(&written).unwrap(), b"abc  ", "the interpreter");
+    std::fs::remove_file(&written).unwrap();
+    let group = vec![vec![program]];
+    let shown = common::with_env("COBALTITE_INPUT", path.clone().into_os_string(), || common::java_shown("described-device", &group, Dialect::MicroFocus)).remove(0);
+    assert_eq!(shown, "DONE\n", "Java");
+    assert_eq!(std::fs::read(&written).unwrap(), b"abc  ", "Java");
+    let _ = std::fs::remove_dir_all(&folder);
 }

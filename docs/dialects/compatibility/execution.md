@@ -1,0 +1,1202 @@
+# Executing programs
+
+English · [简体中文](../../zh/dialects/compatibility/execution.md) · [日本語](../../ja/dialects/compatibility/execution.md)
+
+Part of [Versions and what is supported](README.md). Related: [all docs](../../README.md)
+
+`cobaltite run` refuses a program with anything which is not supported. It follows the
+rules of `--dialect IBM`, the default, `--dialect MF`, `--dialect GC` or `--dialect ISO:1985`, and refuses the
+other dialects.
+
+- Those of IBM and Micro Focus are from their manuals; those of GnuCOBOL are what cobc 3.2
+  does with its default configuration. For the standard see ¹¹ [above](README.md#dialects-and-versions).
+- `--dialect RM` has the rules for storage of RM/COBOL, and 36 of the 63 rules for executing
+  programs, from its manuals ([RM-run.toml](../../../crates/cobaltite-rules/rules/RM-run.toml)); the others, such as how
+  many digits intermediate results keep, are not told there, so its programs are still refused, with the names of
+  these rules.
+- `--dialect HITACHI` and `--dialect FUJITSU` have one rule for executing programs each, `run.communication`, from
+  their manuals ([HITACHI-run.toml](../../../crates/cobaltite-rules/rules/HITACHI-run.toml),
+  [FUJITSU-run.toml](../../../crates/cobaltite-rules/rules/FUJITSU-run.toml)): neither has the communication module of the
+  standard. Hitachi's `CD`, `SEND` and `RECEIVE` belong to OpenTP1, which is not executed. The other rules are not
+  known yet, so their programs are still refused, with the names of these rules.
+
+Where IBM and GnuCOBOL differ is listed in
+[run.rs](../../../crates/cobaltite-rules/src/run.rs). Invalid numbers and subscripts out
+of range end the program with an error for both, and so does a file of `USING` or
+`GIVING` which cannot be read or written. Only if it cannot be opened, GnuCOBOL
+leaves it out, and puts 16 in `SORT-RETURN`.
+
+With `--input` the input comes from a file which describes it, see [input.md](../../using/input/README.md). What
+that does not tell is an error. Without it, a `CALL` of a program which is not among
+the given sources is one as well, unless there is `ON EXCEPTION`.
+
+## BY VALUE and RETURNING
+
+This is the rule `by-value`. Nothing is guessed where the manual of IBM or cobc leaves something undefined: the
+program is refused, or ends with an error at the `CALL`.
+
+| | IBM, from its Language Reference | GnuCOBOL, as cobc 3.2 does it |
+| --- | --- | --- |
+| `BY VALUE` | binary items, `COMP-1`, `COMP-2`, one character, also a national one, `LENGTH OF`, integers with up to 9 digits as 4 bytes, floating-point literals as `COMP-2` | any number, as an integer of 8 bytes without its decimal point: -1.25 is passed as -125. Of `COMP-3` and `DISPLAY` items only the last 4 bytes of that are used. `COMP-1` and `COMP-2` as they are. Any other item is passed `BY CONTENT` |
+| The parameter | `BY VALUE` as well, with the same size and kind | `BY VALUE` as well, and `COMP-5`, which can be shorter, or the same `COMP-1` or `COMP-2` |
+| Numeric literals `BY REFERENCE` or `BY CONTENT` | refused | `COMP-5` items of 4 bytes, or of 8 if they have decimals or are larger |
+| `CALL ... RETURNING` | the item after `RETURNING` in the header of the other program, which needs the same description | the `RETURN-CODE` of the other program |
+| `RETURNING` in the header | in programs which are called and not nested | refused: cobc gives the item no storage, and using it crashes |
+
+For RM/COBOL (`by-value = "giving-by-reference"`, Language Reference Manual of RM/COBOL 12, pp. 189-191
+and 283): there is no `BY VALUE`. `GIVING` or `RETURNING` of the `CALL` and of the header is one more argument
+`BY REFERENCE`, after those of `USING`; in the header it can also be before `USING`, and its item has level 01 or 77
+in the `LINKAGE SECTION`, without `REDEFINES`. If the `CALL` has fewer arguments of `USING`, the item still goes
+to that of `GIVING`. If the header has no `GIVING`, the item of the `CALL` is not changed; if the `CALL` has none,
+that of the header can only be the operand of `ADDRESS OF`, which is `NULL`. Tested in the interpreter and in
+compiled programs (`giving-rm` in `apps/cobaltite-cli/tests/compile`); Java refuses RM/COBOL.
+
+For Micro Focus, from its Language Reference:
+
+- The system area has the size of an address: 4 bytes, or 8 with rules which have addresses of 8 bytes. Both
+  sizes are tested in the interpreter and in compiled programs (`giving-address-mf` and `giving-address-8-mf` in
+  `apps/cobaltite-cli/tests/compile`, the latter with rules which have addresses of 8 bytes).
+- `BY VALUE` passes numeric literals, `ZERO` and `LENGTH OF` as `COMP-5` with a sign, of the bytes of the
+  system area, without the decimal point. The parameter is a binary item of that size, of any usage and picture.
+  With `SIZE` after it a numeric literal has that many bytes, from 1 to the size of the area.
+- It passes binary items as `COMP-5`. The parameter has the same description but for its usage, which can be
+  `BINARY`, `COMP`, `COMP-4`, `COMP-5` or `COMP-X`, and the bytes are put in its order.
+- Other items and literals of up to the size of the system area are passed as they are, to a parameter with the same description.
+  Alphanumeric and national literals also need fewer than 8 characters.
+- Items in floating point, larger ones and parts of items are refused.
+- A numeric literal which is passed `BY REFERENCE` or `BY CONTENT` is an integer of 32 bits without its
+  decimal point: in `COMP-X` if it is not negative, in `COMP` if it is. The parameter has to have the same
+  description. So it is with addresses of 8 bytes as well: Visual COBOL and Enterprise Developer 4.0 to 11.0 have the sentence in HRLHLHPDF804 without a condition, while the one on `BY VALUE` beside it tells 32 and 64 bits apart. Visual COBOL and Enterprise Developer 3.0, Net Express 3.0 to 4.0, Server Express 2.0 and Object COBOL 4.1 have no numeric literals there at all.
+- NetCOBOL has no numeric literal among the arguments of `CALL` (6.4.6 of its Language Reference, syntax
+  rule 8, in V11.0 to V12.2; the same rule in the COBOL文法書 of V10.2, p. 262, and V10.5, p. 264), so it is refused there. COBOL2002 passes a numeric constant
+  as 4 bytes in binary `BY VALUE` and `BY CONTENT` and takes none `BY REFERENCE` (25.4.5 of the 拡張仕様編, 17.1.3 of
+  the 使用の手引 手引編); `BY CONTENT` it is compared with the parameter ([below](README.md#constants-as-arguments-of-call-in-cobol2002)).
+- `GOBACK` and `EXIT PROGRAM` can have `GIVING` or `RETURNING` with an integer, an item with the size of the
+  system area, or `ADDRESS OF` an item. Its value goes to the system area, and the program's own `RETURN-CODE` stays
+  as it was. Without the phrase the system area gets `RETURN-CODE`, as a `MOVE` to `COMP-5` of its size would put it
+  there. A smaller item is refused: EXIT and STOP (HRLHLHPDF907, HRLHLHPDFC06) want an item with the character positions which the area needs, in Visual COBOL and Enterprise Developer 3.0 to 11.0 and in Net Express 3.0 to 4.0 and Server Express 2.0; that the value can be smaller than the area (HRLHLHPDF804) does not tell what the rest of the area then has.
+- `CALL ... GIVING` (or `RETURNING`, with or without `INTO`) needs an item with the size of the system area if the
+  other program has no `RETURNING` in its header, and gets the bytes of the area. Without `GIVING`, `RETURN-CODE`
+  gets the area as a `MOVE` of `COMP-5` of its size. When the program comes back, the item
+  needs the type and usage of what it gave back: `COMP-5` for an integer or `RETURN-CODE`, `USAGE POINTER`
+  for `ADDRESS OF`, else those of the item after `GIVING`. Of numbers only the usage counts. Otherwise the run
+  stops with an error. `COMP-5` and `COMP-X` are told apart by the order of their bytes, so not on a machine with the highest byte first. An item which is not a number is refused: HRLHLHPDF804 has it take the type of what is given back, but the page on programs of RM/COBOL without `DIALECT"RM"` (GUID-DE0AF376 of Visual COBOL 8.0) says that it has to be a number, and no other page here tells more. With a program which has `RETURNING` it is as for IBM.
+- `CALL ... GIVING ADDRESS OF` sets the address of a record of the `LINKAGE SECTION` to what is in the
+  system area, which has to be an address.
+- The Java translation gives back and gets all of this through the system area, except that `RETURN-CODE` from
+  what is not an integer, such as an alphanumeric item after `GIVING`, is refused.
+
+With `RETURNING`, `RETURN-CODE` is not changed by the `CALL`. What the other program returns is `LOW-VALUES` until
+that sets it, as the manual of IBM leaves it undefined. Using a parameter which is `OMITTED` is an error, and
+`SIZE` and `UNSIGNED` in a `CALL` are not supported. The condition `IF X IS OMITTED` is refused by the rules of IBM
+([below](#the-omitted-argument-condition)).
+
+### The omitted-argument condition
+
+`data-name-1 IS [NOT] OMITTED` is executed by the rules of Micro Focus and GnuCOBOL, and refused by those of other dialects. It is true when the `CALL` gave `OMITTED`, left out the trailing argument, or passed on, whole, a parameter of its own for which it is true.
+
+- Micro Focus: HRLHLHPDF60L, the same as ISO/IEC FCD 1989:2001 8.8.4.1.7. data-name-1 has to be a formal parameter of the program (syntax rule 1); any other item is refused before the program runs.
+- Micro Focus, passing on: general rule 1c names no way of passing. So a whole parameter passed on `BY REFERENCE`, `BY CONTENT` or `BY VALUE` while it is omitted is omitted in the program that is called. The copy is not made then.
+- Micro Focus, `SET ADDRESS`: no page tells what the program that is called gets when an omitted parameter, given an address by `SET ADDRESS`, is passed on; that `CALL` is refused.
+- Micro Focus, versions: the condition came with Net Express 4.0 and Server Express 4.0 (level 12). Their Language Reference lists it among the simple conditions (lrpdf6); that of Net Express 3.0 and 3.1, Server Express 1.0 to 2.2 SP1 and Object COBOL 4.1 lists only the relation, class, condition-name, switch-status and sign conditions. Below level 12 it is refused before the program runs.
+- GnuCOBOL: no manual of 3.2 has it. The OpenCOBOL 1.1 Programmers Guide (2009) has it as a class condition whose item "must be a LINKAGE SECTION item defined on the USING clause" (6.1.4.2.2, note 6, p. 6-6). cobc 3.2 also takes any other item, which is refused here, as the guide does not allow it.
+- GnuCOBOL, what no document tells: two points of the [unspecified-behaviour policy](../../unspecified-behaviour.md#registered-points), refused by default, followed by `measured` as cobc 3.2 does (measured with `-std=default` and `mf`).
+  - `UCA001`: a parameter passed on whole `BY REFERENCE` while it is omitted. Refused where the `CALL` passes it.
+  - `UCA002`: a null address as the argument (`NULL`, or a `BASED` item without an address), and a parameter whose address `SET ADDRESS` changed. Refused where `IS OMITTED` is evaluated. With `measured` the condition follows the address the parameter has now, as in cobc 3.2: false once an omitted parameter was given an address, true once one was set to `NULL`. Passed on, the parameter goes with that address.
+  - A copy `BY CONTENT` of an omitted parameter stops cobc 3.2 with a signal; here the `CALL` ends with an error, as the copy uses storage the parameter does not have.
+- Refused before the program runs: in a program for CICS, which CICS gives DFHEIBLK and DFHCOMMAREA, and in a program with an `ENTRY` statement, as a `CALL` of an entry point passes nothing to the parameters of the header here.
+- Refused where it is evaluated: in the main program, which no `CALL` activated; cobc 3.2 makes no executable program of one with `USING`.
+- Other dialects: an omitted parameter is not passed on, also not as the record of `ADDRESS OF` it; the `CALL` ends with an error.
+- Java and compiled programs refuse the condition, with its page.
+- Passing on: compiled programs do what `run` does: with Micro Focus they pass the parameter on as omitted, and with GnuCOBOL they refuse `UCA001` where the `CALL` passes it; with `UCA001` accepted, compiling is refused for every `CALL` that passes a GnuCOBOL parameter on whole `BY REFERENCE`, also one that is never omitted, as compiled programs cannot give its warning. After `SET ADDRESS` they pass on the address the parameter has now, and with Micro Focus refuse an omitted parameter that was given an address, as `run` does. Java refuses, before anything runs, a `CALL` or `INVOKE` that passes on a parameter which can be omitted there: one of the first program, and one whose `ADDRESS OF` is used. Other parameters that a program or method uses are given by every `CALL` and `INVOKE` that Java translates.
+- Tests of passing on: `omitted_parameter_passed_on_as_run_does_hrlhlhpdf60l_uca001` and `set_address_of_omitted_parameter_passed_on_as_run_does_hrlhlhpdf60l` (cobaltite-cli, `tests/compile.rs`); `omitted_parameter_and_set_address_hrlhlhpdf60l_uca002` (cobaltite-interp, `tests/programs.rs`); `omitted_parameter_passed_on_is_not_translated_hrlhlhpdf60l` (cobaltite-java, `tests/micro_focus.rs`).
+- Tests: `omitted_argument_condition_hrlhlhpdf60l`, `omitted_argument_condition_of_gnucobol_uca001_uca002`, `omitted_parameter_is_not_passed_on_by_ibm_rules_hrlhlhpdf60l`, `omitted_argument_condition_refused_hrlhlhpdf60l` and `conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l` (cobaltite-interp, `tests/programs.rs`); `micro_focus_instance_of_hrlhlhpdf60m` (a method, `tests/objects.rs`); `omitted_argument_condition_is_not_translated_hrlhlhpdf60l` (cobaltite-java, `tests/micro_focus.rs`); `omitted_and_instance_of_are_not_supported_hrlhlhpdf60l_hrlhlhpdf60m` (cobaltite-cli, `tests/compile.rs`).
+
+`SORT` always keeps the order of records and of occurrences which have the same
+keys. cobc 3.2 does not do so for tables, even with `DUPLICATES`. If two `SORT`s of a program use
+the same work file, and only the second one has a `COLLATING SEQUENCE`, cobc uses that for both.
+
+A literal which goes on on the next line has all spaces up to column 72, also if the file does not
+have them because an editor has removed them. In the format VARIABLE it is column 250, as with cobc 3.2; text after it is no program text, which GC ignores and the other dialects refuse ([input.md](../../using/input/README.md#the-encoding-of-the-source)).
+`REPLACING` and `REPLACE` find the words of debugging lines as if the `D` were not there, by the manual of
+IBM, and for all other dialects but GnuCOBOL: for cobc 3.2 these lines are comments. `cobaltite run`
+and `java` execute them if the program is `WITH DEBUGGING MODE`. With cobc that clause is also for all
+programs which come after it in the file.
+In the text which `REPLACING` and `REPLACE` compare, a hyphen is no separator, by the standard (4.2.1, Separators) and the
+Language Reference of Micro Focus: `==AB1234==` does not match in `AB1234-NAME`. Parentheses and colons are separators,
+so pseudo-text such as `==(TAG)==` matches in `(TAG)-WEEK`, as in the example of Micro Focus for partial words.
+IBM says the same: "parenthesis can also be used as delimiters, as in (TAG)" (Enterprise COBOL 6.4 Language Reference,
+SC27-8713-03, pp. 693-694), so `(TAG)-ERR-NO` with `REPLACING ==(TAG)== BY ==X==` is `X-ERR-NO` under the IBM dialect
+(test `ibm_replaces_parts_of_words_in_parentheses_lr_6_4_p_694`).
+Library text can have a placeholder in colons, as `:TAG:` in `:TAG:-NAME`, for partial word replacement
+(HRLHLHCOMP02 of Visual COBOL 11.0, "The COPY Statement"): it is part of the word, also in the name of a
+paragraph (`:TAG:-SQL-ERROR-00.`), and where it stands alone (`:CLAUSES:`) it is taken as text which
+REPLACING puts there (tests `placeholder_paragraph_names` and `issue_66_and_54_replacing` in
+crates/cobaltite-parser/tests/issues.rs).
+
+`REPLACING` and `REPLACE` match text character for character, and two codes of one character are two characters (T0281).
+- Example: ≒ at X'8790' (NEC row 13) and at X'81E0' (JIS X 0208) of Shift_JIS, or 纊 at X'ED40' and X'FA5C'. Decoding gives one character of Unicode for each pair, so the reader keeps the code of each such character, and pseudo-text, words and literals with it in one code do not match library text with the other, also with `LEADING` and `TRAILING`.
+- Micro Focus: COPY (HRLHLHCOMP02) and REPLACE (HRLHLHCOMP03) match "if, and only if, ... equal, character for character"; two representations of a character are not taken as equivalent (HRLHLHDBCS01S007). IBM Enterprise COBOL 6.4 Language Reference p.702 says the same. The search is in [evidence.md](../../evidence/micro-focus.md#two-code-characters).
+- Text which is not read from a file (an editor) has only the character of Unicode, and files read in different encodings have codes which cannot be compared: there the text decides.
+- Tests: crates/cobaltite-parser/tests/two_codes.rs.
+
+User-defined names and comparisons of literals tell the two codes apart too (T0281).
+- Names: data-names, condition-names, file names, paragraph and section names which differ only in the code of such a character are two names; a reference finds the definition written in its codes, and a qualifier (`OF`, `IN`) the group, file or section written in its codes. One whose codes no definition has is not defined, and the message says that a name of the same characters is, in other codes (HRLHLHDBCS01S007).
+- Literals keep the code of the source (T0276), so relation conditions, `88 VALUE ... THRU`, and `EVALUATE` compare the bytes: DBCS literals `G"..."` by the binary value of their codes (HRLHLHDBCS0ZU902), alphanumeric ones by the native collating sequence (HRLHLHPDF60C). A DBCS literal with such a character is a DBCS literal in either code.
+- National literals with such a character are refused: the table which converts them is not named (HRLHLHCLANU014F003; test `national_literals_with_two_code_characters_refused_hrlhlhclanu014f003`).
+- Tests: crates/cobaltite-interp/tests/two_code_comparisons.rs.
+
+Sections with `USE FOR DEBUGGING` are only performed with `--debugging`, as with `COB_SET_DEBUG=1` for
+GnuCOBOL and the run-time option `DEBUG` for IBM. `cobaltite java` leaves them out, as there is no such switch for Java. What `DEBUG-ITEM` has is the rule `debug-item`. The
+manual of IBM does not say how `DEBUG-LINE` has the line, nor how long `DEBUG-CONTENTS` is. We put the
+line there with zeros in front, and 30 characters are in `DEBUG-CONTENTS`. In these cases we do not do what
+cobc 3.2 does, as it must be a mistake:
+
+- `LENGTH OF DEBUG-ITEM` is always 86 with cobc, also if `DEBUG-CONTENTS` is longer for an item.
+- `DEBUG-SUB-1` to `DEBUG-SUB-3` and the qualifiers in `DEBUG-NAME` are there for the items in `PERFORM` as
+  well. cobc leaves them out, or has subscripts of an earlier statement. Where there are none, they
+  are spaces, which `DISPLAY` shows as such.
+- If a section performs a paragraph outside of the sections for debugging, `DEBUG-LINE` is still the line
+  of the statement itself the next time. With cobc it is one in that paragraph.
+- `ON SIZE ERROR` and other phrases go by the statement itself. With cobc an error in the section for debugging
+  counts for them.
+- The statements in an `INVALID KEY` phrase of `WRITE` and `DELETE` count as everywhere else.
+
+`DEBUG-SUB-1` and `DEBUG-CONTENTS` are taken after the statement. If it changes its own subscript so that this is
+not in the table any more, as `MOVE T (I) TO I` can, this ends the program with an error.
+
+Characters are in ASCII, also for IBM. So the order without a `COLLATING SEQUENCE` is that of ASCII,
+and numbers in an `ALPHABET` clause are those of ASCII characters.
+
+National items (`USAGE NATIONAL`, `N"…"`, `NX"…"`, `GROUP-USAGE NATIONAL`) are executed only by the rules
+of IBM, in UTF-16 with the first byte first, as its manuals say. Other characters are taken for UTF-8 when they are
+converted to national ones, and become UTF-8 again: ASCII and literals of a source in UTF-8 are that already.
+So one character can take several bytes of an alphanumeric item, where an EBCDIC code page has one.
+
+- Text which is not valid UTF-8, and half of a surrogate pair, ends the program with an error, or is refused if it is
+  a literal. On the mainframe there are substitution characters, which depend on the code page.
+- `NATIONAL-OF` and `DISPLAY-OF` have as second argument only 1208, which is UTF-8.
+- `DISPLAY` writes national characters as they are, in UTF-16. Only `UPON CONSOLE` converts them, as in the
+  manuals. `ACCEPT` does so `FROM CONSOLE`, and is refused from other devices.
+- Without `NSYMBOL` in the source, `PIC N` without a `USAGE` is national for IBM, which has `NSYMBOL(NATIONAL)` as
+  its default. For Micro Focus it is DBCS, as `NSYMBOL"DBCS"` is the default there (Visual COBOL 8.0, HRCDRHCDIR8A),
+  and so are `N"…"` literals.
+- `HIGH-VALUE` is `NX"FFFF"`. It and `LOW-VALUE` are refused with national characters in a program with a
+  `PROGRAM COLLATING SEQUENCE`. That has no effect on comparing national characters.
+
+Refused are `ORD`, `SUBSTITUTE`, `CONCATENATE`, `STORED-CHAR-LENGTH`, `HEX-TO-CHAR` and `BIT-TO-CHAR` with national characters, national items in `LINE SEQUENTIAL` files and in reports,
+and `STRING`, `UNSTRING` and `INSPECT` with national numbers which have a sign. Of items with
+`USAGE DISPLAY-1` the code page is not known. So they can only be moved to others which are not longer, compared if
+they have the same length, and used in groups, files and `CALL`; `VALUE`, `DISPLAY`, spaces and literals such as
+`G"…"` are refused. Items with `PIC U` are refused too.
+
+For GnuCOBOL all of these are refused: cobc 3.2 warns that its national items are not finished, and puts
+characters of one byte into them in a `MOVE` from other items, but of two bytes from `N"…"`.
+
+### National and DBCS items of other dialects
+
+The manuals of NetCOBOL and COBOL2002 tell which encoding national items take: a compiler option chooses Shift_JIS or UTF-16 (UTF-32 for NetCOBOL), so a program does not tell it by itself. Cobaltite executes none of them: `cobaltite run` refuses the programs of NetCOBOL and COBOL2002 as a whole (`FUJITSU-run.toml`, `HITACHI-run.toml`), and ACUCOBOL-GT, RM/COBOL and the standard of 1985 have no national items. The search is in [evidence.md](../../evidence/README.md#national-items-of-other-dialects).
+
+Where a program of these dialects gets as far as its national or DBCS items, because a rule file fills in the rules for executing programs, the refusal says which rule of the dialect is missing (`crates/cobaltite-ir/src/national.rs`, tests in `crates/cobaltite-interp/tests/national.rs`):
+
+- NetCOBOL: the clause `ENCODING` or the option `ENCODE`, and the platform of its default; the rules of Cobaltite have neither.
+- COBOL2002: the option `-UniObjGen` (and `-UniEndian`); without it only an example tells the national space.
+- ILE COBOL (syntax `ILE`): the options `NTLCCSID`, `NATIONAL` and `NTLPADCHAR`; Cobaltite has no rules of ILE COBOL.
+- ACUCOBOL-GT (syntax `ACU`), RM/COBOL 12 and the standard of 1985: they have no national or DBCS items, with the pages below. The standards of 2002 on leave the encoding to the implementor.
+
+NetCOBOL (Fujitsu):
+
+- `PIC N` is a national item of `USAGE DISPLAY` only; there is no `USAGE NATIONAL` (Language Reference 12.2, 5.4.9, p. 167). Literals are `N"…"`, `NC"…"` and `NX"…"` (1.2.3.4, pp. 13–14).
+- The clause `ENCODING` gives an item SJIS (2 bytes a character), UTF16 (2) or UTF32 (4), little- or big-endian (5.4.4, pp. 159–160; ALPHABET, 4.2.3.4, p. 96).
+- Without it the compiler option `ENCODE` decides. Its default is ENCODE(SJIS,SJIS) on Windows, so national items are Shift_JIS (User's Guide V13.0 Windows, 6.2.3, p. 67), and ENCODE(UTF8,UTF16,LE) on Linux(64), so they are UTF-16LE (User's Guide V12.2 Linux(64), 6.2.3, p. 60). The byte order follows the system unless the option names it (A.3.14, p. 690); before V11 the option RCS chose (A.3.42, p. 704).
+- The national space is NX"8140" in Shift_JIS, NX"3000" or NX"00003000" in Unicode, NX"A1A1" in EUC and NX"4040" in EBCDIC-JEF (User's Guide V13.0, M.4.1, p. 958). With NSPCOMP(ASP) it compares equal to two single-byte spaces, four for UTF-32 (A.3.36, p. 701).
+- Items of two encodings are neither compared nor moved; `MOVE CONV` converts (User's Guide V13.0, 6.3.1 and 6.3.2, pp. 71–72; Language Reference 12.2, 6.3.4, p. 259).
+
+COBOL2002 (Hitachi):
+
+- `PIC N` is a Japanese item (日本語項目) of implicit `USAGE NATIONAL`, 2 bytes a character (言語 拡張仕様編 04-70, 1.6.4 and 1.6.5, pp. 42–44).
+- Shift_JIS by default. With the compiler option `-UniObjGen` it is UTF-16, big-endian on AIX and little-endian on Linux unless `-UniEndian` says otherwise (1.2, p. 30; 使用の手引 手引編 3021-3-602-50, 27.1.1 and table 27-2, pp. 621–627). Linux needs `-UniObjGen`; at run time `CBLLANG=UNICODE` and `CBLUNIENDIAN` must agree with it (table 27-3, p. 629).
+- With `-UniObjGen` the national `SPACE` is U+3000 and `ZERO` U+FF10 (1.2.1 and table 1-1, pp. 30–33).
+- ◐ Without it, only an example tells the space: in 24.3.5 (pp. 467–468) `PIC N(2) VALUE SPACE` holds four X'20', and moves and comparisons pad with X'20'; with `-JPN,V3JPNSpace` all three take X'8140'. No page gives the encoding of `PIC N` in the EUC environment of AIX (25.5.1 names only functions).
+
+The others:
+
+- ILE COBOL (IBM i 7.3), which has no rules of its own in Cobaltite: `USAGE NATIONAL` is UCS-2, CCSID 13488 unless `NTLCCSID` names another such as 1200 (Language Reference, pp. 7–8 and 10–11). `PIC N` is DBCS (`DISPLAY-1`) unless the PROCESS option `NATIONAL` is given, and `N"…"` is national only with `NATIONALPICNLIT` (pp. 11 and 34). `SPACE` is NX"0020", but comparisons pad with NX"3000" by default, which `NTLPADCHAR` changes (pp. 34 and 240).
+- ACUCOBOL-GT 8.1.3: no national items. A PICTURE gives one of five categories, none national (Reference Manual, p. 5-52); `NATIONAL` and `NATIONAL-EDITED` are only reserved words (Appendices, pp. B-10–B-11). Double-byte characters are in alphanumeric items; CODE_SYSTEM tells `ACCEPT` and `DISPLAY` their code system (SJC, EUC, BIG5, KSC, GB, DBC; p. H-44), and `LC_ALL` the locale on Windows (p. H-107). extend 10.1 adds COBOL_CHARACTER_SET (OEM, ANSI, UTF-8 or a code page) for all data of a program (release notes, ECN-4363).
+- RM/COBOL 12: no national items: five categories (Language Reference, p. 124) and no `USAGE NATIONAL` (p. 140). DBCS characters exist only on the terminal under UNIX, by `TERM-ATTR DBCS-CHARACTERS`, with no lead bytes by default (User's Guide, p. 374).
+- ISO 2002 and 2014: the national coded character set and its encoding are the implementor's; every character has the same number of bytes, not fewer than an alphanumeric one (FCD 1989:2001 and CD 1.2 of 2009, 8.1.1). A program of the standard alone has no encoding for national items.
+
+`PIC U` and the code page of DBCS items of IBM:
+
+- `PIC U` is in Enterprise COBOL 6.4 and in Micro Focus from Visual COBOL and Enterprise Developer 6.0 on (see [Micro Focus](national-dbcs.md#utf-8-items-of-micro-focus)) among the manuals in `reference/`. For IBM it is always UTF-8, CCSID 1208, whatever CODEPAGE says (Language Reference 6.4, pp. 7–8; Programming Guide 6.4, p. 353). None of the dialects above has it.
+- `PIC U` items and `U"…"` literals of IBM are refused with these pages: the runtime has none of the three forms, `PIC U(n)` with 4 bytes a character padded with UTF-8 blanks (p. 176), `BYTE-LENGTH` (p. 207) and `DYNAMIC LENGTH` (p. 195), nor their moves, comparisons and functions. Dialects other than IBM and Micro Focus refuse them as items which only those two have.
+- DBCS items (`USAGE DISPLAY-1`) of IBM are in the DBCS part of the CODEPAGE CCSID, which has to be one of the mixed EBCDIC code pages of table 47: 930, 939, 1390, 1399, 5026, 5035, 933, 1364, 935, 1388 or 937. The default, 1140, has no DBCS part (Programming Guide 6.4, pp. 353–354). As Cobaltite runs IBM programs in ASCII, the refusals of DBCS items above stay.
+
+- [National and DBCS items of Micro Focus](national-dbcs.md)
+
+## Numbers whose characters are not digits
+
+Where a numeric item of `USAGE DISPLAY` has characters which are not digits and a statement reads it as a number
+(arithmetic, comparisons, a `MOVE` to a number of another usage, subscripts, keys of `SORT`), the rule
+`run.invalid-zoned` decides what happens. It covers the digits, the character which has the sign in it, and a sign of
+its own:
+
+- GnuCOBOL, `"low-four-bits"`, measured with cobc 3.2 for all values of `-std` (`PROBE62`): each digit is the last four
+  bits of its character, also 10 to 15, and there is no error. `'AB1'` is 121, `' 1 '` is 10, `'1:2'` is 202, and `'-12'`
+  in `PIC 999` is 1312. The character with the sign in it is negative if its zone is that of the negative ones, X'7_':
+  `'12}'` in `PIC S999` is -133. A sign of its own is negative only if it is `-`, so `'*012'` is 12.
+- IBM and the COBOL 85 standard, `"error"`, with `open` as evidence: such data gives undefined results. See
+  VI-70 and XVII-96 of the standard, and "Checking for incompatible data" in the Programming Guide of Enterprise
+  COBOL 6.4, page 53, where with the default `NOINVDATA` the result even depends on `OPTIMIZE` (page 377). The program
+  ends with an error which names the item and its bytes. A digit has to be `0` to `9`, the character with the sign
+  one of those of the item, and a sign of its own `+` or `-`. `INVDATA` and `NUMCHECK` are not followed.
+- Micro Focus, `"error-163"`, from its manuals: intermediate code ends with run-time error 163 by default, as the
+  run-time switch `F`, which is on by default, checks it (HRRTRHRTSW0E of Visual COBOL 8.0 and 11.0; COBRT163, "Illegal
+  character in numeric field"). Native code without `CHECKNUM`, the default, takes the data to be valid, and its
+  results are undefined ("Incompatible Data", HRLHLHDPF60RU033; old knowledge-base articles 3791 and 2343), so
+  `cobaltite run` does what intermediate code does. The same characters are wrong as for IBM, and the error names the
+  item and its bytes, followed by `(error 163, COBRT163: the characters of a numeric item do not agree with its
+  picture)`. Spaces are not zeros either, as `SPZERO` is not a default (HRCDRHCDIR64). `CHECKNUM` and the switch `-F`
+  are not followed. `SPZERO` in the source is followed, see "SPZERO" below.
+
+What is online leaves IBM open too, and for Micro Focus it gave the pages above (searched on 2026-12-17; the pages are
+in `reference/`, see its README):
+
+- IBM: the page of `ZONEDATA` for Enterprise COBOL 6.4 on ibm.com/docs: with the default `PFD` all data is taken to
+  be valid, and only `MIG` and `INVDATA(FORCENUMCMP)` leave out the zone, in comparisons. On IBM Support the technote
+  531373 (results with invalid data are not guaranteed, also from one `OPT` level to another) and APAR PH37328
+  (`NOINVDATA`: the program does not process invalid data). `PACK` in the z/Architecture Principles of Operation,
+  SA22-7832-13, leaves out zones, but the compiler need not use it.
+- Micro Focus: the run-time switch `F` (HRRTRHRTSW0E of Visual COBOL 8.0 and 11.0 on amc.rocketsoftware.co.jp)
+  checks only intermediate code and code generated with `CHECKNUM`, and otherwise the results are not valid. The old
+  knowledge-base articles 3791 and 2343, now on community.rocketsoftware.com: native code without `CHECKNUM` takes the
+  data to be valid, and the results are undefined. Only intermediate code gives error 163 by default (COBRT163, in the
+  help of Reuze Developer 6.0 on microfocus.com).
+- Not found: the pages of Visual COBOL on microfocus.com/documentation answer 403 or 444; the Wayback Machine has no
+  copy of HRRTRHRTSW0E or HHPFCHPERF0E, and HHPFCHPERF0E is not on amc.rocketsoftware.co.jp (404).
+- The search terms used: search record in [evidence.md](../../evidence/README.md#invalid-zoned-search-terms).
+
+The class condition `NUMERIC` does not depend on this rule. Java reads such numbers in the same way (`Cobol.fromZoned`),
+also with error 163 for Micro Focus, and so do compiled programs, also where the code reads the number itself.
+A `MOVE` from such an item to another numeric item of `USAGE DISPLAY` has a rule of its own, see the next section.
+
+## MOVE of DISPLAY numbers which are not digits
+
+For GnuCOBOL a `MOVE` from a numeric item of `USAGE DISPLAY` to another one moves the characters, aligned by the
+point, also where they are not digits (`run.zoned-moves = "by-characters"`). Micro Focus, IBM and the standard have
+`"by-value"`: the number is moved, so such characters end the program by `run.invalid-zoned`.
+
+Measured with cobc 3.2 on 2026-12-23, the same with every value of `-std` (`acu` and `acu-strict` with
+`-fno-console-is-crt`):
+
+| Source | Target | Result |
+| --- | --- | --- |
+| `'12A'` in `PIC 999` | `PIC 9999`, `PIC 99`, `PIC 99V99` | `012A`, `2A`, `2A00` |
+| `' 1 '` in `PIC 999` | `PIC 9999`; `PIC 999` | `0010`; ` 1 `, the bytes as they are |
+| `'-12'` in `PIC 999` | `PIC S9999 SIGN LEADING SEPARATE` | `+0-12` |
+| `'12y'` in `PIC S999` (-129) | `PIC S9999`, with `SIGN LEADING`, with `TRAILING SEPARATE` | `012y`, `p129`, `0129-` |
+| `'12:'` in `PIC S999` | `PIC 9999` | `0120`, and the source becomes `120` |
+| `'-1A2'` in `PIC S999 SIGN LEADING SEPARATE` | `PIC S9999` | `01Ar` |
+| `'-12A'`, `'-12 '`, `'-000'` in the same | `PIC S999` | `12A`, `12p`, `00p` |
+| `'1?2'` in `PIC 999`; `'12:'` in `PIC S999` | `PIC 9(4) BINARY` | 252; 130 |
+| `'12:'`, `'12 '`, `'1A2'`, `'12y'` in `PIC S999` | `PIC XBXXX` | `1 20 ` (the source becomes `120`), `1 2  `, `1 A2 `, `1 29 ` |
+| `'12:'`, `'1A}'` in `PIC S999` | `PIC X(5)`; `X5(2:3)` | `120  `, `1A0  `, and the source changes the same; ` 120 ` |
+| `'*1:'` in `PIC S999 SIGN LEADING SEPARATE` | `PIC XBXXX` | `1 :  `, and the source becomes `+1:` |
+| `'12:'` in `PIC S999` | a group | `12:  `, the bytes, and the source stays |
+| `'45:'` in `ZS(I)`, `PIC S999` | `PIC 9999` | `0450`, and `ZS(I)` becomes `450` |
+
+The rules found from these:
+
+- Of the same description (digits, decimals, sign and its place) the bytes are moved as they are.
+- Otherwise each digit of the target gets the character of the source at the same place from the point, and `0`
+  where the source has none. A space or X'00' becomes `0`.
+- The character of the source with the sign in it is the digit, `p` to `y` the digit and negative, and any other
+  `0`. A sign of its own is negative only if it is `-`.
+- A sign of its own in the target is `+` or `-`. A negative sign in a digit sets the bit X'40' of its character,
+  whatever that is (`A` stays `A`, `?` becomes X'7F'); a positive one leaves it as it is.
+- A sign of the source which is not valid is made valid there: `0` in a digit, unless it is a space, and `+` for a
+  sign of its own. The targets after it in the same `MOVE` get the changed source.
+- Alphanumeric and alphanumeric edited targets get the digits as read above, with a space where the sign is kept, and
+  the source is made valid as for a zoned target. A group target gets the bytes as they are.
+- Binary and floating-point targets get the number which `run.invalid-zoned` reads.
+
+Refused with the reason, as cobc 3.2 moves the characters by rules which are not followed yet:
+
+- To numeric edited items: spaces stay, and a floating symbol goes after them (`' 1 '` to `$$$9` gives `  1$`).
+- To packed items: the last digit depends on `-std` (`'12:'` gives 0120 with `default` and 012: with `ibm`).
+- To national and DBCS items: cobc 3.2 says that its `USAGE NATIONAL` is unfinished and moves the characters of one
+  byte.
+- To an item which shares bytes with the source (by `REDEFINES`), except of the same description: cobc gives zeros
+  or bytes of the source, also with digits (`123` in `PIC S999` to a `PIC 9999` over it gives `0000`, `-123` to a
+  `PIC 999` gives `00p`).
+- A sign which is not valid in a source with subscripts, reference modification or `OCCURS DEPENDING ON`, moved to
+  more than one item: an earlier target can change where the source is, and cobc then does not make the sign valid
+  where it was (`MOVE ZS(I) TO I A4`).
+- From or to an item with `P` in its picture, which was not measured.
+
+`cobaltite run` and compiled programs do this (tests `zoned_moves`, `zoned_moves_to_characters` and
+`zoned_moves_refused` of cobaltite-interp, `tests/compile/zoned-moves-gc.cbl`). Java does less (`zoned_moves` of
+cobaltite-java):
+
+- It moves the number where the characters are digits, also to items of characters.
+- It refuses with a text of its own characters which are not digits moved to a zoned item or an item of characters,
+  which `run` moves as cobc does (`'1A2'` in `PIC S999` to `PIC XBXXX` gives `1 A2 `).
+- It refuses with a text of its own a negative zero moved to a signed zoned item, which stays negative with cobc and
+  `run` (`-000` gives `00p`).
+- It refuses the moves above with the same text.
+
+## Pointers
+
+The rule `run.pointers` says whose pointers a program has: `ibm`, from the Language Reference of Enterprise COBOL 6.4,
+`gnucobol`, as cobc 3.2 does it, or `micro-focus`, from the Language Reference of Visual COBOL 8.0. The order of
+their bytes is that of `COMP-5` (see above).
+
+| | IBM | GnuCOBOL | Micro Focus |
+| --- | --- | --- | --- |
+| `USAGE POINTER`, `POINTER-32` | 4 bytes | 8 bytes | 4 bytes |
+| `PROCEDURE-POINTER`, `FUNCTION-POINTER`, `PROGRAM-POINTER` | 8, 4, ✘ | 8 each | 4, ✘ not in the manual, 4 |
+| `ADDRESS OF` as a sender | items of `WORKING-STORAGE`, `LOCAL-STORAGE` and `LINKAGE` | also of `BASED` items | also of the `FILE SECTION` |
+| `SET ADDRESS OF` | records of level 01 or 77 in `LINKAGE` | and `BASED` items; not of a record which another redefines, nor of an outer program's `GLOBAL` item, which cobc does not compile | as IBM |
+| `SET ... UP BY`, `DOWN BY` | ✘ not in the manual | ✔ | ✔ within the record; outside it is an error |
+| Comparisons | `=` and `NOT =`, not `NULL = NULL` | also `<`, `>` and so on | as IBM |
+| `MOVE`, `MOVE CORRESPONDING`, `INITIALIZE` | not permitted; left out | moved; set to `NULL` | not permitted; set to `NULL` without `REPLACING` |
+| `DISPLAY` | 10 digits; not of procedure and function pointers | `0x` and 16 hexadecimal digits | not permitted |
+| `BY REFERENCE`, `BY CONTENT`, `BY VALUE` | ✔ also `ADDRESS OF` | ✔ but not `BY VALUE ADDRESS OF`, which cobc 3.2 gets wrong | as IBM |
+| `ALLOCATE`, `FREE` | ✔ `CHARACTERS` or a record of level 01 or 77 in `LINKAGE`, `INITIALIZED`, `LOC 24` and `31`, `RETURNING` | ✔ of `BASED` items, not a length with decimals | as IBM |
+| `SET ... TO ENTRY`, `CALL` by a pointer | ✔ not an `ENTRY` of a nested program | ✔ an unknown name gives `NULL` | as IBM |
+| Java | ◐ see [Translating to Java](README.md#translating-to-java) | ◐ the same | ◐ the same |
+
+`USAGE EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER` and `SEMAPHORE-POINTER` of Micro Focus are refused;
+`THREAD-POINTER` is as long as an address (note ⁶). No manual tells the size of the others: neither the `USAGE` clause of Visual COBOL and Enterprise
+Developer 3.0 to 11.0, nor that of Net Express 3.1 and 4.0 or Server Express 2.0. The pages on the routines
+`CBL_EVENT_OPEN` and the like are not among those we have. Their `OPEN`, `CLOSE`, `SET` and `WAIT` also need
+the threads of the run-time system, and so do `START` and `WAIT` with a `THREAD-POINTER`.
+
+Addresses are those of the interpreter, not of a computer: a number in the bytes of the item, so that it is kept by
+`MOVE` of a group or a file.
+
+- They are never given out twice, so a pointer to storage which is gone, such as the
+  `LOCAL-STORAGE` of a program which has ended, one which was cancelled, or what `FREE` gave back, is an error where it is
+  used, as is an item of `LINKAGE` without an address, `CALL` of `NULL`, and `FREE` of an address which `ALLOCATE` did not
+  give. The manual of IBM says that what happens then is not defined; cobc 3.2 reads other storage, crashes or does nothing.
+  For GnuCOBOL that is the only difference we know of, except that the numbers of the addresses are others.
+- `ALLOCATE` without `INITIALIZED` gives zeros.
+- A parameter which the caller did not give has no address for IBM, as its
+  manual says, and for GnuCOBOL its `ADDRESS OF` is `NULL`, as cobc 3.2 does it.
+
+For Micro Focus, `INITIALIZE` with pointers:
+
+- It sets pointers to `NULL` with the directive `INITPTR`, which is on by default. With
+  `NOINITPTR` it leaves them as they are.
+- `INITIALIZE ... REPLACING DATA-POINTER BY` or `PROGRAM-POINTER BY` an item sets
+  each pointer of that kind to it, as `SET` would.
+- With the directive `FASTINIT`, which is on by default from 3.0 on (NOFASTINIT up to 2.3 Update 2; before level 16 as NOFASTINIT: no FASTINIT up to level 12, cyadir, and FILLER left alone by INITIALIZE, lrpdf9.htm of Object COBOL 4.1; levels 13 to 15 as 12 and 16; test `fastinit_default_from_3_0_guid_4addae29`), in each table
+  of groups the first element gives its `FILLER` items and pointers to the other elements before the items are set;
+  not after a table with `OCCURS DEPENDING ON`, nor in an item of variable length. `NOFASTINIT` leaves them.
+- Of what `FASTINIT` does the manuals here have only that sentence of HRLHLHPDF90B: its own page (GUID-4ADDAE29 of Enterprise Developer 2.1 to 5.0 and 11.0) says only that it makes undefined what a normal `INITIALIZE` would not change, and gives the default, so the cases above stay refused.
+- `REPLACING OBJECT-REFERENCE` is refused, as object references are only executed for IBM, and `REPLACING
+  FUNCTION-POINTER` is refused for all, as are the categories of pointers for IBM and GnuCOBOL.
+
+No page tells the size of `FUNCTION-POINTER`, so such items are refused:
+
+- Visual COBOL and Enterprise Developer 3.0 to 11.0 have it only in the table of reserved words (MF12), in what `JSON GENERATE`, `JSON PARSE` and `XML GENERATE` leave out, and in an example of `JSON GENERATE` which redefines a `PIC S9(9) COMP-5` with one (GUID-7D25F3CC).
+- Net Express 3.0 to 4.0, Server Express 2.0 and Object COBOL 4.1 only have function pointers of C.
+
+With [CICS](../../execution/cics.md), `ADDRESS OF DFHCOMMAREA` is the address of the COMMAREA, and so is what `EXEC CICS ADDRESS COMMAREA`
+gives. The storage of a program which `LINK`
+executed is gone after it, but not what `GETMAIN` gave.
+
+- [The screen of Micro Focus](screens.md#the-screen-of-micro-focus)
+- [The screen of GnuCOBOL](screens.md#the-screen-of-gnucobol)
+
+## XML and JSON
+
+These statements are executed by the rules of IBM, from its Language Reference and
+Programming Guide, and `GENERATE` also as cobc 3.2 does it. They are executed
+for Micro Focus too, as below for [JSON](#json-of-micro-focus) and [XML](#xml-of-micro-focus). With other dialects they are
+refused, as nothing was found out about them. All text is UTF-8, and for IBM UTF-16 if it is in a national
+item or group. `XML PARSE` has `XML-NTEXT`, `XML-NNAMESPACE` and `XML-NNAMESPACE-PREFIX` then, and also with
+`RETURNING NATIONAL`.
+
+The two compilers differ, among others, in this:
+
+| | IBM | cobc 3.2 |
+| --- | --- | --- |
+| What is after the text in the receiver | stays | becomes spaces |
+| The receiver is too small | `COUNT` is the size of the receiver | `COUNT` is the size of the whole text, for XML with one more |
+| An empty element | `<A></A>` | `<A/>` |
+| `WITH ATTRIBUTES` | for all groups | only for items directly in the record |
+| Characters which XML cannot have | refused | hexadecimal digits in an element `hex.NAME`, with `XML-CODE` 417, which is no exception |
+| `XML-DECLARATION` | with the encoding | without, and with a new line |
+| Tables | ✔ | refused: cobc only takes the first occurrence |
+
+If the receiver is too small, `COUNT` is for IBM "the count of character positions that were
+actually generated". This is taken to be the size of the receiver.
+
+These are refused, as it is not known what the compiler does:
+
+- For IBM:
+  - Every `ENCODING` but 1208, and 1200 for national text.
+  - Items with DBCS characters.
+  - `NAMESPACE` with attributes of the first element.
+  - Characters other than ASCII which `JSON PARSE` has for items which are not national.
+  - `WITH DETAIL`.
+  - `VALIDATING`, whose schema is an Optimized Schema Representation (OSR) of z/OS XML System Services (pp. 634-636 of SC27-8714-03), a format which is not published: SA38-0681-40 maps only the control area which holds its address (p. 210).
+  - `XML PARSE` as with the compiler option `XMLPARSE(COMPAT)`.
+- A document for `XML PARSE` which is not well formed ends the program with an error, as the manual has the
+  codes of only a few exceptions: of an end tag which does not match, and of prefixes which are
+  not declared. These are given to the processing procedure.
+- The XML syntax of Micro Focus: `ORGANIZATION IS XML`, `XD`, `IDENTIFIED BY`, `IS ATTRIBUTE`, `COUNT IN`,
+  `NAMESPACE`, `PROCESSING-INSTRUCTION`, and `OPEN`, `READ`, `WRITE`, `REWRITE`, `DELETE`, `START` and `CLOSE`
+  of such files. It is parsed, but its programs are refused.
+  - Its pages (HRLHLHXMLS01 to HRLHLHXMLS17, the
+    guide of the XML syntax extensions with BKDIDIXMLOS002 and BKDIDIXMLES002 to 009, in Visual COBOL and
+    Enterprise Developer 3.0 to 11.0) give the syntax, the status codes and examples. Net Express, Server
+    Express and Object COBOL 4.1 do not have the syntax.
+  - It needs the preprocessor:
+    `$SET PREPROCESS(PREXML) ENDP` (BKDIDIXMLOS002, BKDIDIXMLEIDBC, HRLHLHXMLS16), and an `XD` has no `TYPEDEF`,
+    `EXTERNAL`, `THREAD-LOCAL`, `VALUE` or `ANY LENGTH` (BKDIDIXMLES004). Both are checked: strict mode reports the syntax without `PREPROCESS(PREXML)`,
+    and such a clause in an `XD` is an error.
+  - The other limits of HRLHLHXMLS16 ("XML Preprocessor Restrictions", Enterprise Developer 2.1 to 11.0, Visual
+    COBOL 3.0 to 11.0) are checked too, for "applications using the XML Preprocessor": with `PREPROCESS(PREXML)`,
+    or in a source with an `XD` or `ORGANIZATION IS XML`:
+    - A level 78 used in an `XD` has to be described in that `XD`, and one of an `XD` is used only there and in
+      the procedure division (`check.data.xd-constant`), in clauses and in the values of other level 78 items.
+      The page does not forbid level 78 in an `XD`.
+    - `AT END` and `INVALID KEY` of `READ` and `WRITE` for an XML file are errors (`check.files.xml-phrase`).
+      `NOT AT END` and `NOT INVALID KEY`, which the page does not name, are refused. That files of other
+      organizations in the same program keep these phrases is our reading of "Use the XML FILE status variable
+      instead", not words of the page.
+    - Names of the data division beginning `PREXML--` are errors (`check.names.prexml`).
+    - Tests: `level_78_of_an_xd_stays_in_it`, `xml_files_have_no_at_end_or_invalid_key` and
+      `prexml_names_are_kept_for_the_preprocessor` in `crates/cobaltite-interp/tests/micro_focus.rs`.
+  - Why its programs are refused: the examples show
+    `"Alpha value"` of a PIC X(80) item written without its trailing spaces, 1235 of PIC 9(18) without its leading
+    zeros (BKDIDIXMLOS002) and `<my_tag>data<?somepi?>data</my_tag>` (BKDIDIXMLES006). They do not tell signs,
+    decimal points, characters such as `<` and `&`, what `READ` leaves in items without an element, what is cut
+    off, which declaration and new lines are written (`LINE ADVANCING`), or the encoding. The status of a `WRITE`
+    is the size of what is written, so all of that would have to be exact.
+  - `CHECK VALIDITY` needs schemas, and the streams can be URLs, pipes and CGI.
+- XML Extensions (the book "XML Extensions" of Visual COBOL 11.0, GUID-94C902E2, the same as in RM/COBOL and
+  ACUCOBOL-GT): a program with them stops at the copybook, which is not found.
+  - `XML INITIALIZE`, `XML EXPORT FILE`, `XML IMPORT TEXT`, `XML TRANSFORM FILE` and the other
+    statements are no syntax of the compiler. The copybook `lixmlall.cpy`, copied into the WORKING-STORAGE, turns
+    them by `REPLACE` into calls of the library xmlif (GUID-A1EA9089, GUID-5C5BE432; "source text replacement" in
+    the RM/COBOL XML Extensions User's Guide 12.20, `reference/rm-cobol/rm-cobol-12.20-xml-extensions.pdf`).
+  - Neither book gives the text of `lixmlall.cpy` and `lixmlrpl.cpy`, of `lixmldef.cpy` more than its item
+    `XML-data-group` (GUID-889B3758), or the entry points of xmlif,
+    and the documents they read and write follow model files which the directive XMLGEN makes in a form which is
+    not told (GUID-8813ACAB, GUID-F39B1215).
+  - Only the two smaller copybooks are given in full, and they hold XML statements, not calls, so they do not
+    help: `lixmltrm.cpy` displays `XML-Status`, performs `Display-Status`, runs `XML TERMINATE` and performs `Display-Status`
+    again (GUID-4119B965); `lixmldsp.cpy` is the paragraph `Display-Status`, which repeats `XML GET STATUS-TEXT`
+    and `Display XML-StatusText` until `XML-NoMore` when `XML-IsSuccess` is false (GUID-AAA1CAEE).
+  - Search record: [evidence.md](../../evidence/micro-focus.md#mf-xml-extensions), and the section of T0449 in
+    [README.md](../../evidence/README.md).
+- For GnuCOBOL: items in `COMP` and `COMP-3` as attributes, of which cobc writes the bytes as they are,
+  `COMP-1` and `COMP-2`, and numbers which are not valid. Also `SUPPRESS` with
+  `WHEN` together with `TYPE` `ATTRIBUTE` or `CONTENT`: with that cobc 3.2 can go on
+  writing until the disk is full.
+
+Refusals that rest on pages which say nothing are points of the registry of behaviour no manual settles: `UXJ001` to `UXJ028` ([unspecified-behaviour.md](../../unspecified-behaviour.md#registered-points)).
+
+- The message names the code, the point and what was searched, after what the program does there.
+- No level of `[unspecified]` or `--unspecified` accepts them, as none has a value the statements could take.
+- Those met while the program runs are decided before it runs, so a compiled program refuses them with the same text.
+- Tests: `markup_points_are_refused_at_every_level` in `crates/cobaltite-interp/tests/unspecified_markup.rs`, and `markup-unspecified-mf` in `apps/cobaltite-cli/tests/compile`.
+
+### JSON of Micro Focus
+
+The pages of Visual COBOL and Enterprise Developer on `JSON GENERATE` (GUID-EA039140, from 3.0 on) and
+`JSON PARSE` (GUID-B0078DBA, from 5.0 on), with their appendices, the codes (GUID-199F7690, GUID-77942915)
+and the special registers (HRLHLHCLANU020, `JSON-CODE` and `JSON-STATUS` are `S9(9) BINARY`), are those of
+IBM, translated: how numbers and text are converted and trimmed, the names, the escapes, `NAME`, `SUPPRESS`,
+`CONVERTING … BOOLEAN`, `OMITTED`, `COUNT` and `JSON-CODE` 1. So the implementation of IBM is used, with
+these differences:
+
+- The text is UTF-8, or UTF-16 for a national receiver; there is no `ENCODING`, `INDICATING`, `IGNORING` or
+  `CONVERTING … NULL`, which are errors. National items are [refused](national-dbcs.md#national-and-dbcs-items-of-micro-focus).
+- `JSON PARSE` gives `JSON-CODE` 105 for `true` or `false` without `CONVERTING` (IBM: 107), and `JSON-STATUS`
+  2 for a name of an item which `SUPPRESS` leaves out (its Appendix E), as if there was no such item.
+- `JSON-CODE` has neither 102, 103, 107 and 108 nor `JSON-STATUS` 4. So these are refused when the program
+  runs: text after the JSON value, a name twice in one object, and JSON text which is an array. So is a
+  JSON number for an item which is not numeric, which IBM moves as an integer, and a `SUPPRESS` of an item
+  whose name is not in the text, as the only example has it.
+- `JSON GENERATE` refuses when the program runs: a table without occurrences, for which the statement
+  writes `[]` and its Appendix B leaves the table out, or `null`; a `SUPPRESS` which leaves nothing, which
+  3.0 and 4.0 write as `null` and 5.0 on as `{}`; and characters other than ASCII in alphanumeric items, as
+  no page says from which code page they become UTF-8. Before the program runs it refuses `COMP-1` and `COMP-2`, as
+  Appendix C gives `COMP-2` a picture which it calls invalid, and does not tell how `COMP-1` is rounded.
+  Names other than ASCII in `NAME` are refused for the same reason as the
+  characters.
+- `WITH DETAIL` is refused, as for IBM: it writes messages of the runtime.
+
+### XML of Micro Focus
+
+The directive `XMLPARSE` (GUID-958A71F1) has the default `XMLSS` in Visual COBOL 3.0 to 11.0, which gives
+"IBM Enterprise COBOL Version 4 information and events" (GUID-DC36414C); its table of events
+(HRLHLHCLANU020) is that of IBM, `XML-CODE` is `S9(9) COMP` and `XML-INFORMATION` `S9(9) BINARY`. The
+pages of `XML GENERATE` (HRLHLHPDFC0G) tell how numbers and text are converted and trimmed, and the
+escapes, as IBM does; `PRESERVECASE`, the default (HRCDRHCDIRC9), keeps the case of the names. So the
+implementation of IBM is used, with these differences; `XMLPARSE"COMPAT"` is refused, and `NOPRESERVECASE` makes the data names of `XML GENERATE` upper case (see "Undefined cases refused when they happen"):
+
+- `XML PARSE` refuses when the program runs a document with `&`: for references the page of `XMLPARSE`
+  tells only that `COMPAT` in native code gives them as events of their own and that `XMLSS` in the JVM
+  joins them with the text, not what `XMLSS` in native code does. A prefix which is not declared is refused
+  too: IBM gives a warning for it, but the codes of XMLSS (HRLHLHAXME01) have only the return codes 0, `C`,
+  10 and 18. Ends which do not match give `000C3035`, as for IBM.
+- `XML GENERATE` writes characters which XML cannot have as an element `hex.` followed by the name, with
+  the bytes in hexadecimal, as IBM does, but `XML-CODE` stays 0, as 400 is its only code. Only bytes whose
+  hexadecimal digits are 0 to 9 are written so, as the page does not tell whether the letters are upper or
+  lower case, nor what is done for attributes and content; the others are refused when the program runs.
+- `ENCODING` is only documentary, and the text is UTF-8. National items, `RETURNING NATIONAL` and
+  `XML-NTEXT`, `XML-NNAMESPACE` and `XML-NNAMESPACE-PREFIX` are
+  [refused](national-dbcs.md#national-and-dbcs-items-of-micro-focus).
+- Refused, as the pages do not tell them: `WITH XML-DECLARATION`, of which only the encoding for a national
+  receiver is told; an element with nothing in it (`XML GENERATE` refuses it when the program runs); names
+  which start with `xml`, as only names which start with a digit are told to get a `_`; characters other
+  than ASCII; `COMP-1`, `COMP-2` and tables without occurrences, as for JSON.
+
+The pages of Enterprise Developer and Visual COBOL 3.0 to 11.0 were read (`XML GENERATE`, HRLHLHPDFC0G; `XML PARSE`,
+HRLHLHPDFC0F; `XMLPARSE`, GUID-958A71F1; the special registers, HRLHLHCLANU020), and agree on all this. The four
+open points are in none:
+
+1. References with `XMLSS` in native code.
+2. The case of the letters of `hex.` elements.
+3. An empty element.
+4. The declaration for a receiver which is not national, and names which start with `xml`.
+
+Enterprise Developer 3.0 and 4.0 do not have the sentence on references at all. The older products:
+
+- Net Express 4.0 (`lrpdfc`) and 5.0 (`lhclan`) and
+  Server Express 4.0 (`lrclan`) have `XML PARSE` with the events of IBM Enterprise COBOL 3, which is `COMPAT`.
+- Net Express 3.0 and 3.1, Server Express 1.0 to 5.0 and Object COBOL 4.1 have no XML statements.
+- Net Express 5.0 has `XML GENERATE` (`lhpdfc0g.htm`, fetched later) in the words of IBM Enterprise COBOL 3, without `WITH
+  XML-DECLARATION`, and tells none of the four points: its only example of `hex.` is pairs of zero digits, which show no
+  letters. Its conversion of floating-point items is that of the pages of Visual COBOL.
+- The default `COMPAT` of Net Express (GUID-DC36414C) is not that of Visual COBOL.
+
+The four points were searched for on the web too (2026-12-17), and again in the pages of Enterprise Developer and
+Visual COBOL 2.1 to 2.3 (which have the words of 3.0 to 11.0, with no page `GUID-958A71F1`), Net Express 5.1 WS1
+and 6.0 and Server Express 5.1 and 6.0; nothing settles them. Among what was found, "XML considerations" of Visual
+COBOL 4.0 (GUID-FC9A4AF5) is about the XML Extensions and not this syntax. Search record in
+[evidence.md](../../evidence/micro-focus.md#mf-xml-four-points). So the refusals stay, each pinned by the test
+`xml_of_micro_focus`.
+
+## Object-oriented COBOL of IBM
+
+For IBM, classes and methods written in COBOL are executed as the Language Reference and the
+Programming Guide of Enterprise COBOL 6.4 describe them. On z/OS such classes are Java classes, and
+`java.lang.Object` is the root of all of them. Here no Java is executed: the classes of a run are
+those given with it, in any of its files, and `java.lang.Object` is only the root, with the method
+`equals`, which the Programming Guide names, and `NEW`.
+
+- `CLASS-ID` with `INHERITS` and one parent, the `REPOSITORY` paragraph with or without the external
+  name (without it, it is derived as in the manual), `FACTORY` and `OBJECT` with their
+  `WORKING-STORAGE`: one copy of the factory data for each class, one of the instance data for
+  each object, also of what it inherits.
+- `METHOD-ID` with `USING BY VALUE` and `RETURNING`, `LOCAL-STORAGE`, `EXIT METHOD` and `GOBACK`.
+  Methods are recursive. Overloaded methods are told apart by their signature: the Java types of the
+  parameters, by the table of the Programming Guide, and of literals by its rules, such as `int`
+  for an integer of at most 9 digits and `double` for a floating-point literal.
+- `INVOKE` of an object, a class, `SELF` and `SUPER`, with the name of the method as a literal or, for a
+  universal object reference, in an item; `NEW` with `RETURNING`; `ON EXCEPTION` and
+  `NOT ON EXCEPTION`. Without `ON EXCEPTION`, a method which is not there ends the program.
+- `USAGE OBJECT REFERENCE`, universal or of a class, with `VALUE NULL`; `SET` of them, also to `NULL`
+  and `SELF`, and comparisons of them, with `NULL` too. A typed one can only be set to an object
+  of its class or one inheriting from it.
+- `RECURSIVE` programs, which the client of a class has to be. Their `WORKING-STORAGE` is the same in
+  all calls, and their `LOCAL-STORAGE`, their parameters and the copies `BY CONTENT` and `BY VALUE`
+  for the programs which they call are their own in each, also in one which comes before the
+  call before it came back.
+
+These are refused:
+
+- Classes of Java, such as `java.lang.String`: `INVOKE` of them, and classes which inherit from one,
+  even when the program only names them. `jobjectArray` in the `REPOSITORY` paragraph, and
+  `JNIENVPTR`, as the services of JNI are those of Java.
+- `NEW` with `USING`, which is only for Java classes, and arguments `BY REFERENCE` or `BY CONTENT`.
+- Object references in `MOVE`, `DISPLAY` and `INITIALIZE`, as the manual only has them in `SET`, `INVOKE`,
+  `CALL` and conditions. `INITIALIZE` of a group leaves them as they are.
+- A recursive call of a program or method which uses pointers.
+
+Objects are never freed, which a program cannot tell.
+
+GnuCOBOL has no object orientation, so these are refused for it. Micro Focus has its own, see
+[below](oo-micro-focus.md#object-oriented-cobol-of-micro-focus).
+
+- [Object-oriented COBOL of Micro Focus](oo-micro-focus.md)
+
+## The command line and the environment
+
+With `--dialect GC` and `MF` a program gets what comes after `--`, as in `cobaltite run PROG.cbl -- one "two 2"`, and the
+environment variables of the computer. With `--input` both are [in the description](../../using/input/README.md).
+
+| | GnuCOBOL | Micro Focus |
+| --- | --- | --- |
+| `ACCEPT ... FROM ARGUMENT-NUMBER`, `ARGUMENT-VALUE`, `COMMAND-LINE`, `ENVIRONMENT-VALUE` | ✔ | ✔ |
+| `DISPLAY ... UPON ARGUMENT-NUMBER`, `COMMAND-LINE`, `ENVIRONMENT-NAME`, `ENVIRONMENT-VALUE` | ✔ | ✔ |
+| `ACCEPT ... FROM ENVIRONMENT "X"` | ✔ | ✔ format 6 of `ACCEPT` (HRLHLHPDF801 of Enterprise Developer 4.0 to 11.0), with the name in an alphanumeric data item, not a literal, and an alphanumeric receiver; a value which `DISPLAY ... UPON ENVIRONMENT-NAME` and `ENVIRONMENT-VALUE` set comes first. For a variable which does not exist `ON EXCEPTION` runs, and the receiver is undefined (Visual COBOL and Enterprise Developer 4.0 to 11.0; 3.0, Net Express, Server Express and Object COBOL do not have the format): here it is not changed, statements of `ON EXCEPTION` which read it are refused, and a use of it later, until something is put there, ends the program, by the rules for the bytes which `READ` leaves undefined (in `cobaltite run` and compiled programs; Java does not run the statement) |
+| `SET ENVIRONMENT` | ✔ | ✘ not in its manual |
+| Spaces at the end of what a variable is set to | are cut off | are part of it |
+| `DISPLAY` of a number `UPON ARGUMENT-NUMBER` for which there is no argument | an exception | undefined by the manual, so the program ends with an error |
+
+For GnuCOBOL this is what cobc 3.2 does. For Micro Focus it is from its manual, which does not tell three things that
+we do as GnuCOBOL: `COMMAND-LINE` has the arguments without the name of the program, with one space between them; if
+there are no more arguments, the item stays as it is; and it gets spaces if there is no such variable. The name of the program, argument 0, is
+not supported. What a program sets is only for itself, and for finding its files.
+
+- [Options in the source](options.md)
+
+## Options of cobc
+
+Some options of cobc are rules, which `--rules` and the `rules` of a project give:
+
+| cobc 3.2 | Rules |
+| --- | --- |
+| `-std=ibm`, `-std=mf` | `GC,GC+IBM`, `GC,GC+MF` |
+| A `long` of C of 8 bytes, as on Linux, or of 4, as on Windows | `GC,GC-LP64`, `GC,GC-LLP64` |
+| `-fintrinsics=PI,E`, `-fintrinsics=ALL` | `intrinsics = ["PI", "E"]` or `["ALL"]` under `[names]`, in a rule file |
+| `-freserved=EXAMINE`, `-fnot-reserved=FILE`, `-freserved=FOO=DISPLAY` | `EXAMINE = "reserved"`, `FILE = "not-reserved"`, `FOO = { alias = "DISPLAY" }` under `[names.words]` |
+| `-freserved-words=ibm`, and the other lists which cobc has | `reserved-words = "ibm"` under `[names]` |
+| `-fregister=LIN,COL` | `"LIN"` and `"COL"` added to `registers` under `[names]`, after those of the dialect |
+| `-fhp-octal-literals=ok` (or `warning`, `archaic`, `obsolete`) | `hp-octal-literals = true` under `[types]` |
+
+With `hp-octal-literals` `%377` is the number 255, as cobc 3.2 takes it: also where characters are wanted, and
+`DISPLAY %17` shows `15`. It has up to 22 octal digits. Without the rule such a literal is an error, as with cobc.
+`-fhp-octal-literals=skip` and `ignore`, with which cobc takes it for 0, are not modelled.
+
+An alias must stand for a word which the dialect reserves. A reserved word whose syntax the dialect does not have
+can then not be a name, but is not understood either.
+
+The reserved words of GnuCOBOL, and the lists of `-freserved-words` (`acu`, `bs2000`, `cobol85`, `cobol2002`,
+`cobol2014`, `gcos`, `ibm`, `mf`, `mvs`, `realia`, `rm`, and `default`, which is as without it), are what
+`cobc --list-reserved` of 3.2 gives with them, without those which it calls context sensitive. A list in a file of
+one's own is not supported. `[names.words]` changes the words of the list. A word which GnuCOBOL reserves and these
+do not is a name where the source declares it; used as a keyword, strict mode reports it, as cobc does not compile
+anything then. What `$SET` with `OVERRIDE` frees is not looked at there. `names.reserved-words` is refused for
+other dialects, and `[names.words]` for all but GnuCOBOL and Micro Focus, which changes its words with directives too
+(see [Options in the source](options.md#options-in-the-source)).
+
+With `intrinsics` the name of an intrinsic function is that function without `FUNCTION`, also where an item has
+the name. `check` knows it; `run` and `java` refuse such a function, as they do with `FUNCTION ALL INTRINSIC` in
+the `REPOSITORY`.
+
+Without an option, cobc 3.2 also does these, and so do we with `--dialect GC`:
+
+- A copybook which is not in the library which `COPY ... IN` or `OF` names is taken from elsewhere, as if
+  there were no library, with a warning.
+- A name which is not defined only gets a warning after a condition on integers, literals of characters and
+  constants which is never true, such as `IF K < 16` with `78 K VALUE 115`: in the statements after it up to the
+  next condition or `ELSE`, also after the `END-IF`, until the end of the sentence. The model is in
+  `crates/cobaltite-semantics/src/never.rs`, with `EVALUATE`, `WHEN` and `PERFORM ... UNTIL`; the rule is
+  `names.warn-after-constant-conditions`. `check` has a remark for it, and `run` refuses it.
+
+## LINE SEQUENTIAL files of Micro Focus
+
+By its manual, with the default run-time switches N (on) and T (off): a NUL is written before each
+character up to x"1F", and taken away again when read; a tab without one becomes spaces up to the next
+column after a multiple of 8; spaces are not written as tabs. Lines end with x"0D0A" on Windows and
+x"0A" on UNIX (BKFHFHORGSS005), by `platform` of the rules, not the machine that runs Cobaltite (see
+[semantic-rules.md](../../execution/semantic-rules.md)); without it they are neither read nor written. Such files can be opened `I-O`, and `REWRITE` replaces the line which was read last
+with one which is as long on disk, or gives 44 if it is longer. What the manual does not tell ends the program
+as not supported: `REWRITE` with a line which is shorter on disk, a line which is longer than the record,
+whose rest the next `READ` gets, and a control character without a NUL before it. Java does the same.
+
+## Files which are not there, for Micro Focus
+
+With the directive `OPTIONAL-FILE`, the default (HRCDRHCDIR4W), `OPEN I-O` and `OPEN EXTEND` take a file as `OPTIONAL`
+unless it is `NOT OPTIONAL` (`OPEN` in HRLHLHPDFA07): one which is not there is made, and the status is 05, which is for
+an `OPTIONAL` file that was not there. This is so for sequential, line sequential, relative and indexed files. Before,
+only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and GnuCOBOL. With `NOOPTIONAL-FILE`, `I-O` gives
+35. `EXTEND` of such a file is refused then, as `OPEN` tells that it is made and the directive that it is an error.
+
+## Environment variables of files, for IBM
+
+A file is where the environment variable `DD_` and its name says, or the one with the name alone, or else at the name
+itself; for IBM the name is the external name of the assignment-name, after `label-` and `S-` or `AS-` (p. 142 of
+SC27-8713-03). The interpreter, the native code and Java do the same.
+
+For IBM the variable with the name alone holds the options of a dynamic allocation, not a path (the
+rule `run.files.variable-contents = "allocation"`, "Assignment name for environment variable", pp. 143-145):
+
+- `PATH(` and an absolute path for QSAM and line-sequential files, which is then the file.
+- Or `DSN(` and a data set of z/OS, with the options which pp. 144 and 145 draw for QSAM and for VSAM files. A data
+  set cannot be allocated here, so `OPEN` gives the status 98, as it does for options which are not valid (p. 143),
+  also for `SORT ... USING` and `GIVING`; the options are checked as drawn, the values themselves are those of z/OS.
+
+The other dialects take the value as a path:
+
+- GnuCOBOL (cobc 3.2 with
+  `-std=default` and `ibm`, measured by hand) take the value as a path, `"path"`, and so does RM/COBOL (User's Guide
+  of RM/COBOL 12, pp. 24-25 and 68-70): `PATH(...)` is then a name in a folder `PATH(` which is not there.
+- Micro Focus takes it as a path too, but finds it in its own way, below.
+
+## Environment variables of files, for Micro Focus
+
+Micro Focus maps the name of a file, a literal, the contents of a data item or the name of `ASSIGN TO EXTERNAL`,
+element by element (the rule `run.files.variable-contents = "micro-focus"`; ファイル名マッピング, BKFHFHNAMEU002 of
+Enterprise Developer 11.0, the same as Filename Mapping, xyn1742952235418 of Visual COBOL 11.0).
+
+How an element is mapped:
+
+- The elements are the parts between separators, `\` on Windows and `/` on UNIX.
+- For each, a `$` before it is left out and the
+  variable `dd_` and the element is looked for, then `DD_` and the element ("Filename Mapping" of mgfile, Server
+  Express 4.0 SP2, Examples 1 and 2), and the element alone only with `ASSIGN TO EXTERNAL` or with the `$`.
+- The value found takes the place of the element, which is otherwise kept, but for an element with `$` in a name with a
+  separator, which is left out with its separator.
+- So `ASSIGN TO "$file1"` is at `dd_file1`, then `file1`, or else at
+  `$file1` (HHFLCHNAME06), and a literal `"F"` is not at the variable `F`.
+- Of `ASSIGN TO EXTERNAL UT-S-MASTER` the
+  name is what is after the last hyphen, `MASTER` (HRLHLHPDF209, BKFHFHNAMES006); with nothing after it the program
+  is not executed.
+- The options `PATH(` and `DSN(` of IBM are not read.
+- The separator is that of the platform, which
+  the rules tell (`platform = "windows"` or `"unix"`), not the computer the program runs on; when it is not known, a
+  name which the two would map apart is not opened and the program stops, saying why.
+
+Not supported, and refused when they come:
+
+- `$$` and a Fileshare server.
+- A value with `;`, which gives several paths (BKFHFHNAMES009).
+- A value which begins with `<`, `>` or `|`, which is a pipe (BKFHFHNAMES012).
+- An element with `$` at the end of a name
+  with a separator which no variable maps, as the page does not tell what is left then.
+
+Quotes and escapes, both set in the run-time configuration (see below):
+
+- A name with spaces is in quotes,
+  which are not part of it (Example 2 of ファイル名の動的割り当て, BKFHFHNAMES005), on every platform: the quote is
+  the tuner `filename_quote_char`, `"` by default, and two of them stand for one (HRRTRHRTCF11, which names no
+  platform).
+- With the tuner `filename_escape_char` the character after it is part of the name as it is, and the
+  escape is not (HRRTRHRTCF12); an escape before `$`, `\` or `/`, or at the end, is refused, as no page tells what
+  the mapping does with it.
+
+The procedure of the mapping is that of the version which the rules give (`syntax = "MF:<version>"`); without a
+version it is that of the last one, as above. The pages of the versions differ in three ways, and each version
+follows its own pages:
+
+- Every element is mapped from Server Express 4.0 SP2 and Net Express 5.0 on (fhname of Server Express 4.0 SP2 and
+  5.0 and of Net Express 5.0; fhname_7 of Net Express 5.1 WrapPack 1 and Server Express 5.1 WrapPack 2;
+  BKFHFHNAMEU002 of Enterprise Developer 3.0 to 11.0). Enterprise Developer 2.1 to 2.3, whose pages are not on the
+  mirror, come between versions which map every element, and do the same.
+- Only the first element is mapped in Server Express 1.0, 2.0 and 2.2 and Net Express 3.0, 3.1 and 4.0 (their
+  fhname; for Server Express 2.2 its Japanese page, the only one found). The rest of the name is kept as written.
+- `DD_` is looked for after `dd_` from Server Express 4.0 SP2 on (mgfile of 4.0 SP2, BKFHFHNAMEU002). Each earlier
+  fhname names only `dd_`, without saying that `DD_` is not looked for (Object COBOL 4.1 looks for both), so there
+  a name which only a `DD_` variable maps is refused.
+- `.` in the element is written `_` in the name of the variable in Server Express 1.0 to 2.2 ("you must replace the
+  "." with the underscore character", fhname); not in Net Express, nor from Server Express 4.0 SP2 on.
+
+Object COBOL 4.1 (`MF:OC4.1`, and level 10) has a procedure of its own (2.3 of its fhname):
+
+- only the first element, by `dd_` or `DD_` with `.` written `_`, and with `ASSIGN TO EXTERNAL` by the element
+  alone;
+- a name which starts with the separator, `-` or a digit is not mapped;
+- refused: `$`, of which the page tells nothing; an EXTERNAL name with a hyphen, of which only "the last element
+  of the filename following the final hyphen is significant", not what file it is; and `dd_` and `DD_` both set,
+  to different paths.
+
+Level 11 alone (`MF:11`) is Net Express 3.0 and 3.1 on Windows and Server Express 2.0 and 2.2 on UNIX: the platform
+of the rules tells which.
+
+Where the pages do not tell the version apart, a name is opened only if every procedure that the version can have
+gives the same file; otherwise the program stops, saying which files the procedures give:
+
+- level 12: Net Express 4.0 maps the first element, Server Express 4.0 SP2 every element.
+- Server Express 4.0 SP1 (`MF:SX4.0SP1`): its English File Handling is on no mirror and in no capture of the
+  Wayback Machine. Its Japanese fhname has the same bytes as that of 2.2, and the Japanese pages of Server Express
+  5.0 and 5.1 still say the first element where the English ones say every element, so the Japanese pages after
+  2.2 do not tell the procedure.
+- levels 1 to 9: mapping by `dd_` is there (COBOL 4.0.5 for DG/UX), but no page of its procedure was found, so
+  every procedure above counts.
+
+`ASSIGN TO DYNAMIC data-item` takes the name of the file from the item when the file is opened (HRLHLHPDF209;
+BKFHFHNAMES005 and its example HHFLCHNAME02), mapped as the contents of other items, so by `dd_` and `DD_` but
+not by the name alone. A literal is not allowed with it (HRLHLHPDF209). Where the program does not declare the
+item, the compiler of Micro Focus makes one, PIC X(255) (BKFHFHNAMES005), and so does Cobaltite: an item of level
+77 in the working-storage section, without VALUE, which the program can move to. The sentence of HRLHLHPDF209
+(also lhpdf209 of Server Express 4.0 SP2 and lrpdf2 of Object COBOL 4.1) "If the DYNAMIC option is used, the word
+specified for the external file-name is interpreted as external-file-reference" goes against the same page ("the
+value of literal-1 or data-name-1 ... is the specified file's name") and BKFHFHNAMES005; the latter two are followed.
+
+COBDATA gives locations, apart by `;` on Windows and by `:` on UNIX, in which a file whose name, after the
+mapping above, has no `\` or `/` is looked for (環境変数, HRENRHENVV01 of Visual COBOL 11.0, the same from 4.0
+on).
+
+- What that page leaves open is from COBDATA of Server Express 4.0 SP2 (cyaenv, 付録 A): an empty location is
+  the current directory, the first location in which the file can be read is taken, and a file which is in none is
+  made in the first.
+- A name which begins with `-` is refused while COBDATA is set, as that page says neither `dd_`
+  nor COBDATA maps it and the pages of 11.0 do not tell; so is any name while the platform is not known, as the
+  separator of the locations goes by it.
+
+The tests `variables_hold_paths_for_micro_focus`, `assign_to_dynamic` and
+`platform_constants_not_known` of `cobaltite-interp`, `filename_mapping_of_micro_focus` and `cobdata` of
+`cobaltite-runtime` and `filename_mapping` and `assign_to_dynamic` of `cobaltite-java` pin it. The interpreter,
+the native code and Java do the same.
+
+With `DIALECT"ACU"`, a name with a sub-path is looked for in the locations of COBDATA as well, as a name without
+one is: "Users modernizing RM/COBOL or ACUCOBOL-GT legacy code can use a sub-path in the file assignment, but only
+by compiling with the relevant DIALECT or IDXFORMAT values" (HRENRHENVV01 of Enterprise Developer and Visual COBOL
+3.0 to 11.0).
+
+- So `d/in.txt` with `COBDATA=/a:/b` is `/a/d/in.txt` or `/b/d/in.txt`, the first that can be read.
+- Only `DIALECT"ACU"` does it here: `DIALECT"RM"` is refused when compiled, an `IDXFORMAT` other than `"0"` and
+  `"8"` where an indexed file is opened (see [the file handler configuration](#the-file-handler-configuration-of-micro-focus)),
+  and the `ACU` directive alone is not DIALECT.
+- Refused: a name from the root (`/` or `\` first, or a drive on Windows), as the page does not tell whether it
+  is put after a location.
+- Tests: `cobdata` of `cobaltite-runtime`, `cobdata_subpaths` of `cobaltite-java`, and `cobdata-acu-mf` of the
+  compile tests of `cobaltite-cli` (the interpreter and native code).
+
+The extended file mapper, Mfextmap (BKFHFHNAMEU003 and BKFHFHNAMES016 to BKFHFHNAMES019 of Enterprise Developer
+11.0, with the example HHFLCHNAME04; Visual COBOL has no such pages), is read when the run-time configuration file
+has `set environment_mapper=TRUE` (HRRTRHRTCF06; the default is FALSE; see the run-time configuration below).
+
+- Where `mfextmap.dat` is looked for (BKFHFHNAMES017): in each folder of MFEXTMAP when it is set, and the first
+  folder which has the file gives the entries; when none has it, the environment alone counts. Without MFEXTMAP:
+  the current folder, then each folder of COBDIR.
+- Several paths: MFEXTMAP and COBDIR can each have several ("Both MFEXTMAP and COBDIR can have multiple paths
+  defined", BKFHFHNAMES017 and Mapper File Location of fhname, Net Express 5.1), apart by `;`, the form of COBDIR
+  on Windows (`[;] path-name [; path-name ] ...`, 1.12 of prwrit, Object COBOL 4.1). An empty path is the current
+  folder.
+- Each of its lines is an assigned name and then the physical name, in quotes when it has spaces
+  (BKFHFHNAMES016), and in the mapping above its names count as environment variables.
+- The tuner is for native COBOL only (HRRTRHRTCF06), so the
+  interpreter and the native code read the mapper and Java does not.
+
+Refused, saying why:
+
+- The mapper on UNIX, as
+  MFEXTMAP is among the environment variables of Windows (HRENRHENVV01) and not of UNIX (BKCYCYAENV), and Object
+  COBOL 4.1 says it is not there on UNIX, and on a platform which is not known.
+- A name which `mfextmap.dat` and the
+  environment give with other values, or which matches only in another case, as no page tells which wins.
+- Options after the physical name, such as `(printer)`, which no page describes.
+
+The test `external_file_mapper` of `cobaltite-runtime` pins it.
+
+A literal name keeps its spaces, as the compiler puts it in quotes (BKFHFHNAMES004). The value of a data item
+with spaces in it, not in quotes, is refused when the file is opened:
+
+- BKFHFHNAMES005 says that on Windows such a
+  name has to be in quotes, and no page of 11.0 or before tells what it is without them (read: BKFHFHNAMES002,
+  BKFHFHNAMES005, HRRTRHRTCF11 `filename_quote_char`, cyaenv of Server Express 4.0 SP2, and HRCLRHCALL0A, where a
+  name ends at its first space, but that is the name of a program).
+- The value is in quotes on UNIX too: only the
+  Windows example of BKFHFHNAMES005 has them, but HRRTRHRTCF11 names no platform, and they were refused before
+  for that example alone.
+
+The tests `filename_mapping_of_micro_focus` and `quotes_and_escapes_of_the_configuration`
+of `cobaltite-runtime` pin it; the interpreter, the native code and Java do the same, Java with the default quote,
+as it reads no configuration (below).
+
+Checked and found silent, 2026-12-19: the fhname of Server Express 1.0 to 5.1, Net Express 3.0 to 5.1 WrapPack 1
+and Server Express 5.1 WrapPack 2, Object COBOL 4.1 (fhname 2.3 and 2.3.5, pradva 2.4, prwrit 1.12), Enterprise
+Developer 3.0 to 11.0 (BKFHFHNAMEU002, BKFHFHNAMES016 to BKFHFHNAMES019, HRLHLHPDF209, HRLHLHCLANU005, HRRTRHRTCF06),
+the English File Handling pages of Enterprise Developer 11.0, Server Express 4.0 SP2 cyaenv and cyconf, and the
+samples and `oocobol.err` of Personal COBOL 1.1 (1996):
+
+- Case of the word of `ASSIGN TO EXTERNAL` for `dd_`: HRLHLHCLANU005 makes lower-case letters equal to upper-case
+  ones in COBOL words and folds externalized names without a literal to upper case, but does not list
+  external-file-reference; no page tells the case which `dd_` gets. Cobaltite takes the word in upper case.
+- `$` in the last element of a name with a separator, which no variable maps: the fhname pages say that the element
+  is left out "together with the first slash", and none tells what is left when the element is the last.
+- Mapper against the environment with other values, and a name which matches only in another case: Mapper File
+  Location of fhname and BKFHFHNAMES017 say the environment alone counts when the file is not there, and
+  BKFHFHNAMEU002 calls the mapper entries extended environment variables, but no page tells which wins when both
+  have the name.
+- Options after the physical name: BKFHFHNAMES016 and Mapper File Structure of fhname (Net Express 5.1) give
+  `myfile "my file name(printer)"` as the place for a file handler option, but no page of those versions tells
+  which options exist or what they do.
+
+## Device names of Micro Focus
+
+With `device_name_detection` TRUE, its default (HRRTRHRTCF1S), a file whose name, after the filename mapping, is
+the name of a device is opened on the device; the name can come by the static, the dynamic or the external
+assignment (BKFHFHNAMES011). Which names, on which platform:
+
+| Name | UNIX | Windows | What it is |
+| --- | --- | --- | --- |
+| `:CI:`, `stdin` | ✔ | ✔ | the standard input, which `ACCEPT` reads |
+| `:CI`, `RDR` | refused | ✔ | the same |
+| `:CO:`, `stdout` | ✔ | ✔ | the standard output, which `DISPLAY` writes |
+| `:CO` | refused | ✔ | the same |
+| `:CE:`, `stderr` | ✔ | ✔ | the standard error, which `DISPLAY UPON SYSERR` writes |
+| `ERR`, `ERR:` | refused | ✔ | the same |
+| `CON`, `CON:` | refused | ✔ | the console: the standard input for `OPEN INPUT`, the standard output for `OUTPUT` and `EXTEND` |
+| `NUL`, `:BB` | refused | ✔ | what is written is discarded |
+| `LPT1`, `LPT2` | files | refused | printers |
+| `PRN`, `LST`, `LPT`, `:LP`, `LPT3` and on | refused | refused | printers |
+| `COM1`, `COM2` and on, `AUX` | refused | refused | communications ports |
+| `PUN` | refused | refused | the standard auxiliary stream |
+
+Where the names come from:
+
+- On UNIX the devices are those of Server Express 4.0 SP2, in the case they are in (15.2.1 of prdevc); `LPT1` and
+  `LPT2`, which `PRINTER` and `PRINTER-1` are assigned to, are files in the current directory (15.2.3 of prdevc;
+  BKCGCGRMCIS002F004). The other names of HRRTRHRTCF1S, which names no platform, and of BKFHFHNAMES011, and the six
+  names in another case, are refused there, as no page tells which counts on UNIX.
+- On Windows the names are those of
+  the 32-bit run-time system of Object COBOL 4.1 (Table 14-1 of prdevc) and of HRRTRHRTCF1S, in any case, as
+  BKFHFHNAMES011 and HHFLCHNAME05 assign `con` and `lpt1:`; a colon may follow `CON`, `PRN`, `LPT1` to `LPT3`, `COM1`
+  and `COM2` (BKFHFHNAMES011), and `ERR` (Table 14-1).
+- Printers and ports are refused, as no page tells what is printed or sent.
+- Where the platform is not known, a name is refused unless it is the same on both.
+
+Only sequential and line sequential files can be on a device (16.2.2 of prdevc, Object COBOL 4.1):
+
+- Relative and
+  indexed files are refused, and so are sequential files with records of varying length, as no page tells whether
+  their headers are read and written there.
+- `OPEN I-O` of a device, reading the standard output, the standard error
+  or `NUL`, and writing the standard input are refused, as no page tells what they do.
+- A record is read from what
+  `ACCEPT` reads, a line for a line sequential file and as many bytes as the longest record for others, so that
+  `ACCEPT` gets what comes after it; what is written goes where `DISPLAY` writes, in order with it.
+- `SORT` and `MERGE` read and write them the same way with `USING` and `GIVING`.
+- With `device_name_detection` FALSE the names are names of files.
+- JVM COBOL uses the file handler of Micro Focus by default (GUID-531C23B5), without the devices `LPT2` and on
+  (BKDNDNMIGRS006), and `device_name_detection` is a tuner of native COBOL, so Java takes the names as devices, as the
+  default does.
+
+The tests `device_names_of_micro_focus` and `files_on_devices` of `cobaltite-runtime`,
+`devices_of_micro_focus` and `device_name_detection` of `cobaltite-interp`, `devices` of `cobaltite-java` and
+`devices-mf` of the compiled programs pin it.
+
+## The run-time configuration of Micro Focus
+
+The run-time configuration file is read when the run starts, before the first statement, by the rule
+`run.configuration = "micro-focus"` (HRRTRHRTCF01 of Enterprise Developer 11.0).
+
+Where it is:
+
+- COBCONFIG names it; without
+  COBCONFIG it is `$COBDIR/etc/cobconfig` on UNIX (14.2 of cyconf, Server Express 4.0 SP2) and `$COBDIR\cobopt.cfg`
+  on Windows (3.5.3 of fhname, Net Express 3.1).
+- Where the platform is not known, the run is refused only if one of the two is there.
+- A file which is not there is no error (HRRTRHRTCF01).
+
+What it holds:
+
+- Its lines are as HRRTRHRTCF01S001 tells:
+  `set tuner=value`, `setenv name value`, `#` comments and blank lines, at most 80 characters; a number with a
+  leading 0 is octal and with `0x` hexadecimal (14.3 of cyconf).
+- A line which is wrong, or a value out of the range
+  of its tuner, stops the run, as COBRT079 does (HRERRHRERR1T), unless `cobconfig_error_report` was set to FALSE
+  before it, when the line is left out (HRRTRHRTCF04).
+- A name which is no tuner is not told of (14.4 of cyconf);
+  a tuner written in other letters is refused, as no page tells whether the case counts.
+- `setenv` sets the variable
+  for the run, over the environment, on UNIX (HRRTRHRTCF01); on Windows, and where the platform is not known, it is
+  refused.
+
+Of the 53 tuners of HRRTRHRTCF02, these change what Cobaltite does, and are done by their pages:
+
+| Tuner | Page | What it does |
+| --- | --- | --- |
+| `cobconfig_error_report` | HRRTRHRTCF04 | FALSE: wrong lines after it are left out |
+| `command_line_accept` | HRRTRHRTCF0R | TRUE: the first ACCEPT behaves as ACCEPT FROM COMMAND-LINE, and the first READ of a line sequential file on the standard input gets the command line; those after it read the input (Passing the Command Line, Micro Focus COBOL for UNIX, MPE/iX 5.0). What the pages do not agree on is refused: an ACCEPT of another program, or a READ, after an ACCEPT took it; an ACCEPT, or a READ of another file or opening, after a READ took it; a first ACCEPT into an item which is not alphanumeric; a first READ of a file which is not line sequential |
+| `current_year`, `current_month`, `current_day` | HRRTRHRTCF0V, HRRTRHRTCF0U, HRRTRHRTCF0T | the date which `ACCEPT` and the functions get; the others stay those of the computer |
+| `current_hour`, `current_minute`, `current_second` | HRRTRHRTCF1A, HRRTRHRTCF1B, HRRTRHRTCF1C | the same for the time |
+| `datewarp_dynamic`, `timewarp_dynamic` | HRRTRHRTCF1D, HRRTRHRTCF1N | TRUE: the date or the time goes on from what is set, as the clock does |
+| `device_name_detection` | HRRTRHRTCF1S | TRUE, the default: names of devices are devices (device names, above); FALSE: they are names of files |
+| `environment_mapper` | HRRTRHRTCF06 | the external file mapper, above; Windows only |
+| `filename_quote_char`, `filename_escape_char` | HRRTRHRTCF11, HRRTRHRTCF12 | the quote and the escape of file names, above |
+
+A date which is not one, such as `current_day=31` with a month of 30 days, or a date or time set in part
+dynamically and in part not, is refused, as the pages do not tell what then.
+
+`mainframe_floating_point` (HRRTRHRTCF1I, FALSE by default, native COBOL only) and the environment variable `MAINFRAME_FLOATING_POINT`, which wins over it ("環境変数の設定はチューナーの設定よりも優先されます"; HCOMCMFLTPRUNNING), choose the format of COMP-1 and COMP-2: `true` the hexadecimal format of IBM, any other value IEEE ("「true」以外に設定した場合は、「false」に設定した場合と同じ効果があります", HCOMCMFLTPS006, HCOMCMFLTPS007; cyaenv of Server Express 4.0 SP2).
+
+- Taken: the tuner FALSE, and a variable other than `true`, as IEEE is what the rules of Micro Focus give (NONATIVE-FLOATING-POINT, the default, HRCDRHCDIRBD).
+- A `setenv` in the configuration file wins over the environment.
+- Not refused when every program of the run was compiled with `NATIVE-FLOATING-POINT`, which makes them IEEE whatever the variable and the tuner say (HRCDRHCDIRBD, HCOMCMFLTPS002, HCOMCMFLTPS007). If one program of the run lacks it, the run is refused as below.
+- Refused when the run starts: the hexadecimal format, from the variable `true`, or from the tuner TRUE when the variable is not set. The pages give its range (HCOMCMFLTPS010) and say that the results are "IBMメインフレームと互換性のある" (cyaenv), but they do not tell how the run computes with it, nor what DISPLAY shows of such an item; here the format is fixed when the program is lowered.
+- Refused: `TRUE`, `True` and other spellings of `true`, as the pages do not tell whether they count as `true`.
+- In JVM COBOL the directive MAINFRAME-FLOATING-POINT chooses the format instead (GUID-1A961A27).
+
+Checked on 2026-12-19: HRRTRHRTCF1I, HRCDRHCDIRBD, GUID-1A961A27, HRENRHENVV01, BKCYCYAENV, HCOMCMFLPT, HCOMCMFLTPUSING, HCOMCMFLTPS002, HCOMCMFLTPRUNNING, HCOMCMFLTPEVAR, HCOMCMFLTPS005 to HCOMCMFLTPS008, HCOMCMFLTPS010 (Enterprise Developer 11.0) and cyaenv of Server Express 4.0 SP2.
+
+Each of the other 38 tuners was decided
+by its page (2026-12-19). Those which by their pages change only the speed, the memory, what is traced, logged or
+dumped, a debugger, or what is outside the program take any value which their pages allow, and a value which their
+syntax does not allow stops the run with COBRT079:
+
+| Tuners | Pages | Why nothing that the run gives changes |
+| --- | --- | --- |
+| `default_cancel_mode`, `subsystem_cancel_mode` | HRRTRHRTCF0Y, GUID-F8CFC95F | "プログラムの動作については、論理キャンセルでも物理キャンセルでも変わりはありません" |
+| `dynamic_dictionary_limit`, `memory_free_check_size`, `memory_strategy`, `shared_memory_segment_size` (from 8192) | HRRTRHRTCF10, HRRTRHRTCF0N, HRRTRHRTCF0O, HRRTRHRTCF18 | memory, and checks of memory which a program here cannot damage; `memory_strategy` takes only the combinations which its page allows |
+| `core_filename`, `stackdump_on_error`, `stackdump_filename`, `debug_on_error`, `debugger_command`, `profile_behavior`, `mfpm_logging(option)`, `os_error_log` | HRRTRHRTCF1U, GUID-01F265AD, GUID-416FFB20, HRRTRHRTCF0W, HRRTRHRTCF0X, HRRTRHRTCF16, HRRTRHRTCF1L, HRRTRHRTCF1R | dumps, a debugger, the profiler, traces and the event log of Windows |
+| `signal_regime(sig)`, `signal_regime=1`, `reduce_java_signals`, `putenv_interface`, `no_mfredir`, `remote_64bit_access` | HRRTRHRTCF0J, GUID-CB638058, GUID-9725BA66, HRRTRHRTCF1Q, GUID-ECF9AC56 | signals from outside, the options of the JVM, the function which sets the environment, the search for _MFREDIR, remote file systems |
+| `lock_mode`, `printer_redirection` | HRRTRHRTCF0C, HRRTRHRTCF0E | how locks are put in the files for other processes, only with FILEMAXSIZE=4; whether printed lines go through the spooler of Windows |
+| `keisen_white`, `dbcs_text_enable_clip` | GUID-16C13212, GUID-348A29A9 | colours and pixels in a GUI window of Windows |
+| `mfpm_access_cancelled_data`, `mfpm_external_data31`, `entry_point_mapper_alias_exists_error`, `entry_point_mapper_search_order` | HRRTRHRTCF1J, HRRTRHRTCF1K, HRRTRHRTCF1P, HRRTRHRTCF1F | they count only for AMODE programs, which the directive AMODE makes and which are refused, or with the entry point mapper, which is refused below |
+
+`core_on_error` takes 0 and 3, and 131 on Windows: at 1, 2, 129 and 130 the process ends after the core file
+without the files being closed, which "データ ファイルが破損されることがあります" says can damage them, without
+telling how; 129 to 131 are only for Windows (HRRTRHRTCF0M). These are taken only with their defaults:
+
+| Tuner | Page | Why another value is refused |
+| --- | --- | --- |
+| `acu_library` | GUID-DD639017 | what aculibs then gives F-ERRNO and the other external items comes from filesys.def and the file system, which no page lists |
+| `ansi_input_mode` | HRRTRHRTCF03 | which characters the ANSI and OEM sets have depends on the code pages of Windows, which the page does not name |
+| `arguments_are_initial` | HRRTRHRTCF0P | it tells apart a run by a trigger (`run`, `cobrun`) and one by an executable, and a run here is neither |
+| `command_line_linkage` | HRRTRHRTCF05 | it works only in a linked executable; the directive COMMAND-LINE-LINKAGE is done. Its default is FALSE on Windows and TRUE on UNIX, so it is refused where the platform is not known |
+| `entry_point_mapper` | HRRTRHRTCF1E | the page does not tell where the names which it maps come from |
+| `error_on_duplicate_entry_point` | HRRTRHRTCF1T | RTS 119 comes when a program is loaded, and the page does not tell when that is |
+| `intra_process_record_locking` | HRRTRHRTCF0S | FALSE leaves the sharing and locks of a file open twice in the process to the operating system, which the page does not tell of |
+| `screen_cols`, `screen_lines` | HRRTRHRTCF0F, HRRTRHRTCF0G | the screen is the terminal's or that of the description of the input; the pages do not tell what 0 is or what happens when the console cannot have that size. Any value is refused, as the default is not one which can be written |
+| `strict_file_locking` | GUID-0DC41FD2 | the earlier locking and sharing which FALSE gives back are not told of |
+
+The configuration is for native COBOL; JVM COBOL reads COBCONFIGJVM, a Java properties
+file whose keys no page lists (HRRTRHRTCF01), so Java refuses the run when COBCONFIGJVM is set. The tests
+`tuners_of_the_configuration_file`, `where_the_file_is` and `date_and_time_of_the_configuration` of
+`cobaltite-runtime`, `run_time_configuration` of `cobaltite-interp` and `configuration_of_jvm_cobol` of
+`cobaltite-java` pin it; the native code does the same as
+the interpreter.
+
+## The file handler configuration of Micro Focus
+
+The file handler configuration file is read when the run starts, after the run-time configuration file, by the same
+rule `run.configuration = "micro-focus"`. Options which change what a program sees are taken only with their
+defaults; a format of indexed files other than the default refuses, when the run starts, a run which opens an
+indexed file.
+
+Where it is (pages of Visual COBOL 2.3 Update 2 unless named):
+
+- EXTFH names it, also when `setenv` of the run-time configuration file sets EXTFH; otherwise it is `extfh.cfg`
+  (BKFHFHCNFGU002).
+- The pages of 2.3 do not tell where `extfh.cfg` is. Those which do agree: on UNIX `$COBDIR/etc/extfh.cfg`, then the
+  current folder (6.1 of fhcnfg, Server Express 4.0 SP2; BKFHFHCNFGU002 of Visual COBOL 8.0); on Windows the current
+  folder, then `%COBDIR%\etc\extfh.cfg` (BKFHFHCNFGU002 of Visual COBOL 8.0).
+- The first of these which is there counts; none is no error. Where the platform is not known, the run is refused
+  only if both of the last two are there.
+- A COBDIR with several paths (`;` on Windows, `:` on UNIX) is refused, as no page tells in which of them to look.
+
+What it holds:
+
+- Tags in square brackets, which tell which files the options after them apply to (`[XFH-DEFAULT]`, a folder, an
+  extension, a name; GUID-040699E3), and options as `NAME=value` (HRFLRHEXFH0P).
+- Which files a tag applies to is not decided here: a value which is refused is refused under any tag.
+- Refused when the run starts, before its first statement: a line which is neither a tag nor an option (no page tells
+  of comments in this file), an option before the first tag (no page tells which files it applies to), and a name
+  which is none of the 71 options of HRFLRHEXFH0P and the 6 of striping (BKFHFHCNFGS008), also one of the 71 written
+  in other letters. The names and values of the options of striping are in any case ("大文字と小文字を区別しません",
+  BKFHFHCNFGS008; `Striping=on` in BKFHFHCNFGS009); no page tells that of the others.
+
+The 77 options, each decided by its page (HRFLRHEXFH0Q to HRFLRHEXFH32, the `GUID-` pages of the list, and
+BKFHFHCNFGS008 for striping):
+
+| Options | Taken |
+| --- | --- |
+| `COMMITFLUSH`, `FASTREAD`, `FILEPOINTERSIZE`, `FSIDXINTEGRITY`, `IDXDATBUF`, `INDEXCOUNT`, `LOADONTOHEAP`, `LOG`, `LOGFILENAME`, `NODESIZE`, `RELDATBUF`, `SEQDATBUF`, `TRACE`, `TRACEFILEEXTEND`, `TRACEFILENAME`, `WRITETHRU` (16) | any value: they change only the speed, the memory, traces, logs, Fileshare or what is on the disk |
+| `IDXFORMAT` | `0`, the default, and `8`, which `0` is the same as ("8 と同等", HRFLRHEXFH15); `17` to `21` cannot be under `[XFH-DEFAULT]` (HRFLRHEXFH15) and are refused there; another format is taken, and a run with a statement which opens an indexed file, `OPEN` or `SORT` or `MERGE` with `USING` or `GIVING`, is refused when it starts, before its first statement, unless the program has the directive `IDXFORMAT`, which wins over the file |
+| `IDXNAMETYPE`, `LSFILETERM`, `LSRECDELIM`, `RELRECDELIM` | only the default of the platform (`0`, `ON`, `0D0A`, `0D0A` on Windows; `1`, `OFF`, `0A`, `0A` on UNIX); refused where the platform is not known |
+| `C$FORMAT`, `CONVERTSTATUS`, `DATAFILE`, `FILESUFFIX`, `INDEXFILE`, `INTEROP`, `STRIPE-x` | not at all: they have no default, and what they do is not done here |
+| `MAXSTRIPEDIGITS`, `MAXSTRIPEFILES`, `MAXSTRIPESIZE`, `STRIPENAMETYPE`, `STRIPING` (striping, BKFHFHCNFGS008) | only with their defaults, `2`, `16`, `1073741824` (1 GB), `0` and `OFF` |
+| the other 44 | only with their defaults, such as `SPACEFILL=ON`, `KEYCHECK=ON`, `LOCKTYPE=0` and `FILEMAXSIZE=8` |
+
+The directive `IDXFORMAT` (HRCDRHCDIR3N) is taken with any integer from 0 to 255 but `"2"`, which cannot be with
+`ANS85`. With `"0"` or `"8"` a program runs as without it; with another format, a program which opens an indexed file
+is refused at that statement when it is compiled, and one which opens none runs.
+
+An EXTERNAL indexed file whose programs differ in `IDXFORMAT` is refused, as no page tells which program's directive
+it is opened with. The interpreter and native code agree:
+
+- With a file handler configuration file whose `IDXFORMAT` is not done here, the run is refused when it starts if one
+  program opens the file and one program which describes it has no `IDXFORMAT`, whichever program comes first
+  (`extfh-idxformat-external-mf`, `extfh-idxformat-external-first-mf`). A `GLOBAL` file opened only in a program
+  inside its own is refused in the same way (`extfh-idxformat-global-mf`).
+- A program whose description has another format than the others is refused when it is called, as other differences
+  in the descriptions of an EXTERNAL file are (`external-idxformat-differs-mf`). `"0"`, `"8"` and no directive count
+  as the same format (`external-idxformat-same-mf`).
+- Searched: the EXTERNAL clause (HRLHLHPDF409) refers to the manuals of file handling, and the File Control Entry
+  (HRLHLHPDF209) lists only clauses which must be the same; see [the search record](../../evidence/README.md#micro-focus-idxformat-of-external-files-t0430-2026-12-25).
+
+The JVM translation does not read the file handler configuration file yet. The tests `options_of_the_list_hrflrhexfh0p`,
+`lines_of_the_file_guid_040699e3` and `where_the_file_is_bkfhfhcnfgu002` of `cobaltite-runtime`,
+`index_format_hrcdrhcdir3n` of `cobaltite-interp`, and `extfh-idxformat-mf`, `extfh-idxformat-sort-mf`, `extfh-idxformat-none-mf`,
+`extfh-idxformat-given-mf`, the five EXTERNAL and GLOBAL cases above and `extfh-option-mf` of the compile tests of `cobaltite-cli` (the interpreter and native
+code) pin it.
+
+## What can be executed
+
+| | State |
+| --- | --- |
+| `MOVE`, `INITIALIZE`, `SET` | ✔ `INITIALIZE REPLACING` with an item after `BY` not for a group with `OCCURS DEPENDING ON` |
+| `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `COMPUTE` with `ROUNDED`, `ON SIZE ERROR` | ✔ for Micro Focus (and RM/COBOL), a size error without `ON SIZE ERROR` whose value the manual leaves undefined ends the program; `HOSTARITHMETIC`, `TRUNC` and items which hold their bytes are executed as their pages say ([semantic-rules.md](../../execution/semantic-rules.md#micro-focus)) |
+| `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `CONTINUE`, `STOP RUN`, `STOP` with a literal, `GOBACK` | ✔ |
+| `CORRESPONDING` for `MOVE`, `ADD` and `SUBTRACT` | ✔ not if one of the items has a name which is there more than once, nor if one of the moves is not permitted |
+| `ALTER` | ✔ not of a `GO TO` with `DEPENDING ON`, which cobc 3.2 allows. For IBM and the standard, sections from 50 are as at first each time control comes from a section with another number, except when it comes back from a `PERFORM` in them. For GnuCOBOL they stay as they were |
+| `STRING`, `UNSTRING`, `INSPECT` | ✔ |
+| `SEARCH`, `SEARCH ALL` | ✔ not with a `WHEN` without statements, nor `VARYING` the item with the number of occurrences |
+| `DISPLAY` | ✔ for Micro Focus not of `COMP-3` with a sign, `SIGN LEADING` which is not separate, nor `COMP-X` |
+| `CALL`, `CANCEL`, nested programs, `LOCAL-STORAGE` | ✔ between the given sources, others as described by `--input` |
+| Parameters of the first program | ✔ as described by `--input`, also as `PARM` |
+| `ENTRY` of Micro Focus | ◐ with the name alone, in an outermost program, after the program itself was called; not with `USING`, nor when control comes to it from the statement before it, see [mfunit.md](../../execution/mfunit.md#entry) |
+| `BY VALUE` and `RETURNING` in `CALL` and in the header of the `PROCEDURE DIVISION`, `OMITTED` | ◐ see [below](#by-value-and-returning) |
+| The omitted-argument condition `IS OMITTED` | ◐ by the rules of Micro Focus and GnuCOBOL, see [above](#the-omitted-argument-condition) |
+| The instance-of condition `IS INSTANCE OF` of Micro Focus | ◐ of classes written in COBOL, see [oo-micro-focus.md](oo-micro-focus.md#the-instance-of-condition) |
+| Sequential and `LINE SEQUENTIAL` files, records of different lengths, `FILE STATUS` | ✔ for Micro Focus with the headers which its manual describes, but without the time when the file was made. Short records take 8 bytes with their header, as we read it |
+| Indexed files, with alternate keys | ✔ kept as sequential files; those of other products are not read |
+| Relative files | ✔ kept as GnuCOBOL does it |
+| `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ |
+| `SORT` for tables | ✔ |
+| `SORT-RETURN` | ✔ for IBM not with 16 in it where the manual does not tell what happens |
+| `COLLATING SEQUENCE` of the program, `SORT` and `MERGE` | ✔ not `EBCDIC`, and not for indexed files |
+| `LINAGE`, `LINAGE-COUNTER`, `WRITE` with `END-OF-PAGE` | ✔ not for `EXTERNAL` files, nor can such a file be read, or the program change `LINAGE-COUNTER` |
+| `RECORD CONTAINS`, also with other lengths than the records have | ✔ |
+| `RECORD DELIMITER`, `PADDING CHARACTER`, `VALUE OF`, `LABEL RECORDS` | ✔ |
+| `CODE-SET` | ✔ only for an alphabet with the characters of ASCII |
+| `SAME RECORD AREA` | ✔ |
+| `CLOSE` with `LOCK`, `REEL`, `UNIT` and `NO REWIND`, `OPEN` with `NO REWIND` | ✔ there are no tapes, so `REEL` and `UNIT` leave the file open, and the `FILE STATUS` is 07 |
+| `OPTIONAL` files | ✔ |
+| Switches: `UPSI-0` to `UPSI-7`, for GnuCOBOL also `SWITCH-0` to `SWITCH-36` | ✔ at first off, or as told by `--switches` or `--input` |
+| Names for devices in `SPECIAL-NAMES`, for `DISPLAY`, `ACCEPT` and `ADVANCING` | ✔ not `SYSPUNCH`. With `ADVANCING`, IBM has only `C01` for the next page and `CSP` for the same line here, as the others depend on the printer; for GnuCOBOL all of them go to the next page; for Micro Focus `C01` to `C12`, `S01` to `S05` and `CSP` act as `AFTER ADVANCING 1 LINE` |
+| Concatenation expressions (`&`) | ◐ of literals and constants of level 78, for Micro Focus and GnuCOBOL: one literal with their values one after the other, with a figurative constant as one character of the class of the others; not of alphanumeric and national literals together, of numbers, or with a figurative constant with `ALL`, and for Micro Focus not with more than 160 characters (HRLHLHCLANU014F006; cobc 3.2 takes more, also with `-std=mf`). Those with other operands are of managed COBOL, and refused with the reason: it converts an operand which is no string by `ToString` or `toString` (GUID-CF8F85BD of Visual COBOL 8.0, the only version which says so), and what that gives for a `PIC X` item, with or without its trailing spaces, or for a number, no Language Reference of Visual COBOL or Enterprise Developer 3.0 to 11.0 tells; the older ones have only literals. These are parsed, and their names checked |
+| `CLASS` in `SPECIAL-NAMES` | ✔ characters are those of ASCII, and so are their numbers |
+| `NUMERIC SIGN` in `SPECIAL-NAMES` | ✔ for the items without a `SIGN` clause, of their own or of a group they are in. cobc 3.2 takes only `TRAILING SEPARATE`; the others are not refused for GnuCOBOL |
+| `READ PREVIOUS` | ✔ only for the indexed files of GnuCOBOL, see above |
+| `LOCK MODE`, `SHARING`, `UNLOCK` and the phrases for locks | ◐ only for GnuCOBOL, and `UNLOCK` (and `LOCKING` with `MS`) for Micro Focus; other programs are not kept out, see above |
+| Debugging lines, `USE FOR DEBUGGING`, `DEBUG-ITEM` | ✔ for IBM only for procedures, as in its manual. For GnuCOBOL and the standard also for items and files, but not where cobc leaves out an item: what `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT`, `CALL`, `INTO` and `ADD` or `SUBTRACT CORRESPONDING` change, unless it is `ALL REFERENCES`; and with that in `INTO`, `FROM`, `RELEASE`, the keys of `SORT`, and the phrases of `PERFORM` other than `UNTIL`. Nor for a part of an item, nor in other declaratives |
+| Declaratives for errors of files: `USE AFTER ERROR` | ✔ not for the files of `USING` and `GIVING` |
+| Reports: `REPORT SECTION`, `INITIATE`, `GENERATE`, `TERMINATE`, `SUPPRESS`, `USE BEFORE REPORTING` | ✔ those of COBOL 85, not `CODE`, `GLOBAL` and what later standards have, such as `PRESENT WHEN`, `OCCURS`, several columns and expressions for `SOURCE`. The program cannot change `LINE-COUNTER`. For GnuCOBOL less, see above |
+| Other declaratives, `GO TO` out of one | ✘ |
+| `ACCEPT` from the standard input, the date and the time | ✔ also as described by `--input`. For IBM and the standard an item with more than 80 characters gets several lines, as records of 80 characters, except `FROM CONSOLE` |
+| `ACCEPT` and `DISPLAY` for the screen, `SCREEN SECTION` | ◐ for Micro Focus, with the window syntax of ACUCOBOL-GT, and for GnuCOBOL, see [Micro Focus](screens.md#the-screen-of-micro-focus) and [GnuCOBOL](screens.md#the-screen-of-gnucobol) |
+| `ACCEPT` and `DISPLAY` for the command line and the environment | ✔ for GnuCOBOL and Micro Focus, see [above](#the-command-line-and-the-environment) |
+| The communication module: `CD`, `RECEIVE`, `SEND`, `ENABLE`, `DISABLE`, `PURGE`, `ACCEPT MESSAGE COUNT` | ✔ for the COBOL 85 standard, and in the same way for GnuCOBOL, as cobc 3.2 does nothing for them; ✔ for Micro Focus up to level 12, the parts of 1985 with `COMS85`; ✘ for IBM, which does not have it; ✘ for Hitachi (its `CD` is the data communication function of OpenTP1, 3021-3-605-60 ch. 8) and Fujitsu (B1WD-3304-05ENZ0 ch. 2), which do not have it either. See [communication.md](../../execution/communication.md) |
+| All intrinsic functions of COBOL 85 | ✔ |
+| `ABS`, `BIT-OF`, `BIT-TO-CHAR`, `BYTE-LENGTH`, `COMBINED-DATETIME`, `CONCATENATE`, `DATE-TO-YYYYMMDD`, `DAY-TO-YYYYDDD`, `DISPLAY-OF`, `E`, `EXP`, `EXP10`, `FORMATTED-CURRENT-DATE`, `FORMATTED-DATE`, `FORMATTED-DATETIME`, `FORMATTED-TIME`, `FRACTION-PART`, `HEX-OF`, `HEX-TO-CHAR`, `HIGHEST-ALGEBRAIC`, `INTEGER-OF-FORMATTED-DATE`, `LOWEST-ALGEBRAIC`, `NATIONAL-OF`, `NUMVAL-F`, `PI`, `SECONDS-FROM-FORMATTED-TIME`, `SECONDS-PAST-MIDNIGHT`, `SIGN`, `STORED-CHAR-LENGTH`, `SUBSTITUTE`, `SUBSTITUTE-CASE`, `TEST-DATE-YYYYMMDD`, `TEST-DAY-YYYYDDD`, `TEST-FORMATTED-DATETIME`, `TEST-NUMVAL`, `TEST-NUMVAL-C`, `TEST-NUMVAL-F`, `TRIM`, `YEAR-TO-YYYY` | ✔ for dates, times and digits which are not valid the program ends with an error, where GnuCOBOL gives spaces or 0 |
+| The subscript `ALL` for functions with any number of arguments, such as `SUM(T(ALL))` | ✔ also with `--dialect GC`, though cobc 3.2 does not have it |
+| `DISPLAY` of a function which gives a number | ✔ for GnuCOBOL; the manual of IBM does not have it |
+| Other intrinsic functions | ✘ |
+| `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items | ✔ |
+| `BINARY (n)`, `COMP-5 (n)` and the like of Micro Focus, with n bytes | ◐ where the bytes hold every value of the picture, as any other binary item; with fewer bytes no page tells what happens to a number which does not fit (HRLHLHPDF40Q) |
+| Level 78 constants of Micro Focus with expressions | ◐ integers, `LENGTH OF` and `SIZE OF` an item without `OCCURS` or a literal, and `NEXT` and `START OF` an item in the `LINKAGE SECTION` or in an `EXTERNAL` record, where they count from its level 01 item (HRLHLHPDF40R, HRLHLHEXAM0B). Elsewhere they count from the start of the `DATA DIVISION`, and where its records lie is not told, so only the difference of two such offsets in one record is worked out, as `NEXT - START OF R` (a record is laid out all the same; `widget.cbl` of Personal COBOL 1.1); nor is it told whether `LENGTH OF` an item with `OCCURS` is that of one occurrence. These, and `DATE-COMPILED`, are refused |
+| `COMP-1`, `COMP-2` | ✔, but not where a function needs an integer, nor with `REMAINDER`, nor with `ROUNDED` for GnuCOBOL |
+| National items, `PIC N` | ◐ only for IBM, see [above](#executing-programs); for Micro Focus refused with the reason, see [there](national-dbcs.md#national-and-dbcs-items-of-micro-focus); other dialects refused with the option they need or because they have none, see [there](#national-and-dbcs-items-of-other-dialects) |
+| DBCS items, `PIC G` | ◐ for IBM only what does not depend on their code page; for Micro Focus with the directive `DBCS`, in the code page of the source (Shift_JIS or EUC-JP), with the refusals listed [there](national-dbcs.md#national-and-dbcs-items-of-micro-focus) |
+| `PIC U` | ✘ refused with the pages of its three forms (IBM: always UTF-8, see [there](#national-and-dbcs-items-of-other-dialects)); Micro Focus from 6.0 (level 21) with its pages, below that as not in the version, see [there](national-dbcs.md#utf-8-items-of-micro-focus) |
+| `DYNAMIC LENGTH`, for `PIC X` and `PIC U` | ✘ refused in every dialect, with the page: the length of such an item varies at run time, from zero to its `LIMIT`, and so does that of a group which holds one (IBM: Enterprise COBOL 6.4 Language Reference, pp. 177, 195–196; Micro Focus: GUID-281996F7 of Visual COBOL 7.0 to 12.0; Hitachi: COBOL2002 言語 拡張仕様編 3021-3-605-60, 22.5.1, p. 435; others: ISO/IEC 1989:2014, 13.18.19). They have no layout, and `check` reports `check.layout.length`. Until T0347 they were laid out and executed as fixed items of their picture. cobc 3.2 has no such clause (a syntax error with every `-std`). Test: `crates/cobaltite-interp/tests/dynamic_length.rs` |
+| Pointers, `ADDRESS OF`, `ALLOCATE`, `FREE`, `BASED` | ◐ see [above](#pointers) |
+| `OCCURS DEPENDING ON` at the end of a group | ✔ |
+| `OCCURS DEPENDING ON` with something after it or within a table | ✔ for IBM: what is after it moves with the number of occurrences, and occurrences are as long as what is in them. With `-std=ibm` of GnuCOBOL only with something after it, and not with `REDEFINES` in the record, as cobc 3.2 does not find the items then. Not for the others: cobc refuses it with `-std=default`, and is not consistent with `-std=mf`. Not where the record also has `SYNCHRONIZED` binary items, nor in `RENAMES`, as keys of a file, in reports, or with the subscript `ALL`. `INITIALIZE` of such items is an error for IBM |
+| `GLOBAL` data, files and declaratives | ✔ |
+| `EXTERNAL` data | ✔ for IBM not with a `VALUE` |
+| `EXTERNAL` files | ✔ if all programs describe them in the same way, and the items with their names, keys and lengths are `EXTERNAL` as well |
+| `EXEC SQL`, also `PREPARE`, `EXECUTE` and cursors | ◐ only with `--input`, which has [what it gives](../../using/input/sql.md#sql) |
+| `FETCH` of several rows or not of the next one, `INSERT`, `UPDATE`, `DELETE` of several rows, tables as host variables | ◐ [with `--input`](../../using/input/sql.md#several-rows-and-not-the-next-one) |
+| `DESCRIBE`, `PREPARE ... INTO` | ◐ for the `SQLDA` of Db2, without `INPUT` and labels |
+| `OPEN`, `FETCH`, `EXECUTE` with a descriptor | ◐ for the `SQLDA` of Db2 with pointers, with the `SQLTYPE` 448, 452, 456, 480, 484, 492, 496, 500 and 504; host-variable arrays for a rowset of `FETCH` and for `EXECUTE` with `FOR n ROWS`. Compiled programs refuse 480 of IBM, which is hexadecimal |
+| Result sets of procedures | ✘ |
+| `EXEC CICS` | ◐ only with `--input`; the [common commands](../../execution/cics.md#commands). Tasks which `START` starts are executed one after the other, in an order which is Cobaltite's own, as the API reference leaves it to CICS. Commands for files and queues with `SYSID` of a remote system of the description are shipped to its files and queues; `START` there is only written; `LINK` and `CANCEL` there are refused ([function shipping](../../execution/cics.md#function-shipping)). Containers take code pages by IANA name or CCSID and `CONVERTST(NOCONVERT)`; data whose CCSID would change is refused, except between the UTF-16 CCSIDs 1200, 1201 and 1202 ([conversion of containers](../../execution/cics.md#conversion-of-containers)). With `CHARSET"EBCDIC"` only the commands whose characters are names and texts which CICS sets run, with the EIB in EBCDIC, and `LINK` and `XCTL` to programs which only the description tells of, whose values are put converted to EBCDIC; the rest is refused ([CHARSET"EBCDIC"](../../execution/cics.md#charsetebcdic)) |
+| `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](../../execution/dli.md#calls-and-commands) |
+| `JSON GENERATE`, `XML GENERATE` | ◐ for IBM, Micro Focus and GnuCOBOL, see [XML and JSON](#xml-and-json) |
+| `JSON PARSE`, `XML PARSE` | ◐ for IBM and Micro Focus; cobc 3.2 does not have them |
+| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, SystemDictionary, SymbolTable, CobolComp5Association, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, SignedCobolComp5, cobolcompx, cobolpicx, CobolPicX32, PicXToObject, Callback, entryCallback, ExceptionManager, Filename and event of the class library, by Server Express 2.0, see [above](oo-micro-focus.md#object-oriented-cobol-of-micro-focus) |
+| `RECURSIVE` | ✔ for IBM, but not with pointers. For Micro Focus a program with a `LOCAL-STORAGE SECTION` is recursive, and so are the programs in it; one with `RECURSIVE` and without that section is refused, as the manual tells both that it is recursive and that only a program with a `LOCAL-STORAGE SECTION` can be called again (HRLHLHPDFX02, HRLHLHPDF306) |

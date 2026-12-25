@@ -1,0 +1,640 @@
+# 手册没有确定的行为
+
+彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
+
+- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 234 个点（`URR` 7、`USC` 30、`UXJ` 26、`UOO` 84、`USQ` 28、`UCI` 43、`UDI` 3、`UDT` 4、`UMQ` 1、`UNC` 2、`UAR` 1、`USR` 2、`UCA` 3；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
+- 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
+- 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
+
+相关：[evidence](evidence/README.md) · [json](using/json.md) · [lint](using/lint.md) · [semantic rules](execution/semantic-rules.md)
+
+## 三个级别
+
+每个点有三个级别之一，在 `cobaltite.toml` 中设置；默认是 `refuse`。
+
+| 级别 | 做什么 | 诊断 |
+|---|---|---|
+| `refuse` | 什么都不执行，与现在相同 | 错误，带该点的代码 |
+| `measured` | 使用在允许的来源上实测的值 | 警告，写明来源及其版本 |
+| `unguaranteed` | 使用登记表中记录的 Cobaltite 自己的选择 | 警告，说明该行为不受保证 |
+
+- 选择 `measured`，但该方言没有允许的来源，或者没有记录的值时，仍然拒绝。消息说明是这两种情况中的哪一种。
+- 选择 `unguaranteed`，但该点没有记录的选择时，仍然拒绝。
+- 程序运行时不做任何实测。值事先测好，记录在登记表中，并由测试固定。
+
+## 允许的实测来源
+
+只有以下来源算数；每个只适用于自己的领域。
+
+| 来源 | 用于 | 说明 |
+|---|---|---|
+| GnuCOBOL，`cobc` 3.2 | GC 方言 | 对 GC 来说，实测值本身就是证据。GC 的点一经实测就不再是未确定的：它成为证据为 `measured` 的规则，并离开登记表。 |
+| Oracle Database Free | Pro*COBOL 和 PL/SQL：数据库回答的内容 | 不包括预编译器和 SQLLIB：Oracle Free 没有 Pro*COBOL。 |
+| IBM MQ 开发版队列管理器及其 C 客户端 | MQI 调用 | 只限队列管理器和客户端所做的事。 |
+
+- IBM、Micro Focus、富士通和日立的编译器及运行时系统永远不是来源。
+- 因此对 Micro Focus、IBM COBOL、CICS、DL/I、RM、富士通和日立的点，`measured` 会拒绝。
+
+## 分类
+
+每个条目带有一个分类，沿用 ISO COBOL 标准的术语。
+
+- `undefined`：手册或标准说结果未定义，或者程序不得这样做。
+  - 在 Micro Focus 默认指令下，没有 ON SIZE ERROR 的除以零。
+  - 读到较短记录之后记录区的其余部分（IBM）。
+- `unspecified`：标准把选择留给实现者（ISO 的“unspecified”和“implementor-defined”），而厂商手册没有写明它的选择。
+  - `ISO1985` 中证据为 `open` 的规则，以及 IBM 的 `run.remainder`。
+- `unknown`：手册既没有禁止，也没有留给实现者；它只是没有写，或者各页之间互相矛盾。
+  - 大多数点：CICS 的“API reference 没有说接下来怎样”，Micro Focus 类库的方法。
+
+分类出现在每条诊断中，也可以在配置中指定。它不改变默认值。
+
+## 不在登记表中的内容
+
+以下内容保持原样，策略不涉及它们：
+
+- 尚未实现的功能，例如 MQ 的消息句柄。修复办法是实现它。
+- 手册称为错误的内容。它仍然是错误。
+- 用户可以提供的内容：平台、源代码的编码、输入描述、`cics.tctua`。
+- 尚未调研的方言规则，例如富士通和日立的运行时规则。先查找。
+- 岛式解析器没有识别的语句。
+
+## 模块
+
+模块是 `cobaltite_rules::unspecified`，即现有 crate 中的一个模块，而不是单独的 crate。
+
+- 已有 13 个 crate 依赖 `cobaltite-rules`，其中包括所有后端：`cobaltite-ir`、`-interp`、`-runtime`、`-description`、`-java`、`-llvm`、`-native`、`-semantics`、`-project` 和命令行。`cobaltite-cobol` 和 `cobaltite-parser` 经由 `cobaltite-grammars` 依赖它。
+- `cobaltite-plsql` 新增这个依赖。`cobaltite-rules` 只依赖 `cobaltite-core`，所以不会形成循环。
+- 实测值取决于方言及其版本，规则文件也是如此。解析器（resolver）需要 `Rules`，而只有这个 crate 有它。单独的 crate 无论如何都需要 `cobaltite-rules`，否则就要复制它。
+
+### 登记表
+
+登记表是一组 TOML 文件 `crates/cobaltite-rules/unspecified/<area>.toml`，与规则文件一样用 `include_str!` 读入。
+
+```toml
+[UCI031]
+name = "unspecified.cics.read-update-twice"
+class = "unknown"
+scope = "CICS"              # a dialect (MF, IBM, GC, ...) or a subsystem (CICS, SQL, MQ, ...)
+what = "READ UPDATE of a record which the task has read for update already"
+searched = "docs/evidence/cics-mq.md#cics-and-dli-points-no-manual-settles: READ (dfhp4_read)"
+values = ["invreq", "same-record"]
+
+[UCI031.unguaranteed]
+value = "invreq"
+why = "the condition the page gives for a second READ UPDATE of another record"
+```
+
+有允许来源的点还记录实测结果，每个来源和版本一张表（这里是一个 SQL 的点；CICS 没有允许的来源）：
+
+```toml
+[[USQ001.measured]]
+source = "oracle-free"      # or "cobc", "ibm-mq"
+version = "23.5"
+value = "..."
+test = "crates/cobaltite-interp/tests/sql/cases.rs::..."
+```
+
+- `values`：提出询问的位置可以接受的值。该位置用自己的解析函数读取值，与运行时规则使用 `choice` 相同。
+- `searched` 指向 [evidence.md](evidence/README.md) 中的查找记录。
+- 代码永不复用。不再需要的点（例如找到了手册）移到 `retired` 列表并写明原因。
+
+### 解析器
+
+一个解析器把策略和登记表变成一个决定：
+
+```rust
+pub enum Class { Undefined, Unspecified, Unknown }
+pub enum Level { Refuse, Measured, Unguaranteed }
+
+pub struct Point { pub code: String, pub name: String, pub class: Class, /* ... */ }
+pub struct Layer { pub default: Option<Level>, pub classes: BTreeMap<Class, Level>, pub rules: BTreeMap<String, Level> }
+pub struct Policy { pub project: Layer, pub command: Layer }   // the command line wins
+
+pub enum Decision<'r> {
+    Refuse(Refusal),                                   // text with code, and what the user can set
+    Accept { value: &'r str, notice: Notice },         // the notice has the level and the source
+}
+
+pub fn registry() -> &'static Registry;
+impl Registry {
+    pub fn decide(&self, code: &str, policy: &Policy) -> Decision<'_>;
+}
+```
+
+- 策略随 `Rules::unspecified` 传递，所以每个拿到规则的位置都能询问：`registry().decide("UCI031", &rules.unspecified)`。`cobaltite_project::rules_of` 把项目对该文件的策略放在那里，命令行再加上 `--unspecified`。
+- 实测值只有在其来源允许用于该点的范围时才算数。记录了多个时它们必须一致，通知写出最后一个；否则 `measured` 拒绝。
+- 每个后端只询问 `decide`。没有任何 crate 为这些点保留自己的开关。
+- `Refusal` 保留现在的文字，并加上代码，以及用户可以设置的级别（如果该点有的话）。
+- `Notice` 进入每个运行单元唯一的收集处。命令行把它变成下文的诊断。
+
+## 配置
+
+策略写在 `cobaltite.toml` 的 `[unspecified]` 节中，顺序与 `[lint]` 相同。
+
+```toml
+[unspecified]
+default = "refuse"                     # refuse | measured | unguaranteed
+classes = { undefined = "refuse" }
+rules = { UCI = "unguaranteed", UCI031 = "refuse", "unspecified.sql.lob-write-without-last" = "measured" }
+
+[[override]]
+files = "legacy/**"
+unspecified = { rules = { UOO = "unguaranteed" } }
+```
+
+- 项目：`[unspecified]`，然后适用于该文件的每个 `[[override]]`；后面的替换前面对同一个键的设置。一个点取其代码或名称的级别，否则取其代码最长前缀的级别，否则取其分类的级别，否则取默认值。
+- 命令行优先于项目。`--unspecified LEVEL` 让每个点都取这个级别，不管项目怎么设置，例如 CI 中用 `--unspecified refuse` 做严格的运行。`--unspecified KEY=LEVEL` 设置代码、前缀、名称或分类，并优先于命令行的级别。它用于 `check`、`run`、`test`、`ir`、`java` 和 `compile`。
+- 项目的策略随 `ParserSettings::unspecified` 传递，由 `cobaltite_project::rules_of` 放进规则，所以命令行、语言服务器和桌面应用读到的都一样。
+- `Config::parse` 和 `Project::new` 拒绝有错误的策略；`[[override]]` 的错误信息写出它的位置和文件。
+- 不存在的代码、前缀、名称、分类或级别是 `cobaltite.toml` 的错误：退出码 2，与 `[lint]` 相同。
+- 运行中遇到的点采用到达它的语句所在源文件的策略。
+- `compile` 和 `java` 在翻译时解析策略，并把它记录在结果中。换一种策略需要重新编译。
+
+## 代码
+
+代码由 3 个字母和 3 个数字组成，与 lint 代码相同，并且都以 `U` 开头。没有任何 lint 组以 `U` 开头，所以两者不会冲突；由测试保证。
+
+| 前缀 | 领域 |
+|---|---|
+| `URR` | 规则文件中的运行时规则，运行时未定义的结果 |
+| `UAR` | 算术 |
+| `UDT` | 数据、语句、内部函数 |
+| `UNC` | DBCS 和国家字符 |
+| `UFI` | 文件和 SORT |
+| `UCA` | CALL、ENTRY、程序名 |
+| `UCB` | COPY 和拷贝簿查找 |
+| `UDI` | 指令、选项、运行时配置 |
+| `USR` | 源文件的文本：其行 |
+| `USC` | 屏幕、ACCEPT 和 DISPLAY |
+| `UXJ` | XML 和 JSON |
+| `UOO` | Micro Focus 类库 |
+| `USQ` | EXEC SQL |
+| `UPL` | PL/SQL 解释器 |
+| `UMQ` | IBM MQ |
+| `UCI` | CICS |
+| `UDL` | DL/I |
+
+名称是 `unspecified.<area>.<name>`，与 lint 规则的 `lint.<group>.<name>` 对应。
+
+## 已登记的点
+
+现在登记表中的点，以及能接受它们的级别。由测试保持各行与登记表一致。
+
+| 代码 | 名称 | 分类 | 范围 | 级别 |
+|---|---|---|---|---|
+| `UAR001` | `unspecified.arithmetic.floating-items-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA001` | `unspecified.calls.omitted-parameter-passed-on-gc` | unknown | GC | refuse, measured |
+| `UCA002` | `unspecified.calls.null-address-omitted-gc` | unknown | GC | refuse, measured |
+| `UCA017` | `unspecified.calls.invoked-in-call-prototype-mf` | unknown | MF | refuse, unguaranteed |
+| `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
+| `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
+| `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
+| `UCI004` | `unspecified.cics.utf16-byte-order-mark` | unknown | CICS | refuse |
+| `UCI005` | `unspecified.cics.put-container-datatype-and-fromccsid-without-channel` | unknown | CICS | refuse |
+| `UCI006` | `unspecified.cics.noconvert-with-ccsid-to-convert-into` | unknown | CICS | refuse |
+| `UCI007` | `unspecified.cics.get-container-two-conditions` | unknown | CICS | refuse |
+| `UCI009` | `unspecified.cics.byteoffset-and-lengerr` | unknown | CICS | refuse |
+| `UCI010` | `unspecified.cics.condition-default-action` | unknown | CICS | refuse |
+| `UCI013` | `unspecified.cics.document-symbol-without-value` | unknown | CICS | refuse |
+| `UCI014` | `unspecified.cics.document-bookmark-top` | unknown | CICS | refuse |
+| `UCI015` | `unspecified.cics.document-bookmark-twice` | unknown | CICS | refuse |
+| `UCI016` | `unspecified.cics.document-overlay-of-bookmarks` | unknown | CICS | refuse |
+| `UCI017` | `unspecified.cics.templaterr-offset` | unknown | CICS | refuse |
+| `UCI018` | `unspecified.cics.symbol-list-without-equals-sign` | unknown | CICS | refuse |
+| `UCI019` | `unspecified.cics.symbolerr-offset` | unknown | CICS | refuse |
+| `UCI020` | `unspecified.cics.eib-field-in-started-task` | unknown | CICS | refuse |
+| `UCI021` | `unspecified.cics.eib-field-not-known` | unknown | CICS | refuse |
+| `UCI022` | `unspecified.cics.spool-class` | unknown | CICS | refuse |
+| `UCI023` | `unspecified.cics.spool-second-report` | unknown | CICS | refuse |
+| `UCI029` | `unspecified.cics.token-of-another-file` | unknown | CICS | refuse |
+| `UCI030` | `unspecified.cics.browse-token-not-named` | unknown | CICS | refuse |
+| `UCI031` | `unspecified.cics.read-update-twice` | unknown | CICS | refuse |
+| `UCI032` | `unspecified.cics.write-relative-record-there` | unknown | CICS | refuse |
+| `UCI033` | `unspecified.cics.rewrite-esds-length` | unknown | CICS | refuse |
+| `UCI034` | `unspecified.cics.browse-update-twice` | unknown | CICS | refuse |
+| `UCI035` | `unspecified.cics.retrieve-in-task-started-with-channel` | unknown | CICS | refuse |
+| `UCI036` | `unspecified.cics.startcode-in-task-started-with-channel` | unknown | CICS | refuse |
+| `UCI037` | `unspecified.cics.multipart-form` | unknown | CICS | refuse |
+| `UCI039` | `unspecified.cics.http-header-twice` | unknown | CICS | refuse |
+| `UCI040` | `unspecified.cics.user-protocol-extract` | unknown | CICS | refuse |
+| `UCI041` | `unspecified.cics.url-not-ascii` | unknown | CICS | refuse |
+| `UCI042` | `unspecified.cics.url-fragment` | unknown | CICS | refuse |
+| `UCI043` | `unspecified.cics.url-without-path` | unknown | CICS | refuse |
+| `UCI044` | `unspecified.cics.mediatype-without-content-type` | unknown | CICS | refuse |
+| `UCI045` | `unspecified.cics.user-protocol-send` | unknown | CICS | refuse |
+| `UCI046` | `unspecified.cics.send-without-chunking-during-chunks` | unknown | CICS | refuse |
+| `UCI047` | `unspecified.cics.chunkend-without-chunk` | unknown | CICS | refuse |
+| `UCI048` | `unspecified.cics.mediatype-not-ascii` | unknown | CICS | refuse |
+| `UCI049` | `unspecified.cics.trailing-header` | unknown | CICS | refuse |
+| `UCI050` | `unspecified.cics.header-after-eventual` | unknown | CICS | refuse |
+| `UCI051` | `unspecified.cics.commarea-and-channel` | unknown | CICS | refuse |
+| `UCI052` | `unspecified.cics.item-in-record-of-eib-address` | unknown | CICS | refuse |
+| `UDI006` | `unspecified.directives.dbspace-mixed-ebcdic` | undefined | MF | refuse |
+| `UDI007` | `unspecified.directives.dbcs-default-2x` | unknown | MF | refuse, unguaranteed |
+| `UDI008` | `unspecified.directives.checkrefmod-failure-2x` | unknown | MF | refuse |
+| `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
+| `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
+| `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
+| `UDT045` | `unspecified.data.abbreviation-past-condition-name-gc` | unknown | GC | refuse, measured |
+| `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
+| `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
+| `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
+| `UOO001` | `unspecified.objects.sorted-before-resort` | undefined | MF | refuse |
+| `UOO002` | `unspecified.objects.does-not-understand-parameters` | unknown | MF | refuse |
+| `UOO003` | `unspecified.objects.does-not-understand-returning` | unknown | MF | refuse |
+| `UOO004` | `unspecified.objects.method-twice-with-extensions` | unknown | MF | refuse |
+| `UOO005` | `unspecified.objects.set-delegate-null` | unknown | MF | refuse |
+| `UOO006` | `unspecified.objects.class-name-or-file-name` | unknown | MF | refuse |
+| `UOO007` | `unspecified.objects.message-longer-than-30` | unknown | MF | refuse |
+| `UOO008` | `unspecified.objects.get-parameter-beyond` | unknown | MF | refuse |
+| `UOO009` | `unspecified.objects.entry-point-case` | unknown | MF | refuse |
+| `UOO010` | `unspecified.objects.entry-callback-equal-callback` | unknown | MF | refuse |
+| `UOO011` | `unspecified.objects.exception-handler-again` | unknown | MF | refuse |
+| `UOO012` | `unspecified.objects.class-extension-procedure` | unknown | MF | refuse |
+| `UOO026` | `unspecified.objects.array-element-not-stored` | unknown | MF | refuse |
+| `UOO028` | `unspecified.objects.with-all-of-another-object` | unknown | MF | refuse |
+| `UOO029` | `unspecified.objects.identity-of-intrinsic-data` | unknown | MF | refuse |
+| `UOO030` | `unspecified.objects.association-key-moved` | unknown | MF | refuse |
+| `UOO031` | `unspecified.objects.association-key-hash` | unknown | MF | refuse |
+| `UOO033` | `unspecified.objects.with-do-of-values` | unknown | MF | refuse |
+| `UOO036` | `unspecified.objects.undefined-contents` | undefined | MF | refuse |
+| `UOO037` | `unspecified.objects.fold-not-ascii` | unknown | MF | refuse |
+| `UOO038` | `unspecified.objects.internal-filename-quote` | unknown | MF | refuse |
+| `UOO039` | `unspecified.objects.as-comp5-not-digits` | unknown | MF | refuse |
+| `UOO040` | `unspecified.objects.spies` | unknown | MF | refuse |
+| `UOO041` | `unspecified.objects.signal-handlers` | unknown | MF | refuse |
+| `UOO042` | `unspecified.objects.disconnect-signal` | unknown | MF | refuse |
+| `UOO043` | `unspecified.objects.signal-dependency-list` | unknown | MF | refuse |
+| `UOO044` | `unspecified.objects.duplicates-not-ok` | unknown | MF | refuse |
+| `UOO045` | `unspecified.objects.copy-contents` | unknown | MF | refuse |
+| `UOO046` | `unspecified.objects.trace-level` | unknown | MF | refuse |
+| `UOO047` | `unspecified.objects.order-of-classes` | unknown | MF | refuse |
+| `UOO048` | `unspecified.objects.file-name-object` | unknown | MF | refuse |
+| `UOO049` | `unspecified.objects.number-of-objects` | unknown | MF | refuse |
+| `UOO050` | `unspecified.objects.handle-from-file-name` | unknown | MF | refuse |
+| `UOO051` | `unspecified.objects.indexed-instance` | unknown | MF | refuse |
+| `UOO052` | `unspecified.objects.what-didnt-i-understand` | undefined | MF | refuse |
+| `UOO053` | `unspecified.objects.becomes-null` | unknown | MF | refuse |
+| `UOO054` | `unspecified.objects.becomes-class` | unknown | MF | refuse |
+| `UOO055` | `unspecified.objects.becomes-delegate` | unknown | MF | refuse |
+| `UOO056` | `unspecified.objects.becomes-dependents` | unknown | MF | refuse |
+| `UOO057` | `unspecified.objects.becomes-exception-handler` | unknown | MF | refuse |
+| `UOO058` | `unspecified.objects.becomes-while-executing` | unknown | MF | refuse |
+| `UOO059` | `unspecified.objects.nil-storing-objects` | unknown | MF | refuse |
+| `UOO060` | `unspecified.objects.nil-base-methods` | unknown | MF | refuse |
+| `UOO064` | `unspecified.objects.hash-beyond-nine-digits` | unknown | MF | refuse |
+| `UOO065` | `unspecified.objects.byte-array-description` | unknown | MF | refuse |
+| `UOO066` | `unspecified.objects.as-hex-not-hex` | unknown | MF | refuse |
+| `UOO067` | `unspecified.objects.compatible-strings` | unknown | MF | refuse |
+| `UOO068` | `unspecified.objects.position-from-0-or-1` | unknown | MF | refuse |
+| `UOO069` | `unspecified.objects.value-with-size-beyond` | unknown | MF | refuse |
+| `UOO070` | `unspecified.objects.at-into-larger` | unknown | MF | refuse |
+| `UOO071` | `unspecified.objects.index-of-from` | unknown | MF | refuse |
+| `UOO072` | `unspecified.objects.copy-from-to-range` | unknown | MF | refuse |
+| `UOO073` | `unspecified.objects.filename-trailing-spaces` | unknown | MF | refuse |
+| `UOO075` | `unspecified.objects.equal-other-class` | unknown | MF | refuse |
+| `UOO077` | `unspecified.objects.association-template` | unknown | MF | refuse |
+| `UOO078` | `unspecified.objects.system-dictionary-empty-key` | undefined | MF | refuse |
+| `UOO079` | `unspecified.objects.symbol-trailing-space` | unknown | MF | refuse |
+| `UOO080` | `unspecified.objects.bag-remove-missing` | unknown | MF | refuse |
+| `UOO083` | `unspecified.objects.intrinsic-of-another-class` | unknown | MF | refuse |
+| `UOO084` | `unspecified.objects.range-out-of-bounds` | unknown | MF | refuse |
+| `UOO086` | `unspecified.objects.index-out-of-bounds` | unknown | MF | refuse |
+| `UOO087` | `unspecified.objects.not-a-sequence` | unknown | MF | refuse |
+| `UOO088` | `unspecified.objects.empty-sub-collection` | unknown | MF | refuse |
+| `UOO093` | `unspecified.objects.overlapping-occurrences` | unknown | MF | refuse |
+| `UOO099` | `unspecified.objects.compatible-template` | unknown | MF | refuse |
+| `UOO101` | `unspecified.objects.empty-collection` | unknown | MF | refuse |
+| `UOO105` | `unspecified.objects.grow-to-returning` | unknown | MF | refuse |
+| `UOO108` | `unspecified.objects.growth` | unknown | MF | refuse |
+| `UOO110` | `unspecified.objects.sorted-replace-all` | unknown | MF | refuse |
+| `UOO114` | `unspecified.objects.minus-comparison` | unknown | MF | refuse |
+| `UOO115` | `unspecified.objects.new-class-size` | unknown | MF | refuse |
+| `UOO116` | `unspecified.objects.association-object-part` | unknown | MF | refuse |
+| `UOO118` | `unspecified.objects.invoke-as-size` | unknown | MF | refuse |
+| `UOO120` | `unspecified.objects.get-address` | unknown | MF | refuse |
+| `UOO124` | `unspecified.objects.filename-wildcards` | unknown | MF | refuse |
+| `UOO125` | `unspecified.objects.filename-unknown-file` | unknown | MF | refuse |
+| `UOO126` | `unspecified.objects.filename-part` | unknown | MF | refuse |
+| `UOO127` | `unspecified.objects.size-of-file` | unknown | MF | refuse |
+| `UOO128` | `unspecified.objects.filename-class` | unknown | MF | refuse |
+| `UOO129` | `unspecified.objects.filename-attributes` | unknown | MF | refuse |
+| `UOO130` | `unspecified.objects.error-message-user` | unknown | MF | refuse |
+| `UOO131` | `unspecified.objects.class-name-of-class-object` | unknown | MF | refuse |
+| `UOO132` | `unspecified.objects.deep-copy-of-cobol-object` | unknown | MF | refuse |
+| `UOO133` | `unspecified.objects.what-didnt-i-understand-case` | unknown | MF | refuse |
+| `URR014` | `unspecified.run.declaratives-after-close-mf` | unknown | MF | refuse, unguaranteed |
+| `URR015` | `unspecified.run.first-declarative-mf` | unknown | MF | refuse, unguaranteed |
+| `URR020` | `unspecified.run.sort-return-mf` | unknown | MF | refuse, unguaranteed |
+| `URR035` | `unspecified.run.byte-order-mf` | unknown | MF | refuse, unguaranteed |
+| `URR040` | `unspecified.run.accept-gc` | unknown | GC | refuse, unguaranteed |
+| `URR041` | `unspecified.run.arithmetic-rm` | unknown | RM | refuse |
+| `URR042` | `unspecified.run.program-names-rm` | unknown | RM | refuse |
+| `USC003` | `unspecified.screens.cursor-in-window` | unknown | MF | refuse |
+| `USC004` | `unspecified.screens.before-time-other-key` | unknown | MF | refuse |
+| `USC005` | `unspecified.screens.below-window` | unknown | MF | refuse |
+| `USC015` | `unspecified.screens.space-with-size` | unknown | MF | refuse |
+| `USC016` | `unspecified.screens.position-without-line` | unknown | MF | refuse |
+| `USC017` | `unspecified.screens.position-without-column` | unknown | MF | refuse |
+| `USC018` | `unspecified.screens.display-at-one-colour` | unknown | MF | refuse |
+| `USC019` | `unspecified.screens.before-time-exception` | unknown | MF | refuse |
+| `USC020` | `unspecified.screens.before-time-status` | unknown | MF | refuse |
+| `USC021` | `unspecified.screens.ms-number-without-update` | unknown | MF | refuse |
+| `USC022` | `unspecified.screens.nchar-conversion` | unknown | MF | refuse |
+| `USC023` | `unspecified.screens.display-line-box` | unknown | MF | refuse |
+| `USC024` | `unspecified.screens.boxed-shadow` | unknown | MF | refuse |
+| `USC030` | `unspecified.screens.window-colour-reverse` | unknown | MF | refuse |
+| `USC031` | `unspecified.screens.adis-buffer-other-field` | unknown | MF | refuse |
+| `USC032` | `unspecified.screens.adis-buffer-earlier-accept` | unknown | MF | refuse |
+| `USC033` | `unspecified.screens.adis-cleared-number` | unknown | MF | refuse |
+| `USC034` | `unspecified.screens.adis-lengthened-number` | unknown | MF | refuse |
+| `USC035` | `unspecified.screens.adis-left-of-point` | unknown | MF | refuse |
+| `USC036` | `unspecified.screens.window-colour-underline-blink` | unknown | MF | refuse |
+| `USC037` | `unspecified.screens.window-colour-white-background` | unknown | MF | refuse |
+| `USC038` | `unspecified.screens.clear-after-window` | unknown | MF | refuse |
+| `USC039` | `unspecified.screens.control-character` | unknown | MF | refuse |
+| `USC040` | `unspecified.screens.cursor-in-no-field` | unknown | MF | refuse |
+| `USC041` | `unspecified.screens.status-after-last-field` | unknown | MF | refuse |
+| `USC042` | `unspecified.screens.window-without-position` | unknown | MF | refuse |
+| `USC043` | `unspecified.screens.reversed-intensity` | unknown | MF | refuse |
+| `USC044` | `unspecified.screens.window-past-edge` | unknown | MF | refuse |
+| `USC045` | `unspecified.screens.close-earlier-window` | unknown | MF | refuse |
+| `USC046` | `unspecified.screens.reversed-reverse-video` | unknown | MF | refuse |
+| `USQ001` | `unspecified.sql.lob-write-polling-not-ended` | unknown | SQL | refuse |
+| `USQ002` | `unspecified.sql.lob-write-next-without-first` | unknown | SQL | refuse |
+| `USQ003` | `unspecified.sql.lob-write-next-with-offset` | unknown | SQL | refuse |
+| `USQ004` | `unspecified.sql.lob-allocated-changed` | unknown | SQL | refuse |
+| `USQ005` | `unspecified.sql.lob-disable-buffering-unflushed` | unknown | SQL | refuse |
+| `USQ006` | `unspecified.sql.bfile-opened-twice` | unknown | ORACLE | refuse, measured |
+| `USQ007` | `unspecified.sql.lob-opened-twice` | unknown | ORACLE | refuse, measured |
+| `USQ008` | `unspecified.sql.bfile-not-opened` | unknown | ORACLE | refuse, measured |
+| `USQ017` | `unspecified.sql.ora-01405-text` | unknown | SQL | refuse |
+| `USQ027` | `unspecified.sql.returning-into-descriptor` | unknown | SQL | refuse |
+| `USQ028` | `unspecified.sql.oraca-text-not-parsed` | unknown | SQL | refuse |
+| `USQ029` | `unspecified.sql.db2-cursor-rows` | unknown | IBM | refuse |
+| `USQ030` | `unspecified.sql.describe-name-too-long` | unknown | SQL | refuse |
+| `USQ031` | `unspecified.sql.bind-variables-over-sqldnum` | unknown | SQL | refuse |
+| `USQ032` | `unspecified.sql.sqlerrd-after-null-without-indicator` | undefined | SQL | refuse |
+| `USQ033` | `unspecified.sql.openesql-picx-from-binary` | unknown | MF | refuse |
+| `USQ034` | `unspecified.sql.block-after-ora-01405` | unknown | SQL | refuse |
+| `USQ035` | `unspecified.sql.sqlerrd3-after-sql-02112` | undefined | SQL | refuse |
+| `USQ037` | `unspecified.sql.set-descriptor-value-out-of-range` | unknown | SQL | refuse |
+| `USQ038` | `unspecified.sql.returned-length-fixed-character` | undefined | SQL | refuse |
+| `USQ039` | `unspecified.sql.ansi-type-cobol-datatype` | unknown | SQL | refuse |
+| `USQ041` | `unspecified.sql.bind-variables-over-count` | unknown | SQL | refuse |
+| `USQ043` | `unspecified.sql.describe-input-returning` | unknown | SQL | refuse |
+| `USQ044` | `unspecified.sql.openesql-execute-immediate-for` | unknown | MF | refuse |
+| `USQ046` | `unspecified.sql.openesql-fetch-previous` | unknown | MF | refuse |
+| `USQ047` | `unspecified.sql.openesql-gen-hv-table-in-group` | unknown | MF | refuse |
+| `USQ051` | `unspecified.sql.block-charf-longer` | unknown | ORACLE | refuse, measured |
+| `USQ052` | `unspecified.sql.tab-in-sql-line` | unknown | SQL | refuse, unguaranteed |
+| `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
+| `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
+| `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
+| `UXJ002` | `unspecified.markup.table-without-occurrences-mf` | unknown | MF | refuse |
+| `UXJ003` | `unspecified.markup.xml-illegal-characters-mf` | unknown | MF | refuse |
+| `UXJ004` | `unspecified.markup.xml-empty-element-mf` | unknown | MF | refuse |
+| `UXJ005` | `unspecified.markup.xml-not-well-formed-ibm` | unknown | IBM | refuse |
+| `UXJ006` | `unspecified.markup.json-parse-ibm` | unknown | IBM | refuse |
+| `UXJ008` | `unspecified.markup.xml-declaration-mf` | unknown | MF | refuse |
+| `UXJ009` | `unspecified.markup.namespace-and-attributes-ibm` | unknown | IBM | refuse |
+| `UXJ010` | `unspecified.markup.xml-decimal-comma-ibm` | unknown | IBM | refuse |
+| `UXJ011` | `unspecified.markup.suppress-and-json-status-ibm` | unknown | IBM | refuse |
+| `UXJ012` | `unspecified.markup.group-without-name-ibm` | unknown | IBM | refuse |
+| `UXJ013` | `unspecified.markup.names-starting-with-xml-mf` | unknown | MF | refuse |
+| `UXJ014` | `unspecified.markup.suppress-numeric-index-ibm` | unknown | IBM | refuse |
+| `UXJ015` | `unspecified.markup.json-suppress-twice-ibm` | unknown | IBM | refuse |
+| `UXJ016` | `unspecified.markup.floating-point-mf` | unknown | MF | refuse |
+| `UXJ017` | `unspecified.markup.namespace-and-attributes-mf` | unknown | MF | refuse |
+| `UXJ018` | `unspecified.markup.group-without-name-mf` | unknown | MF | refuse |
+| `UXJ019` | `unspecified.markup.suppress-numeric-index-mf` | unknown | MF | refuse |
+| `UXJ020` | `unspecified.markup.json-suppress-twice-mf` | unknown | MF | refuse |
+| `UXJ021` | `unspecified.markup.json-nopreservecase-mf` | unknown | MF | refuse |
+| `UXJ022` | `unspecified.markup.names-other-than-ascii-mf` | unknown | MF | refuse |
+| `UXJ023` | `unspecified.markup.xml-not-well-formed-mf` | unknown | MF | refuse |
+| `UXJ024` | `unspecified.markup.json-parse-mf` | unknown | MF | refuse |
+| `UXJ025` | `unspecified.markup.characters-other-than-ascii-mf` | unknown | MF | refuse |
+| `UXJ027` | `unspecified.markup.json-text-after-value-mf` | unknown | MF | refuse |
+| `UXJ028` | `unspecified.markup.xml-undeclared-prefix-mf` | unknown | MF | refuse |
+
+- `UCA001`、`UCA002`（台账 T0426，GC）：形式参数以 OpenCOBOL 1.1 Programmers Guide（6.1.4.2.2，注 6，p. 6-6）未提到的方式没有得到存储时的省略实参条件（`IS OMITTED`）；GnuCOBOL Manual 3.2 没有这一条件。
+  - `UCA001`：本身被省略的形式参数在 `CALL` 中整体以 `BY REFERENCE` 传下去。默认在传递它的 `CALL` 处拒绝；`measured` 像 cobc 3.2 那样把它作为省略传下去，并给出警告。Micro Focus 按其手册页把它作为省略传下去（HRLHLHPDF60L，一般规则 1c）。
+  - `UCA002`：空地址作为实参：`NULL`，或没有地址的 `BASED` 或 `LINKAGE` 项；以及地址被 `SET ADDRESS` 改变的形参。默认在求值 `IS OMITTED` 处拒绝；`measured` 像 cobc 3.2 那样使条件跟随形参现在的地址，并给出警告。
+  - `unguaranteed` 两者都拒绝，因为没有记录的选择。实测记录在 [evidence](evidence/README.md#omitted-and-instance-of-t0426)。
+- `UCA017`（台账 T0476，MF）：调用原型（`PROGRAM-ID. ... IS EXTERNAL`）的 `PROCEDURE DIVISION` 首部中的 `INVOKED`，Dialog System 的拷贝簿 `DSLANG.CPY`（1994 年）用它定义词汇。没有页面定义它：`INVOKED` 只在嵌套于外部类中的方法接口定义里（HRLHLHOOXT08），调用原型的首部没有它（HRLHLHDPF602、HRLHLHPDF604IMG）。检索记录见[证据](evidence/README.md#micro-focus-invoked-as-in-a-call-prototype-t0450-2026-12-25)。
+  - 在分析程序时判定，所以 `check` 把它作为 `unspecified` 类的错误拒绝（退出码 1），`run` 和 `java` 在执行任何东西之前拒绝该源程序；语法在所有级别都解析它，使用它所定义的语句的程序因而可以读入。
+  - 默认在该短语处拒绝；`unguaranteed` 按原样接受该短语，不套用方法接口定义的规则（程序没有对象，所以不要求 `<SELF>`），并给出指名 HRLHLHOOXT08 的警告；`measured` 拒绝，因为 MF 没有可以实测的来源（GnuCOBOL 没有 `INVOKED`）。原型从不运行，它所定义的语句也不执行。
+  - 测试：`invoked_in_a_call_prototype_is_uca017_hrlhlhooxt08_hrlhlhpdf604img`（`crates/cobaltite-semantics/tests/invoked.rs`）、`invoked_in_a_call_prototype_is_refused_before_running_uca017_hrlhlhooxt08_hrlhlhpdf604img`（`crates/cobaltite-interp/tests/micro_focus.rs`）、`invoked_in_a_call_prototype_is_refused_as_by_run_uca017_hrlhlhooxt08`（`crates/cobaltite-java/tests/micro_focus.rs`）、`check_refuses_invoked_in_a_call_prototype_uca017_hrlhlhooxt08_hrlhlhpdf604img`（`apps/cobaltite-cli/tests/unspecified.rs`）。
+- `UCI001` 至 `UCI052`（CICS，台账 T0368）：没有级别能接受它们，因为 CICS 没有允许的实测来源，也没有记录的选择。每一点的调查记录在 [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles)。
+  - 运行时发现的点不使用程序的策略来判定，所有级别下结果都是同样的拒绝；降低（lowering）时发现的点（`UCI051`、`UCI052`）使用程序的策略。
+  - 使用 `--unspecified unguaranteed`（或 `measured`）时 CICS 的点仍然拒绝：运行时发现的点给出 `refuse` 级别的文本，降低时发现的点说明请求了该级别但没有记录的选择（或没有可实测的来源），两者都以 “no level accepts it” 结尾（`cics_points_are_refused_at_every_level`）。
+  - 清单中不属于点的代码在 `cics.toml` 和 `dli.toml` 中作为已退役记录，并写明理由。DL/I 没有点。
+- `UDI006`：Visual COBOL 的 HRCDRHCDIR2J 说其行为未定义。没有级别能接受它。
+- `UDI007`：在 2.1 至 4.0 中，`DBCS` 的页面给出的默认值在所有平台上都是 `NODBCS`，而默认方言 `DIALECT"MF"` 设置 `DBCS"3"`（HRCDRHCDIR2I、HRCDRHCDIR2P、HRCDRHCDIRB7）。程序既不给出 `DBCS` 也不给出 `NODBCS` 又用到 DBCS 项目时，默认被拒绝。`unguaranteed` 采用 `DBCS"3"` 并给出警告；`measured` 拒绝，因为 MF 没有可测量的来源。
+- `UDI008`：在 2.2 到 2.3 中，`CHECKREFMOD` 的页面（Enterprise Developer 2.3 的 GUID-874F9C72）打开部分引用的边界检查，没有限制，但没有说检查失败时怎样，而同一本手册的 HRCDRHCDIR0D 写的是托管 COBOL。这些级别下的 `$SET CHECKREFMOD` 在策略的所有级别都被拒绝，因为没有可采用的值；从 2.3 Update 1 起页面把它限于托管或 JVM COBOL，这里不生成这两种。
+- `UDT042`、`UDT043`（台账 T0410）：两种违反 Micro Focus 语法规则、但在实际的 2.3 程序中能被其编译器构建的写法。没有页面说明编译器此时怎么做：编译器消息手册不给严重度，因为它取决于指令（HRERRHSERR01），也没有消息指名这两种情况。两者默认都被拒绝，什么都不执行；`measured` 拒绝，因为 MF 没有可测量的来源。检索记录见[证据](evidence/README.md#mf-syntax-rule-violations-t0412)。
+  - `UDT042`：关系条件的操作数是括在括号里的非数字标识符，如 `(A OF T1)`。这样的操作数是算术表达式，其标识符必须是数字的（HRLHLPDF603），只有非数字文字可以括在括号里（HRLHLHPDF60A）。`unguaranteed` 按去掉括号的方式比较该项目，与 cobc 3.2 相同。
+  - `UDT043`：`STRING ... INTO` 一个 USAGE DISPLAY 的数字项目，而 identifier-3 必须是基本字母数字项目（HRLHLHPDFC07）。`unguaranteed` 按 ISO 1985、ISO 2002 和 IBM 的方式传送字符（字母数字到字母数字，不填空格）。编辑项目和 `JUSTIFIED` 接收项目在所有级别下仍被拒绝。
+- `UDT044`（台账 T0423，GC）：缩写关系中条件名之前的关系运算符（`A = 3 OR = C`、`A = 3 OR NOT = C`、`A > 3 OR < C`），或开关状态名之前的关系运算符（`A = S`、`NOT A = S`、`A NOT = S`、`EVALUATE A WHEN = S`）。GnuCOBOL 的手册没有说明，其他方言不允许条件名作为关系条件的操作数（MF HRLHLHPDF60A）。
+  - 默认拒绝。`measured` 按 cobc 3.2 的做法执行并发出警告：只取该条件，丢掉运算符及其 NOT。`unguaranteed` 拒绝，因为没有记录选择。
+  - cobc 3.2 拒绝或中止的写法（`A = C`、`NOT A = C`、`(A = C)`、`EVALUATE A WHEN = C`、`A = 3 OR (= C)`）在所有级别都被拒绝，并说明 cobc 的行为。其他方言以各自的页面拒绝所有写法。检索和实测见[证据](evidence/README.md#condition-name-relation-object-t0423)。
+- `UDT045`（台账 T0427，GC）：同一序列中条件名或开关状态之后的缩写关系条件，如 `A = 1 OR C AND = 3` 或 `A = 1 OR C OR 3` 中的 `3`。其他方言在遇到完整的简单条件时结束省略的主语和运算符的插入（MF HRLHLHPDF60Q），GnuCOBOL 的手册没有说明。
+  - 默认拒绝。`measured` 按 cobc 3.2 的做法执行并发出警告：插入条件名之前写出的主语和运算符。`unguaranteed` 拒绝，因为没有记录选择。
+  - 其他方言以各自的页面拒绝。检索和实测见[证据](evidence/README.md#abbreviation-past-condition-name-t0427)。
+- `UNC020`（台账 T0431，MF）：`FUNCTION LENGTH` 对 DBCS 字面量（`DBCS` 下的 `G"..."`、`N"..."`）或 NCHAR 字面量（`NCHAR` 下的 `N"..."`，以及到级别 15 为止只含 DBCS 字符的带引号字面量）给出什么。各级别 `LENGTH` 的 Returned Values 只提到 "alphanumeric literal" 和 "national literal"（HRLHLHPDF70O、lhpdf70o.htm），所以没有页面说明（[证据](evidence/README.md#length-nchar-t0443)）。
+  - 默认拒绝。`unguaranteed` 按字符计数，与同一类别的数据项相同，并给出警告；`measured` 拒绝，因为 MF 没有可实测的来源。测试 `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
+- `UMQ001`：IBM MQ 开发版队列管理器是允许的来源，但还没有实测，所以 `measured` 仍然拒绝。
+- `UNC019`（台账 T0403，MF 2.1 到 2.3 及 17 以下的级别）：DBCS 数据项的 88 级条件名，在因后面的 `$SET DBSPACE` 或 `NODBSPACE` 而与其条目处设置不同的语句中使用。后面的 `$SET` 中的指令对其后编译的部分有效（HHBUCHCOMP08），而没有页面说明 88 级的值的 DBCS 空格取条目处的还是语句处的。
+  - 默认在条件和 `SET ... TO TRUE` 中拒绝，什么都不执行。`unguaranteed` 取语句处的 DBCS 空格，并给出警告；`measured` 拒绝，因为 MF 没有可测量的来源。
+  - 对条件变量写的 `USE FOR DEBUGGING`（这样的条件名会提到它）只显示数据项，不触及该点。
+  - 查找记录见[证据](evidence/micro-focus.md#dbspace-level-88)。
+- `UOO001` 至 `UOO133`（84 个点；`UOO061`、`UOO121` 和 `UOO122` 已退役，原因写在 `objects.toml`）：Micro Focus 原生 OO 类库中，类库参考（Server Express 2.0 和 4.0 SP2）和 Personal COBOL for Windows 1.1 类库源码没有写明、或称结果未定义的地方。没有一个点记录了值，所以每个级别都拒绝；原有的拒绝文本在前，登记表补充的文本放在括号里。解释器和编译后的程序都按运行单元第一个程序的策略判定，与运行单元字符集的选法相同。`UOO012` 例外：它在类扩展转换为中间表示时就被拒绝，那时还没有运行单元，所以用类自身源码的策略；同一次运行或编译的所有源码使用同一套规则，所以策略相同。
+- `URR035`：Micro Focus 的字节序，即机器的字节序（HRLHLHCLANU944）。`unguaranteed` 取 `MF-run.toml` 假定的小端。
+- `URR014`、`URR015`、`URR020`：`MF-run.toml` 中没有值的三条运行时规则，查过的手册都没有说明（HRLHLHPDFC0C、HRLHLHRWRI1C、HRLHLHCLANU020）。`unguaranteed` 取登记表中写明的 `IBM-run.toml` 或 `GC-run.toml` 的值。
+- `URR040`：cobc 3.2 在 `-std=acu` 和 `-std=rm` 下的 `run.accept`，探测程序没能实测。`unguaranteed` 取 `-std=default` 的行为；用 `cobc` 实测之后它就成为规则。
+- `URR041`、`URR042`：RM/COBOL 的 `run.arithmetic` 和 `run.program-names`，其手册没有确定（LRM p. 201、UG p. 448；UG p. 240）。没有记录选择，所以没有级别能接受它们。
+- `USC003` 到 `USC046`：Micro Focus 的屏幕，30 个点（台账 T0365；`USC025` 已退役，因为 `DISPLAY WINDOW` 没有任何短语到达它的位置）。都没有来源，也没有记录的选择，所以每一级都拒绝；拒绝保留原来的文字，加上代码。GnuCOBOL 的行改为实测（见下一条）；`USC026`（`BACK` 和 `FORE`）不是点，因为没有手册有这两个词。
+- GnuCOBOL 的 14 行（`USC001`、`USC002`、`USC006` 到 `USC014`、`USC027` 到 `USC029`）已于 2026-12-24 用 cobc 3.2 实测（`tools/screens`，用例 `u01a` 到 `u28e`）。对 GnuCOBOL 来说实测就是证据，所以它们是规则，不是注册表的点。
+  - 按实测执行：`BEFORE TIME` 以秒为单位，与 `TIMEOUT` 相同（`USC007`）；`UPDATE` 加 `SIZE`（`USC009`）；无符号整数的 `SECURE`、`NO ECHO`、`UPPER`、`LOWER`（`USC010`）；每个带 `BELL` 的条目响一次，只有一个字段的被 ACCEPT 屏幕中该字段响两次（`USC011`、`USC012`）；`ACCEPT` 中 `BLANK SCREEN` 清屏，`BLANK LINE` 和 `ERASE` 不起作用（`USC014`）；数字中的 Backspace 和 Delete 在末尾补 0（`USC027`）；Left 和 Right 在两端循环（`USC028`、`USC029`）。
+  - 已实测但尚未执行，所以仍拒绝：`ACCEPT OMITTED`（`USC006`）、`BLANK WHEN ZERO` 加 `UPDATE`（`USC008`）、输入数字编辑项（`USC013`）、含空格的数字中的 Backspace 和 Delete（`USC027`）。`USC001` 和 `USC002` 只在项原先不是数字时仍拒绝，这种情况没有实测。
+  - 测试：`crates/cobaltite-interp/tests/screens_gnucobol.rs` 中的 `measured_points_of_gnucobol_usc`。
+- `USR001` 和 `USR002`（台账 T0411）：行以 CR LF 和 LF 两种方式结束、或含有不结束行的 CR 的源程序、副本或成员；Micro Focus 方言中是 `USR001`，GC 以外的其他方言中是 `USR002`。所有行以同样方式结束的文件不是点。查找记录见[证据](evidence/README.md#源文件的换行符t04112026-12-25)。
+  - 被拒绝时，`run`、`compile`、`java` 和 `test` 不执行该文件的任何部分，`check`、`lint`、`flow`、`uses` 和 `layout` 只报告拒绝；`analyze` 不为其生成图，只报告拒绝。
+  - `USR001`：Micro Focus 只规定了 `SOURCEFORMAT"TERMINAL"`，其行在 CR 或换行处结束（GUID-69AC447D）；在该格式下不是点（该格式本身因不读取而被拒绝，HRCDRHCDIR63）。对其他格式，`unguaranteed` 按该页面的方式读取：CR、LF 和 CR LF 各自结束一行，警告中写明该页面。
+  - `USR002`：`unguaranteed` 按 GnuCOBOL 3.2（实测）的方式读取：每个 LF 结束一行，前面有没有 CR 都一样，单独的 CR 不结束行。对 GC 这种读法是规则。
+  - 测试：`mixed_endings_are_refused_by_default_usr001_usr002`、`mixed_endings_unguaranteed_usr002`、`every_command_decides_the_line_endings_usr001_usr002`、`a_project_decides_each_file_with_its_dialect_usr001_usr002`、`micro_focus_unguaranteed_ends_lines_at_a_cr_usr001_guid_69ac447d`、`terminal_format_ends_lines_at_a_cr_guid_69ac447d` 和 `gnucobol_reads_mixed_endings_as_measured`（apps/cobaltite-cli/tests/line_endings.rs）。
+- `UXJ001` 至 `UXJ028`：XML 和 JSON 中 IBM 和 Micro Focus 的手册页没有写到的地方（检索记录见 [compatibility.md](dialects/compatibility/execution.md#xml-和-json) 和 [evidence.md](evidence/micro-focus.md#mf-xml-four-points)）。没有哪个级别接受它们，因为这些语句没有可取的值。
+  - 同一处在 IBM 和 Micro Focus 下都会遇到时，每个方言各有一个点，因为查过的手册页不同。
+  - 程序运行时才遇到的点在降级（lowering）时就已决定，并随语句一起保存，因此编译后的程序以解释器的文本拒绝。Java 本来就拒绝所有 XML 和 JSON 语句。
+  - `UXJ007` 和 `UXJ026` 已退役：其他方言尚未调查；Micro Focus 的 `JSON GENERATE` 中 `SUPPRESS` 什么也不剩时，写出的内容因版本而异（GUID-EA039140），属于规则文件的事。
+
+## EXEC SQL 的点
+
+EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记为 `USQ001` 到 `USQ047` 之间的点（台账 T0362）；`USQ013` 已退役。默认拒绝。其中只有 `USQ006` 到 `USQ008` 有 `values`，是在 Oracle Database Free 上实测的（台账 T0380，见下）。后来加入的 `USQ051`（台账 T0387）和 `USQ052`（台账 T0408）也有 `values`（见下）。
+
+- 文本保持原处的文本，登记表的文本加在括号里。
+- Rust 与 Java 的判定相同。`cobaltite-ir` 把源文件的策略给 `USQ` 各点的级别放进每条语句（`Sql::unspecified`），`cobaltite-description`（解释器和编译后的程序）与 `CobolSql.java` 用它询问登记表。
+- 范围：18 个 `SQL`（由预编译器或 SQLLIB 决定，没有实测来源），4 个 `ORACLE`（由数据库回答，可在 Oracle Database Free 上实测），4 个 `MF`（OpenESQL），1 个 `IBM`（Db2）。
+- 检索记录见 [evidence.md](evidence/README.md) 的“Pro\*COBOL：手册未规定的 EXEC SQL 各点”一节。
+
+`USQ006` 到 `USQ008`：三种 LOB 语句，其结果由数据库给出，指南没有写（Pro\*COBOL Programmer's Guide 10.2，13-14、13-16；26，13.4.14）。默认拒绝；`measured` 按 Oracle Database Free 23.26.4 的做法执行，并给出警告；`unguaranteed` 拒绝，因为没有登记选择。
+
+| 点 | 语句 | Oracle Database Free 23.26.4 |
+|---|---|---|
+| `USQ006` | 对其定位器已打开的 BFILE 再次 OPEN | 不报错；BFILE 保持打开，在 SESSION_MAX_OPEN_FILES 中算作一个文件，一次 CLOSE 即关闭 |
+| `USQ007` | 对已打开的内部 LOB 再次 OPEN，两种模式皆同 | ORA-22293 "LOB already opened in the same transaction"；LOB 保持原来的打开状态 |
+| `USQ008` | 对其定位器未打开的 BFILE 执行 READ 或 LOAD FROM FILE | ORA-22289 "cannot perform FILEREAD operation on an unopened file or LOB"，LOAD 时为 LOADFROMFILE；数量和缓冲区保持不变 |
+
+- 2026-12-25 用 DBMS_LOB.OPEN、READ 和 LOADFROMFILE 实测，即 `run` 连接数据库时发送的调用，在 SQL\*Plus 和程序中都测了。
+- 读到 BFILE 末尾之后仍是 ORA-22289，这是实测结果：对未打开的 BFILE 从末尾之后执行 DBMS_LOB.READ，以及从那里以非零数量执行 LOADFROMFILE，都给出该错误；而已打开的 BFILE 给出 NOT FOUND 或什么也不装入。连接数据库时，Cobaltite 此时仍会询问数据库（先 ISOPEN，再读一个字节或按所要求的数量装入），由数据库给出该错误。
+- 从未打开的 BFILE 以数量 0 执行 LOAD FROM FILE，在 `measured` 下也拒绝，无论使用应答还是连接数据库（在执行任何操作之前）：DBMS_LOB.LOADFROMFILE 对此给出 ORA-21560 "argument at position 3 is null, invalid, or out of range"，无论是否打开，这不是 `USQ008` 的值；13-14 也没有说明数量为 0 时的行为。
+- DESCRIBE 不是 `USQ008` 的位置：BFILE 的属性不需要 OPEN（对未打开的 BFILE，DBMS_LOB.GETLENGTH 给出了长度）。
+- ORA-22293 和 ORA-22289 的文本是在 NLS_LANG 为 AMERICAN 时实测的。NLS_LANG 为其他语言时文本未知，`measured` 对 `USQ007` 和 `USQ008` 也拒绝；`USQ006` 没有文本。
+- 有 `[database]` 和 `connect` 时，这些语句发给数据库，不判定任何点：这些点属于描述文件的应答。
+- Java 的做法相同，并在运行结束时像 `run` 一样给出警告（"warning: ... (reached n times)"）。
+- 编译后的程序做法相同，并在结束时像 `run` 一样给出警告（apps/cobaltite-cli/tests/compile：`sql-oracle-lob-measured`、`sql-oracle-lob-refused`）。
+- 测试：`lob_points_no_manual_settles`（crates/cobaltite-interp/tests/sql/cases.rs，解释器和 Java：默认、`unguaranteed`、`measured`、NLS_LANG 为 JAPANESE）、`accepted_lob_points_warn_as_run_does_13_14_13_16`（crates/cobaltite-java/tests/sql.rs）、`lob_points_measured_on_oracle_free_13_14_13_16`（crates/cobaltite-rules/tests/unspecified_sql.rs）、`lob_points_measured_usq006_usq007_usq008`（apps/cobaltite-cli/tests/oracle.rs：数据库、两种级别下的应答、两者的 Java）。
+
+`USQ051`：PL/SQL 块赋给 CHARF 宿主变量或 CHARF 宿主表的元素一个比其字节更长的值。默认拒绝；`measured` 按 Oracle Database Free 23.26.4 的做法执行，并给出警告。
+
+- 绑定：按手册，作为数据项字节数的 CHAR，表的元素个数为其 OCCURS（Pro\*COBOL Programmer's Guide 19c，4.1.2.2 GUID-C6E97CC3，6.6 GUID-F737A34F，6.6.1 GUID-FD098D13）。较短的值补空格后返回。
+- 手册说较长的值被截断，指示变量得到原长度（6.1.3.2 GUID-EDB24807，6.5.2 GUID-DB2A26EF）。OCI 手册没有说 PL/SQL 把绑定变量定为多大（19c，GUID-2A4C92CD）。
+- 实测：NLS_LANG 与数据库字符集相同时，块以 ORA-06502 结束。字符集不同时，PL/SQL 看到的是字节数乘以字符宽度，值被截断后返回，指示变量为 0。
+- Oracle 共享块的游标：以更大的绑定解析的子游标（另一字符集，或 T0387 之前 Cobaltite 的 CHAR(2000)）保留其大小，之后表即使得到较短的值也会报 ORA-06502“host bind array too small”。这也属于这一点。
+- 拒绝处：静态的块或 CALL、带或不带宿主表的动态 SQL 块，以及按每个元素执行一次的块。语句执行后：文本为缓冲区或宿主绑定数组太小（英文或日文）的 ORA-06502，Cobaltite 无法把它与块自身变量太小区分；其他 ORA-06502（如 TO_NUMBER 的）进入 SQLCODE；其他语言的 ORA-06502 被拒绝，因为无法判断是哪一种。语句执行前：字符集不同且语句可能给这种变量赋值时，因为截断不留痕迹。
+- 测试：`a_longer_value_for_a_charf_table_in_a_block_usq051`、`a_longer_value_by_call_usq051`、`a_longer_value_by_dynamic_sql_usq051`（含 TO_NUMBER 和法语）、`a_longer_value_by_dynamic_sql_with_arraylen_usq051`、`a_longer_value_by_dynamic_sql_once_for_each_element_usq051`（tests/oracle.rs，两个级别、两种字符集），`a_charf_table_in_a_block_is_bound_by_its_bytes_guid_f737a34f`（description），`a_longer_value_for_a_charf_table_in_a_block_guid_edb24807`（登记表）。
+- PL/SQL 解释器以同样方式绑定这种变量或元素，同样以 ORA-06502 结束块，所以 `plsql = "interpreter"` 时这一点也相同（T0391）。对元素，其文本为“character string buffer too small”，而数据库为“host bind array too small”。解释器按 AL32UTF8 计算 CHAR 的字节数（没有 `connect` 时它代表 AL32UTF8 的数据库）：NLS_LANG 与数据库字符集不同时，默认级别下这一点在语句执行前拒绝，`measured` 时由解释器拒绝，因为它不知道 Oracle 此时给 PL/SQL 的较大尺寸。NLS_LANG 与数据库为同一个其他字符集（两者都是 JA16SJIS）时，与 Oracle 一样不属于这一点；解释器在所有级别拒绝这种块，因为它不按该字符集计算字节数（[todo](../todo.md) Pro*COBOL 第 45 项）。测试：`charf_host_variables_by_the_interpreter_guid_c6e97cc3`（cobaltite-interp，两个级别、两种字符集），`the_interpreter_binds_a_charf_as_the_database_does_guid_c6e97cc3`（tests/oracle.rs）。
+- 尚未：块可能给这种标量赋值时以及对这种表，Java 在块执行前拒绝（[java.md](translation/java.md)）。
+- 检索记录见 [evidence.md](evidence/sql.md) 的“Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051”一节。
+
+`USQ052`：Pro\*COBOL 的 EXEC SQL 块中某行含制表符，且不在注释行的文本中。没有手册说明它之后的文本在哪一列；手册把输入行的格式交给 COBOL 编译器（Coding Areas，GUID-776F3ADD；FORMAT，GUID-B054DAC4）。默认在读行时拒绝，在任何执行之前。
+
+- `measured`：预编译器没有可实测的来源（scope `SQL`），所以拒绝。
+- `unguaranteed`：值为 `compiler-tab-stops`。方言为 MF 时，该行按 SOURCETABSTOP 读取，默认每 8 列，NOSOURCETABSTOP 时制表符占一列（HRCDRHCDIRCE），与 Cobaltite 读 Micro Focus 的任何行相同，程序运行并给出该点的警告。其他方言没有可取的编译器制表位，该行仍被拒绝，并带代码。
+- 级别来自 `--unspecified` 和项目的 `[unspecified]`（`--project` 加 `--unspecified` 也可）；策略经方言（`Dialect::with_unspecified`）到达读行处。
+- Java：`cobaltite java` 以同样方式读行，因此拒绝或接受相同的程序，给出同样的警告；Java 运行时不会遇到制表符。
+- 测试：`tab_in_a_line_of_a_block_is_point_usq052_guid_776f3add_guid_b054dac4`（crates/cobaltite-rules），`pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4`（apps/cobaltite-cli/tests/input.rs：两个级别、measured、制表位 "8"、"4" 与 NOSOURCETABSTOP、项目、`java`、`format`）。
+- 检索记录见 [evidence.md](evidence/sql.md#procobol-tab-in-sql-text)。
+
+`USQ013`（零行的 RETURNING ... INTO）已退役：Cobaltite 接受的语句都到不了它（2026-12-24 在 Oracle Database Free 23ai 上实测，台账 T0362）。
+
+- 零行的 UPDATE 和 DELETE 以 NOT FOUND 结束，先于这一点。
+- 只有 MERGE 返回零行而不报错（`SQL%ROWCOUNT` 为 0，INTO 后的变量不变），而语法还不接受 MERGE 的 RETURNING。该处现在报告 Cobaltite 的缺陷；MERGE ... RETURNING 将需要新的代码。
+- INSERT ... SELECT 不接受 RETURNING（ORA-03049）；INSERT ... VALUES 总是返回它的那一行。
+
+清单中没有代码的行：
+
+- 与另一点相同：`USQ009` 到 `USQ011`（数据库上的 `USQ001` 到 `USQ003`）、`USQ040`（`USQ039`）、`USQ042`（`USQ038`）、`USQ018` 到 `USQ020`（`USQ017`：版本 21、22 到 25 和 8.0.5 之前的 ORA-01405 文本，与版本 20 的在同一处拒绝）。
+- 不是点，因为用户可以提供所缺的信息（源编码或输入的描述），或是之前已有值不明：`USQ016`、`USQ021` 到 `USQ023`、`USQ036`、`USQ045`。
+- 不是点，因为是 Cobaltite 的限制：`USQ024`（Cobaltite 收发的是字符）、`USQ026`（还没有客户端代码页的设置）；`USQ025` 是标签而不是拒绝；`USQ049` 是用户 2026-12-22 的决定。
+- 尚未迁移：`USQ014` 和 `USQ015`（CALL "SQLROWIDGET" 是 CALL，不携带策略）、`USQ012`（不知道语句的解码器）、`USQ048`（选项 COMP5，在读取选项时拒绝）、`USQ050`（COBSQL，在 `cobaltite-semantics` 中）。
+
+## JSON
+
+这些点经由同一条路径进入 `check`、`run` 和 `test` 的 JSON。
+
+- 运行前发现的点（降级、选项、拷贝簿）是一条类别为 `unspecified` 的诊断：
+
+  ```json
+  {"severity": "warning", "kind": "unspecified", "id": "UCI031", "name": "unspecified.cics.read-update-twice",
+   "class": "unknown", "level": "unguaranteed", "source": null, "text": "...", "position": {...}}
+  ```
+
+  - 级别为 `refuse` 时它是 `error`，计入退出码 1，与现在的 `run.program.not-executable` 相同。
+  - 级别为 `measured` 时 `source` 是 `{"name": "oracle-free", "version": "23.5"}`。
+- 运行中发现的点列在 `run` 文档的 `"unspecified": [{"id", "name", "class", "level", "source", "count", "position"}]` 中，带第一次的位置和到达的次数。
+- 运行中的拒绝以 `end: "error"` 结束，`failure` 中加上 `"id"`。
+- 文本输出中，每个通知在最后、程序输出之后，作为标准错误上的一行。
+- `run.rules.assumed` 保留到运行时规则迁移到登记表为止。
+- `cobaltite_cli::unspecified` 写出诊断和列表，[json.md](using/json.md) 说明它们。诊断的 ID 是点的代码，与 lint 相同，所以 `cobaltite_semantics::ids` 不列出它们。
+- `run` 文档总是带 `unspecified` 列表，没有到达任何点时为 `[]`。目前只有解释器填写它：在 `test --java` 和 `test --compiled` 下，拒绝从失败文本得到 `error.id`，但还不列出接受的点。
+
+## 测试
+
+- 登记表：代码唯一且格式正确，不复用，每个条目都有分类、查找记录和取值；代码中询问的每个代码都在登记表中，登记表中的每个条目都在某处被询问。随模块登记的三个点列为尚未询问（`crates/cobaltite-rules/tests/unspecified.rs` 中的 `NOT_YET_ASKED`）；该列表只减不增。
+- 每个点：一个 `refuse` 的测试，以及它提供的每个级别各一个测试，写明代码和手册页。
+- 实测值：一个写明代码、来源及其版本的测试。来源可用时（`COBALTITE_COBC`、`COBALTITE_ORACLE`、`tools/mq-qm.sh` 的 MQ 队列管理器），它对照来源检查记录的值；来源不可用时，它检查使用的是记录的值。
+- 文档中的代码表由登记表生成，由测试保持两者一致。
+
+## 没有值的运行时规则
+
+方言因为手册没有确定而没有值的运行时规则是登记表中的点，由解析器在降低（lowering）程序时决定（台账 T0360）。
+
+- `cobaltite-rules` 的 `run.rs` 中的 `POINTS` 按范围列出每条这样的规则的点：即上面的 `URR014`、`URR015`、`URR020`、`URR040`、`URR041`、`URR042` 六个点。
+- `Rules::for_programs` 用规则携带的策略逐条询问解析器。被拒绝的点仍是未知，`cobaltite-ir` 的 `needs` 拒绝依赖它的部分。其文本以该点的拒绝结尾，说明怎样接受它。
+- 被接受的点把记录的值或实测值给予其规则。程序带着通知，`run`、`ir`、`compile` 和 `java` 把它显示为 `unspecified` 类的警告，每个源文件一次。
+- 解释器、Java 和编译后的程序降低同样的程序，所以作出同样的决定。
+- 点被拒绝期间，其规则取该点 values 中的第一个值。只有所有值都得到相同结果的位置才读它，例如 RM/COBOL 的 `run.arithmetic` 只在最多 30 位的 `+`、`-`、`*` 中被读取。
+
+仍未完成（这部分的规模估计偏小，见台账任务）：
+
+- `SELDOM_NEEDED` 保留，用于不适用于某个方言的规则，或者手册说明的行为不是该规则任何值的规则。RM/COBOL 没有值的规则大多属于此类，例如 `run.integer-dates`，因为 RM/COBOL 没有内部函数。它们不是手册没有确定的行为，所以不是点（见“不在登记表中的内容”）。
+- `RunRules` 的字段是公开的。要让访问函数询问解析器、使任何位置都不能不经决定就读到值，每个读取的位置都必须处理拒绝：约 1,100 处。
+- `run.arithmetic` 的 `is_limited` 和 `is_exact` 仍被用于其本身以外的事：`cobaltite-ir` 的 `environment.rs`、`lower.rs`、`operands.rs`、`national.rs`，`cobaltite-runtime` 的 `calls.rs`，`cobaltite-interp` 的 `lib.rs`。
+- 降低时发现的拒绝是 `not-executable` 类的诊断，文本中带有代码。它还不是以代码为 `id` 的 `unspecified` 类，因为 `cobaltite_ir::Error` 没有存放代码的字段。
+- 以证据 `open` 或 `assumed` 执行的 14 条规则（清单中的 `URR026` 到 `URR039`，`URR035` 也在其中）还没有被询问。默认拒绝它们会拒绝每个带文件、`CALL` 或 `COMP-5` 项的 Micro Focus 程序，所以各 crate 的测试和示例要先显式设置级别。
+- `SELDOM_NEEDED` 仍为 `run.arithmetic`、`run.program-names`、`run.files.declaratives-after-close` 和 `run.files.first-declarative` 保留替代值。语法有对应的点时，由解析器设定规则；用户的规则文件没有对应的点时，与以前一样，只在程序需要处才被拒绝。去掉这些替代值是台账 T0375 的工作。
+
+## 解释器、Java 和编译后的程序
+
+三者在每个级别上必须做同样的事。
+
+- 运行前发现的点在 `cobaltite-ir` 和语义分析中决定，三者共用。
+- 运行中发现的点在 `cobaltite-runtime` 和 `cobaltite-description` 中决定，解释器和编译后的程序共用。
+- Java 保持纯 Java。`Unspecified.java` 持有 Rust 在每个点、每个级别上的决定及其文字；`crates/cobaltite-java/tests/unspecified.rs` 生成它（`COBALTITE_WRITE_UNSPECIFIED=1`），与文件比较，并用 `java` 运行它，逐个决定与 Rust 比较。
+- 翻译后的程序以表的形式带有解析好的策略（`Policy::resolved`），像 Rust 代码询问 `decide` 那样询问 `Unspecified.decide(code, level)`。
+- 警告和拒绝在各处文字相同：由模块中的一个函数写出，`Unspecified.java` 中也有同样的文字。
+- `cobaltite java` 对分析和降级所接受的点给出与 `run` 相同的警告行，每个文件一次（T0476；`apps/cobaltite-cli/tests/unspecified.rs` 中的 `java_warns_as_run_does_uca017_hrlhlhooxt08_udt042_hrlhlhpdf60a`）。
+- 交叉检查测试让每个用例在三个级别下分别经过解释器、Java 和编译后的程序，逐字节比较输出、结束方式、失败和 `unspecified` 列表。
+- 无法实现所选值的后端会拒绝，并带上代码和后端的名称。
+
+## 清单
+
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 527 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
+
+- 448 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；37 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行）。
+- 分类是初步判断：43 个 `undefined`，7 个 `unspecified`，477 个 `unknown`。
+- 代码是建议。登记表任务会合并属于同一个点的位置，例如解释器和编译后程序中的同一项检查。
+
+| 前缀 | 行数 | 分类 | 实测来源 |
+|---|---|---|---|
+| `URR` | 42 | 4 undefined、6 unspecified、32 unknown | 只有 `ISO1985` 采用 GC 的值 |
+| `UAR` | 11 | 4 undefined、7 unknown | 无 |
+| `UDT` | 41 | 4 undefined、37 unknown | 1 个 GnuCOBOL |
+| `UNC` | 19 | 1 undefined、18 unknown | 无 |
+| `UFI` | 14 | 6 undefined、8 unknown | 无 |
+| `UCA` | 16 | 1 undefined、1 unspecified、14 unknown | 无 |
+| `UCB` | 10 | 10 unknown | 无 |
+| `UDI` | 58 | 5 undefined、53 unknown | 无 |
+| `USC` | 46（12 行由 T0365 找到） | 46 unknown | 14 个 GnuCOBOL |
+| `UXJ` | 28 | 28 unknown | 无 |
+| `UOO` | 133 | 14 undefined、119 unknown | 无 |
+| `USQ` | 51 | 4 undefined、47 unknown | 47 个可能是 Oracle Free，限于数据库回答的部分 |
+| `UMQ` | 3 | 3 unknown | IBM MQ 开发版队列管理器 |
+| `UCI` | 52 | 52 unknown | 无 |
+| `UDL` | 3 | 3 unknown | 无 |
+
+清单显示：
+
+- 目前没有任何点有实测值。
+- 15 个 GnuCOBOL 的点可以直接实测。实测之后它们成为规则，离开登记表。
+- 50 个 SQL 的点中，Micro Focus OpenESQL 的点没有来源。每个 Pro*COBOL 的点都要先确认是由数据库还是由 SQLLIB 决定；只有前者可以实测。
+- MQ：程序没有声明二进制项时 MQLONG 字段的字节序，以及与 C 声明不同的 MQSD 的 COBOL 声明。
+- PL/SQL：按这些措辞没有找到任何点。它的 136 个拒绝是尚未实现的内容。由它的任务检查；它的来源是 Oracle Free。
+
+## 未决问题
+
+- 已决定（2026-12-24）：现在以证据 `open` 或 `assumed` 执行的 14 条运行时规则加入登记表，与所有点一样默认拒绝。需要它们的测试和示例明确设置级别。
+- 有 GnuCOBOL 来源的条目：实测会使它们成为规则，这是现有的证据规则。登记表只在实测之前保留它们。
+
+## 实现
+
+任务按以下顺序。第一个任务先于其他所有任务；之后各领域的任务可以并行。
+
+1. 模块：登记表格式、加载、解析器、来自 `cobaltite.toml` 和 `--unspecified` 的 `Policy`、通知收集处、诊断和 JSON 字段、`Unspecified.java` 及其生成器、登记表的测试、文档（json.md、本页）。此时还不迁移任何点。已完成（T0359）。
+2. 运行时规则：去掉 `SELDOM_NEEDED`，`RunRules` 改用询问解析器的访问函数，并拆分被用于其他事情的规则。
+3. 每个领域一个任务，把它的位置迁移到解析器上：登记表条目、查找记录、各级别的测试，以及 Java 一侧。
+   - 先做 Micro Focus 和 Pro*COBOL：`UAR`、`UDI`、`USQ`，然后 `UOO`、`UXJ`、`USC`、`UNC`、`UDT`、`UFI`、`UCA`、`UCB`。
+   - 然后 `UCI`、`UDL`、`UMQ`。
+   - GnuCOBOL 的点用 `cobc` 实测，改为规则。

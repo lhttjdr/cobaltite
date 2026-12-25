@@ -1,0 +1,6 @@
+format = 1
+environment = { NLS_LANG = "JAPANESE_JAPAN.JA16SJIS" }
+
+[[sql]]
+statement = "INSERT INTO T VALUES ('≒≒')"
+sqlcode = 0

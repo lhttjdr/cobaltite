@@ -104,12 +104,12 @@ pub fn with_giving(rule: ByValue, called: &Program, arguments: &[Argument], retu
     }
     let omitted = || {
         let place = Place { size: 0, kind: Rc::new(Kind::Text), ..crate::lower::hidden("OMITTED", 0, 4) };
-        Argument { place, passing: Passing::Omitted, end: None, is_copy: false }
+        Argument { place, passing: Passing::Omitted, end: None, is_copy: false, null: false }
     };
     let mut out = arguments.to_vec();
     out.resize_with(using, omitted);
     out.push(match returning {
-        Some(Returning::Item(place)) => Argument { place: place.clone(), passing: Passing::Reference, end: None, is_copy: false },
+        Some(Returning::Item(place)) => Argument { place: place.clone(), passing: Passing::Reference, end: None, is_copy: false, null: false },
         _ => omitted(),
     });
     Ok(out)
@@ -126,6 +126,38 @@ pub fn system_area(program: &Program) -> std::result::Result<(usize, Number), St
         None => return Err(format!("the size of the system area of {} is not known, as that of addresses is not", program.name)),
     };
     Ok((size, Number { repr: Repr::Native { is_little: program.rules.is_little_endian }, ..Number::counter(digits) }))
+}
+
+/// [MF] With NOPARAMCOUNTCHECK a program has to be called with all the parameters of its USING (HRCDRHCDIR51):
+/// a CALL with fewer arguments is refused when it happens.
+pub fn check_parameter_count(called: &Program, arguments: usize) -> std::result::Result<(), String> {
+    let parameters = called.parameters.len();
+    if called.checks_parameter_count || arguments >= parameters {
+        return Ok(());
+    }
+    Err(format!(
+        "not supported: {} is called with {arguments} of the {parameters} parameters of its USING, which it needs all of with \
+         NOPARAMCOUNTCHECK (HRCDRHCDIR51)",
+        called.name
+    ))
+}
+
+/// [MF] A main program with a LINKAGE SECTION needs PARAMCOUNTCHECK (HRCDRHCDIR51). With NOPARAMCOUNTCHECK such a run
+/// is refused before it starts, but only where parameters of its USING get no storage: `given` is how many got it, from
+/// COMMAND-LINE-LINKAGE or `parm` and `parameters` of the description of the input. Items of the LINKAGE SECTION
+/// which are not parameters get their addresses by SET, as in any program; the EIB and the COMMAREA of a program for
+/// CICS are given by the run.
+pub fn check_main_program(program: &Program, given: usize) -> std::result::Result<(), String> {
+    let missing = program.parameters.len().saturating_sub(given);
+    if program.checks_parameter_count || missing == 0 || program.cics.is_some() {
+        return Ok(());
+    }
+    Err(format!(
+        "not supported: {} as the main program, as {missing} of the {} parameters of its USING get no storage, which needs \
+         PARAMCOUNTCHECK, not NOPARAMCOUNTCHECK (HRCDRHCDIR51)",
+        program.name,
+        program.parameters.len()
+    ))
 }
 
 /// For Micro Focus the RETURN-CODE of a program which calls one without RETURNING gets what that
@@ -388,9 +420,11 @@ impl Lowerer<'_> {
             Operand::Item(p) if !matches!(&*p.kind, Kind::Text) => {
                 error(node, format!("{} cannot have the name of a program", p.name))
             }
-            Operand::National(t) => match cobaltite_runtime::characters_of_national(&t) {
-                Ok(t) => Ok(Operand::Text(t)),
-                Err(_) => unsupported(node),
+            // The characters of a national literal are passed in the encoding of the source, in
+            // which [`crate::Program::name_of_bytes`] reads them, as those of an alphanumeric one.
+            Operand::National(t) => match cobaltite_runtime::characters_of_national(&t).ok().and_then(|t| String::from_utf8(t).ok()) {
+                Some(t) => Ok(Operand::Text(self.bytes_of_name(&t, "the program", node)?)),
+                None => unsupported(node),
             },
             // A literal is the name itself, in ASCII as on the system; an item is converted when
             // the program runs (prnals 8.11 of Server Express 2.0).
@@ -404,11 +438,22 @@ impl Lowerer<'_> {
     /// programs (HRCDRHCDIR8X). Those of the programs in them are not, so a name of one which it
     /// changes is refused, as the page does not tell which of them CALL then calls.
     fn mapped(&self, name: Operand, node: &Rc<Tree>) -> Result<Operand> {
+        self.mapname_is_known(&name, "CALL", node)?;
         let Some((written, mapped)) = self.changed_by_mapname(&name) else { return Ok(name) };
         if self.nested_named.iter().any(|n| n.eq_ignore_ascii_case(&written)) {
             return error(node, format!("not supported: CALL of {written}, which MAPNAME makes {mapped}, as it is the name of a program in another and the page does not tell whether these names are changed"));
         }
-        Ok(Operand::Text(mapped.into_bytes()))
+        Ok(Operand::Text(self.bytes_of_name(&mapped, "CALL", node)?))
+    }
+
+    /// [MF] A literal whose name MAPNAME would cut where no page tells: see [`Lowerer::refuses_mapname`].
+    fn mapname_is_known(&self, name: &Operand, what: &str, node: &Rc<Tree>) -> Result<()> {
+        let Operand::Text(t) = name else { return Ok(()) };
+        if !self.program.settings.maps_names || t.is_ascii() {
+            return Ok(());
+        }
+        let written = cobaltite_core::util::decode_bytes_with(t, self.source_encoding().as_deref());
+        self.refuses_mapname(t, &written, what, node)
     }
 
     /// The name of a literal as it is written and as MAPNAME makes it, if it changes it.
@@ -420,7 +465,8 @@ impl Lowerer<'_> {
         // As the backends take it: without the spaces and NULs at its ends.
         let from = t.iter().position(|b| !is_blank(*b)).unwrap_or(t.len());
         let to = t.iter().rposition(|b| !is_blank(*b)).map_or(from, |i| i + 1);
-        let written = String::from_utf8(t[from..to].to_vec()).ok()?;
+        // Its characters in the encoding of the source, as ENTRY and the program names have them.
+        let written = cobaltite_core::util::decode_strict_with(&t[from..to], self.source_encoding().as_deref()).ok()?;
         let mapped = cobaltite_rules::options::mapped_name(&written);
         (mapped != written).then_some((written, mapped))
     }
@@ -477,6 +523,7 @@ impl Lowerer<'_> {
     /// nothing of them. MAPNAME names ENTRY too (HRCDRHCDIR8X), so `micro_focus_entry` changes its
     /// name before this, and those of CANCEL and SET ... TO ENTRY are refused with it.
     pub(crate) fn not_cut(&self, name: Operand, node: &Rc<Tree>, what: &str) -> Result<Operand> {
+        self.mapname_is_known(&name, what, node)?;
         if let Some((written, mapped)) = self.changed_by_mapname(&name) {
             return error(node, format!("not supported: {what} of {written} with MAPNAME, whose page tells of the program names, CALL with a literal and ENTRY, but not of {what}, so that it is not known whether {mapped} is meant"));
         }
@@ -494,6 +541,8 @@ impl Lowerer<'_> {
     }
 
     pub fn call(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
+        // Which program a name finds.
+        self.needs("run.program-names", s)?;
         let (mut program, mut arguments) = (None, Vec::new());
         let (mut failed, mut called, mut returning) = (None, None, None);
         for n in nodes(s) {
@@ -531,6 +580,9 @@ impl Lowerer<'_> {
         if let Operand::Text(number) = &program {
             if self.call_for_screen(number, &arguments, s)? {
                 return Ok(());
+            }
+            if number.eq_ignore_ascii_case(b"SQLADR") {
+                self.sqladr_buffer(&arguments, s)?;
             }
         }
         if called.is_none() && failed.as_ref().and_then(misplaced).is_some() {
@@ -607,9 +659,94 @@ impl Lowerer<'_> {
                 return unsupported(a);
             }
             let place = self.temporary("OMITTED", 0);
-            return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Omitted, is_copy: false });
+            return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Omitted, is_copy: false, null: false });
         }
-        self.argument_of(&only(a)?, by, size, s)
+        let node = only(a)?;
+        if crate::pointers::is_null(&node) {
+            return self.null_argument(&node, by, s);
+        }
+        self.argument_of(&node, by, size, s)
+    }
+
+    /// NULL as an argument of CALL, as in `CALL "SQLROWIDGET" USING NULL rowid` for the default
+    /// runtime context of Pro*COBOL ("pass the figurative constant NULL as the first parameter",
+    /// Programmer's Guide 10.2, 4-27, and 26ai, 4.8.1), which adds "If your compiler does not
+    /// allow using the figurative constant NULL in a CALL statement" BY VALUE an item of S9(9)
+    /// COMP VALUE 0: what is meant is a null address.
+    /// - GnuCOBOL: cobc 3.2, with -std=default, mf, ibm, mvs, gcos, cobol2002, cobol2014, bs2000 and
+    ///   rm (calls.null-arguments = "null-address"), passes a null address
+    ///   for NULL BY REFERENCE, BY CONTENT and without either, as for OMITTED: the program which is
+    ///   called finds ADDRESS OF its parameter NULL. BY VALUE NULL makes C which does not compile
+    ///   ("invalid use of void expression"), except with -std=rm, which these rules do not tell.
+    /// - Micro Focus: "literal-3, literal-4 and literal-5 cannot be figurative constants", the
+    ///   literals of BY REFERENCE, BY CONTENT and BY VALUE (HRLHLHPDF804 of Visual COBOL and
+    ///   Enterprise Developer 4.0 to 11.0; "literal-1, literal-2 and literal-3" in Enterprise
+    ///   Developer 2.1 and Server Express 6.0), and NULL is a figurative constant
+    ///   (HRLHLHCLANU014F004). OMITTED passes a null address there.
+    /// - IBM: the literal BY CONTENT can be "a figurative constant (except ALL literal or
+    ///   NULL/NULLS)", the one BY VALUE only numeric, ZERO or one character, and BY REFERENCE has
+    ///   none (Enterprise COBOL 6.4 Language Reference, CALL statement, pp. 321-322; COBOL for
+    ///   Linux on x86 1.2 the same).
+    /// - Fujitsu: BY REFERENCE and BY VALUE take identifiers, BY CONTENT also "a nonnumeric
+    ///   literal, hexadecimal nonnumeric literal, or national nonnumeric literal" (NetCOBOL 12.2
+    ///   Language Reference, 6.4.6).
+    /// - Hitachi: NULL is a constant only BY VALUE, and BY REFERENCE takes none (COBOL2002 言語
+    ///   拡張仕様編 of 04-70, 25.4.5, syntax rule 1, p. 502; 25.1.4, general rule 1 (e)). It is
+    ///   passed as a pointer of 4 bytes on AIX(32) and Linux(x86) and of 8 on AIX(64) and Linux(x64)
+    ///   (使用の手引 手引編 3021-3-602-50, 17.1.3 (2), p. 345), whose table 17-1 allows index data,
+    ///   address data and pointer items to receive it. Hitachi has no rule for run.by-value, so a
+    ///   CALL BY VALUE is not executed yet.
+    /// - RM/COBOL: NULL may be used "in the USING phrase of the CALL statement" (Language Reference
+    ///   Manual, second edition, p. 26), BY CONTENT as a literal without a phrase (p. 282), which is
+    ///   a pointer: "a 24-byte structure that includes address, offset, and length fields" which are
+    ///   implementation-dependent (p. 145). What these bytes hold is not told.
+    /// - COBOL 85 has no NULL (ANSI X3.23-1985, 4.2.2.2.3, IV-10), and cobc 3.2 -std=cobol85
+    ///   refuses it: ISO1985 and GC+COBOL85. ISO NULL "may be used only ... as an argument in a
+    ///   program-prototype format CALL statement" (ISO/IEC 1989 CD 1.2 of 2009, 8.4.2.10.2).
+    fn null_argument(&mut self, node: &Rc<Tree>, by: By, s: &Tree) -> Result<Argument> {
+        use cobaltite_rules::NullArguments;
+        let page = "for the default runtime context of SQLROWIDGET, the Pro*COBOL Programmer's Guide passes 0 BY VALUE in an item of S9(9) COMP VALUE 0 (10.2, 4-27)";
+        let rules = &self.program.settings.rules;
+        let syntax = rules.syntax.as_deref().unwrap_or_default().split(':').next().unwrap_or_default().to_string();
+        let null_arguments = rules.null_arguments;
+        match null_arguments {
+            Some(NullArguments::NullAddress) if by == By::Value => {
+                error(node, format!("not supported: NULL BY VALUE as an argument of CALL, as cobc 3.2 makes C of it which does not compile, except with -std=rm; {page}"))
+            }
+            Some(NullArguments::NullAddress) => {
+                let place = self.temporary("NULL", 0);
+                Ok(Argument { end: self.end_of(&place), place, passing: Passing::Omitted, is_copy: false, null: true })
+            }
+            Some(NullArguments::PointerByValue) if by == By::Value => {
+                self.needs("run.by-value", node)?;
+                let platforms = "COBOL2002 passes it as a pointer of 4 bytes on AIX(32) and Linux(x86) and of 8 on AIX(64) and Linux(x64), and names no other (使用の手引 手引編 3021-3-602-50, 17.1.3 (2), p. 345)";
+                match self.address_size() {
+                    Some(4 | 8) => {}
+                    Some(n) => return error(node, format!("not supported: NULL BY VALUE with addresses of {n} bytes, as {platforms}")),
+                    None => return error(node, format!("not supported: NULL BY VALUE, as the length of addresses is not known, and {platforms}")),
+                }
+                let place = self.passed_address(node, Address::Null, s)?;
+                Ok(Argument { end: self.end_of(&place), place: place.clone(), passing: Passing::Value(Operand::Item(place)), is_copy: true, null: false })
+            }
+            Some(NullArguments::PointerByValue) => error(
+                node,
+                format!("NULL cannot be an argument of CALL other than BY VALUE: BY REFERENCE takes no constant, and NULL is a constant only BY VALUE (COBOL2002 言語 拡張仕様編 of 04-70, 25.4.5, syntax rule 1; 25.1.4, general rule 1 (e)); {page}"),
+            ),
+            Some(NullArguments::PointerByContent) => error(
+                node,
+                format!("not supported: NULL as an argument of CALL, which RM/COBOL passes BY CONTENT as a pointer (Language Reference Manual, second edition, pp. 26, 282), a 24-byte structure whose fields are implementation-dependent (p. 145), so what the program which is called finds is not told; {page}"),
+            ),
+            Some(NullArguments::Refused) => error(node, match syntax.as_str() {
+                "MF" => format!("NULL cannot be an argument of CALL, as the literals of BY REFERENCE, BY CONTENT and BY VALUE cannot be figurative constants (HRLHLHPDF804, HRLHLHCLANU014F004); OMITTED passes a null address, and {page}"),
+                "IBM" => format!("NULL cannot be an argument of CALL: the literal BY CONTENT cannot be NULL, the one BY VALUE is numeric, ZERO or one character, and BY REFERENCE takes none (Enterprise COBOL 6.4 Language Reference, CALL statement); {page}"),
+                "FUJITSU" => format!("NULL cannot be an argument of CALL: BY CONTENT takes only nonnumeric, hexadecimal and national literals, and BY REFERENCE and BY VALUE only identifiers (NetCOBOL 12.2 Language Reference, 6.4.6); {page}"),
+                // A file of `--rules` which extends HITACHI with "refused".
+                "HITACHI" if by == By::Value => format!("not supported: NULL BY VALUE, which COBOL2002 takes (言語 拡張仕様編 of 04-70, 25.4.5, syntax rule 1; 25.1.4, general rule 1 (e)), as these rules have calls.null-arguments = \"refused\"; {page}"),
+                "HITACHI" => format!("NULL cannot be an argument of CALL other than BY VALUE: BY REFERENCE takes no constant, and NULL is a constant only BY VALUE (COBOL2002 言語 拡張仕様編 of 04-70, 25.4.5, syntax rule 1; 25.1.4, general rule 1 (e)); {page}"),
+                _ => format!("NULL cannot be an argument of CALL here: COBOL 85 has no figurative constant NULL (ANSI X3.23-1985, IV-10), and cobc 3.2 -std=cobol85 refuses it; {page}"),
+            }),
+            None => error(node, format!("not supported: NULL as an argument of CALL, as these rules have no calls.null-arguments; {page}")),
+        }
     }
 
     /// An argument which is not OMITTED: `node` is what is passed.
@@ -618,6 +755,16 @@ impl Lowerer<'_> {
             return self.value_argument(node, size, s);
         }
         let is_length = self.length_of(node).is_some();
+        // COBOL2002 passes a constant BY CONTENT as if BY REFERENCE: an alphanumeric one as an
+        // item of its length, a numeric one and ZERO as a binary item of 4 bytes, a floating-point
+        // one as COMP-2 (言語 拡張仕様編 of 04-70, 25.4.5, general rule 3). Which constants it
+        // takes is checked with the model (syntax rule 1).
+        let is_hitachi = by == By::Content && self.program.settings.rules.numeric_arguments == Some(cobaltite_rules::NumericArguments::Hitachi);
+        if let Some(n) = self.floating_literal(node).filter(|_| is_hitachi && !is_length) {
+            self.refuses_double(node)?;
+            let kind = Kind::Floating(if self.rules.has_binary_floats { Floating::Long } else { Floating::HexadecimalLong });
+            return Ok(self.copied(node, 8, Rc::new(kind), Operand::Number(n?, 16), Passing::Reference, s));
+        }
         // [MF] A DBCS literal as an alphanumeric one (HRLHLHDBCS01S014): its bytes.
         let value = self.value_or_dbcs_literal(node)?.0;
         if let Some(at) = self.as_address(&value) {
@@ -626,7 +773,7 @@ impl Lowerer<'_> {
         let Value::Operand(operand) = value else { return unsupported(node) };
         let (size, from) = match operand {
             Operand::Item(place) if by == By::Reference => {
-                return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false });
+                return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false });
             }
             // Its bytes as they are.
             Operand::Item(p) => (p.size, Operand::Item(Place { kind: Rc::new(Kind::Text), ..p })),
@@ -634,7 +781,7 @@ impl Lowerer<'_> {
             Operand::Number(n, digits) if is_length || self.rules.passes_integers() => {
                 self.needs("run.by-value", node)?;
                 let place = self.number_to_pass(n, digits, (is_length, false), None, node, s)?;
-                return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true });
+                return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true, null: false });
             }
             // Micro Focus: an integer of 32 bits, in COMP-X if it is not negative and in COMP if
             // it is, without the decimal point (HRLHLHPDF804 of Visual COBOL and Enterprise
@@ -648,7 +795,16 @@ impl Lowerer<'_> {
                 let place = Place { kind: Rc::new(Kind::Number(number)), ..self.temporary(&text_of(node), 4) };
                 self.for_the_call(&place);
                 self.add(Operation::Move { from: Operand::Number(Decimal::new(n.value, 0), 9), to: vec![place.clone()] }, s);
-                return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true });
+                return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true, null: false });
+            }
+            Operand::Number(n, digits) if is_hitachi && !is_length => {
+                if n.scale != 0 || digits > 9 {
+                    return error(node, format!("{} cannot be passed BY CONTENT: it has to be an integer of up to 9 digits without a decimal point (COBOL2002 言語 拡張仕様編 25.4.5, syntax rule 1)", text_of(node)));
+                }
+                return Ok(self.copied(node, 4, Rc::new(Kind::Number(Number { repr: Repr::Binary, signed: true, ..Number::counter(9) })), Operand::Number(n, 9), Passing::Reference, s));
+            }
+            Operand::Figurative(Figurative::Zero) if is_hitachi => {
+                return Ok(self.copied(node, 4, Rc::new(Kind::Number(Number { repr: Repr::Binary, signed: true, ..Number::counter(9) })), Operand::Number(Decimal::new(0, 0), 9), Passing::Reference, s));
             }
             _ => return unsupported(node),
         };
@@ -659,8 +815,17 @@ impl Lowerer<'_> {
     fn copied(&mut self, node: &Tree, size: usize, kind: Rc<Kind>, from: Operand, passing: Passing, s: &Tree) -> Argument {
         let place = Place { kind, ..self.temporary(&text_of(node), size) };
         self.for_the_call(&place);
+        // [MF] A copy of a whole formal parameter, which is not made while the parameter is omitted (HRLHLHPDF60L, general
+        // rule 1c, which names no way of passing): see `Program::parameter_copies`.
+        let is_mf = self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("MF");
+        if let (true, Operand::Item(p)) = (is_mf, &from) {
+            let whole = p.part.is_none() && p.subscripts.is_empty() && p.cut.is_none() && matches!(p.area, Area::Parameter(_) | Area::Based(_));
+            if let Some(n) = p.item.filter(|_| whole && place.size > 0).and_then(|i| self.parameters.iter().position(|&x| x == i)) {
+                self.parameter_copies.push((place.address, n));
+            }
+        }
         self.add(Operation::Move { from, to: vec![place.clone()] }, s);
-        Argument { end: self.end_of(&place), place, passing, is_copy: true }
+        Argument { end: self.end_of(&place), place, passing, is_copy: true, null: false }
     }
 
     /// A copy for a program which is called is what each call of a RECURSIVE program has of
@@ -680,11 +845,11 @@ impl Lowerer<'_> {
             // For cobc it does not.
             (Address::In(_) | Address::Of(_), _) => {
                 let place = self.passed_address(node, at, s)?;
-                return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true });
+                return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true, null: false });
             }
             _ => return unsupported(node),
         };
-        Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false })
+        Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false })
     }
 
     /// A numeric literal or the length of an item, as the number which a program gets: for
@@ -714,7 +879,14 @@ impl Lowerer<'_> {
             if !matches!(area, 4 | 8) {
                 return error(node, format!("not supported: a system area of {area} bytes"));
             }
-            let size = size.unwrap_or(area);
+            // LITVAL-SIZE"1" to "3" (HRCDRHCDIR47): a numeric literal without SIZE has that many bytes. Its options
+            // refuse it with addresses of 8 bytes, unless P64 came after it; a given "4" is kept as such for this.
+            let literal_size = self.program.settings.literal_value_size.filter(|_| !is_length && size.is_none());
+            if literal_size.is_some() && area == 8 {
+                let why = "as the page of LITVAL-SIZE does not tell whether it or the system area of 8 bytes counts (HRCDRHCDIR47, HRLHLHPDF804)";
+                return error(node, format!("not supported: {} BY VALUE without SIZE with LITVAL-SIZE, {why}", text_of(node)));
+            }
+            let size = size.or(literal_size).unwrap_or(area);
             if !(1..=area).contains(&size) {
                 return error(node, format!("{} cannot be passed BY VALUE in {size} bytes: it has to be from 1 to {area}", text_of(node)));
             }
@@ -769,7 +941,7 @@ impl Lowerer<'_> {
                 _ => Place { name: text.clone(), ..self.passed_address(node, at.clone(), s)? },
             };
             let place = self.passed_address(node, at, s)?;
-            return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Value(Operand::Item(from)), is_copy: true });
+            return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Value(Operand::Item(from)), is_copy: true, null: false });
         }
         let Value::Operand(operand) = value else { return unsupported(node) };
         let given = match operand {
@@ -779,7 +951,7 @@ impl Lowerer<'_> {
         let (size, kind, from) = match &given {
             Operand::Number(n, digits) => {
                 let place = self.number_to_pass(*n, *digits, (is_length, true), size, node, s)?;
-                return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Value(given.clone()), is_copy: true });
+                return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Value(given.clone()), is_copy: true, null: false });
             }
             Operand::Item(p) if self.rules.by_value == ByValue::SystemArea => {
                 let area = self.address_size().unwrap_or(0);
@@ -871,6 +1043,7 @@ impl Lowerer<'_> {
         if nodes(s).is_empty() {
             return unsupported(s);
         }
+        self.needs("run.program-names", s)?;
         // NODYNAM of Micro Focus.
         if self.program.settings.ignores_cancel {
             // The names must still be those of programs.
