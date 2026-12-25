@@ -385,5 +385,15 @@ mod micro_focus {
             assert_eq!(issues, Vec::<&str>::new(), "{source}");
         }
         check(S, "DISPLAY S.", &["S is a type, which is not a data item"]);
+        // Outside a call prototype the same places do not take a type (HRLHLHPDF40P: no storage).
+        for (header, statements) in [("", "ENTRY \"E\" USING S."), (" USING S", "CONTINUE."), (" RETURNING S", "CONTINUE.")] {
+            let source = format!(
+                "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{S}LINKAGE SECTION.\n01 L1 PIC X.\n\
+                 PROCEDURE DIVISION{header}.\n{statements}\nSTOP RUN.\n"
+            );
+            let m = model_mf(&source);
+            let issues: Vec<&str> = m.programs[0].issues.iter().map(|i| i.text.as_str()).collect();
+            assert!(issues.contains(&"S is a type, which is not a data item"), "{issues:?}\n{source}");
+        }
     }
 }
