@@ -218,14 +218,15 @@ fn run_time_names_cobdata_with_japanese_folders_hrenrhenvv01() {
     }
 }
 
-/// A message of the filename mapping names the file in the characters of the source, and its own text stays: the
-/// last element $表 of 日本/$表, with $ and not mapped, is refused (BKFHFHNAMEU002, HHFLCHNAME06).
+/// A message of the filename mapping names the file in the characters of the source, and its own text stays: dd_日本
+/// with several paths, of which one before the last is empty, is refused for 日本/表 (BKFHFHNAMEU002, BKFHFHNAMES009).
 #[cfg(unix)]
 #[test]
 fn run_time_names_messages_of_the_mapping_in_japanese_bkfhfhnameu002() {
+    let set = "    DISPLAY \"dd_日本\" UPON ENVIRONMENT-NAME\n    DISPLAY \"a;;b\" UPON ENVIRONMENT-VALUE";
     for encoding in ENCODINGS {
-        let shown = shown(&[&writer("\"日本/$表\"", "")], encoding);
-        assert!(shown.starts_with("not supported: the file 日本/$表, whose last element $表 has $ and is not mapped"), "{encoding}: {shown}");
+        let shown = shown(&[&writer("\"日本/表\"", set)], encoding);
+        assert!(shown.starts_with("not supported: the file 日本/表, whose environment variable for 日本 has several paths, a;;b, with an empty one"), "{encoding}: {shown}");
     }
 }
 

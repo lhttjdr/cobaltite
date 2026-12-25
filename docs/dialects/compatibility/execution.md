@@ -744,8 +744,10 @@ How an element is mapped:
 - For each, a `$` before it is left out and the
   variable `dd_` and the element is looked for, then `DD_` and the element ("Filename Mapping" of mgfile, Server
   Express 4.0 SP2, Examples 1 and 2), and the element alone only with `ASSIGN TO EXTERNAL` or with the `$`.
-- The value found takes the place of the element, which is otherwise kept, but for an element with `$` in a name with a
-  separator, which is left out with its separator.
+- The value found takes the place of the element, which is otherwise kept, but for an element with `$` before a
+  separator, which is left out with its separator. An unmapped last element with `$` stays as it is, as `$file1`
+  alone does: only a name which starts with `$` and has a separator loses its first element (BKFHFHNAMEU002 of Visual
+  COBOL 2.3 Update 2 and 11.0; HHFLCHNAME06). So `A/$X` with nothing set is `A/$X`.
 - So `ASSIGN TO "$file1"` is at `dd_file1`, then `file1`, or else at
   `$file1` (HHFLCHNAME06), and a literal `"F"` is not at the variable `F`.
 - Of `ASSIGN TO EXTERNAL UT-S-MASTER` the
@@ -759,10 +761,47 @@ How an element is mapped:
 Not supported, and refused when they come:
 
 - `$$` and a Fileshare server.
-- A value with `;`, which gives several paths (BKFHFHNAMES009).
 - A value which begins with `<`, `>` or `|`, which is a pipe (BKFHFHNAMES012).
-- An element with `$` at the end of a name
-  with a separator which no variable maps, as the page does not tell what is left then.
+
+A value with `;` gives several paths, on Windows and on UNIX alike (複数パス, BKFHFHNAMES009 of Visual COBOL 2.3
+Update 2 and of 11.0; 3.3.1 of fhname of Server Express 1.0 to 2.2 and Net Express 3.0 to 4.0; fhname of Server Express
+4.0 SP2 to 5.1 and Net Express 5.0, 5.1). The element is replaced by each path in turn, and the rest
+of the name comes after it. Which path is taken depends on the OPEN:
+
+- `INPUT`, `I-O` and `EXTEND` take the first path where the file is ("対象のファイルが検出された最初のパスに展開されます");
+  only "file not found" moves on to the next path, any other error is that of the OPEN.
+- A file which is in none is made in the first path by `I-O` and `EXTEND` where they make it; `INPUT` gives 35.
+- `OUTPUT`, and `SORT ... GIVING`, from Server Express 4.0 SP2 and Net Express 5.0 on, take the first path
+  ("定義されている最初のパス"; "expanded to the first path named", fhname of Server Express 4.0 SP2), unless the file handler
+  configuration file has `SEARCHONCREATE=ON` under `[XFH-DEFAULT]` (HRFLRHEXFH29): then the first path where the file
+  is, which is overwritten, else the first.
+- Before them, in Server Express 1.0 to 2.2 and Net Express 3.0 to 4.0 and at level 11, `OUTPUT` looks for the file
+  too: "For files opened I/O, OUTPUT or EXTEND, if the file is not found on any part of the path, it will be created
+  in the first directory in the search sequence" (3.3.1 of fhname; the same in Japanese in Server Express 2.2).
+- With `dd_dir=/a;/b;` and the file only in `/b`, `INPUT` and `EXTEND` of `dir/f` use `/b/f`, `OUTPUT` makes `/a/f`
+  (`MF:SX2.2` and `MF:NE3.1`: `/b/f`).
+- `:` is no separator of paths at levels 13 to 24: `dd_C=d:x` on UNIX is the path `d:x` (only COBOL 3.2 uses `:`).
+
+Refused at the OPEN, before a file is made:
+
+- `OUTPUT` of a file which is in another path than the first, at level 12 (Net Express 4.0, or 5.0 and Server
+  Express 4.0 SP2) and for Server Express 4.0 SP1, whose English File Handling is on no mirror: the two rules above
+  give different files.
+- Lists in two elements of one name: the page tells of one.
+- An empty entry before the last. An empty last entry, as in the page's own `dd_dir=/a/b;/c/d;`, is left out, but a
+  file which is in no path and is at the name without the listed element is refused, as the empty entry may stand
+  for the current directory, which the page does not tell.
+- A library, an entry with `.lbr` (ライブラリ名, BKFHFHNAMES010), which is not done here.
+- While COBDATA is set: a path of the list without a separator, or any list with `DIALECT"ACU"`, as no page tells
+  whether COBDATA applies to the paths of a list.
+- In Java, `OUTPUT` where `SEARCHONCREATE` would give another path than the first, or one of the refusals above, and
+  there is a file handler configuration file, which Java does not read.
+
+Object COBOL 4.1 and COBOL 3.2 have their own rules for several paths (below). Tests:
+`mapping_of_2_x_bkfhfhnameu002_bkfhfhnames009` of `cobaltite-runtime`, the programs of `micro_focus_2_3_files` of
+`cobaltite-interp` (`path_lists_of_2_3_bkfhfhnames009`, `path_lists_refused_bkfhfhnames009`,
+`search_on_create_hrflrhexfh29`, `output_of_lists_before_4_0_sp2_fhname`), and `path_lists_bkfhfhnames009` and `path_lists_refused_bkfhfhnames009` of
+`cobaltite-java`.
 
 Quotes and escapes, both set in the run-time configuration (see below):
 
@@ -780,8 +819,11 @@ follows its own pages:
 
 - Every element is mapped from Server Express 4.0 SP2 and Net Express 5.0 on (fhname of Server Express 4.0 SP2 and
   5.0 and of Net Express 5.0; fhname_7 of Net Express 5.1 WrapPack 1 and Server Express 5.1 WrapPack 2;
-  BKFHFHNAMEU002 of Enterprise Developer 3.0 to 11.0). Enterprise Developer 2.1 to 2.3, whose pages are not on the
-  mirror, come between versions which map every element, and do the same.
+  BKFHFHNAMEU002 of Enterprise Developer 3.0 to 11.0). Enterprise Developer and Visual COBOL 2.1 to 2.3 Update 2
+  (levels 16 to 18) do the same: ファイル名マッピング, BKFHFHNAMEU002 of Visual COBOL 2.3 Update 2, and `BKFHFHNAME`
+  of Enterprise Developer 2.1 to 2.3 Update 1 for Windows; `DD_` is among the environment variables of Windows there
+  (HRENRHENVV01 of 2.1 to 2.3 Update 2), after `dd_` as mgfile of Server Express 4.0 SP2 has it. Test
+  `elements_of_2_3_bkfhfhnameu002` of `cobaltite-interp`.
 - Only the first element is mapped in Server Express 1.0, 2.0 and 2.2 and Net Express 3.0, 3.1 and 4.0 (their
   fhname; for Server Express 2.2 its Japanese page, the only one found). The rest of the name is kept as written.
 - `DD_` is looked for after `dd_` from Server Express 4.0 SP2 on (mgfile of 4.0 SP2, BKFHFHNAMEU002). Each earlier
@@ -882,6 +924,11 @@ on).
 - A name which begins with `-` is refused while COBDATA is set, as that page says neither `dd_`
   nor COBDATA maps it and the pages of 11.0 do not tell; so is any name while the platform is not known, as the
   separator of the locations goes by it.
+- On Windows, Enterprise Developer 2.1 to 2.2 Update 2 list COBDATA as "システムで使用するために予約されています"
+  (HRENRHENVV01 of 2.1, 2.2, 2.2 Update 1 and 2.2 Update 2), so a file is refused while COBDATA is set there, and at
+  levels 16 to 18 without a product (18 is 2.2 Update 2 or 2.3). From 2.3 it locates data files (HRENRHENVV01 of 2.3
+  to 2.3 Update 2), and on UNIX it does in all of them (BKCYCYAENV). Tests `cobdata_on_windows_hrenrhenvv01` of
+  `cobaltite-interp` and `path_lists_refused_bkfhfhnames009` of `cobaltite-java`.
 
 The tests `variables_hold_paths_for_micro_focus`, `assign_to_dynamic` and
 `platform_constants_not_known` of `cobaltite-interp`, `filename_mapping_of_micro_focus` and `cobdata` of
@@ -953,8 +1000,6 @@ samples and `oocobol.err` of Personal COBOL 1.1 (1996):
 - Case of the word of `ASSIGN TO EXTERNAL` for `dd_`: HRLHLHCLANU005 makes lower-case letters equal to upper-case
   ones in COBOL words and folds externalized names without a literal to upper case, but does not list
   external-file-reference; no page tells the case which `dd_` gets. Cobaltite takes the word in upper case.
-- `$` in the last element of a name with a separator, which no variable maps: the fhname pages say that the element
-  is left out "together with the first slash", and none tells what is left when the element is the last.
 - Mapper against the environment with other values, and a name which matches only in another case: Mapper File
   Location of fhname and BKFHFHNAMES017 say the environment alone counts when the file is not there, and
   BKFHFHNAMEU002 calls the mapper entries extended environment variables, but no page tells which wins when both
@@ -1027,6 +1072,13 @@ Where it is:
 - COBCONFIG names it; without
   COBCONFIG it is `$COBDIR/etc/cobconfig` on UNIX (14.2 of cyconf, Server Express 4.0 SP2) and `$COBDIR\cobopt.cfg`
   on Windows (3.5.3 of fhname, Net Express 3.1).
+- On Windows, Enterprise Developer and Visual COBOL 2.1 to 5.0 (levels 16 to 20) name it by COBCONFIG_ ("COBCONFIG_
+  (Windows) または COBCONFIG (UNIX)", HRRTRHRTCF01 of Visual COBOL 2.3 Update 2 and Enterprise Developer 5.0;
+  HRENRHENVV01 of 2.1 to 5.0); from 6.0 COBCONFIG again (HRRTRHRTCF01 of 6.0 to 10.0). COBCONFIG set there is
+  refused when the run starts, also beside COBCONFIG_, as no page tells which wins and HODD00COMP says either can
+  give a run-time error; where the platform is not known, either variable is refused at those levels. Tests
+  `where_the_file_of_2_1_to_5_0_is_hrrtrhrtcf01` of `cobaltite-runtime` and `cobconfig_of_2_x_on_windows_hrrtrhrtcf01`
+  of `cobaltite-interp`.
 - COBOL 3.2 (`MF:3.2`) reads `$COBDIR/cobconfig` instead ("called $COBDIR/cobconfig if COBCONFIG is undefined",
   p. 19 of its System Reference Volume 2, B2433-90046). Its book is of UNIX, so on Windows a file in either place
   is refused. Level 10 alone (`MF:10`) is refused when `$COBDIR/cobconfig` and `$COBDIR/etc/cobconfig` are not the
@@ -1153,7 +1205,8 @@ BKFHFHCNFGS008 for striping):
 | `IDXNAMETYPE`, `LSFILETERM`, `LSRECDELIM`, `RELRECDELIM` | only the default of the platform (`0`, `ON`, `0D0A`, `0D0A` on Windows; `1`, `OFF`, `0A`, `0A` on UNIX); refused where the platform is not known |
 | `C$FORMAT`, `CONVERTSTATUS`, `DATAFILE`, `FILESUFFIX`, `INDEXFILE`, `INTEROP`, `STRIPE-x` | not at all: they have no default, and what they do is not done here |
 | `MAXSTRIPEDIGITS`, `MAXSTRIPEFILES`, `MAXSTRIPESIZE`, `STRIPENAMETYPE`, `STRIPING` (striping, BKFHFHCNFGS008) | only with their defaults, `2`, `16`, `1073741824` (1 GB), `0` and `OFF` |
-| the other 44 | only with their defaults, such as `SPACEFILL=ON`, `KEYCHECK=ON`, `LOCKTYPE=0` and `FILEMAXSIZE=8` |
+| `SEARCHONCREATE` | `OFF`, the default, and `ON` under `[XFH-DEFAULT]`, where OPEN OUTPUT looks for the file in the paths of a list (HRFLRHEXFH29, see [Micro Focus mapping](#environment-variables-of-files-for-micro-focus)); `ON` under another tag is refused: "[XFH-DEFAULT] タグの下でグローバルに設定することだけが可能です" |
+| the other 43 | only with their defaults, such as `SPACEFILL=ON`, `KEYCHECK=ON`, `LOCKTYPE=0` and `FILEMAXSIZE=8` |
 
 The directive `IDXFORMAT` (HRCDRHCDIR3N) is taken with any integer from 0 to 255 but `"2"`, which cannot be with
 `ANS85`. With `"0"` or `"8"` a program runs as without it; with another format, a program which opens an indexed file

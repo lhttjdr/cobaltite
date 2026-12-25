@@ -138,7 +138,7 @@ impl<'a> Machine<'a> {
     pub(crate) fn sort_using(&mut self, id: FileId, from: FileId, merges: Option<&[SortKey]>) -> Result1<()> {
         let (file, sorted) = (self.description(from), self.description(id));
         let (lengths, to) = (self.lengths(file), self.lengths(sorted));
-        let path = self.located(file)?;
+        let path = self.located(file, false)?;
         if !self.sort_open(from, path, OpenMode::Input)? {
             return Ok(());
         }
@@ -166,7 +166,7 @@ impl<'a> Machine<'a> {
     pub(crate) fn sort_giving(&mut self, id: FileId, to: FileId) -> Result1<()> {
         let file = self.description(to);
         let lengths = self.lengths(file);
-        let path = self.located(file)?;
+        let path = self.located(file, true)?;
         self.not_stopped("and GIVING")?;
         if !self.sort_open(to, path, OpenMode::Output)? {
             return Ok(());

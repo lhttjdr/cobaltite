@@ -446,7 +446,7 @@ Micro Focus は、ファイル名（定数、データ項目の内容、また�
 
 - 要素は区切り文字の間の部分で、区切り文字は Windows では `\`、UNIX では `/` です。
 - 各要素について、前の `$` を除き、環境変数 `dd_` と要素、次に `DD_` と要素を探し（Server Express 4.0 SP2 の mgfile の「Filename Mapping」、例 1 と例 2）、要素だけの変数は `ASSIGN TO EXTERNAL` か `$` があるときだけ探します。
-- 見つかった値が要素に代わり、なければ要素はそのままです。ただし、区切り文字を含む名前の中の `$` 付きの要素は、その区切り文字とともに除かれます。
+- 見つかった値が要素に代わり、なければ要素はそのままです。ただし、区切り文字の前の `$` 付きの要素は、その区切り文字とともに除かれます。マップされない `$` 付きの最後の要素は、`$file1` 単独と同じくそのままです。最初の要素が除かれるのは、`$` で始まり区切り文字を含む名前だけです（Visual COBOL 2.3 Update 2 と 11.0 の BKFHFHNAMEU002。HHFLCHNAME06）。したがって何も設定されていなければ `A/$X` は `A/$X` です。
 - したがって `ASSIGN TO "$file1"` は `dd_file1`、次に `file1` の場所にあり、なければ `$file1` です（HHFLCHNAME06）。定数 `"F"` は変数 `F` を使いません。
 - `ASSIGN TO EXTERNAL UT-S-MASTER` の名前は最後のハイフンの後ろ、`MASTER` です（HRLHLHPDF209、BKFHFHNAMES006）。その後ろに何もなければプログラムは実行しません。
 - IBM のオプション `PATH(` と `DSN(` は読みません。
@@ -455,9 +455,27 @@ Micro Focus は、ファイル名（定数、データ項目の内容、また�
 サポートせず、現れたら拒否するもの：
 
 - `$$` と Fileshare サーバー。
-- `;` を含む値（複数パス、BKFHFHNAMES009）。
 - `<`、`>`、`|` で始まる値（パイプ、BKFHFHNAMES012）。
-- 区切り文字を含む名前の末尾にあり、どの変数もマップしない `$` 付きの要素。そのとき何が残るかをページが述べていないためです。
+
+`;` を含む値は複数のパスを示し、Windows でも UNIX でも同じです（複数パス、Visual COBOL 2.3 Update 2 と 11.0 の BKFHFHNAMES009。Server Express 1.0 から 2.2 と Net Express 3.0 から 4.0 の fhname の 3.3.1。Server Express 4.0 SP2 から 5.1 と Net Express 5.0、5.1 の fhname）。要素は各パスに順に置き換えられ、名前の残りがその後に続きます。どのパスを取るかは OPEN によります：
+
+- `INPUT`、`I-O`、`EXTEND` は、ファイルが見つかった最初のパスを取ります（"対象のファイルが検出された最初のパスに展開されます"）。次のパスに進むのは「ファイルが見つからない」ときだけで、それ以外のエラーはその OPEN のエラーです。
+- どのパスにもないファイルは、それを作る `I-O` と `EXTEND` が最初のパスに作ります。`INPUT` は 35 です。
+- Server Express 4.0 SP2 と Net Express 5.0 からは、`OUTPUT` と `SORT ... GIVING` は最初のパスを取ります（"定義されている最初のパス"。"expanded to the first path named"、Server Express 4.0 SP2 の fhname）。ただし、ファイル ハンドラー構成ファイルの `[XFH-DEFAULT]` に `SEARCHONCREATE=ON` があれば（HRFLRHEXFH29）、ファイルが見つかった最初のパスを取ってそのファイルを上書きし、なければ最初のパスです。
+- それより前、Server Express 1.0 から 2.2、Net Express 3.0 から 4.0 とレベル 11 では、`OUTPUT` もファイルを探します。「I/O、OUTPUT または EXTEND として開かれたファイルについて、パスのどの部分でもファイルが見つからない場合、このファイルは、検索順序の最初にあるディレクトリに作成されます」（Server Express 2.2 の fhname の 3.3.1。英語版の各バージョンも同じ）。
+- `dd_dir=/a;/b;` でファイルが `/b` にだけあるとき、`dir/f` の `INPUT` と `EXTEND` は `/b/f` を使い、`OUTPUT` は `/a/f` を作ります（`MF:SX2.2` と `MF:NE3.1` では `/b/f`）。
+- レベル 13 から 24 では `:` はパスの区切りではありません。UNIX の `dd_C=d:x` はパス `d:x` です（`:` を使うのは COBOL 3.2 だけです）。
+
+OPEN のとき、ファイルを作る前に拒否するもの：
+
+- レベル 12（Net Express 4.0、または 5.0 と Server Express 4.0 SP2）と Server Express 4.0 SP1（英語版の File Handling がどのミラーにもありません）で、最初以外のパスにあるファイルの `OUTPUT`。上の二つの規則が異なるファイルを示すためです。
+- 1 つの名前の 2 つの要素にあるリスト。ページが述べるのは 1 つです。
+- 最後より前の空の項目。最後の空の項目（ページ自身の `dd_dir=/a/b;/c/d;` のように）は無視しますが、ファイルがどのパスにもなく、リストの要素を除いた名前の場所にあるときは拒否します。その空の項目はカレント ディレクトリを表すかもしれず、ページは述べていないためです。
+- ライブラリ、つまり `.lbr` を含む項目（ライブラリ名、BKFHFHNAMES010）。ここでは行いません。
+- COBDATA が設定されているとき：区切り文字のないリストのパス、または `DIALECT"ACU"` でのリスト全般。COBDATA がリストのパスにも適用されるかをどのページも述べていないためです。
+- Java では、`SEARCHONCREATE` が最初以外のパスまたは上の拒否のどれかを示しうる `OUTPUT` で、ファイル ハンドラー構成ファイルがあるとき。Java はそのファイルを読まないためです。
+
+Object COBOL 4.1 と COBOL 3.2 には複数パスの独自の規則があります（下記）。テスト：`cobaltite-runtime` の `mapping_of_2_x_bkfhfhnameu002_bkfhfhnames009`、`cobaltite-interp` の `micro_focus_2_3_files` のプログラム（`path_lists_of_2_3_bkfhfhnames009`、`path_lists_refused_bkfhfhnames009`、`search_on_create_hrflrhexfh29`、`output_of_lists_before_4_0_sp2_fhname`）、`cobaltite-java` の `path_lists_bkfhfhnames009` と `path_lists_refused_bkfhfhnames009`。
 
 引用符とエスケープ文字。どちらも実行時構成で設定します（下記）：
 
@@ -466,7 +484,7 @@ Micro Focus は、ファイル名（定数、データ項目の内容、また�
 
 マッピングの手順は、規則が示すバージョン（`syntax = "MF:<version>"`）のものです。バージョンがなければ最新のもの、つまり上に書いたものです。バージョンごとのマニュアルは三点で異なり、各バージョンは自分のマニュアルに従います。
 
-- Server Express 4.0 SP2 と Net Express 5.0 以降は、すべての要素をマップします（Server Express 4.0 SP2 と 5.0、Net Express 5.0 の fhname。Net Express 5.1 WrapPack 1 と Server Express 5.1 WrapPack 2 の fhname_7。Enterprise Developer 3.0 から 11.0 の BKFHFHNAMEU002）。Enterprise Developer 2.1 から 2.3 のページはミラーにありませんが、すべての要素をマップするバージョンの間にあるので、同じくすべての要素をマップします。
+- Server Express 4.0 SP2 と Net Express 5.0 以降は、すべての要素をマップします（Server Express 4.0 SP2 と 5.0、Net Express 5.0 の fhname。Net Express 5.1 WrapPack 1 と Server Express 5.1 WrapPack 2 の fhname_7。Enterprise Developer 3.0 から 11.0 の BKFHFHNAMEU002）。Enterprise Developer と Visual COBOL 2.1 から 2.3 Update 2（レベル 16 から 18）も同じです：Visual COBOL 2.3 Update 2 のファイル名マッピング BKFHFHNAMEU002、および Enterprise Developer 2.1 から 2.3 Update 1 の Windows 向けの `BKFHFHNAME`。そこでは `DD_` が Windows の環境変数に挙げられ（2.1 から 2.3 Update 2 の HRENRHENVV01）、Server Express 4.0 SP2 の mgfile のとおり `dd_` の後です。テスト：`cobaltite-interp` の `elements_of_2_3_bkfhfhnameu002`。
 - Server Express 1.0、2.0、2.2 と Net Express 3.0、3.1、4.0 は、最初の要素だけをマップします（それぞれの fhname。Server Express 2.2 は見つかった唯一のページである日本語版）。名前の残りは書かれたとおりです。
 - Server Express 4.0 SP2 以降は `dd_` の次に `DD_` を探します（4.0 SP2 の mgfile、BKFHFHNAMEU002）。それより前の fhname は `dd_` だけを挙げますが、`DD_` を探さないとは述べていません（Object COBOL 4.1 は両方を探します）。そのため、これらのバージョンでは `DD_` の変数だけがマップする名前を拒否します。
 - Server Express 1.0 から 2.2 では、要素の `.` を変数名で `_` と書きます（"you must replace the "." with the underscore character"、fhname）。Net Express と Server Express 4.0 SP2 以降はそうしません。
@@ -520,6 +538,7 @@ COBDATA はいくつかの場所を示し、区切り文字は Windows では `;
 
 - そのページが述べていない点は Server Express 4.0 SP2 の COBDATA（cyaenv、付録 A）によります。空の場所はカレント ディレクトリで、ファイルを読める最初の場所を使い、どこにもないファイルは最初の場所に作ります。
 - COBDATA が設定されているとき、`-` で始まる名前は拒否します。そのページは `dd_` も COBDATA もそれをマップしないとし、11.0 のページは述べていないためです。プラットフォームがわからないときは、場所の区切り文字がそれによるので、どの名前も拒否します。
+- Windows では、Enterprise Developer 2.1 から 2.2 Update 2 は COBDATA を "システムで使用するために予約されています" とします（2.1、2.2、2.2 Update 1、2.2 Update 2 の HRENRHENVV01）。そのため、これらのバージョンで COBDATA が設定されているとファイルは拒否します。製品のないレベル 16 から 18 も同じです（18 は 2.2 Update 2 か 2.3）。2.3 からはデータ ファイルの場所を示し（2.3 から 2.3 Update 2 の HRENRHENVV01）、UNIX ではこれらのバージョンすべてでそうです（BKCYCYAENV）。テスト：`cobaltite-interp` の `cobdata_on_windows_hrenrhenvv01` と `cobaltite-java` の `path_lists_refused_bkfhfhnames009`。
 
 `DIALECT"ACU"` でコンパイルすると、サブパスを含む名前も、含まない名前と同じく COBDATA の各場所で探します。「RM/COBOL または ACUCOBOL-GT レガシー コードを最新化するユーザーはファイルの割り当てでサブパスを使用できますが、各ファイル処理システムの関連する DIALECT 値または IDXFORMAT 値を使用してコンパイルする必要があります」（Enterprise Developer と Visual COBOL 3.0 から 11.0 の HRENRHENVV01）。
 
@@ -555,7 +574,6 @@ COBDATA はいくつかの場所を示し、区切り文字は Windows では `;
 調べて何も述べていなかったもの（2026-12-19）：Server Express 1.0 から 5.1、Net Express 3.0 から 5.1 WrapPack 1、Server Express 5.1 WrapPack 2 の fhname、Object COBOL 4.1（fhname 2.3、2.3.5、pradva 2.4、prwrit 1.12）、Enterprise Developer 3.0 から 11.0（BKFHFHNAMEU002、BKFHFHNAMES016 から BKFHFHNAMES019、HRLHLHPDF209、HRLHLHCLANU005、HRRTRHRTCF06）、Enterprise Developer 11.0 の英語 File Handling ページ、Server Express 4.0 SP2 の cyaenv と cyconf、Personal COBOL 1.1（1996）のサンプルと `oocobol.err`：
 
 - `dd_` に渡す `ASSIGN TO EXTERNAL` の語の大文字小文字：HRLHLHCLANU005 は COBOL の語では小文字を大文字と等しいものとし、定数のない外部名は大文字に畳むとしていますが、external-file-reference は挙げていません。`dd_` が受け取る大文字小文字を述べるページはありません。Cobaltite はこの語を大文字として扱います。
-- 区切り文字を含む名前の最後の要素が `$` で始まり、どの変数もマップしない場合：各 fhname はその要素を "together with the first slash" 取り除くと述べるだけで、最後の要素のときに何が残るかは述べていません。
 - マッパーと環境変数とで値が異なる場合、および大文字小文字の違いでだけ一致する名前：fhname の Mapper File Location と BKFHFHNAMES017 は、ファイルがなければ環境変数だけを見ると述べ、BKFHFHNAMEU002 はマッパーの項目を拡張環境変数と呼びますが、両方にその名前があるときどちらが優先するかは述べていません。
 - 物理名の後ろのオプション：BKFHFHNAMES016 と Net Express 5.1 の fhname の Mapper File Structure は、ファイル ハンドラー オプションの置き場所として `myfile "my file name(printer)"` を示しますが、これらのバージョンのどのページも、どんなオプションがあり何をするかを述べていません。
 
@@ -603,6 +621,7 @@ COBDATA はいくつかの場所を示し、区切り文字は Windows では `;
 ファイルの場所：
 
 - COBCONFIG がファイルを示します。COBCONFIG がなければ、UNIX では `$COBDIR/etc/cobconfig`（Server Express 4.0 SP2 の cyconf の 14.2）、Windows では `$COBDIR\cobopt.cfg`（Net Express 3.1 の fhname の 3.5.3）です。
+- Windows では、Enterprise Developer と Visual COBOL 2.1 から 5.0（レベル 16 から 20）はそのファイルを COBCONFIG_ で示します（"COBCONFIG_ (Windows) または COBCONFIG (UNIX)"、Visual COBOL 2.3 Update 2 と Enterprise Developer 5.0 の HRRTRHRTCF01。2.1 から 5.0 の HRENRHENVV01）。6.0 からは再び COBCONFIG です（6.0 から 10.0 の HRRTRHRTCF01）。これらのバージョンで COBCONFIG が設定されていれば、COBCONFIG_ と並んでいても実行の開始時に拒否します。どちらが優先されるかをどのページも述べず、HODD00COMP はどちらも実行時エラーになりうるとするためです。プラットフォームがわからないときは、これらのレベルでどちらかの変数があれば拒否します。テスト：`cobaltite-runtime` の `where_the_file_of_2_1_to_5_0_is_hrrtrhrtcf01` と `cobaltite-interp` の `cobconfig_of_2_x_on_windows_hrrtrhrtcf01`。
 - COBOL 3.2（`MF:3.2`）は代わりに `$COBDIR/cobconfig` を読みます（"called $COBDIR/cobconfig if COBCONFIG is undefined"、その System Reference 第 2 巻 B2433-90046 の 19 ページ）。本は UNIX のものなので、Windows ではどちらかの場所にファイルがあれば拒否します。水準 10（`MF:10`）だけのときは、`$COBDIR/cobconfig` と `$COBDIR/etc/cobconfig` が同じでなければ拒否します（`cobaltite-runtime` のテスト `where_the_file_of_cobol_3_2_is_bb243390046_15153_19` と `cobaltite-interp` の `cobconfig_of_cobol_3_2_bb243390046_15153_19`）。
 - プラットフォームがわからないときは、そのどちらかがある場合だけ実行を拒否します。
 - ファイルがないことはエラーではありません（HRRTRHRTCF01）。
@@ -694,7 +713,8 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 | `IDXNAMETYPE`、`LSFILETERM`、`LSRECDELIM`、`RELRECDELIM` | プラットフォームのデフォルトだけ（Windows では `0`、`ON`、`0D0A`、`0D0A`、UNIX では `1`、`OFF`、`0A`、`0A`）。プラットフォームがわからなければ拒否 |
 | `C$FORMAT`、`CONVERTSTATUS`、`DATAFILE`、`FILESUFFIX`、`INDEXFILE`、`INTEROP`、`STRIPE-x` | まったく受け付けません。デフォルトがなく、その働きをここでは行わないため |
 | `MAXSTRIPEDIGITS`、`MAXSTRIPEFILES`、`MAXSTRIPESIZE`、`STRIPENAMETYPE`、`STRIPING`（ストライプ化、BKFHFHCNFGS008） | デフォルトだけ。`2`、`16`、`1073741824`（1 GB）、`0`、`OFF` |
-| その他の 44 個 | デフォルトだけ。たとえば `SPACEFILL=ON`、`KEYCHECK=ON`、`LOCKTYPE=0`、`FILEMAXSIZE=8` |
+| `SEARCHONCREATE` | デフォルトの `OFF`、および `[XFH-DEFAULT]` の下の `ON`。このとき OPEN OUTPUT はリストの各パスでファイルを探します（HRFLRHEXFH29、[ファイルの環境変数：Micro Focus](#ファイルの環境変数micro-focus) を参照）。ほかのタグの下の `ON` は拒否します："[XFH-DEFAULT] タグの下でグローバルに設定することだけが可能です" |
+| その他の 43 個 | デフォルトだけ。たとえば `SPACEFILL=ON`、`KEYCHECK=ON`、`LOCKTYPE=0`、`FILEMAXSIZE=8` |
 
 `IDXFORMAT` 指令（HRCDRHCDIR3N）は 0 ～ 255 のどの整数も受け付けます。ただし `ANS85` と一緒に使えない `"2"` は除きます。`"0"` か `"8"` なら、プログラムは指令がないときと同じです。その他の形式では、索引ファイルを開くプログラムはコンパイル時にその文で拒否し、索引ファイルを開かないプログラムはそのまま実行します。
 

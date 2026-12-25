@@ -546,7 +546,11 @@ fn run_in_java_from(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[
     let data = ["cobol", "java"].map(|n| folder.join(n));
     for d in &data {
         std::fs::create_dir_all(d).unwrap();
-        files_there.iter().for_each(|(name, bytes)| std::fs::write(d.join(name), bytes).unwrap());
+        // A name with a folder, as `a/f.txt`, has its folder made.
+        files_there.iter().for_each(|(name, bytes)| {
+            std::fs::create_dir_all(d.join(name).parent().unwrap()).unwrap();
+            std::fs::write(d.join(name), bytes).unwrap()
+        });
     }
     let with_folder = |s: &String, n: usize| s.replace('@', &data[n].display().to_string().replace('\\', "/"));
     let mut classes: Vec<Class> = Vec::new();

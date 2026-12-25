@@ -446,7 +446,7 @@ Micro Focus 对文件名（常量、数据项的内容或 `ASSIGN TO EXTERNAL` �
 
 - 元素是分隔符之间的部分，Windows 上分隔符是 `\`，UNIX 上是 `/`。
 - 对每个元素，先去掉前面的 `$`，查找环境变量 `dd_` 加该元素，再查找 `DD_` 加该元素（Server Express 4.0 SP2 mgfile 的「Filename Mapping」，例 1 和例 2），只有在 `ASSIGN TO EXTERNAL` 或带 `$` 时才查找只用该元素的变量。
-- 找到的值替换该元素，否则保留该元素，但在含有分隔符的名字中，带 `$` 的元素连同其分隔符一起去掉。
+- 找到的值替换该元素，否则保留该元素，但分隔符之前带 `$` 的元素连同其分隔符一起去掉。没有被映射、带 `$` 的最后一个元素保持原样，与单独的 `$file1` 相同：只有以 `$` 开头且含分隔符的名字才去掉第一个元素（Visual COBOL 2.3 Update 2 和 11.0 的 BKFHFHNAMEU002；HHFLCHNAME06）。所以什么都没设置时，`A/$X` 就是 `A/$X`。
 - 因此 `ASSIGN TO "$file1"` 位于 `dd_file1`，其次是 `file1`，否则就是 `$file1`（HHFLCHNAME06）；常量 `"F"` 不会用变量 `F`。
 - `ASSIGN TO EXTERNAL UT-S-MASTER` 的名字是最后一个连字符之后的部分，即 `MASTER`（HRLHLHPDF209、BKFHFHNAMES006）；其后什么都没有时，程序不执行。
 - IBM 的选项 `PATH(` 和 `DSN(` 不读取。
@@ -455,9 +455,27 @@ Micro Focus 对文件名（常量、数据项的内容或 `ASSIGN TO EXTERNAL` �
 不支持且出现时拒绝的有：
 
 - `$$` 和 Fileshare 服务器。
-- 含 `;` 的值（多条路径，BKFHFHNAMES009）。
 - 以 `<`、`>` 或 `|` 开头的值（管道，BKFHFHNAMES012）。
-- 在含分隔符的名字末尾、没有变量映射的带 `$` 元素，因为手册没有说明此时剩下什么。
+
+含 `;` 的值给出多条路径，Windows 和 UNIX 都一样（「複数パス」，Visual COBOL 2.3 Update 2 和 11.0 的 BKFHFHNAMES009；Server Express 1.0 到 2.2 和 Net Express 3.0 到 4.0 的 fhname 3.3.1；Server Express 4.0 SP2 到 5.1 和 Net Express 5.0、5.1 的 fhname）。元素依次被每条路径替换，名字的其余部分接在后面。取哪条路径取决于 OPEN：
+
+- `INPUT`、`I-O` 和 `EXTEND` 取找到文件的第一条路径（"対象のファイルが検出された最初のパスに展開されます"）；只有「文件未找到」才转到下一条路径，其他错误就是该 OPEN 的错误。
+- 哪条路径里都没有的文件，由创建它的 `I-O` 和 `EXTEND` 在第一条路径中创建；`INPUT` 给出 35。
+- 从 Server Express 4.0 SP2 和 Net Express 5.0 起，`OUTPUT` 以及 `SORT ... GIVING` 取第一条路径（"定義されている最初のパス"；"expanded to the first path named"，Server Express 4.0 SP2 的 fhname），除非文件处理器配置文件在 `[XFH-DEFAULT]` 下有 `SEARCHONCREATE=ON`（HRFLRHEXFH29）：这时取找到文件的第一条路径并覆盖该文件，否则取第一条。
+- 在此之前，即 Server Express 1.0 到 2.2、Net Express 3.0 到 4.0 以及级别 11 中，`OUTPUT` 也查找文件："For files opened I/O, OUTPUT or EXTEND, if the file is not found on any part of the path, it will be created in the first directory in the search sequence"（fhname 的 3.3.1；Server Express 2.2 的日文版相同）。
+- `dd_dir=/a;/b;` 且文件只在 `/b` 中时，`dir/f` 的 `INPUT` 和 `EXTEND` 用 `/b/f`，`OUTPUT` 创建 `/a/f`（`MF:SX2.2` 和 `MF:NE3.1` 下为 `/b/f`）。
+- 在级别 13 到 24 中，`:` 不是路径的分隔符：UNIX 上 `dd_C=d:x` 就是路径 `d:x`（只有 COBOL 3.2 使用 `:`）。
+
+在 OPEN 时、创建任何文件之前拒绝的有：
+
+- 在级别 12（Net Express 4.0，或 5.0 和 Server Express 4.0 SP2）以及 Server Express 4.0 SP1（其英文 File Handling 不在任何镜像上）中，对不在第一条而在其他路径中的文件的 `OUTPUT`：上面两条规则给出不同的文件。
+- 一个名字的两个元素都有列表：该页只说明了一个。
+- 最后一项之前的空项。最后的空项（如该页自己的 `dd_dir=/a/b;/c/d;`）被忽略，但如果文件不在任何路径中、却在去掉列表元素后的名字处，则拒绝，因为该空项可能表示当前目录，而该页没有说明。
+- 库，即含 `.lbr` 的项（「ライブラリ名」，BKFHFHNAMES010），这里没有实现。
+- 设置了 COBDATA 时：列表中没有分隔符的路径，或在 `DIALECT"ACU"` 下的任何列表，因为没有页面说明 COBDATA 是否也适用于列表的路径。
+- 在 Java 中，`SEARCHONCREATE` 会给出第一条以外的路径或上面的某个拒绝、且存在文件处理器配置文件时的 `OUTPUT`，因为 Java 不读取该文件。
+
+Object COBOL 4.1 和 COBOL 3.2 对多条路径有各自的规则（见下文）。测试：`cobaltite-runtime` 的 `mapping_of_2_x_bkfhfhnameu002_bkfhfhnames009`，`cobaltite-interp` 的 `micro_focus_2_3_files` 中的程序（`path_lists_of_2_3_bkfhfhnames009`、`path_lists_refused_bkfhfhnames009`、`search_on_create_hrflrhexfh29`、`output_of_lists_before_4_0_sp2_fhname`），以及 `cobaltite-java` 的 `path_lists_bkfhfhnames009` 和 `path_lists_refused_bkfhfhnames009`。
 
 引号和转义字符，两者都在运行时配置中设置（见下文）：
 
@@ -466,7 +484,7 @@ Micro Focus 对文件名（常量、数据项的内容或 `ASSIGN TO EXTERNAL` �
 
 映射的步骤按规则给出的版本（`syntax = "MF:<version>"`）；不给版本时按最新版本，即上文所述。各版本的手册在三处不同，每个版本按自己的手册：
 
-- 从 Server Express 4.0 SP2 和 Net Express 5.0 起映射每个元素（Server Express 4.0 SP2 和 5.0、Net Express 5.0 的 fhname；Net Express 5.1 WrapPack 1 和 Server Express 5.1 WrapPack 2 的 fhname_7；Enterprise Developer 3.0 到 11.0 的 BKFHFHNAMEU002）。Enterprise Developer 2.1 到 2.3 的页面不在镜像上，它们夹在映射每个元素的版本之间，也映射每个元素。
+- 从 Server Express 4.0 SP2 和 Net Express 5.0 起映射每个元素（Server Express 4.0 SP2 和 5.0、Net Express 5.0 的 fhname；Net Express 5.1 WrapPack 1 和 Server Express 5.1 WrapPack 2 的 fhname_7；Enterprise Developer 3.0 到 11.0 的 BKFHFHNAMEU002）。Enterprise Developer 和 Visual COBOL 2.1 到 2.3 Update 2（级别 16 到 18）也一样：Visual COBOL 2.3 Update 2 的「ファイル名マッピング」BKFHFHNAMEU002，以及 Enterprise Developer 2.1 到 2.3 Update 1 面向 Windows 的 `BKFHFHNAME`；那里 `DD_` 列在 Windows 的环境变量中（2.1 到 2.3 Update 2 的 HRENRHENVV01），按 Server Express 4.0 SP2 的 mgfile 排在 `dd_` 之后。测试：`cobaltite-interp` 的 `elements_of_2_3_bkfhfhnameu002`。
 - Server Express 1.0、2.0、2.2 和 Net Express 3.0、3.1、4.0 只映射第一个元素（各自的 fhname；Server Express 2.2 用的是唯一找到的日文页）。名字的其余部分照原样保留。
 - 从 Server Express 4.0 SP2 起在 `dd_` 之后找 `DD_`（4.0 SP2 的 mgfile，BKFHFHNAMEU002）。更早的 fhname 都只说 `dd_`，但没说不找 `DD_`（Object COBOL 4.1 两者都找），所以在这些版本中，只有 `DD_` 变量能映射的名字被拒绝。
 - Server Express 1.0 到 2.2 在变量名中把元素里的 `.` 写作 `_`（"you must replace the "." with the underscore character"，fhname）；Net Express 不这样，Server Express 4.0 SP2 起也不这样。
@@ -520,6 +538,7 @@ COBDATA 给出若干位置，Windows 上以 `;` 分隔，UNIX 上以 `:` 分隔�
 
 - 该页没有说明的部分取自 Server Express 4.0 SP2 的 COBDATA（cyaenv，付録 A）：空的位置表示当前目录；取第一个能读取该文件的位置；哪里都没有的文件在第一个位置创建。
 - COBDATA 已设置时，以 `-` 开头的名字会被拒绝，因为该页说 `dd_` 和 COBDATA 都不映射它，而 11.0 的页面没有说明；平台未知时任何名字都会被拒绝，因为位置的分隔符取决于平台。
+- 在 Windows 上，Enterprise Developer 2.1 到 2.2 Update 2 把 COBDATA 列为 "システムで使用するために予約されています"（2.1、2.2、2.2 Update 1 和 2.2 Update 2 的 HRENRHENVV01），所以在这些版本中设置了 COBDATA 时文件会被拒绝；没有产品的级别 16 到 18 也一样（18 是 2.2 Update 2 或 2.3）。从 2.3 起它指定数据文件的位置（2.3 到 2.3 Update 2 的 HRENRHENVV01），在 UNIX 上所有这些版本都如此（BKCYCYAENV）。测试：`cobaltite-interp` 的 `cobdata_on_windows_hrenrhenvv01` 和 `cobaltite-java` 的 `path_lists_refused_bkfhfhnames009`。
 
 用 `DIALECT"ACU"` 编译时，带子路径的名字也在 COBDATA 的各位置中查找，与不带子路径的名字相同："RM/COBOL または ACUCOBOL-GT レガシー コードを最新化するユーザーはファイルの割り当てでサブパスを使用できますが、各ファイル処理システムの関連する DIALECT 値または IDXFORMAT 値を使用してコンパイルする必要があります"（Enterprise Developer 和 Visual COBOL 3.0 到 11.0 的 HRENRHENVV01）。
 
@@ -555,7 +574,6 @@ COBDATA 给出若干位置，Windows 上以 `;` 分隔，UNIX 上以 `:` 分隔�
 查过而没有说明的（2026-12-19）：Server Express 1.0 至 5.1、Net Express 3.0 至 5.1 WrapPack 1 和 Server Express 5.1 WrapPack 2 的 fhname，Object COBOL 4.1（fhname 2.3 和 2.3.5，pradva 2.4，prwrit 1.12），Enterprise Developer 3.0 至 11.0（BKFHFHNAMEU002、BKFHFHNAMES016 至 BKFHFHNAMES019、HRLHLHPDF209、HRLHLHCLANU005、HRRTRHRTCF06），Enterprise Developer 11.0 的英文 File Handling 页面，Server Express 4.0 SP2 的 cyaenv 和 cyconf，以及 Personal COBOL 1.1（1996）的示例和 `oocobol.err`：
 
 - `ASSIGN TO EXTERNAL` 的字用于 `dd_` 时的大小写：HRLHLHCLANU005 说 COBOL 字中小写等于大写，没有常量时外部名转为大写，但没有列出 external-file-reference；没有页面说明 `dd_` 得到的大小写。Cobaltite 按大写取这个字。
-- 带分隔符的名字的最后一个元素以 `$` 开头且没有变量映射它：各 fhname 都说该元素与 "the first slash" 一起去掉，而没有说明它是最后一个元素时剩下什么。
 - 映射器与环境变量给出不同值，以及仅大小写不同才匹配的名字：fhname 的 Mapper File Location 和 BKFHFHNAMES017 说没有文件时只看环境变量，BKFHFHNAMEU002 把映射器的条目叫作扩展环境变量，但没有页面说明两者都有这个名字时哪个优先。
 - 物理名后面的选项：BKFHFHNAMES016 和 Net Express 5.1 fhname 的 Mapper File Structure 给出 `myfile "my file name(printer)"` 作为文件处理器选项的位置，但这些版本的页面都没有说明有哪些选项、各做什么。
 
@@ -603,6 +621,7 @@ COBDATA 给出若干位置，Windows 上以 `;` 分隔，UNIX 上以 `:` 分隔�
 文件在哪里：
 
 - COBCONFIG 指定该文件；没有 COBCONFIG 时，UNIX 上是 `$COBDIR/etc/cobconfig`（Server Express 4.0 SP2 cyconf 的 14.2），Windows 上是 `$COBDIR\cobopt.cfg`（Net Express 3.1 fhname 的 3.5.3）。
+- 在 Windows 上，Enterprise Developer 和 Visual COBOL 2.1 到 5.0（级别 16 到 20）用 COBCONFIG_ 指定该文件（"COBCONFIG_ (Windows) または COBCONFIG (UNIX)"，Visual COBOL 2.3 Update 2 和 Enterprise Developer 5.0 的 HRRTRHRTCF01；2.1 到 5.0 的 HRENRHENVV01）；从 6.0 起又用 COBCONFIG（6.0 到 10.0 的 HRRTRHRTCF01）。在这些版本中设置了 COBCONFIG 时，运行开始时拒绝，与 COBCONFIG_ 同时设置时也拒绝，因为没有页面说明哪个优先，而 HODD00COMP 说两者都可能导致运行时错误；平台未知时，这些级别中设置任一变量都会被拒绝。测试：`cobaltite-runtime` 的 `where_the_file_of_2_1_to_5_0_is_hrrtrhrtcf01` 和 `cobaltite-interp` 的 `cobconfig_of_2_x_on_windows_hrrtrhrtcf01`。
 - COBOL 3.2（`MF:3.2`）读的是 `$COBDIR/cobconfig`（"called $COBDIR/cobconfig if COBCONFIG is undefined"，其 System Reference 第 2 卷 B2433-90046 第 19 页）。该书是 UNIX 版，所以在 Windows 上两处有文件都拒绝。只给级别 10（`MF:10`）时，`$COBDIR/cobconfig` 与 `$COBDIR/etc/cobconfig` 不相同则拒绝（`cobaltite-runtime` 的测试 `where_the_file_of_cobol_3_2_is_bb243390046_15153_19`，以及 `cobaltite-interp` 的 `cobconfig_of_cobol_3_2_bb243390046_15153_19`）。
 - 平台未知时，只有这两个文件之一存在才拒绝运行。
 - 文件不存在不是错误（HRRTRHRTCF01）。
@@ -694,7 +713,8 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 | `IDXNAMETYPE`、`LSFILETERM`、`LSRECDELIM`、`RELRECDELIM` | 只接受平台的默认值（Windows 上为 `0`、`ON`、`0D0A`、`0D0A`；UNIX 上为 `1`、`OFF`、`0A`、`0A`）；平台未知时拒绝 |
 | `C$FORMAT`、`CONVERTSTATUS`、`DATAFILE`、`FILESUFFIX`、`INDEXFILE`、`INTEROP`、`STRIPE-x` | 完全不接受：它们没有默认值，其作用这里没有实现 |
 | `MAXSTRIPEDIGITS`、`MAXSTRIPEFILES`、`MAXSTRIPESIZE`、`STRIPENAMETYPE`、`STRIPING`（条带化，BKFHFHCNFGS008） | 只接受默认值 `2`、`16`、`1073741824`（1 GB）、`0` 和 `OFF` |
-| 其余 44 个 | 只接受默认值，例如 `SPACEFILL=ON`、`KEYCHECK=ON`、`LOCKTYPE=0` 和 `FILEMAXSIZE=8` |
+| `SEARCHONCREATE` | 默认值 `OFF`，以及 `[XFH-DEFAULT]` 下的 `ON`，此时 OPEN OUTPUT 在列表的各路径中查找文件（HRFLRHEXFH29，见[文件的环境变量：Micro Focus](#文件的环境变量micro-focus)）；其他标签下的 `ON` 会被拒绝："[XFH-DEFAULT] タグの下でグローバルに設定することだけが可能です" |
+| 其余 43 个 | 只接受默认值，例如 `SPACEFILL=ON`、`KEYCHECK=ON`、`LOCKTYPE=0` 和 `FILEMAXSIZE=8` |
 
 `IDXFORMAT` 指令（HRCDRHCDIR3N）接受 0 到 255 的任何整数，但 `"2"` 除外，它不能与 `ANS85` 同用。取 `"0"` 或 `"8"` 时程序与没有该指令时相同；取其他格式时，打开索引文件的程序在编译时于该语句处被拒绝，不打开索引文件的程序照常运行。
 

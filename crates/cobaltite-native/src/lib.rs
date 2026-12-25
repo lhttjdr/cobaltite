@@ -1394,7 +1394,7 @@ impl Ctx {
     /// Where the file is, a path or a device of Micro Focus, or the status of OPEN if it cannot be found out, as
     /// `located` of the interpreter: `cobaltite_runtime::files::assigned_os_path`, with the bytes of the program on
     /// UNIX.
-    fn located(&mut self, file: u32, areas: &Areas) -> Result<Result<PathBuf, files::Device>, files::Status> {
+    fn located(&mut self, file: u32, areas: &Areas, creating: bool) -> Result<Result<PathBuf, files::Device>, files::Status> {
         let (bytes, name) = self.assigned_name(file, areas);
         let mapping = self.meta.files[file as usize].mapping;
         if let Some(path) = self.described_file(&name) {
@@ -1421,7 +1421,7 @@ impl Ctx {
         let bytes_of = |c: char| cobaltite_core::util::encode_with(&c.to_string(), system).ok();
         let shown = |b: &[u8]| self.shown_os_name(b);
         let names = files::SystemNames { starts: &starts, bytes_of: &bytes_of, shown: &shown };
-        let located = files::assigned_os_path(&cobaltite_runtime::outside::os_name(&bytes, &name), mapping, &value, &names);
+        let located = files::assigned_os_path(&cobaltite_runtime::outside::os_name(&bytes, &name), mapping, &value, &names, creating);
         if let Some(why) = refused.into_inner() {
             self.fail(&why);
         }
@@ -1469,7 +1469,9 @@ impl Ctx {
     /// Where the file is, for messages: the name it is assigned to if that cannot be found out. A path of the system
     /// is shown in the characters of the encoding of the source, as in the interpreter.
     fn path(&mut self, file: u32, areas: &Areas) -> PathBuf {
-        match self.located(file, areas) {
+        // The file of a path list which OPEN OUTPUT made (`files::Search`).
+        let creating = self.files[file as usize].mode == Some(OpenMode::Output);
+        match self.located(file, areas, creating) {
             Ok(Ok(path)) => self.shown_path(path),
             _ => self.assigned_name(file, areas).1.into(),
         }
@@ -1643,7 +1645,7 @@ pub const EXTEND: u32 = 3;
 pub unsafe extern "C" fn cbl_open(ctx: *mut Ctx, file: u32, areas: *const Areas, mode: u32, no_rewind: bool) -> bool {
     let (ctx, areas) = (&mut *ctx, &*areas);
     let mode = [OpenMode::Input, OpenMode::Output, OpenMode::Both, OpenMode::Extend][mode as usize];
-    let path = ctx.located(file, areas);
+    let path = ctx.located(file, areas, mode == OpenMode::Output);
     ctx.check_print(file, "reading", matches!(mode, OpenMode::Output | OpenMode::Extend));
     let status = match path {
         Ok(Ok(path)) => ctx.files[file as usize].open(&path, mode),
@@ -2209,7 +2211,7 @@ impl Ctx {
     /// Opens a file of USING or GIVING. `false` if it is left out.
     fn sort_open(&mut self, file: u32, areas: &Areas, mode: OpenMode, sort_return: &Item) -> bool {
         self.check_print(file, "SORT with", false);
-        let path = self.located(file, areas);
+        let path = self.located(file, areas, mode == OpenMode::Output);
         let status = match path {
             _ if self.files[file as usize].is_locked => *b"38",
             Ok(Ok(path)) => self.files[file as usize].opened.open(&path, mode),

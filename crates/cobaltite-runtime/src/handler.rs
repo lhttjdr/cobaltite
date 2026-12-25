@@ -19,6 +19,8 @@
 //!   with a statement which opens an indexed file is then refused when it starts, unless the program has IDXFORMAT,
 //!   which wins over the file (HRCDRHCDIR3N); as which files a tag applies to is not decided here, that is so for any
 //!   tag. 17 to 21 cannot be under [XFH-DEFAULT], and are refused there;
+//! - SEARCHONCREATE is OFF or, under [XFH-DEFAULT] alone, ON, which the mapping of path lists does (HRFLRHEXFH29;
+//!   [`crate::files::Search`]);
 //! - the others are taken only with their defaults, as what another value does is not done here; those without a
 //!   default (a name of a file, of a program, a suffix, the place of a stripe) not at all. So is a line which is
 //!   neither a tag nor an option, as no page tells of comments in this file, an option before the first tag, of which
@@ -145,6 +147,10 @@ pub struct Handler {
     pub path: Option<PathBuf>,
     /// IDXFORMAT other than 0 and 8, with the tag it is under: a run which opens an indexed file is refused at its start.
     pub index_formats: Vec<(String, String)>,
+    /// SEARCHONCREATE=ON under [XFH-DEFAULT]: OPEN OUTPUT of a file whose environment variable has several paths
+    /// looks for it in them, and overwrites it where it is, instead of making it in the first (HRFLRHEXFH29 of
+    /// Enterprise Developer 2.1 to 2.3 Update 1; BKFHFHNAMES009 of Visual COBOL 2.3 Update 2).
+    pub search_on_create: bool,
 }
 
 impl Handler {
@@ -228,7 +234,7 @@ pub fn file(
 
 /// What the text of the file `path` sets, or why it is refused.
 pub fn parse(text: &str, path: &Path, windows: Option<bool>) -> Result<Handler, String> {
-    let mut handler = Handler { path: Some(path.to_path_buf()), index_formats: Vec::new() };
+    let mut handler = Handler { path: Some(path.to_path_buf()), index_formats: Vec::new(), search_on_create: false };
     let mut tag: Option<String> = None;
     for line in text.lines() {
         let line = line.trim();
@@ -274,6 +280,20 @@ pub fn parse(text: &str, path: &Path, windows: Option<bool>) -> Result<Handler, 
                 }
                 Ok(_) => handler.index_formats.push((tag.clone(), value.to_string())),
                 Err(_) => return Err(refused("as its value is an integer from 0 to 255 (HRFLRHEXFH15)".into())),
+            }
+            continue;
+        }
+        // "SEARCHONCREATE={ON|OFF}", which "[XFH-DEFAULT] タグの下でグローバルに設定することだけが可能です。このパラメタを
+        // 個別のファイルに指定することはできません" (HRFLRHEXFH29): ON elsewhere is refused.
+        if name == "SEARCHONCREATE" {
+            match (value, tag.eq_ignore_ascii_case("XFH-DEFAULT")) {
+                ("OFF", true) => handler.search_on_create = false,
+                ("ON", true) => handler.search_on_create = true,
+                ("OFF", false) => {}
+                ("ON", false) => {
+                    return Err(refused("as SEARCHONCREATE can be set only under [XFH-DEFAULT], not for single files (HRFLRHEXFH29)".into()))
+                }
+                _ => return Err(refused("as SEARCHONCREATE is ON or OFF (HRFLRHEXFH29)".into())),
             }
             continue;
         }
@@ -409,6 +429,12 @@ mod tests {
             assert!(refused(&text, unix).ends_with("as IDXFORMAT 17 to 21 cannot be under [XFH-DEFAULT] (HRFLRHEXFH15)"), "{n}");
         }
         assert_eq!(parse("[XFH-DEFAULT]\nIDXFORMAT=16\n", p, unix).unwrap().index_formats, [("XFH-DEFAULT".to_string(), "16".to_string())]);
+        // SEARCHONCREATE (HRFLRHEXFH29): ON or OFF, ON only under [XFH-DEFAULT].
+        assert!(parse("[XFH-DEFAULT]\nSEARCHONCREATE=ON\n", p, unix).unwrap().search_on_create);
+        assert!(!parse("[XFH-DEFAULT]\nSEARCHONCREATE=OFF\n", p, unix).unwrap().search_on_create);
+        assert!(!parse("[*.dat]\nSEARCHONCREATE=OFF\n", p, unix).unwrap().search_on_create);
+        assert!(refused("[*.dat]\nSEARCHONCREATE=ON\n", unix).ends_with("as SEARCHONCREATE can be set only under [XFH-DEFAULT], not for single files (HRFLRHEXFH29)"));
+        assert!(refused("[XFH-DEFAULT]\nSEARCHONCREATE=YES\n", unix).ends_with("as SEARCHONCREATE is ON or OFF (HRFLRHEXFH29)"));
         // Striping (BKFHFHCNFGS008, BKFHFHCNFGS009): six options in any case; STRIPE-x never, the others at their defaults.
         assert!(parse("[test.dat]\nStriping=off\nMAXSTRIPEDIGITS=2\nmaxstripefiles=16\nMaxStripeSize=1073741824\nSTRIPENAMETYPE=0\n", p, unix).is_ok());
         assert!(refused("[test.dat]\nStriping=on\n", unix).ends_with("as Striping is taken here only with its default, OFF, which is what is done here (BKFHFHCNFGS008)"));
