@@ -1,6 +1,7 @@
 id: ITERATORID2010IMG
 page: HRLHLHPDFX14 反復子名段落
-versions: 2.2U2-12.0
+versions: 2.1-12.0
+# 2.1: the English page HRLHLHPDFX14 of 2.1 names ITERATORID2010IMG; the site of 2.1 on amc (ED21, reference/micro-focus/enterprise-developer-2.1-en) serves it with the bytes of 3.0, and ED21 dates 2.1 (PM decision of 2026-12-25, T0486: 139 of its 140 pictures which the Wayback Machine captured have the bytes of the capture). What 2.1 has, 2.2 to 2.3 keep. The Japanese pages HRLHLHPDFX14 of ED21 to ED22U1 give less as text, "Iterator-ID. Iterator-name-1 [AS literal-1]."; 2.2 Update 2 draws ITERATORID2010IMG.
 place: source
 template: CLASS-ID. C1.
 template: {}.
@@ -9,14 +10,6 @@ template: END ITERATOR.
 template: END CLASS C1.
 icons: NET JVM | the line of icons of HRLHLHPDFX14
 note: the drawing has no period; the paragraph ends with one.
-known: ITERATOR-ID IT1 PUBLIC | MF:16,MF:17 flagged (sourced) | the managed COBOL reference of 2.1 to 2.2 Update 2 draws the access modifier and the attribute clause of ITERATOR-ID (GUID-CCCCC604, page GUID-A1AEE158, with bytes of its own which 2.x alone has), which the text of HRLHLHPDFX14 of 2.1 to 2.2 Update 1 does not give; as ENUMID2010IMG
-known: ITERATOR-ID IT1 IS PUBLIC | MF:16,MF:17 flagged (sourced) | the same
-known: ITERATOR-ID IT1 PRIVATE | MF:16,MF:17 flagged (sourced) | the same
-known: ITERATOR-ID IT1 PROTECTED | MF:16,MF:17 flagged (sourced) | the same
-known: ITERATOR-ID IT1 INTERNAL | MF:16,MF:17 flagged (sourced) | the same
-known: ITERATOR-ID IT1 INTERNAL PROTECTED | MF:16,MF:17 flagged (sourced) | the same
-known: ITERATOR-ID IT1 PROTECTED INTERNAL | MF:16,MF:17 flagged (sourced) | the same
-known: ITERATOR-ID IT1 ATTRIBUTE ATT1 | MF:16,MF:17 flagged (sourced) | the same
 ---
 ITERATOR-ID iterator-name-1
   [ AS literal-1 ]

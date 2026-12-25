@@ -133,7 +133,7 @@ The second alternative of `GO TO` format 1 is boxed `MF`, and `END-STRING` `ANS8
 - In `SET` (HRLHLHPDFC03), `SIZE` and `CONTENT` without `OF` are now parsed, and the words which one format alone has carry its icons for `FLAG`: `ADDRESS OF`, `NULL` and `NULLS` VSC2 (format 3), `ENTRY` MF (format 8), the monitor values MF, `=`, `SIZE`, `CONTENT`, literals and arithmetic expressions NET JVM (formats 18 to 21), `ON`, `OFF` and `TRUE` ANS85.
 - `FLAG` tells the formats of `SET` which only the usages of the names tell apart by the usages of the data division: a pointer, format 3 VSC2 with `TO` and format 5 ISO2002 MF with `UP` or `DOWN`; a procedure pointer, format 8 MF; an object reference, format 9 ISO2002 MF; the pointers of events, monitors, mutexes and semaphores, formats 10 to 17 MF; a condition value, format 20 NET JVM; and `START` with one name which is a data item and no file is format 3, of a thread, MF (HRLHLHPDFC45IMG). Format 21, of a data item of .NET, no usage tells from format 6 (todo.md). Pages without icons which draw the same syntax (GUID-EB68BB01 of the JVM COBOL reference, HRLHLHCLAN35IMG and HRLHLHCLAN36IMG of identifiers) have known lines where FLAG follows the boxes of HRLHLHPDFC03.
 - `FLAG` now reports `GIVING` and `RETURNING` of `STOP RUN`, format 2, boxed MF (HRLHLHPDFC20IMG), and `STOP ITERATOR`, NET JVM (GUID-BA83AAC3).
-- In `STRING`, a last group without `DELIMITED` is refused before level 20, as lrpdfc21 of 3.0 and 4.0 draws `DELIMITED` in every group (HRLHLHPDFC07 of 5.0 on boxes the group ANS85 ISO2002 MF).
+- In `STRING`, a group without `DELIMITED` is refused before the product 2.3 (2.2 Update 2 is level 18 too, and refuses it). lrpdfc21 of 2.1 to 4.0 draws `DELIMITED` in every group, but the JVM COBOL reference of 2.3 to 4.0 draws it optional (GUID-F9CE37EA, named by the page GUID-0BD5F787 of ED23), and a level takes what either page has; HRLHLHPDFC07 of 5.0 on boxes the last group without it ANS85 ISO2002 MF.
 - `IN` and `ORDER` after `DUPLICATES` of `SORT` are each optional (HRLHLHPDFC15IMG, HRLHLHPDFC16IMG; they were one bracket).
 - `RECORD` or `RECORDS` after `UNLOCK`, and `OR` between the delimiters of `UNSTRING` (boxed OSVS MF), may be left out from level 20 on, as lrpdfc26 and lrpdfc27 of 3.0 and 4.0 draw them required (HRLHLHPDFC26IMG, GUID-A38A015F of 5.0 on).
 - The narrower `XML PARSE` of Enterprise Developer 3.0 and 4.0 (lrpdfc48, with `PROCESSING PROCEDURE` required) has a spec of its own, as Visual COBOL 3.0 and 4.0 draw HRLHLHPDFC48IMG of 5.0 on.
@@ -280,7 +280,7 @@ Taken from the older diagrams for Micro Focus:
 - `ADD` without `TO` before `GIVING`: `lrpdf807` of 3.0 and 4.0 boxes "... TO" ANS85 OSVS, so leaving it out is of the standard of 1974, and the rules of all versions add up the operands before `GIVING`.
 - `CALL [... AS] NESTED` and `CALL ... AS` a prototype (`lrpdf829` of 3.0, ISO2002 MF).
 - `SHARING WITH READ ONLY` (`lrpdf206` to `209` of 3.0; at level 19 only, as 4.0 does not have it).
-- The header of the working-storage section left out where it comes first after `DATA DIVISION`, at levels 20 and 21 (GUID-CDE1F36E of 5.0 to 7.0 boxes its brackets MF, as those of `DATA DIVISION` and `FILE SECTION`). Without the header of the division a wrong entry would start another data division, so not there.
+- The header of the working-storage section left out where it comes first after `DATA DIVISION`, at levels 20 and 21 (GUID-CDE1F36E of 5.0 to 7.0 boxes its brackets MF, as those of `DATA DIVISION` and `FILE SECTION`). Without the header of the division too, only after the identification or the environment division (2026-12-25, T0485): a program with no header at all before its entries would start at any wrong entry.
 - In a method, both headers left out, the entries right after `METHOD-ID` and `LOCAL-STORAGE SECTION` after them, at levels 10 (Object COBOL 4.1), 20 and 21. The evidence for level 10 is the class library of Personal COBOL 1.1 (guibase.cbl, method "ConvertErrorCode"); lrcpro03 of Object COBOL 4.1 does not box the header. Without `LOCAL-STORAGE SECTION` after them, such entries are the local data items of managed COBOL. A constant (78) can be the first entry where the header is left out.
 
 Not taken:
@@ -304,7 +304,7 @@ Before level 21:
 Before level 20:
 
 - `SYMBOLIC CHARACTERS` only, `NUMERIC SIGN` without `LEADING` and without `CHARACTER`, no `XML-SCHEMA` (`lrpdf204`, HRLHLHPDF205 of 3.0);
-- no literal after `FROM` in `RELEASE` and `REWRITE` (lrpdfb11, lrpdfc40, lrpdfc02, lrpdfc03);
+- no literal after `FROM` in `RELEASE` and in `REWRITE` of a record (lrpdfb11, lrpdfc40, lrpdfc02, lrpdfc03); `REWRITE` of a collection takes one from the product 2.3, as the JVM COBOL reference of 2.3 to 4.0 draws it (GUID-7FC564F6, named by the page GUID-54161CCB of ED23), not 2.2 Update 2;
 - in `METHOD-ID` no `SYNC`, `STATIC`, `EXTENSION`, attribute clause or `USING`, and the access modifiers, `FINAL` and `ABSTRACT` only after `IS` (lrpdf109).
 
 Kept at level 19, although lrpdfx03 of 3.0 and 4.0 does not draw them:

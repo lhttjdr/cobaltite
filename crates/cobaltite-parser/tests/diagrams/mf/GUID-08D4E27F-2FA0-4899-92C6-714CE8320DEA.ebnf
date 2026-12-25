@@ -3,13 +3,13 @@ page: HRLHLHPDF907 EXIT 文, format 7
 versions: 5.0-12.0
 place: source
 template: CLASS-ID C1.
-template: ITERATOR-ID IT1 YIELDING RES AS BINARY-LONG.
+template: ITERATOR-ID IT1.
 template: PROCEDURE DIVISION.
 template: {}
 template: END ITERATOR.
 template: END CLASS C1.
 icons: NET JVM | the mark of HRLHLHPDF907 before format 7
-before: accepted | EXIT ITERATOR is in the iterator of 3.0 (HRLHLHPDFX14, 反復子名段落), though the EXIT page of 3.0 (HRLHLHPDF907) has formats 1 to 6 alone
-known: EXIT ITERATOR | MF:16 accepted | the template writes the header of the iterator with YIELDING, which came with 2.2 Update 1, level 17 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, pp. 87 and 88), so level 16 reports the template, not EXIT ITERATOR; format 7 of EXIT is in the English 2.1 (HRLHLHPDF907: "EXIT ITERATOR may only be specified in the context of an Iterator")
+before: accepted | EXIT ITERATOR is in the iterator of 3.0 (HRLHLHPDFX14, 反復子名段落), though the EXIT page of 3.0 (HRLHLHPDF907) has formats 1 to 6 alone; format 7 of EXIT is in the English 2.1 too (HRLHLHPDF907: "EXIT ITERATOR may only be specified in the context of an Iterator"; GUID-08D4E27F on amc ED21 has the bytes of 5.0)
+note: the header of the iterator has no YIELDING phrase, which came with 2.2 Update 1 (level 17; Cumulative Changes 12.0, pp. 87 and 88), so that level 16 can take the template; EXIT ITERATOR does not need it.
 ---
 EXIT ITERATOR

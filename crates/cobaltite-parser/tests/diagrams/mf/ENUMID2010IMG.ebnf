@@ -6,6 +6,7 @@ place: source
 template: {}.
 template: END ENUM.
 icons: NET JVM | the line of icons of HRLHLHPDFX13
+note: the line of icons of the Japanese HRLHLHPDFX13 of 2.1 and 2.2 has NET alone; FLAG does not tell versions apart, so the icons are those of the English 2.1 and of 3.0 on.
 note: the drawing has no period; the paragraph ends with one.
 ---
 ENUM-ID enum-name-1

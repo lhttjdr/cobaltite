@@ -1,7 +1,8 @@
 id: HRLHLHPDFC48IMG
 page: HRLHLHPDFC0F XML PARSE 文
-versions: 3.0-11.0
+versions: 2.1-11.0
 # Visual COBOL 3.0 and 4.0 have these bytes; Enterprise Developer 3.0 and 4.0 draw lrpdfc48 instead (its own spec)
+# 2.1: the English page HRLHLHPDFC0F of 2.1 names HRLHLHPDFC48IMG; the site of 2.1 on amc (ED21, reference/micro-focus/enterprise-developer-2.1-en) serves it with the bytes of 3.0, and ED21 dates 2.1 (PM decision of 2026-12-25, T0486: 139 of its 140 pictures which the Wayback Machine captured have the bytes of the capture). What 2.1 has, 2.2 to 2.3 keep. The Japanese pages of ED21 to ED23U2 draw lrpdfc48 (its own spec).
 place: procedure
 template: {}.
 icons: ENT MF NET JVM | the line of icons over the page

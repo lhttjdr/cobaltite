@@ -189,7 +189,10 @@ def programDefinition =
         # [MF] Leaving out the header of the identification division or PROGRAM-ID is Micro Focus,
         # and the standard of 2002 for the header; leaving out the environment, data or procedure
         # division the standard of 1985 (HRLHLHPDF101).
-        [ identificationDivision : %notempty (
+        # [MF] Without both headers of the data division (headlessDataDivision), only after the
+        # identification or environment division: else a program would begin at any wrong entry, or
+        # at a number after a wrong statement (`ADD 1.5` with DECIMAL-POINT IS COMMA).
+        [ ( identificationDivision : %notempty (
             [ header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .
             | omittedIdentificationHeader
             ]
@@ -203,12 +206,14 @@ def programDefinition =
             [replaceStatement]                       # SM208A.CBL
             [optionsParagraph]
             [metadata]                               # Found in the testsuite.
-        )
+          ) )
+          [environmentDivision | omittedEnvironmentDivision]
+          [dataDivision | headlessDataDivision | omittedDataDivision]
         | omittedIdentificationDivision
+          ( environmentDivision [dataDivision | headlessDataDivision | omittedDataDivision]
+          | omittedEnvironmentDivision [dataDivision | omittedDataDivision]
+          )
         ]
-
-        [environmentDivision | omittedEnvironmentDivision]
-        [dataDivision | omittedDataDivision]
         # [MF] Nested programs and END PROGRAM are of the standard of 1985 (HRLHLHPDF101).
         [ procedureDivision (sourceUnit : %except(FLAGOSVS FLAGDOSVS ICONANS85 STDIPC2) programDefinition)*
         # [Fujitsu] Nested programs without a procedure division (1.6, format 2, p. 39 of V12.2).
@@ -842,7 +847,8 @@ def enumDefinition = %only(MF>=12 FUJITSU)
 end
 
 # [MF] Enterprise Developer 2.1 to 2.2 Update 1 draw PARTIAL, FINAL, ABSTRACT and CUSTOM-ATTRIBUTE
-# (lhpdfx15, ENUMID2010IMG@2.1-2.2U1), which 2.2 Update 2 (level 18, ENUMID2010IMG) no longer draws.
+# (the Japanese lhpdfx15 of HRLHLHPDFX13), which 2.2 Update 2 (level 18, ENUMID2010IMG) no longer draws; the
+# English 2.1 draws ENUMID2010IMG (the spec names 2.1), and the branch stays for the Japanese pages.
 # The access modifiers and the attribute clause are at every level: the managed COBOL reference of
 # 2.1 draws them (GUID-9E570BF6, with the bytes of 3.0). What serves the older picture comes first, as
 # a mark objects to what took the words.
@@ -929,16 +935,13 @@ private def operatorSymbol =
     )
 end
 
-# [MF] B-NOT, B-LEFT and B-RIGHT are drawn from 2.3 Update 1 (level 18): HRLHLHPDFX11 of ED23U1,
-# ED23U2 and VC23U2 draws OPERATORIDEXT2010IMG with the bytes of 3.0; 2.1 to 2.3 (lrpdfx11,
-# OPERATORIDEXT2010IMG@2.1-2.3) have none of them. The mark names the product, as 2.2 Update 2 and
-# 2.3 are level 18 too; MF:18 stands for 2.3 Update 2.
-# EXTENSION is not in that picture either, but extending operators came with 2010 R4 (level 16;
-# Cumulative Changes 12.0, p. 104).
+# [MF] Every operator, EXTENSION, B-NOT, B-LEFT and B-RIGHT included, at every level from 16: the
+# English HRLHLHPDFX11 of 2.1 draws OPERATORIDEXT2010IMG (the bytes of 3.0 on the site of 2.1, ED21),
+# though the Japanese lhpdfx11.gif of 2.1 to 2.3 has none of these four. Extending operators came
+# with 2010 R4 (level 16; Cumulative Changes 12.0, p. 104).
 def operatorIdParagraph =
     OPERATOR-ID [.]
     ( '=' [EXTENSION]
-    | %except(MF<2.3U1) (%at (B-NOT | B-LEFT | B-RIGHT)) operatorSymbol
     | operatorSymbol
     )
     signature
@@ -2226,7 +2229,7 @@ def dataDivision =
       # the general format of the data division of Enterprise Developer and Visual COBOL 5.0 to
       # 7.0 (GUID-CDE1F36E) boxes its brackets MF, as those of DATA DIVISION and FILE SECTION.
       # Only after the header of the division, as without it a wrong entry of a section would
-      # start another data division.
+      # start another data division; without both headers see headlessDataDivision.
       [ header: DATA DIVISION . [ workingStorageSection : ( omittedWorkingStorageSectionHeader (recordDescriptionEntry)+ ) ]
       | omittedDataDivisionHeader
       ]
@@ -2234,6 +2237,48 @@ def dataDivision =
       [ body ]
     )
 
+  where private def body =
+      ( fileSection
+      | workingStorageSection
+      | threadLocalStorageSection
+      | objectStorageSection
+      | localStorageSection
+      | extendedStorageSection
+      | linkageSection
+      | basedStorageSection            # * Fujitsu
+      | constantSection                # * Fujitsu
+      | communicationSection
+      | reportSection
+      | screenSection
+      | windowSection                  # * Hitachi
+      | subschemaSection               # * Hitachi
+      | copyStatement
+      )+
+  end
+end
+
+# [MF] Both headers left out, at levels 20 and 21: GUID-CDE1F36E of 5.0 to 7.0 boxes the bracket of
+# DATA DIVISION and that of WORKING-STORAGE SECTION MF. Only after the identification or the
+# environment division (programDefinition): a program which leaves out every header would begin at
+# any wrong entry, or at a number after a wrong statement (`ADD 1.5` with DECIMAL-POINT IS COMMA),
+# and take what follows as its data. The sections after the entries are those of dataDivision.
+# The first entry is written out without copyStatement and placeholder, which cannot start here
+# anyway: what a rule can begin with counts as a keyword in the whole program (keywords in scope),
+# and COPY would then no longer be a name of a computer (SM103A without preprocessing).
+private def headlessDataDivision =
+    ( dataDivision : (
+      omittedDataDivisionHeader
+      ( workingStorageSection : (
+        omittedWorkingStorageSectionHeader
+        ( recordDescriptionEntry : ( (constantEntry | dataDescriptionEntry) (.)* ) )
+        (recordDescriptionEntry)*
+      ) )
+      [ body ]
+    ) )
+
+  # Keep this list in step with the body of dataDivision. It is a copy, not a shared rule: a rule of
+  # its own adds its first words to the keywords in scope (see above), which broke ACUCOBOL-GT
+  # sentences (DISPLAY SCREEN) when tried.
   where private def body =
       ( fileSection
       | workingStorageSection
@@ -7038,7 +7083,15 @@ def rewriteStatement =
 
     [%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) KEY [IS] qualifiedDataName]     # [MF] XML syntax, HRLHLHXMLS11
 
-    [FROM (identifier | %except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) literal)]   # [MF] no literal in 3.0 and 4.0 (lrpdfc02, lrpdfc03)
+    # [MF] No literal in REWRITE of a record in 3.0 and 4.0 (lrpdfc02, lrpdfc03). REWRITE of a
+    # collection takes one from the product 2.3 (not 2.2 Update 2, also level 18): the JVM COBOL
+    # reference of 2.3 to 4.0 draws it (GUID-7FC564F6, named by the page GUID-54161CCB of ED23, kept
+    # in reference/), that of 2.1 to 2.2 Update 2 does not; its KEY tells it apart. It comes first, as
+    # a mark objects to what took the words; FLAG reports it as the literal of a record.
+    [FROM ( identifier
+          | %except(MF<2.3 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) literal (%at KEY)
+          | %except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) literal
+          )]
     [%only(MF>=16) KEY (literal | identifier)]      # [MF JVM COBOL] of a collection, GUID-54161CCB; from level 16, as createStatement
 
     [retryPhrase]
@@ -7535,9 +7588,12 @@ def stringStatement = %except(STDNUC2)
       [TYPE [IS] ('MODE-1' | 'MODE-2' | 'MODE-3' | 'MODE-4')])
     | (
     # [MF] What comes last without DELIMITED is of the standard of 1985 (HRLHLHPDFC07 of
-    # Enterprise Developer 11.0); 3.0 and 4.0 draw DELIMITED in every group (lrpdfc21), so
-    # not before level 20.
-    ( %except(MF<20 FLAGOSVS FLAGDOSVS ICONANS85 ICONISO2002 ICONMF) ( identifier | literal ) (%at INTO)
+    # Enterprise Developer 11.0); the Language Reference of 2.1 to 4.0 draws DELIMITED in every
+    # group (lrpdfc21), but the JVM COBOL reference of 2.3 to 4.0 draws it optional (GUID-F9CE37EA,
+    # named by the page GUID-0BD5F787 of ED23, kept in reference/; that of 2.2 Update 1 and 2 draws it
+    # in every group). A level does not tell managed from native code, so it takes what either page
+    # has: from the product 2.3, not 2.2 Update 2, which is level 18 too.
+    ( %except(MF<2.3 FLAGOSVS FLAGDOSVS ICONANS85 ICONISO2002 ICONMF) ( identifier | literal ) (%at INTO)
     | ( identifier | literal ) [DELIMITED [BY] (SIZE | identifier | literal)]
     )+
     # [MF] The receiving item reference-modified is MF and OS390, not ANS85 (HRLHLHPDFC07).

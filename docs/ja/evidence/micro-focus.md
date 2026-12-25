@@ -299,11 +299,12 @@ Wayback Machine で（その CDX、2026-12-17）：
     - URL ごとの CDX と availability API は何も返しません；
     - `help/topic/` への前方一致とフィルタ付きの CDX 照会は 503（"Temporarily Offline"）を返します；
     - 他の 14 の infocenter ID（`visualcobol.eclipsewin`、`enterprisedeveloper.visualstudio` など）にも `DELEGATEID2010IMG-low.png` の保存はありません。
-  - amc の 2.1 のサイト（`https://www.amc.rocketsoftware.co.jp/manuals/ED21/html/<picture>`）は 18 個すべてを提供し、ED22 と ED22U1 も同じバイトです。`reference/micro-focus/enterprise-developer-2.1-en` に保存しました。2026-12-22 の PM の決定（amc が提供するバイトでは図の年代を決めない）により、どれも使いません：
+  - amc の 2.1 のサイト（`https://www.amc.rocketsoftware.co.jp/manuals/ED21/html/<picture>`）は 18 個すべてを提供し、ED22 と ED22U1 も同じバイトです。`reference/micro-focus/enterprise-developer-2.1-en` に保存しました。2026-12-25 の ED21 についての PM の決定（下記）から 2.1 の根拠になり、T0485 で使いました：
     - 3.0 と同じバイト：`OPERATORIDEXT2010IMG`（B-NOT、B-LEFT、B-RIGHT と EXTENSION あり）、`ITERATORID2010IMG`、GUID-56C6A560、GUID-451A097C、GUID-BA83AAC3、`HRLHLHDEBU04IMG`（cd-name なし）、`HRLHLHOOXT01IMG`、`HRLHLHDRMF01IMG`、`02`、`08`、`HRLHLHPDF607IMG`、`HRLHLHPDFC48IMG`；GUID-08D4E27F は 3.0 と 5.0 と同じバイト；
     - `HRLHLHPDFC49IMG` は日本語版 2.2 から 2.2 Update 2 のバイトで、3.0 のものではありません；
     - 比べる 3.0 の写しがないもの：`HRLHLHPDF323IMG`（OCCURS 書き方 2、UNBOUNDED なし、lrpdf323 と同じ）、`HRLHLHPDFC55IMG`（SET ADDRESS OF、OF に下線なし）、`SOLARHRLHLHPDF810IMG`（CALL、HRLHLHPDF804 が参照）。
-  - 2.1 のサイトが英語版をどこまで保っているか：Wayback Machine が保存した英語版 2.1 の図 140 個のうち、ED21 は 139 個を同じバイトで提供します。異なる 1 個 `INTERFACEID2010IMG` は、ED21 では日本語版 2.1 から 2.2 Update 2 の古いバイトで、保存のほうが 3.0 のバイトです。ED21 が古いファイルの代わりに 3.0 のファイルを提供する例は見つかりませんでした。決定の根拠の例は ED22U1、ED22U2、ED23 のものです。ED21 についての決定を PM に求めています（T0486）。
+  - 2.1 のサイトが英語版をどこまで保っているか：Wayback Machine が保存した英語版 2.1 の図 140 個のうち、ED21 は 139 個を同じバイトで提供します。異なる 1 個 `INTERFACEID2010IMG` は、ED21 では日本語版 2.1 から 2.2 Update 2 の古いバイトで、保存のほうが 3.0 のバイトです。ED21 が古いファイルの代わりに 3.0 のファイルを提供する例は見つかりませんでした。決定の根拠の例は ED22U1、ED22U2、ED23 のものです。PM は 2026-12-25 に ED21 を 2.1 の根拠と認めました（T0486）。ED22U1、ED22U2、ED23 は引き続き除きます（T0102）。T0485 はこれにより `OPERATORIDEXT2010IMG`、`ITERATORID2010IMG`、GUID-451A097C、GUID-BA83AAC3、`HRLHLHDEBU04IMG`、`HRLHLHOOXT01IMG`、`HRLHLHPDFC48IMG` の仕様を 2.1 からとし、`HRLHLHPDFC49IMG@2.1-2.2U2` を作りました。文法は `OPERATOR-ID` の `B-NOT`、`B-LEFT`、`B-RIGHT` をすべてのレベルで受け付けます。
+- **8.0 で欠けているとしていた唯一の図**（T0485、2026-12-25）：BKCICIADISS053（Adis、両方のキー一覧でのキーの定義）の GUID-1BC55C38。`https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/GUID-1BC55C38-70C5-4673-A6BA-8496B90FCEF5-low.png` が返し、ED80 も同じバイトです。キー一覧の流れ図で構文ではないので、`lists/old.tsv` の行を `not-syntax` にし、8.0 に欠けている図はなくなりました。`reference/micro-focus/visual-cobol-8.0-ja` に保存しました。
 - **2.2 から 2.3 は 2.1 からの推定。** 英語のページで 2.1 を書く仕様は 2.2 から 2.3 も書く（"2.1 にあるものは 2.2 から 2.3 も持つ"）。これは推定で、読んだものではない：
   - 2.2 から 2.3 の英語のページは見つからない。
   - 2.2 から 2.3 の日本語の図は英語の図より遅れている（2.2 Update 2 の `lrpdf603` はまだ OPTIONAL を描かない）。

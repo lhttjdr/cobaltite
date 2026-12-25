@@ -1,7 +1,7 @@
 id: OPERATORIDEXT2010IMG
 page: HRLHLHPDFX11 演算子名段落
-versions: 2.3U1-12.0
-# 2.3 Update 1 and 2 (ED23U1, ED23U2, VC23U2): HRLHLHPDFX11 draws OPERATORIDEXT2010IMG with the bytes of 3.0, where 2.1 to 2.3 draw the picture of OPERATORIDEXT2010IMG@2.1-2.3
+versions: 2.1-12.0
+# 2.1: the English page HRLHLHPDFX11 of 2.1 names OPERATORIDEXT2010IMG, with EXTENSION, B-NOT, B-LEFT and B-RIGHT; the site of 2.1 on amc (ED21, reference/micro-focus/enterprise-developer-2.1-en) serves it with the bytes of 3.0, and ED21 dates 2.1 (PM decision of 2026-12-25, T0486: 139 of its 140 pictures which the Wayback Machine captured have the bytes of the capture). What 2.1 has, 2.2 to 2.3 keep. The Japanese lhpdfx11.gif of 2.1 to 2.3 draws none of these four, with the icon NET alone in 2.1 and 2.2; 2.3 Update 1 and 2 (ED23U1, ED23U2, VC23U2) draw OPERATORIDEXT2010IMG with the bytes of 3.0.
 place: source
 template: CLASS-ID. C1.
 template: {}.
@@ -10,7 +10,6 @@ template: END OPERATOR.
 template: END CLASS C1.
 icons: NET JVM | the line of icons of HRLHLHPDFX11
 note: the drawing has no period; the paragraph ends with one. "extension" is drawn in lower case but is the word EXTENSION.
-known: OPERATOR-ID = EXTENSION | MF:16,MF:17,MF:18 flagged (sourced) | extending operators came with Visual COBOL 2010 R4, level 16 (Cumulative Changes 12.0, p. 104; Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 95, "Extension methods and extending operators"; the English page HRLHLHPDFX11 of 2.1 itself: "Use the extension keyword to extend the operator", with `operator-id = extension` in its example), though the Japanese lhpdfx11 of 2.1 to 2.3 does not draw EXTENSION
 ---
 OPERATOR-ID { "=" [ EXTENSION ] | "<>" | ">=" | ">" | "<=" | "<" | "+" | "-" | "*" | "/"
   | B-AND | B-OR | B-XOR | B-NOT | B-LEFT | B-RIGHT | IMPLICIT | EXPLICIT }

@@ -99,12 +99,12 @@ const NOT_IMAGES: &[&str] = &["blankbtn", "about:", "javascript:"];
 /// version table in docs/dialects/compatibility/README.md gives, in all three languages, with the mark of each
 /// version (✔ where it has no gap and no image is missing). A change here changes that note too.
 const MF_COVERAGE: &[(&str, Coverage)] = &[
-    ("3.0", coverage(588, 2, 4604, 84, 15, 1)),
-    ("4.0", coverage(510, 2, 4142, 56, 15, 3)),
-    ("5.0", coverage(601, 1, 4658, 83, 2, 6)),
-    ("6.0", coverage(614, 1, 4755, 82, 2, 0)),
-    ("7.0", coverage(618, 1, 4795, 82, 2, 0)),
-    ("8.0", coverage(625, 0, 4897, 82, 0, 1)),
+    ("3.0", coverage(588, 0, 4604, 84, 0, 1)),
+    ("4.0", coverage(510, 0, 4142, 56, 0, 3)),
+    ("5.0", coverage(601, 0, 4658, 83, 0, 6)),
+    ("6.0", coverage(614, 0, 4755, 82, 0, 0)),
+    ("7.0", coverage(618, 0, 4795, 82, 0, 0)),
+    ("8.0", coverage(625, 0, 4897, 82, 0, 0)),
     ("9.0", coverage(631, 0, 4908, 81, 0, 0)),
     ("10.0", coverage(629, 0, 4912, 82, 0, 0)),
     ("11.0", coverage(687, 0, 5682, 89, 0, 0)),
@@ -136,11 +136,11 @@ struct Strict {
 /// (✔ where its level has no gap). A change here changes that note too. The checks of `FLAG` are not
 /// counted: they are of the dialects of `FLAG`, not of the level.
 const MF_STRICT: &[(&str, Strict)] = &[
-    ("MF:19", strict(535, 169, 76)),
-    ("MF:20", strict(383, 100, 73)),
-    ("MF:21", strict(344, 140, 45)),
-    ("MF:22", strict(290, 152, 37)),
-    ("MF", strict(100, 71, 9)),
+    ("MF:19", strict(530, 181, 76)),
+    ("MF:20", strict(378, 95, 73)),
+    ("MF:21", strict(339, 135, 45)),
+    ("MF:22", strict(285, 147, 37)),
+    ("MF", strict(95, 66, 9)),
 ];
 
 /// A [`Strict`], with its fields in their order.
