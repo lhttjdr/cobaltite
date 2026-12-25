@@ -518,6 +518,49 @@ fn micro_focus_screen_phrases_after_with_hrlhlhpdf80d() {
     assert_eq!(objections(&source, "ACU"), [""; 0]);
 }
 
+/// [MF] T0621: BOLD, BLINKING, UNDERLINED, COLOR, COLOUR and SCROLL are not among the phrases after
+/// WITH in DISPLAY format 3 and ACCEPT format 5 of any version (lrpdf822 of HRLHLHPDF80D and lrpdf805
+/// of HRLHLHPDF801 of 2.1 to 3.0; HRLHLHPDF822IMG and HRLHLHPDF805IMG of 4.0 to 11.0), nor in the
+/// chapter for RM/COBOL (HRLHLHDRMF01U915, U916), and the table of reserved words gives them to
+/// ACUCOBOL-GT alone (column ACU of HRLHLHARES01U005 of 2.3 Update 2). So after WITH too a data item
+/// so named is the next operand, and without such an item strict mode reports the phrase.
+#[test]
+fn micro_focus_words_which_are_no_phrases_after_with_hrlhlhpdf80d() {
+    let phrases = [
+        ("BOLD", "boldPhrase", "BOLD"),
+        ("BLINKING", "blinkPhrase", "BLINKING"),
+        ("UNDERLINED", "linePhrase", "UNDERLINED"),
+        ("COLOR", "colorPhrase", "COLOR 3"),
+        ("COLOUR", "colorPhrase", "COLOUR 3"),
+        ("SCROLL", "scrollPhrase", "SCROLL UP"),
+    ];
+    let versions = Dialect::from_name("MF").unwrap().all_versions().map(|d| d.full_name()).chain(["MF".to_string()]);
+    let mut tried = 0;
+    for version in versions {
+        let d = Dialect::from_name(&version).unwrap();
+        for (word, phrase, written) in phrases {
+            assert_eq!(d.reserves(word), Some(false), "{version} {word}");
+            let source = program(&format!("01 A PIC X. 01 {word} PIC X."), &format!("DISPLAY A WITH HIGHLIGHT {word}. DISPLAY A WITH HIGHLIGHT {word} WITH HIGHLIGHT. STOP RUN."));
+            let config = ParserConfig { format: SourceFormat::FREE, dialect: Some(d), strict: Some(d), ..Default::default() };
+            let r = CobolParser::new(config).unwrap().parse_string(&source);
+            assert!(r.valid && r.warnings.is_empty(), "{version} {word}: {:?}", r.warnings);
+            let tree = r.tree.unwrap();
+            assert_eq!((count(&tree, phrase), count(&tree, "highPhrase"), names(&tree, word)), (0, 3, 3), "{version} {word}");
+            // Not a phrase where no item has the name, in DISPLAY and in ACCEPT.
+            for statement in [format!("DISPLAY A WITH HIGHLIGHT {written}."), format!("ACCEPT A WITH HIGHLIGHT {written}.")] {
+                let r = parse(&program("01 A PIC X.", &statement), &version);
+                let found: Vec<String> = r.warnings.iter().map(|w| w.to_string()).collect();
+                assert!(found.len() == 1 && found[0].contains(&format!("{word}: ")) && found[0].contains(" does not have this ") && !found[0].contains("directive"), "{version} {statement} {found:?}");
+            }
+            tried += 1;
+        }
+    }
+    assert!(tried > 6 * 40, "{tried}");
+    // ACUCOBOL-GT has them (6.4.9 Common Screen Options: COLOR p. 6-25, SCROLL p. 6-51, UNDERLINED p. 6-55 of its Reference Manual 8.1.3).
+    let source = program("01 A PIC X.", "DISPLAY A WITH BOLD. DISPLAY A WITH BLINKING. DISPLAY A WITH UNDERLINED. DISPLAY A WITH COLOR 3. DISPLAY A WITH SCROLL UP. STOP RUN.");
+    assert_eq!(objections(&source, "ACU"), [""; 0]);
+}
+
 /// T0564: as Micro Focus, NetCOBOL and ILE COBOL have the phrases of the screen only after WITH:
 /// - [Fujitsu] WITH is underlined (ACCEPT and DISPLAY of 10.3.3, format 2, pp. 492 and 495 of the
 ///   NetCOBOL V12.2 Language Reference, B1WD-3477-04ENZ0);
