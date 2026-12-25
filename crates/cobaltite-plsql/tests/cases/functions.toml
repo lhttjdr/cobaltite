@@ -67,6 +67,20 @@ binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text
 gives = [{ value = "**\t" }, { value = "\u007F\u0007\u0007" }, { value = "ab" }, { value = "abc" }]
 
 [[case]]
+name = "LPAD and RPAD count CHR(0) as one column, as a pad too"
+manual = "SQL Language Reference 23, ch. 7, LPAD, RPAD; measured on Oracle Database Free 23.26.4 (T0497, docs/evidence/plsql.md; T0568)"
+block = "BEGIN :1 := LPAD(CHR(0), 3, '*'); :2 := RPAD('a', 3, CHR(0)); :3 := LENGTH(LPAD(CHR(0), 3, '*')); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "**\u0000" }, { value = "a\u0000\u0000" }, { value = "3" }]
+
+[[case]]
+name = "LPAD with a pad of characters other than ASCII is refused when the pad is used, and the message names the pad (Oracle: ' アa' for LPAD('a', 4, 'ア'))"
+manual = "SQL Language Reference 23, ch. 7, LPAD (T0568)"
+block = "BEGIN :1 := LPAD('a', 4, 'ア'); END;"
+binds = [{ type = "text" }]
+refused = "LPAD with a pad with characters other than ASCII: n is the length of the result as displayed on a terminal (SQL Language Reference 23, ch. 7, LPAD)"
+
+[[case]]
 name = "LPAD of CJK characters is refused in AL32UTF8 too, as n is their display length, which no manual gives (Oracle: *日本)"
 manual = "SQL Language Reference 23, ch. 7, LPAD (n is the length as displayed on a terminal, which differs from the number of characters in some multibyte character sets)"
 block = "BEGIN :1 := LPAD('日本', 5, '*'); END;"
@@ -85,7 +99,7 @@ name = "RPAD with a pad of characters other than ASCII is refused when the pad i
 manual = "SQL Language Reference 23, ch. 7, RPAD"
 block = "BEGIN :1 := RPAD('a', 3, 'ア'); END;"
 binds = [{ type = "text" }]
-refused = "RPAD of a text with characters other than ASCII: n is the length of the result as displayed on a terminal (SQL Language Reference 23, ch. 7, RPAD)"
+refused = "RPAD with a pad with characters other than ASCII: n is the length of the result as displayed on a terminal (SQL Language Reference 23, ch. 7, RPAD)"
 
 [[case]]
 name = "LPAD of an NVARCHAR2 of characters other than ASCII is refused as well (Oracle: *日本)"

@@ -1834,7 +1834,7 @@ mod plsql_cases {
                 oracle.rollback().unwrap();
                 let mut binds = [cobaltite_plsql_base::Bind { value: None, kind: BindKind::Text }];
                 match in_utf8(&mut interpreter, block, &mut binds) {
-                    Err(cobaltite_plsql_base::Failed::Refused(m)) if m.contains("of a text with characters other than ASCII: n is the length of the result as displayed on a terminal") => {}
+                    Err(cobaltite_plsql_base::Failed::Refused(m)) if m.contains(" with characters other than ASCII: n is the length of the result as displayed on a terminal") => {}
                     other => wrong.push(format!("{db_env} the interpreter: {block}: {other:?}, expected a refusal")),
                 }
                 interpreter.rollback().unwrap();

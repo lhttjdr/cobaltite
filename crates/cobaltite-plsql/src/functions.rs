@@ -748,10 +748,18 @@ impl Machine<'_> {
                 // AL32UTF8 and JA16SJIS, but 2 for 日 and ア in both, 1 for Α and Ж in AL32UTF8 and 2
                 // in JA16SJIS, and a cut wide character becomes a blank (T0497, docs/evidence/plsql.md).
                 // So a character other than ASCII which would be counted is refused, in any character
-                // set, NCHAR and NVARCHAR2 too.
-                if !s.iter().all(char::is_ascii) || (s.len() < n && !pad.iter().all(char::is_ascii)) {
+                // set, NCHAR and NVARCHAR2 too. The message names the pad when only the pad has them
+                // (T0568).
+                let what = if !s.iter().all(char::is_ascii) {
+                    Some("of a text")
+                } else if s.len() < n && !pad.iter().all(char::is_ascii) {
+                    Some("with a pad")
+                } else {
+                    None
+                };
+                if let Some(what) = what {
                     return Err(not_yet(&format!(
-                        "{f} of a text with characters other than ASCII: n is the length of the result as displayed on a terminal \
+                        "{f} {what} with characters other than ASCII: n is the length of the result as displayed on a terminal \
                          (SQL Language Reference 23, ch. 7, {f}), and no manual gives the display length of such a character, \
                          which Oracle has as 1 or 2 by the character and the character set (T0497)"
                     )));
