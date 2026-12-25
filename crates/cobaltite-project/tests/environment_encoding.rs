@@ -23,6 +23,14 @@ fn an_unknown_cobaltite_encoding_is_refused_not_utf8() {
     let project = Project::open(&root).unwrap();
     assert_eq!(project.settings_with(&program, &[]).encoding, "Shift_JIS");
     assert_eq!(project.environment_disagrees(&program).as_deref(), Some("Unknown encoding in COBALTITE_ENCODING: bogus"));
+    // With Micro Focus the start of the file is looked through for PREPROCESS(cobsql) (qfm1742952511753) in the
+    // encoding in which it is read, which a cobaltite.toml without one leaves to the variable: refused there, for
+    // the saved file and for the text of an editor (T0456), never looked through as an encoding without characters.
+    std::fs::write(root.join("cobaltite.toml"), "[source]\ndialect = \"mf\"\n").unwrap();
+    let project = Project::open(&root).unwrap();
+    let bogus = vec!["Unknown encoding in COBALTITE_ENCODING: bogus".to_string()];
+    assert_eq!(project.settings_with(&program, &[]).refused, bogus);
+    assert_eq!(project.settings_of_text(&program, "      $SET P(cobsql) END-C ENDP\n       IDENTIFICATION DIVISION.\n").refused, bogus);
     // A known one is taken without a cobaltite.toml.
     std::fs::remove_file(root.join("cobaltite.toml")).unwrap();
     std::env::set_var("COBALTITE_ENCODING", "EUC-JP");

@@ -258,7 +258,7 @@ impl Server {
                 let before = std::mem::replace(&mut document.root, root.clone());
                 self.projects.close(&before, &file);
             }
-            let settings = self.projects.settings(&root, &path);
+            let settings = self.projects.settings(&root, &path, &document.text);
             let backend = self.projects.backend(&root, &file);
             let mut new = Analysis::new(backend, file.clone(), document.text.clone(), settings);
             if let Some(message) = self.projects.environment_disagrees(&root, &path) {

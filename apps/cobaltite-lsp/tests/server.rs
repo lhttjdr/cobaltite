@@ -360,6 +360,49 @@ fn follows_changes_in_the_editor_and_on_disk() {
     e.stop();
 }
 
+/// PREPROCESS(cobsql), which makes Pro*COBOL run (qfm1742952511753), is taken from the text in the editor, not
+/// from the file as it is saved (cobaltite_project::Project::settings_of_text): a `$SET P(cobsql)` added or taken
+/// out counts before it is saved. Seen here by what the project cannot take with it, `sql = "db2"`; and by a
+/// U+FFFD in its line of directives, whose bytes in Shift_JIS are not known (HHBUCHCOMP08: columns are bytes).
+#[test]
+fn cobsql_of_unsaved_text() {
+    let plain = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       PROCEDURE DIVISION.\n           GOBACK.\n";
+    let set = format!("      $SET P(cobsql) END-C ENDP\n{plain}");
+    let config = "[source]\ndialect = \"mf\"\nsql = \"db2\"\n";
+    let f = Folder::new("cobsql-unsaved", &[("cobaltite.toml", config), ("A.cbl", plain), ("B.cbl", &set)]);
+    let e = Editor::new(Some(&f), json!({}));
+    let conflict = "sql = Db2 and PREPROCESS(cobsql)";
+    let has = |found: &[Value], text: &str| found.iter().any(|d| d["message"].as_str().unwrap().contains(text));
+    let uri = f.uri("A.cbl");
+    e.open(&uri, plain);
+    assert!(!has(&e.diagnostics(&uri).1, conflict));
+    e.change(&uri, 2, &set);
+    let (version, found) = e.diagnostics(&uri);
+    assert_eq!(version, 2);
+    assert!(has(&found, conflict), "{found:#?}");
+    e.change(&uri, 3, plain);
+    assert!(!has(&e.diagnostics(&uri).1, conflict));
+    // Saved with it, taken out in the editor.
+    let saved = f.uri("B.cbl");
+    e.open(&saved, plain);
+    assert!(!has(&e.diagnostics(&saved).1, conflict));
+    e.stop();
+
+    let f = Folder::new("cobsql-unsaved-sjis", &[("cobaltite.toml", "[source]\ndialect = \"mf\"\nencoding = \"Shift_JIS\"\n"), ("A.cbl", plain)]);
+    let e = Editor::new(Some(&f), json!({}));
+    let uri = f.uri("A.cbl");
+    e.open(&uri, &format!("      $SET P(cobsql) END-C DEFINE=\u{FFFD} ENDP\n{plain}"));
+    let found = e.diagnostics(&uri).1;
+    assert!(has(&found, "line 1: the character U+FFFD of the text in the editor stands for bytes which are no character of Shift_JIS, in a line of directives"), "{found:#?}");
+    // Not in a comment line of a file without directives, also with Ⅰ, which two codes of Shift_JIS stand for.
+    let comment = format!("      * 売上 Ⅰ期 \u{FFFD}\n{plain}");
+    e.change(&uri, 2, &comment);
+    let (version, found) = e.diagnostics(&uri);
+    assert_eq!(version, 2);
+    assert!(!has(&found, "of the text in the editor"), "{found:#?}");
+    e.stop();
+}
+
 #[test]
 fn mistakes_in_the_configuration_are_shown_there() {
     let f = project("configuration");

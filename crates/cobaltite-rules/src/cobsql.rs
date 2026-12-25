@@ -20,6 +20,8 @@
 //! Here the directive is read and its options are checked; that the precompiler of Oracle is then
 //! chosen before the source is parsed is done where the source is read.
 
+use std::borrow::Cow;
+
 use crate::oracle;
 
 /// What `PREPROCESS(cobsql)` told.
@@ -218,10 +220,97 @@ pub fn dollar_column(layout: Layout) -> usize {
 /// as its characters; bytes which are no character of it, and a character which column 72 of fixed format
 /// cuts in two, are refused with the line, never read as U+FFFD, which would stand for another name.
 pub fn leading_sets(text: &[u8], layout: Layout, encoding: Option<&str>) -> Result<Vec<String>, String> {
+    let text = text.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(text);
+    sets_of_lines(text.split(|&b| b == b'\n').map(|line| Line { bytes: Cow::Borrowed(line), unknown: None }), layout, encoding)
+}
+
+/// [`leading_sets`] for the text of a source as an editor has it, not yet saved: each line is taken as the bytes
+/// which it has in `encoding`, those which the file has when it is saved in it, so that columns are bytes as
+/// they are in the file. A character which more than one code of the encoding stands for, all of the same length
+/// (≒ or Ⅰ in Shift_JIS), is taken as the code which its encoder gives, which decodes to it again. Where the
+/// bytes of a character are not known (U+FFFD, which an editor shows for bytes which are no character; one which
+/// the encoding does not have; one whose codes differ in length), only the bytes before it are known: it is
+/// refused only where it changes what is found, in columns 1 to 6 of fixed and variable format (as column 7 is
+/// then not known) and in the text of a line of directives up to its end (column 72 in fixed format). In a
+/// comment line, after column 72 or in the line which ends the look it does not count.
+pub fn leading_sets_of_text(text: &str, layout: Layout, encoding: Option<&str>) -> Result<Vec<String>, String> {
+    let text = text.strip_prefix('\u{FEFF}').unwrap_or(text);
+    let stateful = is_stateful(encoding);
+    let line = |line: &str| {
+        let mut bytes = Vec::with_capacity(line.len());
+        let mut unknown = None;
+        let mut end = line.len();
+        for (at, c) in line.char_indices() {
+            match known_bytes(c, encoding) {
+                Ok(b) => bytes.extend(b),
+                Err(why) => {
+                    (unknown, end) = (Some((c, why)), at);
+                    break;
+                }
+            }
+        }
+        if stateful {
+            // The code of each character depends on those before it: the known start is encoded as a whole, as
+            // the file has it. ISO-2022-JP has no character of two codes, so that it is encoded when each of its
+            // characters is.
+            match cobaltite_core::util::encode_with(&line[..end], encoding) {
+                Ok(whole) => bytes = whole,
+                Err(c) => return Line { bytes: Cow::Owned(Vec::new()), unknown: Some((c, format!("is not encoded in {}: an internal error", shown(encoding)))) },
+            }
+            // The encoder goes back to ASCII at the end, which the file does not do before the character after it.
+            if unknown.is_some() && bytes.ends_with(ESCAPE_TO_ASCII) {
+                bytes.truncate(bytes.len() - ESCAPE_TO_ASCII.len());
+            }
+        }
+        Line { bytes: Cow::Owned(bytes), unknown }
+    };
+    sets_of_lines(text.split('\n').map(line), layout, encoding)
+}
+
+/// ESC ( B of ISO-2022-JP, which goes back to ASCII.
+const ESCAPE_TO_ASCII: &[u8] = b"\x1B(B";
+
+/// Whether `encoding` is ISO-2022-JP (its labels in the WHATWG Encoding Standard), the one encoding read here
+/// whose codes depend on those before them, by escape sequences.
+fn is_stateful(encoding: Option<&str>) -> bool {
+    encoding.is_some_and(|e| matches!(e.trim().to_ascii_lowercase().replace('_', "-").as_str(), "iso-2022-jp" | "csiso2022jp"))
+}
+
+/// The name of `encoding` in messages: UTF-8 where none is given.
+fn shown(encoding: Option<&str>) -> &str {
+    encoding.map(str::trim).filter(|e| !e.is_empty()).unwrap_or("UTF-8")
+}
+
+/// The bytes of a character in `encoding`, or why they are not known.
+fn known_bytes(c: char, encoding: Option<&str>) -> Result<Vec<u8>, String> {
+    use cobaltite_core::util::{encoded_length, encoder_bytes};
+    let shown = shown(encoding);
+    if c == '\u{FFFD}' {
+        return Err(format!("stands for bytes which are no character of {shown}"));
+    }
+    match (encoder_bytes(c, encoding), encoded_length(c, encoding)) {
+        (Some(b), Some(n)) if b.len() == n => Ok(b),
+        // As one of JIS X 0208 (two bytes) and of JIS X 0212 (three) in EUC-JP.
+        (Some(_), _) => Err(format!("has codes of different lengths in {shown}")),
+        // One which the encoding does not have, and one which its decoder reads and its encoder does not write, as
+        // those only in JIS X 0212 of EUC-JP.
+        _ => Err(format!("is not written by the encoder of {shown}, as the encoding does not have it or only reads it")),
+    }
+}
+
+/// A line of a source: its bytes, and for the text of an editor the first character whose bytes are not known,
+/// with why; `bytes` then ends before it.
+struct Line<'a> {
+    bytes: Cow<'a, [u8]>,
+    unknown: Option<(char, String)>,
+}
+
+/// [`leading_sets`] for the bytes of each line, which are worked out only for a line that is looked at.
+fn sets_of_lines<'a>(lines: impl Iterator<Item = Line<'a>>, layout: Layout, encoding: Option<&str>) -> Result<Vec<String>, String> {
     let mut layout = layout;
     let mut out = Vec::new();
-    let text = text.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(text);
-    for (number, line) in text.split(|&b| b == b'\n').enumerate() {
+    for (number, Line { bytes, unknown }) in lines.enumerate() {
+        let line: &[u8] = &bytes;
         let line = line.strip_suffix(b"\r").unwrap_or(line);
         let area: &[u8] = match layout {
             Layout::Free => line,
@@ -233,6 +322,28 @@ pub fn leading_sets(text: &[u8], layout: Layout, encoding: Option<&str>) -> Resu
             Layout::Free => line.starts_with(b"*") || line.starts_with(b"/") || area.trim_ascii_start().starts_with(b"*>"),
             Layout::Fixed | Layout::Variable => area.starts_with(b"*") || area.starts_with(b"/") || area.trim_ascii_start().starts_with(b"*>"),
         };
+        // A character whose bytes are not known, which `line` ends before: whether it changes what is found.
+        let start = dollar_column(layout) - 1;
+        let unknown = unknown.filter(|_| !(layout == Layout::Fixed && line.len() >= 72));
+        if let Some((c, why)) = &unknown {
+            let told = |place: &str| format!("line {}: the character U+{:04X} of the text in the editor {why}, {place}", number + 1, u32::from(*c));
+            if line.len() < start {
+                return Err(told(&format!("in columns 1 to {start}, so that it is not known where column {} is", start + 1)));
+            }
+            // The first character of the text which is no blank is not `$`, `*` or `/`, so that the look ends: the first
+            // byte of any code of another character is no such byte either.
+            if blank && !matches!(c, '$' | '*' | '/') && !c.is_ascii_whitespace() {
+                break;
+            }
+            // Those are ASCII and have their one byte in every encoding which is known; one which is not known is
+            // refused before (cobaltite_project::Project::settings_with). No text reaches this: an internal error.
+            if blank {
+                return Err(told("an internal error: a character of ASCII whose bytes are not known"));
+            }
+            if !comment && area.first() == Some(&b'$') {
+                return Err(told("in a line of directives, so that its text is not known"));
+            }
+        }
         if blank || comment {
             continue;
         }
@@ -366,6 +477,13 @@ pub fn of_source(outside: &[String], text: &[u8], layout: Layout) -> Result<Opti
 pub fn of_source_in(outside: &[String], text: &[u8], layout: Layout, encoding: Option<&str>) -> Result<Option<Cobsql>, String> {
     let layout = outside.iter().filter_map(|o| source_format(o)).last().unwrap_or(layout);
     let sets = leading_sets(text, layout, encoding).map_err(|why| format!("not supported: the directives at the start of the source: {why}"))?;
+    chosen(outside, &sets)
+}
+
+/// [`of_source_in`] for the text of a source as an editor has it, not yet saved ([`leading_sets_of_text`]).
+pub fn of_text_in(outside: &[String], text: &str, layout: Layout, encoding: Option<&str>) -> Result<Option<Cobsql>, String> {
+    let layout = outside.iter().filter_map(|o| source_format(o)).last().unwrap_or(layout);
+    let sets = leading_sets_of_text(text, layout, encoding).map_err(|why| format!("not supported: the directives at the start of the source: {why}"))?;
     chosen(outside, &sets)
 }
 

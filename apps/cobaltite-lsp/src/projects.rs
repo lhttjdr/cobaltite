@@ -164,9 +164,11 @@ impl Projects {
         self.open.get(root.as_ref()?)
     }
 
-    pub fn settings(&self, root: &Option<PathBuf>, file: &Path) -> ParserSettings {
+    /// The settings for an open document whose text in the editor is `text`: PREPROCESS(cobsql) at its start
+    /// counts before it is saved (`cobaltite_project::Project::settings_of_text`).
+    pub fn settings(&self, root: &Option<PathBuf>, file: &Path, text: &str) -> ParserSettings {
         match self.get(root) {
-            Some(o) => o.workspace.project().settings_for(file),
+            Some(o) => o.workspace.project().settings_of_text(file, text),
             // All there is to go by is the file itself, which is compiled where it is: its folder
             // is the current one of the compiler, where IBM and Pro*COBOL look for copybooks
             // first. Not that of this server, which says nothing about the file.

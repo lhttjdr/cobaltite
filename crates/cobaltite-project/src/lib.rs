@@ -161,6 +161,14 @@ impl Project {
         self.settings_with(path, &[])
     }
 
+    /// As [`Project::settings_for`], with PREPROCESS(cobsql) at the start of `text`, the file as an editor has it
+    /// and not as it is saved: a `$SET P(cobsql)` added or removed there counts before it is saved. The language
+    /// server gives it the text of an open document. Its lines are taken as the bytes which they have in the
+    /// encoding of the file (cobaltite_rules::cobsql::leading_sets_of_text).
+    pub fn settings_of_text(&self, path: &Path, text: &str) -> ParserSettings {
+        self.settings_from(path, &[], Some(text))
+    }
+
     /// As [`Project::settings_for`], with the options for Pro*COBOL of the command line after those of the
     /// configuration. PREPROCESS(cobsql) of Micro Focus, in the directives from outside the source or at its start,
     /// makes the precompiler of Oracle, Pro*COBOL, run (qfm1742952511753): then `sql` is Oracle, and the options
@@ -169,41 +177,68 @@ impl Project {
     /// cobaltite_rules::cobsql::named_twice; NOPREPROCESS with it), the settings are those of the configuration
     /// with the reason in `refused`, so that the file is not read with them and the reason is told.
     pub fn settings_with(&self, path: &Path, command_line: &[String]) -> ParserSettings {
+        self.settings_from(path, command_line, None)
+    }
+
+    /// [`Project::settings_with`], with the start of the source from `text` where there is one, else from the file.
+    fn settings_from(&self, path: &Path, command_line: &[String], text: Option<&str>) -> ParserSettings {
         let mut s = self.configured(path);
         if !command_line.is_empty() {
             s.precompiler_options.push(command_line.to_vec());
             self.imply_format(path, &mut s);
         }
-        match self.with_cobsql(path, s.clone()) {
+        match self.with_cobsql(path, s.clone(), text) {
             Ok(chosen) => chosen,
             Err(why) => {
-                s.refused.push(why);
+                // An unknown COBALTITE_ENCODING may be refused already (configured): told once.
+                if !s.refused.contains(&why) {
+                    s.refused.push(why);
+                }
                 s
             }
         }
     }
 
-    /// `s` with what PREPROCESS(cobsql) says for the file, see [`Project::settings_with`].
-    fn with_cobsql(&self, path: &Path, mut s: ParserSettings) -> Result<ParserSettings, String> {
-        use cobaltite_rules::cobsql::{named_twice, of_source_in, Layout};
+    /// `s` with what PREPROCESS(cobsql) says for the file, see [`Project::settings_with`]: at the start of `text`
+    /// where there is one, else of the file as it is saved.
+    fn with_cobsql(&self, path: &Path, mut s: ParserSettings, text: Option<&str>) -> Result<ParserSettings, String> {
+        use cobaltite_rules::cobsql::{named_twice, of_source_in, of_text_in, Layout};
         use std::io::Read;
         if s.dialect != cobaltite_api::Dialect::Mf {
             return Ok(s);
         }
         // What is wrong with them is told when the file is read (cobaltite_backend::session::directives).
         let outside = outside_directives(&s).map(|d| d.outside).unwrap_or_default();
-        // The directives are at the start; 64 KiB of it are more than enough. The file as it is saved: see
-        // docs/todo.md for the text of an editor.
-        let mut head = Vec::new();
-        let _ = std::fs::File::open(path).and_then(|f| f.take(64 * 1024).read_to_end(&mut head));
         let layout = match s.format {
             cobaltite_api::SourceFormat::Free => Layout::Free,
             cobaltite_api::SourceFormat::Variable => Layout::Variable,
             _ => Layout::Fixed,
         };
-        // Its lines of directives are read in the encoding of the sources, as `outside_directives` reads files.
-        let encoding = Some(s.encoding.trim()).filter(|e| !e.is_empty()).map(str::to_string).or_else(cobaltite_core::util::source_encoding);
-        let Some(cobsql) = of_source_in(&outside, &head, layout, encoding.as_deref())? else { return Ok(s) };
+        // Its lines of directives are read in the encoding in which the file is read: that of the last
+        // `[[override]]` which gives the file one (file_encodings, as cobaltite_backend::convert::program_encoding
+        // has it), else that of the sources, as `outside_directives` reads files; in UTF-8 where the saved file
+        // begins with the byte order mark of UTF-8, which overrides that (GUID-8D8BB85B,
+        // cobaltite_core::util::program_encoding). The text of an editor is parsed in that encoding too, also where
+        // it begins with U+FEFF and the saved file does not.
+        let own = file_encodings(&s)?.and_then(|own| own(path));
+        let given = own.or_else(|| Some(s.encoding.trim()).filter(|e| !e.is_empty()).map(str::to_string));
+        // A COBALTITE_ENCODING which is no encoding that is known is refused here, as the reader refuses it, never
+        // looked through as one which has no characters.
+        let given = match given {
+            Some(given) => Some(given),
+            None => cobaltite_core::util::checked_source_encoding()?,
+        };
+        let encoding = given.map(|e| cobaltite_core::util::program_encoding(path, &e));
+        let found = match text {
+            Some(text) => of_text_in(&outside, text, layout, encoding.as_deref())?,
+            None => {
+                // The directives are at the start; 64 KiB of it are more than enough.
+                let mut head = Vec::new();
+                let _ = std::fs::File::open(path).and_then(|f| f.take(64 * 1024).read_to_end(&mut head));
+                of_source_in(&outside, &head, layout, encoding.as_deref())?
+            }
+        };
+        let Some(cobsql) = found else { return Ok(s) };
         // `sql = "none"` is the default, which the cobaltite.toml that a project proposes also writes (crate::detect),
         // so it is no other precompiler.
         if !matches!(s.sql, cobaltite_api::SqlPrecompiler::None | cobaltite_api::SqlPrecompiler::Oracle) {
