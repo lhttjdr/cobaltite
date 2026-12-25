@@ -407,3 +407,29 @@ fn cobsql_constant_in_value_refused() {
     assert_eq!(errors(&cobsql_program(false, &data, &[]), SourceFormat::FIXED, true), [""; 0]);
     assert_eq!(errors(&cobsql_program(true, &["       01 N PIC 9(4) VALUE 10."], &[]), SourceFormat::FIXED, true), [""; 0]);
 }
+
+/// CSTOP, CSTART and their short names CSP and CST where the program is checked: "This directive is not available on
+/// UNIX" (Comments of kzt1742952534548 and ozg1742952534466), so on UNIX and where the rules do not tell the platform
+/// the program is refused at its `$SET`; on Windows it runs as without them (cobaltite-rules tests/cobsql.rs
+/// `cobsql_cstop`, `cobsql_cstart`; the run with the database in cobaltite-cli tests/oracle.rs).
+#[test]
+fn cobsql_cstart_cstop_by_platform() {
+    use cobaltite_rules::Platform;
+    let on = |platform: Option<Platform>, option: &str| {
+        let source = format!("      $SET P(cobsql) {option} END-C ENDP\n") + &PROGRAM.lines().map(|l| format!("       {l}\n")).collect::<String>();
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+        let results = parser.parse_string(&source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+        rules.platform = platform;
+        let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { pro_cobol: true, rules: rules.into(), ..Options::of(Dialect::MicroFocus) });
+        cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map(|_| Vec::new()).unwrap_or_else(|e| e.into_iter().map(|e| e.text).collect::<Vec<String>>())
+    };
+    for (option, page) in [("CSTOP", "kzt1742952534548"), ("CSP", "kzt1742952534548"), ("NOCSTOP", "kzt1742952534548"), ("CSTART", "ozg1742952534466"), ("CST", "ozg1742952534466"), ("NOCSTART", "ozg1742952534466")] {
+        assert_eq!(on(Some(Platform::Windows), option), [""; 0], "{option}");
+        let unix = on(Some(Platform::Unix), option);
+        assert!(unix.iter().any(|e| e.contains(&format!("the option {option} of COBSQL")) && e.contains(&format!("not available on UNIX\" ({page})"))), "{option}: {unix:?}");
+        let none = on(None, option);
+        assert!(none.iter().any(|e| e.contains(page) && e.contains(Platform::HOW_TO_SET)), "{option}: {none:?}");
+    }
+}

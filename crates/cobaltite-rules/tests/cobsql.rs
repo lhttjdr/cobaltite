@@ -5,7 +5,7 @@
 
 use cobaltite_rules::cobsql::Cobsql;
 use cobaltite_rules::options::{Line, Place, Settings};
-use cobaltite_rules::{Dialect, Rules};
+use cobaltite_rules::{Dialect, Platform, Rules};
 
 fn set(text: &str) -> (Vec<String>, Settings) {
     let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
@@ -90,11 +90,11 @@ fn cobsql_short_names() {
     for text in ["P(cobsql) CSQLT=ORACLE8 END-C ENDP", "P(cobsql) COBSQLTYPE=ORACLE8 END-C ENDP"] {
         assert_eq!(taken(text), Cobsql::default(), "{text}");
     }
-    for text in ["CST", "NOCST", "DEB", "NODEB", "DIS", "NODIS", "NOCSP"] {
+    // CSP and CST, the short names of CSTOP and CSTART, are in cobsql_cstop and cobsql_cstart, as they depend on
+    // the platform.
+    for text in ["DEB", "NODEB", "DIS", "NODIS"] {
         assert_eq!(taken(&format!("P(cobsql) {text} END-C ENDP")), Cobsql::default(), "{text}");
     }
-    // CSP is CSTOP, which is refused (see cobsql_cstop).
-    assert_eq!(set("P(cobsql) CSP END-C ENDP").0.len(), 1);
 }
 
 /// A COBSQLTYPE which is not SYBASE or INFORMIX-NEW makes COBSQL use Oracle: ORACLE and ORACLE8 both set
@@ -192,15 +192,16 @@ fn cobsql_prefetch_range_and_abbreviations() {
 }
 
 /// Options which only change listings, messages, debug files, how the precompiler runs or how the program is
-/// linked do nothing here: CSTART (ozg1742952534466), DEBUGFILE (vcn1742952534646), DISPLAY (jpd1742952534727),
+/// linked do nothing here: DEBUGFILE (vcn1742952534646), DISPLAY (jpd1742952534727),
 /// HSFTRACE and SMFTRACE (tql1742952534905), KEEPCBL (lyg1742952535003), SQLBGP (oxs1742952535268), SQLDEBUG
 /// (wqe1742952535351), STOPCHK (tjc1742952535447), TRACE (ury1742952535534), VERBOSE (onn1742952535631); and BELL,
 /// BRIEF, CONFIRM, LIST and WARNING, which the compiler passes to COBSQL (ysj1742952534248). XAID is for XARs of an
 /// Enterprise Server region (rsu1742952535713) and is refused. Forms which the pages do not have are refused.
+/// CSTART, which only changes how the program is loaded, depends on the platform (cobsql_cstart).
 #[test]
 fn cobsql_options_which_do_nothing() {
     for option in [
-        "CSTART", "NOCSTART", "DEBUGFILE", "NODEBUGFILE", "DISPLAY", "NODISPLAY", "HSFTRACE", "NOHSFTRACE", "SMFTRACE", "KEEPCBL", "SQLBGP",
+        "DEBUGFILE", "NODEBUGFILE", "DISPLAY", "NODISPLAY", "HSFTRACE", "NOHSFTRACE", "SMFTRACE", "KEEPCBL", "SQLBGP",
         "NOSQLBGP", "SQLDEBUG", "STOPCHK", "NOSTOPCHK", "TRACE", "NOTRACE", "VERBOSE", "BELL", "NOBELL", "BRIEF", "NOBRIEF", "CONFIRM",
         "NOCONFIRM", "LIST", "LIST()", "NOLIST", "WARNING", "WARNING\"2\"", "NOWARNING",
     ] {
@@ -226,16 +227,51 @@ fn cobsql_options_which_do_nothing() {
 }
 
 /// CSTOP "forces COBSQL to load the stop run module that performs a rollback if the application terminates
-/// abnormally"; `[NO]{CSTOP|CSP}`, default NOCSTOP (kzt1742952534548). Refused until each way of running a
-/// program is shown to roll back then.
+/// abnormally"; `[NO]{CSTOP|CSP}`, default NOCSTOP; Comments: "This directive is not available on UNIX"
+/// (kzt1742952534548). On Windows it is taken, and it changes nothing: every way of running a program rolls back
+/// what it did not commit when it ends abnormally, as Oracle does (Pro*COBOL Developer's Guide 26, 3.5, 3.9), which
+/// `cstop_abnormal_end_rolls_back_kzt1742952534548` of cobaltite-cli tests/oracle.rs shows with the database for
+/// `run`, compiled and Java. On UNIX it is refused in each form, as the page does not tell what COBSQL does with
+/// it there, and so it is where the rules do not tell the platform. The page has no form with a value.
 #[test]
 fn cobsql_cstop() {
-    for option in ["CSTOP", "CSP", "cstop"] {
-        let (out, _) = set(&format!("P(cobsql) {option} END-C ENDP"));
-        assert!(out.len() == 1 && out[0].contains("rollback") && out[0].contains("kzt1742952534548"), "{option}: {out:?}");
+    only_on_windows(&["CSTOP", "CSP", "cstop", "NOCSTOP", "NOCSP", "nocsp"], "kzt1742952534548", &["CSTOP=YES", "CSTOP(1)", "NOCSP=NO"]);
+}
+
+/// CSTART "forces COBSQL to load the database support modules at execution time"; `[NO]{CSTART|CST}`, default
+/// NOCSTART; Comments: "This directive is not available on UNIX" (ozg1742952534466). On Windows it is taken and does
+/// nothing here, as it only changes how the program is linked and loaded (zir1742952510930); on UNIX it is refused in
+/// each form, as the page does not tell what COBSQL does with it there, and so it is where the rules do not tell the
+/// platform. The page has no form with a value.
+#[test]
+fn cobsql_cstart() {
+    only_on_windows(&["CSTART", "CST", "cstart", "NOCSTART", "NOCST", "nocst"], "ozg1742952534466", &["CSTART=YES", "CSTART(1)", "NOCST=NO"]);
+}
+
+/// Options of COBSQL whose page says "This directive is not available on UNIX" (`page`): each of `options` is taken
+/// with the platform Windows, refused on UNIX with the page, and refused without a platform with how to set it;
+/// each of `with_values` is refused as no form of the page.
+#[track_caller]
+fn only_on_windows(options: &[&str], page: &str, with_values: &[&str]) {
+    let on = |platform: Option<Platform>, text: &str| {
+        let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+        rules.platform = platform;
+        let mut s = Settings::new(rules.into());
+        (s.apply(&Line::Set(text.into()), Place::BeforeAll), s)
+    };
+    for option in options {
+        let text = format!("P(cobsql) {option} END-C ENDP");
+        let (out, s) = on(Some(Platform::Windows), &text);
+        assert_eq!((out, s.cobsql), (vec![], Some(Cobsql::default())), "{option} on Windows");
+        let (out, _) = on(Some(Platform::Unix), &text);
+        let unix = format!("\"This directive is not available on UNIX\" ({page})");
+        assert!(out.len() == 1 && out[0].contains(&unix) && out[0].contains(&format!("the option {option} of COBSQL")) && !out[0].contains("platform"), "{option} on UNIX: {out:?}");
+        let (out, _) = on(None, &text);
+        assert!(out.len() == 1 && out[0].contains(&unix) && out[0].ends_with(Platform::HOW_TO_SET), "{option} without a platform: {out:?}");
     }
-    for option in ["NOCSTOP", "NOCSP"] {
-        assert_eq!(taken(&format!("P(cobsql) {option} END-C ENDP")), Cobsql::default(), "{option}");
+    for option in with_values {
+        let (out, _) = on(Some(Platform::Windows), &format!("P(cobsql) {option} END-C ENDP"));
+        assert!(out.len() == 1 && out[0].contains("vso1742952352784"), "{option}: {out:?}");
     }
 }
 

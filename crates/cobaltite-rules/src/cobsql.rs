@@ -22,7 +22,7 @@
 
 use std::borrow::Cow;
 
-use crate::oracle;
+use crate::{oracle, Platform};
 
 /// What `PREPROCESS(cobsql)` told.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -100,7 +100,7 @@ fn refused(what: &str, why: &str) -> String {
 }
 
 /// Takes the options of COBSQL and those for the precompiler into `cobsql`. Gives why some are refused.
-pub(crate) fn take(cobsql: &mut Cobsql, own: &[&str], precompiler: &[&str]) -> Vec<String> {
+pub(crate) fn take(cobsql: &mut Cobsql, own: &[&str], precompiler: &[&str], platform: Option<Platform>) -> Vec<String> {
     let mut out = Vec::new();
     // Only the last COBSQLTYPE counts (xqe1742952536056).
     let mut last_type = None;
@@ -127,18 +127,32 @@ pub(crate) fn take(cobsql: &mut Cobsql, own: &[&str], precompiler: &[&str]) -> V
             // [NO]MAKESYN, [NO]KEEPCOMP: what they do to COMP items is taken where the program is checked.
             ("MAKESYN", _, false) => cobsql.makesyn = Some(!no),
             ("KEEPCOMP", _, false) => cobsql.keepcomp = !no,
-            // [NO]{CSTOP|CSP}, default NOCSTOP (kzt1742952534548).
-            ("CSTOP" | "CSP", true, false) => {}
-            ("CSTOP" | "CSP", false, false) => out.push(refused(
-                &what,
-                "the rollback when the program ends abnormally (kzt1742952534548), as it is not yet shown that each way of running it (Rust with ODPI-C, Java with JDBC, the description) rolls back then; Oracle rolls back the transaction of a failed program (Pro*COBOL 26ai, 3.5), but that is not the same test",
-            )),
+            // [NO]{CSTOP|CSP}, default NOCSTOP (kzt1742952534548): the stop run module "that performs a rollback if the
+            // application terminates abnormally". On Windows nothing to do here: every way of running a program already
+            // ends with what it did not commit rolled back, as Oracle does for a program which "terminates unusually"
+            // (Pro*COBOL Developer's Guide 26, 3.5, 3.6, 3.9). `run` and compiled programs (ODPI-C) and Java (JDBC)
+            // never commit at the end, and the description keeps nothing after the run. Tests `cobsql_cstop` and
+            // `cstop_abnormal_end_rolls_back_kzt1742952534548` (cobaltite-cli tests/oracle.rs).
+            // [NO]{CSTART|CST}, default NOCSTART (ozg1742952534466): "Forces COBSQL to load the database support modules
+            // at execution time", which only changes how the program is linked and loaded (zir1742952510930); on Windows
+            // nothing to do here.
+            // The Comments of both pages say "This directive is not available on UNIX", so each is refused there, in
+            // each form, as the pages do not tell what COBSQL does with it; and where the rules do not tell the
+            // platform. Tests `cobsql_cstop`, `cobsql_cstart`.
+            ("CSTOP" | "CSP" | "CSTART" | "CST", _, false) => {
+                let page = if matches!(base, "CSTOP" | "CSP") { "kzt1742952534548" } else { "ozg1742952534466" };
+                let why = format!("as the Comments of its page say \"This directive is not available on UNIX\" ({page})");
+                match platform {
+                    Some(Platform::Windows) => {}
+                    Some(Platform::Unix) => out.push(refused(&what, &why)),
+                    None => out.push(refused(&what, &format!("{why}, and the rules do not tell the platform: {}", Platform::HOW_TO_SET))),
+                }
+            }
             // Only how COBSQL and the precompiler are run, what they show and keep, and how the program is linked:
-            // CSTART (ozg1742952534466), DEBUGFILE (vcn1742952534646), DISPLAY (jpd1742952534727), HSFTRACE and
-            // its alias SMFTRACE (tql1742952534905), SQLBGP (oxs1742952535268), STOPCHK (tjc1742952535447),
-            // TRACE (ury1742952535534), all [NO]; KEEPCBL (lyg1742952535003), SQLDEBUG (wqe1742952535351) and
-            // VERBOSE (onn1742952535631) without NO.
-            ("CSTART" | "CST" | "DEBUGFILE" | "DEB" | "DISPLAY" | "DIS" | "HSFTRACE" | "SMFTRACE" | "SQLBGP" | "STOPCHK" | "TRACE", _, false) => {}
+            // DEBUGFILE (vcn1742952534646), DISPLAY (jpd1742952534727), HSFTRACE and its alias SMFTRACE
+            // (tql1742952534905), SQLBGP (oxs1742952535268), STOPCHK (tjc1742952535447), TRACE (ury1742952535534), all
+            // [NO]; KEEPCBL (lyg1742952535003), SQLDEBUG (wqe1742952535351) and VERBOSE (onn1742952535631) without NO.
+            ("DEBUGFILE" | "DEB" | "DISPLAY" | "DIS" | "HSFTRACE" | "SMFTRACE" | "SQLBGP" | "STOPCHK" | "TRACE", _, false) => {}
             ("KEEPCBL" | "SQLDEBUG" | "VERBOSE", false, false) => {}
             ("KEEPCBL" | "SQLDEBUG" | "VERBOSE", true, false) => out.push(refused(&what, "as the syntax on its page has no NO form (lyg1742952535003, wqe1742952535351, onn1742952535631)")),
             // The directives of the compiler which it also passes to COBSQL (ysj1742952534248).

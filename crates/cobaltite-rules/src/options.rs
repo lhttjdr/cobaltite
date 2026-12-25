@@ -1425,7 +1425,7 @@ impl Settings {
         let (own, precompiler, after) = crate::cobsql::split(&text[end..]);
         if matches!(place, Place::Outside | Place::BeforeAll) {
             let mut cobsql = self.cobsql.take().unwrap_or_default();
-            out.extend(crate::cobsql::take(&mut cobsql, &own, &precompiler));
+            out.extend(crate::cobsql::take(&mut cobsql, &own, &precompiler, self.rules.platform));
             self.cobsql = Some(cobsql);
         } else {
             out.push(refused(&format!("the option {}", &text[start..end]), "which is only allowed before the program (HRCDRHCDIR56)"));
