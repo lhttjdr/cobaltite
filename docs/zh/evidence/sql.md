@@ -710,6 +710,10 @@ thin 驱动没有任何设置能在 JA16SJIS 数据库上取得 CHAR 数据的�
   - Pro\*COBOL Programmer's Guide 10.2：3-1（"must log on to Oracle before querying or manipulating data"），3-11 和 3-12（RELEASE "logs off the database"），3-14（Using the RELEASE Option，只讲程序的结束），9-10（Method 2："you log off and reconnect" 之后要重新 PREPARE），Table 8-4（8-23 到 8-26：SQLSTATE 08003 "connection does not exist" 没有对应的 Oracle 错误），Table E-2（E-3：各语句的用途），12-6（ENABLE THREADS 必须是第一个可执行语句）和 12-8（在 CONNECT 之前执行 CONTEXT ALLOCATE 的示例）；AUTO_CONNECT（14-10）只在第一个可执行语句时连接。19c 中文字相同。
   - Oracle Database Error Messages 8.0.5（15-73）、19 和 21（72-15）：ORA-01012 "not logged on"，原因是宿主语言程序未登录就发出 Oracle 调用，用的是 OCI 的说法（OLON、OLOGON），不是预编译器语句的说法；SQLLIB 的消息 SQL-02100 到 SQL-02140 中没有对应的（SQL-02125 讲的是没有连接时错误的文本）。
   - SQLLIB 无法在 Oracle Database Free 上实测，它不带 Pro\*COBOL。
+- **`USQ072`，T0511 检索（2026-12-25）**：SET CONNECTION 指定不是任何连接的名称时得到哪个 SQLCODE。没有页面说明。
+  - SQLCODE Values（hqm1742952528237）：-19701 "NULL connection name" 或 "Connection name not found"，-19702 "Connection name not found" 或 "Attempt to close non-existent connection"；两者都 "occur when a program refers to a connection which does not exist"。
+  - SET CONNECTION：Visual COBOL 12.0 的 yfj1742952516683，Visual COBOL 3.0 到 11.0 和 Enterprise Developer 2.1 到 11.0 的 HRDBRHESQL0W（`reference/micro-focus/`）：没有提到任何错误。
+  - Net Express 4.0 的 `dbesql.htm`：只在关于连接的文字中提到 SET CONNECTION，没有错误。
 
 ## Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051（T0384、T0387，2026-12-24）
 

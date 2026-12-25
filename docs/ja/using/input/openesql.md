@@ -294,7 +294,7 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
 - `[database]` の `kind = "postgresql"`、`"sqlserver"`、`"sqlserver:V"`、`"mysql"`、`"db2"`。既定のデータ ソース `connect` はあってもなくてもかまいません。すべての文に答えるので、`sql` と `other-sql` は一緒に書けません。`plsql` と `session` は Pro\*COBOL のものです。テスト `a_description_with_a_database_through_odbc_bcj1764777205979`。
 - `CONNECT` の形式 1、2、5、6。`AS` か `AT` の名前、`WITH NO PROMPT`、`RETURNING` を含みます。`CONNECT RESET`、`RESET CURRENT`、`RESET DEFAULT`、`RESET ALL`（bcj1764777205979）。テスト `forms_of_connect_bcj1764777205979`、`connect_through_odbc_bcj1764777205979`。
   - 名前のない接続は `DEFAULT` です："If db_name is omitted, DEFAULT is assumed"。同じ名前の 2 つ目は -19707、"Duplicate connection name"、ない接続の `RESET` は -19702、どの `CONNECT` よりも前、または "after all connections have been disconnected" のときの文は -19701 です（hqm1742952528237）。
-  - ほかの接続が開いたまま現在の接続を `RESET` したとき、どの接続が現在の接続になるのか、なるものがあるのかを述べるページはありません。そのときの文と、現在の接続の `RESET` は拒否します。
+  - ほかの接続が開いたまま現在の接続を `RESET` したとき、どの接続が現在の接続になるのか、なるものがあるのかを述べるページはありません。そのときの文と、現在の接続の `RESET` は、`SET CONNECTION` が接続を選ぶまで拒否します（下記）。
   - `RESET` はその接続のカーソルを閉じます。そのカーソルの `FETCH` と `CLOSE` は、`COMMIT` の後と同じく拒否します。
   - これらのページは -19701、-19702、-19707 の SQLSTATE を示さないので、その後で SQLSTATE を読むプログラムは拒否します。
   - ページは -19701 と -19702 にそれぞれ 2 つのテキストを示し、どちらがいつ来るかは書いていません。その後で `SQLERRM` を読むプログラムは点 `USQ059` で、デフォルトでは拒否します。`unguaranteed` では、接続のない文は "NULL connection name"、接続のない `RESET` は "Attempt to close non-existent connection" を得ます。テスト `texts_of_minus_19701_and_19702_through_odbc_usq059`。
@@ -305,6 +305,8 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
   - ドライバーが拒んだ `CONNECT` は拒否します。ページにはドライバーのエラーの -10000（fne1742952527671）と -19703 "Could not make connection"（hqm1742952528237）があり、どちらになるかは書かれていません。
   - SQL Server では `AS` の名前はデータベースでもあります（bcj1764777205979）。SQL Server で確かめるまで拒否します。
   - `WITH PROMPT` はどの形式でも、プログラムを動かす前に拒否します。
+- 名前、`DEFAULT` またはホスト変数の `SET CONNECTION` は、その接続を現在の接続にし、あとの文はそこへ行きます（SET CONNECTION、Visual COBOL 12.0 の yfj1742952516683、11.0 の HRDBRHESQL0W）。ほかの接続が開いたまま現在の接続を `RESET` したあとも、接続を選び直せます。テスト `set_connection_through_odbc_yfj1742952516683`。
+  - どの接続でもない名前は点 `USQ072` です：-19701 と -19702 はどちらもプログラムが "refers to a connection which does not exist" ときのもので、どちらの 2 つのテキストにも "Connection name not found" があり、どちらが来るかを述べるページはありません（hqm1742952528237）。既定では何かを実行する前に拒否します。`unguaranteed` では -19701、"Connection name not found" に警告を付け、現在の接続はそのままです。
 - `COMMIT [WORK]` と `ROLLBACK [WORK]`。
   - 既定が `NOAUTOCOMMIT` なので（上記）、自動コミットは切ってあります。`AUTOCOMMIT`、`TRANSACTION=AUTO`、`ESQLVERSION=2.0` では自動コミットを入れて（`SQL_AUTOCOMMIT_ON`）接続し、ドライバーが文ごとにコミットします（HRDBRHSQLO06、GUID-89019343、HRDBRHSQLO0K）。テスト `autocommit_through_odbc_hrdbrhsqlo06`。
   - 実行の終わりに COMMIT も ROLLBACK も終えていない変更はロールバックします。正常終了で何が起きるかはどのページにもないので、これは点 `USQ055` です（[マニュアルが決めていない動作](../../unspecified-behaviour.md)）。デフォルトではそのあと実行がそのエラーで終わり、`unguaranteed` ではその警告が出ます。テスト `a_run_which_ends_in_a_transaction_through_odbc_usq055`。
@@ -313,8 +315,12 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
   - 失敗した実行もロールバックします：実行のセッションが終わるとき、ドライバーが開いているトランザクションをロールバックします。テスト `a_failed_run_rolls_back_through_odbc_ibk1742952485065`。
 - `INSERT`、`UPDATE`、`DELETE`、`CREATE`、`DROP`、`ALTER`、`GRANT`、`REVOKE`、`TRUNCATE` は書かれたとおりに、ホスト変数ごとに `?` にして渡します。`SQLERRD(3)` には `INSERT`、`UPDATE`、`DELETE` が変えた行数が入ります。1 行も変えないもの（ODBC の SQL_NO_DATA）は 100 と `02000` です："No rows were processed"（hqm1742952528237）。テスト `sqlcode_of_the_driver_through_odbc_fne1742952527671`。
 - `SELECT INTO`：1 行。行がなければ 100、2 行以上なら最初の行を残し、上記の `CHECKSINGLETON` の規則に従います（HRDBRHSQLO0B）。ホスト変数に入るのは最初の行だけで、2 行目はまだ行があることを示すだけです。`CHECKSINGLETON` か `ANSI92ENTRY` では 2 行以上は拒否します。そのときホスト変数が何を受け取るかをページが述べていないためです。テスト `select_into_and_cursors_through_odbc_hrdbrhsqlo0b`、`not_done_through_odbc_yet_hrdbrhsqlo0b`。
-- 問い合わせの `DECLARE CURSOR`、`OPEN`、`FETCH`（前方へ 1 行）、`CLOSE`。最後の行の後の `FETCH` は 100 です（HRDBRHESQL0I）。
+- 問い合わせの `DECLARE CURSOR`、`OPEN`、`FETCH`（1 行）、`CLOSE`。最後の行の後の `FETCH` は 100 です（HRDBRHESQL0I）。
   - 開いているカーソルの `OPEN` を拒否する場合（`ANSI92ENTRY` があるとき、上記参照）は、データベースが問い合わせを実行する前に拒否します。テスト `open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`。
+  - `SCROLL`、`KEYSET`、`DYNAMIC` または `STATIC` と宣言したカーソルは、問い合わせを実行する前にそのスクロール オプションをドライバーに求めます（DECLARE CURSOR、Visual COBOL 12.0 の vrs1742952484075）。`SCROLL` は "selects a scroll option, other than FORWARD, that is supported by the driver" で、ODBC の `SQL_ATTR_CURSOR_SCROLLABLE` です。ほかは ODBC の同じ名前のカーソル型です。テスト `scrollable_cursors_through_odbc_wyi1742952484157`。
+    - そのカーソルの `FETCH NEXT`、`PRIOR`、`FIRST`、`LAST` は `SQLFetchScroll` でその位置へ行きます。そこに行がなければ "SQLCODE is set to 100 and SQLSTATE is set to 02000" です（FETCH、12.0 の wyi1742952484157、11.0 の HRDBRHESQL0I）。
+    - スクロール オプションを受け付けない、または別のものにする（`01S02`）ドライバーは、問い合わせを実行する前に拒否します。そのとき OpenESQL が何をするかをページが述べないためです。psqlODBC は `STATIC` と `KEYSET` を受け付けます。`SQL_ATTR_CURSOR_SCROLLABLE` は受け付けず（`HYC00`）、`DYNAMIC` には別の型を返すので、PostgreSQL では `SCROLL` と `DYNAMIC` を拒否します。
+    - 同じく問い合わせの実行前に拒否するもの：`BEHAVIOR` だけでスクロールするカーソル（`FOR UPDATE` のものなど）。その `KEYSET` か `DYNAMIC`（HRDBRHSQLO08）をまだドライバーに渡さないためです。`SENSITIVE` と `INSENSITIVE`。この 4 つ以外の `FETCH`（FETCH のページにありません）。
 - SQLCODE と SQLSTATE は上記のとおりドライバーの診断から得ます。`01` は 1、ほかのクラスは -10000、`IM` は拒否します（テスト `sqlcode_of_sqlstate_fne1742952527671`）。メッセージは `SQLERRMC` と `MFSQLMESSAGETEXT` に入ります。
   - エラーは -10000 で、"The first error message returned by the ODBC call SQLError" が付きます（hqm1742952528237）。最初のエラーのレコードがメッセージと SQLSTATE を与え、その前の警告は飛ばします。エラーのないレコードは拒否します。テスト `first_error_message_of_sqlerror_hqm1742952528237`。
   - 診断レコードのないエラーは -10000、"Unable to retrieve ODBC error" で、SQLSTATE はありません。
@@ -335,4 +341,4 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
   - `DESCRIBE`、`PREPARE INTO`、`USING DESCRIPTOR` は SQLDA が要り、ODBC ではまだできません：ODBC の各型の SQLTYPE（`DESCRIBEDTCHAR` なども含む）の対応づけが残っています。
 - ドライバーに尋ねる前に拒否するもの：符号なしパック 10 進数のホスト変数（uie1742952528511）、`kind = "postgresql"` での `ALLOWNULLCHAR`（HRDBRHSQLO04）、`INIT=PROT` と `INIT=P`、`AT`、SQLDA とホスト テーブル、`kind = "oracle"` が要る Pro\*COBOL の文と、OpenESQL でも Pro\*COBOL でもない文、`kind = "oracle"` での OpenESQL。テスト `open_esql_through_odbc_without_a_driver_bcj1764777205979`。
 - `INIT=S` と `INIT=X` はどの実行でも拒否します（テスト `other_options_of_open_esql`）。
-- まだなく、拒否するもの：SQLDA（`DESCRIBE`、`PREPARE INTO`、`USING DESCRIPTOR`、`INTO DESCRIPTOR`）、`CALL` とストアド プロシージャのほかの文、ホスト テーブル、スクロール カーソルと前方以外の `FETCH`、`WHERE CURRENT OF`、`AT`、`GET NEXT RESULT SET`、SQL でない OpenESQL の文（`SET CONNECTION`、`BEGIN TRAN`、`QUERY ODBC` など）、文の接頭辞（まだ解析しません）、バイナリの列とホスト変数の表の残り、Java への翻訳（`[database]` の ODBC の kind を、まだないとして拒否します。テスト `java_refuses_openesql_through_odbc_bcj1764777205979`）。`CONNECT` のあとのこれらの文は、ドライバーが実行する前に拒否します（テスト `not_done_through_odbc_yet_hrdbrhsqlo0b`）。
+- まだなく、拒否するもの：SQLDA（`DESCRIBE`、`PREPARE INTO`、`USING DESCRIPTOR`、`INTO DESCRIPTOR`）、`CALL` とストアド プロシージャのほかの文、ホスト テーブル、`NEXT`、`PRIOR`、`FIRST`、`LAST` 以外の `FETCH`、`WHERE CURRENT OF`、`AT`、`GET NEXT RESULT SET`、SQL でない OpenESQL の文（`BEGIN TRAN`、`QUERY ODBC` など）、文の接頭辞（まだ解析しません）、バイナリの列とホスト変数の表の残り、Java への翻訳（`[database]` の ODBC の kind を、まだないとして拒否します。テスト `java_refuses_openesql_through_odbc_bcj1764777205979`）。`CONNECT` のあとのこれらの文は、ドライバーが実行する前に拒否します（テスト `not_done_through_odbc_yet_hrdbrhsqlo0b`）。

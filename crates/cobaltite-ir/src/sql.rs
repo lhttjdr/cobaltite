@@ -3095,6 +3095,9 @@ fn cursor_of(d: &Rc<Tree>, query: Query, cased: bool, open_esql: Option<OpenEsql
     // (SET SCROLLOPTION of Visual COBOL 11.0).
     let declared = says("scrollability", "SCROLL") || ["KEYSET", "DYNAMIC", "STATIC"].iter().any(|w| says("cursorScrolling", w));
     let forward = says("scrollability", "NO SCROLL") || says("cursorScrolling", "FORWARD");
+    // The scroll option which it names, which a database through ODBC asks the driver for (DECLARE
+    // CURSOR, vrs1742952484075 of Visual COBOL 12.0).
+    let scroll_option = ["KEYSET", "DYNAMIC", "STATIC"].into_iter().find(|w| says("cursorScrolling", w)).or(says("scrollability", "SCROLL").then_some("SCROLL")).map(str::to_string);
     // Otherwise BEHAVIOR of OpenESQL chooses the database cursor, by whether the cursor is updatable
     // (HRDBRHSQLO08, BKDBDBESQL08F001).
     let by_behavior = || match (open_esql, updatability(d)) {
@@ -3115,6 +3118,7 @@ fn cursor_of(d: &Rc<Tree>, query: Query, cased: bool, open_esql: Option<OpenEsql
         query,
         holds: says("holdability", "WITH HOLD"),
         scrolls,
+        scroll_option,
         counts_rows,
         has_rowsets: d.has_child("positioning"),
         is_foreign: false,

@@ -294,7 +294,7 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
 - `[database]` 的 `kind = "postgresql"`、`"sqlserver"`、`"sqlserver:V"`、`"mysql"` 或 `"db2"`，可以有默认数据源 `connect`，也可以没有。它回答每一条语句，所以不能同时有 `sql` 和 `other-sql`；`plsql` 和 `session` 属于 Pro\*COBOL。测试 `a_description_with_a_database_through_odbc_bcj1764777205979`。
 - `CONNECT` 的形式 1、2、5、6，带 `AS` 或 `AT` 名称、`WITH NO PROMPT` 和 `RETURNING`；`CONNECT RESET`、`RESET CURRENT`、`RESET DEFAULT` 和 `RESET ALL`（bcj1764777205979）。测试 `forms_of_connect_bcj1764777205979`、`connect_through_odbc_bcj1764777205979`。
   - 没有名称的连接是 `DEFAULT`："If db_name is omitted, DEFAULT is assumed"。同名的第二个连接是 -19707，"Duplicate connection name"；`RESET` 一个不存在的连接是 -19702；在任何 `CONNECT` 之前，或 "after all connections have been disconnected" 时的语句是 -19701（hqm1742952528237）。
-  - 当前连接被 `RESET` 而其他连接仍然打开时，没有页面说明此时哪个连接是当前连接，或者是否有当前连接。此时的语句，以及对当前连接的 `RESET`，都被拒绝。
+  - 当前连接被 `RESET` 而其他连接仍然打开时，没有页面说明此时哪个连接是当前连接，或者是否有当前连接。此时的语句，以及对当前连接的 `RESET`，都被拒绝，直到 `SET CONNECTION` 选定一个连接（见下文）。
   - `RESET` 关闭其连接的游标。对这样的游标执行 `FETCH` 和 `CLOSE` 被拒绝，与 `COMMIT` 之后相同。
   - 这些页面没有给出 -19701、-19702 和 -19707 的 SQLSTATE，所以之后读取 SQLSTATE 的程序被拒绝。
   - 页面为 -19701 和 -19702 各给出两个文本，没有说什么时候出现哪一个。之后读取 `SQLERRM` 的程序是点 `USQ059`：默认拒绝。`unguaranteed` 级别下，没有连接时的语句得到 "NULL connection name"，没有连接时的 `RESET` 得到 "Attempt to close non-existent connection"。测试 `texts_of_minus_19701_and_19702_through_odbc_usq059`。
@@ -305,6 +305,8 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
   - 驱动程序拒绝的 `CONNECT` 被拒绝：页面对驱动程序的错误给出 -10000（fne1742952527671），又有 -19703 "Could not make connection"（hqm1742952528237），没有说它得到哪一个。
   - 对 SQL Server，`AS` 的名称同时是数据库（bcj1764777205979）；在对 SQL Server 检查之前被拒绝。
   - `WITH PROMPT` 在任何形式中都在程序运行之前被拒绝。
+- 带名称、`DEFAULT` 或宿主变量的 `SET CONNECTION` 使该连接成为当前连接，之后的语句都发往那里（SET CONNECTION，Visual COBOL 12.0 的 yfj1742952516683，11.0 的 HRDBRHESQL0W）。其他连接仍打开时当前连接被 `RESET` 之后，它也能再选定一个。测试 `set_connection_through_odbc_yfj1742952516683`。
+  - 不是任何连接的名称是点 `USQ072`：-19701 和 -19702 都用于程序 "refers to a connection which does not exist" 的情况，两者的两种文本中都有 "Connection name not found"，没有页面说明出现哪一个（hqm1742952528237）。默认在任何东西执行之前拒绝；在 `unguaranteed` 下为 -19701 "Connection name not found"，并给出其警告，当前连接保持不变。
 - `COMMIT [WORK]` 和 `ROLLBACK [WORK]`。
   - 自动提交关闭，因为默认是 `NOAUTOCOMMIT`（见上文）。`AUTOCOMMIT`、`TRANSACTION=AUTO` 和 `ESQLVERSION=2.0` 以打开自动提交（`SQL_AUTOCOMMIT_ON`）的方式连接，驱动程序提交每条语句（HRDBRHSQLO06、GUID-89019343、HRDBRHSQLO0K）。测试 `autocommit_through_odbc_hrdbrhsqlo06`。
   - 运行结束时没有被 `COMMIT` 或 `ROLLBACK` 结束的修改被回滚。没有页面说正常结束时怎样，所以这是点 `USQ055`（[手册未规定的行为](../../unspecified-behaviour.md)）：默认级别下运行随后以它的错误结束，`unguaranteed` 级别下给出它的警告。测试 `a_run_which_ends_in_a_transaction_through_odbc_usq055`。
@@ -313,8 +315,12 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
   - 失败的运行同样回滚：运行的会话结束时，驱动程序回滚还开着的事务。测试 `a_failed_run_rolls_back_through_odbc_ibk1742952485065`。
 - `INSERT`、`UPDATE`、`DELETE`、`CREATE`、`DROP`、`ALTER`、`GRANT`、`REVOKE` 和 `TRUNCATE` 按原文发送，每个宿主变量换成 `?`。`SQLERRD(3)` 是 `INSERT`、`UPDATE` 和 `DELETE` 改变的行数。没有改变任何行（ODBC 的 SQL_NO_DATA）是 100 和 `02000`："No rows were processed"（hqm1742952528237）。测试 `sqlcode_of_the_driver_through_odbc_fne1742952527671`。
 - `SELECT INTO`：一行；没有行是 100；多于一行时保留第一行，按上文 `CHECKSINGLETON` 的规则（HRDBRHSQLO0B）。只有第一行放进宿主变量；第二行只用来说明还有更多行。带 `CHECKSINGLETON` 或 `ANSI92ENTRY` 时多于一行被拒绝，因为页面没有说宿主变量这时得到什么。测试 `select_into_and_cursors_through_odbc_hrdbrhsqlo0b`、`not_done_through_odbc_yet_hrdbrhsqlo0b`。
-- 查询的 `DECLARE CURSOR`、`OPEN`、`FETCH`（向前，一行）和 `CLOSE`。最后一行之后 `FETCH` 是 100（HRDBRHESQL0I）。
+- 查询的 `DECLARE CURSOR`、`OPEN`、`FETCH`（一行）和 `CLOSE`。最后一行之后 `FETCH` 是 100（HRDBRHESQL0I）。
   - 对已打开的游标执行 `OPEN`，在它被拒绝的情况下（带 `ANSI92ENTRY`，见上文），在数据库执行查询之前就被拒绝。测试 `open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a`。
+  - 声明为 `SCROLL`、`KEYSET`、`DYNAMIC` 或 `STATIC` 的游标，在其查询执行之前向驱动程序请求该滚动选项（DECLARE CURSOR，Visual COBOL 12.0 的 vrs1742952484075）。`SCROLL` "selects a scroll option, other than FORWARD, that is supported by the driver"，即 ODBC 的 `SQL_ATTR_CURSOR_SCROLLABLE`；其余是 ODBC 中同名的游标类型。测试 `scrollable_cursors_through_odbc_wyi1742952484157`。
+    - 这种游标的 `FETCH NEXT`、`PRIOR`、`FIRST` 和 `LAST` 通过 `SQLFetchScroll` 到达相应位置。那里没有行时，"SQLCODE is set to 100 and SQLSTATE is set to 02000"（FETCH，12.0 的 wyi1742952484157，11.0 的 HRDBRHESQL0I）。
+    - 驱动程序不接受该滚动选项、或改用另一个（`01S02`）时，在查询执行之前拒绝，因为页面没有说明此时 OpenESQL 怎么做。psqlODBC 接受 `STATIC` 和 `KEYSET`；它不接受 `SQL_ATTR_CURSOR_SCROLLABLE`（`HYC00`），对 `DYNAMIC` 给出另一种类型，所以在 PostgreSQL 上 `SCROLL` 和 `DYNAMIC` 被拒绝。
+    - 同样在查询执行之前拒绝：只因 `BEHAVIOR` 而滚动的游标（如 `FOR UPDATE` 的游标），因为它的 `KEYSET` 或 `DYNAMIC`（HRDBRHSQLO08）尚未传给驱动程序；`SENSITIVE` 和 `INSENSITIVE`；以及这四种以外的 `FETCH`，FETCH 的页面没有它们。
 - SQLCODE 和 SQLSTATE 按上文来自驱动程序的诊断：`01` 是 1，其他类是 -10000，`IM` 被拒绝（测试 `sqlcode_of_sqlstate_fne1742952527671`）。消息进入 `SQLERRMC` 和 `MFSQLMESSAGETEXT`。
   - 错误是 -10000，带 "The first error message returned by the ODBC call SQLError"（hqm1742952528237）：第一个错误记录给出消息和 SQLSTATE，跳过它前面的警告。没有错误的记录被拒绝。测试 `first_error_message_of_sqlerror_hqm1742952528237`。
   - 没有诊断记录的错误是 -10000，"Unable to retrieve ODBC error"，没有 SQLSTATE。
@@ -335,4 +341,4 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
   - `DESCRIBE`、`PREPARE INTO` 和 `USING DESCRIPTOR` 需要 SQLDA，经 ODBC 尚未实现：各 ODBC 类型对应的 SQLTYPE（以及 `DESCRIBEDTCHAR` 等）还需要映射。
 - 在询问驱动程序之前被拒绝：无符号压缩十进制宿主变量（uie1742952528511）；`kind = "postgresql"` 时的 `ALLOWNULLCHAR`（HRDBRHSQLO04）；`INIT=PROT` 和 `INIT=P`；`AT`、SQLDA 和宿主表；需要 `kind = "oracle"` 的 Pro\*COBOL 语句，以及既非 OpenESQL 也非 Pro\*COBOL 的语句；`kind = "oracle"` 时的 OpenESQL。测试 `open_esql_through_odbc_without_a_driver_bcj1764777205979`。
 - `INIT=S` 和 `INIT=X` 在任何运行中都被拒绝（测试 `other_options_of_open_esql`）。
-- 尚未实现、因而被拒绝：SQLDA（`DESCRIBE`、`PREPARE INTO`、`USING DESCRIPTOR`、`INTO DESCRIPTOR`），`CALL` 和存储过程的其他语句，宿主表，可滚动游标和向前以外的 `FETCH`，`WHERE CURRENT OF`，`AT`，`GET NEXT RESULT SET`，不是 SQL 的 OpenESQL 语句（如 `SET CONNECTION`、`BEGIN TRAN`、`QUERY ODBC`），语句前缀（尚未解析），二进制列和宿主变量表的其余部分，以及 Java 翻译：它把 `[database]` 的 ODBC kind 作为尚未实现拒绝（测试 `java_refuses_openesql_through_odbc_bcj1764777205979`）。`CONNECT` 之后的这些语句在驱动程序执行之前被拒绝（测试 `not_done_through_odbc_yet_hrdbrhsqlo0b`）。
+- 尚未实现、因而被拒绝：SQLDA（`DESCRIBE`、`PREPARE INTO`、`USING DESCRIPTOR`、`INTO DESCRIPTOR`），`CALL` 和存储过程的其他语句，宿主表，`NEXT`、`PRIOR`、`FIRST`、`LAST` 以外的 `FETCH`，`WHERE CURRENT OF`，`AT`，`GET NEXT RESULT SET`，不是 SQL 的 OpenESQL 语句（如 `BEGIN TRAN`、`QUERY ODBC`），语句前缀（尚未解析），二进制列和宿主变量表的其余部分，以及 Java 翻译：它把 `[database]` 的 ODBC kind 作为尚未实现拒绝（测试 `java_refuses_openesql_through_odbc_bcj1764777205979`）。`CONNECT` 之后的这些语句在驱动程序执行之前被拒绝（测试 `not_done_through_odbc_yet_hrdbrhsqlo0b`）。

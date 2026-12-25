@@ -157,6 +157,61 @@ pub trait Odbc {
     /// SQLExecute of the statement prepared as `name`, with a `?` for each parameter: as
     /// [`Odbc::execute`], and whether a result set gave a row, which is discarded with the rest.
     fn execute_prepared(&mut self, name: &str, params: &[Param]) -> Odbced<(Called, bool)>;
+    /// As [`Odbc::open`], for a cursor which scrolls as `scrolling` asks; a driver which does not
+    /// take that, or takes it with another value (01S02), is refused before the query runs.
+    fn open_scrolling(&mut self, cursor: &str, text: &str, params: &[Param], scrolling: Scrolling) -> Odbced<Called>;
+    /// The row of an open cursor which SQLFetchScroll gives for `orientation`, `None` when there is
+    /// none there.
+    fn fetch_scroll(&mut self, cursor: &str, orientation: Orientation) -> Odbced<(Option<Vec<Column>>, Called)>;
+    /// Makes the connection of this name the current one; `false` when there is none.
+    fn set_current(&mut self, name: &str) -> bool;
+}
+
+/// How a cursor scrolls, which the driver is asked for before its query runs: SCROLL is "a scroll
+/// option, other than FORWARD, that is supported by the driver", which SQL_ATTR_CURSOR_SCROLLABLE
+/// asks for; KEYSET, DYNAMIC and STATIC are those cursor types of ODBC (DECLARE CURSOR,
+/// vrs1742952484075 of Visual COBOL 12.0).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Scrolling {
+    Scrollable,
+    Keyset,
+    Dynamic,
+    Static,
+}
+
+impl Scrolling {
+    /// The scroll option which DECLARE CURSOR names.
+    pub fn of(option: &str) -> Option<Scrolling> {
+        match option {
+            "SCROLL" => Some(Scrolling::Scrollable),
+            "KEYSET" => Some(Scrolling::Keyset),
+            "DYNAMIC" => Some(Scrolling::Dynamic),
+            "STATIC" => Some(Scrolling::Static),
+            _ => None,
+        }
+    }
+}
+
+/// Where FETCH goes: NEXT, PRIOR, FIRST and LAST of the page of FETCH (wyi1742952484157 of Visual
+/// COBOL 12.0), as the orientations of SQLFetchScroll.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Orientation {
+    Next,
+    Prior,
+    First,
+    Last,
+}
+
+/// The name of the connection which SET CONNECTION names, upper case as CONNECT keeps it: `DEFAULT`
+/// for the one which CONNECT made without a name, or the name, written or in a host variable (SET
+/// CONNECTION, yfj1742952516683 of Visual COBOL 12.0). An error is why it is refused.
+pub fn set_connection(text: &str, host: HostText<'_>) -> Result<String, String> {
+    let t = tokens(text);
+    match t.get(2) {
+        Some(token) if t.len() == 3 => Ok(value(token, host)?.trim().to_uppercase()),
+        // The grammar takes only these (yfj1742952516683), so another is a defect.
+        _ => Err("SET CONNECTION without one name, DEFAULT or host variable came to run time, which the grammar does not take: a defect of Cobaltite".into()),
+    }
 }
 
 /// The driver manager for `[database]` of an ODBC kind.
@@ -632,6 +687,18 @@ mod tests {
         assert_eq!(attribute("p}w{"), "{p}}w{}");
         let host: HostText<'_> = &|_: &str| Ok("u.p;w=1".into());
         assert_eq!(connect_form("CONNECT TO 'PG1' USER :U", host, None, Server::PostgreSql), to("DSN=PG1;UID=u;PWD={p;w=1}", "DEFAULT", false));
+    }
+
+    /// The name of SET CONNECTION: a name, in quotes or not, DEFAULT, or the text of a host variable,
+    /// upper case as CONNECT keeps it (SET CONNECTION, yfj1742952516683 of Visual COBOL 12.0).
+    #[test]
+    fn names_of_set_connection_yfj1742952516683() {
+        let host: HostText<'_> = &|name: &str| if name.eq_ignore_ascii_case("H") { Ok("c2  ".into()) } else { Err(format!("no {name}")) };
+        assert_eq!(set_connection("SET CONNECTION server1", host), Ok("SERVER1".into()));
+        assert_eq!(set_connection("SET CONNECTION 'Srv'", host), Ok("SRV".into()));
+        assert_eq!(set_connection("SET CONNECTION DEFAULT", host), Ok("DEFAULT".into()));
+        assert_eq!(set_connection("SET CONNECTION :H", host), Ok("C2".into()));
+        assert_eq!(set_connection("SET CONNECTION", host).unwrap_err(), "SET CONNECTION without one name, DEFAULT or host variable came to run time, which the grammar does not take: a defect of Cobaltite");
     }
 
 

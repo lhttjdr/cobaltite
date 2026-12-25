@@ -6,11 +6,11 @@ use std::collections::{HashMap, HashSet};
 use std::ptr::null_mut;
 
 use odbc_sys::{
-    AttrOdbcVersion, CDataType, CompletionType, ConnectionAttribute, DriverConnectOption, EnvironmentAttribute, FreeStmtOption, HDbc, HStmt, Handle, HandleType, Len, Nullability, ParamType,
-    Pointer, SqlDataType, SqlReturn, ULen, NULL_DATA,
+    AttrOdbcVersion, CDataType, CompletionType, ConnectionAttribute, DriverConnectOption, EnvironmentAttribute, FetchOrientation, FreeStmtOption, HDbc, HStmt, Handle, HandleType, Len,
+    Nullability, ParamType, Pointer, SqlDataType, SqlReturn, StatementAttribute, ULen, NULL_DATA,
 };
 
-use super::{Called, Changes, Column, ColumnKind, Diagnostic, Odbc, OdbcError, Odbced, Param};
+use super::{Called, Changes, Column, ColumnKind, Diagnostic, Odbc, OdbcError, Odbced, Orientation, Param, Scrolling};
 
 /// The parameters of a statement, which the driver reads from where they are bound.
 struct Bound {
@@ -251,11 +251,39 @@ impl Driver {
 
     /// Executes `text` on a new statement, which the caller frees.
     fn executed(&self, text: &str, params: &[Param]) -> Odbced<(HStmt, String, Bound, Called)> {
+        self.executed_scrolling(text, params, None)
+    }
+
+    /// As `executed`, with the statement made to scroll as `scrolling` asks before it runs: a
+    /// driver which does not take that, or takes it with another value (SQL_SUCCESS_WITH_INFO,
+    /// 01S02 "Option value changed" of SQLSetStmtAttr in the ODBC 3 reference), is refused.
+    fn executed_scrolling(&self, text: &str, params: &[Param], scrolling: Option<Scrolling>) -> Odbced<(HStmt, String, Bound, Called)> {
         let (statement, connection) = self.statement()?;
         let free = || {
             // SAFETY: the handle which `statement` gave.
             let _ = unsafe { odbc_sys::SQLFreeHandle(HandleType::Stmt, statement.as_handle()) };
         };
+        if let Some(scrolling) = scrolling {
+            // SQL_ATTR_CURSOR_SCROLLABLE with SQL_SCROLLABLE (1), or SQL_ATTR_CURSOR_TYPE with
+            // SQL_CURSOR_KEYSET_DRIVEN (1), SQL_CURSOR_DYNAMIC (2) or SQL_CURSOR_STATIC (3): integer
+            // attributes passed as the pointer.
+            let (attribute, value, name) = match scrolling {
+                Scrolling::Scrollable => (StatementAttribute::CursorScrollable, 1usize, "SQL_ATTR_CURSOR_SCROLLABLE = SQL_SCROLLABLE, for SCROLL"),
+                Scrolling::Keyset => (StatementAttribute::CursorType, 1, "SQL_ATTR_CURSOR_TYPE = SQL_CURSOR_KEYSET_DRIVEN, for KEYSET"),
+                Scrolling::Dynamic => (StatementAttribute::CursorType, 2, "SQL_ATTR_CURSOR_TYPE = SQL_CURSOR_DYNAMIC, for DYNAMIC"),
+                Scrolling::Static => (StatementAttribute::CursorType, 3, "SQL_ATTR_CURSOR_TYPE = SQL_CURSOR_STATIC, for STATIC"),
+            };
+            // SAFETY: a new statement handle; the value is an integer passed as the pointer.
+            let r = unsafe { odbc_sys::SQLSetStmtAttr(statement, attribute, value as Pointer, 0) };
+            if r.0 != SqlReturn::SUCCESS.0 {
+                let said = diagnostics(HandleType::Stmt, statement.as_handle());
+                free();
+                let why = said.first().map_or(format!("it returned {}", r.0), |d| format!("SQLSTATE {}, {}", d.state, d.message));
+                return Err(OdbcError::Refused(format!(
+                    "a scrollable cursor, as the driver does not take {name} as it is ({why}), and the pages do not say what OpenESQL does then (DECLARE CURSOR vrs1742952484075 of Visual COBOL 12.0)"
+                )));
+            }
+        }
         let bound = match Driver::bind(statement, params) {
             Ok(b) => b,
             Err(e) => {
@@ -273,6 +301,98 @@ impl Driver {
                 Err(e)
             }
         }
+    }
+
+    /// Opens a cursor, which scrolls as `scrolling` asks, or only goes forward without it.
+    fn opened(&mut self, cursor: &str, text: &str, params: &[Param], scrolling: Option<Scrolling>) -> Odbced<Called> {
+        self.close(cursor);
+        let (statement, connection, bound, done) = self.executed_scrolling(text, params, scrolling)?;
+        let failed = |r: SqlReturn| -> Option<OdbcError> {
+            if succeeded(r) {
+                return None;
+            }
+            let e = OdbcError::Driver(diagnostics(HandleType::Stmt, statement.as_handle()));
+            // SAFETY: not used again.
+            let _ = unsafe { odbc_sys::SQLFreeHandle(HandleType::Stmt, statement.as_handle()) };
+            Some(e)
+        };
+        let mut count = 0i16;
+        // SAFETY: an executed statement.
+        if let Some(e) = failed(unsafe { odbc_sys::SQLNumResultCols(statement, &mut count) }) {
+            return Err(e);
+        }
+        let mut kinds = Vec::new();
+        for column in 1..=count.max(0) as u16 {
+            let mut name = [0u8; 256];
+            let (mut name_length, mut sql_type, mut size, mut digits, mut nullable) = (0i16, SqlDataType::UNKNOWN_TYPE, 0 as ULen, 0i16, Nullability::UNKNOWN);
+            // SAFETY: the buffers are as long as is passed.
+            let r = unsafe { odbc_sys::SQLDescribeCol(statement, column, name.as_mut_ptr(), name.len() as i16, &mut name_length, &mut sql_type, &mut size, &mut digits, &mut nullable) };
+            if let Some(e) = failed(r) {
+                return Err(e);
+            }
+            kinds.push(ColumnKind::of_sql_type(sql_type.0));
+        }
+        self.touch(&connection);
+        self.cursors.insert(cursor.to_string(), Cursor { statement, connection, kinds, _params: bound });
+        Ok(done)
+    }
+
+    /// The row of an open cursor: the next one by SQLFetch without `orientation`, else the one which
+    /// SQLFetchScroll gives for it; `None` when there is none there.
+    fn fetched(&self, cursor: &str, orientation: Option<Orientation>) -> Odbced<(Option<Vec<Column>>, Called)> {
+        let Some(c) = self.cursors.get(cursor) else {
+            return Err(OdbcError::Refused(format!("the cursor {cursor} is not open")));
+        };
+        let statement = c.statement;
+        let r = match orientation {
+            // SAFETY: an open cursor.
+            None => unsafe { odbc_sys::SQLFetch(statement) },
+            Some(o) => {
+                let o = match o {
+                    Orientation::Next => FetchOrientation::Next,
+                    Orientation::Prior => FetchOrientation::Prior,
+                    Orientation::First => FetchOrientation::First,
+                    Orientation::Last => FetchOrientation::Last,
+                };
+                // SAFETY: an open cursor; the offset is only for ABSOLUTE and RELATIVE.
+                unsafe { odbc_sys::SQLFetchScroll(statement, o, 0) }
+            }
+        };
+        let done = checked(r, HandleType::Stmt, statement.as_handle())?;
+        if done.no_data {
+            return Ok((None, done));
+        }
+        let mut row = Vec::new();
+        for (i, &kind) in c.kinds.iter().enumerate() {
+            let mut value: Vec<u8> = Vec::new();
+            let mut null = false;
+            loop {
+                let mut buffer = vec![0u8; 8192];
+                let mut indicator: Len = 0;
+                // SAFETY: the buffer is as long as is passed.
+                let r = unsafe { odbc_sys::SQLGetData(statement, (i + 1) as u16, CDataType::Char, buffer.as_mut_ptr() as Pointer, buffer.len() as Len, &mut indicator) };
+                match r.0 {
+                    100 => break,
+                    0 | 1 => {
+                        if indicator == NULL_DATA {
+                            null = true;
+                            break;
+                        }
+                        let (n, more) = got(r.0, indicator, &buffer).map_err(OdbcError::Refused)?;
+                        value.extend_from_slice(&buffer[..n]);
+                        if !more {
+                            break;
+                        }
+                    }
+                    _ => {
+                        checked(r, HandleType::Stmt, statement.as_handle())?;
+                        break;
+                    }
+                }
+            }
+            row.push(Column { value: (!null).then(|| String::from_utf8_lossy(&value).into_owned()), kind });
+        }
+        Ok((Some(row), done))
     }
 }
 
@@ -383,80 +503,27 @@ impl Odbc for Driver {
     }
 
     fn open(&mut self, cursor: &str, text: &str, params: &[Param]) -> Odbced<Called> {
-        self.close(cursor);
-        let (statement, connection, bound, done) = self.executed(text, params)?;
-        let failed = |r: SqlReturn| -> Option<OdbcError> {
-            if succeeded(r) {
-                return None;
-            }
-            let e = OdbcError::Driver(diagnostics(HandleType::Stmt, statement.as_handle()));
-            // SAFETY: not used again.
-            let _ = unsafe { odbc_sys::SQLFreeHandle(HandleType::Stmt, statement.as_handle()) };
-            Some(e)
-        };
-        let mut count = 0i16;
-        // SAFETY: an executed statement.
-        if let Some(e) = failed(unsafe { odbc_sys::SQLNumResultCols(statement, &mut count) }) {
-            return Err(e);
-        }
-        let mut kinds = Vec::new();
-        for column in 1..=count.max(0) as u16 {
-            let mut name = [0u8; 256];
-            let (mut name_length, mut sql_type, mut size, mut digits, mut nullable) = (0i16, SqlDataType::UNKNOWN_TYPE, 0 as ULen, 0i16, Nullability::UNKNOWN);
-            // SAFETY: the buffers are as long as is passed.
-            let r = unsafe { odbc_sys::SQLDescribeCol(statement, column, name.as_mut_ptr(), name.len() as i16, &mut name_length, &mut sql_type, &mut size, &mut digits, &mut nullable) };
-            if let Some(e) = failed(r) {
-                return Err(e);
-            }
-            kinds.push(ColumnKind::of_sql_type(sql_type.0));
-        }
-        self.touch(&connection);
-        self.cursors.insert(cursor.to_string(), Cursor { statement, connection, kinds, _params: bound });
-        Ok(done)
+        self.opened(cursor, text, params, None)
     }
 
     fn fetch(&mut self, cursor: &str) -> Odbced<(Option<Vec<Column>>, Called)> {
-        let Some(c) = self.cursors.get(cursor) else {
-            return Err(OdbcError::Refused(format!("the cursor {cursor} is not open")));
-        };
-        let statement = c.statement;
-        // SAFETY: an open cursor.
-        let r = unsafe { odbc_sys::SQLFetch(statement) };
-        let done = checked(r, HandleType::Stmt, statement.as_handle())?;
-        if done.no_data {
-            return Ok((None, done));
+        self.fetched(cursor, None)
+    }
+
+    fn open_scrolling(&mut self, cursor: &str, text: &str, params: &[Param], scrolling: Scrolling) -> Odbced<Called> {
+        self.opened(cursor, text, params, Some(scrolling))
+    }
+
+    fn fetch_scroll(&mut self, cursor: &str, orientation: Orientation) -> Odbced<(Option<Vec<Column>>, Called)> {
+        self.fetched(cursor, Some(orientation))
+    }
+
+    fn set_current(&mut self, name: &str) -> bool {
+        if !self.connections.contains_key(name) {
+            return false;
         }
-        let mut row = Vec::new();
-        for (i, &kind) in c.kinds.iter().enumerate() {
-            let mut value: Vec<u8> = Vec::new();
-            let mut null = false;
-            loop {
-                let mut buffer = vec![0u8; 8192];
-                let mut indicator: Len = 0;
-                // SAFETY: the buffer is as long as is passed.
-                let r = unsafe { odbc_sys::SQLGetData(statement, (i + 1) as u16, CDataType::Char, buffer.as_mut_ptr() as Pointer, buffer.len() as Len, &mut indicator) };
-                match r.0 {
-                    100 => break,
-                    0 | 1 => {
-                        if indicator == NULL_DATA {
-                            null = true;
-                            break;
-                        }
-                        let (n, more) = got(r.0, indicator, &buffer).map_err(OdbcError::Refused)?;
-                        value.extend_from_slice(&buffer[..n]);
-                        if !more {
-                            break;
-                        }
-                    }
-                    _ => {
-                        checked(r, HandleType::Stmt, statement.as_handle())?;
-                        break;
-                    }
-                }
-            }
-            row.push(Column { value: (!null).then(|| String::from_utf8_lossy(&value).into_owned()), kind });
-        }
-        Ok((Some(row), done))
+        self.current = Some(name.to_string());
+        true
     }
 
     fn is_open(&self, cursor: &str) -> bool {

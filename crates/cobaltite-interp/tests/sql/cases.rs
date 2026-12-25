@@ -8363,9 +8363,7 @@ fn not_done_through_odbc_yet_hrdbrhsqlo0b() {
         ("SQL{ROLLBACK TRANSACTION}.", "ROLLBACK other than ROLLBACK [WORK]"),
         ("SQL{WITH X AS (SELECT 1 AS K) SELECT K INTO :N FROM X}.", "INTO other than that of SELECT INTO"),
         ("SQL{DECLARE C7 CURSOR FOR SELECT 1} SQL{OPEN C7} SQL{UPDATE T SET K = 1 WHERE CURRENT OF C7}.", "WHERE CURRENT OF"),
-        ("SQL{DECLARE C8 SCROLL CURSOR FOR SELECT 1} SQL{OPEN C8}.", "a scrollable cursor"),
         ("SQL{DECLARE C9 CURSOR FOR (SELECT 1)} SQL{OPEN C9}.", "a cursor of other than a query"),
-        ("SQL{DECLARE C10 SCROLL CURSOR FOR SELECT 1} SQL{FETCH FIRST C10 INTO :N}.", "FETCH other than FETCH NEXT of one row"),
         ("SQL{SYNCPOINT}.", "this statement"),
         ("SQL{PREPARE S1 FROM 'COMMIT'}.", "PREPARE of a statement which begins with COMMIT"),
         ("SQL{EXECUTE IMMEDIATE 'CALL P()'}.", "EXECUTE IMMEDIATE of a statement which begins with CALL"),
@@ -8568,6 +8566,109 @@ fn prepared_at_another_connection_through_odbc_usq065() {
     }
     let here = format!("{prepare} SQL{{OPEN C1}} DISPLAY SQLCODE. SQL{{EXECUTE S2}} DISPLAY SQLCODE. SQL{{ROLLBACK}} SQL{{CONNECT RESET}}.");
     assert_eq!(odbc_outcome(&toml, &here, &c), ("+0000000000\n+0000000000\n+0000000000\n".into(), Ok(0)));
+}
+
+/// SET CONNECTION through ODBC makes the connection which it names, by a name, DEFAULT or a host
+/// variable, the current one, where the statements after it go (SET CONNECTION, yfj1742952516683 of
+/// Visual COBOL 12.0, HRDBRHESQL0W of 11.0): a temporary table of C2 is not seen at DEFAULT. After
+/// CONNECT RESET of the current connection while DEFAULT is open, it chooses one again. A name of no
+/// connection is the point USQ072, refused by default before anything runs: -19701 and -19702 are both for a program which "refers
+/// to a connection which does not exist", each with "Connection name not found" among its texts, and
+/// no page says which one comes (SQLCODE Values, hqm1742952528237); at unguaranteed it is -19701.
+#[test]
+fn set_connection_through_odbc_yfj1742952516683() {
+    let Some(c) = odbc_connection("set_connection_through_odbc_yfj1742952516683") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let procedure = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{CONNECT USING :CS AS C2}
+        SQL{CREATE TEMPORARY TABLE CBL_ODBC_K (K INTEGER)}
+        SQL{INSERT INTO CBL_ODBC_K VALUES (2)} DISPLAY SQLCODE.
+        SQL{SET CONNECTION DEFAULT} DISPLAY SQLCODE.
+        SQL{SELECT K INTO :N FROM CBL_ODBC_K} DISPLAY SQLCODE ' ' SQLSTATE.
+        SQL{ROLLBACK}
+        MOVE 'c2' TO Q. SQL{SET CONNECTION :Q} DISPLAY SQLCODE.
+        SQL{SELECT K INTO :N FROM CBL_ODBC_K} DISPLAY SQLCODE ' ' N.
+        SQL{ROLLBACK} SQL{CONNECT RESET}
+        SQL{SET CONNECTION DEFAULT} DISPLAY SQLCODE.
+        SQL{SELECT 1 INTO :N} DISPLAY SQLCODE ' ' N.
+        SQL{CONNECT RESET}.";
+    let expected = "+0000000000\n+0000000000\n-0000010000 42P01\n+0000000000\n+0000000000 +0002\n+0000000000\n+0000000000 +0001\n";
+    assert_eq!(odbc_outcome(&toml, procedure, &c), (expected.into(), Ok(0)));
+    // USQ072: refused by default before anything runs; at unguaranteed -19701 with the warning of
+    // the point, and the current connection stays as it was.
+    let none = "DISPLAY 'BEFORE'. SQL{SET CONNECTION C9} DISPLAY SQLCODE.";
+    let one = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} DISPLAY 'BEFORE'. SQL{SET CONNECTION C9} DISPLAY SQLCODE. SQL{SELECT 1 INTO :N} DISPLAY SQLCODE ' ' N. SQL{CONNECT RESET}.";
+    for (procedure, accepted) in [(none, "BEFORE\n-0000019701\n"), (one, "BEFORE\n-0000019701\n+0000000000 +0001\n")] {
+        for level in [None, Some("USQ072=unguaranteed")] {
+            let (out, result) = match level {
+                None => odbc_outcome(&toml, procedure, &c),
+                Some(l) => with_unspecified(l, || odbc_outcome(&toml, procedure, &c)),
+            };
+            if level.is_some() {
+                assert_eq!((out.as_str(), result), (accepted, Ok(0)), "{procedure}");
+                continue;
+            }
+            assert_eq!(out, "BEFORE\n", "{procedure}");
+            let failed = result.unwrap_err();
+            assert!(failed.contains("not supported: SET CONNECTION to C9, which is no connection, as -19701 and -19702 are both for a program which \"refers to a connection which does not exist\"") && failed.contains("hqm1742952528237"), "{failed}");
+            assert!(failed.contains(&unspecified_text("USQ072", level)), "{failed}");
+        }
+    }
+}
+
+/// A cursor declared STATIC or KEYSET through ODBC asks the driver for that scroll option before its
+/// query runs (DECLARE CURSOR, vrs1742952484075 of Visual COBOL 12.0), and FETCH NEXT, PRIOR, FIRST
+/// and LAST go where they say; where there is no row, "SQLCODE is set to 100 and SQLSTATE is set to
+/// 02000" (FETCH, wyi1742952484157 of 12.0, HRDBRHESQL0I of 11.0). Refused before the query runs:
+/// one which scrolls by BEHAVIOR without a scroll option (FOR UPDATE, HRDBRHSQLO08), whose KEYSET or
+/// DYNAMIC is not passed yet; SENSITIVE and INSENSITIVE; FETCH ABSOLUTE, which the page of FETCH
+/// does not have; and a scroll option which the driver does not take as it is (SCROLL and DYNAMIC
+/// with psqlODBC), as the pages do not say what OpenESQL does then.
+#[test]
+fn scrollable_cursors_through_odbc_wyi1742952484157() {
+    let Some(c) = odbc_connection("scrollable_cursors_through_odbc_wyi1742952484157") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let table = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{CREATE TEMPORARY TABLE CBL_ODBC_L (K INTEGER)}
+        SQL{INSERT INTO CBL_ODBC_L VALUES (1), (2), (3)}";
+    for option in ["STATIC", "KEYSET"] {
+        let procedure = format!(
+            "{table}
+            SQL{{DECLARE C1 {option} CURSOR FOR SELECT K FROM CBL_ODBC_L ORDER BY K}}
+            SQL{{OPEN C1}} DISPLAY SQLCODE.
+            SQL{{FETCH LAST C1 INTO :N}} DISPLAY SQLCODE ' ' N.
+            SQL{{FETCH PRIOR C1 INTO :N}} DISPLAY SQLCODE ' ' N.
+            SQL{{FETCH FIRST C1 INTO :N}} DISPLAY SQLCODE ' ' N.
+            SQL{{FETCH PRIOR C1 INTO :N}} DISPLAY SQLCODE ' ' SQLSTATE.
+            SQL{{FETCH NEXT C1 INTO :N}} DISPLAY SQLCODE ' ' N.
+            SQL{{FETCH LAST C1 INTO :N}} SQL{{FETCH C1 INTO :N}} DISPLAY SQLCODE ' ' SQLSTATE.
+            SQL{{CLOSE C1}} SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+        );
+        let expected = "+0000000000\n+0000000000 +0003\n+0000000000 +0002\n+0000000000 +0001\n+0000000100 02000\n+0000000000 +0001\n+0000000100 02000\n";
+        assert_eq!(odbc_outcome(&toml, &procedure, &c), (expected.into(), Ok(0)), "{option}");
+    }
+    let yet = "not supported with a database through ODBC yet: ";
+    for (declare, then, fragment) in [
+        ("DECLARE C2 CURSOR FOR SELECT K FROM CBL_ODBC_L FOR UPDATE", "SQL{OPEN C2}", "a cursor which scrolls by BEHAVIOR, without SCROLL, KEYSET, DYNAMIC or STATIC in its DECLARE CURSOR"),
+        ("DECLARE C3 INSENSITIVE SCROLL CURSOR FOR SELECT K FROM CBL_ODBC_L", "SQL{OPEN C3}", "a scrollable cursor declared SENSITIVE or INSENSITIVE"),
+        ("DECLARE C4 STATIC CURSOR FOR SELECT K FROM CBL_ODBC_L", "SQL{OPEN C4} DISPLAY SQLCODE. SQL{FETCH ABSOLUTE 2 C4 INTO :N}", "FETCH other than FETCH NEXT, PRIOR, FIRST or LAST of one row"),
+    ] {
+        let procedure = format!("{table} SQL{{{declare}}} DISPLAY 'BEFORE'. {then}.");
+        let (out, result) = odbc_outcome(&toml, &procedure, &c);
+        let shown = if then.contains("DISPLAY") { "BEFORE\n+0000000000\n" } else { "BEFORE\n" };
+        assert_eq!(out, shown, "{declare}");
+        let failed = result.unwrap_err();
+        assert!(failed.contains(&format!("{yet}{fragment}")), "{declare}: {failed}");
+    }
+    // psqlODBC does not take SQL_ATTR_CURSOR_SCROLLABLE (HYC00), and gives another cursor type for
+    // SQL_CURSOR_DYNAMIC (01S02): refused before the query runs.
+    for (option, said) in [("SCROLL", "SQL_ATTR_CURSOR_SCROLLABLE = SQL_SCROLLABLE, for SCROLL as it is (SQLSTATE HYC00"), ("DYNAMIC", "SQL_ATTR_CURSOR_TYPE = SQL_CURSOR_DYNAMIC, for DYNAMIC as it is (SQLSTATE 01S02")] {
+        let procedure = format!("{table} SQL{{DECLARE C5 {option} CURSOR FOR SELECT K FROM CBL_ODBC_L}} DISPLAY 'BEFORE'. SQL{{OPEN C5}} DISPLAY SQLCODE.");
+        let (out, result) = odbc_outcome(&toml, &procedure, &c);
+        assert_eq!(out, "BEFORE\n", "{option}");
+        let failed = result.unwrap_err();
+        assert!(failed.contains(&format!("not supported: a scrollable cursor, as the driver does not take {said}")) && failed.contains("vrs1742952484075"), "{option}: {failed}");
+    }
 }
 
 /// A program with PREPROCESS(cobsql) of Micro Focus and no binary item runs as one of Pro*COBOL with the options

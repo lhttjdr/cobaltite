@@ -436,7 +436,7 @@ CONNECT (bcj1764777205979), COMMIT, ROLLBACK, AUTOCOMMIT (HRDBRHSQLO06), SELECT 
 forward cursors run on the database, with SQLCODE from the SQLSTATE of the driver (fne1742952527671); checked with
 PostgreSQL 16 and psqlODBC (`tools/odbc-test.sh`). The kinds of SQL Server, MySQL and Db2 are read but not checked
 against a database, by decision. Changes which no COMMIT ended at the end of a run or at CONNECT RESET are the points
-`USQ055` and `USQ058`; what PostgreSQL did not write is no change. Dynamic SQL with host variables runs too (PREPARE jmt1742952515913, EXECUTE xhp1742952515067, EXECUTE IMMEDIATE ezh1742952515167), with what its pages leave open as the points `USQ063` to `USQ065`. An SQLDA, stored procedures, host tables, `INIT` and Java are not yet
+`USQ055` and `USQ058`; what PostgreSQL did not write is no change. Dynamic SQL with host variables runs too (PREPARE jmt1742952515913, EXECUTE xhp1742952515067, EXECUTE IMMEDIATE ezh1742952515167), with what its pages leave open as the points `USQ063` to `USQ065`. So do `SET CONNECTION` (yfj1742952516683; a name of no connection is the point `USQ072`) and cursors whose scroll option the driver takes (with psqlODBC `STATIC` and `KEYSET`), with `FETCH NEXT`, `PRIOR`, `FIRST` and `LAST` (wyi1742952484157). An SQLDA, stored procedures, host tables, `WHERE CURRENT OF`, the statement prefixes, `INIT` and Java are not yet
 ([openesql.md](../../using/input/openesql.md#what-runs-through-odbc)). Details:
 [compatibility-notes.md](../compatibility-notes/procobol.md#note-19).
 
