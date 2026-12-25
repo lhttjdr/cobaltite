@@ -154,9 +154,10 @@ rows = [["SMITH"]]
 `VARCHAR`、`VARRAW`、`LONG VARCHAR` 和 `LONG VARRAW` 的长度字段按机器的字节序读写，字节序由规则给出（`run.byte-order`）；没有这条规则时程序被拒绝。
 
 - "Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)"（Programmer's Guide 19c，F.1.2，GUID-5EBBE48C；23 和 26 相同；Getting Started for Windows 10.2，2-2）。
-- `PIC X(n)` 的宿主变量把它放在开头的 2 或 4 字节。组的第一个项如果是这么多字节、按机器字节序的二进制项，长度字段就是它：IBM 规则下是 COMP，Micro Focus 规则下是 COMP-5，或在 `MAKESYN "COMP-5" = "COMP"` 下的 COMP（附录 F 用它构建程序，GUID-68A666E6）。其他的组按其字节处理，与 SQLLIB 一样。
+- 这句话在 Windows（Net Express）的附录中。它在所有小端机器（包括 Linux）上都成立，是推断：指南没有给出其他平台的字节序；只有 PIC N 处写了 Linux 和 Windows 是小端、Solaris 是大端（23，4.14，“Platform Endianness Support”），而 INTEGER 类型的 “the order of the bytes in a word” 依平台而定（19c，4.1.2.8，GUID-282854D2）。
+- `PIC X(n)` 的宿主变量把它放在开头的 2 或 4 字节。组的第一个项如果是这么多字节、按机器字节序的二进制项，长度字段就是它：IBM 规则下是 COMP，Micro Focus 规则下是 COMP-5，或在 `MAKESYN "COMP-5" = "COMP"` 下的 COMP（附录 F 用它构建程序，GUID-68A666E6）。其他的组（只有一个项、有三个或更多项、第一个项不是二进制项或字节数不同）属于点 `USQ054`：指南没有说明 SQLLIB 如何处理它。默认拒绝；在 `unguaranteed` 下按组的字节原样处理（`raw-bytes`），长度字段和文本都是如此。
 - 在小端规则下，长度字段是 COMP、BINARY 或 COMP-4 项（在那里是大端）或位于其中时，属于点 `USQ053`，在所有级别下都在程序运行之前被拒绝：没有手册说明预编译器是否把该项变成 COMP-5，就像 `COMP-5=yes` 对 "all COMP data items (if they are potential host variables)" 所做的那样（Getting Started for Windows 10.2，2-2）。
-- 测试：`var_length_fields_in_the_order_of_the_machine_guid_5ebbe48c` 和 `var_length_field_big_endian_usq053_guid_5ebbe48c`（sql/cases.rs，Java 运行时也运行它们），以及连接数据库的 `apps/cobaltite-cli/tests/oracle/varmf.cbl`。
+- 测试：`var_length_fields_in_the_order_of_the_machine_guid_5ebbe48c` 和 `var_length_field_big_endian_usq053_guid_5ebbe48c`（含 Micro Focus 规则下 `$SET MAKESYN "COMP-5" = "COMP"` 的 COMP 长度项，可以运行）和 `var_group_of_another_shape_usq054`（IBM 和 Micro Focus 规则，默认级别、`measured` 和 `unguaranteed`）（sql/cases.rs，Java 运行时也运行它们），以及连接数据库的 `apps/cobaltite-cli/tests/oracle/varmf.cbl`。
 - 未完成：ANSI 动态 SQL 中 TYPE 为 9、15、94 或 95 的 DATA，其长度字段仍是高位字节在前（[todo](../../../todo.md)，Pro\*COBOL 第 41 项）。
 
 `EXEC SQL ARRAYLEN` 指定保存宿主表长度的宿主变量（G 6-12、6-13）：语句使用那么多元素，表更短时则更少。

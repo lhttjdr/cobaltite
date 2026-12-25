@@ -390,6 +390,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ051` | `unspecified.sql.block-charf-longer` | unknown | ORACLE | refuse, measured |
 | `USQ052` | `unspecified.sql.tab-in-sql-line` | unknown | SQL | refuse, unguaranteed |
 | `USQ053` | `unspecified.sql.var-length-field-big-endian` | unknown | SQL | refuse |
+| `USQ054` | `unspecified.sql.var-varying-group-shape` | unknown | SQL | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
@@ -472,7 +473,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL の点
 
-EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました（台帳 T0362）。`USQ013` は廃止しました。既定では拒否します。このうち `values` を持つのは `USQ006` から `USQ008` だけで、Oracle Database Free で測定したものです（台帳 T0380、下記）。後から加わった `USQ051`（台帳 T0387）と `USQ052`（台帳 T0408）も `values` を持ちます（下記）。さらに後の `USQ053`（台帳 T0445）は持ちません。
+EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました（台帳 T0362）。`USQ013` は廃止しました。既定では拒否します。このうち `values` を持つのは `USQ006` から `USQ008` だけで、Oracle Database Free で測定したものです（台帳 T0380、下記）。後から加わった `USQ051`（台帳 T0387）と `USQ052`（台帳 T0408）も `values` を持ちます（下記）。さらに後の `USQ053`（台帳 T0445）は持たず、`USQ054`（台帳 T0445）は `unguaranteed` の値だけを持ちます。
 
 - テキストはその場所のテキストのままで、登録簿のテキストを括弧に入れて足します。
 - Rust と Java は同じように判定します。`cobaltite-ir` がソースファイルのポリシーが `USQ` の各点に与えるレベルを各文に入れ（`Sql::unspecified`）、`cobaltite-description`（インタープリターとコンパイルしたプログラム）と `CobolSql.java` がそれで登録簿に問い合わせます。
@@ -522,7 +523,13 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 - `measured`：プリコンパイラには測ってよい情報源がありません（scope `SQL`）。`unguaranteed`：値は記録されていません。
 - COMP-5、または付録 F がプログラムをビルドするのと同じ `MAKESYN "COMP-5" = "COMP"`（GUID-68A666E6）で、その項目はリトルエンディアンになり、プログラムは動きます（[sql.md](using/input/sql.md)）。
-- テスト：`var_length_field_big_endian_usq053_guid_5ebbe48c`（crates/cobaltite-interp/tests/sql/cases.rs：既定レベル、`unguaranteed`、`measured`。BINARY、COMP-4、長さフィールドの一部だけの項目）。
+- テスト：`var_length_field_big_endian_usq053_guid_5ebbe48c`（crates/cobaltite-interp/tests/sql/cases.rs：既定レベル、`unguaranteed`、`measured`。BINARY、COMP-4、長さフィールドの一部だけの項目、`$SET MAKESYN "COMP-5" = "COMP"` のもとの COMP の長さ項目。最後のものは動きます）。
+- 検索の記録は [evidence.md](evidence/sql.md#procobol-var-length-field-byte-order) にあります。
+
+`USQ054`：EXEC SQL VAR が VARCHAR、VARRAW、LONG VARCHAR、LONG VARRAW を与えるグループで、「マシンのバイト順の 2 または 4 バイトの 2 進の長さ項目とその後のテキスト」でないもの：項目が一つ、三つ以上、最初の項目が 2 進項目でない、バイト数が違う、またはマシンのバイト順でない。ガイドが述べるのは長さフィールドとテキストフィールドからなるグループだけです（Programmer's Guide 10.2、4-35。19c、4.1.2.11、GUID-98DB158D と 4.1.2.19、GUID-967EC0BE）。既定では、IBM と Micro Focus のどちらの規則でも、プログラムの実行前に拒否します。
+
+- `measured`：プリコンパイラには測ってよい情報源がありません（scope `SQL`）。`unguaranteed`：`raw-bytes`。VAR はホスト変数をアドレスで指すので（19c、VAR、4-38、4-39）、グループのバイトをそのまま使います。長さフィールドもテキストも同じです。
+- テスト：`var_group_of_another_shape_usq054`（crates/cobaltite-interp/tests/sql/cases.rs。Java のランタイムも実行します：項目一つのグループ、テキスト二つ、項目三つ、VARCHAR での 4 バイトの項目、LONG VARCHAR での 2 バイトの項目を、IBM と Micro Focus の規則で、既定レベル、`measured`、`unguaranteed` で）と `var_group_of_another_shape_guid_98db158d`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobol-var-length-field-byte-order) にあります。
 
 `USQ013`（行のない RETURNING ... INTO）は廃止しました。Cobaltite が受け付ける文はどれもそこに達しません（2026-12-24 に Oracle Database Free 23ai で実測、台帳 T0362）。

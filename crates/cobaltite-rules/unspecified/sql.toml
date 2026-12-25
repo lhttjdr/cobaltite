@@ -255,5 +255,17 @@ scope = "SQL"
 what = "the length field of EXEC SQL VAR ... IS VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW in a binary item which is big-endian (COMP, BINARY, COMP-4) on a little-endian machine, which SQLLIB reads in the order of the machine unless the precompiler makes the item COMP-5"
 searched = "Pro*COBOL Programmer's Guide 19c, F.1.2 (GUID-5EBBE48C), 23 and 26 (Oracle libraries expect binary numbers in Little Endian format); Getting Started for Windows 10.2, 2-2 (COMP-5=yes converts COMP items if they are potential host variables, which no page explains); 10.2 and 26, the note before Table 14-2 (COMP5 is left to the platform manuals); docs/evidence/sql.md, procobol-var-length-field-byte-order (ledger T0445)"
 
+[USQ054]
+name = "unspecified.sql.var-varying-group-shape"
+class = "unknown"
+scope = "SQL"
+what = "a group host variable of EXEC SQL VAR ... IS VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW which is not two items, a binary length item of the 2 or 4 bytes of the length field in the order of the machine and the text"
+searched = "Pro*COBOL Programmer's Guide 10.2, 4-35; 19c, 4.1.2.11 (GUID-98DB158D), 4.1.2.12, 4.1.2.19 (GUID-967EC0BE), 4.1.2.22 and VAR (4-38, 4-39), which give the length field and a group of a length item and a text, but not how SQLLIB takes a group of another shape; docs/evidence/sql.md, procobol-var-length-field-byte-order (ledger T0445)"
+values = ["raw-bytes"]
+
+[USQ054.unguaranteed]
+value = "raw-bytes"
+why = "SQLLIB gets the address of the host variable with its external datatype, so the group is taken as its bytes: the length field in its first 2 or 4 bytes in the order of the machine, the data after them (VAR, 4-38, 4-39 of 19c)"
+
 [retired]
 USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"

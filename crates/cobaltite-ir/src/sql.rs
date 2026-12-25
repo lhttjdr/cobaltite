@@ -2434,7 +2434,7 @@ impl Lowerer<'_> {
 
     /// A group which EXEC SQL VAR makes a VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW, whose first item is
     /// the length field, a binary item of its `prefix` bytes in the order of the machine, as SQLLIB reads it (19c,
-    /// F.1.2, GUID-5EBBE48C), and the second the string (G 4-35). Any other group is taken as its bytes.
+    /// F.1.2, GUID-5EBBE48C), and the second the string (G 4-35). Any other group is the point USQ054.
     fn varying_var(&self, name: &Rc<Tree>, item: Target, id: ItemId, is_table: bool, prefix: usize) -> Result<Option<HostValue>> {
         let Some((_, l)) = self.around(item.program) else { return Ok(None) };
         let items = &l.program.items;
@@ -2471,8 +2471,18 @@ impl Lowerer<'_> {
                         if let Some(v) = self.varying_var(node, target, i, is_table, prefix)? {
                             return Ok(Some(v));
                         }
-                        // Its bytes, with the length field in the order of the machine (`External::little_prefix`).
-                        return Ok(Some(HostValue::Item(self.place_in(Some(target), node, first(is_table))?)));
+                        // Any other shape: the guides give only a length item and a text (G 4-35; 19c, 4.1.2.11,
+                        // 4.1.2.19), not how SQLLIB takes another group, which is the point USQ054. `raw-bytes`
+                        // takes the group as its bytes, the length field in the order of the machine
+                        // (`External::little_prefix`).
+                        let place = format!(
+                            "not supported: {written}, as VAR gives it {}, and it is not a group of a binary length item of {prefix} bytes in the order of the bytes of the machine and the text (Pro*COBOL Programmer's Guide 10.2, 4-35; 19c, 4.1.2.11, GUID-98DB158D, and 4.1.2.19, GUID-967EC0BE), which the guides do not tell how SQLLIB takes",
+                            e.kind.name()
+                        );
+                        return match self.decide("USQ054", &place) {
+                            Ok(_) => Ok(Some(HostValue::Item(self.place_in(Some(target), node, first(is_table))?))),
+                            Err(text) => error(node, text),
+                        };
                     }
                     if let Some(v) = self.varchar(node, target, is_table)? {
                         return Ok(Some(v));

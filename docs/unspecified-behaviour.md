@@ -390,6 +390,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ051` | `unspecified.sql.block-charf-longer` | unknown | ORACLE | refuse, measured |
 | `USQ052` | `unspecified.sql.tab-in-sql-line` | unknown | SQL | refuse, unguaranteed |
 | `USQ053` | `unspecified.sql.var-length-field-big-endian` | unknown | SQL | refuse |
+| `USQ054` | `unspecified.sql.var-varying-group-shape` | unknown | SQL | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
@@ -472,7 +473,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 
 ## Points of EXEC SQL
 
-26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (ledger T0380, below). `USQ051` (ledger T0387) and `USQ052` (ledger T0408) came later and have values too (below); `USQ053` (ledger T0445) came later still and has none.
+26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (ledger T0380, below). `USQ051` (ledger T0387) and `USQ052` (ledger T0408) came later and have values too (below); `USQ053` (ledger T0445) came later still and has none, and `USQ054` (ledger T0445) has a value for `unguaranteed` only.
 
 - The texts stay those of the place; the registry adds its text in brackets.
 - Rust and Java decide alike. `cobaltite-ir` puts the levels which the policy of the source file gives the `USQ` points into each statement (`Sql::unspecified`). `cobaltite-description` (interpreter and compiled programs) and `CobolSql.java` ask the registry with them.
@@ -522,7 +523,13 @@ The points in the registry now, with the levels that can accept them. A test kee
 
 - `measured`: no source may be measured for the precompiler (scope `SQL`). `unguaranteed`: no value is recorded.
 - COMP-5, or `MAKESYN "COMP-5" = "COMP"` as Appendix F builds the programs (GUID-68A666E6), make the item little-endian, and the program runs ([sql.md](using/input/sql.md#exec-sql-var-and-arraylen-of-procobol)).
-- Tests: `var_length_field_big_endian_usq053_guid_5ebbe48c` (crates/cobaltite-interp/tests/sql/cases.rs: the default level, `unguaranteed` and `measured`; BINARY, COMP-4, and an item which is only part of the length field).
+- Tests: `var_length_field_big_endian_usq053_guid_5ebbe48c` (crates/cobaltite-interp/tests/sql/cases.rs: the default level, `unguaranteed` and `measured`; BINARY, COMP-4, an item which is only part of the length field, and a COMP length item under `$SET MAKESYN "COMP-5" = "COMP"`, which runs).
+- The search is in [evidence.md](evidence/sql.md#procobol-var-length-field-byte-order).
+
+`USQ054`: a group given VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW by EXEC SQL VAR which is not a binary length item of 2 or 4 bytes in the order of the machine followed by the text: one item, three or more, a first item which is not binary, of another size, or not in the order of the machine. The guides describe only the group of a length field and a text field (Programmer's Guide 10.2, 4-35; 19c, 4.1.2.11, GUID-98DB158D, and 4.1.2.19, GUID-967EC0BE). It is refused by default, before the program runs, with the rules of IBM and of Micro Focus alike.
+
+- `measured`: no source may be measured for the precompiler (scope `SQL`). `unguaranteed`: `raw-bytes`, the bytes of the group as they are, length field and text alike, as VAR names the host variable by its address (19c, VAR, 4-38, 4-39).
+- Tests: `var_group_of_another_shape_usq054` (crates/cobaltite-interp/tests/sql/cases.rs, which the Java runtime runs too: groups of one item, two items of text, three items, a 4-byte item under VARCHAR and a 2-byte item under LONG VARCHAR, with the rules of IBM and of Micro Focus, at the default level, `measured` and `unguaranteed`) and `var_group_of_another_shape_guid_98db158d` (crates/cobaltite-rules/tests/unspecified_sql.rs).
 - The search is in [evidence.md](evidence/sql.md#procobol-var-length-field-byte-order).
 
 `USQ013` (RETURNING ... INTO of no row) is retired: no statement that Cobaltite takes reaches it (measured on Oracle Database Free 23ai, 2026-12-24, ledger T0362).

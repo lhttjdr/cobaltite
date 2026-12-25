@@ -154,9 +154,10 @@ SQL の中で Pro\*COBOL が名前として受け付けないのは PL/SQL の�
 `VARCHAR`、`VARRAW`、`LONG VARCHAR`、`LONG VARRAW` の長さフィールドは、規則が示すマシンのバイト順（`run.byte-order`）で読み書きします。その規則がなければプログラムを拒否します。
 
 - "Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)"（Programmer's Guide 19c、F.1.2、GUID-5EBBE48C。23 と 26 も同じ。Getting Started for Windows 10.2、2-2）。
-- `PIC X(n)` のホスト変数は先頭の 2 または 4 バイトにそれを持ちます。グループは、最初の項目がそのバイト数でマシンのバイト順の 2 進項目なら、そこに持ちます：IBM の規則では COMP、Micro Focus の規則では COMP-5、または `MAKESYN "COMP-5" = "COMP"` のもとでの COMP です（付録 F はこれでプログラムをビルドします、GUID-68A666E6）。ほかのグループは、SQLLIB と同じくそのバイトとして扱います。
+- この文は Windows（Net Express）の付録にあります。Linux を含むすべてのリトルエンディアンのマシンで成り立つというのは推測です：ガイドはほかのプラットフォームのバイト順を述べていません。Linux と Windows がリトルエンディアン、Solaris がビッグエンディアンと書くのは PIC N のところだけで（23、4.14「Platform Endianness Support」）、INTEGER 型では「the order of the bytes in a word」がプラットフォームに依存します（19c、4.1.2.8、GUID-282854D2）。
+- `PIC X(n)` のホスト変数は先頭の 2 または 4 バイトにそれを持ちます。グループは、最初の項目がそのバイト数でマシンのバイト順の 2 進項目なら、そこに持ちます：IBM の規則では COMP、Micro Focus の規則では COMP-5、または `MAKESYN "COMP-5" = "COMP"` のもとでの COMP です（付録 F はこれでプログラムをビルドします、GUID-68A666E6）。ほかのグループ（項目が一つ、三つ以上、最初の項目が 2 進項目でない、またはバイト数が違う）は点 `USQ054` です：SQLLIB がそれをどう扱うかをガイドは述べていません。既定では拒否し、`unguaranteed` ではグループのバイトをそのまま使います（`raw-bytes`）。長さフィールドもテキストも同じです。
 - リトルエンディアンの規則で、長さフィールドが COMP、BINARY、COMP-4 の項目（そこではビッグエンディアン）であるか、その中にある場合は点 `USQ053` で、どのレベルでもプログラムの実行前に拒否します。`COMP-5=yes` が "all COMP data items (if they are potential host variables)" に対して行うように、プリコンパイラがその項目を COMP-5 にするかどうかを述べたマニュアルはありません（Getting Started for Windows 10.2、2-2）。
-- テスト：`var_length_fields_in_the_order_of_the_machine_guid_5ebbe48c` と `var_length_field_big_endian_usq053_guid_5ebbe48c`（sql/cases.rs。Java のランタイムも実行します）、データベースありでは `apps/cobaltite-cli/tests/oracle/varmf.cbl`。
+- テスト：`var_length_fields_in_the_order_of_the_machine_guid_5ebbe48c` と `var_length_field_big_endian_usq053_guid_5ebbe48c`（Micro Focus の規則で `$SET MAKESYN "COMP-5" = "COMP"` のもとの COMP の長さ項目を含み、これは動きます）と `var_group_of_another_shape_usq054`（IBM と Micro Focus の規則、既定レベル、`measured`、`unguaranteed`）（sql/cases.rs。Java のランタイムも実行します）、データベースありでは `apps/cobaltite-cli/tests/oracle/varmf.cbl`。
 - 未対応：ANSI 動的 SQL で TYPE が 9、15、94、95 の DATA は、長さフィールドがまだ上位バイトが先です（[todo](../../../todo.md)、Pro\*COBOL の 41 項目）。
 
 `EXEC SQL ARRAYLEN` はホスト表の長さを保持するホスト変数を指定します（G 6-12、6-13）：文はその数の要素を使い、表が短ければそれより少なく使います。

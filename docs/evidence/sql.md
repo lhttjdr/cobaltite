@@ -80,14 +80,16 @@ Checked on 2026-12-21 and 2026-12-22 for [input.md](../using/input/procobol-opti
 
 ## Pro\*COBOL: the byte order of the length fields of EXEC SQL VAR (T0445, 2026-12-25)
 
-Searched for [sql.md](../using/input/sql.md#exec-sql-var-and-arraylen-of-procobol). The length field of VARCHAR, VARRAW, LONG VARCHAR and LONG VARRAW is in the order of the machine; whether the precompiler converts a COMP item which holds it is not told (the point USQ053).
+Searched for [sql.md](../using/input/sql.md#exec-sql-var-and-arraylen-of-procobol). The length field of VARCHAR, VARRAW, LONG VARCHAR and LONG VARRAW is in the order of the machine; whether the precompiler converts a COMP item which holds it is not told (the point USQ053); how it takes a group of another shape is not told either (the point USQ054).
 
 - **Local manuals, `reference/oracle/`, searched for "Little Endian", "byte-swapped", MAKESYN, COMP-5 and "length field".**
   - Programmer's Guide 19c, F.1.2 (GUID-5EBBE48C): "MERANT Micro Focus COBOL stores binary numbers in Big Endian format. Oracle libraries expect binary numbers to be stored in Little Endian format (machine format)". F.1.1 and F.1.3 (GUID-68A666E6, GUID-33EAECC5) build the programs with `MAKESYN "COMP-5" = "COMP"`. The guides 23 and 26 have the same; so does the Getting Started for Windows 10.2 (2-2, 2-3). The Programmer's Guide 10.2 has no such appendix.
   - 19c, 4.1.2.11 (GUID-98DB158D), 4.1.2.12 (GUID-E2CC1BD7), 4.1.2.19 (GUID-967EC0BE), 4.1.2.22 (GUID-2B8C56B9) and VAR (4-38, 4-39): a length field of 2 or 4 bytes, which the length of VAR does not include; the example of a LONG VARCHAR group with `05 UC-LEN PIC S9(9) COMP`. None gives the byte order of the length field.
   - 19c, 4.1.2.8 INTEGER (GUID-282854D2): "The order of the bytes in a word is platform-dependent."
   - Getting Started for Windows 10.2, 2-2: with `COMP-5=yes` "All COMP data items (if they are potential host variables) are converted to COMP-5"; which items those are was searched before without an answer ([above](#procobol-comp5-format)).
-- **What none of them says:** whether the precompiler converts a COMP item which is the length field of a host variable of VAR.
+- **Other shapes of groups (the point USQ054).** The same pages, and 10.2 4-35, describe a VARCHAR group as a length field followed by a text field; none tells how SQLLIB takes a group of one item, of three or more, or with a first item which is not a binary item of the size of the length field.
+- **Other platforms.** F.1.2 is in the appendix for Windows (Net Express). Searched the guides 10.2, 19c, 23 and 26 for "Endian", "byte order", Linux and Solaris: only 23, 4.14 "Platform Endianness Support", names Linux and Windows little-endian and Solaris big-endian, and only for PIC N (the option PICN_ENDIAN). That SQLLIB reads the length field in the order of the machine on Linux too is an inference from "machine format".
+- **What none of them says:** whether the precompiler converts a COMP item which is the length field of a host variable of VAR; how SQLLIB takes a group of another shape.
 
 <a id="openesql-odbc"></a>
 

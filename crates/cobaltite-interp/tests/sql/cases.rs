@@ -3392,7 +3392,7 @@ fn oracle_method_4_length_fields() {
 }
 
 /// A program with host variables of EXEC SQL VAR ... IS VARCHAR, VARRAW, LONG VARCHAR and LONG VARRAW, whose length
-/// fields are `PIC X(n)` (VE, VR), a binary item of `usage` (VG, LV) and `PIC X(2)` (VX), set to the bytes of `order`
+/// fields are `PIC X(n)` (VE, VR) and a binary item of `usage` (VG, LV, LR), set to the bytes of `order`
 /// (`"low"` or `"high"` byte first). For [`var_length_fields_in_the_order_of_the_machine_guid_5ebbe48c`].
 fn var_length_fields(usage: &str, order: &str) -> String {
     let n = |v: u8| if order == "low" { format!("{v:02X}00") } else { format!("00{v:02X}") };
@@ -3402,7 +3402,6 @@ fn var_length_fields(usage: &str, order: &str) -> String {
 01 VG. 05 VG-LEN PIC S9(4) {usage}. 05 VG-ARR PIC X(5). EXEC SQL VAR VG IS VARCHAR(5) END-EXEC.
 01 LV. 05 LV-LEN PIC S9(9) {usage}. 05 LV-ARR PIC X(6). EXEC SQL VAR LV IS LONG VARCHAR(6) END-EXEC.
 01 LR. 05 LR-LEN PIC S9(9) {usage}. 05 LR-ARR PIC X(4). EXEC SQL VAR LR IS LONG VARRAW(4) END-EXEC.
-01 VX. 05 VX-LEN PIC X(2). 05 VX-ARR PIC X(5). EXEC SQL VAR VX IS VARCHAR(5) END-EXEC.
 01 SHOWN PIC -(4)9."
     );
     let procedure = format!(
@@ -3411,17 +3410,14 @@ MOVE X\"{two}0102ABFF\" TO VR.
 MOVE 2 TO VG-LEN. MOVE \"XYZ\" TO VG-ARR.
 MOVE 4 TO LV-LEN. MOVE \"LONGER\" TO LV-ARR.
 MOVE 1 TO LR-LEN. MOVE \"PQRS\" TO LR-ARR.
-MOVE X\"{one}\" TO VX-LEN. MOVE \"PQRST\" TO VX-ARR.
-EXEC SQL INSERT INTO T VALUES (:VE, :VR, :VG, :LV, :LR, :VX) END-EXEC.
+EXEC SQL INSERT INTO T VALUES (:VE, :VR, :VG, :LV, :LR) END-EXEC.
 MOVE SQLCODE TO SHOWN. DISPLAY \"CODE\" SHOWN.
-EXEC SQL SELECT A, B, C, D, E, F INTO :VE, :VR, :VG, :LV, :LR, :VX FROM T END-EXEC.
+EXEC SQL SELECT A, B, C, D, E INTO :VE, :VR, :VG, :LV, :LR FROM T END-EXEC.
 IF VE(1:2) = X\"{four}\" DISPLAY \"VE \" VE(3:4) END-IF.
 IF VR(1:5) = X\"{three}D1D2D3\" DISPLAY \"VR\" END-IF.
 MOVE VG-LEN TO SHOWN. DISPLAY \"VG\" SHOWN \" [\" VG-ARR \"]\".
 MOVE LV-LEN TO SHOWN. DISPLAY \"LV\" SHOWN \" [\" LV-ARR \"]\".
-MOVE LR-LEN TO SHOWN. DISPLAY \"LR\" SHOWN \" [\" LR-ARR(1:2) \"]\".
-IF VX-LEN = X\"{one}\" DISPLAY \"VX [\" VX-ARR \"]\" END-IF.",
-        one = n(1),
+MOVE LR-LEN TO SHOWN. DISPLAY \"LR\" SHOWN \" [\" LR-ARR(1:2) \"]\".",
         two = n(2),
         three = n(3),
         four = n(4)
@@ -3429,9 +3425,11 @@ IF VX-LEN = X\"{one}\" DISPLAY \"VX [\" VX-ARR \"]\" END-IF.",
     format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
 }
 
-const VAR_LENGTH_FIELDS: &str = "[[sql]]\nstatement = 'INSERT INTO T VALUES (:VE, :VR, :VG, :LV, :LR, :VX)'\n\
-    with = { VE = 'ABC', VR = { hex = '0102' }, VG = 'XY', LV = 'LONG', LR = 'P', VX = 'P' }\nsqlcode = 0\n\
-    [[sql]]\nstatement = 'SELECT A, B, C, D, E, F INTO ... FROM T'\nrows = [['WXYZ', { hex = 'D1D2D3' }, 'AB', 'ABCDE', 'AB', 'Q']]\n";
+const VAR_LENGTH_FIELDS: &str = "[[sql]]\nstatement = 'INSERT INTO T VALUES (:VE, :VR, :VG, :LV, :LR)'\n\
+    with = { VE = 'ABC', VR = { hex = '0102' }, VG = 'XY', LV = 'LONG', LR = 'P' }\nsqlcode = 0\n\
+    [[sql]]\nstatement = 'SELECT A, B, C, D, E INTO ... FROM T'\nrows = [['WXYZ', { hex = 'D1D2D3' }, 'AB', 'ABCDE', 'AB']]\n";
+
+const VAR_LENGTH_EXPECTED: &str = "CODE    0\nVE WXYZ\nVR\nVG    2 [AB   ]\nLV    5 [ABCDE ]\nLR    2 [AB]\n";
 
 /// Pro*COBOL: the length field of EXEC SQL VAR ... IS VARCHAR, VARRAW, LONG VARCHAR and LONG VARRAW is in the order
 /// of the bytes of the machine, as SQLLIB reads and writes it: "Oracle libraries expect binary numbers to be stored in
@@ -3443,7 +3441,7 @@ const VAR_LENGTH_FIELDS: &str = "[[sql]]\nstatement = 'INSERT INTO T VALUES (:VE
 /// those of Micro Focus the lowest first and COMP-5. Without a rule for the byte order the program is refused.
 #[test]
 fn var_length_fields_in_the_order_of_the_machine_guid_5ebbe48c() {
-    let expected = "CODE    0\nVE WXYZ\nVR\nVG    2 [AB   ]\nLV    5 [ABCDE ]\nLR    2 [AB]\nVX [Q    ]\n";
+    let expected = VAR_LENGTH_EXPECTED;
     let options = || Some(OracleOptions::default());
     // IBM, big-endian.
     let (out, result, _) = outcome_with(VAR_LENGTH_FIELDS, &var_length_fields("COMP", "high"), options());
@@ -3491,11 +3489,94 @@ fn var_length_field_big_endian_usq053_guid_5ebbe48c() {
         let errors = refused(&var_length_fields(usage, "low"), None);
         assert!(errors.iter().any(|e| e.contains("VG-LEN, a binary item of 2 bytes") && e.contains("(USQ053 ")), "{usage}: {errors:?}");
     }
-    let part = var_length_fields("COMP-5", "low").replace("05 VX-LEN PIC X(2). 05 VX-ARR PIC X(5).", "05 VX-LEN PIC S9(2) COMP. 05 VX-ARR PIC X(6).");
+    let part = var_length_fields("COMP-5", "low").replace("05 VG-LEN PIC S9(4) COMP-5.", "05 VG-LEN PIC S9(2) COMP. 05 VG-PAD PIC X.");
     let errors = refused(&part, None);
-    assert!(errors.iter().any(|e| e.contains("its length field of 2 bytes is in VX-LEN, a binary item of 1 byte which") && e.contains("(USQ053 ")), "{errors:?}");
+    assert!(errors.iter().any(|e| e.contains("its length field of 2 bytes is in VG-LEN, a binary item of 1 byte which") && e.contains("(USQ053 ")), "{errors:?}");
     // With the rules of IBM the same program runs.
     assert!(lowered_with(&source, Some(OracleOptions::default())).is_ok());
+    // MAKESYN "COMP-5" = "COMP" makes COMP stand for COMP-5 (HRCDRHCDIR4C), as Appendix F of the guide builds the
+    // programs for Micro Focus (19c, F.1.1, GUID-68A666E6): the COMP length items are little-endian, and the same
+    // program runs as with COMP-5.
+    let makesyn = format!("$SET MAKESYN \"COMP-5\" = \"COMP\"\n{source}");
+    let (out, result, _) = ran(&[micro_focus_model(&makesyn)], true, Some(&description(VAR_LENGTH_FIELDS)));
+    assert_eq!((out.as_str(), result), (VAR_LENGTH_EXPECTED, Ok(0)));
+}
+
+/// The model of `source` as Pro*COBOL with the rules of Micro Focus, parsed in its dialect, so that `$SET`
+/// lines are read.
+fn micro_focus_model(source: &str) -> cobaltite_semantics::Model {
+    let dialect = cobaltite_parser::Dialect::from_name("MF").unwrap();
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, dialect: Some(dialect), ..Default::default() }).unwrap();
+    let results = parser.parse_string(source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let mut rules = (*cobaltite_semantics::Rules::of(cobaltite_semantics::Dialect::MicroFocus)).clone();
+    rules.run.shown = Some(cobaltite_rules::Shown::Readable);
+    let rules: std::sync::Arc<cobaltite_semantics::Rules> = rules.into();
+    cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules, pro_cobol: true, ..Default::default() })
+}
+
+/// Groups of EXEC SQL VAR ... IS VARCHAR or LONG VARCHAR which are not a binary length item of the 2 or 4 bytes of
+/// the length field, in the order of the machine, followed by the text: a 4-byte length item for VARCHAR (G4), a
+/// 2-byte one for LONG VARCHAR (L2), a `PIC X(2)` one (GX), one item (G1) and three (G3); `uses` is what INSERT
+/// sends. For [`var_group_of_another_shape_usq054`].
+fn var_groups(mf: bool, uses: &str) -> String {
+    let (u, two, four) = if mf { ("COMP-5", "0300", "02000000") } else { ("COMP", "0003", "00000002") };
+    let data = format!(
+        "01 G4. 05 G4-LEN PIC S9(9) {u}. 05 G4-ARR PIC X(6). EXEC SQL VAR G4 IS VARCHAR(8) END-EXEC.
+01 L2. 05 L2-LEN PIC S9(4) {u}. 05 L2-ARR PIC X(6). EXEC SQL VAR L2 IS LONG VARCHAR(4) END-EXEC.
+01 GX. 05 GX-LEN PIC X(2). 05 GX-ARR PIC X(5). EXEC SQL VAR GX IS VARCHAR(5) END-EXEC.
+01 G1. 05 G1-ALL PIC X(7). EXEC SQL VAR G1 IS VARCHAR(5) END-EXEC.
+01 G3. 05 G3-LEN PIC S9(4) {u}. 05 G3-A PIC X(2). 05 G3-B PIC X(3). EXEC SQL VAR G3 IS VARCHAR(5) END-EXEC.
+01 SHOWN PIC -(4)9."
+    );
+    let procedure = format!(
+        "MOVE \"ABCDEF\" TO G4-ARR. MOVE X\"{two}4142\" TO G4(1:4).
+MOVE X\"{four}\" TO L2(1:4). MOVE \"GHIJ\" TO L2(5:4).
+MOVE X\"{two}\" TO GX-LEN. MOVE \"MNOPQ\" TO GX-ARR.
+MOVE X\"{two}\" TO G1-ALL(1:2). MOVE \"RSTUV\" TO G1-ALL(3:5).
+MOVE 1 TO G3-LEN. MOVE \"WX\" TO G3-A. MOVE \"YZ!\" TO G3-B.
+EXEC SQL INSERT INTO T VALUES ({uses}) END-EXEC.
+MOVE SQLCODE TO SHOWN. DISPLAY \"CODE\" SHOWN."
+    );
+    format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+}
+
+/// The guides give a group of EXEC SQL VAR ... IS VARCHAR and the like only as a length item and a text (10.2, 4-35;
+/// 19c, 4.1.2.11, GUID-98DB158D; 4.1.2.19, GUID-967EC0BE), not how SQLLIB takes another group: the point USQ054,
+/// refused before anything runs by default and at `measured`, under the rules of IBM and of Micro Focus.
+/// `unguaranteed` takes the group as its bytes, as SQLLIB gets the address of the host variable (VAR, 4-38, 4-39 of
+/// 19c): the length field is its first 2 or 4 bytes in the order of the machine, the data after them. So G4 sends
+/// "AB" and the first byte of G4-ARR, and G3 the first byte after its length item.
+#[test]
+fn var_group_of_another_shape_usq054() {
+    for mf in [false, true] {
+        let with_rules = |f: &dyn Fn() -> Vec<String>| {
+            MICRO_FOCUS.with(|m| m.set(mf));
+            let out = f();
+            MICRO_FOCUS.with(|m| m.set(false));
+            out
+        };
+        for name in ["G4", "L2", "GX", "G1", "G3"] {
+            for level in [None, Some("measured")] {
+                let source = var_groups(mf, &format!(":{name}"));
+                let lowered = || lowered_with(&source, Some(OracleOptions::default())).map(|_| ()).unwrap_err();
+                let errors = with_rules(&|| match level {
+                    Some(level) => with_unspecified(level, lowered),
+                    None => lowered(),
+                });
+                assert!(
+                    errors.iter().any(|e| e.contains(&format!("{name}, as VAR gives it")) && e.contains("GUID-98DB158D") && e.contains(&unspecified_text("USQ054", level))),
+                    "{mf} {name} {level:?}: {errors:?}"
+                );
+            }
+        }
+        let toml = "[[sql]]\nstatement = 'INSERT INTO T VALUES (:G4, :L2, :GX, :G1, :G3)'\n\
+            with = { G4 = 'ABA', L2 = 'GH', GX = 'MNO', G1 = 'RST', G3 = 'W' }\nsqlcode = 0\n";
+        let source = var_groups(mf, ":G4, :L2, :GX, :G1, :G3");
+        let run = || with_unspecified("USQ054=unguaranteed", || outcome_with(toml, &source, Some(OracleOptions::default())));
+        let (out, result, _) = if mf { with_micro_focus(&run) } else { run() };
+        assert_eq!((out.as_str(), result), ("CODE    0\n", Ok(0)), "{mf}");
+    }
 }
 
 /// The errors of lowering `source` as Pro*COBOL with the rules of Micro Focus.
