@@ -867,6 +867,7 @@ dependencies = [
  "chrono",
  "cobaltite-core",
  "cobaltite-rules",
+ "libc",
  "num-bigint",
  "num-traits",
  "serde",

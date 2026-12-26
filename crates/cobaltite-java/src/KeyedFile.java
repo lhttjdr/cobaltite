@@ -1,15 +1,27 @@
+import java.io.File;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
+import java.nio.channels.OverlappingFileLockException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AccessDeniedException;
+import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 
@@ -109,6 +121,8 @@ final class KeyedFile extends CobolFile {
     private Mode mode;
     /** Where it was when it was opened. */
     private Path path;
+    /** The same without symbolic links. */
+    private Path realPath;
     private boolean isChanged;
     /** A directory opened for input as a relative file, as GnuCOBOL does it, which was not started yet: reading on fails. */
     private boolean isInDirectory;
@@ -353,6 +367,316 @@ final class KeyedFile extends CobolFile {
         return mode != null;
     }
 
+    /**
+     * A lock of the operating system on a file beside the data, as `run_lock` of cobaltite-runtime, which tells why it is so: the
+     * same files and the same locks, so that runs of both keep each other away.
+     */
+    private static final class RunLock {
+        private static final int TRIES = 20;
+        private static final long PAUSE = 10;
+        /**
+         * Those of this run. On UNIX the system frees all locks which a process has on a file when it closes the file once, so
+         * a file with a lock is never opened a second time.
+         */
+        private static final Map<Path, RunLock> TAKEN = new HashMap<>();
+
+        private final Path path;
+        private final FileChannel channel;
+        private FileLock lock;
+        private int users = 1;
+
+        private RunLock(Path path, FileChannel channel) {
+            this.path = path;
+            this.channel = channel;
+        }
+
+        /** As `beside` there. */
+        static Path beside(Path path, String suffix) {
+            Path real = resolved(path);
+            return real.resolveSibling(real.getFileName() + suffix);
+        }
+
+        /** As `resolved` there: without symbolic links, whether the file is there yet or not. */
+        static Path resolved(Path path) {
+            for (int i = 0; i < 40; i++) {
+                try {
+                    path = path.toRealPath();
+                    break;
+                } catch (IOException e) {
+                    // It is not there yet, or a link to what is not there.
+                }
+                try {
+                    path = path.resolveSibling(Files.readSymbolicLink(path));
+                    continue;
+                } catch (IOException | UnsupportedOperationException e) {
+                    // It is no link.
+                }
+                try {
+                    path = path.toAbsolutePath().getParent().toRealPath().resolve(path.getFileName());
+                } catch (IOException e) {
+                    // The folder is not there either.
+                }
+                break;
+            }
+            return path;
+        }
+
+        /** The one which this run has already, or null. */
+        static RunLock ofThisRun(Path path) {
+            return TAKEN.get(path);
+        }
+
+        /** As `take` there; null if another run has it. */
+        static RunLock take(Path path, boolean isExclusive, int tries) throws IOException {
+            for (int tried = 1; ; tried++) {
+                boolean isLast = tried >= tries;
+                FileChannel channel = null;
+                try {
+                    channel = opened(path);
+                } catch (AccessDeniedException | FileAlreadyExistsException e) {
+                    // It can be another one in a moment, unless the folder is closed to this run.
+                    if (isLast || !isPassing(path, e)) {
+                        throw e;
+                    }
+                }
+                if (channel != null) {
+                    RunLock taken = new RunLock(path, channel);
+                    boolean isTaken = false;
+                    try {
+                        boolean isLocked = taken.lock(isExclusive);
+                        if (isLocked && channel.size() == 0) {
+                            isTaken = true;
+                            TAKEN.put(path, taken);
+                            return taken;
+                        } else if (!isLocked && (isExclusive || isLast)) {
+                            return null;
+                        } else if (isLocked && isLast) {
+                            throw new IOException("the file is not empty, so it is not one of these locks");
+                        }
+                        // It was removed after it was opened here.
+                    } finally {
+                        if (!isTaken) {
+                            channel.close();
+                        }
+                    }
+                }
+                pause();
+            }
+        }
+
+        /** As `is_free` there: one who has it for a moment only is waited for. */
+        static boolean isFree(Path path) throws IOException {
+            for (int tried = 1; tried <= TRIES; tried++) {
+                RunLock alone = take(path, true, TRIES);
+                if (alone != null) {
+                    alone.free();
+                    return true;
+                }
+                if (tried < TRIES) {
+                    pause();
+                }
+            }
+            return false;
+        }
+
+        /** As `opened` there tells it: a file which is there is let to others in a moment; one which cannot be made is not, but on Windows. */
+        private static boolean isPassing(Path path, FileSystemException e) {
+            return e instanceof FileAlreadyExistsException || File.separatorChar == '\\' || Files.exists(path);
+        }
+
+        private static void pause() {
+            try {
+                Thread.sleep(PAUSE);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+
+        /** The file, made if it is not there. */
+        private static FileChannel opened(Path path) throws IOException {
+            try {
+                return FileChannel.open(path, StandardOpenOption.READ, StandardOpenOption.WRITE);
+            } catch (NoSuchFileException e) {
+                // It is made.
+            }
+            FileChannel made = FileChannel.open(path, StandardOpenOption.READ, StandardOpenOption.WRITE, StandardOpenOption.CREATE_NEW);
+            try {
+                // The other users of the data have to lock it too, and there is nothing in it.
+                Files.setPosixFilePermissions(path, PosixFilePermissions.fromString("rw-rw-rw-"));
+            } catch (IOException | UnsupportedOperationException e) {
+                // Windows has none, or another run has removed the file.
+            }
+            return made;
+        }
+
+        /** A lock which is there is given back first, as Java has only one for a place. */
+        private boolean lock(boolean isExclusive) throws IOException {
+            giveBack();
+            try {
+                lock = channel.tryLock(0, Long.MAX_VALUE, !isExclusive);
+            } catch (OverlappingFileLockException e) {
+                lock = null;
+            }
+            return lock != null;
+        }
+
+        /** As `is_held` there: whether it still has a lock. */
+        boolean isHeld() {
+            return lock != null;
+        }
+
+        /**
+         * As `strengthen` there: makes it one for this run alone, if no other one has it. Another run can come between, and even
+         * remove the file, whose lock is worth nothing then.
+         */
+        boolean strengthen() throws IOException {
+            if (lock != null && !lock.isShared()) {
+                return true;
+            }
+            if (lock(true) && channel.size() == 0) {
+                return true;
+            }
+            if (!lock(false) || channel.size() != 0) {
+                giveBack();
+            }
+            return false;
+        }
+
+        private void giveBack() throws IOException {
+            if (lock != null) {
+                lock.release();
+                lock = null;
+            }
+        }
+
+        RunLock another() {
+            users++;
+            return this;
+        }
+
+        /** Gives it back; the last one who has it removes the file, as `drop` there. */
+        void free() {
+            if (--users > 0) {
+                return;
+            }
+            TAKEN.remove(path);
+            try (channel) {
+                boolean isAlone = lock != null && !lock.isShared() || lock(true);
+                if (isAlone && channel.size() == 0) {
+                    Files.delete(path);
+                    channel.write(ByteBuffer.wrap(new byte[] {'x'}));
+                }
+            } catch (IOException e) {
+                // An empty file stays, without a lock.
+            }
+        }
+    }
+
+    /** What keeps other runs away while the file is open, and tells them that it is shared with those who write too; or null. */
+    private RunLock runLock;
+    private RunLock sharedLock;
+    /** Why no lock keeps other runs from the file which is opened, and where; or null. */
+    private String unlocked;
+    private Path unlockedAt;
+    /** Where no lock could be had: it is not waited for again there at each OPEN. */
+    private static final Set<Path> UNAVAILABLE = new HashSet<>();
+    /** Those of them which were told. An OPEN INPUT is not, so that a later one which writes still is. */
+    private static final Set<Path> WARNED = new HashSet<>();
+
+    /** As `warn_unlocked` of cobaltite-runtime: tells it once for each file. */
+    private void warnUnlocked() {
+        if (WARNED.add(unlockedAt)) {
+            System.err.println("warning: other runs are not kept from " + fileHere() + " while it is open, so what one of them"
+                    + " writes can be lost: no lock can be had at " + unlockedAt + ": " + unlocked);
+            System.err.flush();
+        }
+    }
+
+    private void freeForRuns() {
+        for (RunLock lock : new RunLock[] {runLock, sharedLock}) {
+            if (lock != null) {
+                lock.free();
+            }
+        }
+        runLock = null;
+        sharedLock = null;
+    }
+
+    /**
+     * Before OPEN, as `OnePath::take` of cobaltite-runtime, which tells the rule and its pages: takes the file for this run; false if
+     * another run has it so that the status is 9/065. The run is refused where both could have it open. Where no lock can be had it goes
+     * on without one, see {@link #unlocked}.
+     */
+    private boolean isTakenFromRuns(Mode newMode) {
+        unlocked = null;
+        if (!isKeptFromRuns() || isOtherThanFile(path)) {
+            return true;
+        }
+        Path place = RunLock.beside(path, ".cobaltite-lock");
+        Path placeOfShared = RunLock.beside(path, ".cobaltite-shared");
+        boolean isExclusive = newMode != Mode.INPUT;
+        boolean isShared = isSharedWithAll();
+        // Those of this run were looked at before.
+        RunLock own = RunLock.ofThisRun(place);
+        try {
+            if (own != null) {
+                if (isExclusive ? own.strengthen() : own.isHeld()) {
+                    runLock = own.another();
+                    // The other file of this run can be closed first.
+                    RunLock shared = RunLock.ofThisRun(placeOfShared);
+                    sharedLock = shared == null ? null : shared.another();
+                    return true;
+                }
+            } else {
+                sharedLock = isShared ? takenShared(placeOfShared) : null;
+                runLock = RunLock.take(place, isExclusive, UNAVAILABLE.contains(place) ? 1 : RunLock.TRIES);
+                if (runLock != null) {
+                    return true;
+                }
+            }
+        } catch (IOException e) {
+            freeForRuns();
+            unlocked = e.toString();
+            unlockedAt = place;
+            UNAVAILABLE.add(place);
+            return true;
+        }
+        freeForRuns();
+        if (!isShared || RunLock.ofThisRun(placeOfShared) == null && isFree(placeOfShared)) {
+            return false;
+        }
+        throw new IllegalStateException(refusedHere() + ", which another run has open: with AUTOLOCK, FILESHARE or MS both can have it open"
+                + " (HRCDRHCDIR1F, HRCDRHCDIR36, HRLHLHDMSO01U913; HRLHLHPDFA07), with locks for each record, which are not done here; the file was"
+                + " not opened");
+    }
+
+    /** Whether there is something which is no regular file. Looked at once: between two looks another run can put a new file there. */
+    private static boolean isOtherThanFile(Path path) {
+        try {
+            return !Files.readAttributes(path, BasicFileAttributes.class).isRegularFile();
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /** What tells other runs that the file is shared with those who write too. Without it the lock still keeps them away. */
+    private static RunLock takenShared(Path place) {
+        try {
+            return RunLock.take(place, false, RunLock.TRIES);
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    /** Where it cannot be had it is not known how the other run shares the file. */
+    private static boolean isFree(Path placeOfShared) {
+        try {
+            return RunLock.isFree(placeOfShared);
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
     private void open(Mode newMode) {
         if (isOpen()) {
             done("opening", "41");
@@ -361,10 +685,22 @@ final class KeyedFile extends CobolFile {
         if (isNameless(isGnuCobol)) {
             return;
         }
-        String result = load(newMode);
-        if (result.equals("00") || result.equals("05")) {
-            mode = newMode;
-            OPEN.add(this);
+        String result;
+        try {
+            result = load(newMode);
+            if (result.equals("00") || result.equals("05")) {
+                mode = newMode;
+                OPEN.add(this);
+                // One who only reads undoes nothing of what others write.
+                if (unlocked != null && !isMissing && newMode != Mode.INPUT) {
+                    warnUnlocked();
+                }
+            }
+        } finally {
+            // It is not open, or there is no file.
+            if (mode == null || isMissing) {
+                freeForRuns();
+            }
         }
         done("opening", result);
     }
@@ -377,18 +713,26 @@ final class KeyedFile extends CobolFile {
         boolean wasMissing = false;
         try {
             path = path();
-            wasMissing = isOptional(newMode == Mode.EXTEND || newMode == Mode.BOTH) && newMode != Mode.OUTPUT && Files.notExists(path);
-            isMissing = wasMissing && newMode == Mode.INPUT;
-            isInDirectory = isGnuCobol && isRelative && newMode == Mode.INPUT && Files.isDirectory(path);
             if (isLockedAt(path, OpenMode.valueOf(newMode.name()))) {
                 return FILE_LOCKED;
             }
+            if (!isTakenFromRuns(newMode)) {
+                return FILE_LOCKED;
+            }
+            // Only now, as another run can have made it before this one had the lock.
+            wasMissing = isOptional(newMode == Mode.EXTEND || newMode == Mode.BOTH) && newMode != Mode.OUTPUT && Files.notExists(path);
+            isMissing = wasMissing && newMode == Mode.INPUT;
+            isInDirectory = isGnuCobol && isRelative && newMode == Mode.INPUT && Files.isDirectory(path);
             if (isInDirectory || isMissing) {
                 // GnuCOBOL opens a directory for input as a relative file without records, and fails to read on.
             } else if (Files.isDirectory(path)) {
                 // GnuCOBOL cannot open it as an indexed file at all.
                 return isGnuCobol && !isRelative ? "30" : "37";
-            } else if (wasMissing || newMode == Mode.OUTPUT) {
+            } else if (wasMissing || newMode == Mode.OUTPUT && unlocked != null) {
+                // Made if it is not there, and never emptied: another run can have made it meanwhile, or have it open.
+                FileChannel.open(path, StandardOpenOption.WRITE, StandardOpenOption.CREATE).close();
+                content = wasMissing ? new String(Files.readAllBytes(path), StandardCharsets.ISO_8859_1) : "";
+            } else if (newMode == Mode.OUTPUT) {
                 Files.write(path, new byte[0]);
             } else {
                 content = new String(Files.readAllBytes(path), StandardCharsets.ISO_8859_1);
@@ -408,6 +752,7 @@ final class KeyedFile extends CobolFile {
         } catch (IOException | InvalidPathException e) {
             return "30";
         }
+        realPath = RunLock.resolved(path);
         // Another description which has the file open gives the records, whose slots may be of another size.
         KeyedFile other = isInDirectory || isMissing ? null : sharer();
         share(new Content());
@@ -427,7 +772,8 @@ final class KeyedFile extends CobolFile {
             }
             share(other.kept);
         }
-        isChanged = false;
+        // What was left there is replaced by CLOSE.
+        isChanged = newMode == Mode.OUTPUT && unlocked != null;
         readBy = 0;
         positions = new Entry[orders.size()];
         state = Reading.OPENED;
@@ -558,7 +904,9 @@ final class KeyedFile extends CobolFile {
         }
         mode = null;
         OPEN.remove(this);
-        return isChanged ? save() : "00";
+        String result = isChanged ? save() : "00";
+        freeForRuns();
+        return result;
     }
 
     @Override
@@ -567,15 +915,37 @@ final class KeyedFile extends CobolFile {
     }
 
     private String save() {
-        Path next = path.resolveSibling(path.getFileName() + "." + ProcessHandle.current().pid() + ".new");
+        // Not that of a symbolic link to it, which stays one.
+        Path real = realPath;
+        Path next = real.resolveSibling(real.getFileName() + "." + ProcessHandle.current().pid() + ".new");
         try {
-            // All of it is written before it takes the place of the old one.
-            Files.write(next, (isRelative ? numbered() : inOrder()).getBytes(StandardCharsets.ISO_8859_1));
-            Files.move(next, path, StandardCopyOption.REPLACE_EXISTING);
+            byte[] content = (isRelative ? numbered() : inOrder()).getBytes(StandardCharsets.ISO_8859_1);
+            try {
+                // All of it is written before it takes the place of the old one.
+                Files.write(next, content);
+            } catch (AccessDeniedException e) {
+                // The folder is closed to this run, but the file need not be.
+                writeInPlace(real, content);
+                return "00";
+            }
+            // With REPLACE_EXISTING the old one is removed first, so that for a moment there is none.
+            Files.move(next, real, StandardCopyOption.ATOMIC_MOVE);
             return "00";
         } catch (IOException e) {
             next.toFile().delete();
             return "30";
+        }
+    }
+
+    /** As `write_in_place` of cobaltite-runtime: if this is broken off, the file has some of both contents. */
+    private static void writeInPlace(Path file, byte[] content) throws IOException {
+        try (FileChannel channel = FileChannel.open(file, StandardOpenOption.WRITE)) {
+            ByteBuffer rest = ByteBuffer.wrap(content);
+            while (rest.hasRemaining()) {
+                channel.write(rest);
+            }
+            channel.truncate(content.length);
+            channel.force(true);
         }
     }
 

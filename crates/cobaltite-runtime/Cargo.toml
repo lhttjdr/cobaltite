@@ -12,5 +12,8 @@ num-bigint = "0.4"
 num-traits = "0.2"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 [dev-dependencies]
 cobaltite-core = { path = "../cobaltite-core" }

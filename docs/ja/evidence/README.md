@@ -1164,7 +1164,7 @@ COBOL 3.2 には独自の 14 のランタイム チューナブルがあり、Sy
 - 一覧：System Reference Vol 2 p. 19（B2433-90046、BB243390046.15153/19）。
 - `isam_open_key_check=TRUE` は決まっています：OPEN 時にキーを検査し（p. 19）、固定ファイル属性の矛盾は OPEN を不成功にし（Language Reference p. 58 の OPEN 規則 6、BB243390047.15064）、キーは固定ファイル属性で（用語集 p. 85）、状態は 39 です（p. 80）。検査は 1.3 からで "is configurable" です（リリースノート `cobol-3.2-sun/changes.1.html` の "ISAM Key Check"）。ここの OPEN のとおり 39 で実行します。
 - `isam_open_key_check=FALSE`（既定値）："Specifies whether or not the key descriptions specified in the program should be verified with those in an existing file during open processing"（p. 19）なので、OPEN 時にキーを照合しません。キーが合わないファイルに OPEN とその後の I/O が何をするかを探しました：p. 19、Vol 2 の索引（p. 105、p. 19 だけを指す）、Language Reference（pp. 58、80、85）、`changes.1.html` の "ISAM Key Check"（1.2.0 が固定長ファイルを検査しなかったとだけ述べる）。どれも述べていません：そのような OPEN は NOKEYCHECK（HRCDRHCDIR3Z）と同じく拒否します（T0527）。
-- `same_proc_excl_detection=TRUE` は決まっています：同じ実行単位の OPEN が、他の実行単位の OPEN と同じ検査を受けます（`changes.1.html` と `cobol-3.2.20-dgux/man2-changes.html` の "Detection of multiple OPENs"、User Guide p. 35、BB243390049.15066/35、Vol 1 p. 30、BB243390044.15145/30）。それは "file locked"、9/065 です（User Guide p. 36）。ここでは実行単位間のロックを実装していないので拒否します。
+- `same_proc_excl_detection=TRUE` は決まっています：同じ実行単位の OPEN が、他の実行単位の OPEN と同じ検査を受けます（`changes.1.html` と `cobol-3.2.20-dgux/man2-changes.html` の "Detection of multiple OPENs"、User Guide p. 35、BB243390049.15066/35、Vol 1 p. 30、BB243390044.15145/30）。それは "file locked"、9/065 です（User Guide p. 36）。ここでは実行単位の中でのこの検査を実装していないので拒否します。
 - `long_filenames=FALSE` は未決：Vol 1 p. 59（BB243390044.15145/59）は長すぎる名前について、FILE STATUS があれば "a file status error"、なければ致命的エラー 188 とだけ述べ、状態コードはありません。
 - `command_line_linkage=FALSE` は未決：p. 19 と、索引が指す User Guide p. 18（Passing the Command Line、BB243390049.15066/18）は、TRUE で Linkage Section が何を受け取るかだけを述べています。
 - `isam_block_size`：p. 19 は 512、1024、2048、4096 を許し（2048 ではノードが 1536 バイト）、Vol 2 p. 54 と `file.1.html` は 512、1024、4096 だけを挙げます。ディスク上の内容しか変えないので、四つとも受け入れます。
@@ -1644,6 +1644,25 @@ Net Express 3.0 と Server Express 1.0 からは、マニュアルで決まっ�
   - Bing：結果に COBOL に関するものはありませんでした。
   - Google は CAPTCHA（429）を返し、DuckDuckGo は結果のないページを返しました。どちらも回避していません。
 - 何を同じパスとみなすかを述べたページはありません。ここではディスク上の同じファイルを指し、デバイスは含みません。
+
+<a id="mf-two-runs"></a>
+
+## Micro Focus：1 つの相対ファイルまたは索引ファイルを使う 2 つの実行（2026-12-26）
+
+どの版についてもマニュアルで決まっています。`SHARING`、`LOCK MODE`、レコード ロックの指令がなければ、`OUTPUT`、`I-O`、`EXTEND` で開いたファイルは排他で、別の実行単位の `OPEN` の状態は 9/065 です。未解決の点はないので、登録していません。
+
+- Net Express 3.0、Server Express 1.0 以降：[1 つのパスの 2 つのファイル](#mf-one-path-t0641) のページ。共有モード（HRLHLHCPRO01U019）は、同じ実行単位または別の実行単位のファイル結合子を挙げています。
+- Object COBOL 4.1、`fhmusr.htm`：
+  - 6.2.1、Default locking：`I-O`、`OUTPUT`、`EXTEND` で開いたファイルは排他ロックを取得します。`INPUT` で開いたファイルは、ほかの利用者も `INPUT` で開けます。
+  - 6.2.2、Locking Files：ほかの利用者がアクセスしているファイルは排他モードで開けず、状態は 9/065 です。
+- COBOL 3.2：
+  - リリースノートの `main.1.html`：`LOCK MODE IS` がなければ、`INPUT` で開いたファイルは共有でき、`OUTPUT`、`I-O`、`EXTEND` で開いたファイルは排他です。
+  - `changes.1.html`、"Detection of multiple OPENs"：`same_proc_excl_detection` より前は、別の実行単位からの要求だけを検査していました。つまり、それらは常に検査されていました。
+  - 状態 "file locked"、9/065：User Guide p. 36。
+- `UFI024` は 1 つの実行単位の 2 つのファイルについての点で、ここには当てはまりません。
+- レベル 10 より前には専用のページがありませんが、`changes.1.html` の同じ箇所が 3.2 より前の製品の動作を述べています："Previously, requests from a different run unit only were verified."（以前は、別の実行単位からの要求だけを検査していました）。これが根拠です。
+- `AUTOLOCK`、`FILESHARE`、`MS` で 2 つ目の実行がどうなるかも決まっていますが（レコード ロック、状態 9/068）、ここでは実装していません。
+- どのページにもない、Cobaltite 自身の事柄：ロック用のファイルの名前と、ロックを作れない場合の動作。
 
 <a id="micro-focus-call-convention-1024-t0595-2026-12-26"></a>
 

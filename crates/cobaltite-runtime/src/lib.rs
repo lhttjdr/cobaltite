@@ -47,6 +47,7 @@ pub mod pattern;
 pub mod performs;
 pub mod pipes;
 pub mod programs;
+pub mod run_lock;
 pub mod screen;
 pub mod sql;
 pub mod statements;
