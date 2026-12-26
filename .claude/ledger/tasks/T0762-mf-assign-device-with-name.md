@@ -1,16 +1,17 @@
 ---
 id: T0762
 title: Micro Focus - ASSIGN TO DISK, KEYBOARD or DISPLAY followed by a name is refused, though the keyword is then ignored
-state: running
-updated: 2026-12-26 20:29
+state: review
+blocked: needs EC2
+updated: 2026-12-26 21:09
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0721-printer-unix
 branch: t0755-assign-names
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.5
-actual_min: 0
-progress: 0
+actual_min: 38
+progress: 80
 depends: [T0755]
 ---
 
@@ -20,8 +21,44 @@ HRLHLHPDF209 says the keyword is ignored when a name follows. Valid code is refu
 
 ## Time
 
-- 2026-12-26 20:24 → (open) runtime-engineer
+- 2026-12-26 20:24 → 2026-12-26 20:43 runtime-engineer (with the returns of T0755 and T0639)
+- 2026-12-26 20:50 → 2026-12-26 21:07 runtime-engineer (return of the review)
+- 2026-12-26 21:07 → 2026-12-26 21:09 runtime-engineer (user guide)
 
 ## Log
 
 - 2026-12-26 20:24 pm: created from the report of T0755.
+- 2026-12-26 20:43 runtime-engineer: returns of T0755 and T0639 done first (T0755.patch), then code, tests and docs of this task; blocked: needs EC2.
+- 2026-12-26 21:07 runtime-engineer: the three points of the review done, T0762.patch refreshed; blocked: needs EC2.
+
+- 2026-12-26 21:09 runtime-engineer: user guide: section "ASSIGN" of docs/using/input/README.md (en, zh, ja), "A device before the name" with UFI029; both patches refreshed, they apply in order on 3a48bace3.
+
+## Result
+
+Patch C:/Users/lhttjdr/.cobaltite/patches/T0762.patch, on top of T0755.patch (refreshed: user guide). 38 files. Nothing compiled or tested; only the syntax read by rustfmt. The worktree has both, uncommitted.
+
+- DISK, DISK FILE, FILE, KEYBOARD and DISPLAY before a name are ignored, also after EXTERNAL and DYNAMIC; there PRINTER too (HRLHLHPDF209, lrpdf2). The organization is that of the other clauses and SEQUENTIAL.
+- UFI029: KEYBOARD and DISPLAY with a name in OC4.1, SX2.0, SX2.2, SX4.0SP1, SX4.0SP2, SX5.0 and levels 10 and 11. More versions than the task named: the mirror has prdevc of Server Express 2.2, 4.0 SP1, 5.0 and 5.1 (15.2.3, the same text), now in reference/. Refused by default, line sequential at unguaranteed; not asked with ORGANIZATION LINE SEQUENTIAL or SEQUENTIAL"LINE". Rule: Rules::mf_console_devices_disagree of cobaltite-rules.
+- Neither page: before 3.2 as 3.2, levels 13 to 15 as NE5.1 and 2.1; level 12 alone stands for NE5.1, so ignored.
+- `ASSIGN TO N OF G` in strict mode: RM (p. 80 of the Language Reference 12 says it of the clause), ACU (pp. 4-26, 5-11) and Fujitsu (pp. 116, 27) by their general rule on qualification; Hitachi excluded, no page here. One test for all of them.
+- Sort files: format 5, HRLHLHPDF210IMG of HRLHLHPDF209, has no device; named in the test, the code and the docs.
+- Refused: KEYBOARD, DISPLAY, FILE for relative or indexed files, any device for a sort file, a qualifier after EXTERNAL (BKFHFHNAMES006), UFI026 with ASSIGN"EXTERNAL".
+- The item of ASSIGN TO DYNAMIC is resolved with ASSIGN"EXTERNAL" too (no test of its own).
+- reference/: 4 new pages with sources.tsv and SHA256SUMS lines, besides the 15 pages of 12.0. Not yet in the S3 backup.
+
+### Review
+
+2026-12-26 reviewer: RETURN, T0762.patch on T0755.patch on 3a48bace3, by reading only; nothing compiled, no compile error seen.
+
+1. crates/cobaltite-ir/src/files.rs, describe_file (Device::Console): KEYBOARD or DISPLAY with a name makes the file line sequential in every version, without a notice, even with ORGANIZATION SEQUENTIAL written. The pages do not settle that:
+   - Only prdevc of Object COBOL 4.1, Server Express 2.0 and 4.0 SP2 has it, of "the standard input device ... treated as a file". A search of the HTML manuals in reference/micro-focus for the two words found no such page of another version.
+   - HRLHLHPDF209 (2.1 to 11.0) and lrpdf2 of the first two say of a name after the word "that keyword is ignored", and that without ORGANIZATION the file is sequential.
+   - PRINTER is no proof: that it holds with a name has pages of its own (HHFLCHFILE0F, BKFHFHORGSS006).
+   The readings give other bytes ("AB  " or "AB" and a line feed). Neither should be taken silently: make it a registered point, refused by default, with one reading for unguaranteed (line sequential is the one with a page). With ORGANIZATION LINE SEQUENTIAL both agree: accept. Test the default and a non-default level, in Java and compiled too; correct the docs, which say "inferred".
+2. crates/cobaltite-grammars/kg/Cobol.kg, assignToClause: strict mode of ACU, RM, FUJITSU and HITACHI now takes ASSIGN TO N OF G too, with no page named and no test (the test has MF, GC and IBM). Name the pages or exclude them, and test each.
+
+In order: the qualifier is optional after a name and no clause that can follow starts with OF or IN, so no other form should parse otherwise (golden full has to show it); DISK is ignored as every page says; UFI026 refused at every level, see T0755; en, zh and ja; the SHA256SUMS lines are those of the 15 pages and sources.tsv, and all 16 sums are right.
+Not checked: the format drawing for sort files, on which the refusal of a device for a sort file rests.
+- 2026-12-26 20:50 pm: review RETURN, sent. Decided by version: ignored where HRLHLHPDF209 says so, UFI029 where prdevc of the same version disagrees.
+- 2026-12-26 21:07 pm: second review started; user guide section asked for.
+- 2026-12-26 21:10 pm: user guide section ASSIGN written; join with T0759 at the merge; count the points in unspecified-behaviour.md once.

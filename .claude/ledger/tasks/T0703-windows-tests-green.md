@@ -140,3 +140,8 @@ Not compiled or run. patches/T0703.patch is overwritten (against bb79e92c7, tree
 1. Message of in_each_folder: for a library it says "none in the library on UNIX". Test gnucobol_library_in_other_letters_with_a_copybook_outside_it: windows, unix (the copybook outside, with the warning), no platform (error).
 2. The cut quotation of HRLHLHCOMP02 is gone from sources.md (en, zh, ja) and the test comment; HRCDRHCDIR3G is the evidence for libraries.
 3. T0761 is settled and contained: `COPY x OF sub` of Micro Focus finds SUB on every platform and without one. Only a literal in other letters (`OF "sub"`) is refused without a platform. This replaces what point 1 of "After the review" says of Micro Focus.
+
+### Review, third round
+
+2026-12-26 20:53 reviewer: **PASS** on the increment a5f1a10e to a2fc63e5 (by reading, nothing compiled or run). Both points of the second round are fixed; the message and the test for a copybook outside the library are right. T0761, which is in the same patch: PASS, see its file, with a correction of docs/evidence/micro-focus.md and sources.md before the commit.
+- 2026-12-26 20:57 pm: third review PASS; waits for the EC2 round.

@@ -34,3 +34,9 @@ PIC N (DISPLAY-1 by NSYMBOL"DBCS", the default) is of class alphanumeric in the 
 Tests: `pic_n_and_dbcs_literals_and_call_prototype_...` (interp), `national_items_and_literals_...` (semantics; the interpreter refuses national items of MF itself), `pic_n_and_call_prototypes_...` (Java), `call-prototypes-dbcs-mf` (compiled).
 
 Patch and EC2 commands: T0681, Result.
+- 2026-12-26 20:43 pm: review started; tests in the next EC2 round (batch 283).
+
+### Review
+
+2026-12-26 20:50 reviewer, T0681.patch on 2189b8564 (by reading, nothing compiled): **PASS**. Nothing wrong found. PIC N, N"..." and G"..." count as DBCS (HRCDRHCDIR8A); the refusals (too short, NX, UCA034 and UCA030 with NSYMBOL"NATIONAL") are tested where they occur.
+- 2026-12-26 20:51 pm: review PASS; waits for the EC2 round.

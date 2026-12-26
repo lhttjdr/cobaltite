@@ -7,9 +7,8 @@ size: S
 estimate_h: 0.5
 actual_min: 0  # counted in T0755
 progress: 70
-updated: 2026-12-26 20:23
-state: running
-blocked: needs EC2
+updated: 2026-12-26 20:43
+state: blocked
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0721-printer-unix
 branch: t0755-assign-names
 depends: T0636
@@ -55,3 +54,12 @@ In order: the ten lists of CYADIR_DIALECTS agree with cyadir of 2.2 SP1 item by 
 Not checked: each list of 12.0 against its page, and each directive of every list against what run knows.
 Before the merge: reference/SHA256SUMS lacks the 15 new pages of 12.0.
 - 2026-12-26 20:30 pm: review RETURN, small; fixes sent, no box.
+
+### After the review, 2026-12-26 20:43 runtime-engineer (time counted in T0762)
+
+- FLAG with FLAGSTD is decided on what holds once all directives before the program are read (`Settings::flags_by_both`, asked by `OptionsSoFar::of_unit` of cobaltite-semantics), told once; FLAG can be anywhere (ANYWHERE in options.rs), so after each directive inside a program too.
+- Tests: rules micro_focus_flags_as_errors (NOFLAGSTD, NOFLAG, NOFLAGAS after the pair on one line); semantics options flag_with_flagstd_after_all_directives_hrcdrhcdir3e (cobol.dir ended by $SET NOFLAGSTD or NOFLAG; the pair over cobol.dir and $SET; inside a program). In T0755.patch.
+- 2026-12-26 20:43 pm: patch in review; tests in the next EC2 round (golden full for T0762, hashes.tsv regenerated).
+
+2026-12-26 reviewer, second pass of T0755.patch, by reading: PASS. FLAG with FLAGSTD is judged after all directives before a program, and after each line in one; a later NO form, also over cobol.dir, is tested, and the pair is told once. The 15 pages of 12.0 have their SHA256SUMS lines in T0762.patch (sums checked): merge both patches together.
+- 2026-12-26 20:50 pm: review PASS; waits for the EC2 round. Merge with T0762 together (SHA256SUMS).

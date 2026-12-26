@@ -1,14 +1,14 @@
 ---
 id: T0682
 title: Micro Focus - directive PROTOTYPE and IS PROTOTYPE with CALL ... AS (pieces F and G)
-state: blocked
+state: running
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 1.2
-actual_min: 22
+actual_min: 30
 progress: 85
-updated: 2026-12-26 20:41
+updated: 2026-12-26 21:01
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0663-routines-returning
 branch: t0681-prototype-rest
 depends: [T0679]
@@ -23,9 +23,11 @@ Evidence, files and page IDs: tasks/T0657-mf-program-prototypes-callconv.md, Res
 ## Time
 
 - 2026-12-26 20:04 → 20:41 runtime-engineer (one session for T0756, T0681 and T0682; 22 min of it here)
+- 2026-12-26 20:51 → 21:01 runtime-engineer (one session for T0681 and T0682; 8 min of it here)
 
 ## Log
 
+- 2026-12-26 21:01 runtime-engineer: five review points done; patch renewed, nothing compiled; blocked: needs EC2.
 - 2026-12-26 20:41 runtime-engineer: code, tests and docs written, nothing compiled; blocked: needs EC2.
 - 2026-12-26 12:42 pm: created from the split of T0657.
 
@@ -38,3 +40,41 @@ CALL ... AS, CALL of a program prototype and AS NESTED (new `crates/cobaltite-se
 Tests: options.rs `micro_focus_prototype_hrcdrhcdir7k`, mf_directives, ten new tests in micro_focus_prototypes.rs, `call_as_before_level_12_...`, semantics `what_call_as_takes_...`, Java `call_as_...`, `call-prototypes-as-mf` (compiled).
 
 Patch and EC2 commands: T0681, Result.
+- 2026-12-26 20:43 pm: review started; tests in the next EC2 round (batch 283).
+
+After the review:
+
+1. Another number of arguments is executed (HRLHLHPDF620S001). A missing parameter which is used ends the run with "B is used, but the program was called without it" (run, compiled); Java refuses the CALL when it translates, if the program names the parameter at all. Tests: `another_number_of_arguments_of_call_as_...`, Java `call_as_...`, `call-prototypes-as-mf` and the new `call-prototypes-missing-mf` (compiled).
+2. RETURNING of object references by SET (HRLHLHPDFC03; new `prototypes/classes.rs`): superclass, FACTORY, ONLY, interface; classes are the same by their CLASS-CONTROL file. If the source does not have the classes between, the CALL is taken and the object is checked when it comes back, as SET does. Refused as not followed: ACTIVE-CLASS, another interface, FACTORY with an unknown superclass. Tests: semantics `object_references_after_returning_of_call_as_...`, interp `returning_of_call_as_...`.
+3. BY CONTENT uses the check of the MOVE statement (`types::why_not_moved`), before the run; also for level 78 and LENGTH OF to PIC A, which MOVE itself does not check.
+4. SEVERE decides UCA030 only; UCA034 and UCA035 follow their level, as no page tells whether they are errors. Docs and test say so.
+5. NESTED cites lhpdf602 of Server Express 4.0 SP2.
+
+Programs which run on main and stop: see T0681, Result.
+
+### Review
+
+2026-12-26 20:50 reviewer, T0681.patch on 2189b8564 (by reading, nothing compiled): **RETURN**, three points. Levels are right (REQUIRED, OPTIONAL, severity: absent from the pages of 2.1 to 5.0, present from 6.0; CALL ... AS from 12).
+
+1. crates/cobaltite-semantics/src/prototypes/called_as.rs:138: another number of arguments is an error at every level, citing HRLHLHPDF620S001. That page has a Micro Focus extension which allows it: more arguments "are ignored", more parameters "must not be referenced"; HRLHLHPDF804: "The number of operands need not be identical". Same text in lhpdf620 of Server Express 4.0 SP2. CALL PX USING A for a header with two parameters is valid and refused with a wrong reason. Execute it, or say "not supported" and list it in execution.md.
+2. called_as.rs:412-418 (returning_as): an object reference fits only if universal or of the same class. HRLHLHPDF620S008 has the rules of SET, so a header returning Dog fits an item of its superclass Animal. Refused as "does not conform". No test.
+3. called_as.rs:357 (converted): the rules of MOVE are not checked (HRLHLHPDF620S005: "the same as for a MOVE statement"). BY CONTENT 7 for PIC A(3), or a PIC A item for PIC ZZ9, runs, while the MOVE is refused (rules/common.toml, moves). check_move in ir/statements.rs does not know these classes.
+
+Doubt: with SEVERE, UCA034 and UCA035 still follow the policy, while execution.md says what does not fit is refused at every level.
+
+Fine: STRICT and NORMAL, SEVERE before the policy, Java refuses the converted copies when translating, UCA030 and UCA031 texts equal in calls.toml, Unspecified.java and the docs, NESTED converts (lhpdf602 of Server Express 4.0 SP2 names it; HRLHLHDPF602 of 2.1 and 11.0 leaves it out, so cite lhpdf602).
+- 2026-12-26 20:51 pm: review RETURN; decisions sent to the author.
+- 2026-12-26 21:02 pm: second review started.
+
+### Review 2
+
+2026-12-26 21:04 reviewer, renewed T0681.patch on 2189b8564 (by reading, nothing compiled): **RETURN**, docs only; no defect found in the code. The three points and the doubt of the first review are fixed and tested at their place.
+
+1. docs/using (en, zh, ja) has nothing on program prototypes or PROTOTYPE. Missing: who is affected (CALL ... AS, also AS NESTED, below level 12; REQUIRED, OPTIONAL or a severity in PROTOTYPE below level 21; a CALL ... AS NESTED which does not conform and ran unchecked on main), the messages, what to set (the level; the severity; that no level of `--unspecified` accepts a CALL ... AS which does not conform, so the source has to change). One example each. The list of programs that stop in T0681 lacks these.
+2. docs/dialects/compatibility/execution.md:178 (and zh, ja) says a program which refers to a missing parameter ends with a message. In Java the CALL is refused at translation; the list "Not supported yet", entry "in Java", does not have it.
+
+Questions of the PM:
+- Java and fewer arguments: not from this patch. The refusal (crates/cobaltite-java/src/calls.rs:471 and 585, `needed` at 700) is the same on 2189b8564 and holds for every CALL. No translation that worked on main stops. It does block programs which test the number of arguments first, already on main: a task of its own.
+- "B is used, but the program was called without it": the text and its place are of main (crates/cobaltite-runtime/src/statements.rs:427); the patch changes nothing in interp, runtime, llvm or the Java calls. OMITTED and ADDRESS OF are as on main.
+- RETURNING checked when the object comes back: said. execution.md:181 refers to line 104, which says that a class not among the sources is not checked. A link instead of "as above" would help, 77 lines lie between.
+- 2026-12-26 21:05 pm: second review: code right; docs, user guide and one test to add. Sent to the author.

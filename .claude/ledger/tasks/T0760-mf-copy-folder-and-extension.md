@@ -1,13 +1,13 @@
 ---
 id: T0760
 title: Micro Focus - COPY "SUB/BOOK.cpy" (folder and extension in the text-name) seems not to be found
-state: blocked
+state: running
 priority: high
 owner: grammar-engineer
 size: S
 estimate_h: 0.6
 actual_min: 7
-progress: 90
+progress: 70
 depends: [T0703]
 ---
 
@@ -18,6 +18,7 @@ Found by reading in T0703. HHBUCHCOMP0D allows such names. First prove it with a
 ## Time
 
 - 2026-12-26 20:24 → 20:26 (2 min) runtime-engineer
+- 2026-12-26 20:57 → (open) runtime-engineer
 - 2026-12-26 20:35 → 20:40 (5 min) runtime-engineer
 
 ## Log
@@ -41,3 +42,29 @@ Open:
 
 - The other dialects whose names are not compared by the platform (Fujitsu, Hitachi, ISO and so on) use by_name_in too, so by reading they do not find `COPY "SUB/BOOK.cpy"` either. Needs their pages.
 - A name which ends with a period (`COPY "BOOK."`): HRCDRHCDIR27 tries the list of COPYEXT, cycomp 6.6 of Server Express takes the extension as blank; Cobaltite adds the extension after the period. Not changed.
+
+### Review
+
+2026-12-26 20:53 reviewer: **RETURN** on patches/T0760.patch (by reading, nothing compiled or run). Names with a folder and extension, the period of a folder and `\` are right. The refusal of what only COBCPY or a copybook path has is right for the versions with a page, but it is applied to all versions, and an older page says the opposite.
+
+Pages for "only in that folder":
+
+- HHBUCHCOMP0D, every Japanese edition of 2.1 to 11.0 in reference/, 2.3 Update 2 too: 正規の長いファイル名 (パスやディレクトリが含まれるファイル名) の場合、コンパイラは該当のディレクトリのみを検索します.
+- Server Express 4.0 SP2, UNIX: 6.6.1, 6.6.2 (COBCPY は、修飾された COPY ファイル名を指定した場合は無効), and the FAQ SX03005. 6.6 defines such a name as one with a path relative to the current directory.
+
+Page against it, not in the patch or its docs:
+
+- COBOL for UNIX, HP MPE/iX 5.0, system-reference-1-45, "Copy Path-name": "The Compiler can be directed to look in additional directories for the text-name or external-file-name-literal if one of these cannot be found in the specified location (library-name, library-name-literal **or a path-name incorporated in the file-name**). You can set the environment variable COBCPY".
+
+To fix:
+
+1. crates/cobaltite-cobol/src/copybooks.rs, in_its_folder: it does not look at the version. Case: MF:3.2, platform unix, COBCPY=/copy, /copy/SUB/BOOK.cbl, `COPY "SUB/BOOK"`: found on main, refused by the patch with pages of later products, though the page of that generation says that COBCPY is searched. Keep the search for the versions which that book covers.
+   - From 2.1 on, and for Server Express 4.0 SP2: refuse, as the patch does.
+   - Between them (Object COBOL 4.1, Server Express 1.0 to 2.2) I found no page. After the search that is a registered point, not a silent choice of either reading.
+   - Whether the copybook paths (-I) count as COBCPY for the old versions is not told either; copy_later has NotKnown for a like case.
+   - Tests: MF:3.2 with COBCPY (found), 2.3 Update 2 and no version (refused), and the point at the default and at another level.
+2. The new test has no COBCPY at all, only a copybook path, while the message and the docs name both. Add COBCPY.
+3. Table 6-1 of cycomp has a row `COPY "dir/f1"` with COBCPY dir1 which looks for dir1/f1, against 6.6.1 and 6.6.2 of the same chapter. The two rules and the FAQ outweigh one row, but the row belongs in docs/evidence, with the HP page. sources.md must say for which versions the rule holds.
+
+No finding: the refusal where the current folder and that of the program have different files (6.6 gives both readings), COPYSEARCH"RM", `\` without a platform, and the split of EitherOf into two searches. Other dialects are not touched.
+- 2026-12-26 20:57 pm: review RETURN; three points sent to the author.

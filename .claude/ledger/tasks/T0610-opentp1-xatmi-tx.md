@@ -5,11 +5,13 @@ owner: runtime-engineer
 priority: high
 size: M
 estimate_h: 2
+started: 2026-12-26 21:04
+updated: 2026-12-26 21:04
 actual_min: 0
 progress: 0
-state: planned
-worktree:
-branch:
+state: running
+worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0610-opentp1-xatmi
+branch: t0610-opentp1-xatmi
 depends: T0589
 claims: OpenTP1 runtime (XATMI, TX)
 ---
@@ -20,9 +22,12 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 
 ## Time
 
+- 2026-12-26 21:04 → (open) runtime-engineer
+
 ## Log
 
 - 2026-12-26 pm: created from T0589's split.
+- 2026-12-26 21:04 pm: dispatched, code first, no box.
 
 ## Result
 

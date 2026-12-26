@@ -6,8 +6,8 @@ priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.8
-actual_min: 5
-progress: 70
+actual_min: 22
+progress: 75
 depends: [T0754]
 updated: 2026-12-26
 claims:
@@ -17,7 +17,14 @@ claims:
   - crates/cobaltite-interp/tests/mf_assign_printer.rs
   - crates/cobaltite-java/tests/micro_focus.rs
   - apps/cobaltite-cli/tests/compile/assign-undeclared-mf.*
-  - docs/{,zh/,ja/}dialects/compatibility/{execution,option-effects}.md
+  - crates/cobaltite-semantics/{src/lib.rs,tests/options.rs}
+  - crates/cobaltite-rules/{src/lib.rs,unspecified/files.toml,tests/unspecified_files.rs}
+  - crates/cobaltite-java/src/Unspecified.java
+  - crates/cobaltite-lint/src/lib.rs
+  - apps/cobaltite-cli/tests/{graph,unspecified}.rs
+  - docs/{,zh/,ja/}dialects/compatibility/{README,execution,option-effects}.md
+  - docs/{,zh/,ja/}{unspecified-behaviour,evidence/README,using/lint,ai/graph-export/README}.md
+  - docs/unspecified-inventory.tsv
 ---
 
 ## Brief
@@ -27,35 +34,50 @@ Found by the reviewer of T0754, by reading: `crates/cobaltite-ir/src/files.rs` 6
 ## Time
 
 - 2026-12-26 20:24 → 2026-12-26 20:33 runtime-engineer (5 min; one session with T0754, split in half)
+- 2026-12-26 20:42 → 2026-12-26 21:02 runtime-engineer (17 min; one session with T0754)
 
 ## Log
 
 - 2026-12-26 20:24 pm: created from the report of T0754.
 - 2026-12-26 20:33 runtime-engineer: settled by the manuals, no contradiction; code, tests and docs written, not compiled. Progress 70%: first compile and run are left.
+- 2026-12-26 21:02 runtime-engineer: rework after RETURN written (UFI027, PRT004), not compiled. The pages of HRCDRHCDIR1D disagree by version; the first Result said otherwise and is replaced. Blocked: needs EC2.
 
 ## Result
 
-Patch C:/Users/lhttjdr/.cobaltite/patches/T0759.patch, after T0754.patch, on 190f81ac9 (checked: both apply in that order).
+Patch C:/Users/lhttjdr/.cobaltite/patches/T0759.patch, after T0754.patch, on 190f81ac9 (checked: both apply in that order and give the worktree). Not compiled, not run, not committed.
 
-The manuals agree in all versions with a page:
-- Default ASSIGN"DYNAMIC": cyadir of Object COBOL 4.1, Server Express 1.0 and 2.0; HRCDRHCDIR1D (read for 11.0).
-- An undeclared data-name-1 is declared implicitly: lrpdf2 of Object COBOL 4.1, Net Express 3.0 and 4.0, Server Express 1.0 and 2.2; lhpdf209 of Server Express 4.0 SP2 and Mainframe Express 3.0; HRLHLHPDF209 of 2.1 and 11.0.
-- Size: PIC X(255) in fhname of Net Express 3.0 to 5.1, Server Express 1.0 to 5.1, BKFHFHNAMES005; PIC X(65) in 2.2.2 of fhname of Object COBOL 4.1.
-- "Before the OPEN statement ... the program must give a value to the data item". What an unset item does is on none of these pages: run ends at OPEN (UFI010, as before for DYNAMIC).
-- PRINTER before a name is ignored (HRLHLHPDF209), so the word after it is the same item.
+What holds:
+- The word is anywhere else in the program (statement, SOURCE of a report, DYNAMIC in another SELECT): an implicit item, every version. Not set before OPEN: UFI010, as before for DYNAMIC.
+- The word is only in ASSIGN: 2.3U1, 2.3U2 (also level 18) and 6.0 open the file of the word, with the remark PRT004 (lint.portability.assigned-word). All other versions: UFI027, refused before anything runs; `unguaranteed` opens the file of the word with the warning of the point.
+- `MF:21` stands for 7.0 in releases/MF.toml, so it is UFI027, not 6.0.
+- SD of SORT: never refused, the word opens nothing.
+- Graph: the file of the word in 2.3U1/2.3U2/6.0 and where [unspecified] accepts UFI027 (the policy reaches the graph with the rules, and is in the key of a unit); else unknown.
+- Size: PIC X(65) at level 10 (COBOL 3.2, Object COBOL 4.1), also with DYNAMIC. Levels 1 to 9: no page; X(65) taken as the oldest page has it, marked assumed in MF-run.toml.
 
-Change: the semantics makes the item, as it did for DYNAMIC; run, compiled and Java take it from there. The name of another file is refused before anything runs. ASSIGN"EXTERNAL" and IBM are as before.
+PRT004 is shown by `check` and `lint`, not by `run`: `run` prints no remark, as for PRT002 and PRT003.
 
-**Stops programs which run on main today**: a program with `ASSIGN TO WORD`, WORD neither declared nor set, and no ASSIGN"EXTERNAL" ends at its first OPEN. The mainframe dialects of Micro Focus (OSVS to OS390, BS2000) set ASSIGN"EXTERNAL" and are not touched, nor is `SELECT F ASSIGN TO F`.
+**Stops programs which run on main today**: ASSIGN TO WORD, WORD nowhere else, no ASSIGN"EXTERNAL", in a version other than 2.3U1, 2.3U2 and 6.0 (UFI027). The mainframe dialects of Micro Focus set ASSIGN"EXTERNAL" and are not touched.
 
-To run on EC2, in the worktree with both patches (T0754 first alone if it is committed by itself: 1, 2, and `-p cobaltite-interp --test mf_assign_printer`):
+Evidence: docs/evidence/README.md#mf-assign-undeclared-word (table by version, web search in en, ja, zh). DuckDuckGo showed an image challenge.
+
+To run on EC2, in the worktree with both patches:
 1. `cargo check --locked --workspace --tests` (0 warnings)
-2. `cargo test --locked --no-fail-fast -p cobaltite-cli --test graph --test settings --test compile --test unspecified --test two_runs`
+2. `cargo test --locked --no-fail-fast -p cobaltite-cli --test graph --test settings --test compile --test unspecified --test two_runs --test project --test lint --test rules`
 3. `cargo test --locked --no-fail-fast -p cobaltite-interp`
-4. `cargo test --locked --no-fail-fast -p cobaltite-java --test micro_focus --test files_and_calls --test keyed_and_sorted`
-5. `cargo test --locked --no-fail-fast -p cobaltite-semantics -p cobaltite-lint -p cobaltite-graph -p cobaltite-rules`
+4. `cargo test --locked --no-fail-fast -p cobaltite-java --test micro_focus --test unspecified --test files_and_calls --test keyed_and_sorted`
+5. `cargo test --locked --no-fail-fast -p cobaltite-semantics -p cobaltite-lint -p cobaltite-graph -p cobaltite-rules` (with manual_pages and the registry tests)
 
-New tests, to be seen by name: interp `an_undeclared_word_is_an_item_which_the_program_sets_…`, `an_undeclared_word_which_is_not_set_names_no_file_…`, `words_which_are_no_item_…`; java `an_undeclared_word_of_assign_is_an_item_…`; compile case assign-undeclared-mf.
+Unspecified.java has the three rows of UFI027 by hand; if its test differs, COBALTITE_WRITE_UNSPECIFIED=1 writes them.
+
+New tests, to be seen by name:
+- interp mf_assign_printer: `an_undeclared_word_is_an_item_which_the_program_sets_…`, `the_size_of_the_item_by_version_…`, `a_word_which_only_assign_has_is_ufi027_…`, `a_word_which_only_assign_has_is_the_file_in_2_3_u1_2_3_u2_and_6_0_…`, `what_makes_an_undeclared_word_an_item_…` (REPORT, nested, GLOBAL), `the_word_of_a_sort_file_is_not_refused_…`, `an_undeclared_word_which_is_not_set_names_no_file_…`, `words_which_are_no_item_…`
+- semantics options: `a_word_which_only_assign_has_is_prt004_…`; rules unspecified_files: `assigned_word_point_…`
+- java micro_focus: `an_undeclared_word_of_assign_is_an_item_…`, `a_word_which_only_assign_has_ufi027_…`
+- cli unspecified: `a_word_which_only_assign_has_ufi027_with_copy_…`; graph: 11 new rows; compile case assign-undeclared-mf
+
+Merge notes:
+- UFI025 (T0667) and UFI026 (T0755): union in `POINTS`, files.toml, Unspecified.java, the table and list of unspecified-behaviour.md, the inventory; the totals there (410 points, UFI 11, 656 rows) count UFI027 only.
+- T0762 and T0755 change `assigned`/`assigned_name` in cobaltite-ir/src/files.rs: see the merge note of T0754. The block of `only_assigned` stays before the lookup of the item.
 
 ## Notes for others
 
@@ -64,3 +86,14 @@ New tests, to be seen by name: interp `an_undeclared_word_is_an_item_which_the_p
 - `run.files.assigned-name` of MF is still "assumed" in MF-run.toml (URR036), though the pages settle it.
 - 2026-12-26 20:33 pm: patch in review; tests in the next round.
 - 2026-12-26 20:42 pm: RETURN. HRCDRHCDIR1D differs by version. Decision: a word used elsewhere is an item; a word only in ASSIGN is the file name in 2.3 U1, 2.3 U2 and 6.0 (their page, with a warning), a registered point UFI027 elsewhere.
+- 2026-12-26 21:03 pm: second review started.
+
+### Review
+
+- 2026-12-26 21:05 reviewer: **RETURN** (T0759.patch, second round, by reading; not compiled, not run). The rule by version, UFI027 at its place (refuse, measured, unguaranteed; run, java, compile) and the evidence table are right.
+  1. Wrong advice in UFI027 (cobaltite-ir/src/files.rs), PRT004 (semantics/src/assigned.rs), docs/using/lint.md and execution.md ("To name the file by the word in every version"), three languages. EXTERNAL and ASSIGN"EXTERNAL" take what follows the last hyphen, in upper case: `ASSIGN TO OUT-FILE` opens `OUT-FILE` on main and in 2.3 U2, but `EXTERNAL OUT-FILE` opens `FILE`; `dataf` becomes `DATAF`. ASSIGN"EXTERNAL" also turns declared items of other SELECTs into external names. Same file as today: a literal, `ASSIGN TO "OUT-FILE"`. Tell it first; EXTERNAL only with that difference. Test it with a hyphen.
+  2. The user guide is missing: docs/using (en, zh, ja) has only the row of PRT004, nothing on UFI027. Needed: who is affected, the message, what to set (literal, EXTERNAL / ASSIGN"EXTERNAL", declare and MOVE, `UFI027 = "unguaranteed"`), with an example to copy. The message itself names neither the literal nor declaring the item.
+  3. X(65) for levels 1 to 9 is not harmless: a name over 65 characters is cut without a word and another file is opened, and LENGTH OF differs; test row MF:9 pins it without a page. Pipes and one-path refuse or register at these levels. Refuse there, or register a point.
+  4. Minor: in unspecified-behaviour.md (en, ja; check zh) UFI027 stands before the indented "Tests:" line of UFI016 to UFI018, which now reads as its own. Put it after that line. compatibility/README.md: PRT004 comes from `check` and `lint`, not from a run.
+  - PRT004 not in `run`: enough. No remark is printed by `run` (PRT002, PRT003 the same), and the file is the one that main opens.
+- 2026-12-26 21:06 pm: second review RETURN, four points sent; UFI032 reserved for the size at levels 1 to 9.

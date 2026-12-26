@@ -1,13 +1,13 @@
 ---
 id: T0752
 title: Pro*COBOL Java - a text table that a block only reads can come back from the JDBC driver with other characters (AL32UTF8)
-state: running
+state: blocked
 priority: high
 owner: procobol-engineer
 size: S
 estimate_h: 0.7
-actual_min: 30
-progress: 75
+actual_min: 45
+progress: 85
 depends: [T0686]
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0686-given-tables
 branch: t0752-java-block-tables
@@ -28,6 +28,7 @@ Measured by T0686 at a real Oracle: at AL32UTF8 the driver returns a text table 
 
 - 2026-12-26 19:52 → 20:17 procobol-engineer (25 min, T0752, T0737 and T0711 together)
 - 2026-12-26 20:20 → 20:25 procobol-engineer (probe of the assumptions on EC2)
+- 2026-12-26 20:27 → 20:42 procobol-engineer (rework of T0752, T0737 and T0711, then T0757)
 
 ## Log
 
@@ -37,6 +38,8 @@ Measured by T0686 at a real Oracle: at AL32UTF8 the driver returns a text table 
 
 ## Result
 
+Patch: `C:/Users/lhttjdr/.cobaltite/patches/T0752.patch` on bb79e92c7, then `T0757.patch`. Probe programs: `C:/Users/lhttjdr/.cobaltite/patches/T0752-probe/`.
+
 Code first, uncommitted, nothing compiled or run. One patch for the three tasks, on bb79e92c7: `C:/Users/lhttjdr/.cobaltite/patches/T0752.patch` (30 files).
 
 What Java does now:
@@ -44,29 +47,24 @@ What Java does now:
 - **T0752**: a host table of texts or numbers whose elements a block reads, or which is at more than one place, is a local table of the wrapped block; one which is only read does not come back at all. The driver binds only a table whose only place gets a value, and a table as a whole.
 - **T0737**: a CHARF scalar is a `CHAR(n BYTE)` of the block and a host table of CHARF a table of such elements, at both databases; USQ051 as in run.
 - **T0711**: the mode of a parameter comes from the declaration in the block, else from DBMS_UTILITY.NAME_RESOLVE and ALL_ARGUMENTS.IN_OUT, else from compiling. The translation note of T0686 about calls which may not run and its module `plsql.rs` are gone, as the difference is.
-- The onlyReadTable message ends with "refused after the block ran".
+- **RETURN**: a block with a RETURN statement of its own is the body of a local procedure of the wrap (`returnsItself`), and the ORA-06512 line of the call is taken out (`withoutCallLine`). Other blocks go as before.
+- **Incomplete character at the end of a CHARF which goes in**: only read (IN parameters too): a VARCHAR2 of its bytes, as on main; may be given a value or mode unknown: refused before the block. An element of a CHARF table which goes in: always refused (main refused every CHARF table).
+- **Dictionary**: by OWNER, PACKAGE_NAME and OBJECT_NAME; one question per execution for all arguments, only where the block does not tell; no cache, about 0.6 ms each time (0.61 to 0.65 measured for one argument; the question for several was not measured).
+- **Whole table of an unknown mode**: refused before the block, with the argument and the way out; the check after the block is gone.
+- **Overloads**: `TO_NUMBER('0')` in the place of a number.
 
-Programs refused now which ran before: none on purpose. A CHARF which a block only reads, with NLS_LANG in another set, is now sized by its value; a value over 32767 bytes there is refused.
+Still refused in Java: CALL with a CHARF OUT; a CHARF which a block may give a value with NLS_LANG in another set (at `USQ051=measured` too); a table of CHARF whose elements differ in bytes in the set of the database; CHARF, STRING and CHARZ tables as a whole, STRING and CHARZ tables in any block.
 
-Still refused in Java: CALL with a CHARF OUT; a CHARF which a block may give a value with NLS_LANG in another set (at `USQ051=measured` too); a table of CHARF whose elements differ in bytes in the set of the database; CHARF, STRING and CHARZ tables as a whole, STRING and CHARZ tables in any block; a table as a whole of an unknown mode (overloads which do not agree, database links), after the block, if it did not come back as it was.
+Known difference left: a read-only CHARF with an incomplete last character is a VARCHAR2, so PL/SQL does not compare it blank-padded with another variable or literal, as run does. A formal parameter `IN CHAR` kept the bytes in the probe and could close it.
 
-EC2 (box name `t0686-given-tables`, `--locked --no-fail-fast`):
+**Nothing compiled or run since the rework.** Next round, box name `t0686-given-tables`, `--locked --no-fail-fast`:
 
 1. `cargo check --locked --workspace --tests`, 0 warnings.
-2. `cargo test -p cobaltite-java`; `-p cobaltite-description --lib`; `-p cobaltite-interp --test sql`; `-p cobaltite-rules` (with `--test manual_pages`).
-3. `tools/oracle-test.sh` whole, both databases. Before: 101+13+54+8; now two tests more in oracle.rs, `the_mode_of_a_parameter_by_the_data_dictionary_guid_1f535054` and `host_tables_of_char_which_java_refuses_in_a_block_guid_f737a34f`.
-4. Then delete `target/tmp` of the worktree on the box.
+2. `cargo test -p cobaltite-java`; `-p cobaltite-description --lib`; `-p cobaltite-interp --test sql`; `-p cobaltite-rules`. For T0757 also `-p cobaltite-core`, `-p cobaltite-parser`, `-p cobaltite-semantics`, `-p cobaltite-interp` and golden full (tokens and SQL.kg changed).
+3. `tools/oracle-test.sh`, both databases. New in oracle.rs, to be found by name: `the_mode_of_a_parameter_by_the_data_dictionary_guid_1f535054`, `host_tables_of_char_which_java_refuses_in_a_block_guid_f737a34f`, `a_block_which_ends_by_return_gives_its_values_back`, `a_charf_which_ends_with_an_incomplete_character_in_a_block_guid_c6e97cc3`, `an_element_which_is_longer_in_the_set_of_the_database_6_10`, `a_longer_value_at_a_database_in_ja16sjis_usq051`; with T0757 `a_range_of_host_variables_plsql_example_12_28`.
+4. Delete `target/tmp` of the worktree on the box.
 
-To be measured there, the code assumes it:
-
-- a local CHAR(4 BYTE) drops a first byte of JA16SJIS alone at the end as the bind of run does (`block-4182`, `blocktable-charf`); if not, Java needs more work;
-- NAME_RESOLVE with context 1 for a top-level procedure, a quoted name, a synonym and a schema (the page says "for 2 part names");
-- the driver takes an IN-only table, and a bound table assigned to a local type of another element size;
-- ORA-06502 through the local table has a text which `tooSmall` knows; ORA-06513 or other lines may need `<name>.jdbc.out` for hosttab, overload and storedsql;
-- whether the driver fails or changes values for a whole table of an unknown mode (`overloaded`, `table-overloaded`);
-- what the interpreter says for the `overloaded-*` cases of t0656.
-
-Found, not fixed: `given_values` (Rust and Java) counts `:k.COUNT` as a bind variable of its own, so the checks of USQ051 and USQ056 by index are shifted for the later bind variables of such a block. The new Java path goes by names.
+Not measured, may fail there: hosttab, overload and storedsql may need a `.jdbc.out`; an element of 20000 bytes of JA16SJIS which has 30000 at the database, through the driver; DBMS_OUTPUT.GET_LINES into a host table.
 
 Reference pages added: `reference/oracle/plsql-packages-19/DBMS_UTILITY.html`, `reference/oracle/database-reference-19/ALL_ARGUMENTS.html` (main checkout; the S3 backup needs a sync).
 - 2026-12-26 20:17 pm: written, not compiled; review of the patch started; tests in the next EC2 round (batch 283).
@@ -120,3 +118,14 @@ Changes to come:
 Read and found right: names of the wrap against those of the block, labels, handlers (nothing comes back after an error, as in run), NULL elements and holes, `:k.COUNT`, a table at several places, line numbers and the prefix of line 1. No compile error seen. Docs: en, zh and ja agree, no task ids of open work, "not yet" with reasons.
 - 2026-12-26 20:23 pm: review RETURN; decisions sent (refuse an unknown mode before the block, block as a local procedure because of RETURN, no cache, one query per block).
 - 2026-12-26 20:26 pm: measured (table in Result): the assumption on half characters holds for what a block returns, not for what the program sends. Rework decided, code first; tests in the next round.
+- 2026-12-26 20:43 pm: review started; tests in the next EC2 round (batch 283).
+
+### Review, second round
+
+2026-12-26 20:46 cobaltite-reviewer, the findings and the rework only, by reading; nothing compiled or run. **PASS**, on condition of the runs listed in Result.
+
+- RETURN: `returnsItself` skips declared and nested subprograms, strings, q-quotes and comments; labels, GOTO, handlers and inner blocks are found and tested. A subprogram with `WHILE x = CASE ... END LOOP` ends too early for it, which can only give the local procedure without need (one line more in FORMAT_CALL_STACK), not lose a value.
+- ORA-06512: only the last line, only with the local procedure, and not where it is the only one (an error after the call).
+- An incomplete character at the end of a CHARF: refused before the block where a value may come back or it is an element that goes in; tests at both character sets. The VARCHAR2 comparison is T0765.
+- The untested refusals (32767 bytes) and the longer element in the set of the database have tests now.
+- 2026-12-26 20:47 pm: review PASS; waits for the EC2 round.

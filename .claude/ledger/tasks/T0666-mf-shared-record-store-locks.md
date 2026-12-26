@@ -7,8 +7,8 @@ owner: runtime-engineer
 size: M
 estimate_h: 1.6
 started: 2026-12-26 12:25
-updated: 2026-12-26 20:32
-actual_min: 19
+updated: 2026-12-26 20:48
+actual_min: 20
 progress: 70
 depends: [T0667]
 ---
@@ -25,6 +25,7 @@ Two opens of one path with AUTOLOCK, FILESHARE or MS LOCKING are refused today (
 ## Time
 - 2026-12-26 12:25 → 2026-12-26 12:38 manual-researcher (13 min, T0666 and T0667 together)
 - 2026-12-26 20:26 → 2026-12-26 20:32 runtime-engineer
+- 2026-12-26 20:42 → 2026-12-26 20:43 runtime-engineer (test asked for by the review)
 
 ## Log
 
@@ -276,3 +277,9 @@ Tests of a common store in Java
 
 For T0672: the panic `expect("the record exists")` (`keyed.rs`, `rewrite_in` and `delete_here`) becomes reachable for indexed files too once the refusals are lifted. It must be fixed there first.
 - 2026-12-26 20:35 pm: review PASS for the box; one more test asked for.
+- 2026-12-26 20:48 runtime-engineer: test `a_file_replaced_between_two_readers_hrlhlhcpro01u019` added (two_runs.rs; run, compiled, Java). T0666.patch is new and goes on c94e240f4 + T0667b.patch. Not compiled or run; needs EC2.
+
+### Review
+
+New test `a_file_replaced_between_two_readers_hrlhlhcpro01u019` (T0666.patch, 2026-12-26, by reading only): **PASS**. It covers what was asked, in run, compiled and Java; the expected output follows from the code.
+- 2026-12-26 21:04 pm: review PASS; waits for the EC2 round.

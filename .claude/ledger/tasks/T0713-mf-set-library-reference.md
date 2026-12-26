@@ -1,7 +1,7 @@
 ---
 id: T0713
 title: Micro Focus - SET of a class library object into a reference typed for a library class or Base: misleading refusal
-state: review
+state: ready-to-merge
 priority: high
 owner: runtime-engineer
 size: S
@@ -101,3 +101,9 @@ T0745: `add_method` reserves `<name>Text` with the name, so an item called so ge
 
 INSTANCE OF in Java and compiled programs: refused before anything is made, with "the instance-of condition (HRLHLHPDF60M)", tested in both (java/tests/objects.rs:1656, cli/tests/compile.rs:1017).
 Minor 5: the version table still says "of classes written in COBOL" for INSTANCE OF (docs/dialects/compatibility/execution.md:1466, and the row in zh and ja); the interpreter takes library objects now.
+- 2026-12-26 20:43 pm: review started; tests in the next EC2 round (batch 283).
+
+### Review
+
+2026-12-26 20:50 reviewer, 2189b8564 (my open point only, by reading): **PASS**. The class objects of CobolPicX32, PicXToObject and CobolComp5Association are refused as clones, no longer answered false; tested at the place with and without ONLY; docs in three languages follow.
+- 2026-12-26 20:51 pm: review PASS (2189b8564).

@@ -1,13 +1,13 @@
 ---
 id: T0711
 title: Pro*COBOL Java - ask the data dictionary for the direction of an argument where compiling the block does not tell
-state: running
+state: blocked
 priority: high
 owner: procobol-engineer
 size: S
 estimate_h: 0.8
 actual_min: 0
-progress: 75
+progress: 85
 depends: [T0686]
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0686-given-tables
 branch: t0752-java-block-tables
@@ -35,6 +35,8 @@ After T0686 Java refuses a block that ran right on main: an empty OUT or IN OUT 
 
 ## Result
 
+Reworked with T0752 after the review; see the Result of T0752. Not compiled yet.
+
 The mode of a parameter comes from the declaration in the block or ALL_ARGUMENTS, also for synonyms and overloads which agree; `P(:E(1), :T)` is no longer refused. Database links and overloads which do not agree stay refused. Patch, tests to run and what is to be measured: Result of T0752.
 - 2026-12-26 20:17 pm: written, not compiled; review of the patch started; tests in the next EC2 round (batch 283).
 
@@ -50,3 +52,9 @@ The mode of a parameter comes from the declaration in the block or ALL_ARGUMENTS
 
 Right as read: remote routines and synonyms for them (DBLINK) give no mode; a missing privilege or object gives none and falls to compiling; overloads count only where they agree; named notation, schema, nested calls, names which the block declares itself. The note of T0686 and `plsql.rs` are gone with their test, and docs in three languages follow.
 - 2026-12-26 20:23 pm: review RETURN; decisions sent (refuse an unknown mode before the block, block as a local procedure because of RETURN, no cache, one query per block).
+- 2026-12-26 20:43 pm: review started; tests in the next EC2 round (batch 283).
+
+### Review, second round
+
+2026-12-26 20:46 cobaltite-reviewer, by reading; nothing compiled or run. **PASS**, on condition of the runs in Result of T0752. `TO_NUMBER('0')` with a test of the pair PLS_INTEGER and NUMBER; a whole table of an unknown mode is refused before `execute()`, and the test proves by a row of an autonomous transaction that nothing ran; one question per execution for all arguments, asked by names (test on DBMS_OUTPUT); a quoted name with a whole table is pinned.
+- 2026-12-26 20:47 pm: review PASS; waits for the EC2 round.

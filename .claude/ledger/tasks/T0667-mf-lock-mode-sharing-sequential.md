@@ -7,8 +7,8 @@ owner: runtime-engineer
 size: M
 estimate_h: 1.6
 started: 2026-12-26 12:25
-updated: 2026-12-26 20:25
-actual_min: 70
+updated: 2026-12-26 20:48
+actual_min: 77
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0667-record-locks
 branch: t0667-record-locks
 progress: 95
@@ -25,6 +25,7 @@ Piece D of T0628 (Result): LOCK MODE IS, SHARING, OPEN WITH LOCK and READ WITH [
 - 2026-12-26 19:12 → 2026-12-26 19:39 runtime-engineer
 - 2026-12-26 19:40 → 2026-12-26 20:01 runtime-engineer
 - 2026-12-26 20:03 → 2026-12-26 20:25 runtime-engineer (second review)
+- 2026-12-26 20:36 → 2026-12-26 20:42 runtime-engineer (third review)
 
 ## Log
 
@@ -159,3 +160,30 @@ Right
 
 Not of this change: MS `LOCKING IS EXCLUSIVE` on a sequential file counts as no clause, so two runs both get 00 in silence. For T0674.
 - 2026-12-26 20:35 pm: third review: RETURN, small; INPUT + MANUAL beside a writer without a clause gets the 9/065 of the table instead of a note.
+
+## After the third review (runtime-engineer, 2026-12-26 20:48)
+
+Patch C:/Users/lhttjdr/.cobaltite/patches/T0667b.patch on c94e240f4, uncommitted, not compiled or run. state blocked: needs EC2.
+
+- INPUT with MANUAL, AUTOMATIC or SHARING beside a sequential file which another run writes: 9/065 beside one without a clause, in both orders, in run, compiled and Java (HRLHLHPDFA07). Beside one with AUTOLOCK that writes it is refused, as both could have it with record locks.
+- How: two more empty files beside the data, `.cobaltite-writes` (a writer without a clause or with AUTOLOCK) and `.cobaltite-reads` (INPUT with a clause), each looked for by the other group after the main lock. Cost: a writer without a clause makes one more lock file for each OPEN.
+- A program without any clause changes in one case only: its OPEN I-O, EXTEND or OUTPUT gets 9/065 while another run reads the file with a clause. That is the second order asked for. Runs without a clause among themselves are as before.
+- Two which come at the same moment: the reader looks for 50 ms and the writer for 200 ms, so normally one stays; both can get 9/065.
+- RM on sequential files **stops programs which run on main**: two runs with RM and I-O or EXTEND on one record sequential file, such as a common log, end with exit 3; and with RM on one side only it is 9/065, now also for its INPUT beside a writer without RM.
+- Tests: `rm_between_runs_with_a_sequential_file_...` and ten more cases in `sequential_lock_mode_between_runs_...` (two_runs.rs, all three ways); `sequential_file_of_two_runs_...` (whole matrix) and `sequential_reader_beside_a_writer_...` (one_path.rs).
+- Docs in three languages: execution.md and the compatibility README tell that files without a clause and without RM, or with AUTOLOCK, are not kept apart from each other yet, with the 9/065 of the table. Inventory lines of UFI024 and UFI025 corrected.
+- 2026-12-26 20:49 pm: patch in review; tests in the next EC2 round (batch 283).
+
+### Review
+
+Fourth review, T0667b.patch on c94e240f4 (2026-12-26, by reading only): **RETURN**, one defect.
+
+- **Confirmed by reading**: a writer without a clause that will fail turns away innocent readers. `marked` (`crates/cobaltite-runtime/src/one_path.rs:269`) takes `.cobaltite-writes` first and then looks up to about 200 ms for `.cobaltite-reads`. R1 has the file `INPUT` with a clause; W without a clause opens `I-O` and will get 9/065; R2 (`INPUT` with a clause) opens in that time, sees W's mark, gives up after about 40 ms and gets 9/065, or exit 3 where R1 has MANUAL, AUTOMATIC or RM. Only readers have the file then. A W that repeats its `OPEN` makes it frequent. Java the same (`CobolFile.java`, `isMarked`).
+- Low-cost fix: the writer looks for `.cobaltite-reads` without its mark first and gives up there; then marks and looks again. A short exclusive gate lock around mark and look would also give exactly one winner. Test: R1 holds, W fails repeatedly, R2 gets 00 (run, compiled, Java).
+- Table 14-3 (HRLHLHPDFA07) does say it for the opener without a clause: `I-O` and `EXTEND` are NO OTHER, a row closed in every cell; `OUTPUT` never succeeds.
+- Two runs without any clause do not get 9/065 from each other: their locks are shared, and they look only for `.cobaltite-reads`.
+- Same moment, one reader with a clause and one writer: normally the writer stays. Both lose if the reader is delayed or several readers follow each other.
+- Programs that never use a clause: one more small file made and removed for each writing `OPEN`, none for `INPUT`. After a kill an empty, unlocked file can stay; it blocks nobody.
+- Run, compiled and Java agree by reading; the points of the third review are done.
+- 2026-12-26 21:04 pm: review RETURN (gate lock around mark and look); sent to the author.
+- Added to the fourth review (user guide rule of the skill `task-work`): T0667b changes nothing in `docs/using/`. It stops or alters programs that run on main (RM with `I-O` or `EXTEND` on one record sequential file in two runs ends with exit 3; `INPUT` with a clause or RM beside a writer without one gets 9/065). `docs/using/input/README.md:498` must say in en, zh and ja who is affected, the message or status they see, and what to set, with an example to copy.

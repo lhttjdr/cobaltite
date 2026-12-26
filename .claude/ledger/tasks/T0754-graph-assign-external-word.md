@@ -1,12 +1,12 @@
 ---
 id: T0754
 title: Graph - the file name of ASSIGN TO EXTERNAL word is not known, so programs that share a file are not joined
-state: running
+state: blocked
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.4
-actual_min: 30
+actual_min: 33
 progress: 90
 depends: [T0730]
 commits: [190f81ac9]
@@ -29,11 +29,13 @@ Defect found by T0730: ASSIGN TO EXTERNAL DATAF, or ASSIGN TO DATAF with ASSIGN"
 
 - 2026-12-26 19:55 → 2026-12-26 20:21 runtime-engineer (26 min)
 - 2026-12-26 20:24 → 2026-12-26 20:33 runtime-engineer (4 min; one session with T0759, split in half)
+- 2026-12-26 20:42 → 2026-12-26 21:02 runtime-engineer (3 min; one session with T0759)
 
 ## Log
 
 - 2026-12-26 19:55 pm: created from the report of T0730.
 - 2026-12-26 20:21 runtime-engineer: written, run on EC2 and committed 190f81ac9; box left, its folder deleted. The first run found that GnuCOBOL makes a data item of an undeclared word, so the docs and the test say unknown there.
+- 2026-12-26 21:02 runtime-engineer: option-effects.md corrected in three languages; a qualifier after a plain name is an item. Patch written again, not compiled. Blocked: needs EC2.
 
 ## Result
 
@@ -61,6 +63,17 @@ Merge with 3a48bace3 (T0721) and T0755:
 - `Lowerer::assigned` stays a match on `Program::assigned_to`; drop `self.printer`, `nodes(&to).first()` and `only(&to)` of T0755, whose first-name rule is in `assigned_to`.
 - `assigned_to_printer` keeps only the case without a name; its arm for a qualifier moves into `AssignedTo::Qualified(name, qualifier)`, with `name_in_item`.
 - `dynamic_items` of build.rs: take the version of T0759 (it takes the first name).
-- mf_assign_printer.rs: take `the_first_of_several_names_after_printer_counts…` of T0755. option-effects.md: take the line on several names of 3a48bace3; this branch still says refused.
+- mf_assign_printer.rs: take `the_first_of_several_names_after_printer_counts…` of T0755. option-effects.md: both sides say now that the first of several names counts; take one line.
 - 2026-12-26 20:33 pm: patch in review; tests in the next round.
 - 2026-12-26 20:42 pm: code PASS, one docs line to correct in three languages.
+
+Merge note for T0762 (its grammar gives `ASSIGN TO N OF G` a `qualifier` node after the name):
+- `assigned_to` in cobaltite-semantics/src/assigned.rs takes a name with a qualifier as `AssignedTo::Qualified`, plain, after DYNAMIC and after PRINTER; after EXTERNAL it is `Other`. The graph says unknown for both. It holds with and without that grammar.
+- Without it the clause with a plain qualified name does not parse, so that row of the graph test comes with T0762: add `("mf", "", "N OF G", None)` and `("mf", "", "DYNAMIC N OF G", None)` to `files_assigned_to_words_…`.
+- In cobaltite-ir/src/files.rs `AssignedTo::Qualified` is refused; T0762's `assigned_qualified` takes its place, and its error for EXTERNAL goes to the arm of `Other` or a variant of its own.
+- T0762 ignores every device before a name (DISK, KEYBOARD, DISPLAY, also after EXTERNAL and DYNAMIC); `assigned_to` knows PRINTER only. Its `assigned_device` has to move into `assigned_to`, so that run and graph keep one rule.
+
+### Review
+
+- 2026-12-26 21:05 reviewer: **PASS** (T0754.patch, by reading; not compiled, not run). The three lines of option-effects.md (en, zh, ja) say that the first name counts. A name with a qualifier is `AssignedTo::Qualified`: plain, after DYNAMIC and after PRINTER; `Other` after EXTERNAL; refused by the lowering, unknown in the graph. Untested until T0762's grammar gives the node (the author's merge note has the rows): they must come with that merge.
+- 2026-12-26 21:06 pm: second review PASS; waits for the EC2 round.

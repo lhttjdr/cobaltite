@@ -39,3 +39,35 @@ It is part of patches/T0703.patch, as the library half of it decides T0703 (same
 Tests to run: parser.issues (new: micro_focus_words_of_copy_in_upper_case_hrlhlhcomp02), and the list of T0703.
 
 Open: EXEC SQL INCLUDE of OpenESQL is left as it was, words as written: its page (HRDBRHESQL0J) calls it the same as COPY, but takes sqlca.cpy for INCLUDE SQLCA.
+
+### Review
+
+2026-12-26 20:53 reviewer: **PASS** (by reading, nothing compiled or run), with corrections of the docs before the commit. The manuals do not contradict each other, so it is no registered point.
+
+Is there a clear page before 9.0? Yes, in every edition searched that has the full COPY statement page:
+
+- "Text-names and unquoted external-file-name-literals are always converted to upper case", and the same for libraries not in quotation marks. UNIX: COBOL for UNIX (HP MPE/iX 5.0, language-reference-71), Object COBOL 4.1 and 4.1.20, Server Express 1.0, 2.0, 2.0.11, 2.2, 4.0 to 4.0 SP2, 5.0 and 5.1, Studio Enterprise Edition 6.0 for UNIX. Also Net Express 3.0 to 5.1 and Mainframe Express.
+- HRLHLHCOMP02 in Japanese (常に大文字に変換される): Enterprise Developer 2.1 to 11.0, Visual COBOL 2.3 Update 2 to 11.0. In English: Enterprise Developer 2.1, Visual COBOL 7.0.
+- So the directive page (from 9.0 on, by the log of T0763; not in reference/ yet, not read by me) only repeats an older rule. No version loses anything without a page.
+
+Does it decide which file is found? Yes:
+
+- System Reference volume 1 of HP MPE/iX 5.0 (system-reference-1-45) "defines how the names used in the COPY statement relate to the physical files": "text-name is always mapped to upper case", "library-name is always mapped to upper case".
+- 6.6 of cycomp (Server Express 4.0 SP2, UNIX) has the same purpose: a text-name in upper case and in quotation marks is the same as an external-file-name-literal; the same for libraries. It recommends literals in lower case, which fits.
+
+Against it:
+
+- Tables 9-1 and 6-1 (`COPY f1` looks for f1.cbl): in the same sections as the rule, with placeholders. No contradiction.
+- A scan of the COPY examples in reference/micro-focus found no unquoted lower-case name shown with a lower-case file on UNIX. `copy Payroll` (HRLHLHEXAM07) shows no file; `copy "mfunit.cpy"` is in quotation marks.
+- COPYEXT, COBCPY and FOLD-COPY-NAME before 9.0 say nothing of it.
+
+Refusal or fallback: the refusal with this message is the better answer. A fallback to the lower-case file would take a file which the manuals say is not looked for. The message names what was looked for and both remedies (a literal, FOLDCOPYNAME). FOLDCOPYNAME"LOWER" lets a whole project with lower-case files run unchanged (HRCDRHCDIR3G).
+
+To correct in the docs (en, zh, ja), no new review:
+
+1. docs/evidence/micro-focus.md: "The page of FOLD-COPY-NAME tells ... not what holds without it" is not true from 9.0 on, by T0763. Add those pages once they are in reference/.
+2. The same list, and sources.md: the Japanese editions are 2.1 to 11.0, not 5.0 to 11.0; name 2.3 Update 2. "From Object COBOL 4.1" leaves out HP MPE/iX 5.0.
+
+For the PM: this stops programs which run on main today: a word in lower case with a file in lower case, on platform unix, and with no platform on every machine, Windows too. Tell the user.
+- 2026-12-26 20:57 pm: review PASS; two corrections of the docs sent to the author; waits for the EC2 round.
+- 2026-12-26 21:08 pm: user guide and message additions sent to the author.

@@ -116,3 +116,4 @@ Doubt, no change needed: the thread of the index reads directives and rule files
 
 To run: cobaltite-core (inputs), cobaltite-project, cobaltite-rules, cobaltite-lsp --test server, cobaltite-cli --test graph, project, input, and oracle and oracle_sjis with the database.
 - 2026-12-26 20:40 pm: third review PASS; waits for the next EC2 round.
+- 2026-12-26 21:08 pm: user guide and message additions sent to the author.

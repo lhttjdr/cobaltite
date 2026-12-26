@@ -1,8 +1,7 @@
 ---
 id: T0755
 title: Micro Focus - ASSIGN TO 'a' 'b' without PRINTER, a qualified name after PRINTER, PRINT-EXT("")
-state: running
-blocked: needs EC2
+state: blocked
 priority: high
 owner: runtime-engineer
 size: S
@@ -10,7 +9,7 @@ estimate_h: 0.4
 actual_min: 19
 progress: 70
 depends: [T0744]
-updated: 2026-12-26 20:23
+updated: 2026-12-26 20:43
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0721-printer-unix
 branch: t0755-assign-names
 ---
@@ -27,6 +26,8 @@ Left by T0744: the first two are refused though HRLHLHPDF209 settles them; PRINT
 
 - 2026-12-26 20:03 pm: created from the report of T0744.
 - 2026-12-26 20:23 runtime-engineer: code, tests and docs written, patch made; blocked: needs EC2.
+
+- 2026-12-26 21:09 runtime-engineer: user guide: section "ASSIGN" of docs/using/input/README.md (en, zh, ja), several names and UFI026; T0755.patch refreshed, only these three files changed (36 files).
 
 ## Result
 
@@ -72,3 +73,15 @@ No other defect found. Read and in order: the first name counts in the IR loweri
 Existing gap, not of this patch: `assignToClause` in Cobol.kg takes no qualifier after a plain name, so `ASSIGN TO N OF G` without PRINTER is not parsed, though HRLHLHPDF209 says all data-names can be qualified.
 - 2026-12-26 20:30 pm: review RETURN, small; fixes sent, no box.
 - 2026-12-26 20:33 pm: for the merge: three test rows (two here, one in 3a48bace3) expect a file LISTING for an undeclared word; with T0759 they set the item first. Joined code: Result of T0754.
+
+### After the review, 2026-12-26 20:43 runtime-engineer (time counted in T0762)
+
+- `PRINTER N OF G` with ASSIGN"EXTERNAL" is the point UFI026 (unspecified.files.assign-qualified-external), refused at every level: files.toml, Unspecified.java (three rows written by script from those of UFI017), inventory, unspecified-behaviour.md and evidence README (#mf-assign-qualified-external, with the search) in three languages. Tests: rules unspecified_files qualified_external_name_point_hrcdrhcdir1d_bkfhfhnames006; interp a_qualified_name_after_printer_is_an_item_hrlhlhpdf209 at the default, measured and unguaranteed.
+- New T0755.patch on 3a48bace3 (33 files), both tasks. mf.txt has now 2 new lines, not 3 (the FLAG pair is not refused there any more).
+- EC2, besides the list above: `-p cobaltite-java --test unspecified` (if red: COBALTITE_WRITE_UNSPECIFIED=1), `-p cobaltite-rules --test unspecified_files --test unspecified_sql`, `-p cobaltite-semantics --test options`.
+- Merge with T0667 (UFI025): the list POINTS of unspecified_files.rs, files.toml and the tables both get a line after UFI024.
+- 2026-12-26 20:43 pm: patch in review; tests in the next EC2 round (golden full for T0762, hashes.tsv regenerated).
+
+2026-12-26 reviewer, second pass of T0755.patch, by reading: PASS. UFI026 is registered, in the inventory and the evidence, and tested at its place at the default, measured and unguaranteed. "Refused at every level" is right where no reading is recorded, as for UFI017, and the message ends with "no level accepts it".
+- 2026-12-26 20:50 pm: review PASS; waits for the EC2 round. Merge with T0762 together (SHA256SUMS).
+- 2026-12-26 21:10 pm: user guide section ASSIGN written; join with T0759 at the merge; count the points in unspecified-behaviour.md once.

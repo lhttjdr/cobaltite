@@ -1,14 +1,14 @@
 ---
 id: T0681
 title: Micro Focus - call convention 1024 through a prototype (piece E)
-state: blocked
+state: running
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.6
-actual_min: 10
+actual_min: 13
 progress: 85
-updated: 2026-12-26 20:41
+updated: 2026-12-26 21:01
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0663-routines-returning
 branch: t0681-prototype-rest
 depends: [T0679]
@@ -23,9 +23,11 @@ Evidence, files and page IDs: tasks/T0657-mf-program-prototypes-callconv.md, Res
 ## Time
 
 - 2026-12-26 20:04 → 20:41 runtime-engineer (one session for T0756, T0681 and T0682; 10 min of it here)
+- 2026-12-26 20:51 → 21:01 runtime-engineer (one session for T0681 and T0682; 3 min of it here)
 
 ## Log
 
+- 2026-12-26 21:01 runtime-engineer: review point done: the class counts only after RETURNING; patch renewed, nothing compiled; blocked: needs EC2.
 - 2026-12-26 20:41 runtime-engineer: code, tests and docs written, nothing compiled; blocked: needs EC2.
 - 2026-12-26 19:18 pm: test wanted here too: a prototype with an object reference after RETURNING, under both conventions (gap named by the final review of T0663).
 
@@ -42,11 +44,44 @@ All three tasks are one patch, `C:/Users/lhttjdr/.cobaltite/patches/T0681.patch`
 ```
 cd C:/Users/lhttjdr/.cobaltite/ec2
 ./ec2.sh t0663-routines-returning 'cargo check --locked --workspace --tests'          # 0 warnings
-./r.sh 'cargo test --locked --no-fail-fast -p cobaltite-rules'                       # lib, mf_directives, unspecified*, manual_pages
-./r.sh 'cargo test --locked --no-fail-fast -p cobaltite-semantics -p cobaltite-ir -p cobaltite-native'
-./r.sh 'cargo test --locked --no-fail-fast -p cobaltite-interp --test micro_focus_prototypes --test micro_focus_conventions --test micro_focus_dbcs --test micro_focus --test objects'
-./r.sh 'cargo test --locked --no-fail-fast -p cobaltite-java --test micro_focus --test objects --test sql --test programs --test unspecified'
-./r.sh 'cargo test --locked --no-fail-fast -p cobaltite-cli --test compile --test json --test unit_test --test unspecified'
+./ec2.sh t0663-routines-returning 'cargo test --locked --no-fail-fast -p cobaltite-rules'                       # lib, mf_directives, unspecified*, manual_pages
+./ec2.sh t0663-routines-returning 'cargo test --locked --no-fail-fast -p cobaltite-semantics -p cobaltite-ir -p cobaltite-native'
+./ec2.sh t0663-routines-returning 'cargo test --locked --no-fail-fast -p cobaltite-interp --test micro_focus_prototypes --test micro_focus_conventions --test micro_focus_dbcs --test micro_focus --test objects'
+./ec2.sh t0663-routines-returning 'cargo test --locked --no-fail-fast -p cobaltite-java --test micro_focus --test objects --test sql --test programs --test unspecified'
+./ec2.sh t0663-routines-returning 'cargo test --locked --no-fail-fast -p cobaltite-cli --test compile --test json --test unit_test --test unspecified'
 ```
 
 `Unspecified.java` was changed by text replacement with calls.toml; if its test disagrees: `COBALTITE_WRITE_UNSPECIFIED=1 cargo test --locked -p cobaltite-java --test unspecified`. No golden: no grammar change.
+- 2026-12-26 20:43 pm: review started; tests in the next EC2 round (batch 283).
+
+After the review: the class of an object reference counts only after RETURNING (`is_same_with_class`); arguments and definitions as on main. No page found which makes it a condition of an argument of a call prototype; HRLHLHPDF620S004 does so for CALL ... AS only. Test: `classes_of_object_references_as_arguments_hrlhlhdpf602`.
+
+Programs which run on main and stop with this (default level):
+
+- a CALL with a call prototype whose RETURNING is an object reference of another class than the item of the CALL, also inside a group (UCA030);
+- a CALL of a name with several call prototypes which differ in the class of the object reference after RETURNING (UCA032);
+- a program with a program prototype (IS PROTOTYPE) in its source which describes it otherwise (UCA031);
+- only at `unguaranteed`: NX"..." and GX"..." with NSYMBOL"DBCS" as an argument of a CALL with a call prototype, now not supported.
+
+### Review
+
+2026-12-26 20:50 reviewer, T0681.patch on 2189b8564 (by reading, nothing compiled): **RETURN**, one point.
+
+1. crates/cobaltite-semantics/src/prototypes.rs:1111 (is_same with class_named) also changes arguments and definitions, not only RETURNING. An argument OBJECT REFERENCE Dog for a prototype parameter OBJECT REFERENCE ran and is now UCA034; a program in the same source whose object parameter names another class than its call prototype is now UCA031. Both stop by default. Neither has a test at its place (default and unguaranteed), and execution.md does not say it.
+
+sjz1742952238557: the page says only "a prototype that specifies the RM call-convention (1024)", so it allows EXTERNAL and PROTOTYPE. No point to register; the evidence records the reading.
+- 2026-12-26 20:51 pm: review RETURN; decisions sent to the author.
+- 2026-12-26 21:02 pm: second review started.
+
+### Review 2
+
+2026-12-26 21:04 reviewer, renewed T0681.patch on 2189b8564 (by reading, nothing compiled): **RETURN**, docs and one test; no defect found in the code. Point 1 of the first review is fixed (arguments and definitions as on main, tested).
+
+1. docs/using (en, zh, ja) has nothing on call prototypes. Missing: who is affected (RETURNING an object reference of another class than in the call prototype; several prototypes of a name which differ in it; a program which differs from its IS PROTOTYPE), the three messages, what to do (describe the item as the prototype has it, or `UCA030`, `UCA031`, `UCA032` at `unguaranteed` on the command line and in cobaltite.toml, and what then runs; not UCA030 with SEVERE), and for a nonnumeric RETURNING with 1024 the prototype to add. One example each.
+2. docs/dialects/compatibility/execution.md:151-159 (and zh, ja) does not say that the class of an object reference after RETURNING counts for UCA030 and UCA032, and not for arguments.
+3. No test has an object reference inside a group after RETURNING (Result says it stops with UCA030). The new object cases of UCA030 and UCA032 are tested at the default only.
+
+Pages: UCA030 rests on HRLHLHDPF602, format 2 (RETURNING has the same data definition). UCA032: HRLHLHPDF101 allows several prototypes, no page tells which counts, so the case with another class follows from HRLHLHDPF602 and the registered point; right to ask. UCA031: no Micro Focus page demands it for programs (ISO/IEC FCD 1989:2001, 10.5.2 only), so a registered point is right. NX/GX at `unguaranteed`: not supported, said so.
+
+The list of programs that stop lacks those of T0682: see its Review 2.
+- 2026-12-26 21:05 pm: second review: code right; docs, user guide and one test to add. Sent to the author.
