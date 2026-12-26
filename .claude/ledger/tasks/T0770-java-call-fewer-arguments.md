@@ -28,3 +28,4 @@ crates/cobaltite-java/src/calls.rs:471, :585 and `needed` at :700 (also on main)
 
 ## Notes for others
 - 2026-12-26 21:21 pm: paused by the user (token limit); agent stopped, work uncommitted in the worktree, may be ahead of the saved patch. Resume here.
+- 2026-12-27 00:32 pm: resumed.

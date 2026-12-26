@@ -7,8 +7,8 @@ owner: runtime-engineer
 size: M
 estimate_h: 1.6
 started: 2026-12-26 12:25
-updated: 2026-12-26 21:20
-actual_min: 93
+updated: 2026-12-26 21:21
+actual_min: 94
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0667-record-locks
 branch: t0667-record-locks
 progress: 95
@@ -28,6 +28,7 @@ Piece D of T0628 (Result): LOCK MODE IS, SHARING, OPEN WITH LOCK and READ WITH [
 - 2026-12-26 20:36 → 2026-12-26 20:42 runtime-engineer (third review)
 - 2026-12-26 21:04 → 2026-12-26 21:11 runtime-engineer (gate, user guide)
 - 2026-12-26 21:11 → 2026-12-26 21:20 runtime-engineer (fifth review)
+- 2026-12-26 21:21 → 2026-12-26 21:21 runtime-engineer (mark before the look)
 
 ## Log
 
@@ -228,12 +229,13 @@ The part of my last report which was not delivered had nothing beyond the "Added
 
 ## After the fifth review (runtime-engineer, 2026-12-26 21:20)
 
-Nothing compiled or run. Patches of 21:20, in order T0667b, T0666, T0764 on c94e240f4; they give the tree of the worktree.
+Nothing compiled or run. Patches of 21:21, in order T0667b, T0666, T0764 on c94e240f4; they give the tree of the worktree.
 
-- Code (`marked`, `isMarked`): a gate which stays busy no longer gives 9/065. The run goes on without it: 9/065 only if the other group's mark is there. Rest: without the gate, one of each group which come in the same moment can both have the file.
-- Tests: `a_gate_which_stays_closed_hrlhlhpdfa07` (one_path.rs), `a_gate_which_stays_closed_keeps_no_writer_out_hrlhlhpdfa07` (two_runs.rs, all ways beside each other).
+- Code (`marked`, `isMarked`): a gate which stays busy no longer gives 9/065. The run goes on without it: 9/065 only if the other group's mark is there. The mark comes before the look, with and without the gate, and goes again if the other group is there: so two of both groups never have the file together, also beside a run which the system stopped between its look and its mark. Without the gate two which come in the same moment can both get 9/065.
+- Tests: `a_gate_which_stays_closed_hrlhlhpdfa07` (one_path.rs, also 5 rounds of one reader against one writer without the gate), `a_gate_which_stays_closed_keeps_no_writer_out_hrlhlhpdfa07` (two_runs.rs, all ways beside each other).
 - Guide: the example is `OPEN EXTEND ... WITH LOCK` without LOCK MODE. Test `the_log_of_the_guide_...`: SEQUENTIAL with no directive, `RM"ANSI"` and plain `RM`; LINE SEQUENTIAL with none and `RM"ANSI"`. `lock_mode_of_lines_keeps_no_run_out_...`: LOCK MODE IS EXCLUSIVE there gives 00 to both.
 - Guide: advice for readers and the table redone; new cases MANUAL and AUTOMATIC writers beside AUTOLOCK (exit 3) in `sequential_lock_mode_between_runs_...`. No pause in the example: the text says to end the loop by the time.
 - zh, ja: full stop after `**`, links with anchors. The UFI028/UFI030 paragraph has its own heading (T0764.patch).
 - 2026-12-26 21:20 pm: last look started; fallback without the gate marks first, then looks.
 - 2026-12-26 21:21 pm: paused by the user (token limit); agent stopped, work uncommitted in the worktree, may be ahead of the saved patch. Resume here.
+- 2026-12-27 00:32 pm: resumed.

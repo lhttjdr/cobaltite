@@ -1,7 +1,7 @@
 ---
 id: T0774
 title: Micro Focus - USAGE BIT and boolean data at level 14 (REUZE 6.0d); compatibility rows out of date
-state: running
+state: blocked
 priority: high
 owner: runtime-engineer
 size: M
@@ -31,3 +31,4 @@ REUZE Developer 6.0d Language Reference: USAGE BIT (lhpdf40q), PICTURE 1 up to 6
 
 ## Notes for others
 - 2026-12-26 21:21 pm: paused by the user (token limit); agent stopped, work uncommitted in the worktree, may be ahead of the saved patch. Resume here.
+- 2026-12-27 00:32 pm: on hold, to save tokens; resume after batch 283.

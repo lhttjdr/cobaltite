@@ -101,3 +101,4 @@ execution.md says that Java refuses a CALL with fewer arguments than the program
 The rest agrees with the code: values and defaults of PROTOTYPE, each directive sets all three parts, levels 12 and 21, SEVERE, no level for CALL ... AS.
 - 2026-12-26 21:15 pm: PASS after the wording of calls.md; no new review.
 - 2026-12-26 21:21 pm: paused by the user (token limit); agent stopped, work uncommitted in the worktree, may be ahead of the saved patch. Resume here.
+- 2026-12-27 00:32 pm: resumed.

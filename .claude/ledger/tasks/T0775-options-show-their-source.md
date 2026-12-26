@@ -1,7 +1,7 @@
 ---
 id: T0775
 title: Pro*COBOL - show which options are in force and where each comes from (pcbcfg.cfg, CONFIG=, project, command line, EXEC ORACLE)
-state: running
+state: blocked
 priority: high
 owner: procobol-engineer
 size: S
@@ -28,3 +28,4 @@ T0746 makes a file under ORACLE_HOME change the options, and nothing shows it. T
 
 ## Notes for others
 - 2026-12-26 21:21 pm: paused by the user (token limit); agent stopped, work uncommitted in the worktree, may be ahead of the saved patch. Resume here.
+- 2026-12-27 00:32 pm: on hold, to save tokens; resume after batch 283.

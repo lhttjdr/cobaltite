@@ -110,3 +110,4 @@ Merge notes:
   - Guide examples without a test that runs them: the two `cobaltite.toml` blocks with `run` (UFI027 is tested in a project only for the graph, UFI032 not at all), `dialect = "MF:2.3U2"` in cobaltite.toml, the command line with `MF:9` and UFI032. The COBOL fragments and the table are repeated by hand in `what_to_write_for_a_word_with_a_hyphen_…`, not read from the guide.
 - 2026-12-26 21:21 pm: two texts and guide tests to add; then waits for the EC2 round without a new review.
 - 2026-12-26 21:21 pm: paused by the user (token limit); agent stopped, work uncommitted in the worktree, may be ahead of the saved patch. Resume here.
+- 2026-12-27 00:32 pm: resumed.

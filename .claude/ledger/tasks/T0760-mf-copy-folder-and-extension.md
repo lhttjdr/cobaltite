@@ -86,3 +86,4 @@ For docs/using/copybooks.md (T0768):
 - "`FOLDCOPYNAME` alone changes nothing" becomes: it is refused, `not supported: the option FOLDCOPYNAME, as it needs a value, FOLDCOPYNAME"UPPER" or FOLDCOPYNAME"LOWER" (HRCDRHCDIR3G)`.
 - 2026-12-26 21:18 pm: second review started; the choice for -I accepted; UFI031 is free again.
 - 2026-12-26 21:21 pm: paused by the user (token limit); agent stopped, work uncommitted in the worktree, may be ahead of the saved patch. Resume here.
+- 2026-12-27 00:32 pm: resumed.
