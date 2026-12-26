@@ -1312,12 +1312,12 @@ Two files of a run unit can have the same path open at once only if both are ope
 - The second byte of the status is the number 65, X"41" (BKFHFHSHAFS012). Without `FILE STATUS` and a declarative the run ends with `failed with the status 9/065`.
 - The same path is the same file on the disk: a symbolic link, a hard link on UNIX, another way to write the path, and two printers without names on `LPT1` count too. A device such as `/dev/null` does not, as it holds no records.
 - After `CLOSE` of the other file, or `CANCEL` of its program, the `OPEN` succeeds. An `EXTERNAL` file is one file for all programs, so a second `OPEN` of it has the status 41. An `OPTIONAL` file which is not there is open on no file with `INPUT`; `I-O` and `EXTEND` make it, and it is then open as any other.
-- With `AUTOLOCK` or `FILESHARE` (HRCDRHCDIR1F, HRCDRHCDIR36) files open `INPUT`, `I-O` or `EXTEND` share the path, with a lock for each record. That is not done here: an `OPEN` which the table allows then, other than two for `INPUT`, is refused where it happens. `OUTPUT`, and `EXTEND` of a relative or indexed file, stay exclusive, with 9/065.
-- With the directive `MS` a relative or indexed file has `LOCKING IS AUTOMATIC`, or `MANUAL`, with locks for its records too (HRLHLHDMSO01U913), and the same `OPEN`s are refused. With `LOCKING IS EXCLUSIVE` in the `SELECT`, or `LOCKING IS EXCLUSIVE` or `NO LOCKING` in the `OPEN` (HRLHLHDMSO01U914), and for sequential files the table above holds.
+- With `AUTOLOCK` or `FILESHARE` (HRCDRHCDIR1F, HRCDRHCDIR36) files open `INPUT`, `I-O` or `EXTEND` share the path, with a lock for each record. `run` does that for relative and indexed files, see [Locks for records](#locks-for-records-of-micro-focus). For sequential files, in Java and in compiled programs an `OPEN` which the table allows then, other than two for `INPUT`, is refused where it happens. `OUTPUT`, and `EXTEND` of a relative or indexed file, stay exclusive, with 9/065.
+- With the directive `MS` a relative or indexed file has `LOCKING IS AUTOMATIC`, or `MANUAL`, with locks for its records too (HRLHLHDMSO01U913), and it is the same. With `LOCKING IS EXCLUSIVE` in the `SELECT`, or `LOCKING IS EXCLUSIVE` or `NO LOCKING` in the `OPEN` (HRLHLHDMSO01U914), and for sequential files the table above holds.
 - `LOCK MODE`, `SHARING` and `WITH LOCK` of `OPEN` change the table, see [below](#lock-mode-and-sharing-of-micro-focus).
 - The programs which have an `EXTERNAL` file can differ in `AUTOLOCK`, `FILESHARE`, `MS`, `LOCKING`, `LOCK MODE` or `SHARING`. Which of them counts no page tells (HRCDRHCDIR1F, HRLHLHDMSO01U913), so an `OPEN` is refused if another file has the path open and the result depends on it: 9/065 by one program which was called, both open by another. Everywhere else the file is opened.
 - The run-time tunables `intra_process_record_locking` (HRRTRHRTCF0S) and `strict_file_locking` (GUID-0DC41FD2) are TRUE by default, which is what is described here; FALSE is refused.
-- Files which have one indexed file open together have its records in memory once, and each has its own position (HRLHLHCPRO01U019). Files for `INPUT` which describe it with other keys or another record length have them each on its own. If something else changed the file on the disk meanwhile, the next `OPEN` reads it anew.
+- Files which have one indexed file open together have its records in memory once, and each has its own position (HRLHLHCPRO01U019). Files for `INPUT` which describe it with other keys or another record length have them each on its own. If something else changed the file on the disk meanwhile, the next `OPEN` reads it anew if all are `INPUT`, and is refused otherwise.
 - In COBOL 3.2, Object COBOL 4.1 and the levels up to 10 such an `OPEN` is not checked, and no page tells what happens to the records. It is the point `UFI024`, refused by default at the `OPEN`. `unguaranteed` opens both, each on its own. Two files for `INPUT` are allowed there too.
 - Where two relative files are open `I-O` on one path, one can delete a record which the other one has read. No page tells the status of `REWRITE` or `DELETE` with sequential access then: it is the point `UFI028`, refused by default at the statement; `unguaranteed` gives 23 and changes nothing. It counts for every dialect but GnuCOBOL, where it is `UFI030`: refused by default, and `measured` gives 00 and changes nothing, as `cobc` 3.2 does ([evidence](../../evidence/README.md#change-of-a-deleted-record)).
 
@@ -1325,7 +1325,7 @@ The search is in [evidence](../../evidence/README.md#mf-one-path-t0641).
 
 ### LOCK MODE and SHARING of Micro Focus
 
-`LOCK MODE`, `SHARING`, `WITH LOCK` of `OPEN`, the phrases for locks of `READ`, `COMMIT` and `ROLLBACK` are executed for a file which is open once: nobody else can have it open then, so nothing has to be locked. For runs at the same time see [below](#two-runs-of-micro-focus-with-one-relative-or-indexed-file), which also tells what is not locked of sequential files. Where a second `OPEN` could have the file too, with a lock for each record, it is refused where it happens. `run`, Java and compiled programs do the same.
+`LOCK MODE`, `SHARING`, `WITH LOCK` of `OPEN`, the phrases for locks of `READ`, `COMMIT` and `ROLLBACK` are executed. For a file which is open once nothing has to be locked, as nobody else can have it open then. Where two relative or indexed files of one run unit are open together, `run` locks their records, see [below](#locks-for-records-of-micro-focus). For runs at the same time see [below](#two-runs-of-micro-focus-with-one-relative-or-indexed-file), which also tells what is not locked of sequential files. Everywhere else, and in Java and compiled programs, a second `OPEN` which could have the file too, with a lock for each record, is refused where it happens.
 
 What tells how a file is shared is the first of these which is there (HRLHLHCPRO01U019, BKFHFHSHAFS002):
 
@@ -1357,9 +1357,58 @@ The phrases of `READ` (HRLHLHPDFB03 of Visual COBOL 2.3 Update 2); what is not i
 
 - A line sequential file has none of these phrases.
 - With `MS` and without `LOCK MODE`, `WAIT` is documentary (HRLHLHDMSO01U915), and `LOCK` is for the relative and indexed files which it shares.
-- `COMMIT` and `ROLLBACK` free the locks on records, not those on files (HRLHLHPDF808, HRLHLHPDFB06), so they change nothing here. `ROLLBACK` does not take back what was written, also with `WITH ROLLBACK`, as there is no Fileshare server.
+- `COMMIT` and `ROLLBACK` free the locks on records, not those on files (HRLHLHPDF808, HRLHLHPDFB06), so they change nothing for a file which is open once. `ROLLBACK` does not take back what was written, also with `WITH ROLLBACK`, as there is no Fileshare server.
 
 The search is in [evidence](../../evidence/README.md#mf-record-locks).
+
+### Locks for records of Micro Focus
+
+Two relative or indexed files of one run unit which are open together on one path lock records against each other in `run`. A `READ`, `REWRITE` or `DELETE` of a record which the other one has locked has the status 9/068 (BKFHFHSHAFS010, BKFHFHSHAFS012). Java and compiled programs have no locks for records yet and refuse the second `OPEN`. So does `run` for sequential files, between two runs, between the processes of OpenTP1, and for `SORT` or `MERGE` with `USING`.
+
+Who locks a record, in a file which is open `I-O`; a file open `INPUT` locks none:
+
+| Clause or directive | What locks |
+| --- | --- |
+| `LOCK MODE IS AUTOMATIC` (HRLHLHPDF209) | each `READ` but one `WITH NO LOCK` (HRLHLHPDFB03) |
+| `AUTOLOCK`, `FILESHARE` or `RM`, for a file without the clause (HRCDRHCDIR1F, HRCDRHCDIR36, HRCDRHCDIR5R) | the same |
+| `LOCK MODE IS MANUAL` | `READ WITH LOCK`, `WITH KEPT LOCK` or `WITH WAIT` |
+| `LOCKING` of `MS` (HRLHLHDMSO01U913) | `AUTOMATIC`, the default: each `READ`. `MANUAL`: `READ LOCK`, several records |
+| `WRITELOCK` or `FILESHARE` (HRCDRHCDIR7C, HRCDRHCDIR36) | `WRITE` and `REWRITE` too, in a file which locks several records |
+
+What frees it (BKFHFHSHAFS008, BKFHFHSHAFS011, HRLHLHPDF611):
+
+- In a file which locks one record: the next statement for the file but `START`.
+- In one with `LOCK ON MULTIPLE RECORDS` or `ROLLBACK`, and with `LOCKING IS MANUAL` of `MS`: only what follows here.
+- In both: `UNLOCK` (HRLHLHPDFC0A), `CLOSE`, `DELETE` of the record (HRLHLHPDF80B), and `COMMIT` and `ROLLBACK` for all files (HRLHLHPDF808, HRLHLHPDFB06).
+
+What the other file gets for a locked record:
+
+- `READ` has 9/068 whether it would lock the record or not. The record is in the record area all the same, and `READ NEXT` comes to the same record again. It is an error, neither `AT END` nor `INVALID KEY`; `INTO` moves nothing. No page tells whether the `RELATIVE KEY` gets its number: `UFI037`, below.
+- `REWRITE` and `DELETE` have 9/068 and change nothing (HRLHLHPDFB07, HRLHLHPDF80B). `START` does not look at locks (HRLHLHPDFC05).
+- `READ WITH IGNORE LOCK` reads the record. So does a `READ` which locks nothing in a program with `NODETECTLOCK` (HRCDRHCDIR2N).
+- A `READ` which would wait is refused, as the file which has the lock is in the same run and could never free it: `WITH WAIT` (HRLHLHPDFB03), and with `RETRYLOCK`, which `RM` sets, each `READ` (HRCDRHCDIR5P). `RETRYLOCK` has no effect for these files, whose `READ` has 9/068 as without it; a `USE` for a mode, such as `ON INPUT`, does not name the file:
+  - From 2.3 Update 1 on: a file with `FILE STATUS` and a `USE` which names it, in a program with `RM`. All three are needed. Up to level 18 `FILE STATUS` with `RM` is refused, so only programs from 3.0 (level 19) on can have them.
+  - In Server Express and up to 2.3: a file without `FILE STATUS`, or with a `USE` which names it.
+- With `MS`, `WAIT` is documentary (HRLHLHDMSO01U915).
+- The second byte of the status is the number 68, X"44". Without `FILE STATUS` and a declarative the run ends with `failed with the status 9/068`.
+
+Limits:
+
+- **Versions.** The files of one run unit see the locks of each other by the default of `RUNITLOCKDETECT`, which is ON from Server Express 5.0 on, in every Visual COBOL and in the levels from 13 on (HRFLRHEXFH1W). Before that it is OFF, or no page tells it (Net Express 4.0 to 5.1): there the second `OPEN` is refused.
+- **What no page tells** is refused by default, only when a statement depends on it. `unguaranteed` goes on with the record free, and for `UFI037` with the item as it was:
+  - `UFI033`, at the second `OPEN`: what is locked in a file open `I-O` which only `SHARING` lets others have, without `LOCK MODE IS MANUAL` or `AUTOMATIC`.
+  - `UFI034`: whether `READ WITH IGNORE LOCK` locks the record in a file with `LOCK MODE IS AUTOMATIC`.
+  - `UFI035`: whether a file which locks one record still has it after another statement for it failed.
+  - `UFI036`: whether `UNLOCK` frees the records which another `SELECT` of the run unit has locked on the same path.
+  - `UFI037`: whether the `RELATIVE KEY` has the number of the locked record after `READ NEXT` or `PREVIOUS`. It is not asked if the item has that number already.
+- **Records which are not together.** Two files see the locks and the changes of each other only if they have their records in memory together. Where they do not, the second `OPEN` is refused, unless both are `INPUT`:
+  - by two hard links to one file, on UNIX. On Windows two hard links are two files here, which do not find each other.
+  - for an indexed file which something else changed on the disk after the first `OPEN`, such as a command which the program started.
+  - for a relative file beside an indexed one.
+- **`EXTERNAL` files.** If the programs which have the file lock its records in different ways, no page tells which counts (HRLHLHPDF409, HRLHLHPDF209). While another file has the path open too, the `OPEN` or the `CALL` which brings the second program in is refused.
+- **Record length.** A second `OPEN` with another record length, or for an indexed file with other keys, has the status 39 if one of the two can write (HRLHLHPDFA07, HRLHLPDF613U907).
+
+What to set in a program is in [the guide](../../using/input/README.md#a-file-which-one-run-opens-twice-micro-focus).
 
 ## Two runs of Micro Focus with one relative or indexed file
 
@@ -1625,7 +1674,7 @@ code) pin it.
 | `CLASS` in `SPECIAL-NAMES` | ✔ characters are those of ASCII, and so are their numbers |
 | `NUMERIC SIGN` in `SPECIAL-NAMES` | ✔ for the items without a `SIGN` clause, of their own or of a group they are in. cobc 3.2 takes only `TRAILING SEPARATE`; the others are not refused for GnuCOBOL |
 | `READ PREVIOUS` | ✔ only for the indexed files of GnuCOBOL, see above |
-| `LOCK MODE`, `SHARING`, `UNLOCK` and the phrases for locks | ◐ for GnuCOBOL, where they do nothing, and for Micro Focus, for files which are open once ([LOCK MODE and SHARING](#lock-mode-and-sharing-of-micro-focus)) |
+| `LOCK MODE`, `SHARING`, `UNLOCK` and the phrases for locks | ◐ for GnuCOBOL, where they do nothing, and for Micro Focus, for files which are open once ([LOCK MODE and SHARING](#lock-mode-and-sharing-of-micro-focus)) and between relative and indexed files of one run unit ([Locks for records](#locks-for-records-of-micro-focus)) |
 | Debugging lines, `USE FOR DEBUGGING`, `DEBUG-ITEM` | ✔ for IBM only for procedures, as in its manual. For GnuCOBOL and the standard also for items and files, but not where cobc leaves out an item: what `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT`, `CALL`, `INTO` and `ADD` or `SUBTRACT CORRESPONDING` change, unless it is `ALL REFERENCES`; and with that in `INTO`, `FROM`, `RELEASE`, the keys of `SORT`, and the phrases of `PERFORM` other than `UNTIL`. Nor for a part of an item, nor in other declaratives |
 | Declaratives for errors of files: `USE AFTER ERROR` | ✔ not for the files of `USING` and `GIVING` |
 | Reports: `REPORT SECTION`, `INITIATE`, `GENERATE`, `TERMINATE`, `SUPPRESS`, `USE BEFORE REPORTING` | ✔ those of COBOL 85, not `CODE`, `GLOBAL` and what later standards have, such as `PRESENT WHEN`, `OCCURS`, several columns and expressions for `SOURCE`. The program cannot change `LINE-COUNTER`. For GnuCOBOL less, see above |

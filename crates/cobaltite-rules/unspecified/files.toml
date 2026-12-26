@@ -179,3 +179,62 @@ values = ["x-65"]
 value = "x-65"
 why = "the item is PIC X(65), as in level 10, the oldest level whose pages tell it"
 
+[UFI033]
+name = "unspecified.files.shared-without-lock-mode"
+class = "unknown"
+scope = "MF"
+what = "what a READ locks in a relative or indexed file open I-O which only SHARING lets others have, without LOCK MODE IS MANUAL or AUTOMATIC, AUTOLOCK, FILESHARE, RM or MS"
+searched = "docs/evidence/README.md#mf-record-locks: HRLHLHPDFB03 and HRLHLHPDF611 of Visual COBOL 2.3 Update 2 tell what is locked by the LOCK MODE clause, HRLHLHPDFA07 and BKFHFHSHAFS002 let such a file be shared, HRLHLHPDF209 tells the default of the clause for a file without SHARING, and that SHARING tells whether record locks have an effect, and HRLHLHCPRO01U019 has them in effect with READ ONLY and ALL OTHER; none tells what a READ locks here"
+values = ["no-locks"]
+
+[UFI033.unguaranteed]
+value = "no-locks"
+why = "the file locks no record, as only LOCK MODE IS MANUAL and AUTOMATIC are told to lock one; the locks of the other file are in effect for it"
+
+[UFI034]
+name = "unspecified.files.ignore-lock-locks"
+class = "unknown"
+scope = "MF"
+what = "whether READ WITH IGNORE LOCK locks the record in a file with LOCK MODE IS AUTOMATIC"
+searched = "docs/evidence/README.md#mf-record-locks: HRLHLHPDFB03 of Visual COBOL 2.3 Update 2 has each READ of such a file lock its record but one WITH NO LOCK, and tells of WITH IGNORE LOCK only that the lock of another one is ignored; BKFHFHSHAFS010 and HRCDRHCDIR2N do not tell more"
+values = ["none"]
+
+[UFI034.unguaranteed]
+value = "none"
+why = "the READ locks nothing, as it does not look at locks"
+
+[UFI035]
+name = "unspecified.files.lock-after-failed-operation"
+class = "unknown"
+scope = "MF"
+what = "whether a file which locks one record still has it locked after another operation on the file which failed, such as a READ at the end or of a record which is not there or is locked"
+searched = "docs/evidence/README.md#mf-record-locks: BKFHFHSHAFS008 and HRLHLHPDF611 of Visual COBOL 2.3 Update 2 have the next operation on the file but START free the lock, BKFHFHSHAFS011 the access to another record; none tells of one which fails"
+values = ["freed"]
+
+[UFI035.unguaranteed]
+value = "freed"
+why = "the lock is free, as the pages name every operation but START"
+
+[UFI036]
+name = "unspecified.files.unlock-of-another-select"
+class = "unknown"
+scope = "MF"
+what = "whether UNLOCK of a file frees the records too which another file of the same run unit has locked on the same path"
+searched = "docs/evidence/README.md#mf-record-locks: HRLHLHPDFC0A of Visual COBOL 11.0 has UNLOCK free all record locks which the run unit holds on the file, and BKFHFHSHAFS011 those of the file; neither tells whether that is the file on the disk or that of the SELECT"
+values = ["freed"]
+
+[UFI036.unguaranteed]
+value = "freed"
+why = "they are free, as the page names the locks of the run unit"
+
+[UFI037]
+name = "unspecified.files.relative-key-of-locked-record"
+class = "unknown"
+scope = "MF"
+what = "whether the RELATIVE KEY has the number of the record after READ NEXT or PREVIOUS of a record which another file has locked, 9/068"
+searched = "docs/evidence/README.md#mf-record-locks: HRLHLHPDFB03 of Visual COBOL 2.3 Update 2 has READ store the number of the record made available, and a record made available when there is no exception condition; BKFHFHSHAFS010 has a locked record in the record area; fhexfh does not name the relative key among what a READ gives back; none tells it for 9/068"
+values = ["unchanged"]
+
+[UFI037.unguaranteed]
+value = "unchanged"
+why = "the item stays as it was, as a READ with an exception condition is not told to make a record available"

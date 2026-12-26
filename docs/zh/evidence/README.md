@@ -1668,8 +1668,8 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
   - `same_proc_excl_detection` 默认 FALSE，不检查这样的 `OPEN`（3.2 的发行说明 "Detection of multiple OPENs"；System Reference Vol 2 p. 19）。
   - Object COBOL 4.1 的 fhexfh "Opening a File More Than Once"：多个文件可以同时打开同一物理文件；fhmusr 6.7.3：一个 `CLOSE` 可能丢失另一个的锁。
   - 没有页面说明一个文件能否看到另一个写入的内容，或文件最后保存什么。级别 10 之前的手册也没有更多说明。
-- `AUTOLOCK`（HRCDRHCDIR1F）和 `FILESHARE`（HRCDRHCDIR36）：`INPUT`、`I-O` 和 `EXTEND` 的默认锁定由独占变为自动，所以表中允许的更多。这一点已经清楚，但这里没有实现。
-- 指令 `MS` 的 `LOCKING`（HRLHLHDMSO01U913、HRLHLHDMSO01U914）：顺序文件为 `EXCLUSIVE`；相对文件和索引文件默认为 `AUTOMATIC`，即锁定当前记录，或为 `MANUAL`，可有多个锁。`NO LOCKING` 等于 `EXCLUSIVE`。这里没有实现记录锁。
+- `AUTOLOCK`（HRCDRHCDIR1F）和 `FILESHARE`（HRCDRHCDIR36）：`INPUT`、`I-O` 和 `EXTEND` 的默认锁定由独占变为自动，所以表中允许的更多。
+- 指令 `MS` 的 `LOCKING`（HRLHLHDMSO01U913、HRLHLHDMSO01U914）：顺序文件为 `EXCLUSIVE`；相对文件和索引文件默认为 `AUTOMATIC`，即锁定当前记录，或为 `MANUAL`，可有多个锁。`NO LOCKING` 等于 `EXCLUSIVE`。
 - 各程序的 `AUTOLOCK`、`FILESHARE`、`MS` 或 `LOCKING` 不同的 `EXTERNAL` 文件：上述页面和 `EXTERNAL` 子句（HRLHLHPDF409）都没有说明以哪个程序为准。只在结果取决于此的 `OPEN` 处拒绝。
 - 网络，2026-12-26：用英文、日文和中文搜索 `same_proc_excl_detection`，以及同一运行单元两次打开文件与 9/065。
   - Yahoo! JAPAN：amc.rocketsoftware.co.jp 上 Server Express 的索引（即上述 mgrunt）和 KB 14631。
@@ -1693,7 +1693,7 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
   - 状态 "file locked"，9/065：User Guide p. 36。
 - `UFI024` 是关于一个运行单元的两个文件，在这里不适用。
 - 级别 10 以前没有自己的页面，但 `changes.1.html` 的同一处说明了 3.2 之前的产品的行为："Previously, requests from a different run unit only were verified."（以前只检查来自不同运行单元的请求）。这就是它们的依据。
-- 使用 `AUTOLOCK`、`FILESHARE` 或 `MS` 时第二个运行得到什么也已确定（记录锁，状态 9/068），但这里没有实现。
+- 使用 `AUTOLOCK`、`FILESHARE` 或 `MS` 时第二个运行得到什么也已确定（记录锁，状态 9/068），但两个运行之间没有实现。
 - 没有页面说明、属于 Cobaltite 自身的内容：锁文件的名称，以及无法加锁时的行为。
 
 <a id="mf-record-locks"></a>
@@ -1715,7 +1715,19 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
 - 行顺序文件的 `LOCK MODE`：HRLHLHPDF209 和 HRLHLHPDF611 的表称其为“注释”，而 HRLHLHPDF611 的正文和 BKFHFHSHAFS002 说这类文件可以共享。这里以该子句的页面为准。
 - 知识库（community.rocketsoftware.com）：KB 4038（`REWRITE` 释放刚读取的记录的锁）、KB 4543 和 KB 7229（同一运行单元内的 9/068）、KB 7274（意外的 9/068）。
 - 还阅读了：Enterprise Developer 6.0、8.0 和 11.0，Visual COBOL 11.0 和 12.0 的相同章节；Net Express 3.1、Server Express 2.0 和 5.1 WP2；Object COBOL 4.1 的 fhmusr；MPE COBOL 5.0 的系统参考。
-- 关于记录锁，各页面都没有说明的：`READ IGNORE LOCK` 是否锁定空闲的记录；`UNLOCK` 与运行单元中另一个 `SELECT` 的锁；失败的操作是否释放单个锁；9/068 之后的 `RELATIVE KEY`；`SORT USING` 遇到已锁定的记录。
+- 关于记录锁，各页面都没有说明的：`READ IGNORE LOCK` 是否锁定空闲的记录（`UFI034`）；`UNLOCK` 与运行单元中另一个 `SELECT` 的锁（`UFI036`）；失败的操作是否释放单个锁（`UFI035`）；只因 `SHARING` 而允许别人打开的文件锁定什么（`UFI033`；HRLHLHCPRO01U019 说在 `READ ONLY` 和 `ALL OTHER` 时记录锁“有效”，HRLHLHPDF209 说 `SHARING` 决定记录锁是否有效，但两者都没有说哪个 `READ` 会锁定）；9/068 之后的 `RELATIVE KEY`（`UFI037`，见下）；`SORT USING` 遇到已锁定的记录，其 `OPEN` 被拒绝。
+- `RETRYLOCK`（HRCDRHCDIR5P）有两种文字：
+  - Enterprise Developer 2.1 至 2.3，以及 Object COBOL 4.1 和 Server Express 1.0 至 5.0 的 cyadir：只有当文件有 `FILE STATUS` 项，并且没有专门针对该文件的声明部分时，它才对该文件有效（“no declarative specifically for that file”）。
+  - 2.3 Update 1 及以后，到 11.0：下列条件全部满足时无效：文件有 `FILE STATUS`，文件有声明部分，设定了 `RM`。
+  - 针对打开方式的 `USE` 不是专门针对该文件的。后一种文字没有提到它；这里按同样方式理解，因此这样的 `READ` 会等待。
+- `READ NEXT` 得到 9/068 之后的 `RELATIVE KEY`（`UFI037`）：
+  - HRLHLHPDFB03（以后版本为 HRLHLHPDFB02；Net Express 和 Server Express 的 lrpdfb）：`READ` 存入“the relative record number of the record made available”，而“if no exception condition exists, the record is made available in the record area”。遇到已锁定的记录后位置停在该记录上，由下一个 `READ` 使其可用。
+  - BKFHFHSHAFS010：已锁定的记录仍会放入记录区。
+  - Server Express 2.0 和 4.0 SP2 的 fhexfh：`READ` 返回状态、长度和相对字节地址。相对键只列在输入中。MPE COBOL 5.0 系统参考 1-30 说操作失败后相对字节地址未定义，没有提到键。
+  - HRLHLHPDF40I 说 `READ` 失败后 `DEPENDING ON` 的数据项不变。对 `RELATIVE KEY` 没有这样的句子。
+  - `reference/micro-focus`、`rm-cobol`、`microsoft`、`iso` 和 `acucobol` 中，凡有句子同时提到相对键和锁或失败的页面：没有更多内容。
+  - 网络，2026-12-27，在浏览器窗口中使用 Google、Bing 和 Yahoo! JAPAN，英语、日语和中文：`"RELATIVE KEY" READ NEXT record locked 9/068`、`相対ファイル READ NEXT ロック 9/068 RELATIVE KEY 値`、`相对文件 READ NEXT 记录锁定 68 RELATIVE KEY 值`，以及 docs.rocketsoftware.com 和 amc.rocketsoftware.co.jp 的 `site:`。结果是上述 `READ` 页面和状态列表。docs.rocketsoftware.com 的页面没有显示正文，microfocus.com 的旧地址转到首页，DuckDuckGo 要求验证码。
+- 一个运行单元的两个文件能否看到彼此的锁：HRFLRHEXFH1W 的 `RUNITLOCKDETECT`，在 Visual COBOL 和 Server Express 5.0 中默认为 ON，在 Server Express 4.0 SP2 及以前和 Net Express 3 中为 OFF。Net Express 4.0 至 5.1 手头没有页面。
 - 网络，2026-12-26：
   - WebSearch，英文、日文和中文：`9/068 READ WITH LOCK LOCK MODE IS MANUAL REWRITE releases`、`RUNITLOCKDETECT same run unit`、`レコードロック 9/068 REWRITE ロック解除`、`文件共享 记录锁 9/068`、`COBCH KEPT LOCK`。`UNLOCK file opened twice same run unit`、`WITH LOCK versus WITH KEPT LOCK`、`IGNORE LOCK AUTOMATIC`、`line sequential LOCK MODE strict_file_locking` 没有结果。
   - Yahoo! JAPAN：一篇知识库文章和 Server Express 5.0 的 cyadir。Bing：没有有用的结果。

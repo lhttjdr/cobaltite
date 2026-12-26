@@ -106,6 +106,11 @@ impl Lowerer<'_> {
                 all.extend(l.by_mode.iter().filter(|d| is_seen(d.1)).map(|(d, _)| Declarative { outer, ..*d }));
             }
             if let Some(file) = &mut self.files[i] {
+                // [MF] A USE for a mode names no file (HRCDRHCDIR5P).
+                let is_declared = all.iter().any(|d| d.mode.is_none());
+                if let Some(locks) = &mut file.record_locks {
+                    locks.retries = self.program.settings.repeats_reads(file.status.is_some(), is_declared);
+                }
                 file.declaratives = all;
             }
         }

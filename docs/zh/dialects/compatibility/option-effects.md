@@ -73,8 +73,8 @@
   - 不带 `UPDATE` 的 `ACCEPT` 开始时字段里是空格，而不是数据项的值，结束时数据项得到字段中的内容。对数值字段或编辑字段，该章没有说明这时得到什么，所以 `run` 拒绝不带 `UPDATE` 的这种 `ACCEPT`。`LENGTH-CHECK` 隐含 `EMPTY-CHECK`。
   - 有 `ACCEPTREFRESH` 时（HRCDRHCDIR10），在 `ACCEPT` 屏幕节的屏幕之前，`USING` 的每个数据项被移入其字段，只有 `TO` 的字段被设为空格或零。同时有 `FROM` 和 `TO` 的字段被 `run` 拒绝，因为该页没有说明以哪个为准。
   - `MS` 的颜色 0 到 15（8 到 15 在前景加高亮、在背景加闪烁）、`SPECIAL-NAMES` 中的 `PRINTER IS` 和 `SWITCH-n` 原本就已支持。不带字符的 `PROMPT` 与以前一样显示空格。`EXHIBIT`（在 `MS` 下默认是 `NAMED`）对 Micro Focus 仍被拒绝。
-  - `UNLOCK` 释放 `LOCKING IS MANUAL` 的锁（Server Express 4.0 SP2 的 atamso），即运行单位在该文件上持有的所有锁（Visual COBOL 11.0 的 HRLHLHPDFC0A）；只有一个运行单位，所以它只把状态设为 `00`。文件必须已打开，否则运行结束，因为该页没有说更多。`UNLOCK` 的页面是 Micro Focus 本身的，所以没有 `MS` 时也是如此。
-  - `MS"2"`（Microsoft COBOL V2）为 `SELECT` 和 `OPEN` 加上 `LOCKING IS EXCLUSIVE`、`MANUAL` 或 `AUTOMATIC`（`NO LOCKING` 等于 `EXCLUSIVE`）；顺序文件只能有 `EXCLUSIVE`，其他值会被报告。`READ` 和 `START` 的 `LOCK` 和 `WAIT` 在运行时不起作用。这里同一时间只运行一个程序，所以只有运行单元的两个文件打开同一路径时，锁定方式才起作用：见[同一路径上打开的两个 Micro Focus 文件](execution.md#同一路径上打开的两个-micro-focus-文件)。
+  - `UNLOCK` 释放 `LOCKING IS MANUAL` 的锁（Server Express 4.0 SP2 的 atamso），即运行单位在该文件上持有的所有锁（Visual COBOL 11.0 的 HRLHLHPDFC0A）；没有其他文件打开同一路径时，它只把状态设为 `00`。文件必须已打开，否则运行结束，因为该页没有说更多。`UNLOCK` 的页面是 Micro Focus 本身的，所以没有 `MS` 时也是如此。
+  - `MS"2"`（Microsoft COBOL V2）为 `SELECT` 和 `OPEN` 加上 `LOCKING IS EXCLUSIVE`、`MANUAL` 或 `AUTOMATIC`（`NO LOCKING` 等于 `EXCLUSIVE`）；顺序文件只能有 `EXCLUSIVE`，其他值会被报告。`START` 的 `LOCK` 和 `WAIT` 以及 `READ` 的 `WAIT` 在运行时不起作用。只有运行单元的两个文件打开同一路径时，锁定方式和 `READ` 的 `LOCK` 才起作用：见 [Micro Focus 的记录锁](execution.md#micro-focus-的记录锁)。
   - 没有位置也没有屏幕短语的 `DISPLAY` 和 `ACCEPT` 仍是控制台的。在终端上输出相同。
   - Server Express 4.0 SP2 的“Language Reference – Additional Topics”第 11 章（`atamso.htm`，日文）有 HRLHLHDMSO01 的规则，但有两处不同：
     - 它把不超过 `S9(5)` 的 `COMP-0` 变成 `PIC S9(4) COMP`，它的消息 1213（`emsynt.htm`）也是如此；而同一级别的英文页面（Net Express 5.0 和 Server Express 4.0 SP2 的 lhdmso01）以及 Visual COBOL 3.0 到 11.0 的 HRLHLHDMSO01U906 写的是 `S9(4)`。因此五位的从级别 19（Visual COBOL 3.0）起以及没有级别时等于 `DISPLAY`，低于 19 则被拒绝：级别 12 两种说法都有，级别 13 到 18 以及 12 以下这里没有这样的页面。
@@ -167,7 +167,7 @@
   - `RM"ANSI"` 设定的相同，但为 `SEQUENTIAL"RECORD"`，不设 `DISPLAY"CRT"`，符号在尾部且不分离。`NORM` 恢复此前的符号。
   - `SEQUENTIAL"LINE"` 使组织为顺序的文件（无论是否写明）成为行顺序文件（HRCDRHCDIR5X）。
   - 有 `OLDINDEX` 时，索引和 `USAGE INDEX` 项占 2 字节，是不带符号的二进制下标，最大 65535，更长的表的索引会被拒绝（HRCDRHCDIR4P）。
-  - `RETRYLOCK` 涉及其他程序的锁，而 `cobaltite run` 看不到这些锁（见上文关于锁的说明）。
+  - `RETRYLOCK` 使 `READ` 等待已锁定的记录，见 [Micro Focus 的记录锁](execution.md#micro-focus-的记录锁)。
   - `RM` 为每个没有锁语法的文件假定 `LOCK MODE IS AUTOMATIC`。它在两个文件打开同一路径时起作用，见 [Micro Focus 的 LOCK MODE 和 SHARING](execution.md#micro-focus-的-lock-mode-和-sharing)。
   - RM/COBOL 一章（Net Express 5.0 的 lhdrmf01，Visual COBOL 11.0 的 HRLHLHDRMF01）还讲了 `RM` 的其他行为：把字符 `MOVE` 到 `USAGE DISPLAY` 的数值项时，右对齐放入，左边补空格（HRLHLHDRMF01U917，Visual COBOL 8.0 的 BKCGCGRMCIS002F002）；移到其他数值项会被拒绝，因为这些页面只给出了 `DISPLAY`。
   - 有 `RM`（不是 `RM"ANSI"`）时，`EXIT PROGRAM` 返回调用它的程序时关闭本程序打开的文件（HRLHLHDRMF01U912）；在有 `EXTERNAL` 文件的程序中会被拒绝，因为该页面没有说是否关闭它们。
@@ -258,13 +258,13 @@
   - Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests/mf_assign_printer.rs`，`crates/cobaltite-java/tests/micro_focus.rs` 的 `assign_printer_*`，`apps/cobaltite-cli` 的 `tests/compile/assign-printer-mf.cbl`、`assign-printer-case-mf.cbl`、`assign-printer-lpt1-mf.cbl`、`assign-printer-file-mf.cbl`、`assign-several-mf.cbl`、`assign-device-mf.cbl` 和 `assign-console-ufi029-mf.cbl`。
 - Micro Focus 的 `DEFAULTBYTE"n"`（HRCDRHCDIR2L）：工作存储节中没有 `VALUE` 的每个字节（包括任何 `USAGE` 的数字和索引），以及有 `FDCLEAR` 时 `WRITE` 之后记录区的每个字节，都是字节 `n`（0 到 254），原样使用，与数据的字符集无关：页面说 EBCDIC 的空格用 `DEFAULTBYTE"64"`。默认是 `DEFAULTBYTE"32"`，`"0"` 时数据为 `LOW-VALUES`。规则 `run.data-without-value` 以数字的形式接受这样的字节。
 - Micro Focus 的 `DISPLAY-AT"fore back"`（GUID-3EEF8A6D）：带 `AT`（或其他指定位置的短语）、且既没有 `FOREGROUND-COLOR` 也没有 `BACKGROUND-COLOR` 的 `DISPLAY` 和 `ACCEPT` 取这两个颜色（0 到 15）。两者都指定的保持原样；不指定位置的语句和屏幕节的项不受影响。只指定其中一个时拒绝，因为页面没有说那时另一个是否取自该指令。默认的 `NODISPLAY-AT` 取消它。
+- Micro Focus 的 `AUTOLOCK`、`WRITELOCK`、两者合一的 `FILESHARE`、`DETECTLOCK` 和 `RETRYLOCK`（HRCDRHCDIR1F、HRCDRHCDIR7C、HRCDRHCDIR36、HRCDRHCDIR2N、HRCDRHCDIR5P）在运行单元的两个文件打开同一路径时起作用：见 [同一路径上打开的两个 Micro Focus 文件](execution.md#同一路径上打开的两个-micro-focus-文件)和 [Micro Focus 的记录锁](execution.md#micro-focus-的记录锁)。对只打开一次的文件，它们不改变任何东西。
 - Micro Focus 中作为无效果接受：
   - `GNTLITLINKSTD`（32 位 x86 上 `.gnt` 文件中的调用约定 8，GUID-941DC9BB、HRCDRHCDIR0H）。
   - `FCDALIGN`（`SYSIN`、`SYSOUT`、`SYSPUNCH` 的 FCD 如何对齐，GUID-333747C2）。
   - 默认值 `EBC-COL-SEQ"1"` 和 `SORTTYPE"DFSORT"`（GUID-AFB39961、GUID-F509BF2B）。
   - `DISPLAY-PICU`（GUID-D7ABC936，8.0 起），因为 Micro Focus 从 6.0 起才有的 `PIC U` 项会被拒绝（见[那里](national-dbcs.md#utf-8-items-of-micro-focus)）。
   - 默认值 `METHODDEFAULT"reference"`、`NOCHECKREFMOD`、`NOMAINFRAME-FLOATING-POINT` 和 `NOFCDCAT`。
-  - `AUTOLOCK`、`WRITELOCK` 以及两者合一的 `FILESHARE`（HRCDRHCDIR1F、HRCDRHCDIR7C、HRCDRHCDIR36）改变的是其他程序看到的锁，`cobaltite run` 看不到它们（见上文关于锁的部分）。`AUTOLOCK` 和 `FILESHARE` 还决定运行单元中的两个文件能否打开同一路径，见 [同一路径上打开的两个 Micro Focus 文件](execution.md#同一路径上打开的两个-micro-focus-文件)。
   - `WRITETHROUGH`（HRCDRHCDIR7D）绕过系统的缓冲区写入，只有崩溃时才看得出来。
   - `P64` 和 `NOP64` 被接受（见上文 Micro Focus 的地址）。
 - 拒绝：

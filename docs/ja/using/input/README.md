@@ -581,6 +581,61 @@ Micro Focus のプログラムが、別の実行が開いているファイル�
                DISPLAY "app.log is in use"
 ```
 
+## 1 つの実行が 2 度開くファイル（Micro Focus）
+
+1 つの実行は、1 つの相対ファイルまたは索引ファイルを 2 つの `SELECT` で開けます。1 つのプログラムの中でも、2 つのプログラムでもかまいません。2 つ目の `OPEN` が成功するかどうかは、ロックの句と指令で決まります。成功した場合、一方がロックしたレコードに対して、もう一方のファイル状態は 9/068 になります。文字 `9` と値 68 のバイトで、`X"3944"` です。規則は [Micro Focus のレコードのロック](../../dialects/compatibility/execution.md#micro-focus-のレコードのロック)にあります。
+
+プログラムの動きは、そのファイルに何を設定したかで決まります。どちらのファイルも相手を許す必要があるので、両方に設定してください。`OUTPUT` と `EXTEND` は常にファイルを独占します：
+
+| 設定 | 2 つ目の `OPEN` | ロックされるレコード |
+| --- | --- | --- |
+| 何もなし | 9/065。両方が `INPUT` の場合を除く | なし |
+| `LOCK MODE IS EXCLUSIVE` | 9/065。`INPUT` でも同じ | なし |
+| `AUTOLOCK` または `FILESHARE` | 00 | `I-O` で開いたファイルが最後に読んだもの。そのファイルに対する次の文まで |
+| `LOCK MODE IS AUTOMATIC` | 00 | 同じ。`LOCK ON MULTIPLE RECORDS` があれば読んだものすべて。`UNLOCK`、`COMMIT`、`ROLLBACK`、`CLOSE` まで |
+| `LOCK MODE IS MANUAL` | 00 | `WITH LOCK` か `WITH KEPT LOCK` で読んだものだけ |
+| `WRITELOCK`（`FILESHARE` も設定する） | ない場合と同じ | 書いたものも。ただし `LOCK ON MULTIPLE RECORDS` がある場合だけ |
+| `RETRYLOCK`（`RM` も設定する） | ない場合と同じ | 同じ。`READ` はロックされたレコードを待ち、そこで実行が終わる（下を参照） |
+
+ロックされたレコードに対して、もう一方のファイルの `READ`、`REWRITE`、`DELETE` は 9/068 になり、何も書きません。`FILE STATUS` のないプログラムは `failed with the status 9/068` で終わります。**`AT END` だけを調べる `READ NEXT` のループは終わりません**。9/068 はファイルの終わりではなく、次の `READ NEXT` はまた同じレコードに来るからです。
+
+設定のしかた：
+
+- **読むだけのファイル**。`INPUT` で開き、`WITH IGNORE LOCK` で読みます。ロックされたレコードも読めます。索引ファイルと、順に読む相対ファイルで使えます。文を変えたくない場合は、プログラムを `NODETECTLOCK` でコンパイルします。何もロックしない `READ` は、ロックされたレコードも読むようになります。
+- **レコードを変更するファイル**。`LOCK MODE IS MANUAL` を設定し、`WITH LOCK` で読み、下の例のように `X"3944"` を調べます。1 つの実行の中でやり直しても効果はありません。ロックは、もう一方のファイルが次の文を実行するまで残るからです。`REWRITE` はレコードのロックを解除します。
+- **ファイルを独占する**。`LOCK MODE IS EXCLUSIVE` を設定するか、句と指令を外します（`NOAUTOLOCK`、`NOFILESHARE`）。2 つ目の `OPEN` は 9/065 になり、`READ` が 9/068 になることはありません。
+- **`RETRYLOCK` か `RM` を使う場合**。その後に `NORETRYLOCK` を付けます。`FILE STATUS` と、そのファイルを指定した `USE` があるプログラムでは、次の 2 つの場合は `READ` が待たないので不要です。3.0（レベル 19）以降の `RM` と、2.3 までの `RETRYLOCK` です。レベル 18 までは `RM` での `FILE STATUS` を拒否します。
+
+```cobol
+       SELECT CUSTOMERS ASSIGN TO "customers.dat"
+           ORGANIZATION INDEXED ACCESS DYNAMIC
+           RECORD KEY CUSTOMER-ID
+           LOCK MODE IS MANUAL
+           FILE STATUS IS CUSTOMER-STATUS.
+      *> ...
+       01 CUSTOMER-STATUS PIC X(2).
+      *> PROCEDURE DIVISION では：
+           READ CUSTOMERS WITH LOCK
+           EVALUATE CUSTOMER-STATUS
+               WHEN "00"
+                   MOVE "paid" TO CUSTOMER-STATE
+                   REWRITE CUSTOMER-RECORD
+               WHEN X"3944"
+                   DISPLAY "the customer is in use"
+           END-EVALUATE
+```
+
+実行が終了コード 3 と次のどれかのメッセージで終わったとき：
+
+| メッセージ | すること |
+| --- | --- |
+| `so it would wait for ever` | `READ` に `WITH WAIT` があります。外して 9/068 を調べてください |
+| `with NORETRYLOCK its status is 9/068` | `NORETRYLOCK` を設定してください |
+| `as it is not known whether another file of the run unit still has it locked` | もう一方のファイルの `UNLOCK` の後、失敗した文の後、`LOCK MODE IS AUTOMATIC` のファイルでの `WITH IGNORE LOCK` の後に、ロックが残っているかを述べたマニュアルはありません。`COMMIT` か `CLOSE` でロックを解除してください。または `--unspecified UFI036=unguaranteed` のように、メッセージにあるコードを付けます。その場合、レコードはロックされていないものとします |
+| `UFI033` | ファイルに `SHARING` があり、`LOCK MODE` がありません。`LOCK MODE IS MANUAL` か `AUTOMATIC` を加えてください |
+| `as its RELATIVE KEY has another number` | `READ NEXT` の後、相対ファイルの `RELATIVE KEY` がロックされたレコードの番号になるかを述べたマニュアルはありません。その後でプログラムがこの項目を使わないなら、`--unspecified UFI037=unguaranteed` を付けてください。項目は元のままです。または、順に読むだけのファイルから `RELATIVE KEY` を外してください |
+| `with locks for each record, which are not done here` | この場合のレコードのロックはありません。順ファイル、Server Express 5.0 かレベル 13 より前の版、Java に変換またはコンパイルしたプログラム、`USING` のある `SORT`、UNIX での 1 つのファイルの 2 つのハード リンク、最初のファイルが開いている間に別のプログラムが変更した索引ファイルです。2 つ目の `OPEN` の前に最初のファイルを閉じるか、`cobaltite run` を使ってください |
+
 ## 同じ実行の別のファイルが削除したレコード
 
 これはすべての方言に当てはまります。1 つの実行の 2 つの相対ファイルが同じパスを `I-O` で開いている場合、`READ` の後にもう一方のファイルが削除したレコードに対する順アクセスの `REWRITE` または `DELETE` は、終了コード 3 で実行を終わらせます。メッセージは `not supported: REWRITE of the record of the file F which was read last, as another file deleted it meanwhile` です。この場合の状態を述べたマニュアルはありません。続けるには `--unspecified UFI028=unguaranteed`（23、変更なし）を、GnuCOBOL では `--unspecified UFI030=measured`（00、変更なし）を付けます。

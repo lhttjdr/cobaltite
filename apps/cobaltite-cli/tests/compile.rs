@@ -588,6 +588,48 @@ fn parse_error_offset_not_known_stops_a_compiled_program_8_3_3_4_usq076() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// Two files of one path which both can have it open need locks for their records (HRLHLHPDFA07), which `run` has for relative and
+/// indexed files (crates/cobaltite-interp/tests/mf_record_locks.rs) and compiled programs do not: a compiled program refuses the
+/// second OPEN with AUTOLOCK (HRCDRHCDIR1F), MS (HRLHLHDMSO01U913) and LOCK MODE (HRLHLHPDF209), and does nothing after it.
+#[test]
+fn locks_for_records_are_refused_in_compiled_programs_hrlhlhpdfa07_hrcdrhcdir1f_hrlhlhdmso01u913_hrlhlhpdf209() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("record-locks-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    for (name, head, clause, why) in [
+        ("autolock", "$SET AUTOLOCK", "", "with AUTOLOCK or FILESHARE both can have it open"),
+        ("ms", "$SET MS\"2\"", "", "with MS a relative or indexed file has LOCKING IS AUTOMATIC or MANUAL unless it is EXCLUSIVE"),
+        ("lock-mode", "", "LOCK MODE IS AUTOMATIC", "or with SHARING both can have it open"),
+    ] {
+        let select = |file: &str| format!("SELECT {file} ASSIGN TO \"path.dat\" ORGANIZATION RELATIVE ACCESS SEQUENTIAL {clause} FILE STATUS S.\n");
+        let text = format!(
+            "{head}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n{}{}\
+             DATA DIVISION.\nFILE SECTION.\nFD F.\n01 RF PIC X(3).\nFD G.\n01 RG PIC X(3).\nWORKING-STORAGE SECTION.\n01 S PIC X(2).\n\
+             PROCEDURE DIVISION.\nOPEN OUTPUT F WRITE RF FROM \"ONE\" CLOSE F OPEN I-O F DISPLAY \"F \" S OPEN I-O G DISPLAY \"G \" S.\nSTOP RUN.\n",
+            select("F"),
+            select("G")
+        );
+        let source = work.join(format!("{name}.cbl"));
+        fs::write(&source, text).unwrap();
+        let program = work.join(name);
+        let compiled = cobaltite().arg("compile").args(options).args(["--format", "FREE", "--dialect", "MF"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+        assert!(compiled.status.success(), "{name}: {}", shown(&compiled));
+        let folder = work.join(format!("{name}-data"));
+        fs::create_dir_all(&folder).unwrap();
+        let executed = Command::new(&program).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+        let errors = String::from_utf8_lossy(&executed.stderr);
+        assert_eq!((executed.status.code(), String::from_utf8_lossy(&executed.stdout).replace("\r\n", "\n").as_str()), (Some(3), "F 00\n"), "{name}: {}", shown(&executed));
+        assert!(errors.contains("not supported: OPEN I-O of the file G (") && errors.contains(why) && errors.contains("with locks for each record, which are not done here"), "{name}: {errors}");
+        // `run` goes on.
+        let ran = cobaltite().args(["run", "--format", "FREE", "--dialect", "MF"]).arg(&source).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+        assert_eq!((ran.status.code(), String::from_utf8_lossy(&ran.stdout).replace("\r\n", "\n").as_str()), (Some(0), "F 00\nG 00\n"), "{name}: {}", shown(&ran));
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// A bit data item of Micro Focus (HRLHLHPDF40Q) is refused when compiling, as `run` refuses it, and nothing is executed.
 #[test]
 fn bit_items_are_refused_when_compiling_as_run_does_hrlhlhpdf40q() {

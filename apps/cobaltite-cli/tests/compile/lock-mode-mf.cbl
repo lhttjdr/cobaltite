@@ -3,8 +3,9 @@
       * (HRLHLHPDFB03, HRLHLHPDF808, HRLHLHPDFB06). F is EXCLUSIVE,
       * so that also two for INPUT have the status 9/065, and so has
       * OPEN WITH LOCK and SHARING WITH NO OTHER (HRLHLHPDF209,
-      * HRLHLHPDFA07). SHARING of the OPEN counts first. The last OPEN
-      * needs locks for the records, which are not done.
+      * HRLHLHPDFA07). SHARING of the OPEN counts first. What a compiled
+      * program refuses, as it needs locks for the records, is in the
+      * test locks_for_records_are_refused_in_compiled_programs.
        IDENTIFICATION DIVISION.
        PROGRAM-ID. T.
        ENVIRONMENT DIVISION.
@@ -59,6 +60,4 @@
            OPEN INPUT SHARING WITH ALL OTHER G
            DISPLAY "READ ONLY " S
            CLOSE F
-           OPEN I-O H
-           DISPLAY "NOT HERE"
            STOP RUN.

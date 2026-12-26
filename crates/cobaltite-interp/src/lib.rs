@@ -1810,6 +1810,7 @@ impl<'a> Machine<'a> {
             Operation::Allocate { size, first, pieces, to } => self.allocate(size, first.as_ref(), pieces, to)?,
             Operation::Free { pointer } => self.free(pointer)?,
             Operation::Unlock { file, open_needed } => self.unlock(*file, *open_needed)?,
+            Operation::FreeRecordLocks => self.files.iter_mut().for_each(|c| c.free_locks()),
             Operation::ForgetException => self.forget_exception(),
             Operation::Switch { number, on } => {
                 *self.switch_of_program(*number) = Some(*on);
@@ -1845,7 +1846,7 @@ impl<'a> Machine<'a> {
                 self.current_program().altered.insert(*paragraph, *to);
             }
             Operation::Close { file, how } => self.close(*file, *how)?,
-            Operation::Read { file, by, handled } => self.read(*file, *by, *handled)?,
+            Operation::Read { file, by, handled, lock } => self.read(*file, *by, *handled, *lock)?,
             Operation::Write { file, record, advance, before, handled } => {
                 self.write(*file, record, advance.as_ref(), *before, *handled)?;
             }

@@ -1,4 +1,4 @@
-exit Some(3)
+exit Some(0)
 ONE
 TWO
 KEPT 00
@@ -6,6 +6,4 @@ LOCKED 1
 LOCKED 2
 LOCKED 3
 READ ONLY 00
-!NOT HERE
-not supported: OPEN I-O of the file H (
-or with SHARING both can have it open
+!not supported

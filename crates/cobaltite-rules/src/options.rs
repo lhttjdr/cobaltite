@@ -378,6 +378,21 @@ pub struct Settings {
     /// AUTOLOCK of Micro Focus, or FILESHARE, which is AUTOLOCK with WRITELOCK: files opened INPUT, I-O or EXTEND are shared
     /// with all others (HRCDRHCDIR1F, HRCDRHCDIR36), see `one_path` in cobaltite-runtime.
     pub shares_files: bool,
+    /// WRITELOCK of Micro Focus, or FILESHARE: WRITE and REWRITE lock the record too, for a file which locks several records (HRCDRHCDIR7C,
+    /// HRCDRHCDIR36), see `record_locks` in cobaltite-runtime.
+    pub write_locks: bool,
+    /// DETECTLOCK of Micro Focus, the default: a READ which locks nothing gets 9/068 too for a record which another file has locked
+    /// (HRCDRHCDIR2N).
+    pub detects_locks: bool,
+    /// RETRYLOCK of Micro Focus: a READ is repeated until the record is free (HRCDRHCDIR5P). RM sets it. For which files:
+    /// [`Settings::repeats_reads`].
+    pub retries_locks: bool,
+    /// The page of RETRYLOCK has it without effect only where three things come together, RM is one of them. No option changes it.
+    pub retries_unless_rm: bool,
+    /// The files of one run unit see the locks of each other for records: RUNITLOCKDETECT, whose default is ON from Server Express 5.0 on
+    /// (HRFLRHEXFH1W). It is OFF up to Server Express 4.0 SP2 and in Net Express 3, and of the other products of that time no page is
+    /// here. No option changes it.
+    pub sees_record_locks: bool,
     /// LOCK MODE, SHARING, OPEN WITH LOCK, the phrases of READ for locks, COMMIT and ROLLBACK are those of Micro Focus (HRLHLHPDF209, HRLHLHPDFA07,
     /// HRLHLHPDFB03, HRLHLHPDF808, HRLHLHPDFB06). No option changes it.
     pub locks_files: bool,
@@ -696,6 +711,16 @@ fn nopreservecase_by_default(rules: &Rules) -> bool {
 /// not here, take what levels 12 and 16 both have (as in missing_at_level): NOFASTINIT.
 fn nofastinit_by_default(rules: &Rules) -> bool {
     level_of_micro_focus(rules).is_some_and(|l| l <= 18)
+}
+
+/// [MF] See [`Settings::repeats_reads`]: HRCDRHCDIR5P has other words from 2.3 Update 1 on. Level 18 alone stands for 2.3 Update 2.
+fn retries_unless_rm(rules: &Rules) -> bool {
+    !(level_of_micro_focus(rules).is_some_and(|l| l <= 17) || product_before(rules, "2.3U1"))
+}
+
+/// [MF] See [`Settings::sees_record_locks`]: Server Express 5.0, and the levels after it, 13 on.
+fn sees_record_locks(rules: &Rules) -> bool {
+    level_of_micro_focus(rules).is_none_or(|l| l >= 13) || rules.syntax.as_deref().is_some_and(|s| s.eq_ignore_ascii_case("MF:SX5.0"))
 }
 
 /// [MF] Whether SOURCE-ENCODING"OEM" is the default: the page of SOURCE-ENCODING (GUID-8D8BB85B) of Enterprise
@@ -1144,8 +1169,13 @@ enum Effect {
     IsoSwitches(bool),
     /// KEYCHECK and NOKEYCHECK (HRCDRHCDIR3Z).
     KeyCheck(bool),
-    /// AUTOLOCK and FILESHARE, and with NO (HRCDRHCDIR1F, HRCDRHCDIR36).
+    /// AUTOLOCK, and with NO (HRCDRHCDIR1F).
     SharesFiles(bool),
+    /// FILESHARE: AUTOLOCK and WRITELOCK.
+    FileShare(bool),
+    WriteLocks(bool),
+    DetectsLocks(bool),
+    RetriesLocks(bool),
     /// ASSIGN-PRINTER with the empty value, and NOASSIGN-PRINTER (HRCDRHCDIR1E).
     NamesPrinterFiles(bool),
     /// ASSIGN-PRINTER with the name of a file (HRCDRHCDIR1E).
@@ -1290,6 +1320,8 @@ impl Settings {
         // SWITCH-TYPE"1" is the default of Micro Focus (HRCDRHCDIR6V), and FASTINIT from 3.0 on (GUID-4ADDAE29).
         let is_micro_focus = Family::of(&rules) == Some(Family::MicroFocus);
         let fast_init = is_micro_focus && !nofastinit_by_default(&rules);
+        let sees_record_locks = is_micro_focus && sees_record_locks(&rules);
+        let retries_unless_rm = is_micro_focus && retries_unless_rm(&rules);
         let keeps_links = is_micro_focus.then_some(false);
         // NOPRESERVECASE up to 2.3 (HRCDRHCDIRC9), SOURCE-ENCODING"OEM" up to 2.3 Update 1 (GUID-8D8BB85B).
         let preserves_case = !(is_micro_focus && nopreservecase_by_default(&rules));
@@ -1388,6 +1420,11 @@ impl Settings {
             iso_switches: false,
             checks_keys: true,
             shares_files: false,
+            write_locks: false,
+            detects_locks: true,
+            retries_locks: false,
+            retries_unless_rm,
+            sees_record_locks,
             index_format: None,
             comp_overflow_undefined: false,
             alphabet_start: 1,
@@ -1465,6 +1502,18 @@ impl Settings {
             None => self.source_unknown = self.source_encoding != Encoding::Utf,
             Some(false) => {}
         }
+    }
+
+    /// [MF] Whether RETRYLOCK has the READ of a file repeated until its record is free. Up to 2.3, and in Server Express, it "affects a file only
+    /// if the file has a FILE STATUS item but there is no declarative specifically for that file" (cyadir of Server Express 2.0; HRCDRHCDIR5P of
+    /// Enterprise Developer 2.1 to 2.3). From 2.3 Update 1 on it has no effect if the file has FILE STATUS, and has declaratives, and RM is set, all three
+    /// (HRCDRHCDIR5P). `is_declared`: a USE names the file; one for a mode is not "specifically for that file".
+    pub fn repeats_reads(&self, has_status: bool, is_declared: bool) -> bool {
+        self.retries_locks
+            && match self.retries_unless_rm {
+                true => !(has_status && is_declared && self.rm.is_some()),
+                false => has_status && !is_declared,
+            }
     }
 
     /// COMP without a value counts while COMP items are binary: with COMP"DISPLAY", "PACKED" or "UNPACKED" it does not
@@ -1842,6 +1891,10 @@ impl Settings {
             Effect::IsoSwitches(iso) => (self.own_switches, self.iso_switches) = (!iso, iso),
             Effect::KeyCheck(checks) => self.checks_keys = checks,
             Effect::SharesFiles(shares) => self.shares_files = shares,
+            Effect::FileShare(shares) => (self.shares_files, self.write_locks) = (shares, shares),
+            Effect::WriteLocks(locks) => self.write_locks = locks,
+            Effect::DetectsLocks(detects) => self.detects_locks = detects,
+            Effect::RetriesLocks(retries) => self.retries_locks = retries,
             Effect::NamesPrinterFiles(names) => (self.names_printer_files, self.printer_file) = (names, None),
             Effect::PrinterFile(name) => (self.names_printer_files, self.printer_file) = (false, Some(name)),
             Effect::PrintExtension(extension) => self.print_extension = extension,
@@ -4759,9 +4812,9 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("COBOLDIR" | "NOCOBOLDIR", None) => Effect::OnlyOutside("in the source, as its page does not let it be in $SET (HRCDRHCDIR1Y)"),
         // HRCDRHCDIR1Q: only with COPYLBR, as .lbr libraries are not read here.
         ("NOCANCELLBR", None) => Effect::None,
-        // HRCDRHCDIR2N: READ gets 9/068 for a record which another program locked, which never happens here, as
-        // the locks of others are not seen (see docs/dialects/compatibility/README.md).
-        ("NODETECTLOCK", None) => Effect::None,
+        // HRCDRHCDIR2N: whether a READ which locks nothing gets 9/068 for a record which another file has locked.
+        ("DETECTLOCK", None) => Effect::DetectsLocks(true),
+        ("NODETECTLOCK", None) => Effect::DetectsLocks(false),
         // HRCDRHCDIR26: CONVSPACE, the default, turns the double-byte spaces of the source into single-byte ones
         // with NODBSPACE, and NOCONVSPACE keeps them; the source is read so (`Characters` of cobaltite-cobol).
         ("NOCONVSPACE", None) => Effect::None,
@@ -5088,16 +5141,19 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // HRCDRHCDIR4P: an index is a binary subscript of 16 bits, up to 65535, see `index` in cobaltite-ir.
         ("OLDINDEX", _) if is_plain => rule("storage.index", "2"),
         ("NOOLDINDEX", _) if is_plain => rule("storage.index", "4"),
-        // HRCDRHCDIR5P: READ waits until another program has given up the lock, which `cobaltite run`
-        // does not see, see docs/dialects/compatibility/README.md.
-        ("RETRYLOCK" | "NORETRYLOCK", _) if is_plain => Effect::None,
+        // HRCDRHCDIR5P: whether READ waits until another file has given up the lock.
+        ("RETRYLOCK", _) if is_plain => Effect::RetriesLocks(true),
+        ("NORETRYLOCK", _) if is_plain => Effect::RetriesLocks(false),
         // HRCDRHCDIR1F, HRCDRHCDIR36: whether another file of the run unit can have the same path open.
-        ("AUTOLOCK" | "FILESHARE", _) if is_plain => Effect::SharesFiles(true),
-        ("NOAUTOLOCK" | "NOFILESHARE", _) if is_plain => Effect::SharesFiles(false),
-        // HRCDRHCDIR7C: the locks which other programs see, as above. HRCDRHCDIR7D: writes past the buffers of the
-        // system, which only a crash shows.
-        ("WRITELOCK" | "WRITETHROUGH" | "WRITETHRU", _) if is_plain => Effect::None,
-        ("NOWRITELOCK" | "NOWRITETHROUGH" | "NOWRITETHRU", _) if is_plain => Effect::None,
+        ("AUTOLOCK", _) if is_plain => Effect::SharesFiles(true),
+        ("NOAUTOLOCK", _) if is_plain => Effect::SharesFiles(false),
+        ("FILESHARE", _) if is_plain => Effect::FileShare(true),
+        ("NOFILESHARE", _) if is_plain => Effect::FileShare(false),
+        // HRCDRHCDIR7C: whether WRITE and REWRITE lock their record too.
+        ("WRITELOCK", _) if is_plain => Effect::WriteLocks(true),
+        ("NOWRITELOCK", _) if is_plain => Effect::WriteLocks(false),
+        // HRCDRHCDIR7D: writes past the buffers of the system, which only a crash shows.
+        ("WRITETHROUGH" | "WRITETHRU" | "NOWRITETHROUGH" | "NOWRITETHRU", _) if is_plain => Effect::None,
         ("SEQUENTIAL", Some("LINE")) => Effect::SequentialLines(true),
         ("SEQUENTIAL", Some("RECORD")) => Effect::SequentialLines(false),
         ("SEQUENTIAL", Some("ADVANCING")) => Effect::SequentialAdvancing,
@@ -8484,7 +8540,7 @@ mod tests {
         ] {
             refused(line, why);
         }
-        // HRCDRHCDIR1Q, 2N, 26: what these NO forms do is done here already.
+        // HRCDRHCDIR1Q, 26: what these NO forms do is done here already; 2N is below.
         set("NOCANCELLBR NODETECT-LOCK NOCONVSPACE");
         // HRCDRHCDIR8Q: FLAGMIG gives warnings only.
         assert_eq!(mf("FLAGMIG NOFLAGMIG"), [""; 0]);
@@ -8649,6 +8705,29 @@ mod tests {
         assert!(!plain.shares_files && !set(Dialect::MicroFocus, "WRITELOCK").shares_files);
         assert!(set(Dialect::MicroFocus, "AUTOLOCK").shares_files && set(Dialect::MicroFocus, "FILESHARE").shares_files);
         assert!(!set(Dialect::MicroFocus, "AUTOLOCK NOAUTOLOCK").shares_files && !set(Dialect::MicroFocus, "FILESHARE NOFILESHARE").shares_files);
+        // HRCDRHCDIR7C, HRCDRHCDIR36, HRCDRHCDIR2N and HRCDRHCDIR5P: the locks for records.
+        let locks = |text: &str| {
+            let s = set(Dialect::MicroFocus, text);
+            (s.write_locks, s.detects_locks, s.retries_locks)
+        };
+        assert_eq!((plain.write_locks, plain.detects_locks, plain.retries_locks), (false, true, false));
+        assert_eq!((locks("WRITELOCK"), locks("FILESHARE"), locks("AUTOLOCK")), ((true, true, false), (true, true, false), (false, true, false)));
+        assert_eq!((locks("WRITELOCK NOWRITELOCK"), locks("WRITELOCK NOFILESHARE")), ((false, true, false), (false, true, false)));
+        assert_eq!((locks("NODETECTLOCK"), locks("RETRYLOCK"), locks("RETRYLOCK NORETRYLOCK")), ((false, false, false), (false, true, true), (false, true, false)));
+        assert_eq!((locks("RM\"ANSI\"").2, locks("RM\"ANSI\" NORM").2), (true, false));
+        // For which files, by FILE STATUS and a USE which names the file: HRCDRHCDIR5P of 2.3 Update 1 and later, and the page before that.
+        let repeats = |syntax: &str, text: &str| {
+            let mut s = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            assert_eq!(s.apply(&Line::Set(text.into()), Place::BeforeAll), [""; 0], "{syntax} {text}");
+            [(false, false), (false, true), (true, false), (true, true)].map(|(status, declared)| s.repeats_reads(status, declared))
+        };
+        for syntax in ["MF", "MF:2.3U1", "MF:2.3U2", "MF:18", "MF:3.0", "MF:12.0"] {
+            assert_eq!((repeats(syntax, "RETRYLOCK"), repeats(syntax, "RM\"ANSI\"")), ([true; 4], [true, true, true, false]), "{syntax}");
+        }
+        for syntax in ["MF:SX5.0", "MF:15", "MF:16", "MF:17", "MF:2.1", "MF:2.2U2", "MF:2.3"] {
+            assert_eq!((repeats(syntax, "RETRYLOCK"), repeats(syntax, "RM\"ANSI\"")), ([false, false, true, false], [false, false, true, false]), "{syntax}");
+        }
+        assert_eq!(repeats("MF", "NORETRYLOCK"), [false; 4]);
         assert_eq!(mf("NOKEYCHECK", Place::BetweenPrograms), [""; 0]);
         // HRCDRHCDIR3N (Visual COBOL 2.3 Update 2): IDXFORMAT is taken with any format, also in a program without
         // indexed files; the OPEN of an indexed file with one other than 0 and 8 is refused by cobaltite-ir. A given "0"

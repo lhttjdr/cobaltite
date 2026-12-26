@@ -2003,7 +2003,8 @@ impl<'a> Gen<'a> {
             Operation::Count(probe) => self.line(format!("call void @cbl_count(ptr %ctx, i32 {program}, i32 {probe})")),
             Operation::SaveFrame(n) => self.line(format!("call void @cbl_save_frame(ptr %perf, ptr @m{program}, i32 {n})")),
             Operation::RestoreFrame(n) => self.line(format!("call void @cbl_restore_frame(ptr %perf, ptr @m{program}, i32 {n})")),
-            Operation::ForgetException => {}
+            // Two files which could have locks for records are not open at once on one path in a compiled program: that OPEN is refused.
+            Operation::ForgetException | Operation::FreeRecordLocks => {}
             Operation::Open { file, mode, no_rewind, locking } => {
                 let Some((index, areas)) = self.file_areas(*file) else { return };
                 let mode = match mode {
@@ -2015,7 +2016,7 @@ impl<'a> Gen<'a> {
                 let locking = match locking {
                     None => 0,
                     Some(cobaltite_runtime::one_path::Locking::Exclusive) => 1,
-                    Some(cobaltite_runtime::one_path::Locking::Records) => 2,
+                    Some(cobaltite_runtime::one_path::Locking::Records { .. }) => 2,
                     Some(cobaltite_runtime::one_path::Locking::NoOther) => 3,
                     Some(cobaltite_runtime::one_path::Locking::ReadOnly) => 4,
                     Some(cobaltite_runtime::one_path::Locking::AllOther) => 5,
@@ -2042,7 +2043,7 @@ impl<'a> Gen<'a> {
                 };
                 self.line(format!("call void @cbl_close(ptr %ctx, i32 {index}, ptr {areas}, i32 {how})"));
             }
-            Operation::Read { file, by, handled } => {
+            Operation::Read { file, by, handled, .. } => {
                 let (by, key) = match by {
                     Reading::Next => (cobaltite_native::NEXT, 0),
                     Reading::Previous => (cobaltite_native::PREVIOUS, 0),

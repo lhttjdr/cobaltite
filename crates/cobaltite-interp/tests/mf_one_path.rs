@@ -4,7 +4,8 @@
 //! its status is 9/065 (BKFHFHSHAFS012). The run-time system looks at the files of its own process: intra_process_record_locking
 //! (HRRTRHRTCF0S) and strict_file_locking (GUID-0DC41FD2) are TRUE by default. COBOL 3.2 and Object COBOL 4.1 do not
 //! (same_proc_excl_detection), and what happens then is the point UFI024. LOCK MODE, SHARING and WITH LOCK tell how a file is shared
-//! (HRLHLHPDF209); the phrases for locks of a file which is open once are here too.
+//! (HRLHLHPDF209); the phrases for locks of a file which is open once are here too. What two files do to each other which have relative
+//! or indexed records open together is in mf_record_locks.rs.
 
 mod unix_names;
 
@@ -187,30 +188,27 @@ fn indexed(head: &str, clauses: &str, first: &str, second: &str) -> String {
 }
 
 /// LOCKING with the directive MS: a relative or indexed file has AUTOMATIC without the clause, or MANUAL, with locks for its records
-/// (HRLHLHDMSO01U913), which are not done: the OPEN is refused where the table lets both have the file. EXCLUSIVE, that of
+/// (HRLHLHDMSO01U913): both are open where the table lets them have the file. EXCLUSIVE, that of
 /// the SELECT or of the OPEN, which NO LOCKING is too (HRLHLHDMSO01U914), OUTPUT, and sequential files have 9/065.
 #[test]
 fn locking_of_ms_hrlhlhdmso01u913_hrlhlhdmso01u914() {
     let ms = "$SET MS\"2\"";
-    let refused = |source: &str| {
+    let shared = |source: &str| {
         let r = ran(source);
-        let text = r.ended.unwrap_or_else(|| panic!("ended well: {}\n{source}", r.out));
-        assert!(text.starts_with("not supported: OPEN ") && text.contains("of the same run unit has open "), "{text}");
-        assert!(text.contains("with MS a relative or indexed file has LOCKING IS AUTOMATIC or MANUAL unless it is EXCLUSIVE") && text.contains("(HRLHLHDMSO01U913; "), "{text}");
-        assert_eq!(r.out, "00\n", "{source}");
+        assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "00\n00\n"), "{source}");
     };
     for clauses in ["", "LOCKING IS AUTOMATIC", "LOCKING IS MANUAL"] {
         for (first, second) in [("I-O", "I-O"), ("INPUT", "I-O"), ("I-O", "INPUT")] {
-            refused(&indexed(ms, clauses, first, second));
+            shared(&indexed(ms, clauses, first, second));
         }
         assert_eq!(ran(&indexed(ms, clauses, "INPUT", "INPUT")).out, "00\n00\n", "{clauses}");
         for (first, second) in [("I-O", "OUTPUT"), ("OUTPUT", "I-O"), ("I-O", "EXTEND")] {
             assert_eq!(ran(&indexed(ms, clauses, first, second)).out, "00\n9/065\n", "{clauses} {first} {second}");
         }
     }
-    refused(&program(ms, "'@/new'", "'@/new'", "ORGANIZATION RELATIVE", "OPEN OUTPUT F CLOSE F OPEN I-O F PERFORM TELL OPEN I-O G PERFORM TELL"));
+    shared(&program(ms, "'@/new'", "'@/new'", "ORGANIZATION RELATIVE", "OPEN OUTPUT F CLOSE F OPEN I-O F PERFORM TELL OPEN I-O G PERFORM TELL"));
     // That of the OPEN counts for it, in place of that of the SELECT.
-    refused(&indexed(ms, "LOCKING IS EXCLUSIVE", "LOCKING IS MANUAL I-O", "LOCKING IS AUTOMATIC I-O"));
+    shared(&indexed(ms, "LOCKING IS EXCLUSIVE", "LOCKING IS MANUAL I-O", "LOCKING IS AUTOMATIC I-O"));
     for (clauses, first, second) in [
         ("LOCKING IS EXCLUSIVE", "I-O", "I-O"),
         ("LOCKING IS MANUAL", "LOCKING IS EXCLUSIVE I-O", "I-O"),
@@ -288,8 +286,7 @@ fn external_files_shared_in_two_ways_hrcdrhcdir1f_hrlhlhdmso01u913() {
         }
         // A program which was not called has no part in it.
         let r = two(one, other, &opens("I-O F", "I-O G"));
-        let text = r.ended.unwrap();
-        assert!(text.ends_with("with locks for each record, which are not done here") && r.out == "00\n", "{text}: {}", r.out);
+        assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "00\n00\n"), "{one:?}");
     }
     // The program without AUTOLOCK has G for itself, so that it is 9/065 whatever F is.
     let r = two(plain, autolock, &format!("CALL 'U' {}", opens("I-O F", "I-O G")));
@@ -318,7 +315,7 @@ fn sort_using_and_giving_hrlhlhcpro01u019() {
 }
 
 /// AUTOLOCK, and FILESHARE, which is AUTOLOCK and WRITELOCK, share INPUT, I-O and EXTEND (HRCDRHCDIR1F, HRCDRHCDIR36): where the
-/// table allows both, the locks for each record are needed, which are not done, so the OPEN is refused before it does
+/// table allows both, the locks for each record are needed, which are not done for sequential files, so the OPEN is refused before it does
 /// anything. OUTPUT is exclusive with them too, and so is EXTEND of a relative file (HRLHLHPDFA07).
 #[test]
 fn autolock_and_fileshare_hrcdrhcdir1f_hrcdrhcdir36_hrlhlhpdfa07() {
@@ -431,7 +428,7 @@ fn opened(head: &str, clauses: &str, first: &str, second: &str) -> String {
     program(head, "'@/there'", "'@/there'", clauses, &format!("{made} OPEN {first} PERFORM TELL OPEN {second} PERFORM TELL"))
 }
 
-/// The OPEN of G is refused as both files could be open, by LOCK MODE or SHARING.
+/// The OPEN of G is refused as both files could be open, by LOCK MODE or SHARING, and sequential ones have no locks for records yet.
 fn refused_for_locks(r: Ran, what: &str) {
     let text = r.ended.unwrap_or_else(|| panic!("{what} ended well: {}", r.out));
     assert!(text.starts_with("not supported: OPEN ") && text.contains("which the file F of the same run unit has open "), "{what}: {text}");
@@ -472,9 +469,9 @@ fn lock_mode_and_sharing_of_the_select_hrlhlhpdf209_hrlhlhpdfa07_bkfhfhshafs002(
     // Relative and indexed files: EXTEND is exclusive.
     for clauses in ["LOCK MODE IS MANUAL", "LOCK MODE IS AUTOMATIC WITH ROLLBACK"] {
         let relative = format!("ORGANIZATION RELATIVE {clauses}");
-        refused_for_locks(ran(&opened("", &relative, "I-O F", "I-O G")), clauses);
+        assert_eq!(ran(&opened("", &relative, "I-O F", "I-O G")).out, "00\n00\n", "{clauses}");
         assert_eq!(ran(&opened("", &relative, "EXTEND F", "I-O G")).out, "00\n9/065\n", "{clauses}");
-        refused_for_locks(ran(&indexed("", clauses, "INPUT", "I-O")), clauses);
+        assert_eq!(ran(&indexed("", clauses, "INPUT", "I-O")).out, "00\n00\n", "{clauses}");
         assert_eq!(ran(&indexed("", clauses, "INPUT", "INPUT")).out, "00\n00\n", "{clauses}");
     }
     assert_eq!(ran(&indexed("", "LOCK MODE IS EXCLUSIVE", "INPUT", "INPUT")).out, "00\n9/065\n");
@@ -531,8 +528,9 @@ fn rm_locks_automatically_hrcdrhcdir5r() {
         let source = opened("$SET RM\"ANSI\"", clauses, first, second).replace("SELECT F", "SELECT OPTIONAL F");
         ran_by(&source, Dialect::MicroFocus, Some("MF:19"), &[])
     };
+    refused_for_locks(opens("", "I-O F", "I-O G"), "RM");
+    assert_eq!(opens("ORGANIZATION RELATIVE", "I-O F", "I-O G").out, "00\n00\n");
     for clauses in ["", "ORGANIZATION RELATIVE"] {
-        refused_for_locks(opens(clauses, "I-O F", "I-O G"), clauses);
         assert_eq!(opens(clauses, "INPUT F", "INPUT G").out, "00\n00\n", "{clauses}");
     }
     assert_eq!(opens("ORGANIZATION RELATIVE LOCK MODE IS EXCLUSIVE", "INPUT F", "INPUT G").out, "00\n9/065\n");

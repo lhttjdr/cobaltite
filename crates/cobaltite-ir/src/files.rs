@@ -6,6 +6,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_rules::{FirstValue, MissingForUpdate, RecordHeader, RecordLengths, VariableContents};
 use cobaltite_runtime::files::Mapping;
 use cobaltite_runtime::one_path::{Locking, Shares};
+use cobaltite_runtime::record_locks::{Locks, ReadLock, RecordLocks};
 use cobaltite_runtime::{Number, Repr};
 use cobaltite_semantics::assigned::{device_of, AssignedTo, Device, OnlyAssigned};
 use cobaltite_semantics::{Definition, ItemId, Outcome, Target, Usage};
@@ -325,6 +326,7 @@ impl Lowerer<'_> {
             _ if settings.rm.is_some() && !is_lines => Some(Shares::LockMode),
             _ => None,
         };
+        let record_locks = (settings.sees_record_locks && (is_indexed || is_relative)).then(|| self.record_locks(&lock_mode, &locking));
         // With RM the statuses are "mapped onto their RM equivalents" up to Enterprise Developer 2.1 (lhdrmf01 of
         // Net Express 5.0, HRLHLHDRMF01U923 of 2.1); the table of those (fhscod of Server Express 1.0 and 2.0) is for
         // CONVERTSTATUS"rmstat", which needs NOANS85 (fhcnfg), so which they are is not told. From 3.0 (level 19)
@@ -554,7 +556,7 @@ impl Lowerer<'_> {
         };
         let name = name.clone();
         let written = text_of(&file.name_node);
-        Ok(File { name, written, outer: None, external, is_optional, is_not_optional, assigned, organization, keyed, is_for_sort, record, shares_record, smallest, length, length_read: None, status, linage, has_reports, has_control_byte, rm_file_errors: self.program.settings.rm_file_errors, shares_file, windows: self.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows), mapping, fits, declaratives })
+        Ok(File { name, written, outer: None, external, is_optional, is_not_optional, assigned, organization, keyed, is_for_sort, record, shares_record, smallest, length, length_read: None, status, linage, has_reports, has_control_byte, rm_file_errors: self.program.settings.rm_file_errors, shares_file, record_locks, windows: self.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows), mapping, fits, declaratives })
     }
 
     fn key_name(&self, clause: &Rc<Tree>) -> Result<Rc<Tree>> {
@@ -931,7 +933,7 @@ impl Lowerer<'_> {
             }
         }
         let is_shared = |n: &Rc<Tree>| ["MANUAL", "AUTOMATIC"].iter().any(|w| upper(n).ends_with(w));
-        let how = locking.as_ref().map(|n| if is_shared(n) { Locking::Records } else { Locking::Exclusive });
+        let how = locking.as_ref().map(|n| if is_shared(n) { Locking::Records { is_manual: upper(n).ends_with("MANUAL") } } else { Locking::Exclusive });
         for (mode, name, sharing, words) in files {
             let file = self.file(&name)?;
             self.check_index_format(file, s)?;
@@ -1097,6 +1099,7 @@ impl Lowerer<'_> {
             _ => on.unwrap_or(Reading::Next),
         };
         self.check_locks(file, by, &locks, s)?;
+        let lock = self.phrase_for_locks(file, &locks);
         let (failed, succeeded, others) = match by {
             Reading::Next | Reading::Previous => ("atEnd", "notAtEnd", ["invalidKey", "notInvalidKey"]),
             Reading::Key(_) => ("invalidKey", "notInvalidKey", ["atEnd", "notAtEnd"]),
@@ -1108,7 +1111,7 @@ impl Lowerer<'_> {
             };
             return error(s, text);
         }
-        self.add(Operation::Read { file, by, handled: s.has_child(failed) }, s);
+        self.add(Operation::Read { file, by, handled: s.has_child(failed), lock }, s);
         let done = self.declare(file, s);
         self.got_record(file, into, s)?;
         self.debug_read(file, s)?;
@@ -1117,9 +1120,39 @@ impl Lowerer<'_> {
         Ok(())
     }
 
-    /// [MF] The phrase for locks of a READ: whether the file can have it (HRLHLHPDFB03, and the messages of the compiler). It does
-    /// nothing: in a run no other file can be open there while records of it could be locked (`one_path` of cobaltite-runtime), which tells too
-    /// what other runs can do.
+    /// [MF] How a relative or indexed file locks its records, by LOCK MODE (HRLHLHPDF209), LOCKING with MS (HRLHLHDMSO01U913), or without a clause AUTOLOCK
+    /// (HRCDRHCDIR1F) and RM (HRCDRHCDIR5R); see `record_locks` of cobaltite-runtime.
+    fn record_locks(&self, lock_mode: &Option<Rc<Tree>>, locking: &Option<Rc<Tree>>) -> RecordLocks {
+        let settings = &self.program.settings;
+        let (by, is_multiple) = match (lock_mode, locking) {
+            (Some(c), _) => {
+                let by = if has_word(c, "MANUAL") { Locks::Manual } else if has_word(c, "AUTOMATIC") { Locks::Automatic } else { Locks::Unknown };
+                (by, has_word(c, "MULTIPLE") || has_word(c, "ROLLBACK"))
+            }
+            (None, Some(c)) if has_word(c, "MANUAL") => (Locks::Manual, true),
+            (None, Some(c)) if has_word(c, "EXCLUSIVE") => (Locks::Unknown, false),
+            _ if settings.ms || settings.shares_files || settings.rm.is_some() => (Locks::Automatic, false),
+            _ => (Locks::Unknown, false),
+        };
+        // Whether RETRYLOCK is for the file depends on its declaratives, which are not known yet: see `assign_declaratives`.
+        RecordLocks { by, is_multiple, on_write: settings.write_locks, detects: settings.detects_locks, retries: false }
+    }
+
+    /// [MF] What the words of the phrase for locks of a READ, which [`Self::check_locks`] took, are. With MS, WAIT is documentary (HRLHLHDMSO01U915).
+    fn phrase_for_locks(&self, file: FileId, words: &[String]) -> ReadLock {
+        let has = |word: &str| words.iter().any(|w| w == word);
+        let has_clause = || self.described(file).1.select.as_ref().is_some_and(|c| c.has_child("lockModeClause"));
+        match () {
+            _ if has("IGNORE") => ReadLock::Ignore,
+            _ if has("NO") => ReadLock::NoLock,
+            _ if has("LOCK") => ReadLock::Lock,
+            _ if has("WAIT") && !(self.program.settings.ms && !has_clause()) => ReadLock::Wait,
+            _ => ReadLock::None,
+        }
+    }
+
+    /// [MF] The phrase for locks of a READ: whether the file can have it (HRLHLHPDFB03, and the messages of the compiler). What it does is in
+    /// `record_locks` of cobaltite-runtime.
     fn check_locks(&self, file: FileId, by: Reading, words: &[String], s: &Rc<Tree>) -> Result<()> {
         let Some(f) = self.files[file].as_ref().filter(|_| !words.is_empty()) else { return Ok(()) };
         let words: Vec<&str> = words.iter().map(String::as_str).collect();
@@ -1186,11 +1219,10 @@ impl Lowerer<'_> {
         }
     }
 
-    /// As nobody else has locks, this only tells that it went well, for GnuCOBOL also for a closed file.
+    /// For GnuCOBOL this only tells that it went well, also for a closed file.
     pub fn unlock(&mut self, s: &Rc<Tree>) -> Result<()> {
         // Micro Focus: UNLOCK frees all record locks which the run unit holds on the file (HRLHLHPDFC0A of
-        // Visual COBOL 11.0), with MS those of LOCKING IS MANUAL (atamso of Server Express 4.0 SP2); here there
-        // is one run unit, which locks nothing against itself. The file has to be open.
+        // Visual COBOL 11.0), with MS those of LOCKING IS MANUAL (atamso of Server Express 4.0 SP2). The file has to be open.
         // [ACU] UNLOCK ALL, of all files (format 2, p. 6-363).
         if !s.has_child("fileName") {
             return unsupported(s);

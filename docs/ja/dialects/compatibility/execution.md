@@ -830,12 +830,12 @@ Java とコンパイルしたプログラムも同じ動作をします。テス
 - 状態の 2 バイト目は数値の 65、X"41" です（BKFHFHSHAFS012）。`FILE STATUS` も宣言部分もなければ、実行は `failed with the status 9/065` で終わります。
 - 同じパスとは、ディスク上の同じファイルのことです。シンボリック リンク、UNIX のハード リンク、パスの別の書き方、名前のない 2 つのプリンターがともに `LPT1` になる場合も含みます。`/dev/null` のようなデバイスはレコードを保存しないので含みません。
 - もう一方のファイルを `CLOSE` した後、またはそのプログラムを `CANCEL` した後は、`OPEN` が成功します。`EXTERNAL` ファイルはすべてのプログラムで 1 つのファイルなので、2 度目の `OPEN` の状態は 41 です。存在しない `OPTIONAL` ファイルは、`INPUT` ではどのファイルも開いていません。`I-O` と `EXTEND` はファイルを作り、その後はほかのファイルと同じく開いています。
-- `AUTOLOCK` または `FILESHARE`（HRCDRHCDIR1F、HRCDRHCDIR36）では、`INPUT`、`I-O`、`EXTEND` で開いたファイルがパスを共有し、レコードごとにロックします。これはここでは実装していません。このとき表が許す `OPEN` は、両方が `INPUT` の場合を除き、その場所で拒否します。`OUTPUT` と、相対ファイルおよび索引ファイルの `EXTEND` は排他のままで、9/065 です。
-- 指令 `MS` では、相対ファイルと索引ファイルは `LOCKING IS AUTOMATIC` か `MANUAL` で、やはりレコードをロックします（HRLHLHDMSO01U913）。同じ `OPEN` を拒否します。`SELECT` に `LOCKING IS EXCLUSIVE` があるとき、`OPEN` に `LOCKING IS EXCLUSIVE` か `NO LOCKING` があるとき（HRLHLHDMSO01U914）、および順ファイルでは、上の表のとおりです。
+- `AUTOLOCK` または `FILESHARE`（HRCDRHCDIR1F、HRCDRHCDIR36）では、`INPUT`、`I-O`、`EXTEND` で開いたファイルがパスを共有し、レコードごとにロックします。`run` は相対ファイルと索引ファイルでこれを行います。[レコードのロック](#micro-focus-のレコードのロック)を参照。順ファイル、Java、コンパイルしたプログラムでは、このとき表が許す `OPEN` を、両方が `INPUT` の場合を除き、その場所で拒否します。`OUTPUT` と、相対ファイルおよび索引ファイルの `EXTEND` は排他のままで、9/065 です。
+- 指令 `MS` では、相対ファイルと索引ファイルは `LOCKING IS AUTOMATIC` か `MANUAL` で、やはりレコードをロックします（HRLHLHDMSO01U913）。扱いは同じです。`SELECT` に `LOCKING IS EXCLUSIVE` があるとき、`OPEN` に `LOCKING IS EXCLUSIVE` か `NO LOCKING` があるとき（HRLHLHDMSO01U914）、および順ファイルでは、上の表のとおりです。
 - `LOCK MODE`、`SHARING`、`OPEN` の `WITH LOCK` は上の表を変えます。[下](#micro-focus-の-lock-mode-と-sharing)を参照。
 - 同じ `EXTERNAL` ファイルを持つプログラムの間で、`AUTOLOCK`、`FILESHARE`、`MS`、`LOCKING`、`LOCK MODE`、`SHARING` が違っていてもかまいません。どのプログラムのものが有効かを書いたページはないので（HRCDRHCDIR1F、HRLHLHDMSO01U913）、ほかのファイルがパスを開いていて結果がそれで決まる `OPEN` を拒否します。呼び出されたあるプログラムによれば 9/065、別のプログラムによれば両方が開ける場合です。それ以外では、ファイルを開きます。
 - 実行時チューナー `intra_process_record_locking`（HRRTRHRTCF0S）と `strict_file_locking`（GUID-0DC41FD2）の既定は TRUE で、それがここに述べた動作です。FALSE は拒否します。
-- 1 つの索引ファイルを同時に開いているファイルは、メモリ上のレコードを共有し、位置はそれぞれが持ちます（HRLHLHCPRO01U019）。`INPUT` で開き、キーやレコード長の記述が異なるファイルは、それぞれ別にレコードを持ちます。その間にほかのものがディスク上のファイルを変更した場合、次の `OPEN` はファイルを読み直します。
+- 1 つの索引ファイルを同時に開いているファイルは、メモリ上のレコードを共有し、位置はそれぞれが持ちます（HRLHLHCPRO01U019）。`INPUT` で開き、キーやレコード長の記述が異なるファイルは、それぞれ別にレコードを持ちます。その間にほかのものがディスク上のファイルを変更した場合、すべてが `INPUT` なら次の `OPEN` はファイルを読み直し、そうでなければ拒否されます。
 - COBOL 3.2、Object COBOL 4.1、レベル 10 以前では、このような `OPEN` は検査されず、レコードがどうなるかを述べたページはありません。これは点 `UFI024` で、既定では `OPEN` で拒否します。`unguaranteed` では両方を開き、それぞれが独立して読み書きします。両方が `INPUT` のファイルはここでも許されます。
 - 2 つの相対ファイルが同じパスを `I-O` で開いていると、一方が読んだレコードをもう一方が削除できます。その後の順アクセスの `REWRITE` または `DELETE` の状態を述べたページはありません。これは点 `UFI028` で、既定ではその文で拒否します。`unguaranteed` では 23 になり、何も変更しません。GnuCOBOL 以外のすべての方言に当てはまります。GnuCOBOL では点 `UFI030` で、既定では拒否し、`measured` では `cobc` 3.2 と同じく 00 になり、何も変更しません（[evidence](../../evidence/README.md#change-of-a-deleted-record)）。
 
@@ -843,7 +843,7 @@ Java とコンパイルしたプログラムも同じ動作をします。テス
 
 ### Micro Focus の LOCK MODE と SHARING
 
-1 度だけ開いているファイルでは、`LOCK MODE`、`SHARING`、`OPEN` の `WITH LOCK`、`READ` のロックの句、`COMMIT`、`ROLLBACK` を実行します。このときほかの誰もファイルを開けないので、何もロックする必要がないからです。同時に進む実行については[下](#1-つの-micro-focus-相対ファイルまたは索引ファイルを使う-2-つの実行)を参照してください。順ファイルでロックしない場合もそこに書いています。2 つ目の `OPEN` もファイルを開けて、レコードごとのロックが必要になる場合は、その場所で拒否します。`run`、Java、コンパイルしたプログラムで同じです。
+`LOCK MODE`、`SHARING`、`OPEN` の `WITH LOCK`、`READ` のロックの句、`COMMIT`、`ROLLBACK` を実行します。1 度だけ開いているファイルでは、ほかの誰もファイルを開けないので、何もロックする必要がありません。1 つの実行単位の 2 つの相対ファイルまたは索引ファイルを同時に開いているとき、`run` はそのレコードをロックします。[下](#micro-focus-のレコードのロック)を参照してください。同時に進む実行については[下](#1-つの-micro-focus-相対ファイルまたは索引ファイルを使う-2-つの実行)を参照してください。順ファイルでロックしない場合もそこに書いています。そのほかの場合、および Java とコンパイルしたプログラムでは、2 つ目の `OPEN` もファイルを開けて、レコードごとのロックが必要になるとき、その場所で拒否します。
 
 ファイルの共有のしかたは、次のうち最初にあるもので決まります（HRLHLHCPRO01U019、BKFHFHSHAFS002）：
 
@@ -875,9 +875,58 @@ Java とコンパイルしたプログラムも同じ動作をします。テス
 
 - 行順ファイルでは、これらの句はどれも使えません。
 - `MS` で `LOCK MODE` がない場合、`WAIT` は注記で（HRLHLHDMSO01U915）、`LOCK` は `MS` が共有する相対ファイルと索引ファイルに使えます。
-- `COMMIT` と `ROLLBACK` が解除するのはレコードのロックで、ファイルのロックではないので（HRLHLHPDF808、HRLHLHPDFB06）、ここでは何も変えません。Fileshare サーバーがないので、`WITH ROLLBACK` があっても、`ROLLBACK` は書いた内容を元に戻しません。
+- `COMMIT` と `ROLLBACK` が解除するのはレコードのロックで、ファイルのロックではないので（HRLHLHPDF808、HRLHLHPDFB06）、1 度だけ開いているファイルでは何も変えません。Fileshare サーバーがないので、`WITH ROLLBACK` があっても、`ROLLBACK` は書いた内容を元に戻しません。
 
 調査の記録は [evidence](../../evidence/README.md#mf-record-locks) にあります。
+
+### Micro Focus のレコードのロック
+
+1 つの実行単位の 2 つの相対ファイルまたは索引ファイルを 1 つのパスで同時に開いているとき、`run` では互いにレコードをロックします。もう一方のファイルがロックしたレコードに対する `READ`、`REWRITE`、`DELETE` の状態は 9/068 です（BKFHFHSHAFS010、BKFHFHSHAFS012）。Java とコンパイルしたプログラムにはまだレコードのロックがなく、2 つ目の `OPEN` を拒否します。順ファイル、2 つの実行の間、OpenTP1 のプロセスの間、`USING` のある `SORT` と `MERGE` では、`run` も同じように拒否します。
+
+`I-O` で開いたファイルで、レコードをロックするのは次の文です。`INPUT` で開いたファイルは何もロックしません：
+
+| 句または指令 | ロックするもの |
+| --- | --- |
+| `LOCK MODE IS AUTOMATIC`（HRLHLHPDF209） | `WITH NO LOCK` のあるもの以外のすべての `READ`（HRLHLHPDFB03） |
+| 句のないファイルでの `AUTOLOCK`、`FILESHARE`、`RM`（HRCDRHCDIR1F、HRCDRHCDIR36、HRCDRHCDIR5R） | 同じ |
+| `LOCK MODE IS MANUAL` | `READ WITH LOCK`、`WITH KEPT LOCK`、`WITH WAIT` |
+| `MS` の `LOCKING`（HRLHLHDMSO01U913） | `AUTOMATIC`（既定）：すべての `READ`。`MANUAL`：`READ LOCK`、複数のレコード |
+| `WRITELOCK` または `FILESHARE`（HRCDRHCDIR7C、HRCDRHCDIR36） | 複数のレコードをロックするファイルでは、`WRITE` と `REWRITE` も |
+
+ロックを解除するもの（BKFHFHSHAFS008、BKFHFHSHAFS011、HRLHLHPDF611）：
+
+- 1 つのレコードをロックするファイル：そのファイルに対する次の文。ただし `START` を除く。
+- `LOCK ON MULTIPLE RECORDS` か `ROLLBACK` のあるファイルと、`MS` の `LOCKING IS MANUAL`：次の項目のものだけ。
+- どちらでも：`UNLOCK`（HRLHLHPDFC0A）、`CLOSE`、そのレコードの `DELETE`（HRLHLHPDF80B）、すべてのファイルに対する `COMMIT` と `ROLLBACK`（HRLHLHPDF808、HRLHLHPDFB06）。
+
+ロックされたレコードに対して、もう一方のファイルは次のようになります：
+
+- `READ` は、自分がレコードをロックするかどうかにかかわらず 9/068 になります。それでもレコードはレコード領域に入り、次の `READ NEXT` は再び同じレコードに来ます。これはエラーで、`AT END` でも `INVALID KEY` でもありません。`INTO` は何も転記しません。`RELATIVE KEY` がその番号になるかを述べたページはありません。下の `UFI037` です。
+- `REWRITE` と `DELETE` は 9/068 になり、何も変更しません（HRLHLHPDFB07、HRLHLHPDF80B）。`START` はロックを見ません（HRLHLHPDFC05）。
+- `READ WITH IGNORE LOCK` はレコードを読みます。`NODETECTLOCK` のプログラムでは、何もロックしない `READ` も同じです（HRCDRHCDIR2N）。
+- 待つことになる `READ` は拒否します。ロックを持つファイルが同じ実行の中にあり、解除できないからです。`WITH WAIT`（HRLHLHPDFB03）と、`RETRYLOCK`（`RM` も設定します）でのすべての `READ` です（HRCDRHCDIR5P）。次のファイルには `RETRYLOCK` の効果がなく、`READ` は指令がないときと同じく 9/068 になります。`ON INPUT` のようにモードに対する `USE` は、ファイルを指定したことにはなりません：
+  - 2.3 Update 1 以降：`RM` のプログラムで、`FILE STATUS` と、そのファイルを指定した `USE` があるファイル。3 つすべてが必要です。レベル 18 までは `RM` での `FILE STATUS` を拒否するので、3 つがそろうのは 3.0（レベル 19）以降のプログラムだけです。
+  - Server Express と、2.3 まで：`FILE STATUS` のないファイル、またはそのファイルを指定した `USE` があるファイル。
+- `MS` では `WAIT` は注釈です（HRLHLHDMSO01U915）。
+- 状態の 2 バイト目は値 68、つまり X"44" です。`FILE STATUS` も宣言部分もなければ、実行は `failed with the status 9/068` で終わります。
+
+制限：
+
+- **版**。1 つの実行単位のファイルが互いのロックを見るのは `RUNITLOCKDETECT` の既定によります。Server Express 5.0 以降、すべての Visual COBOL、レベル 13 以降では ON です（HRFLRHEXFH1W）。それより前は OFF か、述べたページがなく（Net Express 4.0 から 5.1）、2 つ目の `OPEN` を拒否します。
+- **どのページにもないこと**は既定で拒否します。拒否するのは、文がそれに左右されるときだけです。`unguaranteed` では、レコードがロックされていないものとして続け、`UFI037` では項目を元のままにします：
+  - `UFI033`（2 つ目の `OPEN` で）：`I-O` で開き、`SHARING` だけによってほかが開けるファイルで、`LOCK MODE IS MANUAL` も `AUTOMATIC` もないとき、何をロックするか。
+  - `UFI034`：`LOCK MODE IS AUTOMATIC` のファイルで、`READ WITH IGNORE LOCK` がレコードをロックするか。
+  - `UFI035`：1 つのレコードをロックするファイルが、別の文の失敗の後もロックを持っているか。
+  - `UFI036`：`UNLOCK` が、実行単位の別の `SELECT` が同じパスでロックしたレコードも解除するか。
+  - `UFI037`：`READ NEXT` または `PREVIOUS` の後、`RELATIVE KEY` がロックされたレコードの番号になるか。項目がすでにその番号なら問題になりません。
+- **レコードを共有しない場合**。2 つのファイルが互いのロックと変更を見るのは、メモリ上のレコードを共有しているときだけです。共有しない次の場合は、両方が `INPUT` でなければ 2 つ目の `OPEN` を拒否します：
+  - UNIX で、1 つのファイルの 2 つのハード リンクで開く場合。Windows では 2 つのハード リンクはここでは 2 つのファイルで、互いに気付きません。
+  - 最初の `OPEN` の後に、ほかのもの（プログラムが起動したコマンドなど）がディスク上の索引ファイルを変更した場合。
+  - 一方が相対ファイルで、もう一方が索引ファイルの場合。
+- **`EXTERNAL` ファイル**。そのファイルを持つプログラムの間でレコードのロックのしかたが違う場合、どれが有効かを述べたページはありません（HRLHLHPDF409、HRLHLHPDF209）。別のファイルもパスを開いている間は、その `OPEN`、または 2 つ目のプログラムを加える `CALL` を拒否します。
+- **レコードの長さ**。2 つ目の `OPEN` でレコードの長さが違うか、索引ファイルのキーが違い、どちらかが書けるとき、状態は 39 です（HRLHLHPDFA07、HRLHLPDF613U907）。
+
+プログラムでの設定のしかたは[使い方](../../using/input/README.md#1-つの実行が-2-度開くファイルmicro-focus)にあります。
 
 ## 1 つの Micro Focus 相対ファイルまたは索引ファイルを使う 2 つの実行
 
@@ -1086,7 +1135,7 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルをまだ読
 | `SPECIAL-NAMES` の `CLASS` | ✔ 文字は ASCII のもので、その番号も同様 |
 | `SPECIAL-NAMES` の `NUMERIC SIGN` | ✔ 自身にも属する集団にも `SIGN` 句がない項目に対して。cobc 3.2 は `TRAILING SEPARATE` だけを受け付けます。GnuCOBOL でもほかの形は拒否しません |
 | `READ PREVIOUS` | ✔ GnuCOBOL の索引ファイルについてのみ。上述を参照 |
-| `LOCK MODE`、`SHARING`、`UNLOCK` とロックの句 | ◐ GnuCOBOL では何もしない。Micro Focus では 1 度だけ開いているファイルについて（[LOCK MODE と SHARING](#micro-focus-の-lock-mode-と-sharing)） |
+| `LOCK MODE`、`SHARING`、`UNLOCK` とロックの句 | ◐ GnuCOBOL では何もしない。Micro Focus では、1 度だけ開いているファイルについて（[LOCK MODE と SHARING](#micro-focus-の-lock-mode-と-sharing)）と、1 つの実行単位の相対ファイルと索引ファイルの間で（[レコードのロック](#micro-focus-のレコードのロック)） |
 | デバッグ行、`USE FOR DEBUGGING`、`DEBUG-ITEM` | ✔ IBM ではそのマニュアルのとおり手続きについてのみ。GnuCOBOL と規格では項目とファイルについても。ただし cobc が項目を除外する場合は除く：`STRING`、`UNSTRING`、`INSPECT`、`ACCEPT`、`CALL`、`INTO`、`ADD` または `SUBTRACT CORRESPONDING` が変更するもの（`ALL REFERENCES` の場合を除く）；およびそれがある場合の `INTO`、`FROM`、`RELEASE`、`SORT` のキー、`UNTIL` 以外の `PERFORM` の句。項目の一部、および他の宣言部分の中でも不可 |
 | ファイルのエラーに対する宣言部分：`USE AFTER ERROR` | ✔ `USING` と `GIVING` のファイルについては不可 |
 | 報告書：`REPORT SECTION`、`INITIATE`、`GENERATE`、`TERMINATE`、`SUPPRESS`、`USE BEFORE REPORTING` | ✔ COBOL 85 のもの。`CODE`、`GLOBAL`、および後の規格にあるもの、たとえば `PRESENT WHEN`、`OCCURS`、複数の列、`SOURCE` の式は不可。プログラムは `LINE-COUNTER` を変えられない。GnuCOBOL ではそれより少ない。上述を参照 |

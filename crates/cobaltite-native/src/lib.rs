@@ -1674,7 +1674,8 @@ pub const EXTEND: u32 = 3;
 pub unsafe extern "C" fn cbl_open(ctx: *mut Ctx, file: u32, areas: *const Areas, mode: u32, no_rewind: bool, locking: u32) -> bool {
     use cobaltite_runtime::one_path::Locking;
     let (ctx, areas) = (&mut *ctx, &*areas);
-    let locking = [None, Some(Locking::Exclusive), Some(Locking::Records), Some(Locking::NoOther), Some(Locking::ReadOnly), Some(Locking::AllOther)][locking as usize];
+    let locking = [None, Some(Locking::Exclusive), Some(Locking::Records { is_manual: false }), Some(Locking::NoOther), Some(Locking::ReadOnly), Some(Locking::AllOther)][locking as usize];
+    // Whether LOCKING is MANUAL counts only for locks for records, which are not done here.
     let mode = [OpenMode::Input, OpenMode::Output, OpenMode::Both, OpenMode::Extend][mode as usize];
     let path = ctx.located(file, areas, mode == OpenMode::Output);
     ctx.check_print(file, "reading", matches!(mode, OpenMode::Output | OpenMode::Extend));

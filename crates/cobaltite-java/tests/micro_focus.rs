@@ -2482,14 +2482,19 @@ fn external_files_shared_in_two_ways_hrcdrhcdir1f_hrlhlhdmso01u913() {
         let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-one-path-external-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let sources: Vec<String> = group.iter().map(|s| s.replace('@', &dir.display().to_string())).collect();
-        let ours = common::with_rules(unix_rules(None), || common::interpreted_failure(&sources, Dialect::MicroFocus));
-        assert!(ours.contains(expected), "{expected}: {ours}");
+        // The interpreter has the locks for records (crates/cobaltite-interp/tests/mf_record_locks.rs), so both are open there.
+        if expected == DIFFERS {
+            let ours = common::with_rules(unix_rules(None), || common::interpreted_failure(&sources, Dialect::MicroFocus));
+            assert!(ours.contains(expected), "{expected}: {ours}");
+        } else {
+            assert_eq!(common::with_rules(unix_rules(None), || common::interpreted_by(&sources, Dialect::MicroFocus)), "00\n");
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
 
-/// What the interpreter refuses of these files Java refuses at the same OPEN with the same words: with AUTOLOCK and FILESHARE two
-/// files which the table allows together (HRCDRHCDIR1F, HRCDRHCDIR36), and in Object COBOL 4.1 the point UFI024
+/// What the interpreter refuses of these files Java refuses at the same OPEN with the same words, and so relative files which need locks
+/// for records, which only the interpreter has: with AUTOLOCK and FILESHARE two files which the table allows together (HRCDRHCDIR1F, HRCDRHCDIR36), and in Object COBOL 4.1 the point UFI024
 /// (same_proc_excl_detection), which `unguaranteed` accepts in both. Without FILE STATUS the text has the number, 9/065.
 #[test]
 fn two_files_on_one_path_refused_ufi024_hrcdrhcdir1f_hrcdrhcdir36() {
@@ -2513,8 +2518,14 @@ fn two_files_on_one_path_refused_ufi024_hrcdrhcdir1f_hrcdrhcdir36() {
         assert!(failures.contains(expected), "{expected}: {failures}");
         let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-one-path-interpreted-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let ours = common::with_rules(rules, || common::interpreted_failure(&[program.replace('@', &dir.display().to_string())], Dialect::MicroFocus));
-        assert!(ours.contains(expected), "{expected}: {ours}");
+        let source = [program.replace('@', &dir.display().to_string())];
+        // The interpreter has the locks for records of relative files (crates/cobaltite-interp/tests/mf_record_locks.rs), so both are open there.
+        if expected == LOCKS {
+            assert_eq!(common::with_rules(rules, || common::interpreted_by(&source, Dialect::MicroFocus)), "00\n");
+        } else {
+            let ours = common::with_rules(rules, || common::interpreted_failure(&source, Dialect::MicroFocus));
+            assert!(ours.contains(expected), "{expected}: {ours}");
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
     common::with_rules(old(Some("unguaranteed")), || check_groups_by("mf-one-path-accepted", &[vec![program("", "PATHK")]], &[], Dialect::MicroFocus));
@@ -2617,8 +2628,14 @@ fn lock_mode_and_sharing_hrlhlhpdf209_hrlhlhpdfa07_hrlhlhpdfb03_ufi025() {
         assert!(failures.contains(expected), "{expected}: {failures}");
         let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-lock-mode-interpreted-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let ours = common::with_rules(unix_rules(level), || common::interpreted_failure(&[program.replace('@', &dir.display().to_string())], Dialect::MicroFocus));
-        assert!(ours.contains(expected), "{expected}: {ours}");
+        let source = [program.replace('@', &dir.display().to_string())];
+        // As in two_files_on_one_path_refused_…: for relative files the interpreter has the locks.
+        if expected == LOCKS && program.contains("RELATIVE") {
+            assert_eq!(common::with_rules(unix_rules(level), || common::interpreted_by(&source, Dialect::MicroFocus)), "00\n00\n");
+        } else {
+            let ours = common::with_rules(unix_rules(level), || common::interpreted_failure(&source, Dialect::MicroFocus));
+            assert!(ours.contains(expected), "{expected}: {ours}");
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
     let accepted = [vec![extend("LOCKL")], vec![output("LOCKM")]];

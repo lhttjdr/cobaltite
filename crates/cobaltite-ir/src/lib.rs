@@ -414,6 +414,9 @@ pub struct File {
     /// AUTOLOCK or FILESHARE of Micro Focus (HRCDRHCDIR1F, HRCDRHCDIR36), LOCKING with MS (HRLHLHDMSO01U913), or LOCK MODE and SHARING
     /// (HRLHLHPDF209), see `one_path` in cobaltite-runtime.
     pub shares_file: Option<cobaltite_runtime::one_path::Shares>,
+    /// [MF] How a relative or indexed file locks its records, in the versions which have the files of one run unit see that (HRFLRHEXFH1W); see
+    /// `record_locks` in cobaltite-runtime.
+    pub record_locks: Option<cobaltite_runtime::record_locks::RecordLocks>,
     /// Whether the platform of the rules is Windows, or UNIX; `None` if they do not tell it. LINE SEQUENTIAL files of
     /// Micro Focus end their lines by it (BKFHFHORGSS005), see `FileRules::windows` in cobaltite-runtime.
     pub windows: Option<bool>,
@@ -534,9 +537,11 @@ pub enum Operation {
     Display { items: Vec<Operand>, newline: bool, to_errors: bool },
     /// STOP with a literal: displays it, and waits for the operator.
     Pause { text: Operand },
-    /// Only sets the FILE STATUS, as there is one run unit. With `open_needed` (Micro Focus) a file which is not
+    /// Sets the FILE STATUS, and frees the locks for records of Micro Focus. With `open_needed` (Micro Focus) a file which is not
     /// open ends the run, as the page of UNLOCK (HRLHLHPDFC0A) only says that it has to be open.
     Unlock { file: FileId, open_needed: bool },
+    /// [MF] COMMIT and ROLLBACK: no file of the run unit has a record locked any more (HRLHLHPDF808, HRLHLHPDFB06).
+    FreeRecordLocks,
     /// SET LAST EXCEPTION TO OFF.
     ForgetException,
     /// Sets one of the switches, which all programs share.
@@ -589,8 +594,8 @@ pub enum Operation {
     Open { file: FileId, mode: OpenMode, no_rewind: bool, locking: Option<cobaltite_runtime::one_path::Locking> },
     Close { file: FileId, how: Closing },
     /// Fails at the end of the file, or if there is no such record. `handled`:
-    /// there is a phrase for it, AT END or INVALID KEY; so in what follows.
-    Read { file: FileId, by: Reading, handled: bool },
+    /// there is a phrase for it, AT END or INVALID KEY; so in what follows. `lock`: the phrase for locks, of Micro Focus.
+    Read { file: FileId, by: Reading, handled: bool, lock: cobaltite_runtime::record_locks::ReadLock },
     /// `before`: advances after the line is written, not before.
     Write { file: FileId, record: Place, advance: Option<Advance>, before: bool, handled: bool },
     /// For a report: goes so many lines on from the one which was printed last,
