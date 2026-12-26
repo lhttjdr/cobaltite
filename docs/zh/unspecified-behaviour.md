@@ -739,7 +739,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UFI020`：命令以 0 以外的退出码结束时的 `CLOSE`。此时命令已经带着全部记录运行过，再次运行程序会再给它一次。`unguaranteed` 忽略退出码，状态为 00。
   - `UFI021`：向双向管道写只有 `X"1A"` 的一行（BKFHFHNAMES015、HHFLCHNAME09）。`unguaranteed` 用它结束命令的输入。
   - `UFI022`：双向管道上的 `REWRITE`。每一级都拒绝。
-  - `UFI023`：`ASSIGN-PRINTER()` 与没有文件名的 `ASSIGN TO PRINTER-1`（HRCDRHCDIR1E 只说到 `PRINTER`），在执行任何内容之前拒绝。`unguaranteed` 与 `PRINTER` 一样用 `SELECT` 的名称给文件命名。
+  - `UFI023`：`ASSIGN-PRINTER()` 或 `ASSIGN-PRINTER"filename"` 与没有文件名的 `ASSIGN TO PRINTER-1`（HRCDRHCDIR1E 只说到 `PRINTER`），在执行任何内容之前拒绝。`unguaranteed` 给文件的名称与用 `PRINTER` 时相同。
 - `UFI024`（台账 T0641，MF）：在 COBOL 3.2、Object COBOL 4.1 和级别 10 及以前，一个运行单元中的两个文件同时打开同一路径，其中一个不是 `INPUT`；这些版本的 `OPEN` 不检查同一运行单元的文件（`same_proc_excl_detection`）。默认在第二个 `OPEN` 处拒绝。`unguaranteed` 让两个都打开，各自独立。以后的版本给出 9/065：见 [同一路径上打开的两个 Micro Focus 文件](dialects/compatibility/execution.md#同一路径上打开的两个-micro-focus-文件) 和 [evidence](evidence/README.md#mf-one-path-t0641)。
   - 测试：`cobaltite-interp` 的 `letter_case_of_the_name_ufi016_hrcdrhcdir1e`、`hyphens_with_external_ufi017_hrlhlhpdf209` 和 `extensions_which_no_page_tells_ufi018_hrcdrhcdir58`（各在默认级别和 `unguaranteed` 下），`cobaltite-rules` 的 `assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58`，`cobaltite-java` 的 `assign_printer_unspecified_ufi016_hrcdrhcdir1e`。
 - `USR001` 和 `USR002`（台账 T0411）：行以 CR LF 和 LF 两种方式结束、或含有不结束行的 CR 的源程序、副本或成员；Micro Focus 方言中是 `USR001`，GC 以外的其他方言中是 `USR002`。所有行以同样方式结束的文件不是点。查找记录见[证据](evidence/README.md#源文件的换行符t04112026-12-25)。

@@ -1,5 +1,5 @@
-//! ASSIGN TO PRINTER of Micro Focus and ASSIGN-PRINTER with its empty value (T0604): without the name of a file in the
-//! clause the file has the name of its SELECT (HRCDRHCDIR1E of Enterprise Developer 2.1 to 11.0, sej1742953123279 of 12.0),
+//! ASSIGN TO PRINTER of Micro Focus and ASSIGN-PRINTER: without the name of a file in the clause the file has the name which
+//! the directive gives, or with its empty value (T0604) that of its SELECT (HRCDRHCDIR1E of Enterprise Developer 2.1 to 11.0, sej1742953123279 of 12.0),
 //! with the extension of PRINT-EXT (HRCDRHCDIR58), and the filename mapping applies to it (BKCGCGRMCIS002F004 of Visual
 //! COBOL 8.0 and Enterprise Developer 11.0). Without ASSIGN-PRINTER() it is the file LPT1 on UNIX, which dd_LPT1 maps
 //! (BKCGCGRMCIS002F004; T0638), and that of PRINTER-1 is LPT2 (15.2.3 of prdevc; T0640). The file is printer sequential (BKFHFHORGSS006, HHFLCHFILE0F). What no page
@@ -411,11 +411,97 @@ fn on_windows_or_unknown_the_default_is_refused_hrcdrhcdir1e() {
     }
 }
 
-/// Several names after PRINTER are not done.
+/// "The first assignment takes effect. Subsequent assignments within any one ASSIGN clause are documentary only" (General Rules
+/// of HRLHLHPDF209 of Enterprise Developer 2.1; lrpdf2 of Object COBOL 4.1, lhpdf209 of Server Express 4.0 SP2): of several
+/// names after PRINTER or PRINTER-1 the first is that of the file, and nothing is written to the others.
 #[test]
-fn several_names_after_printer_are_refused_hrlhlhpdf209() {
-    let source = writes("$SET ASSIGN-PRINTER()", "    SELECT PRTOUT ASSIGN TO PRINTER 'a' 'b'.", &["PRTOUT"], "COBDATA", "x");
+fn the_first_of_several_names_after_printer_counts_hrlhlhpdf209() {
+    let group = |source: &str| source.replace("01 S PIC XX.", "01 S PIC XX.\n01 G.\n  05 N PIC X(20) VALUE 'n.txt'.");
+    for (i, (to, name)) in [
+        ("PRINTER 'a.prt' 'b.prt'", "a.prt"),
+        ("PRINTER 'a.prt' W", "a.prt"),
+        ("PRINTER W 'b.prt' LISTING", "byitem.txt"),
+        ("PRINTER LISTING SPOOLED W", "LISTING"),
+        ("PRINTER 'a.prt' N OF G", "a.prt"),
+        ("PRINTER-1 'a.prt' 'b.prt'", "a.prt"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        for (j, set) in ["", "$SET ASSIGN-PRINTER()", "$SET ASSIGN-PRINTER\"other.prt\""].into_iter().enumerate() {
+            let dir = folder(&format!("several{i}{j}"));
+            let source = group(&writes(set, &format!("    SELECT PRTOUT ASSIGN TO {to}."), &["PRTOUT"], "COBDATA", &dir.display().to_string()));
+            assert_eq!(files(lowered(&source), &dir), printed(&[name]), "{set} {to}");
+        }
+    }
+    for syntax in ["MF:OC4.1", "MF:SX2.0", "MF:SX4.0SP2", "MF:2.3U2", "MF:12.0"] {
+        let dir = folder(&format!("several-{}", syntax.replace([':', '.'], "")));
+        let source = writes("", "    SELECT PRTOUT ASSIGN TO PRINTER 'PRTA' 'PRTB'.", &["PRTOUT"], "dd_PRTA", &dir.join("first.txt").display().to_string());
+        assert_eq!(files(lowered_at(&source, syntax, &[]), &dir), printed(&["first.txt"]), "{syntax}");
+    }
+    // A first name with a qualifier is not done.
+    let source = group(&writes("", "    SELECT PRTOUT ASSIGN TO PRINTER N OF G 'b.prt'.", &["PRTOUT"], "COBDATA", "x"));
     refused(lowered(&source), &["not supported: ASSIGN TO PRINTER"]);
+}
+
+/// ASSIGN-PRINTER"filename" "causes the output to be directed to the filename specified. The filename can be fully specified,
+/// including a path-name, base-name, and extension" (HRCDRHCDIR1E, sej1742953123279; cyadir): the name as it is written, on
+/// every platform, without the extension of PRINT-EXT, which is for ASSIGN-PRINTER() (HRCDRHCDIR58), and whatever ASSIGN is.
+#[test]
+fn assign_printer_with_the_name_of_a_file_hrcdrhcdir1e_sej1742953123279() {
+    for (i, (set, name)) in [
+        ("ASSIGN-PRINTER\"Out.prt\"", "Out.prt"),
+        ("ASSIGN-PRINTER(Out.prt)", "Out.prt"),
+        ("ASSIGN-PRINTER\"Out\" PRINT-EXT\"PRN\"", "Out"),
+        ("ASSIGN\"EXTERNAL\" ASSIGN-PRINTER\"my-out.prt\"", "my-out.prt"),
+        ("ASSIGN-PRINTER() ASSIGN-PRINTER\"Out\"", "Out"),
+        ("ASSIGN-PRINTER\"Out\" ASSIGN-PRINTER()", "PRTOUT"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let dir = folder(&format!("given{i}"));
+        let source = writes(&format!("$SET {set}"), "    SELECT PRTOUT ASSIGN TO PRINTER.", &["PRTOUT"], "COBDATA", &dir.display().to_string());
+        for platform in [Some(Platform::Windows), None] {
+            assert!(lowered_in(&source, "MF", &[], true, platform).is_ok(), "{set} {platform:?}");
+        }
+        assert_eq!(files(lowered(&source), &dir), printed(&[name]), "{set}");
+    }
+    // With its path; and mapped as any other name (BKCGCGRMCIS002F004), in every version.
+    let dir = folder("given-path");
+    let source = writes(&format!("$SET ASSIGN-PRINTER\"{}\"", dir.join("Full.prt").display()), "    SELECT PRTOUT ASSIGN TO PRINTER.", &["PRTOUT"], "dd_NONE", "nowhere");
+    assert_eq!(files(lowered(&source), &dir), printed(&["Full.prt"]));
+    for syntax in ["MF:3.2", "MF:OC4.1", "MF:SX2.0", "MF:SX4.0SP2", "MF:2.1", "MF:2.3", "MF:2.3U2", "MF:3.0", "MF:11.0", "MF:12.0"] {
+        let dir = folder(&format!("given-{}", syntax.replace([':', '.'], "")));
+        let source = writes("$SET ASSIGN-PRINTER\"PRTFILE\"", "    SELECT PRTOUT ASSIGN TO PRINTER.", &["PRTOUT"], "dd_PRTFILE", &dir.join("mapped.txt").display().to_string());
+        assert_eq!(files(lowered_at(&source, syntax, &[]), &dir), printed(&["mapped.txt"]), "{syntax}");
+    }
+}
+
+/// ASSIGN-PRINTER"filename" "has no effect if you specify a filename as part of the ASSIGN TO PRINTER clause" (HRCDRHCDIR1E). It
+/// counts from its $SET on ("$SET: Any"). Two files without a name are the same file: opened one after the other, OPEN OUTPUT
+/// of the second writes it anew.
+#[test]
+fn a_name_in_the_clause_wins_over_assign_printer_with_a_name_hrcdrhcdir1e() {
+    let dir = folder("given-clauses");
+    let clauses = "    SELECT PRTA ASSIGN TO PRINTER 'a.prt'.\n    SELECT PRTB ASSIGN TO PRINTER.\n$SET ASSIGN-PRINTER\"two.prt\"\n    SELECT PRTC ASSIGN TO PRINTER.\n    SELECT PRTD ASSIGN TO PRINTER.";
+    let source = writes("$SET ASSIGN-PRINTER\"one.prt\"", clauses, &["PRTA", "PRTB", "PRTC", "PRTD"], "COBDATA", &dir.display().to_string());
+    assert_eq!(files(lowered(&source), &dir), printed(&["a.prt", "one.prt", "two.prt"]));
+}
+
+/// UFI023 with the name of a file in the directive, whose page tells only of ASSIGN TO PRINTER (HRCDRHCDIR1E): PRINTER-1 without a
+/// name is refused at the default and with `measured`, before anything runs; `unguaranteed` gives it that name.
+#[test]
+fn assign_printer_with_a_name_for_printer_1_ufi023_hrcdrhcdir1e() {
+    let source = |dir: &str| writes("$SET ASSIGN-PRINTER\"Out.prt\"", "    SELECT PRTOUT ASSIGN TO PRINTER-1.", &["PRTOUT"], "COBDATA", dir);
+    let place = "not supported: ASSIGN TO PRINTER-1 for PRTOUT without the name of a file, which ASSIGN-PRINTER\"Out.prt\" gives, as its pages tell only of ASSIGN TO PRINTER (HRCDRHCDIR1E)";
+    for levels in [&[][..], &["UFI023=measured"][..]] {
+        refused(lowered_at(&source("x"), "MF", levels), &[place, "(UFI023 unspecified.files.assign-printer-second, unknown:", "accepts it with unguaranteed"]);
+    }
+    let dir = folder("given-second");
+    let programs = lowered_at(&source(&dir.display().to_string()), "MF", &["UFI023=unguaranteed"]).unwrap();
+    assert!(programs.iter().flat_map(|p| &p.unspecified_notices).any(|n| n.code == "UFI023"));
+    assert_eq!(files(Ok(programs), &dir), printed(&["Out.prt"]));
 }
 
 /// ASSIGN TO PRINTER makes a printer sequential file, a kind of record sequential file for output only (BKFHFHORGSS006 of

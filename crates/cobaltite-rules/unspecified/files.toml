@@ -77,13 +77,13 @@ searched = "docs/evidence/README.md#mf-pipes-t0640: BKFHFHNAMES015 and HHFLCHNAM
 name = "unspecified.files.assign-printer-second"
 class = "unknown"
 scope = "MF"
-what = "whether ASSIGN-PRINTER() names the file of ASSIGN TO PRINTER-1 without the name of a file after its SELECT, as that of ASSIGN TO PRINTER, or leaves it the file LPT2"
+what = "whether ASSIGN-PRINTER, with the empty value or the name of a file, names the file of ASSIGN TO PRINTER-1 without the name of a file, as that of ASSIGN TO PRINTER, or leaves it the file LPT2"
 searched = "docs/evidence/README.md#mf-pipes-t0640: HRCDRHCDIR1E of Enterprise Developer 2.1 to 11.0, sej1742953123279 of 12.0, cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1 (only ASSIGN TO PRINTER), HRLHLHPDF209 (PRINTER-1 is the second printer) and 15.2.3 of prdevc of Server Express 2.0 and 4.0 SP2 (LPT2 without a name, nothing of the directive)"
 values = ["as-printer"]
 
 [UFI023.unguaranteed]
 value = "as-printer"
-why = "the file has the name of its SELECT, as with ASSIGN TO PRINTER, since both words are for a printer file without a name"
+why = "the file has the name which it would have with ASSIGN TO PRINTER, since both words are for a printer file without a name"
 
 [UFI024]
 name = "unspecified.files.one-path-in-run-unit"

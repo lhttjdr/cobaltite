@@ -677,15 +677,32 @@ impl Lowerer<'_> {
     /// (HRCDRHCDIR1E), refused. PRINTER-1 is LPT2 (15.2.3 of prdevc), and with ASSIGN-PRINTER(), whose pages tell only of
     /// ASSIGN TO PRINTER, the point UFI023. PRINT-EXT is only for ASSIGN-PRINTER() (HRCDRHCDIR58), and COBPRINTER only for
     /// DISPLAY UPON PRINTER (15.5 of prdevc; cyaenv of Server Express 4.0 SP2).
+    ///
+    /// ASSIGN-PRINTER with the name of a file "causes the output to be directed to the filename specified" (HRCDRHCDIR1E): the
+    /// name is as a literal after PRINTER; PRINT-EXT is not for it, and PRINTER-1 is the point UFI023 here too.
+    ///
+    /// Of several names after the word "the first assignment takes effect", and "subsequent assignments within any one ASSIGN
+    /// clause are documentary only" (HRLHLHPDF209).
     fn assigned_to_printer(&self, clause: &Rc<Tree>, printer: &Rc<Tree>, select: &Rc<Tree>) -> Result<(Operand, bool)> {
         match nodes(printer).as_slice() {
             [] => {}
-            [name] => return self.assigned_name(clause, name),
+            [name, rest @ ..] if rest.first().is_none_or(|n| !n.is_node_named("qualifier")) => return self.assigned_name(clause, name),
             _ => return unsupported(clause),
         }
         let settings = self.program.settings_of_assigned(printer);
         let is_second = device_of(printer) == "PRINTER-1";
         let (keyword, assumed) = if is_second { ("PRINTER-1", "LPT2") } else { ("PRINTER", "LPT1") };
+        let Some(name) = select.child_named("selectClause").and_then(|s| s.child_named("fileName")) else {
+            return internal(select, "a SELECT without the name of its file,");
+        };
+        let written = text_of(&name);
+        if let Some(file) = &settings.printer_file {
+            if is_second {
+                let why = format!("not supported: ASSIGN TO {keyword} for {written} without the name of a file, which ASSIGN-PRINTER\"{file}\" gives, as its pages tell only of ASSIGN TO PRINTER (HRCDRHCDIR1E)");
+                self.decide("UFI023", &why).or_else(|why| error(&name, why))?;
+            }
+            return Ok((Operand::Text(self.alphanumeric_bytes_of(file, clause)?), false));
+        }
         if !settings.names_printer_files {
             let what = match is_second {
                 false => "not supported: ASSIGN TO PRINTER without the name of a file, whose output NOASSIGN-PRINTER, the default, sends to the device LST: on Windows",
@@ -699,10 +716,6 @@ impl Lowerer<'_> {
                 None => error(clause, format!("{what} ({page}) and to the file {assumed} on UNIX ({of_unix}), and the platform is not known: {}", cobaltite_rules::Platform::HOW_TO_SET)),
             };
         }
-        let Some(name) = select.child_named("selectClause").and_then(|s| s.child_named("fileName")) else {
-            return internal(select, "a SELECT without the name of its file,");
-        };
-        let written = text_of(&name);
         let place = |why: &str| format!("not supported: ASSIGN TO {keyword} for {written} without the name of a file, which ASSIGN-PRINTER() names after its SELECT, {why}");
         if is_second {
             let why = place("as its pages tell only of ASSIGN TO PRINTER (HRCDRHCDIR1E)");

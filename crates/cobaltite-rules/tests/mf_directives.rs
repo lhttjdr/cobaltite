@@ -31,7 +31,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR19", "APOST", Accepted, &[], &["APOST"]),
     ("HRCDRHCDIR1A", "ARITHMETIC", Accepted, &[], &[r#"ARITHMETIC"MF""#, r#"ARITHMETIC"OSVS""#, r#"ARITHMETIC"ENTCOBOL""#, r#"ARITHMETIC"OS390""#, r#"ARITHMETIC"VSC2""#]),
     ("HRCDRHCDIR1D", "ASSIGN", Accepted, &[], &[r#"ASSIGN"DYNAMIC""#, r#"ASSIGN"EXTERNAL""#]),
-    ("HRCDRHCDIR1E", "ASSIGN-PRINTER", Partly, &["ASSIGN-PRINTER", r#"ASSIGN-PRINTER"LPT1""#], &["NOASSIGN-PRINTER", "ASSIGN-PRINTER()", r#"ASSIGN-PRINTER"""#]),
+    ("HRCDRHCDIR1E", "ASSIGN-PRINTER", Partly, &["ASSIGN-PRINTER"], &["NOASSIGN-PRINTER", "ASSIGN-PRINTER()", r#"ASSIGN-PRINTER"""#, r#"ASSIGN-PRINTER"LPT1""#]),
     ("HRCDRHCDIR1F", "AUTOLOCK", Accepted, &[], &["AUTOLOCK", "NOAUTOLOCK"]),
     ("HRCDRHCDIR1G", "BELL", Accepted, &[], &["BELL", "NOBELL"]),
     ("HRCDRHCDIR1H", "BOUND", Accepted, &[], &["BOUND", "NOBOUND"]),

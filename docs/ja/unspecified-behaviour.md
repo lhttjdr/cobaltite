@@ -739,7 +739,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UFI020`：コマンドが 0 以外の終了コードで終わったときの `CLOSE`。コマンドはすでにすべてのレコードで実行されているので、プログラムをもう一度実行すると、もう一度渡ります。`unguaranteed` はコードを無視し、状態は 00 です。
   - `UFI021`：双方向パイプに書く `X"1A"` だけの行（BKFHFHNAMES015、HHFLCHNAME09）。`unguaranteed` はこれでコマンドの入力を終わらせます。
   - `UFI022`：双方向パイプでの `REWRITE`。どのレベルも拒否します。
-  - `UFI023`：`ASSIGN-PRINTER()` と、ファイル名のない `ASSIGN TO PRINTER-1`（HRCDRHCDIR1E は `PRINTER` についてだけ述べています）。何も実行しないうちに拒否します。`unguaranteed` は `PRINTER` と同じように `SELECT` の名前を付けます。
+  - `UFI023`：`ASSIGN-PRINTER()` または `ASSIGN-PRINTER"filename"` と、ファイル名のない `ASSIGN TO PRINTER-1`（HRCDRHCDIR1E は `PRINTER` についてだけ述べています）。何も実行しないうちに拒否します。`unguaranteed` は `PRINTER` のときと同じ名前を付けます。
 - `UFI024`（台帳 T0641、MF）：COBOL 3.2、Object COBOL 4.1、レベル 10 以前で、1 つの実行単位の 2 つのファイルが同じパスを同時に開き、少なくとも一方が `INPUT` でない場合。これらの版の `OPEN` は同じ実行単位のファイルを検査しません（`same_proc_excl_detection`）。既定では 2 つ目の `OPEN` で拒否します。`unguaranteed` では両方を開き、それぞれが独立して読み書きします。後の版では 9/065 です。[1 つのパスで開いた 2 つの Micro Focus ファイル](dialects/compatibility/execution.md#1-つのパスで開いた-2-つの-micro-focus-ファイル)と [evidence](evidence/README.md#mf-one-path-t0641) を参照。
   - テスト：`cobaltite-interp` の `letter_case_of_the_name_ufi016_hrcdrhcdir1e`、`hyphens_with_external_ufi017_hrlhlhpdf209`、`extensions_which_no_page_tells_ufi018_hrcdrhcdir58`（それぞれ既定と `unguaranteed` で）、`cobaltite-rules` の `assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58`、`cobaltite-java` の `assign_printer_unspecified_ufi016_hrcdrhcdir1e`。
 - `USR001` と `USR002`（台帳 T0411）：行が CR LF と LF の両方で終わる、または行を終えない CR を含むソース、コピーブック、メンバー。Micro Focus の方言では `USR001`、GC 以外のほかの方言では `USR002` です。すべての行が同じように終わるファイルは点ではありません。検索の記録は[証拠](evidence/README.md#ソースの改行t04112026-12-25)にあります。

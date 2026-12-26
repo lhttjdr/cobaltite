@@ -2045,6 +2045,20 @@ fn assign_printer_unspecified_ufi016_hrcdrhcdir1e() {
     cobaltite_rules::unspecified::take_reached();
 }
 
+/// ASSIGN-PRINTER"filename" (HRCDRHCDIR1E) and several names after PRINTER, of which the first counts (HRLHLHPDF209), in Java as
+/// in the interpreter.
+#[test]
+fn assign_printer_with_a_name_and_several_names_hrcdrhcdir1e_hrlhlhpdf209() {
+    let clauses = [("PRTOUT", "ASSIGN TO PRINTER"), ("PRTLIT", "ASSIGN TO PRINTER 'first.dat' 'second.dat'"), ("PRTITEM", "ASSIGN TO PRINTER W 'second.dat'"), ("PRTWORD", "ASSIGN TO PRINTER LISTING SPOOLED")];
+    let group = vec![printer_program("$SET ASSIGN-PRINTER\"Out.prt\"", &clauses)];
+    common::with_rules(unix_rules(None), || check_groups_by("mf-assign-printer-given", &[group], &[], Dialect::MicroFocus));
+    let second = printer_program("$SET ASSIGN-PRINTER\"Out.prt\"", &[("PRTOUT", "ASSIGN TO PRINTER-1")]);
+    let errors = common::with_rules(unix_rules(None), || translated_together(std::slice::from_ref(&second), Dialect::MicroFocus)).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("which ASSIGN-PRINTER\"Out.prt\" gives") && e.contains("(UFI023 ")), "{errors:?}");
+    common::with_rules(unix_rules(Some("UFI023=unguaranteed")), || check_groups_by("mf-assign-printer-given-1", &[vec![second]], &[], Dialect::MicroFocus));
+    cobaltite_rules::unspecified::take_reached();
+}
+
 /// ASSIGN TO PRINTER-1 in Java as in the interpreter: without a name the file LPT2 on UNIX, which dd_LPT2 maps (15.2.3 of prdevc),
 /// with one as PRINTER (HRLHLHPDF209); on Windows and where the platform is not known, and with ASSIGN-PRINTER(), the point
 /// UFI023 (HRCDRHCDIR1E), refused before anything is translated; `unguaranteed` names the file after the SELECT.

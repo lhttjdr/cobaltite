@@ -187,7 +187,7 @@ fn write_settings(out: &mut Out, before: Option<&Settings>, after: &Settings) {
         sticky_perform area_check keeps_links keeps_all_links identifier_length ignores_cancel maps_names
         byte_mode_move length_from_catalog record_words native_floats traces ignores_exec source_encoding
         runtime_encoding source_unknown tab_stop report_line rm sign_before_rm sequential_lines
-        sequential_advancing names_printer_files print_extension exit_program_goes_back restricts_go_to
+        sequential_advancing names_printer_files printer_file print_extension exit_program_goes_back restricts_go_to
         next_sentence_continues own_switches iso_switches checks_keys shares_files index_format
         comp_overflow_undefined alphabet_start symbol_start old_blank_line external_indexes init_by_type osvs
         rm_file_errors sign_discard command_line_linkage checks_parameter_count default_returning_first

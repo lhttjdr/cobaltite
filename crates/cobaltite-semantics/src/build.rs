@@ -30,7 +30,7 @@ pub(crate) fn programs(tree: &Rc<Tree>, model: &mut Model, rules: &Arc<Rules>, d
         for text in options.passed_over() {
             first.issue(Certainty::Remark, remarks::COBOL_DIR_REJECTED, tree, text.clone());
         }
-        // A directive of the source whose page has "$SET: No" (HRCDRHCDIR3T): lint PRT003.
+        // A directive of the source whose page has "$SET: No" (HRCDRHCDIR3T, HRCDRHCDIR1A): lint PRT003.
         for (at, text) in options.not_in_set() {
             first.issue(Certainty::Remark, remarks::NOT_IN_SET, at, text.clone());
         }

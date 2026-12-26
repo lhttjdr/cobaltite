@@ -96,7 +96,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 |---|---|---|
 | `ALPHASTART` | HRCDRHCDIR15 | 不带值或不是数；大于 255 的数（Cobaltite 的限制） |
 | `ANS85` | HRCDRHCDIR18 | `NOANS85`、`ANS85"SYNTAX"` |
-| `ASSIGN-PRINTER` | HRCDRHCDIR1E | 不带值、文件名（[option-effects.md](option-effects.md)） |
+| `ASSIGN-PRINTER` | HRCDRHCDIR1E | 不带值（[option-effects.md](option-effects.md)） |
 | `CALLFH` | HRCDRHCDIR1N | `"ACUFH"`、`"FHREDIR"`、用户自己的处理程序 |
 | `CALLSORT` | HRCDRHCDIR1P | 不带值 |
 | `CHECKDIV` | HRCDRHCDIR1U | `"ILZERO"` |
@@ -265,7 +265,20 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
       - Java 没有 DBCS 数据项，总是拒绝它们。
     - `MF:2.3U1` 及以后，以及代表 2.3 Update 2 的 `MF:18` 下，写在 COBOL 代码第一行之后时拒绝，并给出页面的原话。
     - 测试：options.rs 的 `micro_focus_dbspace_set_anywhere_until_2_3_hrcdrhcdir2j`。
-  - `ARITHMETIC` 按版本处理（自 T0399 起）：其页面在 2.2 和 2.2 Update 1 写“$SET: 不可”（各自的 HRCDRHCDIR1A），所以在 `MF:2.2`、`MF:2.2U1`、`MF:16` 和 `MF:17` 下，它在任何 `$SET` 中都被拒绝，从源代码外部给出时被接受；在 2.1 和 2.2 Update 2 起写“初期”（测试 `micro_focus_arithmetic_not_in_set_2_2_hrcdrhcdir1a`）。
+  - `$SET` 中的 `ARITHMETIC` 取决于版本。页面不允许它出现在那里时，改变表达式求值方式的取值在任何 `$SET` 中都被拒绝，请用 `--directives` 给出；什么都不改变的取值（如默认的 `"MF"`）被接受，并给出警告 `PRT003`。
+
+    | 版本 | `$SET` | 页面 |
+    | --- | --- | --- |
+    | Object COBOL 4.1 及以前 | 不可 | cyadir；1994 年的 System Reference |
+    | Server Express 1.0 到 5.1、Net Express 3.0 到 5.1 | 不可 | Server Express 的 cyadir |
+    | 级别 13 | 不可，与级别 12 和 14 相同 | 这里没有 |
+    | 级别 14，REUZE Developer 6.0d | 不可 | rhcdir1a |
+    | 级别 15，Studio Enterprise Edition 6.0 SP1 | 不可 | HRCDRHCDIR1A |
+    | 2.1 | Initial | HRCDRHCDIR1A |
+    | 2.2、2.2 Update 1；单独的级别 16 和 17 | 不可 | HRCDRHCDIR1A |
+    | 2.2 Update 2 及以后 | Initial | HRCDRHCDIR1A |
+
+    测试：options.rs 的 `micro_focus_arithmetic_not_in_set_cyadir_hrcdrhcdir1a`，cobaltite-semantics 的 `arithmetic_in_set_cyadir_hrcdrhcdir1a`。
 - 测试：options.rs 的 `micro_focus_late_initial_directives_t0217` 和 mf_directives.rs 中 `RWHARDPAGE` 的行；interp reports.rs 的 `hard_pages_of_micro_focus`；Java 中同样的页（cobaltite-java reports.rs 的 `hard_pages_of_micro_focus_hrcdrhcdir5t`）和编译后的程序（`rwhardpage-hardpg1-mf.cbl`、`rwhardpage-hardpg2-mf.cbl`，自 T0228 起）。
 - `DBSPACE"MIXED"`（HRCDRHCDIR2J）自 T0228 起接受（从 2.3 Update 1 起），见“Micro Focus 的国家字符和 DBCS 数据项”。`DIRECTIVES-IN-COMMENTS` 自 T0226 起接受，见“注释行中的指令”；`SPZERO` 自 T0232 起接受，见“SPZERO”。
 

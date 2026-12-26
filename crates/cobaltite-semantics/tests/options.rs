@@ -145,6 +145,30 @@ fn intlevel_in_set_hrcdrhcdir3t() {
     assert!(told(&m.programs[0]).iter().any(|(_, t)| t.starts_with("not supported: the option INTLEVEL\"4\", in the source, as its page does not let it be in $SET")), "{:?}", told(&m.programs[0]));
 }
 
+/// ARITHMETIC in `$SET`, which its page does not let be there (cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1,
+/// HRCDRHCDIR1A of Enterprise Developer 2.2): MF, the default, is taken with the remark PRT003, and a value which changes
+/// something is refused. At 2.3, whose page lets it be there, there is neither.
+#[test]
+fn arithmetic_in_set_cyadir_hrcdrhcdir1a() {
+    let at = |syntax: &str, directive: &str| {
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+        let results = parser.parse_string(&format!("      $SET {directive}\n{}", program("A", "01 B PIC 9 COMP.", "DISPLAY B")));
+        analyze(&results.tree.unwrap(), Options { rules: Rules::of(Dialect::MicroFocus).with_syntax(syntax), ..Options::of(Dialect::MicroFocus) })
+    };
+    let remarks = |m: &Model| m.programs[0].issues.iter().filter(|i| i.id == remarks::NOT_IN_SET).map(|i| (i.certainty, i.text.clone())).collect::<Vec<_>>();
+    for syntax in ["MF:OC4.1", "MF:SX4.0SP2", "MF:2.2"] {
+        let m = at(syntax, "ARITHMETIC\"MF\"");
+        let found = remarks(&m);
+        assert!(found.len() == 1 && found[0].0 == Certainty::Remark, "{syntax}: {:?}", m.programs[0].issues);
+        assert!(found[0].1.starts_with("the directive ARITHMETIC\"MF\" in the source is taken here, but its page does not let it be in $SET (HRCDRHCDIR1A"), "{found:?}");
+        assert!(told(&m.programs[0]).is_empty(), "{syntax}: {:?}", told(&m.programs[0]));
+        let m = at(syntax, "ARITHMETIC\"OSVS\"");
+        assert!(remarks(&m).is_empty(), "{syntax}");
+        assert!(told(&m.programs[0]).iter().any(|(_, t)| t.starts_with("not supported: the option ARITHMETIC\"OSVS\", in the source, as its page does not let it be in $SET")), "{syntax}: {:?}", told(&m.programs[0]));
+    }
+    assert!(remarks(&at("MF:2.3", "ARITHMETIC\"MF\"")).is_empty());
+}
+
 /// It is not certain that this matters; but a refusal which is a point of the registry of behaviour no manual settles,
 /// as NUMCHECK(ABD), which checks binary items too (UDI009: SC27-8714-03, pp. 388-392), is certain, as `check` gives it
 /// as an error of kind `unspecified` (ledger T0361).

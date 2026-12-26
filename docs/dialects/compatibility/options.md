@@ -105,7 +105,7 @@ Refused in part (some values, or the `NO` form of a directive which is on by def
 |---|---|---|
 | `ALPHASTART` | HRCDRHCDIR15 | without a value or a number; numbers above 255 (a limit of Cobaltite) |
 | `ANS85` | HRCDRHCDIR18 | `NOANS85`, `ANS85"SYNTAX"` |
-| `ASSIGN-PRINTER` | HRCDRHCDIR1E | without a value, the name of a file ([option-effects.md](option-effects.md)) |
+| `ASSIGN-PRINTER` | HRCDRHCDIR1E | without a value ([option-effects.md](option-effects.md)) |
 | `CALLFH` | HRCDRHCDIR1N | `"ACUFH"`, `"FHREDIR"`, a handler of the user |
 | `CALLSORT` | HRCDRHCDIR1P | without a value |
 | `CHECKDIV` | HRCDRHCDIR1U | `"ILZERO"` |
@@ -274,7 +274,20 @@ Changed by this test:
       - Java has no DBCS items and refuses them in any case.
     - With `MF:2.3U1` and later, and `MF:18`, which stands for 2.3 Update 2, they are refused after the first line of COBOL code, with the word of the page.
     - Test: `micro_focus_dbspace_set_anywhere_until_2_3_hrcdrhcdir2j` in options.rs.
-  - `ARITHMETIC` by version (since T0399): its page has "$SET: 不可" in 2.2 and 2.2 Update 1 (HRCDRHCDIR1A of each), so with `MF:2.2`, `MF:2.2U1`, `MF:16` and `MF:17` it is refused in any `$SET` and taken from outside the source; "初期" in 2.1 and from 2.2 Update 2 on (test `micro_focus_arithmetic_not_in_set_2_2_hrcdrhcdir1a`).
+  - `ARITHMETIC` in `$SET` depends on the version. Where its page does not let it be there, a value which changes how expressions are evaluated is refused in any `$SET`: give it with `--directives`. One which changes nothing, such as the default `"MF"`, is taken with the warning `PRT003`.
+
+    | Version | `$SET` | Page |
+    | --- | --- | --- |
+    | Object COBOL 4.1 and before | No | cyadir; System Reference of 1994 |
+    | Server Express 1.0 to 5.1, Net Express 3.0 to 5.1 | No | cyadir of Server Express |
+    | Level 13 | No, as levels 12 and 14 | none here |
+    | Level 14, REUZE Developer 6.0d | No | rhcdir1a |
+    | Level 15, Studio Enterprise Edition 6.0 SP1 | No | HRCDRHCDIR1A |
+    | 2.1 | Initial | HRCDRHCDIR1A |
+    | 2.2, 2.2 Update 1; levels 16 and 17 alone | No | HRCDRHCDIR1A |
+    | 2.2 Update 2 and later | Initial | HRCDRHCDIR1A |
+
+    Tests: `micro_focus_arithmetic_not_in_set_cyadir_hrcdrhcdir1a` in options.rs, `arithmetic_in_set_cyadir_hrcdrhcdir1a` in cobaltite-semantics.
 - Tests: `micro_focus_late_initial_directives_t0217` in options.rs and the row of `RWHARDPAGE` in mf_directives.rs; `hard_pages_of_micro_focus` in interp reports.rs; the same pages in Java (`hard_pages_of_micro_focus_hrcdrhcdir5t` in cobaltite-java reports.rs) and compiled (`rwhardpage-hardpg1-mf.cbl`, `rwhardpage-hardpg2-mf.cbl`, since T0228).
 - `DBSPACE"MIXED"` (HRCDRHCDIR2J) is accepted since T0228, from 2.3 Update 1 on, see "National and DBCS items of Micro Focus". `DIRECTIVES-IN-COMMENTS` is accepted since T0226, see "Directives in comment lines", and `SPZERO` since T0232, see "SPZERO".
 

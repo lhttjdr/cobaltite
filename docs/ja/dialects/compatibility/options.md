@@ -96,7 +96,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 |---|---|---|
 | `ALPHASTART` | HRCDRHCDIR15 | 値なしまたは数でないもの。255 を超える数（Cobaltite の制限） |
 | `ANS85` | HRCDRHCDIR18 | `NOANS85`、`ANS85"SYNTAX"` |
-| `ASSIGN-PRINTER` | HRCDRHCDIR1E | 値なし、ファイル名（[option-effects.md](option-effects.md)） |
+| `ASSIGN-PRINTER` | HRCDRHCDIR1E | 値なし（[option-effects.md](option-effects.md)） |
 | `CALLFH` | HRCDRHCDIR1N | `"ACUFH"`、`"FHREDIR"`、ユーザー独自のハンドラー |
 | `CALLSORT` | HRCDRHCDIR1P | 値なし |
 | `CHECKDIV` | HRCDRHCDIR1U | `"ILZERO"` |
@@ -265,7 +265,20 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
       - Java には DBCS 項目がなく、どの場合も拒否します。
     - `MF:2.3U1` 以降と、2.3 Update 2 を表す `MF:18` では、COBOL のコードの第 1 行目より後にあれば、ページの文言とともに拒否します。
     - テスト：options.rs の `micro_focus_dbspace_set_anywhere_until_2_3_hrcdrhcdir2j`。
-  - `ARITHMETIC` はバージョンによります（T0399 から）。ページは 2.2 と 2.2 Update 1 では「$SET: 不可」（それぞれの HRCDRHCDIR1A）なので、`MF:2.2`、`MF:2.2U1`、`MF:16`、`MF:17` ではどの `$SET` でも拒否し、ソースの外から与えれば受け付けます。2.1 と 2.2 Update 2 からは「初期」です（テスト `micro_focus_arithmetic_not_in_set_2_2_hrcdrhcdir1a`）。
+  - `$SET` の `ARITHMETIC` はバージョンによります。ページがそこでの指定を認めない版では、式の計算方法を変える値をどの `$SET` でも拒否します。`--directives` で指定してください。何も変えない値（既定の `"MF"` など）は、警告 `PRT003` を出して受け付けます。
+
+    | バージョン | `$SET` | ページ |
+    | --- | --- | --- |
+    | Object COBOL 4.1 以前 | 不可 | cyadir、1994 年の System Reference |
+    | Server Express 1.0 から 5.1、Net Express 3.0 から 5.1 | 不可 | Server Express の cyadir |
+    | レベル 13 | 不可（レベル 12 と 14 と同じ） | ここにはなし |
+    | レベル 14、REUZE Developer 6.0d | 不可 | rhcdir1a |
+    | レベル 15、Studio Enterprise Edition 6.0 SP1 | 不可 | HRCDRHCDIR1A |
+    | 2.1 | Initial | HRCDRHCDIR1A |
+    | 2.2、2.2 Update 1、単独のレベル 16 と 17 | 不可 | HRCDRHCDIR1A |
+    | 2.2 Update 2 以降 | Initial | HRCDRHCDIR1A |
+
+    テスト：options.rs の `micro_focus_arithmetic_not_in_set_cyadir_hrcdrhcdir1a`、cobaltite-semantics の `arithmetic_in_set_cyadir_hrcdrhcdir1a`。
 - テスト：options.rs の `micro_focus_late_initial_directives_t0217` と mf_directives.rs の `RWHARDPAGE` の行、interp reports.rs の `hard_pages_of_micro_focus`。Java での同じページ（cobaltite-java reports.rs の `hard_pages_of_micro_focus_hrcdrhcdir5t`）とコンパイルしたプログラム（`rwhardpage-hardpg1-mf.cbl`、`rwhardpage-hardpg2-mf.cbl`、T0228 から）。
 - `DBSPACE"MIXED"`（HRCDRHCDIR2J）は T0228 から受け付けます（2.3 Update 1 から）。「Micro Focus の国別項目と DBCS 項目」を参照。`DIRECTIVES-IN-COMMENTS` は T0226 から受け付けます。「注記行の指令」を参照。`SPZERO` は T0232 から受け付けます。「SPZERO」を参照。
 
