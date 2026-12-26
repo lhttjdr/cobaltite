@@ -10,8 +10,9 @@
 
 ## 在代码中
 
-- `crates/cobaltite-grammars/src/dialects.rs`：各方言及其版本，从最旧的开始。没有版本时，名字表示最新版本。
-- `crates/cobaltite-grammars/kg/Cobol.kg`：规则某部分之前的标记，例如 `%only(MF GC)`、`%except(ISO<2002)`、`%only(IBM>=6.1)`。比较符之后的版本必须是 `dialects.rs` 列表中的一个。
+- `crates/cobaltite-rules/releases/*.toml`：各方言的版本，从最旧的开始，以及每个版本的前一版本；对 Micro Focus 还有级别、保留字表和产品名（见 [semantic-rules](../execution/semantic-rules.md#编译器的发行版)）。没有版本时，名字表示最新版本。
+- `crates/cobaltite-grammars/src/dialects.rs`：各方言。
+- `crates/cobaltite-grammars/kg/Cobol.kg`：规则某部分之前的标记，例如 `%only(MF GC)`、`%except(ISO<2002)`、`%only(IBM>=6.1)`。比较符之后的版本必须是这些文件中的一个，或 Micro Focus 的一个级别。
   - `OSVS`、`DOSVS` 和 `VSC2<3` 是带有该指令的 Micro Focus，该指令保留 IBM 旧编译器的词；这样的语法只在有该指令时才存在，在 `%except(MF OSVS)` 中也是如此。
   - 这些指令只保留词（HRLHLHNOTN），所以手册中标为 `OSVS` 但不需要这些词中任何一个的语法是 `%only(MF)`，例如 `= TO`、`> THAN`、`A (= B OR > C)`，以及没有句点的节头和段落头。
   - `$SET` 把 `VSC2(2)` 读作 `VSC2"2"`，因为括号可以代替引号（HRCDRHCDIR0X）。

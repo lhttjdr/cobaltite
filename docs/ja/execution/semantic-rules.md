@@ -135,6 +135,38 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 | `cobaltite run` | `run` のすべての規則がわかっていなければ拒否する |
 | `cobaltite java` | `storage` と `run` のものが IBM のものでなければ拒否する |
 
+### コンパイラのリリース
+
+コンパイラのどのリリースを区別するかもデータです。[releases](../../../crates/cobaltite-rules/releases) にベンダーごとのファイルがあります。`--dialect MF:2.3U2` の名前はそこから取られ、文法の印も同じです。既にあるレベルのリリースなら、そこに数行を加えるだけです。次の二つには Rust の変更も要ります。
+
+- 新しい予約語の表は、`apps/cobaltite-lsp/src/words.rs` の一覧にも手で加えます。
+- Micro Focus の新しいレベルは、`crates/cobaltite-rules/src/options.rs` の指令の表（`MF_LEVELS`、`MF_LEVELS_16_TO_19`）と `src/options/dump.rs` の一覧にも加えます。
+
+```toml
+[release."2.3U2"]
+parent = "2.3U1"
+level = 18
+words = "3.0"
+title = "Visual COBOL and Enterprise Developer 2.3 Update 2"
+```
+
+| キー | 意味 |
+| --- | --- |
+| `parent` | 同じ製品系列の一つ前のリリース。最初のものだけにはありません |
+| `level` | `MFLEVEL` のレベル（HRCDRHCDIR4E） |
+| `words` | 予約語の表。`words/mf` のファイルです。`level` のあるリリースには必要です |
+| `title` | メッセージで使う製品名 |
+| `stands-for` | そのリリース（そのレベルの最後のもの）の別名にすぎないもの：`MF:18` は `MF:2.3U2` で、2.3 以降に成り立つことはこれにも成り立ちます |
+
+- 前後を決めるのは番号ではなく `parent` です。Net Express と Server Express はどちらも Object COBOL 4.1 から来ています。
+- 先頭の `latest` は、`MF` だけを書いたときのリリースです。
+- 次のものは行番号付きのエラーです（`tests/releases.rs`）：未知のキー、前にない `parent`、同じ名前の重複、ファイル名と異なる `vendor`、`words` のない `level`、そのレベルの最後のリリースではない `stands-for`。
+
+リリースによって異なるものは、二つのテストが見張ります：
+
+- `src/options/dump.rs` は、各オプションが各リリースで行うことのハッシュ値を、以前の値と比べます。オプション、プラットフォーム、ポリシーのどの組み合わせを省いているかは、その冒頭にあります。
+- `tests/dialect_questions.rs` には、コードの中でまだ方言を尋ねている場所の一覧があります。この一覧は短くなるだけです。
+
 ## 転記と比較
 
 種類の各組が一つの規則で、`true`、`false`、またはわからない、のいずれかです：

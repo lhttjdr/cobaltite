@@ -1,0 +1,23 @@
+# The releases of Fujitsu NetCOBOL which are told apart (docs/dialects/dialect-versions.md).
+# The format is told in MF.toml.
+
+format = 1
+vendor = "FUJITSU"
+latest = "13"
+
+[release."10.2"]
+
+[release."10.4"]
+parent = "10.2"
+
+[release."11"]
+parent = "10.4"
+
+[release."11.1"]
+parent = "11"
+
+[release."12"]
+parent = "11.1"
+
+[release."13"]
+parent = "12"

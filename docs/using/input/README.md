@@ -288,7 +288,7 @@ A name which a literal gives is the characters of the literal in the encoding of
 | `USR010` | a source compiled with `PREPROCESS(BASIS)` whose first line is no BASIS statement | compiled as it is |
 
 - The search: [evidence](../../evidence/README.md#micro-focus-the-basis-mechanism-t0483-2026-12-25).
-- The levels before 5.0: 3.0 and 4.0 are `MFLEVEL` 19, 5.0 is 20 (`MICRO_FOCUS_PRODUCTS` in crates/cobaltite-rules).
+- The levels before 5.0: 3.0 and 4.0 are `MFLEVEL` 19, 5.0 is 20 (`releases/MF.toml` in crates/cobaltite-rules).
 - Tests: crates/cobaltite-parser/tests/basis.rs (each statement and each point, at the default level and at another); `micro_focus_basis_and_insert_in_fixed_format_hrlhlhcomp0d` and `micro_focus_library_includes` (crates/cobaltite-parser/tests/dialects.rs); the cases of `PREPROCESS(BASIS)` in crates/cobaltite-rules/src/options.rs; `basis_points_follow_the_policy_of_the_settings_usr007` (crates/cobaltite-backend/tests/backend.rs).
 
 ## Keys

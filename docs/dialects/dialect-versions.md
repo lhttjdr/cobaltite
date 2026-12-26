@@ -8,8 +8,9 @@ For those who work on it. What can be chosen is in the [README](../../README.md#
 
 ## In the code
 
-- `crates/cobaltite-grammars/src/dialects.rs`: the dialects and their versions, oldest first. Without a version a name means the latest.
-- `crates/cobaltite-grammars/kg/Cobol.kg`: marks before a part of a rule, such as `%only(MF GC)`, `%except(ISO<2002)`, `%only(IBM>=6.1)`. A version after a comparison has to be one of the list in `dialects.rs`.
+- `crates/cobaltite-rules/releases/*.toml`: the versions of each dialect, oldest first, with the parent of each and, for Micro Focus, its level, its table of reserved words and its title (see [semantic-rules](../execution/semantic-rules.md#releases-of-compilers)). Without a version a name means the latest.
+- `crates/cobaltite-grammars/src/dialects.rs`: the dialects.
+- `crates/cobaltite-grammars/kg/Cobol.kg`: marks before a part of a rule, such as `%only(MF GC)`, `%except(ISO<2002)`, `%only(IBM>=6.1)`. A version after a comparison has to be one of those files, or a level of Micro Focus.
   - `OSVS`, `DOSVS` and `VSC2<3` are Micro Focus with that directive, which reserves the words of IBM's old compilers; such syntax is only there with it, also in `%except(MF OSVS)`.
   - The directives only reserve words (HRLHLHNOTN), so syntax marked `OSVS` in the manual which needs none of these words is `%only(MF)`, such as `= TO`, `> THAN`, `A (= B OR > C)` and headers of sections and paragraphs without a period.
   - `$SET` reads `VSC2(2)` as `VSC2"2"`, as parentheses can take the place of quotes (HRCDRHCDIR0X).

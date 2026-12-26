@@ -1,0 +1,17 @@
+# The editions of the COBOL standard which are told apart (docs/dialects/dialect-versions.md).
+# The format is told in MF.toml.
+
+format = 1
+vendor = "ISO"
+latest = "2023"
+
+[release."1985"]
+
+[release."2002"]
+parent = "1985"
+
+[release."2014"]
+parent = "2002"
+
+[release."2023"]
+parent = "2014"
