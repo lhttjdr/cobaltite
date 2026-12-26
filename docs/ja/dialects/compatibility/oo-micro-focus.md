@@ -165,7 +165,7 @@ NilObject のうち拒否するもの（clnill02）：
 
 - `FACTORY` があり `ONLY` がないときのサブクラスのクラスオブジェクト。規則 2 はそのクラス自身のファクトリについてだけ述べ、規則 4 は「and not one of its subclasses」を加えるため。
 - `FACTORY` なしでクラスオブジェクトを任意のクラスと比べること。そのメタクラスは Base を継承する Behavior で、ページはここではインスタンスについてだけ述べるため。
-- `ONLY` のときの組み込みデータのクラスや Association のデータと、`FACTORY` のときのそのクラスオブジェクトで、尋ねたクラスのものかそれを継承するもの。クローンのものかもしれず、クローンがそのクラス自身かどうかを述べるページがないためです。
+- `ONLY` のときの組み込みデータのクラスや Association のデータと、`FACTORY` のときのそのクラスオブジェクトで、尋ねたクラスのものかそれを継承するもの。クローンのものかもしれず、クローンがそのクラス自身かどうかを述べるページがないためです。CobolPicX32、PicXToObject、CobolComp5Association はそのようなクローンで（clpi3200、clpixt00、clcmpa00）、テンプレートで見分けます。
 - class-name-1 としてのクラス拡張。クラスにメソッドを加えるもので、自分のオブジェクトを持ちません。
 
 プログラムの実行前に拒否：Micro Focus のレベル 12 未満。この条件は Net Express 4.0 と Server Express 4.0 からのため（Server Express 4.0 SP1 の lhpdf60m。Net Express 3.1 と Server Express 2.2 SP1 の Language Reference にはありません）。インタフェース（interface-name-1）、インタフェースは実行しないため。マネージ COBOL の instance-of-expression で、主体が任意の式か、型がクラス名でないもの（GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16）。オブジェクト参照でない主体。Java とコンパイル済みプログラムはこの条件を、そのページを示して拒否します。

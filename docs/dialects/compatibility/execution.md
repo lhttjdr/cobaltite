@@ -1463,7 +1463,7 @@ code) pin it.
 | `ENTRY` of Micro Focus | ◐ with the name alone, in an outermost program, after the program itself was called; not with `USING`, nor when control comes to it from the statement before it, see [mfunit.md](../../execution/mfunit.md#entry) |
 | `BY VALUE` and `RETURNING` in `CALL` and in the header of the `PROCEDURE DIVISION`, `OMITTED` | ◐ see [below](#by-value-and-returning) |
 | The omitted-argument condition `IS OMITTED` | ◐ by the rules of Micro Focus and GnuCOBOL, see [above](#the-omitted-argument-condition) |
-| The instance-of condition `IS INSTANCE OF` of Micro Focus | ◐ of classes written in COBOL, see [oo-micro-focus.md](oo-micro-focus.md#the-instance-of-condition) |
+| The instance-of condition `IS INSTANCE OF` of Micro Focus | ◐ of classes written in COBOL and of the class library, see [oo-micro-focus.md](oo-micro-focus.md#the-instance-of-condition) |
 | Sequential and `LINE SEQUENTIAL` files, records of different lengths, `FILE STATUS` | ✔ for Micro Focus with the headers which its manual describes, but without the time when the file was made. Short records take 8 bytes with their header, as we read it |
 | Indexed files, with alternate keys | ✔ kept as sequential files; those of other products are not read |
 | Relative files | ✔ kept as GnuCOBOL does it |

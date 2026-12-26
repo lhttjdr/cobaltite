@@ -938,7 +938,7 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルをまだ読
 | Micro Focus の `ENTRY` | ◐ 名前だけのもの。一番外側のプログラムの中で、そのプログラム自体が呼ばれた後に。`USING` 付きのもの、前の文から制御が来るときはサポートしません。[mfunit.md](../../execution/mfunit.md#entry) を参照 |
 | `CALL` および `PROCEDURE DIVISION` の見出しでの `BY VALUE` と `RETURNING`、`OMITTED` | ◐ [後述](#by-value-と-returning)を参照 |
 | 省略引数条件 `IS OMITTED` | ◐ Micro Focus と GnuCOBOL の規則で。[前述](#the-omitted-argument-condition)を参照 |
-| Micro Focus の INSTANCE OF 条件 `IS INSTANCE OF` | ◐ COBOL で書かれたクラス。[oo-micro-focus.md](oo-micro-focus.md#the-instance-of-condition) を参照 |
+| Micro Focus の INSTANCE OF 条件 `IS INSTANCE OF` | ◐ COBOL で書かれたクラスとクラスライブラリのクラス。[oo-micro-focus.md](oo-micro-focus.md#the-instance-of-condition) を参照 |
 | 順ファイルと `LINE SEQUENTIAL` ファイル、長さの異なるレコード、`FILE STATUS` | ✔ Micro Focus では、そのマニュアルが記述するヘッダ付きで。ただしファイルの作成時刻は除く。短いレコードはヘッダ込みで 8 バイトを占める（こちらの解釈による） |
 | 副キーを持つ索引ファイル | ✔ 順ファイルとして保持する；他の製品のものは読めない |
 | 相対ファイル | ✔ GnuCOBOL と同じ形で保持する |

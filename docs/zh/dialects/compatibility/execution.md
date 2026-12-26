@@ -938,7 +938,7 @@ JVM 翻译尚不读取文件处理器配置文件。`cobaltite-runtime` 的测�
 | Micro Focus 的 `ENTRY` | ◐ 只有名字，在最外层程序中，并且在程序本身被调用之后；不支持 `USING`，也不支持控制从前一条语句来到它，参见 [mfunit.md](../../execution/mfunit.md#entry) |
 | `CALL` 中和 `PROCEDURE DIVISION` 头部中的 `BY VALUE` 和 `RETURNING`、`OMITTED` | ◐ 参见[下文](#by-value-和-returning) |
 | 省略实参条件 `IS OMITTED` | ◐ 按 Micro Focus 和 GnuCOBOL 的规则，参见[上文](#the-omitted-argument-condition) |
-| Micro Focus 的 INSTANCE OF 条件 `IS INSTANCE OF` | ◐ 用 COBOL 编写的类，参见 [oo-micro-focus.md](oo-micro-focus.md#the-instance-of-condition) |
+| Micro Focus 的 INSTANCE OF 条件 `IS INSTANCE OF` | ◐ 用 COBOL 编写的类和类库的类，参见 [oo-micro-focus.md](oo-micro-focus.md#the-instance-of-condition) |
 | 顺序文件和 `LINE SEQUENTIAL` 文件、长度不同的记录、`FILE STATUS` | ✔ 对 Micro Focus，带其手册所描述的头部，但不含文件的创建时间。短记录连同头部占 8 字节，这是我们对手册的理解 |
 | 索引文件，带备用键 | ✔ 以顺序文件形式保存；不读取其他产品的索引文件 |
 | 相对文件 | ✔ 按 GnuCOBOL 的方式保存 |

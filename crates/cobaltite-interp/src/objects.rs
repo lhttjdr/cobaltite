@@ -139,7 +139,7 @@ impl<'a> Machine<'a> {
                 (true, false) => refused(&format!("as {name} refers to the class object of {own}, whose metaclass is Behavior, which inherits from Base, and without FACTORY the page tells only of instances")),
                 (false, false) if !l.conforms(false, class) => Ok(false),
                 (false, false) if !only => Ok(true),
-                (true, true) if !library_inherits(own, class) => Ok(false),
+                (true, true) if !l.class_inherits(class) => Ok(false),
                 _ if is_clone => refused(&format!("as {name} refers to an object of {own}, which can be of a clone, and no page tells whether a clone is the class itself")),
                 (false, false) => Ok(own == class),
                 (true, true) if own == class => Ok(true),

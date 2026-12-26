@@ -166,7 +166,7 @@ Refused where it is evaluated:
 
 - the class object of a subclass with `FACTORY` and without `ONLY`: rule 2 tells only of the factory of the class itself, while rule 4 adds "and not one of its subclasses";
 - a class object tested without `FACTORY`, against any class: its metaclass is Behavior, which inherits from Base, and the page tells only of instances there;
-- data of an intrinsic class or an Association with `ONLY`, and the class object of one with `FACTORY`, if it is of the class asked for or inherits from it: it can be of a clone, and no page tells whether a clone is the class itself;
+- data of an intrinsic class or an Association with `ONLY`, and the class object of one with `FACTORY`, if it is of the class asked for or inherits from it: it can be of a clone, and no page tells whether a clone is the class itself. CobolPicX32, PicXToObject and CobolComp5Association are such clones (clpi3200, clpixt00, clcmpa00), known by their templates;
 - a class extension as class-name-1, which adds methods to a class and has no objects of its own.
 
 Refused before the program runs: below level 12 of Micro Focus, as the condition came with Net Express 4.0 and Server Express 4.0 (lhpdf60m of Server Express 4.0 SP1; not in the Language Reference of Net Express 3.1 or Server Express 2.2 SP1); an interface (interface-name-1), as interfaces are not executed; the instance-of-expression of managed COBOL, with any expression as its subject or a type which is not the name of a class (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16); a subject which is not an object reference. Java and compiled programs refuse the condition, with its page.

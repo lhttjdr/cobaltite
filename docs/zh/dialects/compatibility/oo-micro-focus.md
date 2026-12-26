@@ -165,7 +165,7 @@ NilObject 的以下方法被拒绝（clnill02）：
 
 - 有 `FACTORY` 无 `ONLY` 时子类的类对象：规则 2 只说该类本身的工厂，而规则 4 加上“and not one of its subclasses”；
 - 无 `FACTORY` 时拿类对象与任何类比较：它的元类是继承 Base 的 Behavior，而页面在这里只说实例；
-- 带 `ONLY` 时内部数据类或 Association 的数据，以及带 `FACTORY` 时它们的类对象，如果属于所问的类或继承自它：它可能属于克隆，没有页面说明克隆是否就是该类本身；
+- 带 `ONLY` 时内部数据类或 Association 的数据，以及带 `FACTORY` 时它们的类对象，如果属于所问的类或继承自它：它可能属于克隆，没有页面说明克隆是否就是该类本身。CobolPicX32、PicXToObject 和 CobolComp5Association 就是这样的克隆（clpi3200、clpixt00、clcmpa00），按其模板识别；
 - 作为 class-name-1 的类扩展，它向一个类添加方法，自己没有对象。
 
 在程序运行前拒绝：Micro Focus 级别 12 以下，因为这个条件从 Net Express 4.0 和 Server Express 4.0 开始（Server Express 4.0 SP1 的 lhpdf60m；Net Express 3.1 和 Server Express 2.2 SP1 的 Language Reference 中没有）；接口（interface-name-1），因为不执行接口；托管 COBOL 的 instance-of-expression，其主体是任意表达式或类型不是类名（GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16）；不是对象引用的主体。Java 和编译后的程序拒绝这个条件，并给出其页面。

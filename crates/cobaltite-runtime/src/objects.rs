@@ -618,6 +618,19 @@ impl Library {
     }
 }
 
+impl Library {
+    /// [MF] Whether this class object is that of `class`, of a class which inherits from it, or of a clone with its template:
+    /// CobolPicX32, PicXToObject and CobolComp5Association are clones themselves (`library_class`), which `class` does not tell.
+    pub fn class_inherits(&self, class: &str) -> bool {
+        let has_template = match (self, library_class(class)) {
+            (Library::Intrinsic(own), Some(Library::Intrinsic(t))) => *own == t,
+            (Library::Association { key, data }, Some(Library::Association { key: k, data: d })) => (*key, *data) == (k, d),
+            _ => false,
+        };
+        has_template || library_inherits(self.class(), class)
+    }
+}
+
 /// [MF] Whether a reference for objects of `class` can refer to a class object, "Instances of Behavior are Object COBOL
 /// classes" (clbeha00), whatever its class is. Only one with FACTORY can refer to the class object of its own class
 /// (HRLHLHPDF40Q; SET of a class-name, HRLHLHPDFC03).

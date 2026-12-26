@@ -2428,7 +2428,7 @@ fn micro_focus_class_extensions() {
 /// (nil.cbl of Personal COBOL for Windows 1.1). What the page does not tell is refused where it is evaluated.
 #[test]
 fn micro_focus_instance_of_hrlhlhpdf60m() {
-    let all = [("Account", "account"), ("Savings", "savings"), ("Gold", "gold"), ("Extra", "extra"), ("Base", "base"), ("NilObject", "nil"), ("CharacterArray", "chararry"), ("Collection", "collectn"), ("cobolpicx", "picx"), ("IntrinsicData", "intrnsic")];
+    let all = [("Account", "account"), ("Savings", "savings"), ("Gold", "gold"), ("Extra", "extra"), ("Base", "base"), ("NilObject", "nil"), ("CharacterArray", "chararry"), ("Collection", "collectn"), ("cobolpicx", "picx"), ("IntrinsicData", "intrnsic"), ("CobolPicX32", "picx32"), ("PicXToObject", "picxtoob"), ("CobolComp5Association", "compasoc")];
     let kind = mf_method("kind", "", "", "IF SELF IS INSTANCE OF Gold DISPLAY \"gold\" ELSE DISPLAY \"not gold\" END-IF");
     // The omitted-argument condition in a method, whose trailing argument the INVOKE left out (HRLHLHPDF60L, general rule 1b).
     let given = mf_method(
@@ -2532,6 +2532,21 @@ fn micro_focus_instance_of_hrlhlhpdf60m() {
         ("C IS INSTANCE OF FACTORY OF cobolpicx", "C IS INSTANCE OF picx, as C refers to an object of picx, which can be of a clone, and no page tells whether a clone is the class itself"),
     ] {
         assert_eq!(run(&format!("{library}    IF {condition} DISPLAY \"Y\" END-IF")), format!("not supported: {why} (HRLHLHPDF60M)"), "{condition}");
+    }
+    // CobolPicX32 (clpi3200), PicXToObject (clpixt00) and CobolComp5Association (clcmpa00) are clones themselves: their class objects are
+    // known by their templates, and are none of the other two or of cobolpicx, whose data have one character.
+    let clones = [("CobolPicX32", "picx32", "picx"), ("PicXToObject", "picxtoob", "associtn"), ("CobolComp5Association", "compasoc", "associtn")];
+    for (class, file, own) in clones {
+        for only in ["", " ONLY"] {
+            assert_eq!(
+                run(&format!("    SET C TO {class}\n    IF C IS INSTANCE OF FACTORY OF {class}{only} DISPLAY \"Y\" END-IF")),
+                format!("not supported: C IS INSTANCE OF {file}, as C refers to an object of {own}, which can be of a clone, and no page tells whether a clone is the class itself (HRLHLHPDF60M)"),
+                "{class}{only}"
+            );
+            for other in ["cobolpicx", "CobolPicX32", "PicXToObject", "CobolComp5Association"].iter().filter(|o| **o != class) {
+                assert_eq!(run(&format!("    SET C TO {other}\n    IF C IS INSTANCE OF FACTORY OF {class}{only} DISPLAY \"Y\" ELSE DISPLAY \"N\" END-IF")), "N\n", "{other} {class}{only}");
+            }
+        }
     }
     assert_eq!(
         run("    SET C TO A\n    INVOKE A \"finalize\" RETURNING A\n    IF C IS INSTANCE OF Account DISPLAY \"Y\" END-IF"),
