@@ -298,3 +298,33 @@ fn dialect_with_a_version_has_its_storage_rules() {
     assert_eq!((code, out.trim()), (Some(0), "251"), "{error}");
     std::fs::remove_dir_all(&folder).unwrap();
 }
+
+/// An unknown version in `syntax` of a rule file is refused with its line, also where `--dialect` gives the dialect, and
+/// nothing is run (docs/execution/semantic-rules.md).
+#[test]
+fn unknown_version_in_a_rule_file() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-rules-version-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("p.cob"), "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    DISPLAY 'RUN'.\n    STOP RUN.\n").unwrap();
+    let run = |syntax: &str, options: &[&str]| {
+        std::fs::write(folder.join("our.toml"), format!("format = 1\nname = 'our'\nextends = ['MF']\nsyntax = '{syntax}'\n")).unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+            .args(["run", "--format", "FREE", "--rules", "our.toml"])
+            .args(options)
+            .arg("p.cob")
+            .current_dir(&folder)
+            .env_remove("COBDIR")
+            .env_remove("COBOPT")
+            .output()
+            .unwrap();
+        (String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap(), out.status.code())
+    };
+    for options in [&["--dialect", "MF"][..], &["--dialect", "MF:2.3U2"], &[]] {
+        let (out, error, code) = run("MF:2.4", options);
+        assert_eq!((out.as_str(), code), ("", Some(2)), "{options:?}: {error}");
+        assert!(error.contains("our.toml, line 4: syntax is MF:2.4, but MF has no version \"2.4\": it has "), "{options:?}: {error}");
+        let (out, error, code) = run("mf:2.3u2", options);
+        assert_eq!((out.trim(), code), ("RUN", Some(0)), "{options:?}: {error}");
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
+}

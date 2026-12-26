@@ -109,7 +109,9 @@ describes one environment: "our Micro Focus 12 with `IBMCOMP`". Options are frag
 to extend.
 
 Syntax remains a separate choice. `syntax` in a rule file names the dialect for strict
-mode, and `syntax` in `cobaltite.toml` still overrides it.
+mode, and `syntax` in `cobaltite.toml` still overrides it. A version in it must be one of the
+[releases](#releases-of-compilers), in any case. Another one, as `MF:2.4`, or one of a dialect without such a file, as
+`GC:3.2`, is an error with its line, also with `--dialect`. It is never taken for the latest version.
 
 `platform = "windows"` or `"unix"` tells the operating system the programs were compiled and
 executed on, where a compiler has other defaults for each. No built-in rules set it: without it, what

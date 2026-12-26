@@ -68,6 +68,27 @@ pub fn micro_focus() -> &'static Vendor {
     vendor("MF").expect("releases/MF.toml is built in")
 }
 
+/// The dialect which `syntax` of a rule file names, with its version if it has one, as the file of its releases writes
+/// them: `mf:sx4.0sp2` is `MF:SX4.0SP2`, as the rules are asked by these names. A version which there is not is an
+/// error, not the latest one. A name without a file of releases is given as it is: which dialects there are, the grammars
+/// tell.
+pub fn syntax(name: &str) -> Result<String, String> {
+    let (dialect, version) = name.split_once(':').map_or((name, None), |(dialect, version)| (dialect, Some(version)));
+    let Some(version) = version else {
+        return Ok(vendor(dialect).map_or(name, |v| v.name).to_string());
+    };
+    let Some(vendor) = vendor(dialect) else {
+        return Err(format!("is {name}, but the versions of {dialect} are not told apart: give {dialect} alone"));
+    };
+    match vendor.find(version) {
+        Some(release) => Ok(format!("{}:{}", vendor.name, release.name)),
+        None => {
+            let names: Vec<&str> = vendor.releases.iter().map(|r| r.name).collect();
+            Err(format!("is {name}, but {} has no version \"{version}\": it has {}", vendor.name, names.join(", ")))
+        }
+    }
+}
+
 impl Vendor {
     /// Reads a file of releases; `file` is its path, which has the name of the vendor and which errors tell.
     pub fn parse(file: &str, text: &str) -> Result<Vendor, RuleError> {

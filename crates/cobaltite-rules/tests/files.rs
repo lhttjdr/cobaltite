@@ -64,6 +64,37 @@ fn extending() {
     assert_eq!(f.load(&["our.toml", "ibm"]).unwrap().storage.signed_binary, Rules::of(Dialect::Ibm).storage.signed_binary);
 }
 
+/// The version in `syntax` is one of `releases/*.toml`, in the names of that file; another one is an error with its line,
+/// not the latest version (docs/execution/semantic-rules.md).
+#[test]
+fn versions_in_syntax() {
+    let f = Folder::new("versions");
+    let with = |syntax: &str| {
+        f.write("v.toml", &format!("format = 1\nname = 'v'\nextends = ['MF']\nsyntax = '{syntax}'\n"));
+        f.load(&["v.toml"]).map(|r| r.syntax)
+    };
+    for (given, name) in [
+        ("MF:SX4.0SP2", "MF:SX4.0SP2"), ("mf:sx4.0sp2", "MF:SX4.0SP2"), ("MF:12", "MF:12"), ("mf:12", "MF:12"), ("mf", "MF"),
+        ("ibm:6.2", "IBM:6.2"), ("ISO:2002", "ISO:2002"), ("FUJITSU:11", "FUJITSU:11"), ("GC", "GC"),
+    ] {
+        assert_eq!(with(given), Ok(Some(name.to_string())), "{given}");
+    }
+    assert_eq!(with("unknown"), Ok(None));
+    assert_eq!(with("IBM:7"), Err("v.toml:4: syntax is IBM:7, but IBM has no version \"7\": it has 4.2, 5.1, 5.2, 6.1, 6.2, 6.3, 6.4".into()));
+    assert_eq!(with("ISO:"), Err("v.toml:4: syntax is ISO:, but ISO has no version \"\": it has 1985, 2002, 2014, 2023".into()));
+    assert_eq!(with("GC:3.2"), Err("v.toml:4: syntax is GC:3.2, but the versions of GC are not told apart: give GC alone".into()));
+    // The products and the levels of Micro Focus.
+    for wrong in ["MF:2.4", "MF:25", "MF:0", "MF:012"] {
+        let e = with(wrong).unwrap_err();
+        assert!(e.starts_with(&format!("v.toml:4: syntax is {wrong}, but MF has no version ")) && e.contains(", SX4.0SP2, ") && e.ends_with(", 24"), "{e}");
+    }
+    // In a file which another one extends.
+    f.write("old.toml", "format = 1\nname = 'old'\n\nsyntax = 'IBM:7'\n");
+    f.write("our.toml", "format = 1\nname = 'our'\nextends = ['old.toml']\nsyntax = 'IBM'\n");
+    let e = f.load(&["our.toml"]).unwrap_err();
+    assert!(e.starts_with("old.toml:4: syntax is IBM:7,"), "{e}");
+}
+
 /// `platform`, which no built-in rules have: the user's (HRCDRHCDIR2I, GUID-F58A04C3).
 #[test]
 fn platform() {
