@@ -1,6 +1,6 @@
 ---
 id: T0195
-title: MF production directives - support status and gaps
+title: MF directive set - support status and gaps
 owner: manual-researcher
 priority: high (user feedback 2026-12-22)
 size: S
@@ -19,7 +19,7 @@ commits: []
 updated: 2026-12-22
 ---
 ## Brief
-For each production directive (COPYLIST, HOSTARITHMETIC, NOBWZSTAR, NODBCHECK, NATIVE-FLOATING-POINT, NOQUERY, STDERR): what the MF manual says (page IDs), what the default is, and whether Cobaltite accepts/executes/refuses it today (grep crates/cobaltite-rules rules, MF-run.toml, compiler_directives). Effects on arithmetic and comparisons (HOSTARITHMETIC, NATIVE-FLOATING-POINT) in particular. List gaps as candidate implementation tasks with size. Also: does Cobaltite need SOURCETABSTOP/NOEOF-1A for anything a production build gets by default? No code, no EC2. Result + evidence draft in the task file; handoffs-format report.
+For each directive (COPYLIST, HOSTARITHMETIC, NOBWZSTAR, NODBCHECK, NATIVE-FLOATING-POINT, NOQUERY, STDERR): what the MF manual says (page IDs), what the default is, and whether Cobaltite accepts/executes/refuses it today (grep crates/cobaltite-rules rules, MF-run.toml, compiler_directives). Effects on arithmetic and comparisons (HOSTARITHMETIC, NATIVE-FLOATING-POINT) in particular. List gaps as candidate implementation tasks with size. Also: does Cobaltite need SOURCETABSTOP/NOEOF-1A for anything a build gets by default? No code, no EC2. Result + evidence draft in the task file; handoffs-format report.
 ## Time
 - 2026-12-22 13:47 → 13:59 manual-researcher (12 min)
 ## Log
@@ -28,7 +28,7 @@ For each production directive (COPYLIST, HOSTARITHMETIC, NOBWZSTAR, NODBCHECK, N
 - 2026-12-22 13:53 manual-researcher: code read: options.rs MF_WITHOUT_EFFECT (COPYLIST QUERY STDERR), flag_of BWZSTAR, :3265 NODBCHECK Effect::None, :3372 HOSTARITHMETIC refused, NATIVEFLOATINGPOINT refused; runtime number.rs:558 put() cuts value % 10^digits when unchecked; ir national.rs:95-114 DBCS literal check; source_characters.rs tabs/EOF-1A
 - 2026-12-22 13:59 manual-researcher: Result written; progress 100 (basis: all 7 directives and the SOURCETABSTOP/EOF-1A question answered)
 ## Result
-Conclusion: of the 7 production directives, 5 are accepted today: COPYLIST, NOBWZSTAR, NOQUERY and STDERR with the right effect, NODBCHECK only half right. HOSTARITHMETIC and NATIVE-FLOATING-POINT are refused, and both refusals are stricter than the manuals require. SOURCETABSTOP is not needed (Cobaltite's default is the MF default, 8). NOEOF-1A is replaced by `platform = "unix"` in the rules: production uses cob64 on UNIX, where the default is NOEOF-1A.
+Conclusion: of the 7 directives, 5 are accepted today: COPYLIST, NOBWZSTAR, NOQUERY and STDERR with the right effect, NODBCHECK only half right. HOSTARITHMETIC and NATIVE-FLOATING-POINT are refused, and both refusals are stricter than the manuals require. SOURCETABSTOP is not needed (Cobaltite's default is the MF default, 8). NOEOF-1A is replaced by `platform = "unix"` in the rules, whose default is NOEOF-1A.
 
 | Directive | Manual (page, default) | Cobaltite now | Gap |
 | --- | --- | --- | --- |

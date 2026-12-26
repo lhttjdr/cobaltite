@@ -126,6 +126,6 @@ Confirmed right:
 - No compile error found by reading: the closure in `national_fitting` ends before `end` is read, `national` is moved in one arm only, AnsiItem is Copy and PartialEq.
 - 2026-12-26 03:54 pm: re-review: 4 points sent back (new point USQ100 reserved for RETURNED_OCTET_LENGTH of a national item).
 - 2026-12-26 04:01 procobol-engineer: the four points of the second review done, see Log. Totals for the merge with T0624 (USQ091, USQ092): mine are 353 points, USQ 63, inventory 576 rows, USQ 75 rows; they need its two added, and the lists of unspecified_sql.rs both sides.
-- 2026-12-26 04:01 pm: fixes seen in the tree; ready for the EC2 round of batch 279. In the round also run ansinchar against the JA16SJIS database (COBALTITE_ORACLE_JA16SJIS): the downstream system is Shift_JIS.
+- 2026-12-26 04:01 pm: fixes seen in the tree; ready for the EC2 round of batch 279. In the round also run ansinchar against the JA16SJIS database (COBALTITE_ORACLE_JA16SJIS).
 - 2026-12-26 04:40 pm: 03dcbead1 verified; batch 279.
 - 2026-12-26 05:30 pm: merged in batch 279 (main d6a30128a), pushed.

@@ -14,7 +14,7 @@ worktree: none (research; records go to docs/evidence.md via a later docs commit
 branch: none
 depends: []
 claims: []
-evidence: user feedback 2026-12-22 (screenshot of user report: 263 programs, 217 accepted, ~40 refused on purpose; run with --sql oracle:19 --directives "DBCS 3" NOEOF-1A --precompiler-option IRECLEN=200 ORECLEN=200)
+evidence: user feedback
   - Pro*COBOL 26 (G44201, JA G45628-02) GUID-776F3ADD Coding Areas, GUID-EA15DD4C Comments, GUID-11119814 Continuation Lines, GUID-0499C071 Copy Statements, GUID-1F3428EE Nested Programs, GUID-3B5CE55B Group Items as Host Variables, GUID-97E271FE DO PERFORM, GUID-CA276F71 Coding WHENEVER/DO PERFORM, GUID-0B66770E Scope
   - Pro*COBOL 19c E96466-02: 2.2.4 (2-9/2-10), 2.2.6, 2.2.8 (2-12), 2.3.2 (2-17), 2.4.1 (2-18/2-19), 4.3.2.1 (4-18), 8.3.8.8 (8-14), 8.3.9.1 (8-15), 8.3.9.3 (8-17), 14.4.3 (14-6)
   - Database Error Messages 9.2 A96525-01 p. 43-9 (PCB-00223, PCB-00224), p. 43-19 (PCB-00403); 11.2 E17766-03 p. 108-15 (PCB-00403); also in 8.0.5 and 10.2
@@ -25,7 +25,7 @@ updated: 2026-12-22
 ## Brief
 Three user refusals:
 (1) ~20 programs: Japanese comments/literals in EXEC SQL text. Cobaltite refuses 'a character of more than one byte in a line of EXEC SQL of Pro*COBOL in columns 11 to 12 counted in bytes of Shift_JIS, across the end of an area ... as no guide tells in which area Pro*COBOL takes it' and 'a tab in a line of EXEC SQL ... as no guide tells in which column the text after it is'. Find how Pro*COBOL (19c and other versions, NLS/multibyte, source format, FORMAT=ANSI/TERMINAL, margins) treats a multibyte char straddling an area boundary (col 7/8, 11/12, 72) and tabs. User offers to run the real precompiler on a sample and send the output (that is evidence from the user's own environment, not a probe by us; note whether it would help).
-(2) 1 program: host name KEIYK-CD has 3 definitions; Cobaltite refuses as ambiguous (PCB-00224), but the production precompile succeeds. Check DECLARE_SECTION option, which items are host variables, qualification and search order rules.
+(2) 1 program: host name HOST-CD has 3 definitions; Cobaltite refuses as ambiguous (PCB-00224). Check DECLARE_SECTION option, which items are host variables, qualification and search order rules.
 (3) EXEC SQL WHENEVER ... DO PERFORM <section> where the section does not exist (test doubles): Cobaltite errors 'there is no section or paragraph ...'. Find what Pro*COBOL and the COBOL compiler do / say; whether a warning-level path is grounded.
 Research only: find what the manuals say (page IDs), what was searched, and propose the exact behaviour Cobaltite could implement (or a user-declared option, if manuals are silent). No code. Write findings in Result; search records as a draft for docs/evidence.md in Notes.
 ## Time
@@ -69,7 +69,7 @@ Conclusion: the refusal at columns 11/12 and the refusal of comment lines in a b
   - keep `..._across_72_in_a_literal_is_refused` and the 6/7 and 7/8 refusals;
   - keep the tab in SQL text refused (input.rs:406), and add a case for a tab in a comment line.
 
-### (2) KEIYK-CD with three definitions (PCB-00224)
+### (2) HOST-CD with three definitions (PCB-00224)
 
 Conclusion: the most likely cause is that Cobaltite counts definitions which Pro*COBOL does not read. Pro*COBOL does not parse COPY, and Cobaltite's host-name lookup includes items from COPY copybooks. Other causes are possible, so the three definition sites are needed to decide.
 
@@ -88,7 +88,7 @@ Conclusion: the most likely cause is that Cobaltite counts definitions which Pro
   - A name defined only in COPY copybooks would then be PCB-00223 by the manual.
   - Impact: measure against the 217 accepted user programs before switching. Some may take host variables from COPY.
   - Open: the generated code's form of the reference, qualified or not, is undocumented. So whether the compiler then sees three names is not known.
-- **Needs from user:** for each of the three KEIYK-CD definitions, the file (main source, COPY member or INCLUDE member), the program (nested?), the level and parent group, and whether it is inside a Declare Section. Also the production procob options, including pcbcfg.cfg and any CONFIG= file, and whether the build uses COBSQL/CP.
+- **Needs from user:** for each of the three HOST-CD definitions, the file (main source, COPY member or INCLUDE member), the program (nested?), the level and parent group, and whether it is inside a Declare Section. Also the procob options, including pcbcfg.cfg and any CONFIG= file, and whether the build uses COBSQL/CP.
 - **Tests to pin:**
   - `host_names_from_copy_are_not_host_variables` (GUID-0499C071);
   - `host_name_only_in_copy_is_pcb_00223` (GUID-0499C071, A96525-01 43-9);
@@ -152,8 +152,8 @@ Conclusion: the T0194 rule is grounded only in part. Pro*COBOL passes each host 
   - Bug 631374 (README of 8.0.5, `reference/oracle/pro-cobol-1.8-8.0.5-readme/w28.htm` around line 1441; Japanese README of 11.1). An implicit VARCHAR `01 EMPNAME. 49 EMPNAME-LEN ...` generated `CALL "SQLADR" USING EMPNAME-LEN SQL-SQHSTV(1)`; the fix gives `EMPNAME-LEN IN EMPNAME`.
   - The guide: "The generated code includes data structures that contain the datatype, length, and address of each host variable" (26, 14.2 Actions During Precompilation; Precompilers 1.8 Programmer's Guide, ch06.htm).
 - **The COBOL side (Micro Focus):** "If a data-name or a condition-name is assigned to more than one data item in a source program, the data-name or condition-name must be qualified each time it is referred to ... The complete set of qualifiers for a data-name must not be the same as any partial set of qualifiers for another data-name." (Object COBOL 4.1 LR 2.6.5.1, lrclan.htm; Enterprise Developer 2.1, HRLHLHCLANU045F001; Net Express 5.1 WP1 lhclan.htm).
-  - So an unqualified generated `KEIYK-CD`, with two definitions in COPY members under other groups, is a compile error.
-  - So is a level-01 `KEIYK-CD`, whose empty set of qualifiers is a partial set of every other one.
+  - So an unqualified generated `HOST-CD`, with two definitions in COPY members under other groups, is a compile error.
+  - So is a level-01 `HOST-CD`, whose empty set of qualifiers is a partial set of every other one.
 - **Inference, not stated in any manual:**
   - The examples show IN chains for subordinate items only. That a level-01 host variable is generated without qualifiers follows from them (nothing to qualify), but no page shows it.
   - The chain uses the groups Pro*COBOL parsed: bug 634854 shows that groups outside the Declare Section are left out. That groups in COPY members are left out as well follows from GUID-0499C071.

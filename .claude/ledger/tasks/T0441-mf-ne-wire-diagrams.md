@@ -42,7 +42,7 @@ Measured by joining the families of tests/diagrams/mf (version ranges, `before:`
 - 44 families absent in NE 3.0 but drawn in NE 4.0 (38 same, 6 differ), and 8 of the 5.0+ families drawn in NE 4.0 (DEFINED, >>IF, >>EVALUATE, procedure-pointer comparison, constant expression; T0440 Result): name NE4.0 alone (non-contiguous ranges such as `NE4.0 5.0-12.0` are already the syntax of `versions:`).
 - 174 families with a 2.x version but absent in both NE books and no `before:`: they need one once NE3.0 is the first version. "Absent" is often "not in this book" (report writer, DBCS, dialect chapters in other books), so each needs flagged-with-source (Cumulative Changes 12.0) or accepted-with-page, not a blanket flagged.
 
-VERSIONS cannot be changed in part (T0438 log 07:29), so the decisions are first collected in files no test reads (green commits), then applied in one commit. Levels 11/12 are older than the downstream level 18, so for "blocks real MF programs" the coverage gaps (NE syntax refused at MF:11/12) come before the strict gaps.
+VERSIONS cannot be changed in part (T0438 log 07:29), so the decisions are first collected in files no test reads (green commits), then applied in one commit. Levels 11/12 are older than level 18, so for "blocks real MF programs" the coverage gaps (NE syntax refused at MF:11/12) come before the strict gaps.
 
 | # | Title | Covers | Claims | Order | Size |
 | --- | --- | --- | --- | --- | --- |
@@ -60,4 +60,4 @@ Total about 14.5 h + e (unknown), 6+ sessions.
 ## Notes for others
 - 2026-12-25 08:18 pm: from T0440 Result: NE 4.0 already has DEFINED, >>IF, >>EVALUATE TRUE (same as 5.0 spec) and >>EVALUATE value, procedure-pointer comparison, constant expression (drawn differently); typed-text formats show no underlines; p280 ZERO-FILL rests on text. Source: tasks/T0440-mf-ne40-reading.md
 - 2026-12-25 11:43 pm: priority -> high (user rule 2026-12-25: bugs and valid MF/Pro*COBOL code refused are high).
-- 2026-12-25 11:50 pm: split proposed in Result. Priority back to medium: NE 3.0/4.0 (MF:11/12) are older than the downstream-relevant levels and item 4 of priorities.md puts older MF lower; only T0441-d refuses valid code and it depends on a-c. User may override.
+- 2026-12-25 11:50 pm: split proposed in Result. Priority back to medium: NE 3.0/4.0 (MF:11/12) are older than the levels that come first and item 4 of priorities.md puts older MF lower; only T0441-d refuses valid code and it depends on a-c. User may override.

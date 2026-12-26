@@ -16,7 +16,7 @@ claims: crates/cobaltite-java/src/CobolDatabase.java (binds), apps/cobaltite-cli
 
 ## Brief
 
-Seen once in a probe of T0605 (tasks/T0605-oracle-shared-cursor-binds.md), not pinned by a test, cause unknown: 3998 bytes of double-byte text, :1 || n into a CLOB column, JA16SJIS client and database (the downstream set-up): ORA-01489 in Java, a row in run. Reproduce with a test, find the cause (bind type or length counted in the driver, VARCHAR2 4000-byte limit against a LONG bind), fix it so Java equals run, or refuse before sending as "not yet". Look at the neighbouring lengths and at AL32UTF8. Docs en/zh/ja if a claim changes.
+Seen once in a probe of T0605 (tasks/T0605-oracle-shared-cursor-binds.md), not pinned by a test, cause unknown: 3998 bytes of double-byte text, :1 || n into a CLOB column, JA16SJIS client and database: ORA-01489 in Java, a row in run. Reproduce with a test, find the cause (bind type or length counted in the driver, VARCHAR2 4000-byte limit against a LONG bind), fix it so Java equals run, or refuse before sending as "not yet". Look at the neighbouring lengths and at AL32UTF8. Docs en/zh/ja if a claim changes.
 
 ## Time
 - 2026-12-26 02:56 → 2026-12-26 03:27 procobol-engineer (31 min)

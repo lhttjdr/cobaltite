@@ -17,7 +17,7 @@ depends: [T0667]
 
 Two opens of one path with AUTOLOCK, FILESHARE or MS LOCKING are refused today (T0641, T0628): valid Micro Focus code. Design and split: tasks/T0628-*.md, Result, pieces B and C.
 
-- First fetch and read BKFHFHSHAFS003 and the record lock pages; downstream is COBOL Server 2.3J on Red Hat.
+- First fetch and read BKFHFHSHAFS003 and the record lock pages.
 - B: one record store per path (indexed and relative files are held in memory and rewritten at CLOSE today). Alone it lifts no refusal.
 - C: record locks with status 9/068, between programs of a run unit and between processes. Then lift the refusals with tests.
 - No change of result or speed for a file opened once. Split into two tasks before dispatch if the research shows more than about 3 hours.
@@ -37,7 +37,7 @@ Two opens of one path with AUTOLOCK, FILESHARE or MS LOCKING are refused today (
 
 ## Result
 
-Research of the manuals only; no code, build or test was run. Page IDs without a prefix are Visual COBOL 2.3 Update 2 (VC 2.3 U2), the version of downstream. Short names: S0nn = BKFHFHSHAFS0nn, CPRO = HRLHLHCPRO01U019 (Sharing Mode), PDFxx = HRLHLHPDFxx (A07 OPEN, B03 READ, B06 ROLLBACK, B07 REWRITE, C05 START, C0A UNLOCK, C0E WRITE), PDF209 file control entry, PDF611 sharing files on multi-user systems, PDF807 CLOSE, PDF808 COMMIT, PDF80B DELETE.
+Research of the manuals only; no code, build or test was run. Page IDs without a prefix are Visual COBOL 2.3 Update 2 (VC 2.3 U2). Short names: S0nn = BKFHFHSHAFS0nn, CPRO = HRLHLHCPRO01U019 (Sharing Mode), PDFxx = HRLHLHPDFxx (A07 OPEN, B03 READ, B06 ROLLBACK, B07 REWRITE, C05 START, C0A UNLOCK, C0E WRITE), PDF209 file control entry, PDF611 sharing files on multi-user systems, PDF807 CLOSE, PDF808 COMMIT, PDF80B DELETE.
 
 **Conclusion.** The pages settle nearly all of it for VC 2.3 U2 with the default settings. Record locks belong to the opening (file connector), work the same between two programs of a run unit and two run units, and give 9/068; sharing conflicts give 9/065 at OPEN. Fourteen points stay open (section 6).
 

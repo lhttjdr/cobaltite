@@ -20,7 +20,7 @@ updated: 2026-12-26 03:48
 
 ## Brief
 
-Seen in T0606: in cobaltite DIALECT"MF" drops an earlier setting of these four directives, which our MF list does not name. HRCDRHCDIR2P says the MF dialect sets directives to their defaults. Find for each version (2.3U2 first: downstream is COBOL Server 2.3J) what DIALECT"MF" sets, whether "to their defaults" covers directives outside the list, and what the page of each of the four says. A copybook taken from the wrong place would be a wrong result, so high. Conclusion with page IDs in the Result; the code fix, if any, is a new task.
+Seen in T0606: in cobaltite DIALECT"MF" drops an earlier setting of these four directives, which our MF list does not name. HRCDRHCDIR2P says the MF dialect sets directives to their defaults. Find for each version (2.3U2 first) what DIALECT"MF" sets, whether "to their defaults" covers directives outside the list, and what the page of each of the four says. A copybook taken from the wrong place would be a wrong result, so high. Conclusion with page IDs in the Result; the code fix, if any, is a new task.
 
 ## Time
 

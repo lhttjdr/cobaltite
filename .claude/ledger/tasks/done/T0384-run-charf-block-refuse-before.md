@@ -81,7 +81,7 @@ Measurement (Oracle Database Free 23.26.4, box 2026-12-24; hint for `measured`, 
 - A block that only assigns `:T(2)` gets the table as OUT. Element 1 then comes back NULL (ORA-01405), with curelep 2. This is the todo 40 effect.
 - JA16SJIS/JA16SJIS, the combined block (read `:T(1)`, assign `:T(2)`, `:C`) gives ORA-06502 "host bind array too small"; each part alone passes. Not explained.
 - Even when a value is cut, the indicator stays 0. 6.1.3.2 says the indicator gets the original length, so SQLLIB must do more than raw OCI, or bind differently.
-- SQL*Plus `VARIABLE c CHAR(4)` gives the same sizes: 4 when the charsets are the same, 12 for US7ASCII→AL32UTF8 and 8 for →JA16SJIS. The production setup (client JA16SJIS, 19c, database charset unknown) is in the "same" or the "differs" rows depending on its database charset.
+- SQL*Plus `VARIABLE c CHAR(4)` gives the same sizes: 4 when the charsets are the same, 12 for US7ASCII→AL32UTF8 and 8 for →JA16SJIS. A client with JA16SJIS is in the "same" or the "differs" rows depending on its database charset.
 
 What this means for Cobaltite:
 - CHAR(2000) is not what a client binding the host length gets. That is why blocktable-charf is refused.

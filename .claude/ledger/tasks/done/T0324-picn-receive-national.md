@@ -68,7 +68,7 @@ Open:
 
 ## Notes for others
 - 2026-12-23 13:03 pm: dispatched from t0323-java-send-raw f7511024e (T0323 in review; contains T0282, T0293, T0314).
-- 2026-12-23 13:52 pm: 80bac4ec7 verified (trailer, clean, no downstream wording); outside-claims edits accepted (ir sql.rs, runtime sql.rs, cli schema.rs, oracle_sjis.rs). Review dispatched; the known Java/run difference (descriptor CHAR into PIC N) is a point for it. Based on f7511024e: T0323 0bc143f69 must be merged at batch.
+- 2026-12-23 13:52 pm: 80bac4ec7 verified (trailer, clean, no disallowed wording); outside-claims edits accepted (ir sql.rs, runtime sql.rs, cli schema.rs, oracle_sjis.rs). Review dispatched; the known Java/run difference (descriptor CHAR into PIC N) is a point for it. Based on f7511024e: T0323 0bc143f69 must be merged at batch.
 - 2026-12-23 13:57 pm: review a5b7ff818 (25 min): 2 confirmed (Java RETURNING NCHAR lossy at non-Unicode; descriptor-into-PIC N refusal untested and missing in Java) + doubts 3-5 (define size, LONG RAW text, descriptor FETCH in mixed refusal). Sent back with merge of T0323 0bc143f69.
 - 2026-12-23 14:21 pm: 2ed782ac5 verified (trailers incl. merge cc0ceb0f7, clean); review points fixed (targeted round); ready-to-merge. Contains t0323 0bc143f69.
 - 2026-12-23 15:00 pm: merged in batch 228 (main 1f379949a, 3015/0, oracle 44+10+4).

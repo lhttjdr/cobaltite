@@ -99,7 +99,7 @@ Checked and right:
 
 Doubts, not blocking: with RM (SEQUENTIAL"LINE") every ASSIGN TO PRINTER is refused as "not a record sequential file", though the source does not say LINE SEQUENTIAL; no test has an EXTERNAL printer file.
 
-For the PM: new task, ASSIGN TO PRINTER without a name at the default on UNIX writes the file LPT1, mapped by dd_LPT1 (BKCGCGRMCIS002F004; cyadir and fhname 2.3 of OC 4.1; prdevc). Valid code is refused, and the downstream system is UNIX.
+For the PM: new task, ASSIGN TO PRINTER without a name at the default on UNIX writes the file LPT1, mapped by dd_LPT1 (BKCGCGRMCIS002F004; cyadir and fhname 2.3 of OC 4.1; prdevc). Valid code is refused.
 - 2026-12-26 04:02 pm: 7 MUST-FIX sent back; ASSIGN TO PRINTER without a name on UNIX -> T0638, same worktree.
 - 2026-12-26 04:14 pm: written; review dispatched.
 

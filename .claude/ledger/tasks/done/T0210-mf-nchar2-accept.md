@@ -2,7 +2,7 @@
 id: T0210
 title: MF NCHAR"2" accepted; refuse only the operations that need the undocumented SBCS->DBCS table
 owner: runtime-engineer
-priority: high (user production cobol.dir, 2026-12-22)
+priority: high (user)
 size: M
 estimate_h: 1
 actual_min: 28

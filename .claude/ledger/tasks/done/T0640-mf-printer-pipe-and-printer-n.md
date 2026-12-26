@@ -18,7 +18,7 @@ claims: crates/cobaltite-interp/src/files.rs, crates/cobaltite-ir/src/files.rs, 
 
 ## Brief
 
-Left by T0638. Documented Micro Focus code still refused; downstream is UNIX.
+Left by T0638. Documented Micro Focus code still refused.
 1. Names that start a process (">cmd", "<cmd", "|cmd") from dd_ values and literals: find every page (file handler, file name mapping) and its rules on status, CLOSE and the exit code; then run them on UNIX, in Java too, or refuse with the page.
 2. ASSIGN TO PRINTER-1 (and further) without a name: LPT2 ... on UNIX by the pages.
 Check first what is really refused today (read from the code only).
@@ -93,7 +93,7 @@ Filter: `test result|FAILED|panicked|error:|overflow|signal|Skipped`.
 7. No test shows that a name with `>`, `<` or `|` starts nothing in other dialects. By reading only the Micro Focus mapping reaches `pipe_of`; pin it for IBM and GnuCOBOL. "SORT reads and writes pipes" and "Java and compiled programs do the same" is tested for SORT in the interpreter only: add it to Java and to pipes-mf.cbl.
 
 For the PM or the user:
-- UFI020 at `refuse` follows the policy, and no page tells of an exit code. But it stops a job after its output was sent whenever `lp` fails. The downstream configuration probably wants `UFI020=unguaranteed`.
+- UFI020 at `refuse` follows the policy, and no page tells of an exit code. But it stops a job after its output was sent whenever `lp` fails. A site on UNIX probably wants `UFI020=unguaranteed`.
 - The deadlock above 64 KiB: a thread which reads the output of the command into a channel avoids it cheaply (some 25 lines in Rust, the same in Java), if it ends when the file is closed, so that `| yes` still gets SIGPIPE. Recommended, not required. It does not help point 3.
 
 Checked and right, by reading:

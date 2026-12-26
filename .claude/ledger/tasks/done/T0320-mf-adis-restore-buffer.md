@@ -51,7 +51,7 @@ T0309 found the MF rule: in replace mode Backspace moves left and puts back a ch
 
 ## Notes for others
 - 2026-12-23 11:43 pm: dispatched from t0309-backspace-research 00568a121.
-- 2026-12-23 11:59 pm: c1bf849e2 verified (trailer, clean, no downstream wording, 9 files); edits outside claims (runtime screen.rs, description screens.rs) accepted, no overlap; review dispatched.
+- 2026-12-23 11:59 pm: c1bf849e2 verified (trailer, clean, no disallowed wording, 9 files); edits outside claims (runtime screen.rs, description screens.rs) accepted, no overlap; review dispatched.
 - 2026-12-23 12:04 pm: review adfd190b1 (25 min): no blocking defect; 3 minor (dead OVERFLOW_IN_NUMBER, wrong NUMBER reason for Digit{old:None}, test gaps). PM decision: uiadis "simple numeric ... no zero suppression is similar to alphanumeric" lifts LEFT_OF_POINT and digits-only NUMBER refusals for those fields; kept for zero-suppressed. Insert-typing overflow moves to readings. Sent back to author.
-- 2026-12-23 12:11 pm: b8a723972 verified (trailer, clean, no downstream wording): 5 review points fixed incl. the uiadis decision. ready-to-merge, batch 224.
+- 2026-12-23 12:11 pm: b8a723972 verified (trailer, clean, no disallowed wording): 5 review points fixed incl. the uiadis decision. ready-to-merge, batch 224.
 - 2026-12-23 12:29 pm: merged in batch 224 (main c981ab820, 2990/0).

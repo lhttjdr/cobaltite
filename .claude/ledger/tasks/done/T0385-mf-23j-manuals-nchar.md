@@ -53,7 +53,7 @@ Done:
 ## Result
 Research part done (commit aa4d47d35 in t0345-mq-mock). Sources: whole PDFs in reference/ibm-mq (main checkout; gitignored, README rows + SHA256SUMS in the commit): R = mq94.refdev.pdf (Developing Applications Reference 9.4), D = mq94.develop.pdf, C = mq94.reference.pdf (reason codes). Page map topic ID -> page in docs/evidence.md#ibm-mq-mock-pages. Constants with values: R pp. 7-175 (MQOO p.101, MQGMO p.65, MQPMO p.106, MQMO p.98, MQCO p.50, MQCC p.31, MQRC p.120, MQIA p.68, MQCA p.19, MQQA p.116, MQPER p.105, MQPRI p.107, MQMDS p.96, MQWI p.164, MQEI p.59).
 
-What a mock must do, per call (mock = Multiplatforms queue manager; production is UNIX):
+What a mock must do, per call (mock = Multiplatforms queue manager):
 - General (R p.846 "Return codes"): MQCC_OK always with MQRC_NONE; MQCC_FAILED leaves QM state and other parameters unchanged unless noted. Order of checks when several errors apply is implementation-defined -> mock fixes and documents one order.
 - MQCONN q101760_ (R p.635): blank QMgrName = default QM; repeat MQCONN -> same Hconn, MQCC_WARNING 2002; unknown name 2058. Hconn undefined after FAILED.
 - MQDISC q101800_ (R p.658): closes open handles with MQCO_NONE; QM-coordinated UOW: MQCMIT on behalf (commit if possible). Hconn -> MQHC_UNUSABLE_HCONN (-1). Program end without MQDISC on Multiplatforms: note 2c, UOW backed out (R p.660). Bad Hconn 2018.

@@ -12,7 +12,7 @@ worktree: none (research; records go to docs/evidence.md via a later docs commit
 branch: none
 depends: []
 claims: []
-evidence: user feedback 2026-12-22 (screenshot of user report: 263 programs, 217 accepted, ~40 refused on purpose; run with --sql oracle:19 --directives "DBCS 3" NOEOF-1A --precompiler-option IRECLEN=200 ORECLEN=200)
+evidence: user feedback
 commits: []
 updated: 2026-12-22
 ---
@@ -33,7 +33,7 @@ Research only: find what the manuals say (page IDs), what was searched, and prop
 - 2026-12-22 12:40 manual-researcher: VALUE/compare strict under DBCS (HRLHLHDBCS0X, HRLHLHDBCS01S015, HRLHLHDBCS0ZU902); MOVE pages conflict (HRLHLHDBCS16 vs 40QTXoFe5w1Rp8oV1~mJeQ vs coCjRdkXPXzYULBDaoBD8g); NCHAR exclusive with DBCS (HRCDRHCDIR4J)
 - 2026-12-22 12:46 manual-researcher: Result and evidence draft written; progress 100 (all 3 cases answered with pages); state review
 - 2026-12-22 12:53 manual-researcher: follow-up search (PM): conflict on DBCS->longer alnum padding unchanged OC 4.1 .. VC 12.0, en and ja; odd pad silent everywhere; records appended to Notes; conclusion of Result unchanged
-- 2026-12-22 13:53 manual-researcher: production defaults (PM): DIALECT"MF" default sets DBCS"3"+DBSPACE (HRCDRHCDIRB7) vs NODBCS on UNIX (HRCDRHCDIR2I); NSYMBOL"DBCS", NONCHAR; same three rules apply; DBSPACE search partly (PCW 1.1 nothing), rest not done
+- 2026-12-22 13:53 manual-researcher: defaults (PM): DIALECT"MF" default sets DBCS"3"+DBSPACE (HRCDRHCDIRB7) vs NODBCS on UNIX (HRCDRHCDIR2I); NSYMBOL"DBCS", NONCHAR; same three rules apply; DBSPACE search partly (PCW 1.1 nothing), rest not done
 - 2026-12-22 14:06 manual-researcher: B7 vs 2I: reading key HRCDRHCDIR0X + UNIX editions (VC 5.0/9.0 EclUNIX NODBCS) + SE 4.0 SP2 (NODBCS, DIALECT"ANS85") favour NODBCS on UNIX; 9 web searches, no errata/KB/third-party; NODBCS meaning for PIC N still undocumented; Notes "Fourth round"
 ## Result
 Conclusion: under DBCS"3" (without NCHAR/JAPANESE, which the manuals call mutually exclusive with DBCS) the MF manuals forbid two of the three cases outright and leave the third (padding) contradictory, except under NODBSPACE. No documented "lenient mode" exists for DBCS"3"; the lenient rules the user wants are those of the NCHAR chapter, which applies only when the program is compiled with NCHAR/JAPANESE instead of DBCS.
@@ -70,16 +70,16 @@ Tests to pin (one per conclusion, each naming the page):
 Follow-up 12:53: the wider search (all versions, ja, amc, Wayback, web) changes nothing; see Notes.
 No code, no commits, no EC2.
 
-### Production defaults (new fact 2026-12-22: VC cob64, COBFLAGS COPYLIST HOSTARITHMETIC NOBWZSTAR NODBCHECK NATIVE-FLOATING-POINT NOQUERY STDERR; no DBCS/NCHAR given)
+### Defaults
 Conclusion: under the VC defaults the DBCS chapter applies all the same, so the three cases fall under the same rules as above. Each default and the page it comes from:
-- `DIALECT"MF"` is the default (HRCDRHCDIR2P), and its list sets `DBCS"3"`, `DBSPACE` and `DBCHECK` (HRCDRHCDIRB7, VC 8.0 and 11.0 ja; the production `NODBCHECK` overrides `DBCHECK`).
+- `DIALECT"MF"` is the default (HRCDRHCDIR2P), and its list sets `DBCS"3"`, `DBSPACE` and `DBCHECK` (HRCDRHCDIRB7, VC 8.0 and 11.0 ja; `NODBCHECK` overrides `DBCHECK`).
 - Against that, the DBCS page gives the default as `DBCS"3"` (Windows) or `NODBCS` (UNIX). VC 5.0, 8.0 and 11.0 ja `HRCDRHCDIR2I` all say 「DBCS"3" (Windows) または NODBCS (UNIX)」. cob64 suggests UNIX, so the two pages conflict for this user. This is already recorded in docs/compatibility.md ("National and DBCS items of Micro Focus"), where Cobaltite refuses DBCS items on UNIX unless the program or the options give DBCS/NODBCS. That is why user had to add DBCS"3". No page describes what `NODBCS` does with PIC N; uxMmQaJOlcy6rT_Ig6P1lA only says the DBCS directive "makes your COBOL compiler recognize two data categories in which data is stored in DBCS".
 - `NCHAR` default is `NONCHAR` (HRCDRHCDIR4J); `JAPANESE` default is `NOJAPANESE` (HRCDRHCDIR8V). So the NCHAR chapter does not apply.
 - `NSYMBOL` default is `NSYMBOL"DBCS"` (HRCDRHCDIR8A, VC 5.0/8.0/11.0 ja). PIC N without USAGE is DISPLAY-1, i.e. DBCS, and an N"…" literal is a DBCS literal. PICTURE clause, VC 11.0 en `CO0sjK6eooh6Hh~bp4JtFQ`: "represents a DBCS character when USAGE DISPLAY-1 is specified, or when no USAGE clause is specified and the NSYMBOL"DBCS" Compiler directive is in effect".
 - `DBSPACE`: set by DIALECT"MF" (HRCDRHCDIRB7) and the default above MF"7" (HRCDRHCDIR2J). The DBCS space is the system's (X'8140' in Shift JIS), not x"2020". So option 2(a) of the Result (NODBSPACE) does not apply to this user; the padding conflict stands for them.
 - `SOURCETABSTOP` default is "8" on the command line, "4" in the IDE (HRCDRHCDIRCE); cob64 is the command line, so "8".
 - `EOF-1A` default is EOF-1A on Windows, NOEOF-1A on UNIX (GUID-F58A04C3).
-- `DBCHECK` default is on (HRCDRHCDIR2H). Production gives `NODBCHECK`, so DBCS literals are not checked for valid 16-bit characters (no message 1048).
+- `DBCHECK` default is on (HRCDRHCDIR2H). `NODBCHECK` is given, so DBCS literals are not checked for valid 16-bit characters (no message 1048).
 What each construct is under these defaults:
 - PIC N (no USAGE): class DBCS (NSYMBOL"DBCS" + DBCS"3").
 - G"…" and N"…": DBCS literals (GEoubXVR_PHJ8~9u6TyH7A, "N" literal 27YnmVgN9PuC0ktMp_jxfQ: "equivalent to the DBCS literal").
@@ -115,7 +115,7 @@ Third round 2026-12-22 (13:47-13:53):
 - reference/micro-focus/personal-cobol-1.1 (PCW 1.1, 1996), grep dbcs|DBSPACE|double byte|8140: only oocobol.err 91 "Invalid double byte character string" and the class DBCSCharacterArray (chararry.cbl). Nothing on MOVE padding.
 - visual-cobol-{5.0,8.0,11.0}-ja HRCDRHCDIR2I/2J/2H/4J/8A/8V/CE/26, HRCDRHCDIR2P, HRCDRHCDIRB7 (8.0, 11.0), GUID-F58A04C3: the defaults listed in Result.
 - microfocus.com/documentation/visual-cobol/vc80|vc90|vc100/EclUNIX/HRCDRHCDIR2I.html, vc80 HRCDRHCDIRB7/HRCDRHCDIR4P: HTTP 444.
-- Not done (priority moved to the production defaults): KB/community Wayback, COBOL/2, Workbench, Toolset, MF COBOL 3.x/4.x Japanese editions, release notes, the DBSPACE page in every version, and another extractor for the NE 5.0 ja PDFs.
+- Not done (priority moved to the defaults): KB/community Wayback, COBOL/2, Workbench, Toolset, MF COBOL 3.x/4.x Japanese editions, release notes, the DBSPACE page in every version, and another extractor for the NE 5.0 ja PDFs.
 Fourth round 2026-12-22 (13:53-14:06): HRCDRHCDIRB7 vs HRCDRHCDIR2I, and third-party/errata search.
 - How a DIALECT list applies: VC 11.0 ja HRCDRHCDIR0X ("how to read the directives") says each page's Default is the directive's default, and 「DIALECT 指令を特定の値に設定すると、一部の指令に値が設定されて、デフォルト値や、ユーザーが設定した値がオーバーライドされる場合があります」. So the list applies when DIALECT is set to a value. VC 9.0 Eclipse UNIX HRCDRHCDIR2P (Wayback 20250419083345): "Default: DIALECT"MF"" ... "Depending on the setting of dialect, various other Compiler directives are set by default" ... "ALIGN"2 OPT" DIALECT"MF" This also sets ALIGN to ALIGN"8 OPT", since the MF dialect sets the directives to their default values." The same text is in VC 11.0 ja HRCDRHCDIR2P. Whether the *default* DIALECT"MF" applies its list is not stated.
 - UNIX editions: VC 9.0 Eclipse UNIX HRCDRHCDIR2I (Wayback 20250429075942) and VC 5.0 Eclipse UNIX HRCDRHCDIR2I (Wayback 20220516123603): "Default: NODBCS" (no Windows value shown). The UNIX edition of HRCDRHCDIRB7 (MF dialect list) has no capture in CDX for vc*/EclUNIX. The Wayback fetch of vc90/EclUNIX/HRCDRHCDIRB7.html gave 404; later CDX queries gave "Temporarily Offline".

@@ -1,4 +1,4 @@
-# Board (updated 2026-12-26 20:39)
+# Board (updated 2026-12-26 20:41)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,7 +8,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 381/443 merged, 24 active, 7 blocked | 88% of 676.4 h | 235.1 | 81.7 h | see 进度 | 0 without estimate |
+| High priority | 381/443 merged, 21 active, 10 blocked | 88% of 676.4 h | 235.8 | 79.9 h | see 进度 | 0 without estimate |
 | Medium priority | 116/194 merged, 1 active, 1 blocked | 57% of 274.8 h | 65.5 | 117.9 h | see 进度 | 5 without estimate |
 | Low priority | 22/85 merged, 0 active, 7 blocked | 21% of 120.3 h | 8.8 | 95.1 h | see 进度 | 30 without estimate |
 
@@ -18,13 +18,10 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | --- | --- | --- | --- | --- | --- | --- |
 | [T0639](tasks/T0639-mf-other-dialects-whole-lists.md) | Micro Focus: OSVS, DOSVS, VSC2x, COBOL37x, ENTCOBOL, MVS, OS390, BS2000, ISO2002 do not reset FLAGSTD, PROGID-COMMENT (six: COMS85), which their lists name | runtime-engineer | high | running | 70% | T0636 |
 | [T0667](tasks/T0667-mf-lock-mode-sharing-sequential.md) | Micro Focus - LOCK MODE, SHARING, OPEN WITH LOCK, READ lock phrases for a file opened once (split piece 1) | runtime-engineer | high | running | 95% | T0628 |
-| [T0681](tasks/T0681-mf-prototypes-1024.md) | Micro Focus - call convention 1024 through a prototype (piece E) | runtime-engineer | high | running | 0% | T0679 |
-| [T0682](tasks/T0682-mf-prototype-directive-and-iso.md) | Micro Focus - directive PROTOTYPE and IS PROTOTYPE with CALL ... AS (pieces F and G) | runtime-engineer | high | running | 0% | T0679 |
 | [T0711](tasks/T0711-procobol-argument-direction.md) | Pro*COBOL Java - ask the data dictionary for the direction of an argument where compiling the block does not tell | procobol-engineer | high | running | 75% | T0686 |
 | [T0737](tasks/T0737-java-charf-host-tables.md) | Java - host tables of CHARF (the default PICX) and CHARF scalars set by a PL/SQL block | java-engineer | high | running | 75% | T0686 |
 | [T0752](tasks/T0752-java-text-tables-in.md) | Pro*COBOL Java - a text table that a block only reads can come back from the JDBC driver with other characters (AL32UTF8) | procobol-engineer | high | running | 75% | T0686 |
 | [T0755](tasks/T0755-mf-assign-several-names.md) | Micro Focus - ASSIGN TO 'a' 'b' without PRINTER, a qualified name after PRINTER, PRINT-EXT("") | runtime-engineer | high | running | 70% | T0744 |
-| [T0756](tasks/T0756-mf-prototype-pic-n.md) | Micro Focus - PIC N parameters in the check of a CALL against its prototype (refused as UCA034, PIC G is taken) | runtime-engineer | high | running | 0% | T0736 |
 | [T0762](tasks/T0762-mf-assign-device-with-name.md) | Micro Focus - ASSIGN TO DISK, KEYBOARD or DISPLAY followed by a name is refused, though the keyword is then ignored | runtime-engineer | high | running | 0% | T0755 |
 | [T0763](tasks/T0763-missing-manuals-browser.md) | Missing manuals, searched again with a browser | manual-researcher | high | running | 30% |  |
 | [T0764](tasks/T0764-rewrite-deleted-record-panic.md) | A sequential REWRITE or DELETE of a record that another description of the file deleted after the READ crashes run; Java is wrong too | runtime-engineer | high | running | 0% | T0666 |
@@ -41,10 +38,13 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0744](tasks/T0744-mf-assign-printer-names.md) | Micro Focus - ASSIGN-PRINTER"filename" and several names after ASSIGN TO PRINTER | runtime-engineer | high | ready-to-merge | 90% |  |
 | [T0745](tasks/T0745-java-object-in-linkage-group.md) | Java - an object reference in a LINKAGE group filled by the description gives Java that javac refuses | runtime-engineer | high | ready-to-merge | 95% | T0684 |
 | [T0666](tasks/T0666-mf-shared-record-store-locks.md) | Micro Focus - one record store per path for indexed files (split piece 2; holds the research for T0666 to T0676) | runtime-engineer | high | blocked | 70% | T0667 |
+| [T0681](tasks/T0681-mf-prototypes-1024.md) | Micro Focus - call convention 1024 through a prototype (piece E) | runtime-engineer | high | blocked | 85% | T0679 |
+| [T0682](tasks/T0682-mf-prototype-directive-and-iso.md) | Micro Focus - directive PROTOTYPE and IS PROTOTYPE with CALL ... AS (pieces F and G) | runtime-engineer | high | blocked | 85% | T0679 |
 | [T0697](tasks/T0697-rules-as-data-names.md) | Rules as data - new names of the Micro Focus versions (step 2) | runtime-engineer | high | blocked | 50% | T0689 |
 | [T0703](tasks/T0703-windows-tests-green.md) | Windows - 105 failing tests of the GitHub run; find the defects of the product among them, make the run green | runtime-engineer | high | blocked | 95% |  |
 | [T0746](tasks/T0746-procobol-config-file.md) | Pro*COBOL - read the configuration file (CONFIG=) and the system configuration file | procobol-engineer | high | blocked | 80% |  |
 | [T0753](tasks/T0753-openesql-number-into-text-message.md) | OpenESQL - a number that a PostgreSQL routine returns into a PIC X host variable is refused with a message about a description that is not in use | procobol-engineer | high | blocked | 75% | T0743 |
+| [T0756](tasks/T0756-mf-prototype-pic-n.md) | Micro Focus - PIC N parameters in the check of a CALL against its prototype (refused as UCA034, PIC G is taken) | runtime-engineer | high | blocked | 85% | T0736 |
 | [T0760](tasks/T0760-mf-copy-folder-and-extension.md) | Micro Focus - COPY "SUB/BOOK.cpy" (folder and extension in the text-name) seems not to be found | grammar-engineer | high | blocked | 90% | T0703 |
 | [T0761](tasks/T0761-mf-copy-name-upper-case.md) | Micro Focus - HRLHLHCOMP02 says a text-name is always converted to upper case; it is looked for as written (HRCDRHCDIR3G) | grammar-engineer | high | blocked | 90% | T0703 |
 | [T0396](tasks/T0396-mf-directives-rest-text.md) | MF directives: read text changes of the remaining cited pages (4.0->5.0, 5.0->6.0) | manual-researcher | high | planned | 0% | T0395 |
@@ -148,7 +148,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-26 20:39)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-26 20:41)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -163,7 +163,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0192](tasks/done/T0192-mf-comp5-value-storage-limit.md) | MF COMP-5/COMP-X VALUE limited by storage, not picture (feedback item 3) | runtime-engineer | high | merged | 100% | T0191 |
 | [T0193](tasks/done/T0193-mf-dbcs-nodbspace-messages.md) | MF DBCS - NODBSPACE padding executes, clearer refusals (feedback item 2) | runtime-engineer | high | merged | 100% | T0190 |
 | [T0194](tasks/done/T0194-procobol-feedback-mbcs-comments-host-copy.md) | Pro*COBOL feedback - multibyte/tab refusals only where grounded; COPY items not host candidates | procobol-engineer | high | merged | 100% | T0189 |
-| [T0195](tasks/done/T0195-mf-production-directives-support.md) | MF production directives - support status and gaps | manual-researcher | high | merged | 100% |  |
+| [T0195](tasks/done/T0195-mf-production-directives-support.md) | MF directive set - support status and gaps | manual-researcher | high | merged | 100% |  |
 | [T0196](tasks/done/T0196-mf-hostarithmetic-native-fp.md) | MF: accept HOSTARITHMETIC and NATIVE-FLOATING-POINT | runtime-engineer | high | merged | 100% | T0195 |
 | [T0197](tasks/done/T0197-mf-tab-length-detect.md) | MF: format detection never picks tab length 4 | grammar-engineer | high | merged | 100% | T0195 |
 | [T0198](tasks/done/T0198-audit-mf-directives-1.md) | Audit refused directives - Micro Focus part 1 | manual-researcher | high | merged | 100% |  |

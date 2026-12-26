@@ -86,7 +86,7 @@ Visual Studio books (newest IDE of each edition, LR + directive pages fetched an
 
 Key findings
 - Diagrams: 13895 claims (860 specs), 13556 hold; 277 2.x claims rest on an lrpdf picture that a comment names. Not noted and not English, outside 2.3U1/U2: XMLS01/02/09/13 unshown in 2.1-2.3 (the 2.x pages do not show them); GUID-09861D8F bytes in 2.2U2; in 3.0-5.0 HRLHLHPDF325IMG (page shows lrpdf325), HRLHLHPDFB06-B10 (page shows lrpdfb17, which is 404 in 5.0), lrpdfc48, HRLHLHPDF901/902 (4.0), GUID-6503CD8F@3.0-5.0 and GUID-49AC93D0@3.0-5.0 missing in 5.0; GIF-vs-PNG not comparable for HRLHLHPDF206/208/209/210/301 in 4.0-5.0; GUID-0B8BD1F7 unshown in 9.0.
-- 2.3 Update 1/2 (not versions of the book; production is COBOL Server 2.3J): of the 2.3 claims, GUID-5654E958, GUID-63DF25DD and HRLHLHPDF605IMG have other bytes in 2.3U1 and 2.3U2; HRLHLHPDFC05/06/07/25/46/47 and GUID-56C6A560 are missing in 2.3U2 (the SERVICE/JVM chapter redrawn); 20 (U1) and 52 (U2) more are served but not shown.
+- 2.3 Update 1/2 (not versions of the book): of the 2.3 claims, GUID-5654E958, GUID-63DF25DD and HRLHLHPDF605IMG have other bytes in 2.3U1 and 2.3U2; HRLHLHPDFC05/06/07/25/46/47 and GUID-56C6A560 are missing in 2.3U2 (the SERVICE/JVM chapter redrawn); 20 (U1) and 52 (U2) more are served but not shown.
 - English-only (51): specs whose 9.0/10.0/11.0 claim rests on English pages; the Japanese edition does not show the picture.
 - Directives: 346 of 351 pages changed somewhere between 2.1 and 11.0; 299 are cited by code. The big steps are 2.3→2.3U1 (retranslation, 81 with word changes), 4.0→5.0 (201) and 5.0→6.0 (55). Example: NCHAR (HRCDRHCDIR4J) changes only in case of X"20" (4.0→5.0); SPZERO gains SIGN-FIXUP and HOST-NUM* text in 4.0.
 
@@ -97,7 +97,7 @@ Not checked
 - The directive differences are a hash/word-set first pass; none was read.
 
 Proposed split of the follow-up
-1. (M, high) 2.3 Update 1/2 as versions: decide whether `2.3U1`/`2.3U2` join VERSIONS of tests/diagrams.rs (production 2.3J: which update?), then settle the 23 + 36 + 36 rows of mf-ja-editions-differs.tsv for them (@version files for the SERVICE/JVM pictures and GUID-5654E958, GUID-63DF25DD, HRLHLHPDF605IMG).
+1. (M, high) 2.3 Update 1/2 as versions: decide whether `2.3U1`/`2.3U2` join VERSIONS of tests/diagrams.rs, then settle the 23 + 36 + 36 rows of mf-ja-editions-differs.tsv for them (@version files for the SERVICE/JVM pictures and GUID-5654E958, GUID-63DF25DD, HRLHLHPDF605IMG).
 2. (S-M) 3.0-5.0 claims not holding (about 45 rows, list above): `image:` lines or @3.0-5.0 files for lrpdf325, lrpdfb17, lrpdfc48, 901/902; read the GIF/PNG pairs.
 3. (S) 2.x rows: XMLS01/02/09/13 (the 2.x pages do not show them; what do they draw?), GUID-09861D8F in 2.2U2; review the 18 "bytes (noted)" and 111 "unshown (noted)" notes.
 4. (S) 51 english-only rows: mark the Japanese editions as lacking, or move the claim to an English note.

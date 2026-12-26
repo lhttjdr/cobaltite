@@ -16,7 +16,7 @@ claims: crates/cobaltite-grammars/kg/SQL.kg (insertStatement), crates/cobaltite-
 
 ## Brief
 
-Seen in T0622: these forms of INSERT are not in the grammar and were not looked into. Find from which version they exist and whether Pro*COBOL's own manual allows them in static SQL (its precompiler grammar may be older than the server), then add them by version or refuse with the page. Medium: only the newest database has them; downstream is 19c.
+Seen in T0622: these forms of INSERT are not in the grammar and were not looked into. Find from which version they exist and whether Pro*COBOL's own manual allows them in static SQL (its precompiler grammar may be older than the server), then add them by version or refuse with the page. Medium: only the newest database has them.
 
 ## Time
 

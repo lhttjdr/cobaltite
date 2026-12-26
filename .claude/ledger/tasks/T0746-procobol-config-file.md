@@ -103,3 +103,16 @@ Tests and ORACLE_HOME:
 
 Note, no change needed: the language server watches only *.cfg, so an edited cobol.dir or rule file restarts its index at the next watched event, not at once; the desktop application watches the whole project. The docs say this for configuration files elsewhere or with another extension.
 - 2026-12-26 20:31 pm: second review RETURN: 3 leftovers and a guard for the Oracle tests; sent to the author.
+
+2026-12-26 20:39: PASS (third look; T0746.patch of 20:38 against e4592bf00, only points 1 to 3, the Oracle guard and what they changed; by reading, nothing compiled or run; no compile error seen).
+
+- Point 1 fixed: `inputs::read` and `is_file` keep the bytes at the moment of reading, all of them where a file was read twice with others; `noting_files` compares with these, and the settings cache tells them again. pcbcfg.cfg, CONFIG=, cobol.dir, cobopt, DIRECTIVES files and rule files are read through them. Tested for a half-written file, one which changes between two programs, cobol.dir and a rule file.
+- Point 2 fixed: `Workspace::settings_of_text` notes the files too, so a .cfg used only by open programs is seen. Tested in the server with the program open, and with program and .cfg changed together.
+- Point 3 fixed: graph.rs, environment_encoding.rs and server.rs remove ORACLE_HOME.
+- Oracle guard: every start of the command in oracle.rs and oracle_sjis.rs goes through `oracle_home::cobaltite`, which stops with the file and what to do; tested without a database.
+- Restart: each open document of the project is analysed once more, after the pause and interruptible by the editor. No loop: the notes are emptied at the restart, a file seen with two contents gives one restart, and an analysis writes no watched file. No diagnostics lost: the old ones stay until the new ones are published, and the calls between programs are checked again when the index is complete.
+
+Doubt, no change needed: the thread of the index reads directives and rule files again later than `jobs`. A file which is whole in `jobs`, half when the thread reads it, and afterwards the same as at first is not noticed. That needs a rewrite with the same content within that time.
+
+To run: cobaltite-core (inputs), cobaltite-project, cobaltite-rules, cobaltite-lsp --test server, cobaltite-cli --test graph, project, input, and oracle and oracle_sjis with the database.
+- 2026-12-26 20:40 pm: third review PASS; waits for the next EC2 round.
