@@ -1,15 +1,15 @@
 ---
 id: T0666
 title: Micro Focus - one record store per path for indexed files (split piece 2; holds the research for T0666 to T0676)
-state: planned
+state: blocked
 priority: high
 owner: runtime-engineer
 size: M
 estimate_h: 1.6
 started: 2026-12-26 12:25
-updated: 2026-12-26 12:38
-actual_min: 13
-progress: 0
+updated: 2026-12-26 20:32
+actual_min: 19
+progress: 70
 depends: [T0667]
 ---
 
@@ -24,6 +24,7 @@ Two opens of one path with AUTOLOCK, FILESHARE or MS LOCKING are refused today (
 
 ## Time
 - 2026-12-26 12:25 → 2026-12-26 12:38 manual-researcher (13 min, T0666 and T0667 together)
+- 2026-12-26 20:26 → 2026-12-26 20:32 runtime-engineer
 
 ## Log
 
@@ -31,6 +32,8 @@ Two opens of one path with AUTOLOCK, FILESHARE or MS LOCKING are refused today (
 - 2026-12-26 12:25 pm: research dispatched (no box needed).
 - 2026-12-26 12:25 manual-researcher: started; research of the manual pages (T0666 and T0667 together).
 - 2026-12-26 12:38 manual-researcher: research done, Result written (rules, statement table, 14 open points, split into 7 tasks, evidence text). progress 100 is of the research only; no code written. state review.
+- 2026-12-26 20:26 runtime-engineer: started the code (code first, no box), on t0666-record-store with c94e240f4 of T0667.
+- 2026-12-26 20:32 runtime-engineer: code, tests, docs written; nothing compiled or run. state blocked: needs EC2. See "Result of the code".
 
 ## Result
 
@@ -225,3 +228,51 @@ The manuals settle sharing modes, record locks and the statuses 9/065 and 9/068 
 - 2026-12-26 12:38 pm: research accepted (13 min). This task is now piece 2 of section 7; piece 1 is T0667, 3 to 6 are T0672 to T0675, separate processes T0676. Open points (piece 7) are registered in the task where they occur.
 - 2026-12-26 16:53 pm: progress set to 0: the 100 % was the research, the code is not begun.
 - 2026-12-26 17:26 pm: the downloads are kept in C:/Users/lhttjdr/.cobaltite/pending-reference/T0666 until they go into reference/ with the first code task.
+
+## Result of the code (runtime-engineer, 2026-12-26 20:32)
+
+Worktree koopa-rs-t0667-record-locks, branch t0666-record-store at c94e240f4, uncommitted; patch C:/Users/lhttjdr/.cobaltite/patches/T0666.patch. Nothing was compiled or run.
+
+- `keyed.rs`: `Store` (one per path, held by `Rc`, list `STORES` of `Weak`) replaces `SHARED`. Relative files as before, in every dialect. Indexed files join only for versions which look at one path (`OnePath.is_told`, passed by `connection.rs` with `with_one_store`). GnuCOBOL, the others and the versions of UFI024 keep "as it was when opened".
+- `KeyedFile.java`: the same through `Content`, `withStore`, `isDescribedAs`.
+- A store whose file was changed on the disk by something else (device and inode, length, time) is not joined: the next OPEN reads the file.
+- Other keys, organization or record length: for INPUT only, each has its own store, as before. If one of the two can write: 39 (HRLHLHPDFA07, HRLHLPDF613U907; HRCDRHCDIR3Z), refused with NOKEYCHECK.
+- No refusal is lifted. By a program only INPUT with INPUT reaches a common store today; that one sees the changes of another, and the 39, are reached only by the unit tests of keyed.rs until T0672 lifts the refusals. In Java these two paths have no test yet.
+- A file opened once: OPEN has one more stat (indexed, Micro Focus), I/O moves the maps in and out of the store without a hash. Not measured.
+
+For T0672:
+- Locks can go into `Store` and `Content`; an opening has `Open` in Rust and the `KeyedFile` in Java.
+- The same alternate keys in another order count as different keys.
+- Hard links inside a run unit: `one_path` sees one file, the store goes by the path, so they are two stores.
+- Defect on the base, not fixed: a sequential REWRITE or DELETE of a record which another description deleted after the READ panics in Rust (`expect("the record exists")`); Java puts the record back, or fails with a null. Reachable for relative files with GnuCOBOL, and with UFI024 at unguaranteed. cobc on Windows gives 61 to the second OPEN I-O, also with SHARING ALL OTHER, so the status could not be measured here; to try with cobc on EC2.
+
+EC2, in this order:
+
+1. `cargo check --locked --workspace --tests`
+2. `cargo test --locked --no-fail-fast -p cobaltite-runtime`
+3. `cargo test --locked --no-fail-fast -p cobaltite-interp`
+4. `cargo test --locked --no-fail-fast -p cobaltite-java` (more than 5 minutes when the box is full)
+5. `cargo test --locked --no-fail-fast -p cobaltite-rules --test manual_pages --test unspecified_files --test unspecified`
+6. `cargo test --locked --no-fail-fast -p cobaltite-cli --test two_runs --test compile --test opentp1 -- --nocapture`
+
+New tests: `one_store_of_an_indexed_file_...`, `a_reader_was_first_...`, `other_attributes_...`, `indexed_files_each_as_it_was_ufi024`, `gone_without_close` in keyed.rs; `readers_of_one_indexed_file_...` in two_runs.rs (run, compiled, Java).
+- 2026-12-26 20:32 pm: written, not compiled; review of the patch started.
+
+### Review
+
+2026-12-26, reviewer, patch T0666.patch on c94e240f4 (the same as the worktree), by reading only; nothing compiled. Verdict: PASS for the box, on condition that the listed tests are green.
+
+- Compile: no error found in Rust or Java. `Drop for Open` moves no field out, `Stamp` is `Copy`, the borrows of `store` end before `self.take`, and no use of `SHARED`, `is_shared` or `leave` is left.
+- Every public operation which reads the records goes through `sharing`, and `open`, `close` and `Drop` fetch or lend, so none finds an indexed file empty while its records are in the store.
+- Run and Java agree: same condition for joining (path without links, stamp, version), same attributes, same order (own description first, 39 where one can write), OUTPUT never joins, CLOSE sets the stamp again. NOKEYCHECK is refused by Java before the translation.
+- Versions: indexed files only for Micro Focus versions which look at one path (`is_told`, `looksAtOnePath`). GnuCOBOL, the other dialects and the versions of UFI024 stay each on its own. Relative files join as before.
+- A file opened once: same statuses and bytes; one more stat for Micro Focus indexed files.
+- The expected output of `readers_of_one_indexed_file_...` agrees with my trace.
+
+Tests of a common store in Java
+- Joining is reached today: in `readers_of_one_indexed_file_...` F and G have one `Content` in Java.
+- Possible today by a program, and missing: `OPEN INPUT F`, the file on the disk is replaced (`CALL "SYSTEM"` or a file routine), `OPEN INPUT G`: G has the new records, F the old ones. It tests `Stamp` and `withStore`, and belongs into this commit for run and Java (small).
+- Not possible by a program: seeing the changes of another opening, and the 39, as `isLockedAt` comes first with 9/065 or a refusal. Only reflection or a hook would reach them. They have to be in the tests of T0672, which should not be accepted without them.
+
+For T0672: the panic `expect("the record exists")` (`keyed.rs`, `rewrite_in` and `delete_here`) becomes reachable for indexed files too once the refusals are lifted. It must be fixed there first.
+- 2026-12-26 20:35 pm: review PASS for the box; one more test asked for.

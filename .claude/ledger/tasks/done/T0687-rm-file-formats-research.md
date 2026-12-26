@@ -1,7 +1,7 @@
 ---
 id: T0687
 title: Micro Focus - file formats of RM/COBOL (FILETYPE"21", IDXFORMAT"21"), research
-state: ready-to-merge
+state: merged
 priority: high
 owner: manual-researcher
 size: M
@@ -159,3 +159,4 @@ Folder `C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/dl/
 - `web/wz-rm-cobol/RM-COBOL.txt` only after decision 2. Not `rm-decode.zip`.
 - 2026-12-26 17:26 pm: the downloads are kept in C:/Users/lhttjdr/.cobaltite/pending-reference/T0687 until they go into reference/ with the first code task.
 - 2026-12-26 17:26 pm: accepted (24 min). Decided: files of format 21 use our own indexed format with a warning, as 0 and 8 do now (T0695); wotsit.org (no licence) and rm-decode (GPL) are no basis for now (T0696, low). Evidence text and pages go in with T0693; this file moves to done with it.
+- 2026-12-26 20:39 pm: merged with batch 282, main bb79e92c7.

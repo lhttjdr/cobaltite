@@ -7,12 +7,16 @@ stale: check with `pgrep` before trusting them.
 
 ## In use
 
-- 2026-12-26 18:37 T0676 runtime-engineer: t0676-files-two-runs
-- 2026-12-26 18:37 T0685 procobol-engineer: worktree t0685-postgresql-calls, cargo and PostgreSQL (odbc-test.sh)
-- 2026-12-26 18:37 T0686 procobol-engineer (Oracle slot task)
-- 18:37 runtime-engineer, t0663-routines-returning (T0663, T0684)
 
-- 2026-12-26 18:37 runtime-engineer: T0677 to T0679, t0677-prototypes
+
+
+
+
+
+
+
+
+
 
 
 
@@ -774,4 +778,13 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-26 17:18 merge-tester batch 281: GREEN, main 100506891 (16 tasks: T0609+T0611+T0628 0496d56f1, T0616+T0513 d8aa00e6c dce3e6631 8d444b2e6, T0650+T0655+T0660 760489900, T0595+T0661 89665d51c, T0526+T0569+T0626+T0653+T0656+T0662 e91c17a99 e28405ca3 887102646). Conflicts: java calls.rs (take_back with returning_storage, else take_returned; new test returned_in_the_same_storage_hrlhlhdpf602), option-effects zh/ja, inventory, counts of unspecified-behaviour. Registry 401 (UCA 8, UDI 48, USQ 80, UTP 21), inventory 655 rows, 118 line numbers corrected, about 115 with no certain match left. fm4 on 1cc7e01fa 1097 s: checks 0 warnings x3, 274 binaries 4140/0, golden 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 99+13+0+53+8=173 merge slot (0 refusals), mq 13+8=21; ODBC 28+60 (on e91c17a99). Reduced run on the final tree 942 s: check 0 warnings, java 27 binaries 745/0, NIST Java and oracle 173 the same. Overview no difference. merge-warm kept, w/batch281 removed; box left up for the PM.
 - 2026-12-26 17:20 pm: batch 281 pushed (100506891). Box down 17:19 after 2.8 h, about 5.5-8 USD. EC2 dirs of the merged tasks removed, disk 60 % used.
 - 2026-12-26 18:36 pm: box up 18:36 (user approved this round, estimate 2.5-3 h, 5-9 USD) for the tests of batch 282 (9 tasks, 6 worktrees). Cap 21:36. Note: pm entries of today between 18:36 and 19:00 in the ledger were written with estimated times, up to 25 min ahead of the clock.
-- 2026-12-26 18:38 runtime-engineer, T0703: t0703-windows (cross build for Windows, then related tests)
+- 2026-12-26 19:51 pm: ec2.sh uploaded a plain HEAD at 19:20 when git add failed (drive C full). It now stops with a message; the runs of the other tasks of this round are to be checked for their new tests by name.
+- 2026-12-26 20:03 runtime-engineer T0744 T0668: done with the box (19:31 to 20:03); 3a48bace3, related tests green; target/tmp removed; box left up.
+- 2026-12-26 20:10 pm: CPU use of this round (CloudWatch, 5-minute averages): 18:35 to 19:35 about 21 %, 19:15 to 19:35 about 10 % (returns fixed, one run lost to the wrong upload of ec2.sh, next batch not written yet), from 19:35 about 60 %. Rules for it added to the skill ec2-round.
+- 2026-12-26 20:19 pm: T0752 measures its assumptions about Oracle on the box (user: settle the risk first); box down after the push of batch 282 and these measurements, at the latest 21:36.
+- 2026-12-26 20:21 procobol-engineer T0752: probe of its assumptions at the Oracle slot task (JDBC program, then run and the related Oracle tests); folder t0686-given-tables.
+- 2026-12-26 20:25 procobol-engineer T0752: probe done; ~/p0752 and the folder t0686-given-tables stay for the rework; no process running.
+- 2026-12-26 20:26 pm: T0752 measurements done; the box waits only for batch 282 again.
+- 2026-12-26 20:27 procobol-engineer T0752: done with the box; ~/p0752 and the folder t0686-given-tables removed.
+- 2026-12-26 20:35 merge-tester batch 282: GREEN on the 2nd full run, main bb79e92c7 pushed (T0689 f6184b768 9ca07e7c5, T0677+T0678+T0679 27fbc5d67, T0676 529e74716, T0685 ded91e266 4a49ea722, T0663+T0684 aa6c85f30, T0686 0a4b9362e). No conflicts. Registry 411 (UCA 17, USQ 81), inventory 665 rows. 1st run: only docs_contents failed, as COBALTITE_WRITE_OVERVIEW=1 rewrites syntax-diagrams.md while all test binaries run (overview no difference); 2nd run without it. fm4 1032 s (1st 1229 s): checks 0 warnings x3, 280 binaries 4264/0, golden 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 103+14+0+54+8=179 merge slot (0 refusals), mq 14+8=22, ODBC 30+64=94. Worktree, branch, w/batch282 removed; merge-warm kept; box left up for the PM.
+- 2026-12-26 20:39 pm: batch 282 pushed 20:35 (bb79e92c7). Box down 20:37 after 2.0 h, about 4-6 USD. Folders of the merged tasks removed, disk 73 % used.

@@ -30,6 +30,9 @@ Goal: high use of the box. Everything that can be done without it is done before
 
 - Authors compile, test, fix and commit in parallel. `merge-tester` merges commits as they come.
 - Behaviour changed after the review: a second review in parallel, not after the test.
+- A task returned by a review while the box is up is fixed within about 15 minutes or leaves the batch for the next round; the full run does not wait for it.
+- Have the code of the next batch written before the start: its tests fill the time in which the current batch is reviewed or fixed.
+- Look at the CPU use (CloudWatch, 5-minute averages) every half hour. Below about 20 % for 15 minutes: start the full run, give the box other tests, or stop it.
 - One full merge test when all commits are in. A small fix afterwards: a reduced rerun of what it touches, and compare the trees.
 - `tools/odbc-test.sh` separately when OpenESQL changed.
 - Main is fast-forwarded and pushed only when the output was read, is green, and every review passed.

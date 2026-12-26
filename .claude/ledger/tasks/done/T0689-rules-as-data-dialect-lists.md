@@ -1,19 +1,19 @@
 ---
 id: T0689
 title: Rules as data - the DIALECT lists of Micro Focus into rule files
-state: review
+state: merged
 priority: high
 owner: runtime-engineer
 size: M
 estimate_h: 2.6
-actual_min: 61
-progress: 50
+actual_min: 69
+progress: 100
 started: 2026-12-26 17:31
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0689-rules-data
 branch: t0689-rules-data
-updated: 2026-12-26 18:56
+updated: 2026-12-26 19:41
 depends: [T0688]
-commits: [984fa29d3, 14e0a0f49, d65caeefe, f6184b768]
+commits: [984fa29d3, 14e0a0f49, d65caeefe, f6184b768, 9ca07e7c5]
 ---
 
 ## Brief
@@ -30,6 +30,7 @@ Raised by the user on 2026-12-26: flaws of the design are fixed early, before mo
 - 2026-12-26 18:01 → 2026-12-26 18:16 runtime-engineer: 15 min, review points, with those of T0697
 - 2026-12-26 18:20 → 2026-12-26 18:25 runtime-engineer: 5 min, second review, A to C
 - 2026-12-26 18:37 → 2026-12-26 18:56 runtime-engineer: 19 min, EC2: baseline, tests, commits
+- 2026-12-26 19:33 → 2026-12-26 19:41 runtime-engineer: 8 min, prototype question of the batch
 
 ## Log
 
@@ -60,6 +61,7 @@ Raised by the user on 2026-12-26: flaws of the design are fixed early, before mo
   - Baseline of 18:39 from bcccd3e02 with step 0 alone: hashes.tsv, 10505 rows, sha256 281f335b17ec056531870e2008cc7779028061d0f7f7810c7d42ace90ee6b778. Writing it takes 7 s, so nothing had to be cut.
   - The new code gives the same hashes with COBALTITE_GOLDEN=full and without the write variable, before and after the syntax check.
   - No fix was needed to compile. Changed since the review: only the docs of semantic-rules.md (en, zh, ja), where the task ids and the sentence on what moves step by step are gone.
+- 2026-12-26 19:41 runtime-engineer: 9ca07e7c5 in t0689-prototype-rule, on the batch tip df4ff02b0: the questions of T0677 in cobaltite-semantics are the setting `prototypes_are_no_programs`, which Settings::new takes from the rules. A setting and not a key of rule files, so that a rule file of the user with `syntax = "MF"` acts as before. hashes.tsv written anew: 4 rows added, `(none) prototypes_are_no_programs` for mf, ibm, gc, iso; all others identical; sha256 386b329f3e36c388bfc8223507f6ef47c05848abbb81566102070bdf10acf3df. Tests: check 0 warnings; rules and semantics 465/465, interp micro_focus_prototypes 26/26, golden sample 3/3.
 
 ## Result
 
@@ -142,3 +144,4 @@ Question for step 3, "from level 11 on, on both lines": the design has it, secti
 - Of two `since` which both hold, the one nearer on the way up the parents wins; two at the same release (`level 18` and `2.2U2`) are an error.
 - A key of `since` or `only` which is a `stands-for` name (`since."11"`, later `LEVEL-11`) must be an error of the loader which names `level 11`: it would mean SX2.2 alone, and look right. LEVEL-13 to 15 and 1 to 9 are releases and stay allowed.
 - A test: `since."level 11"` at OC4.1 (no), NE3.0, SX2.0, MF:11, MF:12, 2.1, MF (yes).
+- 2026-12-26 20:39 pm: merged with batch 282, main bb79e92c7.

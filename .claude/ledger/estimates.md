@@ -711,3 +711,24 @@ Retro: less exact than batch 279: tiny follow-ups (2 to 7 min) were estimated at
 Sum: 22.5 h estimated, 11.2 h actual, ratio 0.50; median factor 0.46, median |factor - 1| 0.67 (batch 280: 0.53; both without T0628, which was narrowed).
 Box: 14:32 to 17:19, 2.8 h, about 5.5-8 USD, for 16 tasks (approved: 1.2-2.5 h, 2.5-7 USD): over the estimate. Two full runs and one reduced run, all green.
 Retro: the six Pro*COBOL tasks took 99 minutes on the box, ten times the others, and held up the merge; four worktrees were ready after 30 minutes. Reading finds no difference between drivers or between Java and run at Oracle. From now: Oracle tasks get an EC2 estimate of their own (15 minutes for each task with Java), at most three in one worktree, and a refusal that a review asks for is checked against main for programs it stops (the keepEmpty refusal came from a review and was a regression). A fix can be tested on the merged tree before its commit when the trees are compared after it: it saved about 10 minutes.
+
+### Batch 282 (2026-12-26 20:35, main bb79e92c7)
+| Task | Size | Est h | Actual | Factor | Note |
+| --- | --- | --- | --- | --- | --- |
+| T0689 | M | 2.6 | 69 min | 0.44 | rules as data, steps 0 and 1 |
+| T0677 | S | 0.6 | 29 min | 0.81 |  |
+| T0678 | S | 0.8 | 25 min | 0.52 |  |
+| T0679 | S | 0.8 | 23 min | 0.48 |  |
+| T0676 | M | 1.5 | 53 min | 0.59 |  |
+| T0685 | S | 0.6 | 71 min | 1.97 | several reviews |
+| T0663 | S | 0.5 | 54 min | 1.80 | several reviews |
+| T0684 | S | 0.3 | 35 min | 1.94 |  |
+| T0686 | S | 0.6 | 96 min | 2.67 | Oracle, a run lost to a wrong upload |
+| T0657 | S | 1 | 17 min | 0.28 | research |
+| T0692 | S | 0.6 | 36 min | 1.00 | research |
+| T0701 | S | 1.0 | 6 min | 0.10 | pm |
+| T0724 | M | 1 | 10 min | 0.17 | docs |
+| T0687 | S | 0.6 | 24 min | 0.67 | research |
+Sum: 12.5 h estimated, 9.1 h actual, ratio 0.73; median factor 0.63, median |factor - 1| 0.64 (batch 281: 0.67).
+Box: 18:36 to 20:37, 2.0 h, about 4-6 USD, for 9 tasks of the batch and the tests of about 10 tasks of the next one (approved: 2.5-3 h, 5-9 USD). Two full runs: in the first only docs_contents failed, because COBALTITE_WRITE_OVERVIEW=1 rewrote the pages while that test read them.
+Retro: CPU use was about 21 % in the first hour (returns of reviews, one upload of a plain HEAD because drive C was full, no code of the next batch ready), about 60 % after it. From now: the next batch is written before the start; a return that takes over 15 minutes leaves the batch; the overview runs before the tests, never beside them. Pro*COBOL fixes at a real database took 2 to 2.7 times their estimate, other code about half: small Oracle tasks are estimated at 1.2 h, not 0.6.

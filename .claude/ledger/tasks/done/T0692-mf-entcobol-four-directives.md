@@ -1,7 +1,7 @@
 ---
 id: T0692
 title: Micro Focus - DIALECT"ENTCOBOL", "VSC23", "COBOL370", "OS390": the directives which keep them refused (COBFSTATCONV, HOSTFD, INDD, OUTDD), research
-state: ready-to-merge
+state: merged
 priority: high
 owner: manual-researcher
 size: M
@@ -125,3 +125,4 @@ In `C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/t0692/`
 - 2026-12-26 manual-researcher: T0639 (resets by DIALECT): the lists by version also need HOSTNUM"2" and FCDCAT.
 - 2026-12-26 manual-researcher: UDI030 covers INDD and OUTDD together; split it into the end of INDD and the R record of OUTDD.
 - 2026-12-26 manual-researcher: scratchpad is not durable: copy the files of section 6 before it is cleared.
+- 2026-12-26 20:39 pm: merged with batch 282, main bb79e92c7.

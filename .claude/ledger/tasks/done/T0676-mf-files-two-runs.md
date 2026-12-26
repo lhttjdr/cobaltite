@@ -1,17 +1,18 @@
 ---
 id: T0676
 title: Micro Focus - two separate cobaltite runs that update one relative or indexed file lose updates silently
-state: running
+state: merged
 priority: high
 owner: runtime-engineer
 size: M
 estimate_h: 1.5
 started: 2026-12-26 17:31
-updated: 2026-12-26 18:02
-actual_min: 23
-progress: 80
+updated: 2026-12-26 19:07
+actual_min: 53
+progress: 100
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0676-files-two-runs
 branch: t0676-files-two-runs
+commits: [529e74716]
 depends: [T0628]
 ---
 
@@ -25,7 +26,7 @@ Evidence, tables of tests and page IDs: tasks/T0666-mf-shared-record-store-locks
 - 2026-12-26 17:31 → 2026-12-26 17:45 runtime-engineer (14 min)
 - 2026-12-26 17:50 → 2026-12-26 17:58 runtime-engineer (8 min, after the review)
 - 2026-12-26 18:01 → 2026-12-26 18:02 runtime-engineer (1 min, after the second review)
-- 2026-12-26 18:37 → (open) runtime-engineer
+- 2026-12-26 18:37 → 2026-12-26 19:07 runtime-engineer (30 min, EC2 round)
 
 ## Log
 
@@ -37,10 +38,19 @@ Evidence, tables of tests and page IDs: tasks/T0666-mf-shared-record-store-locks
 - 2026-12-26 17:45 runtime-engineer: code, tests and docs (en, zh, ja) written; nothing compiled or run (box off). Patch C:/Users/lhttjdr/.cobaltite/patches/T0676.patch (21 files, on bcccd3e02), worktree uncommitted. progress 70: all steps of the brief but compiling, testing and committing. state blocked: needs EC2.
 - 2026-12-26 17:58 runtime-engineer: findings 1 to 7 of the review fixed in the code, tests 8 and 9 and others added, docs changed (en, zh, ja), patch renewed (21 files). Nothing compiled or run (box off). progress 75: writing and one review done; compiling, testing, second review and commit are left. state blocked: needs EC2.
 - 2026-12-26 18:02 runtime-engineer: points A and B of the second review done in Rust, Java, tests and docs (en, zh, ja); patch renewed (21 files). Nothing compiled or run (box off). progress 80: only compiling, testing, the reading of the final diff and the commit are left. state blocked: needs EC2.
+- 2026-12-26 19:07 runtime-engineer: tested on EC2 and committed as 529e74716. The first run showed 3 failures: two mistakes in the tests, and one real race (Result, "EC2 round"), fixed. Main's runtime with the same tests: one record lost in the first round of many_runs_at_once, and the second OPEN I-O has 00. progress 95: the reading of the final diff is left. state review.
 
 ## Result
 
-Uncommitted, not compiled, not tested. The defect itself is still read from the code: to show it, run `two_runs` once without the fix.
+Committed as 529e74716, tested on EC2. The defect is shown: with main's runtime `many_runs_at_once_...` loses a record in its first round, and in `updates_of_two_runs_...` the second run opens the file I-O with 00 while the first has it.
+
+EC2 round, beyond compile fixes (to read again):
+- **A race in the lock, found by `many_runs_at_once_...`** (2 of 13 runs of 5 rounds lost a record). Java replaced the file with REPLACE_EXISTING, which removes the old one first. `OnePath::take` and `isTakenFromRuns` asked "exists" and "is a file" in two calls, so in that moment a run took the path for no regular file and went on without a lock. Now both look once (`metadata`, `isOtherThanFile`), and Java moves with ATOMIC_MOVE. After it: 0 of 12 and 0 of 25 runs of 10 rounds. The cause is read from the code and fits the counts; it was not traced.
+- Tests: `rules()` gives the versions their storage rules and platform; a name used for two programs in `a_reader_which_writes_too_...`; 10 rounds in place of 5, which also must not warn.
+- Docs: task ids taken out of the new paragraphs; the anchor is `mf-two-runs`.
+
+Passed: cobaltite-runtime 173; two_runs 18, nothing skipped; mf_one_path 14; micro_focus_3_2_files 6 (1 ignored); Java micro_focus 100, keyed_and_sorted 16; compile 23; opentp1 45; manual_pages 3; unspecified_files 5. `cargo check --workspace --tests`: no warnings. Not run: the whole suite.
+
 
 - **Rule**: a relative or indexed file of Micro Focus is locked from OPEN to CLOSE, shared for INPUT, else exclusive. The second run gets 9/065 by Table 14-3, in every version. With AUTOLOCK, FILESHARE or MS in both runs the second OPEN is refused (needs record locks, T0672). SORT USING/GIVING too.
 - **No new code registered**: the pages state it for every level; before 10 it is the sentence of `changes.1.html` ("Previously, requests from a different run unit only were verified"), cited in the evidence.
@@ -141,3 +151,19 @@ Questions of the PM:
 - **Other dialects:** apart from the link, one more change: if another run makes an OPTIONAL file between the look and the OPEN, its records are read and not emptied. Statuses and the order of the checks are the same. The path is fixed at OPEN, so a change of folder before CLOSE no longer matters. The docs tell the link only in the section of Micro Focus; a line where files of all dialects are described would be found by others. No measurement backs it; cobc could be measured.
 
 Not covered, as the author says: a file system without locks, two accounts, `Lost` in Java. Windows runs only the tests without links and closed folders.
+
+### Final review
+
+2026-12-26 reviewer: **PASS**, commit 529e74716, by reading; the test counts are the author's.
+
+- The race: closed. `take` (`one_path.rs`) and `isOtherThanFile` look once; "not there" and every other error lead to the lock, not past it. The explanation fits: REPLACE_EXISTING removes the target before the rename on UNIX.
+- Replaced between look and lock: harmless. The lock goes by the name, which stays, and the data is read after the lock.
+- Missing file: `resolved` gives the same name whether the file is there or not; whether it is missing is asked again under the lock.
+- ATOMIC_MOVE not supported: source and target are in one folder, so not expected. If it fails, CLOSE gives 30, the old file stays and the new one is deleted: told, not silent.
+- Points A and B of the second review: done, in both runtimes, with tests and docs (en, zh, ja).
+
+Doubts, none blocks:
+
+- Windows, not run: the look of a waiting run (`metadata`, `canonicalize`, `toRealPath`) can have the file open for a moment while the holder's CLOSE renames over it. If Windows refuses that, CLOSE gives 30 and the update is not written: told, and the old file stays. Neither `save` tries again. `many_runs_at_once_...` on Windows would show it; if it does, try the rename again for a moment.
+- Other dialects, folder closed to the run: main gave 30 for changes, now CLOSE writes in place. Two such runs can undo each other's changes without a message, as they already can in an open folder. Belongs to the note on other dialects.
+- 2026-12-26 20:39 pm: merged with batch 282, main bb79e92c7.

@@ -1,7 +1,7 @@
 ---
 id: T0731
 title: UB module: CICS (UCI), 52 refusals without a registered point
-state: planned
+state: dropped
 priority: medium
 owner: runtime-engineer
 size: L
@@ -22,3 +22,4 @@ depends: []
 - 2026-12-26 18:40 pm: created.
 
 ## Result
+- Dropped: all 52 are registered points already; only the status column of docs/unspecified-inventory.tsv still says refused (goes to T0718).

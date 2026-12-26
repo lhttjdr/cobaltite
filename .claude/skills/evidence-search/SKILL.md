@@ -20,6 +20,7 @@ description: The full search for what a manual says about a COBOL, SQL, CICS or 
 2. Search in English, Japanese and Chinese, with `site:` filters (docs.rocketsoftware.com, amc.rocketsoftware.co.jp, docs.oracle.com, web.archive.org).
 3. Open the hits and read them. Fetch whole tables of contents and walk them instead of trusting snippets.
 4. If one engine refuses, note it and go on with the others. "No browser" is not a result.
+5. The Playwright browser is shared by all agents and visible to the user: open your own tab and close only that one, never the browser. A captcha is not bypassed; say so, the user may solve it in the window.
 
 Never put the user's name or e-mail into a request.
 

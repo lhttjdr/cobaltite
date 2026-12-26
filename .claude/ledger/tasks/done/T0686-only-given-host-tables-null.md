@@ -1,7 +1,7 @@
 ---
 id: T0686
 title: Pro*COBOL - elements of a host table that a block only gives values: Oracle gives NULL, our PL/SQL interpreter and the description answers keep them
-state: running
+state: merged
 priority: high
 owner: procobol-engineer
 size: S
@@ -10,10 +10,10 @@ depends: [T0656]
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0686-given-tables
 branch: t0686-given-tables
 started: 2026-12-26 17:31
-updated: 2026-12-26 18:03
-progress: 75
-actual_min: 24
-commits: []
+updated: 2026-12-26 19:49
+progress: 100
+actual_min: 96
+commits: [0a4b9362e]
 claims:
   - crates/cobaltite-plsql/src/run.rs
   - crates/cobaltite-plsql/tests/sessions.rs
@@ -44,7 +44,7 @@ From the Result of tasks/T0662-*.md (measured on Oracle Database Free) and its r
 - 2026-12-26 17:31 → 17:49 (18 min) procobol-engineer
 - 2026-12-26 17:55 → 18:00 (5 min) procobol-engineer
 - 2026-12-26 18:02 → 18:03 (1 min) procobol-engineer
-- 2026-12-26 18:37 → (open) procobol-engineer
+- 2026-12-26 18:37 → 19:49 (72 min) procobol-engineer
 
 ## Log
 
@@ -55,10 +55,23 @@ From the Result of tasks/T0662-*.md (measured on Oracle Database Free) and its r
 - 2026-12-26 17:49 procobol-engineer: code, tests and docs written, nothing compiled or run (box off). Uncommitted in the worktree; patch C:/Users/lhttjdr/.cobaltite/patches/T0686.patch (base bcccd3e02, no new files). Progress 75: only the EC2 round, its corrections and the commit are left; estimate 15 to 30 min with the box, as earlier rounds of this kind in ec2.md took 12 to 26 min.
 - 2026-12-26 18:00 procobol-engineer: the five points of the review written, nothing compiled or run (box off). Patch updated, with the new file crates/cobaltite-java/src/plsql.rs. Progress stays 75: the EC2 round is left. State blocked: needs EC2.
 - 2026-12-26 18:03 procobol-engineer: second review done: the note only for a number as subscript (plsql.rs, java.md en/zh/ja, the test lists), CHARZ beside STRING (sql.rs) with tests of VARRAW, STRING, CHARZ and a fixed RAW. Patch updated. Not compiled or run. State blocked: needs EC2.
+- 2026-12-26 19:20 procobol-engineer: passed: t0686, t0656, cases_of_plsql at Oracle, interp sql, plsql sessions; t0662 has one expectation of a new case (element-in-same-call, Java at AL32UTF8, a visible refusal with another text), corrected.
+- 2026-12-26 19:20 procobol-engineer: running: workspace check, the suites without a database, then the whole oracle-test.sh once; commit expected about 19:45.
+- 2026-12-26 19:49 procobol-engineer: committed 0a4b9362e. A first final run at 19:20 tested plain HEAD (ec2.sh hides a failing git add; drive C nearly full) and was thrown away.
 
 ## Result
 
-Not tested yet. What the code does:
+Tested and measured on Oracle Database Free 23.26.4, AL32UTF8 and JA16SJIS: workspace check 0 warnings; plsql 23+1+19+4, description lib 81, interp sql 291, java sql 325 and descriptions 5, rules 3+29; whole oracle-test.sh 101+13+54+8, no failure.
+
+For re-review (changed beyond compile fixes):
+
+- As expected: gap, fewer, fewer-read, limit-raw, the loops, element-out-whole, -loop-first, -loop-if, -not-run.
+- Different: `element-out-same-call` is NULL in Java, not refused: Oracle names the OUT argument (PLS-00363) beside the wrong type of the table. The IN side, new case `element-in-same-call`, is refused. java.md corrected; "Refused now, right on main" under 4 below no longer holds for it.
+- `limit-text` in Java at AL32UTF8: the driver threw nothing and gave other bytes. CobolDatabase.java now refuses a table which the text only reads and which comes back changed (`onlyReadTable`, `sameElements`).
+- Interpreter: LIMIT TO_NUMBER(...) was a false PLS-00438; `family_of` knows TO_NUMBER (run.rs, a case in cursors.toml).
+- The interpreter refuses q'...' and P(A IN RAW) with an element of a RAW table; the tests expect these refusals.
+
+What the code does:
 
 - 1: interpreter (run.rs `bind_use`, `executed`): a table which the block only gives values goes in empty and gives back 1 to its last element, one only read is left. Answers (sql.rs `elements_before`, CobolSql `elementsBefore`): NULL before the last element of `sets` where the text only gives values. For arguments of a call the text does not tell, so the answer has to (docs, sql.md).
 - 2: LIMIT ends INTO in `gives` (Rust and Java), but not as the name of a target (after INTO or a comma).
@@ -89,6 +102,8 @@ Not tested yet. What the code does:
 - t0662: `element-in-whole` and `element-out-same-call` (whether compiling gives PLS-00306), `element-out-whole` (whether PLS-00363 is among the errors), `element-out-loop-first`, `element-out-loop-if`, `element-out-not-run` (kept in run and at AL32UTF8, NULL in Java at JA16SJIS).
 
 ### Open
+
+- Java at AL32UTF8, on main too: a text table which is only an IN argument, P(:T(1)), can come back from the driver as other bytes. Seen as U+FFFD and refused (`element-in-same-call`); bytes which happen to be characters would be taken silently. Not checked, as it needs a compilation for each such call; the proposed local table for such tables would remove it.
 
 - Point 6 stays a silent difference of Java (local tables: RAW, texts at JA16SJIS), with a note at the translation (PM decision). Dynamic SQL gets no note, as its text is not known then.
 
@@ -147,3 +162,18 @@ Follow-up, only a proposal (the refusal of `P(:E(1), :T)`):
 - It also tells OUT from IN OUT, which compiling cannot, so it could remove the refusals of T0656 for stored routines as well.
 - Limits: stored routines only (the mode of a subprogram of the block is in its text); overloads, synonyms, the current schema and P@LINK have to be resolved, or stay refused.
 - From memory, not from a page: no manual for the view or the package was found in reference/oracle (only precompiler guides name them). Fetch the Database Reference and PL/SQL Packages and Types Reference pages first.
+
+### Final review (2026-12-26 19:50, reviewer, commit 0a4b9362e, only the changes since the second review)
+
+**PASS**. The number as subscript and CHARZ of the second review are in (plsql.rs, sql.rs).
+
+1. `P(:E(1), :T)`: OUT is NULL, IN is refused, by PLS-00363 in `onlyIn` (CobolDatabase.java:2199-2215); java.md says so in three languages, both cases are in t0662.
+2. `onlyReadTable`, `sameElements` (CobolDatabase.java:2218-2236, called at 2531): no right program found which it refuses. It runs only where the text cannot give the table a value; there run leaves the elements, so another value is always wrong. Empty text and NULL count as equal, numbers are compared by value.
+3. `family_of` for TO_NUMBER (run.rs:2023): right. A user function or a variable of that name comes first. TO_NUMBER is now also known in the other type checks, where Oracle has a NUMBER too; only the LIMIT case has a test.
+
+Not blocking:
+
+- `onlyReadTable` refuses after the block ran, and does not say it as the two other messages do.
+- Result, "What the code does" 4, still says that `element-out-same-call` is refused; the re-review part above it corrects that.
+- Open point of the author, on main too: a text table as an IN argument at AL32UTF8 can come back as other characters without a sign. `sameElements` does not see it (PERHAPS, not NOT). A silent wrong value: needs a task of high priority.
+- 2026-12-26 20:39 pm: merged with batch 282, main bb79e92c7.

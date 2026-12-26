@@ -1,7 +1,7 @@
 ---
 id: T0657
 title: Micro Focus - program prototypes (IS PROTOTYPE), for call conventions
-state: ready-to-merge
+state: merged
 priority: high
 owner: manual-researcher
 size: M
@@ -150,3 +150,4 @@ Not searched: Chinese queries, and the Wayback Machine.
 - T0595: its refusal of nonnumeric RETURNING headers with 1024 stays right until task E; until then a prototype cannot lift it.
 - 2026-12-26 12:42 pm: research accepted (17 min); the code is T0677 to T0683. The evidence text and pages go in with T0677; this file moves to done with it.
 - 2026-12-26 17:26 pm: the downloads are kept in C:/Users/lhttjdr/.cobaltite/pending-reference/T0657 until they go into reference/ with the first code task.
+- 2026-12-26 20:39 pm: merged with batch 282, main bb79e92c7.

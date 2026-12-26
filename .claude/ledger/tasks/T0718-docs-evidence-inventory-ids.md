@@ -17,6 +17,8 @@ The rest of T0717: `docs/evidence/*` (about 370 lines with ids in English) and `
 
 Add a test (cobaltite-rules, beside `manual_pages`) which fails when a file under `docs/` holds a T with four digits as a word. It goes in last, after T0717.
 
+The status column is out of date: every UCI row says "refused" though its code is registered in `crates/cobaltite-rules/unspecified/`, and so do rows of UOO, USQ and others. Set it from the registry, and let a test compare the two.
+
 ## Time
 
 ## Log

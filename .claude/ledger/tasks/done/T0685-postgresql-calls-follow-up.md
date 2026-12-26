@@ -1,18 +1,18 @@
 ---
 id: T0685
 title: OpenESQL - calls of PostgreSQL routines, points left from T0513
-state: running
+state: merged
 priority: high
 owner: procobol-engineer
 size: S
 estimate_h: 0.6
 depends: [T0513]
-actual_min: 35
-progress: 80
+actual_min: 71
+progress: 100
 started: 2026-12-26 17:31
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0685-postgresql-calls
 branch: t0685-postgresql-calls
-updated: 2026-12-26 18:15
+updated: 2026-12-26 19:19
 ---
 
 ## Brief
@@ -23,11 +23,11 @@ From the Result and the reviews of tasks/T0513-*.md. All give a visible error to
 2. A procedure and a function of one name, pg_temp, void functions, integer overloads with the same number of parameters, VARIADIC, pseudo-types, numbers inside an expression.
 
 ## Time
+- 2026-12-26 19:15 → 2026-12-26 19:19 4 min procobol-engineer
 - 2026-12-26 17:31 → 2026-12-26 17:54 23 min procobol-engineer
 - 2026-12-26 18:00 → 2026-12-26 18:09 9 min procobol-engineer
 - 2026-12-26 18:12 → 2026-12-26 18:15 3 min procobol-engineer
-
-- 2026-12-26 18:37 → (open) procobol-engineer
+- 2026-12-26 18:37 → 2026-12-26 19:09 32 min procobol-engineer
 
 ## Log
 
@@ -76,17 +76,34 @@ From the Result and the reviews of tasks/T0513-*.md. All give a visible error to
   - Integers: only 2, 4 and 8 bytes. S9(6) COMP-5 has 3 bytes without IBMCOMP, so NUMERIC, and 4 with it, so INTEGER: both tested. S9(7) COMP-5 is the example of the inference in the docs. S9(18) COMP-3 is NUMERIC, tested.
 - 2026-12-26 18:15 to watch in command 7: the case of bytes in routines_not_known_... expects that psqlODBC sends bytea; if it leaves the type open, PostgreSQL takes the TEXT routine and the call gives 9.
 
+- 2026-12-26 19:09 procobol-engineer: compiled, tested, committed ded91e266. Patch renewed.
+  - Measured (PostgreSQL 16.16, psqlODBC 16.00): SQLPrepare + SQLNumResultCols/SQLDescribeCol give the column names of CALL and SELECT * FROM f() without running them. SQLExecDirect sends SQL_DECIMAL as numeric, SQL_VARBINARY as bytea, a text open; SQLPrepare leaves all types open. format_type(1042, -1) is bpchar.
+  - Changed beyond compile fixes, for re-review:
+    1. driver.rs known_before: where only PostgreSQL finds the routine and values come back, the statement is prepared and its columns compared before it runs, in call and open_call. Known::Among no longer reaches OwnRow::of.
+    2. odbc.rs typed: in that case the text has CAST(? AS numeric/bytea/real/double precision), as the types of SQLPrepare are open and another routine was described than ran (seen in the test: F(ANYELEMENT) beside F(TEXT)). The same text is described and executed.
+    3. Tests overloads_... and routines_not_known_...: these refusals now come before the call; a cursor is refused at OPEN, no longer at CLOSE after FETCH.
+    4. Test directions_...: CBL_ODBC_PU returns NULL for its DATE and NUMERIC, as a DATE value which comes back is refused (code of main, see Open).
+    5. "searched" of USQ114 names docs/evidence/sql.md in the form which sql_points_and_their_scopes wants.
+  - Tests: check of the workspace without warnings; description --lib 81/81; odbc-test.sh 30/30 and 64/64. Before change 2, which touches only description: rules all passed, interp --test sql 292/292, java sql 325/325 and unspecified 2/2. Not run: the full suite.
+
+- 2026-12-26 19:19 procobol-engineer: final review worked in, 4a49ea722 on ded91e266. Patch renewed.
+  - The arm without a comparison only where the only routine has no INOUT or OUT parameter; tests CBL_ODBC_FI (INOUT A) and CBL_ODBC_FJ (INOUT A, OUT B), refused before they run. Two comments of tests; the PIC X case is pinned to 12 for both functions.
+  - Tests: description --lib 81/81, odbc-test.sh 30/30 and 64/64, check of the workspace without warnings.
+  - odbc-test.sh with UseServerSidePrepare=0 in the connection string: 30/30 and 59/64, see Open. SQLPrepare and SQLDescribeCol do not run the statement there either (measured).
+
 ## Result
 
-Of several fitting routines the one which PostgreSQL chooses is computed by its rules, compared with the call before it runs, and called with all parameters cast to its types; where the choice is not known, the names of the row tell it or the call is refused. A declared OUT gets NULL. OUT of EXECSP is that of CALL. CLOSE with other than one row is USQ114. Not verified by a compiler or a database yet.
+Of several fitting routines the one which PostgreSQL chooses is computed by its rules, compared with the call before it runs, and called with all parameters cast to its types; where the choice is not known, the names of the columns, read after SQLPrepare, tell it or the call is refused; both before it runs. A declared OUT gets NULL. OUT of EXECSP is that of CALL. CLOSE with other than one row is USQ114. Verified on PostgreSQL 16.16 with psqlODBC 16.00.
 
 Open, each a visible error of PostgreSQL (42883 or 42725) or as on main:
 - a number inside an expression, F(:H) with F(INTEGER);
 - S9(4) with P(INTEGER) beside P(BIGINT): both are as good for SMALLINT;
-- a refusal after the call where only the row tells the routine (to measure, see the log);
+- a DATE, TIME or TIMESTAMP value which comes back of a routine is refused with "which is a defect of Cobaltite" (given_back in to_odbc.rs, on main too): needs a task;
+- UseServerSidePrepare=0: the tests of routines pass with it, but for calls_of_postgresql_..., case CALL CBL_ODBC_P8(:NAME OUT, :VG) with a backslash in VG, which runs there instead of being refused. No SQLDescribeParam there (IM001), so 4 other tests end in their refusals;
+- only the PostgreSQL 16 manual was read;
 - parameters of pseudo-types are not cast where several routines fit.
 
-commits: none (uncommitted on purpose, needs EC2)
+commits: ded91e266, 4a49ea722
 
 ## Review
 
@@ -149,3 +166,24 @@ Integer types against the pages (jaa1742952539433, kpz1742952539497, ocn17429525
   - 1, 3, 5, 6 and 7 bytes (`whole_of` has `0..=2`, `3..=4`, `5..=8`): no SQL type of these pages has such a size, so "by its bytes" does not follow. Take numeric as on main, which needs no point; if they stay integers, that is a choice which no page settles and needs one.
 
 Small: the comment "Not known: the names of the row tell the routine" stands twice in odbc.rs (unit test); S9(4) COMP-5 with P(INTEGER) beside P(NUMERIC) calls NUMERIC, where PostgreSQL has 42725 for a smallint: as on main and in the docs, fine. No compile error found.
+
+- 2026-12-26 19:12 reviewer, final round, ded91e266: **RETURN**, one condition in driver.rs and a test. Read, nothing run.
+
+To fix:
+
+- **driver.rs, `text_of_call`, arm `_ if fitting.is_empty() && routines.len() < 2 => None`: still a value of another parameter, silently.** Only the number of columns is compared, also where the only routine has INOUT parameters.
+  - `F(INOUT A NUMERIC)`, `CALL F(:X, :Y OUT)`: two parameters for one, so nothing fits; `SELECT * FROM F(?)` runs and the value of A goes into Y. For a routine which fits, `agrees` refuses just this ("INOUT in the database and IN in the call"). Also `F(INOUT A, OUT B)` with `CALL F(:X, :Y OUT, :Z OUT)`: A into Y, B into Z.
+  - As on main, and my proposal A of the second round did not exclude it. It is the goal of the task.
+  - Fix: take this arm only where the routine has no parameter of mode b or o (a scalar result or TABLE, as FZ and FQ). Else `candidates` refuses it before it runs. Test: `F(INOUT A NUMERIC)`.
+
+The four points:
+
+1. `known_before`: right. The bound values live until the columns are read, the handle is freed on every path, an error of PostgreSQL is that of the call, and nothing runs before the refusal, in `call` and `open_call`.
+2. `typed`: right. The same text is described and executed; `?` in quotes is left; the order of the parameters is that of the markers. Not covered, as the log says: UseServerSidePrepare=0. Whether psqlODBC then describes without running the statement is not measured either; add that to the Open item.
+3. Tests of the refusals: stronger, not weaker (no run at all, OPEN instead of CLOSE).
+4. CBL_ODBC_PU with NULL instead of a DATE: not weakened for its point, as the spaces of DT would still fail for a DATE if they were sent. The refusal of a DATE which comes back is a defect of main and needs its own task.
+5. USQ114: the text names the place of the search, the same in sql.toml and the Java table; default and `unguaranteed` tested at CLOSE.
+
+Small, with the fix: cases.rs:13707 ("after the call") and 13781 ("refused after it") describe the old behaviour; in `routines_not_known_...` the PIC X case only compares two runs, so pin its value too.
+- 2026-12-26 19:19 pm: fix 4a49ea722 read: the condition and the tests are as the final review asked. Passed.
+- 2026-12-26 20:39 pm: merged with batch 282, main bb79e92c7.

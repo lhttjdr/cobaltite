@@ -1,7 +1,7 @@
 ---
 id: T0701
 title: Improve the repo's Claude Code setup (agents, rules, skills, hooks) by the Claude Code docs
-state: ready-to-merge
+state: merged
 priority: high
 owner: pm
 size: M
@@ -30,3 +30,4 @@ User, 2026-12-26: improve the Claude Code design of this repo by https://github.
 - Contradictions removed: agents were told both to stop the box and never to; "terminated" vs stopped; reading the deleted docs/todo.md; NIST per grammar task vs only in the batch.
 - Hook hooks/guard.mjs with 4 tests (node --test .claude/hooks/guard.test.mjs), live check: local cargo refused. Deny rules for the private folder.
 - Not done on purpose: rules by path (paths:) do not load for sibling worktrees (memory.md, "Path-specific rules"), where all our agents work; no CLAUDE.md, because it would switch off AGENTS.md.
+- 2026-12-26 20:39 pm: merged with batch 282, main bb79e92c7.

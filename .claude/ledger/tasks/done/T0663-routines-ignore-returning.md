@@ -1,18 +1,18 @@
 ---
 id: T0663
 title: Micro Focus - run-time routines ignore RETURNING/GIVING of their CALL silently
-state: running
+state: merged
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.5
-actual_min: 34
+actual_min: 54
 depends: [T0661]
 started: 2026-12-26 17:31
-progress: 75
+progress: 100
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0663-routines-returning
 branch: t0663-routines-returning
-updated: 2026-12-26 18:37
+updated: 2026-12-26 19:15
 ---
 
 ## Brief
@@ -24,7 +24,7 @@ Read, not measured (review of T0661): in run the routines for unit tests, DL/I, 
 - 2026-12-26 17:31 → 2026-12-26 18:04 runtime-engineer: 33 min for T0663 and T0684 together, 25 booked here, 8 in T0684 (split by estimate)
 - 2026-12-26 18:10 → 2026-12-26 18:20 runtime-engineer: rework after the review, with T0684: 6 min booked here, the rest there (split by estimate)
 - 2026-12-26 18:23 → 2026-12-26 18:32 runtime-engineer: second rework, with T0684: 3 min booked here, 6 there (split by estimate)
-- 2026-12-26 18:37 → (open) runtime-engineer
+- 2026-12-26 18:37 → 2026-12-26 19:15 runtime-engineer: EC2 tests, commit and merge, both tasks together, 20 min booked here (split by estimate)
 
 ## Log
 
@@ -40,9 +40,12 @@ Read, not measured (review of T0661): in run the routines for unit tests, DL/I, 
 - 2026-12-26 18:20 runtime-engineer: minor 4 to 6: the sentence on `rest`; mfunit.md tells of the warnings of `cobaltite test` and of --json (tested); refusals of AIBTDLI, SQLGLS and SQLROWIDGET tested. Pro*COBOL 10.2 A-2, paragraph read: "The contents of the RETURN-CODE special register (for those systems that support it) are unpredictable after any SQL statement or SQLLIB function."
 - 2026-12-26 18:20 runtime-engineer: inventory: line numbers of moved places and the counts (656 rows, 58 undefined, UCA 23) corrected in the three languages.
 
+- 2026-12-26 19:15 runtime-engineer: commits: 0c72887d5 (T0663 and T0684, on bcccd3e02), aa6c85f30 (merge of t0677-prototypes 27fbc5d67). Green on EC2: cargo check 0 warnings, and with the feature mq; rules, description, ir, interp, java, cli as listed in T0663, the queue manager tests (14 and 8). Merged tree: check 0 warnings, the related tests of both.
+- 2026-12-26 19:15 runtime-engineer: beyond compile fixes: two tests corrected (objects.rs: Kennel names itself in CLASS-CONTROL; java sql.rs: the object reference is compared by its bytes, as Java makes no accessor for one inside a group of a description). In the merge: 24 rows for UCA030 to UCA037 in Unspecified.java, and the counts of the inventory (664 rows).
+
 ## Result
 
-Uncommitted in the worktree, with T0684: C:/Users/lhttjdr/.cobaltite/patches/T0663.patch (from bcccd3e02; 96 files; checked with git apply --check). blocked: needs EC2.
+Committed with T0684: 0c72887d5, merged with t0677-prototypes in aa6c85f30.
 
 - Behaviour: an item after RETURNING or GIVING of a CALL of the unit test routines, DL/I, SQLLIB, OpenTP1, the MQI and X"AF" is refused (UCA040). RETURNING OMITTED, and DL/I, OpenTP1 and MQI names which `calls` of the description answers, are as before.
 - Does it stop programs which run on main? Yes, one kind: those which give such an item and do not depend on it. The manual calls the phrase an error there. `--unspecified UCA040=unguaranteed` runs them as before, with a warning, in `run`, `cobaltite test`, compiled programs and Java.
@@ -142,3 +145,12 @@ For the PM: emit.rs:3691-3706 (UCA018, T0595) still says that compiled programs 
 - 8 fixed: one list and one shutdown hook in `Cobol.noted`; the unit test routines and SQLLIB both use it. Test: "(reached 2 times)" in run, compiled and Java.
 - 9 fixed: a run-time error after the warning is tested for run, compiled and Java, with the order and the count.
 - No new finding. No compile error found by reading.
+
+### Final review
+
+2026-12-26 19:17 reviewer. Commit 0c72887d5 and merge aa6c85f30, only the two corrected tests and the merged CALL paths. Read only. PASS.
+
+- 0c72887d5 differs from the patch reviewed before in those two tests only; both still check what they did.
+- Merge: the convention which a prototype gives reaches `returning_phrase`, `End::Call` and so `returning_first` in run and compiled; the prototype is checked before the run, the object after the CALL and before NOT ON EXCEPTION.
+- Gap, not blocking: no test found has a prototype and an object reference after RETURNING together, with either convention.
+- 2026-12-26 20:39 pm: merged with batch 282, main bb79e92c7.

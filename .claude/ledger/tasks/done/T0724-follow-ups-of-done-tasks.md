@@ -1,7 +1,7 @@
 ---
 id: T0724
 title: Pass over finished tasks: every follow-up named in a report has a task or is settled
-state: ready-to-merge
+state: merged
 priority: high
 owner: docs-writer
 size: M
@@ -26,3 +26,4 @@ Read-only on code. In `.claude/ledger/tasks/done/` about 42 notes say "needs a t
 
 ## Result
 14 follow-ups had no task: now T0737 to T0742. T0719 and T0723 were already done and are dropped. About 170 done, about 65 held by open tasks (estimates from reading). Not read in full: plain follow-up remarks of T0359 to T0479.
+- 2026-12-26 20:39 pm: merged with batch 282, main bb79e92c7.

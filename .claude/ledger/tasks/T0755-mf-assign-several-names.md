@@ -1,0 +1,74 @@
+---
+id: T0755
+title: Micro Focus - ASSIGN TO 'a' 'b' without PRINTER, a qualified name after PRINTER, PRINT-EXT("")
+state: running
+blocked: needs EC2
+priority: high
+owner: runtime-engineer
+size: S
+estimate_h: 0.4
+actual_min: 19
+progress: 70
+depends: [T0744]
+updated: 2026-12-26 20:23
+worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0721-printer-unix
+branch: t0755-assign-names
+---
+
+## Brief
+
+Left by T0744: the first two are refused though HRLHLHPDF209 settles them; PRINT-EXT("") seems to give an empty extension and ASSIGN-PRINTER" " counts as the empty value (by reading): settle both by their pages. Run, compiled, Java, and the graph (T0754 changes `assign_of`).
+
+## Time
+
+- 2026-12-26 20:04 → 2026-12-26 20:23 runtime-engineer (T0755 and T0639 together)
+
+## Log
+
+- 2026-12-26 20:03 pm: created from the report of T0744.
+- 2026-12-26 20:23 runtime-engineer: code, tests and docs written, patch made; blocked: needs EC2.
+
+## Result
+
+Uncommitted on 3a48bace3; patch C:/Users/lhttjdr/.cobaltite/patches/T0755.patch (T0755 and T0639 together, 21 files). Nothing compiled or tested; only the syntax was read by rustfmt.
+
+- Several names without PRINTER, also after EXTERNAL and DYNAMIC: the first counts, the later ones are not resolved (HRLHLHPDF209).
+- A qualified item after PRINTER runs. With ASSIGN"EXTERNAL" it is refused, as no page tells what the qualifier does.
+- `PRINT-EXT("")`, `PRINT-EXT" "` and `ASSIGN-PRINTER" "` are refused.
+- compatibility/README.md (version tables): no change needed, its rows do not speak of these forms.
+
+New tests, to be seen by name as passed:
+- interp mf_assign_printer: a_qualified_name_after_printer_is_an_item_hrlhlhpdf209, the_first_of_several_names_counts_without_printer_hrlhlhpdf209
+- java micro_focus: the_first_name_of_assign_counts_hrlhlhpdf209
+- cli compile: case assign-several-mf (new files .cbl .args .bytes)
+- rules lib: micro_focus_dialects_for_the_grammars_hrcdrhcdir2p, and extended micro_focus_flags_as_errors
+- grammars lib: other_dialects_set_their_whole_lists_hrcdrhcdirb1_to_bc, dialect_sets_the_format_by_its_version_hrcdrhcdir2p
+
+EC2, each as `ec2.sh t0721-printer-unix '<command>'`:
+1. `cargo check --locked --workspace --tests` (0 warnings)
+2. `COBALTITE_WRITE_OPTIONS_DUMP=1 cargo test --locked -p cobaltite-rules --lib options::dump`, copy crates/cobaltite-rules/tests/options_dump/hashes.tsv back. Expected changes only: the 3 new lines of mf.txt, empty values of PRINT-EXT and ASSIGN-PRINTER, FLAG with FLAGSTD and FLAGAS (also after DIALECT"ANS85").
+3. `COBALTITE_GOLDEN=full cargo test --locked --no-fail-fast -p cobaltite-rules` (with manual_pages)
+4. `cargo test --locked --no-fail-fast -p cobaltite-grammars -p cobaltite-semantics -p cobaltite-lint`
+5. `cargo test --locked --no-fail-fast -p cobaltite-parser --test dialects --test issues --test basis`
+6. `cargo test --locked --no-fail-fast -p cobaltite-interp --test mf_assign_printer --test cics_options` and its micro_focus* files
+7. `cargo test --locked --no-fail-fast -p cobaltite-java --test micro_focus --test unspecified`
+8. `cargo test --locked --no-fail-fast -p cobaltite-cli --test compile --test lint --test graph`
+No .kg file changed. Golden full of the grammars runs with the batch.
+
+## Notes for others
+
+- T0754 (in review), not edited here: `assign_of` in crates/cobaltite-graph/src/data.rs takes any literal of the clause. For Micro Focus the first name counts, and an item after PRINTER can be qualified (HRLHLHPDF209). The graph part of this task is therefore open.
+- Not done: DISK, KEYBOARD or DISPLAY followed by a name is refused, though HRLHLHPDF209 says the keyword is then ignored.
+- 15 pages of the DIALECT settings of 12.0 were fetched into reference/micro-focus/visual-cobol-12.0-en/ of the main checkout, with rows in its sources.tsv. reference/SHA256SUMS is not updated, and the S3 copy lacks them.
+- 2026-12-26 20:24 pm: written, not compiled; review of the patch started; tests in the next round (batch 283).
+
+### Review
+
+2026-12-26 reviewer: RETURN (small), patch T0755.patch on 3a48bace3, by reading only; nothing compiled.
+
+1. crates/cobaltite-ir/src/files.rs, `assigned_to_printer`: `ASSIGN TO PRINTER N OF G` with ASSIGN"EXTERNAL" is refused "as no page tells what its qualifier does there", but as a plain error. Its siblings in the same function (UFI016, UFI017, UFI018, UFI023) are registered points. Register it (refused at every level, like UFI017), add its row to docs/unspecified-inventory.tsv, test it at the default and at a non-default level, and record the search in docs/evidence.
+
+No other defect found. Read and in order: the first name counts in the IR lowering, which run, compiled and Java share, and each has a test; later names are not resolved; `assigned_item` in semantics build.rs still takes the last name, but only where assign-defines-items is true, which only GnuCOBOL sets; PRINT-EXT("") as the page. No compile error seen.
+Existing gap, not of this patch: `assignToClause` in Cobol.kg takes no qualifier after a plain name, so `ASSIGN TO N OF G` without PRINTER is not parsed, though HRLHLHPDF209 says all data-names can be qualified.
+- 2026-12-26 20:30 pm: review RETURN, small; fixes sent, no box.
+- 2026-12-26 20:33 pm: for the merge: three test rows (two here, one in 3a48bace3) expect a file LISTING for an undeclared word; with T0759 they set the item first. Joined code: Result of T0754.
