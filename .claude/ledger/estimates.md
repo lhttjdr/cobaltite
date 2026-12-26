@@ -666,3 +666,25 @@ Retro: green on the first run, 897 s, 3747 unit tests, Oracle 139. Median |facto
 Sum: 12.7 h estimated, 8.5 h actual, ratio 0.67; median factor 0.60, median |factor - 1| 0.40 (batch 278: 0.77).
 Box: 04:17 to 05:29, 1.2 h, about 2.5-3.5 USD, for 17 tasks (approved: 2-2.5 h, 4-7 USD). Two full runs (835 s, 787 s); the first failed in one test.
 Retro: writing and reviewing everything before the box starts works: 7 of 9 worktrees needed no change of product code after the first compile, and reading alone caught tests that would have failed. What reading did not find, Oracle did (T0623, T0571): text binds need both databases. Rules: (1) a new file in words/ needs the cobaltite-lsp tests in the task itself; (2) builds of several worktrees go to /dev/shm (loginctl enable-linger, else logind wipes it); (3) merge conflicts are resolved while the last tasks are still tested; (4) the last tip came 17 min after the others: give Oracle tasks the box first.
+
+### Batch 280 (2026-12-26 10:30, main df52d6b2f)
+| Task | Size | Est h | Actual | Factor | Note |
+| --- | --- | --- | --- | --- | --- |
+| T0601 | M | 2 | 7 min | 0.06 | the cap was right already |
+| T0632 | M | 1.4 | 31 min | 0.37 | |
+| T0633 | S | 0.5 | 23 min | 0.77 | two defects found by the first test run |
+| T0634 | S | 0.8 | 17 min | 0.35 | |
+| T0635 | S | 0.5 | 25 min | 0.83 | |
+| T0637 | S | 0.6 | 39 min | 1.08 | green on the first compile |
+| T0640 | M | 0.8 | 71 min | 1.48 | three review rounds; a time limit designed in and taken out again |
+| T0641 | M | 1 | 51 min | 0.85 | LOCKING of MS missed at first |
+| T0643 | S | 0.4 | 6 min | 0.25 | |
+| T0644 | S | 0.3 | 2 min | 0.11 | tests only |
+| T0645 | S | 0.4 | 5 min | 0.21 | |
+| T0646 | S | 0.3 | 15 min | 0.83 | Oracle confirmed ORA-00908 |
+| T0647 | S | 0.5 | 14 min | 0.47 | the PM changed the unsigned rule twice |
+| T0648 | S | 0.5 | 22 min | 0.73 | |
+| T0649 | S | 0.5 | 50 min | 1.67 | carries the EC2 time of the 8 tasks of its worktree |
+Sum: 10.5 h estimated, 6.3 h actual, ratio 0.60; median factor 0.73, median |factor - 1| 0.53 (batch 279: 0.40).
+Box: 09:31 to 10:32, 1.0 h, about 2-3 USD, for 15 tasks (approved: 1.2-2 h, 2.5-6 USD). One full run, green at once (900 s). About 2 h of downtime before it (usage limit, 06:2x to 08:28).
+Retro: less exact than batch 279: tiny follow-ups (2 to 7 min) were estimated at 0.3 to 0.4 h; from now 0.15 h for a follow-up in code the same agent has open. The unsigned rule went back and forth because the readmes in reference/ were not searched before the decision: before a rule on Pro*COBOL data types is decided, search the readmes too. A behaviour that depends on time is no refusal: wait and warn. Late fixes during the test run were re-reviewed in parallel with the full run, which cost no box time.

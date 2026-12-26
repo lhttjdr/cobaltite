@@ -5,10 +5,12 @@ owner: grammar-engineer
 priority: high
 size: S
 estimate_h: 0.5
-actual_min: 15
-progress: 80
+actual_min: 23
+progress: 100
 started: 2026-12-26 05:31
-state: blocked
+state: merged
+commits: 4995404c0
+updated: 2026-12-26 09:57
 worktree: ../koopa-rs-t0633-graph-sql-edges
 branch: t0633-graph-sql-edges
 depends: T0631, T0624
@@ -22,12 +24,14 @@ From T0631 (point 3). Parse the FROM (and joins) of UPDATE for the databases of 
 ## Time
 - 2026-12-26 05:31 → 2026-12-26 05:50 grammar-engineer (10 min of 19, shared with the other task of the worktree)
 - 2026-12-26 05:54 → 2026-12-26 06:04 grammar-engineer (5 min of 10, shared with T0635)
+- 2026-12-26 09:32 → 2026-12-26 09:57 grammar-engineer (8 min; 25 shared by T0633, T0635 and T0646, about 3 of them waiting for the Oracle lock)
 
 ## Log
 - 2026-12-26 05:31 started; evidence: HRDBRHESQL11 (Visual COBOL 11.0) passes UPDATE to the ODBC driver and sends to its documents; so UPDATE and DELETE of Transact-SQL and PostgreSQL 17, from_using_clause of Oracle 23ai (ch. 19 p. 152, ch. 15 p. 221), DISTINCT predicate of Db2 12 (SC27-8859-02 p. 309). Pages stored in reference/microsoft/sql-server-tsql and reference/postgresql/17, with README rows and SHA256SUMS.
 - 2026-12-26 05:50 code, tests and docs (en/zh/ja) written, uncommitted. NOT compiled and NOT run: the box is stopped. Reviewed by reading only. Progress 80 %: what is left is compile, tests, commit.
 - 2026-12-26 06:04 review of 05:54 worked in, still uncommitted, NOT compiled and NOT run. (1) text outside sqlStatement, all of it where nothing matches, and a literal of EXECUTE IMMEDIATE / PREPARE which is not understood give `sql-text` (the latter was `sql-dynamic`); table hints are in the grammar: `tableHints` after a table in FROM and after the table of UPDATE and DELETE, `tableHintAlone` for `FROM T (NOLOCK)`. (2) queries as sources are followed (`Source`, `column_of_query`): a listed name is of no table, `*` of its table, else `sql-name`. (3) test host_variables_in_from_of_update_hrdbrhesql11 appended to cases.rs (run and Java), docs line in openesql.md en/zh/ja. FORMAT 16 with docs and old_base_format_is_refused. Licence in the postgresql/17 row; 4 more Transact-SQL pages.
 - 2026-12-26 06:08 one patch with T0635 (cannot be split): C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/T0633-and-T0635.patch (applies to 43bb80a51).
+- 2026-12-26 09:57 grammar-engineer: EC2 on the committed code: check --workspace --tests 0 warnings (and cli with --features oracle); parser, grammars, graph, semantics, interp, ir, backend, lint, java, lsp 2779/2779 in 148 binaries; cli graph, project, mq_mode, lint, nist (samples) 89/89; rules manual_pages 3/3, unspecified_sql 21/21; golden full 3/3; Oracle task slot is_distinct_from 1/1. target/tmp and /dev/shm/t0633 removed. After the test runs only docs and one comment changed (check and rules run again). Committed as 4995404c0 (one commit for the three tasks). two changes after the reviews, found by the first run: (1) SQL.kg: WITH in parentheses no longer ends the WHERE, HAVING, CONNECT BY or join ON around it (before, K IN (SELECT K FROM U WITH (NOLOCK)) was cut there and left as text); (2) graph sql.rs is_word_of_unread also looks behind an expression which the name ends, so INTERVAL in B + INTERVAL 1 DAY gives no false column.
 
 ## Result
 - SQL.kg: `fromUsingClause` in UPDATE and DELETE (also in PL/SQL blocks), `distinctPredicate`; text of SET that is not understood ends before FROM/USING.
@@ -46,7 +50,7 @@ Each as `ec2.sh t0633-graph-sql-edges '<cmd>'`, for T0633, T0635 and T0646 toget
 4. `CARGO_INCREMENTAL=0 COBALTITE_GOLDEN=full cargo test --locked --release --no-fail-fast -p cobaltite-cli --test golden`
 5. `CARGO_INCREMENTAL=0 cargo test --locked --no-fail-fast -p cobaltite-rules --test manual_pages --test unspecified_sql` (the second reads cases.rs)
 6. NIST (`-p cobaltite-cli --test nist`) with the batch.
-7. T0646, task slot: `tools/oracle-test.sh is_distinct_from` (wait for /run/oracle-ready first; 1 test in oracle.rs, others filtered out)
+7. T0646, task slot: `bash tools/oracle-test.sh is_distinct_from` (wait for /run/oracle-ready first; 1 test in oracle.rs, others filtered out)
 
 ## Notes for others
 - 2026-12-26 03:45 pm: created from T0631.
@@ -77,3 +81,10 @@ Each as `ec2.sh t0633-graph-sql-edges '<cmd>'`, for T0633, T0635 and T0646 toget
   Read and right: tableHints only after a table of FROM and of UPDATE/DELETE and only with "WITH (", so no CTE, WITH UR, WITH CHECK OPTION/READ ONLY and no column list of INSERT is taken; tableHintAlone only for its fixed words; no Oracle statement changes. A WITH query which names itself ends (DEPTH 16, and UNION with * stops at once). No compile error found.
   Doubt: a column without a qualifier right before unread text, as C in WHERE B = C OPTION (MAXDOP 1), has lost its edge of HEAD (is_word_of_unread); the statement has sql-text and sql-name, so not silently.
 - 2026-12-26 06:06 pm: re-review PASS; ready for the EC2 round of batch 280.
+
+- 2026-12-26 09:58 rules-reviewer: commit 4995404c0, the two fixes of the test run (read only): PASS.
+  WITH in parentheses: WITH UR, CS and the like after a condition still end it (not nested there); WITH CHECK OPTION / READ ONLY of a subquery ends the WHERE of that subquery as before; a query with WITH in a subquery no longer cuts the condition around it. Cases for WHERE, ON and WITH UR are in sql_update.rs.
+  INTERVAL: a real column INTERVAL keeps its edge unless unread text follows it, and then the statement has sql-text and sql-name, so not silently.
+  Not blocking: HAVING and CONNECT BY were changed in the same way but have no case (a subquery with WITH (NOLOCK) in each); add them with the next change of sql_update.rs.
+- 2026-12-26 09:59 pm: re-review of the late fixes PASS; merged into batch280 (e3b537a86).
+- 2026-12-26 10:33 pm: batch 280 pushed, main df52d6b2f.

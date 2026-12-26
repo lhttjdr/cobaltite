@@ -6,13 +6,14 @@ priority: high
 size: S
 estimate_h: 0.8
 actual_min: 17
-progress: 85
-state: blocked
+progress: 100
+state: merged
 worktree: ../koopa-rs-t0632-method4-indicators
 branch: t0632-method4-indicators
+commits: a44ec663d 0eb39a925
 depends: T0571
 started: 2026-12-26 03:50
-updated: 2026-12-26 06:01
+updated: 2026-12-26 10:10
 claims: crates/cobaltite-rules/unspecified/sql.toml (one point), description/src/sql/{oracle,to_database}.rs, CobolSql.java, docs unspecified-behaviour.md, interpreters.md
 ---
 
@@ -29,6 +30,7 @@ From the review of T0571. The guides (10.2 6-1, 6-2, 6-8; 9.2, 19, 23, 26 alike)
 
 - 2026-12-26 04:00 manual-researcher: step 1 (research) done, nothing outside this file changed. Progress 30%: 1 step of research done; the point, run and Java, tests and docs are left (estimate 0.5 h, unchanged).
 - 2026-12-26 06:01 procobol-engineer: step 2 written, uncommitted, not compiled. Patch C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/procobol-280/T0634.patch, on top of T0632.patch. Progress 85: the EC2 run is left. Blocked: needs EC2.
+- 2026-12-26 10:10 procobol-engineer: tested on EC2 and committed as 0eb39a925 (vendor/oracle: a44ec663d). Numbers, found defects and time: T0649.
 
 ## Result
 
@@ -115,3 +117,5 @@ No page tells what a block or CALL does when it gives a VARCHAR host variable a 
   - Programs which set the field to the declared length, inputs which the block leaves alone, and IN OUT with a value not longer than the field are not touched. IN OUT with the length of the input and a longer value back is refused; that is what 6-1 leaves open.
   - Checked before any host variable of the block is written, with the length fields as before, also for one variable given twice; Rust and Java equal; run and compiled share the code. No existing program under tests/oracle*, and no other case in cases.rs, was found which now meets the point. Three levels, 370/69/32 totals, registry, inventory, three languages agree.
 - 2026-12-26 06:07 pm: review PASS; ready for the EC2 round of batch 280.
+- 2026-12-26 10:13 pm: re-review of the late fixes PASS; in the full test of batch 280.
+- 2026-12-26 10:33 pm: batch 280 pushed, main df52d6b2f.

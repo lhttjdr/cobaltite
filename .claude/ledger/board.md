@@ -1,4 +1,4 @@
-# Board (updated 2026-12-26 09:42)
+# Board (updated 2026-12-26 10:33)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,27 +8,14 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 337/365 merged, 2 active, 11 blocked | 92% of 586.4 h | 204.9 | 45.4 h | see 进度 | 0 without estimate |
-| Medium priority | 113/168 merged, 0 active, 3 blocked | 57% of 271.7 h | 63.7 | 118.1 h | see 进度 | 5 without estimate |
+| High priority | 350/366 merged, 0 active, 0 blocked | 92% of 586.8 h | 206.6 | 44.2 h | see 进度 | 0 without estimate |
+| Medium priority | 115/169 merged, 0 active, 1 blocked | 57% of 271.9 h | 63.8 | 118.2 h | see 进度 | 5 without estimate |
 | Low priority | 22/82 merged, 0 active, 7 blocked | 22% of 114.8 h | 8.8 | 89.6 h | see 进度 | 30 without estimate |
 
 ## Tasks
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0640](tasks/T0640-mf-printer-pipe-and-printer-n.md) | Micro Focus on UNIX: dd_LPT1=\">lp\" (pipe to a printer or command) is refused at OPEN; ASSIGN TO PRINTER-1 without a name (LPT2) unsupported | runtime-engineer | high | running | 80% | T0638 |
-| [T0641](tasks/T0641-mf-two-files-one-path-open.md) | Micro Focus: two files of one run unit open at once on the same path overwrite each other silently | manual-researcher, then runtime-engineer | high | running | 80% | T0638, T0607 |
-| [T0601](tasks/T0601-openesql-for-cap-scope.md) | OpenESQL FOR cap: scope beyond FETCH/INSERT, SELECT INTO test, ODBC no-row warnings | procobol-engineer | high | blocked | 85% | T0576 T0580 |
-| [T0632](tasks/T0632-method4-indicator-width.md) | Pro*COBOL Method 4: SELDI/BNDDI indicators are read and written as 4 bytes, Oracle's samples declare PIC S9(4) COMP | manual-researcher (step 1), procobol-engineer (step 2) | high | blocked | 85% | T0561, T0622, T0623, T0571 |
-| [T0633](tasks/T0633-graph-openesql-update-from.md) | OpenESQL UPDATE ... FROM: the grammar skips the FROM in SET, so its tables and columns have no edge in the graph | grammar-engineer | high | blocked | 80% | T0631, T0624 |
-| [T0634](tasks/T0634-varchar-short-length-field-output.md) | Pro*COBOL: a VARCHAR whose length field is short gets a longer value of a PL/SQL block whole; no guide read says what Oracle does | manual-researcher, then procobol-engineer | high | blocked | 85% | T0571 |
-| [T0635](tasks/T0635-graph-insert-all-and-false-columns.md) | Graph: INSERT ALL / FIRST has no edge to its target tables; SYSTIMESTAMP and PL/SQL variables become columns read | procobol-engineer | high | blocked | 80% | T0631 |
-| [T0637](tasks/T0637-openesql-remaining-options.md) | OpenESQL: the remaining options of SET OPTION, ROW_NUMBER and COLUMN_NUMBER of GET DIAGNOSTICS; inventory rows of USQ081 to USQ090 | procobol-engineer | high | blocked | 85% | T0624 |
-| [T0643](tasks/T0643-ansi-descriptor-indicator-comp5.md) | Pro*COBOL ANSI descriptors: an INDICATOR host variable of PIC S9(4) COMP-5 is refused | manual-researcher, then procobol-engineer | high | blocked | 85% | T0561 |
-| [T0645](tasks/T0645-method4-fetch-sqlwarn1.md) | Pro*COBOL Method 4: a FETCH that cuts a text sets no SQLWARN1, and gives no sign without an indicator | procobol-engineer | high | blocked | 85% | T0632 |
-| [T0647](tasks/T0647-sql-number-into-comp5-range.md) | Pro*COBOL, Micro Focus rules: an SQL number of 10000 to 32767 into PIC S9(4) COMP-5 is refused, though the item holds it | procobol-engineer | high | blocked | 85% | T0643 |
-| [T0648](tasks/T0648-sql-number-into-comp-trunc.md) | Pro*COBOL, Micro Focus rules with TRUNC\"ANSI\" (the default): an SQL number of 10000 to 32767 into PIC S9(4) COMP is refused | procobol-engineer | high | blocked | 85% | T0647 |
-| [T0649](tasks/T0649-java-comp-digits-overflow.md) | Java - arithmetic on COMP holding more than its PICTURE | procobol-engineer | high | blocked | 85% | T0648 |
 | [T0513](tasks/T0513-openesql-procedures-init.md) | OpenESQL through ODBC: stored procedures (CALL), INIT auto-connect | runtime-engineer | high | planned | 0% | T0512 |
 | [T0526](tasks/T0526-var-raw-in-plsql-block.md) | VAR RAW host variable in a PL/SQL block is refused (valid code) | procobol-engineer | high | planned | 0% | T0533 T0535 T0541 |
 | [T0569](tasks/T0569-host-table-element-bind-size.md) | Host-table elements in a PL/SQL block still bound as VARCHAR2(8000): an element over 8000 characters can hit the unclear DPI-1019 | procobol-engineer | high | planned | 0% | T0551 T0571 |
@@ -44,6 +31,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0626](tasks/T0626-java-plsql-bind-size-silent-cut.md) | Java: SQL inside a PL/SQL block with a short VARCHAR2 bind cuts text to 4000 bytes silently (RPAD) or gives ORA-01489; run gives the longer text | procobol-engineer | high | planned | 0% | T0623 |
 | [T0628](tasks/T0628-opentp1-shared-files.md) | OpenTP1: files shared by the processes of a run (write-through of indexed and relative files, record locks between processes) | runtime-engineer | high | planned | 0% | T0607 |
 | [T0650](tasks/T0650-java-comp-beyond-picture-without-sql.md) | Java - COMP filled beyond its PICTURE without SQL gives a wrong number | java-engineer | high | planned | 0% | T0649 |
+| [T0653](tasks/T0653-description-numbers-lose-digits.md) | Description answers above 9223372036854775807 lose digits; message names the group instead of its length field | procobol-engineer | high | planned | 0% | T0649 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0023](tasks/done/T0023-calls-null-argument.md) | CALL ... USING NULL without BY VALUE: which dialects, what is passed | procobol-engineer | high | merged | 100% |  |
@@ -114,7 +102,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-26 09:42)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-26 10:33)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -369,6 +357,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0594](tasks/done/T0594-mf-dialect-rm-versions.md) | DIALECT"RM" per version (R1) | runtime-engineer | high | merged | 100% | T0592 |
 | [T0596](tasks/done/T0596-mf-rm-binary-storage.md) | RM binary storage, BINARY(n), SYNC (R3) | runtime-engineer | high | merged | 100% | T0594 |
 | [T0597](tasks/done/T0597-mf-comp-unpacked-printer.md) | COMP"UNPACKED" decision and ASSIGN-PRINTER"" (R4) | manual-researcher | high | merged | 100% | T0592 |
+| [T0601](tasks/done/T0601-openesql-for-cap-scope.md) | OpenESQL FOR cap: scope beyond FETCH/INSERT, SELECT INTO test, ODBC no-row warnings | procobol-engineer | high | merged | 100% | T0576 T0580 |
 | [T0602](tasks/done/T0602-mq-graph-followups.md) | MQ graph: MQOD fields from ObjectRecPtr on; option structures of the 7 added calls | runtime-engineer | high | merged | 100% | T0588 |
 | [T0603](tasks/done/T0603-mf-comp-unpacked-storage.md) | COMP"UNPACKED" storage (RM bytes 00h-09h, sign 0Ch/0Dh) | runtime-engineer | high | merged | 100% | T0594 T0597 |
 | [T0604](tasks/done/T0604-mf-assign-printer-empty.md) | ASSIGN-PRINTER() / "" : printer file named after the SELECT name | runtime-engineer | high | merged | 100% | T0594 T0597 T0603 |
@@ -383,15 +372,25 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0624](tasks/done/T0624-openesql-set-option-diagnostics.md) | OpenESQL through ODBC: execute SET OPTION (LOGINTIME before CONNECT), SET :h = CURRENT CONNECTION/DATABASE, GET DIAGNOSTICS, SET TRACELEVEL, GET HENV, BIND CONNECTION | runtime-engineer | high | merged | 100% | T0577 |
 | [T0629](tasks/done/T0629-mf-dialect-defaults-research.md) | DIALECT\"MF\": does it reset earlier COPYSEARCH, TRUNCINC, INC-FORMAT, NOPANVALET-INCLUDES-IN-COMMENTS (not named in its list) | manual-researcher | high | merged | 100% | T0606 |
 | [T0631](tasks/done/T0631-graph-merge-update-from-columns.md) | Graph: columns of MERGE (aliases) and of OpenESQL UPDATE ... FROM are wrong or missing | procobol-engineer | high | merged | 100% | T0622 |
+| [T0632](tasks/done/T0632-method4-indicator-width.md) | Pro*COBOL Method 4: SELDI/BNDDI indicators are read and written as 4 bytes, Oracle's samples declare PIC S9(4) COMP | manual-researcher (step 1), procobol-engineer (step 2) | high | merged | 100% | T0561, T0622, T0623, T0571 |
+| [T0633](tasks/done/T0633-graph-openesql-update-from.md) | OpenESQL UPDATE ... FROM: the grammar skips the FROM in SET, so its tables and columns have no edge in the graph | grammar-engineer | high | merged | 100% | T0631, T0624 |
+| [T0634](tasks/done/T0634-varchar-short-length-field-output.md) | Pro*COBOL: a VARCHAR whose length field is short gets a longer value of a PL/SQL block whole; no guide read says what Oracle does | manual-researcher, then procobol-engineer | high | merged | 100% | T0571 |
+| [T0635](tasks/done/T0635-graph-insert-all-and-false-columns.md) | Graph: INSERT ALL / FIRST has no edge to its target tables; SYSTIMESTAMP and PL/SQL variables become columns read | procobol-engineer | high | merged | 100% | T0631 |
 | [T0636](tasks/done/T0636-mf-dialect-keeps-other-directives.md) | Micro Focus: DIALECT\"MF\" / \"ROCKET\" drops COPYSEARCH, TRUNCINC, INC-FORMAT, NOPANVALET-INCLUDES-IN-COMMENTS, though its list does not set them | grammar-engineer | high | merged | 100% | T0606, T0620, T0629 |
+| [T0637](tasks/done/T0637-openesql-remaining-options.md) | OpenESQL: the remaining options of SET OPTION, ROW_NUMBER and COLUMN_NUMBER of GET DIAGNOSTICS; inventory rows of USQ081 to USQ090 | procobol-engineer | high | merged | 100% | T0624 |
 | [T0638](tasks/done/T0638-mf-assign-to-printer-unix-lpt1.md) | Micro Focus on UNIX: ASSIGN TO PRINTER without a name is refused; the manual writes it to LPT1 (dd_LPT1) | runtime-engineer | high | merged | 100% | T0604 |
+| [T0640](tasks/done/T0640-mf-printer-pipe-and-printer-n.md) | Micro Focus on UNIX: dd_LPT1=\">lp\" (pipe to a printer or command) is refused at OPEN; ASSIGN TO PRINTER-1 without a name (LPT2) unsupported | runtime-engineer | high | merged | 100% | T0638 |
+| [T0641](tasks/done/T0641-mf-two-files-one-path-open.md) | Micro Focus: two files of one run unit open at once on the same path overwrite each other silently | manual-researcher, then runtime-engineer | high | merged | 100% | T0638, T0607 |
+| [T0643](tasks/done/T0643-ansi-descriptor-indicator-comp5.md) | Pro*COBOL ANSI descriptors: an INDICATOR host variable of PIC S9(4) COMP-5 is refused | manual-researcher, then procobol-engineer | high | merged | 100% | T0561 |
+| [T0645](tasks/done/T0645-method4-fetch-sqlwarn1.md) | Pro*COBOL Method 4: a FETCH that cuts a text sets no SQLWARN1, and gives no sign without an indicator | procobol-engineer | high | merged | 100% | T0632 |
+| [T0647](tasks/done/T0647-sql-number-into-comp5-range.md) | Pro*COBOL, Micro Focus rules: an SQL number of 10000 to 32767 into PIC S9(4) COMP-5 is refused, though the item holds it | procobol-engineer | high | merged | 100% | T0643 |
+| [T0648](tasks/done/T0648-sql-number-into-comp-trunc.md) | Pro*COBOL, Micro Focus rules with TRUNC\"ANSI\" (the default): an SQL number of 10000 to 32767 into PIC S9(4) COMP is refused | procobol-engineer | high | merged | 100% | T0647 |
+| [T0649](tasks/done/T0649-java-comp-digits-overflow.md) | Java - arithmetic on COMP holding more than its PICTURE | procobol-engineer | high | merged | 100% | T0648 |
 | [T0044](tasks/done/T0044-mf-cics-commands.md) | CICS: what Enterprise Developer 11.0 supports and we refuse | runtime-engineer | high | dropped | 0% | T0054 |
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
 | [T0464](tasks/done/T0464-mf-grammar-strict-gaps.md) | MF grammar gaps vs diagrams 3.0-8.0, BASIS, strict-mode gaps 3.0-12.0, ED 2.1-2.3 sub-items, SE 4.0 SP1 / OO COBOL 4.1 diagrams (split before dispatch) | grammar-engineer | high | dropped | 0% | claims: |
 | [T0562](tasks/done/T0562-varchar-out-length-in-block.md) | VARCHAR output in a PL/SQL block: length field set to the maximum first (Pro*COBOL 10.2 6-8) | procobol-engineer | high | dropped | 0% | T0541 |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
-| [T0644](tasks/T0644-oracle-sjis-national-descriptor-tests.md) | Permanent JA16SJIS tests for ansinchar and indminus2-ansi (T0561 ran them by hand) | procobol-engineer | medium | blocked | 85% | T0561, T0623 |
-| [T0646](tasks/T0646-strict-is-distinct-from.md) | Pro*COBOL strict mode: IS DISTINCT FROM before 23 is reported as a direct join in UPDATE/DELETE, and not at all in SELECT | grammar-engineer | medium | blocked | 80% | T0633 |
 | [T0018](tasks/T0018-diagrams-other-dialects.md) | Syntax diagrams as specs: IBM, Fujitsu, Hitachi, RM | grammar-engineer | medium | planned | 0% |  |
 | [T0031](tasks/T0031-docs-translations.md) | Bring zh and ja docs up to the English | docs-writer | medium | planned | 0% | T0001 |
 | [T0051](tasks/T0051-native-oo.md) | Native compilation: object-oriented COBOL | runtime-engineer | medium | planned | 0% |  |
@@ -444,6 +443,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0639](tasks/T0639-mf-other-dialects-whole-lists.md) | Micro Focus: OSVS, DOSVS, VSC2x, COBOL37x, ENTCOBOL, MVS, OS390, BS2000, ISO2002 do not reset FLAGSTD, PROGID-COMMENT (six: COMS85), which their lists name | grammar-engineer | medium | planned | 0% | T0636 |
 | [T0642](tasks/T0642-mf-native-paragraph-raise.md) | Micro Focus native: a paragraph RAISE., END-TRY. or END-SYNC. as the only such name is read as the managed statement | grammar-engineer | medium | planned | 0% | T0619 |
 | [T0651](tasks/T0651-mf-input-twice-exclusive.md) | Micro Focus - two OPEN INPUT of one path with LOCKING IS EXCLUSIVE | manual-researcher | medium | planned | 0% | T0641 |
+| [T0652](tasks/T0652-graph-with-interval-tests.md) | Graph SQL - tests for WITH in HAVING and CONNECT BY, and a real column INTERVAL | grammar-engineer | medium | planned | 0% | T0633 |
 | [T0013](tasks/done/T0013-ibm-6-5.md) | Enterprise COBOL 6.5 manuals | manual-researcher | medium | merged | 100% |  |
 | [T0017](tasks/done/T0017-fujitsu-literal-separator.md) | Separator required between a literal and the next word (.5E) | grammar-engineer | medium | merged | 100% |  |
 | [T0027](tasks/done/T0027-mfunit-extras.md) | MF Unit Testing Framework: reports of failed cases, metadata, data-driven, coverage | runtime-engineer | medium | merged | 100% |  |
@@ -557,6 +557,8 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0568](tasks/done/T0568-lpad-pad-message-cases.md) | PL/SQL LPAD/RPAD follow-ups: message when only the pad is non-ASCII; JA16SJIS unused non-ASCII pad case; CHR(0) case | procobol-engineer | medium | merged | 100% | T0497 |
 | [T0581](tasks/done/T0581-bms-shown-iso2022.md) | BMS Screen::shown and web same_name treat ISO-2022-JP rows as plain ASCII (kanji shown as letters) | runtime-engineer | medium | merged | 100% | T0567 |
 | [T0620](tasks/done/T0620-fujitsu-accept-phrase-order.md) | Fujitsu ACCEPT format 2: phrases in any order | grammar-engineer | medium | merged | 100% | T0564 |
+| [T0644](tasks/done/T0644-oracle-sjis-national-descriptor-tests.md) | Permanent JA16SJIS tests for ansinchar and indminus2-ansi (T0561 ran them by hand) | procobol-engineer | medium | merged | 100% | T0561, T0623 |
+| [T0646](tasks/done/T0646-strict-is-distinct-from.md) | Pro*COBOL strict mode: IS DISTINCT FROM before 23 is reported as a direct join in UPDATE/DELETE, and not at all in SELECT | grammar-engineer | medium | merged | 100% | T0633 |
 | [T0005](tasks/done/T0005-c6-memory-real-size.md) | C6: measure parser memory on a program of real size | grammar-engineer | medium | dropped | 0% |  |
 | [T0065](tasks/done/T0065-ibm-mq.md) | IBM MQ: execute MQI calls | manual-researcher | medium | dropped | 0% |  |
 | [T0115](tasks/done/T0115-mq-mock.md) | MQ step 2: [mq] mode \"mock\": MQI calls answered by the description | runtime-engineer | medium | dropped | 0% | T0114 |

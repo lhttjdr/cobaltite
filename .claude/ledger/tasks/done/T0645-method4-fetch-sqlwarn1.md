@@ -6,12 +6,13 @@ priority: high
 size: S
 estimate_h: 0.4
 actual_min: 5
-progress: 85
-state: blocked
+progress: 100
+state: merged
 worktree: ../koopa-rs-t0632-method4-indicators
 branch: t0632-method4-indicators
+commits: a44ec663d 0eb39a925
 depends: T0632
-updated: 2026-12-26 06:01
+updated: 2026-12-26 10:10
 started: 2026-12-26 05:56
 claims: as T0632, same agent
 ---
@@ -28,6 +29,7 @@ Seen in T0632 (its Notes for others), from the code only. A silent cut. Read wha
 ## Log
 
 - 2026-12-26 06:01 procobol-engineer: written, uncommitted, not compiled. Patch C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/procobol-280/T0645.patch, on top of T0643.patch. Blocked: needs EC2.
+- 2026-12-26 10:10 procobol-engineer: tested on EC2 and committed as 0eb39a925 (vendor/oracle: a44ec663d). Numbers, found defects and time: T0649.
 
 ## Result
 
@@ -59,3 +61,5 @@ EC2 commands (one run for the five tasks of this worktree; filter `test result|F
   - NUMBER too long for its buffer: 123456789 in 6 is 1.2E08 (4-8); fractions which do not fit are refused, before they were cut silently. Sample 10 sizes the buffer by PRECISION + 2, so it is not hit.
   - Expected values of the new test calculated by hand and equal.
 - 2026-12-26 06:07 pm: review PASS; ready for the EC2 round of batch 280.
+- 2026-12-26 10:13 pm: re-review of the late fixes PASS; in the full test of batch 280.
+- 2026-12-26 10:33 pm: batch 280 pushed, main df52d6b2f.

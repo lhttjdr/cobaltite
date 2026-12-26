@@ -6,13 +6,14 @@ priority: high
 size: M
 estimate_h: 1.4
 actual_min: 31
-progress: 85
+progress: 100
 started: 2026-12-26 03:44
-state: blocked
+state: merged
 worktree: ../koopa-rs-t0632-method4-indicators
 branch: t0632-method4-indicators
+commits: a44ec663d 0eb39a925
 depends: T0561, T0622, T0623, T0571
-updated: 2026-12-26 06:01
+updated: 2026-12-26 10:10
 claims: step 1: docs/evidence/sql.md (the record is handed over in this file, not written while T0561 is open); step 2: oracle_put_row and oracle_values in cobaltite-description/src/sql.rs, CobolSql.java, sqladr_buffer in cobaltite-ir/src/sql.rs, the Method 4 tests, docs/using/input/sql.md
 ---
 
@@ -37,6 +38,7 @@ Step 2, code, after batch 279.
 - 2026-12-26 05:41 procobol-engineer: step 2 written, uncommitted: 2-byte indicators in run and Java, USQ095, tests, docs (en, zh, ja), reference/. Nothing compiled or run (box stopped). Patch: C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/procobol-280/T0632.patch (39 files). Progress 80: only the EC2 run and what it finds are left. State blocked: needs EC2.
 - 2026-12-26 06:01 procobol-engineer: the two MUST-FIX of the review and the unsigned case written, uncommitted, not compiled. Patch C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/procobol-280/T0632-review.patch, on top of T0634.patch. Blocked: needs EC2.
 - 2026-12-26 06:09 procobol-engineer: review point done: the indicators of `oracle_method_4_integer_byte_order` have the USAGE of the SQLDA. In T0647-review.patch; time counted in T0647.
+- 2026-12-26 10:10 procobol-engineer: tested on EC2 and committed as 0eb39a925 (vendor/oracle: a44ec663d). Numbers, found defects and time: T0649.
 
 ## Result
 
@@ -187,3 +189,5 @@ The indicators at SELDI/BNDDI are 2-byte integers. What a PIC S9(9) COMP table g
   - Both earlier points are done: item and group give USQ053 with its own text at three levels, the VARCHAR text no longer appears, COMP-5 and MAKESYN give 7/-1/0 and -2/300/-1; unsigned is USQ095 at three levels; 11-8 and 5-3 are cited for what they say (4-29 has "No Dynamic SQL"), en, zh, ja alike.
 - 2026-12-26 06:07 pm: one test fix sent back; then ready, no further review.
 - 2026-12-26 06:09 pm: test fix reported (T0647-review.patch); ready for the EC2 round of batch 280.
+- 2026-12-26 10:13 pm: re-review of the late fixes PASS; in the full test of batch 280.
+- 2026-12-26 10:33 pm: batch 280 pushed, main df52d6b2f.

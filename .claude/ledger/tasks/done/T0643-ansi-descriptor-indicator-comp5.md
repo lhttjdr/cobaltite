@@ -6,12 +6,13 @@ priority: high
 size: S
 estimate_h: 0.4
 actual_min: 6
-progress: 85
-state: blocked
+progress: 100
+state: merged
 worktree: ../koopa-rs-t0632-method4-indicators
 branch: t0632-method4-indicators
+commits: a44ec663d 0eb39a925
 depends: T0561
-updated: 2026-12-26 06:01
+updated: 2026-12-26 10:10
 started: 2026-12-26 05:51
 claims: crates/cobaltite-ir/src/sql.rs (ansi_number_host), CobolSql.java, interp/tests/sql/cases.rs, docs/using/input/sql.md
 ---
@@ -28,6 +29,7 @@ Seen in T0561. The guide names only COMP (10.2, 10-3, 10-4), but on byte-swapped
 ## Log
 
 - 2026-12-26 06:01 procobol-engineer: read and written, uncommitted, not compiled. Patch C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/procobol-280/T0643.patch, on top of T0632-review.patch. Blocked: needs EC2.
+- 2026-12-26 10:10 procobol-engineer: tested on EC2 and committed as 0eb39a925 (vendor/oracle: a44ec663d). Numbers, found defects and time: T0649.
 
 ## Result
 
@@ -62,3 +64,5 @@ EC2 commands (one run for the five tasks of this worktree; filter `test result|F
   - COMP stays read by its own USAGE under little-endian rules, right in value. COMP-X is kept out. Expected values of the new test calculated by hand and equal, for IBM, Micro Focus and MAKESYN.
   - Known and loud, not silent: 10000 to 32767 in S9(4) COMP-5 under Micro Focus "does not fit into" (T0647).
 - 2026-12-26 06:07 pm: review PASS; ready for the EC2 round of batch 280.
+- 2026-12-26 10:13 pm: re-review of the late fixes PASS; in the full test of batch 280.
+- 2026-12-26 10:33 pm: batch 280 pushed, main df52d6b2f.

@@ -6,12 +6,13 @@ priority: medium
 size: S
 estimate_h: 0.3
 actual_min: 2
-progress: 85
-state: blocked
+progress: 100
+state: merged
 worktree: ../koopa-rs-t0632-method4-indicators
 branch: t0632-method4-indicators
+commits: a44ec663d 0eb39a925
 depends: T0561, T0623
-updated: 2026-12-26 06:01
+updated: 2026-12-26 10:10
 started: 2026-12-26 06:00
 claims: apps/cobaltite-cli/tests/oracle_sjis.rs, apps/cobaltite-cli/tests/oracle/ansinchar*
 ---
@@ -29,6 +30,7 @@ Both programs matched at port 1532 with literals in Shift_JIS, run and Java, by 
 
 - 2026-12-26 06:01 procobol-engineer: written, uncommitted, not compiled. Patch C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/procobol-280/T0644.patch, on top of T0645.patch. Blocked: needs EC2.
 - 2026-12-26 06:09 procobol-engineer: review point done: no plus in the ROWS lines of method4ind-82a0.out; oracle/method4ind.out keeps it, as its .args has --dialect mf. In T0647-review.patch; time counted in T0647.
+- 2026-12-26 10:10 procobol-engineer: tested on EC2 and committed as 0eb39a925 (vendor/oracle: a44ec663d). Numbers, found defects and time: T0649.
 
 ## Result
 
@@ -62,3 +64,5 @@ EC2 commands (one run for the five tasks of this worktree; filter `test result|F
   - The rest calculated by hand and equal: method4ind-82a0 (82A082A2, 6, 0, 0, -1, 99, WW); ansinchar-82a0 (3 of 4 characters, 4; 8 bytes into 3: one character, 8; RETURNED 4, 4, 8); indminus2-ansi-82a0 (-2; 4000 bytes, two characters and a blank in 5 bytes); varchar-short-82a0 (6, then USQ096 with 5 and 6). 71 + 4 = 75 programs.
 - 2026-12-26 06:07 pm: one test fix sent back; then ready, no further review.
 - 2026-12-26 06:09 pm: test fix reported (T0647-review.patch); ready for the EC2 round of batch 280.
+- 2026-12-26 10:13 pm: re-review of the late fixes PASS; in the full test of batch 280.
+- 2026-12-26 10:33 pm: batch 280 pushed, main df52d6b2f.

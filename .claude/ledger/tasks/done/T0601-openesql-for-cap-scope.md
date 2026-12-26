@@ -5,11 +5,11 @@ owner: procobol-engineer
 priority: high
 size: S
 estimate_h: 2
-actual_min: 5
+actual_min: 7
 started: 2026-12-26 08:28
-updated: 2026-12-26 08:55
-progress: 85
-state: blocked
+updated: 2026-12-26 09:42
+progress: 100
+state: merged
 worktree: ../koopa-rs-t0637-openesql-options
 branch: t0637-openesql-options
 depends: T0576 T0580
@@ -27,15 +27,17 @@ Docs en/zh/ja; Java parity or NOT_YET with a reason.
 ## Time
 - 2026-12-26 08:28 → 08:43 procobol-engineer (4 min, interleaved with T0637)
 - 2026-12-26 08:50 → 08:55 procobol-engineer (review; 1 min, interleaved with T0637)
+- 2026-12-26 09:32 → 09:42 procobol-engineer (EC2 round; 2 min for this task)
 
 ## Log
 
 - 2026-12-26 pm: created from the T0576 review doubts.
 - 2026-12-26 08:43 procobol-engineer: done with T0637 in one worktree.
 - 2026-12-26 08:55 procobol-engineer: review done, not compiled. The code, unit test and docs claim on warnings of a call which gives no row are withdrawn; openesql.md says that they are not read. ROW_COUNT after FOR 0 with a prepared EXECUTE goes by the prepared text (for_beyond_the_tables_and_of_zero_through_odbc_bkdbdbhostu002).
+- 2026-12-26 09:42 procobol-engineer: EC2 green on the first run, no fix needed: check --workspace --tests 0 warnings, check with feature odbc 0 warnings; rules 203 in 15 binaries, java unspecified 2 (javac compiled it), description lib 71, interp sql 248, java sql 278, cli compile 20, input 49, json 20, odbc-test.sh 22 + 47 with PostgreSQL. Not run: Oracle suites, golden, NIST. Commit 0c9587cdf.
 
 ## Result
-Uncommitted, not compiled. progress 80, as T0637.
+Commit 0c9587cdf (T0637 and T0601 together), tested on EC2; see the log.
 
 1. Cap: right for every statement with FOR. The number of elements is the smallest of the dimensions and FOR (BKDBDBHOSTU002 of Visual COBOL 11.0 and Enterprise Developer 2.3, dbhost.htm "The FOR Clause"); OPEN has no FOR. Kept, with the page in the comments. FOR of 0 or less processes no rows, but no page gives the SQLCODE: new point USQ103, refused at the default and at measured before anything runs, unguaranteed 100, 02000, SQLERRD(3) 0; through ODBC without a connection -19701.
 2. Tests: for_larger_than_the_tables_bkdbdbhostu002_hrdbrhesql0t (INSERT, UPDATE, DELETE, EXECUTE, CALL, SELECT INTO), for_of_zero_or_less_bkdbdbhostu002_usq103 (these and FETCH, both levels), for_beyond_the_tables_and_of_zero_through_odbc_bkdbdbhostu002.
@@ -78,3 +80,4 @@ bash tools/odbc-test.sh --no-fail-fast
 - 2026-12-26 09:34 pm: fixes written; sent for re-review.
 - 2026-12-26 08:56 reviewer: re-review (read-only, nothing compiled or run): PASS. The claim on warnings of the call without a row is gone from code, tests and docs (en, zh, ja now say it is not read); the warnings of the fetches which give a row are kept once, with their row. ROW_COUNT after FOR of 0 with EXECUTE goes by the prepared text, tested through ODBC.
 - 2026-12-26 09:38 pm: re-review PASS; ready for the EC2 round.
+- 2026-12-26 10:33 pm: batch 280 pushed, main df52d6b2f.

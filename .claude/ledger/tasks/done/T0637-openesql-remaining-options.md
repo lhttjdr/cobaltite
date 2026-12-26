@@ -5,11 +5,11 @@ owner: procobol-engineer
 priority: high
 size: S
 estimate_h: 0.6
-actual_min: 31
-progress: 85
+actual_min: 39
+progress: 100
 started: 2026-12-26 06:07
-state: blocked
-updated: 2026-12-26 08:55
+state: merged
+updated: 2026-12-26 09:42
 worktree: ../koopa-rs-t0637-openesql-options
 branch: t0637-openesql-options
 depends: T0624
@@ -24,6 +24,7 @@ Left by T0624 (tasks/T0624-*.md, Open). Valid Micro Focus code refused as "not y
 - 2026-12-26 06:07 → 06:24 procobol-engineer (17 min; then stopped by the usage limit)
 - 2026-12-26 08:28 → 08:43 procobol-engineer (11 min for this task, 4 for T0601)
 - 2026-12-26 08:50 → 08:55 procobol-engineer (review; 3 min for this task, 1 for T0601)
+- 2026-12-26 09:32 → 09:42 procobol-engineer (EC2 round; 8 min for this task)
 
 ## Log
 - 2026-12-26 08:43 procobol-engineer: session 1 (06:07) pages, web search and production code in Rust and Java; session 2 (08:28) tests, registry, inventory, docs. Interleaved with T0601 in the same files; the session time is split about 3 to 1.
@@ -31,9 +32,10 @@ Left by T0624 (tasks/T0624-*.md, Open). Valid Micro Focus code refused as "not y
 - 2026-12-26 08:43 procobol-engineer: 31 registered points of all areas had no inventory row (USQ051, 077, 081 to 090, UDI007, 008, 069, UDT042 to 045, UFI015, USC047, USR001 to 010): rows added, not only USQ081 to 090. Test every_point_has_a_row_in_the_inventory.
 - 2026-12-26 08:43 procobol-engineer: .playwright-mcp of the main checkout has console logs of 06:09 to 06:15 (ignored by git). The browser was shared with another agent, so they were left.
 - 2026-12-26 08:55 procobol-engineer: review done, not compiled. MUST-FIX 1: java tests/sql.rs tracelevel_of_openesql_warns_as_run_does_dkf1742952517148. SET OPTION in the text of PREPARE or EXECUTE IMMEDIATE with answers is refused before an answer is looked for ("not supported yet", Rust and Java, any option); through ODBC as before, now with a test. DATEDELIM of a doubled quote is accepted, as erg1742952523196 says only "a single character". Stale sentences of unspecified-behaviour.md rewritten (13 measured points), blank line removed. progress 85: only the build, the runs and their fixes remain.
+- 2026-12-26 09:42 procobol-engineer: EC2 green on the first run, no fix needed: check --workspace --tests 0 warnings, check with feature odbc 0 warnings; rules 203 in 15 binaries, java unspecified 2 (javac compiled it), description lib 71, interp sql 248, java sql 278, cli compile 20, input 49, json 20, odbc-test.sh 22 + 47 with PostgreSQL. Not run: Oracle suites, golden, NIST. Commit 0c9587cdf.
 
 ## Result
-Uncommitted in the worktree, not compiled. progress 80: code, tests and docs written; the build, the test runs and fixes remain.
+Commit 0c9587cdf (T0637 and T0601 together), tested on EC2; see the log.
 
 - SET OPTION APPLICATION and HOST through ODBC (keywords by server; PostgreSQL has none for HOST, MySQL for neither); DATE, TIME, DATEDELIM, TIMEDELIM, TSTAMPSEP and DETECTDATE with answers (Rust and Java) and through ODBC.
 - GET DIAGNOSTICS ROW_NUMBER, DB2_ROW_NUMBER, COLUMN_NUMBER. SET TRACELEVEL warns with answers too.
@@ -80,3 +82,4 @@ bash tools/odbc-test.sh --no-fail-fast
 - 2026-12-26 09:34 pm: fixes written; sent for re-review.
 - 2026-12-26 08:56 reviewer: re-review of T0637-T0601-review.patch (read-only, nothing compiled or run): PASS. The Java test compares standard error exactly (once for 2, 2 and 6; none for 0, OFF, DEFAULT and an error). SET OPTION in PREPARE or EXECUTE IMMEDIATE is refused only for OpenESQL and only when the first two words are SET OPTION, before used rows, values and answers, the same text in Rust and Java; other dynamic statements do not reach it; through ODBC dynamic_allowed refuses it as before. '''' and "'" right in Rust and Java, '' '' and 'A''B' refused. The 13 measured points are those of the registry. en, zh and ja agree.
 - 2026-12-26 09:38 pm: re-review PASS; ready for the EC2 round.
+- 2026-12-26 10:33 pm: batch 280 pushed, main df52d6b2f.

@@ -5,10 +5,11 @@ owner: runtime-engineer
 priority: high
 size: M
 estimate_h: 0.8
-actual_min: 54
-progress: 80
-state: running
-updated: 2026-12-26 08:56
+actual_min: 71
+progress: 100
+commits: 6b4ba0156
+state: merged
+updated: 2026-12-26 10:02
 worktree: ../koopa-rs-t0640-mf-printer-pipe
 branch: t0640-mf-printer-pipe
 depends: T0638
@@ -28,7 +29,10 @@ Check first what is really refused today (read from the code only).
 - 2026-12-26 08:31 → 08:41 runtime-engineer (10 min, review points)
 - 2026-12-26 08:44 → 08:47 reviewer (3 min)
 - 2026-12-26 08:54 → 08:56 reviewer (1 min)
+- 2026-12-26 09:01 → 09:03 reviewer (1 min)
 - 2026-12-26 08:47 → 08:54 runtime-engineer (4 of 7 min, together with T0641; second review)
+- 2026-12-26 08:56 → 09:01 runtime-engineer (1 of 5 min, T0640 and T0641 together; re-review)
+- 2026-12-26 09:32 → 10:02 runtime-engineer (15 of 30 min; EC2 round, both tasks)
 
 ## Log
 - 2026-12-26 05:43 runtime-engineer: manuals and web searched; record in docs/evidence/README.md#mf-pipes-t0640. 11 pages fetched from amc into reference/ of the main checkout (VC 2.3 U2 and ED 11.0; sources.tsv there, README row and SHA256SUMS in the worktree). Google and DuckDuckGo refused (429, challenge), not bypassed.
@@ -44,10 +48,13 @@ Check first what is really refused today (read from the code only).
   7. GnuCOBOL and IBM start nothing (mf_pipes.rs); SORT with pipes in Java (pipes_of_sort_*) and compiled (pipes-mf.cbl).
   8. Reader thread for two-way pipes in pipes.rs and CobolFile.java: at most 1 MiB ahead, without a limit during a WRITE; it ends at CLOSE, so `| yes` gets SIGPIPE.
 - 2026-12-26 08:54 runtime-engineer: UFI025 and the timed refusal are removed (registry, inventory, docs, Unspecified.java; back to 374 points, 597 rows). A READ of a two-way pipe waits as long as the command runs; one warning after 30 s; COBALTITE_PIPE_WAIT, only when set, ends it. The docs say that the end of the run waits for the command. Patch: C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/t0640/T0640-T0641-review2.patch. Checked only: rustfmt parses every Rust file touched, git diff --check, 374 points, 597 rows. NOTHING WAS COMPILED OR RUN.
+- 2026-12-26 09:01 runtime-engineer: COBALTITE_PIPE_WARNING is in execution.md (en, zh, ja), and a wrong value of it is tested in run and Java. Patch: C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/t0640/T0640-T0641-review3.patch. NOTHING WAS COMPILED OR RUN.
+- 2026-12-26 10:02 runtime-engineer: EC2 round, commit 6b4ba0156. cargo check --workspace --tests: 0 warnings. All suites of runtime, rules, ir, semantics, interp, java (660), llvm, native, graph, lint; cli --test compile, unspecified, json, unit_test (65, nothing skipped): all pass. No older test changed its value by 9/065. Pipe and one-path tests 5 times on 4 processors with 16 busy loops: 215 of 215; no process left. Not run: golden full, NIST, the other cli tests (merge batch).
+  Found by the tests and fixed: PRINTER-1 is two tokens in the tree, so ASSIGN TO PRINTER-1 was refused, and a word after it was "not defined" (cobaltite-ir files.rs, cobaltite-semantics resolve.rs); the points in pipes.rs were asked for by a helper which the registry scan does not see (renamed to decide); an unused parameter of open_pipe; two tests had the section name D, a debugging line in free format.
 
 ## Result
 
-State: blocked, needs EC2. All uncommitted in the worktree.
+State: ready to merge, commit 6b4ba0156 in t0640-mf-printer-pipe; tests in the log of 10:02.
 
 - Pipes on UNIX, for Net Express 3.0 / Server Express 1.0 and later: `>cmd` (OUTPUT, EXTEND), `<cmd` (INPUT), `|cmd` (I-O), as a literal, an item or the value of dd_/DD_/EXTERNAL variables, dd_LPT1 and dd_LPT2 too; `/bin/sh -c`, CLOSE waits. A write to a command which has ended: 9/042, then OPEN starts it again (HRERRHRERR18). Run, native and Java (its own implementation in CobolFile.java).
 - ASSIGN TO PRINTER-1 without a name: LPT2 on UNIX (15.2.3 of prdevc), refused on Windows and without a platform. No PRINTER-2 exists (HRLHLHPDF209).
@@ -63,7 +70,7 @@ EC2, each by `ec2.sh t0640-mf-printer-pipe '<cmd>'`:
 3. `cargo test --locked --no-fail-fast -p cobaltite-interp --test mf_pipes --test mf_assign_printer --test micro_focus --test micro_focus_2_3_files --test micro_focus_3_2_files --test micro_focus_probes`
 4. `cargo test --locked --no-fail-fast -p cobaltite-java --test micro_focus --test unspecified --test files_and_calls`
 5. `cargo test --locked --no-fail-fast -p cobaltite-cli --test compile --test unspecified --test json --test unit_test` (compile needs clang; look for "Skipped"; new program pipes-mf)
-Patch order on 43bb80a51: T0640-alone, T0641-on-T0640, T0640-review-on-T0641, T0640-T0641-review2 (same folder; the worktree has them all).
+Patch order on 43bb80a51: T0640-alone, T0641-on-T0640, T0640-review-on-T0641, T0640-T0641-review2, T0640-T0641-review3 (same folder; the worktree has them all).
 Filter: `test result|FAILED|panicked|error:|overflow|signal|Skipped`.
 
 ## Notes for others
@@ -115,3 +122,8 @@ Right, by reading: the thread ends at CLOSE or at the end of the output, and eve
 
 Right, by reading: without the variable a READ waits without an end; one warning for each OPEN, not when the input is ended; COBALTITE_PIPE_WAIT ends the READ with the same words in Rust and Java, and native uses the Rust one. 0 and no number are refused before the command starts. Nothing is left of UFI025 in crates, apps or docs; 374 points and 597 rows agree with the registry and the inventory. The tests need a command of 3 s to be slower than 1 s, and a run to take less than 30 s: a slow machine passes too, unless it stops for 2 s between OPEN and READ.
 - 2026-12-26 09:42 pm: re-review: T0641 PASS, T0640 one docs line; EXTERNAL difference to be allowed as before. Then ready for the EC2 round.
+- 2026-12-26 09:50 pm: review3 patch written; sent for a last look. EC2 start asked of the user, not approved yet.
+
+2026-12-26 09:03 reviewer, last look (T0640-T0641-review3.patch; read only, nothing compiled or run): **PASS**. COBALTITE_PIPE_WARNING, and the refusal of a wrong value of both variables, are in execution.md in en, zh and ja; the wrong value is tested with run and Java.
+- 2026-12-26 09:54 pm: last look PASS; ready for the EC2 round, waiting for the approval of the user.
+- 2026-12-26 10:33 pm: batch 280 pushed, main df52d6b2f.

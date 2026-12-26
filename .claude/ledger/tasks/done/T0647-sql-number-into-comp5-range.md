@@ -6,13 +6,14 @@ priority: high
 size: S
 estimate_h: 0.5
 actual_min: 14
-progress: 85
+progress: 100
 started: 2026-12-26 06:02
-state: blocked
+state: merged
 worktree: ../koopa-rs-t0632-method4-indicators
 branch: t0632-method4-indicators
+commits: a44ec663d 0eb39a925
 depends: T0643
-updated: 2026-12-26 08:53
+updated: 2026-12-26 10:10
 claims: the conversion of numbers into host variables (cobaltite-description/src/sql/variables.rs or sql.rs, CobolSql.java), interp/tests/sql/cases.rs, docs/using/input/sql.md
 ---
 
@@ -33,6 +34,7 @@ Seen in T0643 (its Notes), from the code only. Hits the downstream platform (Mic
 - 2026-12-26 08:33 procobol-engineer: the decision rested on "no page", but pages exist: the readme of Pro*COBOL 8.0.5 (w28.htm; Japanese readmes of 10.1, 11.1) says "unsigned comp will be treated as a 2 or 4 byte unsigned integer", and COBSQL (wsr1742952511382) lists PIC 9(4) COMP and COMP-5 as supported by Pro*COBOL 8.x. Done as decided; recorded in docs/evidence/sql.md. The PM may want to decide again.
 - 2026-12-26 08:38 procobol-engineer: unsigned items as decided at 08:45 by the pm: 0 to 65535 in 2 bytes, 0 to 4294967295 in 4, 8 bytes to the signed maximum, below 0 refused; readme of 8.0.5, w28.htm, in the messages and the test. Patch C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/procobol-280/T0647-unsigned.patch on T0648.patch. The way in needed no change by reading: the value is read by the sign of the item and goes to the database as the digits of a NUMBER, in Rust and Java; pinned by tests. Tests: `unsigned_comp_is_a_2_or_4_byte_unsigned_integer_readme_8_0_5_w28_4_5` (run, Java), compile/sql-oracle-unsigned-ibm, -unsigned-mf, -unsigned-8-bytes-mf, oracle/comp5mf (in and out; its .out is from the pages, not measured). Not compiled. EC2 commands: T0648.
 - 2026-12-26 08:49 procobol-engineer: MUST-FIX 1: Java takes PIC 9(18) COMP-5 (BigDecimal), so the test stays whole. MUST-FIX 2: docs/evidence/sql.md names note 4 in the guides of 19c (Table 4-6) and 26 (Table 4-7), on the rows of BINARY, COMP, COMP-4 and COMP-5, read in both, and why the readme is followed; docs/using/input/sql.md tells that the guide allows signed items only. NICE: above the signed maximum 8 bytes are refused when sent too (`number_sent`, `numberSent`; test `unsigned_numbers_of_8_bytes_sent_4_5_readme_8_0_5_w28`), and one sentence on the descriptors. Patch C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/procobol-280/T0649.patch; time and EC2 commands in T0649. Not compiled.
+- 2026-12-26 10:10 procobol-engineer: tested on EC2 and committed as 0eb39a925 (vendor/oracle: a44ec663d). Numbers, found defects and time: T0649.
 
 ## Result
 
@@ -97,3 +99,5 @@ Checked and right:
 - 2026-12-26 09:22 pm: fixes written (T0649.patch); sent to the Pro*COBOL reviewer.
 - 2026-12-26 08:53 reviewer: my MUST-FIX points are settled by T0649.patch: **PASS** (by reading; see the Review of T0649, time counted there).
 - 2026-12-26 09:26 pm: review PASS; ready for the EC2 round.
+- 2026-12-26 10:13 pm: re-review of the late fixes PASS; in the full test of batch 280.
+- 2026-12-26 10:33 pm: batch 280 pushed, main df52d6b2f.

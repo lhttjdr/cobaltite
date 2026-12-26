@@ -6,12 +6,13 @@ priority: high
 size: S
 estimate_h: 0.5
 actual_min: 22
-progress: 85
+progress: 100
 started: 2026-12-26 06:09
-state: blocked
-updated: 2026-12-26 08:53
+state: merged
+updated: 2026-12-26 10:10
 worktree: ../koopa-rs-t0632-method4-indicators
 branch: t0632-method4-indicators
+commits: a44ec663d 0eb39a925
 depends: T0647
 claims: as T0647, same agent; crates/cobaltite-rules/unspecified/sql.toml (USQ097)
 ---
@@ -31,6 +32,7 @@ Left by T0647. Oracle writes a 2-byte integer into the item from outside COBOL, 
 - 2026-12-26 06:24 procobol-engineer: pages and web searched (docs/evidence/sql.md): what is stored is settled, what the program sees is not, so USQ097. Stopped by the usage limit.
 - 2026-12-26 08:33 procobol-engineer: written with the MUST-FIX of T0647, uncommitted, not compiled. Patch C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/procobol-280/T0648.patch on T0647-review.patch; it holds both, as they are one function. Progress 85: the EC2 run is left. Blocked: needs EC2.
 - 2026-12-26 08:49 procobol-engineer: MUST-FIX 1: Java types COMP by its bytes at `unguaranteed`, see T0649 (patch, tests, time, EC2 commands). Not compiled.
+- 2026-12-26 10:10 procobol-engineer: tested on EC2 and committed as 0eb39a925 (vendor/oracle: a44ec663d). Numbers, found defects and time: T0649.
 
 ## Result
 
@@ -74,3 +76,5 @@ Checked and right:
 - 2026-12-26 09:22 pm: fixes written (T0649.patch); sent to the Pro*COBOL reviewer.
 - 2026-12-26 08:53 reviewer: my MUST-FIX points are settled by T0649.patch: **PASS** (by reading; see the Review of T0649, time counted there).
 - 2026-12-26 09:26 pm: review PASS; ready for the EC2 round.
+- 2026-12-26 10:13 pm: re-review of the late fixes PASS; in the full test of batch 280.
+- 2026-12-26 10:33 pm: batch 280 pushed, main df52d6b2f.
