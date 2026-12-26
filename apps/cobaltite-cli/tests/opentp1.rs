@@ -59,8 +59,9 @@ fn fixed(text: &str) -> String {
 }
 
 /// The areas of the pages: CBLDCRPC (PCBL0114, PCBL0124), CBLDCADM (PCBL0034), CBLDCTRN (PCBL0139,
-/// PCBL0142), CBLDCLCK (PCBL0069 to PCBL0071) and CBLDCLOG (PCBL0073). SHORT-OUT has room for an
-/// answer of 2 bytes only. SHORT is last, so that nothing comes after its 4 bytes.
+/// PCBL0142), CBLDCLCK (PCBL0069 to PCBL0071), CBLDCLOG (PCBL0073), CBLDCJNL (PCBL0063), CBLDCDAM (PCBL0043; of
+/// PCBL0046 the block length is DAM-E, the number of blocks DAM-H, and H, I and J are in DAM-STATE) and CBLDCTAM
+/// (PCBL0134). SHORT-OUT has room for an answer of 2 bytes only. SHORT is last, so that nothing comes after its 4 bytes.
 const AREAS: &str = "\
 01 RPC-AREA.
    02 RPC-CODE PIC X(8) VALUE SPACES.
@@ -122,6 +123,51 @@ const AREAS: &str = "\
    02 LOG-DATA PIC X(300) VALUE 'HELLO'.
 01 LOG-H.
    02 LOG-HZ PIC S9(9) COMP VALUE ZERO.
+01 JNL-AREA.
+   02 JNL-CODE PIC X(8) VALUE 'UJPUT'.
+   02 JNL-STATUS PIC X(5) VALUE SPACES.
+   02 FILLER PIC X(3) VALUE SPACES.
+   02 JNL-Z PIC S9(9) COMP VALUE ZERO.
+01 JNL-REC.
+   02 JNL-LEN PIC 9(9) COMP VALUE 5.
+   02 JNL-UJ PIC 9(9) COMP VALUE 1.
+   02 JNL-DATA PIC X(40000) VALUE 'HELLO'.
+01 DAM-AREA.
+   02 DAM-IF PIC X(8) VALUE 'DCDAMSVC'.
+   02 DAM-STATUS PIC X(5) VALUE SPACES.
+   02 FILLER PIC X(3) VALUE SPACES.
+   02 DAM-NAME PIC X(8) VALUE 'ACCOUNT'.
+   02 DAM-D PIC S9(9) COMP VALUE ZERO.
+   02 DAM-E PIC S9(9) COMP VALUE ZERO.
+   02 DAM-H PIC S9(9) COMP VALUE ZERO.
+   02 FILLER PIC X(4) VALUE SPACES.
+   02 DAM-STATE PIC X(24) VALUE SPACES.
+01 DAM-REQ.
+   02 DAM-CODE PIC X(4) VALUE SPACES.
+   02 DAM-KINDS PIC X(3) VALUE SPACES.
+   02 FILLER PIC X(1) VALUE SPACES.
+   02 DAM-Z PIC S9(9) COMP VALUE ZERO.
+   02 DAM-RANGE OCCURS 3.
+      03 DAM-I PIC S9(9) COMP.
+      03 DAM-J PIC S9(9) COMP.
+01 DAM-DATA.
+   02 DAM-BLOCK PIC X(504) OCCURS 10.
+01 DAM-PHYS PIC X(64) VALUE SPACES.
+01 TAM-AREA.
+   02 TAM-ID PIC X(4) VALUE 'TAM'.
+   02 TAM-STATUS PIC X(5) VALUE SPACES.
+   02 FILLER PIC X(3) VALUE SPACES.
+   02 TAM-NAME PIC X(32) VALUE 'HASHED'.
+   02 FILLER PIC X(68) VALUE SPACES.
+   02 TAM-D PIC S9(4) COMP VALUE 10.
+   02 FILLER PIC X(2) VALUE SPACES.
+   02 TAM-J PIC S9(9) COMP VALUE ZERO.
+   02 FILLER PIC X(392) VALUE SPACES.
+01 TAM-REQ.
+   02 TAM-CODE PIC X(4) VALUE SPACES.
+   02 TAM-ITEMS PIC X(4) VALUE SPACES.
+01 TAM-KEY PIC X(4) VALUE SPACES.
+01 TAM-REC PIC X(10) VALUE SPACES.
 01 SHOW-LEN PIC 9(4).
 01 WS-NAME PIC X(8) VALUE SPACES.
 01 SHORT-OUT.
@@ -438,6 +484,61 @@ fn message_log_pcbl0073() {
     assert_eq!(messages.lines().filter(|l| l.starts_with("KFCA")).collect::<Vec<_>>(), ["KFCA05201-I S1: HELLO", "KFCA05201-I S1: AB"], "{messages}");
 }
 
+const UJPUT: &str = "    CALL 'CBLDCJNL' USING JNL-AREA JNL-REC\n    DISPLAY 'UJ ' JNL-STATUS\n";
+
+/// CBLDCJNL('UJPUT   ') (PCBL0063): 01105 before CBLDCRPC('OPEN    '). Each UJ record goes to the messages of the
+/// run, with its UJ code and as many bytes as data name C says, for Z = 0 and 1, outside a transaction and in one
+/// which is rolled back, which does not take it back. A request code which is none, Z = 2 or a UJ code of 256
+/// gives 01101, the length 0 gives 01102, and one above `jnl_max_datasize` - 8 gives 01103: 31992 where nothing says it
+/// (32000, システム定義 3000-3-D52-E0), else what `jnl-max-datasize` of the description says.
+#[test]
+fn user_journal_pcbl0063_pcbl0062() {
+    let p = Place::new("journal");
+    let length = |n: u32| format!("    MOVE {n} TO JNL-LEN\n{UJPUT}");
+    let uj = |n: u32| format!("    MOVE {n} TO JNL-UJ\n{UJPUT}");
+    let z = |n: u32| format!("    MOVE {n} TO JNL-Z\n{UJPUT}");
+    let procedure = [
+        UJPUT.into(),
+        rpc1("OPEN", "OPEN"),
+        UJPUT.into(),
+        trn("BEGIN", "BEGIN"),
+        uj(255),
+        trn("U-ROLL", "U-ROLL"),
+        "    MOVE X'00FF' TO JNL-DATA(1:2)\n    MOVE 2 TO JNL-LEN\n".into(),
+        uj(0),
+        z(1),
+        z(2),
+        "    MOVE 0 TO JNL-Z\n".into(),
+        uj(256),
+        "    MOVE 1 TO JNL-UJ\n    MOVE 'UJGET' TO JNL-CODE\n".into(),
+        UJPUT.into(),
+        "    MOVE 'UJPUT' TO JNL-CODE\n    MOVE ALL 'A' TO JNL-DATA\n".into(),
+        length(0),
+        length(31993),
+        length(31992),
+    ]
+    .concat();
+    let (code, out, messages) = p.run(TRANSACTIONS, &procedure);
+    let expected = "UJ 01105\nOPEN 00000\nUJ 00000\nBEGIN 00000\nUJ 00000\nU-ROLL 00000\nUJ 00000\nUJ 00000\nUJ 01101\nUJ 01101\nUJ 01101\nUJ 01102\nUJ 01103\nUJ 00000\n";
+    assert_eq!((code, out.as_str()), (0, expected), "{messages}");
+    let journal: Vec<&str> = messages.lines().filter_map(|l| l.strip_prefix("OpenTP1: user journal, UJ code ")).collect();
+    let long = format!("1, 31992 bytes: {}", "A".repeat(31992));
+    assert_eq!(journal, ["1, 5 bytes: HELLO", "255, 5 bytes: HELLO", "0, 2 bytes: X\"00FF\"", "0, 2 bytes: X\"00FF\"", long.as_str()]);
+
+    // With --json the line is in "errors" of the document, what the program displays in "output".
+    let (code, out, messages) = p.run_with(&["--json"], TRANSACTIONS, &[rpc1("OPEN", "OPEN"), UJPUT.into()].concat());
+    let document: serde_json::Value = serde_json::from_str(&out).unwrap_or_else(|e| panic!("{e}: {out}\n{messages}"));
+    assert_eq!((code, document["output"].as_str(), document["errors"].as_str()), (0, Some("OPEN 00000\nUJ 00000\n"), Some("OpenTP1: user journal, UJ code 1, 5 bytes: HELLO\n")), "{messages}");
+
+    let more = format!("{TRANSACTIONS}jnl-max-datasize = 32010\n");
+    let (code, out, messages) = p.run(&more, &[rpc1("OPEN", "OPEN"), length(32003), length(32002)].concat());
+    assert_eq!((code, out.as_str()), (0, "OPEN 00000\nUJ 01103\nUJ 00000\n"), "{messages}");
+    for wrong in ["31999", "4000001"] {
+        let (code, out, messages) = p.run(&format!("{TRANSACTIONS}jnl-max-datasize = {wrong}\n"), "    DISPLAY 'STARTED'\n");
+        assert!(code != 0 && out.is_empty() && messages.contains("jnl-max-datasize must be 32000 to 4000000"), "{wrong}: {code} {out} {messages}");
+    }
+}
+
 /// A service whose status is one which RPC without an answer never gives (PCBL0114, (9)).
 const NEVER: &str = "format = 1\n[opentp1]\n[[opentp1.services]]\ngroup = \"SVGRP\"\nname = \"GREET\"\nstatus = \"00311\"\n";
 
@@ -471,16 +572,22 @@ fn refused_programs_stop_the_run_before_it_starts_pcbl0074_pcbl0036_pcbl0166_pcb
 
 /// Each refused request code of the programs executed in part stops the run at its call, with its
 /// page, before anything of the call is done: CBLDCADM COMMAND (PCBL0033) and STATUS (PCBL0035),
-/// CBLDCRPC CLTSEND (PCBL0116) to SVRETRY (PCBL0128) but CALL, CLOSE and OPEN, and CBLDCTRN
-/// RMSELECT (PCBL0143).
+/// CBLDCRPC CLTSEND (PCBL0116) to SVRETRY (PCBL0128) but CALL, CLOSE and OPEN, CBLDCTRN
+/// RMSELECT (PCBL0143), CBLDCDAM HOLD (PCBL0041) and RLES (PCBL0045), and CBLDCTAM GST (PCBL0135) and INFO
+/// (PCBL0136), whose code is in the second parameter.
 #[test]
-fn refused_request_codes_pcbl0033_pcbl0035_pcbl0116_pcbl0128_pcbl0143() {
+fn refused_request_codes_pcbl0033_pcbl0035_pcbl0116_pcbl0128_pcbl0143_pcbl0041_pcbl0045_pcbl0135_pcbl0136() {
     use cobaltite_description::opentp1::{Does, REQUESTS};
     let p = Place::new("requests");
     let refused: Vec<_> = REQUESTS.iter().filter(|r| matches!(r.does, Does::Refused(_))).collect();
-    assert_eq!(refused.len(), 15);
+    assert_eq!(refused.len(), 19);
     for r in refused {
-        let procedure = format!("    MOVE '{}' TO RPC-CODE\n    DISPLAY 'BEFORE'\n    CALL '{}' USING RPC-AREA\n", r.code, r.program);
+        let (code, using) = match r.program {
+            "CBLDCDAM" => ("DAM-CODE", "DAM-AREA DAM-REQ"),
+            "CBLDCTAM" => ("TAM-CODE", "TAM-AREA TAM-REQ"),
+            _ => ("RPC-CODE", "RPC-AREA"),
+        };
+        let procedure = format!("    MOVE '{}' TO {code}\n    DISPLAY 'BEFORE'\n    CALL '{}' USING {using}\n", r.code, r.program);
         let (code, out, messages) = p.run(TRANSACTIONS, &procedure);
         let text = format!("not supported: CALL '{}' with the request code '{}' of OpenTP1 (3000-3-D55-A0 {})", r.program, r.code, r.page);
         assert!(code != 0 && out == "BEFORE\n" && messages.contains(&text) && messages.contains("nothing of the call was executed"), "{}: {code} {out} {messages}", r.code);
@@ -488,7 +595,7 @@ fn refused_request_codes_pcbl0033_pcbl0035_pcbl0116_pcbl0128_pcbl0143() {
 }
 
 /// What is refused where the call is made, after the DISPLAY before it: a program of which nothing
-/// is executed called by an identifier (CBLDCDAM, PCBL0038); a request code which is refused
+/// is executed called by an identifier (CBLDCMCF, PCBL0074); a request code which is refused
 /// (POLLANYR, PCBL0125); asynchronous RPC (C = 2) and a group with a domain (256), and more than
 /// 1 MB (PCBL0114); a status of the description which RPC without an answer (C = 1) never gives
 /// (PCBL0114, (9)); a service which `services` does not answer; CBLDCTRN with a description which
@@ -496,13 +603,13 @@ fn refused_request_codes_pcbl0033_pcbl0035_pcbl0116_pcbl0128_pcbl0143() {
 /// EXEC SQL; a text of the message log of more than 222 bytes (PCBL0073); no binary item where the
 /// page has PIC S9(9) COMP (PCBL0027).
 #[test]
-fn refused_at_the_call_pcbl0125_pcbl0114_pcbl0139_pcbl0073_pcbl0027() {
+fn refused_at_the_call_pcbl0125_pcbl0114_pcbl0139_pcbl0073_pcbl0027_pcbl0074() {
     let p = Place::new("calls");
     let open = rpc1("OPEN", "OPEN");
     let begin = trn("BEGIN", "BEGIN");
     let service = "    MOVE 'GREET' TO RPC-SERVICE\n    MOVE 'SVGRP' TO RPC-GROUP\n";
     let cases: Vec<(&str, String, String, &str)> = vec![
-        (SERVICES, String::new(), "    MOVE 'CBLDCDAM' TO WS-NAME\n    CALL WS-NAME USING RPC-AREA\n".into(), "not supported: CALL 'CBLDCDAM' of OpenTP1 (3000-3-D55-A0 PCBL0038) is not executed yet"),
+        (SERVICES, String::new(), "    MOVE 'CBLDCMCF' TO WS-NAME\n    CALL WS-NAME USING RPC-AREA\n".into(), "not supported: CALL 'CBLDCMCF' of OpenTP1 (3000-3-D55-A0 PCBL0074) is not executed yet"),
         (SERVICES, open.clone(), rpc("POLLANYR", "POLLANYR"), "not supported: CALL 'CBLDCRPC' with the request code 'POLLANYR' of OpenTP1 (3000-3-D55-A0 PCBL0125): asynchronous RPC is not executed"),
         (SERVICES, open.clone(), format!("{service}    MOVE 2 TO RPC-C\n{}", rpc("CALL", "C 2")), "with 2 in data name C, asynchronous RPC, which is not executed"),
         (SERVICES, open.clone(), format!("{service}    MOVE 256 TO RPC-C\n{}", rpc("CALL", "C 256")), "with 256 in data name C, a service group name with a domain, which is not executed"),
@@ -528,8 +635,8 @@ fn refused_at_the_call_pcbl0125_pcbl0114_pcbl0139_pcbl0073_pcbl0027() {
 /// point no manual settles, refused by default and at the other levels, as no source may be
 /// measured for OpenTP1 and no choice is recorded; nothing of the call is executed:
 /// - UTP001: without a successful OPEN before it, BEGIN, GET, COMPLETE and CLOSE (PCBL0124); after an
-///   OPEN which failed also CALL, CBLDCLOG and MAINLOOP, as it was called (PCBL0114, PCBL0073,
-///   PCBL0129);
+///   OPEN which failed also CALL, CBLDCLOG, CBLDCJNL and MAINLOOP, as it was called (PCBL0114, PCBL0073,
+///   PCBL0063, PCBL0129);
 /// - UTP002: after CLOSE, another program, OPEN and CLOSE (PCBL0115), also with a request code which
 ///   is none or is refused;
 /// - UTP003: CBLDCTRN with atomic-update = false (PCBL0139, PCBL0140, PCBL0142);
@@ -559,12 +666,14 @@ fn points_no_page_settles_are_refused_at_every_level_utp001_to_utp005_pcbl0124_p
         ("UTP001", TRANSACTIONS, &failed, begin.clone(), what("CBLDCTRN", "BEGIN", "PCBL0139", without)),
         ("UTP001", TRANSACTIONS, &failed, rpc("CALL", "CALL"), what("CBLDCRPC", "CALL", "PCBL0114", without)),
         ("UTP001", TRANSACTIONS, &failed, LOG.into(), what("CBLDCLOG", "PRINT", "PCBL0073", without)),
+        ("UTP001", TRANSACTIONS, &failed, UJPUT.into(), what("CBLDCJNL", "UJPUT", "PCBL0063", without)),
         ("UTP001", TRANSACTIONS, &failed, MAINLOOP.into(), what("CBLDCRSV", "MAINLOOP", "PCBL0129", without)),
         ("UTP002", TRANSACTIONS, &closed, begin.clone(), after("CBLDCTRN", "BEGIN")),
         ("UTP002", TRANSACTIONS, &closed, open.clone(), after("CBLDCRPC", "OPEN")),
         ("UTP002", TRANSACTIONS, &closed, rpc1("CLOSE", "CLOSE"), after("CBLDCRPC", "CLOSE")),
         ("UTP002", TRANSACTIONS, &closed, rpc1("XX", "XX"), after("CBLDCRPC", "XX")),
         ("UTP002", TRANSACTIONS, &closed, rpc1("POLLANYR", "POLLANYR"), after("CBLDCRPC", "POLLANYR")),
+        ("UTP002", TRANSACTIONS, &closed, UJPUT.into(), after("CBLDCJNL", "UJPUT")),
         ("UTP003", no_attribute, &open, begin.clone(), what("CBLDCTRN", "BEGIN", "PCBL0139", from)),
         ("UTP003", no_attribute, &open, trn("C-COMMIT", "C-COMMIT"), what("CBLDCTRN", "C-COMMIT", "PCBL0140", from)),
         ("UTP003", no_attribute, &open, trn("INFO", "INFO"), what("CBLDCTRN", "INFO", "PCBL0142", from)),
@@ -574,6 +683,7 @@ fn points_no_page_settles_are_refused_at_every_level_utp001_to_utp005_pcbl0124_p
         ("UTP005", TRANSACTIONS, "", "    CALL 'CBLDCRPC' USING SHORT\n".into(), "SHORT has 4 bytes, but the request code and the status code of CALL 'CBLDCRPC' (PCBL0027) needs 13".into()),
         ("UTP005", TRANSACTIONS, &open, "    MOVE 'GET' TO LCK-CODE\n    CALL 'CBLDCLCK' USING LCK-AREA SHORT\n".into(), "SHORT has 4 bytes, but the layout of its page up to byte 48 needs 48".into()),
         ("UTP005", TRANSACTIONS, "", "    MOVE 'OPEN' TO TRN-CODE\n    CALL 'CBLDCRPC' USING TRN-AREA\n".into(), "TRN-AREA has 16 bytes, but the PIC S9(9) COMP at byte 16 needs 20".into()),
+        ("UTP005", TRANSACTIONS, &open, "    MOVE 5 TO SO-LEN\n    CALL 'CBLDCJNL' USING JNL-AREA SHORT-OUT\n".into(), "SHORT-OUT has 6 bytes, but the PIC S9(9) COMP at byte 4 needs 8".into()),
         ("UTP005", SERVICES, &open, format!("{service}    CALL 'CBLDCRPC' USING RPC-AREA RPC-IN SHORT-OUT\n"), "SHORT-OUT has 6 bytes, but the answer of the service with its length (data names I and J) needs 9".into()),
     ];
     for (code, description, first, call, place) in &cases {
@@ -789,11 +899,12 @@ fn service_groups_have_files_of_their_own_pcbl0114() {
 }
 
 /// A file which one process of the run has open (PCBL0114, (9)) is not opened by another unless both
-/// only read it: each would have its own copy, and one would lose what the other wrote. The run is
-/// refused at the OPEN, by whichever process and also for USING and GIVING of SORT. Closed files are there for
-/// all, with what each wrote.
+/// only read it: each would have its own copy, and one would lose what the other wrote. With Micro Focus the OPEN has the
+/// status 9/065 (BKFHFHSHAFS012), as the file is shared with no other user (BKFHFHSHAFS002; Sharing Mode, HRLHLHCPRO01U019, and
+/// the table of OPEN, HRLHLHPDFA07), also for USING and GIVING of SORT. With AUTOLOCK, and in other dialects, the run is
+/// refused at the OPEN, by whichever process. Closed files are there for all, with what each wrote.
 #[test]
-fn processes_do_not_share_an_open_file_pcbl0114() {
+fn processes_do_not_share_an_open_file_pcbl0114_hrlhlhcpro01u019_hrlhlhpdfa07_bkfhfhshafs012() {
     let p = Place::new("shared-file");
     let store = fixed(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. STORE.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO 'STORE' ORGANIZATION INDEXED\n        ACCESS DYNAMIC RECORD KEY K FILE STATUS S.\n\
@@ -828,7 +939,32 @@ fn processes_do_not_share_an_open_file_pcbl0114() {
     let (code, out, messages) = p.run_programs(&[], &description, &(made.clone() + &procedure), &others);
     assert_eq!((code, out), (0, format!("{start}{expected}")), "{messages}");
     let (run, g) = ("the run itself", "the process of the service group G");
-    for (first, last, file, holder) in [
+    // Micro Focus: the status 9/065, whose second byte is X"41", and the file stays as the other one has it. SORT has none to give
+    // it to.
+    let answer = |group: &str| format!("{group} 00000\n  0002 [OK        ]\n");
+    let steps = [mine("UPDT--"), theirs("G", "UPDT--"), mine("ADDSC1"), mine("SHUT--"), theirs("G", "UPDT--"), theirs("G", "FINDC1"), mine("LOOK--"), theirs("G", "SHUT--"), theirs("G", "LOOK--"), mine("MAKE--"), theirs("H", "UPDT--")].concat();
+    let expected = format!(
+        "{start}UPDT -- 00\nUPDT -- 9A\n{a}ADDS C1 00\nSHUT -- 00\nUPDT -- 00\n{a}FIND C1 00\n{a}LOOK -- 9A\nSHUT -- 00\n{a}LOOK -- 00\n{a}MAKE -- 9A\nUPDT -- 9A\n{}",
+        answer("H"),
+        a = answer("G")
+    );
+    let (code, out, messages) = p.run_programs(&[], &description, &(made.clone() + &steps), &others);
+    assert_eq!((code, out), (0, expected), "{messages}");
+    for (first, last, file) in [(mine("UPDT--"), call("G", "SORT", 0, 10, "SORT"), "FROM-F"), (mine("LOOK--"), call("G", "KEEP", 0, 10, "KEEP"), "TO-F")] {
+        let (code, out, messages) = p.run_programs(&[], &description, &format!("{made}{first}    DISPLAY 'BEFORE'\n{last}"), &others);
+        assert!(code != 0 && out.ends_with("BEFORE\n") && messages.contains(&format!("opening {file} (STORE) failed with the status 9/065")), "{code} {out}\n{messages}");
+    }
+    // Where both can have it open by locks for each record, with AUTOLOCK (HRCDRHCDIR1F), FILESHARE (HRCDRHCDIR36) and MS
+    // (HRLHLHDMSO01U913), it is refused, and so it is with a version or dialect whose rule is another or not told.
+    for (dialect, rules) in [("MF:10", "MF"), ("GC", "GC")] {
+        p.run_programs(&[], &description, "", &others);
+        p.write("main.cbl", &program(&format!("{made}{}    DISPLAY 'BEFORE'\n{}", mine("UPDT--"), theirs("G", "UPDT--"))));
+        let sources = ["p0.cbl", "p1.cbl", "p2.cbl", "p3.cbl", "p4.cbl", "p5.cbl"];
+        let arguments: Vec<&str> = RUN.iter().map(|a| if *a == "MF" { dialect } else { *a }).chain(["--rules", rules]).chain(sources).collect();
+        let (code, out, messages) = shown(p.command(&arguments).output().unwrap());
+        assert!(code != 0 && out.ends_with("BEFORE\n") && messages.contains("not supported: opening F (") && messages.contains("a file which the run itself has open"), "{dialect}: {code} {out}\n{messages}");
+    }
+    let refused = [
         (mine("UPDT--"), theirs("G", "UPDT--"), "F", run),
         (mine("UPDT--"), theirs("G", "LOOK--"), "F", run),
         (mine("LOOK--"), theirs("G", "UPDT--"), "F", run),
@@ -838,10 +974,20 @@ fn processes_do_not_share_an_open_file_pcbl0114() {
         (theirs("G", "UPDT--"), theirs("H", "UPDT--"), "F", g),
         (mine("UPDT--"), call("G", "SORT", 0, 10, "SORT"), "FROM-F", run),
         (mine("LOOK--"), call("G", "KEEP", 0, 10, "KEEP"), "TO-F", run),
-    ] {
-        let (code, out, messages) = p.run_programs(&[], &description, &format!("{made}{first}    DISPLAY 'BEFORE'\n{last}"), &others);
-        assert!(code != 0 && out.ends_with("BEFORE\n"), "{code} {out}\n{messages}");
-        assert!(messages.contains(&format!("not supported: opening {file} (")) && messages.contains(&format!("a file which {holder} has open: processes of the run (PCBL0114, (9)) can have the same file open only if all of them read it")), "{holder}\n{messages}");
+    ];
+    // The first three cases, I-O and I-O, I-O and INPUT, INPUT and I-O, are only of STORE, which has the last two directives alone: with
+    // MS the COMP items of the other programs would not be binary.
+    let directives: [(&str, &[&str], usize); 3] = [("AUTOLOCK", &["--directives", "AUTOLOCK"], refused.len()), ("FILESHARE", &[], 3), ("MS\"2\"", &[], 3)];
+    for (directive, options, cases) in directives {
+        let mut others = others.clone();
+        if options.is_empty() {
+            others[0].insert_str(0, &format!("      $SET {directive}\n"));
+        }
+        for (first, last, file, holder) in &refused[..cases] {
+            let (code, out, messages) = p.run_programs(options, &description, &format!("{made}{first}    DISPLAY 'BEFORE'\n{last}"), &others);
+            assert!(code != 0 && out.ends_with("BEFORE\n"), "{directive}: {code} {out}\n{messages}");
+            assert!(messages.contains(&format!("not supported: opening {file} (")) && messages.contains(&format!("a file which {holder} has open: processes of the run (PCBL0114, (9)) can have the same file open only if all of them read it")), "{directive}, {holder}\n{messages}");
+        }
     }
 }
 
@@ -1237,4 +1383,997 @@ fn compiled_programs_refuse_opentp1_pcbl0124() {
         let (code, out, messages) = shown(run);
         assert!(code != 0 && out.is_empty() && messages.contains("not supported: [opentp1] in the description of a compiled program"), "{code} {out}\n{messages}");
     }
+}
+
+// -- DAM files and TAM tables --------------------------------------------------
+
+fn literal(text: &str) -> String {
+    if text.is_empty() { "SPACES".into() } else { format!("'{text}'") }
+}
+
+/// CBLDCDAM with the request code `code`, the items of one byte from byte 4 of id2 on, and the ranges of blocks; displays `label`,
+/// the status code and the start of the first `shown` blocks of the data.
+fn dam_as(code: &str, kinds: &str, ranges: &[(u32, u32)], length: Option<u32>, shown: usize, label: &str) -> String {
+    let mut s = format!("    MOVE '{code}' TO DAM-CODE\n    MOVE {} TO DAM-KINDS\n", literal(kinds));
+    if !ranges.is_empty() {
+        let blocks: u32 = ranges.iter().map(|&(i, j)| if j > i { j - i + 1 } else { 1 }).sum();
+        s += &format!("    MOVE {} TO DAM-D\n    MOVE {} TO DAM-E\n", ranges.len(), length.unwrap_or(blocks * 504));
+    }
+    for (k, (i, j)) in ranges.iter().enumerate() {
+        s += &format!("    MOVE {i} TO DAM-I({n})\n    MOVE {j} TO DAM-J({n})\n", n = k + 1);
+    }
+    let data = if matches!(code, "OPEN" | "CLOS" | "STRT" | "END") { "" } else { " DAM-DATA" };
+    s += &format!("    CALL 'CBLDCDAM' USING DAM-AREA DAM-REQ{data}\n    DISPLAY '{label} ' DAM-STATUS\n");
+    (1..=shown).for_each(|n| s += &format!("    DISPLAY '  ' DAM-BLOCK({n})(1:2)\n"));
+    s
+}
+
+fn dam(code: &str, kinds: &str, ranges: &[(u32, u32)], label: &str) -> String {
+    dam_as(code, kinds, ranges, None, 0, label)
+}
+
+/// READ for reference without a lock, and what it reads.
+fn look(from: u32, to: u32, label: &str) -> String {
+    dam_as("READ", "RN", &[(from, to)], None, (to.max(from) - from + 1) as usize, label)
+}
+
+fn fill(with: char) -> String {
+    format!("    MOVE ALL '{with}' TO DAM-DATA\n")
+}
+
+/// CBLDCTAM with the request code `code`, the items F to I of id2 and a key; displays `label`, the status code and the record.
+fn tam(code: &str, items: &str, key: &str, label: &str) -> String {
+    let (items, key) = (literal(items), literal(key));
+    format!("    MOVE '{code}' TO TAM-CODE\n    MOVE {items} TO TAM-ITEMS\n    MOVE {key} TO TAM-KEY\n    CALL 'CBLDCTAM' USING TAM-AREA TAM-REQ TAM-KEY\n        TAM-REC\n    DISPLAY '{label} ' TAM-STATUS ' [' TAM-REC ']'\n")
+}
+
+/// A FxxR or FxxU, after which the record is what it found, or spaces.
+fn get(code: &str, items: &str, key: &str, label: &str) -> String {
+    format!("    MOVE SPACES TO TAM-REC\n{}", tam(code, items, key, label))
+}
+
+/// A MFY, MFYS or STR of a record with this key.
+fn put(code: &str, record: &str, label: &str) -> String {
+    format!("    MOVE '{record}' TO TAM-REC\n{}", tam(code, "", &record[..4], label))
+}
+
+fn named(item: &str, name: &str) -> String {
+    format!("    MOVE '{name}' TO {item}\n")
+}
+
+/// `[opentp1]` with `keys`, the recoverable DAM file ACCOUNT of 10 blocks, WORK of 4, which is not recoverable, and the TAM
+/// tables HASHED, TREE, FIXED, NOKEY, LONG and ONE.
+fn files_with(keys: &str) -> String {
+    let dam = |name: &str, rest: &str| format!("[[opentp1.dam]]\nname = \"{name}\"\nfile = \"{name}.dam\"\nblock-length = 504\n{rest}");
+    let tam = |name: &str, length: u32, most: u32, rest: &str| format!("[[opentp1.tam]]\nname = \"{name}\"\nfile = \"{name}.tam\"\nrecord-length = {length}\nkey-length = 4\nkey-offset = 0\nrecords = {most}\n{rest}");
+    [
+        format!("format = 1\n[opentp1]\n{keys}"),
+        dam("ACCOUNT", "physical-name = \"/opentp1/dam/account\"\n"),
+        dam("WORK", "recoverable = false\nphysical-name = \"/opentp1/dam/work\"\n"),
+        tam("HASHED", 10, 3, "index = \"hash\"\naccess = \"write\"\n"),
+        tam("TREE", 10, 5, "index = \"tree\"\naccess = \"reclck\"\n"),
+        tam("FIXED", 10, 3, "index = \"tree\"\n"),
+        tam("NOKEY", 10, 3, "index = \"hash\"\naccess = \"rewrite\"\nkey-in-data = false\n"),
+        tam("LONG", 32768, 2, "index = \"hash\"\naccess = \"write\"\n"),
+        tam("ONE", 10, 3, "index = \"hash\"\naccess = \"write\"\n"),
+    ]
+    .concat()
+}
+
+fn files() -> String {
+    files_with("atomic-update = true\n")
+}
+
+impl Place {
+    /// The files of [`files_with`] as they are before a run.
+    fn with_files(self) -> Place {
+        self.write("ACCOUNT.dam", &('0'..='9').map(|c| c.to_string().repeat(504)).collect::<String>());
+        self.write("WORK.dam", &('a'..='d').map(|c| c.to_string().repeat(504)).collect::<String>());
+        for name in ["HASHED", "TREE", "FIXED", "NOKEY"] {
+            self.write(&format!("{name}.tam"), "K001AAAAAAK003CCCCCCK005EEEEEE");
+        }
+        self.write("LONG.tam", &format!("K001{}", "L".repeat(32764)));
+        self.write("ONE.tam", "K001AAAAAA");
+        self
+    }
+
+    fn read(&self, name: &str) -> String {
+        std::fs::read_to_string(self.0.join(name)).unwrap()
+    }
+
+    /// The first character of each block of a DAM file, all of whose characters are the same.
+    fn blocks(&self, name: &str) -> String {
+        let all = self.read(name);
+        all.as_bytes().chunks(504).map(|b| if b.iter().all(|c| *c == b[0]) { b[0] as char } else { '?' }).collect()
+    }
+}
+
+/// A recoverable DAM file: OPEN (PCBL0042), READ (PCBL0043), REWT (PCBL0044), WRIT (PCBL0048) and CLOS (PCBL0039). Outside a
+/// transaction only READ for reference without a lock, else 01600 (table 4-5 of 3000-3-D51-A0, PROG0147). In one, by table 4-1
+/// (PROG0143): REWT without READ for update, or again, and WRIT after such a READ give 01605. What it changes is seen by it at once
+/// and goes to the file with the commit; a rollback leaves the file. J = 0 is the block I alone. A file opened before the
+/// transaction cannot be closed in it (01600); one opened in it is closed by its end (01603 then).
+#[test]
+fn recoverable_dam_files_pcbl0042_pcbl0043_pcbl0044_pcbl0048_pcbl0039_prog0143() {
+    let p = Place::new("dam").with_files();
+    let procedure = [
+        rpc1("OPEN", "OPEN"),
+        dam("OPEN", "BN", &[], "DAM OPEN"),
+        dam("OPEN", "BN", &[], "DAM OPEN AGAIN"),
+        look(1, 3, "READ"),
+        dam("READ", "RE", &[(1, 0)], "READ WITH LOCK OUTSIDE"),
+        dam("READ", "M", &[(1, 0)], "READ FOR UPDATE OUTSIDE"),
+        dam("WRIT", "", &[(1, 0)], "WRIT OUTSIDE"),
+        dam("REWT", "U", &[(1, 0)], "REWT OUTSIDE"),
+        trn("BEGIN", "BEGIN"),
+        dam("REWT", "U", &[(1, 0)], "REWT WITHOUT READ"),
+        dam_as("READ", "M", &[(1, 0), (4, 5)], None, 3, "READ FOR UPDATE"),
+        dam("WRIT", "", &[(4, 0)], "WRIT AFTER READ"),
+        fill('x'),
+        dam("REWT", "U", &[(1, 0), (1, 0)], "REWT TWICE IN ONE"),
+        dam("REWT", "U", &[(1, 0)], "REWT"),
+        dam("REWT", "U", &[(1, 0)], "REWT AGAIN"),
+        look(1, 0, "READ"),
+        dam("REWT", "C", &[(4, 5)], "CANCEL"),
+        dam("REWT", "C", &[(4, 0)], "CANCEL AGAIN"),
+        dam("WRIT", "", &[(4, 0)], "WRIT"),
+        fill('y'),
+        dam("WRIT", "", &[(4, 0)], "WRIT AGAIN"),
+        dam("REWT", "U", &[(4, 0)], "REWT AFTER WRIT"),
+        dam("CLOS", "", &[], "CLOS INSIDE"),
+        trn("C-COMMIT", "C-COMMIT"),
+        fill('z'),
+        dam("WRIT", "", &[(0, 0)], "WRIT"),
+        trn("C-ROLL", "C-ROLL"),
+        look(0, 4, "READ"),
+        trn("U-COMMIT", "U-COMMIT"),
+        dam("CLOS", "", &[], "CLOS"),
+        dam("CLOS", "", &[], "CLOS AGAIN"),
+        trn("BEGIN", "BEGIN"),
+        dam("OPEN", "F", &[], "OPEN THE WHOLE FILE"),
+        fill('w'),
+        dam("WRIT", "", &[(9, 0)], "WRIT"),
+        trn("U-COMMIT", "U-COMMIT"),
+        dam("CLOS", "", &[], "CLOS AFTER THE END"),
+    ]
+    .concat();
+    let (code, out, messages) = p.run(&files(), &procedure);
+    let expected = "OPEN 00000\nDAM OPEN 00000\nDAM OPEN AGAIN 01608\nREAD 00000\n  11\n  22\n  33\nREAD WITH LOCK OUTSIDE 01600\nREAD FOR UPDATE OUTSIDE 01600\n\
+                    WRIT OUTSIDE 01600\nREWT OUTSIDE 01600\nBEGIN 00000\nREWT WITHOUT READ 01605\nREAD FOR UPDATE 00000\n  11\n  44\n  55\nWRIT AFTER READ 01605\n\
+                    REWT TWICE IN ONE 01605\nREWT 00000\nREWT AGAIN 01605\nREAD 00000\n  xx\nCANCEL 00000\nCANCEL AGAIN 01605\nWRIT 00000\nWRIT AGAIN 00000\nREWT AFTER WRIT 01605\n\
+                    CLOS INSIDE 01600\nC-COMMIT 00000\nWRIT 00000\nC-ROLL 00000\nREAD 00000\n  00\n  xx\n  22\n  33\n  yy\nU-COMMIT 00000\nCLOS 00000\nCLOS AGAIN 01603\n\
+                    BEGIN 00000\nOPEN THE WHOLE FILE 00000\nWRIT 00000\nU-COMMIT 00000\nCLOS AFTER THE END 01603\n";
+    assert_eq!((code, out.as_str()), (0, expected), "{messages}");
+    assert_eq!(p.blocks("ACCOUNT.dam"), "0x23y5678w");
+}
+
+/// Tables 4-1 and 4-3 of 3000-3-D51-A0 (PROG0143, PROG0147) go by the call before (前回呼び出した関数): after READ for update and then
+/// READ for reference of a block, with a lock or without, REWT gives 01605 and WRIT is possible; after another READ for
+/// update REWT is possible again.
+#[test]
+fn dam_updates_after_a_read_for_reference_prog0143_prog0147_pcbl0044_pcbl0048() {
+    let p = Place::new("dam-since").with_files();
+    let steps = [
+        dam("READ", "M", &[(0, 0)], "READ FOR UPDATE"),
+        look(0, 0, "READ"),
+        fill('x'),
+        dam("REWT", "U", &[(0, 0)], "REWT"),
+        dam("REWT", "C", &[(0, 0)], "CANCEL"),
+        dam("WRIT", "", &[(0, 0)], "WRIT"),
+        dam("READ", "M", &[(1, 0)], "READ FOR UPDATE"),
+        dam("READ", "RE", &[(1, 0)], "READ WITH LOCK"),
+        fill('y'),
+        dam("REWT", "U", &[(1, 0)], "REWT"),
+        dam("WRIT", "", &[(1, 0)], "WRIT"),
+        dam("READ", "M", &[(2, 0)], "READ FOR UPDATE"),
+        look(2, 0, "READ"),
+        dam("READ", "M", &[(2, 0)], "READ FOR UPDATE"),
+        fill('z'),
+        dam("REWT", "U", &[(2, 0)], "REWT"),
+    ]
+    .concat();
+    let procedure = [
+        rpc1("OPEN", "OPEN"),
+        dam("OPEN", "BN", &[], "DAM OPEN"),
+        trn("BEGIN", "BEGIN"),
+        steps.clone(),
+        trn("U-COMMIT", "U-COMMIT"),
+        named("DAM-NAME", "WORK"),
+        dam("STRT", "", &[], "STRT"),
+        dam("OPEN", "BN", &[], "DAM OPEN"),
+        steps,
+    ]
+    .concat();
+    let (code, out, messages) = p.run(&files(), &procedure);
+    let done = |first: &str, third: &str| {
+        format!(
+            "READ FOR UPDATE 00000\nREAD 00000\n  {first}\nREWT 01605\nCANCEL 01605\nWRIT 00000\nREAD FOR UPDATE 00000\nREAD WITH LOCK 00000\nREWT 01605\nWRIT 00000\n\
+             READ FOR UPDATE 00000\nREAD 00000\n  {third}\nREAD FOR UPDATE 00000\nREWT 00000\n"
+        )
+    };
+    let expected = format!("OPEN 00000\nDAM OPEN 00000\nBEGIN 00000\n{}U-COMMIT 00000\nSTRT 00000\nDAM OPEN 00000\n{}", done("00", "22"), done("aa", "cc"));
+    assert_eq!((code, out), (0, expected), "{messages}");
+    assert_eq!((p.blocks("ACCOUNT.dam"), p.blocks("WORK.dam")), ("xyz3456789".into(), "xyzd".into()));
+}
+
+/// The other status codes of CBLDCDAM: 01600 without CBLDCRPC('OPEN    ') before it, 01690 and 01691 for the interface and the
+/// request code, 01610 and 01601 for a name which is none or not defined, 01611 for the items of one byte, 01609 for D below 1,
+/// 01606 for blocks which are not there, 01604 and 01641 for the length E, 01603 for the descriptor (PCBL0039, PCBL0042, PCBL0043,
+/// PCBL0044, PCBL0048). A lock of the whole file is only for a file opened in a transaction (01600).
+#[test]
+fn status_codes_of_dam_pcbl0039_pcbl0042_pcbl0043_pcbl0044_pcbl0048() {
+    let p = Place::new("dam-codes").with_files();
+    let wrong = |code: &str, kinds: &str, range, e, label: &str| dam_as(code, kinds, &[range], Some(e), 0, label);
+    let procedure = [
+        dam("OPEN", "BN", &[], "BEFORE"),
+        named("DAM-IF", "DCDAMINT"),
+        dam("OPEN", "BN", &[], "INTERFACE"),
+        named("DAM-IF", "DCDAMSVC"),
+        dam("XXXX", "BN", &[], "CODE"),
+        rpc1("OPEN", "OPEN"),
+        named("DAM-NAME", "1BAD"),
+        dam("OPEN", "BN", &[], "NAME"),
+        named("DAM-NAME", "NONE"),
+        dam("OPEN", "BN", &[], "NOT DEFINED"),
+        named("DAM-NAME", "ACCOUNT"),
+        dam("OPEN", "XN", &[], "F X"),
+        dam("OPEN", "BX", &[], "G X"),
+        dam("OPEN", "F", &[], "WHOLE OUTSIDE"),
+        dam("OPEN", "B", &[], "DAM OPEN"),
+        dam("READ", "XN", &[(1, 0)], "READ G X"),
+        dam("READ", "RX", &[(1, 0)], "READ L X"),
+        dam("READ", "RN", &[(3, 2)], "J BELOW I"),
+        dam("READ", "RN", &[(0, 10)], "J TOO HIGH"),
+        dam("READ", "RN", &[(10, 0)], "I TOO HIGH"),
+        wrong("READ", "RN", (1, 0), 503, "READ SHORT"),
+        wrong("READ", "RN", (1, 0), 505, "READ LONG"),
+        "    MOVE 0 TO DAM-D\n    CALL 'CBLDCDAM' USING DAM-AREA DAM-REQ DAM-DATA\n    DISPLAY 'D 0 ' DAM-STATUS\n".into(),
+        trn("BEGIN", "BEGIN"),
+        dam("WRIT", "X", &[(1, 0)], "WRIT G X"),
+        wrong("WRIT", "", (1, 0), 503, "WRIT SHORT"),
+        wrong("WRIT", "", (1, 0), 505, "WRIT LONG"),
+        dam("READ", "M", &[(1, 0)], "READ FOR UPDATE"),
+        dam("REWT", "X", &[(1, 0)], "REWT G X"),
+        wrong("REWT", "U", (1, 0), 503, "REWT SHORT"),
+        wrong("REWT", "U", (1, 0), 505, "REWT LONG"),
+        trn("U-COMMIT", "U-COMMIT"),
+        "    MOVE 99 TO DAM-H\n".into(),
+        dam("READ", "RN", &[(1, 0)], "DESCRIPTOR"),
+    ]
+    .concat();
+    let (code, out, messages) = p.run(&files(), &procedure);
+    let expected = "BEFORE 01600\nINTERFACE 01690\nCODE 01691\nOPEN 00000\nNAME 01610\nNOT DEFINED 01601\nF X 01611\nG X 01611\nWHOLE OUTSIDE 01600\nDAM OPEN 00000\n\
+                    READ G X 01611\nREAD L X 01611\nJ BELOW I 01606\nJ TOO HIGH 01606\nI TOO HIGH 01606\nREAD SHORT 01604\nREAD LONG 00000\nD 0 01609\nBEGIN 00000\n\
+                    WRIT G X 01611\nWRIT SHORT 01604\nWRIT LONG 01641\nREAD FOR UPDATE 00000\nREWT G X 01611\nREWT SHORT 01604\nREWT LONG 01641\nU-COMMIT 00000\nDESCRIPTOR 01603\n";
+    assert_eq!((code, out.as_str()), (0, expected), "{messages}");
+    assert_eq!(p.blocks("ACCOUNT.dam"), "0123456789");
+    // Without the transaction attribute (atomic-update = false): 01600 for a recoverable file, and for another one before STRT.
+    let procedure = [
+        rpc1("OPEN", "OPEN"),
+        dam("OPEN", "BN", &[], "ACCOUNT"),
+        dam_as("STAT", "", &[], None, 0, "STAT"),
+        named("DAM-NAME", "WORK"),
+        dam("OPEN", "BN", &[], "WORK"),
+        dam("STRT", "", &[], "STRT"),
+        dam("OPEN", "BN", &[], "WORK"),
+    ]
+    .concat();
+    let (code, out, messages) = p.run(&files_with("atomic-update = false\n"), &procedure);
+    assert_eq!((code, out.as_str()), (0, "OPEN 00000\nACCOUNT 01600\nSTAT 01600\nWORK 01600\nSTRT 00000\nWORK 00000\n"), "{messages}");
+}
+
+/// A DAM file which is not recoverable: STRT (PCBL0047) comes first, else OPEN gives 01605, and again it gives 01647; END (PCBL0040)
+/// closes its files, and without STRT gives 01605. Both take two or three parameters. Its blocks go to the file at once, also
+/// outside a transaction and before a rollback; WRIT after READ for update is allowed, after which REWT gives 01605 (table 4-3 of
+/// 3000-3-D51-A0, PROG0147).
+#[test]
+fn dam_files_which_are_not_recoverable_pcbl0040_pcbl0047_prog0147() {
+    let p = Place::new("dam-work").with_files();
+    let procedure = [
+        rpc1("OPEN", "OPEN"),
+        named("DAM-NAME", "WORK"),
+        dam("OPEN", "BN", &[], "DAM OPEN"),
+        dam("CLOS", "", &[], "CLOS"),
+        dam("END", "", &[], "END"),
+        "    MOVE 'STRT' TO DAM-CODE\n    CALL 'CBLDCDAM' USING DAM-AREA DAM-REQ DAM-PHYS\n    DISPLAY 'STRT ' DAM-STATUS\n".into(),
+        dam("STRT", "", &[], "STRT AGAIN"),
+        dam("OPEN", "FN", &[], "DAM OPEN"),
+        fill('x'),
+        dam("WRIT", "", &[(0, 0)], "WRIT"),
+        dam("REWT", "U", &[(1, 0)], "REWT WITHOUT READ"),
+        dam("READ", "M", &[(1, 0)], "READ FOR UPDATE"),
+        fill('y'),
+        dam("REWT", "U", &[(1, 0)], "REWT"),
+        dam("REWT", "U", &[(1, 0)], "REWT AGAIN"),
+        dam("READ", "M", &[(2, 0)], "READ FOR UPDATE"),
+        fill('z'),
+        dam("WRIT", "", &[(2, 0)], "WRIT"),
+        dam("REWT", "U", &[(2, 0)], "REWT AFTER WRIT"),
+        trn("BEGIN", "BEGIN"),
+        fill('w'),
+        dam("WRIT", "", &[(3, 0)], "WRIT"),
+        trn("U-ROLL", "U-ROLL"),
+        look(0, 3, "READ"),
+        dam("CLOS", "", &[], "CLOS"),
+        dam("OPEN", "BN", &[], "DAM OPEN"),
+        dam("END", "", &[], "END"),
+        dam("STRT", "", &[], "STRT"),
+        look(0, 0, "READ"),
+    ]
+    .concat();
+    let (code, out, messages) = p.run(&files(), &procedure);
+    let expected = "OPEN 00000\nDAM OPEN 01605\nCLOS 01600\nEND 01605\nSTRT 00000\nSTRT AGAIN 01647\nDAM OPEN 00000\nWRIT 00000\nREWT WITHOUT READ 01605\nREAD FOR UPDATE 00000\n\
+                    REWT 00000\nREWT AGAIN 01605\nREAD FOR UPDATE 00000\nWRIT 00000\nREWT AFTER WRIT 01605\nBEGIN 00000\nWRIT 00000\nU-ROLL 00000\nREAD 00000\n  xx\n  yy\n  zz\n  ww\n\
+                    CLOS 00000\nDAM OPEN 00000\nEND 00000\nSTRT 00000\nREAD 01603\n  xx\n";
+    assert_eq!((code, out.as_str()), (0, expected), "{messages}");
+    assert_eq!(p.blocks("WORK.dam"), "xyzw");
+}
+
+/// `dam-update-block` (`dam_update_block`, DEFI0104 of 3000-3-D52-E0): 01613 for more blocks read for update or written in a
+/// transaction; with `dam-update-block-over = "flush"` only those which are read for update and not rewritten count; 01648
+/// for a file which is not recoverable (PCBL0043, PCBL0048). Without the key it is 8.
+#[test]
+fn dam_update_block_defi0104_pcbl0043_pcbl0048() {
+    let p = Place::new("dam-blocks").with_files();
+    let start = [rpc1("OPEN", "OPEN"), dam("OPEN", "BN", &[], "DAM OPEN"), trn("BEGIN", "BEGIN")].concat();
+    let begun = "OPEN 00000\nDAM OPEN 00000\nBEGIN 00000\n";
+    let limit = |rest: &str| files_with(&format!("atomic-update = true\ndam-update-block = 3\n{rest}"));
+    let procedure = [
+        start.clone(),
+        dam("READ", "M", &[(0, 1)], "READ 2"),
+        dam("WRIT", "", &[(2, 0)], "WRIT 1"),
+        dam("WRIT", "", &[(3, 0)], "WRIT 1"),
+        dam("REWT", "U", &[(0, 1)], "REWT 2"),
+        dam("WRIT", "", &[(3, 0)], "WRIT 1"),
+        trn("C-ROLL", "C-ROLL"),
+        dam("WRIT", "", &[(0, 2)], "WRIT 3"),
+        dam("READ", "M", &[(3, 0)], "READ 1"),
+    ]
+    .concat();
+    let (code, out, messages) = p.run(&limit(""), &procedure);
+    let expected = format!("{begun}READ 2 00000\nWRIT 1 00000\nWRIT 1 01613\nREWT 2 00000\nWRIT 1 01613\nC-ROLL 00000\nWRIT 3 00000\nREAD 1 01613\n");
+    assert_eq!((code, out), (0, expected), "{messages}");
+    let procedure = [
+        start.clone(),
+        dam("READ", "M", &[(0, 2)], "READ 3"),
+        dam("READ", "M", &[(3, 0)], "READ 1"),
+        dam("WRIT", "", &[(3, 0)], "WRIT 1"),
+        dam("REWT", "U", &[(0, 2)], "REWT 3"),
+        dam("WRIT", "", &[(3, 5)], "WRIT 3"),
+        dam("WRIT", "", &[(6, 0)], "WRIT 1"),
+    ]
+    .concat();
+    let (code, out, messages) = p.run(&limit("dam-update-block-over = \"flush\"\n"), &procedure);
+    assert_eq!((code, out), (0, format!("{begun}READ 3 00000\nREAD 1 01613\nWRIT 1 01613\nREWT 3 00000\nWRIT 3 00000\nWRIT 1 00000\n")), "{messages}");
+    let (code, out, messages) = p.run(&files(), &[start, dam("WRIT", "", &[(0, 7)], "WRIT 8"), dam("WRIT", "", &[(8, 0)], "WRIT 1")].concat());
+    assert_eq!((code, out), (0, format!("{begun}WRIT 8 00000\nWRIT 1 01613\n")), "{messages}");
+    let procedure = [
+        rpc1("OPEN", "OPEN"),
+        named("DAM-NAME", "WORK"),
+        dam("STRT", "", &[], "STRT"),
+        dam("OPEN", "BN", &[], "DAM OPEN"),
+        dam("READ", "M", &[(0, 3)], "READ 4"),
+        dam("READ", "M", &[(0, 1)], "READ 2"),
+        dam("WRIT", "", &[(2, 3)], "WRIT 2"),
+        dam("REWT", "U", &[(0, 1)], "REWT 2"),
+        dam("WRIT", "", &[(0, 2)], "WRIT 3"),
+        dam("WRIT", "", &[(0, 3)], "WRIT 4"),
+        dam("READ", "M", &[(0, 1)], "READ 2"),
+    ]
+    .concat();
+    let (code, out, messages) = p.run(&limit(""), &procedure);
+    let expected = "OPEN 00000\nSTRT 00000\nDAM OPEN 00000\nREAD 4 01648\nREAD 2 00000\nWRIT 2 01648\nREWT 2 00000\nWRIT 3 00000\nWRIT 4 01648\nREAD 2 00000\n";
+    assert_eq!((code, out.as_str()), (0, expected), "{messages}");
+}
+
+/// CBLDCDAM('STAT') (PCBL0046), before the file is open too: the block length, the number of blocks, 'N' for a file which can be
+/// used, 'Q', 'D', 'N' or 'C' for its kind (`-d`, `-n`, `-f` of damfile, DEFI0107) and 'N' for no security, and `physical-name`.
+/// 01611 for E which is not 0, 01600 for a file which is not recoverable before STRT. 01612 for H, I, J or K which is not spaces before
+/// the call, as after another STAT.
+#[test]
+fn state_of_dam_files_pcbl0046_defi0107() {
+    let p = Place::new("dam-stat").with_files();
+    let stat = "    MOVE SPACES TO DAM-STATE DAM-PHYS\n    MOVE 'STAT' TO DAM-CODE\n    MOVE 0 TO DAM-D\n    CALL 'CBLDCDAM' USING DAM-AREA DAM-REQ DAM-PHYS\n    MOVE DAM-H TO SHOW-LEN\n    DISPLAY DAM-STATUS ' ' SHOW-LEN ' [' DAM-STATE(1:4) '] '\n        DAM-PHYS(1:22)\n    MOVE DAM-E TO SHOW-LEN\n    DISPLAY '  ' SHOW-LEN\n";
+    let again = |label: &str| format!("    CALL 'CBLDCDAM' USING DAM-AREA DAM-REQ DAM-PHYS\n    DISPLAY '{label} ' DAM-STATUS\n");
+    let more = |name: &str, rest: &str| format!("[[opentp1.dam]]\nname = \"{name}\"\nfile = \"{name}.dam\"\nblock-length = 504\nphysical-name = \"/{name}\"\n{rest}");
+    let description = format!("{}{}{}", files(), more("LATER", "deferred = true\n"), more("RAW", "recoverable = false\ncacheless = true\n"));
+    p.write("LATER.dam", &"L".repeat(504));
+    p.write("RAW.dam", &"R".repeat(1008));
+    let procedure = [
+        rpc1("OPEN", "OPEN"),
+        stat.into(),
+        again("STATE AND NAME"),
+        format!("    MOVE SPACES TO DAM-STATE\n{}", again("NAME")),
+        format!("    MOVE SPACES TO DAM-PHYS\n    MOVE 'N' TO DAM-STATE\n{}", again("STATE")),
+        format!("    MOVE SPACES TO DAM-STATE\n{}", again("SPACES")),
+        named("DAM-NAME", "LATER"),
+        stat.into(),
+        named("DAM-NAME", "WORK"),
+        "    MOVE 0 TO DAM-E DAM-H\n".into(),
+        stat.into(),
+        dam("STRT", "", &[], "STRT"),
+        stat.into(),
+        named("DAM-NAME", "RAW"),
+        stat.into(),
+        "    MOVE 1 TO DAM-D\n    CALL 'CBLDCDAM' USING DAM-AREA DAM-REQ DAM-PHYS\n    DISPLAY 'E 1 ' DAM-STATUS\n".into(),
+    ]
+    .concat();
+    let (code, out, messages) = p.run(&description, &procedure);
+    let blank = " ".repeat(22);
+    let expected = format!(
+        "OPEN 00000\n00000 0010 [NQN ] /opentp1/dam/account  \n  0504\nSTATE AND NAME 01612\nNAME 01612\nSTATE 01612\nSPACES 00000\n00000 0001 [NDN ] /LATER{}\n  0504\n01600 0000 [    ] {blank}\n  0000\nSTRT 00000\n00000 0004 [NNN ] /opentp1/dam/work     \n  0504\n00000 0002 [NCN ] /RAW{}\n  0504\nE 1 01611\n",
+        " ".repeat(16),
+        " ".repeat(18)
+    );
+    assert_eq!((code, out), (0, expected), "{messages}");
+}
+
+/// Two branches of a transaction: a block which the client wrote gives its service 01602, unless it is read without a lock, and what
+/// the service wrote the client, as DAM locks by branch (PROG0146 of 3000-3-D51-A0); both commit together. With
+/// `dam-transaction-access = "global"` (DEFI0104) they are one, and a lock of the whole file is 01600 (PCBL0042). A
+/// file which the client has locked as a whole gives 01602 at OPEN.
+#[test]
+fn dam_locks_of_branches_prog0146_pcbl0042_pcbl0043_pcbl0048_defi0104() {
+    let p = Place::new("dam-branches").with_files();
+    let services = programs(&[("G", "S", "SV")]).replace(TRANSACTIONS, "");
+    let service_program = service(
+        "SV",
+        &[
+            dam("OPEN", "BN", &[], " OPEN"),
+            look(5, 0, " READ 5"),
+            dam_as("READ", "RE", &[(0, 0)], None, 0, " READ 0"),
+            fill('s'),
+            dam("WRIT", "", &[(0, 0)], " WRIT 0"),
+            dam("WRIT", "", &[(1, 0)], " WRIT 1"),
+            OK.into(),
+        ]
+        .concat(),
+    );
+    let main = |kinds: &str| {
+        [
+            rpc1("OPEN", "OPEN"),
+            trn("BEGIN", "BEGIN"),
+            dam("OPEN", kinds, &[], "DAM OPEN"),
+            fill('c'),
+            dam("WRIT", "", &[(0, 0)], "WRIT 0"),
+            call("G", "S", 0, 10, "CALL"),
+            dam("WRIT", "", &[(1, 0)], "WRIT 1"),
+            trn("U-COMMIT", "U-COMMIT"),
+        ]
+        .concat()
+    };
+    let start = "OPEN 00000\nBEGIN 00000\nDAM OPEN 00000\nWRIT 0 00000\n";
+    let answer = "CALL 00000\n  0002 [OK        ]\n";
+    let (code, out, messages) = p.run_programs(&[], &(files() + &services), &main("BN"), &[service_program.clone()]);
+    let expected = format!("{start} OPEN 00000\n READ 5 00000\n  55\n READ 0 01602\n WRIT 0 01602\n WRIT 1 00000\n{answer}WRIT 1 01602\nU-COMMIT 00000\n");
+    assert_eq!((code, out), (0, expected), "{messages}");
+    assert_eq!(p.blocks("ACCOUNT.dam"), "cs23456789");
+    let p = Place::new("dam-global").with_files();
+    let global = files_with("atomic-update = true\ndam-transaction-access = \"global\"\n") + &services;
+    let (code, out, messages) = p.run_programs(&[], &global, &main("BN"), &[service_program.clone()]);
+    let expected = format!("{start} OPEN 00000\n READ 5 00000\n  55\n READ 0 00000\n WRIT 0 00000\n WRIT 1 00000\n{answer}WRIT 1 00000\nU-COMMIT 00000\n");
+    assert_eq!((code, out), (0, expected), "{messages}");
+    assert_eq!(p.blocks("ACCOUNT.dam"), "sc23456789");
+    let whole = [rpc1("OPEN", "OPEN"), trn("BEGIN", "BEGIN"), dam("OPEN", "F", &[], "WHOLE")].concat();
+    let (code, out, messages) = p.run(&global.replace(&services, ""), &whole);
+    assert_eq!((code, out.as_str()), (0, "OPEN 00000\nBEGIN 00000\nWHOLE 01600\n"), "{messages}");
+    // The whole file.
+    let p = Place::new("dam-whole").with_files();
+    let service_program = service("SV", &[dam("OPEN", "F", &[], " WHOLE"), dam("OPEN", "BN", &[], " OPEN"), dam("WRIT", "", &[(7, 0)], " WRIT 7"), OK.into()].concat());
+    let (code, out, messages) = p.run_programs(&[], &(files() + &services), &main("F"), &[service_program]);
+    let expected = format!("{start} WHOLE 01602\n OPEN 00000\n WRIT 7 01602\n{answer}WRIT 1 00000\nU-COMMIT 00000\n");
+    assert_eq!((code, out), (0, expected), "{messages}");
+    assert_eq!(p.blocks("ACCOUNT.dam"), "cc23456789");
+}
+
+/// A service whose branch used a DAM file keeps its process until the transaction ends (PROG0062 of 3000-3-D51-A0), so that a second
+/// CALL in it is refused, unless its client is linked with the resource manager too: it used one itself, or `all-linked` says so
+/// (2.3.5 (3), PROG0063). Outside a transaction nothing keeps it. A lock which is waited for is refused (PCBL0043, PCBL0134).
+#[test]
+fn files_keep_the_process_of_a_service_group_prog0062_prog0063_pcbl0043_pcbl0134() {
+    let p = Place::new("dam-process").with_files();
+    let services = programs(&[("G", "S", "SV")]).replace(TRANSACTIONS, "");
+    let service_program = service("SV", &[dam("OPEN", "BN", &[], " OPEN"), look(5, 0, " READ 5"), OK.into()].concat());
+    let twice = [rpc1("OPEN", "OPEN"), trn("BEGIN", "BEGIN"), call("G", "S", 0, 10, "CALL"), call("G", "S", 0, 10, "CALL")].concat();
+    let once = "OPEN 00000\nBEGIN 00000\n OPEN 00000\n READ 5 00000\n  55\nCALL 00000\n  0002 [OK        ]\n";
+    let (code, out, messages) = p.run_programs(&[], &(files() + &services), &twice, &[service_program.clone()]);
+    assert!(code != 0 && out == once && messages.contains("it used DAM files or TAM tables as part of a transaction, which keeps it until that ends, unless the client is linked"), "{code} {out}\n{messages}");
+    let again = " OPEN 01608\n READ 5 00000\n  55\nCALL 00000\n  0002 [OK        ]\n";
+    let linked = files_with("atomic-update = true\nall-linked = true\n") + &services;
+    let (code, out, messages) = p.run_programs(&[], &linked, &twice, &[service_program.clone()]);
+    assert_eq!((code, out), (0, format!("{once}{again}")), "{messages}");
+    let used = twice.replacen("    MOVE 'G' TO RPC-GROUP\n", &format!("{}{}    MOVE 'G' TO RPC-GROUP\n", dam("OPEN", "BN", &[], "DAM OPEN"), look(6, 0, "READ 6")), 1);
+    let (code, out, messages) = p.run_programs(&[], &(files() + &services), &used, &[service_program]);
+    assert_eq!((code, out), (0, format!("{once}{again}").replacen(" OPEN 00000\n READ 5", "DAM OPEN 00000\nREAD 6 00000\n  66\n OPEN 00000\n READ 5", 1)), "{messages}");
+    // Waiting.
+    let waits = |statements: String| service("SV", &[statements, OK.into()].concat());
+    let writes = [rpc1("OPEN", "OPEN"), trn("BEGIN", "BEGIN"), dam("OPEN", "BN", &[], "DAM OPEN"), dam("WRIT", "", &[(0, 0)], "WRIT"), get("FCHU", "", "K001", "TAM"), call("G", "S", 32, 10, "CALL")].concat();
+    for (statements, page) in [
+        ([trn("BEGIN", " BEGIN"), dam("OPEN", "BN", &[], " OPEN"), dam("READ", "REW", &[(0, 0)], " READ")].concat(), "'READ' (PCBL0043)"),
+        ([trn("BEGIN", " BEGIN"), dam("OPEN", "BW", &[], " OPEN"), dam("READ", "M", &[(0, 0)], " READ")].concat(), "'READ' (PCBL0043)"),
+        ([trn("BEGIN", " BEGIN"), dam("OPEN", "BN", &[], " OPEN"), dam("WRIT", "W", &[(0, 0)], " WRIT")].concat(), "'WRIT' (PCBL0048)"),
+        ([trn("BEGIN", " BEGIN"), get("FCHR", "", "K001", " TAM")].concat(), "'FCHR' (PCBL0134)"),
+    ] {
+        let (code, out, messages) = p.run_programs(&[], &(files() + &services), &writes, &[waits(statements)]);
+        assert!(code != 0 && !out.contains("CALL"), "{code} {out}\n{messages}");
+        assert!(messages.contains(&format!("with the request code {page} waits for what a transaction or a UAP which goes on only later in the run has locked")), "{page}\n{messages}");
+    }
+    assert_eq!(p.blocks("ACCOUNT.dam"), "0123456789");
+}
+
+/// The records of a TAM table (PCBL0134, PCBL0137, PCBL0133): the searches of table 2-3 in a tree, where 'キー値＜＝' finds the given
+/// key or the next greater one; update, add, and delete with the record given back; 01731, 01735, 01706 and 01763. In a table
+/// with locks of records (`reclck`) the place of a deleted record is free only after the commit, but for the same key (4.2.7 (3)(b)
+/// of 3000-3-D51-A0, PROG0156). A commit writes the file, a rollback does not.
+#[test]
+fn tam_tables_pcbl0133_pcbl0134_pcbl0137_prog0156() {
+    let p = Place::new("tam").with_files();
+    let procedure = [
+        rpc1("OPEN", "OPEN"),
+        named("TAM-NAME", "TREE"),
+        get("FCHR", "", "K003", "OUTSIDE"),
+        trn("BEGIN", "BEGIN"),
+        get("FCHR", "", "K003", "="),
+        get("FCHR", "", "K002", "="),
+        get("FGER", "", "K002", "GE"),
+        get("FGER", "", "K003", "GE"),
+        get("FGTR", "", "K003", "GT"),
+        get("FLER", "", "K002", "LE"),
+        get("FLTR", "", "K003", "LT"),
+        get("FLTR", "", "K001", "LT"),
+        get("FTPR", "", "K001", "FIRST"),
+        get("FNXR", "", "K001", "NEXT"),
+        put("MFY", "K003XXXXXX", "UPDATE"),
+        put("MFY", "K002XXXXXX", "UPDATE"),
+        "    MOVE 'K004XXXXXX' TO TAM-REC\n".into(),
+        tam("MFY", "", "K003", "OTHER KEY"),
+        put("STR", "K003YYYYYY", "ADD"),
+        put("STR", "K004DDDDDD", "ADD"),
+        put("MFYS", "K006FFFFFF", "UPDATE OR ADD"),
+        put("MFYS", "K004dddddd", "UPDATE OR ADD"),
+        put("STR", "K007GGGGGG", "ADD"),
+        get("ERSR", "", "K001", "DELETE"),
+        get("ERS", "", "K001", "DELETE"),
+        get("FGER", "", "K000", "GE"),
+        put("STR", "K007GGGGGG", "ADD"),
+        put("STR", "K001NNNNNN", "ADD"),
+        trn("C-COMMIT", "C-COMMIT"),
+        get("ERS", "", "K001", "DELETE"),
+        trn("C-ROLL", "C-ROLL"),
+        get("FCHU", "", "K001", "="),
+        get("ERS", "", "K001", "DELETE"),
+        trn("U-COMMIT", "U-COMMIT"),
+    ]
+    .concat();
+    let (code, out, messages) = p.run(&files(), &procedure);
+    let none = "[          ]";
+    let expected = format!(
+        "OPEN 00000\nOUTSIDE 01721 {none}\nBEGIN 00000\n= 00000 [K003CCCCCC]\n= 01731 {none}\nGE 00000 [K003CCCCCC]\nGE 00000 [K003CCCCCC]\nGT 00000 [K005EEEEEE]\nLE 00000 [K001AAAAAA]\nLT 00000 [K001AAAAAA]\nLT 01731 {none}\n\
+         FIRST 01729 {none}\nNEXT 01729 {none}\nUPDATE 00000 [K003XXXXXX]\nUPDATE 01731 [K002XXXXXX]\nOTHER KEY 01706 [K004XXXXXX]\nADD 01735 [K003YYYYYY]\nADD 00000 [K004DDDDDD]\nUPDATE OR ADD 00000 [K006FFFFFF]\n\
+         UPDATE OR ADD 00000 [K004dddddd]\nADD 01763 [K007GGGGGG]\nDELETE 00000 [K001AAAAAA]\nDELETE 01731 {none}\nGE 00000 [K003XXXXXX]\nADD 01763 [K007GGGGGG]\nADD 00000 [K001NNNNNN]\nC-COMMIT 00000\n\
+         DELETE 00000 {none}\nC-ROLL 00000\n= 00000 [K001NNNNNN]\nDELETE 00000 {none}\nU-COMMIT 00000\n"
+    );
+    assert_eq!((code, out), (0, expected), "{messages}");
+    assert_eq!(p.read("TREE.tam"), "K003XXXXXXK005EEEEEEK004ddddddK006FFFFFF");
+}
+
+/// The other status codes of CBLDCTAM (PCBL0133, PCBL0134, PCBL0137): 01701 and 01710 for the table, 01708 for the request code and
+/// the items F and I (I only with `tam-cbl-level = 2`, DEFI0108), 01705 and 01707 for the length, 01729 for the index, 01730 for
+/// the access of the table (DEFI0109), 01721 without the transaction attribute. The programs get a record of a table with
+/// `key-in-data = false` without its key, which is not compared then (OPER0586). A table whose records have more than
+/// 32767 bytes takes the request codes V, W, Y and Z with the length J. The first record of one with one record is that.
+#[test]
+fn status_codes_of_tam_pcbl0133_pcbl0134_pcbl0137_defi0108_defi0109_oper0586() {
+    let p = Place::new("tam-codes").with_files();
+    let long = |code: &str, label: &str| format!("    MOVE '{code}' TO TAM-CODE\n    MOVE 'K001' TO TAM-KEY\n    CALL 'CBLDCTAM' USING TAM-AREA TAM-REQ TAM-KEY\n        JNL-DATA\n    DISPLAY '{label} ' TAM-STATUS ' ' JNL-DATA(1:5)\n");
+    let procedure = [
+        rpc1("OPEN", "OPEN"),
+        trn("BEGIN", "BEGIN"),
+        named("TAM-NAME", "9X"),
+        get("FCHR", "", "K001", "NAME"),
+        named("TAM-NAME", "NONE"),
+        get("FCHR", "", "K001", "NOT DEFINED"),
+        named("TAM-NAME", "HASHED"),
+        get("XXXX", "", "K001", "CODE"),
+        get("FCHR", "X", "K001", "F X"),
+        get("FGER", "", "K001", "GE"),
+        "    MOVE 9 TO TAM-D\n".into(),
+        get("FCHR", "", "K001", "SHORT"),
+        put("MFY", "K001XXXXXX", "SHORT"),
+        "    MOVE 11 TO TAM-D\n".into(),
+        get("FCHR", "", "K001", "LONG"),
+        named("TAM-NAME", "FIXED"),
+        get("FCHR", "D", "K001", "READ"),
+        get("FCHU", "", "K001", "READ FOR UPDATE"),
+        put("MFY", "K001XXXXXX", "UPDATE"),
+        named("TAM-NAME", "NOKEY"),
+        get("ERS", "", "K001", "DELETE"),
+        put("STR", "K009XXXXXX", "ADD"),
+        "    MOVE 6 TO TAM-D\n".into(),
+        get("FCHR", "", "K001", "READ"),
+        "    MOVE 'ZZZZZZ' TO TAM-REC\n".into(),
+        tam("MFY", "", "K001", "UPDATE"),
+        named("TAM-NAME", "LONG"),
+        "    MOVE 32767 TO TAM-J\n    MOVE SPACES TO TAM-ITEMS JNL-DATA\n".into(),
+        long("VCHR", "SHORT"),
+        "    MOVE 32768 TO TAM-J\n".into(),
+        long("VCHR", "READ"),
+        "    MOVE 'K001M' TO JNL-DATA(1:5)\n".into(),
+        long("WFY", "UPDATE"),
+        long("YTR", "ADD"),
+        "    MOVE SPACES TO JNL-DATA(1:5)\n".into(),
+        long("ZRSR", "DELETE"),
+        long("WFYS", "OTHER KEY"),
+        long("ZRS", "DELETE"),
+        named("TAM-NAME", "ONE"),
+        "    MOVE 10 TO TAM-D\n".into(),
+        get("FTPR", "", "", "FIRST"),
+        get("FNXR", "", "K001", "NEXT"),
+        trn("U-ROLL", "U-ROLL"),
+    ]
+    .concat();
+    let (code, out, messages) = p.run(&files(), &procedure);
+    let none = "[          ]";
+    let expected = format!(
+        "OPEN 00000\nBEGIN 00000\nNAME 01701 {none}\nNOT DEFINED 01710 {none}\nCODE 01708 {none}\nF X 01708 {none}\nGE 01729 {none}\nSHORT 01705 {none}\nSHORT 01707 [K001XXXXXX]\nLONG 00000 [K001AAAAAA]\n\
+         READ 00000 [K001AAAAAA]\nREAD FOR UPDATE 01730 {none}\nUPDATE 01730 [K001XXXXXX]\nDELETE 01730 {none}\nADD 01730 [K009XXXXXX]\nREAD 00000 [AAAAAA    ]\nUPDATE 00000 [ZZZZZZ    ]\n\
+         SHORT 01705      \nREAD 00000 K001L\nUPDATE 00000 K001M\nADD 01735 K001M\nDELETE 00000 K001M\nOTHER KEY 00000 K001M\nDELETE 00000 K001M\nFIRST 00000 [K001AAAAAA]\nNEXT 01731 {none}\nU-ROLL 00000\n"
+    );
+    assert_eq!((code, out), (0, expected), "{messages}");
+    let level = |atomic: bool, level: i32| files_with(&format!("atomic-update = {atomic}\ntam-cbl-level = {level}\n"));
+    let start = [rpc1("OPEN", "OPEN"), trn("BEGIN", "BEGIN")].concat();
+    let read = |items: &str| get("FCHR", items, "K001", "READ");
+    let (code, out, messages) = p.run(&level(true, 2), &[start, read(""), read("   X"), read("   N"), read("   W")].concat());
+    let found = "READ 00000 [K001AAAAAA]\n";
+    assert_eq!((code, out), (0, format!("OPEN 00000\nBEGIN 00000\nREAD 01708 {none}\nREAD 01708 {none}\n{found}{found}")), "{messages}");
+    let (code, out, messages) = p.run(&level(false, 0), &[rpc1("OPEN", "OPEN"), read("")].concat());
+    assert_eq!((code, out), (0, format!("OPEN 00000\nREAD 01721 {none}\n")), "{messages}");
+}
+
+/// Locks of a TAM table (tables 4-8 to 4-10 of 3000-3-D51-A0, PROG0154 to PROG0156), which a service outside the transaction of its
+/// client finds: 01736 with `tam-cbl-level = 1`, and with 2 where data name I is 'N' (DEFI0108). Reading with F = 'N' gives the
+/// committed record; F = 'D' keeps no lock after the call. Adding and deleting lock the whole table, but for `reclck`.
+#[test]
+fn tam_locks_prog0154_prog0155_prog0156_defi0108_pcbl0134() {
+    let p = Place::new("tam-locks").with_files();
+    let services = programs(&[("G", "S", "SV")]).replace(TRANSACTIONS, "");
+    let main = [
+        rpc1("OPEN", "OPEN"),
+        trn("BEGIN", "BEGIN"),
+        put("MFY", "K001XXXXXX", "UPDATE"),
+        get("FCHR", "D  N", "K003", "READ D"),
+        get("FCHR", "   N", "K005", "READ"),
+        named("TAM-NAME", "TREE"),
+        put("STR", "K009XXXXXX", "ADD"),
+        call("G", "S", 32, 10, "CALL"),
+        trn("U-ROLL", "U-ROLL"),
+    ]
+    .concat()
+    .replace("    MOVE SPACES TO TAM-ITEMS\n", "    MOVE '   N' TO TAM-ITEMS\n");
+    let service_program = service(
+        "SV",
+        &[
+            trn("BEGIN", " BEGIN"),
+            get("FCHR", "   N", "K001", " CHANGED"),
+            get("FCHR", "N  N", "K001", " CHANGED N"),
+            get("FCHU", "   N", "K003", " READ D"),
+            get("FCHR", "   N", "K005", " READ"),
+            get("FCHU", "   N", "K005", " READ FOR UPDATE"),
+            get("ERS", "   N", "K003", " DELETE"),
+            named("TAM-NAME", "TREE"),
+            get("FCHR", "   N", "K009", " ADDED"),
+            get("FCHR", "N  N", "K009", " ADDED N"),
+            get("ERS", "   N", "K001", " DELETE"),
+            trn("U-ROLL", " U-ROLL"),
+            OK.into(),
+        ]
+        .concat(),
+    );
+    let none = "[          ]";
+    let expected = format!(
+        "OPEN 00000\nBEGIN 00000\nUPDATE 00000 [K001XXXXXX]\nREAD D 00000 [K003CCCCCC]\nREAD 00000 [K005EEEEEE]\nADD 00000 [K009XXXXXX]\n BEGIN 00000\n CHANGED 01736 {none}\n CHANGED N 00000 [K001AAAAAA]\n READ D 00000 [K003CCCCCC]\n\
+         \x20READ 00000 [K005EEEEEE]\n READ FOR UPDATE 01736 {none}\n DELETE 01736 {none}\n ADDED 01736 {none}\n ADDED N 01731 {none}\n DELETE 00000 {none}\n U-ROLL 00000\nCALL 00000\n  0002 [OK        ]\nU-ROLL 00000\n"
+    );
+    for level in [1, 2] {
+        let (code, out, messages) = p.run_programs(&[], &(files_with(&format!("atomic-update = true\ntam-cbl-level = {level}\n")) + &services), &main, &[service_program.clone()]);
+        assert_eq!((code, out.as_str()), (0, expected.as_str()), "{level}: {messages}");
+    }
+    // The other way: a client which added a record has locked the whole table.
+    let main = [rpc1("OPEN", "OPEN"), trn("BEGIN", "BEGIN"), get("ERS", "", "K001", "DELETE"), call("G", "S", 32, 10, "CALL"), trn("U-COMMIT", "U-COMMIT")].concat();
+    let service_program = service("SV", &[trn("BEGIN", " BEGIN"), get("FCHR", "", "K003", " READ"), get("FCHR", "N", "K001", " READ N"), trn("U-ROLL", " U-ROLL"), OK.into()].concat());
+    let (code, out, messages) = p.run_programs(&[], &(files_with("atomic-update = true\ntam-cbl-level = 1\n") + &services), &main, &[service_program]);
+    let expected = format!("OPEN 00000\nBEGIN 00000\nDELETE 00000 {none}\n BEGIN 00000\n READ 01736 {none}\n READ N 00000 [K001AAAAAA]\n U-ROLL 00000\nCALL 00000\n  0002 [OK        ]\nU-COMMIT 00000\n");
+    assert_eq!((code, out), (0, expected), "{messages}");
+    assert_eq!(p.read("HASHED.tam"), "K003CCCCCCK005EEEEEE");
+}
+
+/// All branches of a transaction see the TAM records which one of them changed (PROG0155 of 3000-3-D51-A0), and a commit which can only roll
+/// back (00902, PCBL0144) writes none. A transaction which is open at the end of the run is committed (2.3.2 (4), PROG0060), and
+/// not written when the run fails.
+#[test]
+fn ends_of_transactions_with_files_prog0060_prog0155_pcbl0144_pcbl0145() {
+    let services = programs(&[("G", "S", "SV")]).replace(TRANSACTIONS, "");
+    let start = [rpc1("OPEN", "OPEN"), trn("BEGIN", "BEGIN"), dam("OPEN", "BN", &[], "DAM OPEN"), fill('x'), dam("WRIT", "", &[(0, 0)], "WRIT"), put("MFY", "K001XXXXXX", "UPDATE")].concat();
+    let begun = "OPEN 00000\nBEGIN 00000\nDAM OPEN 00000\nWRIT 00000\nUPDATE 00000 [K001XXXXXX]\n";
+    let is_written = |p: &Place, written: bool| {
+        assert_eq!(p.blocks("ACCOUNT.dam"), if written { "x123456789" } else { "0123456789" });
+        assert_eq!(p.read("HASHED.tam").starts_with("K001XXXXXX"), written);
+    };
+    let p = Place::new("ends-stop").with_files();
+    let (code, out, messages) = p.run(&files(), &start);
+    assert_eq!((code, out.as_str()), (0, begun), "{messages}");
+    is_written(&p, true);
+    let p = Place::new("ends-fail").with_files();
+    let (code, out, messages) = p.run(&files(), &(start.clone() + &rpc1("POLLANYR", "POLLANYR")));
+    assert!(code != 0 && out == begun, "{code} {out}\n{messages}");
+    is_written(&p, false);
+
+    // The service sees the record; its U-ROLL leaves the transaction only to roll back.
+    let service_program = |rolls: bool| service("SV", &[get("FCHR", "", "K001", " READ"), if rolls { trn("U-ROLL", " U-ROLL") } else { String::new() }, OK.into()].concat());
+    let calls = [start, call("G", "S", 0, 10, "CALL"), trn("U-COMMIT", "U-COMMIT")].concat();
+    let answer = "CALL 00000\n  0002 [OK        ]\n";
+    let p = Place::new("ends-sees").with_files();
+    let (code, out, messages) = p.run_programs(&[], &(files() + &services), &calls, &[service_program(false)]);
+    assert_eq!((code, out), (0, format!("{begun} READ 00000 [K001XXXXXX]\n{answer}U-COMMIT 00000\n")), "{messages}");
+    is_written(&p, true);
+    let p = Place::new("ends-rolls").with_files();
+    let (code, out, messages) = p.run_programs(&[], &(files() + &services), &calls, &[service_program(true)]);
+    assert_eq!((code, out), (0, format!("{begun} READ 00000 [K001XXXXXX]\n U-ROLL 00000\n{answer}U-COMMIT 00902\n")), "{messages}");
+    is_written(&p, false);
+}
+
+/// In a run with EXEC SQL the database would have to be committed with the transaction (PCBL0140), so that the first change of a
+/// recoverable DAM file or a TAM table is refused at its call; what EXEC SQL did before it stays. Reading, a cancel and
+/// a DAM file which is not recoverable go on, and a transaction without a change ends with the run.
+#[test]
+fn changes_of_files_with_exec_sql_are_refused_pcbl0044_pcbl0048_pcbl0133_pcbl0137_pcbl0140() {
+    let p = Place::new("files-sql").with_files();
+    let description = files().replacen("format = 1\n", "format = 1\nother-sql = { sqlcode = 0 }\n", 1);
+    let start = [
+        rpc1("OPEN", "OPEN"),
+        trn("BEGIN", "BEGIN"),
+        "    EXEC SQL INSERT INTO T VALUES (1) END-EXEC\n    EXEC SQL COMMIT END-EXEC\n    DISPLAY 'COMMITTED'\n".into(),
+        dam("OPEN", "BN", &[], "DAM OPEN"),
+        dam("READ", "M", &[(1, 0)], "READ FOR UPDATE"),
+        get("FCHU", "", "K001", "TAM READ"),
+        fill('x'),
+    ]
+    .concat();
+    let begun = "OPEN 00000\nBEGIN 00000\nCOMMITTED\nDAM OPEN 00000\nREAD FOR UPDATE 00000\nTAM READ 00000 [K001AAAAAA]\n";
+    for (last, program, code_of_call, page) in [
+        (dam("WRIT", "", &[(0, 0)], "WRIT"), "CBLDCDAM", "WRIT", "PCBL0048"),
+        (dam("REWT", "U", &[(1, 0)], "REWT"), "CBLDCDAM", "REWT", "PCBL0044"),
+        (put("MFY", "K001XXXXXX", "UPDATE"), "CBLDCTAM", "MFY", "PCBL0137"),
+        (named("TAM-NAME", "ONE") + &put("STR", "K002XXXXXX", "ADD"), "CBLDCTAM", "STR", "PCBL0137"),
+        (get("ERS", "", "K001", "DELETE"), "CBLDCTAM", "ERS", "PCBL0133"),
+    ] {
+        let (code, out, messages) = p.run(&description, &format!("{start}{last}    DISPLAY 'AFTER'\n"));
+        let text = format!("not supported: CALL '{program}' with the request code '{code_of_call}' ({page}) changes a recoverable DAM file or a TAM table in a run with EXEC SQL");
+        assert!(code != 0 && out == begun && messages.contains(&text) && messages.contains("but what the run did before it stays, also what EXEC SQL committed"), "{code} {out}\n{messages}");
+    }
+    let unchanged = |p: &Place, work: &str| {
+        assert_eq!((p.blocks("ACCOUNT.dam").as_str(), p.blocks("WORK.dam").as_str()), ("0123456789", work));
+        assert_eq!((p.read("HASHED.tam").as_str(), p.read("ONE.tam").as_str()), ("K001AAAAAAK003CCCCCCK005EEEEEE", "K001AAAAAA"));
+    };
+    unchanged(&p, "abcd");
+    let procedure = [start, dam("REWT", "C", &[(1, 0)], "CANCEL"), named("DAM-NAME", "WORK"), dam("STRT", "", &[], "STRT"), dam("OPEN", "BN", &[], "DAM OPEN"), dam("WRIT", "", &[(0, 0)], "WRIT")].concat();
+    let (code, out, messages) = p.run(&description, &procedure);
+    assert_eq!((code, out), (0, format!("{begun}CANCEL 00000\nSTRT 00000\nDAM OPEN 00000\nWRIT 00000\n")), "{messages}");
+    unchanged(&p, "xbcd");
+}
+
+/// A commit writes all files of the transaction or none (PCBL0140, PCBL0144): with a TAM table which cannot be written, whether a record
+/// of it is updated or deleted, the DAM file stays as it was too, and no file is left beside them.
+#[test]
+fn a_commit_changes_all_files_or_none_pcbl0144_prog0143_prog0155() {
+    for (name, change) in [("update", put("MFY", "K001XXXXXX", "TAM")), ("delete", get("ERS", "", "K001", "TAM"))] {
+        let p = Place::new(&format!("commit-{name}")).with_files();
+        let table = p.0.join("HASHED.tam");
+        let mut permissions = std::fs::metadata(&table).unwrap().permissions();
+        permissions.set_readonly(true);
+        std::fs::set_permissions(&table, permissions).unwrap();
+        if std::fs::OpenOptions::new().write(true).open(&table).is_ok() {
+            eprintln!("Skipped: this user can write a file which is read-only");
+            return;
+        }
+        let files_there = || std::fs::read_dir(&p.0).unwrap().count();
+        let begun = [rpc1("OPEN", "OPEN"), trn("BEGIN", "BEGIN"), dam("OPEN", "BN", &[], "DAM OPEN"), fill('x'), dam("WRIT", "", &[(0, 0)], "WRIT"), change].concat();
+        p.write("in.toml", "");
+        p.write("main.cbl", "");
+        let before = files_there();
+        let (code, out, messages) = p.run(&files(), &(begun + &trn("U-COMMIT", "U-COMMIT")));
+        assert!(code != 0 && out.starts_with("OPEN 00000\nBEGIN 00000\nDAM OPEN 00000\nWRIT 00000\nTAM 00000 [") && !out.contains("U-COMMIT"), "{name}: {code} {out}\n{messages}");
+        assert!(messages.contains("cannot write ") && messages.contains("HASHED.tam: ") && messages.contains("; the transaction was not committed, and no file has a change of it"), "{name}: {messages}");
+        assert_eq!((p.blocks("ACCOUNT.dam").as_str(), p.read("HASHED.tam").as_str(), files_there()), ("0123456789", "K001AAAAAAK003CCCCCCK005EEEEEE", before), "{name}");
+    }
+}
+
+/// Service requests with `ends`: what the client does with the transaction of which the service program is a branch decides what the
+/// files have after it (PCBL0129, PCBL0030, PROG0062 of 3000-3-D51-A0); one which its branch rolled back is never committed.
+#[test]
+fn requests_end_their_transactions_pcbl0129_pcbl0030_prog0062() {
+    let p = Place::new("ends-requests").with_files();
+    let request = |name: &str, ends: &str| format!("[[opentp1.requests]]\ngroup = \"G\"\nname = \"{name}\"\ninput = \"A\"\nanswer-length = 10\nin-transaction = true\nends = \"{ends}\"\n");
+    let services = programs(&[("G", "S", "SV"), ("G", "R", "RV")]).replace(TRANSACTIONS, "");
+    let description = files() + &services + &request("S", "rollback") + &request("S", "commit") + &request("R", "commit");
+    let store = |name: &str, with: char, block: u32, rest: String| {
+        service(name, &[dam("OPEN", "BN", &[], " OPEN"), look(0, 0, " READ"), fill(with), dam("WRIT", "", &[(block, 0)], " WRIT"), rest, OK.into()].concat())
+    };
+    let programs = [store("SV", 's', 0, String::new()), store("RV", 'r', 1, trn("U-ROLL", " U-ROLL"))];
+    let (code, out, messages) = p.run_programs(&[], &description, &[rpc1("OPEN", "OPEN"), MAINLOOP.into()].concat(), &programs);
+    let one = |read: &str| format!(" OPEN 00000\n READ 00000\n  {read}\n WRIT 00000\n");
+    assert!(code == 0 && out.starts_with(&format!("OPEN 00000\n{}{}{} U-ROLL 00000\n", one("00"), one("00"), one("ss"))), "{code} {out}\n{messages}");
+    assert_eq!(p.blocks("ACCOUNT.dam"), "s123456789");
+    let told: Vec<&str> = messages.lines().filter_map(|l| l.split_once("OK; ").map(|(_, t)| t)).collect();
+    assert_eq!(told, ["its branch of the transaction ended normally, and the client rolls back", "its branch of the transaction ended normally, and the client commits", "the transaction can only roll back"], "{messages}");
+}
+
+/// What the pages of CBLDCDAM and CBLDCTAM leave open is refused at every level (docs/unspecified-behaviour.md): UTP012, UTP013,
+/// UTP015, UTP017 and UTP019 to UTP023, and at their calls also UTP001, UTP002, UTP004 and UTP005.
+#[test]
+fn points_of_dam_and_tam_are_refused_at_every_level_utp012_to_utp023_pcbl0043_pcbl0044_pcbl0134_pcbl0137_prog0151_prog0156() {
+    let p = Place::new("dam-points").with_files();
+    // Keys with a byte from X"80" on.
+    std::fs::write(p.0.join("FIXED.tam"), b"1000AAAAAA\x81000BBBBBB").unwrap();
+    let services = programs(&[("G", "S", "SV")]).replace(TRANSACTIONS, "");
+    let two = files_with("atomic-update = true\ndam-update-block = 2\n");
+    let flush = files_with("atomic-update = true\ndam-update-block = 2\ndam-update-block-over = \"flush\"\n");
+    let (all, with_service) = (files(), files() + &services);
+    let open = rpc1("OPEN", "OPEN");
+    let begun = [open.clone(), trn("BEGIN", "BEGIN"), dam("OPEN", "BN", &[], "DAM OPEN")].concat();
+
+    let table = |name: &str| format!("{begun}{}", named("TAM-NAME", name));
+    let work = [open.clone(), named("DAM-NAME", "WORK"), dam("STRT", "", &[], "STRT"), dam("OPEN", "BN", &[], "DAM OPEN")].concat();
+    let failed = format!("    MOVE 1 TO RPC-C\n{open}    MOVE 0 TO RPC-C\n");
+    let after_rollback = service("SV", &[trn("U-ROLL", " U-ROLL"), OK.into()].concat());
+    let writes = service("SV", &[dam("OPEN", "BN", &[], " OPEN"), dam("WRIT", "", &[(0, 0)], " WRIT"), OK.into()].concat());
+    // Without an answer it cannot use the area for that.
+    let nothing = service("SV", "    CONTINUE\n");
+    let reads = service("SV", &get("FCHR", "", "K001", " READ"));
+    let searches = service("SV", &[trn("BEGIN", " BEGIN"), named("TAM-NAME", "TREE"), get("FGER", "", "K002", " READ")].concat());
+    let called = |c: u32| format!("{begun}{}", call("G", "S", c, 10, "CALL"));
+    let what = |program: &str, code: &str, page: &str, text: &str| format!("CALL '{program}' with the request code '{code}' ({page}) {text}");
+    let dam_what = |code: &str, page: &str, text: &str| what("CBLDCDAM", code, page, text);
+    let tam_what = |code: &str, page: &str, text: &str| what("CBLDCTAM", code, page, text);
+    let without = "without a successful CBLDCRPC('OPEN    ') before it (PCBL0124)";
+    let get1 = |code: &str| get(code, "", "K001", "TAM");
+    // The point, the description, the service program, the statements before the call, the call, and the place.
+    let cases: Vec<(&str, &str, Option<&String>, String, String, String)> = vec![
+        ("UTP001", &all, None, String::new(), get1("FCHR"), tam_what("FCHR", "PCBL0134", without)),
+        ("UTP001", &all, None, failed.clone(), dam("STRT", "", &[], "STRT"), dam_what("STRT", "PCBL0047", without)),
+        ("UTP002", &all, None, format!("{open}{}", rpc1("CLOSE", "CLOSE")), dam("STRT", "", &[], "STRT"), "CALL 'CBLDCDAM' with the request code 'STRT' after CBLDCRPC('CLOSE   ') (PCBL0115)".into()),
+        ("UTP004", &all, None, open.clone(), "    CALL 'CBLDCDAM' USING DAM-AREA\n".into(), "CALL 'CBLDCDAM' with 1 arguments, where the second has the request code (PCBL0042, PCBL0134)".into()),
+        ("UTP004", &all, None, open.clone(), "    MOVE 'OPEN' TO DAM-CODE\n    CALL 'CBLDCDAM' USING DAM-AREA DAM-REQ DAM-DATA\n".into(), dam_what("OPEN", "PCBL0042", "with 3 arguments, where its page has 2")),
+        ("UTP004", &all, None, open.clone(), "    MOVE 'ERS' TO TAM-CODE\n    CALL 'CBLDCTAM' USING TAM-AREA TAM-REQ TAM-KEY\n".into(), tam_what("ERS", "PCBL0133", "with 3 arguments, where its page has 4")),
+        ("UTP005", &all, None, begun.clone(), dam("READ", "RN", &[(0, 0)], "READ").replace(" DAM-DATA\n", " SHORT\n"), "SHORT has 4 bytes, but the layout of its page up to byte 504 needs 504".into()),
+        ("UTP012", &all, None, format!("{begun}{}", named("DAM-NAME", "WORK")), look(0, 0, "READ"), dam_what("READ", "PCBL0043", "with a data name C which is not the name of the file")),
+        ("UTP012", &all, None, format!("{begun}{}", named("DAM-NAME", "WORK")), dam("CLOS", "", &[], "CLOS"), dam_what("CLOS", "PCBL0039", "with a data name C which is not the name of the file")),
+        ("UTP013", &all, None, format!("{open}    MOVE 1 TO DAM-Z\n"), dam("OPEN", "BN", &[], "DAM OPEN"), dam_what("OPEN", "PCBL0042", "with a data name Z which is not 0")),
+        ("UTP013", &all, None, begun.clone(), dam("READ", "REX", &[(0, 0)], "READ"), dam_what("READ", "PCBL0043", "with a data name M which is not 'W', 'N' or a space")),
+        ("UTP013", &all, None, format!("{begun}{}", dam("READ", "M", &[(0, 0)], "READ")), dam_as("REWT", "C", &[(0, 0)], Some(0), 0, "CANCEL"), dam_what("REWT", "PCBL0044", "of a cancel ('C') with a data name E")),
+        ("UTP013", &all, None, begun.clone(), get("FCHU", "D", "K001", "TAM"), tam_what("FCHU", "PCBL0134", "with a data name F which is not a space")),
+
+        ("UTP015", &two, None, [begun.clone(), dam("READ", "M", &[(0, 0)], "READ"), dam("READ", "M", &[(0, 0)], "READ")].concat(), dam("WRIT", "", &[(1, 0)], "WRIT"), dam_what("WRIT", "PCBL0048", "where the blocks of the transaction or the UAP are 2 by one reading of dam_update_block, whose value is 2, and 3 by another (DEFI0104); the value is dam-update-block in [opentp1]")),
+        ("UTP015", &two, None, work, look(0, 2, "READ"), dam_what("READ", "PCBL0043", "with 3 blocks to read for reference in one call, where dam_update_block is 2: DEFI0104 counts the blocks of one call of any kind, PCBL0043 has 01648 only for reading for update; the value is dam-update-block in [opentp1]")),
+        ("UTP015", &flush, None, format!("{begun}{}", dam("READ", "M", &[(0, 0)], "READ")), dam("WRIT", "", &[(1, 2)], "WRIT"), dam_what("WRIT", "PCBL0048", "where the blocks of the transaction or the UAP are 0 by one reading")),
+
+        ("UTP017", &with_service, Some(&writes), called(0), look(0, 0, "READ"), dam_what("READ", "PCBL0043", "without a lock of the block 0, which another branch")),
+        ("UTP019", &all, None, begun.clone(), get1("VCHR"), tam_what("VCHR", "PCBL0134", "of a table whose records have 32767 bytes or less")),
+        ("UTP019", &all, None, table("LONG"), get1("ERS"), tam_what("ERS", "PCBL0133", "of a table whose records have more than 32767 bytes")),
+        ("UTP019", &all, None, table("NOKEY"), get1("MFYS"), tam_what("MFYS", "PCBL0137", "of a table whose records are updated, but not added or deleted")),
+        ("UTP020", &all, None, format!("{begun}{}", get1("ERS")), put("STR", "K009XXXXXX", "ADD"), tam_what("STR", "PCBL0137", "of a full table, in which the transaction deleted records")),
+        ("UTP021", &with_service, Some(&nothing), called(1), get1("FCHR"), tam_what("FCHR", "PCBL0134", "in a transaction with RPC without an answer")),
+        ("UTP021", &with_service, Some(&nothing), format!("{begun}{}", get1("FCHR")), call("G", "S", 1, 10, "CALL"), what("CBLDCRPC", "CALL", "PCBL0114", "without an answer in a transaction which has used a TAM table")),
+        ("UTP022", &with_service, Some(&after_rollback), called(0), get1("FCHR"), tam_what("FCHR", "PCBL0134", "after CBLDCTRN('U-ROLL  ') of a branch")),
+        ("UTP022", &with_service, Some(&after_rollback), called(0), dam("WRIT", "", &[(0, 0)], "WRIT"), dam_what("WRIT", "PCBL0048", "after CBLDCTRN('U-ROLL  ') of a branch")),
+        ("UTP023", &all, None, table("FIXED"), get("FGTR", "", "1000", "TAM"), tam_what("FGTR", "PCBL0134", "with keys which have bytes from X\"80\" on")),
+    ];
+    let check = |code: &str, description: &str, others: &[String], procedure: &str, place: &str, last: &str| {
+        let point = cobaltite_rules::unspecified::registry().point(code).unwrap();
+        for (level, asked) in [("", ""), ("unguaranteed", "; unguaranteed was asked, but no choice is recorded"), ("measured", "; measured was asked, but no source may be measured for OPENTP1")] {
+            let rule = format!("{code}={level}");
+            let options = if level.is_empty() { vec![] } else { vec!["--unspecified", rule.as_str()] };
+            let (exit, out, messages) = p.run_programs(&options, description, procedure, others);
+            assert!(exit != 0 && out.ends_with(last), "{place} {level}:\n{exit} {out}\n{messages}");
+            assert!(messages.contains(place) && messages.contains(&format!(" ({code} {}, {}: ", point.name, point.class)) && messages.contains(&format!("web searches){asked}; no level accepts it")), "{place} {level}:\n{messages}");
+        }
+    };
+    for (code, description, service, first, statements, place) in &cases {
+        let others: Vec<String> = service.iter().map(|s| s.to_string()).collect();
+        check(code, description, &others, &format!("{first}    DISPLAY 'BEFORE'\n{statements}    DISPLAY 'AFTER'\n"), place, "BEFORE\n");
+    }
+    // In the service program: RPC without an answer, and a search over what its client added.
+    let place = tam_what("FCHR", "PCBL0134", "in a transaction with RPC without an answer");
+    check("UTP021", &with_service, &[reads], &called(1), &place, "DAM OPEN 00000\n");
+    let adds = [begun.clone(), named("TAM-NAME", "TREE"), put("STR", "K002XXXXXX", "ADD"), call("G", "S", 32, 10, "CALL")].concat();
+    check("UTP017", &with_service, &[searches], &adds, &tam_what("FGER", "PCBL0134", "with a search over a table in which another transaction has added or deleted records"), " BEGIN 00000\n");
+    assert_eq!(p.blocks("ACCOUNT.dam"), "0123456789");
+}
+
+/// The first and the next record of a hash table come in the order of the hash, of which no page tells more (PCBL0134): UTP018, refused
+/// by default and at `measured`; `unguaranteed` takes the order of the keys, with a warning, by which all records are found
+/// once (4.2.4 (4) of 3000-3-D51-A0, PROG0153).
+#[test]
+fn order_of_a_hash_table_utp018_pcbl0134_prog0153() {
+    let p = Place::new("tam-hash").with_files();
+    let start = [rpc1("OPEN", "OPEN"), trn("BEGIN", "BEGIN")].concat();
+    for code in ["FTPR", "FNXR"] {
+        for level in ["refuse", "measured"] {
+            let rule = format!("UTP018={level}");
+            let (exit, out, messages) = p.run_with(&["--unspecified", &rule], &files(), &format!("{start}    DISPLAY 'BEFORE'\n{}", get(code, "", "K001", "TAM")));
+            assert!(exit != 0 && out.ends_with("BEFORE\n") && messages.contains(&format!("CALL 'CBLDCTAM' with the request code '{code}' (PCBL0134) of a hash table with more than one record")) && messages.contains("(UTP018 "), "{exit} {out}\n{messages}");
+        }
+    }
+    let procedure = [start, get("FTPR", "", "", "FIRST"), get("FNXR", "", "K001", "NEXT"), get("ERS", "", "K001", "DELETE"), get("FNXR", "", "K003", "NEXT"), get("FNXR", "", "K005", "NEXT"), get("FTPU", "", "", "FIRST")].concat();
+    let (code, out, messages) = p.run_with(&["--unspecified", "UTP018=unguaranteed"], &files(), &procedure);
+    let none = "[          ]";
+    let expected = format!("OPEN 00000\nBEGIN 00000\nFIRST 00000 [K001AAAAAA]\nNEXT 00000 [K003CCCCCC]\nDELETE 00000 {none}\nNEXT 00000 [K005EEEEEE]\nNEXT 01731 {none}\nFIRST 00000 [K003CCCCCC]\n");
+    assert_eq!((code, out), (0, expected), "{messages}");
+    assert!(messages.contains("UTP018 unspecified.opentp1.tam-hash-order") && messages.contains("key-order is used, which no manual guarantees"), "{messages}");
+}
+
+/// Before anything is executed: what the description says of the files is checked (`damfile`, `tamtable`, `damload` and `tamcre`:
+/// DEFI0107, DEFI0109, OPER0423, OPER0586), and the files of the host with it. At the call: files or tables which it does not tell,
+/// STAT without `physical-name` (PCBL0046), a TAM table by CBLDCDAM (PROG0158 of 3000-3-D51-A0), no `atomic-update`. SELECT of such a
+/// file is refused at its OPEN.
+#[test]
+fn descriptions_of_dam_and_tam_defi0107_defi0109_oper0423_oper0586_pcbl0046_prog0158() {
+    let p = Place::new("dam-description").with_files();
+    let one = "name = \"A\"\nfile = \"ACCOUNT.dam\"\nblock-length = 504\n";
+    let table = "name = \"T\"\nfile = \"ONE.tam\"\nrecord-length = 10\nkey-length = 4\nkey-offset = 0\nrecords = 1\nindex = \"tree\"\n";
+    let dam_file = |text: String| format!("[[opentp1.dam]]\n{text}");
+    let tam_table = |text: String| format!("[[opentp1.tam]]\n{text}");
+    p.write("TWICE.tam", "K001AAAAAAK001BBBBBB");
+    for (rest, text) in [
+        ("dam-update-block = 0\n".to_string(), "dam-update-block must be 1 to 32768"),
+        ("dam-update-block-over = \"stop\"\n".into(), "dam-update-block-over must be"),
+        ("dam-transaction-access = \"all\"\n".into(), "dam-transaction-access must be"),
+        ("tam-cbl-level = 3\n".into(), "tam-cbl-level must be 0 to 2"),
+        ("all-linked = 1\n".into(), "all-linked must be true or false"),
+        (dam_file(one.replace("\"A\"", "\"TOOLONGAB\"")), "name must be 1 to 8 letters and digits of ASCII"),
+        (dam_file(one.replace("504", "503")), "block-length must be 504 to 32760"),
+        (dam_file(one.replace("504", "600")), "block-length must be a multiple of 512 less 8"),
+        (dam_file("name = \"A\"\n".into()), "a DAM file of opentp1 needs name, file and block-length"),
+        (dam_file(format!("{one}size = 1\n")), "size is not something which a DAM file of opentp1 has"),
+        (dam_file(format!("{one}physical-name = \"a b\"\n")), "physical-name must be a path of 1 to 63 characters"),
+        (dam_file(format!("{one}cacheless = true\n")), "cacheless only for one with recoverable = false"),
+        (dam_file(format!("{one}deferred = true\nrecoverable = false\n")), "deferred is only for a recoverable file"),
+        (dam_file(one.into()) + &dam_file(one.into()), "dam has the logical file A more than once"),
+        (dam_file(one.into()) + &dam_file(one.replace("\"A\"", "\"B\"")), "have the same file"),
+        (dam_file(one.replace("ACCOUNT.dam", "NONE.dam")), "the DAM file A of [[opentp1.dam]]: cannot read"),
+        (dam_file(one.replace("504", "1016")), "has 5040 bytes, which are not 1 or more blocks of 1016 bytes"),
+        (tam_table(table.replace("\"T\"", "\"T-1\"")), "name must be 1 to 32 letters and digits of ASCII"),
+        (tam_table(table.replace("index = \"tree\"\n", "")), "a TAM table of opentp1 needs name, file, record-length, key-length, key-offset, records and index"),
+        (tam_table(format!("{table}size = 1\n")), "size is not something which a TAM table of opentp1 has"),
+        (tam_table(table.replace("offset = 0", "offset = 7")), "must be inside record-length"),
+        (tam_table(format!("{}key-in-data = false\n", table.replace("offset = 0", "offset = 1"))), "with key-in-data = false key-offset must be 0"),
+        (tam_table(format!("{table}access = \"all\"\n")), "access must be"),
+        (tam_table(table.into()) + &tam_table(table.into()), "tam has the table T more than once"),
+        (tam_table(table.replace("ONE.tam", "TREE.tam")), "has 30 bytes, which are not at most 1 records of 10 bytes"),
+        (tam_table(table.replace("ONE.tam", "TWICE.tam").replace("records = 1", "records = 2")), "has two records with the same key"),
+        ("[[opentp1.services]]\ngroup = \"G\"\nname = \"S\"\nprogram = \"P\"\n[[opentp1.requests]]\ngroup = \"G\"\nname = \"S\"\ninput = \"A\"\nno-answer = true\nin-transaction = true\n".to_string() + &tam_table(table.into()), "needs ends = \"commit\" or \"rollback\""),
+        ("[[opentp1.services]]\ngroup = \"G\"\nname = \"S\"\nprogram = \"P\"\n[[opentp1.requests]]\ngroup = \"G\"\nname = \"S\"\ninput = \"A\"\nno-answer = true\nends = \"commit\"\n".into(), "ends is only for a request with in-transaction"),
+    ] {
+        let (code, out, messages) = p.run(&format!("format = 1\n[opentp1]\natomic-update = true\n{rest}"), "    DISPLAY 'BEFORE'\n");
+        assert!(code != 0 && out.is_empty() && messages.contains(text), "{text}:\n{code} {out}\n{messages}");
+    }
+    let open = rpc1("OPEN", "OPEN");
+    let stat = "    MOVE 'STAT' TO DAM-CODE\n    CALL 'CBLDCDAM' USING DAM-AREA DAM-REQ DAM-PHYS\n";
+    let no_name = files().replace("physical-name = \"/opentp1/dam/account\"\n", "");
+    for (description, statements, text) in [
+        (TRANSACTIONS.to_string(), dam("OPEN", "BN", &[], "DAM OPEN"), "needs the DAM files of the system, which the description of the input does not tell: [[opentp1.dam]], or dam = []"),
+        (TRANSACTIONS.to_string(), get("FCHR", "", "K001", "TAM"), "needs the TAM tables of the system, which the description of the input does not tell: [[opentp1.tam]], or tam = []"),
+        (no_name, stat.into(), "needs the physical file name of the logical file ACCOUNT"),
+        (files(), format!("{}{}", named("DAM-NAME", "TREE"), dam("OPEN", "BN", &[], "DAM OPEN")), "with the name of a TAM table, whose records the calls of DAM can use as blocks"),
+        (files_with(""), dam("OPEN", "BN", &[], "DAM OPEN"), "depends on the transaction attribute of the UAP"),
+    ] {
+        let (code, out, messages) = p.run(&description, &format!("{open}    DISPLAY 'BEFORE'\n{statements}"));
+        assert!(code != 0 && out.ends_with("BEFORE\n") && messages.contains(text), "{text}:\n{code} {out}\n{messages}");
+    }
+    // No files are told, but that there are none.
+    let (code, out, messages) = p.run(&format!("{TRANSACTIONS}dam = []\n"), &[open, dam("OPEN", "BN", &[], "DAM OPEN")].concat());
+    assert_eq!((code, out.as_str()), (0, "OPEN 00000\nDAM OPEN 01601\n"), "{messages}");
+    let selects = fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. READS.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO 'ONE.tam' ORGANIZATION SEQUENTIAL.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X(10).\nPROCEDURE DIVISION.\n    OPEN INPUT F\n    CLOSE F\n    EXIT PROGRAM.\n");
+    let (code, out, messages) = p.run_programs(&[], &(files() + "[files]\n\"ONE.tam\" = \"ONE.tam\"\n"), "    DISPLAY 'BEFORE'\n    CALL 'READS'\n", &[selects]);
+    assert!(code != 0 && out == "BEFORE\n" && messages.contains("not supported: opening F (") && messages.contains("which is the TAM table ONE of [[opentp1.tam]]"), "{code} {out}\n{messages}");
 }

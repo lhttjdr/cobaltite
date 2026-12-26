@@ -7,6 +7,7 @@ use std::io;
 use cobaltite_ir::{Argument, Operation, Returning};
 use cobaltite_runtime::{is_little, Kind};
 
+use crate::description::opentp1::data::Files;
 use crate::description::opentp1::{self, Around, Does, Next, OpenTp1, Occupied, ServiceCall, ServicePoint, Session};
 use crate::files::OpenFile;
 use crate::mq::Args;
@@ -51,6 +52,7 @@ impl<'a> Machine<'a> {
         let has_sql = self.programs.iter().any(has_sql);
         let programs = self.programs;
         let mut session = std::mem::take(&mut self.opentp1);
+        let mut files = std::mem::take(&mut self.opentp1_files);
         let mut log = Vec::new();
         let policy = &programs[0].unspecified;
         // The process of a service group has the transaction attribute of the group.
@@ -59,7 +61,8 @@ impl<'a> Machine<'a> {
             false => o.atomic_update,
         };
         let before = session.own_transaction();
-        let result = opentp1::execute(name, &mut Args { m: self, arguments }, &mut session, &mut Around { opentp1: &o, has_sql, atomic_update, policy, log: &mut log });
+        let result = opentp1::execute(name, &mut Args { m: self, arguments }, &mut session, &mut Around { opentp1: &o, has_sql, atomic_update, policy, log: &mut log, files: &mut files });
+        self.opentp1_files = files;
         if let Some(ended) = before.filter(|_| session.own_transaction() != before) {
             self.transaction_ended(ended);
         }
@@ -82,6 +85,32 @@ impl<'a> Machine<'a> {
             }
         }
         Ok(true)
+    }
+
+    /// Before the run: the files of the host which have the DAM files and TAM tables of the description.
+    pub(crate) fn prepare_opentp1(&mut self) -> Result<(), String> {
+        if let Some(o) = self.described.as_ref().and_then(|d| d.description.opentp1.as_ref()) {
+            self.opentp1_files = Files::new(o)?;
+        }
+        Ok(())
+    }
+
+    /// At the end of a run which did not fail: "同期点を取得する関数を呼び出さないで，ルートトランザクションブランチのUAPがexit()した場合は，
+    /// OpenTP1が自動的にコミットの処理をします" (2.3.2 (4) of 3000-3-D51-A0, PROG0060). One which can only roll back does
+    /// so, as after a failure, where nothing is written.
+    pub(crate) fn opentp1_ends(&mut self) -> Result1<()> {
+        let Some(open) = self.opentp1.own_transaction() else { return Ok(()) };
+        let Some(o) = self.described.as_ref().and_then(|d| d.description.opentp1.clone()) else { return Ok(()) };
+        // No program reaches this: with EXEC SQL in the run the first change is refused at its call (`can_be_committed`).
+        if self.opentp1_files.changes(open) && self.programs.iter().any(has_sql) {
+            return Err(Problem::Text("internal error: a transaction of OpenTP1 changed DAM files or TAM tables in a run with EXEC SQL".into()));
+        }
+        self.opentp1_files.ended(&o, open, !self.opentp1.rolls_back()).map_err(Problem::Text)
+    }
+
+    /// Which DAM file or TAM table of the description is the file at `path`.
+    pub(crate) fn opentp1_file(&self, path: &std::path::Path, real: impl Fn(&std::path::Path) -> std::path::PathBuf) -> Option<String> {
+        self.described.as_ref()?.description.opentp1.as_ref()?.files.has_path(path, real)
     }
 
     /// A transaction which this process began has ended, and what it kept of the service groups.
@@ -146,7 +175,7 @@ impl<'a> Machine<'a> {
         self.swap_world(&mut m);
         m.others_open.clear();
         self.failed_inside = m.failed_inside.take();
-        self.servers[at].occupied.after(call, &mut self.opentp1, &m.opentp1);
+        self.servers[at].occupied.after(call, &mut self.opentp1, &m.opentp1, &self.opentp1_files, &o.files);
         self.servers[at].machine = Some(m);
         done
     }
@@ -168,17 +197,23 @@ impl<'a> Machine<'a> {
                 let status = opentp1::status_of_answer((*length).into(), room, joins);
                 rolls_back |= opentp1::rolls_back(status);
                 match status {
-                    "00000" if answer.iter().all(|b| (b' '..=b'~').contains(b)) => format!("00000, {length} bytes: {}", String::from_utf8_lossy(answer)),
-                    "00000" => format!("00000, {length} bytes: X\"{}\"", answer.iter().map(|b| format!("{b:02X}")).collect::<String>()),
+                    "00000" => format!("00000, {}", opentp1::shown_bytes(answer)),
                     _ => format!("{status}, as data name D is {length} and data name I {room}"),
                 }
             }
             _ => "no answer".to_string(),
         };
-        let transaction = if !joins { "" } else if rolls_back { "; the transaction can only roll back" } else { "; its branch of the transaction ended normally" };
+        let transaction = match (joins, rolls_back, r.commits) {
+            (false, ..) => "",
+            (_, true, _) => "; the transaction can only roll back",
+            (_, _, None) => "; its branch of the transaction ended normally",
+            (_, _, Some(true)) => "; its branch of the transaction ended normally, and the client commits",
+            (_, _, Some(false)) => "; its branch of the transaction ended normally, and the client rolls back",
+        };
         // The client's transaction ends before the next request, as what it does then is not there.
         if joins {
             let ended = self.opentp1.last_transaction();
+            self.opentp1_files.ended(o, ended, r.commits == Some(true) && !rolls_back).map_err(Problem::Text)?;
             self.transaction_ended(ended);
             self.opentp1.transaction_ended(ended);
         }
@@ -280,6 +315,7 @@ impl<'a> Machine<'a> {
         swap(&mut self.coverage, &mut other.coverage);
         swap(&mut self.coverage_shared, &mut other.coverage_shared);
         swap(&mut self.servers, &mut other.servers);
+        swap(&mut self.opentp1_files, &mut other.opentp1_files);
     }
 
     /// At the end of the run the processes of the service groups end, which closes their files.

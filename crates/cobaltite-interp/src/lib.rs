@@ -292,6 +292,7 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     if let Some((program, position, text)) = refused {
         return Err(Failure::Program { program, position, text });
     }
+    m.prepare_opentp1().map_err(Failure::Input)?;
     m.prepare_mq().map_err(|p| match p {
         Problem::Text(text) => Failure::Input(text),
         p => p.at(0, &Position::default()),
@@ -325,7 +326,7 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
     let forgetting = programs.iter().map(undefined::forgetting).collect();
-    Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), pending_nulls: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, group: None, service_areas: Vec::new(), failed_inside: None }
+    Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), pending_nulls: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, group: None, service_areas: Vec::new(), failed_inside: None }
 }
 
 impl Machine<'_> {
@@ -339,6 +340,8 @@ impl Machine<'_> {
         // OpenESQL through ODBC: changes no COMMIT ended are rolled back (USQ055). After a failure
         // the session is dropped with the machine, which rolls them back as well.
         let result = result.and_then(|code| self.odbc_ends().map(|_| code).map_err(|p| p.at(0, &Position::default())));
+        // OpenTP1: a transaction which is still open is committed.
+        let result = result.and_then(|code| self.opentp1_ends().map(|_| code).map_err(|p| p.at(0, &Position::default())));
         let result = result.and_then(|code| self.leave_screen().map(|_| code).map_err(|p| p.at(0, &Position::default())));
         // Also after a failure, so that they have what was written before it.
         let closed = self.close_all().and(self.close_servers());
@@ -485,6 +488,8 @@ struct Machine<'a> {
     mq: Option<Box<dyn crate::description::mq::Client>>,
     /// What the process has done with OpenTP1, with `[opentp1]`.
     opentp1: crate::description::opentp1::Session,
+    /// The DAM files and TAM tables of OpenTP1, which are with the process that runs.
+    opentp1_files: crate::description::opentp1::data::Files,
     /// The processes of the service groups of OpenTP1 whose service programs the run executed.
     servers: Vec<opentp1::Server<'a>>,
     /// The files which the processes that wait for this one have open.

@@ -2,7 +2,7 @@
 
 マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否で、今と同じです。
 
-- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。383 点を登録しています（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 76、`UCI` 43、`UDI` 49、`UDT` 10、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 10、`UTP` 11。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
+- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。393 点を登録しています（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 76、`UCI` 43、`UDI` 49、`UDT` 10、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 10、`UTP` 21。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
 - すべての箇所は、提案するコードとともに [unspecified-inventory.tsv](../unspecified-inventory.tsv) にあります。
 - 調査が先です。[evidence.md](evidence/README.md) の手順を終えて記録してから、はじめて項目が登録簿に入ります。
 
@@ -541,6 +541,16 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UTP009` | `unspecified.opentp1.service-beyond-data-area` | undefined | OPENTP1 | refuse |
 | `UTP010` | `unspecified.opentp1.service-answer-not-set` | unknown | OPENTP1 | refuse |
 | `UTP011` | `unspecified.opentp1.transaction-left-open` | unknown | OPENTP1 | refuse |
+| `UTP012` | `unspecified.opentp1.file-name-and-descriptor` | unknown | OPENTP1 | refuse |
+| `UTP013` | `unspecified.opentp1.file-item-value` | unknown | OPENTP1 | refuse |
+| `UTP015` | `unspecified.opentp1.dam-update-block-count` | unknown | OPENTP1 | refuse |
+| `UTP017` | `unspecified.opentp1.read-of-uncommitted` | undefined | OPENTP1 | refuse |
+| `UTP018` | `unspecified.opentp1.tam-hash-order` | unknown | OPENTP1 | refuse, unguaranteed |
+| `UTP019` | `unspecified.opentp1.tam-request-code-for-table` | unknown | OPENTP1 | refuse |
+| `UTP020` | `unspecified.opentp1.tam-full-after-delete` | unknown | OPENTP1 | refuse |
+| `UTP021` | `unspecified.opentp1.tam-rpc-not-synchronous` | undefined | OPENTP1 | refuse |
+| `UTP022` | `unspecified.opentp1.files-after-branch-rollback` | unknown | OPENTP1 | refuse |
+| `UTP023` | `unspecified.opentp1.tam-tree-key-order` | unknown | OPENTP1 | refuse |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
 | `UXJ002` | `unspecified.markup.table-without-occurrences-mf` | unknown | MF | refuse |
 | `UXJ003` | `unspecified.markup.xml-illegal-characters-mf` | unknown | MF | refuse |
@@ -632,12 +642,18 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 既定では拒否します。`unguaranteed` は同じ字類の項目と同じく文字数を数え、警告を出します。`measured` は MF に実測できる情報源がないので拒否します。テスト `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ の開発者向けキュー・マネージャーは認められた測定元ですが、まだ何も測っていないので、`measured` でも拒否します。
 - `UTP001` から `UTP005`（台帳 T0589、日立 OpenTP1）：3000-3-D55-A0 のページがプログラムに求め、反したときのステータスコードを示していない規則。受け入れるレベルはありません。OpenTP1 には許可された測定元がなく、記録された選択もないためです。呼び出しは、その何かを実行する前に拒否します。
-  - `UTP001`：呼び出しの前に成功した `CBLDCRPC('OPEN    ')` がない（PCBL0124）。失敗した `OPEN` は呼び出したものと数えるので、呼び出していないときの `CALL` と `CBLDCLOG` のコードは当てはまりません。`UTP002`：`CBLDCRPC('CLOSE   ')` の後の呼び出し（PCBL0115）。`UTP003`：トランザクション属性のない `CBLDCTRN`（PCBL0139）。`UTP004`：パラメタの数の違い。これを述べたページはありません。`UTP005`：ページのデータ名より短いパラメタ（PCBL0027）。
+  - `UTP001`：呼び出しの前に成功した `CBLDCRPC('OPEN    ')` がない（PCBL0124）。失敗した `OPEN` は呼び出したものと数えるので、呼び出していないときの `CALL`、`CBLDCLOG`、`CBLDCJNL` のコードは当てはまりません。`UTP002`：`CBLDCRPC('CLOSE   ')` の後の呼び出し（PCBL0115）。`UTP003`：トランザクション属性のない `CBLDCTRN`（PCBL0139）。`UTP004`：パラメタの数の違い。これを述べたページはありません。`UTP005`：ページのデータ名より短いパラメタ（PCBL0027）。
   - 調査記録は [evidence](evidence/README.md#hitachi-opentp1-points) にあります。テスト：`points_no_page_settles_are_refused_at_every_level_utp001_to_utp005_pcbl0124_pcbl0115_pcbl0139_pcbl0140_pcbl0142_pcbl0027_pcbl0114`（`apps/cobaltite-cli/tests/opentp1.rs`）。
 - `UTP006` から `UTP011`（台帳 T0607、日立 OpenTP1）：3000-3-D55-A0 のページが SPP のサービスプログラムに禁じているか、述べていないこと。同じ理由で、受け入れるレベルはありません。
   - `UTP006`：実行単位を終わらせる文。その後の動作は保証されません。`UTP007`：メインプログラムだけが呼び出せる OpenTP1 のプログラム。`UTP008`：四つのデータ領域と異なるパラメタ。実行の開始前に拒否します。`UTP009`：長さを超えたデータ領域の使用と、応答がないときの応答の領域の使用。`UTP010`：プログラムが設定する前の応答の領域。いずれも PCBL0030。
   - `UTP011`：サービスプログラムから戻るとき（PCBL0030）、または `CBLDCRSV('MAINLOOP')` を呼び出すとき（PCBL0129）に、まだ終わっていないトランザクション。
   - 調査記録は [evidence](evidence/README.md#hitachi-opentp1-spp-points) にあります。テスト：`points_of_service_programs_are_refused_at_every_level_utp006_to_utp011_pcbl0030_pcbl0129`（`apps/cobaltite-cli/tests/opentp1.rs`）。
+- `UTP012` から `UTP023`（10 点。台帳 T0609、日立 OpenTP1。`UTP014` と `UTP016` はページで決着したので廃止）：`CBLDCDAM` と `CBLDCTAM` のページ（3000-3-D55-A0）と手引（3000-3-D51-A0）が、DAM ファイルと TAM テーブルについて述べていないこと。受け入れられるのは `unguaranteed` での `UTP018` だけです。ほかはどのレベルでも、呼び出しの何かを実行する前に拒否します。
+  - `UTP018`：ハッシュ形式のテーブルの先頭と次のレコードの順序。ハッシュの順序です。`unguaranteed` はキーの順序（`key-order`）を使い、警告を出します。テーブル全体をたどるプログラムは、OpenTP1 と同じく各レコードを一度ずつ得ますが、順序は異なります。
+  - DAM：`UTP012` は、ファイル名が記述子のファイルの名前でないとき。`UTP015` は、`dam_update_block` に数えるブロック。DEFI0104 の読み方によって結果が変わるときだけです。`UTP017` は、別のブランチが変更してコミットしていないブロックの、排他なしの READ。
+  - TAM：`UTP017` は、別のトランザクションが追加または削除したレコードのあるテーブルの検索にも当たります。`UTP019` は、別の種類のテーブルの要求コード。`UTP020` は、同じトランザクションで削除したあとの、満杯のテーブルへの追加。`UTP021` は、トランザクション中の非応答型 RPC。`UTP023` は、X"80" 以上のバイトのあるキー。符号付きと符号なしのバイトで見つかるレコードが違うときだけです。
+  - 両方：`UTP013` は、ページが許さず、ステータスコードもない値。`UTP022` は、ルート以外のブランチの `U-ROLL` のあとのアクセス。
+  - 調査記録は [evidence](evidence/README.md#hitachi-opentp1-file-points) にあります。テスト：`points_of_dam_and_tam_are_refused_at_every_level_utp012_to_utp023_pcbl0043_pcbl0044_pcbl0046_pcbl0134_pcbl0137_prog0151_prog0156` と `order_of_a_hash_table_utp018_pcbl0134_prog0153`（`apps/cobaltite-cli/tests/opentp1.rs`）。
 - `UNC019`（台帳 T0403、MF 2.1 から 2.3 と 17 以下のレベル）：DBCS 項目のレベル 88 を、後の `$SET DBSPACE` か `NODBSPACE` によってその記述項と設定が違う文で使う場合。後の `$SET` の指令はその後にコンパイルされるものに効きます（HHBUCHCOMP08）が、レベル 88 の値の DBCS 空白が記述項のものか文のものかを述べたページはありません。
   - 既定では、条件でも `SET ... TO TRUE` でも、何も実行せずに拒否します。`unguaranteed` は文の DBCS 空白を使い、警告を出します。`measured` は MF に測定元がないので拒否します。
   - 条件変数への `USE FOR DEBUGGING`（そのような条件名が参照します）は項目を表示するだけで、この点には当たりません。
@@ -1167,10 +1183,10 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 ## 一覧
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 637 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 647 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
 
-- 448 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、147 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行、T0445 が 2 行、T0144 が 1 行、T0463 が 2 行、T0509 が 2 行、T0508 が 3 行、T0455 が 1 行、T0510 が 3 行、T0473 が 1 行、T0522 が 1 行、T0511 が 1 行、T0525 が 1 行、T0518 が 1 行、T0503 が 2 行、T0529 が 2 行、T0532 が 1 行、T0535 が 1 行、T0543 が 5 行、T0541 が 1 行、T0589 が 5 行、T0603 が 1 行、T0607 が 6 行、T0604 が 3 行、T0596 が 2 行、T0545 が 1 行、T0624 が 3 行、T0575 が 1 行、T0561 が 1 行、T0640 が 5 行、T0641 が 1 行、T0632 が 1 行、T0634 が 1 行、T0648 が 1 行、T0601 が 1 行、T0637 が 36 行で、うち 31 行はそれまで行のなかった点）です。
-- 分類は第一の見立てです：`undefined` 53、`unspecified` 7、`unknown` 577。
+- 448 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、157 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行、T0445 が 2 行、T0144 が 1 行、T0463 が 2 行、T0509 が 2 行、T0508 が 3 行、T0455 が 1 行、T0510 が 3 行、T0473 が 1 行、T0522 が 1 行、T0511 が 1 行、T0525 が 1 行、T0518 が 1 行、T0503 が 2 行、T0529 が 2 行、T0532 が 1 行、T0535 が 1 行、T0543 が 5 行、T0541 が 1 行、T0589 が 5 行、T0603 が 1 行、T0607 が 6 行、T0609 が 10 行、T0604 が 3 行、T0596 が 2 行、T0545 が 1 行、T0624 が 3 行、T0575 が 1 行、T0561 が 1 行、T0640 が 5 行、T0641 が 1 行、T0632 が 1 行、T0634 が 1 行、T0648 が 1 行、T0601 が 1 行、T0637 が 36 行で、うち 31 行はそれまで行のなかった点）です。
+- 分類は第一の見立てです：`undefined` 55、`unspecified` 7、`unknown` 585。
 - 登録済みの点にはどれも行があります。その点のコードの行か、提案したコードの行で状態の欄がその点を示すものです（テスト `every_point_has_a_row_in_the_inventory`、crates/cobaltite-rules）。
 - コードは提案です。登録簿のタスクが、一つの点である箇所（インタープリターとコンパイルしたプログラムでの同じ検査など）をまとめます。
 

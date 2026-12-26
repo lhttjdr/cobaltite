@@ -8,7 +8,8 @@
 //! those who only read, and OUTPUT, I-O and EXTEND with nobody (BKFHFHSHAFS002). AUTOLOCK, and FILESHARE with it, share
 //! INPUT, I-O and EXTEND with all (HRCDRHCDIR1F, HRCDRHCDIR36). So does LOCKING of the directive MS for relative and indexed
 //! files, which locks records unless it is EXCLUSIVE, and is AUTOMATIC without the clause (HRLHLHDMSO01U913). The OPEN which is not allowed has the file status 9/065
-//! (BKFHFHSHAFS012), and nothing happens to the file.
+//! (BKFHFHSHAFS012), and nothing happens to the file. The processes of a run, those of the service groups of OpenTP1, are on the
+//! same thread and in the same list: for them the rule is the same (HRLHLHCPRO01U019).
 //!
 //! COBOL 3.2 and Object COBOL 4.1 do not look at the files of the same run unit on UNIX unless the run-time tunable
 //! `same_proc_excl_detection` is TRUE, and no page tells what each of two such files then sees of the other: UFI024.
@@ -147,6 +148,11 @@ impl OnePath {
         if !self.shares.contains(&shares) {
             self.shares.push(shares);
         }
+    }
+
+    /// Whether the modes alone tell who shares the file, without locks for its records.
+    pub(crate) fn is_by_mode(&self) -> bool {
+        self.is_told && self.shares.iter().all(Option::is_none)
     }
 
     /// How an OPEN with `locking`, or without it, can share the file.

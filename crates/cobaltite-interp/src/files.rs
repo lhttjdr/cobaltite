@@ -31,6 +31,8 @@ pub(crate) struct Connector<'a> {
 pub(crate) struct OpenFile {
     path: PathBuf,
     mode: OpenMode,
+    /// `Connection::is_shared_by_mode`.
+    by_mode: bool,
     /// The process, for messages.
     holder: String,
 }
@@ -403,26 +405,36 @@ impl<'a> Machine<'a> {
             Some(group) => format!("the process of the service group {group}"),
             None => "the run itself".to_string(),
         };
-        let open = self.files.iter().filter(|c| c.connection.opened.is_open()).filter_map(|c| c.opened_at.as_ref());
-        open.map(|(path, mode)| OpenFile { path: path.clone(), mode: *mode, holder: holder.clone() }).collect()
+        let open = self.files.iter().filter(|c| c.connection.opened.is_open()).filter_map(|c| c.opened_at.as_ref().map(|at| (c, at)));
+        open.map(|(c, (path, mode))| OpenFile { path: path.clone(), mode: *mode, by_mode: c.connection.is_shared_by_mode(), holder: holder.clone() }).collect()
     }
 
-    /// Before OPEN: refuses a file which another process of the run has open, those of the service groups of OpenTP1
-    /// (PCBL0114, (9)), unless both only read. An indexed or relative file is in the memory of the process which has
-    /// it open, and written at CLOSE, and the output of a sequential one is kept back, so that one of them would lose
-    /// what the other wrote.
+    /// Before OPEN: refuses a DAM file or TAM table of OpenTP1, and a file which another process of the run has open, those
+    /// of the service groups of OpenTP1 (PCBL0114, (9)), unless both only read. An indexed or relative file is in the memory
+    /// of the process which has it open, and written at CLOSE, and the output of a sequential one is kept back, so that
+    /// one of them would lose what the other wrote. With Micro Focus such an OPEN has the status 9/065, which it finds itself,
+    /// unless the files have locks for their records (HRLHLHCPRO01U019, HRLHLHPDFA07).
     fn not_open_elsewhere(&self, id: FileId, path: &Path, mode: OpenMode) -> Result1<()> {
         let c = &self.files[self.home_at(id)].connection;
         // Nothing is opened then; the status says so.
         if c.opened.is_open() || c.is_locked {
             return Ok(());
         }
+        if let Some(what) = self.opentp1_file(path, real) {
+            let name = &self.programs[self.current.program].files[id].name;
+            return Err(Problem::Text(format!(
+                "not supported: opening {name} ({}), which is {what}: such a file is one of OpenTP1, which a program uses only by CBLDCDAM or CBLDCTAM; it was not opened",
+                self.shown_path(path.into()).display()
+            )));
+        }
         let others = self.files_of_others();
         if others.is_empty() {
             return Ok(());
         }
         let this = real(path);
-        let Some(other) = others.iter().find(|f| !(mode == OpenMode::Input && f.mode == OpenMode::Input) && real(&f.path) == this) else { return Ok(()) };
+        let by_mode = c.is_shared_by_mode();
+        let conflicts = |f: &&OpenFile| !(mode == OpenMode::Input && f.mode == OpenMode::Input) && !(by_mode && f.by_mode) && real(&f.path) == this;
+        let Some(other) = others.iter().find(conflicts) else { return Ok(()) };
         let name = &self.programs[self.current.program].files[id].name;
         Err(Problem::Text(format!(
             "not supported: opening {name} ({}), a file which {} has open: processes of the run (PCBL0114, (9)) can have the same file open only if all of them read it; it was not opened",

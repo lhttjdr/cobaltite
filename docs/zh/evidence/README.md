@@ -94,6 +94,38 @@
 - Google：只有要求启用 JavaScript 的页面。DuckDuckGo：验证码，没有绕过。
 - Bing：结果与检索词无关。
 
+<a id="hitachi-opentp1-file-points"></a>
+
+## 日立 OpenTP1：DAM 文件和 TAM 表（T0609，2026-12-26）
+
+**没有定论。** `CBLDCDAM` 和 `CBLDCTAM` 的页面以及手引说明了锁、调用顺序和状态码，但没有说明下面这些情况。它们是 `UTP012` 与 `UTP023` 之间的点（[已登记的点](../unspecified-behaviour.md#已登记的点)）。
+
+- COBOL 参考 3000-3-D55-A0 和 -B0（文字相同），PCBL0038 至 PCBL0048 和 PCBL0132 至 PCBL0137：
+  - `UTP012`、`UTP013`：页面说明了应设定的值；文件名与描述符不符，以及其他那些值，都没有状态码。
+  - `UTP019`：每页有两组请求码，分别用于 32767 字节以下和以上的记录，用错时没有状态码。
+- プログラム作成の手引 3000-3-D51-A0：
+  - `UTP017`：不加锁的 READ 可能读到正在更新的块，取决于事务的状态（PCBL0043、PROG0146）。
+  - `UTP020`：没有表锁的表中，被删除记录的位置在提交之前不空出（PROG0156）；有表锁的表没有说明（PROG0155）。
+  - `UTP021`：全局事务的所有 RPC 都必须是同步的（PROG0151）。
+  - `UTP022`：根以外的分支 `U-ROLL` 之后仍在事务中（PCBL0145）；它的锁和改动如何，没有说明。
+- システム定義 3000-3-D52-E0，DEFI0104：`dam_update_block` 是为更新读入和写出的块数之和，例子中都是不同的块（表 3-9）。同一块是否计两次没有说（`UTP015`）。`dam_ex_refer_read=stay` 时，加锁参照读入的块也计入；运行按默认的 `none`。
+- 解説 3000-3-D50-D0 的 4.4.2（DESC0135）和 運用と操作 3000-3-D53-C0 的 `tamcre`（OPER0586）：哈希表按 OpenTP1 的函数排列，函数有两个，哈希相同的记录放在链表中；树按键的“大小”。没有给出函数（`UTP018`），也没有说字节有无符号（`UTP023`）。
+- C言語編 3000-3-D54-B0 的 `dc_dam_` 和 `dc_tam_` 函数：再没有别的。
+
+**页面已有定论的：**
+
+- STAT 的 H、I、J 或 K 不是空格时得 01612（`UTP014`，已撤销）。PCBL0046 中该代码的说明是“OpenTP1から値が返されるデータ名に設定した値が間違っているか，空白が設定されていません”：值有误和没有设定空格是同一个代码。F 和 G 是数字，不检查。
+- 先为更新、再为参照 READ 之后，REWT 得 01605，WRIT 可以执行（`UTP016`，已撤销）。表 4-1 和 4-3（PROG0143、PROG0147）以“前回呼び出した関数”即对该块的上一次调用为准，并有加锁和不加锁的参照 READ 的行。
+- 对树形表使用 FNXR、FNXU、VNXR 和 VNXU 得 01729。PCBL0134 在这里自相矛盾：
+  - 它的表 2-3 中，树形表的 NEXT 检索是错误，而请求码列表中这些码写的是“（ハッシュ，ツリー）”；
+  - 手引只对哈希表说到 NEXT 检索（PROG0153），C 参考 3000-3-D54-A0 的 `dc_tam_read` 也是“DCTAM_NEXTSRC…（ハッシュ）”。这里按表执行。
+
+网上查找，2026-12-26：
+
+- Yahoo! JAPAN，用日文、英文和中文："OpenTP1 TAM ハッシュ形式 先頭検索 NEXT検索 レコードの順序"、"OpenTP1 dam_update_block 01648 01613 ブロック数"、"OpenTP1 CBLDCDAM READ 更新目的 参照目的 REWT 01605"、"OpenTP1 CBLDCDAM STAT 01612 空白"、"OpenTP1 CBLDCTAM 01763 空きレコード 削除 コミット"、"OpenTP1 トランザクションブランチ U-ROLL DAM 排他 解放"、"OpenTP1 TAM 非応答型RPC 保証"、"OpenTP1 TAM ツリー形式 キー値 大小 比較 符号"、"OpenTP1 dc_tam_read hash next search order of records"、"OpenTP1 TAM 表 哈希 记录 顺序"。命中的是上面这些页面、它们的旧版（3000-3-D51-50、3000-3-D52-B0、3000-3-D55-50 和 -80；已打开，内容相同），以及 tmphero.org 上旧版的 PDF。
+- Bing："OpenTP1 CBLDCTAM FNXR NEXT検索 ハッシュ形式 順序"。只有产品概述，没有这些点。
+- Google：验证码（状态 429）。DuckDuckGo：验证码。都没有绕过。
+
 <a id="invalid-zoned-search-terms"></a>
 
 ## IBM 和 Micro Focus：字符不是数字的数

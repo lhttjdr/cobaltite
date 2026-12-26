@@ -681,6 +681,7 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 | EXTEND | 9/065 | 9/065 | 9/065 | 9/065 |
 
 - 规则来自共享模式（HRLHLHCPRO01U019、BKFHFHSHAFS002）和 `OPEN` 的表（HRLHLHPDFA07）：适用于同一程序的文件、运行单元中其他程序的文件，以及 `SORT` 和 `MERGE` 的 `USING` 和 `GIVING`。
+- 这是文件的使用者之间的规则（BKFHFHSHAFS002），所以在带有 OpenTP1 服务程序的运行中，各进程之间也适用（[input.md](../../using/input/README.md#opentp1)）。使用 `AUTOLOCK`、`FILESHARE` 或 `MS` 时，两个进程之间的这类 `OPEN` 都被拒绝，双方都是 `INPUT` 时除外。
 - 状态的第二个字节是数字 65，即 X"41"（BKFHFHSHAFS012）。没有 `FILE STATUS` 和声明部分时，运行以 `failed with the status 9/065` 结束。
 - 同一路径指磁盘上的同一文件：符号链接、UNIX 上的硬链接、路径的其他写法，以及都在 `LPT1` 上的两个无名打印机也算在内。`/dev/null` 这样的设备不算，因为它不保存记录。
 - 另一个文件 `CLOSE` 之后，或其程序被 `CANCEL` 之后，`OPEN` 成功。`EXTERNAL` 文件对所有程序是同一个文件，所以第二次 `OPEN` 的状态是 41。不存在的 `OPTIONAL` 文件以 `INPUT` 打开时没有打开任何文件；`I-O` 和 `EXTEND` 会创建它，之后它与其他文件一样处于打开状态。
