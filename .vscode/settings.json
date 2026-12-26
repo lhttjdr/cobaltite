@@ -1,7 +1,6 @@
 {
     "files.watcherExclude": {
-        "**/target/**": true,
-        "**/.metals/**": true
+        "**/target/**": true
     },
     "files.exclude": {
         "**/.metals": true

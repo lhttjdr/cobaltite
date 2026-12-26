@@ -1,0 +1,14 @@
+{
+    "recommendations": [
+        "anthropic.claude-code",
+        "mhutchie.git-graph",
+        "mechatroner.rainbow-csv",
+        "mosapride.zenkaku"
+    ],
+    "unwantedRecommendations": [
+        "redhat.java",
+        "vscjava.vscode-java-pack",
+        "ibm.zopeneditor",
+        "scalameta.metals"
+    ]
+}
