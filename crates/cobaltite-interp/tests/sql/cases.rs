@@ -8262,7 +8262,8 @@ fn autocommit_reopen_and_close_hrdbrhsqlo06_hrdbrhsqlo0a() {
 /// TIMEDELIM and TSTAMPSEP tell, by default as ISO 8601 has it (GUID-E8BBD698, GUID-33CA5D04, GUID-E47A78EC,
 /// GUID-CEFF4D8D, GUID-B051F24F, GUID-297498B4); with DETECTDATE (CLIENT or PICX) one in those forms in a PIC X
 /// host variable is sent as ISO 8601 has it, and the answers are for that (HRDBRHSQLO0J). DETECTDATE=SQLTYPE is
-/// only for SQLTYPE host variables; DETECTDATE=SERVER is refused, as it asks the database.
+/// only for SQLTYPE host variables; DETECTDATE=SERVER asks the database whether the host variable is for a column of a date, which the
+/// answers do not tell (xcz1742952523748 of Visual COBOL 12.0), so one which it would send otherwise is refused.
 #[test]
 fn dates_and_times_of_open_esql() {
     let toml = answer(
@@ -8338,7 +8339,14 @@ fn dates_and_times_of_open_esql() {
     ] {
         assert_eq!(with_sql_directive(directive, &stamp, &insert(text)), (out.to_string(), Ok(0)), "{directive}: {text}");
     }
-    for (directive, why) in [("SQL(DETECTDATE=SERVER)", "asks the database"), ("SQL(DATEDELIM=AB)", "not one character")] {
+    for (directive, text, out) in [("SQL(DETECTDATE=SERVER)", "2026-12-07", found), ("SQL(DETECTDATE=SERVER DATE=EUR)", "31.02.2026", not_found), ("SQL(DETECTDATE=SERVER DETECTDATE=SQLTYPE DATE=EUR)", "07.12.2026", not_found)] {
+        assert_eq!(with_sql_directive(directive, &date, &insert(text)), (out.to_string(), Ok(0)), "{directive}: {text}");
+    }
+    let (out, result) = with_sql_directive("SQL(DETECTDATE=SERVER DATE=EUR)", &date, &format!("DISPLAY 'BEFORE'. {}", insert("07.12.2026")));
+    let failed = result.unwrap_err();
+    assert_eq!(out, "BEFORE\n");
+    assert!(failed.contains("DT with DETECTDATE=SERVER and the answers of a description, as it has the form of a date, a time or a timestamp, and OpenESQL asks the database"), "{failed}");
+    for (directive, why) in [("SQL(DATEDELIM=AB)", "not one character")] {
         let source = format!("$SET {directive}\n{}", source("SQL{COMMIT}.").replace(SQLCA, OPEN_ESQL_SQLCA));
         MICRO_FOCUS.with(|m| m.set(true));
         let errors = lowered_with(&source, None).map(|_| ()).unwrap_err();
@@ -12924,7 +12932,7 @@ fn set_option_of_dates_and_times_zao1742952516965() {
 }
 
 /// What SET OPTION of dates and times is refused for, before the statement runs (zao1742952516965 of Visual COBOL 12.0): DATE
-/// EXTERNAL, the format of Oracle (gxg1742952483267); DETECTDATE SERVER, not done yet as with the directive (xcz1742952523748);
+/// EXTERNAL, the format of Oracle (gxg1742952483267); DETECTDATE SERVER, which needs a database (xcz1742952523748);
 /// a host variable, which the page has for the other options; more than one character; any SET OPTION in dynamic SQL. TIME
 /// EXTERNAL, which the page draws and that of TIME (lnr1742952483182) does not have, is the point USQ100, refused at every
 /// level. DEFAULT where the directive gave another format than ODBC is the point USQ099: refused at the default and at `measured`, that of the directive at `unguaranteed`.
@@ -12943,7 +12951,7 @@ fn set_option_of_dates_refused_zao1742952516965_usq099_usq100() {
     };
     for (statement, expected) in [
         ("SET OPTION DATE EXTERNAL", "not supported: SET OPTION DATE EXTERNAL, the format of NLS_DATE_FORMAT and NLS_TIMESTAMP_FORMAT of Oracle (DATE, gxg1742952483267 of Visual COBOL 12.0), which is no database of OpenESQL here"),
-        ("SET OPTION DETECTDATE SERVER", "not supported yet: SET OPTION DETECTDATE SERVER, which asks the database which host variables are for columns of dates and times (DETECTDATE, xcz1742952523748 of Visual COBOL 12.0), as with the directive"),
+        ("SET OPTION DETECTDATE SERVER", "not supported: SET OPTION DETECTDATE SERVER with the answers of a description, as it asks the database which host variables are for columns of dates and times (DETECTDATE, xcz1742952523748 of Visual COBOL 12.0), which they do not tell"),
         ("SET OPTION DATEDELIM 'AB'", "not supported: SET OPTION DATEDELIM with other than one character, which its page has (zao1742952516965 of Visual COBOL 12.0)"),
         ("SET OPTION DATEDELIM :NAME", "not supported: SET OPTION DATEDELIM with a host variable, which its page has for APPLICATION, HOST, LOGINTIME and QUERYTIME (zao1742952516965 of Visual COBOL 12.0)"),
     ] {
@@ -13195,6 +13203,83 @@ fn dates_by_set_option_and_row_numbers_through_odbc_zao1742952516965_ykl17429525
         assert!(failed.starts_with(&format!("not supported: GET DIAGNOSTICS for {item} of a record for which there is no such number")) && failed.ends_with(&unspecified_text("USQ101", None)), "{failed}");
         let ran = with_unspecified("USQ101=unguaranteed", || odbc_outcome(&toml, &error, &c));
         assert_eq!(ran, ("-0000010000\nNONE\n".into(), Ok(0)), "{item}");
+    }
+}
+
+/// DETECTDATE=SERVER and SET OPTION DETECTDATE SERVER "Issues SQLDescribeParam calls to the DBMS": a PIC X host variable for a column
+/// of a date, a time or a timestamp is sent as with CLIENT, and "Character columns are not translated" (DETECTDATE, xcz1742952523748
+/// of Visual COBOL 12.0). One host variable can be for both. With DATE=EUR 07.12.2026 is the 7th of December, which PostgreSQL would
+/// take as the 12th of July. Where the driver does not describe the parameters, a host variable which may be a date is refused. With
+/// PICXBINDING=PAD (ski1742952487030) a date which is found is sent as ISO 8601 has it too.
+#[test]
+fn detectdate_server_through_odbc_xcz1742952523748() {
+    let Some(c) = odbc_connection("detectdate_server_through_odbc_xcz1742952523748") else { return };
+    let toml = |more: &str| format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}{more}\"");
+    let made = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{CREATE TEMPORARY TABLE CBL_ODBC_DD (D DATE, V VARCHAR(30), T TIME, S TIMESTAMP)}
+        MOVE '07.12.2026' TO DT. MOVE '13.05.09' TO TM. MOVE '2026-12-07/13:05:09.125' TO TS.";
+    let insert = "SQL{INSERT INTO CBL_ODBC_DD VALUES (:DT, :DT, :TM, :TS)} DISPLAY SQLCODE.";
+    let show = "SQL{SELECT CAST(D AS VARCHAR(10)) || ' ' || V || ' ' || CAST(T AS VARCHAR(8)) || ' ' || CAST(S AS VARCHAR(30)) INTO :Q FROM CBL_ODBC_DD WHERE D = :DT} DISPLAY SQLCODE ' ' FUNCTION TRIM(Q).";
+    let end = "SQL{ROLLBACK} SQL{CONNECT RESET}.";
+    let expected = "+0000000000\n+0000000000 2026-12-07 07.12.2026 13:05:09 2026-12-07 13:05:09.125\n";
+    let by_directive = format!("{made} {insert} {show} {end}");
+    let server = "SQL(DETECTDATE=SERVER DATE=EUR TIME=EUR TSTAMPSEP='/')";
+    assert_eq!(odbc_with_data(server, "", &toml(""), &by_directive), (expected.into(), Ok(0)));
+    let by_option = format!("{made} SQL{{SET OPTION DATE EUR}} SQL{{SET OPTION TIME EUR}} SQL{{SET OPTION TSTAMPSEP '/'}} SQL{{SET OPTION DETECTDATE SERVER}} {insert} {show} {end}");
+    assert_eq!(odbc_with_data("SQL", "", &toml(""), &by_option), (expected.into(), Ok(0)));
+    // Dynamic SQL, whose parameters are those of the prepared statement.
+    let dynamic = format!("{made} SQL{{PREPARE S1 FROM 'INSERT INTO CBL_ODBC_DD VALUES (?, ?, ?, ?)'}} SQL{{EXECUTE S1 USING :DT, :DT, :TM, :TS}} DISPLAY SQLCODE. {show} {end}");
+    assert_eq!(odbc_with_data(server, "", &toml(""), &dynamic), (expected.into(), Ok(0)));
+    // An error of the statement is that of the driver.
+    let no_table = format!("{made} SQL{{DELETE FROM CBL_ODBC_NO_TABLE WHERE D = :DT}} DISPLAY SQLCODE ' ' SQLSTATE. {end}");
+    assert_eq!(odbc_with_data(server, "", &toml(""), &no_table), ("-0000010000 42P01\n".into(), Ok(0)));
+    // CLIENT translates it for a column of characters too.
+    let client = expected.replace("07.12.2026", "2026-12-07");
+    let with = |detects: &str, binding: &str, procedure: &str| odbc_with_data(&format!("SQL(DETECTDATE={detects} PICXBINDING={binding} DATE=EUR TIME=EUR TSTAMPSEP='/')"), "", &toml(""), procedure);
+    for binding in ["DEFAULT", "TRIM"] {
+        assert_eq!(with("CLIENT", binding, &by_directive), (client.clone(), Ok(0)), "{binding}");
+    }
+    // PAD "Always preserves trailing spaces" (ski1742952487030): the column of characters gets as many characters as DT has, 30, of
+    // a date which is translated, of one which is not, and of one which has the form of ISO 8601 already.
+    let padded = |date: &str| format!("+0000000000\n+0000000000 2026-12-07 {date:30} 13:05:09 2026-12-07 13:05:09.125\n");
+    assert_eq!(with("CLIENT", "PAD", &by_directive), (padded("2026-12-07"), Ok(0)));
+    assert_eq!(with("SERVER", "PAD", &by_directive), (padded("07.12.2026"), Ok(0)));
+    let iso = by_directive.replace("'07.12.2026'", "'2026-12-07'");
+    for detects in ["CLIENT", "SERVER"] {
+        assert_eq!(with(detects, "PAD", &iso), (padded("2026-12-07"), Ok(0)), "{detects}");
+        assert_eq!(with(detects, "DEFAULT", &iso), (client.clone(), Ok(0)), "{detects}");
+    }
+    let (out, result) = odbc_with_data(server, "", &toml(";UseServerSidePrepare=0"), &by_directive);
+    let failed = result.unwrap_err();
+    assert!(out.is_empty() && failed.contains("not supported: DT with DETECTDATE=SERVER, as it has the form of a date, a time or a timestamp, and it is not known whether it is for a column of one") && failed.contains("IM001"), "{out}{failed}");
+}
+
+/// A date, a time and a timestamp which come back from a routine go into a PIC X host variable as those of a column do, by DATE, TIME
+/// and TSTAMPSEP (GUID-E8BBD698 of Visual COBOL 11.0; CALL, iaq1742951816041 of Visual COBOL 12.0): of a parameter, of the result, at
+/// CLOSE of a cursor, and of each call of host tables. One for another host variable is refused after the call, as is one longer than it.
+#[test]
+fn dates_from_routines_through_odbc_guid_e8bbd698_iaq1742951816041() {
+    let Some(c) = odbc_connection("dates_from_routines_through_odbc_guid_e8bbd698_iaq1742951816041") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let more = "01 SHORT PIC X(8). 01 KS. 05 K PIC S9(4) COMP OCCURS 2. 01 DS. 05 DD PIC X(10) OCCURS 2.";
+    let made = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{CREATE PROCEDURE CBL_ODBC_PT(IN A INTEGER, OUT D DATE, OUT T TIME, OUT S TIMESTAMP) LANGUAGE SQL AS 'SELECT CAST(''2026-12-07'' AS DATE) + A, CAST(''13:05:09'' AS TIME), CAST(''2026-12-07 13:05:09.125'' AS TIMESTAMP)'}
+        SQL{CREATE PROCEDURE CBL_ODBC_PE(IN A INTEGER, OUT D DATE) LANGUAGE SQL AS 'SELECT CAST(''2026-12-07'' AS DATE) + A'}
+        SQL{CREATE FUNCTION CBL_ODBC_FT(A INTEGER) RETURNS DATE LANGUAGE SQL AS 'SELECT CAST(''2026-12-07'' AS DATE) + A'}
+        MOVE 1 TO I. MOVE 1 TO K(1). MOVE 2 TO K(2).";
+    let call = "SQL{CALL CBL_ODBC_PT(:I, :DT OUT, :TM:N OUT, :TS OUT)} DISPLAY SQLCODE ' ' FUNCTION TRIM(DT) ' ' FUNCTION TRIM(TM) ' ' FUNCTION TRIM(TS) ' ' N.";
+    let procedure = format!(
+        "{made} {call} SQL{{SET OPTION DATE EUR}} SQL{{SET OPTION TIME ISO}} SQL{{SET OPTION TSTAMPSEP '-'}} {call}
+        SQL{{:DT = CALL CBL_ODBC_FT(:I)}} DISPLAY SQLCODE ' ' FUNCTION TRIM(DT). MOVE SPACES TO DT.
+        SQL{{DECLARE C1 CURSOR FOR CALL CBL_ODBC_PE(3, :DT OUT)}} SQL{{OPEN C1}} SQL{{CLOSE C1}} DISPLAY SQLCODE ' ' FUNCTION TRIM(DT).
+        SQL{{CALL CBL_ODBC_PE(:K, :DD OUT)}} DISPLAY SQLCODE ' ' DD(1) ' ' DD(2). SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+    );
+    let expected = "+0000000000 2026-12-08 13:05:09 2026-12-07 13:05:09.125 +0000\n+0000000000 08.12.2026 13.05.09 2026-12-07-13.05.09.125 +0000\n\
+        +0000000000 08.12.2026\n+0000000000 10.12.2026\n+0000000000 08.12.2026 09.12.2026\n";
+    assert_eq!(odbc_with_data("SQL", more, &toml, &procedure), (expected.into(), Ok(0)));
+    for (host, why) in [(":N", "not supported: 2026-12-08 which the database gives, as the pages of OpenESQL tell what PIC X host variables get, but"), (":SHORT", "the 2026-12-08 which the database gives for SHORT, which as DATE, TIME and TSTAMPSEP show it has 10 bytes, and SHORT has 8")] {
+        let (out, result) = odbc_with_data("SQL", more, &toml, &format!("{made} SQL{{CALL CBL_ODBC_PE(:I, {host} OUT)}} DISPLAY 'AFTER'."));
+        let failed = result.unwrap_err();
+        assert!(out.is_empty() && failed.contains(why) && failed.ends_with(PROCEDURE_ROLLED_BACK), "{host}: {out}{failed}");
     }
 }
 
@@ -13782,7 +13867,7 @@ fn directions_of_parameters_of_postgresql_through_odbc_iaq1742951816041_gmc17429
         SQL{CREATE PROCEDURE GETDEPT(IN E TEXT, INOUT D TEXT) LANGUAGE SQL AS 'SELECT ''D'' || E'}
         SQL{CREATE PROCEDURE CBL_ODBC_PD(INOUT A NUMERIC, IN B NUMERIC, OUT C NUMERIC) LANGUAGE SQL AS 'SELECT COALESCE(A, 0) + B, B * 2'}
         SQL{CREATE FUNCTION CBL_ODBC_FD(INOUT A NUMERIC, IN B NUMERIC, OUT C NUMERIC) LANGUAGE SQL AS 'SELECT COALESCE(A, 0) + B, B * 2'}
-        SQL{CREATE PROCEDURE CBL_ODBC_PU(IN A NUMERIC, OUT D DATE, OUT B NUMERIC) LANGUAGE SQL AS 'SELECT CAST(NULL AS DATE), CAST(NULL AS NUMERIC)'}
+        SQL{CREATE PROCEDURE CBL_ODBC_PU(IN A NUMERIC, OUT D DATE, OUT B NUMERIC) LANGUAGE SQL AS 'SELECT CAST(''2026-12-07'' AS DATE), CAST(NULL AS NUMERIC)'}
         MOVE 5 TO I. MOVE 1 TO N. MOVE 'E1' TO NAME.";
     let procedure = format!(
         "{made} SQL{{CALL GETDEPT(:NAME IN, :Q OUT)}} DISPLAY SQLCODE ' ' Q(1:4).
@@ -13790,12 +13875,12 @@ fn directions_of_parameters_of_postgresql_through_odbc_iaq1742951816041_gmc17429
         SQL{{CALL CBL_ODBC_FD(:N OUT, 4, :I INOUT)}} DISPLAY SQLCODE ' ' N ' ' I.
         MOVE 9 TO N. SQL{{EXECSP CBL_ODBC_PD :N OUT, 5, :I OUTPUT}} DISPLAY SQLCODE ' ' N ' ' I.
         MOVE SPACES TO Q. SQL{{EXECSP GETDEPT :NAME, :Q OUT}} DISPLAY SQLCODE ' ' Q(1:4). MOVE 0 TO I. MOVE SPACES TO DT Q.
-        SQL{{CALL CBL_ODBC_PU(1, :DT:N INOUT, :Q:I INOUT)}} DISPLAY SQLCODE ' ' N ' ' I. MOVE 5 TO I. MOVE 4 TO N.
+        SQL{{CALL CBL_ODBC_PU(1, :DT:N INOUT, :Q:I INOUT)}} DISPLAY SQLCODE ' ' DT(1:10) ' ' N ' ' I. MOVE 5 TO I. MOVE 4 TO N.
         SQL{{DECLARE C1 CURSOR FOR CALL GETDEPT(:NAME, 'X')}} SQL{{OPEN C1}} SQL{{FETCH C1 INTO :Q}} DISPLAY SQLCODE ' ' Q(1:4). SQL{{CLOSE C1}}
         SQL{{DECLARE C2 CURSOR FOR CALL CBL_ODBC_PD(:N, 2, :I OUT)}} SQL{{OPEN C2}} SQL{{CLOSE C2}} DISPLAY SQLCODE ' ' N ' ' I.
         SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
     );
-    let expected = "+0000000000 DE1 \n+0000000000 +0003 +0006\n+0000000000 +0004 +0008\n+0000000000 +0005 +0010\n+0000000000 DE1 \n+0000000000 -0001 -0001\n\
+    let expected = "+0000000000 DE1 \n+0000000000 +0003 +0006\n+0000000000 +0004 +0008\n+0000000000 +0005 +0010\n+0000000000 DE1 \n+0000000000 2026-12-07 +0000 -0001\n\
         +0000000000 DE1 \n+0000000000 +0004 +0004\n";
     assert_eq!(odbc_outcome(&toml, &procedure, &c), (expected.into(), Ok(0)));
     for (statement, why) in [
@@ -13847,6 +13932,12 @@ fn numbers_for_routines_of_postgresql_through_odbc_iaq1742951816041() {
 #[test]
 fn overloads_of_postgresql_through_odbc_iaq1742951816041_uie1742952528511() {
     let Some(c) = odbc_connection("overloads_of_postgresql_through_odbc_iaq1742951816041_uie1742952528511") else { return };
+    overloads_of_postgresql(&c);
+    // The driver leaves the types of all parameters open, and prepares nothing at the server.
+    overloads_of_postgresql(&format!("{c};UseServerSidePrepare=0"));
+}
+
+fn overloads_of_postgresql(c: &str) {
     let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
     let made = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{CREATE TEMPORARY TABLE CBL_ODBC_LV (K NUMERIC)}
         SQL{CREATE PROCEDURE CBL_ODBC_PB(INOUT A NUMERIC, IN B NUMERIC) LANGUAGE SQL AS 'SELECT A + B + 100'}
@@ -13893,7 +13984,7 @@ fn overloads_of_postgresql_through_odbc_iaq1742951816041_uie1742952528511() {
     let expected = "+0000000000 +0007\n+0000000000 +0007\n+0000000000 +0106\n+0000000000 +0007\n+0000000000 +0006\n+0000000000 +0002\n\
         +0000000000 +0010\n+0000000000\n+0000000000\n+0002 +0006\n+0000000000 +0010\n+0000000000 +0008\n\
         +0000000000 +0002\n+0000000000 +0003\n+0000000000 +0006\n+0000000000 +0005\n+0000000000 +0006    7\n-0000010000 42883\n";
-    assert_eq!(odbc_outcome(&toml, &procedure, &c), (expected.into(), Ok(0)));
+    assert_eq!(odbc_outcome(&toml, &procedure, c), (expected.into(), Ok(0)));
     for (statements, why) in [
         ("SQL{CALL CBL_ODBC_PB(:I, :N OUT)}", "not supported: the parameter a of CBL_ODBC_PB, which is INOUT in the database and IN in the call"),
         ("SQL{DECLARE C2 CURSOR FOR CALL CBL_ODBC_PB(:I, :N OUT)} SQL{OPEN C2}", "not supported: the parameter b of CBL_ODBC_PB, which is IN in the database and OUT in the call"),
@@ -13914,7 +14005,7 @@ fn overloads_of_postgresql_through_odbc_iaq1742951816041_uie1742952528511() {
         // Nor has the program read a row by FETCH.
         ("SQL{DECLARE C2 CURSOR FOR CALL CBL_ODBC_PN(UPPER(:NAME), :N OUT)} SQL{OPEN C2} SQL{FETCH C2 INTO :I} DISPLAY I. SQL{CLOSE C2}", "does not tell which of them PostgreSQL chooses"),
     ] {
-        let (out, result) = odbc_outcome(&toml, &format!("{made} {statements} DISPLAY 'AFTER'."), &c);
+        let (out, result) = odbc_outcome(&toml, &format!("{made} {statements} DISPLAY 'AFTER'."), c);
         let failed = result.unwrap_err();
         assert!(out.is_empty() && failed.contains(why) && !failed.contains(PROCEDURE_ROLLED_BACK) && !failed.contains("USQ114"), "{statements}: {out}{failed}");
     }
@@ -13928,6 +14019,12 @@ fn overloads_of_postgresql_through_odbc_iaq1742951816041_uie1742952528511() {
 #[test]
 fn routines_not_known_before_the_call_through_odbc_iaq1742951816041() {
     let Some(c) = odbc_connection("routines_not_known_before_the_call_through_odbc_iaq1742951816041") else { return };
+    routines_not_known(&c);
+    // The driver leaves the types of all parameters open, and prepares nothing at the server.
+    routines_not_known(&format!("{c};UseServerSidePrepare=0"));
+}
+
+fn routines_not_known(c: &str) {
     let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
     let more = "01 VB SQL TYPE IS VARBINARY(6).";
     let made = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{CREATE SCHEMA CBL_ODBC_OTHER}

@@ -1248,6 +1248,12 @@ pub fn is_binary_type(t: i16) -> Option<bool> {
     }
 }
 
+/// Whether a parameter of this SQL type is a date, a time or a timestamp: SQL_TYPE_DATE, SQL_TYPE_TIME and SQL_TYPE_TIMESTAMP of ODBC
+/// 3, and SQL_DATE, SQL_TIME and SQL_TIMESTAMP of ODBC 2; `None` as [`is_binary_type`].
+pub fn is_datetime_type(t: i16) -> Option<bool> {
+    is_binary_type(t).map(|_| matches!(t, 9..=11 | 91..=93))
+}
+
 /// What DESCRIBE puts into the SQLVAR of a column: SQLTYPE, SQLLEN, and for a DECIMAL column the
 /// precision and the scale, which go into the first and the second byte of SQLLEN (SQLDA データ構造体,
 /// HRDBRHESQL18 of Visual COBOL 11.0). `open`: what of them the pages leave open, the point USQ074.
@@ -2292,6 +2298,19 @@ mod tests {
         let param = |value: &str, number: bool, raw: Option<Raw>| Param { value: Some(value.into()), number, fixed: true, raw, whole: None };
         let params = [param("1", true, None), param("X", false, None), param("", false, Some(Raw::VarBinary(vec![65]))), param("", false, Some(Raw::Real(1.5)))];
         assert_eq!(typed("CALL P(? + 0, '?', UPPER(?), ?, ?)", &params), "CALL P(CAST(? AS numeric) + 0, '?', UPPER(?), CAST(? AS bytea), CAST(? AS real))");
+    }
+
+    /// The types of parameters for which DETECTDATE=SERVER translates a date (xcz1742952523748 of Visual COBOL 12.0): those of ODBC 3 and 2
+    /// for a date, a time and a timestamp, not those of characters; one which is none of ODBC is not known.
+    #[test]
+    fn types_of_dates_xcz1742952523748() {
+        for t in [9, 10, 11, 91, 92, 93] {
+            assert_eq!(is_datetime_type(t), Some(true), "{t}");
+        }
+        for t in [1, 12, -1, -9, 4, 3, -3, 101] {
+            assert_eq!(is_datetime_type(t), Some(false), "{t}");
+        }
+        assert_eq!((is_datetime_type(0), is_datetime_type(1000)), (None, None));
     }
 
     /// What a text of dynamic SQL cannot have (PREPARE, jmt1742952515913 of Visual COBOL 12.0;

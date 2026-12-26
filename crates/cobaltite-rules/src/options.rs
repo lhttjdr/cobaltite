@@ -2818,6 +2818,10 @@ pub struct OpenEsqlOptions {
     /// DETECTDATE, CLIENT or PICX: a date, a time or a timestamp in a PIC X host variable which is sent is
     /// sent as ISO 8601 has it (HRDBRHSQLO0J).
     pub detect_date: bool,
+    /// DETECTDATE=SERVER: as CLIENT, but only for the parameters which the database has for a date, a time or a timestamp, for which
+    /// OpenESQL "Issues SQLDescribeParam calls to the DBMS" (xcz1742952523748 of Visual COBOL 12.0). With it `detect_date` is set.
+    #[serde(default)]
+    pub detect_by_server: bool,
     /// TESTSQLSTATE: WHENEVER goes by the class of SQLSTATE, not by SQLCODE (GUID-299C4668).
     pub test_sqlstate: bool,
     /// PICXBINARY: a PIC X host variable gets the bytes of a binary column as they are (GUID-4C913416).
@@ -2960,7 +2964,7 @@ impl OpenEsqlOptions {
 
 impl Default for OpenEsqlOptions {
     fn default() -> Self {
-        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false, cursor_case: false, picx_binding: PicxBinding::Default, ansi_behavior: false, unoptimized: false, autocommit: false, transaction_auto: false, esql_version_2: false, behavior_given: false, target_given: false, target_allows_behavior: false, target_oracle: false, target_postgresql: false, upd_cursor_dynamic: false, def_cursor_updates: None, ro_cursor_scrolls: None, upd_cursor_scrolls: None, ro_cursor_type: None, upd_cursor_type: None, upd_concurrency: None, date: DateFormat::Iso, date_delimiter: None, time: TimeFormat::Odbc, time_delimiter: None, timestamp_separator: ' ', detect_date: false, test_sqlstate: false, picx_binary: false, gen_hv_from_group: false, gen_sqlca: false, init: false, describe_dt_char: None, describe_dt_given: false, describe_varchar49: false }
+        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false, cursor_case: false, picx_binding: PicxBinding::Default, ansi_behavior: false, unoptimized: false, autocommit: false, transaction_auto: false, esql_version_2: false, behavior_given: false, target_given: false, target_allows_behavior: false, target_oracle: false, target_postgresql: false, upd_cursor_dynamic: false, def_cursor_updates: None, ro_cursor_scrolls: None, upd_cursor_scrolls: None, ro_cursor_type: None, upd_cursor_type: None, upd_concurrency: None, date: DateFormat::Iso, date_delimiter: None, time: TimeFormat::Odbc, time_delimiter: None, timestamp_separator: ' ', detect_date: false, detect_by_server: false, test_sqlstate: false, picx_binary: false, gen_hv_from_group: false, gen_sqlca: false, init: false, describe_dt_char: None, describe_dt_given: false, describe_varchar49: false }
     }
 }
 
@@ -2995,6 +2999,7 @@ pub enum SqlOption {
     TimeDelimiter(char),
     TimestampSeparator(char),
     DetectDate(bool),
+    DetectDateByServer,
     TestSqlstate(bool),
     PicxBinary(bool),
     GenHvFromGroup(bool),
@@ -3089,7 +3094,8 @@ impl OpenEsqlOptions {
             SqlOption::Time(format) => self.time = format,
             SqlOption::TimeDelimiter(c) => self.time_delimiter = Some(c),
             SqlOption::TimestampSeparator(c) => self.timestamp_separator = c,
-            SqlOption::DetectDate(detects) => self.detect_date = detects,
+            SqlOption::DetectDate(detects) => (self.detect_date, self.detect_by_server) = (detects, false),
+            SqlOption::DetectDateByServer => (self.detect_date, self.detect_by_server) = (true, true),
             SqlOption::TestSqlstate(tests) => self.test_sqlstate = tests,
             SqlOption::PicxBinary(is) => self.picx_binary = is,
             SqlOption::GenHvFromGroup(is) => self.gen_hv_from_group = is,
@@ -3239,9 +3245,8 @@ fn open_esql(s: &Setting, given: &Rules) -> Effect {
             ("NODETECTDATE", None) => SqlOption::DetectDate(false),
             // Only for SQLTYPE host variables, whose dates no longer depend on it since Visual COBOL 2.3.
             ("DETECTDATE", Some("SQLTYPE")) => SqlOption::DetectDate(false),
-            ("DETECTDATE", Some("SERVER")) => {
-                return Refused("with DETECTDATE=SERVER, as it asks the database which host variables are for columns of dates and times (HRDBRHSQLO0J), which a description of the input does not tell")
-            }
+            // It asks the database which host variables are for columns of dates and times (xcz1742952523748, HRDBRHSQLO0J).
+            ("DETECTDATE", Some("SERVER")) => SqlOption::DetectDateByServer,
             // It only works with TARGETDB=MSSQLSERVER, which is refused (HRDBRHSQLO07).
             ("AUTOFETCH" | "NOAUTOFETCH", None) => SqlOption::None,
             // The decimal point of the text which a number becomes for ODBC: the answers compare numbers by

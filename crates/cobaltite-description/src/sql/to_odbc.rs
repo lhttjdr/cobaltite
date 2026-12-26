@@ -25,10 +25,15 @@ const AS_WRITTEN: &[&str] = &["INSERT", "UPDATE", "DELETE", "CREATE", "DROP", "A
 const IMMEDIATE: &str = "EXECUTE IMMEDIATE";
 
 /// The SQL types of the parameters of a statement as SQLDescribeParam gives them, once they are asked for, or why they are
-/// not known ([`Executing::is_binary_param`]).
+/// not known ([`Executing::type_of_param`]).
 type Types = std::cell::OnceCell<Result<Vec<i16>, Untold>>;
 
-/// Why it is not known whether a parameter is a binary one.
+/// Whether a parameter of the SQL type `t` is a binary one ([`odbc::is_binary_type`]).
+fn is_binary(t: i16) -> Result<bool, Untold> {
+    odbc::is_binary_type(t).ok_or_else(|| Untold::Unknown(format!("SQLDescribeParam of the driver gives the SQL type {t}")))
+}
+
+/// Why the type of a parameter is not known.
 #[derive(Clone, Debug)]
 enum Untold {
     /// The driver does not tell it, or is not asked.
@@ -246,8 +251,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     None => (None, i),
                 };
                 let value = values.get(at).and_then(|(_, v)| v.clone());
-                let is_binary = || self.is_binary_param(&types, &ask, marker);
-                params.push(self.param(one.as_ref().unwrap_or(hosts[i]), value, binding, s.open_esql.is_some_and(|o| o.allow_null_char), &is_binary)?);
+                let type_of = || self.type_of_param(&types, &ask, marker);
+                params.push(self.param(one.as_ref().unwrap_or(hosts[i]), value, binding, s.open_esql.is_some_and(|o| o.allow_null_char), &type_of)?);
             }
             Ok((t, params))
         };
@@ -722,7 +727,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 way => Some((self.receiving_of(hosts[i])?, *way == Way::InOut)),
             };
             receiving.push(match what {
-                Some((Receiving::Text { size, .. }, sent)) if !is_postgresql => match self.is_binary_param(&types, &ask, marker) {
+                Some((Receiving::Text { size, .. }, sent)) if !is_postgresql => match self.type_of_param(&types, &ask, marker).and_then(is_binary) {
                     Ok(true) => Some((Receiving::Binary { size, fixed: false }, sent)),
                     Ok(false) => what,
                     Err(untold) => {
@@ -803,7 +808,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let value = match cell {
                     Cell::Null => None,
                     Cell::Value(v) => Some(v),
-                    _ => return wrong(format!("a parameter came back as a date, a time or a truth value, which is a defect of Cobaltite: {text}")),
+                    // As a column of that type.
+                    Cell::Datetime(d) => Some(Value::Text(self.datetime_for(s, h, &d)?)),
+                    Cell::Boolean(_) => return wrong(format!("a parameter came back as a truth value, which is a defect of Cobaltite: {text}")),
                 };
                 answer.sets.push((item_name(h, tables.then_some(k as u64 + 1)), value));
             }
@@ -1659,9 +1666,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// does no data conversion"), NULL by its indicator as the others.
     ///
     /// `into_binary`: the statement may insert data into binary columns from host variables which are no SQL TYPE: it is dynamic
-    /// SQL, or the program has ALLOWNULLCHAR (tvg1742952540748 of Visual COBOL 12.0). `is_binary` tells whether the parameter is
-    /// a binary one, or why that is not known ([`Self::is_binary_param`]).
-    fn param(&self, h: &Host<M::Place>, value: Option<String>, binding: PicxBinding, into_binary: bool, is_binary: &dyn Fn() -> Result<bool, Untold>) -> Done<Param> {
+    /// SQL, or the program has ALLOWNULLCHAR (tvg1742952540748 of Visual COBOL 12.0). `type_of` gives the SQL type of the
+    /// parameter, or why that is not known ([`Self::type_of_param`]).
+    fn param(&self, h: &Host<M::Place>, value: Option<String>, binding: PicxBinding, into_binary: bool, type_of: &dyn Fn() -> Result<i16, Untold>) -> Done<Param> {
         let number = self.is_number(h);
         let whole = match &h.value {
             HostValue::Item(p) if number && h.external.is_none() => match self.m.kind(p) {
@@ -1702,7 +1709,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             // converted between the client and the server. Of the other servers none is known to keep the bytes.
             let is_same = bytes.is_ascii() && !bytes.contains(&b'\\');
             let is_postgresql = self.description.database.as_ref().is_some_and(|d| d.server == crate::Server::PostgreSql);
-            let of_column = if is_text && !(is_same && is_postgresql) { is_binary() } else { Ok(!is_text) };
+            let of_column = if is_text && !(is_same && is_postgresql) { type_of().and_then(is_binary) } else { Ok(!is_text) };
             let place = |why: &str| {
                 format!(
                     "not supported: the bytes X'{}' of {}, a group of two items at level 49, {}{why}",
@@ -1763,6 +1770,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let (HostValue::Item(p), true, Some(v)) = (&h.value, self.is_picx(h), &value) else {
             return Ok(Param { value, number, fixed: false, raw: None, whole });
         };
+        if let Some(date) = self.date_sent(h, p, v, binding, type_of)? {
+            return Ok(Param { value: Some(date), number, fixed: matches!(binding, PicxBinding::Default | PicxBinding::Pad), raw: None, whole });
+        }
         let (value, fixed) = match binding {
             PicxBinding::Pad => (self.sent_chars(self.m.bytes(p)?, self.m.name(p), false)?.text, true),
             PicxBinding::Default | PicxBinding::Trim if v.is_empty() => (" ".to_string(), binding == PicxBinding::Default),
@@ -1770,6 +1780,45 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             PicxBinding::Trim | PicxBinding::TrimAll => (v.clone(), false),
         };
         Ok(Param { value: Some(value), number, fixed, raw: None, whole })
+    }
+
+    /// With DETECTDATE: the date, the time or the timestamp which is sent of the PIC X host variable `h` in place of its value `v`, as ISO
+    /// 8601 has it. CLIENT has it in `v` already, but PAD takes the characters of the item again. SERVER "Issues SQLDescribeParam
+    /// calls to the DBMS to identify which input and output host variables are associated with specific character or datetime
+    /// columns", translates those of the latter as CLIENT does, and "Character columns are not translated" (xcz1742952523748 of Visual
+    /// COBOL 12.0). It is asked only where the two differ. A value which has that form already goes as any other. With PAD, which "Always
+    /// preserves trailing spaces" (ski1742952487030 of Visual COBOL 12.0), the date is padded to the size of the item.
+    fn date_sent(&self, h: &Host<M::Place>, p: &M::Place, v: &str, binding: PicxBinding, type_of: &dyn Fn() -> Result<i16, Untold>) -> Done<Option<String>> {
+        let Some(o) = self.detects_dates else { return Ok(None) };
+        let size = self.m.size(p)?;
+        let padded = |date: String| if binding == PicxBinding::Pad { format!("{date:size$}") } else { date };
+        if !o.detect_by_server {
+            if binding != PicxBinding::Pad {
+                return Ok(None);
+            }
+            let bytes = self.m.bytes(p)?;
+            let end = bytes.iter().position(|&b| b == 0).filter(|_| self.cuts_at_null).unwrap_or(bytes.len());
+            let text = self.sent_chars(&bytes[..end], self.m.name(p), true)?.text;
+            return Ok(super::datetime::detected(&text, &o).filter(|date| *date != text).map(padded));
+        }
+        let Some(date) = super::datetime::detected(v, &o).filter(|date| date != v) else { return Ok(None) };
+        let is_date = type_of().and_then(|t| odbc::is_datetime_type(t).ok_or_else(|| Untold::Unknown(format!("SQLDescribeParam of the driver gives the SQL type {t}"))));
+        let place = |why: String| {
+            format!(
+                "not supported: {} with DETECTDATE=SERVER, as it has the form of a date, a time or a timestamp, and it is not known whether it is for a column of one (DETECTDATE, xcz1742952523748 of Visual COBOL 12.0): {why}",
+                h.name.trim_start_matches(':')
+            )
+        };
+        match is_date {
+            Ok(is_date) => Ok(is_date.then(|| padded(date))),
+            Err(Untold::Unknown(why)) => wrong(place(why)),
+            // Not executed: the error is the answer to the statement ([`Self::from_odbc`]).
+            Err(Untold::Failed(records)) => {
+                let why = odbc::why(&OdbcError::Driver(records.clone()));
+                self.asked.replace(Some(records));
+                wrong(place(why))
+            }
+        }
     }
 
     /// The driver manager, which `from_odbc` opened.
@@ -1898,23 +1947,23 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let ask = || self.session.odbc.as_deref().expect("it is opened").described_params(key);
         let mut params = Vec::new();
         for (i, h) in using(s).iter().enumerate() {
-            let is_binary = || self.is_binary_param(types, &ask, i);
+            let type_of = || self.type_of_param(types, &ask, i);
             params.push(match element {
-                None => self.param(h, value(i), binding, true, &is_binary),
-                Some((n, k)) => self.param(&h.occurrence(k + 1), value(i * n as usize + k as usize), binding, true, &is_binary),
+                None => self.param(h, value(i), binding, true, &type_of),
+                Some((n, k)) => self.param(&h.occurrence(k + 1), value(i * n as usize + k as usize), binding, true, &type_of),
             }?);
         }
         Ok(params)
     }
 
-    /// Whether the parameter `marker` (from 0) of a statement is a binary one, by what SQLDescribeParam gives, which `ask` asks
-    /// for and `types` keeps; or why that is not known. With kind = "mysql" it is not: no MySQL is checked, and there are
+    /// The SQL type of the parameter `marker` (from 0) of a statement, by what SQLDescribeParam gives, which `ask` asks for and `types`
+    /// keeps; or why that is not known. With kind = "mysql" it is not: no MySQL is checked, and there are
     /// drivers which give SQL_VARCHAR for every parameter, as the one of Oracle does ("If the SQLDescribeParam function is
     /// enabled, the SQL_VARCHAR data type is returned for all parameters", Oracle Database Development Guide 19c, ODBC driver).
     ///
     /// An error for the statement itself, which its execution has too, is told apart (`Untold::Failed`;
     /// [`odbc::is_error_of_statement`]).
-    fn is_binary_param(&self, types: &Types, ask: &dyn Fn() -> odbc::Odbced<Vec<odbc::Described>>, marker: usize) -> Result<bool, Untold> {
+    fn type_of_param(&self, types: &Types, ask: &dyn Fn() -> odbc::Odbced<Vec<odbc::Described>>, marker: usize) -> Result<i16, Untold> {
         let server = self.description.database.as_ref().map(|d| d.server);
         if server == Some(crate::Server::MySql) {
             return Err(Untold::Unknown("with kind = \"mysql\" what SQLDescribeParam gives is not checked".into()));
@@ -1925,7 +1974,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             Err(e) => Err(Untold::Unknown(format!("SQLDescribeParam of the driver does not give it: {}", odbc::why(&e)))),
         });
         match types.as_ref().map_err(Clone::clone)?.get(marker) {
-            Some(&t) => odbc::is_binary_type(t).ok_or_else(|| Untold::Unknown(format!("SQLDescribeParam of the driver gives the SQL type {t}"))),
+            Some(&t) => Ok(t),
             None => Err(Untold::Unknown("SQLDescribeParam of the driver gives fewer parameters".into())),
         }
     }

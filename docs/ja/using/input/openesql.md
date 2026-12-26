@@ -94,17 +94,19 @@ sets = { DEPT = "SALES" }
 `DETECTDATE`（`CLIENT` または `PICX`）があると、送る `PIC X` のホスト変数にこれらの形の日付、時刻、タイムスタンプがあれば ISO 8601 の形で送り、`with` はその形に対するものです。`TIME=USA` では分を省略でき、AM と PM は大文字でも小文字でもよく、前に空白が要ります（HRDBRHSQLO0J）。
 
 - `DETECTDATE=SQLTYPE` は `SQLTYPE` のホスト変数だけのもので、それらはもうこれに依存しません。
-- `DETECTDATE=SERVER` は、どのホスト変数が日付や時刻の列に対応するかをデータベースに尋ねるので拒否します。
+- `DETECTDATE=SERVER` は、データベースで日付、時刻、タイムスタンプの型を持つパラメーターだけにこれを行います（Visual COBOL 12.0 の xcz1742952523748）。
+  - ODBC では `SQLDescribeParam` から型が分かります。文字の列には文字をそのまま送ります。2 つの形が異なるときだけドライバーに尋ね、ドライバーが型を返さなければ文を拒否します。テスト `detectdate_server_through_odbc_xcz1742952523748`。
+  - 記述ファイルの答えからは型が分からないので、`CLIENT` なら別の形で送るホスト変数は拒否します。テスト `dates_and_times_of_open_esql`。
 
 ### 日付と時刻の SET OPTION
 
 `SET OPTION DATE`、`TIME`、`DATEDELIM`、`TIMEDELIM`、`TSTAMPSEP`、`DETECTDATE` は、同じ名前の指令のオプションを、そのあとに実行する文に設定します。記述ファイルの答えでも、ODBC によるデータベースでも同じで、`=` はあってもなくてもかまいません（SET OPTION、Visual COBOL 12.0 の zao1742952516965）。答えを使うときは Java でも同じです。
 
 - 記述ファイルの答えでは、この文もほかの文と同じように、たとえば `other-sql` から SQLCODE を得ます。エラーで終わった文は何も設定しません。
-- 値は指令のものです。`DATE` と `TIME` は `ODBC`、`ISO`、`USA`、`EUR`、`JIS`、`DATEDELIM`、`TIMEDELIM`、`TSTAMPSEP` は引用符（`''''` か `"'"`）も含む 1 文字、`DETECTDATE` は `CLIENT` と `OFF` です。設定した区切り文字は、形式が変わっても残ります（DATEDELIM、erg1742952523196）。
+- 値は指令のものです。`DATE` と `TIME` は `ODBC`、`ISO`、`USA`、`EUR`、`JIS`、`DATEDELIM`、`TIMEDELIM`、`TSTAMPSEP` は引用符（`''''` か `"'"`）も含む 1 文字、`DETECTDATE` は `CLIENT` と `OFF`、ODBC では `SERVER` もあります。設定した区切り文字は、形式が変わっても残ります（DATEDELIM、erg1742952523196）。
 - どのソース ファイルに効くかは点 `USQ098` です。別のソース ファイルの文が受け取るか送る日付、時刻、タイムスタンプがそれによって変わるときは、既定と `measured` では拒否します。`unguaranteed` では指令と同じく、自分のソース ファイルだけに効きます。
 - `DEFAULT` は既定の形式です。指令が別の形式を示しているとき、それに戻るかどうかは点 `USQ099` で、既定と `measured` では拒否し、`unguaranteed` では指令の形式にします。
-- `TIME EXTERNAL` は `TIME` のページにないので（lnr1742952483182）点 `USQ100` で、どのレベルでも拒否します。`DATE EXTERNAL`（Oracle の形式、gxg1742952483267）、`DETECTDATE SERVER`、これらのオプションでのホスト変数（ページはほかのオプションにだけ認めています）も拒否します。
+- `TIME EXTERNAL` は `TIME` のページにないので（lnr1742952483182）点 `USQ100` で、どのレベルでも拒否します。`DATE EXTERNAL`（Oracle の形式、gxg1742952483267）、記述ファイルの答えでの `DETECTDATE SERVER`、これらのオプションでのホスト変数（ページはほかのオプションにだけ認めています）も拒否します。
 - `PREPARE` か `EXECUTE IMMEDIATE` のテキストの中の `SET OPTION` は、どのオプションでも、未対応として拒否します。答えを探す前、ドライバーに尋ねる前です。静的な文としてだけ実行します。
 - テスト `set_option_of_dates_and_times_zao1742952516965`、`set_option_of_dates_refused_zao1742952516965_usq099_usq100`、`set_option_in_another_source_file_zao1742952516965_usq098`。
 
@@ -395,6 +397,7 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
     - `AUTOCOMMIT` があると、この `CLOSE` はどのカーソルの `CLOSE` とも同じく拒否します。`OPEN` の後のコミットがカーソルを閉じたかもしれないためです。テスト `changes_of_procedures_through_odbc_hrdbrhsqlo06`。
   - カーソルのない `CALL` への結果セットは点 `USQ112` です。PostgreSQL では、結果のホスト変数なしで関数（`void` を返すものを除く）を呼び出したときと、ホスト変数があっても関数がちょうど 1 行を返さないときも同じです。
   - プロシージャが動いたあとの拒否は、その変更がどうなるかを述べます。`AUTOCOMMIT` があれば、「each SQL statement is treated as a separate transaction」（HRDBRHSQLO06）なので残り、なければロールバックします。呼び出しのために `AUTOCOMMIT` を切ることはないので、自分でコミットする PostgreSQL のプロシージャも動きます。テスト `changes_of_procedures_through_odbc_hrdbrhsqlo06`。
+  - 戻ってくる日付、時刻、タイムスタンプは、列のものと同じく `DATE`、`TIME`、`TSTAMPSEP` に従って `PIC X` のホスト変数に入ります（GUID-E8BBD698）。ほかのホスト変数や、長さの足りないホスト変数では、呼び出しの後に拒否します。テスト `dates_from_routines_through_odbc_guid_e8bbd698_iaq1742951816041`。
   - 戻ってくるバイナリ値はバイナリ列として扱います。レベル 49 の 2 項目からなる集団項目と `VARBINARY` はそのバイトを受け取り、`PICXBINARY` のない `PIC X` は点 `USQ033` です。PostgreSQL では、型はそれが返す行から分かります。ほかのサーバーでは `SQLDescribeParam` から分かります。型が分からないときは、ドライバーがバイトを 16 進数字で返すかもしれないので、値が戻る `PIC X` またはレベル 49 のパラメーターを、プロシージャの実行前に拒否します。`kind = "mysql"` は、ドライバーを確かめていないので、いつも拒否します。テスト `binary_parameters_through_odbc_tvg1742952540748_guid_4c913416`。
   - `FORWARD` 以外のスクロール オプション、読み取り専用以外の同時実行制御、または感度を持つ、呼び出しのカーソルは拒否します。
   - `OPEN` の `USING` にあるホスト テーブルは点 `USQ090` で、プログラムを中間表現にするとき、どのレベルでも拒否します。データベースがあってもなくても同じです。ホスト配列のページは `OPEN` を挙げておらず、`OPEN` には `FOR` がありません（12.0 の xth1742952515813）。テスト `host_tables_in_open_of_open_esql_usq090`。
@@ -432,7 +435,7 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
     - 尋ねたときに PostgreSQL が文そのものについて返すエラー（存在しない表の 42P01 など）は、その文のエラーです。プログラムは SQLCODE -10000 とその SQLSTATE を受け取り、`WHENEVER SQLERROR` が働きます。42P18 は PostgreSQL が型を決められないとき（`:VX IS NULL`）のもので、型が分からないことだけを示します。ほかのサーバーでは、接続の切断（クラス 08）、存在しない表（42S02）、存在しない列（42S22）だけを文のエラーとします。これには単体テスト `errors_of_a_statement_which_is_described_hqm1742952528237` だけがあります。テスト `errors_of_the_server_for_level_49_text_through_odbc_hqm1742952528237`。
     - テスト `level_49_text_into_binary_columns_through_odbc_tvg1742952540748`、 `level_49_group_gets_a_binary_column_tvg1742952540748`、`level_49_group_through_odbc_tvg1742952540748`。
   - `VARBINARY` と `LONG-VARBINARY` の宣言は、OpenESQL を使うときと、方言 MF でプリコンパイラの指定がないときに OpenESQL の項目を作ります。ほかでは Db2 の項目を作ります（SC27-8845-02、Table 61）。`SQL TYPE IS ROWID` は「Valid for DB2 ECM but only for DB2 for z/OS servers」（rno1742952542912、eqd1742952542107）なので拒否します。テスト `sql_types_by_precompiler_guid_03f56450_guid_b5be97b5_rno1742952542912`、`rowid_of_db2_ecm_rno1742952542912_eqd1742952542107`。
-  - `PIC X` のホスト変数は `PICXBINDING` のとおりに送ります（Visual COBOL 12.0 の ski1742952487030、11.0 の GUID-B62C5427）。`DEFAULT` は末尾の空白を除き、空白だけのものには空白 1 つを、固定長データ（`SQL_CHAR`）として送ります。`PAD` と `FIXED` は空白を残し、固定長データとして送ります。`TRIM` と `VARIABLE` は `DEFAULT` と同じで、可変長データ（`SQL_VARCHAR`）として送ります。`TRIMALL` は空白だけのものに空の文字列を送ります。テスト `picxbinding_through_odbc_ski1742952487030`。
+  - `PIC X` のホスト変数は `PICXBINDING` のとおりに送ります（Visual COBOL 12.0 の ski1742952487030、11.0 の GUID-B62C5427）。`DEFAULT` は末尾の空白を除き、空白だけのものには空白 1 つを、固定長データ（`SQL_CHAR`）として送ります。`PAD` と `FIXED` は空白を残し、固定長データとして送ります。`TRIM` と `VARIABLE` は `DEFAULT` と同じで、可変長データ（`SQL_VARCHAR`）として送ります。`TRIMALL` は空白だけのものに空の文字列を送ります。テスト `picxbinding_through_odbc_ski1742952487030`。`DETECTDATE` が変換した日付、時刻、タイムスタンプは、`PAD` と `FIXED` ではホスト変数の長さまで空白で埋め、ほかの値では末尾に空白を付けません。テスト `detectdate_server_through_odbc_xcz1742952523748`。
   - SQL Server では、`DEFAULT` は SBCS ロケールで固定長データ、DBCS ロケールで可変長データを送ります。記述はロケールを示さないので、`DEFAULT` で `kind = "sqlserver"` のときの `PIC X` ホスト変数は拒否します。
   - 開いていないカーソル、または `COMMIT` や `ROLLBACK` が閉じたカーソルの `CLOSE` は、`FETCH` と同じく拒否します。ページにその SQLCODE がないためです。
   - `SQLGetData` のバッファーより長い値は分けて読みます。ドライバーが長さを `SQL_NO_TOTAL` とするときも同じで、ほかの負の長さは拒否します（テスト `lengths_of_sqlgetdata_with_sql_no_total`）。バイナリ列と、`COMP-1`、`COMP-2` に入る浮動小数点の列（下記）を除き、列はテキスト（`SQL_C_CHAR`）で戻り、数値はその数字、日付・時刻・タイムスタンプは日時として、[日付と時刻](#日付と時刻) が `PIC X` に入れます。タイムスタンプはドライバーが与える 1〜9 桁の秒の小数部を持ちます。これらは答えの同じ値と同じようにホスト変数に入り、標識変数と NULL も同じです（テスト `nulls_and_timestamps_through_odbc_guid_e8bbd698_hrdbrhesql13`）。`PIC X` のホスト変数より長い日付、時刻、タイムスタンプは拒否します。ホスト変数に収まらない数値と、標識変数のないホスト変数への NULL も拒否します。`NaN` はまだ拒否し、答えにない形の日付や時刻も同じです（テスト `cells_of_the_driver_hrdbrhesql13`）。psqlODBC は `infinity` を 9999-12-31 23:59:59 として返します。テスト `not_done_through_odbc_yet_hrdbrhsqlo0b`。
