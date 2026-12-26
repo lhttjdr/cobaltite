@@ -1183,6 +1183,28 @@ Net Express 4.0 J 言語リファレンスの本文の構文図をすべて 4.0 
 - 図の誤記はすべて記録しました。綴りを誤ったキーワードは同じとします（ROLLBLACK。WRITE で FROM が FORM）。誤った作用対象や選択肢は違いとします（字類条件で ALPHABETIC-LOWER が二回。SEARCH ALL で condition-name-1 が condition-1。SET … ENTRY の後の literal-1 が integer-1）。
 - ファミリーのない形式：DATE-TO-YYYYMMDD、DAY-TO-YYYYDDD、YEAR-TO-YYYY（組版された文字、343 から 372 ページ）と >>REPOSITORY UPDATE（588 ページ）。
 
+## Micro Focus：Server Express 4.0 SP1 の構文図をバイトで比べる
+
+Server Express 4.0 SP1（レベル 12）の英語の言語リファレンスは、最も古い仕様（2.1 ～ 4.0）の構文を描いています。449 枚の図のうち、399 枚が同じ、12 枚が違い、38 枚には仕様がありません。各行は [mf-sx40sp1-reading.tsv](../../../crates/cobaltite-parser/tests/diagrams/mf-sx40sp1-reading.tsv) にあります。この版を名指す仕様はまだありません。仕様の版が 2.1 から始まるためです。
+
+- 出典：`reference/micro-focus/server-express-4.0-sp1`（GIF 449 個）と `server-express-4.0-sp1-ja`（GIF 432 個）。
+- 方法：308 枚は仕様のもとになった図とバイトが同じで、9 枚は黒い画素が同じです。仕様のある残りの 94 枚と、308 枚のうち英語の 2.1 だけにある 19 枚は、同じ本の日本語の図と並べて目で読みました。
+- 構文の違い：SPECIAL-NAMES の `WITH PICTURE SYMBOL`（lhpdf204）。2.1 ～ 3.0 の仕様にはありません。ファイル記述の `THREAD-LOCAL`（lhpdf301）。行順ファイルの `SHARING` に `READ ONLY` がないこと（lhpdf207）。ただし本文（lhcpro、lhpdfa07）にはあります。`IS` のない `WHEN SET TO FALSE`（lhpdf309）。手続きポインターの比較（lhpdf607）。
+- 枠だけの違い：lhpdf903 と lhpdfb10 は MF のほかに ISO2002 を付けています。
+- .NET と JVM の書き方がないもの：lhpdf111、114、116、216、413。
+- 仕様のないもの：アイコン、図、古い図 3 枚（lhpdf307、603、916）、.NET と JVM の書き方がない構文図 2 枚（lhpdfx04、x09）、そして次に述べるコンパイラ指令の図。
+
+<a id="mf-conditional-compilation-before-5"></a>
+
+## Micro Focus：Enterprise Developer 5.0 より前の本にある >>IF と >>EVALUATE
+
+レベル 11 と 12 の古い本には `>>IF`、`>>ELSE`、`>>END-IF`、`>>EVALUATE`、`>>WHEN`、`>>END-EVALUATE`、`>>REPOSITORY UPDATE` があります。新しい本にはなく、Enterprise Developer 5.0 で再び現れます。Cobaltite は条件付き翻訳の指令を 20 より低いすべてのレベルで指摘します。古い本にはまだ従っていません。レベル 12 には、これらの指令のない本（Net Express 5.0、Server Express 5.0）も含まれるためです。
+
+- あるもの：Net Express 3.0、3.1、4.0、Server Express 1.0、2.0、2.0.11 SP1、2.2、2.2 SP1、4.0、日本語の 4.0 SP1 と 4.0 SP2、Mainframe Express 2.5 SP1 と 3.0 の `lrcomp`。英語の Server Express 4.0 SP1 の lhcomp04、lhcomp09、lhcomp0b。Net Express 4.0 J 言語リファレンスの 583 ～ 588 ページ。"The IF directive provides for 1 or 2-way conditional compilation"（Net Express 3.0）。
+- ないもの：Object COBOL 4.1、4.1.20、4.1.40 の `lrcomp`。`reference/` にある Server Express 4.0 SP2 の英語のページ。Net Express 5.0 と 5.1、Server Express 5.0 と 5.1、REUZE Developer 6.0d。Enterprise Developer 2.1 ～ 4.0。
+- `>>DEFINE`：これらのどの本にもありません。本文にあるのは "constants that are equated to a fixed-point numeric literal" だけです（lhcomp06）。
+- Cumulative Changes 12.0 の 57 ページは、条件付き翻訳を 5.0 の新機能として挙げています。
+
 ## Micro Focus：点のない指令の拒否を読み直す（T0496、2026-12-25）
 
 8 つの指令のうち 7 つは拒否に要るところをページが述べておらず、点 `UDI061` ～ `UDI068` になりました。SYMBSTART は自身のページが定めているので受け付けます。読み直したのは `reference/` のマニュアルだけで、すべて通読しました。各ページがパラメーターを明記しており、空白は本文そのものにあるので、Web 検索は要りませんでした。

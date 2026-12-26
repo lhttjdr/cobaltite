@@ -1183,6 +1183,28 @@ Every syntax picture of the body of the Net Express 4.0 J Language Reference was
 - Slips of the pictures are noted. A misspelt keyword counts as same (ROLLBLACK; FORM for FROM in WRITE); a wrong operand or choice counts as differs (ALPHABETIC-LOWER twice in the class condition; condition-1 for condition-name-1 in SEARCH ALL; integer-1 for literal-1 after SET … ENTRY).
 - Formats with no family: DATE-TO-YYYYMMDD, DAY-TO-YYYYDDD and YEAR-TO-YYYY (typed text, pages 343 to 372) and >>REPOSITORY UPDATE (page 588).
 
+## Micro Focus: the pictures of Server Express 4.0 SP1 compared by bytes
+
+The English Language Reference of Server Express 4.0 SP1 (level 12) draws the syntax of the oldest specs (2.1 to 4.0): of its 449 pictures, 399 are the same, 12 differ and 38 have no spec. The rows are in [mf-sx40sp1-reading.tsv](../../crates/cobaltite-parser/tests/diagrams/mf-sx40sp1-reading.tsv); no spec names this edition yet, because the versions of the specs start at 2.1.
+
+- Source: `reference/micro-focus/server-express-4.0-sp1` (449 GIFs) and `server-express-4.0-sp1-ja` (432 GIFs).
+- Method: 308 pictures have the bytes of a picture which a spec was read from, 9 have the same black pixels; the other 94 with a spec, and the 19 of the 308 which only the English 2.1 has, were read by eye beside the Japanese picture of the same book.
+- Differs in syntax: `WITH PICTURE SYMBOL` in SPECIAL-NAMES (lhpdf204), which the spec of 2.1 to 3.0 lacks; `THREAD-LOCAL` in the file description (lhpdf301); `SHARING` without `READ ONLY` for line sequential files (lhpdf207), though the text of the book (lhcpro, lhpdfa07) has it; `WHEN SET TO FALSE` without `IS` (lhpdf309); the comparison of procedure pointers (lhpdf607).
+- Differs in the boxes only: lhpdf903 and lhpdfb10 name ISO2002 beside MF.
+- Without the .NET and JVM forms: lhpdf111, 114, 116, 216 and 413.
+- No spec: icons, figures, three older pictures (lhpdf307, 603, 916), two syntax pictures without the .NET and JVM forms (lhpdfx04, x09), and those of the compiler directives below.
+
+<a id="mf-conditional-compilation-before-5"></a>
+
+## Micro Focus: >>IF and >>EVALUATE in the books before Enterprise Developer 5.0
+
+The older books of levels 11 and 12 document `>>IF`, `>>ELSE`, `>>END-IF`, `>>EVALUATE`, `>>WHEN`, `>>END-EVALUATE` and `>>REPOSITORY UPDATE`; the later ones do not, until Enterprise Developer 5.0. Cobaltite flags the conditional directives at every level below 20; the older books are not followed yet, because level 12 is shared with books that lack the directives (Net Express 5.0, Server Express 5.0).
+
+- With them: `lrcomp` of Net Express 3.0, 3.1 and 4.0, of Server Express 1.0, 2.0, 2.0.11 SP1, 2.2, 2.2 SP1 and 4.0, of 4.0 SP1 and 4.0 SP2 in Japanese, and of Mainframe Express 2.5 SP1 and 3.0; lhcomp04, lhcomp09 and lhcomp0b of Server Express 4.0 SP1 in English; the Net Express 4.0 J Language Reference, pages 583 to 588. "The IF directive provides for 1 or 2-way conditional compilation" (Net Express 3.0).
+- Without them: `lrcomp` of Object COBOL 4.1, 4.1.20 and 4.1.40; the English pages of Server Express 4.0 SP2 in `reference/`; Net Express 5.0 and 5.1, Server Express 5.0 and 5.1, REUZE Developer 6.0d; Enterprise Developer 2.1 to 4.0.
+- `>>DEFINE`: in none of these books. The text speaks only of "constants that are equated to a fixed-point numeric literal" (lhcomp06).
+- Cumulative Changes 12.0, page 57, lists conditional compilation as new in 5.0.
+
 ## Micro Focus: directives refused without a point, read again (T0496, 2026-12-25)
 
 Seven of eight directives are silent on what the refusal needs, and became points `UDI061` to `UDI068`; SYMBSTART is settled by its own page and is taken. Only the manuals in `reference/` were read again, in full; no web search was needed, as each page states the parameter and the silence is in the text itself.

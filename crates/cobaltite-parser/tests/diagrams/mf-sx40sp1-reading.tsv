@@ -1,0 +1,469 @@
+# Server Express 4.0 SP1 (level 12), the pictures of the English Language Reference (reference/micro-focus/server-express-4.0-sp1, 449 GIFs) against the specs mf/*.ebnf, by bytes, by ink and by eye
+# One row per picture of the English book: 399 same, 12 differs, 38 no-spec; then the 10 pictures of the Japanese book (server-express-4.0-sp1-ja, 432 GIFs) which are in no edition from which a spec was read.
+# A reading record only: no test reads this file.
+# Method: bytes = the file is the same (sha1) as a picture of an edition of Enterprise Developer or Visual COBOL which the spec names; ink = the same black pixels, other file; eye = no such picture, read beside the picture of the same number in the Japanese book and that of 3.0. bytes+eye = the same bytes only in the English 2.1, whose Japanese picture the spec was read from: read beside it too. For no-spec rows, bytes = the same picture (sha1 or black pixels) is in any other edition here.
+# Limits: the spec column names every spec which the number of the picture fits, for the oldest versions (2.1 to 4.0) when there is one. A match says that the picture is that of the named edition; the spec was read from it earlier and is not read again here.
+# Verdicts:
+#   same      the picture draws the syntax of the spec; a box around a whole format and slips are noted, not counted
+#   differs   the picture draws other syntax or other boxes; the note says what
+#   no-spec   no spec has a picture of this number: icons, figures, and the formats which the note names
+# picture	spec	how	verdict	note
+blankbtn.gif	-	bytes	no-spec	the same picture is in other editions; not syntax or not in a spec
+dial3.gif	-	bytes	no-spec	the same picture is in other editions; not syntax or not in a spec
+dial9.gif	-	bytes	no-spec	the same picture is in other editions; not syntax or not in a spec
+diala.gif	-	bytes	no-spec	the same picture is in other editions; not syntax or not in a spec
+diale.gif	-	bytes	no-spec	the same picture is in other editions; not syntax or not in a spec
+diali.gif	-	bytes	no-spec	the same picture is in other editions; not syntax or not in a spec
+dialm.gif	-	bytes	no-spec	the same picture is in other editions; not syntax or not in a spec
+dialo.gif	-	bytes	no-spec	the same picture is in other editions; not syntax or not in a spec
+dialv.gif	-	bytes	no-spec	the same picture is in other editions; not syntax or not in a spec
+dialx.gif	-	bytes	no-spec	the same picture is in other editions; not syntax or not in a spec
+filler.gif	-	eye	no-spec	not syntax (filler image)
+lhclan02.gif	-	bytes	no-spec	the same picture is in other editions; not syntax or not in a spec
+lhclan03.gif	HRLHLHCLAN03IMG	bytes	same	
+lhclan04.gif	HRLHLHCLAN04IMG	bytes	same	
+lhclan06.gif	-	bytes	no-spec	the same picture is in other editions; not syntax or not in a spec
+lhclan07.gif	-	bytes	no-spec	the same picture is in other editions; not syntax or not in a spec
+lhclan10.gif	-	bytes	no-spec	the same picture is in other editions; not syntax or not in a spec
+lhclan11.gif	-	bytes	no-spec	the same picture is in other editions; not syntax or not in a spec
+lhclan12.gif	-	bytes	no-spec	the same picture is in other editions; not syntax or not in a spec
+lhclan20.gif	HRLHLHCLAN20IMG	bytes	same	
+lhclan21.gif	HRLHLHCLAN21IMG	bytes	same	
+lhclan22.gif	HRLHLHCLAN22IMG	bytes	same	
+lhclan23.gif	HRLHLHCLAN23IMG	bytes	same	
+lhclan24.gif	HRLHLHCLAN24IMG	bytes	same	
+lhclan26.gif	HRLHLHCLAN26IMG	bytes	same	
+lhclan27.gif	HRLHLHCLAN27IMG	bytes	same	
+lhclan30.gif	HRLHLHCLAN30IMG	bytes	same	
+lhclan31.gif	HRLHLHCLAN31IMG	bytes	same	
+lhclan32.gif	HRLHLHCLAN32IMG	bytes	same	
+lhclan33.gif	HRLHLHCLAN33IMG	bytes	same	
+lhclan34.gif	HRLHLHCLAN34IMG	bytes	same	
+lhclan35.gif	HRLHLHCLAN35IMG	bytes	same	
+lhclan36.gif	HRLHLHCLAN36IMG	bytes	same	
+lhclan37.gif	-	bytes	no-spec	the same picture is in other editions; not syntax or not in a spec
+lhcomp01.gif	HRLHLHCOMP01IMG	bytes	same	
+lhcomp02.gif	HRLHLHCOMP02IMG@3.0	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhcomp03.gif	HRLHLHCOMP03IMG	bytes	same	
+lhcomp04.gif	HRLHLHCOMP04IMG	bytes	same	
+lhcomp05.gif	HRLHLHCOMP05IMG	bytes	same	
+lhcomp06.gif	HRLHLHCOMP06IMG	bytes	same	
+lhcomp07.gif	HRLHLHCOMP07IMG	bytes	same	
+lhcomp08.gif	HRLHLHCOMP08IMG	bytes	same	
+lhcomp09.gif	HRLHLHCOMP09IMG	bytes	same	
+lhcomp10.gif	HRLHLHCOMP10IMG	bytes	same	
+lhcomp11.gif	HRLHLHCOMP11IMG	bytes	same	
+lhcomp12.gif	HRLHLHCOMP12IMG	bytes	same	
+lhcomp13.gif	HRLHLHCOMP13IMG	bytes	same	
+lhcomp14.gif	HRLHLHCOMP14IMG	bytes	same	
+lhcomp15.gif	HRLHLHCOMP15IMG	bytes	same	
+lhcomp16.gif	HRLHLHCOMP16IMG	bytes	same	
+lhcomp20.gif	-	bytes	no-spec	>>EVALUATE format 1 (lhcomp09.htm): documented at level 12; the specs of the directives start at 5.0
+lhcomp21.gif	-	eye	no-spec	>>REPOSITORY UPDATE { ON | OFF [ WITH CHECKING ] } (lhcomp0b.htm); no family
+lhcomp22.gif	-	eye	no-spec	>>EVALUATE TRUE, format 2 (lhcomp09.htm): documented at level 12; the specs of the directives start at 5.0
+lhcomp23.gif	HRLHLHCOMP23IMG	bytes	same	
+lhcomp24.gif	HRLHLHCOMP24IMG	bytes	same	
+lhcpro06.gif	-	bytes	no-spec	the same picture is in other editions; not syntax or not in a spec
+lhdbcs01.gif	HRLHLHDBCS01IMG	bytes	same	
+lhdbcs02.gif	HRLHLHDBCS02IMG	bytes	same	
+lhddgi01.gif	HRLHLHDDGI01IMG	bytes	same	
+lhddgi02.gif	HRLHLHDDGI02IMG	bytes	same	
+lhddgi03.gif	HRLHLHDDGI03IMG	bytes	same	
+lhdebu01.gif	HRLHLHDEBU01IMG	bytes	same	
+lhdebu02.gif	HRLHLHDEBU02IMG	bytes	same	
+lhdebu03.gif	HRLHLHDEBU03IMG	bytes	same	
+lhdebu04.gif	HRLHLHDEBU04IMG	bytes	same	
+lhdmso01.gif	HRLHLHDMSO01IMG	bytes	same	
+lhdmso02.gif	HRLHLHDMSO02IMG	bytes	same	
+lhdmso03.gif	HRLHLHDMSO03IMG	bytes	same	
+lhdmso04.gif	HRLHLHDMSO04IMG	bytes	same	
+lhdmso06.gif	HRLHLHDMSO06IMG	bytes	same	
+lhdmso07.gif	HRLHLHDMSO07IMG	bytes	same	
+lhdmso08.gif	HRLHLHDMSO08IMG	bytes	same	
+lhdmso09.gif	HRLHLHDMSO09IMG	bytes	same	
+lhdmso10.gif	HRLHLHDMSO10IMG	bytes	same	
+lhdmso11.gif	HRLHLHDMSO11IMG	bytes	same	
+lhdmso12.gif	HRLHLHDMSO12IMG	bytes	same	
+lhdrmf01.gif	HRLHLHDRMF01IMG	bytes	same	
+lhdrmf02.gif	HRLHLHDRMF02IMG	bytes	same	
+lhdrmf03.gif	HRLHLHDRMF03IMG	bytes	same	
+lhdrmf04.gif	-	bytes	no-spec	the same picture is in other editions; not syntax or not in a spec
+lhdrmf05.gif	-	bytes	no-spec	the same picture is in other editions; not syntax or not in a spec
+lhdrmf06.gif	-	bytes	no-spec	the same picture is in other editions; not syntax or not in a spec
+lhdrmf07.gif	HRLHLHDRMF07IMG@2.1-2.2U1	bytes	same	
+lhdrmf08.gif	HRLHLHDRMF08IMG	bytes	same	
+lhdsni01.gif	HRLHLHDSNI01IMG	bytes	same	
+lhdsni02.gif	HRLHLHDSNI02IMG	bytes	same	
+lhedbc01.gif	HRLHLHEDBC01IMG	bytes	same	
+lhnotn01.gif	-	bytes	no-spec	the same picture is in other editions; not syntax or not in a spec
+lhooxt01.gif	HRLHLHOOXT01IMG	bytes	same	
+lhooxt02.gif	HRLHLHOOXT02IMG	bytes	same	
+lhooxt03.gif	HRLHLHOOXT03IMG	bytes	same	
+lhooxt04.gif	HRLHLHOOXT04IMG	bytes	same	
+lhooxt05.gif	HRLHLHOOXT05IMG	bytes	same	
+lhooxt06.gif	HRLHLHOOXT06IMG	bytes	same	
+lhooxt07.gif	HRLHLHOOXT07IMG	bytes	same	
+lhooxt08.gif	HRLHLHOOXT08IMG	bytes	same	
+lhooxt09.gif	HRLHLHOOXT09IMG	bytes	same	
+lhooxt10.gif	HRLHLHOOXT10IMG	bytes	same	
+lhooxt12.gif	HRLHLHOOXT12IMG	bytes	same	
+lhpdf110.gif	ENDMARKERID2010IMG@3.0	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdf111.gif	GUID-2E962680-1B04-479D-9509-82295C9EFFF4@3.0	eye	differs	level 12 without the .NET and JVM forms; compilation group without delegate, enum, operator and valuetype definitions
+lhpdf112.gif	HRLHLHPDZ112IMG	ink	same	
+lhpdf113.gif	HRLHLHPDZ113IMG	ink	same	
+lhpdf114.gif	HRLHLHPDZ114IMG	eye	differs	level 12 without the .NET and JVM forms; class definition with FACTORY only, no STATIC; IS and FROM in their brackets
+lhpdf115.gif	HRLHLHPDZ115IMG	ink	same	
+lhpdf116.gif	HRLHLHPDZ116IMG	eye	differs	level 12 without the .NET and JVM forms; method definition only, no OPERATOR-ID
+lhpdf117.gif	HRLHLHPDZ117IMG	ink	same	
+lhpdf118.gif	HRLHLHPDZ118IMG	ink	same	
+lhpdf119.gif	HRLHLHPDZ119IMG	ink	same	
+lhpdf201.gif	GUID-D063F048-2CC6-4F06-BEFE-25492E76F30E@3.0	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdf202.gif	HRLHLHPDF202IMG	bytes	same	
+lhpdf203.gif	HRLHLHPDF203IMG	bytes	same	
+lhpdf204.gif	GUID-E680C92B-2CBF-4411-9F72-FC9D4307D7F8@3.0	eye	differs	SPECIAL-NAMES: [ CURRENCY SIGN IS literal-6 [ WITH PICTURE SYMBOL literal-7 ] ] ...; the Japanese picture and the spec of 2.1 to 3.0 have CURRENCY SIGN only. The grammar takes PICTURE SYMBOL without a mark of level
+lhpdf205.gif	HRLHLHPDF205IMG	bytes	same	
+lhpdf206.gif	HRLHLHPDF206IMG@3.0 HRLHLHPDF206IMG@4.0-5.0	bytes	same	
+lhpdf207.gif	GUID-C7FFE7AA-B02D-4BF4-8540-01D3A24A9A58@3.0	bytes+eye	differs	line sequential: SHARING WITH { ALL OTHER | NO OTHER } boxed MF, no READ ONLY; the Japanese picture has READ ONLY, boxed ISO2000. The text of the book (lhcpro.htm, lhpdfa07.htm) names SHARING WITH READ ONLY: the picture is incomplete
+lhpdf208.gif	HRLHLHPDF208IMG@3.0 HRLHLHPDF208IMG@4.0-5.0	bytes	same	
+lhpdf209.gif	GUID-7691A938-367F-4C32-BBA3-3F6D499895E6@3.0 GUID-7691A938-367F-4C32-BBA3-3F6D499895E6@4.0-5.0	bytes	same	
+lhpdf210.gif	HRLHLHPDF210IMG	bytes	same	
+lhpdf211.gif	HRLHLHPDF211IMG	bytes	same	
+lhpdf216.gif	GUID-56416943-AF54-4F46-BEC2-1DD2C107D787 GUID-6528D8C4-88D9-487C-B869-589962AA42B7 GUID-70DC1648-9BFA-4C1A-83F7-51C016295093 GUID-958C77DD-6861-430C-811B-3D876931B8C0@3.0-7.0 GUID-988723B4-20EB-4FAB-BB8A-C905096689D3@3.0-7.0 GUID-AA41CC19-4E55-46AC-9BD4-115C2548F271 GUID-BCF10108-9F8F-4AB3-9319-A4DAF8B5C90E GUID-C15CCEE4-CCD8-4F5F-8CDD-AFB5344AC4F3@3.0-7.0 GUID-D8CE0A3D-AC3E-4FDC-9A8A-0E444597CB3D	eye	differs	level 12 without the .NET and JVM forms; REPOSITORY without delegate, enum, operator and valuetype
+lhpdf301.gif	HRLHLHPDF301IMG@3.0-4.0	bytes+eye	differs	FD: draws [ IS THREAD-LOCAL ] boxed MF after EXTERNAL and GLOBAL; the Japanese picture has none. Agrees with syntax rule 1 of HRLHLHPDF40O
+lhpdf302.gif	HRLHLHPDF302IMG@3.0-4.0	bytes	same	
+lhpdf303.gif	HRLHLHPDF303IMG@3.0-4.0	bytes	same	
+lhpdf304.gif	HRLHLHPDF304IMG	bytes	same	
+lhpdf305.gif	HRLHLHPDF305IMG	bytes	same	
+lhpdf306.gif	HRLHLHPDF306IMG	bytes	same	
+lhpdf307.gif	-	eye	no-spec	data description entry with the clauses written out, the older picture (lrpdf307 of 2.1 to 2.3)
+lhpdf308.gif	HRLHLHPDF308IMG	bytes	same	
+lhpdf309.gif	GUID-EF1A710F-B44B-4EDD-9D2C-D6C8EE608CDF@2.1-5.0	eye	differs	level 88: [ WHEN SET TO FALSE literal-4 ] without IS, boxed MF only
+lhpdf310.gif	HRLHLHPDF310IMG@2.1-2.3	bytes+eye	same	literal-5 first; the Japanese picture has integer-5 (slip)
+lhpdf311.gif	HRLHLHPDF311IMG	bytes	same	
+lhpdf312.gif	HRLHLHPDF312IMG	bytes	same	
+lhpdf313.gif	HRLHLHPDF313IMG	bytes	same	
+lhpdf314.gif	HRLHLHPDF314IMG	bytes	same	
+lhpdf315.gif	HRLHLHPDF315IMG	bytes	same	
+lhpdf316.gif	HRLHLHPDF316IMG@3.0	bytes	same	
+lhpdf317.gif	HRLHLHPDF317IMG	bytes	same	
+lhpdf318.gif	HRLHLHPDF318IMG	bytes	same	
+lhpdf319.gif	HRLHLHPDF319IMG	bytes	same	
+lhpdf320.gif	HRLHLHPDF320IMG	bytes	same	
+lhpdf321.gif	HRLHLHPDF321IMG	bytes	same	
+lhpdf322.gif	HRLHLHPDF322IMG	bytes	same	
+lhpdf323.gif	-	bytes	no-spec	the same picture is in other editions; not syntax or not in a spec
+lhpdf324.gif	GUID-9DDB723C-1BD1-4398-B20F-C01120D41F39@3.0-5.0	bytes	same	
+lhpdf325.gif	HRLHLHPDF325IMG	bytes	same	
+lhpdf330.gif	HRLHLHPDF330IMG@3.0-4.0	bytes	same	
+lhpdf401.gif	HRLHLHPDF401IMG	bytes	same	
+lhpdf402.gif	HRLHLHPDF402IMG	bytes	same	
+lhpdf403.gif	HRLHLHPDF403IMG	bytes	same	
+lhpdf404.gif	HRLHLHPDF404IMG	bytes	same	
+lhpdf405.gif	HRLHLHPDF405IMG	bytes	same	
+lhpdf406.gif	HRLHLHPDF406IMG	bytes	same	
+lhpdf407.gif	HRLHLHPDF407IMG	bytes	same	
+lhpdf408.gif	HRLHLHPDF408IMG	bytes	same	
+lhpdf409.gif	HRLHLHPDF409IMG	bytes	same	
+lhpdf410.gif	HRLHLHPDF410IMG	bytes	same	
+lhpdf411.gif	HRLHLHPDF411IMG	bytes	same	
+lhpdf412.gif	HRLHLHPDF412IMG	bytes	same	
+lhpdf413.gif	GUID-2A637728-1E7B-4C7F-8292-EC3D462A569B@3.0	eye	differs	level 12 without the .NET and JVM forms; USAGE without CHARACTER, DECIMAL, CONDITION-VALUE, STRING and the other managed types
+lhpdf414.gif	HRLHLHPDF414IMG	bytes	same	
+lhpdf415.gif	HRLHLHPDF415IMG	bytes	same	boxed ISO2002 and MF as the spec from 5.0 on; the spec of 2.1 to 4.0 boxes MF only (counts for FLAG"ISO2002" only)
+lhpdf416.gif	GUID-A32EF5B3-30F3-49D5-98E1-87FCF2BC0B41	bytes+eye	same	only the English 2.1 has this picture; read beside the Japanese one
+lhpdf417.gif	HRLHLHPDF417IMG	bytes	same	
+lhpdf418.gif	lrpdf418	bytes+eye	same	only the English 2.1 has this picture; read beside the Japanese one
+lhpdf419.gif	HRLHLHPDF419IMG	ink	same	
+lhpdf420.gif	HRLHLHPDF420IMG	ink	same	
+lhpdf500.gif	HRLHLHPDF500IMG	bytes	same	
+lhpdf501.gif	HRLHLHPDF501IMG	bytes	same	
+lhpdf502.gif	HRLHLHPDF502IMG	bytes	same	
+lhpdf503.gif	HRLHLHPDF503IMG	bytes	same	
+lhpdf504.gif	HRLHLHPDF504IMG	bytes	same	
+lhpdf505.gif	HRLHLHPDF505IMG	bytes	same	
+lhpdf506.gif	HRLHLHPDF506IMG	bytes	same	
+lhpdf507.gif	HRLHLHPDF507IMG	bytes	same	
+lhpdf508.gif	HRLHLHPDF508IMG	bytes	same	
+lhpdf509.gif	HRLHLHPDF509IMG lrpdf509	bytes	same	
+lhpdf510.gif	GUID-895E0A58-709C-4944-BAC6-21F9AAEE2596@3.0-4.0	bytes+eye	same	only the English 2.1 has this picture; read beside the Japanese one
+lhpdf511.gif	HRLHLHPDF511IMG	bytes	same	
+lhpdf512.gif	HRLHLHPDF512IMG	bytes	same	
+lhpdf513.gif	HRLHLHPDF513IMG	bytes	same	
+lhpdf514.gif	HRLHLHPDF514IMG	bytes	same	
+lhpdf515.gif	HRLHLHPDF515IMG	bytes	same	
+lhpdf516.gif	HRLHLHPDF516IMG	bytes	same	
+lhpdf517.gif	HRLHLHPDF517IMG	bytes	same	
+lhpdf518.gif	HRLHLHPDF518IMG	bytes	same	
+lhpdf519.gif	HRLHLHPDF519IMG	bytes	same	
+lhpdf520.gif	HRLHLHPDF520IMG	bytes	same	
+lhpdf521.gif	HRLHLHPDF521IMG	bytes	same	
+lhpdf522.gif	HRLHLHPDF522IMG	bytes	same	
+lhpdf523.gif	HRLHLHPDF523IMG	bytes	same	
+lhpdf524.gif	HRLHLHPDF524IMG	bytes	same	
+lhpdf525.gif	HRLHLHPDF525IMG	bytes	same	
+lhpdf526.gif	HRLHLHPDF526IMG	bytes	same	
+lhpdf527.gif	HRLHLHPDF527IMG	bytes	same	
+lhpdf528.gif	HRLHLHPDF528IMG	bytes	same	
+lhpdf529.gif	HRLHLHPDF529IMG	bytes	same	
+lhpdf530.gif	HRLHLHPDF530IMG	bytes	same	
+lhpdf531.gif	HRLHLHPDF531IMG	bytes	same	
+lhpdf532.gif	HRLHLHPDF532IMG	bytes	same	
+lhpdf533.gif	HRLHLHPDF533IMG	bytes	same	
+lhpdf534.gif	HRLHLHPDF534IMG	bytes	same	
+lhpdf535.gif	HRLHLHPDF535IMG	bytes	same	
+lhpdf601.gif	HRLHLHPDF601IMG	bytes	same	
+lhpdf602.gif	HRLHLHPDF602IMG	bytes	same	
+lhpdf603.gif	-	eye	no-spec	procedure division header with [ OPTIONAL ] and RETURNING outside the USING phrase, boxed ISO2002, as GUID-429DB6B2; the Japanese picture is older, without OPTIONAL
+lhpdf604.gif	HRLHLHPDF604IMG	bytes	same	
+lhpdf605.gif	HRLHLHPDF605IMG HRLHLHPDF605IMG@2.1-2.3	bytes	same	
+lhpdf606.gif	HRLHLHPDF606IMG	bytes	same	
+lhpdf607.gif	HRLHLHPDF607IMG	eye	differs	comparison of procedure pointers: identifier-1 and identifier-2 for the object identifiers, EQUALS without NOT; the form of 2.1 to 3.0 which the before line of the spec names
+lhpdf608.gif	HRLHLHPDF608IMG	bytes	same	
+lhpdf609.gif	HRLHLHPDF609IMG	bytes	same	
+lhpdf610.gif	HRLHLHPDF610IMG	bytes	same	
+lhpdf611.gif	HRLHLHPDF611IMG	bytes	same	
+lhpdf612.gif	HRLHLHPDF612IMG	bytes	same	
+lhpdf615.gif	HRLHLHPDF615IMG	bytes	same	
+lhpdf616.gif	HRLHLHPDF616IMG	bytes	same	
+lhpdf617.gif	HRLHLHPDF617IMG	bytes	same	
+lhpdf618.gif	HRLHLHPDF618IMG	bytes	same	
+lhpdf619.gif	HRLHLHPDF619IMG	bytes	same	
+lhpdf620.gif	HRLHLHPDF620IMG	bytes	same	
+lhpdf621.gif	HRLHLHPDF621IMG	bytes	same	
+lhpdf622.gif	HRLHLHPDF622IMG	bytes	same	
+lhpdf623.gif	HRLHLHPDF623IMG	bytes	same	
+lhpdf624.gif	HRLHLHPDF624IMG	bytes	same	
+lhpdf701.gif	HRLHLHPDF701IMG@3.0-5.0	bytes	same	
+lhpdf702.gif	HRLHLHPDF702IMG	bytes	same	
+lhpdf703.gif	HRLHLHPDF703IMG	bytes	same	
+lhpdf704.gif	HRLHLHPDF704IMG	bytes	same	
+lhpdf705.gif	HRLHLHPDF705IMG	bytes	same	
+lhpdf706.gif	HRLHLHPDF706IMG	bytes	same	
+lhpdf707.gif	HRLHLHPDF707IMG	bytes	same	
+lhpdf708.gif	HRLHLHPDF708IMG	bytes	same	
+lhpdf709.gif	HRLHLHPDF709IMG	bytes	same	
+lhpdf710.gif	HRLHLHPDF710IMG	bytes	same	
+lhpdf711.gif	HRLHLHPDF711IMG	bytes	same	
+lhpdf712.gif	HRLHLHPDF712IMG	bytes	same	
+lhpdf713.gif	HRLHLHPDF713IMG@3.0-5.0	bytes	same	
+lhpdf714.gif	HRLHLHPDF714IMG@3.0-5.0	bytes	same	
+lhpdf715.gif	HRLHLHPDF715IMG@3.0-5.0	bytes	same	
+lhpdf716.gif	HRLHLHPDF716IMG	bytes	same	
+lhpdf717.gif	HRLHLHPDF717IMG	bytes	same	
+lhpdf718.gif	HRLHLHPDF718IMG	bytes	same	
+lhpdf719.gif	HRLHLHPDF719IMG	bytes	same	
+lhpdf720.gif	HRLHLHPDF720IMG	bytes	same	
+lhpdf721.gif	HRLHLHPDF721IMG	bytes	same	
+lhpdf722.gif	HRLHLHPDF722IMG	bytes	same	
+lhpdf723.gif	HRLHLHPDF723IMG	bytes	same	
+lhpdf724.gif	HRLHLHPDF724IMG	bytes	same	
+lhpdf725.gif	HRLHLHPDF725IMG	bytes	same	
+lhpdf726.gif	HRLHLHPDF726IMG	bytes	same	
+lhpdf727.gif	HRLHLHPDF727IMG	bytes	same	
+lhpdf728.gif	HRLHLHPDF728IMG	bytes	same	
+lhpdf729.gif	HRLHLHPDF729IMG	bytes	same	
+lhpdf730.gif	HRLHLHPDF730IMG	bytes	same	
+lhpdf731.gif	HRLHLHPDF731IMG	bytes	same	
+lhpdf732.gif	HRLHLHPDF732IMG	bytes	same	
+lhpdf733.gif	HRLHLHPDF733IMG	bytes	same	
+lhpdf734.gif	HRLHLHPDF734IMG	bytes	same	
+lhpdf735.gif	HRLHLHPDF735IMG	bytes	same	
+lhpdf736.gif	HRLHLHPDF736IMG	bytes	same	
+lhpdf737.gif	HRLHLHPDF737IMG	bytes	same	
+lhpdf738.gif	HRLHLHPDF738IMG	bytes	same	
+lhpdf739.gif	HRLHLHPDF739IMG	bytes	same	
+lhpdf740.gif	HRLHLHPDF740IMG	bytes	same	
+lhpdf741.gif	HRLHLHPDF741IMG	bytes	same	
+lhpdf742.gif	HRLHLHPDF742IMG	bytes	same	
+lhpdf743.gif	HRLHLHPDF743IMG@3.0-5.0	bytes	same	
+lhpdf744.gif	HRLHLHPDF744IMG	bytes	same	
+lhpdf745.gif	HRLHLHPDF745IMG	bytes	same	
+lhpdf746.gif	HRLHLHPDF746IMG	bytes	same	
+lhpdf747.gif	HRLHLHPDF747IMG	bytes	same	
+lhpdf748.gif	HRLHLHPDF748IMG	bytes	same	
+lhpdf749.gif	HRLHLHPDF749IMG@3.0-5.0	bytes	same	
+lhpdf750.gif	HRLHLHPDF750IMG	bytes	same	
+lhpdf751.gif	HRLHLHPDF751IMG	bytes	same	
+lhpdf752.gif	HRLHLHPDF752IMG	bytes	same	
+lhpdf753.gif	HRLHLHPDF753IMG	bytes	same	
+lhpdf754.gif	HRLHLHPDF754IMG	bytes	same	
+lhpdf755.gif	HRLHLHPDF755IMG	bytes	same	
+lhpdf756.gif	HRLHLHPDF756IMG	bytes	same	
+lhpdf757.gif	HRLHLHPDF757IMG	bytes	same	
+lhpdf801.gif	HRLHLHPDF801IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdf802.gif	GUID-2C833D31-5AAD-4EFB-B312-A20A2627200E@3.0	bytes+eye	same	only the English 2.1 has this picture; read beside the Japanese one
+lhpdf803.gif	HRLHLHPDF803IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdf804.gif	HRLHLHPDF804IMG@3.0	bytes+eye	same	only the English 2.1 has this picture; read beside the Japanese one
+lhpdf805.gif	HRLHLHPDF805IMG@3.0	bytes+eye	same	only the English 2.1 has this picture; read beside the Japanese one
+lhpdf806.gif	HRLHLHPDF806IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdf807.gif	HRLHLHPDF807IMG@3.0-4.0	eye	same	ADD ... TO in a box of ANS85 and OSVS, as in 2.1 to 4.0
+lhpdf808.gif	HRLHLHPDF808IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdf809.gif	HRLHLHPDF809IMG	bytes	same	
+lhpdf810.gif	GUID-53ED6D97-6A04-4518-98A4-86DE85FCDC2E@3.0	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdf811.gif	HRLHLHPDF811IMG	bytes	same	
+lhpdf812.gif	GUID-0A73140E-019E-4E5E-9D7E-3D9B2A90AF34@3.0	bytes+eye	same	BY VALUE integer-1 [ SIZE IS integer-2 ]; the Japanese picture has literal-1 and identifier-2 (slip)
+lhpdf813.gif	HRLHLHPDF813IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdf814.gif	HRLHLHPDF814IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdf815.gif	HRLHLHPDF815IMG	bytes	same	
+lhpdf816.gif	HRLHLHPDF816IMG@3.0-4.0	bytes	same	
+lhpdf817.gif	HRLHLHPDF817IMG	bytes	same	
+lhpdf818.gif	HRLHLHPDF818IMG@3.0-4.0	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdf819.gif	HRLHLHPDF819IMG	bytes	same	
+lhpdf820.gif	GUID-E9E78C9E-A3AD-423E-8300-92F573A95356	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdf821.gif	HRLHLHPDF821IMG@3.0	bytes+eye	same	only the English 2.1 has this picture; read beside the Japanese one
+lhpdf822.gif	HRLHLHPDF822IMG@3.0	bytes+eye	same	only the English 2.1 has this picture; read beside the Japanese one
+lhpdf823.gif	HRLHLHPDF823IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdf824.gif	HRLHLHPDF824IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdf825.gif	HRLHLHPDF825IMG@3.0-4.0	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdf826.gif	HRLHLHPDF826IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdf827.gif	HRLHLHPDF827IMG@3.0-4.0	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdf828.gif	HRLHLHPDF828IMG	bytes	same	
+lhpdf829.gif	lrpdf829	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdf901.gif	HRLHLHPDF901IMG HRLHLHPDF901IMG@3.0-4.0	bytes	same	
+lhpdf902.gif	HRLHLHPDF902IMG	bytes	same	
+lhpdf903.gif	HRLHLHPDF903IMG@3.0-4.0	eye	differs	partial expressions are boxed ISO2002 and MF; the Japanese picture boxes them MF
+lhpdf904.gif	HRLHLHPDF904IMG	bytes	same	
+lhpdf905.gif	HRLHLHPDF905IMG	bytes	same	
+lhpdf906.gif	HRLHLHPDF906IMG	eye	same	the English picture boxes EXEC MF, the Japanese draws no box
+lhpdf907.gif	HRLHLHPDF12907IMG@3.0-4.0 HRLHLHPDF907IMG@3.0-4.0	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdf908.gif	HRLHLHPDF908IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdf909.gif	HRLHLHPDF909IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdf910.gif	HRLHLHPDF907IMG@3.0-4.0	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdf911.gif	HRLHLHPDF911IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdf912.gif	HRLHLHPDF912IMG@3.0-4.0	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdf913.gif	HRLHLHPDF913IMG@3.0-4.0	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdf914.gif	HRLHLHPDF914IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdf915.gif	GUID-49AC93D0-D118-4AEB-9DB4-7B56C4CE0A4A@3.0-5.0	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdf916.gif	-	eye	no-spec	INITIALIZE, the older picture (lrpdf916 of 2.1 to 2.3)
+lhpdf917.gif	GUID-EF684172-FC8A-497D-A879-2D96E7C57057@3.0-6.0	bytes	same	
+lhpdf918.gif	GUID-3E11AFEC-002D-4EE1-94CE-AE80AAEFB861@3.0-6.0	bytes	same	
+lhpdf919.gif	GUID-47BAA2A3-BD5A-4D13-BE12-1263327FE10F@3.0-6.0	bytes	same	
+lhpdf920.gif	GUID-542ED781-3322-476D-9921-D077A49F87E9@3.0-6.0	bytes	same	
+lhpdf921.gif	HRLHLHPDF921IMG	bytes	same	
+lhpdf922.gif	HRLHLHPDF922IMG@3.0	bytes+eye	same	only the English 2.1 has this picture; read beside the Japanese one
+lhpdf923.gif	HRLHLHPDF923IMG	bytes	same	
+lhpdf924.gif	HRLHLHPDF924IMG@3.0-4.0	bytes	same	
+lhpdfa01.gif	HRLHLHPDFA01IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfa02.gif	HRLHLHPDFA02IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfa03.gif	HRLHLHPDFA03IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfa04.gif	HRLHLHPDFA04IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfa05.gif	HRLHLHPDFA05IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfa06.gif	HRLHLHPDFA06IMG	bytes	same	
+lhpdfa07.gif	HRLHLHPDFA07IMG	bytes	same	
+lhpdfa08.gif	HRLHLHPDFA08IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfa09.gif	HRLHLHPDFA09IMG	eye	same	the Japanese picture underlines WITH instead of LOCK (slip)
+lhpdfa10.gif	HRLHLHPDFA10IMG	eye	same	the Japanese picture underlines WITH instead of LOCK (slip)
+lhpdfa11.gif	lrpdfa11	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfa12.gif	HRLHLHPDFA12IMG@3.0-4.0	bytes	same	
+lhpdfb01.gif	-	bytes	no-spec	the same picture is in other editions; not syntax or not in a spec
+lhpdfb02.gif	-	bytes	no-spec	the same picture is in other editions; not syntax or not in a spec
+lhpdfb03.gif	-	bytes	no-spec	the same picture is in other editions; not syntax or not in a spec
+lhpdfb04.gif	-	bytes	no-spec	the same picture is in other editions; not syntax or not in a spec
+lhpdfb05.gif	-	bytes	no-spec	the same picture is in other editions; not syntax or not in a spec
+lhpdfb06.gif	HRLHLHPDFB06IMG@3.0-4.0	bytes+eye	same	only the English 2.1 has this picture; read beside the Japanese one
+lhpdfb07.gif	HRLHLHPDFB07IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfb08.gif	HRLHLHPDFB08IMG HRLHLHPDFB08IMG@3.0-4.0	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfb09.gif	HRLHLHPDFB09IMG@3.0-4.0	bytes+eye	same	only the English 2.1 has this picture; read beside the Japanese one
+lhpdfb10.gif	HRLHLHPDFB10IMG@3.0-4.0	bytes+eye	differs	READ format 5: split-key-name is boxed ISO2002 and MF; the Japanese picture and the spec box it MF
+lhpdfb11.gif	HRLHLHPDFB11IMG@3.0-4.0	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfb12.gif	HRLHLHPDFB12IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfb13.gif	lrpdfb13	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfb14.gif	lrpdfb14	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfb15.gif	lrpdfb15	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfb16.gif	lrpdfb16	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc01.gif	-	bytes	no-spec	the same picture is in other editions; not syntax or not in a spec
+lhpdfc02.gif	HRLHLHPDFC02IMG@3.0-4.0	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc03.gif	HRLHLHPDFC03IMG@3.0-4.0	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc04.gif	HRLHLHPDFC04IMG	bytes	same	
+lhpdfc05.gif	HRLHLHPDFC05IMG	bytes	same	
+lhpdfc06.gif	HRLHLHPDFC06IMG	bytes	same	
+lhpdfc07.gif	HRLHLHPDFC07IMG	bytes	same	
+lhpdfc08.gif	HRLHLHPDFC08IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc09.gif	GUID-5A2A8882-BBCA-4B26-95F7-285F41B4B45B@3.0	bytes+eye	same	only the English 2.1 has this picture; read beside the Japanese one
+lhpdfc10.gif	HRLHLHPDFC10IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc11.gif	HRLHLHPDFC11IMG@3.0	bytes+eye	same	the box around the whole format is ISO2002 and MF; MF in the Japanese picture and the spec
+lhpdfc12.gif	HRLHLHPDFC12IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc13.gif	HRLHLHPDFC13IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc14.gif	HRLHLHPDFC14IMG@3.0	bytes+eye	same	only the English 2.1 has this picture; read beside the Japanese one
+lhpdfc15.gif	HRLHLHPDFC15IMG HRLHLHPDFC15IMG@3.0	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc16.gif	HRLHLHPDFC16IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc17.gif	HRLHLHPDFC17IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc18.gif	HRLHLHPDFC18IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc19.gif	HRLHLHPDFC19IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc20.gif	HRLHLHPDFC20IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc21.gif	GUID-BEC9A678-FA4A-46DF-A3C7-E8CA33509428@3.0-4.0	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc22.gif	HRLHLHPDFC22IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc23.gif	HRLHLHPDFC23IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc24.gif	HRLHLHPDFC24IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc25.gif	HRLHLHPDFC25IMG	bytes	same	
+lhpdfc26.gif	HRLHLHPDFC26IMG@3.0-4.0	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc27.gif	unstring-LR_GUID-A38A015F-2926-4531-A742-65C8AF4850D9@3.0-4.0	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc28.gif	HRLHLHPDFC28IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc29.gif	HRLHLHPDFC29IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc30.gif	HRLHLHPDFC30IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc31.gif	HRLHLHPDFC31IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc32.gif	HRLHLHPDFC32IMG@3.0-5.0	eye	same	the Japanese picture has FORM for FROM (slip)
+lhpdfc33.gif	HRLHLHPDFC33IMG	eye	same	the Japanese picture has FORM for FROM (slip)
+lhpdfc34.gif	HRLHLHPDFC34IMG	eye	same	the Japanese picture has FORM for FROM (slip)
+lhpdfc35.gif	HRLHLHPDFC35IMG HRLHLHPDFC35IMG@3.0	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc36.gif	HRLHLHPDFC36IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc37.gif	HRLHLHPDFC37IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc38.gif	HRLHLHPDFC38IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc39.gif	HRLHLHPDFC39IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc40.gif	HRLHLHPDFC40IMG@3.0-4.0	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc41.gif	HRLHLHPDFC41IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc42.gif	HRLHLHPDFC42IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc43.gif	HRLHLHPDFC43IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc44.gif	HRLHLHPDFC44IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc45.gif	HRLHLHPDFC45IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc46.gif	HRLHLHPDFC46IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc47.gif	HRLHLHPDFC47IMG	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfc48.gif	HRLHLHPDFC48IMG lrpdfc48	eye	same	the Japanese picture of the book has the bytes the spec was read from
+lhpdfx04.gif	-	eye	no-spec	level 12 without the .NET and JVM forms
+lhpdfx05.gif	HRLHLHPDFX05IMG	bytes	same	
+lhpdfx06.gif	HRLHLHPDFX06IMG	bytes	same	
+lhpdfx07.gif	HRLHLHPDFX07IMG	bytes	same	
+lhpdfx08.gif	HRLHLHPDFX08IMG	bytes	same	
+lhpdfx09.gif	-	eye	no-spec	level 12 without the .NET and JVM forms
+lhpdfx20.gif	HRLHLHPDFX20IMG	ink	same	
+lhrwri01.gif	HRLHLHRWRI01IMG	bytes	same	
+lhrwri02.gif	HRLHLHRWRI02IMG	bytes	same	
+lhrwri03.gif	HRLHLHRWRI03IMG	bytes	same	
+lhrwri04.gif	HRLHLHRWRI04IMG	bytes	same	
+lhrwri05.gif	HRLHLHRWRI05IMG	bytes	same	
+lhrwri06.gif	HRLHLHRWRI06IMG	bytes	same	
+lhrwri07.gif	HRLHLHRWRI07IMG	bytes	same	
+lhrwri08.gif	HRLHLHRWRI08IMG	bytes	same	
+lhrwri09.gif	HRLHLHRWRI09IMG	bytes	same	
+lhrwri10.gif	HRLHLHRWRI10IMG	bytes	same	
+lhrwri11.gif	HRLHLHRWRI11IMG	bytes	same	
+lhrwri12.gif	HRLHLHRWRI12IMG	bytes	same	
+lhrwri13.gif	HRLHLHRWRI13IMG	bytes	same	
+lhrwri14.gif	HRLHLHRWRI14IMG	bytes	same	
+lhrwri15.gif	HRLHLHRWRI15IMG	bytes	same	
+lhrwri16.gif	HRLHLHRWRI16IMG	bytes	same	
+lhrwri17.gif	HRLHLHRWRI17IMG	bytes	same	
+lhrwri18.gif	HRLHLHRWRI18IMG	bytes	same	
+lhrwri19.gif	HRLHLHRWRI19IMG	bytes	same	
+lhrwri20.gif	HRLHLHRWRI20IMG	bytes	same	
+lhrwri21.gif	HRLHLHRWRI21IMG	bytes	same	
+lhrwri22.gif	HRLHLHRWRI22IMG	bytes	same	
+lhrwri23.gif	HRLHLHRWRI23IMG	bytes	same	
+lhrwri24.gif	HRLHLHRWRI24IMG	bytes	same	
+lhrwri25.gif	HRLHLHRWRI25IMG	bytes	same	
+lhrwri26.gif	HRLHLHRWRI26IMG	bytes	same	
+lhrwri27.gif	HRLHLHRWRI27IMG	bytes	same	
+lhrwri28.gif	HRLHLHRWRI28IMG	bytes	same	
+lhrwri29.gif	HRLHLHRWRI29IMG	bytes	same	
+lhsegm01.gif	HRLHLHSEGM01IMG	bytes	same	
+lhsegm02.gif	HRLHLHSEGM02IMG	bytes	same	
+lrpdf104.gif	-	eye	differs	(Japanese book) class-id: level 12 without the .NET and JVM forms; no English picture of the same number
+lrpdf109.gif	-	eye	differs	(Japanese book) level 12 without the .NET and JVM forms; GET and SET PROPERTY without AS; no English picture of the same number
+lrpdf111.gif	-	eye	differs	(Japanese book) level 12 without the .NET and JVM forms; as the English picture
+lrpdf114.gif	-	eye	differs	(Japanese book) level 12 without the .NET and JVM forms; as the English picture
+lrpdf116.gif	-	eye	differs	(Japanese book) level 12 without the .NET and JVM forms; as the English picture
+lrpdf216.gif	-	eye	differs	(Japanese book) level 12 without the .NET and JVM forms; as the English picture
+lrpdf413.gif	-	eye	differs	(Japanese book) level 12 without the .NET and JVM forms; as the English picture
+lrpdf607.gif	-	eye	differs	(Japanese book) as the English picture: the form of 2.1 to 3.0
+lrpdf921.gif	-	eye	differs	(Japanese book) EXIT METHOD boxed ISO2000 only; ISO2002 and MF in the English picture and the spec
+lrpdf923.gif	-	eye	same	(Japanese book) EXIT FUNCTION: same syntax, icon ISO2000 for ISO2002

@@ -1182,6 +1182,28 @@ Net Express 4.0 J 语言参考正文中的每张语法图都已与 4.0 规格对
 - 图中的笔误都已记录。拼错的关键字算作相同（ROLLBLACK；WRITE 中把 FROM 写成 FORM）；错误的操作数或选项算作不同（字类条件中 ALPHABETIC-LOWER 出现两次；SEARCH ALL 中把 condition-name-1 写成 condition-1；SET … ENTRY 后把 literal-1 写成 integer-1）。
 - 没有家族的格式：DATE-TO-YYYYMMDD、DAY-TO-YYYYDDD 和 YEAR-TO-YYYY（排版文字，第 343 至 372 页）以及 >>REPOSITORY UPDATE（第 588 页）。
 
+## Micro Focus：按字节比较 Server Express 4.0 SP1 的语法图
+
+Server Express 4.0 SP1（级别 12）英文《语言参考》画的是最早规格（2.1 到 4.0）的语法：449 张图中，399 张相同，12 张不同，38 张没有对应规格。各行见 [mf-sx40sp1-reading.tsv](../../../crates/cobaltite-parser/tests/diagrams/mf-sx40sp1-reading.tsv)；目前还没有规格写入这个版本，因为规格的版本从 2.1 开始。
+
+- 来源：`reference/micro-focus/server-express-4.0-sp1`（449 个 GIF）和 `server-express-4.0-sp1-ja`（432 个 GIF）。
+- 方法：308 张与某个规格所依据的图字节相同，9 张黑色像素相同；其余 94 张有规格的图，以及 308 张中只有英文 2.1 才有的 19 张，都与同一本书的日文图并排目视读过。
+- 语法不同：SPECIAL-NAMES 的 `WITH PICTURE SYMBOL`（lhpdf204），2.1 到 3.0 的规格没有；文件描述中的 `THREAD-LOCAL`（lhpdf301）；行顺序文件的 `SHARING` 没有 `READ ONLY`（lhpdf207），但该书正文（lhcpro、lhpdfa07）有；`WHEN SET TO FALSE` 没有 `IS`（lhpdf309）；过程指针的比较（lhpdf607）。
+- 只有方框不同：lhpdf903 和 lhpdfb10 在 MF 之外还标 ISO2002。
+- 没有 .NET 和 JVM 写法：lhpdf111、114、116、216、413。
+- 没有规格：图标、插图、三张较旧的图（lhpdf307、603、916）、两张没有 .NET 和 JVM 写法的语法图（lhpdfx04、x09），以及下面的编译器指令图。
+
+<a id="mf-conditional-compilation-before-5"></a>
+
+## Micro Focus：Enterprise Developer 5.0 之前的手册中的 >>IF 和 >>EVALUATE
+
+级别 11 和 12 中较旧的手册写有 `>>IF`、`>>ELSE`、`>>END-IF`、`>>EVALUATE`、`>>WHEN`、`>>END-EVALUATE` 和 `>>REPOSITORY UPDATE`；较新的手册没有，直到 Enterprise Developer 5.0。Cobaltite 在低于 20 的所有级别都标记这些条件编译指令；目前还没有按较旧的手册处理，因为级别 12 也包括没有这些指令的手册（Net Express 5.0、Server Express 5.0）。
+
+- 有：Net Express 3.0、3.1、4.0，Server Express 1.0、2.0、2.0.11 SP1、2.2、2.2 SP1、4.0，日文的 4.0 SP1 和 4.0 SP2，以及 Mainframe Express 2.5 SP1 和 3.0 的 `lrcomp`；英文 Server Express 4.0 SP1 的 lhcomp04、lhcomp09 和 lhcomp0b；Net Express 4.0 J 语言参考第 583 到 588 页。"The IF directive provides for 1 or 2-way conditional compilation"（Net Express 3.0）。
+- 没有：Object COBOL 4.1、4.1.20、4.1.40 的 `lrcomp`；`reference/` 中 Server Express 4.0 SP2 的英文页面；Net Express 5.0 和 5.1、Server Express 5.0 和 5.1、REUZE Developer 6.0d；Enterprise Developer 2.1 到 4.0。
+- `>>DEFINE`：这些手册都没有。正文只提到 "constants that are equated to a fixed-point numeric literal"（lhcomp06）。
+- Cumulative Changes 12.0 第 57 页把条件编译列为 5.0 的新功能。
+
 ## Micro Focus：重读没有点的指令拒绝（T0496，2026-12-25）
 
 八个指令中有七个在拒绝所需之处没有说明，成为点 `UDI061` 到 `UDI068`；SYMBSTART 由其自己的页面规定，予以接受。只完整重读了 `reference/` 中的手册；不需要网络检索，因为每个页面都写明了参数，空白就在文字本身。
