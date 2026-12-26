@@ -1,4 +1,4 @@
-# Board (updated 2026-12-26 17:36)
+# Board (updated 2026-12-26 17:53)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,8 +8,8 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 367/407 merged, 13 active, 0 blocked | 88% of 642.3 h | 218.9 | 74.2 h | see 进度 | 0 without estimate |
-| Medium priority | 115/175 merged, 1 active, 1 blocked | 61% of 252.1 h | 63.8 | 98.4 h | see 进度 | 5 without estimate |
+| High priority | 367/408 merged, 12 active, 1 blocked | 88% of 645.3 h | 219.5 | 75.7 h | see 进度 | 0 without estimate |
+| Medium priority | 115/176 merged, 1 active, 1 blocked | 61% of 252.7 h | 63.8 | 99.0 h | see 进度 | 5 without estimate |
 | Low priority | 22/83 merged, 0 active, 7 blocked | 21% of 118.4 h | 8.8 | 93.2 h | see 进度 | 30 without estimate |
 
 ## Tasks
@@ -17,18 +17,18 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
 | [T0663](tasks/T0663-routines-ignore-returning.md) | Micro Focus - run-time routines ignore RETURNING/GIVING of their CALL silently | runtime-engineer | high | running | 0% | T0661 |
-| [T0676](tasks/T0676-mf-files-two-runs.md) | Micro Focus - two separate cobaltite runs that update one relative or indexed file lose updates silently | runtime-engineer | high | running | 0% | T0628 |
+| [T0676](tasks/T0676-mf-files-two-runs.md) | Micro Focus - two separate cobaltite runs that update one relative or indexed file lose updates silently | runtime-engineer | high | running | 70% | T0628 |
 | [T0677](tasks/T0677-mf-prototypes-run-past.md) | Micro Focus - call prototypes (IS EXTERNAL): run a source that holds them (piece A) | runtime-engineer | high | running | 0% | T0595, T0661 |
 | [T0678](tasks/T0678-mf-prototypes-checks.md) | Micro Focus - checks of CALL literal against its prototype (piece B) | runtime-engineer | high | running | 0% | T0677 |
 | [T0679](tasks/T0679-mf-prototypes-derived-phrases.md) | Micro Focus - phrases a CALL takes from its prototype (piece C) | runtime-engineer | high | running | 0% | T0678 |
 | [T0685](tasks/T0685-postgresql-calls-follow-up.md) | OpenESQL - calls of PostgreSQL routines, points left from T0513 | procobol-engineer | high | running | 0% | T0513 |
-| [T0686](tasks/T0686-only-given-host-tables-null.md) | Pro*COBOL - elements of a host table that a block only gives values: Oracle gives NULL, our PL/SQL interpreter and the description answers keep them | procobol-engineer | high | running | 0% | T0656 |
 | [T0689](tasks/T0689-rules-as-data-dialect-lists.md) | Rules as data - the DIALECT lists of Micro Focus into rule files | runtime-engineer | high | running | 0% | T0688 |
 | [T0692](tasks/T0692-mf-entcobol-four-directives.md) | Micro Focus - DIALECT"ENTCOBOL", "VSC23", "COBOL370", "OS390": the directives which keep them refused (COBFSTATCONV, HOSTFD, INDD, OUTDD), research | manual-researcher | high | running | 0% | T0688 |
 | [T0697](tasks/T0697-rules-as-data-names.md) | Rules as data - new names of the Micro Focus versions (step 2) | runtime-engineer | high | running | 0% | T0689 |
 | [T0657](tasks/T0657-mf-program-prototypes-callconv.md) | Micro Focus - program prototypes (IS PROTOTYPE), for call conventions | manual-researcher | high | ready-to-merge | 100% | T0595 |
 | [T0687](tasks/T0687-rm-file-formats-research.md) | Micro Focus - file formats of RM/COBOL (FILETYPE"21", IDXFORMAT"21"), research | manual-researcher | high | ready-to-merge | 100% |  |
 | [T0701](tasks/T0701-claude-code-setup.md) | Improve the repo's Claude Code setup (agents, rules, skills, hooks) by the Claude Code docs | pm | high | ready-to-merge | 100% |  |
+| [T0686](tasks/T0686-only-given-host-tables-null.md) | Pro*COBOL - elements of a host table that a block only gives values: Oracle gives NULL, our PL/SQL interpreter and the description answers keep them | procobol-engineer | high | blocked | 75% | T0656 |
 | [T0396](tasks/T0396-mf-directives-rest-text.md) | MF directives: read text changes of the remaining cited pages (4.0->5.0, 5.0->6.0) | manual-researcher | high | planned | 0% | T0395 |
 | [T0441](tasks/T0441-mf-ne-wire-diagrams.md) | Wire NE3.0 (MF:11) and NE4.0 (MF:12) into diagrams.rs VERSIONS and close the level 11/12 grammar gaps (split c of T0438) | grammar-engineer | high | planned | 0% | T0438, T0440 |
 | [T0487](tasks/T0487-mf-strict-16-18.md) | MF strict gaps at levels 16-18 (T0464-e) | grammar-engineer | high | planned | 0% | T0485, T0486 |
@@ -56,6 +56,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0693](tasks/T0693-mf-filetype-21-accepted.md) | Micro Focus - FILETYPE"21" accepted; only indexed files of RM format are refused, at OPEN (split a) | runtime-engineer | high | planned | 0% | T0690 |
 | [T0695](tasks/T0695-mf-idxformat-21-own-format.md) | Micro Focus - indexed files of IDXFORMAT"21" in our own format, with a warning (split d) | runtime-engineer | high | planned | 0% | T0693 |
 | [T0698](tasks/T0698-rules-as-data-user-overlays.md) | Rules as data - overlays by user files, rules --why, unlisted patches (step 13) | runtime-engineer | high | planned | 0% | T0690 |
+| [T0703](tasks/T0703-windows-tests-green.md) | Windows - 105 failing tests of the GitHub run; find the defects of the product among them, make the run green | runtime-engineer | high | planned | 0% |  |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0023](tasks/done/T0023-calls-null-argument.md) | CALL ... USING NULL without BY VALUE: which dialects, what is passed | procobol-engineer | high | merged | 100% |  |
@@ -126,7 +127,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-26 17:36)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-26 17:53)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -491,6 +492,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0694](tasks/T0694-mf-interop-rm-sequential.md) | Micro Focus - INTEROP=RM for fixed and line sequential files (split c) | runtime-engineer | medium | planned | 0% | T0693 |
 | [T0699](tasks/T0699-rules-as-data-docs-lists.md) | Rules as data - lists in the docs generated from the data (step 14) | runtime-engineer | medium | planned | 0% | T0690 |
 | [T0700](tasks/T0700-rules-as-data-other-vendors.md) | Rules as data - options of IBM and GnuCOBOL, Pro*COBOL releases in the same format (step 15) | runtime-engineer | medium | planned | 0% | T0690 |
+| [T0702](tasks/T0702-other-dialects-two-runs.md) | Other dialects - two cobaltite runs that update one relative or indexed file lose updates silently | runtime-engineer | medium | planned | 0% | T0676 |
 | [T0013](tasks/done/T0013-ibm-6-5.md) | Enterprise COBOL 6.5 manuals | manual-researcher | medium | merged | 100% |  |
 | [T0017](tasks/done/T0017-fujitsu-literal-separator.md) | Separator required between a literal and the next word (.5E) | grammar-engineer | medium | merged | 100% |  |
 | [T0027](tasks/done/T0027-mfunit-extras.md) | MF Unit Testing Framework: reports of failed cases, metadata, data-driven, coverage | runtime-engineer | medium | merged | 100% |  |

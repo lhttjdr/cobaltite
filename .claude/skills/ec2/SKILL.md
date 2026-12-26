@@ -28,6 +28,11 @@ Scripts: `C:/Users/lhttjdr/.cobaltite/ec2/`, run from Bash.
 - An Oracle run takes 3 to 10 minutes: first the tests without a database, the Oracle suites once the code is settled.
 - `tools/odbc-test.sh` is not part of the full merge test: run it when OpenESQL changed.
 
+## Windows
+
+- The whole suite runs on GitHub (`gh run list --workflow test.yml`) for each push of code to main. Read it after each batch.
+- To look into one failure: build that test for Windows on the box, copy the program back and run it here. Never compile here. One or two programs at a time, deleted afterwards: drive C has little room (`df -h /c` first). The cross build is not set up yet (T0703).
+
 ## Hygiene
 
 - Two worktrees never share a `CARGO_TARGET_DIR`: cargo would link the other's stale build.
