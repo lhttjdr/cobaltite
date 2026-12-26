@@ -190,7 +190,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 | TIMESTAMP 或 INTERVAL 列放入字符 | 会话的 NLS 格式（Programmer's Guide 23，4.12） | 驱动自己的格式，不接受 `defineColumnType`。可用 `TO_CHAR` 转为文本 |
 | BLOB 列放入字符 | ORA-00932（SQL Language Reference 23，Table 2-9） | 驱动自己的错误 ORA-17004 |
 | `CALL` 的 IN 参数 | 绑定变量保持原值 | NULL，与例程设为 NULL 的相同：发送的值不是 NULL 时拒绝 |
-| 块只读取的空文本（长度为 0 的 VARCHAR、`PICX=VARCHAR2` 时全为空格的 PIC X）或长度为 0 的 VARRAW | 保持为空 | NULL，与 PL/SQL 中一样；块只读取它时 Java 保持其为空，调用的参数则让数据库编译该块来判断，无法判断时（例如块中有宿主表，或参数是宿主表的元素；此时表中任何空元素都是如此，因为其后的空元素在 OUT 时保持不变，在 IN OUT 时为 NULL；在 AL32UTF8 下由驱动自己绑定该表，能判断出 OUT，元素保持不变）在块之后拒绝（T0662，`an_empty_text_which_a_block_only_reads_t0662`） |
+| 块只读取的空文本（长度为 0 的 VARCHAR、`PICX=VARCHAR2` 时全为空格的 PIC X）或长度为 0 的 VARRAW | 保持为空 | NULL，与 PL/SQL 中一样；块只读取它时 Java 保持其为空，调用的参数则让数据库编译该块来判断，无法判断时（例如块中有宿主表）在块之后拒绝。宿主表的元素作为 OUT 或 IN OUT 参数时，与 `run` 一样为 NULL；只有局部表（RAW，以及 JA16SJIS 下的文本）中位于块的最大下标之后的空元素，或下标不是数字时的任何空元素，才在块之后拒绝，因为它在 OUT 时保持不变，在 IN OUT 时为 NULL（T0662，`an_empty_text_which_a_block_only_reads_t0662`） |
 | `DELETE`、`INSERT ... SELECT`、`RETURNING` 或宿主表之后的 `SQLROWIDGET` | 该行的 ROWID（`OCI_ATTR_ROWID`） | 没有 ROWID：调用时拒绝 |
 | `DESCRIBE OUTPUT` 中的 `NCHAR` 和 `NVARCHAR2`（程序 ansinat） | 按字节计的 OCTET_LENGTH（`OCI_ATTR_DATA_SIZE`；Programmer's Guide 10.2，10-12、10-13） | 不给出字节数：拒绝 |
 | 块只读取的宿主表 | 元素保持原样 | 驱动无法取回（`NegativeArraySizeException`） |

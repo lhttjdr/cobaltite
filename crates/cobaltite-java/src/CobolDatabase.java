@@ -2096,7 +2096,7 @@ final class CobolDatabase {
          * T0662: an empty text which a block only reads stays empty, as through OCI, where nothing comes back for it. The block has it in a
          * variable of its own (`wrapped`), and "PL/SQL treats any zero-length string as a NULL value" (PL/SQL Language Reference 19, 3), so
          * that it came back as NULL. One which the block gives a value is NULL in both. For an argument of a call the database tells whether
-         * the parameter is IN (`readsEmpty`); refused where it does not tell, as for an element of a host table. A RAW of no bytes too, where
+         * the parameter is IN (`readsEmpty`); refused where it does not tell. For an element of a host table see below. A RAW of no bytes too, where
          * `rawReads` could not ask before the block. `before`: what `binds` had before the block.
          */
         private void keepEmpty(String text, List<Bound> binds, List<CobolDescription.Pair<String, List<String>>> before) throws Failed {
@@ -2108,12 +2108,25 @@ final class CobolDatabase {
                 List<String> elements = before.get(k).second;
                 // A table which is an argument as a whole comes back only from an OUT or IN OUT parameter: the driver fails for an IN one.
                 boolean argument = b.is.equals("Table") && gives[k] == Gives.PERHAPS && byElement(text, k + 1);
-                if (b.is.equals("Table") && !b.kind.equals("Number") && (gives[k] == Gives.NOT || argument)) {
+                // The driver gives an element back as NULL only where run does too: for OUT those up to the last which gets a value, for IN OUT an
+                // empty one, and for IN it fails. A local table (`wrapped`) comes back whole, so that there the parameter counts.
+                boolean local = "Raw".equals(b.kind) || rawRoute();
+                Boolean in = null;
+                int last = lastElement(text, k + 1);
+                if (b.is.equals("Table") && !b.kind.equals("Number") && (gives[k] == Gives.NOT || argument && local)) {
                     for (int j = 0; j < b.elements.size() && j < elements.size(); j++) {
                         if (b.elements.get(j) == null && "".equals(elements.get(j))) {
-                            // Also one after the last which the block names: it stays with an OUT parameter, but comes back NULL with IN OUT
-                            // (Oracle Database Free 23.26.4).
-                            if (argument) {
+                            if (argument && in == null) {
+                                java.util.Map<String, List<Use>> uses = new java.util.HashMap<>();
+                                gives(text, uses);
+                                in = onlyIn(text, binds, k + 1, uses.get(String.valueOf(k + 1)));
+                            }
+                            if (argument && !in) {
+                                // NULL with OUT and IN OUT up to the last which the block names. One after it stays with OUT, but comes back NULL
+                                // with IN OUT (Oracle Database Free 23.26.4); where a subscript is no number, the last is not known.
+                                if (last != Integer.MAX_VALUE && j < last) {
+                                    continue;
+                                }
                                 throw Failed.refused(emptyArgument("the element " + (j + 1) + " of the host table of the bind variable " + (k + 1)));
                             }
                             b.elements.set(j, "");

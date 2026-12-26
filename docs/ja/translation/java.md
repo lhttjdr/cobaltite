@@ -190,7 +190,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 | TIMESTAMP または INTERVAL の列を文字に | セッションの NLS 書式（Programmer's Guide 23、4.12） | ドライバ自身の書式。`defineColumnType` は効かない。`TO_CHAR` でテキストにできる |
 | BLOB の列を文字に | ORA-00932（SQL Language Reference 23、Table 2-9） | ドライバ自身のエラー ORA-17004 |
 | `CALL` の IN パラメータ | バインド変数は値を保つ | NULL。ルーチンが NULL を設定した場合と同じ。送った値が NULL でなければ拒否 |
-| ブロックが読むだけの空のテキスト（長さ 0 の VARCHAR、`PICX=VARCHAR2` で空白だけの PIC X）、または長さ 0 の VARRAW | 空のまま | PL/SQL と同じく NULL。ブロックが読むだけなら Java は空のままにします。呼び出しの引数ではデータベースにブロックをコンパイルさせて調べ、分からないとき（ブロックにホスト表があるとき、引数がホスト表の要素のときなど。後者では表のどの空の要素も同じです。それより後の空の要素は、OUT ならそのまま、IN OUT なら NULL になるためです。AL32UTF8 ではドライバ自身が表をバインドするので OUT だと分かり、要素はそのままです）はブロックの後で拒否します（T0662、`an_empty_text_which_a_block_only_reads_t0662`） |
+| ブロックが読むだけの空のテキスト（長さ 0 の VARCHAR、`PICX=VARCHAR2` で空白だけの PIC X）、または長さ 0 の VARRAW | 空のまま | PL/SQL と同じく NULL。ブロックが読むだけなら Java は空のままにします。呼び出しの引数ではデータベースにブロックをコンパイルさせて調べ、分からないとき（ブロックにホスト表があるときなど）はブロックの後で拒否します。OUT や IN OUT の引数になるホスト表の要素は、`run` と同じく NULL です。局所表（RAW と、JA16SJIS でのテキスト）に限り、ブロックの最大の添字より後の空の要素、または添字が数字でないときのどの空の要素も、OUT ならそのまま、IN OUT なら NULL になるため、ブロックの後で拒否します（T0662、`an_empty_text_which_a_block_only_reads_t0662`） |
 | `DELETE`、`INSERT ... SELECT`、`RETURNING`、ホスト表の後の `SQLROWIDGET` | その行の ROWID（`OCI_ATTR_ROWID`） | ROWID なし：呼び出しで拒否 |
 | `DESCRIBE OUTPUT` の `NCHAR` と `NVARCHAR2`（プログラム ansinat） | バイト数の OCTET_LENGTH（`OCI_ATTR_DATA_SIZE`；Programmer's Guide 10.2、10-12、10-13） | バイト数を返さない：拒否 |
 | ブロックが読むだけのホスト表 | 要素はそのまま | ドライバが取り戻せない（`NegativeArraySizeException`） |
