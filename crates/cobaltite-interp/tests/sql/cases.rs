@@ -13604,9 +13604,44 @@ fn calls_of_postgresql_through_odbc_iaq1742951816041() {
     }
 }
 
+/// OUT for an INOUT parameter, the example of the page (CALL, iaq1742951816041 of Visual COBOL 12.0: GETDEPT), and INOUT for an OUT
+/// one, of a procedure and of a function: each value comes into its host variable. A cursor may only send an INOUT parameter, by
+/// default or as a literal, and has the row as its result set, while CLOSE gives the others; a CALL without a cursor may not.
+/// EXECSP has only OUT and OUTPUT (gmc1742952483983), so that it is refused for an INOUT parameter, before it runs.
+#[test]
+fn directions_of_parameters_of_postgresql_through_odbc_iaq1742951816041_gmc1742952483983() {
+    let Some(c) = odbc_connection("directions_of_parameters_of_postgresql_through_odbc_iaq1742951816041_gmc1742952483983") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let made = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{CREATE PROCEDURE GETDEPT(IN E TEXT, INOUT D TEXT) LANGUAGE SQL AS 'SELECT ''D'' || E'}
+        SQL{CREATE PROCEDURE CBL_ODBC_PD(INOUT A NUMERIC, IN B NUMERIC, OUT C NUMERIC) LANGUAGE SQL AS 'SELECT COALESCE(A, 0) + B, B * 2'}
+        SQL{CREATE FUNCTION CBL_ODBC_FD(INOUT A NUMERIC, IN B NUMERIC, OUT C NUMERIC) LANGUAGE SQL AS 'SELECT COALESCE(A, 0) + B, B * 2'}
+        MOVE 5 TO I. MOVE 1 TO N. MOVE 'E1' TO NAME.";
+    let procedure = format!(
+        "{made} SQL{{CALL GETDEPT(:NAME IN, :Q OUT)}} DISPLAY SQLCODE ' ' Q(1:4).
+        SQL{{CALL CBL_ODBC_PD(:N OUT, 3, :I INOUT)}} DISPLAY SQLCODE ' ' N ' ' I.
+        SQL{{CALL CBL_ODBC_FD(:N OUT, 4, :I INOUT)}} DISPLAY SQLCODE ' ' N ' ' I.
+        SQL{{DECLARE C1 CURSOR FOR CALL GETDEPT(:NAME, 'X')}} SQL{{OPEN C1}} SQL{{FETCH C1 INTO :Q}} DISPLAY SQLCODE ' ' Q(1:4). SQL{{CLOSE C1}}
+        SQL{{DECLARE C2 CURSOR FOR CALL CBL_ODBC_PD(:N, 2, :I OUT)}} SQL{{OPEN C2}} SQL{{CLOSE C2}} DISPLAY SQLCODE ' ' N ' ' I.
+        SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+    );
+    let expected = "+0000000000 DE1 \n+0000000000 +0003 +0006\n+0000000000 +0004 +0008\n+0000000000 DE1 \n+0000000000 +0004 +0004\n";
+    assert_eq!(odbc_outcome(&toml, &procedure, &c), (expected.into(), Ok(0)));
+    for (statement, why) in [
+        ("CALL GETDEPT(:NAME, :Q)", "the parameter d of GETDEPT, which is INOUT in the database and IN in the call"),
+        ("CALL GETDEPT(:NAME, 'X')", "the parameter d of GETDEPT, which is INOUT in the database and IN in the call"),
+        ("EXECSP GETDEPT :NAME, :Q OUT", "EXECSP with a host variable for what comes back of the parameter d of GETDEPT, which is INOUT in the database, as its page has only OUT and OUTPUT (gmc1742952483983 of Visual COBOL 12.0)"),
+    ] {
+        let (out, result) = odbc_outcome(&toml, &format!("{made} SQL{{{statement}}} DISPLAY 'AFTER'."), &c);
+        let failed = result.unwrap_err();
+        assert!(out.is_empty() && failed.contains(&format!("not supported: {why}")) && !failed.contains("has already run"), "{statement}: {out}{failed}");
+    }
+}
+
 /// A number goes to a parameter of any numeric type of a routine of PostgreSQL, by a procedure, a function and a cursor: the
 /// driver sends SQL_DECIMAL as `numeric`, for which PostgreSQL does not find a routine with INTEGER, SMALLINT or BIGINT (42883;
-/// "Function Type Resolution" and "pg_cast", PostgreSQL documentation), nor for COMP-1 one with NUMERIC. "The data type of the
+/// "Function Type Resolution" and "pg_cast", PostgreSQL documentation), nor for COMP-1 one with NUMERIC. PostgreSQL rounds one with
+/// decimals, 2.5 to 3 ("Numeric Types"). "The data type of the
 /// host variable" is not to be that of the parameter (uie1742952528511 of Visual COBOL 12.0; CALL, iaq1742951816041).
 #[test]
 fn numbers_for_routines_of_postgresql_through_odbc_iaq1742951816041() {
@@ -13625,8 +13660,9 @@ fn numbers_for_routines_of_postgresql_through_odbc_iaq1742951816041() {
         MOVE 2 TO PV. MOVE 3 TO FA. SQL{:N = CALL CBL_ODBC_FT(:PV, :PV, :PV, :FA)} DISPLAY SQLCODE ' ' N.
         SQL{DECLARE C1 CURSOR FOR CALL CBL_ODBC_FT(:H, :H, :H, :PV)} SQL{OPEN C1} SQL{FETCH C1 INTO :N} DISPLAY SQLCODE ' ' N. SQL{CLOSE C1}
         SQL{DECLARE C2 CURSOR FOR CALL CBL_ODBC_PI(:H, :N OUT)} SQL{OPEN C2} SQL{CLOSE C2} DISPLAY SQLCODE ' ' N.
+        MOVE 2.5 TO PV. SQL{CALL CBL_ODBC_PI(:PV, :N OUT)} DISPLAY SQLCODE ' ' N.
         SQL{ROLLBACK} SQL{CONNECT RESET}.";
-    let expected = "+0000000000 +0008\n+0000000000 +0006 +0028\n+0000000000 +0007 +0022\n+0000000000 +0028\n+0000000000 +0009\n+0000000000 +0023\n+0000000000 +0008\n";
+    let expected = "+0000000000 +0008\n+0000000000 +0006 +0028\n+0000000000 +0007 +0022\n+0000000000 +0028\n+0000000000 +0009\n+0000000000 +0023\n+0000000000 +0008\n+0000000000 +0004\n";
     assert_eq!(odbc_with_data("SQL", more, &toml, procedure), (expected.into(), Ok(0)));
 }
 
