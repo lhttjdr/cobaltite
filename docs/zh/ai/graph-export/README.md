@@ -1,10 +1,10 @@
-# 图导出：控制流与数据流的 JSON lines（格式 17）
+# 图导出：控制流与数据流的 JSON lines（格式 18）
 
 `cobaltite analyze` 输出的 JSON lines：每个程序的控制流和数据流，供图数据库使用。
 
 相关：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文档目录](../../README.md#文档目录)
 
-状态：格式 17（2026-12-26：在格式 16 基础上，`CONNECT` 的 `text` 中密码写作 `***`，见[密码](#密码)；格式 16，2026-12-26：在格式 15 基础上，SQL 语句的 `unknown` 有了 `sql-text` 和 `sql-name`，列按其所在的查询确定，见[未知](#未知)；格式 15，2026-12-26：在格式 14 基础上，IBM MQ 结构的字段在指针之后和选项结构中也加以区分，字段的使用带 `mq_version` 和 `implicit: true`，`CALL 'MQCTL'` 指向 `routine:MQCTL` 而不再是缺失的程序，见 [IBM MQ](#ibm-mq)；格式 14，2026-12-25：在格式 13 基础上，版本的存储规则未知时不写偏移、长度和组的大小，见[存储规则未知](#存储规则未知)；格式 13，2026-12-23：在格式 12 基础上，类的工厂、对象、`CLASS-OBJECT` 和方法有了各自的 ID，见 [ID](#id)；格式 12，2026-12-22：在加入 IBM MQ 调用的格式 11 基础上，`REACHES` 改为经过共享的 `Definitions` 顶点，见[数据流](#数据流)），2026-12-21 已实现（大小与速度见[压缩与速度](speed.md#压缩与速度)）。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
+状态：格式 18（2026-12-26：在格式 17 基础上，ASSIGN 用词给出的文件名也写入图中，见[程序之间](#程序之间)；格式 17，2026-12-26：在格式 16 基础上，`CONNECT` 的 `text` 中密码写作 `***`，见[密码](#密码)；格式 16，2026-12-26：在格式 15 基础上，SQL 语句的 `unknown` 有了 `sql-text` 和 `sql-name`，列按其所在的查询确定，见[未知](#未知)；格式 15，2026-12-26：在格式 14 基础上，IBM MQ 结构的字段在指针之后和选项结构中也加以区分，字段的使用带 `mq_version` 和 `implicit: true`，`CALL 'MQCTL'` 指向 `routine:MQCTL` 而不再是缺失的程序，见 [IBM MQ](#ibm-mq)；格式 14，2026-12-25：在格式 13 基础上，版本的存储规则未知时不写偏移、长度和组的大小，见[存储规则未知](#存储规则未知)；格式 13，2026-12-23：在格式 12 基础上，类的工厂、对象、`CLASS-OBJECT` 和方法有了各自的 ID，见 [ID](#id)；格式 12，2026-12-22：在加入 IBM MQ 调用的格式 11 基础上，`REACHES` 改为经过共享的 `Definitions` 顶点，见[数据流](#数据流)），2026-12-21 已实现（大小与速度见[压缩与速度](speed.md#压缩与速度)）。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -101,7 +101,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `block` | `block:` 后接其第一个语句的 ID；没有语句的段落的入口为 `#0` | `block:PAYROLL//MAIN#3` |
 | `data` | `PROG/` 加限定名，最外层在前，用 `.` 连接；FILLER 写作 `FILLER~n`，即其所在组里第 n 个，从 1 起 | `data:PAYROLL/EMP-REC.EMP-NAME` |
 | `fd` | `PROG/` 加 SELECT 的文件名 | `fd:PAYROLL/EMP-FILE` |
-| `file` | ASSIGN 的外部名，照程序里的写法 | `file:EMPFILE` |
+| `file` | ASSIGN 的外部名：字面量照程序里的写法，词的规则见[程序之间](#程序之间) | `file:EMPFILE` |
 | `table` | SQL 里写的表名，写了模式时带模式 | `table:HR.EMPLOYEE` |
 | `column` | 表加列 | `column:HR.EMPLOYEE.SALARY` |
 | `copybook` | copybook 的路径，相对项目 | `copybook:copy/emprec.cpy` |
@@ -312,7 +312,12 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - **文件：**
   - 每个 `FileDescription` 按外部名 `ASSIGNED_TO` 一个 `File`；
   - ASSIGN 同一名字的两个程序共享这个 `File` 顶点；
-  - ASSIGN 到数据项时，值要到运行时才知道，所以记为[未知](#未知)。
+  - 文件名就是 `cobaltite run` 打开文件时所用的名字，不考虑环境对名字的映射：
+    - 字面量，照原写法；Micro Focus 忽略名字前的 PRINTER；
+    - 外部名：词中最后一个连字符之后的部分，转为大写。EXTERNAL 之后的词、Micro Focus 指定 ASSIGN"EXTERNAL" 时的所有词，以及 IBM 的词都是如此：`UT-S-MASTER` 为 `file:MASTER`；
+    - Micro Focus 未指定 ASSIGN"EXTERNAL" 时不是数据项的词，照原写法。
+  - 名字在数据项中（值要到运行时才知道；GnuCOBOL 把未声明的词也作为数据项）、PRINTER 之后没有名字、一个 ASSIGN 有多个名字时，记为[未知](#未知)。
+  - SORT 工作文件的 SD 既没有 ASSIGNED_TO，也没有 `unknown`。
 - **SQL：**
   - `READS` 和 `WRITES` 从 EXEC SQL 语句指向表，语句写出列名时也指向列；
   - PREPARE 或 EXECUTE IMMEDIATE 中的字面量 SQL 字符串按 EXEC SQL 语句的 SQL 读取：该语句到它的表和列有 `READS` 和 `WRITES`，不标为[未知](#未知)；主变量或表达式中的文本仍是 `sql-dynamic`；
@@ -424,7 +429,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 
 - 目标或对象未知的顶点带 `unknown`，即原因列表；在 `Statement` 上，只有 `assign` 例外，它在 `FileDescription` 上：
   - `call-target`：CALL 一个数据项；
-  - `assign`：ASSIGN 到数据项；
+  - `assign`：ASSIGN 到数据项，或以其他不能得知文件名的方式指定（见[程序之间](#程序之间)）；
   - `sql-dynamic`：PREPARE 或 EXECUTE IMMEDIATE 的文本是主变量或表达式（字面量字符串按静态 SQL 分析）；
   - `sql-text`：SQL 语句（或 PREPARE、EXECUTE IMMEDIATE 的字面量字符串）有一部分或全部没有被语法读懂，其中的表或列可能缺失；其余部分的边照常；
   - `sql-name`：从文本看不出某列属于哪个表，或修改的是哪个表；其他名字的边照常；

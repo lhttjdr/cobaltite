@@ -2,8 +2,9 @@
 
 use std::rc::Rc;
 
-use cobaltite_core::data::{Tag, TokenRef};
+use cobaltite_core::data::TokenRef;
 use cobaltite_core::trees::Tree;
+pub(crate) use cobaltite_semantics::assigned::{parts, Part};
 pub(crate) use cobaltite_semantics::text_of;
 
 use crate::{Error, Position};
@@ -110,45 +111,6 @@ fn shortened(node: &Tree) -> String {
     let short: String = text.chars().take(60).collect();
     let dots = if short.len() < text.len() { "..." } else { "" };
     format!("{short}{dots}")
-}
-
-/// A part of a node which matters: a node, or a word in upper case.
-pub(crate) enum Part {
-    Node(Rc<Tree>),
-    Word(String),
-}
-
-/// Without statements which the preprocessor has applied, such as COPY, COPY RESOURCE, which puts no
-/// text into the program (see [`cobaltite_semantics::is_copied`]), and directives:
-/// see [`cobaltite_semantics::Program::refused`]. A word which goes on on the next line is one part.
-pub(crate) fn parts(node: &Tree) -> Vec<Part> {
-    let mut out = Vec::new();
-    let mut continued = false;
-    // A COPY in the procedure division is a compilerStatement of a sentence.
-    let is_copy = |c: &Tree| cobaltite_semantics::is_copied(c) || (c.is_node_named("compilerStatement") && c.child_named("copyStatement").is_some_and(|s| cobaltite_semantics::is_copied(&s)));
-    for c in node.children().into_iter().filter(|c| !is_copy(c) && !c.is_node_named("directive")) {
-        if let Some(t) = c.token() {
-            if is_text(t) {
-                let text = t.text().to_uppercase();
-                match out.last_mut().filter(|_| std::mem::take(&mut continued)) {
-                    Some(Part::Word(before)) => before.push_str(&text),
-                    _ => out.push(Part::Word(text)),
-                }
-            }
-            // The hyphen before the rest of it.
-            continued |= t.has_tag(Tag::SKIPPED);
-        } else if c.is_node() && !(c.is_node_named("unknown") && text_of(&c).is_empty()) {
-            out.push(Part::Node(c));
-            continued = false;
-        }
-    }
-    out
-}
-
-fn is_text(t: &TokenRef) -> bool {
-    t.has_tag(Tag::PROGRAM_TEXT_AREA)
-        && !t.has_any_tag(&[Tag::COMMENT, Tag::SKIPPED])
-        && !matches!(t.text().trim(), "" | "," | ";" | ".")
 }
 
 /// The child nodes, without empty ones.

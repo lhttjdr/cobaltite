@@ -7,6 +7,7 @@ use cobaltite_rules::{FirstValue, MissingForUpdate, RecordHeader, RecordLengths,
 use cobaltite_runtime::files::Mapping;
 use cobaltite_runtime::one_path::{Locking, Shares};
 use cobaltite_runtime::{Number, Repr};
+use cobaltite_semantics::assigned::{device_of, AssignedTo};
 use cobaltite_semantics::{Definition, ItemId, Outcome, Target, Usage};
 
 use crate::conditions::relation;
@@ -206,7 +207,7 @@ impl Lowerer<'_> {
                 "assignClause" => {
                     let word = upper(&c).rsplit(' ').next().unwrap_or_default().trim_matches(['\'', '"']).to_string();
                     is_vsam_sequential = cobaltite_runtime::files::is_vsam_sequential(&word);
-                    is_printer = self.printer(&c).is_some();
+                    is_printer = self.program.printer(&c).is_some();
                     let (to, externally) = self.assigned(&c, select)?;
                     (assigned, assigned_externally) = (Some(to), externally);
                 }
@@ -560,53 +561,38 @@ impl Lowerer<'_> {
     ///
     /// ASSIGN TO PRINTER of Micro Focus: see [`Lowerer::assigned_to_printer`]. `select`: the SELECT of the clause.
     fn assigned(&self, clause: &Rc<Tree>, select: &Rc<Tree>) -> Result<(Operand, bool)> {
-        if let Some(printer) = self.printer(clause) {
-            return self.assigned_to_printer(clause, &printer, select);
-        }
-        let to = part(clause, "assignToClause")?;
-        let words: Vec<String> = parts(&to)
-            .iter()
-            .filter_map(|p| match p {
-                Part::Word(w) if w != "TO" => Some(w.clone()),
-                _ => None,
-            })
-            .collect();
-        let micro_focus = self.rules.variable_contents == VariableContents::MicroFocus;
-        let (is_external, is_dynamic) = match words.as_slice() {
-            [] => (false, false),
-            [w] if w == "EXTERNAL" => (true, false),
-            [w] if w == "DYNAMIC" && micro_focus => (false, true),
-            _ => return unsupported(clause),
-        };
-        let name = only(&to)?;
-        if is_dynamic {
-            let word = upper(&name);
-            return match name.name().unwrap_or_default() {
-                "name" => match self.assigned_item(&name, &word)? {
-                    Some(item) => Ok((item, false)),
-                    None => error(
-                        &name,
-                        format!(
-                            "not supported: ASSIGN TO DYNAMIC {word}, which is not declared: the compiler of Micro Focus \
-                             makes it PIC X(255) (BKFHFHNAMES005); declare it"
+        match self.program.assigned_to(clause) {
+            AssignedTo::Printer(printer) => self.assigned_to_printer(clause, &printer, select),
+            AssignedTo::Named(name) => self.assigned_name(clause, &name),
+            AssignedTo::Dynamic(name) => {
+                let word = upper(&name);
+                match name.name().unwrap_or_default() {
+                    "name" => match self.assigned_item(&name, &word)? {
+                        Some(item) => Ok((item, false)),
+                        None => error(
+                            &name,
+                            format!(
+                                "not supported: ASSIGN TO DYNAMIC {word}, which is not declared: the compiler of Micro Focus \
+                                 makes it PIC X(255) (BKFHFHNAMES005); declare it"
+                            ),
                         ),
-                    ),
-                },
-                _ => error(&name, "ASSIGN TO DYNAMIC has a data item, not a literal (HRLHLHPDF209)".to_string()),
-            };
+                    },
+                    _ => error(&name, "ASSIGN TO DYNAMIC has a data item, not a literal (HRLHLHPDF209)".to_string()),
+                }
+            }
+            AssignedTo::External(name) => {
+                let text = |t: &str| -> Result<Operand> { Ok(Operand::Text(self.alphanumeric_bytes_of(t, &name)?)) };
+                let whole = self.maps_whole_words();
+                let word = upper(&name);
+                match (name.name().unwrap_or_default(), cobaltite_runtime::files::external_name(&word)) {
+                    ("name", Some(_)) if whole => Ok((text(&word)?, true)),
+                    ("name", Some(after)) => Ok((text(after)?, true)),
+                    ("name", None) => error(&name, format!("{word} has nothing after its last hyphen, which is the name (HRLHLHPDF209)")),
+                    _ => unsupported(clause),
+                }
+            }
+            AssignedTo::Other(node) => unsupported(&node),
         }
-        if is_external {
-            let text = |t: &str| -> Result<Operand> { Ok(Operand::Text(self.alphanumeric_bytes_of(t, &name)?)) };
-            let whole = self.maps_whole_words();
-            let word = upper(&name);
-            return match (name.name().unwrap_or_default(), cobaltite_runtime::files::external_name(&word)) {
-                ("name", Some(_)) if whole => Ok((text(&word)?, true)),
-                ("name", Some(after)) => Ok((text(after)?, true)),
-                ("name", None) => error(&name, format!("{word} has nothing after its last hyphen, which is the name (HRLHLHPDF209)")),
-                _ => unsupported(clause),
-            };
-        }
-        self.assigned_name(clause, &name)
     }
 
     /// [MF] COBOL 3.2 and Object COBOL 4.1 (and level 10 alone, which is one of them) map an external name by what
@@ -621,7 +607,7 @@ impl Lowerer<'_> {
 
     /// Whether a name in an ASSIGN clause can be an item: the directive before it sets it, else it is as for the program.
     fn assigns_to_items(&self, node: &Rc<Tree>) -> bool {
-        self.program.rules_of_assigned(node).run.assigns_to_items.unwrap_or(self.rules.assigns_to_items)
+        self.program.assigns_to_items(node).unwrap_or(self.rules.assigns_to_items)
     }
 
     /// What `name` in `clause` is, a literal or a word, without EXTERNAL or DYNAMIC: see [`Lowerer::assigned`].
@@ -649,17 +635,6 @@ impl Lowerer<'_> {
         Ok((operand?, false))
     }
 
-    /// [MF] The `diskClause` of ASSIGN TO PRINTER or PRINTER-1, with names of files after it or without.
-    fn printer(&self, clause: &Rc<Tree>) -> Option<Rc<Tree>> {
-        if self.rules.variable_contents != VariableContents::MicroFocus {
-            return None;
-        }
-        let to = clause.child_named("assignToClause")?;
-        // Not after DYNAMIC or EXTERNAL.
-        let is_alone = parts(&to).iter().all(|p| !matches!(p, Part::Word(w) if w != "TO"));
-        to.child_named("diskClause").filter(|d| is_alone && matches!(device_of(d).as_str(), "PRINTER" | "PRINTER-1"))
-    }
-
     /// [MF] ASSIGN TO PRINTER, and PRINTER-1, the second printer (HRLHLHPDF209), the only other one. With the name of a file
     /// "that keyword is ignored" for the name (HRLHLHPDF209 of Enterprise Developer 2.1), which is as after ASSIGN TO, and ASSIGN-PRINTER "has no effect" (sej1742953123279, HRCDRHCDIR1E).
     ///
@@ -678,11 +653,6 @@ impl Lowerer<'_> {
     /// ASSIGN TO PRINTER, the point UFI023. PRINT-EXT is only for ASSIGN-PRINTER() (HRCDRHCDIR58), and COBPRINTER only for
     /// DISPLAY UPON PRINTER (15.5 of prdevc; cyaenv of Server Express 4.0 SP2).
     fn assigned_to_printer(&self, clause: &Rc<Tree>, printer: &Rc<Tree>, select: &Rc<Tree>) -> Result<(Operand, bool)> {
-        match nodes(printer).as_slice() {
-            [] => {}
-            [name] => return self.assigned_name(clause, name),
-            _ => return unsupported(clause),
-        }
         let settings = self.program.settings_of_assigned(printer);
         let is_second = device_of(printer) == "PRINTER-1";
         let (keyword, assumed) = if is_second { ("PRINTER-1", "LPT2") } else { ("PRINTER", "LPT1") };
@@ -1328,9 +1298,4 @@ impl Lowerer<'_> {
         self.add(Operation::Rewrite { file, record, handled }, s);
         self.either_key(file, s, context)
     }
-}
-
-/// The words of a `diskClause` without the names of files: `PRINTER-1` is two tokens, `PRINTER-` and `1`.
-fn device_of(clause: &Tree) -> String {
-    parts(clause).into_iter().filter_map(|p| if let Part::Word(w) = p { Some(w) } else { None }).collect()
 }

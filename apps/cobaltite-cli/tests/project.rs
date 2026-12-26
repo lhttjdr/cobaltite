@@ -301,3 +301,13 @@ fn sql_with_a_version_in_the_project() {
     assert!(unknown.contains("unknown version of Pro*COBOL in sql = \"oracle:8.2\"") && unknown.contains("8.0.5, 8.1.5"), "{unknown}");
     std::fs::remove_dir_all(&root).unwrap();
 }
+
+/// The message names each command which takes --project, `test` too, and nothing is done.
+#[test]
+fn project_option_names_its_commands() {
+    let root = project("option");
+    let (out, errors, code) = cobaltite(&root, &["parse", "src/MAIN.cbl"]);
+    let message = "--project is only for check, lint, format, run, test, ir, sql, java, compile, export, find and analyze.";
+    assert_eq!((out.as_str(), errors.trim_end(), code), ("", message, Some(2)));
+    let _ = std::fs::remove_dir_all(&root);
+}

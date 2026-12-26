@@ -135,7 +135,7 @@ pub(crate) fn summary(
         .filter(|f| !f.is_sort_file)
         .map(|f| {
             let fd = format!("fd:{prog}/{}", f.name.to_uppercase());
-            let assign = f.select.as_ref().and_then(|s| crate::data::assign_of(s));
+            let assign = f.select.as_ref().and_then(|s| crate::data::assign_of(p, s));
             match assign {
                 Some(crate::data::Assign::Literal(name)) => json!({"fd": fd, "name": name}),
                 _ => json!({"fd": fd, "name": null}),

@@ -95,7 +95,7 @@ fn manifest() {
     let out = root.join("out");
     analyze(&root, &out);
     let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
-    assert_eq!(manifest["format"], 17);
+    assert_eq!(manifest["format"], 18);
     assert_eq!(manifest["layer"], "base");
     let unit = &manifest["units"]["src/main.cbl"];
     assert_eq!(unit["programs"], serde_json::json!(["program:MAIN", "program:MAIN/INNER"]));
@@ -1128,8 +1128,8 @@ fn mq_fields_without_the_size_of_a_pointer_q098100_q096320() {
     let _ = std::fs::remove_dir_all(&out);
 }
 
-/// Files: ASSIGN literals share a File vertex in the shared unit (ASSIGNED_TO), and ASSIGN to a
-/// data item is unknown `assign`.
+/// Files: ASSIGN literals share a File vertex in the shared unit (ASSIGNED_TO); WS-NAME without a dialect is the external name
+/// NAME, as for IBM (p. 142 of SC27-8713-03).
 #[test]
 fn files() {
     check("files");
@@ -1137,8 +1137,69 @@ fn files() {
     let out = root.join("out");
     analyze(&root, &out);
     let shared = std::fs::read_to_string(out.join("shared.jsonl")).unwrap();
-    assert_eq!(shared.lines().count(), 1, "{shared}");
+    assert_eq!(shared.lines().count(), 2, "{shared}");
     assert!(shared.contains("\"id\":\"file:SHARED.DAT\""), "{shared}");
+    assert!(shared.contains("\"id\":\"file:NAME\""), "{shared}");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// ASSIGN to a word: the graph has the name with which `run` opens the file, or `unknown` `assign`.
+/// - Micro Focus: after EXTERNAL what follows the last hyphen (HRLHLHPDF209), in upper case (HRLHLHCLANU005), and so for
+///   every word with ASSIGN"EXTERNAL" (HRCDRHCDIR1D), not with ASSIGN"DYNAMIC"; PRINTER before a name is ignored
+///   (HRLHLHPDF209), and without one the platform tells the file (HRCDRHCDIR1E); the item after DYNAMIC has the name.
+/// - IBM: what follows the last hyphen (p. 142 of SC27-8713-03). A work file of SORT names no file.
+/// - GnuCOBOL (measured, cobc 3.2): an item of that name, which the compiler makes where the program does not declare it, and
+///   which the program can change. Of Micro Focus a word which is no item is the name as it is written.
+#[test]
+fn files_assigned_to_words_hrlhlhpdf209_hrcdrhcdir1d() {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-assign-words-{}", std::process::id()));
+    let out = root.join("out");
+    let named = |dialect: &str, directives: &str, assign: &str, sort: bool| -> (Vec<String>, bool) {
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        let toml = format!("[project]\nname = \"t\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"{dialect}\"\n{directives}");
+        std::fs::write(root.join("cobaltite.toml"), toml).unwrap();
+        let description = if sort { "SD" } else { "FD" };
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO {assign}.\n\
+             DATA DIVISION.\nFILE SECTION.\n{description} F.\n01 R PIC X(10).\nWORKING-STORAGE SECTION.\n01 WS-NAME PIC X(8).\nPROCEDURE DIVISION.\n    STOP RUN.\n"
+        );
+        std::fs::write(root.join("src/w.cbl"), source).unwrap();
+        analyze(&root, &out);
+        let graph = json_lines(&out.join("graph.ndjson"));
+        let ends = graph.iter().filter(|v| v["label"] == "ASSIGNED_TO").map(|v| v["end"]["id"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+        // Each edge has its vertex.
+        for end in &ends {
+            assert!(graph.iter().any(|v| v["type"] == "node" && v["id"] == end.as_str()), "{end}");
+        }
+        let fd = graph.iter().find(|v| v["id"] == "fd:W/F").unwrap();
+        (ends, fd["properties"]["unknown"] == serde_json::json!(["assign"]))
+    };
+    let external = "directives = ['ASSIGN\"EXTERNAL\"']\n";
+    let dynamic = "directives = ['ASSIGN\"DYNAMIC\"']\n";
+    for (dialect, directives, assign, file) in [
+        ("mf", "", "EXTERNAL dataf", Some("DATAF")),
+        ("mf", "", "EXTERNAL UT-S-MASTER", Some("MASTER")),
+        ("mf", external, "dataf", Some("DATAF")),
+        ("mf", external, "UT-S-MASTER", Some("MASTER")),
+        ("mf", external, "WS-NAME", Some("NAME")),
+        ("mf", external, "DYNAMIC WS-NAME", None),
+        ("mf", dynamic, "WS-NAME", None),
+        ("mf", dynamic, "dataf", Some("dataf")),
+        ("mf", "", "DYNAMIC WS-NAME", None),
+        ("mf", "", "\"Mixed.dat\"", Some("Mixed.dat")),
+        ("mf", "", "PRINTER \"out.txt\"", Some("out.txt")),
+        ("mf", external, "PRINTER dataf", Some("DATAF")),
+        ("mf", "", "PRINTER", None),
+        ("ibm", "", "UT-S-MASTER", Some("MASTER")),
+        ("ibm", "", "WS-NAME", Some("NAME")),
+        ("gc", "", "WS-NAME", None),
+        ("gc", "", "dataf", None),
+    ] {
+        let expected = (file.map(|f| format!("file:{f}")).into_iter().collect::<Vec<_>>(), file.is_none());
+        assert_eq!(named(dialect, directives, assign, false), expected, "{dialect} {directives}{assign}");
+    }
+    assert_eq!(named("ibm", "", "SORTWK", true), (Vec::new(), false));
     let _ = std::fs::remove_dir_all(&root);
 }
 
@@ -1514,7 +1575,8 @@ fn units_plain_and_gzip_graph() {
 /// which told offsets, lengths and group sizes where the storage rules of the version are not known (format 14); format 14, whose
 /// calls of IBM MQ did not tell the fields from ObjectRecPtr on, nor those of the option structures,
 /// nor `mq_version` (format 15); format 15, whose statements of SQL did not tell what is left out (`sql-text` and
-/// `sql-name`, format 16); and format 16, whose `text` of a CONNECT had its password (format 17).
+/// `sql-name`, format 16); and format 16, whose `text` of a CONNECT had its password (format 17); and format 17, without the names of files
+/// which ASSIGN gives as words (format 18).
 #[test]
 fn old_base_format_is_refused() {
     let root = copy_of("incremental", "old-base");
@@ -1522,14 +1584,14 @@ fn old_base_format_is_refused() {
     analyze(&root, &base);
     let path = base.join("manifest.json");
     let upper = outside(&root, "upper");
-    for old in [1, 11, 12, 13, 14, 15, 16] {
+    for old in [1, 11, 12, 13, 14, 15, 16, 17] {
         let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         m["format"] = serde_json::json!(old);
         std::fs::write(&path, serde_json::to_string(&m).unwrap()).unwrap();
         let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
         assert_ne!(run.status.code(), Some(0));
         let err = String::from_utf8_lossy(&run.stderr);
-        assert!(err.contains(&format!("format {old},")) && err.contains("format 17") && err.contains("write a new base layer"), "{err}");
+        assert!(err.contains(&format!("format {old},")) && err.contains("format 18") && err.contains("write a new base layer"), "{err}");
     }
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&base);
@@ -2934,7 +2996,7 @@ fn storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q() {
         for unit in ["t.cbl", "shows.cbl"] {
             assert_eq!(manifest["units"][unit]["errors"], serde_json::json!([]), "{dialect}: {manifest}");
         }
-        assert_eq!(manifest["format"], serde_json::json!(17));
+        assert_eq!(manifest["format"], serde_json::json!(18));
         let graph: Vec<serde_json::Value> = read_text(&out.join("graph.ndjson")).lines().map(|l| serde_json::from_str(l).unwrap()).collect();
         let _ = std::fs::remove_dir_all(&root);
         let nodes = |label: &str| -> std::collections::BTreeMap<String, serde_json::Value> {

@@ -17,6 +17,7 @@
 //! known for sure is left out (a `None` layout) or reported as uncertain
 //! ([`Certainty::Unsure`]), never guessed.
 
+pub mod assigned;
 mod build;
 pub mod class_body;
 pub use build::oracle_option;

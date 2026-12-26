@@ -237,8 +237,8 @@ fn the_configuration_file_of_pro_cobol_is_not_read_14_8_8() {
     refused("CONFIG", &o, "Cobaltite does not read a configuration file of Pro*COBOL");
 }
 
-/// `analyze` of the whole project: the calls of CALC, the table, the copybook, the names in Japanese,
-/// and the record as IBMCOMP lays it out (HRLHLHCLANU935).
+/// `analyze` of the whole project: the calls of CALC, the file which LOAD and POST share by the word of ASSIGN (HRCDRHCDIR1D),
+/// the table, the copybook, the names in Japanese, and the record as IBMCOMP lays it out (HRLHLHCLANU935).
 #[test]
 fn graph_of_the_project_hrlhlhclanu935_hrlhlhdbcs01s007() {
     let place = Place::new("graph");
@@ -258,6 +258,7 @@ fn graph_of_the_project_hrlhlhclanu935_hrlhlhdbcs01s007() {
         from
     };
     assert_eq!(from("CALLS", "program:CALC"), ["CHECKS", "LOAD"]);
+    assert_eq!(from("ASSIGNED_TO", "file:ITEMMST"), ["LOAD", "POST"]);
     assert_eq!(from("WRITES", "table:CBL_SETTINGS_ITEM"), ["POST"]);
     assert_eq!(from("READS", "table:CBL_SETTINGS_ITEM"), ["POST"]);
     assert_eq!(from("COPIES", "copybook:copy/ITEM.cpy"), ["CALC", "CHECKS", "LOAD", "POST"]);

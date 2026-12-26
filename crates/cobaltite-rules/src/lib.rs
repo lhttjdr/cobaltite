@@ -154,6 +154,12 @@ const INTRINSIC: &[&str] = &[
     "UWIDTH", "VARIANCE", "WHEN-COMPILED", "YEAR-TO-YYYY",
 ];
 
+/// The external name in an assignment-name which is a word, for IBM: what comes after the last hyphen, as
+/// `label-` and the organization `S-` or `AS-` come before it (p. 142 of SC27-8713-03), and of ASSIGN TO EXTERNAL of Micro Focus (HRLHLHPDF209). Nothing if there is none.
+pub fn external_name(word: &str) -> Option<&str> {
+    word.rsplit('-').next().filter(|name| !name.is_empty())
+}
+
 /// Whether there is an intrinsic function of this name, in upper case.
 pub fn is_intrinsic(name: &str) -> bool {
     INTRINSIC.contains(&name)
