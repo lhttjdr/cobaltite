@@ -7,6 +7,7 @@ owner: procobol-engineer
 size: S
 estimate_h: 0.5
 depends: [T0526]
+updated: 2026-12-26 15:28
 ---
 
 ## Brief
@@ -19,3 +20,6 @@ Text binds (T0551, T0571) and RAW binds (T0526) of a PL/SQL block are declared w
 ## Log
 
 - 2026-12-26 11:16 pm: created from the review of T0526.
+- 2026-12-26 15:13 procobol-engineer: procobol-engineer (T0526, Oracle Database Free 23.26.4): answers of the probe a_raw_bind_of_a_block_t0526. A bind of the item's 4 bytes which the block gives 5: RAW is ORA-06502 (raw variable length too long), also when the block replaces the value by one of 4 afterwards; RAW(32767) reads 5 back, no error. Text VARCHAR2(4) with NLS_LANG=JA16SJIS at AL32UTF8: no error, reads 5 (PL/SQL has more room, USQ056). VARCHAR2(8191): reads 5. So the two sizes differ, and the item's size contradicts 'PL/SQL does not raise an exception' (26, 6.1.3.2).
+- 2026-12-26 15:28 procobol-engineer: correction to the text part of the line above (VARCHAR2(4) of the probe is 4 characters, so 5 bytes fitted): a text of one byte more than the bind has is ORA-06502 (character string buffer too small) where NLS_LANG is the set of the database (17 bytes into 16, AL32UTF8), as for RAW; with NLS_LANG=JA16SJIS at AL32UTF8 (9 bytes into 8) no error, the block reads 9. Pinned by a_raw_bind_of_a_block_t0526; docs/evidence/sql.md#procobol-raw-bind-of-a-block-t0526.
+

@@ -6,13 +6,14 @@ priority: high
 size: M
 estimate_h: 2.5
 started: 2026-12-26 11:21
-actual_min: 41
-progress: 85
-state: blocked
+actual_min: 55
+progress: 100
+state: merged
 worktree: ../koopa-rs-t0609-opentp1-files
 branch: t0609-opentp1-files
 depends: T0589
-updated: 2026-12-26 12:11
+updated: 2026-12-26 14:47
+commits: 0496d56f1
 claims: OpenTP1 runtime (DAM, TAM)
 ---
 
@@ -23,6 +24,7 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 ## Time
 - 2026-12-26 11:21 → 2026-12-26 11:54 runtime-engineer (33 min)
 - 2026-12-26 12:03 → 2026-12-26 12:11 runtime-engineer (8 min; the small tests of T0611 and T0628 included)
+- 2026-12-26 14:33 → 2026-12-26 14:47 runtime-engineer (14 min; tests of T0611 and T0628 included)
 
 ## Log
 
@@ -30,8 +32,11 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 - 2026-12-26 11:21 runtime-engineer: started; pages of DAM and TAM read (PCBL).
 - 2026-12-26 11:54 runtime-engineer: written without the box, uncommitted; patch 2-T0609.patch. progress 80% = code, tests and docs written, nothing compiled or tested. needs EC2.
 - 2026-12-26 12:11 runtime-engineer: the 3 must-fix points and the doubts of the review written; patch 4-review.patch; nothing compiled or tested. progress 85% = all written, tests not run. needs EC2.
+- 2026-12-26 14:47 runtime-engineer: committed 0496d56f1; workspace check 0 warnings; related tests 1926/1926 in 81 results (cli opentp1 45 and input; description, rules, runtime, interp whole; java unspecified, descriptions, two_files_on_one_path): DAM and TAM tests; the read-only .tam test ran (no Skipped). Since the review only tests, the sentence on separate runs, and a renamed method (point to decide in data.rs, so that the registry test finds the codes). Golden and NIST not run.
 
 ## Result
+
+Committed 0496d56f1 and tested on EC2; where the text below says uncommitted or untested, it is of before.
 
 **After the review (4-review.patch, on top of patches 1 to 3; it wins where the text below differs):**
 
@@ -81,3 +86,6 @@ Filter: `test result|FAILED|panicked|error:|overflow|signal|Skipped`.
   - Commit: prepared and opened before the first change, taken back in reverse order, a failed undo is told by path. A file left by a kill has the process id in its name and is never read. UTP014 and UTP016 are retired; 393 points, 647 rows, line numbers of the inventory right.
   - Notes, not blocking: two runs of cobaltite at once on the same files are not kept apart (TAM is held in memory, the later commit wins or writes at a wrong place); the docs do not say so. The read-only test prints Skipped and passes as root: grep for it. The undo of a renamed table which then fails deletes the copy of the old table with the temporary file.
 - 2026-12-26 12:13 pm: second review PASS; needs EC2 (batch 281). In that session the author also adds one sentence to docs/using/input (en/zh/ja): two separate runs on the same DAM or TAM files are not kept apart, and a commit can overwrite the other (T0670). Grep the test output for Skipped (read-only .tam).
+- 2026-12-26 14:32 pm: EC2 approved; tests of batch 281 start.
+- 2026-12-26 14:47 pm: committed 0496d56f1, green on EC2; to batch 281.
+- 2026-12-26 17:20 pm: merged with batch 281, main 100506891.

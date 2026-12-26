@@ -1,7 +1,7 @@
 ---
 id: T0650
 title: Java - COMP filled beyond its PICTURE without SQL gives a wrong number
-state: blocked
+state: merged
 worktree: ../koopa-rs-t0650-java-comp
 branch: t0650-java-comp
 priority: high
@@ -10,8 +10,8 @@ size: M
 estimate_h: 1
 depends: [T0649]
 started: 2026-12-26 10:35
-updated: 2026-12-26 11:14
-progress: 70
+updated: 2026-12-26 14:59
+progress: 100
 actual_min: 39
 claims:
   - crates/cobaltite-java
@@ -47,9 +47,11 @@ COMP that gets more than its PICTURE without SQL (REDEFINES, group MOVE, a file 
 - 2026-12-26 10:52 java-engineer: read what run does: `Number::get` reads all bytes of COMP, `put` cuts to the PICTURE; `put_integer` (counters) errors beyond the PICTURE for COMP and MF COMP-5, beyond the bytes for COMP-5 of IBM/GC; IBM intermediate results have the digits of the PICTUREs, so a filled item can end the run.
 - 2026-12-26 10:52 java-engineer: code, tests and docs written, nothing compiled or run (box stopped). Uncommitted in the worktree; patch `C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/java-281/T0650.patch` (21 files).
 - 2026-12-26 10:52 java-engineer: found on the way and fixed: MF COMP-5 counters beyond the PICTURE went on in Java where run ends; displayBinary cut digits which run shows; a filled long as a subscript lost its high bits (4294967297 was occurrence 1).
+- 2026-12-26 14:59 java-engineer: compiled, tested and committed with T0660 in 760489900; counts and what changed since the review are in the log of T0660.
 
 ## Result
 
+- Commit 760489900 on t0650-java-comp, tested on EC2; golden and NIST are left to the merge test.
 Blocked: needs EC2. Progress 70 % = code, tests and docs written; compiling, tests, fixes and commit are open.
 
 - `src/filled.rs` + `Program::filled`: only items which something else than a stored number can set (REDEFINES, RENAMES, group MOVE, read record, EXTERNAL, pointer, LINKAGE, BY REFERENCE, RETURNING, used before set) get type and bounds of their bytes.
@@ -149,3 +151,7 @@ PASS. T0650-review2.patch, by reading only; nothing compiled or run.
 - RELATIVE KEY 4294967295: no such record, status 23 in `read_key_here` and in `KeyedFile.find`, for all three dialects.
 - NICE: the refusal of NOT ON SIZE ERROR alone (statements.rs, `compute_checked`) now also covers SUM and RANGE, but its text names only ALL, ** and hexadecimal floating point, and no test reaches it that way.
 - 2026-12-26 11:15 pm: last look PASS; ready for the EC2 round (batch 281).
+- 2026-12-26 14:32 pm: EC2 approved; tests of batch 281 start.
+- 2026-12-26 14:59 pm: committed 760489900, green on EC2; two late changes reviewed again, the merge goes on in parallel.
+- 2026-12-26 15:01 pm: re-review of 760489900 PASS; to batch 281.
+- 2026-12-26 17:20 pm: merged with batch 281, main 100506891.

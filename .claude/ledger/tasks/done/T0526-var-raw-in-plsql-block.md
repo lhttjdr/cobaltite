@@ -6,14 +6,15 @@ priority: high
 size: S
 estimate_h: 2
 actual_min: 27
-progress: 80
-state: blocked
+progress: 100
+state: merged
 worktree: ../koopa-rs-t0526-plsql-binds
 branch: t0526-plsql-binds
 depends: T0533 T0535 T0541
 claims: description sql/to_database.rs block binds (~277), Java CobolSql (~6841)
 started: 2026-12-26 11:16
-updated: 2026-12-26 11:43
+updated: 2026-12-26 16:12
+commits: e91c17a99
 ---
 
 ## Brief
@@ -38,6 +39,7 @@ Source: tasks/T0519-ansi-descriptor-raw-fetch.md and T0516-returning-raw-varraw.
 - 2026-12-26 11:09 procobol-engineer: written: RAW binds of blocks and CALL in run, compiled and Java, size 32767; host tables of RAW stay refused; CALL gave hexadecimal characters into a RAW host variable, fixed; tests, docs en/zh/ja, compatibility table; T0526.patch; nothing compiled
 - 2026-12-26 11:16 procobol-engineer: review fixes started
 - 2026-12-26 11:28 procobol-engineer: review fixes 1 to 3 written, not compiled: T0526-review.patch
+- 2026-12-26 16:12 procobol-engineer: EC2 round done, all related tests green (Oracle AL32UTF8 and JA16SJIS too), committed e91c17a99; behaviour changes since the review in Result, to be reviewed again
 
 ## Result
 
@@ -81,6 +83,12 @@ What only Oracle can tell:
 | rawblock: SQLCODE -1405 with length 0 | `raw_kept` sees another value than "" or NULL |
 
 EC2: as above; the unit tests are `-p cobaltite-description --lib guid_` and `-p cobaltite-java --test sql binds_a_block`.
+### EC2 round of batch 281 (2026-12-26)
+
+Changed since the review, patch `C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/plsql-281/EC2-round.patch` (tree 6208c7a4 to the commit). In `crates/cobaltite-java/src/CobolDatabase.java`:
+- No code of its own changed; `a_raw_bind_of_a_block_t0526` now asserts the answers of the probe (RAW(4) given 5 bytes is ORA-06502), rawblock.out corrected (block 5 does not set HX).
+
+Tests on EC2: `cargo check --locked --workspace --tests` clean; Oracle suite at AL32UTF8 and JA16SJIS 93/93, 13/13, 53/53, 8/8; without a database java 5/5 and 294/294, description 73/73, plsql 18/18, interp 263, 66, 12, manual_pages 3/3, compile 1/1. Not run: golden, NIST, workspace.
 
 ## Notes for others
 - 2026-12-25 17:17 pm: now depends on T0533/T0535 (same block-bind code in to_database.rs).
@@ -105,3 +113,7 @@ Checked: USQ070, USQ078 and USQ096 come before any host variable gets a value, w
 3. With the interpreter of PL/SQL the question is refused inside (it has no DBMS_SQL.PARSE), so USQ078; the docs say so.
 4. Bind size: gap in sql.md and evidence/sql.md (en, zh, ja), probe reads :1 back, T0659 named.
 - 2026-12-26 11:44 pm: re-review PASS; ready for the EC2 round (batch 281).
+- 2026-12-26 14:32 pm: EC2 approved; tests of batch 281 start.
+- 2026-12-26 16:12 pm: committed e91c17a99, green on EC2; the late Java changes are reviewed again while the full test runs.
+- 2026-12-26 16:15 pm: re-review of e91c17a99: nothing against this task; to batch 281.
+- 2026-12-26 17:20 pm: merged with batch 281, main 100506891.

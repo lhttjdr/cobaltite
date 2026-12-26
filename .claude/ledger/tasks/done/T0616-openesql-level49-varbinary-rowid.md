@@ -5,13 +5,14 @@ owner: procobol-engineer
 priority: high
 size: M
 estimate_h: 3.5
-actual_min: 54
-progress: 80
-state: blocked
+actual_min: 62
+progress: 100
+state: merged
 worktree: ../koopa-rs-t0616-openesql-binary
 branch: t0616-openesql-binary
 depends: T0580
-updated: 2026-12-26 12:20
+updated: 2026-12-26 14:58
+commits: d8aa00e6c
 claims: crates/cobaltite-description/src/sql.rs (host types), to_odbc.rs, Java CobolSql types
 ---
 
@@ -32,6 +33,7 @@ Also from the T0580 review (tasks/T0580-openesql-host-tables-rest.md, Review):
 - 2026-12-26 12:01 → 2026-12-26 12:09 procobol-engineer, 8 min (third review round, one session for both tasks; the split is an estimate)
 - 2026-12-26 12:15 → 2026-12-26 12:17 procobol-engineer, 2 min (fourth review round)
 - 2026-12-26 12:19 → 2026-12-26 12:20 procobol-engineer, 1 min (savepoint patch)
+- 2026-12-26 14:33 → 2026-12-26 14:58 procobol-engineer, 8 of 25 min (EC2, one session for both tasks; the split is an estimate)
 
 ## Log
 
@@ -44,8 +46,18 @@ Also from the T0580 review (tasks/T0580-openesql-host-tables-rest.md, Review):
 - 2026-12-26 12:12 procobol-engineer: both points of 12:00 written, with the point USQ113; in `C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/openesql-281/T0616-T0513-review3.patch`, on top of T0616-T0513-review2.patch; the five patches apply in order to HEAD. Nothing compiled or run.
 - 2026-12-26 12:17 procobol-engineer: the four points of 12:15 written; `C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/openesql-281/T0616-review4.patch`, on top of T0616-T0513-review3.patch; the six patches apply in order to HEAD. Nothing compiled or run; blocked on EC2.
 - 2026-12-26 12:20 procobol-engineer: T0616-savepoint-if-needed.patch rewritten after the fourth review; it applies on the worktree, which is unchanged (tree of review4.tree). Nothing compiled or run.
+- 2026-12-26 14:37 procobol-engineer: first run. Compiles after one type error (cobaltite-ir/src/sql.rs:3329). Open questions, answered by errors_of_the_server_for_level_49_text_through_odbc_hqm1742952528237: describing a statement on a missing table gives 42P01; row A is kept after COMMIT; no 25P02 after `:VX IS NULL`. T0616-savepoint-if-needed.patch is not needed and not applied.
+- 2026-12-26 14:58 procobol-engineer: fixed what failed (Result), committed d8aa00e6c, target/tmp deleted.
 
 ## Result
+
+State: review. Commit d8aa00e6c (with T0513) in t0616-openesql-binary.
+- Behaviour changed since the fourth review: in a source of another encoding than UTF-8 a level-49 group with bytes which are not ASCII goes to a binary column as its bytes; before, it was refused when its value was read. To a column of characters it is still refused, now after the type is asked for (crates/cobaltite-description/src/sql.rs:2389 and 4064, sql/to_odbc.rs:1682 to 1724). Test level_49_group_through_odbc_tvg1742952540748.
+- Tests only: USQ113 is read from cobaltite_interp::reached(), as the interpreter takes the notices; the ROWID test displays the length through C; three page ids left manual_pages_exempt.tsv, as tests name them now.
+- Tests on EC2: `cargo check --locked --workspace --tests` and with the features `odbc`: no warnings. tools/odbc-test.sh (PostgreSQL, psqlODBC): description 27/27, interp sql 58/58. Without a database: core lib, semantics model, description, graph, rules, ir, interp sql and micro_focus_defaults, cli json, input and graph, java sql and unspecified, all passed (1267 with the ODBC runs, 0 failed). Not run: golden, NIST, the rest of the workspace, Oracle.
+- docs/unspecified-inventory.tsv: the line numbers of its places are not brought up to date, as they shift again at the merge.
+
+Earlier states of this section, before EC2:
 
 State: blocked, needs EC2. Nothing is compiled or tested yet.
 - Patch: `C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/openesql-281/T0616.patch` (24 files, from 70a5b4c28). It applies to HEAD (checked with `git apply --cached`).
@@ -141,3 +153,8 @@ State: blocked, needs EC2. Nothing is compiled or tested yet.
   - Way without knowing the setting: after ROLLBACK TO and RELEASE, for an error of class 42 (not 42P18) execute the statement with the text as VARCHAR instead of answering with the error of the question. The execution has the same error, and the driver does what its setting says. Such an error does not depend on the value, so no other bytes are stored. Other classes stay the answer. Test: the row A program with Protocol=7.4-0 and 7.4-1 gives the same for 'ABCDEF' and Japanese text.
   - To see on EC2: that the savepoint is still there after SQLExecDirect. If psqlODBC put its own savepoint around the SAVEPOINT statement and released it, ours would go with it, and ROLLBACK TO would fail unseen, as its error is dropped (`let _ = run(...)`). The row A test shows it.
 - 2026-12-26 12:19 pm: fourth review PASS; needs EC2 (batch 281). The author reworks the savepoint patch, which is used only if EC2 shows the need.
+- 2026-12-26 14:32 pm: EC2 approved; tests of batch 281 start.
+- 2026-12-26 14:58 pm: committed d8aa00e6c, green on EC2; the PostgreSQL changes made there are reviewed again, the merge goes on in parallel.
+- 2026-12-26 15:00 reviewer, d8aa00e6c against review4.tree (by reading; EC2 logs of the author read, nothing run): **PASS**. Level-49 bytes which are not ASCII in a Shift_JIS source: main refused them for every column (`only_ascii` at the value), so nothing that ran stops. Now a binary column gets them (82A0 read back), a column of characters is refused with the same message as on main, before the statement is executed. NULL is seen before the bytes. The other changed expectations (ROWID length, `reached()`) are right, not weaker.
+- 2026-12-26 15:01 pm: re-review of d8aa00e6c PASS.
+- 2026-12-26 17:20 pm: merged with batch 281, main 100506891.

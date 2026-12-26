@@ -21,3 +21,4 @@ Tests with two processes; docs in three languages (T0609 adds a sentence on the 
 ## Log
 
 - 2026-12-26 12:13 pm: created from the review of T0609.
+- 2026-12-26 12:38 pm: T0676 brings a lock between separate runs; use the same one here.

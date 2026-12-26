@@ -1,7 +1,7 @@
 ---
 id: T0660
 title: Micro Focus - COMP-X and COMP-5 of 19 to 38 digits or X(9) to X(16) have no layout (valid code)
-state: blocked
+state: merged
 worktree: ../koopa-rs-t0650-java-comp
 branch: t0650-java-comp
 priority: high
@@ -10,9 +10,9 @@ size: M
 estimate_h: 1.2
 depends: [T0655]
 started: 2026-12-26 11:30
-updated: 2026-12-26 12:09
-progress: 80
-actual_min: 37
+updated: 2026-12-26 15:01
+progress: 100
+actual_min: 66
 claims: crates/cobaltite-rules/{rules/MF.toml,src/{lib,options}.rs,unspecified/data.toml}, crates/cobaltite-semantics/{src/{storage,layout}.rs,tests/model.rs}, crates/cobaltite-runtime/src/number.rs, crates/cobaltite-ir/src/{lower,sql}.rs, crates/cobaltite-java/{src/data.rs,tests/filled_binaries.rs}, crates/cobaltite-interp/tests/{micro_focus,micro_focus_dialects,sql/cases}.rs, crates/cobaltite-project/src/tests.rs, crates/cobaltite-backend/tests/backend.rs, apps/cobaltite-cli/tests/compile/binary-38-digits-mf.*, docs (en, zh, ja), crates/cobaltite-semantics/src/{build,options,lib}.rs, crates/cobaltite-semantics/tests/options.rs, crates/cobaltite-lint/src/lib.rs, crates/cobaltite-description/src/cics/exec.rs, crates/cobaltite-interp/tests/{cics.rs,sql/cases.rs}, docs/{,zh/,ja/}using/{lint,input/openesql,input/sql}.md
 ---
 
@@ -27,6 +27,9 @@ HRLHLHPDF40Q of the newer versions allows COMP-X and COMP-5 up to 38 digits or X
 - 2026-12-26 11:58 → 2026-12-26 12:06 java-engineer (8 min)
 
 - 2026-12-26 12:07 → 2026-12-26 12:09 reviewer (2 min)
+- 2026-12-26 14:33 → 2026-12-26 14:59 java-engineer (26 min, for T0650, T0655 and T0660)
+
+- 2026-12-26 14:59 → 2026-12-26 15:01 reviewer (3 min)
 
 ## Log
 
@@ -42,10 +45,15 @@ HRLHLHPDF40Q of the newer versions allows COMP-X and COMP-5 up to 38 digits or X
 - 2026-12-26 12:06 java-engineer: the seven patches on 70a5b4c28 give exactly the worktree (tree 813ef2770).
 
 - 2026-12-26 12:09 reviewer: T0660-review1.patch read, nothing compiled or run; PASS, 4 NICE, see Review 2.
+- 2026-12-26 14:59 java-engineer: committed 760489900. EC2: check 0 warnings; rules, semantics, lint, runtime, project, backend, description, ir, interp, native and java: 2903 passed, 6 failed, all in cobaltite-java; after the fixes cobaltite-java 709/709; cobaltite-cli compile 21/21 (nothing skipped), all other cli tests without golden and NIST, manual_pages and lsp green.
+- 2026-12-26 14:59 java-engineer: changed since the review: (1) `take_returned` in cobaltite-java/src/calls.rs, new: what RETURNING of a CALL gives is cut to the PICTURE as in run; Java kept 4294967295 where run has 294967295. (2) Unspecified.java written anew for the text of UDT051. (3) Tests: expected value of filled-returning corrected to run's, new case filled-returning-field, filled-relative with a folder for run, the field test takes an accessor too; programs.rs no longer refuses a POINTER of PIC 9(12), which T0650 supports: new pointers_of_twelve_digits. (4) Two lines in docs/translation/java.md, en, zh, ja.
+
+- 2026-12-26 15:01 reviewer: 760489900, the two changes since the reviews, read against 6cc78a7ec (T0661); PASS, see Review 3 for the merge.
 
 ## Result
 
-- Layout, run and Java written; compiled programs should need no code, as items over 8 bytes go through the runtime (read in inline.rs, to be shown by the compile case). Nothing compiled or run yet.
+- Commit 760489900 on t0650-java-comp, tested on EC2; golden and NIST are left to the merge test.
+- Layout, run and Java written; compiled programs should need no code, as items over 8 bytes go through the runtime (read in inline.rs, to be shown by the compile case).
 - Up to level 17 more than 18 digits or X(8) need INTLEVEL"4" or above from outside the source, or P64. In $SET, at levels 11 to 17, 4 or above is refused, and lower values and NOINTLEVEL give the warning PRT003.
 - Refusals: UDT051 widened to COMP and COMP-5 over 8 bytes with IBMCOMP and SYNC; binary host variables over 8 bytes of Pro*COBOL (10.2, 4-5; also with VAR as INTEGER or UNSIGNED, not RAW) and of OpenESQL (BKDBDBDTYPS008); a number of EXEC CICS beyond 8 bytes.
 - Patches, in order: T0650, T0650-review1, T0650-review2, T0655, T0655-review1, T0660, T0660-review1 (.patch, scratchpad java-281).
@@ -116,3 +124,21 @@ Right by reading
 - CICS: all numbers of commands go through `count`. The value of an item is known only at run time, so the run ends there, before the command does anything; statements before it have run.
 - The new tests reach the refusing places and name their pages. Docs agree in en, zh and ja. No compile error seen.
 - 2026-12-26 12:09 pm: re-review PASS; needs EC2 (batch 281). The four NICE points are T0669, not in this batch.
+- 2026-12-26 14:32 pm: EC2 approved; tests of batch 281 start.
+- 2026-12-26 14:59 pm: committed 760489900, green on EC2; two late changes reviewed again, the merge goes on in parallel.
+
+## Review 3 (760489900: `take_returned` and the POINTER test; by reading only, nothing run by the reviewer)
+
+PASS for both changes.
+
+- `take_returned` (crates/cobaltite-java/src/calls.rs:1506) does what run does on this commit (`move_to`, crates/cobaltite-interp/src/lib.rs, `Returning::Item`). Micro Focus with TRUNC: COMP is cut in both. COMP-5 and COMP-X keep their bytes in both. NOTRUNC: Java does not translate such binary items. COMP without a value: Java refuses the program. The item after RETURNING of CALL and INVOKE is always in `filled`, so its field has room and the cut is not skipped.
+- `pointers_of_twelve_digits`: right. `Cobol.intOrZero` makes a number beyond an `int` 0, which is outside the text, so ON OVERFLOW runs and N stays, as in run. It tests STRING with IBM and GnuCOBOL only.
+- NICE: no test of `take_returned` has Micro Focus rules.
+
+Merge with T0661 (6cc78a7ec; `git merge-tree` gives three conflicts in calls.rs, and one each in option-effects.md of zh and ja)
+
+- The item of RETURNING: inside `if !self.is_same_storage(p, &a)?` call `take_back` if `to.ir.returning_storage.is_some()`, else `take_returned`. With `take_returned` always, Micro Focus items which Java copies are cut to 294967295 where run has 4294967295; with `take_back` always, `filled-returning` (IBM) fails.
+- `pass` and `give_returning`: keep `parameter_type` and `as_type` of this commit around the value, and `kept(...)` of T0661 around the result; `give_returning` needs `as_type` too.
+- Add to filled_binaries.rs the programs of `filled-returning` and `filled-returning-field` with Micro Focus rules, 4294967295 in run and Java.
+- 2026-12-26 15:01 pm: re-review of 760489900 PASS; to batch 281.
+- 2026-12-26 17:20 pm: merged with batch 281, main 100506891.

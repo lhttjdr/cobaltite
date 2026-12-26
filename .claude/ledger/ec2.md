@@ -81,6 +81,11 @@ stale: check with `pgrep` before trusting them.
 
 
 
+
+
+
+
+
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
 
 
@@ -90,6 +95,8 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-25 20:47 T0559 procobol-engineer used ~12 min (check touched crates + workspace --tests 0 warnings; interp sql 210/210, java sql 239/239 after fix, description 58+13, rules manual_pages 3/3; oracle-test.sh task slot KEEP=1: description 72+13, cli oracle 34/34, oracle_sjis 8/8; target/tmp removed; box left up)
 - 2026-12-25 20:20 merge agent batch 270 rerun (merge-1225s + T0552 fix 1dc84b773 + T0539/T0554 60c2d2c1a) used ~17 min: GREEN. T0539 conflicts: odbc.rs trait (both methods sets), options.rs Default (target_postgresql + cursor_type/concurrency fields), todo.md / compat note 19 en/zh/ja (not-yet list: stored procedures, host tables, WHERE CURRENT OF in dynamic SQL, INIT, Java; prefixes sentence and DESCRIBE forms kept), openesql.md en/zh/ja (HEAD list + WHERE CURRENT OF in dynamic SQL); registry unchanged by T0539 (332 points, USQ 50, inventory 567). fm4: checks 0 warnings x3, 261 binaries 3629/0, golden full 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 72+13+0+33+8=126 merge slot (wait 0), mq 13+8=21, total 705 s; main 5b64b76ce pushed; worktree, branch, w/merge-1225s removed; merge-warm kept; box left up; also removed w/t0539, t0540, t0552, t0555 (merged, idle)
 ## Log
+- 2026-12-26 16:42 T0656 T0662 procobol-engineer used ~26 min (review fix e28405ca3; Oracle slot task), target/tmp deleted, box left up
+- 2026-12-26 16:12 T0653 T0626 T0569 T0526 T0656 T0662 procobol-engineer used ~99 min (Oracle slot task): check workspace --tests 0 warnings; Oracle suite 93/93, 13/13, 53/53, sjis 8/8; java 294/294; commit e91c17a99; target/tmp deleted, box left up
 - 2026-12-26 09:42 T0637+T0601 procobol-engineer used ~10 min (0c9587cdf: check workspace --tests and --features odbc 0 warnings; rules 203, java unspecified 2, description 71, interp sql 248, java sql 278, cli compile+input+json 89, odbc-test.sh 22+47; all green). Box left up.
 - 2026-12-26 05:28 merge agent batch 279: GREEN on the 2nd run, main d6a30128a pushed (T0607 de235a1e8, T0604+T0638 e98ea9031, T0622+T0631 329cd35fb, T0621+T0619 bafb4c2b1, T0596 ca01eaa94, T0545+T0624 aea3f922f, T0606+T0620+T0636 e173e0a9f, T0575+T0561 03dcbead1, T0623+T0571 8abb6a23a). 1st run: only cobaltite-lsp has_every_list_of_the_parser failed (MF-MANAGED.txt of T0619 not in LISTS), fixed by d6a30128a. Conflicts: unspecified-behaviour en/zh/ja, inventory, sql.toml, Unspecified.java, unspecified_sql.rs, java micro_focus.rs, evidence README and micro-focus.md en/zh/ja, dialects.rs (list form of T0606 kept, it leaves ILGEN, DOTNET, JVMGEN alone). Registry 368 (USQ 67, last USQ094), inventory 591 rows. fm4 835 s and 787 s: checks 0 warnings x3, 267 binaries 3844/0, golden 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 84+13+0+43+8=148 merge slot (0 refusals, peak 161/400 and 106/400 processes, 228/622 and 138/622 sessions), mq 13+8=21; overview no difference. Worktree, branch, w/batch279 removed; merge-warm kept; w/ dirs and worktrees of the merged tasks not removed; box left up.
 - 2026-12-26 03:05 T0577 runtime-engineer review fix, used ~7 min (interp sql 230/230, java sql 259/259, odbc-test.sh 16/16 + 40/40, 0 warnings; target/tmp removed; box left up)
@@ -746,3 +753,17 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-26 10:11 pm: the 8 Pro*COBOL tasks committed (a44ec663d, 0eb39a925), green, Oracle 150/150; list of batch 280 complete (15 tasks); full merge test follows, re-review of the late fixes in parallel, push only after both.
 - 2026-12-26 10:30 merge agent batch 280: GREEN on the 1st full run, main df52d6b2f pushed (T0637+T0601 0c9587cdf, T0633+T0635+T0646 4995404c0, T0640+T0641 6b4ba0156, T0632+T0634+T0643+T0644+T0645+T0647+T0648+T0649 a44ec663d 0eb39a925). Conflicts: cases.rs, unspecified_sql.rs, sql.toml, inventory, Unspecified.java (equal to the generated one), unspecified-behaviour en/zh/ja, SHA256SUMS. Registry 383 (USQ 76, UFI 10), inventory 637 rows, 311 line numbers corrected, 121 with no certain match left. fm4 900 s: checks 0 warnings x3, 270 binaries 3978/0, golden 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 89+13+0+45+8=155 merge slot (0 refusals), mq 13+8=21; overview no difference. merge-warm kept; box left up for the PM.
 - 2026-12-26 10:33 pm: batch 280 pushed (df52d6b2f). Box down 10:32 after 1.0 h, about 2-3 USD. EC2 dirs of the merged tasks removed, disk 56 % used.
+- 2026-12-26 14:32 pm: box up 14:32 (user approved this round, estimate 1.2-2.5 h, 2.5-7 USD) for the tests of batch 281 (16 tasks, 5 worktrees). Cap 17:32.
+- 2026-12-26 15:00 runtime-engineer T0595 T0661: done with the box (14:33 to 15:00); 6cc78a7ec 89665d51c, all green; target/tmp removed; box left up.
+- 2026-12-26 14:47 runtime-engineer T0611 T0609 T0628: done with the box (14:33 to 14:47); 0496d56f1, all green; target/tmp removed; box left up.
+- 2026-12-26 14:47 pm: T0609+T0611+T0628 committed 0496d56f1, green; merge of batch 281 prepared by the merge-tester (local work first).
+- 2026-12-26 14:58 pm: T0616+T0513 committed d8aa00e6c, green; PostgreSQL call changes in re-review.
+- 2026-12-26 14:59 java-engineer T0650 T0655 T0660: done with the box (14:33 to 14:59); 760489900, all green, 0 warnings; target/tmp removed; box left up for the others.
+- 2026-12-26 14:59 pm: T0650+T0655+T0660 committed 760489900, green; two late changes in re-review.
+- 2026-12-26 15:01 pm: T0595+T0661 committed 89665d51c, green; two late changes in re-review.
+- 2026-12-26 16:12 pm: the 6 Pro*COBOL tasks committed e91c17a99, green (Oracle at both character sets); list of batch 281 complete (16 tasks); full test follows, re-review in parallel, push only after both.
+- 2026-12-26 16:37 pm: full test of batch 281 green without the last fix (4140 tests, Oracle 173, MQ 21, ODBC 88; 1170 s); waits for the T0656 fix.
+- 2026-12-26 16:41 pm: e28405ca3 (T0656 fix) to the merge; second full test follows.
+- 2026-12-26 17:03 pm: 887102646 (last T0656 fix) to the merge; reduced run (java, NIST Java, Oracle) since about 17:02; go given to push when green, else 1cc7e01fa (full test green twice).
+- 2026-12-26 17:18 merge-tester batch 281: GREEN, main 100506891 (16 tasks: T0609+T0611+T0628 0496d56f1, T0616+T0513 d8aa00e6c dce3e6631 8d444b2e6, T0650+T0655+T0660 760489900, T0595+T0661 89665d51c, T0526+T0569+T0626+T0653+T0656+T0662 e91c17a99 e28405ca3 887102646). Conflicts: java calls.rs (take_back with returning_storage, else take_returned; new test returned_in_the_same_storage_hrlhlhdpf602), option-effects zh/ja, inventory, counts of unspecified-behaviour. Registry 401 (UCA 8, UDI 48, USQ 80, UTP 21), inventory 655 rows, 118 line numbers corrected, about 115 with no certain match left. fm4 on 1cc7e01fa 1097 s: checks 0 warnings x3, 274 binaries 4140/0, golden 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 99+13+0+53+8=173 merge slot (0 refusals), mq 13+8=21; ODBC 28+60 (on e91c17a99). Reduced run on the final tree 942 s: check 0 warnings, java 27 binaries 745/0, NIST Java and oracle 173 the same. Overview no difference. merge-warm kept, w/batch281 removed; box left up for the PM.
+- 2026-12-26 17:20 pm: batch 281 pushed (100506891). Box down 17:19 after 2.8 h, about 5.5-8 USD. EC2 dirs of the merged tasks removed, disk 60 % used.

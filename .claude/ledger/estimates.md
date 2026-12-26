@@ -688,3 +688,26 @@ Retro: writing and reviewing everything before the box starts works: 7 of 9 work
 Sum: 10.5 h estimated, 6.3 h actual, ratio 0.60; median factor 0.73, median |factor - 1| 0.53 (batch 279: 0.40).
 Box: 09:31 to 10:32, 1.0 h, about 2-3 USD, for 15 tasks (approved: 1.2-2 h, 2.5-6 USD). One full run, green at once (900 s). About 2 h of downtime before it (usage limit, 06:2x to 08:28).
 Retro: less exact than batch 279: tiny follow-ups (2 to 7 min) were estimated at 0.3 to 0.4 h; from now 0.15 h for a follow-up in code the same agent has open. The unsigned rule went back and forth because the readmes in reference/ were not searched before the decision: before a rule on Pro*COBOL data types is decided, search the readmes too. A behaviour that depends on time is no refusal: wait and warn. Late fixes during the test run were re-reviewed in parallel with the full run, which cost no box time.
+
+### Batch 281 (2026-12-26 17:18, main 100506891)
+| Task | Size | Est h | Actual | Factor | Note |
+| --- | --- | --- | --- | --- | --- |
+| T0513 | M | 2.5 | 69 min | 0.46 | PostgreSQL drives CALL differently: three rounds on the box |
+| T0526 | S | 2 | 27 min | 0.23 |  |
+| T0569 | S | 1.5 | 12 min | 0.13 |  |
+| T0595 | M | 3 | 59 min | 0.33 |  |
+| T0609 | M | 2.5 | 55 min | 0.37 | two reviews |
+| T0611 | S | 0.5 | 6 min | 0.20 |  |
+| T0616 | M | 3.5 | 62 min | 0.30 | four reviews |
+| T0626 | S | 0.8 | 15 min | 0.31 |  |
+| T0628 | M | 1.5 | 3 min | 0.03 | narrowed to piece A; B to D are T0666 to T0675 |
+| T0650 | M | 1 | 39 min | 0.65 |  |
+| T0653 | S | 0.4 | 21 min | 0.87 |  |
+| T0655 | S | 0.4 | 17 min | 0.71 |  |
+| T0656 | S | 0.7 | 39 min | 0.93 | last fix 25 min before the end of the box |
+| T0660 | M | 1.2 | 66 min | 0.92 |  |
+| T0661 | S | 0.7 | 71 min | 1.69 | five reviews; recursion and shared storage in Java |
+| T0662 | S | 0.3 | 109 min | 6.06 | carries the 99 EC2 minutes of its six tasks |
+Sum: 22.5 h estimated, 11.2 h actual, ratio 0.50; median factor 0.46, median |factor - 1| 0.67 (batch 280: 0.53; both without T0628, which was narrowed).
+Box: 14:32 to 17:19, 2.8 h, about 5.5-8 USD, for 16 tasks (approved: 1.2-2.5 h, 2.5-7 USD): over the estimate. Two full runs and one reduced run, all green.
+Retro: the six Pro*COBOL tasks took 99 minutes on the box, ten times the others, and held up the merge; four worktrees were ready after 30 minutes. Reading finds no difference between drivers or between Java and run at Oracle. From now: Oracle tasks get an EC2 estimate of their own (15 minutes for each task with Java), at most three in one worktree, and a refusal that a review asks for is checked against main for programs it stops (the keepEmpty refusal came from a review and was a regression). A fix can be tested on the merged tree before its commit when the trees are compared after it: it saved about 10 minutes.

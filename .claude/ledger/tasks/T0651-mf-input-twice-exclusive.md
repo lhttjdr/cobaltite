@@ -21,3 +21,4 @@ Two OPENs for INPUT on one path give 00, also with LOCKING IS EXCLUSIVE and the 
 
 - 2026-12-26 09:42 pm: created from the review of T0641.
 - 2026-12-26 09:54 pm: add here a test: a program called after the EXTERNAL file was opened does not count for that open file (all three back ends do so; review of T0641).
+- 2026-12-26 12:38 pm: research of T0666: LOCK MODE IS EXCLUSIVE with two INPUTs is settled (second gets 9/065; done in T0667); MS LOCKING IS EXCLUSIVE is not settled by any page.

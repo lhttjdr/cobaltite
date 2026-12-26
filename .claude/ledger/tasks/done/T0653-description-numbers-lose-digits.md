@@ -1,7 +1,7 @@
 ---
 id: T0653
 title: Description answers above 9223372036854775807 lose digits; message names the group instead of its length field
-state: blocked
+state: merged
 worktree: ../koopa-rs-t0526-plsql-binds
 branch: t0526-plsql-binds
 priority: high
@@ -10,9 +10,10 @@ size: S
 estimate_h: 0.4
 depends: [T0649]
 started: 2026-12-26 11:16
-progress: 80
+progress: 100
 actual_min: 21
-updated: 2026-12-26 11:43
+updated: 2026-12-26 16:12
+commits: e91c17a99
 ---
 
 ## Brief
@@ -41,6 +42,7 @@ High: a wrong value given silently, and a misleading message, in Pro*COBOL.
 - 2026-12-26 10:39 procobol-engineer: code, tests and docs written, not compiled; progress 80, the EC2 run is left.
 - 2026-12-26 11:16 procobol-engineer: review fixes started
 - 2026-12-26 11:28 procobol-engineer: review fixes written, not compiled: T0526-review.patch
+- 2026-12-26 16:12 procobol-engineer: EC2 round done, all related tests green (Oracle AL32UTF8 and JA16SJIS too), committed e91c17a99; behaviour changes since the review in Result, to be reviewed again
 
 ## Result
 
@@ -62,6 +64,11 @@ After the review (not compiled), in `C:/Users/lhttjdr/AppData/Local/Temp/claude/
 - `1e400`, `100e2147483647` and exponents beyond an int: one refusal in run and Java (`TOO_MANY_DIGITS`), no uncaught exception; a mantissa of 0 is 0. Same cases in tests/described.rs and descriptions.rs.
 
 EC2: as above, with the patch applied.
+### EC2 round of batch 281 (2026-12-26)
+
+No change since the review but the expected text of cases.rs:4573 (a mistake of the test).
+
+Tests on EC2: `cargo check --locked --workspace --tests` clean; Oracle suite at AL32UTF8 and JA16SJIS 93/93, 13/13, 53/53, 8/8; without a database java 5/5 and 294/294, description 73/73, plsql 18/18, interp 263, 66, 12, manual_pages 3/3, compile 1/1. Not run: golden, NIST, workspace.
 
 ## Review
 
@@ -75,3 +82,7 @@ Checked: scale and digit count of Rust and Java equal for integers, decimals, ex
 - 2026-12-26 11:39 pm: written (fixes, T0656); sent to re-review.
 - 2026-12-26 11:43 reviewer, re-review of T0526-review.patch (read, not compiled): **PASS**. All four points are fixed: `commarea` and `input` get `source`, with a test; the same words for 1e400; 0 with any exponent; ArithmeticException caught; digits message in result-sets.
 - 2026-12-26 11:44 pm: re-review PASS; ready for the EC2 round (batch 281).
+- 2026-12-26 14:32 pm: EC2 approved; tests of batch 281 start.
+- 2026-12-26 16:12 pm: committed e91c17a99, green on EC2; the late Java changes are reviewed again while the full test runs.
+- 2026-12-26 16:15 pm: re-review of e91c17a99: nothing against this task; to batch 281.
+- 2026-12-26 17:20 pm: merged with batch 281, main 100506891.

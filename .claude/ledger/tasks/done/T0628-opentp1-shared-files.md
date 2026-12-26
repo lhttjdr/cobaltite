@@ -7,12 +7,13 @@ size: M
 estimate_h: 1.5
 started: 2026-12-26 11:55
 actual_min: 3
-progress: 25
-state: blocked
+progress: 100
+state: merged
 worktree: ../koopa-rs-t0609-opentp1-files
 branch: t0609-opentp1-files
 depends: T0607
-updated: 2026-12-26 12:11
+updated: 2026-12-26 14:47
+commits: 0496d56f1
 claims: crates/cobaltite-runtime/src/keyed.rs, files; crates/cobaltite-interp/src/opentp1.rs
 ---
 
@@ -29,8 +30,11 @@ T0607 refuses an OPEN of a file which another process of the run has open, unles
 - 2026-12-26 11:55 runtime-engineer: started.
 - 2026-12-26 11:58 runtime-engineer: piece A written, uncommitted; patch 3-T0628.patch. B to D exceed the size the brief allows, so design and split in Result. progress 25% = one of four pieces, untested. needs EC2, and a PM decision on tasks for B to D.
 - 2026-12-26 12:11 runtime-engineer: cases of FILESHARE and MS"2" between two processes added (4-review.patch), not run. They stand as $SET in STORE alone, as MS makes COMP of the other programs DISPLAY. needs EC2.
+- 2026-12-26 14:47 runtime-engineer: committed 0496d56f1; workspace check 0 warnings; related tests 1926/1926 in 81 results (cli opentp1 45 and input; description, rules, runtime, interp whole; java unspecified, descriptions, two_files_on_one_path): sharing tests, piece A; pieces B to D are the design in Result, not written. Since the review only tests, the sentence on separate runs, and a renamed method (point to decide in data.rs, so that the registry test finds the codes). Golden and NIST not run.
 
 ## Result
+
+Committed 0496d56f1 and tested on EC2; where the text below says uncommitted or untested, it is of before.
 
 Piece A only; B to D are a design (below) and not written. Uncommitted; patch `C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/opentp1-281/3-T0628.patch` (on top of patches 1 and 2). Needs EC2: nothing is compiled or tested.
 
@@ -64,3 +68,6 @@ EC2: commands of T0609, and
 - 2026-12-26 12:03 pm: review PASS; needs EC2 (batch 281). The author adds a small missing test.
 - 2026-12-26 12:12 pm: pieces B to D are decided: T0666 and T0667. This task ends with piece A.
 - 2026-12-26 12:13 reviewer: FILESHARE and MS"2" between two processes are tested at the OPEN (3 pairs of modes each). PASS stays.
+- 2026-12-26 14:32 pm: EC2 approved; tests of batch 281 start.
+- 2026-12-26 14:47 pm: committed 0496d56f1, green on EC2; to batch 281.
+- 2026-12-26 17:20 pm: merged with batch 281, main 100506891.

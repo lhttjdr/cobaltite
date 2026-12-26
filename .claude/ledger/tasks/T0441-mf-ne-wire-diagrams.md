@@ -2,7 +2,7 @@
 id: T0441
 title: "Wire NE3.0 (MF:11) and NE4.0 (MF:12) into diagrams.rs VERSIONS and close the level 11/12 grammar gaps (split c of T0438)"
 owner: grammar-engineer
-priority: medium
+priority: high
 size: XL
 estimate_h: 8.0
 actual_min: 2
@@ -24,6 +24,8 @@ After T0438 and T0440 give the reading tables: add MF:11/MF:12 to VERSIONS in on
 - 2026-12-25 11:45 → 11:49 planner (2 min; session shared with the other split task)
 
 ## Log
+
+- 2026-12-26 16:57 pm: raised to high by the user (Micro Focus strict mode and differences between versions).
 
 - 2026-12-25 pm: created from the T0438 split.
 

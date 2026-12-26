@@ -2,7 +2,7 @@
 id: T0639
 title: "Micro Focus: OSVS, DOSVS, VSC2x, COBOL37x, ENTCOBOL, MVS, OS390, BS2000, ISO2002 do not reset FLAGSTD, PROGID-COMMENT (six: COMS85), which their lists name"
 owner: grammar-engineer
-priority: medium
+priority: high
 size: S
 estimate_h: 0.5
 actual_min: 0
@@ -23,3 +23,4 @@ Left by T0636 (tasks/T0636-*.md, table and Open). Set each DIALECT from its own 
 ## Notes for others
 - 2026-12-26 04:04 pm: created from T0636.
 - 2026-12-26 04:07 pm: from the review of T0636: DIALECT"ANS85" FLAG"x" FLAGAS"S" reports by both FLAG and FLAGSTD, HRCDRHCDIR3E says to use only one: settle it here.
+- 2026-12-26 16:57 pm: raised to high by the user (Micro Focus strict mode and differences between versions).

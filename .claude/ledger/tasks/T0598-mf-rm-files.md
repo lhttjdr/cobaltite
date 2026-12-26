@@ -22,6 +22,8 @@ RM status codes (BKCGCGRMSCS003), LOCK MODE AUTOMATIC/RETRYLOCK, RECORD DELIMITE
 
 ## Log
 
+- 2026-12-26 17:15 pm: order by the user: after T0688 to T0691 and T0692; T0598 also waits for T0687 (file formats).
+
 - 2026-12-26 pm: created from T0592's split.
 
 ## Result

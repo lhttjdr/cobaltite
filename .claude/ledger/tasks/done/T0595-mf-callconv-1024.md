@@ -5,15 +5,16 @@ owner: runtime-engineer
 priority: high
 size: M
 estimate_h: 3
-actual_min: 51
-progress: 80
-state: blocked
+actual_min: 59
+progress: 100
+state: merged
 worktree: ../koopa-rs-t0595-callconv-1024
 branch: t0595-callconv-1024
 depends: T0594
 claims: crates/cobaltite-rules/{src/options.rs,unspecified/calls.toml,tests/mf_directives.rs}, crates/cobaltite-ir/src/{conventions,calls,lib,lower,objects,show,sql,statements}.rs, crates/cobaltite-description/src/{services,lib}.rs, crates/cobaltite-interp/{src/{lib,objects,opentp1}.rs,tests/{micro_focus_conventions,micro_focus_dialects,sql/cases}.rs}, crates/cobaltite-native/src/{lib,programs}.rs, crates/cobaltite-llvm/src/{emit,emit/entries}.rs, crates/cobaltite-java/{src/{lib.rs,Unspecified.java},tests/micro_focus.rs}, apps/cobaltite-cli/tests/{compile.rs,opentp1.rs,compile/call-convention-1024*}, docs (en, zh, ja), reference/{README.md,SHA256SUMS}
 started: 2026-12-26 10:35
-updated: 2026-12-26 11:31
+updated: 2026-12-26 15:00
+commits: 6cc78a7ec, 89665d51c
 ---
 
 ## Brief
@@ -21,6 +22,7 @@ updated: 2026-12-26 11:31
 Bit 10 of the call convention (HHMXCHMIXL19, rmz1742952253454); DEFAULTCALLS"1024" from DIALECT"RM". Evidence and the proposed split are in tasks/T0592-mf-dialect-rm-bs2000.md (Result) and docs/evidence/micro-focus.md#mf-dialect-rm-bs2000. Tests name the page IDs; docs in en/zh/ja; compatibility table.
 
 ## Time
+- 2026-12-26 14:33 → 2026-12-26 15:00 runtime-engineer (EC2, both tasks together 27 min; 8 min here)
 - 2026-12-26 10:35 → 2026-12-26 11:04 runtime-engineer (31 min)
 - 2026-12-26 11:12 → 2026-12-26 11:18 runtime-engineer (review fixes, 6 min)
 - 2026-12-26 11:22 → 2026-12-26 11:29 runtime-engineer (headers with convention 0, 7 min)
@@ -29,6 +31,7 @@ Bit 10 of the call convention (HHMXCHMIXL19, rmz1742952253454); DEFAULTCALLS"102
 
 ## Log
 
+- 2026-12-26 15:00 runtime-engineer: compiled and tested on EC2, committed 6cc78a7ec (one commit for T0595 and T0661); details in Result.
 - 2026-12-26 pm: created from T0592's split.
 
 - 2026-12-26 10:35 runtime-engineer: started; code first, no box.
@@ -42,6 +45,12 @@ Bit 10 of the call convention (HHMXCHMIXL19, rmz1742952253454); DEFAULTCALLS"102
 - 2026-12-26 11:29 runtime-engineer: manuals read on the class of the returning item; with convention 0 the header is as on main again, the refusal is for 1024 only. Not compiled, not committed.
 
 ## Result
+
+State (2026-12-26 15:00): review. Commit 6cc78a7ec holds T0595 and T0661, as T0661 rewrote lines of T0595. The text below is from before anything was compiled.
+
+- `cargo check --workspace --tests`: 0 warnings. rules, ir, description, semantics, llvm, native, interp, java (all tests of each): 2612 passed, 0 failed, 6 ignored. cobaltite-cli compile, unspecified, graph, opentp1: 125 passed, 0 failed, 2 ignored. No golden, NIST or real database run.
+- The first run had 8 failures in 7 tests, and 2 compile errors (the names `view` and `held` in Java's calls.rs existed already; now `shared_view`, `held_place`).
+- Fixed for T0595, tests only: the refusal of an entryCallback names the program as SHOW (2 tests); the test of WHENEVER DO CALL needs the rules of Micro Focus, and is in NOT_YET of java/tests/sql.rs, as Java refuses 1024.
 
 State: blocked, needs EC2 (code first). Patch: C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/mf-281/T0595.patch (all; also uncommitted in the worktree; new files are `git add -N`). The review fixes alone, on top of T0595-before-review.patch in the same folder: T0595-review.patch.
 
@@ -116,3 +125,7 @@ PASS by reading T0595-review.patch and T0595-convention-0.patch; nothing compile
 
 NICE, not blocking: execution.md (en 101, zh 60, ja 60) quotes sjz1742952238557 for 1024 only. The sentence itself covers headers of every convention; that it is not followed for 0, and why, is only in docs/evidence. One clause with a link would say so.
 - 2026-12-26 11:31 pm: re-review PASS; ready for the EC2 round (batch 281).
+- 2026-12-26 14:32 pm: EC2 approved; tests of batch 281 start.
+- 2026-12-26 15:01 pm: committed 6cc78a7ec and 89665d51c, green on EC2; two late changes reviewed again, the merge goes on in parallel.
+- 2026-12-26 15:03 pm: re-review of 89665d51c PASS; to batch 281. Follow-ups are T0684.
+- 2026-12-26 17:20 pm: merged with batch 281, main 100506891.

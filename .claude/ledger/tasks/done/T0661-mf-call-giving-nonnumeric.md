@@ -1,18 +1,19 @@
 ---
 id: T0661
 title: Micro Focus - CALL ... GIVING/RETURNING of a nonnumeric item with convention 0 is refused
-state: blocked
+state: merged
 worktree: ../koopa-rs-t0595-callconv-1024
 branch: t0595-callconv-1024
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.7
-actual_min: 50
-progress: 85
+actual_min: 71
+progress: 100
 claims: as T0595, and crates/cobaltite-interp/tests/{micro_focus,ebcdic,description_texts_in_source_encoding}.rs, apps/cobaltite-cli/tests/compile/returning-{nonnumeric,object,storage,storage-invoke,nchar}-mf.*, crates/cobaltite-interp/src/{pointers,objects,objects/asking,objects/iterating,objects/sorted}.rs, crates/cobaltite-ir/src/lower.rs, crates/cobaltite-llvm/src/emit.rs, crates/cobaltite-native/src/described.rs, crates/cobaltite-java/src/{areas,calls,lib,objects,pointers,sharing}.rs, crates/cobaltite-java/tests/{micro_focus,objects}.rs
 started: 2026-12-26 11:31
-updated: 2026-12-26 12:24
+updated: 2026-12-26 15:03
+commits: 6cc78a7ec, 89665d51c
 depends: [T0595]
 ---
 
@@ -22,6 +23,7 @@ A header with a nonnumeric RETURNING item is accepted with convention 0, but no 
 
 ## Log
 
+- 2026-12-26 15:00 runtime-engineer: compiled and tested on EC2, committed 6cc78a7ec (one commit for T0595 and T0661); details in Result.
 - 2026-12-26 11:30 pm: created from T0595.
 - 2026-12-26 11:31 pm: dispatched to the agent of T0595, same worktree (batch 281).
 - 2026-12-26 11:34: pages weighed: no version of the Language Reference has a rule for the class (HRLHLHPDF804, 907, 602, 620S007, 620S008); only the migration page sjz1742952238557 wants a number. Decision: executed.
@@ -33,6 +35,7 @@ A header with a nonnumeric RETURNING item is accepted with convention 0, but no 
 
 ## Time
 
+- 2026-12-26 14:33 → 2026-12-26 15:00 runtime-engineer (EC2, both tasks together 27 min; 19 min here)
 - 2026-12-26 11:31 → 2026-12-26 11:43 runtime-engineer (12 min)
 - 2026-12-26 11:44 → 2026-12-26 11:45 reviewer (1 min)
 - 2026-12-26 11:46 → 2026-12-26 12:06 runtime-engineer (20 min)
@@ -42,8 +45,18 @@ A header with a nonnumeric RETURNING item is accepted with convention 0, but no 
 - 2026-12-26 12:19 → 2026-12-26 12:21 runtime-engineer (2 min)
 - 2026-12-26 12:22 → 2026-12-26 12:22 runtime-engineer (1 min)
 - 2026-12-26 12:22 → 2026-12-26 12:24 reviewer (2 min)
+- 2026-12-26 15:01 → 2026-12-26 15:03 reviewer (2 min)
 
 ## Result
+
+State (2026-12-26 15:00): review. Commit 6cc78a7ec holds T0595 and T0661, as T0661 rewrote lines of T0595. The text below is from before anything was compiled.
+
+- `cargo check --workspace --tests`: 0 warnings. rules, ir, description, semantics, llvm, native, interp, java (all tests of each): 2612 passed, 0 failed, 6 ignored. cobaltite-cli compile, unspecified, graph, opentp1: 125 passed, 0 failed, 2 ignored. No golden, NIST or real database run.
+- The first run had 8 failures in 7 tests, and 2 compile errors (the names `view` and `held` in Java's calls.rs existed already; now `shared_view`, `held_place`).
+- Behaviour changed since the fourth review:
+  1. crates/cobaltite-ir/src/calls.rs:686: an object reference after RETURNING or GIVING of a CALL was refused by the lowering ("which only SET, INVOKE and conditions can have"), against HRLHLHPDF620S008 and our docs. It is executed now, run and compiled; Java refuses it with its own message, as reviewed. With 1024 it is taken as the first parameter too (test: object_references_with_the_standard_convention_…, commit 89665d51c).
+  2. crates/cobaltite-description/src/given.rs:100 and crates/cobaltite-java/src/CobolDescription.java:2718: the description of the input cannot give an object reference a text or a number, which would be the number of an object. This also holds for parameters. Tests: micro_focus_conventions.rs described_programs_…, java/tests/sql.rs description_parameters_….
+- Tests only: the case of COMP-2 in the_item_of_returning_is_that_of_the_call_… runs with UAR001=unguaranteed, as it compares.
 
 State: blocked, needs EC2 (code first). Nothing was compiled or run. Uncommitted in the worktree, on top of T0595. Patch: C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/mf-281/T0661.patch (applies on T0595.patch).
 
@@ -165,3 +178,28 @@ Follow-up, no wrong result:
 2. `keeps_given` stays true if `call_one` returns early with an error; it matters only if translation goes on after that. Reset it on that path too.
 3. A parameter which `share_passed_on` makes an area costs some speed in recursive programs.
 - 2026-12-26 12:24 pm: fourth review PASS; needs EC2 (batch 281). Follow-ups are T0671.
+- 2026-12-26 14:32 pm: EC2 approved; tests of batch 281 start.
+- 2026-12-26 15:01 pm: committed 6cc78a7ec and 89665d51c, green on EC2; two late changes reviewed again, the merge goes on in parallel.
+
+### Fifth review (6cc78a7ec, 89665d51c: object references, description of the input)
+
+By reading only; the reviewer ran nothing. Verdict: PASS, no MUST-FIX. One gap in the new refusal (follow-up 1), worth its one-line fix.
+
+- Object reference after RETURNING or GIVING (crates/cobaltite-ir/src/calls.rs:684-690):
+  - Lifetime: a reference is the number of an object; there are no reference counts, so nothing is lost or freed by the call.
+  - A callee which sets nothing leaves the old reference, as the storage is shared. One without RETURNING ends the run with "does not have its type and usage", as RETURN-CODE is COMP-5; GOBACK GIVING of an object reference is copied as bytes.
+  - A callee which is not COBOL: the description gives it no text or number (below).
+  - Size: a header with an item of another kind or size is refused by `check_returning`. A part `E(1:2)`, NIL and SELF do not come in as references.
+  - Java refuses it while translating, when the program is among those given (calls.rs:991).
+- Description (given.rs:100, CobolDescription.java:2718): no regression for a program which was right.
+  - A number was refused on main too ("needs a text"). A text was put in as characters, which is the number of no object.
+  - Still possible: NULL as `{ hex = "00…" }` or by `rest = "low-values"`, and a text for the group which holds the reference, as that has the kind of the group.
+  - `kindOf` in CobolSql.java has OBJECT as its default, but every other kind has its own case, so no other item is refused by it.
+- The corrected tests are right, not weakened: `SHOW` is the name as the message has it; UAR001=unguaranteed is only for the comparison of COMP-2 in the callee; the WHENEVER test now runs with Micro Focus, which it is about; the NOT_YET entry of Java rests on the refusal of 1024 there.
+
+Follow-up:
+1. given.rs:83: a text which is not ASCII, with a source in Shift_JIS or EUC-JP, goes to `give_text_bytes` before the new arm, as only Number, Floating and Pointer are left out there. `01 E OBJECT REFERENCE.` `CALL "BACK" RETURNING E` with `returning = '日'` and `--encoding Shift_JIS` is not refused: the bytes go into E and the run goes on until E is used ("E does not refer to an object"). So no wrong object, but the refusal comes late or never. Add `| Kind::Object` to that `matches!`, with this program as a test in description_texts_in_source_encoding.rs. Compiled programs use the same function. For parameters it is so on main too.
+2. Typed references: `Kind::Object` has no class, so `01 E OBJECT REFERENCE A` gets one of a header with class B without a check, which SET makes. HRLHLHPDF620S008 wants the same type. It is so for INVOKE RETURNING on main.
+3. `rest = "spaces"` and `"initialized"` fill an object reference in a parameter with spaces, not NULL; on main too, and for pointers.
+- 2026-12-26 15:03 pm: re-review of 89665d51c PASS; to batch 281. Follow-ups are T0684.
+- 2026-12-26 17:20 pm: merged with batch 281, main 100506891.

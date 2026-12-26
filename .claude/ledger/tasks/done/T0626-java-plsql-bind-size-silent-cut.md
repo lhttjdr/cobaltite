@@ -6,14 +6,15 @@ priority: high
 size: S
 estimate_h: 0.8
 actual_min: 15
-progress: 80
-state: blocked
+progress: 100
+state: merged
 worktree: ../koopa-rs-t0526-plsql-binds
 branch: t0526-plsql-binds
 depends: T0623
 claims: crates/cobaltite-java/src/CobolDatabase.java (block binds), apps/cobaltite-cli/tests/oracle.rs (T0623 test)
 started: 2026-12-26 10:39
-updated: 2026-12-26 11:43
+updated: 2026-12-26 16:12
+commits: e91c17a99
 ---
 
 ## Brief
@@ -38,6 +39,7 @@ Find a way to declare the size run uses (for example a local variable of that si
 - 2026-12-26 10:51 procobol-engineer: patch written (15 files), read twice; not compiled. The page of the Concatenation Operator says 4000 characters, not bytes: corrected in the evidence
 - 2026-12-26 11:28 procobol-engineer: review: LISTAGG and SYS_CONNECT_BY_PATH, in T0526-review.patch
 - 2026-12-26 11:39 procobol-engineer: review fixes are in T0526-review.patch; nothing compiled, needs EC2
+- 2026-12-26 16:12 procobol-engineer: EC2 round done, all related tests green (Oracle AL32UTF8 and JA16SJIS too), committed e91c17a99; behaviour changes since the review in Result, to be reviewed again
 
 ## Result
 
@@ -61,6 +63,14 @@ EC2 (needs EC2): `cargo check` as T0653, then
 1. `ec2.sh t0526-plsql-binds 'cargo test --locked --no-fail-fast -p cobaltite-java --test sql'`
 2. `ec2.sh t0526-plsql-binds 'export COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_JA16SJIS=start; tools/oracle-test.sh t0626'`, then the same without a name (all of oracle, oracle_sjis, description), once for T0626, T0569 and T0526 together
 After the review, in T0526-review.patch: the delimiter of LISTAGG and the character of SYS_CONNECT_BY_PATH stay without an NVL (`delimiter` in CobolDatabase.java). Forms LAG and PTH in `a_text_bind_in_sql_of_a_block_t0626`; if PTH is ORA-30003 in both, nothing follows.
+### EC2 round of batch 281 (2026-12-26)
+
+Changed since the review, patch `C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/plsql-281/EC2-round.patch` (tree 6208c7a4 to the commit). In `crates/cobaltite-java/src/CobolDatabase.java`:
+- `direct` (3778): a long text in USING of EXECUTE IMMEDIATE or OPEN of a dynamic statement which may make a longer text is a bind of its own (run 9000 bytes, Java had 4000); refused where the block may give it a value.
+- `Wrapped.sqlColumn` (3412), `failed` (6093): the column of ORA-06550 for an error in SQL of a block is that of run.
+- `gives`: LISTAGG and SYS_CONNECT_BY_PATH only read (4358, and `crates/cobaltite-description/src/sql/to_database.rs:1786`), so CHARF there is no longer refused in run either.
+
+Tests on EC2: `cargo check --locked --workspace --tests` clean; Oracle suite at AL32UTF8 and JA16SJIS 93/93, 13/13, 53/53, 8/8; without a database java 5/5 and 294/294, description 73/73, plsql 18/18, interp 263, 66, 12, manual_pages 3/3, compile 1/1. Not run: golden, NIST, workspace.
 
 ## Notes for others
 - 2026-12-26 10:34 pm: dispatched from main 70a5b4c28 in t0526-plsql-binds, code first without the box (batch 281).
@@ -77,3 +87,7 @@ After the review, in T0526-review.patch: the delimiter of LISTAGG and the charac
 - 2026-12-26 11:39 pm: written (fixes, T0656); sent to re-review.
 - 2026-12-26 11:43 reviewer, re-review (read, not compiled): **PASS**. The delimiters of LISTAGG and SYS_CONNECT_BY_PATH stay without NVL, with forms LAG and PTH in the Oracle test and lines in the probe.
 - 2026-12-26 11:44 pm: re-review PASS; ready for the EC2 round (batch 281).
+- 2026-12-26 14:32 pm: EC2 approved; tests of batch 281 start.
+- 2026-12-26 16:12 pm: committed e91c17a99, green on EC2; the late Java changes are reviewed again while the full test runs.
+- 2026-12-26 16:15 pm: re-review of e91c17a99: nothing against this task; to batch 281.
+- 2026-12-26 17:20 pm: merged with batch 281, main 100506891.

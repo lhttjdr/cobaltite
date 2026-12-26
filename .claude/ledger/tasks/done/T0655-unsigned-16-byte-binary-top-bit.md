@@ -1,7 +1,7 @@
 ---
 id: T0655
 title: run - a 16-byte unsigned BINARY with the top bit set is read as a negative number
-state: blocked
+state: merged
 worktree: ../koopa-rs-t0650-java-comp
 branch: t0650-java-comp
 priority: high
@@ -10,8 +10,8 @@ size: S
 estimate_h: 0.4
 depends: [T0650]
 started: 2026-12-26 11:15
-updated: 2026-12-26 11:32
-progress: 70
+updated: 2026-12-26 14:59
+progress: 100
 actual_min: 17
 claims: crates/cobaltite-runtime/src/{number,lib}.rs, crates/cobaltite-native/src/unit.rs, crates/cobaltite-java, crates/cobaltite-interp/tests/{micro_focus,rm_cobol}.rs, apps/cobaltite-cli/tests/compile/binary-sixteen-bytes-mf.*, docs/{,zh/,ja/}{execution/semantic-rules,translation/java}.md
 ---
@@ -41,9 +41,11 @@ Read, not measured (T0650, Notes for others): run gives a negative number for an
 - 2026-12-26 11:30 java-engineer: BY VALUE and INSPECT traced: run, compiled and Java share the lowering, which refuses both (more bytes than the system area, HRLHLHPDF804; no USAGE DISPLAY); RM has no BY VALUE. A numeric literal passed by a CALL has at most 8 bytes, so `give_number` refused it for 16 bytes before as well.
 - 2026-12-26 11:30 java-engineer: nothing compiled or run. Patch T0655-review1.patch; the five patches on 70a5b4c28 give exactly the worktree.
 - 2026-12-26 11:32 reviewer: T0655-review1.patch read, nothing compiled or run; PASS, see Review 2.
+- 2026-12-26 14:59 java-engineer: compiled, tested and committed with T0660 in 760489900; counts and what changed since the review are in the log of T0660.
 
 ## Result
 
+- Commit 760489900 on t0650-java-comp, tested on EC2; golden and NIST are left to the merge test.
 Blocked: needs EC2. Progress 70 % = code, tests and docs written; compiling, tests, fixes and commit are open.
 
 - run and compiled: `Number::get` refuses; compiled code reads items over 8 bytes through the runtime. Java: `Cobol.fromBytes` with the same text; an unsigned COMP-5 item of 16 bytes is always in an area, so that it is refused where it is read and not where it is stored.
@@ -92,3 +94,7 @@ PASS, by reading only (T0655-review1.patch); nothing compiled or run.
 - Other programs: the new areas are only for unsigned binary items of 16 bytes. The `is_empty` filter also applies to shared and RENAMES storage and to items with any characters; no case found where the Java changes (inner areas are removed at the end of `find_areas`). Not proven: the Java tests of the batch have to show it.
 - Tests: expected values right by hand; the refusal texts are in `calls.rs` and `strings.rs`, HRLHLHPDF804 is cited there. Docs changed in en, zh and ja.
 - 2026-12-26 11:32 pm: re-review PASS; ready for the EC2 round (batch 281). Run all of cobaltite-java: the filter in find_areas (areas.rs) is wider than the task.
+- 2026-12-26 14:32 pm: EC2 approved; tests of batch 281 start.
+- 2026-12-26 14:59 pm: committed 760489900, green on EC2; two late changes reviewed again, the merge goes on in parallel.
+- 2026-12-26 15:01 pm: re-review of 760489900 PASS; to batch 281.
+- 2026-12-26 17:20 pm: merged with batch 281, main 100506891.

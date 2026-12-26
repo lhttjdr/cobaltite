@@ -2,7 +2,7 @@
 id: T0396
 title: "MF directives: read text changes of the remaining cited pages (4.0->5.0, 5.0->6.0)"
 owner: manual-researcher
-priority: medium
+priority: high
 size: L
 estimate_h: 5.0
 actual_min: 0
@@ -22,6 +22,8 @@ Source: T0386 Result (tasks/T0386-mf-ja-editions-coverage.md, "Proposed split"),
 ## Time
 
 ## Log
+
+- 2026-12-26 16:57 pm: raised to high by the user (Micro Focus strict mode and differences between versions).
 
 - 2026-12-24 pm: created from T0386's proposed split.
 

@@ -1,7 +1,7 @@
 ---
 id: T0662
 title: Java - an empty VARCHAR given IN to a PL/SQL block comes back NULL
-state: blocked
+state: merged
 worktree: ../koopa-rs-t0526-plsql-binds
 branch: t0526-plsql-binds
 priority: high
@@ -9,10 +9,11 @@ owner: procobol-engineer
 size: S
 estimate_h: 0.3
 depends: [T0526]
-started: 2026-12-26 11:53
-updated: 2026-12-26 11:53
-progress: 80
-actual_min: 8
+started: 2026-12-26 14:33
+updated: 2026-12-26 17:03
+progress: 100
+actual_min: 109
+commits: e91c17a99 e28405ca3 887102646
 ---
 
 ## Brief
@@ -28,6 +29,9 @@ A text VARCHAR host variable of length 0, only read by the block, comes back NUL
 
 - 2026-12-26 11:52 → 2026-12-26 11:52 reviewer (1 min)
 - 2026-12-26 11:53 → 2026-12-26 11:53 procobol-engineer (0 min)
+- 2026-12-26 14:33 → 2026-12-26 16:12 procobol-engineer (99 min)
+
+- 2026-12-26 16:12 → 2026-12-26 16:14 reviewer (2 min, EC2-round.patch of six tasks)
 
 ## Log
 
@@ -36,6 +40,10 @@ A text VARCHAR host variable of length 0, only read by the block, comes back NUL
 - 2026-12-26 11:48 procobol-engineer: written, snapshot T0662.patch; nothing compiled
 - 2026-12-26 11:51 procobol-engineer: review fixes written, snapshot T0662-review.patch; nothing compiled
 - 2026-12-26 11:53 procobol-engineer: last touches, snapshot T0662-touch.patch; combined EC2 list for the six tasks in Result; nothing compiled
+- 2026-12-26 16:12 procobol-engineer: EC2 round done, all related tests green (Oracle AL32UTF8 and JA16SJIS too), committed e91c17a99; behaviour changes since the review in Result, to be reviewed again
+- 2026-12-26 16:41 procobol-engineer: MUST-FIX done, e28405ca3
+- 2026-12-26 16:58 procobol-engineer: 16:58 deadline: keepEmpty fix written, NOT committed (worktree koopa-rs-t0526-plsql-binds, message C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/plsql-281/w/msg3.txt); first run failed with a NullPointerException for scalars (b.kind null), fixed; rerun of t0662, t0656, t0626, java, check goes to C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/plsql-281/w/last3.log
+- 2026-12-26 17:03 procobol-engineer: 887102646 committed, green; details in the Result of T0656
 
 ## Result
 
@@ -80,6 +88,19 @@ Last touches: `C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratch
 4. The other tests without a database: `$E 'cargo test --locked --no-fail-fast -p cobaltite-plsql --test sessions; cargo test --locked --no-fail-fast -p cobaltite-interp --test sql --test described --test cics; cargo test --locked --no-fail-fast -p cobaltite-java --test descriptions; cargo test --locked -p cobaltite-rules --test manual_pages'` and `$E 'cargo test --locked --no-fail-fast -p cobaltite-cli --test compile compiled_programs_do_what_run_does -- --nocapture'` (T0653)
 5. Once all is settled: the whole `tools/oracle-test.sh --no-fail-fast` with `COBALTITE_ORACLE_JA16SJIS=start`, with oracle_sjis (rawblock, rawtable, blocktable-long and tests/oracle-refused run only there)
 6. Regenerate docs/unspecified-inventory.tsv (line numbers only; still 383 points, 637 rows)
+### EC2 round of batch 281 (2026-12-26)
+
+No change of its own since the review; the changes in the same file are in the Results of T0656, T0626 and T0569.
+
+Tests on EC2: `cargo check --locked --workspace --tests` clean; Oracle suite at AL32UTF8 and JA16SJIS 93/93, 13/13, 53/53, 8/8; without a database java 5/5 and 294/294, description 73/73, plsql 18/18, interp 263, 66, 12, manual_pages 3/3, compile 1/1. Not run: golden, NIST, workspace.
+Notes for others (new tasks to consider):
+- The own PL/SQL interpreter and the answers of a description keep the elements of a host table which the block only gives values, where Oracle gives NULL (indicator -1) before the last given one.
+- `:V.COUNT` of a host table cannot be used in a program: `:X.Y` is read as a qualified host variable.
+- q-quoted strings such as q'[it's]' in blocks are split wrongly by `bound`/`gives` of Java and Rust.
+- JDBC cannot bind a table of texts which a block only reads, or names twice, at AL32UTF8; the local-table route could lift these refusals.
+- docs/unspecified-inventory.tsv: line numbers shifted, regenerate at the merge.
+The time of the whole EC2 round (all six tasks) is booked on T0662.
+- MUST-FIX of 16:14 (e28405ca3): `refuseTableArguments` looks only at elements before the largest subscript (`lastElement`); loops stay refused (sql.md, java.md). The same bound in `keepEmpty` was tried and is wrong: `P(:E(1))` with IN OUT gives E(2), empty, back as NULL in run (OUT leaves it), so it stays refused; cases element-out, element-in-out. `direct` unchanged: the length of the item does not decide it, RPAD(:1, 9000) in the statement is cut to 4000 for a short item too.
 
 ## Review
 
@@ -99,3 +120,17 @@ Last touches: `C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratch
   - Before the Oracle run: at AL32UTF8 the driver may fail with NegativeArraySizeException for a table which is only read (docs/translation/java.md:477). Then "element-in" is refused with the text "leaves in the host table of the bind variable 1", not "the element 1 of the host table", as "elements" may be (Result). Let the test take that text there.
   - Minor, docs: sql.md (en, zh, ja) says that a short VARRAW in a block with a host table is USQ078; for one of length 0 Java gives the new refusal instead. The row in java.md names texts only: add "or a VARRAW of length 0".
 - 2026-12-26 11:53 pm: re-review PASS; two small touches, then ready for the EC2 round (batch 281).
+- 2026-12-26 14:32 pm: EC2 approved; tests of batch 281 start.
+- 2026-12-26 16:12 pm: committed e91c17a99, green on EC2; the late Java changes are reviewed again while the full test runs.
+- 2026-12-26 16:14 reviewer, EC2-round.patch (e91c17a99; read, nothing run by me): **MUST-FIX**, one item (T0656).
+  1. CobolDatabase.java:2145 `refuseTableArguments` refuses a case which is known, and which main runs right. Java at JA16SJIS, PICX=VARCHAR2, `05 V PIC X(4) OCCURS 3 VALUE "****"`, `EXEC SQL EXECUTE BEGIN P(:V(1)); END; END-EXEC` with `P(A OUT VARCHAR2)` or IN OUT. V(2) and V(3) come back as they were, so it is refused after the block. By the measured rule elements after the last which gets a value stay with OUT and with IN OUT, so nothing is unknown. On main the local table goes in and comes back whole, which is right here. Fix: where every subscript is a number, look only at the elements before the largest one. The same bound for `keepEmpty` (:2110, blanks in V(2)). Test: "out" and "in-out" with :V:I(1).
+     Still refused after that: `FOR I IN 1 .. 3 LOOP P(:V(I)); END LOOP` with more elements than 3. Main has it right too, but with a first index above 1 and OUT main keeps elements which Oracle makes NULL. Tell it in the docs, or find the last given element another way.
+  - OUT by mistake (input lost): no usual form found. GIVEN needs every place to be :=, INTO or OUT; a read anywhere, a subscript, IN OUT and an argument of a call prevent it; INTO of INSERT and MERGE ends at VALUES, SELECT and USING before a value. Only `BULK COLLECT INTO x LIMIT :V(1)` counts as given: LIMIT is not in END_INTO. A table of numbers does not take the local route, so only LIMIT with a text or RAW element loses its value. Follow-up: add LIMIT, in Rust too.
+  - Refused after the block: the program ends, and no code commits or closes the connection, so that the database should roll back what the block did, except what it committed itself. Not run. The message says neither, like the other refusals after a block (USQ078).
+  - `direct` (:3778): binds as the slots In do, and at JA16SJIS texts whose characters would change are refused before. Follow-up, a decision: a VARCHAR which the block also gives a value, in USING of a statement which is no plain literal, is refused before anything runs; main ran it, right up to 4000 bytes. `SELECT N INTO :NM ...; EXECUTE IMMEDIATE 'UPDATE ' || :TAB || ' SET N = :1' USING :NM;`. The message and the docs tell it.
+  - Byte 32767, no bytes as NULL, `driverElement`, the BYTE tables, LISTAGG and SYS_CONNECT_BY_PATH (Rust and Java equal), `sqlColumn` (only the text of an error): right by reading. Blocks without host tables or such a USING get the text they had.
+  - Minor: `wholeRawTable` still offers :k.COUNT, which a program cannot write.
+  - The open item (interpreter and answers keep elements of an only-given table): on main too for texts and numbers; the branch adds only the kind Raw to it. No regression, a task of its own.
+- 2026-12-26 16:15 pm: re-review of e91c17a99: nothing against this task; to batch 281.
+- 2026-12-26 17:03 pm: 887102646 committed, green, re-review PASS; to batch 281.
+- 2026-12-26 17:20 pm: merged with batch 281, main 100506891.

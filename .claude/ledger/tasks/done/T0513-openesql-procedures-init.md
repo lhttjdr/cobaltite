@@ -5,13 +5,14 @@ owner: runtime-engineer
 priority: high
 size: M
 estimate_h: 2.5
-actual_min: 32
-progress: 75
-state: blocked
+actual_min: 69
+progress: 100
+state: merged
 worktree: ../koopa-rs-t0616-openesql-binary
 branch: t0616-openesql-binary
 depends: T0512
-updated: 2026-12-26 12:12
+updated: 2026-12-26 15:23
+commits: d8aa00e6c, dce3e6631, 8d444b2e6
 claims: crates/cobaltite-description sql/odbc + to_odbc.rs, cobaltite-interp sql (OpenESQL), tests, docs/using/input/openesql.md, compatibility README
 ---
 
@@ -25,6 +26,9 @@ Find the OpenESQL pages first (VC 12.0 / 11.0 ja; SE 4.0 SP2), cite them in test
 - 2026-12-26 11:33 → 2026-12-26 11:42 procobol-engineer, 9 min (review round, one session for both tasks)
 - 2026-12-26 11:51 → 2026-12-26 11:57 procobol-engineer, 6 min (second review round, one session for both tasks)
 - 2026-12-26 12:09 → 2026-12-26 12:12 procobol-engineer, 3 min (third review round, one session for both tasks; the split is an estimate)
+- 2026-12-26 14:33 → 2026-12-26 14:58 procobol-engineer, 17 of 25 min (EC2, one session for both tasks; the split is an estimate)
+- 2026-12-26 15:01 → 2026-12-26 15:14 procobol-engineer, 13 min (fix after the re-review)
+- 2026-12-26 15:16 → 2026-12-26 15:23 procobol-engineer, 7 min (second fix)
 
 ## Log
 
@@ -36,8 +40,41 @@ Find the OpenESQL pages first (VC 12.0 / 11.0 ja; SE 4.0 SP2), cite them in test
 - 2026-12-26 11:42 procobol-engineer: two of my new tests used INIT where Java refuses it; split into `password_of_init_is_not_shown_kwt1742952485167` (NOT_YET) before the patch was made.
 - 2026-12-26 11:57 procobol-engineer: passwords by the grammar's rules, in the graph too; type of what comes back asked for; in `C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/openesql-281/T0616-T0513-review2.patch`. Nothing compiled or run.
 - 2026-12-26 12:12 procobol-engineer: nested CONNECTs masked in the graph; in `C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/openesql-281/T0616-T0513-review3.patch`. Nothing compiled or run.
+- 2026-12-26 14:37 procobol-engineer: first ODBC run: 5 tests of calls fail. psqlODBC makes a function call of the escape sequence, so a procedure fails with 42809, and a function which gives a set of rows for `:N = CALL` was not seen as one.
+- 2026-12-26 14:58 procobol-engineer: calls to PostgreSQL go as SQL (Result); 58/58; committed d8aa00e6c.
+- 2026-12-26 15:04 procobol-engineer: MUST-FIX confirmed with PostgreSQL 16.16: -10000 for each call of a routine with INTEGER, SMALLINT and BIGINT, by a procedure, a function and a cursor.
+- 2026-12-26 15:14 procobol-engineer: fixed, committed dce3e6631.
+- 2026-12-26 15:23 procobol-engineer: directions fixed, committed 8d444b2e6. ODBC 28/28 and 60/60; with description, rules, interp sql and java sql 988 passed, 0 failed; no warnings.
 
 ## Result
+
+Second fix, commit 8d444b2e6 (sql/odbc.rs: given, columns_of, agrees; sql/odbc/driver.rs: Sent, text_of_call):
+- Compared is only whether a parameter comes back. OUT for INOUT sends NULL; a function has a place for an INOUT parameter and none for an OUT one, whatever the call says.
+- A cursor may send an INOUT parameter only (default, IN or a literal); a literal for an OUT parameter stays refused. The columns of the row are found by the declaration, so CLOSE gives the other parameters too.
+- EXECSP with OUT or INOUT for an INOUT parameter is refused, before the call.
+- Test directions_of_parameters_of_postgresql_through_odbc_iaq1742951816041_gmc1742952483983; rounding in numbers_for_routines_....
+
+Fix after the re-review, commit dce3e6631:
+- Numbers (point 1): cast to the type of the parameter from pg_proc, CAST(CAST(? AS numeric) AS integer); real and double precision for COMP-1 and COMP-2. Not as SQL_VARCHAR: the digits of a PIC S9(3)V9, such as 2.0, are no text of an integer. sql/odbc/driver.rs:830 (text_of_call), 857 (routines), sql/odbc.rs:277. Test numbers_for_routines_of_postgresql_through_odbc_iaq1742951816041.
+- Directions (point 2): where one routine fits by the number and names of the parameters, IN, INOUT and OUT are compared before the call (sql/odbc.rs:318, 339). This also refuses a cursor which gives an INOUT parameter of a procedure as IN; before, FETCH could read its row. With host tables it is refused before the first set, not as USQ087 (sql/to_odbc.rs:2325). The refusal of the columns after the call stays for a function which gives a composite type and for several routines which fit.
+- Point 3: `? = CALL f(:A, :B OUT)` is refused from the text (sql/odbc.rs:468), and the result of a function with several values before the call. USQ112 is not used at CLOSE: its text is about a CALL without a cursor. No row or several rows at CLOSE stay plain refusals after the call; a point of their own needs the search of evidence.md first.
+- Left as visible errors: a procedure and a function of one name which both fit (CALL is sent); pg_temp.p (taken for a function, 42809); a function which returns void (USQ112); several routines of one name with as many parameters (no cast, so 42883 for integers); VARIADIC and pseudo-types (no cast); a number inside an expression, F(:H).
+- Tests on EC2: ODBC 28/28 and 59/59; with description, rules, interp sql and java sql 985 passed, 0 failed; both checks without warnings. Not run: golden, NIST, Oracle, the rest.
+
+First commit:
+State: review. Commit d8aa00e6c (with T0616) in t0616-openesql-binary.
+- Behaviour changed since the third review, with kind = "postgresql" only; needs a review:
+  - A procedure is called with `CALL name(...)`, NULL for OUT, and a function with `SELECT * FROM name(...)` (sql/odbc.rs:256). Which it is is asked in pg_proc before each call (sql/odbc/driver.rs:838, one more query).
+  - What comes back is read from the row, by the declared order or by the parameter names (sql/odbc.rs:272, driver.rs:854). FETCH of the cursor of a call can read that row too, and CLOSE gives its values (driver.rs:1020, 1034).
+  - New refusals after the call: the columns are not those of the host variables (sql/odbc.rs:272); at CLOSE a function which gives no row or more than one (driver.rs:158). Tests calls_of_postgresql_through_odbc_iaq1742951816041, calls_for_postgresql_iaq1742951816041.
+- Expectations of tests corrected:
+  - CLOSE of the cursor of a call with AUTOCOMMIT is refused, as that of every cursor on main (the commit after OPEN may have closed it).
+  - With kind = "db2" against psqlODBC only a function can be called; the test of the binary type uses one.
+- Not checked: the escape sequence with a procedure, as no driver of SQL Server, MySQL or Db2 is here.
+- An IN host variable for an INOUT parameter, with an OUT one for an IN parameter, gives the value to the wrong host variable: the declaration is not compared.
+- Tests on EC2: `cargo check --locked --workspace --tests` and with the features `odbc`: no warnings. tools/odbc-test.sh (PostgreSQL, psqlODBC): description 27/27, interp sql 58/58. Without a database: core lib, semantics model, description, graph, rules, ir, interp sql and micro_focus_defaults, cli json, input and graph, java sql and unspecified, all passed (1267 with the ODBC runs, 0 failed). Not run: golden, NIST, the rest of the workspace, Oracle.
+
+Earlier states of this section, before EC2:
 
 State: blocked, needs EC2. Nothing is compiled or tested yet.
 - Patch: `C:/Users/lhttjdr/AppData/Local/Temp/claude/s/847272682746/scratchpad/openesql-281/T0513.patch` (31 files), after T0616.patch. The two apply in order (checked with `git apply --cached`).
@@ -132,3 +169,29 @@ State: blocked, needs EC2. Nothing is compiled or tested yet.
 - 2026-12-26 12:15 reviewer, re-review of T0616-T0513-review3.patch (by reading, nothing compiled or run): **PASS**. Each EXEC SQL inside a statement is masked before the cut, `bytes` is left out then and kept without a password; tested for IF, EVALUATE, inline PERFORM, a cut within the CONNECT, and EXECUTE SQL. EXECUTE is the same change in Java; no Java test (T0665).
   - `shortened` (T0665) does leak. Dialect MF, F an indexed file: `READ F PREVIOUS AT END EXEC SQL CONNECT 'U/PW1' END-EXEC END-READ`. The grammar takes PREVIOUS (Cobol.kg:7012), crates/cobaltite-ir/src/files.rs:939-951 has it only for GnuCOBOL and refuses the statement with its first 60 characters, which have PW1 (by reading: the text begins with READ, so `in_statement` finds no CONNECT). Main shows it too, so it is not of this batch.
 - 2026-12-26 12:15 pm: third review PASS; needs EC2 (batch 281).
+- 2026-12-26 14:32 pm: EC2 approved; tests of batch 281 start.
+- 2026-12-26 14:58 pm: committed d8aa00e6c, green on EC2; the PostgreSQL changes made there are reviewed again, the merge goes on in parallel.
+- 2026-12-26 15:00 reviewer, d8aa00e6c against review4.tree (by reading; EC2 logs of the author read, nothing run): **MUST-FIX**, one point:
+  1. A call with an INTEGER or SMALLINT parameter fails at PostgreSQL (driver.rs:448, number parameters go as SQL_DECIMAL). `CREATE PROCEDURE P(IN A INTEGER, OUT B INTEGER)`, `CALL P(:I, :N OUT)` with I PIC S9(4) COMP: expected SQLCODE -10000, 42883, "procedure p(numeric, unknown) does not exist". The type reaches the server: odbc1.log:154 has "cbl_odbc_p4(numeric) is a procedure" for a PIC S9(4) COMP. PostgreSQL casts numeric to integer only in assignments, not to find a routine. The same for functions, and for COMP-1 into NUMERIC. No test shows it: every numeric parameter of every routine in cases.rs is NUMERIC. Way: in a call at PostgreSQL send numbers as SQL_VARCHAR of their digits, which the driver leaves without a type (as the level-49 test shows for BYTEA), so that the server takes that of the parameter. Test with INTEGER, SMALLINT, BIGINT and NUMERIC, for a procedure, a function and a cursor. Not seen running: confirm with that test first.
+  - Follow-up, high: value in the wrong host variable, SQLCODE 0. `CREATE PROCEDURE P(INOUT A NUMERIC, IN B NUMERIC)`, `CALL P(:X, :Y OUT)`: B gets NULL, and the new A goes to Y. The program contradicts the declaration, so it is no wrong result of a right program, but it should be an error. Small: `is_procedure` already reads pg_proc; let it give proargmodes too, and where exactly one visible routine has the name, compare the positions of the parameters which come back with the modes o, b and t, before the call (names by proargnames; with overloads or left-out defaults stay with the check of the row). That also moves most of the refusal "the columns are not those of the host variables" (odbc.rs:272) before the call.
+  - Refusals after the call: `? = CALL f(:A, :B OUT)` can be refused from the text alone (has_result with another value which comes back), so do that before. No row or more than one at CLOSE cannot be known before. Neither is a registered point: more than one row at CLOSE is the question of USQ112 and should use it; no row needs a point or a page. The messages say what becomes of the changes, which is right.
+  - The lookup: schema, search_path (pg_function_is_visible), quoted and mixed-case names (parse_ident) are right; the name is a bound parameter there, and in the call it is the source text as in every static statement, so no injection. A name which is neither gives 42883 through SELECT. In a failed transaction the query itself gives 25P02, which is the SQLCODE. Visible errors only, for a follow-up: a procedure and a function of one name in the search path (always CALL), `pg_temp.p` (nspname is pg_temp_n, so taken for a function), a function which returns void (its row is USQ112).
+  - Expectations: CLOSE with AUTOCOMMIT is refused as on main for every cursor, and the rows stay counted: right. The db2 test with a function still tests SQLDescribeParam for a binary value which comes back: right.
+- 2026-12-26 15:01 pm: re-review: 1 MUST-FIX (numeric parameters of PostgreSQL calls); fix commit on top, with the check of IN and OUT before the call.
+- 2026-12-26 15:13 pm: fix dce3e6631 committed, green; re-review and merge in parallel. The row count at CLOSE of a function's cursor stays a plain refusal in this batch (T0685).
+- 2026-12-26 15:16 reviewer, dce3e6631 only (by reading, nothing run): **MUST-FIX**, one point; the casts and point 3 are in order.
+  1. Valid usual code refused: sql/odbc.rs, `agrees`, `if a.way != declared`. OUT for a parameter which PostgreSQL declares INOUT is refused. `CREATE PROCEDURE GETDEPT(IN E TEXT, INOUT D TEXT)`, `CALL GETDEPT(:EMP IN, :DEPT OUT)`, the example of iaq1742951816041. Procedures of PostgreSQL 11 to 13 have no OUT, only INOUT (from general knowledge, not looked up here), so there every such CALL is refused. d8aa00e6c ran it rightly: NULL is sent, and the value comes back to DEPT. INOUT for a declared OUT is as harmless: PostgreSQL does not look at the value. No value can go to another host variable in either case. Way: compare only whether the parameter comes back (IN against the other two). Tests: both, by CALL.
+     - EXECSP: its page has only OUT and OUTPUT (gmc1742952483983), so an INOUT procedure cannot be called otherwise. OUT sends NULL then, as "an output parameter" says; whether the value should be sent, as OUTPUT of Transact-SQL does, is open: keep EXECSP refused for INOUT until it is settled, or make it a point.
+  - Same place, worth doing with it: a cursor of a procedure where nothing comes back to a host variable, `DECLARE C CURSOR FOR CALL P(:X)` or `CALL P(4)` with P(INOUT A). A literal cannot have a direction, and INPUT is the default of the page, whose own cursor example has none. No value can go wrong, and FETCH read the row with d8aa00e6c. Let it through when the call has no parameter which comes back and is opened by a cursor; a plain CALL stays refused before it runs. No regression against main, which has no CALL.
+  - Casts, no wrong result found: format_type gives the schema for a type outside the search path and quotes, so the text is safe, and with -1 it gives bpchar, not character(1) (from general knowledge). Out of range is 22003, a domain is checked, an array or a date has no cast (42846), NULL stays NULL. Several routines which fit: no cast, so P(INTEGER) beside P(TEXT) is still 42883 for a number; visible, follow-up.
+  - A value with decimals into INTEGER is rounded (2.5 gives 3) without a word, as PostgreSQL does when the same host variable is inserted into an INTEGER column, so the two agree. COMP-1 into NUMERIC keeps six digits, also as for INSERT. Follow-up: one sentence in openesql.md and a test for each.
+  - Defaults, VARIADIC, TABLE columns and names: no false refusal found; where they are not understood `aligned` gives None and PostgreSQL decides.
+  - `? = CALL f(:A, :B OUT)` and a result of several values: right to refuse before the call with PostgreSQL; the other servers are not touched.
+- 2026-12-26 15:16 pm: re-review of dce3e6631: the direction check refuses the page's own example; fix commit follows.
+- 2026-12-26 15:22 pm: 8d444b2e6 committed, green; last re-review and merge in parallel.
+- 2026-12-26 15:23 reviewer, 8d444b2e6 only (by reading, nothing run): **PASS**. The mapping of `columns_of` (odbc.rs:330) is right for several INOUT and OUT, named arguments in another order, an INOUT with a default left out (its column is counted), and a function with OUT parameters. No routine or several which fit: `columns` by order or name; another number of columns is refused after the call.
+  - Follow-up, not blocking: when several routines fit, `agrees` is not asked. `CALL P(:X, :Y OUT)` with P(INOUT A NUMERIC, IN B NUMERIC) and an overload of two parameters, where PostgreSQL chooses the first, puts A into Y silently. The program contradicts the declaration.
+  - Follow-up: INOUT for a declared OUT sends the value; one which does not fit the type (spaces for NUMERIC) should be a visible error of PostgreSQL.
+  - Style: import order `Described, Given, Diagnostic` and one very long doc line, driver.rs:13 and above :841.
+- 2026-12-26 15:24 pm: re-review of 8d444b2e6 PASS; to batch 281.
+- 2026-12-26 17:20 pm: merged with batch 281, main 100506891.
