@@ -253,8 +253,8 @@ why = "the guides leave the format of input lines to the COBOL compiler (GUID-77
 name = "unspecified.sql.var-length-field-big-endian"
 class = "unknown"
 scope = "SQL"
-what = "the length field of EXEC SQL VAR ... IS VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW, or of a buffer of CALL \"SQLADR\" of Oracle dynamic SQL Method 4, in a binary item which is big-endian (COMP, BINARY, COMP-4) on a little-endian machine, which SQLLIB reads in the order of the machine unless the precompiler makes the item COMP-5"
-searched = "Pro*COBOL Programmer's Guide 19c, F.1.2 (GUID-5EBBE48C), 23 and 26 (Oracle libraries expect binary numbers in Little Endian format); Getting Started for Windows 10.2, 2-2 (COMP-5=yes converts COMP items if they are potential host variables, which no page explains); 10.2 and 26, the note before Table 14-2 (COMP5 is left to the platform manuals); docs/evidence/sql.md, procobol-var-length-field-byte-order (ledger T0445)"
+what = "the length field of EXEC SQL VAR ... IS VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW, or of a buffer of CALL \"SQLADR\" of Oracle dynamic SQL Method 4, or an indicator whose address that CALL puts into SELDI or BNDDI, in a binary item which is big-endian (COMP, BINARY, COMP-4) on a little-endian machine, which SQLLIB reads in the order of the machine unless the precompiler makes the item COMP-5"
+searched = "Pro*COBOL Programmer's Guide 19c, F.1.2 (GUID-5EBBE48C), 23 and 26 (Oracle libraries expect binary numbers in Little Endian format); Getting Started for Windows 10.2, 2-2 (COMP-5=yes converts COMP items if they are potential host variables, which no page explains); 10.2 and 26, the note before Table 14-2 (COMP5 is left to the platform manuals); 10.2, 11-3 (\"For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA\", not what a COMP indicator gets; ledger T0632); docs/evidence/sql.md, procobol-var-length-field-byte-order (ledger T0445)"
 
 [USQ054]
 name = "unspecified.sql.var-varying-group-shape"
@@ -678,6 +678,47 @@ values = ["spaces"]
 [USQ094.unguaranteed]
 value = "spaces"
 why = "the ODBC driver gives no record, so no message, after SQL_SUCCESS; the host variable gets spaces, as where an error map suppresses the message (rzl1742952189757), and the example of the page runs"
+
+# SQLLIB reads and writes the indicators, so no source may be measured (T0632). Oracle's own guides print the
+# declaration in every version, so it is a point and not a plain error; not accepted by default, as a NULL is missed
+# without a sign: with S9(9) COMP the item of a NULL is -65536, not -1.
+[USQ095]
+name = "unspecified.sql.method4-indicator-not-2-bytes"
+class = "unknown"
+scope = "SQL"
+what = "what an indicator of Oracle dynamic SQL Method 4, whose address CALL \"SQLADR\" puts into SELDI or BNDDI, gets or gives when it is a number which is not a signed binary of 2 bytes, such as SEL-DI PIC S9(9) COMP, or an unsigned PIC 9(4) COMP"
+searched = "Pro*COBOL Programmer's Guide 10.2, 11-18 (the example \"Declare the SQLDAs\": SEL-DI PIC S9(9) COMP, the same in every guide from 1.8 to 26, 26 11.6.2, GUID-6F093975, never corrected), against 11-4 (Figure 11-1), 11-29, 11-32 and 11-33 (Sample Program 10), which have PIC S9(4) COMP, 11-8 (SELDI and BNDDI: \"the addresses of data buffers that store indicator-variable values\") and 5-3 (\"an indicator variable must be declared as a 2-byte integer\"); Pro*C/C++ Programmer's Guide 19c, 15.2.3, GUID-54CB400D (short **I); the release notes, the readme files and the error messages say nothing of it; docs/evidence/sql.md, points of EXEC SQL (ledger T0632)"
+values = ["two-bytes"]
+
+[USQ095.unguaranteed]
+value = "two-bytes"
+why = "2 bytes at the address are read and written, as for every other indicator: the first 2 of a PIC S9(9), so that a NULL is not -1 in the item, but -65536 with COMP (big-endian), and 65535 with COMP-5 (little-endian) after MOVE ZERO, and 65535 in an unsigned item of 2 bytes; with FOR n the indicator of the next row is 2 bytes further, in the same PIC S9(9), so that the rows get wrong ones"
+
+# SQLLIB gives the length field to the bind, and no source may be measured for it (T0634): Oracle Database Free would only show
+# what a bind of our own choice does. A choice, not the likelier behaviour: the pages lean towards a limit at the length field.
+[USQ096]
+name = "unspecified.sql.block-varchar-short-length"
+class = "unknown"
+scope = "SQL"
+what = "what a VARCHAR host variable, or another one with a length field, gets from a block of PL/SQL or CALL (INTO too) which gives it a value longer than its length field was before the statement, but not longer than its declared length"
+searched = "Pro*COBOL Programmer's Guide 19c, 6.1.2 (GUID-9F511045) and 6.4.3 (GUID-823348E3), the same in every guide from 8.0.5 to 26 (10.2, 6-1, 6-8): \"For output variables, set the length field to the maximum length allowed by the string field\", not what happens otherwise; 6.8.2.2 (10.2, 6-16): the same for CALL; 6.1.3.2 (GUID-EDB24807): a longer value is cut, not at which length; Pro*C/C++ Programmer's Guide 19c, 5.1.4 (GUID-6601390B: the length member is the maximum, for pointers, in SELECT and FETCH only) and 7.3.3 (GUID-41DF2AB2); OCI 7.3, 19c and 26; the error messages; docs/evidence/sql.md, points of EXEC SQL (ledger T0634)"
+values = ["whole"]
+
+[USQ096.unguaranteed]
+value = "whole"
+why = "the host variable gets the whole value, its length field the length of it and its indicator 0, as where the length field had the declared length; Oracle may cut the value at the length field, or end the block with an error, instead"
+
+[USQ097]
+name = "unspecified.sql.integer-beyond-picture"
+class = "unknown"
+scope = "SQL"
+what = "what a program finds in a COMP, BINARY or COMP-4 host variable, indicator or length field of Pro*COBOL, whose numbers COBOL cuts to its PICTURE (TRUNC(STD); TRUNC\"ANSI\" of Micro Focus), after Oracle put a number there which its bytes hold but its PICTURE does not, such as 10000 to 32767 in PIC S9(4) COMP"
+searched = "Pro*COBOL Programmer's Guide 10.2, 4-5 (INTEGER is a signed 2-, 4- or 8-byte binary number), 4-31 (65543 is too large for a 2-byte integer), 9-2 (Oracle writes to the address of the host variable), the same in 19c, and its messages; Database Error Messages 10.2 to 19 (ORA-01455, ORA-01457); Micro Focus: TRUNC (HRCDRHCDIR73, e_tGrNvvqQi1SuyfwFUsHw; cyadir.htm of Server Express 4.0 SP2) is about stores by statements of COBOL, and COBSQL (wsr1742952511382) tells only that COMP can become COMP-5; Enterprise COBOL 6.4 Programming Guide, p. 419, 420 and 509: with TRUNC(STD) \"the data might not be valid because of the decimal truncation rules\"; docs/evidence/sql.md, points of EXEC SQL (ledger T0648)"
+values = ["whole"]
+
+[USQ097.unguaranteed]
+value = "whole"
+why = "the item gets the number whole in its bytes, as Oracle writes an integer, and statements of COBOL see it as it is there; a compiler may cut it to the PICTURE where the program uses it"
 
 [USQ098]
 name = "unspecified.sql.openesql-set-option-scope"

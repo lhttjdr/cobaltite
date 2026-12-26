@@ -8,7 +8,8 @@
       * (Pro*COBOL Programmer's Guide 19c, F.1.2, GUID-5EBBE48C). In
       * by DATA and REF DATA, out by REF DATA of a FETCH and by GET
       * DESCRIPTOR. The same with the answers of ansivarmf.toml. The
-      * RAW column is read back by RAWTOHEX.
+      * RAW column is read back by RAWTOHEX. TYPE and LENGTH come from
+      * COMP and COMP-5 items (Table 4-6 on 4-12; T0643).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.
@@ -34,10 +35,10 @@
        01 PWD PIC X(10) VALUE "COBALTITE".
        01 DYN PIC X(80).
        01 T9 PIC S9(9) COMP VALUE 9.
-       01 T15 PIC S9(9) COMP VALUE 15.
+       01 T15 PIC S9(9) COMP-5 VALUE 15.
        01 T94 PIC S9(9) COMP VALUE 94.
-       01 T96 PIC S9(9) COMP VALUE 96.
-       01 L8 PIC S9(9) COMP VALUE 8.
+       01 T96 PIC S9(4) COMP-5 VALUE 96.
+       01 L8 PIC S9(9) COMP-5 VALUE 8.
        01 VE PIC X(7).
        01 VR PIC X(6).
        01 LV PIC X(10).

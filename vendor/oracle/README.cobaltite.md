@@ -139,4 +139,11 @@ functions with `&str` and `String` are unchanged.
 - `Statement::bind_char_bytes`: one CHAR whose size counts bytes, the same for a CHARF scalar in a
   block (`SqlValue::init_char_bytes_handle`).
 
+### Numbers with 19 digits or more
+
+`Scanner::read_digits` (`src/util.rs`), which `check_number_format` reads the text of a number to bind with, computed
+it in a `u64` and multiplied once more after the last digit, so that a build with overflow checks panicked for
+9223372036854775807 (T0647, `tests/oracle/comp5mf.cbl` of cobaltite-cli). It now stops at the largest `u64`; the text itself is
+bound as it was. Test: `test_check_number_format`.
+
 The changes are small enough to be offered upstream; that is for the owners of Cobaltite to decide.

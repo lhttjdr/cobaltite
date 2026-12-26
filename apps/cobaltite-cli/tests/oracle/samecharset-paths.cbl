@@ -62,7 +62,7 @@
              10 SELDI-CUR-VNAMEL PIC S9(4) COMP.
              10 SELDFCLP PIC S9(9) COMP.
              10 SELDFCRCP PIC S9(9) COMP.
-       01 SEL-DI PIC S9(9) COMP.
+       01 SEL-DI PIC S9(4) COMP.
        01 SEL-DV PIC X(6).
        01 SEL-DH-VNAME PIC X(10).
        01 DYN-STATEMENT PIC X(80).

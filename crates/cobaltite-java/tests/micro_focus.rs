@@ -430,6 +430,34 @@ fn binary_of_bytes_and_comp_x() {
                     &[], Dialect::MicroFocus);
 }
 
+/// COMP-5 holds a number "to the largest binary number for which the allocated storage has space" (HRLHLHCLANU943,
+/// gor1gbCfj_mv7KpGDb7mTQ), so that its Java type and the intermediate results have room for it (T0649), without a sign in 8
+/// bytes too; the lowest numbers of 4 bytes have no counterpart with the other sign in an `int`.
+#[test]
+fn arithmetic_with_all_the_bytes_of_comp_5_hrlhlhclanu943() {
+    let data = "01 H PIC S9(4) COMP-5.\n01 F PIC S9(9) COMP-5.\n01 W PIC 9(9) COMP-5.\n01 B PIC 9(18) COMP-5 VALUE 999999999999999999.\n\
+                01 L PIC S9(9) COMP-5.\n01 G.\n 05 GB PIC 9(18) COMP-5.\n01 GX REDEFINES G PIC X(8).\n01 E PIC -(19)9.";
+    let shown = ["ADD 1 H GIVING E", "MULTIPLY H BY H GIVING E", "ADD 1 F GIVING E", "MULTIPLY 2 BY F GIVING E", "MULTIPLY W BY 2 GIVING E", "COMPUTE E = H * W + H",
+                 "COMPUTE E = F * F", "COMPUTE E = - L", "COMPUTE E = FUNCTION ABS(L)", "COMPUTE E = L * H"];
+    let shown = shown.map(|s| format!("{s} DISPLAY E.\n")).concat();
+    let procedure = format!(
+        "MOVE 32767 TO H MOVE 2147483647 TO F MOVE 4294967295 TO W MOVE -2147483648 TO L. DISPLAY H DISPLAY F DISPLAY W DISPLAY L.\n{shown}\
+         MOVE -2147483648 TO F DISPLAY F. IF W > F DISPLAY 'ABOVE' END-IF. MULTIPLY 9 BY B DISPLAY B. ADD B TO B. COMPUTE E = B / 10 DISPLAY E.\n\
+         IF B > 999999999999999999 DISPLAY 'LARGE' END-IF. MOVE B TO GB MOVE 0 TO B MOVE GB TO B COMPUTE E = B - GB + 1 DISPLAY E.\n\
+         MOVE HIGH-VALUES TO GX. COMPUTE E = GB / 10 DISPLAY E. STOP RUN."
+    );
+    let program = [source("WHOLE", data, &procedure)];
+    let lines = |numbers: &[i64]| numbers.iter().map(|n| format!("{n:>20}\n")).collect::<String>();
+    let expected = format!(
+        "+32767\n+2147483647\n4294967295\n-2147483648\n{}-2147483648\nABOVE\n8999999999999999991\n{}LARGE\n{}",
+        lines(&[32768, 1073676289, 2147483648, 4294967294, 8589934590, 140733193388032, 4611686014132420609, 2147483648, 2147483648, -70366596694016]),
+        lines(&[1799999999999999998]),
+        lines(&[1, 1844674407370955161])
+    );
+    assert_eq!(common::interpreted_by(&program, Dialect::MicroFocus), expected);
+    check_groups_by("mf-comp-5-whole", &[program.to_vec()], &[], Dialect::MicroFocus);
+}
+
 /// Powers with ARITHMETIC"MF": the exact power cut to 40 digits; 0 to a power not above zero
 /// is a size error.
 #[test]

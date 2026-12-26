@@ -104,9 +104,10 @@ plsql = "interpreter"
       - ブロックか CALL では、PICX=VARCHAR2 の `PIC X` の宣言の長さが値より長いとき、宣言の長さでバインドします（T0571、最大 32767 バイト。NLS_LANG が JA16SJIS か UTF8 なら 32766、AL32UTF8 なら 32764）。Oracle は出力ホスト変数に宣言の長さまでの値を与え（Programmer's Guide 10.2、VARCHAR2、4-7 と 4-8）、入力では末尾の空白を送らないためです（4-23）。
         - EXEC SQL VAR で長さフィールドのないテキスト（VARCHAR2、STRING）にした `PIC X` も、PICX にかかわらず同じです。
         - VARCHAR は長さフィールドにある長さでバインドします。プログラムはブロックの前にそれを宣言の長さにしなければなりません（6-1、6-2、6-8）。
-        - CALL ... INTO がホスト変数に与えるのは最大 4000 バイトです（VARCHAR でも、長さフィールドの値にかかわらず）。関数がそれより長い値を返すと、バインドの大きさにかかわらず ORA-06502 です（Oracle Database Free 23.26.4、MAX_STRING_SIZE=STANDARD で実測）。
+        - CALL ... INTO がホスト変数に与えるのは最大 4000 バイトです（VARCHAR でも）。関数がそれより長い値を返すと、バインドの大きさにかかわらず ORA-06502 です（Oracle Database Free 23.26.4、MAX_STRING_SIZE=STANDARD で実測）。MAX_STRING_SIZE=EXTENDED では実測していません。
       - VARCHAR の長さフィールドが宣言の長さでないときの現在の動作：
-        - それより短く、ブロックの与える値が上のバインド（少なくとも 8191 文字）より長い場合：NLS_LANG がデータベースと異なる文字セットなら USQ056（`a_text_bind_cut_usq056_with_the_database_t0506`）、同じなら ORA-06502 です（`a_text_bind_of_32764_bytes_in_the_same_set_in_java_t0534`）。バインドに収まる値はそのまま全部戻ります。
+        - それより短く、ブロックか CALL（INTO を含む）の与える値が長さフィールドより長い場合：点 USQ096 で、既定では拒否し、`unguaranteed` では値の全部を受け取ります（[規定されていない動作](../../unspecified-behaviour.md)）。
+        - それより短く、値が上のバインド（少なくとも 8191 文字）よりも長い場合：NLS_LANG がデータベースと異なる文字セットならまず USQ056（`a_text_bind_cut_usq056_with_the_database_t0506`）、同じなら ORA-06502 です（`a_text_bind_of_32764_bytes_in_the_same_set_in_java_t0534`）。
         - 負か、宣言の長さより大きい場合：ブロックや CALL の前に拒否し、何も実行しません。ポリシーの点ではありません（`a_length_field_out_of_range_before_a_block_t0571`、tests/oracle.rs。`a_length_field_out_of_range_before_a_block_6_1`、cobaltite-interp と Java）。
       - ブロックか CALL では、さらに：
         - PIC N は今も値でバインドし、PL/SQL インタプリタは今も 8191 文字です。

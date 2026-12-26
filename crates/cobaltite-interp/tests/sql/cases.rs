@@ -1367,6 +1367,69 @@ fn a_length_field_out_of_range_before_a_block_6_1() {
     }
 }
 
+/// The point USQ096 (T0634): a block of PL/SQL, static or dynamic, or CALL gives a VARCHAR a value longer than its length field was
+/// before it, within its declared length. "For output variables, set the length field to the maximum length allowed by the string
+/// field" (Pro*COBOL Programmer's Guide 19c, 6.1.2, GUID-9F511045; 6.4.3, GUID-823348E3; 10.2, 6-1, 6-8), which holds for CALL too,
+/// whose INTO names "the optional host variable which receives the result" (10.2, 6-16); no page tells what happens otherwise.
+/// Refused after the block by default and at `measured`, which has no source; with `unguaranteed` the value whole. A value as long as
+/// the length field, or shorter, is no point, also where one host variable stands for two bind variables. The text has 6 bytes in
+/// JA16SJIS, 3 characters. The same for EXEC SQL VAR ... IS VARCHAR and for a group of VARRAW.
+#[test]
+fn a_varchar_of_a_block_with_a_short_length_field_usq096_6_1() {
+    let options = || Some(OracleOptions::of(&[&["VARCHAR=YES".to_string()]]).unwrap());
+    let text = "\u{3042}\u{3044}\u{3046}";
+    let head = "environment = { NLS_LANG = 'JAPANESE_JAPAN.JA16SJIS' }\nother-sql = { sqlcode = 0 }\n";
+    for name in ["V", "VE"] {
+        let statements = [
+            (format!("EXEC SQL EXECUTE BEGIN p(:{name}); END; END-EXEC."), answer("EXECUTE BEGIN p(...", &format!("sqlcode = 0\nsets = {{ {name} = '{text}' }}"))),
+            (format!("EXEC SQL CALL p(:{name}) END-EXEC."), answer("CALL p(...", &format!("sqlcode = 0\nsets = {{ {name} = '{text}' }}"))),
+            (format!("EXEC SQL CALL f() INTO :{name} END-EXEC."), answer("CALL f ...", &format!("rows = [['{text}']]"))),
+            (
+                format!("MOVE 'BEGIN p(:A); END;' TO Q. EXEC SQL PREPARE S FROM :Q END-EXEC. EXEC SQL EXECUTE S USING :{name} END-EXEC."),
+                answer("BEGIN p(:A); END;", &format!("sqlcode = 0\nsets = {{ A = '{text}' }}")),
+            ),
+            (
+                format!("MOVE 'BEGIN p(:A, :B); END;' TO Q. EXEC SQL PREPARE S FROM :Q END-EXEC. EXEC SQL EXECUTE S USING :{name}, :{name} END-EXEC."),
+                answer("BEGIN p(:A, :B); END;", &format!("sqlcode = 0\nsets = {{ A = '\u{3042}', B = '{text}' }}")),
+            ),
+        ];
+        for (statement, toml) in statements {
+            for before in [0, 5, 6, 20] {
+                // The rules of IBM: the high-order byte of the length field first.
+                let (set, six) = if name == "V" { (format!("MOVE {before} TO V-L."), "V-L = 6") } else { (format!("MOVE X'{before:04X}' TO VE(1:2)."), "VE(1:2) = X'0006'") };
+                let procedure = format!("MOVE SPACES TO V-T VE. DISPLAY 'BEFORE'. {set} {statement} IF {six} DISPLAY 'SIX' END-IF.");
+                let program = source(&procedure).replace("\nPROCEDURE DIVISION.", "\n01 VE PIC X(22). EXEC SQL VAR VE IS VARCHAR(20) END-EXEC.\nPROCEDURE DIVISION.");
+                for level in [None, Some("USQ096=measured"), Some("USQ096=unguaranteed")] {
+                    let run = || outcome_with(&format!("{head}{toml}"), &program, options());
+                    let (out, result, _) = level.map_or_else(run, |l| with_unspecified(l, run));
+                    let what = format!("{statement} with {before}, {level:?}");
+                    if before >= 6 || level == Some("USQ096=unguaranteed") {
+                        assert_eq!((out.as_str(), result), ("BEFORE\nSIX\n", Ok(0)), "{what}");
+                        continue;
+                    }
+                    assert_eq!(out, "BEFORE\n", "{what}");
+                    let why = result.unwrap_err();
+                    assert!(why.contains(&format!("the block or CALL gave :{name}, whose length field was {before} before it, a value of")) && why.contains("bytes: \"For output variables, set the length field"), "{what}: {why}");
+                    assert!(why.contains(&unspecified_text("USQ096", level)), "{what}: {why}");
+                }
+            }
+        }
+    }
+    // The bytes of a RAW.
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}
+01 RG. 05 RG-LEN PIC S9(4) COMP. 05 RG-ARR PIC X(2). EXEC SQL VAR RG IS VARRAW(2) END-EXEC.
+PROCEDURE DIVISION.\nMOVE 1 TO RG-LEN. MOVE 'x' TO RG-ARR. EXEC SQL EXECUTE BEGIN p(:RG); END; END-EXEC. DISPLAY RG-LEN RG-ARR.\n"
+    );
+    let toml = answer("EXECUTE BEGIN p(...", "sqlcode = 0\nsets = { RG = { hex = '4142' } }");
+    let run = || outcome_with(&toml, &source, Some(OracleOptions::default()));
+    let (out, result, _) = run();
+    assert_eq!(out, "");
+    assert!(result.as_ref().is_err_and(|e| e.contains("gave :RG, whose length field was 1 before it, a value of 2 bytes") && e.contains(&unspecified_text("USQ096", None))), "{result:?}");
+    let (out, result, _) = with_unspecified("USQ096=unguaranteed", run);
+    assert_eq!((out.as_str(), result), ("+0002AB\n", Ok(0)));
+}
+
 /// Pro*COBOL with `plsql = "interpreter"` of `[database]`: the interpreter of PL/SQL executes the
 /// blocks, as Oracle AI Database 26ai Free does them (apps/cobaltite-cli/tests/oracle/plsql.cbl),
 /// of the version of `kind`, not of the release of Pro*COBOL; without `connect` the answers have
@@ -1379,6 +1442,14 @@ fn blocks_of_pl_sql_by_the_interpreter() {
     let block = "MOVE 1 TO N MOVE 'x' TO NAME. SQL{EXECUTE DECLARE X NUMBER := 8; BEGIN :N := X; :NAME := 'abc'; END;}. DISPLAY NAME N SQLCODE.";
     let (out, result, _) = run("", block);
     assert_eq!((out.as_str(), result), ("abc  +0008+0000000000\n", Ok(0)));
+    // A VARCHAR which the interpreter gives more than its length field: USQ096 (6-1; T0634).
+    let varchar = "MOVE 2 TO V-L. MOVE 'ab' TO V-T. EXEC SQL EXECUTE BEGIN :V := :V || 'c'; END; END-EXEC. DISPLAY V-L V-T(1:4).";
+    let short = || outcome_with(INTERPRETER, &source(varchar), Some(OracleOptions::of(&[&["VARCHAR=YES".to_string()]]).unwrap()));
+    let (out, result, _) = short();
+    assert_eq!(out, "");
+    assert!(result.as_ref().is_err_and(|e| e.contains("whose length field was 2 before it, a value of 3 bytes") && e.contains(&unspecified_text("USQ096", None))), "{result:?}");
+    let (out, result, _) = with_unspecified("USQ096=unguaranteed", short);
+    assert_eq!((out.as_str(), result), ("+0003abc \n", Ok(0)));
     // An exception which no handler takes, with its message of 23.
     let error = "SQL{EXECUTE DECLARE X NUMBER NOT NULL := 1; Y NUMBER; BEGIN X := Y; END;}. DISPLAY SQLCODE. DISPLAY SQLERRMC(1:SQLERRML).";
     let (out, result, _) = run("", error);
@@ -3135,11 +3206,11 @@ fn oracle_method_4() {
       10 SELDI-CUR-VNAMEL PIC S9(4) COMP.
       10 SELDFCLP PIC S9(9) COMP.
       10 SELDFCRCP PIC S9(9) COMP.
-01 XBNDDI. 05 BND-DI OCCURS 3 TIMES PIC S9(9) COMP.
+01 XBNDDI. 05 BND-DI OCCURS 3 TIMES PIC S9(4) COMP.
 01 XBNDDV. 05 BND-DV OCCURS 3 TIMES PIC X(10).
 01 XBNDDHVNAME. 05 BND-DH-VNAME OCCURS 3 TIMES PIC X(10).
 01 XBNDDIVNAME. 05 BND-DI-VNAME OCCURS 3 TIMES PIC X(10).
-01 XSELDI. 05 SEL-DI OCCURS 3 TIMES PIC S9(9) COMP.
+01 XSELDI. 05 SEL-DI OCCURS 3 TIMES PIC S9(4) COMP.
 01 XSELDV. 05 SEL-DV OCCURS 3 TIMES PIC X(10).
 01 XSELDHVNAME. 05 SEL-DH-VNAME OCCURS 3 TIMES PIC X(10).
 01 DYN-STATEMENT PIC X(80) VALUE "SELECT ENAME, EMPNO, COMM FROM EMP WHERE COMM < :BONUS".
@@ -3236,7 +3307,7 @@ SQL{CLOSE EMPCURSOR}.
         [MARTIN    ]\n\
         [  7654    ]\n\
         [    482.5 ]\n\
-        +000000000+000000000+000000000\n\
+        +0000+0000+0000\n\
         +0000000000\n";
     let (out, result, _) = outcome_with(toml, &program(procedure), Some(OracleOptions::default()));
     assert_eq!(result, Ok(0), "{out}");
@@ -3302,7 +3373,7 @@ fn oracle_method_4_execute() {
       10 BNDDI-CUR-VNAMEL PIC S9(4) COMP.
       10 BNDDFCLP PIC S9(9) COMP.
       10 BNDDFCRCP PIC S9(9) COMP.
-01 XBNDDI. 05 BND-DI OCCURS 3 TIMES PIC S9(9) COMP.
+01 XBNDDI. 05 BND-DI OCCURS 3 TIMES PIC S9(4) COMP.
 01 XBNDDV. 05 BND-DV OCCURS 3 TIMES PIC X(10).
 01 XBNDDHVNAME. 05 BND-DH-VNAME OCCURS 3 TIMES PIC X(10).
 01 TBL. 05 TBL-E OCCURS 2 TIMES PIC X(5).
@@ -3370,7 +3441,7 @@ fn oracle_method_4_fetch_for() {
       10 SELDFCRCP PIC S9(9) COMP.
 01 XSELDV. 05 SEL-DV OCCURS 2 TIMES PIC X(5).
 01 XSELDHVNAME. 05 SEL-DH-VNAME OCCURS 2 TIMES PIC X(10).
-01 XSELDI. 05 SEL-DI OCCURS 2 TIMES PIC S9(9) COMP.
+01 XSELDI. 05 SEL-DI OCCURS 2 TIMES PIC S9(4) COMP.
 01 DYN-STATEMENT PIC X(80) VALUE "SELECT NAME FROM T".
 01 N PIC S9(4) COMP VALUE 2.
 "#;
@@ -3404,7 +3475,7 @@ SQL{CLOSE C1}.
         [[sql]]\nstatement = 'SELECT NAME FROM T'\ncolumns = [{ name = 'NAME', oracle-type = 1, oracle-length = 5, nullable = 0 }]\n";
     let (out, result, _) = outcome_with(toml, &program(procedure), Some(OracleOptions::default()));
     assert_eq!(result, Ok(0), "{out}");
-    assert_eq!(out, "[AAA  ]\n[BBB  ]\n+000000000+000000000\n+0000000000\n", "{out}");
+    assert_eq!(out, "[AAA  ]\n[BBB  ]\n+0000+0000\n+0000000000\n", "{out}");
 }
 
 /// The buffers of the external datatype INTEGER (3) and the indicators of Oracle dynamic SQL
@@ -3428,8 +3499,8 @@ fn oracle_method_4_integer_byte_order() {
    05 SELDVAR OCCURS 1 TIMES. 10 SELDV PIC S9(9) {sqlda}. 10 SELDFMT PIC S9(9) {sqlda}. 10 SELDVLN PIC S9(9) {sqlda}.
       10 SELDFMTL PIC S9(4) {sqlda}. 10 SELDVTYP PIC S9(4) {sqlda}. 10 SELDI PIC S9(9) {sqlda}.
       10 SELDH-VNAME PIC S9(9) {sqlda}. 10 SELDH-MAX-VNAMEL PIC S9(4) {sqlda}. 10 SELDH-CUR-VNAMEL PIC S9(4) {sqlda}.
-01 BND-NUM PIC S9(9) {buffers}. 01 BND-DI PIC S9(9) {buffers}.
-01 SEL-NUM PIC S9(9) {buffers}. 01 SEL-DI PIC S9(9) {buffers}.
+01 BND-NUM PIC S9(9) {buffers}. 01 BND-DI PIC S9(4) {sqlda}.
+01 SEL-NUM PIC S9(9) {buffers}. 01 SEL-DI PIC S9(4) {sqlda}.
 01 SEL-NAME PIC X(10). 01 NULL-STATUS PIC S9(9) {sqlda}.
 01 SHOWN PIC -(10)9.
 01 DYN-STATEMENT PIC X(80) VALUE \"SELECT EMPNO FROM EMP WHERE DEPTNO = :D\"."
@@ -3484,7 +3555,8 @@ SQL{CLOSE C1}.
     // Micro Focus, little-endian: COMP-5 for the SQLDA and the buffers, as the note of 11-3 says.
     let (out, result, _) = micro_focus(&|| outcome_with(&toml(1), &program("COMP-5", "COMP-5"), Some(OracleOptions::default())));
     assert_eq!((out.as_str(), result), (expected, Ok(0)));
-    // A COMP buffer there holds 1 as 00 00 00 01, which the machine reads as 16777216.
+    // A COMP buffer there holds 1 as 00 00 00 01, which the machine reads as 16777216. The indicators stay COMP-5 with the
+    // SQLDA, as one in COMP is refused (USQ053, `oracle_method_4_indicators_big_endian_usq053_11_3`).
     let (out, result, _) = micro_focus(&|| outcome_with(&toml(16777216), &program("COMP-5", "COMP"), Some(OracleOptions::default())));
     assert_eq!(result, Ok(0), "{out}");
     // Without a rule for the byte order nothing is executed.
@@ -3492,6 +3564,281 @@ SQL{CLOSE C1}.
     let errors = lowered_with(&program("COMP", "COMP"), Some(OracleOptions::default())).map(|_| ()).unwrap_err();
     NO_BYTE_ORDER.with(|n| n.set(false));
     assert!(errors.iter().any(|e| e.contains("run.byte-order")), "{errors:?}");
+}
+
+/// A program of Oracle dynamic SQL Method 4 which shows its indicators, for the tests below. `sqlda`: the USAGE of
+/// the SQLDA; `address`: the PICTURE of its addresses, S9(9), or S9(18) of the 64-bit SQLDA, which also has SELDFILL1
+/// and SELDFILL2 (Pro*COBOL Programmer's Guide 26, Figure 11-1 "(64 bit)"); `indicator`: the PICTURE and USAGE of the
+/// indicators, which have `before` until the FETCH; `rows`: also FOR :n of FETCH and EXECUTE.
+fn method_4_indicators(sqlda: &str, address: &str, indicator: &str, before: i32, rows: bool) -> String {
+    let fill = |name: &str| if address == "S9(18)" { format!("10 {name} PIC S9(9) {sqlda}.") } else { String::new() };
+    let descriptor = |p: &str, group: &str, table: &str| {
+        format!(
+            "01 {group}. 05 SQLDNUM PIC S9(9) {sqlda}. 05 SQLDFND PIC S9(9) {sqlda}.
+   05 {table} OCCURS 3 TIMES. 10 {p}DV PIC {address} {sqlda}. 10 {p}DFMT PIC {address} {sqlda}. 10 {p}DVLN PIC S9(9) {sqlda}.
+      10 {p}DFMTL PIC S9(4) {sqlda}. 10 {p}DVTYP PIC S9(4) {sqlda}. 10 {p}DI PIC {address} {sqlda}.
+      10 {p}DH-VNAME PIC {address} {sqlda}. 10 {p}DH-MAX-VNAMEL PIC S9(4) {sqlda}. 10 {p}DH-CUR-VNAMEL PIC S9(4) {sqlda}. {}
+      10 {p}DI-VNAME PIC {address} {sqlda}. 10 {p}DI-MAX-VNAMEL PIC S9(4) {sqlda}. 10 {p}DI-CUR-VNAMEL PIC S9(4) {sqlda}. {}
+      10 {p}DFCLP PIC {address} {sqlda}. 10 {p}DFCRCP PIC {address} {sqlda}.",
+            fill(&format!("{p}DFILL1")),
+            fill(&format!("{p}DFILL2"))
+        )
+    };
+    let data = format!(
+        "{}\n{}
+01 XSELDI. 05 G1 PIC X(2) VALUE \"<<\". 05 SEL-DI OCCURS 4 TIMES {indicator}. 05 G2 PIC X(2) VALUE \">>\".
+01 XBNDDI. 05 BND-DI OCCURS 3 TIMES {indicator}.
+01 XSELDV. 05 SEL-DV OCCURS 3 TIMES PIC X(4) VALUE \"****\". 01 XBNDDV. 05 BND-DV OCCURS 3 TIMES PIC X(2).
+01 J PIC S9(4) COMP. 01 N PIC S9(4) COMP VALUE 3. 01 SHOWN PIC -(7)9.
+01 STMT-1 PIC X(80) VALUE \"SELECT A, B, C FROM T WHERE D = :D AND E = :E\".
+01 STMT-2 PIC X(80) VALUE \"SELECT V FROM T2\". 01 STMT-3 PIC X(80) VALUE \"INSERT INTO T2 VALUES (:V)\".",
+        descriptor("SEL", "SELDSC", "SELDVAR"),
+        descriptor("BND", "BNDDSC", "BNDDVAR")
+    );
+    // A bind variable which is NULL before one which is not, and a row with a cut text, a NULL and a whole text.
+    let one = r#"
+MOVE 2 TO SQLDNUM IN BNDDSC. MOVE 3 TO SQLDNUM IN SELDSC.
+PERFORM VARYING J FROM 1 BY 1 UNTIL J > 3
+    MOVE 1 TO SELDVTYP(J) BNDDVTYP(J)
+    MOVE 4 TO SELDVLN(J)
+    MOVE 2 TO BNDDVLN(J)
+    CALL "SQLADR" USING SEL-DV(J) SELDV(J)
+    CALL "SQLADR" USING SEL-DI(J) SELDI(J)
+    CALL "SQLADR" USING BND-DV(J) BNDDV(J)
+    CALL "SQLADR" USING BND-DI(J) BNDDI(J)
+END-PERFORM.
+MOVE BEFORE-FETCH TO SEL-DI(1) SEL-DI(2) SEL-DI(3) SEL-DI(4).
+MOVE "AA" TO BND-DV(1). MOVE -1 TO BND-DI(1).
+MOVE "BB" TO BND-DV(2). MOVE 0 TO BND-DI(2).
+SQL{PREPARE S1 FROM :STMT-1}.
+SQL{DECLARE C1 CURSOR FOR S1}.
+SQL{OPEN C1 USING DESCRIPTOR BNDDSC}.
+SQL{FETCH C1 USING DESCRIPTOR SELDSC}.
+DISPLAY SEL-DV(1) "|" SEL-DV(2) "|" SEL-DV(3) "|" G1 G2.
+PERFORM VARYING J FROM 1 BY 1 UNTIL J > 4 MOVE SEL-DI(J) TO SHOWN DISPLAY SHOWN END-PERFORM.
+SQL{CLOSE C1}.
+"#;
+    // Three rows of one item: indicators one after the other, without a word between them.
+    let more = r#"
+MOVE 1 TO SQLDNUM IN BNDDSC SQLDNUM IN SELDSC.
+MOVE BEFORE-FETCH TO SEL-DI(1) SEL-DI(2) SEL-DI(3) SEL-DI(4).
+SQL{PREPARE S2 FROM :STMT-2}.
+SQL{DECLARE C2 CURSOR FOR S2}.
+SQL{OPEN C2}.
+SQL{FOR :N FETCH C2 USING DESCRIPTOR SELDSC}.
+DISPLAY SEL-DV(1) "|" SEL-DV(2) "|" G1 G2.
+PERFORM VARYING J FROM 1 BY 1 UNTIL J > 4 MOVE SEL-DI(J) TO SHOWN DISPLAY SHOWN END-PERFORM.
+SQL{CLOSE C2}.
+MOVE "V1" TO BND-DV(1). MOVE "V2" TO BND-DV(2). MOVE "V3" TO BND-DV(3).
+MOVE 0 TO BND-DI(1) BND-DI(3). MOVE -1 TO BND-DI(2).
+SQL{PREPARE S3 FROM :STMT-3}.
+SQL{FOR :N EXECUTE S3 USING DESCRIPTOR BNDDSC}.
+"#;
+    let procedure = format!("{one}{}", if rows { more } else { "" }).replace("BEFORE-FETCH", &before.to_string()).replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+    format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+}
+
+/// The answers for [`method_4_indicators`]: "ABCあい", 7 bytes in JA16SJIS, a NULL and "X"; and three rows, a text of 32768
+/// bytes, one of `length` and a NULL.
+fn method_4_indicator_rows(length: usize) -> String {
+    format!(
+        "environment = {{ NLS_LANG = 'JAPANESE_JAPAN.JA16SJIS' }}\nother-sql = {{ sqlcode = 0 }}
+[[sql]]\nstatement = 'SELECT A, B, C FROM T WHERE D = :D AND E = :E'\nrows = [['ABC\u{3042}\u{3044}', {{ null = true }}, 'X']]
+[[sql]]\nstatement = 'SELECT V FROM T2'\nrows = [['{}'], ['{}'], [{{ null = true }}]]\n",
+        "a".repeat(32768),
+        "b".repeat(length)
+    )
+}
+
+/// The indicators whose addresses are in SELDI and BNDDI of Oracle dynamic SQL Method 4 have 2 bytes, and those of the
+/// rows of FOR :n are 2 bytes apart (T0632): these are "data buffers that store indicator-variable values" (Pro*COBOL
+/// Programmer's Guide 10.2, 11-8; 19 and 26, GUID-50504330), an indicator variable "must be declared as a 2-byte integer"
+/// (5-3), and SEL-DI and BND-DI are PIC S9(4) COMP (Figure 11-1 on 11-4; 11-29; Sample Program 10, 11-32, 11-33, GUID-C057FFDB).
+/// FOR :n takes an array of short (Pro*C/C++ Programmer's Guide 19c, 15.6.19, GUID-94EB52EA; short **I, 15.2.3,
+/// GUID-54CB400D). A NULL sets -1, a cut text "a positive integer", else 0 (11-8). That this
+/// integer is the length, and -2 above 32767, is inferred from what 5-3 says of an indicator variable; and that it is in bytes, as 5-3
+/// has characters for "multibyte Globalization Support host variables", the PIC N (4-23), which dynamic SQL does not take (4-29). The neighbours of an indicator stay as they are. With the
+/// 64-bit SQLDA too, whose addresses are S9(18).
+#[test]
+fn oracle_method_4_indicators_have_2_bytes_5_3_11_4_11_8() {
+    let shown = |numbers: [i64; 4]| numbers.iter().map(|n| format!("{n:>8}\n")).collect::<String>();
+    for (micro_focus, address, length) in [(false, "S9(9)", 9000), (true, "S9(9)", 32767), (true, "S9(18)", 32767), (false, "S9(18)", 9000)] {
+        // COMP with the rules of IBM; COMP-5 for a byte-swapped platform (11-3).
+        let usage = if micro_focus { "COMP-5" } else { "COMP" };
+        MICRO_FOCUS.with(|m| m.set(micro_focus));
+        let (out, result, d) = outcome_with(&method_4_indicator_rows(length), &method_4_indicators(usage, address, &format!("PIC S9(4) {usage}"), 99, true), Some(OracleOptions::default()));
+        MICRO_FOCUS.with(|m| m.set(false));
+        assert_eq!(result, Ok(0), "{usage} {address}: {out}");
+        let expected = format!("ABC |****|X   |<<>>\n{}aaaa|bbbb|<<>>\n{}", shown([7, -1, 0, 99]), shown([-2, length as i64, -1, 99]));
+        assert_eq!(out, expected, "{usage} {address}");
+        let sent = |start: &str| d.statements().iter().find(|s| s.text.contains(start)).unwrap_or_else(|| panic!("{start}: {:?}", d.statements())).values.clone();
+        let value = |name: &str, v: Option<&str>| (name.to_string(), v.map(str::to_string));
+        assert_eq!(sent("OPEN C1"), [value(":D", None), value(":E", Some("BB"))], "{usage} {address}");
+        assert_eq!(sent("EXECUTE S3"), [value(":V(1)", Some("V1")), value(":V(2)", None), value(":V(3)", Some("V3"))], "{usage} {address}");
+    }
+}
+
+/// A FETCH of Method 4 which cuts a text warns as any other (T0645): SQLWARN1 "is set if a truncated column value was assigned to
+/// an output host variable" (Pro*COBOL Programmer's Guide 10.2, 8-9; SQLWARN0 with it, 8-8), SQLSTATE is 01004, "string data -
+/// right truncation" (Table 8-4 on 8-23), and WHENEVER SQLWARNING acts (8-11); not where nothing is cut. Where SELDI has no
+/// address the rules of a host variable without an indicator hold: refused with MODE=ORACLE (4-20 against 5-5), cut with a warning
+/// with DBMS=V8 (7-4), but refused there with FOR :n (8.0.5, 10-6). A NUMBER is not cut for its buffer of characters: "If the
+/// host variable is too short for the number, scientific notation is used" (12.2, 4-8), as for a host variable, right-justified (11-28).
+#[test]
+fn oracle_method_4_cut_text_warns_8_8_8_9_4_20() {
+    let shown = |numbers: [i64; 4]| numbers.iter().map(|n| format!("{n:>8}\n")).collect::<String>();
+    // The indicators in COMP-5 with the rules of Micro Focus (11-3); SQLWARN1 in the SQLCA, and what the FETCH told.
+    let told = " END-EXEC. DISPLAY \"[\" SQLWARN0 SQLWARN1 \"] \" SQLSTATE.";
+    let program = |usage: &str, rows: bool| {
+        let source = method_4_indicators(usage, "S9(9)", &format!("PIC S9(4) {usage}"), 99, rows).replace("10 SQLWARN0 PIC X.", "10 SQLWARN0 PIC X. 10 SQLWARN1 PIC X.");
+        source.replace("USING DESCRIPTOR SELDSC END-EXEC.", &format!("USING DESCRIPTOR SELDSC{told}"))
+    };
+    let expected = format!("[WW] 01004\nABC |****|X   |<<>>\n{}[WW] 01004\naaaa|bbbb|<<>>\n{}", shown([7, -1, 0, 99]), shown([-2, 300, -1, 99]));
+    for (micro_focus, usage) in [(false, "COMP"), (true, "COMP-5")] {
+        MICRO_FOCUS.with(|m| m.set(micro_focus));
+        let (out, result, _) = outcome_with(&method_4_indicator_rows(300), &program(usage, true), Some(OracleOptions::default()));
+        MICRO_FOCUS.with(|m| m.set(false));
+        assert_eq!((out.as_str(), result), (expected.as_str(), Ok(0)), "{usage}");
+    }
+    let one = |row: &str| format!("environment = {{ NLS_LANG = 'JAPANESE_JAPAN.JA16SJIS' }}\nother-sql = {{ sqlcode = 0 }}\n[[sql]]\nstatement = 'SELECT A, B, C FROM T WHERE D = :D AND E = :E'\nrows = [[{row}]]\n");
+    // A text of two characters, 4 bytes, fits: no warning.
+    let fits = program("COMP", false).replace("DISPLAY SEL-DV(1) \"|\"", "IF SEL-DV(1) = X\"82A082A2\" DISPLAY \"WHOLE\" END-IF.\nDISPLAY \"|\"");
+    let (out, result, _) = outcome_with(&one("'\u{3042}\u{3044}', { null = true }, 'X'"), &fits, Some(OracleOptions::default()));
+    assert_eq!((out.as_str(), result), (format!("[  ] 00000\nWHOLE\n|****|X   |<<>>\n{}", shown([0, -1, 0, 99])).as_str(), Ok(0)));
+    // Three characters, 6 bytes: two of them, and the paragraph of WHENEVER SQLWARNING.
+    let whenever = fits.replace(" END-EXEC. DISPLAY \"[\"", " END-EXEC. EXEC SQL WHENEVER SQLWARNING CONTINUE END-EXEC. DISPLAY \"[\"").replace("EXEC SQL FETCH C1", "EXEC SQL WHENEVER SQLWARNING DO PERFORM WARNED END-EXEC. EXEC SQL FETCH C1");
+    let whenever = format!("{whenever}\nSTOP RUN.\nWARNED.\nDISPLAY \"WARNED\".\n");
+    let three = one("'\u{3042}\u{3044}\u{3046}', { null = true }, 'X'");
+    let (out, result, _) = outcome_with(&three, &whenever, Some(OracleOptions::default()));
+    assert_eq!((out.as_str(), result), (format!("WARNED\n[WW] 01004\nWHOLE\n|****|X   |<<>>\n{}", shown([6, -1, 0, 99])).as_str(), Ok(0)));
+    // No address in SELDI.
+    let without = |rows: bool| program("COMP", rows).replace("CALL \"SQLADR\" USING SEL-DI(J) SELDI(J)", "MOVE 0 TO SELDI(J)");
+    let failed = outcome_with(&one("'ABC\u{3042}\u{3044}', 'Y', 'X'"), &without(false), Some(OracleOptions::default()));
+    let why = failed.1.unwrap_err();
+    assert!(
+        failed.0.is_empty() && why.contains("has \"ABC\u{3042}\u{3044}\" for the buffer of select-list item 1 (SELDV(1), SELDI(1)), which has 4 bytes and no indicator") && why.contains("on page 4-20 that this is an error with MODE=ORACLE, on 5-5 that it is not"),
+        "{}{why}",
+        failed.0
+    );
+    let v8 = || Some(OracleOptions::of(&[&["DBMS=V8".to_string()]]).unwrap());
+    let (out, result, _) = outcome_with(&one("'ABC\u{3042}\u{3044}', 'Y', 'X'"), &without(false), v8());
+    assert_eq!((out.as_str(), result), (format!("[WW] 01004\nABC |Y   |X   |<<>>\n{}", shown([99, 99, 99, 99])).as_str(), Ok(0)));
+    let rows = format!("{}[[sql]]\nstatement = 'SELECT V FROM T2'\nrows = [['ABCDE'], ['B'], ['C']]\n", one("'A', 'Y', 'X'"));
+    let failed = outcome_with(&rows, &without(true), v8());
+    let why = failed.1.unwrap_err();
+    assert!(failed.0.starts_with("[  ] 00000\nA   |Y   |X   |") && why.contains("for the buffer of select-list item 1 (SELDV(1), SELDI(1)), which has 4 bytes and no indicator: with DBMS=V7 or V8"), "{}{why}", failed.0);
+    // Numbers: the example of 4-8 in a buffer of 6 bytes, and one which is too short for that form.
+    let six = program("COMP", false).replace("PIC X(4) VALUE \"****\"", "PIC X(6) VALUE \"******\"").replace("MOVE 4 TO SELDVLN(J)", "MOVE 6 TO SELDVLN(J)");
+    let (out, result, _) = outcome_with(&one("'AB', 123456789, 7654"), &six, Some(OracleOptions::default()));
+    assert_eq!((out.as_str(), result), (format!("[  ] 00000\nAB    |1.2E08|  7654|<<>>\n{}", shown([0, 0, 0, 99])).as_str(), Ok(0)));
+    let failed = outcome_with(&one("'AB', 12345, 7654"), &program("COMP", false), Some(OracleOptions::default()));
+    let why = failed.1.unwrap_err();
+    assert!(
+        failed.0.is_empty() && why.contains("not supported: the number 12345 for select-list item 2, whose buffer has room for 4 characters (SELDVLN(2)), as it is too short even for the form of the example") && why.contains("12.2, 4-8"),
+        "{}{why}",
+        failed.0
+    );
+}
+
+/// An indicator of Method 4 which is a number but no signed binary of 2 bytes is the point USQ095 (T0632): the example "Declare
+/// the SQLDAs" has SEL-DI PIC S9(9) COMP (Pro*COBOL Programmer's Guide 10.2, 11-18; the same in every guide to 26, 11.6.2,
+/// GUID-6F093975), against 5-3 and 11-4, and no page tells what it gets. Refused before anything runs, at the default and
+/// at `measured`, which has no source; with `unguaranteed` 2 bytes at the address are read and written, so that a NULL is
+/// not -1 in the item. Also in a contained program, whose GLOBAL items are those of the program around it. What is no
+/// number is not looked at.
+#[test]
+fn oracle_method_4_indicators_of_other_sizes_usq095_11_18() {
+    let micro_focus = |on: bool, f: &dyn Fn() -> (String, Result<i32, String>, Described)| {
+        MICRO_FOCUS.with(|m| m.set(on));
+        let out = f();
+        MICRO_FOCUS.with(|m| m.set(false));
+        out
+    };
+    let errors = |source: &str| lowered_with(source, Some(OracleOptions::default())).map(|_| ()).unwrap_err();
+    for (indicator, size) in [("PIC S9(9) COMP", 4), ("PIC S9(4) COMP-3", 3), ("PIC S9(4)", 4), ("PIC S9(18) COMP", 8), ("COMP-1", 4), ("PIC 9(4) COMP", 2)] {
+        let source = method_4_indicators("COMP", "S9(9)", indicator, 0, false);
+        for level in [None, Some("USQ095=measured")] {
+            let refused = level.map_or_else(|| errors(&source), |l| with_unspecified(l, || errors(&source)));
+            for (item, field) in [("SEL-DI", "SELDI"), ("BND-DI", "BNDDI")] {
+                let place = format!("not supported: the indicator {item} of CALL \"SQLADR\", whose address goes into {field}, is no signed 2-byte binary integer: it has {size} bytes");
+                assert!(refused.iter().any(|e| e.contains(&place) && e.ends_with(&unspecified_text("USQ095", level))), "{indicator} {level:?}: {refused:?}");
+            }
+        }
+    }
+    // PIC X(2) has the 2 bytes, whatever they are.
+    assert!(lowered_with(&method_4_indicators("COMP", "S9(9)", "PIC X(2)", 0, false).replace("MOVE SEL-DI(J) TO SHOWN", "CONTINUE").replace("MOVE -1 TO", "MOVE X'FFFF' TO"), Some(OracleOptions::default())).is_ok());
+    // The table of the example, in both orders of the bytes: 7 is the length of the cut text.
+    for (is_micro_focus, usage, cut, null) in [(false, "COMP", 7 * 65536, -65536), (true, "COMP-5", 7, 65535)] {
+        let source = method_4_indicators(usage, "S9(9)", &format!("PIC S9(9) {usage}"), 0, false);
+        let (out, result, d) = with_unspecified("USQ095=unguaranteed", || micro_focus(is_micro_focus, &|| outcome_with(&method_4_indicator_rows(1), &source, Some(OracleOptions::default()))));
+        assert_eq!((out, result), (format!("ABC |****|X   |<<>>\n{cut:>8}\n{null:>8}\n       0\n       0\n"), Ok(0)), "{usage}");
+        let opened = d.statements().iter().find(|s| s.text.contains("OPEN C1")).expect("it was opened");
+        assert_eq!(opened.values, [(":D".to_string(), None), (":E".to_string(), Some("BB".to_string()))], "{usage}");
+    }
+    // Without a sign the 2 bytes of -1 are no -1 in the item.
+    let unsigned = method_4_indicators("COMP", "S9(9)", "PIC 9(4) COMP", 0, false);
+    assert!(errors(&unsigned).iter().any(|e| e.contains("it has 2 bytes and no sign: ")));
+    let (out, result, _) = with_unspecified("USQ095=unguaranteed", || outcome_with(&method_4_indicator_rows(1), &unsigned, Some(OracleOptions::default())));
+    assert!(result == Ok(0) && out.starts_with("ABC |****|X   |<<>>\n       7\n") && !out.contains("-1\n"), "{out}");
+    let programs = with_unspecified("USQ095=unguaranteed", || lowered_with(&method_4_indicators("COMP", "S9(9)", "PIC S9(9) COMP", 0, false), Some(OracleOptions::default()))).unwrap();
+    let notices: Vec<&str> = programs[0].unspecified_notices.iter().map(|n| n.code.as_str()).collect();
+    assert_eq!(notices, ["USQ095"]);
+    // A contained program, with the items of the one around it: the indicator, and the length field of USQ053.
+    let nested = |call: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.
+01 SELDSC GLOBAL. 05 SELDVAR OCCURS 3 TIMES. 10 SELDV PIC S9(9) COMP-5. 10 SELDI PIC S9(9) COMP-5.
+01 XSELDI GLOBAL. 05 SEL-DI OCCURS 3 TIMES PIC S9(9) COMP-5. 01 VC GLOBAL. 05 VC-LEN PIC S9(4) COMP. 05 VC-ARR PIC X(4).
+PROCEDURE DIVISION.\nCALL \"Q\". STOP RUN.
+IDENTIFICATION DIVISION.\nPROGRAM-ID. Q.\nPROCEDURE DIVISION.\nCALL \"SQLADR\" USING {call}.\nEND PROGRAM Q.\nEND PROGRAM P.\n"
+        )
+    };
+    let refused = errors(&nested("SEL-DI(1) SELDI(1)"));
+    assert!(refused.iter().any(|e| e.contains("the indicator SEL-DI of CALL") && e.ends_with(&unspecified_text("USQ095", None))), "{refused:?}");
+    MICRO_FOCUS.with(|m| m.set(true));
+    let refused = errors(&nested("VC SELDV(1)"));
+    MICRO_FOCUS.with(|m| m.set(false));
+    assert!(refused.iter().any(|e| e.contains("the buffer VC of CALL \"SQLADR\" begins with VC-LEN") && e.ends_with(&unspecified_text("USQ053", None))), "{refused:?}");
+}
+
+/// With little-endian rules (Micro Focus) an indicator whose address goes into SELDI or BNDDI is COMP-5: "For byte-swapped platforms,
+/// use COMP5 instead of COMP when declaring a SQLDA" (Pro*COBOL Programmer's Guide 10.2, 11-3), as "Oracle libraries expect binary
+/// numbers to be stored in Little Endian format (machine format)" (19c, F.1.2, GUID-5EBBE48C). COMP is big-endian there, and a length
+/// of 7 would show as 1792. Whether the precompiler makes it COMP-5 is the point USQ053 (Getting Started for Windows 10.2, 2-2), which
+/// no level accepts; so for the item and for its group, which is no length field of a VARCHAR. COMP-5 runs, and so does COMP with
+/// MAKESYN "COMP-5" = "COMP" (19c, F.1.1, GUID-68A666E6), with the same values (T0632).
+#[test]
+fn oracle_method_4_indicators_big_endian_usq053_11_3() {
+    let item = method_4_indicators("COMP-5", "S9(9)", "PIC S9(4) COMP", 99, true);
+    let group = item.replace("USING SEL-DI(J) ", "USING XIND ").replace("USING BND-DI(J) ", "USING XBNDDI ").replace("01 XSELDI.", "01 XIND. 05 XI PIC S9(4) COMP OCCURS 3. 01 XSELDI.");
+    for (source, items) in [(&item, ["SEL-DI", "BND-DI"]), (&group, ["XI", "BND-DI"])] {
+        for level in [None, Some("unguaranteed"), Some("measured")] {
+            let lowered = || with_micro_focus_lowered(source);
+            let refused = level.map_or_else(lowered, |l| with_unspecified(l, lowered));
+            for (item, field) in items.iter().zip(["SELDI", "BNDDI"]) {
+                let place = format!("not supported: the indicator {item} of CALL \"SQLADR\", whose address goes into {field}, is COMP (big-endian) here");
+                assert!(
+                    refused.iter().any(|e| e.contains(&place) && e.contains("10.2, 11-3") && e.contains("MAKESYN") && e.contains(&unspecified_text("USQ053", level)) && e.ends_with("no level accepts it)")),
+                    "{level:?}: {refused:?}"
+                );
+            }
+            assert!(!refused.iter().any(|e| e.contains("as the length field of VARCHAR")), "{refused:?}");
+        }
+    }
+    // A PIC S9(9) COMP is refused by its size first, and by its order where the size is accepted.
+    let wide = method_4_indicators("COMP-5", "S9(9)", "PIC S9(9) COMP", 0, false);
+    assert!(with_micro_focus_lowered(&wide).iter().any(|e| e.contains("it has 4 bytes") && e.contains(&unspecified_text("USQ095", None))));
+    assert!(with_unspecified("USQ095=unguaranteed", || with_micro_focus_lowered(&wide)).iter().any(|e| e.contains("SEL-DI of CALL \"SQLADR\"") && e.contains(&unspecified_text("USQ053", None))));
+    // COMP-5, and COMP which MAKESYN makes COMP-5, in the SQLDA too.
+    let toml = method_4_indicator_rows(300);
+    let shown = |numbers: [i64; 4]| numbers.iter().map(|n| format!("{n:>8}\n")).collect::<String>();
+    let expected = format!("ABC |****|X   |<<>>\n{}aaaa|bbbb|<<>>\n{}", shown([7, -1, 0, 99]), shown([-2, 300, -1, 99]));
+    let native = method_4_indicators("COMP-5", "S9(9)", "PIC S9(4) COMP-5", 99, true);
+    let (out, result, _) = with_micro_focus(&|| outcome_with(&toml, &native, Some(OracleOptions::default())));
+    assert_eq!((out.as_str(), result), (expected.as_str(), Ok(0)));
+    let makesyn = format!("$SET MAKESYN \"COMP-5\" = \"COMP\"\n{}", method_4_indicators("COMP", "S9(9)", "PIC S9(4) COMP", 99, true));
+    let (out, result, _) = ran(&[micro_focus_model(&makesyn)], true, Some(&description(&toml)));
+    assert_eq!((out.as_str(), result), (expected.as_str(), Ok(0)));
 }
 
 /// A program of Oracle dynamic SQL Method 4 with buffers of the external datatypes VARCHAR (9),
@@ -3878,8 +4225,8 @@ DISPLAY \"NOT HERE\"."
 /// "Oracle assigned a truncated column value to the host variable, but could not assign the original length of the
 /// column value to the indicator variable because the number was too large" (5-3; 4-19: "the original column value
 /// could not be determined (a LONG column, for example)"), text and RAW alike, with SQLWARN as for any cut (4-18).
-/// 32767 is put. A length which a 2-byte integer holds but the PICTURE of the indicator does not (S9(4) COMP by the
-/// rules of IBM) is refused before the host variable or the indicator gets anything.
+/// 32767 is put. A length which a 2-byte integer holds but the PICTURE of the indicator does not is refused before the host
+/// variable or the indicator gets anything: with S9(4) COMP by the rules of IBM it is the point USQ097, which `unguaranteed` takes.
 #[test]
 fn indicator_minus_2_where_the_length_is_too_large_4_19_5_3() {
     let source = |usage: &str| {
@@ -3909,14 +4256,348 @@ MOVE I1 TO SHOWN. DISPLAY \"I1\" SHOWN. MOVE I2 TO SHOWN. DISPLAY \"I2\" SHOWN. 
     let (out, result, _) = outcome_with(&toml(32767, 32767, 5), &source("COMP-5"), Some(OracleOptions::default()));
     assert_eq!((out.as_str(), result), ("CODE     0 W 01004\nAAAA BBBB +0004 CCCC\nI1 32767\nI2 32767\nI3     5\n", Ok(0)));
     // 10000 fits a 2-byte integer but not the PICTURE of S9(4) COMP: nothing runs after the SELECT.
-    let (out, result, _) = outcome_with(&toml(10000, 1, 1), &source("COMP"), Some(OracleOptions::default()));
-    assert_eq!(out, "");
+    let comp = || outcome_with(&toml(10000, 4, 5), &source("COMP"), Some(OracleOptions::default()));
+    for level in [None, Some("USQ097=measured")] {
+        let (out, result, _) = level.map_or_else(comp, |l| with_unspecified(l, comp));
+        let failed = result.unwrap_err();
+        assert!(out.is_empty() && failed.contains("not supported: 10000 into I1, whose 2 bytes hold it but whose PICTURE is too short for it") && failed.contains(&unspecified_text("USQ097", level)), "{level:?}: {out}{failed}");
+    }
+    let (out, result, _) = with_unspecified("USQ097=unguaranteed", comp);
+    assert_eq!((out.as_str(), result), ("CODE     0 W 01004\nAAAA BBBB +0004 CCCC\nI1 10000\nI2     0\nI3     5\n", Ok(0)));
+    // One of DISPLAY has not the bytes of an integer.
+    let (out, result, _) = outcome_with(&toml(10000, 1, 1), &source(""), Some(OracleOptions::default()));
     let failed = result.unwrap_err();
     assert!(
-        failed.contains("not supported: the indicator I1 of :X gets 10000, the length of the value which is cut for it, which a 2-byte integer holds but its PICTURE does not")
+        out.is_empty()
+            && failed.contains("not supported: the indicator I1 of :X gets 10000, the length of the value which is cut for it, which a 2-byte integer holds but its PICTURE does not")
             && failed.contains("gets the length, -2 only where it is too large for it (4-19, 5-3)"),
-        "{failed}"
+        "{out}{failed}"
     );
+}
+
+/// Binary host variables of `usage` which get numbers in every way: H, F, D and U by SELECT INTO, the group G, the table TH
+/// by a FETCH, I as the indicator of a double-byte text cut to X, by a block and a CALL, and from the items of an ANSI
+/// descriptor. For the tests of T0647.
+fn binary_host_variables(usage: &str) -> String {
+    let show = |names: &[&str]| names.iter().map(|n| format!("MOVE {n} TO SHOWN. DISPLAY \"{n}\" SHOWN.\n")).collect::<String>();
+    let data = format!(
+        "01 H PIC S9(4) {usage}. 01 F PIC S9(9) {usage}. 01 D PIC S9(18) {usage}. 01 U PIC 9(4) {usage}.
+01 G. 05 GA PIC S9(4) {usage}. 05 GB PIC S9(9) {usage}. 01 TH-TAB. 05 TH PIC S9(4) {usage} OCCURS 2.
+01 X PIC X(4). 01 I PIC S9(4) {usage}. 01 J PIC S9(4) {usage}. 01 K PIC S9(4) {usage}.
+01 DYN PIC X(30) VALUE \"SELECT V, W FROM T4\". 01 T1 PIC S9(9) COMP VALUE 1. 01 T3 PIC S9(9) COMP VALUE 3. 01 L2 PIC S9(9) COMP VALUE 4.
+01 SHOWN PIC -(19)9."
+    );
+    let procedure = format!(
+        "SQL{{SELECT A, B, C, E INTO :H, :F, :D, :U FROM T1}}.
+{}SQL{{SELECT A, B INTO :G FROM T2}}.
+{}SQL{{DECLARE c CURSOR FOR SELECT A FROM T3}}. SQL{{OPEN c}}. SQL{{FETCH c INTO :TH}}.
+{}SQL{{SELECT V INTO :X:I FROM T5}}. IF X = X\"82A082A0\" DISPLAY \"SJIS\" END-IF.
+{}SQL{{EXECUTE BEGIN p(:H); END;}}. SQL{{CALL q(:F)}}.
+{}SQL{{PREPARE s FROM :DYN}}. SQL{{DECLARE c2 CURSOR FOR s}}. SQL{{ALLOCATE DESCRIPTOR 'out'}}. SQL{{SET DESCRIPTOR 'out' COUNT = 2}}.
+SQL{{SET DESCRIPTOR 'out' VALUE 1 TYPE = :T1, LENGTH = :L2, REF INDICATOR = :J}}.
+SQL{{SET DESCRIPTOR 'out' VALUE 2 TYPE = :T3, LENGTH = :L2}}. SQL{{OPEN c2}}. SQL{{FETCH c2 INTO DESCRIPTOR 'out'}}.
+SQL{{GET DESCRIPTOR 'out' VALUE 1 :K = INDICATOR}}. SQL{{GET DESCRIPTOR 'out' VALUE 2 :H = DATA}}.
+{}",
+        show(&["H", "F", "D", "U"]),
+        show(&["GA", "GB"]),
+        show(&["TH(1)", "TH(2)"]),
+        show(&["I"]),
+        show(&["H", "F"]),
+        show(&["J", "K", "H"])
+    )
+    .replace("SQL{", "EXEC SQL ")
+    .replace('}', " END-EXEC");
+    format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+}
+
+/// The answers for [`binary_host_variables`]: `first` is the row of the first SELECT.
+fn binary_answers(first: &str) -> String {
+    let row = |statement: &str, rows: &str| answer(statement, &format!("rows = [{rows}]"));
+    format!(
+        "environment = {{ NLS_LANG = 'JAPANESE_JAPAN.JA16SJIS' }}\nother-sql = {{ sqlcode = 0 }}\n{}{}{}{}{}{}{}",
+        row("SELECT A, B, C, E INTO ... FROM T1", first),
+        row("SELECT A, B INTO ... FROM T2", "[10000, 1000000000]"),
+        row("SELECT A FROM T3", "[32767], [-32768]"),
+        row("SELECT V INTO ... FROM T5", &format!("['{}']", "\u{3042}".repeat(10000))),
+        answer("EXECUTE BEGIN p(...", "sqlcode = 0\nsets = { H = 12345 }"),
+        answer("CALL q(...", "sqlcode = 0\nsets = { F = -2147483648 }"),
+        row("SELECT V, W FROM T4", &format!("['{}', 32767]", "\u{3042}".repeat(16383)))
+    )
+}
+
+/// What [`binary_host_variables`] shows with these numbers of the first SELECT.
+fn binary_shown(first: [&str; 4]) -> String {
+    let all = |names: &[&str], values: &[&str]| names.iter().zip(values).map(|(n, v)| format!("{n}{v:>20}\n")).collect::<String>();
+    format!(
+        "{}SJIS\n{}",
+        all(&["H", "F", "D", "U", "GA", "GB", "TH(1)", "TH(2)"], &[first[0], first[1], first[2], first[3], "10000", "1000000000", "32767", "-32768"]),
+        all(&["I", "H", "F", "J", "K", "H"], &["20000", "12345", "-2147483648", "32766", "32766", "32767"])
+    )
+}
+
+/// Pro*COBOL (T0647): a number goes into a binary host variable by its bytes. The INTEGER datatype "is a signed, 2-byte,
+/// 4-byte, or 8-byte binary number" (Programmer's Guide 10.2, 4-5), and "you can convert a CHAR value of 1234 to a 2-byte integer.
+/// But, you cannot convert a CHAR value of 65543 (number too large)" (4-31). COMP-5 of Micro Focus holds a number "to the
+/// largest binary number for which the allocated storage has space" (HRLHLHCLANU943; gor1gbCfj_mv7KpGDb7mTQ: the 9s only tell a
+/// size error), as does COMP-5 of the other rules. So every number of those bytes is taken, by SELECT INTO, a group, a host
+/// table, an indicator, a block, CALL and a descriptor, and one beyond them is refused before anything is put or shown.
+/// An item without a sign: [`unsigned_comp_is_a_2_or_4_byte_unsigned_integer_readme_8_0_5_w28_4_5`].
+#[test]
+fn numbers_in_comp_5_by_their_bytes_4_5_4_31_hrlhlhclanu943() {
+    let options = || Some(OracleOptions::of(&[&["DYNAMIC=ANSI".to_string()]]).unwrap());
+    let source = binary_host_variables("COMP-5");
+    let most = ["32767", "2147483647", "9223372036854775807", "65535"];
+    let least = ["-32768", "-2147483648", "-9223372036854775808", "10000"];
+    for first in [most, least] {
+        let toml = binary_answers(&format!("[{}]", first.join(", ")));
+        let (out, result, _) = with_micro_focus(&|| outcome_with(&toml, &source, options()));
+        assert_eq!((out.as_str(), result), (binary_shown(first).as_str(), Ok(0)), "Micro Focus");
+        let (out, result, _) = outcome_with(&toml, &source, options());
+        assert_eq!((out.as_str(), result), (binary_shown(first).as_str(), Ok(0)), "IBM");
+    }
+    // COMP which MAKESYN makes COMP-5 (19c, F.1.2, GUID-5EBBE48C).
+    let makesyn = format!("$SET MAKESYN \"COMP-5\" = \"COMP\"\n{}", binary_host_variables("COMP"));
+    let (out, result, _) = ran(&[micro_focus_model_with(&makesyn, options().unwrap())], true, Some(&description(&binary_answers(&format!("[{}]", most.join(", "))))));
+    assert_eq!((out.as_str(), result), (binary_shown(most).as_str(), Ok(0)), "MAKESYN");
+    // Beyond the bytes.
+    for (row, of) in [("[32768, 1, 1, 1]", "32768 does not fit into :H"), ("[-32769, 1, 1, 1]", "-32769 does not fit into :H"), ("[1, 2147483648, 1, 1]", "2147483648 does not fit into :F"), ("[1, 1, 1, 65536]", "65536 does not fit into :U")] {
+        let (out, result, _) = with_micro_focus(&|| outcome_with(&binary_answers(row), &source, options()));
+        let failed = result.unwrap_err();
+        assert!(out.is_empty() && failed.contains(of) && failed.contains("SQLSTATE 22003") && failed.contains("4-31, Table 8-4 on 8-24"), "{out}{failed}");
+    }
+}
+
+/// Pro*COBOL (T0647): "unsigned comp will be treated as a 2 or 4 byte unsigned integer" (readme of Pro*COBOL 8.0.5, w28.htm, for 2.0.2
+/// on; the same in the Japanese readmes of 10.1, ch09.htm, and of 11.1), so that an item without a sign takes 0 to 65535 in 2 bytes and
+/// to 4294967295 in 4, and sends them as those numbers, by the rules of IBM and of Micro Focus, COMP-5 and COMP (beyond its PICTURE
+/// the point USQ097). Refused before anything is shown: a number below 0, and in 8 bytes one above the most of a signed INTEGER
+/// (Programmer's Guide 10.2, 4-5), which the readme does not name. One beyond the bytes is an error of Oracle (4-31).
+#[test]
+fn unsigned_comp_is_a_2_or_4_byte_unsigned_integer_readme_8_0_5_w28_4_5() {
+    let source = |usage: &str, var: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}
+01 U PIC 9(4) {usage}. {var} 01 W PIC 9(9) {usage}. 01 B PIC 9(18) {usage}. 01 SHOWN PIC -(19)9.
+PROCEDURE DIVISION.\nEXEC SQL SELECT A, B, C INTO :U, :W, :B FROM T END-EXEC.
+MOVE U TO SHOWN. DISPLAY SHOWN. MOVE W TO SHOWN. DISPLAY SHOWN. MOVE B TO SHOWN. DISPLAY SHOWN.
+EXEC SQL INSERT INTO T VALUES (:U, :W, :B) END-EXEC.\n"
+        )
+    };
+    let toml = |row: [&str; 3]| format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT A, B, C INTO ... FROM T", &format!("rows = [[{}]]", row.join(", "))));
+    for micro_focus in [false, true] {
+        let run = |toml: &str, source: &str| {
+            let run = || outcome_with(toml, source, Some(OracleOptions::default()));
+            if micro_focus { with_micro_focus(&run) } else { run() }
+        };
+        for (usage, var) in [("COMP-5", ""), ("COMP", ""), ("COMP-5", "EXEC SQL VAR U IS UNSIGNED END-EXEC.")] {
+            let source = source(usage, var);
+            for row in [["32767", "2147483647", "9223372036854775807"], ["32768", "2147483648", "0"], ["40000", "3000000000", "1"], ["65535", "4294967295", "9223372036854775807"]] {
+                let (out, result, d) = with_unspecified("USQ097=unguaranteed", || run(&toml(row), &source));
+                assert_eq!((out, result), (row.iter().map(|n| format!("{n:>20}\n")).collect::<String>(), Ok(0)), "{usage} {var} {micro_focus}");
+                let sent = [":U", ":W", ":B"].iter().zip(row).map(|(name, n)| (name.to_string(), Some(n.to_string()))).collect::<Vec<_>>();
+                assert_eq!(d.statements().last().unwrap().values, sent, "{usage} {var} {micro_focus}");
+            }
+            // The sign is the reason, not the PICTURE, also where COMP is cut to it.
+            for (row, of) in [(["-1", "1", "1"], "-1 into :U"), (["-10000", "1", "1"], "-10000 into :U"), (["1", "-1", "1"], "-1 into :W"), (["1", "1", "-1"], "-1 into :B")] {
+                let (out, result, _) = run(&toml(row), &source);
+                unsigned_refused(&out, result, &format!("not supported: {of}, which has no sign: "), "no page gives it a number below 0");
+            }
+            let (out, result, _) = run(&toml(["1", "1", "9223372036854776000.0"]), &source);
+            unsigned_refused(&out, result, "not supported: 9223372036854776000 into :B, which has no sign and 8 bytes: ", "(Pro*COBOL Programmer's Guide 10.2, 4-5)");
+            for (row, of) in [(["65536", "1", "1"], "65536 does not fit into :U"), (["1", "4294967296", "1"], "4294967296 does not fit into :W")] {
+                let (out, result, _) = run(&toml(row), &source);
+                let failed = result.unwrap_err();
+                assert!(out.is_empty() && failed.contains(of) && failed.contains("SQLSTATE 22003"), "{out}{failed}");
+            }
+        }
+        // COMP cut to its PICTURE, at the default level.
+        let (out, result, _) = run(&toml(["40000", "1", "1"]), &source("COMP", ""));
+        let failed = result.unwrap_err();
+        assert!(out.is_empty() && failed.contains("not supported: 40000 into :U, whose 2 bytes hold it") && failed.contains(&unspecified_text("USQ097", None)), "{out}{failed}");
+    }
+}
+
+/// Statements for [`arithmetic_with_what_binary_items_hold_4_5_hrlhlhclanu943`] with items of `usage`.
+fn binary_arithmetic(usage: &str, more: &str) -> String {
+    let show = |statements: &[&str]| statements.iter().map(|s| format!("{s}. DISPLAY SHOWN.\n")).collect::<String>();
+    let most = show(&[
+        "ADD 1 H GIVING SHOWN", "MULTIPLY H BY H GIVING SHOWN", "ADD 1 F GIVING SHOWN", "MULTIPLY 1000 BY F GIVING SHOWN", "ADD 1 W GIVING SHOWN", "MULTIPLY 2 BY W GIVING SHOWN",
+        "COMPUTE SHOWN = H * W + H", "COMPUTE SHOWN = F * F", "COMPUTE SHOWN = W - F - H",
+    ]);
+    let least = show(&["COMPUTE SHOWN = - F", "SUBTRACT 1 FROM F GIVING SHOWN", "COMPUTE SHOWN = H * F", "COMPUTE SHOWN = FUNCTION ABS(F)"]);
+    format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}
+01 H PIC S9(4) {usage}. 01 F PIC S9(9) {usage}. 01 W PIC 9(9) {usage}. 01 K PIC S9(4) {usage}. 01 SHOWN PIC -(19)9.
+PROCEDURE DIVISION.\nEXEC SQL SELECT A, B, C INTO :H, :F, :W FROM T1 END-EXEC.
+DISPLAY H. DISPLAY F. DISPLAY W.\n{most}IF W > F AND F > H DISPLAY \"IN ORDER\" END-IF.
+EXEC SQL INSERT INTO T VALUES (:H, :F, :W) END-EXEC.
+{more}EXEC SQL SELECT A, B INTO :H, :F FROM T2 END-EXEC.\nDISPLAY H. DISPLAY F.\n{least}EXEC SQL INSERT INTO T VALUES (:H, :F, :W) END-EXEC.\n"
+    )
+}
+
+/// Pro*COBOL (T0649): what a binary item holds beyond its PICTURE goes into arithmetic, DISPLAY and SQL whole, and no
+/// intermediate result overflows: COMP-5 (HRLHLHCLANU943; an INTEGER of 2 and 4 bytes, Programmer's Guide 10.2, 4-5; without a
+/// sign, the readme of 8.0.5, w28.htm), COMP under MAKESYN, and COMP which has such a number at the level `unguaranteed` of USQ097.
+/// Java has a type and bounds for them by their bytes. What COBOL stores into that COMP is cut to its PICTURE as ever.
+#[test]
+fn arithmetic_with_what_binary_items_hold_4_5_hrlhlhclanu943() {
+    let toml = format!(
+        "other-sql = {{ sqlcode = 0 }}\n{}{}",
+        answer("SELECT A, B, C INTO ... FROM T1", "rows = [[32767, 2147483647, 4294967295]]"),
+        answer("SELECT A, B INTO ... FROM T2", "rows = [[-32768, -2147483648]]")
+    );
+    let lines = |numbers: &[i64]| numbers.iter().map(|n| format!("{n:>20}\n")).collect::<String>();
+    let most = lines(&[32768, 1073676289, 2147483648, 2147483647000, 4294967296, 8589934590, 140733193388032, 4611686014132420609, 2147450881]);
+    let least = lines(&[2147483648, -2147483649, 70368744177664, 2147483648]);
+    let expected = |more: &str| format!("+32767\n+2147483647\n4294967295\n{most}IN ORDER\n{more}-32768\n-2147483648\n{least}");
+    let right = |what: &str, more: &str, (out, result, d): (String, Result<i32, String>, Described)| {
+        assert_eq!((out, result), (expected(more), Ok(0)), "{what}");
+        let sent: Vec<_> = d.statements().iter().filter(|s| s.values.len() == 3).map(|s| s.values.iter().map(|(_, v)| v.clone().unwrap()).collect::<Vec<_>>()).collect();
+        assert_eq!(sent, [["32767", "2147483647", "4294967295"], ["-32768", "-2147483648", "4294967295"]], "{what}");
+    };
+    let oracle = || Some(OracleOptions::default());
+    let comp_5 = binary_arithmetic("COMP-5", "");
+    right("COMP-5, IBM", "", outcome_with(&toml, &comp_5, oracle()));
+    right("COMP-5, Micro Focus", "", with_micro_focus(&|| outcome_with(&toml, &comp_5, oracle())));
+    let makesyn = format!("$SET MAKESYN \"COMP-5\" = \"COMP\"\n{}", binary_arithmetic("COMP", ""));
+    let (out, result, d) = ran(&[micro_focus_model_with(&makesyn, oracle().unwrap())], true, Some(&description(&toml)));
+    right("MAKESYN", "", (out, result, d.expect("it has a description")));
+    let comp = binary_arithmetic("COMP", "");
+    right("COMP, Micro Focus", "", with_unspecified("USQ097=unguaranteed", || with_micro_focus(&|| outcome_with(&toml, &comp, oracle()))));
+    // TRUNC(STD) of IBM: the store of COBOL keeps the 4 digits of the PICTURE.
+    let cut = binary_arithmetic("COMP", "MOVE H TO K. DISPLAY K. ADD 1 TO H. DISPLAY H.\n");
+    right("COMP, IBM", "+2767\n+2768\n", with_unspecified("USQ097=unguaranteed", || outcome_with(&toml, &cut, oracle())));
+    // At the default level nothing gets there.
+    let (out, result, _) = outcome_with(&toml, &comp, oracle());
+    let failed = result.unwrap_err();
+    assert!(out.is_empty() && failed.contains("not supported: 32767 into :H, whose 2 bytes hold it") && failed.contains(&unspecified_text("USQ097", None)), "{out}{failed}");
+}
+
+/// Pro*COBOL (T0647): an item without a sign and 8 bytes, which the readme of 8.0.5 (w28.htm) does not name, sends up to the most
+/// of a signed INTEGER (Programmer's Guide 10.2, 4-5), as it takes; a larger number is refused before the statement, but for
+/// `EXEC SQL VAR ... IS UNSIGNED`.
+#[test]
+fn unsigned_numbers_of_8_bytes_sent_4_5_readme_8_0_5_w28() {
+    let source = |var: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}
+01 B PIC 9(18) COMP-5. {var}
+PROCEDURE DIVISION.\nEXEC SQL SELECT A INTO :B FROM T END-EXEC. EXEC SQL INSERT INTO T VALUES (:B) END-EXEC.
+DISPLAY \"SENT\". ADD 1 TO B. EXEC SQL INSERT INTO T VALUES (:B) END-EXEC. DISPLAY \"SENT\".\n"
+        )
+    };
+    let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT A INTO ... FROM T", "rows = [[9223372036854775807]]"));
+    for micro_focus in [false, true] {
+        let run = |var: &str| {
+            let run = || outcome_with(&toml, &source(var), Some(OracleOptions::default()));
+            if micro_focus { with_micro_focus(&run) } else { run() }
+        };
+        let (out, result, d) = run("");
+        let failed = result.unwrap_err();
+        assert_eq!(out, "SENT\n", "{failed}");
+        assert!(failed.contains("not supported: 9223372036854775808 from B, which has no sign and 8 bytes: ") && failed.contains("(Pro*COBOL Programmer's Guide 10.2, 4-5)"), "{failed}");
+        assert_eq!(d.statements().last().unwrap().values, [(":B".to_string(), Some("9223372036854775807".to_string()))]);
+        let (out, result, d) = run("EXEC SQL VAR B IS UNSIGNED END-EXEC.");
+        assert_eq!((out.as_str(), result), ("SENT\nSENT\n", Ok(0)));
+        assert_eq!(d.statements().last().unwrap().values, [(":B".to_string(), Some("9223372036854775808".to_string()))]);
+    }
+}
+
+/// The refusal of a number of Oracle for a host variable which has no sign, before anything is shown.
+#[track_caller]
+fn unsigned_refused(out: &str, result: Result<i32, String>, what: &str, why: &str) {
+    let failed = result.unwrap_err();
+    assert!(out.is_empty() && failed.contains(what) && failed.contains("(readme of Pro*COBOL 8.0.5, w28.htm)") && failed.contains(why) && !failed.contains("COMP-5 takes it"), "{out}{failed}");
+}
+
+/// The point USQ097 (T0648): COMP which COBOL cuts to its PICTURE, by the rules of IBM (TRUNC(STD)) and of Micro Focus (TRUNC"ANSI",
+/// HRCDRHCDIR73), gets a number which its bytes hold but its PICTURE does not. Oracle puts an integer at the address of the item
+/// (Programmer's Guide 10.2, 4-5, 4-31, 9-2), and no page tells what the program then finds. Refused by default and at `measured`,
+/// which has no source, before the item gets anything; with `unguaranteed` it has the number whole: a column, a group, a table, the
+/// indicator of a double-byte text, a block, CALL, a descriptor, and the length field of a VARCHAR.
+#[test]
+fn numbers_beyond_the_picture_of_comp_usq097_4_5_4_31_9_2() {
+    let options = || Some(OracleOptions::of(&[&["DYNAMIC=ANSI".to_string()], &["VARCHAR=YES".to_string()]]).unwrap());
+    let source = binary_host_variables("COMP");
+    let varchar = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}
+01 W. 49 W-L PIC S9(4) COMP. 49 W-T PIC X(12000). 01 SHOWN PIC -(5)9.
+PROCEDURE DIVISION.\nEXEC SQL SELECT V INTO :W FROM T5 END-EXEC. MOVE W-L TO SHOWN. DISPLAY SHOWN. IF W-T(9999:2) = X\"82A0\" DISPLAY \"SJIS\" END-IF.\n"
+    );
+    let text = format!("environment = {{ NLS_LANG = 'JAPANESE_JAPAN.JA16SJIS' }}\n{}", answer("SELECT V INTO ... FROM T5", &format!("rows = [['{}']]", "\u{3042}".repeat(5000))));
+    let most = ["32767", "2147483647", "9223372036854775807", "65535"];
+    let least = ["-32768", "-2147483648", "-9223372036854775808", "10000"];
+    for micro_focus in [false, true] {
+        let run = |toml: &str, source: &str, level: Option<&str>| {
+            let run = || if micro_focus { with_micro_focus(&|| outcome_with(toml, source, options())) } else { outcome_with(toml, source, options()) };
+            let (out, result, _) = level.map_or_else(run, |l| with_unspecified(l, run));
+            (out, result)
+        };
+        for level in [None, Some("USQ097=measured")] {
+            let shown = |n: usize| ["H", "F", "D", "U"][..n].iter().zip(["1", "2", "3", "4"]).map(|(name, v)| format!("{name}{v:>20}\n")).collect::<String>();
+            for (toml, source, expected, n, size) in [
+                (binary_answers("[10000, 1, 1, 1]"), &source, String::new(), "10000 into :H", 2),
+                (binary_answers("[1, 1000000000, 1, 1]"), &source, String::new(), "1000000000 into :F", 4),
+                (binary_answers("[1, 1, 1000000000000000000, 1]"), &source, String::new(), "1000000000000000000 into :D", 8),
+                (binary_answers("[1, 1, 1, 10000]"), &source, String::new(), "10000 into :U", 2),
+                (binary_answers("[1, 2, 3, 4]"), &source, shown(4), "10000 into ", 2),
+                (text.clone(), &varchar, String::new(), "10000 into W, ", 2),
+            ] {
+                let (out, result) = run(&toml, source, level);
+                let failed = result.unwrap_err();
+                assert_eq!(out, expected, "{n} {level:?}: {failed}");
+                assert!(failed.contains(&format!("not supported: {n}")) && failed.contains(&format!("whose {size} bytes hold it but whose PICTURE is too short for it")) && failed.contains(&unspecified_text("USQ097", level)), "{n} {level:?}: {failed}");
+            }
+        }
+        for first in [most, least] {
+            let (out, result) = run(&binary_answers(&format!("[{}]", first.join(", "))), &source, Some("USQ097=unguaranteed"));
+            assert_eq!((out.as_str(), result), (binary_shown(first).as_str(), Ok(0)), "Micro Focus: {micro_focus}");
+        }
+        let (out, result) = run(&text, &varchar, Some("USQ097=unguaranteed"));
+        assert_eq!((out.as_str(), result), (" 10000\nSJIS\n", Ok(0)));
+        // Beyond the bytes no level takes it: it is an error of Oracle.
+        for level in [None, Some("USQ097=unguaranteed")] {
+            let (out, result) = run(&binary_answers("[32768, 1, 1, 1]"), &source, level);
+            let failed = result.unwrap_err();
+            assert!(out.is_empty() && failed.contains("32768 does not fit into :H: Oracle gives an error then, with SQLSTATE 22003"), "{out}{failed}");
+        }
+    }
+}
+
+/// OpenESQL (T0647): SQL_SMALLINT is `PIC S9(4) COMP-5` and SQL_INTEGER `PIC S9(9) COMP-5` (uie1742952528511 of Visual COBOL 12.0,
+/// HRDBRHESQL13), whose values go beyond the PICTURE, and COMP-5 holds what its bytes hold (HRLHLHCLANU943): the item has its own
+/// bounds here, so that one without a sign takes 65535.
+#[test]
+fn numbers_in_comp_5_of_open_esql_by_their_bytes_uie1742952528511_hrlhlhclanu943() {
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{OPEN_ESQL_SQLCA}
+01 H PIC S9(4) COMP-5. 01 F PIC S9(9) COMP-5. 01 U PIC 9(4) COMP-5. 01 SHOWN PIC -(10)9.
+PROCEDURE DIVISION.\nEXEC SQL SELECT A, B, C INTO :H, :F, :U FROM T END-EXEC.
+MOVE H TO SHOWN. DISPLAY SHOWN. MOVE F TO SHOWN. DISPLAY SHOWN. MOVE U TO SHOWN. DISPLAY SHOWN.\n"
+    );
+    let run = |row: &str| open_esql(|| with_micro_focus(&|| outcome(&answer("SELECT A, B, C INTO ... FROM T", &format!("rows = [[{row}]]")), &source)));
+    let (out, result, _) = run("-32768, 2147483647, 65535");
+    assert_eq!((out.as_str(), result), ("     -32768\n 2147483647\n      65535\n", Ok(0)));
+    let (out, result, _) = run("32768, 1, 1");
+    let failed = result.unwrap_err();
+    assert!(out.is_empty() && failed.contains("32768 does not fit into"), "{out}{failed}");
+}
+
+/// As [`numbers_in_comp_5_by_their_bytes_4_5_4_31_hrlhlhclanu943`], with COMP under NOTRUNC of Micro Focus, which holds what its
+/// bytes hold (e_tGrNvvqQi1SuyfwFUsHw, HRCDRHCDIR73). Java does not translate NOTRUNC binary items.
+#[test]
+fn numbers_in_comp_with_notrunc_by_their_bytes_4_5_4_31_hrcdrhcdir73() {
+    let options = || OracleOptions::of(&[&["DYNAMIC=ANSI".to_string()]]).unwrap();
+    let source = format!("$SET NOTRUNC\n{}", binary_host_variables("COMP"));
+    let run = |row: &str| ran(&[micro_focus_model_with(&source, options())], true, Some(&description(&binary_answers(row))));
+    let most = ["32767", "2147483647", "9223372036854775807", "65535"];
+    let (out, result, _) = run(&format!("[{}]", most.join(", ")));
+    assert_eq!((out.as_str(), result), (binary_shown(most).as_str(), Ok(0)));
+    let (out, result, _) = run("[32768, 1, 1, 1]");
+    let failed = result.unwrap_err();
+    assert!(out.is_empty() && failed.contains("32768 does not fit into :H: Oracle gives an error then"), "{out}{failed}");
+    let (out, result, _) = run("[1, 1, 1, -1]");
+    unsigned_refused(&out, result, "not supported: -1 into :U, which has no sign: ", "no page gives it a number below 0");
 }
 
 /// ANSI dynamic SQL of Pro*COBOL (T0561): the indicator of an item of a descriptor is an indicator variable
@@ -3971,18 +4652,114 @@ MOVE I4 TO SHOWN. DISPLAY \"I4\" SHOWN. MOVE I5 TO SHOWN. DISPLAY \"I5\" SHOWN."
     assert_eq!((out.as_str(), result), ("CODE     0 W 01004\nSJIS\nI1  8000\nI2  8000\nI3  8000\nI4  8000\nI5     0\n", Ok(0)));
     let (out, result) = run(&toml(sjis, "\u{3042}".repeat(20000), "\u{3044}".repeat(20000), 4), with, japanese);
     assert_eq!((out.as_str(), result), ("CODE     0 W 01004\nSJIS\nI1    -2\nI2    -2\nI3    -2\nI4    -2\nI5     0\n", Ok(0)));
-    // 10000 and 32767, the most, fit a 2-byte integer but not the PICTURE of S9(4) COMP, the one of an indicator (10-4):
-    // refused, for REF DATA and for a value which is kept.
-    let picture = "the length of the value which is cut for it, which a 2-byte integer holds but its PICTURE does not";
-    for (a, b, of) in [(10000, 1, "the indicator I1 of :X(1) "), (32767, 1, "the indicator I1 of :X(1) "), (1, 10000, "the indicator I2 of VALUE 2 of the descriptor "), (1, 32767, "the indicator I2 of VALUE 2 of the descriptor ")] {
-        let (out, result) = run(&toml("", "A".repeat(a), "B".repeat(b), 1), with, plain);
-        let failed = result.unwrap_err();
-        assert!(out.is_empty() && failed.contains(of) && failed.contains(&format!("gets {}, ", a.max(b))) && failed.contains(picture) && failed.contains("(4-19, 5-3)"), "{out}{failed}");
+    // 10000 and 32767, the most, fit a 2-byte integer but not the PICTURE of S9(4) COMP, the one of an indicator (10-4): the
+    // point USQ097, for REF DATA and for a value which is kept.
+    for (a, b, of) in [(10000, 1, "I1"), (32767, 1, "I1"), (1, 10000, "I2"), (1, 32767, "I2")] {
+        for level in [None, Some("USQ097=measured")] {
+            let run = || run(&toml("", "A".repeat(a), "B".repeat(b), 1), with, plain);
+            let (out, result) = level.map_or_else(run, |l| with_unspecified(l, run));
+            let failed = result.unwrap_err();
+            assert!(out.is_empty() && failed.contains(&format!("not supported: {} into {of}, whose 2 bytes hold it", a.max(b))) && failed.contains(&unspecified_text("USQ097", level)), "{level:?}: {out}{failed}");
+        }
     }
+    let (out, result) = with_unspecified("USQ097=unguaranteed", || run(&toml("", "A".repeat(10000), "B".repeat(32767), 4), with, plain));
+    assert_eq!((out.as_str(), result), ("CODE     0 W 01004\nAAAA BBBBB CCCC\nI1 10000\nI2 32767\nI3 10000\nI4 32767\nI5     0\n", Ok(0)));
     // REF DATA without an indicator: refused with MODE=ORACLE, as a host variable without one is (4-20, 5-5).
     let (out, result) = run(&toml("", "A".repeat(5), "B".to_string(), 1), "", plain);
     let failed = result.unwrap_err();
     assert!(out.is_empty() && failed.contains("which has 4 bytes and no indicator"), "{out}{failed}");
+}
+
+/// ANSI dynamic SQL of Pro*COBOL (T0643): the host variables of the numbers of a descriptor "must be declared as either PIC
+/// S9(9) COMP or PIC S9(4) COMP except for indicator and returned length values which you must declare as PIC S9(4)COMP"
+/// (Programmer's Guide 10.2, 10-4; 10-5; 26, the same). COMP-5 is taken too: Table 4-6 (4-12) has PIC S9(n) COMP-5, a
+/// "byte-swapped integer", beside COMP; COMP-5=yes makes COMP host variables COMP-5 (Getting Started for Windows 10.2, 2-2), and
+/// so does MAKESYN "COMP-5" = "COMP" (19c, F.1.2, GUID-5EBBE48C). COUNT, the number of a VALUE, TYPE, LENGTH, PRECISION, SCALE,
+/// NULLABLE, INDICATOR, RETURNED_LENGTH, REF INDICATOR, REF RETURNED_LENGTH and the tables of FOR, by the rules of IBM and of
+/// Micro Focus. "Only signed numbers (PIC S...) are allowed" (4-13, note 4), and other usages and sizes stay refused.
+#[test]
+fn ansi_numbers_in_comp5_10_4_4_12_f_1_2() {
+    let options = || OracleOptions::of(&[&["DYNAMIC=ANSI".to_string()]]).unwrap();
+    let program = |usage: &str, procedure: &str| {
+        let data = format!(
+            "01 DYN PIC X(30) VALUE \"SELECT A, B, C FROM T\". 01 DYN2 PIC X(30) VALUE \"SELECT V FROM T2\".
+01 T1 PIC S9(9) {usage} VALUE 1. 01 L4 PIC S9(4) {usage} VALUE 4. 01 L9 PIC S9(9) {usage} VALUE 4. 01 T3 PIC S9(4) {usage} VALUE 3.
+01 CNT PIC S9(4) {usage} VALUE 3. 01 ITEM-NO PIC S9(4) {usage} VALUE 1. 01 ITEM-9 PIC S9(9) {usage} VALUE 3. 01 ROWS-N PIC S9(9) {usage} VALUE 2.
+01 TYP PIC S9(9) {usage}. 01 SIZ PIC S9(4) {usage}. 01 PRC PIC S9(4) {usage}. 01 SCL PIC S9(9) {usage}. 01 NB PIC S9(4) {usage}.
+01 I1 PIC S9(4) {usage} VALUE 9. 01 I2 PIC S9(4) {usage} VALUE 9. 01 I3 PIC S9(4) {usage} VALUE 9. 01 R2 PIC S9(4) {usage}. 01 RR PIC S9(4) {usage}.
+01 TI-TAB. 05 TI PIC S9(4) {usage} OCCURS 2 VALUE 0. 01 TD-TAB. 05 TD PIC X(4) OCCURS 2 VALUE \"****\".
+01 X PIC X(4). 01 Y PIC X(4). 01 Z PIC S9(9) {usage}. 01 SHOWN PIC -(5)9.
+01 U4 PIC 9(4) {usage}. 01 U9 PIC 9(9) {usage}. 01 S9 PIC S9(9) {usage}. 01 D4 PIC S9(4). 01 P4 PIC S9(4) COMP-3."
+        );
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let show = |names: &[&str]| names.iter().map(|n| format!("MOVE {n} TO SHOWN. DISPLAY \"{n}\" SHOWN.\n")).collect::<String>();
+    let procedure = format!(
+        "SQL{{PREPARE s FROM :DYN}}. SQL{{DECLARE c CURSOR FOR s}}. SQL{{ALLOCATE DESCRIPTOR 'out'}}.
+SQL{{DESCRIBE OUTPUT s USING DESCRIPTOR 'out'}}. MOVE 0 TO CNT. SQL{{GET DESCRIPTOR 'out' :CNT = COUNT}}. {}
+SQL{{GET DESCRIPTOR 'out' VALUE :ITEM-9 :TYP = TYPE, :SIZ = LENGTH, :PRC = PRECISION, :SCL = SCALE, :NB = NULLABLE}}.
+{}
+SQL{{SET DESCRIPTOR 'out' COUNT = :CNT}}. SQL{{SET DESCRIPTOR 'out' VALUE :ITEM-NO TYPE = :T1, LENGTH = :L4}}.
+SQL{{SET DESCRIPTOR 'out' VALUE 2 TYPE = :T1, LENGTH = :L9, REF INDICATOR = :I2, REF RETURNED_LENGTH = :RR}}.
+SQL{{SET DESCRIPTOR 'out' VALUE :ITEM-9 TYPE = :T3, LENGTH = :L4, DATA = :Z}}.
+SQL{{OPEN c}}. SQL{{FETCH c INTO DESCRIPTOR 'out'}}.
+SQL{{GET DESCRIPTOR 'out' VALUE :ITEM-NO :X = DATA, :I1 = INDICATOR}}.
+SQL{{GET DESCRIPTOR 'out' VALUE 2 :Y = DATA, :R2 = RETURNED_LENGTH}}. SQL{{GET DESCRIPTOR 'out' VALUE :ITEM-9 :Z = DATA, :I3 = INDICATOR}}.
+IF X = X\"82A082A2\" AND Y = X\"82A42020\" DISPLAY \"SJIS\" END-IF.
+{}
+SQL{{PREPARE s2 FROM :DYN2}}. SQL{{DECLARE c2 CURSOR FOR s2}}. SQL{{FOR :ROWS-N ALLOCATE DESCRIPTOR 'tab'}}.
+SQL{{SET DESCRIPTOR 'tab' COUNT = 1}}. SQL{{SET DESCRIPTOR 'tab' VALUE 1 TYPE = :T1, LENGTH = :L4}}.
+SQL{{FOR :ROWS-N SET DESCRIPTOR 'tab' VALUE 1 INDICATOR = :TI}}. SQL{{OPEN c2}}.
+SQL{{FOR :ROWS-N FETCH c2 INTO DESCRIPTOR 'tab'}}. SQL{{FOR :ROWS-N GET DESCRIPTOR 'tab' VALUE 1 :TD = DATA, :TI = INDICATOR}}.
+IF TD(1) = X\"82A682A8\" DISPLAY \"ROWS\" END-IF.
+{}",
+        show(&["CNT"]),
+        show(&["TYP", "SIZ", "PRC", "SCL", "NB"]),
+        show(&["I1", "I2", "RR", "R2", "Z", "I3"]),
+        show(&["TI(1)", "TI(2)"])
+    );
+    let toml = "environment = { NLS_LANG = 'JAPANESE_JAPAN.JA16SJIS' }\nother-sql = { sqlcode = 0 }
+[[sql]]\nstatement = 'DESCRIBE OUTPUT S ...'\ncolumns = [{ name = 'A', oracle-type = 1, oracle-length = 10, nullable = 1 }, { name = 'B', oracle-type = 1, oracle-length = 10, nullable = 1 }, { name = 'C', oracle-type = 2, oracle-length = 22, precision = 7, scale = 2, nullable = 0 }]
+[[sql]]\nstatement = 'SELECT A, B, C FROM T'\nrows = [['\u{3042}\u{3044}\u{3046}', '\u{3046}', 70000]]
+[[sql]]\nstatement = 'SELECT V FROM T2'\nrows = [['\u{3048}\u{304a}\u{304b}'], [{ null = true }]]\n";
+    let shown = |all: &[(&str, i64)]| all.iter().map(|(n, v)| format!("{n}{v:>6}\n")).collect::<String>();
+    let expected = format!(
+        "{}SJIS\n{}ROWS\n{}",
+        shown(&[("CNT", 3), ("TYP", 2), ("SIZ", 22), ("PRC", 7), ("SCL", 2), ("NB", 0)]),
+        shown(&[("I1", 6), ("I2", 0), ("RR", 2), ("R2", 2), ("Z", 70000), ("I3", 0)]),
+        shown(&[("TI(1)", 6), ("TI(2)", -1)])
+    );
+    for usage in ["COMP", "COMP-5"] {
+        let source = program(usage, &procedure);
+        let (out, result, _) = outcome_with(toml, &source, Some(options()));
+        assert_eq!((out.as_str(), result), (expected.as_str(), Ok(0)), "IBM, {usage}");
+        let (out, result, _) = with_micro_focus(&|| outcome_with(toml, &source, Some(options())));
+        assert_eq!((out.as_str(), result), (expected.as_str(), Ok(0)), "Micro Focus, {usage}");
+    }
+    let makesyn = format!("$SET MAKESYN \"COMP-5\" = \"COMP\"\n{}", program("COMP", &procedure));
+    let (out, result, _) = ran(&[micro_focus_model_with(&makesyn, options())], true, Some(&description(toml)));
+    assert_eq!((out.as_str(), result), (expected.as_str(), Ok(0)), "MAKESYN");
+    // No sign, another usage, or another size: refused before anything runs.
+    let any = "as it must be PIC S9(4 or 9) COMP or COMP-5 (Pro*COBOL Programmer's Guide 10.2, 10-3, 10-4, Table 4-6 on 4-12)";
+    let short = "as it must be PIC S9(4) COMP or COMP-5 (Pro*COBOL Programmer's Guide 10.2, 10-3, 10-4, Table 4-6 on 4-12)";
+    for micro_focus in [false, true] {
+        for (statement, place) in [
+            ("GET DESCRIPTOR 'd' :U4 = COUNT", format!("not supported: COUNT in :U4, {any}")),
+            ("GET DESCRIPTOR 'd' VALUE :U9 :TYP = TYPE", format!("not supported: the number of a VALUE in :U9, {any}")),
+            ("SET DESCRIPTOR 'd' VALUE 1 TYPE = :D4", format!("not supported: TYPE in :D4, {any}")),
+            ("SET DESCRIPTOR 'd' VALUE 1 LENGTH = :P4", format!("not supported: LENGTH in :P4, {any}")),
+            ("GET DESCRIPTOR 'd' VALUE 1 :U4 = INDICATOR", format!("not supported: INDICATOR in :U4, {short}")),
+            ("GET DESCRIPTOR 'd' VALUE 1 :S9 = INDICATOR", format!("not supported: INDICATOR in :S9, {short}")),
+            ("GET DESCRIPTOR 'd' VALUE 1 :S9 = RETURNED_LENGTH", format!("not supported: RETURNED_LENGTH in :S9, {short}, though its example on page 10-6 has PIC S9(9) COMP")),
+        ] {
+            MICRO_FOCUS.with(|m| m.set(micro_focus));
+            let errors = lowered_with(&program("COMP-5", &format!("SQL{{{statement}}}.")), Some(options())).map(|_| ());
+            MICRO_FOCUS.with(|m| m.set(false));
+            let errors = errors.unwrap_err();
+            assert!(errors.iter().any(|e| *e == place), "{statement}: {errors:?}");
+        }
+    }
 }
 
 /// ANSI dynamic SQL of Pro*COBOL (T0561): what an item without DATA counts its value in. LENGTH is "In characters for
@@ -4143,6 +4920,11 @@ fn var_length_field_big_endian_usq053_guid_5ebbe48c() {
 /// The model of `source` as Pro*COBOL with the rules of Micro Focus, parsed in its dialect, so that `$SET`
 /// lines are read.
 fn micro_focus_model(source: &str) -> cobaltite_semantics::Model {
+    micro_focus_model_with(source, OracleOptions::default())
+}
+
+/// As [`micro_focus_model`], with these options of Pro*COBOL.
+fn micro_focus_model_with(source: &str, oracle: OracleOptions) -> cobaltite_semantics::Model {
     let dialect = cobaltite_parser::Dialect::from_name("MF").unwrap();
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, dialect: Some(dialect), ..Default::default() }).unwrap();
     let results = parser.parse_string(source);
@@ -4150,7 +4932,7 @@ fn micro_focus_model(source: &str) -> cobaltite_semantics::Model {
     let mut rules = (*cobaltite_semantics::Rules::of(cobaltite_semantics::Dialect::MicroFocus)).clone();
     rules.run.shown = Some(cobaltite_rules::Shown::Readable);
     let rules: std::sync::Arc<cobaltite_semantics::Rules> = rules.into();
-    cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules, pro_cobol: true, ..Default::default() })
+    cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules, pro_cobol: true, oracle, ..Default::default() })
 }
 
 /// Groups of EXEC SQL VAR ... IS VARCHAR or LONG VARCHAR which are not a binary length item of the 2 or 4 bytes of

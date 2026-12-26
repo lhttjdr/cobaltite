@@ -321,6 +321,10 @@ fn translate_into(models: &[&sem::Model], options: Options, accepted: &mut Vec<A
         models_of.resize(programs.len(), k);
     }
     let mut lowered: Vec<ir::Program> = lowered.into_iter().flatten().collect();
+    // The point USQ097 at `unguaranteed`: a statement of Pro*COBOL gives COMP a number beyond its PICTURE.
+    numbers::fill_binaries(lowered.iter().flat_map(|p| &p.blocks).flat_map(|b| &b.operations).any(|(o, _)| {
+        matches!(o, ir::Operation::Sql(s) if s.oracle.is_some() && s.unspecified.iter().any(|(code, level)| code == "USQ097" && level == "unguaranteed"))
+    }));
     for (n, (program, lowered)) in programs.iter().zip(&lowered).enumerate() {
         let nchar = models[models_of[n]].programs.iter().any(|p| p.settings.nchar);
         // DISPLAY-1, and USAGE NCHAR or JAPANESE of Micro Focus under NCHAR (HRLHLHEDBC0O): the Java runtime has no

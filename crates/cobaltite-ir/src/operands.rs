@@ -1178,8 +1178,21 @@ pub(crate) fn decimals(e: &Expression) -> u32 {
     }
 }
 
+thread_local! {
+    /// Whether binary items can hold more than their PICTURE in the programs which are lowered: see [`fill_binaries`].
+    static FILLS_BINARIES: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Tells for the programs of a source which are lowered next whether Pro*COBOL gives COMP cut to its PICTURE a number which only
+/// its bytes hold (the point USQ097 at `unguaranteed`): intermediate results then have the digits of COMP-5, or one of
+/// IBM would be too large for those of the PICTURE.
+pub(crate) fn fill_binaries(does: bool) {
+    FILLS_BINARIES.set(does);
+}
+
 fn form_of(place: &Place) -> Form {
     match &*place.kind {
+        Kind::Number(n) if n.repr == Repr::Binary && FILLS_BINARIES.get() => cobaltite_runtime::Number { repr: Repr::Native { is_little: false }, ..*n }.form(),
         Kind::Number(n) => n.form(),
         // All of its digits are used.
         Kind::Floating(_) => Form { integer: 0, decimals: 0 },

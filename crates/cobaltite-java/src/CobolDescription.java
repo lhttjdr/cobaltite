@@ -2746,7 +2746,9 @@ final class CobolDescription {
         BigDecimal n = value.number;
         if (kind.is == Kind.Is.NUMBER) {
             NumberKind k = kind.number;
-            if (!k.put(target, n, true) || k.get(target).compareTo(n) != 0) {
+            // COMP-5 and COMP-X of Micro Focus take whatever their bytes hold (HRLHLHCLANU943, gor1gbCfj_mv7KpGDb7mTQ): the 9s
+            // only tell a size error, which this is not. Read back, a number beyond the bytes is another.
+            if (!k.put(target, n, !k.repr.equals("Wrapped")) || k.get(target).compareTo(n) != 0) {
                 throw wrong(written(n) + " does not fit into " + name);
             }
             return;

@@ -13,7 +13,7 @@ use cobaltite_runtime::{Arithmetic, Decimal, Float, Floating, Form};
 use crate::areas::assigned;
 use crate::data::description_of;
 use crate::functions::elementary;
-use crate::numbers::{is_native, of_floating, plain, power, Num, Type, PRIMARY};
+use crate::numbers::{is_native, largest_stored, of_floating, plain, power, Num, Type, PRIMARY};
 use crate::places::{floating_of, number_of};
 use crate::rules::has_hexadecimal_floats;
 use crate::statements::{contains_division, is_not_zero, Reach};
@@ -467,7 +467,7 @@ impl<'a> Translator<'a> {
             None => format!("Cobol.fits({}, {digits})", result.code),
         };
         if let Some(n) = number_of(to) {
-            let fitting = self.type_of(to)?.2 / power(n.scale as u32 - value.scale);
+            let fitting = largest_stored(&n, self.type_of(to)?.2) / power(n.scale as u32 - value.scale);
             result = Num::new(result.code, PRIMARY, value.kind, value.max.min(fitting), value.scale, value.can_be_negative);
         }
         let code = match number_of(to) {

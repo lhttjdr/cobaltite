@@ -7,7 +7,7 @@ use std::ops::Range;
 use cobaltite_runtime::calls::written;
 use cobaltite_runtime::charset;
 use cobaltite_runtime::statements::Wrong;
-use cobaltite_runtime::{move_to, national, Figurative, Kind, Source};
+use cobaltite_runtime::{move_to, national, Figurative, Kind, Repr, Source};
 
 use crate::{Call, Description, Does, ItemName, Parameter, Rest, Value};
 
@@ -141,8 +141,11 @@ pub fn give_in(name: &str, kind: &Kind, target: &mut [u8], value: &Value, encodi
         (Value::Text(t), Kind::RightText) => move_to(kind, target, Source::Text(t.as_bytes()))?,
         // That of an edited item is given as it is.
         (Value::Text(t), _) => move_to(&Kind::Text, target, Source::Text(t.as_bytes()))?,
+        // COMP-5 and COMP-X of Micro Focus take whatever their bytes hold (HRLHLHCLANU943, gor1gbCfj_mv7KpGDb7mTQ):
+        // the 9s only tell a size error, which this is not.
         (Value::Number(n), Kind::Number(k)) => {
-            if !k.put(target, *n, false, true) || k.get(target)?.compare(*n).is_ne() {
+            let by_bytes = matches!(k.repr, Repr::Wrapped { .. });
+            if (by_bytes && k.cuts(size, *n, false)) || !k.put(target, *n, false, !by_bytes) || k.get(target)?.compare(*n).is_ne() {
                 return wrong(format_args!("{} does not fit into {name}", written(*n)));
             }
         }
@@ -426,6 +429,36 @@ pub fn cannot_set(name: &str, item: &ItemName) -> String {
 mod tests {
     use super::*;
     use crate::sql::database::Chars;
+    use cobaltite_runtime::{Decimal, Number, Signs};
+
+    /// A number which SQL, CICS or a CALL gives to COMP-5 or COMP-X of Micro Focus is stored where the bytes hold it, "to
+    /// the largest binary number for which the allocated storage has space" (HRLHLHCLANU943; gor1gbCfj_mv7KpGDb7mTQ), and
+    /// refused beyond them; COMP cut to its picture keeps the limit of the 9s.
+    #[test]
+    fn numbers_for_comp_5_of_micro_focus_go_by_the_bytes_hrlhlhclanu943() {
+        let gives = |repr: Repr, digits: u32, signed: bool, size: usize, n: i128| {
+            let kind = Kind::Number(Number { repr, digits, scale: 0, signed, signs: Signs::Ascii });
+            let mut target = vec![0u8; size];
+            give("X", &kind, &mut target, &Value::Number(Decimal::new(n, 0))).is_ok().then_some(target)
+        };
+        let little = Repr::Wrapped { is_little: true };
+        for (digits, signed, size, low, high) in [
+            (4, true, 2, i128::from(i16::MIN), i128::from(i16::MAX)),
+            (4, false, 2, 0, i128::from(u16::MAX)),
+            (9, true, 4, i128::from(i32::MIN), i128::from(i32::MAX)),
+            (9, false, 4, 0, i128::from(u32::MAX)),
+            (18, true, 8, i128::from(i64::MIN), i128::from(i64::MAX)),
+            (18, false, 8, 0, i128::from(u64::MAX)),
+        ] {
+            for n in [low, high] {
+                assert_eq!(gives(little, digits, signed, size, n).as_deref(), Some(&n.to_le_bytes()[..size]), "{n}");
+                assert_eq!(gives(Repr::Wrapped { is_little: false }, digits, signed, size, n).as_deref(), Some(&n.to_be_bytes()[16 - size..]), "{n}");
+            }
+            assert_eq!((gives(little, digits, signed, size, low - 1), gives(little, digits, signed, size, high + 1)), (None, None), "{digits} {signed}");
+        }
+        assert!(gives(Repr::Binary, 4, true, 2, 9999).is_some() && gives(Repr::Binary, 4, true, 2, 10000).is_none());
+        assert!(gives(Repr::WholeBinary, 4, true, 2, 32767).is_some() && gives(Repr::WholeBinary, 4, true, 2, 32768).is_none());
+    }
 
     /// With CHARSET"EBCDIC" (HRCDRHCDIR1T) a text which a database gave as its bytes is converted
     /// to EBCDIC where it is ASCII, as a text of the description is (prnals 8.11 of Server Express

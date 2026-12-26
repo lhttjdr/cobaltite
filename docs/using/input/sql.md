@@ -166,6 +166,28 @@ Not checked, and why:
 
 MAXLITERAL in the program counts once, before the first EXEC SQL statement: "Otherwise, Pro*COBOL issues a warning message, ignores the extra or misplaced EXEC ORACLE statement" (14.7.31, GUID-EF5CB1FC). Strict mode reports such a statement; it changes nothing when the program runs.
 
+## Numbers in binary host variables of Pro*COBOL
+
+A number goes into a COMP-5 host variable if its bytes hold it, whatever its PICTURE is: `PIC S9(4) COMP-5` takes -32768 to 32767, `S9(9)` what 4 bytes hold and `S9(18)` what 8 bytes hold, with the rules of Micro Focus as with those of IBM (T0647).
+
+| Host variable | Limit |
+| --- | --- |
+| COMP-5, and COMP under `MAKESYN "COMP-5" = "COMP"` | its bytes |
+| COMP under NOTRUNC of Micro Focus | its bytes |
+| COMP whose numbers are cut to its PICTURE | its PICTURE; a number which only the bytes hold is the point `USQ097`: refused by default, whole at `unguaranteed` ([unspecified behaviour](../../unspecified-behaviour.md)) |
+| An item without a sign | 0 to 65535 in 2 bytes, 0 to 4294967295 in 4 bytes, 0 to 9223372036854775807 in 8 bytes |
+
+- Evidence:
+  - INTEGER "is a signed, 2-byte, 4-byte, or 8-byte binary number" (10.2, 4-5), and "you can convert a CHAR value of 1234 to a 2-byte integer. But, you cannot convert a CHAR value of 65543 (number too large)" (4-31).
+  - COMP-5 of Micro Focus holds a number up to the largest for which its storage has space; the 9s only decide a size error (HRLHLHCLANU943, gor1gbCfj_mv7KpGDb7mTQ). NOTRUNC does the same for COMP (HRCDRHCDIR73).
+- It holds for SELECT INTO, FETCH, tables, groups, indicators, descriptors, blocks and CALL.
+- A number beyond the bytes is refused; Oracle gives SQLSTATE 22003 then (4-31, Table 8-4 on 8-24), which an answer can give with `sqlcode` and `sqlstate`.
+- An item without a sign takes the numbers of an unsigned integer in 2 and 4 bytes, with the rules of every compiler: "unsigned comp will be treated as a 2 or 4 byte unsigned integer" (readme of Pro*COBOL 8.0.5, w28.htm; the same in those of 10.1 and 11.1). The guide, that of 19c and 26 too, allows only signed items here (Table 4-6, note 4), so declare new ones with `S`. It sends 40000 as 40000, not as a negative number. A number below 0 is refused. In 8 bytes, which the readme does not name, a number above the most of a signed INTEGER (4-5) is refused in both directions, but for `EXEC SQL VAR ... IS UNSIGNED`.
+- Arithmetic, DISPLAY and SQL take what such an item holds whole, in run and in Java alike, at `unguaranteed` of `USQ097` too; a store of COBOL into COMP is still cut to its PICTURE.
+- These limits are for what Oracle gives. What a CALL, EXEC CICS or OpenESQL gives goes by the item itself: COMP-5 of Micro Focus takes what its bytes hold, 65535 in `PIC 9(4) COMP-5` too (HRLHLHCLANU943; `SQL_SMALLINT` of OpenESQL is `PIC S9(4) COMP-5`, uie1742952528511; CICS TS 5.3 Application Programming Guide, p. 26).
+- Java does not translate programs with NOTRUNC binary items.
+- Tests: `numbers_in_comp_5_by_their_bytes_4_5_4_31_hrlhlhclanu943` (run and Java), `numbers_in_comp_with_notrunc_by_their_bytes_4_5_4_31_hrcdrhcdir73` (run), `numbers_beyond_the_picture_of_comp_usq097_4_5_4_31_9_2` (run and Java), compiled `sql-oracle-comp-whole-mf`, `sql-oracle-comp-refused-mf`, `sql-oracle-unsigned-ibm`, `sql-oracle-unsigned-mf` and `sql-oracle-unsigned-8-bytes-mf`; for items without a sign `unsigned_comp_is_a_2_or_4_byte_unsigned_integer_readme_8_0_5_w28_4_5` and `unsigned_numbers_of_8_bytes_sent_4_5_readme_8_0_5_w28` (run and Java); for arithmetic `arithmetic_with_what_binary_items_hold_4_5_hrlhlhclanu943` (run and Java) and, without SQL, `arithmetic_with_all_the_bytes_of_comp_5_hrlhlhclanu943`; for Oracle Database `tests/oracle/comp5mf.cbl`. Outside Pro*COBOL: `numbers_of_calls_in_comp_5_of_micro_focus_hrlhlhclanu943`, `halfwords_beyond_the_picture_in_comp_5_sc34_7401_p26_hrlhlhclanu943`, `numbers_in_comp_5_of_open_esql_by_their_bytes_uie1742952528511_hrlhlhclanu943`.
+
 ## EXEC SQL VAR and ARRAYLEN of Pro*COBOL
 
 `EXEC SQL VAR` gives a host variable an external datatype of Pro*COBOL (G 4-34 to 4-36, E-66), which changes what it sends and what it receives. A host variable of `PIC N` or `PIC G` cannot have a VAR.
@@ -208,7 +230,7 @@ With a database, `RAW`, `VARRAW`, `LONG RAW` and `LONG VARRAW` go as a RAW of th
   - Tests: `raw_longer_than_its_host_variable_is_cut_4_18_4_19_7_4` of `crates/cobaltite-interp/tests/sql/cases.rs` (run and Java), `rawcut.cbl` of `tests/oracle` (the database and the answers: run, compiled and Java).
 - A RAW, or a text such as a VARCHAR2 column gives, of fewer bytes than a fixed `RAW` or `LONG RAW` host variable is the point `USQ070`, refused at every level, as no page tells what the rest of the host variable gets ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql); tests `raw_shorter_than_a_fixed_raw_usq070`, `raw-shorter` and `raw-shorter-text` of `tests/oracle-refused`).
 - A `VARRAW` or `LONG VARRAW` (a `PIC X(n)` or a group) that gets fewer bytes than its data holds gets them and their number in its length field (4-8), but no page tells what the rest of the data gets: the point `USQ078` ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql)). `run` leaves those bytes not known, so a program that uses them ends there; the bytes it got, and the host variable as an input host variable, are known. Compiled programs and Java refuse the statement, as they keep no such marks of parts of fields (T0541; tests `varraw_rest_is_not_known_usq078_4_8`, `varraw-rest` of `tests/oracle-refused`).
-- A value cut for its host variable whose length is too large for the indicator, a 2-byte integer, sets the indicator to -2 (10.2, 4-19, 5-3), a text and a RAW alike; a length that a 2-byte integer holds but the PICTURE of the indicator does not is refused before the host variable gets anything (T0544; test `indicator_minus_2_where_the_length_is_too_large_4_19_5_3`, run and Java; with Oracle Database Free `tests/oracle/indminus2.cbl`, a LONG RAW, and `indminus2-long.cbl`, a LONG, a CHARF which Java refuses with the database as its JDBC driver binds no fixed CHAR of more than 32766 characters, see [java.md](../../translation/java.md)).
+- A value cut for its host variable whose length is too large for the indicator, a 2-byte integer, sets the indicator to -2 (10.2, 4-19, 5-3), a text and a RAW alike; a length that a 2-byte integer holds but the PICTURE of the indicator does not is refused before the host variable gets anything, for COMP as the point `USQ097`, which `unguaranteed` accepts (T0544, T0648; test `indicator_minus_2_where_the_length_is_too_large_4_19_5_3`, run and Java; with Oracle Database Free `tests/oracle/indminus2.cbl`, a LONG RAW, and `indminus2-long.cbl`, a LONG, a CHARF which Java refuses with the database as its JDBC driver binds no fixed CHAR of more than 32766 characters, see [java.md](../../translation/java.md)).
 - A group of `VARRAW` whose length field is 0 is bound in a block with no byte, in Java as in `run` (6-8; T0542; test `an_empty_varraw_group_bound_in_a_block_4_8_6_8`).
 
 `EXEC SQL ARRAYLEN` names the host variable which holds the dimension of a host table (G 6-12, 6-13): a statement uses that many elements, or fewer if the table is shorter.
@@ -528,6 +550,12 @@ not fit. The guide says to set the outputs "before doing a FETCH", and "After th
 use GET DESCRIPTOR to access the returned data" (10-4); ANSI value semantics "makes a copy", which only `REF DATA`
 does not (10-5). Sample Program 12 does this (10-24, 10-25), in all the guides of 8.1.5 to 26.
 
+The numbers of a descriptor (COUNT, the number of a `VALUE`, TYPE, LENGTH and the others) are in `PIC S9(9)` or `PIC S9(4)`, the indicator and RETURNED_LENGTH in `PIC S9(4)`, each COMP or COMP-5 (T0643):
+
+- the guide says COMP (10-4, 10-5); COMP-5 is a "byte-swapped integer" beside it in Table 4-6 (4-12), and what COMP becomes with COMP-5=yes (Getting Started for Windows 10.2, 2-2) or MAKESYN "COMP-5" = "COMP" (19c, F.1.2, GUID-5EBBE48C);
+- an item without a sign is refused, as "Only signed numbers (PIC S...) are allowed" (4-13, note 4), and so is another usage or size; the readme which takes such items speaks of host variables with data, not of the numbers of a descriptor, whose declarations the guide gives with a sign (10-4, 10-5);
+- test `ansi_numbers_in_comp5_10_4_4_12_f_1_2` (run and Java; by the rules of IBM and of Micro Focus, and with MAKESYN); for Oracle Database, `tests/oracle/ansivarmf.cbl`.
+
 The indicator of an item follows the rules of an indicator variable (10-12; its host variable is `PIC S9(4) COMP`, 10-4), for `REF INDICATOR` and for `GET DESCRIPTOR ... = INDICATOR` alike:
 
 - a cut value sets it to the length of the value, and to -2 if that is too large for a 2-byte integer (4-19, 5-3);
@@ -536,7 +564,7 @@ The indicator of an item follows the rules of an indicator variable (10-12; its 
 - RETURNED_OCTET_LENGTH of an item with NATIONAL_CHARACTER 2 and no DATA is refused (point `USQ093`), as the guide does not tell in which character set its bytes count;
 - a length that a 2-byte integer holds but the PICTURE of the `REF INDICATOR` does not is refused before the host variable gets anything;
 - `REF DATA` with `REF INDICATOR` is a host variable with its indicator, so a cut value is no error with MODE=ORACLE either;
-- tests `indicator_minus_2_in_ansi_descriptors_10_12_10_13_4_19_5_3` and `ansi_items_count_in_characters_or_bytes_10_12_4_20_4_7` (run and Java); for Oracle Database, `tests/oracle/indminus2-ansi.cbl` and `tests/oracle/ansinchar.cbl`.
+- tests `indicator_minus_2_in_ansi_descriptors_10_12_10_13_4_19_5_3` and `ansi_items_count_in_characters_or_bytes_10_12_4_20_4_7` (run and Java); for Oracle Database, `tests/oracle/indminus2-ansi.cbl` and `tests/oracle/ansinchar.cbl`, and in JA16SJIS `tests/oracle-sjis/indminus2-ansi-82a0.cbl` and `ansinchar-82a0.cbl` (T0644).
 
 What is refused, as the manuals do not tell it:
 
@@ -605,13 +633,23 @@ More of Method 4, as it is here:
 - SQLPRC gives zero for "certain SQL datatypes" (11-15): here those whose scale is -127, which Table 11-4 on
   11-15 has for FLOAT, FLOAT(n), REAL and DOUBLE PRECISION; SQLPR2 gives them back.
 - FETCH left-justifies characters and right-justifies numbers (11-28), and sets the indicator to -1 for a
-  NULL, 0, or the length when a text is cut (11-8). A NUMBER of the rows of the description goes into a
+  NULL, 0, or the length when a text is cut (11-8 has "a positive integer"; what it is, see below). A NUMBER of the rows of the description goes into a
   character buffer as the description writes it, as the rows do not tell the scale of the column: 482.50 in
   a NUMBER(7,2) column is 482.5 there.
-- The indicator at SELDI/BNDDI is written as a fullword of 4 bytes: Figure 11-1 (11-4) declares PIC S9(4)
-  COMP, the examples on 11-18 and 11-26 PIC S9(9) COMP. With `FOR :n` of EXECUTE and FETCH, the element for
-  the next row of item j is SELDVLN(j)/BNDDVLN(j) bytes after the one before it (11-29), and its indicator 4
-  bytes after the one before it, which is not told either.
+- A FETCH which cuts a text sets SQLWARN0 and SQLWARN1 and the SQLSTATE 01004, as a FETCH into host variables does, and WHENEVER SQLWARNING acts (T0645).
+  - "This flag is set if a truncated column value was assigned to an output host variable" (10.2, 8-9; Table 8-4 on 8-23).
+  - Where SELDI has no address, the rules of a host variable without an indicator hold: with MODE=ORACLE it is refused, as 4-20 has an error and 5-5 none; with DBMS=V7 or V8 it is cut with the warning (7-4), but refused with `FOR :n` (8.0.5, 10-6).
+  - A NUMBER is not cut for its buffer of characters. "If the host variable is too short for the number, scientific notation is used" (12.2, 4-8), so 123456789 in 6 bytes is 1.2E08; where the guides do not show the form, the FETCH is refused.
+  - Tests: `oracle_method_4_cut_text_warns_8_8_8_9_4_20` (run and Java); with a database `tests/oracle/method4ind.cbl`, and in JA16SJIS `tests/oracle-sjis/method4ind-82a0.cbl`.
+- The indicators at the addresses in SELDI/BNDDI are 2-byte integers, `PIC S9(4) COMP`, or COMP-5 on a byte-swapped platform, for FETCH, OPEN and EXECUTE (T0632; before it 4 bytes were read and written, so that a cut length was 0 and a NULL bind variable could go as not NULL).
+  - They are "data buffers that store indicator-variable values" (10.2, 11-8; 26, GUID-50504330), and "an indicator variable must be declared as a 2-byte integer" (5-3). Figure 11-1 (11-4), the host tables of 11-29 and Sample Program 10 (11-32, 11-33; 26, GUID-C057FFDB) declare them so.
+  - The positive integer of a cut text is its length, and -2 above 32767. Both are inferred: 5-3 says them of an indicator variable, and chapter 11 names only -1, 0 and a positive integer.
+  - The length is in bytes, inferred too. 5-3 has it "in characters, instead of bytes, for multibyte Globalization Support host variables", which are PIC N and PIC G (4-23), and dynamic SQL does not take those ("No Dynamic SQL", 4-29). So nothing here differs from 5-3: a `PIC X` buffer with double-byte text gets bytes, as a `PIC X` host variable of a static FETCH does.
+  - With `FOR :n` of EXECUTE and FETCH, the element for the next row of item j is SELDVLN(j)/BNDDVLN(j) bytes after the one before it (11-29), and its indicator 2 bytes after the one before it: Pro\*C gives an array of `short` there (Pro\*C/C++ Programmer's Guide 19c, 15.6.19, GUID-94EB52EA).
+  - With little-endian rules (Micro Focus) an indicator in a COMP, BINARY or COMP-4 item, or a group which begins with one, is the point `USQ053`, as a length field is, refused at every level at `CALL "SQLADR"` before the program runs. SQLLIB writes it in the order of the machine, so a length of 9 would show as 2304. "For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA" (11-3). COMP-5 runs, and so does COMP under `MAKESYN "COMP-5" = "COMP"` (19c, F.1.1, GUID-68A666E6): test `oracle_method_4_indicators_big_endian_usq053_11_3`.
+  - An indicator which is a number of another size or format, or has no sign, such as `SEL-DI PIC S9(9) COMP` of the example on 11-18, is the point `USQ095`, refused at `CALL "SQLADR"` before the program runs ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql)). What the CALL does not show, such as a `PIC X` area or an address set in another way, is not refused; 2 bytes are used there.
+  - The 64-bit SQLDA, whose addresses are `PIC S9(18)` and which has SELDFILL1 and SELDFILL2 (26, Figure 11-1), works as the 32-bit one.
+  - Tests: `oracle_method_4_indicators_have_2_bytes_5_3_11_4_11_8` and `oracle_method_4_indicators_of_other_sizes_usq095_11_18` (`crates/cobaltite-interp/tests/sql/cases.rs`, run and Java); with a database `tests/oracle/method4ind.cbl` and `method4for.cbl` (run, compiled and Java).
 - The buffers of INTEGER (3) and the indicators are read and written in the byte order of the machine, which the rules tell (`run.byte-order`); without that rule the program is refused.
   - "For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA" (10.2, 11-3; 26, GUID-55C667BD), and Table 11-2 (11-12) has COMP5 for INTEGER there.
   - So with the rules of IBM (big-endian) COMP works as in Figure 11-1; with those of Micro Focus (little-endian) the buffers are COMP-5. A COMP buffer there holding 1 is read as 16777216, as SQLLIB would read it.

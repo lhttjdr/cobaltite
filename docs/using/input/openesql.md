@@ -283,7 +283,7 @@ Host variables:
   - `SQL_CHAR(n)` and `SQL_VARCHAR(n)`: `PIC X(n)`; `SQL_NCHAR(n)` and `SQL_NVARCHAR(n)`: `PIC X(n)` or `PIC N(n)`.
   - `SQL_LONGVARCHAR`: `PIC X(max)` or `SQL TYPE LONG-VARCHAR(max)`; `SQL_NTEXT`: `PIC X(max)` or `PIC N(max)`.
   - `SQL_DECIMAL(p,s)` and `SQL_NUMERIC(p,s)`: `PIC S9(p-s)V9(s) COMP-3`. An unsigned packed decimal is refused: "OpenESQL doesn't support using unsigned packed decimal host variables".
-  - `SQL_SMALLINT`, `SQL_BIT` and `SQL_TINYINT`: `PIC S9(4) COMP-5`; `SQL_INTEGER`: `PIC S9(9) COMP-5`; `SQL_BIGINT`: `PIC S9(18) COMP-3`.
+  - `SQL_SMALLINT`, `SQL_BIT` and `SQL_TINYINT`: `PIC S9(4) COMP-5`; `SQL_INTEGER`: `PIC S9(9) COMP-5`; `SQL_BIGINT`: `PIC S9(18) COMP-3`. With the rules of Micro Focus COMP-5 takes what its bytes hold, -32768 to 32767 in `PIC S9(4)` (HRLHLHCLANU943; T0647).
   - `SQL_REAL`: `COMP-1`; `SQL_FLOAT` and `SQL_DOUBLE`: `COMP-2`.
   - `SQL_BINARY(n)`, `SQL_VARBINARY(n)` and `SQL_LONGVARBINARY`: `SQL TYPE BINARY(n)`, `VARBINARY(n)` and `LONG-VARBINARY(max)`.
   - `SQL_DATE` and `SQL_TYPE_DATE`: `PIC X(10)` or `SQL TYPE DATE`, yyyy-mm-dd.

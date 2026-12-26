@@ -1723,7 +1723,7 @@ fn a_text_bind_cut_by_the_interpreter_usq056() {
 /// more than the 24573 bytes which PL/SQL has for the bind through OCI ends in run with DPI-1037
 /// and ORA-01406 of ODPI-C, which run refuses saying so (T0533, `Oracle::failed_block`), and Java refuses it with the same message. TXT, two items of level 49 with VARCHAR=YES, is a
 /// VARCHAR host variable, a text bind (Pro*COBOL Programmer's Guide 10.2, 4-21, 14-31), which sends
-/// the one character of its length: a PIC X(9000) would send its 9000 bytes, more than the bind of
+/// the one character of its length, so that the value is also the point USQ096 (T0634), which is accepted here: a PIC X(9000) would send its 9000 bytes, more than the bind of
 /// the client.
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
@@ -1790,7 +1790,7 @@ fn a_text_bind_cut_usq056_with_the_database_t0506() {
     // `run`, or Java with `java` true, at the default level or at `level`.
     let way = |source: &Path, java: bool, level: Option<&str>| {
         if java {
-            let mut args = ["--precompiler-option", "VARCHAR=YES"].map(String::from).to_vec();
+            let mut args = ["--precompiler-option", "VARCHAR=YES", "--unspecified", "USQ096=unguaranteed"].map(String::from).to_vec();
             if let Some(level) = level {
                 args.extend(["--unspecified".to_string(), level.to_string()]);
             }
@@ -1798,7 +1798,7 @@ fn a_text_bind_cut_usq056_with_the_database_t0506() {
             return java_one_logged(&name, source, &args, &database, &work, None).unwrap_or_else(|e| panic!("{name}: {e}"));
         }
         let mut c = cobaltite();
-        c.args(["run", "--dialect", "ibm", "--sql", "oracle", "--precompiler-option", "VARCHAR=YES"]);
+        c.args(["run", "--dialect", "ibm", "--sql", "oracle", "--precompiler-option", "VARCHAR=YES", "--unspecified", "USQ096=unguaranteed"]);
         if let Some(level) = level {
             c.args(["--unspecified", level]);
         }
@@ -1848,7 +1848,7 @@ fn a_text_bind_cut_usq056_with_the_database_t0506() {
     let source = program(8190, "block");
     for java in [false, true] {
         let o = way(&source, java, None);
-        if shown(&o) != "exit Some(0)\n--- out\nBEFORE\nGIVEN b  |\n--- errors\n" {
+        if String::from_utf8_lossy(&o.stdout) != "BEFORE\nGIVEN b  |\n" || !o.status.success() || String::from_utf8_lossy(&o.stderr).contains("USQ056") {
             wrong.push(format!("block 8190 {java}:\n{}", shown(&o)));
         }
         if kept() != 1 {
@@ -2434,8 +2434,9 @@ fn a_text_bind_of_32764_bytes_in_the_same_set_in_java_t0534() {
     let mut wrong = Vec::new();
     for (n, given) in [(20000, "GIVEN bb |"), (32765, "")] {
         let source = program(n);
-        let o = t0535_way(&source, &["VARCHAR=YES"], false, None, &database, &work);
-        let java = t0535_way(&source, &["VARCHAR=YES"], true, None, &database, &work);
+        // The length field is 1 before the block: the point USQ096 (T0634), accepted here.
+        let o = t0535_way(&source, &["VARCHAR=YES"], false, Some("USQ096=unguaranteed"), &database, &work);
+        let java = t0535_way(&source, &["VARCHAR=YES"], true, Some("USQ096=unguaranteed"), &database, &work);
         if !given.is_empty() && !String::from_utf8_lossy(&o.stdout).contains(given) || given.is_empty() && !String::from_utf8_lossy(&o.stdout).contains("CODE 000000650K") {
             wrong.push(format!("{n} run:\n{}", shown(&o)));
         }
@@ -4889,7 +4890,7 @@ fn the_declared_size_of_a_text_bind_t0623() {
         "      10 BNDDI-CUR-VNAMEL PIC S9(4) COMP.",
         "      10 BNDDFCLP PIC S9(9) COMP.",
         "      10 BNDDFCRCP PIC S9(9) COMP.",
-        "01 BND-DI PIC S9(9) COMP.",
+        "01 BND-DI PIC S9(4) COMP.",
         "01 BND-DH-VNAME PIC X(10).",
         "01 BND-DI-VNAME PIC X(10).",
     ];
@@ -5031,7 +5032,7 @@ fn the_declared_size_of_a_text_bind_t0623() {
 /// (`a_text_bind_of_32764_bytes_in_the_same_set_in_java_t0534`); with one out of its range,
 /// `a_length_field_out_of_range_before_a_block_t0571`. What CALL ... INTO of a function gives is no matter of the bind:
 /// at most 4000 bytes, ORA-06502 for one more with any host variable (measured on Oracle Database Free 23.26.4, MAX_STRING_SIZE=STANDARD),
-/// which the 8191 characters of a short bind always hold, for a VARCHAR whatever its length field is. A PIC X which EXEC SQL VAR makes a VARCHAR2 or STRING, which have no length field (4-7), has the declared length
+/// which the 8191 characters of a short bind always hold, for a VARCHAR too. A PIC X which EXEC SQL VAR makes a VARCHAR2 or STRING, which have no length field (4-7), has the declared length
 /// whatever PICX is.
 ///
 /// At databases in AL32UTF8 and JA16SJIS, with texts of one, two (X'82A0' of JA16SJIS) and three bytes: the bytes which come back, a DATE
@@ -5087,7 +5088,7 @@ fn a_text_bind_of_a_block_has_the_declared_length_t0571() {
         ("AL32UTF8", "US7ASCII", "61", 9000, "varchar", 9000, None),
         ("AL32UTF8", "JA16SJIS", "61", 20000, "varchar", 20000, None),
         ("JA16SJIS", "JA16SJIS", "61", 20000, "varchar", 20000, None),
-        // CALL ... INTO a VARCHAR whose length field is 1.
+        // CALL ... INTO a VARCHAR whose length field is the declared length (6-16; a shorter one is USQ096, T0634).
         ("AL32UTF8", "US7ASCII", "61", 20000, "into 4000", 4000, None),
         ("AL32UTF8", "US7ASCII", "61", 20000, "into 4001", 0, None),
         ("AL32UTF8", "US7ASCII", "61", 20000, "var 9000 VARCHAR2", 9000, None),
@@ -5103,7 +5104,7 @@ fn a_text_bind_of_a_block_has_the_declared_length_t0571() {
             "date" => vec!["    EXEC SQL EXECUTE BEGIN :TXT := SYSDATE; END; END-EXEC.".to_string()],
             "call" => vec!["    EXEC SQL CALL CBL_T0571P(:TXT) END-EXEC.".to_string()],
             "function" => vec![format!("    EXEC SQL CALL CBL_T0571F({characters}) INTO :TXT END-EXEC.")],
-            "into" => vec!["    MOVE 1 TO TXT-LEN.".to_string(), format!("    EXEC SQL CALL CBL_T0571F({characters}) INTO :TXT END-EXEC.")],
+            "into" => vec!["    MOVE LENGTH OF TXT-ARR TO TXT-LEN.".to_string(), format!("    EXEC SQL CALL CBL_T0571F({characters}) INTO :TXT END-EXEC.")],
             "varchar" => vec!["    MOVE LENGTH OF TXT-ARR TO TXT-LEN.".to_string(), "    EXEC SQL EXECUTE BEGIN".to_string(), format!("    :TXT := RPAD('a', {size}, 'b'); END;"), "    END-EXEC.".to_string()],
             _ => {
                 vec!["    EXEC SQL EXECUTE BEGIN".to_string(), format!("    :TXT := REPLACE(RPAD('a', {characters}, 'a'), 'a',"), "    SUBSTR(:TXT, 1, 1)); END;".to_string(), "    END-EXEC.".to_string()]
@@ -5176,10 +5177,75 @@ fn a_text_bind_of_a_block_has_the_declared_length_t0571() {
     let _ = fs::remove_dir_all(&work);
 }
 
+/// The point USQ096 with the database (T0634): a static or dynamic block of PL/SQL, or CALL, also with INTO, gives a VARCHAR three
+/// Japanese characters, 6 bytes in JA16SJIS, where its length field was 5 before (Pro*COBOL Programmer's Guide 19c, 6.1.2,
+/// GUID-9F511045; 6.4.3, GUID-823348E3; 10.2, 6-1, 6-8, 6-16). Refused by default, whole with the warning at `unguaranteed`, and
+/// with 6 in the length field no point. Run and Java alike.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn a_varchar_with_a_short_length_field_usq096_t0634() {
+    use cobaltite_description::sql::database::Database;
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let mut db = cobaltite_description::sql::Oracle::new(at.clone(), None);
+    db.connect("COBALTITE", "COBALTITE", None).unwrap_or_else(|e| panic!("COBALTITE/COBALTITE, which tools/oracle-db.sh makes: {e:?}"));
+    db.execute(&"CREATE OR REPLACE PROCEDURE CBL_T0634P(T IN OUT VARCHAR2) AS BEGIN T := UNISTR('\\3042\\3044\\3046'); END;".into(), &mut []).unwrap();
+    db.execute(&"CREATE OR REPLACE FUNCTION CBL_T0634F RETURN VARCHAR2 AS BEGIN RETURN UNISTR('\\3042\\3044\\3046'); END;".into(), &mut []).unwrap();
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-t0634-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"database\"\n")).unwrap();
+    let data = ["01 TXT.", "   49 TXT-LEN PIC S9(4) COMP-5.", "   49 TXT-ARR PIC X(20) VALUE SPACES.", "01 Q PIC X(40).", "01 K PIC 9(4)."];
+    let mut wrong = Vec::new();
+    for how in ["block", "dynamic", "call", "into"] {
+        for before in [5, 6] {
+            let mut statements = vec![format!("    MOVE {before} TO TXT-LEN.")];
+            statements.extend(match how {
+                "block" => vec!["    EXEC SQL EXECUTE BEGIN CBL_T0634P(:TXT); END; END-EXEC."],
+                "dynamic" => vec![
+                    "    MOVE \"BEGIN CBL_T0634P(:A); END;\" TO Q.",
+                    "    EXEC SQL PREPARE S FROM :Q END-EXEC.",
+                    "    EXEC SQL EXECUTE S USING :TXT END-EXEC.",
+                ],
+                "call" => vec!["    EXEC SQL CALL CBL_T0634P(:TXT) END-EXEC."],
+                _ => vec!["    EXEC SQL CALL CBL_T0634F() INTO :TXT END-EXEC."],
+            }.into_iter().map(String::from));
+            statements.extend(["    MOVE TXT-LEN TO K.", "    DISPLAY \"GIVEN \" SQLCODE \" \" K."].map(String::from));
+            let source = work.join(format!("t0634-{how}-{before}.cbl"));
+            fs::write(&source, t0535_program("T0634", &data, &statements)).unwrap();
+            for java in [false, true] {
+                let o = t0535_way(&source, &["VARCHAR=YES"], java, None, &database, &work);
+                let (out, errors) = (String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned());
+                let given = out.starts_with("BEFORE\nGIVEN ") && out.ends_with(" 0006\n") && o.status.success();
+                let right = match before {
+                    6 => given && errors.is_empty(),
+                    _ => out == "BEFORE\n" && !o.status.success() && errors.contains("whose length field was 5 before it, a value of 6 bytes") && errors.contains("USQ096 unspecified.sql.block-varchar-short-length"),
+                };
+                if !right {
+                    wrong.push(format!("{how} {before} java {java}:\n{}", shown(&o)));
+                }
+                if before == 6 {
+                    continue;
+                }
+                let o = t0535_way(&source, &["VARCHAR=YES"], java, Some("USQ096=unguaranteed"), &database, &work);
+                let out = String::from_utf8_lossy(&o.stdout).into_owned();
+                if !out.starts_with("BEFORE\nGIVEN ") || !out.ends_with(" 0006\n") || !o.status.success() || !String::from_utf8_lossy(&o.stderr).contains("USQ096") {
+                    wrong.push(format!("{how} {before} java {java} unguaranteed:\n{}", shown(&o)));
+                }
+            }
+        }
+    }
+    db.execute(&"DROP PROCEDURE CBL_T0634P".into(), &mut []).unwrap();
+    db.execute(&"DROP FUNCTION CBL_T0634F".into(), &mut []).unwrap();
+    db.disconnect().unwrap();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+    let _ = fs::remove_dir_all(&work);
+}
+
 /// T0571: the length field of a VARCHAR which goes into a block of PL/SQL or CALL (Pro*COBOL Programmer's Guide 10.2, 6-1, 6-2, 6-8; 4-21) is
 /// refused where it is negative or more than the declared length, before the statement goes to the database: the procedure, which keeps a
 /// row by an autonomous transaction, was not called. With 0 and the declared length it is. Run and Java, at the default level and with
-/// `unguaranteed`, as it is no point of the policy. Without a database: `a_length_field_out_of_range_before_a_block_6_1` of
+/// `unguaranteed`, as it is no point of the policy; with 0 the value it gives back is longer than the length field was, the point
+/// USQ096 (T0634), so that the run ends after the call at the default level. Without a database: `a_length_field_out_of_range_before_a_block_6_1` of
 /// crates/cobaltite-interp/tests/sql/cases.rs.
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
@@ -5211,7 +5277,9 @@ fn a_length_field_out_of_range_before_a_block_t0571() {
                     let o = t0535_way(&source, &["VARCHAR=YES"], java, level, &database, &work);
                     let called = db.execute(&"DELETE FROM CBL_T0571L".into(), &mut []).unwrap();
                     db.commit().unwrap();
-                    let right = if (0..=20).contains(&n) {
+                    let right = if n == 0 && level.is_none() {
+                        called == 1 && !o.status.success() && o.stdout == b"BEFORE\n" && String::from_utf8_lossy(&o.stderr).contains("USQ096")
+                    } else if (0..=20).contains(&n) {
                         called == 1 && o.status.success() && o.stdout == b"BEFORE\nGIVEN x\n"
                     } else {
                         called == 0 && !o.status.success() && o.stdout == b"BEFORE\n" && String::from_utf8_lossy(&o.stderr).contains("the length of TXT is not from 0 to 20")

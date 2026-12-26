@@ -94,6 +94,7 @@
 - **ほかの形のグループ（点 USQ054）。** 上のページと 10.2 の 4-35 は、VARCHAR のグループを長さフィールドとその後のテキストフィールドとして述べています。項目が一つ、三つ以上、または最初の項目が長さフィールドの大きさの 2 進項目でないグループを SQLLIB がどう扱うかは、どれにも書かれていません。
 - **ほかのプラットフォーム。** F.1.2 は Windows（Net Express）の付録にあります。10.2、19c、23、26 のガイドで "Endian"、"byte order"、Linux、Solaris を検索しました。Linux と Windows をリトルエンディアン、Solaris をビッグエンディアンと書くのは 23 の 4.14「Platform Endianness Support」だけで、それも PIC N についてだけです（オプション PICN_ENDIAN）。SQLLIB が Linux でも長さフィールドをマシンのバイト順で読むというのは、「machine format」からの推測です。
 - **ANSI 動的 SQL と `CALL "SQLADR"` のバッファ（T0500、2026-12-25）。** F.1.2 を F.1.1、F.1.3、F.1.4 とともに読み直しました。SQLLIB が読む 2 進数について述べており、EXEC SQL VAR に限っていないので、TYPE が 9、15、94、95 の `PIC X(n)` の DATA の長さフィールドも同じ順で扱います。10.2 と 19c のガイドで "endian"、"byte order"、"length field" を検索し直しました。長さフィールドは述べています（10.2 の 4-21 と第 4 章のデータ型。11-12 の Table 11-2 はそこを参照し、その注 2 は "Include the n-byte length field"）が、バイト順は述べていません。バイト順を述べるのは 19c の 4.13 "Platform Endianness Support" だけで、PIC N についてです。COMP の項目で始まる `CALL "SQLADR"` のバッファは EXEC SQL VAR と同じ未解決の問いを持つので、これも点 USQ053 です。
+- **Method 4 の標識変数（T0632、2026-12-26）。** 10.2、11-3："For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA"。21 の 64 ビットの図では SEL-DI と BND-DI が COMP-5 です。そこで COMP の標識変数が何を受け取るか、プリコンパイラがそれを変換するかは、どのページも述べていません。長さフィールドと同じ問いなので、同じ点 USQ053 です。
 - **どれにも書かれていないこと：** VAR のホスト変数の長さフィールドである COMP の項目をプリコンパイラが変換するかどうか。ほかの形のグループを SQLLIB がどう扱うか。
 
 <a id="openesql-odbc"></a>
@@ -812,6 +813,33 @@ thin ドライバーには、JA16SJIS のデータベースで CHAR データの
   - Pro\*C/C++ Programmer's Guide 18、19、26、「ANSI Dynamic SQL」、GET DESCRIPTOR（`docs.oracle.com/en/database/oracle/oracle-database/<version>/lnpcc/ANSI-dynamic-SQL.html`）：同じ文で、文字セットの記述はありません。
   - 数えるのはデータベースではなく SQLLIB です。Oracle Database Free では実測できません（スコープ `SQL`）。
   - 検索エンジン：Google の `/sorry/`（429）と DuckDuckGo（画像認証）は回避していません。Bing は英語の検索に「returned」の辞書ページだけを返しました。Yahoo! JAPAN で英語、日本語、中国語の 6 回の検索（`"RETURNED_OCTET_LENGTH"` に Oracle NCHAR、Pro\*COBOL character set bytes、`site:docs.oracle.com`、各国語文字 バイト単位、国家字符集 字节 描述符など）：上の Pro\*COBOL と Pro\*C のガイドと、他製品（Fujitsu、ECPG、GaussDB）のガイドが見つかり、後者は証拠になりません。
+- **`USQ095`、T0632（2026-12-26）**：2 バイトの 2 進数でない Method 4 の標識変数（PIC S9(9) COMP の表など）が何を受け取るか。どのページも述べていません。SELDI/BNDDI の標識変数が 2 バイトの整数であることは、同じ検索で確定しました。
+  - Pro\*COBOL のガイド 1.8（Supplement）と 8.0.3 から 26、手元の日本語版（11.1 を除く。ここにあるものには Method 4 の章がありません）：「Declare the SQLDAs」の例はすべて `SEL-DI PIC S9(9) COMP` です（10.2、11-18。26、GUID-6F093975）。ほかはすべて `PIC S9(4) COMP`：Figure 11-1（10.2、11-4。21 の 64 ビットの図は COMP-5）、11-29、Sample Program 10（11-32、11-33。GUID-C057FFDB。`procobol-samples/sample10.cbl`）。SELDI と BNDDI は「the addresses of data buffers that store indicator-variable values」を持ち（11-8。GUID-50504330）、5-3 は 2 バイトの整数としています。
+  - Pro\*C/C++ Programmer's Guide の第 15 章、9.2、10.2、11.2、19、21、23、26：同じフィールドは `short **I`（19、15.2.3、GUID-54CB400D）、`FOR :array_size` では `short` の配列です（15.6.19、GUID-94EB52EA）。
+  - リリース ノート、readme、Getting Started：記述なし。Error Messages 8.0.5 から 19：PCC-00024 と PCB-00229「Indicator variables must be defined as 2-byte integers」、宣言した標識変数だけの話です。OCI 7.3、19、26：`sb2`。
+  - 32767 を超える長さの -2 は標識変数についての記述で（5-3）、Method 4 の章にはどの版にもありません。
+  - 標識変数を読み書きするのはデータベースではなく SQLLIB です。Oracle Database Free では実測できません（スコープ `SQL`）。
+  - ウェブ：WebSearch は英語と日本語でガイドの写しだけを返しました。ブラウザ：Bing は英語 2 回、日本語 1 回、中国語 1 回で無関係なページ。Google の `/sorry/`（429）と DuckDuckGo（画像認証）は回避していません。GitHub のコード検索（`SEL-DI OCCURS`、`SELDI SQLADR COMP`、`BND-DI SQLADR`）：S9(4) のプログラムだけです。
+- **`USQ096`、T0634（2026-12-26）**：ブロックか CALL が VARCHAR のホスト変数に、長さフィールドより長く宣言の長さに収まる値を与えたときにどうなるか。どのページも述べていません。
+  - Pro\*COBOL Programmer's Guide 19c、6.1.2（GUID-9F511045）と 6.4.3（GUID-823348E3）：プログラムはブロックの前に長さフィールドを最大値にしなければなりません。6.8.2.2（10.2、6-16）：同じ考え方が CALL にも当てはまります。8.0.5 から 26 のガイドも同じです。
+  - 6.1.3.2（GUID-EDB24807）と 6.5.2（GUID-DB2A26EF）：切り詰めた値は例外を起こさず、標識変数は元の長さを受け取ります。どの長さで切り詰めるかは述べていません。
+  - Pro\*C/C++ 19c、5.1.4（GUID-6601390B）：VARCHAR へのポインターでは、SELECT と FETCH で長さメンバーが最大の長さです。7.3.3（GUID-41DF2AB2）：6.4.3 と同じ規則で、CHARZ と STRING にも適用されます。
+  - 手元のマニュアルを "length field"、"length component"、"truncated"、"alen"、長さフィールドで検索：Pro\*COBOL のガイド 8.0.3 から 26、Supplement と Precompilers 1.8、readme とリリース ノート、Pro\*C 19、OCI 7.3、19、26、PL/SQL User's Guide 2.3、8.0.5、10.2、PL/SQL Language Reference 19 と 26、サンプル。Error Messages 8.0.5 から 21：ORA-01458、01459、01480、06502、06505、SQL-02xxx。短い長さフィールドについてのものはありません。
+  - docs.oracle.com：Pro\*C 2.2、8.0.4、8.1.5、9.2、10.2、19、21、23、26、OCI 8.0.4 と 8.1.7、ORA-01406、01458、01459、01460、01480、06502、06505 のエラー ヘルプ。同じ文で、結果の記述はありません。
+  - 開けなかったもの：`community.oracle.com/thread/536701` と community.hpe.com（403）、comp.nus.edu.sg のミラー（401）。My Oracle Support はログインが必要です。
+  - WebSearch、英語 4 回、中国語 1 回、日本語 1 回：Oracle のガイドと、C#、JDBC、PHP のバインドのページ。ブラウザ：Yahoo! JAPAN は 4 回で、Oracle のガイドと別の話題の Ask TOM の質問。Bing は辞書のページ。Google の 429 と DuckDuckGo の認証は回避していません。
+  - 何をバインドするかは SQLLIB が決めます。Oracle Database Free が示すのは、こちらで選んだバインドの結果だけです（スコープ `SQL`）。
+- **`USQ097`、T0648（2026-12-26）**：COBOL が PICTURE で切る COMP のホスト変数に、Oracle がバイトにだけ収まる数値を入れた後、プログラムが何を見るか。何が入るかは決まっていますが、プログラムが何を見るかは決まっていません。
+  - Pro\*COBOL Programmer's Guide 10.2（19c も同じ）：4-5、INTEGER は符号付きの 2、4、8 バイトの 2 進数。4-31、エラーになるのはバイトに収まらない数値だけ。9-2、Oracle は "gets the addresses of the host variables so that it can read or write their values"。Database Error Messages 10.2、12.2、19：ORA-01455 は整数の桁あふれ、ORA-01457 は COMP-3 についてで、PICTURE を挙げるものはありません。
+  - Micro Focus：TRUNC（HRCDRHCDIR73。e_tGrNvvqQi1SuyfwFUsHw。Server Express 4.0 SP2 の cyadir.htm と prwrit.htm。COBOL for UNIX 5.0 の互換性ガイド）は、COBOL の文による格納についてです。TRUNC を含む手元の約 961 ページを検索しましたが、SQL や、外から来る PICTURE を超える値を挙げるものはありません。COBSQL（wsr1742952511382）は、COMP が COMP-5 になりうることだけを述べます。
+  - IBM：Enterprise COBOL 6.4 Programming Guide、419、420 ページ：TRUNC(STD) は "applies only to USAGE BINARY receiving fields in MOVE statements and arithmetic expressions"。509 ページ、SQL のホスト変数："the data might not be valid because of the decimal truncation rules"。CICS TS 5.3 Application Programming Guide（SC34-7401-00）、26 ページ：そのような値には COMP-5。
+  - ウェブ、2026-12-26：Google は `/sorry/`（429）、DuckDuckGo は画像の確認で、回避していません。Bing、英語と中国語：関係のないページで、最後の中国語の検索は読めませんでした。Yahoo! JAPAN、日本語と英語で 3 回：Raincode のユーザー ガイドだけで、自社のコンパイラーについてです。
+- **符号のない項目の数値、T0647（2026-12-26）**：符号なし整数として、2 バイトは 0 から 65535、4 バイトは 0 から 4294967295 です。
+  - Pro\*COBOL 8.0.5 の readme（w28.htm、"Support of additional datatypes"、2.0.2 以降）がその項目を挙げています："unsigned comp will be treated as a 2 or 4 byte unsigned integer"。10.1（ch09.htm）と 11.1 の日本語の readme も同じことを述べ、11.1 のものは 10.2 のガイドより後です。
+  - COBSQL（wsr1742952511382）は、Pro\*COBOL 8.x 以降の型に `PIC 9(4)` の COMP、COMP-4、BINARY、COMP-5 を挙げています。
+  - 反対の根拠：Programmer's Guide の注 4 "Only signed numbers (PIC S...) are allowed"（10.2、4-13）は、これらの readme より後の 19c（Table 4-6）と 26（Table 4-7）のガイドでも変わらず、BINARY、COMP、COMP-4、COMP-5 の行に付いています。したがって、これらのガイドはこの宣言を認めていません。
+  - それでも readme に従う理由：ガイドはこのような項目がどうなるかを述べず、readme は述べています。両者が違う値を示すことはなく、読んだページにエラーになると述べるものもありません。Table 4-4 にも外部データ型 UNSIGNED、"2-byte or 4-byte unsigned integer" があります。
+  - 8 バイト：readme が挙げるのは 2 と 4 だけなので、最大値は符号付き INTEGER のもの（4-5）で、それより大きいと、Oracle が渡すものも送るものも拒否します。
 - **`USQ074` と `USQ075`、T0529 で検索（2026-12-25）**：OpenESQL の DESCRIBE が列の型ごとにどの SQLTYPE と SQLLEN を入れるか、日付時刻の既定。ページは SQLTYPE の値を名前で挙げ、SQLLEN は一部しか書いていません。日付の既定はページによって食い違います。
   - SQLDA データ構造体（Visual COBOL と Enterprise Developer 10.0、11.0 日本語版の HRDBRHESQL18、12.0 の fnw1742952544182）：SQLDA の構造、SQLTYPE の値（ESQL-CHAR 452 から ESQL-PICX-VARYING 1208）、SQLLEN は「値の長さ」、DECIMAL では最初のバイトが精度で次が位取り、派生列の SQLNAMEC は位置。
   - DESCRIBE（HRDBRHESQL0C）：既定は DATE-RECORD、TIME-RECORD、TIMESTAMP-RECORD、BEHAVIOR=OPTIMIZED では文字列。DESCRIBE BIND VARIABLES は「ほとんどのドライバーが完全には実装していない」。

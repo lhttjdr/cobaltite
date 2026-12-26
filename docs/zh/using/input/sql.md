@@ -138,6 +138,28 @@ rows = [["SMITH"]]
 
 程序中的 MAXLITERAL 只在第一条 EXEC SQL 语句之前生效一次："Otherwise, Pro*COBOL issues a warning message, ignores the extra or misplaced EXEC ORACLE statement"（14.7.31，GUID-EF5CB1FC）。严格模式报告这样的语句；它不改变程序的运行。
 
+## Pro*COBOL 的二进制宿主变量中的数字
+
+只要 COMP-5 宿主变量的字节放得下，数字就会放入，与其 PICTURE 无关：`PIC S9(4) COMP-5` 接受 -32768 到 32767，`S9(9)` 接受 4 字节放得下的数字，`S9(18)` 接受 8 字节放得下的数字，Micro Focus 的规则与 IBM 的规则相同（T0647）。
+
+| 宿主变量 | 上限 |
+| --- | --- |
+| COMP-5，以及 `MAKESYN "COMP-5" = "COMP"` 下的 COMP | 其字节 |
+| Micro Focus 的 NOTRUNC 下的 COMP | 其字节 |
+| 数字按 PICTURE 截断的 COMP | 其 PICTURE；只有字节放得下的数字是点 `USQ097`：默认拒绝，`unguaranteed` 时得到完整的数字（[未规定的行为](../../unspecified-behaviour.md)） |
+| 没有符号的数据项 | 2 字节为 0 到 65535，4 字节为 0 到 4294967295，8 字节为 0 到 9223372036854775807 |
+
+- 依据：
+  - INTEGER "is a signed, 2-byte, 4-byte, or 8-byte binary number"（10.2，4-5），并且 "you can convert a CHAR value of 1234 to a 2-byte integer. But, you cannot convert a CHAR value of 65543 (number too large)"（4-31）。
+  - Micro Focus 的 COMP-5 可以存放其存储空间容得下的最大数字；9 的个数只决定是否发生 size error（HRLHLHCLANU943、gor1gbCfj_mv7KpGDb7mTQ）。NOTRUNC 对 COMP 也是如此（HRCDRHCDIR73）。
+- 适用于 SELECT INTO、FETCH、表、组、指示变量、描述符、块和 CALL。
+- 超出字节的数字会被拒绝；此时 Oracle 给出 SQLSTATE 22003（4-31，8-24 的 Table 8-4），应答可以用 `sqlcode` 和 `sqlstate` 给出。
+- 没有符号的 2 字节和 4 字节数据项接受无符号整数的数字，每种编译器的规则下都一样："unsigned comp will be treated as a 2 or 4 byte unsigned integer"（Pro*COBOL 8.0.5 的 readme，w28.htm；10.1 和 11.1 的 readme 相同）。指南（包括 19c 和 26 的）在这里只允许有符号的数据项（Table 4-6，注 4），因此新的数据项请用 `S` 声明。40000 作为 40000 发送，而不是负数。小于 0 的数字被拒绝。readme 没有提到 8 字节，因此大于有符号 INTEGER 最大值（4-5）的数字在两个方向上都被拒绝，`EXEC SQL VAR ... IS UNSIGNED` 除外。
+- 算术、DISPLAY 和 SQL 完整地使用这些数据项中的数字，run 和 Java 相同，`USQ097` 为 `unguaranteed` 时也一样；COBOL 语句向 COMP 存放时仍按 PICTURE 截断。
+- 这些限制只针对 Oracle 给出的数字。CALL、EXEC CICS 或 OpenESQL 给出的数字按数据项本身处理：Micro Focus 的 COMP-5 接受其字节放得下的数字，`PIC 9(4) COMP-5` 也接受 65535（HRLHLHCLANU943；OpenESQL 的 `SQL_SMALLINT` 是 `PIC S9(4) COMP-5`，uie1742952528511；CICS TS 5.3 Application Programming Guide，第 26 页）。
+- Java 不翻译含有 NOTRUNC 二进制数据项的程序。
+- 测试：`numbers_in_comp_5_by_their_bytes_4_5_4_31_hrlhlhclanu943`（run 和 Java）、`numbers_in_comp_with_notrunc_by_their_bytes_4_5_4_31_hrcdrhcdir73`（run）、`numbers_beyond_the_picture_of_comp_usq097_4_5_4_31_9_2`（run 和 Java）、编译后的 `sql-oracle-comp-whole-mf`、`sql-oracle-comp-refused-mf`、`sql-oracle-unsigned-ibm`、`sql-oracle-unsigned-mf` 和 `sql-oracle-unsigned-8-bytes-mf`；没有符号的数据项为 `unsigned_comp_is_a_2_or_4_byte_unsigned_integer_readme_8_0_5_w28_4_5` 和 `unsigned_numbers_of_8_bytes_sent_4_5_readme_8_0_5_w28`（run 和 Java）；算术为 `arithmetic_with_what_binary_items_hold_4_5_hrlhlhclanu943`（run 和 Java），不含 SQL 的为 `arithmetic_with_all_the_bytes_of_comp_5_hrlhlhclanu943`；用于 Oracle 数据库的是 `tests/oracle/comp5mf.cbl`。Pro*COBOL 以外：`numbers_of_calls_in_comp_5_of_micro_focus_hrlhlhclanu943`、`halfwords_beyond_the_picture_in_comp_5_sc34_7401_p26_hrlhlhclanu943`、`numbers_in_comp_5_of_open_esql_by_their_bytes_uie1742952528511_hrlhlhclanu943`。
+
 ## Pro*COBOL 的 EXEC SQL VAR 与 ARRAYLEN
 
 `EXEC SQL VAR` 为宿主变量指定 Pro*COBOL 的外部数据类型（G 4-34 至 4-36、E-66），改变它发送和接收时的转换。`PIC N` 或 `PIC G` 的宿主变量不能有 VAR。
@@ -180,7 +202,7 @@ rows = [["SMITH"]]
   - 测试：`crates/cobaltite-interp/tests/sql/cases.rs` 的 `raw_longer_than_its_host_variable_is_cut_4_18_4_19_7_4`（run 和 Java），`tests/oracle` 的 `rawcut.cbl`（数据库和答案：run、编译和 Java）。
 - 字节数少于定长 `RAW` 或 `LONG RAW` 宿主变量的 RAW 或文本（例如 VARCHAR2 列给出的）是点 `USQ070`，在所有级别拒绝，因为没有页面说明宿主变量其余部分得到什么（[未规定的行为](../../unspecified-behaviour.md#exec-sql-的点)；测试 `raw_shorter_than_a_fixed_raw_usq070` 和 `tests/oracle-refused` 的 `raw-shorter` 和 `raw-shorter-text`）。
 - `VARRAW` 或 `LONG VARRAW`（`PIC X(n)` 或组）得到的字节少于其数据能容纳的字节时，得到这些字节，长度字段得到其个数（4-8），但没有页面说明数据的其余部分得到什么：这是点 `USQ078`（[未规定的行为](../../unspecified-behaviour.md#exec-sql-的点)）。`run` 把这些字节记为未知，使用它们的程序在那里结束；得到的字节以及作为输入宿主变量使用都是已知的。编译后的程序和 Java 拒绝该语句，因为它们不记录字段中部分字节的这种标记（T0541；测试 `varraw_rest_is_not_known_usq078_4_8`，`tests/oracle-refused` 的 `varraw-rest`）。
-- 为宿主变量截断的值，其长度超过指示变量（2 字节整数）能容纳的范围时，指示变量为 -2（10.2，4-19、5-3），文本和 RAW 相同；2 字节整数能容纳、但指示变量的 PICTURE 容纳不了的长度，在宿主变量得到任何内容之前拒绝（T0544；测试 `indicator_minus_2_where_the_length_is_too_large_4_19_5_3`，run 和 Java；在 Oracle Database Free 上为 `tests/oracle/indminus2.cbl`（LONG RAW）和 `indminus2-long.cbl`（LONG），后者是 CHARF，在 Java 中连接数据库时被拒绝，因为其 JDBC 驱动不绑定超过 32766 个字符的定长 CHAR，见 [java.md](../../translation/java.md)）。
+- 为宿主变量截断的值，其长度超过指示变量（2 字节整数）能容纳的范围时，指示变量为 -2（10.2，4-19、5-3），文本和 RAW 相同；2 字节整数能容纳、但指示变量的 PICTURE 容纳不了的长度，在宿主变量得到任何内容之前拒绝，对 COMP 是点 `USQ097`，`unguaranteed` 时接受（T0544、T0648；测试 `indicator_minus_2_where_the_length_is_too_large_4_19_5_3`，run 和 Java；在 Oracle Database Free 上为 `tests/oracle/indminus2.cbl`（LONG RAW）和 `indminus2-long.cbl`（LONG），后者是 CHARF，在 Java 中连接数据库时被拒绝，因为其 JDBC 驱动不绑定超过 32766 个字符的定长 CHAR，见 [java.md](../../translation/java.md)）。
 - 长度字段为 0 的 `VARRAW` 组在块中绑定时不发送字节，Java 与 `run` 相同（6-8；T0542；测试 `an_empty_varraw_group_bound_in_a_block_4_8_6_8`）。
 
 `EXEC SQL ARRAYLEN` 指定保存宿主表长度的宿主变量（G 6-12、6-13）：语句使用那么多元素，表更短时则更少。
@@ -386,6 +408,12 @@ VARCHAR2（1）在任何 MODE 下都可用于 `PIC X(n)`。Table 11-2 说的是�
 
 输出项在 `FETCH` 之前只需要 TYPE 和 LENGTH，可以设置，也可以来自 `DESCRIBE OUTPUT`。没有 DATA 时，`FETCH` 按 TYPE 和 LENGTH 把每个值保存在项中，`GET DESCRIPTOR ... DATA` 像放入任何宿主变量一样把它复制到自己的宿主变量：对 `PIC X` 数字变成字符，放不下时截断并设置 `SQLWARN1`。指南说输出要“before doing a FETCH”设置，并且“After the FETCH of the output descriptor, use GET DESCRIPTOR to access the returned data”（10-4）；ANSI 的值语义“makes a copy”，只有 `REF DATA` 不是这样（10-5）。Sample Program 12 就是这样做的（10-24、10-25），8.1.5 到 26 的各版指南都一样。
 
+描述符的数字（COUNT、`VALUE` 的编号、TYPE、LENGTH 等）放在 `PIC S9(9)` 或 `PIC S9(4)` 中，指示变量和 RETURNED_LENGTH 放在 `PIC S9(4)` 中，都可以是 COMP 或 COMP-5（T0643）：
+
+- 手册写的是 COMP（10-4、10-5）；Table 4-6（4-12）把 COMP-5 作为 "byte-swapped integer" 与它并列，COMP-5=yes（Getting Started for Windows 10.2，2-2）或 MAKESYN "COMP-5" = "COMP"（19c，F.1.2，GUID-5EBBE48C）也会把 COMP 变成 COMP-5；
+- 没有符号的数据项会被拒绝，因为 "Only signed numbers (PIC S...) are allowed"（4-13，注 4）；其他用法或大小也会被拒绝；接受这类数据项的 readme 说的是存放数据的宿主变量，而不是描述符的数字，指南给出的后者的声明都有符号（10-4、10-5）；
+- 测试 `ansi_numbers_in_comp5_10_4_4_12_f_1_2`（run 和 Java；按 IBM 和 Micro Focus 的规则，以及使用 MAKESYN 时）；用于 Oracle 数据库的是 `tests/oracle/ansivarmf.cbl`。
+
 项的指示变量遵循普通指示变量的规则（10-12；其宿主变量为 `PIC S9(4) COMP`，10-4），`REF INDICATOR` 和 `GET DESCRIPTOR ... = INDICATOR` 相同：
 
 - 值被截断时，指示变量为该值的长度；长度超过 2 字节整数的范围时为 -2（4-19、5-3）；
@@ -394,7 +422,7 @@ VARCHAR2（1）在任何 MODE 下都可用于 `PIC X(n)`。Table 11-2 说的是�
 - 对 NATIONAL_CHARACTER 为 2 且没有 DATA 的项，RETURNED_OCTET_LENGTH 被拒绝（点 `USQ093`），因为指南没有说明按哪种字符集计算字节；
 - 2 字节整数能容纳、但 `REF INDICATOR` 的 PICTURE 容纳不了的长度，在宿主变量得到任何内容之前拒绝；
 - `REF DATA` 与 `REF INDICATOR` 一起使用时，就是带指示变量的宿主变量，因此在 MODE=ORACLE 下截断也不是错误；
-- 测试 `indicator_minus_2_in_ansi_descriptors_10_12_10_13_4_19_5_3` 和 `ansi_items_count_in_characters_or_bytes_10_12_4_20_4_7`（run 和 Java）；用于 Oracle 数据库的是 `tests/oracle/indminus2-ansi.cbl` 和 `tests/oracle/ansinchar.cbl`。
+- 测试 `indicator_minus_2_in_ansi_descriptors_10_12_10_13_4_19_5_3` 和 `ansi_items_count_in_characters_or_bytes_10_12_4_20_4_7`（run 和 Java）；用于 Oracle 数据库的是 `tests/oracle/indminus2-ansi.cbl` 和 `tests/oracle/ansinchar.cbl`，用于 JA16SJIS 的是 `tests/oracle-sjis/indminus2-ansi-82a0.cbl` 和 `ansinchar-82a0.cbl`（T0644）。
 
 以下内容会被拒绝，因为手册没有说明：
 
@@ -433,8 +461,21 @@ Method 4 在这里的其他做法：
 - DESCRIBE BIND VARIABLES FOR 设置 SQLDFND（多于 SQLDNUM 时为负数，11-5）、占位符的名字及其长度（指示变量的名字也一样，写作 `:NAME:IND`），并把数据类型码设为零（11-11）。`?` 占位符的名字手册没有说，这里写 `?`。比 MAX-VNAMEL 长的名字会被拒绝，因为手册没有说 Oracle 此时写什么（11-9）。带 RETURNING ... INTO 的语句会被拒绝：Method 4 不支持 DML RETURNING（11-1）。
 - DESCRIBE SELECT LIST FOR 设置 SQLDFND、名字、Table 11-1 的内部数据类型码（列可为 NULL 时最高位置位，11-8、11-15），以及 SELDVLN：`oracle-length`，NUMBER 时次高字节为精度、低字节为小数位数（11-7、11-14）。手册没有说负的小数位数在那里怎么写；这里低字节是二进制补码的有符号字节。Programmer's Guide 10.1 至 26、Pro*COBOL Supplement 1.8 和 Pro*C/C++ Programmer's Guide 1.8 都没有说。
 - SQLPRC 对“某些 SQL 数据类型”给出零（11-15）：这里指小数位数为 -127 的类型，即 11-15 的 Table 11-4 中的 FLOAT、FLOAT(n)、REAL 和 DOUBLE PRECISION；SQLPR2 照样给出。
-- FETCH 把字符左对齐、数字右对齐（11-28），指示变量在 NULL 时为 -1，否则为 0，文本被截断时为其长度（11-8）。描述的行中的 NUMBER 按描述中的写法放入字符缓冲区，因为行没有给出列的小数位数：NUMBER(7,2) 列中的 482.50 在那里是 482.5。
-- SELDI/BNDDI 中地址处的指示变量按 4 字节的全字写入：Figure 11-1（11-4）声明 PIC S9(4) COMP，11-18 和 11-26 的例子用 PIC S9(9) COMP。EXECUTE 和 FETCH 带 `FOR :n` 时，第 j 项下一行的元素在前一个之后 SELDVLN(j)/BNDDVLN(j) 字节处（11-29），其指示变量在前一个之后 4 字节处，这一点手册也没有说。
+- FETCH 把字符左对齐、数字右对齐（11-28），指示变量在 NULL 时为 -1，否则为 0，文本被截断时为其长度（11-8 只说 "a positive integer"，其含义见下）。描述的行中的 NUMBER 按描述中的写法放入字符缓冲区，因为行没有给出列的小数位数：NUMBER(7,2) 列中的 482.50 在那里是 482.5。
+- 截断文本的 FETCH 与取到宿主变量的 FETCH 一样，设置 SQLWARN0、SQLWARN1 和 SQLSTATE 01004，WHENEVER SQLWARNING 也会生效（T0645）。
+  - "This flag is set if a truncated column value was assigned to an output host variable"（10.2，8-9；8-23 的 Table 8-4）。
+  - SELDI 没有地址时，适用没有指示变量的宿主变量的规则：MODE=ORACLE 时拒绝，因为 4-20 说是错误而 5-5 说不是；DBMS=V7 或 V8 时截断并给出警告（7-4），但使用 `FOR :n` 时拒绝（8.0.5，10-6）。
+  - NUMBER 不会为字符缓冲区而截断。"If the host variable is too short for the number, scientific notation is used"（12.2，4-8），因此 123456789 放入 6 字节是 1.2E08；手册没有给出写法时，FETCH 被拒绝。
+  - 测试：`oracle_method_4_cut_text_warns_8_8_8_9_4_20`（run 和 Java）；使用数据库的是 `tests/oracle/method4ind.cbl`，JA16SJIS 的是 `tests/oracle-sjis/method4ind-82a0.cbl`。
+- SELDI/BNDDI 中地址处的指示变量是 2 字节整数，即 `PIC S9(4) COMP`，字节交换平台上为 COMP-5，FETCH、OPEN 和 EXECUTE 都一样（T0632；此前读写 4 字节，因此截断长度显示为 0，为 NULL 的绑定变量可能被当作非 NULL 发出）。
+  - 它们是 "data buffers that store indicator-variable values"（10.2，11-8；26，GUID-50504330），而 "an indicator variable must be declared as a 2-byte integer"（5-3）。Figure 11-1（11-4）、11-29 的宿主表和 Sample Program 10（11-32、11-33；26，GUID-C057FFDB）都这样声明。
+  - 截断文本的那个正整数是它的长度，超过 32767 时为 -2。两者都是推断：5-3 对指示变量这样说，第 11 章只提到 -1、0 和正整数。
+  - 长度以字节计，也是推断。5-3 说 "in characters, instead of bytes, for multibyte Globalization Support host variables"，那是 PIC N 和 PIC G（4-23），而动态 SQL 不接受它们（"No Dynamic SQL"，4-29）。所以这里与 5-3 没有出入：存放双字节文本的 `PIC X` 缓冲区得到字节数，与静态 FETCH 的 `PIC X` 宿主变量相同。
+  - EXECUTE 和 FETCH 带 `FOR :n` 时，第 j 项下一行的元素在前一个之后 SELDVLN(j)/BNDDVLN(j) 字节处（11-29），其指示变量在前一个之后 2 字节处：Pro\*C 在那里给出 `short` 数组（Pro\*C/C++ Programmer's Guide 19c，15.6.19，GUID-94EB52EA）。
+  - 在小端规则（Micro Focus）下，指示变量是 COMP、BINARY 或 COMP-4 项，或以这样的项开头的组时，与长度字段一样是点 `USQ053`，在所有级别下都在程序运行之前于 `CALL "SQLADR"` 处拒绝。SQLLIB 按机器的字节序写入，长度 9 会显示成 2304。"For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA"（11-3）。COMP-5 可以运行，`MAKESYN "COMP-5" = "COMP"`（19c，F.1.1，GUID-68A666E6）下的 COMP 也可以：测试 `oracle_method_4_indicators_big_endian_usq053_11_3`。
+  - 大小或格式不同、或没有符号的数字项作指示变量，例如 11-18 的例子中的 `SEL-DI PIC S9(9) COMP`，是点 `USQ095`，在程序运行之前于 `CALL "SQLADR"` 处拒绝（[未规定的行为](../../unspecified-behaviour.md#exec-sql-的点)）。CALL 看不出来的情形，例如 `PIC X` 区域或用其他方式设置的地址，不会被拒绝，那里使用 2 字节。
+  - 64 位的 SQLDA（地址为 `PIC S9(18)`，带 SELDFILL1 和 SELDFILL2；26，Figure 11-1）与 32 位的一样可用。
+  - 测试：`oracle_method_4_indicators_have_2_bytes_5_3_11_4_11_8` 和 `oracle_method_4_indicators_of_other_sizes_usq095_11_18`（`crates/cobaltite-interp/tests/sql/cases.rs`，run 和 Java）；用数据库的有 `tests/oracle/method4ind.cbl` 和 `method4for.cbl`（run、编译和 Java）。
 - INTEGER (3) 的缓冲区和指示变量按机器的字节序读写，字节序由规则给出（`run.byte-order`）；没有这条规则时程序被拒绝。
   - "For byte-swapped platforms, use COMP5 instead of COMP when declaring a SQLDA"（10.2，11-3；26，GUID-55C667BD），Table 11-2（11-12）在这类平台上对 INTEGER 也给出 COMP5。
   - 因此在 IBM 规则（大端）下，COMP 按 Figure 11-1 工作；在 Micro Focus 规则（小端）下缓冲区用 COMP-5。那里存着 1 的 COMP 缓冲区会被读成 16777216，SQLLIB 也会这样读。

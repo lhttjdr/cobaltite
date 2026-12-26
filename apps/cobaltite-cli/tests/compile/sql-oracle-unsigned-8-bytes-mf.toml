@@ -1,0 +1,6 @@
+# 9223372036854776000 is no integer of TOML.
+format = 1
+
+[[sql]]
+statement = "SELECT A, B, C INTO :U, :W, :B FROM T"
+rows = [[1, 1, 9223372036854776000.0]]

@@ -2,7 +2,7 @@
 
 マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否で、今と同じです。
 
-- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。380 点を登録しています（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 73、`UCI` 43、`UDI` 49、`UDT` 10、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 10、`UTP` 11。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
+- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。383 点を登録しています（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 76、`UCI` 43、`UDI` 49、`UDT` 10、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 10、`UTP` 11。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
 - すべての箇所は、提案するコードとともに [unspecified-inventory.tsv](../unspecified-inventory.tsv) にあります。
 - 調査が先です。[evidence.md](evidence/README.md) の手順を終えて記録してから、はじめて項目が登録簿に入ります。
 
@@ -511,6 +511,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ092` | `unspecified.sql.openesql-get-diagnostics` | unknown | MF | refuse |
 | `USQ093` | `unspecified.sql.ansi-returned-octet-length-national` | unknown | SQL | refuse |
 | `USQ094` | `unspecified.sql.openesql-diagnostics-message` | unknown | MF | refuse, unguaranteed |
+| `USQ095` | `unspecified.sql.method4-indicator-not-2-bytes` | unknown | SQL | refuse, unguaranteed |
+| `USQ096` | `unspecified.sql.block-varchar-short-length` | unknown | SQL | refuse, unguaranteed |
+| `USQ097` | `unspecified.sql.integer-beyond-picture` | unknown | SQL | refuse, unguaranteed |
 | `USQ098` | `unspecified.sql.openesql-set-option-scope` | unknown | MF | refuse, unguaranteed |
 | `USQ099` | `unspecified.sql.openesql-set-option-default` | unknown | MF | refuse, unguaranteed |
 | `USQ100` | `unspecified.sql.openesql-set-option-time-external` | unknown | MF | refuse |
@@ -696,7 +699,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL の点
 
-EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました（台帳 T0362）。`USQ013` は廃止しました。既定では拒否します。このうち `values` を持つのは `USQ006` から `USQ008` だけで、Oracle Database Free で測定したものです（台帳 T0380、下記）。後から加わった `USQ051`（台帳 T0387）と `USQ052`（台帳 T0408）も `values` を持ちます（下記）。さらに後の `USQ053`（台帳 T0445）は持たず、`USQ054`（台帳 T0445）は `unguaranteed` の値だけを持ちます。`USQ055`（台帳 T0144、ODBC 経由の OpenESQL）も `unguaranteed` の値だけを持ち、`USQ058` と `USQ059`（台帳 T0509、ODBC 経由の OpenESQL）、`USQ063` と `USQ064`（台帳 T0510、ODBC 経由の OpenESQL の動的 SQL。同じタスクの `USQ065` は値を持ちません）と `USQ072`（台帳 T0511、どの接続でもない名前への SET CONNECTION）と `USQ074`、`USQ075`（台帳 T0529、ODBC 経由の OpenESQL の DESCRIBE）と `USQ076`（台帳 T0532、Pro\*COBOL の SQLERRD(5)、解析エラーのオフセット）と `USQ079`（台帳 T0545、OpenESQL の SCROLL や OPTIMISTIC が選ぶドライバーのオプション）も同じです。`USQ056`（台帳 T0455、PL/SQL インタプリタでのテキストバインドの切り詰め）は測定値を持ちます。`USQ060` から `USQ062`（台帳 T0508）は Oracle Database Free で測定した値を持ちます（下記）。`USQ068`（台帳 T0535、データベースが切る各国語のバインド）も同じです。`USQ070`（台帳 T0518、固定長の RAW ホスト変数より短い RAW）と `USQ078`（台帳 T0541、少ないバイトを受け取った VARRAW のデータの残り）は値を持たず、`USQ081`〜`USQ088`（台帳 T0512、ODBC 経由の OpenESQL）、`USQ089`（台帳 T0576、OpenESQL のホスト テーブルへの FETCH）、`USQ090`（台帳 T0580、OpenESQL の OPEN の USING にあるホスト テーブル）、`USQ091` と `USQ092`（台帳 T0624、OpenESQL の OPTION へのホスト変数の SET と GET DIAGNOSTICS）も同じです。`USQ094`（台帳 T0624、正常に終わった文のあとの GET DIAGNOSTICS のメッセージ）は `unguaranteed` で空白になります。`USQ098`、`USQ099`、`USQ101`（台帳 T0637、日付と時刻の SET OPTION と GET DIAGNOSTICS の ROW_NUMBER）と `USQ103`（台帳 T0601、0 以下の FOR）は `unguaranteed` の値だけを持ち、`USQ100` と `USQ102`（台帳 T0637）は値を持ちません。
+EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました（台帳 T0362）。`USQ013` は廃止しました。既定では拒否します。このうち `values` を持つのは `USQ006` から `USQ008` だけで、Oracle Database Free で測定したものです（台帳 T0380、下記）。後から加わった `USQ051`（台帳 T0387）と `USQ052`（台帳 T0408）も `values` を持ちます（下記）。さらに後の `USQ053`（台帳 T0445）は持たず、`USQ054`（台帳 T0445）は `unguaranteed` の値だけを持ちます。`USQ055`（台帳 T0144、ODBC 経由の OpenESQL）も `unguaranteed` の値だけを持ち、`USQ058` と `USQ059`（台帳 T0509、ODBC 経由の OpenESQL）、`USQ063` と `USQ064`（台帳 T0510、ODBC 経由の OpenESQL の動的 SQL。同じタスクの `USQ065` は値を持ちません）と `USQ072`（台帳 T0511、どの接続でもない名前への SET CONNECTION）と `USQ074`、`USQ075`（台帳 T0529、ODBC 経由の OpenESQL の DESCRIBE）と `USQ076`（台帳 T0532、Pro\*COBOL の SQLERRD(5)、解析エラーのオフセット）と `USQ079`（台帳 T0545、OpenESQL の SCROLL や OPTIMISTIC が選ぶドライバーのオプション）も同じです。`USQ056`（台帳 T0455、PL/SQL インタプリタでのテキストバインドの切り詰め）は測定値を持ちます。`USQ060` から `USQ062`（台帳 T0508）は Oracle Database Free で測定した値を持ちます（下記）。`USQ068`（台帳 T0535、データベースが切る各国語のバインド）も同じです。`USQ070`（台帳 T0518、固定長の RAW ホスト変数より短い RAW）と `USQ078`（台帳 T0541、少ないバイトを受け取った VARRAW のデータの残り）は値を持たず、`USQ081`〜`USQ088`（台帳 T0512、ODBC 経由の OpenESQL）、`USQ089`（台帳 T0576、OpenESQL のホスト テーブルへの FETCH）、`USQ090`（台帳 T0580、OpenESQL の OPEN の USING にあるホスト テーブル）、`USQ091` と `USQ092`（台帳 T0624、OpenESQL の OPTION へのホスト変数の SET と GET DIAGNOSTICS）も同じです。`USQ094`（台帳 T0624、正常に終わった文のあとの GET DIAGNOSTICS のメッセージ）は `unguaranteed` で空白になります。`USQ095`（台帳 T0632、2 バイトの 2 進数でない Method 4 の標識変数）、`USQ096`（台帳 T0634、長さフィールドが短い、ブロックの VARCHAR）、`USQ097`（台帳 T0648、COMP のホスト変数の PICTURE を超える数値）は `unguaranteed` の値だけを持ちます。`USQ098`、`USQ099`、`USQ101`（台帳 T0637、日付と時刻の SET OPTION と GET DIAGNOSTICS の ROW_NUMBER）と `USQ103`（台帳 T0601、0 以下の FOR）は `unguaranteed` の値だけを持ち、`USQ100` と `USQ102`（台帳 T0637）は値を持ちません。
 
 - テキストはその場所のテキストのままで、登録簿のテキストを括弧に入れて足します。
 - Rust と Java は同じように判定します。`cobaltite-ir` がソースファイルのポリシーが `USQ` の各点に与えるレベルを各文に入れ（`Sql::unspecified`）、`cobaltite-description`（インタープリターとコンパイルしたプログラム）と `CobolSql.java` がそれで登録簿に問い合わせます。
@@ -746,11 +749,11 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - テスト：`tab_in_a_line_of_a_block_is_point_usq052_guid_776f3add_guid_b054dac4`（crates/cobaltite-rules）、`pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4`（apps/cobaltite-cli/tests/input.rs：両レベル、measured、タブ位置 "8"、"4" と NOSOURCETABSTOP、プロジェクト、`java`、`format`）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobol-tab-in-sql-text) にあります。
 
-`USQ053`：リトルエンディアンの規則で、EXEC SQL VAR ... IS VARCHAR、VARRAW、LONG VARCHAR、LONG VARRAW の長さフィールドが COMP、BINARY、COMP-4 の項目（そこではビッグエンディアン）であるか、その中にあるものと、Method 4 の `CALL "SQLADR"` のバッファがそうした 2 または 4 バイトの項目で始まる集団項目であるもの。SQLLIB は長さフィールドをマシンのバイト順で読みます（Programmer's Guide 19c、F.1.2、GUID-5EBBE48C）。`COMP-5=yes` が "all COMP data items (if they are potential host variables)" に対して行うように、プリコンパイラがその項目を COMP-5 にするかどうかを説明したマニュアルはありません（Getting Started for Windows 10.2、2-2）。どのレベルでも、プログラムの実行前に拒否します。
+`USQ053`：リトルエンディアンの規則で、EXEC SQL VAR ... IS VARCHAR、VARRAW、LONG VARCHAR、LONG VARRAW の長さフィールドが COMP、BINARY、COMP-4 の項目（そこではビッグエンディアン）であるか、その中にあるものと、Method 4 の `CALL "SQLADR"` のバッファがそうした 2 または 4 バイトの項目で始まる集団項目であるもの。Method 4 の標識変数（この CALL がアドレスを SELDI か BNDDI に入れるもの）がそうした項目か、それで始まる集団項目である場合も同じです（10.2、11-3。台帳 T0632）。SQLLIB はそれらをマシンのバイト順で読みます（Programmer's Guide 19c、F.1.2、GUID-5EBBE48C）。`COMP-5=yes` が "all COMP data items (if they are potential host variables)" に対して行うように、プリコンパイラがその項目を COMP-5 にするかどうかを説明したマニュアルはありません（Getting Started for Windows 10.2、2-2）。どのレベルでも、プログラムの実行前に拒否します。
 
 - `measured`：プリコンパイラには測ってよい情報源がありません（scope `SQL`）。`unguaranteed`：値は記録されていません。
 - COMP-5、または付録 F がプログラムをビルドするのと同じ `MAKESYN "COMP-5" = "COMP"`（GUID-68A666E6）で、その項目はリトルエンディアンになり、プログラムは動きます（[sql.md](using/input/sql.md)）。
-- テスト：`var_length_field_big_endian_usq053_guid_5ebbe48c`（crates/cobaltite-interp/tests/sql/cases.rs：既定レベル、`unguaranteed`、`measured`。BINARY、COMP-4、長さフィールドの一部だけの項目、`$SET MAKESYN "COMP-5" = "COMP"` のもとの COMP の長さ項目。最後のものは動きます）。`CALL "SQLADR"` のバッファは `oracle_method_4_length_fields`（同じ三つのレベル）。
+- テスト：`var_length_field_big_endian_usq053_guid_5ebbe48c`（crates/cobaltite-interp/tests/sql/cases.rs：既定レベル、`unguaranteed`、`measured`。BINARY、COMP-4、長さフィールドの一部だけの項目、`$SET MAKESYN "COMP-5" = "COMP"` のもとの COMP の長さ項目。最後のものは動きます）。`CALL "SQLADR"` のバッファは `oracle_method_4_length_fields`、標識変数（項目と集団項目、動く COMP-5 と MAKESYN）は `oracle_method_4_indicators_big_endian_usq053_11_3`（同じ三つのレベル）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobol-var-length-field-byte-order) にあります。
 
 `USQ054`：EXEC SQL VAR が VARCHAR、VARRAW、LONG VARCHAR、LONG VARRAW を与えるグループで、「マシンのバイト順の 2 または 4 バイトの 2 進の長さ項目とその後のテキスト」でないもの：項目が一つ、三つ以上、最初の項目が 2 進項目でない、バイト数が違う、またはマシンのバイト順でない。ガイドが述べるのは長さフィールドとテキストフィールドからなるグループだけです（Programmer's Guide 10.2、4-35。19c、4.1.2.11、GUID-98DB158D と 4.1.2.19、GUID-967EC0BE）。既定では、IBM と Micro Focus のどちらの規則でも、プログラムの実行前に拒否します。
@@ -1026,6 +1029,48 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - テスト：`ansi_items_count_in_characters_or_bytes_10_12_4_20_4_7`（crates/cobaltite-interp/tests/sql/cases.rs、インタープリターと Java、既定のレベル、`unguaranteed`、`measured`）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobolマニュアルが決めていない-exec-sql-の点t03622026-12-24) にあります。
 
+`USQ095`（台帳 T0632）：Oracle 動的 SQL Method 4 の標識変数で、`CALL "SQLADR"` がアドレスを SELDI または BNDDI に入れるもののうち、数値項目だが符号付きの 2 バイトの 2 進数でないもの（大きさや形式が違うもの、または符号がなく NULL の -1 が 65535 になるもの）。「Declare the SQLDAs」の例は、1.8 から 26 までのどのガイドでも `SEL-DI PIC S9(9) COMP` と宣言しています（Pro\*COBOL Programmer's Guide 10.2、11-18。26、GUID-6F093975）。Figure 11-1（11-4）、11-29、Sample Program 10（11-32、11-33）の宣言は `PIC S9(4) COMP` で、"an indicator variable must be declared as a 2-byte integer" とあります（5-3）。このような表が何を受け取るかを述べるページはありません。
+
+- 既定：プログラムの実行前に `CALL "SQLADR"` で拒否します。`measured` には情報源がありません。標識変数を読み書きするのはデータベースではなく SQLLIB です（スコープ `SQL`）。
+- `unguaranteed`：警告を出して `two-bytes`。ほかの標識変数と同じくアドレスの 2 バイトを読み書きするので、NULL でも項目は -1 になりません。`FOR :n` では次の行の標識変数が 2 バイト先、つまり同じ項目の中になり、行の標識変数は正しくなりません。
+
+  | `MOVE 0` のあとの項目 | NULL | n バイトから切り詰めたテキスト | `OPEN` での -1 または 0 |
+  |---|---|---|---|
+  | `PIC S9(9) COMP`、ビッグエンディアン | -65536 | n * 65536 | 正しく読まれる |
+  | `PIC S9(9) COMP-5`、リトルエンディアン | 65535 | n | 正しく読まれる |
+
+- CALL から宣言が分からないときは、この点に当たりません：`PIC X` の領域や、名前をリテラルで書いた `CALL "SQLADR"` 以外で設定したアドレス。そこでは 2 バイトを使います。
+- テスト：`oracle_method_4_indicators_of_other_sizes_usq095_11_18`（crates/cobaltite-interp/tests/sql/cases.rs、インタープリターと Java：既定のレベル、`measured`、`unguaranteed`）、`method_4_indicators_which_are_not_2_bytes_11_18`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
+- 検索の記録は [evidence.md](evidence/sql.md#procobolマニュアルが決めていない-exec-sql-の点t03622026-12-24) にあります。
+
+`USQ096`（台帳 T0634）：PL/SQL のブロックか CALL（INTO を含む）が VARCHAR のホスト変数に与える値が、文の前の長さフィールドより長く、宣言の長さは超えない場合です。プログラムはブロックの前に長さフィールドを最大値にしなければなりません（Pro\*COBOL Programmer's Guide 19c、6.1.2、GUID-9F511045。6.4.3、GUID-823348E3。10.2、6-1、6-8）。そうしなかったときにどうなるかは、どのページも述べていません。
+
+- 既定：値はブロックの実行後に初めてわかるため、その後で、ただしブロックのホスト変数が値を受け取る前に、文を拒否します。メッセージは長さフィールドを示し、宣言の長さを入れるように伝えます。
+- `measured` には情報源がありません。どうバインドするかを決めるのはデータベースではなく SQLLIB です（スコープ `SQL`）。
+- `unguaranteed`：`whole` で、警告が出ます。ホスト変数は値の全部を、長さフィールドは新しい長さを受け取り、標識変数は 0 です。これは選択であって、より確からしい動作ではありません。Oracle は値を長さフィールドで切り詰めるか、ブロックをエラーで終えるかもしれません。
+- この点に入るもの：
+  - VARCHAR と、`EXEC SQL VAR` が VARCHAR、LONG VARCHAR、VARRAW、LONG VARRAW にした項目。長さフィールドが 0 の場合も入ります。
+  - 静的・動的なブロックと CALL："The concepts presented earlier for the embedded PL/SQL block holds true for the CALL statement"（10.2、6-16）。したがって INTO のホスト変数（"which receives the result"）もほかの出力変数と同じです。
+- この点に入らないもの：
+  - 長さフィールドより長くない値。ブロックが変えない入力など；
+  - 負か、宣言の長さより大きい長さフィールド。ブロックの前に拒否します（[入力](using/input/interpreters.md)）；
+  - 宣言の長さより長い値。別の規則があります（19c、6.1.3.2、GUID-EDB24807）；
+  - ブロックの外の SELECT と FETCH。そこでは Pro\*COBOL が長さフィールドを設定します（4-21）。
+- テスト：`a_varchar_of_a_block_with_a_short_length_field_usq096_6_1`（crates/cobaltite-interp/tests/sql/cases.rs、インタープリターと Java：既定のレベル、`measured`、`unguaranteed`）、`varchar_of_a_block_with_a_short_length_field_guid_9f511045`（crates/cobaltite-rules/tests/unspecified_sql.rs）、データベースを使う `a_varchar_with_a_short_length_field_usq096_t0634`（tests/oracle.rs、run と Java）。
+- 検索の記録は [evidence.md](evidence/sql.md) にあります。
+
+`USQ097`（台帳 T0648）：Oracle が Pro\*COBOL の COMP、BINARY、COMP-4 の項目に与える数値が、バイトには収まるが PICTURE には収まらない場合です。たとえば `PIC S9(4) COMP` の 10000 から 32767 で、COBOL はそのような項目を PICTURE で切ります（IBM の TRUNC(STD)。Micro Focus の TRUNC"ANSI"、既定）。Oracle は整数を項目のアドレスに書くので（Pro\*COBOL Programmer's Guide 10.2、4-5、4-31、9-2）、バイトには数値の全部があります。その後プログラムが項目に何を見るかは、どのページも述べていません。
+
+- 既定：項目が数値を受け取る前に文を拒否します。メッセージは COMP-5 なら受け取れることを伝えます。
+- `measured` には情報源がありません。決めるのはデータベースではなくコンパイラーです（スコープ `SQL`）。
+- `unguaranteed`：`whole` で、警告が出ます。項目のバイトには数値の全部があり、プログラムはそれをそのまま見ます。コンパイラーは、プログラムが使うところで PICTURE で切るかもしれません。
+- この点に入るもの：列、集団項目、表、ブロック、CALL、記述子のホスト変数、標識変数、長さフィールド。
+- この点に入らないもの：
+  - COMP-5 と、NOTRUNC または `MAKESYN "COMP-5" = "COMP"` のもとの COMP。バイトで決まります（[入力](using/input/sql.md#procobol-の-2-進ホスト変数の数値)）；
+  - バイトに収まらない数値。Oracle のエラーです（4-31）。また、符号のない項目での 0 より小さい数値（[入力](using/input/sql.md#procobol-の-2-進ホスト変数の数値)）。どのレベルでも拒否します。
+- テスト：`numbers_beyond_the_picture_of_comp_usq097_4_5_4_31_9_2`（crates/cobaltite-interp/tests/sql/cases.rs、インタープリターと Java：既定のレベル、`measured`、`unguaranteed`）、`integer_beyond_the_picture_of_comp_4_5_4_31_9_2_hrcdrhcdir73`（crates/cobaltite-rules/tests/unspecified_sql.rs）、コンパイルした `sql-oracle-comp-whole-mf` と `sql-oracle-comp-refused-mf`（apps/cobaltite-cli/tests/compile）。
+- 検索の記録は [evidence.md](evidence/sql.md#procobolマニュアルが決めていない-exec-sql-の点t03622026-12-24) にあります。
+
 `USQ071`：DATA のない ANSI の項目で TYPE が VARRAW、RAW、LONG RAW、LONG VARRAW（15、23、24、95。TYPE_CODE=ANSI ではその負の値）のものを GET DESCRIPTOR ... DATA で別の種類のホスト変数に入れること、または別の TYPE の項目を `EXEC SQL VAR ... IS RAW`、`VARRAW`、`LONG RAW`、`LONG VARRAW` のホスト変数に入れることです。FETCH はそのような項目の値を TYPE どおりに保ち、TYPE は「ホスト変数の外部型」にすることになっています（Pro\*COBOL Programmer's Guide 10.2、10-12）。両者が違うとき GET が何を渡すかはどのページにもありません（4-31 ページの表 4-9 が変換するのは列で、項目ではありません）。何かを受け取る前に拒否します。
 
 - `measured`：変換するのはデータベースではなく SQLLIB なので、実測できる元はありません（スコープ `SQL`）。`unguaranteed`：選択はありません。
@@ -1122,10 +1167,10 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 ## 一覧
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 634 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 637 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
 
-- 448 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、144 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行、T0445 が 2 行、T0144 が 1 行、T0463 が 2 行、T0509 が 2 行、T0508 が 3 行、T0455 が 1 行、T0510 が 3 行、T0473 が 1 行、T0522 が 1 行、T0511 が 1 行、T0525 が 1 行、T0518 が 1 行、T0503 が 2 行、T0529 が 2 行、T0532 が 1 行、T0535 が 1 行、T0543 が 5 行、T0541 が 1 行、T0589 が 5 行、T0603 が 1 行、T0607 が 6 行、T0604 が 3 行、T0596 が 2 行、T0545 が 1 行、T0624 が 3 行、T0575 が 1 行、T0561 が 1 行、T0640 が 5 行、T0641 が 1 行、T0601 が 1 行、T0637 が 36 行で、うち 31 行はそれまで行のなかった点）です。
-- 分類は第一の見立てです：`undefined` 53、`unspecified` 7、`unknown` 574。
+- 448 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、147 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行、T0445 が 2 行、T0144 が 1 行、T0463 が 2 行、T0509 が 2 行、T0508 が 3 行、T0455 が 1 行、T0510 が 3 行、T0473 が 1 行、T0522 が 1 行、T0511 が 1 行、T0525 が 1 行、T0518 が 1 行、T0503 が 2 行、T0529 が 2 行、T0532 が 1 行、T0535 が 1 行、T0543 が 5 行、T0541 が 1 行、T0589 が 5 行、T0603 が 1 行、T0607 が 6 行、T0604 が 3 行、T0596 が 2 行、T0545 が 1 行、T0624 が 3 行、T0575 が 1 行、T0561 が 1 行、T0640 が 5 行、T0641 が 1 行、T0632 が 1 行、T0634 が 1 行、T0648 が 1 行、T0601 が 1 行、T0637 が 36 行で、うち 31 行はそれまで行のなかった点）です。
+- 分類は第一の見立てです：`undefined` 53、`unspecified` 7、`unknown` 577。
 - 登録済みの点にはどれも行があります。その点のコードの行か、提案したコードの行で状態の欄がその点を示すものです（テスト `every_point_has_a_row_in_the_inventory`、crates/cobaltite-rules）。
 - コードは提案です。登録簿のタスクが、一つの点である箇所（インタープリターとコンパイルしたプログラムでの同じ検査など）をまとめます。
 
@@ -1142,7 +1187,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 | `USC` | 47（12 行は T0365 が発見） | unknown 47 | GnuCOBOL 14 |
 | `UXJ` | 28 | unknown 28 | なし |
 | `UOO` | 133 | undefined 14、unknown 119 | なし |
-| `USQ` | 97 | undefined 4、unknown 93 | 52 はおそらく Oracle Free（データベースが返す部分） |
+| `USQ` | 100 | undefined 4、unknown 96 | 52 はおそらく Oracle Free（データベースが返す部分） |
 | `UMQ` | 3 | unknown 3 | IBM MQ の開発者向けキューマネージャー |
 | `UCI` | 52 | unknown 52 | なし |
 | `UDL` | 3 | unknown 3 | なし |

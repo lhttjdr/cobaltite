@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 380 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 73, `UCI` 43, `UDI` 49, `UDT` 10, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3, `UFI` 10, `UTP` 11; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 383 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 76, `UCI` 43, `UDI` 49, `UDT` 10, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3, `UFI` 10, `UTP` 11; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -511,6 +511,9 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ092` | `unspecified.sql.openesql-get-diagnostics` | unknown | MF | refuse |
 | `USQ093` | `unspecified.sql.ansi-returned-octet-length-national` | unknown | SQL | refuse |
 | `USQ094` | `unspecified.sql.openesql-diagnostics-message` | unknown | MF | refuse, unguaranteed |
+| `USQ095` | `unspecified.sql.method4-indicator-not-2-bytes` | unknown | SQL | refuse, unguaranteed |
+| `USQ096` | `unspecified.sql.block-varchar-short-length` | unknown | SQL | refuse, unguaranteed |
+| `USQ097` | `unspecified.sql.integer-beyond-picture` | unknown | SQL | refuse, unguaranteed |
 | `USQ098` | `unspecified.sql.openesql-set-option-scope` | unknown | MF | refuse, unguaranteed |
 | `USQ099` | `unspecified.sql.openesql-set-option-default` | unknown | MF | refuse, unguaranteed |
 | `USQ100` | `unspecified.sql.openesql-set-option-time-external` | unknown | MF | refuse |
@@ -696,7 +699,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 
 ## Points of EXEC SQL
 
-26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (ledger T0380, below). `USQ051` (ledger T0387) and `USQ052` (ledger T0408) came later and have values too (below); `USQ053` (ledger T0445) came later still and has none, and `USQ054` (ledger T0445) has a value for `unguaranteed` only; `USQ055` (ledger T0144, OpenESQL through ODBC) has a value for `unguaranteed` only, as have `USQ058` and `USQ059` (ledger T0509, OpenESQL through ODBC) and `USQ063` and `USQ064` (ledger T0510, dynamic SQL of OpenESQL through ODBC; `USQ065` of the same task has none), and `USQ072` (ledger T0511, SET CONNECTION to a name of no connection), and `USQ074` and `USQ075` (ledger T0529, DESCRIBE of OpenESQL through ODBC), and `USQ076` (ledger T0532, SQLERRD(5) of Pro\*COBOL, the offset of a parse error), and `USQ079` (ledger T0545, the option of the driver which SCROLL or OPTIMISTIC of OpenESQL picks); `USQ056` (ledger T0455, a text bind cut by the PL/SQL interpreter) has a measured value. `USQ060` to `USQ062` (ledger T0508) have values measured on Oracle Database Free (below), and so has `USQ068` (ledger T0535, a national bind cut by the database). `USQ070` (ledger T0518, a RAW shorter than a fixed RAW host variable) and `USQ078` (ledger T0541, the rest of the data of a VARRAW after fewer bytes) have none, nor have `USQ081` to `USQ088` (ledger T0512, OpenESQL through ODBC), `USQ089` (ledger T0576, FETCH into host tables of OpenESQL), `USQ090` (ledger T0580, a host table in USING of OPEN of OpenESQL) and `USQ091` and `USQ092` (ledger T0624, SET of a host variable to OPTION and GET DIAGNOSTICS of OpenESQL); `USQ094` (ledger T0624, the message of GET DIAGNOSTICS after a statement which ended well) takes spaces at `unguaranteed`. `USQ098`, `USQ099` and `USQ101` (ledger T0637, SET OPTION of dates and times, and ROW_NUMBER of GET DIAGNOSTICS) and `USQ103` (ledger T0601, FOR of 0 or less) have a value for `unguaranteed` only; `USQ100` and `USQ102` (ledger T0637) have none.
+26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (ledger T0380, below). `USQ051` (ledger T0387) and `USQ052` (ledger T0408) came later and have values too (below); `USQ053` (ledger T0445) came later still and has none, and `USQ054` (ledger T0445) has a value for `unguaranteed` only; `USQ055` (ledger T0144, OpenESQL through ODBC) has a value for `unguaranteed` only, as have `USQ058` and `USQ059` (ledger T0509, OpenESQL through ODBC) and `USQ063` and `USQ064` (ledger T0510, dynamic SQL of OpenESQL through ODBC; `USQ065` of the same task has none), and `USQ072` (ledger T0511, SET CONNECTION to a name of no connection), and `USQ074` and `USQ075` (ledger T0529, DESCRIBE of OpenESQL through ODBC), and `USQ076` (ledger T0532, SQLERRD(5) of Pro\*COBOL, the offset of a parse error), and `USQ079` (ledger T0545, the option of the driver which SCROLL or OPTIMISTIC of OpenESQL picks); `USQ056` (ledger T0455, a text bind cut by the PL/SQL interpreter) has a measured value. `USQ060` to `USQ062` (ledger T0508) have values measured on Oracle Database Free (below), and so has `USQ068` (ledger T0535, a national bind cut by the database). `USQ070` (ledger T0518, a RAW shorter than a fixed RAW host variable) and `USQ078` (ledger T0541, the rest of the data of a VARRAW after fewer bytes) have none, nor have `USQ081` to `USQ088` (ledger T0512, OpenESQL through ODBC), `USQ089` (ledger T0576, FETCH into host tables of OpenESQL), `USQ090` (ledger T0580, a host table in USING of OPEN of OpenESQL) and `USQ091` and `USQ092` (ledger T0624, SET of a host variable to OPTION and GET DIAGNOSTICS of OpenESQL); `USQ094` (ledger T0624, the message of GET DIAGNOSTICS after a statement which ended well) takes spaces at `unguaranteed`. `USQ095` (ledger T0632, an indicator of Method 4 which is no 2-byte binary), `USQ096` (ledger T0634, a VARCHAR of a block whose length field is short) and `USQ097` (ledger T0648, a number beyond the PICTURE of a COMP host variable) have a value for `unguaranteed` only. `USQ098`, `USQ099` and `USQ101` (ledger T0637, SET OPTION of dates and times, and ROW_NUMBER of GET DIAGNOSTICS) and `USQ103` (ledger T0601, FOR of 0 or less) have a value for `unguaranteed` only; `USQ100` and `USQ102` (ledger T0637) have none.
 
 - The texts stay those of the place; the registry adds its text in brackets.
 - Rust and Java decide alike. `cobaltite-ir` puts the levels which the policy of the source file gives the `USQ` points into each statement (`Sql::unspecified`). `cobaltite-description` (interpreter and compiled programs) and `CobolSql.java` ask the registry with them.
@@ -746,11 +749,11 @@ The points in the registry now, with the levels that can accept them. A test kee
 - Tests: `tab_in_a_line_of_a_block_is_point_usq052_guid_776f3add_guid_b054dac4` (crates/cobaltite-rules), `pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4` (apps/cobaltite-cli/tests/input.rs: both levels, measured, the stops "8" and "4" and NOSOURCETABSTOP, a project, `java`, `format`).
 - The search is in [evidence.md](evidence/sql.md#procobol-tab-in-sql-text).
 
-`USQ053`: with little-endian rules, the length field of EXEC SQL VAR ... IS VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW which is, or is in, a COMP, BINARY or COMP-4 item, which is big-endian there, and a buffer of `CALL "SQLADR"` of Method 4 which is a group beginning with such an item of 2 or 4 bytes. SQLLIB reads the length field in the order of the machine (Programmer's Guide 19c, F.1.2, GUID-5EBBE48C); no manual explains whether the precompiler makes such an item COMP-5, as `COMP-5=yes` does with "all COMP data items (if they are potential host variables)" (Getting Started for Windows 10.2, 2-2). It is refused at every level, before the program runs.
+`USQ053`: with little-endian rules, the length field of EXEC SQL VAR ... IS VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW which is, or is in, a COMP, BINARY or COMP-4 item, which is big-endian there, and a buffer of `CALL "SQLADR"` of Method 4 which is a group beginning with such an item of 2 or 4 bytes. So is an indicator of Method 4, whose address that CALL puts into SELDI or BNDDI, in such an item or in a group beginning with one (10.2, 11-3; ledger T0632). SQLLIB reads them in the order of the machine (Programmer's Guide 19c, F.1.2, GUID-5EBBE48C); no manual explains whether the precompiler makes such an item COMP-5, as `COMP-5=yes` does with "all COMP data items (if they are potential host variables)" (Getting Started for Windows 10.2, 2-2). It is refused at every level, before the program runs.
 
 - `measured`: no source may be measured for the precompiler (scope `SQL`). `unguaranteed`: no value is recorded.
 - COMP-5, or `MAKESYN "COMP-5" = "COMP"` as Appendix F builds the programs (GUID-68A666E6), make the item little-endian, and the program runs ([sql.md](using/input/sql.md#exec-sql-var-and-arraylen-of-procobol)).
-- Tests: `var_length_field_big_endian_usq053_guid_5ebbe48c` (crates/cobaltite-interp/tests/sql/cases.rs: the default level, `unguaranteed` and `measured`; BINARY, COMP-4, an item which is only part of the length field, and a COMP length item under `$SET MAKESYN "COMP-5" = "COMP"`, which runs); `oracle_method_4_length_fields` for the buffer of `CALL "SQLADR"` (the same three levels).
+- Tests: `var_length_field_big_endian_usq053_guid_5ebbe48c` (crates/cobaltite-interp/tests/sql/cases.rs: the default level, `unguaranteed` and `measured`; BINARY, COMP-4, an item which is only part of the length field, and a COMP length item under `$SET MAKESYN "COMP-5" = "COMP"`, which runs); `oracle_method_4_length_fields` for the buffer of `CALL "SQLADR"` and `oracle_method_4_indicators_big_endian_usq053_11_3` for the indicators, item and group, with COMP-5 and MAKESYN which run (the same three levels).
 - The search is in [evidence.md](evidence/sql.md#procobol-var-length-field-byte-order).
 
 `USQ054`: a group given VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW by EXEC SQL VAR which is not a binary length item of 2 or 4 bytes in the order of the machine followed by the text: one item, three or more, a first item which is not binary, of another size, or not in the order of the machine. The guides describe only the group of a length field and a text field (Programmer's Guide 10.2, 4-35; 19c, 4.1.2.11, GUID-98DB158D, and 4.1.2.19, GUID-967EC0BE). It is refused by default, before the program runs, with the rules of IBM and of Micro Focus alike.
@@ -1026,6 +1029,48 @@ All of them are refused before a host variable gets anything, but `WHENEVER`, wh
 - Tests: `ansi_items_count_in_characters_or_bytes_10_12_4_20_4_7` (crates/cobaltite-interp/tests/sql/cases.rs, interpreter and Java, the default level, `unguaranteed` and `measured`).
 - The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
 
+`USQ095` (ledger T0632): an indicator of Oracle dynamic SQL Method 4, whose address `CALL "SQLADR"` puts into SELDI or BNDDI, which is a number but no signed 2-byte binary: another size or format, or an unsigned item, in which the -1 of a NULL is 65535. The example "Declare the SQLDAs" declares `SEL-DI PIC S9(9) COMP` in every guide from 1.8 to 26 (Pro\*COBOL Programmer's Guide 10.2, 11-18; 26, GUID-6F093975); Figure 11-1 (11-4), 11-29 and Sample Program 10 (11-32, 11-33) declare `PIC S9(4) COMP`, and "an indicator variable must be declared as a 2-byte integer" (5-3). No page tells what such a table gets.
+
+- Default: refused at `CALL "SQLADR"`, before the program runs. `measured` has no source: SQLLIB reads and writes the indicators, not the database (scope `SQL`).
+- `unguaranteed`: `two-bytes`, with a warning. 2 bytes at the address are read and written, as for every other indicator, so the item does not show -1 for a NULL. With `FOR :n` the indicator of the next row is 2 bytes further, within the same item, so the rows get wrong indicators.
+
+  | Item after `MOVE 0` | NULL | Text cut from n bytes | -1 or 0 for `OPEN` |
+  |---|---|---|---|
+  | `PIC S9(9) COMP`, big-endian | -65536 | n * 65536 | read right |
+  | `PIC S9(9) COMP-5`, little-endian | 65535 | n | read right |
+
+- Not met where the CALL does not show the declaration: a `PIC X` area, or an address which is not set by `CALL "SQLADR"` with a literal name. 2 bytes are used there.
+- Tests: `oracle_method_4_indicators_of_other_sizes_usq095_11_18` (crates/cobaltite-interp/tests/sql/cases.rs, interpreter and Java: the default level, `measured` and `unguaranteed`), `method_4_indicators_which_are_not_2_bytes_11_18` (crates/cobaltite-rules/tests/unspecified_sql.rs).
+- The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
+
+`USQ096` (ledger T0634): a block of PL/SQL or CALL, INTO included, gives a VARCHAR host variable a value longer than its length field was before the statement, but not longer than its declared length. The program has to set the length field to the maximum before the block (Pro\*COBOL Programmer's Guide 19c, 6.1.2, GUID-9F511045; 6.4.3, GUID-823348E3; 10.2, 6-1, 6-8). No page tells what happens when it did not.
+
+- Default: the statement is refused after the block has run, as its value is known only then, and before the host variables of the block get a value. The message names the length field and tells to move the declared length to it.
+- `measured` has no source: SQLLIB decides how it binds, not the database (scope `SQL`).
+- `unguaranteed`: `whole`, with a warning. The host variable gets the whole value, its length field the new length, its indicator 0. This is a choice, not the likelier behaviour: Oracle may cut the value at the length field, or end the block with an error.
+- In the point:
+  - VARCHAR, and what `EXEC SQL VAR` makes VARCHAR, LONG VARCHAR, VARRAW or LONG VARRAW; a length field of 0 too.
+  - Static and dynamic blocks, and CALL: "The concepts presented earlier for the embedded PL/SQL block holds true for the CALL statement" (10.2, 6-16). So the host variable of INTO, "which receives the result", is an output one like the others.
+- Not in the point:
+  - a value not longer than the length field, such as an input which the block leaves as it is;
+  - a length field below 0 or above the declared length, refused before the block ([input](using/input/interpreters.md));
+  - a value longer than the declared length, which has its own rules (19c, 6.1.3.2, GUID-EDB24807);
+  - SELECT and FETCH outside a block, where Pro\*COBOL sets the length field (4-21).
+- Tests: `a_varchar_of_a_block_with_a_short_length_field_usq096_6_1` (crates/cobaltite-interp/tests/sql/cases.rs, interpreter and Java: the default level, `measured` and `unguaranteed`), `varchar_of_a_block_with_a_short_length_field_guid_9f511045` (crates/cobaltite-rules/tests/unspecified_sql.rs), and with a database `a_varchar_with_a_short_length_field_usq096_t0634` (tests/oracle.rs, run and Java).
+- The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
+
+`USQ097` (ledger T0648): Oracle gives a COMP, BINARY or COMP-4 item of Pro\*COBOL a number which its bytes hold but its PICTURE does not, such as 10000 to 32767 in `PIC S9(4) COMP`, and COBOL cuts such an item to its PICTURE (TRUNC(STD) of IBM; TRUNC"ANSI" of Micro Focus, the default). Oracle puts an integer at the address of the item (Pro\*COBOL Programmer's Guide 10.2, 4-5, 4-31, 9-2), so the bytes hold it whole; no page tells what the program then finds in the item.
+
+- Default: the statement is refused before the item gets the number. The message tells that COMP-5 takes it.
+- `measured` has no source: the compiler decides it, not the database (scope `SQL`).
+- `unguaranteed`: `whole`, with a warning. The item has the number whole in its bytes, and the program sees it as it is there. A compiler may cut it to the PICTURE where the program uses it.
+- In the point: host variables of a column, a group, a table, a block, CALL and a descriptor, indicators and length fields.
+- Not in the point:
+  - COMP-5, and COMP under NOTRUNC or `MAKESYN "COMP-5" = "COMP"`, which go by their bytes ([input](using/input/sql.md#numbers-in-binary-host-variables-of-procobol));
+  - a number beyond the bytes, which is an error of Oracle (4-31), and one below 0 in an item without a sign ([input](using/input/sql.md#numbers-in-binary-host-variables-of-procobol)): refused at every level.
+- Tests: `numbers_beyond_the_picture_of_comp_usq097_4_5_4_31_9_2` (crates/cobaltite-interp/tests/sql/cases.rs, interpreter and Java: the default level, `measured` and `unguaranteed`), `integer_beyond_the_picture_of_comp_4_5_4_31_9_2_hrcdrhcdir73` (crates/cobaltite-rules/tests/unspecified_sql.rs), and compiled `sql-oracle-comp-whole-mf` and `sql-oracle-comp-refused-mf` (apps/cobaltite-cli/tests/compile).
+- The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
+
 `USQ071`: GET DESCRIPTOR ... DATA of an ANSI item without DATA whose TYPE is VARRAW, RAW, LONG RAW or LONG VARRAW (15, 23, 24, 95, or their negatives with TYPE_CODE=ANSI) into another kind of host variable, or of an item of another TYPE into a host variable of EXEC SQL VAR ... IS RAW, VARRAW, LONG RAW or LONG VARRAW. The FETCH keeps the value of such an item by its TYPE, which is to be "the external type of your host variable" (Pro\*COBOL Programmer's Guide 10.2, 10-12); no page says what GET gives when the two differ (Table 4-9 on 4-31 converts columns, not items). It is refused before anything is got.
 
 - `measured`: SQLLIB converts it, not the database, so no source may be measured (scope `SQL`). `unguaranteed`: no choice.
@@ -1122,10 +1167,10 @@ The three must do the same at every level.
 
 ## Inventory
 
-[unspecified-inventory.tsv](unspecified-inventory.tsv) has 634 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
+[unspecified-inventory.tsv](unspecified-inventory.tsv) has 637 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
 
-- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 144 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0511, 1 by T0525, 1 by T0518, 2 by T0503, 2 by T0529, 1 by T0532, 1 by T0535, 5 by T0543, 1 by T0541, 5 by T0589, 1 by T0603, 6 by T0607, 3 by T0604, 2 by T0596, 1 by T0545, 3 by T0624, 1 by T0575, 1 by T0561, 5 by T0640, 1 by T0641, 1 by T0601, 36 by T0637, 31 of them for points which had none).
-- Classes are first guesses: 53 `undefined`, 7 `unspecified`, 574 `unknown`.
+- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 147 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0511, 1 by T0525, 1 by T0518, 2 by T0503, 2 by T0529, 1 by T0532, 1 by T0535, 5 by T0543, 1 by T0541, 5 by T0589, 1 by T0603, 6 by T0607, 3 by T0604, 2 by T0596, 1 by T0545, 3 by T0624, 1 by T0575, 1 by T0561, 5 by T0640, 1 by T0641, 1 by T0632, 1 by T0634, 1 by T0648, 1 by T0601, 36 by T0637, 31 of them for points which had none).
+- Classes are first guesses: 53 `undefined`, 7 `unspecified`, 577 `unknown`.
 - Every registered point has a row, under its code or under the proposed one whose status names it (test `every_point_has_a_row_in_the_inventory`, crates/cobaltite-rules).
 - Codes are proposals. The registry task merges places that are one point, such as the same check in the interpreter and in compiled programs.
 
@@ -1142,7 +1187,7 @@ The three must do the same at every level.
 | `USC` | 47 (12 found by T0365) | 47 unknown | 14 GnuCOBOL |
 | `UXJ` | 28 | 28 unknown | none |
 | `UOO` | 133 | 14 undefined, 119 unknown | none |
-| `USQ` | 97 | 4 undefined, 93 unknown | 52 perhaps Oracle Free, where the database answers |
+| `USQ` | 100 | 4 undefined, 96 unknown | 52 perhaps Oracle Free, where the database answers |
 | `UMQ` | 3 | 3 unknown | IBM MQ developer queue manager |
 | `UCI` | 52 | 52 unknown | none |
 | `UDL` | 3 | 3 unknown | none |

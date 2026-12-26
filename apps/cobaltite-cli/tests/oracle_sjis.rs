@@ -76,6 +76,10 @@
 //!   functions of a WITH (`raw-withfunction`). A RAW beside a NULL LONG into an ANSI descriptor
 //!   item without DATA of TYPE RAW keeps that wrap, as DBMS_SQL takes no RAW, and gets the bytes
 //!   (`raw-descriptor-long`, T0525).
+//! - Descriptors and the length field of a VARCHAR, whose lengths are in bytes of JA16SJIS, two for
+//!   each character: items of an ANSI descriptor (`ansinchar-82a0`, `indminus2-ansi-82a0`, T0561,
+//!   T0644), the indicators and SQLWARN1 of Method 4 (`method4ind-82a0`, T0632, T0645), and a block
+//!   which gives a VARCHAR more than its length field (`varchar-short-82a0`, USQ096, T0634).
 //! - Two connections (`second-logon`): refused in Java without orai18n.jar, as the JDBC driver
 //!   then fails a second logon in the same JVM at a database in JA16SJIS (ORA-17056, T0350).
 //! - LOB WRITE of X'4182' into a CLOB (`lobwrite-4182`): `run` reads the buffer as the one character A,
@@ -107,7 +111,7 @@ const PROGRAMS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/oracle-sjis")
 const NLS_LANG: &str = "JAPANESE_JAPAN.JA16SJIS";
 
 /// How many programs `tests/oracle-sjis` has.
-const PROGRAM_COUNT: usize = 71;
+const PROGRAM_COUNT: usize = 75;
 
 /// The programs which Java does not do yet, with why. None: the conversion of the server to
 /// UTF-8, which the thin driver gets (Database Globalization Support Guide 19, Table 7-6,

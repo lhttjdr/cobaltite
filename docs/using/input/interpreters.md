@@ -286,15 +286,18 @@ it goes to the answers of the description of the input; a statement without an a
           whatever PICX is.
         - A VARCHAR is bound by the length in its length field, which the program must set to the
           declared length before the block (6-1, 6-2, 6-8).
-        - CALL ... INTO gives its host variable, a VARCHAR too whatever its length field has, at most
+        - CALL ... INTO gives its host variable, a VARCHAR too, at most
           4000 bytes: a function which returns more is ORA-06502, whatever the size of the bind
-          (measured on Oracle Database Free 23.26.4, MAX_STRING_SIZE=STANDARD).
+          (measured on Oracle Database Free 23.26.4, MAX_STRING_SIZE=STANDARD). It is not measured with
+          MAX_STRING_SIZE=EXTENDED.
       - What happens now to a VARCHAR whose length field is not the declared length:
-        - Shorter, and the block gives a value longer than the bind above (at least 8191 characters):
-          the point USQ056 where NLS_LANG is another set than that of the database
+        - Shorter, and the block or CALL, INTO included, gives a value longer than the length field:
+          the point USQ096, refused by default; with `unguaranteed` the whole value
+          ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql)).
+        - Shorter, and the value is also longer than the bind above (at least 8191 characters):
+          first the point USQ056 where NLS_LANG is another set than that of the database
           (`a_text_bind_cut_usq056_with_the_database_t0506`), ORA-06502 where it is the same
-          (`a_text_bind_of_32764_bytes_in_the_same_set_in_java_t0534`). A value which the bind
-          holds comes back whole.
+          (`a_text_bind_of_32764_bytes_in_the_same_set_in_java_t0534`).
         - Negative, or more than the declared length: refused before the block or CALL, and nothing is
           executed. It is no point of the policy (`a_length_field_out_of_range_before_a_block_t0571`,
           tests/oracle.rs; `a_length_field_out_of_range_before_a_block_6_1`, cobaltite-interp and Java).

@@ -1,0 +1,6 @@
+SQLCODE        0
+SQLCODE        0
+THREE CHARACTERS        6
+--- refused
+whose length field was 5 before it, a value of 6 bytes
+USQ096 unspecified.sql.block-varchar-short-length
