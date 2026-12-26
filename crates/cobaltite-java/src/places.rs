@@ -30,6 +30,10 @@ impl Translator<'_> {
                 self.uses_return_code = true;
                 return Ok("returnCode".into());
             }
+            if let Some(field) = crate::markup::register(p) {
+                self.markup_registers.insert(field);
+                return Ok(field.into());
+            }
             if p.name == "LINAGE-COUNTER" {
                 return self.linage_counter(p);
             }
@@ -49,6 +53,11 @@ impl Translator<'_> {
                 None => self.no(&p.name),
             };
         };
+        // There is no Java type for its characters of two bytes, so its record has no methods for it.
+        let i = &self.program.items[item];
+        if i.usage == cobaltite_semantics::Usage::National && !i.is_group() && !crate::data::is_national(i) {
+            return self.no(format!("{}, a number with USAGE NATIONAL", p.name));
+        }
         if self.relative {
             let end = if self.is_accessor(item) { "()" } else { "" };
             return Ok(format!("{}{end}", self.fields.names[&item]));

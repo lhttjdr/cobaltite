@@ -838,6 +838,40 @@ fn description_parameters_pointers_and_floating_point() {
     assert_eq!(results[6], Ok("ZERO\nab|\n".to_string()));
 }
 
+/// JSON GENERATE and JSON PARSE (GUID-EA039140, GUID-B0078DBA) of a parameter of which the description of the input leaves a
+/// part not known (docs/using/input/README.md, "Parameters") end the run in Java as in the interpreter (`unknown_somewhere`),
+/// before anything is stored: the bytes which are not known are characters of their own in Java, which no text may get.
+#[test]
+fn json_of_parameters_which_are_not_known() {
+    MICRO_FOCUS.with(|m| m.set(true));
+    let linkage = "01 J PIC X(60).\n01 G.\n 05 A PIC X(2).\n 05 B PIC X(2).";
+    let run = |show: &str, rest: &str| {
+        filled(linkage, "J G", show, &format!("[[parameters]]\nname = 'J'\nvalue = '{{\"G\":{{\"A\":\"x\",\"B\":\"y\"}}}}'\n[[parameters]]\nname = 'G'\nrest = '{rest}'\n[parameters.values]\nA = 'ab'\n"))
+    };
+    let results = [
+        run("JSON GENERATE J FROM G. DISPLAY J(1:23).", "unknown"),
+        run("JSON PARSE J INTO G. DISPLAY G.", "unknown"),
+        run("JSON PARSE J INTO G. DISPLAY G '|'.", "spaces"),
+    ];
+    assert_eq!(results[2], Ok("x y |\n".to_string()));
+    // Something else which is not known: the number of occurrences, a subscript, or nothing which the statement uses.
+    let main = |procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 D PIC X(60).\n01 T.\n 05 A PIC X VALUE 'a'.\n 05 E PIC X OCCURS 0 TO 3 DEPENDING ON N.\n\
+             01 U.\n 05 V OCCURS 2.\n  10 W PIC X VALUE 'w'.\n01 G.\n 05 B PIC X VALUE 'b'.\nLINKAGE SECTION.\n01 P.\n 05 K PIC X.\n 05 N PIC 9(4) COMP.\nPROCEDURE DIVISION USING P.\n{procedure}\n"
+        );
+        let (out, result, _) = ran(&[model_with(&source, None)], true, Some(&description("[[parameters]]\nname = 'P'\nrest = 'unknown'\n[parameters.values]\nK = 'k'\n")));
+        result.map(|_| out)
+    };
+    let others = [main("JSON GENERATE D FROM T."), main("JSON GENERATE D FROM V(N)."), main("JSON GENERATE D FROM G."), main("XML GENERATE D FROM G."), main("JSON PARSE D INTO G.")];
+    let known = main("MOVE 1 TO N. MOVE 'e' TO E(1). JSON GENERATE D FROM T. DISPLAY D(1:25).");
+    MICRO_FOCUS.with(|m| m.set(false));
+    for r in results[..2].iter().chain(&others) {
+        assert!(r.as_ref().is_err_and(|e| e.starts_with("the statement can use storage of which part is not known, as it comes from ")), "{r:?}");
+    }
+    assert_eq!(known, Ok("{\"T\":{\"A\":\"a\",\"E\":[\"e\"]}}\n".to_string()));
+}
+
 /// T0317: names of the program in Japanese (HRLHLHDBCS01S007) are found by the names of the description: Java had
 /// the bytes of their UTF-8 as the names of the parameters and items, which a name of the description never is, and
 /// in the messages.

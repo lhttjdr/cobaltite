@@ -148,7 +148,7 @@ impl Translator<'_> {
     }
 
     /// The size of an item of which a place may be a part.
-    fn whole_size(&self, p: &Place) -> usize {
+    pub(crate) fn whole_size(&self, p: &Place) -> usize {
         let layout = p.item.and_then(|i| self.program.items[i].layout).filter(|_| p.part.is_some());
         layout.map_or(p.size, |l| l.size as usize)
     }
@@ -432,7 +432,10 @@ impl Translator<'_> {
             };
             return self.moved_text(text, to);
         }
-        if to.part.is_none() && to.cut.is_none() && !self.is_group(to) && matches!(&*to.kind, Kind::National | Kind::RightNational) {
+        if matches!(&*to.kind, Kind::NationalEdited(_)) && to.part.is_none() {
+            return self.no(format!("MOVE to the national-edited item {}", to.name));
+        }
+        if to.part.is_none() && to.cut.is_none() && matches!(&*to.kind, Kind::National | Kind::RightNational) {
             return self.moved_national(from, to);
         }
         // Characters to a number with RM of Micro Focus, as to an item justified right, see `move_to`
@@ -546,7 +549,8 @@ impl Translator<'_> {
                 format!("Cobol.nationalOf({}, {size}, {right})", text.full)
             }
         };
-        Ok(assigned(&target, &code))
+        // A group with GROUP-USAGE NATIONAL gets them as an elementary item does.
+        Ok(if self.is_group(to) { self.set_text(to, &target, &code) } else { assigned(&target, &code) })
     }
 
     /// An operand of a comparison with national characters: its bytes as a Java string, and whether

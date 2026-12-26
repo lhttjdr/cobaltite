@@ -743,7 +743,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - テスト：`mixed_endings_are_refused_by_default_usr001_usr002`、`mixed_endings_unguaranteed_usr002`、`every_command_decides_the_line_endings_usr001_usr002`、`a_project_decides_each_file_with_its_dialect_usr001_usr002`、`micro_focus_unguaranteed_ends_lines_at_a_cr_usr001_guid_69ac447d`、`terminal_format_ends_lines_at_a_cr_guid_69ac447d`、`gnucobol_reads_mixed_endings_as_measured`（apps/cobaltite-cli/tests/line_endings.rs）。
 - `UXJ001` から `UXJ028`：XML と JSON で、IBM と Micro Focus のページが何も書いていないところ（検索の記録は [compatibility.md](dialects/compatibility/execution.md#xml-と-json) と [evidence.md](evidence/micro-focus.md#mf-xml-four-points)）。文に取れる値がないので、どのレベルも受け入れません。
   - 同じ箇所が IBM でも Micro Focus でも通るときは、調べたページが違うので方言ごとに点があります。
-  - 実行中に出会う点は lowering のときに決まり、文と一緒に保持されるので、コンパイルしたプログラムはインタープリターと同じ文で拒否します。Java は XML と JSON の文をすべて拒否します。
+  - 実行中に出会う点は lowering のときに決まり、文と一緒に保持されるので、コンパイルしたプログラムはインタープリターと同じ文で拒否します。Java も `JSON GENERATE`、`JSON PARSE`、`XML GENERATE` では同じです。`XML PARSE` は変換の時点で拒否します。
   - `UXJ007` と `UXJ026` は廃止です：ほかの方言はまだ調べていません。Micro Focus の `JSON GENERATE` で `SUPPRESS` が何も残さないときに書かれるものは版によって違い（GUID-EA039140）、規則ファイルの扱いです。
 
 ## EXEC SQL の点

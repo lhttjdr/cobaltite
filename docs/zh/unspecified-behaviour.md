@@ -743,7 +743,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 测试：`mixed_endings_are_refused_by_default_usr001_usr002`、`mixed_endings_unguaranteed_usr002`、`every_command_decides_the_line_endings_usr001_usr002`、`a_project_decides_each_file_with_its_dialect_usr001_usr002`、`micro_focus_unguaranteed_ends_lines_at_a_cr_usr001_guid_69ac447d`、`terminal_format_ends_lines_at_a_cr_guid_69ac447d` 和 `gnucobol_reads_mixed_endings_as_measured`（apps/cobaltite-cli/tests/line_endings.rs）。
 - `UXJ001` 至 `UXJ028`：XML 和 JSON 中 IBM 和 Micro Focus 的手册页没有写到的地方（检索记录见 [compatibility.md](dialects/compatibility/execution.md#xml-和-json) 和 [evidence.md](evidence/micro-focus.md#mf-xml-four-points)）。没有哪个级别接受它们，因为这些语句没有可取的值。
   - 同一处在 IBM 和 Micro Focus 下都会遇到时，每个方言各有一个点，因为查过的手册页不同。
-  - 程序运行时才遇到的点在降级（lowering）时就已决定，并随语句一起保存，因此编译后的程序以解释器的文本拒绝。Java 本来就拒绝所有 XML 和 JSON 语句。
+  - 程序运行时才遇到的点在降级（lowering）时就已决定，并随语句一起保存，因此编译后的程序以解释器的文本拒绝。Java 对 `JSON GENERATE`、`JSON PARSE` 和 `XML GENERATE` 也是如此；`XML PARSE` 在翻译时就被拒绝。
   - `UXJ007` 和 `UXJ026` 已退役：其他方言尚未调查；Micro Focus 的 `JSON GENERATE` 中 `SUPPRESS` 什么也不剩时，写出的内容因版本而异（GUID-EA039140），属于规则文件的事。
 
 ## EXEC SQL 的点

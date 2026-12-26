@@ -13,7 +13,7 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
 - Java 代码是给人阅读和维护的。它不是运行 COBOL 的手段：那是 `cobaltite run` 的用途。
 - 段落成为方法，组项成为类，88 级成为方法 `isXxx()`，注释被保留。COBOL 使代码难看的地方，只有那一处难看。
 - 程序决不会默默地做出不同的行为。能加注释的地方就加一条注释；不支持的内容以错误拒绝，决不粗略地翻译。
-- 运行时尽可能少：`Cobol.java`，以及程序所需的 `CobolFile.java`、`KeyedFile.java`（索引文件和相对文件）、`CobolSort.java`、`HexFloat.java`（IBM 的浮点）和 `Functions.java`（`SQRT`、`RANDOM` 等）。`main` 在每次运行时读取输入描述，所以带 `main` 的程序还需要 `CobolDescription.java` 及其用到的 `CobolSql.java`、`CobolDatabase.java`、`Unspecified.java`、`HexFloat.java` 和 `Functions.java`（T0461）。
+- 运行时尽可能少：`Cobol.java`，以及程序所需的 `CobolFile.java`、`KeyedFile.java`（索引文件和相对文件）、`CobolSort.java`、`HexFloat.java`（IBM 的浮点）、`Functions.java`（`SQRT`、`RANDOM` 等）和 `CobolMarkup.java`（JSON 和 XML）。`main` 在每次运行时读取输入描述，所以带 `main` 的程序还需要 `CobolDescription.java` 及其用到的 `CobolSql.java`、`CobolDatabase.java`、`Unspecified.java`、`HexFloat.java` 和 `Functions.java`（T0461）。
 
 ## 各部分从哪里来
 
@@ -52,6 +52,7 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
 - 每条语句是由 IR 生成的 `CobolSql.Statement` 常量。执行时，生成的代码把每个宿主变量的 `Cobol.Area` 交给 `CobolSql`，`CobolSql` 像程序那样读写这些字节。
 - 值未知的字节（如 `UNSAFE_NULL=YES` 或 ORACA 的统计值）在被读取处结束程序，与解释器相同。
 - 非 ASCII 的字符数据：数据项的每个字节是一个 Java `char`（X'00' 至 X'FF'），`DISPLAY` 按原样写出这些字节（`Cobol.outPrint`、`Cobol.errPrint`），所以字节与解释器相同。字面量、 figurative 常量和初值可以是任意字节。
+- national 数据有两种用法在翻译时被拒绝：向 national 编辑项 `MOVE`，以及单独使用带 `USAGE NATIONAL` 的数字。作为组的一部分时可以翻译。
 - national 项（`PIC N`，UTF-16，首字节在前）和 Oracle 客户端的字符集：`PIC N` 项保存其 UTF-16 字节；向它 `MOVE` 和与它比较时，转换与解释器相同（`Cobol.nationalOf`、`Cobol.nationalPad`、`Cobol.compareNational`：非 national 文本为 UTF-8，较短的一方在后面补 national 空格 X'0020'）。`NLS_LANG` 和 `NLS_NCHAR` 的字符集与 `sql/nls.rs` 相同（Pro\*COBOL Programmer's Guide 12.2，4.33、4.34）：US7ASCII、AL32UTF8、UTF8、JA16SJIS、JA16SJISTILDE、JA16EUC、JA16EUCTILDE 和 AL16UTF16。日文字符集采用 Oracle AI Database 26ai Free 23.26.4.0.0 的映射：JDK 字符集 `windows-31j` 和 `EUC-JP` 的映射，加上 `nls.rs` 所述的 TILDE 字符集对波浪线等字符的映射、`ONE_WAY_SJIS` 和 `ONE_WAY_EUC` 的单向代码、Shift_JIS 的用户定义字符 X'F040' 至 X'F9FC'，以及对 X'EAA5' 至 X'EAFC' 和不成字符的字节的拒绝。测试：带数据库的程序 nls，以及 varsend 和 descvals；`cases.rs` 的 `literals_in_the_encoding_of_the_source`、`host_text_in_the_character_set_of_the_client`、`var_and_arraylen_of_pro_cobol`、`ansi_types_of_bytes`、`warnings_of_pro_cobol` 和 `oracle_method_4`。
 - 第一个程序的参数（描述中的 `parm` 和 `parameters`，按 `given.rs` 的方式填充）：
   - `main` 把参数区域交给 `CobolSql.parameters`，它用描述中的值填充每个参数，其余部分按 `rest` 填空格、低值、初始值或未知字节；
@@ -71,6 +72,28 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
   - 只有带参数的第一个程序有这些检查，其他程序的翻译不变。
   测试：`cases.rs` 中的 `text_known_in_part`。
 - Java 目前继续拒绝 `plsql = "interpreter"`（用户 2026-12-25 的决定，T0007）：数据库和描述中的应答（`"database"` 和 `"mock"`）在 Java 中同样执行 PL/SQL 块，而 PL/SQL 解释器是可选的，排在第二位。
+
+### JSON 和 XML
+
+`JSON GENERATE`、`JSON PARSE` 和 `XML GENERATE` 在 Java 中的行为与 `cobaltite run` 相同：`cobaltite_description::markup` 的规则在 `CobolMarkup.java` 中逐个方法地又写了一遍。
+
+- 语句是类的一个常量，由 serde 写出的 JSON 构成。其中有各数据项的名称、类型和位置，因此语句的代码只需给出组的存储。
+- 这些语句的记录是 `Cobol.Area`，与 `EXEC SQL` 的记录一样。
+- `JSON-CODE`、`JSON-STATUS` 和 `XML-CODE` 是最外层程序的字段 `jsonCode`、`jsonStatus` 和 `xmlCode`。`ON EXCEPTION` 是检查它们的 `if`。
+- 手册没有定论的行为以解释器的文本拒绝，因为该文本随语句一起保存。
+- 只要输入描述使存储中有任何内容未知，这些语句就会结束运行，与解释器相同。如果只剩下 `Cobol.Area` 之外的副本，Java 看不到它。
+
+以下内容在翻译时被拒绝：
+
+- `XML PARSE`；
+- 位置或长度取决于不在末尾的 `OCCURS DEPENDING ON` 的数据项；
+- 长度取决于某个数据项的组的一部分；
+- 对 GnuCOBOL，`DISPLAY` 的 `NOT ON EXCEPTION`：没有 `END-DISPLAY` 时，它会取走外层语句的这个短语。
+
+解释器的测试就是 Java 的测试：
+
+- `crates/cobaltite-interp/tests/markup/cases.rs` 和 `unspecified.rs` 保存这些测试，用 cobc 3.2 实测的语句在 `cobc.txt` 中；
+- `crates/cobaltite-java/tests/markup.rs` 包含这两个文件，用两者运行每个程序，并比较显示的内容和结束的原因。其中的 `REFUSED` 列出含有翻译所拒绝的程序的测试。
 
 ### 通过 JDBC 的数据库
 

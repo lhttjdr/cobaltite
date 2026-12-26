@@ -437,8 +437,29 @@ fn operation(o: &mut Operation, f: Change) {
                 operand(value, f);
             }
         },
-        Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) | Operation::Markup(_) => {}
+        Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) => {}
+        Operation::Markup(m) => match &mut **m {
+            ir::Markup::Generate(g) => {
+                std::iter::once(&mut g.into).chain(&mut g.count).chain([&mut g.code, &mut g.from.place]).for_each(|p| place(p, f));
+                element(&mut g.from.element, f);
+                g.xml.iter_mut().flat_map(|x| x.namespace.iter_mut().chain(&mut x.prefix)).for_each(|o| operand(o, f));
+            }
+            ir::Markup::ParseJson(p) => {
+                [&mut p.text, &mut p.into.place, &mut p.code, &mut p.status].into_iter().for_each(|p| place(p, f));
+                element(&mut p.into.element, f);
+            }
+            // It is refused (`XML_PARSE`).
+            ir::Markup::StartXml(_) => {}
+        },
     }
+}
+
+/// An item of JSON GENERATE, XML GENERATE or JSON PARSE, with those in it.
+fn element(e: &mut ir::Element, f: Change) {
+    place(&mut e.place, f);
+    e.occurs.iter_mut().for_each(|t| expression(&mut t.count, f));
+    e.indicator.iter_mut().for_each(|i| place(&mut i.place, f));
+    e.items.iter_mut().flatten().for_each(|i| element(i, f));
 }
 
 fn store(s: &mut ir::Store, f: Change) {

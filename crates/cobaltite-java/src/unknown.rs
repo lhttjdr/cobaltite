@@ -121,8 +121,8 @@ impl Translator<'_> {
             let Some(places) = unknown::places(o, Some(ir)) else {
                 // The interpreter refuses an operation whose storage is not all in it (the
                 // screen, messages, the command line and the environment, XML and JSON) while
-                // anything is not known. Nothing in this test suite does, and the storage of
-                // those is not in the class which has the unknowable parts.
+                // anything is not known. `CobolMarkup.needsKnown` does that for JSON and XML. Nothing in this test suite does the others, and their
+                // storage is not in the class which has the unknowable parts.
                 continue;
             };
             let mut moved: Vec<&Place> = Vec::new();

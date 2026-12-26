@@ -377,7 +377,7 @@ impl Translator<'_> {
                     "notInvalidKey", "notOnException",
                 ];
                 // What to do without a program is only needed if its name is in an item.
-                let more = self.is_call_by_item(s).then_some("onException");
+                let more = (self.is_call_by_item(s) || crate::markup::is_one(s)).then_some("onException");
                 let all = phrases.into_iter().chain(more).map(of).reduce(Flow::or).unwrap_or_default();
                 Flow { stops: false, ..all }
             }

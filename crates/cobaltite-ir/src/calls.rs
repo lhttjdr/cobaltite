@@ -1153,7 +1153,7 @@ fn width(p: &Place) -> usize {
 
 /// For IBM a DISPLAY does not have this phrase, so one after it belongs to the
 /// CALL. The grammar, which is for all dialects, gives it to the DISPLAY.
-pub(crate) fn misplaced(body: &Rc<Tree>) -> Option<Rc<Tree>> {
+pub fn misplaced(body: &Rc<Tree>) -> Option<Rc<Tree>> {
     let last = nodes(body).pop().filter(|n| n.is_node_named("statement"))?;
     last.child_named("displayStatement")?.child_named("notOnException")
 }

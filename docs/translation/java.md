@@ -17,8 +17,9 @@ For those who change `crates/cobaltite-java`. What is supported is in
   what is not supported is refused with an error, never translated roughly.
 - There is as little runtime as possible: `Cobol.java`, and those of
   `CobolFile.java`, `KeyedFile.java` (indexed and relative files), `CobolSort.java`,
-  `HexFloat.java` (floating point of IBM) and `Functions.java` (`SQRT`, `RANDOM` and the like) which the
-  programs need. `main` reads the description of the input of every run, so a program with a `main` also needs
+  `HexFloat.java` (floating point of IBM), `Functions.java` (`SQRT`, `RANDOM` and the like) and
+  `CobolMarkup.java` (JSON and XML) which the programs need. `main` reads the description of the input of every
+  run, so a program with a `main` also needs
   `CobolDescription.java` and what it uses: `CobolSql.java`, `CobolDatabase.java`, `Unspecified.java`, `HexFloat.java`
   and `Functions.java` (T0461).
 
@@ -93,6 +94,8 @@ interpreter decides what is right, and the tests compare with it.
   (X'00' to X'FF'), and `DISPLAY` writes their bytes as they are (`Cobol.outPrint`, `Cobol.errPrint`), so
   that the bytes are the same as those of the interpreter. A literal, a figurative constant or an initial
   value has any byte.
+- Two uses of national data are refused by the translation: a `MOVE` to a national-edited item, and a number with
+  `USAGE NATIONAL` by itself. As parts of a group they are translated.
 - National items (`PIC N`, UTF-16 with the first byte first) and the character sets of the client of
   Oracle: a `PIC N` item holds its UTF-16 bytes, and `MOVE` to it, and a comparison with it, convert as the
   interpreter does (`Cobol.nationalOf`, `Cobol.nationalPad`, `Cobol.compareNational`: non-national text
@@ -150,6 +153,35 @@ interpreter decides what is right, and the tests compare with it.
   - only the first program with parameters has these checks, so other programs translate as before.
   Test: `text_known_in_part` of `cases.rs`.
 - Java keeps refusing `plsql = "interpreter"` for now (user decision of 2026-12-25, T0007): the database and the answers of the description (`"database"` and `"mock"`) run the blocks of PL/SQL in Java too, and the interpreter of PL/SQL is optional and comes second.
+
+### JSON and XML
+
+`JSON GENERATE`, `JSON PARSE` and `XML GENERATE` do in Java what they do with `cobaltite run`: the rules of
+`cobaltite_description::markup` are written a second time in `CobolMarkup.java`, method for method.
+
+- The statement is a constant of the class, made of the JSON which serde writes of it. It has the names, kinds and
+  places of the items, so the code of the statement only gives it the storage of the group.
+- The records of these statements are `Cobol.Area`, as those of `EXEC SQL` are.
+- `JSON-CODE`, `JSON-STATUS` and `XML-CODE` are the fields `jsonCode`, `jsonStatus` and `xmlCode` of the outermost
+  program. `ON EXCEPTION` is an `if` which looks at them.
+- What no manual settles is refused with the text of the interpreter, as it goes with the statement.
+- While the description of the input leaves anything in storage not known, each of these statements ends the run, as in the
+  interpreter. Java does not see it if only a copy outside of a `Cobol.Area` is left.
+
+These are refused by the translation:
+
+- `XML PARSE`;
+- items whose place or length depends on an `OCCURS DEPENDING ON` which is not at the end;
+- a part of a group whose length depends on an item;
+- `NOT ON EXCEPTION` of a `DISPLAY`, for GnuCOBOL: without `END-DISPLAY` it takes the phrase of the statement around
+  it.
+
+The tests of the interpreter are those of Java:
+
+- `crates/cobaltite-interp/tests/markup/cases.rs` and `unspecified.rs` hold them, with the statements measured with
+  cobc 3.2 in `cobc.txt`;
+- `crates/cobaltite-java/tests/markup.rs` includes both files, runs each program in both and compares what it displays
+  and why it ends. `REFUSED` there names the tests with programs which the translation refuses.
 
 ### A database through JDBC
 
