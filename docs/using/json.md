@@ -362,12 +362,12 @@ The reports are still written as the options of the runner say.
   "diagnostics": [],
   "cases": [
     { "name": "MFUT_Passes", "outcome": "passed", "return_code": 0, "messages": [], "error": null,
-      "millis": 3, "output": "fine\n", "errors": "" },
+      "millis": 3, "output": "fine\n", "errors": "", "unspecified": [] },
     { "name": "MFUT_Asserts", "outcome": "failed", "return_code": 0, "messages": ["Condition 6 has failed."],
-      "error": null, "millis": 1, "output": "", "errors": "" },
+      "error": null, "millis": 1, "output": "", "errors": "", "unspecified": [] },
     { "name": "MFUT_Errs", "outcome": "errored", "return_code": null, "messages": [],
       "error": { "text": "there is no program \"NoSuchProgram\"", "position": { "file": "suite.cbl", "line": 19, "column": 8, "copy": [] } },
-      "millis": 1, "output": "", "errors": "before\n" }
+      "millis": 1, "output": "", "errors": "before\n", "unspecified": [] }
   ],
   "summary": { "run": 3, "passed": 1, "failed": 1, "errored": 1 },
   "exit": 1
@@ -387,6 +387,7 @@ The reports are still written as the options of the runner say.
 | `error` | for `errored`: `{"text", "id", "position"}`, with `id` as `failure.id` of run; else `null` |
 | `millis` | how long it ran, in milliseconds |
 | `output`, `errors` | what it displayed, and displayed upon SYSERR, as in the document of run |
+| `unspecified` | the points of behaviour no manual settles which it reached and a level accepted, a list as in the document of run; `null` with `--compiled` and `--java`, whose warnings are lines in `errors` |
 
 - A test case fails with a return code which is not 0 (unless `-ignore-return-code`), or with a
   message of a unit test routine (GUID-338FFB06).

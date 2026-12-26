@@ -337,12 +337,12 @@ run 的退出码就是返回码，所以 1、2、3 也可能是返回码，要�
   "diagnostics": [],
   "cases": [
     { "name": "MFUT_Passes", "outcome": "passed", "return_code": 0, "messages": [], "error": null,
-      "millis": 3, "output": "fine\n", "errors": "" },
+      "millis": 3, "output": "fine\n", "errors": "", "unspecified": [] },
     { "name": "MFUT_Asserts", "outcome": "failed", "return_code": 0, "messages": ["Condition 6 has failed."],
-      "error": null, "millis": 1, "output": "", "errors": "" },
+      "error": null, "millis": 1, "output": "", "errors": "", "unspecified": [] },
     { "name": "MFUT_Errs", "outcome": "errored", "return_code": null, "messages": [],
       "error": { "text": "there is no program \"NoSuchProgram\"", "position": { "file": "suite.cbl", "line": 19, "column": 8, "copy": [] } },
-      "millis": 1, "output": "", "errors": "before\n" }
+      "millis": 1, "output": "", "errors": "before\n", "unspecified": [] }
   ],
   "summary": { "run": 3, "passed": 1, "failed": 1, "errored": 1 },
   "exit": 1
@@ -362,6 +362,7 @@ run 的退出码就是返回码，所以 1、2、3 也可能是返回码，要�
 | `error` | errored 时为 `{"text", "id", "position"}`，`id` 与 run 的 `failure.id` 相同；否则为 `null` |
 | `millis` | 运行时间，毫秒 |
 | `output`、`errors` | 显示的内容和 UPON SYSERR 显示的内容，与 run 的文档相同 |
+| `unspecified` | 它到达并被某个级别接受的、手册没有确定的行为的点，列表与 run 的文档相同；使用 `--compiled` 和 `--java` 时为 `null`，其警告是 `errors` 中的行 |
 
 - 返回码不是 0（除非有 `-ignore-return-code`），或单元测试例程给出了消息时，测试用例为 failed（GUID-338FFB06）。
 - 有 `--compiled` 或 `--java` 时，每个测试用例作为单独的进程运行，其输出也收进文档。

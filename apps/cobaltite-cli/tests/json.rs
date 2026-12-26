@@ -278,12 +278,12 @@ fn test_cases_of_each_outcome() {
         c
     };
     let expected = [
-        json!({ "name": "MFUT_Passes", "outcome": "passed", "return_code": 0, "messages": [], "error": null, "output": "fine\n", "errors": "" }),
-        json!({ "name": "MFUT_Code", "outcome": "failed", "return_code": 4, "messages": [], "error": null, "output": "", "errors": "" }),
-        json!({ "name": "MFUT_Asserts", "outcome": "failed", "return_code": 0, "messages": ["Condition 6 has failed."], "error": null, "output": "", "errors": "" }),
+        json!({ "name": "MFUT_Passes", "outcome": "passed", "return_code": 0, "messages": [], "error": null, "output": "fine\n", "errors": "", "unspecified": [] }),
+        json!({ "name": "MFUT_Code", "outcome": "failed", "return_code": 4, "messages": [], "error": null, "output": "", "errors": "", "unspecified": [] }),
+        json!({ "name": "MFUT_Asserts", "outcome": "failed", "return_code": 0, "messages": ["Condition 6 has failed."], "error": null, "output": "", "errors": "", "unspecified": [] }),
         json!({ "name": "MFUT_Errs", "outcome": "errored", "return_code": null, "messages": [],
                 "error": { "text": "there is no program \"NoSuchProgram\"", "id": null, "position": { "file": "suite.cbl", "line": 19, "column": 8, "copy": [] } },
-                "output": "", "errors": "before\n" }),
+                "output": "", "errors": "before\n", "unspecified": [] }),
     ];
     assert_eq!(cases.iter().map(without_time).collect::<Vec<_>>(), expected);
 }
@@ -300,8 +300,8 @@ fn a_test_suite_with_mistakes() {
 }
 
 /// Compiled and in Java the test cases run as processes of their own: what they display goes into
-/// the document too, and it is the same as interpreted, but for the times and the place of an
-/// error, which the text of the error has then.
+/// the document too, and it is the same as interpreted, but for the times, the place of an error,
+/// which the text of the error has then, and `unspecified`, which is null.
 #[test]
 fn test_cases_compiled_and_in_java() {
     let options = match native::options() {
@@ -311,9 +311,13 @@ fn test_cases_compiled_and_in_java() {
     let cases = "entry MFU-TC-PREFIX & \"Passes\".\ndisplay \"fine\"\ngoback returning MFU-PASS-RETURN-CODE.\n\
                  entry MFU-TC-PREFIX & \"Asserts\".\ndisplay \"said\" upon syserr\ncall MFU-ASSERT-FAIL-Z using\n  by reference z\"Condition 6 has failed.\"\ngoback.";
     let f = Folder::new("suite-compiled", &[("suite.cbl", &suite(cases))]);
-    let cases_of = |document: &Value| {
+    let cases_of = |document: &Value, unspecified: Value| {
         let mut cases = document["cases"].clone();
-        cases.as_array_mut().unwrap().iter_mut().for_each(|c| drop(c.as_object_mut().unwrap().remove("millis")));
+        for c in cases.as_array_mut().unwrap() {
+            let c = c.as_object_mut().unwrap();
+            c.remove("millis");
+            assert_eq!(c.remove("unspecified"), Some(unspecified.clone()), "{document}");
+        }
         cases
     };
     let (interpreted, _, code) = run(&f.0, &["test", "--json", "-report:noprintfile", "suite.cbl"]);
@@ -326,7 +330,7 @@ fn test_cases_compiled_and_in_java() {
     for (how, args) in [("compiled", compiled_args), ("in Java", vec!["test", "--json", "-report:noprintfile", "--java", "suite.cbl"])] {
         let (document, errors, code) = run(&f.0, &args);
         assert_eq!((errors.as_str(), code), ("", Some(1)), "{how}: {document}");
-        assert_eq!(cases_of(&document), cases_of(&interpreted), "{how}");
+        assert_eq!(cases_of(&document, Value::Null), cases_of(&interpreted, json!([])), "{how}");
     }
 }
 

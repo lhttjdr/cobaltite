@@ -337,12 +337,12 @@ run の終了コードは戻りコードなので、1、2、3 が戻りコード
   "diagnostics": [],
   "cases": [
     { "name": "MFUT_Passes", "outcome": "passed", "return_code": 0, "messages": [], "error": null,
-      "millis": 3, "output": "fine\n", "errors": "" },
+      "millis": 3, "output": "fine\n", "errors": "", "unspecified": [] },
     { "name": "MFUT_Asserts", "outcome": "failed", "return_code": 0, "messages": ["Condition 6 has failed."],
-      "error": null, "millis": 1, "output": "", "errors": "" },
+      "error": null, "millis": 1, "output": "", "errors": "", "unspecified": [] },
     { "name": "MFUT_Errs", "outcome": "errored", "return_code": null, "messages": [],
       "error": { "text": "there is no program \"NoSuchProgram\"", "position": { "file": "suite.cbl", "line": 19, "column": 8, "copy": [] } },
-      "millis": 1, "output": "", "errors": "before\n" }
+      "millis": 1, "output": "", "errors": "before\n", "unspecified": [] }
   ],
   "summary": { "run": 3, "passed": 1, "failed": 1, "errored": 1 },
   "exit": 1
@@ -362,6 +362,7 @@ run の終了コードは戻りコードなので、1、2、3 が戻りコード
 | `error` | errored のとき `{"text", "id", "position"}`。`id` は run の `failure.id` と同じ。それ以外は `null` |
 | `millis` | 実行時間（ミリ秒） |
 | `output`、`errors` | 表示したもの、UPON SYSERR に表示したもの。run の文書と同じ |
+| `unspecified` | 到達し、あるレベルが受け入れた、マニュアルが定めていない動作の点。一覧の形は run の文書と同じ。`--compiled` と `--java` では `null` で、警告は `errors` の行 |
 
 - 戻りコードが 0 でない（`-ignore-return-code` がない場合）か、単体テスト ルーチンのメッセージがあると、テスト ケースは failed です（GUID-338FFB06）。
 - `--compiled` と `--java` では各テスト ケースが別プロセスで実行され、その出力も文書に入ります。
