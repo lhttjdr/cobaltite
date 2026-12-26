@@ -348,11 +348,12 @@ Micro Focus の `CHARSET"EBCDIC"` では、テキストと数値はすべての�
 
 ## OpenTP1
 
-記述に `[opentp1]` があると、`cobaltite run` は日立 OpenTP1 の `CALL` インタフェースの一部を実行します。記述が答えるか、実行中のサービスプログラムが処理するサービスへの RPC、SPP のメインループ、トランザクション、排他制御、メッセージログです。それ以外のプログラムと要求コードは、ページを示して拒否します。`[opentp1]` がなければ、今までどおり各呼び出しに、存在しないプログラムの呼び出しと同じように答えられます（[呼び出し](#呼び出し)）。ステータスコードは `sets` に書きます。探した記録は [evidence.md](../../evidence/README.md#hitachi-opentp1) にあります。
+記述に `[opentp1]` があると、`cobaltite run` は日立 OpenTP1 の `CALL` インタフェースの一部を実行します。記述が答えるか、実行中のサービスプログラムが処理するサービスへの RPC、SPP のメインループ、トランザクション、排他制御、メッセージログ、ユーザジャーナル、DAM ファイル、TAM テーブルです。それ以外のプログラムと要求コードは、ページを示して拒否します。`[opentp1]` がなければ、今までどおり各呼び出しに、存在しないプログラムの呼び出しと同じように答えられます（[呼び出し](#呼び出し)）。ステータスコードは `sets` に書きます。探した記録は [evidence.md](../../evidence/README.md#hitachi-opentp1) にあります。
 
 ```toml
 [opentp1]
 atomic-update = true        # UAP がトランザクション属性（atomic_update）を持つ。CBLDCTRN に必要
+jnl-max-datasize = 32000    # システムジャーナルサービスの jnl_max_datasize。指定がなければ 32000
 
 [[opentp1.services]]        # プログラムが CBLDCRPC('CALL    ') で呼ぶサービス
 group = "SVGRP"             # データ名 F、サービスグループ名
@@ -376,17 +377,67 @@ name = "ADDUP"              # サービス名
 input = "00120034"          # データ名 A への入力。または input-hex
 answer-length = 32          # クライアントの応答の領域の長さ、データ名 D。または no-answer = true
 in-transaction = true       # クライアントがトランザクション中に要求する。[opentp1] の atomic-update が必要
+ends = "commit"             # クライアントがその後どう終わらせるか。または "rollback"。dam か tam があれば必要
+
+[[opentp1.dam]]             # DAM ファイル、CBLDCDAM の論理ファイル。なければ [opentp1] に dam = []
+name = "ACCOUNT"            # データ名 C、論理ファイル名
+file = "account.dam"        # ブロックを持つホストのファイル
+block-length = 504          # 512 の n 倍から 8 を引いた値、504 から 32760
+recoverable = true          # damfile -n なら false。そのとき cacheless = true（-f）も。または deferred = true（-d）
+physical-name = "/dam/acct" # STAT が返す物理ファイル。STAT にだけ必要
+
+[[opentp1.tam]]             # CBLDCTAM の TAM テーブル。なければ [opentp1] に tam = []
+name = "RATES"
+file = "rates.tam"          # レコードを持つホストのファイル
+record-length = 40          # tamcre の -r。キーを含むファイルのレコード長
+key-length = 4              # -l
+key-offset = 0              # -k。キーの前のバイト数
+records = 1000              # -m。テーブルの最大レコード数
+index = "hash"              # または "tree"、-t
+access = "write"            # tamtable の -a。"read"（既定）、"rewrite"、"write"、"reclck"
+key-in-data = true          # -s なら false。プログラムのレコードはキーを含まない
 ```
 
 一回の実行は、SUP や RPC のクライアントのような OpenTP1 の一つのプロセスです。ステータスコードはページのとおりです。
 
 - **CBLDCRPC**（'OPEN    '、'CLOSE   '、'CALL    '。PCBL0124、PCBL0115、PCBL0114）。OPEN をもう一度呼ぶと、失敗した OPEN の後でも 00302。そのときも CLOSE は呼び出し、00000 になります。一度も OPEN を呼んでいない CALL は 00302、データ名 C か要求コードが正しくなければ 00301。C は 0（同期応答型）、1（非応答型。I と J は設定しない）、4（連鎖）で、どれも 32 を加えられます。I より長い応答は 00309、トランザクションの一部なら 00326。1 バイトもない応答と 1 MB を超える応答は 00319。非応答型では I を無視します。0 でも 1 MB を超えても同じです（PCBL0114、(1)）。連鎖 RPC（C = 4）がトランザクションの一部として続いているサービスグループへの、32 を加えた CALL は 00367。トランザクションの終わり、またはそのグループへの同期応答型の CALL（オペランド `rpc_extend_function` がない場合）で連鎖は終わります。
-- **失敗した OPEN は呼び出したものと数えます**。どのプログラムにもこの一つの読み方を使います。OPEN をもう一度呼ぶと 00302、CLOSE は 00000。ほかのプログラムは拒否します（`UTP001`）。CALL の 00302 と CBLDCLOG の 01901 は、OPEN を呼び出していないときのコードだからです。
+- **失敗した OPEN は呼び出したものと数えます**。どのプログラムにもこの一つの読み方を使います。OPEN をもう一度呼ぶと 00302、CLOSE は 00000。ほかのプログラムは拒否します（`UTP001`）。CALL の 00302、CBLDCLOG の 01901、CBLDCJNL の 01105 は、OPEN を呼び出していないときのコードだからです。
 - **CALL がトランザクションの一部になる**のは、トランザクション中に、32 を加えずに、トランザクション属性のあるグループを呼んだときです（PCBL0114、3000-3-D51-A0 の PROG0061）。その CALL が 00311、00317、00319、00323 から 00326 のどれかを返すと、トランザクションはロールバックしかできません。C-COMMIT と U-COMMIT は 00902（PCBL0140、PCBL0144）、C-ROLL と U-ROLL は 00000 です。
 - **CBLDCADM('COMPLETE')**（PCBL0034）：00000。Z が 0 でなければ 01831、開始の完了を報告した後なら 01833。
 - **CBLDCTRN**（'BEGIN   '、'C-COMMIT'、'C-ROLL  '、'U-COMMIT'、'U-ROLL  '、'INFO    '。PCBL0139 から PCBL0145）。トランザクション中の BEGIN と、トランザクション外のコミットやロールバックは 00905。C-COMMIT と C-ROLL は次のトランザクションを開始し、U-COMMIT と U-ROLL は開始しません。INFO はトランザクション中なら 00001、外なら 00000。正しくない要求コードは 00908。
 - **CBLDCLCK**（'GET     '、'RELALL  '、'RELNAME '。PCBL0069 から PCBL0071）。競合するのはトランザクション外のサービスプログラムだけなので（後述）、それ以外では GET は必ず排他を確保します。'TEST  ' なら何も確保しません。トランザクション外は 00455、値の誤りは 00401、解除する排他がなければ 00456。トランザクションが終わると、その排他は解除されます。
 - **CBLDCLOG('PRINT   ')**（PCBL0073）：メッセージ ID、要求元プログラム ID、文字列（長さか NUL まで）を一行として実行のメッセージに出します。メッセージログファイルの行ヘッダ、日時、ノードは付けません。一度も OPEN を呼んでいなければ 01901、メッセージ ID、プログラム ID、Z、H の誤りと 1 未満の長さは 01900。
+- **CBLDCJNL('UJPUT   ')**（PCBL0063）：UJ レコードは、呼び出しの時点で一行として実行のメッセージに出します：`OpenTP1: user journal, UJ code 1, 5 bytes: HELLO`。印字できる ASCII でないバイトは `X"00FF"` とします。
+  - システムジャーナルファイルに出力される内容を、実行はここに出します。データ名 Z（0 か 1）はそのファイルにいつ出力するかだけを示し、ロールバックでも無効にならないので、どちらも行を変えません。
+  - それ以外の Z、0 から 255 でない UJ コード、正しくない要求コードは 01101。長さ 0 は 01102。`jnl-max-datasize` - 8 を超える長さは 01103 で、指定がなければ 31992 が上限です（システム定義 3000-3-D52-E0、システムジャーナルサービス定義）。一度も OPEN を呼んでいなければ 01105。
+
+ユーザファイル、つまり DAM ファイルと TAM テーブル（3000-3-D55-A0 と手引 3000-3-D51-A0）：
+
+- **実体。**DAM ファイルはブロックが、TAM テーブルはレコードが順に並んだホストのファイルで、間には何もありません。表 `[[opentp1.dam]]` と `[[opentp1.tam]]` は、`damfile` と `tamtable`（DEFI0107、DEFI0109）、コマンド `damload` と `tamcre`（3000-3-D53-C0 の OPER0423、OPER0586）のオペランドを持ちます。ファイルは実行の前に必要です。長さとキーはそのときに調べ、誤りがあれば何も実行しません。これらのないシステムでは `[opentp1]` に `dam = []`、`tam = []` と書きます。
+- **書き込む時点。**トランザクションの変更は、コミットのときにファイルに書きます。ロールバックや失敗した実行では元のままです。実行が正常に終わるときにまだ終わっていないトランザクションは、OpenTP1 と同じくコミットします（PROG0060）。`recoverable = false` の DAM ファイルのブロックはすぐに書きます。
+  - コミットはトランザクションのすべてのファイルを書くか、一つも書かないかです。最初のファイルを変更する前にすべてを書き込み用に開き、あとのファイルが失敗すると変更したものを元に戻し、そのあと実行が失敗します。
+  - OpenTP1 が回復に使うジャーナルは、実行にはありません。コミットの途中で強制終了すると、新しいブロックやレコードと古いものが混ざることがあり、TAM テーブルの横に `<名前>.<プロセス番号>.new` というファイルが残ることもあります。レコードを削除したテーブルは全体を置き換えるので、古いテーブルか新しいテーブルのどちらかです。
+  - 別々に起動した二つの実行が同じ DAM ファイルや TAM テーブルを使っても、互いに分離しません。排他はそれぞれの実行の中だけのもので、一方のコミットが他方の書いた内容を上書きすることがあります（T0670）。
+- **CBLDCDAM**（PCBL0039 から PCBL0048）：OPEN、CLOS、READ、REWT、WRIT、STAT と、回復対象外のファイルのための STRT と END。
+  - 回復対象のファイルを変更できるのはトランザクションの中だけです。外でできるのは排他なしの参照目的の READ だけで、ほかは 01600 です（PROG0143）。
+  - 呼び出しの順序は表 4-1 と 4-3（PROG0143、PROG0147）のとおりで、そのブロックへの前回の呼び出しで決まります。前回が更新目的の READ でなければ REWT は 01605、更新目的の READ であれば回復対象のブロックの WRIT は 01605 です。更新目的、次に参照目的で READ したあとは、REWT が 01605 になり、WRIT はできます。
+  - STAT の前には H、I、J、K を空白にします。2 回目の STAT の前も同じです。空白でなければ 01612 です（PCBL0046）。
+  - トランザクションの中で開いた記述子は、その終わりとともに無効になります（以後 01603）。
+- **CBLDCTAM**（PCBL0133、PCBL0134、PCBL0137）：レコードの読み込み、更新、追加、削除。トランザクションの中だけです（外では 01721）。ツリー形式にはキーの大小による検索、ハッシュ形式には先頭と次のレコードの検索があり、逆の指定は 01729 です。要求コード V、W、Y、Z は 32767 バイトを超えるレコード用です。
+- **排他**は、クライアントとそのサービスの間で競合します。DAM のブロックやファイルはトランザクションのブランチのもの（PROG0146）、TAM のレコードやテーブルはトランザクション全体のもの（PROG0155）、回復対象外の DAM ファイルはプロセスのもの（PROG0147）です。待たない呼び出しは 01602 か 01736 になります。待つ呼び出しは、CBLDCLCK と同じく拒否します。
+- **プロセス。**ブランチがこれらのファイルを使ったサービスは、トランザクションが終わるまでプロセスを占有します（PROG0062）。クライアントも同じ種類のファイルを使ったか、すべてのプログラムがリソースマネジャとリンクしていることを `all-linked = true` が示すときは別です（PROG0063）。
+- **MAINLOOP。**`dam` か `tam` があると、`in-transaction` の要求には `ends` が必要です。その後のファイルの内容を決めるのはクライアントだからです。
+- **SELECT。**このファイルを COBOL のファイルとして OPEN すると拒否します。使えるのは OpenTP1 の呼び出しだけです。
+
+これらのための `[opentp1]` のキー。どれも省略できます。`tam_tbl_lock_mode` は、プログラムから見えないのでキーがありません。`dam_ex_refer_read` にもなく、ここでは `none` です。
+
+| キー | システム定義のオペランド | 値（先頭が既定） | 用途 |
+| --- | --- | --- | --- |
+| `dam-update-block` | `dam_update_block` (DEFI0104) | 8, 1..32768 | 一つのトランザクション（回復対象外のファイルではプロセス）が更新目的で入力し、出力できるブロックの数。超えると 01613 か 01648 |
+| `dam-update-block-over` | `dam_update_block_over` (DEFI0104) | `"error"`, `"flush"` | `"flush"`：更新目的で入力し、まだ書き換えていないブロックだけを数える |
+| `dam-transaction-access` | `dam_transaction_access` (DEFI0104) | `"branch"`, `"global"` | `"global"`：トランザクションのブランチが DAM の排他を共有する。ファイル全体の排他は 01600 |
+| `tam-cbl-level` | `tam_cbl_level` (DEFI0108) | 0, 1, 2 | 0：排他されたレコードを待つ。1：01736。2：呼び出しのデータ名 I が決める |
+| `all-linked` | (PROG0063) | `false`, `true` | すべてのプログラムが DAM と TAM のリソースマネジャとリンクしている |
 
 サービスプログラム（`program` のあるサービスのプログラム）：
 
@@ -394,7 +445,7 @@ in-transaction = true       # クライアントがトランザクション中�
 - **非応答型 RPC**（C = 1）でも、CALL の時点で実行します。そのため、表示する内容は常に同じ位置に出ます。応答の領域と長さはありません。
 - **サービスグループは独立したプロセス**です（PCBL0114、(9)）。そのプログラムは自分の記憶域、EXTERNAL レコード、ファイルを持ちます。記憶域は次のサービスまで残りますが、INITIAL プログラムでは残りません（PCBL0030）。ファイルは実行の終わりに閉じます。
 - **そのメインプログラムは実行しません**。ソースになくてもかまいません。PCBL0029 では、メインプログラムが CBLDCRSV('MAINLOOP') の前にプロセスを初期化できますが、それは起こりません。プロセスの開始時に、実行のメッセージがそれを示します：`OpenTP1: the process of the service group SVGRP starts without its main program: …`
-- **一つのプロセスが開いているファイル**は共有しません。別のプロセスによる同じファイルの OPEN（SORT の USING と GIVING も）は、どちらも読むだけの場合を除いて拒否します。閉じたファイルはどのプロセスからも使えます。
+- **一つのプロセスが開いているファイル**を別のプロセスも開くとき（SORT の USING と GIVING も含みます）：どちらも読むだけなら共有します。そうでなければ、Net Express 3.0 と Server Express 1.0 以降の Micro Focus では、一つの実行単位の中と同じく、二つめの OPEN の状態が 9/065 になります（[execution.md](../../dialects/compatibility/execution.md) を参照）。レコードごとのロックが必要な `AUTOLOCK`、`FILESHARE`、`MS` のときと、ほかの版と方言では、そこで実行を拒否します。閉じたファイルはどのプロセスからも使えます。
 - **失敗したサービスプログラム**は、その位置を示して実行を終わらせます。OpenTP1 ならそのプロセスを終わらせて続けます。クライアントは 00307、`watch_time` が無限なら 00314、オペランド `rpc_extend_function` を指定していれば 00378 を受け取り（PCBL0114、(3) と (7)）、C = 1 では何も受け取りません。記述のサービスに `status` を書けば、クライアントにそのようなコードを返せます。
 - **トランザクション。**クライアントのトランザクションの一部として呼ばれると、そのブランチになります。INFO は 00001、BEGIN とほかの終了の要求は 00905、U-ROLL は 00000 で、その後トランザクションはロールバックしかできません（PCBL0139 から PCBL0145）。それ以外ではトランザクションの外にあり、自分のトランザクションを持てます。
 - **すでにロールバックしかできないトランザクション中の CALL** も、ほかと同じようにサービスを実行し 00000 になります。これは私たちの読み方です。PCBL0114 はこの場合の別のコードを示していません。
@@ -409,8 +460,8 @@ CBLDCRSV('MAINLOOP')（PCBL0129）。実行自身が SPP のとき（PCBL0029）
 
 実行を止めるもの：
 
-- **開始前**：実行するプログラムの中にないか、実行が始まるプログラムである `program`。`[mq]` と、実行自身のものでないグループの `program` の組み合わせ。そのような `program` があり、実行のどれかのプログラムに `EXEC SQL`、`EXEC CICS`、`EXEC DLI`、通信機能があるもの（そのプロセスに独自のものが必要なため）。`EXEC SQL` のある実行での `in-transaction` の要求。まだ実行しない（CBLDCDAM、CBLDCJNL、CBLDCMCF、CBLDCTAM、TPCALL、TPRETURN、TPSVCSTART と TX の呼び出し）か、実行しない（CBLDCADT、CBLDCDMB、CBLDCIST、CBLDCJUP、CBLDCPRF、CBLDCRAP、CBLDCRTS、CBLDCUTO、CBLDCXAT、TPACALL、TPGETRPLY、TPCANCEL、TPADVERTISE、TPUNADVERTISE、TPCONNECT、TPDISCON、TPSEND、TPRECV）プログラムの、定数による `CALL`。データが EBCDIC の実行単位も同じです。コードを ASCII として読むためです。
-- **呼び出しの時点**（要求コードはそのときにわかるため）：拒否する要求コード（CBLDCRPC の POLLANYR、DISCARDF、DISCARDS、GETERDES、CLTSEND、GETCLADR、GETGWADR、GETSVPRI、SETSVPRI、GETWATCH、SETWATCH、SVRETRY、CBLDCADM の COMMAND、STATUS、CBLDCTRN の RMSELECT）、非同期応答型 RPC（C = 2）、ドメイン修飾したサービスグループ（256 を加算）、1 MB を超える入力や応答、`services` が答えないサービス、非応答型の CALL が返すことのない `status`（PCBL0114、(9)）、上のプログラムの一意名による呼び出し。
+- **開始前**：実行するプログラムの中にないか、実行が始まるプログラムである `program`。`[mq]` と、実行自身のものでないグループの `program` の組み合わせ。そのような `program` があり、実行のどれかのプログラムに `EXEC SQL`、`EXEC CICS`、`EXEC DLI`、通信機能があるもの（そのプロセスに独自のものが必要なため）。`EXEC SQL` のある実行での `in-transaction` の要求。まだ実行しない（CBLDCMCF、TPCALL、TPRETURN、TPSVCSTART と TX の呼び出し）か、実行しない（CBLDCADT、CBLDCDMB、CBLDCIST、CBLDCJUP、CBLDCPRF、CBLDCRAP、CBLDCRTS、CBLDCUTO、CBLDCXAT、TPACALL、TPGETRPLY、TPCANCEL、TPADVERTISE、TPUNADVERTISE、TPCONNECT、TPDISCON、TPSEND、TPRECV）プログラムの、定数による `CALL`。データが EBCDIC の実行単位も同じです。コードを ASCII として読むためです。
+- **呼び出しの時点**（要求コードはそのときにわかるため）：拒否する要求コード（CBLDCRPC の POLLANYR、DISCARDF、DISCARDS、GETERDES、CLTSEND、GETCLADR、GETGWADR、GETSVPRI、SETSVPRI、GETWATCH、SETWATCH、SVRETRY、CBLDCADM の COMMAND、STATUS、CBLDCTRN の RMSELECT、CBLDCDAM の HOLD、RLES、CBLDCTAM の GST、INFO）、非同期応答型 RPC（C = 2）、ドメイン修飾したサービスグループ（256 を加算）、1 MB を超える入力や応答、`services` が答えないサービス、非応答型の CALL が返すことのない `status`（PCBL0114、(9)）、上のプログラムの一意名による呼び出し。
 - **呼び出しの時点**、プログラムがページの規則に反し、ページがそのステータスコードを示していないとき。これらは[マニュアルで定まらない点](../../unspecified-behaviour.md#登録済みの点)で、どのレベルでも拒否します：成功した CBLDCRPC('OPEN    ') が前にない呼び出し（`UTP001`、PCBL0124）、CBLDCRPC('CLOSE   ') の後の、要求コードを問わない呼び出し（`UTP002`、PCBL0115）、`atomic-update = false` での CBLDCTRN（`UTP003`、PCBL0139）、パラメタの数の違い（`UTP004`）、ページのデータ名より短いパラメタ（`UTP005`、PCBL0027）。
 - **サービスプログラムの中、またはサービスプログラムについて**、PCBL0030 が禁じているか述べていないもの。これもどのレベルでも拒否します：
   - `UTP006`：STOP RUN のような、実行単位を終わらせる文。
@@ -419,8 +470,11 @@ CBLDCRSV('MAINLOOP')（PCBL0129）。実行自身が SPP のとき（PCBL0029）
   - `UTP009`：長さを超えた入力の使用、クライアントの長さを超えた応答の領域の使用、非応答型 RPC での応答やその長さの使用。
   - `UTP010`：設定する前の応答の領域の使用。応答の一部になる場合も含みます。
   - `UTP011`：開始したまま終わらせないトランザクション、またはトランザクション中の CBLDCRSV('MAINLOOP')（PCBL0129）。
+- **CBLDCDAM と CBLDCTAM の呼び出しの時点**、そのページで定まらないもの、`UTP012` から `UTP023` の点。`UTP015` は一つの読み方でだけ `dam_update_block` に数えるブロックで、どの読み方でも超えないほど `dam-update-block` が大きければ生じません。受け入れられるのはハッシュ形式の順序 `UTP018` だけで、`--unspecified UTP018=unguaranteed` がキーの順序を使います。
+- **CBLDCDAM と CBLDCTAM の呼び出しの時点**、記述が示していないもの：`dam`、`tam`、`atomic-update`、STAT のための `physical-name`。TAM テーブルの名前での DAM の呼び出し（PROG0158）も拒否します。
 - **呼び出しの時点**、記述が `atomic-update` を示していないときの CBLDCTRN（PCBL0139）。
 - **呼び出しの時点**、実行が正確にはできないもの：`EXEC SQL` のある実行でのトランザクションの終了（そのデータベースはトランザクションのリソースマネジャになるため）。記述に `requests` がないときの CBLDCRSV('MAINLOOP')。222 バイトを超えるメッセージログの文字列（OpenTP1 は Linux で 444 バイト、それ以外の OS で 222 バイトまで、PCBL0073）。
+- **最初の変更の時点**：`EXEC SQL` のある実行での、回復対象の DAM ファイル（'U' の REWT、WRIT）または TAM テーブル（MFY、MFYS、STR、ERS、ERSR と、長いレコード用の形）の変更。そのトランザクションをどう終わらせることもできないためです。呼び出しが何かを変更するかどうかは、実行の前ではなく、そのときにわかります。それまでに実行がしたことは残ります：`EXEC SQL` がコミットした行、出力、ファイル、`recoverable = false` の DAM ファイルのブロック。このような実行でも、読み込み、取り消し、回復対象外の DAM ファイルは使えます。
 
 コンパイルしたプログラムと Java に翻訳したプログラムは、まだないものとして、開始前に `[opentp1]` を拒否します。方言 HITACHI のプログラムは、実行の規則がわかるまで `cobaltite run` が全体を拒否する（HITACHI-run.toml）ので、これらの呼び出しは `--dialect MF` のような他の方言の規則で実行します。
 
@@ -447,6 +501,7 @@ CBLDCRSV('MAINLOOP')（PCBL0129）。実行自身が SPP のとき（PCBL0029）
 | トランザクション | 009nn | PCBL0139、PCBL0140 |
 | 排他制御 | 004nn | PCBL0069 |
 | メッセージログ | 019nn | PCBL0073 |
+| ユーザジャーナル | 011nn | PCBL0063 |
 | DAM | 016nn | PCBL0043 |
 | TAM | 017nn | PCBL0134 |
 | MCF | 71nnn、72nnn | PCBL0083、TCPI0073 |

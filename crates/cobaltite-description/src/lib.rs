@@ -1037,7 +1037,7 @@ impl Description {
                 self.database = Some(Database { server: Server::Oracle, version, connect, plsql, session: session.map(|(s, _)| s) });
             }
             "mq" => self.mq = Some(mq::Mq::read(table(key, item)?)?),
-            "opentp1" => self.opentp1 = Some(opentp1::OpenTp1::read(table(key, item)?)?),
+            "opentp1" => self.opentp1 = Some(opentp1::OpenTp1::read(table(key, item)?, folder)?),
             "not-found" => {
                 let code = integer(key, item)?;
                 self.not_found = Some(code);

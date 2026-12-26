@@ -18,16 +18,19 @@
 //! whose `CBLDCRSV('MAINLOOP')` (PCBL0129) gets these service requests. What the program does
 //! against a rule which a page states (such as calling `CBLDCRPC('OPEN    ')` first, PCBL0124)
 //! stops the run, naming the page, where the page gives no status code for it: the points UTP001 to
-//! UTP011 (docs/unspecified-behaviour.md).
+//! UTP023 (docs/unspecified-behaviour.md). The user files, CBLDCDAM and CBLDCTAM, are in [`data`].
+
+pub mod data;
 
 use std::io::Write;
+use std::path::Path;
 
 use toml_edit::{Item, TableLike};
 
 use super::mq::Arguments;
 use cobaltite_rules::unspecified::{registry, Decision, Policy};
 
-use super::{integer, tables, text, unknown, yes_or_no, Read};
+use super::{choice, integer, tables, text, unknown, yes_or_no, Read};
 
 /// `[opentp1]` of the description.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -40,7 +43,16 @@ pub struct OpenTp1 {
     /// The service requests which `CBLDCRSV('MAINLOOP')` gets, in their order; then OpenTP1 asks
     /// the SPP to end (PCBL0129). `None` if the description does not tell them.
     pub requests: Option<Vec<ServiceRequest>>,
+    /// `jnl-max-datasize`: `jnl_max_datasize` of the system journal service definition, from which the longest
+    /// UJ record follows (PCBL0063); [`JNL_MAX_DATASIZE`] where nothing says it.
+    pub jnl_max_datasize: Option<i32>,
+    /// The DAM files and TAM tables, with the keys of their services.
+    pub files: data::FileServices,
 }
+
+/// `jnl_max_datasize` where nothing sets it: 〈符号なし整数〉((32000〜4000000))《32000》 (システムジャーナル
+/// サービス定義 of システム定義 3000-3-D52-E0).
+const JNL_MAX_DATASIZE: i32 = 32000;
 
 /// `[[opentp1.requests]]`: a CBLDCRPC('CALL    ') of a client UAP which is not there (PCBL0114).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -53,6 +65,8 @@ pub struct ServiceRequest {
     pub answer_length: Option<i32>,
     /// The client has a transaction, and did not add 32 to data name C.
     pub in_transaction: bool,
+    /// `ends`: whether the client commits that transaction after it, which only the user files need.
+    pub commits: Option<bool>,
 }
 
 /// `[[opentp1.services]]`: a service of an SPP.
@@ -85,12 +99,20 @@ const RPC_STATUSES: [&str; 31] = [
 ];
 
 impl OpenTp1 {
-    pub(crate) fn read(table: &dyn TableLike) -> Read<OpenTp1> {
+    /// Reads `[opentp1]`. The paths in it start from `folder`.
+    pub(crate) fn read(table: &dyn TableLike, folder: &Path) -> Read<OpenTp1> {
         let mut out = OpenTp1::default();
         let mut requests = None;
         for (key, item) in table.iter() {
             match key {
                 "atomic-update" => out.atomic_update = Some(yes_or_no(key, item)?),
+                "jnl-max-datasize" => {
+                    let n = integer(key, item)?;
+                    if !(JNL_MAX_DATASIZE..=4_000_000).contains(&n) {
+                        return Err(("jnl-max-datasize must be 32000 to 4000000, as jnl_max_datasize of the system journal service definition is (3000-3-D52-E0)".into(), item.span()));
+                    }
+                    out.jnl_max_datasize = Some(n);
+                }
                 "requests" => {
                     let all = tables(key, item)?.into_iter().map(|(t, span)| Ok((ServiceRequest::read(t, span.clone())?, span)));
                     requests = Some(all.collect::<Read<Vec<_>>>()?);
@@ -116,6 +138,7 @@ impl OpenTp1 {
                         out.services.push(s);
                     }
                 }
+                _ if out.files.entry(key, item, folder)? => {}
                 _ => return Err(unknown(key, "opentp1", item)),
             }
         }
@@ -129,6 +152,12 @@ impl OpenTp1 {
             }
             if r.in_transaction && out.atomic_update.is_none() {
                 return Err(("a request with in-transaction needs atomic-update in [opentp1], whether the SPP has the transaction attribute (PCBL0030)".into(), span.clone()));
+            }
+            if r.commits.is_some() && !(r.in_transaction && !out.files.is_empty()) {
+                return Err(("ends is only for a request with in-transaction, and with dam or tam, whose files it is for".into(), span.clone()));
+            }
+            if r.commits.is_none() && r.in_transaction && !out.files.is_empty() {
+                return Err(("a request with in-transaction needs ends = \"commit\" or \"rollback\" with dam or tam: whether the client commits decides what the files have then".into(), span.clone()));
             }
             let of_group = out.services.iter().filter(|s| s.group == r.group).find_map(|s| s.atomic_update);
             if let (Some(own), Some(other)) = (out.atomic_update, of_group) {
@@ -196,7 +225,7 @@ fn hex(key: &str, item: &Item) -> Read<Vec<u8>> {
 
 impl ServiceRequest {
     fn read(table: &dyn TableLike, span: Option<std::ops::Range<usize>>) -> Read<ServiceRequest> {
-        let (mut group, mut name, mut input, mut answer_length, mut no_answer, mut in_transaction) = (None, None, None, None, false, false);
+        let (mut group, mut name, mut input, mut answer_length, mut no_answer, mut in_transaction, mut commits) = (None, None, None, None, false, false, None);
         for (key, item) in table.iter() {
             match key {
                 "group" => group = Some(name_of(key, item)?),
@@ -213,6 +242,7 @@ impl ServiceRequest {
                 }
                 "no-answer" => no_answer = yes_or_no(key, item)?,
                 "in-transaction" => in_transaction = yes_or_no(key, item)?,
+                "ends" => commits = Some(choice(key, item, &[("commit", true), ("rollback", false)], "")?),
                 _ => return Err(unknown(key, "a request of opentp1", item)),
             }
         }
@@ -223,7 +253,7 @@ impl ServiceRequest {
         if no_answer == answer_length.is_some() {
             return Err(("a request of opentp1 needs either answer-length, or no-answer = true for RPC without an answer (PCBL0114)".into(), span));
         }
-        Ok(ServiceRequest { group, name, input, answer_length, in_transaction })
+        Ok(ServiceRequest { group, name, input, answer_length, in_transaction, commits })
     }
 }
 
@@ -295,10 +325,10 @@ const ADMINISTRATION: &str = "it needs the OpenTP1 system around the process, wh
 pub const PROGRAMS: [Program; 40] = [
     Program { name: "CBLDCADM", page: "PCBL0032", does: Does::InPart },
     Program { name: "CBLDCADT", page: "PCBL0036", does: Does::Refused("the audit log is not written by a run") },
-    Program { name: "CBLDCDAM", page: "PCBL0038", does: Does::NotYet },
+    Program { name: "CBLDCDAM", page: "PCBL0038", does: Does::InPart },
     Program { name: "CBLDCDMB", page: "PCBL0038", does: Does::Refused("the block access of DAM files ('DCDAMINT') is not executed") },
     Program { name: "CBLDCIST", page: "PCBL0057", does: Does::Refused("the internode shared table (IST) is not executed") },
-    Program { name: "CBLDCJNL", page: "PCBL0062", does: Does::NotYet },
+    Program { name: "CBLDCJNL", page: "PCBL0062", does: Does::InPart },
     Program { name: "CBLDCJUP", page: "PCBL0064", does: Does::Refused("the journal files of OpenTP1 which it edits are not there in a run") },
     Program { name: "CBLDCLCK", page: "PCBL0068", does: Does::InPart },
     Program { name: "CBLDCLOG", page: "PCBL0072", does: Does::InPart },
@@ -308,7 +338,7 @@ pub const PROGRAMS: [Program; 40] = [
     Program { name: "CBLDCRPC", page: "PCBL0113", does: Does::InPart },
     Program { name: "CBLDCRSV", page: "PCBL0129", does: Does::InPart },
     Program { name: "CBLDCRTS", page: "PCBL0130", does: Does::Refused("the real-time statistics service is not executed") },
-    Program { name: "CBLDCTAM", page: "PCBL0132", does: Does::NotYet },
+    Program { name: "CBLDCTAM", page: "PCBL0132", does: Does::InPart },
     Program { name: "CBLDCTRN", page: "PCBL0138", does: Does::InPart },
     Program { name: "CBLDCUTO", page: "PCBL0146", does: Does::Refused("the online tester is not executed") },
     Program { name: "CBLDCXAT", page: "PCBL0190", does: Does::Refused("associations of OSI TP are not executed") },
@@ -349,14 +379,26 @@ const fn r(program: &'static str, code: &'static str, page: &'static str, does: 
 }
 
 const E: Does = Does::Executed;
+const SHUTDOWN: &str = "the shutdown of a logical file (論理閉塞) is not executed";
 const SYSTEM: Does = Does::Refused("it tells or sets what the OpenTP1 system around the process has, which a run does not have");
 
 /// The request codes of the programs executed in part, with their pages (the table of contents
 /// of 3000-3-D55-A0, PCBL0032 to PCBL0145).
-pub const REQUESTS: [Request; 30] = [
+pub const REQUESTS: [Request; 81] = [
     r("CBLDCADM", "COMMAND", "PCBL0033", Does::Refused("it executes an operation command of OpenTP1, which a run does not have")),
     r("CBLDCADM", "COMPLETE", "PCBL0034", E),
     r("CBLDCADM", "STATUS", "PCBL0035", SYSTEM),
+    r("CBLDCDAM", "CLOS", "PCBL0039", E),
+    r("CBLDCDAM", "END", "PCBL0040", E),
+    r("CBLDCDAM", "HOLD", "PCBL0041", Does::Refused(SHUTDOWN)),
+    r("CBLDCDAM", "OPEN", "PCBL0042", E),
+    r("CBLDCDAM", "READ", "PCBL0043", E),
+    r("CBLDCDAM", "REWT", "PCBL0044", E),
+    r("CBLDCDAM", "RLES", "PCBL0045", Does::Refused(SHUTDOWN)),
+    r("CBLDCDAM", "STAT", "PCBL0046", E),
+    r("CBLDCDAM", "STRT", "PCBL0047", E),
+    r("CBLDCDAM", "WRIT", "PCBL0048", E),
+    r("CBLDCJNL", "UJPUT", "PCBL0063", E),
     r("CBLDCLCK", "GET", "PCBL0069", E),
     r("CBLDCLCK", "RELALL", "PCBL0070", E),
     r("CBLDCLCK", "RELNAME", "PCBL0071", E),
@@ -377,6 +419,46 @@ pub const REQUESTS: [Request; 30] = [
     r("CBLDCRPC", "SETWATCH", "PCBL0127", SYSTEM),
     r("CBLDCRPC", "SVRETRY", "PCBL0128", Does::Refused("retrying the service request of an SPP is not executed")),
     r("CBLDCRSV", "MAINLOOP", "PCBL0129", E),
+    r("CBLDCTAM", "ERS", "PCBL0133", E),
+    r("CBLDCTAM", "ERSR", "PCBL0133", E),
+    r("CBLDCTAM", "ZRS", "PCBL0133", E),
+    r("CBLDCTAM", "ZRSR", "PCBL0133", E),
+    r("CBLDCTAM", "FCHR", "PCBL0134", E),
+    r("CBLDCTAM", "FCHU", "PCBL0134", E),
+    r("CBLDCTAM", "FGER", "PCBL0134", E),
+    r("CBLDCTAM", "FGEU", "PCBL0134", E),
+    r("CBLDCTAM", "FGTR", "PCBL0134", E),
+    r("CBLDCTAM", "FGTU", "PCBL0134", E),
+    r("CBLDCTAM", "FLER", "PCBL0134", E),
+    r("CBLDCTAM", "FLEU", "PCBL0134", E),
+    r("CBLDCTAM", "FLTR", "PCBL0134", E),
+    r("CBLDCTAM", "FLTU", "PCBL0134", E),
+    r("CBLDCTAM", "FTPR", "PCBL0134", E),
+    r("CBLDCTAM", "FTPU", "PCBL0134", E),
+    r("CBLDCTAM", "FNXR", "PCBL0134", E),
+    r("CBLDCTAM", "FNXU", "PCBL0134", E),
+    r("CBLDCTAM", "VCHR", "PCBL0134", E),
+    r("CBLDCTAM", "VCHU", "PCBL0134", E),
+    r("CBLDCTAM", "VGER", "PCBL0134", E),
+    r("CBLDCTAM", "VGEU", "PCBL0134", E),
+    r("CBLDCTAM", "VGTR", "PCBL0134", E),
+    r("CBLDCTAM", "VGTU", "PCBL0134", E),
+    r("CBLDCTAM", "VLER", "PCBL0134", E),
+    r("CBLDCTAM", "VLEU", "PCBL0134", E),
+    r("CBLDCTAM", "VLTR", "PCBL0134", E),
+    r("CBLDCTAM", "VLTU", "PCBL0134", E),
+    r("CBLDCTAM", "VTPR", "PCBL0134", E),
+    r("CBLDCTAM", "VTPU", "PCBL0134", E),
+    r("CBLDCTAM", "VNXR", "PCBL0134", E),
+    r("CBLDCTAM", "VNXU", "PCBL0134", E),
+    r("CBLDCTAM", "GST", "PCBL0135", SYSTEM),
+    r("CBLDCTAM", "INFO", "PCBL0136", SYSTEM),
+    r("CBLDCTAM", "MFY", "PCBL0137", E),
+    r("CBLDCTAM", "MFYS", "PCBL0137", E),
+    r("CBLDCTAM", "STR", "PCBL0137", E),
+    r("CBLDCTAM", "WFY", "PCBL0137", E),
+    r("CBLDCTAM", "WFYS", "PCBL0137", E),
+    r("CBLDCTAM", "YTR", "PCBL0137", E),
     r("CBLDCTRN", "BEGIN", "PCBL0139", E),
     r("CBLDCTRN", "C-COMMIT", "PCBL0140", E),
     r("CBLDCTRN", "C-ROLL", "PCBL0141", E),
@@ -392,11 +474,13 @@ pub const REQUESTS: [Request; 30] = [
 fn wrong_code(program: &str) -> &'static str {
     match program {
         "CBLDCADM" => "01802", // PCBL0034
+        "CBLDCJNL" => "01101", // PCBL0063
         "CBLDCLCK" => "00401", // PCBL0069
         "CBLDCLOG" => "01900", // PCBL0073
         "CBLDCRPC" => "00301", // PCBL0114
         "CBLDCRSV" => "00301", // PCBL0129
-        _ => "00908",          // CBLDCTRN, PCBL0139
+        // Of CBLDCDAM and CBLDCTAM: data::execute.
+        _ => "00908", // CBLDCTRN, PCBL0139
     }
 }
 
@@ -446,8 +530,14 @@ pub struct Session {
     process: usize,
     /// Which global transaction it is in, or was last in.
     transaction: u64,
+    /// Which branch of it: the CALLs of a chained RPC are one (PROG0062).
+    branch_id: u64,
     /// The transaction is that of the client: this process is not its root branch.
     branch: bool,
+    /// A CALL as part of the transaction was RPC without an answer.
+    without_answer: bool,
+    /// A branch of the transaction other than its root called CBLDCTRN('U-ROLL  ').
+    branch_rolled_back: bool,
     /// CBLDCRSV('MAINLOOP') was called.
     main_loop: bool,
     /// A service program is executed.
@@ -489,6 +579,7 @@ impl Session {
     pub fn transaction_ended(&mut self, ended: u64) {
         if self.transaction == ended {
             self.chained.clear();
+            (self.without_answer, self.branch_rolled_back) = (false, false);
         }
     }
 
@@ -502,17 +593,24 @@ impl Session {
         }
         self.rollback_only = false;
         (self.in_transaction, self.branch) = (joins, joins);
+        if joins && !continues {
+            self.branch_id = next_transaction();
+        }
         match client {
             Some(c) => {
                 self.foreign = c.foreign.clone();
                 if joins {
                     self.transaction = c.transaction;
+                    (self.without_answer, self.branch_rolled_back) = (c.without_answer, c.branch_rolled_back);
                     self.locks = std::mem::take(&mut c.locks);
                 } else {
                     self.foreign.extend(c.locks.iter().cloned());
                 }
             }
-            None if joins => self.transaction = next_transaction(),
+            None if joins => {
+                self.transaction = next_transaction();
+                (self.without_answer, self.branch_rolled_back) = (false, false);
+            }
             None => {}
         }
     }
@@ -526,6 +624,8 @@ impl Session {
         if let Some(c) = client.filter(|_| self.branch) {
             c.locks = std::mem::take(&mut self.locks);
             c.rollback_only |= self.rollback_only;
+            c.without_answer |= self.without_answer;
+            c.branch_rolled_back |= self.branch_rolled_back;
         }
         self.locks.clear();
         self.foreign.clear();
@@ -580,16 +680,16 @@ pub struct Occupied {
     /// By chained RPC: the process of the client, the transaction in which the first CALL was made,
     /// and whether it is part of it.
     chain: Option<(usize, Option<u64>, bool)>,
-    /// By a transaction, until it ends (2.3.4 of 3000-3-D51-A0, PROG0062).
-    held: Option<u64>,
+    /// By a transaction, until it ends (2.3.4 of 3000-3-D51-A0, PROG0062), and why.
+    held: Option<(u64, &'static str)>,
 }
 
 impl Occupied {
     /// Why the process cannot take this CALL, if it cannot. A chained RPC goes on in the same process
     /// with C = 4, and ends with C = 0 (2.1.11 (1) of 3000-3-D51-A0, PROG0043).
     pub fn keeps_from(&self, call: &ServiceCall, client: &Session) -> Option<&'static str> {
-        if self.held.is_some() {
-            return Some("it is part of a transaction until that ends (PROG0062)");
+        if let Some((_, why)) = self.held {
+            return Some(why);
         }
         match self.chain {
             Some((process, _, joins)) if process != client.process || !(call.kind == 0 || call.kind & !32 == 4 && call.joins == joins) => Some("a chained RPC keeps it (PROG0043)"),
@@ -603,8 +703,8 @@ impl Occupied {
         call.joins && matches!(self.chain, Some((_, _, true)))
     }
 
-    /// After the service program came back; `server` is its process.
-    pub fn after(&mut self, call: &ServiceCall, client: &mut Session, server: &Session) {
+    /// After the service program came back; `server` is its process, `files` and `services` the user files of the run.
+    pub fn after(&mut self, call: &ServiceCall, client: &mut Session, server: &Session, files: &data::Files, services: &data::FileServices) {
         let transaction = client.in_transaction.then_some(client.transaction);
         let continues = self.continues(call);
         match call.kind & !32 {
@@ -618,14 +718,16 @@ impl Occupied {
             // one branch of its own ("ノーアクセス最適化", 2.3.5 (6) and (7) of 3000-3-D51-A0, PROG0063); RPC
             // without an answer does not.
             if call.kind == 1 || call.kind == 0 && server.children > 1 {
-                self.held = transaction;
+                self.held = transaction.map(|t| (t, "it is part of a transaction until that ends (PROG0062)"));
+            } else if call.kind == 0 && files.keeps(services, client, server) {
+                self.held = transaction.map(|t| (t, "it used DAM files or TAM tables as part of a transaction, which keeps it until that ends, unless the client is linked with the same resource managers (PROG0062, PROG0063): all-linked = true in [opentp1] says so"));
             }
         }
     }
 
     /// The transaction `ended` has ended (PROG0043, PROG0062).
     pub fn transaction_ended(&mut self, ended: u64) {
-        self.held = self.held.filter(|&t| t != ended);
+        self.held = self.held.filter(|&(t, _)| t != ended);
         self.chain = self.chain.filter(|(_, t, _)| *t != Some(ended));
     }
 }
@@ -651,6 +753,8 @@ pub struct Around<'a> {
     pub policy: &'a Policy,
     /// Where the message log goes.
     pub log: &'a mut dyn Write,
+    /// The user files, one for all processes of the run.
+    pub files: &'a mut data::Files,
 }
 
 fn stop<T>(text: String) -> Result<T, String> {
@@ -677,10 +781,14 @@ pub fn execute(name: &str, args: &mut dyn Arguments, session: &mut Session, arou
     if first.len() < 13 {
         return stop(too_short(args, policy, 0, first.len(), 13, &format!("the request code and the status code of CALL '{}' (PCBL0027)", p.name)));
     }
-    let code = String::from_utf8_lossy(&first[..8]).trim_end_matches(' ').to_string();
+    let is_file_service = matches!(p.name, "CBLDCDAM" | "CBLDCTAM");
+    let code = if is_file_service { data::request_code(args)? } else { String::from_utf8_lossy(&first[..8]).trim_end_matches(' ').to_string() };
     // PCBL0115: after CLOSE the programs of OpenTP1 cannot be used, whatever the request code, and OPEN cannot be called again.
     if session.state == State::Closed {
         return stop(refusal(registry().decide("UTP002", policy), format!("CALL '{}' with the request code '{code}' after CBLDCRPC('CLOSE   ') (PCBL0115)", p.name)));
+    }
+    if is_file_service {
+        return data::execute(p.name, &code, args, session, around).map(|_| Next::Done);
     }
     let Some(request) = REQUESTS.iter().find(|r| r.program == p.name && r.code == code) else {
         return set_status(args, wrong_code(p.name)).map(|_| Next::Done);
@@ -691,7 +799,7 @@ pub fn execute(name: &str, args: &mut dyn Arguments, session: &mut Session, arou
     let what = format!("CALL '{}' with the request code '{code}' ({})", p.name, request.page);
     let parameters = match (p.name, code.as_str()) {
         ("CBLDCRPC", "CALL") | ("CBLDCLOG", _) => 3,
-        ("CBLDCLCK", _) => 2,
+        ("CBLDCLCK" | "CBLDCJNL", _) => 2,
         _ => 1,
     };
     let given = (0..args.count()).filter(|&i| !args.is_omitted(i)).count();
@@ -703,7 +811,7 @@ pub fn execute(name: &str, args: &mut dyn Arguments, session: &mut Session, arou
     if session.serving && matches!((p.name, code.as_str()), ("CBLDCRPC", "OPEN" | "CLOSE") | ("CBLDCADM", "COMPLETE") | ("CBLDCRSV", "MAINLOOP")) {
         return stop(refusal(registry().decide("UTP007", policy), format!("{what} from a service program, which cannot call it (PCBL0030)")));
     }
-    // PCBL0124: OPEN comes before all other programs of OpenTP1. CALL and CBLDCLOG have a status code
+    // PCBL0124: OPEN comes before all other programs of OpenTP1. CALL, CBLDCLOG and CBLDCJNL have a status code
     // for an OPEN which was not called; one which failed was called, as for OPEN again and CLOSE.
     let before_open = |what: &str| refusal(registry().decide("UTP001", policy), format!("{what} without a successful CBLDCRPC('OPEN    ') before it (PCBL0124)"));
     let done = match (p.name, code.as_str()) {
@@ -735,10 +843,12 @@ pub fn execute(name: &str, args: &mut dyn Arguments, session: &mut Session, arou
         ("CBLDCRPC", "CALL") if !session.open_called => set_status(args, "00302"),
         // PCBL0073: 01901 is also for "CBLDCRPC('OPEN    ')が発行されていません".
         ("CBLDCLOG", _) if !session.open_called => set_status(args, "01901"),
+        // PCBL0063: 01105, "CBLDCRPC('OPEN    ')が呼び出されていません".
+        ("CBLDCJNL", _) if !session.open_called => set_status(args, "01105"),
         // PCBL0129: 00302 is for an OPEN which was not called, and for MAINLOOP which was.
         ("CBLDCRSV", _) if !session.open_called => set_status(args, "00302"),
         _ if session.state == State::NotOpened => stop(before_open(&what)),
-        ("CBLDCRPC", "CALL") => return rpc_call(args, &what, around.opentp1, session, policy),
+        ("CBLDCRPC", "CALL") => return rpc_call(args, &what, around, session, policy),
         ("CBLDCRSV", "MAINLOOP") => {
             if long_at(args, policy, 0, 16)? != 0 {
                 return set_status(args, "00301").map(|_| Next::Done);
@@ -769,6 +879,7 @@ pub fn execute(name: &str, args: &mut dyn Arguments, session: &mut Session, arou
         ("CBLDCTRN", _) => transaction(args, &what, &code, session, around),
         ("CBLDCLCK", _) => lock(args, &what, &code, session, policy),
         ("CBLDCLOG", "PRINT") => print(args, &what, around),
+        ("CBLDCJNL", "UJPUT") => journal(args, around),
         _ => unreachable!("every executed request code is above"),
     };
     done.map(|_| Next::Done)
@@ -835,7 +946,8 @@ const NOT_WITHOUT_ANSWER: [&str; 7] = ["00309", "00310", "00311", "00313", "0031
 /// CBLDCRPC('CALL    ') with a service of `services` (PCBL0114): id1 has C at byte 16, D at 20,
 /// the service name E, X(32), at 24 and the service group name F after it; id2 the length of the
 /// input G and the input H; id3 the length of the answer I and the answer J.
-fn rpc_call(args: &mut dyn Arguments, what: &str, o: &OpenTp1, session: &mut Session, policy: &Policy) -> Result<Next, String> {
+fn rpc_call(args: &mut dyn Arguments, what: &str, around: &Around, session: &mut Session, policy: &Policy) -> Result<Next, String> {
+    let o = around.opentp1;
     let c = long_at(args, policy, 0, 16)?;
     let service = field(args, policy, 0, 24..56)?;
     let first = args.bytes(0)?;
@@ -876,6 +988,13 @@ fn rpc_call(args: &mut dyn Arguments, what: &str, o: &OpenTp1, session: &mut Ses
     };
     // The service is a branch of the transaction: in one, without 32, and the service has the attribute.
     let joins = session.in_transaction && c & 32 == 0 && o.joins(group);
+    // "グローバルトランザクションのRPCの形態がすべて同期応答型RPCでなければなりません", for access to TAM tables.
+    if joins && c == 1 {
+        if around.files.used_tam(session.transaction) {
+            return stop(refusal(registry().decide("UTP021", policy), format!("{what} without an answer in a transaction which has used a TAM table, for which every RPC has to be synchronous (4.2.2 (2) of 3000-3-D51-A0, PROG0151)")));
+        }
+        session.without_answer = true;
+    }
     let status = match &s.answer {
         Answer::Program(program) => {
             let input = field(args, policy, 1, 4..4 + g as usize)?;
@@ -1003,6 +1122,8 @@ fn transaction(args: &mut dyn Arguments, what: &str, code: &str, session: &mut S
         "BEGIN" => {
             session.in_transaction = true;
             session.transaction = next_transaction();
+            session.branch_id = session.transaction;
+            (session.without_answer, session.branch_rolled_back) = (false, false);
             "00000"
         }
         "INFO" if session.in_transaction => "00001",
@@ -1011,7 +1132,7 @@ fn transaction(args: &mut dyn Arguments, what: &str, code: &str, session: &mut S
         // Only the root branch ends the transaction; U-ROLL from another branch makes it only roll back, and the
         // branch stays in it (PCBL0140, PCBL0141, PCBL0144, PCBL0145).
         "U-ROLL" if session.branch => {
-            session.rollback_only = true;
+            (session.rollback_only, session.branch_rolled_back) = (true, true);
             "00000"
         }
         _ if session.branch => "00905",
@@ -1019,11 +1140,14 @@ fn transaction(args: &mut dyn Arguments, what: &str, code: &str, session: &mut S
         // longer processed as a transaction (PCBL0114, (2)). A commit which could only roll back gives
         // 00902, and starts the next transaction or not as another does (PCBL0140, PCBL0144).
         _ => {
+            around.files.ended(around.opentp1, session.transaction, code.ends_with("COMMIT") && !session.rollback_only)?;
+            (session.without_answer, session.branch_rolled_back) = (false, false);
             session.locks.clear();
             session.chained.clear();
             session.in_transaction = code.starts_with("C-");
             if session.in_transaction {
                 session.transaction = next_transaction();
+                session.branch_id = session.transaction;
             }
             let rolled_back = std::mem::take(&mut session.rollback_only);
             if rolled_back && code.ends_with("COMMIT") { "00902" } else { "00000" }
@@ -1127,4 +1251,37 @@ fn print(args: &mut dyn Arguments, what: &str, around: &mut Around) -> Result<()
     line.push(b'\n');
     around.log.write_all(&line).map_err(|e| e.to_string())?;
     set_status(args, "00000")
+}
+
+/// Bytes of a program, for the messages of the run: their number, and the text if all are printable
+/// characters of ASCII, else the bytes in hexadecimal.
+pub fn shown_bytes(bytes: &[u8]) -> String {
+    let n = bytes.len();
+    match bytes.iter().all(|b| (b' '..=b'~').contains(b)) {
+        true => format!("{n} bytes: {}", String::from_utf8_lossy(bytes)),
+        false => format!("{n} bytes: X\"{}\"", bytes.iter().map(|b| format!("{b:02X}")).collect::<String>()),
+    }
+}
+
+/// CBLDCJNL('UJPUT   ') (PCBL0063): id1 has Z at byte 16, id2 the length C, the UJ code D and the data E. The UJ
+/// record goes as a line to the messages of the run at once, as those of the message log do: the system journal file
+/// gets it at a commit or when the buffer is full (Z = 0) or at once (Z = 1), but always, as no
+/// rollback takes it back, and nothing which a run executes reads that file.
+fn journal(args: &mut dyn Arguments, around: &mut Around) -> Result<(), String> {
+    let policy = around.policy;
+    let (z, length, code) = (long_at(args, policy, 0, 16)?, long_at(args, policy, 1, 0)?, long_at(args, policy, 1, 4)?);
+    // "jnl_max_datasizeオペランドの値−8".
+    let most = around.opentp1.jnl_max_datasize.unwrap_or(JNL_MAX_DATASIZE) - 8;
+    let status = if !(0..=1).contains(&z) || !(0..=255).contains(&code) {
+        "01101"
+    } else if length <= 0 {
+        "01102"
+    } else if length > most {
+        "01103"
+    } else {
+        let data = field(args, policy, 1, 8..8 + length as usize)?;
+        writeln!(around.log, "OpenTP1: user journal, UJ code {code}, {}", shown_bytes(&data)).map_err(|e| e.to_string())?;
+        "00000"
+    };
+    set_status(args, status)
 }

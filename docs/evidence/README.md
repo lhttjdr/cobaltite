@@ -94,6 +94,38 @@ Web searches, 2026-12-26:
 - Google: only a page which asks for JavaScript. DuckDuckGo: a captcha, not bypassed.
 - Bing: results which have nothing to do with the query.
 
+<a id="hitachi-opentp1-file-points"></a>
+
+## Hitachi OpenTP1: DAM files and TAM tables (T0609, 2026-12-26)
+
+**Not settled.** The pages of `CBLDCDAM` and `CBLDCTAM` and the guide tell the locks, the order of the calls and the status codes, but not the cases below. These are the points between `UTP012` and `UTP023` ([Registered points](../unspecified-behaviour.md#registered-points)).
+
+- The COBOL reference 3000-3-D55-A0 and -B0 (the same text), PCBL0038 to PCBL0048 and PCBL0132 to PCBL0137:
+  - `UTP012`, `UTP013`: the pages say which values are to be set; no status code is for a file name which does not go with the descriptor, nor for the other values.
+  - `UTP019`: each page has two sets of request codes, for records up to 32767 bytes and above, and no status code for the wrong one.
+- プログラム作成の手引 3000-3-D51-A0:
+  - `UTP017`: a READ without a lock can read a block which is being updated, "depending on the state of the transaction" (PCBL0043, PROG0146).
+  - `UTP020`: the place of a deleted record is not free before the commit in a table without table locks (PROG0156); of tables with them nothing is said (PROG0155).
+  - `UTP021`: every RPC of the global transaction has to be synchronous (PROG0151).
+  - `UTP022`: `U-ROLL` of a branch other than the root leaves it in the transaction (PCBL0145); of its locks and of what it changed nothing is said.
+- システム定義 3000-3-D52-E0, DEFI0104: `dam_update_block` is the sum of the blocks read for update and written, with an example of different blocks (table 3-9). It does not say whether the same block counts twice (`UTP015`). With `dam_ex_refer_read=stay` the blocks read for reference with a lock count too; the run is as with the default `none`.
+- 解説 3000-3-D50-D0, 4.4.2 (DESC0135), and 運用と操作 3000-3-D53-C0, `tamcre` (OPER0586): a hash table is ordered by a function of OpenTP1, of which there are two, and records of the same hash are in a list; a tree is by "greater and smaller" keys. The functions (`UTP018`) and whether bytes are signed (`UTP023`) are not told.
+- C言語編 3000-3-D54-B0, the `dc_dam_` and `dc_tam_` functions: nothing more.
+
+**Settled by the pages:**
+
+- STAT with H, I, J or K which is not spaces gives 01612 (`UTP014`, retired). PCBL0046 has the code for "OpenTP1から値が返されるデータ名に設定した値が間違っているか，空白が設定されていません": a wrong value and the lack of spaces have the same code. F and G are numbers and are not looked at.
+- REWT after READ for update and then for reference gives 01605, and WRIT is possible (`UTP016`, retired). Tables 4-1 and 4-3 (PROG0143, PROG0147) go by "前回呼び出した関数", the last call for the block, and have rows for READ for reference with a lock and without.
+- FNXR, FNXU, VNXR and VNXU for a tree table give 01729. PCBL0134 contradicts itself here:
+  - its table 2-3 has an error for the NEXT search of a tree, but its list of request codes has "（ハッシュ，ツリー）" for them;
+  - the guide has the NEXT search for hash tables only (PROG0153), and so has the C reference 3000-3-D54-A0, "DCTAM_NEXTSRC…（ハッシュ）" of `dc_tam_read`. The table is followed.
+
+Web searches, 2026-12-26:
+
+- Yahoo! JAPAN, in Japanese, English and Chinese: "OpenTP1 TAM ハッシュ形式 先頭検索 NEXT検索 レコードの順序", "OpenTP1 dam_update_block 01648 01613 ブロック数", "OpenTP1 CBLDCDAM READ 更新目的 参照目的 REWT 01605", "OpenTP1 CBLDCDAM STAT 01612 空白", "OpenTP1 CBLDCTAM 01763 空きレコード 削除 コミット", "OpenTP1 トランザクションブランチ U-ROLL DAM 排他 解放", "OpenTP1 TAM 非応答型RPC 保証", "OpenTP1 TAM ツリー形式 キー値 大小 比較 符号", "OpenTP1 dc_tam_read hash next search order of records", "OpenTP1 TAM 表 哈希 记录 顺序". The hits are the pages above, their older editions (3000-3-D51-50, 3000-3-D52-B0, 3000-3-D55-50 and -80), which were opened and say the same, and PDFs of old editions on tmphero.org.
+- Bing: "OpenTP1 CBLDCTAM FNXR NEXT検索 ハッシュ形式 順序". Overviews of the product, nothing on the points.
+- Google: a captcha (status 429). DuckDuckGo: a captcha. Neither was bypassed.
+
 <a id="invalid-zoned-search-terms"></a>
 
 ## IBM and Micro Focus: numbers whose characters are not digits

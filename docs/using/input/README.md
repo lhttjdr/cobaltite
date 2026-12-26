@@ -387,7 +387,7 @@ description has no `parameters` or `parm`.
 
 With `[opentp1]` in the description, `cobaltite run` executes part of the `CALL` interface of Hitachi OpenTP1: RPC to
 services which the description answers or a service program of the run executes, the main loop of an SPP, transactions,
-locks and the message log. Every other program and request code
+locks, the message log, user journals, DAM files and TAM tables. Every other program and request code
 is refused with its page. Without `[opentp1]`, each call can still be answered as that of a program which is not there
 ([Calls](#calls)), with the status code in `sets`. The search record is in
 [evidence.md](../../evidence/README.md#hitachi-opentp1).
@@ -395,6 +395,7 @@ is refused with its page. Without `[opentp1]`, each call can still be answered a
 ```toml
 [opentp1]
 atomic-update = true        # the UAP has the transaction attribute (atomic_update), which CBLDCTRN needs
+jnl-max-datasize = 32000    # jnl_max_datasize of the system journal service, 32000 where nothing says it
 
 [[opentp1.services]]        # a service which the program calls by CBLDCRPC('CALL    ')
 group = "SVGRP"             # data name F, the service group name
@@ -418,17 +419,67 @@ name = "ADDUP"              # the service name
 input = "00120034"          # the input for data name A; or input-hex
 answer-length = 32          # the room of the client for the answer, data name D; or no-answer = true
 in-transaction = true       # the client requests it in its transaction; needs atomic-update in [opentp1]
+ends = "commit"             # what the client does with that transaction then, or "rollback"; needed with dam or tam
+
+[[opentp1.dam]]             # a DAM file, a logical file of CBLDCDAM; dam = [] in [opentp1] for none
+name = "ACCOUNT"            # data name C, the logical file name
+file = "account.dam"        # the file of the host with its blocks
+block-length = 504          # 512 times n less 8, 504 to 32760
+recoverable = true          # false for damfile -n; then also cacheless = true for -f; or deferred = true for -d
+physical-name = "/dam/acct" # what STAT gives as the physical file; needed only for that
+
+[[opentp1.tam]]             # a TAM table of CBLDCTAM; tam = [] in [opentp1] for none
+name = "RATES"
+file = "rates.tam"          # the file of the host with its records
+record-length = 40          # -r of tamcre: a record of the file, with its key
+key-length = 4              # -l
+key-offset = 0              # -k: the bytes before the key
+records = 1000              # -m: the most records of the table
+index = "hash"              # or "tree", -t
+access = "write"            # -a of tamtable: "read" (the default), "rewrite", "write" or "reclck"
+key-in-data = true          # false for -s: the program gets and gives a record without its key
 ```
 
 A run is one process of OpenTP1, such as a SUP or a client of RPC. The status codes are those of the pages:
 
 - **CBLDCRPC** ('OPEN    ', 'CLOSE   ', 'CALL    '; PCBL0124, PCBL0115, PCBL0114). OPEN again gives 00302, also after an OPEN which failed; CLOSE is called then too and gives 00000. CALL without any OPEN before it gives 00302, a data name C or a request code which is none 00301. C can be 0 (synchronous), 1 (no answer: I and J are not set) or 4 (chained), each also with 32 added. An answer longer than I gives 00309, or 00326 as part of a transaction; one without a byte, or of more than 1 MB, gives 00319. Without an answer, I is ignored, also 0 or more than 1 MB (PCBL0114, (1)). A CALL with 32 added to a service group whose chained RPC (C = 4) is open as part of the transaction gives 00367; the end of the transaction, or a synchronous CALL to the group (without the operand `rpc_extend_function`), ends the chain.
-- **An OPEN which failed was called**: this one reading holds for every program. OPEN again gives 00302 and CLOSE 00000; every other program is refused (`UTP001`), as the codes of CALL (00302) and CBLDCLOG (01901) are for an OPEN which was not called.
+- **An OPEN which failed was called**: this one reading holds for every program. OPEN again gives 00302 and CLOSE 00000; every other program is refused (`UTP001`), as the codes of CALL (00302), CBLDCLOG (01901) and CBLDCJNL (01105) are for an OPEN which was not called.
 - **A CALL is part of the transaction** when it is made in one, without 32, to a group with the transaction attribute (PCBL0114, PROG0061 of 3000-3-D51-A0). After 00311, 00317, 00319 or 00323 to 00326 from such a CALL the transaction can only roll back: C-COMMIT and U-COMMIT give 00902 (PCBL0140, PCBL0144), C-ROLL and U-ROLL 00000.
 - **CBLDCADM('COMPLETE')** (PCBL0034): 00000, 01831 for Z not 0, and 01833 once the start was reported complete.
 - **CBLDCTRN** ('BEGIN   ', 'C-COMMIT', 'C-ROLL  ', 'U-COMMIT', 'U-ROLL  ', 'INFO    '; PCBL0139 to PCBL0145). BEGIN in a transaction, and a commit or rollback outside one, give 00905; C-COMMIT and C-ROLL start the next transaction, U-COMMIT and U-ROLL do not; INFO gives 00001 in a transaction, 00000 outside; a request code which is none gives 00908.
 - **CBLDCLCK** ('GET     ', 'RELALL  ', 'RELNAME '; PCBL0069 to PCBL0071). Only service programs outside the transaction contend (see below), so GET otherwise always locks; with 'TEST  ' it locks nothing. Outside a transaction 00455, a wrong value 00401, nothing locked to release 00456. The end of a transaction releases its locks.
 - **CBLDCLOG('PRINT   ')** (PCBL0073): the message ID, the program ID and the text, up to its length or a NUL, go as one line to the messages of the run, without the line header, date and node of the message log file. 01901 without any OPEN before it, 01900 for a wrong message ID, program ID, Z or H, or a length below 1.
+- **CBLDCJNL('UJPUT   ')** (PCBL0063): each UJ record goes at the call, as one line, to the messages of the run: `OpenTP1: user journal, UJ code 1, 5 bytes: HELLO`; bytes which are not printable ASCII as `X"00FF"`.
+  - That is where the run puts what the system journal file gets. Data name Z, 0 or 1, says only when that file gets it, and a rollback does not take it back, so neither changes the line.
+  - 01101 for another Z, a UJ code which is not 0 to 255 or a request code which is none; 01102 for the length 0; 01103 for one above `jnl-max-datasize` - 8, 31992 where nothing says it (システム定義 3000-3-D52-E0, システムジャーナルサービス定義); 01105 without any OPEN before it.
+
+User files, DAM files and TAM tables (3000-3-D55-A0 with the guide 3000-3-D51-A0):
+
+- **What they are.** A DAM file is a file of the host with its blocks one after another, a TAM table one with its records, without anything between them. The tables `[[opentp1.dam]]` and `[[opentp1.tam]]` have the operands of `damfile`, `tamtable` (DEFI0107, DEFI0109) and of the commands `damload` and `tamcre` (OPER0423, OPER0586 of 3000-3-D53-C0). The files have to be there before the run; their lengths and keys are checked then, and nothing is executed if they are wrong. `dam = []` or `tam = []` in `[opentp1]` is for a system without them.
+- **When they are written.** What a transaction changes goes to the files when it commits. A rollback, or a run which fails, leaves them as they were. A transaction which is still open when the run ends normally is committed, as OpenTP1 does (PROG0060). Blocks of a DAM file with `recoverable = false` go to the file at once.
+  - A commit writes all files of the transaction or none. It opens every one for writing before it changes the first, and puts back what it changed if a later one fails; then the run fails.
+  - The run has no journal from which OpenTP1 would recover. If it is killed during a commit, some blocks and records can be new and others old, and a file `<name>.<process>.new` can be left beside a TAM table. A table from which records are deleted is replaced as a whole, so it is the old one or the new one.
+  - Two separate runs on the same DAM or TAM files are not kept apart: each has only its own locks, and the commit of one can overwrite what the other wrote (T0670).
+- **CBLDCDAM** (PCBL0039 to PCBL0048): OPEN, CLOS, READ, REWT, WRIT, STAT, and STRT and END for files which are not recoverable.
+  - A recoverable file is changed only in a transaction; outside one only READ for reference without a lock is possible, all else gives 01600 (PROG0143).
+  - The order of the calls is that of tables 4-1 and 4-3 (PROG0143, PROG0147), which go by the last call for the block: REWT gives 01605 unless that is READ for update, and WRIT of a recoverable block gives it if it is. After READ for update and then for reference REWT gives 01605, and WRIT is possible.
+  - STAT needs spaces in H, I, J and K before the call, also before a second STAT; else it gives 01612 (PCBL0046).
+  - A descriptor opened in a transaction ends with it (01603 after that).
+- **CBLDCTAM** (PCBL0133, PCBL0134, PCBL0137): reading, updating, adding and deleting records, in a transaction only (01721 else). A tree table has the searches by greater and smaller keys, a hash table those for the first and the next record; the other ones give 01729. The request codes V, W, Y and Z are for records of more than 32767 bytes.
+- **Locks** contend between the client and its services. A DAM block or file belongs to a branch of the transaction (PROG0146), a TAM record or table to the whole transaction (PROG0155), a DAM file which is not recoverable to the process (PROG0147). A call which does not wait gives 01602 or 01736. One which waits is refused, as for CBLDCLCK.
+- **Processes.** A service whose branch used these files keeps its process until the transaction ends (PROG0062), unless the client used a file of the same kind too or `all-linked = true` says that all programs are linked with the resource managers (PROG0063).
+- **MAINLOOP.** With `dam` or `tam`, a request with `in-transaction` needs `ends`, as the client decides what the files have after it.
+- **SELECT.** An OPEN of such a file as a file of COBOL is refused: only the calls of OpenTP1 use it.
+
+Keys of `[opentp1]` for them, all optional. `tam_tbl_lock_mode` has no key, as a program cannot see it, nor has `dam_ex_refer_read`, which is `none` here.
+
+| key | operand of the system definition | values, the default first | what it is for |
+| --- | --- | --- | --- |
+| `dam-update-block` | `dam_update_block` (DEFI0104) | 8, 1..32768 | how many blocks a transaction, or a process with files which are not recoverable, can read for update and write; more give 01613 or 01648 |
+| `dam-update-block-over` | `dam_update_block_over` (DEFI0104) | `"error"`, `"flush"` | `"flush"`: only blocks read for update and not yet rewritten count |
+| `dam-transaction-access` | `dam_transaction_access` (DEFI0104) | `"branch"`, `"global"` | `"global"`: the branches of a transaction share their DAM locks; a lock of the whole file gives 01600 |
+| `tam-cbl-level` | `tam_cbl_level` (DEFI0108) | 0, 1, 2 | 0: a locked record is waited for; 1: 01736; 2: data name I of the call decides |
+| `all-linked` | (PROG0063) | `false`, `true` | every program is linked with the resource managers of DAM and TAM |
 
 Service programs, those of a service with `program`:
 
@@ -436,7 +487,7 @@ Service programs, those of a service with `program`:
 - **RPC without an answer** (C = 1) executes it too, at the CALL, so that what it displays always comes at the same place. It has no area for an answer and no length.
 - **A service group is a process of its own** (PCBL0114, (9)): its programs have storage, EXTERNAL records and files of their own. The storage stays from one service to the next, but for an INITIAL program (PCBL0030). Its files are closed at the end of the run.
 - **Its main program is not executed** and needs not be among the sources. PCBL0029 lets it initialize the process before CBLDCRSV('MAINLOOP'); that does not happen, and the messages of the run say so where the process starts: `OpenTP1: the process of the service group SVGRP starts without its main program: …`
-- **A file which one process has open** is not shared: an OPEN of the same file by another one (USING and GIVING of SORT too) is refused, unless both only read it. Closed files are there for all.
+- **A file which one process has open** and another one opens too (USING and GIVING of SORT count as well): two processes which only read it share it. Else, with Micro Focus from Net Express 3.0 and Server Express 1.0 on, the second OPEN has the status 9/065, as within one run unit ([Two files of Micro Focus open on one path](../../dialects/compatibility/execution.md#two-files-of-micro-focus-open-on-one-path)). With `AUTOLOCK`, `FILESHARE` or `MS`, which need locks for each record, and with other versions and dialects, the run is refused there. Closed files are there for all.
 - **A service program which fails** ends the run, with its position. OpenTP1 would end the process and go on: the client gets 00307, 00314 where its `watch_time` has no limit, or 00378 with the operand `rpc_extend_function` (PCBL0114, (3) and (7)), and nothing for C = 1. A `status` in the description of the service gives a client such a code.
 - **Transactions.** Called as part of the client's transaction, it is a branch of that: INFO gives 00001, BEGIN and all other ends 00905, and U-ROLL 00000, after which the transaction can only roll back (PCBL0139 to PCBL0145). Otherwise it is outside and can have a transaction of its own.
 - **A CALL in a transaction which can already only roll back** executes the service and gives 00000, as in any other. That is our reading: PCBL0114 tells of no other code for it.
@@ -451,8 +502,8 @@ CBLDCRSV('MAINLOOP') (PCBL0129), for a run which is an SPP (PCBL0029):
 
 What stops the run:
 
-- **Before it starts**: a `program` which is not among the programs of the run, or is the one it starts with; `[mq]` with a `program` of a group which the run itself is not; `EXEC SQL`, `EXEC CICS`, `EXEC DLI` or the communication module in any program of the run with such a `program`, as its process would need them for itself; a request with `in-transaction` in a run with `EXEC SQL`; and a `CALL` by a literal of a program of which nothing is executed yet (CBLDCDAM, CBLDCJNL, CBLDCMCF, CBLDCTAM, TPCALL, TPRETURN, TPSVCSTART and the TX calls) or ever (CBLDCADT, CBLDCDMB, CBLDCIST, CBLDCJUP, CBLDCPRF, CBLDCRAP, CBLDCRTS, CBLDCUTO, CBLDCXAT, TPACALL, TPGETRPLY, TPCANCEL, TPADVERTISE, TPUNADVERTISE, TPCONNECT, TPDISCON, TPSEND, TPRECV). Also a run unit whose data are EBCDIC, as the codes are taken as ASCII.
-- **At the call**, as the request code is known only then: the refused request codes (CBLDCRPC POLLANYR, DISCARDF, DISCARDS, GETERDES, CLTSEND, GETCLADR, GETGWADR, GETSVPRI, SETSVPRI, GETWATCH, SETWATCH, SVRETRY; CBLDCADM COMMAND, STATUS; CBLDCTRN RMSELECT), asynchronous RPC (C = 2), a group with a domain (256 added), an input or answer of more than 1 MB, a service which `services` does not answer, a `status` which a CALL without an answer never gives (PCBL0114, (9)), and such a program called by an identifier.
+- **Before it starts**: a `program` which is not among the programs of the run, or is the one it starts with; `[mq]` with a `program` of a group which the run itself is not; `EXEC SQL`, `EXEC CICS`, `EXEC DLI` or the communication module in any program of the run with such a `program`, as its process would need them for itself; a request with `in-transaction` in a run with `EXEC SQL`; and a `CALL` by a literal of a program of which nothing is executed yet (CBLDCMCF, TPCALL, TPRETURN, TPSVCSTART and the TX calls) or ever (CBLDCADT, CBLDCDMB, CBLDCIST, CBLDCJUP, CBLDCPRF, CBLDCRAP, CBLDCRTS, CBLDCUTO, CBLDCXAT, TPACALL, TPGETRPLY, TPCANCEL, TPADVERTISE, TPUNADVERTISE, TPCONNECT, TPDISCON, TPSEND, TPRECV). Also a run unit whose data are EBCDIC, as the codes are taken as ASCII.
+- **At the call**, as the request code is known only then: the refused request codes (CBLDCRPC POLLANYR, DISCARDF, DISCARDS, GETERDES, CLTSEND, GETCLADR, GETGWADR, GETSVPRI, SETSVPRI, GETWATCH, SETWATCH, SVRETRY; CBLDCADM COMMAND, STATUS; CBLDCTRN RMSELECT; CBLDCDAM HOLD, RLES; CBLDCTAM GST, INFO), asynchronous RPC (C = 2), a group with a domain (256 added), an input or answer of more than 1 MB, a service which `services` does not answer, a `status` which a CALL without an answer never gives (PCBL0114, (9)), and such a program called by an identifier.
 - **At the call**, where the program breaks a rule of a page which gives no status code for it. These are [points no manual settles](../../unspecified-behaviour.md#registered-points), refused at every level: a call without a successful CBLDCRPC('OPEN    ') before it (`UTP001`, PCBL0124), any call after CBLDCRPC('CLOSE   '), whatever its request code (`UTP002`, PCBL0115), CBLDCTRN with `atomic-update = false` (`UTP003`, PCBL0139), another number of parameters (`UTP004`), and a parameter shorter than the data names of its page (`UTP005`, PCBL0027).
 - **In or for a service program**, where PCBL0030 forbids something or is silent, also refused at every level:
   - `UTP006`: a statement which ends the run unit, such as STOP RUN.
@@ -461,8 +512,11 @@ What stops the run:
   - `UTP009`: a use of the input beyond its length, of the area for the answer beyond the client's length, or of the answer or its length for RPC without an answer.
   - `UTP010`: a use of the area for the answer before it is set, also as part of the answer.
   - `UTP011`: a transaction which it began and leaves open, or CBLDCRSV('MAINLOOP') in a transaction (PCBL0129).
+- **At a call of CBLDCDAM or CBLDCTAM**, what their pages leave open, the points `UTP012` to `UTP023`. `UTP015`, blocks which count against `dam_update_block` by one reading only, does not come up if `dam-update-block` is large enough for all readings. Only `UTP018`, the order of a hash table, can be accepted: `--unspecified UTP018=unguaranteed` takes the order of the keys.
+- **At a call of CBLDCDAM or CBLDCTAM**, what the description does not tell: `dam`, `tam`, `atomic-update`, or `physical-name` for STAT; and a DAM call with the name of a TAM table (PROG0158).
 - **At the call**, CBLDCTRN with a description which does not give `atomic-update` (PCBL0139).
 - **At the call**, what the run cannot do exactly: the end of a transaction in a run with `EXEC SQL`, whose database would be a resource manager of the transaction; CBLDCRSV('MAINLOOP') without `requests` in the description; a text of the message log of more than 222 bytes, as OpenTP1 takes 444 on Linux and 222 on other OSs (PCBL0073).
+- **At the first change** of a recoverable DAM file (REWT with 'U', WRIT) or a TAM table (MFY, MFYS, STR, ERS, ERSR and their forms for long records) in a run with `EXEC SQL`, as no end of its transaction could be executed. Whether a call changes something is known only then, not before the run. What the run did before it stays: rows which `EXEC SQL` committed, output, files, and blocks of a DAM file with `recoverable = false`. Reading, a cancel and such DAM files are possible in such a run.
 
 Compiled programs and programs translated to Java refuse `[opentp1]` before they start, as not there yet. Programs of
 the dialect HITACHI are refused by `cobaltite run` as a whole until its rules of execution are known (HITACHI-run.toml),
@@ -491,6 +545,7 @@ Status codes, each page with its own list:
 | Transactions | 009nn | PCBL0139, PCBL0140 |
 | Locks | 004nn | PCBL0069 |
 | Message log | 019nn | PCBL0073 |
+| User journals | 011nn | PCBL0063 |
 | DAM | 016nn | PCBL0043 |
 | TAM | 017nn | PCBL0134 |
 | MCF | 71nnn, 72nnn | PCBL0083, TCPI0073 |
