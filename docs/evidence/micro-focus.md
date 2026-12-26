@@ -312,7 +312,7 @@ The number which differs: `ARITHMETIC"MF"` "evaluates each intermediate result u
 
 ## Micro Focus: the English and managed pictures of Enterprise Developer 2.1 to 2.3
 
-Searched on 2026-12-21 for the strict-mode specs of levels 16 to 18 (now T0487).
+Searched on 2026-12-21 for the strict-mode specs of levels 16 to 18.
 
 - **The English Language Reference of 2.1** (`reference/micro-focus/enterprise-developer-2.1-en`, the infocenter of documentation.microfocus.com captured in 2013).
   - Its images here with the bytes of 3.0: `HRLHLHCLAN20IMG`, `HRLHLHCLAN24IMG`, `HRLHLHCLAN26IMG`, `HRLHLHPDF308IMG`, `HRLHLHPDF309IMG`, `HRLHLHPDF333IMG`, `HRLHLHPDF509IMG`; with the bytes of 5.0: `HRLHLHPDF212IMG`, `HRLHLHPDF325IMG`, `HRLHLHPDF421IMG`, `HRLHLHPDFX14IMG`, `HRLHLHPDFX16IMG`, `HRLHLHPDFX17IMG`.

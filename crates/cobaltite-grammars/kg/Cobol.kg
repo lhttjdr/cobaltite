@@ -522,8 +522,12 @@ private def definitionBody =
 end
 
 def objectParagraph =
-    OBJECT (%not SECTION) [.] [IMPLEMENTS (name)+ [.]]
+    OBJECT (%not SECTION) [.] [IMPLEMENTS (name)+ ( . | implementsWithoutPeriod )]
 end
+
+# [MF] The period after the names of IMPLEMENTS is drawn from 2.1 to 11.0 of the Japanese pages; only the
+# English pages of 11.0 and 12.0 draw the paragraph without it (HRLHLHPDZ114IMG), level 24.
+private def implementsWithoutPeriod = %except(MF<24) %at (%not .) end
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 # Interface definition.
@@ -635,6 +639,7 @@ def methodIdParagraph =
       # (GUID-E8D2C1D1 of Visual COBOL 3.0 and 4.0, amc VC30 and VC40), and a level does not tell
       # managed from native code, so all are of level 19. What serves the native header comes first,
       # as a mark objects to what took the words.
+      ( [finalWithStatic]
       ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) IS (%at (PUBLIC | PRIVATE | PROTECTED | INTERNAL | ABSTRACT)) modifier [(%at (PROTECTED | INTERNAL)) modifier]
       # [MF] 3.0 and 4.0 draw REDEFINE without a box, under the icons ISO2002 and MF of the page (lrpdf109).
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM ICONISO2002<20) (%at 'REDEFINE') modifier
@@ -659,15 +664,41 @@ def methodIdParagraph =
       # place, which is ATTRIBUTE alone (GUID-AFDE1C5D, GUID-88EDFF44).
       | %except(MF>=20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) (%at CUSTOM-ATTRIBUTE) attributeClause
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) attributeClause
-      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) FOR typeSpecifier                    # Explicit implementation of an interface.
+      # Explicit implementation of an interface. [MF] TYPE before its name came with the method header of
+      # 2.3 Update 2 (GUID-E8D2C1D1, and "for type IAlarm1" in its page GUID-09EFFEEC); the pictures of 2.1
+      # to 2.3 Update 1 have FOR interface-name (HRLHLHPDFX06, GUID-8A2449BE).
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) FOR [%except(MF<2.3U2) (%at 'TYPE')] typeSpecifier
       # [MF managed COBOL] The signature is one more item of the list (GUID-E8D2C1D1).
       | %only(MF) (%at ('(' | RETURNING)) signature
       # [Fujitsu] A prototype, and the separate method of a class, OF not underlined (METHOD-ID, 11.5.1.4,
       # p. 528 of V12.2).
       | %only(FUJITSU) 'PROTOTYPE'
       | %only(FUJITSU) separateMethod : ( OF (%not FACTORY) className | [OF] FACTORY (OF | (%at className)) className )
-      )*
+      ) )*
       [.]
+end
+
+# [MF] FINAL together with STATIC or EXTENSION came with 2.3 Update 2 (GUID-E8D2C1D1 of GUID-09EFFEEC): the
+# method header of 2.1 to 2.3 Update 1 draws them as alternatives (GUID-8A2449BE), and the paragraph of the
+# Language Reference has FINAL alone (HRLHLHPDFX06). Other phrases may stand between them, as the order of
+# those pictures is not reported: examples of the same versions leave it ("method-id Min using T static",
+# GUID-C9A2889E).
+private def finalWithStatic = %except(MF<2.3U2) %at
+    ( [IS] (STATIC | EXTENSION) (methodPhraseBetween)* [IS] FINAL
+    | [IS] FINAL (methodPhraseBetween)* [IS] (STATIC | EXTENSION)
+    )
+end
+
+# The phrases of a method header other than STATIC, EXTENSION and FINAL. Read in a lookahead alone, so
+# without the marks which methodIdParagraph has on them.
+private def methodPhraseBetween =
+    ( [IS] (PUBLIC | PRIVATE | PROTECTED | INTERNAL | ABSTRACT | OVERRIDE | 'REDEFINE')
+    | SYNC
+    | USING (parameterName)+
+    | attributeClause
+    | FOR typeSpecifier
+    | (%at ('(' | RETURNING)) signature
+    )
 end
 
 # What may follow the environment or data division of a class.
@@ -5056,8 +5087,13 @@ def acceptScreenFormat =
       | modeIsBlockPhrase
       )
     )*
+    [exceptionNextSentence]
     ![%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF) onException | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF) notOnException | onEscape | notOnEscape]
 end
+
+# [MF] NEXT SENTENCE is no imperative statement: ACCEPT has it after ON EXCEPTION in the RM/COBOL chapter
+# alone (GUID-279929B9), which came with 2.3.
+private def exceptionNextSentence = %except(MF<2.3) %at ([ON] (EXCEPTION | ESCAPE) 'NEXT' 'SENTENCE') end
 
 # [MF] WITH is underlined before the phrases (format 5, lrpdf805 of HRLHLHPDF801 of Enterprise
 # Developer 2.3 Update 2), as in DISPLAY (displayWithPhrases): a rule of its own, so that their
@@ -5383,7 +5419,10 @@ end
 def computeStatement = %except(STDNUC2)
     COMPUTE
     (((%not (qualifiedDataName memberStart)) pointableName | managedExpression) [rounded])+
-    ('=' | %except(ICONOSVS ICONVSC2 ICONMF FUJITSU<11.1) EQUAL | %only(MF FUJITSU>=11.1 ICONOSVS ICONVSC2 ICONMF) EQUALS)
+    ('=' | %except(ICONOSVS ICONVSC2 ICONMF FUJITSU<11.1) EQUAL | %only(MF>=2.3U2 FUJITSU>=11.1 ICONOSVS ICONVSC2 ICONMF) EQUALS)
+    # [MF] EQUALS from 2.3 Update 2: its page of the notation (HRLHLHNOTN) draws the boolean COMPUTE with it
+    # (GUID-DAF10DD2), as its page of COMPUTE does from 3.0. HRLHLHPDF816IMG and the JVM format GUID-AC747432
+    # of 2.1 to 2.3 have "=" and EQUAL alone, the latter before a boolean expression too.
     # Fujitsu: "=" alone up to V11.0 (V10.2 p. 269, V11.0); EQUAL and EQUALS from V11.1 (V12.2 p. 284)
     ( arithmeticExpression (%not booleanOperator)
     | booleanExpression                # * Fujitsu, Hitachi
@@ -5669,13 +5708,32 @@ private def screenOperand =
 end
 
 def dtAtPositioning = %except(IBM TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
-    AT (identifier | literal)
+    # [MF] A nonnumeric literal is of the RM/COBOL chapter alone (GUID-279929B9, HRLHLHDRMF07IMG), which came with 2.3.
+    AT (identifier | [%except(MF<2.3) (%at alphanumericLiteral)] literal)
 end
 
 def dtLineColPositioning = %except(IBM TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF)
+    [positionNumberAfterAt | positionAfterAt]
     ( dtLinePos [dtColPos]
     | dtColPos [dtLinePos]
     )
+end
+
+# [MF] AT and POSITION together from 2.3: the RM/COBOL chapter of 2.3 draws AT before LINE, COLUMN, COL and
+# POSITION (GUID-279929B9, HRLHLHDRMF07IMG), that of 2.1 to 2.2 Update 2 LINE and POSITION without AT. ACCEPT
+# and DISPLAY of 2.1 to 2.3 have COLUMN and COL alone after AT (HRLHLHPDF804IMG, HRLHLHPDF805IMG,
+# HRLHLHPDF821IMG, HRLHLHPDF822IMG).
+private def positionAfterAt = %except(MF<2.3) %at
+    ( AT ( POSITION | LINE (identifier | literal) POSITION ) )
+end
+
+# [MF] With NUMBER or IS from 3.0: the RM/COBOL chapter has neither word, and ACCEPT and DISPLAY have
+# POSITION from 3.0 (the four pictures above).
+private def positionNumberAfterAt = %except(MF<19) %at
+    ( AT ( POSITION (NUMBER | IS)
+         | LINE (NUMBER [IS] | IS) (identifier | literal) POSITION
+         | LINE (identifier | literal) POSITION (NUMBER | IS)
+         ) )
 end
 
 def dtLinePos =
@@ -5686,6 +5744,8 @@ def dtLinePos =
 end
 
 def dtColPos =
+    # [MF] A nonnumeric literal after COLUMN and COL is of the RM/COBOL chapter alone, as that of dtAtPositioning.
+    [%except(MF<2.3) (%at ([AT] (COLUMN | COL) [NUMBER] [IS] alphanumericLiteral))]
     [AT | %except(MF) FROM] (%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF FUJITSU<11.1) COL | COLUMN | POSITION | %except(MF FUJITSU ILE RM) POS) [NUMBER] [IS]
     ( [%except(MF) (PLUS | '+' | '-')] (identifier | literal)
     | %except(MF) (%at '(') arithmeticExpression
@@ -6915,6 +6975,8 @@ end
 # [MF managed COBOL] Disposes of the resource at the end.
 def usingResource = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
     USING
+    # [MF] From 2.2 at the latest: COBCH1660 names "the item specified in the PERFORM USING statement"
+    # (GUID-2AE60433 of 2.2 to 2.3), though the pictures of PERFORM before 2.3 do not draw it.
     ( %only(MF<23 MF>=24) 'AUTO' dataName '=' managedValue         # Enterprise Developer 9.0 (GUID-0A827FF0), 11.0 and 12.0 (GUID-4FAFD785)
     | dataName [AS typeName] ['=' managedValue]
       ( %only(MF<23 MF>=24) dataName AS typeName '=' managedValue )*  # more of them: the same
@@ -7063,18 +7125,17 @@ def readStatement =
     ilePhrases
 
     ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2 ICONANS85) `end : END-READ       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
-    # [MF] The phrase with NOT before the one without it from level 18. The English 2.1 page
-    # HRLHLHPDFB02 names HRLHLHPDFB06IMG, B09 and B10 (.gif) with AT END before NOT AT END and
-    # INVALID KEY before NOT INVALID KEY (levels 16, 17). The sites of 2.2 Update 2 and 2.3 hold only
-    # pictures in a bracket with double bars (any order, HRLHLHNOTN): the .png of 2.2 Update 2 drawn
-    # again, and that of 2.3 with the bytes of Visual COBOL 3.0; level 19 has those of Visual COBOL
-    # 3.0 too. Only the reversed order is reported.
-    | ( %except(MF<18) (%at (notAtEnd atEnd)) notAtEnd atEnd
+    # [MF] The phrase with NOT before the one without it from level 19: HRLHLHPDFB02 of Visual COBOL 3.0
+    # draws HRLHLHPDFB06IMG, B09 and B10 in a bracket with double bars (any order, HRLHLHNOTN). READ of 2.1
+    # to 2.3 Update 2 (HRLHLHPDFB03 with lrpdfb06, b09 and b10; HRLHLHPDFB02 of the English 2.1) has AT END
+    # before NOT AT END and INVALID KEY before NOT INVALID KEY. The pictures in any order on the sites of
+    # 2.2 Update 2 and 2.3 are named by no page of theirs. Only the reversed order is reported.
+    | ( %except(MF<19) (%at (notAtEnd atEnd)) notAtEnd atEnd
       | [atEnd]
         [notAtEnd]
       )
 
-      ( %except(MF<18) (%at (notInvalidKey invalidKey)) notInvalidKey invalidKey
+      ( %except(MF<19) (%at (notInvalidKey invalidKey)) notInvalidKey invalidKey
       | [invalidKey]
         [notInvalidKey]
       )
@@ -7440,6 +7501,13 @@ end
 # [MF managed COBOL] Parentheses split the values of SET CONTENT OF into sub-arrays (HRLHLHPDFC03).
 private def contentList = '(' (contentList | argument)+ ')' end
 
+# [MF] Identifiers and expressions among the values from level 19: GUID-924AD690 of the English 2.1 (named
+# by HRLHLHPDFC03; the same bytes on ED21 to ED22U2) has literals alone; the picture with identifiers on
+# the site of 2.3 (the bytes of 4.0) has no readable page of 2.3 that names it.
+private def contentValues =
+    '(' (contentList | (%at (literal (%not moreArithmeticOp))) argument | %except(MF<19) argument)+ ')'
+end
+
 # [MF managed COBOL] SET SIZE OF with a value for each dimension (GUID-C49355E8).
 # [MF] = for TO from level 18, as in setOther.
 def setSizes = %only(MF ICONNET ICONJVM)
@@ -7458,6 +7526,10 @@ private def setOther =
     )*
 
     ( %only(MF) (%at ('SIZE' [OF] identifier (TO | '=') (identifier | integer) (%not somethingFollowingAStatement) (identifier | integer))) setSizes
+    # [MF managed COBOL] After CONTENT the parentheses hold a list of values (GUID-924AD690), which for a
+    # single one would be read as an arithmetic expression below.
+    | %only(MF ICONNET ICONJVM) (%at ('CONTENT' [OF] identifier (TO | '=') contentValues (%not moreArithmeticOp)))
+      'CONTENT' [OF] identifier (to: (TO | %only(MF>=18 ICONNET ICONJVM) '=') (content: contentValues))
     | (setTarget)+
       # [MF managed COBOL] = for TO from level 18: the SET statement of the JVM COBOL reference of 2.3
       # draws it, that of 2.1 to 2.2 Update 2 TO alone (GUID-EB68BB01); lrpdfc50 to lrpdfc53 of 2.1 to
@@ -7502,10 +7574,7 @@ private def setOther =
         | integer (%not (moreArithmeticOp | %only(MF) '&'))
         | %except(ICONNET ICONJVM) arithmeticExpression (%not (%only(MF) '&'))   # [MF] Format 21: NET JVM (GUID-CAD90412)
         | %except(ICONNET ICONJVM) literal                            # [MF managed COBOL]
-        # [MF] Identifiers among the values from level 19: GUID-924AD690 of the English 2.1 (named by
-        # HRLHLHPDFC03; the same bytes on ED21 to ED22U2) has literals alone; the picture with
-        # identifiers on the site of 2.3 (the bytes of 4.0) has no readable page of 2.3 that names it.
-        | %only(MF ICONNET ICONJVM) content: ('(' (contentList | (%at (literal (%not moreArithmeticOp))) argument | %except(MF<19) argument)+ ')')   # [MF managed COBOL] Sub-arrays in parentheses (HRLHLHPDFC03).
+        | %only(MF ICONNET ICONJVM) content: contentValues   # [MF managed COBOL] Sub-arrays in parentheses (HRLHLHPDFC03).
         )
         [objectView | pointerCoercion]                   # [MF managed COBOL]; [MF] coercion
       )
@@ -9373,7 +9442,7 @@ def relationCondition =
     # This is the basic relation condition, except that we allow the object
     # of the relation to be an abbreviation.
     
-    relationSubject (%at ([NOT] relop) | %only(MF) (%at ('(' [NOT] relop))) abbreviatedDisjunction
+    relationSubject (%at ([NOT] relop) | %only(MF) (%at ('(' [NOT] relop))) [negatedOperator] abbreviatedDisjunction
 
     # [MF] OSVS: x ( = a OR > b) (HRLHLHPDF60Q), without a directive (HRLHLHNOTN). The mark
     # is around the %at, not in it: what a lookahead reads is not kept, and so neither is a
@@ -9383,6 +9452,16 @@ def relationCondition =
     # we're matching an actual relation condition, while leaving the initial 
     # relop available for the relationObject to match. This way all relational
     # operators will always be found in the same place in the tree.
+end
+
+# [MF] NOT before GREATER and LESS THAN OR EQUAL TO, >=, <=, EQUALS and EXCEEDS came with 2.3 Update 1:
+# HRLHLHPDF605IMG and the operators HRLHLHPDF616IMG to HRLHLHPDF623IMG of 2.1 to 2.3 do not have it
+# (GUID-5654E958 of 2.3 Update 1 does). Only right after the subject: after AND and OR the NOT is the
+# logical operator of an abbreviated condition, as in "OR NOT GREATER OR EQUAL c" (HRLHLHPDF60Q of 2.1).
+private def negatedOperator = %except(MF<2.3U1) %at
+    ( [IS | ARE] NOT (greaterOrEqualOp | lessOrEqualOp)
+    | NOT (exceedsOp | equalsOp)
+    )
 end
 
 # This matches abbreviated conditions objects in a way similar to normal
