@@ -902,6 +902,8 @@ final class CobolSql {
         Character timeDelimiter;
         char timestampSeparator = ' ';
         boolean detectDate;
+        /** DETECTDATE=SERVER, with which `detectDate` is set too. */
+        boolean detectByServer;
         boolean testSqlstate;
         boolean picxBinary;
         /** BEHAVIOR=UNOPTIMIZED */
@@ -929,6 +931,7 @@ final class CobolSql {
             o.timeDelimiter = timeDelimiter;
             o.timestampSeparator = timestampSeparator;
             o.detectDate = detectDate;
+            o.detectByServer = detectByServer;
             o.testSqlstate = testSqlstate;
             o.picxBinary = picxBinary;
             o.unoptimized = unoptimized;
@@ -940,7 +943,7 @@ final class CobolSql {
         /** Whether the options of dates and times are the same. */
         boolean sameDates(OpenEsqlOptions o) {
             return date.equals(o.date) && time.equals(o.time) && Objects.equals(dateDelimiter, o.dateDelimiter) && Objects.equals(timeDelimiter, o.timeDelimiter)
-                    && timestampSeparator == o.timestampSeparator && detectDate == o.detectDate;
+                    && timestampSeparator == o.timestampSeparator && detectDate == o.detectDate && detectByServer == o.detectByServer;
         }
     }
 
@@ -963,7 +966,10 @@ final class CobolSql {
                     case "DATEDELIM" -> o.dateDelimiter = v.charAt(0);
                     case "TIMEDELIM" -> o.timeDelimiter = v.charAt(0);
                     case "TSTAMPSEP" -> o.timestampSeparator = v.charAt(0);
-                    default -> o.detectDate = v.equals("true");
+                    default -> {
+                        o.detectDate = v.equals("true");
+                        o.detectByServer = false;
+                    }
                 }
             }
             return o;
@@ -1552,6 +1558,7 @@ final class CobolSql {
                 x.timeDelimiter = o.get("time_delimiter") == null ? null : ((String) o.get("time_delimiter")).charAt(0);
                 x.timestampSeparator = ((String) o.get("timestamp_separator")).charAt(0);
                 x.detectDate = bool(o.get("detect_date"));
+                x.detectByServer = bool(o.get("detect_by_server"));
                 x.testSqlstate = bool(o.get("test_sqlstate"));
                 x.picxBinary = bool(o.get("picx_binary"));
                 x.unoptimized = bool(o.get("unoptimized"));
@@ -6276,7 +6283,7 @@ final class CobolSql {
                 switch (one) {
                     case "CLIENT" -> value = "true";
                     case "OFF" -> value = "false";
-                    case "SERVER" -> throw wrong("not supported yet: SET OPTION DETECTDATE SERVER, which asks the database which host variables are for columns of dates and times (DETECTDATE, xcz1742952523748 of Visual COBOL 12.0), as with the directive: " + text);
+                    case "SERVER" -> throw wrong("not supported: SET OPTION DETECTDATE SERVER with the answers of a description, as it asks the database which host variables are for columns of dates and times (DETECTDATE, xcz1742952523748 of Visual COBOL 12.0), which they do not tell: " + text);
                     default -> throw wrong("not supported: SET OPTION " + name + " with a value which its page does not have (" + page + "): " + text);
                 }
             } else {
@@ -9345,8 +9352,17 @@ final class CobolSql {
                 }
                 String text = sentChars(withoutBlanks(Arrays.copyOfRange(bytes, 0, end)), m.name(p));
                 String d = detectsDates == null ? null : detected(text, detectsDates);
-                if (runDates != null && !Objects.equals(d, runDates.detectDate ? detected(text, runDates) : null)) {
-                    datesOfTheSource(m.name(p), "which may be in");
+                // Whether the database decides if it is sent so (DETECTDATE=SERVER), where that makes a difference.
+                boolean byServer = d != null && detectsDates.detectByServer && !d.equals(text);
+                if (runDates != null) {
+                    String r = runDates.detectDate ? detected(text, runDates) : null;
+                    if (!Objects.equals(d, r) || byServer != (r != null && runDates.detectByServer && !r.equals(text))) {
+                        datesOfTheSource(m.name(p), "which may be in");
+                    }
+                }
+                if (byServer) {
+                    throw wrong("not supported: " + m.name(p) + " with DETECTDATE=SERVER and the answers of a description, as it has the form of a date, a time or a timestamp,"
+                            + " and OpenESQL asks the database whether it is for a column of one (DETECTDATE, xcz1742952523748 of Visual COBOL 12.0), which they do not tell");
                 }
                 return d != null ? d : text;
             }

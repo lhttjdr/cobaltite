@@ -96,6 +96,8 @@ const NOT_YET: &[(&str, &str)] = &[
     ("init_in_a_later_program_usq111_ibk1742952485065", "INIT of OpenESQL, which connects at the start: the translation refuses it (`init_of_open_esql_is_refused_in_java_ibk1742952485065`; T0514)"),
     ("for_beyond_the_tables_and_of_zero_through_odbc_bkdbdbhostu002", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("application_of_connect_through_odbc_zao1742952516965", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("detectdate_server_through_odbc_xcz1742952523748", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("dates_from_routines_through_odbc_guid_e8bbd698_iaq1742951816041", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("dates_by_set_option_and_row_numbers_through_odbc_zao1742952516965_ykl1742952515265", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     (
         "sqlrowidget_in_the_default_context_of_pro_cobol",

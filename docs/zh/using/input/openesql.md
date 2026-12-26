@@ -94,17 +94,19 @@ sets = { DEPT = "SALES" }
 带 `DETECTDATE`（`CLIENT` 或 `PICX`）时，发送的 `PIC X` 宿主变量中这些形式的日期、时间或时间戳按 ISO 8601 的形式发送，`with` 针对的就是这个形式；`TIME=USA` 时分钟可以省略，AM 和 PM 大小写均可，前面要有空格（HRDBRHSQLO0J）。
 
 - `DETECTDATE=SQLTYPE` 只用于 `SQLTYPE` 宿主变量，而它们已不再依赖于它。
-- `DETECTDATE=SERVER` 被拒绝，因为它要向数据库询问哪些宿主变量对应日期和时间的列。
+- `DETECTDATE=SERVER` 只对数据库中类型为日期、时间或时间戳的参数这样做（Visual COBOL 12.0 的 xcz1742952523748）。
+  - 通过 ODBC 时，类型由 `SQLDescribeParam` 得知；字符列得到原样的字符。只在两种形式不同时才询问驱动程序，驱动程序不给出类型时，语句被拒绝。测试 `detectdate_server_through_odbc_xcz1742952523748`。
+  - 描述文件的答案不给出类型，因此 `CLIENT` 会以另一种形式发送的宿主变量被拒绝。测试 `dates_and_times_of_open_esql`。
 
 ### 日期和时间的 SET OPTION
 
 `SET OPTION DATE`、`TIME`、`DATEDELIM`、`TIMEDELIM`、`TSTAMPSEP` 和 `DETECTDATE` 为其后执行的语句设置同名指令的选项，使用描述文件的答案时和通过 ODBC 使用数据库时都是如此，`=` 可有可无（SET OPTION，Visual COBOL 12.0 的 zao1742952516965）。使用答案时，Java 中也一样。
 
 - 使用描述文件的答案时，该语句与其他语句一样得到自己的 SQLCODE，例如来自 `other-sql`；以错误结束的语句不设置任何内容。
-- 值与指令相同：`DATE` 和 `TIME` 为 `ODBC`、`ISO`、`USA`、`EUR` 和 `JIS`；`DATEDELIM`、`TIMEDELIM` 和 `TSTAMPSEP` 为一个字符，也可以是引号（`''''` 或 `"'"`）；`DETECTDATE` 为 `CLIENT` 和 `OFF`。格式改变时，已设置的分隔符保留（DATEDELIM，erg1742952523196）。
+- 值与指令相同：`DATE` 和 `TIME` 为 `ODBC`、`ISO`、`USA`、`EUR` 和 `JIS`；`DATEDELIM`、`TIMEDELIM` 和 `TSTAMPSEP` 为一个字符，也可以是引号（`''''` 或 `"'"`）；`DETECTDATE` 为 `CLIENT` 和 `OFF`，通过 ODBC 时还有 `SERVER`。格式改变时，已设置的分隔符保留（DATEDELIM，erg1742952523196）。
 - 它对哪些源文件有效是点 `USQ098`：另一个源文件的语句得到或发送的日期、时间或时间戳会因此不同时，默认和 `measured` 下被拒绝；`unguaranteed` 下它只对自己的源文件有效，与指令相同。
 - `DEFAULT` 是默认格式；指令给出了其他格式时，是否回到指令的格式是点 `USQ099`：默认和 `measured` 下被拒绝，`unguaranteed` 下取指令的格式。
-- `TIME EXTERNAL` 是点 `USQ100`，`TIME` 的页面没有它（lnr1742952483182），每个级别都拒绝。`DATE EXTERNAL`（Oracle 的格式，gxg1742952483267）、`DETECTDATE SERVER`，以及这些选项使用宿主变量（页面只为其他选项给出宿主变量），都被拒绝。
+- `TIME EXTERNAL` 是点 `USQ100`，`TIME` 的页面没有它（lnr1742952483182），每个级别都拒绝。`DATE EXTERNAL`（Oracle 的格式，gxg1742952483267）、使用描述文件的答案时的 `DETECTDATE SERVER`，以及这些选项使用宿主变量（页面只为其他选项给出宿主变量），都被拒绝。
 - `PREPARE` 或 `EXECUTE IMMEDIATE` 的文本中的 `SET OPTION`（任何选项）作为尚不支持被拒绝，此时既不查找答案，也不询问驱动程序：它只能作为静态语句执行。
 - 测试 `set_option_of_dates_and_times_zao1742952516965`、`set_option_of_dates_refused_zao1742952516965_usq099_usq100`、`set_option_in_another_source_file_zao1742952516965_usq098`。
 
@@ -395,6 +397,7 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
     - 有 `AUTOCOMMIT` 时，这样的 `CLOSE` 与所有游标的 `CLOSE` 一样被拒绝，因为 `OPEN` 之后的提交可能已经关闭了游标。测试 `changes_of_procedures_through_odbc_hrdbrhsqlo06`。
   - 没有游标的 `CALL` 得到结果集是点 `USQ112`。对 PostgreSQL，调用函数而不给出接收结果的宿主变量（返回 `void` 的函数除外），或给出了但函数返回的不是恰好一行，也属于这种情况。
   - 存储过程运行之后的拒绝会说明它所做修改的去向：有 `AUTOCOMMIT` 时保留，因为 “each SQL statement is treated as a separate transaction”（HRDBRHSQLO06）；没有时回滚。调用时不会关闭 `AUTOCOMMIT`，所以自己提交的 PostgreSQL 存储过程可以在它之下运行。测试 `changes_of_procedures_through_odbc_hrdbrhsqlo06`。
+  - 返回的日期、时间或时间戳与列中的一样，按 `DATE`、`TIME` 和 `TSTAMPSEP` 放入 `PIC X` 宿主变量（GUID-E8BBD698）。对于其他宿主变量，或长度不够的宿主变量，在调用之后拒绝。测试 `dates_from_routines_through_odbc_guid_e8bbd698_iaq1742951816041`。
   - 返回的二进制值按二进制列处理：由两个 49 级项目组成的集团项和 `VARBINARY` 得到它的字节，没有 `PICXBINARY` 的 `PIC X` 是点 `USQ033`。对于 PostgreSQL，类型由它给出的行得知。对于其他服务器，类型由 `SQLDescribeParam` 得知；无法得知时，返回值的 `PIC X` 或 49 级参数在过程运行之前被拒绝，因为驱动程序可能把字节作为十六进制数字给出。`kind = "mysql"` 总是如此，因为没有核对过它的驱动程序。测试 `binary_parameters_through_odbc_tvg1742952540748_guid_4c913416`。
   - 调用的游标若带有 `FORWARD` 以外的滚动选项、只读以外的并发或敏感性，会被拒绝。
   - `OPEN` 的 `USING` 中的宿主表是点 `USQ090`，在程序转换为中间表示时、在每个级别都被拒绝，有没有数据库都一样：宿主数组的页面没有提到 `OPEN`，`OPEN` 也没有 `FOR`（12.0 的 xth1742952515813）。测试 `host_tables_in_open_of_open_esql_usq090`。
@@ -432,7 +435,7 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
     - 询问时 PostgreSQL 对语句本身给出的错误（例如表不存在时的 42P01）就是该语句的错误：程序得到 SQLCODE -10000 和这个 SQLSTATE，`WHENEVER SQLERROR` 起作用。42P18 是 PostgreSQL 无法给出类型（`:VX IS NULL`），只表示类型未知。对于其他服务器，只有连接中断（类 08）、表不存在（42S02）和列不存在（42S22）是语句的错误；对此只有单元测试 `errors_of_a_statement_which_is_described_hqm1742952528237`。测试 `errors_of_the_server_for_level_49_text_through_odbc_hqm1742952528237`。
     - 测试 `level_49_text_into_binary_columns_through_odbc_tvg1742952540748`、 `level_49_group_gets_a_binary_column_tvg1742952540748`、`level_49_group_through_odbc_tvg1742952540748`。
   - `VARBINARY` 和 `LONG-VARBINARY` 的声明在使用 OpenESQL 时，以及方言 MF 没有指定预编译器时，生成 OpenESQL 的项目；其他情况生成 Db2 的项目（SC27-8845-02，Table 61）。`SQL TYPE IS ROWID` 被拒绝，因为它是 "Valid for DB2 ECM but only for DB2 for z/OS servers"（rno1742952542912、eqd1742952542107）。测试 `sql_types_by_precompiler_guid_03f56450_guid_b5be97b5_rno1742952542912`、`rowid_of_db2_ecm_rno1742952542912_eqd1742952542107`。
-  - `PIC X` 宿主变量按 `PICXBINDING` 发送（Visual COBOL 12.0 的 ski1742952487030，11.0 的 GUID-B62C5427）。`DEFAULT` 去掉末尾空格，全是空格时发送一个空格，作为定长数据（`SQL_CHAR`）。`PAD` 和 `FIXED` 保留空格，作为定长数据。`TRIM` 和 `VARIABLE` 与 `DEFAULT` 相同，但作为变长数据（`SQL_VARCHAR`）。`TRIMALL` 对全是空格的变量发送空字符串。测试 `picxbinding_through_odbc_ski1742952487030`。
+  - `PIC X` 宿主变量按 `PICXBINDING` 发送（Visual COBOL 12.0 的 ski1742952487030，11.0 的 GUID-B62C5427）。`DEFAULT` 去掉末尾空格，全是空格时发送一个空格，作为定长数据（`SQL_CHAR`）。`PAD` 和 `FIXED` 保留空格，作为定长数据。`TRIM` 和 `VARIABLE` 与 `DEFAULT` 相同，但作为变长数据（`SQL_VARCHAR`）。`TRIMALL` 对全是空格的变量发送空字符串。测试 `picxbinding_through_odbc_ski1742952487030`。`DETECTDATE` 转换过的日期、时间或时间戳，在 `PAD` 和 `FIXED` 时用空格补足到宿主变量的长度，其他值时末尾没有空格。测试 `detectdate_server_through_odbc_xcz1742952523748`。
   - 对 SQL Server，`DEFAULT` 在 SBCS 区域设置下发送定长数据，在 DBCS 区域设置下发送变长数据。描述没有给出区域设置，所以 `DEFAULT` 且 `kind = "sqlserver"` 时的 `PIC X` 宿主变量被拒绝。
   - 对未打开的游标，或已被 `COMMIT`、`ROLLBACK` 关闭的游标执行 `CLOSE`，与 `FETCH` 一样被拒绝：页面没有给出它的 SQLCODE。
   - 长于 `SQLGetData` 缓冲区的值分段读取，驱动程序给出长度 `SQL_NO_TOTAL` 时也一样；其他负的长度被拒绝（测试 `lengths_of_sqlgetdata_with_sql_no_total`）。除了二进制列和给 `COMP-1`、`COMP-2` 的浮点列（见下），列以文本（`SQL_C_CHAR`）返回：数字按其数字，日期、时间和时间戳作为日期时间，由 [日期和时间](#日期和时间) 放进 `PIC X`；时间戳带驱动程序给出的 1 到 9 位小数秒。它们与答案中的相同值一样放进宿主变量，包括指示变量和 NULL（测试 `nulls_and_timestamps_through_odbc_guid_e8bbd698_hrdbrhesql13`）。长于其 `PIC X` 宿主变量的日期、时间或时间戳被拒绝，对宿主变量过大的数字、给没有指示变量的宿主变量的 NULL 也被拒绝。`NaN` 暂时被拒绝，答案中没有的形式的日期或时间也一样（测试 `cells_of_the_driver_hrdbrhesql13`）；psqlODBC 把 `infinity` 给成 9999-12-31 23:59:59。测试 `not_done_through_odbc_yet_hrdbrhsqlo0b`。

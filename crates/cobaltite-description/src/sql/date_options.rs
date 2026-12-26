@@ -19,6 +19,8 @@ pub(super) enum Setting {
     TimeDelimiter(char),
     TimestampSeparator(char),
     DetectDate(bool),
+    /// DETECTDATE SERVER.
+    DetectDateByServer,
 }
 
 /// What is to be done with a SET OPTION of dates and times.
@@ -30,6 +32,8 @@ pub(super) enum Asked {
     Default(Setting, String),
     /// TIME EXTERNAL, which the page of TIME does not have: the point USQ100, with the text of the place.
     External(String),
+    /// DETECTDATE SERVER, which needs a database; with the text of the place without one.
+    ByServer(String),
     /// Refused.
     Not(String),
 }
@@ -42,7 +46,8 @@ pub(super) struct DateOptions {
     date_delimiter: Option<char>,
     time_delimiter: Option<char>,
     timestamp_separator: Option<char>,
-    detect_date: Option<bool>,
+    /// Whether it detects, and by what the database says of the parameter.
+    detect_date: Option<(bool, bool)>,
 }
 
 impl DateOptions {
@@ -53,20 +58,23 @@ impl DateOptions {
             Setting::DateDelimiter(c) => self.date_delimiter = Some(c),
             Setting::TimeDelimiter(c) => self.time_delimiter = Some(c),
             Setting::TimestampSeparator(c) => self.timestamp_separator = Some(c),
-            Setting::DetectDate(on) => self.detect_date = Some(on),
+            Setting::DetectDate(on) => self.detect_date = Some((on, false)),
+            Setting::DetectDateByServer => self.detect_date = Some((true, true)),
         }
     }
 
     /// The options of the directives `o` with what is set here in place of theirs. DATEDELIM and TIMEDELIM stay when DATE and
     /// TIME change, as "set with DATE" they override the delimiter of the DATE which is specified (erg1742952523196).
     pub(super) fn over(&self, o: OpenEsqlOptions) -> OpenEsqlOptions {
+        let (detect_date, detect_by_server) = self.detect_date.unwrap_or((o.detect_date, o.detect_by_server));
         OpenEsqlOptions {
             date: self.date.unwrap_or(o.date),
             time: self.time.unwrap_or(o.time),
             date_delimiter: self.date_delimiter.or(o.date_delimiter),
             time_delimiter: self.time_delimiter.or(o.time_delimiter),
             timestamp_separator: self.timestamp_separator.unwrap_or(o.timestamp_separator),
-            detect_date: self.detect_date.unwrap_or(o.detect_date),
+            detect_date,
+            detect_by_server,
             ..o
         }
     }
@@ -121,8 +129,8 @@ pub(super) fn asked(text: &str, directives: &OpenEsqlOptions) -> Option<Asked> {
         ))),
         ("DETECTDATE", "CLIENT") => set(Setting::DetectDate(true)),
         ("DETECTDATE", "OFF") => set(Setting::DetectDate(false)),
-        ("DETECTDATE", "SERVER") => Some(Asked::Not(format!(
-            "not supported yet: SET OPTION DETECTDATE SERVER, which asks the database which host variables are for columns of dates and times (DETECTDATE, xcz1742952523748 of Visual COBOL 12.0), as with the directive: {short}"
+        ("DETECTDATE", "SERVER") => Some(Asked::ByServer(format!(
+            "not supported: SET OPTION DETECTDATE SERVER with the answers of a description, as it asks the database which host variables are for columns of dates and times (DETECTDATE, xcz1742952523748 of Visual COBOL 12.0), which they do not tell: {short}"
         ))),
         ("DATEDELIM" | "TIMEDELIM" | "TSTAMPSEP", _) => match character(text, &value) {
             Some(c) if name == "DATEDELIM" => set(Setting::DateDelimiter(c)),
@@ -194,7 +202,6 @@ mod tests {
             ("SET OPTION DATE :D", "with a host variable"),
             ("SET OPTION DATE LOCAL", "a value which its page does not have"),
             ("SET OPTION DATE", "a value which its page does not have"),
-            ("SET OPTION DETECTDATE SERVER", "xcz1742952523748"),
             ("SET OPTION DATEDELIM 'AB'", "other than one character"),
             ("SET OPTION TIMEDELIM ''", "other than one character"),
             ("SET OPTION DATEDELIM '' ''", "other than one character"),
@@ -205,6 +212,7 @@ mod tests {
             assert!(matches!(asked(text, &o), Some(Asked::Not(w)) if w.contains(why)), "{text}");
         }
         assert!(matches!(asked("SET OPTION TIME EXTERNAL", &o), Some(Asked::External(_))));
+        assert!(matches!(asked("SET OPTION DETECTDATE SERVER", &o), Some(Asked::ByServer(w)) if w.contains("xcz1742952523748")));
         let usa = OpenEsqlOptions { date: DateFormat::Usa, time: TimeFormat::Dots, ..o };
         assert!(matches!(asked("SET OPTION DATE DEFAULT", &usa), Some(Asked::Default(Setting::Date(DateFormat::Usa), _))));
         assert!(matches!(asked("SET OPTION TIME DEFAULT", &usa), Some(Asked::Default(Setting::Time(TimeFormat::Dots), _))));
@@ -223,5 +231,15 @@ mod tests {
         set.take(Setting::Date(DateFormat::Eur));
         set.take(Setting::DetectDate(true));
         assert_eq!(set.over(o), OpenEsqlOptions { date: DateFormat::Eur, detect_date: true, ..o });
+        set.take(Setting::DetectDateByServer);
+        assert_eq!(set.over(o), OpenEsqlOptions { date: DateFormat::Eur, detect_date: true, detect_by_server: true, ..o });
+        // CLIENT and OFF take the place of SERVER of the directive too.
+        let by_server = OpenEsqlOptions { detect_date: true, detect_by_server: true, ..o };
+        for on in [true, false] {
+            let mut set = DateOptions::default();
+            assert_eq!(set.over(by_server), by_server);
+            set.take(Setting::DetectDate(on));
+            assert_eq!(set.over(by_server), OpenEsqlOptions { detect_date: on, ..o });
+        }
     }
 }
