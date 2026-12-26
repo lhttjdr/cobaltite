@@ -81,3 +81,12 @@ fn marks_of_dialects() {
     let code = cobaltite_kg::generator::Generator { source_name: "Demo.kg".into() }.generate(&tree).unwrap();
     assert!(code.contains("except(&[\"MF<2.3U1\", \"TANDEM\", \"MF<19\", \"ICONMF\"]"), "{code}");
 }
+
+/// With the tokenizer which reads the .kg files: a mark has the whole name of a product, and what follows it.
+#[test]
+fn marks_name_a_whole_product() {
+    let src = "grammar Demo extends DemoBase.\n def top = %only(MF<2.3U1 MF>=19 MF>=2.3) %except(IBM<6.1) ALPHA end\n";
+    let tree = cobaltite_kg::parse_tokens(&cobaltite_kg::kg_grammars(), cobaltite_kg::tokens("Demo.kg", src)).expect("parses");
+    let code = cobaltite_kg::generator::Generator { source_name: "Demo.kg".into() }.generate(&tree).unwrap();
+    assert!(code.contains("only(&[\"MF<2.3U1\", \"MF>=19\", \"MF>=2.3\"]") && code.contains("except(&[\"IBM<6.1\"]"), "{code}");
+}

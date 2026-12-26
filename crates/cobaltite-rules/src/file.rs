@@ -293,7 +293,7 @@ pub(crate) fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String>
     }
     match key {
         "name" => rules.name = text(v)?,
-        "syntax" => put!(rules.syntax, text),
+        "syntax" => put!(rules.syntax, |v| text(v).and_then(|name| crate::releases::syntax(&name))),
         "platform" => put!(rules.platform, |v| choice(v, &[("windows", Platform::Windows), ("unix", Platform::Unix)])),
         "storage.placing" => put!(s.placing, |v| choice(v, &[("slack-before-group", Placing::SlackBeforeGroup), ("slack-in-group", Placing::SlackInGroup)])),
         "storage.after-variable-table" => put!(s.after_variable_table, |v| choice(v, &AFTER_TABLE)),

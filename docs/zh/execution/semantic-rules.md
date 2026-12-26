@@ -78,7 +78,7 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 
 内置方言是一个固定的列表，带有 `FUJITSU64` 这样的变体。但程序做什么取决于编译器、其版本*以及*其选项。因此一个规则文件描述一个环境：“我们的带 `IBMCOMP` 的 Micro Focus 12”。选项是用来扩展的片段。
 
-语法仍是单独的选择。规则文件中的 `syntax` 指定严格模式所用的方言，而 `cobaltite.toml` 中的 `syntax` 仍会覆盖它。
+语法仍是单独的选择。规则文件中的 `syntax` 指定严格模式所用的方言，而 `cobaltite.toml` 中的 `syntax` 仍会覆盖它。其中的版本必须是[发行版](#编译器的发行版)之一，不区分大小写。其他版本（如 `MF:2.4`），或没有这种文件的方言的版本（如 `GC:3.2`），是带行号的错误，给出 `--dialect` 时也一样，绝不会当作最新版本。
 
 `platform = "windows"` 或 `"unix"` 说明编译和运行程序的操作系统，用于编译器对不同系统有不同默认值的地方。内置规则都不设置它；没有它时，依赖它的内容会被拒绝。Cobaltite 不会改用它所运行的机器，那台机器不一定是程序所针对的平台。解释器、编译后的程序和 Java 都同样按它执行。对 Micro Focus，它决定：
 
@@ -134,6 +134,38 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 | 类型检查 | 给出提示而非问题，与现在相同 |
 | `cobaltite run` | 拒绝执行，除非 `run` 中的所有规则都已知 |
 | `cobaltite java` | 拒绝执行，除非 `storage` 和 `run` 中的规则就是 IBM 的规则 |
+
+### 编译器的发行版
+
+区分编译器的哪些发行版也是数据：[releases](../../../crates/cobaltite-rules/releases) 中每个厂商一个文件。`--dialect MF:2.3U2` 的名字取自那里，文法中的标记也是如此。如果级别已经存在，新增一个发行版只需在那里加几行。有两件事还需要修改 Rust：
+
+- 新的保留字表还要手工加入 `apps/cobaltite-lsp/src/words.rs` 的列表；
+- Micro Focus 的新级别还要加入 `crates/cobaltite-rules/src/options.rs` 中的指令表（`MF_LEVELS`、`MF_LEVELS_16_TO_19`），以及 `src/options/dump.rs` 的列表。
+
+```toml
+[release."2.3U2"]
+parent = "2.3U1"
+level = 18
+words = "3.0"
+title = "Visual COBOL and Enterprise Developer 2.3 Update 2"
+```
+
+| 键 | 含义 |
+| --- | --- |
+| `parent` | 同一产品线上的前一个发行版；只有第一个没有 |
+| `level` | 它的 `MFLEVEL` 级别（HRCDRHCDIR4E） |
+| `words` | 它的保留字表，即 `words/mf` 中的一个文件；有 `level` 的发行版必须给出 |
+| `title` | 消息中使用的产品名 |
+| `stands-for` | 只是该发行版（该级别的最后一个）的另一个名字：`MF:18` 就是 `MF:2.3U2`，自 2.3 起成立的规则对它也成立 |
+
+- 先后由 `parent` 决定，而不是由数字决定：Net Express 和 Server Express 都来自 Object COBOL 4.1。
+- 文件开头的 `latest` 是单独的 `MF` 所表示的发行版。
+- 以下都是错误，并给出行号（`tests/releases.rs`）：未知的键，不在前面的 `parent`，重复的名字，与文件名不符的 `vendor`，有 `level` 而没有 `words`，以及 `stands-for` 不是该级别的最后一个发行版。
+
+有两个测试监督随发行版而不同的内容：
+
+- `src/options/dump.rs` 把每个选项在每个发行版下的作用的哈希值与原来的值进行比较。它的开头说明了省略了哪些选项、平台和策略的组合。
+- `tests/dialect_questions.rs` 列出代码中仍在询问方言的地方。这个列表只能缩短。
 
 ## 移动和比较
 

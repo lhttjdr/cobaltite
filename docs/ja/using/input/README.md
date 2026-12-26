@@ -284,7 +284,7 @@ Cobaltite が文字からソースのエンコーディングのバイトを書�
 | `USR010` | `PREPROCESS(BASIS)` でコンパイルし、1 行目が BASIS 文でないソース | そのままコンパイル |
 
 - 調査：[evidence](../../evidence/README.md#micro-focus-the-basis-mechanism-t0483-2026-12-25)。
-- 5.0 より前のレベル：3.0 と 4.0 は `MFLEVEL` 19、5.0 は 20（crates/cobaltite-rules の `MICRO_FOCUS_PRODUCTS`）。
+- 5.0 より前のレベル：3.0 と 4.0 は `MFLEVEL` 19、5.0 は 20（crates/cobaltite-rules の `releases/MF.toml`）。
 - テスト：crates/cobaltite-parser/tests/basis.rs（各文と各点を、既定のレベルと別のレベルで）、`micro_focus_basis_and_insert_in_fixed_format_hrlhlhcomp0d` と `micro_focus_library_includes`（crates/cobaltite-parser/tests/dialects.rs）、crates/cobaltite-rules/src/options.rs の `PREPROCESS(BASIS)` の例、`basis_points_follow_the_policy_of_the_settings_usr007`（crates/cobaltite-backend/tests/backend.rs）。
 
 ## キー

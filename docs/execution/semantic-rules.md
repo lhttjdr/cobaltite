@@ -109,7 +109,9 @@ describes one environment: "our Micro Focus 12 with `IBMCOMP`". Options are frag
 to extend.
 
 Syntax remains a separate choice. `syntax` in a rule file names the dialect for strict
-mode, and `syntax` in `cobaltite.toml` still overrides it.
+mode, and `syntax` in `cobaltite.toml` still overrides it. A version in it must be one of the
+[releases](#releases-of-compilers), in any case. Another one, as `MF:2.4`, or one of a dialect without such a file, as
+`GC:3.2`, is an error with its line, also with `--dialect`. It is never taken for the latest version.
 
 `platform = "windows"` or `"unix"` tells the operating system the programs were compiled and
 executed on, where a compiler has other defaults for each. No built-in rules set it: without it, what
@@ -186,6 +188,45 @@ known. What is different then depends on them. So no rule needs code of its own 
 | Checking types | a remark instead of a problem, as today |
 | `cobaltite run` | refuses unless all rules in `run` are known |
 | `cobaltite java` | refuses unless those in `storage` and `run` are those of IBM |
+
+### Releases of compilers
+
+Which releases of a compiler are told apart is data too: one file for each vendor in
+[releases](../../crates/cobaltite-rules/releases). `--dialect MF:2.3U2` takes its names from there, and so do the marks of the grammars.
+A new release of a level which is there already needs only a few lines there. Two things also need a change of Rust:
+
+- a new table of reserved words also goes into the list of `apps/cobaltite-lsp/src/words.rs`, by hand;
+- a new level of Micro Focus also goes into the tables of its directives in `crates/cobaltite-rules/src/options.rs`
+  (`MF_LEVELS`, `MF_LEVELS_16_TO_19`), and into the lists of `src/options/dump.rs`.
+
+```toml
+[release."2.3U2"]
+parent = "2.3U1"
+level = 18
+words = "3.0"
+title = "Visual COBOL and Enterprise Developer 2.3 Update 2"
+```
+
+| Key | Meaning |
+| --- | --- |
+| `parent` | the release before it on its line; only the first has none |
+| `level` | its level of `MFLEVEL` (HRCDRHCDIR4E) |
+| `words` | its table of reserved words, a file of `words/mf`; a release with a `level` needs one |
+| `title` | the product, as messages name it |
+| `stands-for` | only another name for that release, the last one of its level: `MF:18` is `MF:2.3U2`, and what holds since 2.3 holds for it |
+
+- The parents, not the numbers, tell what came before: Net Express and Server Express both come from Object COBOL 4.1.
+- `latest` at the top is what `MF` alone means.
+- These are errors, with their line (`tests/releases.rs`): an unknown key, a parent which is not above, a name given
+  twice, a `vendor` which is not the name of the file, a `level` without `words`, and a `stands-for` which is not
+  the last release of its level.
+
+Two tests watch over what differs by release:
+
+- `src/options/dump.rs` compares a hash of what each option does at each release with the one it had. Its heading says
+  which combinations of options, platform and policy it leaves out.
+- `tests/dialect_questions.rs` has the places in the code which still ask for the dialect. The list may only get
+  shorter.
 
 ## Moves and comparisons
 

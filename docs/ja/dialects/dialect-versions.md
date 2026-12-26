@@ -10,8 +10,9 @@
 
 ## コードの中で
 
-- `crates/cobaltite-grammars/src/dialects.rs`：方言とそのバージョン。古いものが先です。バージョンなしの名前は最新のものを意味します。
-- `crates/cobaltite-grammars/kg/Cobol.kg`：規則の一部の前に付ける印。たとえば `%only(MF GC)`、`%except(ISO<2002)`、`%only(IBM>=6.1)`。比較の後のバージョンは、`dialects.rs` の一覧にあるものでなければなりません。
+- `crates/cobaltite-rules/releases/*.toml`：各方言のバージョン。古いものが先です。それぞれの一つ前のバージョンと、Micro Focus ではレベル、予約語の表、製品名もあります（[semantic-rules](../execution/semantic-rules.md#コンパイラのリリース) を参照）。バージョンなしの名前は最新のものを意味します。
+- `crates/cobaltite-grammars/src/dialects.rs`：方言。
+- `crates/cobaltite-grammars/kg/Cobol.kg`：規則の一部の前に付ける印。たとえば `%only(MF GC)`、`%except(ISO<2002)`、`%only(IBM>=6.1)`。比較の後のバージョンは、これらのファイルにあるもの、または Micro Focus のレベルでなければなりません。
   - `OSVS`、`DOSVS`、`VSC2<3` は、その指令を伴う Micro Focus で、この指令は IBM の古いコンパイラの語を予約します。そのような構文はその指令があるときだけ存在し、`%except(MF OSVS)` の中でも同様です。
   - 指令は語を予約するだけなので（HRLHLHNOTN）、マニュアルで `OSVS` と印の付いた構文のうち、これらの語をどれも必要としないものは `%only(MF)` です。たとえば `= TO`、`> THAN`、`A (= B OR > C)`、ピリオドのない節と段落の見出しです。
   - 括弧は引用符の代わりになるので、`$SET` は `VSC2(2)` を `VSC2"2"` として読みます（HRCDRHCDIR0X）。
