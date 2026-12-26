@@ -2888,8 +2888,7 @@ class CobolFile {
     }
 
     /**
-     * Before OPEN, as `OnePath::take` of cobaltite-runtime, which tells the rule and its pages: takes the file for this run, if it is a relative or indexed
-     * one or shared with no other, and looks for a run which has it alone otherwise; false if
+     * Before OPEN, as `OnePath::take` of cobaltite-runtime, which tells the rule and its pages: takes the file for this run; false if
      * another run has it so that the status is 9/065. The run is refused where both could have it open. Where no lock can be had it goes
      * on without one, see {@link #unlocked}.
      */
@@ -2901,12 +2900,9 @@ class CobolFile {
         Path place = RunLock.beside(path, ".cobaltite-lock");
         Path placeOfShared = RunLock.beside(path, ".cobaltite-shared");
         boolean isAlone = shares.contains(Shares.NO_OTHER);
-        boolean isKept = isAlone || isKeyed();
-        boolean isExclusive = isAlone || isKeyed() && openedAs != OpenMode.INPUT;
-        // Another sequential file only looks for one who has the file alone, and makes no lock where there is none.
-        if (!isKept && Files.notExists(place)) {
-            return true;
-        }
+        // Other sequential files have the lock together in each mode.
+        boolean isKept = isKeyed() || shares.stream().anyMatch(how -> how == Shares.NO_OTHER || how == Shares.LOCK_MODE || how == Shares.READ_ONLY || how == Shares.ALL_OTHER);
+        boolean isExclusive = isAlone || isKept && openedAs != OpenMode.INPUT;
         // With UFI025 accepted the general rule counts, not the words of SHARING.
         boolean isShared = canBeShared(pointOfSharing != null && pointOfSharing[1].equals("accept"));
         // Those of this run were looked at before.
@@ -2921,20 +2917,19 @@ class CobolFile {
                     return true;
                 }
             } else {
-                sharedLock = isKept && isShared ? takenShared(placeOfShared) : null;
+                sharedLock = isShared ? takenShared(placeOfShared) : null;
                 runLock = RunLock.take(place, isExclusive, UNAVAILABLE.contains(place) ? 1 : RunLock.TRIES);
                 if (runLock != null) {
-                    if (!isKept) {
-                        freeForRuns();
-                    }
                     return true;
                 }
             }
         } catch (IOException e) {
             freeForRuns();
-            unlocked = e.toString();
-            unlockedAt = place;
             UNAVAILABLE.add(place);
+            if (isKept) {
+                unlocked = e.toString();
+                unlockedAt = place;
+            }
             return true;
         }
         freeForRuns();

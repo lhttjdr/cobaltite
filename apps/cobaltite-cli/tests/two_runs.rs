@@ -536,6 +536,86 @@ fn sequential_file_for_one_run_hrlhlhpdf209_hrlhlhpdfa07() {
     });
 }
 
+/// The same when the other run was first: LOCK MODE IS EXCLUSIVE, WITH LOCK and SHARING WITH NO OTHER find a run which has the sequential file
+/// open without a clause (9/065, HRLHLHPDF209, HRLHLHPDFA07). Runs without a clause do not hinder each other.
+#[test]
+fn sequential_file_of_a_run_which_was_first_hrlhlhpdf209_hrlhlhpdfa07() {
+    let place = Place::new("sequential-first");
+    let there = made(&place, "SEQUENTIAL", "MF");
+    let ways = ways();
+    const EXCLUSIVE: &str = "LOCK MODE IS EXCLUSIVE";
+    let text = |clause: &str, open: &str, then: &str| source("", &format!("SEQUENTIAL {clause}"), &format!("OPEN {open} PERFORM TELL IF S1 = '0' {then} CLOSE F PERFORM TELL END-IF"));
+    let cases: Vec<_> = ways.iter().flat_map(|way| ["INPUT F", "I-O F", "EXTEND F"].map(|open| (*way, open))).collect();
+    parallel::each(&cases, || (), |_, (first, held)| {
+        let name = format!("{first:?}-{}", &held[..3]);
+        let folder = place.data(&format!("data-{name}"), Some(&there));
+        let holding = Program::new(&place, &format!("first-{name}"), &text("", held, "ACCEPT W"), "MF", *first).holding(&folder);
+        for way in &ways {
+            for (clause, open, shown) in [
+                (EXCLUSIVE, "INPUT F", "9/065\n"),
+                (EXCLUSIVE, "I-O F", "9/065\n"),
+                ("", "EXTEND F WITH LOCK", "9/065\n"),
+                ("", "INPUT SHARING WITH NO OTHER F", "9/065\n"),
+                ("", "INPUT F", "00\n00\n"),
+                ("", "I-O F", "00\n00\n"),
+                ("", "EXTEND F", "00\n00\n"),
+            ] {
+                let what = format!("{way:?}: {clause} {open} after {first:?} {held}");
+                assert_eq!(Program::new(&place, &format!("second-{name}"), &text(clause, open, "CONTINUE"), "MF", *way).shown(&folder), shown, "{what}");
+                assert_eq!(fs::read(folder.join("data")).unwrap(), there, "{what}");
+            }
+        }
+        assert_eq!(holding.end(), "00\n", "{name}");
+        assert_eq!(names(&folder), ["data"], "{name}");
+    });
+}
+
+/// A sequential file with LOCK MODE IS MANUAL or AUTOMATIC which is open I-O or EXTEND in one of two runs, whichever was first: beside one with the clause
+/// it is refused, as both could have it open with locks for records, which are not done (HRLHLHPDF209, HRLHLHCPRO01U019); beside one
+/// without a clause it is 9/065, by the table (HRLHLHPDFA07). Nothing happens to the file, and two for INPUT go together.
+#[test]
+fn sequential_lock_mode_between_runs_hrlhlhpdf209_hrlhlhpdfa07() {
+    let place = Place::new("sequential-manual");
+    let there = made(&place, "SEQUENTIAL", "MF");
+    let ways = ways();
+    const MANUAL: &str = "LOCK MODE IS MANUAL";
+    const AUTOMATIC: &str = "LOCK MODE IS AUTOMATIC";
+    const REFUSED: &str = "";
+    let cases = [
+        (MANUAL, "I-O", MANUAL, "I-O", REFUSED),
+        (AUTOMATIC, "EXTEND", MANUAL, "EXTEND", REFUSED),
+        (MANUAL, "INPUT", AUTOMATIC, "I-O", REFUSED),
+        (AUTOMATIC, "I-O", MANUAL, "INPUT", REFUSED),
+        (MANUAL, "I-O", "", "I-O", "9/065\n"),
+        ("", "I-O", MANUAL, "I-O", "9/065\n"),
+        (AUTOMATIC, "EXTEND", "", "INPUT", "9/065\n"),
+        ("", "INPUT", AUTOMATIC, "EXTEND", "9/065\n"),
+        (MANUAL, "INPUT", AUTOMATIC, "INPUT", "00\n00\n"),
+    ];
+    let all: Vec<_> = ways.iter().flat_map(|way| cases.iter().enumerate().map(|(i, case)| (*way, i, *case))).collect();
+    parallel::each(&all, || (), |_, (first, i, (theirs, held, own, mode, expected))| {
+        let name = format!("{first:?}-{i}");
+        let folder = place.data(&format!("data-{name}"), Some(&there));
+        let program = |what: &str, clause: &str, mode: &str, then: &str, way: Way| {
+            Program::new(&place, &format!("{what}-{name}"), &opening("", &format!("SEQUENTIAL {clause}"), mode, then), "MF", way)
+        };
+        let holding = program("first", theirs, held, "ACCEPT W", *first).holding(&folder);
+        for way in &ways {
+            let what = format!("{way:?}: {own} {mode} after {first:?} {theirs} {held}");
+            let (code, out, errors) = program("second", own, mode, "CONTINUE", *way).ran(&folder);
+            if *expected == REFUSED {
+                assert_eq!((code, out.as_str()), (Some(3), ""), "{what}: {errors}");
+                assert!(errors.contains("), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING"), "{what}: {errors}");
+            } else {
+                assert_eq!((code, out.as_str()), (Some(0), *expected), "{what}: {errors}");
+            }
+            assert_eq!(fs::read(folder.join("data")).unwrap(), there, "{what}");
+        }
+        assert_eq!(holding.end(), "00\n", "{name}");
+        assert_eq!(names(&folder), ["data"], "{name}");
+    });
+}
+
 /// The lock of a run which was killed is free at once. The empty file which it leaves goes with the next run.
 #[test]
 fn a_killed_run_keeps_nobody_out_bkfhfhshafs002() {

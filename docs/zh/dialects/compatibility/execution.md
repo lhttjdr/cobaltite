@@ -814,7 +814,8 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 - 使用 `AUTOLOCK`、`FILESHARE`、`MS`、`RM`、`LOCK MODE` 或 `SHARING` 时，两个运行本可以都打开该文件，并对每条记录加锁（HRCDRHCDIR1F、HRCDRHCDIR36、HRLHLHDMSO01U913、HRCDRHCDIR5R、HRLHLHPDF209）。这里没有实现，因此第二个 `OPEN` 在发生处被拒绝，运行结束。如果只有一个运行使用它们，状态为 9/065。`OUTPUT` 或 `EXTEND` 时也是如此，除非带有 `SHARING WITH ALL OTHER` 或 `READ ONLY`：那是 `UFI025`。
 - 使用 `LOCK MODE IS EXCLUSIVE`、`SHARING WITH NO OTHER` 或 `OPEN ... WITH LOCK` 时，运行独占该文件，`INPUT` 也是如此：另一个 `OPEN` 的状态为 9/065。
 - 第二个运行不知道第一个运行以什么 `SHARING` 打开了文件。因此使用 `SHARING` 时，有的按表应为 9/065 的情况会被拒绝：几个运行正在读取该文件，其中只有一部分带 `SHARING WITH ALL OTHER`，此时执行 `I-O SHARING WITH READ ONLY`。
-- 对顺序文件，只有当一个运行通过 `LOCK MODE IS EXCLUSIVE`、`SHARING WITH NO OTHER` 或 `OPEN ... WITH LOCK` 独占它时，才阻止其他运行：此时其他任何 `OPEN` 的状态都是 9/065。此前不带这些写法打开该文件的运行不会被发现；都不带这些写法的两个运行也互不阻止，使用 `LOCK MODE IS MANUAL` 或 `AUTOMATIC` 时也是如此。
+- 带 `LOCK MODE` 或 `SHARING` 的顺序文件与相对文件相同，与打开的先后无关：只要有别的运行打开着该文件，`EXCLUSIVE` 的状态就是 9/065；`MANUAL` 或 `AUTOMATIC` 以 `I-O` 或 `EXTEND` 打开时，遇到不带子句的运行为 9/065，遇到可以共享该文件的运行则拒绝。`MANUAL` 或 `AUTOMATIC` 的 `INPUT` 可以与不带子句的运行同时打开。
+- 不带子句或使用 `AUTOLOCK` 的顺序文件互不阻止：两个运行可以用任何方式同时打开该文件，一个可能覆盖另一个写入的内容。
 - 其他方言的程序不加锁，也不检查锁，与以前相同。
 
 实现方式：
@@ -824,6 +825,7 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 - 与运行内部不同，硬链接在这里各算一个名称：两个运行用不同的硬链接打开同一文件时，互相发现不了。`CLOSE` 修改过的文件时，该名称得到一个新文件，另一个名称保留原来的内容。
 - 运行结束时系统释放锁，被强行终止时也是如此。这时空文件可能留下，两个读取者同时关闭时也可能留下。它不妨碍任何运行，下一个运行会删除它。
 - 如果无法加锁，程序继续运行。`INPUT` 以外的 `OPEN` 对每个文件警告一次，指出文件名，说明其他运行没有被挡在外面。以下情况如此：运行不能在该文件夹中创建文件，文件系统不支持锁，锁文件的名称过长，该名称已被别的东西占用，或运行无法打开它。
+- 不带子句的顺序文件没有锁时也不警告，因为即使有锁，两个这样的运行也互不阻止。
 - 没有锁的 `OPEN INPUT` 不警告，因为它不会丢失别人写入的内容。但它也不挡住别人，所以另一个运行写入时，读取者可能看到旧记录，或看不到记录。
 - 没有锁时，`OPEN OUTPUT` 不清空文件，因为另一个运行可能正打开着它：由 `CLOSE` 替换。
 - `CLOSE` 写出一个新文件，再用它替换旧文件。如果运行不能在文件夹中创建文件，但能写该文件本身，`CLOSE` 就在原处写入，各方言都是如此。这种方式不是原子的：中途中断时，文件可能同时含有新旧两部分内容。如果该文件也不能写，`CLOSE` 的状态为 30，文件保持原样。
