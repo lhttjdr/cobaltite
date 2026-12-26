@@ -192,7 +192,7 @@ fn write_settings(out: &mut Out, before: Option<&Settings>, after: &Settings) {
         comp_overflow_undefined alphabet_start symbol_start old_blank_line external_indexes init_by_type osvs
         rm_file_errors sign_discard command_line_linkage checks_parameter_count default_returning_first
         preserves_case cics_linkage cics_default_length cics_ecm_function declare_in_local_storage display_at
-        cobsql prexml initial_given literal_value_size
+        cobsql prexml initial_given literal_value_size prototypes_are_no_programs
         ; without rules flags
     );
     write_parts!(
@@ -592,5 +592,16 @@ fn storage_of_fujitsu_is_checked_at_10_2_b1wd_1361_03z0() {
         ("FUJITSU:13", false),
     ] {
         assert_eq!(crate::storage_checked(syntax), is_checked, "{syntax}");
+    }
+}
+
+/// Only Micro Focus has prototypes which are no programs (HRLHLHPDF601), at every release.
+#[test]
+fn prototypes_are_no_programs_with_micro_focus_hrlhlhpdf601() {
+    for family in FAMILIES {
+        for syntax in family.syntaxes {
+            let settings = Settings::new(Rules::of(family.dialect).with_syntax(syntax));
+            assert_eq!(settings.prototypes_are_no_programs, family.dialect == Dialect::MicroFocus, "{syntax}");
+        }
     }
 }
