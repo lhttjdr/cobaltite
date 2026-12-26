@@ -1294,6 +1294,8 @@ fn points_of_service_programs_are_refused_at_every_level_utp006_to_utp011_pcbl00
         ("UTP008", &services, &normal, form("PROCEDURE DIVISION USING L-IN BY VALUE B\n    BY REFERENCE L-OUT L-ROOM.\n").into_iter().map(|t| t.replace("       01 L-LEN.\n          02 B PIC", "       01 B PIC")).collect(), "the service program SVPGM has a parameter BY VALUE".into(), false),
         ("UTP008", &services, &normal, form("PROCEDURE DIVISION USING L-LEN L-IN L-OUT L-ROOM.\n"), "the service program SVPGM has L-IN, which does not start with a binary item of 4 bytes".into(), false),
         ("UTP008", &services, &normal, form("PROCEDURE DIVISION USING L-IN L-LEN L-OUT L-ROOM\n    RETURNING L-RET.\n").into_iter().map(|t| t.replace("       01 L-ROOM.\n", "       01 L-RET PIC S9(9) COMP.\n       01 L-ROOM.\n")).collect(), "the service program SVPGM has RETURNING".into(), false),
+        // [MF] With the call convention 1024 the item of RETURNING is the first of the four (HHMXCHMIXL19).
+        ("UTP008", &services, &normal, form("PROCEDURE DIVISION USING L-IN L-LEN L-OUT\n    RETURNING L-RET.\n").into_iter().map(|t| format!("      $SET DEFAULTCALLS\"1024\"\n{}", t.replace("       01 L-ROOM.\n", "       01 L-RET PIC S9(9) COMP.\n       01 L-ROOM.\n"))).collect(), "the service program SVPGM has RETURNING".into(), false),
         ("UTP009", &services, &normal, s("    DISPLAY A\n"), beyond.into(), true),
         ("UTP009", &services, &normal, s("    MOVE 'X' TO C\n"), beyond.into(), true),
         ("UTP009", &services, &quiet, s("    MOVE 1 TO D\n"), beyond.into(), true),

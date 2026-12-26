@@ -1,0 +1,4 @@
+start
+the CALL has R after RETURNING, but the PROCEDURE DIVISION which it calls has no RETURNING
+(UCA018 unspecified.calls.returning-in-one-program-1024-mf
+!not here

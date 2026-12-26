@@ -401,7 +401,7 @@ impl Display for End {
             }
             End::XmlEvent(p) => write!(f, "perform {} to the end of #{} for an event, then {}; or go to {}", p.first, p.last, p.ask, p.done),
             End::StopSort { file, next } => write!(f, "go to {next}, unless the sorting of {file} is stopped"),
-            End::Call { program, arguments, returning, then, otherwise } => {
+            End::Call { program, arguments, returning, convention, then, otherwise } => {
                 write!(f, "call {program} (")?;
                 for (i, a) in arguments.iter().enumerate() {
                     write!(f, "{}", if i == 0 { "" } else { ", " })?;
@@ -416,6 +416,9 @@ impl Display for End {
                     Some(Returning::Item(p)) => write!(f, " returning {p}")?,
                     Some(Returning::Nothing) => write!(f, " returning nothing")?,
                     None => {}
+                }
+                if convention.returning_is_first {
+                    write!(f, " by convention 1024")?;
                 }
                 write!(f, ", then {then}")?;
                 optional(f, "or", otherwise)

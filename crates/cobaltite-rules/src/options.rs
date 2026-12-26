@@ -387,6 +387,12 @@ pub struct Settings {
     /// with all of them and are not main programs then (HRCDRHCDIR51); see `Program::checks_parameter_count` in
     /// cobaltite-ir.
     pub checks_parameter_count: bool,
+    /// DEFAULTCALLS of Micro Focus (HRCDRHCDIR2M): whether the call convention of a CALL and of a PROCEDURE DIVISION
+    /// header which name none has bit 10, 1024, "The first parameter is always the RETURNING item for the CALL"
+    /// (HHMXCHMIXL19, rmz1742952253454). `Some(false)` is the default, 0; `None` is DEFAULTCALLS without a value: the
+    /// convention which the header of the program names. Other conventions are refused, see
+    /// [`call_convention_of_micro_focus`].
+    pub default_returning_first: Option<bool>,
     /// PRESERVECASE of Micro Focus, its default from 2.3 Update 1 on: the names of XML GENERATE keep the case of the
     /// data names. With NOPRESERVECASE, the default up to 2.3 unless DIALECT"ENTCOBOL" is set, they are upper case, "as
     /// COBOL normally does" (HRCDRHCDIRC9; see `nopreservecase_by_default`).
@@ -1043,6 +1049,8 @@ enum Effect {
     SignDiscard(bool),
     CommandLineLinkage(bool),
     ParameterCountCheck(bool),
+    /// DEFAULTCALLS, see [`Settings::default_returning_first`].
+    DefaultCalls(Option<bool>),
     /// STICKY-LINKAGE"2" (HRCDRHCDIR6S).
     KeepAllLinks,
     /// SWITCH-TYPE"2" (`true`) or "1" (HRCDRHCDIR6V).
@@ -1299,6 +1307,7 @@ impl Settings {
             sign_discard: false,
             command_line_linkage: false,
             checks_parameter_count: true,
+            default_returning_first: Some(false),
             preserves_case,
             cics_linkage: true,
             cics_default_length: true,
@@ -1735,6 +1744,7 @@ impl Settings {
             Effect::SignDiscard(discards) => self.sign_discard = discards,
             Effect::CommandLineLinkage(gets) => self.command_line_linkage = gets,
             Effect::ParameterCountCheck(checks) => self.checks_parameter_count = checks,
+            Effect::DefaultCalls(first) => self.default_returning_first = first,
             Effect::PreserveCase(keeps) => self.preserves_case = keeps,
             Effect::CicsTranslator { linkage, length } => {
                 self.cics_linkage = linkage.unwrap_or(self.cics_linkage);
@@ -2173,6 +2183,31 @@ fn unsettled_why(decision: crate::unspecified::Decision, why: &str) -> String {
     match decision {
         crate::unspecified::Decision::Refuse(r) => r.with(why),
         crate::unspecified::Decision::Accept { notice, .. } => unreachable!("{} has no value to accept", notice.code),
+    }
+}
+
+/// Why a call convention of Micro Focus which is no number of 16 bits is refused.
+const CALL_CONVENTION_NUMBER: &str = "as a call convention is a number of 16 bits, from 0 to 65535 (HRLHLHPDF205, HHMXCHMIXL19)";
+/// Bits 4, 5, 7 and 11 to 15.
+const CALL_CONVENTION_RESERVED: &str = "as it has a reserved bit of the call convention, 4, 5, 7 or 11 to 15, which is always 0 (HHMXCHMIXL19)";
+/// Bits 0 to 3, 6, 8 and 9.
+const CALL_CONVENTION_NOT_DONE: &str = "as of the call conventions only 0 and 1024 are supported here: the bits 0 to 3, 6, 8 and 9 tell how machine code passes and removes parameters, how names are linked, and that RETURN-CODE is not updated (HRCDRHCDIR2M, HHMXCHMIXL19)";
+/// prenvi of Object COBOL 4.1 and Server Express 2.0; HHMXCHMIXL19 of Enterprise Developer 2.1.
+const CALL_CONVENTION_1024_CAME_WITH_2_1: &str = "as bit 10 of the call convention, 1024, came with Visual COBOL and Enterprise Developer 2.1 (HHMXCHMIXL19): Object COBOL 4.1 and Server Express 2.0 have it as reserved, to be 0 (prenvi), and so it is taken to be up to Net Express 5.1 and Server Express 5.1, whose page was not found";
+
+/// [MF] The call convention of DEFAULTCALLS or CALL-CONVENTION, a number of 16 bits (HHMXCHMIXL19 of Enterprise Developer
+/// 2.1 to 11.0, rmz1742952253454 of 12.0): whether its bit 10 is on, 1024, "The first parameter is always the RETURNING
+/// item for the CALL", or why it is refused. 0 is the standard COBOL convention; the other bits are refused, alone and
+/// with 1024.
+pub fn call_convention_of_micro_focus(number: &str, rules: &Rules) -> Result<bool, &'static str> {
+    let digits = !number.is_empty() && number.bytes().all(|b| b.is_ascii_digit());
+    let Some(number) = number.parse::<u16>().ok().filter(|_| digits) else { return Err(CALL_CONVENTION_NUMBER) };
+    match number {
+        0 => Ok(false),
+        n if n & 0b1111_1000_1011_0000 != 0 => Err(CALL_CONVENTION_RESERVED),
+        n if n & !1024 != 0 => Err(CALL_CONVENTION_NOT_DONE),
+        _ if level_of_micro_focus(rules).is_some_and(|l| l < 16) => Err(CALL_CONVENTION_1024_CAME_WITH_2_1),
+        _ => Ok(true),
     }
 }
 
@@ -3692,12 +3727,13 @@ const MF_DIALECTS: &[(&str, &str)] = &[
         RTNCODESIZE"2" SAA"2" NOSEG WARNING"3" ZEROLENGTHFALSE"#),
     // GUID-FFB75D4D of Enterprise Developer and Visual COBOL 3.0 to 11.0, byc1742952256386 of 12.0: 27 directives. That of
     // 2.3 Update 1 and 2 is in MF_DIALECT_CHANGES; before 2.3 Update 1 there is no DIALECT"RM" (RM_CAME_WITH_2_3_UPDATE_1).
-    // Its comments name what it does beyond this list: an internal flag for any item in GIVING or RETURNING of CALL, LOCK
-    // MODE IS AUTOMATIC for every file, only a subset of the flags of IBMCOMP (done by `Settings::take`: RM_WORD_STORAGE,
+    // Its comments name what it does beyond this list: an internal flag for any item in GIVING or RETURNING of CALL (done
+    // by the convention 1024 of the list, T0595: sjz1742952238557 ties it to that; with another convention an item which is
+    // no number stays refused), LOCK MODE IS AUTOMATIC for every file, only a subset of the flags of IBMCOMP (done by `Settings::take`: RM_WORD_STORAGE,
     // T0596), and RM"ANSI" without the directives which RM"ANSI" sets when given directly (HRCDRHCDIR5R; done by
-    // `Settings::take`, which takes it as only itself here). The first two are not done: DIALECT"RM" is refused by directives of this list which are refused (FILETYPE"21", whose
+    // `Settings::take`, which takes it as only itself here). LOCK MODE is not done: DIALECT"RM" is refused by directives of this list which are refused (FILETYPE"21", whose
     // file formats no manual describes, among them), and `micro_focus_dialect_rm_by_version` fails when the list stops
-    // refusing it, so that those two are done or refused before DIALECT"RM" is taken (T0595 to T0599).
+    // refusing it, so that it is done or refused before DIALECT"RM" is taken (T0596 to T0599).
     ("RM", r#"ALIGN"4 FIXED" ASSIGNPRINTER"" COMP"UNPACKED" COMP1"BINARY" COMP2"DECIMAL" COMP5"1" COMP6"3" COPYSEARCH"RM"
         COPYEXT",cbl,CBL" DEFAULTCALLS"1024" DISPLAY"CRT" NOFASTINIT FILETYPE"21" FILESHARE IBMCOMP IDXFORMAT"21" NOOLDINDEX
         NOOPTIONALFILE PARAMCOUNTCHECK PERFORMTYPE"RM" RECMODE"RMCOBOL" RETRYLOCK RM"ANSI" SEQUENTIAL"RECORD" SIGN"TRAILING"
@@ -4236,7 +4272,7 @@ const MF_DEFAULTS: &[(&str, &str)] = &[
 const MF_PAGE_DEFAULTS: &[(&str, &str)] = &[
     ("NOACCEPTREFRESH", ""), ("NOACTUALPARAMS", ""), ("NOAMODE", ""), ("NOASSIGNPRINTER", ""), ("NOAUTOLOCK", ""), ("NOBS2000", ""), ("BWZSTAR", ""),
     ("NOCALLRECOVERY", ""), ("CANCEL", ""), ("NOCMPR2", ""), ("COBOLDIR", ""), ("NODB2", ""), ("NOEXECSQLFLAG", ""), ("NOHOSTRW", ""), ("NOXMLGEN", ""), ("NOCOMP", ""), ("COMP6", "2"),
-    ("NOCONVERTRET", ""), ("CONVSPACE", ""), ("CSI", ""), ("DATACOMPRESS", "0"), ("NODATACONTEXT", ""), ("NODEFAULTCALLS", ""), ("DETECTLOCK", ""),
+    ("NOCONVERTRET", ""), ("CONVSPACE", ""), ("CSI", ""), ("DATACOMPRESS", "0"), ("NODATACONTEXT", ""), ("DETECTLOCK", ""),
     ("NODIRECTIVESINCOMMENTS", ""), ("NOFASTCALL", ""), ("NOFASTLINK", ""), ("FASTSORT", ""), ("FCD3", ""), ("NOFCDREG", ""),
     ("FILETYPE", "0"), ("NOFIXOPT", ""), ("NOHOSTARITHMETIC", ""), ("NOHOSTCONTZERO", ""), ("NOHOSTFD", ""), ("IDXFORMAT", "0"), ("NOINITCALL", ""),
     ("IOCONV", ""), ("NOISO2002", ""), ("NOIXNLSKEY", ""), ("NOIXNUMKEY", ""), ("NOJAPANESE", ""), ("KEYCHECK", ""), ("KEYCOMPRESS", "0"),
@@ -4310,6 +4346,14 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // happen (cobaltite-interp), and by Java and native code, which do not check them, when they are translated.
         ("NOPARAMCOUNTCHECK", None) => Effect::ParameterCountCheck(false),
         ("PARAMCOUNTCHECK", None) => Effect::ParameterCountCheck(true),
+        // HRCDRHCDIR2M: the call convention of each CALL and PROCEDURE DIVISION header which names none. Without a value it
+        // is the one which the header names; NODEFAULTCALLS is DEFAULTCALLS"0".
+        ("DEFAULTCALLS", _) if is_plain => Effect::DefaultCalls(None),
+        ("NODEFAULTCALLS", None) => Effect::DefaultCalls(Some(false)),
+        ("DEFAULTCALLS", Some(number)) => match call_convention_of_micro_focus(number, given) {
+            Ok(first) => Effect::DefaultCalls(Some(first)),
+            Err(why) => Refused(why),
+        },
         // HRCDRHCDIRC9: without PRESERVECASE the names are upper case, as COBOL normally makes them, also the data
         // names in what XML GENERATE writes (and ED 2.1 HRLHLHPDFC0G: mixed case is kept "only if you specify
         // PRESERVECASE"). cobaltite-ir upper-cases them; JSON GENERATE, which the page does not name, and PROPERTY
@@ -5194,7 +5238,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("CMPR2", _) if is_plain => unsettled(crate::unspecified::registry().decide("UDI032", &given.unspecified), "as its page does not tell what VS COBOL II release 2 does otherwise (HRCDRHCDIR8K)"),
         ("CURRENTDATE", _) => Refused("as the special register CURRENT-DATE of OS/VS COBOL is not supported here (HRCDRHCDIR2C)"),
         ("DEEDIT", _) => unsettled(crate::unspecified::registry().decide("UDI033", &given.unspecified), "as its page does not tell how the number is read when the picture of the sending item is not followed (HRCDRHCDIR2K)"),
-        ("DEFAULTCALLS", _) => Refused("as calling conventions other than the default are not supported here (HRCDRHCDIR2M)"),
+        ("DEFAULTCALLS", _) => Refused(CALL_CONVENTION_NUMBER),
         ("FASTCALL", _) if is_plain => unsettled(crate::unspecified::registry().decide("UDI034", &given.unspecified), "as its page does not tell what EXIT PROGRAM does in the program which runs first (HRCDRHCDIR30)"),
         ("INITCALL", _) => unsettled(crate::unspecified::registry().decide("UDI035", &given.unspecified), "as its page does not tell whether the module is called at each entry or at the first (HRCDRHCDIR3Q)"),
         // GUID-757FB533: INITIAL"1", the default, fills the WORKING-STORAGE of an IS INITIAL program with DEFAULTBYTE
@@ -7070,7 +7114,7 @@ mod tests {
         assert_eq!((set("SAA").dbcs, set("SAA\"1\" NOSAA").dbcs), (Some(2), Some(2)));
         assert!(Settings { dbcs: None, ..set("SAA") }.does_same(&plain));
         assert!(Settings { dbcs: None, ..set("SAA\"1\" NOSAA") }.does_same(&plain));
-        assert_eq!(refused("DIALECT\"RM\""), [RM_BY_DEFAULTCALLS]);
+        assert_eq!(refused("DIALECT\"RM\""), [RM_BY_FILETYPE]);
         // The dialects which set CHARSET"EBCDIC" are refused by the first directive of theirs which is.
         assert_eq!(refused("DIALECT\"OSVS\""), [format!("not supported: the option DIALECT\"OSVS\", as it sets NOANS85: not supported: the option NOANS85, {ANS74}")]);
         assert_eq!(refused("DIALECT\"MVS\""), ["not supported: the option DIALECT\"MVS\", as it sets COBFSTATCONV: not supported: the option COBFSTATCONV, as the module which the environment variable COBFSTATCONV names is not called"]);
@@ -7194,7 +7238,7 @@ mod tests {
             ("CMPR2", "as its page does not tell what VS COBOL II release 2 does otherwise (HRCDRHCDIR8K)"),
             ("CURRENT-DATE\"DDMMYY\"", "as the special register CURRENT-DATE of OS/VS COBOL is not supported here (HRCDRHCDIR2C)"),
             ("DE-EDIT\"1\"", "as its page does not tell how the number is read when the picture of the sending item is not followed (HRCDRHCDIR2K)"),
-            ("DEFAULTCALLS\"1024\"", "as calling conventions other than the default are not supported here (HRCDRHCDIR2M)"),
+            ("DEFAULTCALLS\"8\"", CALL_CONVENTION_NOT_DONE),
             ("FASTCALL", "as its page does not tell what EXIT PROGRAM does in the program which runs first (HRCDRHCDIR30)"),
             ("INITCALL\"MOD1\"", "as its page does not tell whether the module is called at each entry or at the first (HRCDRHCDIR3Q)"),
             ("INITIAL\"2\"", "as with INITIAL\"2\" the items without VALUE are undefined (GUID-757FB533)"),
@@ -7340,15 +7384,51 @@ mod tests {
         }
     }
 
+    /// DEFAULTCALLS (HRCDRHCDIR2M) by the bits of the call convention (HHMXCHMIXL19, rmz1742952253454): each bit alone and
+    /// with 1024, what is no number of 16 bits, and 1024 before level 16, where the bit is reserved (prenvi of Server
+    /// Express 2.0).
+    #[test]
+    fn default_calls_hrcdrhcdir2m_hhmxchmixl19() {
+        let applied = |syntax: &str, line: &str| {
+            let mut s = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            let errors = s.apply(&Line::Set(line.into()), Place::Outside);
+            (errors, s.default_returning_first)
+        };
+        let fine = |first: Option<bool>| (Vec::<String>::new(), first);
+        for syntax in ["MF", "MF:2.1", "MF:2.3U1", "MF:16", "MF:19", "MF:12.0"] {
+            assert_eq!(applied(syntax, "DEFAULTCALLS\"1024\""), fine(Some(true)), "{syntax}");
+            assert_eq!(applied(syntax, "DEFAULTCALLS(1024)"), fine(Some(true)), "{syntax}");
+        }
+        assert_eq!(applied("MF", "NOTRUNC"), fine(Some(false)));
+        assert_eq!(applied("MF", "DEFAULTCALLS"), fine(None));
+        assert_eq!(applied("MF", "DEFAULTCALLS\"1024\" DEFAULTCALLS\"0\""), fine(Some(false)));
+        assert_eq!(applied("MF", "DEFAULTCALLS\"1024\" NODEFAULTCALLS"), fine(Some(false)));
+        let refused = |syntax: &str, value: &str, why: &str| {
+            let (errors, first) = applied(syntax, &format!("DEFAULTCALLS\"{value}\""));
+            assert_eq!((errors, first), (vec![format!("not supported: the option DEFAULTCALLS\"{value}\", {why}")], Some(false)), "{syntax}");
+        };
+        for bit in (0..16).filter(|b| *b != 10) {
+            let why = if [4, 5, 7, 11, 12, 13, 14, 15].contains(&bit) { CALL_CONVENTION_RESERVED } else { CALL_CONVENTION_NOT_DONE };
+            refused("MF", &(1u32 << bit).to_string(), why);
+            refused("MF", &((1u32 << bit) + 1024).to_string(), why);
+        }
+        refused("MF", "65535", CALL_CONVENTION_RESERVED);
+        refused("MF", "65536", CALL_CONVENTION_NUMBER);
+        refused("MF", "RM", CALL_CONVENTION_NUMBER);
+        for syntax in ["MF:SX2.0", "MF:OC4.1", "MF:12", "MF:SX4.0SP2", "MF:15"] {
+            refused(syntax, "1024", CALL_CONVENTION_1024_CAME_WITH_2_1);
+            assert_eq!(applied(syntax, "DEFAULTCALLS\"0\""), fine(Some(false)), "{syntax}");
+        }
+    }
+
     /// The directives of the list of DIALECT"RM" which are refused each by itself (GUID-FFB75D4D of 3.0 to 11.0,
-    /// byc1742952256386 of 12.0), in the order of the list: DEFAULTCALLS"1024"
-    /// (HRCDRHCDIR2M) and FILETYPE"21" (HRCDRHCDIR37). COMP"UNPACKED" of the list is taken since T0603
-    /// from 2.3 Update 2 on (zms1742952256573, ldo1742952238637), and ASSIGN-PRINTER"" since T0604
-    /// (HRCDRHCDIR1E): the rest of the list below has them.
-    const RM_REFUSED_ITEMS: [&str; 2] = ["DEFAULTCALLS\"1024\"", "FILETYPE\"21\""];
+    /// byc1742952256386 of 12.0): FILETYPE"21" (HRCDRHCDIR37). COMP"UNPACKED" of the list is taken since T0603
+    /// from 2.3 Update 2 on (zms1742952256573, ldo1742952238637), ASSIGN-PRINTER"" since T0604
+    /// (HRCDRHCDIR1E), and DEFAULTCALLS"1024" since T0595 (HRCDRHCDIR2M): the rest of the list below has them.
+    const RM_REFUSED_ITEMS: [&str; 1] = ["FILETYPE\"21\""];
 
     /// DIALECT"RM" refused by the first of [`RM_REFUSED_ITEMS`], with its page.
-    const RM_BY_DEFAULTCALLS: &str = "not supported: the option DIALECT\"RM\", as it sets DEFAULTCALLS\"1024\": not supported: the option DEFAULTCALLS\"1024\", as calling conventions other than the default are not supported here (HRCDRHCDIR2M)";
+    const RM_BY_FILETYPE: &str = "not supported: the option DIALECT\"RM\", as it sets FILETYPE\"21\": not supported: the option FILETYPE\"21\", as files are not written in other formats than the default here (HRCDRHCDIR37)";
 
     /// DIALECT"RM" in 2.3 Update 1, refused by COMP"UNPACKED", which is before them in the list and came with 2.3 Update 2.
     const RM_BY_UNPACKED: &str = "not supported: the option DIALECT\"RM\", as it sets COMP\"UNPACKED\": not supported: the option COMP\"UNPACKED\", which came with Visual COBOL and Enterprise Developer 2.3 Update 2";
@@ -7389,7 +7469,7 @@ mod tests {
         // From 2.3 Update 1 on it is refused by the first directive of its list which is refused.
         for place in [Place::BeforeAll, Place::Outside] {
             for syntax in ["MF:2.3U2", "MF:18", "MF:3.0", "MF:5.0", "MF:11.0", "MF"] {
-                assert_eq!(applied(syntax, "DIALECT\"RM\"", place), [RM_BY_DEFAULTCALLS], "{syntax} {place:?}");
+                assert_eq!(applied(syntax, "DIALECT\"RM\"", place), [RM_BY_FILETYPE], "{syntax} {place:?}");
             }
             let all = applied("MF:2.3U1", "DIALECT\"RM\"", place);
             assert!(all.len() == 1 && all[0].starts_with(RM_BY_UNPACKED), "{place:?}: {all:?}");
@@ -7420,6 +7500,8 @@ mod tests {
             let mut ansi = Settings::new(rules(syntax));
             assert_eq!(ansi.apply(&Line::Set("RM\"ANSI\"".into()), Place::BeforeAll), [""; 0], "{syntax}");
             assert_eq!((s.rm, s.displays_on_crt, s.sequential_lines, s.mf_dialect), (Some(true), true, false, "RM"), "{syntax}");
+            // DEFAULTCALLS"1024" of the list (HRCDRHCDIR2M, T0595).
+            assert_eq!((s.default_returning_first, plain.default_returning_first), (Some(true), Some(false)), "{syntax}");
             // "DIALECT"RM" sets ASSIGN-PRINTER"" immediately" (HRCDRHCDIR1E; sej1742953123279).
             assert!(s.names_printer_files && !plain.names_printer_files && s.print_extension.is_none(), "{syntax}");
             assert_eq!(s.rules.storage.index, plain.rules.storage.index, "{syntax}");

@@ -1644,3 +1644,42 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
   - Bing：结果中没有与 COBOL 有关的内容。
   - Google 返回 CAPTCHA（429），DuckDuckGo 返回没有结果的页面。两者都没有绕过。
 - 没有页面说明什么算同一路径。这里指磁盘上的同一文件；设备不算。
+
+<a id="micro-focus-call-convention-1024-t0595-2026-12-26"></a>
+
+## Micro Focus：调用约定 1024（T0595，2026-12-26）
+
+这个位的作用已经确定：`RETURNING` 的数据项是被调用程序的第一个参数。以下情况没有页面说明：只有一方有 `RETURNING`（`UCA018`）、`RETURNING ADDRESS OF`（`UCA020`）、运行时系统的例程（`UCA021`）。
+
+- 各个位：
+  - Enterprise Developer 2.1、2.2、2.2 Update 2、2.3、2.3 Update 1、3.0 和 Visual COBOL 2.3 Update 2、4.0、11.0 日文版的 HHMXCHMIXL19，以及 Visual COBOL 12.0 的 rmz1742952253454：位 10 表示 `RETURNING` 的数据项是第一个参数；位 4、5、7 和 11 至 15 是保留的，始终为 0。2.1、2.2、2.2 Update 2 和 2.3 的手册写的是“RM(GIVING) を使用するとき”（使用 RM(GIVING) 时），从 2.3 Update 1 起没有条件；这里都按没有条件理解。
+  - Object COBOL 4.1 和 Server Express 2.0 的 `prenvi`：位 1 和 4 至 15 是保留的，“Should be set to 0”。镜像上没有 Server Express 4.0、5.0 和 Net Express 5.0 的这一页（404）：1024 在 Net Express 4.0 至 5.1 和 Server Express 4.0 至 5.1 中也是保留的，这是推断。
+- 约定从何而来：
+  - HRCDRHCDIR2M（`DEFAULTCALLS`），只用于本机 COBOL；`DIALECT"RM"` 有自己的值；
+  - HRLHLHPDF205（`CALL-CONVENTION`）、HRLHLHPDF804（`CALL`）和 HRLHLHDPF602（首部）。双方约定不同时，COBOL 系统“may become corrupt”（`UCA019`）。对不返回值的程序使用 `GIVING` 是错误（HRLHLHPDF804）；只有调用原型在 `CALL` 有 `RETURNING` 时必须也有（HRLHLHDPF602）。
+- 任意类型的数据项，不带 `DIALECT"RM"` 的程序：sjz1742952238557（日文为 GUID-DE0AF376）：
+  - `CALL` 的 `GIVING` 之后，只在 1024 下：“CALL statements must have a numeric RETURNING/GIVING argument. The RM/COBOL feature of any type for RETURNING/GIVING arguments is not supported except when the 1024 call-convention is specified”；
+  - 首部中：“Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)”。日文是“文字データ項目”，即字符数据项，因此不涉及指针和对象引用。在 1024 下拒绝；尚不支持原型（T0657）。
+- 标准约定下，首部中 `RETURNING` 的非数字数据项仍然接受。上面这句话讲的是从 RM/COBOL 迁移，其他页面与它不一致：
+  - HRLHLHDPF602（更早为 `lrpdf6.htm`、`lhpdf602.htm`），Net Express 3.1 至 5.1、Server Express 2.0 至 5.1、Mainframe Express 2.5 和 3.0、Studio Enterprise Edition 6.0、Enterprise Developer 和 Visual COBOL 2.1 至 11.0（英文和日文）：`RETURNING` 的数据项是连接节中级别 01 或 77 的项，没有 `REDEFINES`，也不是 `USING` 的项。只对 `BY VALUE` 的数据项规定了类和大小（8 字节；较新的手册中 32 位时为 4 字节）。超出系统区的大小可能损坏系统；
+  - HRLHLHPDF620S007（Net Express 5.0 的 `lhpdf620.htm`）：返回项之一是组项时，另一个是相同大小的组项或字母数字项。HRLHLHPDF620 说这些规则在 `INVOKE`、函数和带程序原型的 `CALL` 处检查；没有提到调用约定；
+  - Enterprise Developer 和 Visual COBOL 9.0（日文）的 GUID-96D1FF11，用于 `JAVA-CALLABLE` 的本机程序：`PROCEDURE DIVISION USING LTABLE1 BY VALUE LINT1 RETURNING LTABLE2`，Java 得到的是 `int[]`。LTABLE2 的描述被省略，它是表这一点是从名称和 Java 类型读出的；
+  - HRLHLHPDF804（`CALL`）：`GIVING` 的数据项具有返回值的大小、类型和用法；HRLHLHPDF907：`GOBACK GIVING` 的数据项最多 8 字节。两者都不要求数字；
+  - 关于调用约定的页面（HHMXCHMIXL19、`prenvi`）没有提到类；`prcblr` 的库例程只返回数字。
+- 标准约定下，`CALL` 的 `GIVING` 或 `RETURNING` 之后的非数字数据项可以执行（T0661）。上面关于 `CALL` 的那句话不被遵循：它讲的是从 RM/COBOL 迁移，而规定语言的语言参考在读过的所有版本（Object COBOL 4.1 至 Visual COBOL 12.0）中都没有这样的规则：
+  - HRLHLHPDF804：数据项的字符位置数等于返回值在系统区中所需的数目，并具有“the type and usage that is implied for the returned value by the manner in which the value was returned from the called program”。HRLHLHPDF907 对 `GOBACK GIVING` 的数据项有同样的规定。
+  - HRLHLHPDF620S007 和 HRLHLHPDF620S008：组项对应相同大小的字母数字项，基本项对应相同描述的基本项，对象引用对应对象引用。
+  - 大小：“exceeding the maximum allowed size of the system area for a particular run time environment may result in the system becoming catastrophically corrupt”（HRLHLHDPF602）。系统区通常是指针的大小（HRLHLHPDF804）。更大的非数字数据项是 `UCA022`。
+  - 值如何传递：通过系统区，只有没有 `GIVING` 时才改变 `RETURN-CODE`（HRLHLHPDF804）。
+  - 首部的数据项用的是谁的存储：`CALL` 或 `INVOKE` 的 `RETURNING` 之后的数据项的存储，数字和其他数据项都一样。不设置它的程序看到该数据项原有的值，并保持不变。
+    - HRLHLHDPF602：“Note that, in COBOL, the storage for the returning item is allocated in the activating source unit. The activated element contains only a formal description in its linkage section.”这是对程序、函数和方法的通用规则，没有条件。有这句话的手册：Server Express 4.0 SP2、5.0 和 5.1；Net Express 5.0 和 5.1；Studio Enterprise Edition 6.0；Enterprise Developer 和 Visual COBOL 2.1 至 11.0。
+    - 没有这句话的手册：Object COBOL 4.1；Net Express 3.0 至 4.0；Mainframe Express 2.5 和 3.0；Server Express 1.0 至 4.0 SP1。从 Net Express 3.0 起，它们在 Linkage Section 一页（HRLHLHPDF307，以前是 `lrpdf3.htm`）对形参和返回项说了同样的内容：“No storage is allocated for data items defined in the Linkage Section”，对它们的引用“by equating the reference in the activated runtime element to the location used in the activating runtime element”来解析。没有页面与此相反，所以所有版本只有一种行为。
+    - 带 `OCCURS DEPENDING ON` 的数据项的大小：“For an operand that is described as a variable-occurrence data item, the maximum length is used”（HRLHLHPDF620S007）。
+  - C 函数：其返回码进入 `RETURNING` 的数据项（Server Express 2.0 的 `printf`），通过 EAX；8 字节的结构通过 EDX 和 EAX；浮点数通过协处理器的栈（Object COBOL 4.1）。这里只执行输入描述中说明的程序来代替它，并把描述的值给数据项。
+  - 网络检索就是下面那一次，其查询也包含 `RETURNING` 和 `GIVING`。
+- 运行时系统：12.0 的 iik1742952253329 说 XML Extensions 用标准约定，与 RM/COBOL 兼容的库例程用 1024。sjz1742952238557：`CALL "SYSTEM"` 只有在 1024 下才与 RM/COBOL 兼容。没有页面说明其他例程。
+- RM/COBOL：Language Reference 12，pp. 190-191 和 283：首部没有 `GIVING` 时，`CALL` 的数据项保持原值；`CALL` 没有时，首部的数据项视为省略。
+- 网络检索，2026-12-26，英文、日文和中文，查找约定 1024 与 `RETURNING`、`GIVING`、RM/COBOL、`DEFAULTCALLS`：
+  - Yahoo! JAPAN：docs.rocketsoftware.com 的“Compiling RM/COBOL Programs Without DIALECT"RM"”和 amc.rocketsoftware.co.jp 的两个目录页；关于库例程只有页面 iik1742952253329；日文只有错误消息的页面；中文没有结果。
+  - Bing：没有结果，或结果与 COBOL 无关。
+  - Google 返回 CAPTCHA（429），DuckDuckGo 返回图片验证。两者都没有绕过。

@@ -111,6 +111,8 @@
 - UNIX 上启动进程的文件名（`>`、`<`、`|`；BKFHFHNAMES012）从 Net Express 3.0 和 Server Express 1.0 起执行，包括 2.3 Update 2 和 11.0；12.0 是由此推断的。COBOL 3.2、Object COBOL 4.1 和级别 10 及以前会拒绝它们。没有名称的 `ASSIGN TO PRINTER-1` 在 UNIX 上的每个版本中都是文件 `LPT2`。见 [Micro Focus 的管道](execution.md#micro-focus-的管道)。
 - 一个运行单元中同时打开同一路径的两个文件，除非都以 `INPUT` 打开，否则状态为 9/065，从 Net Express 3.0 和 Server Express 1.0 起（HRLHLHCPRO01U019、BKFHFHSHAFS012）。COBOL 3.2、Object COBOL 4.1 和级别 10 及以前在 `OPEN` 处拒绝（`UFI024`）；使用 `AUTOLOCK` 或 `FILESHARE`，或使用 `MS` 且相对文件或索引文件不是 `LOCKING IS EXCLUSIVE`，而两者可以共享该路径时也拒绝。见 [同一路径上打开的两个 Micro Focus 文件](execution.md#同一路径上打开的两个-micro-focus-文件)。
 - 在 `NCHAR` 下，只含 DBCS 字符的带引号字面量到级别 15 为止是 NCHAR 字面量，从 2.1 起是字母数字的；这是旧产品的缺陷，在 Visual COBOL 中已修正（AMC 白皮书《Visual COBOL アプリケーション互換性ガイド》第 6.1 节第 2 项；[national-dbcs.md](national-dbcs.md)）。从 2.1 起其 `FUNCTION LENGTH` 给出字节数；到 15 为止在 `NCHAR` 下是点 `UNC020`，默认拒绝，与所有 DBCS 和 NCHAR 字面量的 `LENGTH` 相同，而 DBCS 和 NCHAR 数据项的 `LENGTH` 按字符计数（[证据](../../evidence/README.md#length-nchar-t0443)）。测试：`nchar2_quoted_dbcs_literal_white_paper_6_1_2`、`nchar2_quoted_dbcs_literal_length_white_paper_6_1_2`、`nchar2_quoted_dbcs_literal_note_by_operand_white_paper_6_1_2`、`dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`、`nchar_item_length_characters_lhedbc01_white_paper_074`、`length_dbcs_refused_mf32_language_reference_48`。
+- 调用约定 1024（`DEFAULTCALLS"1024"`、`CALL-CONVENTION 1024`）把 `RETURNING` 的数据项作为第一个参数，从 2.1（级别 16）起可以运行和编译（T0595；HHMXCHMIXL19、HRCDRHCDIR2M）。更早的版本拒绝它，因为找到的页面中位 10 是保留的；对 Net Express 4.0 至 5.1 和 Server Express 4.0 至 5.1，这是推断。首部中 `RETURNING` 的非数字数据项在 1024 下被拒绝，因为尚不支持原型（sjz1742952238557）。Java 在所有版本中都拒绝它。见[调用约定 1024](execution.md#the-call-convention-1024)。
+- 标准约定下，`CALL` 的 `RETURNING` 或 `GIVING` 之后的数据项在任何版本中都不必是数字（T0661；HRLHLHPDF804），`run` 和编译后的程序如此，Java 也是，但某些种类的数据项除外。字节数超过系统区的数据项被拒绝（`UCA022`）。首部的 `RETURNING` 数据项就是该数据项的存储，数字和 `INVOKE` 也是如此（HRLHLHDPF602、HRLHLHPDF307）。见 [BY VALUE 和 RETURNING](execution.md#by-value-和-returning)。
 
 IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语法图以同样的方式转写，由测试 `diagrams_of_ibm` 检查。已转写：300 个中的 298 个（99.3%，2026-12-18），全部九个部分及附录；剩下的 2 个属于 `no-rule`。`NUMVAL` 和 `NUMVAL-F` 的实参、assignment-name 以及文件环境变量的内容对照运行时检查。方法以及语法从中得到的内容见 [compatibility-notes.md](../compatibility-notes/diagrams.md#ibm-diagrams)。
 
@@ -739,7 +741,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | `INSPECT`、`STRING`、`UNSTRING`、`CLASS`、`PROGRAM COLLATING SEQUENCE` | ✔ |
 | 内部函数 | ✔ 不包括 `EXCEPTION-STATUS` 和 `EXCEPTION-FILE` |
 | 开关 | ✔ 使用 `compile --switches` |
-| 对字面量或对字母数字数据项中的名称 `CALL`、`CANCEL`、`LINKAGE SECTION`、嵌套程序、`GLOBAL`、`COMMON`、`INITIAL` | ✔ 适用于一起编译的程序，以及输入描述中说明的程序，`BY REFERENCE`、`BY CONTENT`、`BY VALUE`、`OMITTED` 和 `RETURNING`、`RECURSIVE` 和 `LOCAL-STORAGE`，也可以通过指向程序的指针；`run` 执行的条件 `IS OMITTED` 被拒绝，并给出其页面（HRLHLHPDF60L） |
+| 对字面量或对字母数字数据项中的名称 `CALL`、`CANCEL`、`LINKAGE SECTION`、嵌套程序、`GLOBAL`、`COMMON`、`INITIAL` | ✔ 适用于一起编译的程序，以及输入描述中说明的程序，`BY REFERENCE`、`BY CONTENT`、`BY VALUE`、`OMITTED` 和 `RETURNING`（也包括 Micro Focus 的调用约定 1024）、`RECURSIVE` 和 `LOCAL-STORAGE`，也可以通过指向程序的指针；`run` 执行的条件 `IS OMITTED` 被拒绝，并给出其页面（HRLHLHPDF60L） |
 | Micro Focus 的 `ENTRY` | ◐ 与 `run` 相同，拒绝的也相同（[mfunit.md](../../execution/mfunit.md#entry)） |
 | 顺序文件、行顺序文件、相对文件和索引文件：`OPEN`、`CLOSE`、`READ`（下一条、上一条、按键）、带 `ADVANCING` 的 `WRITE`、`REWRITE`、`DELETE`、`START`、`UNLOCK` | ✔ 也包括 `LINAGE`、长度存放在数据项中的记录、说明性过程（包括文件所在程序的外层程序中的 `USE GLOBAL` 说明性过程）、`EXTERNAL` 文件、`INITIAL` 程序中的文件，以及位于 `LINKAGE SECTION` 中、位于 `LOCAL-STORAGE SECTION` 中、被 `OCCURS DEPENDING ON` 移位或位于指针所指记录中的名称、FILE STATUS、RELATIVE KEY 或记录长度，它们在使用时才被找到，与解释器的做法相同 |
 | `EXTERNAL` 数据 | ✔ |

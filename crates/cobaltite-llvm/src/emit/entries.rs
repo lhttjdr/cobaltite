@@ -4,7 +4,7 @@
 //! runtime checks that the program was called before (HRPGRHPROG03), with
 //! `cobaltite_runtime::programs`, which the interpreter goes by too.
 
-use cobaltite_ir::{BlockId, Program, Returning};
+use cobaltite_ir::{BlockId, Convention, Program, Returning};
 
 use super::{CallArguments, Gen};
 
@@ -14,9 +14,16 @@ pub(super) fn entering_value(k: usize) -> i32 {
 }
 
 impl Gen<'_> {
-    /// A CALL of entry point `k` of program `id`, whose name is known when it is compiled. The
+    /// A CALL of entry point `k` of program `id`; `is_literal`: its name is known when it is compiled. The
     /// arguments are not passed: an ENTRY with USING is refused.
-    pub(super) fn call_entry(&mut self, id: usize, k: usize, returning: Option<&Returning>, then: &str) {
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn call_entry(&mut self, id: usize, k: usize, is_literal: bool, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, convention: Convention, then: &str) {
+        // [MF] The call convention 1024: an ENTRY with RETURNING is refused.
+        let returning = match self.returning_first(id, false, is_literal, convention, arguments, returning) {
+            Ok(Some(all)) => all.returning(returning),
+            Ok(None) => returning,
+            Err(text) => return self.fail(&text),
+        };
         self.line(format!("call void @cbl_entered(ptr %ctx, i32 {id}, i32 {k})"));
         self.entry_called = Some(k);
         self.call_found_to(id, true, true, CallArguments::Arguments(&[]), returning, then);
@@ -25,7 +32,7 @@ impl Gen<'_> {
     /// Before what a CALL of a name which no program has does next: the entry point which the name
     /// in `name` stands for, if there is one, which is found when the CALL is executed. Goes on in
     /// a new block if there is none.
-    pub(super) fn call_entry_named(&mut self, name: &str, len: &str, returning: Option<&Returning>, then: BlockId) {
+    pub(super) fn call_entry_named(&mut self, name: &str, len: &str, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, convention: Convention, then: BlockId) {
         let all: Vec<(usize, usize)> = self.programs.iter().enumerate().filter(|(_, p)| p.parent.is_none()).flat_map(|(i, p)| (0..p.entries.len()).map(move |k| (i, k))).collect();
         if all.is_empty() {
             return;
@@ -50,7 +57,7 @@ impl Gen<'_> {
         self.line(format!("switch i32 {which}, label %{missing} [{cases} ]"));
         for ((i, k), label) in all.into_iter().zip(labels) {
             self.start(&label);
-            self.call_entry(i, k, returning, &format!("b{then}"));
+            self.call_entry(i, k, false, arguments, returning, convention, &format!("b{then}"));
         }
         self.start(&missing);
     }

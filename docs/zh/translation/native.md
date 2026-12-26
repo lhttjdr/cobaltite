@@ -74,7 +74,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 `cobaltite-llvm` 从 `cobaltite_ir::lower()` 得到与解释器相同的程序，并以文本形式写出 LLVM IR。生成的代码自身所做的事情：
 
 - **数据。** 每个程序的存储是一个全局数组 `@m<n>`，带有中间表示的初始值。`INITIAL` 程序及其中包含的程序还有一个常量副本 `@first<n>`，在它们返回之后据此重新生成。
-- **每次调用自己拥有的东西。** `LOCAL-STORAGE`、程序头中 `RETURNING` 之后的数据项，以及 `RECURSIVE` 程序为其调用的程序所做的 `BY CONTENT` 和 `BY VALUE` 副本，属于 `Program::local`：每次调用时都如初始状态，且每次调用各有一份。
+- **每次调用自己拥有的东西。** `LOCAL-STORAGE`、程序头中 `RETURNING` 之后的数据项，以及 `RECURSIVE` 程序为其调用的程序所做的 `BY CONTENT` 和 `BY VALUE` 副本，属于 `Program::local`：每次调用时都如初始状态，且每次调用各有一份。对 Micro Focus，`RETURNING` 之后的数据项则是多出的一个形参，即 `CALL` 或 `INVOKE` 的数据项（HRLHLHDPF602，`Program::returning_storage`）；自己的存储只用于由类库调用的方法。
   - 在 `cbl_enter` 之后，`cbl_activation` 从 `@first<n>` 将它们设为初始状态：对于调用一个不处于活动状态的程序，放在 `@m<n>` 中；对于在程序返回之前再次调用的 `RECURSIVE` 程序，放在运行时的存储中。
   - 程序的函数向运行时询问其本次调用把它们放在哪里（`cbl_local`、`%local`），这些位置就从那里计算，而不是从 `@m<n>` 计算；`cbl_came_back` 释放该存储。
   - 解释器用 `Frame::local` 和 `area_at` 做同样的事。
@@ -93,7 +93,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
   - 对字母数字数据项中名字的 `CALL` 会询问运行时（`cbl_find_program`），运行时在元数据中有各程序的名字、每个程序的外层程序以及 `COMMON`，代码在各程序上做 switch，转到对找到的程序的调用。
   - 实参是一个指针数组和一个长度数组：程序从那里可以使用多少字节。
   - 实参是否与形参相符（`BY VALUE` 与否），以及 `BY VALUE` 副本的字节是否要按相反顺序排列（`cbl_reverse`），在编译时用解释器的函数（`cobaltite_ir::passed`）确定；`RETURNING` 是否与程序相符（`cobaltite_ir::check_returning`）也是如此；不相符时，代码以解释器的消息结束运行。
-  - 有 `RETURNING` 时，程序返回的内容像 `MOVE` 那样传送到其数据项；否则被调用程序的 RETURN-CODE 成为调用方的 RETURN-CODE。
+  - 有 `RETURNING` 时，程序返回的内容像 `MOVE` 那样传送到其数据项（对 Micro Focus 则不传送，因为两者是同一存储）；否则被调用程序的 RETURN-CODE 成为调用方的 RETURN-CODE。
   - 程序是否已返回、是否被调用过、是否要重新开始，都保存在运行时中：
     - `cbl_calls` 会结束运行，如果一个程序在返回前再次被调用而它不是 `RECURSIVE`，或者一个 IBM 程序既在 `NODYNAM` 下以字面量调用、又被动态调用，与解释器相同；
     - `cbl_enter` 告知程序是否要重新开始（因为它是 `INITIAL`、在 `INITIAL` 程序中，或已被取消），此时代码把其数据复制为初始状态，并撤销 `ALTER` 所做的改动。
@@ -251,6 +251,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 | `cbl_receive`、`cbl_message_count`、`cbl_send_advances`、`cbl_send_lines`、`cbl_send`、`cbl_purge`、`cbl_switch_paths` | 通信模块，使用解释器也使用的 `cobaltite_mcs::cd`。程序给出 CD 的区域；其名字和方向在元数据中。`ADVANCING` 的行数只在有意义时才求值，对末尾的数据项由 `cbl_send_advances` 告知。 |
 | `cbl_is_new`、`cbl_initial_cd` | 带 `INITIAL` 的 CD 在其程序重新生成时的区域；在运行开始的那个程序中，它说明运行是为什么而启动的。 |
 | `cbl_find_program`、`cbl_no_program`、`cbl_calls`、`cbl_enter`、`cbl_came_back`、`cbl_leave`、`cbl_cancel` | `CALL` 和 `CANCEL`，使用解释器也使用的 `cobaltite_runtime::programs`。`cbl_came_back` 在取走程序返回的内容之后，`cbl_leave` 在把它放到目标位置之后。 |
+| `cbl_with_1024` | 在 Micro Focus 的调用约定 1024 下，`CALL` 数据项中的名称而没有程序叫这个名称时：如果它是运行时系统的例程（`UCA021`）就结束运行，与解释器一样由 `cobaltite_description::services` 判断。 |
 | `cbl_activation`、`cbl_local` | 程序每次调用自己拥有的东西：为一次调用将其设为初始状态，以及最后一个尚未返回的调用把它放在哪里。 |
 | `cbl_reverse` | 按相反顺序排列 `BY VALUE` 副本的字节。 |
 | `cbl_get_address`、`cbl_put_address`、`cbl_address_of`、`cbl_based`、`cbl_based_address`、`cbl_moved_address`、`cbl_allocate`、`cbl_free`、`cbl_forget_copy`、`cbl_beyond_address`、`cbl_storage_gone`、`cbl_program_address`、`cbl_called` | 指针，见上文。 |

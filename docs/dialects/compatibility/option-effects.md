@@ -537,15 +537,15 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
       value of `DIALECT`: the list of 2.1 to 2.3 has no RM (HRCDRHCDIR2P), and its page came with 2.3 Update 1
       (GUID-FFB75D4D).
     - From 2.3 Update 1 on it sets the list of its page, and is refused by the first directive of the list which is
-      refused, now `DEFAULTCALLS"1024"` (HRCDRHCDIR2M). `FILETYPE"21"` is refused too. `ASSIGN-PRINTER""` of the list is
-      taken since T0604. `COMP"UNPACKED"` is taken since T0603 from 2.3 Update 2 on; in 2.3 Update 1, whose page of
+      refused, now `FILETYPE"21"` (HRCDRHCDIR37). Of the list, `DEFAULTCALLS"1024"` is taken since T0595 and
+      `ASSIGN-PRINTER""` since T0604. `COMP"UNPACKED"` is taken since T0603 from 2.3 Update 2 on; in 2.3 Update 1, whose page of
       `COMP` has no parameter (HRCDRHCDIR1Z), it refuses the dialect.
   - Its list has 26 directives with `ALIGN"4"` and without `NOFASTINIT` in 2.3 Update 1 and 2 (GUID-FFB75D4D), and 27
     with `ALIGN"4 FIXED"` and `NOFASTINIT` from 3.0 to 12.0 (GUID-FFB75D4D, byc1742952256386). The `RM"ANSI"` of the
     list sets only itself, without the directives which `RM"ANSI"` given directly sets (HRCDRHCDIR5R).
-  - Of what its page names beyond the list, the storage is done since T0596 (next item), and a flag for `GIVING` and
-    `RETURNING` of `CALL` is not. A test fails once the list no longer refuses the dialect, so that it is done or refused
-    first. `LOCK MODE IS AUTOMATIC` for all files, which it sets too, would change nothing,
+  - Of what its page names beyond the list, the storage is done since T0596 (next item), and items of any type after
+    `GIVING` and `RETURNING` of `CALL` since T0595, by the call convention 1024 of the list
+    ([execution.md](execution.md#the-call-convention-1024)). A test fails once the list no longer refuses the dialect. `LOCK MODE IS AUTOMATIC` for all files, which it sets too, would change nothing,
     as for `RM`.
   - Its `IBMCOMP` sets "only the subset of flags that cause word-storage mode for binary items in the same manner as
     RM/COBOL" (GUID-FFB75D4D, byc1742952256386), done as the storage of RM/COBOL. As the dialect is still refused, the
@@ -588,7 +588,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     and `OLDCOPY`, for source which is not read so here (`LIBRARIAN`, `PANVALET` and, since T0226, `DIRECTIVES-IN-COMMENTS` are taken, see above); `SYMBSTART` without a number or above 255
     (`"0"` is accepted since 2026-12-22, the other numbers since T0496); `CURRENT-DATE"DDMMYY"`, as the special register `CURRENT-DATE` is not supported;
     `CALL-RECOVERY` and `DATA-CONTEXT`, for CICS; and those whose pages do not tell enough or whose behaviour is not
-    done here: `CMPR2`, `DE-EDIT"1"`, `DEFAULTCALLS`, `FASTCALL`, `INITCALL`, `INITIAL"2"`,
+    done here: `CMPR2`, `DE-EDIT"1"`, `DEFAULTCALLS` other than `"0"` and `"1024"`, `FASTCALL`, `INITCALL`, `INITIAL"2"`,
     `LINKALIAS` other than `"ALL"`, `LITVAL-SIZE` above `"4"` or with addresses of 8 bytes, `NLS`, `NUMPROC`,
     `OLDREADINTO`, `PROTECT-LINKAGE` and `SIGN-FIXUP` (`RWHARDPAGE` is accepted since T0217).
 - `HOSTARITHMETIC` is accepted anywhere, `NATIVE-FLOATING-POINT` before the first program (2026-12-22).

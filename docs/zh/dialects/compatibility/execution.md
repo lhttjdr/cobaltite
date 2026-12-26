@@ -40,11 +40,45 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 - 以 `BY REFERENCE` 或 `BY CONTENT` 传递的数值字面量是去掉小数点的 32 位整数：不为负时为 `COMP-X`，为负时为 `COMP`。形参必须具有相同的描述。地址为 8 字节时也是如此：Visual COBOL 和 Enterprise Developer 4.0 至 11.0 的 HRLHLHPDF804 中这句话没有条件，而旁边关于 `BY VALUE` 的那句区分了 32 位和 64 位。Visual COBOL 和 Enterprise Developer 3.0、Net Express 3.0 至 4.0、Server Express 2.0 和 Object COBOL 4.1 在这里根本不允许数值字面量。
 - NetCOBOL 的 `CALL` 参数中没有数值字面量（其 Language Reference 的 6.4.6，语法规则 8，V11.0 到 V12.2；V10.2 的 COBOL文法書 第 262 页和 V10.5 的第 264 页也是同样的规则）。因此 NetCOBOL 在那里会被拒绝。COBOL2002 以 `BY VALUE` 和 `BY CONTENT` 把数值常量作为 4 字节的二进制数传递，`BY REFERENCE` 不接受常量（拡張仕様編 的 25.4.5，使用の手引 手引編 的 17.1.3）；`BY CONTENT` 时与形参比较（[见下](README.md#constants-as-arguments-of-call-in-cobol2002)）。
 - `GOBACK` 和 `EXIT PROGRAM` 可以带 `GIVING` 或 `RETURNING`，后接整数、大小与系统区相同的数据项，或某数据项的 `ADDRESS OF`。其值放入系统区，程序自身的 `RETURN-CODE` 保持不变。没有该短语时，系统区得到 `RETURN-CODE`，与 `MOVE` 到该大小的 `COMP-5` 所放入的相同。更小的数据项会被拒绝：在 Visual COBOL 和 Enterprise Developer 3.0 至 11.0 以及 Net Express 3.0 至 4.0 和 Server Express 2.0 中，EXIT 和 STOP（HRLHLHPDF907、HRLHLHPDFC06）都要求数据项具有系统区所需的字符位置数；返回值可以小于系统区（HRLHLHPDF804）并没有说明此时系统区其余部分是什么。
-- 如果另一程序的头部没有 `RETURNING`，`CALL ... GIVING`（或 `RETURNING`，带或不带 `INTO`）需要一个大小与系统区相同的数据项，并得到系统区的字节。没有 `GIVING` 时，`RETURN-CODE` 得到系统区，如同对该大小的 `COMP-5` 进行 `MOVE`。程序返回时，该数据项的类型和 `USAGE` 必须与对方返回的内容一致：整数或 `RETURN-CODE` 为 `COMP-5`，`ADDRESS OF` 为 `USAGE POINTER`，否则与 `GIVING` 之后的数据项相同。对于数字，只看 `USAGE`。否则运行以错误停止。`COMP-5` 和 `COMP-X` 靠字节顺序区分，因此在高位字节在前的机器上不行。不是数字的数据项会被拒绝：HRLHLHPDF804 让它取得所返回内容的类型，但关于不用 `DIALECT"RM"` 的 RM/COBOL 程序的页面（Visual COBOL 8.0 的 GUID-DE0AF376）说它必须是数字，这里没有其他页面说得更多。另一程序有 `RETURNING` 时，与 IBM 相同。
+- 如果另一程序的头部没有 `RETURNING`，`CALL ... GIVING`（或 `RETURNING`，带或不带 `INTO`）需要一个大小与系统区相同的数据项，并得到系统区的字节。没有 `GIVING` 时，`RETURN-CODE` 得到系统区，如同对该大小的 `COMP-5` 进行 `MOVE`。程序返回时，该数据项的类型和 `USAGE` 必须与对方返回的内容一致：整数或 `RETURN-CODE` 为 `COMP-5`，`ADDRESS OF` 为 `USAGE POINTER`，否则与 `GIVING` 之后的数据项相同。对于数字，只看 `USAGE`。否则运行以错误停止。`COMP-5` 和 `COMP-X` 靠字节顺序区分，因此在高位字节在前的机器上不行。另一程序有 `RETURNING` 时，两个数据项的描述必须相同，与 IBM 一样。
+- 程序或方法首部的 `RETURNING` 数据项，用的就是 `CALL` 或 `INVOKE` 的 `RETURNING` 之后的数据项的存储：“the storage for the returning item is allocated in the activating source unit”（HRLHLHDPF602；较旧版本为 HRLHLHPDF307；[证据](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）。数字和其他数据项都是如此，所有版本都一样（T0661）：
+  - 被调用程序看到该数据项原有的值，第二次调用和递归调用时也是如此。如果它不设置该数据项，值保持不变。
+  - 它放入的内容立即生效，用别的名称也能看到：例如同时在 `USING` 之后的同一数据项，或方法使用的对象数据。
+  - 表的哪个元素，在程序运行之前确定，不管程序怎样改变下标。
+  - 由类库调用的方法用自己的存储保存该数据项，因为没有 `CALL` 或 `INVOKE` 给出数据项。
+  - 编译后的程序相同。程序能以别的名称看到该数据项时，Java 也只用一份存储：同时在 `USING BY REFERENCE` 之后的同一数据项、`EXTERNAL` 数据项、对象的数据。其他情况下，Java 在调用之前和之后复制该数据项，所以程序通过指针访问到的内容在调用之后才改变。`INVOKE` 的对象引用总是复制：同一对象引用同时在 `USING` 和 `RETURNING` 之后时被拒绝，除非方法只在设置返回值之前使用该形参。
+- `CALL` 的 `GIVING` 或 `RETURNING` 之后的数据项不必是数字（T0661）：
+  - 它得到所返回内容的字节，`RETURN-CODE` 保持不变。首部有 `RETURNING` 时，两个数据项的描述相同，或者一个是组项，另一个是相同大小的字母数字项（HRLHLHPDF620S007、HRLHLHPDF620S008）。否则运行在 `CALL` 处结束。
+  - 大于系统区（4 字节，地址为 8 字节时是 8 字节）的数据项在运行之前被拒绝（[UCA022](../../unspecified-behaviour.md#已登记的点)）。带 `OCCURS DEPENDING ON` 的数据项取最大长度（HRLHLHPDF620S007）；如果其中的表会移动后面的内容（`ODOSLIDE`），则被拒绝，因为各字节没有固定的位置。
+  - 关于从 RM/COBOL 迁移的 sjz1742952238557（GUID-DE0AF376）要求这里是数字，约定 1024 除外。这里不遵循它，因为语言参考没有这样的规则（[证据](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）。
+  - 编译后的程序相同。`NCHAR` 类的数据项可以使用，`USAGE NATIONAL` 的数据项和在别处一样被拒绝。Java 在运行之前拒绝 DBCS 字符的数据项、对象引用，以及描述不同的数据项。
 - `CALL ... GIVING ADDRESS OF` 将 `LINKAGE SECTION` 中某记录的地址设为系统区中的内容，该内容必须是地址。
 - Java 翻译通过系统区给出和接收以上全部内容，只有从非整数（例如 `GIVING` 之后的字母数字数据项）得到 `RETURN-CODE` 会被拒绝。
 
-使用 `RETURNING` 时，`CALL` 不改变 `RETURN-CODE`。在另一程序设置之前，其返回值为 `LOW-VALUES`，因为 IBM 的手册未对此作定义。使用 `OMITTED` 的形参是错误，`CALL` 中的 `SIZE` 和 `UNSIGNED` 不受支持。条件 `IF X IS OMITTED` 按 IBM 的规则被拒绝（[下文](#the-omitted-argument-condition)）。
+<a id="the-call-convention-1024"></a>
+### 调用约定 1024
+
+在 Micro Focus 的调用约定 1024 下，`CALL` 的 `RETURNING` 或 `GIVING` 数据项作为第一个参数以 `BY REFERENCE` 传递，排在 `USING` 的参数之前：“The first parameter is always the RETURNING item for the CALL”（Enterprise Developer 2.1 至 11.0 的 HHMXCHMIXL19，12.0 的 rmz1742952253454）。自 T0595 起，`run` 和编译后的程序都这样执行。
+
+- 以哪个约定为准：
+  - `CALL`（HRLHLHPDF804）或 `PROCEDURE DIVISION` 首部（HRLHLHDPF602）中 `CALL-CONVENTION` 的助记名；一个程序的助记名对其中包含的程序也有效（HRLHLHPDF205）；
+  - 否则是 `DEFAULTCALLS` 的约定（HRCDRHCDIR2M），默认为 0；不带值时是首部所写的约定。
+- 它改变什么：
+  - 被调用的程序看到数据项原来的值，它放入的内容立即在数据项中；
+  - `CALL` 的数据项可以是任意类型（sjz1742952238557）和任意大小；
+  - 调用者的 `RETURN-CODE` 保持不变，与所有 `GIVING` 相同（HRLHLHPDF804）；
+  - 双方都没有 `RETURNING` 时，与标准约定没有区别。
+- 在 1024 下，首部中的数据项必须是数字、指针或对象引用。其他类型在运行前被拒绝：“Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)”（sjz1742952238557，关于不带 `DIALECT"RM"` 的程序）。尚不支持原型（T0657），而 `DIALECT"RM"` 本身被拒绝。在标准约定下不遵循该页面（[原因](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)），数据项可以是任意类：语言参考只限制 `BY VALUE` 数据项的类（HRLHLHDPF602），并且有关于 `RETURNING` 之后组项的规则（HRLHLHPDF620S007）。
+- 16 个位中只接受 0 和 1024。其他位，无论单独使用还是与 1024 一起使用，都在写有它们的 `CALL`、首部或 `DEFAULTCALLS` 处被拒绝。Enterprise Developer 和 Visual COBOL 2.1 之前拒绝 1024。
+- 版本：
+  - 2.1 至 2.3 的手册说的是“使用 RM(GIVING) 时”的位 10（日文原文）；从 2.3 Update 1 起没有这个条件。这里对所有这些版本都按没有条件理解，因为关于这个位没有别的说明；
+  - Object COBOL 4.1 和 Server Express 2.0 中位 10 是保留的（`prenvi`）。没有找到 Net Express 4.0 至 5.1 和 Server Express 4.0 至 5.1 的这一页：它在那里也是保留的，这是推断。
+- 没有页面说明的情况被拒绝：只有一方有 `RETURNING`（`UCA018`）、被调用程序的约定不同（`UCA019`）、`RETURNING ADDRESS OF`（`UCA020`）和运行时系统（`UCA021`）；见[已登记的点](../../unspecified-behaviour.md#已登记的点)。
+- Java 翻译拒绝 1024：Micro Focus 的 `DEFAULTCALLS` 只用于本机 COBOL（HRCDRHCDIR2M）。
+
+### `RETURN-CODE` 和省略的参数
+
+使用 `RETURNING` 时，`CALL` 不改变 `RETURN-CODE`。对于 IBM，在另一程序设置之前，其返回值为 `LOW-VALUES`，因为手册未对此作定义；对于 Micro Focus，它是 `CALL` 的数据项所具有的值（[上文](#by-value-和-returning)）。使用 `OMITTED` 的形参是错误，`CALL` 中的 `SIZE` 和 `UNSIGNED` 不受支持。条件 `IF X IS OMITTED` 按 IBM 的规则被拒绝（[下文](#the-omitted-argument-condition)）。
 
 <a id="the-omitted-argument-condition"></a>
 ### 省略实参条件

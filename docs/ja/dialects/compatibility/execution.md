@@ -40,11 +40,45 @@ Micro Focus については、その Language Reference によります：
 - `BY REFERENCE` または `BY CONTENT` で渡される数字定数は、小数点を除いた 32 ビットの整数です：負でなければ `COMP-X`、負なら `COMP` になります。パラメータは同じ記述でなければなりません。アドレスが 8 バイトでも同じです：Visual COBOL と Enterprise Developer 4.0 から 11.0 の HRLHLHPDF804 ではこの文に条件がなく、隣の `BY VALUE` についての文は 32 ビットと 64 ビットを区別しています。Visual COBOL と Enterprise Developer 3.0、Net Express 3.0 から 4.0、Server Express 2.0、Object COBOL 4.1 では、そこに数字定数はまったく使えません。
 - NetCOBOL には `CALL` の引数に数字定数がありません（その Language Reference の 6.4.6、構文規則 8、V11.0 から V12.2。V10.2 の COBOL文法書の 262 ページと V10.5 の 264 ページも同じ規則です）。そのため NetCOBOL はそこで拒否されます。COBOL2002 は数字定数を `BY VALUE` と `BY CONTENT` で 4 バイトの 2 進数として渡し、`BY REFERENCE` では定数を取りません（拡張仕様編の 25.4.5、使用の手引 手引編の 17.1.3）。`BY CONTENT` ではパラメータと比べます（[下記](README.md#constants-as-arguments-of-call-in-cobol2002)）。
 - `GOBACK` と `EXIT PROGRAM` は、整数、システム領域の大きさを持つ項目、または項目の `ADDRESS OF` を伴う `GIVING` または `RETURNING` を持つことができます。その値はシステム領域に入り、プログラム自身の `RETURN-CODE` はそのまま残ります。この句がない場合、システム領域には `RETURN-CODE` が、その大きさの `COMP-5` への `MOVE` と同じように入ります。それより小さい項目は拒否されます：Visual COBOL と Enterprise Developer 3.0 から 11.0、および Net Express 3.0 から 4.0 と Server Express 2.0 の EXIT と STOP（HRLHLHPDF907、HRLHLHPDFC06）は、領域に必要な文字位置を持つ項目を求めています。値が領域より小さくてもよいこと（HRLHLHPDF804）は、そのとき領域の残りに何が入るかを示していません。
-- `CALL ... GIVING`（または `RETURNING`。`INTO` の有無は問わない）は、相手のプログラムの見出しに `RETURNING` がない場合、システム領域の大きさを持つ項目を必要とし、領域のバイトを受け取ります。`GIVING` がない場合、`RETURN-CODE` は、その大きさの `COMP-5` の `MOVE` として領域を受け取ります。プログラムが戻ったとき、その項目は返されたものの型と用途を持つ必要があります：整数または `RETURN-CODE` については `COMP-5`、`ADDRESS OF` については `USAGE POINTER`、それ以外は `GIVING` の後の項目の型と用途です。数値については用途だけが問題になります。そうでなければ実行はエラーで止まります。`COMP-5` と `COMP-X` はバイトの順序で区別するので、上位バイトが先にあるマシンではできません。数値でない項目は拒否されます：HRLHLHPDF804 は返されたものの型を持つとしていますが、`DIALECT"RM"` を使わない RM/COBOL プログラムについてのページ（Visual COBOL 8.0 の GUID-DE0AF376）は数値でなければならないとしており、ここにあるほかのページはそれ以上を述べていません。`RETURNING` を持つプログラムについては IBM と同じです。
+- `CALL ... GIVING`（または `RETURNING`。`INTO` の有無は問わない）は、相手のプログラムの見出しに `RETURNING` がない場合、システム領域の大きさを持つ項目を必要とし、領域のバイトを受け取ります。`GIVING` がない場合、`RETURN-CODE` は、その大きさの `COMP-5` の `MOVE` として領域を受け取ります。プログラムが戻ったとき、その項目は返されたものの型と用途を持つ必要があります：整数または `RETURN-CODE` については `COMP-5`、`ADDRESS OF` については `USAGE POINTER`、それ以外は `GIVING` の後の項目の型と用途です。数値については用途だけが問題になります。そうでなければ実行はエラーで止まります。`COMP-5` と `COMP-X` はバイトの順序で区別するので、上位バイトが先にあるマシンではできません。`RETURNING` を持つプログラムでは、IBM と同じく、両方の項目の記述が同じでなければなりません。
+- プログラムまたはメソッドの見出しの `RETURNING` の項目は、`CALL` または `INVOKE` の `RETURNING` の後の項目の記憶域そのものです："the storage for the returning item is allocated in the activating source unit"（HRLHLHDPF602、古い版では HRLHLHPDF307、[証拠](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）。数字でもほかの項目でも、どの版でも同じです（T0661）：
+  - 呼ばれるプログラムからは、項目がもともと持つ値が見えます。2 回目の呼び出しでも、再帰呼び出しでも同じです。項目を設定しなければ、値はそのまま残ります。
+  - そこに入れたものはすぐに反映され、別の名前からも見えます。たとえば `USING` の後にもある同じ項目や、メソッドが使うオブジェクトのデータです。
+  - 表のどの要素かは、プログラムが動く前に決まります。プログラムが添字を変えても同じです。
+  - クラスライブラリが呼ぶメソッドは、この項目のために自分の記憶域を持ちます。項目を渡す `CALL` や `INVOKE` がないからです。
+  - コンパイルしたプログラムも同じです。プログラムから別の名前で項目が見えるときは、Java でも記憶域は一つです。`USING BY REFERENCE` の後にもある同じ項目、`EXTERNAL` の項目、オブジェクトのデータがそうです。それ以外では、Java は呼び出しの前と後に項目をコピーするので、ポインタを通して見えるものは呼び出しの後で初めて変わります。`INVOKE` のオブジェクト参照は常にコピーします。同じものが `USING` と `RETURNING` の両方の後にあるときは、メソッドが返すものを設定する前だけパラメータを使う場合を除いて拒否します。
+- `CALL` の `GIVING` または `RETURNING` の後の項目は、数字でなくてもかまいません（T0661）：
+  - 返されたもののバイトを受け取り、`RETURN-CODE` はそのままです。見出しに `RETURNING` があるときは、両方の項目の記述が同じか、一方が集団項目でもう一方が同じ大きさの英数字項目です（HRLHLHPDF620S007、HRLHLHPDF620S008）。そうでなければ実行は `CALL` で終わります。
+  - システム領域（4 バイト、アドレスが 8 バイトなら 8 バイト）より大きい項目は実行の前に拒否します（[UCA022](../../unspecified-behaviour.md#登録済みの点)）。`OCCURS DEPENDING ON` のある項目は最大の長さになります（HRLHLHPDF620S007）。表がその後のものを動かす項目（`ODOSLIDE`）は、バイトの位置が決まらないので拒否します。
+  - RM/COBOL からの移行についての sjz1742952238557（GUID-DE0AF376）は、規則 1024 のときを除き、ここに数字を求めています。言語リファレンスにそのような規則はないので、これには従いません（[証拠](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）。
+  - コンパイルしたプログラムも同じです。`NCHAR` クラスの項目は使え、`USAGE NATIONAL` の項目はほかの場所と同じく拒否します。Java は、DBCS 文字の項目、オブジェクト参照、記述の異なる項目を実行の前に拒否します。
 - `CALL ... GIVING ADDRESS OF` は、`LINKAGE SECTION` のレコードのアドレスを、システム領域にあるものに設定します。それはアドレスでなければなりません。
 - Java への変換は、システム領域を通してこれらすべてを与え、受け取ります。ただし、整数でないもの（`GIVING` の後の英数字項目など）から `RETURN-CODE` を得ることは拒否します。
 
-`RETURNING` を使うと、`RETURN-CODE` は `CALL` によって変わりません。相手のプログラムが返すものは、そのプログラムが設定するまでは `LOW-VALUES` です。IBM のマニュアルがこれを未定義としているためです。`OMITTED` のパラメータを使うことはエラーで、`CALL` の `SIZE` と `UNSIGNED` はサポートしていません。条件 `IF X IS OMITTED` は IBM の規則では拒否します（[後述](#the-omitted-argument-condition)）。
+<a id="the-call-convention-1024"></a>
+### 呼び出し規則 1024
+
+Micro Focus の呼び出し規則 1024 では、`CALL` の `RETURNING` または `GIVING` の項目が最初のパラメータとして、`USING` のものより前に `BY REFERENCE` で渡されます："The first parameter is always the RETURNING item for the CALL"（Enterprise Developer 2.1 から 11.0 の HHMXCHMIXL19、12.0 の rmz1742952253454）。T0595 から、`run` とコンパイルしたプログラムはこのとおりに動きます。
+
+- どの規則が使われるか：
+  - `CALL`（HRLHLHPDF804）または `PROCEDURE DIVISION` 見出し（HRLHLHDPF602）にある `CALL-CONVENTION` の呼び名。プログラムの呼び名は、その中のプログラムでも有効です（HRLHLHPDF205）。
+  - なければ `DEFAULTCALLS` の規則（HRCDRHCDIR2M）で、既定は 0 です。値がなければ、見出しが挙げる規則です。
+- 何が変わるか：
+  - 呼ばれたプログラムは項目が持っていた値を見ます。そこに入れたものはすぐに項目に入ります。
+  - `CALL` の項目は任意の型と大きさにできます（sjz1742952238557）。
+  - 呼んだプログラムの `RETURN-CODE` は、すべての `GIVING` と同じくそのままです（HRLHLHPDF804）。
+  - どちらにも `RETURNING` がなければ、標準の規則と変わりません。
+- 1024 では、見出しの項目は数字、ポインタ、オブジェクト参照のいずれかでなければなりません。ほかは実行の前に拒否します："Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)"（sjz1742952238557、`DIALECT"RM"` のないプログラムについて）。プロトタイプはまだサポートしておらず（T0657）、`DIALECT"RM"` 自体も拒否します。標準の規則ではこのページに従わず（[理由](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）、項目はどの字類でもかまいません。言語リファレンスが字類を制限するのは `BY VALUE` の項目だけで（HRLHLHDPF602）、`RETURNING` の後の集団項目についての規則もあります（HRLHLHPDF620S007）。
+- 16 ビットのうち受け付けるのは 0 と 1024 だけです。ほかのビットは、単独でも 1024 と一緒でも、`CALL`、見出し、`DEFAULTCALLS` にある箇所で拒否します。Enterprise Developer と Visual COBOL 2.1 より前では 1024 を拒否します。
+- 版：
+  - 2.1 から 2.3 の本は、ビット 10 を「RM(GIVING) を使用するとき」のこととして述べています。2.3 Update 1 からはこの条件がありません。このビットについてほかに何も書かれていないので、どの版も条件なしと読みます。
+  - Object COBOL 4.1 と Server Express 2.0 ではビット 10 は予約です（`prenvi`）。Net Express 4.0 から 5.1 と Server Express 4.0 から 5.1 のページは見つかりませんでした。そこでも予約だというのは推定です。
+- ページが決めていないものは拒否します：一方だけの `RETURNING`（`UCA018`）、呼ばれるプログラムの別の規則（`UCA019`）、`RETURNING ADDRESS OF`（`UCA020`）、実行時システム（`UCA021`）。[登録済みの点](../../unspecified-behaviour.md#登録済みの点)を参照してください。
+- Java への変換は 1024 を拒否します：Micro Focus の `DEFAULTCALLS` はネイティブ COBOL だけのものです（HRCDRHCDIR2M）。
+
+### `RETURN-CODE` と省略されたパラメータ
+
+`RETURNING` を使うと、`RETURN-CODE` は `CALL` によって変わりません。IBM では、相手のプログラムが返すものは、そのプログラムが設定するまでは `LOW-VALUES` です。マニュアルがこれを未定義としているためです。Micro Focus では、`CALL` の項目が持つ値です（[前述](#by-value-と-returning)）。`OMITTED` のパラメータを使うことはエラーで、`CALL` の `SIZE` と `UNSIGNED` はサポートしていません。条件 `IF X IS OMITTED` は IBM の規則では拒否します（[後述](#the-omitted-argument-condition)）。
 
 <a id="the-omitted-argument-condition"></a>
 ### 省略引数条件

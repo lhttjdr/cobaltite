@@ -421,7 +421,7 @@ fn refused_service(programs: &[cobaltite_ir::Program], o: &OpenTp1) -> Option<(u
             format!("{} parameters", p.parameters.len())
         } else if p.by_value.iter().any(Option::is_some) {
             "a parameter BY VALUE".to_string()
-        } else if p.returning.is_some() {
+        } else if p.returning.is_some() || p.returning_is_first && p.has_giving {
             "RETURNING".to_string()
         } else if let Some(n) = [1, 3].into_iter().find(|&n| length_is_little(p, n).is_none()) {
             format!("{}, which does not start with a binary item of 4 bytes, PIC S9(9) COMP", p.parameters[n])

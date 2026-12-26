@@ -238,6 +238,17 @@ pub extern "C" fn cbl_entered(ctx: &mut Ctx, id: u32, k: u32) {
     }
 }
 
+/// [MF] A CALL with the call convention 1024 of a name in an item, which no program has: the run ends if it is a routine
+/// of the run-time system, as in the interpreter (`cobaltite_description::services`).
+#[no_mangle]
+pub unsafe extern "C" fn cbl_with_1024(ctx: &mut Ctx, name: *const u8, len: u64) {
+    let name = name_in(ctx, name, len);
+    let refused = cobaltite_description::services::refused_with_1024(&name, &ctx.meta.programs[0].unspecified);
+    if let Some(text) = refused {
+        ctx.fail(&text);
+    }
+}
+
 /// A CALL without ON EXCEPTION of a program which is not there.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_no_program(ctx: &mut Ctx, name: *const u8, len: u64) -> ! {

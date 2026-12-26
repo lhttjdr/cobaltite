@@ -44,6 +44,8 @@ pub(crate) struct Sharing {
     /// For each program and those in it: whether they use or change each
     /// parameter.
     pub parameters: Vec<Vec<(bool, bool)>>,
+    /// [MF] The same for the item of RETURNING of each program, whose number is the one after those (`parameter_of`).
+    returning: Vec<(bool, bool)>,
     /// The numbers of the parameters of each program which are shared.
     pub shared: Vec<HashSet<usize>>,
     /// The records which have to be areas for that, by the program which has
@@ -163,6 +165,7 @@ impl World<'_> {
             };
             let found = (0..lowered.parameters.len()).map(of).collect();
             self.sharing.parameters.push(found);
+            self.sharing.returning.push(of(lowered.parameters.len()));
         }
         let reached = |i: usize| self.reached[i].iter().copied().chain([i]).flat_map(|j| direct[j].clone()).collect();
         self.sharing.accesses = (0..count).map(reached).collect();
@@ -173,13 +176,75 @@ impl World<'_> {
         while let Some(at) = left.iter().position(|&i| !left.iter().any(|&j| j != i && calls[j].contains(&i))) {
             let program = left.remove(at);
             for b in &all[program].1.blocks {
-                if let End::Call { program: name, arguments, .. } = &b.end {
+                if let End::Call { program: name, arguments, returning, .. } = &b.end {
+                    let returned = if let Some(ir::Returning::Item(to)) = returning { Some(to) } else { None };
                     for id in self.programs_called(program, name) {
-                        self.find_shared(program, id, arguments);
+                        self.find_shared(program, id, arguments, returned);
+                    }
+                }
+                // [MF] The item of RETURNING of a method, with what INVOKE passes and the data of the object. Object
+                // references have no bytes to share.
+                if let End::Invoke(i) = &b.end {
+                    let (ir::Returning::Item(to), Some(arguments)) = (&i.returning, &i.cobol) else { continue };
+                    if matches!(&*to.kind, cobaltite_runtime::Kind::Object) {
+                        continue;
+                    }
+                    for id in self.methods_invoked(program, i) {
+                        if all[id].1.returning_storage.is_some() {
+                            self.find_shared(program, id, arguments, Some(to));
+                        }
                     }
                 }
             }
         }
+        self.share_passed_on();
+    }
+
+    /// A recursive program has one object, whose own storage for a parameter is given back after a call of it (`recursion.rs`),
+    /// with what it had before. So a parameter which it passes on to one which is shared is shared as well: then each call
+    /// has storage of its own for it, if not that of an argument.
+    fn share_passed_on(&mut self) {
+        let all = self.all.clone();
+        loop {
+            let mut more = Vec::new();
+            for (caller, (there, lowered)) in all.iter().enumerate().filter(|(_, (_, l))| l.is_recursive) {
+                for b in &lowered.blocks {
+                    let End::Call { program: name, arguments, returning, .. } = &b.end else { continue };
+                    for id in self.programs_called(caller, name) {
+                        let mut given: Vec<(usize, &Place)> = arguments.iter().take(all[id].1.parameters.len()).map(|a| &a.place).enumerate().collect();
+                        if let Some(ir::Returning::Item(to)) = returning {
+                            given.push((all[id].1.parameters.len(), to));
+                        }
+                        for (n, a) in given {
+                            let Area::Parameter(m) = a.area else { continue };
+                            if self.sharing.shared[id].contains(&n) && !self.sharing.shared[caller].contains(&m) {
+                                more.extend(parameter_of(there, lowered, m).map(|own| (caller, m, first_of(there, own))));
+                            }
+                        }
+                    }
+                }
+            }
+            if more.is_empty() {
+                break;
+            }
+            for (caller, m, own) in more {
+                self.sharing.shared[caller].insert(m);
+                self.sharing.areas[caller].insert(own);
+            }
+        }
+    }
+
+    /// The methods written in COBOL which an INVOKE can be for: all with its name, as in `Translator::invoke`.
+    fn methods_invoked(&self, program: usize, invoke: &ir::Invoke) -> Vec<usize> {
+        let name = match &invoke.method {
+            Some(ir::Operand::Text(name)) => crate::encoded::literal_name(self.all[program].1, name).ok(),
+            _ => None,
+        };
+        let is_it = |id: &usize| match self.unit(*id) {
+            ir::Unit::Method(m) => name.as_ref().is_none_or(|n| m.name.eq_ignore_ascii_case(n.as_str())),
+            _ => false,
+        };
+        (0..self.all.len()).filter(is_it).collect()
     }
 
     /// The parameters whose address is used, see [`Sharing::addressed`].
@@ -226,29 +291,33 @@ impl World<'_> {
         std::iter::successors(Some(program), |&i| self.parents[i]).any(|i| i == other)
     }
 
-    fn find_shared(&mut self, caller: usize, id: usize, arguments: &[ir::Argument]) {
+    fn find_shared(&mut self, caller: usize, id: usize, arguments: &[ir::Argument], returned: Option<&Place>) {
         let all = self.all.clone();
         let (there, lowered) = all[id];
         let unit = self.sharing.units[id];
-        let parameters = self.sharing.parameters[id].clone();
+        let mut parameters = self.sharing.parameters[id].clone();
+        parameters.push(self.sharing.returning[id]);
+        // What is given to each parameter. [MF] The item of RETURNING is one more.
+        let mut given: Vec<(usize, &Place)> = arguments.iter().take(lowered.parameters.len()).map(|a| &a.place).enumerate().collect();
+        given.extend(returned.filter(|_| lowered.returning_storage.is_some()).map(|to| (lowered.parameters.len(), to)));
         // A parameter whose address the program uses is at the place of the argument, which
         // so has an address: its record is in an area.
-        for (n, a) in arguments.iter().enumerate() {
+        for &(n, a) in &given {
             let is_based = lowered.based.iter().any(|b| b.parameter == Some(n));
-            if let (true, Some(Root::Record(root))) = (is_based, self.root(caller, &a.place)) {
-                let owner = self.owner(caller, a.place.area);
+            if let (true, Some(Root::Record(root))) = (is_based, self.root(caller, a)) {
+                let owner = self.owner(caller, a.area);
                 self.sharing.areas[owner].insert(root);
             }
         }
         let items = &all[caller].0.items;
-        let known = |(n, a): (usize, &ir::Argument)| {
+        let known = |&(n, a): &(usize, &Place)| {
             let (is_used, changes) = *parameters.get(n)?;
-            let Some(Root::Record(root)) = self.root(caller, &a.place).filter(|_| is_used) else { return None };
-            let x = extent(items, &a.place);
+            let Some(Root::Record(root)) = self.root(caller, a).filter(|_| is_used) else { return None };
+            let x = extent(items, a);
             let own = first_of(there, parameter_of(there, lowered, n)?);
-            Some((n, root, own, x.address..x.address + x.size, changes, self.owner(caller, a.place.area)))
+            Some((n, root, own, x.address..x.address + x.size, changes, self.owner(caller, a.area)))
         };
-        let passed: Vec<_> = arguments.iter().enumerate().filter_map(known).collect();
+        let passed: Vec<_> = given.iter().filter_map(known).collect();
         let is_near = self.sharing.units[caller] == unit;
         let (mut shared, mut aliases) = (HashSet::new(), HashSet::new());
         for (i, (_, root, own, addresses, changes, _)) in passed.iter().enumerate() {
@@ -272,19 +341,22 @@ impl World<'_> {
         }
         // A parameter whose address is used is the storage of the argument.
         let addressed = self.sharing.addressed[id].clone();
-        for (n, a) in arguments.iter().enumerate().filter(|(n, _)| addressed.contains(n)) {
+        for &(n, a) in given.iter().filter(|(n, _)| addressed.contains(n)) {
             let Some(own) = parameter_of(there, lowered, n) else { continue };
             self.sharing.shared[id].insert(n);
             self.sharing.areas[id].insert(first_of(there, own));
-            if let Some(Root::Record(root)) = self.root(caller, &a.place) {
-                let owner = self.owner(caller, a.place.area);
+            if let Some(Root::Record(root)) = self.root(caller, a) {
+                let owner = self.owner(caller, a.area);
                 self.sharing.areas[owner].insert(root);
             }
         }
         // Storage where a pointer says can be freed, or be somewhere else, during the call: the
-        // parameter is that storage.
-        for (i, (_, root, _, _, _, owner)) in passed.iter().enumerate() {
-            if all[*owner].1.based.iter().any(|b| b.record == *root) {
+        // parameter is that storage. [MF] So is the item of RETURNING where others than the program or method which
+        // calls can use it by its name: EXTERNAL, or data of an object or of a program around it.
+        let is_external = returned.is_some_and(|to| matches!(to.area, Area::External(_)));
+        for (i, (n, root, _, _, _, owner)) in passed.iter().enumerate() {
+            let is_named_elsewhere = *n == lowered.parameters.len() && (is_external || *owner != caller);
+            if is_named_elsewhere || all[*owner].1.based.iter().any(|b| b.record == *root) {
                 shared.insert(i);
             }
         }
@@ -337,9 +409,11 @@ impl World<'_> {
     }
 }
 
-/// The item of a parameter.
+/// The item of a parameter. One more is the item of RETURNING, see `cobaltite_ir::Program::returning_storage`.
 pub(crate) fn parameter_of(p: &Program, lowered: &ir::Program, n: usize) -> Option<ItemId> {
-    let name = &lowered.parameters[n];
+    let Some(name) = lowered.parameters.get(n) else {
+        return lowered.returning.as_ref().filter(|r| r.area == ir::Area::Parameter(n)).and_then(|r| r.item);
+    };
     p.own_items.clone().find(|&i| {
         let item = &p.items[i];
         item.section == cobaltite_semantics::Section::Linkage

@@ -1119,7 +1119,9 @@ impl Lowerer<'_> {
             let place = self.place_in(Some(target), &node, Vec::new())?;
             arguments.push(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false });
         }
-        Ok(End::Call { program, arguments, returning: None, then, otherwise: None })
+        // [MF] The precompiler writes a CALL without a call convention, which gets that of DEFAULTCALLS (HRCDRHCDIR2M).
+        let convention = Convention { returning_is_first: self.has_returning_first(None)?, end: None };
+        Ok(End::Call { program, arguments, returning: None, convention, then, otherwise: None })
     }
 
     /// The descriptor of ANSI dynamic SQL which a clause names (Pro*COBOL Programmer's Guide

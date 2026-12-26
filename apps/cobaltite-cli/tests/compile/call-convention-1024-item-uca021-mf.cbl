@@ -1,0 +1,28 @@
+      $SET DEFAULTCALLS"1024"
+      * A routine of the run-time system (HHMXCHMIXL19), at the CALL.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN1024.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SPECIAL-NAMES.
+           CALL-CONVENTION 1024 IS RMCALL.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 R PIC X(5) VALUE 'first'.
+       01 NAM PIC X(8) VALUE 'SQLADR'.
+       PROCEDURE DIVISION.
+           DISPLAY 'start'
+           CALL RMCALL NAM USING R
+           DISPLAY 'not here'
+           STOP RUN.
+       END PROGRAM MAIN1024.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SUB1024.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 LR PIC X(5).
+       PROCEDURE DIVISION USING LR.
+           DISPLAY LR
+           GOBACK.
+       END PROGRAM SUB1024.

@@ -1,0 +1,4 @@
+start
+SUB1024 has the call convention 0, but is called with 1024
+(UCA019 unspecified.calls.other-convention-in-called-program-mf
+!not here

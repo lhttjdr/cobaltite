@@ -117,6 +117,8 @@ const SWITCHES: &str = "CobolSwitches";
 /// The source of the class `Cobol`, which the generated classes need.
 pub const RUNTIME: &str = include_str!("Cobol.java");
 
+/// Why a program with the call convention 1024 of Micro Focus is not translated, by a mnemonic name or by DEFAULTCALLS.
+pub const CALL_CONVENTION_1024: &str = "not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)";
 /// Why a program with parameters and NOPARAMCOUNTCHECK of Micro Focus is not translated.
 pub const NO_PARAMETER_COUNT_CHECK: &str = "not supported in Java: NOPARAMCOUNTCHECK with parameters, as Java does not check the number of \
 arguments of a call, nor parameters of a main program which get no storage, which the interpreter refuses then (HRCDRHCDIR51)";
@@ -350,7 +352,11 @@ fn translate_into(models: &[&sem::Model], options: Options, accepted: &mut Vec<A
         }
         let gives = |b: &ir::Block| matches!(b.end, ir::End::Call { returning: Some(ir::Returning::Item(_)), .. });
         let is_rm = lowered.rules.by_value == ir::ByValue::GivingByReference;
-        if lowered.has_giving || is_rm && lowered.blocks.iter().any(gives) {
+        // [MF] The Java runtime has the standard call convention only (T0595).
+        let with_1024 = |b: &ir::Block| matches!(b.end, ir::End::Call { convention, .. } if convention.returning_is_first);
+        if lowered.returning_is_first || lowered.blocks.iter().any(with_1024) {
+            errors.extend(syntax::error::<()>(&program.node, CALL_CONVENTION_1024).err());
+        } else if lowered.has_giving || is_rm && lowered.blocks.iter().any(gives) {
             let text = "not supported in Java: GIVING as one more argument BY REFERENCE, as RM/COBOL has it (run.by-value = \"giving-by-reference\")";
             errors.extend(syntax::error::<()>(&program.node, text).err());
         }
@@ -658,6 +664,8 @@ struct Translator<'a> {
     /// The local variables for the places without an item which a PERFORM of a parameterized
     /// section sets, by their addresses: see `sections.rs`.
     temporaries: HashMap<usize, String>,
+    /// What a CALL gives is read into local variables first, as the program which is called can be this one: see `calls.rs`.
+    keeps_given: bool,
     /// The operations which compute the arguments of parameterized sections, by the addresses
     /// of the places which they set.
     temporary_writes: HashMap<usize, Vec<&'a ir::Operation>>,
@@ -771,6 +779,7 @@ impl<'a> Translator<'a> {
             // Who calls it looks at it.
             uses_return_code: world.uses_return_code && world.is_called(id),
             temporaries: HashMap::new(),
+            keeps_given: false,
             temporary_writes,
             counters: Vec::new(),
             sql_statements: Vec::new(),

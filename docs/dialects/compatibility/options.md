@@ -68,7 +68,7 @@ How a directive of Micro Focus is written (HRCDRHCDIR0X and HHBUCHCOMP08 of Visu
 
 Each of the 369 directives which have a syntax diagram in Visual COBOL 11.0, 376 names with their synonyms (371 of its 430 pages, HRCDRHCDIR01) was compared with the options here, by its name, its `NO` form and the values of its parameter. 103 of them had no rule then (2026-12-17) and were refused as unknown, unless their default form was accepted without effect: 62 for .NET and JVM code (`IL…`, `JVM…`, `JAVA-…`, `DOTNET`, `MANAGED-FNC-PARAM-BY`), which Cobaltite does not produce, and 41 others; those which still have none are refused as unknown.
 
-**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 180 are accepted, 33 are refused in part and 64 are refused whole (`ARITHMETIC"OSVS"` is accepted since 2026-12-22, `LIBRARIAN` and `PANVALET` too, so are `HOSTARITHMETIC`, `NATIVE-FLOATING-POINT` and `SSRANGE"3"` (see the audit below), and `NCHAR` and `JAPANESE` but at level 1; `PARAMCOUNTCHECK` and `PRESERVECASE` are accepted whole since then, see "Undefined cases refused when they happen", and `KEYCHECK` and `STICKY-LINKAGE` too, see "Run-time directives, second batch", and `RWHARDPAGE`, see "Report pages and Initial directives", and `DIRECTIVES-IN-COMMENTS`, see "Directives in comment lines", and `DBSPACE"MIXED"` (from 2.3 Update 1), see "National and DBCS items of Micro Focus"). Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
+**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 180 are accepted, 34 are refused in part and 63 are refused whole (`ARITHMETIC"OSVS"` is accepted since 2026-12-22, `LIBRARIAN` and `PANVALET` too, so are `HOSTARITHMETIC`, `NATIVE-FLOATING-POINT` and `SSRANGE"3"` (see the audit below), and `NCHAR` and `JAPANESE` but at level 1; `PARAMCOUNTCHECK` and `PRESERVECASE` are accepted whole since then, see "Undefined cases refused when they happen", and `KEYCHECK` and `STICKY-LINKAGE` too, see "Run-time directives, second batch", and `RWHARDPAGE`, see "Report pages and Initial directives", and `DIRECTIVES-IN-COMMENTS`, see "Directives in comment lines", and `DBSPACE"MIXED"` (from 2.3 Update 1), see "National and DBCS items of Micro Focus"). Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
 
 How it was tested:
 
@@ -79,7 +79,7 @@ How it was tested:
 Refused whole (all forms but `NO`):
 
 - 33 for .NET and JVM code, which Cobaltite does not produce: `DOTNET`, `ILSTATIC` and 31 other `IL…` directives.
-- 31 others, each with the reason given in this section or in the tests of `options.rs`:
+- 30 others, each with the reason given in this section or in the tests of `options.rs`:
 
 | Directive | Page | Directive | Page |
 |---|---|---|---|
@@ -91,14 +91,13 @@ Refused whole (all forms but `NO`):
 | `COBFSTATCONV` | HRCDRHCDIR1W | `OLDCOPY` | HRCDRHCDIR90 |
 | `DATA-CONTEXT` | HRCDRHCDIR2D | `OLDREADINTO` | HRCDRHCDIR4R |
 | `DB2` | HRCDRHCDIR7Z | `OUTDD` | HRCDRHCDIR4Z |
-| `DEFAULTCALLS` | HRCDRHCDIR2M | `PCOMP` | HRCDRHCDIRC1 |
-| `DG` | HRCDRHCDIR2O | `PROTECT-LINKAGE` | HRCDRHCDIR5A |
-| `FASTCALL` | HRCDRHCDIR30 | `SIGN-FIXUP` | HRCDRHCDIR98 |
-| `FCDREG` | HRCDRHCDIR34 | `USE` | HRCDRHCDIR74 |
-| `HOSTFD` | HRCDRHCDIR8S | `WB` | HRCDRHCDIR78 |
-| `INDD` | HRCDRHCDIR3O | `WB2` | HRCDRHCDIR79 |
-| `INITCALL` | HRCDRHCDIR3Q | `WB3` | HRCDRHCDIR7A |
-| `ISO2002` | HRCDRHCDIR3V | | |
+| `DG` | HRCDRHCDIR2O | `PCOMP` | HRCDRHCDIRC1 |
+| `FASTCALL` | HRCDRHCDIR30 | `PROTECT-LINKAGE` | HRCDRHCDIR5A |
+| `FCDREG` | HRCDRHCDIR34 | `SIGN-FIXUP` | HRCDRHCDIR98 |
+| `HOSTFD` | HRCDRHCDIR8S | `USE` | HRCDRHCDIR74 |
+| `INDD` | HRCDRHCDIR3O | `WB` | HRCDRHCDIR78 |
+| `INITCALL` | HRCDRHCDIR3Q | `WB2` | HRCDRHCDIR79 |
+| `ISO2002` | HRCDRHCDIR3V | `WB3` | HRCDRHCDIR7A |
 
 Refused in part (some values, or the `NO` form of a directive which is on by default):
 
@@ -114,6 +113,7 @@ Refused in part (some values, or the `NO` form of a directive which is on by def
 | `DATACOMPRESS` | HRCDRHCDIR2E | `"1"`, `"3"` |
 | `DBCS` | HRCDRHCDIR2I | without a value |
 | `DE-EDIT` | HRCDRHCDIR2K | without a value, `"1"`, `"3"` |
+| `DEFAULTCALLS` | HRCDRHCDIR2M | every number but `"0"` and `"1024"`; `"1024"` before 2.1 |
 | `FDCLEAR` | HRCDRHCDIR35 | `"2"`, `"3"` |
 | `FILETYPE` | HRCDRHCDIR37 | `"1"`, `"3"` to `"6"`, `"8"` to `"21"` |
 | `IDXFORMAT` | HRCDRHCDIR3N | without a value, `"2"`; the others but `"0"` and `"8"` where an indexed file is opened ([execution.md](execution.md#the-file-handler-configuration-of-micro-focus)) |

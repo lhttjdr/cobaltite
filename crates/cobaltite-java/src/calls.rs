@@ -19,7 +19,7 @@ use cobaltite_semantics::ItemId;
 use crate::areas::assigned;
 use crate::data::size_of;
 use crate::nest::Program;
-use crate::numbers::{field_type, Num, Type, PRIMARY, UNARY};
+use crate::numbers::{field_type, Num, Type, ADDITIVE, PRIMARY, UNARY};
 use crate::places::{floating_of, number_of};
 use crate::sharing::{parameter_of, Sharing};
 use crate::statements::Reach;
@@ -364,7 +364,9 @@ impl<'a> Translator<'a> {
             let item = parameter_of(p, self.ir, n).expect("was found for the header");
             described(item, sharing.shared[self.id].contains(&n), changes, self.sets_parameter_first(n))
         };
-        let returning = self.ir.returning.as_ref().map(|r| described(r.item.expect("it is an item"), false, true, false));
+        let n = self.ir.parameters.len();
+        let is_set_first = self.ir.returning_storage.is_some() && self.sets_parameter_first(n);
+        let returning = self.ir.returning.as_ref().map(|r| described(r.item.expect("it is an item"), sharing.shared[self.id].contains(&n), true, is_set_first));
         let declaratives = self.declaratives.clone();
         Interface { program: p, ir: self.ir, returning, parameters: sharing.parameters[self.id].iter().enumerate().map(parameter).collect(), declaratives }
     }
@@ -983,6 +985,13 @@ impl<'a> Translator<'a> {
             self.method.line(format!("if (true) {{\n    throw new IllegalStateException({text});\n}}"));
             return Ok(());
         }
+        // [MF] What Java has in other forms than its bytes.
+        if let Some(Returning::Item(a)) = call.returning.filter(|_| self.invoked.is_none() && self.ir.rules.by_value == ByValue::SystemArea) {
+            // Items with national or DBCS characters are refused before: by the lowering, and in `translate`.
+            if matches!(&*a.kind, Kind::Object) {
+                return self.no(format!("CALL of {name} with {} after RETURNING, which is an object reference", a.name));
+            }
+        }
         let copy_of = |p: &Place| call.copy_of(p);
         // The program gets the storage, and so also what is after the last
         // occurrence of an OCCURS DEPENDING ON.
@@ -1023,6 +1032,11 @@ impl<'a> Translator<'a> {
             self.method.line(format!("Object[] {frame} = {object}.saveFrame();"));
         }
         let is_based = |p: &Parameter| to.ir.based.iter().any(|b| b.record == p.item && b.parameter.is_some());
+        // The parameters of a program which can be running can be what the call gives, in another order: all of it is read,
+        // and each view of shared storage made, before any of them is given something.
+        self.keeps_given = is_again;
+        let mut later: Vec<String> = Vec::new();
+        let (returned_to, returned) = self.give_returning(id, call, &object)?;
         for (a, passing, p) in &passed {
             if is_based(p) {
                 continue;
@@ -1050,12 +1064,22 @@ impl<'a> Translator<'a> {
                         let (first, size) = self.piece_code(a.item.expect("an item which is shared"))?;
                         format!("Cobol.shareWith({object}.{}, {area}, {first}, {size})", p.name.as_ref().expect("a parameter which is used"))
                     }
-                    Some(area) => format!("{object}.{}.shareWith({area})", p.name.as_ref().expect("a parameter which is used")),
+                    Some(area) => {
+                        let area = self.shared_view(area);
+                        format!("{object}.{}.shareWith({area})", p.name.as_ref().expect("a parameter which is used"))
+                    }
                     // Its bytes need not be a number, and the program does not read them.
                     None if p.is_set_first && !p.is_area && p.size == a.size && a.part.is_none() => continue,
                     None => self.pass(id, p, a, &object)?,
                 },
             };
+            match is_again {
+                true => later.push(code),
+                false => self.method.line(code + ";"),
+            }
+        }
+        self.keeps_given = false;
+        for code in later.into_iter().chain(returned) {
             self.method.line(code + ";");
         }
         let mut copies = self.tell_addresses(id, call, &object)?;
@@ -1090,8 +1114,10 @@ impl<'a> Translator<'a> {
                     given.push(p);
                 }
             }
-            if let (Some(Returning::Item(_)), Some(p)) = (call.returning, &to.returning) {
-                given.push(p);
+            if let (Some(Returning::Item(a)), Some(p)) = (call.returning, &to.returning) {
+                if !self.is_same_storage(p, a)? {
+                    given.push(p);
+                }
             }
             for p in given {
                 let Some(field) = &p.name else { continue };
@@ -1199,10 +1225,13 @@ impl<'a> Translator<'a> {
                         None
                     }
                 },
-                // Of others the bytes, as the item is described as what was given.
+                // Of others the bytes, as the item is described as what was given. A text without the spaces at its
+                // end, as in `take_back`.
                 Some(Returning::Item(a)) => {
                     let value = if size < 8 { format!("({area} & 0xFFFFFFFFL)") } else { area.clone() };
-                    let code = self.put_bytes(a, &format!("Cobol.pointerBytes({value}, {size}, {little}, \"\")"))?;
+                    let bytes = format!("Cobol.pointerBytes({value}, {size}, {little}, \"\")");
+                    let keeps_all = a.item.is_some_and(|i| self.program.items[i].is_group()) || Format::of(a).is_some();
+                    let code = self.put_bytes(a, &if keeps_all { bytes } else { format!("Cobol.strip({bytes})") })?;
                     self.method.line(code + ";");
                     None
                 }
@@ -1229,11 +1258,20 @@ impl<'a> Translator<'a> {
             }
         }
         if let (Some(Returning::Item(a)), Some(p)) = (call.returning, &to.returning) {
-            if p.name.is_none() {
+            if p.name.is_some() {
+                let a = returned_to.unwrap_or_else(|| Place { cut: None, ..a.clone() });
+                if !self.is_same_storage(p, &a)? {
+                    let from = backs.get(&p.item).cloned();
+                    // [MF] The same storage, which the CALL copies: all the bytes come back. Else the value is moved.
+                    let code = match to.ir.returning_storage {
+                        Some(_) => self.take_back(id, p, &a, &object, from)?,
+                        None => self.take_returned(id, p, &a, &object, from)?,
+                    };
+                    self.method.line(code + ";");
+                }
+            } else if to.ir.returning_storage.is_none() {
                 return self.no(format!("CALL with RETURNING of {name}, which does not set what it returns"));
             }
-            let code = self.take_returned(id, p, a, &object, backs.get(&p.item).cloned())?;
-            self.method.line(code + ";");
         }
         if let (Some(Returning::Item(a)), None, None) = (call.returning, &to.returning, area) {
             if !is_outer {
@@ -1284,6 +1322,53 @@ impl<'a> Translator<'a> {
             return self.no(format!("CALL with {}, which is shorter than the parameter", a.name));
         }
         self.area_of(item, a).map(Some)
+    }
+
+    /// Whether the parameter is the storage of the item during the call, so that nothing is copied back.
+    fn is_same_storage(&mut self, p: &Parameter, a: &Place) -> Result<bool> {
+        Ok(self.shared_storage(p, &Place { cut: None, ..a.clone() })?.is_some())
+    }
+
+    /// `value`, in a local variable if the program which is called can be running: see `keeps_given`.
+    fn kept(&mut self, value: String) -> String {
+        if !self.keeps_given {
+            return value;
+        }
+        let name = self.method.names.add("before");
+        self.method.line(format!("var {name} = {value};"));
+        name
+    }
+
+    /// The area which a parameter is to share. If the program which is called can be running, `area` can be a parameter of
+    /// it, which gets other storage: then a view of the storage which it is now.
+    fn shared_view(&mut self, area: String) -> String {
+        if !self.keeps_given {
+            return area;
+        }
+        let name = self.method.names.add("view");
+        self.method.line(format!("Cobol.Area {name} = {area}.shifted(0);"));
+        name
+    }
+
+    /// The place with each subscript which is no literal in a local variable, declared here: the occurrence which it is
+    /// now, whatever the program which is called does to the subscripts. One out of range ends the program here.
+    fn held_place(&mut self, a: &Place) -> Result<Place> {
+        let mut a = a.clone();
+        for s in &mut a.subscripts {
+            if crate::places::literal(&s.value).is_some() {
+                continue;
+            }
+            let value = self.integer(&s.value)?;
+            let name = self.method.names.add("at");
+            self.method.line(format!("int {name} = Objects.checkIndex({} - 1, {}) + 1;", value.at(ADDITIVE), s.max));
+            // As the places which the IR makes for itself, far from those.
+            let address = usize::MAX - self.temporaries.len();
+            self.temporaries.insert(address, name.clone());
+            let kind = Rc::new(Kind::Number(cobaltite_runtime::Number::counter(9)));
+            let area = ir::Area::Own;
+            s.value = ir::Expression::Item(Place { name, area, address, size: 4, kind, subscripts: Vec::new(), cut: None, slides: None, part: None, item: None });
+        }
+        Ok(a)
     }
 
     /// A parameter whose address the program uses is where the argument is, and has its address,
@@ -1356,6 +1441,61 @@ impl<'a> Translator<'a> {
         Format::of_item(&to.ir.rules, to.program, p.item)?.java(p.size)
     }
 
+    /// The value of an item in the Java type of the field of a parameter, where both hold the same number or pointer. None
+    /// where the bytes have to be given instead.
+    fn value_for(&mut self, id: usize, p: &Parameter, a: &Place) -> Result<Option<String>> {
+        let is_pointer = is_same_pointer(&self.interfaces[id], p, a);
+        if !is_pointer && !is_same_number(&self.interfaces[id], p, a) {
+            return Ok(None);
+        }
+        let there = self.parameter_type(id, p);
+        let here = self.format_of(a).and_then(|f| f.java(a.size));
+        let code = self.path(a)?;
+        Ok(if is_pointer { Some(code) } else { here.zip(there).and_then(|(here, there)| as_type(code, here, there)) })
+    }
+
+    /// [MF] What gives the item of RETURNING of the program what is in the one of the CALL or INVOKE: they are the same
+    /// storage (`cobaltite_ir::Program::returning_storage`). Where something else can see it during the call, such as a
+    /// parameter with the same argument, Java shares it as well (`sharing.rs`); else it copies it before the call and, by
+    /// `take_back`, after it. Object references cannot be shared: refused, unless nothing can tell (`is_told_apart`). The place is
+    /// that of the item, whose occurrence is found here once. No code if the program does not use the item, or sets it
+    /// before it reads it or ends.
+    fn give_returning(&mut self, id: usize, call: &Call, object: &str) -> Result<(Option<Place>, Option<String>)> {
+        let interfaces = self.interfaces.clone();
+        let to = &interfaces[id];
+        let (Some(Returning::Item(a)), Some(p), Some(_)) = (call.returning, &to.returning, to.ir.returning_storage) else { return Ok((None, None)) };
+        let a = self.held_place(&Place { cut: None, ..a.clone() })?;
+        let Some(name) = p.name.as_ref() else { return Ok((Some(a), None)) };
+        let shared = self.is_same_storage(p, &a)?;
+        for (k, (x, q)) in call.arguments.iter().zip(&to.parameters).enumerate() {
+            let is_reference = matches!(x.passing, Passing::Reference) && !x.is_copy && q.name.is_some();
+            if is_reference && self.can_overlap(&a, &x.place) && !(shared && self.is_same_storage(q, &x.place)?) && (q.changes || is_told_apart(to.ir, k)) {
+                return self.no(format!("CALL or INVOKE of {} with {} after USING BY REFERENCE and {} after RETURNING, which are the same storage (HRLHLHDPF602), and which Java copies here", self.world.names[id], x.place.name, a.name));
+            }
+        }
+        if let Some(area) = self.shared_storage(p, &a)? {
+            // One whose address is used also knows the piece of storage, for that.
+            let code = if self.world.sharing.addressed[id].contains(&parameter_number(to, p)) {
+                let (first, size) = self.piece_code(a.item.expect("an item which is shared"))?;
+                format!("Cobol.shareWith({object}.{name}, {area}, {first}, {size})")
+            } else {
+                let area = self.shared_view(area);
+                format!("{object}.{name}.shareWith({area})")
+            };
+            return Ok((Some(a), Some(code)));
+        }
+        if p.is_set_first && !p.is_area && p.size == a.size {
+            return Ok((Some(a), None));
+        }
+        if let Some(value) = self.value_for(id, p, &a)? {
+            let code = assigned(&format!("{object}.{name}"), &self.kept(value));
+            return Ok((Some(a), Some(code)));
+        }
+        let text = self.bytes_of(&a)?;
+        let code = self.give(id, p, &a.name, text, object)?;
+        Ok((Some(a), Some(code)))
+    }
+
     /// Gives the parameter what is in an item.
     fn pass(&mut self, id: usize, p: &Parameter, a: &Place, object: &str) -> Result<String> {
         // BY CONTENT has a number as its characters.
@@ -1364,16 +1504,9 @@ impl<'a> Translator<'a> {
             Some(n) => Place { kind: Rc::new(n.kind()), ..a.clone() },
             None => a.clone(),
         };
-        let is_pointer = is_same_pointer(&self.interfaces[id], p, a);
-        if is_pointer || is_same_number(&self.interfaces[id], p, a) {
-            let there = self.parameter_type(id, p);
-            let here = self.format_of(a).and_then(|f| f.java(a.size));
-            let code = self.path(a)?;
-            let code = if is_pointer { Some(code) } else { here.zip(there).and_then(|(here, there)| as_type(code, here, there)) };
-            if let Some(code) = code {
-                let name = p.name.as_ref().expect("a parameter which is used");
-                return Ok(assigned(&format!("{object}.{name}"), &code));
-            }
+        if let Some(value) = self.value_for(id, p, a)? {
+            let name = p.name.as_ref().expect("a parameter which is used");
+            return Ok(assigned(&format!("{object}.{name}"), &self.kept(value)));
         }
         let text = self.bytes_of(a)?;
         self.give(id, p, &a.name, text, object)
@@ -1435,6 +1568,7 @@ impl<'a> Translator<'a> {
             return self.no(format!("CALL with {a}, which is shorter than {cobol}"));
         }
         let code = if size < text.size { format!("Cobol.part({}, {}, 1, {size})", text.code, text.size) } else { text.code };
+        let code = self.kept(code);
         let target = format!("{object}.{}", p.name.as_ref().expect("a parameter which is used"));
         if p.is_area {
             let is_addressed = self.world.sharing.addressed[id].contains(&parameter_number(&interfaces[id], p));
@@ -1721,9 +1855,78 @@ pub(crate) fn area_kind(kind: &Kind, is_little_endian: bool) -> String {
     }
 }
 
+/// Whether a program can use its parameter `n` after its item of RETURNING, or with it: then it matters whether they are
+/// one storage or two. If not, and if it does not change the parameter, copies of the same item do the same. True where
+/// the way through the program is not followed here.
+fn is_told_apart(program: &ir::Program, n: usize) -> bool {
+    if program.uses_pointers || !program.based.is_empty() || !program.entries.is_empty() {
+        return true;
+    }
+    let is_in = |places: &[&Place], n: usize| places.iter().any(|p| p.area == ir::Area::Parameter(n));
+    // Where each procedure can go on after its end: after each PERFORM of it.
+    let mut after: HashMap<ir::ProcedureId, Vec<ir::BlockId>> = HashMap::new();
+    for b in &program.blocks {
+        if let End::Perform { last, then, .. } = &b.end {
+            after.entry(*last).or_default().push(*then);
+        }
+    }
+    let mut seen = HashSet::new();
+    let mut work = vec![(program.entry, false)];
+    while let Some((block, mut returned)) = work.pop() {
+        if !seen.insert((block, returned)) {
+            continue;
+        }
+        let b = &program.blocks[block];
+        for (o, _) in &b.operations {
+            let mut places = Vec::new();
+            crate::data::operation_places(o, &mut places);
+            if returned && is_in(&places, n) {
+                return true;
+            }
+            returned |= is_in(&places, program.parameters.len());
+        }
+        let mut places = Vec::new();
+        crate::data::end_places(&b.end, &mut places);
+        if returned && is_in(&places, n) {
+            return true;
+        }
+        // What a CALL or INVOKE reads itself, its target, names, subscripts and what it copies, it reads before the item of
+        // RETURNING can be set. An argument BY REFERENCE what is called can use after that.
+        let (arguments, to) = match &b.end {
+            End::Call { arguments, returning, .. } => (&arguments[..], returning.as_ref()),
+            End::Invoke(i) => (i.cobol.as_deref().unwrap_or_default(), Some(&i.returning)),
+            _ => (&[][..], None),
+        };
+        let mut given: Vec<&Place> = arguments.iter().filter(|x| matches!(x.passing, Passing::Reference) && !x.is_copy).map(|x| &x.place).collect();
+        let is_passed = is_in(&given, n);
+        if let Some(Returning::Item(to)) = to {
+            given.push(to);
+        }
+        returned |= is_in(&given, program.parameters.len());
+        if returned && is_passed {
+            return true;
+        }
+        let next = match &b.end {
+            End::Jump(to) => vec![*to],
+            End::Branch { yes, no, .. } => vec![*yes, *no],
+            End::Switch { targets, otherwise, .. } => targets.iter().copied().chain([*otherwise]).collect(),
+            End::Perform { first, .. } => vec![*first],
+            End::Return { procedure, next } => after.get(procedure).into_iter().flatten().copied().chain([*next]).collect(),
+            End::Call { then, otherwise, .. } => otherwise.iter().copied().chain([*then]).collect(),
+            End::Invoke(i) => i.otherwise.iter().copied().chain([i.then]).collect(),
+            End::Leave { or, .. } => or.iter().copied().collect(),
+            End::Stop => Vec::new(),
+            _ => return true,
+        };
+        work.extend(next.into_iter().map(|to| (to, returned)));
+    }
+    false
+}
+
 /// The number of a parameter of a program.
 fn parameter_number(to: &Interface, p: &Parameter) -> usize {
-    to.parameters.iter().position(|q| q.item == p.item).expect("a parameter of it")
+    // That of RETURNING is after them, see `parameter_of`.
+    to.parameters.iter().position(|q| q.item == p.item).unwrap_or(to.parameters.len())
 }
 
 /// Whether an item is COMP-5 of this machine, an integer, which so has the bytes of the

@@ -104,20 +104,20 @@ fn description_texts_parameters_in_the_encoding_of_the_source_guid_12d27cd2() {
 }
 
 /// What a program which is not there sets (`sets`) goes into the items of the program which calls it in the bytes of
-/// the encoding of its source (CALL HRLHLHPDF902; GUID-12D27CD2), and so does a text of `returning`, which Micro
-/// Focus cannot take: RETURNING with an item which is not a number is refused there when the program is lowered.
+/// the encoding of its source (CALL HRLHLHPDF902; GUID-12D27CD2), and so does a text of `returning`, in
+/// an item which is not a number (HRLHLHPDF804).
 #[test]
 fn description_texts_calls_set_in_the_encoding_of_the_source_hrlhlhpdf902() {
     let main = program(
-        "01 W PIC X(6). 01 X PIC X(4).",
+        "01 W PIC X(6). 01 X PIC X(4). 01 Y PIC X(4).",
         "",
         "",
-        "    CALL \"SUB\" USING W X\n    IF W = \"日本語\" AND X = \"日本\" DISPLAY \"CALL\" END-IF.",
+        "    CALL \"SUB\" USING W X\n    IF W = \"日本語\" AND X = \"日本\" DISPLAY \"CALL\" END-IF\n    CALL \"BACK\" RETURNING Y\n    IF Y = \"日\" DISPLAY \"BACK\" END-IF.",
     );
-    let toml = "[[calls]]\nprogram = 'SUB'\n[calls.sets]\nW = '日本語'\nX = '日本'\n";
+    let toml = "[[calls]]\nprogram = 'SUB'\n[calls.sets]\nW = '日本語'\nX = '日本'\n[[calls]]\nprogram = 'BACK'\nreturning = '日'\n";
     for encoding in ENCODINGS {
         let (out, result) = outcome(toml, &main, encoding);
-        assert_eq!((out.as_str(), result), ("CALL\n", Ok(0)), "{encoding}");
+        assert_eq!((out.as_str(), result), ("CALL\nBACK\n", Ok(0)), "{encoding}");
     }
 }
 

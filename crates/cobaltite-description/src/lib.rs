@@ -15,6 +15,7 @@ pub mod markup;
 pub mod mq;
 pub mod opentp1;
 pub mod screens;
+pub mod services;
 pub mod sql;
 
 use std::collections::BTreeMap;

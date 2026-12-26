@@ -1644,3 +1644,42 @@ The manuals settle it from Net Express 3.0 and Server Express 1.0 on: unless bot
   - Bing: nothing about COBOL in the hits.
   - Google answered with a CAPTCHA (429), and DuckDuckGo gave a page without results. Neither was gone round.
 - Not told by any page: what counts as the same path. Here it is the same file on the disk; a device is not one.
+
+<a id="micro-focus-call-convention-1024-t0595-2026-12-26"></a>
+
+## Micro Focus: call convention 1024 (T0595, 2026-12-26)
+
+What the bit does is settled: the item of `RETURNING` is the first parameter of the program which is called. No page tells what happens when only one of the two programs has `RETURNING` (`UCA018`), with `RETURNING ADDRESS OF` (`UCA020`) or with the routines of the run-time system (`UCA021`).
+
+- The bits:
+  - HHMXCHMIXL19 in Enterprise Developer 2.1, 2.2, 2.2 Update 2, 2.3, 2.3 Update 1 and 3.0 and Visual COBOL 2.3 Update 2, 4.0 and 11.0, in Japanese, and rmz1742952253454 of Visual COBOL 12.0: bit 10 is the item of `RETURNING` as the first parameter; bits 4, 5, 7 and 11 to 15 are reserved, always 0. The books of 2.1, 2.2, 2.2 Update 2 and 2.3 have it "RM(GIVING) を使用するとき" (when RM(GIVING) is used), from 2.3 Update 1 on without a condition; it is read without one for all.
+  - `prenvi` of Object COBOL 4.1 and Server Express 2.0: bits 1 and 4 to 15 are reserved and "Should be set to 0". The page is not on the mirror for Server Express 4.0 and 5.0 and Net Express 5.0 (404): that 1024 is reserved in Net Express 4.0 to 5.1 and Server Express 4.0 to 5.1 too is inferred.
+- Where a convention comes from:
+  - HRCDRHCDIR2M (`DEFAULTCALLS`), native COBOL only; a value of its own for `DIALECT"RM"`;
+  - HRLHLHPDF205 (`CALL-CONVENTION`), HRLHLHPDF804 (`CALL`) and HRLHLHDPF602 (header). With different conventions the COBOL system "may become corrupt" (`UCA019`). `GIVING` for a program which returns no value is an error (HRLHLHPDF804); only a call prototype has to have `RETURNING` where the `CALL` has it (HRLHLHDPF602).
+- Items of any type, programs without `DIALECT"RM"`: sjz1742952238557 (GUID-DE0AF376 in Japanese):
+  - after `GIVING` of a `CALL`, only with 1024: "CALL statements must have a numeric RETURNING/GIVING argument. The RM/COBOL feature of any type for RETURNING/GIVING arguments is not supported except when the 1024 call-convention is specified";
+  - in a header: "Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)". In Japanese it is 文字データ項目, items of characters, so pointers and object references are not meant. Refused with 1024; prototypes are not supported yet (T0657).
+- A nonnumeric item of `RETURNING` in a header with the standard convention stays accepted. The sentence above is on moving from RM/COBOL, and the other pages do not agree with it:
+  - HRLHLHDPF602 (`lrpdf6.htm`, `lhpdf602.htm` before), Net Express 3.1 to 5.1, Server Express 2.0 to 5.1, Mainframe Express 2.5 and 3.0, Studio Enterprise Edition 6.0, Enterprise Developer and Visual COBOL 2.1 to 11.0 (English and Japanese): the item of `RETURNING` is a level 01 or 77 of the Linkage Section without `REDEFINES`, and not one of `USING`. A class and a size (8 bytes; 4 with 32 bits in later books) are given only for the items of `BY VALUE`. More than the system area holds may corrupt the system;
+  - HRLHLHPDF620S007 (`lhpdf620.htm` of Net Express 5.0): if one of the returning items is a group, the other is a group or an alphanumeric item of the same size. HRLHLHPDF620 has these rules checked for `INVOKE`, functions and a `CALL` with a program prototype; no call convention is named;
+  - GUID-96D1FF11 of Enterprise Developer and Visual COBOL 9.0 (Japanese), a native program for `JAVA-CALLABLE`: `PROCEDURE DIVISION USING LTABLE1 BY VALUE LINT1 RETURNING LTABLE2`, which Java gets as `int[]`. The description of LTABLE2 is left out, so that it is a table is read from the name and the Java type;
+  - HRLHLHPDF804 (`CALL`): the item of `GIVING` has the size, type and usage of what is given back; HRLHLHPDF907: that of `GOBACK GIVING` has at most 8 bytes. Neither asks for a number;
+  - the pages on call conventions (HHMXCHMIXL19, `prenvi`) say nothing of the class; the library routines of `prcblr` give back numbers only.
+- A nonnumeric item after `GIVING` or `RETURNING` of a `CALL` with the standard convention is executed (T0661). The sentence above on the `CALL` is not followed: it is on moving from RM/COBOL, and the Language Reference, which specifies the language, has no such rule in any version read (Object COBOL 4.1 to Visual COBOL 12.0):
+  - HRLHLHPDF804: the item has the number of character positions which the value needs in the system area, and "the type and usage that is implied for the returned value by the manner in which the value was returned from the called program". HRLHLHPDF907 has the same for the item of `GOBACK GIVING`.
+  - HRLHLHPDF620S007 and HRLHLHPDF620S008: groups go with alphanumeric items of the same size, elementary items with those of the same description, object references with object references.
+  - The size: "exceeding the maximum allowed size of the system area for a particular run time environment may result in the system becoming catastrophically corrupt" (HRLHLHDPF602). The area typically has the size of a pointer (HRLHLHPDF804). A larger nonnumeric item is `UCA022`.
+  - How the value travels: through the system area, and `RETURN-CODE` changes only without `GIVING` (HRLHLHPDF804).
+  - Whose storage the item of the header is: that of the item after `RETURNING` of the `CALL` or `INVOKE`, for numbers and other items alike. A program which does not set it finds the value which the item had, and leaves it as it is.
+    - HRLHLHDPF602: "Note that, in COBOL, the storage for the returning item is allocated in the activating source unit. The activated element contains only a formal description in its linkage section." It is a general rule for programs, functions and methods, without a condition. Books with it: Server Express 4.0 SP2, 5.0 and 5.1; Net Express 5.0 and 5.1; Studio Enterprise Edition 6.0; Enterprise Developer and Visual COBOL 2.1 to 11.0.
+    - Books without it: Object COBOL 4.1; Net Express 3.0 to 4.0; Mainframe Express 2.5 and 3.0; Server Express 1.0 to 4.0 SP1. From Net Express 3.0 on they say the same for the Linkage Section (HRLHLHPDF307, `lrpdf3.htm` before): "No storage is allocated for data items defined in the Linkage Section", and references to them are resolved "by equating the reference in the activated runtime element to the location used in the activating runtime element", for formal parameters and returning items. No page speaks against it, so all versions have one behaviour.
+    - The size of an item with `OCCURS DEPENDING ON`: "For an operand that is described as a variable-occurrence data item, the maximum length is used" (HRLHLHPDF620S007).
+  - A C function: its return code comes in the item of `RETURNING` (`printf` of Server Express 2.0), in EAX, or EDX and EAX for a structure of 8 bytes, or in floating point on the stack of the coprocessor (Object COBOL 4.1). Only a program which the description of the input tells about is executed in its place, and gives the item the described value.
+  - The web search is the one below, whose queries have `RETURNING` and `GIVING` too.
+- The run-time system: iik1742952253329 of 12.0 has the XML Extensions with the standard convention and the library routines compatible with RM/COBOL with 1024. sjz1742952238557: `CALL "SYSTEM"` is compatible with RM/COBOL only with 1024. No page tells of the other routines.
+- RM/COBOL: Language Reference 12, pp. 190-191 and 283: the item of the `CALL` keeps its value if the header has no `GIVING`, and the item of the header is omitted if the `CALL` has none.
+- The web, 2026-12-26, in English, Japanese and Chinese, for the convention 1024 with `RETURNING`, `GIVING`, RM/COBOL and `DEFAULTCALLS`:
+  - Yahoo! JAPAN: "Compiling RM/COBOL Programs Without DIALECT"RM"" at docs.rocketsoftware.com and two tables of contents at amc.rocketsoftware.co.jp; for library routines only the page iik1742952253329; in Japanese only pages of error messages; in Chinese nothing.
+  - Bing: no hits, or none about COBOL.
+  - Google answered with a CAPTCHA (429), and DuckDuckGo with an image challenge. Neither was gone round.

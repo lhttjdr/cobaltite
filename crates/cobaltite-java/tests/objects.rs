@@ -290,6 +290,46 @@ fn returning_to_data_of_objects() {
     check("oo-returning-shared", free(&shared));
 }
 
+/// The item of RETURNING of a method is the storage of the one of the INVOKE (HRLHLHDPF602, HRLHLHPDF307), which Java copies
+/// before and after it: an edited item, one which the method does not set, one it reads first, and one in OBJECT-STORAGE.
+#[test]
+fn returning_of_methods_is_the_item_of_invoke_hrlhlhdpf602_hrlhlhpdf907() {
+    check("returning-storage-invoke", fixture("returning-storage-invoke-mf"));
+}
+
+/// The same item after USING and RETURNING of an INVOKE (HRLHLHDPF602): one storage in Java too, but not for object
+/// references, which are copied where the method uses the parameter only before it sets what it returns, and else refused.
+#[test]
+fn the_same_item_after_using_and_returning_of_invoke_hrlhlhdpf602() {
+    let source = |own: &str| {
+        let method = |name: &str, item: &str, procedure: &str| {
+            format!("METHOD-ID. \"{name}\".\nLINKAGE SECTION.\n01 P {item}.\n01 L {item}.\nPROCEDURE DIVISION USING P RETURNING L.\n    {procedure}\n    EXIT METHOD.\nEND METHOD \"{name}\".\n")
+        };
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. RIMAIN.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Twin IS CLASS \"twin\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 O OBJECT REFERENCE.\n01 A OBJECT REFERENCE.\n01 N PIC 9(3) VALUE 5.\nPROCEDURE DIVISION.\n    INVOKE Twin \"new\" RETURNING O\n\
+             INVOKE O \"both\" USING N RETURNING N\n    DISPLAY N\n    SET A TO NULL\n    INVOKE O \"own\" USING A RETURNING A\n    IF A = O DISPLAY \"own\" END-IF\n    STOP RUN.\nEND PROGRAM RIMAIN.\n\
+             CLASS-ID. Twin INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Twin IS CLASS \"twin\"\n    Base IS CLASS \"base\".\nOBJECT.\n{}{}END OBJECT.\nEND CLASS Twin.\n",
+            method("both", "PIC 9(3)", "MOVE 7 TO L\n    DISPLAY P\n    ADD 1 TO P\n    DISPLAY L"),
+            method("own", "OBJECT REFERENCE", own),
+        )
+    };
+    let before = source("IF P = NULL DISPLAY \"null\" END-IF\n    SET L TO SELF");
+    assert_eq!(common::interpreted_by(&[before.clone()], Dialect::MicroFocus), "007\n008\n008\nnull\nown\n");
+    check("returning-invoke-using", before);
+    // The target of an INVOKE is read before what the INVOKE returns is set: the way to walk a list.
+    let walked = source("INVOKE P \"yourself\" RETURNING L").replace("SET A TO NULL", "SET A TO O").replace(
+        "END OBJECT.\n",
+        "METHOD-ID. \"yourself\".\nLINKAGE SECTION.\n01 L OBJECT REFERENCE.\nPROCEDURE DIVISION RETURNING L.\n    SET L TO SELF\n    EXIT METHOD.\nEND METHOD \"yourself\".\nEND OBJECT.\n",
+    );
+    assert_eq!(common::interpreted_by(&[walked.clone()], Dialect::MicroFocus), "007\n008\n008\nown\n");
+    check("returning-invoke-target", walked);
+    let after = source("SET L TO SELF\n    IF P = NULL DISPLAY \"null\" END-IF");
+    let errors = common::translated_together(&[after], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    let refused = "with A after USING BY REFERENCE and A after RETURNING, which are the same storage (HRLHLHDPF602), and which Java copies here";
+    assert!(errors.iter().any(|e| e.contains("CALL or INVOKE of ") && e.contains(refused)), "{errors:?}");
+}
+
 /// Instances of Association and of its clones: "key" and "keyData" (classn0k, classn0l), "getkey"
 /// and "getData" (classn0e, classn0b), "setkey" and "setData" (classn0r, classn0q), and the sizes
 /// and templates of the parts (classn0c, classn0f, classn04, classn0m, classn0d, classn0g,

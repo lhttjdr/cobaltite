@@ -249,8 +249,9 @@ fn dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0() {
 /// GUID-FFB75D4D: DIALECT"RM" came with Enterprise Developer and Visual COBOL 2.3 Update 1; the list of DIALECT of 2.1 to 2.3
 /// has no RM (HRCDRHCDIR2P), nor have those of Server Express and Net Express, so the program is refused there before it
 /// runs. From 2.3 Update 1 on (GUID-FFB75D4D of 2.3 Update 1 to 11.0, byc1742952256386 of 12.0) the dialect sets its list,
-/// and the program is refused by the first directive of the list which is refused, DEFAULTCALLS"1024" (HRCDRHCDIR2M), and in
-/// 2.3 Update 1 COMP"UNPACKED" (HRCDRHCDIR1Z), in $SET and from outside the source alike (T0594, T0604).
+/// and the program is refused by the first directive of the list which is refused, FILETYPE"21" (HRCDRHCDIR37), and in
+/// 2.3 Update 1 COMP"UNPACKED" (HRCDRHCDIR1Z), in $SET and from outside the source alike (T0594, T0604). DEFAULTCALLS"1024"
+/// of the list is taken since T0595 (HRCDRHCDIR2M; micro_focus_conventions.rs).
 #[test]
 fn dialect_rm_by_version_guid_ffb75d4d() {
     let (data, procedure) = ("01 N PIC 9 VALUE 7.", "    DISPLAY N");
@@ -261,8 +262,8 @@ fn dialect_rm_by_version_guid_ffb75d4d() {
         refused(lowered(&fixed("", data, procedure), syntax, &["DIALECT\"RM\""]), before);
     }
     let unpacked = "not supported: the option DIALECT\"RM\", as it sets COMP\"UNPACKED\": not supported: the option COMP\"UNPACKED\", which came with Visual COBOL and Enterprise Developer 2.3 Update 2";
-    let calls = "not supported: the option DIALECT\"RM\", as it sets DEFAULTCALLS\"1024\": not supported: the option DEFAULTCALLS\"1024\", as calling conventions other than the default are not supported here (HRCDRHCDIR2M)";
-    for (syntax, why) in [("MF:2.3U1", unpacked), ("MF:2.3U2", calls), ("MF:18", calls), ("MF:3.0", calls), ("MF:5.0", calls), ("MF:11.0", calls), ("MF:12.0", calls), ("MF", calls)] {
+    let files = "not supported: the option DIALECT\"RM\", as it sets FILETYPE\"21\": not supported: the option FILETYPE\"21\", as files are not written in other formats than the default here (HRCDRHCDIR37)";
+    for (syntax, why) in [("MF:2.3U1", unpacked), ("MF:2.3U2", files), ("MF:18", files), ("MF:3.0", files), ("MF:5.0", files), ("MF:11.0", files), ("MF:12.0", files), ("MF", files)] {
         refused(at(&source, syntax), why);
         refused(lowered(&fixed("", data, procedure), syntax, &["DIALECT\"RM\""]), why);
     }

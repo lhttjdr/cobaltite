@@ -135,6 +135,21 @@ fn filled_in_other_ways_hrcdrhcdir73() {
     check("filled-returning-field", &[gets, gives, fills], Dialect::Ibm, &lines(&[294967295]));
 }
 
+/// Micro Focus: the item of RETURNING of the program is the one of the CALL, the same storage (HRLHLHDPF602, T0661), so that
+/// nothing is stored after the call and all the bytes come back, also where Java copies them.
+#[test]
+fn returned_in_the_same_storage_hrlhlhdpf602() {
+    let gets = source("GETS", "01 N PIC 9(9) COMP VALUE 1.\n01 E PIC -(17)9.", "CALL 'GIVES' RETURNING N. MOVE N TO E DISPLAY E. STOP RUN.");
+    let returning = |linkage: &str, procedure: &str| {
+        subprogram("GIVES", "", linkage, "P", procedure).replace("DIVISION USING P", "DIVISION RETURNING P")
+    };
+    let gives = returning("01 P PIC 9(9) COMP.\n01 PX REDEFINES P PIC X(4).", "MOVE HIGH-VALUES TO PX. GOBACK.");
+    check("filled-returning-mf", &[gets.clone(), gives], Dialect::MicroFocus, &lines(&[4294967295]));
+    let gives = returning("01 P PIC 9(9) COMP.", "CALL 'FILLS' USING P. GOBACK.");
+    let fills = subprogram("FILLS", "", "01 Q PIC X(4).", "Q", "MOVE HIGH-VALUES TO Q. GOBACK.");
+    check("filled-returning-field-mf", &[gets, gives, fills], Dialect::MicroFocus, &lines(&[4294967295]));
+}
+
 /// Micro Focus: an item without a VALUE has spaces (HRCDRHCDIR2L), which can be more than its PICTURE until it is set.
 #[test]
 fn without_a_value_hrcdrhcdir2l() {

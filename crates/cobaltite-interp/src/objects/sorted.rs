@@ -323,7 +323,7 @@ impl<'a> Machine<'a> {
             self.put_object(range.clone(), Some(o));
             parameters.push(Some(range));
         }
-        let entry = self.enter_method(method, receiver, invoke, parameters, Vec::new())?;
+        let entry = self.enter_method(method, receiver, invoke, parameters, Vec::new(), false)?;
         self.current.returning = Some(answer);
         self.current.again = Some(invoke);
         Ok(entry)

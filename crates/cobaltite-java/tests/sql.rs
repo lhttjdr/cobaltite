@@ -18,6 +18,7 @@ mod compiler;
 /// The tests whose programs Java does not run yet, with why. Each has to be taken out when Java
 /// does what it tests; a test which is not here and fails in Java fails.
 const NOT_YET: &[(&str, &str)] = &[
+    ("whenever_do_call_has_the_convention_of_defaultcalls_hrcdrhcdir2m_hhmxchmixl19", "the call convention 1024 is refused in Java: Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)"),
     ("numbers_in_comp_with_notrunc_by_their_bytes_4_5_4_31_hrcdrhcdir73", "NOTRUNC binary items are not translated (rules.rs, storage of COMP by its bytes)"),
     ("sqlerrd5_through_the_sqlca_8_3_3_4_usq076", "the Java runtime ends at a MOVE from storage which is not known (USQ076, T0532), the interpreter moves the marks on and ends at the use of the copy"),
     ("blocks_of_pl_sql_by_the_interpreter", "the interpreter of PL/SQL (T0007) is not in the Java runtime"),
@@ -807,11 +808,12 @@ fn description_parameters_justified_right() {
 /// (COMP-1, COMP-2 of Micro Focus) a number, not a text, as `given::give_in` has it; Java took a text for both. USAGE
 /// POINTER holds an address and COMP-1 and COMP-2 floating-point numbers, not characters (USAGE clause, HRLHLHPDF40Q of
 /// Visual COBOL 11.0; POINTER, HRLHLHCLANU944); docs/using/input/README.md, "Parameters", for the description. A
-/// number goes into COMP-2 as `move_to` puts it, and ZERO with `rest = "initialized"`.
+/// number goes into COMP-2 as `move_to` puts it, and ZERO with `rest = "initialized"`. An object reference (HRLHLHPDF620S008),
+/// which has the number of its object, gets no value either.
 #[test]
 fn description_parameters_pointers_and_floating_point() {
     MICRO_FOCUS.with(|m| m.set(true));
-    let linkage = "01 G.\n 05 PT USAGE POINTER.\n 05 F USAGE COMP-2.\n 05 FX REDEFINES F PIC X(8).\n 05 S USAGE COMP-1.\n 05 SX REDEFINES S PIC X(4).\n 05 T PIC X(2).";
+    let linkage = "01 G.\n 05 PT USAGE POINTER.\n 05 F USAGE COMP-2.\n 05 FX REDEFINES F PIC X(8).\n 05 S USAGE COMP-1.\n 05 SX REDEFINES S PIC X(4).\n 05 T PIC X(2).\n 05 OB OBJECT REFERENCE.";
     let show = "IF FX = LOW-VALUES AND SX = LOW-VALUES DISPLAY 'ZERO' END-IF. IF FX NOT = LOW-VALUES DISPLAY 'F' END-IF. DISPLAY T '|'.";
     let run = |values: &str| filled(linkage, "G", show, &format!("[[parameters]]\nname = 'G'\nrest = 'initialized'\n[parameters.values]\n{values}\n"));
     let of = |text: &str| Err(format!("in the description of the input, {text}"));
@@ -823,8 +825,10 @@ fn description_parameters_pointers_and_floating_point() {
         run("F = 1.5"),
         run("PT = { hex = '00000000' }"),
         run("T = 'ab'"),
+        run("OB = 'x'"),
     ];
     MICRO_FOCUS.with(|m| m.set(false));
+    assert_eq!(results[7], of("OB is an object reference, and cannot get a value"));
     assert_eq!(results[0], of("PT is a pointer, and cannot get a value"));
     assert_eq!(results[1], of("PT is a pointer, and cannot get a value"));
     assert_eq!(results[2], of("F needs a number, not a text"));

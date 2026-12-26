@@ -703,8 +703,12 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   - `givenKind` tells the type and usage of what was given, as the interpreter tells them
     apart: the item after `GIVING` of the `CALL` has to have the same, or the program ends,
     and gets the bytes (`area_kind` in `calls.rs`).
+  - An object reference after `RETURNING` of a `CALL` is refused, with a header too.
+  - With `RETURNING` in the header the item is the storage of the one of the `CALL` or `INVOKE` (HRLHLHDPF602). Java copies it into the field or area of the program before the call and back after it (`give_returning` and `take_back` in `calls.rs`), and leaves out the first copy where the program sets the item first. The subscripts are kept in local variables before the call. Where the program can see the item by another name, both are one `Cobol.Area`, as for parameters (`sharing.rs`). Object references are always copied: the same one after `USING` and `RETURNING` of an `INVOKE` is refused if the method can use the parameter after it set what it returns.
   - RETURN-CODE gets them as a `MOVE` of what was given, which is refused for what is not an
     integer.
+  - The call convention 1024, by which the item of `RETURNING` is the first parameter (HHMXCHMIXL19), is refused: Micro
+    Focus has `DEFAULTCALLS` for native COBOL only (HRCDRHCDIR2M).
 - **Switches** are `CobolSwitches.on`, which all programs share, as all programs of a run in the interpreter
   do. It is a class of its own, made when a program uses a switch, with the values which
   `cobaltite java --switches` gives, as native code has those of `compile --switches`. `SET` changes them.

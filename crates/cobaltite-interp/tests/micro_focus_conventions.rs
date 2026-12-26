@@ -1,0 +1,541 @@
+//! [MF] The call convention 1024, "The first parameter is always the RETURNING item for the CALL" (HHMXCHMIXL19 of Visual
+//! COBOL 11.0, rmz1742952253454 of 12.0), by DEFAULTCALLS (HRCDRHCDIR2M) and by a mnemonic name of CALL-CONVENTION
+//! (HRLHLHPDF205) in a CALL (HRLHLHPDF804) and a PROCEDURE DIVISION header (HRLHLHDPF602) (ledger T0595). All of it is from
+//! the manuals, not compared with a compiler. What compiled programs do is in tests/compile of cobaltite-cli.
+
+use cobaltite_interp::{run, run_in, Described, Failure, World};
+use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
+use cobaltite_semantics::{Dialect, Options, Rules};
+
+type Lowered = Result<Vec<cobaltite_ir::Program>, Vec<String>>;
+
+/// The programs of `sources`, each a source of its own, with the syntax `syntax` and `levels` of the policy.
+fn lowered_at(sources: &[&str], syntax: &str, levels: &[&str]) -> Lowered {
+    let config = ParserConfig { format: SourceFormat::FREE, dialect: cobaltite_parser::Dialect::from_name("MF"), ..Default::default() };
+    let parser = CobolParser::new(config).unwrap();
+    let mut rules = (*Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
+    for level in levels {
+        rules.unspecified.take(level).unwrap();
+    }
+    let rules = std::sync::Arc::new(rules);
+    let mut all = Vec::new();
+    for source in sources {
+        let results = parser.parse_string(source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.clone(), ..Options::of(Dialect::MicroFocus) });
+        all.push(cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>())?);
+    }
+    Ok(cobaltite_ir::join(all))
+}
+
+fn lowered(sources: &[&str], levels: &[&str]) -> Lowered {
+    lowered_at(sources, "MF", levels)
+}
+
+/// What the programs show, and then why the run ended early, if it did.
+#[track_caller]
+fn shown(programs: Lowered) -> String {
+    let mut out = Vec::new();
+    match run(&programs.unwrap(), &mut out, &mut Vec::new()) {
+        Err(Failure::Program { text, .. }) => out.extend(text.bytes()),
+        other => other.map(|_| ()).unwrap(),
+    }
+    String::from_utf8(out).unwrap()
+}
+
+/// A program, with the paragraph SPECIAL-NAMES if `names` is not empty.
+fn program(name: &str, names: &str, data: &str, header: &str, procedure: &str) -> String {
+    let environment = if names.is_empty() { String::new() } else { format!("ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n    {names}.\n") };
+    format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\n{environment}DATA DIVISION.\n{data}\nPROCEDURE DIVISION{header}.\n{procedure}\nEND PROGRAM {name}.\n")
+}
+
+const DATA: &str = "WORKING-STORAGE SECTION.\n01 R PIC 9(5) VALUE 11.\n01 A PIC 9(3) VALUE 7.\n01 N PIC 9(3).\n01 NAM PIC X(8) VALUE 'SUB'.\n01 P PROCEDURE-POINTER.";
+const LINKAGE: &str = "LINKAGE SECTION.\n01 LR PIC 9(5).\n01 LA PIC 9(3).";
+/// Shows both of its parameters and changes them.
+const BOTH: &str = "    DISPLAY LR ' ' LA\n    MOVE 22 TO LR\n    ADD 1 TO LA\n    MOVE 9 TO RETURN-CODE\n    GOBACK.";
+const AFTER: &str = "\n    MOVE RETURN-CODE TO N\n    DISPLAY R ' ' A ' ' N\n    STOP RUN.";
+const RETURNS: &str = " USING LA RETURNING LR";
+
+/// Refused with `place` and the point `code` at the default level and at each level which asks for another value, after
+/// `before` was displayed.
+#[track_caller]
+fn refused_at(sources: &[&str], before: &str, place: &str, code: &str, levels: &[&str]) {
+    for level in std::iter::once(None).chain(levels.iter().map(Some)) {
+        let given: Vec<&str> = level.into_iter().copied().collect();
+        let text = match lowered(sources, &given) {
+            Ok(programs) => shown(Ok(programs)),
+            Err(errors) => errors.join("\n"),
+        };
+        assert!(text.starts_with(&format!("{before}{place}")), "{level:?}: {text}");
+        assert!(text.contains(&format!("({code} unspecified.calls.")), "{level:?}: {text}");
+        match level {
+            None => assert!(!text.contains("was asked"), "{text}"),
+            Some(l) => assert!(text.contains(&format!("{} was asked", l.rsplit('=').next().unwrap())), "{level:?}: {text}"),
+        }
+    }
+}
+
+/// HHMXCHMIXL19, HRCDRHCDIR2M: with DEFAULTCALLS"1024" the item of RETURNING of the CALL is
+/// the first parameter of the program which is called: it finds its value, and what it puts there is there at once. RETURN-CODE
+/// is not changed by a CALL with RETURNING (HRLHLHPDF804), and without RETURNING on both sides it is, as always.
+#[test]
+fn returning_is_the_first_parameter_hhmxchmixl19_hrcdrhcdir2m_rmz1742952253454() {
+    let sub = program("SUB", "", LINKAGE, RETURNS, BOTH);
+    for clauses in ["USING A RETURNING R", "USING A GIVING R", "RETURNING R USING A"] {
+        let main = program("MAIN", "", DATA, "", &format!("    MOVE 3 TO RETURN-CODE\n    CALL 'SUB' {clauses}{AFTER}"));
+        assert_eq!(shown(lowered(&[&format!("$SET DEFAULTCALLS\"1024\"\n{main}{sub}")], &[])), "00011 007\n00022 008 003\n", "{clauses}");
+    }
+    let plain = program("SUB", "", LINKAGE, " USING LA", "    ADD 1 TO LA\n    MOVE 9 TO RETURN-CODE\n    GOBACK.");
+    let main = program("MAIN", "", DATA, "", &format!("    MOVE 3 TO RETURN-CODE\n    CALL 'SUB' USING A{AFTER}"));
+    assert_eq!(shown(lowered(&[&format!("$SET DEFAULTCALLS\"1024\"\n{main}{plain}")], &[])), "00011 008 009\n");
+    // A packed item, and no USING. The program can use what comes after the item in its record, as with an argument of USING.
+    let data = "WORKING-STORAGE SECTION.\n01 G.\n  05 G1 PIC 9(3) VALUE 12.\n  05 G2 PIC 9(3) VALUE 345.\n01 K PIC S9(5) COMP-3 VALUE 1.";
+    let main = program("MAIN", "", data, "", "    CALL 'SUBG' RETURNING G1\n    DISPLAY G\n    CALL 'SUBK' RETURNING K\n    IF K = 77 DISPLAY 'K' END-IF\n    STOP RUN.");
+    let long = program("SUBG", "", "LINKAGE SECTION.\n01 LG PIC 9(6).", " RETURNING LG", "    DISPLAY LG\n    MOVE 678901 TO LG\n    GOBACK.");
+    let packed = program("SUBK", "", "LINKAGE SECTION.\n01 LK PIC S9(5) COMP-3.", " RETURNING LK", "    MOVE 77 TO LK\n    GOBACK.");
+    assert_eq!(shown(lowered(&[&format!("$SET DEFAULTCALLS\"1024\"\n{main}{long}{packed}")], &[])), "012345\n678901\nK\n");
+}
+
+/// HRLHLHPDF205, HRLHLHPDF804, HRLHLHDPF602: a mnemonic name of CALL-CONVENTION in the CALL and in the header, which counts
+/// for the programs in the program too, before DEFAULTCALLS; DEFAULTCALLS without a value is the convention of the header
+/// (HRCDRHCDIR2M). With a named 0 the CALL is the standard one under DEFAULTCALLS"1024".
+#[test]
+fn mnemonic_names_of_call_convention_hrlhlhpdf205_hrlhlhdpf602() {
+    let names = "CALL-CONVENTION 1024 IS RMCALL\n    CALL-CONVENTION 0 STD";
+    let named = |set: &str, call: &str, header: &str| {
+        let main = program("MAIN", names, DATA, "", &format!("    MOVE 3 TO RETURN-CODE\n    CALL {call}'SUB' USING A RETURNING R{AFTER}"));
+        shown(lowered(&[&format!("{set}{main}{}", program("SUB", names, LINKAGE, &format!("{header}{RETURNS}"), BOTH))], &[]))
+    };
+    let expected = "00011 007\n00022 008 003\n";
+    assert_eq!(named("", "RMCALL ", " RMCALL"), expected);
+    assert_eq!(named("$SET DEFAULTCALLS\"1024\"\n", "", " RMCALL"), expected);
+    assert_eq!(named("$SET DEFAULTCALLS\"1024\"\n", "rmcall ", ""), expected);
+    // The program in the other one takes the names of that; it can have RETURNING, whose item is a parameter.
+    let inner = "IDENTIFICATION DIVISION.\nPROGRAM-ID. INNER.\nDATA DIVISION.\nLINKAGE SECTION.\n01 LR PIC 9(5).\nPROCEDURE DIVISION RMCALL RETURNING LR.\n    MOVE 33 TO LR\n    GOBACK.\nEND PROGRAM INNER.";
+    let outer = program("MAIN", names, DATA, "", &format!("    CALL RMCALL 'INNER' RETURNING R\n    DISPLAY R\n    STOP RUN.\n{inner}"));
+    assert_eq!(shown(lowered(&[&outer], &[])), "00033\n");
+    // DEFAULTCALLS alone: the CALL in MID has the convention of the header of MID.
+    let main = program("MAIN", names, DATA, "", &format!("    CALL RMCALL 'MID' USING A RETURNING R\n    MOVE 3 TO RETURN-CODE{AFTER}"));
+    let mid = program("MID", names, LINKAGE, &format!(" RMCALL{RETURNS}"), "    CALL 'SUB' USING LA RETURNING LR\n    GOBACK.");
+    let sub = program("SUB", names, LINKAGE, &format!(" RMCALL{RETURNS}"), BOTH);
+    assert_eq!(shown(lowered(&[&format!("$SET DEFAULTCALLS\n{main}{mid}{sub}")], &[])), expected);
+    // The standard convention under DEFAULTCALLS"1024": a number comes back through the system area, or by the header.
+    let data = "WORKING-STORAGE SECTION.\n01 R PIC S9(9) COMP-5 VALUE 1.\n01 N PIC 9(3).";
+    let main = program("MAIN", names, data, "", "    CALL STD 'SUB' RETURNING R\n    MOVE R TO N\n    DISPLAY N\n    STOP RUN.");
+    let sub = program("SUB", names, "LINKAGE SECTION.\n01 L PIC S9(9) COMP-5.", " STD RETURNING L", "    MOVE 42 TO L\n    GOBACK.");
+    assert_eq!(shown(lowered(&[&format!("$SET DEFAULTCALLS\"1024\"\n{main}{sub}")], &[])), "042\n");
+}
+
+/// The same for a CALL of a name in an item, of a procedure pointer and of an entry point (HRLHLHPDF902, whose ENTRY here
+/// has neither USING nor RETURNING).
+#[test]
+fn calls_by_name_pointer_and_entry_with_1024_hrlhlhpdf804_hrlhlhpdf902() {
+    let sub = program("SUB", "", LINKAGE, RETURNS, BOTH);
+    for call in ["CALL NAM", "SET P TO ENTRY 'SUB'\n    CALL P"] {
+        let main = program("MAIN", "", DATA, "", &format!("    MOVE 3 TO RETURN-CODE\n    {call} USING A RETURNING R{AFTER}"));
+        assert_eq!(shown(lowered(&[&format!("$SET DEFAULTCALLS\"1024\"\n{main}{sub}")], &[])), "00011 007\n00022 008 003\n", "{call}");
+    }
+    let main = |second: &str| program("MAIN", "", DATA, "", &format!("    CALL 'SUB' RETURNING R\n    DISPLAY R\n    MOVE 'SECOND' TO NAM\n    CALL {second}\n    STOP RUN."));
+    let sub = program("SUB", "", "LINKAGE SECTION.\n01 LR PIC 9(5).", " RETURNING LR", "    MOVE 44 TO LR\n    GOBACK.\n    ENTRY 'SECOND'\n    DISPLAY 'entry'\n    GOBACK.");
+    for second in ["'SECOND'", "NAM"] {
+        assert_eq!(shown(lowered(&[&format!("$SET DEFAULTCALLS\"1024\"\n{}{sub}", main(second))], &[])), "00044\nentry\n", "{second}");
+    }
+    let place = "not supported: SUB is called with the call convention 1024, by which the first parameter is always the item of RETURNING (HHMXCHMIXL19): the CALL has R after RETURNING, but the PROCEDURE DIVISION which it calls has no RETURNING";
+    refused_at(&[&format!("$SET DEFAULTCALLS\"1024\"\n{}{sub}", main("'SECOND' RETURNING R"))], "", place, "UCA018", &["measured"]);
+    refused_at(&[&format!("$SET DEFAULTCALLS\"1024\"\n{}{sub}", main("NAM RETURNING R"))], "00044\n", place, "UCA018", &["UCA018=measured"]);
+}
+
+/// UCA018: RETURNING in only one of the CALL and the header, with 1024 (HHMXCHMIXL19, HRLHLHPDF804). A CALL by a literal is
+/// refused before anything is shown, one of a name in an item where it is executed. `unguaranteed` does as RM/COBOL, with a
+/// warning: the item of the CALL keeps its value, and that of the header is omitted; RETURN-CODE is
+/// changed where the CALL has no RETURNING.
+#[test]
+fn returning_in_one_program_only_uca018_hhmxchmixl19() {
+    let without = program("SUB", "", LINKAGE, " USING LA", "    DISPLAY 'SUB ' LA\n    MOVE 9 TO RETURN-CODE\n    GOBACK.");
+    let with = program("SUB", "", LINKAGE, RETURNS, "    IF LR IS OMITTED DISPLAY 'none ' LA END-IF\n    MOVE 9 TO RETURN-CODE\n    GOBACK.");
+    let called = "not supported: SUB is called with the call convention 1024, by which the first parameter is always the item of RETURNING (HHMXCHMIXL19): ";
+    let cases = [
+        ("RETURNING R", &without, "the CALL has R after RETURNING, but the PROCEDURE DIVISION which it calls has no RETURNING", "SUB 007\n00011 007 003\n"),
+        ("", &with, "its PROCEDURE DIVISION has RETURNING, but the CALL has none", "none 007\n00011 007 009\n"),
+    ];
+    for (returning, sub, what, accepted) in cases {
+        for (name, before) in [("'SUB'", ""), ("NAM", "start\n")] {
+            let main = program("MAIN", "", DATA, "", &format!("    DISPLAY 'start'\n    MOVE 3 TO RETURN-CODE\n    CALL {name} USING A {returning}{AFTER}"));
+            let source = format!("$SET DEFAULTCALLS\"1024\"\n{main}{sub}");
+            refused_at(&[&source], before, &format!("{called}{what}"), "UCA018", &["measured"]);
+            assert_eq!(shown(lowered(&[&source], &["UCA018=unguaranteed"])), format!("start\n{accepted}"), "{name} {returning}");
+            let reached: Vec<(String, u64)> = cobaltite_interp::reached().reached.into_iter().map(|r| (r.notice.code, r.count)).collect();
+            assert_eq!(reached, [("UCA018".to_string(), 1)], "{name} {returning}");
+        }
+    }
+}
+
+/// UCA019: a CALL with another convention than that of the program which it calls, by which "the COBOL system may become
+/// corrupt" (HRLHLHPDF804, HRLHLHDPF602): refused at every level, also where neither has RETURNING.
+#[test]
+fn other_convention_in_the_called_program_uca019_hrlhlhpdf804_hrlhlhdpf602() {
+    let names = "CALL-CONVENTION 1024 IS RMCALL";
+    let text = |called: u32, by: u32| format!("not supported: SUB has the call convention {called}, but is called with {by}, by which the COBOL system may become corrupt (HRLHLHPDF804, HRLHLHDPF602)");
+    for returning in ["", " RETURNING R"] {
+        for (name, before) in [("'SUB'", ""), ("NAM", "start\n")] {
+            for (call, header, expected) in [("RMCALL ", "", text(0, 1024)), ("", " RMCALL", text(1024, 0))] {
+                let main = program("MAIN", names, DATA, "", &format!("    DISPLAY 'start'\n    CALL {call}{name} USING A{returning}\n    STOP RUN."));
+                let uses = if returning.is_empty() { " USING LA" } else { RETURNS };
+                let sub = program("SUB", names, LINKAGE, &format!("{header}{uses}"), "    GOBACK.");
+                refused_at(&[&main, &sub], before, &expected, "UCA019", &["unguaranteed", "UCA019=measured"]);
+            }
+        }
+    }
+}
+
+/// UCA020: RETURNING ADDRESS OF takes an address from the system area (HRLHLHPDF804), which 1024 does not use.
+#[test]
+fn returning_address_of_with_1024_uca020_hrlhlhpdf804() {
+    let data = "WORKING-STORAGE SECTION.\n01 W PIC X.\nLINKAGE SECTION.\n01 L PIC X.";
+    let main = program("MAIN", "", data, "", "    DISPLAY 'start'\n    CALL 'SUB' GIVING ADDRESS OF L\n    STOP RUN.");
+    let sub = program("SUB", "", data, "", "    GOBACK GIVING ADDRESS OF W.");
+    let place = "not supported: GIVING ADDRESS OF L with the call convention 1024, by which its item is the first parameter (HHMXCHMIXL19), as an address comes back in the system area (HRLHLHPDF804)";
+    refused_at(&[&format!("$SET DEFAULTCALLS\"1024\"\n{main}{sub}")], "", place, "UCA020", &["measured", "UCA020=unguaranteed"]);
+}
+
+/// UCA021: the routines of the run-time system, whose convention no page tells but for those which 12.0 names
+/// (iik1742952253329): refused before the run where the CALL has a literal, else where it is executed; with a named 0 they are called.
+#[test]
+fn routines_of_the_run_time_system_with_1024_uca021_iik1742952253329() {
+    for routine in ["SQLADR", "SQLGLM", "CBLTDLI", "AIBTDLI", "MQCONN", "CBLDCRPC", "MFU_ASSERT_FAIL"] {
+        let place = format!("not supported: CALL \"{routine}\", a routine of the run-time system, with the call convention 1024 (HHMXCHMIXL19)");
+        let main = program("MAIN", "", DATA, "", &format!("    DISPLAY 'start'\n    CALL '{routine}' USING R A\n    STOP RUN."));
+        refused_at(&[&format!("$SET DEFAULTCALLS\"1024\"\n{main}")], "", &place, "UCA021", &["unguaranteed"]);
+        let data = DATA.replace("X(8) VALUE 'SUB'", &format!("X(16) VALUE '{routine}'"));
+        let main = program("MAIN", "", &data, "", "    DISPLAY 'start'\n    CALL NAM USING R A\n    STOP RUN.");
+        refused_at(&[&format!("$SET DEFAULTCALLS\"1024\"\n{main}")], "start\n", &place, "UCA021", &["UCA021=measured"]);
+    }
+    let data = "WORKING-STORAGE SECTION.\n01 F PIC 99 COMP-X VALUE 1.\n01 G.\n  05 G1 PIC X(4).";
+    let main = program("MAIN", "", data, "", "    DISPLAY 'start'\n    CALL X\"AF\" USING F G\n    STOP RUN.");
+    refused_at(&[&format!("$SET DEFAULTCALLS\"1024\"\n{main}")], "", "not supported: CALL X\"AF\", a routine of the run-time system, with the call convention 1024 (HHMXCHMIXL19)", "UCA021", &["unguaranteed"]);
+    let named = program("MAIN", "CALL-CONVENTION 0 IS STD", data, "", "    CALL STD X\"AF\" USING F G\n    STOP RUN.");
+    assert!(lowered(&[&format!("$SET DEFAULTCALLS\"1024\"\n{named}")], &[]).is_ok());
+    // A name which is none of them is no program, as with the standard convention.
+    let main = program("MAIN", "", DATA, "", "    CALL 'NOSUCH' USING R ON EXCEPTION DISPLAY 'no' END-CALL\n    STOP RUN.");
+    assert_eq!(shown(lowered(&[&format!("$SET DEFAULTCALLS\"1024\"\n{main}")], &[])), "no\n");
+}
+
+/// UCA021: INVOKE with RETURNING, a method with RETURNING in its header (HRLHLHPDF90D), and a program for CICS with
+/// RETURNING, which the run-time system calls. Without RETURNING they are as with the standard convention.
+#[test]
+fn methods_and_cics_with_1024_uca021_hrlhlhpdf90d() {
+    let set = "$SET DEFAULTCALLS\"1024\"\n";
+    let client = "PROGRAM-ID. MAIN.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Greeter IS CLASS \"greeter\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G OBJECT REFERENCE.\nPROCEDURE DIVISION.\n    DISPLAY 'start'\n    INVOKE Greeter \"new\" RETURNING G\n    STOP RUN.\n";
+    refused_at(&[&format!("{set}{client}")], "", "not supported: INVOKE with RETURNING with the call convention 1024 (HHMXCHMIXL19)", "UCA021", &["unguaranteed"]);
+    let class = "CLASS-ID. Greeter INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Greeter IS CLASS \"greeter\"\n    Base IS CLASS \"base\".\nCLASS-OBJECT.\nEND CLASS-OBJECT.\nOBJECT.\nMETHOD-ID. \"m\".\nLINKAGE SECTION.\n01 L PIC X.\nPROCEDURE DIVISION RETURNING L.\n    MOVE 'x' TO L\n    EXIT METHOD.\nEND METHOD \"m\".\nEND OBJECT.\nEND CLASS Greeter.\n";
+    assert!(lowered(&[class], &[]).is_ok(), "{:?}", lowered(&[class], &[]).map(|_| ()));
+    refused_at(&[&format!("{set}{class}")], "", "not supported: RETURNING in the header of a method with the call convention 1024 (HHMXCHMIXL19)", "UCA021", &["unguaranteed"]);
+    let cics = |header: &str| program("MAIN", "", "LINKAGE SECTION.\n01 LR PIC 9(5).", header, "    EXEC CICS RETURN END-EXEC.");
+    refused_at(&[&format!("{set}{}", cics(" RETURNING LR"))], "", "not supported: RETURNING in the header of a program for CICS with the call convention 1024 (HHMXCHMIXL19)", "UCA021", &["UCA021=unguaranteed"]);
+    assert!(lowered(&[&format!("{set}{}", cics(""))], &[]).is_ok());
+}
+
+/// UCA021: "invoke" of an entryCallback calls a program (clentr08), without a CALL which names a convention: one with
+/// RETURNING and 1024 is refused where it is called.
+#[test]
+fn entry_callback_of_a_program_with_1024_uca021_clentr08() {
+    let client = "PROGRAM-ID. MAIN.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    entryCallback IS CLASS \"entrycll\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 E OBJECT REFERENCE.\n01 G OBJECT REFERENCE.\nPROCEDURE DIVISION.\n    INVOKE entryCallback \"new\" USING \"show\" RETURNING E\n    DISPLAY 'start'\n    INVOKE E \"invoke\" USING G\n    STOP RUN.\n";
+    let show = |header: &str| program("show", "", "LINKAGE SECTION.\n01 L OBJECT REFERENCE.", header, "    DISPLAY 'show'\n    GOBACK.");
+    assert_eq!(shown(lowered(&[client, &show(" USING L")], &[])), "start\nshow\n");
+    let with = format!("$SET DEFAULTCALLS\"1024\"\n{}", show(" RETURNING L"));
+    let place = "not supported: \"invoke\" of an entryCallback calls SHOW, which has RETURNING in its header and the call convention 1024 (HHMXCHMIXL19)";
+    refused_at(&[client, &with], "start\n", place, "UCA021", &["unguaranteed"]);
+}
+
+/// A program which is only described, such as one in C, gets the item of RETURNING of any type with 1024, and RETURN-CODE is
+/// not changed (HRLHLHPDF804, sjz1742952238557); with the standard convention too, up to the size of the system area (UCA022).
+#[test]
+fn described_programs_give_items_of_any_type_with_1024_sjz1742952238557() {
+    let data = DATA.replace("01 R PIC 9(5) VALUE 11", "01 R PIC X(5) VALUE 'first'");
+    let main = program("MAIN", "", &data, "", &format!("    MOVE 3 TO RETURN-CODE\n    CALL 'CPART' USING A RETURNING R{AFTER}"));
+    let described = |source: &str, value: &str| {
+        let toml = format!("format = 1\n[[calls]]\nprogram = \"CPART\"\nreturning = \"{value}\"\n");
+        let programs = lowered(&[source], &[]).unwrap();
+        let mut d = Described::recording(cobaltite_interp::description::Description::parse(&toml, "in.toml", std::path::Path::new("")).unwrap());
+        let mut out = Vec::new();
+        let now = || panic!("the time of the computer is not asked for");
+        let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: Some(&mut d), terminal: None };
+        match run_in(&programs, world) {
+            Err(Failure::Program { text, .. } | Failure::Input(text)) => out.extend(text.bytes()),
+            other => other.map(|_| ()).unwrap(),
+        }
+        String::from_utf8(out).unwrap()
+    };
+    assert_eq!(described(&format!("$SET DEFAULTCALLS\"1024\"\n{main}"), "other"), "other 007 003\n");
+    refused_at(&[&main], "", BEYOND, "UCA022", &["unguaranteed", "UCA022=measured"]);
+    assert_eq!(described(&main.replace("01 R PIC X(5) VALUE 'first'", "01 R PIC X(4) VALUE 'old'"), "text"), "text 007 003\n");
+    // An object reference (HRLHLHPDF620S008) cannot get a text, which would be the number of an object.
+    let object = main.replace("01 R PIC X(5) VALUE 'first'", "01 R OBJECT REFERENCE");
+    let object = object.replace("DISPLAY R ' ' A", "DISPLAY A");
+    assert_eq!(described(&object, "text"), "in the description of the input, R is an object reference, and cannot get a value");
+}
+
+/// The refusal of `R PIC X(5)` with the standard convention and addresses of 4 bytes, the point UCA022.
+const BEYOND: &str = "not supported: R after RETURNING, which is not a number and has 5 bytes, more than the 4 of the system area in which it comes back (HRLHLHPDF804, HRLHLHDPF602)";
+
+/// With the standard convention an item which is not a number after RETURNING or GIVING of the CALL gets the one of the
+/// header of the same description (HRLHLHPDF620S008; a group and alphanumeric characters of the same size,
+/// HRLHLHPDF620S007), as the bytes it has: HRLHLHPDF804 has no rule for its class, against the page on moving from RM/COBOL
+/// (sjz1742952238557). RETURN-CODE stays (HRLHLHPDF804).
+#[test]
+fn nonnumeric_items_with_the_standard_convention_hrlhlhpdf804_hrlhlhpdf620s007_hrlhlhpdf620s008() {
+    let data = |item: &str| format!("WORKING-STORAGE SECTION.\n01 R {item}.\n01 NAM PIC X(8) VALUE 'SUB'.\n01 N PIC 9(3).");
+    let main = |item: &str, call: &str| program("MAIN", "", &data(item), "", &format!("    MOVE 3 TO RETURN-CODE\n    CALL {call} R\n    MOVE RETURN-CODE TO N\n    DISPLAY '[' R '] ' N\n    STOP RUN."));
+    let sub = |item: &str, set: &str| program("SUB", "", &format!("LINKAGE SECTION.\n01 LR {item}."), " RETURNING LR", &format!("    MOVE 9 TO RETURN-CODE\n    {set}\n    GOBACK."));
+    let group = ".\n  05 G1 PIC X.\n  05 G2 PIC X(3)";
+    for call in ["'SUB' RETURNING", "'SUB' GIVING INTO", "NAM RETURNING"] {
+        for (to, from, set, expected) in [
+            ("PIC X(4)", "PIC X(4)", "MOVE 'ab' TO LR", "[ab  ] 003\n"),
+            ("PIC X(2)", "PIC X(2)", "MOVE 'xy' TO LR", "[xy] 003\n"),
+            (group, "PIC X(4)", "MOVE 'abcd' TO LR", "[abcd] 003\n"),
+            ("PIC X(4)", group, "MOVE 'abcd' TO LR", "[abcd] 003\n"),
+            // An edited item is not edited again.
+            ("PIC X/XX", "PIC X/XX", "MOVE 'abc' TO LR", "[a/bc] 003\n"),
+            ("PIC -9.9", "PIC -9.9", "MOVE -1.5 TO LR", "[-1.5] 003\n"),
+        ] {
+            assert_eq!(shown(lowered(&[&main(to, call), &sub(from, set)], &[])), expected, "{call} {to} {from}");
+        }
+        for (to, from) in [("PIC X(3)", "PIC X(4)"), ("PIC X(4) JUST", "PIC X(4)"), ("PIC X(4)", "PIC 9(4)"), ("PIC X(4)", "PIC X/XX")] {
+            let text = shown(lowered(&[&main(to, call), &sub(from, "CONTINUE")], &[]));
+            assert_eq!(text, "SUB gives back LR, which is not described as R", "{call} {to} {from}");
+        }
+    }
+    // Without RETURNING in the header the item has to have the size of the system area.
+    let none = program("SUB", "", "WORKING-STORAGE SECTION.\n01 K PIC X(4) VALUE 'wxyz'.", "", "    GOBACK GIVING K.");
+    assert_eq!(shown(lowered(&[&main("PIC X(4)", "NAM GIVING"), &none], &[])), "[wxyz] 003\n");
+    assert_eq!(shown(lowered(&[&main(group, "'SUB' GIVING"), &none], &[])), "[wxyz] 003\n");
+    assert_eq!(shown(lowered(&[&main("PIC X(3)", "'SUB' GIVING"), &none], &[])), "SUB gives back 4 bytes, but R after RETURNING has 3");
+    let varying = ".\n  05 G1 PIC 9.\n  05 G2 PIC X OCCURS 1 TO 3 DEPENDING ON N";
+    // "For an operand that is described as a variable-occurrence data item, the maximum length is used" (HRLHLHPDF620S007),
+    // whatever N has, here nothing before the CALL.
+    for call in ["'SUB' GIVING", "NAM GIVING"] {
+        assert_eq!(shown(lowered(&[&main(varying, call), &none], &[])), "[wxyz] 003\n", "{call}");
+        assert_eq!(shown(lowered(&[&main(varying, call), &sub("PIC X(4)", "MOVE 'abcd' TO LR")], &[])), "[abcd] 003\n", "{call}");
+    }
+    // Where an OCCURS DEPENDING ON moves what comes after it in the item, the bytes have no fixed places.
+    let moved = ".\n  05 G1 PIC X.\n  05 G2 PIC X OCCURS 1 TO 2 DEPENDING ON N.\n  05 G3 PIC X";
+    let errors = lowered(&[&format!("$SET ODOSLIDE\n{}", main(moved, "'SUB' GIVING")), &none], &[]).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e == "not supported: R after RETURNING, as an OCCURS DEPENDING ON in it moves what comes after it"), "{errors:?}");
+}
+
+/// "In COBOL, the storage for the returning item is allocated in the activating source unit" (HRLHLHDPF602), and references
+/// to an item of the Linkage Section are to the location used in the activating element (HRLHLHPDF307): a program which does
+/// not set its item of RETURNING finds the value of the one of the CALL, and leaves it as it is, for each class of item.
+#[test]
+fn the_item_of_returning_is_that_of_the_call_hrlhlhdpf602_hrlhlhpdf307() {
+    for (item, value) in [
+        ("PIC X(4)", "'old'"),
+        ("PIC X(2) JUST", "'ab'"),
+        (".\n  05 FILLER PIC X(3)", "'abc'"),
+        ("PIC 9(5)", "11"),
+        ("PIC S9(3)V99", "-1.25"),
+        ("PIC S9(5) COMP-3", "-77"),
+        ("PIC S9(4) COMP", "-12"),
+        ("PIC S9(9) COMP-5", "123456"),
+        ("COMP-2", "0.5"),
+        ("PIC X/XX", "'a/bc'"),
+    ] {
+        for call in ["'SUB' RETURNING", "NAM GIVING"] {
+            let data = format!("WORKING-STORAGE SECTION.\n01 R {item}.\n01 NAM PIC X(8) VALUE 'SUB'.");
+            let from = if item.contains('/') { "'abc'" } else { value };
+            let main = program("MAIN", "", &data, "", &format!("    MOVE {from} TO R\n    CALL {call} R\n    IF R = {value} DISPLAY 'kept' ELSE DISPLAY 'changed' END-IF\n    STOP RUN."));
+            let sub = program("SUB", "", &format!("LINKAGE SECTION.\n01 LR {item}."), " RETURNING LR", &format!("    IF LR = {value} DISPLAY 'seen' ELSE DISPLAY 'other' END-IF\n    GOBACK."));
+            // How COMP-2 takes part in a comparison is the point UAR001; the value here is exact in it.
+            assert_eq!(shown(lowered(&[&main, &sub], &["UAR001=unguaranteed"])), "seen\nkept\n", "{item} {call}");
+        }
+    }
+    // Bytes which are no number stay as they are too.
+    let data = "WORKING-STORAGE SECTION.\n01 X PIC X(3) VALUE 'a b'.\n01 R REDEFINES X PIC 9(3).";
+    let main = program("MAIN", "", data, "", "    CALL 'SUB' RETURNING R\n    DISPLAY '[' X ']'\n    STOP RUN.");
+    let sub = program("SUB", "", "LINKAGE SECTION.\n01 LR PIC 9(3).", " RETURNING LR", "    GOBACK.");
+    assert_eq!(shown(lowered(&[&main, &sub], &[])), "[a b]\n");
+}
+
+/// HRLHLHDPF602, HRLHLHPDF307: a program which reads the item before it sets it, called twice; with an argument of USING left
+/// out; where the item is one of USING of the CALL too; and in a table, whose occurrence is found before the program runs.
+#[test]
+fn the_item_of_returning_is_read_and_shared_hrlhlhdpf602_hrlhlhpdf307() {
+    let sub = program("SUB", "", LINKAGE, RETURNS, "    IF LA IS OMITTED DISPLAY 'none' END-IF\n    ADD 1 TO LR\n    DISPLAY LR\n    GOBACK.");
+    let main = program("MAIN", "", DATA, "", "    CALL 'SUB' USING A RETURNING R\n    CALL NAM RETURNING R\n    DISPLAY R\n    STOP RUN.");
+    assert_eq!(shown(lowered(&[&main, &sub], &[])), "00012\nnone\n00013\n00013\n");
+    let text = program("SUB", "", "LINKAGE SECTION.\n01 LR.\n  05 L1 PIC X.\n  05 L2 PIC X(3).", " RETURNING LR", "    DISPLAY LR\n    MOVE L1 TO L2\n    GOBACK.");
+    let main = program("MAIN", "", "WORKING-STORAGE SECTION.\n01 R PIC X(4) VALUE 'wxyz'.", "", "    CALL 'SUB' RETURNING R\n    CALL 'SUB' RETURNING R\n    DISPLAY R\n    STOP RUN.");
+    assert_eq!(shown(lowered(&[&main, &text], &[])), "wxyz\nww  \nww  \n");
+
+    let twice = program("SUB", "", "LINKAGE SECTION.\n01 LR PIC 9(5).\n01 LA PIC 9(5).", RETURNS, "    MOVE 5 TO LR\n    DISPLAY LA\n    ADD 1 TO LA\n    DISPLAY LR\n    GOBACK.");
+    let main = program("MAIN", "", DATA, "", "    CALL 'SUB' USING R RETURNING R\n    DISPLAY R\n    STOP RUN.");
+    assert_eq!(shown(lowered(&[&main, &twice], &[])), "00005\n00006\n00006\n");
+
+    let data = "WORKING-STORAGE SECTION.\n01 G.\n  05 T PIC 9(3) OCCURS 3.\n01 I PIC 9(3) VALUE 2.";
+    let main = program("MAIN", "", data, "", "    MOVE '001002003' TO G\n    CALL 'SUB' USING I RETURNING T (I)\n    DISPLAY G ' ' I\n    STOP RUN.");
+    let sub = program("SUB", "", "LINKAGE SECTION.\n01 LR PIC 9(3).\n01 LA PIC 9(3).", RETURNS, "    MOVE 3 TO LA\n    ADD 40 TO LR\n    GOBACK.");
+    assert_eq!(shown(lowered(&[&main, &sub], &[])), "001042003 003\n");
+}
+
+/// HRLHLHDPF602, HRLHLHPDFX02: in a recursive program, one with a LOCAL-STORAGE SECTION, the item of each call is the one
+/// after RETURNING of its CALL.
+#[test]
+fn the_item_of_returning_in_recursive_programs_hrlhlhdpf602_hrlhlhpdfx02() {
+    let main = program("MAIN", "", "WORKING-STORAGE SECTION.\n01 R PIC 9(3) VALUE 50.\n01 A PIC 9(3) VALUE 2.", "", "    CALL 'DOWN' USING A RETURNING R\n    DISPLAY 'R ' R\n    STOP RUN.");
+    let down = program(
+        "DOWN",
+        "",
+        "LOCAL-STORAGE SECTION.\n01 K PIC 9(3).\nLINKAGE SECTION.\n01 LN PIC 9(3).\n01 LR PIC 9(3).",
+        " USING LN RETURNING LR",
+        "    DISPLAY LN ' ' LR\n    IF LN = 0 GOBACK END-IF\n    SUBTRACT 1 FROM LN\n    MOVE LN TO K\n    CALL 'DOWN' USING LN RETURNING K\n    ADD K TO LR\n    DISPLAY LR\n    GOBACK.",
+    );
+    assert_eq!(shown(lowered(&[&main, &down], &[])), "002 050\n001 001\n000 000\n001\n051\nR 051\n");
+}
+
+/// The same for the item of INVOKE and that of a method, whose edited item is not edited again (HRLHLHDPF602, HRLHLHPDF907):
+/// one which the method sets, one which it does not, and one in the data of the object, which the method also names itself.
+#[test]
+fn invoke_returns_edited_items_and_shares_them_hrlhlhdpf602_hrlhlhpdf907() {
+    let client = "PROGRAM-ID. MAIN.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Shop IS CLASS \"shop\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                  01 O OBJECT REFERENCE.\n01 E PIC X/XX.\n01 N PIC 9(3) VALUE 5.\nPROCEDURE DIVISION.\n    INVOKE Shop \"new\" RETURNING O\n    MOVE 'old' TO E\n\
+                  \x20   INVOKE O \"keep\" RETURNING E\n    DISPLAY E\n    INVOKE O \"edit\" RETURNING E\n    DISPLAY E\n    INVOKE O \"count\" RETURNING N\n    INVOKE O \"count\" RETURNING N\n\
+                  \x20   DISPLAY N\n    INVOKE O \"hold\"\n    STOP RUN.\n";
+    let method = |name: &str, item: &str, procedure: &str| format!("METHOD-ID. \"{name}\".\nLINKAGE SECTION.\n01 L {item}.\nPROCEDURE DIVISION RETURNING L.\n{procedure}\n    EXIT METHOD.\nEND METHOD \"{name}\".\n");
+    let class = format!(
+        "CLASS-ID. Shop INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Shop IS CLASS \"shop\"\n    Base IS CLASS \"base\".\nOBJECT.\nOBJECT-STORAGE SECTION.\n\
+         01 Held PIC X(4) VALUE 'held'.\n{}{}{}{}METHOD-ID. \"hold\".\nPROCEDURE DIVISION.\n    INVOKE SELF \"fill\" RETURNING Held\n    DISPLAY Held\n    EXIT METHOD.\nEND METHOD \"hold\".\nEND OBJECT.\nEND CLASS Shop.\n",
+        method("keep", "PIC X/XX", "    CONTINUE"),
+        method("edit", "PIC X/XX", "    DISPLAY L\n    MOVE 'abc' TO L"),
+        method("count", "PIC 9(3)", "    ADD 1 TO L"),
+        method("fill", "PIC X(4)", "    DISPLAY L\n    MOVE 'full' TO L\n    DISPLAY Held"),
+    );
+    assert_eq!(shown(lowered(&[client, &class], &[])), "o/ld\no/ld\na/bc\n007\nheld\nfull\nfull\n");
+}
+
+/// Items with USAGE NATIONAL are refused before the run for Micro Focus, after RETURNING in the CALL and in the header as
+/// anywhere (docs/dialects/compatibility/national-dbcs.md). NCHAR items, which are done, are in tests/compile of
+/// cobaltite-cli (returning-nchar-mf).
+#[test]
+fn national_items_after_returning_are_refused() {
+    let main = program("MAIN", "", "WORKING-STORAGE SECTION.\n01 R PIC N(2) USAGE NATIONAL.", "", "    DISPLAY 'start'\n    CALL 'SUB' RETURNING R\n    STOP RUN.");
+    let sub = program("SUB", "", "LINKAGE SECTION.\n01 LR PIC N(2) USAGE NATIONAL.", " RETURNING LR", "    GOBACK.");
+    for source in [&main, &sub] {
+        let errors = lowered(&[source], &["unguaranteed"]).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("USAGE NATIONAL or DISPLAY-1, as they are only for IBM")), "{errors:?}");
+    }
+}
+
+/// UCA022: a longer item than the system area, by which "the system" may become "catastrophically corrupt"
+/// (HRLHLHDPF602, HRLHLHPDF804), whatever is called, also by the name in an item. Not with 1024, which has no use of it.
+#[test]
+fn nonnumeric_items_beyond_the_system_area_uca022_hrlhlhdpf602() {
+    let data = DATA.replace("01 R PIC 9(5) VALUE 11", "01 R PIC X(5) VALUE 'first'");
+    let sub = program("SUB", "", "LINKAGE SECTION.\n01 LR PIC X(5).", " RETURNING LR", "    MOVE 'later' TO LR\n    GOBACK.");
+    for call in ["'SUB' RETURNING", "'SUB' GIVING", "NAM RETURNING", "'NOSUCH' RETURNING"] {
+        let main = program("MAIN", "", &data, "", &format!("    DISPLAY 'start'\n    CALL {call} R\n    STOP RUN."));
+        refused_at(&[&main, &sub], "", BEYOND, "UCA022", &["unguaranteed", "UCA022=measured"]);
+    }
+}
+
+/// HRLHLHPDF620S008: an object reference of the header comes back in one of the CALL. With 1024 it is the first parameter
+/// (HHMXCHMIXL19); the program which "invoke" calls has no RETURNING.
+#[test]
+fn object_references_with_the_standard_convention_hrlhlhpdf620s008() {
+    let classes = "ENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    entryCallback IS CLASS \"entrycll\".\n";
+    let main = "PROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 E OBJECT REFERENCE.\n01 G OBJECT REFERENCE.\nPROCEDURE DIVISION.\n    CALL 'MAKER' RETURNING E\n    DISPLAY 'made'\n    INVOKE E \"invoke\" USING G\n    STOP RUN.\n";
+    let maker = format!("PROGRAM-ID. MAKER.\n{classes}DATA DIVISION.\nLINKAGE SECTION.\n01 LE OBJECT REFERENCE.\nPROCEDURE DIVISION RETURNING LE.\n    INVOKE entryCallback \"new\" USING \"show\" RETURNING LE\n    GOBACK.\n");
+    let show = program("show", "", "LINKAGE SECTION.\n01 L OBJECT REFERENCE.", " USING L", "    DISPLAY 'show'\n    GOBACK.");
+    assert_eq!(shown(lowered(&[main, &maker, &show], &[])), "made\nshow\n");
+    let set = "$SET DEFAULTCALLS\"1024\"\n";
+    let named = maker.replace("ENVIRONMENT DIVISION.\n", "ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n    CALL-CONVENTION 1024 IS RM CALL-CONVENTION 0 IS STD.\n");
+    let named = named.replace("PROCEDURE DIVISION RETURNING", "PROCEDURE DIVISION RM RETURNING");
+    // INVOKE with RETURNING is refused with 1024 (UCA021), so only the header of MAKER names it.
+    assert_eq!(shown(lowered(&[&format!("{set}{main}"), &named, &show], &[])), "made\nshow\n");
+}
+
+/// CALL-CONVENTION with a number which is not done is refused where a CALL or a header names it (HHMXCHMIXL19), and not
+/// where nothing does; a name which is none, and 1024 before Enterprise Developer 2.1, whose bit 10 is reserved (prenvi of
+/// Server Express 2.0), too.
+#[test]
+fn other_call_conventions_are_refused_hhmxchmixl19_hrlhlhpdf205() {
+    let refused = |source: &str, syntax: &str, expected: &str| {
+        let errors = lowered_at(&[source], syntax, &[]).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.starts_with(expected)), "{expected}: {errors:?}");
+    };
+    let main = |number: &str, call: &str| program("MAIN", &format!("CALL-CONVENTION {number} IS CONV"), DATA, "", &format!("    CALL {call}'SUB' USING A\n    STOP RUN."));
+    let header = |number: &str| program("MAIN", &format!("CALL-CONVENTION {number} IS CONV"), LINKAGE, " CONV USING LA", "    GOBACK.");
+    let not_done = "as of the call conventions only 0 and 1024 are supported here";
+    for (number, why) in [("8", not_done), ("1026", not_done), ("74", not_done), ("16", "as it has a reserved bit"), ("3072", "as it has a reserved bit"), ("65536", "as a call convention is a number of 16 bits")] {
+        let expected = format!("not supported: CALL-CONVENTION {number} IS CONV, {why}");
+        refused(&main(number, "CONV "), "MF", &expected);
+        refused(&header(number), "MF", &expected);
+        assert!(lowered(&[&main(number, "")], &[]).is_ok(), "{number}");
+    }
+    refused(&main("1024", "CONV "), "MF:SX2.0", "not supported: CALL-CONVENTION 1024 IS CONV, as bit 10 of the call convention, 1024, came with Visual COBOL and Enterprise Developer 2.1");
+    let other = program("MAIN", "CALL-CONVENTION 1024 IS CONV\n    CONSOLE IS SCREEN1", DATA, "", "    CALL SCREEN1 'SUB' USING A\n    STOP RUN.");
+    refused(&other, "MF", "SCREEN1 is not a mnemonic name of CALL-CONVENTION in the SPECIAL-NAMES paragraph (HRLHLHPDF205, HRLHLHPDF804)");
+}
+
+/// sjz1742952238557 (GUID-DE0AF376): "Procedure Division headers that specify a nonnumeric returning or giving data item are
+/// not permitted unless there is a prototype that specifies the RM call-convention (1024)", without DIALECT"RM". Prototypes
+/// are not supported yet, so with 1024, by DEFAULTCALLS or by name, it is refused before the run; the item of the CALL can be of any type.
+/// With DIALECT"RM", which is refused itself by other directives of its list, the header would be taken.
+#[test]
+fn nonnumeric_returning_in_a_header_with_1024_is_refused_without_dialect_rm_sjz1742952238557() {
+    let names = "CALL-CONVENTION 1024 IS RMCALL";
+    let with = |data: &str, name: &str| program("SUB", names, &format!("LINKAGE SECTION.\n{data}"), &format!("{name} RETURNING L"), "    GOBACK.");
+    let sub = |data: &str| with(data, "");
+    let refused = "not supported: L after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT\"RM\" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and prototypes are not supported yet";
+    for (set, name) in [("", " RMCALL"), ("$SET DEFAULTCALLS\"1024\"\n", "")] {
+        for data in ["01 L PIC X(5).", "01 L PIC X(5) JUSTIFIED.", "01 L PIC ZZ9.", "01 L.\n  05 L1 PIC 9(5)."] {
+            for level in [&[][..], &["unguaranteed"]] {
+                let errors = lowered(&[&format!("{set}{}", with(data, name))], level).map(|_| ()).unwrap_err();
+                assert_eq!(errors, [refused], "{set}{data}");
+            }
+        }
+        for data in ["01 L PIC 9(5).", "01 L PIC S9(5)V99 COMP-3.", "01 L COMP-2.", "01 L POINTER.", "01 L OBJECT REFERENCE."] {
+            assert!(lowered(&[&format!("{set}{}", with(data, name))], &[]).is_ok(), "{set}{data}");
+        }
+    }
+    let config = ParserConfig { format: SourceFormat::FREE, dialect: cobaltite_parser::Dialect::from_name("MF"), ..Default::default() };
+    let source = format!("$SET DEFAULTCALLS\"1024\"\n{}", sub("01 L PIC X(5)."));
+    let results = CobolParser::new(config).unwrap().parse_string(&source);
+    let mut model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options::of(Dialect::MicroFocus));
+    for p in &mut model.programs {
+        std::sync::Arc::make_mut(&mut p.settings).mf_dialect = "RM";
+    }
+    assert!(cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).is_ok());
+}
+
+/// With the standard convention, by default or by name, the item of RETURNING in the header can be of any class: the rules of
+/// the header limit the class of BY VALUE items only (HRLHLHDPF602), those of returning items have groups and alphanumeric
+/// items (HRLHLHPDF620, HRLHLHPDF620S007), and a program of a sample returns a table (GUID-96D1FF11). sjz1742952238557 is only on RM/COBOL.
+#[test]
+fn nonnumeric_returning_in_a_header_with_the_standard_convention_hrlhlhdpf602_hrlhlhpdf620s007_guid_96d1ff11() {
+    let main = program("MAIN", "", DATA, "", "    DISPLAY 'ran'\n    STOP RUN.");
+    for (set, name) in [("", ""), ("", " STD"), ("$SET DEFAULTCALLS\"1024\"\n", " STD")] {
+        for data in ["01 L PIC X(5).", "01 L PIC ZZ9.", "01 L.\n  03 L1 PIC 9(9) COMP-5 OCCURS 10.", "01 L PIC 9(5).", "01 L POINTER."] {
+            let sub = program("SUB", "CALL-CONVENTION 0 IS STD", &format!("LINKAGE SECTION.\n{data}"), &format!("{name} RETURNING L"), "    GOBACK.");
+            assert_eq!(shown(lowered(&[&format!("{set}{main}{sub}")], &[])), "ran\n", "{set}{name} {data}");
+        }
+    }
+}
+
+/// What stays as with every header with RETURNING: a main program cannot have it, nor GOBACK GIVING (HRLHLHPDF907), nor the
+/// same item after USING (HRLHLHDPF602). With NOPARAMCOUNTCHECK (HRCDRHCDIR51) the item of RETURNING is not one of USING.
+#[test]
+fn headers_with_returning_and_1024_hrlhlhdpf602_hrcdrhcdir51() {
+    let set = "$SET DEFAULTCALLS\"1024\"\n";
+    let sub = |header: &str, procedure: &str| format!("{set}{}", program("SUB", "", LINKAGE, header, procedure));
+    assert_eq!(shown(lowered(&[&sub(RETURNS, BOTH)], &[])), "SUB gives back LR with RETURNING, so it has to be called by another program");
+    let errors = lowered(&[&sub(RETURNS, "    GOBACK GIVING 1.")], &[]).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e == "a program with RETURNING in its header cannot give back anything else"), "{errors:?}");
+    let errors = lowered(&[&sub(" USING LR RETURNING LR", BOTH)], &[]).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e == "LR cannot be a parameter and after RETURNING"), "{errors:?}");
+    let main = program("MAIN", "", DATA, "", "    CALL 'SUB' RETURNING R\n    STOP RUN.");
+    let short = format!("$SET DEFAULTCALLS\"1024\" NOPARAMCOUNTCHECK\n{main}{}", program("SUB", "", LINKAGE, RETURNS, BOTH));
+    assert_eq!(
+        shown(lowered(&[&short], &[])),
+        "not supported: SUB is called with 0 of the 1 parameters of its USING, which it needs all of with NOPARAMCOUNTCHECK (HRCDRHCDIR51)"
+    );
+}
