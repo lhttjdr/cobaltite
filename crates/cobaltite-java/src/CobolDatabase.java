@@ -2111,6 +2111,8 @@ final class CobolDatabase {
                 if (b.is.equals("Table") && !b.kind.equals("Number") && (gives[k] == Gives.NOT || argument)) {
                     for (int j = 0; j < b.elements.size() && j < elements.size(); j++) {
                         if (b.elements.get(j) == null && "".equals(elements.get(j))) {
+                            // Also one after the last which the block names: it stays with an OUT parameter, but comes back NULL with IN OUT
+                            // (Oracle Database Free 23.26.4).
                             if (argument) {
                                 throw Failed.refused(emptyArgument("the element " + (j + 1) + " of the host table of the bind variable " + (k + 1)));
                             }
@@ -2141,6 +2143,7 @@ final class CobolDatabase {
          * the parameter is OUT, Oracle takes the table for OUT, and the elements before the last which gets a value come back NULL, those
          * which it did not change too; where it is IN or IN OUT they stay. The database tells IN, as in `readsEmpty`, and nothing tells the
          * other two apart, so that then an element which is as before is not known. Not where no element which has a value is as before.
+         * Those from the last which the block names (`lastElement`) stay in each case where they have a value, so that only the ones before it are looked at.
          */
         private void refuseTableArguments(String text, List<Bound> binds, Map<Integer, String[][]> hexIn) throws Failed {
             java.util.Map<String, List<Use>> uses = new java.util.HashMap<>();
@@ -2151,7 +2154,8 @@ final class CobolDatabase {
                 if (tableUse(uses, k) != TableUse.ARGUMENT) {
                     continue;
                 }
-                for (int j = 0; j < b.got.size() && j < table.getValue()[0].length; j++) {
+                int last = lastElement(text, k);
+                for (int j = 0; j < b.got.size() && j < table.getValue()[0].length && j < last - 1; j++) {
                     StringBuilder was = new StringBuilder();
                     for (String[] part : table.getValue()) {
                         was.append(part[j] == null ? "" : part[j]);
@@ -2204,6 +2208,25 @@ final class CobolDatabase {
                 }
             }
             return false;
+        }
+
+        /**
+         * The largest subscript with which the block `text` has the host table of the bind variable `k` (from 1), where each is a number, `:k(2)`;
+         * the most of an int where one is an expression, as in a loop, or the table is there as a whole.
+         */
+        private static int lastElement(String text, int k) {
+            List<Piece> pieces = pieces(text);
+            int last = 0;
+            for (int p = 0; p < pieces.size(); p++) {
+                if (!pieces.get(p).is().equals(":" + k)) {
+                    continue;
+                }
+                if (p + 3 >= pieces.size() || !pieces.get(p + 1).is().equals("(") || !pieces.get(p + 2).is().matches("[0-9]{1,9}") || !pieces.get(p + 3).is().equals(")")) {
+                    return Integer.MAX_VALUE;
+                }
+                last = Math.max(last, Integer.parseInt(pieces.get(p + 2).is()));
+            }
+            return last;
         }
 
         /**

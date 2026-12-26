@@ -5978,7 +5978,8 @@ fn a_raw_in_a_block_or_call_t0526() {
 /// before the last which gets one come back NULL, indicator -1 (6-2), and those after it stay; one which the block reads somewhere is IN OUT,
 /// and each stays. Measured in run, OCI, with Oracle Database Free 23.26.4, for RAW, texts and numbers alike. Java has a table of RAW, and at a
 /// database in JA16SJIS one of texts, as a local table of the wrapped block and does the same; where the elements are only arguments of a call,
-/// it refuses OUT and IN OUT, which it cannot tell apart, after the block. The other tables the JDBC driver binds, each only once in a block, and
+/// it refuses OUT and IN OUT, which it cannot tell apart, after the block, if an element before the last which the block names is as it was, or any
+/// where a subscript is no number, as in a loop. The other tables the JDBC driver binds, each only once in a block, and
 /// not one which is only read.
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
@@ -6012,7 +6013,18 @@ fn a_host_table_which_a_block_only_gives_values_t0656() {
                 vec![format!("    EXECUTE IMMEDIATE 'BEGIN :A := {}; END;'", value.replace('\'', "''")), format!("    USING {mode} :V:I(2); END;")]
             };
             // The block, the elements which come back NULL, the one which gets the value, and whether it is only an argument of OUT or IN OUT.
-            let blocks: [(&str, Vec<String>, usize, usize, bool); 11] = [
+            let first = |mode: &str| {
+                let mut block = procedure(mode, &gives);
+                block[2] = "    BEGIN P(:V:I(1)); END; END;".to_string();
+                block
+            };
+            let in_a_loop = |mode: &str| {
+                let mut block = procedure(mode, &gives);
+                block[2] = "    BEGIN FOR J IN 1 .. 1 LOOP P(:V:I(J));".to_string();
+                block.push("    END LOOP; END; END;".to_string());
+                block
+            };
+            let blocks: [(&str, Vec<String>, usize, usize, bool); 15] = [
                 ("first", vec![format!("    :V:I(1) := {value}; END;")], 0, 1, false),
                 ("second", vec![format!("    :V:I(2) := {value}; END;")], 1, 2, false),
                 ("third", vec![format!("    :V:I(3) := {value}; END;")], 2, 3, false),
@@ -6021,6 +6033,12 @@ fn a_host_table_which_a_block_only_gives_values_t0656() {
                 ("into", vec![format!("    SELECT {value} INTO :V:I(2) FROM DUAL; END;")], 1, 2, false),
                 ("out", procedure("OUT", &gives), 1, 2, true),
                 ("in-out", procedure("IN OUT", &gives), 0, 2, true),
+                // The elements after the last which the block names stay with both, so that nothing is unknown.
+                ("out-first", first("OUT"), 0, 1, false),
+                ("in-out-first", first("IN OUT"), 0, 1, false),
+                // The last one is not told where the subscript is no number.
+                ("out-loop", in_a_loop("OUT"), 0, 1, true),
+                ("in-out-loop", in_a_loop("IN OUT"), 0, 1, true),
                 ("in", procedure("IN", "NULL;"), 0, 0, false),
                 ("using-out", dynamic("OUT"), 1, 2, false),
                 ("using-in-out", dynamic("IN OUT"), 0, 2, false),
@@ -6367,7 +6385,7 @@ fn an_empty_text_which_a_block_only_reads_t0662() {
         ];
         const KEPT: &str = "KEPT";
         const NULL: &str = "NULL";
-        let cases: [(&str, &[&str], &str); 15] = [
+        let cases: [(&str, &[&str], &str); 17] = [
             ("read", &["    EXEC SQL EXECUTE BEGIN", "    :N := NVL(LENGTH(:TXT), 0) + 10; END;", "    END-EXEC."], KEPT),
             ("blank", &["    EXEC SQL EXECUTE BEGIN", "    :N := NVL(LENGTH(:BL), 0) + 10; END;", "    END-EXEC."], KEPT),
             ("in", &["    EXEC SQL EXECUTE BEGIN CBL_T0662R(:TXT, :N); END;", "    END-EXEC."], KEPT),
@@ -6399,6 +6417,29 @@ fn an_empty_text_which_a_block_only_reads_t0662() {
             ("quoted", &["    EXEC SQL EXECUTE BEGIN \"Cbl_T0662q\"(:TXT:I, :N); END;", "    END-EXEC."], "INDICATOR"),
             ("quoted-lines", &["    EXEC SQL EXECUTE BEGIN \"Cbl_T0662q\" /* A, N */", "    (:TXT:I, :N); END;", "    END-EXEC."], "INDICATOR"),
             ("element-in", &["    EXEC SQL EXECUTE BEGIN CBL_T0662R(:E(1), :N); END;", "    END-EXEC."], "REFUSED"),
+            // The empty element after the one which the block names stays with OUT, and is NULL with IN OUT, which goes in.
+            (
+                "element-out",
+                &[
+                    "    EXEC SQL EXECUTE DECLARE PROCEDURE W(A OUT VARCHAR2)",
+                    "    AS BEGIN A := 'X'; END; BEGIN W(:E(1)); END;",
+                    "    END-EXEC.",
+                    "    IF SQLCODE = 0 IF E(1) = \"X\" MOVE SPACES TO E(1)",
+                    "    MOVE 10 TO N.",
+                ],
+                "REFUSED",
+            ),
+            (
+                "element-in-out",
+                &[
+                    "    EXEC SQL EXECUTE DECLARE PROCEDURE W(A IN OUT VARCHAR2)",
+                    "    AS BEGIN A := 'X'; END; BEGIN W(:E(1)); END;",
+                    "    END-EXEC.",
+                    "    IF SQLCODE = 0 IF E(1) = \"X\" MOVE SPACES TO E(1)",
+                    "    MOVE 10 TO N.",
+                ],
+                "REFUSED, NULL",
+            ),
             ("set", &["    EXEC SQL EXECUTE BEGIN :TXT := NULL; END;", "    END-EXEC."], NULL),
         ];
         for (name, block, how) in cases {
@@ -6422,14 +6463,22 @@ fn an_empty_text_which_a_block_only_reads_t0662() {
                 } else {
                     t0535_way(&source, &options, false, None, &database, &work)
                 };
-                let right = if how == "REFUSED" && java {
+                // At AL32UTF8 the driver gives back only the elements up to the last given one of a table which is OUT, so that the empty one stays.
+                let told = set == "AL32UTF8" && name == "element-out";
+                let right = if how.starts_with("REFUSED") && java && !told {
                     !o.status.success() && o.stdout == b"BEFORE\n" && String::from_utf8_lossy(&o.stderr).contains(if name == "element-in" {
                             "not supported in Java: what the block of PL/SQL leaves in the element 1 of the host table of the bind variable 1, an empty value"
+                        } else if name.starts_with("element-") {
+                            "not supported in Java: what the block of PL/SQL leaves in the element 2 of the host table of the bind variable 1, an empty value"
                         } else {
                             "not supported in Java: what the block of PL/SQL leaves in the bind variable 1, an empty value"
                         })
                 } else {
-                    let printed = if how == "REFUSED" { KEPT } else { how };
+                    let printed = match how {
+                        "REFUSED" => KEPT,
+                        "REFUSED, NULL" => NULL,
+                        _ => how,
+                    };
                     shown(&o) == format!("exit Some(0)\n--- out\nBEFORE\n{printed}\n--- errors\n")
                 };
                 // At AL32UTF8 the table goes to the driver itself, which fails with a NegativeArraySizeException for one which the block only

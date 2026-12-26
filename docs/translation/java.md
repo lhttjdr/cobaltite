@@ -263,7 +263,9 @@ with why; nothing is made up in its place.
   - Nothing goes into such a local table, of texts or of RAW, where the block only gives its elements values: Oracle has it as
     OUT then, and the elements before the last which gets a value come back NULL, as in `run`. Where the block has the
     elements only as arguments of a call, compiling the block tells an IN parameter, but not OUT from IN OUT: then an
-    element which comes back as it was is refused after the block (T0656,
+    element which comes back as it was is refused after the block, if it is before the largest subscript of the block; those
+    after it which have a value stay in both. Where a subscript is no number, as in a loop over a part of the table, `P(:V(I))`, the largest is
+    not known, and any such element is refused (T0656,
     `a_host_table_which_a_block_only_gives_values_t0656`).
   - A LONG column, which no function of SQL takes, and a cursor variable, whose query is in the block which opened it,
     are read through DBMS_SQL, each text as the bytes which PL/SQL has (T0357; `longcolumn-4182`, `curvar-4182`,
@@ -478,7 +480,7 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
 | A TIMESTAMP or INTERVAL column into characters | the NLS formats of the session (Programmer's Guide 23, 4.12) | the driver's own format; `defineColumnType` is not taken. `TO_CHAR` makes it a text |
 | A BLOB column into characters | ORA-00932 (SQL Language Reference 23, Table 2-9) | the driver's own error ORA-17004 |
 | An IN parameter of `CALL` | the bind variable keeps its value | NULL, as for one which the routine sets to NULL: refused when the value sent was not NULL |
-| An empty text (a VARCHAR of length 0, a PIC X of blanks with `PICX=VARCHAR2`) or a VARRAW of length 0 which a block only reads | it stays empty | NULL, as for PL/SQL; Java keeps it empty where the block only reads it, for an argument of a call by having the database compile the block, and refuses it after the block where that does not tell, as with a host table in the block or an element of one as the argument (T0662, `an_empty_text_which_a_block_only_reads_t0662`) |
+| An empty text (a VARCHAR of length 0, a PIC X of blanks with `PICX=VARCHAR2`) or a VARRAW of length 0 which a block only reads | it stays empty | NULL, as for PL/SQL; Java keeps it empty where the block only reads it, for an argument of a call by having the database compile the block, and refuses it after the block where that does not tell, as with a host table in the block or an element of one as the argument, and then for each empty element, as one after it stays with an OUT parameter and is NULL with IN OUT; where the driver binds the table itself, at AL32UTF8, it tells OUT, and the element stays (T0662, `an_empty_text_which_a_block_only_reads_t0662`) |
 | `SQLROWIDGET` after `DELETE`, `INSERT ... SELECT`, `RETURNING` or host tables | the ROWID (`OCI_ATTR_ROWID`) | no ROWID: refused at the call |
 | `NCHAR` and `NVARCHAR2` in `DESCRIBE OUTPUT` (the program ansinat) | OCTET_LENGTH in bytes (`OCI_ATTR_DATA_SIZE`; Programmer's Guide 10.2, 10-12, 10-13) | no size in bytes: refused |
 | A host table which a block only reads | its elements stay as they are | the driver cannot give it back (`NegativeArraySizeException`) |
