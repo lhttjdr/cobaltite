@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place: registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 415 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 81, `UCI` 43, `UDI` 48, `UDT` 10, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 17, `UFI` 14, `UTP` 21; see [Registered points](#registered-points)); the places that meet them ask the resolver. The [area tasks](#implementation) move the other places.
+- Status: the module is in place: registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 418 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 81, `UCI` 43, `UDI` 48, `UDT` 10, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 17, `UFI` 17, `UTP` 21; see [Registered points](#registered-points)); the places that meet them ask the resolver. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -319,9 +319,12 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UFI022` | `unspecified.files.two-way-pipe-rewrite` | unknown | MF | refuse |
 | `UFI023` | `unspecified.files.assign-printer-second` | unknown | MF | refuse, unguaranteed |
 | `UFI024` | `unspecified.files.one-path-in-run-unit` | unknown | MF | refuse, unguaranteed |
+| `UFI025` | `unspecified.files.output-with-sharing` | unknown | MF | refuse, unguaranteed |
 | `UFI026` | `unspecified.files.assign-qualified-external` | unknown | MF | refuse |
 | `UFI027` | `unspecified.files.assigned-word-only` | unknown | MF | refuse, unguaranteed |
+| `UFI028` | `unspecified.files.sequential-change-of-deleted-record` | unknown | ISO | refuse, unguaranteed |
 | `UFI029` | `unspecified.files.assign-console-with-name` | unknown | MF | refuse, unguaranteed |
+| `UFI030` | `unspecified.files.sequential-change-of-deleted-record-gc` | unknown | GC | refuse, measured |
 | `UFI032` | `unspecified.files.assigned-item-size` | unknown | MF | refuse, unguaranteed |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
@@ -745,6 +748,9 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `UFI022`: `REWRITE` on a two-way pipe. No level accepts it.
   - `UFI023`: `ASSIGN-PRINTER()` or `ASSIGN-PRINTER"filename"` with `ASSIGN TO PRINTER-1` without the name of a file (HRCDRHCDIR1E tells only of `PRINTER`), refused before anything runs. `unguaranteed` gives the file the name which it would have with `PRINTER`.
 - `UFI024` (ledger T0641, MF): two files of one run unit open at once on one path, one of them not for `INPUT`, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10, whose `OPEN` does not check the files of the same run unit (`same_proc_excl_detection`). Refused by default at the second `OPEN`. `unguaranteed` opens both, each on its own. Later versions give 9/065: see [Two files of Micro Focus open on one path](dialects/compatibility/execution.md#two-files-of-micro-focus-open-on-one-path) and [evidence](evidence/README.md#mf-one-path-t0641).
+- `UFI025` (MF): whether another file can have a file open which is open `OUTPUT`, or a relative or indexed one which is open `EXTEND`, with `SHARING WITH ALL OTHER` or `READ ONLY`. A general rule of `OPEN` has such a file always exclusive, and the table of the same page lets others have it (HRLHLHPDFA07). Refused by default at the second `OPEN`. `unguaranteed` gives 9/065, by the general rule. See [LOCK MODE and SHARING of Micro Focus](dialects/compatibility/execution.md#lock-mode-and-sharing-of-micro-focus) and [evidence](evidence/README.md#mf-record-locks).
+- `UFI028` (every dialect but GnuCOBOL): the status of `REWRITE` or `DELETE` with sequential access when another file of the run unit, open on the same path, deleted the record after the `READ`. The manuals have 43 for a last `READ` which failed, and 23 for a record which is named by a key; this is neither. Refused by default at the statement, with nothing changed. Neither fits better than the other. `unguaranteed` gives 23 and changes nothing. See [evidence](evidence/README.md#change-of-a-deleted-record).
+- `UFI030` (GC): the same in GnuCOBOL, for a relative file. Refused by default. `measured` gives 00 and changes nothing, as `cobc` 3.2 does.
   - Tests: `letter_case_of_the_name_ufi016_hrcdrhcdir1e`, `hyphens_with_external_ufi017_hrlhlhpdf209` and `extensions_which_no_page_tells_ufi018_hrcdrhcdir58` of `cobaltite-interp` (each at the default and at `unguaranteed`), `assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58` of `cobaltite-rules`, `assign_printer_unspecified_ufi016_hrcdrhcdir1e` of `cobaltite-java`.
 - `UFI026` (MF): the name of the file of an `ASSIGN` clause whose name is qualified, as `ASSIGN TO PRINTER N OF G`, with `ASSIGN"EXTERNAL"` (HRCDRHCDIR1D). The name is then an external-file-reference, a COBOL word (BKFHFHNAMES006), and no page tells what a qualifier does with it. No level accepts it. See [evidence](evidence/README.md#mf-assign-qualified-external). Test: `a_qualified_name_after_printer_is_an_item_hrlhlhpdf209` of `cobaltite-interp`.
 - `UFI027` (MF): `ASSIGN TO` a word without `EXTERNAL` and `ASSIGN"EXTERNAL"`, which the program neither declares nor has anywhere else, in versions other than 2.3 Update 1, 2.3 Update 2 and 6.0. The word is an item which the program never sets (HRLHLHPDF209, BKFHFHNAMES005), and no page tells what `OPEN` does then. Refused by default before anything runs. `unguaranteed` opens the file of the word as it is written. What to write instead: [ASSIGN](using/input/README.md#assign). See [execution.md](dialects/compatibility/execution.md) and [evidence](evidence/README.md#mf-assign-undeclared-word). Test: `a_word_which_only_assign_has_is_ufi027_hrcdrhcdir1d_hrlhlhpdf209` of `cobaltite-interp`.
@@ -1263,10 +1269,10 @@ The three must do the same at every level.
 
 ## Inventory
 
-[unspecified-inventory.tsv](unspecified-inventory.tsv) has 669 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
+[unspecified-inventory.tsv](unspecified-inventory.tsv) has 672 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
 
-- 447 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 180 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0511, 1 by T0525, 1 by T0518, 2 by T0503, 2 by T0529, 1 by T0532, 1 by T0535, 5 by T0543, 1 by T0541, 5 by T0589, 1 by T0603, 6 by T0607, 10 by T0609, 3 by T0604, 2 by T0596, 1 by T0545, 3 by T0624, 1 by T0575, 1 by T0561, 5 by T0640, 1 by T0641, 1 by T0632, 1 by T0634, 1 by T0648, 1 by T0601, 2 by T0616, 2 by T0513, 4 by T0595, 1 by T0661, 8 for `UCA030` to `UCA037`, 1 for `UCA040`, 1 for `USQ114`, 4 for `UFI026`, `UFI027`, `UFI029` and `UFI032`, 36 by T0637, 31 of them for points which had none).
-- Classes are first guesses: 58 `undefined`, 7 `unspecified`, 604 `unknown`.
+- 447 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 183 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0511, 1 by T0525, 1 by T0518, 2 by T0503, 2 by T0529, 1 by T0532, 1 by T0535, 5 by T0543, 1 by T0541, 5 by T0589, 1 by T0603, 6 by T0607, 10 by T0609, 3 by T0604, 2 by T0596, 1 by T0545, 3 by T0624, 1 by T0575, 1 by T0561, 5 by T0640, 1 by T0641, 1 by T0632, 1 by T0634, 1 by T0648, 1 by T0601, 2 by T0616, 2 by T0513, 4 by T0595, 1 by T0661, 8 for `UCA030` to `UCA037`, 1 for `UCA040`, 1 for `USQ114`, 4 for `UFI026`, `UFI027`, `UFI029` and `UFI032`, 3 for `UFI025`, `UFI028` and `UFI030`, 36 by T0637, 31 of them for points which had none).
+- Classes are first guesses: 58 `undefined`, 7 `unspecified`, 607 `unknown`.
 - Every registered point has a row, under its code or under the proposed one whose status names it (test `every_point_has_a_row_in_the_inventory`, crates/cobaltite-rules).
 - Codes are proposals. The registry task merges places that are one point, such as the same check in the interpreter and in compiled programs.
 
@@ -1276,7 +1282,7 @@ The three must do the same at every level.
 | `UAR` | 11 | 4 undefined, 7 unknown | none |
 | `UDT` | 50 | 6 undefined, 44 unknown | 3 GnuCOBOL |
 | `UNC` | 20 | 1 undefined, 19 unknown | none |
-| `UFI` | 24 | 6 undefined, 18 unknown | none |
+| `UFI` | 31 | 6 undefined, 25 unknown | 1 GnuCOBOL |
 | `UCA` | 31 | 4 undefined, 1 unspecified, 26 unknown | none |
 | `UCB` | 10 | 10 unknown | none |
 | `UDI` | 68 | 5 undefined, 63 unknown | none |
@@ -1292,7 +1298,7 @@ The three must do the same at every level.
 
 What the inventory shows:
 
-- 13 points of the registry have a measured value: `UCA001`, `UCA002`, `UDT044` and `UDT045` on GnuCOBOL; `USQ006` to `USQ008`, `USQ051`, `USQ056`, `USQ060` to `USQ062` and `USQ068` on Oracle Database Free.
+- 14 points of the registry have a measured value: `UCA001`, `UCA002`, `UDT044`, `UDT045` and `UFI030` on GnuCOBOL; `USQ006` to `USQ008`, `USQ051`, `USQ056`, `USQ060` to `USQ062` and `USQ068` on Oracle Database Free.
 - The 14 points of screens (`USC`) with a GnuCOBOL source can still be measured.
 - Of the 52 SQL points, those of Micro Focus OpenESQL have no source. Each Pro*COBOL point needs a check of whether the database or SQLLIB decides it; only the first can be measured.
 - MQ: the byte order of an MQLONG field where the program declares no binary item, and the COBOL declaration of MQSD, which differs from the C one.

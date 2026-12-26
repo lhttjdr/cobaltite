@@ -206,7 +206,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     `UNLOCK` is that of Micro Focus, so this holds without `MS` too.
   - `MS"2"` (Microsoft COBOL V2) adds `LOCKING IS EXCLUSIVE`, `MANUAL` or `AUTOMATIC` to `SELECT` and `OPEN`
     (`NO LOCKING` is `EXCLUSIVE`); a sequential file can only have `EXCLUSIVE`, and other values are reported for it.
-    `WAIT` of `READ` and `LOCK` and `WAIT` of `START` change nothing in a run. Only one program runs at a time here, so
+    `LOCK` and `WAIT` of `READ` and of `START` change nothing in a run. Only one program runs at a time here, so
     the kind of locking counts only where two files of the run unit have one path: see
     [Two files of Micro Focus open on one path](execution.md#two-files-of-micro-focus-open-on-one-path).
   - `DISPLAY` and `ACCEPT` without a position or screen phrase stay those of the console. On a terminal the output is
@@ -510,8 +510,9 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     sequential, told or not, line sequential (HRCDRHCDIR5X).
   - With `OLDINDEX` an index and a `USAGE INDEX` item have
     2 bytes, a binary subscript without a sign up to 65535, and an index of a longer table is refused (HRCDRHCDIR4P).
-  - `RETRYLOCK`, and the `LOCK MODE IS AUTOMATIC` which `RM` takes for each file, are about the locks of other
-    programs, which `cobaltite run` does not see (see the locks above).
+  - `RETRYLOCK` is about the locks of other programs, which `cobaltite run` does not see (see the locks above).
+  - `RM` takes `LOCK MODE IS AUTOMATIC` for each file without a syntax for locks. It counts where two files have one path open, see
+    [LOCK MODE and SHARING of Micro Focus](execution.md#lock-mode-and-sharing-of-micro-focus).
   - The chapter on RM/COBOL (lhdrmf01 of Net
     Express 5.0, HRLHLHDRMF01 of Visual COBOL 11.0) tells more of `RM`: `MOVE` of characters to a numeric item of
     `USAGE DISPLAY` puts them there justified right, with spaces on the left (HRLHLHDRMF01U917, BKCGCGRMCIS002F002 of
@@ -545,8 +546,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     list sets only itself, without the directives which `RM"ANSI"` given directly sets (HRCDRHCDIR5R).
   - Of what its page names beyond the list, the storage is done since T0596 (next item), and items of any type after
     `GIVING` and `RETURNING` of `CALL` since T0595, by the call convention 1024 of the list
-    ([execution.md](execution.md#the-call-convention-1024)). A test fails once the list no longer refuses the dialect. `LOCK MODE IS AUTOMATIC` for all files, which it sets too, would change nothing,
-    as for `RM`.
+    ([execution.md](execution.md#the-call-convention-1024)). A test fails once the list no longer refuses the dialect. `LOCK MODE IS AUTOMATIC` for all files, which it sets too, would count
+    as for `RM`, where two files have one path open.
   - Its `IBMCOMP` sets "only the subset of flags that cause word-storage mode for binary items in the same manner as
     RM/COBOL" (GUID-FFB75D4D, byc1742952256386), done as the storage of RM/COBOL. As the dialect is still refused, the
     tests take this storage from a rule file, which a test compares with what the list sets.

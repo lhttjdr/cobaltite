@@ -97,6 +97,18 @@ values = ["opened"]
 value = "opened"
 why = "the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own"
 
+[UFI025]
+name = "unspecified.files.output-with-sharing"
+class = "unknown"
+scope = "MF"
+what = "whether another file or run can have a file open which is open OUTPUT, or a relative or indexed one which is open EXTEND, with SHARING WITH ALL OTHER or READ ONLY"
+searched = "docs/evidence/README.md#mf-record-locks: HRLHLHPDFA07 of Visual COBOL 2.3 Update 2 tells both (Table 14-3 allows it by the words of SHARING; a general rule has such a file always exclusive), HRLHLHCPRO01U019 and BKFHFHSHAFS002 do not tell which counts"
+values = ["locked"]
+
+[UFI025.unguaranteed]
+value = "locked"
+why = "the general rule of HRLHLHPDFA07 names these files as always exclusive, so the status is 9/065"
+
 [UFI026]
 name = "unspecified.files.assign-qualified-external"
 class = "unknown"
@@ -116,6 +128,18 @@ values = ["as-assigned-word"]
 value = "as-assigned-word"
 why = "the file has the name of the word as it is written, as the pages of 2.3 Update 1, 2.3 Update 2 and 6.0 have it"
 
+[UFI028]
+name = "unspecified.files.sequential-change-of-deleted-record"
+class = "unknown"
+scope = "ISO"
+what = "the status of a REWRITE or DELETE with sequential access when another file of the run unit deleted the record after the READ, in other dialects than GnuCOBOL"
+searched = "docs/evidence/README.md#change-of-a-deleted-record: ISO/IEC FCD 1989 of 2010 (9.1.13, 14.9.9.3, 14.9.33.3), pp. 300-302 and 332 of SC27-8713-03, p. 586 of SC09-2539-09, HRLHLHPDFB07 and HRLHLHPDF80B have 43 for a last READ which failed and 23 for a record which is named by a key, so either could be meant: ENOCURR of fhutil (Object COBOL 4.1) leans to 43, NOTFND of CICS (pp. 152 and 550 of SC34-7267) to 23"
+values = ["no-record"]
+
+[UFI028.unguaranteed]
+value = "no-record"
+why = "the status is 23, as for a record which is not there with another access, and nothing is changed"
+
 [UFI029]
 name = "unspecified.files.assign-console-with-name"
 class = "unknown"
@@ -128,6 +152,21 @@ values = ["line-sequential"]
 value = "line-sequential"
 why = "the chapter on devices is the only page which tells of the organization of such a file, and gives a name only where none is specified"
 
+[UFI030]
+name = "unspecified.files.sequential-change-of-deleted-record-gc"
+class = "unknown"
+scope = "GC"
+what = "the status of a REWRITE or DELETE with sequential access of a relative file when another file of the run unit deleted the record after the READ"
+searched = "docs/evidence/README.md#change-of-a-deleted-record: the OpenCOBOL 1.1 Programmers Guide (6.13, p. 6-41; 6.36, p. 6-77) and the GnuCOBOL Manual 3.2-dev do not tell it, and ISO/IEC FCD 1989 of 2010 (9.1.13, 14.9.9.3, 14.9.33.3) has 43 for a last READ which failed and 23 for a record which is named by a key"
+values = ["unchanged"]
+
+# cobc 3.2 on Linux gives 00, writes nothing, and the record stays deleted: REWRITE and DELETE, with and without SHARING (measured 2026-12-26).
+[[UFI030.measured]]
+source = "cobc"
+version = "3.2"
+value = "unchanged"
+test = "crates/cobaltite-interp/tests/mf_one_path.rs::change_of_a_deleted_record_ufi028_ufi030_hrlhlhpdfb07_hrlhlhpdf80b"
+
 [UFI032]
 name = "unspecified.files.assigned-item-size"
 class = "unknown"
@@ -139,3 +178,4 @@ values = ["x-65"]
 [UFI032.unguaranteed]
 value = "x-65"
 why = "the item is PIC X(65), as in level 10, the oldest level whose pages tell it"
+

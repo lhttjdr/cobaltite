@@ -498,7 +498,7 @@ Service programs, those of a service with `program`:
 - **RPC without an answer** (C = 1) executes it too, at the CALL, so that what it displays always comes at the same place. It has no area for an answer and no length.
 - **A service group is a process of its own** (PCBL0114, (9)): its programs have storage, EXTERNAL records and files of their own. The storage stays from one service to the next, but for an INITIAL program (PCBL0030). Its files are closed at the end of the run.
 - **Its main program is not executed** and needs not be among the sources. PCBL0029 lets it initialize the process before CBLDCRSV('MAINLOOP'); that does not happen, and the messages of the run say so where the process starts: `OpenTP1: the process of the service group SVGRP starts without its main program: …`
-- **A file which one process has open** and another one opens too (USING and GIVING of SORT count as well): two processes which only read it share it. Else, with Micro Focus from Net Express 3.0 and Server Express 1.0 on, the second OPEN has the status 9/065, as within one run unit ([Two files of Micro Focus open on one path](../../dialects/compatibility/execution.md#two-files-of-micro-focus-open-on-one-path)). With `AUTOLOCK`, `FILESHARE` or `MS`, which need locks for each record, and with other versions and dialects, the run is refused there. Closed files are there for all.
+- **A file which one process has open** and another one opens too (USING and GIVING of SORT count as well): two processes which only read it share it. Else, with Micro Focus from Net Express 3.0 and Server Express 1.0 on, the second OPEN has the status 9/065, as within one run unit ([Two files of Micro Focus open on one path](../../dialects/compatibility/execution.md#two-files-of-micro-focus-open-on-one-path)). With `AUTOLOCK`, `FILESHARE`, `MS`, `LOCK MODE` or `SHARING`, where they need locks for each record, and with other versions and dialects, the run is refused there. Closed files are there for all.
 - **A service program which fails** ends the run, with its position. OpenTP1 would end the process and go on: the client gets 00307, 00314 where its `watch_time` has no limit, or 00378 with the operand `rpc_extend_function` (PCBL0114, (3) and (7)), and nothing for C = 1. A `status` in the description of the service gives a client such a code.
 - **Transactions.** Called as part of the client's transaction, it is a branch of that: INFO gives 00001, BEGIN and all other ends 00905, and U-ROLL 00000, after which the transaction can only roll back (PCBL0139 to PCBL0145). Otherwise it is outside and can have a transaction of its own.
 - **A CALL in a transaction which can already only roll back** executes the service and gives 00000, as in any other. That is our reading: PCBL0114 tells of no other code for it.
@@ -571,6 +571,51 @@ The services and programs:
 - **Messages.** The formats of `SEND`, `REPLY`, `SENDRECV`, `SENDSYNC`, `RECVSYNC` and `RESEND` are in the protocol manuals: "形式については，マニュアル「OpenTP1 プロトコル」の該当するプロトコル編を参照してください" (PCBL0088). For TCP/IP they are TCPI0068 to TCPI0086.
 - **XATMI and TX.** The COBOL calls of X/Open: `TPCALL` and the others with TPSVCDEF, TPTYPE and TPSTATUS (PCBL0163, PCBL0168), and the TX calls with TX-RETURN-STATUS, whose values are TX-OK 0, TX-ROLLBACK -2 and so on (PCBL0179).
 - **DML.** MCF can also be used by a communication section with clauses of OpenTP1 (`FOR … STORAGE`, `JOURNAL`, `PROGRAM`, `COMMAND`, `MAP NAME`, `SYNCHRONOUS MODE`, …) and the statements `RECEIVE`, `SEND`, `DISABLE`, `COMMIT` and `ROLLBACK [WITH STOPPING]`, with TP1/Server Base only (PCBL0149). That it is not the communication module of the standard is our inference, as PCBL0149 does not compare the two: the CD entry of ANSI X3.23-1985 (XIV-2 to XIV-4, Communication Description Entry, formats 1 to 3) has none of these clauses, and the module has no `COMMIT` or `ROLLBACK`.
+
+## Files which another run has open (Micro Focus)
+
+A program of Micro Focus whose file another run has open gets the file status 9/065 at `OPEN`, or its run ends there. The rules are in [Two runs of Micro Focus with one relative or indexed file](../../dialects/compatibility/execution.md#two-runs-of-micro-focus-with-one-relative-or-indexed-file). The status 9/065 is the character `9` and a byte with the value 65, `X"3941"`.
+
+Who is affected with a record sequential file. "A clause" is `LOCK MODE IS MANUAL` or `AUTOMATIC`; the directive `RM"ANSI"` counts as `AUTOMATIC` for a file without any.
+
+| This run | The other run | What happens |
+| --- | --- | --- |
+| `I-O` or `EXTEND` with a clause, such as a common log | `I-O` or `EXTEND` with a clause or with `AUTOLOCK` | the run which comes second ends with exit code 3 |
+| `INPUT` with a clause | `I-O` or `EXTEND` with a clause or with `AUTOLOCK` | the same |
+| `INPUT` with a clause or `SHARING` | `I-O`, `EXTEND` or `OUTPUT` without one | 9/065 for the second |
+| `I-O` or `EXTEND` with a clause | any mode without one and without `AUTOLOCK`, `INPUT` too | 9/065 for the second |
+| `LOCK MODE IS EXCLUSIVE`, or `OPEN ... WITH LOCK` | any | 9/065 for the second |
+| without a clause | without a clause | 00 for both: they are not kept apart yet, and one can overwrite what the other wrote |
+
+For a `LINE SEQUENTIAL` file `LOCK MODE` does nothing, so it counts as one without a clause. The directive `RM` without `"ANSI"` makes every sequential file line sequential, also one with `ORGANIZATION SEQUENTIAL`. `OPEN ... WITH LOCK` works for these files too.
+
+The message at exit code 3 begins with `not supported: OPEN EXTEND of the file LOG-FILE (app.log), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open`. The locks for single records which this needs are not there yet for sequential files.
+
+What to set:
+
+- **A common log or another file which several runs write.** Open it `WITH LOCK` in each of them, and try again while the status is 9/065, as below. This is safe for record sequential and line sequential files, with `RM`, `RM"ANSI"` or neither. Only leave out a `SHARING` clause, as it counts before `WITH LOCK`. `OPTIONAL` lets the first run make the file (status 05); with `RM` and `RM"ANSI"`, `OPEN EXTEND` is refused without it. Below level 19 (`MF:19`), a program with `RM` or `RM"ANSI"` and `FILE STATUS`, as here, is refused before it runs. The 100 tries take only a moment: if the other run keeps the file longer, end the loop by the time and not by a count.
+- **A reader which can wait for the writer.** Open it `WITH LOCK` and try again in the same way.
+- **A reader which has to read while another run writes.** This works only if neither run has a clause, `LOCK MODE IS EXCLUSIVE`, `SHARING`, `WITH LOCK` or `RM"ANSI"`; leaving out only that of the reader gives 9/065. The reader can then get old records, or half of one. If the writer needs its lock, let it close the file after each record, or write a file of its own for each run.
+
+```cobol
+       SELECT OPTIONAL LOG-FILE ASSIGN TO "app.log"
+           ORGANIZATION SEQUENTIAL
+           FILE STATUS IS LOG-STATUS.
+      *> ...
+       01 LOG-STATUS PIC X(2).
+       01 TRIES PIC 9(3).
+      *> In the PROCEDURE DIVISION:
+           PERFORM WITH TEST AFTER VARYING TRIES FROM 1 BY 1
+               UNTIL LOG-STATUS NOT = X"3941" OR TRIES = 100
+               OPEN EXTEND LOG-FILE WITH LOCK
+           END-PERFORM
+           IF LOG-STATUS = X"3941"
+               DISPLAY "app.log is in use"
+```
+
+## A record which another file of the run deleted
+
+This holds for every dialect. When two relative files of one run are open `I-O` on one path, `REWRITE` or `DELETE` with sequential access of a record which the other file deleted after the `READ` ends the run with exit code 3 and `not supported: REWRITE of the record of the file F which was read last, as another file deleted it meanwhile`. No manual tells the status. To go on, add `--unspecified UFI028=unguaranteed` (23, nothing changed), or with GnuCOBOL `--unspecified UFI030=measured` (00, nothing changed).
 
 ## Calls
 

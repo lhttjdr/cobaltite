@@ -2431,7 +2431,7 @@ fn external_files_shared_in_two_ways_hrcdrhcdir1f_hrlhlhdmso01u913() {
     let groups = [vec![main(autolock, "PATHS", &alone("PATHT")), source("", "PATHT", "", "GOBACK.")], vec![within("PATHU", "PATHV", &alone("PATHV"))]];
     common::with_rules(unix_rules(None), || check_groups_by("mf-one-path-external", &groups, &[], Dialect::MicroFocus));
     let both = "OPEN I-O F OPEN I-O G PERFORM TELL";
-    const DIFFERS: &str = "which the file F of the same run unit has open I-O: AUTOLOCK, FILESHARE, MS or the LOCKING clause is not the same in the programs which have the EXTERNAL file F, and no page tells which program counts; by one of them the status is 9/065, by another one both can have it open (HRCDRHCDIR1F, HRLHLHDMSO01U913; HRLHLHPDFA07)";
+    const DIFFERS: &str = "which the file F of the same run unit has open I-O: AUTOLOCK, FILESHARE, MS or the LOCKING, LOCK MODE or SHARING clause is not the same in the programs which have the EXTERNAL file F, and no page tells which program counts; by one of them the status is 9/065, by another one both can have it open (HRCDRHCDIR1F, HRLHLHDMSO01U913; HRLHLHPDFA07)";
     for (group, expected) in [
         (vec![main(autolock, "PATHW", &format!("CALL 'PATHX' {both}")), source("", "PATHX", "", "GOBACK.")], DIFFERS),
         (vec![within("PATHY", "PATHZ", &format!("CALL 'PATHZ' {both}"))], DIFFERS),
@@ -2479,6 +2479,111 @@ fn two_files_on_one_path_refused_ufi024_hrcdrhcdir1f_hrcdrhcdir36() {
         let _ = std::fs::remove_dir_all(&dir);
     }
     common::with_rules(old(Some("unguaranteed")), || check_groups_by("mf-one-path-accepted", &[vec![program("", "PATHK")]], &[], Dialect::MicroFocus));
+    cobaltite_rules::unspecified::take_reached();
+    cobaltite_interp::reached();
+}
+
+/// REWRITE and DELETE with sequential access of a relative record which another file deleted after the READ, in Java as in the interpreter
+/// (crates/cobaltite-interp/tests/mf_one_path.rs): the point UFI028 (HRLHLHPDFB07, HRLHLHPDF80B; pp. 300-302 and 332 of SC27-8713-03), refused with
+/// the same words by default and with `measured`; 23 with `unguaranteed`. In GnuCOBOL it is UFI030, with 00 as its measured value (cobc 3.2). The files are the same in the end.
+#[test]
+fn change_of_a_deleted_record_ufi028_ufi030_hrlhlhpdfb07_hrlhlhpdf80b() {
+    let program = |name: &str, statement: &str| {
+        let procedure = format!(
+            "OPEN OUTPUT F WRITE RF FROM 'one' WRITE RF FROM 'two' WRITE RF FROM 'six' CLOSE F OPEN I-O F OPEN I-O G READ F MOVE 1 TO K DELETE G \
+             PERFORM TELL {statement} PERFORM TELL READ F PERFORM TELL DISPLAY RF MOVE 1 TO K READ G PERFORM TELL CLOSE F CLOSE G"
+        );
+        one_path_program("", name, ("'@/there'", "'@/there'"), "ORGANIZATION RELATIVE ACCESS DYNAMIC RELATIVE KEY K", &procedure)
+            .replacen("ACCESS DYNAMIC RELATIVE KEY K", "ACCESS SEQUENTIAL", 1)
+    };
+    let of = |dialect: Dialect, level: Option<&str>| {
+        let mut rules = (*cobaltite_semantics::Rules::of(dialect)).clone();
+        level.into_iter().for_each(|level| rules.unspecified.take(level).unwrap());
+        rules
+    };
+    let old = |level: Option<&str>| {
+        let mut rules = cobaltite_semantics::Rules { syntax: Some("MF:OC4.1".into()), ..unix_rules(Some("UFI024=unguaranteed")) };
+        level.into_iter().for_each(|level| rules.unspecified.take(level).unwrap());
+        rules
+    };
+    let groups = [vec![program("GONEA", "REWRITE RF FROM 'new'")], vec![program("GONEB", "DELETE F")]];
+    common::with_rules(of(Dialect::GnuCobol, Some("UFI030=measured")), || check_groups_by("deleted-record-gnucobol", &groups, &[], Dialect::GnuCobol));
+    common::with_rules(of(Dialect::Ibm, Some("UFI028=unguaranteed")), || check_groups_by("deleted-record-ibm", &groups, &[], Dialect::Ibm));
+    common::with_rules(old(Some("UFI028=unguaranteed")), || check_groups_by("deleted-record-mf", &groups, &[], Dialect::MicroFocus));
+    for (group, statement) in groups.iter().zip(["REWRITE", "DELETE"]) {
+        for (level, of_gnucobol) in [(None, None), (Some("UFI028=measured"), Some("UFI030=unguaranteed"))] {
+            for (rules, dialect) in [(of(Dialect::Ibm, level), Dialect::Ibm), (old(level), Dialect::MicroFocus), (of(Dialect::GnuCobol, of_gnucobol), Dialect::GnuCobol)] {
+                let point = if dialect == Dialect::GnuCobol { "UFI030 unspecified.files.sequential-change-of-deleted-record-gc" } else { "UFI028 unspecified.files.sequential-change-of-deleted-record" };
+                let expected = format!("not supported: {statement} of the record of the file F which was read last, as another file deleted it meanwhile ({point}, unknown:");
+                let failures = common::with_rules(rules.clone(), || common::java_failures("deleted-record-refused", std::slice::from_ref(group), dialect));
+                assert!(failures.contains(&expected), "{dialect:?}: {failures}");
+                let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("deleted-record-interpreted-{}", std::process::id()));
+                std::fs::create_dir_all(&dir).unwrap();
+                let ours = common::with_rules(rules, || common::interpreted_failure(&[group[0].replace('@', &dir.display().to_string())], dialect));
+                assert!(ours.contains(&expected), "{dialect:?}: {ours}");
+                let _ = std::fs::remove_dir_all(&dir);
+            }
+        }
+    }
+    cobaltite_rules::unspecified::take_reached();
+    cobaltite_interp::reached();
+}
+
+/// LOCK MODE, SHARING and WITH LOCK in Java as in the interpreter (crates/cobaltite-interp/tests/mf_one_path.rs; HRLHLHPDF209,
+/// HRLHLHPDFA07, HRLHLHCPRO01U019): a file which is open once, with the phrases of READ for locks (HRLHLHPDFB03), COMMIT and ROLLBACK
+/// (HRLHLHPDF808, HRLHLHPDFB06); 9/065 for two files on one path, also two for INPUT; the OPEN which the table allows is refused with
+/// the same words, and so is UFI025, which `unguaranteed` gives 9/065.
+#[test]
+fn lock_mode_and_sharing_hrlhlhpdf209_hrlhlhpdfa07_hrlhlhpdfb03_ufi025() {
+    let there = ("'@/there'", "'@/there'");
+    let made = "OPEN OUTPUT F WRITE RF FROM 'one' WRITE RF FROM 'two' CLOSE F";
+    let relative = |clauses: &str| format!("ORGANIZATION RELATIVE {clauses}");
+    let opens = |name: &str, clauses: &str, first: &str, second: &str| one_path_program("", name, there, clauses, &format!("{made} OPEN {first} PERFORM TELL OPEN {second} PERFORM TELL"));
+    let phrases = "OPEN I-O F READ F NEXT RECORD WITH KEPT LOCK DISPLAY RF COMMIT READ F WITH NO LOCK DISPLAY RF ROLLBACK UNLOCK F RECORDS PERFORM TELL CLOSE F";
+    let many = "LOCK MODE IS MANUAL WITH LOCK ON MULTIPLE RECORDS";
+    let mut programs = vec![
+        one_path_program("", "LOCKA", there, many, &format!("{made} {phrases}")),
+        one_path_program("", "LOCKB", there, &relative(many), &format!("{made} {phrases}")),
+    ];
+    for (i, (clauses, first, second)) in [
+        ("LOCK MODE IS EXCLUSIVE", "INPUT F", "INPUT G"),
+        ("LOCK MODE IS AUTOMATIC", "INPUT F", "INPUT G"),
+        ("LOCK MODE IS AUTOMATIC", "I-O F", "OUTPUT G"),
+        ("SHARING WITH NO OTHER", "INPUT F", "INPUT SHARING WITH READ ONLY G"),
+        ("", "INPUT F WITH LOCK", "INPUT G"),
+        ("", "INPUT SHARING WITH ALL OTHER F", "INPUT G"),
+        ("", "I-O SHARING WITH READ ONLY F", "INPUT G"),
+        ("", "INPUT F", "INPUT SHARING WITH NO OTHER G"),
+    ].into_iter().enumerate() {
+        programs.push(opens(&format!("LOCKC{i}"), clauses, first, second));
+        programs.push(opens(&format!("LOCKD{i}"), &relative(clauses), first, second));
+    }
+    programs.push(opens("LOCKE", "ORGANIZATION LINE SEQUENTIAL LOCK MODE IS EXCLUSIVE", "INPUT F", "INPUT G"));
+    let groups: Vec<Vec<String>> = programs.into_iter().map(|p| vec![p]).collect();
+    common::with_rules(unix_rules(None), || check_groups_by("mf-lock-mode", &groups, &[], Dialect::MicroFocus));
+
+    const LOCKS: &str = "with LOCK MODE IS MANUAL or AUTOMATIC, which RM sets too, or with SHARING both can have it open (HRLHLHPDF209, HRCDRHCDIR5R, HRLHLHCPRO01U019; HRLHLHPDFA07), with locks for each record, which are not done here";
+    const POINT: &str = "(UFI025 unspecified.files.output-with-sharing, unknown:";
+    let extend = |name: &str| opens(name, &relative("LOCK MODE IS AUTOMATIC"), "I-O F", "EXTEND SHARING WITH ALL OTHER G");
+    let output = |name: &str| opens(name, "LOCK MODE IS AUTOMATIC SHARING WITH ALL OTHER", "OUTPUT F", "INPUT G");
+    for (program, level, expected) in [
+        (opens("LOCKF", "LOCK MODE IS MANUAL", "INPUT F", "I-O G"), None, LOCKS),
+        (opens("LOCKG", &relative("LOCK MODE IS AUTOMATIC"), "I-O F", "I-O G"), Some("unguaranteed"), LOCKS),
+        (opens("LOCKH", "", "I-O SHARING WITH READ ONLY F", "INPUT SHARING WITH ALL OTHER G"), None, LOCKS),
+        (extend("LOCKI"), None, POINT),
+        (extend("LOCKJ"), Some("UFI025=measured"), POINT),
+        (output("LOCKK"), None, POINT),
+    ] {
+        let failures = common::with_rules(unix_rules(level), || common::java_failures("mf-lock-mode-refused", &[vec![program.clone()]], Dialect::MicroFocus));
+        assert!(failures.contains(expected), "{expected}: {failures}");
+        let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-lock-mode-interpreted-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let ours = common::with_rules(unix_rules(level), || common::interpreted_failure(&[program.replace('@', &dir.display().to_string())], Dialect::MicroFocus));
+        assert!(ours.contains(expected), "{expected}: {ours}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+    let accepted = [vec![extend("LOCKL")], vec![output("LOCKM")]];
+    common::with_rules(unix_rules(Some("unguaranteed")), || check_groups_by("mf-lock-mode-accepted", &accepted, &[], Dialect::MicroFocus));
     cobaltite_rules::unspecified::take_reached();
     cobaltite_interp::reached();
 }

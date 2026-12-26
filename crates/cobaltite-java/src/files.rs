@@ -25,20 +25,29 @@ use crate::{comments, Translator};
 /// The field with what is decided at the points of files whose name starts a process.
 const PIPES: &str = "POINTS_OF_PIPES";
 
-/// `.sharesFile(...)` for a file of Micro Focus, by `File::shares_file`.
-fn shares_file(file: &File) -> String {
-    if !matches!(file.mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. }) {
-        return String::new();
-    }
-    let how = match file.shares_file {
-        None => "NONE",
-        Some(Shares::Directive) => "DIRECTIVE",
-        Some(Shares::Records) => "RECORDS",
-    };
-    format!(".sharesFile(CobolFile.Shares.{how})")
-}
-
 impl Translator<'_> {
+    /// `.sharesFile(...)` for a file of Micro Focus, by `File::shares_file`.
+    fn shares_file(&self, file: &File) -> String {
+        if !matches!(file.mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. }) {
+            return String::new();
+        }
+        format!(".sharesFile({})", self.shares(file.shares_file))
+    }
+
+    /// How a file is shared, with what is decided at UFI025 where SHARING can lead to it.
+    fn shares(&self, how: Option<Shares>) -> String {
+        let how = match how {
+            None => "NONE",
+            Some(Shares::Directive) => "DIRECTIVE",
+            Some(Shares::Records) => "RECORDS",
+            Some(Shares::LockMode) => "LOCK_MODE",
+            Some(Shares::NoOther) => "NO_OTHER",
+            Some(Shares::ReadOnly) => return format!("CobolFile.Shares.READ_ONLY, {}", self.decided_point("UFI025")),
+            Some(Shares::AllOther) => return format!("CobolFile.Shares.ALL_OTHER, {}", self.decided_point("UFI025")),
+        };
+        format!("CobolFile.Shares.{how}")
+    }
+
     /// Whether a shorter record leaves something in the rest of the area, so
     /// that it matters what was there before.
     fn keeps_rest(&self, f: &File) -> bool {
@@ -169,7 +178,7 @@ impl Translator<'_> {
 
     /// The code of a point, whether it is accepted, and the text, as the policy of the program decides it when it is
     /// translated: three strings of Java.
-    fn decided_point(&self, code: &str) -> String {
+    pub fn decided_point(&self, code: &str) -> String {
         use cobaltite_rules::unspecified::{registry, Decision};
         let (is_accepted, text) = match registry().decide(code, &self.ir.unspecified) {
             Decision::Accept { notice, .. } => ("accept", notice.text),
@@ -318,7 +327,7 @@ impl Translator<'_> {
             let made = match file.mapping {
                 Mapping::MicroFocus { version, .. } => {
                     // An EXTERNAL one has that of each program which was called.
-                    let shares = if external.is_none() && file.shares_file.is_some() { shares_file(file) } else { String::new() };
+                    let shares = if external.is_none() && file.shares_file.is_some() { self.shares_file(file) } else { String::new() };
                     let point = if version.looks_at_one_path() { String::new() } else { format!(".onOnePath({})", self.decided_point("UFI024")) };
                     format!("{made}{shares}{point}")
                 }
@@ -327,7 +336,7 @@ impl Translator<'_> {
             let made = match external {
                 Some(e) => {
                     let key = if self.ir.rules.external_files_have_case { e.to_string() } else { e.to_ascii_uppercase() };
-                    let shares = if self.shares_when_it_runs() { String::new() } else { shares_file(file) };
+                    let shares = if self.shares_when_it_runs() { String::new() } else { self.shares_file(file) };
                     format!("CobolFile.external({}, () -> {made}){shares}", quoted(key.as_bytes()))
                 }
                 None => made,
@@ -345,7 +354,7 @@ impl Translator<'_> {
     /// The statements for that at the start of `run()`.
     pub fn external_shares(&self) -> Vec<String> {
         let files = self.ir.files.iter().enumerate().filter(|(_, f)| self.shares_when_it_runs() && cobaltite_ir::externals::external_name(f).is_some());
-        files.map(|(id, f)| (id, shares_file(f))).filter(|(_, s)| !s.is_empty()).map(|(id, s)| format!("        {}{s};", self.fields.files[id])).collect()
+        files.map(|(id, f)| (id, self.shares_file(f))).filter(|(_, s)| !s.is_empty()).map(|(id, s)| format!("        {}{s};", self.fields.files[id])).collect()
     }
 
     /// An EXTERNAL file is one object, which the first program makes: what it
@@ -451,11 +460,19 @@ impl Translator<'_> {
             let is_open = matches!(o, Operation::Open { .. });
             let file_code = if is_open { self.to_open(file)? } else { self.fields.files[file].clone() };
             let no_rewind = if matches!(o, Operation::Open { no_rewind: true, .. }) { "noRewind()." } else { "" };
-            // [MF] LOCKING of the OPEN itself, with MS.
+            // [MF] LOCKING of the OPEN itself, with MS, SHARING or WITH LOCK.
             let locking = match o {
-                Operation::Open { locking: Some(Locking::Exclusive), .. } => "locking(CobolFile.Shares.NONE).",
-                Operation::Open { locking: Some(Locking::Records), .. } => "locking(CobolFile.Shares.RECORDS).",
-                _ => "",
+                Operation::Open { locking: Some(own), .. } => {
+                    let own = match own {
+                        Locking::Exclusive => None,
+                        Locking::Records => Some(Shares::Records),
+                        Locking::NoOther => Some(Shares::NoOther),
+                        Locking::ReadOnly => Some(Shares::ReadOnly),
+                        Locking::AllOther => Some(Shares::AllOther),
+                    };
+                    format!("locking({}).", self.shares(own))
+                }
+                _ => String::new(),
             };
             let paged = if is_open { self.paged(file)? } else { String::new() };
             self.method.line(format!("{file_code}.{}{paged}{no_rewind}{locking}{method}();", self.declaring(file)));

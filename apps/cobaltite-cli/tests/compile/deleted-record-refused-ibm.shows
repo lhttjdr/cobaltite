@@ -1,0 +1,4 @@
+exit Some(3)
+DELETED 00
+!CHANGED
+not supported: DELETE of the record of the file F which was read last, as another file deleted it meanwhile (UFI028

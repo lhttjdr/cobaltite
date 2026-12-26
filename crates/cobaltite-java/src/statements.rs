@@ -265,7 +265,8 @@ impl<'a> Translator<'a> {
             }
             "searchStatement" => return self.search(s),
             "exitStatement" => return self.exit(s),
-            "continueStatement" | "useStatement" => {}
+            // COMMIT and ROLLBACK of Micro Focus: see the lowering.
+            "continueStatement" | "useStatement" | "commitStatement" | "rollbackStatement" => {}
             "nextSentenceStatement" => {
                 self.method.skips_sentence = true;
                 self.method.line("break sentence;");

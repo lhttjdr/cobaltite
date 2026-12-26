@@ -813,17 +813,58 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 | EXTEND | 9/065 | 9/065 | 9/065 | 9/065 |
 
 - 规则来自共享模式（HRLHLHCPRO01U019、BKFHFHSHAFS002）和 `OPEN` 的表（HRLHLHPDFA07）：适用于同一程序的文件、运行单元中其他程序的文件，以及 `SORT` 和 `MERGE` 的 `USING` 和 `GIVING`。
-- 这是文件的使用者之间的规则（BKFHFHSHAFS002），所以在带有 OpenTP1 服务程序的运行中，各进程之间也适用（[input.md](../../using/input/README.md#opentp1)）。使用 `AUTOLOCK`、`FILESHARE` 或 `MS` 时，两个进程之间的这类 `OPEN` 都被拒绝，双方都是 `INPUT` 时除外。
+- 这是文件的使用者之间的规则（BKFHFHSHAFS002），所以在带有 OpenTP1 服务程序的运行中，各进程之间也适用（[input.md](../../using/input/README.md#opentp1)）。使用可能需要对每条记录加锁的 `AUTOLOCK`、`FILESHARE`、`MS`、`LOCK MODE` 或 `SHARING` 时，两个进程之间的这类 `OPEN` 被拒绝，双方都是 `INPUT` 时除外。
 - 状态的第二个字节是数字 65，即 X"41"（BKFHFHSHAFS012）。没有 `FILE STATUS` 和声明部分时，运行以 `failed with the status 9/065` 结束。
 - 同一路径指磁盘上的同一文件：符号链接、UNIX 上的硬链接、路径的其他写法，以及都在 `LPT1` 上的两个无名打印机也算在内。`/dev/null` 这样的设备不算，因为它不保存记录。
 - 另一个文件 `CLOSE` 之后，或其程序被 `CANCEL` 之后，`OPEN` 成功。`EXTERNAL` 文件对所有程序是同一个文件，所以第二次 `OPEN` 的状态是 41。不存在的 `OPTIONAL` 文件以 `INPUT` 打开时没有打开任何文件；`I-O` 和 `EXTEND` 会创建它，之后它与其他文件一样处于打开状态。
 - 使用 `AUTOLOCK` 或 `FILESHARE`（HRCDRHCDIR1F、HRCDRHCDIR36）时，以 `INPUT`、`I-O` 或 `EXTEND` 打开的文件共享该路径，并对每条记录加锁。这里没有实现：此时表中允许的 `OPEN`，除两个都是 `INPUT` 的以外，在发生处被拒绝。`OUTPUT` 以及相对文件和索引文件的 `EXTEND` 仍然独占，状态为 9/065。
 - 使用指令 `MS` 时，相对文件和索引文件为 `LOCKING IS AUTOMATIC` 或 `MANUAL`，也对记录加锁（HRLHLHDMSO01U913），同样的 `OPEN` 被拒绝。`SELECT` 中有 `LOCKING IS EXCLUSIVE`，或 `OPEN` 中有 `LOCKING IS EXCLUSIVE` 或 `NO LOCKING`（HRLHLHDMSO01U914）时，以及对顺序文件，以上表为准。
-- 拥有同一 `EXTERNAL` 文件的各程序，其 `AUTOLOCK`、`FILESHARE`、`MS` 或 `LOCKING` 可以不同。没有页面说明以哪个程序为准（HRCDRHCDIR1F、HRLHLHDMSO01U913），因此当另一个文件已打开该路径，并且结果取决于此时，`OPEN` 被拒绝：按一个已调用的程序是 9/065，按另一个则两者都能打开。其他情况下文件正常打开。
+- `LOCK MODE`、`SHARING` 和 `OPEN` 的 `WITH LOCK` 会改变上表，见[下文](#micro-focus-的-lock-mode-和-sharing)。
+- 拥有同一 `EXTERNAL` 文件的各程序，其 `AUTOLOCK`、`FILESHARE`、`MS`、`LOCKING`、`LOCK MODE` 或 `SHARING` 可以不同。没有页面说明以哪个程序为准（HRCDRHCDIR1F、HRLHLHDMSO01U913），因此当另一个文件已打开该路径，并且结果取决于此时，`OPEN` 被拒绝：按一个已调用的程序是 9/065，按另一个则两者都能打开。其他情况下文件正常打开。
 - 运行时可调参数 `intra_process_record_locking`（HRRTRHRTCF0S）和 `strict_file_locking`（GUID-0DC41FD2）默认为 TRUE，即这里所述的行为；FALSE 被拒绝。
+- 同时打开同一个索引文件的各个文件在内存中共用一份记录，各有自己的位置（HRLHLHCPRO01U019）。以 `INPUT` 打开、但描述的键或记录长度不同的文件各有一份。如果其间有别的程序改动了磁盘上的文件，下一个 `OPEN` 会重新读取。
 - 在 COBOL 3.2、Object COBOL 4.1 和级别 10 及以前，这样的 `OPEN` 不受检查，也没有页面说明记录会怎样。这是点 `UFI024`，默认在 `OPEN` 处拒绝。`unguaranteed` 让两个文件都打开，各自独立。两个都是 `INPUT` 的文件在那里也允许。
+- 两个相对文件以 `I-O` 打开同一路径时，一个可以删除另一个已读取的记录。没有页面说明此后顺序存取的 `REWRITE` 或 `DELETE` 的状态：这是点 `UFI028`，默认在该语句处拒绝；`unguaranteed` 给出 23，不作任何改动。它适用于 GnuCOBOL 以外的所有方言；在 GnuCOBOL 中是 `UFI030`：默认拒绝，`measured` 给出 00，不作任何改动，与 `cobc` 3.2 相同（[evidence](../../evidence/README.md#change-of-a-deleted-record)）。
 
 搜索记录见 [evidence](../../evidence/README.md#mf-one-path-t0641)。
+
+### Micro Focus 的 LOCK MODE 和 SHARING
+
+对只打开一次的文件，`LOCK MODE`、`SHARING`、`OPEN` 的 `WITH LOCK`、`READ` 的锁短语以及 `COMMIT` 和 `ROLLBACK` 都会执行：此时没有别人能打开该文件，所以不需要加任何锁。同时进行的运行见[下文](#两个运行使用同一个-micro-focus-相对文件或索引文件)，那里也说明顺序文件有哪些情况不加锁。如果第二个 `OPEN` 也可以打开该文件，并需要对每条记录加锁，则在发生处拒绝。`run`、Java 和编译后的程序相同。
+
+文件如何共享，由下列各项中最先出现的一项决定（HRLHLHCPRO01U019、BKFHFHSHAFS002）：
+
+| 子句或短语 | 还有谁能打开该文件 |
+| --- | --- |
+| `OPEN` 的 `SHARING`（HRLHLHPDFA07），其次是 `SELECT` 的 `SHARING` | `NO OTHER`：没有。`READ ONLY`：`INPUT`。`ALL OTHER`：所有 |
+| `OPEN` 的 `WITH LOCK` | 没有，等同于 `LOCK MODE IS EXCLUSIVE` |
+| `LOCK MODE IS EXCLUSIVE`（HRLHLHPDF209） | 没有 |
+| `LOCK MODE IS MANUAL` 或 `AUTOMATIC` | 所有 |
+| `MS` 的 `LOCKING`、`AUTOLOCK`、`FILESHARE` | 如上文 |
+| `RM`（HRCDRHCDIR5R），行顺序文件除外 | 所有，等同于 `LOCK MODE IS AUTOMATIC` |
+| 都没有 | 上表 |
+
+- 两个文件都必须允许对方。“没有”对两个 `INPUT` 文件也成立：第二个 `OPEN` 的状态为 9/065。COBOL 3.2、Object COBOL 4.1 和级别 10 及以前不检查自己运行单元的文件，因此两者都会打开。
+- `OUTPUT` 以及相对文件和索引文件的 `EXTEND` 始终独占（HRLHLHPDFA07）。带 `SHARING WITH ALL OTHER` 或 `READ ONLY` 时，同一页的表却允许别人打开这样的文件。这是点 `UFI025`，默认拒绝；`unguaranteed` 给出 9/065，在两个运行之间也是如此。
+- 对行顺序文件，`LOCK MODE` 只是注释（HRLHLHPDF209）：以指令和打开方式为准。
+- 如果一个程序独占某个 `EXTERNAL` 文件（`LOCK MODE IS EXCLUSIVE`、`SHARING WITH NO OTHER`），而另一个程序不独占，则在 `CALL` 处拒绝，因为没有页面说明以哪个为准（HRLHLHPDF409）。
+- 执行之前拒绝：行顺序文件的 `OPEN` 中的 `SHARING`；没有 `LOCK MODE` 的文件不以 `INPUT` 打开时的 `SHARING WITH ALL OTHER`（HRLHLHPDFA07）；`RETRY`；`MS` 的 `LOCKING` 与 `LOCK MODE` 同时出现。
+
+`READ` 的短语（Visual COBOL 2.3 Update 2 的 HRLHLHPDFB03）；表中没有的在执行之前拒绝：
+
+| 短语 | 可以使用的文件 | 其他情况 |
+| --- | --- | --- |
+| `WITH LOCK` | `LOCK MODE IS MANUAL`，带 `MULTIPLE` 时也可以（HRLHLHPDF611） | `EXCLUSIVE` 时为 `COBCH0351`（HRERRHSERR9W） |
+| `WITH KEPT LOCK` | 带 `LOCK ON MULTIPLE RECORDS` 或 `ROLLBACK` 的 `MANUAL` | 只锁一条记录时为 `COBCH0352`（HRERRHSERR9X） |
+| `WITH NO LOCK` | `MANUAL`、`AUTOMATIC`，以及没有该子句时的 `AUTOLOCK` 或 `RM` | `COBCH0350`（HRERRHSERR9V） |
+| `WITH IGNORE LOCK` | 索引文件，以及顺序读取的相对文件 | |
+| `WITH WAIT` | 除行顺序文件以外的所有文件 | |
+
+- 行顺序文件不能使用这些短语。
+- 使用 `MS` 且没有 `LOCK MODE` 时，`WAIT` 只是注释（HRLHLHDMSO01U915），`LOCK` 用于它所共享的相对文件和索引文件。
+- `COMMIT` 和 `ROLLBACK` 释放记录的锁，不释放文件的锁（HRLHLHPDF808、HRLHLHPDFB06），所以在这里不改变任何东西。`ROLLBACK` 不撤销已写入的内容，有 `WITH ROLLBACK` 时也是如此，因为没有 Fileshare 服务器。
+
+搜索记录见 [evidence](../../evidence/README.md#mf-record-locks)。
 
 ## 两个运行使用同一个 Micro Focus 相对文件或索引文件
 
@@ -831,17 +872,21 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 
 - 哪个 `OPEN` 失败，由[同一路径上打开的两个 Micro Focus 文件](#同一路径上打开的两个-micro-focus-文件)中的表决定：该规则适用于所有文件连接符，不论它们在哪里（HRLHLHCPRO01U019、BKFHFHSHAFS002、HRLHLHPDFA07、BKFHFHSHAFS012）。带 `USING` 的 `SORT` 同样会失败。
 - 对每个版本都成立。COBOL 3.2、Object COBOL 4.1 和级别 10 及以前不检查自己运行单元的文件，但会检查其他运行单元的文件（[evidence](../../evidence/README.md#mf-two-runs)）。
-- 使用 `AUTOLOCK`、`FILESHARE` 或 `MS` 时，两个运行本可以都打开该文件，并对每条记录加锁（HRCDRHCDIR1F、HRCDRHCDIR36、HRLHLHDMSO01U913）。这里没有实现，因此第二个 `OPEN` 在发生处被拒绝，运行结束。如果只有一个运行使用它们，或者是 `OUTPUT` 或 `EXTEND`，状态为 9/065。
-- 顺序文件在运行之间不加锁。
+- 使用 `AUTOLOCK`、`FILESHARE`、`MS`、`RM`、`LOCK MODE` 或 `SHARING` 时，两个运行本可以都打开该文件，并对每条记录加锁（HRCDRHCDIR1F、HRCDRHCDIR36、HRLHLHDMSO01U913、HRCDRHCDIR5R、HRLHLHPDF209）。这里没有实现，因此第二个 `OPEN` 在发生处被拒绝，运行结束。如果只有一个运行使用它们，状态为 9/065。`OUTPUT` 或 `EXTEND` 时也是如此，除非带有 `SHARING WITH ALL OTHER` 或 `READ ONLY`：那是 `UFI025`。
+- 使用 `LOCK MODE IS EXCLUSIVE`、`SHARING WITH NO OTHER` 或 `OPEN ... WITH LOCK` 时，运行独占该文件，`INPUT` 也是如此：另一个 `OPEN` 的状态为 9/065。
+- 第二个运行不知道第一个运行以什么 `SHARING` 打开了文件。因此使用 `SHARING` 时，有的按表应为 9/065 的情况会被拒绝：几个运行正在读取该文件，其中只有一部分带 `SHARING WITH ALL OTHER`，此时执行 `I-O SHARING WITH READ ONLY`。
+- 带 `LOCK MODE` 或 `SHARING` 的顺序文件与相对文件相同，与打开的先后无关：只要有别的运行打开着该文件，`EXCLUSIVE` 的状态就是 9/065；`MANUAL` 或 `AUTOMATIC` 以 `I-O` 或 `EXTEND` 打开时，遇到不带子句的运行为 9/065，遇到可以共享该文件的运行则拒绝。`MANUAL` 或 `AUTOMATIC` 的 `INPUT` 只能与其他 `INPUT` 同时打开：遇到会写入的运行时，对方不带子句则为 9/065，对方可以共享该文件则拒绝。对记录顺序文件，`RM` 等同于 `AUTOMATIC`。
+- 不带子句且不使用 `RM`，或使用 `AUTOLOCK` 的顺序文件，彼此之间尚未互相阻止：两个运行可以用任何方式同时打开该文件，状态都是 00，一个可能覆盖另一个写入的内容。按表，两个都不带子句时，除非双方都是 `INPUT`，否则应为 9/065。使用 `AUTOLOCK` 时，双方本可以都打开该文件并对每条记录加锁，但 `OUTPUT` 除外。顺序文件的记录锁尚未实现。
 - 其他方言的程序不加锁，也不检查锁，与以前相同。
 
 实现方式：
 
-- 从 `OPEN` 到写回文件的 `CLOSE`，文件都在运行的内存中。在此期间，运行持有操作系统的锁，锁加在数据旁边的空文件 `<name>.cobaltite-lock` 上；使用 `AUTOLOCK`、`FILESHARE` 或 `MS` 时还有 `<name>.cobaltite-shared`。最后一个打开该文件的运行会删除它们。
+- 从 `OPEN` 到写回文件的 `CLOSE`，文件都在运行的内存中。在此期间，运行持有操作系统的锁，锁加在数据旁边的空文件 `<name>.cobaltite-lock` 上；如果另一个运行也可能打开该文件，还有 `<name>.cobaltite-shared`。顺序文件还可能有 `<name>.cobaltite-writes`（不带子句的运行正在写入）和 `<name>.cobaltite-reads`（带子句的运行正在读取），`OPEN` 时还会短暂地有 `<name>.cobaltite-gate`。失败的 `OPEN` 不会妨碍其他运行。最后一个打开该文件的运行会删除它们。
 - 符号链接或路径的其他写法对应同一个锁。`CLOSE` 写入链接所指的文件，链接仍是链接，各方言都是如此。
 - 与运行内部不同，硬链接在这里各算一个名称：两个运行用不同的硬链接打开同一文件时，互相发现不了。`CLOSE` 修改过的文件时，该名称得到一个新文件，另一个名称保留原来的内容。
 - 运行结束时系统释放锁，被强行终止时也是如此。这时空文件可能留下，两个读取者同时关闭时也可能留下。它不妨碍任何运行，下一个运行会删除它。
 - 如果无法加锁，程序继续运行。`INPUT` 以外的 `OPEN` 对每个文件警告一次，指出文件名，说明其他运行没有被挡在外面。以下情况如此：运行不能在该文件夹中创建文件，文件系统不支持锁，锁文件的名称过长，该名称已被别的东西占用，或运行无法打开它。
+- 不带子句的顺序文件没有锁时也不警告，因为即使有锁，两个这样的运行也互不阻止。
 - 没有锁的 `OPEN INPUT` 不警告，因为它不会丢失别人写入的内容。但它也不挡住别人，所以另一个运行写入时，读取者可能看到旧记录，或看不到记录。
 - 没有锁时，`OPEN OUTPUT` 不清空文件，因为另一个运行可能正打开着它：由 `CLOSE` 替换。
 - `CLOSE` 写出一个新文件，再用它替换旧文件。如果运行不能在文件夹中创建文件，但能写该文件本身，`CLOSE` 就在原处写入，各方言都是如此。这种方式不是原子的：中途中断时，文件可能同时含有新旧两部分内容。如果该文件也不能写，`CLOSE` 的状态为 30，文件保持原样。
@@ -1028,7 +1073,7 @@ JVM 翻译尚不读取文件处理器配置文件。`cobaltite-runtime` 的测�
 | `SPECIAL-NAMES` 中的 `CLASS` | ✔ 字符为 ASCII 字符，其编号也是 ASCII 编号 |
 | `SPECIAL-NAMES` 中的 `NUMERIC SIGN` | ✔ 用于自身及所在组都没有 `SIGN` 子句的项。cobc 3.2 只接受 `TRAILING SEPARATE`；对 GnuCOBOL 不拒绝其他形式 |
 | `READ PREVIOUS` | ✔ 只适用于 GnuCOBOL 的索引文件，参见上文 |
-| `LOCK MODE`、`SHARING`、`UNLOCK` 以及与锁有关的短语 | ◐ 只适用于 GnuCOBOL，以及 Micro Focus 的 `UNLOCK`（和 `MS` 下的 `LOCKING`）；不排斥其他程序，参见上文 |
+| `LOCK MODE`、`SHARING`、`UNLOCK` 以及与锁有关的短语 | ◐ 适用于 GnuCOBOL（不起作用），以及 Micro Focus 中只打开一次的文件（[LOCK MODE 和 SHARING](#micro-focus-的-lock-mode-和-sharing)） |
 | 调试行、`USE FOR DEBUGGING`、`DEBUG-ITEM` | ✔ 对 IBM 只适用于过程，与其手册相同。对 GnuCOBOL 和标准也适用于数据项和文件，但不包括 cobc 略过数据项的地方：`STRING`、`UNSTRING`、`INSPECT`、`ACCEPT`、`CALL`、`INTO` 以及 `ADD` 或 `SUBTRACT CORRESPONDING` 所改变的内容，除非是 `ALL REFERENCES`；以及在后一种情况下 `INTO`、`FROM`、`RELEASE`、`SORT` 的键，以及 `PERFORM` 中 `UNTIL` 以外的短语。也不适用于数据项的一部分，也不适用于其他说明性过程中 |
 | 用于文件错误的说明性过程：`USE AFTER ERROR` | ✔ 不适用于 `USING` 和 `GIVING` 的文件 |
 | 报表：`REPORT SECTION`、`INITIATE`、`GENERATE`、`TERMINATE`、`SUPPRESS`、`USE BEFORE REPORTING` | ✔ COBOL 85 的报表，不包括 `CODE`、`GLOBAL` 以及后来的标准才有的内容，例如 `PRESENT WHEN`、`OCCURS`、多栏以及 `SOURCE` 的表达式。程序不能修改 `LINE-COUNTER`。对 GnuCOBOL 支持更少，参见上文 |

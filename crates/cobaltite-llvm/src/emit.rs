@@ -2016,6 +2016,9 @@ impl<'a> Gen<'a> {
                     None => 0,
                     Some(cobaltite_runtime::one_path::Locking::Exclusive) => 1,
                     Some(cobaltite_runtime::one_path::Locking::Records) => 2,
+                    Some(cobaltite_runtime::one_path::Locking::NoOther) => 3,
+                    Some(cobaltite_runtime::one_path::Locking::ReadOnly) => 4,
+                    Some(cobaltite_runtime::one_path::Locking::AllOther) => 5,
                 };
                 let linage = self.programs[program].files[*file].linage.as_ref();
                 let pending = self.call("i1", "cbl_open", &format!("ptr %ctx, i32 {index}, ptr {areas}, i32 {mode}, i1 {no_rewind}, i32 {locking}"));

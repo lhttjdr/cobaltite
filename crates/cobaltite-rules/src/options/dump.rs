@@ -188,7 +188,7 @@ fn write_settings(out: &mut Out, before: Option<&Settings>, after: &Settings) {
         byte_mode_move length_from_catalog record_words native_floats traces ignores_exec source_encoding
         runtime_encoding source_unknown tab_stop report_line rm sign_before_rm sequential_lines
         sequential_advancing names_printer_files printer_file print_extension exit_program_goes_back restricts_go_to
-        next_sentence_continues own_switches iso_switches checks_keys shares_files index_format
+        next_sentence_continues own_switches iso_switches checks_keys shares_files locks_files index_format
         comp_overflow_undefined alphabet_start symbol_start old_blank_line external_indexes init_by_type osvs
         rm_file_errors sign_discard command_line_linkage checks_parameter_count default_returning_first
         preserves_case cics_linkage cics_default_length cics_ecm_function declare_in_local_storage display_at
@@ -602,6 +602,17 @@ fn prototypes_are_no_programs_with_micro_focus_hrlhlhpdf601() {
         for syntax in family.syntaxes {
             let settings = Settings::new(Rules::of(family.dialect).with_syntax(syntax));
             assert_eq!(settings.prototypes_are_no_programs, family.dialect == Dialect::MicroFocus, "{syntax}");
+        }
+    }
+}
+
+/// Only Micro Focus has these locks for files and records (HRLHLHPDF209), at every release.
+#[test]
+fn locks_files_with_micro_focus_hrlhlhpdf209() {
+    for family in FAMILIES {
+        for syntax in family.syntaxes {
+            let settings = Settings::new(Rules::of(family.dialect).with_syntax(syntax));
+            assert_eq!(settings.locks_files, family.dialect == Dialect::MicroFocus, "{syntax}");
         }
     }
 }

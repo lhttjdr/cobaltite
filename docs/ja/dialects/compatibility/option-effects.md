@@ -85,7 +85,7 @@
   - `ACCEPTREFRESH` があると（HRCDRHCDIR10）、画面節の画面の `ACCEPT` の前に、`USING` の各項目がそのフィールドに転記され、`TO` だけのフィールドは空白かゼロになります。`FROM` と `TO` の両方を持つフィールドは、ページがどちらを優先するかを述べていないので `run` は拒否します。
   - `MS` の色 0 から 15（8 から 15 は前景で強調、背景で点滅）、`SPECIAL-NAMES` の `PRINTER IS` と `SWITCH-n` は以前から使えます。文字のない `PROMPT` はこれまでどおり空白を表示します。`EXHIBIT`（`MS` での既定は `NAMED`）は Micro Focus では引き続き拒否されます。
   - `UNLOCK` は `LOCKING IS MANUAL` のロック（Server Express 4.0 SP2 の atamso）、つまり実行単位がそのファイルに保持しているすべてのロック（Visual COBOL 11.0 の HRLHLHPDFC0A）を解除します。実行単位は 1 つなので、状態を `00` にするだけです。ファイルは開いていなければならず、そうでなければ実行は終わります。ページにそれ以上の記述がないからです。`UNLOCK` のページは Micro Focus 自体のものなので、`MS` がなくても同じです。
-  - `MS"2"`（Microsoft COBOL V2）は `SELECT` と `OPEN` に `LOCKING IS EXCLUSIVE`、`MANUAL`、`AUTOMATIC` を加えます（`NO LOCKING` は `EXCLUSIVE`）。順ファイルには `EXCLUSIVE` しか書けず、ほかの値は報告されます。`READ` の `WAIT`、`START` の `LOCK` と `WAIT` は実行時に何も変えません。ここでは同時に 1 つのプログラムしか動かないので、ロックの種類が意味を持つのは、実行単位の 2 つのファイルが同じパスを開くときだけです。[1 つのパスで開いた 2 つの Micro Focus ファイル](execution.md#1-つのパスで開いた-2-つの-micro-focus-ファイル)を参照してください。
+  - `MS"2"`（Microsoft COBOL V2）は `SELECT` と `OPEN` に `LOCKING IS EXCLUSIVE`、`MANUAL`、`AUTOMATIC` を加えます（`NO LOCKING` は `EXCLUSIVE`）。順ファイルには `EXCLUSIVE` しか書けず、ほかの値は報告されます。`READ` と `START` の `LOCK` と `WAIT` は実行時に何も変えません。ここでは同時に 1 つのプログラムしか動かないので、ロックの種類が意味を持つのは、実行単位の 2 つのファイルが同じパスを開くときだけです。[1 つのパスで開いた 2 つの Micro Focus ファイル](execution.md#1-つのパスで開いた-2-つの-micro-focus-ファイル)を参照してください。
   - 位置も画面の句もない `DISPLAY` と `ACCEPT` はコンソールのままです。端末上では出力は同じです。
   - Server Express 4.0 SP2 の「Language Reference – Additional Topics」第 11 章（`atamso.htm`、日本語）には HRLHLHDMSO01 の規則がありますが、違いが 2 つあります：
     - `S9(5)` までの `COMP-0` を `PIC S9(4) COMP` にしており、そのメッセージ 1213（`emsynt.htm`）も同じですが、同じレベルの英語のページ（Net Express 5.0 と Server Express 4.0 SP2 の lhdmso01）と Visual COBOL 3.0 から 11.0 の HRLHLHDMSO01U906 は `S9(4)` です。そのため 5 桁のものはレベル 19（Visual COBOL 3.0）以降とレベルのないときは `DISPLAY` で、19 未満では拒否します：レベル 12 には両方があり、レベル 13 から 18 と 12 未満についてはそのようなページがここにありません。
@@ -178,7 +178,8 @@
   - `RM"ANSI"` は同じものを設定しますが、`SEQUENTIAL"RECORD"` で、`DISPLAY"CRT"` は設定せず、符号は末尾で分離しません。`NORM` はそれ以前の符号に戻します。
   - `SEQUENTIAL"LINE"` は、編成が順のファイル（明示の有無を問わない）を行順ファイルにします（HRCDRHCDIR5X）。
   - `OLDINDEX` では指標と `USAGE INDEX` 項目は 2 バイトで、符号なしの 2 進の添え字で最大 65535 です。それより長い表の指標は拒否します（HRCDRHCDIR4P）。
-  - `RETRYLOCK` と、`RM` が各ファイルについて想定する `LOCK MODE IS AUTOMATIC` は、ほかのプログラムのロックにかかわるもので、`cobaltite run` にはそれが見えません（上のロックの説明を参照）。
+  - `RETRYLOCK` は、ほかのプログラムのロックにかかわるもので、`cobaltite run` にはそれが見えません（上のロックの説明を参照）。
+  - `RM` は、ロックの構文がない各ファイルに `LOCK MODE IS AUTOMATIC` を想定します。2 つのファイルが 1 つのパスを開くときに意味を持ちます。[Micro Focus の LOCK MODE と SHARING](execution.md#micro-focus-の-lock-mode-と-sharing)を参照。
   - RM/COBOL の章（Net Express 5.0 の lhdrmf01、Visual COBOL 11.0 の HRLHLHDRMF01）は `RM` についてさらに次を述べています：文字を `USAGE DISPLAY` の数値項目に `MOVE` すると、右詰めで入り、左は空白で埋まります（HRLHLHDRMF01U917、Visual COBOL 8.0 の BKCGCGRMCIS002F002）。ほかの数値項目へは拒否します。ページは `DISPLAY` しか示していないからです。
   - `RM`（`RM"ANSI"` ではなく）では、`EXIT PROGRAM` は呼んだプログラムに戻るとき、このプログラムが開いているファイルを閉じます（HRLHLHDRMF01U912）。`EXTERNAL` ファイルのあるプログラムでは拒否します。ページがそれを閉じるかどうかを述べていないからです。
   - 添え字は検査されませんが（HRLHLHDRMF01U913）、ここでは範囲外の添え字はいずれにせよプログラムを終わらせるので、何も変わりません。データ部の非数字定数は 2047 文字まで書けますが、`RM` がなくても受け付けます。
@@ -188,7 +189,7 @@
     - Enterprise Developer と Visual COBOL 2.3 Update 1 より前（したがって Server Express と Net Express でも）は、`DIALECT` の値ではありません。2.1 ～ 2.3 のリストに RM はなく（HRCDRHCDIR2P）、そのページは 2.3 Update 1 で現れました（GUID-FFB75D4D）。
     - 2.3 Update 1 以降はそのページのリストを設定し、リストのうち最初に拒否される指令のために拒否します。現在は `FILETYPE"21"`（HRCDRHCDIR37）です。リストの `DEFAULTCALLS"1024"` は T0595 から、`ASSIGN-PRINTER""` は T0604 から受け付けます。`COMP"UNPACKED"` は T0603 から 2.3 Update 2 以降で受け付けます。`COMP` のページにパラメータがない 2.3 Update 1（HRCDRHCDIR1Z）では、これがこの方言を拒否する理由になります。
   - そのリストは、2.3 Update 1 と 2 では `ALIGN"4"` を含み `NOFASTINIT` を含まない 26 の指令（GUID-FFB75D4D）、3.0 ～ 12.0 では `ALIGN"4 FIXED"` と `NOFASTINIT` を含む 27 の指令です（GUID-FFB75D4D、byc1742952256386）。リストの `RM"ANSI"` はそれ自体だけを設定し、`RM"ANSI"` を直接設定したときの指令は伴いません（HRCDRHCDIR5R）。
-  - ページがリストのほかに挙げる内容のうち、記憶形式は T0596 から実装しています（次の項目）。`CALL` の `GIVING` と `RETURNING` の後の任意の型の項目は、T0595 からリストの呼び出し規則 1024 によって実装しています（[execution.md](execution.md#the-call-convention-1024)）。リストがこの方言を拒否しなくなるとテストが失敗します。すべてのファイルに設定する `LOCK MODE IS AUTOMATIC` は、`RM` と同じく、ここでは何も変えません。
+  - ページがリストのほかに挙げる内容のうち、記憶形式は T0596 から実装しています（次の項目）。`CALL` の `GIVING` と `RETURNING` の後の任意の型の項目は、T0595 からリストの呼び出し規則 1024 によって実装しています（[execution.md](execution.md#the-call-convention-1024)）。リストがこの方言を拒否しなくなるとテストが失敗します。すべてのファイルに設定する `LOCK MODE IS AUTOMATIC` は、`RM` と同じく、2 つのファイルが 1 つのパスを開くときに意味を持つことになります。
   - その `IBMCOMP` は "only the subset of flags that cause word-storage mode for binary items in the same manner as RM/COBOL" だけを設定し（GUID-FFB75D4D、byc1742952256386）、RM/COBOL の記憶形式として実装しています。この方言はまだ拒否されるので、テストはこの記憶形式を規則ファイルから取り、そのファイルをリストの設定内容と比べるテストがあります。
     - 2 進項目は 1 ～ 4 桁で 2 バイト、5 ～ 9 桁で 4 バイト、10 ～ 18 桁で 8 バイト、19 ～ 30 桁で 16 バイトです（Language Reference 12 の 143 ページ）。`BINARY (n)` は n バイト（1 ～ 16）のままで、単独の `IBMCOMP` はこれを引き上げます（sjz1742952238557）。
     - `SYNCHRONIZED` 付きの項目は、どの用途でも偶数バイトから始まります。長さが奇数なら後ろに、`RIGHT` では前に、FILLER が 1 バイト入ります。`INDEX` は句がなくても同じです（sjz1742952238557、139–140、145 ページ）。`RIGHT` のある項目の再定義はそのバイトから始まります（139 ページ）。Java はそのような再定義を拒否します。

@@ -455,7 +455,7 @@ key-in-data = true          # -s 时为 false：程序收发的记录不含键
 - **无应答的 RPC**（C = 1）也执行它，就在 CALL 处执行，所以它显示的内容总在同一位置。它没有应答区，也没有长度。
 - **一个服务组是一个单独的进程**（PCBL0114，(9)）：其程序有自己的存储、EXTERNAL 记录和文件。存储从一次服务保留到下一次，INITIAL 程序除外（PCBL0030）。它的文件在运行结束时关闭。
 - **它的主程序不执行**，也不必在源文件之中。PCBL0029 允许主程序在 CBLDCRSV('MAINLOOP') 之前初始化进程；这不会发生，进程启动时运行的消息会说明：`OpenTP1: the process of the service group SVGRP starts without its main program: …`
-- **一个进程打开着的文件**又被另一个进程打开时（包括 SORT 的 USING 与 GIVING）：双方都只读时共享。否则，Micro Focus 自 Net Express 3.0 和 Server Express 1.0 起，第二个 OPEN 的状态是 9/065，与一个运行单元之内相同（见 [execution.md](../../dialects/compatibility/execution.md)）。使用需要对每条记录加锁的 `AUTOLOCK`、`FILESHARE` 或 `MS` 时，以及在其他版本和方言中，运行在那里被拒绝。已关闭的文件对所有进程可用。
+- **一个进程打开着的文件**又被另一个进程打开时（包括 SORT 的 USING 与 GIVING）：双方都只读时共享。否则，Micro Focus 自 Net Express 3.0 和 Server Express 1.0 起，第二个 OPEN 的状态是 9/065，与一个运行单元之内相同（见 [execution.md](../../dialects/compatibility/execution.md)）。使用 `AUTOLOCK`、`FILESHARE`、`MS`、`LOCK MODE` 或 `SHARING` 且需要对每条记录加锁时，以及在其他版本和方言中，运行在那里被拒绝。已关闭的文件对所有进程可用。
 - **失败的服务程序**使运行结束，并给出其位置。OpenTP1 则会结束该进程并继续：客户端得 00307，其 `watch_time` 为无限时得 00314，带操作数 `rpc_extend_function` 时得 00378（PCBL0114，(3) 和 (7)），C = 1 时什么也得不到。在描述中给服务写 `status`，可以让客户端得到这样的状态码。
 - **事务。**作为客户端事务的一部分被调用时，它是该事务的一个分支：INFO 得 00001，BEGIN 和其他结束事务的请求得 00905，U-ROLL 得 00000，之后该事务只能回滚（PCBL0139 至 PCBL0145）。否则它在事务之外，可以有自己的事务。
 - **在已经只能回滚的事务中的 CALL** 与其他 CALL 一样执行服务并得 00000。这是我们的读法：PCBL0114 没有为此给出别的状态码。
@@ -526,6 +526,51 @@ CBLDCRSV('MAINLOOP')（PCBL0129），用于自身是 SPP 的运行（PCBL0029）
 - **消息。**`SEND`、`REPLY`、`SENDRECV`、`SENDSYNC`、`RECVSYNC` 和 `RESEND` 的格式在协议手册里："形式については，マニュアル「OpenTP1 プロトコル」の該当するプロトコル編を参照してください"（PCBL0088）。TCP/IP 的是 TCPI0068 至 TCPI0086。
 - **XATMI 和 TX。**X/Open 的 COBOL 调用：`TPCALL` 等使用 TPSVCDEF、TPTYPE 和 TPSTATUS（PCBL0163、PCBL0168），TX 调用使用 TX-RETURN-STATUS，其值为 TX-OK 0、TX-ROLLBACK -2 等（PCBL0179）。
 - **DML。**MCF 也可以通过带 OpenTP1 子句的通信节（`FOR … STORAGE`、`JOURNAL`、`PROGRAM`、`COMMAND`、`MAP NAME`、`SYNCHRONOUS MODE` 等）和语句 `RECEIVE`、`SEND`、`DISABLE`、`COMMIT`、`ROLLBACK [WITH STOPPING]` 使用，仅限 TP1/Server Base（PCBL0149）。说它不是标准的通信模块是我们的推断，因为 PCBL0149 没有把两者比较：ANSI X3.23-1985 的 CD 项（XIV-2 至 XIV-4，Communication Description Entry，格式 1 至 3）没有这些子句，该模块也没有 `COMMIT` 和 `ROLLBACK`。
+
+## 另一个运行打开着的文件（Micro Focus）
+
+Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得到文件状态 9/065，或者运行在那里结束。规则见[两个运行使用同一个 Micro Focus 相对文件或索引文件](../../dialects/compatibility/execution.md#两个运行使用同一个-micro-focus-相对文件或索引文件)。状态 9/065 是字符 `9` 加一个值为 65 的字节，即 `X"3941"`。
+
+记录顺序文件的哪些程序受影响。"子句"指 `LOCK MODE IS MANUAL` 或 `AUTOMATIC`；对没有子句的文件，指令 `RM"ANSI"` 相当于 `AUTOMATIC`。
+
+| 本运行 | 另一个运行 | 结果 |
+| --- | --- | --- |
+| `I-O` 或 `EXTEND`，带子句，例如共用的日志 | `I-O` 或 `EXTEND`，带子句或 `AUTOLOCK` | 后打开的运行以退出码 3 结束 |
+| `INPUT`，带子句 | `I-O` 或 `EXTEND`，带子句或 `AUTOLOCK` | 相同 |
+| `INPUT`，带子句或 `SHARING` | `I-O`、`EXTEND` 或 `OUTPUT`，不带子句 | 后打开的得到 9/065 |
+| `I-O` 或 `EXTEND`，带子句 | 不带子句也不用 `AUTOLOCK` 的任何方式，包括 `INPUT` | 后打开的得到 9/065 |
+| `LOCK MODE IS EXCLUSIVE` 或 `OPEN ... WITH LOCK` | 任何 | 后打开的得到 9/065 |
+| 不带子句 | 不带子句 | 双方都是 00：目前还没有把它们隔开，一方可能覆盖另一方写入的内容 |
+
+`LOCK MODE` 对 `LINE SEQUENTIAL` 文件不起作用，所以这种文件按不带子句处理。不带 `"ANSI"` 的指令 `RM` 会把所有顺序文件变成行顺序文件，写了 `ORGANIZATION SEQUENTIAL` 的也一样。`OPEN ... WITH LOCK` 对这些文件同样有效。
+
+退出码 3 时的消息以 `not supported: OPEN EXTEND of the file LOG-FILE (app.log), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open` 开头。这需要对单条记录加锁，顺序文件目前还没有这种锁。
+
+应当怎样设置：
+
+- **多个运行都要写入的日志或其他文件**。每个运行都用 `WITH LOCK` 打开，状态是 9/065 时重试，如下例。无论是记录顺序文件还是行顺序文件，无论用 `RM`、`RM"ANSI"` 还是都不用，这样都是安全的。只是不要写 `SHARING` 子句，因为它优先于 `WITH LOCK`。`OPTIONAL` 让第一个运行创建文件（状态 05）；用 `RM` 或 `RM"ANSI"` 时，没有它 `OPEN EXTEND` 会被拒绝。级别 19（`MF:19`）以下，同时用 `RM` 或 `RM"ANSI"` 和 `FILE STATUS` 的程序（如下例）在运行前就被拒绝。100 次尝试很快就会用完：如果另一个运行占用文件的时间更长，请按时间而不是按次数结束循环。
+- **可以等写入方结束的读取程序**。用 `WITH LOCK` 打开，以同样的方法重试。
+- **必须在另一个运行写入时读取的程序**。只有双方都没有子句、`LOCK MODE IS EXCLUSIVE`、`SHARING`、`WITH LOCK` 和 `RM"ANSI"` 时才行；只去掉读取方的子句会得到 9/065。这样可能读到旧记录或不完整的记录。如果写入方需要锁，请让它每写一条记录就关闭文件，或者让每个运行写自己的文件。
+
+```cobol
+       SELECT OPTIONAL LOG-FILE ASSIGN TO "app.log"
+           ORGANIZATION SEQUENTIAL
+           FILE STATUS IS LOG-STATUS.
+      *> ...
+       01 LOG-STATUS PIC X(2).
+       01 TRIES PIC 9(3).
+      *> PROCEDURE DIVISION 中：
+           PERFORM WITH TEST AFTER VARYING TRIES FROM 1 BY 1
+               UNTIL LOG-STATUS NOT = X"3941" OR TRIES = 100
+               OPEN EXTEND LOG-FILE WITH LOCK
+           END-PERFORM
+           IF LOG-STATUS = X"3941"
+               DISPLAY "app.log is in use"
+```
+
+## 被本运行的另一个文件删除的记录
+
+这适用于所有方言。一个运行中的两个相对文件以 `I-O` 打开同一路径时：如果另一个文件在 `READ` 之后删除了记录，对该记录进行顺序存取的 `REWRITE` 或 `DELETE` 会以退出码 3 结束运行，消息是 `not supported: REWRITE of the record of the file F which was read last, as another file deleted it meanwhile`。没有手册说明此时的状态。要继续运行，请加上 `--unspecified UFI028=unguaranteed`（23，不作改动）；GnuCOBOL 则加上 `--unspecified UFI030=measured`（00，不作改动）。
 
 ## 调用
 

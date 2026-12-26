@@ -76,6 +76,7 @@ mf	(none) keeps_all_links	b447d6738631ab38	-	-
 mf	(none) keeps_links	7fe82d2660d282c8	-	-
 mf	(none) length_from_catalog	b447d6738631ab38	-	-
 mf	(none) literal_value_size	af02599116823642	-	-
+mf	(none) locks_files	516644d17fe8790a	-	-
 mf	(none) maps_names	b447d6738631ab38	-	-
 mf	(none) mf_dialect	b3eb7e8dd7e5ee12	-	-
 mf	(none) ms	b447d6738631ab38	-	-
@@ -4705,6 +4706,7 @@ ibm	(none) keeps_all_links	9f16d48883a23ad5	-	-
 ibm	(none) keeps_links	9c4837a4e989bbb5	-	-
 ibm	(none) length_from_catalog	9f16d48883a23ad5	-	-
 ibm	(none) literal_value_size	9c4837a4e989bbb5	-	-
+ibm	(none) locks_files	9f16d48883a23ad5	-	-
 ibm	(none) maps_names	9f16d48883a23ad5	-	-
 ibm	(none) mf_dialect	621b9f6e7c82bec5	-	-
 ibm	(none) ms	9f16d48883a23ad5	-	-
@@ -7387,6 +7389,7 @@ gc	(none) keeps_all_links	dd9fa6fbe4afc75e	-	-
 gc	(none) keeps_links	09c20305f21caadb	-	-
 gc	(none) length_from_catalog	dd9fa6fbe4afc75e	-	-
 gc	(none) literal_value_size	09c20305f21caadb	-	-
+gc	(none) locks_files	dd9fa6fbe4afc75e	-	-
 gc	(none) maps_names	dd9fa6fbe4afc75e	-	-
 gc	(none) mf_dialect	1d7b8d76dde48945	-	-
 gc	(none) ms	dd9fa6fbe4afc75e	-	-
@@ -9000,6 +9003,7 @@ iso	(none) keeps_all_links	7a9f4c0bd82d4bf5	-	-
 iso	(none) keeps_links	70a8df3be9975209	-	-
 iso	(none) length_from_catalog	7a9f4c0bd82d4bf5	-	-
 iso	(none) literal_value_size	70a8df3be9975209	-	-
+iso	(none) locks_files	7a9f4c0bd82d4bf5	-	-
 iso	(none) maps_names	7a9f4c0bd82d4bf5	-	-
 iso	(none) mf_dialect	49cc337dd5b03675	-	-
 iso	(none) ms	7a9f4c0bd82d4bf5	-	-

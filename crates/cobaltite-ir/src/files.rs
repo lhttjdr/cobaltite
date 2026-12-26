@@ -13,7 +13,7 @@ use cobaltite_semantics::{Definition, ItemId, Outcome, Target, Usage};
 use crate::conditions::relation;
 use crate::lower::Lowerer;
 use crate::statements::{part, Context};
-use crate::syntax::{error, internal, nodes, only, parts, text_of, unsupported, upper, Result};
+use crate::syntax::{error, has_word, internal, nodes, only, parts, text_of, unsupported, upper, Result};
 use crate::*;
 
 type Part = crate::syntax::Part;
@@ -194,6 +194,7 @@ impl Lowerer<'_> {
         let (mut access, mut is_indexed, mut is_relative) = (Access::Sequential, false, false);
         let (mut number, mut keys, mut is_optional, mut is_not_optional, mut delimiter) = (None, Vec::new(), false, false, None);
         let (mut locking, mut is_vsam_sequential, mut assigned_externally, mut device) = (None, false, false, None);
+        let (mut lock_mode, mut sharing) = (None, None);
         for c in nodes(select) {
             match c.name().unwrap_or_default() {
                 "selectClause" => {
@@ -230,6 +231,10 @@ impl Lowerer<'_> {
                 // No other program uses the files at the same time, see docs/dialects/compatibility/README.md.
                 "lockModeClause" if self.rules.has_gnucobol_statuses && !upper(&c).ends_with("MASS-UPDATE") => {}
                 "sharingClause" if self.rules.has_gnucobol_statuses => {}
+                // [MF] They count where two files, of one run or of two, have one path (HRLHLHPDF209, see `one_path` of
+                // cobaltite-runtime), and for the phrases of READ.
+                "lockModeClause" if self.program.settings.locks_files => lock_mode = Some(c),
+                "sharingClause" if self.program.settings.locks_files => sharing = Some(c),
                 // MS: the locks of one run unit do nothing but where two of its files have one path (HRLHLHDMSO01U913, see
                 // `one_path` of cobaltite-runtime).
                 "lockingClause" if self.program.settings.ms => locking = Some(c),
@@ -246,14 +251,11 @@ impl Lowerer<'_> {
                 _ => return unsupported(&c),
             }
         }
-        // "相対ファイルおよび索引ファイルについては、デフォルトのロック方式は AUTOMATIC である" (HRLHLHDMSO01U913).
-        let shares_file = match locking.as_ref().map(|c| upper(c).ends_with("EXCLUSIVE")) {
-            Some(true) => None,
-            _ if self.program.settings.ms && (is_indexed || is_relative) => Some(Shares::Records),
-            _ => self.program.settings.shares_files.then_some(Shares::Directive),
-        };
-        if let Some(clause) = locking.filter(|c| !is_indexed && !is_relative && !upper(c).ends_with("EXCLUSIVE")) {
-            return error(&clause, "a sequential file can only have LOCKING IS EXCLUSIVE");
+        if let Some(clause) = locking.as_ref().filter(|c| !is_indexed && !is_relative && !upper(c).ends_with("EXCLUSIVE")) {
+            return error(clause, "a sequential file can only have LOCKING IS EXCLUSIVE");
+        }
+        if let (Some(clause), Some(_)) = (&locking, &lock_mode) {
+            return error(clause, format!("{name} has both LOCKING, of Microsoft COBOL, and LOCK MODE"));
         }
         if let Some(clause) = delimiter {
             // GnuCOBOL has one name there which does something.
@@ -306,6 +308,23 @@ impl Lowerer<'_> {
             }
             organization = Organization::LineAdvancing;
         }
+        let is_lines = organization == Organization::Lines;
+        let shares_file = match (&sharing, &lock_mode, &locking) {
+            // "If a SHARING clause is specified in the file control entry", it determines the sharing mode completely
+            // (HRLHLHCPRO01U019).
+            (Some(c), ..) if has_word(c, "NO") => Some(Shares::NoOther),
+            (Some(c), ..) if has_word(c, "READ") => Some(Shares::ReadOnly),
+            (Some(_), ..) => Some(Shares::AllOther),
+            // For a line sequential file LOCK MODE is documentary (HRLHLHPDF209).
+            (None, Some(c), _) if !is_lines => Some(if has_word(c, "EXCLUSIVE") { Shares::NoOther } else { Shares::LockMode }),
+            (None, _, Some(c)) if has_word(c, "EXCLUSIVE") => None,
+            // "相対ファイルおよび索引ファイルについては、デフォルトのロック方式は AUTOMATIC である" (HRLHLHDMSO01U913).
+            _ if settings.ms && (is_indexed || is_relative) => Some(Shares::Records),
+            _ if settings.shares_files => Some(Shares::Directive),
+            // RM: as if LOCK MODE IS AUTOMATIC were told for each file without a syntax for locks (HRCDRHCDIR5R).
+            _ if settings.rm.is_some() && !is_lines => Some(Shares::LockMode),
+            _ => None,
+        };
         // With RM the statuses are "mapped onto their RM equivalents" up to Enterprise Developer 2.1 (lhdrmf01 of
         // Net Express 5.0, HRLHLHDRMF01U923 of 2.1); the table of those (fhscod of Server Express 1.0 and 2.0) is for
         // CONVERTSTATUS"rmstat", which needs NOANS85 (fhcnfg), so which they are is not told. From 3.0 (level 19)
@@ -882,15 +901,18 @@ impl Lowerer<'_> {
     pub fn open(&mut self, s: &Rc<Tree>) -> Result<()> {
         let mut mode = None;
         let mut locking = None;
+        // The SHARING phrase after the mode, for the files up to the next mode.
+        let mut sharing = None;
         // Each with the words after it.
-        let mut files: Vec<(OpenMode, Rc<Tree>, Vec<String>)> = Vec::new();
+        let mut files: Vec<(OpenMode, Rc<Tree>, Option<Rc<Tree>>, Vec<String>)> = Vec::new();
         for p in parts(s) {
             let w = match p {
                 Part::Word(w) => w,
                 Part::Node(n) => {
                     match (mode, n.name().unwrap_or_default()) {
-                        (Some(mode), "fileName") => files.push((mode, n, Vec::new())),
+                        (Some(mode), "fileName") => files.push((mode, n, sharing.clone(), Vec::new())),
                         (_, "sharingPhrase" | "retryPhrase" | "exclusive") if self.rules.has_gnucobol_statuses => {}
+                        (Some(_), "sharingPhrase") if self.program.settings.locks_files => sharing = Some(n),
                         // MS: NO LOCKING is EXCLUSIVE (HRLHLHDMSO01U914).
                         (None, "openLocking") if self.program.settings.ms => locking = Some(n),
                         _ => return unsupported(s),
@@ -900,17 +922,17 @@ impl Lowerer<'_> {
             };
             match (w.as_str(), files.last_mut()) {
                 ("OPEN", None) => {}
-                ("INPUT", _) => mode = Some(OpenMode::Input),
-                ("OUTPUT", _) => mode = Some(OpenMode::Output),
-                ("I-O", _) => mode = Some(OpenMode::Both),
-                ("EXTEND", _) => mode = Some(OpenMode::Extend),
+                ("INPUT", _) => (mode, sharing) = (Some(OpenMode::Input), None),
+                ("OUTPUT", _) => (mode, sharing) = (Some(OpenMode::Output), None),
+                ("I-O", _) => (mode, sharing) = (Some(OpenMode::Both), None),
+                ("EXTEND", _) => (mode, sharing) = (Some(OpenMode::Extend), None),
                 (_, Some((.., words))) => words.push(w),
                 _ => return unsupported(s),
             }
         }
         let is_shared = |n: &Rc<Tree>| ["MANUAL", "AUTOMATIC"].iter().any(|w| upper(n).ends_with(w));
         let how = locking.as_ref().map(|n| if is_shared(n) { Locking::Records } else { Locking::Exclusive });
-        for (mode, name, words) in files {
+        for (mode, name, sharing, words) in files {
             let file = self.file(&name)?;
             self.check_index_format(file, s)?;
             let is_sequential = self.files[file].as_ref().is_some_and(|f| f.keyed.is_none());
@@ -922,9 +944,11 @@ impl Lowerer<'_> {
             let no_rewind = match words.as_slice() {
                 [] => false,
                 ["NO", "REWIND"] => !self.rules.has_gnucobol_statuses,
-                ["LOCK"] if self.rules.has_gnucobol_statuses => false,
+                ["LOCK"] if self.rules.has_gnucobol_statuses || self.program.settings.locks_files => false,
                 _ => return unsupported(s),
             };
+            let with_lock = self.program.settings.locks_files && words == ["LOCK"];
+            let how = self.sharing_of_open(file, mode, &sharing, with_lock)?.or(how);
             if no_rewind && self.files[file].as_ref().is_some_and(|f| f.keyed.is_some()) {
                 return error(s, format!("{} is not a sequential file", text_of(&name)));
             }
@@ -947,6 +971,40 @@ impl Lowerer<'_> {
             self.declared(done, s);
         }
         Ok(())
+    }
+
+    /// [MF] What an OPEN tells of who else can have the file open: its SHARING phrase, else WITH LOCK, which is LOCK MODE IS
+    /// EXCLUSIVE for this OPEN (HRLHLHPDFA07), unless the SELECT has a SHARING clause, which counts before it (HRLHLHCPRO01U019).
+    fn sharing_of_open(&self, file: FileId, mode: OpenMode, phrase: &Option<Rc<Tree>>, with_lock: bool) -> Result<Option<Locking>> {
+        let select = self.described(file).1.select.as_ref();
+        let has_clause = |clause: &str| select.is_some_and(|c| c.has_child(clause));
+        let Some(phrase) = phrase else {
+            return Ok((with_lock && !has_clause("sharingClause")).then_some(Locking::NoOther));
+        };
+        let name = &self.described(file).1.name;
+        if self.is_line_sequential(file) {
+            return error(phrase, format!("{name} is line sequential, so its OPEN cannot have SHARING (HRLHLHPDFA07)"));
+        }
+        if has_word(phrase, "NO") {
+            return Ok(Some(Locking::NoOther));
+        }
+        if has_word(phrase, "READ") {
+            return Ok(Some(Locking::ReadOnly));
+        }
+        if mode != OpenMode::Input && !has_clause("lockModeClause") {
+            return error(phrase, format!("SHARING WITH ALL OTHER without INPUT needs the LOCK MODE clause for {name} (HRLHLHPDFA07)"));
+        }
+        Ok(Some(Locking::AllOther))
+    }
+
+    /// [MF] Also where it is written with ADVANCING.
+    fn is_line_sequential(&self, file: FileId) -> bool {
+        let clause = self.described(file).1.select.as_ref().and_then(|c| c.child_named("organizationClause"));
+        self.files[file].as_ref().is_some_and(|f| match f.organization {
+            Organization::Lines => true,
+            Organization::Print => self.program.settings.sequential_lines || clause.is_some_and(|c| has_word(&c, "LINE")),
+            _ => false,
+        })
     }
 
     pub fn close(&mut self, s: &Rc<Tree>) -> Result<()> {
@@ -994,10 +1052,15 @@ impl Lowerer<'_> {
     pub fn read(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         let (mut file, mut into, mut on, mut key) = (None, None, None, None);
         let mut lock = false;
+        // [MF] The words of its phrase for locks.
+        let mut locks = Vec::new();
         for p in parts(s) {
             match p {
-                // MS: WAIT is documentary (HRLHLHDMSO01U915).
-                Part::Word(w) if w == "WAIT" && self.program.settings.ms => {}
+                Part::Word(w) if self.program.settings.locks_files && matches!(w.as_str(), "WITH" | "KEPT" | "NO" | "IGNORE" | "LOCK" | "WAIT") => {
+                    if w != "WITH" {
+                        locks.push(w);
+                    }
+                }
                 Part::Word(w) if self.is_for_locks(&w) => lock |= matches!(w.as_str(), "LOCK" | "WAIT"),
                 Part::Word(w) if w == "NEXT" => on = Some(Reading::Next),
                 // Only known for GnuCOBOL. For IBM the parser does not accept it.
@@ -1033,6 +1096,7 @@ impl Lowerer<'_> {
             _ if key.is_some() => return error(s, "KEY is only for reading by a key"),
             _ => on.unwrap_or(Reading::Next),
         };
+        self.check_locks(file, by, &locks, s)?;
         let (failed, succeeded, others) = match by {
             Reading::Next | Reading::Previous => ("atEnd", "notAtEnd", ["invalidKey", "notInvalidKey"]),
             Reading::Key(_) => ("invalidKey", "notInvalidKey", ["atEnd", "notAtEnd"]),
@@ -1051,6 +1115,59 @@ impl Lowerer<'_> {
         self.either(s, failed, succeeded, context)?;
         self.declared(done, s);
         Ok(())
+    }
+
+    /// [MF] The phrase for locks of a READ: whether the file can have it (HRLHLHPDFB03, and the messages of the compiler). It does
+    /// nothing: in a run no other file can be open there while records of it could be locked (`one_path` of cobaltite-runtime), which tells too
+    /// what other runs can do.
+    fn check_locks(&self, file: FileId, by: Reading, words: &[String], s: &Rc<Tree>) -> Result<()> {
+        let Some(f) = self.files[file].as_ref().filter(|_| !words.is_empty()) else { return Ok(()) };
+        let words: Vec<&str> = words.iter().map(String::as_str).collect();
+        let phrase = format!("WITH {}", words.join(" "));
+        let name = &f.name;
+        let clause = self.described(file).1.select.as_ref().and_then(|c| c.child_named("lockModeClause"));
+        let settings = &self.program.settings;
+        // MS: WAIT is documentary (HRLHLHDMSO01U915), and LOCK is for the relative and indexed files, which it shares.
+        if settings.ms && clause.is_none() {
+            return match words.as_slice() {
+                ["WAIT"] => Ok(()),
+                ["LOCK"] | ["LOCK", "WAIT"] if f.keyed.is_some() && f.shares_file == Some(Shares::Records) => Ok(()),
+                _ => error(s, format!("not supported: READ {phrase} for {name} with MS (HRLHLHDMSO01U915)")),
+            };
+        }
+        if self.is_line_sequential(file) {
+            return error(s, format!("{name} is line sequential, so its READ cannot have {phrase} (format 2 of HRLHLHPDFB03)"));
+        }
+        let is_multiple = clause.as_ref().is_some_and(|c| has_word(c, "MULTIPLE") || has_word(c, "ROLLBACK"));
+        let mode = match &clause {
+            Some(c) => ["EXCLUSIVE", "MANUAL", "AUTOMATIC"].into_iter().find(|w| has_word(c, w)),
+            // AUTOLOCK, and RM, are LOCK MODE IS AUTOMATIC for the files without the clause (HRCDRHCDIR1F, HRCDRHCDIR5R).
+            None => (settings.shares_files || settings.rm.is_some()).then_some("AUTOMATIC"),
+        };
+        let told = mode.map_or("no LOCK MODE clause".to_string(), |m| format!("LOCK MODE IS {m}"));
+        match (words.as_slice(), mode) {
+            (["WAIT"], _) => Ok(()),
+            (["NO", "LOCK"], Some("MANUAL" | "AUTOMATIC")) => Ok(()),
+            (["NO", "LOCK"], _) => error(s, format!("{name} has {told}, so its records are not locked and READ cannot have {phrase} (COBCH0350, HRERRHSERR9V; HRLHLHPDFB03)")),
+            // With several records too, by HRLHLHPDF611.
+            (["LOCK"], Some("MANUAL")) => Ok(()),
+            (["KEPT", "LOCK"], Some("MANUAL")) if is_multiple => Ok(()),
+            (["LOCK"] | ["KEPT", "LOCK"], Some("EXCLUSIVE")) => {
+                error(s, format!("{name} has {told}, so READ cannot have {phrase} (COBCH0351, HRERRHSERR9W; HRLHLHPDFB03)"))
+            }
+            (["KEPT", "LOCK"], _) if !is_multiple => {
+                error(s, format!("{name} does not lock several records, so READ cannot have {phrase} (COBCH0352, HRERRHSERR9X; HRLHLHPDFB03)"))
+            }
+            (["LOCK"] | ["KEPT", "LOCK"], _) => error(s, format!("{name} has {told}, and READ {phrase} is only for LOCK MODE IS MANUAL (HRLHLHPDFB03)")),
+            (["IGNORE", "LOCK"], _) => {
+                let is_indexed = f.keyed.as_ref().is_some_and(|k| !k.keys.is_empty());
+                match f.keyed.is_some() && (is_indexed || !matches!(by, Reading::Key(_))) {
+                    true => Ok(()),
+                    false => error(s, format!("READ {phrase} is only for relative files read in sequence and for indexed files, not for {name} (formats 1 and 4 of HRLHLHPDFB03)")),
+                }
+            }
+            _ => error(s, format!("not supported: READ {phrase}, which no format of READ has (HRLHLHPDFB03)")),
+        }
     }
 
     /// Words of phrases for locks. They do nothing, as there is only one run unit.

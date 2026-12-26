@@ -1674,7 +1674,7 @@ pub const EXTEND: u32 = 3;
 pub unsafe extern "C" fn cbl_open(ctx: *mut Ctx, file: u32, areas: *const Areas, mode: u32, no_rewind: bool, locking: u32) -> bool {
     use cobaltite_runtime::one_path::Locking;
     let (ctx, areas) = (&mut *ctx, &*areas);
-    let locking = [None, Some(Locking::Exclusive), Some(Locking::Records)][locking as usize];
+    let locking = [None, Some(Locking::Exclusive), Some(Locking::Records), Some(Locking::NoOther), Some(Locking::ReadOnly), Some(Locking::AllOther)][locking as usize];
     let mode = [OpenMode::Input, OpenMode::Output, OpenMode::Both, OpenMode::Extend][mode as usize];
     let path = ctx.located(file, areas, mode == OpenMode::Output);
     ctx.check_print(file, "reading", matches!(mode, OpenMode::Output | OpenMode::Extend));
@@ -1850,7 +1850,15 @@ pub unsafe extern "C" fn cbl_rewrite(ctx: *mut Ctx, file: u32, areas: *const Are
     let bytes = ctx.record_bytes(file, areas, from, length, true);
     let (area, number) = ctx.keyed_operands(file, areas, bytes.is_some());
     let status = ctx.files[file as usize].opened.rewrite(bytes.as_deref(), &area, number);
+    refuse_change(ctx, file, "REWRITE");
     ctx.done("rewriting", file, areas, status, handled);
+}
+
+/// The end of the run where no manual tells the status of the `statement`, UFI028 and UFI030, as `cobaltite run`.
+fn refuse_change(ctx: &mut Ctx, file: u32, statement: &str) {
+    if let Some(why) = ctx.files[file as usize].opened.refused_change(&ctx.meta.files[file as usize].name, statement) {
+        ctx.fail(&why);
+    }
 }
 
 /// The record area of a keyed file, and its RELATIVE KEY, for DELETE and START.
@@ -1866,6 +1874,7 @@ pub unsafe extern "C" fn cbl_delete(ctx: *mut Ctx, file: u32, areas: *const Area
     let (ctx, areas) = (&mut *ctx, &*areas);
     let (area, number) = keyed_area(ctx, file, areas);
     let status = ctx.files[file as usize].opened.delete(&area, number);
+    refuse_change(ctx, file, "DELETE");
     ctx.done("deleting from", file, areas, status, handled);
 }
 

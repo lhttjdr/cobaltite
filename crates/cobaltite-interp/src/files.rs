@@ -654,6 +654,7 @@ impl<'a> Machine<'a> {
         let bytes = self.record_bytes(id, record, true)?;
         let (area, number) = self.keyed_operands(id, bytes.is_some())?;
         let status = self.file(id).rewrite(bytes.as_deref(), &area, number);
+        self.refuse_change(id, "REWRITE")?;
         self.done("rewriting", id, status, handled)
     }
 
@@ -674,7 +675,18 @@ impl<'a> Machine<'a> {
         let area = self.area(id)?;
         let number = self.number_for_update(id)?;
         let status = self.file(id).delete(&area, number);
+        self.refuse_change(id, "DELETE")?;
         self.done("deleting from", id, status, handled)
+    }
+
+    /// The end of the run where no manual tells the status of the `statement`, UFI028 and UFI030.
+    fn refuse_change(&mut self, id: FileId, statement: &str) -> Result1<()> {
+        let programs = self.programs;
+        let name = &programs[self.current.program].files[id].name;
+        match self.file(id).refused_change(name, statement) {
+            Some(why) => Err(Problem::Text(why)),
+            None => Ok(()),
+        }
     }
 
     pub(crate) fn start_reading(&mut self, id: FileId, key: usize, length: usize, relation: Start, handled: bool) -> Result1<()> {

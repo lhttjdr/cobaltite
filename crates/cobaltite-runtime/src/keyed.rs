@@ -13,11 +13,13 @@
 //! the record in 8 bytes, zero if there is none, and then room for the
 //! longest.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::ErrorKind;
 use std::ops::{Bound, Range};
 use std::path::{Path, PathBuf};
+use std::rc::{Rc, Weak};
+use std::time::SystemTime;
 
 use crate::charset;
 use crate::headed::{Headed, FILE_HEADER};
@@ -194,6 +196,8 @@ struct Open {
     state: State,
     /// The record which was read last, for REWRITE and DELETE.
     last_read: Option<Vec<u8>>,
+    /// Why the last REWRITE or DELETE is refused, see [`KeyedFile::refused_change`].
+    refused: Option<cobaltite_rules::unspecified::Refusal>,
     last_written: Option<Vec<u8>>,
     /// An OPTIONAL file which is not there.
     is_missing: bool,
@@ -205,32 +209,84 @@ struct Open {
     is_directory: bool,
     /// No record was looked for yet.
     is_new: bool,
-    /// Where it is in [`SHARED`], for a relative file.
-    shared: Option<PathBuf>,
-    /// Whether `records` and `slots` are here, and not in [`SHARED`].
+    /// What it has together with others, see [`Store`].
+    store: Option<Rc<Store>>,
+    /// Whether the fields of [`Content`] are here, and not in the store.
     holds: bool,
     /// [MF] That it is open, for the others on its path.
     held: Option<crate::one_path::Held>,
 }
 
-/// A relative file which is open: by how many descriptions, and what it has in it while none
-/// of them uses that. GnuCOBOL writes each change to the file at once, so each description
-/// sees what the others change. An indexed file is not: each has it as it was when opened.
-#[derive(Default)]
-struct Shared {
-    openers: usize,
-    content: Option<(BTreeMap<Vec<u8>, Record>, u64)>,
+/// The records of a file, as the fields of [`Open`] with these names.
+struct Content {
+    records: BTreeMap<Vec<u8>, Record>,
+    others: Vec<BTreeMap<Vec<u8>, Vec<u8>>>,
+    written: u64,
+    slots: u64,
+}
+
+/// A file which is open, for all descriptions of the run which have it so: each sees what the others change.
+///
+/// A relative file has one for its path in every dialect, as GnuCOBOL writes each change to the file at once. An indexed file has
+/// one if [`KeyedFile::with_one_store`] says so; else each description has it as it was when opened. Descriptions which only
+/// read an indexed file have the same one only if they would find the same records in it, see [`KeyedFile::store_at`].
+struct Store {
+    path: PathBuf,
+    is_relative: bool,
+    /// How an indexed file is described: the fixed file attributes.
+    organization: Organization,
+    keys: Vec<Key>,
+    largest: usize,
+    /// How many of those who have it open can change it.
+    writers: Cell<usize>,
+    /// The file on the disk as it was read, or written by one of them. Not looked at for a relative file.
+    stamp: Cell<Option<Stamp>>,
+    /// While none of them uses it.
+    content: RefCell<Option<Content>>,
+}
+
+/// By which one sees that a file on the disk is another one now, or has other bytes: the device and the number of the file on UNIX, the
+/// length, and the time of the last change.
+type Stamp = ((u64, u64), u64, Option<SystemTime>);
+
+fn stamp(path: &Path) -> Option<Stamp> {
+    let is = std::fs::metadata(path).ok()?;
+    #[cfg(unix)]
+    let id = {
+        use std::os::unix::fs::MetadataExt;
+        (is.dev(), is.ino())
+    };
+    #[cfg(not(unix))]
+    let id = (0, 0);
+    Some((id, is.len(), is.modified().ok()))
+}
+
+/// What an OPEN finds, see [`KeyedFile::store_at`].
+enum Found {
+    None,
+    Store(Rc<Store>),
+    /// It is open with other keys or lengths, and one of the two can change it.
+    Differs,
 }
 
 thread_local! {
-    /// By the paths of the files.
-    static SHARED: RefCell<HashMap<PathBuf, Shared>> = RefCell::new(HashMap::new());
+    /// By the paths of the files, the newest ones last.
+    static STORES: RefCell<HashMap<PathBuf, Vec<Weak<Store>>>> = RefCell::new(HashMap::new());
 }
 
-/// Whether another description of the relative file at `path` has it open.
-fn is_shared(path: &Path) -> bool {
-    let key = std::fs::canonicalize(path).unwrap_or_else(|_| path.into());
-    SHARED.with_borrow(|shared| shared.get(&key).is_some_and(|e| e.content.is_some()))
+impl Drop for Store {
+    fn drop(&mut self) {
+        // At the end of the thread the list can be gone before the files.
+        let _ = STORES.try_with(|stores| {
+            let mut stores = stores.borrow_mut();
+            if let Some(all) = stores.get_mut(&self.path) {
+                all.retain(|s| s.strong_count() > 0);
+                if all.is_empty() {
+                    stores.remove(&self.path);
+                }
+            }
+        });
+    }
 }
 
 /// Writes the file where nothing can be made beside it to take its place. If this is broken off, the file has some of both contents.
@@ -245,46 +301,50 @@ fn write_in_place(path: &Path, content: &[u8]) -> std::io::Result<()> {
 impl Open {
     /// Joins the descriptions which have the file open already, and takes what they have
     /// in it, unless it is written anew.
-    fn join(&mut self, mode: OpenMode) {
-        let key = std::fs::canonicalize(&self.path).unwrap_or_else(|_| self.path.clone());
-        SHARED.with_borrow_mut(|shared| {
-            let entry = shared.entry(key.clone()).or_default();
-            if let Some((records, slots)) = entry.content.take().filter(|_| mode != OpenMode::Output) {
-                (self.records, self.slots) = (records, slots);
-            }
-            entry.openers += 1;
-        });
-        self.shared = Some(key);
+    fn join(&mut self, store: Rc<Store>) {
+        let content = store.content.take();
+        if let Some(content) = content.filter(|_| self.mode != OpenMode::Output) {
+            self.take(content);
+        }
+        self.enter(store);
+    }
+
+    /// Has its records in this store from now on.
+    fn enter(&mut self, store: Rc<Store>) {
+        if self.mode != OpenMode::Input {
+            store.writers.set(store.writers.get() + 1);
+        }
+        self.store = Some(store);
+    }
+
+    fn take(&mut self, content: Content) {
+        (self.records, self.others, self.written, self.slots) = (content.records, content.others, content.written, content.slots);
     }
 
     /// Takes the records to work with them.
     fn fetch(&mut self) {
-        let Some(key) = self.shared.as_ref().filter(|_| !self.holds) else { return };
-        let content = SHARED.with_borrow_mut(|shared| shared.get_mut(key).and_then(|e| e.content.take()));
-        (self.records, self.slots) = content.expect("only one description uses the records at a time");
+        let Some(store) = self.store.as_ref().filter(|_| !self.holds) else { return };
+        let content = store.content.take().expect("only one description uses the records at a time");
+        self.take(content);
         self.holds = true;
     }
 
     /// Gives them back for the others.
     fn lend(&mut self) {
-        let Some(key) = self.shared.as_ref().filter(|_| self.holds) else { return };
-        let content = (std::mem::take(&mut self.records), self.slots);
-        SHARED.with_borrow_mut(|shared| shared.get_mut(key).expect("it was joined").content = Some(content));
+        let Some(store) = self.store.as_ref().filter(|_| self.holds) else { return };
+        let content = Content { records: std::mem::take(&mut self.records), others: std::mem::take(&mut self.others), written: self.written, slots: self.slots };
+        store.content.replace(Some(content));
         self.holds = false;
     }
+}
 
-    /// After CLOSE.
-    fn leave(mut self) {
-        let Some(key) = self.shared.take() else { return };
-        SHARED.with_borrow_mut(|shared| {
-            let entry = shared.get_mut(&key).expect("it was joined");
-            entry.openers -= 1;
-            if entry.openers == 0 {
-                shared.remove(&key);
-            } else if self.holds {
-                entry.content = Some((std::mem::take(&mut self.records), self.slots));
-            }
-        });
+/// After CLOSE, or when the program which has it open is gone.
+impl Drop for Open {
+    fn drop(&mut self) {
+        self.lend();
+        if let Some(store) = self.store.take().filter(|_| self.mode != OpenMode::Input) {
+            store.writers.set(store.writers.get() - 1);
+        }
     }
 }
 
@@ -313,6 +373,8 @@ pub struct KeyedFile {
     keys_differ: bool,
     /// [MF] See [`KeyedFile::without_lock`].
     is_unlocked: bool,
+    /// See [`KeyedFile::with_one_store`].
+    has_one_store: bool,
 }
 
 impl Open {
@@ -347,6 +409,7 @@ impl KeyedFile {
             policy: cobaltite_rules::unspecified::Policy::default(),
             keys_differ: false,
             is_unlocked: false,
+            has_one_store: false,
         }
     }
 
@@ -393,7 +456,7 @@ impl KeyedFile {
     }
 
     /// With the policy for behaviour no manual settles of the program which describes the file, which
-    /// [`KeyedFile::refused_open`] asks for the points URR054 and URR055.
+    /// [`KeyedFile::refused_open`] asks for the points URR054 and URR055, and REWRITE and DELETE for UFI028 and UFI030.
     pub fn under(self, policy: cobaltite_rules::unspecified::Policy) -> KeyedFile {
         KeyedFile { policy, ..self }
     }
@@ -412,6 +475,13 @@ impl KeyedFile {
             Unchecked::Level10 => Some(unchecked_keys_of_cobol_32_text(name, true)),
             Unchecked::NotRead(level_10) => Some(unchecked_keys_not_read_text(name, level_10)),
         }
+    }
+
+    /// Why the last REWRITE or DELETE (`statement`) is refused, whatever status it gave: the access is sequential, and another file deleted the record
+    /// after it was read. No manual tells the status, UFI028, and UFI030 in GnuCOBOL (docs/unspecified-behaviour.md). Nothing was changed.
+    pub fn refused_change(&mut self, name: &str, statement: &str) -> Option<String> {
+        let refused = self.open.as_mut()?.refused.take()?;
+        Some(refused.with(&format!("not supported: {statement} of the record of the file {name} which was read last, as another file deleted it meanwhile")))
     }
 
     /// For a RELATIVE KEY with this many digits.
@@ -457,6 +527,50 @@ impl KeyedFile {
         self.is_unlocked = is_unlocked;
     }
 
+    /// [MF] For the next OPEN: whether an indexed file has its records together with the others of the run unit which have it open and look at one path,
+    /// "regardless of the location of the file connector" (HRLHLHCPRO01U019), as a relative file always has.
+    pub(crate) fn with_one_store(&mut self, has_one_store: bool) {
+        self.has_one_store = has_one_store;
+    }
+
+    /// The store which an OPEN of the file at `path`, whose stamp is `now`, joins. One of an indexed file which was changed on the disk by
+    /// something else is not joined: who opens the file finds what is there. While all only read, those who describe the
+    /// file in another way have their own, each as if it were alone. Where one can change it that would not do, and the attributes of
+    /// the file are those of who has it open: a conflict is 39 (HRLHLHPDFA07, HRLHLPDF613U907; keys with KEYCHECK, HRCDRHCDIR3Z).
+    fn store_at(&self, path: &Path, mode: OpenMode, now: Option<Stamp>) -> Found {
+        let is_relative = self.keys.is_empty();
+        let all: Vec<Rc<Store>> = STORES.with_borrow(|s| s.get(path).into_iter().flatten().filter_map(Weak::upgrade).filter(|s| s.is_relative == is_relative).collect());
+        if is_relative {
+            return all.into_iter().next_back().map_or(Found::None, Found::Store);
+        }
+        // Nobody else has a file which is opened OUTPUT (HRLHLHPDFA07).
+        if !self.has_one_store || mode == OpenMode::Output {
+            return Found::None;
+        }
+        let current: Vec<Rc<Store>> = all.into_iter().rev().filter(|s| s.stamp.get() == now).collect();
+        let is_as_here = |s: &Rc<Store>| s.organization == self.organization && s.keys == self.keys && s.largest == self.largest;
+        if current.iter().any(|s| !is_as_here(s) && (mode != OpenMode::Input || s.writers.get() > 0)) {
+            return Found::Differs;
+        }
+        current.into_iter().find(is_as_here).map_or(Found::None, Found::Store)
+    }
+
+    /// A new one for the file at `path`, which the next OPEN finds.
+    fn new_store(&self, path: &Path, stamp: Option<Stamp>) -> Rc<Store> {
+        let store = Rc::new(Store {
+            path: path.into(),
+            is_relative: self.keys.is_empty(),
+            organization: self.organization,
+            keys: self.keys.clone(),
+            largest: self.largest,
+            writers: Cell::new(0),
+            stamp: Cell::new(stamp),
+            content: RefCell::new(None),
+        });
+        STORES.with_borrow_mut(|s| s.entry(path.into()).or_default().push(Rc::downgrade(&store)));
+        store
+    }
+
     pub fn open(&mut self, path: &Path, mode: OpenMode) -> Status {
         if self.open.is_some() {
             return *b"41";
@@ -472,6 +586,22 @@ impl KeyedFile {
         let is_directory = gnucobol_relative && mode == OpenMode::Input && path.is_dir();
         let mut is_uncreated = false;
         let is_kept = self.is_unlocked && mode == OpenMode::Output;
+        let real = crate::run_lock::resolved(path);
+        let is_stored = (self.keys.is_empty() || self.has_one_store) && !is_missing && !is_directory;
+        // Before the file is read, so that a change after that is seen.
+        let looks = is_stored && !self.keys.is_empty();
+        let before = if looks { stamp(&real) } else { None };
+        let store = match is_stored && !path.is_dir() {
+            true => match self.store_at(&real, mode, before) {
+                Found::None => None,
+                Found::Store(store) => Some(store),
+                Found::Differs => {
+                    self.keys_differ = true;
+                    return DOES_NOT_FIT;
+                }
+            },
+            false => None,
+        };
         // Made if it is not there, and never emptied.
         let made = || std::fs::OpenOptions::new().write(true).create(true).truncate(false).open(path).map(drop);
         let content = match mode {
@@ -481,6 +611,8 @@ impl KeyedFile {
             _ if was_missing => made().and_then(|_| std::fs::read(path)),
             _ if is_kept => made().map(|_| Vec::new()),
             OpenMode::Output => std::fs::write(path, []).map(|_| Vec::new()),
+            // Its records are in the store, whose slots may be of another size than here.
+            _ if store.is_some() => std::fs::File::open(path).map(|_| Vec::new()),
             _ => std::fs::read(path),
         };
         let content = match content {
@@ -492,7 +624,7 @@ impl KeyedFile {
             Err(e) => return crate::files::not_opened(&e, was_missing || mode == OpenMode::Output),
         };
         let mut open = Open {
-            path: crate::run_lock::resolved(path),
+            path: real,
             mode,
             changed: is_kept,
             records: BTreeMap::new(),
@@ -503,12 +635,13 @@ impl KeyedFile {
             positions: vec![None; self.keys.len().max(1)],
             state: State::Opened { ended: false },
             last_read: None,
+            refused: None,
             last_written: None,
             is_missing: is_missing || is_uncreated,
             is_uncreated,
             is_directory,
             is_new: true,
-            shared: None,
+            store: None,
             holds: true,
             held: None,
         };
@@ -516,10 +649,6 @@ impl KeyedFile {
             Some(rest) => (true, rest),
             None => (false, &content[..]),
         };
-        // A relative file which another description has open: join gives its records, whose slots
-        // may be of another size than here.
-        let is_joined = self.keys.is_empty() && !open.is_missing && !is_directory && mode != OpenMode::Output && is_shared(path);
-        let content = if is_joined { &[][..] } else { content };
         // [MF] With NOKEYCHECK a program can name only some of the alternate keys of the file (mgfile of Server Express
         // 4.0 SP2), whose orders are then not read here: see `without_key_check`.
         let Some((places, records)) = self.records_in(content, orders) else {
@@ -549,8 +678,15 @@ impl KeyedFile {
             self.keys_differ = true;
             return DOES_NOT_FIT;
         }
-        if self.keys.is_empty() && !open.is_missing && !is_directory {
-            open.join(mode);
+        match store {
+            Some(store) => open.join(store),
+            None if is_stored && !is_uncreated => {
+                let is_made = was_missing || mode == OpenMode::Output;
+                let now = if looks && is_made { stamp(&open.path) } else { before };
+                let store = self.new_store(&open.path, now);
+                open.enter(store);
+            }
+            None => {}
         }
         if mode == OpenMode::Extend && !self.rules.has_gnucobol_statuses {
             open.last_written = open.records.keys().next_back().cloned();
@@ -709,7 +845,7 @@ impl KeyedFile {
         Some(out)
     }
 
-    /// Works with the records, which another description of a relative file may have changed.
+    /// Works with the records, which another description of the file may have changed.
     fn sharing<T>(&mut self, work: impl FnOnce(&mut Self) -> T) -> T {
         if let Some(open) = self.open.as_mut() {
             open.fetch();
@@ -754,9 +890,7 @@ impl KeyedFile {
     pub fn close(&mut self) -> Status {
         let Some(mut open) = self.open.take() else { return *b"42" };
         open.fetch();
-        let status = self.save(&open);
-        open.leave();
-        status
+        self.save(&open)
     }
 
     /// Writes the file if it was changed.
@@ -775,7 +909,12 @@ impl KeyedFile {
             written => written.and_then(|_| std::fs::rename(&new, &open.path)),
         };
         match written {
-            Ok(()) => OK,
+            Ok(()) => {
+                if let Some(store) = open.store.as_ref().filter(|s| !s.is_relative) {
+                    store.stamp.set(stamp(&open.path));
+                }
+                OK
+            }
             Err(e) => {
                 let _ = std::fs::remove_file(&new);
                 if e.kind() == ErrorKind::StorageFull { *b"34" } else { FAILED }
@@ -1062,8 +1201,20 @@ impl KeyedFile {
             return Err(*b"49");
         }
         let last = open.last_read.take();
+        open.refused = None;
         if self.access == Access::Sequential {
-            return last.ok_or(*b"43");
+            let key = last.ok_or(*b"43")?;
+            if open.records.contains_key(&key) {
+                return Ok(key);
+            }
+            // Another file which has the records too deleted it after the READ. The value of UFI030 is that nothing is done, as cobc 3.2 has it.
+            let registry = cobaltite_rules::unspecified::registry();
+            let (decided, status) = match self.keeps_room() {
+                true => (registry.decide("UFI030", &self.policy), OK),
+                false => (registry.decide("UFI028", &self.policy), NOT_FOUND),
+            };
+            open.refused = decided.noted().err();
+            return Err(status);
         }
         let key = match self.keys.first() {
             Some(k) => area[k.place.clone()].to_vec(),
@@ -1381,7 +1532,185 @@ mod tests {
         assert_eq!(one.open(&path, OpenMode::Input), OK);
         assert_eq!([one.read_next(&mut area), one.read_next(&mut area)], [(OK, 2, Some(1)), (OK, 2, Some(3))]);
         assert_eq!(one.close(), OK);
-        assert!(SHARED.with_borrow(|s| s.is_empty()));
+        assert!(STORES.with_borrow(|s| s.is_empty()));
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    /// An indexed file with the first two bytes as its key and the third one as another key, as the versions of Micro Focus open it which look at one
+    /// path.
+    fn told() -> KeyedFile {
+        let keys = vec![Key { place: 0..2, duplicates: false }, Key { place: 2..3, duplicates: true }];
+        let mut f = KeyedFile::new(Organization::Fixed, Access::Dynamic, keys, 4, FileRules::default());
+        f.with_one_store(true);
+        f
+    }
+
+    /// A file for [`told`] with the records 01ax, 02ay and 03bz.
+    fn made_for_told(name: &str) -> PathBuf {
+        let path = path(name);
+        std::fs::write(&path, b"01ax02ay03bz").unwrap();
+        path
+    }
+
+    /// Two file connectors of a run unit have one indexed file (HRLHLHCPRO01U019): each finds at once what the other one wrote, replaced and deleted, by each
+    /// key and when it reads on, and CLOSE of both keeps it all.
+    #[test]
+    fn one_store_of_an_indexed_file_hrlhlhcpro01u019() {
+        let path = made_for_told("one-store");
+        let (mut one, mut two) = (told(), told());
+        assert_eq!((one.open(&path, OpenMode::Both), two.open(&path, OpenMode::Both)), (OK, OK));
+        let mut area = *b"    ";
+        assert_eq!((one.read_next(&mut area).0, &area), (OK, b"01ax"));
+        assert_eq!(two.delete(b"02ay", None), OK);
+        assert_eq!(two.write(b"04bw", 4, None).0, DUPLICATE_FOLLOWS);
+        assert_eq!(two.write(b"01??", 4, None).0, EXISTS);
+        // The one which was read is before the next one, also as that is another one now.
+        assert_eq!((one.read_next(&mut area).0, &area), (OK, b"03bz"));
+        assert_eq!((one.read_next(&mut area).0, &area), (OK, b"04bw"));
+        assert_eq!(one.rewrite(b"04cw", 4, None), OK);
+        area = *b"  c ";
+        assert_eq!((two.read_key(&mut area, 1, None).0, &area), (OK, b"04cw"));
+        area = *b"02  ";
+        assert_eq!(one.read_key(&mut area, 0, None).0, NOT_FOUND);
+        // Those with the same value of a key are in the order in which they got it, whoever wrote them.
+        assert_eq!((one.write(b"06dd", 4, None).0, two.write(b"05dd", 4, None).0), (OK, DUPLICATE_FOLLOWS));
+        assert_eq!(one.start(b"  d ", 1, 1, Start::Equal, None), OK);
+        assert_eq!((one.read_next(&mut area).0, &area), (DUPLICATE_FOLLOWS, b"06dd"));
+        assert_eq!((one.read_next(&mut area).0, &area), (OK, b"05dd"));
+        assert_eq!(two.close(), OK);
+        assert_eq!(one.delete(b"01ax", None), OK);
+        assert_eq!(one.close(), OK);
+        assert_eq!(STORES.with_borrow(|s| s.len()), 0);
+        let mut again = told();
+        assert_eq!(again.open(&path, OpenMode::Input), OK);
+        let all: Vec<[u8; 4]> = std::iter::from_fn(|| (again.read_next(&mut area).0 != AT_END).then_some(area)).collect();
+        assert_eq!(all, [*b"03bz", *b"04cw", *b"05dd", *b"06dd"]);
+        assert_eq!(again.close(), OK);
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    /// A record which was read with sequential access and then deleted by another file connector: 43 is only for a last READ which failed (HRLHLHPDFB07,
+    /// HRLHLHPDF80B), so it is the point UFI028, refused by default; `unguaranteed` gives 23. Nothing is changed, and the next one is 43.
+    #[test]
+    fn a_record_deleted_after_its_read_ufi028_hrlhlhpdfb07_hrlhlhpdf80b() {
+        let path = made_for_told("deleted");
+        for level in ["refuse", "measured", "unguaranteed"] {
+            let mut policy = cobaltite_rules::unspecified::Policy::default();
+            policy.take(&format!("UFI028={level}")).unwrap();
+            let mut one = KeyedFile { access: Access::Sequential, ..told() }.under(policy);
+            let mut two = told();
+            let mut area = *b"    ";
+            assert_eq!((one.open(&path, OpenMode::Both), two.open(&path, OpenMode::Both)), (OK, OK));
+            for statement in ["REWRITE", "DELETE"] {
+                assert_eq!(one.read_next(&mut area).0, OK);
+                let read = area;
+                assert_eq!(two.delete(&read, None), OK);
+                let change = |f: &mut KeyedFile| if statement == "DELETE" { f.delete(&read, None) } else { f.rewrite(&read, 4, None) };
+                assert_eq!(change(&mut one), NOT_FOUND, "{level}");
+                let refused = one.refused_change("F", statement);
+                assert_eq!(refused.is_none(), level == "unguaranteed", "{refused:?}");
+                let start = format!("not supported: {statement} of the record of the file F which was read last, as another file deleted it meanwhile (UFI028 ");
+                assert!(refused.is_none_or(|text| text.starts_with(&start)), "{level}");
+                assert_eq!((change(&mut one), one.refused_change("F", statement)), (*b"43", None), "{level}");
+                assert_eq!(two.write(&read, 4, None).0[0], b'0');
+            }
+            assert_eq!((one.close(), two.close()), (OK, OK));
+        }
+        cobaltite_rules::unspecified::take_reached();
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    /// One who reads has the store from its OPEN on, so it finds what one who comes later writes, also after that one closed the file
+    /// (HRLHLHCPRO01U019). Another one who comes then has the same store, as CLOSE wrote the file, and one after a change by something else has not.
+    #[test]
+    fn a_reader_was_first_hrlhlhcpro01u019() {
+        let path = made_for_told("reader-first");
+        let (mut reads, mut writes, mut later) = (told(), told(), told());
+        let mut area = *b"    ";
+        assert_eq!((reads.open(&path, OpenMode::Input), writes.open(&path, OpenMode::Both)), (OK, OK));
+        assert_eq!(writes.write(b"04cc", 4, None).0, OK);
+        assert_eq!(writes.close(), OK);
+        area[..2].copy_from_slice(b"04");
+        assert_eq!((reads.read_key(&mut area, 0, None).0, &area), (OK, b"04cc"));
+        assert_eq!(later.open(&path, OpenMode::Input), OK);
+        let stores = || STORES.with_borrow(|s| s.values().map(Vec::len).sum::<usize>());
+        assert_eq!(stores(), 1);
+        assert_eq!(later.close(), OK);
+        std::fs::write(&path, b"07aa08aa").unwrap();
+        assert_eq!(later.open(&path, OpenMode::Input), OK);
+        assert_eq!(stores(), 2);
+        assert_eq!((later.read_next(&mut area).0, &area), (OK, b"07aa"));
+        assert_eq!((reads.read_next(&mut area).0, later.close(), reads.close()), (AT_END, OK, OK));
+        assert_eq!(stores(), 0);
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    /// Other keys or another length: two who only read have the file each as it describes it, as before. Where one of them can change it the second OPEN has
+    /// 39, in both orders (HRLHLHPDFA07, HRLHLPDF613U907; HRCDRHCDIR3Z), and is refused with NOKEYCHECK.
+    #[test]
+    fn other_attributes_hrlhlhpdfa07_hrlhlpdf613u907_hrcdrhcdir3z() {
+        let path = made_for_told("attributes");
+        let with = |keys: Vec<Key>, largest| {
+            let mut f = KeyedFile::new(Organization::Fixed, Access::Dynamic, keys, largest, FileRules::default());
+            f.with_one_store(true);
+            f
+        };
+        let one_key = || with(vec![Key { place: 0..2, duplicates: false }], 4);
+        let shorter = || with(told().keys.clone(), 3);
+        // 12 bytes are 3 records of 4 and 4 of 3, so that each description fits the file.
+        std::fs::write(&path, b"011213141516").unwrap();
+        for other in [&one_key as &dyn Fn() -> KeyedFile, &shorter] {
+            let (mut one, mut two) = (told(), other());
+            assert_eq!((one.open(&path, OpenMode::Input), two.open(&path, OpenMode::Input)), (OK, OK));
+            assert_eq!((one.close(), two.close()), (OK, OK));
+            for (first, second) in [(OpenMode::Input, OpenMode::Both), (OpenMode::Both, OpenMode::Input), (OpenMode::Both, OpenMode::Both)] {
+                assert_eq!((one.open(&path, first), two.open(&path, second)), (OK, DOES_NOT_FIT), "{first:?} {second:?}");
+                assert!(!two.is_open() && two.refused_open("F").is_none());
+                assert_eq!(one.close(), OK);
+                assert_eq!(two.open(&path, second), OK);
+                assert_eq!(two.close(), OK);
+            }
+        }
+        let (mut one, mut two) = (told(), one_key().without_key_check(true));
+        two.with_one_store(true);
+        assert_eq!((one.open(&path, OpenMode::Both), two.open(&path, OpenMode::Input)), (OK, DOES_NOT_FIT));
+        assert!(two.refused_open("F").is_some_and(|why| why.contains("NOKEYCHECK") && why.contains("HRCDRHCDIR3Z")));
+        assert_eq!(one.close(), OK);
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    /// The other dialects, and the versions which do not look at the files of their run unit (UFI024), have an indexed file each as it was
+    /// when opened, also beside one which has a store.
+    #[test]
+    fn indexed_files_each_as_it_was_ufi024() {
+        let path = made_for_told("each");
+        for is_told in [false, true] {
+            let (mut one, mut two) = (told(), told());
+            one.with_one_store(is_told);
+            two.with_one_store(false);
+            let mut area = *b"01  ";
+            assert_eq!((one.open(&path, OpenMode::Both), two.open(&path, OpenMode::Input)), (OK, OK));
+            assert_eq!(one.delete(b"01ax", None), OK);
+            assert_eq!((two.read_key(&mut area, 0, None).0, &area), (OK, b"01ax"), "{is_told}");
+            assert_eq!((one.close(), two.close()), (OK, OK));
+            std::fs::write(&path, b"01ax02ay03bz").unwrap();
+        }
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    /// A description which is gone without CLOSE leaves nothing behind.
+    #[test]
+    fn gone_without_close() {
+        let path = made_for_told("gone");
+        let (mut one, mut two) = (told(), told());
+        assert_eq!((one.open(&path, OpenMode::Input), two.open(&path, OpenMode::Both)), (OK, OK));
+        assert_eq!(two.write(b"04cc", 4, None).0, OK);
+        drop(two);
+        let mut area = *b"01  ";
+        assert_eq!(one.read_key(&mut area, 0, None).0, OK);
+        STORES.with_borrow(|s| assert!(s.values().flatten().all(|s| s.upgrade().is_some_and(|s| s.writers.get() == 0))));
+        drop(one);
+        assert!(STORES.with_borrow(|s| s.is_empty()));
         std::fs::remove_file(&path).unwrap();
     }
 

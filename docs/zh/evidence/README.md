@@ -1696,6 +1696,33 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
 - 使用 `AUTOLOCK`、`FILESHARE` 或 `MS` 时第二个运行得到什么也已确定（记录锁，状态 9/068），但这里没有实现。
 - 没有页面说明、属于 Cobaltite 自身的内容：锁文件的名称，以及无法加锁时的行为。
 
+<a id="mf-record-locks"></a>
+
+## Micro Focus：共享文件和记录锁（2026-12-26）
+
+手册已经说清楚：按 `LOCK MODE`、`SHARING`、`WITH LOCK` 和指令，谁能与谁同时打开一个文件；`READ` 可以有哪些锁短语；记录何时加锁、何时释放。没有说清的各点列在下面。
+
+- 文件如何共享：
+  - Visual COBOL 2.3 Update 2 的 BKFHFHSHAFS002（Server Express 4.0 SP2、5.0 和 5.1 的 fhshaf）和 HRLHLHCPRO01U019 给出次序：`OPEN` 的 `SHARING`、`SELECT` 的 `SHARING`、`WITH LOCK`、`LOCK MODE`、打开方式。
+  - HRLHLHPDFA07 的 `OPEN` 表 14-3 说明哪个 `OPEN` 成功，并说明不带 `INPUT` 的 `SHARING WITH ALL OTHER` 需要 `LOCK MODE`。
+  - HRLHLHPDF209（`SELECT` 中的 `LOCK MODE`）和 HRCDRHCDIR5R（`RM`）。
+- `READ` 的短语：
+  - Visual COBOL 2.3 Update 2 的 HRLHLHPDFB03，格式 1 到 5 及其语法规则（以后版本为 HRLHLHPDFB02）。
+  - HRLHLHPDF611 的表 10-5 到 10-7。它以及 Visual COBOL 12.0 说多记录手动锁也可以用 `READ WITH LOCK`，而 HRLHLHPDFB03 只提到 `WITH KEPT LOCK`。这里接受。
+  - 消息 COBCH0350 到 COBCH0352：HRERRHSERR9V、HRERRHSERR9W、HRERRHSERR9X。
+- `COMMIT` 和 `ROLLBACK`：HRLHLHPDF808、HRLHLHPDFB06。
+- 同一页中互相矛盾的两条规则：HRLHLHPDFA07 说以 `OUTPUT` 打开的文件，以及以 `EXTEND` 打开的相对文件或索引文件始终独占，而它的表在有 `SHARING WITH ALL OTHER` 或 `READ ONLY` 时允许别人打开（`UFI025`）。
+- 行顺序文件的 `LOCK MODE`：HRLHLHPDF209 和 HRLHLHPDF611 的表称其为“注释”，而 HRLHLHPDF611 的正文和 BKFHFHSHAFS002 说这类文件可以共享。这里以该子句的页面为准。
+- 知识库（community.rocketsoftware.com）：KB 4038（`REWRITE` 释放刚读取的记录的锁）、KB 4543 和 KB 7229（同一运行单元内的 9/068）、KB 7274（意外的 9/068）。
+- 还阅读了：Enterprise Developer 6.0、8.0 和 11.0，Visual COBOL 11.0 和 12.0 的相同章节；Net Express 3.1、Server Express 2.0 和 5.1 WP2；Object COBOL 4.1 的 fhmusr；MPE COBOL 5.0 的系统参考。
+- 关于记录锁，各页面都没有说明的：`READ IGNORE LOCK` 是否锁定空闲的记录；`UNLOCK` 与运行单元中另一个 `SELECT` 的锁；失败的操作是否释放单个锁；9/068 之后的 `RELATIVE KEY`；`SORT USING` 遇到已锁定的记录。
+- 网络，2026-12-26：
+  - WebSearch，英文、日文和中文：`9/068 READ WITH LOCK LOCK MODE IS MANUAL REWRITE releases`、`RUNITLOCKDETECT same run unit`、`レコードロック 9/068 REWRITE ロック解除`、`文件共享 记录锁 9/068`、`COBCH KEPT LOCK`。`UNLOCK file opened twice same run unit`、`WITH LOCK versus WITH KEPT LOCK`、`IGNORE LOCK AUTOMATIC`、`line sequential LOCK MODE strict_file_locking` 没有结果。
+  - Yahoo! JAPAN：一篇知识库文章和 Server Express 5.0 的 cyadir。Bing：没有有用的结果。
+  - Google 返回 CAPTCHA（429），DuckDuckGo 返回机器人验证。两者都没有绕过。
+  - amc.rocketsoftware.co.jp 上 404：关于文件共享的七个操作指南页面（VC23U2、VC110、ED60）和 NX50/rhexfh1w.htm。microfocus.com 上的副本拒绝访问。
+- 没有搜索：Level II 手册（PDF）；没有深入搜索 `reference/microsoft`。
+
 <a id="micro-focus-call-convention-1024-t0595-2026-12-26"></a>
 
 ## Micro Focus：调用约定 1024（T0595，2026-12-26）
@@ -1871,3 +1898,22 @@ Micro Focus 有两种原型。调用原型（`PROGRAM-ID. X IS EXTERNAL.`）检�
 - **Enterprise COBOL 5.1.0。** IBM 的文档库页面没有早于 5.2 的版本；`SS6SG3_5.1.1`、`SS6SG3_5.1.0` 和 `SS6SG3_5.1` 下的 `lrmvs.pdf` 返回 404。
 
 没有比较：ILE COBOL 7.5 与 7.3。
+
+<a id="change-of-a-deleted-record"></a>
+
+## 对另一个文件已删除的记录执行顺序存取的 REWRITE 和 DELETE（2026-12-26）
+
+上一次 `READ` 成功，之后另一个文件连接符删除了该记录时，没有手册说明状态是什么。因此这是点 `UFI028`，适用于 GnuCOBOL 以外的所有方言；GnuCOBOL 的是 `UFI030`。
+
+- ISO/IEC FCD 1989（2010 年）：9.1.13 规定，对该文件的上一条语句不是成功的 `READ` 时为 43，随机存取不存在的记录时为 23；14.9.9.3（`DELETE`）一般规则 2 和 14.9.33.3（`REWRITE`）一般规则 4 只要求 `READ` 成功。
+- IBM：Enterprise COBOL 6.4 Language Reference（SC27-8713-03）表 34，第 300-302 页，以及 `DELETE`，第 332 页；ILE COBOL 7.3（SC09-2539-09）第 586 页。都是同样的两种情形。
+- Micro Focus：HRLHLHPDFB07（`REWRITE`）、HRLHLHPDF80B（`DELETE`）、HRLHLPDF613U906 和 HRLHLPDF613U908（状态）。43 同上，23 用于"由键标识的记录"。Object COBOL 4.1 的 fhexfh 对按地址改动已删除的记录只说"通常会失败"。
+- 两处相邻的资料讲到同一情形，但不是文件状态，而且彼此不一致：
+  - Object COBOL 4.1 的 fhutil（文件处理程序的实用程序）：没有读过记录，或"当前记录已被删除"时，是 ENOCURR（没有当前记录）。这偏向 43。
+  - CICS TS 5.2（SC34-7267，第 152、445 和 550 页）：为更新而读取的记录随后被删除时，`REWRITE` 和 `DELETE` 是 NOTFND。这偏向 23。
+- GnuCOBOL：OpenCOBOL 1.1 Programmers Guide 的 `DELETE`（6.13，第 6-41 页）说，由之前的 `READ` 确定记录，顺序存取时"不可能"出现记录不存在的情形；`REWRITE`（6.36，第 6-77 页）没有给出此时的状态。GnuCOBOL Manual 3.2-dev 没有讲述这些语句。
+- 用 Linux 上的 `cobc` 3.2 实测，用两个名称以 `I-O` 打开一个相对文件，带和不带 `SHARING`：`REWRITE` 和 `DELETE` 给出 00，不写入任何内容，记录仍是已删除。
+- 网络，英文、日文和中文：
+  - Yahoo! JAPAN：相对文件的入门介绍、IBM 关于删除记录的页面和富士通的手册；标题和摘要中没有一个讲到被另一个文件删除的记录。
+  - Bing、Google 和 DuckDuckGo：IBM 和日立关于这些语句的页面、状态列表和入门介绍，都是上述两种情形。没有一个讲到其间被删除的记录。
+  - amc.rocketsoftware.co.jp，经 Google 找到：Server Express 4.0 的 fhscod（43、9/143 和 RT195 用于缺少 `READ`），以及 Enterprise Developer 2.3 Update 1 的 "Cross Reference of File Status Setting"，其中没有这样的测试。

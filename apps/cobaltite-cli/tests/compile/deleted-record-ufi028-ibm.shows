@@ -1,0 +1,5 @@
+exit Some(0)
+DELETED 00
+CHANGED 23
+NEXT TWO 00
+warning: UFI028 unspecified.files.sequential-change-of-deleted-record, unknown

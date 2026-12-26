@@ -376,6 +376,9 @@ pub struct Settings {
     /// AUTOLOCK of Micro Focus, or FILESHARE, which is AUTOLOCK with WRITELOCK: files opened INPUT, I-O or EXTEND are shared
     /// with all others (HRCDRHCDIR1F, HRCDRHCDIR36), see `one_path` in cobaltite-runtime.
     pub shares_files: bool,
+    /// LOCK MODE, SHARING, OPEN WITH LOCK, the phrases of READ for locks, COMMIT and ROLLBACK are those of Micro Focus (HRLHLHPDF209, HRLHLHPDFA07,
+    /// HRLHLHPDFB03, HRLHLHPDF808, HRLHLHPDFB06). No option changes it.
+    pub locks_files: bool,
     /// IDXFORMAT of Micro Focus, if it is given: the format in which indexed files are made or opened, which wins over
     /// that of the file handler configuration file (HRCDRHCDIR3N, HRFLRHEXFH15 of Visual COBOL 2.3 Update 2). Indexed
     /// files are kept here in a format of their own, which stands for the default, "0", and for "8", which the page
@@ -1368,6 +1371,7 @@ impl Settings {
             restricts_go_to: false,
             next_sentence_continues: false,
             own_switches: is_micro_focus,
+            locks_files: is_micro_focus,
             iso_switches: false,
             checks_keys: true,
             shares_files: false,

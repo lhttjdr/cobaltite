@@ -474,8 +474,8 @@ It is refused for relative files, as cobc 3.2 reads wrong records there.
 What locks do is only seen by another program which has the same file open. `cobaltite run` does not keep others
 out, and does not notice their locks: `LOCK MODE`, `SHARING`, `RETRY`, the phrases for locks and `UNLOCK` are
 accepted for GnuCOBOL, and do nothing. Within one program cobc 3.2 does not show an effect either. `ALLOWING`,
-`MASS-UPDATE` and `FOR LOCK` are refused, as are locks for the other dialects. Micro Focus
-has `UNLOCK`, and under `MS` `LOCKING`, which do nothing either (see the directives of Micro Focus).
+`MASS-UPDATE` and `FOR LOCK` are refused, as are locks for the other dialects. For Micro Focus see
+[LOCK MODE and SHARING of Micro Focus](execution.md#lock-mode-and-sharing-of-micro-focus).
 
 `EXCEPTION-STATUS` and `EXCEPTION-FILE` tell the last exception as cobc 3.2 does without `-debug`. Where it is not
 known which one that is, such as after a result was cut off without `ON SIZE ERROR`, or after `SORT`, asking for it

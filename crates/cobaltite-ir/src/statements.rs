@@ -541,6 +541,9 @@ impl Lowerer<'_> {
             "deleteStatement" => self.delete(&s, context),
             "startStatement" => self.start(&s, context),
             "unlockStatement" => self.unlock(&s),
+            // [MF] They free the locks which the run unit holds on records, not those on files (HRLHLHPDF808, HRLHLHPDFB06); it holds
+            // none, see `check_locks`. Without Fileshare ROLLBACK undoes nothing (HRLHLHPDFB06).
+            "commitStatement" | "rollbackStatement" if self.program.settings.locks_files => Ok(()),
             "sortStatement" | "mergeStatement" => self.sort(&s),
             "searchStatement" => self.search(&s, context),
             "releaseStatement" => self.release(&s),
