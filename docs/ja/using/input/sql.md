@@ -201,6 +201,7 @@ COMP-5 のホスト変数には、PICTURE に関係なく、そのバイトに�
   - ブロックの中の `RAW`、`VARRAW`、`LONG VARRAW` のホスト表は、表 6-1（10.2、6-11）のとおり RAW の PL/SQL 表です。`ARRAYLEN` も使えます（T0656）。各要素はそのバイトを受け取り、拒否するものと元のまま残すものは上と同じです。
     - 読むだけかどうかは表全体で判断します。ブロックがある要素を読み、一つの要素に値を与えると、すべての要素が戻ります。データより少ないバイトを持つ別の `VARRAW` の要素は `USQ078`、長さが 0 の要素は NULL で、標識変数がなければ ORA-01405 です。どちらもブロックの実行後に起こります。
     - データベースの場合、要素に値を与えるだけで、どの要素も読まないブロックでは、表は OUT になります。テキストと数値のホスト表も同じです。値を得た最後の要素より前にあって、自分は値を得なかった要素は NULL で戻り、それより後の要素はそのままです（[実測](../../evidence/sql.md#jdbc-plsql-tables-of-raw-t0656)）。
+    - Java だけは、要素が呼び出しの `OUT` または `IN OUT` の引数としてだけ現れる `RAW` の表（JA16SJIS のデータベースではテキストの表も）を、最大の添字より前の要素が元のまま戻ったとき、ブロックの実行後に拒否します。表の一部だけを回るループの `P(:V(I))` のように添字が数字でなければ、どの要素でも拒否します。
     - ブロックの実行前に拒否するもの：表 6-1 に行のない `LONG RAW` のホスト表と、PL/SQL の RAW の上限である 32767 バイトを超える要素。
     - Java だけは、要素ではなく、プロシージャの引数などとしてブロックが全体を使うホスト表を拒否します。JDBC ドライバがバインドする PL/SQL 表の値は "can be only numeric or string" だからです（[証拠](../../evidence/sql.md#jdbc-plsql-tables-of-raw-t0656)）。
     - テスト：`tests/oracle/rawtable.cbl` と `tests/oracle.rs` の `a_host_table_of_raw_in_a_block_t0656` と `a_host_table_which_a_block_only_gives_values_t0656`。`LONG RAW` は `tests/oracle-refused` の `raw-table-block`。

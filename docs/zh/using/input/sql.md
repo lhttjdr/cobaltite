@@ -201,6 +201,7 @@ rows = [["SMITH"]]
   - 块中的 `RAW`、`VARRAW` 或 `LONG VARRAW` 宿主表是 RAW 的 PL/SQL 表，与表 6-1（10.2，6-11）一致，也可以用 `ARRAYLEN`（T0656）。每个元素取得其字节，拒绝和保留的规则同上。
     - 是否只读取是按整个表判断的。块读取某个元素又给一个元素赋值时，所有元素都会返回：字节数少于其数据部分的另一个 `VARRAW` 元素是 `USQ078`；长度为 0 的元素是 NULL，没有指示变量时为 ORA-01405。两者都发生在块执行之后。
     - 使用数据库时，只给元素赋值而不读取任何元素的块，把该表作为 OUT，文本和数字的宿主表也一样：在最后一个得到值的元素之前，自己没有得到值的元素返回 NULL；其后的元素保持不变（[实测](../../evidence/sql.md#jdbc-plsql-tables-of-raw-t0656)）。
+    - 只有 Java 在块执行之后拒绝这样的 `RAW` 表（数据库为 JA16SJIS 时也包括文本表）：其元素只作为调用的 `OUT` 或 `IN OUT` 参数，并且最大下标之前有元素原样返回。下标不是数字时，例如只处理表的一部分的循环 `P(:V(I))`，任何元素原样返回都会被拒绝。
     - 在块执行之前拒绝：`LONG RAW` 的宿主表，因为表 6-1 没有这一行；以及超过 32767 字节的元素，这是 PL/SQL 的 RAW 的上限。
     - 只有 Java 拒绝块整体使用的宿主表，例如作为过程的参数，而不是使用其元素：JDBC 驱动绑定的 PL/SQL 表的值 "can be only numeric or string"（[证据](../../evidence/sql.md#jdbc-plsql-tables-of-raw-t0656)）。
     - 测试：`tests/oracle/rawtable.cbl`，`tests/oracle.rs` 的 `a_host_table_of_raw_in_a_block_t0656` 和 `a_host_table_which_a_block_only_gives_values_t0656`；`LONG RAW` 是 `tests/oracle-refused` 的 `raw-table-block`。
