@@ -528,6 +528,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ111` | `unspecified.sql.openesql-init-later-start` | unknown | MF | refuse |
 | `USQ112` | `unspecified.sql.openesql-call-result-set-without-cursor` | unknown | MF | refuse |
 | `USQ113` | `unspecified.sql.openesql-level-49-unknown-parameter` | unknown | MF | refuse, unguaranteed |
+| `USQ114` | `unspecified.sql.openesql-close-of-call-not-one-row` | unknown | MF | refuse |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -730,7 +731,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL の点
 
-EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました（台帳 T0362）。`USQ013` は廃止しました。既定では拒否します。このうち `values` を持つのは `USQ006` から `USQ008` だけで、Oracle Database Free で測定したものです（台帳 T0380、下記）。後から加わった `USQ051`（台帳 T0387）と `USQ052`（台帳 T0408）も `values` を持ちます（下記）。さらに後の `USQ053`（台帳 T0445）は持たず、`USQ054`（台帳 T0445）は `unguaranteed` の値だけを持ちます。`USQ055`（台帳 T0144、ODBC 経由の OpenESQL）も `unguaranteed` の値だけを持ち、`USQ058` と `USQ059`（台帳 T0509、ODBC 経由の OpenESQL）、`USQ063` と `USQ064`（台帳 T0510、ODBC 経由の OpenESQL の動的 SQL。同じタスクの `USQ065` は値を持ちません）と `USQ072`（台帳 T0511、どの接続でもない名前への SET CONNECTION）と `USQ074`、`USQ075`（台帳 T0529、ODBC 経由の OpenESQL の DESCRIBE）と `USQ076`（台帳 T0532、Pro\*COBOL の SQLERRD(5)、解析エラーのオフセット）と `USQ079`（台帳 T0545、OpenESQL の SCROLL や OPTIMISTIC が選ぶドライバーのオプション）も同じです。`USQ056`（台帳 T0455、PL/SQL インタプリタでのテキストバインドの切り詰め）は測定値を持ちます。`USQ060` から `USQ062`（台帳 T0508）は Oracle Database Free で測定した値を持ちます（下記）。`USQ068`（台帳 T0535、データベースが切る各国語のバインド）も同じです。`USQ070`（台帳 T0518、固定長の RAW ホスト変数より短い RAW）と `USQ078`（台帳 T0541、少ないバイトを受け取った VARRAW のデータの残り）は値を持たず、`USQ081`〜`USQ088`（台帳 T0512、ODBC 経由の OpenESQL）、`USQ089`（台帳 T0576、OpenESQL のホスト テーブルへの FETCH）、`USQ090`（台帳 T0580、OpenESQL の OPEN の USING にあるホスト テーブル）、`USQ091` と `USQ092`（台帳 T0624、OpenESQL の OPTION へのホスト変数の SET と GET DIAGNOSTICS）も同じです。`USQ094`（台帳 T0624、正常に終わった文のあとの GET DIAGNOSTICS のメッセージ）は `unguaranteed` で空白になります。`USQ095`（台帳 T0632、2 バイトの 2 進数でない Method 4 の標識変数）、`USQ096`（台帳 T0634、長さフィールドが短い、ブロックの VARCHAR）、`USQ097`（台帳 T0648、COMP のホスト変数の PICTURE を超える数値）は `unguaranteed` の値だけを持ちます。`USQ098`、`USQ099`、`USQ101`（台帳 T0637、日付と時刻の SET OPTION と GET DIAGNOSTICS の ROW_NUMBER）と `USQ103`（台帳 T0601、0 以下の FOR）と `USQ113`（台帳 T0616、型の分からないパラメーターへのレベル 49 の集団項目）は `unguaranteed` の値だけを持ち、`USQ100` と `USQ102`（台帳 T0637）は値を持ちません。`USQ110`（台帳 T0616、バイトがテキストでないレベル 49 の集団項目）と、`USQ111`、`USQ112`（台帳 T0513、あとから始まるプログラムの `INIT` と、カーソルのない結果セット）も持ちません。
+EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました（台帳 T0362）。`USQ013` は廃止しました。既定では拒否します。このうち `values` を持つのは `USQ006` から `USQ008` だけで、Oracle Database Free で測定したものです（台帳 T0380、下記）。後から加わった `USQ051`（台帳 T0387）と `USQ052`（台帳 T0408）も `values` を持ちます（下記）。さらに後の `USQ053`（台帳 T0445）は持たず、`USQ054`（台帳 T0445）は `unguaranteed` の値だけを持ちます。`USQ055`（台帳 T0144、ODBC 経由の OpenESQL）も `unguaranteed` の値だけを持ち、`USQ058` と `USQ059`（台帳 T0509、ODBC 経由の OpenESQL）、`USQ063` と `USQ064`（台帳 T0510、ODBC 経由の OpenESQL の動的 SQL。同じタスクの `USQ065` は値を持ちません）と `USQ072`（台帳 T0511、どの接続でもない名前への SET CONNECTION）と `USQ074`、`USQ075`（台帳 T0529、ODBC 経由の OpenESQL の DESCRIBE）と `USQ076`（台帳 T0532、Pro\*COBOL の SQLERRD(5)、解析エラーのオフセット）と `USQ079`（台帳 T0545、OpenESQL の SCROLL や OPTIMISTIC が選ぶドライバーのオプション）も同じです。`USQ056`（台帳 T0455、PL/SQL インタプリタでのテキストバインドの切り詰め）は測定値を持ちます。`USQ060` から `USQ062`（台帳 T0508）は Oracle Database Free で測定した値を持ちます（下記）。`USQ068`（台帳 T0535、データベースが切る各国語のバインド）も同じです。`USQ070`（台帳 T0518、固定長の RAW ホスト変数より短い RAW）と `USQ078`（台帳 T0541、少ないバイトを受け取った VARRAW のデータの残り）は値を持たず、`USQ081`〜`USQ088`（台帳 T0512、ODBC 経由の OpenESQL）、`USQ089`（台帳 T0576、OpenESQL のホスト テーブルへの FETCH）、`USQ090`（台帳 T0580、OpenESQL の OPEN の USING にあるホスト テーブル）、`USQ091` と `USQ092`（台帳 T0624、OpenESQL の OPTION へのホスト変数の SET と GET DIAGNOSTICS）も同じです。`USQ094`（台帳 T0624、正常に終わった文のあとの GET DIAGNOSTICS のメッセージ）は `unguaranteed` で空白になります。`USQ095`（台帳 T0632、2 バイトの 2 進数でない Method 4 の標識変数）、`USQ096`（台帳 T0634、長さフィールドが短い、ブロックの VARCHAR）、`USQ097`（台帳 T0648、COMP のホスト変数の PICTURE を超える数値）は `unguaranteed` の値だけを持ちます。`USQ098`、`USQ099`、`USQ101`（台帳 T0637、日付と時刻の SET OPTION と GET DIAGNOSTICS の ROW_NUMBER）と `USQ103`（台帳 T0601、0 以下の FOR）と `USQ113`（台帳 T0616、型の分からないパラメーターへのレベル 49 の集団項目）は `unguaranteed` の値だけを持ち、`USQ100` と `USQ102`（台帳 T0637）は値を持ちません。`USQ110`（台帳 T0616、バイトがテキストでないレベル 49 の集団項目）と、`USQ111`、`USQ112`（台帳 T0513、あとから始まるプログラムの `INIT` と、カーソルのない結果セット）、`USQ114`（ちょうど 1 行を返さない呼び出しの `CLOSE`）も持ちません。
 
 - テキストはその場所のテキストのままで、登録簿のテキストを括弧に入れて足します。
 - Rust と Java は同じように判定します。`cobaltite-ir` がソースファイルのポリシーが `USQ` の各点に与えるレベルを各文に入れ（`Sql::unspecified`）、`cobaltite-description`（インタープリターとコンパイルしたプログラム）と `CobolSql.java` がそれで登録簿に問い合わせます。
@@ -1072,6 +1073,13 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - `unguaranteed`：`varchar`。警告を出して、テキストを `VARCHAR` として送ります。バイナリ列には別のバイトが入ることがあります。
 - `ALLOWNULLCHAR` のない静的な文は、どのレベルでもテキストを `VARCHAR` として送り、この点には含まれません。
 - テスト：`level_49_text_of_unknown_type_through_odbc_usq113_xmk1742952487196`（crates/cobaltite-interp/tests/sql、`kind = "mysql"` で PostgreSQL に接続、既定のレベル、`measured`、`unguaranteed`）。
+
+`USQ114`：呼び出しのカーソルの `CLOSE` で、呼び出しが戻り値と出力パラメーターのために返した行がないか、2 行以上ある場合。`CLOSE` はそのホスト変数を更新しますが（OPEN、Visual COBOL 11.0 の HRDBRHESQL0L）、そのとき何が入るかを述べるページはありません。
+
+- PostgreSQL では、集合を返す関数の呼び出しがそうなります。値は呼び出しが返す行にあります。
+- どのレベルでも `CLOSE` で拒否し、ホスト変数は `CLOSE` から何も受け取りません。その前に `FETCH` で行を読めます。`AUTOCOMMIT` がなければ、関数の変更はロールバックします。あれば、そのようなカーソルの `CLOSE` はもともと拒否します。
+- 値はありません。最初の行、最後の行、NULL、変更なし、エラーのどれも推測になるためです。
+- テスト：`close_of_a_call_with_other_than_one_row_through_odbc_usq114_hrdbrhesql0l`（crates/cobaltite-interp/tests/sql、PostgreSQL、既定のレベルと `unguaranteed`）。
 
 `USQ090`（台帳 T0580）：OpenESQL の `OPEN` の `USING` にあるホスト テーブル。ホスト配列は `INSERT`、`UPDATE`、`DELETE` の入力、`SELECT` と `FETCH` の `INTO`、そして「CALL、EXECUTE、INSERT、または UPDATE の複数操作」のためのものです（ホスト配列、Visual COBOL 11.0 の BKDBDBHOSTU002）。`OPEN` には `FOR` がなく、そのページは `USING` のテーブルが何をするかを書いていません（12.0 の xth1742952515813、11.0 の HRDBRHESQL0L）。
 
