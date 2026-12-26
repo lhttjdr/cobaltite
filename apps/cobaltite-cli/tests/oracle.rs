@@ -16,6 +16,7 @@
 
 mod jdbc;
 mod native;
+mod oracle_home;
 mod parallel;
 
 use std::collections::BTreeMap;
@@ -25,12 +26,9 @@ use std::process::{Command, Output};
 use std::sync::Mutex;
 
 use jdbc::ojdbc;
+use oracle_home::cobaltite;
 
 const PROGRAMS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/oracle");
-
-fn cobaltite() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_cobaltite"))
-}
 
 fn shown(o: &Output) -> String {
     format!("exit {:?}\n--- out\n{}--- errors\n{}", o.status.code(), String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))

@@ -63,7 +63,7 @@ impl Directives {
         }
         let cobol_dir = [Some(current.join("cobol.dir")), cobdir.map(|d| d.join("etc").join("cobol.dir"))];
         cobol_dir.iter().flatten().for_each(|f| cobaltite_core::inputs::file(f));
-        if let Some(file) = cobol_dir.into_iter().flatten().filter(|_| reads_cobol_dir).find(|f| f.is_file()) {
+        if let Some(file) = cobol_dir.into_iter().flatten().filter(|_| reads_cobol_dir).find(|f| cobaltite_core::inputs::is_file(f)) {
             let (text, own) = out.expand_marking(&file_text(&read(&file)?))?;
             out.outside.push(text);
             out.cobol_dir = own;
@@ -71,7 +71,7 @@ impl Directives {
         // After `cobol.dir` and before the lines: the directives which the options of `cob` in
         // `$COBDIR/etc/cobopt` and in `COBOPT` give (GUID-BC811861), on UNIX alone: the platform
         // of the rules, not the machine which runs this.
-        let file = cobdir.map(|d| d.join("etc").join("cobopt")).inspect(|f| cobaltite_core::inputs::file(f)).filter(|f| f.is_file());
+        let file = cobdir.map(|d| d.join("etc").join("cobopt")).filter(|f| cobaltite_core::inputs::is_file(f));
         if platform.is_none() && (file.is_some() || cobopt.is_some()) {
             return Err(format!(
                 "{} the options of cob, which count on UNIX alone (GUID-BC811861), and the rules do not tell the platform: {}",
@@ -158,10 +158,7 @@ impl Directives {
         let tried: Vec<PathBuf> = if path.extension().is_none() { vec![path.with_extension("dir"), path.to_path_buf()] } else { vec![path.to_path_buf()] };
         tried.iter().find_map(|t| {
             // Each place looked at, also those where it is not: it can come there.
-            let is_file = |f: &PathBuf| {
-                cobaltite_core::inputs::file(f);
-                f.is_file()
-            };
+            let is_file = |f: &PathBuf| cobaltite_core::inputs::is_file(f);
             if t.is_absolute() {
                 return is_file(t).then(|| t.clone());
             }
@@ -265,7 +262,7 @@ fn argument_as_written(text: &str) -> Result<String, String> {
 /// [`cobaltite_core::util::source_encoding`]): such a file has the code set of the system, as the
 /// sources have, such as Shift_JIS or EUC-JP for the literals of `CONSTANT` and for comments.
 fn read(file: &Path) -> Result<String, String> {
-    let bytes = std::fs::read(file).map_err(|e| format!("{}: {e}", file.display()))?;
+    let bytes = cobaltite_core::inputs::read(file).map_err(|e| format!("{}: {e}", file.display()))?;
     text_of(&bytes, cobaltite_core::util::source_encoding().as_deref()).map_err(|why| format!("{}: {why}", file.display()))
 }
 

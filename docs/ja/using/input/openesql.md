@@ -438,7 +438,20 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
   - `PIC X` のホスト変数は `PICXBINDING` のとおりに送ります（Visual COBOL 12.0 の ski1742952487030、11.0 の GUID-B62C5427）。`DEFAULT` は末尾の空白を除き、空白だけのものには空白 1 つを、固定長データ（`SQL_CHAR`）として送ります。`PAD` と `FIXED` は空白を残し、固定長データとして送ります。`TRIM` と `VARIABLE` は `DEFAULT` と同じで、可変長データ（`SQL_VARCHAR`）として送ります。`TRIMALL` は空白だけのものに空の文字列を送ります。テスト `picxbinding_through_odbc_ski1742952487030`。`DETECTDATE` が変換した日付、時刻、タイムスタンプは、`PAD` と `FIXED` ではホスト変数の長さまで空白で埋め、ほかの値では末尾に空白を付けません。テスト `detectdate_server_through_odbc_xcz1742952523748`。
   - SQL Server では、`DEFAULT` は SBCS ロケールで固定長データ、DBCS ロケールで可変長データを送ります。記述はロケールを示さないので、`DEFAULT` で `kind = "sqlserver"` のときの `PIC X` ホスト変数は拒否します。
   - 開いていないカーソル、または `COMMIT` や `ROLLBACK` が閉じたカーソルの `CLOSE` は、`FETCH` と同じく拒否します。ページにその SQLCODE がないためです。
-  - `SQLGetData` のバッファーより長い値は分けて読みます。ドライバーが長さを `SQL_NO_TOTAL` とするときも同じで、ほかの負の長さは拒否します（テスト `lengths_of_sqlgetdata_with_sql_no_total`）。バイナリ列と、`COMP-1`、`COMP-2` に入る浮動小数点の列（下記）を除き、列はテキスト（`SQL_C_CHAR`）で戻り、数値はその数字、日付・時刻・タイムスタンプは日時として、[日付と時刻](#日付と時刻) が `PIC X` に入れます。タイムスタンプはドライバーが与える 1〜9 桁の秒の小数部を持ちます。これらは答えの同じ値と同じようにホスト変数に入り、標識変数と NULL も同じです（テスト `nulls_and_timestamps_through_odbc_guid_e8bbd698_hrdbrhesql13`）。`PIC X` のホスト変数より長い日付、時刻、タイムスタンプは拒否します。ホスト変数に収まらない数値と、標識変数のないホスト変数への NULL も拒否します。`NaN` はまだ拒否し、答えにない形の日付や時刻も同じです（テスト `cells_of_the_driver_hrdbrhesql13`）。psqlODBC は `infinity` を 9999-12-31 23:59:59 として返します。テスト `not_done_through_odbc_yet_hrdbrhsqlo0b`。
+  - `SQLGetData` のバッファーより長い値は分けて読みます。ドライバーが長さを `SQL_NO_TOTAL` とするときも同じで、ほかの負の長さは拒否します（テスト `lengths_of_sqlgetdata_with_sql_no_total`）。バイナリ列と、`COMP-1`、`COMP-2` に入る浮動小数点の列（下記）を除き、列はテキスト（`SQL_C_CHAR`）で戻り、数値はその数字、日付・時刻・タイムスタンプは日時として、[日付と時刻](#日付と時刻) が `PIC X` に入れます。タイムスタンプはドライバーが与える 1〜9 桁の秒の小数部を持ちます。これらは答えの同じ値と同じようにホスト変数に入り、標識変数と NULL も同じです（テスト `nulls_and_timestamps_through_odbc_guid_e8bbd698_hrdbrhesql13`）。`PIC X` のホスト変数より長い日付、時刻、タイムスタンプは拒否します。ホスト変数に収まらない数値と、標識変数のないホスト変数への NULL も拒否します。`PIC X` のような数値でないホスト変数への数値は、列のものもルーチンのものも拒否します。ページにあるのは数値に対する数値のホスト変数だけで（uie1742952528511）、数値を文字としてどう書くかを述べたページはないためです（[調査記録](../../evidence/sql.md#openesql-numbers-into-characters)）。SQL で CAST を使えば文字になります。`NaN` はまだ拒否し、答えにない形の日付や時刻も同じです（テスト `cells_of_the_driver_hrdbrhesql13`）。psqlODBC は `infinity` を 9999-12-31 23:59:59 として返します。テスト `not_done_through_odbc_yet_hrdbrhsqlo0b`。
+    - 数値を `PIC X` に入れようとすると、`not supported: the number 5 which the database gives for QTY-TEXT, which is no numeric host variable, …` とその文を示してプログラムが止まります。数値のホスト変数で受け取るか、データベースにその形式で文字にさせてください。
+
+      ```cobol
+            * 拒否：QTY は数値、QTY-TEXT は PIC X(10)
+                 EXEC SQL SELECT QTY INTO :QTY-TEXT FROM STOCK END-EXEC
+            * 可
+                 EXEC SQL SELECT CAST(QTY AS VARCHAR(10)) INTO :QTY-TEXT
+                     FROM STOCK END-EXEC
+            * 可：QTY-NUM は PIC S9(9) COMP
+                 EXEC SQL SELECT QTY INTO :QTY-NUM FROM STOCK END-EXEC
+      ```
+
+      ルーチンの出力パラメーターには数値のホスト変数を使ってください。
   - `PIC X` のホスト変数より長いテキストは切り詰めます。SQLCODE はクラス 01 のどの `SQLSTATE` とも同じく +1（Visual COBOL 12.0 の fne1742952527671）、`SQLWARN1` は「文字型のホスト変数に出力されたデータが切り捨てられた」ことを示し、`SQLSTATE` は `01004` です（Visual COBOL 12.0 の iaf1742952518103、11.0 の HRDBRHESQL15、HRDBRHESQL16）。テスト `texts_cut_through_odbc_iaf1742952518103`。
   - そこでの点。値がないので、どのレベルでも拒否します（[マニュアルが決めていない動作](../../unspecified-behaviour.md)）：
     - `USQ081`：標識変数のあるそのようなテキスト（標識変数が何を得るかをページが述べていないため）。

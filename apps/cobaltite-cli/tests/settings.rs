@@ -223,18 +223,29 @@ fn check_finds_no_errors_guid_bc811861() {
     }
 }
 
-/// The options of the configuration file of Pro*COBOL are in `cobaltite.toml`, in the same order, as the file is not
-/// read: CONFIG= is refused, and nothing is executed (Programmer's Guide 26, 14.8.8).
+/// The options of the file which CONFIG= names count as those written in `cobaltite.toml` (Programmer's Guide 26, 14.8.8): POST does the
+/// same with either. With MODE=ANSI alone in the file, the end of a cursor is 100 (14-14), which POST does not take as its end.
 #[test]
-fn the_configuration_file_of_pro_cobol_is_not_read_14_8_8() {
+fn the_configuration_file_of_pro_cobol_gives_the_same_options_14_8_8() {
     let place = Place::new("config");
     let project = fs::read_to_string(place.file("cobaltite.toml")).unwrap();
-    let list = project.split("precompiler-options = [").nth(1).unwrap().split(']').next().unwrap();
+    let (before, rest) = project.split_once("precompiler-options = [").unwrap();
+    let (list, after) = rest.split_once(']').unwrap();
     let given: Vec<&str> = list.split(',').map(|o| o.trim().trim_matches('"')).filter(|o| !o.is_empty()).collect();
     let file = fs::read_to_string(place.file("procob.cfg")).unwrap();
     assert_eq!(given, file.lines().collect::<Vec<_>>());
-    let o = place.cobaltite("run").args(["--precompiler-option", "CONFIG=procob.cfg"]).arg(place.file("POST.cbl")).output().unwrap();
-    refused("CONFIG", &o, "Cobaltite does not read a configuration file of Pro*COBOL");
+    let data = place.data("data");
+    well("LOAD", Ready::new(&place, &["LOAD.cbl", "CALC.cbl"], Way::Run).run(&data, None, &[]));
+    let post = |config: &str| {
+        fs::write(place.file("cobaltite.toml"), format!("{before}precompiler-options = [\"CONFIG={config}\"]{after}")).unwrap();
+        let folder = place.folder(config);
+        copy(&data, &folder);
+        Ready::new(&place, &["POST.cbl"], Way::Run).run(&folder, Some(&folder.join("mock.toml")), &[])
+    };
+    same("POST", &well("POST", post("procob.cfg")), &place.expected("POST.out"));
+    fs::write(place.file("ansi.cfg"), "MODE=ANSI\nINCLUDE=sql\n").unwrap();
+    let ansi = post("ansi.cfg");
+    assert!(ansi.stdout != place.expected("POST.out"), "{}", shown(&ansi));
 }
 
 /// `analyze` of the whole project: the calls of CALC, the file which LOAD and POST share by the word of ASSIGN (HRCDRHCDIR1D),

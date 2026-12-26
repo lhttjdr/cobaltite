@@ -33,7 +33,7 @@ fn run(options: &[&str], file: &Path) -> (String, String, Option<i32>) {
 
 /// As [`run`], from this folder.
 fn run_in(folder: &Path, options: &[&str], file: &Path) -> (String, String, Option<i32>) {
-    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(folder).args(options).arg(file).output().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").current_dir(folder).args(options).arg(file).output().unwrap();
     let text = |bytes| String::from_utf8(bytes).unwrap();
     (text(out.stdout), text(out.stderr), out.status.code())
 }

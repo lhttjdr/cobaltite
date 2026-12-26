@@ -395,6 +395,29 @@ GEN-SQLCA とプログラム自身の SQLCODE、SQLSTATE（T0322）。GUID-F3AFC
 - `reference/micro-focus/` の全バージョンの Micro Focus のページでの `STDSQL`、`SQLCADE`、`SQLSTAT`：GUID-F3AFCCF2 とその英語版だけで、SQLCADE はどこにもありません。
 - BKDBDBDATAS003、BKDBDBDATAS004：SQLCODE や SQLSTATE の PICTURE については何もありません。
 
+<a id="openesql-numbers-into-characters"></a>
+
+## OpenESQL：文字のホスト変数への数値
+
+`PIC X` のホスト変数が数値から何を受け取るかを述べたページはないため、拒否します（[openesql.md](../using/input/openesql.md)）。
+
+- Visual COBOL 12.0：SELECT INTO（ahi1742952516498）に "The data type and length of the host variable must be compatible with the value assigned to it" とあります。SQL/COBOL Data Type Mappings（uie1742952528511）で数値に対応するのは数値のホスト変数だけです。
+- Visual COBOL 12.0 と Enterprise Developer 10.0 のほかの OpenESQL のページを "conversion" と "compatible" で調べましたが、数値を文字として書くことについては何もありません。
+- Net Express 3.0、5.0、6.0 と Server Express 4.0 SP2 のデータ型の章（`dbdtyp.htm`）を "convert"、"conversion"、"compatible" で調べました。OpenESQL で "are converted to character representations" とあるのは日付と時刻だけで、ほかの型には "directly onto them" 対応するホスト変数を宣言します。"the database engine is able to perform some sort of conversion" は COBSQL についてだけです。
+- ウェブ（ブラウザー）：Bing（英語、日本語、中国語、`site:docs.rocketsoftware.com`）に OpenESQL のページはありませんでした。Yahoo! JAPAN で見つかったのは同じ章の日本語版です。Google と DuckDuckGo は、人による検索かどうかの確認を求めました。
+
+<a id="procobol-configuration-files"></a>
+
+## Pro*COBOL：構成ファイル
+
+ガイドは、ファイルの名前、場所、順序と、1 行に 1 つのオプションを書くことを定めています。このファイルにコメントを書くガイドも、1 行の 2 つ目のオプションがどうなるかを述べるガイドもありません（[構成ファイル](../using/input/procobol-options.md#procobol-configuration-files)）。
+
+- Programmer's Guide 8.0.5 から 26（26 では 14.3.1、14.3.2、14.4.3、14.8.8）：順序、1 行に 1 つのオプション、入れ子の禁止。1.8 のファイルを `pccob.cfg` と呼んでいます。
+- Precompilers 1.8 の第 6 章とその Table 6-2、Getting Started for Windows 8.1.6 から 10.2（2-2 または 2-3）：`pcccob.cfg`。両者が一致するため、これを採ります。"If the file is not found, you get a warning but the precompiler continues processing"（1.8、第 6 章）。
+- Developer's Guide to the Oracle Precompilers 26（`running-Oracle-precompilers.html`、Table 6-2 とその後の文章）：多くの UNIX システムで `pcbcfg.cfg` は "usually located in the $ORACLE_HOME/procob directory" とあり、Pro\*COBOL の Programmer's Guide の `precomp/admin` と違います。後者を採るため、8.0 からは `procob` のファイルを読みません。CONFIG= で指定できます。
+- Getting Started for Windows 8.1.6 から 10.2：付属の `pcbcfg.cfg` に `COMP-5=` と `include=` があります。
+- Pro\*C/C++ には "Any options entered on a line after the first option are ignored" とありますが、別のプリコンパイラなので Pro\*COBOL の根拠にはしません。
+
 <a id="procobol-include-levels"></a>
 
 ## Pro*COBOL：複数のレベルの INCLUDE=

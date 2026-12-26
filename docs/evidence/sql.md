@@ -391,6 +391,29 @@ Searched without result (2026-12-23):
 - Micro Focus pages in `reference/micro-focus/` (all versions) for `STDSQL`, `SQLCADE` and `SQLSTAT`: only GUID-F3AFCCF2 and its English copies; SQLCADE nowhere.
 - BKDBDBDATAS003, BKDBDBDATAS004: nothing on pictures of SQLCODE or SQLSTATE.
 
+<a id="openesql-numbers-into-characters"></a>
+
+## OpenESQL: a number for a host variable of characters
+
+No page tells what a `PIC X` host variable gets from a number, so it is refused ([openesql.md](../using/input/openesql.md)).
+
+- Visual COBOL 12.0: SELECT INTO (ahi1742952516498) has "The data type and length of the host variable must be compatible with the value assigned to it"; SQL/COBOL Data Type Mappings (uie1742952528511) has only numeric host variables for numbers.
+- The other OpenESQL pages of Visual COBOL 12.0 and Enterprise Developer 10.0, for "conversion" and "compatible": nothing on numbers as characters.
+- The chapter Data Types (`dbdtyp.htm`) of Net Express 3.0, 5.0 and 6.0 and Server Express 4.0 SP2, for "convert", "conversion" and "compatible": of OpenESQL only dates and times "are converted to character representations"; for the other types a host variable is declared which maps "directly onto them". That "the database engine is able to perform some sort of conversion" is said of COBSQL alone.
+- Web, with a browser: Bing (English, Japanese, Chinese, `site:docs.rocketsoftware.com`) gave no page on OpenESQL; Yahoo! JAPAN gave the Japanese edition of the same chapter; Google and DuckDuckGo asked for a check that a person searches.
+
+<a id="procobol-configuration-files"></a>
+
+## Pro*COBOL: the configuration files
+
+The guides tell the name, the place, the order and that each line has one option. None has comments in such a file, or tells what becomes of a second option on a line ([Configuration files](../using/input/procobol-options.md#procobol-configuration-files)).
+
+- Programmer's Guides 8.0.5 to 26 (26: 14.3.1, 14.3.2, 14.4.3, 14.8.8): the order, one option a line, no nesting. They call the file of 1.8 `pccob.cfg`.
+- Precompilers 1.8, chapter 6, and its Table 6-2, and Getting Started for Windows 8.1.6 to 10.2 (2-2 or 2-3): `pcccob.cfg`, which is taken, as both agree. "If the file is not found, you get a warning but the precompiler continues processing" (1.8, chapter 6).
+- Developer's Guide to the Oracle Precompilers 26 (`running-Oracle-precompilers.html`, Table 6-2 and the text after it): `pcbcfg.cfg` is "usually located in the $ORACLE_HOME/procob directory" on most UNIX systems, against `precomp/admin` of the Programmer's Guides of Pro\*COBOL. Those are taken, so a file in `procob` is not read from 8.0 on; CONFIG= can name it.
+- Getting Started for Windows 8.1.6 to 10.2: `pcbcfg.cfg` comes with `COMP-5=` and `include=`.
+- Pro\*C/C++ says "Any options entered on a line after the first option are ignored": another precompiler, not taken as evidence for Pro\*COBOL.
+
 <a id="procobol-include-levels"></a>
 
 ## Pro*COBOL: INCLUDE= at more than one level

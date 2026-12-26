@@ -438,7 +438,20 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
   - `PIC X` 宿主变量按 `PICXBINDING` 发送（Visual COBOL 12.0 的 ski1742952487030，11.0 的 GUID-B62C5427）。`DEFAULT` 去掉末尾空格，全是空格时发送一个空格，作为定长数据（`SQL_CHAR`）。`PAD` 和 `FIXED` 保留空格，作为定长数据。`TRIM` 和 `VARIABLE` 与 `DEFAULT` 相同，但作为变长数据（`SQL_VARCHAR`）。`TRIMALL` 对全是空格的变量发送空字符串。测试 `picxbinding_through_odbc_ski1742952487030`。`DETECTDATE` 转换过的日期、时间或时间戳，在 `PAD` 和 `FIXED` 时用空格补足到宿主变量的长度，其他值时末尾没有空格。测试 `detectdate_server_through_odbc_xcz1742952523748`。
   - 对 SQL Server，`DEFAULT` 在 SBCS 区域设置下发送定长数据，在 DBCS 区域设置下发送变长数据。描述没有给出区域设置，所以 `DEFAULT` 且 `kind = "sqlserver"` 时的 `PIC X` 宿主变量被拒绝。
   - 对未打开的游标，或已被 `COMMIT`、`ROLLBACK` 关闭的游标执行 `CLOSE`，与 `FETCH` 一样被拒绝：页面没有给出它的 SQLCODE。
-  - 长于 `SQLGetData` 缓冲区的值分段读取，驱动程序给出长度 `SQL_NO_TOTAL` 时也一样；其他负的长度被拒绝（测试 `lengths_of_sqlgetdata_with_sql_no_total`）。除了二进制列和给 `COMP-1`、`COMP-2` 的浮点列（见下），列以文本（`SQL_C_CHAR`）返回：数字按其数字，日期、时间和时间戳作为日期时间，由 [日期和时间](#日期和时间) 放进 `PIC X`；时间戳带驱动程序给出的 1 到 9 位小数秒。它们与答案中的相同值一样放进宿主变量，包括指示变量和 NULL（测试 `nulls_and_timestamps_through_odbc_guid_e8bbd698_hrdbrhesql13`）。长于其 `PIC X` 宿主变量的日期、时间或时间戳被拒绝，对宿主变量过大的数字、给没有指示变量的宿主变量的 NULL 也被拒绝。`NaN` 暂时被拒绝，答案中没有的形式的日期或时间也一样（测试 `cells_of_the_driver_hrdbrhesql13`）；psqlODBC 把 `infinity` 给成 9999-12-31 23:59:59。测试 `not_done_through_odbc_yet_hrdbrhsqlo0b`。
+  - 长于 `SQLGetData` 缓冲区的值分段读取，驱动程序给出长度 `SQL_NO_TOTAL` 时也一样；其他负的长度被拒绝（测试 `lengths_of_sqlgetdata_with_sql_no_total`）。除了二进制列和给 `COMP-1`、`COMP-2` 的浮点列（见下），列以文本（`SQL_C_CHAR`）返回：数字按其数字，日期、时间和时间戳作为日期时间，由 [日期和时间](#日期和时间) 放进 `PIC X`；时间戳带驱动程序给出的 1 到 9 位小数秒。它们与答案中的相同值一样放进宿主变量，包括指示变量和 NULL（测试 `nulls_and_timestamps_through_odbc_guid_e8bbd698_hrdbrhesql13`）。长于其 `PIC X` 宿主变量的日期、时间或时间戳被拒绝，对宿主变量过大的数字、给没有指示变量的宿主变量的 NULL 也被拒绝。给非数字宿主变量（如 `PIC X`）的数字被拒绝，无论来自列还是例程：页面中数字只对应数字宿主变量（uie1742952528511），没有页面说明数字会怎样写成字符（[查找记录](../../evidence/sql.md#openesql-numbers-into-characters)）；在 SQL 中用 CAST 可以得到字符。`NaN` 暂时被拒绝，答案中没有的形式的日期或时间也一样（测试 `cells_of_the_driver_hrdbrhesql13`）；psqlODBC 把 `infinity` 给成 9999-12-31 23:59:59。测试 `not_done_through_odbc_yet_hrdbrhsqlo0b`。
+    - 把数字放入 `PIC X` 时，程序停止，消息为 `not supported: the number 5 which the database gives for QTY-TEXT, which is no numeric host variable, …`，后面是该语句。请改用数字宿主变量，或让数据库按它自己的形式写成字符：
+
+      ```cobol
+            * 被拒绝：QTY 是数字，QTY-TEXT 是 PIC X(10)
+                 EXEC SQL SELECT QTY INTO :QTY-TEXT FROM STOCK END-EXEC
+            * 可以
+                 EXEC SQL SELECT CAST(QTY AS VARCHAR(10)) INTO :QTY-TEXT
+                     FROM STOCK END-EXEC
+            * 可以：QTY-NUM 是 PIC S9(9) COMP
+                 EXEC SQL SELECT QTY INTO :QTY-NUM FROM STOCK END-EXEC
+      ```
+
+      例程的输出参数请使用数字宿主变量。
   - 长于其 `PIC X` 宿主变量的文本被截断：SQLCODE 为 +1，与类 01 的每个 `SQLSTATE` 一样（Visual COBOL 12.0 的 fne1742952527671），`SQLWARN1` 表示“输出到字符宿主变量的数据被截断”，`SQLSTATE` 为 `01004`（Visual COBOL 12.0 的 iaf1742952518103；11.0 的 HRDBRHESQL15、HRDBRHESQL16）。测试 `texts_cut_through_odbc_iaf1742952518103`。
   - 此处的点没有值，在每个级别都被拒绝（[手册未规定的行为](../../unspecified-behaviour.md)）：
     - `USQ081`：带指示变量的这种文本，因为没有页面说明指示变量得到什么。

@@ -262,7 +262,7 @@ pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowe
     // Coverage has the ids of `analyze`, `@<unit>` included (docs/ai/graph-export/README.md, "Names of
     // programs"), which only the whole project tells.
     let shared_ids = match (&o.project, coverage) {
-        (Some(folder), true) => crate::coverage::SharedIds::of_project(folder).map_err(|e| {
+        (Some(folder), true) => crate::coverage::SharedIds::of_project(folder, &o.precompiler_options).map_err(|e| {
             complain(&format!("{}: {e}", folder.display()));
             ExitCode::from(2)
         })?,

@@ -607,7 +607,7 @@ fn the_command_with_a_project_counts_bytes_of_each_file() {
     let paths: Vec<String> = files.iter().map(|f| root.join(f.0).to_str().unwrap().to_string()).collect();
     let mut args = vec!["format", "--project", root.to_str().unwrap()];
     args.extend(paths.iter().map(String::as_str));
-    let out = std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(&args).output().unwrap();
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").args(&args).output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     for (name, encoding, literal, seq) in &files {
         let want = cobaltite_core::util::encode_with(&columns_laid_out(Some(seq), literal), Some(encoding)).unwrap();
@@ -1314,7 +1314,7 @@ fn the_command_with_a_project() {
     let sjis = |text: &str| cobaltite_core::util::encode_with(text, Some("Shift_JIS")).unwrap();
     let file = root.join("src/P.cbl");
     std::fs::write(&file, sjis(&messy)).unwrap();
-    let run = |args: &[&str]| std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(args).output().unwrap();
+    let run = |args: &[&str]| std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").args(args).output().unwrap();
     let (root_s, file_s) = (root.to_str().unwrap(), file.to_str().unwrap());
     // Without the project: not UTF-8, so refused, and left as it is.
     let out = run(&["format", file_s]);
@@ -1356,7 +1356,7 @@ fn the_command() {
     std::fs::write(&good, &text).unwrap();
     std::fs::write(&messy, &messy_text).unwrap();
     std::fs::write(&bad, &unknown).unwrap();
-    let run = |args: &[&str]| std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(args).output().unwrap();
+    let run = |args: &[&str]| std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").args(args).output().unwrap();
     let out = run(&["format", "--check", good.to_str().unwrap()]);
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     assert!(out.stdout.is_empty());

@@ -691,9 +691,13 @@ pub const OPTIONS: [&str; 63] = [
 /// 26, 14.3; 10.2, 14-3). An abbreviation is resolved among the names of all the guides 8.0.5 to 26,
 /// so one which only the options of an older release make unique (PIC for PICX before PICN_ENDIAN came
 /// with 11.1) is refused as ambiguous; an option of a later release than the one given is refused where
-/// the release is known ([`option_release`]). `Err` is why `name` is no option, see [`unknown_option`].
+/// the release is known ([`option_release`]). COMP-5 is COMP5, as the Getting Started for Windows writes it (9.0 to 10.2;
+/// `comp5` in 8.1.6, see [`COMP5_REFUSED`]). `Err` is why `name` is no option, see [`unknown_option`].
 pub fn option_name(name: &str) -> Result<&'static str, String> {
-    let upper = name.trim().to_uppercase();
+    let upper = match name.trim().to_uppercase() {
+        name if name == "COMP-5" => "COMP5".to_string(),
+        name => name,
+    };
     if let Some(exact) = OPTIONS.iter().copied().find(|o| *o == upper) {
         return Ok(exact);
     }
@@ -901,7 +905,8 @@ pub fn other_option(name: &str, value: &str) -> Option<Result<(), String>> {
             v => Err(format!("PICN_ENDIAN={v} is neither BIG nor OS (26, 14.8.42)")),
         },
         "INAME" => Err("not supported: the option INAME of Pro*COBOL, the input file (26, 14.8.23; 11.1, 14-19): the source which Pro*COBOL reads is the one given to Cobaltite, so give that file to the command instead".to_string()),
-        "CONFIG" => Err(format!("not supported: the option CONFIG={value} of Pro*COBOL, as Cobaltite does not read a configuration file of Pro*COBOL; CONFIG \"Can be entered only on the command line\" and \"You cannot nest configuration files\" (26, 14.8.8; 10.2, 14-4): give its options as --precompiler-option, or precompiler-options in a cobaltite.toml")),
+        // Those of the command line are read before (`crate::oracle_config::with_files`); this is another place.
+        "CONFIG" => Err(format!("not supported: the option CONFIG={value} of Pro*COBOL here, as it \"Can be entered only on the command line\" and \"You cannot nest configuration files\" (26, 14.8.8; 10.2, 14-4): give it as --precompiler-option, or in precompiler-options of a cobaltite.toml")),
         _ => return None,
     })
 }
@@ -1788,6 +1793,8 @@ mod tests {
         assert_eq!(option_name("sel"), Ok("SELECT_ERROR"));
         assert_eq!(option_name("MODE"), Ok("MODE"));
         assert_eq!(option_name("PLAN_R"), Ok("PLAN_RUN"));
+        // As the Getting Started for Windows writes it (10.2, 2-2).
+        assert_eq!(option_name("comp-5"), Ok("COMP5"));
         assert!(!of(&[], &["SELECT_ERR=NO"]).unwrap().select_error);
         assert!(of(&["SEL=YES"], &[]).unwrap().select_error);
         // MODE by its abbreviation on the command line is above MODE of the configuration (26, 14.3.1).

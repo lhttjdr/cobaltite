@@ -238,6 +238,108 @@ fn precompiler_options() {
     assert!(only_oracle("[source]\nsql = \"oracle\"\n[[override]]\nfiles = \"a\"\nsql = \"db2\"\nprecompiler-options = [\"MODE=ANSI\"]\n"));
 }
 
+/// The file of CONFIG= is the lowest level of the options, below all given ones (Programmer's Guide 26, 14.3.1, 14.8.8;
+/// 10.2, 14-3, 14-4): of `[source]`, of an override, of the command line, of which the last one counts, and of
+/// PREPROCESS(cobsql). Its FORMAT=VARIABLE gives the format. One which cannot be read refuses the settings.
+#[test]
+fn pro_cobol_configuration_file_14_8_8() {
+    let cobsql = b"      $SET P(cobsql) END-C CONFIG=ansi.cfg ENDP\n       IDENTIFICATION DIVISION.\n".to_vec();
+    let f = Folder::new("oracle-config", &[("ansi.cfg", b"MODE=ANSI\n"), ("wide.cfg", b"FORMAT=VARIABLE\n"), ("a.cbl", FIXED), ("new/a.cbl", FIXED), ("cobsql.cbl", &cobsql)]);
+    let project = |text: &str| Project::new(&f.0, Config::parse(text).unwrap()).unwrap();
+    // Without the empty levels.
+    let options = |s: &ParserSettings| -> Vec<Vec<String>> { s.precompiler_options.iter().filter(|l| !l.is_empty()).cloned().collect() };
+    let p = project("[source]\nsql = \"oracle\"\nprecompiler-options = [\"CONFIG=ansi.cfg\", \"ORACA=YES\"]\n[[override]]\nfiles = \"new/**\"\nprecompiler-options = [\"CONFIG=wide.cfg\"]\n");
+    let s = p.settings_for(&f.0.join("a.cbl"));
+    assert_eq!((options(&s), s.format, s.refused), (vec![vec!["MODE=ANSI".to_string()], vec!["ORACA=YES".to_string()]], SourceFormat::Fixed, vec![]));
+    let s = p.settings_for(&f.0.join("new/a.cbl"));
+    assert_eq!((options(&s), s.format, s.refused), (vec![vec!["FORMAT=VARIABLE".to_string()]], SourceFormat::Variable, vec![]));
+    let s = p.settings_with(&f.0.join("a.cbl"), &["CONFIG=wide.cfg".to_string(), "FIPS=YES".to_string()]);
+    assert_eq!((options(&s), s.format), (vec![vec!["FORMAT=VARIABLE".to_string()], vec!["ORACA=YES".to_string()], vec!["FIPS=YES".to_string()]], SourceFormat::Variable));
+    let s = p.settings_with(&f.0.join("a.cbl"), &["CONFIG=none.cfg".to_string()]);
+    assert!(s.refused.len() == 1 && s.refused[0].contains("none.cfg of Pro*COBOL: "), "{:?}", s.refused);
+    let s = project("[source]\ndialect = \"mf\"\n").settings_for(&f.0.join("cobsql.cbl"));
+    assert_eq!((s.sql, options(&s), s.refused), (SqlPrecompiler::Oracle, vec![vec!["MODE=ANSI".to_string()]], vec![]));
+}
+
+/// An edited configuration file of Pro*COBOL (Programmer's Guide 26, 14.8.8) gives other settings, so the language server
+/// and the desktop application index the programs again, as after a change of `cobaltite.toml`.
+#[test]
+fn an_edited_configuration_file_starts_the_index_again_14_8_8() {
+    let f = Folder::new("oracle-config-refresh", &[("cobaltite.toml", b"[source]\nsql = \"oracle\"\nprecompiler-options = [\"CONFIG=my.cfg\"]\n"), ("my.cfg", b"MODE=ANSI\n"), ("a.cbl", FIXED)]);
+    let mut w = Workspace::open(&f.0).unwrap();
+    let settings = |w: &Workspace| w.jobs(&w.programs()).remove(0).settings;
+    assert_eq!(settings(&w).precompiler_options[0], ["MODE=ANSI"]);
+    assert!(!w.refresh(&[]).unwrap().restart);
+    std::fs::write(f.0.join("my.cfg"), "MODE=ORACLE\n").unwrap();
+    let r = w.refresh(&[f.0.join("my.cfg").to_string_lossy().into_owned()]).unwrap();
+    assert_eq!((r.restart, r.stale), (true, w.programs()));
+    assert_eq!(settings(&w).precompiler_options[0], ["MODE=ORACLE"]);
+    assert!(!w.refresh(&[]).unwrap().restart);
+    // One which is gone is refused, and taken again when it is back.
+    std::fs::remove_file(f.0.join("my.cfg")).unwrap();
+    assert!(w.refresh(&[]).unwrap().restart);
+    assert!(settings(&w).refused[0].contains("my.cfg of Pro*COBOL: "));
+    std::fs::write(f.0.join("my.cfg"), "MODE=ANSI\n").unwrap();
+    assert!(w.refresh(&[]).unwrap().restart);
+    assert!(settings(&w).refused.is_empty());
+}
+
+/// The settings are compared by what was read of a configuration file of Pro*COBOL (Programmer's Guide 26, 14.8.8), not
+/// by what it has when they are all found: one which an editor is still writing is seen at the next refresh.
+#[test]
+fn a_configuration_file_written_while_it_is_read_14_8_8() {
+    let f = Folder::new("oracle-config-half", &[("cobaltite.toml", b"[source]\nsql = \"oracle\"\nprecompiler-options = [\"CONFIG=my.cfg\"]\n"), ("my.cfg", b""), ("a.cbl", FIXED)]);
+    let mut w = Workspace::open(&f.0).unwrap();
+    let write = |text: &str| std::fs::write(f.0.join("my.cfg"), text).unwrap();
+    let options = |w: &Workspace| w.project().settings_for(&f.0.join("a.cbl")).precompiler_options;
+    // Emptied by the editor when it is read, whole before the settings of all programs are found.
+    let read = w.noting_files(|| {
+        let read = options(&w);
+        write("MODE=ANSI\n");
+        read
+    });
+    assert!(!read.contains(&vec!["MODE=ANSI".to_string()]), "{read:?}");
+    assert!(w.refresh(&[]).unwrap().restart);
+    // Whole for the first program, half for the second, and as at first in the end.
+    let read = w.noting_files(|| {
+        let first = options(&w);
+        write("");
+        let second = options(&w);
+        write("MODE=ANSI\n");
+        (first, second)
+    });
+    assert_eq!(read.0[0], ["MODE=ANSI"]);
+    assert_ne!(read.0, read.1);
+    assert!(w.refresh(&[]).unwrap().restart);
+    // The same for the text of an editor, without any job.
+    assert_eq!(w.settings_of_text(&f.0.join("a.cbl"), "").precompiler_options[0], ["MODE=ANSI"]);
+    assert!(!w.refresh(&[]).unwrap().restart);
+    write("MODE=ORACLE\n");
+    assert!(w.refresh(&[]).unwrap().restart);
+    assert!(!w.refresh(&[]).unwrap().restart);
+}
+
+/// `cobol.dir` (HHBUCHCOMP09) and a rule file are compared by what was read of them too.
+#[test]
+fn directives_and_rules_written_while_they_are_read_hhbuchcomp09() {
+    let f = Folder::new("directives-half", &[("cobaltite.toml", b"[source]\ndialect = \"mf\"\n"), ("cobol.dir", b""), ("my.toml", b""), ("a.cbl", FIXED)]);
+    let mut w = Workspace::open(&f.0).unwrap();
+    let rules = |w: &Workspace| {
+        let mut s = w.project().settings_for(&f.0.join("a.cbl"));
+        s.rules = vec![f.0.join("my.toml").to_string_lossy().into_owned()];
+        rules_of(&s).is_ok()
+    };
+    for (file, text) in [("cobol.dir", "SOURCETABSTOP\"3\"\n"), ("my.toml", "format = 1\nname = \"my\"\nextends = [\"MF\"]\n")] {
+        w.noting_files(|| {
+            rules(&w);
+            std::fs::write(f.0.join(file), text).unwrap();
+        });
+        assert!(w.refresh(&[]).unwrap().restart, "{file}");
+        assert!(w.noting_files(|| rules(&w)) || file == "cobol.dir");
+        assert!(!w.refresh(&[]).unwrap().restart, "{file}");
+    }
+}
+
 /// `pro-cobol` chooses the version of Pro*COBOL whose SQL strict mode checks, as `--sql oracle:8.0.5`
 /// does (see cobaltite_grammars::pro_cobol).
 #[test]

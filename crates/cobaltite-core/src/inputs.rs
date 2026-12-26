@@ -5,7 +5,7 @@
 //! here. Only while [`recorded`] runs on the thread; else nothing is kept.
 
 use std::cell::RefCell;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -13,6 +13,9 @@ pub struct Inputs {
     pub folders: BTreeSet<PathBuf>,
     pub files: BTreeSet<PathBuf>,
     pub variables: BTreeSet<String>,
+    /// What those of `files` had when they were read which settings are found from ([`read`], [`is_file`], [`had`]):
+    /// `None` for one which was not there or could not be read; several where it changed in between.
+    pub contents: BTreeMap<PathBuf, BTreeSet<Option<Vec<u8>>>>,
 }
 
 thread_local! {
@@ -57,6 +60,31 @@ pub fn file(path: &Path) {
     with(|i| _ = i.files.insert(path.to_path_buf()));
 }
 
+/// A file which settings are found from, with what it had when it was read, `None` if it could not be.
+pub fn had(path: &Path, contents: Option<&[u8]>) {
+    with(|i| {
+        i.files.insert(path.to_path_buf());
+        i.contents.entry(path.to_path_buf()).or_default().insert(contents.map(<[u8]>::to_vec));
+    });
+}
+
+/// Reads a file which settings are found from, and tells what it had.
+pub fn read(path: &Path) -> std::io::Result<Vec<u8>> {
+    let bytes = std::fs::read(path);
+    had(path, bytes.as_deref().ok());
+    bytes
+}
+
+/// Whether a file which settings are found from is there, and tells it if it is not.
+pub fn is_file(path: &Path) -> bool {
+    let is_there = path.is_file();
+    match is_there {
+        true => file(path),
+        false => had(path, None),
+    }
+    is_there
+}
+
 /// An environment variable which was used.
 pub fn variable(name: &str) {
     with(|i| _ = i.variables.insert(name.to_string()));
@@ -83,5 +111,24 @@ mod tests {
         assert!(result.is_err());
         let ((), after) = recorded(|| file(Path::new("after")));
         assert_eq!(after.files.len(), 1);
+    }
+
+    /// The bytes which were read are kept, not those which the file has afterwards, and all of them where it was
+    /// read again with others.
+    #[test]
+    fn contents_as_they_were_read() {
+        let path = std::env::temp_dir().join(format!("cobaltite-core-inputs-{}.cfg", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        let ((), inputs) = recorded(|| {
+            assert!(!is_file(&path));
+            assert!(read(&path).is_err());
+            std::fs::write(&path, "MODE=").unwrap();
+            assert!(is_file(&path));
+            assert_eq!(read(&path).unwrap(), b"MODE=");
+            std::fs::write(&path, "MODE=ANSI\n").unwrap();
+        });
+        let _ = std::fs::remove_file(&path);
+        assert_eq!(inputs.files, BTreeSet::from([path.clone()]));
+        assert_eq!(inputs.contents, BTreeMap::from([(path, BTreeSet::from([None, Some(b"MODE=".to_vec())]))]));
     }
 }

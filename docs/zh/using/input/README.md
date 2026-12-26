@@ -68,6 +68,8 @@ WS-RATE = 1.0825
 
 程序读取的环境变量不在 `environment` 中时，运行停止；未设置的变量写作 `false`：`environment = { "SEC-ENV" = false }`。消息中也这样说明。
 
+Cobaltite 自身环境中的 ORACLE_HOME 会影响 Pro\*COBOL：该 Oracle 的 `pcbcfg.cfg` 中的选项会生效，因此同一个程序在设置了它的机器上可能得到不同的结果，或被拒绝。如何查看、覆盖或不使用该文件，见 [设置了 ORACLE_HOME 时](procobol-options.md#procobol-oracle-home)。
+
 程序写的文件会被写出。除屏幕外，`DISPLAY` 不受描述影响。
 
 ## 源程序的编码

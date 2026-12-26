@@ -9,7 +9,8 @@ The options of Pro*COBOL which change what a program does are given as on its co
 `[source]` or in an `[[override]]` of a `cobaltite.toml`. They are only for `sql = "oracle"`, as is
 `pro-cobol = "8.0.5"` there, the version whose SQL `--strict` checks (`--sql oracle:8.0.5`, see
 [compatibility.md](../../dialects/compatibility/README.md#precompilers)). Those
-of the command line come after those of the project. MODE sets the options of its Table 14-1, unless
+of the command line come after those of the project, and those of the configuration files of Pro\*COBOL
+are below both ([Configuration files](#procobol-configuration-files)). MODE sets the options of its Table 14-1, unless
 they are given at the same level or a later one (Pro\*COBOL Programmer's Guide 10.2, 14-3). Without
 any, they are those of MODE=ORACLE.
 
@@ -90,11 +91,88 @@ Options which only change the listing, the messages, the generated code or how f
 | `PICN_ENDIAN` | BIG | OS, UCS2 in the byte order of the machine, where PIC N is AL16UTF16 here; before 11.1 | .42 |
 | `INAME` | | always: the source is the one given to Cobaltite | .23 |
 | `INCLUDE` | any folder, each occurrence one, empty adds none: the folders of `EXEC SQL INCLUDE` ([below](#procobol-include-option)) | a list in parentheses, the syntax of Pro\*C/C++; inline other than empty | .24 |
-| `CONFIG` | | always: the file is not read; give its options as `precompiler-options` | .8 |
+| `CONFIG` | the name of a file, whose options are read ([below](#procobol-configuration-files)); the last one counts | inline and in a configuration file: "Can be entered only on the command line", "You cannot nest configuration files"; a file which cannot be read | .8 |
 
 Tests: `listing_and_output_options_do_nothing`, `options_which_only_check_or_speed`, `default_values_accepted_others_refused`, `outline_and_plan_options`, `options_by_release`, `unknown_option_reason_names_its_page` (crates/cobaltite-rules/src/oracle.rs) and `inline_options_by_table_14_2` (sql/cases.rs, so Java runs it too).
 
 With MODE=ANSI14 or ISO14 and no CLOSE_ON_COMMIT the pages disagree whether COMMIT and ROLLBACK close all cursors (3.6 and 3.7 of 26, 3-11 and 3-12 of 10.2) or only those of FOR UPDATE and CURRENT OF (Table 14-1). The next OPEN, FETCH or CLOSE of such a cursor is the point `USQ080`, refused by default ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql)). Give CLOSE_ON_COMMIT=YES or NO, or accept `USQ080=unguaranteed`, which closes them. Tests: `cursor_after_commit_with_mode_ansi14_usq080` (sql/cases.rs and oracle.rs).
+
+<a id="procobol-configuration-files"></a>
+
+## Configuration files
+
+The options of the system configuration file of Pro\*COBOL and of the file which CONFIG= names are read, in every command which takes options of Pro\*COBOL and in a project, for `run` and Java alike.
+
+An option counts by its level, the lowest first (Programmer's Guide 26, 14.3.1; 10.2, 14-3):
+
+1. the default of Pro\*COBOL;
+2. the system configuration file;
+3. the file of CONFIG=;
+4. the options between END-C and ENDP of `PREPROCESS(cobsql)`, then `precompiler-options`, then `--precompiler-option`;
+5. `EXEC ORACLE OPTION`.
+
+MODE at a higher level wins over the options it sets at a lower one: END_OF_FETCH=1403 in the file and MODE=ANSI on the command line give 100 (26, 14.3.2).
+
+| Release | System configuration file, below ORACLE_HOME | Page |
+|---|---|---|
+| 8.0 and later | `precomp/admin/pcbcfg.cfg` | 26, 14.4.3; Getting Started for Windows 10.2, 2-2 |
+| 1.8 | `procob/pcccob.cfg`, on Windows `precomp\admin\pcccob.cfg` | Precompilers 1.8, Table 6-2; Getting Started for Windows 10.2, 2-2 |
+
+- ORACLE_HOME is that of the environment. Without it, or without the file, nothing is added and nothing is reported. To run without the system file, unset ORACLE_HOME.
+- A relative name in CONFIG= is of the current folder, in a project of its folder. Of several CONFIG= the last one counts, also one of the command line over one of the project.
+- The file is read in the encoding of the source. FORMAT=VARIABLE, DEFINE= and INCLUDE= in it count as on the command line.
+- Each line has one option, `NAME=VALUE`, with or without spaces around the equals sign; empty lines are skipped.
+- An edited file counts at the next command: the index of `export`, `find` and `analyze` is made again. The language server and the desktop application do so when a `.cfg` file in the project changes, and for a file elsewhere or with another extension at the next change in the project.
+- Refused, with the file and, where it is a line, its number:
+  - a file of CONFIG= which cannot be read, and bytes which are no character of the encoding;
+  - CONFIG in a configuration file (26, 14.4.3);
+  - a line which is no `NAME=VALUE`, a comment too, as no guide has comments there;
+  - a second option on a line, as "Each record (line) in the file contains one option" (26, 14.4.3);
+  - an option which is refused on the command line. `COMP-5=` of the `pcbcfg.cfg` which comes with Oracle on Windows is one ([COMP5](#comp5-and-format)): [what to do](#procobol-oracle-home).
+- What was searched: [evidence.md](../../evidence/sql.md#procobol-configuration-files).
+- Tests: `levels_by_14_3_1_and_14_3_2`, `system_file_by_release` and `lines_of_a_file` and `refused_option_of_one_of_two_files_14_3_1` (crates/cobaltite-rules/src/oracle_config.rs), `pro_cobol_configuration_file_14_8_8`, `an_edited_configuration_file_starts_the_index_again_14_8_8` and `system_configuration_file_of_pro_cobol_14_4_3` (crates/cobaltite-project), `pro_cobol_configuration_files_14_3_1_14_4_3_14_8_8` (apps/cobaltite-cli/tests/input.rs), `index_key_has_the_configuration_file_of_pro_cobol_14_8_8` (apps/cobaltite-cli/tests/project.rs).
+
+<a id="procobol-oracle-home"></a>
+
+### With ORACLE_HOME set
+
+If ORACLE_HOME is set where Cobaltite runs and the system configuration file is there, its options count for each program with Pro\*COBOL: with `--sql oracle`, with `sql = "oracle"` in a project, and with `PREPROCESS(cobsql)`. MODE=ANSI there, for example, makes SQLCODE 100 instead of 1403 where there is no row. This is so for the language server and the desktop application with the ORACLE_HOME they were started with. `java` and `compile` take the options when they translate.
+
+- **Which file is read:** the one of the table above, if it is there: `ls "$ORACLE_HOME/precomp/admin/pcbcfg.cfg"`, in PowerShell `dir "$env:ORACLE_HOME\precomp\admin\pcbcfg.cfg"`. No command lists the options taken from it; only the message of a refused one names the file and the line.
+- **To override an option:** give it in `precompiler-options` or with `--precompiler-option`, such as `--precompiler-option MODE=ORACLE`. DEFINE= and INCLUDE= add to those of the file instead ([INCLUDE at two levels](#procobol-include-option)). COMP5 is refused in the file whatever is given above it.
+- **To leave the file out:** unset ORACLE_HOME, or set it to a client without the file if the client of Oracle needs it. An empty ORACLE_HOME counts as none.
+
+Example: the `pcbcfg.cfg` of Oracle on Windows has a line `COMP-5=`:
+
+```text
+include=C:\oracle\dbhome\precomp\public
+COMP-5= yes
+```
+
+Each command refuses a program with Pro\*COBOL with this message; with `--project` the name of the program comes before it:
+
+```text
+C:\oracle\dbhome\precomp\admin\pcbcfg.cfg:2: not supported: the option COMP5 of Pro*COBOL, as only the Getting Started for Windows describes it (10.2, A96113-04, 2-2; 26, GUID-AFBB4EE2 points there): YES converts COMP items which are "potential host variables", which no manual defines, to COMP-5, and what NO does is not told
+```
+
+The precompiler of Oracle reads the same file, so leave it as it is if you use both. Copy it without that line, here to `cobaltite.cfg`, and name the copy:
+
+```text
+include=C:\oracle\dbhome\precomp\public
+```
+
+```powershell
+$env:ORACLE_HOME = ""
+cobaltite run --sql oracle --preprocess --precompiler-option CONFIG=cobaltite.cfg PROG.cbl
+```
+
+On UNIX:
+
+```sh
+env -u ORACLE_HOME cobaltite run --sql oracle --preprocess --precompiler-option CONFIG=cobaltite.cfg PROG.cbl
+```
+
+In a project, write `precompiler-options = ["CONFIG=cobaltite.cfg"]` in `[source]` instead of the option. COMP items then stay as the source declares them; one which relies on the conversion has to be declared as COMP-5 in the source.
 
 <a id="procobol-include-option"></a>
 
@@ -106,6 +184,7 @@ INCLUDE= gives the folders in which `EXEC SQL INCLUDE` looks for its members, af
 - The folders of copybooks in this search are a rule of Cobaltite, not of Pro\*COBOL, whose pages name only the current directory, INCLUDE and the standard files: they were searched before INCLUDE= was taken and still are (test `pro_cobol_include_option_guid_fede115b_29fe45d4`).
 - Taken on the command line (`--precompiler-option`), in `precompiler-options` of a `cobaltite.toml` and of its `[[override]]`, and between END-C and ENDP of `PREPROCESS(cobsql)`; also as an abbreviation (`INC=`). Each occurrence adds a folder, unlike other options, of which the last counts.
 - An empty value (`include=`) adds no folder. A relative folder is of the current folder, as "the syntax for specifying a directory path is system-specific" (GUID-FEDE115B).
+- With INCLUDE= at more than one level a member is also taken where the readings find different files with the same bytes, or a file of `precomp/public`, which the `pcbcfg.cfg` of Oracle names, and the built-in one which stands for it. Different files of two `precomp/public` folders are refused, naming both (test `pro_cobol_standard_files_of_the_system_configuration_guid_29fe45d4`).
 - Refused, each with its reason:
   - with INCLUDE= at more than one level (a configuration and the command line), a member which the readings find as different files, or which one of them does not find: the folders added, the lower level first; added, the higher level first; and replaced by those of the highest level. The guides order the folders of the command line only, and 14.3.1 says that the command line overrides a configuration, but not whether INCLUDE= adds to it or replaces it. Where all three give the same file it is taken.
   - `INCLUDE=(path1,path2)`, the list of Pro\*C/C++ (its Programmer's Guide 9.2, INCLUDE), as Pro\*COBOL shows only `INCLUDE=path`.
@@ -115,7 +194,7 @@ INCLUDE= gives the folders in which `EXEC SQL INCLUDE` looks for its members, af
 
 ## COMP5 and FORMAT
 
-COMP5 is refused, with either value, as an option of the command line or a project and in `EXEC ORACLE OPTION`: it changes the USAGE of items which the manuals do not name, and what NO does is not told. Search record in [evidence.md](../../evidence/sql.md#procobol-comp5-format).
+COMP5 is refused, with either value, as an option of the command line, a project or a configuration file (`COMP-5=` too) and in `EXEC ORACLE OPTION`: it changes the USAGE of items which the manuals do not name, and what NO does is not told. Search record in [evidence.md](../../evidence/sql.md#procobol-comp5-format).
 
 - No Programmer's Guide from 1.8 to 26 has COMP5 in its table of options; each only says that "on byte-swapped platforms the option COMP5 governs the use of certain COMPUTATIONAL items" and points to the manuals of the platform (10.2, the note before Table 14-2 on 14-7, and A-2; 26, GUID-AFBB4EE2 and GUID-1DC74BAF).
 - Only the Getting Started for Windows describes it, as `COMP-5= yes | no` (`comp5` in 8.1.6) in the file `pcbcfg.cfg` (8.1.6 A73024-01, 2-3; 9.0.1 A90168-01, 2-3; 9.2 A96113-01, 2-3; 10.2 A96113-04, 2-2; Japanese E05651-01, `build.htm#sthref64`).

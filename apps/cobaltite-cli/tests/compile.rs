@@ -25,7 +25,10 @@ use std::process::{Command, Output, Stdio};
 const PROGRAMS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/compile");
 
 fn cobaltite() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+    let mut command = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+    // Its configuration file of Pro*COBOL would count.
+    command.env_remove("ORACLE_HOME");
+    command
 }
 
 fn input(name: &str) -> Stdio {

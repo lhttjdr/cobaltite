@@ -27,7 +27,7 @@ fn check(dir: &Path, jobs: &str, json: bool) -> Output {
     let mut files: Vec<PathBuf> = std::fs::read_dir(dir).unwrap().flatten().map(|e| e.path()).filter(|p| p.is_file()).collect();
     files.sort();
     let mut command = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
-    command.args(["check", "--jobs", jobs]).args(json.then_some("--json")).args(["--dialect", "MF", "--sql", "oracle", "--preprocess", "-I"]).arg(dir.join("copy")).args(&files);
+    command.env_remove("ORACLE_HOME").args(["check", "--jobs", jobs]).args(json.then_some("--json")).args(["--dialect", "MF", "--sql", "oracle", "--preprocess", "-I"]).arg(dir.join("copy")).args(&files);
     command.output().unwrap()
 }
 

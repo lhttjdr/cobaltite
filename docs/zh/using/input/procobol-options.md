@@ -6,7 +6,7 @@
 
 属于 [描述程序的输入](README.md)。相关：[文档目录](../../README.md#文档目录)
 
-改变程序行为的 Pro*COBOL 选项，按其命令行的写法给出：`--precompiler-option MODE=ANSI`（可重复），或在 `cobaltite.toml` 的 `[source]` 或 `[[override]]` 中写 `precompiler-options = ["MODE=ANSI"]`。它们只用于 `sql = "oracle"`；那里的 `pro-cobol = "8.0.5"` 也是，它选择 `--strict` 检查其 SQL 的版本（`--sql oracle:8.0.5`，见 [compatibility.md](../../dialects/compatibility/README.md#预编译器)）。命令行上的排在项目的之后。MODE 设定其 Table 14-1 中的选项，除非这些选项在同一层或更后一层给出（Pro\*COBOL Programmer's Guide 10.2，14-3）。一个都没有时，按 MODE=ORACLE。
+改变程序行为的 Pro*COBOL 选项，按其命令行的写法给出：`--precompiler-option MODE=ANSI`（可重复），或在 `cobaltite.toml` 的 `[source]` 或 `[[override]]` 中写 `precompiler-options = ["MODE=ANSI"]`。它们只用于 `sql = "oracle"`；那里的 `pro-cobol = "8.0.5"` 也是，它选择 `--strict` 检查其 SQL 的版本（`--sql oracle:8.0.5`，见 [compatibility.md](../../dialects/compatibility/README.md#预编译器)）。命令行上的排在项目的之后，Pro\*COBOL 配置文件中的选项低于这两者（[配置文件](#procobol-configuration-files)）。MODE 设定其 Table 14-1 中的选项，除非这些选项在同一层或更后一层给出（Pro\*COBOL Programmer's Guide 10.2，14-3）。一个都没有时，按 MODE=ORACLE。
 
 `cobaltite.toml` 也可以像命令行那样在 `sql` 中给出版本：`sql = "oracle:19"` 等于 `sql = "oracle"` 加 `pro-cobol = "19"`，在 `[source]` 和 `[[override]]` 中都可以。
 
@@ -77,11 +77,88 @@ UNSAFE_NULL=NO（默认）时，没有指示变量的 NULL 使语句以 SQLCODE 
 | `PICN_ENDIAN` | BIG | OS，即按机器字节序的 UCS2，而这里 PIC N 是 AL16UTF16；11.1 之前 | .42 |
 | `INAME` | | 总是：源代码就是交给 Cobaltite 的那个 | .23 |
 | `INCLUDE` | 任何文件夹，每次出现一个，空值不添加：`EXEC SQL INCLUDE` 的文件夹（[见下](#procobol-include-option)） | 括号中的列表，即 Pro\*C/C++ 的写法；非空的内联 | .24 |
-| `CONFIG` | | 总是：该文件不会被读取；请把其中的选项作为 `precompiler-options` 给出 | .8 |
+| `CONFIG` | 文件名，读取其中的选项（[见下](#procobol-configuration-files)）；最后一个有效 | 内联和配置文件中："Can be entered only on the command line"、"You cannot nest configuration files"；无法读取的文件 | .8 |
 
 测试：`listing_and_output_options_do_nothing`、`options_which_only_check_or_speed`、`default_values_accepted_others_refused`、`outline_and_plan_options`、`options_by_release`、`unknown_option_reason_names_its_page`（crates/cobaltite-rules/src/oracle.rs）以及 `inline_options_by_table_14_2`（sql/cases.rs，因此 Java 也运行它）。
 
 MODE=ANSI14 或 ISO14 且未指定 CLOSE_ON_COMMIT 时，COMMIT 和 ROLLBACK 是关闭所有游标（26 的 3.6 和 3.7，10.2 的 3-11 和 3-12），还是只关闭 FOR UPDATE 和 CURRENT OF 的游标（Table 14-1），手册的页面互相矛盾。这样的游标的下一条 OPEN、FETCH 或 CLOSE 属于 `USQ080`，默认拒绝（[未规定的行为](../../unspecified-behaviour.md#exec-sql-的点)）。请给出 CLOSE_ON_COMMIT=YES 或 NO，或接受 `USQ080=unguaranteed`，它按已关闭处理。测试：`cursor_after_commit_with_mode_ansi14_usq080`（sql/cases.rs 和 oracle.rs）。
+
+<a id="procobol-configuration-files"></a>
+
+## 配置文件
+
+Pro\*COBOL 的系统配置文件和 CONFIG= 指定的文件中的选项都会被读取，适用于所有接受 Pro\*COBOL 选项的命令和项目，`run` 与 Java 相同。
+
+选项按级别生效，从低到高（Programmer's Guide 26，14.3.1；10.2，14-3）：
+
+1. Pro\*COBOL 的默认值；
+2. 系统配置文件；
+3. CONFIG= 的文件；
+4. `PREPROCESS(cobsql)` 的 END-C 与 ENDP 之间的选项，然后是 `precompiler-options`，然后是 `--precompiler-option`；
+5. `EXEC ORACLE OPTION`。
+
+较高级别的 MODE 优先于较低级别中由它设定的选项：文件中有 END_OF_FETCH=1403，命令行上有 MODE=ANSI，结果为 100（26，14.3.2）。
+
+| 版本 | ORACLE_HOME 下的系统配置文件 | 页面 |
+|---|---|---|
+| 8.0 及以后 | `precomp/admin/pcbcfg.cfg` | 26，14.4.3；Getting Started for Windows 10.2，2-2 |
+| 1.8 | `procob/pcccob.cfg`，Windows 上为 `precomp\admin\pcccob.cfg` | Precompilers 1.8，Table 6-2；Getting Started for Windows 10.2，2-2 |
+
+- ORACLE_HOME 取自环境变量。没有它或没有该文件时，不添加任何选项，也不报告。要不使用系统文件，请取消设置 ORACLE_HOME。
+- CONFIG= 中的相对文件名以当前文件夹为基准，在项目中以项目的文件夹为基准。多个 CONFIG= 中最后一个有效，命令行上的也优先于项目中的。
+- 文件按源程序的编码读取。其中的 FORMAT=VARIABLE、DEFINE= 和 INCLUDE= 与在命令行上一样有效。
+- 每行一个选项，写成 `NAME=VALUE`，等号两边可以有空格；空行被跳过。
+- 修改后的文件在下一个命令时生效：`export`、`find` 和 `analyze` 的索引会重新建立。语言服务器和桌面应用在项目中的 `.cfg` 文件变化时重新建立索引；文件在别处或使用其他扩展名时，在项目中下一次有变化时重新建立。
+- 以下情况被拒绝，并指出文件；问题在某一行时还指出行号：
+  - 无法读取的 CONFIG= 文件，以及不是该编码字符的字节；
+  - 配置文件中的 CONFIG（26，14.4.3）；
+  - 不是 `NAME=VALUE` 的行，注释也一样，因为没有指南说那里可以写注释；
+  - 一行中的第二个选项，因为 "Each record (line) in the file contains one option"（26，14.4.3）；
+  - 在命令行上会被拒绝的选项。Windows 版 Oracle 附带的 `pcbcfg.cfg` 中的 `COMP-5=` 就是其一（[COMP5](#comp5-与-format)）：[处理方法](#procobol-oracle-home)。
+- 查过的内容：[evidence.md](../../evidence/sql.md#procobol-configuration-files)。
+- 测试：`levels_by_14_3_1_and_14_3_2`、`system_file_by_release`、`lines_of_a_file` 和 `refused_option_of_one_of_two_files_14_3_1`（crates/cobaltite-rules/src/oracle_config.rs），`pro_cobol_configuration_file_14_8_8`、`an_edited_configuration_file_starts_the_index_again_14_8_8` 和 `system_configuration_file_of_pro_cobol_14_4_3`（crates/cobaltite-project），`pro_cobol_configuration_files_14_3_1_14_4_3_14_8_8`（apps/cobaltite-cli/tests/input.rs），`index_key_has_the_configuration_file_of_pro_cobol_14_8_8`（apps/cobaltite-cli/tests/project.rs）。
+
+<a id="procobol-oracle-home"></a>
+
+### 设置了 ORACLE_HOME 时
+
+如果运行 Cobaltite 的环境设置了 ORACLE_HOME，且其中有系统配置文件，则该文件的选项对每个使用 Pro\*COBOL 的程序生效：使用 `--sql oracle`、项目中写有 `sql = "oracle"`，或使用 `PREPROCESS(cobsql)`。例如，其中的 MODE=ANSI 使没有行时的 SQLCODE 为 100 而不是 1403。语言服务器和桌面应用也一样，以它们启动时的 ORACLE_HOME 为准。`java` 和 `compile` 在翻译时取用这些选项。
+
+- **读取的是哪个文件：** 上表中的文件，只要它存在：`ls "$ORACLE_HOME/precomp/admin/pcbcfg.cfg"`，在 PowerShell 中为 `dir "$env:ORACLE_HOME\precomp\admin\pcbcfg.cfg"`。没有命令会列出从中取用的选项；只有选项被拒绝时，消息才指出文件和行号。
+- **覆盖某个选项：** 写在 `precompiler-options` 中，或用 `--precompiler-option` 给出，如 `--precompiler-option MODE=ORACLE`。DEFINE= 和 INCLUDE= 则是追加到文件中的选项上（[两个级别的 INCLUDE](#procobol-include-option)）。文件中的 COMP5 总是被拒绝，在更高级别给出什么都不能覆盖它。
+- **不使用该文件：** 取消设置 ORACLE_HOME；如果 Oracle 客户端需要它，则把它设为没有该文件的客户端。空的 ORACLE_HOME 视为没有设置。
+
+示例：Windows 版 Oracle 的 `pcbcfg.cfg` 中有一行 `COMP-5=`：
+
+```text
+include=C:\oracle\dbhome\precomp\public
+COMP-5= yes
+```
+
+每个命令都会拒绝使用 Pro\*COBOL 的程序，并给出以下消息；使用 `--project` 时，消息前面还有程序名：
+
+```text
+C:\oracle\dbhome\precomp\admin\pcbcfg.cfg:2: not supported: the option COMP5 of Pro*COBOL, as only the Getting Started for Windows describes it (10.2, A96113-04, 2-2; 26, GUID-AFBB4EE2 points there): YES converts COMP items which are "potential host variables", which no manual defines, to COMP-5, and what NO does is not told
+```
+
+Oracle 的预编译器读取同一个文件，如果两者都用，请不要改动它。把它复制一份并去掉该行（这里为 `cobaltite.cfg`），然后指定这份副本：
+
+```text
+include=C:\oracle\dbhome\precomp\public
+```
+
+```powershell
+$env:ORACLE_HOME = ""
+cobaltite run --sql oracle --preprocess --precompiler-option CONFIG=cobaltite.cfg PROG.cbl
+```
+
+在 UNIX 上：
+
+```sh
+env -u ORACLE_HOME cobaltite run --sql oracle --preprocess --precompiler-option CONFIG=cobaltite.cfg PROG.cbl
+```
+
+在项目中，不用该命令行选项，而是在 `[source]` 中写 `precompiler-options = ["CONFIG=cobaltite.cfg"]`。此时 COMP 项保持源程序中的声明；依赖这种转换的项需要在源程序中声明为 COMP-5。
 
 <a id="procobol-include-option"></a>
 
@@ -93,6 +170,7 @@ INCLUDE= 给出 `EXEC SQL INCLUDE` 查找成员的文件夹，在当前文件夹
 - 这一查找中的拷贝簿文件夹是 Cobaltite 的规则，不是 Pro\*COBOL 的，其页面只提到当前目录、INCLUDE 和标准文件：接受 INCLUDE= 之前就查找它们，现在仍然查找（测试 `pro_cobol_include_option_guid_fede115b_29fe45d4`）。
 - 在命令行（`--precompiler-option`）、`cobaltite.toml` 及其 `[[override]]` 的 `precompiler-options`、`PREPROCESS(cobsql)` 的 END-C 与 ENDP 之间都接受；缩写（`INC=`）也可以。每次出现都添加一个文件夹，不同于其他选项只有最后一个有效。
 - 空值（`include=`）不添加文件夹。相对文件夹以当前文件夹为基准，因为 "the syntax for specifying a directory path is system-specific"（GUID-FEDE115B）。
+- INCLUDE= 出现在多个级别时，如果各种解读找到的是字节相同的不同文件，或者一个是 Oracle 的 `pcbcfg.cfg` 所指定的 `precomp/public` 中的文件、另一个是代替它的内置文件，成员也被接受。两个 `precomp/public` 文件夹中内容不同的文件被拒绝，并指出这两个文件（测试 `pro_cobol_standard_files_of_the_system_configuration_guid_29fe45d4`）。
 - 拒绝，各附理由：
   - INCLUDE= 出现在多个级别（配置和命令行）时，各种解读找到不同文件、或其中一种找不到的成员：文件夹相加、低级别在前；相加、高级别在前；被最高级别的文件夹取代。指南只规定了命令行中文件夹的顺序，14.3.1 说命令行覆盖配置，但没有说 INCLUDE= 是加到配置上还是取代它。三种解读找到同一个文件时接受。
   - `INCLUDE=(path1,path2)`，Pro\*C/C++ 的列表（其 Programmer's Guide 9.2，INCLUDE），因为 Pro\*COBOL 只写 `INCLUDE=path`。
@@ -102,7 +180,7 @@ INCLUDE= 给出 `EXEC SQL INCLUDE` 查找成员的文件夹，在当前文件夹
 
 ## COMP5 与 FORMAT
 
-COMP5 无论取哪个值都被拒绝，无论是命令行或项目中的选项，还是 `EXEC ORACLE OPTION`：它会改变手册没有指明的那些项的 USAGE，而 NO 的效果手册没有说明。检索记录见 [evidence.md](../../evidence/sql.md#procobol-comp5-format)。
+COMP5 无论取哪个值都被拒绝，无论是命令行、项目或配置文件中的选项（`COMP-5=` 也一样），还是 `EXEC ORACLE OPTION`：它会改变手册没有指明的那些项的 USAGE，而 NO 的效果手册没有说明。检索记录见 [evidence.md](../../evidence/sql.md#procobol-comp5-format)。
 
 - 1.8 到 26 的 Programmer's Guide 都没有把 COMP5 列入选项表，只说“on byte-swapped platforms the option COMP5 governs the use of certain COMPUTATIONAL items”，并让读者参看各平台的手册（10.2，Table 14-2 之前的注，14-7，以及 A-2；26，GUID-AFBB4EE2 和 GUID-1DC74BAF）。
 - 只有 Windows 版 Getting Started 描述了它：文件 `pcbcfg.cfg` 中的 `COMP-5= yes | no`（8.1.6 为 `comp5`）（8.1.6 A73024-01，2-3；9.0.1 A90168-01，2-3；9.2 A96113-01，2-3；10.2 A96113-04，2-2；日文版 E05651-01，`build.htm#sthref64`）。

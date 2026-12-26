@@ -72,6 +72,8 @@ reported, as it can be a mistake.
 An environment variable which the program asks for and which is not in `environment` stops the run;
 one which is not set is written as `false`: `environment = { "SEC-ENV" = false }`. The message says so.
 
+ORACLE_HOME in the environment of Cobaltite itself matters for Pro\*COBOL: the options in the `pcbcfg.cfg` of that Oracle count, so the same program can give other results, or be refused, on a machine where it is set. How to see, override or leave out the file: [With ORACLE_HOME set](procobol-options.md#procobol-oracle-home).
+
 Files which the program writes are written. `DISPLAY` is not changed by the description, except for the screen.
 
 ## The encoding of the source

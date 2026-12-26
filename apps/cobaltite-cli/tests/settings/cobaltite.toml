@@ -15,7 +15,7 @@ directives = ['USE"project"']
 expand = true
 paths = ["copy"]
 
-# The options are those of procob.cfg, which is not read itself.
+# The options are those of procob.cfg: CONFIG=procob.cfg would give the same.
 [[override]]
 files = "{POST,SETUP}.cbl"
 sql = "oracle:19"

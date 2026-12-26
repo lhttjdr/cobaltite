@@ -341,6 +341,8 @@ fn encodings_do_not_mix() {
 
 #[test]
 fn oracle_copybooks_unless_the_project_has_its_own() {
+    // Not with the configuration file of an Oracle of this machine; no other test here has Pro*COBOL.
+    std::env::remove_var("ORACLE_HOME");
     let program = "       IDENTIFICATION DIVISION.
        PROGRAM-ID. ORA.
        DATA DIVISION.
