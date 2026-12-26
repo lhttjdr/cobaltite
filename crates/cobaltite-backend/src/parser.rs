@@ -17,7 +17,7 @@ use cobaltite_cobol::{column_rule, SourceFormat, TabStops};
 use cobaltite_core::data::{Data, Position, TokenRef};
 use cobaltite_core::grammar::{Gid, Grammars};
 use cobaltite_core::parse::Parse;
-use cobaltite_core::sources::{LineEnding, LineSplitter, Source, TokenSeparator};
+use cobaltite_core::sources::{EndingHyphens, LineEnding, LineSplitter, Source, TokenSeparator};
 use cobaltite_core::targets::{Target, TokenTracker};
 use cobaltite_core::trees::{Tree, TreeBuilder};
 use cobaltite_grammars::dialects::{CodeTarget, Dialect};
@@ -145,6 +145,7 @@ impl GrammarParser {
             None => comments,
         };
         let continued: Box<dyn Source> = Box::new(ContinuationOfLines::new(Box::new(cobaltite_parser::bad_bytes::BadByteTokens::new(Box::new(SqlComments::new(comments))))));
+        let continued: Box<dyn Source> = Box::new(EndingHyphens::new(continued));
         let words: Box<dyn Source> = match opts.dialect {
             Some(d) => Box::new(cobaltite_grammars::reserved::ReservedWords::new(continued, d)),
             None => continued,
@@ -173,6 +174,7 @@ impl Parser for GrammarParser {
         if let Some(dialect) = opts.dialect {
             parse = parse.with_names(|source| dialect.names(grammars, source));
         }
+        parse = parse.with_placeholders(|source| opts.copybook || cobaltite_grammars::base::may_have_placeholders(source));
         // As cobaltite_parser does: a copybook by itself does not tell the decimal point.
         if !opts.copybook {
             parse = parse.with_decimal_comma(cobaltite_grammars::decimal_comma::decimal_comma_of(opts.dialect.or(opts.strict)));
@@ -224,8 +226,10 @@ impl Parser for GrammarParser {
             accepted = false;
             // With no program text after the last token which was matched, that
             // token itself is what is left.
+            let advice = unparsed.as_ref().and_then(|t| cobaltite_parser::parser::unfilled_near(&tail.tokens, t));
+            let advice = advice.map_or_else(String::new, |p| format!(" {}.", cobaltite_core::placeholders::advice(&p)));
             let token = unparsed.or_else(|| token_at(&tail.tokens, &final_position));
-            parse.messages().error(token, format!("Incomplete parse.{trace}"));
+            parse.messages().error(token, format!("Incomplete parse.{trace}{advice}"));
         }
 
         let loc = parse

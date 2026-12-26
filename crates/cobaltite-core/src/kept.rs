@@ -78,6 +78,8 @@ pub struct Kept {
     pub(crate) statements: Rc<BTreeSet<Rc<str>>>,
     /// See [`Parse::with_decimal_comma`](crate::parse::Parse::with_decimal_comma).
     pub(crate) decimal_comma: Option<Rc<DecimalComma>>,
+    /// See [`Parse::with_placeholders`](crate::parse::Parse::with_placeholders).
+    pub(crate) placeholders: bool,
 }
 
 impl Kept {
@@ -134,7 +136,7 @@ impl Kept {
                 units.entry((place, p)).or_default().push(unit);
             }
         }
-        Kept { items, units, reused: 0, names: self.names, statements: self.statements, decimal_comma }
+        Kept { items, units, reused: 0, names: self.names, statements: self.statements, decimal_comma, placeholders: self.placeholders }
     }
 }
 

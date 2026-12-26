@@ -229,6 +229,76 @@ impl Source for TokenSeparator {
     }
 }
 
+/// Takes the hyphens at the end of a word off it before a parenthesis or a colon: separators, as "the hyphen or underscore shall not appear as the
+/// first or last character in such words" (ISO/IEC FCD 1989:2001 8.3.1.1, p. 68). So `A-(B + 1)` and `:A-:B` are differences.
+///
+/// This comes after COPY REPLACING and REPLACE, whose text-words keep the hyphen: `==WS-==` matches in `WS-(TAG)-X`, and `==A==` does not match in
+/// `A-(B)`, as with cobc 3.2. Where a placeholder is left, as in `WS-(TAG)-X` of a copybook by itself, the parser joins the word again with it
+/// (`matches_word` of cobaltite-grammars).
+pub struct EndingHyphens {
+    source: Box<dyn Source>,
+    /// The hyphens which are still to come.
+    pending: VecDeque<TokenRef>,
+    /// What comes after them, which was looked at.
+    next: Option<Data>,
+    unseen: Unseen,
+}
+
+impl EndingHyphens {
+    pub fn new(source: Box<dyn Source>) -> EndingHyphens {
+        EndingHyphens { source, pending: VecDeque::new(), next: None, unseen: Unseen::default() }
+    }
+
+    fn nxt1(&mut self) -> Option<Data> {
+        if let Some(t) = self.pending.pop_front() {
+            return Some(Data::Token(t));
+        }
+        let data = match self.next.take() {
+            Some(d) => d,
+            None => self.source.next()?,
+        };
+        let word = match &data {
+            Data::Token(t) if t.has_tags(&[Tag::WORD, Tag::PROGRAM_TEXT_AREA]) && t.text().ends_with('-') => t.clone(),
+            _ => return Some(data),
+        };
+        self.next = self.source.next();
+        let splits = matches!(&self.next, Some(Data::Token(t)) if t.has_tag(Tag::PROGRAM_TEXT_AREA) && matches!(t.text(), "(" | ":"));
+        if !splits {
+            return Some(data);
+        }
+        let end = word.text().trim_end_matches('-').chars().count();
+        for i in end..word.len() {
+            self.pending.push_back(subtoken(&word, i, i + 1).replacing_tag(Tag::WORD, Tag::SEPARATOR));
+        }
+        Some(Data::Token(subtoken(&word, 0, end)))
+    }
+}
+
+impl Source for EndingHyphens {
+    fn next(&mut self) -> Option<Data> {
+        match self.unseen.pop() {
+            Some(d) => Some(d),
+            None => self.nxt1(),
+        }
+    }
+
+    fn unshift(&mut self, data: Data) {
+        self.unseen.push(data)
+    }
+
+    fn close(&mut self) {
+        self.source.close()
+    }
+
+    fn inner(&mut self) -> Option<&mut dyn Source> {
+        Some(self.source.as_mut())
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -258,6 +328,26 @@ mod tests {
         assert_eq!(split("'a''b'"), vec!["'a''b'"]);
         assert_eq!(split("A-B-1"), vec!["A-B-", "1"]);
         assert_eq!(split("ＡＢ１２\u{3000}x"), vec!["ＡＢ", "１２", "\u{3000}", "x"]);
+    }
+
+    /// The hyphens at the end of a word before a parenthesis or a colon, after COPY and REPLACE (ISO/IEC FCD 1989:2001 8.3.1.1, p. 68). Before that,
+    /// they are in the word, which the text-words of COPY and REPLACE keep.
+    #[test]
+    fn hyphens_at_the_end_of_a_word_8_3_1_1() {
+        let after = |text: &str| -> Vec<(String, bool)> {
+            let t = Token::new(text, Position::new(None, 1, 1, 1), Position::new(None, text.chars().count() as i32, 1, text.chars().count() as i32), &[Tag::PROGRAM_TEXT_AREA]);
+            let mut source = EndingHyphens::new(Box::new(crate::sources::ListSource::new(TokenSeparationLogic::apply(&t).into_iter().map(Data::Token))));
+            std::iter::from_fn(|| source.next()).map(|d| d.as_token().map(|t| (t.text().to_string(), t.has_tag(Tag::WORD))).unwrap()).collect()
+        };
+        let texts = |text: &str| after(text).into_iter().map(|(t, _)| t).collect::<Vec<_>>();
+        assert_eq!(split("A-(B)"), ["A-", "(", "B", ")"]);
+        assert_eq!(after("A-(B)").iter().map(|(_, is_word)| *is_word).collect::<Vec<_>>(), [true, false, false, true, false]);
+        assert_eq!(texts("A-(B + 1)"), ["A", "-", "(", "B", " ", "+", " ", "1", ")"]);
+        assert_eq!(texts("WS-A--(B)"), ["WS-A", "-", "-", "(", "B", ")"]);
+        assert_eq!(texts("A-(TAG)-B"), ["A", "-", "(", "TAG", ")", "-", "B"]);
+        assert_eq!(texts(":A-:B:C"), [":", "A", "-", ":", "B", ":", "C"]);
+        assert_eq!(texts("A-1 B-,C-D"), ["A-", "1", " ", "B-", ",", "C-D"]);
+        assert_eq!(texts("A-B-"), ["A-B", "-"]);
     }
 
     #[test]

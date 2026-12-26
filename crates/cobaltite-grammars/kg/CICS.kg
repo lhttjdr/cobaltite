@@ -152,7 +152,8 @@ def cobolWord =
     word
 end
 
+# The rule of SQL, which does not take a hyphen at the end: in LENGTH(A-(B)) it is the sign.
 private def word =
-    (@WORD _ | @NUMBER _) ++ ((@WORD _ | @NUMBER _ | '_' | '-')*)
+    sql::cobolWord
 end
 

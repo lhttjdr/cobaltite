@@ -3515,7 +3515,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     }
                     let mut result = match n {
                         _ if s.into.is_empty() && s.into_ansi.is_none() && s.into_oracle.is_none() => match a.rows {
-                            Some(_) => return wrong(format!("the answer in line {} of the description of the input has rows, but this statement does not get any: {}", a.line, short(&s.text))),
+                            Some(_) => return no_place_for_rows(a.line, s),
                             None => Result2 { ending: a.ending.clone(), ..Result2::default() },
                         },
                         None => single_row(s, a, description)?,
@@ -3568,6 +3568,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         "whether the cursor {name} is still open after {by} depends on the database: the description of the input needs an answer for {}",
                         s.text
                     )),
+                    // Without INTO and USING, such as after a comment took them, the row would be lost.
+                    // BEFORE and AFTER, which get none, are refused below.
+                    Some(_) if s.oracle.is_some() && s.into.is_empty() && s.into_ansi.is_none() && s.into_oracle.is_none() && !matches!(start, Start::Before | Start::After) => {
+                        wrong(format!("the cursor {name} has rows, but this statement does not get any: {}", short(&s.text)))
+                    }
                     // A scrollable cursor of Pro*COBOL (Programmer's Guide 23, 5.6.1.3), by the OCI
                     // which its runtime uses, as the guide points there: rows are numbered from 1,
                     // CURRENT is RELATIVE 0, and a FETCH which does not get its row is NOT FOUND, OER(1403)
@@ -3782,7 +3787,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }),
             _ => match answer {
                 Ok(Answer { rows: Some(_), line, .. }) => {
-                    wrong(format!("the answer in line {line} of the description of the input has rows, but this statement does not get any: {}", short(&s.text)))
+                    no_place_for_rows(*line, s)
                 }
                 Ok(a) => only(&a.ending),
                 Err(e) => if description.other_sql.is_some() { Ok(for_others()) } else { Err(e) },
@@ -6266,6 +6271,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         Ok(())
     }
+}
+
+/// Rows for a statement without INTO. Line 0 is an answer of a database, not of the description.
+fn no_place_for_rows<T, P>(line: u32, s: &Sql<P>) -> Done<T> {
+    let from = match line {
+        0 => "the database".to_string(),
+        n => format!("the answer in line {n} of the description of the input"),
+    };
+    wrong(format!("{from} has rows, but this statement does not get any: {}", short(&s.text)))
 }
 
 fn lacks<T>(a: &Answer, what: &str, when: &str) -> Done<T> {

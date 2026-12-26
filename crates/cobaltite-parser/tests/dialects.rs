@@ -1862,7 +1862,7 @@ fn a_minus_sign_after_a_closing_quote_concatenates_for_gnucobol() {
 ///   p. 242; [ILE] p. 228; [Tandem] p. 274 (see `a_sign_with_digits_after_it_is_no_operator`).
 /// - [GnuCOBOL] cobc 3.2 takes `C*2`, `C/2`, `C**2`, `C*C`, `C+C`, `C +C`, `C *C`, `C* 2`, `C+ 2`,
 ///   `C -C`, `(C)*2` and `(C)+C`, and `E(C+ 1)` as a relative subscript (measured 2026-12-25). It
-///   takes `C- 2`, `C-  C`, `(C- 2) * 3`, `A1- 2` and `E(C- 1)` as well, and refuses `DISPLAY C- 2`
+///   takes `C- 2`, `C-  C`, `(C- 2) * 3`, `A1- 2`, `C-(C)`, `C-(C)-C` and `E(C- 1)` as well, and refuses `DISPLAY C- 2`
 ///   (measured 2026-12-25; T0480): a word does not end with a hyphen (ISO/IEC FCD 1989:2001
 ///   8.3.1.1, p. 68), so the hyphen before a space is the operator (`word` of
 ///   cobaltite_core::sources::separation and `matches_word` of cobaltite-grammars).
@@ -1890,6 +1890,8 @@ fn an_arithmetic_operator_has_a_space_before_and_after_it() {
         "COMPUTE A = C-  C.",
         "COMPUTE A = (C- 2) * 3.",
         "COMPUTE A = A1- 2.",
+        "COMPUTE A = C-(C).",
+        "COMPUTE A = C-(C)-C.",
         "COMPUTE A = C-\n2.",
         "COMPUTE A = A1-\n2.",
         "MOVE 1 TO E(C- 1).",

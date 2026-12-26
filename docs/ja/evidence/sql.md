@@ -1050,6 +1050,18 @@ RAW、VARRAW、LONG VARRAW のホスト表は RAW の PL/SQL 表です。LONG RA
 - **IN、OUT、IN OUT のどれか**：Oracle Database Free 23.26.4 では、ブロックが要素に値を与えるだけ（`:=`、INTO、USING OUT、OUT パラメータ）なら表は OUT、どこかで要素を読めば IN OUT です。OUT では、値を得た最後の要素より前の要素は NULL で戻り、それより後の要素には触れません。RAW、テキスト、数値のどれも、JDBC ドライバがバインドする表も同じです。
 - **テスト**：`a_host_table_of_raw_in_a_block_t0656` と `a_host_table_which_a_block_only_gives_values_t0656`（両方のデータベース）、`raw_route_host_tables_of_blocks_t0358`（Java が送るテキスト）、`tests/oracle-refused/raw-table-block.cbl`。
 
+<a id="jdbc-parameter-modes"></a>
+
+## ルーチンのパラメータのモード：JDBC ドライバのために
+
+JDBC ドライバは IN パラメータに渡した PL/SQL 表を返しません。そう書いたページはありません。そのため Java はブロックのテキストとデータ・ディクショナリからパラメータのモードを調べます。
+
+- **ALL_ARGUMENTS**（Database Reference 19、2.72、GUID-1F535054）：IN_OUT は IN、OUT、IN/OUT です。POSITION は引数の位置で、ファンクションの戻り値は 0 です。OVERLOAD はパッケージの中のオーバーロードされたものの番号、DATA_LEVEL が 0 のものはパラメータ自体です。OWNER、PACKAGE_NAME、OBJECT_NAME で問い合わせます。その OBJECT_ID は NAME_RESOLVE のオブジェクト番号と同じとは限らないためです。DBMS_OUTPUT では 9149 と 9147 です（Oracle Database Free 23.26.4）。
+- **DBMS_UTILITY.NAME_RESOLVE**（PL/SQL Packages and Types Reference 19、GUID-4A02342B）：名前を解決します（"including synonym translation and authorization checking as necessary"）。コンテキスト 1 は "PL/SQL (for 2 part names)"、型は 7（プロシージャ）、8（ファンクション）、9（パッケージ）です。データベース・リンクの名前では、オブジェクトではなく DBLINK を返します。
+- **使わないもの**：同じマニュアルの DBMS_DESCRIBE.DESCRIBE_PROCEDURE にも同じモードがありますが、オーバーロードされたものをそれぞれ配列で返し、ALL_ARGUMENTS より多くは分かりません。
+- **どのページにもないこと**：プログラムの呼び出しに対して、どのオーバーロードが選ばれるか。そのため、すべてが一致するときだけそのモードを使います。要素の代わりに式を置いてデータベースにコンパイルさせるとき、式は要素の型にし、数値では `TO_NUMBER('0')` にします。PL/SQL は NUMBER より先に PLS_INTEGER を探すためです（PL/SQL Language Reference 19、8、"Overloaded Subprograms"）。
+- **テスト**：`the_mode_of_a_parameter_by_the_data_dictionary_guid_1f535054`（tests/oracle.rs、両方のデータベース）。
+
 <a id="java-block-bind-size-t0626"></a>
 
 ## Java でのブロックの中のテキストのバインドの大きさ（T0626、2026-12-26）

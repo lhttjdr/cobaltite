@@ -1071,6 +1071,24 @@ pub(super) fn literal_end(chars: &[char], i: usize) -> usize {
     chars.len()
 }
 
+/// Whether `c` is a character of the name of a host variable.
+fn is_host_char(c: char) -> bool {
+    c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '$' | '#') || !c.is_ascii()
+}
+
+/// Where the name of a host variable, qualified or not, ends which begins at `start` of `chars`, after its colon. The two dots of a range do not
+/// belong to it, as in `FORALL i IN :lower..:upper` (PL/SQL Language Reference 19, Example 12-28), nor a hyphen at the end, the sign in `:A-:B`.
+pub(super) fn host_name_end(chars: &[char], start: usize) -> usize {
+    let mut i = start;
+    while i < chars.len() && (is_host_char(chars[i]) || chars[i] == '.' && chars.get(i + 1).is_some_and(|&c| is_host_char(c) && c != '-')) {
+        i += 1;
+    }
+    while i > start && chars[i - 1] == '-' {
+        i -= 1;
+    }
+    i
+}
+
 /// The text of a statement for the database, from the text in the program: each host variable,
 /// with its indicator, is a bind variable `:1`, `:2` and so on, and the INTO of a query is left
 /// out. Also the names of the host variables of the bind variables, in upper case and without
@@ -1081,18 +1099,13 @@ pub(super) fn literal_end(chars: &[char], i: usize) -> usize {
 pub fn bound(text: &str) -> Result<(String, Vec<String>), String> {
     let block = super::is_plsql_block(text) || is_create_package(text);
     let chars: Vec<char> = text.chars().collect();
-    let is_name = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '$' || c == '#' || !c.is_ascii();
+    let is_name = is_host_char;
     let mut out = String::with_capacity(text.len());
     let (mut i, mut depth) = (0, 0usize);
     let mut names: Vec<String> = Vec::new();
     // A host variable, with its indicator: where it ends.
     let host = |mut i: usize| -> usize {
-        let name = |mut i: usize| {
-            while i < chars.len() && (is_name(chars[i]) || chars[i] == '.') {
-                i += 1;
-            }
-            i
-        };
+        let name = |i: usize| host_name_end(&chars, i);
         i = name(i + 1);
         // :X:I, or :X INDICATOR :I (Pro*COBOL Programmer's Guide 10.2, 4-19).
         if chars.get(i) == Some(&':') && chars.get(i + 1).is_some_and(|&c| is_name(c)) {
@@ -1133,7 +1146,7 @@ pub fn bound(text: &str) -> Result<(String, Vec<String>), String> {
                 i += 1;
             }
             ':' if chars.get(i + 1).is_some_and(|&c| is_name(c) && c != '-') => {
-                let end = i + 1 + chars[i + 1..].iter().take_while(|&&c| is_name(c) || c == '.').count();
+                let end = host_name_end(&chars, i + 1);
                 let name = chars[i + 1..end].iter().collect::<String>().to_uppercase();
                 let n = match names.iter().position(|n| block && *n == name) {
                     Some(at) => at + 1,
@@ -1144,6 +1157,10 @@ pub fn bound(text: &str) -> Result<(String, Vec<String>), String> {
                 };
                 out.push_str(&format!(":{n}"));
                 i = host(i);
+                // A range: Oracle takes `:1..:2` for no range (PLS-00103), but `:1 ..:2`.
+                if chars.get(i) == Some(&'.') && chars.get(i + 1) == Some(&'.') {
+                    out.push(' ');
+                }
             }
             _ if !block && depth == 0 && is_word(&chars, i, "INTO") => {
                 // INTO :A, :B of a query: up to the next word which is not a host variable.
@@ -1382,6 +1399,18 @@ mod tests {
         let (text, names) = bound("BEGIN SELECT COUNT(*) INTO :N FROM EMP; :M := :N + 1; END").unwrap();
         assert_eq!(text, "BEGIN SELECT COUNT(*) INTO :1 FROM EMP; :2 := :1 + 1; END;");
         assert_eq!(names, ["N", "M"]);
+        // The bounds of a range (PL/SQL Language Reference 19, Example 12-28), and a difference without blanks.
+        let (text, names) = bound("BEGIN FORALL i IN :lower..:upper DELETE FROM E WHERE D = :depts(i); :R.N := :A-:B:C; :A- :B-1..9; :X--Y\n; END;").unwrap();
+        assert_eq!(text, "BEGIN FORALL i IN :1 ..:2 DELETE FROM E WHERE D = :3(i); :4 := :5-:6; :5- :7 ..9; :8\n; END;");
+        assert_eq!(names, ["LOWER", "UPPER", "DEPTS", "R.N", "A", "B", "B-1", "X--Y"]);
+        // With another colon after the difference.
+        let (text, names) = bound("BEGIN P(:A-:B,:C); :N := :A-:B-:C; :S := :A-:B||':'; END;").unwrap();
+        assert_eq!(text, "BEGIN P(:1-:2,:3); :4 := :1-:2-:3; :5 := :1-:2||':'; END;");
+        assert_eq!(names, ["A", "B", "C", "N", "S"]);
+        // With parentheses after the minus.
+        let (text, names) = bound("BEGIN :C := :G.A-(:B); P(:G.A-(:C)); END;").unwrap();
+        assert_eq!(text, "BEGIN :1 := :2-(:3); P(:2-(:1)); END;");
+        assert_eq!(names, ["C", "G.A", "B"]);
     }
 
     /// `[database]`, which cannot be there with answers (docs/using/input/databases.md, "A database for Pro*COBOL").

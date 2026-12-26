@@ -11,7 +11,7 @@ use cobaltite_cobol::sources::{
 use cobaltite_cobol::{column_rule, CobolProject, TabStops};
 use cobaltite_core::data::ColumnRule;
 use cobaltite_core::grammar::Grammars;
-use cobaltite_core::sources::{LineSplitter, Source, StackOfSources, TokenSeparator};
+use cobaltite_core::sources::{EndingHyphens, LineSplitter, Source, StackOfSources, TokenSeparator};
 use cobaltite_grammars::dialects::Dialect;
 use cobaltite_grammars::tokens::directive_parser;
 
@@ -23,7 +23,7 @@ use crate::preprocessing::{CopyInclude, Replace, SqlInclude};
 /// `LineSplitter` (on a `StackOfSources`) -> `CompilerDirectives` ->
 /// `ProgramArea` -> `TokenSeparator` -> `InlineComments` ->
 /// \[`CopyInclude` -> `SqlInclude`\] -> `ContinuationOfLines`
-/// -> \[`Replacing` -> `Replace` -> `Replacing`\]
+/// -> \[`Replacing` -> `Replace` -> `Replacing`\] -> `EndingHyphens`
 ///
 /// [MF] With PREPROCESS(BASIS) from outside the source and preprocessing, the stack reads the lines which the
 /// BASIS mechanism edits in place of those of the file, and a `BasisFindings` above it keeps what the edit found
@@ -112,6 +112,7 @@ pub fn cobol_tokens_with_codes(
     let grammar = cobaltite_grammars::COBOL;
 
     let words = |source: Box<dyn Source>| -> Box<dyn Source> {
+        let source: Box<dyn Source> = Box::new(EndingHyphens::new(source));
         match dialect {
             Some(d) => Box::new(cobaltite_grammars::reserved::ReservedWords::new(source, d)),
             None => source,

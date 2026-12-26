@@ -646,6 +646,41 @@ fn same_copybook_several_times_hrlhlhcomp02() {
     });
 }
 
+/// A hyphen right before a parenthesis is the minus sign (ISO/IEC FCD 1989:2001 8.3.1.1, p. 68), as with the interpreter, whose test of this name has
+/// the values: in free format, and in fixed format with COPY REPLACING and a continuation line.
+#[test]
+fn a_hyphen_before_a_parenthesis_is_the_minus_sign_8_3_1_1() {
+    let data = "01 X PIC X(9) VALUE 'ABCDEFGHI'.\n01 A PIC 9 VALUE 5.\n01 B PIC 9 VALUE 1.\n01 C PIC -9.";
+    let procedure = "DISPLAY X(1:A-(B + 1)). DISPLAY X(A-(B + 1):1). DISPLAY X(1:A-(B)). COMPUTE C = A-(B). DISPLAY C. COMPUTE C = A-(B)-B. DISPLAY C. IF A-(B) = 4 DISPLAY 'Y'. STOP RUN.";
+    check_all("differences", &[source("DIFF", data, procedure)]);
+    let books = [("DIFF.cpy", DIFFERENCES_COPIED.as_bytes())];
+    common::with_source_files("differences-copied", "UTF-8", cobaltite_parser::SourceFormat::FIXED, &books, || {
+        check_all("differences-copied", &[DIFFERENCES.to_string()]);
+    });
+}
+
+/// The program of `a_hyphen_before_a_parenthesis_is_the_minus_sign_8_3_1_1`, and its copybook.
+const DIFFERENCES: &str = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. DIFFS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 WS-A PIC 9 VALUE 7.
+       01 WS-X-A PIC 9 VALUE 5.
+       01 B PIC 9 VALUE 1.
+       01 C PIC -9.
+       PROCEDURE DIVISION.
+           COPY DIFF REPLACING ==:TAG:== BY ==WS== ==(TAG)== BY ==X==.
+           COMPUTE C = WS-A-
+      -    (B + 1).
+           DISPLAY C.
+           STOP RUN.
+";
+const DIFFERENCES_COPIED: &str = "           COMPUTE C = :TAG:-A-(B)-B.
+           DISPLAY C.
+           COMPUTE C = WS-(TAG)-A-(B).
+           DISPLAY C.
+";
+
 /// Options in the source count in Java as well.
 #[test]
 fn options() {

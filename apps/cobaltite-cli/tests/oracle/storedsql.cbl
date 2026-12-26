@@ -39,8 +39,8 @@
        PROCEDURE DIVISION.
            EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
            PERFORM SHOW-CODE.
-      * Java refuses a block below (T0387), after CREATE TABLE, which
-      * leaves the table: it is dropped first, its SQLCODE not shown.
+      * A run which ended before the DROP leaves the table: it is
+      * dropped first, its SQLCODE not shown.
            EXEC SQL DROP TABLE CBL_SS_T END-EXEC.
            MOVE 0 TO N1 N2 N3.
            MOVE SPACES TO S.

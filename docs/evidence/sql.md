@@ -1046,6 +1046,18 @@ A host table of RAW, VARRAW or LONG VARRAW is a PL/SQL table of RAW. One of LONG
 - **IN, OUT or IN OUT**: Oracle Database Free 23.26.4 takes the table for OUT where the block only gives its elements values (`:=`, INTO, USING OUT, an OUT parameter), and for IN OUT where it reads one anywhere. As OUT, the elements before the last which gets a value come back NULL, and those after it are not touched. The same for RAW, texts and numbers, and for the tables which the JDBC driver binds.
 - **Tests**: `a_host_table_of_raw_in_a_block_t0656` and `a_host_table_which_a_block_only_gives_values_t0656` (both databases), `raw_route_host_tables_of_blocks_t0358` (the text which Java sends), `tests/oracle-refused/raw-table-block.cbl`.
 
+<a id="jdbc-parameter-modes"></a>
+
+## The mode of the parameter of a routine, for the JDBC driver
+
+The JDBC driver does not give back a PL/SQL table which goes to an IN parameter, and no page says so. So Java looks for the mode of the parameter in the text of the block and in the data dictionary.
+
+- **ALL_ARGUMENTS** (Database Reference 19, 2.72, GUID-1F535054): IN_OUT is IN, OUT or IN/OUT; POSITION is that of the argument, 0 for the value of a function; OVERLOAD numbers the overloaded ones of a package; DATA_LEVEL 0 is the parameter itself. Asked by OWNER, PACKAGE_NAME and OBJECT_NAME: its OBJECT_ID is not always the object number of NAME_RESOLVE, as for DBMS_OUTPUT (9149 and 9147, Oracle Database Free 23.26.4).
+- **DBMS_UTILITY.NAME_RESOLVE** (PL/SQL Packages and Types Reference 19, GUID-4A02342B): resolves a name "including synonym translation and authorization checking as necessary"; context 1 is "PL/SQL (for 2 part names)"; the types are 7 (procedure), 8 (function) and 9 (package). A name of a database link gives DBLINK, not the object.
+- **Not used**: DBMS_DESCRIBE.DESCRIBE_PROCEDURE of the same manual has the same modes, but gives each overloaded one in arrays, and no more than ALL_ARGUMENTS.
+- **Not told by any page**: which overloaded one PL/SQL takes for a call of the program. So the mode counts only where all of them agree. Where the database compiles the block with an expression in the place of an element, that has the type of the element, `TO_NUMBER('0')` for a number, as PL/SQL looks for PLS_INTEGER before NUMBER (PL/SQL Language Reference 19, 8, "Overloaded Subprograms").
+- **Test**: `the_mode_of_a_parameter_by_the_data_dictionary_guid_1f535054` (tests/oracle.rs, both databases).
+
 <a id="java-block-bind-size-t0626"></a>
 
 ## The size of a text bind inside a block, in Java (T0626, 2026-12-26)

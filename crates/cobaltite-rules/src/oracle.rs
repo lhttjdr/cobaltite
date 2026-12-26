@@ -569,8 +569,10 @@ fn comment_line(line: &InputLine) -> Option<usize> {
 ///   E17766-03, p. 108-15), and a character of more than one byte is never its E, so it reads the same
 ///   in either area.
 ///
-/// Only columns 8 to 72 open or close a comment, as Pro*COBOL ignores the others of the line. A word goes
-/// on over a hyphen, so `--` in a word does not start a comment (and the line is refused, not taken).
+/// Only columns 8 to 72 open or close a comment, as Pro*COBOL ignores the others of the line. `--` right
+/// after a word opens one, as in `:N--(note)`. Where the word goes on after it, it is a part of the name of a
+/// host variable, `:A--B`; in another word nothing after it opens a comment, and the line is refused, not
+/// taken, as the word may be the name of a paragraph.
 fn straddle(text: &[char], columns: &[(usize, usize)], in_comment: bool) -> (Option<(usize, usize)>, bool) {
     let mut literal: Option<char> = None;
     let (mut comment, mut block_comment, mut ended) = (false, in_comment, false);
@@ -578,6 +580,8 @@ fn straddle(text: &[char], columns: &[(usize, usize)], in_comment: bool) -> (Opt
     let mut skip = false;
     let mut first = None;
     let is_word = |c: char| c.is_alphanumeric() || c == '_' || c == '-';
+    // In the name of a host variable, and right after its colon.
+    let (mut host, mut colon) = (false, false);
     for (i, (&c, &(from, to))) in text.iter().zip(columns).enumerate() {
         let next = text.get(i + 1).copied();
         if first.is_none() && !c.is_ascii_whitespace() {
@@ -608,6 +612,19 @@ fn straddle(text: &[char], columns: &[(usize, usize)], in_comment: bool) -> (Opt
             continue;
         }
         if is_word(c) && (c != '-' || !word.is_empty()) {
+            if c == '-' && next == Some('-') {
+                let mut rest = text.iter().zip(columns).skip(i).filter(|(_, (from, _))| *from <= 72).map(|(c, _)| *c);
+                let goes_on = rest.find(|c| *c != '-').is_some_and(is_word);
+                if !goes_on {
+                    comment = true;
+                    continue;
+                }
+                if !host {
+                    ended = true;
+                    continue;
+                }
+            }
+            colon = false;
             word.push(c);
             if !next.is_some_and(is_word) {
                 ended = word.eq_ignore_ascii_case("END-EXEC");
@@ -615,6 +632,8 @@ fn straddle(text: &[char], columns: &[(usize, usize)], in_comment: bool) -> (Opt
             }
             continue;
         }
+        host = c == ':' || (host && (c == '.' || (colon && c.is_ascii_whitespace())));
+        colon = c == ':' || (colon && c.is_ascii_whitespace());
         match (c, next) {
             ('\'' | '"', _) => literal = Some(c),
             ('-', Some('-')) | ('*', Some('>')) => comment = true,
@@ -1521,7 +1540,17 @@ mod tests {
             input_line_problems(InputLines::default(), &InputLine { format: "FIXED", text: &text, in_block: true, tab: None, encoding: Some("Shift_JIS"), in_comment: false, in_copybook: false })
         };
         let at_72 = |text: &str| format!("{text:<71}テ");
-        for read in ["               INTO :A    -- COMMENT", "               INTO :A    *> COMMENT", "               /* COMMENT", "               INTO :A /* X */ B -- C", "               WHERE B = 'A''B' -- C"] {
+        for read in [
+            "               INTO :A    -- COMMENT",
+            "               INTO :A    *> COMMENT",
+            "               /* COMMENT",
+            "               INTO :A /* X */ B -- C",
+            "               WHERE B = 'A''B' -- C",
+            // Right after a word (ISO/IEC FCD 1989:2001 8.3.1.1, p. 68: a word does not end with a hyphen).
+            "               WHERE B = :A--(C)",
+            "               WHERE B = :A--:C",
+            "               WHERE B = :G.A-- C",
+        ] {
             assert!(check(&at_72(read)).is_empty(), "{read}");
         }
         for refused in [
@@ -1532,6 +1561,8 @@ mod tests {
             "               COMMENT ON THE LINE BEFORE",
             "               INTO :A - - C",
             "               INTO :A--C",
+            "               INTO :G.A--C",
+            "               GOTO A--C",
             "           END-EXEC. *> C",
             "           END-EXEC. -- C",
         ] {

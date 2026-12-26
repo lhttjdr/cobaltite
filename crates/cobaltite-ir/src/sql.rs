@@ -1002,6 +1002,13 @@ impl Lowerer<'_> {
             },
             _ => None,
         };
+        // The lines of a text are joined, so a comment in it would take what comes after it too. The comments of the source are not
+        // in it (`SqlComments` of cobaltite-cobol). A database does not get the text of these statements, whose names of COBOL can have `--`.
+        let is_own = matches!(s.name(), Some("fetchStatement" | "describeStatement" | "prepareStatement" | "openStatement" | "executeStatement"));
+        let texts = Some(&text).filter(|_| !is_own).into_iter().chain(query.as_ref().map(|(q, _, _)| q));
+        if texts.into_iter().any(|t| has_line_comment(t)) {
+            return error(&s, format!("not supported: {}, as its text has `--` outside of a literal and of the name of a host variable with its colon, and a database takes all after it for a comment", text_of(&s)));
+        }
         // Pro*COBOL sends the bytes of the source (GUID-372A5104): bytes which are no character of
         // its encoding are refused, wherever it is executed, as in a text of dynamic SQL.
         if self.oracle.is_some() {
@@ -3560,4 +3567,27 @@ fn handle_kind(pseudo: Option<SqlPseudo>) -> Option<HandleKind> {
         SqlPseudo::Nclob => HandleKind::Nclob,
         SqlPseudo::Bfile => HandleKind::Bfile,
     })
+}
+
+/// Whether a text of SQL, whose lines are joined, has `--` which starts a comment: outside of literals, quoted names and the names of host
+/// variables with their colon, `:A--B`, which the database does not get.
+fn has_line_comment(text: &str) -> bool {
+    let chars: Vec<char> = text.chars().collect();
+    let is_name = |c: char| c.is_alphanumeric() || matches!(c, '-' | '_' | '.' | '$' | '#');
+    let mut quote: Option<char> = None;
+    let mut i = 0;
+    while i < chars.len() {
+        match (quote, chars[i]) {
+            (Some(q), c) => quote = quote.filter(|_| c != q),
+            (None, c @ ('\'' | '"')) => quote = Some(c),
+            (None, ':') => {
+                let end = (i + 1..chars.len()).find(|&j| !is_name(chars[j])).unwrap_or(chars.len());
+                i = (i..end).rev().find(|&j| chars[j] != '-').unwrap_or(i);
+            }
+            (None, '-') if chars.get(i + 1) == Some(&'-') => return true,
+            _ => {}
+        }
+        i += 1;
+    }
+    false
 }

@@ -1095,6 +1095,113 @@ fn not_supported() {
     assert_eq!(d.statements()[0].text, "LOCK TABLE T1 IN ROW MODE NOWAIT");
 }
 
+/// `:N-:PRICE:I`, a difference without blanks whose second host variable has an indicator (Pro*COBOL Programmer's Guide 10.2, 4-19): a word does not
+/// end with a hyphen (ISO/IEC FCD 1989:2001 8.3.1.1, p. 68), and after COPY and REPLACE no `:PRICE:` is left which they would fill in.
+#[test]
+fn a_difference_with_an_indicator_4_19() {
+    let block = |difference: &str| source(&format!("MOVE 5 TO N R-N. MOVE 2 TO PRICE. MOVE 0 TO I. SQL{{EXECUTE BEGIN :N := {difference}; END;}}. DISPLAY 'DONE'."));
+    let toml = answer("EXECUTE BEGIN ...", "sqlcode = 0\nsets = { N = 3 }");
+    for taken in [":N-:PRICE:I", ":N:I-:PRICE:I", ":R.R-N-:PRICE:I", ":N - :PRICE:I", ":N:I - :PRICE:I", ":N-:PRICE"] {
+        let (out, result, _) = outcome_for(&toml, &block(taken), true);
+        assert_eq!((out.as_str(), result), ("DONE\n", Ok(0)), "{taken}");
+    }
+    let errors = lowered_for(&block(":NONE-:PRICE:I"), true).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e == "NONE is not defined"), "{errors:?}");
+}
+
+/// `:N-(:PRICE)` and `:N-(X)`, a hyphen right before a parenthesis, are differences, as a word does not end with a hyphen (ISO/IEC FCD 1989:2001
+/// 8.3.1.1, p. 68), in SQL and in a block of PL/SQL.
+#[test]
+fn a_difference_with_a_parenthesis_8_3_1_1() {
+    let data = "MOVE 5 TO N R-N. MOVE 2 TO PRICE. MOVE 0 TO I.";
+    for (statement, toml) in [
+        ("SELECT A INTO :I FROM T WHERE K = :N-(:PRICE)", answer("SELECT A ...", "rows = [[3]]")),
+        ("SELECT A INTO :I FROM T WHERE K = :R.R-N-(:PRICE + 1)", answer("SELECT A ...", "rows = [[3]]")),
+        ("SELECT A INTO :I FROM T WHERE K = :N-(K)-:PRICE", answer("SELECT A ...", "rows = [[3]]")),
+        ("EXECUTE BEGIN :I := :N-(:PRICE); END;", answer("EXECUTE BEGIN ...", "sqlcode = 0\nsets = { I = 3 }")),
+        ("EXECUTE DECLARE X NUMBER := 2; BEGIN :I := :N-(X); END;", answer("EXECUTE DECLARE ...", "sqlcode = 0\nsets = { I = 3 }")),
+    ] {
+        let (out, result, d) = outcome_for(&toml, &source(&format!("{data} SQL{{{statement}}}. DISPLAY I.")), true);
+        assert_eq!((out.as_str(), result), ("+0003\n", Ok(0)), "{statement}");
+        assert_eq!(d.statements().len(), 1, "{statement}");
+    }
+}
+
+/// `--` right after a word starts a comment up to the end of its line (2.2.6 "Comments" of the Pro*COBOL guide, 12.2 and 23), as a word does not end
+/// with a hyphen (ISO/IEC FCD 1989:2001 8.3.1.1, p. 68). The text, whose lines are joined, has what comes on the next line and no `--`.
+#[test]
+fn two_hyphens_after_a_word_start_a_comment_2_2_6() {
+    let data = "MOVE 5 TO N R-N. MOVE 2 TO PRICE. MOVE 0 TO I.";
+    let rows = || answer("SELECT A ...", "rows = [[3]]");
+    let sets = || answer("EXECUTE BEGIN ...", "sqlcode = 0\nsets = { I = 3 }");
+    for (statement, sent, toml) in [
+        ("SELECT A INTO :I FROM T WHERE K = :N--(key)\nAND D = 1", "SELECT A INTO :I FROM T WHERE K = :N AND D = 1", rows()),
+        ("SELECT A INTO :I FROM T WHERE K = :N--:PRICE\nAND D = 1", "SELECT A INTO :I FROM T WHERE K = :N AND D = 1", rows()),
+        ("SELECT A INTO :I FROM T WHERE K = :N-- key\nAND D = 1", "SELECT A INTO :I FROM T WHERE K = :N AND D = 1", rows()),
+        ("SELECT A INTO :I FROM T WHERE K = :N--\nAND D = 1", "SELECT A INTO :I FROM T WHERE K = :N AND D = 1", rows()),
+        ("SELECT A INTO :I--(value)\nFROM T WHERE K = :R.R-N---(key)\nAND D = 1", "SELECT A INTO :I FROM T WHERE K = :R.R-N AND D = 1", rows()),
+        ("SELECT A INTO :I FROM T WHERE K--note\n= :N AND D--(note)\n= 1", "SELECT A INTO :I FROM T WHERE K = :N AND D = 1", rows()),
+        ("EXECUTE BEGIN :I := :N--(:PRICE)\n- 2; END;", "EXECUTE BEGIN :I := :N - 2; END", sets()),
+        ("EXECUTE BEGIN :I := :N--:PRICE\n- 2; END;", "EXECUTE BEGIN :I := :N - 2; END", sets()),
+    ] {
+        let (out, result, d) = outcome_for(&toml, &source(&format!("{data} SQL{{{statement}}}. DISPLAY I.")), true);
+        assert_eq!((out.as_str(), result), ("+0003\n", Ok(0)), "{statement}");
+        assert_eq!(d.statements()[0].text, sent, "{statement}");
+    }
+    // INTO of a block has variables of PL/SQL, and that of INSERT and LOG ERRORS has a table.
+    for (statement, sent) in [
+        ("EXECUTE DECLARE V NUMBER; BEGIN SELECT A INTO V--note\nFROM T; END;", "EXECUTE DECLARE V NUMBER; BEGIN SELECT A INTO V FROM T; END"),
+        ("EXECUTE DECLARE V NUMBER; CURSOR C IS SELECT A FROM T; BEGIN OPEN C; FETCH C INTO V--note\n; CLOSE C; END;", "EXECUTE DECLARE V NUMBER; CURSOR C IS SELECT A FROM T; BEGIN OPEN C; FETCH C INTO V ; CLOSE C; END"),
+        ("EXECUTE DECLARE V NUMBER; BEGIN UPDATE T SET A = 1 RETURNING A INTO V--note\n; END;", "EXECUTE DECLARE V NUMBER; BEGIN UPDATE T SET A = 1 RETURNING A INTO V ; END"),
+        ("INSERT ALL INTO T--note\n(A) VALUES (1) INTO U--note\n(A) VALUES (2) SELECT B FROM V", "INSERT ALL INTO T (A) VALUES (1) INTO U (A) VALUES (2) SELECT B FROM V"),
+        ("INSERT INTO T (A) VALUES (1) LOG ERRORS INTO E--note\nREJECT LIMIT 10", "INSERT INTO T (A) VALUES (1) LOG ERRORS INTO E REJECT LIMIT 10"),
+    ] {
+        let (out, result, d) = outcome_for("other-sql = { sqlcode = 0 }", &source(&format!("SQL{{{statement}}}. DISPLAY SQLCODE.")), true);
+        assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)), "{statement}");
+        assert_eq!(d.statements()[0].text, sent, "{statement}");
+    }
+}
+
+/// `--` inside the name of a host variable is a part of it, as its colon tells. Without the colon, which only Pro*COBOL takes, the text would have
+/// `--` for the database, which takes the rest for a comment (2.2.6 "Comments" of the Pro*COBOL guide): refused.
+#[test]
+fn two_hyphens_inside_the_name_of_a_host_variable_2_2_6() {
+    let program = |into: &str| source(&format!("SQL{{SELECT A INTO {into} FROM T}}. DISPLAY A--B.")).replace("01 C PIC -(4)9.", "01 C PIC -(4)9. 01 A--B PIC 9.");
+    let (out, result, d) = outcome_for(&answer("SELECT A ...", "rows = [[3]]"), &program(":A--B"), true);
+    assert_eq!((out.as_str(), result), ("3\n", Ok(0)));
+    assert_eq!(d.statements()[0].text, "SELECT A INTO :A--B FROM T");
+    let errors = lowered_for(&program("A--B"), true).map(|_| ()).unwrap_err();
+    let expected = "not supported: SELECT A INTO A--B FROM T, as its text has `--` outside of a literal and of the name of a host variable with its colon";
+    assert!(errors.iter().any(|e| e.starts_with(expected)), "{errors:?}");
+}
+
+/// Names of COBOL without a colon in statements whose text no database gets keep their `--`: the item of VAR (Pro*COBOL Programmer's Guide 10.2, 4-34)
+/// and the host variables of FETCH (the FIPS flagger). For descriptors see `oracle_method_4`.
+#[test]
+fn two_hyphens_inside_a_name_without_a_colon_4_34() {
+    let program = source("SQL{DECLARE C1 CURSOR FOR SELECT A, B FROM T}. SQL{OPEN C1}. SQL{FETCH C1 INTO A--B, VE--X}. DISPLAY A--B. SQL{CLOSE C1}.")
+        .replace("\nPROCEDURE DIVISION.", "\n01 A--B PIC 9. 01 VE--X PIC X(7). EXEC SQL VAR VE--X IS VARCHAR(5) END-EXEC. 01 LAST-ONE PIC X.\nPROCEDURE DIVISION.");
+    let (out, result, _) = outcome_for(&format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("OPEN C1", "rows = [[3, 'ab']]")), &program, true);
+    assert_eq!((out.as_str(), result), ("3\n", Ok(0)));
+}
+
+/// The name of a cursor is no host variable: `--` in it starts a comment (Pro*COBOL Programmer's Guide 10.2, 2.2.6). What the comment takes away
+/// is missed: the query of DECLARE on the same line, and the INTO of FETCH, whose rows have no place then.
+#[test]
+fn two_hyphens_inside_the_name_of_a_cursor_2_2_6() {
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+    let results = parser.parse_string(&source("SQL{DECLARE C--R CURSOR FOR SELECT A FROM T}. SQL{OPEN C--R}."));
+    assert!(!results.valid && results.errors.iter().any(|e| e.text.starts_with("Incomplete parse")), "{:?}", results.errors);
+    let program = source("SQL{DECLARE C--R\nCURSOR FOR SELECT A FROM T}. SQL{OPEN C--R\n}. DISPLAY 'OPEN'. SQL{FETCH C--R INTO :N\n}. DISPLAY N.");
+    for (answers, whose) in [
+        (answer("OPEN C", "rows = [[3]]"), "the cursor C"),
+        (answer("OPEN C", "rows = [[3]]") + &answer("FETCH C", "rows = [[3]]"), "the answer in line 5 of the description of the input"),
+    ] {
+        let (out, result, _) = outcome_for(&answers, &program, true);
+        assert_eq!((out, result), ("OPEN\n".to_string(), Err(format!("{whose} has rows, but this statement does not get any: FETCH C"))));
+    }
+}
+
 #[test]
 fn wrong_answers() {
     let wrong = |toml: &str, expected: &str| {
@@ -3404,6 +3511,10 @@ SQL{CLOSE EMPCURSOR}.
     let (out, result, _) = outcome_with(toml, &program(procedure), Some(OracleOptions::default()));
     assert_eq!(result, Ok(0), "{out}");
     assert_eq!(out, expected);
+    // The name of a descriptor has no colon, and `--` in it starts no comment.
+    let hyphens = program(procedure).replace("BNDDSC", "BND--DSC").replace("SELDSC", "SEL--DSC");
+    let (out, result, _) = outcome_with(toml, &hyphens, Some(OracleOptions::default()));
+    assert_eq!((out.as_str(), result), (expected, Ok(0)));
     let plain = procedure.replace("DESCRIBE SELECT LIST FOR SQLSTMT INTO SELDSC", "DESCRIBE SQLSTMT INTO SELDSC");
     assert_ne!(plain, procedure);
     let (out, result, _) = outcome_with(toml, &program(&plain), Some(OracleOptions::default()));

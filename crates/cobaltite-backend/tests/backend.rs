@@ -314,6 +314,31 @@ fn errors_point_at_the_offending_token() {
     check_consistency(&r);
 }
 
+/// `A-(B)-D` has two minus signs in a program, as a word does not end with a hyphen (ISO/IEC FCD 1989:2001 8.3.1.1, p. 68), and is a word with a
+/// placeholder in a copybook by itself (HRLHLHCOMP02 of Visual COBOL 11.0). Where nothing filled a placeholder in, the message says so.
+#[test]
+fn a_placeholder_in_parentheses_or_a_difference_hrlhlhcomp02() {
+    let b = CobaltiteBackend::new();
+    let settings = ParserSettings { format: SourceFormat::Free, ..Default::default() };
+    let names = |path: &str, text: &str| -> Vec<String> {
+        let r = b.parse_text(path, text.to_string(), &settings).unwrap();
+        assert!(r.valid_input, "{path}: {:?}", r.messages);
+        check_consistency(&r);
+        let chars: Vec<char> = r.text.chars().collect();
+        let mut nodes = Vec::new();
+        walk(r.tree.as_ref().unwrap(), &mut nodes);
+        let identifiers = nodes.iter().filter(|n| n.name == "identifier");
+        identifiers.map(|n| chars[n.start.unwrap()..n.end.unwrap()].iter().collect()).collect()
+    };
+    let found = names("p.cbl", "ID DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\nCOMPUTE C = A-(B)-D.\nSTOP RUN.\n");
+    assert!(["A", "B", "D"].iter().all(|n| found.iter().any(|f| f == n)), "{found:?}");
+    let found = names("c.cpy", "MOVE A-(B)-D TO C.\n");
+    assert!(found.iter().any(|f| f == "A-(B)-D"), "{found:?}");
+
+    let r = b.parse_text("bad.cbl", "ID DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\nP-(TAG)-X.\n    DISPLAY 'A'.\n".to_string(), &settings).unwrap();
+    assert!(r.messages.iter().any(|m| m.text.contains(" (TAG) looks like a placeholder which COPY REPLACING or REPLACE fills in")), "{:?}", r.messages);
+}
+
 #[test]
 fn preprocessing_expands_copybooks() {
     let b = CobaltiteBackend::new();

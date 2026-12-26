@@ -452,6 +452,11 @@ fn what_is_refused() {
     refused(&source, "not supported: EXEC DLI POS");
     let source = program("", "", "", "DLI{GU SEGMENT(CUST) INTO(AREA) MOVENEXT('X')}.");
     refused(&source, "not supported: the option MOVENEXT of EXEC DLI GU");
+    // An expression, with blanks around the minus sign and without: it is no name with a hyphen at its end (ISO/IEC FCD 1989:2001 8.3.1.1, p. 68).
+    for length in ["A - (B)", "A-(B)"] {
+        let source = program("01 A PIC S9(4) COMP. 01 B PIC S9(4) COMP.", "", "", &format!("DLI{{GU SEGMENT(CUST) INTO(AREA) SEGLENGTH({length})}}."));
+        refused(&source, &format!("not supported: {length} in EXEC DLI, which has to be an item or a literal"));
+    }
     let source = program("", "", "", "DISPLAY 'a'. ENTRY 'DLITCBL'.");
     refused(&source, "ENTRY 'DLITCBL' which is not the first statement");
     let toml = format!("now = 2024-12-31T08:30:05+01:00\n[cics]\n[ims]\n{SHOP}");

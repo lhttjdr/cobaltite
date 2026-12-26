@@ -1033,7 +1033,7 @@ impl<'a> Lowerer<'a> {
                 let p = t.start();
                 Position { file: p.resource().cloned(), line: p.linenumber, column: p.position_in_line, copied_at: None }
             });
-            self.fail(Error { position: at.unwrap_or_default(), text: format!("not understood: {}", n.text()) });
+            self.fail(Error { position: at.unwrap_or_default(), text: format!("not understood: {}{}", n.text(), n.advice()) });
         }
         for g in &self.program.gaps {
             self.fail(Error { position: position(g), text: format!("something is missing here: {}", text_of(g)) });

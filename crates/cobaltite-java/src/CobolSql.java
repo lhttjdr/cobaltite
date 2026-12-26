@@ -47,6 +47,12 @@ final class CobolSql {
         }
     }
 
+    /** Rows for a statement without INTO. Line 0 is an answer of a database, not of the description. */
+    private static Wrong noPlaceForRows(int line, Sql s) {
+        String from = line == 0 ? "the database" : "the answer in line " + line + " of the description of the input";
+        return wrong(from + " has rows, but this statement does not get any: " + shortly(s.text));
+    }
+
     private static Wrong wrong(String text) {
         return new Wrong(text);
     }
@@ -4857,6 +4863,90 @@ final class CobolSql {
             return d;
         }
 
+        /** `to_database::charf_given` with host tables: whether the block `t` may give one of `given` which is CHARF a value; no other statement does. */
+        private static boolean charfGiven(String t, List<CobolDatabase.Bound> given) {
+            for (int i = 0; i < given.size(); i++) {
+                CobolDatabase.Bound b = given.get(i);
+                if ((b.is.equals("One") ? b.one.kind.equals("Char") : b.is.equals("Table") && b.charf) && CobolDatabase.isPlsql(t) && CobolDatabase.mayGive(t, i + 1)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /** `charfGiven` for a block or CALL without host tables. */
+        private static boolean charfGivenOnes(String t, List<CobolDatabase.Bind> given) {
+            List<CobolDatabase.Bound> bounds = new ArrayList<>();
+            for (CobolDatabase.Bind b : given) {
+                bounds.add(CobolDatabase.Bound.one(b));
+            }
+            return charfGiven(t, bounds);
+        }
+
+        /**
+         * `to_database::usq051_before`: with NLS_LANG in another character set than the database, a block which may give a CHARF host variable or
+         * host table (`charf`) a value is the point USQ051 before it runs, as a longer value comes back cut without a sign of it.
+         */
+        private void usq051Before(CobolDatabase.Database db, boolean charf, String text) {
+            if (!charf || !db.charsetsDiffer()) {
+                return;
+            }
+            longerCharf("not supported: a CHARF host variable or host table in a block of PL/SQL, with NLS_LANG in another character set than the"
+                    + " database: Oracle Database Free 23.26.4 gives back a value which the block gives it and which is longer than its bytes cut to"
+                    + " them, with the indicator 0, and Cobaltite cannot tell whether that happened; " + USQ051_WHY + ": " + shortly(text));
+        }
+
+        /**
+         * `to_database::usq051_after`: a block with such a host variable or host table (`charf`) which ended with the ORA-06502 of a buffer
+         * too small (`tooSmall`) is the point USQ051; another error is that of the block.
+         */
+        private void usq051After(CobolDatabase.Failed f, boolean charf, String text) {
+            if (!charf || f.code == null || f.code != 6502) {
+                return;
+            }
+            Boolean small = tooSmall(f.getMessage());
+            if (Boolean.FALSE.equals(small)) {
+                return;
+            }
+            String which = small != null ? "a buffer or host bind array too small, which Oracle Database Free 23.26.4 gives"
+                    : "in a language whose texts of ORA-06502 Cobaltite does not know (it knows those of English and Japanese), so that it"
+                            + " cannot tell whether it is that of a buffer or host bind array too small, which Oracle Database Free 23.26.4 gives";
+            longerCharf("not supported: the block of PL/SQL with a CHARF host variable or host table ended with ORA-06502 of " + which + ", with NLS_LANG in"
+                    + " the character set of the database, when the block gives one of them a value longer than its bytes, and for a host table also"
+                    + " with a shorter value when the database shares a cursor of the block which a larger bind parsed first; Cobaltite cannot tell"
+                    + " it from a variable of the block itself too small; " + USQ051_WHY + ": " + shortly(text));
+        }
+
+        /** `to_database::longer_charf`: the decision at USQ051, the refusal at `place` or the notice. */
+        private void longerCharf(String place) {
+            Unspecified.Decision d = decide("USQ051");
+            if (d == null || !d.accepted) {
+                throw wrong(refusedAt("USQ051", place));
+            }
+            noted(d);
+        }
+
+        /** `to_database::too_small`: whether the text of an ORA-06502 is that of a buffer or host bind array too small; null in a language which is not known. */
+        static Boolean tooSmall(String message) {
+            for (String t : List.of("character string buffer too small", "host bind array too small", "\u6587\u5b57\u5217\u30d0\u30c3\u30d5\u30a1\u304c\u5c0f\u3055\u3059\u304e\u307e\u3059",
+                    "\u30db\u30b9\u30c8\u30fb\u30d0\u30a4\u30f3\u30c9\u914d\u5217\u304c\u5c0f\u3055\u904e\u304e\u307e\u3059")) {
+                if (message.contains(t)) {
+                    return true;
+                }
+            }
+            for (String t : List.of("numeric or value error", "value or conversion error", "\u6570\u5024\u307e\u305f\u306f\u5024\u306e\u30a8\u30e9\u30fc",
+                    "\u5024\u307e\u305f\u306f\u5909\u63db\u30a8\u30e9\u30fc")) {
+                if (message.contains(t)) {
+                    return false;
+                }
+            }
+            return null;
+        }
+
+        private static final String USQ051_WHY = "the Pro*COBOL Programmer's Guide (19c, 6.1.3.2 GUID-EDB24807, 6.5.2 GUID-DB2A26EF) says a longer value is cut with"
+                + " no exception and the indicator gets its length, and the OCI Programmer's Guide (19c, GUID-2A4C92CD) does not tell"
+                + " how large PL/SQL makes the bind";
+
         /**
          * `to_database::usq056_after` with the database: after a block or CALL `text`, a value of a text bind variable which may be one
          * cut to the bind of the client (`Database.textMaybeCut`, `CobolDatabase.Jdbc.cutGiven`) is the point USQ056, refused by
@@ -7274,7 +7364,7 @@ final class CobolSql {
                         Result2 result;
                         if (s.into.isEmpty() && s.intoAnsi == null && s.intoOracle == null) {
                             if (a.rows != null) {
-                                throw wrong("the answer in line " + a.line + " of the description of the input has rows, but this statement does not get any: " + shortly(s.text));
+                                throw noPlaceForRows(a.line, s);
                             }
                             result = only(a.ending);
                         } else if (n == null) {
@@ -7328,6 +7418,11 @@ final class CobolSql {
                     }
                     if (open.endedBy != null) {
                         throw wrong("whether the cursor " + name + " is still open after " + open.endedBy + " depends on the database: the description of the input needs an answer for " + s.text);
+                    }
+                    // Without INTO and USING, such as after a comment took them, the row would be lost.
+                    // BEFORE and AFTER, which get none, are refused below.
+                    if (s.oracle != null && s.into.isEmpty() && s.intoAnsi == null && s.intoOracle == null && !start.kind().equals("Before") && !start.kind().equals("After")) {
+                        throw wrong("the cursor " + name + " has rows, but this statement does not get any: " + shortly(s.text));
                     }
                     // A scrollable cursor of Pro*COBOL (Programmer's Guide 23, 5.6.1.3), by OCI: rows are numbered from 1,
                     // CURRENT is RELATIVE 0, and a FETCH which does not get its row is NOT FOUND (OCI Programmer's Guide 19c,
@@ -7559,7 +7654,7 @@ final class CobolSql {
                 return r;
             }
             if (answer != null && answer.rows != null) {
-                throw wrong("the answer in line " + answer.line + " of the description of the input has rows, but this statement does not get any: " + shortly(s.text));
+                throw noPlaceForRows(answer.line, s);
             }
             if (answer != null) {
                 return only(answer.ending);
@@ -8154,6 +8249,17 @@ final class CobolSql {
                     }
                 }
             }
+            if (block && sendsSomeBytes()) {
+                // A CHARF which ends with an incomplete character: the block has its bytes in a parameter IN CHAR, or
+                // `CobolDatabase.executeBlock` refuses it before the block runs.
+                for (List<CobolDatabase.Bind> c : columns) {
+                    for (CobolDatabase.Bind b : c) {
+                        if (b.kind.equals("Char") && CobolDatabase.endsIncomplete(b.sent, db.charset())) {
+                            asBytes.add(b.value);
+                        }
+                    }
+                }
+            }
             asTheyAre(asBytes);
             codesKept(s, textCodes);
             db.codes(textCodes);
@@ -8363,7 +8469,14 @@ final class CobolSql {
                                 }
                             }
                             boolean[] reads = CobolDatabase.rawReads(db, t, scalars(given));
-                            db.executeBlock(t, given);
+                            boolean charf = charfGiven(t, given);
+                            usq051Before(db, charf, text);
+                            try {
+                                db.executeBlock(t, given);
+                            } catch (CobolDatabase.Failed f) {
+                                usq051After(f, charf, text);
+                                throw f;
+                            }
                             usq056After(db, text);
                             usq068After(db, text);
                             tableTexts(places, given, hosts);
@@ -8391,7 +8504,14 @@ final class CobolSql {
                             given.add(p == null ? new CobolDatabase.Bind(null, returnsKind) : binds.get(p).copy());
                         }
                         boolean[] reads = CobolDatabase.rawReads(db, t, given);
-                        db.execute(t, given);
+                        boolean charf = charfGivenOnes(t, given);
+                        usq051Before(db, charf, text);
+                        try {
+                            db.execute(t, given);
+                        } catch (CobolDatabase.Failed f) {
+                            usq051After(f, charf, text);
+                            throw f;
+                        }
                         usq056After(db, text);
                         usq068After(db, text);
                         List<Integer> at = new ArrayList<>();
@@ -8439,12 +8559,15 @@ final class CobolSql {
                                 for (CobolDatabase.Bind one : given) {
                                     before.add(one.value);
                                 }
+                                boolean charf = charfGivenOnes(t, given);
+                                usq051Before(db, charf, text);
                                 try {
                                     db.execute(t, given);
                                 } catch (CobolDatabase.Failed f) {
                                     if (f.code == null) {
                                         throw f;
                                     }
+                                    usq051After(f, charf, text);
                                     ending = failedEnding(f);
                                     break;
                                 }
@@ -8468,7 +8591,14 @@ final class CobolSql {
                                 given.add(hosts.get(i).occurs != null ? CobolDatabase.Bound.table(kinds.get(i), columns.get(i)) : CobolDatabase.Bound.one(binds.get(i).copy()));
                             }
                             boolean[] reads = CobolDatabase.rawReads(db, t, scalars(given));
-                            db.executeBlock(t, given);
+                            boolean charf = charfGiven(t, given);
+                            usq051Before(db, charf, text);
+                            try {
+                                db.executeBlock(t, given);
+                            } catch (CobolDatabase.Failed f) {
+                                usq051After(f, charf, text);
+                                throw f;
+                            }
                             usq056After(db, text);
                             usq068After(db, text);
                             tableTexts(places, given, hosts);
@@ -8476,7 +8606,15 @@ final class CobolSql {
                         }
                         List<CobolDatabase.Bind> given = chosen(binds, b.second);
                         boolean[] reads = isPlsqlBlock(t) ? CobolDatabase.rawReads(db, t, given) : new boolean[0];
-                        long n = db.execute(t, given);
+                        boolean charf = charfGivenOnes(t, given);
+                        usq051Before(db, charf, text);
+                        long n;
+                        try {
+                            n = db.execute(t, given);
+                        } catch (CobolDatabase.Failed f) {
+                            usq051After(f, charf, text);
+                            throw f;
+                        }
                         usq056After(db, text);
                         usq068After(db, text);
                         if (!isPlsqlBlock(t)) {

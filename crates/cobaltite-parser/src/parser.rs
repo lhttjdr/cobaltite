@@ -515,6 +515,8 @@ impl CobolParser {
             parse = parse.with_statements(cobaltite_grammars::dialects::defined_statements);
         }
         let is_copybook = matches!(kind, ParserKind::Copybook);
+        let is_replaced = self.project.is_preprocessing(file);
+        parse = parse.with_placeholders(|source| is_copybook || !is_replaced && cobaltite_grammars::base::may_have_placeholders(source));
         // A copybook by itself does not tell whether the program which copies it has
         // DECIMAL-POINT IS COMMA, so its parse does not know the decimal point.
         if !is_copybook {
@@ -575,6 +577,14 @@ impl CobolParser {
             }
         }
 
+        // A bit more, to see whether that is a placeholder (`unfilled_near`).
+        if unparsed.is_some() && !self.keep_tokens {
+            for _ in 0..8 {
+                let Some(d) = parse.source_mut().next() else { break };
+                remaining.push(d);
+            }
+        }
+
         let final_rule_stack = parse.final_rule_stack();
         let trace = || format!(" Last successful match: {}.", final_rule_stack.join(" < "));
 
@@ -588,6 +598,10 @@ impl CobolParser {
             let mut msg = String::from("Incomplete parse.");
             if has_final_frame {
                 msg.push_str(&trace());
+            }
+            let tokens: Vec<TokenRef> = remaining.iter().filter_map(Data::as_token).cloned().collect();
+            if let Some(p) = unparsed.as_ref().and_then(|t| unfilled_near(&tokens, t)) {
+                msg.push_str(&format!(" {}.", cobaltite_core::placeholders::advice(&p)));
             }
             let token = find_token_at(&remaining, &final_position);
             incomplete = Some((parse.messages().errors.len(), unparsed.clone()));
@@ -807,6 +821,12 @@ impl CobolParser {
 }
 
 /// The first token at or after `best`, else the first token.
+/// The placeholder which COPY REPLACING or REPLACE did not fill in, where the text which could not be parsed starts in one or in its name.
+pub fn unfilled_near(tokens: &[TokenRef], unparsed: &TokenRef) -> Option<String> {
+    let at = tokens.iter().position(|t| Rc::ptr_eq(t, unparsed))?;
+    cobaltite_core::placeholders::unfilled(&tokens[at.saturating_sub(6)..tokens.len().min(at + 9)])
+}
+
 fn find_token_at(data: &[Data], best: &Position) -> Option<TokenRef> {
     let mut first: Option<&TokenRef> = None;
     for d in data {

@@ -1050,6 +1050,18 @@ RAW、VARRAW 或 LONG VARRAW 的宿主表是 RAW 的 PL/SQL 表。LONG RAW 的�
 - **IN、OUT 还是 IN OUT**：在 Oracle Database Free 23.26.4 上，块只给元素赋值（`:=`、INTO、USING OUT、OUT 参数）时，表是 OUT；块在任何位置读取元素时，表是 IN OUT。作为 OUT 时，最后一个得到值的元素之前的元素返回 NULL，其后的元素不受影响。RAW、文本和数字都一样，JDBC 驱动绑定的表也一样。
 - **测试**：`a_host_table_of_raw_in_a_block_t0656` 和 `a_host_table_which_a_block_only_gives_values_t0656`（两个数据库）、`raw_route_host_tables_of_blocks_t0358`（Java 发送的文本）、`tests/oracle-refused/raw-table-block.cbl`。
 
+<a id="jdbc-parameter-modes"></a>
+
+## 例程形参的模式，用于 JDBC 驱动
+
+JDBC 驱动不返回送入 IN 参数的 PL/SQL 表，也没有任何页面说明这一点。所以 Java 从块的文本和数据字典中查明形参的模式。
+
+- **ALL_ARGUMENTS**（Database Reference 19，2.72，GUID-1F535054）：IN_OUT 为 IN、OUT 或 IN/OUT；POSITION 是参数的位置，函数的返回值为 0；OVERLOAD 给包中的重载例程编号；DATA_LEVEL 为 0 的是形参本身。按 OWNER、PACKAGE_NAME 和 OBJECT_NAME 询问，因为其 OBJECT_ID 并不总是 NAME_RESOLVE 的对象编号，例如 DBMS_OUTPUT（9149 和 9147，Oracle Database Free 23.26.4）。
+- **DBMS_UTILITY.NAME_RESOLVE**（PL/SQL Packages and Types Reference 19，GUID-4A02342B）：解析名称，"including synonym translation and authorization checking as necessary"；上下文 1 为 "PL/SQL (for 2 part names)"；类型为 7（过程）、8（函数）和 9（包）。数据库链接的名称给出 DBLINK，而不是对象。
+- **没有采用**：同一手册的 DBMS_DESCRIBE.DESCRIBE_PROCEDURE 有同样的模式，但以数组给出每个重载例程，并不比 ALL_ARGUMENTS 多。
+- **没有页面说明**：程序的调用选中哪一个重载例程。所以只有全部一致时才采用该模式。让数据库以表达式代替元素编译块时，表达式的类型就是元素的类型，数值为 `TO_NUMBER('0')`，因为 PL/SQL 先找 PLS_INTEGER，再找 NUMBER（PL/SQL Language Reference 19，8，"Overloaded Subprograms"）。
+- **测试**：`the_mode_of_a_parameter_by_the_data_dictionary_guid_1f535054`（tests/oracle.rs，两个数据库）。
+
 <a id="java-block-bind-size-t0626"></a>
 
 ## Java 中块内文本绑定的大小（T0626，2026-12-26）
