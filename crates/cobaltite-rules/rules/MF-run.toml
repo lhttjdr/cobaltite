@@ -281,9 +281,12 @@ reports = "micro-focus"
 # Developer 11.0; Filename Mapping, xyn1742952235418, of Visual COBOL 11.0; DD_: "Filename Mapping" of
 # mgfile of Server Express 4.0 SP2).
 variable-contents = "micro-focus"
-# ASSIGN"DYNAMIC" (HRCDRHCDIR1D). But a name which is not described becomes an item of PIC X(255),
-# in which the program has to put the name of the file (BKFHFHNAMES005; cyadir, fhmisc and fhname
-# of Server Express 4.0 SP2 the same).
+# ASSIGN"DYNAMIC" (HRCDRHCDIR1D). A name which is not described becomes an item of PIC X(255), in which the
+# program has to put the name of the file (HRLHLHPDF209; BKFHFHNAMES005; cyadir, fhmisc and fhname of Server
+# Express 4.0 SP2 the same); PIC X(65) at level 10 (2.2.2 of fhname of Object COBOL 4.1; Dynamic File Assignment of
+# the System Reference Vol 1 of COBOL 3.2, B2433-90044); before it no page tells: the point UFI032. It is a name
+# if it is that of the SELECT itself (HRCDRHCDIR1E), or if nothing else in the program has it: in 2.3 Update 1, 2.3
+# Update 2 and 6.0 by HRCDRHCDIR1D of these, else the point UFI027.
 assigned-name = "item-or-name"
 # Such files have a header of 128 bytes, and records one of 2 or 4 (HRFLRHFILE05 to
 # HRFLRHFILE07). This is for sequential files. Relative and indexed ones are our own.

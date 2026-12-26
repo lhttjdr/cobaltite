@@ -351,18 +351,27 @@ impl Program {
         self.dynamic_items(before);
     }
 
-    /// [MF] The item of ASSIGN TO DYNAMIC which the program does not declare: "プログラムでデータ項目が明示的に
+    /// [MF] The item which ASSIGN names and the program does not declare: "プログラムでデータ項目が明示的に
     /// 宣言されていない場合は、PICTURE 句 PIC X(255) を使用して、コンパイラがデータ項目を自動的に作成します"
     /// (ファイル名の動的割り当て, BKFHFHNAMES005 of Enterprise Developer 11.0). It is in the working-storage section,
-    /// as an item of level 77 without VALUE.
+    /// as an item of level 77 without VALUE. So it is without DYNAMIC, unless ASSIGN"EXTERNAL" is on (the note of the same page;
+    /// HRCDRHCDIR1D), and after PRINTER, which is ignored before a name; not after FROM (HRLHLHPDF209: "If it is not explicitly
+    /// declared within the source element, your COBOL system declares it implicitly"). Of several names only the first counts
+    /// (the same page). COBOL 3.2 and Object COBOL 4.1, level 10, make it PIC X(65) (Dynamic File Assignment, System Reference Vol 1,
+    /// B2433-90044; 2.2.2 of fhname). No page tells the size in the levels before: the point UFI032, which the lowering decides, and
+    /// whose value for `unguaranteed` is the same PIC X(65).
+    ///
+    /// Where nothing else in the program has the word, [`Program::only_assigned`] tells what it stands for.
     fn dynamic_items(&mut self, before: &[Program]) {
         if self.settings.rules.run.variable_contents != Some(cobaltite_rules::VariableContents::MicroFocus) {
             return;
         }
+        let size = self.settings.rules.assigned_item_picture();
         for f in 0..self.files.len() {
             let Some(assign) = self.files[f].select.as_ref().and_then(|s| first_below(s, "assignToClause")) else { continue };
             let dynamic = assign.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("DYNAMIC"));
-            let Some(node) = assign.children_named("name").last().cloned().filter(|_| dynamic) else { continue };
+            let is_item = |n: &Rc<Tree>| if dynamic { n.is_node_named("name") } else { self.rules_of_assigned(n).run.assigns_to_items == Some(true) };
+            let Some(node) = first_assigned(&assign, dynamic).filter(is_item) else { continue };
             let name = name_of(&node);
             if !is_word(&name) || self.names.contains_key(&name) || is_global_around(self.parent, before, &name) {
                 continue;
@@ -376,7 +385,7 @@ impl Program {
                 children: Vec::new(),
                 section: Section::WorkingStorage,
                 file: None,
-                picture: Some(made_up("X(255)")),
+                picture: Some(made_up(size)),
                 usage: Usage::Display,
                 sign: None,
                 occurs: None,
@@ -622,6 +631,19 @@ fn assigned_item(assign: &Rc<Tree>) -> Option<Rc<Tree>> {
         Some(disk) => names(&disk, "dataName").filter(|_| !declares_itself(assign) && !disk.has_child("qualifier")),
         None => names(assign, "name"),
     }
+}
+
+/// [MF] The first name of an `assignToClause` or of the device in it, if it is a word without a qualifier which can be an item that
+/// the program does not declare.
+fn first_assigned(assign: &Rc<Tree>, dynamic: bool) -> Option<Rc<Tree>> {
+    let device = assign.child_named("diskClause");
+    if !dynamic && declares_itself(assign) || device.as_ref().is_some_and(declares_itself) {
+        return None;
+    }
+    let names = device.as_ref().unwrap_or(assign).children();
+    let mut names = names.into_iter().filter(|c| c.is_node() && matches!(c.name(), Some("name" | "dataName" | "literal" | "nonstopFileName" | "qualifier")));
+    let first = names.next().filter(|n| matches!(n.name(), Some("name" | "dataName")))?;
+    names.next().is_none_or(|n| !n.is_node_named("qualifier")).then_some(first)
 }
 
 fn declares_itself(node: &Rc<Tree>) -> bool {

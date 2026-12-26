@@ -608,7 +608,27 @@ Java にはまだ 3.2 の手順がありません。`MF:3.2` や水準 10 だけ
 - Server Express 4.0 SP1（`MF:SX4.0SP1`）：英語の File Handling はどのミラーにもなく、Wayback Machine にもありません。日本語の fhname は 2.2 のものとバイト単位で同じで、Server Express 5.0 と 5.1 の日本語ページは英語ページがすべての要素と書くところをまだ最初の要素と書いています。そのため 2.2 より後の日本語ページは手順を示しません。
 - 水準 1 から 9：`dd_` によるマッピングはあります（DG/UX の COBOL 4.0.5）が、その手順のページは見つかっていないので、上のすべての手順が対象です。
 
-`ASSIGN TO DYNAMIC data-item` は、ファイルを開くときにデータ項目からファイル名を取り（HRLHLHPDF209。BKFHFHNAMES005 とその例 HHFLCHNAME02）、ほかのデータ項目の内容と同じくマップします。つまり `dd_` と `DD_` を使い、名前だけの変数は使いません。定数は指定できません（HRLHLHPDF209）。プログラムがデータ項目を宣言していないとき、Micro Focus のコンパイラは PIC X(255) のデータ項目を自動的に作り（BKFHFHNAMES005）、Cobaltite も同じようにします。作業場所節に、VALUE のないレベル 77 のデータ項目を作り、プログラムはそこへ MOVE できます。HRLHLHPDF209（Server Express 4.0 SP2 の lhpdf209、Object COBOL 4.1 の lrpdf2 も）の一文 "If the DYNAMIC option is used, the word specified for the external file-name is interpreted as external-file-reference" は、同じページ（"the value of literal-1 or data-name-1 ... is the specified file's name"）と BKFHFHNAMES005 に反します。後の二つに従います。
+`ASSIGN TO DYNAMIC data-item` は、ファイルを開くときにデータ項目からファイル名を取り（HRLHLHPDF209。BKFHFHNAMES005 とその例 HHFLCHNAME02）、ほかのデータ項目の内容と同じくマップします。つまり `dd_` と `DD_` を使い、名前だけの変数は使いません。定数は指定できません（HRLHLHPDF209）。プログラムがデータ項目を宣言していないとき、Micro Focus のコンパイラは PIC X(255) のデータ項目を自動的に作り（BKFHFHNAMES005）、Cobaltite も同じようにします。作業場所節に、VALUE のないレベル 77 のデータ項目を作り、プログラムはそこへ MOVE できます。`DYNAMIC` がないときも、`PRINTER` の後でも、`ASSIGN"EXTERNAL"` を指定しない限り同じです（HRLHLHPDF209、HRCDRHCDIR1D）。
+
+- `SELECT F ASSIGN TO OUTNAME` は、宣言の有無にかかわらず、プログラムが `OUTNAME` に入れた名前のファイルを開きます。`OUTNAME` という名前のファイルではありません。
+- プログラムは `OPEN` の前に項目へ値を入れる必要があります（BKFHFHNAMES005）。値がないと名前は空白だけになり、そのときの動作を述べたページはないため、実行は `OPEN` でそのメッセージを出して終わります。
+- 項目の大きさは、`DYNAMIC` があるときも含めて次のとおりです。
+  - Net Express 3.0 と Server Express 1.0 からは PIC X(255) です（Net Express 3.0 から 5.1 と Server Express 1.0 から 5.1 の fhname、BKFHFHNAMES005）。
+  - レベル 10 の COBOL 3.2（System Reference Vol 1、B2433-90044 の Dynamic File Assignment）と Object COBOL 4.1（fhname の 2.2.2）では PIC X(65) です。
+  - レベル 1 から 9 については大きさを述べたページがなく、点 `UFI032` として、既定では何も実行しないうちに拒否します。`unguaranteed` は PIC X(65) とします。
+- `SELECT` 自身のファイル名（`SELECT F ASSIGN TO F`）はファイルの名前そのもので、`select filename-1 assign to printer filename-1` と同じです（HRCDRHCDIR1E）。ほかのファイルの名前は拒否します。
+
+`ASSIGN` にしか現れない語には値を入れられず、ページの間で記述が食い違います。たとえば、プログラムが `OUTNAME` を宣言せず、文にも報告書の `SOURCE` にも書いていないときの `SELECT F ASSIGN TO OUTNAME` です。
+
+- 2.3 Update 1、2.3 Update 2、6.0：ファイルの名前は、書かれたとおりの語です。これらの版の HRCDRHCDIR1D は、既定の `ASSIGN"DYNAMIC"` で句に外部ファイル参照が入るとしています。ほかの版とは違うため、`check` と `lint` は警告 `PRT004` で知らせます。
+- ほかのすべての版：点 `UFI027` で、既定では何も実行しないうちに拒否します。HRCDRHCDIR1D ではデータ名であり、プログラムが値を入れられない項目で `OPEN` が何をするかを述べたページはありません。`unguaranteed` はその語の名前のファイルを開きます。
+- どの版でも語の名前のファイルを開くには、リテラルで `ASSIGN TO "OUTNAME"` と書くか、項目を宣言して名前を転記します。[ASSIGN](../../using/input/README.md#assign) を参照してください。
+- 語の前の `EXTERNAL` と `ASSIGN"EXTERNAL"` は、別のファイルを指すことがあります。Net Express 3.0 と Server Express 1.0 からは最後のハイフンの後を大文字にしたものが名前になるため、`EXTERNAL OUT-FILE` は `FILE` です（HRLHLHPDF209、HRCDRHCDIR1D）。レベル 10 では、変数がマップしない、ハイフンのある語を `OPEN` で拒否します（B2433-90044 の 51 ページ、fhname の 2.3.2）。
+- この `SELECT` か別の `SELECT` で語の前に `DYNAMIC` があれば、どの版でもデータ項目です。
+- `SORT` の作業ファイルは名前で開かれないため、その語は拒否しません。
+- 版ごとのページは [evidence](../../evidence/README.md#mf-assign-undeclared-word) にあります。
+
+HRLHLHPDF209（Server Express 4.0 SP2 の lhpdf209、Object COBOL 4.1 の lrpdf2 も）の一文 "If the DYNAMIC option is used, the word specified for the external file-name is interpreted as external-file-reference" は、同じページ（"the value of literal-1 or data-name-1 ... is the specified file's name"）と BKFHFHNAMES005 に反します。後の二つに従います。
 
 COBDATA はいくつかの場所を示し、区切り文字は Windows では `;`、UNIX では `:` です。上のマップの後で名前に `\` も `/` もないファイルは、これらの場所で探します（Visual COBOL 11.0 の「環境変数」HRENRHENVV01、4.0 から同じ）。
 

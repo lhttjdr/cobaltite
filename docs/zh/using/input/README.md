@@ -602,6 +602,126 @@ PROGRAM PROG
 
 对 Pro*COBOL，这在一个仿照实际做法写的批处理程序上试过：固定格式，有 ORACA 和 WHENEVER，方法 1、2、3 的语句用 STRING 由操作员输入拼成（测试 `pro_cobol_dynamic_sql_of_a_batch_program`）；也在 Guide 中这些方法的示例程序上试过（G 9-7 至 9-17），它们都有 `EXEC ORACLE OPTION (ORACA=YES)`。示例程序的结果相同；描述中给出 Oracle 的错误时，它们像测试中的程序一样显示 ORACA 中的文本、文件和行号。
 
+## ASSIGN
+
+对于 Micro Focus，`ASSIGN` 子句可以不只写一个文件名。
+
+### 程序没有声明的单词
+
+在 `SELECT CUST ASSIGN TO OUT-FILE` 中，单词 `OUT-FILE` 不是文件名。即使程序没有声明，它也是一个数据项，程序要在 `OPEN` 之前把文件名传送给它（HRLHLHPDF209、BKFHFHNAMES005）。如果程序从不这样做，文件就没有名称，而此时会怎样，各版本的手册说法不一。
+
+- 受影响的程序：`ASSIGN TO` 之后是不带引号的单词，程序没有声明它，其他地方也没有它。使用 `ASSIGN"EXTERNAL"` 或在单词前写了 `EXTERNAL` 的程序不受影响；单词就是该 `SELECT` 自己的名称时也不受影响，例如 `SELECT CUST ASSIGN TO CUST` 打开 `CUST`（HRCDRHCDIR1E）。
+- 2.3 Update 1、2.3 Update 2 和 6.0 打开以该单词为名的文件。如果程序针对其中之一，指定版本即可，不必修改程序。这时 `check` 和 `lint` 给出警告 `PRT004`，因为该程序在其他版本中的行为不同。
+
+  ```
+  cobaltite run --dialect MF:2.3U2 PROG.cbl
+  ```
+
+  或者在 `cobaltite.toml` 中：
+
+  ```toml
+  [source]
+  dialect = "MF:2.3U2"
+  ```
+
+  ```
+  cobaltite run --project . PROG.cbl
+  ```
+
+  对于 6.0，`run` 还要求给出存储规则，因为该版本的存储规则未知。使用该方言的规则时写 `--rules MF`，或在 `[source]` 下写 `rules = ["MF"]`：
+
+  ```
+  cobaltite run --dialect MF:6.0 --rules MF PROG.cbl
+  ```
+
+- 在其他所有版本中，以及只写 `MF` 时，执行任何内容之前显示的消息是：
+
+  ```
+  not supported: a file assigned to OUT-FILE, which the program neither declares nor has anywhere else, so that it never gets the name of a file: if OUT-FILE is the name, write the literal "OUT-FILE" in place of the word, else declare OUT-FILE and move the name to it before OPEN … (UFI027 unspecified.files.assigned-word-only, unknown: …)
+  ```
+
+- 如果该单词就是文件名：把同一名称写成文字。它在所有版本中都有效，文件也相同，这里是 `OUT-FILE`。只替换这个单词：它前面的 `PRINTER` 要保留，例如 `ASSIGN TO PRINTER "OUT-FILE"`，否则文件的字节会不同。
+
+  ```cobol
+             SELECT CUST ASSIGN TO "OUT-FILE".
+  ```
+
+- 如果应当由程序选择文件：声明该数据项，并在 `OPEN` 之前把名称传送给它。
+
+  ```cobol
+             SELECT CUST ASSIGN TO OUT-FILE.
+        * …
+         WORKING-STORAGE SECTION.
+         01  OUT-FILE            PIC X(255).
+        * …
+             MOVE "OUT-FILE" TO OUT-FILE
+             OPEN OUTPUT CUST
+  ```
+
+- 如果不想修改源程序，可以这样设置。它打开以该单词为名的文件，并给出警告，因为没有手册保证这一点。在 `cobaltite.toml` 中：
+
+  ```toml
+  [source]
+  dialect = "mf"
+
+  [unspecified]
+  rules = { UFI027 = "unguaranteed" }
+  ```
+
+  并运行该项目：
+
+  ```
+  cobaltite run --project . PROG.cbl
+  ```
+
+  或者在命令行中：
+
+  ```
+  cobaltite run --dialect MF --unspecified UFI027=unguaranteed PROG.cbl
+  ```
+
+- 在单词前写 `EXTERNAL` 也会被接受，但可能打开另一个文件：名称转为大写，并且从 Net Express 3.0 和 Server Express 1.0 起，只有最后一个连字符之后的部分有效（HRLHLHPDF209）。在 COBOL 3.2、Object COBOL 4.1 和级别 10 中，带连字符的单词如果没有环境变量给出其文件，就在 `OPEN` 时被拒绝，因为它们的手册没有说明是哪个文件。`ASSIGN"EXTERNAL"`（HRCDRHCDIR1D）对其后的每个 `SELECT` 都这样处理，包括使用已声明数据项的 `SELECT`，这时不再使用数据项的值。
+
+  | 子句（从 Net Express 3.0 和 Server Express 1.0 起） | 文件 |
+  | --- | --- |
+  | `ASSIGN TO "OUT-FILE"` | `OUT-FILE` |
+  | `ASSIGN TO EXTERNAL OUT-FILE` | `FILE` |
+  | `ASSIGN TO "listing"` | `listing` |
+  | `ASSIGN TO EXTERNAL listing` | `LISTING` |
+
+### 级别 10 以前未声明数据项的大小
+
+编译器为没有声明的单词生成的数据项是 `PIC X(255)`，在 COBOL 3.2 和 Object COBOL 4.1 中是 `PIC X(65)`。更长的名称会被截断。对于级别 1 到 9，没有手册说明其大小。
+
+- 受影响的程序：使用 `--dialect MF:1` 到 `MF:9`，并且 `ASSIGN` 中有没有声明的单词，包括 `DYNAMIC` 之后的单词。
+- 执行任何内容之前显示的消息：
+
+  ```
+  not supported: a file assigned to OUT-FILE, which the program does not declare, in a level before 10, as no page tells the size of the item which the compiler then makes, to which a longer name is cut: declare OUT-FILE … (UFI032 unspecified.files.assigned-item-size, unknown: …)
+  ```
+
+- 改写方法：像上面的例子那样，用所需的大小声明该数据项。
+- 如果不想修改源程序，可以这样设置。它按 `PIC X(65)` 处理，并给出警告。`run` 还需要存储规则，因为这些级别的存储规则未知；这里使用该方言的规则 `MF`。在 `cobaltite.toml` 中：
+
+  ```toml
+  [source]
+  dialect = "MF:9"
+  rules = ["MF"]
+
+  [unspecified]
+  rules = { UFI032 = "unguaranteed" }
+  ```
+
+  ```
+  cobaltite run --project . PROG.cbl
+  ```
+
+  或者在命令行中：
+
+  ```
+  cobaltite run --dialect MF:9 --rules MF --unspecified UFI032=unguaranteed PROG.cbl
+  ```
+
 ## Micro Focus 的指令
 
 不读 Micro Focus IDE 的项目文件（`.cblproj`、`.mfproj`），也不读其项目属性中的设置，例如其中的 `DIALECT`。这类设置所表达的内容，写成 Micro Focus 的指令：每条指令是 `$SET` 之后的文本，写在 `cobaltite.toml` 或命令行中。它们只用于方言 `mf`。

@@ -1149,7 +1149,10 @@ fn files() {
 ///   (HRLHLHPDF209), and without one the platform tells the file (HRCDRHCDIR1E); the item after DYNAMIC has the name.
 /// - IBM: what follows the last hyphen (p. 142 of SC27-8713-03). A work file of SORT names no file.
 /// - GnuCOBOL (measured, cobc 3.2): an item of that name, which the compiler makes where the program does not declare it, and
-///   which the program can change. Of Micro Focus a word which is no item is the name as it is written.
+///   which the program can change. So does the compiler of Micro Focus (HRLHLHPDF209; BKFHFHNAMES005), also after PRINTER: the
+///   program sets the item before OPEN. The file-name of the SELECT itself is the name of the file (HRCDRHCDIR1E).
+/// - Of several names of Micro Focus the first counts, "subsequent assignments ... are documentary only", and a name with a
+///   qualifier is an item (HRLHLHPDF209).
 #[test]
 fn files_assigned_to_words_hrlhlhpdf209_hrcdrhcdir1d() {
     let root = std::env::temp_dir().join(format!("cobaltite-graph-assign-words-{}", std::process::id()));
@@ -1162,7 +1165,7 @@ fn files_assigned_to_words_hrlhlhpdf209_hrcdrhcdir1d() {
         let description = if sort { "SD" } else { "FD" };
         let source = format!(
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO {assign}.\n\
-             DATA DIVISION.\nFILE SECTION.\n{description} F.\n01 R PIC X(10).\nWORKING-STORAGE SECTION.\n01 WS-NAME PIC X(8).\nPROCEDURE DIVISION.\n    STOP RUN.\n"
+             DATA DIVISION.\nFILE SECTION.\n{description} F.\n01 R PIC X(10).\nWORKING-STORAGE SECTION.\n01 WS-NAME PIC X(8).\n01 G.\n05 N PIC X(8).\nPROCEDURE DIVISION.\n    STOP RUN.\n"
         );
         std::fs::write(root.join("src/w.cbl"), source).unwrap();
         analyze(&root, &out);
@@ -1177,6 +1180,7 @@ fn files_assigned_to_words_hrlhlhpdf209_hrcdrhcdir1d() {
     };
     let external = "directives = ['ASSIGN\"EXTERNAL\"']\n";
     let dynamic = "directives = ['ASSIGN\"DYNAMIC\"']\n";
+    let accepted = "\n[unspecified]\nrules = { UFI027 = \"unguaranteed\" }\n";
     for (dialect, directives, assign, file) in [
         ("mf", "", "EXTERNAL dataf", Some("DATAF")),
         ("mf", "", "EXTERNAL UT-S-MASTER", Some("MASTER")),
@@ -1185,7 +1189,22 @@ fn files_assigned_to_words_hrlhlhpdf209_hrcdrhcdir1d() {
         ("mf", external, "WS-NAME", Some("NAME")),
         ("mf", external, "DYNAMIC WS-NAME", None),
         ("mf", dynamic, "WS-NAME", None),
-        ("mf", dynamic, "dataf", Some("dataf")),
+        ("mf", dynamic, "dataf", None),
+        ("mf", "", "dataf", None),
+        ("mf", "", "UT-S-MASTER", None),
+        ("mf", "", "PRINTER dataf", None),
+        ("mf", "", "PRINTER WS-NAME", None),
+        ("mf", "", "F", Some("F")),
+        ("mf", "", "PRINTER F", Some("F")),
+        ("mf", "", "\"one.dat\" \"two.dat\"", Some("one.dat")),
+        ("mf", "", "\"one.dat\" WS-NAME", Some("one.dat")),
+        ("mf", "", "WS-NAME \"two.dat\"", None),
+        ("mf", "", "dataf \"two.dat\"", None),
+        ("mf", "", "PRINTER \"one.dat\" \"two.dat\"", Some("one.dat")),
+        ("mf", "", "PRINTER N OF G \"two.dat\"", None),
+        ("mf", "", "EXTERNAL UT-S-MASTER dataf", Some("MASTER")),
+        ("mf", external, "UT-S-MASTER \"two.dat\"", Some("MASTER")),
+        ("mf", "", "DYNAMIC WS-NAME \"two.dat\"", None),
         ("mf", "", "DYNAMIC WS-NAME", None),
         ("mf", "", "\"Mixed.dat\"", Some("Mixed.dat")),
         ("mf", "", "PRINTER \"out.txt\"", Some("out.txt")),
@@ -1195,6 +1214,19 @@ fn files_assigned_to_words_hrlhlhpdf209_hrcdrhcdir1d() {
         ("ibm", "", "WS-NAME", Some("NAME")),
         ("gc", "", "WS-NAME", None),
         ("gc", "", "dataf", None),
+        // A word which only ASSIGN has: the name of the file by the page of 2.3 Update 1, 2.3 Update 2 and 6.0, else the point UFI027,
+        // which the policy of the project decides.
+        ("mf:2.3U1", "", "dataf", Some("dataf")),
+        ("mf:2.3U2", "", "UT-S-MASTER", Some("UT-S-MASTER")),
+        ("mf:6.0", "", "PRINTER dataf", Some("dataf")),
+        ("mf:2.3U2", "", "DYNAMIC dataf", None),
+        ("mf:2.3U2", "", "WS-NAME", None),
+        ("mf:2.3", "", "dataf", None),
+        ("mf:7.0", "", "dataf", None),
+        ("mf", accepted, "dataf", Some("dataf")),
+        ("mf", accepted, "DYNAMIC dataf", None),
+        ("mf", accepted, "WS-NAME", None),
+        ("mf", "\n[unspecified]\nrules = { UFI027 = \"measured\" }\n", "dataf", None),
     ] {
         let expected = (file.map(|f| format!("file:{f}")).into_iter().collect::<Vec<_>>(), file.is_none());
         assert_eq!(named(dialect, directives, assign, false), expected, "{dialect} {directives}{assign}");

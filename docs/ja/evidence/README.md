@@ -1737,3 +1737,42 @@ Micro Focus には 2 種類あります。呼び出しプロトタイプ（`PROG
   - Bing：検索と関係のない結果か、COBOL と関係のない結果。
   - Yahoo! JAPAN：既知のページだけ。中国語では amc.rocketsoftware.co.jp の HRLHLHEXAM01 だけ。
   - community.rocketsoftware.com：読める結果なし。
+
+<a id="mf-assign-undeclared-word"></a>
+## Micro Focus：プログラムが宣言していない ASSIGN の語
+
+`EXTERNAL` も `ASSIGN"EXTERNAL"` もないとき、`ASSIGN TO` の後の宣言していない語は、コンパイラが作り、プログラムが値を入れるデータ項目です。既定の `ASSIGN"DYNAMIC"` が語を何とするかは、`ASSIGN` 指令のページが版によって食い違います。これが問題になるのは、プログラムのほかの場所にその語がなく、値を入れられないときだけです（`UFI027`）。
+
+| 版 | HRCDRHCDIR1D：`DYNAMIC` のとき句に入るもの |
+|---|---|
+| Enterprise Developer 2.1、2.2、2.2 Update 1 | 記述なし（"EXTERNALまたはDYNAMIC"） |
+| Enterprise Developer 2.2 Update 2、2.3 | データ名またはリテラル |
+| Enterprise Developer 2.3 Update 1、2.3 Update 2、Visual COBOL 2.3 Update 2 | 外部ファイル参照 |
+| Enterprise Developer と Visual COBOL 3.0、4.0、5.0 | データ名またはリテラル |
+| Enterprise Developer と Visual COBOL 6.0 | 外部ファイル参照 |
+| Enterprise Developer と Visual COBOL 7.0 から 9.0、10.0、11.0 | データ名またはリテラル |
+
+- 表は日本語のページによります。7.0 の英語のページ（docs-be.rocketsoftware.com の `enterprisedeveloper_dg4_70_html` と `visualcobol_dg4_70_html`）は日本語の 7.0 と同じです："DYNAMIC The ASSIGN clause contains a data name or literal"、"EXTERNAL the ASSIGN clause contains an external-file-reference"。
+- 古い製品は 2 つの語を挙げるだけです：Object COBOL 4.1 と Server Express 1.0 から 5.1 の cyadir、REUZE Developer 6.0d の rhcdir1d、COBOL 3.2 の System Reference Vol 2。既定はどれも `ASSIGN"DYNAMIC"` です。
+- データ項目であること（すべての版）：HRLHLHPDF209（"your COBOL system declares it implicitly"）、古い製品の lhpdf209 と lrpdf2、BKFHFHNAMES005 と fhname（`OPEN` の前に "the program must give a value to the data item"）、B2433-90044 の Dynamic File Assignment。
+
+項目の大きさ（長い名前はこれで切られます）を述べたページはレベル 10 からで、それより前は `UFI032` です。
+
+| 版 | 大きさ | ページ |
+|---|---|---|
+| レベル 1、LEVEL II COBOL | 記述なし："file-identifier will be implicitly defined if it is not explicitly defined" | Language Reference 09-01991-08 の 5-11 と 7-13 ページ。1984 年 2 月の版にも同じ規則 |
+| レベル 2 から 9 | マニュアルが見つからない | |
+| レベル 10、COBOL 3.2 | "an implicit definition of pic x(65)" | B2433-90044 の Dynamic File Assignment |
+| レベル 10、Object COBOL 4.1 | PIC X(65) | fhname の 2.2.2 |
+| Net Express 3.0 と Server Express 1.0 から | PIC X(255) | fhname、BKFHFHNAMES005 |
+
+次の検索では、レベル 10 より前の大きさは見つかりませんでした。COBOL 3.2 の Compatibility Guide、User Guide、Language Reference とリリースノート。ウェブでの COBOL/2、COBOL 3.0、3.1 と "implicit definition"、PIC X(65) の検索（英語、日本語、中国語。Yahoo! JAPAN、Google、Bing の結果は B2433-90044 のページ、Server Express 4.0 の fhname、Visual COBOL）。
+
+次の検索では、値を入れていない項目で `OPEN` が何をするかも、2.3 Update 1、2.3 Update 2、6.0 の英語のページも見つかりませんでした。
+
+- docs-be.rocketsoftware.com：2.3、6.0、12.0 について試した bundle では `HRCDRHCDIR1D` は 404。microfocus.com：404、またはブランドの紹介ページへの転送。Wayback Machine にこれらのアドレスの写しはなく、ページ名での検索はタイムアウト。
+- ウェブ検索（英語、日本語、中国語）：
+  - Yahoo! JAPAN：Server Express 4.0 の fhname、BKFHFHNAME、HRLHLHPDF209 とその REUZE のページで、どれも既知。中国語では結果なし。
+  - Google：REUZE のページ。
+  - Bing：GnuCOBOL についての報告で、Micro Focus の証拠にはならない。
+  - DuckDuckGo は画像による確認を返し、回避していません。

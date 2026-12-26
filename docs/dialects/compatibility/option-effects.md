@@ -761,8 +761,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   `PRTOUT`.
   - Spelling: `ASSIGN-PRINTER()` in every version, `ASSIGN-PRINTER""` from 2.3 Update 1 on; before it `""` is refused.
   - `PRINT-EXT"ext"` (HRCDRHCDIR58) adds `.ext`, as it is written, to that name only. `NOPRINT-EXT` is the default.
-  - A name in the clause wins (HRLHLHPDF209): a literal, an item, or a word that names no item. The directives then do
-    nothing.
+  - A name in the clause wins (HRLHLHPDF209): a literal, or an item, which the compiler makes where the program does not
+    declare it ([execution.md](execution.md)). The directives then do nothing.
   - The filename mapping (`dd_`, `COBDATA`) applies to the name (BKCGCGRMCIS002F004), with its extension: `PRTOUT` with
     `PRINT-EXT"PRN"` is mapped by `dd_PRTOUT.PRN`, not by `dd_PRTOUT` (HRCDRHCDIR58, BKFHFHNAMEU002).
   - Both directives count from their `$SET` on, also between two `SELECT`s.
@@ -784,8 +784,9 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - `PRINTER-1` is the second printer (HRLHLHPDF209), since T0640: without a name the file `LPT2` on UNIX, mapped by `dd_LPT2`
     (15.2.3 of prdevc), and refused on Windows and without a platform; with a name as `PRINTER`. No page tells whether
     `ASSIGN-PRINTER()` names its file too, the point `UFI023`, which `unguaranteed` takes as for `PRINTER`. There is no
-    `PRINTER-2`: that is a name as any other.
-  - Refused: `ASSIGN-PRINTER"filename"`, and several names after `PRINTER`.
+    `PRINTER-2`: that is an item as any other.
+  - Of several names after `PRINTER` the first counts (HRLHLHPDF209).
+  - Refused: `ASSIGN-PRINTER"filename"`.
   - No page tells three things, which are points of the registry: the case of the letters where the `SELECT` has lower-case
     ones (`UFI016`; `unguaranteed` takes them as written), a hyphen with `ASSIGN"EXTERNAL"` (`UFI017`), and a `PRINT-EXT` with
     a period, a separator, a colon or a space, or beyond 255 bytes (`UFI018`). No level accepts the last two.

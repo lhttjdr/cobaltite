@@ -608,7 +608,27 @@ Java 还没有 3.2 的步骤：`MF:3.2` 或只给级别 10 的文件在翻译程
 - Server Express 4.0 SP1（`MF:SX4.0SP1`）：其英文 File Handling 不在任何镜像上，Wayback Machine 也没有存档。其日文 fhname 与 2.2 的字节相同，而 Server Express 5.0 和 5.1 的日文页仍写第一个元素、英文页已写每个元素，所以 2.2 之后的日文页不能说明步骤。
 - 级别 1 到 9：有 `dd_` 映射（DG/UX 的 COBOL 4.0.5），但没有找到其步骤的页面，所以上面每种步骤都算。
 
-`ASSIGN TO DYNAMIC data-item` 在打开文件时从数据项取文件名（HRLHLHPDF209；BKFHFHNAMES005 及其示例 HHFLCHNAME02），并像其他数据项的内容一样映射，即用 `dd_` 和 `DD_`，不用只有名字的变量。它不能带常量（HRLHLHPDF209）。程序没有声明该数据项时，Micro Focus 的编译器会自动生成一个 PIC X(255) 的数据项（BKFHFHNAMES005），Cobaltite 也这样做：在工作存储节中生成一个 77 级、不带 VALUE 的数据项，程序可以向它 MOVE。HRLHLHPDF209（以及 Server Express 4.0 SP2 的 lhpdf209、Object COBOL 4.1 的 lrpdf2）中的一句 "If the DYNAMIC option is used, the word specified for the external file-name is interpreted as external-file-reference" 与同一页（"the value of literal-1 or data-name-1 ... is the specified file's name"）和 BKFHFHNAMES005 相矛盾；这里遵循后两者。
+`ASSIGN TO DYNAMIC data-item` 在打开文件时从数据项取文件名（HRLHLHPDF209；BKFHFHNAMES005 及其示例 HHFLCHNAME02），并像其他数据项的内容一样映射，即用 `dd_` 和 `DD_`，不用只有名字的变量。它不能带常量（HRLHLHPDF209）。程序没有声明该数据项时，Micro Focus 的编译器会自动生成一个 PIC X(255) 的数据项（BKFHFHNAMES005），Cobaltite 也这样做：在工作存储节中生成一个 77 级、不带 VALUE 的数据项，程序可以向它 MOVE。没有 `DYNAMIC` 时也是如此，在 `PRINTER` 之后同样，除非指定了 `ASSIGN"EXTERNAL"`（HRLHLHPDF209、HRCDRHCDIR1D）：
+
+- `SELECT F ASSIGN TO OUTNAME` 打开的是程序放进 `OUTNAME` 的文件名，无论该数据项是否声明，而不是名为 `OUTNAME` 的文件。
+- 程序必须在 `OPEN` 之前给该数据项赋值（BKFHFHNAMES005）。没有赋值时文件名全是空格，没有页面说明此时会怎样，运行在 `OPEN` 处以该信息结束。
+- 该数据项的大小如下，带 `DYNAMIC` 时也一样：
+  - 从 Net Express 3.0 和 Server Express 1.0 起是 PIC X(255)（Net Express 3.0 到 5.1、Server Express 1.0 到 5.1 的 fhname，BKFHFHNAMES005）。
+  - 级别 10 的 COBOL 3.2（System Reference Vol 1，B2433-90044 的 Dynamic File Assignment）和 Object COBOL 4.1（fhname 的 2.2.2）是 PIC X(65)。
+  - 级别 1 到 9：没有页面说明其大小，是点 `UFI032`，默认在执行任何内容之前拒绝。`unguaranteed` 按 PIC X(65) 处理。
+- `SELECT` 自己的文件名（`SELECT F ASSIGN TO F`）就是文件的名字，与 `select filename-1 assign to printer filename-1` 相同（HRCDRHCDIR1E）。其他文件的名字被拒绝。
+
+只在 `ASSIGN` 中出现的单词永远得不到值，而各版本的页面对它说法不一。例如程序既没有声明 `OUTNAME`，语句和报表的 `SOURCE` 中也没有它时的 `SELECT F ASSIGN TO OUTNAME`。
+
+- 2.3 Update 1、2.3 Update 2 和 6.0：文件名就是所写的单词。这些版本的 HRCDRHCDIR1D 说，在默认的 `ASSIGN"DYNAMIC"` 下子句中是外部文件引用。由于其他版本不同，`check` 和 `lint` 会给出警告 `PRT004`。
+- 其他所有版本：点 `UFI027`，默认在执行任何内容之前拒绝。那里的 HRCDRHCDIR1D 说它是数据名，而没有页面说明程序无法赋值的数据项在 `OPEN` 时会怎样。`unguaranteed` 打开以该单词为名的文件。
+- 要在所有版本中打开以该单词为名的文件，请写成文字 `ASSIGN TO "OUTNAME"`，或声明该数据项并把名称传送给它。见 [ASSIGN](../../using/input/README.md#assign)。
+- 单词前的 `EXTERNAL` 和 `ASSIGN"EXTERNAL"` 可能指向另一个文件：从 Net Express 3.0 和 Server Express 1.0 起，它们取最后一个连字符之后的部分并转为大写，所以 `EXTERNAL OUT-FILE` 是 `FILE`（HRLHLHPDF209、HRCDRHCDIR1D）。在级别 10 中，没有变量映射的带连字符单词在 `OPEN` 时被拒绝（B2433-90044 第 51 页，fhname 的 2.3.2）。
+- 在这个或另一个 `SELECT` 中，单词前有 `DYNAMIC` 时，它在所有版本中都是数据项。
+- `SORT` 的工作文件不按名字打开，所以它的单词不会被拒绝。
+- 各版本的页面见 [evidence](../../evidence/README.md#mf-assign-undeclared-word)。
+
+HRLHLHPDF209（以及 Server Express 4.0 SP2 的 lhpdf209、Object COBOL 4.1 的 lrpdf2）中的一句 "If the DYNAMIC option is used, the word specified for the external file-name is interpreted as external-file-reference" 与同一页（"the value of literal-1 or data-name-1 ... is the specified file's name"）和 BKFHFHNAMES005 相矛盾；这里遵循后两者。
 
 COBDATA 给出若干位置，Windows 上以 `;` 分隔，UNIX 上以 `:` 分隔；经过上述映射后名字中不含 `\` 或 `/` 的文件，在这些位置中查找（Visual COBOL 11.0 的「環境変数」HRENRHENVV01，4.0 起相同）。
 

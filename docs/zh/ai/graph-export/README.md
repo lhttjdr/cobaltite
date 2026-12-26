@@ -4,7 +4,7 @@
 
 相关：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文档目录](../../README.md#文档目录)
 
-状态：格式 18（2026-12-26：在格式 17 基础上，ASSIGN 用词给出的文件名也写入图中，见[程序之间](#程序之间)；格式 17，2026-12-26：在格式 16 基础上，`CONNECT` 的 `text` 中密码写作 `***`，见[密码](#密码)；格式 16，2026-12-26：在格式 15 基础上，SQL 语句的 `unknown` 有了 `sql-text` 和 `sql-name`，列按其所在的查询确定，见[未知](#未知)；格式 15，2026-12-26：在格式 14 基础上，IBM MQ 结构的字段在指针之后和选项结构中也加以区分，字段的使用带 `mq_version` 和 `implicit: true`，`CALL 'MQCTL'` 指向 `routine:MQCTL` 而不再是缺失的程序，见 [IBM MQ](#ibm-mq)；格式 14，2026-12-25：在格式 13 基础上，版本的存储规则未知时不写偏移、长度和组的大小，见[存储规则未知](#存储规则未知)；格式 13，2026-12-23：在格式 12 基础上，类的工厂、对象、`CLASS-OBJECT` 和方法有了各自的 ID，见 [ID](#id)；格式 12，2026-12-22：在加入 IBM MQ 调用的格式 11 基础上，`REACHES` 改为经过共享的 `Definitions` 顶点，见[数据流](#数据流)），2026-12-21 已实现（大小与速度见[压缩与速度](speed.md#压缩与速度)）。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
+状态：格式 18。旧格式的基础层会被拒绝，请用 `analyze -o` 重新写。大小与速度见[压缩与速度](speed.md#压缩与速度)。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -314,9 +314,11 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - ASSIGN 同一名字的两个程序共享这个 `File` 顶点；
   - 文件名就是 `cobaltite run` 打开文件时所用的名字，不考虑环境对名字的映射：
     - 字面量，照原写法；Micro Focus 忽略名字前的 PRINTER；
+    - Micro Focus 的一个 ASSIGN 有多个名字时，取第一个；
     - 外部名：词中最后一个连字符之后的部分，转为大写。EXTERNAL 之后的词、Micro Focus 指定 ASSIGN"EXTERNAL" 时的所有词，以及 IBM 的词都是如此：`UT-S-MASTER` 为 `file:MASTER`；
-    - Micro Focus 未指定 ASSIGN"EXTERNAL" 时不是数据项的词，照原写法。
-  - 名字在数据项中（值要到运行时才知道；GnuCOBOL 把未声明的词也作为数据项）、PRINTER 之后没有名字、一个 ASSIGN 有多个名字时，记为[未知](#未知)。
+    - Micro Focus 未指定 ASSIGN"EXTERNAL" 时，SELECT 自己的文件名，照原写法。
+    - 只在 ASSIGN 中出现的单词，照原样：Micro Focus 2.3 Update 1、2.3 Update 2 和 6.0，以及项目的 `[unspecified]` 接受 `UFI027` 的其他版本（[execution.md](../../dialects/compatibility/execution.md)）；否则为 unknown；
+  - 名字在数据项中（值要到运行时才知道；GnuCOBOL 以及未指定 ASSIGN"EXTERNAL" 的 Micro Focus 把未声明的词也作为数据项）、PRINTER 之后没有名字、其他方言的一个 ASSIGN 有多个名字时，记为[未知](#未知)。
   - SORT 工作文件的 SD 既没有 ASSIGNED_TO，也没有 `unknown`。
 - **SQL：**
   - `READS` 和 `WRITES` 从 EXEC SQL 语句指向表，语句写出列名时也指向列；

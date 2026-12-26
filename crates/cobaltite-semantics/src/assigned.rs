@@ -8,7 +8,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_rules::VariableContents;
 
 use crate::syntax::text_of;
-use crate::{Outcome, Program};
+use crate::{Definition, Outcome, Program};
 
 /// How an ASSIGN clause names the file, before it is asked whether a word is a data item.
 pub enum AssignedTo {
@@ -20,7 +20,10 @@ pub enum AssignedTo {
     Dynamic(Rc<Tree>),
     /// [MF] The `diskClause` of PRINTER or PRINTER-1 without the name of a file.
     Printer(Rc<Tree>),
-    /// Something which is not executed, as several names or a device: the node which is refused.
+    /// [MF] A name and its qualifier, also after PRINTER, PRINTER-1 or DYNAMIC, which is a data item: "All data-names can be
+    /// qualified" (HRLHLHPDF209).
+    Qualified(Rc<Tree>, Rc<Tree>),
+    /// Something which is not executed, as several names of another dialect or a device: the node which is refused.
     Other(Rc<Tree>),
 }
 
@@ -35,18 +38,31 @@ pub enum FileName {
     Unknown,
 }
 
+/// [MF] What a word stands for which only ASSIGN has: see [`Program::only_assigned`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OnlyAssigned {
+    /// Nothing: the work file of SORT and MERGE is not opened by a name.
+    WorkFile,
+    /// The file with the name of the word, by HRCDRHCDIR1D of this version.
+    File(&'static str),
+    /// No page tells: the point UFI027.
+    Unsettled,
+}
+
 impl Program {
     /// What `clause`, an `assignClause` of a file of this program, assigns it to.
     ///
-    /// [MF] PRINTER and PRINTER-1 are ignored before the name of a file (HRLHLHPDF209 of Enterprise Developer 2.1).
+    /// [MF] PRINTER and PRINTER-1 are ignored before the name of a file, and of several names "the first assignment takes
+    /// effect", "subsequent assignments within any one ASSIGN clause are documentary only" (HRLHLHPDF209 of Enterprise
+    /// Developer 2.1).
     pub fn assigned_to(&self, clause: &Rc<Tree>) -> AssignedTo {
         let Some(to) = clause.child_named("assignToClause") else { return AssignedTo::Other(clause.clone()) };
         if let Some(device) = self.printer(clause) {
             let names: Vec<Rc<Tree>> = parts(&device).into_iter().filter_map(|p| if let Part::Node(n) = p { Some(n) } else { None }).collect();
             return match names.as_slice() {
                 [] => AssignedTo::Printer(device),
-                [name] => AssignedTo::Named(name.clone()),
-                _ => AssignedTo::Other(clause.clone()),
+                [name, qualifier, ..] if qualifier.is_node_named("qualifier") => AssignedTo::Qualified(name.clone(), qualifier.clone()),
+                [name, ..] => AssignedTo::Named(name.clone()),
             };
         }
         let (mut words, mut nodes) = (Vec::new(), Vec::new());
@@ -62,7 +78,15 @@ impl Program {
             [w] if w == "EXTERNAL" || w == "DYNAMIC" && self.maps_file_names() => w.as_str(),
             _ => return AssignedTo::Other(clause.clone()),
         };
-        let [name] = nodes.as_slice() else { return AssignedTo::Other(to) };
+        let name = match nodes.as_slice() {
+            [name] => name,
+            // After EXTERNAL there is a COBOL word, not a data-name (HRLHLHPDF209).
+            [name, qualifier, ..] if qualifier.is_node_named("qualifier") && self.maps_file_names() => {
+                return if word == "EXTERNAL" { AssignedTo::Other(clause.clone()) } else { AssignedTo::Qualified(name.clone(), qualifier.clone()) };
+            }
+            [first, ..] if self.maps_file_names() => first,
+            _ => return AssignedTo::Other(to),
+        };
         match word {
             "" => AssignedTo::Named(name.clone()),
             "DYNAMIC" => AssignedTo::Dynamic(name.clone()),
@@ -93,6 +117,11 @@ impl Program {
     /// The name of the file which `clause` tells, by the rule with which the lowering opens it: a literal, the external name of a
     /// word, in upper case (HRLHLHCLANU005), or a word which is no item, as it is written.
     ///
+    /// [MF] A word which the program does not declare is an item all the same, which the compiler makes and the program sets
+    /// before OPEN (HRLHLHPDF209; BKFHFHNAMES005): its value is not known here. Not so the name of the file itself, see
+    /// [`Program::assigns_own_name`], and a word which nothing sets, where the page of the version or the policy makes it the
+    /// name, see [`Program::only_assigned`].
+    ///
     /// COBOL 3.2 and Object COBOL 4.1 map the external name by what is after the last hyphen too, though they do not tell which
     /// file is opened when nothing maps it.
     pub fn file_name(&self, clause: &Rc<Tree>) -> FileName {
@@ -103,33 +132,124 @@ impl Program {
             AssignedTo::Named(name) => match name.name().unwrap_or_default() {
                 "literal" => FileName::Literal(text_of(&name)),
                 "name" | "dataName" => match self.assigns_to_items(&name) {
-                    Some(true) if self.is_item(&name) => FileName::Unknown,
+                    Some(true) if self.is_item(&name) => match self.only_assigned(clause, &name) {
+                        Some(OnlyAssigned::File(_)) => FileName::Word(text_of(&name)),
+                        Some(OnlyAssigned::Unsettled) if self.accepts_assigned_word() => FileName::Word(text_of(&name)),
+                        _ => FileName::Unknown,
+                    },
+                    // It names something else, and the lowering refuses it.
+                    Some(true) if self.maps_file_names() && !self.assigns_own_name(clause, &name) => FileName::Unknown,
                     Some(true) => FileName::Word(text_of(&name)),
                     Some(false) => external(&name),
                     None => FileName::Unknown,
                 },
                 // A device of another dialect with a name after it, such as DISK of RM/COBOL.
-                _ => only_literal(&name),
+                _ => self.literal_of(&name),
             },
             AssignedTo::External(name) => external(&name),
-            AssignedTo::Dynamic(_) | AssignedTo::Printer(_) | AssignedTo::Other(_) => FileName::Unknown,
+            AssignedTo::Dynamic(_) | AssignedTo::Printer(_) | AssignedTo::Qualified(..) | AssignedTo::Other(_) => FileName::Unknown,
         }
     }
 
-    /// Whether `name`, in an ASSIGN clause, is an item of this program, or a GLOBAL one around it.
+    /// [MF] What `name`, a word in `clause` without EXTERNAL or DYNAMIC, stands for when the program neither declares it nor has it
+    /// outside its ASSIGN clauses, so that it could never set it; `None` for any other word.
+    ///
+    /// The pages disagree on such a word. By HRLHLHPDF209 and BKFHFHNAMES005 it is an item, which "the program must give a value"
+    /// before OPEN. HRCDRHCDIR1D of 2.3 Update 1, 2.3 Update 2 and 6.0 describes ASSIGN"DYNAMIC", the default, as the clause having
+    /// an external file reference, and EXTERNAL as it having a data-name or literal; that of the other versions has them the other
+    /// way round.
+    pub fn only_assigned(&self, clause: &Rc<Tree>, name: &Rc<Tree>) -> Option<OnlyAssigned> {
+        let word = text_of(name);
+        let is_made = |i: &crate::DataItem| i.name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(&word)) && self.is_made_by_assign(i);
+        let made = self.items.iter().position(is_made)?;
+        let is_used = self.references.iter().any(|r| {
+            r.name.eq_ignore_ascii_case(&word) && matches!(r.outcome, Outcome::Resolved(t) if t.definition == Definition::Item(made)) && !is_in_assign(&r.node)
+        });
+        // DYNAMIC before it in another SELECT makes it an item there, so it is one here.
+        let clause_of = |f: &crate::File| crate::syntax::first_below(f.select.as_ref()?, "assignClause");
+        let is_dynamic = |c: &Rc<Tree>| matches!(self.assigned_to(c), AssignedTo::Dynamic(n) if text_of(&n).eq_ignore_ascii_case(&word));
+        if is_used || self.files.iter().filter_map(clause_of).any(|c| is_dynamic(&c)) {
+            return None;
+        }
+        if self.files.iter().any(|f| f.is_sort_file && clause_of(f).is_some_and(|c| Rc::ptr_eq(&c, clause))) {
+            return Some(OnlyAssigned::WorkFile);
+        }
+        Some(self.settings.rules.assigned_word_is_file().map_or(OnlyAssigned::Unsettled, OnlyAssigned::File))
+    }
+
+    /// [MF] Whether `item` is one which the compiler makes for a word in ASSIGN (BKFHFHNAMES005): it has that word as its declaration.
+    pub fn is_made_by_assign(&self, item: &crate::DataItem) -> bool {
+        item.name_node.as_ref().is_some_and(is_in_assign)
+    }
+
+    /// Whether the policy takes the word of UFI027 as the name of the file.
+    fn accepts_assigned_word(&self) -> bool {
+        use cobaltite_rules::unspecified::{registry, Decision};
+        matches!(registry().decide("UFI027", &self.settings.rules.unspecified), Decision::Accept { .. })
+    }
+
+    /// The remark of each word which is the name of the file by the page of the version ([`OnlyAssigned::File`]): lint PRT004.
+    pub(crate) fn remark_assigned_words(&mut self) {
+        let mut found = Vec::new();
+        for file in &self.files {
+            let Some(clause) = file.select.as_ref().and_then(|s| crate::syntax::first_below(s, "assignClause")) else { continue };
+            let AssignedTo::Named(name) = self.assigned_to(&clause) else { continue };
+            if !matches!(name.name(), Some("name" | "dataName")) || self.assigns_to_items(&name) != Some(true) {
+                continue;
+            }
+            if let Some(OnlyAssigned::File(version)) = self.only_assigned(&clause, &name) {
+                found.push((name, version));
+            }
+        }
+        for (name, version) in found {
+            let word = text_of(&name);
+            let text = format!(
+                "{word} is taken as the name of the file, as ASSIGN\"DYNAMIC\" makes it an external file reference (HRCDRHCDIR1D of {version}); \
+                 in other versions it is a data item which the program has to set (HRCDRHCDIR1D, HRLHLHPDF209): write the name as a literal, \"{word}\", or declare \
+                 {word} and move the name to it"
+            );
+            self.issue(crate::Certainty::Remark, crate::remarks::ASSIGNED_WORD, &name, text);
+        }
+    }
+
+    /// Whether `name`, in the `assignClause` `clause`, is the file-name of its own SELECT. [MF] It is then the name of the file as
+    /// it is written: `select filename-1 assign to printer filename-1` has "the filename used in your COBOL program" as "the
+    /// filename for your output" (HRCDRHCDIR1E, sej1742953123279), and PRINTER before a name is ignored (HRLHLHPDF209).
+    pub fn assigns_own_name(&self, clause: &Rc<Tree>, name: &Rc<Tree>) -> bool {
+        let mut around = clause.parent();
+        while let Some(node) = around {
+            if let Some(file) = node.child_named("selectClause").and_then(|s| s.child_named("fileName")) {
+                return text_of(&file).eq_ignore_ascii_case(&text_of(name));
+            }
+            around = node.parent();
+        }
+        false
+    }
+
+    /// The literal after a device, the only name there or, for Micro Focus, the first.
+    fn literal_of(&self, device: &Rc<Tree>) -> FileName {
+        let names: Vec<Rc<Tree>> = parts(device).into_iter().filter_map(|p| if let Part::Node(n) = p { Some(n) } else { None }).collect();
+        match names.as_slice() {
+            [literal, rest @ ..] if literal.is_node_named("literal") && (rest.is_empty() || self.maps_file_names()) => FileName::Literal(text_of(literal)),
+            _ => FileName::Unknown,
+        }
+    }
+
+    /// Whether `name`, in an ASSIGN clause, is an item of this program, or a GLOBAL one around it, or one which GnuCOBOL makes of
+    /// the word. The name of a file is none.
     fn is_item(&self, name: &Rc<Tree>) -> bool {
         let word = text_of(name);
         self.items.iter().any(|i| i.name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(&word)))
-            || self.references.iter().any(|r| Rc::ptr_eq(&r.node, name) && matches!(r.outcome, Outcome::Resolved(_) | Outcome::Ambiguous(_)))
+            || self.references.iter().any(|r| {
+                Rc::ptr_eq(&r.node, name) && matches!(r.outcome, Outcome::Resolved(_) | Outcome::Ambiguous(_))
+                    && !matches!(r.outcome, Outcome::Resolved(crate::Target { definition: Definition::File(_), .. }))
+            })
     }
 }
 
-fn only_literal(device: &Rc<Tree>) -> FileName {
-    let names: Vec<Rc<Tree>> = parts(device).into_iter().filter_map(|p| if let Part::Node(n) = p { Some(n) } else { None }).collect();
-    match names.as_slice() {
-        [literal] if literal.is_node_named("literal") => FileName::Literal(text_of(literal)),
-        _ => FileName::Unknown,
-    }
+/// Whether `node` is in an ASSIGN clause.
+fn is_in_assign(node: &Rc<Tree>) -> bool {
+    node.ancestor("assignClause").is_some()
 }
 
 /// The words of a `diskClause` without the names of files: `PRINTER-1` is two tokens, `PRINTER-` and `1`.

@@ -1,13 +1,13 @@
 //! The points of files in the registry of behaviour no manual settles (unspecified/files.toml,
 //! docs/unspecified-behaviour.md). The place which asks for UFI015 is tested in
 //! crates/cobaltite-interp/tests/run_time_names_in_source_encoding.rs and in the tests of
-//! `cobaltite_runtime::files`; those for UFI016 to UFI018 and UFI023 in crates/cobaltite-interp/tests/mf_assign_printer.rs,
+//! `cobaltite_runtime::files`; those for UFI016 to UFI018, UFI023, UFI027 and UFI032 in crates/cobaltite-interp/tests/mf_assign_printer.rs,
 //! those for UFI019 to UFI022 in crates/cobaltite-interp/tests/mf_pipes.rs, and those for UFI024 in mf_one_path.rs there.
 
 use cobaltite_rules::unspecified::{registry, Decision, Level, Policy, Why};
 
 /// The points of files.
-const POINTS: &[&str] = &["UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024"];
+const POINTS: &[&str] = &["UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024", "UFI027", "UFI032"];
 
 #[test]
 fn file_points_are_those_of_the_list() {
@@ -86,6 +86,46 @@ fn pipe_points_bkfhfhnames013_bkfhfhnames015_hrcdrhcdir1e() {
                 (Decision::Accept { value, .. }, None) => panic!("{code} accepted at {level} with {value}"),
                 (Decision::Refuse(r), Some(_)) => panic!("{code} refused at {level}: {}", r.text),
             }
+        }
+    }
+}
+
+/// UFI027, ASSIGN TO a word which the program neither declares nor has elsewhere: the pages of ASSIGN disagree by version
+/// (HRCDRHCDIR1D), and those of the item which the compiler makes do not tell what OPEN does when it can never be set
+/// (HRLHLHPDF209, BKFHFHNAMES005). Of Micro Focus, so `measured` does not accept it; `unguaranteed` takes the word.
+#[test]
+fn assigned_word_point_hrcdrhcdir1d_hrlhlhpdf209_bkfhfhnames005() {
+    let p = registry().point("UFI027").unwrap();
+    assert_eq!((p.scope.as_str(), p.name.as_str(), p.measured.is_empty()), ("MF", "unspecified.files.assigned-word-only", true));
+    for page in ["docs/evidence/README.md#mf-assign-undeclared-word", "HRCDRHCDIR1D", "HRLHLHPDF209", "BKFHFHNAMES005"] {
+        assert!(p.searched.contains(page), "{page}: {}", p.searched);
+    }
+    for (level, accepted) in [(Level::Refuse, false), (Level::Measured, false), (Level::Unguaranteed, true)] {
+        let mut policy = Policy::default();
+        policy.take(&format!("UFI027={}", level.name())).unwrap();
+        match registry().decide("UFI027", &policy) {
+            Decision::Accept { value, .. } => assert!(accepted && value == "as-assigned-word", "{level}: {value}"),
+            Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{}", r.text),
+        }
+    }
+}
+
+/// UFI032, the size of the item which the compiler makes for a word after ASSIGN TO, in the levels before 10: PIC X(65) in level 10
+/// (B2433-90044, fhname), PIC X(255) later (BKFHFHNAMES005), and no size in the manual of level 1 (09-01991-08). Of Micro Focus,
+/// so `measured` does not accept it; `unguaranteed` takes the size of level 10.
+#[test]
+fn assigned_item_size_point_b2433_90044_fhname_bkfhfhnames005() {
+    let p = registry().point("UFI032").unwrap();
+    assert_eq!((p.scope.as_str(), p.name.as_str(), p.measured.is_empty()), ("MF", "unspecified.files.assigned-item-size", true));
+    for page in ["docs/evidence/README.md#mf-assign-undeclared-word", "B2433-90044", "fhname", "BKFHFHNAMES005", "09-01991-08"] {
+        assert!(p.searched.contains(page), "{page}: {}", p.searched);
+    }
+    for (level, accepted) in [(Level::Refuse, false), (Level::Measured, false), (Level::Unguaranteed, true)] {
+        let mut policy = Policy::default();
+        policy.take(&format!("UFI032={}", level.name())).unwrap();
+        match registry().decide("UFI032", &policy) {
+            Decision::Accept { value, .. } => assert!(accepted && value == "x-65", "{level}: {value}"),
+            Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{}", r.text),
         }
     }
 }

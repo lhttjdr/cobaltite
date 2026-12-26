@@ -4,7 +4,8 @@ The JSON lines that `cobaltite analyze` writes: control flow and data flow of ea
 
 Related: [ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [all docs](../../README.md)
 
-Status: format 18 (2026-12-26: format 17 with the names of files which ASSIGN gives as words, [Between programs](#between-programs); format 17, 2026-12-26: format 16 with `***` for the password in the `text` of a `CONNECT`, [Passwords](#passwords); format 16, 2026-12-26: format 15 with `sql-text` and `sql-name` in the `unknown` of statements of SQL and the columns found by the queries around them, [Unknown](#unknown); format 15, 2026-12-26: format 14 with the fields of the structures of IBM MQ told apart past the pointers and in the option structures, `mq_version` and `implicit: true` on the uses of fields, and `CALL 'MQCTL'` calling `routine:MQCTL` instead of a program not found, [IBM MQ](#ibm-mq); format 14, 2026-12-25: format 13 without offsets, lengths and group sizes where the storage rules of the version are not known, [Storage rules not known](#storage-rules-not-known); format 13, 2026-12-23: format 12 with ids of their own for the factory, the object, the `CLASS-OBJECT` and the methods of a class, [Ids](#ids); format 12, 2026-12-22: format 11, which added the calls of IBM MQ, with `REACHES` going through shared `Definitions` vertices, [Data flow](#data-flow)), implemented 2026-12-21 (size and speed: [Compression and speed](speed.md#compression-and-speed)). Each part is fixed by a test which pins its output (see
+Status: format 18. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
+[Compression and speed](speed.md#compression-and-speed). Each part is fixed by a test which pins its output (see
 [Tests](speed.md#tests)).
 
 `cobaltite analyze` writes, for each program of a project, its statement-level control-flow graph
@@ -456,11 +457,16 @@ program (see [Units](units.md#units-keys-and-the-manifest)).
   - two programs that assign the same name share the `File` vertex;
   - the name is the one with which `cobaltite run` opens the file, before any mapping of names by the environment:
     - a literal, as written; Micro Focus ignores PRINTER before the name;
+    - of several names of Micro Focus, the first;
     - an external name: what follows the last hyphen of the word, in upper case. So it is after EXTERNAL, for every
       word with ASSIGN"EXTERNAL" of Micro Focus, and for IBM: `UT-S-MASTER` is `file:MASTER`;
-    - a word which is no data item, as written, for Micro Focus without ASSIGN"EXTERNAL";
-  - [unknown](#unknown) is the name in a data item, whose value is known only when the program runs (GnuCOBOL makes one of a word
-    which is not declared), PRINTER without a name, and several names in one ASSIGN;
+    - the file-name of the SELECT itself, as written, for Micro Focus without ASSIGN"EXTERNAL";
+    - a word which only ASSIGN has, as written, for Micro Focus 2.3 Update 1, 2.3 Update 2 and 6.0, and in other versions
+      where `[unspecified]` of the project accepts `UFI027`
+      ([execution.md](../../dialects/compatibility/execution.md)); else it is unknown;
+  - [unknown](#unknown) is the name in a data item, whose value is known only when the program runs (GnuCOBOL, and Micro
+    Focus without ASSIGN"EXTERNAL", make one of a word which is not declared), PRINTER without a name, and several names
+    in one ASSIGN of another dialect;
   - the SD of a work file of SORT has neither ASSIGNED_TO nor `unknown`.
 - **SQL:**
   - `READS` and `WRITES` go from the EXEC SQL statement to the tables, and to the columns where the

@@ -145,6 +145,40 @@ fn intlevel_in_set_hrcdrhcdir3t() {
     assert!(told(&m.programs[0]).iter().any(|(_, t)| t.starts_with("not supported: the option INTLEVEL\"4\", in the source, as its page does not let it be in $SET")), "{:?}", told(&m.programs[0]));
 }
 
+/// ASSIGN TO a word which the program neither declares nor has elsewhere: the name of the file by HRCDRHCDIR1D of 2.3 Update 1,
+/// 2.3 Update 2 and 6.0, which the remark PRT004 names, saying that other versions differ. No remark in other versions, for a word
+/// which the program sets, with EXTERNAL or DYNAMIC, or for the work file of SORT.
+#[test]
+fn a_word_which_only_assign_has_is_prt004_hrcdrhcdir1d() {
+    let remarks = |syntax: &str, to: &str, description: &str, statement: &str| {
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. A.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO {to}.\n\
+             DATA DIVISION.\nFILE SECTION.\n{description} F.\n01 R PIC X(4).\nPROCEDURE DIVISION.\n    {statement}\n    STOP RUN.\n"
+        );
+        let m = analyze(&parser.parse_string(&source).tree.unwrap(), Options { rules: Rules::of(Dialect::MicroFocus).with_syntax(syntax), ..Options::of(Dialect::MicroFocus) });
+        m.programs[0].issues.iter().filter(|i| i.id == remarks::ASSIGNED_WORD).map(|i| (i.certainty, i.text.clone())).collect::<Vec<_>>()
+    };
+    for (syntax, page) in [
+        ("MF:2.3U1", "Enterprise Developer 2.3 Update 1"),
+        ("MF:2.3U2", "Visual COBOL and Enterprise Developer 2.3 Update 2"),
+        ("MF:18", "Visual COBOL and Enterprise Developer 2.3 Update 2"),
+        ("MF:6.0", "Visual COBOL and Enterprise Developer 6.0"),
+    ] {
+        for to in ["LISTING", "PRINTER LISTING"] {
+            let found = remarks(syntax, to, "FD", "CONTINUE");
+            assert!(found.len() == 1 && found[0].0 == Certainty::Remark, "{syntax} {to}: {found:?}");
+            assert!(found[0].1.starts_with("LISTING is taken as the name of the file") && found[0].1.contains(&format!("(HRCDRHCDIR1D of {page})")) && found[0].1.contains("in other versions") && found[0].1.contains("write the name as a literal, \"LISTING\", or declare LISTING"), "{found:?}");
+        }
+        for (to, description, statement) in [("LISTING", "FD", "MOVE 'a' TO LISTING"), ("EXTERNAL LISTING", "FD", "CONTINUE"), ("DYNAMIC LISTING", "FD", "CONTINUE"), ("LISTING", "SD", "CONTINUE"), ("F", "FD", "CONTINUE")] {
+            assert!(remarks(syntax, to, description, statement).is_empty(), "{syntax} {to} {description} {statement}");
+        }
+    }
+    for syntax in ["MF", "MF:2.3", "MF:3.0", "MF:5.0", "MF:7.0", "MF:21", "MF:12.0"] {
+        assert!(remarks(syntax, "LISTING", "FD", "CONTINUE").is_empty(), "{syntax}");
+    }
+}
+
 /// It is not certain that this matters; but a refusal which is a point of the registry of behaviour no manual settles,
 /// as NUMCHECK(ABD), which checks binary items too (UDI009: SC27-8714-03, pp. 388-392), is certain, as `check` gives it
 /// as an error of kind `unspecified` (ledger T0361).

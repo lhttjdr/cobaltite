@@ -690,6 +690,126 @@ Guide for these methods (G 9-7 to 9-17), which have `EXEC ORACLE OPTION (ORACA=Y
 alike, and with an error of Oracle in the description they display the text, the file and the line
 from the ORACA, as the program of the test does.
 
+## ASSIGN
+
+For Micro Focus, the `ASSIGN` clause can say more than the name of one file.
+
+### A word which the program does not declare
+
+In `SELECT CUST ASSIGN TO OUT-FILE` the word `OUT-FILE` is not the name of the file. It is a data item, also when the program does not declare it, and the program moves the name of the file to it before `OPEN` (HRLHLHPDF209, BKFHFHNAMES005). A program which never does that has no name for the file, and the manuals of the versions disagree on what happens then.
+
+- Who is affected: programs with `ASSIGN TO` and a word without quotation marks, which is not declared and stands nowhere else in the program. Not affected: a program with `ASSIGN"EXTERNAL"` or with `EXTERNAL` before the word, and one whose word is the name in its own `SELECT`, as `SELECT CUST ASSIGN TO CUST`, which opens `CUST` (HRCDRHCDIR1E).
+- The versions 2.3 Update 1, 2.3 Update 2 and 6.0 open the file with the name of the word. If the program is for one of them, name the version, and the program needs no change. `check` and `lint` then give the warning `PRT004`, as the program would not do the same in another version.
+
+  ```
+  cobaltite run --dialect MF:2.3U2 PROG.cbl
+  ```
+
+  or in `cobaltite.toml`:
+
+  ```toml
+  [source]
+  dialect = "MF:2.3U2"
+  ```
+
+  ```
+  cobaltite run --project . PROG.cbl
+  ```
+
+  For 6.0, `run` also asks for the storage rules, which are not known for that version. Those of the dialect are `--rules MF`, or `rules = ["MF"]` under `[source]`:
+
+  ```
+  cobaltite run --dialect MF:6.0 --rules MF PROG.cbl
+  ```
+
+- In all other versions, and with `MF` alone, the message before anything runs is:
+
+  ```
+  not supported: a file assigned to OUT-FILE, which the program neither declares nor has anywhere else, so that it never gets the name of a file: if OUT-FILE is the name, write the literal "OUT-FILE" in place of the word, else declare OUT-FILE and move the name to it before OPEN … (UFI027 unspecified.files.assigned-word-only, unknown: …)
+  ```
+
+- What to write, if the word is the name of the file: the same name as a literal. It works in every version, and the file is the same, here `OUT-FILE`. Only the word is replaced: a `PRINTER` before it stays, as in `ASSIGN TO PRINTER "OUT-FILE"`, as without it the file has other bytes.
+
+  ```cobol
+             SELECT CUST ASSIGN TO "OUT-FILE".
+  ```
+
+- What to write, if the program should choose the file: declare the item, and move the name to it before `OPEN`.
+
+  ```cobol
+             SELECT CUST ASSIGN TO OUT-FILE.
+        * …
+         WORKING-STORAGE SECTION.
+         01  OUT-FILE            PIC X(255).
+        * …
+             MOVE "OUT-FILE" TO OUT-FILE
+             OPEN OUTPUT CUST
+  ```
+
+- What to set, if the source should not change: it opens the file with the name of the word, with a warning, as no manual guarantees it. In `cobaltite.toml`:
+
+  ```toml
+  [source]
+  dialect = "mf"
+
+  [unspecified]
+  rules = { UFI027 = "unguaranteed" }
+  ```
+
+  and run the project:
+
+  ```
+  cobaltite run --project . PROG.cbl
+  ```
+
+  or on the command line:
+
+  ```
+  cobaltite run --dialect MF --unspecified UFI027=unguaranteed PROG.cbl
+  ```
+
+- `EXTERNAL` before the word is accepted too, but can open another file: the name is in upper case, and from Net Express 3.0 and Server Express 1.0 on only what follows the last hyphen counts (HRLHLHPDF209). In COBOL 3.2, Object COBOL 4.1 and at level 10 a word with a hyphen is refused at `OPEN` unless an environment variable gives its file, as their manuals do not tell which file it is. `ASSIGN"EXTERNAL"` (HRCDRHCDIR1D) does the same for every `SELECT` after it, also for those with a declared item, whose value is then not used.
+
+  | Clause, from Net Express 3.0 and Server Express 1.0 on | File |
+  | --- | --- |
+  | `ASSIGN TO "OUT-FILE"` | `OUT-FILE` |
+  | `ASSIGN TO EXTERNAL OUT-FILE` | `FILE` |
+  | `ASSIGN TO "listing"` | `listing` |
+  | `ASSIGN TO EXTERNAL listing` | `LISTING` |
+
+### The size of an undeclared item before level 10
+
+The item which the compiler makes for an undeclared word is `PIC X(255)`, and `PIC X(65)` in COBOL 3.2 and Object COBOL 4.1. A longer name is cut. For the levels 1 to 9 no manual tells the size.
+
+- Who is affected: programs with `--dialect MF:1` to `MF:9`, whose `ASSIGN` has a word, also after `DYNAMIC`, which is not declared.
+- The message, before anything runs:
+
+  ```
+  not supported: a file assigned to OUT-FILE, which the program does not declare, in a level before 10, as no page tells the size of the item which the compiler then makes, to which a longer name is cut: declare OUT-FILE … (UFI032 unspecified.files.assigned-item-size, unknown: …)
+  ```
+
+- What to write: declare the item with the size you need, as in the example above.
+- What to set, if the source should not change: it takes `PIC X(65)`, with a warning. `run` also needs the storage rules, which are not known for these levels: here those of the dialect, `MF`. In `cobaltite.toml`:
+
+  ```toml
+  [source]
+  dialect = "MF:9"
+  rules = ["MF"]
+
+  [unspecified]
+  rules = { UFI032 = "unguaranteed" }
+  ```
+
+  ```
+  cobaltite run --project . PROG.cbl
+  ```
+
+  or on the command line:
+
+  ```
+  cobaltite run --dialect MF:9 --rules MF --unspecified UFI032=unguaranteed PROG.cbl
+  ```
+
 ## Directives of Micro Focus
 
 The project files of the IDE of Micro Focus (`.cblproj`, `.mfproj`) are not read, and the
