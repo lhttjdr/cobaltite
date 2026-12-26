@@ -1,7 +1,7 @@
 ---
 id: T0678
 title: Micro Focus - checks of CALL literal against its prototype (piece B)
-state: planned
+state: running
 priority: high
 owner: runtime-engineer
 size: S
@@ -18,3 +18,4 @@ Evidence, files and page IDs: tasks/T0657-mf-program-prototypes-callconv.md, Res
 ## Log
 
 - 2026-12-26 12:42 pm: created from the split of T0657.
+- 2026-12-26 17:27 pm: dispatched, batch 282, code first without the box.

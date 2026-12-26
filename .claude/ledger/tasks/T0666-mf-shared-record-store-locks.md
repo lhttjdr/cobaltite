@@ -224,3 +224,4 @@ The manuals settle sharing modes, record locks and the statuses 9/065 and 9/068 
 ```
 - 2026-12-26 12:38 pm: research accepted (13 min). This task is now piece 2 of section 7; piece 1 is T0667, 3 to 6 are T0672 to T0675, separate processes T0676. Open points (piece 7) are registered in the task where they occur.
 - 2026-12-26 16:53 pm: progress set to 0: the 100 % was the research, the code is not begun.
+- 2026-12-26 17:26 pm: the downloads are kept in C:/Users/lhttjdr/.cobaltite/pending-reference/T0666 until they go into reference/ with the first code task.

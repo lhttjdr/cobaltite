@@ -5,7 +5,7 @@ state: planned
 priority: high
 owner: runtime-engineer
 size: M
-estimate_h: 1.5
+estimate_h: 2.1
 actual_min: 0
 progress: 0
 depends: [T0688]
@@ -22,5 +22,6 @@ Raised by the user on 2026-12-26: flaws of the design are fixed early, before mo
 ## Log
 
 - 2026-12-26 17:15 pm: created on the user's request.
+- 2026-12-26 17:30 pm: scope: steps 9 to 12 of tasks/done/T0688-rules-as-data-design.md, section 6.
 
 ## Result

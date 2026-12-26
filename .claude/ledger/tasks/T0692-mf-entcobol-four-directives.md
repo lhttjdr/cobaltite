@@ -1,7 +1,7 @@
 ---
 id: T0692
 title: Micro Focus - DIALECT"ENTCOBOL", "VSC23", "COBOL370", "OS390": the directives which keep them refused (COBFSTATCONV, HOSTFD, INDD, OUTDD), research
-state: planned
+state: running
 priority: high
 owner: manual-researcher
 size: M
@@ -21,8 +21,12 @@ The user asked for it on 2026-12-26, in this order: first the design of the rule
 
 ## Time
 
+- 2026-12-26 17:23 → (open) manual-researcher
+
 ## Log
 
 - 2026-12-26 17:15 pm: created on the user's request; starts when the design T0688 is done.
+
+- 2026-12-26 17:23 pm: dispatched (the design is done).
 
 ## Result

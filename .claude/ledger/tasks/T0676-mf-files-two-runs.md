@@ -1,11 +1,17 @@
 ---
 id: T0676
 title: Micro Focus - two separate cobaltite runs that update one relative or indexed file lose updates silently
-state: planned
+state: running
 priority: high
 owner: runtime-engineer
 size: M
 estimate_h: 1.5
+started: 2026-12-26 17:31
+updated: 2026-12-26 17:31
+actual_min: 0
+progress: 0
+worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0676-files-two-runs
+branch: t0676-files-two-runs
 depends: [T0628]
 ---
 
@@ -15,6 +21,11 @@ From reading the code, not run: each run holds the file in memory and rewrites i
 
 Evidence, tables of tests and page IDs: tasks/T0666-mf-shared-record-store-locks.md, Result. Points no page settles are registered with a code and tested where they occur. Docs in three languages.
 
+## Time
+- 2026-12-26 17:31 → (open) runtime-engineer
+
 ## Log
 
 - 2026-12-26 12:38 pm: created from the split of T0666.
+- 2026-12-26 17:27 pm: dispatched, batch 282, code first without the box.
+- 2026-12-26 17:31 runtime-engineer: started; read the brief and the research of T0666.

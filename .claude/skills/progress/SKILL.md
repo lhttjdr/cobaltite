@@ -1,0 +1,22 @@
+---
+name: progress
+description: The progress report (进度) of Cobaltite in Chinese - percent done, actual time without downtime, remaining hours and expected finish, deviations, decisions, cost. Use when the user asks for 进度, status or an overview, and at the end of each round.
+---
+
+# 进度
+
+In Chinese, conclusion first, short: tables and lists. Read the numbers from the ledger (`board.md`, `estimates.md`, frontmatter of the task files, `ec2.md`), not from memory. Rebuild the board first if it is older than the last report.
+
+| 项 | 内容 |
+| --- | --- |
+| 完成度 | Per goal and per running task: done/total and percent. Goals by estimated hours (sum of `estimate_h` of done tasks ÷ total, running tasks counted by `progress`), with the task count beside it. State the basis, and which tested commits are in main. |
+| 实际用时 | Active hours so far (sum of `actual_min`), downtime excluded; per task for those that moved. |
+| 剩余与预计 | Remaining estimated hours (× factors); the finish as a date: remaining hours ÷ throughput (active hours per day), with the parallelism assumed. A range while there is little history, and the number of finished tasks the factors rest on. |
+| 偏差 | Tasks over their estimate, with the reason and the new estimate. |
+| 动态 | What finished since the last report, what runs, what is blocked and why. |
+| 待决 | Decisions only the user can make, each as one plain question. |
+| 成本 | Whether the EC2 box was used, hours and cost, and that it is stopped. |
+
+- An estimate is never presented as a fact, and a gap in the time record is never filled by guessing.
+- "Done" means tested and in main. Written but untested, or researched only, is said as such.
+- Explain task names in plain words; the user does not know the ids.

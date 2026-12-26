@@ -1,0 +1,24 @@
+---
+id: T0698
+title: Rules as data - overlays by user files, rules --why, unlisted patches (step 13)
+state: planned
+priority: high
+owner: runtime-engineer
+size: S
+estimate_h: 0.6
+actual_min: 0
+progress: 0
+depends: [T0690]
+---
+
+## Brief
+
+Step 13: a user adds releases, statements and directives in the same format; cobaltite rules --why shows value, file, release and page. Design: tasks/done/T0688-rules-as-data-design.md.
+
+## Time
+
+## Log
+
+- 2026-12-26 17:27 pm: created from the design; the user agreed to it.
+
+## Result

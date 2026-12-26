@@ -1,7 +1,7 @@
 ---
 id: T0684
 title: Micro Focus - object references after RETURNING and in the description of the input
-state: planned
+state: running
 priority: medium
 owner: runtime-engineer
 size: S
@@ -20,3 +20,4 @@ From "Fifth review" of tasks/T0661-*.md:
 ## Log
 
 - 2026-12-26 15:03 pm: created from the review of T0661.
+- 2026-12-26 17:27 pm: dispatched, batch 282, code first without the box.

@@ -1,16 +1,16 @@
 ---
 id: T0598
-title: "RM file handling under DIALECT"RM" (R5)"
+title: "RM status codes, locks and clauses under DIALECT\"RM\" (R5, split b)"
 owner: runtime-engineer
 priority: high
-size: L
-estimate_h: 6
+size: M
+estimate_h: 2.4
 actual_min: 0
 progress: 0
 state: planned
 worktree:
 branch:
-depends: T0594
+depends: T0693 T0672
 claims:
 ---
 
@@ -21,6 +21,8 @@ RM status codes (BKCGCGRMSCS003), LOCK MODE AUTOMATIC/RETRYLOCK, RECORD DELIMITE
 ## Time
 
 ## Log
+
+- 2026-12-26 17:26 pm: narrowed to split b of T0687: status codes (BKCGCGRMSCS003), locks, RECORD DELIMITER, CODE-SET in SELECT, NO REWIND. The formats are T0693 to T0696.
 
 - 2026-12-26 17:15 pm: order by the user: after T0688 to T0691 and T0692; T0598 also waits for T0687 (file formats).
 

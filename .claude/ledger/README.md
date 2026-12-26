@@ -1,7 +1,7 @@
 # Work ledger
 
 Shared by the PM and every agent so that they work in step. Absolute path, reachable from every worktree:
-`C:/Users/lhttjdr/Workspace/koopa-rs/.claude/ledger/`. Local only (`.claude/` is not committed).
+`C:/Users/lhttjdr/Workspace/koopa-rs/.claude/ledger/`. It is in git; who commits it: see "The ledger in git".
 
 | File | Who writes | What |
 | --- | --- | --- |
@@ -103,7 +103,7 @@ Since 2026-12-22 `.claude/` is in git (agents, rules, ledger), except `settings.
 
 ## Cost (user decision 2026-12-22: cost management is the PM's job)
 
-- The box is started only for a round with tests due, and terminated as soon as the batch is done; never kept up to reach the 3 h limit. A round that finishes early ends early.
+- The box is started only for a round with tests due, and stopped as soon as the batch is done; never kept up to reach the 3 h limit. A round that finishes early ends early.
 - Collect first, then one round (user, 2026-12-26: "利用率很关键，要攒够任务，集中处理"): tasks are written, self-checked and reviewed without the box; a round is proposed only when about 8 tasks or more wait for tests (or the user asks), all tests start at once, and the batch merge test follows directly. Never for one or two tasks.
 - Low load is a reason to stop (user, 2026-12-26): when the merge test is done and only one or two small test runs are left (CPU mostly idle), the PM stops the box at once and moves the rest to the next round. New tasks are not sent to the box near the end of a round; tests are collected so that they run together.
 - Only the PM runs `box.sh down` (2026-12-23: an agent took the box down while two other tasks still needed it). Agents leave the box up and remove their own line from `ec2.md`.
