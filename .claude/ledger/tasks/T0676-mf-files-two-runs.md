@@ -1,15 +1,15 @@
 ---
 id: T0676
 title: Micro Focus - two separate cobaltite runs that update one relative or indexed file lose updates silently
-state: running
+state: blocked
 priority: high
 owner: runtime-engineer
 size: M
 estimate_h: 1.5
 started: 2026-12-26 17:31
-updated: 2026-12-26 17:45
-actual_min: 14
-progress: 70
+updated: 2026-12-26 18:02
+actual_min: 23
+progress: 80
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0676-files-two-runs
 branch: t0676-files-two-runs
 depends: [T0628]
@@ -23,7 +23,8 @@ Evidence, tables of tests and page IDs: tasks/T0666-mf-shared-record-store-locks
 
 ## Time
 - 2026-12-26 17:31 → 2026-12-26 17:45 runtime-engineer (14 min)
-- 2026-12-26 17:50 → (open) runtime-engineer
+- 2026-12-26 17:50 → 2026-12-26 17:58 runtime-engineer (8 min, after the review)
+- 2026-12-26 18:01 → 2026-12-26 18:02 runtime-engineer (1 min, after the second review)
 
 ## Log
 
@@ -33,28 +34,42 @@ Evidence, tables of tests and page IDs: tasks/T0666-mf-shared-record-store-locks
 - 2026-12-26 17:45 runtime-engineer: pages. Between runs every level is settled, so UFI024 (same run unit) does not apply: fhmusr 6.2.1 and 6.2.2 of Object COBOL 4.1 (I-O, OUTPUT, EXTEND exclusive by default, 9/065), main.1.html and "Detection of multiple OPENs" of changes.1.html of COBOL 3.2 (requests of a different run unit were always verified). No new point to register.
 - 2026-12-26 17:45 runtime-engineer: design: the lock is on a file beside the data (`<name>.cobaltite-lock`), as CLOSE replaces the data file by rename and Windows locks are mandatory (same reason as cobaltite-mcs journal.rs). On UNIX by fcntl through libc, not std: std locks with flock, which the lock of Java (fcntl) does not see. libc is in Cargo.lock already.
 - 2026-12-26 17:45 runtime-engineer: code, tests and docs (en, zh, ja) written; nothing compiled or run (box off). Patch C:/Users/lhttjdr/.cobaltite/patches/T0676.patch (21 files, on bcccd3e02), worktree uncommitted. progress 70: all steps of the brief but compiling, testing and committing. state blocked: needs EC2.
+- 2026-12-26 17:58 runtime-engineer: findings 1 to 7 of the review fixed in the code, tests 8 and 9 and others added, docs changed (en, zh, ja), patch renewed (21 files). Nothing compiled or run (box off). progress 75: writing and one review done; compiling, testing, second review and commit are left. state blocked: needs EC2.
+- 2026-12-26 18:02 runtime-engineer: points A and B of the second review done in Rust, Java, tests and docs (en, zh, ja); patch renewed (21 files). Nothing compiled or run (box off). progress 80: only compiling, testing, the reading of the final diff and the commit are left. state blocked: needs EC2.
 
 ## Result
 
-Uncommitted, not compiled, not tested. The defect itself is still read from the code: `other_dialects_are_as_before` shows the unlocked store in GnuCOBOL programs, `updates_of_two_runs_...` the fix.
+Uncommitted, not compiled, not tested. The defect itself is still read from the code: to show it, run `two_runs` once without the fix.
 
 - **Rule**: a relative or indexed file of Micro Focus is locked from OPEN to CLOSE, shared for INPUT, else exclusive. The second run gets 9/065 by Table 14-3, in every version. With AUTOLOCK, FILESHARE or MS in both runs the second OPEN is refused (needs record locks, T0672). SORT USING/GIVING too.
-- **No new code registered**: every level is settled by a page (log); UFI024 is about one run unit.
-- **Lock**: `crates/cobaltite-runtime/src/run_lock.rs` (usable for T0670), rule in `OnePath::take`, called by `Connection::open_at` (run and compiled); `RunLock` in KeyedFile.java. An empty file `<name>.cobaltite-lock` beside the data (and `.cobaltite-shared` with AUTOLOCK etc.), removed by the last holder.
+- **No new code registered**: the pages state it for every level; before 10 it is the sentence of `changes.1.html` ("Previously, requests from a different run unit only were verified"), cited in the evidence.
+- **Lock**: `crates/cobaltite-runtime/src/run_lock.rs` (usable for T0670), rule in `OnePath::take`, called by `Connection::open_at` (run and compiled); `RunLock` in KeyedFile.java.
 - **Dependency**: libc for cobaltite-runtime on UNIX, already in Cargo.lock (one line added by hand). std locks with flock on Linux, which Java's fcntl lock does not see.
-- **Killed run**: the system frees the lock; the empty file stays until the next run.
-- **Windows**: LockFileEx by std and by Java; written from the documentation, no Windows test run is planned on EC2.
+
+After the review:
+1. Java looks whether the file is missing only after it has the lock. In both, making a missing file never empties one.
+2. CLOSE writes the file to which a symbolic link leads. **This is so in every dialect** (before, the link was replaced by a file); no page or measurement was used for it.
+3. No lock: OPEN OUTPUT does not empty the file, CLOSE replaces it.
+4. Hard links: not solved, as CLOSE gives the name a new file and so parts them; the docs say it, and a test pins it.
+5. Java: the second file of a run also keeps `.cobaltite-shared`.
+6. A run which has `.cobaltite-shared` only for a moment is waited for, up to about 0.2 s; after that the OPEN is refused. A machine which stalls longer can still give the refusal in place of 9/065.
+7. After a lock was changed, the byte in the file is looked for again. If the lock was lost, a later OPEN of the path in that run gets 9/065 in Java until the first file is closed; in Rust it takes a new lock and can succeed. Both are safe.
+- No lock possible (PM decision): one warning for each file on stderr, but for INPUT, and the program goes on. The only refusal left is AUTOLOCK, FILESHARE or MS in both runs, also where `.cobaltite-shared` cannot be had.
+- Second review, A: CLOSE writes the file in place where the new file cannot be made beside it for lack of permission (`write_in_place`, `writeInPlace`): whole contents, length, sync. **In every dialect**: without a lock and a warning in the others, where main gave 30 for changes in a closed folder. It is not atomic, as the docs say.
+- Second review, B: INPUT without a lock is silent and does not enter `WARNED`; `UNAVAILABLE` is the second set, for the waiting.
+- Small points: a dangling link at the name of the lock no longer loops; "access denied" for a name being deleted on Windows is tried again.
+- New results by the manual: a reader beside a run with I-O gets 9/065.
 
 EC2 (`ec2.sh t0676-files-two-runs '<cmd>'`):
 1. `cargo check --locked --workspace --tests`
 2. `cargo test --locked --no-fail-fast -p cobaltite-runtime` (run_lock, one_path, keyed, configuration)
-3. `cargo test --locked --no-fail-fast -p cobaltite-cli --test two_runs -- --nocapture` (look for "Skipped")
+3. `cargo test --locked --no-fail-fast -p cobaltite-cli --test two_runs -- --nocapture` (look for "Skipped"; needs clang, javac and a user who is not root)
 4. `cargo test --locked --no-fail-fast -p cobaltite-interp --test mf_one_path --test micro_focus_3_2_files`
 5. `cargo test --locked --no-fail-fast -p cobaltite-java --test micro_focus --test keyed_and_sorted`
 6. `cargo test --locked --no-fail-fast -p cobaltite-cli --test compile --test opentp1`
 7. `cargo test --locked --no-fail-fast -p cobaltite-rules --test manual_pages --test unspecified_files`
 
-Not covered by a test: a file system without locks (refused with the error of the system), Windows, and two users of different accounts.
+Not covered by a test: a file system without locks (other causes of the same warning are), two different accounts, finding 1 for certain (`many_runs_at_once_...` can only hit the window by chance), finding 7 in Java. Windows: two_runs runs with the suite on GitHub after a push, without the tests of links and closed folders.
 
 ## Notes for others
 - 2026-12-26 17:45 runtime-engineer: other dialects (GnuCOBOL, IBM, Fujitsu, ...) have the same store without a lock and still lose updates between two runs silently; nothing changed for them, as no page was read. Possible task: GnuCOBOL can be measured with cobc.
@@ -94,3 +109,34 @@ Doubts and small points:
 - "Sequential files are not locked between runs yet" (en, zh, ja) reads as open work; drop "yet" or cite the task.
 
 In order: Linux OFD locks and Java's fcntl locks see each other, Windows uses LockFileEx in both; the data is read after the lock in Rust and in Java (but finding 1); the lock is freed after `save` on CLOSE, and with the process when it is killed; an OPEN which fails frees it; Cargo.lock goes with Cargo.toml; en, zh and ja changed together; no comparison with vendor compilers.
+
+### Second review
+
+2026-12-26 reviewer: **RETURN**, for A and B only. By reading (bcccd3e02 + uncommitted); nothing compiled or run. No compile error found.
+
+Findings 1 to 7:
+
+- 1 fixed: Java looks for the file after it has the lock, and making a missing file never empties one, in both.
+- 2 fixed: `open.path` and `realPath` are the resolved path, so the new file is written beside the target and renamed over it there: same folder, atomic. No lock at the target now also means no CLOSE there (30).
+- 3 fixed: no lock, no truncation at OPEN OUTPUT; but see A.
+- 4 stated in the docs (en, zh, ja) and pinned by `hard_links_are_two_files_between_runs`.
+- 5 and 6 fixed, each with a test. The rest of 6 (more than about 0.2 s) ends in a refusal, not in a loss.
+- 7 fixed: the byte is looked for after the change. Rust differs from what the Result says: after `Lost` a later OPEN takes a new lock on the new file and can succeed (`one_path.rs`, `Ok(false) => {}`); Java gives 9/065. Both are safe. Correct the sentence.
+- 8 and 9: the tests are there, for each way beside each. They reach the shared lock of Java, `strengthen`, and `beside` of both sides.
+
+To do before the commit:
+
+A. **OPEN OUTPUT and CLOSE without WRITE, in a folder closed to the run, data file writable** (`keyed.rs` `is_kept`, Java `isChanged = ... unlocked != null`). A program which empties a file this way did it right on main (00, 00, empty file); now CLOSE gives 30 and the old records stay. It is told, not silent, but it is a right program that fails. No test has this case, and the docs do not name it. Either empty the file in place at CLOSE when nothing was written and the rename is not possible, or keep it by PM decision; with a test and a sentence in the docs either way.
+B. **The PM decision on INPUT is not in the code.** When it is written:
+   - INPUT must not enter `WARNED`: that set decides whether the warning is given, so a later OPEN I-O of the same file would be silent, and that would hide a loss.
+   - `WARNED` also decides that later OPENs do not wait again. Keep a second set for that, or each OPEN INPUT beside a lock file that cannot be opened waits about 0.2 s.
+   - INPUT still has to try for the lock and to give 9/065 when it is busy; only "no lock can be had" is silent.
+   - `a_long_name_or_a_closed_lock_file_warns` and `a_folder_which_cannot_be_written` expect the warning for INPUT and have to change. Add INPUT and then I-O in one run: one warning. Docs in en, zh and ja.
+
+Questions of the PM:
+
+- **Does a silent INPUT hide a loss?** No lost update: a run with INPUT writes nothing, and each run that writes has the lock or warns. What stays silent, as on main: the reader does not keep writers away and can have old records, or none if it opens while another run has the file OUTPUT, with 00 in place of 9/065. The docs should say this in one sentence.
+- **Programs which wrote right on main and fail now:** A; and, in every dialect, a link in a writable folder to data in a folder closed to the run: main gave 00 and put the data in the place of the link, now CLOSE gives 30 and the changes are not written. The second follows from the accepted change; it is tested for Micro Focus only. OPEN OUTPUT with WRITE in a closed folder failed on main too (30, and the file was emptied), so it is better now.
+- **Other dialects:** apart from the link, one more change: if another run makes an OPTIONAL file between the look and the OPEN, its records are read and not emptied. Statuses and the order of the checks are the same. The path is fixed at OPEN, so a change of folder before CLOSE no longer matters. The docs tell the link only in the section of Micro Focus; a line where files of all dialects are described would be found by others. No measurement backs it; cobc could be measured.
+
+Not covered, as the author says: a file system without locks, two accounts, `Lost` in Java. Windows runs only the tests without links and closed folders.

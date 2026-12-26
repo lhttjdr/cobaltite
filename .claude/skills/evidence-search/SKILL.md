@@ -27,5 +27,5 @@ Never put the user's name or e-mail into a request.
 
 - A finding: manual, version, page ID (GUID, map ID or `HR…` name), and the sentence or syntax it rests on.
 - A page found online goes into `reference/` with a row in its README and a line in `SHA256SUMS`.
-- What was searched without result goes to `docs/evidence/README.md` and its zh and ja copies: folders, URLs, queries, engines, what they answered, the date.
+- What was searched without result goes to `docs/evidence/README.md` and its zh and ja copies: folders, URLs, queries, engines, what they answered. No task ids, no story of the search.
 - Only then refuse, with a message that says what was looked up. Which policy decides an unsettled point: `.claude/rules/design.md`.

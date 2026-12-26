@@ -10,9 +10,9 @@ depends: [T0656]
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0686-given-tables
 branch: t0686-given-tables
 started: 2026-12-26 17:31
-updated: 2026-12-26 17:49
+updated: 2026-12-26 18:03
 progress: 75
-actual_min: 18
+actual_min: 24
 commits: []
 claims:
   - crates/cobaltite-plsql/src/run.rs
@@ -22,6 +22,8 @@ claims:
   - crates/cobaltite-description/src/sql/to_database.rs
   - crates/cobaltite-interp/tests/sql/cases.rs
   - crates/cobaltite-java/src/CobolDatabase.java
+  - crates/cobaltite-java/src/{lib,sql,plsql}.rs
+  - crates/cobaltite-runtime/src/sql.rs
   - crates/cobaltite-java/src/CobolSql.java
   - crates/cobaltite-java/tests/sql.rs
   - apps/cobaltite-cli/tests/oracle.rs
@@ -40,6 +42,8 @@ From the Result of tasks/T0662-*.md (measured on Oracle Database Free) and its r
 ## Time
 
 - 2026-12-26 17:31 → 17:49 (18 min) procobol-engineer
+- 2026-12-26 17:55 → 18:00 (5 min) procobol-engineer
+- 2026-12-26 18:02 → 18:03 (1 min) procobol-engineer
 
 ## Log
 
@@ -48,6 +52,8 @@ From the Result of tasks/T0662-*.md (measured on Oracle Database Free) and its r
 - 2026-12-26 17:27 pm: dispatched, batch 282, code first without the box.
 - 2026-12-26 17:31 procobol-engineer: started
 - 2026-12-26 17:49 procobol-engineer: code, tests and docs written, nothing compiled or run (box off). Uncommitted in the worktree; patch C:/Users/lhttjdr/.cobaltite/patches/T0686.patch (base bcccd3e02, no new files). Progress 75: only the EC2 round, its corrections and the commit are left; estimate 15 to 30 min with the box, as earlier rounds of this kind in ec2.md took 12 to 26 min.
+- 2026-12-26 18:00 procobol-engineer: the five points of the review written, nothing compiled or run (box off). Patch updated, with the new file crates/cobaltite-java/src/plsql.rs. Progress stays 75: the EC2 round is left. State blocked: needs EC2.
+- 2026-12-26 18:03 procobol-engineer: second review done: the note only for a number as subscript (plsql.rs, java.md en/zh/ja, the test lists), CHARZ beside STRING (sql.rs) with tests of VARRAW, STRING, CHARZ and a fixed RAW. Patch updated. Not compiled or run. State blocked: needs EC2.
 
 ## Result
 
@@ -57,8 +63,13 @@ Not tested yet. What the code does:
 - 2: LIMIT ends INTO in `gives` (Rust and Java), but not as the name of a target (after INTO or a comma).
 - 3: q'...' and nq'...' are read as Oracle has them in every quote reader of bind variables (`literal_end`, `quoteEnd`); it matters for dynamic SQL only, static is refused (`q_quotes_of_pro_cobol`). `words_at`, `wordsAt` and `withoutComments` are not changed. `:V.COUNT` left: refused visibly, and `:X.Y` is a qualified host variable. JDBC text tables at AL32UTF8: own task proposed. The line numbers of docs/unspecified-inventory.tsv are to be regenerated at the merge.
 - 4: `onlyIn` is null for every error but PLS-00363, and `keepEmpty` refuses then.
+  - **Refused now, right on main**: an empty element (RAW; texts at JA16SJIS) as an OUT or IN OUT argument where compiling fails without PLS-00363, as in `P(:E(1), :T)` with T whole of a package type (`element-out-same-call`). NULL was right there; for an IN parameter it was a silent wrong value.
+  - Told by the error itself: with the whole table in another call, the errors should have PLS-00363 for the OUT argument beside that of the other call, and NULL stays (`element-out-whole`, to be checked). In the same call the error is only that the arguments are wrong, at the place of the call, which is the same for IN and OUT, so nothing tells.
 - 5: `named` knows the elements of a loop which surely runs over them; those are not refused.
-- 6: java.md names `IF ... THEN P(:E(1))` in three languages, with the case `element-out-not-run` of the t0662 test.
+- 6: java.md names `IF ... THEN P(:E(1))` in three languages, with the case `element-out-not-run` of the t0662 test, and every other place where a call may not run. The translation prints a note for a static block (Translator::sql, plsql.rs; test `notes_an_element_of_a_call_which_may_not_run_6_10`), only for a number as subscript, and only for a table whose elements can be empty: no numbers, no RAW of a fixed length, no CHARF.
+- Review 1: a LOOP after the END of a CASE is no END LOOP in `named`. Rust had no such reading; the new plsql.rs has the right one, with the text in its test.
+- Review 5: both messages end with "refused after the block ran", checked in t0656 and t0662.
+- The lists of functions which only read and of words which are no call moved from to_database.rs to cobaltite_runtime::sql, as the translation needs them too.
 
 ### To run on EC2
 
@@ -73,13 +84,65 @@ Not tested yet. What the code does:
 ### To be checked on Oracle Database Free (expectations not measured)
 
 - `host_tables_of_limit_and_bulk_collect_t0686`: BULK COLLECT of fewer rows than the table leaves the elements after them, OUT (`fewer`) and IN OUT (`fewer-read`); `limit-raw`, `limit-text`; the ORA-17041 refusal of Java for `fewer-read`; `quotes`.
-- t0656: the interpreter beside the database for each block; the loops `2 .. 2` and with IF.
-- t0662: `element-in-whole` (whether compiling gives PLS-00306), `element-out-loop-first`, `element-out-loop-if`, `element-out-not-run` (kept in run and at AL32UTF8, NULL in Java at JA16SJIS).
+- t0656: `gap`, the element between two which get a value (NULL is inferred; also in GIVEN_TABLES 3 and sessions.rs); the interpreter beside the database for each block; the loops `2 .. 2` and with IF.
+- t0662: `element-in-whole` and `element-out-same-call` (whether compiling gives PLS-00306), `element-out-whole` (whether PLS-00363 is among the errors), `element-out-loop-first`, `element-out-loop-if`, `element-out-not-run` (kept in run and at AL32UTF8, NULL in Java at JA16SJIS).
 
 ### Open
 
-- Point 6 stays a silent difference of Java (local tables: RAW, texts at JA16SJIS), documented as the brief asks. It could be refused where no call surely ran (`named().sure()`), but that also refuses blocks whose call does run.
+- Point 6 stays a silent difference of Java (local tables: RAW, texts at JA16SJIS), with a note at the translation (PM decision). Dynamic SQL gets no note, as its text is not known then.
 
 ## Notes for others
 
 - PM: proposed tasks: text tables only read or named twice in Java at AL32UTF8 through a local table; the interpreter gives NULL (-1405) for a scalar empty text which the block only reads, where Oracle keeps it (T0662 case `read`); the interpreter refuses an element of a host table as an OUT or IN OUT argument of a procedure; an answer cannot set a placeholder of dynamic SQL by its name after one which is there twice (`set_by_dynamic_call`, visible refusal).
+
+## Review
+
+Reviewer, 2026-12-26, uncommitted diff on bcccd3e02, read only, nothing compiled. **RETURN** (small).
+
+Confirmed, to fix:
+
+1. CobolDatabase.java:3617 (`named`): `END` followed by `LOOP` is always read as END LOOP, but a CASE expression can end right before the LOOP of a header. `BEGIN WHILE X = CASE WHEN Y THEN 1 ELSE 2 END LOOP P(:V(1)); END LOOP; P(:V(3)); END;` with P OUT: the LOOP is not pushed, so P(:V(1)) counts as right in the block and 1 is in `sure`. Where the loop does not run, Oracle gives NULL for V(1), and Java keeps the old value silently; main refuses it. Rare, but it is a new silent wrong value. Fix: take the word after END as its own only if the construct which END closes is of that word; add the text to the `named` list of tests/sql.rs.
+2. Point 6, decided: the note at translation time is missing. Place: `Translator::sql`, crates/cobaltite-java/src/sql.rs (after `s.map`), with `self.note(...)`, which has the position and is printed as `note:` by apps/cobaltite-cli/src/java.rs:107. Condition: Pro*COBOL, a static block, an element of a host table (`occurs`) as an argument of a call which does not surely run. Text: RAW at any database, texts at one in JA16SJIS (the set is not known at translation). cobaltite-java does not depend on cobaltite-description, so `gives` cannot be reused there. The text of dynamic SQL is not known then; java.md stays the only place for it. Needs a test of the note, and one that a call which surely runs gives none.
+3. java.md (en 487, zh, ja) names only `IF ... THEN P(:E(1))`. `keepEmpty` (2130) does the same for every call which may not run: CASE, a WHILE loop with a number as subscript, a call after one which raises in a block with a handler, and an empty E(2) in `P(:E(1)); IF X THEN P(:E(3)); END IF`. Say "a call which does not run, as in IF".
+4. New refusal of programs which run right on main, not said in Result or java.md: point 4 refuses, after the block, an empty element (RAW; texts at JA16SJIS) as an OUT or IN OUT argument where compiling gives another error than PLS-00363, e.g. `P(:E(1), :T)` with T whole of a package type. NULL was right there. As the brief asks, but the PM has to know, and only the IN side has a test (`element-in-whole`).
+5. sql.rs `elements_before`, CobolSql `elementsBefore` and to_database.rs (test comment) say "measured ... T0686". Nothing of T0686 is measured yet: cite T0656 until the EC2 round.
+
+Asked:
+
+- Same rule in Rust and Java: yes. `only_given`/`onlyGiven`, LIMIT, q'...' and `elements_before` agree line by line, and the 13 texts are the same in both tests.
+- "NULL before the last given element": measured for `:=`, INTO, USING OUT and an OUT parameter (docs/evidence/sql.md:1015, t0656). Only inferred for BULK COLLECT (in "To be checked") and for a gap between two given elements (`:V(3)` and `:V(1)`, GIVEN_TABLES 3), which is not in that list: add a block to t0656.
+- Refused now, right on main: item 4 only. A description answer for a table without an indicator now ends with -1405 where it kept the value; that is Oracle's result.
+- Refusal after the block told apart from one before it: only by the wording "what the block of PL/SQL leaves in". Neither message (CobolDatabase.java:2191, 2219) says that the block has run; the docs do. Suggested: "after the block ran" in both, checked in t0656 and t0662.
+
+Compile errors: none found by reading (Rust and Java). Counts of `lines[..]` in tests/sql.rs (24, 26..31, 31..44, 19) are right.
+
+Doubts:
+
+- docs/unspecified-inventory.tsv line numbers are left for the merge; not checked whether a test reads them.
+- FETCH Statement and "Text Literals" are cited by title, without a page ID.
+
+No vendor compiler comparison, no dependency change, en/zh/ja changed together, no `#[test]` taken. No row of the compatibility tables was found that this changes.
+
+### Second review (2026-12-26 18:02, reviewer, uncommitted, read only, nothing compiled)
+
+**RETURN** (two small changes in the note). The five points of the first review are done: the CASE before LOOP with its text in the `named` test, the note, java.md in three languages, the refusal in Result and java.md with `element-out-same-call`, the comments cite T0656. `gap` and "refused after the block ran" are in too.
+
+To fix:
+
+1. The note appears for ordinary blocks where nothing is silently wrong. `FOR J IN 1 .. :N LOOP P(:E(J)); END LOOP` gets it (sql.rs test, plsql.rs `counts`). With an index as subscript `named` either knows that the loop runs over all of them, bounds in host variables too, and the result is right, or gives "not known", and `keepEmpty` (CobolDatabase.java:2130) refuses. The same for the EXIT case and every other subscript which is no number. The silent NULL needs a number as subscript. Fix: note only a place `:E(<number>)`. Move the two loop texts with `:E(J)` to the list without a note, and add one with `:E(1)` in such a loop to the list with one. java.md (en, zh, ja) has the same mistake: it lists every loop as a place of the unrefused difference; say "with a number as subscript".
+2. The note misses CHARZ: `elements_which_may_become_null` (cobaltite-java/src/sql.rs) has STRING but not `ExternalType::CharZ`. Both end at the first LOW-VALUE (cobaltite-description/src/sql.rs:4126), so an element which begins with one is empty, and both go as a table of CHAR. Add it, with a test.
+
+Checked:
+
+- Missed calls: none found among IF, ELSIF, CASE, WHILE, handlers, subprograms, RETURN, GOTO, AND/OR, named arguments (`A => :E(1)`), functions in expressions, indicators. Not seen: a static block which begins with a label (`<<L>> BEGIN`) or a comment; rare.
+- Notes which are too many but rare, no change needed: a plain `LOOP` whose first statement is the call, a call before the only RETURN. A block with a handler is common, but there the note is right: if P raises, Java gives NULL.
+- Texts at AL32UTF8 get the note though nothing is wrong there; the set is not known at translation, and the text says JA16SJIS.
+- Moved lists: the words of PLSQL_READ_ONLY and PLSQL_NO_CALL are the same as before in to_database.rs and as in CobolDatabase.java (compared sorted). No test keeps Java and Rust equal word for word; that was so before.
+- Compile errors: none found by reading. Array sizes 20 and 27, and 20 lines of `named`, are right.
+
+Follow-up, only a proposal (the refusal of `P(:E(1), :T)`):
+
+- The direction can be asked: the column IN_OUT of the view ALL_ARGUMENTS, or DBMS_DESCRIBE.DESCRIBE_PROCEDURE. One query, only where compiling did not tell, so cheap at run time.
+- It also tells OUT from IN OUT, which compiling cannot, so it could remove the refusals of T0656 for stored routines as well.
+- Limits: stored routines only (the mode of a subprogram of the block is in its text); overloads, synonyms, the current schema and P@LINK have to be resolved, or stay refused.
+- From memory, not from a page: no manual for the view or the package was found in reference/oracle (only precompiler guides name them). Fetch the Database Reference and PL/SQL Packages and Types Reference pages first.

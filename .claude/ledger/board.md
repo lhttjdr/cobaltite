@@ -1,4 +1,4 @@
-# Board (updated 2026-12-26 17:53)
+# Board (updated 2026-12-26 18:42)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,27 +8,28 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 367/408 merged, 12 active, 1 blocked | 88% of 645.3 h | 219.5 | 75.7 h | see 进度 | 0 without estimate |
-| Medium priority | 115/176 merged, 1 active, 1 blocked | 61% of 252.7 h | 63.8 | 99.0 h | see 进度 | 5 without estimate |
-| Low priority | 22/83 merged, 0 active, 7 blocked | 21% of 118.4 h | 8.8 | 93.2 h | see 进度 | 30 without estimate |
+| High priority | 367/429 merged, 6 active, 8 blocked | 86% of 667.9 h | 223.0 | 93.4 h | see 进度 | 0 without estimate |
+| Medium priority | 115/186 merged, 1 active, 1 blocked | 57% of 267.9 h | 64.0 | 113.9 h | see 进度 | 5 without estimate |
+| Low priority | 22/84 merged, 0 active, 7 blocked | 21% of 119.1 h | 8.8 | 93.9 h | see 进度 | 30 without estimate |
 
 ## Tasks
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
-| [T0663](tasks/T0663-routines-ignore-returning.md) | Micro Focus - run-time routines ignore RETURNING/GIVING of their CALL silently | runtime-engineer | high | running | 0% | T0661 |
-| [T0676](tasks/T0676-mf-files-two-runs.md) | Micro Focus - two separate cobaltite runs that update one relative or indexed file lose updates silently | runtime-engineer | high | running | 70% | T0628 |
-| [T0677](tasks/T0677-mf-prototypes-run-past.md) | Micro Focus - call prototypes (IS EXTERNAL): run a source that holds them (piece A) | runtime-engineer | high | running | 0% | T0595, T0661 |
-| [T0678](tasks/T0678-mf-prototypes-checks.md) | Micro Focus - checks of CALL literal against its prototype (piece B) | runtime-engineer | high | running | 0% | T0677 |
-| [T0679](tasks/T0679-mf-prototypes-derived-phrases.md) | Micro Focus - phrases a CALL takes from its prototype (piece C) | runtime-engineer | high | running | 0% | T0678 |
-| [T0685](tasks/T0685-postgresql-calls-follow-up.md) | OpenESQL - calls of PostgreSQL routines, points left from T0513 | procobol-engineer | high | running | 0% | T0513 |
-| [T0689](tasks/T0689-rules-as-data-dialect-lists.md) | Rules as data - the DIALECT lists of Micro Focus into rule files | runtime-engineer | high | running | 0% | T0688 |
-| [T0692](tasks/T0692-mf-entcobol-four-directives.md) | Micro Focus - DIALECT"ENTCOBOL", "VSC23", "COBOL370", "OS390": the directives which keep them refused (COBFSTATCONV, HOSTFD, INDD, OUTDD), research | manual-researcher | high | running | 0% | T0688 |
-| [T0697](tasks/T0697-rules-as-data-names.md) | Rules as data - new names of the Micro Focus versions (step 2) | runtime-engineer | high | running | 0% | T0689 |
+| [T0663](tasks/T0663-routines-ignore-returning.md) | Micro Focus - run-time routines ignore RETURNING/GIVING of their CALL silently | runtime-engineer | high | running | 75% | T0661 |
+| [T0724](tasks/T0724-follow-ups-of-done-tasks.md) | Pass over finished tasks: every follow-up named in a report has a task or is settled | docs-writer | high | running | 0% |  |
 | [T0657](tasks/T0657-mf-program-prototypes-callconv.md) | Micro Focus - program prototypes (IS PROTOTYPE), for call conventions | manual-researcher | high | ready-to-merge | 100% | T0595 |
 | [T0687](tasks/T0687-rm-file-formats-research.md) | Micro Focus - file formats of RM/COBOL (FILETYPE"21", IDXFORMAT"21"), research | manual-researcher | high | ready-to-merge | 100% |  |
+| [T0692](tasks/T0692-mf-entcobol-four-directives.md) | Micro Focus - DIALECT"ENTCOBOL", "VSC23", "COBOL370", "OS390": the directives which keep them refused (COBFSTATCONV, HOSTFD, INDD, OUTDD), research | manual-researcher | high | ready-to-merge | 100% | T0688 |
 | [T0701](tasks/T0701-claude-code-setup.md) | Improve the repo's Claude Code setup (agents, rules, skills, hooks) by the Claude Code docs | pm | high | ready-to-merge | 100% |  |
+| [T0676](tasks/T0676-mf-files-two-runs.md) | Micro Focus - two separate cobaltite runs that update one relative or indexed file lose updates silently | runtime-engineer | high | blocked | 80% | T0628 |
+| [T0677](tasks/T0677-mf-prototypes-run-past.md) | Micro Focus - call prototypes (IS EXTERNAL): run a source that holds them (piece A) | runtime-engineer | high | blocked | 80% | T0595, T0661 |
+| [T0678](tasks/T0678-mf-prototypes-checks.md) | Micro Focus - checks of CALL literal against its prototype (piece B) | runtime-engineer | high | blocked | 80% | T0677 |
+| [T0679](tasks/T0679-mf-prototypes-derived-phrases.md) | Micro Focus - phrases a CALL takes from its prototype (piece C) | runtime-engineer | high | blocked | 80% | T0678 |
+| [T0685](tasks/T0685-postgresql-calls-follow-up.md) | OpenESQL - calls of PostgreSQL routines, points left from T0513 | procobol-engineer | high | blocked | 80% | T0513 |
 | [T0686](tasks/T0686-only-given-host-tables-null.md) | Pro*COBOL - elements of a host table that a block only gives values: Oracle gives NULL, our PL/SQL interpreter and the description answers keep them | procobol-engineer | high | blocked | 75% | T0656 |
+| [T0689](tasks/T0689-rules-as-data-dialect-lists.md) | Rules as data - the DIALECT lists of Micro Focus into rule files | runtime-engineer | high | blocked | 45% | T0688 |
+| [T0697](tasks/T0697-rules-as-data-names.md) | Rules as data - new names of the Micro Focus versions (step 2) | runtime-engineer | high | blocked | 50% | T0689 |
 | [T0396](tasks/T0396-mf-directives-rest-text.md) | MF directives: read text changes of the remaining cited pages (4.0->5.0, 5.0->6.0) | manual-researcher | high | planned | 0% | T0395 |
 | [T0441](tasks/T0441-mf-ne-wire-diagrams.md) | Wire NE3.0 (MF:11) and NE4.0 (MF:12) into diagrams.rs VERSIONS and close the level 11/12 grammar gaps (split c of T0438) | grammar-engineer | high | planned | 0% | T0438, T0440 |
 | [T0487](tasks/T0487-mf-strict-16-18.md) | MF strict gaps at levels 16-18 (T0464-e) | grammar-engineer | high | planned | 0% | T0485, T0486 |
@@ -57,6 +58,26 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0695](tasks/T0695-mf-idxformat-21-own-format.md) | Micro Focus - indexed files of IDXFORMAT"21" in our own format, with a warning (split d) | runtime-engineer | high | planned | 0% | T0693 |
 | [T0698](tasks/T0698-rules-as-data-user-overlays.md) | Rules as data - overlays by user files, rules --why, unlisted patches (step 13) | runtime-engineer | high | planned | 0% | T0690 |
 | [T0703](tasks/T0703-windows-tests-green.md) | Windows - 105 failing tests of the GitHub run; find the defects of the product among them, make the run green | runtime-engineer | high | planned | 0% |  |
+| [T0704](tasks/T0704-mf-hostnum-2.md) | Micro Focus - HOSTNUMMOVE"2" and HOSTNUMCOMPARE"2" as the form without a value | runtime-engineer | high | planned | 0% | T0689, T0690 |
+| [T0705](tasks/T0705-mf-coms85-dialects.md) | Micro Focus - COMS85 of a dialect is accepted, refused at the communication syntax | runtime-engineer | high | planned | 0% | T0689, T0690 |
+| [T0706](tasks/T0706-mf-cobfstatconv.md) | Micro Focus - COBFSTATCONV accepted, refused at the start of the run if the variable or CONVERTSTATUS is set | runtime-engineer | high | planned | 0% | T0689, T0690 |
+| [T0707](tasks/T0707-mf-hostfd.md) | Micro Focus - HOSTFD: record areas of files that are not open | runtime-engineer | high | planned | 0% | T0689, T0690 |
+| [T0708](tasks/T0708-mf-indd.md) | Micro Focus - INDD: ACCEPT from the external file | runtime-engineer | high | planned | 0% | T0710 |
+| [T0709](tasks/T0709-mf-outdd.md) | Micro Focus - OUTDD: DISPLAY, EXHIBIT and TRACE to the external file | runtime-engineer | high | planned | 0% | T0708 |
+| [T0710](tasks/T0710-mf-entcobol-dialects.md) | Micro Focus - DIALECT ENTCOBOL and the other mainframe dialects run (VSC23, VSC24, COBOL370 to 372, OS390) | runtime-engineer | high | planned | 0% | T0704, T0705, T0706, T0707 |
+| [T0711](tasks/T0711-procobol-argument-direction.md) | Pro*COBOL Java - ask the data dictionary for the direction of an argument where compiling the block does not tell | procobol-engineer | high | planned | 0% | T0686 |
+| [T0712](tasks/T0712-test-json-accepted-points.md) | cobaltite test --json tells the points accepted while running | runtime-engineer | high | planned | 0% | T0663 |
+| [T0713](tasks/T0713-mf-set-library-reference.md) | Micro Focus - SET of a class library object into a reference typed for a library class or Base: misleading refusal | runtime-engineer | high | planned | 0% | T0684 |
+| [T0715](tasks/T0715-mf-prototype-returning-size.md) | Micro Focus - RETURNING of a binary item of another size than the prototype, which RELAXED allows | runtime-engineer | high | planned | 0% | T0679 |
+| [T0716](tasks/T0716-mf-byvalue-unsigned-literals.md) | Micro Focus - literals 128 to 255 BY VALUE for an unsigned byte (32768 on for two bytes) are refused | runtime-engineer | high | planned | 0% | T0679 |
+| [T0717](tasks/T0717-docs-conclusions-only.md) | Docs - conclusions only, no history, no task ids: all docs but evidence and inventory (en, zh, ja) | docs-writer | high | planned | 0% | T0663, T0676, T0677, T0685, T0686, T0689 |
+| [T0718](tasks/T0718-docs-evidence-inventory-ids.md) | Docs - evidence records and unspecified inventory: shorten to question, places, result; no task ids; a test that keeps ids out | docs-writer | high | planned | 0% | T0663, T0676, T0677, T0685, T0686, T0689 |
+| [T0719](tasks/T0719-run-unsigned-16-byte-negative.md) | run gives a negative number for unsigned binary items of 16 bytes | runtime-engineer | high | planned | 0% |  |
+| [T0720](tasks/T0720-procobol-raw-host-tables.md) | Pro*COBOL - host tables of RAW in PL/SQL blocks and CALL | procobol-engineer | high | planned | 0% | T0686 |
+| [T0721](tasks/T0721-mf-printer-assignment-unix.md) | Micro Focus - ASSIGN TO PRINTER on UNIX: the default file and its mapping | runtime-engineer | high | planned | 0% |  |
+| [T0722](tasks/T0722-openesql-set-option-diagnostics.md) | OpenESQL - the remaining options of SET OPTION; ROW_NUMBER and COLUMN_NUMBER of GET DIAGNOSTICS | procobol-engineer | high | planned | 0% | T0685 |
+| [T0730](tasks/T0730-mf-combined-settings-program.md) | Micro Focus and Pro*COBOL - one program set run from end to end under many settings at once | runtime-engineer | high | planned | 0% | T0676 |
+| [T0732](tasks/T0732-reference-backup.md) | Backup of reference/: 2.7 GB of manuals exist only on this disk | pm | high | planned | 0% |  |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0023](tasks/done/T0023-calls-null-argument.md) | CALL ... USING NULL without BY VALUE: which dialects, what is passed | procobol-engineer | high | merged | 100% |  |
@@ -127,7 +148,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-26 17:53)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-26 18:42)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -432,7 +453,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0105](tasks/done/T0105-ec2-pcw-in-merge.md) | EC2: run the PCW 1.1 tests in merge batches (sources on the box, COBALTITE_PCW) | ec2-runner | high | dropped | 0% |  |
 | [T0464](tasks/done/T0464-mf-grammar-strict-gaps.md) | MF grammar gaps vs diagrams 3.0-8.0, BASIS, strict-mode gaps 3.0-12.0, ED 2.1-2.3 sub-items, SE 4.0 SP1 / OO COBOL 4.1 diagrams (split before dispatch) | grammar-engineer | high | dropped | 0% | claims: |
 | [T0562](tasks/done/T0562-varchar-out-length-in-block.md) | VARCHAR output in a PL/SQL block: length field set to the maximum first (Pro*COBOL 10.2 6-8) | procobol-engineer | high | dropped | 0% | T0541 |
-| [T0684](tasks/T0684-object-references-given.md) | Micro Focus - object references after RETURNING and in the description of the input | runtime-engineer | medium | running | 0% | T0661 |
+| [T0684](tasks/T0684-object-references-given.md) | Micro Focus - object references after RETURNING and in the description of the input | runtime-engineer | medium | running | 75% | T0661 |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
 | [T0018](tasks/T0018-diagrams-other-dialects.md) | Syntax diagrams as specs: IBM, Fujitsu, Hitachi, RM | grammar-engineer | medium | planned | 0% |  |
 | [T0031](tasks/T0031-docs-translations.md) | Bring zh and ja docs up to the English | docs-writer | medium | planned | 0% | T0001 |
@@ -493,6 +514,16 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0699](tasks/T0699-rules-as-data-docs-lists.md) | Rules as data - lists in the docs generated from the data (step 14) | runtime-engineer | medium | planned | 0% | T0690 |
 | [T0700](tasks/T0700-rules-as-data-other-vendors.md) | Rules as data - options of IBM and GnuCOBOL, Pro*COBOL releases in the same format (step 15) | runtime-engineer | medium | planned | 0% | T0690 |
 | [T0702](tasks/T0702-other-dialects-two-runs.md) | Other dialects - two cobaltite runs that update one relative or indexed file lose updates silently | runtime-engineer | medium | planned | 0% | T0676 |
+| [T0714](tasks/T0714-uca018-compiled-java-warn.md) | Micro Focus - UCA018 at unguaranteed in compiled programs and Java, where the warning can be printed | runtime-engineer | medium | planned | 0% | T0663 |
+| [T0723](tasks/T0723-procobol-line-rules-copybooks.md) | Pro*COBOL - line rules for lines of copybooks and EXEC SQL INCLUDE members | procobol-engineer | medium | planned | 0% |  |
+| [T0725](tasks/T0725-java-json-xml-statements.md) | Java - JSON and XML statements | java-engineer | medium | planned | 0% |  |
+| [T0726](tasks/T0726-java-intrinsic-functions-rest.md) | Java - mathematical functions for Micro Focus and the other intrinsic functions that run has | java-engineer | medium | planned | 0% |  |
+| [T0727](tasks/T0727-java-odo-following-items.md) | Java - items after an OCCURS DEPENDING ON table, tables with one in them, signed counters | java-engineer | medium | planned | 0% |  |
+| [T0728](tasks/T0728-java-exec-cics-dli.md) | Java - EXEC CICS and DL/I with a description of the input: size and split | java-engineer | medium | planned | 0% |  |
+| [T0729](tasks/T0729-java-small-rows.md) | Java - table SORT, CLASS, SORT-RETURN, STRING into DISPLAY numbers, IS OMITTED, SIGN/CHARSET"EBCDIC | java-engineer | medium | planned | 0% |  |
+| [T0731](tasks/T0731-cics-inventory-points.md) | UB module: CICS (UCI), 52 refusals without a registered point | runtime-engineer | medium | planned | 0% |  |
+| [T0733](tasks/T0733-release-and-versions.md) | Releases of the command: version numbers, change list, packages for Windows and Linux | pm | medium | planned | 0% | T0703 |
+| [T0734](tasks/T0734-ci-linux-and-alerts.md) | GitHub - full suite on Linux beside Windows; dependency alerts | runtime-engineer | medium | planned | 0% | T0703 |
 | [T0013](tasks/done/T0013-ibm-6-5.md) | Enterprise COBOL 6.5 manuals | manual-researcher | medium | merged | 100% |  |
 | [T0017](tasks/done/T0017-fujitsu-literal-separator.md) | Separator required between a literal and the next word (.5E) | grammar-engineer | medium | merged | 100% |  |
 | [T0027](tasks/done/T0027-mfunit-extras.md) | MF Unit Testing Framework: reports of failed cases, metadata, data-driven, coverage | runtime-engineer | medium | merged | 100% |  |
@@ -674,6 +705,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0613](tasks/T0613-opentp1-native.md) | OpenTP1 in compiled programs | runtime-engineer | low | planned | 0% | T0589 |
 | [T0615](tasks/T0615-opentp1-dml.md) | OpenTP1: DML | runtime-engineer | low | planned | 0% | T0589 |
 | [T0696](tasks/T0696-mf-rm-indexed-read.md) | Micro Focus - read real RM/COBOL indexed files (split e) | runtime-engineer | low | planned | 0% | T0695 |
+| [T0735](tasks/T0735-scale-regression.md) | Time and memory on large sources: a repeatable measurement with limits | runtime-engineer | low | planned | 0% |  |
 | [T0002](tasks/done/T0002-analyze-format-fragments.md) | analyze: try the programs that tests build with format! | runtime-engineer | low | merged | 100% |  |
 | [T0011](tasks/done/T0011-acu-hitachi-reserved.md) | ACUCOBOL-GT and Hitachi reserved words | manual-researcher | low | merged | 100% |  |
 | [T0015](tasks/done/T0015-other-dialect-versions.md) | Versions of ILE, ACUCOBOL-GT, COBOL2002, NonStop | manual-researcher | low | merged | 100% |  |

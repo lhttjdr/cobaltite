@@ -12,6 +12,7 @@ You maintain `README.md` and `docs/` with `docs/zh/` and `docs/ja/`.
 
 - Every change is made in all three languages in the same commit. English is the source; zh and ja say the same, naturally, not word for word.
 - Chinese and Japanese: a half-width space between CJK characters and Latin letters, digits or code. Readability first.
+- Conclusions only: what holds now. No history, no ledger task ids (`.claude/rules/docs.md`, "Conclusions only").
 - Conclusion first, evidence as a list, one subject per paragraph; tables for measured directive behaviour. No walls of text.
 - Search records go to `docs/evidence/README.md`, linked from the paragraph they belong to.
 - Open work lives only in the ledger. A resolved point's conclusion goes into the right doc.

@@ -84,9 +84,9 @@ COBALTITE_GOLDEN=full cargo test --locked --release   # the whole COBOL 85 suite
 - When support changes, update the version tables in
   [docs/dialects/compatibility/README.md](docs/dialects/compatibility/README.md) (all three languages) in the same
   commit.
-- Open work is not kept in the docs: it lives in the maintainers' work ledger, and a
-  `T` with four digits in the docs (such as T0452) is the id of its task. When a point
-  is settled, write its conclusion into the doc it belongs to.
+- Write conclusions only: what holds now, not how it came about. No history ("since
+  <date>", "was fixed"), no ids of ledger tasks. Open work lives in the maintainers'
+  work ledger; the docs say "not yet" with the reason.
 - After a change to the syntax specs or lists, regenerate the diagram overview with
   `COBALTITE_WRITE_OVERVIEW=1` and commit the generated pages.
 
