@@ -2,7 +2,7 @@
 
 彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
 
-- 状态：模块已经实现：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 428 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 81、`UCI` 43、`UDI` 51、`UDT` 12、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 17、`UFI` 22、`UTP` 21；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器。其余位置由[各领域的任务](#实现)迁移。
+- 状态：模块已经实现：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 434 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 81、`UCI` 43、`UDI` 51、`UDT` 12、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 17、`UFI` 22、`UTP` 27；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
 - 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
@@ -586,6 +586,12 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UTP021` | `unspecified.opentp1.tam-rpc-not-synchronous` | undefined | OPENTP1 | refuse |
 | `UTP022` | `unspecified.opentp1.files-after-branch-rollback` | unknown | OPENTP1 | refuse |
 | `UTP023` | `unspecified.opentp1.tam-tree-key-order` | unknown | OPENTP1 | refuse |
+| `UTP024` | `unspecified.opentp1.tx-with-cbldctrn` | undefined | OPENTP1 | refuse |
+| `UTP025` | `unspecified.opentp1.txopen-in-transaction` | unknown | OPENTP1 | refuse |
+| `UTP026` | `unspecified.opentp1.octet-without-length` | undefined | OPENTP1 | refuse |
+| `UTP027` | `unspecified.opentp1.xatmi-service-call-in-rpc-service` | unknown | OPENTP1 | refuse |
+| `UTP028` | `unspecified.opentp1.tpreturn-not-last` | undefined | OPENTP1 | refuse |
+| `UTP029` | `unspecified.opentp1.tpnochange-other-reply` | unknown | OPENTP1 | refuse |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
 | `UXJ002` | `unspecified.markup.table-without-occurrences-mf` | unknown | MF | refuse |
 | `UXJ003` | `unspecified.markup.xml-illegal-characters-mf` | unknown | MF | refuse |
@@ -718,7 +724,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UTP001`：调用之前没有成功的 `CBLDCRPC('OPEN    ')`（PCBL0124）；失败的 `OPEN` 算作已调用，所以 `CALL`、`CBLDCLOG` 和 `CBLDCJNL` 针对未调用的状态码不适用。`UTP002`：`CBLDCRPC('CLOSE   ')` 之后的调用（PCBL0115）。`UTP003`：没有事务属性的 `CBLDCTRN`（PCBL0139）。`UTP004`：参数个数不同，没有页面说到这种情况。`UTP005`：比页面的数据名短的参数（PCBL0027）。
   - 查找记录在 [evidence](evidence/README.md#hitachi-opentp1-points)。测试：`points_no_page_settles_are_refused_at_every_level_utp001_to_utp005_pcbl0124_pcbl0115_pcbl0139_pcbl0140_pcbl0142_pcbl0027_pcbl0114`（`apps/cobaltite-cli/tests/opentp1.rs`）。
 - `UTP006` 至 `UTP011`（台账 T0607，日立 OpenTP1）：3000-3-D55-A0 的页面禁止 SPP 的服务程序做的，或没有说明的情况。没有级别能接受它们，原因相同。
-  - `UTP006`：结束运行单元的语句，之后的动作不予保证。`UTP007`：只有主程序才能调用的 OpenTP1 程序。`UTP008`：参数不是那四个数据区，在运行开始之前拒绝。`UTP009`：超出长度使用数据区，或在没有应答时使用应答的数据区。`UTP010`：程序设置之前的应答区。都见 PCBL0030。
+  - `UTP006`：结束运行单元的语句，之后的动作不予保证。`UTP007`：只有主程序才能调用的 OpenTP1 程序。`UTP008`：参数不是那四个数据区，或 XATMI 的服务程序有参数（PCBL0176），在运行开始之前拒绝。`UTP009`：超出长度使用数据区，或在没有应答时使用应答的数据区。`UTP010`：程序设置之前的应答区。都见 PCBL0030。
   - `UTP011`：服务程序返回时（PCBL0030）或调用 `CBLDCRSV('MAINLOOP')` 时（PCBL0129）仍未结束的事务。
   - 查找记录在 [evidence](evidence/README.md#hitachi-opentp1-spp-points)。测试：`points_of_service_programs_are_refused_at_every_level_utp006_to_utp011_pcbl0030_pcbl0129`（`apps/cobaltite-cli/tests/opentp1.rs`）。
 - `UTP012` 至 `UTP023`（10 个点；台账 T0609，日立 OpenTP1；`UTP014` 和 `UTP016` 已撤销，因为页面有定论）：`CBLDCDAM` 和 `CBLDCTAM` 的页面（3000-3-D55-A0）以及手引（3000-3-D51-A0）没有说明的 DAM 文件和 TAM 表的情况。只有 `UTP018` 可以在 `unguaranteed` 下接受；其余在每个级别都拒绝，在执行调用的任何部分之前。
@@ -727,6 +733,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - TAM：`UTP017` 也用于检索范围内有其他事务添加或删除的记录时。`UTP019`，用于另一类表的请求码。`UTP020`，在同一事务中删除之后向已满的表添加。`UTP021`，事务中有无应答的 RPC。`UTP023`，键中有 X"80" 以上的字节，仅在有符号和无符号的字节得到不同记录时。
   - 两者：`UTP013`，页面不允许、又没有给出状态码的值。`UTP022`，根以外的分支 `U-ROLL` 之后的访问。
   - 查找记录在 [evidence](evidence/README.md#hitachi-opentp1-file-points)。测试：`points_of_dam_and_tam_are_refused_at_every_level_utp012_to_utp023_pcbl0043_pcbl0044_pcbl0046_pcbl0134_pcbl0137_prog0151_prog0156` 和 `order_of_a_hash_table_utp018_pcbl0134_prog0153`（`apps/cobaltite-cli/tests/opentp1.rs`）。
+- `UTP024` 至 `UTP029`（日立 OpenTP1）：XATMI 和 TX 的页面（3000-3-D55-A0）以及手引（3000-3-D51-A0）禁止却没有给出状态，或没有定论的情况。没有级别能接受它们。运行在执行调用的任何部分之前停止；只有 `UTP029`，服务由服务程序执行时，是在它之后，因为有了应答才知道类型。
+  - TX：`UTP024`，在一个进程中既用 `CBLDCTRN` 又用 TX。`UTP025`，事务中的 `TXOPEN`。
+  - XATMI：`UTP026`，`LEN` 为 0 的 X_OCTET 记录，送往 `void` 的服务时除外。`UTP027`，在 `CBLDCRPC` 调用的服务程序中的 `TPSVCSTART` 和 `TPRETURN`。`UTP028`，在服务程序所调用的程序中的 `TPRETURN`，以及在它之后除结束服务程序以外的任何处理。`UTP029`，指定 `TPNOCHANGE`，而应答是别的类型，并且没有数据或带 `TPFAIL`。
+  - 查找记录见[证据](evidence/README.md#hitachi-opentp1-xatmi-points)。测试：`points_of_xatmi_and_tx_are_refused_at_every_level_utp024_to_utp029_pcbl0163_pcbl0168_pcbl0174_pcbl0176_pcbl0215_prog0192_prog0197` (`apps/cobaltite-cli/tests/xopen/mod.rs`)。
 - `UNC019`（台账 T0403，MF 2.1 到 2.3 及 17 以下的级别）：DBCS 数据项的 88 级条件名，在因后面的 `$SET DBSPACE` 或 `NODBSPACE` 而与其条目处设置不同的语句中使用。后面的 `$SET` 中的指令对其后编译的部分有效（HHBUCHCOMP08），而没有页面说明 88 级的值的 DBCS 空格取条目处的还是语句处的。
   - 默认在条件和 `SET ... TO TRUE` 中拒绝，什么都不执行。`unguaranteed` 取语句处的 DBCS 空格，并给出警告；`measured` 拒绝，因为 MF 没有可测量的来源。
   - 对条件变量写的 `USE FOR DEBUGGING`（这样的条件名会提到它）只显示数据项，不触及该点。
@@ -1301,10 +1311,10 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 ## 清单
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 682 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 688 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
 
-- 447 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；193 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行，T0508 补充 3 行，T0455 补充 1 行，T0510 补充 3 行，T0473 补充 1 行，T0522 补充 1 行，T0511 补充 1 行，T0525 补充 1 行，T0518 补充 1 行，T0503 补充 2 行，T0529 补充 2 行，T0532 补充 1 行，T0535 补充 1 行，T0543 补充 5 行，T0541 补充 1 行，T0589 补充 5 行，T0603 补充 1 行，T0607 补充 6 行，T0609 补充 10 行，T0604 补充 3 行，T0596 补充 2 行，T0545 补充 1 行，T0624 补充 3 行，T0575 补充 1 行，T0561 补充 1 行，T0640 补充 5 行，T0641 补充 1 行，T0632 补充 1 行，T0634 补充 1 行，T0648 补充 1 行，T0601 补充 1 行，T0616 补充 2 行，T0513 补充 2 行，T0595 补充 4 行，T0661 补充 1 行，`UCA030` 至 `UCA037` 8 行，`UCA040` 1 行，`USQ114` 1 行，`UFI026`、`UFI027`、`UFI029` 和 `UFI032` 4 行，`UFI025`、`UFI028` 和 `UFI030` 3 行，`UDI070` 至 `UDI072` 3 行，`UDT052` 和 `UDT054` 2 行，`UFI033` 至 `UFI037` 5 行，T0637 补充 36 行，其中 31 行属于此前没有行的点）。
-- 分类是初步判断：58 个 `undefined`，7 个 `unspecified`，617 个 `unknown`。
+- 447 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；199 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行，T0508 补充 3 行，T0455 补充 1 行，T0510 补充 3 行，T0473 补充 1 行，T0522 补充 1 行，T0511 补充 1 行，T0525 补充 1 行，T0518 补充 1 行，T0503 补充 2 行，T0529 补充 2 行，T0532 补充 1 行，T0535 补充 1 行，T0543 补充 5 行，T0541 补充 1 行，T0589 补充 5 行，T0603 补充 1 行，T0607 补充 6 行，T0609 补充 10 行，T0604 补充 3 行，T0596 补充 2 行，T0545 补充 1 行，T0624 补充 3 行，T0575 补充 1 行，T0561 补充 1 行，T0640 补充 5 行，T0641 补充 1 行，T0632 补充 1 行，T0634 补充 1 行，T0648 补充 1 行，T0601 补充 1 行，T0616 补充 2 行，T0513 补充 2 行，T0595 补充 4 行，T0661 补充 1 行，`UCA030` 至 `UCA037` 8 行，`UCA040` 1 行，`USQ114` 1 行，`UFI026`、`UFI027`、`UFI029` 和 `UFI032` 4 行，`UFI025`、`UFI028` 和 `UFI030` 3 行，`UDI070` 至 `UDI072` 3 行，`UDT052` 和 `UDT054` 2 行，`UFI033` 至 `UFI037` 5 行，`UTP024` 至 `UTP029` 6 行，T0637 补充 36 行，其中 31 行属于此前没有行的点）。
+- 分类是初步判断：61 个 `undefined`，7 个 `unspecified`，620 个 `unknown`。
 - 每个已登记的点都有一行，写在它的代码下，或写在当初建议的代码下并由状态列给出它的代码（测试 `every_point_has_a_row_in_the_inventory`，crates/cobaltite-rules）。
 - 代码是建议。登记表任务会合并属于同一个点的位置，例如解释器和编译后程序中的同一项检查。
 
@@ -1325,7 +1335,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 | `UMQ` | 3 | 3 unknown | IBM MQ 开发版队列管理器 |
 | `UCI` | 52 | 52 unknown | 无 |
 | `UDL` | 3 | 3 unknown | 无 |
-| `UTP` | 21 | 9 undefined、12 unknown | 无 |
+| `UTP` | 27 | 12 undefined、15 unknown | 无 |
 | `USR` | 10 | 1 undefined、9 unknown | 无 |
 
 清单显示：

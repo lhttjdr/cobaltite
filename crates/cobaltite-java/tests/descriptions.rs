@@ -309,12 +309,13 @@ fn java_refuses_mq_q101640_() {
 
 /// Hitachi OpenTP1: `[opentp1]`, which the interpreter takes (input/README.md, "OpenTP1";
 /// OpenTP1 V7 3000-3-D55-A0 PCBL0114, the services; PCBL0030 and PCBL0129, service programs and their
-/// requests), is refused by Java as not there yet, before the program starts.
+/// requests; PCBL0168, the services of XATMI), is refused by Java as not there yet, before the program starts.
 #[test]
 fn java_refuses_opentp1_pcbl0114() {
     let answered = "[opentp1]\natomic-update = true\n[[opentp1.services]]\ngroup = \"G\"\nname = \"S\"\nanswer = \"OK\"\n";
     let served = answered.replace("answer = \"OK\"", "program = \"SVPGM\"") + "[[opentp1.requests]]\ngroup = \"G\"\nname = \"S\"\ninput = \"A\"\nanswer-length = 1\n";
-    for text in [answered, &served] {
+    let xatmi = "[opentp1]\natomic-update = true\ntrn-expiration-time = 180\n[[opentp1.records]]\nsubtype = \"acct\"\nlength = 2\n[[opentp1.xatmi-services]]\ngroup = \"X\"\nname = \"S\"\naccepts = [\"X_COMMON acct\"]\nprogram = \"SVPGM\"\n";
+    for text in [answered, &served, xatmi] {
         assert!(ours(text).starts_with("OK"), "{}", ours(text));
         let java = theirs(text);
         assert!(java.starts_with("ERR ") && java.contains("opentp1 is not taken by a program translated to Java") && java.contains("nothing was executed"), "{java}");

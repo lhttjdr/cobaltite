@@ -126,6 +126,36 @@ Web searches, 2026-12-26:
 - Bing: "OpenTP1 CBLDCTAM FNXR NEXT検索 ハッシュ形式 順序". Overviews of the product, nothing on the points.
 - Google: a captcha (status 429). DuckDuckGo: a captcha. Neither was bypassed.
 
+<a id="hitachi-opentp1-xatmi-points"></a>
+
+## Hitachi OpenTP1: XATMI and TX
+
+**Not settled.** The pages of XATMI and TX forbid some calls without a status for them, and leave some answers open. These are the points `UTP024` to `UTP029` ([Registered points](../unspecified-behaviour.md#registered-points)).
+
+- The COBOL reference 3000-3-D55-A0 and -B0, PCBL0017, PCBL0163 to PCBL0188, PCBL0206, PCBL0207 and PCBL0215:
+  - `UTP024`: seven pages of TX say that they cannot be used together with `CBLDCTRN`; those of `TXCLOSE` and `TXINFORM` do not. The guide forbids it for the calls of TX as a whole (below). No status is for it.
+  - `UTP025`: table 4-2 does not allow `TXOPEN` in a transaction (PCBL0163), but its page lets it be repeated (PCBL0184).
+  - `UTP026`: `LEN` 0 is not to be set for X_OCTET (PCBL0168, PCBL0174), and a service with `void` can be called so (PCBL0017).
+  - `UTP027`: appendix A.3 lists `TPSVCSTART` and `TPRETURN` for service programs of `CBLDCRPC` too (PCBL0215); by table 4-2 `TPRETURN` is for service programs of XATMI only.
+  - `UTP028`: `TPRETURN` is not to be called in a program which the service program calls (PCBL0174).
+  - `UTP029`: `TPEOTYPE` is for an answer of another type; an answer without data has none, and with `TPFAIL` another status is due (PCBL0168).
+- プログラム作成の手引 3000-3-D51-A0: the calls of transaction control of OpenTP1 and those of TX are not to be used together, only one of the two (5.2.3, PROG0197; `UTP024`), where table 5-6 has all nine as calls of TX. The operation of any processing after `tpreturn()` is not guaranteed (5.1.7, PROG0192; `UTP028`). UAPs which `dc_rpc_call` calls can call `tpcall()` (PROG0190).
+- システム定義 3000-3-D52-E0 and -D0: service functions of a server with `server_type` "betran" cannot use the functions of XATMI (DEFI0138).
+- C言語編 3000-3-D54-B0, `tpcall` (PRGC0174), `tpacall` (PRGC0171), `tpreturn` (PRGC0182), `tpsend` (PRGC0183) and `tx_open`: the same rules, and no result for breaking them. The English COBOL reference 3000-3-D55-30(E): the same rule for `LEN`.
+- X/Open: The TX Specification (C504), whose table 7-1 allows `tx_open` in a transaction, and The XATMI Specification (C506), on pubs.opengroup.org (9694999599 and 9694999399): the wording which the pages translate, and no answer to these points. They are not in `reference/`.
+
+**Settled, where the pages disagree:**
+
+- The transaction attribute. Note 4 of table 4-2 asks for `atomic_update=Y` in a UAP which calls `TXBEGIN`, `TXCOMMIT`, `TXROLLBACK` or a call which sets something (PCBL0163). The guide says that a transaction can be started whatever `atomic_update` is, if `TXOPEN` was called (5.2.2, PROG0196). The guide is followed, as it tells the case with `TXOPEN` and without it apart.
+- A type which the service does not take, with `TPNOTRAN`. Note 4 of `TPCALL` makes the transaction only roll back, without an exception (PCBL0168). The text of `TPNOTRAN` leaves the transaction alone when a service which was started fails; here none is started. So the note is followed.
+- `trn_expiration_time` has to be another value than 0 for XATMI (5.1.5, PROG0190), though the operand can be 0. The description cannot have 0 with `xatmi-services`.
+
+Web searches, 2026-12-27:
+
+- Yahoo! JAPAN: "OpenTP1 tx_open トランザクション内 dc_trn_begin 併用 エラー", "OpenTP1 CBLDCTRN TXBEGIN 併用できません 動作", "OpenTP1 tpcall X_OCTET 長さ 0 TPEINVAL", "OpenTP1 TPRETURN サブプログラム 呼び出し TPSVCSTART betran", "OpenTP1 tpreturn 後の処理 保証しません サービス関数 xatmi_cbl", "OpenTP1 tpcall TPNOCHANGE TPEOTYPE 応答 データ部なし", "OpenTP1 XATMI COBOL TPCALL TPRETURN TPSVCSTART example", "XATMI tpcall TPNOCHANGE NULL reply TPEOTYPE", "OpenTP1 tx_open tx_begin dc_trn_begin 日立 事务 混用 错误".
+- Google, DuckDuckGo and Bing: "OpenTP1 XATMI tpreturn TPSVCSTART betran server_type".
+- The hits are the pages above, their older editions as PDFs on tmphero.org, manualzz.com and scribd.com, and pages of other products (Tuxedo, Enduro/X, Fuxedo). None settles a point.
+
 <a id="invalid-zoned-search-terms"></a>
 
 ## IBM and Micro Focus: numbers whose characters are not digits
@@ -308,13 +338,14 @@ Not found:
 - A licence, a permission or a public-domain statement from NIST, NTIS, the National Computing Centre or its successors. The CCVS85 User Guide itself (NTIS PB89151310) was not available online; a web search for it found nothing.
 - The pages around `cobol_form.htm` on the Wayback Machine (`vpl/intro.htm`, `vpl/language.htm`, `vpl/vplnotic.htm`) say nothing about the terms of the COBOL suite. `language.htm` only says that a copy "can be downloaded".
 
-**Of the 43 built-in copybooks, 6 are Cobaltite's own text, 1 is under the Apache License 2.0, and 36 reproduce declarations which the vendors print. For those 36 no licence was found.** The header of each file says where it comes from (`crates/cobaltite-copybooks/builtin`).
+**Of the 44 built-in copybooks, 7 are Cobaltite's own text, 1 is under the Apache License 2.0, and 36 reproduce declarations which the vendors print. For those 36 no licence was found.** The header of each file says where it comes from (`crates/cobaltite-copybooks/builtin`).
 
 - Own text, written from facts. The manual has the names; the order and values were worked out from other pages:
   - `cics/DFHAID.cpy` and `cics/DFHBMSCA.cpy`: names from CICS TS; values from the 3270 Data Stream Programmer's Reference.
   - `le/CEEIGZCT.cpy` and `le/IGZIGZCT.cpy`: condition tokens computed from the numbers in Language Environment Run-Time Messages (SA22-7566) and the format in the Programming Guide (SA22-7561).
   - `mfunit/mfunit.cpy` and `mfunit/mfunit_prototypes.cpy`: written after the Visual COBOL 11.0 pages named in their headers.
-  - Nothing found stands in the way of publishing these six under the licence of the project (BSD-3-Clause). But their names come from the lists of IBM (CICS, Language Environment) and the Micro Focus pages; only the values and the order were worked out. So where they stand is part of the same open legal question as the copied declarations below.
+  - `xopen/TPRETURN.cpy`: the `CALL` and the `EXIT PROGRAM` which the page of `TPRETURN` describes (PCBL0174).
+  - Nothing found stands in the way of publishing these seven under the licence of the project (BSD-3-Clause). But their names come from the lists of IBM (CICS, Language Environment), the Micro Focus pages and the XATMI specification; only the values and the order were worked out. So where they stand is part of the same open legal question as the copied declarations below.
 - Apache License 2.0: `mq/CMQV.cpy`, the values of `mq-mqi-nodejs` (`lib/mqidefs_*.js`, "Copyright (c) IBM Corporation 1993,2026").
   - The terms are met: a copy of the licence (`builtin/mq/LICENSE-APACHE`), the copyright line, and the statement "Changed: turned into COBOL, and without the constants for PCF".
   - The repository has no `NOTICE` file (GitHub API, 2026-12-22), so section 4(d) does not apply.
@@ -327,7 +358,7 @@ Not found:
   - `dialog-character/` (2): section 10.1.1.4 of the Dialog System manual of Net Express 3.0.
   - `dialog/DS-CNTRL.MF`: the data items of Micro Focus's own `ds-cntrl.mf` (Dialog System 2), as expanded in a student's listing posted to a COBOL newsgroup (`reference/README.md`, `ds-cntrl-listing.html`). The file has the same names, pictures, values and order as that listing; the comment lines are Cobaltite's.
   - `mq/` (14, all but `CMQV.cpy`): the COBOL declarations of MQDLH, MQGMO, MQMD, MQOD, MQPMO, MQTM and MQTMC2 in the IBM MQ Application Programming Reference.
-  - `xopen/` (6): TPINTRO and TXINTRO of the X/Open XATMI and TX specifications.
+  - `xopen/` (6, all but `TPRETURN.cpy`): TPINTRO and TXINTRO of the X/Open XATMI and TX specifications.
   - None of the manuals whose terms were read grants a right to copy or redistribute its declarations (see below). Whether record layouts that a program must match for interoperability can be protected at all is a legal question; the manuals do not answer it, and this search cannot.
 
 Not found:
@@ -336,7 +367,8 @@ Not found:
   - Oracle: the front matter of the Pro\*COBOL Programmer's Guide 23 (quoted above) and of the Pro\*COBOL Supplement 1.8 (A42524-1): "provided under a license agreement containing restrictions on use and disclosure and is also protected by copyright law".
   - IBM: CICS TS 5.3 Application Programming Reference SC34-7402-00 has "© Copyright IBM Corporation 1989, 2015. US Government Users Restricted Rights - Use, duplication or disclosure restricted by GSA ADP Schedule Contract with IBM Corp.", and no permission to reproduce.
   - Micro Focus: the Net Express 3.0 pages in `reference/micro-focus/net-express-3.0` say: "Copyright © 1998 Micro Focus Limited. All rights reserved."
-  - Not read for their terms: the HiRDB UAP Development Guide and the X/Open specifications. Neither is in `reference/`.
+  - X/Open: The TX Specification (C504, April 1995) and The XATMI Specification (C506, November 1995), on pubs.opengroup.org, page ii of each: "All rights reserved. No part of this publication may be reproduced, stored in a retrieval system, or transmitted, in any form or by any means, … without the prior permission of the copyright owners." They are not in `reference/`.
+  - Not read for its terms: the HiRDB UAP Development Guide, which is not in `reference/`.
 
 <a id="characters-across-the-end-of-an-area"></a>
 

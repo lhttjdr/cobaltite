@@ -371,7 +371,7 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 
 ## OpenTP1
 
-描述中有 `[opentp1]` 时，`cobaltite run` 执行日立 OpenTP1 的 `CALL` 接口的一部分：对由描述回答或由运行中的服务程序执行的服务的 RPC、SPP 的主循环、事务、锁、消息日志、用户日志、DAM 文件和 TAM 表。其他程序和请求码都带着页面拒绝。没有 `[opentp1]` 时，每次调用仍可以像调用不存在的程序那样回答（[调用](#调用)），把状态码写在 `sets` 里。查找记录见 [evidence.md](../../evidence/README.md#hitachi-opentp1)。
+描述中有 `[opentp1]` 时，`cobaltite run` 执行日立 OpenTP1 的 `CALL` 接口的一部分：对由描述回答或由运行中的服务程序执行的服务的 RPC、SPP 的主循环、事务、锁、消息日志、用户日志、DAM 文件和 TAM 表，以及 [XATMI 和 TX](#opentp1-xatmi) 的调用。其他程序和请求码都带着页面拒绝。没有 `[opentp1]` 时，每次调用仍可以像调用不存在的程序那样回答（[调用](#调用)），把状态码写在 `sets` 里。查找记录见 [evidence.md](../../evidence/README.md#hitachi-opentp1)。
 
 ```toml
 [opentp1]
@@ -424,7 +424,7 @@ key-in-data = true          # -s 时为 false：程序收发的记录不含键
 一次运行是 OpenTP1 的一个进程，例如 SUP 或 RPC 的客户端。状态码都按页面：
 
 - **CBLDCRPC**（'OPEN    '、'CLOSE   '、'CALL    '；PCBL0124、PCBL0115、PCBL0114）。再次 OPEN 得 00302，OPEN 失败之后也是；这时仍要调用 CLOSE，得 00000。之前没有任何 OPEN 的 CALL 得 00302，数据名 C 或请求码无效得 00301。C 可以是 0（同步）、1（无应答：不设 I 和 J）或 4（链式），也都可以加 32。应答比 I 长得 00309，作为事务的一部分时得 00326；一个字节也没有或超过 1 MB 的应答得 00319。无应答时忽略 I，为 0 或超过 1 MB 也一样（PCBL0114，(1)）。某个服务组的链式 RPC（C = 4）作为事务的一部分打开着时，对该组加 32 的 CALL 得 00367；事务结束，或对该组的同步 CALL（没有操作数 `rpc_extend_function` 时），使链结束。
-- **失败的 OPEN 算作已调用**：对所有程序都用这一种读法。再次 OPEN 得 00302，CLOSE 得 00000；其他程序都拒绝（`UTP001`），因为 CALL 的 00302、CBLDCLOG 的 01901 和 CBLDCJNL 的 01105 针对的是没有调用过 OPEN。
+- **失败的 OPEN 算作已调用**：对所有程序都用这一种读法。再次 OPEN 得 00302，CLOSE 得 00000；TXOPEN 以外的其他程序都拒绝（`UTP001`），因为 CALL 的 00302、CBLDCLOG 的 01901 和 CBLDCJNL 的 01105 针对的是没有调用过 OPEN。
 - **CALL 是事务的一部分**，条件是在事务中发出、没有加 32，并且服务组有事务属性（PCBL0114，3000-3-D51-A0 的 PROG0061）。这样的 CALL 得到 00311、00317、00319 或 00323 至 00326 之后，事务只能回滚：C-COMMIT 和 U-COMMIT 得 00902（PCBL0140、PCBL0144），C-ROLL 和 U-ROLL 得 00000。
 - **CBLDCADM('COMPLETE')**（PCBL0034）：00000，Z 不为 0 时 01831，已经报告启动完成之后 01833。
 - **CBLDCTRN**（'BEGIN   '、'C-COMMIT'、'C-ROLL  '、'U-COMMIT'、'U-ROLL  '、'INFO    '；PCBL0139 至 PCBL0145）。事务中 BEGIN、事务外提交或回滚得 00905；C-COMMIT 和 C-ROLL 开始下一个事务，U-COMMIT 和 U-ROLL 不开始；INFO 在事务中得 00001，在事务外得 00000；无效的请求码得 00908。
@@ -481,22 +481,185 @@ CBLDCRSV('MAINLOOP')（PCBL0129），用于自身是 SPP 的运行（PCBL0029）
 - 每个请求给客户端的内容写入运行的消息：`OpenTP1: the service ADDUP of the group SPPGRP gives its client 00000, 5 bytes: HELLO`；不是可打印 ASCII 的字节写成 `X"00FF"`。
 - 之前没有 OPEN 或已经调用过得 00302；数据名 C 不为 0 或请求码无效得 00301。
 
+<a id="opentp1-xatmi"></a>XATMI 和 TX，即 X/Open 的调用（PCBL0163 至 PCBL0188）：执行 TPCALL、TPSVCSTART、TPRETURN 和 TX 的所有调用。它们的数据区的拷贝簿已内置，还有结束服务程序的 TPRETURN。使用它们的程序，描述中需要：
+
+- **用 TPCALL 时**，在 `[[opentp1.xatmi-services]]` 中写出每个服务，在 `[[opentp1.records]]` 中写出每种 X_COMMON 记录的长度；这两者运行都无法从程序得知。
+- **用 TX 时**，写 `atomic-update`，程序调用 TXOPEN 时除外。
+- **有 `xatmi-services` 而调用 TXINFORM 时**，写 `trn-expiration-time`：OpenTP1 要求使用 XATMI 时它不为 0（PROG0190）。没有 `xatmi-services` 时，没有说明则为 0。
+
+例子，`orders.toml`：
+
+```toml
+format = 1
+
+[opentp1]
+atomic-update = true           # UAP 有事务属性，所以不必调用 TXOPEN
+trn-expiration-time = 180      # trn_expiration_time：TXSETTIMEOUT 之前 TXINFORM 给出的值；用 XATMI 时不能为 0
+
+[[opentp1.records]]            # 一种 X_COMMON 记录
+subtype = "order"              # 它的 SUB-TYPE
+length = 14                    # 它的字节数
+
+[[opentp1.xatmi-services]]
+name = "STOCK"                 # SERVICE-NAME，1 至 15 个字符；只能有一个服务用它
+group = "STOCKGRP"             # 它的服务组，组中没有 CBLDCRPC 的服务
+accepts = ["X_COMMON order"]   # 其 service 子句的类型；ALL 写 ["ALL"]，void 写 []
+program = "STOCKPGM"           # 运行中一个服务程序的 PROGRAM-ID
+atomic-update = true           # 服务组的，与 CBLDCRPC 相同；没有说明时为 true
+
+[[opentp1.xatmi-services]]
+name = "PRICE"
+group = "PRICEGRP"
+accepts = ["X_OCTET"]
+answer = "000980"              # 没有程序时服务给出的内容；或 answer-hex
+type = "X_OCTET"               # 它的类型，没有说明时为 X_OCTET；或 "X_COMMON order"
+appl-code = 0                  # APPL-RETURN-CODE，没有说明时为 0
+fail = false                   # true：TPESVCFAIL
+
+[[opentp1.xatmi-services]]
+name = "CLOSED"
+group = "CLOSEDGRP"
+accepts = ["ALL"]
+status = "TPESYSTEM"           # 或 TPENOENT、TPEOS、TPEPROTO、TPESVCERR、TPETIME
+rollback-only = true           # 只用于 TPESYSTEM，并且必须写：事务之后是否只能回滚
+```
+
+客户端，`CLIENT.cbl`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CLIENT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RPC-AREA.
+          02 RPC-CODE PIC X(8).
+          02 RPC-STATUS PIC X(5).
+          02 FILLER PIC X(3).
+          02 RPC-FLAGS PIC S9(9) COMP VALUE 0.
+       01 TX-RETURN-STATUS.
+          COPY TXSTATUS.
+       01 TPSVCDEF-REC.
+          COPY TPSVCDEF.
+       01 ORDER-TYPE.
+          COPY TPTYPE.
+       01 ORDER-REC.
+          02 ORDER-ITEM PIC X(10) VALUE 'APPLES'.
+          02 ORDER-COUNT PIC 9(4) VALUE 12.
+       01 REPLY-TYPE.
+          COPY TPTYPE.
+       01 REPLY-REC.
+          02 REPLY-ITEM PIC X(10).
+          02 REPLY-COUNT PIC 9(4).
+       01 TPSTATUS-REC.
+          COPY TPSTATUS.
+       PROCEDURE DIVISION.
+           MOVE 'OPEN' TO RPC-CODE
+           CALL 'CBLDCRPC' USING RPC-AREA
+           CALL 'TXBEGIN' USING TX-RETURN-STATUS
+           INITIALIZE TPSVCDEF-REC ORDER-TYPE REPLY-TYPE TPSTATUS-REC
+           MOVE 'STOCK' TO SERVICE-NAME
+           MOVE 'X_COMMON' TO REC-TYPE OF ORDER-TYPE
+           MOVE 'order' TO SUB-TYPE OF ORDER-TYPE
+           MOVE 14 TO LEN OF ORDER-TYPE LEN OF REPLY-TYPE
+           CALL 'TPCALL' USING TPSVCDEF-REC ORDER-TYPE ORDER-REC
+               REPLY-TYPE REPLY-REC TPSTATUS-REC
+           IF TPOK
+               CALL 'TXCOMMIT' USING TX-RETURN-STATUS
+               DISPLAY 'LEFT ' REPLY-COUNT
+           ELSE
+               CALL 'TXROLLBACK' USING TX-RETURN-STATUS
+               DISPLAY 'NO STOCK'
+           END-IF
+           MOVE 'CLOSE' TO RPC-CODE
+           CALL 'CBLDCRPC' USING RPC-AREA
+           STOP RUN.
+```
+
+服务程序，`STOCKPGM.cbl`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. STOCKPGM.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 STOCK-LEFT PIC 9(4) VALUE 100.
+       01 TPSVCDEF-REC.
+          COPY TPSVCDEF.
+       01 TPTYPE-REC.
+          COPY TPTYPE.
+       01 DATA-REC.
+          02 ORDER-ITEM PIC X(10).
+          02 ORDER-COUNT PIC 9(4).
+       01 TPSTATUS-REC.
+          COPY TPSTATUS.
+       01 TPSVCRET-REC.
+          COPY TPSVCRET.
+       PROCEDURE DIVISION.
+           MOVE 14 TO LEN
+           CALL 'TPSVCSTART' USING TPSVCDEF-REC TPTYPE-REC DATA-REC
+               TPSTATUS-REC
+           MOVE 0 TO APPL-CODE
+           IF ORDER-COUNT > STOCK-LEFT
+               SET TPFAIL TO TRUE
+           ELSE
+               SUBTRACT ORDER-COUNT FROM STOCK-LEFT
+               MOVE STOCK-LEFT TO ORDER-COUNT
+               SET TPSUCCESS TO TRUE
+           END-IF
+           COPY TPRETURN.
+```
+
+命令：
+
+```
+cobaltite run --preprocess --dialect MF --input orders.toml CLIENT.cbl STOCKPGM.cbl
+```
+
+它显示：
+
+```
+LEFT 0088
+```
+
+各调用的作用：
+
+- **TPCALL**（PCBL0168）给出 TP-STATUS；得 TPOK 和 TPESVCFAIL 时，还给出应答、它的类型和 LEN，以及 APPL-RETURN-CODE。比 OTPTYPE-REC 的 LEN 长的应答会被截断，并得 TPTRUNCATE。得其他状态时只有 TP-STATUS 改变。
+  - 标志不是 0 或 1、没有 SERVICE-NAME、OTPTYPE-REC 的 LEN 小于 1，或输入的 LEN 为负时，得 TPEINVAL。
+  - 服务不接受的类型得 TPESYSTEM；此时所在的事务只能回滚，指定 TPNOTRAN 时也一样。只有 REC-TYPE 为 SPACES 才是没有类型、不发送数据：LOW-VALUES 或前面有空格的名称是错误的类型。
+  - 指定 TPNOCHANGE 而应答是别的类型时得 TPEOTYPE；在事务中以 TPTRAN 调用 `atomic-update = false` 的组时得 TPETRAN。
+- **服务程序**（PCBL0176、PCBL0174）没有参数。它先调用 TPSVCSTART 得到输入，并以 TPRETURN 结束，其后只能是 EXIT PROGRAM 或 GOBACK。没有 TPRETURN 就结束时，客户端得 TPESVCERR。它的进程与[上文](#opentp1) CBLDCRPC 的相同：有自己的存储和文件，一个组一个进程，不执行主程序。
+- **事务。**用 TPTRAN 时，服务是客户端事务的一个分支。它的 TPESVCFAIL、TPESVCERR 和 TPEOTYPE 使事务只能回滚：TXCOMMIT 得 TX-ROLLBACK。用 TPNOTRAN 或在事务之外时，服务可以有自己的事务。
+- **TX**（PCBL0180 至 PCBL0188）。它的事务就是 CBLDCTRN 的事务，所以 CBLDCRPC、CBLDCLCK、CBLDCDAM 和 CBLDCTAM 都参加。
+  - 在 CBLDCRPC('OPEN    ') 之前的 TXOPEN 得 TX-ERROR（PROG0197）。调用它的 UAP 不需要事务属性（PROG0196）；两者都没有时，以及 TXCLOSE 之后，其他调用得 TX-PROTOCOL-ERROR。
+  - 事务中的 TXBEGIN 和 TXCLOSE、事务外的 TXCOMMIT 和 TXROLLBACK，以及分支中的 TXCOMMIT 得 TX-PROTOCOL-ERROR。分支中的 TXROLLBACK 使事务只能回滚。
+  - TXSETTRANCTL 指定 TX-CHAINED 后，TXCOMMIT 和 TXROLLBACK 会开始下一个事务。TXSETCOMMITRET 只接受 TX-COMMIT-COMPLETED，另一个值得 TX-NOT-SUPPORTED。
+  - TXINFORM 在事务中得 1，在事务外得 0。XID-DATA 是运行中事务和分支的编号，不是 OpenTP1 的标识符。
+- **不计时限**：TRANSACTION-TIMEOUT 和阻塞时限都不会使什么结束。`status = "TPETIME"` 可以让客户端得到阻塞超时。
+
 使运行停止的情况：
 
-- **开始之前**：`program` 不在运行的程序之中，或就是运行开始的那个程序；`[mq]` 与运行自身不属于的组的 `program` 同时存在；有这样的 `program`，而运行的任何程序中有 `EXEC SQL`、`EXEC CICS`、`EXEC DLI` 或通信模块，因为它的进程需要自己的一份；有 `EXEC SQL` 的运行中带 `in-transaction` 的请求；以及用字面量 `CALL` 一个尚未执行（CBLDCMCF、TPCALL、TPRETURN、TPSVCSTART 和 TX 调用）或不执行（CBLDCADT、CBLDCDMB、CBLDCIST、CBLDCJUP、CBLDCPRF、CBLDCRAP、CBLDCRTS、CBLDCUTO、CBLDCXAT、TPACALL、TPGETRPLY、TPCANCEL、TPADVERTISE、TPUNADVERTISE、TPCONNECT、TPDISCON、TPSEND、TPRECV）的程序。数据为 EBCDIC 的运行单元也是，因为这些码按 ASCII 读取。
+- **开始之前**：`program` 不在运行的程序之中，或就是运行开始的那个程序；`[mq]` 与运行自身不属于的组的 `program` 同时存在；有这样的 `program`，而运行的任何程序中有 `EXEC SQL`、`EXEC CICS`、`EXEC DLI` 或通信模块，因为它的进程需要自己的一份；有 `EXEC SQL` 的运行中带 `in-transaction` 的请求；以及用字面量 `CALL` 一个尚未执行（CBLDCMCF）或不执行（CBLDCADT、CBLDCDMB、CBLDCIST、CBLDCJUP、CBLDCPRF、CBLDCRAP、CBLDCRTS、CBLDCUTO、CBLDCXAT、TPACALL、TPGETRPLY、TPCANCEL、TPADVERTISE、TPUNADVERTISE、TPCONNECT、TPDISCON、TPSEND、TPRECV）的程序。数据为 EBCDIC 的运行单元也是，因为这些码按 ASCII 读取。
 - **在调用处**，因为请求码到那时才知道：被拒绝的请求码（CBLDCRPC 的 POLLANYR、DISCARDF、DISCARDS、GETERDES、CLTSEND、GETCLADR、GETGWADR、GETSVPRI、SETSVPRI、GETWATCH、SETWATCH、SVRETRY；CBLDCADM 的 COMMAND、STATUS；CBLDCTRN 的 RMSELECT；CBLDCDAM 的 HOLD、RLES；CBLDCTAM 的 GST、INFO）、异步 RPC（C = 2）、带域的服务组（加 256）、超过 1 MB 的输入或应答、`services` 不回答的服务、无应答的 CALL 不会返回的 `status`（PCBL0114，(9)），以及用标识符调用上述程序。
 - **在调用处**，程序违反页面的规则而页面没有给出状态码时。这些是[手册没有定论的点](../../unspecified-behaviour.md#已登记的点)，在每个级别都拒绝：之前没有成功的 CBLDCRPC('OPEN    ') 的调用（`UTP001`，PCBL0124）、CBLDCRPC('CLOSE   ') 之后的任何调用，不论请求码（`UTP002`，PCBL0115）、`atomic-update = false` 时的 CBLDCTRN（`UTP003`，PCBL0139）、参数个数不同（`UTP004`），以及比页面的数据名短的参数（`UTP005`，PCBL0027）。
+- **在 XATMI 或 TX 的调用处**，页面禁止或没有定论的情况，也在每个级别都拒绝：
+  - `UTP024`：在一个进程中既用 CBLDCTRN 又用 TX，两者不能并用（PROG0197）。这指 TX 的全部九个调用，包括 TXCLOSE 和 TXINFORM。
+  - `UTP025`：事务中的 TXOPEN（PCBL0163）。
+  - `UTP026`：LEN 为 0 的 X_OCTET 记录，送往 `accepts = []` 的服务时除外（PCBL0168、PCBL0174）。
+  - `UTP027`：在 CBLDCRPC 调用的服务程序中的 TPSVCSTART 或 TPRETURN（PCBL0215）。
+  - `UTP028`：在服务程序所调用的程序中的 TPRETURN，以及 TPRETURN 之后除结束服务程序以外的任何处理，如 REWRITE 或 DISPLAY（PCBL0174、PROG0192）。
+  - `UTP029`：指定 TPNOCHANGE，而应答是别的类型，并且没有数据或带 TPFAIL（PCBL0168）。
+- **在 XATMI 或 TX 的调用处**，描述没有说明或运行做不到的：`xatmi-services` 中没有的服务；`records` 中没有的 X_COMMON 记录，限于送往 `["ALL"]` 的服务时和 TPRETURN 中；超过 500000 字节（PROG0190）；事务中或指定 TPNOTIME 时的 `status = "TPETIME"`（PCBL0168）；以及没有 TXOPEN 的 TX，而 `atomic-update` 没有给出，或是在 `atomic-update = false` 的组的服务程序中（PROG0196）；有 `xatmi-services` 而没有 `trn-expiration-time` 时的 TXINFORM（PROG0190）。`requests` 中的 XATMI 服务在读描述时拒绝，作为尚未支持。
 - **在服务程序中或针对服务程序**，PCBL0030 禁止或没有说明的情况，也在每个级别都拒绝：
   - `UTP006`：结束运行单元的语句，如 STOP RUN。
   - `UTP007`：CBLDCRPC 的 OPEN 或 CLOSE、CBLDCADM 的 COMPLETE 或 CBLDCRSV 的 MAINLOOP。
-  - `UTP008`，在运行开始之前：参数不是其页面的四个。
+  - `UTP008`，在运行开始之前：参数不是其页面的四个，或 XATMI 的服务程序有参数（PCBL0176）。
   - `UTP009`：使用超出长度的输入、超出客户端长度的应答区，或在无应答的 RPC 中使用应答或其长度。
   - `UTP010`：在设置之前使用应答区，也包括作为应答的一部分。
   - `UTP011`：它开始而没有结束的事务，或事务中的 CBLDCRSV('MAINLOOP')（PCBL0129）。
 - **在 CBLDCDAM 或 CBLDCTAM 的调用处**，其页面没有定论的情况，即 `UTP012` 至 `UTP023` 各点。`UTP015` 是只按一种读法才计入 `dam_update_block` 的块，`dam-update-block` 大到各种读法都不超过时不会出现。只有哈希表的顺序 `UTP018` 可以接受：`--unspecified UTP018=unguaranteed` 取键的顺序。
 - **在 CBLDCDAM 或 CBLDCTAM 的调用处**，描述没有说明的内容：`dam`、`tam`、`atomic-update`，或 STAT 所需的 `physical-name`；以及用 TAM 表的名称调用 DAM（PROG0158）。
 - **在调用处**，描述没有给出 `atomic-update` 时的 CBLDCTRN（PCBL0139）。
-- **在调用处**，运行无法确切做到的：有 `EXEC SQL` 的运行中结束事务，其数据库会是事务的资源管理器；描述中没有 `requests` 时的 CBLDCRSV('MAINLOOP')；超过 222 字节的消息日志文本，因为 OpenTP1 在 Linux 上接受 444 字节，在其他 OS 上接受 222 字节（PCBL0073）。
+- **在调用处**，运行无法确切做到的：有 `EXEC SQL` 的运行中用 CBLDCTRN 或 TX 结束事务，其数据库会是事务的资源管理器；描述中没有 `requests` 时的 CBLDCRSV('MAINLOOP')；超过 222 字节的消息日志文本，因为 OpenTP1 在 Linux 上接受 444 字节，在其他 OS 上接受 222 字节（PCBL0073）。
 - **在第一次改动处**：有 `EXEC SQL` 的运行中，对可恢复的 DAM 文件（带 'U' 的 REWT、WRIT）或 TAM 表（MFY、MFYS、STR、ERS、ERSR 及其长记录形式）的改动，因为它的事务怎样结束都无法执行。一次调用是否改动了什么，到那时才知道，运行之前不知道。运行在此之前所做的都保留：`EXEC SQL` 已提交的行、输出、文件，以及 `recoverable = false` 的 DAM 文件的块。这样的运行中可以读取、取消，也可以使用这类 DAM 文件。
 
 编译的程序和翻译成 Java 的程序在开始之前拒绝 `[opentp1]`，作为尚未支持。方言 HITACHI 的程序在其执行规则明确之前被 `cobaltite run` 整体拒绝（HITACHI-run.toml），所以这些调用要用其他方言的规则运行，例如 `--dialect MF`。

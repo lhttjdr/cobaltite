@@ -59,8 +59,8 @@ searched = "docs/evidence/README.md#hitachi-opentp1-spp-points: PCBL0030, PCBL00
 name = "unspecified.opentp1.service-program-form"
 class = "unknown"
 scope = "OPENTP1"
-what = "a service program of an SPP with other parameters than the four data areas of its page, the input, its length, the answer and its length (PCBL0030)"
-searched = "docs/evidence/README.md#hitachi-opentp1-spp-points: PCBL0030, PCBL0114; PRGC0029 of the C reference; web searches"
+what = "a service program of an SPP with other parameters than the four data areas of its page, the input, its length, the answer and its length (PCBL0030), or one of XATMI with parameters, which gets its data from TPSVCSTART (PCBL0176)"
+searched = "docs/evidence/README.md#hitachi-opentp1-spp-points: PCBL0030, PCBL0114; PRGC0029 of the C reference; #hitachi-opentp1-xatmi-points: PCBL0176, PCBL0206; web searches"
 
 [UTP009]
 name = "unspecified.opentp1.service-beyond-data-area"
@@ -157,6 +157,48 @@ class = "unknown"
 scope = "OPENTP1"
 what = "the order of keys with bytes from X\"80\" on in a tree table, where signed and unsigned bytes give CBLDCTAM different records (PCBL0134)"
 searched = "docs/evidence/README.md#hitachi-opentp1-file-points: PCBL0134; PROG0153; DESC0135 of 3000-3-D50-D0; OPER0586 of 3000-3-D53-C0; dc_tam_read of the C reference; web searches"
+
+[UTP024]
+name = "unspecified.opentp1.tx-with-cbldctrn"
+class = "undefined"
+scope = "OPENTP1"
+what = "CBLDCTRN and the calls of TX in one process, which cannot be used together (PROG0197; also PCBL0180, PCBL0182 and PCBL0184-0188)"
+searched = "docs/evidence/README.md#hitachi-opentp1-xatmi-points: PCBL0180-0188, PROG0195-0198; tx_open and tx_begin of the C reference; the TX specification of X/Open; web searches"
+
+[UTP025]
+name = "unspecified.opentp1.txopen-in-transaction"
+class = "unknown"
+scope = "OPENTP1"
+what = "TXOPEN in a transaction, where table 4-2 does not allow it (PCBL0163), while its page lets it be repeated until TXCLOSE (PCBL0184) and the state table of X/Open allows it"
+searched = "docs/evidence/README.md#hitachi-opentp1-xatmi-points: PCBL0163, PCBL0184, PROG0195-0197; tx_open of the C reference; table 7-1 of the TX specification of X/Open; web searches"
+
+[UTP026]
+name = "unspecified.opentp1.octet-without-length"
+class = "undefined"
+scope = "OPENTP1"
+what = "TPCALL or TPRETURN with a record of X_OCTET whose LEN is 0, which is not to be set for it (PCBL0168, PCBL0174); only a service with void can be called so (PCBL0017)"
+searched = "docs/evidence/README.md#hitachi-opentp1-xatmi-points: PCBL0017, PCBL0168, PCBL0174, PROG0191; tpcall and tpreturn of the C reference; the XATMI specification of X/Open; web searches"
+
+[UTP027]
+name = "unspecified.opentp1.xatmi-service-call-in-rpc-service"
+class = "unknown"
+scope = "OPENTP1"
+what = "TPSVCSTART or TPRETURN in a service program which CBLDCRPC called: appendix A.3 lists them as usable there (PCBL0215), TPRETURN is only for a service program of XATMI by table 4-2 (PCBL0163), and server_type betran leaves its service programs without XATMI (DEFI0138)"
+searched = "docs/evidence/README.md#hitachi-opentp1-xatmi-points: PCBL0163, PCBL0174, PCBL0176, PCBL0215; PROG0190, PROG0192; DEFI0138; web searches"
+
+[UTP028]
+name = "unspecified.opentp1.tpreturn-not-last"
+class = "undefined"
+scope = "OPENTP1"
+what = "TPRETURN in a program which the service program called, which is not to call it (PCBL0174), or anything after it but the end of the service program, whose operation is not guaranteed (PROG0192)"
+searched = "docs/evidence/README.md#hitachi-opentp1-xatmi-points: PCBL0174, PROG0192; tpreturn of the C reference; the XATMI specification of X/Open; web searches"
+
+[UTP029]
+name = "unspecified.opentp1.tpnochange-other-reply"
+class = "unknown"
+scope = "OPENTP1"
+what = "TPCALL with TPNOCHANGE where the answer has another type than OTPTYPE-REC and either no data or TPFAIL: whether TPEOTYPE comes, or the answer (PCBL0168)"
+searched = "docs/evidence/README.md#hitachi-opentp1-xatmi-points: PCBL0168, PCBL0174, PROG0191; tpcall of the C reference; the XATMI specification of X/Open; web searches"
 
 [retired]
 UTP014 = "data names H, I, J and K of CBLDCDAM('STAT') which are not spaces before the call: 01612 is for a wrong value in them and for no spaces in them, so for each value which is not spaces (PCBL0046; T0609)"

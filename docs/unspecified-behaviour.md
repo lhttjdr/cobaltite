@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place: registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 428 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 81, `UCI` 43, `UDI` 51, `UDT` 12, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 17, `UFI` 22, `UTP` 21; see [Registered points](#registered-points)); the places that meet them ask the resolver. The [area tasks](#implementation) move the other places.
+- Status: the module is in place: registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 434 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 81, `UCI` 43, `UDI` 51, `UDT` 12, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 17, `UFI` 22, `UTP` 27; see [Registered points](#registered-points)); the places that meet them ask the resolver. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -586,6 +586,12 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UTP021` | `unspecified.opentp1.tam-rpc-not-synchronous` | undefined | OPENTP1 | refuse |
 | `UTP022` | `unspecified.opentp1.files-after-branch-rollback` | unknown | OPENTP1 | refuse |
 | `UTP023` | `unspecified.opentp1.tam-tree-key-order` | unknown | OPENTP1 | refuse |
+| `UTP024` | `unspecified.opentp1.tx-with-cbldctrn` | undefined | OPENTP1 | refuse |
+| `UTP025` | `unspecified.opentp1.txopen-in-transaction` | unknown | OPENTP1 | refuse |
+| `UTP026` | `unspecified.opentp1.octet-without-length` | undefined | OPENTP1 | refuse |
+| `UTP027` | `unspecified.opentp1.xatmi-service-call-in-rpc-service` | unknown | OPENTP1 | refuse |
+| `UTP028` | `unspecified.opentp1.tpreturn-not-last` | undefined | OPENTP1 | refuse |
+| `UTP029` | `unspecified.opentp1.tpnochange-other-reply` | unknown | OPENTP1 | refuse |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
 | `UXJ002` | `unspecified.markup.table-without-occurrences-mf` | unknown | MF | refuse |
 | `UXJ003` | `unspecified.markup.xml-illegal-characters-mf` | unknown | MF | refuse |
@@ -718,7 +724,7 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `UTP001`: no successful `CBLDCRPC('OPEN    ')` before the call (PCBL0124); an `OPEN` which failed counts as called, so the codes of `CALL`, `CBLDCLOG` and `CBLDCJNL` for one not called do not apply. `UTP002`: a call after `CBLDCRPC('CLOSE   ')` (PCBL0115). `UTP003`: `CBLDCTRN` without the transaction attribute (PCBL0139). `UTP004`: another number of parameters, of which no page tells. `UTP005`: a parameter shorter than the data names of its page (PCBL0027).
   - The search is in [evidence](evidence/README.md#hitachi-opentp1-points). Test: `points_no_page_settles_are_refused_at_every_level_utp001_to_utp005_pcbl0124_pcbl0115_pcbl0139_pcbl0140_pcbl0142_pcbl0027_pcbl0114` (`apps/cobaltite-cli/tests/opentp1.rs`).
 - `UTP006` to `UTP011` (ledger T0607, Hitachi OpenTP1): what the pages of 3000-3-D55-A0 forbid a service program of an SPP, or do not tell of it. No level accepts them, for the same reason.
-  - `UTP006`: a statement which ends the run unit, after which the operation is not guaranteed. `UTP007`: a program of OpenTP1 which only the main program can call. `UTP008`: other parameters than the four data areas, refused before the run starts. `UTP009`: a use of the data areas beyond their lengths, or of those for an answer where there is none. `UTP010`: the area for the answer before the program sets it. All PCBL0030.
+  - `UTP006`: a statement which ends the run unit, after which the operation is not guaranteed. `UTP007`: a program of OpenTP1 which only the main program can call. `UTP008`: other parameters than the four data areas, or any for a service program of XATMI (PCBL0176), refused before the run starts. `UTP009`: a use of the data areas beyond their lengths, or of those for an answer where there is none. `UTP010`: the area for the answer before the program sets it. All PCBL0030.
   - `UTP011`: a transaction which is still open where the service program comes back (PCBL0030), or where `CBLDCRSV('MAINLOOP')` is called (PCBL0129).
   - The search is in [evidence](evidence/README.md#hitachi-opentp1-spp-points). Test: `points_of_service_programs_are_refused_at_every_level_utp006_to_utp011_pcbl0030_pcbl0129` (`apps/cobaltite-cli/tests/opentp1.rs`).
 - `UTP012` to `UTP023` (10 points; ledger T0609, Hitachi OpenTP1; `UTP014` and `UTP016` are retired, as the pages settle them): what the pages of `CBLDCDAM` and `CBLDCTAM` (3000-3-D55-A0) and the guide (3000-3-D51-A0) do not tell of DAM files and TAM tables. Only `UTP018` can be accepted, at `unguaranteed`; the others are refused at every level, before anything of the call is executed.
@@ -727,6 +733,10 @@ The points in the registry now, with the levels that can accept them. A test kee
   - TAM: `UTP017` also for a search over records which another transaction added or deleted. `UTP019`, a request code for tables of another kind. `UTP020`, adding to a full table after a deletion in the same transaction. `UTP021`, RPC without an answer in the transaction. `UTP023`, keys with bytes from X"80" on, only where signed and unsigned bytes find different records.
   - Both: `UTP013`, a value which the page does not allow, with no status code for it. `UTP022`, access after `U-ROLL` of a branch other than the root.
   - The search is in [evidence](evidence/README.md#hitachi-opentp1-file-points). Tests: `points_of_dam_and_tam_are_refused_at_every_level_utp012_to_utp023_pcbl0043_pcbl0044_pcbl0046_pcbl0134_pcbl0137_prog0151_prog0156` and `order_of_a_hash_table_utp018_pcbl0134_prog0153` (`apps/cobaltite-cli/tests/opentp1.rs`).
+- `UTP024` to `UTP029` (Hitachi OpenTP1): what the pages of XATMI and TX (3000-3-D55-A0) and the guide (3000-3-D51-A0) forbid without a status for it, or leave open. No level accepts them. The run stops before anything of the call is executed, but with `UTP029` after the service program, if there is one: only its answer shows the type.
+  - TX: `UTP024`, `CBLDCTRN` and TX in one process. `UTP025`, `TXOPEN` in a transaction.
+  - XATMI: `UTP026`, a record of X_OCTET with `LEN` 0, but to a service with `void`. `UTP027`, `TPSVCSTART` and `TPRETURN` in a service program which `CBLDCRPC` called. `UTP028`, `TPRETURN` in a program which the service program called, and anything after it but the end of the service program. `UTP029`, `TPNOCHANGE` and an answer of another type without data or with `TPFAIL`.
+  - The search is in [evidence](evidence/README.md#hitachi-opentp1-xatmi-points). Test: `points_of_xatmi_and_tx_are_refused_at_every_level_utp024_to_utp029_pcbl0163_pcbl0168_pcbl0174_pcbl0176_pcbl0215_prog0192_prog0197` (`apps/cobaltite-cli/tests/xopen/mod.rs`).
 - `UNC019` (ledger T0403, MF 2.1 to 2.3 and levels up to 17): a level 88 of a DBCS item used in a statement where a later `$SET DBSPACE` or `NODBSPACE` makes the setting differ from that at its entry. A directive in a later `$SET` counts for what is compiled after it (HHBUCHCOMP08), and no page tells whether the DBCS space of the values of the level 88 is that of the entry or of the statement.
   - Refused by default, in conditions and in `SET ... TO TRUE`, before anything runs. `unguaranteed` takes the DBCS space of the statement, with a warning; `measured` refuses, as no source may be measured for MF.
   - `USE FOR DEBUGGING` on the conditional variable, which such a condition-name mentions, only shows the item, and does not reach the point.
@@ -1302,10 +1312,10 @@ The three must do the same at every level.
 
 ## Inventory
 
-[unspecified-inventory.tsv](unspecified-inventory.tsv) has 682 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
+[unspecified-inventory.tsv](unspecified-inventory.tsv) has 688 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
 
-- 447 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 193 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0511, 1 by T0525, 1 by T0518, 2 by T0503, 2 by T0529, 1 by T0532, 1 by T0535, 5 by T0543, 1 by T0541, 5 by T0589, 1 by T0603, 6 by T0607, 10 by T0609, 3 by T0604, 2 by T0596, 1 by T0545, 3 by T0624, 1 by T0575, 1 by T0561, 5 by T0640, 1 by T0641, 1 by T0632, 1 by T0634, 1 by T0648, 1 by T0601, 2 by T0616, 2 by T0513, 4 by T0595, 1 by T0661, 8 for `UCA030` to `UCA037`, 1 for `UCA040`, 1 for `USQ114`, 4 for `UFI026`, `UFI027`, `UFI029` and `UFI032`, 3 for `UFI025`, `UFI028` and `UFI030`, 3 for `UDI070` to `UDI072`, 2 for `UDT052` and `UDT054`, 5 for `UFI033` to `UFI037`, 36 by T0637, 31 of them for points which had none).
-- Classes are first guesses: 58 `undefined`, 7 `unspecified`, 617 `unknown`.
+- 447 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 199 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0511, 1 by T0525, 1 by T0518, 2 by T0503, 2 by T0529, 1 by T0532, 1 by T0535, 5 by T0543, 1 by T0541, 5 by T0589, 1 by T0603, 6 by T0607, 10 by T0609, 3 by T0604, 2 by T0596, 1 by T0545, 3 by T0624, 1 by T0575, 1 by T0561, 5 by T0640, 1 by T0641, 1 by T0632, 1 by T0634, 1 by T0648, 1 by T0601, 2 by T0616, 2 by T0513, 4 by T0595, 1 by T0661, 8 for `UCA030` to `UCA037`, 1 for `UCA040`, 1 for `USQ114`, 4 for `UFI026`, `UFI027`, `UFI029` and `UFI032`, 3 for `UFI025`, `UFI028` and `UFI030`, 3 for `UDI070` to `UDI072`, 2 for `UDT052` and `UDT054`, 5 for `UFI033` to `UFI037`, 6 for `UTP024` to `UTP029`, 36 by T0637, 31 of them for points which had none).
+- Classes are first guesses: 61 `undefined`, 7 `unspecified`, 620 `unknown`.
 - Every registered point has a row, under its code or under the proposed one whose status names it (test `every_point_has_a_row_in_the_inventory`, crates/cobaltite-rules).
 - Codes are proposals. The registry task merges places that are one point, such as the same check in the interpreter and in compiled programs.
 
@@ -1326,7 +1336,7 @@ The three must do the same at every level.
 | `UMQ` | 3 | 3 unknown | IBM MQ developer queue manager |
 | `UCI` | 52 | 52 unknown | none |
 | `UDL` | 3 | 3 unknown | none |
-| `UTP` | 21 | 9 undefined, 12 unknown | none |
+| `UTP` | 27 | 12 undefined, 15 unknown | none |
 | `USR` | 10 | 1 undefined, 9 unknown | none |
 
 What the inventory shows:

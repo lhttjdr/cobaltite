@@ -553,8 +553,7 @@ fn opentp1_copybooks() {
            CALL 'TPACALL' USING TPSVCDEF-REC TPTYPE-REC TRN-AREA
                TPSTATUS-REC.
            IF TP-STATUS = 0 AND TX-IN-TRAN SET TPSUCCESS TO TRUE.
-           CALL 'TPRETURN' USING TPSVCRET-REC.
-           GOBACK.
+           COPY TPRETURN REPLACING DATA-REC BY TRN-AREA.
 ";
     let f = Folder::new(
         "opentp1",

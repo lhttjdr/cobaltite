@@ -1,9 +1,9 @@
 //! The licence of the built-in copybooks (docs/evidence/README.md#nist-suite-and-copybooks-licence).
 //!
 //! Each copybook names its source in the comments it starts with. Only mq/CMQV.cpy is cleared for
-//! publishing: its values are those of mq-mqi-nodejs, under the Apache License 2.0. The 6 of our
-//! own text take their names from the lists of IBM and the pages of Micro Focus, and the other 36
-//! reproduce declarations printed by a vendor, under no licence that was found: whether those 42
+//! publishing: its values are those of mq-mqi-nodejs, under the Apache License 2.0. The 7 of our
+//! own text take their names from the lists of IBM, the pages of Micro Focus and X/Open, and the other 36
+//! reproduce declarations printed by a vendor, under no licence that was found: whether those 43
 //! may be published is an open legal question (T0583).
 
 use std::fs;
@@ -60,6 +60,7 @@ const COPYBOOKS: &[(&str, Class, &str)] = &[
     ("oracle/SQLCA.ANX", Vendor, "figure 8-2 of the Pro*COBOL Developer's Guide"),
     ("oracle/SQLCA.cpy", Vendor, "figure 8-2 of the Pro*COBOL Developer's Guide"),
     ("oracle/SQLCA5.cpy", Vendor, "figure 8-2 of the Pro*COBOL Developer's Guide"),
+    ("xopen/TPRETURN.cpy", Own, "TPRETURN of the XATMI specification of X/Open"),
     ("xopen/TPSTATUS.cpy", Vendor, "TPINTRO of the XATMI specification of X/Open"),
     ("xopen/TPSVCDEF.cpy", Vendor, "TPINTRO of the XATMI specification of X/Open"),
     ("xopen/TPSVCRET.cpy", Vendor, "TPINTRO of the XATMI specification of X/Open"),
@@ -117,7 +118,7 @@ fn every_builtin_copybook_names_its_source() {
 }
 
 /// docs/evidence/README.md#nist-suite-and-copybooks-licence: exactly 1 copybook is cleared for
-/// publishing, CMQV.cpy, whose licence is next to it and in the licence field of the crate. The 6
+/// publishing, CMQV.cpy, whose licence is next to it and in the licence field of the crate. The 7
 /// of our own text and the 36 vendor-derived ones are pending.
 #[test]
 fn builtin_copybooks_allowed_for_publishing() {
@@ -132,6 +133,7 @@ fn builtin_copybooks_allowed_for_publishing() {
             "le/IGZIGZCT.cpy",
             "mfunit/mfunit.cpy",
             "mfunit/mfunit_prototypes.cpy",
+            "xopen/TPRETURN.cpy",
         ]
     );
     assert_eq!(of(Vendor).len(), 36);

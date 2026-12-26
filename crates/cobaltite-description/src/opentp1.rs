@@ -18,9 +18,14 @@
 //! whose `CBLDCRSV('MAINLOOP')` (PCBL0129) gets these service requests. What the program does
 //! against a rule which a page states (such as calling `CBLDCRPC('OPEN    ')` first, PCBL0124)
 //! stops the run, naming the page, where the page gives no status code for it: the points UTP001 to
-//! UTP023 (docs/unspecified-behaviour.md). The user files, CBLDCDAM and CBLDCTAM, are in [`data`].
+//! UTP029 (docs/unspecified-behaviour.md). The user files, CBLDCDAM and CBLDCTAM, are in [`data`].
+//!
+//! The calls of the X/Open interfaces (chapter 4 of the manual, PCBL0163) have no request code: XATMI is in [`xatmi`],
+//! TX in [`tx`].
 
 pub mod data;
+mod tx;
+pub mod xatmi;
 
 use std::io::Write;
 use std::path::Path;
@@ -48,6 +53,11 @@ pub struct OpenTp1 {
     pub jnl_max_datasize: Option<i32>,
     /// The DAM files and TAM tables, with the keys of their services.
     pub files: data::FileServices,
+    /// `xatmi-services` and `records`: what TPCALL calls.
+    pub xatmi: xatmi::Xatmi,
+    /// `trn-expiration-time`: `trn_expiration_time` of the system definition, which TXINFORM gives until TXSETTIMEOUT
+    /// sets another (PCBL0187); 0 where nothing says it, but XATMI needs another value (PROG0190).
+    pub trn_expiration_time: Option<i32>,
 }
 
 /// `jnl_max_datasize` where nothing sets it: 〈符号なし整数〉((32000〜4000000))《32000》 (システムジャーナル
@@ -103,6 +113,7 @@ impl OpenTp1 {
     pub(crate) fn read(table: &dyn TableLike, folder: &Path) -> Read<OpenTp1> {
         let mut out = OpenTp1::default();
         let mut requests = None;
+        let mut xatmi_spans = Vec::new();
         for (key, item) in table.iter() {
             match key {
                 "atomic-update" => out.atomic_update = Some(yes_or_no(key, item)?),
@@ -138,11 +149,41 @@ impl OpenTp1 {
                         out.services.push(s);
                     }
                 }
+                "xatmi-services" => {
+                    for (t, span) in tables(key, item)? {
+                        out.xatmi.service(t, span.clone())?;
+                        xatmi_spans.push(span);
+                    }
+                }
+                "records" => {
+                    for (t, span) in tables(key, item)? {
+                        out.xatmi.record(t, span)?;
+                    }
+                }
+                "trn-expiration-time" => {
+                    let n = integer(key, item)?;
+                    if !(0..=65535).contains(&n) {
+                        return Err(("trn-expiration-time must be 0 to 65535, as trn_expiration_time of the system definition is (3000-3-D52-E0)".into(), item.span()));
+                    }
+                    out.trn_expiration_time = Some(n);
+                }
                 _ if out.files.entry(key, item, folder)? => {}
                 _ => return Err(unknown(key, "opentp1", item)),
             }
         }
+        if let Err((i, text)) = out.xatmi.check() {
+            return Err((text, xatmi_spans[i].clone()));
+        }
+        if out.trn_expiration_time == Some(0) && !xatmi_spans.is_empty() {
+            return Err(("trn-expiration-time cannot be 0 with xatmi-services: XATMI needs another value of trn_expiration_time (PROG0190 of 3000-3-D51-A0)".into(), xatmi_spans[0].clone()));
+        }
+        if let Some((i, group)) = xatmi::shares_group(&out) {
+            return Err((format!("services and xatmi-services both have the group {group}, but server_type of the user service definition makes a group one of CBLDCRPC or of XATMI (DEFI0138)"), xatmi_spans[i].clone()));
+        }
         for (r, span) in requests.iter().flatten() {
+            if out.xatmi.services.iter().any(|s| s.group == r.group && s.name == r.name) {
+                return Err((format!("not supported: requests has the service {} of the group {}, one of XATMI, which CBLDCRSV('MAINLOOP') does not get from the description yet; requests are for services", r.name, r.group), span.clone()));
+            }
             if out.program_of(&r.group, &r.name).is_none() {
                 return Err((format!("requests has the service {} of the group {}, for which services has no program", r.name, r.group), span.clone()));
             }
@@ -184,14 +225,17 @@ impl OpenTp1 {
         self.requests.as_ref()?.first().map(|r| r.group.as_str())
     }
 
-    /// The first service whose program is executed by another process than the run itself.
-    pub fn served_elsewhere(&self) -> Option<&Service> {
-        self.services.iter().find(|s| matches!(s.answer, Answer::Program(_)) && Some(s.group.as_str()) != self.own_group())
+    /// The first service whose program is executed by another process than the run itself: its name and its group.
+    pub fn served_elsewhere(&self) -> Option<(&str, &str)> {
+        let elsewhere = |s: &&Service| matches!(s.answer, Answer::Program(_)) && Some(s.group.as_str()) != self.own_group();
+        self.services.iter().find(elsewhere).map(|s| (s.name.as_str(), s.group.as_str())).or_else(|| self.xatmi.served())
     }
 
     /// Whether the services of `group` join the transaction of the caller.
     pub fn joins(&self, group: &[u8]) -> bool {
-        self.services.iter().filter(|s| s.group.as_bytes() == group).find_map(|s| s.atomic_update).unwrap_or(true)
+        let of_rpc = self.services.iter().filter(|s| s.group.as_bytes() == group).find_map(|s| s.atomic_update);
+        let of_xatmi = || self.xatmi.services.iter().filter(|s| s.group.as_bytes() == group).find_map(|s| s.atomic_update);
+        of_rpc.or_else(of_xatmi).unwrap_or(true)
     }
 }
 
@@ -344,25 +388,25 @@ pub const PROGRAMS: [Program; 40] = [
     Program { name: "CBLDCXAT", page: "PCBL0190", does: Does::Refused("associations of OSI TP are not executed") },
     Program { name: "TPACALL", page: "PCBL0166", does: Does::Refused(ASYNCHRONOUS) },
     Program { name: "TPADVERTISE", page: "PCBL0167", does: Does::Refused(ADMINISTRATION) },
-    Program { name: "TPCALL", page: "PCBL0168", does: Does::NotYet },
+    Program { name: "TPCALL", page: "PCBL0168", does: E },
     Program { name: "TPCANCEL", page: "PCBL0169", does: Does::Refused(ASYNCHRONOUS) },
     Program { name: "TPCONNECT", page: "PCBL0170", does: Does::Refused("conversational services are not executed") },
     Program { name: "TPDISCON", page: "PCBL0171", does: Does::Refused("conversational services are not executed") },
     Program { name: "TPGETRPLY", page: "PCBL0172", does: Does::Refused(ASYNCHRONOUS) },
     Program { name: "TPRECV", page: "PCBL0173", does: Does::Refused("conversational services are not executed") },
-    Program { name: "TPRETURN", page: "PCBL0174", does: Does::NotYet },
+    Program { name: "TPRETURN", page: "PCBL0174", does: E },
     Program { name: "TPSEND", page: "PCBL0175", does: Does::Refused("conversational services are not executed") },
-    Program { name: "TPSVCSTART", page: "PCBL0176", does: Does::NotYet },
+    Program { name: "TPSVCSTART", page: "PCBL0176", does: E },
     Program { name: "TPUNADVERTISE", page: "PCBL0177", does: Does::Refused(ADMINISTRATION) },
-    Program { name: "TXBEGIN", page: "PCBL0180", does: Does::NotYet },
-    Program { name: "TXCLOSE", page: "PCBL0181", does: Does::NotYet },
-    Program { name: "TXCOMMIT", page: "PCBL0182", does: Does::NotYet },
-    Program { name: "TXINFORM", page: "PCBL0183", does: Does::NotYet },
-    Program { name: "TXOPEN", page: "PCBL0184", does: Does::NotYet },
-    Program { name: "TXROLLBACK", page: "PCBL0185", does: Does::NotYet },
-    Program { name: "TXSETCOMMITRET", page: "PCBL0186", does: Does::NotYet },
-    Program { name: "TXSETTIMEOUT", page: "PCBL0187", does: Does::NotYet },
-    Program { name: "TXSETTRANCTL", page: "PCBL0188", does: Does::NotYet },
+    Program { name: "TXBEGIN", page: "PCBL0180", does: E },
+    Program { name: "TXCLOSE", page: "PCBL0181", does: E },
+    Program { name: "TXCOMMIT", page: "PCBL0182", does: E },
+    Program { name: "TXINFORM", page: "PCBL0183", does: E },
+    Program { name: "TXOPEN", page: "PCBL0184", does: E },
+    Program { name: "TXROLLBACK", page: "PCBL0185", does: E },
+    Program { name: "TXSETCOMMITRET", page: "PCBL0186", does: E },
+    Program { name: "TXSETTIMEOUT", page: "PCBL0187", does: E },
+    Program { name: "TXSETTRANCTL", page: "PCBL0188", does: E },
 ];
 
 /// A request code of a program which is executed in part, with its page.
@@ -545,6 +589,13 @@ pub struct Session {
     /// How many branches the branch of the service program made by CALLs. One which goes on by chained
     /// RPC keeps them (2.3.4 (4) of 3000-3-D51-A0, PROG0062).
     children: usize,
+    /// CBLDCTRN was called, together with which most calls of TX cannot be used.
+    trn_used: bool,
+    tx: tx::Tx,
+    /// The service of XATMI which this process executes.
+    xatmi: Option<xatmi::Serving>,
+    /// What the service of XATMI gives which this process called.
+    outcome: Option<xatmi::Outcome>,
 }
 
 /// The number of the next global transaction.
@@ -616,10 +667,14 @@ impl Session {
     }
 
     /// After it. Refuses a transaction which the service program began and did not end.
-    pub fn served(&mut self, service: &str, client: Option<&mut Session>, policy: &Policy) -> Result<(), String> {
+    pub fn served(&mut self, service: &str, mut client: Option<&mut Session>, policy: &Policy) -> Result<(), String> {
         if self.own_transaction().is_some() {
-            let place = format!("the service program of {service} comes back with a transaction which it began with CBLDCTRN('BEGIN   ') and did not end (PCBL0030)");
+            let place = format!("the service program of {service} comes back with a transaction which it began with CBLDCTRN('BEGIN   ') or TXBEGIN and did not end (PCBL0030, PCBL0176)");
             return stop(refusal(registry().decide("UTP011", policy), place));
+        }
+        let outcome = self.end_of_service();
+        if let Some(c) = client.as_deref_mut() {
+            c.outcome = outcome;
         }
         if let Some(c) = client.filter(|_| self.branch) {
             c.locks = std::mem::take(&mut self.locks);
@@ -646,6 +701,8 @@ pub enum Next {
     Done,
     /// A service program has to be executed; [`answered`] ends the call.
     Service(ServiceCall),
+    /// The same for TPCALL, whose service program gets this; [`xatmi::answered`] ends the call.
+    Xatmi(ServiceCall, xatmi::Request),
     /// CBLDCRSV('MAINLOOP'): the service programs of these requests have to be executed, one after the
     /// other; [`main_loop_ended`] ends the call.
     MainLoop(Vec<ServiceRequest>),
@@ -749,6 +806,8 @@ pub struct Around<'a> {
     /// Whether the process has the transaction attribute: `atomic-update` of `[opentp1]`, or of the
     /// service group whose service program is executed.
     pub atomic_update: Option<bool>,
+    /// A service program is executed, and the call is in a program which it called.
+    pub in_subprogram: bool,
     /// The levels of the points no manual settles, of the first program.
     pub policy: &'a Policy,
     /// Where the message log goes.
@@ -767,11 +826,14 @@ fn up_to_space(bytes: &[u8]) -> &[u8] {
     &bytes[..end]
 }
 
-/// Executes a CALL of a program of OpenTP1 which is executed in part: `name` is one for which
-/// [`program`] gives [`Does::InPart`]. Gives an error, and changes nothing, for what is refused.
+/// Executes a CALL of a program of OpenTP1: `name` is one for which [`program`] gives [`Does::Executed`] or
+/// [`Does::InPart`]. Gives an error, and changes nothing, for what is refused.
 pub fn execute(name: &str, args: &mut dyn Arguments, session: &mut Session, around: &mut Around) -> Result<Next, String> {
     let p = program(name).expect("a program of OpenTP1");
     let policy = around.policy;
+    if p.does == Does::Executed {
+        return xopen(p, args, session, around);
+    }
     // The parameters of each page are its form (形式); another number is the point UTP004.
     if args.count() == 0 || args.is_omitted(0) {
         let place = format!("CALL '{}' without its first parameter, with the request code and the status code (3000-3-D55-A0 PCBL0027)", p.name);
@@ -788,6 +850,10 @@ pub fn execute(name: &str, args: &mut dyn Arguments, session: &mut Session, arou
         return stop(refusal(registry().decide("UTP002", policy), format!("CALL '{}' with the request code '{code}' after CBLDCRPC('CLOSE   ') (PCBL0115)", p.name)));
     }
     if is_file_service {
+        // With TXOPEN the UAP has transactions whatever its atomic_update is (5.2.2 of 3000-3-D51-A0, PROG0196).
+        if session.tx.open == Some(true) {
+            around.atomic_update = Some(true);
+        }
         return data::execute(p.name, &code, args, session, around).map(|_| Next::Done);
     }
     let Some(request) = REQUESTS.iter().find(|r| r.program == p.name && r.code == code) else {
@@ -813,7 +879,6 @@ pub fn execute(name: &str, args: &mut dyn Arguments, session: &mut Session, arou
     }
     // PCBL0124: OPEN comes before all other programs of OpenTP1. CALL, CBLDCLOG and CBLDCJNL have a status code
     // for an OPEN which was not called; one which failed was called, as for OPEN again and CLOSE.
-    let before_open = |what: &str| refusal(registry().decide("UTP001", policy), format!("{what} without a successful CBLDCRPC('OPEN    ') before it (PCBL0124)"));
     let done = match (p.name, code.as_str()) {
         ("CBLDCRPC", "OPEN") => {
             let c = long_at(args, policy, 0, 16)?;
@@ -831,7 +896,7 @@ pub fn execute(name: &str, args: &mut dyn Arguments, session: &mut Session, arou
         }
         ("CBLDCRPC", "CLOSE") => {
             if !session.open_called {
-                return stop(before_open(&what));
+                return stop(before_open(&what, policy));
             }
             if long_at(args, policy, 0, 16)? != 0 {
                 return set_status(args, "00301").map(|_| Next::Done);
@@ -847,7 +912,7 @@ pub fn execute(name: &str, args: &mut dyn Arguments, session: &mut Session, arou
         ("CBLDCJNL", _) if !session.open_called => set_status(args, "01105"),
         // PCBL0129: 00302 is for an OPEN which was not called, and for MAINLOOP which was.
         ("CBLDCRSV", _) if !session.open_called => set_status(args, "00302"),
-        _ if session.state == State::NotOpened => stop(before_open(&what)),
+        _ if session.state == State::NotOpened => stop(before_open(&what, policy)),
         ("CBLDCRPC", "CALL") => return rpc_call(args, &what, around, session, policy),
         ("CBLDCRSV", "MAINLOOP") => {
             if long_at(args, policy, 0, 16)? != 0 {
@@ -883,6 +948,36 @@ pub fn execute(name: &str, args: &mut dyn Arguments, session: &mut Session, arou
         _ => unreachable!("every executed request code is above"),
     };
     done.map(|_| Next::Done)
+}
+
+/// The refusal of a call which needs an OPEN before it, and whose page has no status code for it.
+fn before_open(what: &str, policy: &Policy) -> String {
+    refusal(registry().decide("UTP001", policy), format!("{what} without a successful CBLDCRPC('OPEN    ') before it (PCBL0124)"))
+}
+
+/// Executes a call of the X/Open interfaces, whose parameters are the areas of its page: the status is in the last one
+/// (chapter 4 of the manual, PCBL0163).
+fn xopen(p: &Program, args: &mut dyn Arguments, session: &mut Session, around: &mut Around) -> Result<Next, String> {
+    let policy = around.policy;
+    let what = format!("CALL '{}' ({})", p.name, p.page);
+    let parameters = match p.name {
+        "TPCALL" => 6,
+        "TPSVCSTART" => 4,
+        "TPRETURN" => 3,
+        "TXINFORM" | "TXSETCOMMITRET" | "TXSETTIMEOUT" | "TXSETTRANCTL" => 2,
+        _ => 1,
+    };
+    let given = (0..args.count()).filter(|&i| !args.is_omitted(i)).count();
+    if args.count() != parameters || given != parameters {
+        return stop(refusal(registry().decide("UTP004", policy), format!("{what} with {given} arguments, where its page has {parameters}")));
+    }
+    if session.state == State::Closed {
+        return stop(refusal(registry().decide("UTP002", policy), format!("{what} after CBLDCRPC('CLOSE   ') (PCBL0115)")));
+    }
+    if p.name.starts_with("TX") {
+        return tx::execute(p, &what, args, session, around).map(|_| Next::Done);
+    }
+    xatmi::execute(p, &what, args, session, around)
 }
 
 /// OpenTP1 asks the SPP to end after the last request: CBLDCRSV('MAINLOOP') gives 00000 (PCBL0129).
@@ -1090,6 +1185,8 @@ pub enum ServicePoint {
     Beyond,
     /// The answer, before the program sets it (UTP010).
     Unset,
+    /// Something after TPRETURN (UTP028).
+    Returned,
 }
 
 /// Why the run stops there.
@@ -1099,12 +1196,17 @@ pub fn service_point(point: ServicePoint, place: String, policy: &Policy) -> Str
         ServicePoint::Form => registry().decide("UTP008", policy),
         ServicePoint::Beyond => registry().decide("UTP009", policy),
         ServicePoint::Unset => registry().decide("UTP010", policy),
+        ServicePoint::Returned => registry().decide("UTP028", policy),
     };
     refusal(decision, place)
 }
 
 /// CBLDCTRN (PCBL0139 to PCBL0145). The UAP needs the transaction attribute.
 fn transaction(args: &mut dyn Arguments, what: &str, code: &str, session: &mut Session, around: &mut Around) -> Result<(), String> {
+    if session.tx.used {
+        return stop(tx::mixed(what, "TX", around.policy));
+    }
+    session.trn_used = true;
     match around.atomic_update {
         None => return stop(format!("{what} needs the transaction attribute of the UAP, atomic_update of its user service definition, which the description of the input does not tell: atomic-update in [opentp1] (PCBL0139)")),
         Some(false) => {
@@ -1114,16 +1216,13 @@ fn transaction(args: &mut dyn Arguments, what: &str, code: &str, session: &mut S
         Some(true) => {}
     }
     let ends = matches!(code, "C-COMMIT" | "C-ROLL" | "U-COMMIT" | "U-ROLL");
-    if ends && around.has_sql && session.in_transaction {
-        return stop(format!("not supported: {what} in a run with EXEC SQL, whose database would be a resource manager of the transaction, which the run does not commit or roll back with it; nothing of the call was executed"));
+    if ends {
+        sql_keeps(what, session, around)?;
     }
     let status = match code {
         "BEGIN" if session.in_transaction => "00905",
         "BEGIN" => {
-            session.in_transaction = true;
-            session.transaction = next_transaction();
-            session.branch_id = session.transaction;
-            (session.without_answer, session.branch_rolled_back) = (false, false);
+            begin_transaction(session);
             "00000"
         }
         "INFO" if session.in_transaction => "00001",
@@ -1140,20 +1239,39 @@ fn transaction(args: &mut dyn Arguments, what: &str, code: &str, session: &mut S
         // longer processed as a transaction (PCBL0114, (2)). A commit which could only roll back gives
         // 00902, and starts the next transaction or not as another does (PCBL0140, PCBL0144).
         _ => {
-            around.files.ended(around.opentp1, session.transaction, code.ends_with("COMMIT") && !session.rollback_only)?;
-            (session.without_answer, session.branch_rolled_back) = (false, false);
-            session.locks.clear();
-            session.chained.clear();
-            session.in_transaction = code.starts_with("C-");
-            if session.in_transaction {
-                session.transaction = next_transaction();
-                session.branch_id = session.transaction;
-            }
-            let rolled_back = std::mem::take(&mut session.rollback_only);
-            if rolled_back && code.ends_with("COMMIT") { "00902" } else { "00000" }
+            if end_transaction(session, around, code.ends_with("COMMIT"), code.starts_with("C-"))? { "00902" } else { "00000" }
         }
     };
     set_status(args, status)
+}
+
+/// Refuses the end of a transaction in a run with EXEC SQL.
+fn sql_keeps(what: &str, session: &Session, around: &Around) -> Result<(), String> {
+    if around.has_sql && session.in_transaction {
+        return stop(format!("not supported: {what} in a run with EXEC SQL, whose database would be a resource manager of the transaction, which the run does not commit or roll back with it; nothing of the call was executed"));
+    }
+    Ok(())
+}
+
+fn begin_transaction(session: &mut Session) {
+    session.in_transaction = true;
+    session.transaction = next_transaction();
+    session.branch_id = session.transaction;
+    (session.without_answer, session.branch_rolled_back) = (false, false);
+}
+
+/// Ends the transaction of the root branch, and with `chained` begins the next one. Gives whether it was to be committed
+/// and could only be rolled back.
+fn end_transaction(session: &mut Session, around: &mut Around, commits: bool, chained: bool) -> Result<bool, String> {
+    around.files.ended(around.opentp1, session.transaction, commits && !session.rollback_only)?;
+    (session.without_answer, session.branch_rolled_back) = (false, false);
+    session.locks.clear();
+    session.chained.clear();
+    session.in_transaction = false;
+    if chained {
+        begin_transaction(session);
+    }
+    Ok(std::mem::take(&mut session.rollback_only) && commits)
 }
 
 /// CBLDCLCK (PCBL0069 to PCBL0071). Only the transactions of the processes which called a service
