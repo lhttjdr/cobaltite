@@ -767,7 +767,18 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - A name in the clause wins (HRLHLHPDF209): a literal, an item, or a word that names no item. The directives then do
     nothing. Of several names the first counts, and the others are only documentation (General Rules of HRLHLHPDF209).
     That holds for a clause without `PRINTER` too, also after `EXTERNAL` and `DYNAMIC`; the other names need not be declared.
-  - An item after `PRINTER` can be qualified, as `N OF G` ("All data-names can be qualified", HRLHLHPDF209).
+  - An item can be qualified, as `N OF G` ("All data-names can be qualified", HRLHLHPDF209), after `PRINTER`, after another device and without one.
+  - `DISK`, `DISK FILE`, `KEYBOARD` and `DISPLAY` before a name are ignored (HRLHLHPDF209; lrpdf2 of Object COBOL 4.1), also after
+    `EXTERNAL` and `DYNAMIC`, as is `PRINTER` there. The organization is that of the other clauses and of `SEQUENTIAL`.
+    - `KEYBOARD` and `DISPLAY` in Object COBOL 4.1 and Server Express 2.0 to 5.1, also as levels 10 and 11: the chapter on devices makes
+      the file line sequential (prdevc), against the language reference. This is the point `UFI029`: refused by default, line
+      sequential with `unguaranteed`. With `ORGANIZATION LINE SEQUENTIAL` or `SEQUENTIAL"LINE"` both agree, and it runs.
+    - Versions with neither page follow the nearest version which has one: those before 3.2 follow 3.2, whose page is that of COBOL for
+      UNIX of 1994, and level 15 follows 14. The word is ignored there. Levels 13 and 14 have the page of REUZE Developer 6.0d
+      (lhpdf209), which ignores it too. Level 12 alone stands for Net Express 5.1.
+    - Refused: `KEYBOARD`, `DISPLAY` and `FILE` for a relative or indexed file and any of them for a sort file, as their formats do not
+      have the word (the drawings of HRLHLHPDF209; format 5, of sort files, has no device); a qualified name after `EXTERNAL`, which has a COBOL word (BKFHFHNAMES006).
+    - Not yet: these words without a name, `DISK FROM`, `LINE ADVANCING FILE` and `MULTIPLE REEL`.
   - The filename mapping (`dd_`, `COBDATA`) applies to the name (BKCGCGRMCIS002F004), with its extension: `PRTOUT` with
     `PRINT-EXT"PRN"` is mapped by `dd_PRTOUT.PRN`, not by `dd_PRTOUT` (HRCDRHCDIR58, BKFHFHNAMEU002).
   - Both directives count from their `$SET` on, also between two `SELECT`s.
@@ -798,7 +809,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - Java and compiled programs do the same. Tests: `crates/cobaltite-interp/tests/mf_assign_printer.rs`, `assign_printer_*` of
     `crates/cobaltite-java/tests/micro_focus.rs`, `tests/compile/assign-printer-mf.cbl`, `assign-printer-case-mf.cbl`, `assign-printer-lpt1-mf.cbl` and
     `assign-printer-file-mf.cbl` of
-    `apps/cobaltite-cli`, and for several names without `PRINTER` `assign-several-mf.cbl` there.
+    `apps/cobaltite-cli`, and for several names without `PRINTER` `assign-several-mf.cbl` there; for the other devices `assign-device-mf.cbl` and
+    `assign-console-ufi029-mf.cbl`.
 - `DEFAULTBYTE"n"` of Micro Focus (HRCDRHCDIR2L): each byte of the working-storage section without a `VALUE`, also
   in numbers of any `USAGE` and in indexes, and with `FDCLEAR` each byte of the record area after a `WRITE`, is the
   byte `n`, 0 to 254, as it is, whatever the character set of the data: the page names `DEFAULTBYTE"64"` for a space

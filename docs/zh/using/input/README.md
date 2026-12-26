@@ -628,7 +628,7 @@ PROGRAM PROG
   ```
 
 - 处理方法：没有设置可以让它通过，所以要在程序中写明是哪一种。
-- 如果名称是数据项：在程序之前写 `ASSIGN"DYNAMIC"`，即默认值。它优先于 `cobaltite.toml` 和 `cobol.dir` 中的指令。文件就是该数据项中的名称，这里是 `list.prt`。
+- 如果名称是数据项：在程序之前写 `ASSIGN"DYNAMIC"`，即默认值；或者在子句中写 `DYNAMIC`，例如 `ASSIGN TO DYNAMIC FNAME OF PATHS`。两者都优先于 `cobaltite.toml` 和 `cobol.dir` 中的指令。文件就是该数据项中的名称，这里是 `list.prt`。
 
   ```cobol
         $SET ASSIGN"DYNAMIC"
@@ -651,6 +651,69 @@ PROGRAM PROG
 
   ```
   cobaltite run --dialect MF PROG.cbl
+  ```
+
+### 名称之前的设备
+
+名称之前的 `DISK`、`DISK FILE`、`KEYBOARD` 和 `DISPLAY` 被忽略（HRLHLHPDF209）：文件就是该名称的文件，不是键盘或屏幕，其组织由其他子句决定。不需要任何设置。
+
+```cobol
+           SELECT CUST ASSIGN TO DISK "cust.dat".
+```
+
+在较早的版本中，手册对 `KEYBOARD` 和 `DISPLAY` 的说法不一致：一处说文件是行顺序文件，另一处说忽略该词。
+
+- 受影响的程序：针对 Object COBOL 4.1 或 Server Express 2.0 到 5.1（`MF:OC4.1`、`MF:SX2.0` 到 `MF:SX5.0`、`MF:10`、`MF:11`），并且使用带名称的 `KEYBOARD` 或 `DISPLAY`。Visual COBOL 和 Enterprise Developer 不受影响。
+- 执行任何内容之前显示的消息：
+
+  ```
+  not supported: ASSIGN TO KEYBOARD or DISPLAY with the name of a file for CUST, which the language reference of this version ignores … and its chapter on devices makes line sequential … (UFI029 unspecified.files.assign-console-with-name, unknown: …)
+  ```
+
+- `run` 还需要一个规则文件，这里是 `unix.toml`。这些版本的存储规则未知，所以采用该方言的规则。它还要写明平台，因为程序写出的行在 UNIX 上以 x"0A" 结束，在 Windows 上以 x"0D0A" 结束（BKFHFHORGSS005）；Windows 写 `platform = "windows"`。
+
+  ```toml
+  format = 1
+  name = "unix"
+  extends = ["MF"]
+  platform = "unix"
+  ```
+
+- 如果文件由行组成，每行以换行符结束，这样写：
+
+  ```cobol
+             SELECT CUST ASSIGN TO KEYBOARD "cust.dat"
+                 ORGANIZATION LINE SEQUENTIAL.
+  ```
+
+  然后运行：
+
+  ```
+  cobaltite run --dialect MF:SX4.0SP2 --rules unix.toml PROG.cbl
+  ```
+
+- 如果文件由没有换行符的定长记录组成：去掉该词，例如 `ASSIGN TO "cust.dat"`。
+- 如果不想修改源程序，而文件由行组成，可以这样设置。它会给出警告，因为没有手册保证这一点。在 `cobaltite.toml` 中：
+
+  ```toml
+  [source]
+  dialect = "MF:SX4.0SP2"
+  rules = ["unix.toml"]
+
+  [unspecified]
+  rules = { UFI029 = "unguaranteed" }
+  ```
+
+  然后运行项目：
+
+  ```
+  cobaltite run --project . PROG.cbl
+  ```
+
+  或者在命令行中：
+
+  ```
+  cobaltite run --dialect MF:SX4.0SP2 --rules unix.toml --unspecified UFI029=unguaranteed PROG.cbl
   ```
 
 ## Micro Focus 的指令

@@ -628,7 +628,7 @@ Micro Focus の `ASSIGN` 句には、1 つのファイル名のほかにも書�
   ```
 
 - 対処：受け入れる設定はないので、どちらの意味かをプログラムに書きます。
-- 名前がデータ項目の場合：プログラムの前に `ASSIGN"DYNAMIC"`（既定値）を書きます。これは `cobaltite.toml` と `cobol.dir` の指令より優先されます。ファイルは項目の値の名前になり、ここでは `list.prt` です。
+- 名前がデータ項目の場合：プログラムの前に `ASSIGN"DYNAMIC"`（既定値）を書くか、`ASSIGN TO DYNAMIC FNAME OF PATHS` のように句に `DYNAMIC` を書きます。どちらも `cobaltite.toml` と `cobol.dir` の指令より優先されます。ファイルは項目の値の名前になり、ここでは `list.prt` です。
 
   ```cobol
         $SET ASSIGN"DYNAMIC"
@@ -651,6 +651,69 @@ Micro Focus の `ASSIGN` 句には、1 つのファイル名のほかにも書�
 
   ```
   cobaltite run --dialect MF PROG.cbl
+  ```
+
+### 名前の前の装置
+
+名前の前の `DISK`、`DISK FILE`、`KEYBOARD`、`DISPLAY` は無視します（HRLHLHPDF209）。ファイルはその名前のファイルで、キーボードや画面ではありません。編成はほかの句で決まります。設定は要りません。
+
+```cobol
+           SELECT CUST ASSIGN TO DISK "cust.dat".
+```
+
+古い版では、`KEYBOARD` と `DISPLAY` についてマニュアルが食い違っています。一方ではファイルが行順になり、他方では語を無視します。
+
+- 影響を受けるプログラム：Object COBOL 4.1 か Server Express 2.0 から 5.1（`MF:OC4.1`、`MF:SX2.0` から `MF:SX5.0`、`MF:10`、`MF:11`）用で、名前の付いた `KEYBOARD` か `DISPLAY` を使うもの。Visual COBOL と Enterprise Developer は影響を受けません。
+- 何も実行しないうちに出るメッセージ：
+
+  ```
+  not supported: ASSIGN TO KEYBOARD or DISPLAY with the name of a file for CUST, which the language reference of this version ignores … and its chapter on devices makes line sequential … (UFI029 unspecified.files.assign-console-with-name, unknown: …)
+  ```
+
+- `run` には規則ファイルも要ります。ここでは `unix.toml` です。これらの版の記憶域の規則は分かっていないので、方言の規則を使います。プラットフォームも書きます。プログラムが書く行は、UNIX では x"0A"、Windows では x"0D0A" で終わるためです（BKFHFHORGSS005）。Windows では `platform = "windows"` と書きます。
+
+  ```toml
+  format = 1
+  name = "unix"
+  extends = ["MF"]
+  platform = "unix"
+  ```
+
+- ファイルが改行で終わる行からなる場合の書き方：
+
+  ```cobol
+             SELECT CUST ASSIGN TO KEYBOARD "cust.dat"
+                 ORGANIZATION LINE SEQUENTIAL.
+  ```
+
+  実行します。
+
+  ```
+  cobaltite run --dialect MF:SX4.0SP2 --rules unix.toml PROG.cbl
+  ```
+
+- ファイルが改行のない固定長レコードからなる場合：`ASSIGN TO "cust.dat"` のように、語を書かないでおきます。
+- ソースを変えたくなく、ファイルが行からなる場合の設定。どのマニュアルも保証しないので、警告が出ます。`cobaltite.toml` では：
+
+  ```toml
+  [source]
+  dialect = "MF:SX4.0SP2"
+  rules = ["unix.toml"]
+
+  [unspecified]
+  rules = { UFI029 = "unguaranteed" }
+  ```
+
+  プロジェクトを実行します。
+
+  ```
+  cobaltite run --project . PROG.cbl
+  ```
+
+  コマンドラインでは：
+
+  ```
+  cobaltite run --dialect MF:SX4.0SP2 --rules unix.toml --unspecified UFI029=unguaranteed PROG.cbl
   ```
 
 ## Micro Focus の指令

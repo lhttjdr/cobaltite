@@ -247,7 +247,12 @@
   - 書き方：`ASSIGN-PRINTER()` はすべての版、`ASSIGN-PRINTER""` は 2.3 Update 1 以降です。それより前では `""` を拒否します。
   - `PRINT-EXT"ext"`（HRCDRHCDIR58）はこの名前にだけ、書かれたとおりの `.ext` を加えます。`NOPRINT-EXT` が既定です。
   - 句の中の名前が優先します（HRLHLHPDF209）。定数、データ項目、またはデータ項目を指さない語です。このとき 2 つの指令は何もしません。名前が複数あるときは最初のものが有効で、残りは注記です（HRLHLHPDF209 の一般規則）。`PRINTER` のない句でも、`EXTERNAL` や `DYNAMIC` の後でも同じです。残りの名前は宣言されていなくてもかまいません。
-  - `PRINTER` の後のデータ項目は `N OF G` のように修飾できます（"All data-names can be qualified"、HRLHLHPDF209）。
+  - データ項目は `N OF G` のように修飾できます（"All data-names can be qualified"、HRLHLHPDF209）。`PRINTER` の後でも、ほかの装置の後でも、装置がなくても同じです。
+  - 名前の前の `DISK`、`DISK FILE`、`KEYBOARD`、`DISPLAY` は無視します（HRLHLHPDF209、Object COBOL 4.1 の lrpdf2）。`EXTERNAL` や `DYNAMIC` の後でも同じで、そこでは `PRINTER` も同じです。ファイルの編成は、ほかの句と `SEQUENTIAL` で決まります。
+    - Object COBOL 4.1 と Server Express 2.0 から 5.1（レベル 10 と 11 も含む）の `KEYBOARD` と `DISPLAY`：デバイスの章ではファイルが行順になり（prdevc）、言語リファレンスと食い違います。これは点 `UFI029` です。既定では拒否し、`unguaranteed` では行順にします。`ORGANIZATION LINE SEQUENTIAL` か `SEQUENTIAL"LINE"` があれば両者は一致するので、実行します。
+    - どちらのページもない版は、ページのある最も近い版に従います。3.2 より前の版は 3.2（ページは 1994 年の COBOL for UNIX）、レベル 15 は 14 です。これらの版では語を無視します。レベル 13 と 14 には REUZE Developer 6.0d のページ（lhpdf209）があり、これも語を無視します。レベル 12 だけの指定は Net Express 5.1 を表します。
+    - 拒否するもの：相対ファイルと索引ファイルの `KEYBOARD`、`DISPLAY`、`FILE` と、整列用ファイルのすべての装置（書き方にその語がないため。HRLHLHPDF209 の図。整列用ファイルの書き方 5 には装置がない）。`EXTERNAL` の後の修飾された名前（そこは COBOL の語です。BKFHFHNAMES006）。
+    - まだ対応していないもの：名前のないこれらの語、`DISK FROM`、`LINE ADVANCING FILE`、`MULTIPLE REEL`。
   - `ASSIGN-PRINTER"filename"` は、指定したファイルに書きます。名前にはパスと拡張子を付けられ、どの版でも、どのプラットフォームでも使えます。名前は `PRINTER` の後の定数と同じく書かれたとおりに使い、ファイル名のマッピングも適用されます。名前のない 2 つのファイルは、下の `LPT1` と同じく同じファイルになります。
   - ファイル名のマッピング（`dd_`、`COBDATA`）はこの名前にも、拡張子を含めて適用されます（BKCGCGRMCIS002F004）。`PRINT-EXT"PRN"` があるときの `PRTOUT` は、`dd_PRTOUT` ではなく `dd_PRTOUT.PRN` でマップされます（HRCDRHCDIR58、BKFHFHNAMEU002）。
   - どちらの指令も、その `$SET` から後に効きます。2 つの `SELECT` の間にも書けます。
@@ -260,7 +265,7 @@
   - `PRINTER-1` は 2 台目のプリンターです（HRLHLHPDF209。T0640 から対応）。名前がないとき、UNIX ではファイル `LPT2` で、`dd_LPT2` でマップされます（prdevc の 15.2.3）。Windows とプラットフォームがわからないときは拒否します。名前があるときは `PRINTER` と同じです。`ASSIGN-PRINTER` がそのファイルにも名前を与えるかはどのページにも書かれておらず、点 `UFI023` です。`unguaranteed` は `PRINTER` と同じに扱います。`PRINTER-2` はなく、ほかと同じただの名前です。
   - 拒否するもの：値のない、または引用符の間が空白だけの `ASSIGN-PRINTER`、`PRINT-EXT("")` のように値が空の `PRINT-EXT`、そして `ASSIGN"EXTERNAL"` のときに `PRINTER` の後の最初の名前に `OF` か `IN` が付くもの（そこで修飾語が何をするかを書いたページがないため。点 `UFI026` で、どのレベルも拒否します）。
   - どのページにも書かれていない 3 つのことは、点として登録しています。`SELECT` の名前に小文字があるときの大文字小文字（`UFI016`。`unguaranteed` は書かれたとおりに使います）、`ASSIGN"EXTERNAL"` のときのハイフン（`UFI017`）、`PRINT-EXT` にピリオド、区切り、コロン、空白があるときや 255 バイトを超えるとき（`UFI018`）です。後の 2 つはどのレベルも拒否します。
-  - Java とコンパイルしたプログラムも同じ動作をします。テスト：`crates/cobaltite-interp/tests/mf_assign_printer.rs`、`crates/cobaltite-java/tests/micro_focus.rs` の `assign_printer_*`、`apps/cobaltite-cli` の `tests/compile/assign-printer-mf.cbl`、`assign-printer-case-mf.cbl`、`assign-printer-lpt1-mf.cbl`、`assign-printer-file-mf.cbl`。
+  - Java とコンパイルしたプログラムも同じ動作をします。テスト：`crates/cobaltite-interp/tests/mf_assign_printer.rs`、`crates/cobaltite-java/tests/micro_focus.rs` の `assign_printer_*`、`apps/cobaltite-cli` の `tests/compile/assign-printer-mf.cbl`、`assign-printer-case-mf.cbl`、`assign-printer-lpt1-mf.cbl`、`assign-printer-file-mf.cbl`、`assign-several-mf.cbl`、`assign-device-mf.cbl`、`assign-console-ufi029-mf.cbl`。
 - Micro Focus の `DEFAULTBYTE"n"`（HRCDRHCDIR2L）：作業場所節の `VALUE` のない各バイト（任意の `USAGE` の数字と指標も含む）と、`FDCLEAR` があるときの `WRITE` 後のレコード領域の各バイトは、バイト `n`（0 から 254）をそのまま使います。データの文字セットには関係しません。ページは EBCDIC の空白に `DEFAULTBYTE"64"` を挙げています。既定は `DEFAULTBYTE"32"` で、`"0"` ではデータは `LOW-VALUES` になります。規則 `run.data-without-value` はこのバイトを数値として受け付けます。
 - Micro Focus の `DISPLAY-AT"fore back"`（GUID-3EEF8A6D）：`AT`（または位置を指定する他の指定）があり、`FOREGROUND-COLOR` も `BACKGROUND-COLOR` もない `DISPLAY` と `ACCEPT` は、この 2 つの色（0 から 15）を取ります。両方を指定したものはそのままです。位置のない文と画面節の項目は変わりません。片方だけを指定したものは、そのとき他方を指令から取るのかをページが述べていないため拒否します。既定の `NODISPLAY-AT` で元に戻ります。
 - Micro Focus で効果なしとして受け付けるもの：

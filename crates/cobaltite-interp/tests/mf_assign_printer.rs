@@ -617,6 +617,147 @@ fn letter_case_of_the_name_ufi016_hrcdrhcdir1e() {
     assert!(programs.iter().flat_map(|p| &p.unspecified_notices).all(|n| n.code != "UFI016"));
 }
 
+/// "If any of the keywords DISK, KEYBOARD, DISPLAY, PRINTER or PRINTER-1 are followed by external-file-reference, data-name-1 or
+/// literal-1, that keyword is ignored" (HRLHLHPDF209), also after EXTERNAL and DYNAMIC and with several names. The file is
+/// as without the word, by its ORGANIZATION clause and SEQUENTIAL (HRCDRHCDIR5X). Items can be qualified.
+#[test]
+fn a_name_after_a_device_is_that_of_the_file_hrlhlhpdf209() {
+    let (record, line, external) = ("AB  ", "AB\n", "$SET ASSIGN\"EXTERNAL\"");
+    let groups = |source: &str| source.replace("01 S PIC XX.", "01 S PIC XX.\n01 G.\n  05 N PIC X(20) VALUE 'n.txt'.\n01 H.\n  05 N PIC X(20) VALUE 'h.txt'.");
+    for (i, (set, to, name, bytes)) in [
+        ("", "DISK 'a.txt'", "a.txt", record),
+        ("", "DISK W", "byitem.txt", record),
+        ("", "DISK LISTING", "LISTING", record),
+        ("", "DISK LISTING, 'b.txt' W", "LISTING", record),
+        ("", "DISK N OF G 'b.txt'", "n.txt", record),
+        ("", "DISK 'a.txt' ORGANIZATION LINE SEQUENTIAL", "a.txt", line),
+        ("", "DISK FILE 'a.txt'", "a.txt", record),
+        ("", "FILE W", "byitem.txt", record),
+        ("", "KEYBOARD 'a.txt'", "a.txt", record),
+        ("", "KEYBOARD 'a.txt' ORGANIZATION LINE SEQUENTIAL", "a.txt", line),
+        ("", "DISPLAY W 'b.txt'", "byitem.txt", record),
+        ("", "DISPLAY N OF H ORGANIZATION SEQUENTIAL", "h.txt", record),
+        ("$SET SEQUENTIAL\"ADVANCING\"", "DISPLAY 'a.txt'", "a.txt", PRINTED),
+        ("$SET SEQUENTIAL\"LINE\"", "DISPLAY 'a.txt'", "a.txt", line),
+        (external, "DISK SYS-ONE W", "ONE", record),
+        (external, "DISK W", "W", record),
+        ("", "EXTERNAL DISK SYS-ONE 'b.txt'", "ONE", record),
+        ("", "EXTERNAL DISPLAY SYS-ONE", "ONE", record),
+        ("", "EXTERNAL PRINTER SYS-ONE", "ONE", PRINTED),
+        ("", "DYNAMIC DISK W LISTING", "byitem.txt", record),
+        (external, "DYNAMIC DISK W", "byitem.txt", record),
+        (external, "DYNAMIC KEYBOARD N OF G", "n.txt", record),
+        ("", "DYNAMIC PRINTER W", "byitem.txt", PRINTED),
+        // The same without a device.
+        ("", "N OF G", "n.txt", record),
+        ("", "N IN H 'b.txt' N OF G", "h.txt", record),
+        ("", "'a.txt' N OF G", "a.txt", record),
+        (external, "DYNAMIC N OF G", "n.txt", record),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let is_console = to.contains("KEYBOARD") || to.contains("DISPLAY");
+        for syntax in ["MF", "MF:SX2.0", "MF:2.1", "MF:2.3U2", "MF:12.0"] {
+            // The pages of Server Express disagree on it: UFI029, tested below.
+            if is_console && bytes != line && syntax == "MF:SX2.0" {
+                continue;
+            }
+            let dir = folder(&format!("device{i}{}", syntax.replace([':', '.'], "")));
+            let source = groups(&writes(set, &format!("    SELECT DATAF ASSIGN TO {to}."), &["DATAF"], "COBDATA", &dir.display().to_string()));
+            assert_eq!(files(lowered_at(&source, syntax, &[]), &dir), [(name.to_string(), bytes.to_string())], "{syntax} {set} {to}");
+        }
+    }
+    // The oldest versions, whose language reference has the same sentence, by a variable.
+    for (syntax, to) in [("MF:3.2", "DISK DATAF"), ("MF:3.2", "DISPLAY DATAF"), ("MF:OC4.1", "DISK DATAF")] {
+        let dir = folder(&format!("device-old-{}{}", &to[..4], syntax.replace([':', '.'], "")));
+        let source = writes("", &format!("    SELECT DATAF ASSIGN TO {to}."), &["DATAF"], "dd_DATAF", &dir.join("mapped").display().to_string());
+        assert_eq!(files(lowered_at(&source, syntax, &[]), &dir), [("mapped".to_string(), record.to_string())], "{syntax} {to}");
+    }
+}
+
+/// UFI029: KEYBOARD or DISPLAY before the name of a file. In Object COBOL 4.1 and Server Express 2.0 to 5.1 the chapter on devices
+/// makes the file line sequential (prdevc) and the language reference ignores the word (lrpdf2, lhpdf209): refused by default and
+/// with `measured`, before anything runs, and line sequential with `unguaranteed`. Where both give the same nothing is asked, and
+/// in the other versions the word is ignored (HRLHLHPDF209).
+#[test]
+fn keyboard_and_display_with_a_name_ufi029_prdevc_hrlhlhpdf209() {
+    let place = "not supported: ASSIGN TO KEYBOARD or DISPLAY with the name of a file for DATAF, which the language reference of this version ignores (lrpdf2, lhpdf209) and its chapter on devices makes line sequential (prdevc)";
+    let written = |syntax: &str, set: &str, to: &str, levels: &[&str]| {
+        let dir = folder(&format!("console{}", syntax.replace([':', '.'], "")));
+        let source = writes(set, &format!("    SELECT DATAF ASSIGN TO {to}."), &["DATAF"], "dd_DATAF", &dir.join("mapped").display().to_string());
+        let programs = lowered_at(&source, syntax, levels)?;
+        let noticed = programs.iter().flat_map(|p| &p.unspecified_notices).any(|n| n.code == "UFI029");
+        let all = files(Ok(programs), &dir);
+        assert!(all.len() == 1 && all[0].0 == "mapped", "{syntax} {set} {to}: {all:?}");
+        Ok::<_, Vec<String>>((all[0].1.clone(), noticed))
+    };
+    let clauses = [("", "KEYBOARD DATAF"), ("", "DISPLAY DATAF ORGANIZATION SEQUENTIAL"), ("$SET SEQUENTIAL\"ADVANCING\"", "EXTERNAL DISPLAY DATAF")];
+    let lines = [("", "KEYBOARD DATAF ORGANIZATION LINE SEQUENTIAL"), ("$SET SEQUENTIAL\"LINE\"", "DISPLAY DATAF")];
+    for syntax in ["MF:OC4.1", "MF:10", "MF:SX2.0", "MF:SX2.2", "MF:11", "MF:SX4.0SP1", "MF:SX4.0SP2", "MF:SX5.0"] {
+        for (set, to) in clauses {
+            for levels in [&[][..], &["UFI029=measured"][..]] {
+                let errors = written(syntax, set, to, levels).unwrap_err();
+                let expected = [place, "(UFI029 unspecified.files.assign-console-with-name, unknown:", "accepts it with unguaranteed"];
+                assert!(errors.iter().any(|e| expected.iter().all(|x| e.contains(x))), "{syntax} {set} {to}: {errors:?}");
+            }
+            assert_eq!(written(syntax, set, to, &["UFI029=unguaranteed"]).unwrap(), ("AB\n".to_string(), true), "{syntax} {set} {to}");
+        }
+        for (set, to) in lines {
+            assert_eq!(written(syntax, set, to, &[]).unwrap(), ("AB\n".to_string(), false), "{syntax} {set} {to}");
+        }
+    }
+    for syntax in ["MF:9", "MF:3.2", "MF:NE3.1", "MF:NE4.0", "MF:NE5.1", "MF:12", "MF:14", "MF:2.1", "MF:2.3U2", "MF:11.0", "MF"] {
+        assert_eq!(written(syntax, "", "KEYBOARD DATAF", &[]).unwrap(), ("AB  ".to_string(), false), "{syntax}");
+    }
+}
+
+/// The item of ASSIGN TO DYNAMIC which the program does not declare is made by the compiler (BKFHFHNAMES005), also after DISK,
+/// which is ignored (HRLHLHPDF209). After DISK a relative file has the name too, as its format has only that word.
+#[test]
+fn disk_for_undeclared_items_and_relative_files_bkfhfhnames005_hrlhlhpdf209() {
+    let dir = folder("disk-dynamic");
+    let source = writes("", "    SELECT DATAF ASSIGN TO DYNAMIC DISK FNAME.", &["DATAF"], "COBDATA", &dir.display().to_string());
+    let source = source.replace("PROCEDURE DIVISION.\n", "PROCEDURE DIVISION.\n    MOVE 'd.txt' TO FNAME\n");
+    assert_eq!(files(lowered(&source), &dir), [("d.txt".to_string(), "AB  ".to_string())]);
+    let bytes = |to: &str| {
+        let dir = folder("disk-relative");
+        let source = writes("", &format!("    SELECT DATAF ASSIGN TO {to} ORGANIZATION RELATIVE."), &["DATAF"], "COBDATA", &dir.display().to_string());
+        assert!(run(&lowered(&source).unwrap(), &mut Vec::new(), &mut Vec::new()).is_ok(), "{to}");
+        let bytes = std::fs::read(dir.join("r.dat")).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+        bytes
+    };
+    assert_eq!(bytes("DISK 'r.dat'"), bytes("'r.dat'"));
+}
+
+/// What stays refused of the devices: KEYBOARD, DISPLAY and FILE for a relative or indexed file, whose formats 3 and 4 have only DISK
+/// (HRLHLHPDF208IMG, HRLHLHPDF209IMG), and any for a sort file, whose format 5 has names alone after TO (HRLHLHPDF210IMG: the
+/// drawings of HRLHLHPDF209); a qualifier after EXTERNAL (BKFHFHNAMES006: a COBOL word) or with ASSIGN"EXTERNAL" (UFI026), a literal after
+/// DYNAMIC, and a device without a name (HRLHLHPDF209).
+#[test]
+fn devices_which_are_refused_hrlhlhpdf209_bkfhfhnames006() {
+    let groups = |source: &str| source.replace("01 S PIC XX.", "01 S PIC XX.\n01 G.\n  05 N PIC X(20) VALUE 'n.txt'.");
+    let source = |set: &str, to: &str| groups(&writes(set, &format!("    SELECT DATAF ASSIGN TO {to}."), &["DATAF"], "COBDATA", "x"));
+    for (to, what) in [("KEYBOARD 'a'", "KEYBOARD or DISPLAY"), ("DISPLAY 'a'", "KEYBOARD or DISPLAY"), ("DISK FILE 'a'", "DISK FILE")] {
+        let expected = format!("not supported: ASSIGN TO {what} for DATAF, as the format for a relative or indexed file does not have it (HRLHLHPDF209)");
+        refused(lowered(&source("", &format!("{to} ORGANIZATION RELATIVE"))), &[expected.as_str()]);
+    }
+    let sort = source("", "'a.txt'").replace("FILE-CONTROL.\n", "FILE-CONTROL.\n    SELECT SORTF ASSIGN TO DISK 's.txt'.\n").replace("FILE SECTION.\n", "FILE SECTION.\nSD SORTF.\n01 SR PIC X(4).\n");
+    refused(lowered(&sort), &["not supported: ASSIGN TO DISK for SORTF, as the format for a sort file does not have it (HRLHLHPDF209)"]);
+    refused(lowered(&source("", "EXTERNAL DISK N OF G")), &["ASSIGN TO EXTERNAL N OF G, where a COBOL word names the file, not a data item with a qualifier (HRLHLHPDF209, BKFHFHNAMES006)"]);
+    refused(lowered(&source("", "EXTERNAL N OF G")), &["ASSIGN TO EXTERNAL N OF G, where a COBOL word names the file"]);
+    refused(lowered(&source("", "DYNAMIC DISK 'a.txt' W")), &["ASSIGN TO DYNAMIC has a data item, not a literal (HRLHLHPDF209)"]);
+    for to in ["N OF G", "DISK N OF G"] {
+        for levels in [&[][..], &["UFI026=unguaranteed"][..]] {
+            refused(lowered_at(&source("$SET ASSIGN\"EXTERNAL\"", to), "MF", levels), &["not supported: a file assigned to N OF G with ASSIGN\"EXTERNAL\"", "(UFI026 ", "; no level accepts it)"]);
+        }
+    }
+    for to in ["DISK", "KEYBOARD", "DISPLAY", "DYNAMIC DISK"] {
+        refused(lowered(&source("", to)), &["not supported: ASSIGN TO"]);
+    }
+}
+
 /// UFI017: with ASSIGN"EXTERNAL" only what is after the last hyphen of a word counts (HRLHLHPDF209), but ASSIGN-PRINTER()
 /// takes the name used in the program (HRCDRHCDIR1E); no page tells which holds for a name with a hyphen. No level accepts it,
 /// and it is refused before the program starts also in COBOL 3.2, Object COBOL 4.1 and level 10, whose mapping takes the

@@ -71,7 +71,7 @@ impl Folder {
         let mut made = Vec::new();
         for entry in std::fs::read_dir(&self.0).unwrap() {
             let name = entry.unwrap().file_name().into_string().unwrap();
-            if !["PROG.cbl", "cobaltite.toml"].contains(&name.as_str()) {
+            if !["PROG.cbl", "cobaltite.toml", "unix.toml"].contains(&name.as_str()) {
                 let path = self.0.join(&name);
                 made.push((name, String::from_utf8_lossy(&std::fs::read(&path).unwrap()).into_owned()));
                 std::fs::remove_file(path).unwrap();
@@ -139,4 +139,43 @@ fn several_names_and_a_qualified_name_hrlhlhpdf209_hrcdrhcdir1d() {
     folder.refuses(project, message);
     folder.program(first, select, "LISTING", data);
     folder.makes(project, "list.prt");
+}
+
+/// A device before the name of a file is ignored (HRLHLHPDF209). In Server Express 4.0 SP2 the chapter on devices (prdevc) and
+/// the language reference (lhpdf209) disagree on KEYBOARD, the point UFI029.
+#[test]
+fn a_device_before_the_name_and_ufi029_hrlhlhpdf209_prdevc_lhpdf209() {
+    let all = examples(["A device before the name", "名称之前的设备", "名前の前の装置"]);
+    let texts = of(&all, "");
+    let [message, by_version, in_project, by_option] = &texts[..] else { panic!("{texts:?}") };
+    let sources = of(&all, "cobol");
+    let [disk, lines] = &sources[..] else { panic!("{sources:?}") };
+    let tomls = of(&all, "toml");
+    let [rules, accepting] = &tomls[..] else { panic!("{tomls:?}") };
+    let folder = Folder::new("device");
+    let is_line = |content: &str| content.ends_with('\n') && content.trim_end() == "AB";
+
+    folder.write("unix.toml", rules);
+    folder.program(FIRST, disk, "CUST", "");
+    folder.makes("cobaltite run --dialect MF PROG.cbl", "cust.dat");
+
+    // What to write: LINE SEQUENTIAL, or no device.
+    folder.program(FIRST, lines, "CUST", "");
+    let (content, errors) = folder.makes(by_version, "cust.dat");
+    assert!(is_line(&content) && !errors.contains("UFI029"), "{content:?} {errors}");
+    folder.program(FIRST, &disk.replace("DISK ", ""), "CUST", "");
+    assert_eq!(folder.makes(by_version, "cust.dat").0, "AB  ");
+
+    // What to set.
+    folder.program(FIRST, &disk.replace("DISK", "KEYBOARD"), "CUST", "");
+    folder.refuses(by_version, message);
+    let accepted = |command: &str| {
+        let (content, errors) = folder.makes(command, "cust.dat");
+        assert!(is_line(&content) && errors.contains("warning: UFI029 "), "{command}: {content:?} {errors}");
+    };
+    accepted(by_option);
+    folder.write("cobaltite.toml", accepting);
+    accepted(in_project);
+    folder.write("cobaltite.toml", &accepting.replace("unguaranteed", "refuse"));
+    folder.refuses(in_project, message);
 }

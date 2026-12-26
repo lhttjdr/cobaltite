@@ -2004,6 +2004,44 @@ fn assign_printer_names_the_file_hrcdrhcdir1e_hrcdrhcdir58() {
     }
 }
 
+/// The name after DISK, KEYBOARD or DISPLAY is that of the file and the word is ignored, so the organization is that of the other
+/// clauses; an item can be qualified (HRLHLHPDF209). In Java as in the interpreter.
+#[test]
+fn a_name_after_a_device_in_assign_hrlhlhpdf209() {
+    let clauses = [
+        ("DSKLIT", "ASSIGN TO DISK 'a.txt' 'b.txt'"),
+        ("DSKITEM", "ASSIGN TO DISK W"),
+        ("KEYLIT", "ASSIGN TO KEYBOARD 'k.txt'"),
+        ("DSPITEM", "ASSIGN TO DISPLAY N OF G"),
+        ("DSPLINE", "ASSIGN TO DISPLAY 'l.txt' ORGANIZATION LINE SEQUENTIAL"),
+        ("DSKDYN", "ASSIGN TO DYNAMIC DISK N OF H"),
+        ("DSKEXT", "ASSIGN TO EXTERNAL DISK SYS-ONE"),
+        ("PLAIN", "ASSIGN TO M OF H"),
+    ];
+    let items = "01 W PIC X(20) VALUE 'byitem.txt'.\n01 G.\n05 N PIC X(20) VALUE 'n.txt'.\n05 M PIC X(20) VALUE 'x.txt'.\n01 H.\n05 N PIC X(20) VALUE 'h.txt'.\n05 M PIC X(20) VALUE 'm.txt'.";
+    let program = printer_program("", &clauses).replace("01 W PIC X(20) VALUE 'byitem.txt'.", items);
+    assert!(program.contains("01 H."), "{program}");
+    common::with_rules(unix_rules(None), || check_groups_by("mf-assign-device", &[vec![program]], &[], Dialect::MicroFocus));
+}
+
+/// KEYBOARD and DISPLAY before the name of a file in Server Express 4.0 SP2, whose pages disagree (prdevc, lhpdf209): Java refuses them
+/// at the point UFI029 by default before anything is translated, and with `unguaranteed` writes the lines of the interpreter.
+#[test]
+fn keyboard_and_display_with_a_name_ufi029_prdevc_lhpdf209() {
+    let program = printer_program("", &[("KEYLIT", "ASSIGN TO KEYBOARD 'k.txt'"), ("DSPITEM", "ASSIGN TO DISPLAY W ORGANIZATION SEQUENTIAL")]);
+    let rules = |level: Option<&str>| {
+        let mut rules = unix_rules(level);
+        rules.syntax = Some("MF:SX4.0SP2".to_string());
+        rules
+    };
+    let errors = common::with_rules(rules(None), || translated_together(std::slice::from_ref(&program), Dialect::MicroFocus)).map(|_| ()).unwrap_err();
+    cobaltite_rules::unspecified::take_reached();
+    let place = "not supported: ASSIGN TO KEYBOARD or DISPLAY with the name of a file for KEYLIT";
+    assert!(errors.iter().any(|e| e.starts_with(place) && e.contains("(UFI029 unspecified.files.assign-console-with-name, unknown:")), "{errors:?}");
+    common::with_rules(rules(Some("UFI029=unguaranteed")), || check_groups_by("mf-assign-console", &[vec![program]], &[], Dialect::MicroFocus));
+    cobaltite_rules::unspecified::take_reached();
+}
+
 /// Of several names in an ASSIGN clause the first counts, and one after PRINTER can be qualified (HRLHLHPDF209), in Java as in
 /// the interpreter.
 #[test]

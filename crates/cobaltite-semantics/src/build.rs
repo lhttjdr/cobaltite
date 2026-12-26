@@ -362,8 +362,15 @@ impl Program {
         for f in 0..self.files.len() {
             let Some(assign) = self.files[f].select.as_ref().and_then(|s| first_below(s, "assignToClause")) else { continue };
             let dynamic = assign.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("DYNAMIC"));
-            // The first name, as the others are documentary only (HRLHLHPDF209).
-            let Some(node) = assign.children_named("name").first().cloned().filter(|_| dynamic) else { continue };
+            // The first name, as the others are documentary only, also after a device, such as DISK, which is ignored; not one with
+            // a qualifier, nor after DISK FROM, which have to be declared (HRLHLHPDF209).
+            let (holder, kind) = match assign.child_named("diskClause") {
+                Some(device) => (device, "dataName"),
+                None => (assign.clone(), "name"),
+            };
+            let is_from = holder.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("FROM"));
+            let first = holder.children_named(kind).first().cloned();
+            let Some(node) = first.filter(|n| dynamic && !is_from && crate::resolve::qualifier_after(&holder, n).is_none()) else { continue };
             let name = name_of(&node);
             if !is_word(&name) || self.names.contains_key(&name) || is_global_around(self.parent, before, &name) {
                 continue;

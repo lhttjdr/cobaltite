@@ -342,6 +342,28 @@ fn run_java_and_compile_refuse_assign_printer_ufi016_hrcdrhcdir1e_ufi018_hrcdrhc
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// ASSIGN TO KEYBOARD with the name of a file in Server Express 4.0 SP2, whose pages disagree (prdevc, lhpdf209), the point UFI029:
+/// `run`, `java` and `compile` refuse it alike by default before anything runs or is written.
+#[test]
+fn run_java_and_compile_refuse_assign_keyboard_ufi029_prdevc_lhpdf209() {
+    let dir = folder("assign-keyboard", None);
+    let program = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       ENVIRONMENT DIVISION.\n       INPUT-OUTPUT SECTION.\n\
+         \x20      FILE-CONTROL.\n           SELECT F ASSIGN TO KEYBOARD 'k.txt'.\n       DATA DIVISION.\n       FILE SECTION.\n       FD F.\n\
+         \x20      01 R PIC X.\n       PROCEDURE DIVISION.\n           DISPLAY 'STARTED'\n           OPEN OUTPUT F\n           CLOSE F\n           STOP RUN.\n";
+    std::fs::write(dir.join("P.cbl"), program).unwrap();
+    let before = std::fs::read_dir(&dir).unwrap().count();
+    for command in ["run", "java", "compile"] {
+        // The refusal comes before clang is looked for.
+        let output: &[&str] = if command == "compile" { &["-o", "P"] } else { &[] };
+        let out = cobaltite(&dir, &[&[command, "--dialect", "MF:SX4.0SP2", "--rules", "MF", "P.cbl"][..], output].concat());
+        let errors = String::from_utf8_lossy(&out.stderr);
+        assert_eq!((out.status.code(), String::from_utf8_lossy(&out.stdout).contains("STARTED")), (Some(1), false), "{command}: {errors}");
+        assert!(errors.contains("not supported: ASSIGN TO KEYBOARD or DISPLAY with the name of a file for F") && errors.contains("(UFI029 unspecified.files.assign-console-with-name, unknown:"), "{command}: {errors}");
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), before, "{command}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// A READ of a two-way pipe (BKFHFHNAMES015) waits as long as the command runs, and warns once that the command may wait for the
 /// end of its input, as sort does (3.4.1.3 of fhname, Server Express 1.0 and 2.0). Only COBALTITE_PIPE_WAIT, which the user sets,
 /// ends the READ; what is no number of seconds is refused before the command starts.

@@ -1590,6 +1590,23 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
   - Yahoo! JAPAN，用英文、日文和中文，并加 `site:docs.rocketsoftware.com`：Reuze 6.0d 的 lhpdf209，Visual COBOL 4.0 的 BKFHFHNAMES006，Server Express 的 fhname、cyadir 和 emsynt，9.0 的 ASSIGN 页面；结果中只有已知的句子。
   - Bing：只有无关页面。Google：`/sorry/`（HTTP 429），没有绕过。DuckDuckGo：图片验证，没有通过。
 
+<a id="mf-assign-console-with-name"></a>
+
+## Micro Focus：文件名之前的 KEYBOARD 或 DISPLAY
+
+对于带名称的 `ASSIGN TO KEYBOARD` 或 `DISPLAY`，Object COBOL 4.1 和 Server Express 2.0 到 5.1 的页面对文件的组织说法不一致：这是点 `UFI029`。在其他版本中该词被忽略。
+
+- 行顺序文件，只有没有给出名称时才是 `:CI:` 或 `:CO:`：prdevc，Object COBOL 4.1 的 16.2.1，Server Express 2.0、2.2、4.0 SP1、4.0 SP2、5.0 和 5.1 的 15.2.3。2.2 和 4.0 SP1 的页面字节相同。没有一页说明后面的名称是否改变组织。
+- 后面有名称时 "that keyword is ignored"，没有提到组织：
+  - Object COBOL 4.1、Server Express 1.0 到 2.2 SP1、Net Express 3.0 到 4.0 的 lrpdf2；Server Express 4.0 SP1 到 5.1、Net Express 5.0 和 5.1 的 lhpdf209。
+  - REUZE Developer 6.0d 的 lhpdf209，用于级别 13 和 14。
+  - 1994 年 COBOL for UNIX 的 `language-reference-29.htm`，用于 3.2；Enterprise Developer 2.1 到 11.0 的 HRLHLHPDF209，以及 12.0 的页面。
+- 搜索而没有结果：在 COBOL 3.2、COBOL for UNIX、Net Express、Enterprise Developer 和 Visual COBOL 的手册集中，查找 prdevc 或其他说明这两个词的组织的页面；所有手册集的 fhorgs、BKFHFHORGS 和 HHFLCHFILE。
+- 镜像 `https://www.amc.rocketsoftware.co.jp/manuals/`：`SE51`、`SE50`、`SE40`、`SE40SP2` 和 `SE22/books` 有 `prdevc.htm`；`NE`、`NE31`、`NE40`、`NE50` 和 `NE51` 返回 404。
+- 浏览器（Playwright MCP，2026-12-26）：
+  - Bing，用 prdevc 的句子：只有该镜像上 Server Express 4.0 SP2 的页面。
+  - Yahoo! JAPAN，用英文、日文和中文，并加 `site:docs.rocketsoftware.com`：只有 GnuCOBOL 的页面，以及 Micro Focus 关于文件名和文件组织的页面，其中没有说明这一点。
+
 <a id="mf-dialect-rm-storage-t0596"></a>
 
 ## RM/COBOL 和 DIALECT"RM"：SYNCHRONIZED 的 FILLER 字节（T0596，2026-12-26）

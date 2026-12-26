@@ -1299,6 +1299,7 @@ sjz1742952238557 列出约 45 项需要 DIALECT"RM" 的行为。除上述以外�
   - 目标为 UNIX 时，所有版本都这样执行（T0638），没有这种页面的版本（包括 12.0）是推断；Windows 仍被拒绝。
   - `PRINTER-1` 同样是 `LPT2`（T0640）。没有页面说明 ASSIGN-PRINTER（无论带不带名称）是否给它的文件命名，这是点 `UFI023`：见 [README.md](README.md#mf-pipes-t0640)。
 - 文件名映射适用于这个名称（T0604，更正 T0597 的记录）：Visual COBOL 8.0 和 Enterprise Developer 11.0（日文）的 BKCGCGRMCIS002F004 说明，这种文件的输出由环境变量 `dd_` 加文件名重定向。COBOL 3.2 的变更说明对任何 `ASSIGN TO PRINTER` 也这样写："You can now map the output from an ASSIGN TO PRINTER by using dd_ filename mapping"。
+- `KEYBOARD` 和 `DISPLAY` 指定 "a file of records with line sequential file organization"，只有 "if no explicit filename is specified" 时名称才是 `:CI:` 或 `:CO:`；`DISK` "is purely documentary and has no effect"（prdevc，Object COBOL 4.1 的 16.2.1，Server Express 2.0、2.2、4.0 SP1、4.0 SP2、5.0 和 5.1 的 15.2.3）。后面有名称时，这些词被忽略（Enterprise Developer 2.1 到 11.0 的 HRLHLHPDF209，12.0 的页面，Object COBOL 4.1、Net Express 3.0 到 5.1、Server Express 1.0 到 5.1 的 lrpdf2 或 lhpdf209，以及 1994 年 COBOL for UNIX 的 `language-reference-29.htm`）。同一版本两种页面都有时，是点 `UFI029`：见 [README.md](README.md#mf-assign-console-with-name)。
 - 文件的种类：`ASSIGN TO PRINTER`，带名称时也一样，"equivalent to specifying LINE ADVANCING"（prdevc，Object COBOL 4.1 的 16.2.1 和 Server Express 2.0 的 15.2.3），即打印机顺序文件（Visual COBOL 8.0 的 BKFHFHORGSS006 和 HHFLCHFILE0F）。
 - 未说明并已登记为点（T0604）：取自 SELECT 的名称的大小写（`UFI016`）；带 `ASSIGN"EXTERNAL"` 时是否只有最后一个连字符之后的部分有效（`UFI017`；HRLHLHPDF209 对子句中的名称有这条规则）；`PRINT-EXT` 含句点、分隔符、冒号或空格或过长时的名称（`UFI018`）。检索记录见 [README.md](README.md#mf-assign-printer-empty-t0604)。
 

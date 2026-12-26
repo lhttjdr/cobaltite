@@ -10,7 +10,7 @@ use crate::*;
 use crate::ids;
 
 /// The qualifier which follows `name` in `clause`, such as `OF G`.
-fn qualifier_after(clause: &Rc<Tree>, name: &Rc<Tree>) -> Option<Rc<Tree>> {
+pub(crate) fn qualifier_after(clause: &Rc<Tree>, name: &Rc<Tree>) -> Option<Rc<Tree>> {
     let next = clause.children().into_iter().skip(name.child_index() as usize + 1).find(|n| !n.is_token());
     next.filter(|n| n.is_node_named("qualifier"))
 }
@@ -198,14 +198,14 @@ impl Resolver<'_> {
                 // [MF] "Subsequent assignments within any one ASSIGN clause are documentary only" (HRLHLHPDF209): only the first
                 // name stands for something.
                 "name" | "dataName" if (is("assignToClause") || is("diskClause")) && self.is_documentary(node, &c) => continue,
-                // [MF] The name after PRINTER can be a word which is only for the operating system, as in
+                // [MF] The name after a device, such as PRINTER or DISK, can be a word which is only for the operating system, as in
                 // ASSIGN TO name (HRLHLHPDF209: "external-file-reference, data-name-1 or literal-1").
-                "dataName" if is("diskClause") && self.is_word_for_printer(node, &c) => continue,
+                "dataName" if is("diskClause") && self.is_word_after_device(node, &c) => continue,
                 "dataName" if is("recordKeyDefinition") || is("diskClause") => {
                     self.data(&c, &qualifier_after(node, &c).map(|q| q.children_named("dataName").to_vec()).unwrap_or_default(), None);
                     continue;
                 }
-                "qualifier" if is("recordKeyDefinition") || is("diskClause") => continue,
+                "qualifier" if is("recordKeyDefinition") || is("diskClause") || is("assignToClause") => continue,
                 "octalLiteral" => {
                     self.octal_literal(&c);
                     continue;
@@ -327,8 +327,10 @@ impl Resolver<'_> {
                 // It can also be a name of the operating system.
                 // If it is not known whether it can be an item, it can.
                 "name" if is("assignToClause") => {
-                    if self.model.programs[self.id].rules_of_assigned(&c).assign_to_items != Some(false) && !self.candidates(&name_of(&c), &[]).is_empty() {
-                        self.data(&c, &[], None);
+                    let qualifiers = qualifier_after(node, &c).map(|q| q.children_named("dataName").to_vec()).unwrap_or_default();
+                    let can_be_item = self.model.programs[self.id].rules_of_assigned(&c).assign_to_items != Some(false) || self.has_dynamic_item(node);
+                    if can_be_item && (!qualifiers.is_empty() || !self.candidates(&name_of(&c), &[]).is_empty()) {
+                        self.data(&c, &qualifiers, None);
                     }
                     continue;
                 }
@@ -744,14 +746,23 @@ impl Resolver<'_> {
 
     // -- data names ----------------------------------------------------------
 
-    /// [MF] Whether `name`, in the `diskClause` `device`, is the word after PRINTER or PRINTER-1 which names no item: none is declared,
-    /// or ASSIGN"EXTERNAL" makes such a name one for the operating system only (HRCDRHCDIR1D).
-    fn is_word_for_printer(&self, device: &Rc<Tree>, name: &Rc<Tree>) -> bool {
+    /// [MF] Whether the `assignToClause` has DYNAMIC, whose name is that of an item (HRLHLHPDF209), whatever ASSIGN tells for a
+    /// clause without it (HRCDRHCDIR1D).
+    fn has_dynamic_item(&self, clause: &Rc<Tree>) -> bool {
+        self.rules.run.variable_contents == Some(cobaltite_rules::VariableContents::MicroFocus)
+            && clause.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("DYNAMIC"))
+    }
+
+    /// [MF] Whether `name`, in the `diskClause` `device`, is the word after DISK, KEYBOARD, DISPLAY, PRINTER or PRINTER-1 which names
+    /// no item: none is declared, or ASSIGN"EXTERNAL" makes such a name one for the operating system only (HRCDRHCDIR1D).
+    fn is_word_after_device(&self, device: &Rc<Tree>, name: &Rc<Tree>) -> bool {
+        let words = device.child_tokens().iter().map(|t| t.text().trim().to_uppercase()).filter(|w| !matches!(w.as_str(), "," | ";")).collect::<String>();
         self.rules.run.variable_contents == Some(cobaltite_rules::VariableContents::MicroFocus)
             // `PRINTER-1` is two tokens, `PRINTER-` and `1`.
-            && matches!(device.child_tokens().iter().map(|t| t.text().trim().to_uppercase()).collect::<String>().as_str(), "PRINTER" | "PRINTER-1")
+            && matches!(words.as_str(), "DISK" | "DISKFILE" | "FILE" | "KEYBOARD" | "DISPLAY" | "PRINTER" | "PRINTER-1")
             && qualifier_after(device, name).is_none()
-            && (self.model.programs[self.id].rules_of_assigned(name).assign_to_items == Some(false) || self.candidates(&name_of(name), &[]).is_empty())
+            && (self.model.programs[self.id].rules_of_assigned(name).assign_to_items == Some(false) && !device.parent().is_some_and(|to| self.has_dynamic_item(&to))
+                || self.candidates(&name_of(name), &[]).is_empty())
     }
 
     /// [MF] Whether `name`, in the `assignToClause` or `diskClause` `clause`, comes after another name or literal.
