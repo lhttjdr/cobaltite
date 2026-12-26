@@ -760,9 +760,12 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   `ASSIGN TO PRINTER` without a file name after its `SELECT`, since T0604. `SELECT PRTOUT ASSIGN TO PRINTER` writes to
   `PRTOUT`.
   - Spelling: `ASSIGN-PRINTER()` in every version, `ASSIGN-PRINTER""` from 2.3 Update 1 on; before it `""` is refused.
-  - `PRINT-EXT"ext"` (HRCDRHCDIR58) adds `.ext`, as it is written, to that name only. `NOPRINT-EXT` is the default.
+  - `ASSIGN-PRINTER"filename"` writes to the file it names, which can have a path and an extension, in every version and on every
+    platform. The name is taken as it is written, as a literal after `PRINTER` would be, and the filename mapping applies to it. Two
+    files without a name are then the same file, as with `LPT1` below.
+  - `PRINT-EXT"ext"` (HRCDRHCDIR58) adds `.ext`, as it is written, to the name from the `SELECT` only. `NOPRINT-EXT` is the default.
   - A name in the clause wins (HRLHLHPDF209): a literal, an item, or a word that names no item. The directives then do
-    nothing.
+    nothing. Of several names the first counts, and the others are only documentation (General Rules of HRLHLHPDF209).
   - The filename mapping (`dd_`, `COBDATA`) applies to the name (BKCGCGRMCIS002F004), with its extension: `PRTOUT` with
     `PRINT-EXT"PRN"` is mapped by `dd_PRTOUT.PRN`, not by `dd_PRTOUT` (HRCDRHCDIR58, BKFHFHNAMEU002).
   - Both directives count from their `$SET` on, also between two `SELECT`s.
@@ -783,14 +786,15 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     - Not told: refused, with how to tell it.
   - `PRINTER-1` is the second printer (HRLHLHPDF209), since T0640: without a name the file `LPT2` on UNIX, mapped by `dd_LPT2`
     (15.2.3 of prdevc), and refused on Windows and without a platform; with a name as `PRINTER`. No page tells whether
-    `ASSIGN-PRINTER()` names its file too, the point `UFI023`, which `unguaranteed` takes as for `PRINTER`. There is no
+    `ASSIGN-PRINTER` names its file too, the point `UFI023`, which `unguaranteed` takes as for `PRINTER`. There is no
     `PRINTER-2`: that is a name as any other.
-  - Refused: `ASSIGN-PRINTER"filename"`, and several names after `PRINTER`.
+  - Refused: `ASSIGN-PRINTER` without a value, and a first name after `PRINTER` with `OF` or `IN`.
   - No page tells three things, which are points of the registry: the case of the letters where the `SELECT` has lower-case
     ones (`UFI016`; `unguaranteed` takes them as written), a hyphen with `ASSIGN"EXTERNAL"` (`UFI017`), and a `PRINT-EXT` with
     a period, a separator, a colon or a space, or beyond 255 bytes (`UFI018`). No level accepts the last two.
   - Java and compiled programs do the same. Tests: `crates/cobaltite-interp/tests/mf_assign_printer.rs`, `assign_printer_*` of
-    `crates/cobaltite-java/tests/micro_focus.rs`, `tests/compile/assign-printer-mf.cbl`, `assign-printer-case-mf.cbl` and `assign-printer-lpt1-mf.cbl` of
+    `crates/cobaltite-java/tests/micro_focus.rs`, `tests/compile/assign-printer-mf.cbl`, `assign-printer-case-mf.cbl`, `assign-printer-lpt1-mf.cbl` and
+    `assign-printer-file-mf.cbl` of
     `apps/cobaltite-cli`.
 - `DEFAULTBYTE"n"` of Micro Focus (HRCDRHCDIR2L): each byte of the working-storage section without a `VALUE`, also
   in numbers of any `USAGE` and in indexes, and with `FDCLEAR` each byte of the record area after a `WRITE`, is the

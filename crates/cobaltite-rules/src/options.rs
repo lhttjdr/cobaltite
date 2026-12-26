@@ -317,6 +317,10 @@ pub struct Settings {
     /// to printer filename-1` (HRCDRHCDIR1E; sej1742953123279). It counts for the clauses after it ("$SET: Any"), see
     /// `Program::assigned` of cobaltite-semantics.
     pub names_printer_files: bool,
+    /// ASSIGN-PRINTER with the name of a file, of Micro Focus, as it is written: the file of such a clause, "directed to the
+    /// filename specified" (HRCDRHCDIR1E; sej1742953123279). It counts as [`Settings::names_printer_files`] does, and the later
+    /// of the two alone.
+    pub printer_file: Option<String>,
     /// PRINT-EXT of Micro Focus, as it is written: the extension which that name gets (HRCDRHCDIR58). Without
     /// [`Settings::names_printer_files`] it does nothing.
     pub print_extension: Option<String>,
@@ -665,15 +669,18 @@ fn oem_source_by_default(rules: &Rules) -> bool {
     matches!(level_of_micro_focus(rules), Some(16 | 17)) || product_before(rules, "2.3U2")
 }
 
-/// [MF] Whether ARITHMETIC may not be in $SET: "$SET: 不可" on its page of Enterprise Developer 2.2 and 2.2 Update 1
-/// (HRCDRHCDIR1A of ED22 and ED22U1), "初期" in 2.1, 2.2 Update 2, 2.3 and its updates, 3.0 and 4.0, "最初の行" from 5.0.
-/// The levels 16 and 17 alone stand for 2.2 and 2.2 Update 1; 2.1, of level 16, came before 2.2.
+/// [MF] Whether ARITHMETIC may not be in $SET: "$SET: No" in cyadir of Object COBOL 4.1 (level 10), as in the System Reference
+/// of 1994, and of Server Express 1.0 to 2.2 SP1 (level 11), "$SET 不可" in that of 4.0 SP2 to 5.1 (level 12), "$SET: No" in rhcdir1a of
+/// REUZE Developer 6.0d (level 14) and HRCDRHCDIR1A of Studio Enterprise Edition 6.0 SP1 (level 15), "$SET: 不可" on its page of Enterprise Developer 2.2 and 2.2 Update 1 (HRCDRHCDIR1A of ED22 and ED22U1); "初期" in 2.1, 2.2 Update 2, 2.3 and
+/// its updates, 3.0 and 4.0, "最初の行" from 5.0. The levels 16 and 17 alone stand for 2.2 and 2.2 Update 1; 2.1, of level 16,
+/// came before 2.2. Level 13, of which no page is here, takes what levels 12 and 14 both have.
 fn arithmetic_not_in_set(rules: &Rules) -> bool {
-    matches!(level_of_micro_focus(rules), Some(16 | 17)) && !product_before(rules, "2.2")
+    level_of_micro_focus(rules).is_some_and(|l| l <= 17) && !(level_of_micro_focus(rules) == Some(16) && product_before(rules, "2.2"))
 }
 
-/// [MF] Why a given ARITHMETIC in the source is refused where [`arithmetic_not_in_set`].
-const ARITHMETIC_NOT_IN_SET: &str = "in the source, as its page of 2.2 and 2.2 Update 1 does not let it be in $SET (HRCDRHCDIR1A of Enterprise Developer 2.2 and 2.2 Update 1: \"$SET: 不可\")";
+/// [MF] The pages where ARITHMETIC may not be in $SET, see [`arithmetic_not_in_set`]. They do not tell what the compiler does
+/// with one: a value which changes how expressions are evaluated is refused, one which changes nothing is taken with a warning.
+const ARITHMETIC_NOT_IN_SET: &str = "its page does not let it be in $SET (HRCDRHCDIR1A of Studio Enterprise Edition 6.0 SP1 and of Enterprise Developer 2.2 and 2.2 Update 1, rhcdir1a of REUZE Developer 6.0d, cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1)";
 
 /// [MF] Whether INTLEVEL tells how many digits there are: "2", the default, at most 18, and "4" up to 38, "PIC beyond
 /// 9(18)" (HRCDRHCDIR3T of Enterprise Developer 2.1 to 2.2 Update 1; HRLHLHCLANU943, lrclan and lhclan of Net Express and
@@ -1064,6 +1071,8 @@ enum Effect {
     SharesFiles(bool),
     /// ASSIGN-PRINTER with the empty value, and NOASSIGN-PRINTER (HRCDRHCDIR1E).
     NamesPrinterFiles(bool),
+    /// ASSIGN-PRINTER with the name of a file (HRCDRHCDIR1E).
+    PrinterFile(String),
     /// PRINT-EXT with its extension, and NOPRINT-EXT (HRCDRHCDIR58).
     PrintExtension(Option<String>),
     /// IDXFORMAT with its value (HRCDRHCDIR3N).
@@ -1289,6 +1298,7 @@ impl Settings {
             sequential_lines: false,
             sequential_advancing: false,
             names_printer_files: false,
+            printer_file: None,
             print_extension: None,
             native_ebcdic: false,
             exit_program_goes_back: false,
@@ -1412,7 +1422,7 @@ impl Settings {
     }
 
     /// As [`Settings::apply`], for a line of the source. Gives also the warnings: [MF] of a directive which is taken here
-    /// though its page does not let it be in `$SET` ([`INTLEVEL_NOT_IN_SET`]).
+    /// though its page does not let it be in `$SET` ([`INTLEVEL_NOT_IN_SET`], [`ARITHMETIC_NOT_IN_SET`]).
     pub fn apply_in_source(&mut self, line: &Line, place: Place) -> (Vec<String>, Vec<String>) {
         let mut warnings = Vec::new();
         let refused = self.apply_passing(line, place, None, &mut warnings);
@@ -1517,7 +1527,13 @@ impl Settings {
                 out.push(refused(&format!("the option {}", s.text), why));
             } else if is_micro_focus && place != Place::Outside && s.name.eq_ignore_ascii_case("ARITHMETIC") && arithmetic_not_in_set(&self.rules) {
                 // Only the one given in $SET, not one which a DIALECT there sets.
-                out.push(refused(&format!("the option {}", s.text), ARITHMETIC_NOT_IN_SET));
+                let mut then = self.clone();
+                match then.take(s, by(s, &self.rules), family, Place::Outside) {
+                    // Such as a value which the page does not have.
+                    Err(why) => out.push(why),
+                    Ok(()) if then.does_same(self) => passed.push(format!("the directive {} in the source is taken here, but {ARITHMETIC_NOT_IN_SET}", s.text)),
+                    Ok(()) => out.push(refused(&format!("the option {}", s.text), &format!("in the source, as {ARITHMETIC_NOT_IN_SET}, and it changes how arithmetic expressions are evaluated: give it outside the source, as with --directives"))),
+                }
             } else if is_intlevel_in_set && is_long_intlevel(s.argument()) {
                 // Only the one given in $SET, not one which P64 or a DIALECT there sets.
                 out.push(refused(&format!("the option {}", s.text), &format!("in the source, as {INTLEVEL_NOT_IN_SET}, and it changes how many digits numbers can have: give it outside the source, as with --directives")));
@@ -1728,7 +1744,8 @@ impl Settings {
             Effect::IsoSwitches(iso) => (self.own_switches, self.iso_switches) = (!iso, iso),
             Effect::KeyCheck(checks) => self.checks_keys = checks,
             Effect::SharesFiles(shares) => self.shares_files = shares,
-            Effect::NamesPrinterFiles(names) => self.names_printer_files = names,
+            Effect::NamesPrinterFiles(names) => (self.names_printer_files, self.printer_file) = (names, None),
+            Effect::PrinterFile(name) => (self.names_printer_files, self.printer_file) = (false, Some(name)),
             Effect::PrintExtension(extension) => self.print_extension = extension,
             Effect::IndexFormat(format) => self.index_format = Some(format),
             Effect::CompOverflow(undefined) => self.comp_overflow_undefined = undefined,
@@ -2352,6 +2369,14 @@ fn parts(inside: &str) -> Vec<String> {
     out.push(part);
     out.retain(|p| !p.is_empty());
     out.iter().map(|p| p.to_uppercase()).collect()
+}
+
+/// The one parameter of a directive as it is written, not in upper case as `Setting::whole` has it, without the quotes or the
+/// parentheses around it, or both.
+fn written_parameter(s: &Setting) -> Option<String> {
+    let within = |v: &str, open: char, close: char| v.trim().strip_prefix(open).and_then(|v| v.strip_suffix(close)).map(|v| v.trim().to_string());
+    let value = s.text.get(s.name.len()..)?;
+    within(value, '"', '"').or_else(|| within(value, '(', ')').map(|v| within(&v, '"', '"').unwrap_or(v)))
 }
 
 type Reader = fn(&Setting, &Rules) -> Effect;
@@ -5127,15 +5152,16 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("PROGIDCOMMENT", _) if is_plain => Effect::None,
         // The empty value: `()` in the diagrams of Object COBOL 4.1 to 2.3 and in the comments of every version, `""` in the
         // diagrams from 2.3 Update 1 on (`value_missing_at_level`), where parentheses can stand for quotes as in any
-        // directive (HRCDRHCDIR0X). A name in it, and none of the two, is refused.
+        // directive (HRCDRHCDIR0X). None of the two and no name is refused.
         ("ASSIGNPRINTER", Some("")) => Effect::NamesPrinterFiles(true),
         ("ASSIGNPRINTER", None) if is_plain && s.text.ends_with(')') => Effect::NamesPrinterFiles(true),
         ("ASSIGNPRINTER", None) => Refused("as it has the name of a file, or the empty value () or \"\" (HRCDRHCDIR1E)"),
-        ("ASSIGNPRINTER", Some(_)) => Refused("as only its empty value is done here, not the name of a file to which ASSIGN TO PRINTER without a file name writes (HRCDRHCDIR1E)"),
+        // Quotes with nothing between them within parentheses are on no page, and name no file.
+        // "The filename can be fully specified, including a path-name, base-name, and extension" (sej1742953123279).
+        ("ASSIGNPRINTER", Some(_)) => written_parameter(s).filter(|name| !name.is_empty()).map_or(Refused("as it has the name of a file, or the empty value () or \"\" (HRCDRHCDIR1E)"), Effect::PrinterFile),
         ("NOASSIGNPRINTER", _) if is_plain => Effect::NamesPrinterFiles(false),
         ("PRINTEXT", Some("")) => Refused("as its value is an extension (HRCDRHCDIR58)"),
-        // As it is written, not in upper case as `Setting::whole` has it.
-        ("PRINTEXT", Some(_)) => Effect::PrintExtension(s.text.get(s.name.len()..).map(|v| v.trim().trim_matches(['(', ')', '"']).trim().to_string())),
+        ("PRINTEXT", Some(_)) => Effect::PrintExtension(written_parameter(s)),
         ("NOPRINTEXT", _) if is_plain => Effect::PrintExtension(None),
         ("FILETYPE", Some(t)) if t != "0" => Refused("as files are not written in other formats than the default here (HRCDRHCDIR37)"),
         ("DB2", _) => Refused("as EXEC SQL is not turned into calls of DB2 LUW here (HRCDRHCDIR7Z)"),
@@ -6831,22 +6857,43 @@ mod tests {
         assert_eq!(outside("MF:2.3U2", "SOURCE-ENCODING\"OEM\""), Encoding::Oem);
     }
 
-    /// ARITHMETIC: "$SET: 不可" on its page of Enterprise Developer 2.2 and 2.2 Update 1 (HRCDRHCDIR1A of ED22 and
-    /// ED22U1; levels 16 and 17 alone), so refused in any $SET there; "初期" in 2.1 and from 2.2 Update 2 on, so taken
-    /// before the first program. From outside the source it is taken; a DIALECT which sets it is not refused for it.
+    /// ARITHMETIC: "$SET: No" in cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1, rhcdir1a of REUZE Developer 6.0d
+    /// (level 14) and HRCDRHCDIR1A of Studio Enterprise Edition 6.0 SP1 (level 15), "$SET: 不可" on its page of
+    /// Enterprise Developer 2.2 and 2.2 Update 1 (HRCDRHCDIR1A of ED22 and ED22U1; levels 16 and 17 alone), so a value which
+    /// changes something is refused in any $SET there, and one which changes nothing is taken with a warning; "初期" in 2.1 and
+    /// from 2.2 Update 2 on, so taken before the first program. From outside the source it is taken; a DIALECT which sets it
+    /// is not refused for it. Level 13, of which no page is here, is as 12 and 14.
     #[test]
-    fn micro_focus_arithmetic_not_in_set_2_2_hrcdrhcdir1a() {
-        let at = |syntax: &str, text: &str, place: Place| Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax)).apply(&Line::Set(text.into()), place);
-        let why = "not supported: the option ARITHMETIC\"OSVS\", in the source, as its page of 2.2 and 2.2 Update 1 does not let it be in $SET (HRCDRHCDIR1A of Enterprise Developer 2.2 and 2.2 Update 1: \"$SET: 不可\")";
-        for syntax in ["MF:2.2", "MF:2.2U1", "MF:16", "MF:17"] {
+    fn micro_focus_arithmetic_not_in_set_cyadir_hrcdrhcdir1a() {
+        let after = |syntax: &str, outside: &str, text: &str, place: Place| {
+            let mut settings = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            assert_eq!(settings.apply(&Line::Set(outside.into()), Place::Outside), [""; 0], "{syntax} {outside}");
+            let before = settings.rules.run.precision;
+            let given = settings.apply_in_source(&Line::Set(text.into()), place);
+            (given, before == settings.rules.run.precision)
+        };
+        let page = "its page does not let it be in $SET (HRCDRHCDIR1A of Studio Enterprise Edition 6.0 SP1 and of Enterprise Developer 2.2 and 2.2 Update 1, rhcdir1a of REUZE Developer 6.0d, cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1)";
+        let why = |text: &str| format!("not supported: the option {text}, in the source, as {page}, and it changes how arithmetic expressions are evaluated: give it outside the source, as with --directives");
+        let warning = format!("the directive ARITHMETIC\"MF\" in the source is taken here, but {page}");
+        let (osvs, mf) = ("ARITHMETIC\"OSVS\"", "ARITHMETIC\"MF\"");
+        for syntax in ["MF:3.2", "MF:OC4.1", "MF:10", "MF:SX2.0", "MF:SX2.2", "MF:11", "MF:NE4.0", "MF:SX4.0SP2", "MF:SX5.0", "MF:NE5.1", "MF:12", "MF:13", "MF:14", "MF:15", "MF:2.2", "MF:2.2U1", "MF:16", "MF:17"] {
             for place in [Place::BeforeAll, Place::BetweenPrograms, Place::InProgram] {
-                assert_eq!(at(syntax, "ARITHMETIC\"OSVS\"", place), [why], "{syntax} {place:?}");
+                assert_eq!(after(syntax, "", osvs, place), ((vec![why(osvs)], vec![]), true), "{syntax} {place:?}");
+                assert_eq!(after(syntax, "", "ARITHMETIC(VSC2)", place), ((vec![why("ARITHMETIC(VSC2)")], vec![]), true), "{syntax} {place:?}");
+                // The default changes nothing, unless another value was given outside.
+                assert_eq!(after(syntax, "", mf, place), ((vec![], vec![warning.clone()]), true), "{syntax} {place:?}");
+                assert_eq!(after(syntax, osvs, mf, place), ((vec![why(mf)], vec![]), true), "{syntax} {place:?}");
             }
-            assert_eq!(at(syntax, "ARITHMETIC\"OSVS\"", Place::Outside), [""; 0], "{syntax}");
-            assert_eq!(at(syntax, "DIALECT\"MF\"", Place::BeforeAll), [""; 0], "{syntax}");
+            // A value which is on no page is refused as such.
+            assert_eq!(after(syntax, "", "ARITHMETIC\"X\"", Place::BeforeAll), ((vec!["not supported: the option ARITHMETIC\"X\"".to_string()], vec![]), true), "{syntax}");
+            assert_eq!(after(syntax, "", osvs, Place::Outside), ((vec![], vec![]), false), "{syntax}");
+        }
+        for syntax in ["MF:2.2", "MF:2.2U1", "MF:16", "MF:17"] {
+            assert_eq!(after(syntax, "", "DIALECT\"MF\"", Place::BeforeAll), ((vec![], vec![]), true), "{syntax}");
         }
         for syntax in ["MF:2.1", "MF:2.2U2", "MF:2.3", "MF:2.3U2", "MF:18", "MF"] {
-            assert_eq!(at(syntax, "ARITHMETIC\"OSVS\"", Place::BeforeAll), [""; 0], "{syntax}");
+            assert_eq!(after(syntax, "", osvs, Place::BeforeAll), ((vec![], vec![]), false), "{syntax}");
+            assert_eq!(after(syntax, "", mf, Place::BeforeAll), ((vec![], vec![]), true), "{syntax}");
         }
     }
 
@@ -7652,16 +7699,32 @@ mod tests {
             let all = mf(line);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {line}")) && all[0].contains(why), "{line}: {all:?}");
         };
-        // HRCDRHCDIR1E: ASSIGN-PRINTER with its empty value; its default changes nothing.
+        // HRCDRHCDIR1E: ASSIGN-PRINTER with its empty value or the name of a file; its default changes nothing.
         refused("ASSIGN-PRINTER", "as it has the name of a file, or the empty value () or \"\" (HRCDRHCDIR1E)");
-        refused("ASSIGN-PRINTER\"LPT1\"", "as only its empty value is done here, not the name of a file");
-        refused("ASSIGN-PRINTER(LPT1)", "(HRCDRHCDIR1E)");
+        // The name keeps its case, and may have a path and an extension; the last of the forms counts.
+        let file = |line: &str| {
+            let s = set(line);
+            (s.names_printer_files, s.printer_file)
+        };
+        for (line, name) in [
+            ("ASSIGN-PRINTER\"Out.prt\"", "Out.prt"),
+            ("ASSIGN-PRINTER(Out.prt)", "Out.prt"),
+            ("assignprinter \"/var/spool/My File(1).prt\"", "/var/spool/My File(1).prt"),
+            ("ASSIGN-PRINTER() ASSIGN-PRINTER\"b\"", "b"),
+            ("ASSIGN-PRINTER\"a\" PRINT-EXT\"PRN\" ASSIGN-PRINTER\"b\"", "b"),
+        ] {
+            assert_eq!(file(line), (false, Some(name.to_string())), "{line}");
+        }
+        assert_eq!(file("ASSIGN-PRINTER\"a\" ASSIGN-PRINTER()"), (true, None));
+        assert_eq!(file("ASSIGN-PRINTER\"a\" NOASSIGN-PRINTER"), (false, None));
         assert!(!set("NOASSIGN-PRINTER").names_printer_files && !set("ASSIGN-PRINTER() NOASSIGN-PRINTER").names_printer_files);
         assert!(set("ASSIGN-PRINTER()").names_printer_files && set("ASSIGN-PRINTER\"\"").names_printer_files && set("assignprinter ()").names_printer_files);
         // HRCDRHCDIR58: PRINT-EXT, whose value keeps its case; NOPRINT-EXT is the default.
         let extension = |line: &str| set(line).print_extension;
         assert_eq!((extension("PRINT-EXT\"Lst\"").as_deref(), extension("PRINT-EXT(PRN)").as_deref()), (Some("Lst"), Some("PRN")));
         assert_eq!((extension("PRINT-EXT\"Lst\" NOPRINT-EXT"), extension("NOPRINT-EXT")), (None, None));
+        refused("ASSIGN-PRINTER(\"\")", "as it has the name of a file, or the empty value () or \"\" (HRCDRHCDIR1E)");
+        refused("ASSIGN-PRINTER(\" \")", "as a parameter in parentheses cannot have spaces (HHBUCHCOMP08");
         refused("PRINT-EXT\"\"", "as its value is an extension (HRCDRHCDIR58)");
         // Both pages: "$SET: Any", so also between programs and in one.
         for place in [Place::Outside, Place::BeforeAll, Place::BetweenPrograms, Place::InProgram] {
