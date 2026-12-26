@@ -84,8 +84,8 @@
   - `UPDATE` のない `ACCEPT` は、項目の値ではなく空白でフィールドを始め、終わりにフィールドの内容を項目に入れます。数字や編集のフィールドではそのとき何が入るかを章が述べていないので、`run` は `UPDATE` のないそのような `ACCEPT` を拒否します。`LENGTH-CHECK` は `EMPTY-CHECK` を含みます。
   - `ACCEPTREFRESH` があると（HRCDRHCDIR10）、画面節の画面の `ACCEPT` の前に、`USING` の各項目がそのフィールドに転記され、`TO` だけのフィールドは空白かゼロになります。`FROM` と `TO` の両方を持つフィールドは、ページがどちらを優先するかを述べていないので `run` は拒否します。
   - `MS` の色 0 から 15（8 から 15 は前景で強調、背景で点滅）、`SPECIAL-NAMES` の `PRINTER IS` と `SWITCH-n` は以前から使えます。文字のない `PROMPT` はこれまでどおり空白を表示します。`EXHIBIT`（`MS` での既定は `NAMED`）は Micro Focus では引き続き拒否されます。
-  - `UNLOCK` は `LOCKING IS MANUAL` のロック（Server Express 4.0 SP2 の atamso）、つまり実行単位がそのファイルに保持しているすべてのロック（Visual COBOL 11.0 の HRLHLHPDFC0A）を解除します。実行単位は 1 つなので、状態を `00` にするだけです。ファイルは開いていなければならず、そうでなければ実行は終わります。ページにそれ以上の記述がないからです。`UNLOCK` のページは Micro Focus 自体のものなので、`MS` がなくても同じです。
-  - `MS"2"`（Microsoft COBOL V2）は `SELECT` と `OPEN` に `LOCKING IS EXCLUSIVE`、`MANUAL`、`AUTOMATIC` を加えます（`NO LOCKING` は `EXCLUSIVE`）。順ファイルには `EXCLUSIVE` しか書けず、ほかの値は報告されます。`READ` と `START` の `LOCK` と `WAIT` は実行時に何も変えません。ここでは同時に 1 つのプログラムしか動かないので、ロックの種類が意味を持つのは、実行単位の 2 つのファイルが同じパスを開くときだけです。[1 つのパスで開いた 2 つの Micro Focus ファイル](execution.md#1-つのパスで開いた-2-つの-micro-focus-ファイル)を参照してください。
+  - `UNLOCK` は `LOCKING IS MANUAL` のロック（Server Express 4.0 SP2 の atamso）、つまり実行単位がそのファイルに保持しているすべてのロック（Visual COBOL 11.0 の HRLHLHPDFC0A）を解除します。ほかのファイルが同じパスを開いていなければ、状態を `00` にするだけです。ファイルは開いていなければならず、そうでなければ実行は終わります。ページにそれ以上の記述がないからです。`UNLOCK` のページは Micro Focus 自体のものなので、`MS` がなくても同じです。
+  - `MS"2"`（Microsoft COBOL V2）は `SELECT` と `OPEN` に `LOCKING IS EXCLUSIVE`、`MANUAL`、`AUTOMATIC` を加えます（`NO LOCKING` は `EXCLUSIVE`）。順ファイルには `EXCLUSIVE` しか書けず、ほかの値は報告されます。`START` の `LOCK` と `WAIT`、`READ` の `WAIT` は実行時に何も変えません。ロックの種類と `READ` の `LOCK` が意味を持つのは、実行単位の 2 つのファイルが同じパスを開くときだけです。[Micro Focus のレコードのロック](execution.md#micro-focus-のレコードのロック)を参照してください。
   - 位置も画面の句もない `DISPLAY` と `ACCEPT` はコンソールのままです。端末上では出力は同じです。
   - Server Express 4.0 SP2 の「Language Reference – Additional Topics」第 11 章（`atamso.htm`、日本語）には HRLHLHDMSO01 の規則がありますが、違いが 2 つあります：
     - `S9(5)` までの `COMP-0` を `PIC S9(4) COMP` にしており、そのメッセージ 1213（`emsynt.htm`）も同じですが、同じレベルの英語のページ（Net Express 5.0 と Server Express 4.0 SP2 の lhdmso01）と Visual COBOL 3.0 から 11.0 の HRLHLHDMSO01U906 は `S9(4)` です。そのため 5 桁のものはレベル 19（Visual COBOL 3.0）以降とレベルのないときは `DISPLAY` で、19 未満では拒否します：レベル 12 には両方があり、レベル 13 から 18 と 12 未満についてはそのようなページがここにありません。
@@ -178,7 +178,7 @@
   - `RM"ANSI"` は同じものを設定しますが、`SEQUENTIAL"RECORD"` で、`DISPLAY"CRT"` は設定せず、符号は末尾で分離しません。`NORM` はそれ以前の符号に戻します。
   - `SEQUENTIAL"LINE"` は、編成が順のファイル（明示の有無を問わない）を行順ファイルにします（HRCDRHCDIR5X）。
   - `OLDINDEX` では指標と `USAGE INDEX` 項目は 2 バイトで、符号なしの 2 進の添え字で最大 65535 です。それより長い表の指標は拒否します（HRCDRHCDIR4P）。
-  - `RETRYLOCK` は、ほかのプログラムのロックにかかわるもので、`cobaltite run` にはそれが見えません（上のロックの説明を参照）。
+  - `RETRYLOCK` では、`READ` がロックされたレコードを待ちます。[Micro Focus のレコードのロック](execution.md#micro-focus-のレコードのロック)を参照。
   - `RM` は、ロックの構文がない各ファイルに `LOCK MODE IS AUTOMATIC` を想定します。2 つのファイルが 1 つのパスを開くときに意味を持ちます。[Micro Focus の LOCK MODE と SHARING](execution.md#micro-focus-の-lock-mode-と-sharing)を参照。
   - RM/COBOL の章（Net Express 5.0 の lhdrmf01、Visual COBOL 11.0 の HRLHLHDRMF01）は `RM` についてさらに次を述べています：文字を `USAGE DISPLAY` の数値項目に `MOVE` すると、右詰めで入り、左は空白で埋まります（HRLHLHDRMF01U917、Visual COBOL 8.0 の BKCGCGRMCIS002F002）。ほかの数値項目へは拒否します。ページは `DISPLAY` しか示していないからです。
   - `RM`（`RM"ANSI"` ではなく）では、`EXIT PROGRAM` は呼んだプログラムに戻るとき、このプログラムが開いているファイルを閉じます（HRLHLHDRMF01U912）。`EXTERNAL` ファイルのあるプログラムでは拒否します。ページがそれを閉じるかどうかを述べていないからです。
@@ -262,6 +262,7 @@
   - Java とコンパイルしたプログラムも同じ動作をします。テスト：`crates/cobaltite-interp/tests/mf_assign_printer.rs`、`crates/cobaltite-java/tests/micro_focus.rs` の `assign_printer_*`、`apps/cobaltite-cli` の `tests/compile/assign-printer-mf.cbl`、`assign-printer-case-mf.cbl`、`assign-printer-lpt1-mf.cbl`。
 - Micro Focus の `DEFAULTBYTE"n"`（HRCDRHCDIR2L）：作業場所節の `VALUE` のない各バイト（任意の `USAGE` の数字と指標も含む）と、`FDCLEAR` があるときの `WRITE` 後のレコード領域の各バイトは、バイト `n`（0 から 254）をそのまま使います。データの文字セットには関係しません。ページは EBCDIC の空白に `DEFAULTBYTE"64"` を挙げています。既定は `DEFAULTBYTE"32"` で、`"0"` ではデータは `LOW-VALUES` になります。規則 `run.data-without-value` はこのバイトを数値として受け付けます。
 - Micro Focus の `DISPLAY-AT"fore back"`（GUID-3EEF8A6D）：`AT`（または位置を指定する他の指定）があり、`FOREGROUND-COLOR` も `BACKGROUND-COLOR` もない `DISPLAY` と `ACCEPT` は、この 2 つの色（0 から 15）を取ります。両方を指定したものはそのままです。位置のない文と画面節の項目は変わりません。片方だけを指定したものは、そのとき他方を指令から取るのかをページが述べていないため拒否します。既定の `NODISPLAY-AT` で元に戻ります。
+- Micro Focus の `AUTOLOCK`、`WRITELOCK`、その 2 つを合わせた `FILESHARE`、`DETECTLOCK`、`RETRYLOCK`（HRCDRHCDIR1F、HRCDRHCDIR7C、HRCDRHCDIR36、HRCDRHCDIR2N、HRCDRHCDIR5P）は、実行単位の 2 つのファイルが 1 つのパスを開くときに意味を持ちます。[1 つのパスで開いた 2 つの Micro Focus ファイル](execution.md#1-つのパスで開いた-2-つの-micro-focus-ファイル)と [Micro Focus のレコードのロック](execution.md#micro-focus-のレコードのロック)を参照。1 度だけ開いているファイルでは何も変えません。
 - Micro Focus で効果なしとして受け付けるもの：
   - `GNTLITLINKSTD`（32 ビット x86 の `.gnt` ファイルでの呼び出し規約 8、GUID-941DC9BB、HRCDRHCDIR0H）。
   - `FCDALIGN`（`SYSIN`、`SYSOUT`、`SYSPUNCH` の FCD の境界合わせ、GUID-333747C2）。
@@ -269,7 +270,6 @@
   - `RELAXED` と `OPTIONAL` の `PROTOTYPE`（重大度は問わない、HRCDRHCDIR7K）。
   - `DISPLAY-PICU`（GUID-D7ABC936、8.0 から）。Micro Focus に 6.0 からある `PIC U` 項目は拒否するため（[そこ](national-dbcs.md#utf-8-items-of-micro-focus)を参照）。
   - デフォルトの `METHODDEFAULT"reference"`、`NOCHECKREFMOD`、`NOMAINFRAME-FLOATING-POINT`、`NOFCDCAT`。
-  - `AUTOLOCK`、`WRITELOCK`、およびその 2 つを合わせた `FILESHARE`（HRCDRHCDIR1F、HRCDRHCDIR7C、HRCDRHCDIR36）が変えるのは他のプログラムから見えるロックで、`cobaltite run` はそれを見ません（上のロックの項を参照）。`AUTOLOCK` と `FILESHARE` は、実行単位の 2 つのファイルが 1 つのパスを開けるかどうかも決めます。[1 つのパスで開いた 2 つの Micro Focus ファイル](execution.md#1-つのパスで開いた-2-つの-micro-focus-ファイル)を参照。
   - `WRITETHROUGH`（HRCDRHCDIR7D）はシステムのバッファーを通さずに書き込み、それはクラッシュのときにしか分かりません。
   - `P64` と `NOP64` は受け付けます（上の Micro Focus のアドレスを参照）。
 - 拒否するもの：

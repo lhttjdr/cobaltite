@@ -96,6 +96,7 @@ impl Display for Operation {
             }
             Operation::Switch { number, on } => write!(f, "switch {number} {}", if *on { "on" } else { "off" }),
             Operation::Unlock { file, .. } => write!(f, "unlock file {file}"),
+            Operation::FreeRecordLocks => write!(f, "free record locks"),
             Operation::ForgetException => write!(f, "forget the last exception"),
             Operation::Pause { text } => write!(f, "pause {text}"),
             Operation::Accept { to, from } => write!(f, "accept {to} from {from:?}"),

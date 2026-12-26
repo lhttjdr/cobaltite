@@ -566,6 +566,61 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
                DISPLAY "app.log is in use"
 ```
 
+## 一个运行两次打开的文件（Micro Focus）
+
+一个运行可以通过两个 `SELECT` 打开同一个相对文件或索引文件，它们可以在一个程序中，也可以在两个程序中。第二个 `OPEN` 能否成功，由与锁有关的子句和指令决定。如果成功，其中一个文件锁定的记录会让另一个文件得到文件状态 9/068：字符 `9` 加一个值为 68 的字节，即 `X"3944"`。规则见 [Micro Focus 的记录锁](../../dialects/compatibility/execution.md#micro-focus-的记录锁)。
+
+程序怎样运行，取决于为它的文件设置了什么。两个文件都必须允许对方，所以两边都要设置；`OUTPUT` 和 `EXTEND` 始终独占文件：
+
+| 设置 | 第二个 `OPEN` | 锁定的记录 |
+| --- | --- | --- |
+| 什么都不设置 | 9/065，双方都是 `INPUT` 时除外 | 无 |
+| `LOCK MODE IS EXCLUSIVE` | 9/065，`INPUT` 也一样 | 无 |
+| `AUTOLOCK` 或 `FILESHARE` | 00 | 以 `I-O` 打开的文件最后读取的一条，直到该文件的下一条语句 |
+| `LOCK MODE IS AUTOMATIC` | 00 | 相同。带 `LOCK ON MULTIPLE RECORDS` 时为读取过的所有记录，直到 `UNLOCK`、`COMMIT`、`ROLLBACK` 或 `CLOSE` |
+| `LOCK MODE IS MANUAL` | 00 | 只有用 `WITH LOCK` 或 `WITH KEPT LOCK` 读取的记录 |
+| `WRITELOCK`，`FILESHARE` 也会设定它 | 与没有它时相同 | 写入的记录也锁定，但只在有 `LOCK ON MULTIPLE RECORDS` 时 |
+| `RETRYLOCK`，`RM` 也会设定它 | 与没有它时相同 | 相同；`READ` 会等待已锁定的记录，这会结束运行，见下文 |
+
+另一个文件遇到已锁定的记录时，`READ`、`REWRITE` 和 `DELETE` 的状态为 9/068，不写入任何内容。没有 `FILE STATUS` 的程序以 `failed with the status 9/068` 结束。**只判断 `AT END` 的 `READ NEXT` 循环永远不会结束**：9/068 不是文件结尾，下一个 `READ NEXT` 又到达同一条记录。
+
+应当怎样设置：
+
+- **只读取的文件**。用 `INPUT` 打开，用 `WITH IGNORE LOCK` 读取：这样也能读取已锁定的记录。它适用于索引文件，以及按顺序读取的相对文件。如果不想改动语句，请用 `NODETECTLOCK` 编译程序：这时每个不锁定记录的 `READ` 都能读取已锁定的记录。
+- **要修改记录的文件**。设置 `LOCK MODE IS MANUAL`，用 `WITH LOCK` 读取，并判断 `X"3944"`，如下例。在一个运行之内重试没有用：锁会一直保留到另一个文件执行它的下一条语句。`REWRITE` 会释放记录。
+- **要独占文件**。设置 `LOCK MODE IS EXCLUSIVE`，或去掉子句和指令（`NOAUTOLOCK`、`NOFILESHARE`）。这时第二个 `OPEN` 为 9/065，不会有 `READ` 得到 9/068。
+- **使用 `RETRYLOCK` 或 `RM` 时**。在它后面加上 `NORETRYLOCK`。如果程序有 `FILE STATUS`，并且有指名该文件的 `USE`，那么在两种情况下不需要这样做，因为它的 `READ` 不会等待：从 3.0（级别 19）起使用 `RM` 时，以及到 2.3 为止使用 `RETRYLOCK` 时。到级别 18 为止，`FILE STATUS` 与 `RM` 一起使用会被拒绝。
+
+```cobol
+       SELECT CUSTOMERS ASSIGN TO "customers.dat"
+           ORGANIZATION INDEXED ACCESS DYNAMIC
+           RECORD KEY CUSTOMER-ID
+           LOCK MODE IS MANUAL
+           FILE STATUS IS CUSTOMER-STATUS.
+      *> ...
+       01 CUSTOMER-STATUS PIC X(2).
+      *> PROCEDURE DIVISION 中：
+           READ CUSTOMERS WITH LOCK
+           EVALUATE CUSTOMER-STATUS
+               WHEN "00"
+                   MOVE "paid" TO CUSTOMER-STATE
+                   REWRITE CUSTOMER-RECORD
+               WHEN X"3944"
+                   DISPLAY "the customer is in use"
+           END-EVALUATE
+```
+
+运行以退出码 3 结束，并显示下列消息之一时：
+
+| 消息 | 怎样处理 |
+| --- | --- |
+| `so it would wait for ever` | `READ` 带有 `WITH WAIT`：去掉它，改为判断 9/068 |
+| `with NORETRYLOCK its status is 9/068` | 设置 `NORETRYLOCK` |
+| `as it is not known whether another file of the run unit still has it locked` | 没有手册说明在另一个文件的 `UNLOCK` 之后、在失败的语句之后，或在 `LOCK MODE IS AUTOMATIC` 的文件中使用 `WITH IGNORE LOCK` 之后，锁是否还在。请用 `COMMIT` 或 `CLOSE` 释放锁。或者加上消息中的代码，例如 `--unspecified UFI036=unguaranteed`：这时记录按未锁定处理 |
+| `UFI033` | 文件有 `SHARING` 而没有 `LOCK MODE`：加上 `LOCK MODE IS MANUAL` 或 `AUTOMATIC` |
+| `as its RELATIVE KEY has another number` | 没有手册说明在 `READ NEXT` 之后，相对文件的 `RELATIVE KEY` 是否为已锁定记录的编号。如果程序此后不使用该数据项，请加上 `--unspecified UFI037=unguaranteed`：它保持原值。或者对只按顺序读取的文件去掉 `RELATIVE KEY` |
+| `with locks for each record, which are not done here` | 这种情况下没有记录锁：顺序文件、Server Express 5.0 或级别 13 之前的版本、翻译成 Java 或编译后的程序、带 `USING` 的 `SORT`、UNIX 上同一文件的两个硬链接，或在第一个文件打开期间被另一个程序改动的索引文件。请在第二个 `OPEN` 之前关闭第一个文件，或使用 `cobaltite run` |
+
 ## 被本运行的另一个文件删除的记录
 
 这适用于所有方言。一个运行中的两个相对文件以 `I-O` 打开同一路径时：如果另一个文件在 `READ` 之后删除了记录，对该记录进行顺序存取的 `REWRITE` 或 `DELETE` 会以退出码 3 结束运行，消息是 `not supported: REWRITE of the record of the file F which was read last, as another file deleted it meanwhile`。没有手册说明此时的状态。要继续运行，请加上 `--unspecified UFI028=unguaranteed`（23，不作改动）；GnuCOBOL 则加上 `--unspecified UFI030=measured`（00，不作改动）。

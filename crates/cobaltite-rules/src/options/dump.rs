@@ -188,7 +188,8 @@ fn write_settings(out: &mut Out, before: Option<&Settings>, after: &Settings) {
         byte_mode_move length_from_catalog record_words native_floats traces ignores_exec source_encoding
         runtime_encoding source_unknown tab_stop report_line rm sign_before_rm sequential_lines
         sequential_advancing names_printer_files print_extension exit_program_goes_back restricts_go_to
-        next_sentence_continues own_switches iso_switches checks_keys shares_files locks_files index_format
+        next_sentence_continues own_switches iso_switches checks_keys shares_files locks_files write_locks
+        detects_locks retries_locks retries_unless_rm sees_record_locks index_format
         comp_overflow_undefined alphabet_start symbol_start old_blank_line external_indexes init_by_type osvs
         rm_file_errors sign_discard command_line_linkage checks_parameter_count default_returning_first
         preserves_case cics_linkage cics_default_length cics_ecm_function declare_in_local_storage display_at
@@ -604,4 +605,18 @@ fn locks_files_with_micro_focus_hrlhlhpdf209() {
             assert_eq!(settings.locks_files, family.dialect == Dialect::MicroFocus, "{syntax}");
         }
     }
+}
+
+/// Whether files of one run unit see the locks of each other for records, the default of RUNITLOCKDETECT: ON from Server Express 5.0 on
+/// (HRFLRHEXFH1W), OFF up to Server Express 4.0 SP2, and not known of Net Express 4.0 to 5.1.
+#[test]
+fn sees_record_locks_by_version_hrflrhexfh1w() {
+    let sees = |syntax: &str| Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax)).sees_record_locks;
+    for syntax in ["MF", "MF:SX5.0", "MF:13", "MF:15", "MF:16", "MF:2.1", "MF:2.3U2", "MF:11.0", "MF:12.0"] {
+        assert!(sees(syntax), "{syntax}");
+    }
+    for syntax in ["MF:3.2", "MF:OC4.1", "MF:10", "MF:NE3.0", "MF:NE4.0", "MF:NE5.1", "MF:SX2.0", "MF:SX4.0SP1", "MF:SX4.0SP2", "MF:11", "MF:12"] {
+        assert!(!sees(syntax), "{syntax}");
+    }
+    assert!(!Settings::new(Rules::of(Dialect::GnuCobol)).sees_record_locks);
 }

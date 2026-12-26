@@ -1636,8 +1636,8 @@ Net Express 3.0 と Server Express 1.0 からは、マニュアルで決まっ�
   - `same_proc_excl_detection` の既定は FALSE で、このような `OPEN` を検査しません（3.2 のリリースノートの "Detection of multiple OPENs"、System Reference Vol 2 の p. 19）。
   - Object COBOL 4.1 の fhexfh の "Opening a File More Than Once"：複数のファイルが 1 つの物理ファイルを同時に開けます。fhmusr の 6.7.3：一方の `CLOSE` で他方のロックが失われることがあります。
   - 一方が書いたものを他方が読めるか、最後にファイルに何が残るかを述べたページはありません。レベル 10 より前のマニュアルにもそれ以上の記述はありません。
-- `AUTOLOCK`（HRCDRHCDIR1F）と `FILESHARE`（HRCDRHCDIR36）：`INPUT`、`I-O`、`EXTEND` の既定が排他ではなく自動ロックになるので、表が許す組み合わせが増えます。これは決まっていますが、ここでは実装していません。
-- 指令 `MS` の `LOCKING`（HRLHLHDMSO01U913、HRLHLHDMSO01U914）：順ファイルは `EXCLUSIVE` です。相対ファイルと索引ファイルの既定は、現在のレコードをロックする `AUTOMATIC` で、複数のロックを持つ `MANUAL` も指定できます。`NO LOCKING` は `EXCLUSIVE` です。レコードのロックはここでは実装していません。
+- `AUTOLOCK`（HRCDRHCDIR1F）と `FILESHARE`（HRCDRHCDIR36）：`INPUT`、`I-O`、`EXTEND` の既定が排他ではなく自動ロックになるので、表が許す組み合わせが増えます。
+- 指令 `MS` の `LOCKING`（HRLHLHDMSO01U913、HRLHLHDMSO01U914）：順ファイルは `EXCLUSIVE` です。相対ファイルと索引ファイルの既定は、現在のレコードをロックする `AUTOMATIC` で、複数のロックを持つ `MANUAL` も指定できます。`NO LOCKING` は `EXCLUSIVE` です。
 - プログラムによって `AUTOLOCK`、`FILESHARE`、`MS`、`LOCKING` が違う `EXTERNAL` ファイル：上のページにも `EXTERNAL` 句（HRLHLHPDF409）にも、どのプログラムのものが有効かは書かれていません。結果がそれで決まる `OPEN` だけを拒否します。
 - ウェブ、2026-12-26：`same_proc_excl_detection` と、同じ実行単位でファイルを 2 度開いたときの 9/065 を、英語、日本語、中国語で検索しました。
   - Yahoo! JAPAN：amc.rocketsoftware.co.jp の Server Express の索引（上の mgrunt）と KB 14631。
@@ -1661,7 +1661,7 @@ Net Express 3.0 と Server Express 1.0 からは、マニュアルで決まっ�
   - 状態 "file locked"、9/065：User Guide p. 36。
 - `UFI024` は 1 つの実行単位の 2 つのファイルについての点で、ここには当てはまりません。
 - レベル 10 より前には専用のページがありませんが、`changes.1.html` の同じ箇所が 3.2 より前の製品の動作を述べています："Previously, requests from a different run unit only were verified."（以前は、別の実行単位からの要求だけを検査していました）。これが根拠です。
-- `AUTOLOCK`、`FILESHARE`、`MS` で 2 つ目の実行がどうなるかも決まっていますが（レコード ロック、状態 9/068）、ここでは実装していません。
+- `AUTOLOCK`、`FILESHARE`、`MS` で 2 つ目の実行がどうなるかも決まっていますが（レコード ロック、状態 9/068）、2 つの実行の間では実装していません。
 - どのページにもない、Cobaltite 自身の事柄：ロック用のファイルの名前と、ロックを作れない場合の動作。
 
 <a id="mf-record-locks"></a>
@@ -1683,7 +1683,19 @@ Net Express 3.0 と Server Express 1.0 からは、マニュアルで決まっ�
 - 行順ファイルの `LOCK MODE`：HRLHLHPDF209 と HRLHLHPDF611 の表では「注記」ですが、HRLHLHPDF611 の本文と BKFHFHSHAFS002 はこのようなファイルの共有に触れています。句のページに従います。
 - ナレッジベース（community.rocketsoftware.com）：KB 4038（`REWRITE` は直前に読んだレコードのロックを解除する）、KB 4543 と KB 7229（1 つの実行単位の中の 9/068）、KB 7274（予期しない 9/068）。
 - ほかに読んだもの：Enterprise Developer 6.0、8.0、11.0 と Visual COBOL 11.0、12.0 の同じ章、Net Express 3.1、Server Express 2.0 と 5.1 WP2、Object COBOL 4.1 の fhmusr、MPE COBOL 5.0 のシステム リファレンス。
-- レコードのロックについて、どのページでも決まっていないこと：`READ IGNORE LOCK` が空いているレコードをロックするか、`UNLOCK` と実行単位の別の `SELECT` のロック、失敗した操作が単一のロックを解除するか、9/068 の後の `RELATIVE KEY`、ロックされたレコードに対する `SORT USING`。
+- レコードのロックについて、どのページでも決まっていないこと：`READ IGNORE LOCK` が空いているレコードをロックするか（`UFI034`）、`UNLOCK` と実行単位の別の `SELECT` のロック（`UFI036`）、失敗した操作が単一のロックを解除するか（`UFI035`）、`SHARING` だけによってほかが開けるファイルで何がロックされるか（`UFI033`。HRLHLHCPRO01U019 は `READ ONLY` と `ALL OTHER` でレコードのロックが「有効」だとし、HRLHLHPDF209 は `SHARING` がロックの有効性を決めるとしますが、どちらもロックする `READ` を挙げていません）、9/068 の後の `RELATIVE KEY`（`UFI037`、下記）、ロックされたレコードに対する `SORT USING`（その `OPEN` を拒否します）。
+- `RETRYLOCK`（HRCDRHCDIR5P）の記述は 2 通りあります：
+  - Enterprise Developer 2.1 から 2.3 と、Object COBOL 4.1 および Server Express 1.0 から 5.0 の cyadir：ファイルに `FILE STATUS` 項目があり、そのファイルに対する宣言が特に指定されていない場合にのみ有効です（「no declarative specifically for that file」）。
+  - 2.3 Update 1 以降、11.0 まで：次のすべてを満たす場合は無効です。ファイルに `FILE STATUS` がある、ファイルに宣言がある、`RM` が設定されている。
+  - モードに対する `USE` は、そのファイルに特に指定したものではありません。後の記述はこれに触れていません。同じように読み、このような `READ` は待つものとします。
+- `READ NEXT` が 9/068 になった後の `RELATIVE KEY`（`UFI037`）：
+  - HRLHLHPDFB03（以降の版では HRLHLHPDFB02、Net Express と Server Express では lrpdfb）：`READ` は「the relative record number of the record made available」を収め、「if no exception condition exists, the record is made available in the record area」です。ロックされたレコードの後、位置はそのレコードに残り、次の `READ` がそれを利用可能にします。
+  - BKFHFHSHAFS010：ロックされたレコードも、レコード領域に入ります。
+  - Server Express 2.0 と 4.0 SP2 の fhexfh：`READ` が返すのは状態、長さ、相対バイトアドレスです。相対キーは入力にだけ挙がっています。MPE COBOL 5.0 のシステム リファレンス 1-30 は、失敗した操作の後の相対バイトアドレスを未定義としますが、キーには触れていません。
+  - HRLHLHPDF40I は、失敗した `READ` の後、`DEPENDING ON` の項目が変わらないとします。`RELATIVE KEY` についてこのような文はありません。
+  - `reference/micro-focus`、`rm-cobol`、`microsoft`、`iso`、`acucobol` のうち、相対キーとロックまたは失敗に触れた文のあるすべてのページ：これ以上のものはありません。
+  - ウェブ、2026-12-27、ブラウザーのウィンドウで Google、Bing、Yahoo! JAPAN、英語、日本語、中国語：`"RELATIVE KEY" READ NEXT record locked 9/068`、`相対ファイル READ NEXT ロック 9/068 RELATIVE KEY 値`、`相对文件 READ NEXT 记录锁定 68 RELATIVE KEY 值`、docs.rocketsoftware.com と amc.rocketsoftware.co.jp の `site:`。見つかったのは上の `READ` のページと状態の一覧です。docs.rocketsoftware.com のページは本文を表示せず、microfocus.com の古いアドレスはトップ ページに移り、DuckDuckGo は CAPTCHA を求めます。
+- 1 つの実行単位の 2 つのファイルが互いのロックを見るか：HRFLRHEXFH1W の `RUNITLOCKDETECT`。既定は Visual COBOL と Server Express 5.0 で ON、Server Express 4.0 SP2 までと Net Express 3 で OFF です。Net Express 4.0 から 5.1 のページは手元にありません。
 - ウェブ、2026-12-26：
   - WebSearch、英語、日本語、中国語：`9/068 READ WITH LOCK LOCK MODE IS MANUAL REWRITE releases`、`RUNITLOCKDETECT same run unit`、`レコードロック 9/068 REWRITE ロック解除`、`文件共享 记录锁 9/068`、`COBCH KEPT LOCK`。`UNLOCK file opened twice same run unit`、`WITH LOCK versus WITH KEPT LOCK`、`IGNORE LOCK AUTOMATIC`、`line sequential LOCK MODE strict_file_locking` では何も見つかりませんでした。
   - Yahoo! JAPAN：ナレッジベースの記事 1 件と Server Express 5.0 の cyadir。Bing：役に立つ結果なし。

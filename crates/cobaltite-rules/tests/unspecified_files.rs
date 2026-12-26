@@ -2,12 +2,13 @@
 //! docs/unspecified-behaviour.md). The place which asks for UFI015 is tested in
 //! crates/cobaltite-interp/tests/run_time_names_in_source_encoding.rs and in the tests of
 //! `cobaltite_runtime::files`; those for UFI016 to UFI018 and UFI023 in crates/cobaltite-interp/tests/mf_assign_printer.rs,
-//! those for UFI019 to UFI022 in crates/cobaltite-interp/tests/mf_pipes.rs, and those for UFI024, UFI025, UFI028 and UFI030 in mf_one_path.rs there.
+//! those for UFI019 to UFI022 in crates/cobaltite-interp/tests/mf_pipes.rs, those for UFI024, UFI025, UFI028 and UFI030 in mf_one_path.rs, and
+//! those for UFI033 to UFI037 in mf_record_locks.rs there.
 
 use cobaltite_rules::unspecified::{registry, Decision, Level, Policy, Why};
 
 /// The points of files.
-const POINTS: &[&str] = &["UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024", "UFI025", "UFI028", "UFI030"];
+const POINTS: &[&str] = &["UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024", "UFI025", "UFI028", "UFI030", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037"];
 
 #[test]
 fn file_points_are_those_of_the_list() {
@@ -148,6 +149,33 @@ fn output_with_sharing_point_hrlhlhpdfa07() {
         match registry().decide("UFI025", &policy) {
             Decision::Accept { value, .. } => assert!(accepted && value == "locked", "{level}: {value}"),
             Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{}", r.text),
+        }
+    }
+}
+
+/// UFI033 to UFI037, what the pages leave open of the locks for records (HRLHLHPDFB03, HRLHLHPDF611, BKFHFHSHAFS008, BKFHFHSHAFS011, HRLHLHPDFC0A): of
+/// Micro Focus, so `measured` does not accept them; `unguaranteed` has the record free, and the RELATIVE KEY as it was. UFI033 names the pages which have
+/// record locks in effect with SHARING (HRLHLHCPRO01U019, HRLHLHPDF209).
+#[test]
+fn record_lock_points_hrlhlhpdfb03_bkfhfhshafs008_hrlhlhpdfc0a() {
+    for (code, name, page, value) in [
+        ("UFI033", "shared-without-lock-mode", "HRLHLHPDFB03", "no-locks"),
+        ("UFI034", "ignore-lock-locks", "HRLHLHPDFB03", "none"),
+        ("UFI035", "lock-after-failed-operation", "BKFHFHSHAFS008", "freed"),
+        ("UFI036", "unlock-of-another-select", "HRLHLHPDFC0A", "freed"),
+        ("UFI037", "relative-key-of-locked-record", "HRLHLHPDFB03", "unchanged"),
+    ] {
+        let p = registry().point(code).unwrap();
+        assert_eq!((p.scope.as_str(), p.name.as_str(), p.measured.is_empty()), ("MF", format!("unspecified.files.{name}").as_str(), true));
+        assert!(p.searched.contains(page) && p.searched.contains("docs/evidence/README.md#mf-record-locks"), "{code}");
+        assert!(code != "UFI033" || ["HRLHLHCPRO01U019", "HRLHLHPDF209"].iter().all(|page| p.searched.contains(page)));
+        for (level, accepted) in [(Level::Refuse, false), (Level::Measured, false), (Level::Unguaranteed, true)] {
+            let mut policy = Policy::default();
+            policy.take(&format!("{code}={}", level.name())).unwrap();
+            match registry().decide(code, &policy) {
+                Decision::Accept { value: v, .. } => assert!(accepted && v == value, "{code} {level}: {v}"),
+                Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{}", r.text),
+            }
         }
     }
 }

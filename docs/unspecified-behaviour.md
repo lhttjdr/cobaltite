@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place: registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 412 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 80, `UCI` 43, `UDI` 48, `UDT` 10, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 16, `UFI` 13, `UTP` 21; see [Registered points](#registered-points)); the places that meet them ask the resolver. The [area tasks](#implementation) move the other places.
+- Status: the module is in place: registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 417 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 80, `UCI` 43, `UDI` 48, `UDT` 10, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 16, `UFI` 18, `UTP` 21; see [Registered points](#registered-points)); the places that meet them ask the resolver. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -321,6 +321,11 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UFI025` | `unspecified.files.output-with-sharing` | unknown | MF | refuse, unguaranteed |
 | `UFI028` | `unspecified.files.sequential-change-of-deleted-record` | unknown | ISO | refuse, unguaranteed |
 | `UFI030` | `unspecified.files.sequential-change-of-deleted-record-gc` | unknown | GC | refuse, measured |
+| `UFI033` | `unspecified.files.shared-without-lock-mode` | unknown | MF | refuse, unguaranteed |
+| `UFI034` | `unspecified.files.ignore-lock-locks` | unknown | MF | refuse, unguaranteed |
+| `UFI035` | `unspecified.files.lock-after-failed-operation` | unknown | MF | refuse, unguaranteed |
+| `UFI036` | `unspecified.files.unlock-of-another-select` | unknown | MF | refuse, unguaranteed |
+| `UFI037` | `unspecified.files.relative-key-of-locked-record` | unknown | MF | refuse, unguaranteed |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -741,6 +746,12 @@ The points in the registry now, with the levels that can accept them. A test kee
 - `UFI025` (MF): whether another file can have a file open which is open `OUTPUT`, or a relative or indexed one which is open `EXTEND`, with `SHARING WITH ALL OTHER` or `READ ONLY`. A general rule of `OPEN` has such a file always exclusive, and the table of the same page lets others have it (HRLHLHPDFA07). Refused by default at the second `OPEN`. `unguaranteed` gives 9/065, by the general rule. See [LOCK MODE and SHARING of Micro Focus](dialects/compatibility/execution.md#lock-mode-and-sharing-of-micro-focus) and [evidence](evidence/README.md#mf-record-locks).
 - `UFI028` (every dialect but GnuCOBOL): the status of `REWRITE` or `DELETE` with sequential access when another file of the run unit, open on the same path, deleted the record after the `READ`. The manuals have 43 for a last `READ` which failed, and 23 for a record which is named by a key; this is neither. Refused by default at the statement, with nothing changed. Neither fits better than the other. `unguaranteed` gives 23 and changes nothing. See [evidence](evidence/README.md#change-of-a-deleted-record).
 - `UFI030` (GC): the same in GnuCOBOL, for a relative file. Refused by default. `measured` gives 00 and changes nothing, as `cobc` 3.2 does.
+- `UFI033` to `UFI036` (MF): whether a record is locked, between two relative or indexed files of one run unit which are open together on one path. Refused by default. `unguaranteed` has the record free. See [Locks for records of Micro Focus](dialects/compatibility/execution.md#locks-for-records-of-micro-focus) and [evidence](evidence/README.md#mf-record-locks).
+  - `UFI033`: what a `READ` locks in a file open `I-O` which only `SHARING` lets others have, without `LOCK MODE IS MANUAL` or `AUTOMATIC` or a directive. Decided at the second `OPEN`.
+  - `UFI034`: whether `READ WITH IGNORE LOCK` locks the record in a file with `LOCK MODE IS AUTOMATIC`. This and the next two are decided when another file reaches the record.
+  - `UFI035`: whether a file which locks one record still has it after another statement for the file failed.
+  - `UFI036`: whether `UNLOCK` frees the records too which another `SELECT` of the run unit has locked on the same path.
+- `UFI037` (MF): whether the `RELATIVE KEY` has the number of the record after `READ NEXT` or `PREVIOUS` with 9/068. Refused by default at the `READ`, unless the item has that number already. `unguaranteed` leaves the item as it was. See the same two places.
   - Tests: `letter_case_of_the_name_ufi016_hrcdrhcdir1e`, `hyphens_with_external_ufi017_hrlhlhpdf209` and `extensions_which_no_page_tells_ufi018_hrcdrhcdir58` of `cobaltite-interp` (each at the default and at `unguaranteed`), `assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58` of `cobaltite-rules`, `assign_printer_unspecified_ufi016_hrcdrhcdir1e` of `cobaltite-java`.
 - `USR001` and `USR002` (ledger T0411): a source, copybook or member whose lines end in CR LF and in LF, or with a CR which ends no line; `USR001` in the dialects of Micro Focus, `USR002` in the others but GC. A file whose lines all end alike is no point. The search is in [evidence](evidence/README.md#the-line-endings-of-a-source-t0411-2026-12-25).
   - Refused, `run`, `compile`, `java` and `test` execute nothing of the file, and `check`, `lint`, `flow`, `uses` and `layout` tell only the refusal; `analyze` gives no graph of it, only the refusal.
@@ -1248,10 +1259,10 @@ The three must do the same at every level.
 
 ## Inventory
 
-[unspecified-inventory.tsv](unspecified-inventory.tsv) has 658 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
+[unspecified-inventory.tsv](unspecified-inventory.tsv) has 663 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
 
-- 447 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 169 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0511, 1 by T0525, 1 by T0518, 2 by T0503, 2 by T0529, 1 by T0532, 1 by T0535, 5 by T0543, 1 by T0541, 5 by T0589, 1 by T0603, 6 by T0607, 10 by T0609, 3 by T0604, 2 by T0596, 1 by T0545, 3 by T0624, 1 by T0575, 1 by T0561, 5 by T0640, 1 by T0641, 1 by T0632, 1 by T0634, 1 by T0648, 1 by T0601, 2 by T0616, 2 by T0513, 4 by T0595, 1 by T0661, 36 by T0637, 31 of them for points which had none, 1 by T0667, 2 for `UFI028` and `UFI030`).
-- Classes are first guesses: 57 `undefined`, 7 `unspecified`, 594 `unknown`.
+- 447 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 174 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0511, 1 by T0525, 1 by T0518, 2 by T0503, 2 by T0529, 1 by T0532, 1 by T0535, 5 by T0543, 1 by T0541, 5 by T0589, 1 by T0603, 6 by T0607, 10 by T0609, 3 by T0604, 2 by T0596, 1 by T0545, 3 by T0624, 1 by T0575, 1 by T0561, 5 by T0640, 1 by T0641, 1 by T0632, 1 by T0634, 1 by T0648, 1 by T0601, 2 by T0616, 2 by T0513, 4 by T0595, 1 by T0661, 36 by T0637, 31 of them for points which had none, 1 by T0667, 2 for `UFI028` and `UFI030`, 4 for `UFI033` to `UFI036`).
+- Classes are first guesses: 57 `undefined`, 7 `unspecified`, 599 `unknown`.
 - Every registered point has a row, under its code or under the proposed one whose status names it (test `every_point_has_a_row_in_the_inventory`, crates/cobaltite-rules).
 - Codes are proposals. The registry task merges places that are one point, such as the same check in the interpreter and in compiled programs.
 
@@ -1261,7 +1272,7 @@ The three must do the same at every level.
 | `UAR` | 11 | 4 undefined, 7 unknown | none |
 | `UDT` | 50 | 6 undefined, 44 unknown | 3 GnuCOBOL |
 | `UNC` | 20 | 1 undefined, 19 unknown | none |
-| `UFI` | 27 | 6 undefined, 21 unknown | 1 GnuCOBOL |
+| `UFI` | 32 | 6 undefined, 26 unknown | 1 GnuCOBOL |
 | `UCA` | 22 | 3 undefined, 1 unspecified, 18 unknown | none |
 | `UCB` | 10 | 10 unknown | none |
 | `UDI` | 68 | 5 undefined, 63 unknown | none |

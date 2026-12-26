@@ -465,7 +465,7 @@ impl Translator<'_> {
                 Operation::Open { locking: Some(own), .. } => {
                     let own = match own {
                         Locking::Exclusive => None,
-                        Locking::Records => Some(Shares::Records),
+                        Locking::Records { .. } => Some(Shares::Records),
                         Locking::NoOther => Some(Shares::NoOther),
                         Locking::ReadOnly => Some(Shares::ReadOnly),
                         Locking::AllOther => Some(Shares::AllOther),
@@ -540,7 +540,7 @@ impl Translator<'_> {
     pub fn read(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         let operations = self.operations(s);
         let (file, by, handled, of_sort) = match operations.first().copied() {
-            Some(&Operation::Read { file, by, handled }) => (file, by, handled, false),
+            Some(&Operation::Read { file, by, handled, .. }) => (file, by, handled, false),
             // That there are no more is not an error.
             Some(&Operation::Return { file }) => (file, Reading::Next, true, true),
             _ => return unsupported(s),

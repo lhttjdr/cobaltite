@@ -39,6 +39,7 @@ mf	(none) dbcs_space	4d742c6f72be4d49	-	-
 mf	(none) dbcs_space_mixed	b447d6738631ab38	-	-
 mf	(none) declare_in_local_storage	b447d6738631ab38	-	-
 mf	(none) default_returning_first	7fe82d2660d282c8	-	-
+mf	(none) detects_locks	516644d17fe8790a	-	-
 mf	(none) display_at	af02599116823642	-	-
 mf	(none) displays_on_crt	b447d6738631ab38	-	-
 mf	(none) error_map	af02599116823642	-	-
@@ -102,6 +103,8 @@ mf	(none) record_words	b447d6738631ab38	-	-
 mf	(none) removes_signs	516644d17fe8790a	-	-
 mf	(none) report_line	1216cf5afa53152c	-	-
 mf	(none) restricts_go_to	b447d6738631ab38	-	-
+mf	(none) retries_locks	b447d6738631ab38	-	-
+mf	(none) retries_unless_rm	3cc8ec21cd6ee9aa	-	-
 mf	(none) return_code_comp5	b447d6738631ab38	-	-
 mf	(none) return_code_unknown	af02599116823642	-	-
 mf	(none) rm	af02599116823642	-	-
@@ -1210,6 +1213,7 @@ mf	(none) rules.string_computational	af02599116823642	-	-
 mf	(none) rules.unspecified	8bfdbc59cf81c468	5564ecb2d07f2579	-
 mf	(none) rules.warns_after_constant_conditions	af02599116823642	-	-
 mf	(none) runtime_encoding	af02599116823642	-	-
+mf	(none) sees_record_locks	dcdf22cacf392cd1	-	-
 mf	(none) sequential_advancing	b447d6738631ab38	-	-
 mf	(none) sequential_lines	b447d6738631ab38	-	-
 mf	(none) shares_files	b447d6738631ab38	-	-
@@ -1225,6 +1229,7 @@ mf	(none) symbol_start	b119a6b4cbf018f0	-	-
 mf	(none) tab_stop	af02599116823642	-	-
 mf	(none) traces	b447d6738631ab38	-	-
 mf	(none) working_storage_of_objects()	3d378dddfb098728	-	-
+mf	(none) write_locks	b447d6738631ab38	-	-
 mf	(none) zero_length_false	b447d6738631ab38	-	-
 mf	(list of ACU)	7f7b857421d03007	-	-
 mf	(list of ANS85)	0a2017036fcea0a3	-	-
@@ -2126,7 +2131,7 @@ mf	FDCLEAR"2"	da75665aa5f06db7	8d1772eb74384edf	a129029f50cecb25
 mf	FDCLEAR"256"	a0c6b57063a4a839	7cb1de41a7afba25	9ba49669e8419325
 mf	FDCLEAR"3"	1902358b010173c5	e1139267f3644edb	1ff2ebf4dca4ea25
 mf	FDCLEAR"X"	75f6f7f118988971	5656678afe7ee675	8ceaeb91f75e0c25
-mf	FILESHARE	55fe7d51fbbeff85	1ebeddcae0ce6dcd	dc9aa6f8b1fcbba5
+mf	FILESHARE	399ddd356f368fb5	80f1f8a8eaca322d	88248b59e07b1fa5
 mf	FILESHARE NOFILESHARE	f8949380113f5305	b081060096526095	06ed48e65e37ec25
 mf	FILESHARE"1"	eb1c76ff790329c5	720f866ce213cfa5	7187b4b5b549eb25
 mf	FILESHARE"256"	977215943643830d	8efdaa27898e3a05	89e689f71fc3dd25
@@ -3022,7 +3027,7 @@ mf	NOCALLRECOVERY	a60532324a9a1ad5	b081060096526095	06ed48e65e37ec25
 mf	NOCALLSORT	c377358ffc0bdad5	6ceb1cb99902d355	7d91aee92b275a25
 mf	NOCANCEL	9ed877904f08e33b	dc9fde6cf08d2715	8c64d66530131c25
 mf	NOCANCELLBR	94411afe7066919d	b081060096526095	06ed48e65e37ec25
-mf	NOCANCELLBR NODETECT-LOCK NOCONVSPACE	ba69f96ef037c375	b081060096526095	06ed48e65e37ec25
+mf	NOCANCELLBR NODETECT-LOCK NOCONVSPACE	7f716bf17f8f0435	04102ae6959b2d3d	e4e94693f426e2a5
 mf	NOCASE	4720a9be4ecb91c1	7f961a2efaddb6a5	a21bbca5c0ae5b25
 mf	NOCASE FOLD-CALL-NAME"LOWER"	ea114bdd5556e7fd	dec40288632bab05	60d45a8f66426b6d
 mf	NOCHANGEMESSAGE	94411afe7066919d	b081060096526095	06ed48e65e37ec25
@@ -3090,8 +3095,8 @@ mf	NODEFAULTCALLS	94411afe7066919d	b081060096526095	06ed48e65e37ec25
 mf	NODEFFILE	4ae103de5b237ac5	19aa1fb4ac7723a1	f4d2c9b2dfe46a65
 mf	NODEFFILETYPE	0b657f117086d10d	114d825e17037cc9	601711d01785f565
 mf	NODEFINE	2423e8edf887aae4	80abc38276bcf3ed	e468b16561ff32a5
-mf	NODETECT-LOCK	86060b7dcea58c61	b081060096526095	06ed48e65e37ec25
-mf	NODETECTLOCK	2c15512c4a8d81fd	b081060096526095	06ed48e65e37ec25
+mf	NODETECT-LOCK	b957966b3cd4cb81	04102ae6959b2d3d	e4e94693f426e2a5
+mf	NODETECTLOCK	761a9b68f79d988d	04102ae6959b2d3d	e4e94693f426e2a5
 mf	NODG	94dd8ed5bff4fd15	b081060096526095	06ed48e65e37ec25
 mf	NODIALECT	c5b7936893f71e3d	ee4caa1132e2d66d	cb394c6aa1f4fda5
 mf	NODIR	15f1f7a6c49fa08f	79fc8f496d860625	7e6922c94c975325
@@ -3390,10 +3395,10 @@ mf	NOREPORTLINE	1d22d6a1e25b244d	4c5f48db7ee79a55	c7be9435fdbc9a25
 mf	NOREPOSITORY	0c2ad92457b8b3ad	b081060096526095	06ed48e65e37ec25
 mf	NORESEQ	679b8161b458c55d	b081060096526095	06ed48e65e37ec25
 mf	NORESTRICTGOTO	d90ab1873e5f651d	d956bd7ff329d92d	0b0a17ab6ec4e7a5
-mf	NORETRYLOCK	94411afe7066919d	b081060096526095	06ed48e65e37ec25
+mf	NORETRYLOCK	94411afe7066919d	b081060096526095	ce573affeb66efd1
 mf	NOREWRITE-LS	6b708c8f11dfd315	2fc32033d407ed05	362313eabe6f0225
 mf	NOREWRITELS	4b7eb3e81a91c90f	2fc32033d407ed05	a89ac377680fa8e5
-mf	NORM	5355c296ece94645	33a084f3726ab245	ef24c39ee157bbd9
+mf	NORM	5355c296ece94645	33a084f3726ab245	f92c618bce4e1d3d
 mf	NORMFILEERRORS	4e08c56e90c7ef10	c441622229fe9519	81e4e322375fe265
 mf	NORNIM	112d406798b35465	be30c64ac4285a8d	fd86917dccf63625
 mf	NORTNCODESIZE	b3f8dd7707c55005	a21b221194ccb5bd	44c4f6b8b97f85a5
@@ -3451,7 +3456,7 @@ mf	NOTRICKLECHECK	34acfc00f8ea99cf	7dced5a8dd28ad5d	ea2121f5b934e2a5
 mf	NOTRUNC	7cbc3af8f48dba89	5db744f6df3618a5	9fb51727f6a160bd
 mf	NOTRUNC /ARITH(EXTEND)	b7bc60bd7b1d8fd5	44b9b29584df1d71	8bff1b06527ec389
 mf	NOTRUNC ALPHALITCONT ALPHALITCONT NOSUCHDIRECTIVE ALPHASTART"256"	5bb90812462311cb	2b4b4f2a65b05605	520ecd1a04cb3f29
-mf	NOTRUNC NOOPTIONAL-FILE NORM	58b165e29ea82b95	33a084f3726ab245	ef24c39ee157bbd9
+mf	NOTRUNC NOOPTIONAL-FILE NORM	58b165e29ea82b95	33a084f3726ab245	f92c618bce4e1d3d
 mf	NOTRUNC NOSUCHDIRECTIVE	ddd9db643c75d895	a5dea98ff3b2237d	b8b2bb67deb61471
 mf	NOTRUNCALLNAME	7ef3550e72e75793	dc54f9b0c1a8b481	fc8571a297ebbf65
 mf	NOTRUNCCALLNAME	948a9b30956f481b	e9db044ec4bfa711	f789b4d26f48e4c9
@@ -3868,7 +3873,7 @@ mf	RESTRICTGOTO	34f7bb1dde231c4e	3d82179cad58a88d	4baf4551b22b24a5
 mf	RESTRICTGOTO"1"	8e3c0c3072d67dd2	05ea47999ec87131	3f69a1ac7d6e3fe5
 mf	RESTRICTGOTO"256"	6b59a3163085c116	d6af04ee8610f9c1	3495280e863273e5
 mf	RESTRICTGOTO"X"	d8bfe2c85ad2bf70	44856ac6e23d6231	186436780d69abe5
-mf	RETRYLOCK	94411afe7066919d	b081060096526095	06ed48e65e37ec25
+mf	RETRYLOCK	8d3c6dbfc4d788b5	868961fb37b0fd65	c64654a8e6dd658d
 mf	RETRYLOCK"1"	8ca37fd390d94101	bb579fa59c8a26c5	1880b080b88ef925
 mf	RETRYLOCK"256"	a25e4a7de4f42bf1	b03d6d8d980293c5	916e726b84c38925
 mf	RETRYLOCK"X"	0682d314c7733a1d	b911273e449ee005	6db957db2b7dad25
@@ -3877,12 +3882,12 @@ mf	REWRITELS	f7456a2200635125	b081060096526095	8a945732e308b2a5
 mf	REWRITELS"1"	73a1f2ced97a868d	9fc33aab43079325	59e32f2b1ed92325
 mf	REWRITELS"256"	7b30673659b07aa1	85938e61d1b28615	5ba4e624f3ad3c25
 mf	REWRITELS"X"	2280bc685aa302a5	74d2e45c5c4d1315	48eafbceb8d78425
-mf	RM	818eefebead90cc9	4934b0f12b97d125	f799d2bf311f4af9
-mf	RM NORM	a741bc1972f384a3	d3df7143a006fd65	f7031d947ec0c3bd
+mf	RM	7aadfa6c3972ee85	3bef8fe7df325db5	7b23d65b9ef3daa9
+mf	RM NORM	a741bc1972f384a3	d3df7143a006fd65	0be1414afdda3cc1
 mf	RM"1"	4470a508777cd353	33c60ac980758e35	003007d1e4239e25
 mf	RM"256"	84c89c34cdcf5d17	053c79cd4296cf85	0671498e20c50525
-mf	RM"ANSI"	2560758ddb632165	514c118262fe1aa5	aa6a7d5510d16bed
-mf	RM"ANSI" NORM	16a8577011d7e631	ce65062e6f351ab5	46c87e3bfc5bbee7
+mf	RM"ANSI"	43ce905f026134f5	2cf152e26c137e25	13c313e71b984949
+mf	RM"ANSI" NORM	16a8577011d7e631	ce65062e6f351ab5	125b55c30e329d8b
 mf	RM"BEEP"	a7d861ea678d0195	6e13e9dc00369683	6bf7dac89f79bb25
 mf	RM"X"	596c09f20a871fe5	9d0abde4fac9b1bd	6a445f35644663a5
 mf	RMFILEERRORS	09a6e73b1cee44ca	954fa4919412bd71	85199f87b2dc8025
@@ -4007,7 +4012,7 @@ mf	SIGN"IBM"	3ce4c6c5a0e19f81	bbb96b19ec4ee6f5	4d594f73350ea025
 mf	SIGN"IBM" SIGN"separate"	78490bba3e020d57	c8a9c9b8fd9ae255	9919b84cdcfc594d
 mf	SIGN"INCLUDED"	142ef52a5a758631	2f02602503fbb00d	336e979c2e61bbb5
 mf	SIGN"LEADING"	09de8ea6d8aa4a75	860dea1a3712d345	971c244b8c5cc125
-mf	SIGN"LEADING" RM NORM	da10a642ed1188df	e2db56b944c4faf5	93fec6dac7618cd9
+mf	SIGN"LEADING" RM NORM	da10a642ed1188df	e2db56b944c4faf5	3bf6dea49a719b6d
 mf	SIGN"LEADING-SEPARATE"	00c3bedd7f8d2fdd	66354b5e6b5717ad	201d33173ba7d6a5
 mf	SIGN"LEADINGSEPARATE"	c29226010b30e0bd	ffedb5a5f970ca95	2e6e205490493025
 mf	SIGN"MBP"	d4eab8ff311216f9	b1112aa3a8f3ee65	fa7a351eb7fcef25
@@ -4072,7 +4077,7 @@ mf	SOURCETABSTOP"X"	fb2bac42c433d1fc	afd2bfce2e10b925	d3f9adb622240325
 mf	SPZERO	207d0e3e054835a9	3ae9f453f1119da5	627ef032e978cb25
 mf	SPZERO DIALECT"MF"	71dc6c8314d65642	da8dd9fc696e0a75	0171966304d880b7
 mf	SPZERO NOSPZERO	94411afe7066919d	b081060096526095	06ed48e65e37ec25
-mf	SPZERO RM	575e9258c1f66f21	3220fb99a9410345	ea6c779646562b21
+mf	SPZERO RM	19426836d580be85	9a0e12711a785d75	527286154ef44b21
 mf	SPZERO"1"	66324bd617b164db	f26976988adbb765	56c2294c9c8ef725
 mf	SPZERO"256"	05683902c2c9237b	7a871ddbf602c9a5	51475188620d0b25
 mf	SPZERO"X"	504970d18755d199	fece549d222606ed	cb1bf66c2b3524a5
@@ -4507,7 +4512,7 @@ mf	WB3	83c09a8d1bc3024d	9dc3ffca9095fb4d	920ef69a9610cfa5
 mf	WB3"1"	b368e9aecca916e1	05de75095411ad45	e7b2aea2e47d1d25
 mf	WB3"256"	e132c9ace9345e19	bb6bce4353bd8485	99540a77b29f9125
 mf	WB3"X"	8ebbcc5171fecf9d	4251c5714e85c845	38c69e218f61a925
-mf	WRITELOCK	7f5c2083712c5781	b081060096526095	06ed48e65e37ec25
+mf	WRITELOCK	5c06b6eef3f6cf49	1f3e364d11118715	d9808e84db665225
 mf	WRITELOCK"1"	a7d9fc3fd4d0c605	95a3fc896f474765	96bc583930793f25
 mf	WRITELOCK"256"	b5c13e565f96db31	be34d571a42254d5	2f59003cd3a4f225
 mf	WRITELOCK"X"	ef828b82618bbae1	343e21fdb7302365	58de70b5f0caf725
@@ -4658,6 +4663,7 @@ ibm	(none) dbcs_space	4e308a55b750562d	-	-
 ibm	(none) dbcs_space_mixed	9f16d48883a23ad5	-	-
 ibm	(none) declare_in_local_storage	9f16d48883a23ad5	-	-
 ibm	(none) default_returning_first	c6abd1d5ee5a6e75	-	-
+ibm	(none) detects_locks	4e308a55b750562d	-	-
 ibm	(none) display_at	9c4837a4e989bbb5	-	-
 ibm	(none) displays_on_crt	9f16d48883a23ad5	-	-
 ibm	(none) error_map	9c4837a4e989bbb5	-	-
@@ -4721,6 +4727,8 @@ ibm	(none) record_words	9f16d48883a23ad5	-	-
 ibm	(none) removes_signs	4e308a55b750562d	-	-
 ibm	(none) report_line	c2748674f15b8925	-	-
 ibm	(none) restricts_go_to	9f16d48883a23ad5	-	-
+ibm	(none) retries_locks	9f16d48883a23ad5	-	-
+ibm	(none) retries_unless_rm	9f16d48883a23ad5	-	-
 ibm	(none) return_code_comp5	9f16d48883a23ad5	-	-
 ibm	(none) return_code_unknown	9c4837a4e989bbb5	-	-
 ibm	(none) rm	9c4837a4e989bbb5	-	-
@@ -6036,6 +6044,7 @@ ibm	(none) rules.string_computational	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.unspecified	18705b9af8926b45	f4f26cc1c26e497f	-
 ibm	(none) rules.warns_after_constant_conditions	9c4837a4e989bbb5	-	-
 ibm	(none) runtime_encoding	9c4837a4e989bbb5	-	-
+ibm	(none) sees_record_locks	9f16d48883a23ad5	-	-
 ibm	(none) sequential_advancing	9f16d48883a23ad5	-	-
 ibm	(none) sequential_lines	9f16d48883a23ad5	-	-
 ibm	(none) shares_files	9f16d48883a23ad5	-	-
@@ -6051,6 +6060,7 @@ ibm	(none) symbol_start	4a121449ba5f48cd	-	-
 ibm	(none) tab_stop	9c4837a4e989bbb5	-	-
 ibm	(none) traces	9f16d48883a23ad5	-	-
 ibm	(none) working_storage_of_objects()	9c4837a4e989bbb5	-	-
+ibm	(none) write_locks	9f16d48883a23ad5	-	-
 ibm	(none) zero_length_false	9f16d48883a23ad5	-	-
 ibm	ADATA	64bb3ca1b30a16e5	64bb3ca1b30a16e5	-
 ibm	ADATA"1"	cae7ef2114fdd9a5	cae7ef2114fdd9a5	-
@@ -7334,6 +7344,7 @@ gc	(none) dbcs_space	a485c5e166d3e465	-	-
 gc	(none) dbcs_space_mixed	dd9fa6fbe4afc75e	-	-
 gc	(none) declare_in_local_storage	dd9fa6fbe4afc75e	-	-
 gc	(none) default_returning_first	9697c4fe52570ad1	-	-
+gc	(none) detects_locks	a485c5e166d3e465	-	-
 gc	(none) display_at	09c20305f21caadb	-	-
 gc	(none) displays_on_crt	dd9fa6fbe4afc75e	-	-
 gc	(none) error_map	09c20305f21caadb	-	-
@@ -7397,6 +7408,8 @@ gc	(none) record_words	dd9fa6fbe4afc75e	-	-
 gc	(none) removes_signs	a485c5e166d3e465	-	-
 gc	(none) report_line	4be697809b8629f0	-	-
 gc	(none) restricts_go_to	dd9fa6fbe4afc75e	-	-
+gc	(none) retries_locks	dd9fa6fbe4afc75e	-	-
+gc	(none) retries_unless_rm	dd9fa6fbe4afc75e	-	-
 gc	(none) return_code_comp5	dd9fa6fbe4afc75e	-	-
 gc	(none) return_code_unknown	09c20305f21caadb	-	-
 gc	(none) rm	09c20305f21caadb	-	-
@@ -8778,6 +8791,7 @@ gc	(none) rules.string_computational	9697c4fe52570ad1	-	-
 gc	(none) rules.unspecified	d8b3610562e458f1	4e6fce240be49dcc	-
 gc	(none) rules.warns_after_constant_conditions	1c838d37962d7bc8	-	-
 gc	(none) runtime_encoding	09c20305f21caadb	-	-
+gc	(none) sees_record_locks	dd9fa6fbe4afc75e	-	-
 gc	(none) sequential_advancing	dd9fa6fbe4afc75e	-	-
 gc	(none) sequential_lines	dd9fa6fbe4afc75e	-	-
 gc	(none) shares_files	dd9fa6fbe4afc75e	-	-
@@ -8793,6 +8807,7 @@ gc	(none) symbol_start	0dc62727b426ea3a	-	-
 gc	(none) tab_stop	09c20305f21caadb	-	-
 gc	(none) traces	dd9fa6fbe4afc75e	-	-
 gc	(none) working_storage_of_objects()	09c20305f21caadb	-	-
+gc	(none) write_locks	dd9fa6fbe4afc75e	-	-
 gc	(none) zero_length_false	dd9fa6fbe4afc75e	-	-
 gc	ADDRSV	10d996aade07b8be	e5a88d4b53eb861d	-
 gc	ADDRSV"1"	10d996aade07b8be	e5a88d4b53eb861d	-
@@ -8941,6 +8956,7 @@ iso	(none) dbcs_space	87e9eef8f4cddcbd	-	-
 iso	(none) dbcs_space_mixed	7a9f4c0bd82d4bf5	-	-
 iso	(none) declare_in_local_storage	7a9f4c0bd82d4bf5	-	-
 iso	(none) default_returning_first	b2ca184bc4398399	-	-
+iso	(none) detects_locks	87e9eef8f4cddcbd	-	-
 iso	(none) display_at	70a8df3be9975209	-	-
 iso	(none) displays_on_crt	7a9f4c0bd82d4bf5	-	-
 iso	(none) error_map	70a8df3be9975209	-	-
@@ -9004,6 +9020,8 @@ iso	(none) record_words	7a9f4c0bd82d4bf5	-	-
 iso	(none) removes_signs	87e9eef8f4cddcbd	-	-
 iso	(none) report_line	b6085777a4248b51	-	-
 iso	(none) restricts_go_to	7a9f4c0bd82d4bf5	-	-
+iso	(none) retries_locks	7a9f4c0bd82d4bf5	-	-
+iso	(none) retries_unless_rm	7a9f4c0bd82d4bf5	-	-
 iso	(none) return_code_comp5	7a9f4c0bd82d4bf5	-	-
 iso	(none) return_code_unknown	70a8df3be9975209	-	-
 iso	(none) rm	70a8df3be9975209	-	-
@@ -10385,6 +10403,7 @@ iso	(none) rules.string_computational	b2ca184bc4398399	-	-
 iso	(none) rules.unspecified	4a027c806d6360c9	a2054f7b4f96b6b5	-
 iso	(none) rules.warns_after_constant_conditions	0072fde69a35dad5	-	-
 iso	(none) runtime_encoding	70a8df3be9975209	-	-
+iso	(none) sees_record_locks	7a9f4c0bd82d4bf5	-	-
 iso	(none) sequential_advancing	7a9f4c0bd82d4bf5	-	-
 iso	(none) sequential_lines	7a9f4c0bd82d4bf5	-	-
 iso	(none) shares_files	7a9f4c0bd82d4bf5	-	-
@@ -10400,6 +10419,7 @@ iso	(none) symbol_start	ebbbee68561c1f25	-	-
 iso	(none) tab_stop	70a8df3be9975209	-	-
 iso	(none) traces	7a9f4c0bd82d4bf5	-	-
 iso	(none) working_storage_of_objects()	70a8df3be9975209	-	-
+iso	(none) write_locks	7a9f4c0bd82d4bf5	-	-
 iso	(none) zero_length_false	7a9f4c0bd82d4bf5	-	-
 iso	ADDRSV	b38c5e4e19fe2c25	b38c5e4e19fe2c25	-
 iso	ADDRSV"1"	0018af745a6b3e75	0018af745a6b3e75	-

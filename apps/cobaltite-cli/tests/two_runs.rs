@@ -7,7 +7,8 @@
 //! (HRLHLHPDFA07); the status is 9/065 (BKFHFHSHAFS012). COBOL 3.2 and Object COBOL 4.1 have the same between users (main.1 and
 //! changes.1 of the release notes of 3.2; 6.2.1 and 6.2.2 of fhmusr).
 //!
-//! The first run waits for a line of its standard input while it has the file open; the other one runs meanwhile.
+//! The first run waits for a line of its standard input while it has the file open; the other one runs meanwhile. No run is waited for
+//! longer than LIMIT, so that one which waits for a lock, or for its input, fails its test.
 //! Compiled programs need clang, as `tests/native` tells; without it they are left out.
 
 mod native;
@@ -17,6 +18,8 @@ use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdout, Command, Output, Stdio};
+use std::sync::mpsc::{self, RecvTimeoutError, Sender};
+use std::time::Duration;
 
 const MODES: [&str; 4] = ["INPUT", "OUTPUT", "I-O", "EXTEND"];
 const LOCK: &str = "data.cobaltite-lock";
@@ -25,6 +28,32 @@ const RELATIVE: &str = "RELATIVE ACCESS DYNAMIC RELATIVE KEY N";
 /// EXTEND is only possible with these.
 const INDEXED_IN_ORDER: &str = "INDEXED ACCESS SEQUENTIAL RECORD KEY K";
 const RELATIVE_IN_ORDER: &str = "RELATIVE ACCESS SEQUENTIAL RELATIVE KEY N";
+
+/// The longest that a run may take from its start. The first one has the file open while others are compiled, which takes long on a busy machine.
+const LIMIT: Duration = Duration::from_secs(600);
+
+/// Stops the process when LIMIT is over, unless it is dropped before. What waits for the process then goes on, and its test fails.
+struct Limit(#[allow(dead_code, reason = "Dropped, it ends the thread.")] Sender<()>);
+
+impl Limit {
+    fn of(child: &Child) -> Limit {
+        let (ended, end) = mpsc::channel::<()>();
+        let id = child.id().to_string();
+        std::thread::spawn(move || {
+            if end.recv_timeout(LIMIT) == Err(RecvTimeoutError::Timeout) {
+                eprintln!("The process {id} took longer than {LIMIT:?} and is stopped.");
+                let _ = if cfg!(windows) { Command::new("taskkill").args(["/F", "/PID", &id]).output() } else { Command::new("kill").args(["-9", &id]).output() };
+            }
+        });
+        Limit(ended)
+    }
+}
+
+/// What a process which was started wrote, at its end or at the LIMIT.
+fn output_of(child: Child) -> Output {
+    let _limit = Limit::of(&child);
+    child.wait_with_output().unwrap()
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Way {
@@ -159,7 +188,7 @@ impl Program {
 
     /// Runs it to its end: the exit code, and what it wrote.
     fn ran(&self, folder: &Path) -> (Option<i32>, String, String) {
-        let o = self.command(folder).output().unwrap();
+        let o = output_of(self.command(folder).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap());
         let text = |b: &[u8]| String::from_utf8_lossy(b).replace("\r\n", "\n");
         (o.status.code(), text(&o.stdout), text(&o.stderr))
     }
@@ -181,11 +210,12 @@ impl Program {
     /// Starts it, and waits until it has opened the file and displayed the status, which has to be 00.
     fn holding(&self, folder: &Path) -> Holding {
         let mut child = self.command(folder).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+        let limit = Limit::of(&child);
         let mut out = BufReader::new(child.stdout.take().unwrap());
         let mut line = String::new();
         out.read_line(&mut line).unwrap();
         assert_eq!(line.trim_end(), "00", "{:?}", self.way);
-        Holding { child, out }
+        Holding { child, out, _limit: limit }
     }
 }
 
@@ -193,6 +223,7 @@ impl Program {
 struct Holding {
     child: Child,
     out: BufReader<ChildStdout>,
+    _limit: Limit,
 }
 
 impl Holding {
@@ -932,7 +963,7 @@ fn many_runs_at_once_lose_nothing_bkfhfhshafs002() {
         let folder = place.data(&format!("data-{round}"), None);
         let runs: Vec<(Way, Child)> = (0..9).map(|i| &programs[i % programs.len()]).enumerate().map(|(i, p)| (p.way, p.started(&folder, &format!("{:02}", i + 1)))).collect();
         for (way, run) in runs {
-            let o = run.wait_with_output().unwrap();
+            let o = output_of(run);
             well(&format!("{way:?}"), &o);
             assert_eq!(String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n"), "00\n00\n", "{way:?}");
             warned(&String::from_utf8_lossy(&o.stderr), 0, &format!("{way:?}"));
@@ -957,7 +988,7 @@ fn many_with_autolock_at_once_hrlhlhpdfa07_hrcdrhcdir1f() {
     for _ in 0..3 {
         let runs: Vec<(Way, Child)> = (0..9).map(|i| &programs[i % programs.len()]).map(|p| (p.way, p.started(&folder, ""))).collect();
         for (way, run) in runs {
-            let o = run.wait_with_output().unwrap();
+            let o = output_of(run);
             well(&format!("{way:?}"), &o);
             assert_eq!(String::from_utf8_lossy(&o.stdout).trim_end(), "9/065", "{way:?}");
         }

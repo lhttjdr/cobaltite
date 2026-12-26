@@ -23,7 +23,8 @@ use std::time::SystemTime;
 
 use crate::charset;
 use crate::headed::{Headed, FILE_HEADER};
-use crate::files::{self, FileRules, OpenMode, Organization, Status, AT_END, OK, WAS_MISSING};
+use crate::files::{self, FileRules, OpenMode, Organization, Status, AT_END, OK, RECORD_LOCKED, WAS_MISSING};
+use crate::record_locks::{Doubt, ReadLock, RecordLocks, Table};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Access {
@@ -175,7 +176,19 @@ struct Record {
     length: usize,
 }
 
+/// Why the last READ, REWRITE or DELETE is refused, see [`KeyedFile::refused_change`].
+enum Stopped {
+    /// Another file deleted the record after it was read: UFI028 and UFI030.
+    Deleted(cobaltite_rules::unspecified::Refusal),
+    /// [MF] It is not known whether another file has locked the record: UFI034 to UFI036.
+    Lock(cobaltite_rules::unspecified::Refusal),
+    /// [MF] Another file has locked the record, and the READ, WITH WAIT or (`false`) by RETRYLOCK, goes on only when it is free.
+    Waits(bool),
+}
+
 struct Open {
+    /// Who has the locks for records.
+    id: u64,
     path: PathBuf,
     mode: OpenMode,
     changed: bool,
@@ -196,8 +209,7 @@ struct Open {
     state: State,
     /// The record which was read last, for REWRITE and DELETE.
     last_read: Option<Vec<u8>>,
-    /// Why the last REWRITE or DELETE is refused, see [`KeyedFile::refused_change`].
-    refused: Option<cobaltite_rules::unspecified::Refusal>,
+    stopped: Option<Stopped>,
     last_written: Option<Vec<u8>>,
     /// An OPTIONAL file which is not there.
     is_missing: bool,
@@ -231,6 +243,8 @@ struct Content {
 /// one if [`KeyedFile::with_one_store`] says so; else each description has it as it was when opened. Descriptions which only
 /// read an indexed file have the same one only if they would find the same records in it, see [`KeyedFile::store_at`].
 struct Store {
+    /// See [`Records`].
+    id: u64,
     path: PathBuf,
     is_relative: bool,
     /// How an indexed file is described: the fixed file attributes.
@@ -243,6 +257,8 @@ struct Store {
     stamp: Cell<Option<Stamp>>,
     /// While none of them uses it.
     content: RefCell<Option<Content>>,
+    /// [MF] What those have locked which lock records, also while only one has the file open.
+    locks: RefCell<Table>,
 }
 
 /// By which one sees that a file on the disk is another one now, or has other bytes: the device and the number of the file on UNIX, the
@@ -269,9 +285,25 @@ enum Found {
     Differs,
 }
 
+/// By which [`crate::one_path`] tells whether two files have their records together.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Records {
+    /// None for a file which is not open and would have its records for itself.
+    store: Option<u64>,
+    pub(crate) is_relative: bool,
+}
+
+impl Records {
+    pub(crate) fn are_those_of(&self, other: &Records) -> bool {
+        self.store.is_some() && self.store == other.store
+    }
+}
+
 thread_local! {
     /// By the paths of the files, the newest ones last.
     static STORES: RefCell<HashMap<PathBuf, Vec<Weak<Store>>>> = RefCell::new(HashMap::new());
+    /// The last [`Open::id`] or [`Store::id`].
+    static LAST_ID: Cell<u64> = const { Cell::new(0) };
 }
 
 impl Drop for Store {
@@ -342,8 +374,11 @@ impl Open {
 impl Drop for Open {
     fn drop(&mut self) {
         self.lend();
-        if let Some(store) = self.store.take().filter(|_| self.mode != OpenMode::Input) {
-            store.writers.set(store.writers.get() - 1);
+        if let Some(store) = self.store.take() {
+            store.locks.borrow_mut().free_all(self.id);
+            if self.mode != OpenMode::Input {
+                store.writers.set(store.writers.get() - 1);
+            }
         }
     }
 }
@@ -375,6 +410,10 @@ pub struct KeyedFile {
     is_unlocked: bool,
     /// See [`KeyedFile::with_one_store`].
     has_one_store: bool,
+    /// [MF] How it locks its records, if it does: see [`KeyedFile::with_locks`].
+    locks: Option<RecordLocks>,
+    /// [MF] The phrase for locks of the READ which is executed.
+    phrase: ReadLock,
 }
 
 impl Open {
@@ -410,6 +449,8 @@ impl KeyedFile {
             keys_differ: false,
             is_unlocked: false,
             has_one_store: false,
+            locks: None,
+            phrase: ReadLock::None,
         }
     }
 
@@ -477,11 +518,22 @@ impl KeyedFile {
         }
     }
 
-    /// Why the last REWRITE or DELETE (`statement`) is refused, whatever status it gave: the access is sequential, and another file deleted the record
-    /// after it was read. No manual tells the status, UFI028, and UFI030 in GnuCOBOL (docs/unspecified-behaviour.md). Nothing was changed.
+    /// Why the last READ, REWRITE or DELETE (`statement`) is refused, whatever status it gave. The access is sequential, and another file deleted the
+    /// record after it was read: no manual tells the status, UFI028, and UFI030 in GnuCOBOL (docs/unspecified-behaviour.md). Or it is not known whether
+    /// another file has locked the record, UFI034 to UFI036, or the READ would wait for ever. Nothing was changed.
     pub fn refused_change(&mut self, name: &str, statement: &str) -> Option<String> {
-        let refused = self.open.as_mut()?.refused.take()?;
-        Some(refused.with(&format!("not supported: {statement} of the record of the file {name} which was read last, as another file deleted it meanwhile")))
+        let of_record = format!("not supported: {statement} of a record of the file {name}");
+        Some(match self.open.as_mut()?.stopped.take()? {
+            Stopped::Deleted(r) => r.with(&format!("not supported: {statement} of the record of the file {name} which was read last, as another file deleted it meanwhile")),
+            Stopped::Lock(r) => r.with(&format!("{of_record}, as it is not known whether another file of the run unit still has it locked")),
+            Stopped::Waits(true) => format!(
+                "{of_record} WITH WAIT: another file of the same run unit has locked it, which cannot free it while the READ waits, so it would wait for ever (HRLHLHPDFB03)"
+            ),
+            Stopped::Waits(false) => format!(
+                "{of_record}: another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is free, so for ever \
+                 (HRCDRHCDIR5P); with NORETRYLOCK its status is 9/068"
+            ),
+        })
     }
 
     /// For a RELATIVE KEY with this many digits.
@@ -521,6 +573,11 @@ impl KeyedFile {
         }
     }
 
+    /// [MF] See [`Held::has_locks`](crate::one_path::Held::has_locks).
+    pub(crate) fn has_locks(&self, name: &str, locks: &[RecordLocks]) -> Result<(), String> {
+        self.open.as_ref().and_then(|o| o.held.as_ref()).map_or(Ok(()), |held| held.has_locks(name, locks))
+    }
+
     /// [MF] For the next OPEN: whether no lock keeps other runs from the file. OPEN OUTPUT leaves what is there then, which another
     /// run can have open, and CLOSE puts the new file in its place.
     pub(crate) fn without_lock(&mut self, is_unlocked: bool) {
@@ -533,15 +590,44 @@ impl KeyedFile {
         self.has_one_store = has_one_store;
     }
 
+    /// [MF] What an OPEN of `path` would join now, by the rule of the OPEN itself ([`KeyedFile::store_at`]).
+    /// None: it gets the status 39.
+    pub(crate) fn joins(&self, path: &Path, mode: OpenMode) -> Option<Records> {
+        let real = crate::run_lock::resolved(path);
+        let is_relative = self.keys.is_empty();
+        let now = if is_relative { None } else { stamp(&real) };
+        match self.store_at(&real, mode, now) {
+            Found::None => Some(Records { store: None, is_relative }),
+            Found::Store(s) => Some(Records { store: Some(s.id), is_relative }),
+            Found::Differs => None,
+        }
+    }
+
+    /// [MF] Where the open file has its records.
+    pub(crate) fn records(&self) -> Records {
+        let store = self.open.as_ref().and_then(|o| o.store.as_ref()).map(|s| s.id);
+        Records { store, is_relative: self.keys.is_empty() }
+    }
+
+    /// [MF] For the next OPEN: how it locks its records, if it does so.
+    pub(crate) fn with_locks(&mut self, locks: Option<RecordLocks>) {
+        self.locks = locks;
+    }
+
     /// The store which an OPEN of the file at `path`, whose stamp is `now`, joins. One of an indexed file which was changed on the disk by
     /// something else is not joined: who opens the file finds what is there. While all only read, those who describe the
     /// file in another way have their own, each as if it were alone. Where one can change it that would not do, and the attributes of
-    /// the file are those of who has it open: a conflict is 39 (HRLHLHPDFA07, HRLHLPDF613U907; keys with KEYCHECK, HRCDRHCDIR3Z).
+    /// the file are those of who has it open: a conflict is 39 (HRLHLHPDFA07, HRLHLPDF613U907; keys with KEYCHECK, HRCDRHCDIR3Z). So it is for
+    /// another record length of a relative file.
     fn store_at(&self, path: &Path, mode: OpenMode, now: Option<Stamp>) -> Found {
         let is_relative = self.keys.is_empty();
         let all: Vec<Rc<Store>> = STORES.with_borrow(|s| s.get(path).into_iter().flatten().filter_map(Weak::upgrade).filter(|s| s.is_relative == is_relative).collect());
         if is_relative {
-            return all.into_iter().next_back().map_or(Found::None, Found::Store);
+            let differs = |s: &Rc<Store>| self.has_one_store && s.largest != self.largest && (mode != OpenMode::Input || s.writers.get() > 0);
+            return match all.into_iter().next_back() {
+                Some(s) if differs(&s) => Found::Differs,
+                found => found.map_or(Found::None, Found::Store),
+            };
         }
         // Nobody else has a file which is opened OUTPUT (HRLHLHPDFA07).
         if !self.has_one_store || mode == OpenMode::Output {
@@ -558,6 +644,7 @@ impl KeyedFile {
     /// A new one for the file at `path`, which the next OPEN finds.
     fn new_store(&self, path: &Path, stamp: Option<Stamp>) -> Rc<Store> {
         let store = Rc::new(Store {
+            id: LAST_ID.replace(LAST_ID.get() + 1),
             path: path.into(),
             is_relative: self.keys.is_empty(),
             organization: self.organization,
@@ -566,6 +653,7 @@ impl KeyedFile {
             writers: Cell::new(0),
             stamp: Cell::new(stamp),
             content: RefCell::new(None),
+            locks: RefCell::default(),
         });
         STORES.with_borrow_mut(|s| s.entry(path.into()).or_default().push(Rc::downgrade(&store)));
         store
@@ -596,7 +684,7 @@ impl KeyedFile {
                 Found::None => None,
                 Found::Store(store) => Some(store),
                 Found::Differs => {
-                    self.keys_differ = true;
+                    self.keys_differ = !self.keys.is_empty();
                     return DOES_NOT_FIT;
                 }
             },
@@ -624,6 +712,7 @@ impl KeyedFile {
             Err(e) => return crate::files::not_opened(&e, was_missing || mode == OpenMode::Output),
         };
         let mut open = Open {
+            id: LAST_ID.replace(LAST_ID.get() + 1),
             path: real,
             mode,
             changed: is_kept,
@@ -635,7 +724,7 @@ impl KeyedFile {
             positions: vec![None; self.keys.len().max(1)],
             state: State::Opened { ended: false },
             last_read: None,
-            refused: None,
+            stopped: None,
             last_written: None,
             is_missing: is_missing || is_uncreated,
             is_uncreated,
@@ -859,17 +948,23 @@ impl KeyedFile {
 
     /// See [`Self::write_here`].
     pub fn write(&mut self, area: &[u8], length: usize, number: Option<u64>) -> (Status, Option<u64>) {
-        self.sharing(|f| f.write_here(area, length, number))
+        let out = self.sharing(|f| f.write_here(area, length, number));
+        self.ended(out.0);
+        out
     }
 
     /// See [`Self::read_on_here`].
     pub fn read_on(&mut self, area: &mut [u8], direction: Direction) -> (Status, usize, Option<u64>) {
-        self.sharing(|f| f.read_on_here(area, direction))
+        let out = self.sharing(|f| f.read_on_here(area, direction));
+        self.ended(out.0);
+        out
     }
 
     /// See [`Self::read_key_here`].
     pub fn read_key(&mut self, area: &mut [u8], index: usize, number: Option<u64>) -> (Status, usize, Option<u64>) {
-        self.sharing(|f| f.read_key_here(area, index, number))
+        let out = self.sharing(|f| f.read_key_here(area, index, number));
+        self.ended(out.0);
+        out
     }
 
     /// See [`Self::start_here`].
@@ -879,12 +974,87 @@ impl KeyedFile {
 
     /// See [`Self::rewrite_here`].
     pub fn rewrite(&mut self, area: &[u8], length: usize, number: Option<u64>) -> Status {
-        self.sharing(|f| f.rewrite_here(area, length, number))
+        let status = self.sharing(|f| f.rewrite_here(area, length, number));
+        self.ended(status);
+        status
     }
 
     /// See [`Self::delete_here`].
     pub fn delete(&mut self, area: &[u8], number: Option<u64>) -> Status {
-        self.sharing(|f| f.delete_here(area, number))
+        let status = self.sharing(|f| f.delete_here(area, number));
+        self.ended(status);
+        status
+    }
+
+    // -- locks for records ---------------------------------------------------
+
+    /// [MF] The next READs have this phrase for locks.
+    pub(crate) fn with_phrase(&mut self, phrase: ReadLock) {
+        self.phrase = phrase;
+    }
+
+    /// [MF] After an I/O other than START: where it failed, no page tells whether the lock of a file which locks one record is still there.
+    pub(crate) fn ended(&mut self, status: Status) {
+        if status[0] != b'0' && self.locks.is_some_and(|l| !l.is_multiple) {
+            self.on_locks(|table, id| table.doubt_own(id, Doubt::Failed));
+        }
+    }
+
+    /// [MF] COMMIT and ROLLBACK: it has no record locked any more (HRLHLHPDF808, HRLHLHPDFB06).
+    pub fn free_locks(&mut self) {
+        self.on_locks(|table, id| table.free_all(id));
+    }
+
+    /// [MF] UNLOCK: it frees "all record locks" which the run unit has on the file (HRLHLHPDFC0A). Whether those are meant which another file of
+    /// the run unit has on the same path is the point UFI036.
+    pub fn unlock(&mut self) {
+        self.on_locks(|table, id| {
+            table.free_all(id);
+            table.doubt_others(id, Doubt::Unlocked);
+        });
+    }
+
+    fn on_locks(&mut self, work: impl FnOnce(&mut Table, u64)) {
+        let Some(open) = self.open.as_ref().filter(|_| self.locks.is_some()) else { return };
+        if let Some(store) = &open.store {
+            work(&mut store.locks.borrow_mut(), open.id);
+        }
+    }
+
+    /// Whether another file has locked the record. Where that is not known the statement is refused, and does nothing before.
+    fn is_locked(&self, open: &mut Open, key: &[u8]) -> bool {
+        let (Some(_), Some(store)) = (self.locks, &open.store) else { return false };
+        let found = store.locks.borrow_mut().is_locked(key, open.id, &self.policy);
+        found.unwrap_or_else(|r| {
+            open.stopped = Some(Stopped::Lock(r));
+            true
+        })
+    }
+
+    /// Before a READ gives this record: whether it has the status 9/068 instead of its own.
+    fn meets_lock(&mut self, key: &[u8]) -> bool {
+        let Some(locks) = self.locks else { return false };
+        let mut open = self.open.take().expect("is open");
+        let is_locked = locks.looks(open.mode, self.phrase) && self.is_locked(&mut open, key);
+        if is_locked && open.stopped.is_none() {
+            open.stopped = match self.phrase {
+                ReadLock::Wait => Some(Stopped::Waits(true)),
+                _ if locks.retries => Some(Stopped::Waits(false)),
+                _ => None,
+            };
+        }
+        self.open = Some(open);
+        is_locked
+    }
+
+    /// After a WRITE or REWRITE of the record: a file which locks one has none any more, and WRITELOCK locks it in one which locks several.
+    fn wrote(&self, open: &Open, key: &[u8]) {
+        let (Some(locks), Some(store)) = (self.locks, &open.store) else { return };
+        match locks.is_multiple {
+            false => store.locks.borrow_mut().free_all(open.id),
+            true if locks.on_write && open.mode == OpenMode::Both => store.locks.borrow_mut().lock(key, open.id, None),
+            true => {}
+        }
     }
 
     pub fn close(&mut self) -> Status {
@@ -1018,6 +1188,7 @@ impl KeyedFile {
         let status = if self.has_duplicates(open, record) { DUPLICATE_FOLLOWS } else { OK };
         open.records.insert(key.clone(), whole);
         open.slots = open.slots.max(number.unwrap_or(0));
+        self.wrote(open, &key);
         open.last_written = Some(key);
         open.changed = true;
         (status, number)
@@ -1144,13 +1315,30 @@ impl KeyedFile {
         }
     }
 
+    /// READ gives this record. Where another file has locked it the area has it too, and the position stays at it, so that READ NEXT comes to it again
+    /// (BKFHFHSHAFS010, HRLHLHPDFB03).
     fn give(&mut self, key: Vec<u8>, area: &mut [u8], repeats: bool) -> (Status, usize, Option<u64>) {
+        let (is_locked, phrase) = (self.meets_lock(&key), self.phrase);
         let open = self.open.as_mut().expect("is open");
         let record = &open.records[&key];
         let n = record.bytes.len().min(area.len());
         area[..n].copy_from_slice(&record.bytes[..n]);
         if !self.rules.keeps_rest_of_area {
             area[n..].fill(charset::local(b' '));
+        }
+        if is_locked {
+            open.state = State::Found;
+            // Whether the RELATIVE KEY gets it is asked by who reads: UFI037.
+            return (RECORD_LOCKED, record.length, self.keys.is_empty().then(|| number_of(&key)));
+        }
+        if let (Some(locks), Some(store)) = (self.locks, &open.store) {
+            let mut table = store.locks.borrow_mut();
+            if !locks.is_multiple {
+                table.free_all(open.id);
+            }
+            if let Some(doubt) = locks.by_read(open.mode, phrase) {
+                table.lock(&key, open.id, doubt);
+            }
         }
         let is_wrong = match self.fits {
             Some((from, to)) => record.length < from || record.length > to,
@@ -1201,7 +1389,7 @@ impl KeyedFile {
             return Err(*b"49");
         }
         let last = open.last_read.take();
-        open.refused = None;
+        open.stopped = None;
         if self.access == Access::Sequential {
             let key = last.ok_or(*b"43")?;
             if open.records.contains_key(&key) {
@@ -1213,7 +1401,7 @@ impl KeyedFile {
                 true => (registry.decide("UFI030", &self.policy), OK),
                 false => (registry.decide("UFI028", &self.policy), NOT_FOUND),
             };
-            open.refused = decided.noted().err();
+            open.stopped = decided.noted().err().map(Stopped::Deleted);
             return Err(status);
         }
         let key = match self.keys.first() {
@@ -1241,6 +1429,9 @@ impl KeyedFile {
             Err(NOT_FOUND) if self.keeps_room() && number.unwrap_or(0) == 0 => return NO_SUCH_NUMBER,
             Err(status) => return status,
         };
+        if self.is_locked(open, &key) {
+            return RECORD_LOCKED;
+        }
         if self.keys.first().is_some_and(|k| record[k.place.clone()] != key[..]) {
             return OUT_OF_ORDER;
         }
@@ -1253,6 +1444,7 @@ impl KeyedFile {
         }
         self.remove_others(open, &key, &old.bytes, Some(record));
         self.add_others(open, &key, record);
+        self.wrote(open, &key);
         open.changed = true;
         if self.has_duplicates(open, record) { DUPLICATE_FOLLOWS } else { OK }
     }
@@ -1261,9 +1453,14 @@ impl KeyedFile {
     fn delete_here(&mut self, area: &[u8], number: Option<u64>) -> Status {
         let Some(mut open) = self.open.take() else { return *b"49" };
         let status = match self.current(&mut open, area, number) {
+            Ok(key) if self.is_locked(&mut open, &key) => RECORD_LOCKED,
             Ok(key) => {
                 let old = open.records.remove(&key).expect("the record exists");
                 self.remove_others(&mut open, &key, &old.bytes, None);
+                if let (Some(locks), Some(store)) = (self.locks, &open.store) {
+                    let mut table = store.locks.borrow_mut();
+                    if locks.is_multiple { table.free(&key, open.id) } else { table.free_all(open.id) }
+                }
                 open.changed = true;
                 OK
             }

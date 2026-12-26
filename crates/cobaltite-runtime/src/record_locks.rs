@@ -1,0 +1,290 @@
+//! [MF] Locks for single records, between the files of one run unit which are open at once on one path ([`crate::one_path`]).
+//!
+//! Who locks (HRLHLHPDFA07, HRLHLHPDFB03, HRLHLHPDF209, BKFHFHSHAFS003): only a file which is open I-O. With LOCK MODE IS AUTOMATIC each READ
+//! locks its record, unless it has WITH NO LOCK; with MANUAL only a READ WITH LOCK, WITH KEPT LOCK or WITH WAIT. A file for INPUT
+//! locks nothing. WRITELOCK, and FILESHARE with it, have WRITE and REWRITE lock too, in a file which locks several records (HRCDRHCDIR7C,
+//! HRCDRHCDIR36).
+//!
+//! What frees them (BKFHFHSHAFS008, BKFHFHSHAFS011, HRLHLHPDF611): CLOSE, UNLOCK (HRLHLHPDFC0A), COMMIT (HRLHLHPDF808), ROLLBACK (HRLHLHPDFB06)
+//! and DELETE of the record (HRLHLHPDF80B). In a file which locks one record, each other I/O but START does it too.
+//!
+//! What a record does which another file has locked (BKFHFHSHAFS010, BKFHFHSHAFS012, HRLHLHPDFB07, HRLHLHPDF80B): READ, REWRITE and DELETE have the
+//! status 9/068. The READ gives the record in the record area, and the position stays at it. WITH IGNORE LOCK, and a READ which locks nothing with
+//! NODETECTLOCK (HRCDRHCDIR2N), read it as any other. START does not look at locks (HRLHLHPDFC05).
+//!
+//! No page tells whether a lock is there in three cases. Such a lock is kept with its [`Doubt`], and the point is asked only when another file
+//! reaches the record: so a program whose result does not depend on it goes on. Nor does one tell the RELATIVE KEY after a READ NEXT with 9/068:
+//! [`check_number_of_locked`].
+
+use std::collections::BTreeMap;
+
+use cobaltite_rules::unspecified::{registry, Policy, Refusal};
+use serde::{Deserialize, Serialize};
+
+use crate::files::OpenMode;
+
+/// What locks the records of a file.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Locks {
+    /// LOCK MODE IS MANUAL, or LOCKING IS MANUAL of MS.
+    Manual,
+    /// LOCK MODE IS AUTOMATIC, LOCKING IS AUTOMATIC of MS, or without a clause AUTOLOCK (HRCDRHCDIR1F) or RM (HRCDRHCDIR5R).
+    Automatic,
+    /// It is told by SHARING alone that others can have the file, and by nothing what a READ locks: UFI033.
+    Unknown,
+}
+
+/// How a relative or indexed file locks its records.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RecordLocks {
+    pub by: Locks,
+    /// It can lock several records: LOCK ON MULTIPLE RECORDS or ROLLBACK (HRLHLHPDF209), or LOCKING IS MANUAL of MS (HRLHLHDMSO01U913).
+    pub is_multiple: bool,
+    /// WRITELOCK or FILESHARE.
+    pub on_write: bool,
+    /// DETECTLOCK, the default.
+    pub detects: bool,
+    /// RETRYLOCK has a READ of this file repeated until the record is free (HRCDRHCDIR5P): `Settings::repeats_reads` of cobaltite-rules.
+    pub retries: bool,
+}
+
+/// The phrase for locks of a READ (HRLHLHPDFB03).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ReadLock {
+    #[default]
+    None,
+    /// WITH NO LOCK
+    NoLock,
+    /// WITH LOCK, and WITH KEPT LOCK for a file which locks several.
+    Lock,
+    /// WITH WAIT
+    Wait,
+    /// WITH IGNORE LOCK
+    Ignore,
+}
+
+/// Why it is not known whether a record is locked.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Doubt {
+    /// READ WITH IGNORE LOCK of a file which locks at each READ: UFI034.
+    Ignored,
+    /// The file locks one record, and an I/O after that failed: UFI035.
+    Failed,
+    /// Another file of the run unit had UNLOCK for the same path: UFI036.
+    Unlocked,
+}
+
+impl Doubt {
+    /// Without an error the record counts as not locked, which is the value of each of the three points.
+    fn decide(self, policy: &Policy) -> Result<(), Refusal> {
+        let decided = match self {
+            Doubt::Ignored => registry().decide("UFI034", policy),
+            Doubt::Failed => registry().decide("UFI035", policy),
+            Doubt::Unlocked => registry().decide("UFI036", policy),
+        };
+        decided.noted().map(drop)
+    }
+}
+
+/// Whether a program goes on after a READ NEXT or PREVIOUS of the relative file `name` with 9/068 whose RELATIVE KEY does not have the number of the
+/// locked record. HRLHLHPDFB03 has it stored for the record which the READ makes available, and does not tell whether one with that status is:
+/// UFI037. Its value is that the item stays. `Err`: why the READ is refused.
+pub fn check_number_of_locked(name: &str, policy: &Policy) -> Result<(), String> {
+    let refused = |r: Refusal| {
+        r.with(&format!("not supported: READ NEXT or PREVIOUS of the file {name}, whose next record another file of the run unit has locked, as its RELATIVE KEY has another number"))
+    };
+    registry().decide("UFI037", policy).noted().map(drop).map_err(refused)
+}
+
+/// A lock of a file on a record. One with doubts is there or not whatever becomes of another one: a file can have several of them on one record.
+#[derive(Debug)]
+struct Lock {
+    /// The file which has it.
+    owner: u64,
+    /// None if it is certain.
+    doubts: Vec<Doubt>,
+}
+
+/// The locks on the records of one path, by the first key or the number.
+#[derive(Debug, Default)]
+pub(crate) struct Table(BTreeMap<Vec<u8>, Vec<Lock>>);
+
+impl Table {
+    /// Whether another file than `owner` has locked the record. A lock which is accepted as none is gone. `Err`: that is not known.
+    pub(crate) fn is_locked(&mut self, key: &[u8], owner: u64, policy: &Policy) -> Result<bool, Refusal> {
+        let Some(all) = self.0.get_mut(key) else { return Ok(false) };
+        if all.iter().any(|l| l.owner != owner && l.doubts.is_empty()) {
+            return Ok(true);
+        }
+        let mut refused = None;
+        all.retain(|l| {
+            if l.owner == owner {
+                return true;
+            }
+            // One of them is enough for that it is free.
+            let mut why = None;
+            for doubt in &l.doubts {
+                match doubt.decide(policy) {
+                    Ok(()) => return false,
+                    Err(r) => why = why.or(Some(r)),
+                }
+            }
+            refused = refused.take().or(why);
+            true
+        });
+        if all.is_empty() {
+            self.0.remove(key);
+        }
+        refused.map_or(Ok(false), Err)
+    }
+
+    /// `owner` locks the record; with a doubt only if it has not locked it for certain, and no other file has. What it may have locked before
+    /// stays beside that.
+    pub(crate) fn lock(&mut self, key: &[u8], owner: u64, doubt: Option<Doubt>) {
+        let all = self.0.entry(key.to_vec()).or_default();
+        let doubts: Vec<Doubt> = doubt.into_iter().collect();
+        if doubts.is_empty() {
+            all.retain(|l| l.owner != owner);
+        } else if all.iter().any(|l| l.doubts.is_empty() || l.owner == owner && l.doubts == doubts) {
+            return;
+        }
+        all.push(Lock { owner, doubts });
+    }
+
+    pub(crate) fn free(&mut self, key: &[u8], owner: u64) {
+        let Some(all) = self.0.get_mut(key) else { return };
+        all.retain(|l| l.owner != owner);
+        if all.is_empty() {
+            self.0.remove(key);
+        }
+    }
+
+    pub(crate) fn free_all(&mut self, owner: u64) {
+        self.0.retain(|_, all| {
+            all.retain(|l| l.owner != owner);
+            !all.is_empty()
+        });
+    }
+
+    /// The locks of `owner` may be free from now on.
+    pub(crate) fn doubt_own(&mut self, owner: u64, doubt: Doubt) {
+        self.doubt(doubt, |l| l.owner == owner);
+    }
+
+    /// The same for those of the others.
+    pub(crate) fn doubt_others(&mut self, owner: u64, doubt: Doubt) {
+        self.doubt(doubt, |l| l.owner != owner);
+    }
+
+    fn doubt(&mut self, doubt: Doubt, is_meant: impl Fn(&Lock) -> bool) {
+        for all in self.0.values_mut() {
+            for l in all.iter_mut().filter(|l| is_meant(l) && !l.doubts.contains(&doubt)) {
+                l.doubts.push(doubt);
+            }
+            // Two with the same doubts are one, so that a loop does not add up locks.
+            let mut seen: Vec<(u64, Vec<Doubt>)> = Vec::new();
+            all.retain(|l| {
+                let is_new = !seen.iter().any(|(owner, doubts)| *owner == l.owner && *doubts == l.doubts);
+                if is_new {
+                    seen.push((l.owner, l.doubts.clone()));
+                }
+                is_new
+            });
+        }
+    }
+}
+
+impl RecordLocks {
+    /// Whether a READ with this phrase locks the record, in a file which is open in `mode`, and with which doubt.
+    pub(crate) fn by_read(&self, mode: OpenMode, phrase: ReadLock) -> Option<Option<Doubt>> {
+        if mode != OpenMode::Both {
+            return None;
+        }
+        match (self.by, phrase) {
+            (Locks::Automatic, ReadLock::Ignore) => Some(Some(Doubt::Ignored)),
+            (Locks::Automatic, ReadLock::None | ReadLock::Lock | ReadLock::Wait) => Some(None),
+            (Locks::Manual, ReadLock::Lock | ReadLock::Wait) => Some(None),
+            _ => None,
+        }
+    }
+
+    /// Whether a READ with this phrase looks at the locks of others.
+    pub(crate) fn looks(&self, mode: OpenMode, phrase: ReadLock) -> bool {
+        phrase != ReadLock::Ignore && (self.detects || phrase == ReadLock::Wait || self.by_read(mode, phrase).is_some())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn policy(levels: &[&str]) -> Policy {
+        let mut policy = Policy::default();
+        levels.iter().for_each(|l| policy.take(l).unwrap());
+        policy
+    }
+
+    /// Which READ locks (HRLHLHPDFB03): only of a file open I-O; with AUTOMATIC all but WITH NO LOCK, with MANUAL those with LOCK, KEPT
+    /// LOCK or WAIT.
+    #[test]
+    fn which_read_locks_hrlhlhpdfb03() {
+        use ReadLock::*;
+        let of = |by| RecordLocks { by, is_multiple: false, on_write: false, detects: true, retries: false };
+        let all = [None, NoLock, Lock, Wait, Ignore];
+        let locking = |by, mode| all.into_iter().filter(|&p| of(by).by_read(mode, p).is_some()).collect::<Vec<_>>();
+        assert_eq!(locking(Locks::Automatic, OpenMode::Both), [None, Lock, Wait, Ignore]);
+        assert_eq!(of(Locks::Automatic).by_read(OpenMode::Both, Ignore), Some(Some(Doubt::Ignored)));
+        assert_eq!(locking(Locks::Manual, OpenMode::Both), [Lock, Wait]);
+        assert_eq!(locking(Locks::Unknown, OpenMode::Both), vec![]);
+        for by in [Locks::Automatic, Locks::Manual] {
+            assert_eq!(locking(by, OpenMode::Input), vec![]);
+        }
+        // NODETECTLOCK (HRCDRHCDIR2N) counts only for those which lock nothing.
+        let blind = RecordLocks { detects: false, ..of(Locks::Manual) };
+        let looks = |l: RecordLocks| all.into_iter().filter(|&p| l.looks(OpenMode::Both, p)).collect::<Vec<_>>();
+        assert_eq!((looks(of(Locks::Manual)), looks(blind)), (vec![None, NoLock, Lock, Wait], vec![Lock, Wait]));
+    }
+
+    /// A certain lock keeps the others out, and not its owner; one with a doubt is a point, which is asked when another file comes. If
+    /// the lock is gone by one of its doubts, it is gone.
+    #[test]
+    fn locks_with_doubts_ufi034_ufi035_ufi036() {
+        let mut t = Table::default();
+        t.lock(b"1", 1, None);
+        assert_eq!((t.is_locked(b"1", 1, &policy(&[])), t.is_locked(b"1", 2, &policy(&[])), t.is_locked(b"2", 2, &policy(&[]))), (Ok(false), Ok(true), Ok(false)));
+        // One who only might lock it has no lock beside a certain one.
+        t.lock(b"1", 2, Some(Doubt::Ignored));
+        assert_eq!(t.is_locked(b"1", 1, &policy(&[])), Ok(false));
+        t.doubt_own(1, Doubt::Failed);
+        assert_eq!(t.is_locked(b"1", 1, &policy(&[])), Ok(false));
+        assert_eq!(t.is_locked(b"1", 2, &policy(&[])).unwrap_err().code, "UFI035");
+        t.doubt_others(2, Doubt::Unlocked);
+        assert_eq!(t.is_locked(b"1", 2, &policy(&["UFI034=unguaranteed"])).unwrap_err().code, "UFI035");
+        assert_eq!(t.is_locked(b"1", 2, &policy(&["UFI036=unguaranteed"])), Ok(false));
+        assert!(t.0.is_empty());
+        t.lock(b"1", 1, Some(Doubt::Ignored));
+        assert_eq!(t.is_locked(b"1", 2, &policy(&["UFI034=measured"])).unwrap_err().code, "UFI034");
+        t.lock(b"1", 1, None);
+        assert_eq!(t.is_locked(b"1", 2, &policy(&[])), Ok(true));
+        // A lock which may be gone stays beside one which may be there: each has a point of its own.
+        t.doubt_own(1, Doubt::Unlocked);
+        t.lock(b"1", 1, Some(Doubt::Ignored));
+        t.lock(b"1", 1, Some(Doubt::Ignored));
+        assert_eq!(t.0[b"1".as_slice()].len(), 2);
+        assert_eq!(t.is_locked(b"1", 2, &policy(&["UFI034=unguaranteed"])).unwrap_err().code, "UFI036");
+        t.lock(b"1", 1, Some(Doubt::Ignored));
+        assert_eq!(t.is_locked(b"1", 2, &policy(&["UFI036=unguaranteed"])).unwrap_err().code, "UFI034");
+        for _ in 0..5 {
+            t.lock(b"1", 1, Some(Doubt::Ignored));
+            t.doubt_others(2, Doubt::Unlocked);
+        }
+        assert_eq!(t.0[b"1".as_slice()].len(), 1);
+        t.lock(b"1", 1, None);
+        t.lock(b"2", 1, None);
+        t.free(b"1", 1);
+        assert_eq!((t.is_locked(b"1", 2, &policy(&[])), t.is_locked(b"2", 2, &policy(&[]))), (Ok(false), Ok(true)));
+        t.free_all(1);
+        assert!(t.0.is_empty());
+        cobaltite_rules::unspecified::take_reached();
+    }
+}

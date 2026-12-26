@@ -201,14 +201,14 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     and `SWITCH-n` in `SPECIAL-NAMES` were already supported. `PROMPT` without a character shows a space, as before.
     `EXHIBIT`, whose default under `MS` is `NAMED`, is still refused for Micro Focus.
   - `UNLOCK` frees the locks of `LOCKING IS MANUAL` (atamso of Server Express 4.0 SP2), all that the run unit holds
-    on the file (HRLHLHPDFC0A of Visual COBOL 11.0); with one run unit it only sets the status `00`. The file has to
+    on the file (HRLHLHPDFC0A of Visual COBOL 11.0); if no other file has its path open it only sets the status `00`. The file has to
     be open, and otherwise the run ends, as the page tells no more. The page of
     `UNLOCK` is that of Micro Focus, so this holds without `MS` too.
   - `MS"2"` (Microsoft COBOL V2) adds `LOCKING IS EXCLUSIVE`, `MANUAL` or `AUTOMATIC` to `SELECT` and `OPEN`
     (`NO LOCKING` is `EXCLUSIVE`); a sequential file can only have `EXCLUSIVE`, and other values are reported for it.
-    `LOCK` and `WAIT` of `READ` and of `START` change nothing in a run. Only one program runs at a time here, so
-    the kind of locking counts only where two files of the run unit have one path: see
-    [Two files of Micro Focus open on one path](execution.md#two-files-of-micro-focus-open-on-one-path).
+    `LOCK` and `WAIT` of `START` change nothing in a run, nor does `WAIT` of `READ`. The kind of locking and `LOCK` of `READ`
+    count only where two files of the run unit have one path: see
+    [Locks for records of Micro Focus](execution.md#locks-for-records-of-micro-focus).
   - `DISPLAY` and `ACCEPT` without a position or screen phrase stay those of the console. On a terminal the output is
     the same.
   - Chapter 11 of the "Language Reference – Additional Topics" of Server Express 4.0 SP2 (`atamso.htm`, in Japanese)
@@ -510,7 +510,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     sequential, told or not, line sequential (HRCDRHCDIR5X).
   - With `OLDINDEX` an index and a `USAGE INDEX` item have
     2 bytes, a binary subscript without a sign up to 65535, and an index of a longer table is refused (HRCDRHCDIR4P).
-  - `RETRYLOCK` is about the locks of other programs, which `cobaltite run` does not see (see the locks above).
+  - `RETRYLOCK` has a `READ` wait for a locked record, see
+    [Locks for records of Micro Focus](execution.md#locks-for-records-of-micro-focus).
   - `RM` takes `LOCK MODE IS AUTOMATIC` for each file without a syntax for locks. It counts where two files have one path open, see
     [LOCK MODE and SHARING of Micro Focus](execution.md#lock-mode-and-sharing-of-micro-focus).
   - The chapter on RM/COBOL (lhdrmf01 of Net
@@ -803,6 +804,10 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   tell both keep theirs; those without a place and items of the screen section are not changed. With only one of the
   two it is refused, as the page does not tell whether the other one is taken from the directive then.
   `NODISPLAY-AT`, the default, takes it back.
+- `AUTOLOCK`, `WRITELOCK` and `FILESHARE`, which is the two together, `DETECTLOCK` and `RETRYLOCK` of Micro Focus (HRCDRHCDIR1F,
+  HRCDRHCDIR7C, HRCDRHCDIR36, HRCDRHCDIR2N, HRCDRHCDIR5P) count where two files of the run unit have one path open: see
+  [Two files of Micro Focus open on one path](execution.md#two-files-of-micro-focus-open-on-one-path) and
+  [Locks for records of Micro Focus](execution.md#locks-for-records-of-micro-focus). For a file which is open once they change nothing.
 - Taken without effect for Micro Focus:
   - `GNTLITLINKSTD` (calling convention 8 in `.gnt` files on 32-bit x86, GUID-941DC9BB, HRCDRHCDIR0H).
   - `FCDALIGN` (how the FCDs of `SYSIN`, `SYSOUT` and `SYSPUNCH` are aligned, GUID-333747C2).
@@ -810,10 +815,6 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - `PROTOTYPE` with `RELAXED` and `OPTIONAL`, whatever the severity (HRCDRHCDIR7K).
   - `DISPLAY-PICU` (GUID-D7ABC936, 8.0 on), as `PIC U` items, which Micro Focus has from 6.0 on, are refused (see [there](national-dbcs.md#utf-8-items-of-micro-focus)).
   - The defaults `METHODDEFAULT"reference"`, `NOCHECKREFMOD`, `NOMAINFRAME-FLOATING-POINT` and `NOFCDCAT`.
-  - `AUTOLOCK`, `WRITELOCK` and `FILESHARE`, which is the two together (HRCDRHCDIR1F, HRCDRHCDIR7C,
-    HRCDRHCDIR36), change the locks which other programs see, which `cobaltite run` does not (see the locks above).
-    `AUTOLOCK` and `FILESHARE` also decide whether two files of the run unit can have one path open, see
-    [Two files of Micro Focus open on one path](execution.md#two-files-of-micro-focus-open-on-one-path).
   - `WRITETHROUGH` (HRCDRHCDIR7D) writes past the buffers of the system, which only a crash shows.
   - `P64` and `NOP64` are taken (see the addresses of Micro Focus above).
 - Refused:

@@ -610,6 +610,61 @@ What to set:
                DISPLAY "app.log is in use"
 ```
 
+## A file which one run opens twice (Micro Focus)
+
+One run can have a relative or indexed file open by two `SELECT`s, in one program or in two. Clauses and directives for locks decide whether the second `OPEN` succeeds. If it does, a record which one of them has locked gives the other one the file status 9/068: the character `9` and a byte with the value 68, `X"3944"`. The rules are in [Locks for records of Micro Focus](../../dialects/compatibility/execution.md#locks-for-records-of-micro-focus).
+
+What a program does by what is set for its files. Each of the two files has to allow the other one, so set it for both; `OUTPUT`, and `EXTEND`, always have the file alone:
+
+| Set | Second `OPEN` | Records which are locked |
+| --- | --- | --- |
+| nothing | 9/065, unless both are `INPUT` | none |
+| `LOCK MODE IS EXCLUSIVE` | 9/065, also for `INPUT` | none |
+| `AUTOLOCK` or `FILESHARE` | 00 | the one which was read last by a file open `I-O`, until the next statement for that file |
+| `LOCK MODE IS AUTOMATIC` | 00 | the same. With `LOCK ON MULTIPLE RECORDS` all which were read, until `UNLOCK`, `COMMIT`, `ROLLBACK` or `CLOSE` |
+| `LOCK MODE IS MANUAL` | 00 | only those read `WITH LOCK` or `WITH KEPT LOCK` |
+| `WRITELOCK`, also set by `FILESHARE` | as without it | those written too, but only with `LOCK ON MULTIPLE RECORDS` |
+| `RETRYLOCK`, also set by `RM` | as without it | the same; a `READ` waits for a locked record, which ends the run, see below |
+
+What the other file gets for a locked record: `READ`, `REWRITE` and `DELETE` have 9/068, and nothing is written. A program without `FILE STATUS` ends with `failed with the status 9/068`. **A loop with `READ NEXT` which only asks for `AT END` never ends**: 9/068 is not the end of the file, and the next `READ NEXT` comes to the same record.
+
+What to set:
+
+- **A file which only reads.** Open it `INPUT` and read `WITH IGNORE LOCK`: it reads locked records too. That is for indexed files, and for relative ones read in sequence. To change no statement, compile the program with `NODETECTLOCK`: each `READ` which locks nothing then reads locked records.
+- **A file which changes records.** Set `LOCK MODE IS MANUAL`, read `WITH LOCK`, and ask for `X"3944"`, as below. Trying again does not help inside one run: the lock stays until the other file has its next statement. `REWRITE` frees the record.
+- **To have the file alone.** Set `LOCK MODE IS EXCLUSIVE`, or leave out the clause and the directives (`NOAUTOLOCK`, `NOFILESHARE`). The second `OPEN` then has 9/065, and no `READ` has 9/068.
+- **With `RETRYLOCK` or `RM`.** Add `NORETRYLOCK` after it. A program with `FILE STATUS` and a `USE` which names the file does not need that in two cases, as its `READ` does not wait: with `RM` from 3.0 (level 19) on, and with `RETRYLOCK` up to 2.3. Up to level 18 `FILE STATUS` with `RM` is refused.
+
+```cobol
+       SELECT CUSTOMERS ASSIGN TO "customers.dat"
+           ORGANIZATION INDEXED ACCESS DYNAMIC
+           RECORD KEY CUSTOMER-ID
+           LOCK MODE IS MANUAL
+           FILE STATUS IS CUSTOMER-STATUS.
+      *> ...
+       01 CUSTOMER-STATUS PIC X(2).
+      *> In the PROCEDURE DIVISION:
+           READ CUSTOMERS WITH LOCK
+           EVALUATE CUSTOMER-STATUS
+               WHEN "00"
+                   MOVE "paid" TO CUSTOMER-STATE
+                   REWRITE CUSTOMER-RECORD
+               WHEN X"3944"
+                   DISPLAY "the customer is in use"
+           END-EVALUATE
+```
+
+A run which ends with exit code 3 and one of these messages:
+
+| Message | What to do |
+| --- | --- |
+| `so it would wait for ever` | the `READ` has `WITH WAIT`: leave that out and ask for 9/068 |
+| `with NORETRYLOCK its status is 9/068` | set `NORETRYLOCK` |
+| `as it is not known whether another file of the run unit still has it locked` | no manual tells whether the lock is still there after `UNLOCK` of the other file, after a statement which failed, or after `WITH IGNORE LOCK` in a file with `LOCK MODE IS AUTOMATIC`. End the lock with `COMMIT` or `CLOSE`. Or add the code of the message, such as `--unspecified UFI036=unguaranteed`: the record then counts as free |
+| `UFI033` | the file has `SHARING` and no `LOCK MODE`: add `LOCK MODE IS MANUAL` or `AUTOMATIC` |
+| `as its RELATIVE KEY has another number` | no manual tells whether the `RELATIVE KEY` of a relative file has the number of the locked record after `READ NEXT`. If the program does not use the item then, add `--unspecified UFI037=unguaranteed`: it stays as it was. Or leave the `RELATIVE KEY` out of a file which is only read in sequence |
+| `with locks for each record, which are not done here` | there are no locks for records in this case: a sequential file, a version before Server Express 5.0 or level 13, a program translated to Java or compiled, `SORT` with `USING`, two hard links to one file on UNIX, or an indexed file which another program changed while the first file has it open. Close the first file before the second `OPEN`, or use `cobaltite run` |
+
 ## A record which another file of the run deleted
 
 This holds for every dialect. When two relative files of one run are open `I-O` on one path, `REWRITE` or `DELETE` with sequential access of a record which the other file deleted after the `READ` ends the run with exit code 3 and `not supported: REWRITE of the record of the file F which was read last, as another file deleted it meanwhile`. No manual tells the status. To go on, add `--unspecified UFI028=unguaranteed` (23, nothing changed), or with GnuCOBOL `--unspecified UFI030=measured` (00, nothing changed).

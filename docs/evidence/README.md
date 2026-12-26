@@ -1636,8 +1636,8 @@ The manuals settle it from Net Express 3.0 and Server Express 1.0 on: unless bot
   - `same_proc_excl_detection`, FALSE by default, leaves such an `OPEN` unchecked (release notes of 3.2, "Detection of multiple OPENs"; p. 19 of the System Reference Vol 2).
   - fhexfh of Object COBOL 4.1, "Opening a File More Than Once": several files can be open on one physical file; fhmusr 6.7.3: a `CLOSE` can lose the locks of the other.
   - No page tells whether one sees what the other wrote, or what the file holds in the end. No manual of a level before 10 has more.
-- `AUTOLOCK` (HRCDRHCDIR1F) and `FILESHARE` (HRCDRHCDIR36): the default is automatic locking instead of exclusive for `INPUT`, `I-O` and `EXTEND`, so the table allows more. This is settled, but not done here.
-- `LOCKING` of the directive `MS` (HRLHLHDMSO01U913, HRLHLHDMSO01U914): sequential files are `EXCLUSIVE`; relative and indexed ones are `AUTOMATIC` by default, which locks the current record, or `MANUAL`, with several locks. `NO LOCKING` is `EXCLUSIVE`. The record locks are not done here.
+- `AUTOLOCK` (HRCDRHCDIR1F) and `FILESHARE` (HRCDRHCDIR36): the default is automatic locking instead of exclusive for `INPUT`, `I-O` and `EXTEND`, so the table allows more.
+- `LOCKING` of the directive `MS` (HRLHLHDMSO01U913, HRLHLHDMSO01U914): sequential files are `EXCLUSIVE`; relative and indexed ones are `AUTOMATIC` by default, which locks the current record, or `MANUAL`, with several locks. `NO LOCKING` is `EXCLUSIVE`.
 - An `EXTERNAL` file whose programs differ in `AUTOLOCK`, `FILESHARE`, `MS` or `LOCKING`: none of the pages above, nor the `EXTERNAL` clause (HRLHLHPDF409), tells which program counts. Refused only at an `OPEN` whose result depends on it.
 - The web, 2026-12-26: for `same_proc_excl_detection`, and for a file opened twice in one run unit with 9/065, in English, Japanese and Chinese.
   - Yahoo! JAPAN: the index of Server Express at amc.rocketsoftware.co.jp (mgrunt, above) and KB 14631.
@@ -1661,7 +1661,7 @@ The manuals settle it for every version: without `SHARING`, `LOCK MODE` and the 
   - The status, "file locked", 9/065: User Guide p. 36.
 - `UFI024` is about two files of one run unit and does not count here.
 - Levels before 10 have no page of their own, but the same sentence of `changes.1.html` states what the products before 3.2 did: "Previously, requests from a different run unit only were verified." It is the evidence for them.
-- What a second run gets with `AUTOLOCK`, `FILESHARE` or `MS` is settled too (record locks, status 9/068), but not done here.
+- What a second run gets with `AUTOLOCK`, `FILESHARE` or `MS` is settled too (record locks, status 9/068), but not done between two runs.
 - Not told by any page, as it is of Cobaltite: the names of the files with the locks, and what happens where no lock can be made.
 
 <a id="mf-record-locks"></a>
@@ -1683,7 +1683,19 @@ The manuals settle who can open a file together with whom, by `LOCK MODE`, `SHAR
 - `LOCK MODE` of a line sequential file: "documentary" in HRLHLHPDF209 and in the table of HRLHLHPDF611, while the text of HRLHLHPDF611 and BKFHFHSHAFS002 speak of such files being shared. The page of the clause is followed.
 - Knowledge base (community.rocketsoftware.com): KB 4038 (`REWRITE` frees the lock of the record just read), KB 4543 and KB 7229 (9/068 inside one run unit), KB 7274 (unexpected 9/068).
 - Also read: these chapters of Enterprise Developer 6.0, 8.0 and 11.0, Visual COBOL 11.0 and 12.0; Net Express 3.1, Server Express 2.0 and 5.1 WP2; fhmusr of Object COBOL 4.1; the MPE COBOL 5.0 system reference.
-- Not settled by any of them, of the locks for records: whether `READ IGNORE LOCK` locks a free record; `UNLOCK` and the locks of another `SELECT` of the run unit; whether a failed operation frees the single lock; the `RELATIVE KEY` after 9/068; `SORT USING` over a locked record.
+- Not settled by any of them, of the locks for records: whether `READ IGNORE LOCK` locks a free record (`UFI034`); `UNLOCK` and the locks of another `SELECT` of the run unit (`UFI036`); whether a failed operation frees the single lock (`UFI035`); what is locked in a file which only `SHARING` lets others have (`UFI033`; HRLHLHCPRO01U019 has record locks "in effect" with `READ ONLY` and `ALL OTHER`, and HRLHLHPDF209 has `SHARING` tell whether they have an effect, but neither names a `READ` which locks); the `RELATIVE KEY` after 9/068 (`UFI037`, below); `SORT USING` over a locked record, whose `OPEN` is refused.
+- `RETRYLOCK`, HRCDRHCDIR5P, has two texts:
+  - Enterprise Developer 2.1 to 2.3, and cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.0: it "affects a file only if the file has a FILE STATUS item but there is no declarative specifically for that file".
+  - 2.3 Update 1 and later, to 11.0: it has no effect if all of these hold: the file has `FILE STATUS`, the file has declaratives, `RM` is set.
+  - A `USE` for a mode is not "specifically for that file". The later text does not speak of it; it is read in the same way, so that such a `READ` waits.
+- The `RELATIVE KEY` after `READ NEXT` with 9/068 (`UFI037`):
+  - HRLHLHPDFB03 (HRLHLHPDFB02 of later versions; lrpdfb of Net Express and Server Express): a `READ` stores "the relative record number of the record made available", and "if no exception condition exists, the record is made available in the record area". The record to which the position stays after a locked one "is made available" by the next `READ`.
+  - BKFHFHSHAFS010: a locked record is in the record area all the same.
+  - fhexfh of Server Express 2.0 and 4.0 SP2: what a `READ` gives back is the status, the length and the relative byte address. The relative key is only among what it takes. MPE COBOL 5.0, system reference 1-30, has the relative byte address undefined after a failed operation, and does not speak of the key.
+  - HRLHLHPDF40I has the item of `DEPENDING ON` unchanged after a `READ` which failed. There is no such sentence for the `RELATIVE KEY`.
+  - All pages in `reference/micro-focus`, `rm-cobol`, `microsoft`, `iso` and `acucobol` with a sentence on the relative key and a lock or a failure: nothing more.
+  - The web, 2026-12-27, Google, Bing and Yahoo! JAPAN in a browser window, in English, Japanese and Chinese: `"RELATIVE KEY" READ NEXT record locked 9/068`, `相対ファイル READ NEXT ロック 9/068 RELATIVE KEY 値`, `相对文件 READ NEXT 记录锁定 68 RELATIVE KEY 值`, and `site:` of docs.rocketsoftware.com and amc.rocketsoftware.co.jp. They give the `READ` pages above and status lists. The pages of docs.rocketsoftware.com did not show their text, the old addresses of microfocus.com lead to a front page, and DuckDuckGo asks for a captcha.
+- Whether two files of one run unit see the locks of each other: HRFLRHEXFH1W, `RUNITLOCKDETECT`, ON by default in Visual COBOL and Server Express 5.0, and OFF up to Server Express 4.0 SP2 and in Net Express 3. For Net Express 4.0 to 5.1 no page is at hand.
 - The web, 2026-12-26:
   - WebSearch, in English, Japanese and Chinese: `9/068 READ WITH LOCK LOCK MODE IS MANUAL REWRITE releases`, `RUNITLOCKDETECT same run unit`, `レコードロック 9/068 REWRITE ロック解除`, `文件共享 记录锁 9/068`, `COBCH KEPT LOCK`. Nothing for `UNLOCK file opened twice same run unit`, `WITH LOCK versus WITH KEPT LOCK`, `IGNORE LOCK AUTOMATIC`, `line sequential LOCK MODE strict_file_locking`.
   - Yahoo! JAPAN: one KB article and cyadir of Server Express 5.0. Bing: no useful hits.

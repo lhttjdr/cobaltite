@@ -135,6 +135,7 @@ pub fn is_followed(operation: &Operation) -> bool {
             | Operation::Delete { .. }
             | Operation::Start { .. }
             | Operation::Unlock { .. }
+            | Operation::FreeRecordLocks
             | Operation::Alter { .. }
             | Operation::Switch { .. }
             | Operation::ForgetException

@@ -137,7 +137,10 @@ impl Ctx {
             }
         }
         for &(file, shares) in &self.meta.programs[id].external_shares {
-            self.files[file as usize].is_shared_as(shares);
+            // Compiled programs have no locks for records yet, so nothing can be refused here.
+            if let Err(text) = self.files[file as usize].is_shared_as(&self.meta.files[file as usize].name, shares, None) {
+                self.fail(&text);
+            }
         }
         let p = &self.meta.programs[id];
         for (g, name, size) in &p.externals {

@@ -90,17 +90,20 @@ const FAILED: Status = *b"30";
 pub const BROKEN_PIPE: Status = [b'9', 42];
 /// [MF] The extended file status 9/065 of an OPEN: another one has the file (BKFHFHSHAFS012), see [`crate::one_path`].
 pub const FILE_LOCKED: Status = [b'9', 65];
+/// [MF] The extended file status 9/068 of a READ, REWRITE or DELETE: another file has locked the record (BKFHFHSHAFS012), see
+/// [`crate::record_locks`].
+pub const RECORD_LOCKED: Status = [b'9', 68];
 
 /// A status as FILE STATUS has it, in the characters of the run; the number of an extended one is no character.
 pub fn status_bytes(status: Status) -> Status {
     let [first, second] = status;
-    [charset::local(first), if matches!(status, BROKEN_PIPE | FILE_LOCKED) { second } else { charset::local(second) }]
+    [charset::local(first), if matches!(status, BROKEN_PIPE | FILE_LOCKED | RECORD_LOCKED) { second } else { charset::local(second) }]
 }
 
 /// A status for a message.
 pub fn status_text(status: Status) -> String {
     match status {
-        BROKEN_PIPE | FILE_LOCKED => format!("9/{:03}", status[1]),
+        BROKEN_PIPE | FILE_LOCKED | RECORD_LOCKED => format!("9/{:03}", status[1]),
         _ => status.map(char::from).iter().collect(),
     }
 }
@@ -2413,6 +2416,7 @@ mod tests {
     fn the_status_of_a_broken_pipe_hrerrhrerr18() {
         assert_eq!((status_bytes(BROKEN_PIPE), status_text(BROKEN_PIPE)), ([b'9', 0x2A], "9/042".to_string()));
         assert_eq!((status_bytes(FILE_LOCKED), status_text(FILE_LOCKED)), ([b'9', 0x41], "9/065".to_string()));
+        assert_eq!((status_bytes(RECORD_LOCKED), status_text(RECORD_LOCKED)), ([b'9', 0x44], "9/068".to_string()));
         assert_eq!((status_bytes(OK), status_text(*b"35")), (*b"00", "35".to_string()));
     }
 
