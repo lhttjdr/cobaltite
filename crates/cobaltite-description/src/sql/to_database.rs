@@ -270,12 +270,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if block_tables && s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some() && is_lob(h)) {
             return refuse("a host table of locators of LOBs in a block of PL/SQL, as Table 6-1 of the Pro*COBOL Programmer's Guide 10.2 (6-11) has no PL/SQL table of LOBs");
         }
-        // Not yet: a RAW host variable in a block, which Pro*COBOL binds as a RAW (Table 4-9 on 4-31)
-        // and whose bytes the block gives back; `given_back` of oracle.rs would give hexadecimal
-        // characters, and an IN OUT bind would need the size of what the block puts in it
-        // (tests/oracle-refused/raw-block.cbl).
-        if block && s.uses.iter().chain(&s.into).any(|h| h.external.as_ref().is_some_and(|e| e.kind.is_raw())) {
-            return refuse("EXEC SQL VAR of RAW, LONG RAW, VARRAW or LONG VARRAW in a block of PL/SQL");
+        // A host table of RAW, VARRAW and LONG VARRAW is a PL/SQL table of RAW (T0656). LONG RAW is no row of
+        // Table 6-1, nor of Table 7-1 of the Pro*C/C++ Programmer's Guide 19c (tests/oracle-refused/raw-table-block.cbl).
+        let is_long_raw = |h: &Host<M::Place>| h.external.as_ref().is_some_and(|e| matches!(e.kind, ExternalType::LongRaw));
+        if block_tables && s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some() && is_long_raw(h)) {
+            return refuse("a host table of EXEC SQL VAR LONG RAW in a block of PL/SQL, as Table 6-1 of the Pro*COBOL Programmer's Guide 10.2 (6-11) has host tables of RAW, VARRAW and LONG VARRAW, but none of LONG RAW");
         }
         if self.session.database.is_none() {
             // Only statements of `[database]` come here (`to_the_database`).
@@ -380,8 +379,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let bind = match (&h.external, v) {
                         (Some(e), Some(_)) if e.kind.is_raw() => {
                             let one = if k > 1 { h.occurrence(j as u64 + 1) } else { (*h).clone() };
-                            let (data, _) = self.external_data(&one, e)?;
-                            Bind { value: Some(Chars::from(data.iter().map(|b| format!("{b:02X}")).collect::<String>())), kind, declared: 0 }
+                            let (data, most) = self.external_data(&one, e)?;
+                            // The most of its data, where it has a length field (`short_raw`).
+                            let declared = if varchar { most as u32 } else { 0 };
+                            Bind { value: Some(Chars::from(data.iter().map(|b| format!("{b:02X}")).collect::<String>())), kind, declared }
                         }
                         _ => bind_of(v.as_ref(), kind, declared)?,
                     };
@@ -406,6 +407,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             .iter()
             .enumerate()
             .map(|(i, h)| match () {
+                _ if is_raw(h) => TableKind::Raw,
                 _ if self.is_number(h) => TableKind::Number,
                 _ if varchar2 || h.external.as_ref().is_some_and(|e| matches!(e.kind, ExternalType::Varchar2)) => TableKind::Varchar2,
                 _ => match columns.get(i).and_then(|c| c.first()).map(|b| b.kind) {
@@ -446,12 +448,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let chosen = |at: &[usize]| -> Vec<Bind> { at.iter().map(|&i| binds[i].clone()).collect() };
         let chosen_rows = |at: &[usize]| -> Vec<Vec<Bind>> { rows_of_binds.iter().map(|r| at.iter().map(|&i| r[i].clone()).collect()).collect() };
         // What a block of PL/SQL gave back, for the host variables: NULL is `None` (6-2, 14-30).
-        let sets = |at: &[usize], given: &[Bind]| -> Done<Vec<(ItemName, Option<Value>)>> {
+        // `reads`: which of them the block only reads (`raw_reads`).
+        let sets = |reads: &[bool], at: &[usize], given: &[Bind]| -> Done<Vec<(ItemName, Option<Value>)>> {
             let mut sets = Vec::new();
-            for (&i, after) in at.iter().zip(given) {
+            for (k, (&i, after)) in at.iter().zip(given).enumerate() {
                 // A locator of a LOB is no item of the program which a value goes into: the
                 // statements of LOBs work on its LOB.
-                if is_lob(hosts[i]) {
+                if is_lob(hosts[i]) || raw_kept(reads, k, &binds[i], after) {
                     continue;
                 }
                 let value = match &after.value {
@@ -501,7 +504,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             _ => 0,
         };
         let declared = self.program.cursor;
-        let returns_number = s.into.first().is_some_and(|h| self.is_number(h));
+        // The value which CALL ... INTO gets: a RAW for a RAW host variable, as its bytes (Table 4-9 on 4-31).
+        let returns_kind = match s.into.first() {
+            Some(h) if is_raw(h) => BindKind::Raw,
+            h => BindKind::of_number(h.is_some_and(|h| self.is_number(h))),
+        };
         // A cursor FOR UPDATE which COMMIT or ROLLBACK closed: the database tells what its FETCH
         // is, "a Fetch out of Sequence error" (G 3-16).
         let ended_for_update = key.as_ref().is_some_and(|k| self.session.open.get(k).is_some_and(|o| o.ended_by.is_some() && o.for_update));
@@ -730,15 +737,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 let mut given: Vec<Bound> = places.iter().map(|p| match p {
                     Some(i) if variables.contains_key(&hosts[*i].name) => Bound::Cursor(variables[&hosts[*i].name].clone()),
-                    Some(i) if hosts[*i].occurs.is_some() => Bound::Table { kind: kinds[*i], elements: columns[*i].iter().map(|b| b.value.clone()).collect() },
+                    Some(i) if hosts[*i].occurs.is_some() => table_of(kinds[*i], &columns[*i]),
                     Some(i) => Bound::One(binds[*i].clone()),
-                    None => Bound::One(Bind { value: None, kind: BindKind::of_number(returns_number), declared: 0 }),
+                    None => Bound::One(Bind { value: None, kind: returns_kind, declared: 0 }),
                 }).collect();
+                let reads = raw_reads(db, &t, &scalars(&given));
                 let mut answers = Answers::new(self.description, &mut *self.given, names.clone());
                 match executed_block(db, &self.unspecified, &t, &mut given, &mut answers, &text)? {
                     Err(e) => Err(e),
                     Ok(_) => {
-                        let sets = table_sets(back, &places, &given, &hosts)?;
+                        let sets = table_sets(back, &reads, &places, &columns, &given, &hosts)?;
                         let row = match places.iter().position(Option::is_none).map(|i| &given[i]) {
                             None => None,
                             Some(Bound::One(Bind { value: None, .. })) => Some(vec![vec![Cell::Null]]),
@@ -782,8 +790,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 let mut given: Vec<Bind> = places.iter().map(|p| match p {
                     Some(i) => binds[*i].clone(),
-                    None => Bind { value: None, kind: BindKind::of_number(returns_number), declared: 0 },
+                    None => Bind { value: None, kind: returns_kind, declared: 0 },
                 }).collect();
+                let reads = raw_reads(db, &t, &given.iter().map(Some).collect::<Vec<_>>());
                 let mut answers = Answers::new(self.description, &mut *self.given, names.clone());
                 match executed_call(db, &self.unspecified, &t, &mut given, &mut answers, &text)? {
                     Err(e) => Err(e),
@@ -794,7 +803,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             Some(Bind { value: None, .. }) => Some(vec![vec![Cell::Null]]),
                             Some(Bind { value: Some(v), kind, .. }) => Some(vec![vec![Cell::Value(back.value(v, *kind).or_else(wrong)?)]]),
                         };
-                        Ok(Answer::of_database(row, sets(&at, &gave)?, Ending::default()))
+                        Ok(Answer::of_database(row, sets(&reads, &at, &gave)?, Ending::default()))
                     }
                 }
             }
@@ -817,8 +826,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let rows = chosen_rows(&at);
                     let charf = (is_plsql_block(&t) || words(&t).first().is_some_and(|w| w == "CALL")) && rows.iter().any(|r| charf_given(r, &t));
                     usq051_before(db, &self.unspecified, charf, &text)?;
+                    // Asked once for all the times, where one of them has a short RAW.
+                    let asked: Vec<&Bind> = (0..at.len()).filter_map(|k| rows.iter().map(|r| &r[k]).find(|b| short_raw(b)).or(rows.first().map(|r| &r[k]))).collect();
+                    let reads = raw_reads(db, &t, &asked.into_iter().map(Some).collect::<Vec<_>>());
                     for (r, row) in rows.into_iter().enumerate() {
-                        let mut given = row;
+                        let mut given = row.clone();
                         let executed = db.execute(&t, &mut given);
                         usq051_after(&self.unspecified, db.texts, charf, &executed, &text)?;
                         // A text bind cut by the interpreter is USQ056, before the elements take the cut values.
@@ -832,7 +844,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             }
                             Err(e) => return finish(back, Err(e), &text),
                         }
-                        for (&i, after) in at.iter().zip(&given) {
+                        for (k, (&i, after)) in at.iter().zip(&given).enumerate() {
+                            if raw_kept(&reads, k, &row[k], after) {
+                                continue;
+                            }
                             let value = match &after.value {
                                 None => None,
                                 Some(v) => Some(back.value(v, after.kind).or_else(wrong)?),
@@ -847,19 +862,21 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     // host tables as PL/SQL tables (G 6-10 to 6-13, 9-21).
                     let places: Vec<Option<usize>> = at.iter().map(|&i| Some(i)).collect();
                     let mut given: Vec<Bound> = at.iter().map(|&i| match hosts[i].occurs {
-                        Some(_) => Bound::Table { kind: kinds[i], elements: columns[i].iter().map(|b| b.value.clone()).collect() },
+                        Some(_) => table_of(kinds[i], &columns[i]),
                         None => Bound::One(binds[i].clone()),
                     }).collect();
                     let names = bound(other.unwrap_or_default()).map(|(_, n)| n).unwrap_or_default();
+                    let reads = raw_reads(db, &t, &scalars(&given));
                     let mut answers = Answers::new(self.description, &mut *self.given, names);
                     return match executed_block(db, &self.unspecified, &t, &mut given, &mut answers, &text)? {
                         Err(e) => finish(back, Err(e), &text),
-                        Ok(_) => Ok(Answer::of_database(None, table_sets(back, &places, &given, &hosts)?, Ending::default())),
+                        Ok(_) => Ok(Answer::of_database(None, table_sets(back, &reads, &places, &columns, &given, &hosts)?, Ending::default())),
                     };
                 }
                 let mut given = chosen(&at);
                 // The bind variables of a block of dynamic SQL go by their own names.
                 let names = bound(other.unwrap_or_default()).map(|(_, n)| n).unwrap_or_default();
+                let reads = if is_plsql_block(&t) { raw_reads(db, &t, &given.iter().map(Some).collect::<Vec<_>>()) } else { Vec::new() };
                 let mut answers = Answers::new(self.description, &mut *self.given, names);
                 // A block or CALL, which ODPI-C takes for PL/SQL: its CHARF host variables go as a CHAR of
                 // their bytes (`Oracle::bind_one`), with USQ051.
@@ -877,7 +894,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             false => done(None),
                         })
                     }
-                    Ok(_) => Ok(Answer::of_database(None, sets(&at, &given)?, Ending::default())),
+                    Ok(_) => Ok(Answer::of_database(None, sets(&reads, &at, &given)?, Ending::default())),
                 }
             }
             SqlAction::Open { .. } => {
@@ -1587,6 +1604,11 @@ fn usq068_after(db: &mut InText<'_>, levels: &[(String, String)], text: &str) ->
     ))
 }
 
+/// The host table of `kind` whose elements have the binds `column`, for a block of PL/SQL.
+fn table_of(kind: TableKind, column: &[Bind]) -> Bound {
+    Bound::Table { kind, elements: column.iter().map(|b| b.value.clone()).collect(), declared: column.first().map_or(0, |b| b.declared) }
+}
+
 /// A block of PL/SQL with host tables, executed, with the point USQ051 ([`usq051_before`]).
 fn executed_block(db: &mut InText<'_>, levels: &[(String, String)], t: &str, given: &mut [Bound], answers: &mut dyn cobaltite_plsql::Sql, text: &str) -> Done<Answered<u64>> {
     let values = given_values(t);
@@ -1619,21 +1641,158 @@ fn executed_call(db: &mut InText<'_>, levels: &[(String, String)], t: &str, give
 }
 
 
+/// Whether the bind variable `k` (from 0) of a block of PL/SQL (or CALL) is a RAW which the block only
+/// reads (`reads`, of [`raw_reads`]) and which came back as it was sent: its host variable gets nothing.
+/// Else a VARRAW IN whose length field is less than its data would get its own bytes, and the rest of its
+/// data would be the point USQ078, though the block gave it no value (T0526). One of no bytes is NULL for
+/// PL/SQL, and may come back as either.
+fn raw_kept(reads: &[bool], k: usize, before: &Bind, after: &Bind) -> bool {
+    fn bytes(b: &Bind) -> Option<&Chars> {
+        b.value.as_ref().filter(|v| !v.0.is_empty())
+    }
+    after.kind == BindKind::Raw && bytes(after) == bytes(before) && reads.get(k) == Some(&true)
+}
+
+/// Whether `b` is a VARRAW or LONG VARRAW whose length field is less than the most of its data (`declared`).
+/// Its value is two hexadecimal characters for each byte.
+fn short_raw(b: &Bind) -> bool {
+    b.kind == BindKind::Raw && b.value.as_ref().is_some_and(|v| v.0.len() / 2 < b.declared as usize)
+}
+
+/// The scalars of `given`, `None` for a host table and a cursor variable.
+fn scalars(given: &[Bound]) -> Vec<Option<&Bind>> {
+    given.iter().map(|b| if let Bound::One(b) = b { Some(b) } else { None }).collect()
+}
+
+/// For each bind variable of the block of PL/SQL (or CALL) `t`, whether the block only reads it: by its
+/// text ([`gives`]), and for a short VARRAW ([`short_raw`]) which is an argument of a call by its
+/// parameter, IN or not. No text tells that, so the database is asked before the block runs: it compiles,
+/// and does not execute, the block with an expression in the place of the bind variable
+/// ([`compiled_only`]). Where it does not compile, or cannot be asked (a host table or a cursor variable
+/// in the block, the interpreter of PL/SQL), the variable counts as one which gets a value, and the rest
+/// of its data is the point USQ078 after the block (T0526).
+fn raw_reads(db: &mut InText<'_>, t: &str, given: &[Option<&Bind>]) -> Vec<bool> {
+    let gives = gives(t);
+    let kinds: Option<Vec<BindKind>> = given.iter().map(|b| b.map(|b| b.kind)).collect();
+    given
+        .iter()
+        .enumerate()
+        .map(|(k, b)| match gives.get(k) {
+            Some(Gives::Not) => true,
+            Some(Gives::Perhaps) if b.is_some_and(short_raw) => {
+                let asked = kinds.as_ref().and_then(|kinds| compiled_only(t, kinds, k));
+                asked.is_some_and(|asked| db.execute(&asked, &mut []).is_ok())
+            }
+            _ => false,
+        })
+        .collect()
+}
+
+/// A block of PL/SQL which has the database compile, but not execute, the block of PL/SQL (or CALL) `t`
+/// with bind variables of `kinds`, the one `k` (from 0) as the expression HEXTORAW('00') and the others as
+/// local variables. The actual parameter of OUT and IN OUT "must be a variable" (PL/SQL Language Reference
+/// 19, Table 8-2), PLS-00363, so that it compiles only where `t` just reads `k`. DBMS_SQL.PARSE parses a
+/// statement, and runs only DDL statements (PL/SQL Packages and Types Reference 19, GUID-9723D6EA). `None`
+/// for a text longer than a literal of PL/SQL, 32767 bytes.
+fn compiled_only(t: &str, kinds: &[BindKind], k: usize) -> Option<String> {
+    let mut declared = String::new();
+    for (i, kind) in kinds.iter().enumerate().filter(|&(i, _)| i != k) {
+        let data_type = match kind {
+            BindKind::Number => "NUMBER",
+            BindKind::Text => "VARCHAR2(32767)",
+            BindKind::Char(_) => "CHAR(2000)",
+            BindKind::National => "NVARCHAR2(2000)",
+            BindKind::Date => "DATE",
+            BindKind::Boolean => "BOOLEAN",
+            BindKind::Raw => "RAW(32767)",
+            BindKind::Locator(LobType::Blob) => "BLOB",
+            BindKind::Locator(LobType::Clob) => "CLOB",
+            BindKind::Locator(LobType::Nclob) => "NCLOB",
+            BindKind::Locator(LobType::Bfile) => "BFILE",
+        };
+        declared += &format!("COBALTITE_B{} {data_type}; ", i + 1);
+    }
+    let n = kinds.len();
+    let body = match words(t).first().is_some_and(|w| w == "CALL") {
+        false => t.trim_end().to_string(),
+        // CALL f(...) INTO :n, as `executing` writes it.
+        true => {
+            let routine = t.trim().get(4..)?.trim();
+            match routine.strip_suffix(&format!(" INTO :{n}")) {
+                Some(function) => format!(":{n} := {function};"),
+                None => format!("{routine};"),
+            }
+        }
+    };
+    let body = with_binds(&body, |i| if i == k + 1 { "HEXTORAW('00')".to_string() } else { format!("COBALTITE_B{i}") });
+    let declare = if declared.is_empty() { "" } else { "DECLARE " };
+    let quoted = format!("{declare}{declared}BEGIN {body}\nEND;").replace('\'', "''");
+    (quoted.len() <= 32767).then(|| {
+        format!(
+            "DECLARE C INTEGER := DBMS_SQL.OPEN_CURSOR; BEGIN DBMS_SQL.PARSE(C, '{quoted}', DBMS_SQL.NATIVE); DBMS_SQL.CLOSE_CURSOR(C); \
+             EXCEPTION WHEN OTHERS THEN DBMS_SQL.CLOSE_CURSOR(C); RAISE; END;"
+        )
+    })
+}
+
+/// The text `text` of [`bound`] with `of(n)` for each bind variable `:n` outside of quotes and comments.
+fn with_binds(text: &str, of: impl Fn(usize) -> String) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(c) = rest.chars().next() {
+        let digits = rest[c.len_utf8()..].bytes().take_while(u8::is_ascii_digit).count();
+        let n = match c {
+            '\'' | '"' => rest[1..].find(c).map_or(rest.len(), |e| e + 2),
+            '-' if rest.starts_with("--") => rest.find('\n').unwrap_or(rest.len()),
+            '/' if rest.starts_with("/*") => rest[2..].find("*/").map_or(rest.len(), |e| e + 4),
+            ':' if digits > 0 => {
+                out += &rest[1..=digits].parse::<usize>().map_or_else(|_| rest[..=digits].to_string(), &of);
+                rest = &rest[digits + 1..];
+                continue;
+            }
+            _ => c.len_utf8(),
+        };
+        out += &rest[..n];
+        rest = &rest[n..];
+    }
+    out
+}
+
+/// Whether a block gives a bind variable a value, as its text tells ([`gives`]), from the least.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Gives {
+    Not,
+    /// It is an argument of a call, whose parameter may be OUT.
+    Perhaps,
+    Surely,
+}
+
+/// Whether the block of PL/SQL (or CALL) `text` may give each of its bind variables a value ([`gives`]).
+pub(super) fn given_values(text: &str) -> Vec<bool> {
+    gives(text).into_iter().map(|g| g != Gives::Not).collect()
+}
+
 /// For each bind variable of the block of PL/SQL (or CALL) `text`, in the order in which OCI takes
 /// them by position (each name once, from its first place), whether the block may give it a value:
 /// it is followed, after its indicator and a subscript, by `:=`; it follows INTO (of SELECT, FETCH,
 /// RETURNING, EXECUTE IMMEDIATE) or OUT (of USING); or it is an argument of a call which is no
 /// function of SQL that only reads its arguments (a procedure or function may have OUT
-/// parameters). Elsewhere, as in an expression or VALUES, the block only reads it. What is not
+/// parameters), also by a quoted name ("MyProc"), one of a schema or package, or one with a database link. Elsewhere, as in an expression or VALUES, the block only reads it. What is not
 /// known counts as given a value, so that USQ051 refuses rather than misses a cut (`usq051_before`).
-pub(super) fn given_values(text: &str) -> Vec<bool> {
+/// The functions of UTL_RAW have only IN parameters (PL/SQL Packages and Types Reference 19, UTL_RAW).
+fn gives(text: &str) -> Vec<Gives> {
     const READ_ONLY: &[&str] = &[
         "ABS", "ASCII", "ASCIISTR", "AVG", "CAST", "CEIL", "CHR", "COALESCE", "CONCAT", "CONVERT", "COUNT", "DECODE", "DUMP", "FLOOR",
-        "GREATEST", "HEXTORAW", "INITCAP", "INSTR", "INSTRB", "LEAST", "LENGTH", "LENGTHB", "LOWER", "LPAD", "LTRIM", "MAX", "MIN",
+        "GREATEST", "HEXTORAW", "INITCAP", "INSTR", "INSTRB", "LEAST", "LENGTH", "LENGTHB", "LISTAGG", "LOWER", "LPAD", "LTRIM", "MAX", "MIN",
         "MOD", "NULLIF", "NVL", "NVL2", "POWER", "RAWTOHEX", "REGEXP_INSTR", "REGEXP_LIKE", "REGEXP_REPLACE", "REGEXP_SUBSTR",
-        "REPLACE", "ROUND", "RPAD", "RTRIM", "SIGN", "SQRT", "SUBSTR", "SUBSTRB", "SUM", "TO_CHAR", "TO_DATE", "TO_MULTI_BYTE",
+        "REPLACE", "ROUND", "RPAD", "RTRIM", "SIGN", "SQRT", "SUBSTR", "SUBSTRB", "SUM", "SYS_CONNECT_BY_PATH", "TO_CHAR", "TO_DATE", "TO_MULTI_BYTE",
         "TO_NCHAR", "TO_NUMBER", "TO_SINGLE_BYTE", "TO_TIMESTAMP", "TRANSLATE", "TRIM", "TRUNC", "UNISTR", "UPPER", "VSIZE",
-        "UTL_RAW.CAST_TO_RAW", "UTL_RAW.CAST_TO_VARCHAR2", "UTL_RAW.LENGTH",
+        "UTL_RAW.BIT_AND", "UTL_RAW.BIT_COMPLEMENT", "UTL_RAW.BIT_OR", "UTL_RAW.BIT_XOR", "UTL_RAW.CAST_FROM_BINARY_DOUBLE",
+        "UTL_RAW.CAST_FROM_BINARY_FLOAT", "UTL_RAW.CAST_FROM_BINARY_INTEGER", "UTL_RAW.CAST_FROM_NUMBER", "UTL_RAW.CAST_TO_BINARY_DOUBLE",
+        "UTL_RAW.CAST_TO_BINARY_FLOAT", "UTL_RAW.CAST_TO_BINARY_INTEGER", "UTL_RAW.CAST_TO_NUMBER", "UTL_RAW.CAST_TO_NVARCHAR2",
+        "UTL_RAW.CAST_TO_RAW", "UTL_RAW.CAST_TO_VARCHAR2", "UTL_RAW.COMPARE", "UTL_RAW.CONCAT", "UTL_RAW.CONVERT", "UTL_RAW.COPIES",
+        "UTL_RAW.LENGTH", "UTL_RAW.OVERLAY", "UTL_RAW.REVERSE", "UTL_RAW.SUBSTR", "UTL_RAW.TRANSLATE", "UTL_RAW.TRANSLITERATE",
+        "UTL_RAW.XRANGE",
     ];
     // Words before a parenthesis which is no call.
     const NO_CALL: &[&str] = &[
@@ -1653,6 +1812,10 @@ pub(super) fn given_values(text: &str) -> Vec<bool> {
         Open,
         Close,
         End,
+        /// A quoted identifier.
+        Quoted,
+        /// The dot or @ (of a database link) of a name which is not in one piece.
+        Joint,
         Other,
     }
     let chars: Vec<char> = text.chars().collect();
@@ -1669,7 +1832,16 @@ pub(super) fn given_values(text: &str) -> Vec<bool> {
                     j += if chars[j] == c { 2 } else { 1 };
                 }
                 i = j + 1;
+                tokens.push(if c == '"' { Token::Quoted } else { Token::Other });
+            }
+            // The range of a loop, which joins no name.
+            '.' if chars.get(i + 1) == Some(&'.') => {
                 tokens.push(Token::Other);
+                i += 2;
+            }
+            '.' | '@' => {
+                tokens.push(Token::Joint);
+                i += 1;
             }
             '-' if chars.get(i + 1) == Some(&'-') => {
                 while i < chars.len() && chars[i] != '\n' {
@@ -1720,15 +1892,22 @@ pub(super) fn given_values(text: &str) -> Vec<bool> {
         }
     }
     let mut names: Vec<String> = Vec::new();
-    let mut given: Vec<bool> = Vec::new();
+    let mut given: Vec<Gives> = Vec::new();
     // For each open parenthesis, whether it is the arguments of a call which may give values.
     let mut calls: Vec<bool> = Vec::new();
     let mut into = false;
     for (p, token) in tokens.iter().enumerate() {
         match token {
             Token::Open => {
+                // The last piece of a name of more pieces, such as "S".LENGTH or P@LINK, is that of no function of SQL.
+                let joined = match p.checked_sub(2).map(|q| &tokens[q]) {
+                    Some(Token::Joint) => true,
+                    Some(Token::Word(w)) => w.ends_with('.') && !w.ends_with(".."),
+                    _ => false,
+                };
                 let call = match p.checked_sub(1).map(|q| &tokens[q]) {
-                    Some(Token::Word(w)) => !NO_CALL.contains(&w.as_str()) && !READ_ONLY.contains(&w.as_str()),
+                    Some(Token::Quoted) => true,
+                    Some(Token::Word(w)) => joined || !NO_CALL.contains(&w.as_str()) && !READ_ONLY.contains(&w.as_str()),
                     _ => false,
                 };
                 calls.push(call);
@@ -1760,9 +1939,13 @@ pub(super) fn given_values(text: &str) -> Vec<bool> {
                     }
                 }
                 let out = matches!(p.checked_sub(1).map(|q| &tokens[q]), Some(Token::Word(w)) if w == "OUT");
-                let gets = tokens.get(q) == Some(&Token::Assign) || into || out || calls.last() == Some(&true);
+                let gets = match () {
+                    _ if tokens.get(q) == Some(&Token::Assign) || into || out => Gives::Surely,
+                    _ if calls.last() == Some(&true) => Gives::Perhaps,
+                    _ => Gives::Not,
+                };
                 match names.iter().position(|n| n == name) {
-                    Some(at) => given[at] |= gets,
+                    Some(at) => given[at] = given[at].max(gets),
                     None => {
                         names.push(name.clone());
                         given.push(gets);
@@ -1853,15 +2036,16 @@ fn item_name_at(host: &str, n: u64) -> ItemName {
 /// What a block of PL/SQL with host tables gave back, for its host variables: one item for a
 /// scalar, and for a host table an item for each element which its PL/SQL table has after the
 /// block, as `"EMP-NAME(1)"`. A host table of the block which is not bound to a parameter keeps
-/// its elements, as none comes back.
-fn table_sets<P>(back: Back, places: &[Option<usize>], given: &[Bound], hosts: &[&Host<P>]) -> Done<Vec<(ItemName, Option<Value>)>> {
+/// its elements, as none comes back. `columns`: what each host variable sent, for [`raw_kept`].
+fn table_sets<P>(back: Back, reads: &[bool], places: &[Option<usize>], columns: &[Vec<Bind>], given: &[Bound], hosts: &[&Host<P>]) -> Done<Vec<(ItemName, Option<Value>)>> {
     let mut sets = Vec::new();
-    for (p, b) in places.iter().zip(given) {
+    for (k, (p, b)) in places.iter().zip(given).enumerate() {
         let Some(i) = p else { continue };
         let host = hosts[*i].name.as_str();
         match b {
             // The database keeps it, as the cursor of its name.
             Bound::Cursor(_) => {}
+            Bound::One(b) if raw_kept(reads, k, &columns[*i][0], b) => {}
             Bound::One(b) => {
                 let value = match &b.value {
                     None => None,
@@ -1869,11 +2053,20 @@ fn table_sets<P>(back: Back, places: &[Option<usize>], given: &[Bound], hosts: &
                 };
                 sets.push((item_name(host), value));
             }
-            Bound::Table { kind, elements } => {
+            Bound::Table { kind, elements, .. } => {
+                let kind = match kind {
+                    TableKind::Number => BindKind::Number,
+                    TableKind::Raw => BindKind::Raw,
+                    TableKind::Char | TableKind::Charf(_) | TableKind::Varchar2 => BindKind::Text,
+                };
                 for (j, e) in elements.iter().enumerate() {
+                    let after = Bind { value: e.clone(), kind, declared: 0 };
+                    if columns[*i].get(j).is_some_and(|before| raw_kept(reads, k, before, &after)) {
+                        continue;
+                    }
                     let value = match e {
                         None => None,
-                        Some(v) => Some(back.value(v, if *kind == TableKind::Number { BindKind::Number } else { BindKind::Text }).or_else(wrong)?),
+                        Some(v) => Some(back.value(v, kind).or_else(wrong)?),
                     };
                     sets.push((item_name_at(host, j as u64 + 1), value));
                 }
@@ -1899,11 +2092,15 @@ struct Back {
 
 impl Back {
     /// What a bind variable of `kind` got back, as a value; a number is ASCII, and a national text
-    /// its characters, from its AL16UTF16 (`BindKind::National`).
+    /// its characters, from its AL16UTF16 (`BindKind::National`); a RAW its bytes, from the hexadecimal
+    /// characters of the bind (Pro*COBOL Programmer's Guide 10.2, Table 4-9 on 4-31; T0526).
     fn value(self, chars: &Chars, kind: BindKind) -> Result<Value, String> {
         let number = kind == BindKind::Number;
         match (number, chars.ascii()) {
             _ if kind == BindKind::National => national_text(chars).map(Value::Text),
+            (_, t) if kind == BindKind::Raw => {
+                t.and_then(super::database::raw_bytes).map(Value::Bytes).ok_or_else(|| format!("internal error: the RAW which a block of PL/SQL gave back came as {chars:?}, which is not hexadecimal (Back::value)"))
+            }
             (false, _) if self.bytes => Ok(Value::Chars(chars.clone())),
             (false, _) => self.texts.received(chars).map(Value::Text),
             (true, Some(t)) => super::database::oracle_number(t).map(Value::Number).ok_or_else(|| format!("the number {t} which a block of PL/SQL gave back is no NUMBER of Oracle (SQL Language Reference 23, 2-12)")),
@@ -2057,6 +2254,31 @@ mod tests {
     /// with NLS_LANG in another character set than the database (Pro*COBOL Programmer's Guide 19c,
     /// 6.1.3.2 GUID-EDB24807; T0387): `:=`, INTO, OUT and the arguments of a call may; an
     /// expression, VALUES, a function of SQL which only reads, strings and comments do not.
+    /// T0526: the block which asks the database, by compiling only, whether a bind variable is an IN argument: DBMS_SQL.PARSE
+    /// runs only DDL statements (PL/SQL Packages and Types Reference 19, GUID-9723D6EA), and the actual parameter of OUT and IN
+    /// OUT must be a variable (PL/SQL Language Reference 19, Table 8-2). Quotes and comments stay. The same cases in Java:
+    /// `binds_a_block_may_give_values_in_java_guid_edb24807`; at a database `a_raw_in_a_block_or_call_t0526`.
+    #[test]
+    fn a_block_compiled_and_not_executed_guid_9723d6ea() {
+        let asked = |inner: &str| {
+            Some(format!(
+                "DECLARE C INTEGER := DBMS_SQL.OPEN_CURSOR; BEGIN DBMS_SQL.PARSE(C, '{inner}', DBMS_SQL.NATIVE); DBMS_SQL.CLOSE_CURSOR(C); \
+                 EXCEPTION WHEN OTHERS THEN DBMS_SQL.CLOSE_CURSOR(C); RAISE; END;"
+            ))
+        };
+        assert_eq!(
+            compiled_only("BEGIN P(:1, :2, 'it''s :1'); /* :1 */ END;", &[BindKind::Raw, BindKind::Number], 0),
+            asked("DECLARE COBALTITE_B2 NUMBER; BEGIN BEGIN P(HEXTORAW(''00''), COBALTITE_B2, ''it''''s :1''); /* :1 */ END;\nEND;")
+        );
+        assert_eq!(
+            compiled_only("CALL F(:1) INTO :2", &[BindKind::Raw, BindKind::Text], 0),
+            asked("DECLARE COBALTITE_B2 VARCHAR2(32767); BEGIN COBALTITE_B2 := F(HEXTORAW(''00''));\nEND;")
+        );
+        assert_eq!(compiled_only("CALL P(:1)", &[BindKind::Raw], 0), asked("BEGIN P(HEXTORAW(''00''));\nEND;"));
+        assert_eq!(compiled_only(&format!("BEGIN P(:1); /* {} */ END;", "x".repeat(32767)), &[BindKind::Raw], 0), None);
+        assert_eq!(gives("BEGIN P(:A); :B := F(:C); G(UPPER(:D)); END;"), [Gives::Perhaps, Gives::Surely, Gives::Perhaps, Gives::Not]);
+    }
+
     #[test]
     fn binds_a_block_may_give_values_guid_edb24807() {
         assert_eq!(given_values("BEGIN INSERT INTO T VALUES (:K, :H2); END;"), [false, false]);
@@ -2068,7 +2290,19 @@ mod tests {
         assert_eq!(given_values("BEGIN P(:A, UPPER(:B)); :C := F(:D); END;"), [true, false, true, true]);
         assert_eq!(given_values("BEGIN EXECUTE IMMEDIATE 'X' USING :A, OUT :B, IN OUT :C; END;"), [false, true, true]);
         assert_eq!(given_values("CALL PROC(:A)"), [true]);
+        assert_eq!(given_values("BEGIN :A := UTL_RAW.CONCAT(UTL_RAW.SUBSTR(:B, 1, 2), :C); END;"), [true, false, false]);
+        assert_eq!(given_values("BEGIN :A := UTL_RAW.REVERSE(:B); :C := UTL_RAW.COMPARE(:D, UTL_RAW.BIT_XOR(:E, :F)); END;"), [true, false, true, false, false, false]);
         assert_eq!(given_values("BEGIN IF (:A = ':B := 1') THEN NULL; END IF; -- :C := 1\n /* :D := 2 */ END;"), [false]);
+        // Names which are quoted, qualified or of a database link, and a comment or an end of line before the parenthesis (T0662).
+        assert_eq!(given_values("BEGIN \"MyProc\"(:A, UPPER(:B)); END;"), [true, false]);
+        assert_eq!(given_values("BEGIN S.\"MyProc\"(:A); \"S\".LENGTH(:B); S . \"P\" (:C); S.\nLENGTH(:D); END;"), [true, true, true, true]);
+        assert_eq!(given_values("BEGIN P@LINK(:A); \"P\"@\"Link\"(:B); S.P@REPLACE(:C); END;"), [true, true, true]);
+        assert_eq!(given_values("BEGIN \"MyProc\" /* ( */ -- (\n (:A); LENGTH\n(:B); \"P\"(A => :C); END;"), [true, false, true]);
+        assert_eq!(given_values("CALL \"MyProc\"(:A)"), [true]);
+        assert_eq!(given_values("BEGIN FOR I IN 1 .. LENGTH(:A) LOOP NULL; END LOOP; FOR I IN N.. LENGTH(:B) LOOP NULL; END LOOP; END;"), [false, false]);
+        // Functions of SQL which only read (SQL Language Reference 23, "LISTAGG", "SYS_CONNECT_BY_PATH"; T0626).
+        assert_eq!(given_values("BEGIN SELECT LISTAGG(X, :A) WITHIN GROUP (ORDER BY X), MAX(SYS_CONNECT_BY_PATH(X, :B)) INTO :C, :D FROM T CONNECT BY 1 = 0; END;"), [false, false, true, true]);
+        assert_eq!(given_values("BEGIN IF :A IN (:B) OR 'P' = (:C) THEN NULL; END IF; INSERT INTO \"T\" (\"C\") VALUES (:D); END;"), [false, false, false, false]);
     }
 
     /// The texts of ORA-06502 which are USQ051 (`usq051_after`), as Oracle Database Free 23.26.4

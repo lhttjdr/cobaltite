@@ -1,3 +1,6 @@
 SQLCODE        0
---- refused
-DPI-1019: buffer size of 16000 is too small
+SQLCODE        0
+LENGTH    16384
+THE SAME
+GIVEN
+SQLCODE        0

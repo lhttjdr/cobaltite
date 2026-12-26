@@ -1,11 +1,13 @@
        IDENTIFICATION DIVISION.
        PROGRAM-ID. SJISBLKL.
-      * A host table of VARCHAR2 in a block of PL/SQL whose element has
-      * 16384 bytes. At a database in JA16SJIS Java sends the elements
-      * as the hexadecimal characters of their bytes, two for each, in
-      * a VARCHAR2 of PL/SQL of at most 32767 bytes (PL/SQL Language
-      * Reference 19, VARCHAR2), so it refuses the block before it
-      * runs (.java.out, T0358).
+      * A host table of VARCHAR2 in a block of PL/SQL whose elements
+      * have 16384 bytes, more than the 8000 characters of JA16SJIS
+      * with which run binds shorter ones, so that it binds them with
+      * 16383 characters (T0569; before, DPI-1019). Java sends the
+      * elements as the hexadecimal characters of their bytes, two for
+      * each, in a VARCHAR2 of PL/SQL of at most 32767 bytes (PL/SQL
+      * Language Reference 19, VARCHAR2): the 16384th in a second one.
+      * The last byte given is the second of a character of two.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.
@@ -40,12 +42,17 @@
            MOVE 0 TO N.
            EXEC SQL EXECUTE
              BEGIN
-               :N := LENGTH(:ELEM(2));
+               :N := LENGTH(:ELEM(1));
+               :ELEM(2) := RPAD('c', 16382, 'd') ||
+                 TO_CHAR(UNISTR('\3042'));
              END;
            END-EXEC.
            PERFORM SHOW-CODE.
            MOVE N TO SHOWN-N.
            DISPLAY "LENGTH" SHOWN-N.
+           IF ELEM(1) = ALL "A" DISPLAY "THE SAME".
+           IF ELEM(2)(1:2) = "cd" AND ELEM(2)(16382:1) = "d"
+              AND ELEM(2)(16383:2) = X"82A0" DISPLAY "GIVEN".
            EXEC SQL COMMIT WORK RELEASE END-EXEC.
            PERFORM SHOW-CODE.
            STOP RUN.

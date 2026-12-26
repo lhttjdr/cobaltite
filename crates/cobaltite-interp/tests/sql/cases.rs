@@ -4402,8 +4402,8 @@ EXEC SQL INSERT INTO T VALUES (:U, :W, :B) END-EXEC.\n"
                 let (out, result, _) = run(&toml(row), &source);
                 unsigned_refused(&out, result, &format!("not supported: {of}, which has no sign: "), "no page gives it a number below 0");
             }
-            let (out, result, _) = run(&toml(["1", "1", "9223372036854776000.0"]), &source);
-            unsigned_refused(&out, result, "not supported: 9223372036854776000 into :B, which has no sign and 8 bytes: ", "(Pro*COBOL Programmer's Guide 10.2, 4-5)");
+            let (out, result, _) = run(&toml(["1", "1", "9223372036854775808.0"]), &source);
+            unsigned_refused(&out, result, "not supported: 9223372036854775808 into :B, which has no sign and 8 bytes: ", "(Pro*COBOL Programmer's Guide 10.2, 4-5)");
             for (row, of) in [(["65536", "1", "1"], "65536 does not fit into :U"), (["1", "4294967296", "1"], "4294967296 does not fit into :W")] {
                 let (out, result, _) = run(&toml(row), &source);
                 let failed = result.unwrap_err();
@@ -4503,6 +4503,35 @@ DISPLAY \"SENT\". ADD 1 TO B. EXEC SQL INSERT INTO T VALUES (:B) END-EXEC. DISPL
     }
 }
 
+/// The numbers of an answer keep all the digits which are written (T0653), as a NUMBER of 38 digits of a database does, which goes
+/// into an INTEGER of 8 bytes, a packed decimal and characters (Pro*COBOL Programmer's Guide 10.2, 4-5, 4-31, Table 4-9): an f64 gave
+/// 9223372036854776000 for the first and 123456789.12345679 for the second. Zeros at the end of a number are none of its value.
+#[test]
+fn numbers_of_answers_keep_their_digits_t0653_4_5_4_31() {
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}
+01 B PIC 9(18) COMP-5. EXEC SQL VAR B IS UNSIGNED END-EXEC. 01 D PIC S9(9)V9(9) COMP-3. 01 X PIC X(5).
+01 SHOWN PIC -(19)9. 01 SHOWN-D PIC -(10)9.9(9).
+PROCEDURE DIVISION.\nEXEC SQL SELECT A, B, C INTO :B, :D, :X FROM T END-EXEC.
+MOVE B TO SHOWN. DISPLAY SHOWN. MOVE D TO SHOWN-D. DISPLAY SHOWN-D. DISPLAY X \"*\".
+EXEC SQL INSERT INTO T VALUES (:B, :D) END-EXEC.\n"
+    );
+    for (row, b, d) in [
+        ("9223372036854775808.0, -123_456_789.123456789, 12.50", "9223372036854775808", "-123456789.123456789"),
+        ("9.223372036854775809e18, 1234567.89123456700, 1.250e1", "9223372036854775809", "1234567.891234567"),
+        ("9999999999999999999.00, 0.000000001, 125E-1", "9999999999999999999", "0.000000001"),
+    ] {
+        let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT A, B, C INTO ... FROM T", &format!("rows = [[{row}]]")));
+        let (out, result, described) = outcome_with(&toml, &source, Some(OracleOptions::default()));
+        assert_eq!(result, Ok(0), "{row}");
+        let shown: Vec<&str> = out.lines().map(str::trim).collect();
+        let padded = format!("{d}{}", "0".repeat(9 - d.split_once('.').unwrap().1.len()));
+        assert_eq!(shown, [b, padded.as_str(), "12.5 *"], "{row}");
+        assert_eq!(described.statements().last().unwrap().values[0], (":B".to_string(), Some(b.to_string())), "{row}");
+        assert_eq!(described.statements().last().unwrap().values[1], (":D".to_string(), Some(padded)), "{row}");
+    }
+}
+
 /// The refusal of a number of Oracle for a host variable which has no sign, before anything is shown.
 #[track_caller]
 fn unsigned_refused(out: &str, result: Result<i32, String>, what: &str, why: &str) {
@@ -4541,7 +4570,7 @@ PROCEDURE DIVISION.\nEXEC SQL SELECT V INTO :W FROM T5 END-EXEC. MOVE W-L TO SHO
                 (binary_answers("[1, 1, 1000000000000000000, 1]"), &source, String::new(), "1000000000000000000 into :D", 8),
                 (binary_answers("[1, 1, 1, 10000]"), &source, String::new(), "10000 into :U", 2),
                 (binary_answers("[1, 2, 3, 4]"), &source, shown(4), "10000 into ", 2),
-                (text.clone(), &varchar, String::new(), "10000 into W, ", 2),
+                (text.clone(), &varchar, String::new(), "10000 into the length field of :W, ", 2),
             ] {
                 let (out, result) = run(&toml, source, level);
                 let failed = result.unwrap_err();

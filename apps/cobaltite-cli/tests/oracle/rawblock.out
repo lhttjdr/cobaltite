@@ -1,0 +1,17 @@
+SQLCODE    0
+RG    4 [ABCD] RW [WXYZ] HX [41424344|5758595A   ]
+SQLCODE    0
+RG    2 [ABCD] RW [WXYZ] HX [4142                ]
+SQLCODE    0
+RG    2 [ABCD] RW [WXYZ] HX [4241|0              ]
+SQLCODE    0
+RG    0 [ABCD] RW [WXYZ] HX [EMPTY               ]
+SQLCODE    0
+RG    4 [CDAB] RW [ZYXW] HX [EMPTY               ]
+LG    4 [1234] LR [5678]
+SQLCODE    0
+RG    4 [CDAB] RW [ZYXW] HX [NULL                ]
+SQLCODE    0
+RG    4 [abcd] RW [ZYXW] HX [NULL                ]
+I1   -1
+I2    0

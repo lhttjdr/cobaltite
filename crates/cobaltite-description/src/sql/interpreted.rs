@@ -1121,13 +1121,14 @@ impl Database for Interpreted {
         for b in binds.iter() {
             given.push(match b {
                 Bound::One(b) => cobaltite_plsql::BlockBind::One(p.bind_in(b)?),
-                Bound::Table { kind, elements } => cobaltite_plsql::BlockBind::Table {
+                Bound::Table { kind, elements, .. } => cobaltite_plsql::BlockBind::Table {
                     kind: match kind {
                         TableKind::Number => cobaltite_plsql::TableKind::Number,
                         // A CHAR of the bytes of the element (T0387, T0391).
                         TableKind::Charf(n) => cobaltite_plsql::TableKind::Charf(*n),
                         TableKind::Char => cobaltite_plsql::TableKind::Char,
                         TableKind::Varchar2 => cobaltite_plsql::TableKind::Varchar2,
+                        TableKind::Raw => cobaltite_plsql::TableKind::Raw,
                     },
                     elements: elements.iter().map(|e| e.as_ref().map(|c| p.text(c)).transpose()).collect::<database::Answered<_>>()?,
                 },
@@ -1517,7 +1518,7 @@ mod tests {
         // to 6-13: a PL/SQL table of elements of its type), refused before the block runs: the
         // block gives the table no value, and the elements stay as they were.
         let mut db = Interpreted::new(Some(Box::new(InSet("JA16SJIS"))), 23);
-        let mut binds = [Bound::Table { kind: TableKind::Char, elements: vec![Some(Chars::utf8("a")), Some(Chars::utf8("\u{e9}"))] }];
+        let mut binds = [Bound::Table { kind: TableKind::Char, elements: vec![Some(Chars::utf8("a")), Some(Chars::utf8("\u{e9}"))], declared: 0 }];
         let e = db.execute_block(&Chars::utf8("BEGIN :T(1) := 'q'; END;"), &mut binds).unwrap_err();
         assert!(
             matches!(&e, database::Failed::Refused(m) if m.contains("the character \u{e9} (U+00E9) in an element of a host table, which the database character set JA16SJIS does not have as itself")),

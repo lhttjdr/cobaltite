@@ -316,6 +316,14 @@ after it as with `MOVE`. An edited item gets its characters as they are.
 A value has to fit: it is an error if characters or digits would be lost. `{ hex = "000C" }`
 gives the bytes as they are for any item, and needs exactly as many as that has.
 
+<a id="digits-of-numbers"></a>
+A number keeps all the digits which are written, up to 38, and is refused otherwise (T0653).
+
+- With a point or an exponent: `9223372036854775808.0`, `123456789.123456789`, `1.25e1`. Zeros at the end count for nothing, so `12.50` is 12.5.
+- An integer without a point has the 64 bits of TOML. A larger one is refused with its line; write it with `.0` at its end.
+- A number which needs more than 38 digits, those after the point included, is refused with its line.
+- The same in Java. Tests: `numbers_keep_their_digits_t0653`, `numbers_of_answers_keep_their_digits_t0653_4_5_4_31`, `numbers_with_too_many_digits_t0653`.
+
 With `CHARSET"EBCDIC"` of Micro Focus texts and numbers are put in EBCDIC, as all data; a text beyond ASCII is
 refused before the run starts ([compatibility](../../dialects/compatibility/README.md), `CHARSET"EBCDIC"`).
 

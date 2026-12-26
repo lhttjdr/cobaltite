@@ -59,9 +59,9 @@
 //!   in Java (`longwith-4182.java.out`). A host table of texts in a block goes in and comes back
 //!   as its bytes, X'4182' and X'8790' too, through a local table of the wrap of the block whose
 //!   elements go as hexadecimal characters (T0358, `blocktable-4182`, `blocktable-8790`); a block
-//!   which uses the table whole, an element of more than 16383 bytes (`blocktable-long`) and a
-//!   host table of CHARF in a block (`blocktable-charf`) are refused in Java
-//!   (`blocktable-whole.java.out`). Two cursor variables of one block stay readable when one is
+//!   which uses the table whole and a host table of CHARF in a block (`blocktable-charf`) are
+//!   refused in Java (`blocktable-whole.java.out`); elements of more than 16383 bytes go in two
+//!   parts (T0569, `blocktable-long`). Two cursor variables of one block stay readable when one is
 //!   closed (`curvar-shared`) or opened again by a block after COMMIT WORK (`curvar-commit`).
 //!   Refused in Java,
 //!   as the driver gives them only as characters and no wrap reaches them: CALL with a text,

@@ -994,3 +994,39 @@ OPEN 和定位语句的五个点被拒绝，因为检索过的 Micro Focus 页�
   - Yahoo! JAPAN，英文、日文和中文：找到上述页面；其余是关于其他数据库的。
   - Bing，英文和中文：只有无关主题的页面。
   - Google（429）和 DuckDuckGo 要求验证，没有通过。
+
+<a id="procobol-raw-bind-of-a-block-t0526"></a>
+
+## Pro\*COBOL：块的绑定大小与宿主变量大小（T0526，2026-12-26）
+
+没有页面说明 Pro\*COBOL 是否以数据项的大小绑定块的宿主变量。只有块给它更长的值并在块内读回时才看得出差别。由 T0659 决定。
+
+- **页面的内容**：绑定的大小由程序声明（OCI Programmer's Guide 19c，GUID-2A4C92CD）。更长的值为宿主变量截断，"with no exception"（Pro\*COBOL Programmer's Guide 26，6.1.3.2），但没有说明块自己读到什么。
+- **查找过**块中缓冲区或绑定的大小：Pro\*COBOL Programmer's Guide 10.2、19、23 和 26。它们给出 VARCHAR 的长度字段（10.2，6-1）、SQLDA 和 LOB 的缓冲区，以及 CONVBUFSZ 的转换缓冲区（19，4.12.2.1），没有给出这个大小。
+- **Cobaltite**：RAW 为 32767 字节，文本至少 8191 个字符，所以块完整读到更长的值。
+- **实测**（Oracle Database Free 23.26.4）：块给出的值比绑定多一个字节时，RAW 是 ORA-06502；NLS_LANG 与数据库字符集相同时文本也是 ORA-06502，即使块随后换成较短的值。NLS_LANG 为 JA16SJIS、数据库为 AL32UTF8 时，PL/SQL 给文本的空间更大，块读到整个值。
+- **测试**：`a_raw_bind_of_a_block_t0526` 固定以上各点。
+
+<a id="jdbc-plsql-tables-of-raw-t0656"></a>
+
+## 块中的 RAW 宿主表：LONG RAW 与 JDBC 驱动（T0656，2026-12-26）
+
+RAW、VARRAW 或 LONG VARRAW 的宿主表是 RAW 的 PL/SQL 表。LONG RAW 的宿主表被拒绝；块整体使用的宿主表被 Java 拒绝。
+
+- **LONG RAW**：Pro\*COBOL Programmer's Guide 10.2（6-11）、19、23 和 26 的表 6-1 "Legal Datatype Conversions" 有 RAW、VARRAW 和 LONG VARRAW 宿主表的行，没有 LONG RAW 的行。Pro\*C/C++ Programmer's Guide 19 的表 7-1 也没有。
+- **JDBC**："The database only exports a limited form of this to the client where the keys must be numeric, positive and dense and the values can be only numeric or string"（JDBC Java API Reference 19，`OraclePreparedStatement.setPlsqlIndexTable`）。同一页在 `elemMaxLen` 处提到 RAW，但没有说驱动接受这种表。
+- **没有采用**：`createOracleArray`（JDBC Developer's Guide 19，4.7）需要数据库中类型的名称，程序的块不给出这个名称。
+- **IN、OUT 还是 IN OUT**：在 Oracle Database Free 23.26.4 上，块只给元素赋值（`:=`、INTO、USING OUT、OUT 参数）时，表是 OUT；块在任何位置读取元素时，表是 IN OUT。作为 OUT 时，最后一个得到值的元素之前的元素返回 NULL，其后的元素不受影响。RAW、文本和数字都一样，JDBC 驱动绑定的表也一样。
+- **测试**：`a_host_table_of_raw_in_a_block_t0656` 和 `a_host_table_which_a_block_only_gives_values_t0656`（两个数据库）、`raw_route_host_tables_of_blocks_t0358`（Java 发送的文本）、`tests/oracle-refused/raw-table-block.cbl`。
+
+<a id="java-block-bind-size-t0626"></a>
+
+## Java 中块内文本绑定的大小（T0626，2026-12-26）
+
+没有页面写明 JDBC 驱动为文本绑定声明多大，也没有写明 PL/SQL 以多大把变量绑定到自己的语句。因此 Java 的做法由数据库检验，而不是由页面。
+
+- **页面的内容**：绑定的大小由程序声明（OCI Programmer's Guide 19c，GUID-2A4C92CD）。NVL 对字符数据给出 VARCHAR2（SQL Language Reference 23，"NVL"）。VARCHAR2 的 `||` 以 4000 个字符为限，MAX_STRING_SIZE = EXTENDED 时为 32767 个（"Concatenation Operator"）。
+- **查找过**：JDBC Developer's Guide 19 和 23，查 `defineParameterType`（没有）和 32767（只用于 PL/SQL 表的元素）；PL/SQL Language Reference 19 到 26。
+- **实测**，Oracle Database Free 23.26.4（T0623）：块的局部变量 VARCHAR2(32764) 的值为 10 字节时，语句得到的绑定最多 4000 字节。动态语句的 `USING` 中的宿主变量把自己绑定的大小交给语句，PL/SQL 的变量或参数则交出其值的大小（T0626）。
+- **分隔符**：LISTAGG 的分隔符和 SYS_CONNECT_BY_PATH 的字符（SQL Language Reference 23）保持原样，不加 NVL。
+- **测试**：`a_text_bind_in_sql_of_a_block_t0626`（tests/oracle.rs）比较 run 和 Java 的每种形式。

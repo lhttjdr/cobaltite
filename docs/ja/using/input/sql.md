@@ -189,7 +189,22 @@ COMP-5 のホスト変数には、PICTURE に関係なく、そのバイトに�
 - Programmer's Guide 10.2 の 4-31 ページの表 4-9 では、RAW と VARRAW は内部型 RAW と I/O です。その注 3 は文字型に 16 進形式を定めています。"RAW data is like CHAR data, except that Oracle assumes nothing about the meaning of RAW data and does no character set conversions"（23、4.1.2.15。VARRAW は 4.1.2.22）。
 - そのため、SELECT INTO、カーソルの FETCH、カーソル変数の最初の FETCH が RAW または LONG RAW の列をそのようなホスト変数に入れるとき、Cobaltite はその列を元の型のまま定義します。RETURNING ... INTO はそのようなホスト変数を RAW としてバインドし、バイトを受け取ります（T0516）。インタプリタ、コンパイルしたプログラム、Java で同じです。T0501 より前は 16 進文字として送り（DUMP は 23 ではなく型 1）、受け取るのも 16 進文字でした。
 - `PIC N` と同じく、カーソルの列は OPEN で一度だけ定義します。何も取り出す前に拒否するもの：同じカーソルの別の FETCH、または同じカーソル変数の最初の FETCH と違う種類のホスト変数に列を入れる FETCH（どちらの向きも）、そして別の FETCH がそのようなホスト変数に入れるカーソルから ANSI 記述子または SQLDA への FETCH。
-- ブロックの実行前に拒否するもの：PL/SQL ブロックの中のそのようなホスト変数（読むだけでも値を受け取るのでも）。Cobaltite はまだブロックの中でバインドしません（`tests/oracle-refused` の `raw-block`、T0516）。
+- 静的または動的な PL/SQL ブロックと CALL（INTO も）では、そのようなホスト変数は RAW として送られ、ブロックが与える値のバイトを受け取ります（T0526）。以前はブロックを拒否し、CALL は 16 進文字を与えていました。
+  - ホスト変数がそのまま持てない値は、ブロックの後、どのホスト変数も値を受け取る前に拒否します。ホスト変数より多いバイト（切り詰めを SQLWARN が知らせるかどうかを書いたページがないため。26、6.1.3.2、6.5.2）、固定長の `RAW` より少ないバイト（`USQ070`）、ブロックの前の `VARRAW` の長さフィールドより多いバイト（`USQ096`）です。`VARRAW` のデータより少ないバイトは後述の `USQ078` です。
+  - ブロックが読むだけのホスト変数は何も受け取らないので、`VARRAW` の長さより後のデータは元のままです。
+    - これはブロックのテキストから分かります。SQL の関数と `UTL_RAW` の関数の引数でも同じです。
+    - ほかのプロシージャやファンクションの引数では、長さフィールドがデータより小さいとき、Cobaltite はブロックの実行前にデータベースに尋ねます。`DBMS_SQL.PARSE` が、ホスト変数の位置を式に置き換えたブロックを、実行せずにコンパイルします。式を受け取るのは `IN` パラメータだけです（PL/SQL Packages and Types Reference 19、GUID-9723D6EA）。
+    - この方法で分からないもの：`OUT` と `IN OUT` のパラメータ、ホスト表やカーソル変数のあるブロック、PL/SQL のインタプリタ。このときそのような `VARRAW` は、ブロックがデータと同じ数のバイトを与えない限り、ブロックの後で `USQ078` になります。ホスト表のあるブロックで呼び出しの引数になる長さ 0 の `VARRAW` は、ドライバが `NULL` を返すため、Java が `USQ078` ではなく別のメッセージで拒否します（T0662）。
+    - Java は `CALL` の `IN` 引数を呼び出しの後で拒否します。ドライバが `NULL` を返すためで、どの種類のホスト変数でも同じです。
+  - ブロックの中では、ホスト変数より長い値をそのまま読み返せます。Cobaltite は項目の大きさではなく、RAW を 32767 バイト、テキストを 8191 文字以上でバインドするためです。Pro\*COBOL が使う大きさを書いたページはありません（[証拠](../../evidence/sql.md#procobol-raw-bind-of-a-block-t0526)、T0659）。
+  - ブロックの中の 32767 バイトを超える `LONG RAW` は LONG RAW として送られ、PL/SQL はそれを RAW として受け取りません（ORA-06502、Oracle Database Free 23.26.4 で実測）。Java はブロックを送る前に拒否します。
+  - ブロックの中の `RAW`、`VARRAW`、`LONG VARRAW` のホスト表は、表 6-1（10.2、6-11）のとおり RAW の PL/SQL 表です。`ARRAYLEN` も使えます（T0656）。各要素はそのバイトを受け取り、拒否するものと元のまま残すものは上と同じです。
+    - 読むだけかどうかは表全体で判断します。ブロックがある要素を読み、一つの要素に値を与えると、すべての要素が戻ります。データより少ないバイトを持つ別の `VARRAW` の要素は `USQ078`、長さが 0 の要素は NULL で、標識変数がなければ ORA-01405 です。どちらもブロックの実行後に起こります。
+    - データベースの場合、要素に値を与えるだけで、どの要素も読まないブロックでは、表は OUT になります。テキストと数値のホスト表も同じです。値を得た最後の要素より前にあって、自分は値を得なかった要素は NULL で戻り、それより後の要素はそのままです（[実測](../../evidence/sql.md#jdbc-plsql-tables-of-raw-t0656)）。
+    - ブロックの実行前に拒否するもの：表 6-1 に行のない `LONG RAW` のホスト表と、PL/SQL の RAW の上限である 32767 バイトを超える要素。
+    - Java だけは、要素ではなく、プロシージャの引数などとしてブロックが全体を使うホスト表を拒否します。JDBC ドライバがバインドする PL/SQL 表の値は "can be only numeric or string" だからです（[証拠](../../evidence/sql.md#jdbc-plsql-tables-of-raw-t0656)）。
+    - テスト：`tests/oracle/rawtable.cbl` と `tests/oracle.rs` の `a_host_table_of_raw_in_a_block_t0656` と `a_host_table_which_a_block_only_gives_values_t0656`。`LONG RAW` は `tests/oracle-refused` の `raw-table-block`。
+  - テスト：`tests/oracle/rawblock.cbl`（run、コンパイル、Java、PL/SQL のインタプリタ、答え）、`tests/oracle.rs` の `a_raw_in_a_block_or_call_t0526`、`sql/oracle.rs` の `a_raw_bind_of_a_block_t0526`、`tests/oracle-refused` の `raw-block`、`raw-block-longer`、`raw-block-shorter`、`raw-block-rest`。
 - ANSI 記述子の項目で DATA が TYPE VARRAW（15）、RAW（23）、LONG RAW（24）、LONG VARRAW（95）のものも、RAW の列をバイトとして受け取ります（Oracle のコード、TYPE_CODE=ORACLE、10.2、10-9 ページの表 10-3）。TYPE は FETCH のときにしか分からず、そのとき OPEN は列をテキストとして定義済みなので、その 16 進文字をバイトに戻します。両者は正確に対応します（注 3）。同じカーソルの後の FETCH が文字の項目や PIC X のホスト変数に入れるときは 16 進文字を受け取ります（T0519。`tests/oracle/ansiraw.cbl`、run、コンパイル、Java、答え）。T0519 より前はこれらの項目も 16 進文字を受け取っていました。
 - DATA のない ANSI 記述子の項目（GET DESCRIPTOR で読むもの）は、TYPE が上の四つのどれか（TYPE_CODE=ANSI ではその負の値）のとき、RAW の列をバイトとして保ちます。TYPE は「ホスト変数の外部型」だからです（10.2、10-12）。T0525 より前はこれらの項目は 16 進文字を保っていました。
   - LENGTH はバイトで数えます。それより長い RAW は切り詰め、INDICATOR はその長さになり、SQLWARN1 を立てます。
@@ -197,7 +212,7 @@ COMP-5 のホスト変数には、PICTURE に関係なく、そのバイトに�
   - テスト：`tests/oracle/ansiraw-get.cbl` と TYPE_CODE=ANSI の `ansiraw-get-ansi.cbl`（run、コンパイル、Java、答え）、`tests/oracle-sjis/raw-descriptor-long.cbl`（JA16SJIS のデータベースで LONG と並べて）、`ansi_raw_items_without_data_10_12_4_31`（インタープリターと Java）。
 - SELDVTYP が VARRAW（15）、RAW（23）、LONG RAW（24）、LONG VARRAW（95）の Method 4 の SQLDA のバッファは、RAW の列のバイトを EXEC SQL VAR の形式で受け取ります。「These codes determine how Oracle data is converted when stored in the data buffers」（10.2、11-7。11-12 ページの表 11-2）だからです。後で SELDVTYP 1 で FETCH すると 16 進文字を受け取ります（T0525。`tests/oracle/sqldaraw.cbl`、run、コンパイル、Java、答え）。T0525 より前はこれらのバッファも 16 進文字を受け取っていました。
 - `VARRAW` や `LONG VARRAW` の集団項目（長さ項目とデータ、10.2、4-6、4-8。23、4.1.2.22）は、バイトを受け取り、その数を長さ項目に受け取ります。データベースでも答えの `{ hex = ... }` でも同じで、`PIC X(n)` のホスト変数と同じです（T0517。`crates/cobaltite-interp/tests/sql/cases.rs` の `varraw_groups_get_bytes_table_4_9_4_1_2_22`、run と Java、`varmf.cbl`）。
-- テスト：`apps/cobaltite-cli/tests/oracle/varmf.cbl`（SELECT INTO、カーソル、カーソル変数、RETURNING ... INTO、LONG RAW から LONG VARRAW、VARRAW の DUMP）、`tests/oracle-refused` の `raw-fetch-mixed`、`raw-variable-mixed`、`raw-variable-later`、`raw-descriptor-mixed`、`raw-block`（run、コンパイル、Java）、`sql/oracle.rs` の `raw_columns_into_raw_host_variables_are_bytes_table_4_9`。
+- テスト：`apps/cobaltite-cli/tests/oracle/varmf.cbl`（SELECT INTO、カーソル、カーソル変数、RETURNING ... INTO、LONG RAW から LONG VARRAW、VARRAW の DUMP）、`tests/oracle-refused` の `raw-fetch-mixed`、`raw-variable-mixed`、`raw-variable-later`、`raw-descriptor-mixed`（run、コンパイル、Java）、`sql/oracle.rs` の `raw_columns_into_raw_host_variables_are_bytes_table_4_9`。
 - ホスト変数より長い RAW（`VARRAW` や `LONG VARRAW` のデータ部、固定長の `RAW` や `LONG RAW`）は、入るバイトまで切り詰め、エラーにしません。SQLWARN0 と SQLWARN1 は 'W'、SQLSTATE は 01004 になり、標識変数には列の値の長さが入ります（10.2、4-18、4-19。DBMS=V7 または V8 では 7-4）。テキストと同じです（T0518）。
   - テキストと同じく拒否するもの：MODE=ORACLE で標識変数がないとき（4-20 と 5-5 が食い違う）、DBMS=V7 または V8 で標識変数の表がないホスト表（7-4 と 8.0.5 の 10-6 が食い違う）、そのようなバイトを返すブロック（26、6.1.3.2、6.5.2 は SQLWARN を述べていない）。
   - テスト：`crates/cobaltite-interp/tests/sql/cases.rs` の `raw_longer_than_its_host_variable_is_cut_4_18_4_19_7_4`（run と Java）、`tests/oracle` の `rawcut.cbl`（データベースと答え：run、コンパイル、Java）。

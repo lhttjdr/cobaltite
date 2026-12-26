@@ -92,6 +92,10 @@ plsql = "interpreter"
       - 再否则用其字节所需的字符数，数据库把它当作 LONG：块接受它，SQL 除了放入 LONG 或 CLOB 列以外以 ORA-01461 拒绝。
       - PIC N 的值同样处理，按 UTF-8：8191 个最多 4 字节的字符，否则为 LONG。
       - 块、SQL 语句、OPEN、RETURNING 以及 INSERT、UPDATE、DELETE 中的宿主表都适用，宿主表的各行取其最长值的大小。run 以前拒绝的 ODPI-C 的 DPI-1019（T0533）不会再出现。
+      - 块中 VARCHAR2 宿主表（6-10 至 6-13）的元素按其中最长的值和声明长度确定大小（T0569，`an_element_of_a_host_table_sized_to_it_t0569`）：
+        - 放得下时为 NLS_LANG 的 8000 个字符（按 CHAR 传送的表，如 EXEC SQL VAR STRING，为 2000 个），否则为 32767 字节内最多的字符数，32767 字节是 PL/SQL 的 VARCHAR2 的上限（PL/SQL Language Reference 19，"VARCHAR2 Data Type"）。
+        - 元素的字节数超过这些字符的字节数（AL32UTF8 为 32764，JA16SJIS 和 UTF8 为 32766，US7ASCII 为 32767）时，run 和 Java 都在块之前拒绝，超过 32767 字节的 CHARF 也一样：ODPI-C 没有用于表的动态缓冲区。以前元素超过 8000 个字符时 run 以 DPI-1019 结束。
+        - Java 还把恰好 32767 字节的元素（NLS_LANG 为 US7ASCII）作为尚不支持拒绝。
       - Java 做法相同，只有 JDBC 无法像 run 那样发送的值除外：块或 CALL 中超过 32767 字节的文本（Java 把它放在块的局部 VARCHAR2 中）和超过 32764 字节 UTF-8 的 PIC N（JDBC 以 NCLOB 发送）在发送任何内容之前作为 Java 中尚不支持拒绝，在默认级别和 `unguaranteed` 下都一样。
       - run 的结果不取决于 Oracle 是否共享之前以其他绑定长度执行过的同一语句文本的游标（T0605）。在 Oracle Database Free 23.26.4 上实测：动态 SQL 准备一次，以升序、降序和每次一个新文本的长度执行，覆盖 CHAR（PICX=CHARF）、VARCHAR2（PICX=VARCHAR2）、PIC N 和静态 SQL 中的 VARCHAR，NLS_LANG 取 US7ASCII、AL32UTF8 和 JA16SJIS，长度在 2000、4000、8191、16383 和 32767 字节附近。NLS_LANG 为 US7ASCII 时，静态的块（8191 到 32767 字节）和 INSERT（9000 到 40000 字节，包括插入 CLOB、宿主表和带 RETURNING 的）也一样。Java 与 run 的结果相同。
       - Java 把超过 16383 个字符（超过 32767 字节 AL16UTF16）的 PIC N 在发送该语句之前作为 Java 中尚不支持拒绝，在默认级别和 `unguaranteed` 下都一样。run 把它作为 NVARCHAR2 发送，Oracle 拒绝（ORA-01460、ORA-01461）。JDBC 驱动把它作为 LONG 发送：插入 LONG 列时，新游标上得到一行，与较短的值共享的游标上是 ORA-01401。
@@ -114,8 +118,11 @@ plsql = "interpreter"
       - 在 SQL 中，含绑定的表达式能有多长，由绑定的大小而不是它的值决定（T0623，在 Oracle Database Free 23.26.4、MAX_STRING_SIZE=STANDARD 上实测）。绑定在数据库字符集中超过 4000 字节时，`:1 || x` 最多给出 32767 字节；较小时，`||` 的结果超过 4000 字节就是 ORA-01489，RPAD 则把结果无错截断为 4000 字节。
         - run 把文本和 PIC N（包括 NULL）绑定为超过 4000 字节的绑定，把 CHARF 绑定为其宿主变量大小的 CHAR：n 字节按 NLS_LANG 的 n 个最宽字符计算；NLS_LANG 与数据库字符集不同时，在 AL32UTF8 的数据库下再乘以 3，在 JA16SJIS 下乘以 2。
         - Java 在查询、INSERT、宿主表和 RETURNING 中，以及对 ANSI 描述符或 SQLDA 的项（包括 NULL），用相同的大小绑定。
-        - Java 尚未做到：在 PL/SQL 块内的 SQL 语句中，短文本按其值的大小绑定，所以 run 给出较长文本的地方，Java 给出 ORA-01489 或截断为 4000 字节的文本。NLS_LANG 和数据库都是 AL32UTF8 时，块外的 SQL 对 1001 到 2000 字节、不是有效 UTF-8 的 CHARF 也是如此。
-        - 测试：`the_declared_size_of_a_text_bind_t0623`（tests/oracle.rs），它也固定了这两处差距。
+        - 在 PL/SQL 块内的 SQL 语句中，Java 把文本放在块的变量里，PL/SQL 按其值绑定该变量。语句含有 `||` 或 RPAD、REPLACE 等函数时，Java 把它与一个 32764 字节绑定的空文本一起放进 NVL，使该语句具有同样的上限（T0626）。
+        - 块中的动态语句也通过 `EXECUTE IMMEDIATE` 或 `OPEN` 的 `USING` 得到绑定的大小。Java 在那里绑定宿主变量本身（T0626）。
+        - NLS_LANG 和数据库都是 AL32UTF8 时，块外的 SQL 对 1001 到 2000 字节、不是有效 UTF-8 的 CHARF（Java 把它放进到 CHAR 的 CAST 中发送）也这样做。
+        - Java 尚未做到，并在执行任何内容之前拒绝（T0626）：这样的 CHARF 位于产生较长文本的表达式中的其他函数或 CASE 内，或其 `||` 被比较；以及在块中，`GROUP BY`（或带 `DISTINCT` 的 `ORDER BY`）里的文本同时出现在产生较长文本的语句的其他位置；以及可能产生较长文本的动态语句的 `USING` 中的文本，如果块可能给它赋值。
+        - 测试：`the_declared_size_of_a_text_bind_t0623` 和 `a_text_bind_in_sql_of_a_block_t0626`（tests/oracle.rs），`a_text_bind_in_sql_of_a_block_in_java_t0626`（cobaltite-java）。
       - 测试：`a_shared_cursor_with_binds_of_other_lengths_t0605` 和 `a_text_in_the_set_of_the_database_t0605`（tests/oracle.rs；后者在 AL32UTF8 和 JA16SJIS 的数据库上使用一、二、三字节的字符）。
       - 测试：`a_text_bind_sized_to_its_value_guid_2a4c92cd`（tests/oracle.rs，在 Oracle Database Free 23.26.4 上以 US7ASCII 的 NLS_LANG 实测）；`a_text_bind_is_sized_to_its_value_guid_2a4c92cd`（cobaltite-description）和 Java 的探测检查这些大小。
     - 过程给出的值超过 PL/SQL 所有字节数的 CALL，在其值返回之前作为不支持拒绝（DPI-1037 和 ORA-01406）。run 和 Java 相同；这不是策略的点（在默认级别和 `unguaranteed` 下测试；T0533，测试 `a_text_bind_cut_usq056_with_the_database_t0506`，tests/oracle.rs）。
@@ -188,7 +195,7 @@ PROXY_USER = false        # false 表示 NULL
 块中的宿主表（Pro\*COBOL Programmer's Guide 10.2，6-10 至 6-13）是 `INDEX BY BINARY_INTEGER` 的 PL/SQL 表：宿主表的第 1 到第 n 个元素就是其 PL/SQL 表的第 1 到第 n 个元素，块返回的元素个数与执行后的 PL/SQL 表相同。
 
 - 块以 `:T(i)` 读写元素，块中的 SQL 语句也可以（作为值，或作为 `SELECT ... INTO` 的目标）；单独的 `:T` 是整个表（Pro\*COBOL 把它绑定到子程序的表）。解释器接受块中的 `:T(i)`，块的语法（SQL.kg：`plsqlHostParameter`，以及 `comparand` 和 SELECT 的 INTO 目标）也接受。
-- 元素类型与数据库绑定的一致（Pro\*COBOL Programmer's Guide 10.2，6-11，Table 6-1）：数值宿主表为 NUMBER，PIC X 宿主表（CHARF）为元素字节数的 CHAR（19c，4.1.2.2 GUID-C6E97CC3，6.6 GUID-F737A34F；T0387，T0391），其他按 CHAR 传送的文本（EXEC SQL VAR 的 STRING 等）为 CHAR(2000)，PICX=VARCHAR2 或 EXEC SQL VAR VARCHAR2 为 VARCHAR2(8000)。表之外的 CHARF 宿主变量在块中也是其字节数的 CHAR。
+- 元素类型与数据库绑定的一致（Pro\*COBOL Programmer's Guide 10.2，6-11，Table 6-1）：数值宿主表为 NUMBER，PIC X 宿主表（CHARF）为元素字节数的 CHAR（19c，4.1.2.2 GUID-C6E97CC3，6.6 GUID-F737A34F；T0387，T0391），其他按 CHAR 传送的文本（EXEC SQL VAR 的 STRING 等）为 CHAR(2000)，PICX=VARCHAR2 或 EXEC SQL VAR VARCHAR2 为 VARCHAR2(8000)；对长元素，解释器还没有数据库路径的更大的大小（T0569、T0570）。表之外的 CHARF 宿主变量在块中也是其字节数的 CHAR。
   - CHARF 元素或变量的值就是传来的值，带着数据项的尾随空格；块赋给它的值补空格到字节数，比较时按补空格语义（实测：对 PIC X(4)，"AB  " 的 `LENGTH(:T(1))` 为 4，`:T(2) := 'ZZ'` 和 `:C := 'Q'` 之后也为 4）。
   - 更长的值是 VALUE_ERROR，块的异常处理器可以捕获；结束了块的则与数据库一样是 `USQ051`（[未规定行为](../../unspecified-behaviour.md#exec-sql-的点)）。
   - 解释器按数据库字符集计算 CHAR 的字节数（见下），所以 NLS_LANG 与数据库字符集相同时（两者都是 JA16SJIS：PIC X(4) 中的 U+30A2 为 X'8341' 加两个空格；T0455），给这种变量或元素赋值的块照常执行。字符集不同时，可能给它赋值的块在执行前拒绝：默认级别由 `USQ051` 拒绝，`measured` 时由解释器拒绝，因为此时 Oracle 给 PL/SQL 的较大 CHAR 没有任何手册写明；只读取它们的块照常执行。测试：`a_charf_given_a_value_with_the_interpreter_at_this_database_t0391`（tests/oracle_sjis.rs），`a_database_in_ja16sjis_counts_the_bytes_of_its_set_t0455`（cobaltite-description）。

@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use oracle::sql_type::{Bfile, Blob, CharBytes, Clob, Lob, Nclob, OracleType, RefCursor, Timestamp, ToSql};
 use oracle::{Connection, Connector, ErrorKind, FetchMode, ResultSet, Row, SqlValue, Statement, StatementBuilder};
 
-use super::database::{national_chars, national_refused, national_text, Answered, Bind, BindKind, Bound, Chars, LobData, LobDone, LobInto, LobKind, LobOp, LobType, Database, Described, Failed, Returning, Scroll, SessionNls, TableKind};
+use super::database::{national_chars, national_refused, national_text, raw_bytes, Answered, Bind, BindKind, Bound, Chars, LobData, LobDone, LobInto, LobKind, LobOp, LobType, Database, Described, Failed, Returning, Scroll, SessionNls, TableKind};
 use super::interpreted::{client_bind, text_bind};
 use super::nls::Charset;
 use crate::{Cell, Value};
@@ -111,6 +111,17 @@ impl Oracle {
             // A text by the declared length of its host variable too (`given_chars`, T0571).
             BindKind::Text if plsql => {
                 let sent = Sent { value: SentValue::Chars(b.value.as_ref().map(|c| c.0.clone())), oratype: OracleType::Varchar2(given_chars(b, self.widest())) };
+                statement.bind(at, &sent).map_err(fail)
+            }
+            // A RAW by the most of a RAW of PL/SQL, 32767 bytes, as texts have at least 8191 characters: a value
+            // which the block gives and which is longer than the host variable comes back whole, so that it is
+            // refused (`Executing::fitted_bytes`) and not ORA-06502 of the size of the bind, which is the
+            // program's (OCI Programmer's Guide 19c, GUID-2A4C92CD; T0526).
+            BindKind::Raw if plsql => {
+                let mut sent = self.bound(b)?;
+                if let OracleType::Raw(size) = &mut sent.oratype {
+                    *size = (*size).max(DPI_MAX_BASIC_BUFFER_SIZE);
+                }
                 statement.bind(at, &sent).map_err(fail)
             }
             _ => {
@@ -282,24 +293,26 @@ impl Oracle {
     }
 
     /// As [`Oracle::cut_given`] for the elements of the host tables of VARCHAR2 of a block (`execute_block`),
-    /// bound as a PL/SQL table of VARCHAR2(8000), 8000 characters of NLS_LANG: where NLS_LANG is not the
+    /// bound as a PL/SQL table of VARCHAR2(8000), 8000 characters of NLS_LANG, or of more characters where the
+    /// elements need them (`table_size`, T0569): where NLS_LANG is not the
     /// database character set, Oracle Database Free 23.26.4 gives a longer value back cut to the whole
     /// characters within 8000 times the widest character of NLS_LANG (8000 bytes in US7ASCII, 16000 in
     /// JA16SJIS, 24000 in UTF8, 32000 in AL32UTF8) without an error, as it does a text (T0535,
     /// `host_tables_and_national_binds_in_each_character_set_t0535`); in the same set it does not cut. The
-    /// first element which may be a cut one is kept for USQ056, unless a scalar already is.
-    fn cut_given_elements(&mut self, text: &Chars, binds: &[Bound]) {
+    /// first element which may be a cut one is kept for USQ056, unless a scalar already is. `tables`: the
+    /// size of each host table as it was bound (`table_size`), 0 for another bind variable.
+    fn cut_given_elements(&mut self, text: &Chars, binds: &[Bound], tables: &[u32]) {
         if self.maybe_cut.is_some() || !self.charsets_differ() {
             return;
         }
         let widest = (client_bind(self.client.as_deref().unwrap_or("AL32UTF8")).unwrap_or(0) / TEXT_BIND) as usize;
-        let bind = TABLE_TEXT * widest;
         let given = super::to_database::given_values(&super::database::Texts(self.codec.0).shown(text));
         for (i, b) in binds.iter().enumerate() {
-            let Bound::Table { kind: TableKind::Varchar2, elements } = b else { continue };
+            let Bound::Table { kind: TableKind::Varchar2, elements, .. } = b else { continue };
             if !given.get(i).copied().unwrap_or(true) {
                 continue;
             }
+            let bind = tables.get(i).copied().unwrap_or(TABLE_TEXT) as usize * widest;
             if let Some(long) = elements.iter().flatten().map(|e| e.0.len()).find(|&n| widest > 0 && n + widest > bind) {
                 self.maybe_cut = Some((long, bind as u32));
                 return;
@@ -382,8 +395,66 @@ impl Codec {
 /// the UTF-8 of the connection, up to 4 bytes each (`national_given`, USQ068).
 const NATIONAL_BIND: u32 = 4 * TEXT_BIND;
 
-/// The characters of an element of a host table of VARCHAR2 in a block (`execute_block`, `cut_given_elements`).
-const TABLE_TEXT: usize = 8000;
+/// The characters of an element of a host table of VARCHAR2 in a block (`table_size`), where its elements
+/// need no more: 32000 bytes in AL32UTF8, 8000 in US7ASCII.
+const TABLE_TEXT: u32 = 8000;
+
+/// Those of a host table which goes as a table of CHAR and is no CHARF (`TableKind::Char`).
+const TABLE_CHAR: u32 = 2000;
+
+/// The size with which the elements of a host table of `kind` go into a block of PL/SQL (T0569): characters
+/// of a set whose characters have up to `widest` bytes for VARCHAR2 and CHAR, bytes for CHARF and RAW, 0 for a
+/// NUMBER. The size of a bind is the program's (OCI Programmer's Guide 19c, GUID-2A4C92CD). So
+/// `TABLE_TEXT` or `TABLE_CHAR` characters where the longest element and the `declared` bytes of one, up to
+/// which the block can give it a value (Pro*COBOL Programmer's Guide 10.2, VARCHAR2 on 4-7 and 4-8, as
+/// `given_chars`), fit them; else the most characters within the 32767 bytes of a buffer which is not
+/// dynamic. ODPI-C has no dynamic buffer for an array, and an element of a PL/SQL table of VARCHAR2 or CHAR
+/// has at most 32767 bytes (PL/SQL Language Reference 19, "VARCHAR2 Data Type"): a longer one is `Err`, the
+/// element (from 0), its bytes, and the most there are.
+fn table_size(kind: TableKind, elements: &[Option<Chars>], declared: u32, widest: u32) -> Result<u32, (usize, usize, u32)> {
+    let widest = widest.max(1);
+    let default = match kind {
+        TableKind::Number => return Ok(0),
+        TableKind::Charf(n) if n > DPI_MAX_BASIC_BUFFER_SIZE => return Err((0, n as usize, DPI_MAX_BASIC_BUFFER_SIZE)),
+        TableKind::Charf(n) => return Ok(n),
+        TableKind::Char => TABLE_CHAR,
+        TableKind::Varchar2 => TABLE_TEXT,
+        // Two hexadecimal characters for each byte. As a RAW which is no table (`bind_one`), by the most of a
+        // RAW of PL/SQL, 32767 bytes (PL/SQL Language Reference 19, Table 3-1), so that a longer value than the
+        // element comes back whole and is refused (T0656).
+        TableKind::Raw => {
+            let bytes = |e: &Option<Chars>| e.as_ref().map_or(0, |c| c.0.len() / 2);
+            return match elements.iter().position(|e| bytes(e) > DPI_MAX_BASIC_BUFFER_SIZE as usize) {
+                Some(i) => Err((i, bytes(&elements[i]), DPI_MAX_BASIC_BUFFER_SIZE)),
+                None => Ok(DPI_MAX_BASIC_BUFFER_SIZE),
+            };
+        }
+    };
+    let most = DPI_MAX_BASIC_BUFFER_SIZE / widest;
+    let bytes = |e: &Option<Chars>| e.as_ref().map_or(0, |c| c.0.len());
+    if let Some(i) = elements.iter().position(|e| bytes(e) > (most * widest) as usize) {
+        return Err((i, bytes(&elements[i]), most * widest));
+    }
+    let longest = elements.iter().map(bytes).max().unwrap_or(0).max(declared.min(most * widest) as usize);
+    Ok(if longest <= (default * widest) as usize { default } else { most })
+}
+
+/// The refusal of `table_size` for the element `j` (from 1) of the host table of the bind variable `i` (from 1),
+/// before the block is executed. ODPI-C refused it with DPI-1019 before T0569. Java says the same
+/// (`CobolDatabase.longElement`).
+fn long_element(kind: TableKind, i: usize, j: usize, bytes: usize, most: u32) -> String {
+    if kind == TableKind::Raw {
+        return format!(
+            "not supported with a database yet: the element {j} of the host table of the bind variable {i} of a block of PL/SQL has {bytes} bytes, more \
+             than the {most} of a RAW of PL/SQL (PL/SQL Language Reference 19, Table 3-1; T0656)"
+        );
+    }
+    format!(
+        "not supported with a database yet: the element {j} of the host table of the bind variable {i} of a block of PL/SQL has {bytes} bytes, more \
+         than the {most} of the largest buffer of whole characters of NLS_LANG with which Cobaltite binds an element of a PL/SQL table, which has at \
+         most 32767 bytes (PL/SQL Language Reference 19, \"VARCHAR2 Data Type\"; T0569)"
+    )
+}
 
 /// The bytes of a character of UTF-8 at most, in which the client sizes the buffer of an NVARCHAR2
 /// (`NATIONAL_BIND`).
@@ -531,17 +602,6 @@ fn lob_kind_of(kind: LobType) -> LobKind {
         LobType::Nclob => LobKind::Nclob,
         LobType::Bfile => LobKind::Bfile,
     }
-}
-
-/// A DATE as `Bind` has it, `YYYY-MM-DD HH:MI:SS` with `-` before a year BC.
-
-/// The bytes which a RAW bind variable gives as hexadecimal characters (the two digits of each
-/// byte); `None` if it is not that.
-fn raw_bytes(text: &str) -> Option<Vec<u8>> {
-    if text.len() % 2 != 0 {
-        return None;
-    }
-    (0..text.len()).step_by(2).map(|i| u8::from_str_radix(text.get(i..i + 2)?, 16).ok()).collect()
 }
 
 /// A DATE as `Bind` has it, `YYYY-MM-DD HH:MI:SS` with `-` before a year BC.
@@ -855,6 +915,16 @@ impl Database for Oracle {
             Bound::One(b) => Some(b),
             Bound::Table { .. } | Bound::Cursor(_) => None,
         }), true);
+        let widest = self.widest();
+        let mut tables = Vec::with_capacity(binds.len());
+        for (i, b) in binds.iter().enumerate() {
+            tables.push(match b {
+                Bound::Table { kind, elements, declared } => {
+                    table_size(*kind, elements, *declared, widest).map_err(|(j, bytes, most)| Failed::Refused(long_element(*kind, i + 1, j + 1, bytes, most)))?
+                }
+                Bound::One(_) | Bound::Cursor(_) => 0,
+            });
+        }
         let fail = self.codec.failer();
         let sql = text.0.clone();
         let c = self.connection()?;
@@ -868,19 +938,28 @@ impl Database for Oracle {
                     self.bind_one(&mut statement, i + 1, b, true)?;
                 }
                 Bound::Cursor(_) => statement.bind(i + 1, &OracleType::RefCursor).map_err(fail)?,
-                Bound::Table { kind, elements } => {
+                Bound::Table { kind, elements, .. } => {
                     // In the character set of the connection, as texts are (`Codec`).
                     let values: Vec<Option<&[u8]>> = elements.iter().map(|e| e.as_ref().map(|c| c.0.as_slice())).collect();
                     // CHARF as SQLT_AFC with `value_sz` of the bytes of an element and `maxarr_len`
                     // of the elements passed (Pro*COBOL Programmer's Guide 19c, 4.1.2.2
                     // GUID-C6E97CC3, 6.6 GUID-F737A34F, 6.6.1 GUID-FD098D13; T0387). The others
-                    // with sizes below the 32767 bytes of a variable which is not a dynamic bind,
-                    // with up to 4 bytes for a character.
+                    // with sizes of at most the 32767 bytes of a variable which is not a dynamic bind,
+                    // with up to 4 bytes for a character (`table_size`).
                     match kind {
                         TableKind::Charf(n) => statement.bind_char_array_bytes(i + 1, &values, *n).map_err(fail)?,
                         TableKind::Number => statement.bind_array_bytes(i + 1, &values, &OracleType::Number(0, 0)).map_err(fail)?,
-                        TableKind::Char => statement.bind_array_bytes(i + 1, &values, &OracleType::Char(2000)).map_err(fail)?,
-                        TableKind::Varchar2 => statement.bind_array_bytes(i + 1, &values, &OracleType::Varchar2(TABLE_TEXT as u32)).map_err(fail)?,
+                        TableKind::Char => statement.bind_array_bytes(i + 1, &values, &OracleType::Char(tables[i])).map_err(fail)?,
+                        TableKind::Varchar2 => statement.bind_array_bytes(i + 1, &values, &OracleType::Varchar2(tables[i])).map_err(fail)?,
+                        // The bytes, which Oracle takes with no conversion (Table 4-9 on 4-31).
+                        TableKind::Raw => {
+                            let raws: Vec<Option<Vec<u8>>> = elements
+                                .iter()
+                                .map(|e| e.as_ref().map(|c| c.ascii().and_then(raw_bytes).ok_or_else(|| Failed::Refused(format!("{c:?} is no RAW for the database")))).transpose())
+                                .collect::<Answered<_>>()?;
+                            let raws: Vec<Option<&[u8]>> = raws.iter().map(Option::as_deref).collect();
+                            statement.bind_array_bytes(i + 1, &raws, &OracleType::Raw(tables[i])).map_err(fail)?
+                        }
                     }
                 }
             }
@@ -896,9 +975,13 @@ impl Database for Oracle {
         for (i, b) in binds.iter_mut().enumerate() {
             match b {
                 Bound::One(b) => b.value = given_back(self.codec, &statement, i + 1, b)?,
-                Bound::Table { elements, .. } => {
+                Bound::Table { kind, elements, .. } => {
                     let got = statement.array_value_bytes(i + 1).map_err(fail)?;
-                    *elements = got.into_iter().map(|e| e.map(Chars)).collect();
+                    let chars = |bytes: Vec<u8>| match kind {
+                        TableKind::Raw => Chars::utf8(bytes.iter().map(|b| format!("{b:02X}")).collect::<String>()),
+                        _ => Chars(bytes),
+                    };
+                    *elements = got.into_iter().map(|e| e.map(&chars)).collect();
                 }
                 // One which the block did not open is NULL, and a FETCH from it gets what the
                 // database says of a cursor which is not open.
@@ -917,7 +1000,7 @@ impl Database for Oracle {
             Bound::One(b) => Some(b),
             Bound::Table { .. } | Bound::Cursor(_) => None,
         }), &sizes);
-        self.cut_given_elements(text, binds);
+        self.cut_given_elements(text, binds, &tables);
         self.national_given(text, binds.iter().map(|b| match b {
             Bound::One(b) => Some(b),
             Bound::Table { .. } | Bound::Cursor(_) => None,
@@ -1988,7 +2071,7 @@ mod plsql_cases {
                 let set = client.map_or("AL32UTF8", |c| c.name());
                 for block in &tables {
                     let Ok(text) = client.map_or_else(|| Ok(Chars::utf8(block)), |c| c.encode(block).map(Chars)) else { continue };
-                    let mut binds = [Bound::Table { kind: TableKind::Varchar2, elements: vec![None, None] }];
+                    let mut binds = [Bound::Table { kind: TableKind::Varchar2, elements: vec![None, None], declared: 0 }];
                     let r = db.execute_block(&text, &mut binds);
                     let len = match &binds[0] {
                         Bound::Table { elements, .. } => elements[0].as_ref().map(|c| c.0.len()),
@@ -2299,6 +2382,89 @@ mod in_the_character_set_of_nls_lang {
         db.disconnect().unwrap();
     }
 
+    /// T0526: what a RAW bind variable of a block of PL/SQL gets back (Pro*COBOL Programmer's Guide 10.2, Table 4-9 on
+    /// 4-31; the size of a bind is the program's, OCI Programmer's Guide 19c, GUID-2A4C92CD). `bind_one` binds it with
+    /// 32767 bytes, so a value of up to them comes back whole, a longer one than was sent too, and NULL. A bind of
+    /// just the 4 bytes of the host variable gives ORA-06502 for 5 (Oracle Database Free 23.26.4), which contradicts
+    /// "PL/SQL does not raise an exception" (Programmer's Guide 26, 6.1.3.2), so the runtime does not use that size.
+    ///
+    /// The second part has what a block reads back of a longer value than the host variable has, which it gives the
+    /// bind variable and then replaces by one which fits, with a bind of the size of the item and with that of the
+    /// runtime, for a RAW and a text: with the bind of the runtime the block reads all its bytes. With a bind of fewer bytes it is
+    /// ORA-06502 for a RAW, and for a text where NLS_LANG is the set of the database; with NLS_LANG in JA16SJIS PL/SQL
+    /// has more room for the text (USQ056) and reads one byte more. T0659 decides whether Pro*COBOL binds so.
+    #[test]
+    #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+    fn a_raw_bind_of_a_block_t0526() {
+        let mut db = sjis();
+        {
+            let c = db.connection().unwrap();
+            for (size, gives) in [(4, "3132"), (4, "31323334"), (4, "3132333435"), (32767, "3132333435")] {
+                let mut statement = c.statement(&format!("BEGIN :1 := HEXTORAW('{gives}'); END;")).build().unwrap();
+                statement.bind(1, &OracleType::Raw(size)).unwrap();
+                let done = statement.execute(&[]);
+                if size == 4 && gives.len() == 10 {
+                    assert!(done.as_ref().is_err_and(|e| e.to_string().contains("ORA-06502")), "RAW({size}) := {gives}: {done:?}");
+                    continue;
+                }
+                done.unwrap();
+                let got: Option<Vec<u8>> = statement.bind_value(1).unwrap();
+                assert_eq!(got.map(|b| b.iter().map(|b| format!("{b:02X}")).collect::<String>()).as_deref(), Some(gives), "RAW({size})");
+            }
+        }
+        let mut utf8 = Oracle::new(std::env::var("COBALTITE_ORACLE").unwrap(), Some(23));
+        utf8.connect("COBALTITE", "COBALTITE", None).unwrap();
+        for (db, same) in [(&db, false), (&utf8, true)] {
+            let c = db.connection().unwrap();
+            let raws = "BEGIN :1 := HEXTORAW('3132333435'); :2 := UTL_RAW.LENGTH(:1); :1 := HEXTORAW('31323334'); END;";
+            // One byte more than the bind of 4 characters has: 4 bytes each in AL32UTF8, 2 in JA16SJIS.
+            let n = if same { 17 } else { 9 };
+            let texts = &format!("BEGIN :1 := RPAD('a', {n}, 'b'); :2 := LENGTHB(:1); :1 := 'abcd'; END;");
+            for (block, size, whole) in [
+                (raws, OracleType::Raw(4), false),
+                (raws, OracleType::Raw(32767), true),
+                (texts, OracleType::Varchar2(4), !same),
+                (texts, OracleType::Varchar2(TEXT_BIND), true),
+            ] {
+                // Texts of their own, as Oracle shares the cursor of a block, with the sizes of its binds, between sessions (T0387).
+                let block = block.replace("BEGIN", if same { "BEGIN" } else { "BEGIN NULL;" });
+                let mut statement = c.statement(&block).build().unwrap();
+                statement.bind(1, &size).unwrap();
+                statement.bind(2, &OracleType::Number(0, 0)).unwrap();
+                let done = statement.execute(&[]);
+                if whole {
+                    done.unwrap();
+                    assert_eq!(statement.bind_value::<_, Option<i64>>(2).unwrap(), Some(if block.contains("RAW") { 5 } else { n }), "{size:?} {same}");
+                } else {
+                    assert!(done.as_ref().is_err_and(|e| e.to_string().contains("ORA-06502")), "{size:?} {same}: {done:?}");
+                }
+            }
+        }
+        for (kind, block) in [
+            (BindKind::Raw, "BEGIN :1 := HEXTORAW('3132333435'); :2 := UTL_RAW.LENGTH(:1); :1 := HEXTORAW('31323334'); END;"),
+            (BindKind::Text, "BEGIN :1 := '12345'; :2 := LENGTHB(:1); :1 := '31323334'; END;"),
+        ] {
+            let mut binds = [Bind { value: Some(Chars::from("31323334")), kind, declared: 4 }, Bind { value: None, kind: BindKind::Number, declared: 0 }];
+            db.execute(&Chars::from(block), &mut binds).unwrap_or_else(|e| panic!("{block}: {e:?}"));
+            assert_eq!(binds.map(|b| b.value.and_then(|c| c.ascii().map(String::from))), [Some("31323334".to_string()), Some("5".to_string())], "{block}");
+        }
+        let raw = |hex: Option<String>| Bind { value: hex.map(|h| Chars::from(h.as_str())), kind: BindKind::Raw, declared: 0 };
+        let long = "61".repeat(32767);
+        for (sent, block, expected) in [
+            (Some("0102ABFF".to_string()), "BEGIN :1 := UTL_RAW.REVERSE(:1); END;", Some("FFAB0201".to_string())),
+            (Some("01".to_string()), "BEGIN :1 := HEXTORAW('82A0FF00'); END;", Some("82A0FF00".to_string())),
+            (None, "BEGIN :1 := UTL_RAW.COPIES(HEXTORAW('61'), 32767); END;", Some(long.clone())),
+            (Some(long.clone()), "BEGIN IF UTL_RAW.LENGTH(:1) = 32767 THEN :1 := HEXTORAW('00'); END IF; END;", Some("00".to_string())),
+            (Some("01".to_string()), "BEGIN :1 := NULL; END;", None),
+            (Some("0102".to_string()), "BEGIN IF :1 IS NULL THEN NULL; END IF; END;", Some("0102".to_string())),
+        ] {
+            let mut binds = [raw(sent)];
+            db.execute(&Chars::from(block), &mut binds).unwrap_or_else(|e| panic!("{block}: {e:?}"));
+            assert_eq!(binds[0].value.as_ref().and_then(|c| c.ascii().map(String::from)), expected, "{block}");
+        }
+        db.disconnect().unwrap();
+    }
+
     /// A character which JA16SJIS does not have, of the private use planes 15 and 16, an emoji,
     /// or Thai of the BMP, goes to its replacement character X'8148' (Globalization Support Guide
     /// 19, GUID-372A5104: the database converts to the set of the client), measured on Oracle AI
@@ -2388,5 +2554,41 @@ mod sized_binds {
             .collect();
         assert_eq!(sized, [8191, 8191, 32767, 32767, 40000, 8191, 16383, 16383, 16384, 10922, 8191, 32767]);
         assert_eq!(given_chars(&Bind { value: None, kind: BindKind::Text, declared: 9000 }, 1), 32767);
+    }
+
+    /// T0569: the elements of a host table in a block (Pro*COBOL Programmer's Guide 10.2, 6-10 to 6-13) are bound by
+    /// the longest of them and by their declared length (VARCHAR2 on 4-8), as the size of a bind is the program's
+    /// (OCI Programmer's Guide 19c, GUID-2A4C92CD): 8000 characters (2000 for CHAR) where they fit, else the most
+    /// within 32767 bytes, the most of a VARCHAR2 of PL/SQL; a longer element is refused, by its place. Java has the
+    /// same numbers (`CobolDatabase.tableChars`, crates/cobaltite-java tests/sql.rs
+    /// `a_text_bind_where_nls_lang_is_another_set_guid_2a4c92cd`); at a database, cli tests/oracle.rs
+    /// `an_element_of_a_host_table_sized_to_it_t0569`.
+    #[test]
+    fn an_element_of_a_host_table_is_sized_to_the_longest_t0569() {
+        let size = |kind, bytes: usize, declared, widest| table_size(kind, &[None, Some(Chars(vec![b'a'; bytes])), Some(Chars(vec![b'b']))], declared, widest);
+        let sized: Vec<u32> = [(8000, 0, 1), (8001, 0, 1), (1, 8000, 1), (1, 8001, 1), (1, 40000, 1), (16000, 0, 2), (16001, 0, 2), (32766, 0, 2), (24001, 0, 3), (32000, 0, 4), (32001, 0, 4), (1, 40000, 4)]
+            .iter()
+            .map(|&(bytes, declared, widest)| size(TableKind::Varchar2, bytes, declared, widest).unwrap())
+            .collect();
+        assert_eq!(sized, [8000, 32767, 8000, 32767, 32767, 8000, 16383, 16383, 10922, 8000, 8191, 8191]);
+        assert_eq!(size(TableKind::Varchar2, 32767, 0, 2), Err((1, 32767, 32766)));
+        assert_eq!(size(TableKind::Varchar2, 32765, 0, 4), Err((1, 32765, 32764)));
+        assert_eq!([size(TableKind::Char, 2000, 0, 1), size(TableKind::Char, 2001, 0, 1), size(TableKind::Number, 3, 0, 1)], [Ok(2000), Ok(32767), Ok(0)]);
+        assert_eq!([size(TableKind::Charf(32767), 1, 0, 4), size(TableKind::Charf(32768), 1, 0, 4)], [Ok(32767), Err((0, 32768, 32767))]);
+    }
+
+    /// T0656: the elements of a host table of RAW (Pro*COBOL Programmer's Guide 10.2, 6-11, Table 6-1), which are two hexadecimal
+    /// characters for each byte here, are bound with the most of a RAW of PL/SQL (PL/SQL Language Reference 19, Table 3-1), whatever
+    /// NLS_LANG is; a longer one is refused by its place, as in Java (`CobolDatabase.longRawElement`, the same text in
+    /// crates/cobaltite-java tests/sql.rs `raw_route_host_tables_of_blocks_t0358`).
+    #[test]
+    fn an_element_of_a_raw_host_table_t0656() {
+        let size = |bytes: usize, widest| table_size(TableKind::Raw, &[None, Some(Chars(b"61".repeat(bytes)))], 0, widest);
+        assert_eq!([size(0, 1), size(4, 4), size(32767, 4), size(32768, 4)], [Ok(32767), Ok(32767), Ok(32767), Err((1, 32768, 32767))]);
+        assert_eq!(
+            long_element(TableKind::Raw, 2, 1, 32768, 32767),
+            "not supported with a database yet: the element 1 of the host table of the bind variable 2 of a block of PL/SQL has 32768 bytes, more than the 32767 of a \
+             RAW of PL/SQL (PL/SQL Language Reference 19, Table 3-1; T0656)"
+        );
     }
 }

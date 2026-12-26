@@ -1,0 +1,24 @@
+format = 1
+# What the blocks of rawtable.cbl give, as answers: the bytes of an element of RAW as { hex = ... } (T0656).
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "EXECUTE BEGIN :HX := RAWTOHEX(:RW ..."
+sqlcode = 0
+[sql.sets]
+HX = "82A0FF00|494A"
+
+[[sql]]
+statement = "EXECUTE BEGIN :RW(2) := UTL_RAW.REVERSE ..."
+sqlcode = 0
+[sql.sets]
+"RW(2)" = { hex = "44434241" }
+"RV(3)" = { hex = "6162634C" }
+"LV(1)" = { hex = "4F503132" }
+
+[[sql]]
+statement = "EXECUTE BEGIN BEGIN :HX := RAWTOHEX ..."
+sqlcode = 0
+[sql.sets]
+HX = "2A2A2A2ANO"
+"RA(1)" = { hex = "5A5A5A5A" }

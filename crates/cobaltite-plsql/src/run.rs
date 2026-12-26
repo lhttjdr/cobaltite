@@ -10563,6 +10563,8 @@ pub enum TableKind {
     /// A CHAR of this many bytes, those of the element.
     Charf(u32),
     Varchar2,
+    /// A RAW, with the hexadecimal characters of the bytes of each element, as [`BindKind::Raw`] (T0656).
+    Raw,
 }
 
 /// [`run`] for a block which host tables are passed to as well (Pro*COBOL Programmer's Guide
@@ -10978,7 +10980,7 @@ pub fn drop_object(text: &str, session: &mut Session, options: &Options) -> Answ
 }
 
 /// The element type of a host table of this kind, as the database binds it: NUMBER, CHAR of the
-/// bytes of the element for CHARF, CHAR(2000) or VARCHAR2(8000) (cobaltite-description
+/// bytes of the element for CHARF, CHAR(2000), VARCHAR2(8000) or RAW(32767) (cobaltite-description
 /// src/sql/oracle.rs, `bind_char_array_bytes` and `OracleType`).
 fn table_element(kind: TableKind) -> Type {
     match kind {
@@ -10986,6 +10988,7 @@ fn table_element(kind: TableKind) -> Type {
         TableKind::Charf(n) => Type::Char { size: n.max(1), chars: false },
         TableKind::Char => Type::Char { size: 2000, chars: false },
         TableKind::Varchar2 => Type::Varchar2 { size: 8000, chars: false },
+        TableKind::Raw => Type::Raw { size: 32767 },
     }
 }
 
@@ -11042,7 +11045,8 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
                     // has the bytes of the host element, with its trailing blanks (ledger
                     // T0384-afc.out: LENGTH(:T(1)) of "AB  " is 4).
                     (Some(t), TableKind::Char | TableKind::Charf(_)) if !t.is_empty() => Value::Char(t.clone()),
-                    (Some(t), TableKind::Varchar2) if !t.is_empty() => Value::Text(t.clone()),
+                    // A RAW is its hexadecimal characters here, as for `BindKind::Raw` below.
+                    (Some(t), TableKind::Varchar2 | TableKind::Raw) if !t.is_empty() => Value::Text(t.clone()),
                     (Some(_), _) => Value::Null,
                 };
                 map.insert(i as i32 + 1, value);
@@ -11101,7 +11105,9 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
                     Value::Text(hex)
                 }
             };
-            let size = b.value.as_deref().map_or(1, |t| (t.trim().len() / 2).max(1)) as u32;
+            // At least the 32767 bytes of a RAW of PL/SQL, as the database path binds it
+            // (cobaltite-description sql/oracle.rs, `bind_one`, T0526).
+            let size = b.value.as_deref().map_or(0, |t| t.trim().len() / 2).max(32767) as u32;
             (Type::Raw { size }, value)
         } else if let BindKind::Locator(_) = b.kind {
             // A locator of a LOB of the database (`BindKind::Locator`). Pro*COBOL takes a

@@ -305,6 +305,14 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 
 值必须放得下：如果会丢失字符或数字位，就是错误。`{ hex = "000C" }` 为任何数据项按原样给出字节，且字节数必须与该数据项的字节数完全相同。
 
+<a id="digits-of-numbers"></a>
+数字保留所写的全部数字位，最多 38 位，否则被拒绝（T0653）。
+
+- 带小数点或指数：`9223372036854775808.0`、`123456789.123456789`、`1.25e1`。末尾的零不计，因此 `12.50` 就是 12.5。
+- 不带小数点的整数为 TOML 的 64 位整数。更大的整数会被拒绝并指出行号；请在末尾加上 `.0`。
+- 需要超过 38 位（含小数点后的位数）的数字会被拒绝并指出行号。
+- Java 相同。测试：`numbers_keep_their_digits_t0653`、`numbers_of_answers_keep_their_digits_t0653_4_5_4_31`、`numbers_with_too_many_digits_t0653`。
+
 使用 Micro Focus 的 `CHARSET"EBCDIC"` 时，文本和数字和所有数据一样以 EBCDIC 放入；含 ASCII 以外字符的文本在运行开始前被拒绝（[兼容性](../../dialects/compatibility/README.md)，`CHARSET"EBCDIC"`）。
 
 <a id="texts-of-the-description"></a>

@@ -223,6 +223,26 @@ fn wrong_descriptions() {
     wrong("format = 1\n[[calls]]\nprogram = 'A'\nmissing = true\nreturn-code = 1", "in.toml, line 2: A is missing, so it cannot set anything");
 }
 
+/// The digits of a number of a description (T0653): all of them go into the item, and what cannot be kept is refused, not
+/// rounded: an integer beyond the 64 bits of TOML, and a number of more than 38 digits.
+#[test]
+fn numbers_keep_their_digits_t0653() {
+    let parameter = |n: &str| format!("[[parameters]]\nname = 'P'\nvalue = {n}");
+    let data = "LINKAGE SECTION. 01 P PIC S9(9)V9(9).";
+    check(&parameter("123456789.123456789"), data, " USING P. DISPLAY P.", "+123456789.123456789\n");
+    check(&parameter("-1.23456789123456789e8"), data, " USING P. DISPLAY P.", "-123456789.123456789\n");
+    let integer = |n: &str| format!("in.toml, line 4: {n} is too large for an integer of TOML, which has 64 bits with its sign: write it in decimal with .0 at its end, which keeps all its digits");
+    for n in ["9223372036854775808", "-9223372036854775809", "0x8000000000000000"] {
+        wrong(&format!("format = 1\n{}", parameter(n)), &integer(n));
+    }
+    for n in ["0.12345678901234567890123456789012345678", "123456789012345678901234567890123456789.0", "1e-38", "1e400", "-1e400", "100e2147483647", "1e99999999999", "1e-99999999999"] {
+        wrong(&format!("format = 1\n{}", parameter(n)), "in.toml, line 4: a number can have 38 digits, those after the point included, and this one needs more");
+    }
+    for n in ["inf", "nan"] {
+        wrong(&format!("format = 1\n{}", parameter(n)), "in.toml, line 4: value must be a text, a number, or bytes as { hex = \"00FF\" }");
+    }
+}
+
 /// COMP-5 of Micro Focus holds a number "to the largest binary number for which the allocated storage has space", whatever its
 /// PICTURE is (HRLHLHCLANU943; gor1gbCfj_mv7KpGDb7mTQ): what a called program sets, and what it returns, too, 65535 in an item
 /// without a sign (T0647).

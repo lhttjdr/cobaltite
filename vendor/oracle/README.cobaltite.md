@@ -115,7 +115,8 @@ functions with `&str` and `String` are unchanged.
   runtime of Cobaltite therefore connects with `Connector::stmt_cache_size(0)`.
 - `Statement::bind_array_bytes` and `Statement::array_value_bytes` (`src/statement.rs`): as
   `bind_array` and `array_value`, with the elements as bytes in the encoding of the connection
-  (`SqlValue::set_array_element_bytes`, `array_elements_bytes`).
+  (`SqlValue::set_array_element_bytes`, `array_elements_bytes`). An array of `OracleType::Raw` takes
+  and gives the bytes of its elements as they are (T0656).
 - `Statement::bind_char_array_bytes` (`src/statement.rs`, with `SqlValue::for_char_array_bind_bytes`
   and `SqlValue::new_var` in `src/sql_value.rs`): as `bind_array_bytes`, an array of CHAR whose
   size counts bytes (`sizeIsBytes` of `dpiConn_newVar`), not characters as `OracleType::Char(n)`

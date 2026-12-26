@@ -262,6 +262,37 @@ fn database_and_its_session_read_the_same_in_rust_and_java() {
     }
 }
 
+/// Numbers which a description cannot keep are refused with the same words (T0653), and those of 38 digits are taken
+/// by both: their digits are in `numbers_of_answers_keep_their_digits_t0653_4_5_4_31`.
+#[test]
+fn numbers_with_too_many_digits_t0653() {
+    let row = |n: &str| format!("[[sql]]\nstatement = 'SELECT A FROM T'\nrows = [[{n}]]\n");
+    let with = |n: &str| format!("[[sql]]\nstatement = 'INSERT INTO T VALUES (:A)'\nsqlcode = 0\nwith = {{ A = {n} }}\n");
+    let sets = |n: &str| format!("[[sql]]\nstatement = 'BEGIN P(:A); END;'\nsqlcode = 0\nsets = {{ A = {n} }}\n");
+    let result_sets = |n: &str| format!("[[sql]]\nstatement = 'CALL P'\nrows = [[1]]\nresult-sets = [[[{n}]]]\n");
+    let all: [fn(&str) -> String; 4] = [row, with, sets, result_sets];
+    for text in all {
+        for n in ["9223372036854775807", "9223372036854775808.0", "0.1234567890123456789012345678901234567", "1_0.5e3", "-0.0", "0e99999999999"] {
+            assert!(ours(&text(n)).starts_with("OK"), "{n}: {}", ours(&text(n)));
+            assert_eq!(theirs(&text(n)), ours(&text(n)), "{n}");
+        }
+        for (n, fragment) in [
+            ("9223372036854775808", "9223372036854775808 is too large for an integer of TOML"),
+            ("-9_223_372_036_854_775_809", "-9_223_372_036_854_775_809 is too large for an integer of TOML"),
+            ("0x8000000000000000", "0x8000000000000000 is too large for an integer of TOML"),
+            ("0.12345678901234567890123456789012345678", "a number can have 38 digits, those after the point included, and this one needs more"),
+            ("1e38", "a number can have 38 digits, those after the point included, and this one needs more"),
+            ("1e400", "a number can have 38 digits, those after the point included, and this one needs more"),
+            ("100e2147483647", "a number can have 38 digits, those after the point included, and this one needs more"),
+            ("1e-99999999999", "a number can have 38 digits, those after the point included, and this one needs more"),
+        ] {
+            let ours = ours(&text(n));
+            assert!(ours.starts_with("ERR ") && ours.contains(fragment) && (ours.contains("in.toml, line 4") || ours.contains("in.toml, line 5")), "{n}: {ours}");
+            assert_eq!(theirs(&text(n)), ours, "{n}");
+        }
+    }
+}
+
 /// IBM MQ: `[mq]`, which the interpreter and compiled programs take (communication.md, "IBM MQ:
 /// the mode \"ibm-mq\""; IBM MQ 9.4 q101640_, the calls), is refused by Java with a clear message:
 /// Java stays pure Java and has no client of IBM MQ, so a translated program makes no call of the

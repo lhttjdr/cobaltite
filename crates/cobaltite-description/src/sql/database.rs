@@ -96,7 +96,8 @@ pub struct Bind {
     /// goes in is shorter, as its trailing blanks do not go (Pro*COBOL Programmer's Guide 10.2,
     /// VARCHAR2 on 4-7 and 4-8, 4-23; T0571). 0 where only the value sizes the bind: a VARCHAR,
     /// whose length field the program sets to its maximum before the block (6-1, 6-2, 6-8), and
-    /// the other kinds.
+    /// the other kinds. For a RAW of EXEC SQL VAR VARRAW or LONG VARRAW the most of its data, which
+    /// sizes no bind, but tells whether the length field is less (`short_raw`, T0526).
     pub declared: u32,
 }
 
@@ -181,8 +182,9 @@ pub enum Bound {
     /// One host variable, as a [`Bind`].
     One(Bind),
     /// A host table: one value for each element which is passed, `None` for NULL, of the type
-    /// which Pro*COBOL binds it as.
-    Table { kind: TableKind, elements: Vec<Option<Chars>> },
+    /// which Pro*COBOL binds it as. `declared`: the bytes of an element of the host table for a text
+    /// which is no VARCHAR, else 0, as [`Bind::declared`] (T0569).
+    Table { kind: TableKind, elements: Vec<Option<Chars>>, declared: u32 },
     /// A cursor variable of SQL-CURSOR, a REF CURSOR which the block, or the procedure which it
     /// calls, opens (Pro*COBOL Programmer's Guide 10.2, 6-23, 6-24). It is passed not open, and
     /// after the block it is the cursor of this name, from which [`Database::fetch`] fetches until
@@ -205,6 +207,9 @@ pub enum TableKind {
     /// Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3; 6.6 GUID-F737A34F; T0387).
     Charf(u32),
     Varchar2,
+    /// A RAW, whose elements are the hexadecimal characters of their bytes, as [`BindKind::Raw`]: a host
+    /// table of EXEC SQL VAR ... IS RAW, VARRAW or LONG VARRAW (Table 6-1; T0656).
+    Raw,
 }
 
 /// The type of the LOB of a locator (Pro*COBOL Programmer's Guide 10.2, 13-2, 13-3).
@@ -892,11 +897,12 @@ impl Database for Logged {
             .map(|b| match b {
                 Bound::One(b) => bind_json(b),
                 Bound::Cursor(name) => Json::List(vec![Json::Text("cursor"), Json::Text(name)]),
-                Bound::Table { kind, elements } => {
+                Bound::Table { kind, elements, .. } => {
                     let kind = match kind {
                         TableKind::Number => "Number",
                         TableKind::Char | TableKind::Charf(_) => "Char",
                         TableKind::Varchar2 => "Varchar2",
+                        TableKind::Raw => "Raw",
                     };
                     Json::List(vec![Json::Text(kind), Json::List(elements.iter().map(|e| chars_json(e.as_ref())).collect())])
                 }
@@ -1187,6 +1193,15 @@ fn is_word(chars: &[char], i: usize, word: &str) -> bool {
         && chars.len() >= i + w.len()
         && chars[i..i + w.len()].iter().zip(&w).all(|(a, b)| a.eq_ignore_ascii_case(b))
         && chars.get(i + w.len()).is_none_or(|c| !is_name(c))
+}
+
+/// The bytes which a RAW bind variable gives as hexadecimal characters (the two digits of each
+/// byte); `None` if it is not that.
+pub(super) fn raw_bytes(text: &str) -> Option<Vec<u8>> {
+    if text.len() % 2 != 0 {
+        return None;
+    }
+    (0..text.len()).step_by(2).map(|i| u8::from_str_radix(text.get(i..i + 2)?, 16).ok()).collect()
 }
 
 /// A NUMBER of Oracle as the client gives it as a text: digits with a point, or with an exponent as
