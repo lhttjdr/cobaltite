@@ -1,7 +1,7 @@
 ---
 id: T0723
 title: Pro*COBOL - line rules for lines of copybooks and EXEC SQL INCLUDE members
-state: planned
+state: dropped
 priority: medium
 owner: procobol-engineer
 size: S
@@ -22,3 +22,4 @@ depends: []
 - 2026-12-26 18:40 pm: created.
 
 ## Result
+Already done by T0176 (lines of INCLUDE members) and T0177; COPY copybooks are not parsed by Pro*COBOL and stay unchecked.

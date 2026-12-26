@@ -9,7 +9,7 @@ estimate_h: 0.6
 actual_min: 0
 progress: 50
 depends: [T0689]
-updated: 2026-12-26 18:16
+updated: 2026-12-26 18:56
 ---
 
 ## Brief
@@ -26,6 +26,8 @@ MF:2.3U2 becomes MF:VC-2.3-U2 and so on (section 5): by a script, alone, right a
   - detect.rs: "from LEVEL-13 on", "VC-2.1 to VC-5.0" instead of "MFLEVEL ...". Tests for the text of today, which the script changes with it: versions_are_named in detect.rs, tests/detect.rs of the CLI.
   - Bare names in prose next to `MF:18` (diagrams.md en, zh, ja; project tests.rs; interp micro_focus_dbcs.rs) are changed too.
   - Tokenizer of .kg files (bash_style_tokens, cobaltite-core separation.rs), by reading: `VC-2.3-U2` is NOT one word. It is `VC-`, `2`, `.`, `3`, `-`, `U`, `2`. The rule `word` of the kg grammar joins `VC-2` and stops at the point, so `version` needs the edit of grammar.rs, which the script makes; with it the whole name is read. Test with the real tokenizer: marks_name_a_whole_product (kg tests/smoke.rs), whose names the script changes, so it proves this after the rename.
+
+- 2026-12-26 18:56 runtime-engineer: script committed as 14e0a0f49 in t0689-rules-data (time counted under T0689). Not run on the branch. On a copy of d65caeefe --write and --check end with 0 (292 files, 3231 lines). The renamed code was not compiled.
 
 ## Result
 

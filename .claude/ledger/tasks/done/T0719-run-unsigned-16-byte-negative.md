@@ -1,7 +1,7 @@
 ---
 id: T0719
 title: run gives a negative number for unsigned binary items of 16 bytes
-state: planned
+state: dropped
 priority: high
 owner: runtime-engineer
 size: S
@@ -22,3 +22,4 @@ Wrong result without a message. Found while T0650 was reviewed (`done/T0650-*.md
 - 2026-12-26 18:40 pm: created.
 
 ## Result
+Already done by T0655: a number of 2 ** 127 or more is refused where it is read (HIGHEST_BIT, tests in micro_focus.rs and rm_cobol.rs), read in the code 2026-12-26 18:40.

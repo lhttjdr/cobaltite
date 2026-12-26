@@ -19,9 +19,12 @@ Sort them first: a defect of cobaltite on Windows (candidates: file names of cov
 
 ## Time
 
+- 2026-12-26 18:38 → (open) runtime-engineer
+
 ## Log
 
 - 2026-12-26 17:50 pm: created; T0676 waits for this run for the test of its lock on Windows.
 - 2026-12-26 17:53 pm: the user allows running programs built on EC2 on this workstation, no compiling. In the next EC2 round set up the cross build (x86_64-pc-windows-gnu, mingw-w64); paths fixed at compile time (CARGO_BIN_EXE_*, CARGO_TARGET_TMPDIR) need a way to be given at run time. Then write the working commands into the skill ec2.
+- 2026-12-26 18:54 runtime-engineer: cross build works (win.sh, 1 min per crate set); sorted the 105 by cause: short names of the current folder (product: from_here), names of files in Java when platform = unix on Windows (product), COPY OF library in its case (product), path of cobconfig (product); the rest tests: drive letter in lists of UNIX, columns beyond 72, encoding of the JVM, CR LF, bash, toolchain 1.91.1 on GitHub against 1.100.1 on the box
 
 ## Result

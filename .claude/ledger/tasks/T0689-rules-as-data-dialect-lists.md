@@ -1,18 +1,19 @@
 ---
 id: T0689
 title: Rules as data - the DIALECT lists of Micro Focus into rule files
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 size: M
 estimate_h: 2.6
-actual_min: 42
-progress: 45
+actual_min: 61
+progress: 50
 started: 2026-12-26 17:31
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0689-rules-data
 branch: t0689-rules-data
-updated: 2026-12-26 18:25
+updated: 2026-12-26 18:56
 depends: [T0688]
+commits: [984fa29d3, 14e0a0f49, d65caeefe, f6184b768]
 ---
 
 ## Brief
@@ -28,7 +29,7 @@ Raised by the user on 2026-12-26: flaws of the design are fixed early, before mo
 - 2026-12-26 17:31 → 2026-12-26 17:53 runtime-engineer: 22 min, with the script of T0697
 - 2026-12-26 18:01 → 2026-12-26 18:16 runtime-engineer: 15 min, review points, with those of T0697
 - 2026-12-26 18:20 → 2026-12-26 18:25 runtime-engineer: 5 min, second review, A to C
-- 2026-12-26 18:37 → (open) runtime-engineer: EC2: baseline, tests, commits
+- 2026-12-26 18:37 → 2026-12-26 18:56 runtime-engineer: 19 min, EC2: baseline, tests, commits
 
 ## Log
 
@@ -55,7 +56,17 @@ Raised by the user on 2026-12-26: flaws of the design are fixed early, before mo
   - T0689-step0.patch and T0689.patch renewed; T0689-syntax-check.patch is unchanged. In order they give the worktree again.
 - 2026-12-26 18:25 runtime-engineer: for step 3: `since."level 11"` of the design (section 4) covers both lines, so the format needs no addition; the loader refuses a `stands-for` name as a key of `since` or `only` and points to `level 11`. Details and the test wanted: ## Review, second look.
 
+- 2026-12-26 18:56 runtime-engineer: EC2 round. Steps 0 and 1 proved and committed; progress 50: steps 0 and 1 of 0, 1, 3, 4.
+  - Baseline of 18:39 from bcccd3e02 with step 0 alone: hashes.tsv, 10505 rows, sha256 281f335b17ec056531870e2008cc7779028061d0f7f7810c7d42ace90ee6b778. Writing it takes 7 s, so nothing had to be cut.
+  - The new code gives the same hashes with COBALTITE_GOLDEN=full and without the write variable, before and after the syntax check.
+  - No fix was needed to compile. Changed since the review: only the docs of semantic-rules.md (en, zh, ja), where the task ids and the sentence on what moves step by step are gone.
+
 ## Result
+
+**Done, in review.** 984fa29d3 step 0 with the baseline; 14e0a0f49 the script of T0697 (not run); d65caeefe step 1; f6184b768 the check of `syntax`. Tests: `cargo check --workspace --tests` 0 warnings; at d65caeefe rules, grammars, project, kg 311/311, parser (dialects, reserved, detect, diagrams) 214/214, CLI (rules, copybooks, detect) 13/13 and versions_are_named; at f6184b768 rules and project 272/272, CLI (rules, detect) 7/7. Not run: the workspace, golden full, NIST (batch). Steps 3 and 4 are open.
+
+What follows was written before the round.
+
 
 Steps 0 and 1 and the check of `syntax` are code complete and unproved: nothing was compiled, the proof (options before and after equal) needs EC2.
 
