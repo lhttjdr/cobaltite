@@ -395,6 +395,29 @@ GEN-SQLCA 与程序自己的 SQLCODE 和 SQLSTATE（T0322）。GUID-F3AFCCF2 说
 - `reference/micro-focus/` 中所有版本的 Micro Focus 页面里的 `STDSQL`、`SQLCADE` 和 `SQLSTAT`：只有 GUID-F3AFCCF2 及其英文副本；SQLCADE 无处出现。
 - BKDBDBDATAS003、BKDBDBDATAS004：没有关于 SQLCODE 或 SQLSTATE 图形的内容。
 
+<a id="openesql-numbers-into-characters"></a>
+
+## OpenESQL：给字符宿主变量的数字
+
+没有页面说明 `PIC X` 宿主变量从数字得到什么，因此拒绝（[openesql.md](../using/input/openesql.md)）。
+
+- Visual COBOL 12.0：SELECT INTO（ahi1742952516498）写有 "The data type and length of the host variable must be compatible with the value assigned to it"；SQL/COBOL Data Type Mappings（uie1742952528511）中数字只对应数字宿主变量。
+- Visual COBOL 12.0 和 Enterprise Developer 10.0 的其他 OpenESQL 页面，查 "conversion" 和 "compatible"：没有关于把数字写成字符的内容。
+- Net Express 3.0、5.0、6.0 和 Server Express 4.0 SP2 的数据类型一章（`dbdtyp.htm`），查 "convert"、"conversion" 和 "compatible"：对 OpenESQL，只有日期和时间 "are converted to character representations"；其他类型要声明 "directly onto them" 对应的宿主变量。"the database engine is able to perform some sort of conversion" 只针对 COBSQL。
+- 网络，用浏览器：Bing（英文、日文、中文、`site:docs.rocketsoftware.com`）没有给出关于 OpenESQL 的页面；Yahoo! JAPAN 给出同一章的日文版；Google 和 DuckDuckGo 要求确认是人在搜索。
+
+<a id="procobol-configuration-files"></a>
+
+## Pro*COBOL：配置文件
+
+指南说明了文件的名称、位置、顺序，以及每行一个选项。没有指南在这种文件中写注释，也没有说明一行中的第二个选项会怎样（[配置文件](../using/input/procobol-options.md#procobol-configuration-files)）。
+
+- Programmer's Guide 8.0.5 至 26（26：14.3.1、14.3.2、14.4.3、14.8.8）：顺序、每行一个选项、不能嵌套。它们把 1.8 的文件称为 `pccob.cfg`。
+- Precompilers 1.8 第 6 章及其 Table 6-2，以及 Getting Started for Windows 8.1.6 至 10.2（2-2 或 2-3）：`pcccob.cfg`。两者一致，因此采用。"If the file is not found, you get a warning but the precompiler continues processing"（1.8，第 6 章）。
+- Developer's Guide to the Oracle Precompilers 26（`running-Oracle-precompilers.html`，Table 6-2 及其后的文字）：在多数 UNIX 系统上 `pcbcfg.cfg` "usually located in the $ORACLE_HOME/procob directory"，而 Pro\*COBOL 的 Programmer's Guide 写的是 `precomp/admin`。这里采用后者，因此从 8.0 起不读取 `procob` 中的文件；可以用 CONFIG= 指定它。
+- Getting Started for Windows 8.1.6 至 10.2：附带的 `pcbcfg.cfg` 中有 `COMP-5=` 和 `include=`。
+- Pro\*C/C++ 写有 "Any options entered on a line after the first option are ignored"：这是另一个预编译器，不作为 Pro\*COBOL 的证据。
+
 <a id="procobol-include-levels"></a>
 
 ## Pro*COBOL：多个级别的 INCLUDE=

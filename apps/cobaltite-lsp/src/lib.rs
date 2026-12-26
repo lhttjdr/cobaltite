@@ -320,7 +320,9 @@ impl Server {
     fn watch(&self) -> Result<()> {
         let any_case = |e: &str| e.chars().map(|c| format!("[{c}{}]", c.to_ascii_uppercase())).collect::<String>();
         let extensions = ["cpy", "copy", "cbl", "cob", "cobol", "pco"].map(any_case).join(",");
-        let watchers = [format!("**/{FILE_NAME}"), format!("**/*.{{{extensions}}}")]
+        // Those of Pro*COBOL are configuration files, which the settings are found from (Workspace::refresh).
+        let configuration = format!("**/*.{}", any_case("cfg"));
+        let watchers = [format!("**/{FILE_NAME}"), format!("**/*.{{{extensions}}}"), configuration]
             .map(|glob| FileSystemWatcher { glob_pattern: GlobPattern::String(glob), kind: None });
         let registration = Registration {
             id: "files".into(),
@@ -495,8 +497,11 @@ impl Server {
     fn files_changed(&mut self, files: &[Url]) -> Result<()> {
         let paths: Vec<PathBuf> = files.iter().filter_map(|u| u.to_file_path().ok()).collect();
         let names: Vec<String> = paths.iter().map(|p| canonical_name(p).to_string()).collect();
-        let again = self.projects.refresh(&names, is_open(&self.documents));
+        let (again, others) = self.projects.refresh(&names, is_open(&self.documents));
         self.analyze_again(&again);
+        // Also one which was saved together with a configuration file, and one which is no program of the project.
+        let has_others = |d: &&mut Document| d.root.as_ref().is_some_and(|r| others.contains(r));
+        self.documents.values_mut().filter(has_others).for_each(|d| d.analysis = None);
         if paths.iter().any(|p| p.file_name().is_some_and(|n| n == FILE_NAME)) {
             return self.reload();
         }

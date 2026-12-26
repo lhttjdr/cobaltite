@@ -32,7 +32,7 @@ impl Drop for Folder {
 
 /// The document on standard output, what is on standard error, and the exit code.
 fn run(folder: &Path, args: &[&str]) -> (Value, String, Option<i32>) {
-    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(folder).args(args).output().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").current_dir(folder).args(args).output().unwrap();
     let text = String::from_utf8(out.stdout).unwrap();
     let document: Value = serde_json::from_str(&text).unwrap_or_else(|e| panic!("{e}: {text}"));
     // Every diagnostic has one of the IDs (docs/using/json.md, "IDs").
@@ -116,7 +116,7 @@ fn text_which_cannot_be_parsed() {
 #[test]
 fn only_for_check_and_run() {
     let f = Folder::new("usage", &[("X.cbl", "")]);
-    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&f.0).args(["parse", "--json", "X.cbl"]).output().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").current_dir(&f.0).args(["parse", "--json", "X.cbl"]).output().unwrap();
     assert_eq!((out.status.code(), out.stdout.is_empty()), (Some(2), true));
     assert!(String::from_utf8_lossy(&out.stderr).starts_with("--json is only for check, lint, run and test."));
 }
@@ -125,7 +125,7 @@ fn only_for_check_and_run() {
 #[test]
 fn a_file_which_is_not_there() {
     let f = Folder::new("missing", &[("X.cbl", "")]);
-    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&f.0).args(["check", "--json", "NOT-THERE.cbl"]).output().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").current_dir(&f.0).args(["check", "--json", "NOT-THERE.cbl"]).output().unwrap();
     assert_eq!((out.status.code(), out.stdout.is_empty()), (Some(3), true));
 }
 
@@ -187,7 +187,7 @@ fn run_a_program_which_fails() {
     assert_eq!((&document["end"], &document["return_code"], &document["output"], &document["exit"]), (&json!("error"), &Value::Null, &json!("BEFORE\n"), &json!(3)));
     let failure = json!({ "text": "there is no program \"NOT-THERE\"", "id": null, "position": { "file": "FAILING.cpy", "line": 1, "column": 12, "copy": [{ "file": "FAIL.cbl", "line": 5, "column": 12 }] } });
     assert_eq!(document["failure"], failure);
-    let text = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&f.0).args(["run", "--preprocess", "FAIL.cbl"]).output().unwrap();
+    let text = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").current_dir(&f.0).args(["run", "--preprocess", "FAIL.cbl"]).output().unwrap();
     assert_eq!(text.status.code(), Some(3));
 }
 

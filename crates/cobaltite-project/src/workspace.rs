@@ -1,9 +1,10 @@
 //! An open project: its files, and the index of its programs.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
-use cobaltite_api::{CallEntry, ExecutedSql, FileIndex, IndexJob, Message, ProjectFile, ProjectFileKind};
+use cobaltite_api::{CallEntry, ExecutedSql, FileIndex, IndexJob, Message, ParserSettings, ProjectFile, ProjectFileKind};
 use serde::Serialize;
 
 use crate::{detect, Config, ConfigError, Project, FILE_NAME};
@@ -18,6 +19,12 @@ pub struct Workspace {
     executed: Vec<ExecutedSql>,
     /// Counts the changes to what the programs are made of.
     changes: usize,
+    /// The options of Pro*COBOL of the command line, for [`Workspace::jobs`].
+    command_line: Vec<String>,
+    /// The files which the settings of [`Workspace::jobs`] and [`Workspace::settings_of_text`] were found from, besides
+    /// `cobaltite.toml`, with all they had when they were read, `None` where one was not there: the configuration files
+    /// of Pro*COBOL (cobaltite_rules::oracle_config), those of the directives from outside the sources, and rule files.
+    settings_from: Mutex<BTreeMap<PathBuf, BTreeSet<Option<Vec<u8>>>>>,
 }
 
 /// A project as shown to the user.
@@ -64,7 +71,24 @@ impl Workspace {
             }
         };
         let files = project.files();
-        Ok(Workspace { project, config_text, files, index: BTreeMap::new(), proposal, executed: Vec::new(), changes: 0 })
+        Ok(Workspace {
+            project,
+            config_text,
+            files,
+            index: BTreeMap::new(),
+            proposal,
+            executed: Vec::new(),
+            changes: 0,
+            command_line: Vec::new(),
+            settings_from: Mutex::default(),
+        })
+    }
+
+    /// With options of Pro*COBOL from the command line (`--precompiler-option`), which come after those of the project
+    /// ([`Project::settings_with`]).
+    pub fn with_precompiler_options(mut self, command_line: &[String]) -> Workspace {
+        self.command_line = command_line.to_vec();
+        self
     }
 
     /// Opens a folder whose `cobaltite.toml` cannot be used with the default
@@ -79,6 +103,8 @@ impl Workspace {
             proposal: None,
             executed: Vec::new(),
             changes: 0,
+            command_line: Vec::new(),
+            settings_from: Mutex::default(),
         })
     }
 
@@ -180,10 +206,36 @@ impl Workspace {
     }
 
     pub fn jobs(&self, files: &[String]) -> Vec<IndexJob> {
-        files
-            .iter()
-            .map(|f| IndexJob { file: f.clone(), settings: self.project.settings_for(Path::new(f)) })
-            .collect()
+        let job = |f: &String| IndexJob { file: f.clone(), settings: self.project.settings_with(Path::new(f), &self.command_line) };
+        self.noting_files(|| files.iter().map(job).collect())
+    }
+
+    /// The settings for a file whose text in an editor is `text` ([`Project::settings_of_text`]). A change of the files
+    /// they are found from is seen by [`Workspace::refresh`], as for [`Workspace::jobs`].
+    pub fn settings_of_text(&self, file: &Path, text: &str) -> ParserSettings {
+        self.noting_files(|| self.project.settings_of_text(file, text))
+    }
+
+    /// Finds settings, and keeps what they are found from for [`Workspace::refresh`]: the bytes which were read, as a
+    /// file can be written while the settings are found, also between two programs.
+    pub(crate) fn noting_files<T>(&self, find: impl FnOnce() -> T) -> T {
+        let (found, read) = cobaltite_core::inputs::recorded(find);
+        let mut contents = read.contents;
+        let mut from = self.settings_from.lock().unwrap_or_else(|e| e.into_inner());
+        for file in read.files {
+            // One which was told without its bytes was not read, such as a second `cobol.dir`.
+            let had = contents.remove(&file).unwrap_or_else(|| BTreeSet::from([std::fs::read(&file).ok()]));
+            from.entry(file).or_default().extend(had);
+        }
+        found
+    }
+
+    /// Whether settings were found from a file with something else than it has now.
+    fn settings_changed(&self) -> bool {
+        self.settings_from.lock().unwrap_or_else(|e| e.into_inner()).iter().any(|(f, had)| {
+            let now = std::fs::read(f).ok();
+            had.iter().any(|h| *h != now)
+        })
     }
 
     pub fn programs(&self) -> Vec<String> {
@@ -205,7 +257,8 @@ impl Workspace {
         let programs = self.programs();
         let present: HashSet<&String> = programs.iter().collect();
         self.index.retain(|f, _| present.contains(f));
-        if *self.project.config() != before {
+        if *self.project.config() != before || self.settings_changed() {
+            self.settings_from = Mutex::default();
             self.index.clear();
             self.executed.clear();
             self.changes += 1;

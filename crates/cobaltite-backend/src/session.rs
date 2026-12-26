@@ -284,6 +284,11 @@ pub fn directives(settings: &ParserSettings) -> Result<Arc<Directives>, ApiError
 
 /// The options of Pro*COBOL from outside the sources, by the levels of the settings.
 pub fn oracle(settings: &ParserSettings) -> Result<OracleOptions, ApiError> {
+    // Settings which cannot be taken (ParserSettings::refused) give no options, as they give no rules: CONFIG= of a file
+    // which cannot be read is still among them.
+    if let Some(why) = settings.refused.first() {
+        return Err(ApiError::new(why.clone()));
+    }
     if settings.sql != SqlPrecompiler::Oracle {
         return match settings.precompiler_options.iter().all(Vec::is_empty) {
             true => Ok(OracleOptions::default()),
@@ -382,9 +387,10 @@ impl Session {
         set_thread_encodings(settings)?;
         line_endings::set_thread_cr_ends_lines(cr_ends_lines(settings));
         let outside = directives(settings)?;
+        // First, as it tells the settings which cannot be taken, with the file.
+        let opts = ParseOptions { read, ..options(path, &text, settings)? };
         let oracle = oracle(settings)?;
         let encoding = convert::program_encoding(Path::new(path), settings)?;
-        let opts = ParseOptions { read, ..options(path, &text, settings)? };
         let format = match opts.format {
             SourceFormat::FIXED => ApiFormat::Fixed,
             SourceFormat::FREE => ApiFormat::Free,

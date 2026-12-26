@@ -37,6 +37,8 @@ plsql = "database"                    # "database", "interpreter" or "mock"
 - Tests: `a_description_with_a_database` (crates/cobaltite-description), `a_database_for_pro_cobol`
   (crates/cobaltite-interp/tests/sql), and with Oracle Database Free `the_version_of_kind_is_that_of_the_server`.
 
+ORACLE_HOME, which a client of Oracle may need, also makes the options in the `pcbcfg.cfg` there count for the program. If results differ from those on a machine without it, or `COMP-5=` is refused, see [With ORACLE_HOME set](procobol-options.md#procobol-oracle-home).
+
 `CONNECT :USR IDENTIFIED BY :PWD [USING :DB]`, or `CONNECT :USR-PWD` with `user/password`, connects as the
 program says. The database gets the text of each statement with its host variables as bind variables:
 those of numeric items as `NUMBER`, the others as texts, and NULL where the indicator is negative. What it

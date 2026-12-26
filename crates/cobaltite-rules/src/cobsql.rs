@@ -181,7 +181,10 @@ pub(crate) fn take(cobsql: &mut Cobsql, own: &[&str], precompiler: &[&str], plat
         let options: Vec<String> = precompiler.iter().map(|o| o.to_string()).collect();
         // The release of Pro*COBOL is not known here: PREFETCH of 10000 to 65535 is refused as all releases
         // refuse it, and an option by its release where the release is known (OracleOptions::for_release).
-        let checked = oracle::OracleOptions::of(&[&options]).and_then(|o| o.for_release(&[&options], u16::MAX).map(|_| ()));
+        // The file of CONFIG= is read with the options of the other levels (crate::oracle_config).
+        let is_config = |o: &str| o.split_once('=').is_some_and(|(name, _)| oracle::option_name(name) == Ok("CONFIG"));
+        let own: Vec<String> = options.iter().filter(|o| !is_config(o)).cloned().collect();
+        let checked = oracle::OracleOptions::of(&[&own]).and_then(|o| o.for_release(&[&own], u16::MAX).map(|_| ()));
         match checked {
             Ok(()) => cobsql.precompiler_options.extend(options),
             Err(why) => out.push(format!("{why} (passed by PREPROCESS(cobsql), qfm1742952511753)")),

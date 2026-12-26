@@ -6,7 +6,7 @@
 
 [プログラムの入力の記述](README.md) の一部です。関連：[文書の目次](../../README.md#文書の目次)
 
-プログラムの動作を変える Pro*COBOL のオプションは、そのコマンド行と同じ形で指定します：`--precompiler-option MODE=ANSI`（繰り返し可）、または `cobaltite.toml` の `[source]` か `[[override]]` に `precompiler-options = ["MODE=ANSI"]`。どちらも `sql = "oracle"` のときだけです。そこの `pro-cobol = "8.0.5"` も同じで、`--strict` が SQL を検査するバージョンを選びます（`--sql oracle:8.0.5`、[compatibility.md](../../dialects/compatibility/README.md#プリコンパイラ) を参照）。コマンド行のものはプロジェクトのものの後に来ます。MODE は Table 14-1 のオプションを設定しますが、同じレベルかそれより後のレベルで指定されたものはそちらが優先されます（Pro\*COBOL Programmer's Guide 10.2、14-3）。何も指定しなければ MODE=ORACLE のとおりです。
+プログラムの動作を変える Pro*COBOL のオプションは、そのコマンド行と同じ形で指定します：`--precompiler-option MODE=ANSI`（繰り返し可）、または `cobaltite.toml` の `[source]` か `[[override]]` に `precompiler-options = ["MODE=ANSI"]`。どちらも `sql = "oracle"` のときだけです。そこの `pro-cobol = "8.0.5"` も同じで、`--strict` が SQL を検査するバージョンを選びます（`--sql oracle:8.0.5`、[compatibility.md](../../dialects/compatibility/README.md#プリコンパイラ) を参照）。コマンド行のものはプロジェクトのものの後に来ます。Pro\*COBOL の構成ファイルのオプションは、そのどちらよりも下のレベルです（[構成ファイル](#procobol-configuration-files)）。MODE は Table 14-1 のオプションを設定しますが、同じレベルかそれより後のレベルで指定されたものはそちらが優先されます（Pro\*COBOL Programmer's Guide 10.2、14-3）。何も指定しなければ MODE=ORACLE のとおりです。
 
 `cobaltite.toml` でも、コマンド行と同じように `sql` にバージョンを書けます：`sql = "oracle:19"` は `sql = "oracle"` と `pro-cobol = "19"` を合わせたもので、`[source]` でも `[[override]]` でも使えます。
 
@@ -77,11 +77,88 @@ UNSAFE_NULL=NO（デフォルト）のとき、標識変数のない NULL は文
 | `PICN_ENDIAN` | BIG | OS。マシンのバイト順の UCS2 で、ここでは PIC N は AL16UTF16 のため。11.1 より前 | .42 |
 | `INAME` | | 常に。ソースは Cobaltite に渡したもの | .23 |
 | `INCLUDE` | 任意のフォルダー、出現ごとに一つ、空の値は何も加えない：`EXEC SQL INCLUDE` のフォルダー（[後述](#procobol-include-option)） | 括弧で囲んだリスト（Pro\*C/C++ の書き方）；空でないインライン | .24 |
-| `CONFIG` | | 常に。そのファイルは読みません。中のオプションは `precompiler-options` として指定してください | .8 |
+| `CONFIG` | ファイル名。中のオプションを読みます（[後述](#procobol-configuration-files)）。最後のものが有効 | インラインと構成ファイルの中："Can be entered only on the command line"、"You cannot nest configuration files"；読めないファイル | .8 |
 
 テスト：`listing_and_output_options_do_nothing`、`options_which_only_check_or_speed`、`default_values_accepted_others_refused`、`outline_and_plan_options`、`options_by_release`、`unknown_option_reason_names_its_page`（crates/cobaltite-rules/src/oracle.rs）と `inline_options_by_table_14_2`（sql/cases.rs。Java も実行します）。
 
 CLOSE_ON_COMMIT を指定しない MODE=ANSI14 または ISO14 では、COMMIT と ROLLBACK がすべてのカーソルを閉じるのか（26 の 3.6 と 3.7、10.2 の 3-11 と 3-12）、FOR UPDATE と CURRENT OF のカーソルだけを閉じるのか（Table 14-1）、ページどうしが食い違います。そのようなカーソルの次の OPEN、FETCH または CLOSE は `USQ080` で、既定では拒否します（[マニュアルが定めていない動作](../../unspecified-behaviour.md#exec-sql-の点)）。CLOSE_ON_COMMIT=YES か NO を指定するか、閉じたものとして扱う `USQ080=unguaranteed` を受け入れてください。テスト：`cursor_after_commit_with_mode_ansi14_usq080`（sql/cases.rs と oracle.rs）。
+
+<a id="procobol-configuration-files"></a>
+
+## 構成ファイル
+
+Pro\*COBOL のシステム構成ファイルと、CONFIG= が指すファイルのオプションを読みます。Pro\*COBOL のオプションを取るすべてのコマンドとプロジェクトで有効で、`run` でも Java でも同じです。
+
+オプションはレベルの順に効きます。低いものから順に次のとおりです（Programmer's Guide 26、14.3.1；10.2、14-3）。
+
+1. Pro\*COBOL の既定値
+2. システム構成ファイル
+3. CONFIG= のファイル
+4. `PREPROCESS(cobsql)` の END-C と ENDP の間のオプション、次に `precompiler-options`、次に `--precompiler-option`
+5. `EXEC ORACLE OPTION`
+
+高いレベルの MODE は、MODE が設定するオプションの低いレベルでの指定に優先します。ファイルに END_OF_FETCH=1403、コマンド行に MODE=ANSI があれば 100 です（26、14.3.2）。
+
+| リリース | ORACLE_HOME の下のシステム構成ファイル | ページ |
+|---|---|---|
+| 8.0 以降 | `precomp/admin/pcbcfg.cfg` | 26、14.4.3；Getting Started for Windows 10.2、2-2 |
+| 1.8 | `procob/pcccob.cfg`、Windows では `precomp\admin\pcccob.cfg` | Precompilers 1.8、Table 6-2；Getting Started for Windows 10.2、2-2 |
+
+- ORACLE_HOME は環境変数の値です。これがないとき、またはファイルがないときは、何も加えず、何も報告しません。システム構成ファイルを使わないときは、ORACLE_HOME を未設定にしてください。
+- CONFIG= の相対ファイル名はカレント フォルダーを、プロジェクトではそのフォルダーを基準にします。CONFIG= が複数あれば最後のものが有効で、コマンド行のものはプロジェクトのものに優先します。
+- ファイルはソースのエンコーディングで読みます。中の FORMAT=VARIABLE、DEFINE=、INCLUDE= はコマンド行と同じように効きます。
+- 1 行に 1 つのオプションを `NAME=VALUE` の形で書きます。等号の前後に空白があってもかまいません。空行は読み飛ばします。
+- 編集したファイルは次のコマンドから効きます。`export`、`find`、`analyze` の索引は作り直します。言語サーバーとデスクトップ アプリケーションは、プロジェクトの中の `.cfg` ファイルが変わったときに作り直します。別の場所にあるファイルや拡張子の違うファイルは、プロジェクトで次に何かが変わったときです。
+- 次のものは拒否し、ファイルを示します。原因が行にあれば行番号も示します。
+  - 読めない CONFIG= のファイルと、そのエンコーディングの文字でないバイト
+  - 構成ファイルの中の CONFIG（26、14.4.3）
+  - `NAME=VALUE` でない行。そこにコメントを書けるとするガイドはないため、コメントも同じです
+  - 1 行の 2 つ目のオプション。"Each record (line) in the file contains one option" とあるためです（26、14.4.3）
+  - コマンド行で拒否するオプション。Windows の Oracle に付属する `pcbcfg.cfg` の `COMP-5=` もその 1 つです（[COMP5](#comp5-と-format)）。対処は[こちら](#procobol-oracle-home)
+- 調べたもの：[evidence.md](../../evidence/sql.md#procobol-configuration-files)。
+- テスト：`levels_by_14_3_1_and_14_3_2`、`system_file_by_release`、`lines_of_a_file`、`refused_option_of_one_of_two_files_14_3_1`（crates/cobaltite-rules/src/oracle_config.rs）、`pro_cobol_configuration_file_14_8_8`、`an_edited_configuration_file_starts_the_index_again_14_8_8`、`system_configuration_file_of_pro_cobol_14_4_3`（crates/cobaltite-project）、`pro_cobol_configuration_files_14_3_1_14_4_3_14_8_8`（apps/cobaltite-cli/tests/input.rs）、`index_key_has_the_configuration_file_of_pro_cobol_14_8_8`（apps/cobaltite-cli/tests/project.rs）。
+
+<a id="procobol-oracle-home"></a>
+
+### ORACLE_HOME が設定されている場合
+
+Cobaltite を実行する環境に ORACLE_HOME が設定され、そこにシステム構成ファイルがあれば、そのオプションは Pro\*COBOL を使うすべてのプログラムに効きます。`--sql oracle` の場合、プロジェクトに `sql = "oracle"` がある場合、`PREPROCESS(cobsql)` の場合です。たとえば、そこに MODE=ANSI があると、行がないときの SQLCODE は 1403 ではなく 100 になります。言語サーバーとデスクトップ アプリケーションでも同じで、起動したときの ORACLE_HOME を使います。`java` と `compile` は、変換するときにオプションを取り込みます。
+
+- **読まれるファイル：** 上の表のファイルが、あれば読まれます。`ls "$ORACLE_HOME/precomp/admin/pcbcfg.cfg"`、PowerShell では `dir "$env:ORACLE_HOME\precomp\admin\pcbcfg.cfg"` で確かめられます。そこから取ったオプションを一覧するコマンドはありません。ファイルと行番号を示すのは、オプションを拒否したときのメッセージだけです。
+- **オプションを上書きするには：** `precompiler-options` に書くか、`--precompiler-option MODE=ORACLE` のように `--precompiler-option` で指定します。DEFINE= と INCLUDE= は上書きではなく、ファイルのものに加わります（[2 つのレベルの INCLUDE](#procobol-include-option)）。ファイルの中の COMP5 は、上のレベルで何を指定しても拒否します。
+- **ファイルを使わないには：** ORACLE_HOME を未設定にします。Oracle のクライアントが ORACLE_HOME を必要とする場合は、このファイルのないクライアントを設定します。空の ORACLE_HOME は未設定とみなします。
+
+例：Windows の Oracle の `pcbcfg.cfg` には `COMP-5=` の行があります。
+
+```text
+include=C:\oracle\dbhome\precomp\public
+COMP-5= yes
+```
+
+どのコマンドも、Pro\*COBOL を使うプログラムを次のメッセージで拒否します。`--project` では、その前にプログラムの名前が付きます。
+
+```text
+C:\oracle\dbhome\precomp\admin\pcbcfg.cfg:2: not supported: the option COMP5 of Pro*COBOL, as only the Getting Started for Windows describes it (10.2, A96113-04, 2-2; 26, GUID-AFBB4EE2 points there): YES converts COMP items which are "potential host variables", which no manual defines, to COMP-5, and what NO does is not told
+```
+
+Oracle のプリコンパイラーも同じファイルを読むので、両方を使う場合は元のファイルを変更しないでください。その行を除いたコピー（ここでは `cobaltite.cfg`）を作り、それを指定します。
+
+```text
+include=C:\oracle\dbhome\precomp\public
+```
+
+```powershell
+$env:ORACLE_HOME = ""
+cobaltite run --sql oracle --preprocess --precompiler-option CONFIG=cobaltite.cfg PROG.cbl
+```
+
+UNIX の場合：
+
+```sh
+env -u ORACLE_HOME cobaltite run --sql oracle --preprocess --precompiler-option CONFIG=cobaltite.cfg PROG.cbl
+```
+
+プロジェクトでは、このコマンド行オプションの代わりに `[source]` に `precompiler-options = ["CONFIG=cobaltite.cfg"]` と書きます。このとき COMP の項目はソースの宣言のままです。変換に依存する項目は、ソースで COMP-5 と宣言する必要があります。
 
 <a id="procobol-include-option"></a>
 
@@ -93,6 +170,7 @@ INCLUDE= は `EXEC SQL INCLUDE` がメンバーを探すフォルダーを与え
 - この検索での登録集のフォルダーは Cobaltite の規則で、Pro\*COBOL のものではありません。そのページが挙げるのはカレント ディレクトリ、INCLUDE、標準ファイルだけです。INCLUDE= を受け付ける前から探しており、今も探します（テスト `pro_cobol_include_option_guid_fede115b_29fe45d4`）。
 - コマンドライン（`--precompiler-option`）、`cobaltite.toml` とその `[[override]]` の `precompiler-options`、`PREPROCESS(cobsql)` の END-C と ENDP の間で受け付けます。省略形（`INC=`）も同じです。出現ごとにフォルダーを一つ加えます。最後のものだけが有効なほかのオプションとは違います。
 - 空の値（`include=`）はフォルダーを加えません。相対フォルダーはカレント フォルダーを基準にします。"the syntax for specifying a directory path is system-specific" だからです（GUID-FEDE115B）。
+- INCLUDE= が複数のレベルにあるとき、読み方によって見つかるファイルが違っても、バイトが同じなら受け付けます。Oracle の `pcbcfg.cfg` が指す `precomp/public` のファイルと、その代わりになる内蔵のファイルの場合も同じです。二つの `precomp/public` フォルダーにある内容の違うファイルは拒否し、両方のファイルを示します（テスト `pro_cobol_standard_files_of_the_system_configuration_guid_29fe45d4`）。
 - 拒否するもの（それぞれ理由付き）：
   - INCLUDE= が複数のレベル（構成とコマンドライン）にあるとき、読み方によって別のファイルが見つかる、またはどれかで見つからないメンバー。読み方は、フォルダーを足す（低いレベルが先）、足す（高いレベルが先）、最も高いレベルのフォルダーで置き換える、の三つです。ガイドが順序を定めるのはコマンドラインのフォルダーだけで、14.3.1 はコマンドラインが構成に優先するとしますが、INCLUDE= が構成に加わるのか置き換えるのかは述べていません。三つとも同じファイルなら受け付けます。
   - `INCLUDE=(path1,path2)`。Pro\*C/C++ のリストです（その Programmer's Guide 9.2、INCLUDE）。Pro\*COBOL は `INCLUDE=path` しか示していません。
@@ -102,7 +180,7 @@ INCLUDE= は `EXEC SQL INCLUDE` がメンバーを探すフォルダーを与え
 
 ## COMP5 と FORMAT
 
-COMP5 はどちらの値でも、コマンドラインやプロジェクトのオプションでも `EXEC ORACLE OPTION` でも拒否します。マニュアルが名指ししない項目の USAGE を変え、NO の効果は書かれていないためです。調査記録は [evidence.md](../../evidence/sql.md#procobol-comp5-format) にあります。
+COMP5 はどちらの値でも、コマンドライン、プロジェクト、構成ファイルのオプションでも（`COMP-5=` も）、`EXEC ORACLE OPTION` でも拒否します。マニュアルが名指ししない項目の USAGE を変え、NO の効果は書かれていないためです。調査記録は [evidence.md](../../evidence/sql.md#procobol-comp5-format) にあります。
 
 - 1.8 から 26 までのどの Programmer's Guide も、COMP5 をオプションの表に載せていません。「on byte-swapped platforms the option COMP5 governs the use of certain COMPUTATIONAL items」とだけ述べ、プラットフォームのマニュアルを参照させています（10.2、Table 14-2 の前の注、14-7、および A-2；26、GUID-AFBB4EE2 と GUID-1DC74BAF）。
 - これを説明しているのは Windows 版の Getting Started だけで、ファイル `pcbcfg.cfg` の `COMP-5= yes | no`（8.1.6 では `comp5`）としてです（8.1.6 A73024-01、2-3；9.0.1 A90168-01、2-3；9.2 A96113-01、2-3；10.2 A96113-04、2-2；日本語版 E05651-01、`build.htm#sthref64`）。

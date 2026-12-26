@@ -10986,6 +10986,10 @@ fn not_done_through_odbc_yet_hrdbrhsqlo0b() {
     }
     let failed = refused("SQL", "SQL{SELECT 1234567 INTO :N}.");
     assert!(failed.contains(&format!("{yet}the number which the database gives: ")) && failed.contains("does not fit into"), "{failed}");
+    // A number for a host variable which is not numeric (SELECT INTO, ahi1742952516498, and SQL/COBOL Data Type Mappings,
+    // uie1742952528511, of Visual COBOL 12.0).
+    let failed = refused("SQL", "SQL{SELECT 5 INTO :NAME}.");
+    assert!(failed.contains("not supported: the number 5 which the database gives for NAME, which is no numeric host variable") && failed.contains("ahi1742952516498") && !failed.contains("in the description of the input"), "{failed}");
     let failed = refused("SQL", "SQL{SELECT CAST('2024-01-02 03:04:05' AS TIMESTAMP) INTO :NAME}.");
     assert!(failed.contains(&format!("{yet}the 2024-01-02")) && failed.contains("which as DATE, TIME and TSTAMPSEP show it has"), "{failed}");
     let failed = refused("SQL", "SQL{SELECT CAST(NULL AS VARCHAR) INTO :NAME}.");
@@ -13189,6 +13193,11 @@ fn dates_from_routines_through_odbc_guid_e8bbd698_iaq1742951816041() {
         let failed = result.unwrap_err();
         assert!(out.is_empty() && failed.contains(why) && failed.ends_with(PROCEDURE_ROLLED_BACK), "{host}: {out}{failed}");
     }
+    // A number for a PIC X, as that of a column (ahi1742952516498, uie1742952528511 of Visual COBOL 12.0).
+    let number = "SQL{CREATE PROCEDURE CBL_ODBC_PN(IN A INTEGER, OUT B INTEGER) LANGUAGE SQL AS 'SELECT A + 6'} SQL{CALL CBL_ODBC_PN(:I, :DT OUT)} DISPLAY 'AFTER'.";
+    let (out, result) = odbc_with_data("SQL", more, &toml, &format!("{made} {number}"));
+    let failed = result.unwrap_err();
+    assert!(out.is_empty() && failed.contains("not supported: the number 7 which the database gives for DT, which is no numeric host variable") && failed.ends_with(PROCEDURE_ROLLED_BACK), "{out}{failed}");
 }
 
 /// Host variables in the FROM of UPDATE and DELETE and in IS DISTINCT FROM: the statement goes to the database as written,

@@ -2090,6 +2090,18 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 continue;
             }
             let cell = cell_of(c.kind, v).or_else(|why| wrong(format!("{why}: {text}")))?;
+            // "The data type and length of the host variable must be compatible with the value assigned to it" (SELECT INTO,
+            // ahi1742952516498 of Visual COBOL 12.0), and SQL/COBOL Data Type Mappings has only numeric host variables for numbers.
+            if let (Cell::Value(Value::Number(n)), Some(h)) = (&cell, s.into.get(i)) {
+                let is_numeric = matches!(&h.value, HostValue::Item(p) if matches!(self.m.kind(p), Kind::Number(_) | Kind::Floating(_)));
+                if !is_numeric {
+                    return wrong(format!(
+                        "not supported: the number {} which the database gives for {}, which is no numeric host variable, as a host variable must be compatible with its value (SELECT INTO, ahi1742952516498 of Visual COBOL 12.0), the pages of OpenESQL have only numeric ones for numbers (uie1742952528511), and none tells how OpenESQL would write a number as characters; CAST in the SQL gives characters: {text}",
+                        written(*n),
+                        h.name.trim_start_matches(':')
+                    ));
+                }
+            }
             match s.into.get(i).map(|h| self.fitted_cell(s, h, &cell)).transpose()?.flatten() {
                 Some(fitted) => {
                     cut |= fitted.1;

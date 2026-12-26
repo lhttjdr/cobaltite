@@ -33,7 +33,7 @@ impl Place {
 
     /// The exit status, what is displayed, and the messages.
     fn test(&self, arguments: &[&str]) -> (i32, String, String) {
-        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("test").args(arguments).current_dir(&self.0).output().unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").arg("test").args(arguments).current_dir(&self.0).output().unwrap();
         let text = |b: Vec<u8>| String::from_utf8(b).unwrap().replace("\r\n", "\n");
         (out.status.code().unwrap(), text(out.stdout), text(out.stderr))
     }
@@ -417,7 +417,7 @@ fn test_cases_count_coverage() {
     ];
     assert_eq!(counted(&interpreted), expected);
     // A test case alone, with the report of coverage: lines of the source which it executed.
-    let report = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["coverage", "report", "--format", "lcov", "--session", "MFUT_Two", "cov.json"]).current_dir(&p.0).output().unwrap();
+    let report = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").args(["coverage", "report", "--format", "lcov", "--session", "MFUT_Two", "cov.json"]).current_dir(&p.0).output().unwrap();
     let lcov = String::from_utf8(report.stdout).unwrap();
     assert!(lcov.contains("DA:22,1") && lcov.contains("DA:16,0"), "{lcov}");
     // Counts are added, as with `run --coverage`; COBALTITE_COVERAGE names the file and a session,
@@ -426,7 +426,7 @@ fn test_cases_count_coverage() {
     assert_eq!(code, 1);
     assert!(counted(&p.read("cov.json")).contains(&"MFUT_One 16 2".to_string()));
     let with_env = |options: &str, arguments: &[&str]| {
-        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("test").args(arguments).env("COBALTITE_COVERAGE", options).current_dir(&p.0).output().unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").arg("test").args(arguments).env("COBALTITE_COVERAGE", options).current_dir(&p.0).output().unwrap();
         (out.status.code().unwrap(), String::from_utf8(out.stderr).unwrap())
     };
     for _ in 0..2 {

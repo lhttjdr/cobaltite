@@ -27,8 +27,15 @@ fn copy(from: &Path, to: &Path) {
     }
 }
 
+/// The command, without an Oracle of the machine, whose system configuration file would count for Pro*COBOL.
+fn cobaltite() -> Command {
+    let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+    c.env_remove("ORACLE_HOME");
+    c
+}
+
 fn analyze(root: &Path, out: &Path) {
-    let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(root).arg("-o").arg(out).output().unwrap();
+    let run = cobaltite().arg("analyze").arg("--project").arg(root).arg("-o").arg(out).output().unwrap();
     assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
 }
 
@@ -549,7 +556,7 @@ fn passwords_of_connect_are_not_in_the_graph_bcj1764777205979() {
     assert_eq!(of("CONNECT TO '≒'").len(), 2, "{texts:?}");
     assert_eq!(of("CONNECT TO D USER U USING *** *** ***").len(), 1, "{texts:?}");
     for command in ["unknown", "check"] {
-        let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args([command, "--format", "FREE", "--encoding", "Shift_JIS"]).arg(root.join("src/p.cbl")).output().unwrap();
+        let run = cobaltite().args([command, "--format", "FREE", "--encoding", "Shift_JIS"]).arg(root.join("src/p.cbl")).output().unwrap();
         let said = format!("{}{}", String::from_utf8_lossy(&run.stdout), String::from_utf8_lossy(&run.stderr));
         assert!(!said.contains("Secret9") && (command == "check" || said.contains("***")), "{command}: {said}");
     }
@@ -1192,7 +1199,7 @@ fn jobs_same_output() {
     let mut outs = Vec::new();
     for jobs in ["1", "4", "32"] {
         let out = root.join(format!("out-{jobs}"));
-        let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&root).arg("-o").arg(&out).arg("--jobs").arg(jobs).output().unwrap();
+        let run = cobaltite().arg("analyze").arg("--project").arg(&root).arg("-o").arg(&out).arg("--jobs").arg(jobs).output().unwrap();
         assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
         outs.push(out);
     }
@@ -1205,7 +1212,7 @@ fn jobs_same_output() {
 }
 
 fn analyze_with(root: &Path, out: &Path, extra: &[&str]) {
-    let run = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+    let run = cobaltite()
         .arg("analyze")
         .arg("--project")
         .arg(root)
@@ -1526,7 +1533,7 @@ fn old_base_format_is_refused() {
         let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         m["format"] = serde_json::json!(old);
         std::fs::write(&path, serde_json::to_string(&m).unwrap()).unwrap();
-        let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
+        let run = cobaltite().arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
         assert_ne!(run.status.code(), Some(0));
         let err = String::from_utf8_lossy(&run.stderr);
         assert!(err.contains(&format!("format {old},")) && err.contains("format 17") && err.contains("write a new base layer"), "{err}");
@@ -1614,7 +1621,7 @@ fn layout() {
         .map(|v| (v["properties"]["name"].as_str().unwrap().to_string(), v["properties"].clone()))
         .collect();
     // The same with the layout command, by the options which the project has.
-    let shown = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+    let shown = cobaltite()
         .args(["layout", "--format", "FREE", "--preprocess", "--rules"])
         .arg(root.join("our.toml"))
         .arg(root.join("src/lay.cbl"))
@@ -1688,7 +1695,7 @@ fn layout_of_dialect_rm_sjz1742952238557() {
 fn stats_prints_graph_size() {
     let root = copy_of("calls", "stats");
     let out = outside(&root, "out");
-    let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&root).arg("-o").arg(&out).arg("--stats").arg("--compress").arg("none").output().unwrap();
+    let run = cobaltite().arg("analyze").arg("--project").arg(&root).arg("-o").arg(&out).arg("--stats").arg("--compress").arg("none").output().unwrap();
     assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
     let text = String::from_utf8_lossy(&run.stdout);
     assert!(text.contains("REACHES") && text.contains("all"), "{text}");
@@ -1789,7 +1796,7 @@ fn summary_level() {
     let um: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("manifest.json")).unwrap()).unwrap();
     assert_eq!(um["level"], "summary");
     // A base of another level is refused.
-    let run = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+    let run = cobaltite()
         .arg("analyze")
         .arg("--project")
         .arg(&croot)
@@ -2424,10 +2431,10 @@ fn program_drill() {
     assert_eq!(m["analyzed"], serde_json::json!(["src/main.cbl"]));
     assert_eq!(m["units"].as_object().unwrap().len(), 1);
     // A program not in the project, and a level other than full, are errors.
-    let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&croot).arg("--program").arg("NOSUCH").arg("-o").arg(outside(&croot, "none")).output().unwrap();
+    let run = cobaltite().arg("analyze").arg("--project").arg(&croot).arg("--program").arg("NOSUCH").arg("-o").arg(outside(&croot, "none")).output().unwrap();
     assert_ne!(run.status.code(), Some(0));
     assert!(String::from_utf8_lossy(&run.stderr).contains("not in the project"), "{}", String::from_utf8_lossy(&run.stderr));
-    let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&croot).arg("--program").arg("MAIN").arg("--level").arg("summary").arg("-o").arg(outside(&croot, "sum")).output().unwrap();
+    let run = cobaltite().arg("analyze").arg("--project").arg(&croot).arg("--program").arg("MAIN").arg("--level").arg("summary").arg("-o").arg(outside(&croot, "sum")).output().unwrap();
     assert_ne!(run.status.code(), Some(0));
     assert!(String::from_utf8_lossy(&run.stderr).contains("full graph"), "{}", String::from_utf8_lossy(&run.stderr));
     for dir in [&root, &full, &drill, &croot, &cout, &outside(&croot, "none"), &outside(&croot, "sum")] {
@@ -2710,7 +2717,7 @@ fn drill_names_from_the_cache() {
 fn program_drill_of_a_duplicate_id() {
     let root = copy_of("incremental", "drill-dup");
     add_second_b(&root);
-    let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&root).arg("--program").arg("b").arg("-o").arg(outside(&root, "both")).output().unwrap();
+    let run = cobaltite().arg("analyze").arg("--project").arg(&root).arg("--program").arg("b").arg("-o").arg(outside(&root, "both")).output().unwrap();
     assert_ne!(run.status.code(), Some(0));
     let err = String::from_utf8_lossy(&run.stderr);
     assert!(err.contains("more than one unit") && err.contains("src/b.cbl") && err.contains("src/b2.cbl") && err.contains("NAME@<unit>"), "{err}");
@@ -2741,7 +2748,7 @@ fn coverage_ids_of_a_duplicate_id() {
     std::fs::write(root.join("src/p.cbl"), program).unwrap();
     let coverage_of = |root: &Path, file: &str| -> serde_json::Value {
         let _ = std::fs::remove_file(root.join("cov.json"));
-        let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(root).args(["run", "--project", ".", "--coverage=cov.json", file]).output().unwrap();
+        let run = cobaltite().current_dir(root).args(["run", "--project", ".", "--coverage=cov.json", file]).output().unwrap();
         assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
         let v = serde_json::from_str(&std::fs::read_to_string(root.join("cov.json")).unwrap()).unwrap();
         std::fs::remove_file(root.join("cov.json")).unwrap();
@@ -2884,7 +2891,7 @@ fn coverage_ids_with_a_repeated_name_in_one_file() {
     let root = project_of("cov-repeated", &[("p.cbl", two)]);
     let ids = |root: &Path| -> (Vec<String>, std::collections::BTreeSet<String>) {
         let _ = std::fs::remove_file(root.join("cov.json"));
-        let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(root).args(["run", "--project", ".", "--coverage=cov.json", "src/p.cbl"]).output().unwrap();
+        let run = cobaltite().current_dir(root).args(["run", "--project", ".", "--coverage=cov.json", "src/p.cbl"]).output().unwrap();
         assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
         let cov: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(root.join("cov.json")).unwrap()).unwrap();
         std::fs::remove_file(root.join("cov.json")).unwrap();

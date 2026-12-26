@@ -11,7 +11,7 @@ fn folder(name: &str) -> PathBuf {
 }
 
 fn run(args: &[&str], files: &[&Path]) -> (String, String, Option<i32>) {
-    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(args).args(["--format", "FREE"]).args(files).output().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").args(args).args(["--format", "FREE"]).args(files).output().unwrap();
     (String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap(), out.status.code())
 }
 
@@ -72,7 +72,7 @@ fn list_rules() {
 
 /// In `folder`, as the project there tells.
 fn in_project(folder: &Path, args: &[&str]) -> (String, String, Option<i32>) {
-    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(folder).args(args).output().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").current_dir(folder).args(args).output().unwrap();
     (String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap(), out.status.code())
 }
 
@@ -163,7 +163,7 @@ fn jobs_do_not_change_the_output() {
     std::fs::write(folder.join("a.cob"), source).unwrap();
     std::fs::write(folder.join("b.cob"), source).unwrap();
     let run_jobs = |jobs: &str| {
-        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder).args(["lint", "--format", "FREE", "-j", jobs, "a.cob", "b.cob"]).output().unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").current_dir(&folder).args(["lint", "--format", "FREE", "-j", jobs, "a.cob", "b.cob"]).output().unwrap();
         (String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap(), out.status.code())
     };
     let (one, errors, code) = run_jobs("1");
@@ -171,7 +171,7 @@ fn jobs_do_not_change_the_output() {
     assert_eq!((one.matches(": info: IF is not ended by END-IF [SCP001]").count(), one.matches(": info: data item A is never referenced [DAT010]").count()), (2, 2), "{one}");
     assert_eq!(run_jobs("2"), (one, String::new(), Some(0)));
     let json = |jobs: &str| {
-        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder).args(["lint", "--json", "--format", "FREE", "-j", jobs, "a.cob", "b.cob"]).output().unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").current_dir(&folder).args(["lint", "--json", "--format", "FREE", "-j", jobs, "a.cob", "b.cob"]).output().unwrap();
         let text = String::from_utf8(out.stdout).unwrap();
         (serde_json::from_str::<serde_json::Value>(&text).unwrap(), out.status.code())
     };
@@ -228,7 +228,7 @@ fn copy_replacing_clash() {
     std::fs::write(folder.join("CPY.cpy"), copy).unwrap();
     let run = |main: &str| {
         std::fs::write(folder.join("M.cbl"), main).unwrap();
-        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder).args(["lint", "--preprocess", "-I", ".", "M.cbl"]).output().unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").current_dir(&folder).args(["lint", "--preprocess", "-I", ".", "M.cbl"]).output().unwrap();
         (String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap(), out.status.code())
     };
     let (text, errors, code) = run(main);
@@ -255,7 +255,7 @@ fn host_length_needs_the_credentials() {
     std::fs::write(folder.join("s.cob"), "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X(10).\nPROCEDURE DIVISION.\n    EXEC SQL SELECT NAME INTO :A FROM EMP END-EXEC.\n    DISPLAY A.\n    STOP RUN.\n").unwrap();
     let lint = |input: &Path, user: Option<&str>, password: Option<&str>| {
         let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
-        c.current_dir(&folder).env_remove("COBALTITE_DATABASE_USER").env_remove("COBALTITE_DATABASE_PASSWORD");
+        c.current_dir(&folder).env_remove("ORACLE_HOME").env_remove("COBALTITE_DATABASE_USER").env_remove("COBALTITE_DATABASE_PASSWORD");
         if let Some(u) = user {
             c.env("COBALTITE_DATABASE_USER", u);
         }
@@ -275,6 +275,7 @@ fn host_length_needs_the_credentials() {
     std::fs::write(&plain, "format = 1\n").unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
         .current_dir(&folder)
+        .env_remove("ORACLE_HOME")
         .env_remove("COBALTITE_DATABASE_USER")
         .env_remove("COBALTITE_DATABASE_PASSWORD")
         .args(["lint", "--format", "FREE", "--sql", "oracle", "--rule", "lint.sql.unchecked=off", "--input"])
@@ -314,11 +315,11 @@ fn codes_prefixes_and_sources() {
     // [lint] sources sets all rules of a source, before [lint] rules.
     std::fs::write(&file, source).unwrap();
     std::fs::write(folder.join("cobaltite.toml"), "[source]\nformat = \"free\"\n[lint]\nsources = { style = \"off\" }\nrules = { DAT010 = \"warning\" }\n").unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder).args(["lint", "--project", ".", "t.cob"]).output().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").current_dir(&folder).args(["lint", "--project", ".", "t.cob"]).output().unwrap();
     let text = String::from_utf8(out.stdout).unwrap();
     assert!(text.ends_with(": warning: data item A is never referenced [DAT010]\n") && text.lines().count() == 1, "{text}");
     std::fs::write(folder.join("cobaltite.toml"), "[lint]\nsources = { taste = \"off\" }\n").unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder).args(["lint", "--project", ".", "t.cob"]).output().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").current_dir(&folder).args(["lint", "--project", ".", "t.cob"]).output().unwrap();
     assert!(String::from_utf8_lossy(&out.stderr).contains("taste is not a source of rules: it can be ISO, MF, IBM, CICS, Oracle, check, style, lint"), "{out:?}");
     assert_eq!(out.status.code(), Some(2));
     std::fs::remove_dir_all(&folder).unwrap();

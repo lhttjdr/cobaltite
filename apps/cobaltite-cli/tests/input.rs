@@ -19,8 +19,23 @@ impl Place {
     }
 
     /// The exit status, what is displayed, and the messages.
+    /// Without ORACLE_HOME, whose configuration file of Pro*COBOL would count.
     fn run(&self, arguments: &[&str]) -> (i32, String, String) {
-        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(arguments).current_dir(&self.0).output().unwrap();
+        self.run_at(None, arguments)
+    }
+
+    /// [`Place::run`] with ORACLE_HOME `home`, a folder of the place, if one is given.
+    fn run_at(&self, home: Option<&str>, arguments: &[&str]) -> (i32, String, String) {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+        match home {
+            Some(home) => command.env("ORACLE_HOME", self.0.join(home)),
+            None => command.env_remove("ORACLE_HOME"),
+        };
+        self.output(command.args(arguments))
+    }
+
+    fn output(&self, command: &mut Command) -> (i32, String, String) {
+        let out = command.current_dir(&self.0).output().unwrap();
         let text = |b: Vec<u8>| String::from_utf8(b).unwrap().replace("\r\n", "\n");
         (out.status.code().unwrap(), text(out.stdout), text(out.stderr))
     }
@@ -340,6 +355,121 @@ fn precompiler_options() {
     let project = |more: &[&str]| p.run(&[&["run", "--project", ".", "--input", "in.toml"], more, &["p.cob"]].concat());
     assert_eq!(project(&[]), (0, "       100\n".into(), String::new()));
     assert_eq!(project(&["--precompiler-option", "END_OF_FETCH=1403"]), (0, "      1403\n".into(), String::new()));
+}
+
+/// The configuration files of Pro*COBOL: the system one, `precomp/admin/pcbcfg.cfg` below ORACLE_HOME (Programmer's
+/// Guide 26, 14.4.3; Getting Started for Windows 10.2, 2-2), and that of CONFIG= (26, 14.8.8; 10.2, 14-4), below the
+/// command line (26, 14.3.1; 10.2, 14-3), in every command and in a project, where the last CONFIG= counts. A file which
+/// cannot be read is an error of every command, before anything is executed.
+#[test]
+fn pro_cobol_configuration_files_14_3_1_14_4_3_14_8_8() {
+    let p = Place::new("pro-cobol-config");
+    let program = fixed(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nEXEC SQL INCLUDE SQLCA END-EXEC.\n\
+         01 NAME PIC X(5).\n01 C PIC -(9)9.\nPROCEDURE DIVISION.\n    EXEC SQL SELECT NAME INTO :NAME FROM CUST END-EXEC.\n\
+         MOVE SQLCODE TO C.\n    DISPLAY C.\n",
+    );
+    p.write("p.cob", &program);
+    p.write("in.toml", "format = 1\n[[sql]]\nstatement = 'SELECT NAME ...'\nrows = []\n");
+    std::fs::create_dir_all(p.0.join("home/precomp/admin")).unwrap();
+    std::fs::create_dir_all(p.0.join("empty")).unwrap();
+    p.write("home/precomp/admin/pcbcfg.cfg", "end_of_fetch=100\n");
+    p.write("fetch.cfg", "END_OF_FETCH=100\n");
+    p.write("oracle.cfg", "END_OF_FETCH=1403\n");
+    let given = |options: &[&str]| -> Vec<String> { options.iter().flat_map(|o| ["--precompiler-option".to_string(), o.to_string()]).collect() };
+    let at = |home: Option<&str>, start: &[&str], options: &[&str]| {
+        let options = given(options);
+        let options: Vec<&str> = options.iter().map(String::as_str).collect();
+        p.run_at(home, &[start, &options[..], &["p.cob"]].concat())
+    };
+    let shown = |code: &str| (0, format!("{code:>10}\n"), String::new());
+    let plain = ["run", "--preprocess", "--sql", "oracle", "--input", "in.toml"];
+    assert_eq!(at(None, &plain, &[]), shown("1403"));
+    assert_eq!(at(None, &plain, &["CONFIG=fetch.cfg"]), shown("100"));
+    assert_eq!(at(None, &plain, &["END_OF_FETCH=1403", "CONFIG=fetch.cfg"]), shown("1403"));
+    // The system file, the user file above it, and the command line above both; none is no error.
+    assert_eq!(at(Some("home"), &plain, &[]), shown("100"));
+    assert_eq!(at(Some("home"), &plain, &["CONFIG=oracle.cfg"]), shown("1403"));
+    assert_eq!(at(Some("home"), &plain, &["END_OF_FETCH=1403"]), shown("1403"));
+    assert_eq!(at(Some("empty"), &plain, &[]), shown("1403"));
+    // Only for Pro*COBOL.
+    let (code, _, messages) = p.run_at(None, &["run", "--sql", "db2", "--precompiler-option", "CONFIG=fetch.cfg", "p.cob"]);
+    assert!(code == 2 && messages.contains("--precompiler-option is only for --sql oracle"), "{messages}");
+    let missing = "none.cfg of Pro*COBOL: ";
+    for command in ["check", "lint", "run", "ir", "sql", "java"] {
+        let (code, out, messages) = at(None, &[command, "--preprocess", "--sql", "oracle", "--input", "in.toml"], &["CONFIG=none.cfg"]);
+        assert!(code == 2 && out.is_empty() && messages.contains(missing), "{command}: {code} {out} {messages}");
+    }
+
+    // PREPROCESS(cobsql) passes CONFIG= as the command line of Pro*COBOL does (qfm1742952511753).
+    p.write("cobsql.cob", &format!("      $SET P(cobsql) END-C CONFIG=fetch.cfg ENDP\n{program}"));
+    let (code, out, messages) = p.run_at(None, &["run", "--dialect", "MF", "--preprocess", "--input", "in.toml", "cobsql.cob"]);
+    assert_eq!((code, out), (0, format!("{:>10}\n", "100")), "{messages}");
+
+    // DEFINE= of a file, for the conditional precompilation (26, 14.8.13).
+    p.write("site.cfg", "DEFINE=SITE2\n");
+    p.write(
+        "d.cob",
+        &fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. D.\nPROCEDURE DIVISION.\n    EXEC ORACLE IFDEF SITE2 END-EXEC.\n    DISPLAY 'SITE2'.\n    EXEC ORACLE ELSE END-EXEC.\n    DISPLAY 'OTHER'.\n    EXEC ORACLE ENDIF END-EXEC.\n    STOP RUN.\n"),
+    );
+    let site = |more: &[&str]| p.run_at(None, &[&["run", "--preprocess", "--sql", "oracle"], more, &["d.cob"]].concat());
+    assert_eq!(site(&[]), (0, "OTHER\n".into(), String::new()));
+    assert_eq!(site(&["--precompiler-option", "CONFIG=site.cfg"]), (0, "SITE2\n".into(), String::new()));
+
+    // In a project: its folder is the current one, and the last CONFIG= counts.
+    p.write("cobaltite.toml", "[source]\nformat = \"fixed\"\nsql = \"oracle\"\nprecompiler-options = [\"CONFIG=fetch.cfg\"]\n[copybooks]\nexpand = true\n");
+    let project = ["run", "--project", ".", "--input", "in.toml"];
+    assert_eq!(at(None, &project, &[]), shown("100"));
+    assert_eq!(at(None, &project, &["END_OF_FETCH=1403"]), shown("1403"));
+    assert_eq!(at(None, &project, &["CONFIG=oracle.cfg"]), shown("1403"));
+    assert_eq!(at(Some("home"), &project, &["CONFIG=oracle.cfg"]), shown("1403"));
+    for command in ["check", "lint", "run", "ir", "sql", "format", "java", "compile", "test"] {
+        let output: &[&str] = match command {
+            "java" | "compile" => &["-o", "made"],
+            "sql" => &["--input", "in.toml"],
+            _ => &[],
+        };
+        let (code, out, messages) = at(None, &[&[command, "--project", "."], output].concat(), &["CONFIG=none.cfg"]);
+        assert!(code != 0 && format!("{out}{messages}").contains(missing), "{command}: {code} {out} {messages}");
+    }
+}
+
+/// `pcbcfg.cfg` has `include=ORACLE_BASE\ORACLE_HOME\precomp\public`, for "the provided .cob files" (Getting Started for
+/// Windows 10.2, 2-2), so INCLUDE= on the command line is a second level. A standard file is the same member whether the
+/// levels add or not (19c, 14.3.1; 2.3.3.2, GUID-29FE45D4): it is taken, as is a member of the folder of the command line.
+/// Files of two folders `precomp/public` are the same member only with the same bytes.
+#[test]
+fn pro_cobol_standard_files_of_the_system_configuration_guid_29fe45d4() {
+    let p = Place::new("pro-cobol-config-include");
+    for folder in ["home/precomp/admin", "home/precomp/public", "inc1"] {
+        std::fs::create_dir_all(p.0.join(folder)).unwrap();
+    }
+    p.write("home/precomp/admin/pcbcfg.cfg", &format!("include={}\n", p.0.join("home/precomp/public").display()));
+    p.write("home/precomp/public/SQLCA.cob", include_str!("../../../crates/cobaltite-copybooks/builtin/oracle/SQLCA.cpy"));
+    p.write("inc1/WHO.cob", &fixed("01 WHO PIC X(4) VALUE 'INC1'."));
+    p.write(
+        "p.cob",
+        &fixed("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n    EXEC SQL INCLUDE SQLCA END-EXEC.\n    EXEC SQL INCLUDE WHO END-EXEC.\nPROCEDURE DIVISION.\n    DISPLAY WHO.\n    STOP RUN.\n"),
+    );
+    let run = |more: &[&str]| p.run_at(Some("home"), &[&["run", "--preprocess", "--sql", "oracle", "--precompiler-option", "INCLUDE=inc1"], more, &["p.cob"]].concat());
+    let taken = (0, "INC1\n".to_string(), String::new());
+    assert_eq!(run(&[]), taken);
+    // The folder of another release: with the same file, and with another one.
+    let old = ["--precompiler-option", "INCLUDE=old/precomp/public"];
+    std::fs::create_dir_all(p.0.join("old/precomp/public")).unwrap();
+    std::fs::copy(p.0.join("home/precomp/public/SQLCA.cob"), p.0.join("old/precomp/public/SQLCA.cob")).unwrap();
+    assert_eq!(run(&old), taken);
+    let other = format!("{}      *> of another release\n", include_str!("../../../crates/cobaltite-copybooks/builtin/oracle/SQLCA.cpy"));
+    p.write("old/precomp/public/SQLCA.cob", &other);
+    let refused = |(code, out, messages): (i32, String, String), file: &str| {
+        let messages = messages.replace('\\', "/");
+        assert!(code != 0 && out.is_empty() && messages.contains("not supported: EXEC SQL INCLUDE SQLCA"), "{code} {out} {messages}");
+        assert!(messages.contains("home/precomp/public/SQLCA.cob") && messages.contains(file), "{messages}");
+    };
+    refused(run(&old), "old/precomp/public/SQLCA.cob");
+    // Another file in a folder of the user.
+    p.write("inc1/SQLCA.cob", &other);
+    refused(run(&[]), "inc1/SQLCA.cob");
 }
 
 /// INCLUDE= of Pro*COBOL: "Specifies a directory path for EXEC SQL INCLUDE files", searched "first in the

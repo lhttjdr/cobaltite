@@ -257,7 +257,10 @@ Options for all commands:
   --precompiler-option <option>    An option of Pro*COBOL, as on its command line:
                                    MODE=ANSI, END_OF_FETCH=100. Only with --sql
                                    oracle. Repeatable; with --project these come
-                                   after its precompiler-options.
+                                   after its precompiler-options. CONFIG=<file>
+                                   reads a configuration file of Pro*COBOL; the
+                                   system one, precomp/admin/pcbcfg.cfg below
+                                   ORACLE_HOME, is read before it if it is there.
   --dialog-system <mode>           Whose DS-CNTRL.MF of Micro Focus to use if there is
                                    none: graphical, character, or by-names (the
                                    default), which is by the names in the program.
@@ -906,18 +909,30 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         if o.sql != Some(Precompiler::Oracle) && !o.precompiler_options.is_empty() {
             return Err("--precompiler-option is only for --sql oracle.".into());
         }
-        o.oracle = cobaltite_rules::oracle::OracleOptions::of(&[o.precompiler_options.as_slice()])?;
+        // With those of the configuration files of Pro*COBOL below them (cobaltite_rules::oracle_config).
+        let levels = match o.syntax.pro_cobol.and_then(cobaltite_rules::oracle::release_of).filter(|_| o.sql == Some(Precompiler::Oracle)) {
+            Some(release) => {
+                let current = std::env::current_dir().map_err(|e| e.to_string())?;
+                // The unit tests do not depend on an Oracle of the machine; tests/input.rs has that.
+                let oracle_home = std::env::var_os("ORACLE_HOME").filter(|_| !cfg!(test)).map(PathBuf::from);
+                let encoding = cobaltite_core::util::source_encoding();
+                cobaltite_rules::oracle_config::with_files(&[o.precompiler_options.as_slice()], release, &current, oracle_home.as_deref(), encoding.as_deref())?
+            }
+            None => vec![o.precompiler_options.clone()],
+        };
+        let levels: Vec<&[String]> = levels.iter().map(Vec::as_slice).collect();
+        o.oracle = cobaltite_rules::oracle::OracleOptions::of(&levels)?;
         // SQLCHECK and COMMON_PARSER count for strict mode too (crate::pro_cobol::Options).
-        o.syntax = o.syntax.with_pro_cobol_options(&[o.precompiler_options.as_slice()])?;
+        o.syntax = o.syntax.with_pro_cobol_options(&levels)?;
         // The release counts for what runs too, as in a project (cobaltite_backend::session::oracle):
         // the options it does not have, and CWH_SQL99, which only 11.2 and later have.
         if let Some(release) = o.syntax.pro_cobol.and_then(cobaltite_rules::oracle::release_of) {
-            o.oracle = o.oracle.for_release(&[o.precompiler_options.as_slice()], release)?;
+            o.oracle = o.oracle.for_release(&levels, release)?;
         }
         // DEFINE= of Pro*COBOL defines a symbol of its conditional precompilation (14-14).
-        o.config.defines.extend(cobaltite_rules::oracle::define_symbols(&[o.precompiler_options.as_slice()]));
+        o.config.defines.extend(cobaltite_rules::oracle::define_symbols(&levels));
         // INCLUDE= of Pro*COBOL gives folders for EXEC SQL INCLUDE only (19c, 14.7.24, GUID-FEDE115B).
-        let include = cobaltite_rules::oracle::include_folders(&[o.precompiler_options.as_slice()]);
+        let include = cobaltite_rules::oracle::include_folders(&levels);
         o.config.sql_include_folders = include.into_iter().map(|l| l.into_iter().map(PathBuf::from).collect()).collect();
     }
     // FORMAT=VARIABLE of Pro*COBOL is the format VARIABLE where no other is given (26, GUID-B054DAC4);
@@ -1191,7 +1206,7 @@ fn start() -> ExitCode {
         }
     };
     if o.project.is_some() && !matches!(command.as_str(), "check" | "lint" | "format" | "run" | "ir" | "sql" | "java" | "compile" | "export" | "find" | "analyze") {
-        eprintln!("--project is only for check, lint, format, run, ir, sql, java, compile, export, find and analyze.");
+        eprintln!("--project is only for check, lint, format, run, test, ir, sql, java, compile, export, find and analyze.");
         return ExitCode::from(2);
     }
     if (!o.lint_rules.is_empty() || o.list_rules) && command != "lint" {
@@ -1777,7 +1792,7 @@ fn cmd_format(o: &Options) -> ExitCode {
         let formatted = match (&mut project, &parser) {
             (Some((project, session)), _) => {
                 let full = run::full_name(file);
-                let mut settings = project.settings_for(Path::new(&*full));
+                let mut settings = project.settings_with(Path::new(&*full), &o.precompiler_options);
                 // As run and check read it (Dialect::with_unspecified); format takes no --unspecified, so this
                 // is empty, and as it executes nothing it refuses no point either.
                 settings.unspecified_command = o.unspecified_arguments.clone();

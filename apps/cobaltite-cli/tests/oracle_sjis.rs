@@ -99,11 +99,14 @@
 
 mod jdbc;
 mod native;
+mod oracle_home;
 mod parallel;
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
+
+use oracle_home::cobaltite;
 
 const PROGRAMS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/oracle-sjis");
 
@@ -185,7 +188,7 @@ fn args(name: &str) -> Vec<String> {
 
 /// The program `name` translated to Java and compiled by javac into `folder`: the class with main.
 fn in_java(name: &str, source: &Path, folder: &Path) -> Result<String, String> {
-    let translated = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("java").args(args(name)).arg(source).arg("-o").arg(folder).output().unwrap();
+    let translated = cobaltite().arg("java").args(args(name)).arg(source).arg("-o").arg(folder).output().unwrap();
     if !translated.status.success() {
         return Err(format!("{name}: not translated to Java\n{}", shown(&translated)));
     }
@@ -270,10 +273,10 @@ fn one_program(name: &str, work: &Path, database: &Path, options: &[String], ojd
     let source = Path::new(PROGRAMS).join(format!("{name}.cbl"));
     let ours = work.join(format!("{name}-odpi.log"));
     let _ = fs::remove_file(&ours);
-    let ran = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("run").arg("--input").arg(database).args(args(name)).arg(&source).current_dir(&work).env("COBALTITE_DATABASE_LOG", &ours).output().unwrap();
+    let ran = cobaltite().arg("run").arg("--input").arg(database).args(args(name)).arg(&source).current_dir(&work).env("COBALTITE_DATABASE_LOG", &ours).output().unwrap();
     wrong.extend(differs(name, "run", &ran, &e));
     let program = work.join(name);
-    let compiled = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("compile").args(options).args(args(name)).arg(&source).arg("-o").arg(&program).current_dir(&work).output().unwrap();
+    let compiled = cobaltite().arg("compile").args(options).args(args(name)).arg(&source).arg("-o").arg(&program).current_dir(&work).output().unwrap();
     if !compiled.status.success() {
         wrong.push(format!("{name}: not compiled\n{}", shown(&compiled)));
     } else {
@@ -644,7 +647,7 @@ fn block_with_the_interpreter_names_the_first_host_variable() {
     fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"{NLS_LANG}\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"interpreter\"\n")).unwrap();
     let _shared = shared();
     let source = Path::new(PROGRAMS).join("block-two.cbl");
-    let ran = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("run").arg("--input").arg(&database).args(args("block-two")).arg(&source).current_dir(&work).output().unwrap();
+    let ran = cobaltite().arg("run").arg("--input").arg(&database).args(args("block-two")).arg(&source).current_dir(&work).output().unwrap();
     let e = expected("block-two", "java.out");
     assert!(differs("block-two", "run with the interpreter", &ran, &e).is_none(), "{}", shown(&ran));
     assert!(!String::from_utf8_lossy(&ran.stderr).contains("SECOND-TXT"), "{}", shown(&ran));
@@ -712,7 +715,7 @@ fn a_charf_given_a_value_with_the_interpreter_at_this_database_t0391() {
         let database = work.join("database.toml");
         let plsql = if interpreter { "plsql = \"interpreter\"\n" } else { "" };
         fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"{nls_lang}\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n{plsql}")).unwrap();
-        let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+        let mut c = cobaltite();
         c.args(["run", "--dialect", "ibm", "--sql", "oracle"]);
         if let Some(level) = level {
             c.args(["--unspecified", level]);
@@ -772,7 +775,7 @@ fn a_first_byte_at_the_end_with_the_interpreter_t0335() {
         ("invalid-8220", "not supported: what the database has for :BACK: bytes which are no character of it, which Cobaltite gets as U+FFFD, so that the bytes are not known", "STORED 1 8220    \n"),
     ] {
         let source = Path::new(PROGRAMS).join(format!("{name}.cbl"));
-        let ran = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("run").arg("--input").arg(&database).args(args(name)).arg(&source).current_dir(&work).output().unwrap();
+        let ran = cobaltite().arg("run").arg("--input").arg(&database).args(args(name)).arg(&source).current_dir(&work).output().unwrap();
         let out = String::from_utf8_lossy(&ran.stdout);
         assert!(!ran.status.success() && String::from_utf8_lossy(&ran.stderr).contains(why), "{name}: {}", shown(&ran));
         assert!(out.ends_with(out_ends), "{name}: {}", shown(&ran));
@@ -826,7 +829,7 @@ fn a_first_byte_before_sent_blanks_with_the_interpreter_t0453() {
     ];
     let source = work.join("sjist453.cbl");
     fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
-    let ran = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("run").arg("--input").arg(&database).args(["--dialect", "ibm", "--sql", "oracle"]).arg(&source).current_dir(&work).output().unwrap();
+    let ran = cobaltite().arg("run").arg("--input").arg(&database).args(["--dialect", "ibm", "--sql", "oracle"]).arg(&source).current_dir(&work).output().unwrap();
     let why = "not supported: the bytes X'8220' in H4, which JA16SJIS reads as U+FFFD, which Cobaltite sends, and which the database stores as X'8148'";
     assert!(!ran.status.success() && String::from_utf8_lossy(&ran.stderr).contains(why), "{}", shown(&ran));
     assert_eq!(String::from_utf8_lossy(&ran.stdout), "CONNECTED\n", "{}", shown(&ran));

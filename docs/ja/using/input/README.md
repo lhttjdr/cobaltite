@@ -68,6 +68,8 @@ WS-RATE = 1.0825
 
 プログラムが問い合わせた環境変数が `environment` になければ、実行は止まります。設定されていない変数は `false` と書きます：`environment = { "SEC-ENV" = false }`。メッセージもそう示します。
 
+Cobaltite 自身の環境にある ORACLE_HOME は Pro\*COBOL に影響します。その Oracle の `pcbcfg.cfg` のオプションが効くため、同じプログラムでも、これが設定されたマシンでは結果が変わったり、拒否されたりすることがあります。ファイルの確かめ方、上書きのしかた、使わない方法は [ORACLE_HOME が設定されている場合](procobol-options.md#procobol-oracle-home) を参照してください。
+
 プログラムが書き出すファイルは実際に書き出されます。`DISPLAY` は、画面を除き、記述によって変わりません。
 
 ## ソースのエンコーディング

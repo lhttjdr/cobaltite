@@ -18,7 +18,7 @@ fn indexed(o: &Options) -> Result<Index, ExitCode> {
     let mut workspace = Workspace::open(&root).map_err(|e| {
         eprintln!("{}: {e}", root.display());
         ExitCode::from(2)
-    })?;
+    })?.with_precompiler_options(&o.precompiler_options);
     let root = workspace.project().root().to_path_buf();
     let jobs = workspace.jobs(&workspace.programs());
     // What is kept from the runs before: the files for which nothing changed are not indexed again.

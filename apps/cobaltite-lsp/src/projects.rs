@@ -114,31 +114,31 @@ impl Opened {
     }
 
     /// Takes in that files were changed, added or removed. Also gives those
-    /// which have to be read again, or are no longer programs.
-    fn refresh(mut self, root: &Path, changed: &[String]) -> (Opened, BTreeSet<String>) {
+    /// which have to be read again, or are no longer programs, and whether the settings are others.
+    fn refresh(mut self, root: &Path, changed: &[String]) -> (Opened, BTreeSet<String>, bool) {
         let anew = |w: Workspace| {
             let o = Opened::new(w, None);
             let all = o.programs.clone();
-            (o, all)
+            (o, all, true)
         };
         if self.error.is_some() {
             // It stays as it was as long as there is a mistake.
             return match Workspace::open(root) {
                 Ok(w) => anew(w),
-                Err(e) => (Opened { error: Some(e), ..self }, BTreeSet::new()),
+                Err(e) => (Opened { error: Some(e), ..self }, BTreeSet::new(), false),
             };
         }
         let stale = match self.workspace.refresh(changed) {
             Ok(r) if r.restart => return anew(self.workspace),
             Ok(r) => r.stale,
-            Err(e) => return (Opened { error: Some(e), ..self }, BTreeSet::new()),
+            Err(e) => return (Opened { error: Some(e), ..self }, BTreeSet::new(), false),
         };
         let programs = self.workspace.programs().into_iter().collect();
         let before = std::mem::replace(&mut self.programs, programs);
         self.todo.retain(|f| self.programs.contains(f));
         let gone: Vec<String> = before.difference(&self.programs).cloned().collect();
         self.is_stale |= self.is_complete && !gone.is_empty();
-        (self, stale.into_iter().chain(gone).collect())
+        (self, stale.into_iter().chain(gone).collect(), false)
     }
 }
 
@@ -165,10 +165,11 @@ impl Projects {
     }
 
     /// The settings for an open document whose text in the editor is `text`: PREPROCESS(cobsql) at its start
-    /// counts before it is saved (`cobaltite_project::Project::settings_of_text`).
+    /// counts before it is saved. A change of a file they are found from is seen by [`Projects::refresh`], also where
+    /// all programs are open and none is read from disk (`cobaltite_project::Workspace::settings_of_text`).
     pub fn settings(&self, root: &Option<PathBuf>, file: &Path, text: &str) -> ParserSettings {
         match self.get(root) {
-            Some(o) => o.workspace.project().settings_of_text(file, text),
+            Some(o) => o.workspace.settings_of_text(file, text),
             // All there is to go by is the file itself, which is compiled where it is: its folder
             // is the current one of the compiler, where IBM and Pro*COBOL look for copybooks
             // first. Not that of this server, which says nothing about the file.
@@ -292,9 +293,10 @@ impl Projects {
     }
 
     /// Takes in that files were changed, added or removed on disk. Gives those
-    /// which `is_open` and have to be analyzed again.
-    pub fn refresh(&mut self, changed: &[String], is_open: impl Fn(&Path, &str) -> bool) -> Vec<String> {
-        let mut out = Vec::new();
+    /// which `is_open` and have to be analyzed again, and the projects with other
+    /// settings, of which each open file has to be.
+    pub fn refresh(&mut self, changed: &[String], is_open: impl Fn(&Path, &str) -> bool) -> (Vec<String>, Vec<PathBuf>) {
+        let (mut out, mut others) = (Vec::new(), Vec::new());
         for (root, o) in std::mem::take(&mut self.open) {
             let project = o.workspace.project();
             let (folder, copybooks) = (project.root(), project.copybook_folders());
@@ -304,7 +306,10 @@ impl Projects {
                 continue;
             }
             let had = o.programs.clone();
-            let (mut o, files) = o.refresh(&root, changed);
+            let (mut o, files, has_other_settings) = o.refresh(&root, changed);
+            if has_other_settings {
+                others.push(root.clone());
+            }
             for f in files {
                 let is_program = o.programs.contains(&f);
                 if is_open(&root, &f) {
@@ -318,7 +323,7 @@ impl Projects {
             }
             self.open.insert(root, o);
         }
-        out
+        (out, others)
     }
 
     /// Whether there are programs of a project which have not been read yet.
