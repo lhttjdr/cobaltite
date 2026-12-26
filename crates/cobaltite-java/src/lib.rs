@@ -363,7 +363,7 @@ fn translate_into(models: &[&sem::Model], options: Options, accepted: &mut Vec<A
         }
         // [MF] The Java runtime makes no such copies yet (T0680).
         for position in &lowered.prototype_copies {
-            let text = "not supported in Java yet: a copy which the call prototype of a CALL asks for, DELIMITED or a binary item BY VALUE of another size or usage (HRLHLHDPF602, HRCDRHCDIR7K)";
+            let text = "not supported in Java yet: a copy which the call prototype of a CALL asks for, DELIMITED or a binary item BY VALUE or after RETURNING of another size or usage (HRLHLHDPF602, HRCDRHCDIR7K)";
             errors.push(Error { position: position.clone(), text: text.into() });
         }
         if lowered.sort_return.is_some() {

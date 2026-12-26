@@ -1056,7 +1056,8 @@ fn by_value_and_giving() {
     let (one, by_one) = ("01 L PIC S9(9) COMP-5.", "USING BY VALUE L");
     refused("CALL 'SUB' USING BY VALUE 1.5E0", one, by_one, "GOBACK.", "a number in floating point cannot be passed BY VALUE");
     refused("CALL 'SUB' USING BY VALUE F", one, by_one, "GOBACK.", "F cannot be passed BY VALUE, as it is in floating point");
-    refused("CALL 'SUB' USING BY VALUE 3000000000", one, by_one, "GOBACK.", "3000000000 does not fit in the 4 bytes in which it is passed BY VALUE");
+    refused("CALL 'SUB' USING BY VALUE 5000000000", one, by_one, "GOBACK.", "5000000000 does not fit in the 4 bytes in which it is passed BY VALUE");
+    refused("CALL 'SUB' USING BY VALUE -3000000000", one, by_one, "GOBACK.", "-3000000000 does not fit in the 4 bytes in which it is passed BY VALUE");
     refused("CALL 'SUB' USING BY VALUE T", one, by_one, "GOBACK.", "T cannot be passed BY VALUE, as it has more than 4 bytes");
     refused("CALL 'SUB' USING BY VALUE 'abcde'", one, by_one, "GOBACK.", "'abcde' cannot be passed BY VALUE, as it has more than 4 bytes");
     refused("CALL 'SUB' USING BY VALUE T", "01 L PIC X(5).", by_one, "GOBACK.", "the parameter L is BY VALUE, and so has to have at most 4 bytes");
@@ -1074,6 +1075,43 @@ fn by_value_and_giving() {
     refused("CALL 'SUB' USING BY VALUE B SIZE 2", one, by_one, "GOBACK.", "SIZE can only follow a numeric literal, and not B");
     refused("CALL 'SUB' USING BY VALUE 'ab' SIZE 2", one, by_one, "GOBACK.", "SIZE can only follow a numeric literal, and not 'ab'");
     refused("CALL 'SUB' USING BY REFERENCE C SIZE 2", one, "USING L", "GOBACK.", "not supported");
+}
+
+/// HRLHLHPDF804: a numeric literal BY VALUE is COMP-5 of its bytes, those of SIZE or of the system area, and is not converted.
+/// A program which describes the parameter without a sign gets the number of all bits, also a large one for a negative
+/// literal; one which describes it with a sign can take the highest bit as the sign.
+#[test]
+fn literals_by_value_fill_their_bytes_hrlhlhpdf804() {
+    let source = |literal: &str, parameter: &str, sub: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\nCALL 'SUB' USING BY VALUE {literal}\nSTOP RUN.\nEND PROGRAM M.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L {parameter}.\n\
+             PROCEDURE DIVISION USING BY VALUE L.\n{sub}\nGOBACK.\nEND PROGRAM SUB.\n"
+        )
+    };
+    for (literal, parameter, value) in [
+        ("127 SIZE 1", "PIC X COMP-5", "127"),
+        ("128 SIZE 1", "PIC X COMP-5", "128"),
+        ("255 SIZE 1", "PIC X COMP-X", "255"),
+        ("-1 SIZE 1", "PIC X COMP-5", "255"),
+        ("-128 SIZE 1", "PIC X COMP-5", "128"),
+        ("40000 SIZE 2", "PIC X(2) COMP-5", "40000"),
+        ("65535 SIZE 2", "PIC X(2) COMP-X", "65535"),
+        ("3000000000", "PIC X(4) COMP-5", "3000000000"),
+        ("4294967295 SIZE 4", "PIC X(4) COMP-5", "4294967295"),
+        ("-1", "PIC X(4) COMP-5", "4294967295"),
+        // With a sign: the same bits less 2 to the number of them.
+        ("40000 SIZE 2", "PIC S9(4) COMP-5", "-25536"),
+        ("4294967295", "PIC S9(9) COMP-5", "-1"),
+    ] {
+        let sub = format!("IF L = {value} DISPLAY 'same' ELSE DISPLAY 'other' END-IF");
+        assert_eq!(shown(lowered_source(&source(literal, parameter, &sub))), "same\n", "{literal}, {parameter}");
+    }
+    for (literal, bytes) in [("256 SIZE 1", "1 byte"), ("-129 SIZE 1", "1 byte"), ("65536 SIZE 2", "2 bytes"), ("4294967296", "4 bytes")] {
+        let errors = lowered_source(&source(literal, "PIC X(4) COMP-5", "")).map(|p| p[0].to_string()).unwrap_err();
+        let number = literal.split(' ').next().unwrap();
+        assert!(errors.iter().any(|e| e.contains(&format!("{number} does not fit in the {bytes} in which it is passed BY VALUE"))), "{literal}: {errors:?}");
+    }
 }
 
 /// HRLHLHPDF804, HRLHLHPDF907: GIVING ADDRESS OF of a CALL sets the address of a record to what

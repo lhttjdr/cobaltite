@@ -339,13 +339,33 @@ fn returning_of_a_unit_test_routine_uca040_hrlhlhpdf804_guid_4f11d926_guid_e42a3
                 wrong.push(format!("{name} accepted, {}: {other:?}\ninterpreted: {ran:?}", how[0]));
             }
         }
-        // With --json what a process of its own wrote is in `errors` of the test case; the interpreter leaves the warning out.
-        for (how, tells) in [(&[][..], false), (&compile[..], true), (&["--java"][..], true)] {
+        // With --json the interpreter tells the point in `unspecified` of the test case, with its place; what a process of
+        // its own wrote is in `errors`, and `unspecified` is null.
+        for (how, in_errors) in [(&[][..], false), (&compile[..], true), (&["--java"][..], true)] {
             let (_, out, errors) = run(&accepted, &[how, &["--json"]].concat());
-            let told = serde_json::from_str::<serde_json::Value>(&out).ok().map(|d| d["cases"][0]["errors"].as_str().unwrap_or_default().contains("warning: UCA040 "));
-            if told != Some(tells) || errors.contains("UCA040") {
+            let document = serde_json::from_str::<serde_json::Value>(&out).unwrap_or_default();
+            let case = &document["cases"][0];
+            let points = &case["unspecified"];
+            let is_told = if in_errors {
+                points.is_null()
+            } else {
+                points.as_array().is_some_and(|p| p.len() == 1)
+                    && points[0]["id"] == "UCA040"
+                    && points[0]["name"] == "unspecified.calls.returning-from-run-time-routine-mf"
+                    && points[0]["level"] == "unguaranteed"
+                    && points[0]["count"] == 1
+                    && points[0]["position"]["file"] == "one.cbl"
+                    && points[0]["position"]["line"].as_u64().is_some()
+            };
+            if !is_told || case["errors"].as_str().map(|e| e.contains("warning: UCA040 ")) != Some(in_errors) || errors.contains("UCA040") {
                 wrong.push(format!("{name} accepted, {how:?} --json: {out}\n{errors}"));
             }
+        }
+        // Refused, the point is the `id` of the error or ends the run without a document, and is not in the list.
+        let (_, out, _) = run(&[], &["--json"]);
+        let case = serde_json::from_str::<serde_json::Value>(&out).unwrap_or_default()["cases"][0].clone();
+        if !out.is_empty() && case["unspecified"] != serde_json::json!([]) {
+            wrong.push(format!("{name} refused, --json: {out}"));
         }
         wrong
     }).into_iter().flatten().collect();

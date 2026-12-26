@@ -2428,7 +2428,7 @@ fn micro_focus_class_extensions() {
 /// (nil.cbl of Personal COBOL for Windows 1.1). What the page does not tell is refused where it is evaluated.
 #[test]
 fn micro_focus_instance_of_hrlhlhpdf60m() {
-    let all = [("Account", "account"), ("Savings", "savings"), ("Gold", "gold"), ("Extra", "extra"), ("Base", "base"), ("NilObject", "nil")];
+    let all = [("Account", "account"), ("Savings", "savings"), ("Gold", "gold"), ("Extra", "extra"), ("Base", "base"), ("NilObject", "nil"), ("CharacterArray", "chararry"), ("Collection", "collectn"), ("cobolpicx", "picx"), ("IntrinsicData", "intrnsic"), ("CobolPicX32", "picx32"), ("PicXToObject", "picxtoob"), ("CobolComp5Association", "compasoc")];
     let kind = mf_method("kind", "", "", "IF SELF IS INSTANCE OF Gold DISPLAY \"gold\" ELSE DISPLAY \"not gold\" END-IF");
     // The omitted-argument condition in a method, whose trailing argument the INVOKE left out (HRLHLHPDF60L, general rule 1b).
     let given = mf_method(
@@ -2445,7 +2445,7 @@ fn micro_focus_instance_of_hrlhlhpdf60m() {
         let client = format!(
             "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.{controls}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
              01 A OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 G OBJECT REFERENCE.\n01 K OBJECT REFERENCE.\n01 Z OBJECT REFERENCE.\n\
-             01 B OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n01 N PIC 9.\nPROCEDURE DIVISION.\n    INVOKE Account \"new\" RETURNING A\n\
+             01 B OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n01 N PIC 9.\n01 F PIC S9(9) COMP-5 VALUE 3.\nPROCEDURE DIVISION.\n    INVOKE Account \"new\" RETURNING A\n\
              INVOKE Savings \"new\" RETURNING S\n    INVOKE Gold \"new\" RETURNING G\n    INVOKE S \"class\" RETURNING K\n{statements}\n    STOP RUN.\n"
         );
         let sources = [client, mf_account(), savings.clone(), gold.clone(), extra.clone()];
@@ -2505,12 +2505,49 @@ fn micro_focus_instance_of_hrlhlhpdf60m() {
         "not supported: A IS INSTANCE OF extra, as the file names a class extension, which adds methods to another class and has no objects of \
          its own (HRLHLHPDF60M)",
     );
-    // "Name" gives back a CharacterArray (clbeha0i), an object of the class library which is not written in COBOL.
-    assert_eq!(
-        run("    INVOKE Account \"Name\" RETURNING B\n    IF B IS INSTANCE OF Account DISPLAY \"Y\" END-IF"),
-        "not supported: B IS INSTANCE OF account, as B refers to an object of chararry of the class library, whose hierarchy is not held here \
-         (HRLHLHPDF60M)"
-    );
+    // Objects of the class library: B a CharacterArray, which "Name" gives back (clbeha0i) and which is a Collection (clchar00,
+    // clarry00), Z its class object, C a clone of cobolpicx and N its data, which are of Intrinsic (clpicx00).
+    let library = "    INVOKE Account \"Name\" RETURNING B\n    SET Z TO CharacterArray\n    INVOKE cobolpicx \"newClass\" USING F RETURNING C\n    INVOKE C \"new\" RETURNING K\n";
+    for (condition, expected) in [
+        ("B IS INSTANCE OF Account", "N"),
+        ("B IS INSTANCE OF CharacterArray ONLY", "Y"),
+        ("B IS INSTANCE OF Collection", "Y"),
+        ("B IS INSTANCE OF Collection ONLY", "N"),
+        ("B IS INSTANCE OF Base", "Y"),
+        ("B IS INSTANCE OF FACTORY OF CharacterArray", "N"),
+        ("Z IS INSTANCE OF FACTORY OF CharacterArray", "Y"),
+        ("Z IS INSTANCE OF FACTORY OF CharacterArray ONLY", "Y"),
+        ("Z IS INSTANCE OF FACTORY OF Collection ONLY", "N"),
+        ("Z IS INSTANCE OF FACTORY OF Account", "N"),
+        ("K IS INSTANCE OF IntrinsicData", "Y"),
+        ("K IS INSTANCE OF Collection", "N"),
+        ("C IS INSTANCE OF FACTORY OF Account", "N"),
+    ] {
+        assert_eq!(run(&format!("{library}    IF {condition} DISPLAY \"Y\" ELSE DISPLAY \"N\" END-IF")), format!("{expected}\n"), "{condition}");
+    }
+    for (condition, why) in [
+        ("Z IS INSTANCE OF Base", "Z IS INSTANCE OF base, as Z refers to the class object of chararry, whose metaclass is Behavior, which inherits from Base, and without FACTORY the page tells only of instances"),
+        ("Z IS INSTANCE OF FACTORY OF Collection", "Z IS INSTANCE OF collectn, as Z refers to the class object of chararry, a subclass of collectn, and without ONLY the page tells only of the factory of the class itself"),
+        ("K IS INSTANCE OF cobolpicx ONLY", "K IS INSTANCE OF picx, as K refers to an object of picx, which can be of a clone, and no page tells whether a clone is the class itself"),
+        ("C IS INSTANCE OF FACTORY OF cobolpicx", "C IS INSTANCE OF picx, as C refers to an object of picx, which can be of a clone, and no page tells whether a clone is the class itself"),
+    ] {
+        assert_eq!(run(&format!("{library}    IF {condition} DISPLAY \"Y\" END-IF")), format!("not supported: {why} (HRLHLHPDF60M)"), "{condition}");
+    }
+    // CobolPicX32 (clpi3200), PicXToObject (clpixt00) and CobolComp5Association (clcmpa00) are clones themselves: their class objects are
+    // known by their templates, and are none of the other two or of cobolpicx, whose data have one character.
+    let clones = [("CobolPicX32", "picx32", "picx"), ("PicXToObject", "picxtoob", "associtn"), ("CobolComp5Association", "compasoc", "associtn")];
+    for (class, file, own) in clones {
+        for only in ["", " ONLY"] {
+            assert_eq!(
+                run(&format!("    SET C TO {class}\n    IF C IS INSTANCE OF FACTORY OF {class}{only} DISPLAY \"Y\" END-IF")),
+                format!("not supported: C IS INSTANCE OF {file}, as C refers to an object of {own}, which can be of a clone, and no page tells whether a clone is the class itself (HRLHLHPDF60M)"),
+                "{class}{only}"
+            );
+            for other in ["cobolpicx", "CobolPicX32", "PicXToObject", "CobolComp5Association"].iter().filter(|o| **o != class) {
+                assert_eq!(run(&format!("    SET C TO {other}\n    IF C IS INSTANCE OF FACTORY OF {class}{only} DISPLAY \"Y\" ELSE DISPLAY \"N\" END-IF")), "N\n", "{other} {class}{only}");
+            }
+        }
+    }
     assert_eq!(
         run("    SET C TO A\n    INVOKE A \"finalize\" RETURNING A\n    IF C IS INSTANCE OF Account DISPLAY \"Y\" END-IF"),
         "C IS INSTANCE OF account: C refers to an object which \"finalize\" destroyed"
@@ -4953,6 +4990,91 @@ fn micro_focus_returned_object_is_of_the_class_of_the_reference_hrlhlhpdf620s008
         ("INVOKE entryCallback \"new\" USING \"MAKEN\" RETURNING E IF E NOT = NULL DISPLAY \"e\" END-IF".to_string(), "start\ne\n"),
     ] {
         assert_eq!(run(&statements), expected, "{statements}");
+    }
+}
+
+/// [MF] SET into a reference for objects of a class of the class library, which can refer to one of that class and of those which
+/// inherit from it (OBJECT REFERENCE without FACTORY, HRLHLHPDF40Q), by "Superclass" on the page of each class: CharacterArray is an Array
+/// (clchar00), Array a Collection (clarry00, clarrd00, clseqn00), Collection a Dependent (clcoll00), OrderedCollection a Collection
+/// (clordc00, cldyar00), cobolpicx an Intrinsic (clpicx00). CobolPicX32 is cobolpicx of 32 characters (clpi3200) and PicXToObject an
+/// Association with such a key and an object (clpixt00). A class object is one of Behavior (clbeha00), also that of a class
+/// written in COBOL, which inherits from Base or Dependent; only a reference with FACTORY takes the class object of its own
+/// class (HRLHLHPDF40Q, HRLHLHPDFC03).
+#[test]
+fn micro_focus_set_of_library_objects_hrlhlhpdf40q_hrlhlhpdfc03_clbeha00_clcoll00_clpi3200_clpixt00() {
+    let classes = [
+        ("Base", "base"), ("Behavior", "behavior"), ("Dependent", "dependnt"), ("IntrinsicData", "intrnsic"), ("Collection", "collectn"), ("Array", "array"),
+        ("CharacterArray", "chararry"), ("OrderedCollection", "ordrdcll"), ("Association", "associtn"), ("cobolpicx", "picx"), ("CobolPicX32", "picx32"),
+        ("PicXToObject", "picxtoob"), ("CobolComp5Association", "compasoc"), ("Account", "account"), ("Model", "model"), ("Alone", "alone"),
+    ];
+    let controls: Vec<String> = classes.iter().map(|(c, f)| format!("    {c} IS CLASS \"{f}\"")).collect();
+    let types = [
+        ("BS", "Base"), ("BE", "Behavior"), ("DP", "Dependent"), ("IT", "IntrinsicData"), ("CO", "Collection"), ("AR", "Array"), ("CA", "CharacterArray"),
+        ("OC", "OrderedCollection"), ("AN", "Association"), ("PX", "cobolpicx"), ("P32", "CobolPicX32"), ("PO", "PicXToObject"), ("C5", "CobolComp5Association"), ("AC", "Account"), ("MO", "Model"), ("AL", "Alone"),
+    ];
+    let references: String = types.iter().map(|(name, class)| format!("01 {name} OBJECT REFERENCE {class}.\n")).collect();
+    let account = mf_class_of("Account INHERITS FROM Base", "Account", &[("Account", "account"), ("Base", "base")], "", "");
+    let model = mf_class_of("Model INHERITS FROM Dependent", "Model", &[("Model", "model"), ("Dependent", "dependnt")], "", "");
+    // The root of a hierarchy of its own: not of Base, but its class object is of Behavior (11.3).
+    let alone = mf_class_of("Alone", "Alone", &[("Alone", "alone")], "", "");
+    let run = |statements: &str| {
+        let client = format!(
+            "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n{}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{references}01 U OBJECT REFERENCE.\n\
+             01 V PIC X(4) COMP-5 VALUE 9.\n\
+             01 N PIC S9(9) COMP-5 VALUE 6.\n01 X PIC X(6) VALUE \"banana\".\n01 Z PIC X(32) VALUE \"key\".\nPROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n",
+            controls.join("\n")
+        );
+        outcome_in(&[&client, &account, &model, &alone], Dialect::MicroFocus)
+    };
+    let characters = "INVOKE CharacterArray \"withLengthValue\" USING N X RETURNING CA";
+    let ordered = "INVOKE OrderedCollection \"ofReferences\" USING N RETURNING OC";
+    let six = "INVOKE cobolpicx \"newClass\" USING N RETURNING U\nINVOKE U \"new\" RETURNING PX";
+    let of_32 = "MOVE 32 TO N\nINVOKE cobolpicx \"newClass\" USING N RETURNING U\nINVOKE U \"new\" RETURNING PX";
+    let pair = format!("{characters}\nINVOKE PicXToObject \"keyData\" USING Z CA RETURNING PO");
+    let comp5_pair = format!("{characters}\nINVOKE CobolComp5Association \"keyData\" USING V CA RETURNING C5");
+    let alone_new = "INVOKE Alone \"new\" RETURNING AL";
+    let account_new = "INVOKE Account \"new\" RETURNING AC";
+    let model_new = "INVOKE Model \"new\" RETURNING MO";
+    let of_library = "INVOKE cobolpicx \"newClass\" USING N RETURNING BE";
+    let of_account = format!("{account_new}\nINVOKE AC \"class\" RETURNING U\nINVOKE AC \"class\" RETURNING BE");
+    let taken: [(&str, &str, &[&str]); 10] = [
+        (&comp5_pair, "C5", &["AN", "IT", "BS"]),
+        (characters, "CA", &["AR", "CO", "DP", "BS"]),
+        (ordered, "OC", &["CO", "DP", "BS"]),
+        (six, "PX", &["IT", "BS"]),
+        (of_32, "PX", &["P32"]),
+        (&pair, "PO", &["AN", "IT", "BS"]),
+        (account_new, "AC", &["BS"]),
+        (model_new, "MO", &["DP", "BS"]),
+        (of_library, "BE", &["BS"]),
+        (&of_account, "BE", &["BS"]),
+    ];
+    for (made, from, to) in taken {
+        for to in to {
+            assert_eq!(run(&format!("{made}\nSET {to} TO {from}\nIF {to} = {from} DISPLAY \"set\" END-IF")), "set\n", "{to} TO {from}");
+        }
+    }
+    let not = |to: &str, own: &str, class: &str| format!("{to} cannot refer to an object of {own}, which is not {class} and does not inherit from it");
+    let class_object = |to: &str, own: &str, class: &str| {
+        format!("{to} cannot refer to the class object of {own}, which is an object of Behavior (clbeha00), not of {class} or of a class which inherits from it")
+    };
+    let refused: [(&str, &str, String); 13] = [
+        (&comp5_pair, "SET AN TO C5\nSET PO TO AN", not("PO", "associtn", "picxtoob")),
+        (&pair, "SET AN TO PO\nSET C5 TO AN", not("C5", "associtn", "compasoc")),
+        (alone_new, "SET BS TO AL", not("BS", "alone", "base")),
+        (characters, "SET OC TO CA", not("OC", "chararry", "ordrdcll")),
+        (characters, "SET BE TO CA", not("BE", "chararry", "behavior")),
+        (characters, "SET AC TO CA", not("AC", "chararry", "account")),
+        (ordered, "SET AR TO OC", not("AR", "ordrdcll", "array")),
+        (six, "SET P32 TO PX", not("P32", "picx", "picx32")),
+        (account_new, "SET DP TO AC", not("DP", "account", "dependnt")),
+        (model_new, "SET CO TO MO", not("CO", "model", "collectn")),
+        (of_library, "SET CA TO BE", class_object("CA", "picx", "chararry")),
+        (of_library, "SET PX TO BE", class_object("PX", "picx", "picx")),
+        (&of_account, "SET AC TO BE", class_object("AC", "account", "account")),
+    ];
+    for (made, statement, expected) in refused {
+        assert_eq!(run(&format!("{made}\nDISPLAY \"made\"\n{statement}\nDISPLAY \"no\"")), format!("made\n{expected}"), "{statement}");
     }
 }
 

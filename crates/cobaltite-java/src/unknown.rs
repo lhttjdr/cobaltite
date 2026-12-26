@@ -59,6 +59,11 @@ impl Translator<'_> {
 
     /// The text of a place, with all of its characters, for a check that it is known.
     fn known_text(&mut self, p: &Place) -> Result<String> {
+        if matches!(&*p.kind, Kind::Object) && p.part.is_none() {
+            // The number of an object, a `long`; in an area it can have been made unknown with its group.
+            let path = self.path(p)?;
+            return Ok(crate::areas::text_of_number(&path).unwrap_or_else(|| format!("Cobol.pointerBytes({path}, {}, false, {})", p.size, quoted_text(&p.name))));
+        }
         Ok(self.text_of(p)?.full)
     }
 

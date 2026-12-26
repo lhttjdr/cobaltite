@@ -11,8 +11,8 @@
 //!   the copy with x"00" at its end of DELIMITED.
 //! - What it says otherwise is an error of the compiler, COBCH1056 to COBCH1061 and COBCH1964, of level E, after which the compiler makes
 //!   code all the same, which no page describes: the point UCA030 of behaviour no manual settles.
-//! - PROTOTYPE"RELAXED", the default, is followed (HRCDRHCDIR7K): binary items BY VALUE can have another size than the
-//!   parameter, and are cut or extended to it. NORMAL and STRICT are refused with the directives.
+//! - PROTOTYPE"RELAXED", the default, is followed (HRCDRHCDIR7K): binary items BY VALUE and after RETURNING can have another size
+//!   than in the prototype, and are cut or extended to it. NORMAL and STRICT are refused with the directives.
 //!
 //! The other points: UCA031 (a program with the name of a prototype which is not described as it), UCA032 (several
 //! prototypes of one name which do not describe the same), UCA033 (a prototype after another source unit), UCA034 (parameters of a class the rules do
@@ -39,6 +39,8 @@ pub struct Prototyped {
     pub returning_is_first: bool,
     /// For each argument, in order.
     pub arguments: Vec<Derived>,
+    /// Of a binary item after RETURNING which is not described as that of the prototype: what that one is.
+    pub returning: Option<Binary>,
 }
 
 /// How an argument is passed.
@@ -69,7 +71,7 @@ pub enum Delimited {
     AfterText,
 }
 
-/// A binary parameter BY VALUE.
+/// A binary parameter BY VALUE, or a binary item after RETURNING.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Binary {
     pub usage: Usage,
@@ -534,7 +536,7 @@ impl Checker<'_> {
                         code: None,
                         text: format!("not supported: COPY among the arguments of a CALL of {name}, which has a call prototype, as the copybook was not read"),
                     });
-                    return (Prototyped { name: name.clone(), returning_is_first, arguments: Vec::new() }, out);
+                    return (Prototyped { name: name.clone(), returning_is_first, arguments: Vec::new(), returning: None }, out);
                 }
                 written(&using)
             }
@@ -562,10 +564,8 @@ impl Checker<'_> {
                 None => Derived { passing: a.phrase.unwrap_or(Passing::Reference), delimited: None, size: None, binary: None },
             });
         }
-        if s.unknown.is_none() {
-            self.returning(call, s, &mut out);
-        }
-        (Prototyped { name: name.clone(), returning_is_first, arguments: derived }, out)
+        let returning = if s.unknown.is_none() { self.returning(call, s, &mut out) } else { None };
+        (Prototyped { name: name.clone(), returning_is_first, arguments: derived, returning }, out)
     }
 
     /// "If a call convention is specified in the CALL statement, it must match that specified (implicitly or explicitly) in
@@ -720,40 +720,68 @@ impl Checker<'_> {
 
     /// "If the CALL statement includes the GIVING or RETURNING clause, the prototype must also include the clause, and vice
     /// versa. The data definition of the data item specified in the CALL must be the same as that of the data item
-    /// specified in the prototype" (HRLHLHDPF602).
-    fn returning(&self, call: &Rc<Tree>, s: &Signature, out: &mut Vec<Finding>) {
+    /// specified in the prototype" (HRLHLHDPF602). What the item of the prototype is, if with PROTOTYPE"RELAXED" the binary item of
+    /// the CALL is described otherwise (HRCDRHCDIR7K).
+    fn returning(&self, call: &Rc<Tree>, s: &Signature, out: &mut Vec<Finding>) -> Option<Binary> {
         let name = &s.name;
         let (giving, wanted) = match (call.child_named("giving"), &s.returning) {
-            (None, None) => return,
+            (None, None) => return None,
             (Some(giving), None) => {
                 out.push(mismatch(&giving, name, format!("it has {}, but its prototype has no RETURNING", text_of(&giving)), None));
-                return;
+                return None;
             }
             (None, Some(wanted)) => {
                 out.push(mismatch(call, name, format!("it has no RETURNING, but its prototype has {} after RETURNING", wanted.name), None));
-                return;
+                return None;
             }
             (Some(giving), Some(wanted)) => (giving, wanted),
         };
         let given = self.given(&giving);
         let (What::Item(program, item), false) = (wanted.what, matches!(given, Given::Unknown)) else {
             out.push(Finding { node: giving.clone(), code: None, text: format!("not supported: {} of a CALL of {name}, which has a call prototype, as the description of the item is not known here", text_of(&giving)) });
-            return;
+            return None;
         };
         let (described, parameter) = ((program, item), self.item(program, item));
         match given {
             Given::Item { program, item, is_part: false, .. } if self.is_same((program, item), described) => {}
-            Given::Item { program, item, is_part: false, .. } if is_binary_as(self.item(program, item), parameter) => out.push(Finding {
-                node: giving.clone(),
-                code: None,
-                text: format!(
-                    "not supported: {} of a CALL of {name}, whose prototype has the binary item {} of another size or usage there, which PROTOTYPE\"RELAXED\" allows (HRCDRHCDIR7K)",
-                    text_of(&giving),
-                    wanted.name
-                ),
-            }),
+            Given::Item { program, item, is_part: false, .. } if is_binary_as(self.item(program, item), parameter) => return binary_of(parameter),
             Given::Address if parameter.usage == Usage::Pointer => {}
             _ => out.push(mismatch(&giving, name, format!("the item of {} is not described as {} after RETURNING of its prototype", text_of(&giving), wanted.name), None)),
+        }
+        None
+    }
+
+    /// The bytes of `(start:length)` of an item which has at least so many bytes, or just so many. The start and the length
+    /// count characters, which have 2 bytes in DBCS and national items (HRLHLHCLANU045F005).
+    fn length_of_part(&self, part: &Rc<Tree>, item: &DataItem, (whole, is_exact): (Option<u64>, bool)) -> (Option<u64>, bool) {
+        let is_wide = if item.is_group() {
+            item.national_group
+        } else {
+            item.picture.as_ref().is_some_and(|p| matches!(p.category, Category::Dbcs | Category::National | Category::NationalEdited))
+        };
+        let width = if is_wide { 2 } else { 1 };
+        let text = text_of(part);
+        let inside = text.trim().strip_prefix('(').and_then(|t| t.strip_suffix(')')).and_then(|t| t.split_once(':'));
+        let (start, length) = inside.map_or(("", None), |(start, length)| (start.trim(), Some(length.trim()).filter(|l| !l.is_empty())));
+        let start = self.known_number(part, start);
+        let length = length.map(|l| self.known_number(part, l));
+        let (characters, is_exact) = length_of_part(start, length, (whole.map(|w| w / width), is_exact));
+        (characters.map(|n| n * width), is_exact)
+    }
+
+    /// The value of an integer or of a constant of level 78, which stands for one, in a reference modification.
+    fn known_number(&self, part: &Rc<Tree>, text: &str) -> Option<u64> {
+        if let Ok(n) = text.parse() {
+            return Some(n);
+        }
+        // Only where the name is the whole of the expression.
+        let expression = all_below(part, "arithmeticExpression").into_iter().find(|e| text_of(e).trim() == text)?;
+        match calls::named(&self.targets, &expression)? {
+            (_, Target { program, definition: Definition::Constant(i) }) => {
+                let constant = &self.model.programs[program].constants[i];
+                constant.value.trim().parse().ok().filter(|_| constant.name.eq_ignore_ascii_case(text))
+            }
+            _ => None,
         }
     }
 
@@ -787,7 +815,7 @@ impl Checker<'_> {
             Some((_, Target { program, definition: Definition::Item(i) })) => {
                 let p = &self.model.programs[program];
                 let whole = (least_length(p, i, first_below(&identifier, "subscript").is_some()), !calls::varies(p, i));
-                let part = first_below(&identifier, "referenceModifier").map(|part| length_of_part(&text_of(&part), whole));
+                let part = first_below(&identifier, "referenceModifier").map(|part| self.length_of_part(&part, &p.items[i], whole));
                 let (least, is_exact) = part.unwrap_or(whole);
                 Given::Item { program, item: i, least, is_exact, is_part: part.is_some() }
             }
@@ -879,16 +907,14 @@ fn literal_text(text: &str) -> Given {
     }
 }
 
-/// The length of `(start:length)`, of an item which has at least so many bytes, or just so many: the same of the part. One
-/// which is computed is at least 1 (HRLHLHCLANU045F005).
-fn length_of_part(text: &str, (whole, is_exact): (Option<u64>, bool)) -> (Option<u64>, bool) {
+/// The characters of a part, of an item which has at least so many, or just so many: the same of the part. `start` and the
+/// `length`, if it has one, are `None` where they are computed: the part has at least 1 then (HRLHLHCLANU045F005).
+fn length_of_part(start: Option<u64>, length: Option<Option<u64>>, (whole, is_exact): (Option<u64>, bool)) -> (Option<u64>, bool) {
     let computed = (Some(1), false);
-    let inside = text.trim().strip_prefix('(').and_then(|t| t.strip_suffix(')')).and_then(|t| t.split_once(':'));
-    let Some((start, length)) = inside.map(|(start, length)| (start.trim(), length.trim())) else { return computed };
-    if !length.is_empty() {
-        return length.parse::<u64>().map_or(computed, |n| (Some(n), true));
+    if let Some(length) = length {
+        return length.map_or(computed, |n| (Some(n), true));
     }
-    let rest = whole.zip(start.parse::<u64>().ok()).and_then(|(whole, start)| (whole + 1).checked_sub(start));
+    let rest = whole.zip(start).and_then(|(whole, start)| (whole + 1).checked_sub(start));
     rest.filter(|&n| n > 0).map_or(computed, |n| (Some(n), is_exact))
 }
 
@@ -1137,14 +1163,15 @@ mod tests {
     /// Reference modification (HRLHLHCLANU045F005): what is computed has at least 1 character.
     #[test]
     fn lengths_of_parts_hrlhlhclanu045f005() {
-        assert_eq!(length_of_part("(2:3)", (Some(9), true)), (Some(3), true));
-        assert_eq!(length_of_part("(2:3)", (Some(9), false)), (Some(3), true));
-        assert_eq!(length_of_part("(2:)", (Some(9), true)), (Some(8), true));
-        assert_eq!(length_of_part("(2:)", (Some(9), false)), (Some(8), false));
-        for part in ["(I:N)", "(2:N)", "(I:)", "(F(1:2):3)"] {
-            assert_eq!(length_of_part(part, (Some(9), true)), (Some(1), false), "{part}");
+        assert_eq!(length_of_part(Some(2), Some(Some(3)), (Some(9), true)), (Some(3), true));
+        assert_eq!(length_of_part(Some(2), Some(Some(3)), (Some(9), false)), (Some(3), true));
+        assert_eq!(length_of_part(None, Some(Some(3)), (Some(9), false)), (Some(3), true));
+        assert_eq!(length_of_part(Some(2), None, (Some(9), true)), (Some(8), true));
+        assert_eq!(length_of_part(Some(2), None, (Some(9), false)), (Some(8), false));
+        for (start, length) in [(None, Some(None)), (Some(2), Some(None)), (None, None)] {
+            assert_eq!(length_of_part(start, length, (Some(9), true)), (Some(1), false), "{start:?} {length:?}");
         }
-        assert_eq!(length_of_part("(9:)", (Some(4), false)), (Some(1), false));
+        assert_eq!(length_of_part(Some(9), None, (Some(4), false)), (Some(1), false));
     }
 
     #[test]

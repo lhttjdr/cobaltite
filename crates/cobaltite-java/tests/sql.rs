@@ -878,14 +878,15 @@ fn description_parameters_pointers_and_floating_point() {
 /// either, whose bytes would be the number of an object: in Java as in the interpreter.
 #[test]
 fn description_parameters_references_are_null_hrlhlhpdf40q_hrlhlhpdf620s008() {
-    let linkage = "01 G.\n 05 PT USAGE POINTER.\n 05 T PIC X(2).\n 05 OB OBJECT REFERENCE.\n 05 TAB OCCURS 2.\n  10 P2 USAGE POINTER.\n  10 X2 PIC X.";
-    let show = "IF PT = NULL DISPLAY 'PT' END-IF. IF G(7:4) = LOW-VALUES DISPLAY 'OB' END-IF. IF P2(1) = NULL AND P2(2) = NULL DISPLAY 'P2' END-IF. DISPLAY T X2(1) X2(2) '|'.";
+    let linkage = "01 G.\n 05 PT USAGE POINTER.\n 05 T PIC X(2).\n 05 OB OBJECT REFERENCE.\n 05 TAB OCCURS 2.\n  10 P2 USAGE POINTER.\n  10 X2 PIC X.\n  10 O2 OBJECT REFERENCE.";
+    let show = "IF PT = NULL DISPLAY 'PT' END-IF. IF OB = NULL AND G(7:4) = LOW-VALUES DISPLAY 'OB' END-IF. IF P2(1) = NULL AND P2(2) = NULL DISPLAY 'P2' END-IF. \
+                IF O2(1) = NULL AND O2(2) = NULL DISPLAY 'O2' END-IF. DISPLAY T X2(1) X2(2) '|'. SET O2(2) TO OB. IF O2(2) = NULL DISPLAY 'SET' END-IF.";
     MICRO_FOCUS.with(|m| m.set(true));
     let null = ["spaces", "initialized"].map(|rest| filled(linkage, "G", show, &format!("[[parameters]]\nname = 'G'\nrest = '{rest}'\n")));
     let texts = ["Shift_JIS", "EUC-JP"].map(|encoding| encoded(encoding, || filled(linkage, "G", show, "[[parameters]]\nname = 'G'\nrest = 'spaces'\n[parameters.values]\nOB = '日'\n")));
     MICRO_FOCUS.with(|m| m.set(false));
     for null in null {
-        assert_eq!(null, Ok("PT\nOB\nP2\n    |\n".to_string()));
+        assert_eq!(null, Ok("PT\nOB\nP2\nO2\n    |\nSET\n".to_string()));
     }
     for text in texts {
         assert_eq!(text, Err("in the description of the input, OB is an object reference, and cannot get a value".to_string()));

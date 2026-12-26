@@ -300,7 +300,7 @@ impl<'a> Translator<'a> {
         };
         // All classes of the run inherit from Base.
         if let Some(c) = class.filter(|c| *c != ir::BASE) {
-            value = format!("Cobol.Objects.conforming({value}, {}, {})", self.kind_of(c)?, quoted_text(&to.name));
+            value = format!("Cobol.Objects.conforming({value}, {}, {})", quoted_text(c), quoted_text(&to.name));
         }
         let code = assigned(&self.path(to)?, &value);
         self.method.line(code + ";");

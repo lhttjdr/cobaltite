@@ -602,7 +602,7 @@ impl<'a> Translator<'a> {
             self.fields.areas.name(item, scope.add_item(&format!("{short}-AREA")));
         }
         let name = if self.is_accessor(item) {
-            let has_text = self.fields.areas.tested.contains(&item);
+            let has_text = i.usage == Usage::ObjectReference || self.fields.areas.tested.contains(&item);
             if i.parent.is_none() { self.fields.methods.add_method(short, has_text) } else { scope.add_method(short, has_text) }
         } else {
             scope.add_item(short)

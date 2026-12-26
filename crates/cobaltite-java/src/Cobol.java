@@ -12351,16 +12351,81 @@ final class Cobol {
             return classObject(all.get((int) object - 1).kind);
         }
 
-        /** SET of an object reference with a class: the object has to be of that class, or inherit from it. */
-        static long conforming(long object, Kind kind, String to) {
+        /**
+         * SET of an object reference with a class, by its file: the object has to be of that class, or inherit from it. The
+         * messages are those of `does_not_conform` of cobaltite-runtime.
+         */
+        static long conforming(long object, String file, String to) {
             if (object != 0) {
                 Instance o = all.get((int) object - 1);
-                if (o.kind == null || !hierarchy(o.kind).contains(kind)) {
-                    throw fail(to + " cannot refer to an object of " + o.className() + ", which is not " + kind.shown()
+                if (o.isClass) {
+                    // "Instances of Behavior are Object COBOL classes" (clbeha00).
+                    if (!libraryInherits("behavior", file)) {
+                        throw fail(to + " cannot refer to the class object of " + o.className() + ", which is an object of Behavior (clbeha00), not of "
+                                + file + " or of a class which inherits from it");
+                    }
+                } else if (o.library != null ? !conforms(o, file) : !inherits(o.kind, file)) {
+                    throw fail(to + " cannot refer to an object of " + o.className() + ", which is not " + file
                             + " and does not inherit from it");
                 }
             }
             return object;
+        }
+
+        /** Whether a class written in COBOL is that of this file, or inherits from it, also from Base or Dependent of the library. */
+        private static boolean inherits(Kind kind, String file) {
+            Kind top = kind;
+            for (Kind k : hierarchy(kind)) {
+                if (k.shown().equals(file)) {
+                    return true;
+                }
+                top = k;
+            }
+            return libraryInherits(top.dependent() ? "dependnt" : "base", file);
+        }
+
+        /** Whether an instance of the class library is of the class of this file, as `Library::conforms` of cobaltite-runtime. */
+        private static boolean conforms(Instance o, String file) {
+            if (file.equals("picx32") && o.library instanceof Value v) {
+                return v.template().equals(new Template(Intrinsic.PIC_X, 32));
+            }
+            if (file.equals("picxtoob") && o.library instanceof Pair p) {
+                return new Template(Intrinsic.PIC_X, 32).equals(p.keys) && p.data == null;
+            }
+            if (file.equals("compasoc") && o.library instanceof Pair p) {
+                return new Template(Intrinsic.COMP_5, 4).equals(p.keys) && p.data == null;
+            }
+            return libraryInherits(fileOf(o.library), file);
+        }
+
+        private static boolean libraryInherits(String own, String file) {
+            for (String c = own; c != null; c = librarySuperclass(c)) {
+                if (c.equals(file)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /** The class which one of the class library inherits from, by their files, as `library_superclass` of cobaltite-runtime. */
+        private static String librarySuperclass(String file) {
+            return switch (file) {
+                case "behavior", "dependnt", "intrnsic", "systemd", "filename", "event", "nil", "msgfh", "delegate", "recurset" -> "base";
+                case "collectn", "entrycll", "exptnmgr", "dbcsarry" -> "dependnt";
+                case "sequence", "bag", "valueset" -> "collectn";
+                case "arrayed", "dynarray" -> "sequence";
+                case "array" -> "arrayed";
+                case "chararry", "bytearry" -> "array";
+                case "ordrdcll", "srtdclln" -> "dynarray";
+                case "dictinry", "iset" -> "valueset";
+                case "idictnry", "symbtab" -> "dictinry";
+                case "associtn", "picx", "comp5", "compx" -> "intrnsic";
+                case "scomp5" -> "comp5";
+                case "compasoc", "picxtoob" -> "associtn";
+                case "callback" -> "entrycll";
+                case "mcallbck" -> "callback";
+                default -> null;
+            };
         }
 
         /**

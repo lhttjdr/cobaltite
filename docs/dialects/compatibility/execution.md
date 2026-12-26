@@ -59,6 +59,7 @@ For Micro Focus, from its Language Reference:
 - `BY VALUE` passes numeric literals, `ZERO` and `LENGTH OF` as `COMP-5` with a sign, of the bytes of the
   system area, without the decimal point. The parameter is a binary item of that size, of any usage and picture.
   With `SIZE` after it a numeric literal has that many bytes, from 1 to the size of the area.
+- A numeric literal `BY VALUE` can fill all bits of its bytes (HRLHLHPDF804): 1 byte takes -128 to 255. A parameter without a sign gets 255 as 255 and -1 as 255; one with a sign gets the highest bit as the sign. A literal which needs more bytes is refused before the run.
 - It passes binary items as `COMP-5`. The parameter has the same description but for its usage, which can be
   `BINARY`, `COMP`, `COMP-4`, `COMP-5` or `COMP-X`, and the bytes are put in its order.
 - Other items and literals of up to the size of the system area are passed as they are, to a parameter with the same description.
@@ -140,6 +141,7 @@ What the `CALL` takes from the prototype (HRLHLHDPF602):
 | an argument without a phrase right before it | `BY REFERENCE` or `BY VALUE` as the parameter, also after an argument with another phrase |
 | an integer, `ZERO` or `LENGTH OF` for a binary parameter `BY VALUE` | passed with the size of the parameter (HRLHLHEXAM02, example 4) |
 | a binary item `BY VALUE` of another size or usage than the parameter | cut or extended to the parameter, as with `PROTOTYPE"RELAXED"`, the default (HRCDRHCDIR7K, HHCLCHCALL14) |
+| a binary item after `RETURNING` of another size or usage than in the prototype | the program gets the value of the item, and what comes back is cut or extended to the item, before the statements of `NOT ON EXCEPTION` (HRCDRHCDIR7K). The item stays where it was at the `CALL`, also if the program changes its subscript (HRLHLHDPF602) |
 | an argument for a `DELIMITED` parameter | a copy with x"00" after the last character which is not a space; with `BY SIZE` after the whole copy |
 
 - Of example 9 of HRLHLHEXAM02, which puts x"00" at the end of the item for `DELIMITED` alone, the general rule of HRLHLHDPF602 is followed instead.
@@ -151,16 +153,18 @@ What is checked before anything runs: the convention, the phrase, the number of 
 - A `CALL` which does not fit is the point `UCA030`, refused by default, with the number of the message of the compiler where it has one (`COBCH1056` to `COBCH1061`, `COBCH1964`). The compiler gives an error of level E and makes code all the same (HHCLCHCALL12), which no page describes.
 - `RETURNING` of a group fits a group with the same items in the same order, whatever their names.
 - An alphanumeric argument whose length varies, by a computed reference modification or `OCCURS DEPENDING ON`, counts with the least length it can have: `MSG(1:LEN)` fits `PIC X DELIMITED`. If that is shorter than the parameter, the `CALL` is refused, unless the two are described alike.
+- A start or length of a reference modification which is a constant of level 78 is known before the run. That of a DBCS item counts characters of 2 bytes.
 - With `ANY` the description is not checked (HHCLCHCALL13); items described by a `TYPEDEF` of the prototype fit it (HHCLCHCALL15).
 - What no page settles is `UCA031` to `UCA037`: see [Registered points](../../unspecified-behaviour.md#registered-points).
 
 Not supported yet:
 
 - `PROTOTYPE"NORMAL"`, `"STRICT"` and `"REQUIRED"`, and program prototypes (`IS PROTOTYPE`) with `CALL ... AS`;
-- `RETURNING` of a binary item of another size than that of the prototype, an argument whose description is not known before the run or which may be shorter than the parameter, `OPTIONAL` and `CONSTANT` in a prototype, a binary item or parameter `BY VALUE` larger than an address, and a parameter which is both `BY VALUE` and `DELIMITED`: refused before the run;
+- `RETURNING` of a binary item of another size or usage than that of the prototype with the call convention 1024, if one of the two is larger than an address, or if a pointer tells where the item is: refused before the run;
+- an argument whose description is not known before the run or which may be shorter than the parameter, `OPTIONAL` and `CONSTANT` in a prototype, a binary item or parameter `BY VALUE` larger than an address, and a parameter which is both `BY VALUE` and `DELIMITED`: refused before the run;
 - `DELIMITED` with `CHARSET"EBCDIC"`;
 - a nonnumeric item of `RETURNING` in a header with 1024 through a prototype;
-- in Java, the copies of `DELIMITED` and of binary items of another size.
+- in Java, the copies of `DELIMITED` and of binary items of another size, `BY VALUE` and after `RETURNING`.
 
 Tests: `crates/cobaltite-interp/tests/micro_focus_prototypes.rs`, `crates/cobaltite-semantics/tests/prototypes.rs`, `call_prototypes_hrlhlhdpf602_hrlhlhpdf804_uca030` (Java), `call-prototypes-mf.cbl` (compiled). The search is in [evidence](../../evidence/README.md#mf-prototypes).
 
@@ -1482,7 +1486,7 @@ code) pin it.
 | `ENTRY` of Micro Focus | ◐ with the name alone, in an outermost program, after the program itself was called; not with `USING`, nor when control comes to it from the statement before it, see [mfunit.md](../../execution/mfunit.md#entry) |
 | `BY VALUE` and `RETURNING` in `CALL` and in the header of the `PROCEDURE DIVISION`, `OMITTED` | ◐ see [below](#by-value-and-returning) |
 | The omitted-argument condition `IS OMITTED` | ◐ by the rules of Micro Focus and GnuCOBOL, see [above](#the-omitted-argument-condition) |
-| The instance-of condition `IS INSTANCE OF` of Micro Focus | ◐ of classes written in COBOL, see [oo-micro-focus.md](oo-micro-focus.md#the-instance-of-condition) |
+| The instance-of condition `IS INSTANCE OF` of Micro Focus | ◐ of classes written in COBOL and of the class library, see [oo-micro-focus.md](oo-micro-focus.md#the-instance-of-condition) |
 | Sequential and `LINE SEQUENTIAL` files, records of different lengths, `FILE STATUS` | ✔ for Micro Focus with the headers which its manual describes, but without the time when the file was made. Short records take 8 bytes with their header, as we read it |
 | Indexed files, with alternate keys | ✔ kept as sequential files; those of other products are not read |
 | Relative files | ✔ kept as GnuCOBOL does it |

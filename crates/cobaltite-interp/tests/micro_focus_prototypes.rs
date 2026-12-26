@@ -177,7 +177,9 @@ const DATA: &str = "WORKING-STORAGE SECTION.
   05 VE PIC X OCCURS 0 TO 9 DEPENDING ON VN.
 01 VSHORT.
   05 VS PIC X OCCURS 1 TO 9 DEPENDING ON K.
-78 SUBNAME VALUE 'CALLSUB'.";
+78 SUBNAME VALUE 'CALLSUB'.
+78 ONE VALUE 1.
+78 TWO VALUE 2.";
 
 /// The program MAIN, which shows `start` and then has `statements`.
 fn caller(statements: &str) -> String {
@@ -231,6 +233,11 @@ fn phrases_and_sizes_of_the_prototype_hrlhlhdpf602_hrlhlhexam02() {
     }
     assert_eq!(call("99 C2 C3"), "start\n00099 ab 12345678\n17\n");
     assert_eq!(call("BY VALUE 99 SIZE 2 C2 C3"), "start\n00099 ab 12345678\n17\n");
+    // X1 has no sign: a literal can fill its 2 bytes (HRLHLHPDF804), and no more.
+    assert_eq!(call("40000 C2 C3"), "start\n40000 ab 12345678\n17\n");
+    assert_eq!(call("65535 C2 C3"), "start\n65535 ab 12345678\n17\n");
+    let errors = lowered(&[&whole("    CALL 'CALLSUB' USING 65536 C2 C3")], &[]).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("65536 does not fit in the 2 bytes in which it is passed BY VALUE")), "{errors:?}");
     assert_eq!(call("ZERO C2 C3"), "start\n00000 ab 12345678\n17\n");
     assert_eq!(call("LENGTH OF C6 C2 C3"), "start\n00020 ab 12345678\n17\n");
     // BY CONTENT for a parameter BY REFERENCE: a copy, for this argument and not for the next one.
@@ -421,8 +428,75 @@ fn typedefs_of_the_prototype_hhclchcall15_hrlhlhpdf40p() {
     }
 }
 
-/// HRLHLHDPF602: RETURNING on both sides or on neither, with the same data definition. A binary item of another size, which
-/// PROTOTYPE"RELAXED" allows (HRCDRHCDIR7K), is not supported yet.
+/// A length and a start which are constants of level 78 are known before the run (HRLHLHDPF602; a constant stands for its literal).
+#[test]
+fn parts_by_constants_of_level_78_hrlhlhdpf602() {
+    let call = |part: &str| shown(lowered(&[&whole(&format!("    CALL 'CALLSUB' USING C1 {part} C3"))], &[]));
+    for (part, text) in [("C6(1:TWO)", "He"), ("C6(4:TWO)", "lo"), ("C6(TWO:TWO)", "el"), ("C6(TWO:)", "el")] {
+        assert_eq!(call(part), format!("start\n00017 {text} 12345678\n"), "{part}");
+    }
+    refused_at(&[&whole("    CALL 'CALLSUB' USING C1 C6(1:ONE) C3")], "", "the CALL of CALLSUB does not fit its call prototype: C6(1:ONE) has 1 bytes, fewer than the 2 of the parameter X2", "UCA030");
+    // What is computed is not known, also with a constant in it.
+    unsupported(&[&whole("    CALL 'CALLSUB' USING C1 C6(1:TWO + K) C3")], "it is not known before the run whether it is at least as long as the parameter X2 (HRLHLHDPF602)");
+}
+
+/// PROTOTYPE"RELAXED", the default (HRCDRHCDIR7K): a binary item after RETURNING can have another size or usage than in the
+/// prototype, and what comes back is cut if it is too large. The program gets the value of the item, as both are the same
+/// storage (HRLHLHDPF602), and the item has the value before the statements of NOT ON EXCEPTION.
+#[test]
+fn relaxed_binary_item_after_returning_hrcdrhcdir7k_hrlhlhdpf602() {
+    let source = |parameter: &str, item: &str, body: &str, after: &str| {
+        let sub = |external: &str, body: &str| format!("PROGRAM-ID. GIVES{external}.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L {parameter}.\nPROCEDURE DIVISION RETURNING L.\n{body}END PROGRAM GIVES.\n");
+        let main = caller(&format!("    CALL 'GIVES' RETURNING Q\n{after}")).replace("WORKING-STORAGE SECTION.\n", &format!("WORKING-STORAGE SECTION.\n01 Q {item} VALUE 1.\n"));
+        format!("{}{main}{}", sub(" IS EXTERNAL", ""), sub("", &format!("{body}\n    GOBACK.\n")))
+    };
+    for (parameter, item, given, value) in [
+        ("PIC S9(9) COMP-5", "PIC S9(4) COMP-5", "42", "42"),
+        ("PIC S9(9) COMP-5", "PIC S9(4) COMP-5", "70000", "4464"),
+        ("PIC S9(9) COMP-5", "PIC S9(4) COMP-5", "-70000", "-4464"),
+        ("PIC S9(4) COMP-5", "PIC S9(9) COMP-5", "-5", "-5"),
+        ("PIC S9(9) COMP-5", "PIC S9(9) COMP", "77", "77"),
+        ("PIC X(4) COMP-X", "PIC X(2) COMP-5", "40000", "40000"),
+    ] {
+        let body = format!("    IF L = 1 DISPLAY 'one' END-IF\n    MOVE {given} TO L");
+        for after in [
+            format!("    IF Q = {value} DISPLAY 'back' END-IF"),
+            format!("      ON EXCEPTION DISPLAY 'no'\n      NOT ON EXCEPTION IF Q = {value} DISPLAY 'back' END-IF\n    END-CALL"),
+        ] {
+            assert_eq!(shown(lowered(&[&source(parameter, item, &body, &after)], &[])), "start\none\nback\n", "{parameter}, {item}, {given}");
+        }
+    }
+    // A program which gives nothing leaves the item as it was.
+    assert_eq!(shown(lowered(&[&source("PIC S9(9) COMP-5", "PIC S9(4) COMP-5", "    CONTINUE", "    IF Q = 1 DISPLAY 'as before' END-IF")], &[])), "start\nas before\n");
+    // The program changes the subscript, to another occurrence and to one out of the table, and the count of OCCURS DEPENDING ON
+    // before the item: what comes back is where the item was at the CALL, whose storage it is (HRLHLHDPF602).
+    for changed in [3, 9, 0] {
+        let sub = |external: &str, body: &str| format!("PROGRAM-ID. GIVENEXT{external}.\nDATA DIVISION.\nLINKAGE SECTION.\n01 LI PIC 9(4) COMP-5.\n01 LC PIC 9.\n01 L PIC S9(9) COMP-5.\nPROCEDURE DIVISION USING LI LC RETURNING L.\n{body}END PROGRAM GIVENEXT.\n");
+        for (table, item) in [("01 G.\n  05 T PIC S9(4) COMP-5 OCCURS 4.\n", "T(I)"), ("01 G.\n  05 T PIC S9(4) COMP-5 OCCURS 4.\n", "T(I + 1)"), ("01 G.\n  05 V PIC X OCCURS 1 TO 5 DEPENDING ON CT.\n  05 T PIC S9(4) COMP-5 OCCURS 4.\n", "T(I)")] {
+            let main = caller(&format!("    MOVE 5 TO T(1) T(2) T(3) T(4)\n    CALL 'GIVENEXT' USING I CT RETURNING {item}\n    MOVE 2 TO CT\n    MOVE T(1) TO S1\n    MOVE T(2) TO S2\n    MOVE T(3) TO S3\n    DISPLAY S1 S2 S3"))
+                .replace("WORKING-STORAGE SECTION.\n", &format!("WORKING-STORAGE SECTION.\n01 I PIC 9(4) COMP-5 VALUE 1.\n01 CT PIC 9 VALUE 2.\n01 S1 PIC 99.\n01 S2 PIC 99.\n01 S3 PIC 99.\n{table}"));
+            let source = format!("$SET ODOSLIDE\n{}{main}{}", sub(" IS EXTERNAL", ""), sub("", &format!("    MOVE {changed} TO LI\n    MOVE 4 TO LC\n    ADD 2 TO L\n    GOBACK.\n")));
+            assert_eq!(shown(lowered(&[&source], &[])), if item == "T(I)" { "start\n070505\n" } else { "start\n050705\n" }, "{item}, {changed}");
+        }
+    }
+    // A pointer tells where the item is, which the program can change.
+    let based = source("PIC S9(9) COMP-5", "PIC S9(4) COMP-5", "    CONTINUE", "    CONTINUE")
+        .replace("RETURNING Q\n", "RETURNING BASED-Q\n")
+        .replace("PROCEDURE DIVISION.\n", "LINKAGE SECTION.\n01 BASED-Q PIC S9(4) COMP-5.\nPROCEDURE DIVISION.\n    SET ADDRESS OF BASED-Q TO ADDRESS OF Q\n");
+    unsupported(&[&based], "as a pointer tells where BASED-Q is, which the program can change");
+    // More bytes than an address has, 4 here, which is the most of that page.
+    for (parameter, item) in [("PIC X(8) COMP-5", "PIC X(4) COMP-5"), ("PIC X(4) COMP-5", "PIC X(8) COMP-5")] {
+        unsupported(&[&source(parameter, item, "    CONTINUE", "    CONTINUE")], "as one of the two has more than 4 bytes, the most which that page allows");
+    }
+    // With the call convention 1024 the item is the first parameter (HHMXCHMIXL19).
+    let convention = |external: &str| {
+        format!("PROGRAM-ID. SUB{external}.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n    CALL-CONVENTION 1024 IS RMC.\nDATA DIVISION.\nLINKAGE SECTION.\n01 LR PIC S9(9) COMP-5.\nPROCEDURE DIVISION RMC RETURNING LR.\nEND PROGRAM SUB.\n")
+    };
+    let main = caller("    CALL RMCALL 'SUB' RETURNING RS");
+    unsupported(&[&format!("{}{main}{}", convention(" IS EXTERNAL"), convention(""))], "with the call convention 1024, by which it is the first parameter (HHMXCHMIXL19)");
+}
+
+/// HRLHLHDPF602: RETURNING on both sides or on neither, with the same data definition, but for the size of a binary item.
 #[test]
 fn returning_of_a_prototype_hrlhlhdpf602_hrcdrhcdir7k() {
     let sub = |external: &str, body: &str| format!("PROGRAM-ID. GIVES{external}.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC S9(9) COMP-5.\nPROCEDURE DIVISION RETURNING L.\n{body}END PROGRAM GIVES.\n");
@@ -433,7 +507,6 @@ fn returning_of_a_prototype_hrlhlhdpf602_hrcdrhcdir7k() {
     let place = "the CALL of GIVES does not fit its call prototype: ";
     refused_at(&[&source("")], "", &format!("{place}it has no RETURNING, but its prototype has L after RETURNING (HRLHLHDPF602)"), "UCA030");
     refused_at(&[&source(" RETURNING RX")], "", &format!("{place}the item of RETURNING RX is not described as L after RETURNING of its prototype"), "UCA030");
-    unsupported(&[&source(" RETURNING RS")], "whose prototype has the binary item L of another size or usage there, which PROTOTYPE\"RELAXED\" allows (HRCDRHCDIR7K)");
 }
 
 /// HRLHLHDPF602: "The data definition of the data item specified in the CALL must be the same as that of the data item specified in

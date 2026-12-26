@@ -14,6 +14,10 @@
 - 带 `INHERITS FROM` 和 `DATA IS PROTECTED`、`PRIVATE` 或 `RESTRICTED` 的 `CLASS-ID`。
 - 没有 `INHERITS` 的类是一个独立层次的根：它的类对象仍有元类 Behavior 的 `new`，但它的对象没有 Base 的方法（11.3）。
 - `CLASS-CONTROL` 中的类名作为值，用在 `INVOKE` 的 `USING` 之后和 `SET` 中："It creates a data item for each class named. At run-time, these data items hold an object handle to the class object"（5.1.2）；不能设置到某个类的对象引用中。
+- `SET` 到某个类的对象引用时，接受该类或继承自它的类的对象（HRLHLHPDF40Q，不带 `FACTORY` 的引用）；否则运行在那里结束。
+  - 类库的类继承自其页面上“Superclass”之下的类：`CharacterArray` 继承自 `Array`（clchar00），集合继承自 `Collection`（clcoll00），除少数几个外都继承自 `Base`。
+  - `CobolPicX32` 是 32 个字符的 `cobolpicx` 数据（clpi3200）；`PicXToObject` 是这样的键与对象的关联（clpixt00），`CobolComp5Association` 是 `pic x(4) comp-5` 的键与对象的关联（clcmpa00）。
+  - 类对象是 `Behavior` 的对象（clbeha00），无论它属于哪个类，都不是它自己那个类的对象：那需要带 `FACTORY` 的引用（HRLHLHPDF40Q；对类名的 `SET`，HRLHLHPDFC03）。
 
 类和对象的数据：
 
@@ -150,7 +154,7 @@ NilObject 的以下方法被拒绝（clnill02）：
 <a id="the-instance-of-condition"></a>
 ## INSTANCE OF 条件
 
-`object-identifier-1 IS [NOT] INSTANCE OF [FACTORY OF] class-name-1 [ONLY]` 按 HRLHLHPDF60M 所述执行，适用于用 COBOL 编写的类的对象；页面未说明的情况被拒绝（测试 `micro_focus_instance_of_hrlhlhpdf60m`）。
+`object-identifier-1 IS [NOT] INSTANCE OF [FACTORY OF] class-name-1 [ONLY]` 按 HRLHLHPDF60M 所述执行，适用于用 COBOL 编写的类和类库的类的对象；页面未说明的情况被拒绝（测试 `micro_focus_instance_of_hrlhlhpdf60m`）。
 
 - 对该类或其子类的实例为真（一般规则 1）；有 `ONLY` 时不包括子类（规则 3）。
 - 有 `FACTORY` 时，对该类的类对象为真（规则 2 和 4）。
@@ -161,7 +165,7 @@ NilObject 的以下方法被拒绝（clnill02）：
 
 - 有 `FACTORY` 无 `ONLY` 时子类的类对象：规则 2 只说该类本身的工厂，而规则 4 加上“and not one of its subclasses”；
 - 无 `FACTORY` 时拿类对象与任何类比较：它的元类是继承 Base 的 Behavior，而页面在这里只说实例；
-- 不是用 COBOL 编写的类库对象，如 CharacterArray，这里没有它的层次；
+- 带 `ONLY` 时内部数据类或 Association 的数据，以及带 `FACTORY` 时它们的类对象，如果属于所问的类或继承自它：它可能属于克隆，没有页面说明克隆是否就是该类本身。CobolPicX32、PicXToObject 和 CobolComp5Association 就是这样的克隆（clpi3200、clpixt00、clcmpa00），按其模板识别；
 - 作为 class-name-1 的类扩展，它向一个类添加方法，自己没有对象。
 
 在程序运行前拒绝：Micro Focus 级别 12 以下，因为这个条件从 Net Express 4.0 和 Server Express 4.0 开始（Server Express 4.0 SP1 的 lhpdf60m；Net Express 3.1 和 Server Express 2.2 SP1 的 Language Reference 中没有）；接口（interface-name-1），因为不执行接口；托管 COBOL 的 instance-of-expression，其主体是任意表达式或类型不是类名（GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16）；不是对象引用的主体。Java 和编译后的程序拒绝这个条件，并给出其页面。
