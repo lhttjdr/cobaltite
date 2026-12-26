@@ -5335,6 +5335,9 @@ fn object_controls(options: &str, policy: &crate::unspecified::Policy) -> Effect
 }
 
 #[cfg(test)]
+mod dump;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::{AfterTable, Comp1, DefaultSign, Dialect, MissingForUpdate, Precision, ProgramNames, Shown};
@@ -6210,7 +6213,7 @@ mod tests {
         assert_eq!(level("MF:SX2.2"), Some(11));
         assert_eq!(level("MF:2.2U1"), Some(17));
         // 2.3 Update 1 and 2 add no level (HRCDRHCDIR4E of ED23U1 and VC23U2 end at 18, as that of ED23). Among the
-        // products of one level, the order of MICRO_FOCUS_PRODUCTS tells which came before; a level alone is none.
+        // products of one level, the parents in releases/MF.toml tell which came before; a level alone is none.
         for version in ["MF:2.3", "MF:2.3U1", "MF:2.3U2", "MF:2.3u1"] {
             assert_eq!(level(version), Some(18), "{version}");
         }
