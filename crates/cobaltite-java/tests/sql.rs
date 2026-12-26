@@ -1084,6 +1084,149 @@ public class FixedChars {
 }
 "#;
 
+/// T0626: where a text bind variable goes in an NVL with an empty text of a bind of more than 4000 bytes, so that an expression of a
+/// statement of SQL inside a block of PL/SQL has the limit which it has with the bind of run (OCI Programmer's Guide 19c, GUID-2A4C92CD):
+/// in statements which make a longer text, not in a target of INTO, an assignment or an expression of PL/SQL, and not with a bind which
+/// is short in run. In USING of a dynamic statement which may make a longer text it is a bind of its own. A column of ORA-06550 is that of
+/// run: in SQL PL/SQL has each bind variable as `:B1 ` (`the_column_of_an_error_in_sql_of_a_block_t0626`). The same for a CHARF in a CAST outside of blocks
+/// (SQL Language Reference 23, "NVL", "Blank-Padded and Nonpadded Comparison Semantics"). At a database:
+/// `a_text_bind_in_sql_of_a_block_t0626` of cobaltite-cli.
+#[test]
+fn a_text_bind_in_sql_of_a_block_in_java_t0626() {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("widened-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("Widened.java"), WIDENED_PROBE).unwrap();
+    javac(&folder, &["Widened.java".to_string()], Some(runtime()));
+    let separator = if cfg!(windows) { ";" } else { ":" };
+    let out = Command::new("java").arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("Widened").output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
+    let grouped = "not supported in Java yet: the bind variable 1 in GROUP BY, or in ORDER BY with DISTINCT, and elsewhere in a statement of SQL of a block of PL/SQL which makes a longer text \
+                   (|| or a function such as RPAD): Oracle sizes that text by the bind, and the JDBC driver needs another bind for each place, with which the expressions would not be the same (ORA-00979, T0626)";
+    let given = |k: &str| {
+        format!(
+            "not supported in Java yet: the bind variable {k} in USING of a dynamic statement in a block of PL/SQL which may give it a value, where the statement may make a longer text \
+             with it (|| or a function such as RPAD): Oracle sizes that text by the bind, and the block has the value in a variable of its own, whose size does not go to the statement (T0626)"
+        )
+    };
+    let (given1, given2) = (given("1"), given("2"));
+    let expected = [
+        "BEGIN INSERT INTO T VALUES (NVL(Q1, :e1) || RPAD('b', 4000)); END;",
+        "BEGIN INSERT INTO T VALUES (Q1, Q2); END;",
+        "BEGIN SELECT RPAD(NVL(Q1, :e1), 9000), 1 INTO Q2, Q1 FROM DUAL WHERE A = NVL(Q2, :e2); Q1 := Q2 || 'x'; END;",
+        "BEGIN Q1 := RPAD(Q2, 9000); END;",
+        "BEGIN FOR R IN (SELECT A || NVL(Q1, :e1) C FROM T) LOOP P(Q1 || 'x'); END LOOP; END;",
+        "BEGIN DELETE FROM T WHERE A = UPPER(NVL(Q1, :e1)) RETURNING A INTO Q2; A.DELETE; P(Q1 || Q2); END;",
+        "BEGIN SELECT ':1 || ' || B /* Q1 */ INTO Q2 FROM T WHERE N = :5; END;",
+        "BEGIN SELECT Q3 || 'x' INTO Q2 FROM T; END;",
+        grouped,
+        grouped,
+        "BEGIN SELECT UPPER(Q1) INTO Q2 FROM T GROUP BY UPPER(Q1); END;",
+        "BEGIN SELECT NVL(Q1, :e1) || MAX(A) INTO Q2 FROM T GROUP BY B; END;",
+        "BEGIN SELECT LISTAGG(A || NVL(Q1, :e1), Q2) WITHIN GROUP (ORDER BY A) INTO Q3 FROM T; END;",
+        "BEGIN SELECT MAX(SYS_CONNECT_BY_PATH(A, Q2) || NVL(Q1, :e1)) INTO Q3 FROM T CONNECT BY PRIOR A = B; END;",
+        "BEGIN EXECUTE IMMEDIATE 'SELECT RPAD(:x, 9000) FROM T' INTO Q2 USING :d1, IN :d2, Q3; END;",
+        "BEGIN EXECUTE IMMEDIATE 'SELECT ''||'' FROM T WHERE A = :x' INTO Q2 USING Q1; END;",
+        given2.as_str(),
+        "BEGIN OPEN :5 FOR S || 'x' USING :d2; END;",
+        given1.as_str(),
+        "89 true ORA-06550: line 1, column 89: ORA-06550: line 1, column 7:",
+        "42 true ORA-06550: line 1, column 42: ORA-06550: line 1, column 7:",
+        "45 true ORA-06550: line 1, column 45: ORA-06550: line 1, column 7:",
+        "slots 1In 2In 1Empty 2Empty 1Out 2Out",
+        "columns 7 14 19 19 21 1",
+        "SELECT NVL(CAST(:1 AS CHAR(1200 BYTE)), :E1) || :2 FROM T",
+        "NOT NOT OPERAND OPERAND OPERAND OPERAND WITHIN WITHIN WITHIN WITHIN NOT WITHIN NOT NOT NOT",
+    ];
+    assert_eq!(shown.lines().collect::<Vec<_>>(), expected);
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+/// The probe of `a_text_bind_in_sql_of_a_block_in_java_t0626`.
+const WIDENED_PROBE: &str = r#"import java.util.List;
+
+public class Widened {
+    static CobolDatabase.Wrapped wrapped(String text) throws Exception {
+        return CobolDatabase.wrapped(text, List.of("Text", "Text", "Text", "Text", "Kept"), false, k -> null, k -> k < 3);
+    }
+
+    /** The block itself, without what is around it. */
+    static void block(String text) throws Exception {
+        try {
+            CobolDatabase.Wrapped w = wrapped(text);
+            String sent = w.text();
+            System.out.println(sent.substring(w.prefix(), sent.indexOf(" :o1 := ")));
+        } catch (CobolDatabase.Failed f) {
+            System.out.println(f.getMessage());
+        }
+    }
+
+    /** The column of run and that of the block for `column` of what was sent, from the beginning of the block. */
+    static void columns(String text, int column, int there) throws Exception {
+        CobolDatabase.Wrapped w = wrapped(text);
+        System.out.println(w.sqlColumn(1, w.prefix() + column) + " " + (text.indexOf("NONE") + 1 == there) + " "
+                + CobolDatabase.failed(new java.sql.SQLException("ORA-06550: line 1, column " + (w.prefix() + column) + ":\nPL/SQL: ORA-00942", "", 6550), w).getMessage().split("\n")[0] + " "
+                + CobolDatabase.failed(new java.sql.SQLException("ORA-06550: line 1, column " + (w.prefix() + 7) + ":\nPLS-00201", "", 6550), w).getMessage().split("\n")[0]);
+    }
+
+    public static void main(String[] a) throws Exception {
+        block("BEGIN INSERT INTO T VALUES (:1 || RPAD('b', 4000)); END;");
+        block("BEGIN INSERT INTO T VALUES (:1, :2); END;");
+        block("BEGIN SELECT RPAD(:1, 9000), 1 INTO :2, :1 FROM DUAL WHERE A = :2; :1 := :2 || 'x'; END;");
+        block("BEGIN :1 := RPAD(:2, 9000); END;");
+        block("BEGIN FOR R IN (SELECT A || :1 C FROM T) LOOP P(:1 || 'x'); END LOOP; END;");
+        block("BEGIN DELETE FROM T WHERE A = UPPER(:1) RETURNING A INTO :2; A.DELETE; P(:1 || :2); END;");
+        block("BEGIN SELECT ':1 || ' || B /* :1 */ INTO :2 FROM T WHERE N = :5; END;");
+        block("BEGIN SELECT :3 || 'x' INTO :2 FROM T; END;");
+        block("BEGIN SELECT :1 || A INTO :2 FROM T GROUP BY :1 || A; END;");
+        block("BEGIN SELECT DISTINCT :1 || A BULK COLLECT INTO :2 FROM T ORDER BY :1 || A; END;");
+        block("BEGIN SELECT UPPER(:1) INTO :2 FROM T GROUP BY UPPER(:1); END;");
+        block("BEGIN SELECT :1 || MAX(A) INTO :2 FROM T GROUP BY B; END;");
+        block("BEGIN SELECT LISTAGG(A || :1, :2) WITHIN GROUP (ORDER BY A) INTO :3 FROM T; END;");
+        block("BEGIN SELECT MAX(SYS_CONNECT_BY_PATH(A, :2) || :1) INTO :3 FROM T CONNECT BY PRIOR A = B; END;");
+        block("BEGIN EXECUTE IMMEDIATE 'SELECT RPAD(:x, 9000) FROM T' INTO :2 USING :1, IN :1, :3; END;");
+        block("BEGIN EXECUTE IMMEDIATE 'SELECT ''||'' FROM T WHERE A = :x' INTO :2 USING :1; END;");
+        block("BEGIN EXECUTE IMMEDIATE S INTO :2 USING :1 || 'x', OUT :1; OPEN :5 FOR S USING :2; END;");
+        block("BEGIN OPEN :5 FOR S || 'x' USING :1; END;");
+        block("BEGIN EXECUTE IMMEDIATE 'INSERT INTO T VALUES (:x || ''x'')' USING :1; P(:1); END;");
+        columns("BEGIN SELECT COUNT(*) INTO :3 FROM DUAL; SELECT LENGTH(:1 || 'x'), 1 X INTO :3 FROM NONE; END;", 96, 85);
+        columns("BEGIN SELECT LENGTH(:3) INTO :4 FROM NONE; END;", 38, 38);
+        columns("BEGIN UPDATE T SET A = :5, B = :3 WHERE NONE = 1; END;", 43, 41);
+        CobolDatabase.Wrapped w = CobolDatabase.wrapped("BEGIN\n  SELECT :1 || :2 X;\nEND;", List.of("Text", "Text"), false, k -> null, k -> true);
+        StringBuilder slots = new StringBuilder("slots");
+        for (CobolDatabase.Slot s : w.slots()) {
+            slots.append(' ').append(s.k()).append(s.how());
+        }
+        System.out.println(slots);
+        // `  SELECT NVL(Q1, :e1) || NVL(Q2, :e2) X`, from `  SELECT :1 || :2 X`: 3 stays, 14 is in the first at 10, 23 is 13, 30 in the
+        // second at 16, and 39 is 19.
+        System.out.println("columns " + w.column(1, w.prefix() + 7) + " " + (w.column(2, 3) + w.column(2, 14) + 1) + " " + (w.column(2, 23) + 6)
+                + " " + (w.column(2, 30) + 3) + " " + (w.column(2, 39) + 2) + " " + w.column(3, 1));
+        System.out.println(CobolDatabase.asBytes("SELECT :1 || :2 FROM T", new boolean[2], new int[] {1200, 0}, new boolean[] {true, false}));
+        StringBuilder how = new StringBuilder();
+        for (String text : List.of(
+                "SELECT 1 FROM T WHERE C = :1",
+                "INSERT INTO T VALUES (:1, 'a' || 'b')",
+                "INSERT INTO T VALUES (:1 || 'b')",
+                "SELECT 'a' || (B || :1) FROM T",
+                "SELECT 1 FROM T WHERE C = RPAD(:1, 3000)",
+                "SELECT RPAD(TRIM(:1), 9000) FROM DUAL",
+                "SELECT RPAD(UPPER(:1), 9000) FROM DUAL",
+                "SELECT CASE WHEN A = 1 THEN :1 ELSE B END || 'x' FROM T",
+                "SELECT 1 FROM T WHERE C = :1 || 'x'",
+                "SELECT C || 'x' FROM (SELECT :1 C FROM DUAL)",
+                "SELECT C || 'x' FROM (SELECT C FROM T WHERE C = :1)",
+                "SELECT 1 FROM T WHERE C IN (:1 || 'x', 'y')",
+                "SELECT 1 FROM T WHERE C = UPPER(:1)",
+                "SELECT A || 'x' FROM T WHERE C = :1 AND D = 'y'",
+                "SELECT LISTAGG(C, :1) WITHIN GROUP (ORDER BY C) FROM T")) {
+            how.append(how.length() == 0 ? "" : " ").append(CobolDatabase.lengthens(text, 1));
+        }
+        System.out.println(how);
+    }
+}
+"#;
+
 /// The probe of `raw_route_returning_and_block_wrap_t0353`.
 const RAW_RETURNING_PROBE: &str = r#"import java.util.List;
 
@@ -1205,6 +1348,7 @@ public class TextBind {
                 + CobolDatabase.mayBeCut("a".repeat(32761), null));
         System.out.println("cut to " + CobolDatabase.cutTo("a".repeat(8192), "US7ASCII", 8191).length() + " " + CobolDatabase.cutTo(kana + "\u30A2\u30A2", "JA16SJIS", 16382).length() + " " + CobolDatabase.cutTo("\u00E9".repeat(8192), "US7ASCII", 8191).length() + " " + CobolDatabase.mayBeCut("\u00E9".repeat(8190), "US7ASCII"));
         System.out.println(CobolDatabase.wrapped("BEGIN :1 := 'A'; END;", List.of("Text"), false, k -> " VARCHAR2(24573 BYTE)").text());
+        System.out.println(CobolDatabase.wrapped("BEGIN :1 := HEXTORAW('00'); END;", List.of("Raw"), true, k -> null).text());
         int[][] sized = {{8191, 1}, {8192, 1}, {32767, 1}, {32768, 1}, {32764, 4}, {32765, 4}, {16383, 2}, {32767, 2}, {24574, 3}, {32767, 3}, {40000, 1}, {0, 4}};
         StringBuilder chars = new StringBuilder("chars");
         for (int[] s : sized) {
@@ -1217,6 +1361,12 @@ public class TextBind {
             block.append(' ').append(CobolDatabase.givenChars(s[0], s[1], s[2]));
         }
         System.out.println(block);
+        int[][] tables = {{8000, 0, 1}, {8001, 0, 1}, {1, 8000, 1}, {1, 8001, 1}, {1, 40000, 1}, {16000, 0, 2}, {16001, 0, 2}, {32766, 0, 2}, {24001, 0, 3}, {32000, 0, 4}, {32001, 0, 4}, {1, 40000, 4}, {32767, 0, 2}, {32765, 0, 4}};
+        StringBuilder elements = new StringBuilder("tables");
+        for (int[] s : tables) {
+            elements.append(' ').append(CobolDatabase.tableChars(s[0], s[1], s[2]));
+        }
+        System.out.println(elements);
         System.out.println("cut sized " + CobolDatabase.mayBeCut("a".repeat(32764), "US7ASCII", 32767) + " " + CobolDatabase.mayBeCut("a".repeat(32767), "US7ASCII", 32767));
     }
 }
@@ -1253,10 +1403,14 @@ fn a_text_bind_where_nls_lang_is_another_set_guid_2a4c92cd() {
         "cut false true false true false false true",
         "cut to 8191 8191 8191 false",
         "DECLARE Q1 VARCHAR2(24573 BYTE) := :i1; BEGIN BEGIN Q1 := 'A'; END; :o1 := Q1; END;",
+        // T0526: a RAW, also where the texts go back as a RAW, by the most of a RAW of PL/SQL, as `Oracle::bind_one` of oracle.rs.
+        "DECLARE Q1 RAW(32767) := :i1; BEGIN BEGIN Q1 := HEXTORAW('00'); END; :o1 := Q1; END;",
         // T0551: as `text_chars` of oracle.rs (`a_text_bind_is_sized_to_its_value_guid_2a4c92cd`, cobaltite-description).
         "chars 8191 32767 32767 32768 8191 8192 16383 16384 10922 10923 40000 8191",
         // T0571: as `given_chars` of oracle.rs (`a_text_bind_of_a_block_has_the_declared_length_4_8`, cobaltite-description).
         "given 8191 8191 32767 32767 40000 8191 16383 16383 16384 10922 8191 32767 32767",
+        // T0569: as `table_size` of oracle.rs (`an_element_of_a_host_table_is_sized_to_the_longest_t0569`), 0 for what it refuses.
+        "tables 8000 32767 8000 32767 32767 8000 16383 16383 10922 8000 8191 8191 0 0",
         "cut sized false true",
     ];
     assert_eq!(shown.lines().collect::<Vec<_>>(), expected);
@@ -1383,10 +1537,11 @@ public class BlockTables {
     }
 
     static void hex(List<CobolDatabase.Bind> column) {
-        try {
-            System.out.println(java.util.Arrays.toString(CobolDatabase.tableHex(CobolDatabase.Bound.table("Varchar2", column), 2, "JA16SJIS")));
-        } catch (CobolDatabase.Failed f) {
-            System.out.println(f.getMessage());
+        for (String[] half : CobolDatabase.tableHex(CobolDatabase.Bound.table("Varchar2", column), 2, "JA16SJIS")) {
+            for (int i = 0; i < half.length; i++) {
+                System.out.print((i == 0 ? "" : " ") + (half[i] != null && half[i].length() > 20 ? "length " + half[i].length() : half[i]));
+            }
+            System.out.println();
         }
     }
 
@@ -1394,9 +1549,34 @@ public class BlockTables {
         wrapped("BEGIN :1(1) := :1 (2) || 'A'; :2 := :1.COUNT; END;", List.of("TextTable", "Number"));
         wrapped("BEGIN P(:1); END;", List.of("TextTable"));
         hex(java.util.Arrays.asList(text("AB", null), text(null, null), text("\u2252", new byte[] {(byte) 0x87, (byte) 0x90}), text("\u3042", null)));
-        hex(List.of(text("A".repeat(16384), null)));
+        hex(java.util.Arrays.asList(text("A".repeat(16384), null), text("B", null)));
+        CobolDatabase.Wrapped w = CobolDatabase.wrapped("BEGIN :1(1) := :1(1) || 'A'; END;", List.of("TextTable"), true, k -> null, k -> false, k -> 16383);
+        System.out.println(w.text());
+        System.out.println(w.slots());
+        System.out.println(CobolDatabase.longElement(2, 1, 32767, 32766));
         java.sql.SQLException e = new java.sql.SQLException("ORA-01476: divisor is equal to zero\nORA-06512: at line 1\nORA-06512: at \"SYS.DBMS_SQL\", line 1955\nORA-06512: at line 1\n\nhttps://docs.oracle.com/error-help/db/ora-01476/", "22012", 1476);
         System.out.println(CobolDatabase.withoutBlockLines(e).getMessage().replace("\n", "|"));
+        wrapped("BEGIN :1(1) := UTL_RAW.REVERSE(:1(1)); END;", List.of("RawTable"));
+        wrapped("BEGIN P(:1); END;", List.of("RawTable"));
+        List<CobolDatabase.Bind> raws = java.util.Arrays.asList(new CobolDatabase.Bind("82A0ff00", "Raw"), new CobolDatabase.Bind(null, "Raw"),
+                new CobolDatabase.Bind("61".repeat(16384), "Raw"), new CobolDatabase.Bind("", "Raw"));
+        for (String[] half : CobolDatabase.tableHex(CobolDatabase.Bound.table("Raw", raws), 1, "AL32UTF8")) {
+            System.out.println(half[0] + " " + half[1] + " " + (half[2] != null && half[2].length() > 20 ? "length " + half[2].length() : half[2]) + " [" + half[3] + "]");
+        }
+        System.out.println(CobolDatabase.longRawElement(2, 1, 32768));
+        wrapped("BEGIN :1(2) := HEXTORAW('00'); END;", List.of("RawTable"));
+        wrapped("BEGIN SELECT 'A' INTO :1(2) FROM DUAL; END;", List.of("TextTable"));
+        // Whether the elements go in: where the block has one somewhere else than as what gets a value.
+        for (String text : List.of("BEGIN :1(2) := 'A'; P(:1(1)); END;", "BEGIN IF FALSE THEN :1(2) := :1(1); END IF; END;", "BEGIN EXECUTE IMMEDIATE 'X' USING OUT :1(1); END;",
+                "BEGIN EXECUTE IMMEDIATE 'X' USING IN OUT :1(1); END;", "BEGIN SELECT A INTO :2(:1(1)) FROM T; END;", "BEGIN :2(:1(1)) := 'A'; END;",
+                "BEGIN UPDATE T SET A = 1 RETURNING B INTO :1(1); END;")) {
+            List<CobolDatabase.Slot> slots = CobolDatabase.wrapped(text, List.of("TextTable", "TextTable"), true).slots();
+            System.out.println(slots.contains(new CobolDatabase.Slot(1, "TableIn")));
+        }
+        byte[] most = new byte[32767];
+        most[32766] = 1;
+        String[][] parts = CobolDatabase.tableHex(CobolDatabase.Bound.table("Raw", List.of(new CobolDatabase.Bind(java.util.HexFormat.of().formatHex(most), "Raw"))), 1, "AL32UTF8");
+        System.out.println(parts[0][0].length() + " " + parts[1][0].length() + " " + parts[2][0]);
     }
 }
 "#;
@@ -1409,7 +1589,11 @@ public class BlockTables {
 /// places, as the driver gives the elements of a PL/SQL table only as characters, from which a
 /// first byte at the end has gone (GUID-B53EF51C). A use of the table other than by its elements or
 /// methods is refused before the block runs; the bytes of an element are those of its host
-/// variable, else its characters in JA16SJIS, at most 16383. An error at a FETCH through DBMS_SQL
+/// variable, else its characters in JA16SJIS. Those after the first 16383, whose hexadecimal characters
+/// fill a VARCHAR2 of PL/SQL, go and come in a second table, by UTL_RAW.CONCAT (GUID-D193E419) and
+/// SUBSTR (GUID-B10F57A2), up to the 32766 with which run binds an element (T0569). A host table of RAW goes so at each database, as
+/// a local table of RAW (Table 6-1 on 6-11; T0656): "the values can be only numeric or string" of a PL/SQL table which the driver binds
+/// (JDBC Java API Reference 19, setPlsqlIndexTable). An error at a FETCH through DBMS_SQL
 /// (FETCH_ROWS, GUID-B086571D) loses only the last lines ORA-06512, of the runtime's own block and
 /// of SYS.DBMS_SQL: a line without a unit before them, of a function of a WITH, stays. At a
 /// database, `tests/oracle-sjis` (blocktable-4182, blocktable-8790, blocktable-whole,
@@ -1425,10 +1609,10 @@ fn raw_route_host_tables_of_blocks_t0358() {
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
     let lines: Vec<&str> = shown.lines().collect();
-    assert_eq!(lines.len(), 6, "{shown}");
+    assert_eq!(lines.len(), 32, "{shown}");
     assert_eq!(
         lines[0],
-        "DECLARE TYPE COBALTITE_TT IS TABLE OF VARCHAR2(8000 CHAR) INDEX BY BINARY_INTEGER; \
+        "DECLARE TYPE COBALTITE_TT IS TABLE OF VARCHAR2(16000 BYTE) INDEX BY BINARY_INTEGER; \
          TYPE COBALTITE_HT IS TABLE OF VARCHAR2(32766) INDEX BY BINARY_INTEGER; COBALTITE_HI PLS_INTEGER; \
          Q1 COBALTITE_TT; COBALTITE_H1 COBALTITE_HT; Q2 NUMBER := :i2; \
          BEGIN COBALTITE_H1 := :h1; COBALTITE_HI := COBALTITE_H1.FIRST; WHILE COBALTITE_HI IS NOT NULL LOOP \
@@ -1440,13 +1624,77 @@ fn raw_route_host_tables_of_blocks_t0358() {
     );
     assert_eq!(lines[1], "[Slot[k=2, how=In], Slot[k=1, how=TableIn], Slot[k=1, how=TableOut], Slot[k=2, how=Out]]");
     assert!(lines[2].starts_with("not supported in Java: the host table of the bind variable 1 in a block of PL/SQL other than by its elements, :1(i), or its methods, :1.COUNT,"), "{}", lines[2]);
-    assert_eq!(lines[3], "[4142, null, 8790, 82A0]");
+    assert_eq!(lines[3..9], ["4142 null 8790 82A0", "null null null null", "null null null null", "length 32766 42", "41 null", "null null"]);
     assert_eq!(
-        lines[4],
-        "not supported in Java: the element 1 of the host table of the bind variable 2 has 16384 bytes, more than the 16383 which go into the block as \
-         hexadecimal characters in a VARCHAR2 of PL/SQL (T0358)"
+        lines[9],
+        "DECLARE TYPE COBALTITE_TT IS TABLE OF VARCHAR2(16000 BYTE) INDEX BY BINARY_INTEGER; \
+         TYPE COBALTITE_HT IS TABLE OF VARCHAR2(32766) INDEX BY BINARY_INTEGER; COBALTITE_HI PLS_INTEGER; \
+         TYPE COBALTITE_T1 IS TABLE OF VARCHAR2(32766 BYTE) INDEX BY BINARY_INTEGER; \
+         Q1 COBALTITE_T1; COBALTITE_H1 COBALTITE_HT; COBALTITE_R1 COBALTITE_HT; \
+         BEGIN COBALTITE_H1 := :h1; COBALTITE_R1 := :r1; COBALTITE_HI := COBALTITE_H1.FIRST; WHILE COBALTITE_HI IS NOT NULL LOOP \
+         Q1(COBALTITE_HI) := UTL_RAW.CAST_TO_VARCHAR2(UTL_RAW.CONCAT(HEXTORAW(COBALTITE_H1(COBALTITE_HI)), HEXTORAW(COBALTITE_R1(COBALTITE_HI)))); \
+         COBALTITE_HI := COBALTITE_H1.NEXT(COBALTITE_HI); END LOOP; \
+         BEGIN Q1(1) := Q1(1) || 'A'; END; \
+         COBALTITE_H1.DELETE; COBALTITE_R1.DELETE; COBALTITE_HI := Q1.FIRST; WHILE COBALTITE_HI IS NOT NULL LOOP \
+         COBALTITE_R1(COBALTITE_HI) := NULL; IF LENGTHB(Q1(COBALTITE_HI)) > 16383 THEN \
+         COBALTITE_H1(COBALTITE_HI) := RAWTOHEX(UTL_RAW.SUBSTR(UTL_RAW.CAST_TO_RAW(Q1(COBALTITE_HI)), 1, 16383)); \
+         COBALTITE_R1(COBALTITE_HI) := RAWTOHEX(UTL_RAW.SUBSTR(UTL_RAW.CAST_TO_RAW(Q1(COBALTITE_HI)), 16384)); \
+         ELSE COBALTITE_H1(COBALTITE_HI) := RAWTOHEX(UTL_RAW.CAST_TO_RAW(Q1(COBALTITE_HI))); END IF; \
+         COBALTITE_HI := Q1.NEXT(COBALTITE_HI); END LOOP; :g1 := COBALTITE_H1; :s1 := COBALTITE_R1; END;"
     );
-    assert_eq!(lines[5], "ORA-01476: divisor is equal to zero|ORA-06512: at line 1||https://docs.oracle.com/error-help/db/ora-01476/");
+    assert_eq!(lines[10], "[Slot[k=1, how=TableIn], Slot[k=1, how=TableInRest], Slot[k=1, how=TableOut], Slot[k=1, how=TableOutRest]]");
+    // As `long_element` of oracle.rs, whose text `an_element_of_a_host_table_sized_to_it_t0569` has from run.
+    assert_eq!(
+        lines[11],
+        "not supported with a database yet: the element 1 of the host table of the bind variable 2 of a block of PL/SQL has 32767 bytes, more than the 32766 of \
+         the largest buffer of whole characters of NLS_LANG with which Cobaltite binds an element of a PL/SQL table, which has at most 32767 bytes (PL/SQL \
+         Language Reference 19, \"VARCHAR2 Data Type\"; T0569)"
+    );
+    assert_eq!(lines[12], "ORA-01476: divisor is equal to zero|ORA-06512: at line 1||https://docs.oracle.com/error-help/db/ora-01476/");
+    // A host table of RAW (T0656).
+    assert_eq!(
+        lines[13],
+        "DECLARE TYPE COBALTITE_RT IS TABLE OF RAW(32767) INDEX BY BINARY_INTEGER; \
+         TYPE COBALTITE_HT IS TABLE OF VARCHAR2(32766) INDEX BY BINARY_INTEGER; COBALTITE_HI PLS_INTEGER; \
+         Q1 COBALTITE_RT; COBALTITE_H1 COBALTITE_HT; COBALTITE_R1 COBALTITE_HT; COBALTITE_L1 COBALTITE_HT; \
+         BEGIN COBALTITE_H1 := :h1; COBALTITE_R1 := :r1; COBALTITE_L1 := :t1; COBALTITE_HI := COBALTITE_H1.FIRST; WHILE COBALTITE_HI IS NOT NULL LOOP \
+         Q1(COBALTITE_HI) := UTL_RAW.CONCAT(HEXTORAW(COBALTITE_H1(COBALTITE_HI)), HEXTORAW(COBALTITE_R1(COBALTITE_HI)), HEXTORAW(COBALTITE_L1(COBALTITE_HI))); \
+         COBALTITE_HI := COBALTITE_H1.NEXT(COBALTITE_HI); END LOOP; \
+         BEGIN Q1(1) := UTL_RAW.REVERSE(Q1(1)); END; \
+         COBALTITE_H1.DELETE; COBALTITE_R1.DELETE; COBALTITE_L1.DELETE; COBALTITE_HI := Q1.FIRST; WHILE COBALTITE_HI IS NOT NULL LOOP \
+         COBALTITE_L1(COBALTITE_HI) := NULL; IF UTL_RAW.LENGTH(Q1(COBALTITE_HI)) > 32766 THEN \
+         COBALTITE_L1(COBALTITE_HI) := RAWTOHEX(UTL_RAW.SUBSTR(Q1(COBALTITE_HI), 32767)); END IF; \
+         COBALTITE_R1(COBALTITE_HI) := NULL; IF UTL_RAW.LENGTH(Q1(COBALTITE_HI)) > 16383 THEN \
+         COBALTITE_H1(COBALTITE_HI) := RAWTOHEX(UTL_RAW.SUBSTR(Q1(COBALTITE_HI), 1, 16383)); \
+         COBALTITE_R1(COBALTITE_HI) := RAWTOHEX(UTL_RAW.SUBSTR(Q1(COBALTITE_HI), 16384, LEAST(16383, UTL_RAW.LENGTH(Q1(COBALTITE_HI)) - 16383))); \
+         ELSE COBALTITE_H1(COBALTITE_HI) := RAWTOHEX(Q1(COBALTITE_HI)); END IF; \
+         COBALTITE_HI := Q1.NEXT(COBALTITE_HI); END LOOP; :g1 := COBALTITE_H1; :s1 := COBALTITE_R1; :u1 := COBALTITE_L1; END;"
+    );
+    assert_eq!(
+        lines[14],
+        "[Slot[k=1, how=TableIn], Slot[k=1, how=TableInRest], Slot[k=1, how=TableInLast], Slot[k=1, how=TableOut], Slot[k=1, how=TableOutRest], Slot[k=1, how=TableOutLast]]"
+    );
+    assert!(
+        lines[15].starts_with("not supported in Java: the host table of EXEC SQL VAR RAW, VARRAW or LONG VARRAW of the bind variable 1 in a block of PL/SQL other than by its elements, :1(i),"),
+        "{}",
+        lines[15]
+    );
+    assert_eq!(lines[16..19], ["82A0FF00 null length 32766 []", "null null 61 [null]", "null null null [null]"]);
+    // As `long_element` of oracle.rs, `an_element_of_a_raw_host_table_t0656`.
+    assert_eq!(
+        lines[19],
+        "not supported with a database yet: the element 1 of the host table of the bind variable 2 of a block of PL/SQL has 32768 bytes, more than the 32767 of a \
+         RAW of PL/SQL (PL/SQL Language Reference 19, Table 3-1; T0656)"
+    );
+    // A table whose elements the block only gives values is OUT for Oracle: nothing goes in, and what is before the last which gets one comes back NULL
+    // (measured with Oracle Database Free 23.26.4 by `a_host_table_which_a_block_only_gives_values_t0656`).
+    let holes = "IF Q1.COUNT > 0 THEN FOR COBALTITE_HJ IN 1 .. Q1.LAST LOOP IF NOT Q1.EXISTS(COBALTITE_HJ) THEN Q1(COBALTITE_HJ) := NULL; END IF; END LOOP; END IF; COBALTITE_H1.DELETE;";
+    assert!(lines[20].contains(&format!("COBALTITE_L1 COBALTITE_HT; BEGIN BEGIN Q1(2) := HEXTORAW('00'); END; {holes}")), "{}", lines[20]);
+    assert_eq!(lines[21], "[Slot[k=1, how=TableOut], Slot[k=1, how=TableOutRest], Slot[k=1, how=TableOutLast]]");
+    assert!(lines[22].contains(&format!("COBALTITE_H1 COBALTITE_HT; BEGIN BEGIN SELECT 'A' INTO Q1(2) FROM DUAL; END; {holes}")), "{}", lines[22]);
+    assert_eq!(lines[23], "[Slot[k=1, how=TableOut]]");
+    assert_eq!(lines[24..31], ["true", "true", "false", "true", "true", "true", "false"]);
+    assert_eq!(lines[31], "32766 32766 01");
     let _ = std::fs::remove_dir_all(&folder);
 }
 
@@ -1465,7 +1713,17 @@ public class GivenValues {
             "BEGIN P(:A, UPPER(:B)); :C := F(:D); END;",
             "BEGIN EXECUTE IMMEDIATE 'X' USING :A, OUT :B, IN OUT :C; END;",
             "CALL PROC(:A)",
+            "BEGIN :A := UTL_RAW.CONCAT(UTL_RAW.SUBSTR(:B, 1, 2), :C); END;",
+            "BEGIN :A := UTL_RAW.REVERSE(:B); :C := UTL_RAW.COMPARE(:D, UTL_RAW.BIT_XOR(:E, :F)); END;",
             "BEGIN IF (:A = ':B := 1') THEN NULL; END IF; -- :C := 1\n /* :D := 2 */ END;",
+            "BEGIN \"MyProc\"(:A, UPPER(:B)); END;",
+            "BEGIN S.\"MyProc\"(:A); \"S\".LENGTH(:B); S . \"P\" (:C); S.\nLENGTH(:D); END;",
+            "BEGIN P@LINK(:A); \"P\"@\"Link\"(:B); S.P@REPLACE(:C); END;",
+            "BEGIN \"MyProc\" /* ( */ -- (\n (:A); LENGTH\n(:B); \"P\"(A => :C); END;",
+            "CALL \"MyProc\"(:A)",
+            "BEGIN FOR I IN 1 .. LENGTH(:A) LOOP NULL; END LOOP; FOR I IN N.. LENGTH(:B) LOOP NULL; END LOOP; END;",
+            "BEGIN IF :A IN (:B) OR 'P' = (:C) THEN NULL; END IF; INSERT INTO \"T\" (\"C\") VALUES (:D); END;",
+            "BEGIN SELECT LISTAGG(X, :A) WITHIN GROUP (ORDER BY X), MAX(SYS_CONNECT_BY_PATH(X, :B)) INTO :C, :D FROM T CONNECT BY 1 = 0; END;",
         };
         for (String t : texts) {
             System.out.println(java.util.Arrays.toString(CobolDatabase.givenValues(t)));
@@ -1477,6 +1735,16 @@ public class GivenValues {
         } catch (CobolDatabase.Failed f) {
             System.out.println(f.getMessage());
         }
+        asked("BEGIN P(:1, :2, 'it''s :1'); /* :1 */ END;", List.of("Raw", "Number"));
+        asked("CALL F(:1) INTO :2", List.of("Raw", "Text"));
+        asked("CALL P(:1)", List.of("Raw"));
+        asked("BEGIN P(:1); /* " + "x".repeat(32767) + " */ END;", List.of("Raw"));
+        System.out.println(CobolDatabase.compiledOnly("BEGIN P(:1, :2); END;", List.of("Cursor", "Text"), 1, "''").replace("\n", "~"));
+    }
+
+    static void asked(String text, List<String> kinds) {
+        String asked = CobolDatabase.compiledOnly(text, kinds, 0);
+        System.out.println(asked == null ? "null" : asked.replace("\n", "~"));
     }
 }
 "#;
@@ -1485,7 +1753,8 @@ public class GivenValues {
 /// cobaltite-description, its test `binds_a_block_may_give_values_guid_edb24807`, the same cases): Java
 /// refuses a CHARF host variable among them before the block runs, as not yet (T0387), as `run` binds it
 /// as a CHAR of its bytes (Pro*COBOL Programmer's Guide 19c, 4.1.2.2 GUID-C6E97CC3) and the JDBC driver
-/// has no such bind. At a database, tests/oracle-sjis `block-4182.java.out`.
+/// has no such bind. At a database, tests/oracle-sjis `block-4182.java.out`. And the block which has the database only compile it, as
+/// in `a_block_compiled_and_not_executed_guid_9723d6ea` of cobaltite-description (T0526).
 #[test]
 fn binds_a_block_may_give_values_in_java_guid_edb24807() {
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("given-values-{}", std::process::id()));
@@ -1498,7 +1767,7 @@ fn binds_a_block_may_give_values_in_java_guid_edb24807() {
     let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
     let lines: Vec<&str> = shown.lines().collect();
     assert_eq!(
-        lines[..10],
+        lines[..20],
         [
             "[false, false]",
             "[true, true]",
@@ -1509,11 +1778,38 @@ fn binds_a_block_may_give_values_in_java_guid_edb24807() {
             "[true, false, true, true]",
             "[false, true, true]",
             "[true]",
+            "[true, false, false]",
+            "[true, false, true, false, false, false]",
             "[false]",
+            "[true, false]",
+            "[true, true, true, true]",
+            "[true, true, true]",
+            "[true, false, true]",
+            "[true]",
+            "[false, false]",
+            "[false, false, false, false]",
+            "[false, false, true, true]",
         ],
         "{shown}"
     );
-    assert_eq!(lines[10], "read only: not refused");
-    assert!(lines[11].starts_with("not supported in Java yet: the CHARF host variable of the bind variable 1, to which"), "{shown}");
+    assert_eq!(lines[20], "read only: not refused");
+    assert!(lines[21].starts_with("not supported in Java yet: the CHARF host variable of the bind variable 1, to which"), "{shown}");
+    let asked = |inner: &str| {
+        format!(
+            "DECLARE C INTEGER := DBMS_SQL.OPEN_CURSOR; BEGIN DBMS_SQL.PARSE(C, '{inner}', DBMS_SQL.NATIVE); DBMS_SQL.CLOSE_CURSOR(C); \
+             EXCEPTION WHEN OTHERS THEN DBMS_SQL.CLOSE_CURSOR(C); RAISE; END;"
+        )
+    };
+    assert_eq!(
+        lines[22..],
+        [
+            asked("DECLARE COBALTITE_B2 NUMBER; BEGIN BEGIN P(HEXTORAW(''00''), COBALTITE_B2, ''it''''s :1''); /* :1 */ END;~END;"),
+            asked("DECLARE COBALTITE_B2 VARCHAR2(32767); BEGIN COBALTITE_B2 := F(HEXTORAW(''00''));~END;"),
+            asked("BEGIN P(HEXTORAW(''00''));~END;"),
+            "null".to_string(),
+            // An empty text and a cursor variable (T0662).
+            asked("DECLARE COBALTITE_B1 SYS_REFCURSOR; BEGIN BEGIN P(COBALTITE_B1, ''''); END;~END;"),
+        ]
+    );
     let _ = std::fs::remove_dir_all(&folder);
 }

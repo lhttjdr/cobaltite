@@ -93,6 +93,10 @@ plsql = "interpreter"
       - それも超えればそのバイト数に必要な文字数で、データベースは LONG として受け取ります：ブロックは受け取り、SQL は LONG か CLOB の列に入れる場合を除き ORA-01461 で拒否します。
       - PIC N の値も同じで、UTF-8 で数えます：最大 4 バイトの 8191 文字、超えれば LONG です。
       - ブロック、SQL 文、OPEN、RETURNING、INSERT・UPDATE・DELETE のホスト表に当てはまり、ホスト表の行はいちばん長い値の大きさになります。run が以前拒否していた ODPI-C の DPI-1019（T0533）にはもう達しません。
+      - ブロックの VARCHAR2 のホスト表（6-10 から 6-13）の要素は、いちばん長い要素と宣言の長さに合わせた大きさにします（T0569、`an_element_of_a_host_table_sized_to_it_t0569`）：
+        - 収まるなら NLS_LANG の 8000 文字（EXEC SQL VAR STRING のように CHAR として送る表は 2000 文字）、そうでなければ 32767 バイトに収まる最大の文字数です。32767 バイトは PL/SQL の VARCHAR2 の上限です（PL/SQL Language Reference 19、"VARCHAR2 Data Type"）。
+        - その文字数のバイト数（AL32UTF8 で 32764、JA16SJIS と UTF8 で 32766、US7ASCII で 32767）を超える要素は、run でも Java でもブロックの前に拒否します。32767 バイトを超える CHARF も同じです。ODPI-C には表のための動的なバッファがないからです。以前は、8000 文字を超える要素で run が DPI-1019 で終わっていました。
+        - Java は、ちょうど 32767 バイトの要素（NLS_LANG が US7ASCII）も未対応として拒否します。
       - Java も同じですが、JDBC が run と同じように送れない値は除きます：ブロックか CALL の 32767 バイトを超えるテキスト（Java はブロックのローカルの VARCHAR2 に入れます）と、UTF-8 で 32764 バイトを超える PIC N（JDBC は NCLOB として送ります）は、何も送る前に Java では未対応として拒否します。既定のレベルでも `unguaranteed` でも同じです。
       - run の結果は、前に別のバインドの長さで実行した同じ文のテキストのカーソルを Oracle が共有するかどうかに左右されません（T0605）。Oracle Database Free 23.26.4 での実測：動的 SQL を一度 PREPARE し、長さを昇順、降順、毎回新しいテキストで実行しました。CHAR（PICX=CHARF）、VARCHAR2（PICX=VARCHAR2）、PIC N、静的 SQL の VARCHAR で、NLS_LANG は US7ASCII、AL32UTF8、JA16SJIS、長さは 2000、4000、8191、16383、32767 バイトの前後です。NLS_LANG が US7ASCII のとき、静的なブロック（8191 から 32767 バイト）と INSERT（9000 から 40000 バイト。CLOB への挿入、ホスト表、RETURNING 付きも含む）でも同じです。Java の結果は run と同じです。
       - 16383 文字を超える（AL16UTF16 で 32767 バイトを超える）PIC N は、その文を送る前に Java では未対応として拒否します。既定のレベルでも `unguaranteed` でも同じです。run はそれを NVARCHAR2 として送り、Oracle が拒否します（ORA-01460、ORA-01461）。JDBC ドライバは LONG として送ります：LONG 列への INSERT は、新しいカーソルでは 1 行になり、短い値と共有したカーソルでは ORA-01401 でした。
@@ -115,8 +119,11 @@ plsql = "interpreter"
       - SQL でバインドを含む式がどこまで長くなれるかは、値ではなくバインドの大きさで決まります（T0623、Oracle Database Free 23.26.4、MAX_STRING_SIZE=STANDARD で実測）。データベース文字セットで 4000 バイトを超えるバインドなら、`:1 || x` は最大 32767 バイトになります。それより小さいと、`||` は 4000 バイトを超えると ORA-01489 になり、RPAD は結果をエラーなしに 4000 バイトに切ります。
         - run はテキストと PIC N を（NULL も）4000 バイトを超えるバインドにし、CHARF をホスト変数の大きさの CHAR にします。n バイトは NLS_LANG のいちばん広い文字 n 個として数え、NLS_LANG がデータベース文字セットと違えば、AL32UTF8 のデータベースではさらに 3 倍、JA16SJIS では 2 倍です。
         - Java は問い合わせ、INSERT、ホスト表、RETURNING で、また ANSI 記述子や SQLDA の項目（NULL も）で、同じ大きさにバインドします。
-        - Java ではまだの点：PL/SQL ブロックの中の SQL 文では、短いテキストはその値の大きさのバインドになります。そのため run が長いテキストを返すところで、Java は ORA-01489 か、4000 バイトに切ったテキストになります。NLS_LANG とデータベースがどちらも AL32UTF8 のとき、ブロックの外の SQL でも、正しい UTF-8 でない 1001 から 2000 バイトの CHARF は同じです。
-        - テスト：`the_declared_size_of_a_text_bind_t0623`（tests/oracle.rs）。この 2 つの差も固定しています。
+        - PL/SQL ブロックの中の SQL 文では、Java はテキストをブロックの変数に入れ、PL/SQL はその変数を値の大きさでバインドします。文に `||` や、RPAD、REPLACE などの関数があるとき、Java は 32764 バイトのバインドの空のテキストとともに NVL に入れ、文が同じ上限を持つようにします（T0626）。
+        - ブロックの中の動的な文も、`EXECUTE IMMEDIATE` や `OPEN` の `USING` でバインドの大きさを受け取ります。Java はそこではホスト変数そのものをバインドします（T0626）。
+        - NLS_LANG とデータベースがどちらも AL32UTF8 のとき、ブロックの外の SQL でも、正しい UTF-8 でない 1001 から 2000 バイトの CHARF（Java は CHAR への CAST に入れて送ります）を同じようにします。
+        - Java ではまだで、何も実行する前に拒否する点（T0626）：そのような CHARF が、長いテキストを作る式の中の別の関数や CASE の中にあるとき、またはその `||` が比較されるとき。ブロックでは、`GROUP BY`（または `DISTINCT` のある `ORDER BY`）のテキストが、長いテキストを作る文のほかの場所にもあるとき。また、長いテキストを作りうる動的な文の `USING` のテキストに、ブロックが値を与えうるとき。
+        - テスト：`the_declared_size_of_a_text_bind_t0623` と `a_text_bind_in_sql_of_a_block_t0626`（tests/oracle.rs）、`a_text_bind_in_sql_of_a_block_in_java_t0626`（cobaltite-java）。
       - テスト：`a_shared_cursor_with_binds_of_other_lengths_t0605` と `a_text_in_the_set_of_the_database_t0605`（tests/oracle.rs。後者は AL32UTF8 と JA16SJIS のデータベースで 1、2、3 バイトの文字を使います）。
       - テスト：`a_text_bind_sized_to_its_value_guid_2a4c92cd`（tests/oracle.rs、Oracle Database Free 23.26.4 で NLS_LANG を US7ASCII にして実測）。`a_text_bind_is_sized_to_its_value_guid_2a4c92cd`（cobaltite-description）と Java のプローブが大きさを確かめます。
     - プロシージャが PL/SQL の持つバイト数より長い値を返す CALL は、値が戻る前に未対応として拒否します（DPI-1037 と ORA-01406）。run と Java で同じです。ポリシーの点ではありません（既定のレベルと `unguaranteed` でテスト、T0533、テスト `a_text_bind_cut_usq056_with_the_database_t0506`、tests/oracle.rs）。
@@ -189,7 +196,7 @@ PROXY_USER = false        # false は NULL
 ブロックに渡すホスト表（Pro\*COBOL Programmer's Guide 10.2、6-10 から 6-13）は `INDEX BY BINARY_INTEGER` の PL/SQL 表です：ホスト表の 1 から n 番目の要素がその PL/SQL 表の 1 から n 番目の要素で、ブロックは実行後の PL/SQL 表と同じ数の要素を返します。
 
 - ブロックは `:T(i)` を要素として読み書きし、ブロック内の SQL 文でも（値として、または `SELECT ... INTO` の対象として）使えます。`:T` だけなら表全体です（Pro\*COBOL はサブプログラムの表にバインドします）。インタープリターはブロックの `:T(i)` を受け付け、文法（SQL.kg：`plsqlHostParameter`、`comparand` と SELECT の INTO の対象）も受け付けます。
-- 要素の型はデータベースがバインドするものと同じです（Pro\*COBOL Programmer's Guide 10.2、6-11、Table 6-1）：数値のホスト表は NUMBER、PIC X のホスト表（CHARF）は要素のバイト数の CHAR（19c、4.1.2.2 GUID-C6E97CC3、6.6 GUID-F737A34F、T0387、T0391）、CHAR として送るほかのテキスト（EXEC SQL VAR の STRING など）は CHAR(2000)、PICX=VARCHAR2 または EXEC SQL VAR VARCHAR2 は VARCHAR2(8000) です。表の外の CHARF ホスト変数も、ブロックではそのバイト数の CHAR です。
+- 要素の型はデータベースがバインドするものと同じです（Pro\*COBOL Programmer's Guide 10.2、6-11、Table 6-1）：数値のホスト表は NUMBER、PIC X のホスト表（CHARF）は要素のバイト数の CHAR（19c、4.1.2.2 GUID-C6E97CC3、6.6 GUID-F737A34F、T0387、T0391）、CHAR として送るほかのテキスト（EXEC SQL VAR の STRING など）は CHAR(2000)、PICX=VARCHAR2 または EXEC SQL VAR VARCHAR2 は VARCHAR2(8000) です。長い要素のためのデータベースの経路のより大きい大きさは、インタープリターにはまだありません（T0569、T0570）。表の外の CHARF ホスト変数も、ブロックではそのバイト数の CHAR です。
   - CHARF の要素や変数の値は渡されたままで、データ項目の末尾の空白を持ちます。ブロックが与えた値はバイト数まで空白で埋め、比較は空白埋めの意味規則で行います（実測：PIC X(4) で "AB  " の `LENGTH(:T(1))` は 4、`:T(2) := 'ZZ'` と `:C := 'Q'` の後も 4）。
   - それより長い値は VALUE_ERROR で、ブロックの例外ハンドラが捕捉します。ブロックを終わらせたものは、データベースと同じく `USQ051` です（[未規定の動作](../../unspecified-behaviour.md#exec-sql-の点)）。
   - インタプリタは CHAR のバイト数をデータベース文字セットで数えます（下記）。そのため NLS_LANG がデータベースの文字セットと同じとき（どちらも JA16SJIS：PIC X(4) の U+30A2 は X'8341' と空白 2 つ、T0455）、そのような変数や要素に値を与えるブロックも実行します。異なるときは、値を与えうるブロックを実行前に拒否します。既定のレベルでは `USQ051` が、`measured` ではインタプリタが拒否します。そのとき Oracle が PL/SQL に与える大きい CHAR はどのマニュアルにもないからです。読むだけのブロックは実行します。テスト：`a_charf_given_a_value_with_the_interpreter_at_this_database_t0391`（tests/oracle_sjis.rs）、`a_database_in_ja16sjis_counts_the_bytes_of_its_set_t0455`（cobaltite-description）。

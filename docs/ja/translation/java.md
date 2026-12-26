@@ -100,8 +100,10 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
   - ブロックは各テキストを、包みの変数の `UTL_RAW.CAST_TO_RAW(Qk)`、つまり PL/SQL が持つバイトとして返します（GUID-E837A246、`block-4182`）。
   - ブロックの中の VARCHAR2 のホスト表（Programmer's Guide 10.2、6-10 から 6-13）は、ブロックの包みの局所表 `Qk` にします。そのため要素はバイトとして入り、バイトとして戻ります（T0358、`blocktable-4182`、`blocktable-8790`）。
     - ブロックの前に、要素はそのバイトの 16 進文字を持つバインドされた表から `UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW(..))`（UTL_RAW、GUID-E972F35F）で作ります。16 進文字はドライバがそのまま送ります。ブロックの後に `RAWTOHEX(UTL_RAW.CAST_TO_RAW(..))`（GUID-E837A246）で別のバインドされた表へ、同じ添字で戻します。
-    - 要素のバイトはそのホスト変数のバイトで、X'8790' と X'ED40' も同じです。16383 バイトを超える要素は、その 16 進文字が PL/SQL の VARCHAR2 に入らないので、ブロックの実行前に拒否します（`blocktable-long.java.out`）。ブロックの中の CHARF（PICX の既定値）のホスト表は、以前と同じくどのデータベースでも拒否します（`blocktable-charf.java.out`）。`run` がバインドする要素のバイト数の CHAR（T0387）にはまだしていません。ドライバがバインドする索引付き表を Oracle は VARCHAR2 の表とも見なすためです。ブロックが値を与えうる CHARF のスカラーも、JDBC にバイト単位の大きさの CHAR のバインドがないため、ブロックの実行前に拒否します（`block-4182.java.out`、`binds_a_block_may_give_values_in_java_guid_edb24807`）。
-    - 局所表の要素は 8000 文字で、`run` のバインドと同じです。表はブロックの中に何度あってもかまいません。要素 `:k(i)` やメソッド `:k.COUNT` によらず表全体を使うブロックは、実行前に拒否します。局所表は独自の型で、パラメータの型ではないためです（`blocktable-whole.java.out`）。
+    - 要素のバイトはそのホスト変数のバイトで、X'8790' と X'ED40' も同じです。要素が 16383 バイトを超えうるときは、その 16 進文字が PL/SQL の VARCHAR2 に入らないので、超えるバイトを `UTL_RAW.CONCAT`（GUID-D193E419）と `UTL_RAW.SUBSTR`（GUID-B10F57A2）で 2 つ目の表に入れて送り、受け取ります（T0569、`blocktable-long`）。ブロックの中の CHARF（PICX の既定値）のホスト表は、以前と同じくどのデータベースでも拒否します（`blocktable-charf.java.out`）。`run` がバインドする要素のバイト数の CHAR（T0387）にはまだしていません。ドライバがバインドする索引付き表を Oracle は VARCHAR2 の表とも見なすためです。ブロックが値を与えうる CHARF のスカラーも、JDBC にバイト単位の大きさの CHAR のバインドがないため、ブロックの実行前に拒否します（`block-4182.java.out`、`binds_a_block_may_give_values_in_java_guid_edb24807`）。
+    - 局所表の要素は 2 バイト文字 8000 個分の 16000 バイト、もっと必要なら 32766 バイトで、`run` のバインドと同じです（T0569）。表はブロックの中に何度あってもかまいません。要素 `:k(i)` やメソッド `:k.COUNT` によらず表全体を使うブロックは、実行前に拒否します。局所表は独自の型で、パラメータの型ではないためです（`blocktable-whole.java.out`）。
+  - ブロックの中の RAW、VARRAW、LONG VARRAW のホスト表は、どのデータベースでも同じように `RAW(32767)` の局所表にし、要素の 16 進文字を三つのバインドした表で送受信します（三つ目は 32767 バイト目のためです）。ドライバがバインドする PL/SQL 表は数値とテキストだけのためです（T0656、[証拠](../evidence/sql.md#jdbc-plsql-tables-of-raw-t0656)）。全体を使うブロックは実行前に拒否し、`run` は実行します（`a_host_table_of_raw_in_a_block_t0656`）。
+  - ブロックが要素に値を与えるだけなら、このような局所表（テキストまたは RAW）には何も送り込みません。Oracle はそのとき表を OUT とし、値を得た最後の要素より前の要素は `run` と同じく NULL で戻ります。要素が呼び出しの引数としてだけ現れるときは、ブロックをコンパイルすれば IN パラメータは分かりますが、OUT と IN OUT は区別できません。その場合、元のまま戻る要素があれば、ブロックの実行後に拒否します（T0656、`a_host_table_which_a_block_only_gives_values_t0656`）。
   - LONG の列（SQL のどの関数も受け付けません）とカーソル変数（その問い合わせはそれを開いたブロックの中にあります）は DBMS_SQL で読み、各テキストを PL/SQL が持つバイトとして受け取ります（T0357、`longcolumn-4182`、`curvar-4182`、`dbms-4182`、PL/SQL Packages and Types Reference 19、DBMS_SQL）。
     - LONG の列を持つ問い合わせはブロックの中で REF CURSOR として開き、カーソル変数はそのブロックの包みの局所 REF CURSOR にします。その後 TO_CURSOR_NUMBER で DBMS_SQL のカーソルにします（GUID-C105E213）。
     - DESCRIBE_COLUMNS2（GUID-D78D23FA）で型を得ます（式の列名のように 32 バイトを超える列名では、DESCRIBE_COLUMNS（GUID-E7924792）は ORA-06502 になります、T0623）。CHAR、VARCHAR2、LONG の列があり、ほかは NUMBER の列だけのとき、そこで各列を定義します（DEFINE_COLUMN、GUID-7D8E4D94）。各テキストは LONG も含めて 32767 バイトの VARCHAR2 として定義します。それ以外は TO_REFCURSOR（GUID-6006977D）で REF CURSOR に戻します。
@@ -137,7 +139,7 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
 DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:k を Qk に> :o1 := Q1; :o2 := Q2; END;
 ```
 
-- 前置部分はブロックの 1 行目に置きます。そのためエラーの行はプログラムのブロックの行のままで、1 行目だけ列が前置部分の長さだけ大きくなります。ODPI-C の `column 13` が `ORA-06550: line 1, column 45` になります（`tests/oracle/plsql.jdbc.out`）。
+- 前置部分はブロックの 1 行目に置きます。そのためエラーの行はプログラムのブロックの行のままで、列はランタイムが `run` と同じものにします。SQL 文の中のエラーでは、PL/SQL がその文から作るテキストの列です。そこではバインド変数がそれぞれ `:B1 ` になります（Oracle Database Free 23.26.4 で実測、T0626、`the_column_of_an_error_in_sql_of_a_block_t0626`）。
 - `Q` は、ブロックのどの名前も後に数字を付けて使っていない文字です。すべての文字がそう使われているブロックは拒否されます。
 - ブロックが設定した値は、ブロックがエラーなく終わったときだけ取り戻します。ODPI-C も同じで、execute が成功した後でだけバインド変数を読みます。`:N` を設定してからエラーになるブロックでは、`N` は元のままです（`tests/oracle/plsql.cbl` の最後のケース）。
 - ホスト表とカーソル変数はそのままバインドします。ブロックに複数回現れるものは拒否されます。
@@ -153,13 +155,13 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 - DATE はセッションの NLS 書式で（Pro\*COBOL Programmer's Guide 23、4.12）、RAW と LONG RAW は 16 進文字で（4.13.5）、BINARY_FLOAT 1.5 は `1.5E+000` になります。`Float.toString` の結果ではありません。
 - カーソル：ドライバの `defineColumnType` で DATE と RAW をテキストとして、LONG RAW を LONG として定義します。BINARY_FLOAT と BINARY_DOUBLE の定義はドライバが無視するため（`getString` は `1.5`、ojdbc11 23.26.4 で実測）、下のカーソル変数と同じく変換します。
 - ブロックが開いたカーソル変数：ドライバはその列を定義し直しません（ORA-17028、ojdbc11 23.26.4 で実測）。そこで `CobolDatabase.convertedCell` が DATE、BINARY_FLOAT、BINARY_DOUBLE をそのまま（`getOracleObject`）`SELECT CAST(:1 AS VARCHAR2(4000)) FROM DUAL` に送り返し、`PIC N` に入るものは `NVARCHAR2` にします。RAW と LONG RAW は Java 自身が 16 進文字にします。この問合せはデータベースのログに書きません。`run` はそのような問合せをしないためです（T0344、`tests/oracle/curvar-text.cbl`、`picn-curvar-*.cbl`）。
-- `EXEC SQL VAR ... IS RAW`、`VARRAW`、`LONG RAW`、`LONG VARRAW` のホスト変数に入る RAW または LONG RAW の列は定義せず、`getBytes` でそのバイトを受け取ります。`run` と同じで、カーソル変数でも同じです。同じカーソルまたはカーソル変数の別の FETCH と違う入れ方をする FETCH は、`run` と同じく拒否します。RETURNING ... INTO はそのようなホスト変数に RAW（`Types.VARBINARY`）を登録してバイトを受け取ります。`run` と同じです（T0516）。VARRAW や LONG VARRAW の集団項目は `run` と同じくバイトとその数を受け取ります（T0517）。ただし受け取るバイトがデータ域より少ないときは Java は文を拒否します（USQ078、T0541。Java とコンパイルしたプログラムの制限で、`run` は残りを未知と印を付け、それを読むプログラムだけを拒否します）。Java ランタイムは未知の印を項目全体で持つためで、正確な印（T0326）が解決策です。TYPE が 15、23、24、95 の ANSI 記述子の項目は、OPEN でテキストとして定義した列の 16 進文字が表すバイトを受け取ります。`run` と同じです（T0519）。DATA がなく GET DESCRIPTOR で読むそのような TYPE の項目と、そのような SELDVTYP の SQLDA のバッファも同じです（T0525。T0501、[sql.md](../using/input/sql.md#procobol-の-exec-sql-var-と-arraylen)）。
+- `EXEC SQL VAR ... IS RAW`、`VARRAW`、`LONG RAW`、`LONG VARRAW` のホスト変数に入る RAW または LONG RAW の列は定義せず、`getBytes` でそのバイトを受け取ります。`run` と同じで、カーソル変数でも同じです。同じカーソルまたはカーソル変数の別の FETCH と違う入れ方をする FETCH は、`run` と同じく拒否します。RETURNING ... INTO はそのようなホスト変数に RAW（`Types.VARBINARY`）を登録してバイトを受け取ります。`run` と同じです（T0516）。PL/SQL ブロックでは包んだブロックの局所変数 `RAW(32767)` になり、CALL では RAW として登録し、バイトは `run` と同じく戻ります。ただし 32767 バイトを超えるものは、ブロックを送る前に Java が拒否します（T0526）。VARRAW や LONG VARRAW の集団項目は `run` と同じくバイトとその数を受け取ります（T0517）。ただし受け取るバイトがデータ域より少ないときは Java は文を拒否します（USQ078、T0541。Java とコンパイルしたプログラムの制限で、`run` は残りを未知と印を付け、それを読むプログラムだけを拒否します）。Java ランタイムは未知の印を項目全体で持つためで、正確な印（T0326）が解決策です。TYPE が 15、23、24、95 の ANSI 記述子の項目は、OPEN でテキストとして定義した列の 16 進文字が表すバイトを受け取ります。`run` と同じです（T0519）。DATA がなく GET DESCRIPTOR で読むそのような TYPE の項目と、そのような SELDVTYP の SQLDA のバッファも同じです（T0525。T0501、[sql.md](../using/input/sql.md#procobol-の-exec-sql-var-と-arraylen)）。
 - PL/SQL の外で 32766 文字を超える CHARF のバインド変数（LONG 列向けなど）は、Java では文を送る前に拒否します（「not supported in Java yet」）。Java は CHARF を setFixedCHAR でバインドし、Oracle JDBC ドライバはそれが 32766 文字を超えると失敗します（ORA-17157）。ほかのテキストをバインドする setString と setCHAR は 40000 文字を受け付けます（ojdbc11 で Oracle Database Free にて実測、`the_text_binds_of_the_jdbc_driver_ora_17157`、T0551）。`run` とコンパイルしたプログラムは ODPI-C でバインドし、応答を使うときは Java も `run` と同じです（T0544、`tests/oracle/indminus2-long.cbl`）。
 - Java が文を送る前に拒否するほかの長いテキスト（「not supported in Java yet」、T0551、T0605、[interpreters.md](../using/input/interpreters.md)）：
   - ブロックか CALL の 32767 バイトを超えるテキストか CHARF。
   - 16383 文字を超える、または UTF-8 で 32764 バイトを超える PIC N。
   - run が 32767 バイト以下でバインドし、データベースの文字集合では 32767 バイトを超えるテキスト。
-- SQL 文では、Java はテキストのバインドの大きさをドライバに伝え、それを含む式が `run` と同じ長さになれるようにします（T0623、`the_declared_size_of_a_text_bind_t0623`。2 つの差は [interpreters.md](../using/input/interpreters.md) にあります）。
+- SQL 文では、Java はテキストのバインドの大きさをドライバに伝え、それを含む式が `run` と同じ長さになれるようにします（T0623、`the_declared_size_of_a_text_bind_t0623`）。PL/SQL ブロックの中でも同じです（T0626、`a_text_bind_in_sql_of_a_block_t0626`。拒否するものは [interpreters.md](../using/input/interpreters.md) にあります）。
 - JA16SJIS のデータベースでは、ブロックの 16383 文字を超えるテキストに orai18n.jar が必要です（ないとドライバが ORA-17056 で失敗します。`a_text_in_the_set_of_the_database_t0605`）。
 - `n` が 0 以下の `FETCH ABSOLUTE n` は OCI と同じく NOT FOUND です。JDBC なら負の `n` を末尾から数えます。
 
@@ -188,6 +190,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 | TIMESTAMP または INTERVAL の列を文字に | セッションの NLS 書式（Programmer's Guide 23、4.12） | ドライバ自身の書式。`defineColumnType` は効かない。`TO_CHAR` でテキストにできる |
 | BLOB の列を文字に | ORA-00932（SQL Language Reference 23、Table 2-9） | ドライバ自身のエラー ORA-17004 |
 | `CALL` の IN パラメータ | バインド変数は値を保つ | NULL。ルーチンが NULL を設定した場合と同じ。送った値が NULL でなければ拒否 |
+| ブロックが読むだけの空のテキスト（長さ 0 の VARCHAR、`PICX=VARCHAR2` で空白だけの PIC X）、または長さ 0 の VARRAW | 空のまま | PL/SQL と同じく NULL。ブロックが読むだけなら Java は空のままにします。呼び出しの引数ではデータベースにブロックをコンパイルさせて調べ、分からないとき（ブロックにホスト表があるとき、引数がホスト表の要素のときなど）はブロックの後で拒否します（T0662、`an_empty_text_which_a_block_only_reads_t0662`） |
 | `DELETE`、`INSERT ... SELECT`、`RETURNING`、ホスト表の後の `SQLROWIDGET` | その行の ROWID（`OCI_ATTR_ROWID`） | ROWID なし：呼び出しで拒否 |
 | `DESCRIBE OUTPUT` の `NCHAR` と `NVARCHAR2`（プログラム ansinat） | バイト数の OCTET_LENGTH（`OCI_ATTR_DATA_SIZE`；Programmer's Guide 10.2、10-12、10-13） | バイト数を返さない：拒否 |
 | ブロックが読むだけのホスト表 | 要素はそのまま | ドライバが取り戻せない（`NegativeArraySizeException`） |

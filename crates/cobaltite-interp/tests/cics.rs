@@ -1442,6 +1442,14 @@ fn the_length_of_the_commarea_and_the_end_of_the_run() {
     check_all("[cics]", &two("CONTINUE"), "+0000\nback\n");
 }
 
+/// The numbers of `values` of a COMMAREA keep their digits (T0653), which an f64 does not (123456789.12345679).
+#[test]
+fn numbers_of_the_commarea_keep_their_digits_t0653() {
+    let linkage = "01 DFHCOMMAREA. 05 N PIC S9(9)V9(9) SIGN LEADING SEPARATE.";
+    let toml = "[cics]\ncommarea = { values = { N = 123456789.123456789 } }";
+    check_all(toml, &program("P", "", linkage, "DISPLAY DFHCOMMAREA. CICS{RETURN}."), "+123456789123456789\n");
+}
+
 #[test]
 fn programs_which_are_not_there() {
     let toml = "[cics]\n[[calls]]\nprogram = 'SUBR'\n[calls.sets]\nA = 'set'\n[[calls]]\nprogram = 'GONE'\nmissing = true";

@@ -971,3 +971,39 @@ No SQL Reference of Oracle has the predicate, up to 26ai (G57157-02, July 30, 20
   - Yahoo! JAPAN, in English, Japanese and Chinese: the hits above; the others are on other databases.
   - Bing, in English and Chinese: only pages on other subjects.
   - Google (429) and DuckDuckGo asked for a check, which was not passed.
+
+<a id="procobol-raw-bind-of-a-block-t0526"></a>
+
+## Pro\*COBOL: the size of a bind of a block against the size of its host variable (T0526, 2026-12-26)
+
+No page tells whether Pro\*COBOL binds a host variable of a block with the size of its item. It shows only where the block gives it a longer value and reads that back. T0659 decides it.
+
+- **What pages say**: the program declares the size of a bind (OCI Programmer's Guide 19c, GUID-2A4C92CD). A longer value is cut for the host variable "with no exception" (Pro\*COBOL Programmer's Guide 26, 6.1.3.2), which does not tell what the block itself reads.
+- **Searched** for the size of a buffer or bind in a block: the Pro\*COBOL Programmer's Guides 10.2, 19, 23 and 26. They give the length field of a VARCHAR (10.2, 6-1), the buffers of an SQLDA and of LOBs, and the conversion buffer of CONVBUFSZ (19, 4.12.2.1), not this size.
+- **Cobaltite**: 32767 bytes for a RAW, at least 8191 characters for a text, so the block reads the longer value whole.
+- **Measured** on Oracle Database Free 23.26.4 with a value of one byte more than the bind has: ORA-06502 for a RAW, and for a text where NLS_LANG is the set of the database, also when the block replaces the value by a shorter one. With NLS_LANG in JA16SJIS at a database in AL32UTF8 PL/SQL has more room for the text, and the block reads all of it.
+- **Test**: `a_raw_bind_of_a_block_t0526` pins all of that.
+
+<a id="jdbc-plsql-tables-of-raw-t0656"></a>
+
+## Host tables of RAW in a block: LONG RAW, and the JDBC driver (T0656, 2026-12-26)
+
+A host table of RAW, VARRAW or LONG VARRAW is a PL/SQL table of RAW. One of LONG RAW is refused, and Java refuses one which a block uses whole.
+
+- **LONG RAW**: Table 6-1 "Legal Datatype Conversions" of the Pro\*COBOL Programmer's Guides 10.2 (6-11), 19, 23 and 26 has a row for host tables of RAW, VARRAW and LONG VARRAW, and none for LONG RAW. Table 7-1 of the Pro\*C/C++ Programmer's Guide 19 has none either.
+- **JDBC**: "The database only exports a limited form of this to the client where the keys must be numeric, positive and dense and the values can be only numeric or string" (JDBC Java API Reference 19, `OraclePreparedStatement.setPlsqlIndexTable`). The same page names RAW for `elemMaxLen`, which does not say that the driver takes such a table.
+- **Not used**: `createOracleArray` (JDBC Developer's Guide 19, 4.7) needs the name of a type of the database, which a block of the program does not give.
+- **IN, OUT or IN OUT**: Oracle Database Free 23.26.4 takes the table for OUT where the block only gives its elements values (`:=`, INTO, USING OUT, an OUT parameter), and for IN OUT where it reads one anywhere. As OUT, the elements before the last which gets a value come back NULL, and those after it are not touched. The same for RAW, texts and numbers, and for the tables which the JDBC driver binds.
+- **Tests**: `a_host_table_of_raw_in_a_block_t0656` and `a_host_table_which_a_block_only_gives_values_t0656` (both databases), `raw_route_host_tables_of_blocks_t0358` (the text which Java sends), `tests/oracle-refused/raw-table-block.cbl`.
+
+<a id="java-block-bind-size-t0626"></a>
+
+## The size of a text bind inside a block, in Java (T0626, 2026-12-26)
+
+No page tells which size the JDBC driver declares for a text bind, or with which one PL/SQL binds a variable to a statement of its own. So the way Java takes is checked at a database, not by a page.
+
+- **What pages say**: the program declares the size of a bind (OCI Programmer's Guide 19c, GUID-2A4C92CD). NVL gives a VARCHAR2 for character data (SQL Language Reference 23, "NVL"). `||` of a VARCHAR2 is limited to 4000 characters, or 32767 with MAX_STRING_SIZE = EXTENDED ("Concatenation Operator").
+- **Searched**: the JDBC Developer's Guides 19 and 23 for `defineParameterType` (not there) and 32767 (only for the elements of PL/SQL tables); the PL/SQL Language References 19 to 26.
+- **Measured** on Oracle Database Free 23.26.4 (T0623): a local VARCHAR2(32764) of the block with a value of 10 bytes gives the statement a bind of at most 4000 bytes. A host variable in `USING` of a dynamic statement gives it the size of its own bind, and a variable of PL/SQL or a parameter that of its value (T0626).
+- **Delimiters**: the delimiter of LISTAGG and the character of SYS_CONNECT_BY_PATH (SQL Language Reference 23) stay as they are, without an NVL.
+- **Tests**: `a_text_bind_in_sql_of_a_block_t0626` (tests/oracle.rs) compares each form in run and Java.

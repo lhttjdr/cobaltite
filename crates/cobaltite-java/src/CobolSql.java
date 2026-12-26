@@ -7610,8 +7610,10 @@ final class CobolSql {
             if (blockTables && both.stream().anyMatch(h -> h.occurs != null && h.external != null && (h.external.kind == ExternalType.DATE || h.external.kind == ExternalType.BOOLEAN))) {
                 throw refuseWithDatabase("a host table of EXEC SQL VAR DATE or BOOLEAN in a block of PL/SQL", text);
             }
-            if (block && both.stream().anyMatch(h -> h.external != null && h.external.kind.isRaw())) {
-                throw refuseWithDatabase("EXEC SQL VAR of RAW, LONG RAW, VARRAW or LONG VARRAW in a block of PL/SQL", text);
+            // As `to_database.rs`: Table 6-1 has a PL/SQL table of RAW for host tables of RAW, VARRAW and LONG VARRAW (T0656).
+            if (blockTables && both.stream().anyMatch(h -> h.occurs != null && h.external != null && h.external.kind == ExternalType.LONG_RAW)) {
+                throw refuseWithDatabase("a host table of EXEC SQL VAR LONG RAW in a block of PL/SQL, as Table 6-1 of the Pro*COBOL Programmer's Guide 10.2 (6-11) has host tables"
+                        + " of RAW, VARRAW and LONG VARRAW, but none of LONG RAW", text);
             }
             if (session.database == null) {
                 // Only statements of `[database]` come here (`toTheDatabase`).
@@ -7687,13 +7689,17 @@ final class CobolSql {
                         String value = v;
                         if (h.external != null && v != null && h.external.kind.isRaw()) {
                             Host one = k > 1 ? h.occurrence(j + 1) : h;
-                            byte[] data = externalData(one, h.external).first;
+                            CobolDescription.Pair<byte[], Integer> external = externalData(one, h.external);
+                            byte[] data = external.first;
                             StringBuilder hex = new StringBuilder();
                             for (byte b : data) {
                                 hex.append(String.format(Locale.ROOT, "%02X", b & 0xFF));
                             }
-                            value = hex.toString();
-                            column.add(new CobolDatabase.Bind(value, kind));
+                            CobolDatabase.Bind sentRaw = new CobolDatabase.Bind(hex.toString(), kind);
+                            // The most of its data, where it has a length field (`shortRaw`).
+                            boolean varying = !h.value.isItem() || h.external.kind.varying() != null;
+                            sentRaw.size = varying ? external.second : 0;
+                            column.add(sentRaw);
                             continue;
                         }
                         CobolDatabase.Bind bind = sent(new CobolDatabase.Bind(value, kind));
@@ -7713,7 +7719,7 @@ final class CobolSql {
             boolean varchar2 = s.oracle.picx.equals("Varchar2");
             List<String> kinds = new ArrayList<>();
             for (Host h : hosts) {
-                kinds.add(isNumber(h) ? "Number" : varchar2 || h.external != null && h.external.kind == ExternalType.VARCHAR2 ? "Varchar2" : "Char");
+                kinds.add(h.external != null && h.external.kind.isRaw() ? "Raw" : isNumber(h) ? "Number" : varchar2 || h.external != null && h.external.kind == ExternalType.VARCHAR2 ? "Varchar2" : "Char");
             }
             // A host table of PIC N, whose elements are national texts (26, 14.8.5): a PL/SQL table of them is not bound yet (`to_database.rs`).
             if (blockRows != null) {
@@ -7765,7 +7771,9 @@ final class CobolSql {
             boolean lost = isOpen && open.at != null && open.at.isEmpty();
             long offset = s.action.is("Fetch") && (s.action.fetchFrom.kind.equals("Absolute") || s.action.fetchFrom.kind.equals("Relative")) ? sqlNumber(s.action.fetchFrom.number) : 0;
             Cursor declared = program.cursor;
-            boolean returnsNumber = !s.into.isEmpty() && isNumber(s.into.get(0));
+            // The value which CALL ... INTO gets: a RAW for a RAW host variable, as its bytes (Table 4-9 on 4-31).
+            boolean returnsRaw = !s.into.isEmpty() && s.into.get(0).external != null && s.into.get(0).external.kind.isRaw();
+            String returnsKind = returnsRaw ? "Raw" : CobolDatabase.Bind.ofNumber(!s.into.isEmpty() && isNumber(s.into.get(0)));
             boolean endedForUpdate = open != null && open.endedBy != null && open.forUpdate;
             int source = program.source;
             int nothingFound = notFound(description, s);
@@ -8035,7 +8043,7 @@ final class CobolSql {
                             List<CobolDatabase.Bound> given = new ArrayList<>();
                             for (Integer p : places) {
                                 if (p == null) {
-                                    given.add(CobolDatabase.Bound.one(new CobolDatabase.Bind(null, CobolDatabase.Bind.ofNumber(returnsNumber))));
+                                    given.add(CobolDatabase.Bound.one(new CobolDatabase.Bind(null, returnsKind)));
                                 } else if (variables.containsKey(hosts.get(p).name)) {
                                     given.add(CobolDatabase.Bound.cursor(variables.get(hosts.get(p).name)));
                                 } else if (hosts.get(p).occurs != null) {
@@ -8044,11 +8052,12 @@ final class CobolSql {
                                     given.add(CobolDatabase.Bound.one(binds.get(p).copy()));
                                 }
                             }
+                            boolean[] reads = CobolDatabase.rawReads(db, t, scalars(given));
                             db.executeBlock(t, given);
                             usq056After(db, text);
                             usq068After(db, text);
                             tableTexts(places, given, hosts);
-                            List<CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value>> sets = tableSets(places, given, hosts);
+                            List<CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value>> sets = tableSets(reads, places, columns, given, hosts);
                             List<List<CobolDescription.Cell>> row = null;
                             int at = places.indexOf(null);
                             if (at >= 0) {
@@ -8069,8 +8078,9 @@ final class CobolSql {
                         }
                         List<CobolDatabase.Bind> given = new ArrayList<>();
                         for (Integer p : places) {
-                            given.add(p == null ? new CobolDatabase.Bind(null, CobolDatabase.Bind.ofNumber(returnsNumber)) : binds.get(p).copy());
+                            given.add(p == null ? new CobolDatabase.Bind(null, returnsKind) : binds.get(p).copy());
                         }
+                        boolean[] reads = CobolDatabase.rawReads(db, t, given);
                         db.execute(t, given);
                         usq056After(db, text);
                         usq068After(db, text);
@@ -8083,7 +8093,7 @@ final class CobolSql {
                             }
                         }
                         int r = places.indexOf(null);
-                        return ofDatabase(r < 0 ? null : oneCell(given.get(r)), sets(at, back, hosts), new CobolDescription.Ending());
+                        return ofDatabase(r < 0 ? null : oneCell(given.get(r)), sets(reads, at, binds, back, hosts), new CobolDescription.Ending());
                     }
                     // It is parsed when it is executed.
                     case "Prepare" -> {
@@ -8103,8 +8113,22 @@ final class CobolSql {
                             List<CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value>> back = new ArrayList<>();
                             CobolDescription.Ending ending = new CobolDescription.Ending();
                             List<List<CobolDatabase.Bind>> times = chosenRows(rowsOfBinds, b.second);
+                            // Asked once for all the times, where one of them has a short RAW.
+                            List<CobolDatabase.Bind> asked = new ArrayList<>();
+                            for (int k = 0; k < b.second.size() && !times.isEmpty(); k++) {
+                                CobolDatabase.Bind one = times.get(0).get(k);
+                                for (List<CobolDatabase.Bind> time : times) {
+                                    one = CobolDatabase.shortRaw(one) ? one : time.get(k);
+                                }
+                                asked.add(one);
+                            }
+                            boolean[] reads = CobolDatabase.rawReads(db, t, asked);
                             for (int r = 0; r < times.size(); r++) {
                                 List<CobolDatabase.Bind> given = times.get(r);
+                                List<String> before = new ArrayList<>();
+                                for (CobolDatabase.Bind one : given) {
+                                    before.add(one.value);
+                                }
                                 try {
                                     db.execute(t, given);
                                 } catch (CobolDatabase.Failed f) {
@@ -8118,6 +8142,9 @@ final class CobolSql {
                                 usq068After(db, text);
                                 for (int k = 0; k < b.second.size(); k++) {
                                     CobolDatabase.Bind after = given.get(k);
+                                    if (rawKept(reads, k, before.get(k), after)) {
+                                        continue;
+                                    }
                                     back.add(new CobolDescription.Pair<>(itemNameAt(hosts.get(b.second.get(k)).name, r + 1), after.value == null ? null : valueOf(after)));
                                 }
                             }
@@ -8130,13 +8157,15 @@ final class CobolSql {
                             for (int i : b.second) {
                                 given.add(hosts.get(i).occurs != null ? CobolDatabase.Bound.table(kinds.get(i), columns.get(i)) : CobolDatabase.Bound.one(binds.get(i).copy()));
                             }
+                            boolean[] reads = CobolDatabase.rawReads(db, t, scalars(given));
                             db.executeBlock(t, given);
                             usq056After(db, text);
                             usq068After(db, text);
                             tableTexts(places, given, hosts);
-                            return ofDatabase(null, tableSets(places, given, hosts), new CobolDescription.Ending());
+                            return ofDatabase(null, tableSets(reads, places, columns, given, hosts), new CobolDescription.Ending());
                         }
                         List<CobolDatabase.Bind> given = chosen(binds, b.second);
+                        boolean[] reads = isPlsqlBlock(t) ? CobolDatabase.rawReads(db, t, given) : new boolean[0];
                         long n = db.execute(t, given);
                         usq056After(db, text);
                         usq068After(db, text);
@@ -8145,7 +8174,7 @@ final class CobolSql {
                             String f = tw.isEmpty() ? "" : tw.get(0);
                             return List.of("INSERT", "UPDATE", "DELETE", "MERGE").contains(f) ? changed(f, n, nothingFound, mode) : done(null);
                         }
-                        return ofDatabase(null, sets(b.second, given, hosts), new CobolDescription.Ending());
+                        return ofDatabase(null, sets(reads, b.second, binds, given, hosts), new CobolDescription.Ending());
                     }
                     case "Open" -> {
                         Cursor c = declared;
@@ -8500,8 +8529,28 @@ final class CobolSql {
             return new CobolDescription.ItemName(one.text + "(" + n + ")", one.name, one.groups, new ArrayList<>(List.of(n)));
         }
 
+        /**
+         * `raw_kept`: whether the bind variable `k` (from 0) of a block of PL/SQL or CALL is a RAW which the block only reads (`reads`, of
+         * `CobolDatabase.rawReads`) and which came back as it was sent (`before`): its host variable gets nothing, so that the rest of a
+         * VARRAW stays as it was (T0526). One of no bytes is NULL for PL/SQL, and may come back as either: the JDBC driver gives NULL.
+         */
+        private static boolean rawKept(boolean[] reads, int k, String before, CobolDatabase.Bind after) {
+            String sent = before == null ? "" : before;
+            return after.kind.equals("Raw") && sent.equals(after.value == null ? "" : after.value) && k < reads.length && reads[k];
+        }
+
+        /** `scalars`: those of `given`, null for a host table and a cursor variable. */
+        private static List<CobolDatabase.Bind> scalars(List<CobolDatabase.Bound> given) {
+            List<CobolDatabase.Bind> out = new ArrayList<>();
+            for (CobolDatabase.Bound b : given) {
+                out.add(b.is.equals("One") ? b.one : null);
+            }
+            return out;
+        }
+
         /** What a block of PL/SQL gave back, for the host variables: NULL is null (6-2, 14-30). */
-        private static List<CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value>> sets(List<Integer> at, List<CobolDatabase.Bind> given, List<Host> hosts) {
+        private static List<CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value>> sets(boolean[] reads, List<Integer> at, List<CobolDatabase.Bind> binds,
+                List<CobolDatabase.Bind> given, List<Host> hosts) {
             List<CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value>> out = new ArrayList<>();
             for (int k = 0; k < at.size(); k++) {
                 Host h = hosts.get(at.get(k));
@@ -8510,6 +8559,9 @@ final class CobolSql {
                     continue;
                 }
                 CobolDatabase.Bind after = given.get(k);
+                if (rawKept(reads, k, binds.get(at.get(k)).value, after)) {
+                    continue;
+                }
                 out.add(new CobolDescription.Pair<>(itemName(h.name), after.value == null ? null : valueOf(after)));
             }
             return out;
@@ -8540,7 +8592,8 @@ final class CobolSql {
         }
 
         /** `table_sets`: one item for a scalar, and for a host table an item for each element which its PL/SQL table has after the block. */
-        private static List<CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value>> tableSets(List<Integer> places, List<CobolDatabase.Bound> given, List<Host> hosts) {
+        private static List<CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value>> tableSets(boolean[] reads, List<Integer> places,
+                List<List<CobolDatabase.Bind>> columns, List<CobolDatabase.Bound> given, List<Host> hosts) {
             List<CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value>> out = new ArrayList<>();
             for (int k = 0; k < places.size(); k++) {
                 Integer p = places.get(k);
@@ -8552,10 +8605,23 @@ final class CobolSql {
                 switch (b.is) {
                     case "Cursor" -> {
                     }
-                    case "One" -> out.add(new CobolDescription.Pair<>(itemName(host), b.one.value == null ? null : valueOf(b.one)));
+                    case "One" -> {
+                        if (!rawKept(reads, k, columns.get(p).get(0).value, b.one)) {
+                            out.add(new CobolDescription.Pair<>(itemName(host), b.one.value == null ? null : valueOf(b.one)));
+                        }
+                    }
                     default -> {
                         for (int j = 0; j < b.elements.size(); j++) {
                             String e = b.elements.get(j);
+                            // An element of a RAW: the bytes which the block gave (`Bound.got`), as the hexadecimal characters of a `Bind` of the kind "Raw" (T0656).
+                            if (b.kind.equals("Raw")) {
+                                String hex = e == null || b.got == null ? e : java.util.HexFormat.of().withUpperCase().formatHex(b.got.get(j));
+                                CobolDatabase.Bind after = new CobolDatabase.Bind(hex, "Raw");
+                                if (j >= columns.get(p).size() || !rawKept(reads, k, columns.get(p).get(j).value, after)) {
+                                    out.add(new CobolDescription.Pair<>(itemNameAt(host, j + 1), e == null ? null : valueOf(after)));
+                                }
+                                continue;
+                            }
                             // The bytes which the database has, where the block gave them (`Bound.got`), as `valueOf` of a `Bind`.
                             CobolDescription.Value v = e == null ? null : b.got != null ? CobolDescription.Value.chars(b.got.get(j)) : valueOf(e, b.kind.equals("Number"));
                             out.add(new CobolDescription.Pair<>(itemNameAt(host, j + 1), v));
@@ -8568,6 +8634,10 @@ final class CobolSql {
 
         /** What a block gave back in a bind variable: the bytes of a text where the connection keeps them (`Bind.got`), else `valueOf`. */
         private static CobolDescription.Value valueOf(CobolDatabase.Bind b) {
+            // A RAW is its bytes, from the hexadecimal characters of the bind, as `Back::value` (Table 4-9 on 4-31; T0526).
+            if (b.kind.equals("Raw")) {
+                return CobolDescription.Value.bytes(java.util.HexFormat.of().parseHex(b.value));
+            }
             return b.got != null ? CobolDescription.Value.chars(b.got) : valueOf(b.value, b.isNumber());
         }
 
@@ -10133,6 +10203,14 @@ final class CobolSql {
             if (b.length <= size) {
                 if (fromBlock || s.action.kind.equals("Call")) {
                     shortLengthField(s, h, b.length, "bytes");
+                    // USQ070 and USQ078, which `setHost` has too: here before any host variable of the block gets a value.
+                    if (prefix == null && h.value.isItem()) {
+                        if (b.length < size) {
+                            throw rawShorter(h.name, b.length, size, h.external);
+                        }
+                    } else {
+                        varrawRest(h.name, h.value.isItem() ? h.value.place() : h.value.text, h.value.isItem() ? prefix : 0, size, b.length, h.external);
+                    }
                 }
                 return null;
             }
@@ -10357,7 +10435,7 @@ final class CobolSql {
                 if (data.length > 0) {
                     m.writePart(h.value.text, 0, data);
                 }
-                setPlace(h.value.length, whole(data.length));
+                give(lengthFieldOf(h.name), h.value.length, whole(data.length));
                 return;
             }
             // SQL TYPE IS VARBINARY(n) and LONG-VARBINARY(n) of OpenESQL get the bytes as they are, the rest of the data x"00", and
@@ -10387,7 +10465,12 @@ final class CobolSql {
             }
             give(h.name, h.value.text, value);
             int n = value.isChars() ? value.chars.length : hostBytes(value.text, h.name).length;
-            setPlace(h.value.length, whole(n));
+            give(lengthFieldOf(h.name), h.value.length, whole(n));
+        }
+
+        /** `length_field_of`: a length field in messages; its place has the name of the group. */
+        static String lengthFieldOf(String name) {
+            return "the length field of " + name;
         }
 
         /** `Executing::raw_shorter`: the point USQ070, fewer bytes than a fixed RAW or LONG RAW host variable holds. */

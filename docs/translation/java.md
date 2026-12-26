@@ -244,16 +244,27 @@ with why; nothing is made up in its place.
     - before the block, the elements come from a bound table of the hexadecimal characters of their bytes, which the
       driver sends as they are, by `UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW(..))` (UTL_RAW, GUID-E972F35F); after it they go
       back by `RAWTOHEX(UTL_RAW.CAST_TO_RAW(..))` (GUID-E837A246) into another bound table, at the same indexes;
-    - the bytes of an element are those of its host variable, X'8790' and X'ED40' too; an element of more than 16383
-      bytes, whose hexadecimal characters a VARCHAR2 of PL/SQL does not hold, is refused before the block runs
-      (`blocktable-long.java.out`); a host table of CHARF (the default PICX) in a block is refused at any database, as
+    - the bytes of an element are those of its host variable, X'8790' and X'ED40' too; where an element can have more
+      than 16383 bytes, whose hexadecimal characters a VARCHAR2 of PL/SQL does not hold, the bytes after them go and
+      come in a second table, by `UTL_RAW.CONCAT` (GUID-D193E419) and `UTL_RAW.SUBSTR` (GUID-B10F57A2; T0569,
+      `blocktable-long`); a host table of CHARF (the default PICX) in a block is refused at any database, as
       before (`blocktable-charf.java.out`); not yet the CHAR of the bytes of the element which `run` binds (T0387),
       as the driver binds an index-by table which Oracle takes for a table of VARCHAR2 too; a CHARF scalar to
       which the block may give a value is refused too, before it runs, as JDBC has no CHAR bind of a size in bytes
       (`block-4182.java.out`, `binds_a_block_may_give_values_in_java_guid_edb24807`);
-    - the local table has elements of 8000 characters, as `run` binds them; the table may be in the block more than
-      once, and a block which uses it whole, not by its elements, `:k(i)`, or its methods, `:k.COUNT`, is refused
-      before it runs, as the local table is of a type of its own, not that of a parameter (`blocktable-whole.java.out`).
+    - the local table has elements of 16000 bytes (8000 characters of two bytes), or 32766 where they need more,
+      as `run` binds them (T0569); the table may be in the block more than once, and a block which uses it whole,
+      not by its elements, `:k(i)`, or its methods, `:k.COUNT`, is refused before it runs, as the local table is of
+      a type of its own, not that of a parameter (`blocktable-whole.java.out`).
+  - A host table of RAW, VARRAW or LONG VARRAW in a block goes in the same way at any database, as a local table of
+    `RAW(32767)`, with the hexadecimal characters of its elements in three bound tables, the third for the byte 32767, since the driver binds PL/SQL tables
+    of numbers and texts only (T0656; [evidence](../evidence/sql.md#jdbc-plsql-tables-of-raw-t0656)). A block which uses it
+    whole is refused before it runs; `run` executes it (`a_host_table_of_raw_in_a_block_t0656`).
+  - Nothing goes into such a local table, of texts or of RAW, where the block only gives its elements values: Oracle has it as
+    OUT then, and the elements before the last which gets a value come back NULL, as in `run`. Where the block has the
+    elements only as arguments of a call, compiling the block tells an IN parameter, but not OUT from IN OUT: then an
+    element which comes back as it was is refused after the block (T0656,
+    `a_host_table_which_a_block_only_gives_values_t0656`).
   - A LONG column, which no function of SQL takes, and a cursor variable, whose query is in the block which opened it,
     are read through DBMS_SQL, each text as the bytes which PL/SQL has (T0357; `longcolumn-4182`, `curvar-4182`,
     `dbms-4182`; PL/SQL Packages and Types Reference 19, DBMS_SQL):
@@ -345,9 +356,10 @@ of the runtime's own:
 DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <the block, :k as Qk> :o1 := Q1; :o2 := Q2; END;
 ```
 
-- The prefix is on the first line of the block. So the lines of an error are those of the program's block,
-  and on its first line the column is larger by the length of the prefix: `ORA-06550: line 1, column 45`
-  where ODPI-C has `column 13` (`tests/oracle/plsql.jdbc.out`).
+- The prefix is on the first line of the block. So the lines of an error are those of the program's block, and
+  the runtime gives the column which `run` has. For an error in a statement of SQL that is the column in the text
+  which PL/SQL makes of it, with each bind variable as `:B1 ` (measured on Oracle Database Free 23.26.4, T0626,
+  `the_column_of_an_error_in_sql_of_a_block_t0626`).
 - `Q` is a letter which no name of the block uses with digits after it; a block in which every letter is so used
   is refused.
 - What the block sets is given back only when it ends without an error, as through ODPI-C, which reads its
@@ -383,7 +395,7 @@ which the database makes, as for a character host variable, the same as `cobalti
 - Into a host variable of `EXEC SQL VAR ... IS RAW`, `VARRAW`, `LONG RAW` or `LONG VARRAW` a RAW or LONG RAW
   column is not defined and comes by `getBytes`, as its bytes, as in `run`, of a cursor variable too; a FETCH
   which puts a column otherwise than another FETCH of the same cursor or cursor variable is refused as in `run`;
-  RETURNING ... INTO registers a RAW (`Types.VARBINARY`) for such a host variable and takes its bytes, as `run` (T0516); a group of VARRAW or LONG VARRAW gets the bytes and their number, as in `run` (T0517), but where fewer bytes come than its data holds Java refuses the statement (USQ078, T0541; a limit of Java and compiled programs, where `run` only marks the rest as not known and refuses a program which reads it): the Java runtime keeps unknown marks per whole field, and exact marks (T0326) are the way out; an ANSI descriptor item of TYPE 15, 23, 24 or 95 gets the bytes of the hexadecimal characters which the column was defined as at OPEN, as in `run` (T0519), and so do an item of such a TYPE without DATA, read by GET DESCRIPTOR, and a buffer of an SQLDA of such a SELDVTYP (T0525)
+  RETURNING ... INTO registers a RAW (`Types.VARBINARY`) for such a host variable and takes its bytes, as `run` (T0516); in a block of PL/SQL it is a local `RAW(32767)` of the wrapped block, and in CALL it is registered as a RAW, and its bytes come back as in `run`, but Java refuses one of more than 32767 bytes before the block is sent (T0526); a group of VARRAW or LONG VARRAW gets the bytes and their number, as in `run` (T0517), but where fewer bytes come than its data holds Java refuses the statement (USQ078, T0541; a limit of Java and compiled programs, where `run` only marks the rest as not known and refuses a program which reads it): the Java runtime keeps unknown marks per whole field, and exact marks (T0326) are the way out; an ANSI descriptor item of TYPE 15, 23, 24 or 95 gets the bytes of the hexadecimal characters which the column was defined as at OPEN, as in `run` (T0519), and so do an item of such a TYPE without DATA, read by GET DESCRIPTOR, and a buffer of an SQLDA of such a SELDVTYP (T0525)
   (T0501, [sql.md](../using/input/sql.md#exec-sql-var-and-arraylen-of-procobol)).
 - A CHARF bind variable of more than 32766 characters outside PL/SQL, such as for a LONG column, is refused in Java
   before the statement goes ("not supported in Java yet"): Java binds a CHARF by setFixedCHAR, which the Oracle JDBC
@@ -396,8 +408,8 @@ which the database makes, as for a character host variable, the same as `cobalti
   - a PIC N of more than 16383 characters, or of more than 32764 bytes of UTF-8;
   - a text which run binds in at most 32767 bytes, but which has more in the database character set.
 - In a statement of SQL Java tells the driver the size of a text bind, so that an expression with it can be as long as in
-  `run` (T0623, `the_declared_size_of_a_text_bind_t0623`; two gaps are in
-  [interpreters.md](../using/input/interpreters.md)).
+  `run` (T0623, `the_declared_size_of_a_text_bind_t0623`), also inside a block of PL/SQL (T0626,
+  `a_text_bind_in_sql_of_a_block_t0626`; what is refused is in [interpreters.md](../using/input/interpreters.md)).
 - At a database in JA16SJIS a text of more than 16383 characters in a block needs orai18n.jar (ORA-17056 of the
   driver without it; `a_text_in_the_set_of_the_database_t0605`).
 - `FETCH ABSOLUTE n` with `n` of 0 or less is NOT FOUND, as through OCI; JDBC would count a negative `n` from
@@ -466,6 +478,7 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
 | A TIMESTAMP or INTERVAL column into characters | the NLS formats of the session (Programmer's Guide 23, 4.12) | the driver's own format; `defineColumnType` is not taken. `TO_CHAR` makes it a text |
 | A BLOB column into characters | ORA-00932 (SQL Language Reference 23, Table 2-9) | the driver's own error ORA-17004 |
 | An IN parameter of `CALL` | the bind variable keeps its value | NULL, as for one which the routine sets to NULL: refused when the value sent was not NULL |
+| An empty text (a VARCHAR of length 0, a PIC X of blanks with `PICX=VARCHAR2`) or a VARRAW of length 0 which a block only reads | it stays empty | NULL, as for PL/SQL; Java keeps it empty where the block only reads it, for an argument of a call by having the database compile the block, and refuses it after the block where that does not tell, as with a host table in the block or an element of one as the argument (T0662, `an_empty_text_which_a_block_only_reads_t0662`) |
 | `SQLROWIDGET` after `DELETE`, `INSERT ... SELECT`, `RETURNING` or host tables | the ROWID (`OCI_ATTR_ROWID`) | no ROWID: refused at the call |
 | `NCHAR` and `NVARCHAR2` in `DESCRIBE OUTPUT` (the program ansinat) | OCTET_LENGTH in bytes (`OCI_ATTR_DATA_SIZE`; Programmer's Guide 10.2, 10-12, 10-13) | no size in bytes: refused |
 | A host table which a block only reads | its elements stay as they are | the driver cannot give it back (`NegativeArraySizeException`) |

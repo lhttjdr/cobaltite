@@ -655,7 +655,7 @@ impl Description {
         let failed = |(message, span): Problem| {
             DescriptionError { file: file.to_string(), line: span.map(|s| line_at(text, &s)), message }
         };
-        let document = Document::parse(text).map_err(|e| failed((e.message().trim().to_string(), e.span())))?;
+        let document = Document::parse(text).map_err(|e| failed(not_toml(text, &e)))?;
         check_format(document.get("format"), "a description of the input", FORMAT).map_err(failed)?;
         let mut out = Description {
             name: file.to_string(),
@@ -732,7 +732,7 @@ impl Description {
         let transactions = old.transactions.clone();
         let text = self.source.clone();
         let failed = |(message, span): Problem| DescriptionError { file: self.name.clone(), line: span.map(|s| line_at(&text, &s)), message };
-        let document = Document::parse(&*text).map_err(|e| failed((e.message().trim().to_string(), e.span())))?;
+        let document = Document::parse(&*text).map_err(|e| failed(not_toml(&text, &e)))?;
         let Some(item) = document.get("cics") else { return Ok(()) };
         let mut read = cics::cics(table("cics", item).map_err(failed)?, &text, &self.folder, cics::Enc::In(encoding)).map_err(failed)?;
         read.transactions = transactions;
@@ -755,7 +755,7 @@ impl Description {
         }
         let text = self.source.clone();
         let failed = |(message, span): Problem| DescriptionError { file: self.name.clone(), line: span.map(|s| line_at(&text, &s)), message };
-        let document = Document::parse(&*text).map_err(|e| failed((e.message().trim().to_string(), e.span())))?;
+        let document = Document::parse(&*text).map_err(|e| failed(not_toml(&text, &e)))?;
         let Some(item) = document.get("ims") else { return Ok(()) };
         let read = dli::ims(table("ims", item).map_err(failed)?, item, &text, cics::Enc::In(encoding)).map_err(failed)?;
         self.ims = Some(Rc::new(read));
@@ -921,10 +921,10 @@ impl Description {
                 }
                 self.parm = Some(parm);
             }
-            "parameters" => self.parameters = tables(key, item)?.into_iter().map(parameter).collect::<Read<_>>()?,
+            "parameters" => self.parameters = tables(key, item)?.into_iter().map(|t| parameter(t, source)).collect::<Read<_>>()?,
             "calls" => self.calls = tables(key, item)?.into_iter().map(|t| call(t, source)).collect::<Read<_>>()?,
             "sql" => self.sql = tables(key, item)?.into_iter().map(|t| answer(t, source)).collect::<Read<_>>()?,
-            "bfiles" => self.bfiles = tables(key, item)?.into_iter().map(bfile).collect::<Read<_>>()?,
+            "bfiles" => self.bfiles = tables(key, item)?.into_iter().map(|t| bfile(t, source)).collect::<Read<_>>()?,
             "error-maps" => {
                 for (name, records) in table(key, item)?.iter() {
                     let wrong = || (format!("the error map {name} must be a list of records, such as [\"1, 21000, , -811, 21000\"]"), records.span());
@@ -1121,13 +1121,13 @@ fn message((table, span): Entry) -> Read<Message> {
 /// A table in a list, and where it is.
 type Entry<'a> = (&'a dyn TableLike, Option<Range<usize>>);
 
-fn parameter((table, span): Entry) -> Read<Parameter> {
+fn parameter((table, span): Entry, source: &str) -> Read<Parameter> {
     let (mut name, mut value, mut values, mut rest) = (None, None, Vec::new(), None);
     for (key, item) in table.iter() {
         match key {
             "name" => name = Some(text("the name of a parameter", item)?.to_uppercase()),
-            "value" => value = Some(value_of(key, item)?),
-            "values" => values = items(key, item)?,
+            "value" => value = Some(value_of(key, item, source)?),
+            "values" => values = items(key, item, source)?,
             "rest" => {
                 let all = [("spaces", Rest::Spaces), ("low-values", Rest::LowValues), ("initialized", Rest::Initialized), ("unknown", Rest::Unknown)];
                 rest = Some(choice(key, item, &all, "")?);
@@ -1152,14 +1152,14 @@ pub struct Bfile {
     pub content: Vec<u8>,
 }
 
-fn bfile((table, span): Entry) -> Read<Bfile> {
+fn bfile((table, span): Entry, source: &str) -> Read<Bfile> {
     let (mut directory, mut filename, mut content) = (None, None, None);
     for (key, item) in table.iter() {
         match key {
             "directory" => directory = Some(text(key, item)?),
             "filename" => filename = Some(text(key, item)?),
             "content" => {
-                content = Some(match value_of(key, item)? {
+                content = Some(match value_of(key, item, source)? {
                     Value::Text(t) => t.into_bytes(),
                     Value::Bytes(b) => b,
                     Value::Number(_) | Value::Chars(_) => return Err(("content must be a text, or bytes as { hex = \"00FF\" }".into(), item.span())),
@@ -1180,9 +1180,9 @@ fn call((table, span): Entry, source: &str) -> Read<Call> {
     for (key, item) in table.iter() {
         match key {
             "program" => program = Some(text(key, item)?),
-            "sets" => sets = items(key, item)?,
+            "sets" => sets = items(key, item, source)?,
             "return-code" => return_code = Some(Decimal::new(integer(key, item)? as i128, 0)),
-            "returning" => returns = Some(value_of(key, item)?),
+            "returning" => returns = Some(value_of(key, item, source)?),
             "repeat" => repeats = yes_or_no(key, item)?,
             "missing" => is_missing = yes_or_no(key, item)?,
             _ => return Err(unknown(key, "a call", item)),
@@ -1246,16 +1246,16 @@ fn answer((table, span): Entry, source: &str) -> Read<Answer> {
         has_code |= key == "sqlcode";
         match key {
             "statement" => statement = Some(words(&text(key, item)?)),
-            "with" => with = with_of(item)?,
-            "rows" => rows = Some(rows_of(item)?),
+            "with" => with = with_of(item, source)?,
+            "rows" => rows = Some(rows_of(item, source)?),
             "columns" => columns = Some(tables(key, item)?.into_iter().map(column).collect::<Read<Vec<_>>>()?),
-            "opens" => opens = opened(key, item)?,
+            "opens" => opens = opened(key, item, source)?,
             "result-sets" => {
                 let wrong = || ("result-sets must be a list of the rows of each result set after that of rows: [[[\"A\"]], []]".to_string(), item.span());
                 let all = item.as_array().ok_or_else(wrong)?;
-                result_sets = all.iter().map(|set| rows_of(&Item::Value(set.clone())).map_err(|_| wrong())).collect::<Read<_>>()?;
+                result_sets = all.iter().map(|set| rows_of(&Item::Value(set.clone()), source).map_err(|e| if e.0 == TOO_MANY_DIGITS { e } else { wrong() })).collect::<Read<_>>()?;
             }
-            "sets" => sets = items_or_null(key, item)?,
+            "sets" => sets = items_or_null(key, item, source)?,
             "repeat" => repeats = yes_or_no(key, item)?,
             _ if ending.set(key, item)? => {}
             _ => return Err(unknown(key, "an answer of SQL", item)),
@@ -1280,11 +1280,11 @@ fn answer((table, span): Entry, source: &str) -> Read<Answer> {
 }
 
 /// `{ NAME = "A", N = 1, I = { null = true } }`
-fn with_of(item: &Item) -> Read<Vec<(String, Cell)>> {
+fn with_of(item: &Item, source: &str) -> Read<Vec<(String, Cell)>> {
     let one = |(name, value): (&str, &Item)| {
         // `{ hex = "..." }` is for RAW, whose bytes the answers compare (`sql::raw_text`).
-        let cell = value.as_value().and_then(cell_of);
-        let cell = cell.ok_or_else(|| (format!("{name} must be a text, a number, true, false, a date, a time, a timestamp, bytes as {{ hex = \"00FF\" }} or {{ null = true }}"), value.span()))?;
+        let cell = value.as_value().and_then(|v| cell_of(v, source));
+        let cell = cell.ok_or_else(|| (not_a_value(value.as_value(), format!("{name} must be a text, a number, true, false, a date, a time, a timestamp, bytes as {{ hex = \"00FF\" }} or {{ null = true }}")), value.span()))?;
         Ok((name.trim_start_matches(':').replace(' ', "").to_uppercase(), cell))
     };
     table("with", item)?.iter().map(one).collect()
@@ -1357,7 +1357,7 @@ pub fn is_string(kind: i32) -> bool {
 }
 
 /// `{ null = true }`, `true`, `false` or a value.
-fn cell_of(v: &Toml) -> Option<Cell> {
+fn cell_of(v: &Toml, source: &str) -> Option<Cell> {
     if let Some(b) = v.as_bool() {
         return Some(Cell::Boolean(b));
     }
@@ -1365,13 +1365,13 @@ fn cell_of(v: &Toml) -> Option<Cell> {
         Some(t) => (t.get("null").and_then(Toml::as_bool) == Some(true)).then_some(Cell::Null),
         None => match datetime_cell(v) {
             Some(cell) => cell.ok(),
-            None => value_in(v).map(Cell::Value),
+            None => value_in(v, source).map(Cell::Value),
         },
     }
 }
 
 /// `[["A", 1], ["B", { null = true }]]`
-fn rows_of(item: &Item) -> Read<Rc<[Vec<Cell>]>> {
+fn rows_of(item: &Item, source: &str) -> Read<Rc<[Vec<Cell>]>> {
     let wrong = |span| ("rows must be a list of rows, which are lists of values: [[\"A\", 1], [\"B\", { null = true }]]".to_string(), span);
     let cell = |v: &Toml| {
         if let Some(t) = v.as_inline_table().filter(|t| t.len() == 1 && t.contains_key("null")) {
@@ -1383,33 +1383,33 @@ fn rows_of(item: &Item) -> Read<Rc<[Vec<Cell>]>> {
         if let Some(b) = v.as_bool() {
             return Ok(Cell::Boolean(b));
         }
-        let problem = || ("a value must be a text, a number, true, false, { hex = \"00FF\" }, { date = \"2026-12-17\" }, { time = \"13:05:09\" }, { timestamp = \"2026-12-17 13:05:09.123456\" } or { null = true }".to_string(), v.span());
-        value_in(v).map(Cell::Value).ok_or_else(problem)
+        let problem = || (not_a_value(Some(v), "a value must be a text, a number, true, false, { hex = \"00FF\" }, { date = \"2026-12-17\" }, { time = \"13:05:09\" }, { timestamp = \"2026-12-17 13:05:09.123456\" } or { null = true }".to_string()), v.span());
+        value_in(v, source).map(Cell::Value).ok_or_else(problem)
     };
     let row = |v: &Toml| v.as_array().ok_or_else(|| wrong(v.span()))?.iter().map(cell).collect::<Read<Vec<_>>>();
     item.as_array().ok_or_else(|| wrong(item.span()))?.iter().map(row).collect()
 }
 
 /// A table with the names of cursor variables, and the rows of their queries.
-fn opened(key: &str, item: &Item) -> Read<Vec<(ItemName, Rc<[Vec<Cell>]>)>> {
+fn opened(key: &str, item: &Item, source: &str) -> Read<Vec<(ItemName, Rc<[Vec<Cell>]>)>> {
     let one = |(name, value): (&str, &Item)| {
         let wrong = || (format!("{name} is not the name of an item, such as A or \"A OF B\""), value.span());
-        Ok((item_name(name).ok_or_else(wrong)?, rows_of(value)?))
+        Ok((item_name(name).ok_or_else(wrong)?, rows_of(value, source)?))
     };
     table(key, item)?.iter().map(one).collect()
 }
 
 /// A table with the names of items, and what they get.
-fn items(key: &str, item: &Item) -> Read<Vec<(ItemName, Value)>> {
+fn items(key: &str, item: &Item, source: &str) -> Read<Vec<(ItemName, Value)>> {
     let one = |(name, value): (&str, &Item)| {
         let wrong = || (format!("{name} is not the name of an item, such as A, \"A OF B\" or \"A(1, 2)\""), value.span());
-        Ok((item_name(name).ok_or_else(wrong)?, value_of(name, value)?))
+        Ok((item_name(name).ok_or_else(wrong)?, value_of(name, value, source)?))
     };
     table(key, item)?.iter().map(one).collect()
 }
 
 /// As [`items`], where an item can also get `{ null = true }`, which is `None`.
-fn items_or_null(key: &str, item: &Item) -> Read<Vec<(ItemName, Option<Value>)>> {
+fn items_or_null(key: &str, item: &Item, source: &str) -> Read<Vec<(ItemName, Option<Value>)>> {
     let one = |(name, value): (&str, &Item)| {
         let wrong = || (format!("{name} is not the name of an item, such as A, \"A OF B\" or \"A(1, 2)\""), value.span());
         let name_of = item_name(name).ok_or_else(wrong)?;
@@ -1417,7 +1417,7 @@ fn items_or_null(key: &str, item: &Item) -> Read<Vec<(ItemName, Option<Value>)>>
         match is_null {
             Some(true) => Ok((name_of, None)),
             Some(false) => Err((format!("{name} can be {{ null = true }}, but not {{ null = false }}"), value.span())),
-            None => Ok((name_of, Some(value_of(name, value)?))),
+            None => Ok((name_of, Some(value_of(name, value, source)?))),
         }
     };
     table(key, item)?.iter().map(one).collect()
@@ -1524,17 +1524,74 @@ fn tables<'a>(key: &str, item: &'a Item) -> Read<Vec<Entry<'a>>> {
     }
 }
 
-fn value_of(key: &str, item: &Item) -> Read<Value> {
-    let wrong = || (format!("{key} must be a text, a number, or bytes as {{ hex = \"00FF\" }}"), item.span());
-    item.as_value().and_then(value_in).ok_or_else(wrong)
+/// `source` is the text of the description, for the digits of its numbers (see [`value_in`]).
+fn value_of(key: &str, item: &Item, source: &str) -> Read<Value> {
+    let wrong = || (not_a_value(item.as_value(), format!("{key} must be a text, a number, or bytes as {{ hex = \"00FF\" }}")), item.span());
+    item.as_value().and_then(|v| value_in(v, source)).ok_or_else(wrong)
 }
 
-fn value_in(value: &Toml) -> Option<Value> {
+/// Why a number is refused which a [`Decimal`] does not keep ([`exact`]).
+const TOO_MANY_DIGITS: &str = "a number can have 38 digits, those after the point included, and this one needs more";
+
+/// Why something is no value: `otherwise`, but for a number with more digits than a [`Decimal`] keeps ([`exact`]).
+fn not_a_value(value: Option<&Toml>, otherwise: String) -> String {
+    match value {
+        Some(Toml::Float(f)) if f.value().is_finite() => TOO_MANY_DIGITS.to_string(),
+        _ => otherwise,
+    }
+}
+
+/// Why a text is no TOML. The integers of TOML have 64 bits; a number with a point keeps all its digits here ([`exact`]), and
+/// one which is too large for an f64, such as 1e400, needs more than 38 of them.
+fn not_toml(text: &str, e: &toml_edit::TomlError) -> Problem {
+    let message = e.message().trim();
+    let written = e.span().and_then(|s| text.get(s)).filter(|_| message.contains("integer number overflowed"));
+    let message = match written {
+        Some(n) => format!("{n} is too large for an integer of TOML, which has 64 bits with its sign: write it in decimal with .0 at its end, which keeps all its digits"),
+        None if message.contains("floating-point number overflowed") => TOO_MANY_DIGITS.to_string(),
+        None => message.to_string(),
+    };
+    (message, e.span())
+}
+
+/// A number with a point or an exponent as it is written in a description, with all its digits, which an f64 does not keep
+/// (9223372036854775808.0 would be 9223372036854776000), without zeros at its end but for one after the point. `None` if a
+/// [`Decimal`] does not have room for it, and for `inf` and `nan`.
+fn exact(written: &str) -> Option<Decimal> {
+    let written = written.replace('_', "");
+    let (is_negative, rest) = match written.strip_prefix('-') {
+        Some(rest) => (true, rest),
+        None => (false, written.strip_prefix('+').unwrap_or(&written)),
+    };
+    let (number, exponent) = rest.split_once(['e', 'E']).unwrap_or((rest, "0"));
+    let (before, after) = number.split_once('.').unwrap_or((number, ""));
+    let all = format!("{before}{after}");
+    if all.is_empty() || !all.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let digits = all.trim_start_matches('0').trim_end_matches('0');
+    if digits.is_empty() {
+        return Some(Decimal::new(0, 1));
+    }
+    let zeros = (all.len() - all.trim_end_matches('0').len()) as i64;
+    let scale = after.len() as i64 - i64::from(exponent.parse::<i32>().ok()?) - zeros;
+    // One digit after the point at least.
+    let more = (1 - scale).max(0);
+    let scale = scale + more;
+    if (digits.len() as i64 + more).max(scale + 1) > 38 {
+        return None;
+    }
+    let n: i128 = format!("{digits}{}", "0".repeat(more as usize)).parse().ok()?;
+    Some(Decimal::new(if is_negative { -n } else { n }, scale as i32))
+}
+
+/// A value of `source`, the text of the description.
+fn value_in(value: &Toml, source: &str) -> Option<Value> {
     Some(match value {
         Toml::String(s) => Value::Text(s.value().clone()),
         Toml::Integer(n) => Value::Number(Decimal::new(*n.value() as i128, 0)),
-        // As it is written, as it would lose digits otherwise.
-        Toml::Float(f) => Value::Number(Decimal::parse(&f.display_repr().replace('_', ""))?),
+        // As it is written, as it would lose digits otherwise: the parsed value is an f64.
+        Toml::Float(_) => Value::Number(exact(source.get(value.span()?)?)?),
         Toml::InlineTable(t) if t.len() == 1 => {
             let digits = t.get("hex")?.as_str()?.chars().map(|c| c.to_digit(16).map(|d| d as u8));
             let digits: Vec<u8> = digits.collect::<Option<_>>()?;

@@ -1,0 +1,43 @@
+format = 1
+# What the blocks of rawblock.cbl give, as answers: the bytes of a RAW as { hex = ... } (T0526).
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "EXECUTE BEGIN :HX := RAWTOHEX(:RG) ..."
+sqlcode = 0
+sets = { HX = "41424344|5758595A" }
+
+[[sql]]
+statement = "EXECUTE BEGIN :HX := RAWTOHEX(:RG) ..."
+sqlcode = 0
+sets = { HX = "4142" }
+
+[[sql]]
+statement = "EXECUTE BEGIN :HX := RAWTOHEX(UTL_RAW.REVERSE ..."
+sqlcode = 0
+sets = { HX = "4241|0" }
+
+[[sql]]
+statement = "EXECUTE BEGIN :HX := NVL ..."
+sqlcode = 0
+sets = { HX = "EMPTY" }
+
+[[sql]]
+statement = "EXECUTE BEGIN :RG := UTL_RAW.CONCAT ..."
+sqlcode = 0
+sets = { RG = { hex = "43444142" }, RW = { hex = "5A595857" } }
+
+[[sql]]
+statement = "EXECUTE BEGIN :LG := HEXTORAW ..."
+sqlcode = 0
+sets = { LG = { hex = "31323334" }, LR = { hex = "35363738" } }
+
+[[sql]]
+statement = "EXECUTE BEGIN :HX := NVL ..."
+sqlcode = 0
+sets = { HX = "NULL" }
+
+[[sql]]
+statement = "EXECUTE BEGIN :RW:I1 := NULL ..."
+sqlcode = 0
+sets = { RW = { null = true }, RG = { hex = "61626364" } }

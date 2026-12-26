@@ -1,9 +1,9 @@
        IDENTIFICATION DIVISION.
        PROGRAM-ID. ORARAWBL.
-      * A host variable of EXEC SQL VAR ... IS VARRAW IN OUT in a
-      * block of PL/SQL: Cobaltite does not bind RAW host variables
-      * in blocks yet (T0516), so the block is refused before it
-      * runs, with run, compiled and in Java.
+      * A block of PL/SQL gives a VARRAW(4) host variable three bytes,
+      * where its length field was 2 before it: the point USQ096
+      * (Pro*COBOL Programmer's Guide 19c, 6.1.2; 10.2, 6-1, 6-8).
+      * Before T0526 a RAW host variable in a block was refused.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.
@@ -15,15 +15,7 @@
              49 SQLERRMC PIC X(70).
           05 SQLERRP PIC X(8).
           05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.
-          05 SQLWARN.
-             10 SQLWARN0 PIC X.
-             10 SQLWARN1 PIC X.
-             10 SQLWARN2 PIC X.
-             10 SQLWARN3 PIC X.
-             10 SQLWARN4 PIC X.
-             10 SQLWARN5 PIC X.
-             10 SQLWARN6 PIC X.
-             10 SQLWARN7 PIC X.
+          05 SQLWARN PIC X(8).
           05 SQLEXT PIC X(8).
        01 USR PIC X(10) VALUE "COBALTITE".
        01 PWD PIC X(10) VALUE "COBALTITE".

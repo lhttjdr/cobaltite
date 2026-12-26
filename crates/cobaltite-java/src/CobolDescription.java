@@ -1152,7 +1152,7 @@ final class CobolDescription {
                         try {
                             a.resultSets.add(rowsOf(set));
                         } catch (Problem p) {
-                            throw problem(wrong, item);
+                            throw TOO_MANY_DIGITS.equals(p.getMessage()) ? p : problem(wrong, item);
                         }
                     }
                 }
@@ -1193,7 +1193,7 @@ final class CobolDescription {
             String name = e.getKey();
             Cell cell = cellOf(e.getValue());
             if (cell == null) {
-                throw problem(name + " must be a text, a number, true, false, a date, a time, a timestamp, bytes as { hex = \"00FF\" } or { null = true }", e.getValue());
+                throw problem(notAValue(e.getValue(), name + " must be a text, a number, true, false, a date, a time, a timestamp, bytes as { hex = \"00FF\" } or { null = true }"), e.getValue());
             }
             String n = name;
             while (n.startsWith(":")) {
@@ -1366,8 +1366,8 @@ final class CobolDescription {
                 }
                 Value value = valueIn(v);
                 if (value == null) {
-                    throw problem("a value must be a text, a number, true, false, { hex = \"00FF\" }, { date = \"2026-12-17\" }, { time = \"13:05:09\" }, "
-                            + "{ timestamp = \"2026-12-17 13:05:09.123456\" } or { null = true }", v);
+                    throw problem(notAValue(v, "a value must be a text, a number, true, false, { hex = \"00FF\" }, { date = \"2026-12-17\" }, { time = \"13:05:09\" }, "
+                            + "{ timestamp = \"2026-12-17 13:05:09.123456\" } or { null = true }"), v);
                 }
                 cells.add(Cell.value(value));
             }
@@ -1594,9 +1594,40 @@ final class CobolDescription {
     private static Value valueOf(String key, Object item) {
         Value v = valueIn(item);
         if (v == null) {
-            throw problem(key + " must be a text, a number, or bytes as { hex = \"00FF\" }", item);
+            throw problem(notAValue(item, key + " must be a text, a number, or bytes as { hex = \"00FF\" }"), item);
         }
         return v;
+    }
+
+    /** `TOO_MANY_DIGITS` */
+    private static final String TOO_MANY_DIGITS = "a number can have 38 digits, those after the point included, and this one needs more";
+
+    /** `not_a_value`: `otherwise`, but for a number with more digits than `Decimal` keeps. */
+    private static String notAValue(Object value, String otherwise) {
+        return value instanceof TomlFloat f && f.isFinite() ? TOO_MANY_DIGITS : otherwise;
+    }
+
+    /**
+     * `exact`: a number with a point or an exponent as it is written, with all its digits, which a double does not keep, without zeros
+     * at its end but for one after the point; null if `Decimal` has no room for it, and for `inf` and `nan`.
+     */
+    private static BigDecimal exact(String written) {
+        // 0 with any exponent, for which BigDecimal may have no room.
+        if (written.split("[eE]")[0].chars().allMatch(c -> "+-0._".indexOf(c) >= 0)) {
+            return new BigDecimal(BigInteger.ZERO, 1);
+        }
+        BigDecimal n;
+        try {
+            n = new BigDecimal(written.replace("_", "")).stripTrailingZeros();
+        } catch (ArithmeticException | NumberFormatException e) {
+            // The scale has 32 bits: 1e99999999999, and 100e2147483647 without its zeros.
+            return null;
+        }
+        long more = Math.max(1L - n.scale(), 0);
+        if (Math.max(n.precision() + more, n.scale() + more + 1) > 38) {
+            return null;
+        }
+        return more > 0 ? n.setScale(1) : n;
     }
 
     /** `value_in` */
@@ -1608,25 +1639,8 @@ final class CobolDescription {
             return Value.number(new BigDecimal(i.value));
         }
         if (value instanceof TomlFloat f) {
-            // `display_repr` of the parsed document is the f64 as Rust writes it: the shortest digits
-            // which give it back, and `.0` after a whole number (toml_writer, WriteTomlValue for f64).
-            double d;
-            try {
-                d = Double.parseDouble(f.text.replace("_", ""));
-            } catch (NumberFormatException e) {
-                return null;
-            }
-            if (Double.isNaN(d) || Double.isInfinite(d)) {
-                return null;
-            }
-            BigDecimal n = d == 0 ? BigDecimal.ZERO : new BigDecimal(Double.toString(Math.abs(d))).stripTrailingZeros();
-            if (n.scale() <= 0) {
-                n = n.setScale(1);
-            }
-            if (n.precision() > 38) {
-                return null;
-            }
-            return Value.number(d < 0 || d == 0 && 1 / d < 0 ? n.negate() : n);
+            BigDecimal n = exact(f.text);
+            return n == null ? null : Value.number(n);
         }
         if (value instanceof TomlTable t && t.inline && t.map.size() == 1 && t.map.get("hex") instanceof String hex) {
             if (hex.isEmpty() || hex.length() % 2 != 0) {
@@ -1678,12 +1692,17 @@ final class CobolDescription {
         }
     }
 
-    /** As it is written, as `display_repr` has it. */
+    /** As it is written. */
     static final class TomlFloat {
         final String text;
 
         TomlFloat(String text) {
             this.text = text;
+        }
+
+        /** Neither `inf` nor `nan`. */
+        boolean isFinite() {
+            return !text.endsWith("inf") && !text.endsWith("nan");
         }
     }
 
@@ -1999,19 +2018,27 @@ final class CobolDescription {
             return i < s.length() && (Character.isLetterOrDigit(s.charAt(i)) || s.charAt(i) == '_' || s.charAt(i) == '-');
         }
 
+        /** An integer of TOML, which has 64 bits with its sign, as `not_toml` of `Description::parse` tells. */
+        private TomlInteger integer(String token, BigInteger n) {
+            if (n.bitLength() >= 64) {
+                throw wrong(token + " is too large for an integer of TOML, which has 64 bits with its sign: write it in decimal with .0 at its end, which keeps all its digits");
+            }
+            return new TomlInteger(n);
+        }
+
         private Object number(String token) {
             String t = token.replace("_", "");
             if (t.matches("[+-]?(0|[1-9][0-9]*)")) {
-                return new TomlInteger(new BigInteger(t.startsWith("+") ? t.substring(1) : t));
+                return integer(token, new BigInteger(t.startsWith("+") ? t.substring(1) : t));
             }
             if (t.matches("0x[0-9A-Fa-f]+")) {
-                return new TomlInteger(new BigInteger(t.substring(2), 16));
+                return integer(token, new BigInteger(t.substring(2), 16));
             }
             if (t.matches("0o[0-7]+")) {
-                return new TomlInteger(new BigInteger(t.substring(2), 8));
+                return integer(token, new BigInteger(t.substring(2), 8));
             }
             if (t.matches("0b[01]+")) {
-                return new TomlInteger(new BigInteger(t.substring(2), 2));
+                return integer(token, new BigInteger(t.substring(2), 2));
             }
             if (t.matches("[+-]?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?") || t.matches("[+-]?(inf|nan)")) {
                 return new TomlFloat(token);

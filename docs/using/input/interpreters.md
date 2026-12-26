@@ -252,6 +252,16 @@ it goes to the answers of the description of the input; a statement without an a
       - This holds for blocks, SQL statements, OPEN, RETURNING and host tables in INSERT, UPDATE or
         DELETE, whose rows get the size of their longest value. ODPI-C's DPI-1019, which run refused
         before (T0533), is no longer reached.
+      - The elements of a host table of VARCHAR2 in a block (6-10 to 6-13) are sized to the longest of
+        them and to their declared length (T0569, `an_element_of_a_host_table_sized_to_it_t0569`):
+        - 8000 characters of NLS_LANG where they fit (2000 for a table which goes as CHAR, such as
+          EXEC SQL VAR STRING), else the most within 32767 bytes, the most of a VARCHAR2 of PL/SQL
+          (PL/SQL Language Reference 19, "VARCHAR2 Data Type").
+        - An element with more bytes than those characters have (32764 in AL32UTF8, 32766 in JA16SJIS
+          and UTF8, 32767 in US7ASCII) is refused before the block, in run and in Java, and so is
+          a CHARF of more than 32767 bytes: ODPI-C has no dynamic buffer for a table. Before, run ended with
+          DPI-1019 for any element above the 8000 characters.
+        - Java refuses an element of exactly 32767 bytes too (NLS_LANG in US7ASCII), as not supported yet.
       - Java does the same, except where JDBC cannot send a value as run does: a text of more than
         32767 bytes in a block or CALL (Java has it in a local VARCHAR2 of the block) and a PIC N of
         more than 32764 bytes of UTF-8 (JDBC sends an NCLOB) are refused as not supported in Java
@@ -314,11 +324,19 @@ it goes to the answers of the description of the input; a statement without an a
           database in AL32UTF8 and 2 at one in JA16SJIS if NLS_LANG is another set.
         - Java binds with the same sizes in a query, INSERT, a host table, RETURNING, and for the items of
           an ANSI descriptor or an SQLDA, NULL too.
-        - Not yet in Java: in a SQL statement inside a PL/SQL block a short text is a bind of its value, so
-          that Java gives ORA-01489, or a text cut to 4000 bytes, where run gives the longer one. So does
-          SQL outside a block for a CHARF of 1001 to 2000 bytes which are no valid UTF-8, with NLS_LANG and
-          database in AL32UTF8.
-        - Test: `the_declared_size_of_a_text_bind_t0623` (tests/oracle.rs), which pins these two gaps too.
+        - In a SQL statement inside a PL/SQL block Java has the text in a variable of the block, which PL/SQL
+          binds by its value. Where the statement has `||` or a function such as RPAD or REPLACE, Java puts it in
+          an NVL with an empty text of a bind of 32764 bytes, so that the statement has the same limit (T0626).
+        - A dynamic statement in a block gets the size of the bind too, by `USING` of `EXECUTE IMMEDIATE` or `OPEN`.
+          There Java binds the host variable itself (T0626).
+        - Java does the same in SQL outside a block for a CHARF of 1001 to 2000 bytes which are no valid UTF-8,
+          with NLS_LANG and database in AL32UTF8, which it sends in a CAST to a CHAR.
+        - Not yet in Java, and refused before anything is executed (T0626): such a CHARF inside another
+          function or a CASE of a longer text, or in a `||` which is compared; and in a block, a text in
+          `GROUP BY`, or in `ORDER BY` with `DISTINCT`, which is also elsewhere in a statement with a longer text;
+          and a text in `USING` of a dynamic statement which may make a longer text, if the block may give it a value.
+        - Tests: `the_declared_size_of_a_text_bind_t0623` and `a_text_bind_in_sql_of_a_block_t0626`
+          (tests/oracle.rs), `a_text_bind_in_sql_of_a_block_in_java_t0626` (cobaltite-java).
       - Tests: `a_shared_cursor_with_binds_of_other_lengths_t0605` and
         `a_text_in_the_set_of_the_database_t0605` (tests/oracle.rs; the second in one, two and
         three byte characters at databases in AL32UTF8 and JA16SJIS).
@@ -518,7 +536,7 @@ the block gives back as many elements as the PL/SQL table has after it.
   6-1): NUMBER for a numeric host table, a CHAR of the bytes of the element for a PIC X one (CHARF;
   19c, 4.1.2.2 GUID-C6E97CC3, 6.6 GUID-F737A34F; T0387, T0391), CHAR(2000) for the other texts which
   go as CHAR (EXEC SQL VAR such as STRING), and VARCHAR2(8000) for PICX=VARCHAR2 or EXEC SQL VAR
-  VARCHAR2. A CHARF host variable outside a table is a CHAR of its bytes in a block too.
+  VARCHAR2; the interpreter does not have the larger sizes of the database for long elements yet (T0569, T0570). A CHARF host variable outside a table is a CHAR of its bytes in a block too.
   - A CHARF element or variable has the value which came, with the trailing blanks of the item;
     what the block gives it is padded to the bytes, and compared blank-padded (measured: for a
     PIC X(4), LENGTH(:T(1)) of "AB  " is 4, and 4 after :T(2) := 'ZZ' and after :C := 'Q').

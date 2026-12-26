@@ -188,7 +188,22 @@ rows = [["SMITH"]]
 - Programmer's Guide 10.2 第 4-31 页的表 4-9 中，RAW 和 VARRAW 与内部类型 RAW 为 I/O；其注 3 规定字符类型取十六进制格式。"RAW data is like CHAR data, except that Oracle assumes nothing about the meaning of RAW data and does no character set conversions"（23，4.1.2.15；VARRAW 见 4.1.2.22）。
 - 因此，SELECT INTO、游标的 FETCH 或游标变量的第一次 FETCH 把 RAW 或 LONG RAW 列放入这种宿主变量时，Cobaltite 按原类型定义该列；RETURNING ... INTO 把这种宿主变量作为 RAW 绑定，取得其字节（T0516）；解释器、编译后的程序和 Java 相同。T0501 之前它们以十六进制字符发送（DUMP 给出类型 1 而不是 23），取回的也是十六进制字符。
 - 与 `PIC N` 一样，游标的列在 OPEN 时定义一次。在取任何数据之前拒绝：把某列放入与同一游标的另一个 FETCH、或同一游标变量的第一次 FETCH 不同种类宿主变量的 FETCH（两个方向都拒绝）；以及从另一个 FETCH 把列放入这种宿主变量的游标 FETCH 到 ANSI 描述符或 SQLDA。
-- 在块执行之前拒绝：PL/SQL 块中的这种宿主变量，无论读取还是赋值；Cobaltite 还不在块中绑定它（`tests/oracle-refused` 的 `raw-block`，T0516）。
+- 在静态或动态的 PL/SQL 块以及 CALL（包括 INTO）中，这种宿主变量作为 RAW 发送，并取得块所赋值的字节（T0526）。此前块被拒绝，CALL 则给出十六进制字符。
+  - 宿主变量不能原样容纳的值在块执行之后、任何宿主变量取得值之前拒绝：字节多于宿主变量，因为没有页面说明 SQLWARN 是否告知截断（26，6.1.3.2、6.5.2）；字节少于定长 `RAW`（`USQ070`）；字节多于 `VARRAW` 的长度字段在块之前的值（`USQ096`）。少于 `VARRAW` 数据部分的是 `USQ078`，见下。
+  - 块只读取的宿主变量不取得任何值，所以 `VARRAW` 在其长度之后的数据保持不变。
+    - 这由块的文本判断，SQL 函数和 `UTL_RAW` 函数的参数也一样。
+    - 对于其他过程或函数的参数，若长度字段小于数据部分，Cobaltite 在块执行之前询问数据库：`DBMS_SQL.PARSE` 只编译块而不执行，编译时宿主变量的位置换成表达式，只有 `IN` 参数接受表达式（PL/SQL Packages and Types Reference 19，GUID-9723D6EA）。
+    - 这样判断不了的：`OUT` 和 `IN OUT` 参数、带有宿主表或游标变量的块，以及 PL/SQL 解释器。这时这种 `VARRAW` 在块之后是 `USQ078`，除非块给它的字节数与其数据部分相同。在带有宿主表的块中，作为调用参数且长度为 0 的 `VARRAW` 由 Java 以单独的消息拒绝，而不是 `USQ078`，因为驱动对它给出 `NULL`（T0662）。
+    - Java 在调用之后拒绝 `CALL` 的 `IN` 参数，每种宿主变量都如此，因为驱动对它给出 `NULL`。
+  - 在块内部，比宿主变量长的值可以完整读回：Cobaltite 以 32767 字节绑定 RAW，以至少 8191 个字符绑定文本，而不是以数据项的大小绑定；没有页面说明 Pro\*COBOL 用多大（[证据](../../evidence/sql.md#procobol-raw-bind-of-a-block-t0526)，T0659）。
+  - 块中超过 32767 字节的 `LONG RAW` 作为 LONG RAW 发送，PL/SQL 不把它当作 RAW（ORA-06502，在 Oracle Database Free 23.26.4 上实测）。Java 在发送块之前拒绝它。
+  - 块中的 `RAW`、`VARRAW` 或 `LONG VARRAW` 宿主表是 RAW 的 PL/SQL 表，与表 6-1（10.2，6-11）一致，也可以用 `ARRAYLEN`（T0656）。每个元素取得其字节，拒绝和保留的规则同上。
+    - 是否只读取是按整个表判断的。块读取某个元素又给一个元素赋值时，所有元素都会返回：字节数少于其数据部分的另一个 `VARRAW` 元素是 `USQ078`；长度为 0 的元素是 NULL，没有指示变量时为 ORA-01405。两者都发生在块执行之后。
+    - 使用数据库时，只给元素赋值而不读取任何元素的块，把该表作为 OUT，文本和数字的宿主表也一样：在最后一个得到值的元素之前，自己没有得到值的元素返回 NULL；其后的元素保持不变（[实测](../../evidence/sql.md#jdbc-plsql-tables-of-raw-t0656)）。
+    - 在块执行之前拒绝：`LONG RAW` 的宿主表，因为表 6-1 没有这一行；以及超过 32767 字节的元素，这是 PL/SQL 的 RAW 的上限。
+    - 只有 Java 拒绝块整体使用的宿主表，例如作为过程的参数，而不是使用其元素：JDBC 驱动绑定的 PL/SQL 表的值 "can be only numeric or string"（[证据](../../evidence/sql.md#jdbc-plsql-tables-of-raw-t0656)）。
+    - 测试：`tests/oracle/rawtable.cbl`，`tests/oracle.rs` 的 `a_host_table_of_raw_in_a_block_t0656` 和 `a_host_table_which_a_block_only_gives_values_t0656`；`LONG RAW` 是 `tests/oracle-refused` 的 `raw-table-block`。
+  - 测试：`tests/oracle/rawblock.cbl`（run、编译、Java、PL/SQL 解释器和答案），`tests/oracle.rs` 的 `a_raw_in_a_block_or_call_t0526`，`sql/oracle.rs` 的 `a_raw_bind_of_a_block_t0526`，以及 `tests/oracle-refused` 的 `raw-block`、`raw-block-longer`、`raw-block-shorter` 和 `raw-block-rest`。
 - ANSI 描述符中 DATA 为 TYPE VARRAW（15）、RAW（23）、LONG RAW（24）或 LONG VARRAW（95）的项也以字节取得 RAW 列（Oracle 代码，TYPE_CODE=ORACLE，10.2，第 10-9 页表 10-3）。TYPE 到 FETCH 时才知道，此时 OPEN 已把该列定义为文本，所以把它作为的十六进制字符还原为字节，二者完全对应（注 3）；同一游标之后 FETCH 到字符项或 PIC X 宿主变量时得到十六进制字符（T0519；`tests/oracle/ansiraw.cbl`，run、编译、Java 和答案）。T0519 之前这些项得到十六进制字符。
 - 没有 DATA、由 GET DESCRIPTOR 读取的 ANSI 描述符项，当 TYPE 是上述四者之一（TYPE_CODE=ANSI 时为其负值）时，以字节保留 RAW 列，因为 TYPE 是“宿主变量的外部类型”（10.2，10-12）。T0525 之前这些项保留十六进制字符。
   - 其 LENGTH 按字节计：更长的 RAW 被截断，INDICATOR 为其长度，并设置 SQLWARN1。
@@ -196,7 +211,7 @@ rows = [["SMITH"]]
   - 测试：`tests/oracle/ansiraw-get.cbl` 和 TYPE_CODE=ANSI 的 `ansiraw-get-ansi.cbl`（run、编译、Java 和答案）、`tests/oracle-sjis/raw-descriptor-long.cbl`（JA16SJIS 数据库中与 LONG 并列）、`ansi_raw_items_without_data_10_12_4_31`（解释器和 Java）。
 - SELDVTYP 为 VARRAW（15）、RAW（23）、LONG RAW（24）或 LONG VARRAW（95）的 Method 4 SQLDA 缓冲区以 EXEC SQL VAR 的格式取得 RAW 列的字节，因为 “These codes determine how Oracle data is converted when stored in the data buffers”（10.2，11-7；第 11-12 页表 11-2）。之后 SELDVTYP 为 1 的 FETCH 得到十六进制字符（T0525；`tests/oracle/sqldaraw.cbl`，run、编译、Java 和答案）。T0525 之前这些缓冲区得到十六进制字符。
 - `VARRAW` 或 `LONG VARRAW` 下的组（长度项加数据，10.2，4-6、4-8；23，4.1.2.22）取得字节，并在长度项中得到字节数，使用数据库和答案的 `{ hex = ... }` 时都一样，与 `PIC X(n)` 宿主变量相同（T0517；`crates/cobaltite-interp/tests/sql/cases.rs` 的 `varraw_groups_get_bytes_table_4_9_4_1_2_22`，run 和 Java，以及 `varmf.cbl`）。
-- 测试：`apps/cobaltite-cli/tests/oracle/varmf.cbl`（SELECT INTO、游标、游标变量、RETURNING ... INTO、LONG RAW 放入 LONG VARRAW、VARRAW 的 DUMP），`tests/oracle-refused` 的 `raw-fetch-mixed`、`raw-variable-mixed`、`raw-variable-later`、`raw-descriptor-mixed` 和 `raw-block`（run、编译和 Java），以及 `sql/oracle.rs` 的 `raw_columns_into_raw_host_variables_are_bytes_table_4_9`。
+- 测试：`apps/cobaltite-cli/tests/oracle/varmf.cbl`（SELECT INTO、游标、游标变量、RETURNING ... INTO、LONG RAW 放入 LONG VARRAW、VARRAW 的 DUMP），`tests/oracle-refused` 的 `raw-fetch-mixed`、`raw-variable-mixed`、`raw-variable-later` 和 `raw-descriptor-mixed`（run、编译和 Java），以及 `sql/oracle.rs` 的 `raw_columns_into_raw_host_variables_are_bytes_table_4_9`。
 - 比宿主变量长的 RAW（`VARRAW` 或 `LONG VARRAW` 的数据部分、定长 `RAW` 或 `LONG RAW`）被截断为放得下的字节，不报错：SQLWARN0 和 SQLWARN1 为 'W'，SQLSTATE 为 01004，指示变量得到列值的长度（10.2，4-18、4-19；DBMS=V7 或 V8 时见 7-4），与文本相同（T0518）。
   - 与文本一样拒绝：MODE=ORACLE 时没有指示变量（4-20 与 5-5 矛盾）、DBMS=V7 或 V8 时没有指示变量表的宿主表（7-4 与 8.0.5 的 10-6 矛盾），以及给出这种字节的块（26，6.1.3.2、6.5.2 没有讲 SQLWARN）。
   - 测试：`crates/cobaltite-interp/tests/sql/cases.rs` 的 `raw_longer_than_its_host_variable_is_cut_4_18_4_19_7_4`（run 和 Java），`tests/oracle` 的 `rawcut.cbl`（数据库和答案：run、编译和 Java）。

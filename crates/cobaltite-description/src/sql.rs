@@ -5231,6 +5231,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if b.len() <= size {
             if from_block || matches!(s.action, SqlAction::Call) {
                 self.short_length_field(s, h, b.len(), "bytes")?;
+                // USQ070 and USQ078, which `set_host` has too: here before any host variable of the block gets a value.
+                match (&h.value, e.kind.varying()) {
+                    (HostValue::Item(_), None) if b.len() < size => return self.raw_shorter(&h.name, b.len(), size, e).map(|()| None),
+                    (HostValue::Item(_), None) => {}
+                    (HostValue::Item(p), Some(k)) => self.varraw_rest(&h.name, p, k, size, b.len(), e)?,
+                    (HostValue::Varying { text, .. }, _) => self.varraw_rest(&h.name, text, 0, size, b.len(), e)?,
+                }
             }
             return Ok(None);
         }
@@ -5489,7 +5496,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     }
                     self.varraw_rest(&h.name, text, 0, cap, data.len(), e)?;
                     self.m.bytes_mut_part(text, 0, data.len())?.copy_from_slice(&data);
-                    return self.set_place(length, &Value::Number(Decimal::new(data.len() as i128, 0)));
+                    return self.give(length_field_of(&h.name), length, &Value::Number(Decimal::new(data.len() as i128, 0)));
                 }
                 // SQL TYPE IS VARBINARY(n) and LONG-VARBINARY(n) of OpenESQL get the bytes as they are, "OpenESQL does not perform data
                 // conversion", and the rest of the data "is padded with null (x"00") bytes" (Variable-length Binary Strings,
@@ -5518,7 +5525,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     _ => return wrong(format!("in the description of the input, {} needs a text", h.name)),
                 };
                 self.give(h.name.clone(), text, value)?;
-                self.set_place(length, &Value::Number(Decimal::new(n as i128, 0)))
+                self.give(length_field_of(&h.name), length, &Value::Number(Decimal::new(n as i128, 0)))
             }
         }
     }
@@ -6481,6 +6488,11 @@ impl<P> AnsiEntry<P> {
 /// an array of short (Pro*C/C++ Programmer's Guide 19c, 15.6.19, GUID-94EB52EA). A PIC S9(9) table, as the example of
 /// 11-18 has it, is the point USQ095, decided at CALL "SQLADR" (`sqladr_indicator` of cobaltite-ir).
 const METHOD_4_INDICATOR: i64 = 2;
+
+/// A length field in messages: its place has the name of the group.
+fn length_field_of(name: &str) -> String {
+    format!("the length field of {name}")
+}
 
 /// What an indicator, a 2-byte integer, shows of a value cut from `length`: the length, or -2 where it is too
 /// large for it (Pro*COBOL Programmer's Guide 10.2, 4-19, 5-3), see [`Executing::cut_indicated`].

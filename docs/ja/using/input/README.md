@@ -305,6 +305,14 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 
 値は収まらなければなりません。文字や桁が失われる場合はエラーになります。`{ hex = "000C" }` はどのデータ項目にもバイトをそのまま与え、その項目の長さとちょうど同じバイト数が必要です。
 
+<a id="digits-of-numbers"></a>
+数値は書かれた桁を 38 桁まですべて保ち、それを超えると拒否します（T0653）。
+
+- 小数点または指数のある数：`9223372036854775808.0`、`123456789.123456789`、`1.25e1`。末尾のゼロは意味を持たず、`12.50` は 12.5 です。
+- 小数点のない整数は TOML の 64 ビット整数です。それより大きい整数は行番号を示して拒否します。末尾に `.0` を付けて書いてください。
+- 小数点以下を含めて 38 桁を超える桁が必要な数は、行番号を示して拒否します。
+- Java も同じです。テスト：`numbers_keep_their_digits_t0653`、`numbers_of_answers_keep_their_digits_t0653_4_5_4_31`、`numbers_with_too_many_digits_t0653`。
+
 Micro Focus の `CHARSET"EBCDIC"` では、テキストと数値はすべてのデータと同じく EBCDIC で入ります。ASCII 以外の文字を含むテキストは、実行が始まる前に拒否します（[互換性](../../dialects/compatibility/README.md)、`CHARSET"EBCDIC"`）。
 
 <a id="texts-of-the-description"></a>

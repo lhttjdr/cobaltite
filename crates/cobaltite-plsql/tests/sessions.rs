@@ -659,6 +659,19 @@ fn a_charf_bind_is_a_char_of_its_bytes_guid_c6e97cc3() {
     assert_eq!((binds[0].value.as_deref(), binds[1].value.as_deref()), (Some("AB  "), Some("9")));
 }
 
+/// A host table of EXEC SQL VAR ... IS RAW, VARRAW or LONG VARRAW (`TableKind::Raw`) is a PL/SQL table of RAW
+/// (Pro*COBOL Programmer's Guide 10.2, 6-11, Table 6-1; T0656): the block reads and gives bytes, a value of no
+/// bytes is NULL, and an element which it does not name stays.
+#[test]
+fn a_raw_host_table_is_a_table_of_raw_table_6_1() {
+    let table = BlockBind::Table { kind: TableKind::Raw, elements: vec![Some("82A0FF00".into()), Some("41".into()), Some(String::new()), Some("0102".into())] };
+    let mut binds = vec![BlockBind::One(Bind { value: None, kind: BindKind::Number }), table];
+    let text = "BEGIN :1 := UTL_RAW.LENGTH(:2(1)); :2(2) := UTL_RAW.REVERSE(:2(1)); IF :2(3) IS NULL THEN :1 := :1 + 10; END IF; :2(1) := NULL; END;";
+    run_block(text, &mut binds, &mut NoSql, &mut Session::default(), &Options::default()).unwrap();
+    assert!(matches!(&binds[0], BlockBind::One(b) if b.value.as_deref() == Some("14")), "{:?}", binds[0]);
+    assert!(matches!(&binds[1], BlockBind::Table { elements, .. } if elements == &[None, Some("00FFA082".to_string()), None, Some("0102".to_string())]), "{:?}", binds[1]);
+}
+
 /// A CHARF host table (`TableKind::Charf`) is a PL/SQL table of CHAR of the bytes of its element
 /// (Pro*COBOL Programmer's Guide 19c, 6.6 GUID-F737A34F; T0387, T0391), as measured on Oracle
 /// Database Free 23.26.4 (ledger T0384-afc.out, PIC X(4) OCCURS 3): an element as it came; one

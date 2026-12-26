@@ -1,3 +1,0 @@
-SQLCODE        0
---- refused
-has 16384 bytes, more than the 16383 which go into the block as hexadecimal

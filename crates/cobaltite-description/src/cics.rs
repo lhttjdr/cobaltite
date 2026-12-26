@@ -199,7 +199,7 @@ pub(super) fn cics(all: &dyn TableLike, source: &str, folder: &Path, e: Enc) -> 
             "ccsid" => out.ccsid = Some(integer(key, item)?),
             "aid" => out.key = Some(attention(key, item)?),
             "cursor" => out.cursor = Some(integer(key, item)?),
-            "commarea" => out.commarea = Some(commarea(table(key, item)?, item, e)?),
+            "commarea" => out.commarea = Some(commarea(table(key, item)?, item, source, e)?),
             "tctua" => out.tctua = Some(characters_of(key, item, e)?),
             "load" => {
                 for (program, value) in table(key, item)?.iter() {
@@ -221,11 +221,11 @@ pub(super) fn cics(all: &dyn TableLike, source: &str, folder: &Path, e: Enc) -> 
             "files" => out.files = tables(key, item)?.into_iter().map(|t| data_set(t, e)).collect::<Read<_>>()?,
             "ts" => out.temporary = Some(tables(key, item)?.into_iter().map(|t| queue(t, "items", 16, e)).collect::<Read<_>>()?),
             "td" => out.transient = tables(key, item)?.into_iter().map(|t| queue(t, "records", 4, e)).collect::<Read<_>>()?,
-            "input" => out.inputs = Some(tables(key, item)?.into_iter().map(|t| input(line(&t), t, e)).collect::<Read<_>>()?),
+            "input" => out.inputs = Some(tables(key, item)?.into_iter().map(|t| input(line(&t), t, source, e)).collect::<Read<_>>()?),
             "retrieve" => out.retrieves = Some(tables(key, item)?.into_iter().map(|t| retrieve(t, e)).collect::<Read<_>>()?),
             "assign" => {
                 for (name, value) in table(key, item)?.iter() {
-                    out.assigns.insert(name.to_uppercase(), value_of(name, value)?);
+                    out.assigns.insert(name.to_uppercase(), value_of(name, value, source)?);
                 }
             }
             "conditions" => out.conditions = tables(key, item)?.into_iter().map(|t| forced(line(&t), t)).collect::<Read<_>>()?,
@@ -492,7 +492,8 @@ pub(super) fn characters(key: &str, value: &Toml, e: Enc) -> Read<Vec<u8>> {
     if let Some(all) = value.as_array() {
         return Ok(all.iter().map(|v| characters(key, v, e)).collect::<Read<Vec<_>>>()?.concat());
     }
-    match (super::value_in(value), e) {
+    // A number is no text, so its digits do not matter.
+    match (super::value_in(value, ""), e) {
         (Some(Value::Text(t)), Enc::NotYet) => {
             if !t.is_ascii() {
                 NOT_YET.with(|n| n.set(n.get() + 1));
@@ -526,12 +527,12 @@ fn length(key: &str, item: &Item, most: i32) -> Read<usize> {
     if (0..=most).contains(&n) { Ok(n as usize) } else { Err((format!("{key} must be from 0 to {most}"), item.span())) }
 }
 
-fn commarea(all: &dyn TableLike, at: &Item, e: Enc) -> Read<Commarea> {
+fn commarea(all: &dyn TableLike, at: &Item, source: &str, e: Enc) -> Read<Commarea> {
     let (mut given, mut size) = (Parameter { name: "DFHCOMMAREA".into(), value: None, values: Vec::new(), rest: None }, None);
     for (key, item) in all.iter() {
         match key {
             "value" => given.value = Some(Value::Bytes(characters_of(key, item, e)?)),
-            "values" => given.values = items(key, item)?,
+            "values" => given.values = items(key, item, source)?,
             "rest" => {
                 let all = [("spaces", Rest::Spaces), ("low-values", Rest::LowValues), ("initialized", Rest::Initialized)];
                 given.rest = Some(choice(key, item, &all, "")?);
@@ -720,7 +721,7 @@ fn queue((all, span): Entry, what: &str, longest: usize, e: Enc) -> Read<Queue> 
     Ok(Queue { name, records, recoverable })
 }
 
-fn input(line: u32, (all, span): Entry, e: Enc) -> Read<Input> {
+fn input(line: u32, (all, span): Entry, source: &str, e: Enc) -> Read<Input> {
     let (mut key, mut cursor, mut typed, mut map, mut values) = (None, None, None, None, None);
     for (entry, item) in all.iter() {
         match entry {
@@ -728,7 +729,7 @@ fn input(line: u32, (all, span): Entry, e: Enc) -> Read<Input> {
             "cursor" => cursor = Some(integer(entry, item)?),
             "text" => typed = Some(characters_of(entry, item, e)?),
             "map" => map = Some(name(entry, item, 7, e)?),
-            "values" => values = Some(items(entry, item)?),
+            "values" => values = Some(items(entry, item, source)?),
             _ => return Err(unknown(entry, "an input", item)),
         }
     }

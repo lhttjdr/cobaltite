@@ -100,8 +100,10 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
   - 块把每个文本以其包装中变量的 `UTL_RAW.CAST_TO_RAW(Qk)` 返回，即 PL/SQL 所持有的字节（GUID-E837A246；`block-4182`）。
   - 块中 VARCHAR2 的宿主表（Programmer's Guide 10.2，6-10 至 6-13）是块的包装中的局部表 `Qk`，所以其元素按字节送入和返回（T0358；`blocktable-4182`、`blocktable-8790`）：
     - 块执行前，元素由一个绑定的表取得，该表存放其字节的十六进制字符，驱动按原样发送，经 `UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW(..))`（UTL_RAW，GUID-E972F35F）转换；块执行后经 `RAWTOHEX(UTL_RAW.CAST_TO_RAW(..))`（GUID-E837A246）放回另一个绑定的表，下标不变；
-    - 元素的字节就是其宿主变量的字节，X'8790' 和 X'ED40' 也一样；超过 16383 字节的元素，其十六进制字符放不进 PL/SQL 的 VARCHAR2，在块执行前被拒绝（`blocktable-long.java.out`）；块中 CHARF（PICX 的默认值）的宿主表在任何数据库上都与以前一样被拒绝（`blocktable-charf.java.out`）；尚未像 `run` 那样绑定为元素字节数的 CHAR（T0387），因为驱动绑定的索引表 Oracle 也会当作 VARCHAR2 的表；块可能赋值的 CHARF 标量在这里也在块执行前被拒绝，因为 JDBC 没有以字节为大小的 CHAR 绑定（`block-4182.java.out`，`binds_a_block_may_give_values_in_java_guid_edb24807`）；
-    - 局部表的元素为 8000 个字符，与 `run` 的绑定相同；该表可以在块中出现多次；不按元素 `:k(i)` 或方法 `:k.COUNT` 而整体使用它的块在执行前被拒绝，因为局部表是自己的类型，不是参数的类型（`blocktable-whole.java.out`）。
+    - 元素的字节就是其宿主变量的字节，X'8790' 和 X'ED40' 也一样；元素可能超过 16383 字节时，其十六进制字符放不进 PL/SQL 的 VARCHAR2，超出的字节经 `UTL_RAW.CONCAT`（GUID-D193E419）和 `UTL_RAW.SUBSTR`（GUID-B10F57A2）用第二个表送入和返回（T0569，`blocktable-long`）；块中 CHARF（PICX 的默认值）的宿主表在任何数据库上都与以前一样被拒绝（`blocktable-charf.java.out`）；尚未像 `run` 那样绑定为元素字节数的 CHAR（T0387），因为驱动绑定的索引表 Oracle 也会当作 VARCHAR2 的表；块可能赋值的 CHARF 标量在这里也在块执行前被拒绝，因为 JDBC 没有以字节为大小的 CHAR 绑定（`block-4182.java.out`，`binds_a_block_may_give_values_in_java_guid_edb24807`）；
+    - 局部表的元素为 8000 个双字节字符的字节数，即 16000 字节，需要更多时为 32766 字节，与 `run` 的绑定相同（T0569）；该表可以在块中出现多次；不按元素 `:k(i)` 或方法 `:k.COUNT` 而整体使用它的块在执行前被拒绝，因为局部表是自己的类型，不是参数的类型（`blocktable-whole.java.out`）。
+  - 块中 RAW、VARRAW 或 LONG VARRAW 的宿主表在任何数据库上都以同样方式处理，作为 `RAW(32767)` 的局部表，其元素的十六进制字符放在三个绑定的表中（第三个用于第 32767 个字节），因为驱动只绑定数字和文本的 PL/SQL 表（T0656；[证据](../evidence/sql.md#jdbc-plsql-tables-of-raw-t0656)）。整体使用它的块在执行之前被拒绝，`run` 则执行（`a_host_table_of_raw_in_a_block_t0656`）。
+  - 块只给元素赋值时，不向这样的局部表（文本或 RAW）送入任何内容：此时 Oracle 把表作为 OUT，最后一个得到值的元素之前的元素返回 NULL，与 `run` 相同。块中的元素只作为调用的参数时，编译该块能判断出 IN 参数，但不能区分 OUT 与 IN OUT：这时若有元素原样返回，就在块执行之后拒绝（T0656，`a_host_table_which_a_block_only_gives_values_t0656`）。
   - LONG 列（SQL 的任何函数都不接受它）和游标变量（其查询在打开它的块中）通过 DBMS_SQL 读取，每个文本按 PL/SQL 所持有的字节取得（T0357；`longcolumn-4182`、`curvar-4182`、`dbms-4182`；PL/SQL Packages and Types Reference 19，DBMS_SQL）：
     - 带 LONG 列的查询在块中作为 REF CURSOR 打开，游标变量是其块的包装中的局部 REF CURSOR；之后由 TO_CURSOR_NUMBER 把它变成 DBMS_SQL 的游标（GUID-C105E213）；
     - DESCRIBE_COLUMNS2（GUID-D78D23FA）给出其类型（列名超过 32 字节时，例如表达式的列名，DESCRIBE_COLUMNS（GUID-E7924792）报 ORA-06502，T0623）；有 CHAR、VARCHAR2 或 LONG 列、其余只有 NUMBER 列时，在那里定义每一列（DEFINE_COLUMN，GUID-7D8E4D94），每个文本（LONG 也一样）定义为 32767 字节的 VARCHAR2；否则由 TO_REFCURSOR（GUID-6006977D）把它变回 REF CURSOR；
@@ -137,7 +139,7 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
 DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 Qk> :o1 := Q1; :o2 := Q2; END;
 ```
 
-- 前缀放在块的第一行。所以错误的行号就是程序中块的行号；只有第一行的列号多出前缀的长度：ODPI-C 为 `column 13` 处，这里是 `ORA-06550: line 1, column 45`（`tests/oracle/plsql.jdbc.out`）。
+- 前缀放在块的第一行。所以错误的行号就是程序中块的行号，运行时给出的列号与 `run` 相同。错误在 SQL 语句中时，那是 PL/SQL 由该语句生成的文本中的列号，其中每个绑定变量写作 `:B1 `（在 Oracle Database Free 23.26.4 上实测，T0626，`the_column_of_an_error_in_sql_of_a_block_t0626`）。
 - `Q` 是块中没有任何名字以它加数字构成的字母；所有字母都被这样用到的块被拒绝。
 - 块设置的值只在块无错结束时取回，与 ODPI-C 相同（它只在 execute 成功后读取绑定变量）。块设置 `:N` 后出错时，`N` 保持原值（`tests/oracle/plsql.cbl` 的最后一个用例）。
 - 宿主表和游标变量照原样绑定；在块中出现多次的被拒绝。
@@ -153,13 +155,13 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - DATE 按会话的 NLS 格式（Pro\*COBOL Programmer's Guide 23，4.12），RAW 和 LONG RAW 为十六进制字符（4.13.5），BINARY_FLOAT 1.5 为 `1.5E+000`，而不是 `Float.toString` 的结果。
 - 游标：由驱动的 `defineColumnType` 把 DATE 和 RAW 定义为文本，LONG RAW 作为 LONG。驱动会忽略 BINARY_FLOAT 和 BINARY_DOUBLE 的定义（`getString` 给出 `1.5`，用 ojdbc11 23.26.4 实测），所以它们与下面的游标变量一样转换。
 - 块打开的游标变量：驱动不会再次定义其列（ORA-17028，用 ojdbc11 23.26.4 实测），因此 `CobolDatabase.convertedCell` 把 DATE、BINARY_FLOAT 或 BINARY_DOUBLE 原样（`getOracleObject`）送回 `SELECT CAST(:1 AS VARCHAR2(4000)) FROM DUAL`，放入 `PIC N` 时用 `NVARCHAR2`；RAW 和 LONG RAW 由 Java 自己写成十六进制字符。这个查询不写入数据库日志，因为 `run` 不发出这样的请求（T0344；`tests/oracle/curvar-text.cbl`、`picn-curvar-*.cbl`）。
-- 放入 `EXEC SQL VAR ... IS RAW`、`VARRAW`、`LONG RAW` 或 `LONG VARRAW` 宿主变量的 RAW 或 LONG RAW 列不加定义，以 `getBytes` 取得其字节，与 `run` 相同，游标变量也一样；与同一游标或游标变量的另一个 FETCH 以不同方式放入某列的 FETCH 与 `run` 一样被拒绝；RETURNING ... INTO 为这种宿主变量注册 RAW（`Types.VARBINARY`）并取得其字节，与 `run` 相同（T0516）；VARRAW 或 LONG VARRAW 的组与 `run` 一样取得字节及其个数（T0517），但收到的字节少于其数据区时 Java 拒绝该语句（USQ078，T0541；这是 Java 与编译程序的限制，`run` 只把其余部分标记为未知，拒绝读取它的程序）：Java 运行时按整个字段记录未知标记，精确的标记（T0326）是解决办法；TYPE 为 15、23、24 或 95 的 ANSI 描述符项与 `run` 一样，取得 OPEN 时定义为文本的十六进制字符所表示的字节（T0519），没有 DATA、由 GET DESCRIPTOR 读取的这种 TYPE 的项以及这种 SELDVTYP 的 SQLDA 缓冲区也一样（T0525；T0501，[sql.md](../using/input/sql.md#procobol-的-exec-sql-var-与-arraylen)）。
+- 放入 `EXEC SQL VAR ... IS RAW`、`VARRAW`、`LONG RAW` 或 `LONG VARRAW` 宿主变量的 RAW 或 LONG RAW 列不加定义，以 `getBytes` 取得其字节，与 `run` 相同，游标变量也一样；与同一游标或游标变量的另一个 FETCH 以不同方式放入某列的 FETCH 与 `run` 一样被拒绝；RETURNING ... INTO 为这种宿主变量注册 RAW（`Types.VARBINARY`）并取得其字节，与 `run` 相同（T0516）；在 PL/SQL 块中它是包装块的局部变量 `RAW(32767)`，在 CALL 中注册为 RAW，其字节与 `run` 一样返回，但超过 32767 字节的在块发送之前被 Java 拒绝（T0526）；VARRAW 或 LONG VARRAW 的组与 `run` 一样取得字节及其个数（T0517），但收到的字节少于其数据区时 Java 拒绝该语句（USQ078，T0541；这是 Java 与编译程序的限制，`run` 只把其余部分标记为未知，拒绝读取它的程序）：Java 运行时按整个字段记录未知标记，精确的标记（T0326）是解决办法；TYPE 为 15、23、24 或 95 的 ANSI 描述符项与 `run` 一样，取得 OPEN 时定义为文本的十六进制字符所表示的字节（T0519），没有 DATA、由 GET DESCRIPTOR 读取的这种 TYPE 的项以及这种 SELDVTYP 的 SQLDA 缓冲区也一样（T0525；T0501，[sql.md](../using/input/sql.md#procobol-的-exec-sql-var-与-arraylen)）。
 - PL/SQL 之外超过 32766 个字符的 CHARF 绑定变量（例如用于 LONG 列）在 Java 中于语句发出前被拒绝（“not supported in Java yet”）：Java 用 setFixedCHAR 绑定 CHARF，Oracle JDBC 驱动在超过 32766 个字符时失败（ORA-17157），而绑定其他文本所用的 setString 和 setCHAR 能接受 40000 个字符（以 ojdbc11 在 Oracle Database Free 上实测，`the_text_binds_of_the_jdbc_driver_ora_17157`，T0551）。`run` 和编译程序通过 ODPI-C 绑定它，使用应答时 Java 与 `run` 相同（T0544，`tests/oracle/indminus2-long.cbl`）。
 - Java 在语句发出前拒绝的其他长文本（“not supported in Java yet”，T0551、T0605；[interpreters.md](../using/input/interpreters.md)）：
   - 块或 CALL 中超过 32767 字节的文本或 CHARF；
   - 超过 16383 个字符，或超过 32764 字节 UTF-8 的 PIC N；
   - run 以至多 32767 字节绑定、但在数据库字符集中超过 32767 字节的文本。
-- 在 SQL 语句中，Java 把文本绑定的大小告诉驱动，使含有它的表达式能与 `run` 中一样长（T0623，`the_declared_size_of_a_text_bind_t0623`；两处差距见 [interpreters.md](../using/input/interpreters.md)）。
+- 在 SQL 语句中，Java 把文本绑定的大小告诉驱动，使含有它的表达式能与 `run` 中一样长（T0623，`the_declared_size_of_a_text_bind_t0623`），在 PL/SQL 块内也是如此（T0626，`a_text_bind_in_sql_of_a_block_t0626`；被拒绝的内容见 [interpreters.md](../using/input/interpreters.md)）。
 - 在 JA16SJIS 数据库上，块中超过 16383 个字符的文本需要 orai18n.jar（没有它时驱动报 ORA-17056；`a_text_in_the_set_of_the_database_t0605`）。
 - `n` 为 0 或负数的 `FETCH ABSOLUTE n` 为 NOT FOUND，与 OCI 相同；JDBC 会把负的 `n` 从末尾数起。
 
@@ -188,6 +190,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 | TIMESTAMP 或 INTERVAL 列放入字符 | 会话的 NLS 格式（Programmer's Guide 23，4.12） | 驱动自己的格式，不接受 `defineColumnType`。可用 `TO_CHAR` 转为文本 |
 | BLOB 列放入字符 | ORA-00932（SQL Language Reference 23，Table 2-9） | 驱动自己的错误 ORA-17004 |
 | `CALL` 的 IN 参数 | 绑定变量保持原值 | NULL，与例程设为 NULL 的相同：发送的值不是 NULL 时拒绝 |
+| 块只读取的空文本（长度为 0 的 VARCHAR、`PICX=VARCHAR2` 时全为空格的 PIC X）或长度为 0 的 VARRAW | 保持为空 | NULL，与 PL/SQL 中一样；块只读取它时 Java 保持其为空，调用的参数则让数据库编译该块来判断，无法判断时（例如块中有宿主表，或参数是宿主表的元素）在块之后拒绝（T0662，`an_empty_text_which_a_block_only_reads_t0662`） |
 | `DELETE`、`INSERT ... SELECT`、`RETURNING` 或宿主表之后的 `SQLROWIDGET` | 该行的 ROWID（`OCI_ATTR_ROWID`） | 没有 ROWID：调用时拒绝 |
 | `DESCRIBE OUTPUT` 中的 `NCHAR` 和 `NVARCHAR2`（程序 ansinat） | 按字节计的 OCTET_LENGTH（`OCI_ATTR_DATA_SIZE`；Programmer's Guide 10.2，10-12、10-13） | 不给出字节数：拒绝 |
 | 块只读取的宿主表 | 元素保持原样 | 驱动无法取回（`NegativeArraySizeException`） |

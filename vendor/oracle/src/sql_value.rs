@@ -381,14 +381,19 @@ impl SqlValue<'_> {
     }
 
     /// As [`SqlValue::array_elements`], with the elements as bytes in the encoding of the
-    /// connection.
+    /// connection, or the bytes of a RAW.
     pub(crate) fn array_elements_bytes(&mut self) -> Result<Vec<Option<Vec<u8>>>> {
         let mut n: u32 = 0;
         chkerr!(self.ctxt(), dpiVar_getNumElementsInArray(self.handle()?, &mut n));
         let mut out = Vec::with_capacity(n as usize);
         for i in 0..n {
             self.buffer_row_index = BufferRowIndex::Owned(i);
-            out.push(if self.is_null()? { None } else { Some(self.to_char_bytes()?) });
+            out.push(match self.native_type {
+                _ if self.is_null()? => None,
+                // An array of RAW, as the bytes of its elements.
+                NativeType::Raw => Some(self.get_raw_unchecked()?),
+                _ => Some(self.to_char_bytes()?),
+            });
         }
         self.buffer_row_index = BufferRowIndex::Owned(0);
         Ok(out)

@@ -975,3 +975,39 @@ OPEN と位置指定文の五つの点は拒否する。検索した Micro Focus
   - Yahoo! JAPAN、英語、日本語、中国語：上のページが見つかった。ほかは別のデータベースのもの。
   - Bing、英語と中国語：無関係な話題のページだけ。
   - Google（429）と DuckDuckGo は認証を求め、通過しなかった。
+
+<a id="procobol-raw-bind-of-a-block-t0526"></a>
+
+## Pro\*COBOL：ブロックのバインドの大きさとホスト変数の大きさ（T0526、2026-12-26）
+
+Pro\*COBOL がブロックのホスト変数を項目の大きさでバインドするかどうかを書いたページはありません。違いが見えるのは、ブロックがより長い値を与えてブロックの中で読み返すときだけです。T0659 で決めます。
+
+- **ページにあること**：バインドの大きさはプログラムが宣言します（OCI Programmer's Guide 19c、GUID-2A4C92CD）。長い値はホスト変数のために "with no exception" で切り詰められます（Pro\*COBOL Programmer's Guide 26、6.1.3.2）。ブロック自身が何を読むかは書かれていません。
+- **調べたところ**（ブロックのバッファまたはバインドの大きさ）：Pro\*COBOL Programmer's Guide 10.2、19、23、26。VARCHAR の長さフィールド（10.2、6-1）、SQLDA と LOB のバッファ、CONVBUFSZ の変換バッファ（19、4.12.2.1）はありますが、この大きさはありません。
+- **Cobaltite**：RAW は 32767 バイト、テキストは 8191 文字以上なので、ブロックは長い値をそのまま読みます。
+- **実測**（Oracle Database Free 23.26.4）：ブロックがバインドより 1 バイト長い値を与えると、RAW は ORA-06502 です。NLS_LANG がデータベースの文字セットと同じならテキストも ORA-06502 で、ブロックがそのあと短い値に替えても変わりません。NLS_LANG が JA16SJIS でデータベースが AL32UTF8 のときは、PL/SQL の側のテキストの領域が大きく、ブロックは値の全体を読みます。
+- **テスト**：`a_raw_bind_of_a_block_t0526` がこれらを固定します。
+
+<a id="jdbc-plsql-tables-of-raw-t0656"></a>
+
+## ブロックの中の RAW のホスト表：LONG RAW と JDBC ドライバ（T0656、2026-12-26）
+
+RAW、VARRAW、LONG VARRAW のホスト表は RAW の PL/SQL 表です。LONG RAW のホスト表は拒否します。ブロックが全体を使うホスト表は Java が拒否します。
+
+- **LONG RAW**：Pro\*COBOL Programmer's Guide 10.2（6-11）、19、23、26 の表 6-1 "Legal Datatype Conversions" には RAW、VARRAW、LONG VARRAW のホスト表の行があり、LONG RAW の行はありません。Pro\*C/C++ Programmer's Guide 19 の表 7-1 にもありません。
+- **JDBC**："The database only exports a limited form of this to the client where the keys must be numeric, positive and dense and the values can be only numeric or string"（JDBC Java API Reference 19、`OraclePreparedStatement.setPlsqlIndexTable`）。同じページは `elemMaxLen` で RAW に触れていますが、ドライバがそのような表を受け付けるとは書いていません。
+- **使わないもの**：`createOracleArray`（JDBC Developer's Guide 19、4.7）にはデータベースの型の名前が要りますが、プログラムのブロックはそれを与えません。
+- **IN、OUT、IN OUT のどれか**：Oracle Database Free 23.26.4 では、ブロックが要素に値を与えるだけ（`:=`、INTO、USING OUT、OUT パラメータ）なら表は OUT、どこかで要素を読めば IN OUT です。OUT では、値を得た最後の要素より前の要素は NULL で戻り、それより後の要素には触れません。RAW、テキスト、数値のどれも、JDBC ドライバがバインドする表も同じです。
+- **テスト**：`a_host_table_of_raw_in_a_block_t0656` と `a_host_table_which_a_block_only_gives_values_t0656`（両方のデータベース）、`raw_route_host_tables_of_blocks_t0358`（Java が送るテキスト）、`tests/oracle-refused/raw-table-block.cbl`。
+
+<a id="java-block-bind-size-t0626"></a>
+
+## Java でのブロックの中のテキストのバインドの大きさ（T0626、2026-12-26）
+
+JDBC ドライバがテキストのバインドをどの大きさで宣言するか、PL/SQL が変数を自分の文にどの大きさでバインドするかを書いたページはありません。そのため Java のやり方は、ページではなくデータベースで確かめます。
+
+- **ページにあること**：バインドの大きさはプログラムが宣言します（OCI Programmer's Guide 19c、GUID-2A4C92CD）。NVL は文字データに VARCHAR2 を返します（SQL Language Reference 23、"NVL"）。VARCHAR2 の `||` は 4000 文字まで、MAX_STRING_SIZE = EXTENDED なら 32767 文字までです（"Concatenation Operator"）。
+- **調べたところ**：JDBC Developer's Guide 19 と 23 の `defineParameterType`（なし）と 32767（PL/SQL 表の要素についてだけ）、PL/SQL Language Reference 19 から 26。
+- **実測**、Oracle Database Free 23.26.4（T0623）：ブロックの局所変数 VARCHAR2(32764) の値が 10 バイトのとき、文が受け取るバインドは最大 4000 バイトです。動的な文の `USING` にあるホスト変数は自分のバインドの大きさを文に渡し、PL/SQL の変数やパラメータは値の大きさを渡します（T0626）。
+- **区切り文字**：LISTAGG の区切り文字と SYS_CONNECT_BY_PATH の文字（SQL Language Reference 23）はそのままで、NVL を付けません。
+- **テスト**：`a_text_bind_in_sql_of_a_block_t0626`（tests/oracle.rs）が、run と Java の各形を比べます。
