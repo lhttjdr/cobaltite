@@ -46,6 +46,7 @@ use cobaltite_runtime::{
 };
 
 pub use calls::CallMeta;
+pub use cobaltite_description::services::refused_with_1024;
 pub use communication::CdMeta;
 pub use described::{DataArea, DataMeta, RETURNS_ITEM, RETURNS_NONE, RETURNS_NOTHING};
 pub use meta::{Constant, FileMeta, Meta, ProgramMeta, UnitMeta, VERSION};

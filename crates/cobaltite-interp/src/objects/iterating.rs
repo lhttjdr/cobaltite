@@ -164,7 +164,7 @@ impl<'a> Machine<'a> {
         }
         let w = self.iterations.waiting.last_mut().expect("an iteration waits");
         w.called = Some((call.answer, answer));
-        let entry = self.enter_method(method, receiver, invoke, parameters, Vec::new())?;
+        let entry = self.enter_method(method, receiver, invoke, parameters, Vec::new(), false)?;
         self.current.returning = Some(answer.unwrap_or(NOTHING));
         self.current.again = Some(invoke);
         Ok(entry)

@@ -74,7 +74,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 `cobaltite-llvm` は、インタプリタと同じプログラムを `cobaltite_ir::lower()` から受け取り、LLVM IR をテキストとして書き出します。生成されたコードが自分で行うことは次のとおりです：
 
 - **データ。** 各プログラムは、中間表現の初期値を持つグローバル配列 `@m<n>` を自分のメモリとして持ちます。`INITIAL` プログラムとその中のプログラムは、定数のコピー `@first<n>` も持ち、戻った後にはそこから作り直されます。
-- **呼び出しごとに固有のもの。** `LOCAL-STORAGE`、見出しの `RETURNING` の後のデータ項目、そして `RECURSIVE` プログラムが呼び出すプログラムのために作る `BY CONTENT` と `BY VALUE` のコピーは `Program::local` です：各呼び出しで最初の状態になり、呼び出しごとに固有のものです。
+- **呼び出しごとに固有のもの。** `LOCAL-STORAGE`、見出しの `RETURNING` の後のデータ項目、そして `RECURSIVE` プログラムが呼び出すプログラムのために作る `BY CONTENT` と `BY VALUE` のコピーは `Program::local` です：各呼び出しで最初の状態になり、呼び出しごとに固有のものです。Micro Focus では、`RETURNING` の後の項目はもう一つのパラメータ、つまり `CALL` または `INVOKE` の項目です（HRLHLHDPF602、`Program::returning_storage`）。自分の記憶域を使うのは、クラスライブラリが呼ぶメソッドだけです。
   - `cbl_enter` の後、`cbl_activation` がそれらを `@first<n>` から最初の状態に作ります：活動中でないプログラムの呼び出しでは `@m<n>` の中に、`RECURSIVE` プログラムがまだ戻る前の呼び出しではランタイムの記憶域の中に作ります。
   - プログラムの関数は、その呼び出しがそれらをどこに持つかをランタイムに問い合わせ（`cbl_local`、`%local`）、それらの場所は `@m<n>` ではなくそこから求めます。`cbl_came_back` がその記憶域を手放します。
   - インタプリタは `Frame::local` と `area_at` で同じことを行います。
@@ -93,7 +93,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
   - 英数字項目にある名前の `CALL` はランタイムに問い合わせます（`cbl_find_program`）。ランタイムはメタデータに名前、各プログラムを囲むプログラム、`COMMON` を持っており、コードは見つかったプログラムの呼び出しへとプログラムに対して switch します。
   - 引数はポインタの配列と長さの配列です：プログラムがそこから使ってよいバイト数です。
   - 引数がパラメータと合うかどうか（`BY VALUE` かどうか）、`BY VALUE` のコピーのバイトを逆順にするかどうか（`cbl_reverse`）は、インタプリタの関数（`cobaltite_ir::passed`）でコンパイル時に求めます。`RETURNING` がプログラムと合うかどうか（`cobaltite_ir::check_returning`）も同様です。合わない場合、コードはインタプリタのメッセージで実行を終了させます。
-  - `RETURNING` がある場合、プログラムが返すものは `MOVE` と同じようにそのデータ項目に転記されます。ない場合、呼び出されたプログラムの RETURN-CODE が呼び出し側の RETURN-CODE になります。
+  - `RETURNING` がある場合、プログラムが返すものは `MOVE` と同じようにそのデータ項目に転記されます（Micro Focus では両方が同じ記憶域なので、転記しません）。ない場合、呼び出されたプログラムの RETURN-CODE が呼び出し側の RETURN-CODE になります。
   - プログラムが戻ったかどうか、呼び出されたかどうか、最初からやり直すかどうかはランタイムに保持されます：
     - `cbl_calls` は、`RECURSIVE` でないプログラムが戻る前に呼び出された場合、および IBM のプログラムが `NODYNAM` の下でリテラルによっても動的にも呼び出された場合に、インタプリタと同じく実行を終了させます。
     - `cbl_enter` は、プログラムが `INITIAL` である、その中にある、または取り消されたために最初からやり直すかどうかを知らせ、その場合コードはデータを最初の状態にコピーし、`ALTER` が行ったことを元に戻します。
@@ -251,6 +251,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 | `cbl_receive`、`cbl_message_count`、`cbl_send_advances`、`cbl_send_lines`、`cbl_send`、`cbl_purge`、`cbl_switch_paths` | 通信モジュール。インタプリタも使う `cobaltite_mcs::cd` によります。プログラムは CD の領域を与え、その名前と方向はメタデータにあります。`ADVANCING` の行数は、意味を持つときにだけ評価されます。末尾のデータ項目については `cbl_send_advances` がそれを知らせます。 |
 | `cbl_is_new`、`cbl_initial_cd` | プログラムが作り直されるときの、`INITIAL` 付きの CD の領域。実行が開始したプログラムでは、何のために実行が開始されたかを知らせます。 |
 | `cbl_find_program`、`cbl_no_program`、`cbl_calls`、`cbl_enter`、`cbl_came_back`、`cbl_leave`、`cbl_cancel` | `CALL` と `CANCEL`。インタプリタも使う `cobaltite_runtime::programs` によります。`cbl_came_back` はプログラムが返すものを受け取った後、`cbl_leave` はそれを行き先に置いた後に呼ばれます。 |
+| `cbl_with_1024` | Micro Focus の呼び出し規則 1024 で、項目中の名前の `CALL` に当たるプログラムがないとき：それが実行時システムのルーチンなら実行を終わらせます（`UCA021`）。インタプリタと同じく `cobaltite_description::services` が判断します。 |
 | `cbl_activation`、`cbl_local` | プログラムの呼び出しごとに固有のもの：呼び出しのためにそれを最初の状態に作ることと、まだ戻っていない最後の呼び出しがそれを持つ場所。 |
 | `cbl_reverse` | `BY VALUE` のコピーのバイトを逆順にします。 |
 | `cbl_get_address`、`cbl_put_address`、`cbl_address_of`、`cbl_based`、`cbl_based_address`、`cbl_moved_address`、`cbl_allocate`、`cbl_free`、`cbl_forget_copy`、`cbl_beyond_address`、`cbl_storage_gone`、`cbl_program_address`、`cbl_called` | ポインタ。上記を参照してください。 |

@@ -1612,3 +1612,42 @@ Net Express 3.0 と Server Express 1.0 からは、マニュアルで決まっ�
   - Bing：結果に COBOL に関するものはありませんでした。
   - Google は CAPTCHA（429）を返し、DuckDuckGo は結果のないページを返しました。どちらも回避していません。
 - 何を同じパスとみなすかを述べたページはありません。ここではディスク上の同じファイルを指し、デバイスは含みません。
+
+<a id="micro-focus-call-convention-1024-t0595-2026-12-26"></a>
+
+## Micro Focus：呼び出し規則 1024（T0595、2026-12-26）
+
+このビットが何をするかは決着しています：`RETURNING` の項目が、呼ばれるプログラムの最初のパラメータになります。次の場合を述べるページはありません：一方だけに `RETURNING` があるとき（`UCA018`）、`RETURNING ADDRESS OF`（`UCA020`）、実行時システムのルーチン（`UCA021`）。
+
+- ビット：
+  - Enterprise Developer 2.1、2.2、2.2 Update 2、2.3、2.3 Update 1、3.0 と Visual COBOL 2.3 Update 2、4.0、11.0 の日本語版の HHMXCHMIXL19、および Visual COBOL 12.0 の rmz1742952253454：ビット 10 は `RETURNING` の項目を最初のパラメータにします。ビット 4、5、7、11 から 15 は予約で、常に 0 です。2.1、2.2、2.2 Update 2、2.3 の本には「RM(GIVING) を使用するとき」という条件があり、2.3 Update 1 からはありません。どれも条件なしと読みます。
+  - Object COBOL 4.1 と Server Express 2.0 の `prenvi`：ビット 1 と 4 から 15 は予約で、"Should be set to 0" です。Server Express 4.0 と 5.0、Net Express 5.0 のこのページはミラーにありません（404）。1024 が Net Express 4.0 から 5.1 と Server Express 4.0 から 5.1 でも予約だというのは推定です。
+- 規則がどこから来るか：
+  - HRCDRHCDIR2M（`DEFAULTCALLS`）。ネイティブ COBOL だけのもので、`DIALECT"RM"` には独自の値があります。
+  - HRLHLHPDF205（`CALL-CONVENTION`）、HRLHLHPDF804（`CALL`）、HRLHLHDPF602（見出し）。規則が違うと COBOL システムは "may become corrupt" です（`UCA019`）。値を返さないプログラムに `GIVING` を使うのは誤りです（HRLHLHPDF804）。`CALL` に `RETURNING` があるとき必ず持たなければならないのは呼び出しプロトタイプだけです（HRLHLHDPF602）。
+- 任意の型の項目、`DIALECT"RM"` のないプログラム：sjz1742952238557（日本語は GUID-DE0AF376）：
+  - `CALL` の `GIVING` の後では、1024 のときだけです："CALL statements must have a numeric RETURNING/GIVING argument. The RM/COBOL feature of any type for RETURNING/GIVING arguments is not supported except when the 1024 call-convention is specified"。
+  - 見出しでは："Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)"。日本語では「文字データ項目」なので、ポインタとオブジェクト参照のことではありません。1024 では拒否します。プロトタイプはまだサポートしていません（T0657）。
+- 標準の規則では、見出しの `RETURNING` の数字でない項目を引き続き受け付けます。上の文は RM/COBOL からの移行についてのもので、ほかのページはこれと一致しません：
+  - HRLHLHDPF602（以前は `lrpdf6.htm`、`lhpdf602.htm`）、Net Express 3.1 から 5.1、Server Express 2.0 から 5.1、Mainframe Express 2.5 と 3.0、Studio Enterprise Edition 6.0、Enterprise Developer と Visual COBOL 2.1 から 11.0（英語と日本語）：`RETURNING` の項目は、`REDEFINES` のない連絡節のレベル 01 または 77 の項目で、`USING` の項目ではありません。字類と大きさ（8 バイト。後の本では 32 ビットで 4 バイト）が決められているのは `BY VALUE` の項目だけです。システム領域より大きいとシステムが壊れることがあります。
+  - HRLHLHPDF620S007（Net Express 5.0 の `lhpdf620.htm`）：戻り項目の一方が集団項目なら、もう一方は同じ大きさの集団項目か英数字項目です。HRLHLHPDF620 によれば、これらの規則は `INVOKE`、関数、プログラム プロトタイプのある `CALL` で検査されます。呼び出し規則には触れていません。
+  - Enterprise Developer と Visual COBOL 9.0（日本語）の GUID-96D1FF11、`JAVA-CALLABLE` 用のネイティブ プログラム：`PROCEDURE DIVISION USING LTABLE1 BY VALUE LINT1 RETURNING LTABLE2`。Java はこれを `int[]` として受け取ります。LTABLE2 の記述は省かれているので、表であることは名前と Java の型から読み取ったものです。
+  - HRLHLHPDF804（`CALL`）：`GIVING` の項目は、返される値の大きさ、型、用途を持ちます。HRLHLHPDF907：`GOBACK GIVING` の項目は 8 バイト以下です。どちらも数字であることを求めていません。
+  - 呼び出し規則のページ（HHMXCHMIXL19、`prenvi`）は字類について何も述べていません。`prcblr` のライブラリ ルーチンが返すのは数字だけです。
+- 標準の規則で、`CALL` の `GIVING` または `RETURNING` の後の数字でない項目は実行できます（T0661）。`CALL` についての上の文には従いません。これは RM/COBOL からの移行についてのもので、言語を定める言語リファレンスには、読んだどの版（Object COBOL 4.1 から Visual COBOL 12.0）にもそのような規則がありません：
+  - HRLHLHPDF804：項目は、値がシステム領域で必要とする数の文字位置と、"the type and usage that is implied for the returned value by the manner in which the value was returned from the called program" を持ちます。HRLHLHPDF907 は `GOBACK GIVING` の項目について同じことを述べています。
+  - HRLHLHPDF620S007 と HRLHLHPDF620S008：集団項目は同じ大きさの英数字項目と、基本項目は同じ記述の基本項目と、オブジェクト参照はオブジェクト参照と対応します。
+  - 大きさ："exceeding the maximum allowed size of the system area for a particular run time environment may result in the system becoming catastrophically corrupt"（HRLHLHDPF602）。領域は通常ポインタの大きさです（HRLHLHPDF804）。それより大きい数字でない項目は `UCA022` です。
+  - 値の渡り方：システム領域を通り、`RETURN-CODE` が変わるのは `GIVING` がないときだけです（HRLHLHPDF804）。
+  - 見出しの項目がだれの記憶域か：`CALL` または `INVOKE` の `RETURNING` の後の項目の記憶域です。数字でもほかの項目でも同じです。それを設定しないプログラムからは、その項目がもともと持つ値が見え、値はそのまま残ります。
+    - HRLHLHDPF602："Note that, in COBOL, the storage for the returning item is allocated in the activating source unit. The activated element contains only a formal description in its linkage section." プログラム、関数、メソッドの一般規則で、条件はありません。この文がある版：Server Express 4.0 SP2、5.0、5.1、Net Express 5.0、5.1、Studio Enterprise Edition 6.0、Enterprise Developer と Visual COBOL の 2.1 から 11.0。
+    - この文がない版：Object COBOL 4.1、Net Express 3.0 から 4.0、Mainframe Express 2.5 と 3.0、Server Express 1.0 から 4.0 SP1。Net Express 3.0 からは、Linkage Section のページ（HRLHLHPDF307、以前は `lrpdf3.htm`）が仮パラメータと戻り項目について同じことを述べています："No storage is allocated for data items defined in the Linkage Section"。参照は "by equating the reference in the activated runtime element to the location used in the activating runtime element" によって解決されます。これに反するページはないので、どの版も同じ動作です。
+    - `OCCURS DEPENDING ON` のある項目の大きさ："For an operand that is described as a variable-occurrence data item, the maximum length is used"（HRLHLHPDF620S007）。
+  - C の関数：戻り値は `RETURNING` の項目に入ります（Server Express 2.0 の `printf`）。EAX で、8 バイトの構造体なら EDX と EAX で、浮動小数点ならコプロセッサのスタックで戻ります（Object COBOL 4.1）。ここで代わりに実行するのは入力の記述が示すプログラムだけで、記述された値を項目に入れます。
+  - ウェブの検索は下のもので、`RETURNING` と `GIVING` も検索語に含んでいます。
+- 実行時システム：12.0 の iik1742952253329 では、XML Extensions が標準の規則、RM/COBOL 互換のライブラリ ルーチンが 1024 です。sjz1742952238557 では、`CALL "SYSTEM"` が RM/COBOL と互換になるのは 1024 のときだけです。ほかのルーチンを述べるページはありません。
+- RM/COBOL：Language Reference 12、pp. 190-191 と 283：見出しに `GIVING` がなければ `CALL` の項目は値を保ち、`CALL` になければ見出しの項目は省略になります。
+- ウェブ、2026-12-26、英語、日本語、中国語。規則 1024 を `RETURNING`、`GIVING`、RM/COBOL、`DEFAULTCALLS` とともに検索：
+  - Yahoo! JAPAN：docs.rocketsoftware.com の「Compiling RM/COBOL Programs Without DIALECT"RM"」と amc.rocketsoftware.co.jp の目次 2 件。ライブラリ ルーチンについては iik1742952253329 のページだけ。日本語ではエラー メッセージのページだけ。中国語では何もありません。
+  - Bing：結果がないか、COBOL と関係のない結果。
+  - Google は CAPTCHA（429）、DuckDuckGo は画像の確認を返しました。どちらも回避していません。

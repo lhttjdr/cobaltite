@@ -419,15 +419,16 @@ fn described_beyond_ascii_refused_hrcdrhcdir1t() {
 }
 
 /// More kinds of what the description gives with CHARSET"EBCDIC" (HRCDRHCDIR1T; prnals 8.11): a JUSTIFIED RIGHT
-/// item gets EBCDIC spaces before the text, what a program returns into a zoned item has EBCDIC digits (a text cannot be
-/// returned: RETURNING an item which is not a number is refused for Micro Focus), and `{ hex = … }` is put as it is.
+/// item gets EBCDIC spaces before the text, what a program returns into a zoned item has EBCDIC digits and into an
+/// alphanumeric one EBCDIC characters (HRLHLHPDF804), and `{ hex = … }` is put as it is.
 #[test]
 fn described_justified_returning_and_bytes_hrcdrhcdir1t() {
     let data = "01 J PIC X(4) JUSTIFIED RIGHT.\n01 H PIC X(4).\n01 R PIC S9(3).\n01 RX REDEFINES R PIC X(3).";
     let procedure = "    CALL 'SUB' USING J H RETURNING R\n    IF J = X'4040C1C2' DISPLAY 'JUSTIFIED' END-IF\n\
-                     \x20   IF H = X'41424344' DISPLAY 'BYTES' END-IF\n    IF RX = X'F0F1D2' DISPLAY 'RETURNED' END-IF\n    DISPLAY J '|'";
-    let toml = "[[calls]]\nprogram = 'SUB'\nreturning = -12\n[calls.sets]\nJ = 'AB'\nH = { hex = '41424344' }";
-    assert_eq!(shown_described(&source(EBCDIC, data, procedure, ""), toml), "JUSTIFIED\nBYTES\nRETURNED\n  AB|\n");
+                     \x20   IF H = X'41424344' DISPLAY 'BYTES' END-IF\n    IF RX = X'F0F1D2' DISPLAY 'RETURNED' END-IF\n    DISPLAY J '|'\n\
+                     \x20   CALL 'BACK' RETURNING H\n    IF H = X'C1C24040' DISPLAY 'TEXT' END-IF";
+    let toml = "[[calls]]\nprogram = 'SUB'\nreturning = -12\n[calls.sets]\nJ = 'AB'\nH = { hex = '41424344' }\n[[calls]]\nprogram = 'BACK'\nreturning = 'AB'";
+    assert_eq!(shown_described(&source(EBCDIC, data, procedure, ""), toml), "JUSTIFIED\nBYTES\nRETURNED\n  AB|\nTEXT\n");
 }
 
 /// `rest = "initialized"` gives a parameter EBCDIC spaces and zoned zeros, X"40" and X"F0" (HRCDRHCDIR1T; prnals 8.11).

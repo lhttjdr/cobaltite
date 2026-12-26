@@ -1,0 +1,8 @@
+T [ab  ]
+G [a][b  ]
+E [a/bc]
+T [wxyz]
+G [w][xyz]
+RC 003
+HEADTEXT gives back LT, which is not described as S
+!not here

@@ -108,7 +108,9 @@ writes LLVM IR as text. What the generated code does itself:
   copy, `@first<n>`, which they are made anew from after they came back.
 - **What each call has of its own.** `LOCAL-STORAGE`, the item after `RETURNING` in the header,
   and the copies `BY CONTENT` and `BY VALUE` which a `RECURSIVE` program makes for the programs
-  it calls are `Program::local`: as at first in every call, and of each call of its own.
+  it calls are `Program::local`: as at first in every call, and of each call of its own. For Micro Focus the item after
+  `RETURNING` is instead one more parameter, the item of the `CALL` or `INVOKE` (HRLHLHDPF602,
+  `Program::returning_storage`); its own storage serves only a method which the class library calls.
   - After `cbl_enter`, `cbl_activation` makes them as at first from `@first<n>`: in `@m<n>` for
     a call of a program which is not active, and in storage of the runtime for a call of a
     `RECURSIVE` one which comes before the program came back.
@@ -155,7 +157,8 @@ writes LLVM IR as text. What the generated code does itself:
     the interpreter's function (`cobaltite_ir::passed`), and so is whether `RETURNING` goes with
     the program (`cobaltite_ir::check_returning`); where they do not, the code ends the run with
     the interpreter's message.
-  - With `RETURNING` what the program gives back is moved to its item, as with `MOVE`; else the
+  - With `RETURNING` what the program gives back is moved to its item, as with `MOVE`,
+    but for Micro Focus, where both are the same storage; else the
     RETURN-CODE of the program which was called becomes that of the caller.
   - Whether a program has come back, was called, and is to start anew is kept in the runtime:
     - `cbl_calls` ends the run for a program which is called before it came back unless it is
@@ -497,6 +500,7 @@ runtime checks, as a program and its runtime have to be of the same version of c
 | `cbl_receive`, `cbl_message_count`, `cbl_send_advances`, `cbl_send_lines`, `cbl_send`, `cbl_purge`, `cbl_switch_paths` | The communication module, with `cobaltite_mcs::cd`, which the interpreter uses too. The program gives the area of the CD; its name and direction are in the metadata. The number of lines of `ADVANCING` is only evaluated when they count, as `cbl_send_advances` tells for an item at the end. |
 | `cbl_is_new`, `cbl_initial_cd` | The area of a CD with `INITIAL` when its program is made anew; in the program which the run starts with it tells what the run was started for. |
 | `cbl_find_program`, `cbl_no_program`, `cbl_calls`, `cbl_enter`, `cbl_came_back`, `cbl_leave`, `cbl_cancel` | `CALL` and `CANCEL`, with `cobaltite_runtime::programs`, which the interpreter uses too. `cbl_came_back` is after what the program gives back was taken, `cbl_leave` after it was put where it goes. |
+| `cbl_with_1024` | Before a `CALL` of a name in an item, which no program has, with the call convention 1024 of Micro Focus: ends the run if it is a routine of the run-time system (`UCA021`), as `cobaltite_description::services` tells the interpreter too. |
 | `cbl_activation`, `cbl_local` | What each call of a program has of its own: making it as at first for a call, and where the last call which has not come back has it. |
 | `cbl_reverse` | The bytes of a copy `BY VALUE` in the other order. |
 | `cbl_get_address`, `cbl_put_address`, `cbl_address_of`, `cbl_based`, `cbl_based_address`, `cbl_moved_address`, `cbl_allocate`, `cbl_free`, `cbl_forget_copy`, `cbl_beyond_address`, `cbl_storage_gone`, `cbl_program_address`, `cbl_called` | Pointers, see above. |

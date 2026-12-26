@@ -198,7 +198,9 @@ impl Translator<'_> {
         // not be numbers when it is called (run.invalid-zoned), and of which a BY CONTENT copy
         // may only have a part. They are read only where the program reads them, as in the
         // interpreter, so it is an area.
-        for n in 0..self.ir.parameters.len() {
+        // [MF] So is the item of RETURNING, which has the bytes of the one of the CALL or INVOKE, unless the
+        // program sets it first.
+        for n in 0..=self.ir.parameters.len() {
             let Some(item) = crate::sharing::parameter_of(p, self.ir, n) else { continue };
             let is_value = self.ir.by_value.get(n).is_some_and(Option::is_some);
             let mut zoned = HashSet::new();
@@ -211,7 +213,8 @@ impl Translator<'_> {
             // CALL (run.data-without-value), unless the program sets them all first: then it
             // reads none of the bytes of the argument (`sets_parameter_first`).
             let has_packed = self.has_packed(item) && !self.sets_parameter_first(n);
-            if used.contains(&item) && !is_value && (!zoned.is_empty() || has_packed) {
+            let has_zoned = !zoned.is_empty() && (n < self.ir.parameters.len() || !self.sets_parameter_first(n));
+            if used.contains(&item) && !is_value && (has_zoned || has_packed) {
                 self.add_views(item, in_use.get(&item).cloned().unwrap_or(vec![item]));
                 self.fields.areas.tested.extend(zoned);
             }

@@ -276,10 +276,10 @@ impl Lowerer<'_> {
                 let otherwise = edge(self, Some("go-to:other".into()), otherwise);
                 End::Switch { on, targets, otherwise }
             }
-            (End::Call { program, arguments, returning, then, otherwise: Some(otherwise) }, Cases::Two(y, n)) => {
+            (End::Call { program, arguments, returning, convention, then, otherwise: Some(otherwise) }, Cases::Two(y, n)) => {
                 let otherwise = Some(edge(self, y, otherwise));
                 let then = edge(self, n, then);
-                End::Call { program, arguments, returning, then, otherwise }
+                End::Call { program, arguments, returning, convention, then, otherwise }
             }
             (end, _) => end,
         }
@@ -2124,7 +2124,7 @@ impl Lowerer<'_> {
         if self.rules.by_value != ByValue::SystemArea || self.is_method() {
             return unsupported(s);
         }
-        if self.returning.is_some() {
+        if self.returning.is_some() || self.returning_is_first && self.has_giving {
             return error(given, "a program with RETURNING in its header cannot give back anything else");
         }
         // The area has the size of an address (HRLHLHPDF804), and is COMP-5 of that size,

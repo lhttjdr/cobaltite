@@ -22,6 +22,8 @@ pub(crate) struct Header {
     pub returning: Option<ItemId>,
     /// See [`Program::has_giving`].
     pub has_giving: bool,
+    /// See [`Program::returning_is_first`].
+    pub returning_is_first: bool,
 }
 
 /// How the arguments of a phrase are passed.
@@ -131,10 +133,12 @@ pub fn system_area(program: &Program) -> std::result::Result<(usize, Number), St
 /// [MF] With NOPARAMCOUNTCHECK a program has to be called with all the parameters of its USING (HRCDRHCDIR51):
 /// a CALL with fewer arguments is refused when it happens.
 pub fn check_parameter_count(called: &Program, arguments: usize) -> std::result::Result<(), String> {
-    let parameters = called.parameters.len();
-    if called.checks_parameter_count || arguments >= parameters {
+    if called.checks_parameter_count || arguments >= called.parameters.len() {
         return Ok(());
     }
+    // With the call convention 1024 the item of RETURNING, which is not of USING, is the first of both.
+    let first = usize::from(called.returning_is_first && called.has_giving);
+    let (parameters, arguments) = (called.parameters.len() - first, arguments.saturating_sub(first));
     Err(format!(
         "not supported: {} is called with {arguments} of the {parameters} parameters of its USING, which it needs all of with \
          NOPARAMCOUNTCHECK (HRCDRHCDIR51)",
@@ -243,6 +247,13 @@ pub fn is_of_type(given: &Kind, to: &Kind, is_little_endian: bool) -> bool {
     }
 }
 
+/// Whether what goes back into an item after RETURNING is its bytes as they are, for Micro Focus: both have the same
+/// description ([`check_returning`]), and a MOVE would edit an edited item again. The item of a CALL or INVOKE of a program
+/// or method with RETURNING gets nothing at all, as both are the same storage ([`Program::returning_storage`]).
+pub fn returns_bytes(rule: ByValue, to: &Kind) -> bool {
+    rule == ByValue::SystemArea && !matches!(to, Kind::Number(_) | Kind::Floating(_) | Kind::Pointer(_) | Kind::Object)
+}
+
 /// Why `to` after GIVING or RETURNING cannot get what `program` gave back in `given`.
 pub fn not_of_type(program: &str, given: &Place, to: &Place) -> String {
     format!("{program} gives back {}, but {} after RETURNING does not have its type and usage", given.name, to.name)
@@ -253,7 +264,12 @@ impl Lowerer<'_> {
         let mut out = Header::default();
         let Some(header) = division.child_named("header") else { return unsupported(division) };
         let mut all = nodes(&header);
+        // [MF] The call convention of the program, see `conventions.rs`.
+        let convention = all.iter().position(|n| n.is_node_named("mnemonicName")).map(|i| all.remove(i));
+        out.returning_is_first = self.has_returning_first(convention.as_ref())?;
+        let bare = convention.as_ref().map_or("PROCEDURE DIVISION".to_string(), |c| format!("PROCEDURE DIVISION {}", upper(c)));
         let mut giving = None;
+        let mut first = None;
         if self.rules.by_value == ByValue::GivingByReference {
             // RM has GIVING before or after USING; alone, or first, it is read as a `using` of
             // the format of Micro Focus with GIVING.
@@ -262,10 +278,15 @@ impl Lowerer<'_> {
                 giving = Some(self.giving_in_header(&all.remove(i))?);
             }
         } else if let Some(r) = all.pop_if(|n| n.is_node_named("returning")) {
-            out.returning = Some(self.returned_by_header(&r)?);
+            let item = self.returned_by_header(&r, out.returning_is_first)?;
+            match out.returning_is_first {
+                true if self.is_method() => return self.no_returning_first(&r, "RETURNING in the header of a method"),
+                true => first = Some(item),
+                false => out.returning = Some(item),
+            }
         }
         let groups = match all.as_slice() {
-            [] if out.returning.is_some() || giving.is_some() || upper(&header).trim_end_matches(['.', ' ']) == "PROCEDURE DIVISION" => Vec::new(),
+            [] if out.returning.is_some() || first.is_some() || giving.is_some() || upper(&header).trim_end_matches(['.', ' ']) == bare => Vec::new(),
             [using] if using.is_node_named("using") && upper(using).starts_with("USING ") => nodes(using),
             _ => return unsupported(&header),
         };
@@ -282,7 +303,7 @@ impl Lowerer<'_> {
                     return unsupported(&a);
                 }
                 let item = self.linkage_item(&name)?;
-                if out.returning == Some(item) {
+                if out.returning.or(first) == Some(item) {
                     return error(&name, format!("{} cannot be a parameter and after RETURNING", upper(&name)));
                 }
                 out.parameters.push(item);
@@ -296,6 +317,10 @@ impl Lowerer<'_> {
                 return error(&node, format!("{} cannot be after USING and after GIVING", upper(&node)));
             }
             out.parameters.push(item);
+            out.has_giving = true;
+        }
+        if let Some(item) = first {
+            out.parameters.insert(0, item);
             out.has_giving = true;
         }
         Ok(out)
@@ -336,7 +361,8 @@ impl Lowerer<'_> {
         }
     }
 
-    fn returned_by_header(&self, node: &Rc<Tree>) -> Result<ItemId> {
+    /// `is_first`: with the call convention 1024 the item is a parameter, which a program in another one can have too.
+    fn returned_by_header(&self, node: &Rc<Tree>, is_first: bool) -> Result<ItemId> {
         self.needs("run.by-value", node)?;
         let name = only(node)?;
         if !upper(node).starts_with("RETURNING ") || !name.is_node_named("dataName") {
@@ -345,7 +371,7 @@ impl Lowerer<'_> {
         if self.rules.passes_integers() {
             return error(node, "not supported: RETURNING in the header, as cobc does not give its item any storage");
         }
-        if self.program.parent.is_some() && !self.is_method() {
+        if self.program.parent.is_some() && !self.is_method() && !is_first {
             return error(node, "a program in another one cannot have RETURNING");
         }
         let item = self.linkage_item(&name)?;
@@ -364,6 +390,11 @@ impl Lowerer<'_> {
             self.by_value.contains(&i).then(|| self.record(i, node).and_then(|p| self.check_by_value(p, i, node))).transpose()
         };
         let returning = self.returning.map(|i| self.record(i, &self.program.items[i].node)).transpose()?;
+        // [MF] With the call convention 1024 the item of RETURNING is the first parameter.
+        if let Some(&i) = self.parameters.first().filter(|_| self.returning_is_first && self.has_giving) {
+            let node = &self.program.items[i].node;
+            self.check_returned_item(&self.record(i, node)?, node)?;
+        }
         Ok((self.parameters.iter().map(by_value).collect::<Result<_>>()?, returning))
     }
 
@@ -545,8 +576,12 @@ impl Lowerer<'_> {
         self.needs("run.program-names", s)?;
         let (mut program, mut arguments) = (None, Vec::new());
         let (mut failed, mut called, mut returning) = (None, None, None);
+        // [MF] The call convention of this CALL, see `conventions.rs`.
+        let convention = nodes(s).into_iter().find(|n| n.is_node_named("mnemonicName"));
+        let returning_is_first = self.has_returning_first(convention.as_ref())?;
         for n in nodes(s) {
             match n.name().unwrap_or_default() {
+                "mnemonicName" if self.is_micro_focus() => {}
                 "programName" => program = Some(self.called_program(&only(&n)?)?),
                 "using" => {
                     for group in nodes(&n) {
@@ -571,13 +606,16 @@ impl Lowerer<'_> {
                 }
                 "onException" | "onOverflow" if nodes(&n).len() == 1 => failed = Some(part(&n, "nestedStatements")?),
                 "notOnException" => called = Some(part(&n, "nestedStatements")?),
-                "giving" => returning = Some(self.returning_phrase(&n)?),
+                "giving" => returning = Some(self.returning_phrase(&n, returning_is_first)?),
                 "end" => {}
                 _ => return unsupported(&n),
             }
         }
         let Some(program) = program else { return unsupported(s) };
         if let Operand::Text(number) = &program {
+            if returning_is_first && number.as_slice() == [0xAF] {
+                return self.no_returning_first(s, "CALL X\"AF\", a routine of the run-time system,");
+            }
             if self.call_for_screen(number, &arguments, s)? {
                 return Ok(());
             }
@@ -596,7 +634,11 @@ impl Lowerer<'_> {
         let then = if called.is_some() { self.block() } else { after };
         let otherwise = failed.is_some().then(|| self.block());
         self.cases = Some(crate::statements::Cases::both("exception", "not-exception"));
-        self.end(End::Call { program, arguments, returning, then, otherwise }, s, after);
+        let end = match &returning {
+            Some(Returning::Item(place)) if returning_is_first => self.end_of(place),
+            _ => None,
+        };
+        self.end(End::Call { program, arguments, returning, convention: Convention { returning_is_first, end }, then, otherwise }, s, after);
         self.body(then, called, after, s, context);
         self.body(otherwise.unwrap_or(after), failed, after, s, context);
         Ok(())
@@ -613,7 +655,8 @@ impl Lowerer<'_> {
         }
     }
 
-    fn returning_phrase(&self, n: &Rc<Tree>) -> Result<Returning> {
+    /// `is_first`: with the call convention 1024 (`conventions.rs`).
+    fn returning_phrase(&self, n: &Rc<Tree>, is_first: bool) -> Result<Returning> {
         self.needs("run.by-value", n)?;
         if n.has_child("omitted") {
             return Ok(Returning::Nothing);
@@ -622,6 +665,10 @@ impl Lowerer<'_> {
         // For Micro Focus a SET ADDRESS OF from the system area, which the program which is
         // called has to have given an address (HRLHLHPDF804).
         if name.is_node_named("addressOf") && self.rules.by_value == ByValue::SystemArea {
+            if is_first {
+                let place = format!("not supported: {} with the call convention 1024, by which its item is the first parameter (HHMXCHMIXL19), as an address comes back in the system area (HRLHLHPDF804)", text_of(n));
+                return error(n, crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UCA020", &self.program.settings.rules.unspecified), &place));
+            }
             let Some(pointer) = self.pointer_target(&name)? else { return unsupported(n) };
             return Ok(Returning::Item(pointer));
         }
@@ -635,6 +682,12 @@ impl Lowerer<'_> {
             }
             return Ok(Returning::Item(p));
         }
+        // An object reference gets that of the header, which is one too (HRLHLHPDF620S008).
+        if self.rules.by_value == ByValue::SystemArea {
+            if let Some(object) = self.object_target(&name)? {
+                return Ok(Returning::Item(object));
+            }
+        }
         let to = self.target(&name)?;
         if to.part.is_some() {
             return error(&name, format!("a part of {} cannot be after RETURNING", to.name));
@@ -642,13 +695,31 @@ impl Lowerer<'_> {
         if self.rules.passes_integers() && !matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) {
             return error(&name, format!("{} after RETURNING has to be a number", to.name));
         }
-        // Micro Focus: HRLHLHPDF804 wants the item to have the type of what is given back, but
-        // the page on programs of RM/COBOL without DIALECT"RM" (GUID-DE0AF376 of Visual COBOL
-        // 8.0) says that it has to be a number. As the pages do not agree, others are refused.
-        if self.rules.by_value == ByValue::SystemArea && !matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) {
-            return error(&name, format!("not supported: {} after GIVING, which is not a number, as the manual does not agree with itself there", to.name));
+        if self.rules.by_value == ByValue::SystemArea && !is_first && !matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) {
+            self.check_nonnumeric(&to, &name)?;
+            // "For an operand that is described as a variable-occurrence data item, the maximum length is used"
+            // (HRLHLHPDF620S007).
+            return Ok(Returning::Item(Place { cut: None, ..to }));
         }
         Ok(Returning::Item(to))
+    }
+
+    /// An item after GIVING or RETURNING of a CALL which is not a number, for Micro Focus with the standard call
+    /// convention. HRLHLHPDF804 and HRLHLHDPF602 have no rule for its class: it has the type and usage of what the program
+    /// gives back, or is described as the item after RETURNING of its header (HRLHLHPDF620S007, HRLHLHPDF620S008). That it
+    /// has to be a number tells only the page on moving programs from RM/COBOL (sjz1742952238557, GUID-DE0AF376), which is
+    /// not followed against the language reference. The value comes back in the system area, which has the size of an
+    /// address: with a longer item "the system" may become "catastrophically corrupt" (HRLHLHDPF602), the point UCA022.
+    fn check_nonnumeric(&self, to: &Place, name: &Rc<Tree>) -> Result<()> {
+        let Some(size) = self.address_size() else { return error(name, "the length of addresses is not known") };
+        if to.slides.as_ref().is_some_and(|s| !s.size.is_empty()) {
+            return error(name, format!("not supported: {} after RETURNING, as an OCCURS DEPENDING ON in it moves what comes after it", to.name));
+        }
+        if to.size > size {
+            let place = format!("not supported: {} after RETURNING, which is not a number and has {} bytes, more than the {size} of the system area in which it comes back (HRLHLHPDF804, HRLHLHDPF602)", to.name, to.size);
+            return error(name, crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UCA022", &self.program.settings.rules.unspecified), &place));
+        }
+        Ok(())
     }
 
     /// `size` is that of SIZE, which only follows something BY VALUE.

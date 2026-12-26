@@ -80,14 +80,47 @@ For Micro Focus, from its Language Reference:
   gets the area as a `MOVE` of `COMP-5` of its size. When the program comes back, the item
   needs the type and usage of what it gave back: `COMP-5` for an integer or `RETURN-CODE`, `USAGE POINTER`
   for `ADDRESS OF`, else those of the item after `GIVING`. Of numbers only the usage counts. Otherwise the run
-  stops with an error. `COMP-5` and `COMP-X` are told apart by the order of their bytes, so not on a machine with the highest byte first. An item which is not a number is refused: HRLHLHPDF804 has it take the type of what is given back, but the page on programs of RM/COBOL without `DIALECT"RM"` (GUID-DE0AF376 of Visual COBOL 8.0) says that it has to be a number, and no other page here tells more. With a program which has `RETURNING` it is as for IBM.
+  stops with an error. `COMP-5` and `COMP-X` are told apart by the order of their bytes, so not on a machine with the highest byte first. With a program which has `RETURNING` both items need the same description, as for IBM.
+- The item of `RETURNING` in the header of a program or method is the storage of the item after `RETURNING` of the `CALL` or `INVOKE`: "the storage for the returning item is allocated in the activating source unit" (HRLHLHDPF602; HRLHLHPDF307 in older versions; [evidence](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)). This is so for numbers and other items, in all versions (T0661):
+  - The called program finds the value which the item had, also in a second call and in a recursive one. If it does not set the item, that stays as it is.
+  - What it puts there is there at once, also under another name: the same item after `USING`, or data of the object which a method uses.
+  - An occurrence of a table is found before the program runs, whatever that does to the subscript.
+  - A method which the class library calls has storage of its own for the item, as no `CALL` or `INVOKE` gives one.
+  - Compiled programs do the same. Java has one storage where the program can see the item by another name: the same item after `USING BY REFERENCE`, an `EXTERNAL` item, data of an object. Otherwise it copies the item before the call and after it, so what a program reaches through a pointer changes only after the call. Object references of an `INVOKE` are always copied: the same one after `USING` and `RETURNING` is refused, unless the method uses the parameter only before it sets what it returns.
+- The item after `GIVING` or `RETURNING` of a `CALL` need not be a number (T0661):
+  - It gets the bytes of what is given back, and `RETURN-CODE` stays as it was. With `RETURNING` in the header both items have the same description, or one is a group and the other alphanumeric characters of the same size (HRLHLHPDF620S007, HRLHLHPDF620S008). Otherwise the run ends at the `CALL`.
+  - A longer item than the system area, 4 bytes, or 8 with addresses of 8 bytes, is refused before the run ([UCA022](../../unspecified-behaviour.md#registered-points)). An item with an `OCCURS DEPENDING ON` has its maximum length (HRLHLHPDF620S007); one in which the table moves what comes after it (`ODOSLIDE`) is refused, as its bytes then have no fixed places.
+  - sjz1742952238557 (GUID-DE0AF376), on moving from RM/COBOL, wants a number there except with the convention 1024. It is not followed, as the Language Reference has no such rule ([evidence](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)).
+  - Compiled programs do the same. Items of class `NCHAR` are done, and those with `USAGE NATIONAL` refused, as everywhere. Java refuses items of DBCS characters and object references, and descriptions which differ, before the run.
 - `CALL ... GIVING ADDRESS OF` sets the address of a record of the `LINKAGE SECTION` to what is in the
   system area, which has to be an address.
 - The Java translation gives back and gets all of this through the system area, except that `RETURN-CODE` from
   what is not an integer, such as an alphanumeric item after `GIVING`, is refused.
 
-With `RETURNING`, `RETURN-CODE` is not changed by the `CALL`. What the other program returns is `LOW-VALUES` until
-that sets it, as the manual of IBM leaves it undefined. Using a parameter which is `OMITTED` is an error, and
+### The call convention 1024
+
+With the call convention 1024 of Micro Focus the item of `RETURNING` or `GIVING` of the `CALL` is passed as the first parameter, `BY REFERENCE`, before those of `USING`: "The first parameter is always the RETURNING item for the CALL" (HHMXCHMIXL19 of Enterprise Developer 2.1 to 11.0, rmz1742952253454 of 12.0). `run` and compiled programs do so since T0595.
+
+- Which convention counts:
+  - the mnemonic name of `CALL-CONVENTION` in the `CALL` (HRLHLHPDF804) or in the `PROCEDURE DIVISION` header (HRLHLHDPF602); the names of a program count for those in it too (HRLHLHPDF205);
+  - else that of `DEFAULTCALLS` (HRCDRHCDIR2M), 0 by default; without a value it is the one which the header names.
+- What it changes:
+  - the called program finds the value which the item had, and what it puts there is there at once;
+  - the item of the `CALL` can be of any type (sjz1742952238557) and of any size;
+  - `RETURN-CODE` of the caller stays as it is, as with every `GIVING` (HRLHLHPDF804);
+  - without `RETURNING` on both sides nothing differs from the standard convention.
+- With 1024 the item in the header has to be a number, a pointer or an object reference. Others are refused before the run: "Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)" (sjz1742952238557, on programs without `DIALECT"RM"`). Prototypes are not supported yet (T0657), and `DIALECT"RM"` is refused itself. With the standard convention that page is not followed ([why](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)), and the item can be of any class: the Language Reference limits only that of `BY VALUE` items (HRLHLHDPF602) and has rules for groups after `RETURNING` (HRLHLHPDF620S007).
+- Of the 16 bits only 0 and 1024 are taken. The other bits, alone or with 1024, are refused where a `CALL`, a header or `DEFAULTCALLS` has them. 1024 is refused before Enterprise Developer and Visual COBOL 2.1.
+- The versions:
+  - the books of 2.1 to 2.3 tell of bit 10 "when RM(GIVING) is used" (in Japanese); from 2.3 Update 1 on there is no such condition. It is read without the condition for all of them, as nothing else is told of the bit;
+  - Object COBOL 4.1 and Server Express 2.0 have bit 10 as reserved (`prenvi`). For Net Express 4.0 to 5.1 and Server Express 4.0 to 5.1 the page was not found: that it is reserved there too is inferred.
+- What no page settles is refused: `RETURNING` on one side only (`UCA018`), another convention in the called program (`UCA019`), `RETURNING ADDRESS OF` (`UCA020`) and the run-time system (`UCA021`); see [Registered points](../../unspecified-behaviour.md#registered-points).
+- The Java translation refuses 1024: Micro Focus has `DEFAULTCALLS` for native COBOL only (HRCDRHCDIR2M).
+
+### `RETURN-CODE` and omitted parameters
+
+With `RETURNING`, `RETURN-CODE` is not changed by the `CALL`. For IBM what the other program returns is `LOW-VALUES` until
+that sets it, as the manual leaves it undefined; for Micro Focus it is what the item of the `CALL` has ([above](#by-value-and-returning)). Using a parameter which is `OMITTED` is an error, and
 `SIZE` and `UNSIGNED` in a `CALL` are not supported. The condition `IF X IS OMITTED` is refused by the rules of IBM
 ([below](#the-omitted-argument-condition)).
 

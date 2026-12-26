@@ -158,24 +158,27 @@ fn giving() {
 
 /// GIVING of other items puts their bytes into the system area (HRLHLHPDF804): the item after
 /// GIVING of the CALL gets them if it has the same type and usage, else the program ends, and
-/// RETURN-CODE gets them as a MOVE of what was given.
+/// RETURN-CODE gets them as a MOVE of what was given. An item which is not a number is one of them (HRLHLHPDF907).
 #[test]
 fn giving_other_items() {
     let data = "01 B PIC S9(9) BINARY VALUE 258.\n01 D PIC S9(4) VALUE -12.\n01 P PIC S9(7) COMP-3 VALUE 1234567.\n\
-                01 T PIC X(4) VALUE 'abcd'.\n01 F COMP-1 VALUE 1.5.\n01 R PIC S9(9) COMP-5.\n01 E PIC -9(10).\n01 Z PIC 9.";
+                01 T PIC X(4) VALUE 'abcd'.\n01 F COMP-1 VALUE 1.5.\n01 R PIC S9(9) COMP-5.\n01 E PIC -9(10).\n01 Z PIC 9.\n01 G.\n   05 G1 PIC X.\n   05 G2 PIC X(3).";
     let main = "CALL 'GIVEB' GIVING B DISPLAY B CALL 'GIVEB' MOVE RETURN-CODE TO E DISPLAY E \
                 CALL 'GIVED' GIVING D DISPLAY D CALL 'GIVED' MOVE RETURN-CODE TO E DISPLAY E \
                 CALL 'GIVEP' GIVING P MOVE P TO E DISPLAY E CALL 'GIVEP' MOVE RETURN-CODE TO E DISPLAY E \
                 CALL 'GIVEF' GIVING F DISPLAY F \
+                CALL 'GIVET' GIVING T DISPLAY T '|' CALL 'GIVEU' GIVING T DISPLAY T '|' IF T = 'u' DISPLAY 'SAME' END-IF \
+                CALL 'GIVET' GIVING INTO G DISPLAY G '|' G2 '|' \
                 MOVE 1 TO Z CALL 'MIXED' USING BY VALUE Z GIVING B DISPLAY B \
                 MOVE 2 TO Z CALL 'MIXED' USING BY VALUE Z GIVING R DISPLAY R \
                 MOVE 1 TO Z CALL 'MIXED' USING BY VALUE Z MOVE RETURN-CODE TO E DISPLAY E \
                 MOVE 0 TO Z CALL 'MIXED' USING BY VALUE Z MOVE RETURN-CODE TO E DISPLAY E \
                 MOVE 0 TO RETURN-CODE STOP RUN.";
     let sub = |name: &str, procedure: &str| program(name, "01 B PIC S9(9) BINARY VALUE 77777.\n01 D PIC S9(4) VALUE -345.\n\
-        01 P PIC S9(7) COMP-3 VALUE -7654321.\n01 T PIC X(4) VALUE 'wxyz'.\n01 F COMP-1 VALUE -0.25.", "01 L PIC 9.", "", procedure);
+        01 P PIC S9(7) COMP-3 VALUE -7654321.\n01 T PIC X(4) VALUE 'wxyz'.\n01 U PIC X(4) VALUE 'u'.\n01 F COMP-1 VALUE -0.25.", "01 L PIC 9.", "", procedure);
     let subs = || vec![
         sub("GIVET", "GOBACK GIVING T."),
+        sub("GIVEU", "GOBACK GIVING U."),
         sub("GIVEB", "GOBACK GIVING B."),
         sub("GIVED", "GOBACK GIVING D."),
         sub("GIVEP", "GOBACK GIVING P."),
@@ -192,11 +195,172 @@ fn giving_other_items() {
         // Not of the same type and usage: the program ends, as in the interpreter.
         with("GIVM1", "CALL 'GIVET' GIVING R DISPLAY 'NO' STOP RUN."),
         with("GIVM2", "MOVE 2 TO Z CALL 'MIXED' USING BY VALUE Z GIVING B DISPLAY 'NO' STOP RUN."),
+        with("GIVM4", "CALL 'GIVEB' GIVING T DISPLAY 'NO' STOP RUN."),
         with("GIVM", main),
     ];
     check_groups_by("mf-giving-items", &groups, &[], Dialect::MicroFocus);
     let errors = translated_together(&with("GIVM3", "CALL 'GIVET' STOP RUN."), Dialect::MicroFocus).map(|_| ()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("RETURN-CODE from what GGIVM3T gives back, T, which is not an integer")), "{errors:?}");
+}
+
+/// An item which is not a number after RETURNING of the CALL gets the one of the header, of the same description
+/// (HRLHLHPDF804, HRLHLHPDF620S007, HRLHLHPDF620S008), with its bytes. Refused before the run: other descriptions, national
+/// characters, object references, and more than the system area has (UCA022, HRLHLHDPF602), at each level.
+#[test]
+fn nonnumeric_items_of_headers_hrlhlhpdf804_hrlhlhpdf620s007_uca022() {
+    let main = |id: &str, item: &str, sub: &str| program(id, &format!("01 R {item}."), "", "", &format!("CALL '{sub}' RETURNING R DISPLAY R '|' STOP RUN."));
+    let sub = |id: &str, item: &str, set: &str| program(id, "01 W PIC X.", &format!("01 L {item}."), "RETURNING L", &format!("{set} GOBACK."));
+    let group = ".\n   05 G1 PIC X.\n   05 G2 PIC X(3)";
+    let pairs = [
+        ("PIC X(4)", "PIC X(4)", "MOVE 'ab' TO L"),
+        (group, "PIC X(4)", "MOVE 'abcd' TO L"),
+        ("PIC X(4)", group, "MOVE 'abcd' TO L"),
+        ("PIC X/XX", "PIC X/XX", "MOVE 'abc' TO L"),
+        ("PIC -9.9", "PIC -9.9", "MOVE -1.5 TO L"),
+    ];
+    let groups: Vec<Vec<String>> = pairs.iter().enumerate().map(|(i, (to, from, set))| vec![main(&format!("NONM{i}"), to, &format!("NONS{i}")), sub(&format!("NONS{i}"), from, set)]).collect();
+    check_groups_by("mf-returning-nonnumeric", &groups, &[], Dialect::MicroFocus);
+
+    let refused = |to: &str, from: &str, level: Option<&str>, expected: &str| {
+        let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+        if let Some(level) = level {
+            rules.unspecified.take(level).unwrap();
+        }
+        let group = [program("NONMR", &format!("01 R {to}."), "", "", "CALL 'NONSR' RETURNING R STOP RUN."), sub("NONSR", from, "CONTINUE")];
+        let errors = common::with_rules(rules, || translated_together(&group, Dialect::MicroFocus)).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{to} {from} {level:?}: {errors:?}");
+    };
+    refused("PIC X(4)", "PIC 9(4)", None, "CALL of NONSR with BY VALUE or RETURNING where its header has something else");
+    // For Micro Focus the lowering refuses national items; for NCHAR items see `nchar_items_refused_hrlhlhedbc0o`.
+    refused("PIC N(2) USAGE NATIONAL", "PIC N(2) USAGE NATIONAL", None, "USAGE NATIONAL or DISPLAY-1, as they are only for IBM");
+    refused("OBJECT REFERENCE", "OBJECT REFERENCE", None, "CALL of NONSR with R after RETURNING, which is an object reference");
+    for level in [None, Some("measured"), Some("unguaranteed")] {
+        refused("PIC X(5)", "PIC X(5)", level, "R after RETURNING, which is not a number and has 5 bytes, more than the 4 of the system area in which it comes back (HRLHLHPDF804, HRLHLHDPF602) (UCA022 ");
+    }
+}
+
+/// The item of RETURNING of the header is the storage of the one of the CALL (HRLHLHDPF602, HRLHLHPDF307): Java copies it
+/// before the CALL and after it. A program which does not set it finds its value and leaves it, also bytes which are no
+/// number; one reads it first, called twice; and recursion.
+#[test]
+fn the_item_of_returning_is_that_of_the_call_hrlhlhdpf602_hrlhlhpdf307() {
+    let data = "01 T PIC X(4) VALUE 'old'.\n01 E PIC X/XX.\n01 R PIC 9(5) VALUE 11.\n01 K PIC S9(5) COMP-3 VALUE -77.\n01 C PIC S9(9) COMP-5 VALUE 123.\n\
+                01 X PIC X(5) VALUE 'a b'.\n01 Z REDEFINES X PIC 9(5).\n01 V.\n   05 V1 PIC X.\n   05 V2 PIC X OCCURS 1 TO 3 DEPENDING ON N.\n\
+                01 N PIC 9(3) VALUE 1.\n01 A PIC 9(3) VALUE 2.\n01 S PIC 9(3) VALUE 50.\n01 NAM PIC X(8) VALUE 'RSADDS'.";
+    let main = "CALL 'RSKEEPT' RETURNING T DISPLAY '[' T ']' MOVE 'old' TO E CALL 'RSKEEPE' RETURNING E DISPLAY '[' E ']' \
+                CALL 'RSKEEPK' RETURNING K IF K = -77 DISPLAY 'K kept' END-IF CALL 'RSKEEPC' RETURNING C IF C = 123 DISPLAY 'C kept' END-IF \
+                CALL 'RSKEEPR' RETURNING Z DISPLAY '[' X ']' CALL 'RSADDS' USING A RETURNING R CALL NAM RETURNING R DISPLAY R \
+                CALL 'RSSETT' RETURNING V MOVE 3 TO N DISPLAY '[' V ']' CALL 'RSDOWN' USING A RETURNING S DISPLAY S STOP RUN.";
+    let keep = |id: &str, item: &str, procedure: &str| program(id, "01 W PIC X.", &format!("01 L {item}."), "RETURNING L", &format!("{procedure} GOBACK."));
+    let down = "IDENTIFICATION DIVISION.\nPROGRAM-ID. RSDOWN.\nDATA DIVISION.\nLOCAL-STORAGE SECTION.\n01 K PIC 9(3).\nLINKAGE SECTION.\n01 P PIC 9(3).\n01 L PIC 9(3).\n\
+                PROCEDURE DIVISION USING P RETURNING L.\nDISPLAY P ' ' L IF P = 0 GOBACK END-IF SUBTRACT 1 FROM P MOVE P TO K\n\
+                CALL 'RSDOWN' USING P RETURNING K ADD K TO L DISPLAY L GOBACK.\nEND PROGRAM RSDOWN.\n";
+    let group = vec![
+        program("RSMAIN", data, "", "", main),
+        keep("RSKEEPT", "PIC X(4)", "DISPLAY L"),
+        keep("RSKEEPE", "PIC X/XX", "DISPLAY L"),
+        keep("RSKEEPK", "PIC S9(5) COMP-3", "IF L = -77 DISPLAY 'K' END-IF"),
+        keep("RSKEEPC", "PIC S9(9) COMP-5", ""),
+        keep("RSKEEPR", "PIC 9(5)", ""),
+        keep("RSSETT", "PIC X(4)", "MOVE 'wxyz' TO L"),
+        program("RSADDS", "01 W PIC X.", "01 L PIC 9(5).\n01 P PIC 9(3).", "USING P RETURNING L", "ADD 1 TO L DISPLAY L GOBACK."),
+        down.to_string(),
+    ];
+    let expected = "old \n[old ]\no/ld\n[o/ld]\nK\nK kept\nC kept\n[a b  ]\n00012\n00013\n00013\n[wxyz]\n002 050\n001 001\n000 000\n001\n051\n051\n";
+    assert_eq!(common::interpreted_by(&group, Dialect::MicroFocus), expected);
+    check_groups_by("mf-returning-storage", &[group], &[], Dialect::MicroFocus);
+}
+
+/// The same (HRLHLHDPF602, HRLHLHPDF307) where the called program sees more than the item. Its occurrence is found before the
+/// CALL, whatever the program does to the subscript: EXTERNAL, or an argument BY REFERENCE, which it can also only read. The
+/// same item after USING and RETURNING, and an EXTERNAL one which the program has too, are one storage in Java as well.
+#[test]
+fn the_occurrence_and_the_storage_of_returning_hrlhlhdpf602_hrlhlhpdf307() {
+    let external = "01 X IS EXTERNAL.\n   05 I PIC 9.\n01 Y IS EXTERNAL.\n   05 YN PIC 9(3).";
+    let data = format!("{external}\n01 G.\n   05 T PIC 9(3) OCCURS 3.\n01 J PIC 9 VALUE 2.\n01 N PIC 9(3) VALUE 5.\n01 K PIC S9(5) COMP-3 VALUE 5.\n01 A PIC 9(3) VALUE 2.");
+    let main = "MOVE '001002003' TO G MOVE 2 TO I CALL 'RHNEXT' RETURNING T (I) DISPLAY G ' ' I \
+                CALL 'RHSQ' USING J RETURNING T (J) DISPLAY G ' ' J CALL 'RHMOVE' USING J RETURNING T (J) DISPLAY G ' ' J \
+                CALL 'RHBOTH' USING N RETURNING N DISPLAY N CALL 'RHPACK' USING K RETURNING K IF K = 8 DISPLAY 'K 8' END-IF \
+                MOVE 1 TO YN CALL 'RHEXT' RETURNING YN DISPLAY YN CALL 'RHREC' USING A RETURNING A DISPLAY A STOP RUN.";
+    let sub = |id: &str, item: &str, parameter: &str, procedure: &str| {
+        let header = if parameter.is_empty() { "RETURNING L" } else { "USING P RETURNING L" };
+        let linkage = if parameter.is_empty() { format!("01 L {item}.") } else { format!("01 L {item}.\n01 P {parameter}.") };
+        program(id, external, &linkage, header, &format!("{procedure} GOBACK."))
+    };
+    // P and L of each call are one storage, K of the call before.
+    let recursive = "IDENTIFICATION DIVISION.\nPROGRAM-ID. RHREC.\nDATA DIVISION.\nLOCAL-STORAGE SECTION.\n01 K PIC 9(3).\nLINKAGE SECTION.\n01 P PIC 9(3).\n01 L PIC 9(3).\n\
+                     PROCEDURE DIVISION USING P RETURNING L.\nIF P = 0 MOVE 100 TO L GOBACK END-IF SUBTRACT 1 FROM P MOVE P TO K\n\
+                     CALL 'RHREC' USING K RETURNING K ADD K TO L GOBACK.\nEND PROGRAM RHREC.\n";
+    let group = vec![
+        program("RHMAIN", &data, "", "", main),
+        sub("RHNEXT", "PIC 9(3)", "", "ADD 1 TO I ADD 40 TO L"),
+        sub("RHSQ", "PIC 9(3)", "PIC 9", "COMPUTE L = P * P"),
+        sub("RHMOVE", "PIC 9(3)", "PIC 9", "MOVE 3 TO P ADD 1 TO L"),
+        sub("RHBOTH", "PIC 9(3)", "PIC 9(3)", "MOVE 7 TO L DISPLAY P ADD 1 TO P DISPLAY L"),
+        sub("RHPACK", "PIC S9(5) COMP-3", "PIC S9(5) COMP-3", "MOVE 7 TO L ADD 1 TO P"),
+        sub("RHEXT", "PIC 9(3)", "", "ADD 1 TO L DISPLAY YN ADD 1 TO YN"),
+        recursive.to_string(),
+    ];
+    let expected = "001042003 3\n001004003 2\n001005003 3\n007\n008\n008\nK 8\n002\n003\n101\n";
+    assert_eq!(common::interpreted_by(&group, Dialect::MicroFocus), expected);
+    check_groups_by("mf-returning-occurrence", &[group], &[], Dialect::MicroFocus);
+    // A subscript out of range ends the program at the CALL, also if the called one does not use the item.
+    let range = [
+        program("RHRANGE", "01 G.\n   05 T PIC 9(3) OCCURS 3.\n01 J PIC 9 VALUE 4.", "", "", "DISPLAY 'START' CALL 'RHNONE' RETURNING T (J) DISPLAY 'NO' STOP RUN."),
+        program("RHNONE", "01 W PIC X.", "01 L PIC 9(3).", "RETURNING L", "DISPLAY 'NO' GOBACK."),
+    ];
+    let shown = common::interpreted_by(&range, Dialect::MicroFocus);
+    assert!(shown.starts_with("START\n") && shown.contains("FAILED"), "{shown}");
+    check_groups_by("mf-returning-range", &[range.to_vec()], &[], Dialect::MicroFocus);
+    // A program in another one, which could change a GLOBAL subscript, cannot have RETURNING at all.
+    let inner = program("RHIN", "01 W PIC X.", "01 L PIC 9(3).", "RETURNING L", "ADD 1 TO I ADD 40 TO L GOBACK.");
+    let outer = program("RHOUT", "01 I PIC 9 VALUE 2 GLOBAL.\n01 G.\n   05 T PIC 9(3) OCCURS 3.", "", "", &format!("CALL 'RHIN' RETURNING T (I) STOP RUN.\n{inner}"));
+    let errors = translated_together(&[outer], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("a program in another one cannot have RETURNING")), "{errors:?}");
+}
+
+/// A recursive program passes its own parameters on in other places (HRLHLHDPF602, HRLHLHPDFX02): its one object in Java has
+/// to read all of them, and take each shared storage, before it gives them anything. The item of RETURNING as an argument
+/// (RHR), and two parameters swapped, only read (RHSW) and changed, once with the same argument for both (RHSX).
+#[test]
+fn recursive_programs_pass_their_parameters_on_in_other_places_hrlhlhdpf602_hrlhlhpdfx02() {
+    let recursive = |id: &str, header: &str, procedure: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {id}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 C PIC 9 VALUE 0.\nLOCAL-STORAGE SECTION.\n01 K PIC 9(3).\n\
+             LINKAGE SECTION.\n01 P PIC 9(3).\n01 L PIC 9(3).\nPROCEDURE DIVISION USING {header}.\n{procedure}\nGOBACK.\nEND PROGRAM {id}.\n"
+        )
+    };
+    let returning = recursive("RHR", "P RETURNING L", "IF P = 0 MOVE 100 TO L GOBACK END-IF SUBTRACT 1 FROM P MOVE 50 TO K CALL 'RHR' USING L RETURNING K ADD K TO L");
+    let main = program("RHRM", "01 A PIC 9(3) VALUE 1.", "", "", "CALL 'RHR' USING A RETURNING A DISPLAY A STOP RUN.");
+    let swapped = |id: &str, change: &str| recursive(id, "P L", &format!("ADD 1 TO C {change} DISPLAY P ' ' L IF C < 3 CALL '{id}' USING L P END-IF DISPLAY P ' ' L"));
+    let data = "01 N PIC 9(3) VALUE 1.\n01 M PIC 9(3) VALUE 2.";
+    let read = program("RHSWM", data, "", "", "CALL 'RHSW' USING N M STOP RUN.");
+    let changed = program("RHSXM", data, "", "", "CALL 'RHSX' USING N M CALL 'RHSX' USING N N DISPLAY N ' ' M STOP RUN.");
+    let groups = [vec![main, returning], vec![read, swapped("RHSW", "")], vec![changed, swapped("RHSX", "ADD 10 TO P")]];
+    let expected = [
+        "100\n",
+        "001 002\n002 001\n001 002\n001 002\n002 001\n001 002\n",
+        "011 002\n012 011\n021 012\n021 012\n012 021\n021 012\n031 031\n031 031\n031 012\n",
+    ];
+    for (group, expected) in groups.iter().zip(expected) {
+        assert_eq!(common::interpreted_by(group, Dialect::MicroFocus), expected);
+    }
+    check_groups_by("mf-recursive-parameters", &groups, &[], Dialect::MicroFocus);
+}
+
+/// A recursive program passes on a parameter which nothing else sees (L) to one which is shared (X, as the first CALL has N
+/// twice): what the second call changes in it is there when that comes back, as they are one storage (HRLHLHPDF307,
+/// HRLHLHPDFX02), though the frame of the first call is given back.
+#[test]
+fn recursive_programs_keep_what_a_shared_parameter_changed_hrlhlhpdf307_hrlhlhpdfx02() {
+    let main = program("RHTM", "01 N PIC 9(3) VALUE 1.\n01 M PIC 9(3) VALUE 2.", "", "", "CALL 'RHT' USING N N M DISPLAY N ' ' M STOP RUN.");
+    let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. RHT.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 C PIC 9 VALUE 0.\n\
+               LOCAL-STORAGE SECTION.\n01 K PIC 9(3).\n01 J PIC 9(3).\nLINKAGE SECTION.\n01 X PIC 9(3).\n01 P PIC 9(3).\n01 L PIC 9(3).\n\
+               PROCEDURE DIVISION USING X P L.\nADD 1 TO C ADD 1 TO X\n\
+               IF C = 1 MOVE 50 TO K MOVE 60 TO J CALL 'RHT' USING L K J END-IF\nDISPLAY X ' ' P ' ' L GOBACK.\nEND PROGRAM RHT.\n";
+    let group = vec![main, sub.to_string()];
+    assert_eq!(common::interpreted_by(&group, Dialect::MicroFocus), "003 050 060\n002 002 003\n002 003\n");
+    check_groups_by("mf-recursive-passed-on", &[group], &[], Dialect::MicroFocus);
 }
 
 /// The program which runs first gives the system the area as a number (HRLHLHPDF907).
@@ -1766,18 +1930,47 @@ fn alphabet_numbers_from_alphastart_hrcdrhcdir15() {
 
 /// DIALECT"RM" is refused in Java as in the interpreter, before anything is translated: before Enterprise Developer and
 /// Visual COBOL 2.3 Update 1 (GUID-FFB75D4D; HRCDRHCDIR2P of 2.1 to 2.3), and from it on by its list: COMP"UNPACKED"
-/// (HRCDRHCDIR1Z) in 2.3 Update 1, DEFAULTCALLS"1024" (HRCDRHCDIR2M) after it. See `dialect_rm_by_version_guid_ffb75d4d` of cobaltite-interp (T0594).
+/// (HRCDRHCDIR1Z) in 2.3 Update 1, FILETYPE"21" (HRCDRHCDIR37) after it. See `dialect_rm_by_version_guid_ffb75d4d` of cobaltite-interp (T0594).
 #[test]
 fn dialect_rm_refused_guid_ffb75d4d() {
     let program = format!("$SET DIALECT\"RM\"\n{}", source("RMDIAL", "01 N PIC 9 VALUE 7.", "DISPLAY N. STOP RUN."));
     let before = "not supported: the option DIALECT\"RM\", which came with Enterprise Developer and Visual COBOL 2.3 Update 1 (GUID-FFB75D4D)";
     let unpacked = "not supported: the option DIALECT\"RM\", as it sets COMP\"UNPACKED\": not supported: the option COMP\"UNPACKED\", which came with Visual COBOL and Enterprise Developer 2.3 Update 2";
-    let calls = "not supported: the option DIALECT\"RM\", as it sets DEFAULTCALLS\"1024\": not supported: the option DEFAULTCALLS\"1024\", as calling conventions other than the default are not supported here (HRCDRHCDIR2M)";
-    for (syntax, why) in [("MF:2.3", before), ("MF:SX4.0SP2", before), ("MF:2.3U1", unpacked), ("MF:3.0", calls), ("MF", calls)] {
+    let files = "not supported: the option DIALECT\"RM\", as it sets FILETYPE\"21\": not supported: the option FILETYPE\"21\", as files are not written in other formats than the default here (HRCDRHCDIR37)";
+    for (syntax, why) in [("MF:2.3", before), ("MF:SX4.0SP2", before), ("MF:2.3U1", unpacked), ("MF:3.0", files), ("MF", files)] {
         let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
         rules.syntax = Some(syntax.to_string());
         let errors = common::with_rules(rules, || translated_together(std::slice::from_ref(&program), Dialect::MicroFocus)).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e.contains(why)), "{syntax}: {errors:?}");
+    }
+}
+
+/// HHMXCHMIXL19 (rmz1742952253454 of 12.0): the call convention 1024 is refused in Java before anything is translated, by DEFAULTCALLS
+/// (HRCDRHCDIR2M, which Micro Focus has for native COBOL only) and by a mnemonic name of CALL-CONVENTION in a CALL or a
+/// header (HRLHLHPDF205), whether or not there is RETURNING, at each level of the points UCA018 to UCA021. The other
+/// forms of DEFAULTCALLS change nothing here, and the program is translated and does what the interpreter does.
+#[test]
+fn call_convention_1024_refused_hhmxchmixl19_hrcdrhcdir2m() {
+    let refused = "not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19); Micro Focus has DEFAULTCALLS for native COBOL only (HRCDRHCDIR2M)";
+    let names = "ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n    CALL-CONVENTION 1024 IS RMCALL\n    CALL-CONVENTION 0 IS STD.\nDATA DIVISION.";
+    let data = "01 R PIC X(3) VALUE 'abc'.";
+    let plain = source("CONVM", data, "DISPLAY R. STOP RUN.");
+    let named = source("CONVN", data, "CALL RMCALL 'CONVX' RETURNING R. STOP RUN.").replacen("DATA DIVISION.", names, 1);
+    let header = "IDENTIFICATION DIVISION.\nPROGRAM-ID. CONVH.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC 9(3).\nPROCEDURE DIVISION RMCALL RETURNING L.\n    MOVE 5 TO L.\n    GOBACK.\n".replacen("DATA DIVISION.", names, 1);
+    for level in [None, Some("measured"), Some("unguaranteed")] {
+        for program in [format!("$SET DEFAULTCALLS\"1024\"\n{plain}"), named.clone(), header.clone()] {
+            let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+            if let Some(level) = level {
+                rules.unspecified.take(level).unwrap();
+            }
+            let errors = common::with_rules(rules, || translated_together(std::slice::from_ref(&program), Dialect::MicroFocus)).map(|_| ()).unwrap_err();
+            assert!(errors.iter().any(|e| e.contains(refused)), "{level:?}: {errors:?}\n{program}");
+        }
+    }
+    for (i, set) in ["DEFAULTCALLS\"0\"", "DEFAULTCALLS", "NODEFAULTCALLS"].iter().enumerate() {
+        let group = vec![format!("$SET {set}\n{plain}")];
+        assert_eq!(common::interpreted_by(&group, Dialect::MicroFocus), "abc\n", "{set}");
+        check_groups_by(&format!("mf-defaultcalls-{i}"), &[group], &[], Dialect::MicroFocus);
     }
 }
 

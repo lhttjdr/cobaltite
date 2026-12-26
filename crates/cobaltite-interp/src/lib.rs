@@ -256,6 +256,10 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     if let Some((program, position, text)) = undefined::refused_call(&programs) {
         return Err(Failure::Program { program, position, text });
     }
+    // [MF] The call conventions of a CALL and of what it calls (HRLHLHPDF804, HHMXCHMIXL19).
+    if let Some((program, position, text)) = cobaltite_ir::refused_call(&programs, &description::services::refused_with_1024) {
+        return Err(Failure::Program { program, position, text });
+    }
     cobaltite_runtime::charset::set(if programs.first().is_some_and(|p| p.ebcdic) { cobaltite_runtime::charset::Charset::Ebcdic } else { cobaltite_runtime::charset::Charset::Ascii });
     cobaltite_runtime::set_invalid_zoned(programs.first().map_or(cobaltite_rules::InvalidZoned::Error, |p| p.rules.invalid_zoned));
     cobaltite_runtime::set_zoned_moves(programs.first().map_or(cobaltite_rules::ZonedMoves::ByValue, |p| p.rules.zoned_moves));
@@ -300,8 +304,8 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     m.current.base = m.memory.len();
     m.current.local = m.current.base;
     m.load(0).map_err(|p| p.at(0, &Position::default()))?;
-    if let Some(r) = &programs[0].returning {
-        let text = format!("{} gives back {} with RETURNING, so it has to be called by another program", programs[0].name, r.name);
+    if let Some(r) = programs[0].returned_by_header() {
+        let text = format!("{} gives back {r} with RETURNING, so it has to be called by another program", programs[0].name);
         return Err(Failure::Program { program: 0, position: Position::default(), text });
     }
     m.main_parameters()?;
@@ -771,11 +775,11 @@ impl<'a> Machine<'a> {
         };
         match self.parameter(id, n) {
             Some(p) if *p == pointers::GONE => {
-                Err(Problem::Text(cobaltite_runtime::pointer::storage_gone(&self.programs[id].parameters[n])))
+                Err(Problem::Text(cobaltite_runtime::pointer::storage_gone(self.programs[id].parameter_name(n))))
             }
             Some(p) => Ok((p.start, Some(p.end))),
             None => {
-                let text = statements::missing_parameter(&self.programs[id].parameters[n]);
+                let text = statements::missing_parameter(self.programs[id].parameter_name(n));
                 Err(Problem::Text(self.of_service_data(text)))
             }
         }
@@ -973,12 +977,14 @@ impl<'a> Machine<'a> {
         self.current.program == id || self.callers.iter().skip(self.cics.depth()).any(|f| f.program == id)
     }
 
-    /// Where to go on. `then` and `otherwise` are in the program which calls.
+    /// Where to go on. `then` and `otherwise` are in the program which calls. `convention`: [MF] see
+    /// `cobaltite_ir::returning_first`.
     fn call(
         &mut self,
         program: &Operand,
         arguments: &[Argument],
         returning: Option<&'a Returning>,
+        convention: cobaltite_ir::Convention,
         then: BlockId,
         otherwise: Option<BlockId>,
     ) -> Result1<BlockId> {
@@ -991,6 +997,11 @@ impl<'a> Machine<'a> {
             }
             Callable::Described(name) => {
                 if let Some((id, start)) = self.entry_named(&name, self.is_dynamic(program))? {
+                    // An ENTRY with RETURNING is refused.
+                    let returning = match self.returning_first(id, false, convention, arguments, returning)? {
+                        Some(all) => all.returning(returning),
+                        None => returning,
+                    };
                     return self.call_entry(id, start, returning, then);
                 }
                 // [MF] The name of a class extension is that of its file, which CLASS-CONTROL gives
@@ -999,6 +1010,11 @@ impl<'a> Machine<'a> {
                 if let Some(id) = extension {
                     self.register_extension(id, arguments, returning)?;
                     return Ok(then);
+                }
+                if convention.returning_is_first {
+                    if let Some(text) = description::services::refused_with_1024(&name, &self.programs[0].unspecified) {
+                        return Err(Problem::Text(text));
+                    }
                 }
                 for a in arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)) {
                     self.check_known(&[&a.place])?;
@@ -1025,6 +1041,11 @@ impl<'a> Machine<'a> {
                 return otherwise.ok_or_else(|| Problem::Text(statements::no_program(&name)));
             }
         };
+        let with_first = self.returning_first(id, self.programs[id].has_giving, convention, arguments, returning)?;
+        let (arguments, returning) = match &with_first {
+            Some(all) => (all.arguments.as_slice(), all.returning(returning)),
+            None => (arguments, returning),
+        };
         self.check_call(id, returning)?;
         // RM/COBOL: the item of GIVING is one more argument, and nothing is given back.
         let giving;
@@ -1046,6 +1067,16 @@ impl<'a> Machine<'a> {
         self.enter_program(id, parameters, copies, returning, then)
     }
 
+    /// [MF] The arguments of a CALL with the call convention 1024, as `cobaltite_ir::returning_first`
+    /// gives them, with the warning of the point UCA018 if a level accepts it.
+    fn returning_first(&self, id: usize, gives: bool, convention: cobaltite_ir::Convention, arguments: &[Argument], returning: Option<&Returning>) -> Result1<Option<cobaltite_ir::ReturningFirst>> {
+        let all = cobaltite_ir::returning_first(&self.programs[id], gives, convention, arguments, returning, &self.programs[0].unspecified).map_err(Problem::Text)?;
+        if let Some(notice) = all.as_ref().and_then(|a| a.notice.as_ref()) {
+            cobaltite_rules::unspecified::note(notice);
+        }
+        Ok(all)
+    }
+
     /// Whether a program can be called with this RETURNING, or without.
     fn check_call(&self, id: usize, returning: Option<&Returning>) -> Result1<()> {
         self.check_returning(&self.programs[id], returning)?;
@@ -1064,11 +1095,33 @@ impl<'a> Machine<'a> {
         self.enter_program_at(id, parameters, copies, returning, then, self.programs[id].entry)
     }
 
+    /// [MF] Where the item of RETURNING of the header is, as one more parameter (`Program::returning_storage`): in the
+    /// item `to` of the program which calls, the current one, or in the data of program `id` itself, if nothing in COBOL
+    /// activates it; `local` is where this call has its own data. True if it is in `to`, which then gets nothing when the
+    /// program comes back.
+    fn place_returning(&self, id: usize, parameters: &mut Vec<Option<Range<usize>>>, returning: Option<&Returning>, local: usize) -> Result1<bool> {
+        let program = &self.programs[id];
+        let (Some(own), Some(from)) = (program.returning_storage, &program.returning) else { return Ok(false) };
+        let to = match returning {
+            // "For an operand that is described as a variable-occurrence data item, the maximum length is used"
+            // (HRLHLHPDF620S007).
+            Some(Returning::Item(to)) => {
+                let start = self.range(&Place { cut: None, ..to.clone() })?.start;
+                Some(start..start + to.size)
+            }
+            _ => None,
+        };
+        let is_shared = to.is_some();
+        parameters.resize(program.parameters.len(), None);
+        parameters.push(Some(to.unwrap_or(local + own..local + own + from.size)));
+        Ok(is_shared)
+    }
+
     /// Calls a program at `start`: where its procedure division starts, or an entry point.
     fn enter_program_at(
         &mut self,
         id: usize,
-        parameters: Vec<Option<Range<usize>>>,
+        mut parameters: Vec<Option<Range<usize>>>,
         copies: Vec<Range<usize>>,
         returning: Option<&'a Returning>,
         then: BlockId,
@@ -1077,6 +1130,11 @@ impl<'a> Machine<'a> {
         let is_called_again = self.is_called_again(id)?;
         let base = self.load(id)?;
         let local = if is_called_again { self.activation(id) } else { base };
+        const NOTHING: &Returning = &Returning::Nothing;
+        let returning = match self.place_returning(id, &mut parameters, returning, local)? {
+            true => Some(NOTHING),
+            false => returning,
+        };
         let performs = match is_called_again {
             false => std::mem::take(&mut self.loaded[id].as_mut().expect("it was loaded").sticky),
             true => Vec::new(),
@@ -1288,6 +1346,11 @@ impl<'a> Machine<'a> {
                 let range = self.range(to)?;
                 self.memory[range].copy_from_slice(&given);
             }
+            Some(Returning::Item(to)) if cobaltite_ir::returns_bytes(program.rules.by_value, &to.kind) => {
+                let range = self.range(to)?;
+                let operand = Operand::Item(from.clone());
+                move_to(&Kind::Text, &mut self.memory[range], Source::Item(&Kind::Text, &given)).map_err(|f| not_valid(f, &operand, &given))?;
+            }
             Some(Returning::Item(to)) => {
                 let range = self.range(to)?;
                 let operand = Operand::Item(from.clone());
@@ -1336,6 +1399,10 @@ impl<'a> Machine<'a> {
         let return_code = &program.return_code;
         if !is_area {
             let from = program.returning.as_ref().unwrap_or(return_code);
+            // [MF] It is in the storage of the program which called.
+            if program.returning_storage.is_some() && matches!(self.current.returning, Some(Returning::Nothing)) {
+                return Ok((from.clone(), Vec::new()));
+            }
             self.check_known(&[from])?;
             return Ok((from.clone(), self.memory[self.range(from)?].to_vec()));
         }
@@ -1479,8 +1546,8 @@ impl<'a> Machine<'a> {
                 }
                 None => next,
             },
-            End::Call { ref program, ref arguments, ref returning, then, otherwise } => {
-                self.call(program, arguments, returning.as_ref(), then, otherwise)?
+            End::Call { ref program, ref arguments, ref returning, convention, then, otherwise } => {
+                self.call(program, arguments, returning.as_ref(), convention, then, otherwise)?
             }
             End::Cics { ref command, then } => return self.cics(command, then),
             End::Dli { ref command, then } => {

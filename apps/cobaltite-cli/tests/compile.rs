@@ -702,6 +702,169 @@ fn switches_of_each_program_are_not_supported() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// The call convention 1024 of Micro Focus (HHMXCHMIXL19, HRCDRHCDIR2M): what `run` refuses before anything is executed is
+/// not compiled, at each level: the points UCA018 and UCA019 for a CALL by a literal (HRLHLHPDF804, HRLHLHDPF602), UCA020 and
+/// UCA021, and a main program with RETURNING; and with the standard convention UCA022, an item of RETURNING which is not a number and is
+/// larger than the system area (HRLHLHDPF602, T0661). With UCA018 accepted a CALL by a literal is not compiled either, as the program
+/// cannot give the warning. What compiled programs do otherwise is in the next test, `call-convention-1024-mf.cbl` and the
+/// programs beside it (T0595).
+#[test]
+fn call_convention_1024_refused_when_compiling_hhmxchmixl19_uca018_to_uca021() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("convention-1024-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let source = |call: &str, header: &str, set: &str| {
+        let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. M.", "ENVIRONMENT DIVISION.", "CONFIGURATION SECTION.", "SPECIAL-NAMES.",
+            "    CALL-CONVENTION 1024 IS RMCALL.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 R PIC X(5).",
+            "LINKAGE SECTION.", "01 L PIC X.", "PROCEDURE DIVISION.", "    DISPLAY \"start\"", call, "    STOP RUN.", "END PROGRAM M.",
+            "IDENTIFICATION DIVISION.", "PROGRAM-ID. S.", "DATA DIVISION.", "LINKAGE SECTION.", "01 LR PIC 9(5).", header, "    GOBACK.", "END PROGRAM S."];
+        set.to_string() + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>()
+    };
+    let set = "      $SET DEFAULTCALLS\"1024\"\n";
+    let main = set.to_string() + &["IDENTIFICATION DIVISION.", "PROGRAM-ID. M.", "DATA DIVISION.", "LINKAGE SECTION.", "01 L PIC 9.", "PROCEDURE DIVISION RETURNING L.", "    DISPLAY \"start\"", "    GOBACK."].map(|l| format!("       {l}\n")).concat();
+    let plain = "PROCEDURE DIVISION.";
+    let returns = "PROCEDURE DIVISION RETURNING LR.";
+    let only_header = "its PROCEDURE DIVISION has RETURNING, but the CALL has none";
+    let accepted = "a CALL of S with the call convention 1024 where only one of the two has RETURNING (HHMXCHMIXL19): UCA018 is accepted, which compiled programs do not follow yet, as they cannot give its warning";
+    let cases: [(String, &[&str], &str, Option<&str>); 10] = [
+        (source("    CALL \"S\" RETURNING R", plain, set), &[], "the CALL has R after RETURNING, but the PROCEDURE DIVISION which it calls has no RETURNING", Some("UCA018")),
+        (source("    CALL \"S\"", returns, set), &["UCA018=measured"], only_header, Some("UCA018")),
+        (source("    CALL \"S\"", returns, set), &["UCA018=unguaranteed"], accepted, None),
+        (source("    CALL RMCALL \"S\"", plain, ""), &[], "S has the call convention 0, but is called with 1024", Some("UCA019")),
+        (source("    CALL RMCALL \"S\"", plain, ""), &["UCA019=unguaranteed"], "S has the call convention 0, but is called with 1024", Some("UCA019")),
+        (source("    CALL \"S\" RETURNING ADDRESS OF L", plain, set), &["UCA020=unguaranteed"], "ADDRESS OF L with the call convention 1024", Some("UCA020")),
+        (source("    CALL \"SQLADR\" USING R", plain, set), &["UCA021=unguaranteed"], "CALL \"SQLADR\", a routine of the run-time system, with the call convention 1024", Some("UCA021")),
+        (main, &[], "M gives back L with RETURNING, so it has to be called by another program", None),
+        (source("    CALL \"S\" RETURNING R", returns, ""), &[], "R after RETURNING, which is not a number and has 5 bytes, more than the 4 of the system area", Some("UCA022")),
+        (source("    CALL \"S\" RETURNING R", returns, ""), &["UCA022=unguaranteed"], "R after RETURNING, which is not a number and has 5 bytes, more than the 4 of the system area", Some("UCA022")),
+    ];
+    for (i, (text, levels, expected, code)) in cases.iter().enumerate() {
+        let file = work.join(format!("c{i}.cbl"));
+        fs::write(&file, text).unwrap();
+        let program = work.join(format!("c{i}"));
+        let asked: Vec<&str> = levels.iter().flat_map(|l| ["--unspecified", *l]).collect();
+        let o = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).args(&asked).arg(&file).arg("-o").arg(&program).output().unwrap();
+        assert_eq!(o.status.code(), Some(1), "{i}: {}", shown(&o));
+        let errors = String::from_utf8_lossy(&o.stderr);
+        assert!(errors.contains(expected), "{i}: {errors}");
+        assert!(code.is_none_or(|c| errors.contains(&format!("({c} unspecified.calls."))), "{i}: {errors}");
+        assert!(!program.exists(), "{i}");
+        // `run` refuses the same before it displays anything, but does what UCA018 accepts.
+        let ran = cobaltite().arg("run").args(["--dialect", "MF"]).args(&asked).arg(&file).output().unwrap();
+        if *expected == accepted {
+            assert_eq!((ran.status.code(), &*ran.stdout), (Some(0), &b"start\n"[..]), "{i}: {}", shown(&ran));
+            assert!(String::from_utf8_lossy(&ran.stderr).contains("warning: UCA018"), "{i}: {}", shown(&ran));
+        } else {
+            assert!(!ran.status.success() && ran.stdout.is_empty(), "{i}: {}", shown(&ran));
+            assert!(String::from_utf8_lossy(&ran.stderr).contains(expected), "{i}: {}", shown(&ran));
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The call convention 1024: a CALL of a name in an item, of a procedure pointer or of an entry point is decided where it is
+/// executed, also when a level accepts UCA018: compiled programs show what `run` shows until then and end with the same text,
+/// at the default and at another level. UCA018 and UCA019 (HRLHLHPDF804, HRLHLHDPF602), and UCA021 for "invoke" of an
+/// entryCallback (clentr08), whose program is in a source of its own, as INVOKE with RETURNING cannot have 1024. With
+/// UCA018 accepted a CALL where both have RETURNING runs, and one where only one has it ends the compiled program (T0595).
+#[test]
+fn call_convention_1024_decided_when_executed_hhmxchmixl19_uca018_uca019_uca021_clentr08() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("convention-1024-executed-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let fixed = |lines: &[&str]| lines.iter().map(|l| format!("       {l}\n")).collect::<String>();
+    let set = "      $SET DEFAULTCALLS\"1024\"\n";
+    let source = |set: &str, calls: &[&str], header: &str| {
+        let main = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. M.", "ENVIRONMENT DIVISION.", "CONFIGURATION SECTION.", "SPECIAL-NAMES.",
+            "    CALL-CONVENTION 1024 IS RMCALL.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 R PIC 9(5) VALUE 1.", "01 NAM PIC X(3) VALUE \"S\".",
+            "01 P PROCEDURE-POINTER.", "PROCEDURE DIVISION."];
+        let sub = ["    DISPLAY \"not here\"", "    STOP RUN.", "END PROGRAM M.", "IDENTIFICATION DIVISION.", "PROGRAM-ID. S.", "ENVIRONMENT DIVISION.",
+            "CONFIGURATION SECTION.", "SPECIAL-NAMES.", "    CALL-CONVENTION 1024 IS RMCALL.", "DATA DIVISION.", "LINKAGE SECTION.", "01 LR PIC 9(5).", header,
+            "    DISPLAY \"start\"", "    GOBACK.", "    ENTRY \"ENT\".", "    DISPLAY \"not here\"", "    GOBACK.", "END PROGRAM S."];
+        set.to_string() + &fixed(&main) + &fixed(calls) + &fixed(&sub)
+    };
+    let client = fixed(&["IDENTIFICATION DIVISION.", "PROGRAM-ID. M.", "ENVIRONMENT DIVISION.", "OBJECT SECTION.", "CLASS-CONTROL.",
+        "    entryCallback IS CLASS \"entrycll\".", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 E OBJECT REFERENCE.", "01 G OBJECT REFERENCE.",
+        "PROCEDURE DIVISION.", "    INVOKE entryCallback \"new\" USING \"show\" RETURNING E", "    DISPLAY \"start\"", "    INVOKE E \"invoke\" USING G",
+        "    DISPLAY \"not here\"", "    STOP RUN."]);
+    let called = set.to_string() + &fixed(&["IDENTIFICATION DIVISION.", "PROGRAM-ID. show.", "DATA DIVISION.", "LINKAGE SECTION.", "01 L OBJECT REFERENCE.",
+        "PROCEDURE DIVISION RETURNING L.", "    DISPLAY \"not here\"", "    GOBACK."]);
+    let start = "    DISPLAY \"start\"";
+    let pointer = "    SET P TO ENTRY \"S\"";
+    let entry = "    MOVE \"ENT\" TO NAM";
+    let only_call = "the CALL has R after RETURNING, but the PROCEDURE DIVISION which it calls has no RETURNING";
+    let only_header = "its PROCEDURE DIVISION has RETURNING, but the CALL has none";
+    let accepted = "not supported in a compiled program yet: a CALL of S with the call convention 1024 where only one of the two has RETURNING (HHMXCHMIXL19): UCA018 is accepted";
+    let (plain, returns, named) = ("PROCEDURE DIVISION.", "PROCEDURE DIVISION RETURNING LR.", "PROCEDURE DIVISION RMCALL.");
+    // The sources, the other level, the text of the refusal and its point.
+    let cases: [(Vec<String>, &str, &str, &str); 7] = [
+        (vec![source(set, &[start, pointer, "    CALL P RETURNING R"], plain)], "UCA018=measured", only_call, "UCA018"),
+        (vec![source(set, &[start, pointer, "    CALL P"], returns)], "measured", only_header, "UCA018"),
+        // The entry point can be called once its program was (HRPGRHPROG03), which displays "start" here.
+        (vec![source(set, &["    CALL \"S\" RETURNING R", entry, "    CALL NAM RETURNING R"], returns)], "UCA018=measured", only_call, "UCA018"),
+        (vec![source("", &[start, pointer, "    CALL RMCALL P"], plain)], "unguaranteed", "S has the call convention 0, but is called with 1024", "UCA019"),
+        (vec![source("", &["    CALL RMCALL \"S\"", entry, "    CALL NAM"], named)], "UCA019=measured", "S has the call convention 1024, but is called with 0", "UCA019"),
+        (vec![client, called], "unguaranteed", "\"invoke\" of an entryCallback calls SHOW, which has RETURNING in its header and the call convention 1024", "UCA021"),
+        // The text of compiled programs only; `run` goes on, with the warning.
+        (vec![source(set, &[start, "    CALL NAM"], returns)], "UCA018=unguaranteed", accepted, ""),
+    ];
+    for (i, (sources, level, expected, code)) in cases.iter().enumerate() {
+        let files: Vec<PathBuf> = (0..sources.len()).map(|k| work.join(format!("e{i}-{k}.cbl"))).collect();
+        for (file, text) in files.iter().zip(sources) {
+            fs::write(file, text).unwrap();
+        }
+        for asked in [None, Some(*level)] {
+            if code.is_empty() && asked.is_none() {
+                continue;
+            }
+            let levels: Vec<&str> = asked.into_iter().flat_map(|l| ["--unspecified", l]).collect();
+            let program = work.join(format!("e{i}{}", if asked.is_some() { "-asked" } else { "" }));
+            let o = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).args(&levels).args(&files).arg("-o").arg(&program).output().unwrap();
+            assert!(o.status.success(), "{i} {asked:?}: {}", shown(&o));
+            let executed = Command::new(&program).stdin(Stdio::null()).output().unwrap();
+            let ran = cobaltite().arg("run").args(["--dialect", "MF"]).args(&levels).args(&files).stdin(Stdio::null()).output().unwrap();
+            let refused = |o: &Output| {
+                let errors = String::from_utf8_lossy(&o.stderr);
+                assert!(!o.status.success() && errors.contains(expected), "{i} {asked:?}: {}", shown(o));
+                assert_eq!(String::from_utf8_lossy(&o.stdout).lines().collect::<Vec<_>>(), ["start"], "{i} {asked:?}: {}", shown(o));
+                assert!(errors.contains(&format!("({code} unspecified.calls.")), "{i} {asked:?}: {}", shown(o));
+                assert_eq!(errors.contains("was asked"), asked.is_some(), "{i} {asked:?}: {}", shown(o));
+            };
+            if code.is_empty() {
+                let errors = String::from_utf8_lossy(&executed.stderr);
+                assert!(!executed.status.success() && errors.contains(expected), "{i}: {}", shown(&executed));
+                assert_eq!(String::from_utf8_lossy(&executed.stdout).lines().collect::<Vec<_>>(), ["start"], "{i}: {}", shown(&executed));
+                assert_eq!(String::from_utf8_lossy(&ran.stdout).lines().collect::<Vec<_>>(), ["start", "start", "not here"], "{i}: {}", shown(&ran));
+                assert!(String::from_utf8_lossy(&ran.stderr).contains("warning: UCA018"), "{i}: {}", shown(&ran));
+            } else {
+                refused(&executed);
+                refused(&ran);
+            }
+        }
+    }
+    // Every CALL of this program has RETURNING where what it calls has it, so the accepted point is never met.
+    let name = "call-convention-1024-mf";
+    let file = Path::new(PROGRAMS).join(format!("{name}.cbl"));
+    let program = work.join(name);
+    let levels = ["--dialect", "MF", "--unspecified", "unguaranteed"];
+    let o = cobaltite().arg("compile").args(options).args(levels).arg(&file).arg("-o").arg(&program).output().unwrap();
+    assert!(o.status.success(), "{}", shown(&o));
+    let executed = Command::new(&program).stdin(Stdio::null()).output().unwrap();
+    let ran = cobaltite().arg("run").args(levels).arg(&file).stdin(Stdio::null()).output().unwrap();
+    let expected = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.shows"))).unwrap();
+    for o in [&executed, &ran] {
+        assert!(o.status.success(), "{}", shown(o));
+        assert_eq!(String::from_utf8_lossy(&o.stdout).lines().collect::<Vec<_>>(), expected.lines().collect::<Vec<_>>(), "{}", shown(o));
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// NOPARAMCOUNTCHECK of Micro Focus (HRCDRHCDIR51): `run` refuses a call with fewer arguments than the USING of the
 /// program, and a main program whose parameters get no storage, when they happen, which compiled code does not check,
 /// so a program with parameters is refused (T0205).

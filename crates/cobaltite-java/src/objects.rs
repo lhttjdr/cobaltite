@@ -224,8 +224,12 @@ impl<'a> Translator<'a> {
             None => Ok("null".to_string()),
             Some(r) => {
                 let item = &self.program.items[r.item];
-                let is_number = crate::stored::Format::of_item(&self.ir.rules, self.program, r.item).is_some() && !r.is_area;
+                let is_number = crate::stored::Format::of_item(&self.ir.rules, self.program, r.item).is_some();
                 match item.usage == cobaltite_semantics::Usage::ObjectReference || is_number {
+                    true if r.is_area => {
+                        let place = self.ir.returning.clone().expect("it is that of the header");
+                        self.path(&place).map_err(|e| e.text)
+                    }
                     true => Ok(format!("this.{}", r.name.clone().unwrap_or_default())),
                     false => Err(format!(
                         "not supported in Java: what {} gives back to the class library, {}, which is neither an object reference nor a number",

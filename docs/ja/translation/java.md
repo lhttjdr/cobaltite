@@ -273,7 +273,10 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
   - 呼び出しの後、`GIVING` か `RETURNING` の後の項目がそれを受け取り、なければ呼び出した側の RETURN-CODE が受け取ります。最初に実行されるプログラムはそれを `System.exit` に渡します。
   - `COMP-5` の整数はその値として、ほかの項目はそのバイトとして与えます。`givenArea` はそれを領域の大きさの `COMP-5` と同じように持ちます。`GIVING ADDRESS OF` はアドレスを与えます。
   - `givenKind` は、インタプリタと同じ区別で、与えたものの型と用途を示します：`CALL` の `GIVING` の後の項目は同じでなければならず、違えばプログラムは終わり、同じならそのバイトを受け取ります（`calls.rs` の `area_kind`）。
+  - `CALL` の `RETURNING` の後の項目がオブジェクト参照なら拒否します。見出しに `RETURNING` があるときも同じです。
+  - 見出しに `RETURNING` があるとき、その項目は `CALL` または `INVOKE` の項目の記憶域です（HRLHLHDPF602）。Java は呼び出しの前にそれをプログラムのフィールドまたは領域へコピーし、後で戻します（`calls.rs` の `give_returning` と `take_back`）。プログラムが先に項目を設定するときは、最初のコピーを省きます。添字は呼び出しの前に局所変数に保存します。プログラムから別の名前で項目が見えるときは、パラメータと同じく両方が一つの `Cobol.Area` です（`sharing.rs`）。オブジェクト参照は常にコピーします。同じものが `INVOKE` の `USING` と `RETURNING` の両方の後にあり、メソッドが返すものを設定した後でパラメータを使う可能性があれば拒否します。
   - RETURN-CODE は与えたものの `MOVE` としてそれを受け取り、整数でないものは拒否します。
+  - `RETURNING` の項目を最初のパラメータにする呼び出し規則 1024（HHMXCHMIXL19）は拒否します：Micro Focus の `DEFAULTCALLS` はネイティブ COBOL だけのものです（HRCDRHCDIR2M）。
 - **スイッチ**は `CobolSwitches.on` で、インタプリタで一回の実行のすべてのプログラムが共有するのと同じく、すべてのプログラムが共有します。スイッチを使うプログラムがあるときだけ作られる独立したクラスで、初期値は `cobaltite java --switches` が与えます。ネイティブコードが `compile --switches` の値を持つのと同じです。`SET` で変わります。
 
 ### ソースのエンコーディングでの名前

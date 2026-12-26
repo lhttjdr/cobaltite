@@ -15,6 +15,7 @@ pub mod programs;
 pub mod undefined;
 pub mod unknown;
 mod calls;
+mod conventions;
 mod cics;
 mod dli;
 mod entries;
@@ -61,7 +62,8 @@ use cobaltite_runtime::text::Search;
 use cobaltite_runtime::{Class, Collation, DateTimeFormat, Decimal, Figurative, Form, Kind};
 
 pub use communication::{Communication, Direction, Ending, PathKind};
-pub use calls::{check_main_program, check_parameter_count, check_return_codes, check_returning, is_little, is_of_type, not_of_type, passed, system_area, with_giving, Passed};
+pub use conventions::{check_called_by_system, refused_call, returning_first, Convention, ReturningFirst};
+pub use calls::{check_main_program, check_parameter_count, check_return_codes, check_returning, is_little, is_of_type, not_of_type, passed, returns_bytes, system_area, with_giving, Passed};
 pub use syntax::{copies, Copies};
 pub use data::Datum;
 pub use lower::{join, lower, lower_debugging, Options};
@@ -158,11 +160,19 @@ pub struct Program {
     /// For each of these, if it is BY VALUE: what it is described as.
     pub by_value: Vec<Option<Place>>,
     /// With [`ByValue::GivingByReference`]: the last of `parameters` is the item of GIVING of the
-    /// header, see [`with_giving`].
+    /// header, see [`with_giving`]. With `returning_is_first`: the first is that of RETURNING.
     pub has_giving: bool,
+    /// [MF] Its call convention has bit 10, 1024 (HHMXCHMIXL19), see [`returning_first`]. With `has_giving` the first of
+    /// `parameters` is the item of RETURNING of the header.
+    pub returning_is_first: bool,
     /// What it gives back, with RETURNING in the header. It is in its own data, and as at
-    /// first in every call.
+    /// first in every call, or, with `returning_storage`, where the program which calls has it.
     pub returning: Option<Place>,
+    /// [MF] The item of RETURNING of the header is that of the CALL or INVOKE: "in COBOL, the storage for the returning
+    /// item is allocated in the activating source unit" (HRLHLHDPF602, HRLHLHPDF307). It is [`Area::Parameter`] with the
+    /// number after the last one of `parameters`. Where nothing in COBOL activates it, as for a method which the class
+    /// library calls, it is at this address of its own data, as at first in every call.
+    pub returning_storage: Option<usize>,
     /// The records which are where a pointer says, instead of at a fixed place.
     pub based: Vec<Based>,
     /// It has pointers, and uses them.
@@ -323,6 +333,11 @@ impl Program {
     /// Whether a CALL of it passes a copy, BY CONTENT or of a literal, which is gone after the call.
     pub fn passes_copies(&self) -> bool {
         self.blocks.iter().any(|b| matches!(&b.end, End::Call { arguments, .. } if arguments.iter().any(|a| a.is_copy)))
+    }
+
+    /// The name of parameter `n`, which can be the one of RETURNING, see [`Program::returning_storage`].
+    pub fn parameter_name(&self, n: usize) -> &str {
+        self.parameters.get(n).or(self.returning.as_ref().map(|r| &r.name)).map_or("", String::as_str)
     }
 
     /// Whether what is at this address of its memory is one of [`Program::local`]: each call
@@ -704,8 +719,8 @@ pub enum End {
     /// exception.
     XmlEvent(Rc<ParseXml>),
     /// Goes to `then` when the program comes back, and to `otherwise` if it
-    /// cannot be called. Without that it is an error.
-    Call { program: Operand, arguments: Vec<Argument>, returning: Option<Returning>, then: BlockId, otherwise: Option<BlockId> },
+    /// cannot be called. Without that it is an error. `convention`: [MF] see [`returning_first`].
+    Call { program: Operand, arguments: Vec<Argument>, returning: Option<Returning>, convention: Convention, then: BlockId, otherwise: Option<BlockId> },
     /// EXEC CICS. Goes to `then` if it does not go elsewhere.
     Cics { command: Box<Cics>, then: BlockId },
     /// EXEC DLI. Goes to `then` if it does not go elsewhere.

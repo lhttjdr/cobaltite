@@ -59,7 +59,7 @@ impl<'a> Translator<'a> {
         if self.is_section_parameter(record) {
             return self.is_section_parameter_addressed(record).then_some(area);
         }
-        let n = (0..self.ir.parameters.len()).find(|&n| crate::sharing::parameter_of(self.program, self.ir, n) == Some(record))?;
+        let n = (0..=self.ir.parameters.len()).find(|&n| crate::sharing::parameter_of(self.program, self.ir, n) == Some(record))?;
         let sharing = &self.world.sharing;
         (sharing.addressed[self.id].contains(&n) && sharing.shared[self.id].contains(&n)).then_some(area)
     }

@@ -1238,10 +1238,10 @@ sjz1742952238557 は DIALECT"RM" が必要な動作を約 45 項目挙げてい�
 | 方言 | 拒否の理由 | マニュアルで解決できるか |
 | --- | --- | --- |
 | RM | 2.3 Update 1 より前、および Server Express と Net Express：`RM_CAME_WITH_2_3_UPDATE_1`。そこでは DIALECT の値ではないため（HRCDRHCDIR2P。GUID-FFB75D4D は 2.3 Update 1 で現れた） | 解決済み：拒否はマニュアルに従う |
-| RM | 2.3 Update 1 以降：リストのうち最初に拒否される指令。`DEFAULTCALLS"1024"`、次に `FILETYPE"21"`、2.3 Update 1 ではその前に `COMP"UNPACKED"`（下の行）。リストのほかの IBMCOMP のサブセットは実装済み（T0596）、CALL の内部フラグは実装しておらず、リストがこの方言を拒否しなくなるとテストが失敗する | リストは下の行。ほかは大部分は可能：呼び出し規則 1024（rmz1742952253454、sjz1742952238557）。バイナリの大きさと SYNC（sjz、RM/COBOL User's Guide 12 の 315 ページ、Language Reference 12 の 139 ページ） |
+| RM | 2.3 Update 1 以降：リストのうち最初に拒否される指令 `FILETYPE"21"`。2.3 Update 1 ではその前に `COMP"UNPACKED"`（下の行）。リストのほかの IBMCOMP のサブセットは実装済み（T0596）、CALL の内部フラグが行うことも呼び出し規則 1024 によって実装済み（T0595）。リストがこの方言を拒否しなくなるとテストが失敗する | リストは下の行。ほかは大部分は可能：呼び出し規則 1024（rmz1742952253454、sjz1742952238557）。バイナリの大きさと SYNC（sjz、RM/COBOL User's Guide 12 の 315 ページ、Language Reference 12 の 139 ページ） |
 | RM | `ASSIGN-PRINTER""` | 決着済み（T0597）、実装済み（T0604）。[下の節](#mf-comp-unpacked-assign-printer)を参照：構文に `""` があり、説明は `ASSIGN-PRINTER()` が `select filename-1 assign to printer filename-1` と「同じ動作になる」、つまり内部ファイル名を出力ファイルとすると述べている（sej1742953123279）。説明は構文の `""` を `()` と書いている |
 | RM | `COMP"UNPACKED"` | 解決済み（T0597）で、2.3 Update 2 以降で実装済み（T0603）：RM/COBOL 12 のバイトを使う。[下の節](#mf-comp-unpacked-assign-printer) を参照。UDI016 は、ほかの数字バイトや符号バイトを読む場合だけになった |
-| RM | `DEFAULTCALLS"1024"`（既定以外の呼び出し規則） | 1024 については可能：ビット 10 が定義されている |
+| RM | `DEFAULTCALLS"1024"` | 決着し、2.1 から実装済み（T0595）：ビット 10 が定義されている（[検索の記録](README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）。ページが述べていない部分は UCA018 から UCA021 の点。ほかのビットは拒否 |
 | RM | `FILETYPE"21"`、および `IDXFORMAT"21"` のファイルの OPEN | 状態コードは可能（BKCGCGRMSCS003、uxs1742952241456）。RM のファイル形式は説明されていない |
 | BS2000、BS2000-OFFLOAD | `BS2000`（章が残りを Siemens のマニュアルに任せている） | 上記の章のページと、`reference/fujitsu/` に入れた COBOL85 V2.3 のマニュアル |
 | BS2000、BS2000-OFFLOAD | `NOANS85`（ANS'74 のファイル状態）、`ISO2002` | 不可：共通の拒否。それぞれの記録を参照 |

@@ -112,9 +112,11 @@ impl<'a> Machine<'a> {
     /// The special registers ADDRESS OF of parameters get what the program was called with.
     pub(crate) fn tell_addresses(&mut self) -> Result1<()> {
         let id = self.current.program;
+        // Those before the item of RETURNING which the call left out are in the list as well (`place_returning`).
+        let given = self.programs[id].returning_storage.map_or(usize::MAX, |_| self.current.given_null.len());
         for (number, based) in self.programs[id].based.iter().enumerate() {
             let address = match (based.parameter, based.unlinked) {
-                (Some(n), _) => match self.current.parameters.get(n).cloned() {
+                (Some(n), _) => match self.current.parameters.get(n).filter(|p| p.is_some() || n < given).cloned() {
                     Some(Some(p)) => {
                         if based.kept && self.current.copies.iter().any(|c| c.contains(&p.start)) {
                             self.kept_copies.insert((id, number));

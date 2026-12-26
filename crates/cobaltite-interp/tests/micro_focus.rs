@@ -989,7 +989,7 @@ fn by_value_and_giving() {
 /// HRLHLHPDF804, HRLHLHPDF907: GIVING ADDRESS OF of a CALL sets the address of a record to what
 /// is in the system area, which GIVING ADDRESS OF of GOBACK put there. The item after GIVING
 /// needs the type and usage of what the program gave back: COMP-5 for a number or RETURN-CODE,
-/// USAGE POINTER for an address, else those of the item after GIVING of GOBACK.
+/// USAGE POINTER for an address, else those of the item after GIVING of GOBACK, which need not be a number.
 #[test]
 fn giving_by_type() {
     let source = |main: &str| {
@@ -1024,9 +1024,12 @@ fn giving_by_type() {
 
     let errors = lowered_source(&source("CALL 'GIVEADDR' GIVING ADDRESS OF W")).map(|p| p[0].to_string()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("the address of W cannot be set")), "{errors:?}");
-    // GUID-DE0AF376 of Visual COBOL 8.0 wants a number after GIVING of a CALL, which 804 does not.
-    let errors = lowered_source(&source("CALL 'GIVETEXT' GIVING INTO T")).map(|p| p[0].to_string()).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains("not supported: T after GIVING, which is not a number")), "{errors:?}");
+    // An item which is not a number gets the bytes of one of the same type and usage. That it has to be a number tells
+    // only the page on moving from RM/COBOL (sjz1742952238557, GUID-DE0AF376).
+    assert_eq!(execute("CALL 'GIVETEXT' GIVING INTO T DISPLAY T"), "wxyz\n");
+    assert_eq!(execute("CALL 'GIVENUM' GIVING T"), "GIVENUM gives back 5, but T after RETURNING does not have its type and usage");
+    assert_eq!(execute("CALL 'GIVEADDR' GIVING T"), "GIVEADDR gives back ADDRESS OF W, but T after RETURNING does not have its type and usage");
+    assert!(execute("CALL 'GIVERC' GIVING T").ends_with("but T after RETURNING does not have its type and usage"));
 }
 
 /// HRLHLHPDF804, HRLHLHPDF907: the system area has the size of an address, here 8 bytes, and
@@ -1059,6 +1062,11 @@ fn system_area_of_addresses() {
     assert!(errors.iter().any(|e| e.contains("H after GIVING has to have the 8 bytes of the system area")), "{errors:?}");
     let errors = lowered_as(&source("CALL 'SUB'", "GOBACK GIVING K."), SourceFormat::FREE, Some(8)).map(|_| ());
     assert!(errors.is_ok(), "{errors:?}");
+    // A text of 8 bytes, which is more than the area of 4 has (UCA022, HRLHLHDPF602).
+    let text = |address| lowered_as(&source("CALL 'SUB' GIVING T DISPLAY T", "GOBACK GIVING K.").replace("01 D PIC", "01 T PIC X(8).\n01 D PIC"), SourceFormat::FREE, address);
+    assert_eq!(shown(text(Some(8))), "abcdefgh\n");
+    let errors = text(None).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("T after RETURNING, which is not a number and has 8 bytes, more than the 4") && e.contains("(UCA022 ")), "{errors:?}");
 }
 
 /// HRLHLHPDF90B: REPLACING DATA-POINTER and PROGRAM-POINTER is a SET of each such item; the

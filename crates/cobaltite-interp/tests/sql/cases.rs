@@ -9601,6 +9601,31 @@ fn a_first_byte_before_blanks_not_known_to_go_10_12() {
     assert!(error.contains("DYN has a text which is not of JA16SJIS, the character set of NLS_LANG: the byte X'82' is a first byte of a character alone"), "{error}");
 }
 
+/// WHENEVER ... DO CALL (G 8-13) becomes a CALL which names no call convention, so it has that of DEFAULTCALLS (HRCDRHCDIR2M):
+/// with 1024 and no RETURNING it is as with the standard one, and a program with RETURNING is refused before the run, as a
+/// written CALL is (HHMXCHMIXL19, the point UCA018).
+#[test]
+fn whenever_do_call_has_the_convention_of_defaultcalls_hrcdrhcdir2m_hhmxchmixl19() {
+    let text = |header: &str| {
+        let nested = format!("IDENTIFICATION DIVISION. PROGRAM-ID. SHOW. DATA DIVISION. LINKAGE SECTION. 01 L PIC 9(5).
+        PROCEDURE DIVISION {header} L. DISPLAY 'SHOW'. END PROGRAM SHOW. END PROGRAM P.");
+        let procedure = format!("DISPLAY 'START'. SQL{{WHENEVER SQLERROR DO CALL \"SHOW\" USING NAME}}. SQL{{DELETE FROM T1}}. STOP RUN. {nested}");
+        format!("$SET DEFAULTCALLS\"1024\"\n{}", source(&procedure))
+    };
+    let toml = answer("DELETE FROM T1", "sqlcode = -1");
+    let micro_focus = |header: &str| {
+        MICRO_FOCUS.with(|m| m.set(true));
+        let out = outcome_for(&toml, &text(header), true);
+        MICRO_FOCUS.with(|m| m.set(false));
+        out
+    };
+    let (out, result, _) = micro_focus("USING");
+    assert_eq!((out.as_str(), result), ("START\nSHOW\n", Ok(0)));
+    let (out, result, _) = micro_focus("RETURNING");
+    let why = result.unwrap_err();
+    assert!(out.is_empty() && why.contains("its PROCEDURE DIVISION has RETURNING, but the CALL has none") && why.contains("(UCA018 unspecified.calls."), "{out}{why}");
+}
+
 /// WHENEVER ... DO CALL passes the name with the bytes of the source, as CALL does with a literal
 /// (Pro*COBOL Programmer's Guide 10.2, 8-13, E-68): ｱ is X'B1' in Shift_JIS, not EF BD B1 of UTF-8;
 /// ≒, which X'81E0' and X'8790' both are, is refused.

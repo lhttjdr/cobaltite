@@ -97,6 +97,7 @@ pub fn give_in(name: &str, kind: &Kind, target: &mut [u8], value: &Value, encodi
         (Value::Bytes(b), _) if b.len() == size => target.copy_from_slice(b),
         (Value::Bytes(b), _) => return wrong(format_args!("{name} has {size} bytes, not {}", b.len())),
         (_, Kind::Pointer(_)) => return wrong(format_args!("{name} is a pointer, and cannot get a value")),
+        (_, Kind::Object) => return wrong(format_args!("{name} is an object reference, and cannot get a value")),
         // With CHARSET"EBCDIC" the data is EBCDIC: a text of a database which is ASCII is converted
         // to it, as one of the description is (below); any other is refused, as is such a text.
         (Value::Chars(c), _) if charset::ebcdic() => match c.ascii() {

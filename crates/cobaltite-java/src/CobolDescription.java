@@ -2715,6 +2715,9 @@ final class CobolDescription {
         if (kind.is == Kind.Is.POINTER) {
             throw wrong(name + " is a pointer, and cannot get a value");
         }
+        if (kind.is == Kind.Is.OBJECT) {
+            throw wrong(name + " is an object reference, and cannot get a value");
+        }
         // The bytes of a text of a database go into a character item as they are (see `Value.chars`); the SQL of Pro*COBOL makes
         // characters of them for the others.
         if (value.isChars()) {

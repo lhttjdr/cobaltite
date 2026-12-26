@@ -125,8 +125,14 @@ pub(crate) struct Lowerer<'a> {
     pub by_value: Vec<ItemId>,
     /// What is after RETURNING in the header.
     pub returning: Option<ItemId>,
+    /// See [`Program::returning_storage`].
+    returning_storage: Option<Range<usize>>,
     /// See [`Program::has_giving`].
     pub has_giving: bool,
+    /// See [`Program::returning_is_first`].
+    pub returning_is_first: bool,
+    /// [MF] The mnemonic names of CALL-CONVENTION, see `conventions_of`.
+    pub call_conventions: Vec<(String, String)>,
     pub local: Vec<Range<usize>>,
     /// See [`Program::is_recursive`].
     pub is_recursive: bool,
@@ -431,7 +437,10 @@ fn program<'a>(
         parameter_copies: Vec::new(),
         by_value: Vec::new(),
         returning: None,
+        returning_storage: None,
         has_giving: false,
+        returning_is_first: false,
+        call_conventions: crate::conventions::conventions_of(model, id),
         local: Vec::new(),
         is_recursive,
         files: Vec::new(),
@@ -513,6 +522,7 @@ fn program<'a>(
         None => Default::default(),
     };
     (l.parameters, l.by_value, l.returning, l.has_giving) = (header.parameters, header.by_value, header.returning, header.has_giving);
+    l.returning_is_first = header.returning_is_first;
     if let Some(division) = &division {
         if l.parameters.is_empty() && l.returning.is_none() {
             match l.dli_entry(division) {
@@ -523,6 +533,11 @@ fn program<'a>(
         }
         (l.cics_area, l.parameters) = l.cics_header(division, l.parameters.clone());
         for e in l.without_linkage() {
+            l.fail(e);
+        }
+        if l.cics_area.is_some() && l.returning_is_first && l.has_giving {
+            // CICS calls the program, with the EIB and the COMMAREA as its first parameters.
+            let e = l.no_returning_first::<()>(division, "RETURNING in the header of a program for CICS").unwrap_err();
             l.fail(e);
         }
         if l.cics_area.is_some() {
@@ -675,6 +690,8 @@ fn program<'a>(
         gnucobol_omitted: p.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("GC"),
         by_value,
         has_giving: l.has_giving,
+        returning_is_first: l.returning_is_first,
+        returning_storage: l.returning_storage.as_ref().map(|r| r.start),
         returning,
         externals: l.externals.clone(),
         data: l.data(),
@@ -1159,6 +1176,9 @@ impl<'a> Lowerer<'a> {
                     // program: "Usually parameters are passed by reference" (11.6.1).
                     Some(_) if is_method && !self.is_micro_focus_objects() => (Area::Own, self.size),
                     Some(n) => (Area::Parameter(n), 0),
+                    // [MF] "in COBOL, the storage for the returning item is allocated in the activating source unit"
+                    // (HRLHLHDPF602, HRLHLHPDF307): one more parameter after those of USING.
+                    None if self.returning == Some(i) && self.rules.by_value == ByValue::SystemArea => (Area::Parameter(self.parameters.len()), 0),
                     None if self.returning == Some(i) => (Area::Own, self.size),
                     None => continue,
                 },
@@ -1205,6 +1225,13 @@ impl<'a> Lowerer<'a> {
                 return;
             }
             self.records.insert(i, place);
+            if self.returning == Some(i) && place.0 != Area::Own {
+                let storage = self.size..self.size + layout.total() as usize;
+                self.size = storage.end;
+                self.extents.insert(storage.start, storage.end);
+                self.local.push(storage.clone());
+                self.returning_storage = Some(storage);
+            }
             if let Some(area) = area.filter(|a| !file_records.contains_key(a)) {
                 file_records.insert(area, place);
                 // The records of the other files can come after other data.
@@ -1340,6 +1367,10 @@ impl<'a> Lowerer<'a> {
                     out.push((r.1, vec![byte; p.items[i].layout.map_or(0, |l| l.total() as usize)]));
                 }
                 out.extend(self.indexes.iter().filter(|i| i.0 == Area::Own).map(|&(_, address)| (address, vec![byte; self.index_size()])));
+                let has_object = p.items.iter().enumerate().any(|(i, item)| item.usage == Usage::ObjectReference && self.returning == Some(p.record_of(i)));
+                if let Some(storage) = self.returning_storage.clone().filter(|_| !has_object) {
+                    out.push((storage.start, vec![byte; storage.len()]));
+                }
                 // "A data item of class object is initialized to null" (lrpdf4 of Server Express
                 // 2.0, HRLHLHPDF40R), which ISO2002"2" does not change, as it does for pointers
                 // (HRCDRHCDIR3V).

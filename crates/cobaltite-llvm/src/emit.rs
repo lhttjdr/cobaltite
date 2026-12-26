@@ -5,7 +5,7 @@ use std::fmt::Write as _;
 
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
 use cobaltite_ir::{
-    Advance, Area, BlockId, CicsCommand, Closing, Condition, End, Expression, FileId, Found, Given, Input, NumberCall, NumberFunction, Operand, Operation, Operator,
+    Advance, Area, BlockId, CicsCommand, Closing, Condition, Convention, End, Expression, FileId, Found, Given, Input, NumberCall, NumberFunction, Operand, Operation, Operator,
     Invoked, Passing, Place, Position, Program, Reading, Relation, Returning, Start, Store, TextCall, TextFunction, Unchecked, Unit,
 };
 use cobaltite_native::{CallMeta, CdMeta, Constant, DataArea, DataMeta, FileMeta, ProgramMeta, UnitMeta, NONE, VERSION};
@@ -121,6 +121,7 @@ declare void @cbl_decide(ptr, i32, i32, i1)
 declare i32 @cbl_find_program(ptr, i32, ptr, i64, i1, i32)
 declare i32 @cbl_find_entry(ptr, ptr, i64, i1, ptr)
 declare void @cbl_entered(ptr, i32, i32)
+declare void @cbl_with_1024(ptr, ptr, i64)
 declare void @cbl_unit_test(ptr, ptr, i32, ptr, i64)
 declare i32 @cbl_unit_is(ptr, ptr, i64)
 declare void @cbl_unit_routine(ptr, i32)
@@ -286,6 +287,9 @@ pub(crate) struct Gen<'a> {
     entries: BTreeSet<(Option<u8>, BlockId)>,
     /// [MF] The entry point which the next call of a program is for, see `entries.rs`.
     entry_called: Option<usize>,
+    /// Where the item after RETURNING of an INVOKE is, for the next [`Gen::call_found_to`]: found
+    /// before the object of the method became the current one.
+    returning_at: Option<String>,
     /// For each EXTERNAL record of each program, which of those of all programs it is: the
     /// global `@x` with that number.
     externals: Vec<Vec<usize>>,
@@ -384,6 +388,7 @@ impl<'a> Gen<'a> {
             altered_in: HashMap::new(),
             entries: BTreeSet::new(),
             entry_called: None,
+            returning_at: None,
             externals: Vec::new(),
             outer_declaratives: vec![Vec::new(); programs.len()],
             external_count: 0,
@@ -519,8 +524,15 @@ impl<'a> Gen<'a> {
             self.refuse(text);
             (self.program, self.position) = (before, at);
         }
-        if let Some(r) = &programs[0].returning {
-            self.refuse(format_args!("{} gives back {} with RETURNING, so it has to be called by another program", programs[0].name, r.name));
+        // [MF] The call conventions of a CALL and of what it calls (HRLHLHPDF804, HHMXCHMIXL19).
+        if let Some((program, position, text)) = cobaltite_ir::refused_call(programs, &cobaltite_native::refused_with_1024) {
+            let (before, at) = (self.program, self.position.clone());
+            (self.program, self.position) = (program, position);
+            self.refuse(text);
+            (self.program, self.position) = (before, at);
+        }
+        if let Some(r) = programs[0].returned_by_header() {
+            self.refuse(format_args!("{} gives back {r} with RETURNING, so it has to be called by another program", programs[0].name));
         }
         // [MF] NOPARAMCOUNTCHECK (HRCDRHCDIR51): a call with fewer arguments, and a main program whose parameters get no
         // storage, which the interpreter refuses when they happen, are not checked by compiled code, so such a program
@@ -1424,7 +1436,7 @@ impl<'a> Gen<'a> {
         let (missing, good) = (self.label(), self.label());
         self.line(format!("br i1 {present}, label %{good}, label %{missing}"));
         self.start(&missing);
-        let name = self.text(&self.programs[of].parameters[n].clone());
+        let name = self.text(self.programs[of].parameter_name(n));
         self.line(format!("call void @cbl_missing_parameter(ptr %ctx, i32 {name})"));
         self.line("unreachable");
         self.start(&good);
@@ -1435,7 +1447,7 @@ impl<'a> Gen<'a> {
             let (gone, there) = (self.label(), self.label());
             self.line(format!("br i1 {is_gone}, label %{gone}, label %{there}"));
             self.start(&gone);
-            let name = self.text(&self.programs[of].parameters[n].clone());
+            let name = self.text(self.programs[of].parameter_name(n));
             self.line(format!("call void @cbl_storage_gone(ptr %ctx, i32 {name})"));
             self.line("unreachable");
             self.start(&there);
@@ -1492,6 +1504,20 @@ impl<'a> Gen<'a> {
         self.line(format!("{len} = phi i64 [ {l}, %{read} ], [ 0, %{from} ]"));
         let present = self.value();
         self.line(format!("{present} = icmp ne ptr {ptr}, null"));
+        // [MF] The item of RETURNING, where nothing in COBOL activated the program: in its own data, as the
+        // interpreter's `place_returning` has it.
+        let p = &self.programs[of];
+        if let (Some(own), Some(from)) = (p.returning_storage.filter(|_| n == p.parameters.len()), &p.returning) {
+            let base = match of == self.program {
+                true => "%local".to_string(),
+                false => self.call("ptr", "cbl_local", &format!("ptr %ctx, i32 {of}, ptr @m{of}")),
+            };
+            let (at, there, size) = (self.value(), self.value(), self.value());
+            self.line(format!("{at} = getelementptr i8, ptr {base}, i64 {own}"));
+            self.line(format!("{there} = select i1 {present}, ptr {ptr}, ptr {at}"));
+            self.line(format!("{size} = select i1 {present}, i64 {len}, i64 {}", from.size));
+            return (there, size, "true".into());
+        }
         (ptr, len, present)
     }
 
@@ -2793,7 +2819,7 @@ impl<'a> Gen<'a> {
         self.line(format!("{at} = getelementptr i8, ptr {ptr}, i64 {}", p.address));
         let status = self.value();
         self.line(format!("{status} = select i1 {ok}, ptr {at}, ptr null"));
-        let missing = self.text(&self.programs[self.program].parameters[n].clone());
+        let missing = self.text(self.programs[self.program].parameter_name(n));
         let beyond = self.text(&p.name);
         let (why, wrong, name) = (self.value(), self.value(), self.value());
         self.line(format!("{why} = select i1 {present}, i32 2, i32 1"));
@@ -2917,7 +2943,7 @@ impl<'a> Gen<'a> {
                     self.line("br label %returned");
                 }
             }
-            End::Call { program: called, arguments, returning, then, otherwise } => self.call_program(called, arguments, returning.as_ref(), *then, *otherwise),
+            End::Call { program: called, arguments, returning, convention, then, otherwise } => self.call_program(called, arguments, returning.as_ref(), *convention, *then, *otherwise),
             End::Leave { or, given } => {
                 if let Some(or) = or {
                     let leave = self.label();
@@ -3083,7 +3109,8 @@ impl<'a> Gen<'a> {
         self.line("unreachable");
     }
 
-    fn call_program(&mut self, called: &Operand, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, then: BlockId, otherwise: Option<BlockId>) {
+    /// `convention`: [MF] see `cobaltite_ir::returning_first`.
+    fn call_program(&mut self, called: &Operand, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, convention: Convention, then: BlockId, otherwise: Option<BlockId>) {
         let programs = self.programs;
         let program = self.program;
         if programs.iter().any(|p| p.calls_statically != programs[0].calls_statically) {
@@ -3097,12 +3124,12 @@ impl<'a> Gen<'a> {
                 };
                 let is_dynamic = !programs[program].calls_statically;
                 match cobaltite_ir::programs::find_program(programs, program, &name, is_dynamic) {
-                    Ok(Some(id)) => self.call_found(id, is_dynamic, true, arguments, returning, then),
+                    Ok(Some(id)) => self.call_found(id, is_dynamic, true, true, arguments, returning, convention, then),
                     Ok(None) => {
                         // [MF] As the interpreter: an entry point, before what else a name which no
                         // program has can be.
                         match cobaltite_ir::programs::find_entry(programs, &name, is_dynamic) {
-                            Ok(Some((id, k))) => return self.call_entry(id, k, returning, &format!("b{then}")),
+                            Ok(Some((id, k))) => return self.call_entry(id, k, true, arguments, returning, convention, &format!("b{then}")),
                             Ok(None) => {}
                             Err(text) => return self.fail(&text),
                         }
@@ -3135,10 +3162,13 @@ impl<'a> Gen<'a> {
                 self.line(format!("switch i32 {id}, label %{none} [{all} ]"));
                 for (i, label) in cases {
                     self.start(&label);
-                    self.call_found(i, true, true, arguments, returning, then);
+                    self.call_found(i, true, true, false, arguments, returning, convention, then);
                 }
                 self.start(&none);
-                self.call_entry_named(&name.ptr, &name.len, returning, then);
+                self.call_entry_named(&name.ptr, &name.len, arguments, returning, convention, then);
+                if convention.returning_is_first {
+                    self.line(format!("call void @cbl_with_1024(ptr %ctx, ptr {}, i64 {})", name.ptr, name.len));
+                }
                 self.extension(&name.ptr, &name.len, true, arguments, returning, then);
                 self.described(&name.ptr, &name.len, None, arguments, returning, then);
                 match otherwise {
@@ -3165,13 +3195,16 @@ impl<'a> Gen<'a> {
                 self.line(format!("switch i32 {id}, label %{none} [{all} ]"));
                 for (i, label) in cases {
                     self.start(&label);
-                    self.call_found(i, true, false, arguments, returning, then);
+                    self.call_found(i, true, false, false, arguments, returning, convention, then);
                 }
                 self.start(&none);
                 let (name, length) = (self.value(), self.value());
                 self.line(format!("{name} = load ptr, ptr {called}"));
                 self.line(format!("{length} = load i64, ptr {called_len}"));
-                self.call_entry_named(&name, &length, returning, then);
+                self.call_entry_named(&name, &length, arguments, returning, convention, then);
+                if convention.returning_is_first {
+                    self.line(format!("call void @cbl_with_1024(ptr %ctx, ptr {name}, i64 {length})"));
+                }
                 // Its name is in the encoding of the source, as one in an item.
                 self.extension(&name, &length, true, arguments, returning, then);
                 self.described(&name, &length, None, arguments, returning, then);
@@ -3577,6 +3610,11 @@ impl<'a> Gen<'a> {
                 self.fail(&format!("not supported in a compiled program yet: \"invoke\" of an entryCallback for {}, a program for CICS", programs[id].name));
                 continue;
             }
+            if let (true, Err(text)) = (is_program, cobaltite_ir::check_called_by_system(&programs[id], "\"invoke\" of an entryCallback", &programs[0].unspecified)) {
+                self.fail(&text);
+                continue;
+            }
+            self.returning_at = Some(given.clone());
             self.call_found_to(id, is_program, is_program, CallArguments::Left, Some(&invoke.returning), &format!("b{}", invoke.then));
         }
         for (&k, label) in classes.iter().zip(&initializing) {
@@ -3585,19 +3623,49 @@ impl<'a> Gen<'a> {
         }
         for ((_, id, with_arguments), label) in cases.iter().zip(&labels) {
             self.start(label);
-            let given = match with_arguments {
+            let passed = match with_arguments {
                 true => CallArguments::Addressed(arguments, &addressed),
                 false => CallArguments::Arguments(&[]),
             };
-            self.call_found_to(*id, false, false, given, Some(&invoke.returning), &format!("b{}", invoke.then));
+            self.returning_at = Some(given.clone());
+            self.call_found_to(*id, false, false, passed, Some(&invoke.returning), &format!("b{}", invoke.then));
         }
         // The runtime did it all.
         self.start(&done);
         self.line(format!("br label %b{}", invoke.then));
     }
 
-    fn call_found(&mut self, id: usize, is_dynamic: bool, by_name: bool, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, then: BlockId) {
+    /// `is_literal`: the CALL names the program by a literal, so that it is this one when it is executed.
+    #[allow(clippy::too_many_arguments)]
+    fn call_found(&mut self, id: usize, is_dynamic: bool, by_name: bool, is_literal: bool, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, convention: Convention, then: BlockId) {
+        let with_first = match self.returning_first(id, self.programs[id].has_giving, is_literal, convention, arguments, returning) {
+            Ok(all) => all,
+            Err(text) => return self.fail(&text),
+        };
+        let (arguments, returning) = match &with_first {
+            Some(all) => (all.arguments.as_slice(), all.returning(returning)),
+            None => (arguments, returning),
+        };
         self.call_found_to(id, is_dynamic, by_name, CallArguments::Arguments(arguments), returning, &format!("b{then}"));
+    }
+
+    /// [MF] The arguments of a CALL with the call convention 1024, as the interpreter has them, or why the CALL ends the
+    /// run. If a level accepts the point UCA018, whose warning compiled programs cannot give, a CALL by a literal is not
+    /// compiled, and one of a name in an item or of a pointer ends the run where it calls the program.
+    fn returning_first(&mut self, id: usize, gives: bool, is_literal: bool, convention: Convention, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>) -> Result<Option<cobaltite_ir::ReturningFirst>, String> {
+        let programs = self.programs;
+        let all = cobaltite_ir::returning_first(&programs[id], gives, convention, arguments, returning, &programs[0].unspecified)?;
+        if all.as_ref().is_some_and(|a| a.notice.is_some()) {
+            let what = format!(
+                "a CALL of {} with the call convention 1024 where only one of the two has RETURNING (HHMXCHMIXL19): UCA018 is accepted, which compiled programs do not follow yet, as they cannot give its warning",
+                programs[id].name
+            );
+            match is_literal {
+                true => self.refuse(what),
+                false => return Err(format!("not supported in a compiled program yet: {what}")),
+            }
+        }
+        Ok(all)
     }
 
     /// The same, going on at the label `then`, with the arguments of the program, or with the
@@ -3607,6 +3675,7 @@ impl<'a> Gen<'a> {
         let program = self.program;
         let callee = &programs[id];
         let by_value = self.rules().by_value;
+        let returning_at = self.returning_at.take();
         self.line(format!("call void @cbl_calls(ptr %ctx, i32 {id}, i1 {is_dynamic}, i1 {by_name})"));
         // What the method gives back to a SortedCollection the runtime checks.
         let is_sort = matches!(given, CallArguments::Sort);
@@ -3636,22 +3705,32 @@ impl<'a> Gen<'a> {
             }
             (_, given) => (given, returning),
         };
+        // [MF] The item of RETURNING of the program is that of the CALL or INVOKE, which it gets as one more parameter: see
+        // `cobaltite_ir::Program::returning_storage`. Nothing is given back then.
+        let shared = match returning {
+            Some(Returning::Item(to)) if callee.returning_storage.is_some() => Some((callee.parameters.len(), to)),
+            _ => None,
+        };
+        let room = shared.map_or(1, |(n, _)| n + 1);
         let (arguments, addressed, count, ptrs, lens) = match given {
             CallArguments::Arguments(arguments) => {
                 let arguments = self.cics_called(id, arguments);
                 let count = arguments.len();
-                let (ptrs, lens) = (self.alloca(&format!("[{} x ptr]", count.max(1))), self.alloca(&format!("[{} x i64]", count.max(1))));
+                let (ptrs, lens) = (self.alloca(&format!("[{} x ptr]", count.max(room))), self.alloca(&format!("[{} x i64]", count.max(room))));
+                self.leaves_out(&ptrs, count..room - 1);
                 (arguments, None, count.to_string(), ptrs, lens)
             }
             // A method, which is not a program for CICS.
             CallArguments::Addressed(arguments, addressed) => {
                 let count = arguments.len();
-                let (ptrs, lens) = (self.alloca(&format!("[{} x ptr]", count.max(1))), self.alloca(&format!("[{} x i64]", count.max(1))));
+                let (ptrs, lens) = (self.alloca(&format!("[{} x ptr]", count.max(room))), self.alloca(&format!("[{} x i64]", count.max(room))));
+                self.leaves_out(&ptrs, count..room - 1);
                 (arguments, Some(addressed), count.to_string(), ptrs, lens)
             }
             CallArguments::Left | CallArguments::Sort | CallArguments::Iterate | CallArguments::Ask => {
-                let n = cobaltite_native::objects::LEFT_ARGUMENTS;
+                let n = cobaltite_native::objects::LEFT_ARGUMENTS.max(room);
                 let (ptrs, lens) = (self.alloca(&format!("[{n} x ptr]")), self.alloca(&format!("[{n} x i64]")));
+                self.leaves_out(&ptrs, 0..room - 1);
                 let count = self.call("i64", "cbl_left_arguments", &format!("ptr %ctx, ptr {ptrs}, ptr {lens}"));
                 (&[][..], None, count, ptrs, lens)
             }
@@ -3682,6 +3761,20 @@ impl<'a> Gen<'a> {
         if addressed.is_none() && callee.eib_parameters.iter().any(|f| !matches!(f, Some(b) if b.is_empty())) {
             self.line(format!("call void @cbl_eib_arguments(ptr %ctx, i32 {id}, ptr {ptrs}, i64 {count})"));
         }
+        let (count, returning) = match shared {
+            Some((n, to)) => {
+                // "For an operand that is described as a variable-occurrence data item, the maximum length is used"
+                // (HRLHLHPDF620S007).
+                let ptr = returning_at.unwrap_or_else(|| self.place(&Place { cut: None, ..to.clone() }).ptr);
+                let (ps, ls) = (self.value(), self.value());
+                self.line(format!("{ps} = getelementptr ptr, ptr {ptrs}, i64 {n}"));
+                self.line(format!("store ptr {ptr}, ptr {ps}"));
+                self.line(format!("{ls} = getelementptr i64, ptr {lens}, i64 {n}"));
+                self.line(format!("store i64 {}, ptr {ls}", to.size));
+                ((n + 1).to_string(), Some(&Returning::Nothing))
+            }
+            None => (count, returning),
+        };
         self.enter_program(id);
         self.line(format!("call void @cbl_caller(ptr %ctx, i32 {program})"));
         let declarative = self.entry_called.take().map_or(-1, entries::entering_value);
@@ -3700,7 +3793,13 @@ impl<'a> Gen<'a> {
         // is its RETURN-CODE, as they are (HRLHLHPDF804), as in the interpreter.
         let is_area = callee.rules.by_value == cobaltite_ir::ByValue::SystemArea && callee.returning.is_none();
         if (matches!(returning, Some(Returning::Item(_))) || is_sort || is_iterate) && (!is_area || is_iterate) {
+            // [MF] Of what the class library calls: in its own data.
+            let own = match given.area {
+                Area::Parameter(_) => callee.returning_storage,
+                _ => None,
+            };
             let base = match (given.area, self.fixed(id, given)) {
+                _ if own.is_some() => Some(self.call("ptr", "cbl_local", &format!("ptr %ctx, i32 {id}, ptr @m{id}"))),
                 // The item after RETURNING, of level 01 or 77.
                 (Area::Own, _) if callee.is_local(given.address) && is_plain(given) => {
                     Some(self.call("ptr", "cbl_local", &format!("ptr %ctx, i32 {id}, ptr @m{id}")))
@@ -3711,7 +3810,7 @@ impl<'a> Gen<'a> {
             match base {
                 Some(base) => {
                     let source = self.value();
-                    self.line(format!("{source} = getelementptr i8, ptr {base}, i64 {}", given.address));
+                    self.line(format!("{source} = getelementptr i8, ptr {base}, i64 {}", own.unwrap_or(given.address)));
                     if let (true, Some(answer_to)) = (is_iterate, answer_to) {
                         self.line(format!("call void @{answer_to}(ptr %ctx, ptr {source}, i64 {})", given.size));
                     }
@@ -3780,6 +3879,15 @@ impl<'a> Gen<'a> {
         }
         self.line(format!("call void @cbl_leave(ptr %ctx, i32 {id})"));
         self.line(format!("br label %{then}"));
+    }
+
+    /// Those of the arguments in `ptrs` which the call does not have, as those which were OMITTED.
+    fn leaves_out(&mut self, ptrs: &str, those: std::ops::Range<usize>) {
+        for i in those {
+            let at = self.value();
+            self.line(format!("{at} = getelementptr ptr, ptr {ptrs}, i64 {i}"));
+            self.line(format!("store ptr null, ptr {at}"));
+        }
     }
 
     /// As the interpreter's `leave`: the item `to` after GIVING of a CALL of program `id` needs

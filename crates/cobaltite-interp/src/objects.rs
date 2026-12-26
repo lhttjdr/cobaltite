@@ -827,7 +827,7 @@ impl<'a> Machine<'a> {
         self.check_method_returning(id, invoke)?;
         let parameters = self.parameters_for(id, arguments)?;
         let copies = self.copies_of(arguments)?;
-        self.enter_method(id, object, invoke, parameters, copies)
+        self.enter_method(id, object, invoke, parameters, copies, true)
     }
 
     /// The copies made BY CONTENT for a call, if a program of the run uses pointers.
@@ -850,8 +850,9 @@ impl<'a> Machine<'a> {
         }
     }
 
-    /// [MF] Calls a method of an object with its parameters where they are.
-    fn enter_method(&mut self, id: usize, object: usize, invoke: &'a Invoke, parameters: Vec<Option<Range<usize>>>, copies: Vec<Range<usize>>) -> Result1<BlockId> {
+    /// [MF] Calls a method of an object with its parameters where they are. `is_invoked`: `invoke` calls it, whose item
+    /// after RETURNING is that of the method; else the class library does, while `invoke` waits.
+    fn enter_method(&mut self, id: usize, object: usize, invoke: &'a Invoke, mut parameters: Vec<Option<Range<usize>>>, copies: Vec<Range<usize>>, is_invoked: bool) -> Result1<BlockId> {
         let programs = self.programs;
         let program = &programs[id];
         let Unit::Method(m) = &program.unit else { unreachable!("it is a method") };
@@ -859,6 +860,8 @@ impl<'a> Machine<'a> {
         let is_called_again = self.is_called_again(id)?;
         let base = self.load(id)?;
         let local = if is_called_again { self.activation(id) } else { base };
+        const NOTHING: &Returning = &Returning::Nothing;
+        let is_shared = self.place_returning(id, &mut parameters, Some(&invoke.returning).filter(|_| is_invoked), local)?;
         let class = self.objects[object].class.expect("objects of Micro Focus have a class");
         let selfclass = match &m.selfclass {
             Some(place) => Some((place, self.class_object(class)?)),
@@ -872,7 +875,7 @@ impl<'a> Machine<'a> {
             program: id,
             base,
             parameters,
-            returning: Some(&invoke.returning),
+            returning: Some(if is_shared { NOTHING } else { &invoke.returning }),
             performs: Vec::new(),
             then: invoke.then,
             declarative: None,
@@ -1467,7 +1470,7 @@ impl<'a> Machine<'a> {
             if !self.programs[method].parameters.is_empty() {
                 return wrong(finalize_parameters(&what, removed));
             }
-            let entry = self.enter_method(method, e, invoke, Vec::new(), Vec::new())?;
+            let entry = self.enter_method(method, e, invoke, Vec::new(), Vec::new(), false)?;
             self.current.again = Some(invoke);
             return Ok(entry);
         }
@@ -1733,6 +1736,7 @@ impl<'a> Machine<'a> {
             let Some(id) = self.find(message, true)? else {
                 return wrong(format!("not supported: \"invoke\" of an entryCallback for {message:?}, which is not a program of this run"));
             };
+            cobaltite_ir::check_called_by_system(&self.programs[id], "\"invoke\" of an entryCallback", &self.programs[0].unspecified).map_err(Problem::Text)?;
             self.check_addresses(id, parameters.len(), which)?;
             let returning = match &invoke.returning {
                 Returning::Nothing => None,
@@ -1757,7 +1761,7 @@ impl<'a> Machine<'a> {
         };
         self.check_addresses(method, parameters.len(), which)?;
         self.check_method_returning(method, invoke)?;
-        self.enter_method(method, r, invoke, parameters, copies)
+        self.enter_method(method, r, invoke, parameters, copies, true)
     }
 
     /// [MF] A Callback or entryCallback passes addresses, which a parameter BY VALUE does not get.
@@ -2360,7 +2364,7 @@ impl<'a> Machine<'a> {
         };
         self.check_addresses(m, parameters.len(), "a signal")?;
         self.signalling.last_mut().expect("a signal is being sent").is_waiting = true;
-        let entered = self.enter_method(m, d.receiver, invoke, parameters, copies)?;
+        let entered = self.enter_method(m, d.receiver, invoke, parameters, copies, false)?;
         self.current.again = Some(invoke);
         Ok(entered)
     }

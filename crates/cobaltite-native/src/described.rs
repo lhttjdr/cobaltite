@@ -362,7 +362,8 @@ impl Ctx {
                         0 => called_with.get(n as usize).map(|&(ptr, _)| ptr),
                         _ => self.argument_of(ids[inside], n as usize),
                     };
-                    let name = &p.parameters[n as usize];
+                    // One more is the item of RETURNING (`cobaltite_ir::Program::returning_storage`).
+                    let name = p.parameters.get(n as usize).unwrap_or(&d.name);
                     match argument {
                         Some(ptr) if ptr == &crate::pointers::cbl_gone as *const u8 as usize => Err(Wrong::Text(cobaltite_runtime::pointer::storage_gone(name))),
                         Some(ptr) if ptr != 0 => Ok(ptr),

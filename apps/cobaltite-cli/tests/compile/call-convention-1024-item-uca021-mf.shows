@@ -1,0 +1,4 @@
+start
+CALL "SQLADR", a routine of the run-time system, with the call convention 1024
+(UCA021 unspecified.calls.run-time-system-1024-mf
+!not here
