@@ -54,33 +54,17 @@ impl Scanner<'_> {
         self.char
     }
 
+    /// The number of the digits here, the largest `u64` if it is larger: `check_number_format` reads up
+    /// to 40 digits of a NUMBER with it.
     pub fn read_digits(&mut self) -> Option<u64> {
-        let mut num = 0;
+        let mut num = 0u64;
         self.ndigits = 0;
-        loop {
-            num = num * 10
-                + match self.char {
-                    Some('0') => 0,
-                    Some('1') => 1,
-                    Some('2') => 2,
-                    Some('3') => 3,
-                    Some('4') => 4,
-                    Some('5') => 5,
-                    Some('6') => 6,
-                    Some('7') => 7,
-                    Some('8') => 8,
-                    Some('9') => 9,
-                    _ => {
-                        if self.ndigits > 0 {
-                            return Some(num);
-                        } else {
-                            return None;
-                        }
-                    }
-                };
+        while let Some(digit) = self.char.and_then(|c| c.to_digit(10)) {
+            num = num.saturating_mul(10).saturating_add(digit.into());
             self.char = self.chars.next();
             self.ndigits += 1;
         }
+        (self.ndigits > 0).then_some(num)
     }
 
     pub fn ndigits(&self) -> u32 {
@@ -241,6 +225,12 @@ mod tests {
         assert_eq!(check_number_format("a"), err);
         assert_eq!(check_number_format("0.0"), ok);
         assert_eq!(check_number_format("9.9"), ok);
+        // More digits than a `u64` has, or as many: 19, 20 and 38 of them.
+        assert_eq!(check_number_format("9223372036854775807"), ok);
+        assert_eq!(check_number_format("-18446744073709551616"), ok);
+        assert_eq!(check_number_format(&"9".repeat(38)), ok);
+        assert_eq!(check_number_format(&format!("0.{}", "9".repeat(38))), ok);
+        assert_eq!(check_number_format("99999999999999999999x"), err);
     }
 
     #[test]
