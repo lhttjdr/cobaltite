@@ -13703,8 +13703,8 @@ fn numbers_for_routines_of_postgresql_through_odbc_iaq1742951816041() {
 /// with it before it runs: PostgreSQL chooses for CALL P(:X, :Y OUT) the procedure whose first parameter is INOUT, and its value would
 /// come into Y (CALL, iaq1742951816041 of Visual COBOL 12.0). A number is numeric, and where no routine takes that the integer type
 /// of its digits (uie1742952528511); COMP and COMP-5 are of an integer type first
-/// (`integers_for_routines_of_postgresql_through_odbc_uie1742952528511_jaa1742952539433_kpz1742952539497_ocn1742952539566`). An expression has a type which only PostgreSQL knows, so that the names of the row tell the
-/// routine, after the call. VARIADIC, a function which returns void, which gives no result set, and a routine in pg_temp.
+/// (`integers_for_routines_of_postgresql_through_odbc_uie1742952528511_jaa1742952539433_kpz1742952539497_ocn1742952539566`). An expression has a type which only PostgreSQL knows, so that the names of the columns tell
+/// the routine, once the call is prepared. VARIADIC, a function which returns void, which gives no result set, and a routine in pg_temp.
 #[test]
 fn overloads_of_postgresql_through_odbc_iaq1742951816041_uie1742952528511() {
     let Some(c) = odbc_connection("overloads_of_postgresql_through_odbc_iaq1742951816041_uie1742952528511") else { return };
@@ -13730,6 +13730,8 @@ fn overloads_of_postgresql_through_odbc_iaq1742951816041_uie1742952528511() {
         SQL{CREATE PROCEDURE CBL_ODBC_PW(INOUT A NUMERIC, IN B NUMERIC, VARIADIC C INTEGER ARRAY DEFAULT CAST(NULL AS INTEGER ARRAY)) LANGUAGE SQL AS 'SELECT A + 1'}
         SQL{CREATE FUNCTION CBL_ODBC_FZ(A NUMERIC) RETURNS NUMERIC LANGUAGE SQL AS 'SELECT A'}
         SQL{CREATE FUNCTION CBL_ODBC_FQ(A NUMERIC) RETURNS TABLE(X NUMERIC, Y NUMERIC) LANGUAGE SQL AS 'SELECT A + 1, A + 2'}
+        SQL{CREATE FUNCTION CBL_ODBC_FI(INOUT A NUMERIC) LANGUAGE SQL AS 'SELECT A'}
+        SQL{CREATE FUNCTION CBL_ODBC_FJ(INOUT A NUMERIC, OUT B NUMERIC) LANGUAGE SQL AS 'SELECT A, 1.0'}
         SQL{CREATE FUNCTION CBL_ODBC_FU(A NUMERIC) RETURNS NUMERIC LANGUAGE SQL AS 'SELECT A'}
         SQL{CREATE FUNCTION CBL_ODBC_FU(A NUMERIC, B NUMERIC, C NUMERIC) RETURNS NUMERIC LANGUAGE SQL AS 'SELECT A'}
         MOVE 5 TO I. MOVE 'X' TO NAME. MOVE 1.5 TO PRICE.";
@@ -13762,6 +13764,9 @@ fn overloads_of_postgresql_through_odbc_iaq1742951816041_uie1742952528511() {
         ("SQL{CALL CBL_ODBC_PW(:I, :N OUT)}", "not supported: the parameter a of CBL_ODBC_PW, which is INOUT in the database and IN in the call"),
         // Of several a function of one parameter takes what is sent, but has nothing for N; the only one gives it its result.
         ("SQL{CALL CBL_ODBC_FU(:I, :N OUT)}", "not supported: what comes back of CBL_ODBC_FU, as a routine of the name takes the values which are sent, but has other parameters than the call"),
+        // The INOUT parameter of the only routine is not for N either.
+        ("SQL{CALL CBL_ODBC_FI(:I, :N OUT)}", "not supported: what comes back of CBL_ODBC_FI, as a routine of the name takes the values which are sent, but has other parameters than the call"),
+        ("SQL{CALL CBL_ODBC_FJ(:I, :N OUT, :PRICE OUT)}", "not supported: what comes back of CBL_ODBC_FJ, as a routine of the name takes the values which are sent, but has other parameters than the call"),
         // None of the two has INOUT and OUT, whichever PostgreSQL chooses.
         ("SQL{CALL CBL_ODBC_PB(UPPER(:NAME), 1)}", "not supported: the parameter a of CBL_ODBC_PB, which is INOUT in the database and IN in the call"),
         ("SQL{CALL CBL_ODBC_PB(:I + 0, :N OUT)}", "not supported: the parameter a of CBL_ODBC_PB, which is INOUT in the database and IN in the call"),
@@ -13778,9 +13783,9 @@ fn overloads_of_postgresql_through_odbc_iaq1742951816041_uie1742952528511() {
 
 /// Where the casts of a call do not make sure which of several routines of PostgreSQL runs, the name of the column of its row tells
 /// it: a pseudo-type, the same types in two schemas, of which the search path has the first, and bytes for a TEXT ("Function Type
-/// Resolution", 10.3 of the PostgreSQL documentation). A row of another routine than that for the call is refused after it (CALL,
+/// Resolution", 10.3 of the PostgreSQL documentation). A call which another routine than its own would take is refused before it runs (CALL,
 /// iaq1742951816041 of Visual COBOL 12.0). Beside another routine no value is cast which the parameter does not take by itself: 4.5
-/// and an expression for an INTEGER are 42883, and a PIC X is what it is for the only routine of a name.
+/// and an expression for an INTEGER are 42883, and a PIC X with 12 is 12, as for the only routine of a name.
 #[test]
 fn routines_not_known_before_the_call_through_odbc_iaq1742951816041() {
     let Some(c) = odbc_connection("routines_not_known_before_the_call_through_odbc_iaq1742951816041") else { return };
@@ -13813,11 +13818,12 @@ fn routines_not_known_before_the_call_through_odbc_iaq1742951816041() {
         let failed = result.unwrap_err();
         assert!(out.is_empty() && failed.contains(why) && !failed.contains(PROCEDURE_ROLLED_BACK), "{statements}: {out}{failed}");
     }
-    for (value, is_error) in [("4.5", true), (":I + 0.5", true), (":NAME", false)] {
+    let not_found = "-0000010000 42883 +0000\n";
+    for (value, expected) in [("4.5", not_found), (":I + 0.5", not_found), (":NAME", "+0000000000 00000 +0012\n")] {
         let run = |f: &str| odbc_with_data("SQL", more, &toml, &format!("{made} SQL{{:N = CALL {f}({value})}} DISPLAY SQLCODE ' ' SQLSTATE ' ' N. SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."));
-        let (beside, only) = (run("CBL_ODBC_FK"), run("CBL_ODBC_FL"));
-        assert_eq!(beside, only, "{value}");
-        assert!(beside.1 == Ok(0) && (!is_error || beside.0 == "-0000010000 42883 +0000\n"), "{value}: {beside:?}");
+        for f in ["CBL_ODBC_FK", "CBL_ODBC_FL"] {
+            assert_eq!(run(f), (expected.into(), Ok(0)), "{f}({value})");
+        }
     }
 }
 
