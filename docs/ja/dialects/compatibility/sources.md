@@ -172,6 +172,17 @@
 - `COPYSEARCH"RM"` では COBCPY を探しません：カレント フォルダーだけを探し、`"RM-EXPANDED"` は「RM と同じ」で COBCPY を加えます（GUID-FBE3DF53）。`"RM-EXPANDED"` ではカレント フォルダーが最初です。コピーブックのパスと COBCPY のどちらが先かはそのページに書かれていないため、2 つの順序で別のファイルになるコピーブックは拒否します。
 - OpenESQL の `EXEC SQL INCLUDE` は `COPY` と同じように探し、COBCPY も探します（HRDBRHESQL0J）。Pro\*COBOL のものは COBCPY を探しません。
 
+**Micro Focus：名前にフォルダーを含むコピーブック（`COPY "sub/book.cpy"`）は、Object COBOL 4.1 から、そのフォルダーだけを探します。** コピーブックのパスも COBCPY も探しません。それより前（`MF:3.2` とレベル 1 から 9）では、そのフォルダーの次にこれらを探します。
+
+- 2.1 から 11.0 と、バージョンなしの `MF`：どの版の「コピーブックの検索順序」（HHBUCHCOMP0D）にもそう書かれています。
+- Object COBOL 4.1 と Server Express 1.0 から 5.0：コンパイラは "only looks for the file in the directory specified in the COPY filename" で、COBCPY は無効です（Compiler の章 cycomp の "Search Sequence" と "COBCPY Environment Variable"）。ここにある Net Express のページには書かれていないため、一致している前後の製品に合わせます。
+- COBOL for UNIX（HP MPE/iX 5.0）、それより前のバージョン用：ファイルが "a path-name incorporated in the file-name" になければ、COBCPY のフォルダーも探します（system-reference-1-45）。コピーブックのパスは、フォルダーのない名前と同じように有効です。コピーブックのパスと COBCPY に別のファイルがあれば、その `COPY` を拒否します。
+- 拡張子があればそのファイルです。なければ `COPYEXT` の拡張子を試します。フォルダーのピリオド（`"../copy/book"`）は拡張子ではありません。
+- フォルダーは、コンパイラのカレント フォルダー、またはメイン ソース プログラムのフォルダーからの相対です。後者は、`COPY` にライブラリがないときにライブラリの代わりになります（同じ章の 6.6）。両方に別のファイルがあれば、両方を示してその `COPY` を拒否します。`COPYSEARCH"RM"` と `"RM-EXPANDED"` ではカレント フォルダーだけです。ライブラリがあれば、その下のフォルダーです。
+- Object COBOL 4.1 からは、コピーブックのパスか COBCPY にしかなければ使わず、メッセージがそのファイルを示します。
+- Windows では `/` と `\` がフォルダーを区切り、UNIX では `/` だけです。
+- テスト `micro_focus_copybook_names_with_folders_hhbuchcomp0d` と `micro_focus_names_with_folders_and_cobcpy_hhbuchcomp0d`。[検索の記録](../../evidence/micro-focus.md#mf-copy-names-with-folders)。
+
 **2.3 Update 2 からは、COPYPATH が COBCPY の代わりにフォルダーを挙げます**（各バージョンの HRCDRHCDIRCQ）：「この指令を使用すると、コンパイラは COBCPY 環境変数の検索を行いません」。
 
 - フォルダーはどのプラットフォームでもセミコロンで区切ります。空白を含むフォルダーは引用符で囲みます：`COPYPATH"cpy;'/u/my copy'"`。相対フォルダーはコンパイラのカレント フォルダーからです。
@@ -233,6 +244,7 @@ Micro Focus の根拠：
 - テスト `micro_focus_words_of_copy_in_upper_case_hrlhlhcomp02`；[検索記録](../../evidence/micro-focus.md#mf-copy-words-upper-case)。
 
 - ハイフンなしの `FOLDCOPYNAME` も使えます。
+- 値が必要です：`FOLDCOPYNAME` だけ、またはほかの値は拒否します。`FOLDCALLNAME` も同じです（HRCDRHCDIR3G と HRCDRHCDIR3F の構文）。テスト `foldcopyname_from_every_place_hrcdrhcdir3g` と `each_directive_of_the_list`。
 - メインフレーム方言の `DIALECT` は `FOLDCOPYNAME"UPPER"` を設定し、`DIALECT"MF"` は `NOFOLDCOPYNAME` を設定します（HRCDRHCDIRB0 以降；HRCDRHCDIRB7）。
 - `DIALECT"ACU"`（GUID-04C1CFF2）と `DIALECT"RM"`（GUID-FFB75D4D）の一覧にはどちらもないため、先に設定した `FOLDCOPYNAME` がそのまま残ります。テスト `micro_focus_fold_copy_name`。
 

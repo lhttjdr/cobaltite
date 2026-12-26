@@ -1576,6 +1576,8 @@ impl Dialect {
     /// - COPYPATH lists the folders in place of COBCPY from 2.3 Update 2 on, when the command line
     ///   (`cobol`, `cob`) compiles; up to 2.3 Update 1 it is "無効" for UNIX and unmanaged Windows
     ///   code, as it was for .NET in Visual Studio only (HRCDRHCDIRCQ of each version).
+    /// - A name with a folder is looked for in these folders too before Object COBOL 4.1 only (system-reference-1-45 of
+    ///   COBOL for UNIX, HP MPE/iX 5.0, against 5.6.1 and 5.6.2 of cycomp of Object COBOL 4.1).
     /// - COPYSEARCH"RM" looks only in the current folder; "RM-EXPANDED" also in COBCPY, "the same
     ///   as RM" otherwise (GUID-FBE3DF53), which does not tell where the copybook paths come.
     pub fn copy_later(&self, cobcpy: &[PathBuf]) -> Later {
@@ -1583,7 +1585,7 @@ impl Dialect {
         // No version is the latest.
         let from = |v: &str| self.version.and_then(at).map_or(true, |here| at(v).is_some_and(|first| here >= first));
         match self.name {
-            "GC" => Later { folders: cobcpy.to_vec(), order: PathsOrder::AfterFirst, under_library: true, or_none: None },
+            "GC" => Later { folders: cobcpy.to_vec(), order: PathsOrder::AfterFirst, under_library: true, ..Later::default() },
             "MF" => {
                 let search = self.word_directives.copy_search;
                 if search == Some("RM") {
@@ -1600,7 +1602,7 @@ impl Dialect {
                     _ if from("2.1") => PathsOrder::BeforeFirst,
                     _ => PathsOrder::NotKnown("the manual of this version names only the folder of the program and COBCPY (6.6.1 \"Search order\" of the Compiler chapter of Server Express 4.0 SP2), so where the copybook paths come against COBCPY is not known"),
                 };
-                Later { folders, order, under_library: false, or_none }
+                Later { folders, order, under_library: false, or_none, for_names_with_folders: !from("OC4.1") }
             }
             _ => Later::default(),
         }

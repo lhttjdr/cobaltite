@@ -980,6 +980,21 @@ The default of `DBCS` in 2.1 to 4.0 is unclear, and is the registered point `UDI
 - Searched without more: the English Visual COBOL 10.0 to 12.0 pages in `reference/` (only CP and OpenESQL pages mention COBCPY).
 - Saved: HHBUCHCOMP0D of all 28 editions fetched, in the folder of each edition in `reference/micro-focus/` (README row of T0419).
 
+<a id="mf-copy-names-with-folders"></a>
+
+## Micro Focus: COBCPY and a copybook whose name has a folder
+
+**From Object COBOL 4.1 on only the folder in the name is searched; before it COBCPY too.** Conclusion: [sources.md](../dialects/compatibility/sources.md#cobcpy-and-copypath).
+
+- Only that folder:
+  - `cycomp.htm` of Object COBOL 4.1, Server Express 1.0, 2.0, 2.0.11 SP1, 2.2 SP1 and 5.0 (English, Wayback Machine) and of 4.0 SP2: "If the Compiler encounters a qualified COPY filename, then it only looks for the file in the directory specified in the COPY filename"; COBCPY has no effect "for qualified COPY filenames".
+  - `utedit.htm` (Editor) of Server Express 4.0 SP2 and the FAQ SX03005 agree.
+  - HHBUCHCOMP0D of 2.1 to 11.0, in Japanese.
+- COBCPY too: "Copy Path-name", `system-reference-1-45.htm` of COBOL for UNIX, HP MPE/iX 5.0, if the file is not in the "library-name, library-name-literal or a path-name incorporated in the file-name". Its table 9-1 has no example with both.
+- Against it: one row of the table of examples in each `cycomp.htm` (9-1 or 6-1), `COPY "dir/f1"` with COBCPY `dir1`, which lists `dir1/f1`, `dir1/f1.cbl` and `dir1/f1.cpy`. Neither rule gives these names (`dir1/dir/f1` would be the one under COBCPY), so it counts as a misprint against the two rules of the same chapter.
+- Not told: where the copybook paths of Cobaltite come against COBCPY before 2.1.
+- Searched without more: Net Express 3.0 to 5.1 and Server Express 4.0 and 4.0 SP1 in `reference/`, where only the chapters on CP and SQL name COBCPY; `cycomp.htm` of `sx40`, `sx51` and `ocu4120` in the Wayback Machine (404).
+
 <a id="mf-copy-words-upper-case"></a>
 
 ## Micro Focus: the letters of names in COPY without quotation marks

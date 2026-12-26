@@ -267,6 +267,10 @@ pub struct Later {
     /// Another reading, without these folders, which has to give the same file, for the reason
     /// given: NOCOPYPATH, whose page does not tell whether COBCPY is looked in again.
     pub or_none: Option<&'static str>,
+    /// Whether a name with a folder of Micro Focus is looked for under these folders and the copybook paths too, if it is not in
+    /// that folder: before Object COBOL 4.1 ("Copy Path-name", system-reference-1-45 of COBOL for UNIX, HP MPE/iX 5.0). See
+    /// [`in_its_folder`].
+    pub for_names_with_folders: bool,
 }
 
 /// The stops of each reading of the order, in their order, each with why it is unsure (none for
@@ -498,6 +502,27 @@ pub fn locate_in_order(
     extensions: &Extensions,
     later: &Later,
 ) -> Result<Option<PathBuf>, String> {
+    if let Extensions::EitherOf { windows, unix } = extensions {
+        let on = |listed: &[String], case: NameCase| {
+            locate_in_order(text_name, library_name, source_file, first, working, copybook_paths, &Extensions::Only(listed.to_vec(), case), later)
+        };
+        return either(on(windows, NameCase::Ignored), on(unix, NameCase::Exact));
+    }
+    let (mut text, mut library) = (unquote(text_name).to_string(), library_name.map(|l| unquote(l).to_string()));
+    if let Extensions::Only(listed, case) = extensions {
+        if text.contains('\\') || library.as_ref().is_some_and(|l| l.contains('\\')) {
+            if *case == NameCase::Exact {
+                // On UNIX only `/` parts the folders of a name, whatever this computer takes for one.
+                return Ok(None);
+            }
+            text = text.replace('\\', "/");
+            library = library.map(|l| l.replace('\\', "/"));
+        }
+        if text.contains('/') {
+            return in_its_folder(&text, library.as_deref(), source_file, first, working, copybook_paths, listed, *case, later);
+        }
+    }
+    let (text_name, library_name) = (text.as_str(), library.as_deref());
     let from = |start: Option<&Path>, paths: &[PathBuf], later: &Later| {
         let readings = arranged(text_name, library_name, source_file, start, paths, later, working);
         agreed(readings, |stops| locate_from(text_name, source_file, stops, extensions))
@@ -512,6 +537,68 @@ pub fn locate_in_order(
                 None => Ok(None),
             },
         },
+    }
+}
+
+/// The copybook of Micro Focus whose name has a folder, with `/` between its parts. With an extension it is that file, else those
+/// of COPYEXT are tried.
+///
+/// - From Object COBOL 4.1 on the compiler searches only that folder, and COBCPY has no effect: "Search Sequence" and "COBCPY
+///   Environment Variable" of the Compiler chapter (cycomp: 5.6.1 and 5.6.2 of Object COBOL 4.1 and Server Express 1.0, 6.6.1
+///   and 6.6.2 of Server Express 2.0 to 4.0 SP2, the same titles in 5.0); "Copybook search order", HHBUCHCOMP0D of 2.1 to 11.0, in Japanese.
+/// - Before it "additional directories", those of COBCPY, are searched if the file is not in "a path-name incorporated in the
+///   file-name" ("Copy Path-name", system-reference-1-45 of COBOL for UNIX, HP MPE/iX 5.0). The copybook paths, which the
+///   book does not have, count as they do for a name without a folder.
+///
+/// The folder is relative to the current one of the compiler (6.6 of that chapter), and a COPY without a library acts as if the
+/// folder of the main source program were the library (the same chapter). So both are looked in, under the library if there is
+/// one, and it is an error where they have different files. With COPYSEARCH"RM" and "RM-EXPANDED" only the current one.
+#[allow(clippy::too_many_arguments)]
+fn in_its_folder(
+    text_name: &str,
+    library_name: Option<&str>,
+    source_file: Option<&Path>,
+    first: FirstFolder,
+    working: Option<&Path>,
+    copybook_paths: &[PathBuf],
+    listed: &[String],
+    case: NameCase,
+    later: &Later,
+) -> Result<Option<PathBuf>, String> {
+    // Not the period of a folder: `../copy/BOOK` has no extension.
+    let has_extension = !cobaltite_core::util::extension(text_name.rsplit('/').next().unwrap_or(text_name)).is_empty();
+    let as_it_is = [String::new()];
+    let listed = if has_extension { &as_it_is[..] } else { listed };
+    let find = |stops: &[Stop]| {
+        let folders: Vec<PathBuf> = libraries_in_case(stops, case).into_iter().map(|s| s.folder).collect();
+        first_listed(&folders, text_name, listed, source_file, case)
+    };
+    let under = |start: Option<&Path>| find(&arranged(text_name, library_name, source_file, start, &[], &Later::default(), None).remove(0).0);
+    let of_source = match first {
+        FirstFolder::OfSource => under(source_file.and_then(Path::parent))?,
+        FirstFolder::Working | FirstFolder::OnlyWorking => None,
+    };
+    let of_working = under(working)?;
+    let same = |a: &Path, b: &Path| a == b || std::fs::canonicalize(a).is_ok_and(|a| std::fs::canonicalize(b).is_ok_and(|b| a == b));
+    match (of_source, of_working) {
+        (Some(a), Some(b)) if !same(&a, &b) => Err(format!(
+            "not supported: {} and {} are both candidates, as a name with a folder is relative to the current folder of the compiler, and a COPY without a library looks in the folder of the main source program (6.6 of the Compiler chapter of Server Express 4.0 SP2)",
+            b.display(),
+            a.display()
+        )),
+        (Some(found), _) | (None, Some(found)) => Ok(Some(found)),
+        (None, None) if later.for_names_with_folders => agreed(arranged(text_name, library_name, source_file, None, copybook_paths, later, working), find),
+        (None, None) => {
+            // Where a name without a folder would be looked for too.
+            let elsewhere = arranged(text_name, library_name, source_file, None, copybook_paths, later, working).remove(0).0;
+            match elsewhere.chunks(1).find_map(|stop| find(stop).ok().flatten()) {
+                Some(other) => Err(format!(
+                    "only {} is there, which is not taken: a name with a folder is looked for only in that folder, not in the copybook paths or COBCPY (HHBUCHCOMP0D of 2.1 to 11.0; \"Search Sequence\" in cycomp of Object COBOL 4.1 and Server Express)",
+                    other.display()
+                )),
+                None => Ok(None),
+            }
+        }
     }
 }
 

@@ -3,6 +3,8 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+mod native;
+
 struct Folder(PathBuf);
 
 impl Folder {
@@ -459,4 +461,186 @@ fn cobcpy_copypath_and_the_order_hhbuchcomp0d() {
     assert_eq!(project("CC"), ok("c1"));
     assert_eq!(project("RT"), ok("root"));
     assert!(project("C2").unwrap_err().contains("Missing copybook C2"));
+}
+
+/// Names of Micro Focus with a folder, and COBCPY: before Object COBOL 4.1 its folders count ("Copy Path-name", system-reference-1-45
+/// of COBOL for UNIX, HP MPE/iX 5.0), from it on only the folder in the name (5.6.1 and 5.6.2 of cycomp of Object COBOL 4.1;
+/// HHBUCHCOMP0D of 2.1 to 11.0). Nothing runs where it is refused.
+#[test]
+fn names_with_folders_and_cobcpy_by_version_hhbuchcomp0d() {
+    let f = Folder::new("folder-cobcpy", &[("PROG.cbl", &custrec("\"SUB/BOOK\"")), ("cobcpy/SUB/BOOK.cpy", CUSTREC)]);
+    let run = |version: &str| run_in(&f.0, &["run", "--preprocess", "--dialect", version, "--rules", "MF", "--cobcpy", "cobcpy"], Path::new("PROG.cbl"));
+    let (out, messages, code) = run("MF:3.2");
+    assert!(code == Some(0) && out.trim() == "low", "{code:?} {out} {messages}");
+    for version in ["MF:OC4.1", "MF:SX2.2", "MF:2.3U2", "MF"] {
+        let (out, messages, code) = run(version);
+        assert!(code != Some(0) && out.is_empty() && messages.contains("BOOK.cpy is there, which is not taken: a name with a folder is looked for only in that folder"), "{version}: {code:?} {out} {messages}");
+    }
+}
+
+/// A program which shows what its copybook has.
+fn custrec(copy: &str) -> String {
+    format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. PROG.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       COPY {copy}.\n       PROCEDURE DIVISION.\n           DISPLAY CUST-ITEM.\n           STOP RUN.\n")
+}
+
+const CUSTREC: &str = "       01 CUST-ITEM PIC X(3) VALUE \"low\".\n";
+
+/// Rules for programs of Micro Focus on UNIX, where names match in their case.
+const UNIX: &str = "format = 1\nname = \"unix-mf\"\nextends = [\"MF\"]\nplatform = \"unix\"\n";
+
+/// What is said of `COPY custrec` where only custrec.cpy is there.
+const LOOKED_FOR: &str = "Missing copybook custrec; looked for as CUSTREC, as names without quotation marks are converted to upper case with NOFOLDCOPYNAME, the default (HRLHLHCOMP02). For files in lower case set FOLDCOPYNAME\"LOWER\"; or write the name in quotation marks, in the letters of the file";
+
+/// The cobaltite.toml of docs/using/copybooks.md, with these directives.
+fn custrec_project(directives: &str) -> String {
+    format!("[project]\nname = \"custrec\"\nsources = [\"src\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\nrules = [\"unix.toml\"]\ndirectives = [{directives}]\n\n[copybooks]\npaths = [\"copy\"]\n")
+}
+
+/// FOLDCOPYNAME"LOWER" (HRCDRHCDIR3G) counts from every place where directives are given: the command line, the project, cobol.dir in
+/// the folder of the project and in the current one, and $SET. Without it `COPY custrec` looks for CUSTREC (HRLHLHCOMP02), and the
+/// message says what to set. Its syntax needs a value: without one, or with another, it is refused at each place.
+#[test]
+fn foldcopyname_from_every_place_hrcdrhcdir3g() {
+    let f = Folder::new("fold-places", &[("src/PROG.cbl", &custrec("custrec")), ("src/LITERAL.cbl", &custrec("\"custrec\"")), ("copy/custrec.cpy", CUSTREC), ("unix.toml", UNIX)]);
+    let given = ["run", "--preprocess", "--dialect", "MF", "--rules", "unix.toml", "-I", "copy"];
+    let alone = |more: &[&str], file: &str| run_in(&f.0, &[&given[..], more].concat(), Path::new(file));
+    let project = |file: &str| run_in(&f.0, &["run", "--project", "."], Path::new(file));
+    let ran = |(out, messages, code): (String, String, Option<i32>), place: &str| assert!(code == Some(0) && out.trim() == "low", "{place}: {code:?} {out} {messages}");
+    let refused = |(out, messages, code): (String, String, Option<i32>), why: &str, place: &str| assert!(code != Some(0) && out.is_empty() && messages.contains(why), "{place}: {code:?} {out} {messages}");
+
+    // Nowhere. A name in quotation marks is taken as written.
+    refused(alone(&[], "src/PROG.cbl"), LOOKED_FOR, "nowhere");
+    ran(alone(&[], "src/LITERAL.cbl"), "a literal");
+    let wrong = |given: &str| format!("not supported: the option {given}, as it needs a value, FOLDCOPYNAME\"UPPER\" or FOLDCOPYNAME\"LOWER\" (HRCDRHCDIR3G)");
+    let (no_value, no_case) = (wrong("FOLDCOPYNAME"), wrong("FOLDCOPYNAME\"MIXED\""));
+
+    // The command line.
+    ran(alone(&["--directives", "FOLDCOPYNAME\"LOWER\""], "src/PROG.cbl"), "--directives");
+    ran(alone(&["--directives", "FOLDCOPYNAME(LOWER)"], "src/PROG.cbl"), "--directives, in parentheses");
+    refused(alone(&["--directives", "FOLDCOPYNAME"], "src/LITERAL.cbl"), &no_value, "--directives");
+    refused(alone(&["--directives", "FOLDCOPYNAME\"MIXED\""], "src/LITERAL.cbl"), &no_case, "--directives");
+
+    // The project.
+    f.write("cobaltite.toml", &custrec_project(""));
+    refused(project("src/PROG.cbl"), LOOKED_FOR, "a project without it");
+    f.write("cobaltite.toml", &custrec_project("'FOLDCOPYNAME\"LOWER\"'"));
+    ran(project("src/PROG.cbl"), "cobaltite.toml");
+    // After DIALECT"MF", which sets NOFOLDCOPYNAME and COPYEXT"cbl,CPY,": custrec.cpy needs its extension too (HRCDRHCDIRB7).
+    f.write("cobaltite.toml", &custrec_project("'DIALECT\"MF\"', 'FOLDCOPYNAME\"LOWER\"'"));
+    refused(project("src/PROG.cbl"), "Missing copybook custrec", "cobaltite.toml, after DIALECT");
+    f.write("cobaltite.toml", &custrec_project("'DIALECT\"MF\"', 'COPYEXT\"cpy\"', 'FOLDCOPYNAME\"LOWER\"'"));
+    ran(project("src/PROG.cbl"), "cobaltite.toml, after DIALECT, with COPYEXT");
+    f.write("cobaltite.toml", &custrec_project("'FOLDCOPYNAME'"));
+    refused(project("src/LITERAL.cbl"), &no_value, "cobaltite.toml");
+
+    // cobol.dir, of the project and of the current folder.
+    f.write("cobaltite.toml", &custrec_project(""));
+    f.write("cobol.dir", "FOLDCOPYNAME\"LOWER\"\n");
+    ran(project("src/PROG.cbl"), "cobol.dir of the project");
+    ran(alone(&[], "src/PROG.cbl"), "cobol.dir of the current folder");
+    f.write("cobol.dir", "FOLDCOPYNAME\n");
+    refused(project("src/LITERAL.cbl"), &no_value, "cobol.dir of the project");
+    refused(alone(&[], "src/LITERAL.cbl"), &no_value, "cobol.dir of the current folder");
+    std::fs::remove_file(f.0.join("cobol.dir")).unwrap();
+
+    // The source.
+    f.write("src/SET.cbl", &format!("      $SET FOLDCOPYNAME\"LOWER\"\n{}", custrec("custrec")));
+    ran(alone(&[], "src/SET.cbl"), "$SET");
+    f.write("src/SET.cbl", &format!("      $SET FOLDCOPYNAME\n{}", custrec("\"custrec\"")));
+    refused(alone(&[], "src/SET.cbl"), &no_value, "$SET");
+}
+
+/// One cobaltite.toml with FOLDCOPYNAME"LOWER" (HRCDRHCDIR3G) serves every command: each finds custrec.cpy with it, and without it none
+/// does. `--json` has the message as `check.preprocessing.problem`.
+#[test]
+fn foldcopyname_of_a_project_in_every_command_hrcdrhcdir3g() {
+    let f = Folder::new("fold-commands", &[("src/PROG.cbl", &custrec("custrec")), ("copy/custrec.cpy", CUSTREC), ("unix.toml", UNIX)]);
+    let command = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&f.0).args(args).args(["--project", "."]).output().unwrap();
+        (String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap(), out.status.code())
+    };
+    let read = |name: &str| std::fs::read_to_string(f.0.join(name)).unwrap();
+    let native = native::options();
+    if let Err(why) = &native {
+        eprintln!("Skipped: compile: {why}.");
+    }
+    for (directives, is_found) in [("'FOLDCOPYNAME\"LOWER\"'", true), ("", false)] {
+        f.write("cobaltite.toml", &custrec_project(directives));
+        for args in [&["check", "src/PROG.cbl"][..], &["check", "--json", "src/PROG.cbl"], &["lint", "src/PROG.cbl"], &["lint", "--json", "src/PROG.cbl"], &["run", "src/PROG.cbl"], &["java", "src/PROG.cbl"]] {
+            let (out, messages, code) = command(args);
+            let all = format!("{out}{messages}");
+            assert_eq!(all.contains("Missing copybook custrec"), !is_found, "{args:?}: {code:?} {all}");
+            if args.contains(&"--json") {
+                let document: serde_json::Value = serde_json::from_str(&out).unwrap();
+                let of_copybooks: Vec<&serde_json::Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["text"].as_str().unwrap().contains("Missing copybook")).collect();
+                assert_eq!(of_copybooks.len(), usize::from(!is_found), "{args:?}: {document}");
+                assert!(of_copybooks.iter().all(|d| d["id"] == "check.preprocessing.problem" && d["text"].as_str().unwrap().contains(LOOKED_FOR)), "{args:?}: {document}");
+            }
+            match args[0] {
+                "run" => assert_eq!((code == Some(0), out.trim()), (is_found, if is_found { "low" } else { "" }), "{messages}"),
+                "java" => assert_eq!((code == Some(0), out.is_empty()), (is_found, !is_found), "{messages}"),
+                _ => {}
+            }
+        }
+        if let Ok(options) = native {
+            let program = f.0.join(if cfg!(windows) { "prog.exe" } else { "prog" });
+            let mut args = vec!["compile"];
+            args.extend(options.iter().map(String::as_str));
+            args.extend(["src/PROG.cbl", "-o", program.to_str().unwrap()]);
+            let (out, messages, code) = command(&args);
+            assert_eq!((code == Some(0), program.exists()), (is_found, is_found), "{out}{messages}");
+            assert_eq!(messages.contains("Missing copybook custrec"), !is_found, "{messages}");
+            if is_found {
+                let ran = Command::new(&program).current_dir(&f.0).output().unwrap();
+                assert_eq!(String::from_utf8(ran.stdout).unwrap().trim(), "low");
+                std::fs::remove_file(&program).unwrap();
+            }
+        }
+        let (_, messages, code) = command(&["export", "-o", "out"]);
+        assert_eq!(code, Some(0), "{messages}");
+        assert_eq!(read("out/copybooks.csv").contains("copy/custrec.cpy"), is_found, "{}", read("out/copybooks.csv"));
+        assert_eq!(read("out/missing-copybooks.csv").lines().count(), if is_found { 1 } else { 2 }, "{}", read("out/missing-copybooks.csv"));
+        let (found, messages, _) = command(&["find", "copybooks", "PROG"]);
+        assert_eq!(found.contains("copy/custrec.cpy"), is_found, "{found}{messages}");
+        let graph = if is_found { "graph-found" } else { "graph-missing" };
+        let (_, messages, code) = command(&["analyze", "-o", graph, "--compress", "none"]);
+        assert_eq!(code, Some(0), "{messages}");
+        assert_eq!(read(&format!("{graph}/graph.ndjson")).contains("copy/custrec.cpy"), is_found, "{messages}");
+    }
+}
+
+/// What docs/using/copybooks.md says besides, for Micro Focus:
+/// - Folders below a copybook path are not looked in; `-I` with a folder which is not there is an error.
+/// - `extensions` of `[copybooks]` does not count for COPY, only COPYEXT does (HRCDRHCDIR27).
+/// - EXEC SQL INCLUDE of Pro*COBOL does not follow FOLDCOPYNAME, which is for COPY (HRCDRHCDIR3G).
+/// - Without --preprocess the copybooks are not read, and nothing runs.
+#[test]
+fn folders_and_extensions_of_a_project_hrcdrhcdir27() {
+    let f = Folder::new("fold-besides", &[("src/PROG.cbl", &custrec("\"custrec\"")), ("copy/below/custrec.cpy", CUSTREC), ("unix.toml", UNIX)]);
+    let given = ["run", "--preprocess", "--dialect", "MF", "--rules", "unix.toml"];
+    let alone = |more: &[&str]| run_in(&f.0, &[&given[..], more].concat(), Path::new("src/PROG.cbl"));
+    let (out, messages, code) = alone(&["-I", "copy"]);
+    assert!(code != Some(0) && out.is_empty() && messages.contains("Missing copybook \"custrec\""), "{code:?} {out} {messages}");
+    let (out, messages, code) = alone(&["-I", "copy/below"]);
+    assert!(code == Some(0) && out.trim() == "low", "{code:?} {out} {messages}");
+    let (out, messages, code) = alone(&["-I", "copy/below", "-I", "not-there"]);
+    assert!(code != Some(0) && out.is_empty() && messages.contains("not-there"), "{code:?} {out} {messages}");
+
+    let (out, messages, code) = run_in(&f.0, &["run", "--dialect", "MF", "--rules", "unix.toml", "-I", "copy/below"], Path::new("src/PROG.cbl"));
+    assert!(code != Some(0) && out.is_empty() && messages.contains("something is missing here: COPY"), "{code:?} {out} {messages}");
+
+    f.write("copy/custrec.inc", CUSTREC);
+    let project = |directives: &str| {
+        f.write("cobaltite.toml", &(custrec_project(directives) + "extensions = [\"inc\"]\n"));
+        run_in(&f.0, &["run", "--project", "."], Path::new("src/PROG.cbl"))
+    };
+    let (out, messages, code) = project("");
+    assert!(code != Some(0) && out.is_empty() && messages.contains("Missing copybook \"custrec\""), "{code:?} {out} {messages}");
+    let (out, messages, code) = project("'COPYEXT\"cpy,inc\"'");
+    assert!(code == Some(0) && out.trim() == "low", "{code:?} {out} {messages}");
+
+    f.write("copy/HostRec.cob", CUSTREC);
+    f.write("src/SQL.cbl", &custrec("X").replace("COPY X.", "    EXEC SQL INCLUDE HostRec END-EXEC."));
+    let (out, messages, code) = run_in(&f.0, &[&given[..], &["--sql", "oracle", "-I", "copy", "--directives", "FOLDCOPYNAME\"LOWER\""]].concat(), Path::new("src/SQL.cbl"));
+    assert!(code == Some(0) && out.trim() == "low", "{code:?} {out} {messages}");
 }

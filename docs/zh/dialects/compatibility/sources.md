@@ -172,6 +172,17 @@
 - 使用 `COPYSEARCH"RM"` 时不查 COBCPY：它只查当前文件夹，而 `"RM-EXPANDED"` "与 RM 相同"，但加上 COBCPY（GUID-FBE3DF53）。使用 `"RM-EXPANDED"` 时先查当前文件夹；副本路径与 COBCPY 谁先，该页没有说明，所以两种顺序找到不同文件的副本会被拒绝。
 - OpenESQL 的 `EXEC SQL INCLUDE` 与 `COPY` 的查找方式相同，也查 COBCPY（HRDBRHESQL0J）。Pro\*COBOL 的不查 COBCPY。
 
+**Micro Focus：名字中带文件夹的副本（`COPY "sub/book.cpy"`）从 Object COBOL 4.1 起只在该文件夹中查找**，不查副本路径，也不查 COBCPY。在此之前（`MF:3.2` 和级别 1 至 9），先查该文件夹，再查这些地方。
+
+- 2.1 至 11.0，以及不带版本的 `MF`：每个版本的 "コピーブックの検索順序"（HHBUCHCOMP0D）都这样说。
+- Object COBOL 4.1 和 Server Express 1.0 至 5.0：编译器 "only looks for the file in the directory specified in the COPY filename"，COBCPY 无效（Compiler 一章 cycomp 的 "Search Sequence" 和 "COBCPY Environment Variable"）。这里的 Net Express 页面没有说明这一点，按前后一致的相邻版本处理。
+- COBOL for UNIX（HP MPE/iX 5.0），用于更早的版本：文件不在 "a path-name incorporated in the file-name" 中时，也查 COBCPY 的文件夹（system-reference-1-45）。副本路径与不带文件夹的名字一样有效：副本路径与 COBCPY 中的文件不同时，拒绝这个 `COPY`。
+- 带扩展名时就是那个文件；不带时尝试 `COPYEXT` 的扩展名。文件夹中的句点（`"../copy/book"`）不是扩展名。
+- 该文件夹相对于编译器的当前文件夹，或相对于主源程序的文件夹；`COPY` 没有库时，后者代替库（同一章的 6.6）。两处的文件不同时，拒绝这个 `COPY`，并列出两者。使用 `COPYSEARCH"RM"` 和 `"RM-EXPANDED"` 时只看当前文件夹。有库时，该文件夹在库之下。
+- 从 Object COBOL 4.1 起，只有副本路径或 COBCPY 中才有时，不取用，消息会指出该文件。
+- 在 Windows 上，`/` 和 `\` 都分隔文件夹；在 UNIX 上只有 `/`。
+- 测试 `micro_focus_copybook_names_with_folders_hhbuchcomp0d` 和 `micro_focus_names_with_folders_and_cobcpy_hhbuchcomp0d`；[检索记录](../../evidence/micro-focus.md#mf-copy-names-with-folders)。
+
 **从 2.3 Update 2 起，COPYPATH 列出的文件夹取代 COBCPY**（各版本的 HRCDRHCDIRCQ）："この指令を使用すると、コンパイラは COBCPY 環境変数の検索を行いません"。
 
 - 各平台上文件夹都用分号分隔；含空格的文件夹放在引号中，`COPYPATH"cpy;'/u/my copy'"`。相对文件夹相对于编译器的当前文件夹。
@@ -233,6 +244,7 @@ Micro Focus 的依据：
 - 测试 `micro_focus_words_of_copy_in_upper_case_hrlhlhcomp02`；[检索记录](../../evidence/micro-focus.md#mf-copy-words-upper-case)。
 
 - 不带连字符的 `FOLDCOPYNAME` 也可以。
+- 它必须带值：单独的 `FOLDCOPYNAME` 或带其他值时会被拒绝，`FOLDCALLNAME` 也一样（HRCDRHCDIR3G 和 HRCDRHCDIR3F 的语法）。测试 `foldcopyname_from_every_place_hrcdrhcdir3g` 和 `each_directive_of_the_list`。
 - 大型机方言的 `DIALECT` 设定 `FOLDCOPYNAME"UPPER"`；`DIALECT"MF"` 设定 `NOFOLDCOPYNAME`（HRCDRHCDIRB0 起；HRCDRHCDIRB7）。
 - `DIALECT"ACU"`（GUID-04C1CFF2）和 `DIALECT"RM"`（GUID-FFB75D4D）的列表中两者都没有，所以之前设定的 `FOLDCOPYNAME` 保持不变。测试 `micro_focus_fold_copy_name`。
 

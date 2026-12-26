@@ -979,6 +979,21 @@ DBSPACE 可以出现在哪些 `$SET` 中、CHECKREFMOD 为什么被拒绝，都�
 - 查找后没有更多结果：`reference/` 中 Visual COBOL 10.0 至 12.0 的英文页（只有 CP 和 OpenESQL 的页提到 COBCPY）。
 - 已保存：取得的全部 28 个版本的 HHBUCHCOMP0D，放在 `reference/micro-focus/` 中各版本的文件夹里（T0419 的 README 行）。
 
+<a id="mf-copy-names-with-folders"></a>
+
+## Micro Focus：COBCPY 与名字中带文件夹的副本
+
+**从 Object COBOL 4.1 起只查名字中的文件夹；在此之前也查 COBCPY。** 结论：[sources.md](../dialects/compatibility/sources.md#cobcpy-与-copypath)。
+
+- 只查该文件夹：
+  - Object COBOL 4.1、Server Express 1.0、2.0、2.0.11 SP1、2.2 SP1 和 5.0（英文，Wayback Machine）以及 4.0 SP2 的 `cycomp.htm`："If the Compiler encounters a qualified COPY filename, then it only looks for the file in the directory specified in the COPY filename"；COBCPY 对 "qualified COPY filenames" 无效。
+  - Server Express 4.0 SP2 的 `utedit.htm`（Editor）和 FAQ SX03005 与此一致。
+  - 2.1 至 11.0 的 HHBUCHCOMP0D，日文。
+- 也查 COBCPY：HP MPE/iX 5.0 的 COBOL for UNIX，`system-reference-1-45.htm` 的 "Copy Path-name"，条件是文件不在 "library-name, library-name-literal or a path-name incorporated in the file-name" 中。其表 9-1 没有两者同时出现的例子。
+- 与之相反：每个 `cycomp.htm` 的例表（9-1 或 6-1）中有一行，`COPY "dir/f1"` 且 COBCPY 为 `dir1`，列出 `dir1/f1`、`dir1/f1.cbl` 和 `dir1/f1.cpy`。两条规则都得不出这些名字（COBCPY 之下应为 `dir1/dir/f1`），所以相对于同一章的两条规则，视为印刷错误。
+- 没有说明：2.1 之前，Cobaltite 的副本路径与 COBCPY 谁先。
+- 其他检索没有更多结果：`reference/` 中的 Net Express 3.0 至 5.1 以及 Server Express 4.0 和 4.0 SP1，其中只有 CP 和 SQL 的章节提到 COBCPY；Wayback Machine 中 `sx40`、`sx51` 和 `ocu4120` 的 `cycomp.htm`（404）。
+
 <a id="mf-copy-words-upper-case"></a>
 
 ## Micro Focus：COPY 中不带引号的名字的大小写

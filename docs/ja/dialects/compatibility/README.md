@@ -605,7 +605,7 @@ Micro Focus のすべてのバージョンで、レベル 77 の基本項目の 
 | すべての方言が持つわけではない構文 | `dialects` | ✘ |
 | ソースがどのコンパイラ向けに書かれたか | `detect`、[判定方法](../dialect-versions.md#detect-の判定方法) | ✘ |
 | 厳格モード | `--strict` | ✔ |
-| `COPY`、`REPLACE`、`EXEC SQL INCLUDE` | `--preprocess` | ✔ |
+| `COPY`、`REPLACE`、`EXEC SQL INCLUDE` | `--preprocess` | ✔；名前がどのファイルを指すかは方言ごとに [sources.md](sources.md#cobcpy-と-copypath) |
 | COBCPY と COPYPATH、各バージョンの順序で。[sources.md](sources.md#cobcpy-と-copypath) を参照 | `--cobcpy`、`[copybooks]` の `cobcpy`、`COPYPATH` | ✔ Micro Focus（HHBUCHCOMP0D、HRCDRHCDIRCQ）と GnuCOBOL（cobc 3.2）。ほかの方言では読まない（そのコンパイラが読まないため） |
 | 条件付きコンパイルの変数 | `-D` | ✘ |
 | 内蔵の登録集 | `--preprocess`、`--sql` | ✔ |

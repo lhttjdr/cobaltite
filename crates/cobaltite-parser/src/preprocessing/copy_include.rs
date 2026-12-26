@@ -527,7 +527,7 @@ impl CopyInclude {
         let folded = match self.dialect {
             Some(d) if d.folds_words_of_copy() && d.platform != Some(Platform::Windows) && (lookup_name != text_name || lookup_library != library_name) => {
                 let library = lookup_library.as_deref().map(|l| format!(" in {l}")).unwrap_or_default();
-                format!("; looked for as {lookup_name}{library}, as names without quotation marks are converted to upper case with NOFOLDCOPYNAME, the default (HRLHLHCOMP02). For a file in other letters write a literal or set FOLDCOPYNAME")
+                format!("; looked for as {lookup_name}{library}, as names without quotation marks are converted to upper case with NOFOLDCOPYNAME, the default (HRLHLHCOMP02). For files in lower case set FOLDCOPYNAME\"LOWER\"; or write the name in quotation marks, in the letters of the file")
             }
             _ => String::new(),
         };

@@ -605,7 +605,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | 并非所有方言都有的语法 | `dialects` | ✘ |
 | 源程序是为哪个编译器编写的 | `detect`，[判断方式](../dialect-versions.md#detect-如何判定) | ✘ |
 | 严格模式 | `--strict` | ✔ |
-| `COPY`、`REPLACE`、`EXEC SQL INCLUDE` | `--preprocess` | ✔ |
+| `COPY`、`REPLACE`、`EXEC SQL INCLUDE` | `--preprocess` | ✔；各方言中名字对应哪个文件，见 [sources.md](sources.md#cobcpy-与-copypath) |
 | COBCPY 与 COPYPATH，按各版本的顺序，见 [sources.md](sources.md#cobcpy-与-copypath) | `--cobcpy`、`[copybooks]` 中的 `cobcpy`、`COPYPATH` | ✔ Micro Focus（HHBUCHCOMP0D、HRCDRHCDIRCQ）与 GnuCOBOL（cobc 3.2）；其他方言不读取，因为它们的编译器不读取 |
 | 条件编译的变量 | `-D` | ✘ |
 | 内置拷贝簿 | `--preprocess`、`--sql` | ✔ |

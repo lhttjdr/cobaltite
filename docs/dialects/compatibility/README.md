@@ -798,7 +798,7 @@ An `ELSE` or `WHEN OTHER` of Micro Focus without statements is taken as `CONTINU
 | Syntax which not all dialects have | `dialects` | ✘ |
 | For which compiler the sources were written | `detect`, [how](../dialect-versions.md#how-detect-decides) | ✘ |
 | Strict mode | `--strict` | ✔ |
-| `COPY`, `REPLACE`, `EXEC SQL INCLUDE` | `--preprocess` | ✔ |
+| `COPY`, `REPLACE`, `EXEC SQL INCLUDE` | `--preprocess` | ✔; which file a name stands for, by dialect: [sources.md](sources.md#cobcpy-and-copypath) |
 | COBCPY and COPYPATH, in the order of each version, see [sources.md](sources.md#cobcpy-and-copypath) | `--cobcpy`, `cobcpy` in `[copybooks]`, `COPYPATH` | ✔ Micro Focus (HHBUCHCOMP0D, HRCDRHCDIRCQ) and GnuCOBOL (cobc 3.2); not read for the others, as their compilers do not read it |
 | Variables for conditional compilation | `-D` | ✘ |
 | Built-in copybooks | `--preprocess`, `--sql` | ✔ |

@@ -94,8 +94,8 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR3C", "FLAGQ", Accepted, &[], &["FLAGQ", "NOFLAGQ"]),
     ("HRCDRHCDIR3D", "FLAGSINEDIT", Accepted, &[], &["FLAGSINEDIT", "NOFLAGSINEDIT"]),
     ("HRCDRHCDIR3E", "FLAGSTD", Accepted, &[], &[r#"FLAGSTD"H""#]),
-    ("HRCDRHCDIR3F", "FOLD-CALL-NAME", Accepted, &[], &["NOFOLD-CALL-NAME", r#"FOLD-CALL-NAME"UPPER""#, r#"FOLD-CALL-NAME"LOWER""#]),
-    ("HRCDRHCDIR3G", "FOLD-COPY-NAME", Accepted, &[], &["FOLD-COPY-NAME", "NOFOLD-COPY-NAME", r#"FOLD-COPY-NAME"UPPER""#]),
+    ("HRCDRHCDIR3F", "FOLD-CALL-NAME", Partly, &["FOLD-CALL-NAME", r#"FOLD-CALL-NAME"MIXED""#], &["NOFOLD-CALL-NAME", r#"FOLD-CALL-NAME"UPPER""#, r#"FOLD-CALL-NAME"LOWER""#]),
+    ("HRCDRHCDIR3G", "FOLD-COPY-NAME", Partly, &["FOLD-COPY-NAME", "FOLDCOPYNAME", r#"FOLD-COPY-NAME"MIXED""#], &["NOFOLD-COPY-NAME", r#"FOLD-COPY-NAME"UPPER""#, r#"FOLD-COPY-NAME"LOWER""#, "FOLDCOPYNAME(LOWER)"]),
     ("HRCDRHCDIR3H", "FORM", Accepted, &[], &["FORM", r#"FORM"60""#, r#"FORM"61""#]),
     ("HRCDRHCDIR3I", "GNT", Accepted, &[], &["GNT", "NOGNT", r#"GNT" source-name .gnt""#]),
     ("HRCDRHCDIR3J", "HIDE-MESSAGE", Accepted, &[], &["HIDE-MESSAGE", r#"HIDE-MESSAGE"1""#]),
@@ -301,7 +301,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
 /// without the value it needs: refused, without a reason.
 #[rustfmt::skip]
 const NOT_VALUES: &[&str] = &[
-    "ARITHMETIC", "ASSIGN", "CHARSET", "COMP-5", "COMP-6", "CONSTANT", "COPYEXT", "COPYPATH", "CURRENCY-SIGN", "DATACOMPRESS", "DEFAULTBYTE", "DIALECT", r#"FDCLEAR"0""#, "FILETYPE", "FLAG", "FLAGAS", "FLAGSTD", "FOLD-CALL-NAME", "INTDATE", "KEYCOMPRESS", "LITVAL-SIZE", "NATIVE", "OOCTRL", "OSEXT", "PERFORM-TYPE", r#"PERFORM-TYPE"PERFORM""#, "PRINT-EXT", "RECMODE", "REPORT-LINE", "RTNCODE-SIZE", "SEQUENTIAL", "SIGN", "STICKY-LINKAGE", "SWITCH-TYPE", "NOSWITCH-TYPE", r#"TRUNC"BINARY""#, "SYSPUNCH", "PROTOTYPE", r#"MFSYNC"1""#, "NSYMBOL", r#"NSYMBOL"DISPLAY-1""#, "UNICODE", r#"UNICODE"UTF-16""#, "FP-ROUNDING", "REMAINDER", "TRUNCCALLNAME", "TRUNCCOPY", "AMODE", "DATA", "TRUNCINC", "SOURCETABSTOP",
+    "ARITHMETIC", "ASSIGN", "CHARSET", "COMP-5", "COMP-6", "CONSTANT", "COPYEXT", "COPYPATH", "CURRENCY-SIGN", "DATACOMPRESS", "DEFAULTBYTE", "DIALECT", r#"FDCLEAR"0""#, "FILETYPE", "FLAG", "FLAGAS", "FLAGSTD", "INTDATE", "KEYCOMPRESS", "LITVAL-SIZE", "NATIVE", "OOCTRL", "OSEXT", "PERFORM-TYPE", r#"PERFORM-TYPE"PERFORM""#, "PRINT-EXT", "RECMODE", "REPORT-LINE", "RTNCODE-SIZE", "SEQUENTIAL", "SIGN", "STICKY-LINKAGE", "SWITCH-TYPE", "NOSWITCH-TYPE", r#"TRUNC"BINARY""#, "SYSPUNCH", "PROTOTYPE", r#"MFSYNC"1""#, "NSYMBOL", r#"NSYMBOL"DISPLAY-1""#, "UNICODE", r#"UNICODE"UTF-16""#, "FP-ROUNDING", "REMAINDER", "TRUNCCALLNAME", "TRUNCCOPY", "AMODE", "DATA", "TRUNCINC", "SOURCETABSTOP",
 ];
 
 fn apply(form: &str) -> Vec<String> {
@@ -312,7 +312,7 @@ fn apply(form: &str) -> Vec<String> {
 fn each_directive_of_the_list() {
     assert_eq!(DIRECTIVES.len(), 277);
     let count = |v: Verdict| DIRECTIVES.iter().filter(|d| d.2 == v).count();
-    assert_eq!([count(Whole), count(Partly), count(Accepted)], [63, 34, 180]);
+    assert_eq!([count(Whole), count(Partly), count(Accepted)], [63, 36, 178]);
     for &(page, name, verdict, refused, accepted) in DIRECTIVES {
         assert!(page.starts_with("HRCDRHCDIR") || page.starts_with("GUID-"), "{name}: {page}");
         assert_eq!(verdict == Accepted, refused.is_empty(), "{name} ({page})");
