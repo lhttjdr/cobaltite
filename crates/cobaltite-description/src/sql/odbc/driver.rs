@@ -10,7 +10,7 @@ use odbc_sys::{
     Nullability, ParamType, Pointer, SqlDataType, SqlReturn, StatementAttribute, ULen, NULL_DATA,
 };
 
-use super::{CallText, Called, Changes, Column, ColumnKind, Concurrent, Described, Diagnostic, Gave, Odbc, OdbcError, Odbced, Opening, Orientation, Param, Raw, Receiving, Scrolling, Waits, Way};
+use super::{CallText, Called, Changes, Column, ColumnKind, Concurrent, Declared, Described, Diagnostic, Gave, Odbc, OdbcError, Odbced, Opening, Orientation, Param, Raw, Receiving, Routine, Scrolling, Waits, Way};
 
 // SQLSetCursorName of ODBC 1.0 and later ("SQLSetCursorName", ODBC 3 reference), which odbc-sys does not
 // declare; the library of the driver manager, which odbc-sys links, has it.
@@ -823,30 +823,73 @@ impl Driver {
         Ok(row)
     }
 
-    /// The text of a call for the server of `[database]`, and which of its parameters have a `?` there.
-    fn text_of_call(&self, call: &CallText) -> Odbced<(String, Vec<bool>)> {
+    /// The text of a call for the server of `[database]`, and which of its parameters have a `?` there. With `params`, those
+    /// which are sent, PostgreSQL is told to cast numbers to the types of the parameters: the driver gives SQL_DECIMAL as
+    /// `numeric`, and PostgreSQL casts that to an integer only where it is assigned, not to find a routine ("Function Type
+    /// Resolution" and "pg_cast", PostgreSQL documentation). An error is also why the call does not agree with the routine.
+    fn text_of_call(&self, call: &CallText, params: Option<&[Param]>) -> Odbced<(String, Vec<bool>)> {
         if self.server != crate::Server::PostgreSql {
             return Ok((call.escape(), vec![true; call.ways.len()]));
         }
-        let is_procedure = !call.has_result && self.is_procedure(&call.name)?;
-        Ok((call.for_postgresql(is_procedure), call.ways.iter().map(|w| *w != Way::Out).collect()))
+        let routines = self.routines(&call.name)?;
+        let mut fitting = routines.iter().filter_map(|r| call.aligned(r).map(|at| (r, at)));
+        let (is_procedure, casts) = match (fitting.next(), fitting.next()) {
+            (Some((routine, at)), None) => {
+                call.agrees(routine, &at).map_err(OdbcError::Refused)?;
+                // The type of a number, which the driver may leave open: `2.0` is then no text of an integer.
+                let own = |marker: Option<usize>| match params?.get(marker?)? {
+                    Param { raw: Some(Raw::Real(_)), .. } => Some("real"),
+                    Param { raw: Some(Raw::Double(_)), .. } => Some("double precision"),
+                    p => p.number.then_some("numeric"),
+                };
+                let casts = call.markers().into_iter().zip(&at).map(|(marker, &i)| own(marker).zip(routine.parameters[i].of_type.clone())).collect();
+                (routine.is_procedure, casts)
+            }
+            // None, or several, of which PostgreSQL finds the one by the types: what it says is the answer.
+            _ => (!call.has_result && routines.iter().any(|r| r.is_procedure), Vec::new()),
+        };
+        Ok((call.for_postgresql(is_procedure, &casts), call.ways.iter().map(|w| *w != Way::Out).collect()))
     }
 
-    /// Whether PostgreSQL has a procedure of the name as it is written in a call, in the schema which it names or in one of the
-    /// search path; what is none is called as a function. pg_proc has prokind from PostgreSQL 11 on ("pg_proc", PostgreSQL
-    /// documentation), as there are procedures: before, the JSON of its row has none.
-    fn is_procedure(&self, name: &str) -> Odbced<bool> {
-        let text = "SELECT COUNT(*) FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace \
+    /// The routines which PostgreSQL has of the name as it is written in a call, in the schema which it names or in those of the
+    /// search path. pg_proc has prokind from PostgreSQL 11 on ("pg_proc", PostgreSQL documentation), as there are procedures:
+    /// before, the JSON of its row has none.
+    fn routines(&self, name: &str) -> Odbced<Vec<Routine>> {
+        let text = "SELECT CAST(p.oid AS TEXT), CASE WHEN pg_catalog.to_jsonb(p) ->> 'prokind' = 'p' THEN 'p' ELSE 'f' END, CAST(p.pronargdefaults AS TEXT), \
+            COALESCE(CAST(p.proargmodes[a.i] AS TEXT), 'i'), COALESCE(p.proargnames[a.i], ''), \
+            CASE WHEN t.typtype <> 'p' THEN pg_catalog.format_type(a.type, -1) END, CAST(a.i AS TEXT) \
+            FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace \
             CROSS JOIN (SELECT pg_catalog.parse_ident(CAST(? AS TEXT)) AS parts) AS called \
-            WHERE CAST(p.proname AS TEXT) = parts[pg_catalog.array_length(parts, 1)] AND pg_catalog.to_jsonb(p) ->> 'prokind' = 'p' \
+            LEFT JOIN LATERAL pg_catalog.unnest(COALESCE(p.proallargtypes, CAST(p.proargtypes AS oid[]))) WITH ORDINALITY AS a(type, i) ON TRUE \
+            LEFT JOIN pg_catalog.pg_type t ON t.oid = a.type \
+            WHERE CAST(p.proname AS TEXT) = parts[pg_catalog.array_length(parts, 1)] \
             AND CASE WHEN pg_catalog.array_length(parts, 1) = 1 THEN pg_catalog.pg_function_is_visible(p.oid) \
-            ELSE CAST(n.nspname AS TEXT) = parts[pg_catalog.array_length(parts, 1) - 1] END";
+            ELSE CAST(n.nspname AS TEXT) = parts[pg_catalog.array_length(parts, 1) - 1] END \
+            ORDER BY p.oid, a.i";
         let (statement, _, _bound, _) = self.executed(text, &[Param { value: Some(name.to_string()), number: false, fixed: false, raw: None }])?;
-        // SAFETY: an executed query of one row.
-        let row = checked(unsafe { odbc_sys::SQLFetch(statement) }, HandleType::Stmt, statement.as_handle()).and_then(|_| Driver::row_of(statement, &[ColumnKind::Number], &[]));
+        let read = || -> Odbced<Vec<Routine>> {
+            let (mut routines, mut last) = (Vec::new(), None);
+            loop {
+                // SAFETY: an executed query.
+                if checked(unsafe { odbc_sys::SQLFetch(statement) }, HandleType::Stmt, statement.as_handle())?.no_data {
+                    return Ok(routines);
+                }
+                let row: Vec<Option<String>> = Driver::row_of(statement, &[ColumnKind::Text; 7], &[])?.into_iter().map(|c| c.value).collect();
+                let of = |i: usize| row[i].clone().unwrap_or_default();
+                if last.as_ref() != Some(&of(0)) {
+                    last = Some(of(0));
+                    routines.push(Routine { is_procedure: of(1) == "p", defaults: of(2).trim().parse().unwrap_or(0), parameters: Vec::new() });
+                }
+                // A routine without parameters has one row without them.
+                if let (Some(_), Some(routine)) = (&row[6], routines.last_mut()) {
+                    routine.parameters.push(Declared { mode: of(3).chars().next().unwrap_or('i'), name: of(4), of_type: row[5].clone() });
+                }
+            }
+        };
+        let routines = read();
         // SAFETY: not used again.
         let _ = unsafe { odbc_sys::SQLFreeHandle(HandleType::Stmt, statement.as_handle()) };
-        Ok(row?.first().and_then(|c| c.value.as_deref()).is_some_and(|n| n.trim() != "0"))
+        routines
     }
 
     /// What a call at PostgreSQL gave, which a statement executed: the values which come back in its row; the caller frees the
@@ -1003,7 +1046,7 @@ impl Odbc for Driver {
     }
 
     fn call(&mut self, call: &CallText, params: &[Param], receiving: &[Option<(Receiving, bool)>]) -> Odbced<Gave> {
-        let (text, has) = self.text_of_call(call)?;
+        let (text, has) = self.text_of_call(call, Some(params))?;
         let is_postgresql = self.server == crate::Server::PostgreSql;
         let bound_back = if is_postgresql { &[] } else { receiving };
         let (statement, connection, bound, called) = self.executed_as(&text, &with_a_marker(params, &has), None, bound_back)?;
@@ -1018,7 +1061,7 @@ impl Odbc for Driver {
     }
 
     fn open_call(&mut self, cursor: &str, call: &CallText, params: &[Param], receiving: &[Option<(Receiving, bool)>]) -> Odbced<Called> {
-        let (text, has) = self.text_of_call(call)?;
+        let (text, has) = self.text_of_call(call, Some(params))?;
         if self.server != crate::Server::PostgreSql {
             return self.opened(cursor, &text, params, None, receiving, true);
         }
@@ -1278,7 +1321,7 @@ impl Odbc for Driver {
     }
 
     fn described_params_of_call(&self, call: &CallText) -> Odbced<Vec<Described>> {
-        let (text, has) = self.text_of_call(call)?;
+        let (text, has) = self.text_of_call(call, None)?;
         let mut described = self.described_params_of(&text, None)?.into_iter();
         let not_asked = Described { name: String::new(), sql_type: SqlDataType::UNKNOWN_TYPE.0, size: 0, digits: 0, nullable: None };
         Ok(has.iter().map_while(|&has| if has { described.next() } else { Some(not_asked.clone()) }).collect())
