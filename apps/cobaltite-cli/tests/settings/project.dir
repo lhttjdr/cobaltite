@@ -1,0 +1,11 @@
+& 全プログラムに共通の指定。USE"project" で読む。
+& 数値: 2 進項目は PICTURE の桁数で切り捨て、語単位で割り付ける
+TRUNC IBMCOMP
+& 初期値: VALUE のない項目と WRITE 後のレコード領域は X"00"
+DEFAULTBYTE"0"; FDCLEAR"1"
+& 復帰コードは PIC S9(4) COMP
+RTNCODE-SIZE"2"
+& 外部ファイル名は ASSIGN の語
+ASSIGN"EXTERNAL"
+& 漢字項目
+DBCS"3" DBSPACE NSYMBOL"DBCS"

@@ -1,0 +1,78 @@
+      * 索引ファイルの品目を表へ入れ、合計と一覧を読み返す。
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. POST.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT ITEM-MASTER ASSIGN TO ITEMMST
+               ORGANIZATION INDEXED ACCESS SEQUENTIAL
+               RECORD KEY M-CODE
+               ALTERNATE RECORD KEY M-NAME WITH DUPLICATES
+               FILE STATUS STAT.
+       DATA DIVISION.
+       FILE SECTION.
+       FD ITEM-MASTER.
+           COPY ITEM REPLACING ==:P:== BY ==M==.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL INCLUDE HOSTV END-EXEC.
+       01 STAT PIC XX.
+       01 AT-END PIC X VALUE "N".
+       01 ROWS-IN PIC 9(4) VALUE 0.
+       01 SHOWN-TOTAL PIC 9(10).
+       01 SHOWN-AMOUNT PIC 9(9).
+       01 SHOWN-COUNT PIC 9(4).
+       01 SHOWN-LEN PIC 99.
+       01 SHOWN-CODE PIC -(5)9.
+       PROCEDURE DIVISION.
+           EXEC SQL WHENEVER SQLERROR GO TO SQL-FAILED END-EXEC.
+           EXEC SQL CONNECT :H-USER IDENTIFIED BY :H-PASSWORD
+           END-EXEC.
+           OPEN INPUT ITEM-MASTER.
+           PERFORM UNTIL AT-END = "Y"
+               READ ITEM-MASTER NEXT
+                   AT END MOVE "Y" TO AT-END
+                   NOT AT END PERFORM INSERT-ROW
+               END-READ
+           END-PERFORM.
+           CLOSE ITEM-MASTER.
+           EXEC SQL COMMIT WORK END-EXEC.
+           DISPLAY "ROWS " ROWS-IN.
+           EXEC SQL SELECT SUM(AMOUNT), COUNT(*)
+             INTO :H-TOTAL, :H-COUNT
+             FROM CBL_SETTINGS_ITEM END-EXEC.
+           MOVE H-TOTAL TO SHOWN-TOTAL.
+           MOVE H-COUNT TO SHOWN-COUNT.
+           DISPLAY "SUM " SHOWN-TOTAL " " SHOWN-COUNT.
+           EXEC SQL DECLARE C1 CURSOR FOR
+             SELECT CODE, NAME, AMOUNT, LENGTH(NAME)
+             FROM CBL_SETTINGS_ITEM ORDER BY CODE END-EXEC.
+           EXEC SQL OPEN C1 END-EXEC.
+           PERFORM UNTIL SQLCODE NOT = 0
+               EXEC SQL FETCH C1
+                 INTO :H-CODE, :H-NAME, :H-AMOUNT, :H-LEN
+               END-EXEC
+               IF SQLCODE = 0
+                   MOVE H-AMOUNT TO SHOWN-AMOUNT
+                   MOVE H-LEN TO SHOWN-LEN
+                   DISPLAY H-CODE " " H-NAME SHOWN-AMOUNT " "
+                       SHOWN-LEN
+               END-IF
+           END-PERFORM.
+           MOVE SQLCODE TO SHOWN-CODE.
+           DISPLAY "END " SHOWN-CODE.
+           EXEC SQL CLOSE C1 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.
+       INSERT-ROW.
+           MOVE M-CODE TO H-CODE.
+           MOVE M-NAME TO H-NAME.
+           MOVE M-AMOUNT TO H-AMOUNT.
+           EXEC SQL INSERT INTO CBL_SETTINGS_ITEM
+             (CODE, NAME, AMOUNT)
+             VALUES (:H-CODE, :H-NAME, :H-AMOUNT) END-EXEC.
+           ADD SQLERRD(3) TO ROWS-IN.
+       SQL-FAILED.
+           DISPLAY "SQL " SQLERRMC.
+           MOVE 16 TO RETURN-CODE.
+           STOP RUN.
