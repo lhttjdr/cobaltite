@@ -3,7 +3,8 @@
 //!
 //! What each expected value rests on; all were worked out by hand from these pages (Visual COBOL 11.0 unless named):
 //!
-//! - The directives come from `project.dir` by USE (GUID-BC811861, HHBUCHCOMP09, HHBUCHCOMP0A), in the encoding of the sources.
+//! - The directives come from `project.dir` by USE (GUID-BC811861 of Visual COBOL 8.0, HHBUCHCOMP09, HHBUCHCOMP0A of Visual COBOL 8.0
+//!   and 2.3 Update 2), in the encoding of the sources.
 //! - TRUNC cuts COMP to the digits of its PICTURE (HRCDRHCDIR73): 2500 * 5 = 12500 is 2500 in S9(4), 9000 * 5 = 45000 is 5000.
 //!   COMP-5 keeps what its bytes hold, 10500 and 17000 in S9(4), and with ON SIZE ERROR its digits decide (HRLHLHCLANU943).
 //! - RTNCODE-SIZE"2" makes RETURN-CODE an S9(4) COMP (HRCDRHCDIR5S), so TRUNC cuts it too: 12500 is 2500, 10019 is 19.
@@ -16,7 +17,7 @@
 //!   half-width U+FF71 X"B1". A key which is there already is INVALID KEY (HRLHLHPDFC0E, HRLHLHPDF61E); START and READ
 //!   NEXT: HRLHLHPDFC05, HRLHLHPDFB02. Lines are written without their trailing spaces (HRLHLHCPRO01U010).
 //! - ASSIGN"EXTERNAL" takes the word of ASSIGN as the name of the file (HRCDRHCDIR1D).
-//! - Paragraphs have Japanese names (HRLHLHDBCS0L); COPY REPLACING changes parts of words (HRLHLHCOMP02).
+//! - Paragraphs have Japanese names (HRLHLHDBCS01S007); COPY REPLACING changes parts of words (HRLHLHCOMP02).
 //! - Pro*COBOL (Programmer's Guide 10.2): END_OF_FETCH=1403 wins over the 100 of MODE=ANSI (14-14), PICX=VARCHAR2 sends
 //!   names without trailing blanks (14-25), so LENGTH counts 4, 6, 3 and 4 characters.
 //! - PIC N with DBCS"3", DBSPACE and NSYMBOL"DBCS" (HRCDRHCDIR2I, HRCDRHCDIR2J, HRCDRHCDIR8A): padded with X"8140"
@@ -239,7 +240,7 @@ fn the_configuration_file_of_pro_cobol_is_not_read_14_8_8() {
 /// `analyze` of the whole project: the calls of CALC, the table, the copybook, the names in Japanese,
 /// and the record as IBMCOMP lays it out (HRLHLHCLANU935).
 #[test]
-fn graph_of_the_project_hrlhlhclanu935_hrlhlhdbcs0l() {
+fn graph_of_the_project_hrlhlhclanu935_hrlhlhdbcs01s007() {
     let place = Place::new("graph");
     let out = place.folder("graph");
     well("analyze", place.cobaltite("analyze").args(["--compress", "none", "-o"]).arg(&out).output().unwrap());
