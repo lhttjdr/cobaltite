@@ -821,5 +821,13 @@ values = ["varchar"]
 value = "varchar"
 why = "the group is the form for VARCHAR (xmk1742952487196), and a static statement without ALLOWNULLCHAR sends it so; a binary column may then hold other bytes"
 
+# No choice for USQ114 (ledger T0685): the first row, NULL, no change or an error; no page has any.
+[USQ114]
+name = "unspecified.sql.openesql-close-of-call-not-one-row"
+class = "unknown"
+scope = "MF"
+what = "what the host variables of the return value and the output parameters of a stored procedure of OpenESQL get at CLOSE of the cursor of its call when it gives no row, or more than one, for them, as a function of PostgreSQL which returns a set"
+searched = "Visual COBOL 12.0: OPEN xth1742952515813, Working with Stored Procedures and Result Sets yiw1742952217328, CALL iaq1742951816041; HRDBRHESQL0L of 5.0 to 11.0 (CLOSE updates the output host variables of a procedure which gives a return value, output parameters or both and a result set), HRDBRHESQL05 and BKDBDBESQLS017 of 11.0; dbesql.htm of Net Express 5.1; the web (docs/evidence/sql.md, points of EXEC SQL, USQ114: Yahoo! JAPAN in English and Japanese the same pages and the known issue GUID-1F1C4505 of Enterprise Developer 2.3 Update 1, in Chinese nothing; Bing unrelated; Google no answer; DuckDuckGo a challenge)"
+
 [retired]
 USQ013 = "RETURNING ... INTO of no row: no place reaches it, as UPDATE and DELETE of no row end with NOT FOUND first, INSERT ... SELECT takes no RETURNING (ORA-03049) and INSERT ... VALUES returns its row; only MERGE returns no row without an error on Oracle Database Free 23ai, whose RETURNING the grammar does not take (T0362, 2026-12-24)"

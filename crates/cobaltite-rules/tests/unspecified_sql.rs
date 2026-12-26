@@ -15,7 +15,7 @@ fn policy(argument: &str) -> Policy {
     p
 }
 
-/// The 80 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
+/// The 81 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
 /// the database answers, MF for OpenESQL of Micro Focus, IBM for Db2. Only the nine of ORACLE can be
 /// measured, on Oracle Database Free (Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16: LOB OPEN of a
 /// LOB or BFILE open already, a BFILE read without OPEN; 19c, 6.1.3.2 GUID-EDB24807: a longer value
@@ -26,9 +26,9 @@ fn policy(argument: &str) -> Policy {
 fn sql_points_and_their_scopes() {
     let codes: Vec<(&str, &str)> = sql_points().iter().map(|p| (p.code.as_str(), p.scope.as_str())).collect();
     let of = |scope: &str| codes.iter().filter(|(_, s)| *s == scope).map(|(c, _)| *c).collect::<Vec<_>>();
-    assert_eq!(codes.len(), 80);
+    assert_eq!(codes.len(), 81);
     assert_eq!(of("ORACLE"), ["USQ006", "USQ007", "USQ008", "USQ051", "USQ056", "USQ060", "USQ061", "USQ062", "USQ068"]);
-    assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047", "USQ055", "USQ058", "USQ059", "USQ063", "USQ064", "USQ065", "USQ072", "USQ074", "USQ075", "USQ079", "USQ081", "USQ082", "USQ083", "USQ084", "USQ085", "USQ086", "USQ087", "USQ088", "USQ089", "USQ090", "USQ091", "USQ092", "USQ094", "USQ098", "USQ099", "USQ100", "USQ101", "USQ102", "USQ103", "USQ110", "USQ111", "USQ112", "USQ113"]);
+    assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047", "USQ055", "USQ058", "USQ059", "USQ063", "USQ064", "USQ065", "USQ072", "USQ074", "USQ075", "USQ079", "USQ081", "USQ082", "USQ083", "USQ084", "USQ085", "USQ086", "USQ087", "USQ088", "USQ089", "USQ090", "USQ091", "USQ092", "USQ094", "USQ098", "USQ099", "USQ100", "USQ101", "USQ102", "USQ103", "USQ110", "USQ111", "USQ112", "USQ113", "USQ114"]);
     assert_eq!(of("IBM"), ["USQ029"]);
     assert_eq!(of("SQL").len(), 33);
     assert_eq!(of("SQL").last(), Some(&"USQ097"));
@@ -700,6 +700,14 @@ fn init_and_result_sets_of_openesql_ibk1742952485065_yiw1742952217328() {
     openesql_point_without_a_value("USQ111", "ibk1742952485065");
     openesql_point_without_a_value("USQ112", "yiw1742952217328");
     assert!(registry().retired.get("UDI012").is_some_and(|why| why.contains("hqm1742952528237")));
+}
+
+/// The point of T0685: CLOSE of the cursor of a call of a function which gives other than one row for what comes back (USQ114, OPEN,
+/// HRDBRHESQL0L of Visual COBOL 11.0). No level accepts it. The place is tested in crates/cobaltite-interp/tests/sql/cases.rs
+/// (`close_of_a_call_with_other_than_one_row_through_odbc_usq114_hrdbrhesql0l`).
+#[test]
+fn close_of_a_call_of_openesql_hrdbrhesql0l() {
+    openesql_point_without_a_value("USQ114", "HRDBRHESQL0L");
 }
 
 /// No level accepts `code` of OpenESQL, whose text names `page`.
