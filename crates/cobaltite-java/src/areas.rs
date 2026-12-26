@@ -789,6 +789,12 @@ impl Translator<'_> {
                 format!("Cobol.pointerOf({area}part({at}, {size}).text(), {little})"),
                 format!("Cobol.pointerBytes(value, {size}, {little}, {quoted_name})"),
             ),
+            // The number of the object, the high byte first, as `put_object` of the interpreter; 0 for NULL.
+            _ if i.usage == cobaltite_semantics::Usage::ObjectReference => (
+                "long",
+                format!("Cobol.pointerOf({area}part({at}, {size}).text(), false)"),
+                format!("Cobol.pointerBytes(value, {size}, false, {quoted_name})"),
+            ),
             Some((n, java)) => match (n.decoded(size as usize, &get), n.encoded(size as usize, "value")) {
                 (Some(value), Some(code)) => (java, value, code),
                 _ => return self.leave_out(item, &name),
@@ -801,10 +807,11 @@ impl Translator<'_> {
         if self.fields.areas.set.contains(&item) || (self.is_parameter(item) && i.parent.is_none()) {
             method(&[], format!("void {setter}({more}{java} value)"), format!("{area}put({at}, {size}, {code})"));
         }
-        if self.fields.areas.tested.contains(&item) {
-            let about = ["Its characters, also if they are not a number.".to_string()];
+        let is_reference = i.usage == cobaltite_semantics::Usage::ObjectReference;
+        if is_reference || self.fields.areas.tested.contains(&item) {
+            let about = [if is_reference { "Its bytes." } else { "Its characters, also if they are not a number." }.to_string()];
             method(&about, format!("String {name}Text({index})"), format!("return {area}part({at}, {size}).text()"));
-            if self.fields.areas.set.contains(&item) {
+            if !is_reference && self.fields.areas.set.contains(&item) {
                 let about = ["Puts characters there, also if they are not a number.".to_string()];
                 let text_setter = crate::areas::setter(&format!("{name}Text"));
                 method(&about, format!("void {text_setter}({more}String value)"), format!("{area}put({at}, {size}, value)"));
