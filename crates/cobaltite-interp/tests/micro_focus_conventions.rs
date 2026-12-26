@@ -437,7 +437,8 @@ fn nonnumeric_items_beyond_the_system_area_uca022_hrlhlhdpf602() {
     }
 }
 
-/// HRLHLHPDF620S008: an object reference of the header comes back in one of the CALL.
+/// HRLHLHPDF620S008: an object reference of the header comes back in one of the CALL. With 1024 it is the first parameter
+/// (HHMXCHMIXL19); the program which "invoke" calls has no RETURNING.
 #[test]
 fn object_references_with_the_standard_convention_hrlhlhpdf620s008() {
     let classes = "ENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    entryCallback IS CLASS \"entrycll\".\n";
@@ -445,6 +446,11 @@ fn object_references_with_the_standard_convention_hrlhlhpdf620s008() {
     let maker = format!("PROGRAM-ID. MAKER.\n{classes}DATA DIVISION.\nLINKAGE SECTION.\n01 LE OBJECT REFERENCE.\nPROCEDURE DIVISION RETURNING LE.\n    INVOKE entryCallback \"new\" USING \"show\" RETURNING LE\n    GOBACK.\n");
     let show = program("show", "", "LINKAGE SECTION.\n01 L OBJECT REFERENCE.", " USING L", "    DISPLAY 'show'\n    GOBACK.");
     assert_eq!(shown(lowered(&[main, &maker, &show], &[])), "made\nshow\n");
+    let set = "$SET DEFAULTCALLS\"1024\"\n";
+    let named = maker.replace("ENVIRONMENT DIVISION.\n", "ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n    CALL-CONVENTION 1024 IS RM CALL-CONVENTION 0 IS STD.\n");
+    let named = named.replace("PROCEDURE DIVISION RETURNING", "PROCEDURE DIVISION RM RETURNING");
+    // INVOKE with RETURNING is refused with 1024 (UCA021), so only the header of MAKER names it.
+    assert_eq!(shown(lowered(&[&format!("{set}{main}"), &named, &show], &[])), "made\nshow\n");
 }
 
 /// CALL-CONVENTION with a number which is not done is refused where a CALL or a header names it (HHMXCHMIXL19), and not
