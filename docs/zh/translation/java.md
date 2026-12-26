@@ -280,6 +280,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 首部有 `RETURNING` 时，其数据项就是 `CALL` 或 `INVOKE` 的数据项的存储（HRLHLHDPF602）。Java 在调用之前把它复制到程序的字段或区域，调用之后再复制回来（`calls.rs` 中的 `give_returning` 和 `take_back`）；程序先设置该数据项时，省去第一次复制。下标在调用之前保存到局部变量。程序能以别的名称看到该数据项时，两者是同一个 `Cobol.Area`，与形参一样（`sharing.rs`）。对象引用总是复制：同一对象引用同时在 `INVOKE` 的 `USING` 和 `RETURNING` 之后，并且方法在设置返回值之后还可能使用该形参时，拒绝。
   - RETURN-CODE 按对所给内容的 `MOVE` 得到它们，所给的不是整数时被拒绝。
   - 调用约定 1024 把 `RETURNING` 的数据项作为第一个参数（HHMXCHMIXL19），这里拒绝它：Micro Focus 的 `DEFAULTCALLS` 只用于本机 COBOL（HRCDRHCDIR2M）。
+  - 调用原型（`PROGRAM-ID. X IS EXTERNAL.`）不翻译；与解释器一样，`CALL` 从其原型取得 `BY VALUE` 或 `BY REFERENCE` 以及字面量的大小（[Micro Focus 的调用原型](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus)）。`DELIMITED` 的副本和大小不同的二进制数据项的副本被拒绝。
 - **开关**是 `CobolSwitches.on`，所有程序共用，与解释器中一次运行的所有程序相同。它是单独的类，有程序用到开关时才生成，初值由 `cobaltite java --switches` 给出，就像原生代码取 `compile --switches` 的值一样。`SET` 改变它们。
 
 ### 源代码编码中的名字

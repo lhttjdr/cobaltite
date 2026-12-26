@@ -333,7 +333,7 @@ pub(crate) fn find(model: &Model, id: ProgramId, options: &Options) -> Vec<Call>
         let arguments = match call.child_named("using") {
             None => Some(Vec::new()),
             Some(u) if u.has_child("copyStatement") || has_skipped(&u) => None,
-            Some(u) => Some(arguments(model, &targets, &u, &p.settings.rules)),
+            Some(u) => Some(arguments(model, &targets, &u, &p.settings.rules, p.prototyped.get(&(Rc::as_ptr(&call) as usize)))),
         };
         out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&name), place: name, arguments, step });
     }
@@ -341,7 +341,7 @@ pub(crate) fn find(model: &Model, id: ProgramId, options: &Options) -> Vec<Call>
 }
 
 /// What the names in a program are.
-fn resolved(p: &Program) -> HashMap<*const Tree, Target> {
+pub(crate) fn resolved(p: &Program) -> HashMap<*const Tree, Target> {
     let target = |r: &Reference| if let Outcome::Resolved(t) = r.outcome { Some((Rc::as_ptr(&r.node), t)) } else { None };
     p.references.iter().filter_map(target).collect()
 }
@@ -681,15 +681,17 @@ fn room(p: &Program, item: ItemId) -> Option<u64> {
     Some(end_of_record(p, item)?.saturating_sub(layout.offset))
 }
 
-fn arguments(model: &Model, targets: &HashMap<*const Tree, Target>, using: &Rc<Tree>, rules: &Rules) -> Vec<Argument> {
+/// `prototyped`: [MF] what the CALL takes from its call prototype, which tells how each argument is passed.
+fn arguments(model: &Model, targets: &HashMap<*const Tree, Target>, using: &Rc<Tree>, rules: &Rules, prototyped: Option<&crate::prototypes::Prototyped>) -> Vec<Argument> {
     let mut out = Vec::new();
     for group in using.children().into_iter().filter(|c| c.is_node()) {
-        let passing = match group.name() {
+        let by_phrase = match group.name() {
             Some("byContent") => Passing::Content,
             Some("byValue") => Passing::Value,
             _ => Passing::Reference,
         };
         for place in group.children_named("arg") {
+            let passing = prototyped.and_then(|p| p.arguments.get(out.len())).map_or(by_phrase, |d| d.effective());
             let mut a = Argument {
                 text: text_of(&place),
                 place: place.clone(),
@@ -749,7 +751,7 @@ fn arguments(model: &Model, targets: &HashMap<*const Tree, Target>, using: &Rc<T
 }
 
 /// The name in an identifier, outside of its subscripts and qualifiers.
-fn named(targets: &HashMap<*const Tree, Target>, node: &Rc<Tree>) -> Option<(Rc<Tree>, Target)> {
+pub(crate) fn named(targets: &HashMap<*const Tree, Target>, node: &Rc<Tree>) -> Option<(Rc<Tree>, Target)> {
     if let Some(&t) = targets.get(&Rc::as_ptr(node)) {
         return Some((node.clone(), t));
     }
@@ -1017,7 +1019,7 @@ fn mentions(node: &Rc<Tree>, words: &[&str]) -> bool {
 
 /// The text of a literal, as the name of a program. A national or DBCS literal has `N` or `G`
 /// before its quotes (Micro Focus: HRLHLHDBCS01; Program-ID. 日本 in `names_of_programs`).
-fn unquoted(text: &str) -> Option<String> {
+pub(crate) fn unquoted(text: &str) -> Option<String> {
     let text = text.trim();
     let rest = match text.chars().next()? {
         '"' | '\'' => text,

@@ -578,7 +578,12 @@ impl Lowerer<'_> {
         let (mut failed, mut called, mut returning) = (None, None, None);
         // [MF] The call convention of this CALL, see `conventions.rs`.
         let convention = nodes(s).into_iter().find(|n| n.is_node_named("mnemonicName"));
-        let returning_is_first = self.has_returning_first(convention.as_ref())?;
+        // [MF] What it takes from the call prototype of the name it calls, see `prototypes.rs`.
+        let prototyped = self.program.prototyped.get(&(Rc::as_ptr(s) as usize)).cloned();
+        let returning_is_first = match (&convention, &prototyped) {
+            (None, Some(p)) => p.returning_is_first,
+            _ => self.has_returning_first(convention.as_ref())?,
+        };
         for n in nodes(s) {
             match n.name().unwrap_or_default() {
                 "mnemonicName" if self.is_micro_focus() => {}
@@ -596,11 +601,16 @@ impl Lowerer<'_> {
                             if !a.is_node_named("arg") {
                                 return unsupported(&a);
                             }
-                            let size = match all.next_if(|m| m.is_node_named("modifier") && by == By::Value) {
+                            let derived = prototyped.as_ref().and_then(|p| p.arguments.get(arguments.len()));
+                            let is_value = by == By::Value || derived.is_some_and(|d| d.passing == cobaltite_semantics::calls::Passing::Value);
+                            let size = match all.next_if(|m| m.is_node_named("modifier") && is_value) {
                                 Some(m) => Some(self.size_by_value(&m)?),
                                 None => None,
                             };
-                            arguments.push(self.argument(&a, by, size, s)?);
+                            arguments.push(match derived {
+                                Some(d) => self.prototyped_argument(&a, d, size, s)?,
+                                None => self.argument(&a, by, size, s)?,
+                            });
                         }
                     }
                 }
@@ -737,7 +747,7 @@ impl Lowerer<'_> {
     }
 
     /// `size` is that of SIZE, which only follows something BY VALUE.
-    fn argument(&mut self, a: &Rc<Tree>, by: By, size: Option<usize>, s: &Tree) -> Result<Argument> {
+    pub(crate) fn argument(&mut self, a: &Rc<Tree>, by: By, size: Option<usize>, s: &Tree) -> Result<Argument> {
         if a.has_child("omitted") {
             self.needs("run.by-value", a)?;
             if by == By::Value {
@@ -897,20 +907,24 @@ impl Lowerer<'_> {
     }
 
     /// With a copy for the program.
-    fn copied(&mut self, node: &Tree, size: usize, kind: Rc<Kind>, from: Operand, passing: Passing, s: &Tree) -> Argument {
+    pub(crate) fn copied(&mut self, node: &Tree, size: usize, kind: Rc<Kind>, from: Operand, passing: Passing, s: &Tree) -> Argument {
         let place = Place { kind, ..self.temporary(&text_of(node), size) };
         self.for_the_call(&place);
-        // [MF] A copy of a whole formal parameter, which is not made while the parameter is omitted (HRLHLHPDF60L, general
-        // rule 1c, which names no way of passing): see `Program::parameter_copies`.
+        self.copies_parameter(&place, &from);
+        self.add(Operation::Move { from, to: vec![place.clone()] }, s);
+        Argument { end: self.end_of(&place), place, passing, is_copy: true, null: false }
+    }
+
+    /// [MF] A copy of a whole formal parameter, which is not made while the parameter is omitted (HRLHLHPDF60L, general
+    /// rule 1c, which names no way of passing): see `Program::parameter_copies`.
+    pub(crate) fn copies_parameter(&mut self, place: &Place, from: &Operand) {
         let is_mf = self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("MF");
-        if let (true, Operand::Item(p)) = (is_mf, &from) {
+        if let (true, Operand::Item(p)) = (is_mf, from) {
             let whole = p.part.is_none() && p.subscripts.is_empty() && p.cut.is_none() && matches!(p.area, Area::Parameter(_) | Area::Based(_));
             if let Some(n) = p.item.filter(|_| whole && place.size > 0).and_then(|i| self.parameters.iter().position(|&x| x == i)) {
                 self.parameter_copies.push((place.address, n));
             }
         }
-        self.add(Operation::Move { from, to: vec![place.clone()] }, s);
-        Argument { end: self.end_of(&place), place, passing, is_copy: true, null: false }
     }
 
     /// A copy for a program which is called is what each call of a RECURSIVE program has of
@@ -942,7 +956,7 @@ impl Lowerer<'_> {
     /// of 8. For Micro Focus BY VALUE one of COMP-5 with a sign, which fills the system area,
     /// also without the decimal point (HRLHLHPDF804); with `size`, of SIZE, it has that many
     /// bytes. Otherwise a binary one of 4 bytes, which for IBM is unsigned for a length.
-    fn number_to_pass(&mut self, n: Decimal, digits: u32, (is_length, is_value): (bool, bool), size: Option<usize>, node: &Tree, s: &Tree) -> Result<Place> {
+    pub(crate) fn number_to_pass(&mut self, n: Decimal, digits: u32, (is_length, is_value): (bool, bool), size: Option<usize>, node: &Tree, s: &Tree) -> Result<Place> {
         let is_integer = self.rules.passes_integers() || is_value && self.rules.by_value == ByValue::SystemArea;
         let (number, size, digits) = if self.rules.passes_integers() {
             if i64::try_from(n.value).is_err() {

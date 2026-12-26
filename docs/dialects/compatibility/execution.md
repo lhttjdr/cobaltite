@@ -118,13 +118,51 @@ With the call convention 1024 of Micro Focus the item of `RETURNING` or `GIVING`
   - the item of the `CALL` can be of any type (sjz1742952238557) and of any size;
   - `RETURN-CODE` of the caller stays as it is, as with every `GIVING` (HRLHLHPDF804);
   - without `RETURNING` on both sides nothing differs from the standard convention.
-- With 1024 the item in the header has to be a number, a pointer or an object reference. Others are refused before the run: "Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)" (sjz1742952238557, on programs without `DIALECT"RM"`). Prototypes are not supported yet (T0657), and `DIALECT"RM"` is refused itself. With the standard convention that page is not followed ([why](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)), and the item can be of any class: the Language Reference limits only that of `BY VALUE` items (HRLHLHDPF602) and has rules for groups after `RETURNING` (HRLHLHPDF620S007).
+- With 1024 the item in the header has to be a number, a pointer or an object reference. Others are refused before the run: "Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)" (sjz1742952238557, on programs without `DIALECT"RM"`). A prototype is not taken for this yet, and `DIALECT"RM"` is refused itself. With the standard convention that page is not followed ([why](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)), and the item can be of any class: the Language Reference limits only that of `BY VALUE` items (HRLHLHDPF602) and has rules for groups after `RETURNING` (HRLHLHPDF620S007).
 - Of the 16 bits only 0 and 1024 are taken. The other bits, alone or with 1024, are refused where a `CALL`, a header or `DEFAULTCALLS` has them. 1024 is refused before Enterprise Developer and Visual COBOL 2.1.
 - The versions:
   - the books of 2.1 to 2.3 tell of bit 10 "when RM(GIVING) is used" (in Japanese); from 2.3 Update 1 on there is no such condition. It is read without the condition for all of them, as nothing else is told of the bit;
   - Object COBOL 4.1 and Server Express 2.0 have bit 10 as reserved (`prenvi`). For Net Express 4.0 to 5.1 and Server Express 4.0 to 5.1 the page was not found: that it is reserved there too is inferred.
 - What no page settles is refused: `RETURNING` on one side only (`UCA018`), another convention in the called program (`UCA019`), `RETURNING ADDRESS OF` (`UCA020`) and the run-time system (`UCA021`); see [Registered points](../../unspecified-behaviour.md#registered-points).
 - The Java translation refuses 1024: Micro Focus has `DEFAULTCALLS` for native COBOL only (HRCDRHCDIR2M).
+
+### Call prototypes of Micro Focus
+
+A source with call prototypes (`PROGRAM-ID. X IS EXTERNAL.`, HRLHLHPDFX02) runs, is compiled and is translated to Java: the prototypes are not executed (HRLHLHPDF601), and the run starts with the first program which is none. A source with nothing but prototypes is refused by `run`.
+
+A prototype describes the program of its `PROGRAM-ID` and that of each of its `ENTRY` statements (HRLHLHPDF902). It counts for a `CALL` with a literal of that name in the same source, not for a `CALL` of a name in an item or of a pointer (HRLHLHPDF804).
+
+What the `CALL` takes from the prototype (HRLHLHDPF602):
+
+| The `CALL` has | What is done |
+| --- | --- |
+| no call convention | that of the prototype |
+| an argument without a phrase right before it | `BY REFERENCE` or `BY VALUE` as the parameter, also after an argument with another phrase |
+| an integer, `ZERO` or `LENGTH OF` for a binary parameter `BY VALUE` | passed with the size of the parameter (HRLHLHEXAM02, example 4) |
+| a binary item `BY VALUE` of another size or usage than the parameter | cut or extended to the parameter, as with `PROTOTYPE"RELAXED"`, the default (HRCDRHCDIR7K, HHCLCHCALL14) |
+| an argument for a `DELIMITED` parameter | a copy with x"00" after the last character which is not a space; with `BY SIZE` after the whole copy |
+
+- Of example 9 of HRLHLHEXAM02, which puts x"00" at the end of the item for `DELIMITED` alone, the general rule of HRLHLHDPF602 is followed instead.
+- A formal parameter which is omitted is passed on to a `DELIMITED` parameter as omitted (HRLHLHPDF60L, general rule 1c); no copy is made.
+- The data flow and the checks of `CALL` use the phrases of the prototype too.
+
+What is checked before anything runs: the convention, the phrase, the number of the arguments, their description, `DELIMITED`, and `RETURNING` on both sides or on neither.
+
+- A `CALL` which does not fit is the point `UCA030`, refused by default, with the number of the message of the compiler where it has one (`COBCH1056` to `COBCH1061`, `COBCH1964`). The compiler gives an error of level E and makes code all the same (HHCLCHCALL12), which no page describes.
+- `RETURNING` of a group fits a group with the same items in the same order, whatever their names.
+- An alphanumeric argument whose length varies, by a computed reference modification or `OCCURS DEPENDING ON`, counts with the least length it can have: `MSG(1:LEN)` fits `PIC X DELIMITED`. If that is shorter than the parameter, the `CALL` is refused, unless the two are described alike.
+- With `ANY` the description is not checked (HHCLCHCALL13); items described by a `TYPEDEF` of the prototype fit it (HHCLCHCALL15).
+- What no page settles is `UCA031` to `UCA037`: see [Registered points](../../unspecified-behaviour.md#registered-points).
+
+Not supported yet:
+
+- `PROTOTYPE"NORMAL"`, `"STRICT"` and `"REQUIRED"`, and program prototypes (`IS PROTOTYPE`) with `CALL ... AS`;
+- `RETURNING` of a binary item of another size than that of the prototype, an argument whose description is not known before the run or which may be shorter than the parameter, `OPTIONAL` and `CONSTANT` in a prototype, a binary item or parameter `BY VALUE` larger than an address, and a parameter which is both `BY VALUE` and `DELIMITED`: refused before the run;
+- `DELIMITED` with `CHARSET"EBCDIC"`;
+- a nonnumeric item of `RETURNING` in a header with 1024 through a prototype;
+- in Java, the copies of `DELIMITED` and of binary items of another size.
+
+Tests: `crates/cobaltite-interp/tests/micro_focus_prototypes.rs`, `crates/cobaltite-semantics/tests/prototypes.rs`, `call_prototypes_hrlhlhdpf602_hrlhlhpdf804_uca030` (Java), `call-prototypes-mf.cbl` (compiled). The search is in [evidence](../../evidence/README.md#mf-prototypes).
 
 ### `RETURN-CODE` and omitted parameters
 

@@ -74,9 +74,11 @@ fn sql(o: &Options) -> Result<ExitCode, ExitCode> {
     let mut first = 0;
     for (file, model) in &all.models {
         for (id, p) in model.programs.iter().enumerate() {
-            print_program(file, model, id, p, &of_program(&runs, first + id), &parser);
+            // The prototypes of Micro Focus are not among the programs which are executed.
+            let executed = if p.is_prototype() { Vec::new() } else { of_program(&runs, first) };
+            print_program(file, model, id, p, &executed, &parser);
+            first += usize::from(!p.is_prototype());
         }
-        first += model.programs.len();
     }
     println!("Other inputs can lead to other SQL.");
     if let Some(file) = &o.output {
@@ -95,13 +97,14 @@ fn found(all: &Lowered, runs: &[Run]) -> Vec<ExecutedSql> {
     let mut first = 0;
     for (file, model) in &all.models {
         let file = full_name(file).to_string();
-        for (id, p) in model.programs.iter().enumerate() {
+        // The prototypes of Micro Focus are not among the programs which are executed.
+        for (id, p) in model.programs.iter().enumerate().filter(|(_, p)| !p.is_prototype()) {
             let is_at = |step: usize, at: &cobaltite_ir::Position| {
                 let StepKind::Statement(node) = &p.flow.steps[step].kind else { return false };
                 let here = node.start_position();
                 here.is_some_and(|p| (p.resource().map(|r| &**r), p.linenumber, p.position_in_line) == (at.file.as_deref(), at.line, at.column))
             };
-            for (input, s) in of_program(runs, first + id) {
+            for (input, s) in of_program(runs, first) {
                 let Some(text) = &s.executes else { continue };
                 let one = ExecutedSql {
                     file: file.clone(),
@@ -117,8 +120,8 @@ fn found(all: &Lowered, runs: &[Run]) -> Vec<ExecutedSql> {
                     out.push(one);
                 }
             }
+            first += 1;
         }
-        first += model.programs.len();
     }
     out
 }

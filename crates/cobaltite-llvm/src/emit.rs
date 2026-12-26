@@ -1799,15 +1799,18 @@ impl<'a> Gen<'a> {
         skip
     }
 
-    /// An operation; the copy BY CONTENT or BY VALUE of a whole formal parameter for a CALL is made only while the
-    /// parameter is not omitted (HRLHLHPDF60L, general rule 1c), as `copies_omitted` of the interpreter.
+    /// An operation; the copy BY CONTENT or BY VALUE of a whole formal parameter for a CALL, or for DELIMITED of a call
+    /// prototype, is made only while the parameter is not omitted (HRLHLHPDF60L, general rule 1c), as `copies_omitted` of
+    /// the interpreter.
     fn operation(&mut self, operation: &Operation) {
-        let copied = match operation {
-            Operation::Move { from: Operand::Item(_), to } if to.len() == 1 && matches!(to[0].area, Area::Own) => {
-                self.programs[self.program].parameter_copies.iter().find(|(at, _)| *at == to[0].address).map(|&(_, n)| n)
-            }
+        let to = match operation {
+            Operation::Move { from: Operand::Item(_), to } if to.len() == 1 => Some(&to[0]),
+            Operation::String { into, .. } => Some(into),
             _ => None,
         };
+        let copied = to.filter(|to| matches!(to.area, Area::Own)).and_then(|to| {
+            self.programs[self.program].parameter_copies.iter().find(|(at, _)| *at == to.address).map(|&(_, n)| n)
+        });
         let Some(n) = copied else { return self.operation_as_is(operation) };
         let mut present = self.parameter_if_present(n).2;
         // One which was omitted and which SET ADDRESS gave an address is copied, and refused at the CALL (`passed_on_argument`).

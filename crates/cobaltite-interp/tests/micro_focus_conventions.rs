@@ -528,15 +528,15 @@ fn other_call_conventions_are_refused_hhmxchmixl19_hrlhlhpdf205() {
 }
 
 /// sjz1742952238557 (GUID-DE0AF376): "Procedure Division headers that specify a nonnumeric returning or giving data item are
-/// not permitted unless there is a prototype that specifies the RM call-convention (1024)", without DIALECT"RM". Prototypes
-/// are not supported yet, so with 1024, by DEFAULTCALLS or by name, it is refused before the run; the item of the CALL can be of any type.
+/// not permitted unless there is a prototype that specifies the RM call-convention (1024)", without DIALECT"RM". A prototype
+/// is not taken for this yet, so with 1024, by DEFAULTCALLS or by name, it is refused before the run; the item of the CALL can be of any type.
 /// With DIALECT"RM", which is refused itself by other directives of its list, the header would be taken.
 #[test]
 fn nonnumeric_returning_in_a_header_with_1024_is_refused_without_dialect_rm_sjz1742952238557() {
     let names = "CALL-CONVENTION 1024 IS RMCALL";
     let with = |data: &str, name: &str| program("SUB", names, &format!("LINKAGE SECTION.\n{data}"), &format!("{name} RETURNING L"), "    GOBACK.");
     let sub = |data: &str| with(data, "");
-    let refused = "not supported: L after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT\"RM\" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and prototypes are not supported yet";
+    let refused = "not supported: L after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT\"RM\" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and a prototype is not taken for this yet";
     for (set, name) in [("", " RMCALL"), ("$SET DEFAULTCALLS\"1024\"\n", "")] {
         for data in ["01 L PIC X(5).", "01 L PIC X(5) JUSTIFIED.", "01 L PIC ZZ9.", "01 L.\n  05 L1 PIC 9(5)."] {
             for level in [&[][..], &["unguaranteed"]] {

@@ -1659,7 +1659,7 @@ Net Express 3.0 と Server Express 1.0 からは、マニュアルで決まっ�
   - HRLHLHPDF205（`CALL-CONVENTION`）、HRLHLHPDF804（`CALL`）、HRLHLHDPF602（見出し）。規則が違うと COBOL システムは "may become corrupt" です（`UCA019`）。値を返さないプログラムに `GIVING` を使うのは誤りです（HRLHLHPDF804）。`CALL` に `RETURNING` があるとき必ず持たなければならないのは呼び出しプロトタイプだけです（HRLHLHDPF602）。
 - 任意の型の項目、`DIALECT"RM"` のないプログラム：sjz1742952238557（日本語は GUID-DE0AF376）：
   - `CALL` の `GIVING` の後では、1024 のときだけです："CALL statements must have a numeric RETURNING/GIVING argument. The RM/COBOL feature of any type for RETURNING/GIVING arguments is not supported except when the 1024 call-convention is specified"。
-  - 見出しでは："Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)"。日本語では「文字データ項目」なので、ポインタとオブジェクト参照のことではありません。1024 では拒否します。プロトタイプはまだサポートしていません（T0657）。
+  - 見出しでは："Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)"。日本語では「文字データ項目」なので、ポインタとオブジェクト参照のことではありません。1024 では拒否します。プロトタイプはここではまだ働きません。
 - 標準の規則では、見出しの `RETURNING` の数字でない項目を引き続き受け付けます。上の文は RM/COBOL からの移行についてのもので、ほかのページはこれと一致しません：
   - HRLHLHDPF602（以前は `lrpdf6.htm`、`lhpdf602.htm`）、Net Express 3.1 から 5.1、Server Express 2.0 から 5.1、Mainframe Express 2.5 と 3.0、Studio Enterprise Edition 6.0、Enterprise Developer と Visual COBOL 2.1 から 11.0（英語と日本語）：`RETURNING` の項目は、`REDEFINES` のない連絡節のレベル 01 または 77 の項目で、`USING` の項目ではありません。字類と大きさ（8 バイト。後の本では 32 ビットで 4 バイト）が決められているのは `BY VALUE` の項目だけです。システム領域より大きいとシステムが壊れることがあります。
   - HRLHLHPDF620S007（Net Express 5.0 の `lhpdf620.htm`）：戻り項目の一方が集団項目なら、もう一方は同じ大きさの集団項目か英数字項目です。HRLHLHPDF620 によれば、これらの規則は `INVOKE`、関数、プログラム プロトタイプのある `CALL` で検査されます。呼び出し規則には触れていません。
@@ -1706,3 +1706,38 @@ Net Express 3.0 と Server Express 1.0 からは、マニュアルで決まっ�
   - Yahoo! JAPAN：日本語の検索で 13 件：UIB の戻りコード、IMS アプリケーション プログラミングの PDF、異常終了コード。ibm.com/docs の結果は 403 を返します。英語の検索では 0 件。
   - Bing：結果がないか、DL/I と関係のない結果。
   - 回答なし：Google（CAPTCHA、429）、DuckDuckGo（確認の画面）、Wayback Machine（オフライン）。
+
+<a id="mf-prototypes"></a>
+## Micro Focus：呼び出しプロトタイプとプログラム プロトタイプ
+
+Micro Focus には 2 種類あります。呼び出しプロトタイプ（`PROGRAM-ID. X IS EXTERNAL.`）は、その名前か `ENTRY` の名前の定数による各 `CALL` を検査し、補います。プログラム プロトタイプ（`IS PROTOTYPE`、レベル 12 から）は、`REPOSITORY` 段落と `CALL ... AS` でだけ使います。
+
+- 構文と場所：HRLHLHPDFX02、HRLHLHPDF101（Server Express 4.0 SP1 の図 `lhpdf111`、`lhpdf112`、`lhpdf119`、`lhpdfx20`）、HRLHLHCPRO01U905。Net Express 3.0 と 3.1、Server Express 1.0、2.0、2.2 SP1 の本に `IS PROTOTYPE` はありません。
+- プロトタイプは実行されません：HRLHLHPDF601。
+- `CALL` の規則：HRLHLHDPF602（形式 2）、HRLHLHPDF804、HRLHLHPDF902。例は HRLHLHEXAM02、HHCLCHCALL12 から HHCLCHCALL15、HHCLCHCALL17。2.1（英語）、2.3 Update 2、11.0、12.0 で同じです。
+- `PROTOTYPE`：HRCDRHCDIR7K。`REQUIRED`、`OPTIONAL`、重大度は 6.0 からのページにだけあります。
+- 合わないものはレベル E のエラーで（HHCLCHCALL12 の `*1059-E`）、その後もコードは作られます（Server Express 4.0 SP2 の `emsynt` 2.1、HRERRHSERR02）。そのコードが何をするかを述べるページはありません：`UCA030`。
+- メッセージ：12.0 の本の COBCH1056 から COBCH1061 と COBCH1964 が、合わないものの種類を挙げています。COBCH1064 "Illegal use of literal" には題のほかに本文がありません。
+- HRLHLHEXAM02 の例 9 は、`BY SIZE` のない `DELIMITED` で x"00" を `PIC X(20)` の項目の終わりに置いています。HRLHLHDPF602 の一般規則では、空白でない最後の文字の後です。一般規則に従います。
+- HHCLCHCALL14 の例は `COMP` のない `caller-value pic x(4)` ですが、本文は `PIC X(n) COMP` の項目について述べています。本文のとおりに読みます。
+
+次のものを決めているページはありません：
+
+- `UCA031`：同じソースにある同名のプロトタイプと記述が違うプログラム。ISO/IEC FCD 1989:2001 の 10.5.2 は同じシグネチャを求めていますが、Micro Focus がそう述べるのは関数についてだけです。
+- `UCA032`、`UCA033`：1 つの名前に記述の違う 2 つのプロトタイプ、プログラムの後のプロトタイプ。同じ名前の 2 つ目のプロトタイプを禁じるページもメッセージの題もないので、同じものは 1 つと数えます。
+- `UCA034`、`UCA035`：規則が挙げていない字類のパラメータと、`BY REFERENCE` の数字パラメータに対する数字定数。
+- `UCA036`：空白だけのものに対する `DELIMITED`。
+- `UCA037`：プログラム プロトタイプの名前の定数。
+- 呼び出し規則 1024 について、sjz1742952238557 がどちらのプロトタイプのことを言っているか。
+
+検索して結果がなかったもの：
+
+- ローカル：Server Express 1.0、2.0、2.2 SP1 と Net Express 3.1 の `lrpdfx`、`lrpdf2`、`lrpdf6`、`lrpdf8`。12.0 の "prototype" を含むすべてのページ。12.0 の COBCH1056 から COBCH1064、1698、1871、1956、1964、2398、2400、2401。その多くには題のほかに本文がありません。
+- docs.rocketsoftware.com の検索 API："program prototype PROGRAM-ID IS PROTOTYPE"、"call prototype IS EXTERNAL"、"COBCH1059 parameter not consistent prototype"、"PROTOTYPE directive REQUIRED"：上のページだけ。未決の点についての別の 3 つの検索では、読める結果がありませんでした。
+- amc.rocketsoftware.co.jp：Visual COBOL 2.3 Update 2 の HHCLCHCALL12 から 15 と 17 は取得できます。HHCLCHCALL16 はありません。microfocus.com：`sx51` の `prcall` は 404、`vc50` の GUID-B9DF8B87 は 444。
+- Wayback Machine：supportline.microfocus.com に、Mainframe Express 3.0、Net Express 5.0、Object COBOL 4.1、Server Express 2.0 から 5.0 の `lhexam02`、`lhpdf101`、`lhpdf602`、`emsynt`、`prcall`。documentation.microfocus.com（2013）に、英語の Enterprise Developer の HHCLCHCALL12 から 15 と 17、HRLHLHDPF602、HRLHLHEXAM01、HRLHLHEXAM02。HHCLCHCALL16 はありません。Server Express 5.0 の `prcall` と HHCLCHCALL12 から 15 を開きました。上のページと同じ内容で、未決の点については何もありません。
+- ウェブ、英語、日本語、中国語：
+  - Google は CAPTCHA（429）、DuckDuckGo は画像の確認を返しました。どちらも回避していません。
+  - Bing：検索と関係のない結果か、COBOL と関係のない結果。
+  - Yahoo! JAPAN：既知のページだけ。中国語では amc.rocketsoftware.co.jp の HRLHLHEXAM01 だけ。
+  - community.rocketsoftware.com：読める結果なし。

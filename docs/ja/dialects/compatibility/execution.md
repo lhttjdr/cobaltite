@@ -77,13 +77,52 @@ Micro Focus の呼び出し規則 1024 では、`CALL` の `RETURNING` または
   - `CALL` の項目は任意の型と大きさにできます（sjz1742952238557）。
   - 呼んだプログラムの `RETURN-CODE` は、すべての `GIVING` と同じくそのままです（HRLHLHPDF804）。
   - どちらにも `RETURNING` がなければ、標準の規則と変わりません。
-- 1024 では、見出しの項目は数字、ポインタ、オブジェクト参照のいずれかでなければなりません。ほかは実行の前に拒否します："Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)"（sjz1742952238557、`DIALECT"RM"` のないプログラムについて）。プロトタイプはまだサポートしておらず（T0657）、`DIALECT"RM"` 自体も拒否します。標準の規則ではこのページに従わず（[理由](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）、項目はどの字類でもかまいません。言語リファレンスが字類を制限するのは `BY VALUE` の項目だけで（HRLHLHDPF602）、`RETURNING` の後の集団項目についての規則もあります（HRLHLHPDF620S007）。
+- 1024 では、見出しの項目は数字、ポインタ、オブジェクト参照のいずれかでなければなりません。ほかは実行の前に拒否します："Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)"（sjz1742952238557、`DIALECT"RM"` のないプログラムについて）。プロトタイプはここではまだ働かず、`DIALECT"RM"` 自体も拒否します。標準の規則ではこのページに従わず（[理由](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）、項目はどの字類でもかまいません。言語リファレンスが字類を制限するのは `BY VALUE` の項目だけで（HRLHLHDPF602）、`RETURNING` の後の集団項目についての規則もあります（HRLHLHPDF620S007）。
 - 16 ビットのうち受け付けるのは 0 と 1024 だけです。ほかのビットは、単独でも 1024 と一緒でも、`CALL`、見出し、`DEFAULTCALLS` にある箇所で拒否します。Enterprise Developer と Visual COBOL 2.1 より前では 1024 を拒否します。
 - 版：
   - 2.1 から 2.3 の本は、ビット 10 を「RM(GIVING) を使用するとき」のこととして述べています。2.3 Update 1 からはこの条件がありません。このビットについてほかに何も書かれていないので、どの版も条件なしと読みます。
   - Object COBOL 4.1 と Server Express 2.0 ではビット 10 は予約です（`prenvi`）。Net Express 4.0 から 5.1 と Server Express 4.0 から 5.1 のページは見つかりませんでした。そこでも予約だというのは推定です。
 - ページが決めていないものは拒否します：一方だけの `RETURNING`（`UCA018`）、呼ばれるプログラムの別の規則（`UCA019`）、`RETURNING ADDRESS OF`（`UCA020`）、実行時システム（`UCA021`）。[登録済みの点](../../unspecified-behaviour.md#登録済みの点)を参照してください。
 - Java への変換は 1024 を拒否します：Micro Focus の `DEFAULTCALLS` はネイティブ COBOL だけのものです（HRCDRHCDIR2M）。
+
+<a id="call-prototypes-of-micro-focus"></a>
+### Micro Focus の呼び出しプロトタイプ
+
+呼び出しプロトタイプ（`PROGRAM-ID. X IS EXTERNAL.`、HRLHLHPDFX02）のあるソースは、実行、コンパイル、Java への変換ができます。プロトタイプは実行されず（HRLHLHPDF601）、実行はプロトタイプでない最初のプログラムから始まります。プロトタイプだけのソースは `run` が拒否します。
+
+プロトタイプは、その `PROGRAM-ID` のプログラムと、その中の各 `ENTRY` 文のプログラムを記述します（HRLHLHPDF902）。同じソースの中で、その名前の定数による `CALL` に対して働き、項目に入った名前やポインタの `CALL` には働きません（HRLHLHPDF804）。
+
+`CALL` がプロトタイプから取るもの（HRLHLHDPF602）：
+
+| `CALL` にあるもの | 動作 |
+| --- | --- |
+| 呼び出し規則がない | プロトタイプの規則 |
+| すぐ前に句のない引数 | パラメータと同じ `BY REFERENCE` または `BY VALUE`。別の句のある引数の後でも同じ |
+| `BY VALUE` の 2 進パラメータに対する整数、`ZERO`、`LENGTH OF` | パラメータの大きさで渡す（HRLHLHEXAM02、例 4） |
+| パラメータと大きさや用途が違う `BY VALUE` の 2 進項目 | パラメータに合わせて切り捨てか拡張。既定の `PROTOTYPE"RELAXED"` のとおり（HRCDRHCDIR7K、HHCLCHCALL14） |
+| `DELIMITED` のパラメータに対する引数 | 複写を渡し、空白でない最後の文字の後に x"00" を置く。`BY SIZE` では複写全体の後 |
+
+- HRLHLHEXAM02 の例 9 は、`DELIMITED` だけのときに x"00" を項目の終わりに置いています。ここでは HRLHLHDPF602 の一般規則に従います。
+- 省略された仮パラメータを `DELIMITED` のパラメータに渡すと、省略されたまま渡します（HRLHLHPDF60L、一般規則 1c）。複写は作りません。
+- データフローと `CALL` の検査も、プロトタイプの句を使います。
+
+実行の前に検査するもの：規則、句、引数の数、引数の記述、`DELIMITED`、そして `RETURNING` が両方にあるか両方にないか。
+
+- プロトタイプに合わない `CALL` は未規定の点 `UCA030` で、既定では拒否し、コンパイラのメッセージの番号があれば示します（`COBCH1056` から `COBCH1061`、`COBCH1964`）。コンパイラはレベル E のエラーを出したうえでコードを作りますが（HHCLCHCALL12）、そのコードが何をするかを述べるページはありません。
+- `RETURNING` の集団項目は、同じ項目が同じ順にある集団項目に合います。名前は問いません。
+- 長さの変わる英数字の引数（計算による部分参照や `OCCURS DEPENDING ON`）は、ありうる最小の長さで比べます。`MSG(1:LEN)` は `PIC X DELIMITED` に合います。それがパラメータより短ければ、両者の記述が同じでない限り `CALL` を拒否します。
+- `ANY` では記述を検査しません（HHCLCHCALL13）。プロトタイプの `TYPEDEF` で記述した項目はプロトタイプに合います（HHCLCHCALL15）。
+- ページが決めていないものは `UCA031` から `UCA037` です。[登録済みの点](../../unspecified-behaviour.md#登録済みの点)を参照してください。
+
+まだサポートしていないもの：
+
+- `PROTOTYPE"NORMAL"`、`"STRICT"`、`"REQUIRED"` と、`CALL ... AS` で使うプログラム プロトタイプ（`IS PROTOTYPE`）。
+- プロトタイプと大きさの違う 2 進項目の `RETURNING`、記述が実行の前にわからないかパラメータより短くなりうる引数、プロトタイプの `OPTIONAL` と `CONSTANT`、アドレスより大きい `BY VALUE` の 2 進項目やパラメータ、`BY VALUE` と `DELIMITED` の両方があるパラメータ。実行の前に拒否します。
+- `CHARSET"EBCDIC"` での `DELIMITED`。
+- プロトタイプによる、1024 での見出しの `RETURNING` の数字でない項目。
+- Java での、`DELIMITED` の複写と大きさの違う 2 進項目の複写。
+
+テスト：`crates/cobaltite-interp/tests/micro_focus_prototypes.rs`、`crates/cobaltite-semantics/tests/prototypes.rs`、`call_prototypes_hrlhlhdpf602_hrlhlhpdf804_uca030`（Java）、`call-prototypes-mf.cbl`（コンパイル）。検索の記録は[証拠](../../evidence/README.md#mf-prototypes)にあります。
 
 ### `RETURN-CODE` と省略されたパラメータ
 
