@@ -2,7 +2,7 @@
 
 マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否で、今と同じです。
 
-- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。401 点を登録しています（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 80、`UCI` 43、`UDI` 48、`UDT` 10、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 8、`UFI` 10、`UTP` 21。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
+- 状態：モジュールは実装済みです：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。411 点を登録しています（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 81、`UCI` 43、`UDI` 48、`UDT` 10、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 17、`UFI` 10、`UTP` 21。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせます。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
 - すべての箇所は、提案するコードとともに [unspecified-inventory.tsv](../unspecified-inventory.tsv) にあります。
 - 調査が先です。[evidence.md](evidence/README.md) の手順を終えて記録してから、はじめて項目が登録簿に入ります。
 
@@ -199,6 +199,15 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCA020` | `unspecified.calls.returning-address-1024-mf` | unknown | MF | refuse |
 | `UCA021` | `unspecified.calls.run-time-system-1024-mf` | unknown | MF | refuse |
 | `UCA022` | `unspecified.calls.returning-beyond-system-area-mf` | undefined | MF | refuse |
+| `UCA030` | `unspecified.calls.prototype-mismatch-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA031` | `unspecified.calls.prototype-and-definition-differ-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA032` | `unspecified.calls.several-prototypes-of-a-name-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA033` | `unspecified.calls.prototype-after-a-program-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA034` | `unspecified.calls.prototype-parameter-class-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA035` | `unspecified.calls.prototype-numeric-literal-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA036` | `unspecified.calls.delimited-only-spaces-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA037` | `unspecified.calls.literal-of-a-program-prototype-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA040` | `unspecified.calls.returning-from-run-time-routine-mf` | undefined | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -528,6 +537,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ111` | `unspecified.sql.openesql-init-later-start` | unknown | MF | refuse |
 | `USQ112` | `unspecified.sql.openesql-call-result-set-without-cursor` | unknown | MF | refuse |
 | `USQ113` | `unspecified.sql.openesql-level-49-unknown-parameter` | unknown | MF | refuse, unguaranteed |
+| `USQ114` | `unspecified.sql.openesql-close-of-call-not-one-row` | unknown | MF | refuse |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -601,6 +611,20 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UCA021`：プログラムと実行時システムの間の 1024：単体テスト、DL/I、Pro*COBOL、OpenTP1、MQI のルーチンや `X"AF"` の `CALL`、`RETURNING` のある `INVOKE`、および見出しに `RETURNING` があるメソッド、CICS のプログラム、entryCallback が呼ぶプログラム。ルーチンのうち 12.0 のページが挙げるのは XML Extensions と RM/COBOL 互換のものだけです（iik1742952253329）。sjz1742952238557 は、`CALL "SYSTEM"` が RM/COBOL と互換になるのは 1024 のときだけだとも述べています。受け入れるレベルはありません。
   - 定数による `CALL` は実行の前に、項目中の名前やポインタによるものは実行する箇所で拒否します。Java は規則 1024 のプログラムをすべて拒否します。
 - `UCA022`（台帳 T0661、MF）：標準の呼び出し規則で、`CALL` の `RETURNING` または `GIVING` の後の項目が数字でなく、システム領域（4 バイト、アドレスが 8 バイトなら 8 バイト）より大きいこと。システムは "catastrophically corrupt" になることがあるので（HRLHLHDPF602）、受け入れるレベルはありません。`CALL` が何を呼ぶかにかかわらず、実行の前に拒否します。動くものは [execution.md](dialects/compatibility/execution.md#by-value-と-returning) に、検索の記録は[証拠](evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)にあります。
+- `UCA030` から `UCA037`（MF）：呼び出しプロトタイプ。動くものは [execution.md](dialects/compatibility/execution.md#call-prototypes-of-micro-focus)、検索の記録は[証拠](evidence/README.md#mf-prototypes)にあります。どれも実行の前に決まります。ただし引数が項目の `UCA036` は、値が `CALL` の実行時にわかるので、そこで決まります。MF には測定できるものがないので、`measured` は拒否します。`unguaranteed` は警告を出し、次のようにします：
+  - `UCA030`、プロトタイプに合わない `CALL`（HRLHLHDPF602、HRLHLHCPRO01U905）：書かれたとおりに実行し、プロトタイプからは何も取りません。
+  - `UCA031`、ソースの中のプログラムや `ENTRY` の記述がそのプロトタイプと違うもの：比べません。`CALL` はプロトタイプに従います。
+  - `UCA032`、`CALL` の名前のプロトタイプが複数あり、記述が違うもの：最初のものが働きます。記述が同じもの（同じコピーブックを 2 回複写した場合など）は 1 つと数えます。
+  - `UCA033`、別のプログラムの後にあるプロトタイプ。プロトタイプは "must precede all other types of source units" です（HRLHLHPDF101）：最初にあるときと同じに働きます。
+  - `UCA034`、規則が挙げていない字類（英字や国別など、HRLHLHCLANU034）のパラメータに対する、記述の違う引数：検査しません。
+  - `UCA035`、同じ大きさの `BY VALUE` の 2 進整数でない数字パラメータに対する数字定数（HRLHLHEXAM02）：プロトタイプがないときと同じに渡します。
+  - `UCA036`、`BY SIZE` のない `DELIMITED` のパラメータに対する、空白だけの引数：x"00" がその最初の文字になります。
+  - `UCA037`、`AS` のない定数の `CALL` で、その名前がプログラム プロトタイプ（`IS PROTOTYPE`）にしかないもの（HRLHLHPDF804、HRLHLHPDFX02）：検査しません。
+  - テスト：`crates/cobaltite-interp/tests/micro_focus_prototypes.rs`、コードごとに 1 つ。
+- `UCA040`（MF）：値を返さない実行時システムのルーチンの `CALL` で、`RETURNING` または `GIVING` の後にある項目。"It is an error to specify the GIVING phrase for a called program that does not return a value"（HRLHLHPDF804）とあり、そのとき項目が何を持つかを述べるページはありません。検索の記録は[証拠](evidence/README.md#returning-of-a-call-of-a-run-time-routine)にあります。
+  - 対象のルーチン：単体テスト、DL/I、Pro*COBOL の SQLLIB、OpenTP1、MQI のルーチンと `X"AF"`。どの方言のプログラムが呼んでも同じです。
+  - 既定では、`CALL` を実行するところで、ルーチンが何かをする前に拒否します。`CALL X"AF"` は実行の前に拒否します。
+  - `unguaranteed` は、`CALL` に `RETURNING` がないかのように項目をそのままにし、警告を出します。コンパイルしたプログラムと Java も同じで、この警告は実行の終わりに出します。
 - `UCI001` から `UCI052`（CICS、台帳 T0368）：受け入れるレベルはありません。CICS には許可された実測元がなく、記録された選択もないためです。各点の調査記録は [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles) にあります。
   - 実行中に見つかる点はプログラムのポリシーを使わずに判定し、どのレベルでも同じ拒否になります。lowering 時に見つかる点（`UCI051`、`UCI052`）はプログラムのポリシーを使います。
   - `--unspecified unguaranteed`（または `measured`）を指定しても CICS の点は拒否されます。実行中に見つかる点は `refuse` レベルのテキストを、lowering 時に見つかる点はそのレベルが求められたが記録された選択がない（または実測してよい情報源がない）ことを示し、どちらも「no level accepts it」で終わります（`cics_points_are_refused_at_every_level`）。
@@ -730,7 +754,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL の点
 
-EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました（台帳 T0362）。`USQ013` は廃止しました。既定では拒否します。このうち `values` を持つのは `USQ006` から `USQ008` だけで、Oracle Database Free で測定したものです（台帳 T0380、下記）。後から加わった `USQ051`（台帳 T0387）と `USQ052`（台帳 T0408）も `values` を持ちます（下記）。さらに後の `USQ053`（台帳 T0445）は持たず、`USQ054`（台帳 T0445）は `unguaranteed` の値だけを持ちます。`USQ055`（台帳 T0144、ODBC 経由の OpenESQL）も `unguaranteed` の値だけを持ち、`USQ058` と `USQ059`（台帳 T0509、ODBC 経由の OpenESQL）、`USQ063` と `USQ064`（台帳 T0510、ODBC 経由の OpenESQL の動的 SQL。同じタスクの `USQ065` は値を持ちません）と `USQ072`（台帳 T0511、どの接続でもない名前への SET CONNECTION）と `USQ074`、`USQ075`（台帳 T0529、ODBC 経由の OpenESQL の DESCRIBE）と `USQ076`（台帳 T0532、Pro\*COBOL の SQLERRD(5)、解析エラーのオフセット）と `USQ079`（台帳 T0545、OpenESQL の SCROLL や OPTIMISTIC が選ぶドライバーのオプション）も同じです。`USQ056`（台帳 T0455、PL/SQL インタプリタでのテキストバインドの切り詰め）は測定値を持ちます。`USQ060` から `USQ062`（台帳 T0508）は Oracle Database Free で測定した値を持ちます（下記）。`USQ068`（台帳 T0535、データベースが切る各国語のバインド）も同じです。`USQ070`（台帳 T0518、固定長の RAW ホスト変数より短い RAW）と `USQ078`（台帳 T0541、少ないバイトを受け取った VARRAW のデータの残り）は値を持たず、`USQ081`〜`USQ088`（台帳 T0512、ODBC 経由の OpenESQL）、`USQ089`（台帳 T0576、OpenESQL のホスト テーブルへの FETCH）、`USQ090`（台帳 T0580、OpenESQL の OPEN の USING にあるホスト テーブル）、`USQ091` と `USQ092`（台帳 T0624、OpenESQL の OPTION へのホスト変数の SET と GET DIAGNOSTICS）も同じです。`USQ094`（台帳 T0624、正常に終わった文のあとの GET DIAGNOSTICS のメッセージ）は `unguaranteed` で空白になります。`USQ095`（台帳 T0632、2 バイトの 2 進数でない Method 4 の標識変数）、`USQ096`（台帳 T0634、長さフィールドが短い、ブロックの VARCHAR）、`USQ097`（台帳 T0648、COMP のホスト変数の PICTURE を超える数値）は `unguaranteed` の値だけを持ちます。`USQ098`、`USQ099`、`USQ101`（台帳 T0637、日付と時刻の SET OPTION と GET DIAGNOSTICS の ROW_NUMBER）と `USQ103`（台帳 T0601、0 以下の FOR）と `USQ113`（台帳 T0616、型の分からないパラメーターへのレベル 49 の集団項目）は `unguaranteed` の値だけを持ち、`USQ100` と `USQ102`（台帳 T0637）は値を持ちません。`USQ110`（台帳 T0616、バイトがテキストでないレベル 49 の集団項目）と、`USQ111`、`USQ112`（台帳 T0513、あとから始まるプログラムの `INIT` と、カーソルのない結果セット）も持ちません。
+EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました（台帳 T0362）。`USQ013` は廃止しました。既定では拒否します。このうち `values` を持つのは `USQ006` から `USQ008` だけで、Oracle Database Free で測定したものです（台帳 T0380、下記）。後から加わった `USQ051`（台帳 T0387）と `USQ052`（台帳 T0408）も `values` を持ちます（下記）。さらに後の `USQ053`（台帳 T0445）は持たず、`USQ054`（台帳 T0445）は `unguaranteed` の値だけを持ちます。`USQ055`（台帳 T0144、ODBC 経由の OpenESQL）も `unguaranteed` の値だけを持ち、`USQ058` と `USQ059`（台帳 T0509、ODBC 経由の OpenESQL）、`USQ063` と `USQ064`（台帳 T0510、ODBC 経由の OpenESQL の動的 SQL。同じタスクの `USQ065` は値を持ちません）と `USQ072`（台帳 T0511、どの接続でもない名前への SET CONNECTION）と `USQ074`、`USQ075`（台帳 T0529、ODBC 経由の OpenESQL の DESCRIBE）と `USQ076`（台帳 T0532、Pro\*COBOL の SQLERRD(5)、解析エラーのオフセット）と `USQ079`（台帳 T0545、OpenESQL の SCROLL や OPTIMISTIC が選ぶドライバーのオプション）も同じです。`USQ056`（台帳 T0455、PL/SQL インタプリタでのテキストバインドの切り詰め）は測定値を持ちます。`USQ060` から `USQ062`（台帳 T0508）は Oracle Database Free で測定した値を持ちます（下記）。`USQ068`（台帳 T0535、データベースが切る各国語のバインド）も同じです。`USQ070`（台帳 T0518、固定長の RAW ホスト変数より短い RAW）と `USQ078`（台帳 T0541、少ないバイトを受け取った VARRAW のデータの残り）は値を持たず、`USQ081`〜`USQ088`（台帳 T0512、ODBC 経由の OpenESQL）、`USQ089`（台帳 T0576、OpenESQL のホスト テーブルへの FETCH）、`USQ090`（台帳 T0580、OpenESQL の OPEN の USING にあるホスト テーブル）、`USQ091` と `USQ092`（台帳 T0624、OpenESQL の OPTION へのホスト変数の SET と GET DIAGNOSTICS）も同じです。`USQ094`（台帳 T0624、正常に終わった文のあとの GET DIAGNOSTICS のメッセージ）は `unguaranteed` で空白になります。`USQ095`（台帳 T0632、2 バイトの 2 進数でない Method 4 の標識変数）、`USQ096`（台帳 T0634、長さフィールドが短い、ブロックの VARCHAR）、`USQ097`（台帳 T0648、COMP のホスト変数の PICTURE を超える数値）は `unguaranteed` の値だけを持ちます。`USQ098`、`USQ099`、`USQ101`（台帳 T0637、日付と時刻の SET OPTION と GET DIAGNOSTICS の ROW_NUMBER）と `USQ103`（台帳 T0601、0 以下の FOR）と `USQ113`（台帳 T0616、型の分からないパラメーターへのレベル 49 の集団項目）は `unguaranteed` の値だけを持ち、`USQ100` と `USQ102`（台帳 T0637）は値を持ちません。`USQ110`（台帳 T0616、バイトがテキストでないレベル 49 の集団項目）と、`USQ111`、`USQ112`（台帳 T0513、あとから始まるプログラムの `INIT` と、カーソルのない結果セット）、`USQ114`（ちょうど 1 行を返さない呼び出しの `CLOSE`）も持ちません。
 
 - テキストはその場所のテキストのままで、登録簿のテキストを括弧に入れて足します。
 - Rust と Java は同じように判定します。`cobaltite-ir` がソースファイルのポリシーが `USQ` の各点に与えるレベルを各文に入れ（`Sql::unspecified`）、`cobaltite-description`（インタープリターとコンパイルしたプログラム）と `CobolSql.java` がそれで登録簿に問い合わせます。
@@ -1073,6 +1097,13 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - `ALLOWNULLCHAR` のない静的な文は、どのレベルでもテキストを `VARCHAR` として送り、この点には含まれません。
 - テスト：`level_49_text_of_unknown_type_through_odbc_usq113_xmk1742952487196`（crates/cobaltite-interp/tests/sql、`kind = "mysql"` で PostgreSQL に接続、既定のレベル、`measured`、`unguaranteed`）。
 
+`USQ114`：呼び出しのカーソルの `CLOSE` で、呼び出しが戻り値と出力パラメーターのために返した行がないか、2 行以上ある場合。`CLOSE` はそのホスト変数を更新しますが（OPEN、Visual COBOL 11.0 の HRDBRHESQL0L）、そのとき何が入るかを述べるページはありません。
+
+- PostgreSQL では、集合を返す関数の呼び出しがそうなります。値は呼び出しが返す行にあります。
+- どのレベルでも `CLOSE` で拒否し、ホスト変数は `CLOSE` から何も受け取りません。その前に `FETCH` で行を読めます。`AUTOCOMMIT` がなければ、関数の変更はロールバックします。あれば、そのようなカーソルの `CLOSE` はもともと拒否します。
+- 値はありません。最初の行、最後の行、NULL、変更なし、エラーのどれも推測になるためです。
+- テスト：`close_of_a_call_with_other_than_one_row_through_odbc_usq114_hrdbrhesql0l`（crates/cobaltite-interp/tests/sql、PostgreSQL、既定のレベルと `unguaranteed`）。
+
 `USQ090`（台帳 T0580）：OpenESQL の `OPEN` の `USING` にあるホスト テーブル。ホスト配列は `INSERT`、`UPDATE`、`DELETE` の入力、`SELECT` と `FETCH` の `INTO`、そして「CALL、EXECUTE、INSERT、または UPDATE の複数操作」のためのものです（ホスト配列、Visual COBOL 11.0 の BKDBDBHOSTU002）。`OPEN` には `FOR` がなく、そのページは `USING` のテーブルが何をするかを書いていません（12.0 の xth1742952515813、11.0 の HRDBRHESQL0L）。
 
 - プログラムを中間表現にするとき、何かが実行される前に拒否します。ODBC 経由のデータベースがあってもなくても同じです。
@@ -1224,10 +1255,10 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 ## 一覧
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 655 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 665 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
 
-- 447 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、166 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行、T0445 が 2 行、T0144 が 1 行、T0463 が 2 行、T0509 が 2 行、T0508 が 3 行、T0455 が 1 行、T0510 が 3 行、T0473 が 1 行、T0522 が 1 行、T0511 が 1 行、T0525 が 1 行、T0518 が 1 行、T0503 が 2 行、T0529 が 2 行、T0532 が 1 行、T0535 が 1 行、T0543 が 5 行、T0541 が 1 行、T0589 が 5 行、T0603 が 1 行、T0607 が 6 行、T0609 が 10 行、T0604 が 3 行、T0596 が 2 行、T0545 が 1 行、T0624 が 3 行、T0575 が 1 行、T0561 が 1 行、T0640 が 5 行、T0641 が 1 行、T0632 が 1 行、T0634 が 1 行、T0648 が 1 行、T0601 が 1 行、T0616 が 2 行、T0513 が 2 行、T0595 が 4 行、T0661 が 1 行、T0637 が 36 行で、うち 31 行はそれまで行のなかった点）です。
-- 分類は第一の見立てです：`undefined` 57、`unspecified` 7、`unknown` 591。
+- 447 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、176 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行、T0445 が 2 行、T0144 が 1 行、T0463 が 2 行、T0509 が 2 行、T0508 が 3 行、T0455 が 1 行、T0510 が 3 行、T0473 が 1 行、T0522 が 1 行、T0511 が 1 行、T0525 が 1 行、T0518 が 1 行、T0503 が 2 行、T0529 が 2 行、T0532 が 1 行、T0535 が 1 行、T0543 が 5 行、T0541 が 1 行、T0589 が 5 行、T0603 が 1 行、T0607 が 6 行、T0609 が 10 行、T0604 が 3 行、T0596 が 2 行、T0545 が 1 行、T0624 が 3 行、T0575 が 1 行、T0561 が 1 行、T0640 が 5 行、T0641 が 1 行、T0632 が 1 行、T0634 が 1 行、T0648 が 1 行、T0601 が 1 行、T0616 が 2 行、T0513 が 2 行、T0595 が 4 行、T0661 が 1 行、`UCA030` から `UCA037` の 8 行、`UCA040` の 1 行、`USQ114` の 1 行、T0637 が 36 行で、うち 31 行はそれまで行のなかった点）です。
+- 分類は第一の見立てです：`undefined` 58、`unspecified` 7、`unknown` 600。
 - 登録済みの点にはどれも行があります。その点のコードの行か、提案したコードの行で状態の欄がその点を示すものです（テスト `every_point_has_a_row_in_the_inventory`、crates/cobaltite-rules）。
 - コードは提案です。登録簿のタスクが、一つの点である箇所（インタープリターとコンパイルしたプログラムでの同じ検査など）をまとめます。
 
@@ -1238,7 +1269,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 | `UDT` | 50 | undefined 6、unknown 44 | GnuCOBOL 3 |
 | `UNC` | 20 | undefined 1、unknown 19 | なし |
 | `UFI` | 24 | undefined 6、unknown 18 | なし |
-| `UCA` | 22 | undefined 3、unspecified 1、unknown 18 | なし |
+| `UCA` | 31 | undefined 4、unspecified 1、unknown 26 | なし |
 | `UCB` | 10 | unknown 10 | なし |
 | `UDI` | 68 | undefined 5、unknown 63 | なし |
 | `USC` | 47（12 行は T0365 が発見） | unknown 47 | GnuCOBOL 14 |

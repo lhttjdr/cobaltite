@@ -296,9 +296,10 @@ pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowe
                 sources.extend(programs.iter().map(|_| file.clone()));
                 let text = tree.program_text();
                 texts.extend(programs.iter().map(|_| text.clone()));
-                // lower gives one program for each of the model, in its order.
+                // lower gives one program for each of the model, in its order, but none for the prototypes of Micro Focus.
                 let (unit, shared) = shared_ids.of_file(file);
-                let names = cobaltite_graph::program_ids_in(&model, &unit, shared);
+                let names = cobaltite_graph::program_ids_in(&model, &unit, shared).into_iter().zip(&model.programs);
+                let names: Vec<String> = names.filter(|(_, p)| !p.is_prototype()).map(|(name, _)| name).collect();
                 assert_eq!(names.len(), programs.len(), "{}: one program of the model for each lowered one", file.display());
                 ids.extend(names);
                 lowered.push(programs);

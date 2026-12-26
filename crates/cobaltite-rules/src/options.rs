@@ -430,6 +430,9 @@ pub struct Settings {
     /// cobaltite-ir, which is the default of 4 bytes where addresses have 4 bytes. A given "4" stays `Some(4)`, so
     /// that addresses of 8 bytes refuse it as they refuse "1" to "3" (HRCDRHCDIR47, HRLHLHPDF804).
     pub literal_value_size: Option<usize>,
+    /// `PROGRAM-ID. X IS EXTERNAL` and `IS PROTOTYPE` describe a program and are none, which is never executed, as with
+    /// Micro Focus (HRLHLHPDF601). `false` for the others, whose prototypes are not executed yet. No option changes it.
+    pub prototypes_are_no_programs: bool,
 }
 
 /// FUNCTION of CICSECM of Enterprise Developer 11.0: a command which the preprocessor does not support abends at run
@@ -1318,6 +1321,7 @@ impl Settings {
             prexml: false,
             initial_given: false,
             literal_value_size: None,
+            prototypes_are_no_programs: is_micro_focus,
         }
     }
 
@@ -5335,6 +5339,9 @@ fn object_controls(options: &str, policy: &crate::unspecified::Policy) -> Effect
 }
 
 #[cfg(test)]
+mod dump;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::{AfterTable, Comp1, DefaultSign, Dialect, MissingForUpdate, Precision, ProgramNames, Shown};
@@ -6210,7 +6217,7 @@ mod tests {
         assert_eq!(level("MF:SX2.2"), Some(11));
         assert_eq!(level("MF:2.2U1"), Some(17));
         // 2.3 Update 1 and 2 add no level (HRCDRHCDIR4E of ED23U1 and VC23U2 end at 18, as that of ED23). Among the
-        // products of one level, the order of MICRO_FOCUS_PRODUCTS tells which came before; a level alone is none.
+        // products of one level, the parents in releases/MF.toml tell which came before; a level alone is none.
         for version in ["MF:2.3", "MF:2.3U1", "MF:2.3U2", "MF:2.3u1"] {
             assert_eq!(level(version), Some(18), "{version}");
         }

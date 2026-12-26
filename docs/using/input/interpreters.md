@@ -527,6 +527,10 @@ Host tables in a block (Pro\*COBOL Programmer's Guide 10.2, 6-10 to 6-13) are PL
 `INDEX BY BINARY_INTEGER`: the elements 1 to n of a host table are those of its PL/SQL table, and
 the block gives back as many elements as the PL/SQL table has after it.
 
+- A table whose elements the block only gives values is OUT, as with the database: its elements are not there when the block begins, those
+  before the last which gets a value come back NULL, and those after it stay in the program. A table which the block only reads stays as it
+  was, an empty text too (measured on Oracle Database Free 23.26.4, tests
+  `a_host_table_which_a_block_only_gives_values_6_10` of cobaltite-plsql and `a_host_table_which_a_block_only_gives_values_t0656`).
 - The block reads and writes `:T(i)` as an element, also in a statement of SQL of the block (as a
   value, or as the target of `SELECT ... INTO`); `:T` alone is the whole table (Pro\*COBOL binds
   it to the table of a subprogram). The interpreter takes `:T(i)` in a block and in the statements

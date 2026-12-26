@@ -112,7 +112,9 @@ end
 # Program prototype.
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-def programPrototype = %except(IBM ILE TANDEM ACU RM ISO<2002)
+# [MF] From level 12, as the function prototype: the books of Net Express 3.0 and 3.1 and of Server Express 1.0, 2.0 and 2.2 SP1
+# have no IS PROTOTYPE, those of Net Express 4.0 and Server Express 4.0 SP1 do (HRLHLHPDFX02, lhpdfx02).
+def programPrototype = %except(IBM ILE TANDEM ACU RM MF<12 ISO<2002)
     ( identificationDivision :
         [header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
         programPrototypeIdParagraph

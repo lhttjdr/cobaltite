@@ -52,6 +52,15 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
   - 大于系统区（4 字节，地址为 8 字节时是 8 字节）的数据项在运行之前被拒绝（[UCA022](../../unspecified-behaviour.md#已登记的点)）。带 `OCCURS DEPENDING ON` 的数据项取最大长度（HRLHLHPDF620S007）；如果其中的表会移动后面的内容（`ODOSLIDE`），则被拒绝，因为各字节没有固定的位置。
   - 关于从 RM/COBOL 迁移的 sjz1742952238557（GUID-DE0AF376）要求这里是数字，约定 1024 除外。这里不遵循它，因为语言参考没有这样的规则（[证据](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）。
   - 编译后的程序相同。`NCHAR` 类的数据项可以使用，`USAGE NATIONAL` 的数据项和在别处一样被拒绝。Java 在运行之前拒绝 DBCS 字符的数据项、对象引用，以及描述不同的数据项。
+- `CALL` 运行时系统的例程不会给 `RETURNING` 或 `GIVING` 之后的数据项任何值，所以在例程做任何事之前拒绝（[UCA040](../../unspecified-behaviour.md#已登记的点)）。“It is an error to specify the GIVING phrase for a called program that does not return a value”（HRLHLHPDF804）。`RETURNING OMITTED` 没有指定数据项，可以使用。
+  - 单元测试例程：页面中的 `CALL` 没有这个短语，也没有输出参数（GUID-4F11D926、GUID-E42A30E9、GUID-7412461D、GUID-655B7E7E）。
+  - DL/I 的 `CBLTDLI` 和 `AIBTDLI`：COBOL 的格式中没有返回值；状态在 PCB 或 AIB 中（IMS 10 Application Programming Guide，SC18-9698-01，第 45-48 页）。
+  - Pro*COBOL 的 SQLLIB：函数在 `RETURN-CODE` 中留下的内容是“unpredictable”（Programmer's Guide 10.2，A-2）。
+  - OpenTP1：状态码在第一个实参中，不设置 `RETURN-CODE`（3000-3-D55-A0，第 39 页）。
+  - MQI：“No parameter is returned as the value of the function”（IBM MQ 9.4 Developing Applications Reference，第 201 页）。
+  - `CALL X"AF"` 只有 `USING`（HRCLRHCALL6W）。
+  - 使用 `UCA040=unguaranteed` 时，数据项保持不变，运行结束时给出警告：`run`、`cobaltite test`、编译后的程序和 Java 都是如此。如果描述的 `calls` 回答了 DL/I、OpenTP1 或 MQI 的某个 `CALL`，数据项得到描述所写的值。
+- 在 Micro Focus 中，`CALL` 或 `INVOKE` 的 `RETURNING` 返回到某个类的对象引用中的对象，必须属于该类或继承自它的类，与 `SET` 相同（HRLHLHPDF620S008）。否则运行在那里结束。检查的是 `CALL` 或 `INVOKE` 放入对象的位置，即使程序或方法改变了该数据项的下标。使用调用约定 1024 时，该位置就是第一个参数（HHMXCHMIXL19）。如果引用的类不在源程序之中（例如类库的类），或者引用带 `FACTORY` 或 `ACTIVE-CLASS`，则不检查。
 - `CALL ... GIVING ADDRESS OF` 将 `LINKAGE SECTION` 中某记录的地址设为系统区中的内容，该内容必须是地址。
 - Java 翻译通过系统区给出和接收以上全部内容，只有从非整数（例如 `GIVING` 之后的字母数字数据项）得到 `RETURN-CODE` 会被拒绝。
 
@@ -68,13 +77,52 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
   - `CALL` 的数据项可以是任意类型（sjz1742952238557）和任意大小；
   - 调用者的 `RETURN-CODE` 保持不变，与所有 `GIVING` 相同（HRLHLHPDF804）；
   - 双方都没有 `RETURNING` 时，与标准约定没有区别。
-- 在 1024 下，首部中的数据项必须是数字、指针或对象引用。其他类型在运行前被拒绝：“Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)”（sjz1742952238557，关于不带 `DIALECT"RM"` 的程序）。尚不支持原型（T0657），而 `DIALECT"RM"` 本身被拒绝。在标准约定下不遵循该页面（[原因](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)），数据项可以是任意类：语言参考只限制 `BY VALUE` 数据项的类（HRLHLHDPF602），并且有关于 `RETURNING` 之后组项的规则（HRLHLHPDF620S007）。
+- 在 1024 下，首部中的数据项必须是数字、指针或对象引用。其他类型在运行前被拒绝：“Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)”（sjz1742952238557，关于不带 `DIALECT"RM"` 的程序）。原型在这里尚不起作用，而 `DIALECT"RM"` 本身被拒绝。在标准约定下不遵循该页面（[原因](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)），数据项可以是任意类：语言参考只限制 `BY VALUE` 数据项的类（HRLHLHDPF602），并且有关于 `RETURNING` 之后组项的规则（HRLHLHPDF620S007）。
 - 16 个位中只接受 0 和 1024。其他位，无论单独使用还是与 1024 一起使用，都在写有它们的 `CALL`、首部或 `DEFAULTCALLS` 处被拒绝。Enterprise Developer 和 Visual COBOL 2.1 之前拒绝 1024。
 - 版本：
   - 2.1 至 2.3 的手册说的是“使用 RM(GIVING) 时”的位 10（日文原文）；从 2.3 Update 1 起没有这个条件。这里对所有这些版本都按没有条件理解，因为关于这个位没有别的说明；
   - Object COBOL 4.1 和 Server Express 2.0 中位 10 是保留的（`prenvi`）。没有找到 Net Express 4.0 至 5.1 和 Server Express 4.0 至 5.1 的这一页：它在那里也是保留的，这是推断。
 - 没有页面说明的情况被拒绝：只有一方有 `RETURNING`（`UCA018`）、被调用程序的约定不同（`UCA019`）、`RETURNING ADDRESS OF`（`UCA020`）和运行时系统（`UCA021`）；见[已登记的点](../../unspecified-behaviour.md#已登记的点)。
 - Java 翻译拒绝 1024：Micro Focus 的 `DEFAULTCALLS` 只用于本机 COBOL（HRCDRHCDIR2M）。
+
+<a id="call-prototypes-of-micro-focus"></a>
+### Micro Focus 的调用原型
+
+带有调用原型（`PROGRAM-ID. X IS EXTERNAL.`，HRLHLHPDFX02）的源程序可以运行、编译和翻译成 Java：原型不执行（HRLHLHPDF601），运行从第一个不是原型的程序开始。只有原型的源程序被 `run` 拒绝。
+
+一个原型描述其 `PROGRAM-ID` 所指的程序，以及其每个 `ENTRY` 语句所指的程序（HRLHLHPDF902）。它只对同一源程序中以该名称的字面量进行的 `CALL` 起作用，不对数据项中的名称或指针的 `CALL` 起作用（HRLHLHPDF804）。
+
+`CALL` 从原型取得的内容（HRLHLHDPF602）：
+
+| `CALL` 中 | 处理 |
+| --- | --- |
+| 没有调用约定 | 用原型的约定 |
+| 实参的紧前面没有短语 | 按形参用 `BY REFERENCE` 或 `BY VALUE`，在带其他短语的实参之后也是如此 |
+| 二进制 `BY VALUE` 形参对应整数、`ZERO` 或 `LENGTH OF` | 按形参的大小传递（HRLHLHEXAM02，例 4） |
+| `BY VALUE` 的二进制数据项与形参的大小或用法不同 | 截断或扩展到形参，即默认的 `PROTOTYPE"RELAXED"`（HRCDRHCDIR7K、HHCLCHCALL14） |
+| `DELIMITED` 形参的实参 | 传递副本，x"00" 在最后一个非空格字符之后；带 `BY SIZE` 时在整个副本之后 |
+
+- HRLHLHEXAM02 的例 9 对单独的 `DELIMITED` 把 x"00" 放在数据项末尾；这里遵循 HRLHLHDPF602 的一般规则。
+- 被省略的形参传给 `DELIMITED` 形参时，仍作为省略的参数传递（HRLHLHPDF60L，一般规则 1c），不产生副本。
+- 数据流和对 `CALL` 的检查也使用原型的短语。
+
+运行之前检查的内容：约定、短语、实参个数、实参的描述、`DELIMITED`，以及 `RETURNING` 是否双方都有或都没有。
+
+- 不符合原型的 `CALL` 是未规定点 `UCA030`，默认拒绝，并给出编译器消息的编号（如果有：`COBCH1056` 至 `COBCH1061`、`COBCH1964`）。编译器给出级别 E 的错误，但仍然生成代码（HHCLCHCALL12），没有页面说明这些代码做什么。
+- `RETURNING` 的组项与具有相同数据项、相同顺序的组项相符，名称不计。
+- 长度可变的字母数字实参（计算得出的引用修改或 `OCCURS DEPENDING ON`）按其可能的最小长度计算：`MSG(1:LEN)` 符合 `PIC X DELIMITED`。如果最小长度比形参短，则拒绝该 `CALL`，除非两者描述相同。
+- 对 `ANY` 不检查描述（HHCLCHCALL13）；用原型的 `TYPEDEF` 描述的数据项符合原型（HHCLCHCALL15）。
+- 没有页面说明的情况是 `UCA031` 至 `UCA037`：见[已登记的点](../../unspecified-behaviour.md#已登记的点)。
+
+尚不支持：
+
+- `PROTOTYPE"NORMAL"`、`"STRICT"` 和 `"REQUIRED"`，以及带 `CALL ... AS` 的程序原型（`IS PROTOTYPE`）；
+- `RETURNING` 的二进制数据项与原型大小不同、描述在运行前未知或可能比形参短的实参、原型中的 `OPTIONAL` 和 `CONSTANT`、大于地址的 `BY VALUE` 二进制数据项或形参、同时为 `BY VALUE` 和 `DELIMITED` 的形参：运行之前拒绝；
+- 带 `CHARSET"EBCDIC"` 的 `DELIMITED`；
+- 通过原型在 1024 下使用首部中 `RETURNING` 的非数字数据项；
+- Java 中 `DELIMITED` 的副本和大小不同的二进制数据项的副本。
+
+测试：`crates/cobaltite-interp/tests/micro_focus_prototypes.rs`、`crates/cobaltite-semantics/tests/prototypes.rs`、`call_prototypes_hrlhlhdpf602_hrlhlhpdf804_uca030`（Java）、`call-prototypes-mf.cbl`（编译）。检索记录见[证据](../../evidence/README.md#mf-prototypes)。
 
 ### `RETURN-CODE` 和省略的参数
 
@@ -727,6 +775,29 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 
 搜索记录见 [evidence](../../evidence/README.md#mf-one-path-t0641)。
 
+## 两个运行使用同一个 Micro Focus 相对文件或索引文件
+
+一个运行打开着相对文件或索引文件时，另一个运行不能打开它，除非双方都以 `INPUT` 打开：后者的 `OPEN` 状态为 9/065，文件不会有任何变化。因此任何运行都不会抹掉另一个运行写入的内容。无法加锁时，运行仍继续，会写入的运行发出警告。`run`、编译后的程序和 Java 相同，彼此之间也是如此。
+
+- 哪个 `OPEN` 失败，由[同一路径上打开的两个 Micro Focus 文件](#同一路径上打开的两个-micro-focus-文件)中的表决定：该规则适用于所有文件连接符，不论它们在哪里（HRLHLHCPRO01U019、BKFHFHSHAFS002、HRLHLHPDFA07、BKFHFHSHAFS012）。带 `USING` 的 `SORT` 同样会失败。
+- 对每个版本都成立。COBOL 3.2、Object COBOL 4.1 和级别 10 及以前不检查自己运行单元的文件，但会检查其他运行单元的文件（[evidence](../../evidence/README.md#mf-two-runs)）。
+- 使用 `AUTOLOCK`、`FILESHARE` 或 `MS` 时，两个运行本可以都打开该文件，并对每条记录加锁（HRCDRHCDIR1F、HRCDRHCDIR36、HRLHLHDMSO01U913）。这里没有实现，因此第二个 `OPEN` 在发生处被拒绝，运行结束。如果只有一个运行使用它们，或者是 `OUTPUT` 或 `EXTEND`，状态为 9/065。
+- 顺序文件在运行之间不加锁。
+- 其他方言的程序不加锁，也不检查锁，与以前相同。
+
+实现方式：
+
+- 从 `OPEN` 到写回文件的 `CLOSE`，文件都在运行的内存中。在此期间，运行持有操作系统的锁，锁加在数据旁边的空文件 `<name>.cobaltite-lock` 上；使用 `AUTOLOCK`、`FILESHARE` 或 `MS` 时还有 `<name>.cobaltite-shared`。最后一个打开该文件的运行会删除它们。
+- 符号链接或路径的其他写法对应同一个锁。`CLOSE` 写入链接所指的文件，链接仍是链接，各方言都是如此。
+- 与运行内部不同，硬链接在这里各算一个名称：两个运行用不同的硬链接打开同一文件时，互相发现不了。`CLOSE` 修改过的文件时，该名称得到一个新文件，另一个名称保留原来的内容。
+- 运行结束时系统释放锁，被强行终止时也是如此。这时空文件可能留下，两个读取者同时关闭时也可能留下。它不妨碍任何运行，下一个运行会删除它。
+- 如果无法加锁，程序继续运行。`INPUT` 以外的 `OPEN` 对每个文件警告一次，指出文件名，说明其他运行没有被挡在外面。以下情况如此：运行不能在该文件夹中创建文件，文件系统不支持锁，锁文件的名称过长，该名称已被别的东西占用，或运行无法打开它。
+- 没有锁的 `OPEN INPUT` 不警告，因为它不会丢失别人写入的内容。但它也不挡住别人，所以另一个运行写入时，读取者可能看到旧记录，或看不到记录。
+- 没有锁时，`OPEN OUTPUT` 不清空文件，因为另一个运行可能正打开着它：由 `CLOSE` 替换。
+- `CLOSE` 写出一个新文件，再用它替换旧文件。如果运行不能在文件夹中创建文件，但能写该文件本身，`CLOSE` 就在原处写入，各方言都是如此。这种方式不是原子的：中途中断时，文件可能同时含有新旧两部分内容。如果该文件也不能写，`CLOSE` 的状态为 30，文件保持原样。
+
+测试：`apps/cobaltite-cli/tests/two_runs.rs`，以及 `crates/cobaltite-runtime` 中 `run_lock.rs` 和 `one_path.rs` 的测试。
+
 ## Micro Focus 的运行时配置
 
 运行开始时、执行第一条语句之前，按规则 `run.configuration = "micro-focus"` 读取运行时配置文件（Enterprise Developer 11.0 的 HRRTRHRTCF01）。
@@ -816,7 +887,7 @@ COBOL 3.2（`MF:3.2`）有自己的 14 个运行时可调参数，而不是上�
 | `lock_mode`（0 到 2） | 为其他进程在文件中加锁的方式 |
 | `program_search_order`（1 到 3） | 每种顺序都先找与运行时系统链接的程序，这里一次运行的程序就是这样；它们只在之后搜索的文件夹上不同，而这里的运行不搜索任何文件夹 |
 
-- 只接受默认值，其他值作为这里未实现而拒绝：`noretry_on_decl`（RETRYLOCK 的锁定记录重试）、`skip_on_lock`（NODETECTLOCK 下锁定记录之后的 READ NEXT）和 `same_proc_excl_detection`（TRUE 使同一运行单元的 OPEN 受到其他运行单元的检查，即 "file locked" 9/065：3.2 的发行说明、User Guide pp. 35 和 36、Vol 1 p. 30；这里没有实现运行单元之间的锁）。
+- 只接受默认值，其他值作为这里未实现而拒绝：`noretry_on_decl`（RETRYLOCK 的锁定记录重试）、`skip_on_lock`（NODETECTLOCK 下锁定记录之后的 READ NEXT）和 `same_proc_excl_detection`（TRUE 使同一运行单元的 OPEN 受到其他运行单元的检查，即 "file locked" 9/065：3.2 的发行说明、User Guide pp. 35 和 36、Vol 1 p. 30；这里没有实现运行单元之内的这些检查）。
 - `isam_open_key_check` 两个值都接受，它决定 3.2 程序 OPEN 索引文件时是否检查键。
   - TRUE 在 OPEN 时检查键，冲突时给出 39（Language Reference p. 58 的 OPEN 规则 6、p. 80 的状态 39、p. 85 的 Fixed File Attributes；发行说明的 "ISAM Key Check"）。
   - 默认值 FALSE 在 OPEN 时不核对键（p. 19），而 3.2 的任何页面都没说此时 OPEN 和其他 I/O 怎么做：键与记录不符的 OPEN 被拒绝，与 NOKEYCHECK 相同：这是点 `URR054`，没有哪一级接受（NOKEYCHECK 是 `URR055`）。只有级别 10 时仍是普通拒绝，要求指明产品。键相符时与 TRUE 相同。

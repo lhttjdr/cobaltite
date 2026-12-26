@@ -201,7 +201,7 @@ COMP-5 のホスト変数には、PICTURE に関係なく、そのバイトに�
   - ブロックの中の `RAW`、`VARRAW`、`LONG VARRAW` のホスト表は、表 6-1（10.2、6-11）のとおり RAW の PL/SQL 表です。`ARRAYLEN` も使えます（T0656）。各要素はそのバイトを受け取り、拒否するものと元のまま残すものは上と同じです。
     - 読むだけかどうかは表全体で判断します。ブロックがある要素を読み、一つの要素に値を与えると、すべての要素が戻ります。データより少ないバイトを持つ別の `VARRAW` の要素は `USQ078`、長さが 0 の要素は NULL で、標識変数がなければ ORA-01405 です。どちらもブロックの実行後に起こります。
     - データベースの場合、要素に値を与えるだけで、どの要素も読まないブロックでは、表は OUT になります。テキストと数値のホスト表も同じです。値を得た最後の要素より前にあって、自分は値を得なかった要素は NULL で戻り、それより後の要素はそのままです（[実測](../../evidence/sql.md#jdbc-plsql-tables-of-raw-t0656)）。
-    - Java だけは、要素が呼び出しの `OUT` または `IN OUT` の引数としてだけ現れる `RAW` の表（JA16SJIS のデータベースではテキストの表も）を、最大の添字より前の要素が元のまま戻ったとき、ブロックの実行後に拒否します。表の一部だけを回るループの `P(:V(I))` のように添字が数字でなければ、どの要素でも拒否します。
+    - Java だけは、要素が呼び出しの `OUT` または `IN OUT` の引数としてだけ現れる `RAW` の表（JA16SJIS のデータベースではテキストの表も）を、最大の添字より前の要素が元のまま戻り、それを確かに受け取った呼び出しもないとき、ブロックの実行後に拒否します。`FOR J IN 1 .. 3 LOOP P(:V(J)); END LOOP` のように、索引がある数字から別の数字まで確かに進むループは、その要素を示します。それ以外の添字では、どの要素でも拒否します（[Java](../../translation/java.md)）。
     - ブロックの実行前に拒否するもの：表 6-1 に行のない `LONG RAW` のホスト表と、PL/SQL の RAW の上限である 32767 バイトを超える要素。
     - Java だけは、要素ではなく、プロシージャの引数などとしてブロックが全体を使うホスト表を拒否します。JDBC ドライバがバインドする PL/SQL 表の値は "can be only numeric or string" だからです（[証拠](../../evidence/sql.md#jdbc-plsql-tables-of-raw-t0656)）。
     - テスト：`tests/oracle/rawtable.cbl` と `tests/oracle.rs` の `a_host_table_of_raw_in_a_block_t0656` と `a_host_table_which_a_block_only_gives_values_t0656`。`LONG RAW` は `tests/oracle-refused` の `raw-table-block`。
@@ -226,7 +226,11 @@ COMP-5 のホスト変数には、PICTURE に関係なく、そのバイトに�
 
 - `EXECUTE ... USING` のホスト表の一つが `ARRAYLEN ... EXECUTE` を持つとき、そこのホスト変数はすべてそのような表かスカラーでなければならず、そうでなければプログラムはエラーです。Pro*COBOL がプリコンパイル時にエラーにするからです（6-13）。
 - PL/SQL ブロック（`EXEC SQL EXECUTE BEGIN ... END; END-EXEC`）の中のホスト表は全体が、または ARRAYLEN が示す数の要素が渡され、ブロックは 1 回実行されます（6-11、6-12）。`with` は要素を `NAMES(1)` のように与えます。
-- ブロックやそれが呼ぶプロシージャは、このような表を OUT または IN OUT として返すこともできます。Sample Program 9 がそうです（6-10、6-18 から 6-21）。`sets` はその要素を `"NAMES(2)" = "X"` のように与え、与えない要素は値を保ちます。`sets` は表そのものも、渡した範囲を超える要素も与えられません。
+- ブロックやそれが呼ぶプロシージャは、このような表を OUT または IN OUT として返すこともできます。Sample Program 9 がそうです（6-10、6-18 から 6-21）。`sets` はその要素を `"NAMES(2)" = "X"` のように与え、与えない要素は値を保ちます。ただしブロックが値を与えるだけの表は別です。`sets` は表そのものも、渡した範囲を超える要素も与えられません。
+- ブロックが表の要素に `:=`、`INTO`、`OUT` で値を与えるだけで、どの要素も読まないとき、`sets` が与える最後の要素より前で `sets` が与えない要素は NULL で戻ります。Oracle がそのとき表を OUT とするからです。
+  - 標識変数があれば -1、なければ ORA-01405 です。PL/SQL のインタープリターも同じです。
+  - 要素が呼び出しの引数なら、テキストからはパラメータのモードが分かりません。そのため OUT パラメータが残す NULL は `sets` が `"NAMES(1)" = { null = true }` のように与えます。
+  - テスト：`host_tables_which_a_block_only_gives_values_6_10`（run と Java）、`host_tables_which_a_block_only_gives_values_by_the_interpreter_6_10`、データベースでは `a_host_table_which_a_block_only_gives_values_t0656`。
 
 NULL を返す PL/SQL ブロックや `CALL` は、`sets` に `{ null = true }` を書きます。たとえば `sets = { COMM = { null = true } }` です。`[database]` でも同じです。
 
@@ -592,7 +596,7 @@ SQL Language Reference 23（CREATE VIEW の「Notes on Updatable Views」と DEL
   - Pro\*C/C++ Programmer's Guide 19。
   - 探した語は `q'[`、`q'{`、`q'(`、`q'<`、`q'!`、`nq'`、"quoting mechanism"、"alternative quoting"。
 
-  見るのは、アポストロフィの文字列の直前の Q か NQ だけです。ほかの方言やほかのプリコンパイラの字句は変わりません（インタプリタのテスト `q_quotes_of_pro_cobol`）。
+  見るのは、アポストロフィの文字列の直前の Q か NQ だけです。ほかの方言やほかのプリコンパイラの字句は変わりません（インタプリタのテスト `q_quotes_of_pro_cobol`）。動的 SQL のテキストはプリコンパイラが読まないので、その中のこのリテラルは Oracle の規則どおり、独自の区切り文字とアポストロフィまで読みます（SQL Language Reference 19、"Text Literals"。テスト `q_quotes_of_dynamic_sql_text_literals`、run と Java）。`plsql = "interpreter"` では、このようなブロックは拒否します。
 
 ## Pro*COBOL の REQUEST BEGIN、REQUEST END と BOOLEAN
 

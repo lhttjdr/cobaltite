@@ -92,6 +92,15 @@ For Micro Focus, from its Language Reference:
   - A longer item than the system area, 4 bytes, or 8 with addresses of 8 bytes, is refused before the run ([UCA022](../../unspecified-behaviour.md#registered-points)). An item with an `OCCURS DEPENDING ON` has its maximum length (HRLHLHPDF620S007); one in which the table moves what comes after it (`ODOSLIDE`) is refused, as its bytes then have no fixed places.
   - sjz1742952238557 (GUID-DE0AF376), on moving from RM/COBOL, wants a number there except with the convention 1024. It is not followed, as the Language Reference has no such rule ([evidence](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)).
   - Compiled programs do the same. Items of class `NCHAR` are done, and those with `USAGE NATIONAL` refused, as everywhere. Java refuses items of DBCS characters and object references, and descriptions which differ, before the run.
+- A `CALL` of a routine of the run-time system gives nothing for an item after `RETURNING` or `GIVING`, so it is refused before the routine does anything ([UCA040](../../unspecified-behaviour.md#registered-points)). "It is an error to specify the GIVING phrase for a called program that does not return a value" (HRLHLHPDF804). `RETURNING OMITTED` names no item and is taken.
+  - The routines for unit tests: their pages have the `CALL` without it, and no output parameter (GUID-4F11D926, GUID-E42A30E9, GUID-7412461D, GUID-655B7E7E).
+  - DL/I, `CBLTDLI` and `AIBTDLI`: the format for COBOL has none; the status is in the PCB or the AIB (IMS 10 Application Programming Guide, SC18-9698-01, pp. 45-48).
+  - SQLLIB of Pro*COBOL: what a function leaves in `RETURN-CODE` is "unpredictable" (Programmer's Guide 10.2, A-2).
+  - OpenTP1: the status code is in the first argument, and `RETURN-CODE` is not set (3000-3-D55-A0, p. 39).
+  - The MQI: "No parameter is returned as the value of the function" (IBM MQ 9.4 Developing Applications Reference, p. 201).
+  - `CALL X"AF"` has `USING` only (HRCLRHCALL6W).
+  - With `UCA040=unguaranteed` the item stays as it is, with a warning when the run ends: in `run`, `cobaltite test`, compiled programs and Java. A `CALL` of DL/I, OpenTP1 or the MQI which `calls` of the description answers gives the item what that tells.
+- An object which comes back into an object reference of a class, after `RETURNING` of a `CALL` or `INVOKE` of Micro Focus, has to be of that class or of one which inherits from it, as with `SET` (HRLHLHPDF620S008). Else the run ends there. The object is checked where the `CALL` or `INVOKE` put it, also if the program or method changed a subscript of the item. With the call convention 1024 that is the first argument (HHMXCHMIXL19). A reference for a class which is not among the sources, as one of the class library, or with `FACTORY` or `ACTIVE-CLASS` is not checked.
 - `CALL ... GIVING ADDRESS OF` sets the address of a record of the `LINKAGE SECTION` to what is in the
   system area, which has to be an address.
 - The Java translation gives back and gets all of this through the system area, except that `RETURN-CODE` from
@@ -109,13 +118,51 @@ With the call convention 1024 of Micro Focus the item of `RETURNING` or `GIVING`
   - the item of the `CALL` can be of any type (sjz1742952238557) and of any size;
   - `RETURN-CODE` of the caller stays as it is, as with every `GIVING` (HRLHLHPDF804);
   - without `RETURNING` on both sides nothing differs from the standard convention.
-- With 1024 the item in the header has to be a number, a pointer or an object reference. Others are refused before the run: "Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)" (sjz1742952238557, on programs without `DIALECT"RM"`). Prototypes are not supported yet (T0657), and `DIALECT"RM"` is refused itself. With the standard convention that page is not followed ([why](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)), and the item can be of any class: the Language Reference limits only that of `BY VALUE` items (HRLHLHDPF602) and has rules for groups after `RETURNING` (HRLHLHPDF620S007).
+- With 1024 the item in the header has to be a number, a pointer or an object reference. Others are refused before the run: "Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)" (sjz1742952238557, on programs without `DIALECT"RM"`). A prototype is not taken for this yet, and `DIALECT"RM"` is refused itself. With the standard convention that page is not followed ([why](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)), and the item can be of any class: the Language Reference limits only that of `BY VALUE` items (HRLHLHDPF602) and has rules for groups after `RETURNING` (HRLHLHPDF620S007).
 - Of the 16 bits only 0 and 1024 are taken. The other bits, alone or with 1024, are refused where a `CALL`, a header or `DEFAULTCALLS` has them. 1024 is refused before Enterprise Developer and Visual COBOL 2.1.
 - The versions:
   - the books of 2.1 to 2.3 tell of bit 10 "when RM(GIVING) is used" (in Japanese); from 2.3 Update 1 on there is no such condition. It is read without the condition for all of them, as nothing else is told of the bit;
   - Object COBOL 4.1 and Server Express 2.0 have bit 10 as reserved (`prenvi`). For Net Express 4.0 to 5.1 and Server Express 4.0 to 5.1 the page was not found: that it is reserved there too is inferred.
 - What no page settles is refused: `RETURNING` on one side only (`UCA018`), another convention in the called program (`UCA019`), `RETURNING ADDRESS OF` (`UCA020`) and the run-time system (`UCA021`); see [Registered points](../../unspecified-behaviour.md#registered-points).
 - The Java translation refuses 1024: Micro Focus has `DEFAULTCALLS` for native COBOL only (HRCDRHCDIR2M).
+
+### Call prototypes of Micro Focus
+
+A source with call prototypes (`PROGRAM-ID. X IS EXTERNAL.`, HRLHLHPDFX02) runs, is compiled and is translated to Java: the prototypes are not executed (HRLHLHPDF601), and the run starts with the first program which is none. A source with nothing but prototypes is refused by `run`.
+
+A prototype describes the program of its `PROGRAM-ID` and that of each of its `ENTRY` statements (HRLHLHPDF902). It counts for a `CALL` with a literal of that name in the same source, not for a `CALL` of a name in an item or of a pointer (HRLHLHPDF804).
+
+What the `CALL` takes from the prototype (HRLHLHDPF602):
+
+| The `CALL` has | What is done |
+| --- | --- |
+| no call convention | that of the prototype |
+| an argument without a phrase right before it | `BY REFERENCE` or `BY VALUE` as the parameter, also after an argument with another phrase |
+| an integer, `ZERO` or `LENGTH OF` for a binary parameter `BY VALUE` | passed with the size of the parameter (HRLHLHEXAM02, example 4) |
+| a binary item `BY VALUE` of another size or usage than the parameter | cut or extended to the parameter, as with `PROTOTYPE"RELAXED"`, the default (HRCDRHCDIR7K, HHCLCHCALL14) |
+| an argument for a `DELIMITED` parameter | a copy with x"00" after the last character which is not a space; with `BY SIZE` after the whole copy |
+
+- Of example 9 of HRLHLHEXAM02, which puts x"00" at the end of the item for `DELIMITED` alone, the general rule of HRLHLHDPF602 is followed instead.
+- A formal parameter which is omitted is passed on to a `DELIMITED` parameter as omitted (HRLHLHPDF60L, general rule 1c); no copy is made.
+- The data flow and the checks of `CALL` use the phrases of the prototype too.
+
+What is checked before anything runs: the convention, the phrase, the number of the arguments, their description, `DELIMITED`, and `RETURNING` on both sides or on neither.
+
+- A `CALL` which does not fit is the point `UCA030`, refused by default, with the number of the message of the compiler where it has one (`COBCH1056` to `COBCH1061`, `COBCH1964`). The compiler gives an error of level E and makes code all the same (HHCLCHCALL12), which no page describes.
+- `RETURNING` of a group fits a group with the same items in the same order, whatever their names.
+- An alphanumeric argument whose length varies, by a computed reference modification or `OCCURS DEPENDING ON`, counts with the least length it can have: `MSG(1:LEN)` fits `PIC X DELIMITED`. If that is shorter than the parameter, the `CALL` is refused, unless the two are described alike.
+- With `ANY` the description is not checked (HHCLCHCALL13); items described by a `TYPEDEF` of the prototype fit it (HHCLCHCALL15).
+- What no page settles is `UCA031` to `UCA037`: see [Registered points](../../unspecified-behaviour.md#registered-points).
+
+Not supported yet:
+
+- `PROTOTYPE"NORMAL"`, `"STRICT"` and `"REQUIRED"`, and program prototypes (`IS PROTOTYPE`) with `CALL ... AS`;
+- `RETURNING` of a binary item of another size than that of the prototype, an argument whose description is not known before the run or which may be shorter than the parameter, `OPTIONAL` and `CONSTANT` in a prototype, a binary item or parameter `BY VALUE` larger than an address, and a parameter which is both `BY VALUE` and `DELIMITED`: refused before the run;
+- `DELIMITED` with `CHARSET"EBCDIC"`;
+- a nonnumeric item of `RETURNING` in a header with 1024 through a prototype;
+- in Java, the copies of `DELIMITED` and of binary items of another size.
+
+Tests: `crates/cobaltite-interp/tests/micro_focus_prototypes.rs`, `crates/cobaltite-semantics/tests/prototypes.rs`, `call_prototypes_hrlhlhdpf602_hrlhlhpdf804_uca030` (Java), `call-prototypes-mf.cbl` (compiled). The search is in [evidence](../../evidence/README.md#mf-prototypes).
 
 ### `RETURN-CODE` and omitted parameters
 
@@ -1196,6 +1243,29 @@ Two files of a run unit can have the same path open at once only if both are ope
 
 The search is in [evidence](../../evidence/README.md#mf-one-path-t0641).
 
+## Two runs of Micro Focus with one relative or indexed file
+
+While a run has a relative or indexed file open, another run cannot open it, unless both open it `INPUT`: its `OPEN` has the status 9/065, and nothing happens to the file. So no run undoes what another one wrote. Where no lock can be had, the run goes on, with a warning if it writes. `run`, compiled programs and Java do the same, also beside each other.
+
+- Which `OPEN` fails is told by the table of [Two files of Micro Focus open on one path](#two-files-of-micro-focus-open-on-one-path): the rule is for all file connectors, wherever they are (HRLHLHCPRO01U019, BKFHFHSHAFS002, HRLHLHPDFA07, BKFHFHSHAFS012). `SORT` with `USING` fails in the same way.
+- It holds for every version. COBOL 3.2, Object COBOL 4.1 and the levels up to 10 do not look at the files of their own run unit, but they do look at those of other run units ([evidence](../../evidence/README.md#mf-two-runs)).
+- With `AUTOLOCK`, `FILESHARE` or `MS` both runs could have the file open, with a lock for each record (HRCDRHCDIR1F, HRCDRHCDIR36, HRLHLHDMSO01U913). That is not done here, so the second `OPEN` is refused where it happens and the run ends. If only one of the runs has them, or with `OUTPUT` or `EXTEND`, the status is 9/065.
+- Sequential files are not locked between runs.
+- Programs of other dialects make no lock and look at none, as before.
+
+How it is done:
+
+- The file is in the memory of the run from `OPEN` to `CLOSE`, which writes it. The run keeps a lock of the operating system meanwhile, on an empty file beside the data, `<name>.cobaltite-lock`; with `AUTOLOCK`, `FILESHARE` or `MS` there is also `<name>.cobaltite-shared`. The last run which has the file open removes them.
+- A symbolic link, or another way to write the path, leads to the same lock. `CLOSE` writes the file to which the link leads, and the link stays one, in every dialect.
+- Hard links are names of their own here, other than inside a run: two runs which open the file by different hard links do not find each other. `CLOSE` of a changed file gives its name a new file, and the other name keeps what was there before.
+- The system frees the lock when a run ends, also when it is killed. The empty file may stay then, and also when two readers close at the same moment. It keeps nobody out, and the next run removes it.
+- If no lock can be had, the program goes on. An `OPEN` other than `INPUT` gives one warning for each file, which names it and tells that other runs are not kept from it. This is so in a folder where the run cannot make files, on a file system without locks, if the name of the lock would be too long, and if something else has that name or the run cannot open it.
+- `OPEN INPUT` without a lock gives no warning, as it loses nothing of what others write. It does not keep them away either, so the reader may see old records, or none, while another run writes.
+- `OPEN OUTPUT` without a lock does not empty the file, which another run can have open: `CLOSE` replaces it.
+- `CLOSE` writes a new file and puts it in the place of the old one. Where the run cannot make files in the folder but can write the file itself, `CLOSE` writes it in place, in every dialect. This way is not atomic: if it is broken off, the file can have parts of both contents. If the file cannot be written either, `CLOSE` has the status 30 and the file stays as it was.
+
+Tests: `apps/cobaltite-cli/tests/two_runs.rs`, and those of `run_lock.rs` and `one_path.rs` in `crates/cobaltite-runtime`.
+
 ## The run-time configuration of Micro Focus
 
 The run-time configuration file is read when the run starts, before the first statement, by the rule
@@ -1316,7 +1386,7 @@ COBOL 3.2 (`MF:3.2`) has its own 14 run-time tunables, not the 53 tuners above: 
 | `lock_mode` (0 to 2) | how locks are put in the files for other processes |
 | `program_search_order` (1 to 3) | each order looks first for a program linked with the run-time system, which the programs of a run here are; they differ only in the folders searched then, and the run here searches none |
 
-- Taken only with their defaults; another value is refused as not done here: `noretry_on_decl` (retrying locked records with RETRYLOCK), `skip_on_lock` (READ NEXT after a locked record with NODETECTLOCK) and `same_proc_excl_detection` (TRUE gives OPENs of the same run unit the checks of other run units, "file locked" 9/065: release notes of 3.2, User Guide pp. 35 and 36, Vol 1 p. 30; locking between run units is not done here).
+- Taken only with their defaults; another value is refused as not done here: `noretry_on_decl` (retrying locked records with RETRYLOCK), `skip_on_lock` (READ NEXT after a locked record with NODETECTLOCK) and `same_proc_excl_detection` (TRUE gives OPENs of the same run unit the checks of other run units, "file locked" 9/065: release notes of 3.2, User Guide pp. 35 and 36, Vol 1 p. 30; these checks inside the run unit are not done here).
 - `isam_open_key_check` takes both values, and decides whether OPEN of an indexed file by a program of 3.2 checks its keys.
   - TRUE checks the keys at OPEN, and a conflict gives 39 (rule 6 of OPEN, p. 58, status 39, p. 80, and Fixed File Attributes, p. 85, of the Language Reference; "ISAM Key Check" of the release notes).
   - FALSE, the default, does not verify them at OPEN (p. 19), and no page of 3.2 tells what OPEN and other I/O then do: an OPEN whose keys do not match the records is refused, as with NOKEYCHECK: the point `URR054`, which no level accepts (NOKEYCHECK is `URR055`). Level 10 alone stays a plain refusal, which asks for the product. Where they match, it is as with TRUE.

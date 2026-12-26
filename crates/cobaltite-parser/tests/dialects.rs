@@ -8050,3 +8050,21 @@ fn other_precompilers_in_open_esql() {
     }
 }
 
+
+/// A program prototype, `PROGRAM-ID. X IS PROTOTYPE.` (HRLHLHPDFX02, format 4): the books of Net Express 3.0 and 3.1 and of Server Express
+/// 1.0, 2.0 and 2.2 SP1 do not have it, those from Net Express 4.0 and Server Express 4.0 SP1 on (level 12) do. The call prototype,
+/// `IS EXTERNAL`, is in all of them.
+#[test]
+fn micro_focus_program_prototype_from_level_12_hrlhlhpdfx02() {
+    let prototype = |phrase: &str| format!("PROGRAM-ID. PX {phrase}.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC X.\nPROCEDURE DIVISION USING L.\nEND PROGRAM PX.\n{}", program("01 A PIC X.", "DISPLAY A."));
+    for level in ["MF:NE3.0", "MF:NE3.1", "MF:SX2.0", "MF:SX2.2"] {
+        let r = parse(&prototype("IS PROTOTYPE"), level);
+        assert!(!r.valid || !r.warnings.is_empty(), "{level}");
+        assert_eq!(objections(&prototype("IS EXTERNAL"), level), [""; 0], "{level}");
+    }
+    for level in ["MF:NE4.0", "MF:SX4.0SP1", "MF:16", "MF:19", "MF"] {
+        for phrase in ["IS PROTOTYPE", "AS 'PY' IS PROTOTYPE", "IS EXTERNAL"] {
+            assert_eq!(objections(&prototype(phrase), level), [""; 0], "{level} {phrase}");
+        }
+    }
+}

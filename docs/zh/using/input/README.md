@@ -284,7 +284,7 @@ Cobaltite 把字符写成源文件编码的字节时，只用解码后能回到�
 | `USR010` | 用 `PREPROCESS(BASIS)` 编译、首行不是 BASIS 语句的源程序 | 按原样编译 |
 
 - 检索记录：[evidence](../../evidence/README.md#micro-focus-the-basis-mechanism-t0483-2026-12-25)。
-- 5.0 之前的级别：3.0 和 4.0 是 `MFLEVEL` 19，5.0 是 20（crates/cobaltite-rules 的 `MICRO_FOCUS_PRODUCTS`）。
+- 5.0 之前的级别：3.0 和 4.0 是 `MFLEVEL` 19，5.0 是 20（crates/cobaltite-rules 的 `releases/MF.toml`）。
 - 测试：crates/cobaltite-parser/tests/basis.rs（每个语句和每个点，在默认级别和另一级别下）；`micro_focus_basis_and_insert_in_fixed_format_hrlhlhcomp0d` 和 `micro_focus_library_includes`（crates/cobaltite-parser/tests/dialects.rs）；crates/cobaltite-rules/src/options.rs 中 `PREPROCESS(BASIS)` 的用例；`basis_points_follow_the_policy_of_the_settings_usr007`（crates/cobaltite-backend/tests/backend.rs）。
 
 ## 按键
@@ -332,7 +332,7 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 
 ## 参数
 
-每个参数有参数的名字，以及表示全部内容的 `value` 或表示其中各数据项的 `values`。如果这些不是全部内容，`rest` 说明其余部分的内容：`"spaces"`、`"low-values"`、`"initialized"`（数字为零，其他为空格），或 `"unknown"`。没有它就是错误。末尾的参数可以省略；此时调用程序时不带这些参数，`cobaltite sql` 除外（见下文）。
+每个参数有参数的名字，以及表示全部内容的 `value` 或表示其中各数据项的 `values`。如果这些不是全部内容，`rest` 说明其余部分的内容：`"spaces"`、`"low-values"`、`"initialized"`（数字为零，其他为空格），或 `"unknown"`。没有它就是错误。使用 `"spaces"` 和 `"initialized"` 时，指针和对象引用为 NULL。末尾的参数可以省略；此时调用程序时不带这些参数，`cobaltite sql` 除外（见下文）。
 
 `"unknown"` 的内容只能作为字符继续传送；传送到的目标此时也是未知的。只要操作的结果不取决于未知的内容，以下操作可以这样传送：
 

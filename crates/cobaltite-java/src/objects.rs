@@ -527,6 +527,10 @@ impl<'a> Translator<'a> {
                             self.method.line("}");
                         }
                         self.method.line("Cobol.Objects.executed();".to_string());
+                        if with_arguments {
+                            let at = self.returned_at.take();
+                            self.check_returned(s, at)?;
+                        }
                     }
                 }
                 self.method.indent -= 1;
@@ -560,7 +564,10 @@ impl<'a> Translator<'a> {
             if !class.is_empty() {
                 let code = assigned(&self.path(to)?, &value);
                 self.method.line(format!("{}if ({found} instanceof {class} {given}) {{", if first { "" } else { "} else " }));
-                self.method.line(format!("    {code};"));
+                self.method.indent += 1;
+                self.method.line(format!("{code};"));
+                self.check_returned(s, None)?;
+                self.method.indent -= 1;
                 first = false;
             }
         }
@@ -568,6 +575,20 @@ impl<'a> Translator<'a> {
             self.method.line("}");
         }
         Ok(Reach::Yes)
+    }
+
+    /// [MF] The object which came back from the INVOKE `s` has to be of the class of the reference (HRLHLHPDF620S008). It is
+    /// `at`, whose subscripts were read before the method was called, which can change them.
+    fn check_returned(&mut self, s: &Rc<Tree>, at: Option<Place>) -> Result<()> {
+        for o in self.operations(s) {
+            if let ir::Operation::SetObject { to, class: Some(class), returned: true, .. } = o {
+                if self.world.class_named(class).is_some() {
+                    let to = at.as_ref().unwrap_or(to);
+                    self.set_object(to, Some(to), Some(class.as_str()))?;
+                }
+            }
+        }
+        Ok(())
     }
 
     /// The `Cobol.Area` of an item of INVOKE, which a method of the class library reads or puts

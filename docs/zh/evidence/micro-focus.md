@@ -979,6 +979,20 @@ DBSPACE 可以出现在哪些 `$SET` 中、CHECKREFMOD 为什么被拒绝，都�
 - 查找后没有更多结果：`reference/` 中 Visual COBOL 10.0 至 12.0 的英文页（只有 CP 和 OpenESQL 的页提到 COBCPY）。
 - 已保存：取得的全部 28 个版本的 HHBUCHCOMP0D，放在 `reference/micro-focus/` 中各版本的文件夹里（T0419 的 README 行）。
 
+<a id="mf-copy-words-upper-case"></a>
+
+## Micro Focus：COPY 中不带引号的名字的大小写
+
+**设定 NOFOLDCOPYNAME（默认）时，单词转换成大写；字面量按原样使用。** 结论：[sources.md](../dialects/compatibility/sources.md) 的 "FOLD-COPY-NAME"。
+
+- `reference/micro-focus/` 中的 COPY 语句：
+  - "always converted to upper case"：HP MPE/iX 5.0 的 COBOL for UNIX、Object COBOL 4.1、Net Express 3.0 至 5.1、Server Express 1.0 至 5.1、Mainframe Express 2.5 和 3.0、Studio Enterprise Edition 6.0、英文版 Enterprise Developer 2.1 和 Visual COBOL 7.0，以及 2.1 至 11.0 的日文版（Enterprise Developer 2.1 至 11.0、Visual COBOL 2.3 Update 2 至 11.0：常に大文字に変換される）。
+  - "If NOFOLDCOPYNAME is set, ... converted to upper case"：英文版 Visual COBOL 11.0 和 12.0（`TpnkpPCPA~mDtzhrYBCfDQ`、`EQdIwdp45SJqz9zXHCnhnw`）。
+- UNIX 的指南与此一致："text-name is always mapped to upper case"（HP MPE/iX 5.0 的 System Reference 第 1 卷 Operation）；text-name 转换成大写并加上引号，就相当于 external-file-name-literal（Server Express 4.0 SP2 的 `cycomp.htm` 6.6，该处建议使用小写的字面量）。
+- FOLD-COPY-NAME 的页面从 Visual COBOL 9.0 起（英文版）说明了不设定时如何（页面见 [README.md](README.md) 中对缺失手册的检索）。到 8.0（hrcdrhcdir3g）为止，只说明该指令转换什么（单词和字面量）。
+- 与之相反的只有这两本指南中检索顺序的例子（表 9-1 和 6-1），其中 `COPY f1` 查找 `f1.cbl`。它们用占位符表示文件，没有给出规则。
+- 其他检索没有更多结果：用英文、日文和中文在 Bing 和 Yahoo! JAPAN 中查找 FOLDCOPYNAME 与 UNIX 上不带引号的名字（DuckDuckGo 要求验证码）。
+
 <a id="mf-floating-items"></a>
 
 ## Micro Focus：算术和比较中的 COMP-1 与 COMP-2（T0413，2026-12-25）

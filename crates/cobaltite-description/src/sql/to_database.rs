@@ -5,7 +5,7 @@
 use super::interpreted::Answers;
 use super::database::{Answered, Failed};
 
-use super::database::{bound, national_chars, national_text, state_of_ora, Bind, BindKind, Bound, Chars, Database, Described, LobDone, LobInto, LobKind, LobOp, LobType, Returning, Scroll, TableKind, Texts};
+use super::database::{bound, literal_end, national_chars, national_text, state_of_ora, Bind, BindKind, Bound, Chars, Database, Described, LobDone, LobInto, LobKind, LobOp, LobType, Returning, Scroll, TableKind, Texts};
 use super::*;
 use crate::ItemName;
 
@@ -1737,23 +1737,26 @@ fn compiled_only(t: &str, kinds: &[BindKind], k: usize) -> Option<String> {
 
 /// The text `text` of [`bound`] with `of(n)` for each bind variable `:n` outside of quotes and comments.
 fn with_binds(text: &str, of: impl Fn(usize) -> String) -> String {
+    let chars: Vec<char> = text.chars().collect();
     let mut out = String::new();
-    let mut rest = text;
-    while let Some(c) = rest.chars().next() {
-        let digits = rest[c.len_utf8()..].bytes().take_while(u8::is_ascii_digit).count();
-        let n = match c {
-            '\'' | '"' => rest[1..].find(c).map_or(rest.len(), |e| e + 2),
-            '-' if rest.starts_with("--") => rest.find('\n').unwrap_or(rest.len()),
-            '/' if rest.starts_with("/*") => rest[2..].find("*/").map_or(rest.len(), |e| e + 4),
+    let mut i = 0;
+    while i < chars.len() {
+        let next = chars.get(i + 1);
+        let digits = chars[i + 1..].iter().take_while(|c| c.is_ascii_digit()).count();
+        let end = match chars[i] {
+            '\'' | '"' => literal_end(&chars, i),
+            '-' if next == Some(&'-') => (i..chars.len()).find(|&j| chars[j] == '\n').unwrap_or(chars.len()),
+            '/' if next == Some(&'*') => (i + 2..chars.len()).find(|&j| chars[j] == '*' && chars.get(j + 1) == Some(&'/')).map_or(chars.len(), |j| j + 2),
             ':' if digits > 0 => {
-                out += &rest[1..=digits].parse::<usize>().map_or_else(|_| rest[..=digits].to_string(), &of);
-                rest = &rest[digits + 1..];
+                let end = i + 1 + digits;
+                out += &chars[i + 1..end].iter().collect::<String>().parse::<usize>().map_or_else(|_| chars[i..end].iter().collect::<String>(), &of);
+                i = end;
                 continue;
             }
-            _ => c.len_utf8(),
+            _ => i + 1,
         };
-        out += &rest[..n];
-        rest = &rest[n..];
+        out.extend(&chars[i..end]);
+        i = end;
     }
     out
 }
@@ -1781,24 +1784,33 @@ pub(super) fn given_values(text: &str) -> Vec<bool> {
 /// known counts as given a value, so that USQ051 refuses rather than misses a cut (`usq051_before`).
 /// The functions of UTL_RAW have only IN parameters (PL/SQL Packages and Types Reference 19, UTL_RAW).
 fn gives(text: &str) -> Vec<Gives> {
-    const READ_ONLY: &[&str] = &[
-        "ABS", "ASCII", "ASCIISTR", "AVG", "CAST", "CEIL", "CHR", "COALESCE", "CONCAT", "CONVERT", "COUNT", "DECODE", "DUMP", "FLOOR",
-        "GREATEST", "HEXTORAW", "INITCAP", "INSTR", "INSTRB", "LEAST", "LENGTH", "LENGTHB", "LISTAGG", "LOWER", "LPAD", "LTRIM", "MAX", "MIN",
-        "MOD", "NULLIF", "NVL", "NVL2", "POWER", "RAWTOHEX", "REGEXP_INSTR", "REGEXP_LIKE", "REGEXP_REPLACE", "REGEXP_SUBSTR",
-        "REPLACE", "ROUND", "RPAD", "RTRIM", "SIGN", "SQRT", "SUBSTR", "SUBSTRB", "SUM", "SYS_CONNECT_BY_PATH", "TO_CHAR", "TO_DATE", "TO_MULTI_BYTE",
-        "TO_NCHAR", "TO_NUMBER", "TO_SINGLE_BYTE", "TO_TIMESTAMP", "TRANSLATE", "TRIM", "TRUNC", "UNISTR", "UPPER", "VSIZE",
-        "UTL_RAW.BIT_AND", "UTL_RAW.BIT_COMPLEMENT", "UTL_RAW.BIT_OR", "UTL_RAW.BIT_XOR", "UTL_RAW.CAST_FROM_BINARY_DOUBLE",
-        "UTL_RAW.CAST_FROM_BINARY_FLOAT", "UTL_RAW.CAST_FROM_BINARY_INTEGER", "UTL_RAW.CAST_FROM_NUMBER", "UTL_RAW.CAST_TO_BINARY_DOUBLE",
-        "UTL_RAW.CAST_TO_BINARY_FLOAT", "UTL_RAW.CAST_TO_BINARY_INTEGER", "UTL_RAW.CAST_TO_NUMBER", "UTL_RAW.CAST_TO_NVARCHAR2",
-        "UTL_RAW.CAST_TO_RAW", "UTL_RAW.CAST_TO_VARCHAR2", "UTL_RAW.COMPARE", "UTL_RAW.CONCAT", "UTL_RAW.CONVERT", "UTL_RAW.COPIES",
-        "UTL_RAW.LENGTH", "UTL_RAW.OVERLAY", "UTL_RAW.REVERSE", "UTL_RAW.SUBSTR", "UTL_RAW.TRANSLATE", "UTL_RAW.TRANSLITERATE",
-        "UTL_RAW.XRANGE",
-    ];
-    // Words before a parenthesis which is no call.
-    const NO_CALL: &[&str] = &[
-        "ALL", "AND", "ANY", "CASE", "ELSE", "ELSIF", "EXISTS", "FROM", "IF", "IN", "NOT", "ON", "OR", "RETURN", "SELECT", "SOME", "THEN",
-        "VALUES", "WHEN", "WHERE", "WHILE",
-    ];
+    gives_at(text, &mut Vec::new())
+}
+
+/// A place of a bind variable in a block, by its name: what it gives ([`gives`]), and whether the block reads
+/// the variable there, as USING IN OUT too.
+struct Use {
+    name: String,
+    gives: Gives,
+    reads: bool,
+}
+
+/// Whether the block `text` only gives the elements of its host table `name` values, by :=, INTO or OUT, in each
+/// place, so that Oracle takes the table for OUT (measured on Oracle Database Free 23.26.4, T0656). Not where one is an
+/// argument of a call, whose parameter the text does not tell.
+pub(super) fn only_given(text: &str, name: &str) -> bool {
+    let mut uses = Vec::new();
+    gives_at(text, &mut uses);
+    let name = name.trim_start_matches(':').to_uppercase();
+    // A method, :T.COUNT, reads the table.
+    let method = format!("{name}.");
+    let mut of = uses.iter().filter(|u| u.name == name || u.name.starts_with(&method)).peekable();
+    of.peek().is_some() && of.all(|u| u.name == name && u.gives == Gives::Surely && !u.reads)
+}
+
+/// [`gives`], with each place of each bind variable into `uses`, in the order of the text.
+fn gives_at(text: &str, uses: &mut Vec<Use>) -> Vec<Gives> {
+    use cobaltite_runtime::sql::{PLSQL_NO_CALL as NO_CALL, PLSQL_READ_ONLY as READ_ONLY};
     // Words after which a bind variable is no longer one of INTO.
     const END_INTO: &[&str] = &[
         "BEGIN", "ELSE", "END", "FROM", "GROUP", "HAVING", "LOOP", "ORDER", "RETURNING", "SELECT", "SET", "THEN", "USING", "VALUES", "WHEN",
@@ -1827,11 +1839,7 @@ fn gives(text: &str) -> Vec<Gives> {
         match c {
             _ if c.is_whitespace() => i += 1,
             '\'' | '"' => {
-                let mut j = i + 1;
-                while j < chars.len() && !(chars[j] == c && chars.get(j + 1) != Some(&c)) {
-                    j += if chars[j] == c { 2 } else { 1 };
-                }
-                i = j + 1;
+                i = literal_end(&chars, i);
                 tokens.push(if c == '"' { Token::Quoted } else { Token::Other });
             }
             // The range of a loop, which joins no name.
@@ -1896,6 +1904,7 @@ fn gives(text: &str) -> Vec<Gives> {
     // For each open parenthesis, whether it is the arguments of a call which may give values.
     let mut calls: Vec<bool> = Vec::new();
     let mut into = false;
+    let mut into_depth = 0;
     for (p, token) in tokens.iter().enumerate() {
         match token {
             Token::Open => {
@@ -1916,7 +1925,13 @@ fn gives(text: &str) -> Vec<Gives> {
                 calls.pop();
             }
             Token::End => into = false,
-            Token::Word(w) if w == "INTO" => into = true,
+            Token::Word(w) if w == "INTO" => {
+                into = true;
+                into_depth = calls.len();
+            }
+            // LIMIT of FETCH ... BULK COLLECT INTO (PL/SQL Language Reference 19, "FETCH Statement"), whose number the block reads. It is no
+            // reserved word, so a target can have the name, after INTO or a comma (T0686).
+            Token::Word(w) if w == "LIMIT" && !matches!(p.checked_sub(1).map(|q| &tokens[q]), Some(Token::Other)) && !matches!(p.checked_sub(1).map(|q| &tokens[q]), Some(Token::Word(w)) if w == "INTO") => into = false,
             Token::Word(w) if END_INTO.contains(&w.as_str()) => into = false,
             Token::Bind(name, false) => {
                 // After its indicator (:X:I or :X INDICATOR :I) and a subscript, :=.
@@ -1944,6 +1959,10 @@ fn gives(text: &str) -> Vec<Gives> {
                     _ if calls.last() == Some(&true) => Gives::Perhaps,
                     _ => Gives::Not,
                 };
+                // In the subscript of a variable of INTO, INTO :A(:B(1)), it is read.
+                let subscript = into && calls.len() > into_depth;
+                let in_out = out && matches!(p.checked_sub(2).map(|q| &tokens[q]), Some(Token::Word(w)) if w == "IN");
+                uses.push(Use { name: name.clone(), gives: gets, reads: gets == Gives::Not || in_out || subscript });
                 match names.iter().position(|n| n == name) {
                     Some(at) => given[at] = given[at].max(gets),
                     None => {
@@ -2303,6 +2322,50 @@ mod tests {
         // Functions of SQL which only read (SQL Language Reference 23, "LISTAGG", "SYS_CONNECT_BY_PATH"; T0626).
         assert_eq!(given_values("BEGIN SELECT LISTAGG(X, :A) WITHIN GROUP (ORDER BY X), MAX(SYS_CONNECT_BY_PATH(X, :B)) INTO :C, :D FROM T CONNECT BY 1 = 0; END;"), [false, false, true, true]);
         assert_eq!(given_values("BEGIN IF :A IN (:B) OR 'P' = (:C) THEN NULL; END IF; INSERT INTO \"T\" (\"C\") VALUES (:D); END;"), [false, false, false, false]);
+        // The number of LIMIT, which FETCH ... BULK COLLECT INTO reads (PL/SQL Language Reference 19, "FETCH Statement"); a target with the
+        // name LIMIT, which is no reserved word, ends no INTO (T0686).
+        assert_eq!(given_values("BEGIN FETCH C BULK COLLECT INTO :A, :B LIMIT :V(1); END;"), [true, true, false]);
+        assert_eq!(given_values("BEGIN FETCH C BULK COLLECT INTO X LIMIT :V; END;"), [false]);
+        assert_eq!(given_values("BEGIN SELECT A, B INTO LIMIT, :A FROM T; SELECT A, B, C INTO X, LIMIT, :B FROM T; END;"), [true, true]);
+        // A quote in q'...' is a character (SQL Language Reference 19, "Text Literals"; T0686).
+        assert_eq!(given_values("BEGIN :A := q'[it's]'; :B := NQ'!it's :X!'; IF :C = q'<'>' THEN NULL; END IF; END;"), [true, true, false]);
+    }
+
+    /// The host tables whose elements a block only gives values, which Oracle takes for OUT (Pro*COBOL Programmer's Guide 10.2, 6-10 to
+    /// 6-13; measured on Oracle Database Free 23.26.4, T0656). The same cases in Java: `binds_a_block_may_give_values_in_java_guid_edb24807`.
+    #[test]
+    fn host_tables_which_a_block_only_gives_values_6_10() {
+        for text in [
+            "BEGIN :V(2) := 'A'; END;",
+            "BEGIN :V:I(2) := :W(1); END;",
+            "BEGIN SELECT A INTO :V(2) FROM T; END;",
+            "BEGIN FETCH C BULK COLLECT INTO :V LIMIT :W(1); END;",
+            "BEGIN EXECUTE IMMEDIATE 'X' USING OUT :V(2); END;",
+        ] {
+            assert!(only_given(text, "V") && only_given(text, ":v"), "{text}");
+        }
+        for text in [
+            "BEGIN :V(2) := :V(1); END;",
+            "BEGIN IF :V(3) IS NULL THEN :V(2) := 'A'; END IF; END;",
+            "BEGIN FETCH C BULK COLLECT INTO :W LIMIT :V(1); END;",
+            "BEGIN SELECT A INTO :W(:V(1)) FROM T; END;",
+            "BEGIN EXECUTE IMMEDIATE 'X' USING IN OUT :V(2); END;",
+            // The text does not tell the parameter of a call.
+            "BEGIN P(:V(2)); END;",
+            "BEGIN :V(2) := 'A'; :N := :V.COUNT; END;",
+            "BEGIN :W(2) := 'A'; END;",
+        ] {
+            assert!(!only_given(text, "V"), "{text}");
+        }
+    }
+
+    /// `with_binds` leaves what is in a text literal, also in q'...', whose quotes are characters (SQL Language Reference 19, "Text
+    /// Literals"; T0686).
+    #[test]
+    fn binds_beside_literals_with_quotes_text_literals() {
+        let put = |text: &str| with_binds(text, |n| format!("<{n}>"));
+        assert_eq!(put("BEGIN :1 := q'[it's :2]'; :2 := 'it''s :1'; END;"), "BEGIN <1> := q'[it's :2]'; <2> := 'it''s :1'; END;");
+        assert_eq!(put("BEGIN \"a:1\" := :12; /* :1 */ :3 := 'é'; END; -- :4"), "BEGIN \"a:1\" := <12>; /* :1 */ <3> := 'é'; END; -- :4");
     }
 
     /// The texts of ORA-06502 which are USQ051 (`usq051_after`), as Oracle Database Free 23.26.4

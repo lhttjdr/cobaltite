@@ -51,27 +51,9 @@ final class CobolSql {
         return new Wrong(text);
     }
 
-    /**
-     * The notices of the points of behaviour no manual settles which the run reached and accepted (`note` of
-     * cobaltite_rules::unspecified), by their text in the order of the first, each with how often: told on standard error when the
-     * run ends, after what the program wrote, as `cobaltite run` tells them ("warning: ... (reached n times)").
-     */
-    private static final Map<String, long[]> REACHED = new LinkedHashMap<>();
-
-    /** `Decision::noted`: the notice of an accepted point is recorded. */
-    static synchronized void noted(Unspecified.Decision d) {
-        if (REACHED.isEmpty()) {
-            Runtime.getRuntime().addShutdownHook(new Thread(CobolSql::tellReached));
-        }
-        REACHED.computeIfAbsent(d.text, k -> new long[1])[0]++;
-    }
-
-    private static synchronized void tellReached() {
-        System.out.flush();
-        for (Map.Entry<String, long[]> e : REACHED.entrySet()) {
-            System.err.println("warning: " + e.getKey() + " (reached " + e.getValue()[0] + " times)");
-        }
-        System.err.flush();
+    /** `Decision::noted`: the notice of an accepted point is recorded, and told when the run ends ({@link Cobol#noted}). */
+    static void noted(Unspecified.Decision d) {
+        Cobol.noted(d.text);
     }
 
     /** `NO_TRACE` of sql.rs: SET TRACELEVEL 1 to 6 of OpenESQL. */
@@ -2202,6 +2184,15 @@ final class CobolSql {
         }
         if (given.rest == CobolDescription.Rest.SPACES || given.rest == CobolDescription.Rest.INITIALIZED) {
             java.util.Arrays.fill(bytes, (byte) ' ');
+            // A pointer or an object reference holds no characters: with either it is NULL.
+            for (Item d : items) {
+                if (d.parameter == number && !d.isGroup && !d.redefines
+                        && (d.kind().is == CobolDescription.Kind.Is.POINTER || d.kind().is == CobolDescription.Kind.Is.OBJECT)) {
+                    for (int at : places(d)) {
+                        java.util.Arrays.fill(bytes, at, at + d.size, (byte) 0);
+                    }
+                }
+            }
         }
         if (given.rest == CobolDescription.Rest.INITIALIZED) {
             for (Item d : items) {
@@ -2342,7 +2333,8 @@ final class CobolSql {
      */
     private static void give(String name, CobolDescription.Kind kind, byte[] target, CobolDescription.Value value, String[] encoding) {
         CobolDescription.Kind.Is is = kind.is;
-        boolean numeric = is == CobolDescription.Kind.Is.NUMBER || is == CobolDescription.Kind.Is.FLOATING || is == CobolDescription.Kind.Is.POINTER;
+        boolean numeric = is == CobolDescription.Kind.Is.NUMBER || is == CobolDescription.Kind.Is.FLOATING || is == CobolDescription.Kind.Is.POINTER
+                || is == CobolDescription.Kind.Is.OBJECT;
         if (value.isText() && !kind.isNational() && !numeric && !"UTF-8".equals(encoding[0]) && !CobolDescription.isAscii(value.text)) {
             byte[] bytes = textBytes(name, value.text, encoding);
             if (bytes.length > target.length) {
@@ -9774,6 +9766,8 @@ final class CobolSql {
         /** `oracle_binds` of sql.rs: the placeholders of a dynamic SQL statement for Oracle dynamic SQL Method 4, with the name of their indicator if any (Pro*COBOL Programmer's Guide 11-9); and whether it has RETURNING ... INTO, which Method 4 does not support (11-1). */
         static CobolDescription.Pair<List<CobolDescription.Pair<String, String>>, Boolean> oracleBinds(String text) {
             char[] b = text.toCharArray();
+            // The characters which `quoteEnd` looks at are ASCII, so that chars do as code points.
+            int[] units = text.chars().toArray();
             List<CobolDescription.Pair<String, String>> inputs = new ArrayList<>();
             boolean strange = false;
             boolean returning = false;
@@ -9782,19 +9776,7 @@ final class CobolSql {
             while (i < b.length) {
                 char c = b[i];
                 if (c == '\'' || c == '"') {
-                    char quote = c;
-                    i++;
-                    while (i < b.length) {
-                        if (b[i] == quote) {
-                            if (i + 1 < b.length && b[i + 1] == quote) {
-                                i += 2;
-                                continue;
-                            }
-                            i++;
-                            break;
-                        }
-                        i++;
-                    }
+                    i = CobolDatabase.quoteEnd(units, i);
                 } else if (c == '-' && i + 1 < b.length && b[i + 1] == '-') {
                     while (i < b.length && b[i] != '\n') {
                         i++;
@@ -11001,6 +10983,7 @@ final class CobolSql {
             boolean openEsql = s.openEsql != null;
             Long rows = s.rows != null && (openEsql || s.oracle != null) ? Long.valueOf(rowCount(s, null)) : null;
             List<CobolDescription.Pair<Host, CobolDescription.Value>> given = new ArrayList<>();
+            java.util.Map<Host, java.util.TreeSet<Long>> elements = new java.util.IdentityHashMap<>();
             for (CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value> set : a.sets) {
                 CobolDescription.ItemName item = set.first;
                 CobolDescription.Value value = set.second;
@@ -11018,6 +11001,7 @@ final class CobolSql {
                                 : "as " + rows + " elements of the host table are passed to the block (Pro*COBOL Programmer's Guide 10.2, 6-11, 6-12)";
                         throw wrong("this cannot set " + item.text + ", " + what + ": " + shortly(s.text));
                     }
+                    elements.computeIfAbsent(element, x -> new java.util.TreeSet<>()).add(i);
                     given.add(new CobolDescription.Pair<>(element.occurrence(i), value));
                     continue;
                 }
@@ -11037,7 +11021,30 @@ final class CobolSql {
                 }
                 given.add(new CobolDescription.Pair<>(h, value));
             }
+            if (s.oracle != null) {
+                elementsBefore(s, elements, k -> CobolDatabase.onlyGiven(s.text, s.uses.get(k).name), given);
+            }
             return giveBack(s, given);
+        }
+
+        /**
+         * `Executing::elements_before`: into `given`, the elements of host tables which come back NULL with those which an answer of a block
+         * of PL/SQL sets (`set`): where the block only gives the elements of a table values (`onlyGiven`), each before the last which gets
+         * one (Pro*COBOL Programmer's Guide 10.2, 6-10 to 6-13; measured on Oracle Database Free 23.26.4, T0656).
+         */
+        private static void elementsBefore(Sql s, java.util.Map<Host, java.util.TreeSet<Long>> set, java.util.function.IntPredicate onlyGiven,
+                List<CobolDescription.Pair<Host, CobolDescription.Value>> given) {
+            for (int k = 0; k < s.uses.size(); k++) {
+                java.util.TreeSet<Long> of = set.get(s.uses.get(k));
+                if (of == null || !onlyGiven.test(k)) {
+                    continue;
+                }
+                for (long i = 1; i < of.last(); i++) {
+                    if (!of.contains(i)) {
+                        given.add(new CobolDescription.Pair<>(s.uses.get(k).occurrence(i), null));
+                    }
+                }
+            }
         }
 
         /** `Executing::set_by_dynamic_call`: what a block of PL/SQL of dynamic SQL gives back through USING. `false` as with `setByCall`. */
@@ -11046,6 +11053,7 @@ final class CobolSql {
             // A block with host tables, of ARRAYLEN ... EXECUTE (Pro*COBOL Programmer's Guide 10.2, 6-13): its answer sets the elements.
             Long rows = s.rows != null && s.oracle != null ? Long.valueOf(rowCount(s, null)) : null;
             List<CobolDescription.Pair<Host, CobolDescription.Value>> given = new ArrayList<>();
+            java.util.Map<Host, java.util.TreeSet<Long>> elements = new java.util.IdentityHashMap<>();
             for (CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value> set : a.sets) {
                 CobolDescription.ItemName item = set.first;
                 CobolDescription.Value value = set.second;
@@ -11061,6 +11069,7 @@ final class CobolSql {
                     if (i == 0 || i > rows) {
                         throw wrong("this cannot set " + item.text + ", as " + rows + " elements of the host table are passed to the block (Pro*COBOL Programmer's Guide 10.2, 6-11, 6-13): " + shortly(s.text));
                     }
+                    elements.computeIfAbsent(element, x -> new java.util.TreeSet<>()).add(i);
                     given.add(new CobolDescription.Pair<>(element.occurrence(i), value));
                     continue;
                 }
@@ -11089,6 +11098,9 @@ final class CobolSql {
                 }
                 given.add(new CobolDescription.Pair<>(h, value));
             }
+            // The bind variables of the block, each once, are the host variables of USING in their order (9-22).
+            List<String> names = CobolDatabase.bound(text).second;
+            elementsBefore(s, elements, k -> k < names.size() && CobolDatabase.onlyGiven(text, names.get(k)), given);
             return giveBack(s, given);
         }
 
@@ -14487,19 +14499,7 @@ final class CobolSql {
         while (i < b.length) {
             int c = b[i];
             if (c == '\'' || c == '"') {
-                int quote = c;
-                i += 1;
-                while (i < b.length) {
-                    if (b[i] == quote) {
-                        if (i + 1 < b.length && b[i + 1] == quote) {
-                            i += 2;
-                            continue;
-                        }
-                        i += 1;
-                        break;
-                    }
-                    i += 1;
-                }
+                i = CobolDatabase.quoteEnd(b, i);
             } else if (c == '-' && i + 1 < b.length && b[i + 1] == '-') {
                 while (i < b.length && b[i] != '\n') {
                     i += 1;

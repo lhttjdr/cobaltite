@@ -7,7 +7,8 @@
 //! for the licence is in docs/evidence/cics-mq.md, "IBM MQ: the licence of IBM MQ Advanced for
 //! Developers".
 //!
-//! The refusals of the script run everywhere with bash and start nothing. The tests which need
+//! The tests of the refusals of the script need bash and start nothing; they are ignored on
+//! Windows, where `bash` can be that of WSL without a distribution. The tests which need
 //! the queue manager are ignored without one; tools/mq-test.sh runs them with
 //! `--include-ignored`, after tools/mq-qm.sh has set COBALTITE_MQ, COBALTITE_MQ_REDIST and
 //! COBALTITE_MQ_JAVA.

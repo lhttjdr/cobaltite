@@ -1164,7 +1164,7 @@ COBOL 3.2 有自己的 14 个运行时可调参数，见其 System Reference Vol
 - 列表：System Reference Vol 2 p. 19（B2433-90046，BB243390046.15153/19）。
 - `isam_open_key_check=TRUE` 已确定：OPEN 时检查键（p. 19）；固定文件属性冲突使 OPEN 失败（Language Reference p. 58 的 OPEN 规则 6，BB243390047.15064）；键是固定文件属性（术语表 p. 85）；状态为 39（p. 80）；该检查始于 1.3 且 "is configurable"（发行说明 `cobol-3.2-sun/changes.1.html` 的 "ISAM Key Check"）。按这里的 OPEN 执行，给出 39。
 - `isam_open_key_check=FALSE`（默认值）：“Specifies whether or not the key descriptions specified in the program should be verified with those in an existing file during open processing”（p. 19），所以 OPEN 时不核对键。查找了此时 OPEN 和之后的 I/O 如何对待键不符的文件：p. 19、Vol 2 的索引（p. 105，只指向 p. 19）、Language Reference（pp. 58、80、85）和 `changes.1.html` 的 "ISAM Key Check"（只说 1.2.0 不检查定长文件）。都没有说明：这样的 OPEN 被拒绝（T0527），与 NOKEYCHECK（HRCDRHCDIR3Z）相同。
-- `same_proc_excl_detection=TRUE` 已确定：同一运行单元的 OPEN 受到与其他运行单元的 OPEN 相同的检查（`changes.1.html` 和 `cobol-3.2.20-dgux/man2-changes.html` 的 "Detection of multiple OPENs"；User Guide p. 35，BB243390049.15066/35；Vol 1 p. 30，BB243390044.15145/30），即 "file locked"，9/065（User Guide p. 36）。作为这里未实现而拒绝：没有运行单元之间的锁。
+- `same_proc_excl_detection=TRUE` 已确定：同一运行单元的 OPEN 受到与其他运行单元的 OPEN 相同的检查（`changes.1.html` 和 `cobol-3.2.20-dgux/man2-changes.html` 的 "Detection of multiple OPENs"；User Guide p. 35，BB243390049.15066/35；Vol 1 p. 30，BB243390044.15145/30），即 "file locked"，9/065（User Guide p. 36）。作为这里未实现而拒绝：没有运行单元之内的这些检查。
 - `long_filenames=FALSE` 未确定：Vol 1 p. 59（BB243390044.15145/59）对过长的名字只说有 FILE STATUS 时 "a file status error"，没有时致命错误 188；没有状态码。
 - `command_line_linkage=FALSE` 未确定：p. 19 和索引指向的 User Guide p. 18（Passing the Command Line，BB243390049.15066/18）只说明 TRUE 时 Linkage Section 得到什么。
 - `isam_block_size`：p. 19 允许 512、1024、2048 和 4096（2048 时节点为 1536 字节）；Vol 2 p. 54 和 `file.1.html` 只列出 512、1024 和 4096。它只改变磁盘上的内容，所以四个值都接受。
@@ -1645,6 +1645,25 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
   - Google 返回 CAPTCHA（429），DuckDuckGo 返回没有结果的页面。两者都没有绕过。
 - 没有页面说明什么算同一路径。这里指磁盘上的同一文件；设备不算。
 
+<a id="mf-two-runs"></a>
+
+## Micro Focus：两个运行使用同一个相对文件或索引文件（2026-12-26）
+
+手册对每个版本都已说清楚：没有 `SHARING`、`LOCK MODE` 和记录锁指令时，以 `OUTPUT`、`I-O` 或 `EXTEND` 打开的文件是独占的，另一个运行单元的 `OPEN` 状态为 9/065。没有遗留的点，因此没有登记。
+
+- Net Express 3.0、Server Express 1.0 及以后：[同一路径上的两个文件](#mf-one-path-t0641) 的页面。共享模式（HRLHLHCPRO01U019）提到同一运行单元或另一运行单元的文件连接符。
+- Object COBOL 4.1，`fhmusr.htm`：
+  - 6.2.1，Default locking：以 `I-O`、`OUTPUT` 或 `EXTEND` 打开的文件取得独占锁；以 `INPUT` 打开的文件，其他用户可以用 `INPUT` 打开。
+  - 6.2.2，Locking Files：另一用户正在访问文件时，不能以独占方式打开它，状态为 9/065。
+- COBOL 3.2：
+  - 发行说明的 `main.1.html`：没有 `LOCK MODE IS` 时，以 `INPUT` 打开的文件可共享，以 `OUTPUT`、`I-O` 或 `EXTEND` 打开的文件是独占的。
+  - `changes.1.html`，"Detection of multiple OPENs"：在 `same_proc_excl_detection` 之前，只检查来自不同运行单元的请求。可见这些请求一直受检查。
+  - 状态 "file locked"，9/065：User Guide p. 36。
+- `UFI024` 是关于一个运行单元的两个文件，在这里不适用。
+- 级别 10 以前没有自己的页面，但 `changes.1.html` 的同一处说明了 3.2 之前的产品的行为："Previously, requests from a different run unit only were verified."（以前只检查来自不同运行单元的请求）。这就是它们的依据。
+- 使用 `AUTOLOCK`、`FILESHARE` 或 `MS` 时第二个运行得到什么也已确定（记录锁，状态 9/068），但这里没有实现。
+- 没有页面说明、属于 Cobaltite 自身的内容：锁文件的名称，以及无法加锁时的行为。
+
 <a id="micro-focus-call-convention-1024-t0595-2026-12-26"></a>
 
 ## Micro Focus：调用约定 1024（T0595，2026-12-26）
@@ -1659,7 +1678,7 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
   - HRLHLHPDF205（`CALL-CONVENTION`）、HRLHLHPDF804（`CALL`）和 HRLHLHDPF602（首部）。双方约定不同时，COBOL 系统“may become corrupt”（`UCA019`）。对不返回值的程序使用 `GIVING` 是错误（HRLHLHPDF804）；只有调用原型在 `CALL` 有 `RETURNING` 时必须也有（HRLHLHDPF602）。
 - 任意类型的数据项，不带 `DIALECT"RM"` 的程序：sjz1742952238557（日文为 GUID-DE0AF376）：
   - `CALL` 的 `GIVING` 之后，只在 1024 下：“CALL statements must have a numeric RETURNING/GIVING argument. The RM/COBOL feature of any type for RETURNING/GIVING arguments is not supported except when the 1024 call-convention is specified”；
-  - 首部中：“Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)”。日文是“文字データ項目”，即字符数据项，因此不涉及指针和对象引用。在 1024 下拒绝；尚不支持原型（T0657）。
+  - 首部中：“Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)”。日文是“文字データ項目”，即字符数据项，因此不涉及指针和对象引用。在 1024 下拒绝；原型在这里尚不起作用。
 - 标准约定下，首部中 `RETURNING` 的非数字数据项仍然接受。上面这句话讲的是从 RM/COBOL 迁移，其他页面与它不一致：
   - HRLHLHDPF602（更早为 `lrpdf6.htm`、`lhpdf602.htm`），Net Express 3.1 至 5.1、Server Express 2.0 至 5.1、Mainframe Express 2.5 和 3.0、Studio Enterprise Edition 6.0、Enterprise Developer 和 Visual COBOL 2.1 至 11.0（英文和日文）：`RETURNING` 的数据项是连接节中级别 01 或 77 的项，没有 `REDEFINES`，也不是 `USING` 的项。只对 `BY VALUE` 的数据项规定了类和大小（8 字节；较新的手册中 32 位时为 4 字节）。超出系统区的大小可能损坏系统；
   - HRLHLHPDF620S007（Net Express 5.0 的 `lhpdf620.htm`）：返回项之一是组项时，另一个是相同大小的组项或字母数字项。HRLHLHPDF620 说这些规则在 `INVOKE`、函数和带程序原型的 `CALL` 处检查；没有提到调用约定；
@@ -1683,3 +1702,61 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
   - Yahoo! JAPAN：docs.rocketsoftware.com 的“Compiling RM/COBOL Programs Without DIALECT"RM"”和 amc.rocketsoftware.co.jp 的两个目录页；关于库例程只有页面 iik1742952253329；日文只有错误消息的页面；中文没有结果。
   - Bing：没有结果，或结果与 COBOL 无关。
   - Google 返回 CAPTCHA（429），DuckDuckGo 返回图片验证。两者都没有绕过。
+
+<a id="returning-of-a-call-of-a-run-time-routine"></a>
+
+## CALL 运行时例程的 RETURNING
+
+没有一族例程为 `RETURNING` 或 `GIVING` 之后的数据项返回值，所以拒绝该数据项（`UCA040`）。没有页面说明它会有什么内容。
+
+- `CALL`：
+  - HRLHLHPDF804：“It is an error to specify the GIVING phrase for a called program that does not return a value.”
+  - Enterprise COBOL 6.4 Language Reference，`CALL` 的 `RETURNING` 短语：被调用的程序也必须有 `RETURNING`，这样的 `CALL` 不设置 `RETURN-CODE`。
+- 各族例程：
+  - 单元测试例程（GUID-4F11D926、GUID-E42A30E9、GUID-7412461D、GUID-655B7E7E）：语法是带 `USING` 的 `CALL`，没有输出参数（なし）。
+  - DL/I，IMS 10 Application Programming Guide，SC18-9698-01：COBOL 的格式（第 45-48 页）没有返回值，而 C 的格式有 `rc`（第 43-44 页）。使用 `AIBTDLI` 时，返回码是 AIB 的 `AIBRETRN`。
+  - SQLLIB：`RETURN-CODE` 是“unpredictable after any SQL statement or SQLLIB function”（Pro*COBOL Programmer's Guide 10.2，A-2；8.0.5 和 8.1.5，B-3；12.2、19c 和 26ai，A.1.6）。
+  - OpenTP1，3000-3-D55-A0，第 39 页：不设置 `RETURN-CODE`，其值为“不定”；状态码在第一个实参中。
+  - MQI，IBM MQ 9.4 Developing Applications Reference，第 201 页：“No parameter is returned as the value of the function”。第 600 和 602 页对调用有相同的说明。
+  - `X"AF"`，HRCLRHCALL6W：只有 `USING`。
+- 本地手册中有 `CBLTDLI` 和 `AIBTDLI`、但没有提到返回值的页面：Enterprise Developer 11.0 的 GUID-32A6B455 和 GUID-A69C3D03，Visual COBOL 2.3 Update 2 的 GUID-F0C24B4E，FAQ ED02012，以及 CICS TS 5.3 的指南。
+- 网络，用英文、日文和中文检索 `CBLTDLI` 返回的值（其他各族由其手册确定）：
+  - publibfp.dhe.ibm.com：IMS 10 的各手册，上面的一本取自这里。
+  - Yahoo! JAPAN：日文检索有 13 个结果：UIB 的返回码、关于 IMS 应用编程的 PDF、异常终止码。ibm.com/docs 的结果返回 403。英文检索没有结果。
+  - Bing：没有结果，或结果与 DL/I 无关。
+  - 没有回答：Google（CAPTCHA，429）、DuckDuckGo（验证）、Wayback Machine（离线）。
+
+<a id="mf-prototypes"></a>
+## Micro Focus：调用原型和程序原型
+
+Micro Focus 有两种原型。调用原型（`PROGRAM-ID. X IS EXTERNAL.`）检查并补全以其名称或其 `ENTRY` 名称的字面量进行的每个 `CALL`。程序原型（`IS PROTOTYPE`，从级别 12 起）只由 `CALL ... AS` 和 `REPOSITORY` 段使用。
+
+- 语法和位置：HRLHLHPDFX02、HRLHLHPDF101（Server Express 4.0 SP1 的图 `lhpdf111`、`lhpdf112`、`lhpdf119`、`lhpdfx20`）、HRLHLHCPRO01U905。Net Express 3.0 和 3.1 以及 Server Express 1.0、2.0 和 2.2 SP1 的手册没有 `IS PROTOTYPE`。
+- 原型从不执行：HRLHLHPDF601。
+- `CALL` 的规则：HRLHLHDPF602（格式 2）、HRLHLHPDF804、HRLHLHPDF902；例子见 HRLHLHEXAM02、HHCLCHCALL12 至 HHCLCHCALL15 和 HHCLCHCALL17；2.1（英文）、2.3 Update 2、11.0 和 12.0 相同。
+- `PROTOTYPE`：HRCDRHCDIR7K。`REQUIRED`、`OPTIONAL` 和严重级别只在 6.0 起的页面上。
+- 不符合原型是级别 E 的错误（HHCLCHCALL12 中的 `*1059-E`），之后仍然生成代码（Server Express 4.0 SP2 的 `emsynt` 2.1、HRERRHSERR02）。没有页面说明这些代码做什么：`UCA030`。
+- 消息：12.0 手册的 COBCH1056 至 COBCH1061 和 COBCH1964 列出每种不符；COBCH1064“Illegal use of literal”除标题外没有正文。
+- HRLHLHEXAM02 的例 9 对不带 `BY SIZE` 的 `DELIMITED` 把 x"00" 放在 `PIC X(20)` 数据项的末尾；HRLHLHDPF602 的一般规则把它放在最后一个非空格字符之后。这里遵循一般规则。
+- HHCLCHCALL14 的例子写的是不带 `COMP` 的 `caller-value pic x(4)`，而正文说的是 `PIC X(n) COMP` 数据项；这里按正文理解。
+
+没有页面说明以下各点：
+
+- `UCA031`：程序的描述与同一源程序中同名原型不同。ISO/IEC FCD 1989:2001 的 10.5.2 要求签名相同；Micro Focus 只对函数这样说。
+- `UCA032`、`UCA033`：一个名称有两个描述不同的原型；原型在程序之后。没有页面或消息标题禁止同一名称的第二个原型，所以相同的原型算作一个。
+- `UCA034`、`UCA035`：规则没有提到的类的形参，以及数字字面量对应 `BY REFERENCE` 的数字形参。
+- `UCA036`：`DELIMITED` 对应全是空格的内容。
+- `UCA037`：字面量是程序原型的名称。
+- 对调用约定 1024，sjz1742952238557 指的是哪种原型。
+
+检索而没有结果：
+
+- 本地：Server Express 1.0、2.0 和 2.2 SP1 以及 Net Express 3.1 的 `lrpdfx`、`lrpdf2`、`lrpdf6` 和 `lrpdf8`；12.0 中所有含“prototype”的页面；12.0 的 COBCH1056 至 COBCH1064、1698、1871、1956、1964、2398、2400 和 2401，其中大多数除标题外没有正文。
+- docs.rocketsoftware.com 的搜索 API：“program prototype PROGRAM-ID IS PROTOTYPE”、“call prototype IS EXTERNAL”、“COBCH1059 parameter not consistent prototype”、“PROTOTYPE directive REQUIRED”：只有上述页面。另外三个关于未决点的查询没有可读的结果。
+- amc.rocketsoftware.co.jp：Visual COBOL 2.3 Update 2 的 HHCLCHCALL12 至 15 和 17 可以取得；没有 HHCLCHCALL16。microfocus.com：`sx51` 的 `prcall` 返回 404，`vc50` 的 GUID-B9DF8B87 返回 444。
+- Wayback Machine：supportline.microfocus.com 有 Mainframe Express 3.0、Net Express 5.0、Object COBOL 4.1 和 Server Express 2.0 至 5.0 的 `lhexam02`、`lhpdf101`、`lhpdf602`、`emsynt` 和 `prcall`；documentation.microfocus.com（2013）有 Enterprise Developer 英文版的 HHCLCHCALL12 至 15 和 17、HRLHLHDPF602、HRLHLHEXAM01 和 HRLHLHEXAM02，没有 HHCLCHCALL16。打开了 Server Express 5.0 的 `prcall` 和 HHCLCHCALL12 至 15：内容与上述页面相同，没有提到未决点。
+- 网络，英文、日文和中文：
+  - Google 返回 CAPTCHA（429），DuckDuckGo 返回图片验证。两者都没有绕过。
+  - Bing：结果与查询无关，或与 COBOL 无关。
+  - Yahoo! JAPAN：只有已知的页面；中文只有 amc.rocketsoftware.co.jp 的 HRLHLHEXAM01。
+  - community.rocketsoftware.com：没有可读的结果。

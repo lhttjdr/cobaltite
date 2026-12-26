@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 401 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 80, `UCI` 43, `UDI` 48, `UDT` 10, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 8, `UFI` 10, `UTP` 21; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place: registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 411 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 81, `UCI` 43, `UDI` 48, `UDT` 10, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 17, `UFI` 10, `UTP` 21; see [Registered points](#registered-points)); the places that meet them ask the resolver. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -199,6 +199,15 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UCA020` | `unspecified.calls.returning-address-1024-mf` | unknown | MF | refuse |
 | `UCA021` | `unspecified.calls.run-time-system-1024-mf` | unknown | MF | refuse |
 | `UCA022` | `unspecified.calls.returning-beyond-system-area-mf` | undefined | MF | refuse |
+| `UCA030` | `unspecified.calls.prototype-mismatch-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA031` | `unspecified.calls.prototype-and-definition-differ-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA032` | `unspecified.calls.several-prototypes-of-a-name-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA033` | `unspecified.calls.prototype-after-a-program-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA034` | `unspecified.calls.prototype-parameter-class-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA035` | `unspecified.calls.prototype-numeric-literal-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA036` | `unspecified.calls.delimited-only-spaces-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA037` | `unspecified.calls.literal-of-a-program-prototype-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA040` | `unspecified.calls.returning-from-run-time-routine-mf` | undefined | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -528,6 +537,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ111` | `unspecified.sql.openesql-init-later-start` | unknown | MF | refuse |
 | `USQ112` | `unspecified.sql.openesql-call-result-set-without-cursor` | unknown | MF | refuse |
 | `USQ113` | `unspecified.sql.openesql-level-49-unknown-parameter` | unknown | MF | refuse, unguaranteed |
+| `USQ114` | `unspecified.sql.openesql-close-of-call-not-one-row` | unknown | MF | refuse |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -601,6 +611,20 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `UCA021`: 1024 between a program and the run-time system: a `CALL` of a routine for unit tests, DL/I, Pro*COBOL, OpenTP1 or the MQI or of `X"AF"`, `INVOKE` with `RETURNING`, and a method, a program for CICS or one which an entryCallback calls with `RETURNING` in its header. Of all routines the page of 12.0 names only the XML Extensions and those compatible with RM/COBOL (iik1742952253329); sjz1742952238557 adds that `CALL "SYSTEM"` is compatible with RM/COBOL only with 1024. No level accepts it.
   - A `CALL` by a literal is refused before the run, one of a name in an item or of a pointer where it is executed. Java refuses every program with the convention 1024.
 - `UCA022` (ledger T0661, MF): an item after `RETURNING` or `GIVING` of a `CALL` with the standard call convention which is not a number and is larger than the system area, 4 bytes, or 8 with addresses of 8 bytes. The system "may" become "catastrophically corrupt" then (HRLHLHDPF602), so no level accepts it. It is refused before the run, whatever the `CALL` calls. What runs is in [execution.md](dialects/compatibility/execution.md#by-value-and-returning); the search is in [evidence](evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26).
+- `UCA030` to `UCA037` (MF): call prototypes. What runs is in [execution.md](dialects/compatibility/execution.md#call-prototypes-of-micro-focus); the search is in [evidence](evidence/README.md#mf-prototypes). They are decided before anything runs, but for `UCA036` with an item, whose value is known where the `CALL` is executed. `measured` refuses, as no source may be measured for MF. With `unguaranteed`, with a warning:
+  - `UCA030`, a `CALL` which does not fit its prototype (HRLHLHDPF602, HRLHLHCPRO01U905): it is executed as it is written, and takes nothing from the prototype.
+  - `UCA031`, a program or an `ENTRY` of the source which is not described as its prototype: they are not compared; the `CALL` follows the prototype.
+  - `UCA032`, several prototypes of the name which a `CALL` has and which do not all describe the same: the first counts. Those which describe the same, as of a copybook copied twice, count as one.
+  - `UCA033`, a prototype after another program, while prototypes "must precede all other types of source units" (HRLHLHPDF101): it counts as if it came first.
+  - `UCA034`, an argument for a parameter of a class which the rules do not name, such as alphabetic or national (HRLHLHCLANU034), which is not described as the parameter: it is not checked.
+  - `UCA035`, a numeric literal for a numeric parameter other than a binary integer `BY VALUE` of its size (HRLHLHEXAM02): it is passed as without a prototype.
+  - `UCA036`, an argument of nothing but spaces for a `DELIMITED` parameter without `BY SIZE`: x"00" is its first character.
+  - `UCA037`, a `CALL` with a literal, without `AS`, of a name which only a program prototype (`IS PROTOTYPE`) has (HRLHLHPDF804, HRLHLHPDFX02): it is not checked.
+  - Tests: `crates/cobaltite-interp/tests/micro_focus_prototypes.rs`, one for each code.
+- `UCA040` (MF): an item after `RETURNING` or `GIVING` of a `CALL` of a routine of the run-time system which gives no value back. "It is an error to specify the GIVING phrase for a called program that does not return a value" (HRLHLHPDF804), and no page tells what the item then holds. The search is in [evidence](evidence/README.md#returning-of-a-call-of-a-run-time-routine).
+  - The routines: those for unit tests, DL/I, the SQLLIB of Pro*COBOL, OpenTP1, the MQI, and `X"AF"`. It counts for the programs of every dialect which call them.
+  - Refused by default where the `CALL` is executed, before the routine does anything; `CALL X"AF"` before the run.
+  - `unguaranteed` leaves the item as it is, as if the `CALL` had no `RETURNING`, with a warning. Compiled programs and Java do the same, and tell the warning when the run ends.
 - `UCI001` to `UCI052` (CICS, ledger T0368): no level accepts them, as no source may be measured for CICS and none has a recorded choice. The search of each is in [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles).
   - The places found while running decide without the policy of the program, which gives the same refusal at every level; those found when lowering (`UCI051`, `UCI052`) use it.
   - With `--unspecified unguaranteed` (or `measured`) a CICS point still refuses: a place found while running gives the text of level `refuse`, one found when lowering says that the level was asked but no choice is recorded (or no source may be measured), and both end with "no level accepts it" (`cics_points_are_refused_at_every_level`).
@@ -730,7 +754,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 
 ## Points of EXEC SQL
 
-26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (ledger T0380, below). `USQ051` (ledger T0387) and `USQ052` (ledger T0408) came later and have values too (below); `USQ053` (ledger T0445) came later still and has none, and `USQ054` (ledger T0445) has a value for `unguaranteed` only; `USQ055` (ledger T0144, OpenESQL through ODBC) has a value for `unguaranteed` only, as have `USQ058` and `USQ059` (ledger T0509, OpenESQL through ODBC) and `USQ063` and `USQ064` (ledger T0510, dynamic SQL of OpenESQL through ODBC; `USQ065` of the same task has none), and `USQ072` (ledger T0511, SET CONNECTION to a name of no connection), and `USQ074` and `USQ075` (ledger T0529, DESCRIBE of OpenESQL through ODBC), and `USQ076` (ledger T0532, SQLERRD(5) of Pro\*COBOL, the offset of a parse error), and `USQ079` (ledger T0545, the option of the driver which SCROLL or OPTIMISTIC of OpenESQL picks); `USQ056` (ledger T0455, a text bind cut by the PL/SQL interpreter) has a measured value. `USQ060` to `USQ062` (ledger T0508) have values measured on Oracle Database Free (below), and so has `USQ068` (ledger T0535, a national bind cut by the database). `USQ070` (ledger T0518, a RAW shorter than a fixed RAW host variable) and `USQ078` (ledger T0541, the rest of the data of a VARRAW after fewer bytes) have none, nor have `USQ081` to `USQ088` (ledger T0512, OpenESQL through ODBC), `USQ089` (ledger T0576, FETCH into host tables of OpenESQL), `USQ090` (ledger T0580, a host table in USING of OPEN of OpenESQL) and `USQ091` and `USQ092` (ledger T0624, SET of a host variable to OPTION and GET DIAGNOSTICS of OpenESQL); `USQ094` (ledger T0624, the message of GET DIAGNOSTICS after a statement which ended well) takes spaces at `unguaranteed`. `USQ095` (ledger T0632, an indicator of Method 4 which is no 2-byte binary), `USQ096` (ledger T0634, a VARCHAR of a block whose length field is short) and `USQ097` (ledger T0648, a number beyond the PICTURE of a COMP host variable) have a value for `unguaranteed` only. `USQ098`, `USQ099` and `USQ101` (ledger T0637, SET OPTION of dates and times, and ROW_NUMBER of GET DIAGNOSTICS) and `USQ103` (ledger T0601, FOR of 0 or less) and `USQ113` (ledger T0616, a group at level 49 for a parameter of unknown type) have a value for `unguaranteed` only; `USQ100` and `USQ102` (ledger T0637) have none, nor have `USQ110` (ledger T0616, a group at level 49 whose bytes are no text) and `USQ111` and `USQ112` (ledger T0513, `INIT` of a later program and a result set without a cursor).
+26 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047` (ledger T0362); `USQ013` is retired. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (ledger T0380, below). `USQ051` (ledger T0387) and `USQ052` (ledger T0408) came later and have values too (below); `USQ053` (ledger T0445) came later still and has none, and `USQ054` (ledger T0445) has a value for `unguaranteed` only; `USQ055` (ledger T0144, OpenESQL through ODBC) has a value for `unguaranteed` only, as have `USQ058` and `USQ059` (ledger T0509, OpenESQL through ODBC) and `USQ063` and `USQ064` (ledger T0510, dynamic SQL of OpenESQL through ODBC; `USQ065` of the same task has none), and `USQ072` (ledger T0511, SET CONNECTION to a name of no connection), and `USQ074` and `USQ075` (ledger T0529, DESCRIBE of OpenESQL through ODBC), and `USQ076` (ledger T0532, SQLERRD(5) of Pro\*COBOL, the offset of a parse error), and `USQ079` (ledger T0545, the option of the driver which SCROLL or OPTIMISTIC of OpenESQL picks); `USQ056` (ledger T0455, a text bind cut by the PL/SQL interpreter) has a measured value. `USQ060` to `USQ062` (ledger T0508) have values measured on Oracle Database Free (below), and so has `USQ068` (ledger T0535, a national bind cut by the database). `USQ070` (ledger T0518, a RAW shorter than a fixed RAW host variable) and `USQ078` (ledger T0541, the rest of the data of a VARRAW after fewer bytes) have none, nor have `USQ081` to `USQ088` (ledger T0512, OpenESQL through ODBC), `USQ089` (ledger T0576, FETCH into host tables of OpenESQL), `USQ090` (ledger T0580, a host table in USING of OPEN of OpenESQL) and `USQ091` and `USQ092` (ledger T0624, SET of a host variable to OPTION and GET DIAGNOSTICS of OpenESQL); `USQ094` (ledger T0624, the message of GET DIAGNOSTICS after a statement which ended well) takes spaces at `unguaranteed`. `USQ095` (ledger T0632, an indicator of Method 4 which is no 2-byte binary), `USQ096` (ledger T0634, a VARCHAR of a block whose length field is short) and `USQ097` (ledger T0648, a number beyond the PICTURE of a COMP host variable) have a value for `unguaranteed` only. `USQ098`, `USQ099` and `USQ101` (ledger T0637, SET OPTION of dates and times, and ROW_NUMBER of GET DIAGNOSTICS) and `USQ103` (ledger T0601, FOR of 0 or less) and `USQ113` (ledger T0616, a group at level 49 for a parameter of unknown type) have a value for `unguaranteed` only; `USQ100` and `USQ102` (ledger T0637) have none, nor have `USQ110` (ledger T0616, a group at level 49 whose bytes are no text) and `USQ111` and `USQ112` (ledger T0513, `INIT` of a later program and a result set without a cursor) and `USQ114` (`CLOSE` of a call which gives other than one row).
 
 - The texts stay those of the place; the registry adds its text in brackets.
 - Rust and Java decide alike. `cobaltite-ir` puts the levels which the policy of the source file gives the `USQ` points into each statement (`Sql::unspecified`). `cobaltite-description` (interpreter and compiled programs) and `CobolSql.java` ask the registry with them.
@@ -1073,6 +1097,13 @@ All of them are refused before a host variable gets anything, but `WHENEVER`, wh
 - A static statement without `ALLOWNULLCHAR` sends the text as `VARCHAR` at every level and is no part of the point.
 - Test: `level_49_text_of_unknown_type_through_odbc_usq113_xmk1742952487196` (crates/cobaltite-interp/tests/sql, `kind = "mysql"` against PostgreSQL, default level, `measured` and `unguaranteed`).
 
+`USQ114`: `CLOSE` of the cursor of a call which gives no row, or more than one, for the return value and the output parameters. `CLOSE` updates their host variables (OPEN, HRDBRHESQL0L of Visual COBOL 11.0), and no page says what they get then.
+
+- With PostgreSQL such a call is one of a function which returns a set: the values come in the row of the call.
+- It is refused at `CLOSE`, at every level, before a host variable gets anything from `CLOSE`. `FETCH` reads the rows before. What the function changed is rolled back without `AUTOCOMMIT`; with it the `CLOSE` of such a cursor is refused anyway.
+- There is no value: the first row, the last one, NULL, no change and an error would each be a guess.
+- Test: `close_of_a_call_with_other_than_one_row_through_odbc_usq114_hrdbrhesql0l` (crates/cobaltite-interp/tests/sql, PostgreSQL, default level and `unguaranteed`).
+
 `USQ090` (ledger T0580): a host table in `USING` of `OPEN` of OpenESQL. Host arrays are for the input of `INSERT`, `UPDATE` and `DELETE`, `INTO` of `SELECT` and `FETCH`, and "multiple CALL, EXECUTE, INSERT, or UPDATE operations" (ホスト配列, BKDBDBHOSTU002 of Visual COBOL 11.0); `OPEN` has no `FOR`, and its page does not say what a table in its `USING` does (xth1742952515813 of 12.0, HRDBRHESQL0L of 11.0).
 
 - Refused when the program is lowered, before anything runs, with a database through ODBC as without.
@@ -1224,10 +1255,10 @@ The three must do the same at every level.
 
 ## Inventory
 
-[unspecified-inventory.tsv](unspecified-inventory.tsv) has 655 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
+[unspecified-inventory.tsv](unspecified-inventory.tsv) has 665 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
 
-- 447 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 166 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0511, 1 by T0525, 1 by T0518, 2 by T0503, 2 by T0529, 1 by T0532, 1 by T0535, 5 by T0543, 1 by T0541, 5 by T0589, 1 by T0603, 6 by T0607, 10 by T0609, 3 by T0604, 2 by T0596, 1 by T0545, 3 by T0624, 1 by T0575, 1 by T0561, 5 by T0640, 1 by T0641, 1 by T0632, 1 by T0634, 1 by T0648, 1 by T0601, 2 by T0616, 2 by T0513, 4 by T0595, 1 by T0661, 36 by T0637, 31 of them for points which had none).
-- Classes are first guesses: 57 `undefined`, 7 `unspecified`, 591 `unknown`.
+- 447 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 176 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0511, 1 by T0525, 1 by T0518, 2 by T0503, 2 by T0529, 1 by T0532, 1 by T0535, 5 by T0543, 1 by T0541, 5 by T0589, 1 by T0603, 6 by T0607, 10 by T0609, 3 by T0604, 2 by T0596, 1 by T0545, 3 by T0624, 1 by T0575, 1 by T0561, 5 by T0640, 1 by T0641, 1 by T0632, 1 by T0634, 1 by T0648, 1 by T0601, 2 by T0616, 2 by T0513, 4 by T0595, 1 by T0661, 8 for `UCA030` to `UCA037`, 1 for `UCA040`, 1 for `USQ114`, 36 by T0637, 31 of them for points which had none).
+- Classes are first guesses: 58 `undefined`, 7 `unspecified`, 600 `unknown`.
 - Every registered point has a row, under its code or under the proposed one whose status names it (test `every_point_has_a_row_in_the_inventory`, crates/cobaltite-rules).
 - Codes are proposals. The registry task merges places that are one point, such as the same check in the interpreter and in compiled programs.
 
@@ -1238,7 +1269,7 @@ The three must do the same at every level.
 | `UDT` | 50 | 6 undefined, 44 unknown | 3 GnuCOBOL |
 | `UNC` | 20 | 1 undefined, 19 unknown | none |
 | `UFI` | 24 | 6 undefined, 18 unknown | none |
-| `UCA` | 22 | 3 undefined, 1 unspecified, 18 unknown | none |
+| `UCA` | 31 | 4 undefined, 1 unspecified, 26 unknown | none |
 | `UCB` | 10 | 10 unknown | none |
 | `UDI` | 68 | 5 undefined, 63 unknown | none |
 | `USC` | 47 (12 found by T0365) | 47 unknown | 14 GnuCOBOL |

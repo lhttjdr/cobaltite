@@ -765,6 +765,97 @@ fn call_convention_1024_refused_when_compiling_hhmxchmixl19_uca018_to_uca021() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// UCA040: an item after RETURNING or GIVING of a CALL of DL/I (IMS 10 Application Programming Guide, SC18-9698-01, pp. 45-48)
+/// or of SQLLIB (Pro*COBOL Programmer's Guide 10.2, A-2), which give no value back (HRLHLHPDF804): the compiled program ends
+/// at the CALL with the text of `run`, for a name in an item too. Where `unguaranteed` accepts it both go on, the item keeps
+/// its value, and both tell the same warning when the run ends. An item is not touched without the phrase.
+#[test]
+fn returning_of_routines_of_the_run_time_system_uca040_hrlhlhpdf804_sc18_9698_01_a_2() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("returning-routines-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let fixed = |lines: &[&str]| lines.iter().map(|l| format!("       {l}\n")).collect::<String>();
+    let source = |call: &str, phrase: &str| {
+        fixed(&["IDENTIFICATION DIVISION.", "PROGRAM-ID. M.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 GU PIC X(4) VALUE 'GU'.", "01 AREA1 PIC X(10).",
+            "01 LEN PIC S9(9) COMP VALUE 1794.", "01 PRE PIC S9(9) COMP.", "01 SCA PIC S9(9) COMP.", "01 R PIC 9(4) VALUE 7.", "01 NAM PIC X(8) VALUE 'CBLTDLI'.",
+            "LINKAGE SECTION.", "01 PCB PIC X(36).", "PROCEDURE DIVISION.", "    ENTRY 'DLITCBL' USING PCB.", "    DISPLAY 'start'", call, phrase,
+            "    DISPLAY 'after ' R", "    STOP RUN."])
+    };
+    let input = work.join("in.toml");
+    fs::write(&input, "format = 1\n[[ims.pcbs]]\ntype = \"db\"\nname = \"SHOP\"\ndatabase = \"SHOPDB\"\nprocopt = \"AP\"\n[[ims.databases]]\nname = \"SHOPDB\"\norganization = \"HIDAM\"\n\
+        segments = [{ name = \"CUST\", length = 10, key = { name = \"CUSTNO\", start = 1, length = 3 } }]\nrecords = [[\"CUST\", \"001ALICE  \"]]\n").unwrap();
+    let dli = "the format of the calls of DL/I for COBOL has none";
+    let oracle = "what a function of SQLLIB leaves in RETURN-CODE is unpredictable";
+    let cases = [
+        ("    CALL 'CBLTDLI' USING GU PCB AREA1", "CBLTDLI", dli, false),
+        ("    CALL NAM USING GU PCB AREA1", "CBLTDLI", dli, false),
+        ("    CALL 'SQLPRC' USING LEN PRE SCA", "SQLPRC", oracle, true),
+    ];
+    let phrases = ["        RETURNING R", "        GIVING R", ""];
+    let levels: [&[&str]; 3] = [&[], &["--unspecified", "measured"], &["--unspecified", "UCA040=unguaranteed"]];
+    let all: Vec<_> = (0..cases.len()).flat_map(|c| (0..phrases.len()).flat_map(move |p| (0..levels.len()).map(move |l| (c, p, l)))).collect();
+    let wrong: Vec<String> = parallel::each(&all, || (), |_, &(c, p, l)| {
+        let ((call, name, why, has_sql), phrase, level) = (cases[c], phrases[p], levels[l]);
+        let (file, program) = (work.join(format!("c{c}-{p}-{l}.cbl")), work.join(format!("c{c}-{p}-{l}")));
+        fs::write(&file, source(call, phrase)).unwrap();
+        let sql: &[&str] = if has_sql { &["--sql", "oracle"] } else { &[] };
+        let compiled = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).args(sql).args(level).arg(&file).arg("-o").arg(&program).output().unwrap();
+        if !compiled.status.success() {
+            return Some(format!("{call} {phrase} {level:?}: not compiled\n{}", shown(&compiled)));
+        }
+        let executed = Command::new(&program).env("COBALTITE_INPUT", &input).stdin(Stdio::null()).output().unwrap();
+        let ran = cobaltite().arg("run").arg("--input").arg(&input).args(["--dialect", "MF"]).args(sql).args(level).arg(&file).stdin(Stdio::null()).output().unwrap();
+        let lines = |o: &Output| String::from_utf8_lossy(&o.stdout).lines().map(str::to_string).collect::<Vec<_>>();
+        let has = |o: &Output, text: &str| String::from_utf8_lossy(&o.stderr).contains(text);
+        let place = format!("R after RETURNING of CALL {name:?}, a routine of the run-time system, which gives no value back: ");
+        let went_on = |o: &Output| o.status.success() && lines(o) == ["start", "after 0007"];
+        let ended = |o: &Output, text: &str| !o.status.success() && lines(o) == ["start"] && has(o, &format!("{place}{text}"));
+        let warnings = |o: &Output| String::from_utf8_lossy(&o.stderr).lines().filter(|l| l.starts_with("warning: UCA040 ") && l.ends_with(" (reached 1 times)")).map(str::to_string).collect::<Vec<_>>();
+        let is_right = match (phrase.is_empty(), l) {
+            (true, _) => went_on(&ran) && went_on(&executed) && !has(&ran, "UCA040") && !has(&executed, "UCA040"),
+            (false, 2) => went_on(&ran) && went_on(&executed) && warnings(&ran).len() == 1 && warnings(&executed) == warnings(&ran),
+            (false, _) => [&ran, &executed].iter().all(|o| ended(o, why) && has(o, "(UCA040 unspecified.calls.") && has(o, "measured was asked") == (l == 1)),
+        };
+        (!is_right).then(|| format!("{call} {phrase} {level:?}: run\n{}\ncompiled\n{}", shown(&ran), shown(&executed)))
+    }).into_iter().flatten().collect();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The warning of UCA040 (HRLHLHPDF804; Pro*COBOL Programmer's Guide 10.2, A-2) where a run-time error ends the run after the
+/// CALL: the error first, then the warning, once, as `run` tells them, with the same exit code.
+#[test]
+fn warning_uca040_before_a_run_time_error_hrlhlhpdf804_a_2() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("returning-then-error-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. M.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 LEN PIC S9(9) COMP VALUE 1794.", "01 PRE PIC S9(9) COMP.",
+        "01 SCA PIC S9(9) COMP.", "01 R PIC 9(4) VALUE 7.", "PROCEDURE DIVISION.", "    CALL 'SQLPRC' USING LEN PRE SCA", "        RETURNING R", "    DISPLAY 'after ' R",
+        "    CALL 'NOSUCH'", "    DISPLAY 'not here'", "    STOP RUN."];
+    let (file, program) = (work.join("m.cbl"), work.join("m"));
+    fs::write(&file, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+    let words = ["--dialect", "MF", "--sql", "oracle", "--unspecified", "UCA040=unguaranteed"];
+    let compiled = cobaltite().arg("compile").args(options).args(words).arg(&file).arg("-o").arg(&program).output().unwrap();
+    assert!(compiled.status.success(), "{}", shown(&compiled));
+    let executed = Command::new(&program).stdin(Stdio::null()).output().unwrap();
+    let ran = cobaltite().arg("run").args(words).arg(&file).stdin(Stdio::null()).output().unwrap();
+    let told = |o: &Output| String::from_utf8_lossy(&o.stderr).lines().filter(|l| l.contains("there is no program") || l.contains("UCA040")).map(str::to_string).collect::<Vec<_>>();
+    for o in [&ran, &executed] {
+        let told = told(o);
+        assert_eq!(String::from_utf8_lossy(&o.stdout).lines().collect::<Vec<_>>(), ["after 0007"], "{}", shown(o));
+        assert!(o.status.code() == Some(3) && told.len() == 2, "{}", shown(o));
+        assert!(told[0].contains("there is no program") && told[1].starts_with("warning: UCA040 ") && told[1].ends_with(" (reached 1 times)"), "{}", shown(o));
+    }
+    assert_eq!(told(&ran), told(&executed));
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// The call convention 1024: a CALL of a name in an item, of a procedure pointer or of an entry point is decided where it is
 /// executed, also when a level accepts UCA018: compiled programs show what `run` shows until then and end with the same text,
 /// at the default and at another level. UCA018 and UCA019 (HRLHLHPDF804, HRLHLHDPF602), and UCA021 for "invoke" of an
@@ -1198,5 +1289,37 @@ fn spzero_is_not_supported() {
     let errors = String::from_utf8_lossy(&o.stderr);
     assert!(errors.contains("not supported when compiling: SPZERO of Micro Focus, by which statements take spaces in numeric items of USAGE DISPLAY as zeros (HRCDRHCDIR64)"), "{errors}");
     assert!(!program.exists());
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// A CALL which does not fit its call prototype, the point UCA030 (HRLHLHDPF602, HRLHLHCPRO01U905), is not compiled at the default and with
+/// `measured`; with `unguaranteed` the program does what `run` does. What a CALL takes from its prototype in a compiled program is in
+/// `call-prototypes-mf.cbl`.
+#[test]
+fn a_mismatch_with_a_prototype_is_not_compiled_uca030_hrlhlhdpf602() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("prototypes-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let lines = ["PROGRAM-ID. S IS EXTERNAL.", "DATA DIVISION.", "LINKAGE SECTION.", "01 L PIC 9(4).", "PROCEDURE DIVISION USING L.", "END PROGRAM S.",
+        "IDENTIFICATION DIVISION.", "PROGRAM-ID. M.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 X PIC X(4) VALUE \"0034\".",
+        "PROCEDURE DIVISION.", "    DISPLAY \"start\"", "    CALL \"S\" USING X", "    STOP RUN.", "END PROGRAM M.",
+        "IDENTIFICATION DIVISION.", "PROGRAM-ID. S.", "DATA DIVISION.", "LINKAGE SECTION.", "01 L PIC 9(4).", "PROCEDURE DIVISION USING L.", "    DISPLAY L", "    GOBACK.", "END PROGRAM S."];
+    let (file, program) = (work.join("p.cbl"), work.join("p"));
+    fs::write(&file, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+    let compile = |level: &str| cobaltite().arg("compile").args(options).args(["--dialect", "MF", "--unspecified", level]).arg(&file).arg("-o").arg(&program).output().unwrap();
+    for level in ["refuse", "measured"] {
+        let o = compile(level);
+        let errors = String::from_utf8_lossy(&o.stderr);
+        assert_eq!(o.status.code(), Some(1), "{level}: {}", shown(&o));
+        assert!(errors.contains("the CALL of S does not fit its call prototype: X is not described as the parameter L") && errors.contains("(UCA030 unspecified.calls."), "{level}: {errors}");
+        assert!(!program.exists(), "{level}");
+    }
+    let o = compile("UCA030=unguaranteed");
+    assert_eq!(o.status.code(), Some(0), "{}", shown(&o));
+    let ran = Command::new(&program).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+    assert_eq!((ran.status.code(), &*ran.stdout), (Some(0), &b"start\n0034\n"[..]), "{}", shown(&ran));
     fs::remove_dir_all(&work).unwrap();
 }

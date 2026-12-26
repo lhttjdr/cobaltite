@@ -2,7 +2,7 @@
 //! interpreter does. As for EXEC CICS, the code gives with each command a function of its own,
 //! `@dli<n>`, which finds where an option of it is when the runtime uses it.
 
-use cobaltite_ir::{Argument, BlockId, Dli, DliValue, Expression, Operand, Place};
+use cobaltite_ir::{Argument, BlockId, Dli, DliValue, Expression, Operand, Place, Returning};
 use cobaltite_native::cics::{CicsPlace, Compiled, NameOf, NumberOf};
 use cobaltite_native::dli::DliMeta;
 use cobaltite_runtime::dli::{Command, Condition, Segment, Value};
@@ -126,11 +126,12 @@ impl Gen<'_> {
     /// A CALL of a program which is not there, whose name is at `name`, `length` bytes: if it is
     /// one of DL/I, as the interpreter's `call_dli` tells, the runtime does it and the program
     /// goes on to `then`; else the code after this is for the other calls.
-    pub(super) fn dli_call(&mut self, name: &str, length: &str, arguments: &[Argument], then: BlockId) {
+    pub(super) fn dli_call(&mut self, name: &str, length: &str, arguments: &[Argument], returning: Option<&Returning>, then: BlockId) {
         let (yes, no) = (self.label(), self.label());
         let is = self.call("i1", "cbl_is_dli", &format!("ptr %ctx, ptr {name}, i64 {length}"));
         self.line(format!("br i1 {is}, label %{yes}, label %{no}"));
         self.start(&yes);
+        self.returning_from(name, length, returning);
         self.eib_outside(false, name, length, false, arguments);
         // A count of the rest can come first, as a binary fullword.
         let (number, rest) = match arguments.split_first() {

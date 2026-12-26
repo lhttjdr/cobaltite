@@ -507,13 +507,13 @@ impl Translator<'_> {
         Ok(match &self.ir.files[file].assigned {
             name @ Operand::Item(_) => {
                 let chars = self.text(name, 1)?.code;
-                format!("{code}.named({})", self.name_in_item(&chars, crate::encoded::Named::File(self.ir.files[file].windows), &self.ir.files[file].name)?)
+                format!("{code}.named({})", self.name_in_item(&chars, crate::encoded::Named::File, &self.ir.files[file].name)?)
             }
-            // On UNIX its bytes go to the file system, which `Cobol.fileName` checks: see `encoded.rs`. In ISO-2022-JP a
+            // On UNIX its bytes go to the file system, which `Cobol.toSystem` checks: see `encoded.rs`. In ISO-2022-JP a
             // character beyond ASCII is bytes of ASCII after an escape sequence (WHATWG Encoding Standard 12.2.1), which
             // `Cobol.nameOf` cannot read: refused there, as the interpreter gives the file system those bytes.
             Operand::Text(name) if !name.is_ascii() || name.contains(&0x1B) => {
-                let named = crate::encoded::Named::File(self.ir.files[file].windows);
+                let named = crate::encoded::Named::File;
                 format!("{code}.named({})", self.name_in_item(&quoted(name), named, &self.ir.files[file].name)?)
             }
             _ => code,

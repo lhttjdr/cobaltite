@@ -159,6 +159,7 @@ fn program(
         calls: Vec::new(),
         entries: Vec::new(),
         pending: Vec::new(),
+        prototyped: HashMap::new(),
         issues: Vec::new(),
         gaps: Vec::new(),
         utf32_alphabets: Vec::new(),
@@ -239,7 +240,7 @@ fn program(
     // [MF] The entries of a call prototype without the header of the data division or of a section:
     // the TYPEDEFs of sample.cpy, the example of call prototypes (HRLHLHEXAM02 of 3.0 to 11.0,
     // HRLHLHEXAM01 of the Japanese 2.1 to 2.3 Update 2, lhexam02 of Server Express 4.0 SP2). A prototype
-    // is never run (cobaltite_ir lowers only programs), so the section only places them; what counts is
+    // is never run (cobaltite_ir leaves it out), so the section only places them; what counts is
     // that their names are defined, for the prototype and for the programs after it (HRLHLHPDF40P).
     let prototype = if unit.is_node_named("callPrototypeDefinition") { Some(unit.clone()) } else { unit.child_named("callPrototypeDefinition") };
     if let Some(prototype) = prototype {

@@ -1,0 +1,345 @@
+# The releases of Micro Focus: products, and levels of the directive MFLEVEL (LANGLEVEL, HRCDRHCDIR4E).
+#
+# The format, which all files of this folder have:
+# - `latest`: what `MF` alone means.
+# - `[release."<name>"]`: one release, as after the colon in `MF:2.3U2`; the oldest first, as they are listed.
+#   - `parent`: the release before it on its line, which is above it here. Only the first has none.
+#   - `level`: its level of MFLEVEL, by the page of that directive (HRCDRHCDIR4E of 2.2 Update 2 and 11.0) and by
+#     the highest level in its table of reserved words (lrares, lhares01, HRLHLHARES01U005).
+#   - `words`: that table, a file of crates/cobaltite-grammars/words/mf. Tables which are the same are one file.
+#   - `title`: what the product is called, as messages name it.
+#   - `stands-for`: the name is only another one for that release.
+#
+# Two lines come from Object COBOL 4.1: Net Express and Server Express. The products of one level whose tables do not
+# agree are releases apart (docs/dialects/dialect-versions.md).
+
+format = 1
+vendor = "MF"
+latest = "12.0"
+
+# Levels 1 to 9 have no product here. They take the table of Appendix D of the Language Reference of Micro Focus COBOL
+# for UNIX, as HP printed it for MPE/iX 5.0 (pp. 81 to 83), whose column MF gives the level of MF(1) to MF(10) at which
+# each word is reserved. It agrees with that of Object COBOL 4.1 on these levels but for MODIFIED, which it does not
+# reserve, and RIGHT-JUSTIFY, which it marks MF without a number and is here at 3, as LEFT-JUSTIFY is in it and both are
+# in Object COBOL 4.1.
+
+[release."1"]
+level = 1
+words = "MPE5.0"
+
+[release."2"]
+parent = "1"
+level = 2
+words = "MPE5.0"
+
+[release."3"]
+parent = "2"
+level = 3
+words = "MPE5.0"
+
+[release."4"]
+parent = "3"
+level = 4
+words = "MPE5.0"
+
+[release."5"]
+parent = "4"
+level = 5
+words = "MPE5.0"
+
+[release."6"]
+parent = "5"
+level = 6
+words = "MPE5.0"
+
+[release."7"]
+parent = "6"
+level = 7
+words = "MPE5.0"
+
+[release."8"]
+parent = "7"
+level = 8
+words = "MPE5.0"
+
+[release."9"]
+parent = "8"
+level = 9
+words = "MPE5.0"
+
+# Micro Focus COBOL 3.2 (1994, UNIX; 3.2J is its Japanese edition). MF(10): "additional features in Micro Focus COBOL
+# Version 3.2" (Appendix D of the Language Reference, Issue 14, HP MPE/iX 5.0 reprint), and its default ("The default
+# setting of the MF directive is now MF(10)", "COMPATIBILITY ISSUES IN RELEASE V3.2" of its release notes, changes.1).
+# Its table is that of Appendix D (MPE5.0) with what changes.1 says: TYPEDEF is new at MF(10), which Appendix D marks only
+# as early release, and MFOO reserves SELF, SELFCLASS, OOSTACKPTR, SUPER, FACTORY, METHOD, OBJECT, INHERITING,
+# OBJECT-STORAGE, PRIVATE, PUBLIC, INVOKE, END-INVOKE and INVOKED, which Appendix D gives to early release but SELFCLASS.
+# Not reserved, unlike Object COBOL 4.1: MODIFIED, which Appendix D does not list, COMP-6 and COMPUTATIONAL-6, which it
+# marks early release and which need ADDRSV(COMP-6) since 3.0 (changes.1, "V3.0"), and AS and CLASS-OBJECT, early release
+# or absent, and not among those of MFOO.
+[release."3.2"]
+parent = "9"
+level = 10
+words = "3.2"
+title = "COBOL 3.2"
+
+[release."OC4.1"]
+parent = "3.2"
+level = 10
+words = "OC4.1"
+title = "Object COBOL 4.1"
+
+[release."NE3.0"]
+parent = "OC4.1"
+level = 11
+words = "NE3.0"
+title = "Net Express 3.0"
+
+# Net Express 3.1 and Server Express 2.0 and 2.2 SP1 have the same table, without FORMAT.
+[release."NE3.1"]
+parent = "NE3.0"
+level = 11
+words = "NE3.1"
+title = "Net Express 3.1"
+
+[release."SX2.0"]
+parent = "OC4.1"
+level = 11
+words = "NE3.1"
+title = "Server Express 2.0"
+
+[release."SX2.2"]
+parent = "SX2.0"
+level = 11
+words = "NE3.1"
+title = "Server Express 2.2"
+
+[release."NE4.0"]
+parent = "NE3.1"
+level = 12
+words = "NE4.0"
+title = "Net Express 4.0"
+
+# Net Express 4.0 with NESTED, and the words of object orientation at level 11 rather than only with MF-OO (lhares01 of
+# the mirror of 4.0 SP1, amc SE40).
+[release."SX4.0SP1"]
+parent = "SX2.2"
+level = 12
+words = "SX4.0SP1"
+title = "Server Express 4.0 SP1"
+
+# Without INTRINSIC, which Net Express 5.0 and 5.1 WrapPack 1 reserve at level 12.
+[release."SX4.0SP2"]
+parent = "SX4.0SP1"
+level = 12
+words = "SX4.0SP2"
+title = "Server Express 4.0 SP2"
+
+[release."NE5.0"]
+parent = "NE4.0"
+level = 12
+words = "NE5.0"
+title = "Net Express 5.0"
+
+# The same table (lhares01 of Server Express 5.0 on supportline, by the Wayback Machine).
+[release."SX5.0"]
+parent = "SX4.0SP2"
+level = 12
+words = "NE5.0"
+title = "Server Express 5.0"
+
+[release."NE5.1"]
+parent = "NE5.0"
+level = 12
+words = "NE5.0"
+title = "Net Express 5.1"
+
+# Levels 13 to 15 have no product here. They take the table of Net Express 5.0 with the words which the guides "Upgrading
+# to Visual COBOL" of 2.0 and 10.0 list as added at MFLEVEL"14" (Net Express and Server Express 6.0: BIT, BOOLEAN,
+# GROUP-USAGE) and "15" (6.0 WrapPack 2 and 5.1 WrapPack 5: DATA-POINTER, OBJECT-REFERENCE); none at 13. No table of these
+# products was found; that of REUZE Developer 6.0d (lhares01), whose levels go up to MF14, has none of the three at 14, but
+# the tables of 3.0 on date them there as the guides do.
+[release."13"]
+parent = "NE5.1"
+level = 13
+words = "NX6.0WP2"
+
+[release."14"]
+parent = "13"
+level = 14
+words = "NX6.0WP2"
+
+[release."15"]
+parent = "14"
+level = 15
+words = "NX6.0WP2"
+
+# 2.1, 2.2 and 2.2 Update 1 have the same tables; so have 2.2 Update 2 and 2.3, whose table of context-sensitive words has
+# ELEMENT, NAME and NONNUMERIC in place of ATTRIBUTE. The tables of 2.1 to 2.3 have no column above MF15 and list
+# ATTRIBUTES, ENCODING, NAMESPACE, NAMESPACE-PREFIX and XML-DECLARATION with no mark; they are at 16 here, with VALIDATING
+# and XML-SCHEMA, the words which the guides list as added by Visual COBOL R4 (MFLEVEL"16").
+[release."2.1"]
+parent = "15"
+level = 16
+words = "2.1"
+title = "Enterprise Developer 2.1"
+
+[release."2.2"]
+parent = "2.1"
+level = 16
+words = "2.1"
+title = "Visual COBOL and Enterprise Developer 2.2"
+
+[release."2.2U1"]
+parent = "2.2"
+level = 17
+words = "2.1"
+title = "Visual COBOL and Enterprise Developer 2.2 Update 1"
+
+[release."2.2U2"]
+parent = "2.2U1"
+level = 18
+words = "2.3"
+title = "Visual COBOL and Enterprise Developer 2.2 Update 2"
+
+[release."2.3"]
+parent = "2.2U2"
+level = 18
+words = "2.3"
+title = "Visual COBOL and Enterprise Developer 2.3"
+
+# 2.3 Update 1 and Update 2 add no level: their pages of MFLEVEL (HRCDRHCDIR4E of ED23U1 and VC23U2) end at 18,
+# "2.2 Update 2 or later", as that of 2.3 does, and so does the MF column of their table of reserved words
+# (HRLHLHARES01U005 of ED23U1 and VC23U2, the same). That column is that of 3.0 without ALLOCATE, FREE, JSON and END-JSON,
+# which 3.0 reserves at 19, their table of context-sensitive words (HRLHLHARES04) that of 2.3; so up to 18, their last
+# level, they take the table of 3.0. Unlike 2.3 they reserve JOINING, DISJOINING, PREFIXING and SUFFIXING at 13, BIT,
+# BOOLEAN and GROUP-USAGE at 14, DATE-AND-TIME and DAY-AND-TIME at 17, ATTRIBUTE at 18, TIMESTAMP-OFFSET and
+# TIMESTAMP-OFFSET-RECORD at 1, and not TRANSACTION. What they add besides is in options.rs (DBSPACE"MIXED", NATIONAL, ...).
+[release."2.3U1"]
+parent = "2.3"
+level = 18
+words = "3.0"
+title = "Visual COBOL and Enterprise Developer 2.3 Update 1"
+
+[release."2.3U2"]
+parent = "2.3U1"
+level = 18
+words = "3.0"
+title = "Visual COBOL and Enterprise Developer 2.3 Update 2"
+
+# 3.0 to 5.0 have the same table, but for that of Enterprise Developer 3.0, which lacks ALLOCATE, FREE, JSON and END-JSON
+# though its pages have these statements.
+[release."3.0"]
+parent = "2.3U2"
+level = 19
+words = "3.0"
+title = "Visual COBOL and Enterprise Developer 3.0"
+
+[release."4.0"]
+parent = "3.0"
+level = 19
+words = "3.0"
+title = "Visual COBOL and Enterprise Developer 4.0"
+
+[release."5.0"]
+parent = "4.0"
+level = 20
+words = "3.0"
+title = "Visual COBOL and Enterprise Developer 5.0"
+
+[release."6.0"]
+parent = "5.0"
+level = 21
+words = "6.0"
+title = "Visual COBOL and Enterprise Developer 6.0"
+
+[release."7.0"]
+parent = "6.0"
+level = 21
+words = "6.0"
+title = "Visual COBOL and Enterprise Developer 7.0"
+
+# 8.0 adds POINTER-32; 9.0 has no FIXED, which 8.0 reserves from level 3.
+[release."8.0"]
+parent = "7.0"
+level = 22
+words = "8.0"
+title = "Visual COBOL and Enterprise Developer 8.0"
+
+[release."9.0"]
+parent = "8.0"
+level = 22
+words = "9.0"
+title = "Visual COBOL and Enterprise Developer 9.0"
+
+# The tables of 10.0 to 12.0 are the English ones of docs.rocketsoftware.com, not the Japanese ones of amc, which for 10.0
+# and 11.0 are the file of 8.0 (see docs/dialects/compatibility-notes/strict-mode.md#note-5). 10.0 adds VALIDATING at 16,
+# CONSTANT, LOC and UTF-8 at 21, BOOL and BYTE-LENGTH at 22 and CODEPAGE at 23, as its release notes tell ("a new default
+# level (MF"23") of reserved words", 666134), and has no FIXED; 11.0 adds CONDITION-VALUE and IGNORING at 24 (its release
+# notes: the IGNORING phrase of JSON PARSE, CONDITION-VALUE in native code, LANGLEVEL"24"); 12.0 has the table of 11.0.
+[release."10.0"]
+parent = "9.0"
+level = 23
+words = "10.0"
+title = "Visual COBOL and Enterprise Developer 10.0"
+
+[release."11.0"]
+parent = "10.0"
+level = 24
+words = "11.0"
+title = "Visual COBOL and Enterprise Developer 11.0"
+
+[release."12.0"]
+parent = "11.0"
+level = 24
+words = "11.0"
+title = "Visual COBOL and Enterprise Developer 12.0"
+
+# A level which has products stands for the latest of them.
+
+[release."10"]
+level = 10
+stands-for = "OC4.1"
+
+[release."11"]
+level = 11
+stands-for = "SX2.2"
+
+[release."12"]
+level = 12
+stands-for = "NE5.1"
+
+[release."16"]
+level = 16
+stands-for = "2.2"
+
+[release."17"]
+level = 17
+stands-for = "2.2U1"
+
+[release."18"]
+level = 18
+stands-for = "2.3U2"
+
+[release."19"]
+level = 19
+stands-for = "4.0"
+
+[release."20"]
+level = 20
+stands-for = "5.0"
+
+[release."21"]
+level = 21
+stands-for = "7.0"
+
+[release."22"]
+level = 22
+stands-for = "9.0"
+
+[release."23"]
+level = 23
+stands-for = "10.0"
+
+[release."24"]
+level = 24
+stands-for = "12.0"

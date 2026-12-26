@@ -329,9 +329,13 @@ the platform of the rules (`platform`, see [semantic-rules.md](../../execution/s
 computer Cobaltite runs on.
 
 - `platform = "unix"`: the whole name in its case, the extension and the library of
-  `COPY x OF lib` too. By default `COPY x` does not find `X.cpy`, and with Micro Focus `COPY X` does not find `X.CPY` unless `COPYEXT` lists it.
-- `platform = "windows"`: without case, as the file system matches there.
-- No platform: both have to give the same file, else the `COPY` is an error which names both.
+  `COPY x OF lib` too. With GnuCOBOL `COPY x` does not find `X.cpy`; with Micro Focus `COPY X` does not find `X.CPY` unless `COPYEXT` lists it.
+- Micro Focus and IBM convert a word to upper case before they compare it, a literal not (see "FOLD-COPY-NAME" and
+  "IBM: the names of copybooks" below).
+- `platform = "windows"`: without case, as the file system matches there, the library too.
+- No platform: both have to give the same file, else the `COPY` is an error which names both. So
+  `COPY x OF "sub"` is an error where the folder is `SUB`, on Windows too: set the platform.
+- The folders in the name of a copybook (`COPY "sub/x"`), and the path which a variable of IBM gives, count as the library does.
 - The other dialects compare names without case.
 
 IBM in the z/OS UNIX shell says so itself: "Because UNIX is case sensitive, if your file-name is
@@ -349,11 +353,21 @@ Evidence for Micro Focus:
   "(UNIX only)" (HRCDRHCDIR27 of Visual COBOL 11.0), so names on UNIX match in their case.
 - Its default on UNIX is `,cbl,cpy`, the lower case extensions (HRCDRHCDIR27; cyadir of Server
   Express 4.0 SP2).
+- The library: FOLD-COPY-NAME converts the names of libraries too (HRCDRHCDIR3G of Visual COBOL 11.0). Without it a
+  literal has to agree with the folder where the file system has case.
 
 **FOLD-COPY-NAME.** With Micro Focus, `FOLD-COPY-NAME"UPPER"` or `"LOWER"` converts the names of
 copybooks, and of their libraries, to that case before it looks for them, whether they are written
 as words or as literals; the default is `NOFOLD-COPY-NAME` (HRCDRHCDIR3G of Visual COBOL 11.0;
 cyadir of Server Express 4.0 SP2).
+
+**With `NOFOLD-COPY-NAME` a name without quotation marks is converted to upper case, and a literal is taken as written.** So on UNIX `COPY book` and `COPY x OF lib` look for `BOOK` and for `X` in the folder `LIB`; for a file in lower case write `COPY "book"` or set `FOLDCOPYNAME"LOWER"`. The message for a missing copybook says so.
+
+- "If NOFOLDCOPYNAME is set, text-names and unquoted external-file-name-literals are converted to upper case": the COPY statement of Visual COBOL 11.0 and 12.0, in English.
+- "Always" in the editions before, from COBOL for UNIX (HP MPE/iX 5.0) to Visual COBOL 7.0, and in the Japanese ones of 2.1 to 11.0 (HRLHLHCOMP02).
+- The page of FOLD-COPY-NAME says it too from Visual COBOL 9.0 on: with NOFOLDCOPYNAME "text-names and unquoted literal copy names are converted to upper case, and quoted literal copy names are left unchanged" (9.0 blf1743706002736, 10.0 zbf1743378393214, 11.0 and 12.0 kig1742953131879).
+- The names of libraries which are not in quotation marks are "always converted to upper case", in every edition.
+- Test `micro_focus_words_of_copy_in_upper_case_hrlhlhcomp02`; [search record](../../evidence/micro-focus.md#mf-copy-words-upper-case).
 
 - `FOLDCOPYNAME` without the hyphens is accepted too.
 - The `DIALECT` sets of the mainframe dialects set `FOLDCOPYNAME"UPPER"`; `DIALECT"MF"` sets

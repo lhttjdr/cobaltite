@@ -1164,7 +1164,7 @@ COBOL 3.2 has 14 run-time tunables of its own, on p. 19 of ch 26 of its System R
 - The list: p. 19 of the System Reference Vol 2 (B2433-90046, BB243390046.15153/19).
 - `isam_open_key_check=TRUE`, settled: the keys are checked at OPEN (p. 19); a conflict of fixed file attributes makes the OPEN unsuccessful (rule 6 of OPEN, p. 58 of the Language Reference, BB243390047.15064); keys are fixed file attributes (glossary, p. 85); the status is 39 (p. 80); the check came with 1.3 and "is configurable" ("ISAM Key Check", release notes `cobol-3.2-sun/changes.1.html`). Run as an OPEN here does, with 39.
 - `isam_open_key_check=FALSE`, the default: "Specifies whether or not the key descriptions specified in the program should be verified with those in an existing file during open processing" (p. 19), so the keys are not verified at OPEN. Searched for what OPEN and later I/O then do with a file whose keys do not match: p. 19, the index of Vol 2 (p. 105, which points only to p. 19), the Language Reference (pp. 58, 80, 85) and "ISAM Key Check" in `changes.1.html` (which says only that 1.2.0 did not check fixed-length files). None tells it: such an OPEN is refused (T0527), as with NOKEYCHECK (HRCDRHCDIR3Z).
-- `same_proc_excl_detection=TRUE`, settled: OPENs of the same run unit get the checks which OPENs of other run units get ("Detection of multiple OPENs", `changes.1.html` and `cobol-3.2.20-dgux/man2-changes.html`; User Guide p. 35, BB243390049.15066/35; Vol 1 p. 30, BB243390044.15145/30), which is "file locked", 9/065 (User Guide p. 36). Refused as not done here: no locking between run units.
+- `same_proc_excl_detection=TRUE`, settled: OPENs of the same run unit get the checks which OPENs of other run units get ("Detection of multiple OPENs", `changes.1.html` and `cobol-3.2.20-dgux/man2-changes.html`; User Guide p. 35, BB243390049.15066/35; Vol 1 p. 30, BB243390044.15145/30), which is "file locked", 9/065 (User Guide p. 36). Refused as not done here: the checks inside the run unit.
 - `long_filenames=FALSE`, open: p. 59 of Vol 1 (BB243390044.15145/59) tells for a name too long only "a file status error" with FILE STATUS and the fatal error 188 without; no status code.
 - `command_line_linkage=FALSE`, open: p. 19 and Passing the Command Line, User Guide p. 18 (BB243390049.15066/18), the page the index points to, tell only what TRUE gives the Linkage Section.
 - `isam_block_size`: p. 19 allows 512, 1024, 2048 and 4096 (2048 giving nodes of 1536 bytes); p. 54 of Vol 2 and `file.1.html` name only 512, 1024 and 4096. It changes only what is on the disk, so all four are taken.
@@ -1645,6 +1645,25 @@ The manuals settle it from Net Express 3.0 and Server Express 1.0 on: unless bot
   - Google answered with a CAPTCHA (429), and DuckDuckGo gave a page without results. Neither was gone round.
 - Not told by any page: what counts as the same path. Here it is the same file on the disk; a device is not one.
 
+<a id="mf-two-runs"></a>
+
+## Micro Focus: two runs with one relative or indexed file (2026-12-26)
+
+The manuals settle it for every version: without `SHARING`, `LOCK MODE` and the directives for record locks, a file open `OUTPUT`, `I-O` or `EXTEND` is exclusive, and the `OPEN` of another run unit has the status 9/065. No point is left open, so none was registered.
+
+- Net Express 3.0 and Server Express 1.0 and later: the pages of [two files on one path](#mf-one-path-t0641). Sharing Mode (HRLHLHCPRO01U019) names file connectors of the same or another run unit.
+- Object COBOL 4.1, `fhmusr.htm`:
+  - 6.2.1, Default locking: files opened `I-O`, `OUTPUT` or `EXTEND` acquire an exclusive lock; one opened `INPUT` can be opened `INPUT` by others.
+  - 6.2.2, Locking Files: a file cannot be opened in exclusive mode while another user accesses it, and the status is 9/065.
+- COBOL 3.2:
+  - `main.1.html` of the release notes: without `LOCK MODE IS`, files opened `INPUT` are shareable, and those opened `OUTPUT`, `I-O` or `EXTEND` are exclusive.
+  - `changes.1.html`, "Detection of multiple OPENs": before `same_proc_excl_detection` only requests of a different run unit were verified. So they always were.
+  - The status, "file locked", 9/065: User Guide p. 36.
+- `UFI024` is about two files of one run unit and does not count here.
+- Levels before 10 have no page of their own, but the same sentence of `changes.1.html` states what the products before 3.2 did: "Previously, requests from a different run unit only were verified." It is the evidence for them.
+- What a second run gets with `AUTOLOCK`, `FILESHARE` or `MS` is settled too (record locks, status 9/068), but not done here.
+- Not told by any page, as it is of Cobaltite: the names of the files with the locks, and what happens where no lock can be made.
+
 <a id="micro-focus-call-convention-1024-t0595-2026-12-26"></a>
 
 ## Micro Focus: call convention 1024 (T0595, 2026-12-26)
@@ -1659,7 +1678,7 @@ What the bit does is settled: the item of `RETURNING` is the first parameter of 
   - HRLHLHPDF205 (`CALL-CONVENTION`), HRLHLHPDF804 (`CALL`) and HRLHLHDPF602 (header). With different conventions the COBOL system "may become corrupt" (`UCA019`). `GIVING` for a program which returns no value is an error (HRLHLHPDF804); only a call prototype has to have `RETURNING` where the `CALL` has it (HRLHLHDPF602).
 - Items of any type, programs without `DIALECT"RM"`: sjz1742952238557 (GUID-DE0AF376 in Japanese):
   - after `GIVING` of a `CALL`, only with 1024: "CALL statements must have a numeric RETURNING/GIVING argument. The RM/COBOL feature of any type for RETURNING/GIVING arguments is not supported except when the 1024 call-convention is specified";
-  - in a header: "Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)". In Japanese it is 文字データ項目, items of characters, so pointers and object references are not meant. Refused with 1024; prototypes are not supported yet (T0657).
+  - in a header: "Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)". In Japanese it is 文字データ項目, items of characters, so pointers and object references are not meant. Refused with 1024; a prototype is not taken for this yet.
 - A nonnumeric item of `RETURNING` in a header with the standard convention stays accepted. The sentence above is on moving from RM/COBOL, and the other pages do not agree with it:
   - HRLHLHDPF602 (`lrpdf6.htm`, `lhpdf602.htm` before), Net Express 3.1 to 5.1, Server Express 2.0 to 5.1, Mainframe Express 2.5 and 3.0, Studio Enterprise Edition 6.0, Enterprise Developer and Visual COBOL 2.1 to 11.0 (English and Japanese): the item of `RETURNING` is a level 01 or 77 of the Linkage Section without `REDEFINES`, and not one of `USING`. A class and a size (8 bytes; 4 with 32 bits in later books) are given only for the items of `BY VALUE`. More than the system area holds may corrupt the system;
   - HRLHLHPDF620S007 (`lhpdf620.htm` of Net Express 5.0): if one of the returning items is a group, the other is a group or an alphanumeric item of the same size. HRLHLHPDF620 has these rules checked for `INVOKE`, functions and a `CALL` with a program prototype; no call convention is named;
@@ -1683,3 +1702,61 @@ What the bit does is settled: the item of `RETURNING` is the first parameter of 
   - Yahoo! JAPAN: "Compiling RM/COBOL Programs Without DIALECT"RM"" at docs.rocketsoftware.com and two tables of contents at amc.rocketsoftware.co.jp; for library routines only the page iik1742952253329; in Japanese only pages of error messages; in Chinese nothing.
   - Bing: no hits, or none about COBOL.
   - Google answered with a CAPTCHA (429), and DuckDuckGo with an image challenge. Neither was gone round.
+
+<a id="returning-of-a-call-of-a-run-time-routine"></a>
+
+## RETURNING of a CALL of a run-time routine
+
+No family of routines gives a value back for the item after `RETURNING` or `GIVING`, so the item is refused (`UCA040`). No page tells what it would hold.
+
+- The `CALL`:
+  - HRLHLHPDF804: "It is an error to specify the GIVING phrase for a called program that does not return a value."
+  - Enterprise COBOL 6.4 Language Reference, `CALL`, `RETURNING` phrase: the called program has to have `RETURNING` too, and such a `CALL` does not set `RETURN-CODE`.
+- Each family:
+  - The routines for unit tests (GUID-4F11D926, GUID-E42A30E9, GUID-7412461D, GUID-655B7E7E): the syntax is a `CALL` with `USING`, and there are no output parameters (なし).
+  - DL/I, IMS 10 Application Programming Guide, SC18-9698-01: the format for COBOL (pp. 45-48) has no returned value, while that for C has `rc` (pp. 43-44). With `AIBTDLI` the return code is `AIBRETRN` of the AIB.
+  - SQLLIB: `RETURN-CODE` is "unpredictable after any SQL statement or SQLLIB function" (Pro*COBOL Programmer's Guide 10.2, A-2; 8.0.5 and 8.1.5, B-3; 12.2, 19c and 26ai, A.1.6).
+  - OpenTP1, 3000-3-D55-A0, p. 39: `RETURN-CODE` is not set and its value is 不定 (undefined); the status code is in the first argument.
+  - The MQI, IBM MQ 9.4 Developing Applications Reference, p. 201: "No parameter is returned as the value of the function". Pages 600 and 602 have the same for calls.
+  - `X"AF"`, HRCLRHCALL6W: `USING` only.
+- Local manuals for `CBLTDLI` and `AIBTDLI` without a word on a returned value: GUID-32A6B455 and GUID-A69C3D03 of Enterprise Developer 11.0, GUID-F0C24B4E of Visual COBOL 2.3 Update 2, the FAQ ED02012 and the CICS TS 5.3 guide.
+- The web, for a value returned by `CBLTDLI`, in English, Japanese and Chinese (the other families are settled by their own manuals):
+  - publibfp.dhe.ibm.com: the books of IMS 10, from which the one above was taken.
+  - Yahoo! JAPAN: 13 hits for the Japanese query: return codes of the UIB, a PDF on IMS application programming, abend codes. The hits at ibm.com/docs answer 403. No hit for the English query.
+  - Bing: no hits, or none about DL/I.
+  - No answer: Google (CAPTCHA, 429), DuckDuckGo (challenge), the Wayback Machine (offline).
+
+<a id="mf-prototypes"></a>
+## Micro Focus: call prototypes and program prototypes
+
+Micro Focus has two kinds. A call prototype (`PROGRAM-ID. X IS EXTERNAL.`) checks and completes each `CALL` with a literal of its name or of its `ENTRY` names. A program prototype (`IS PROTOTYPE`, from level 12) is used only by `CALL ... AS` with the `REPOSITORY` paragraph.
+
+- Syntax and place: HRLHLHPDFX02, HRLHLHPDF101 (diagrams `lhpdf111`, `lhpdf112`, `lhpdf119`, `lhpdfx20` of Server Express 4.0 SP1), HRLHLHCPRO01U905. The books of Net Express 3.0 and 3.1 and of Server Express 1.0, 2.0 and 2.2 SP1 have no `IS PROTOTYPE`.
+- A prototype is never executed: HRLHLHPDF601.
+- Rules of a `CALL`: HRLHLHDPF602 (format 2), HRLHLHPDF804, HRLHLHPDF902; examples HRLHLHEXAM02 and HHCLCHCALL12 to HHCLCHCALL15 and HHCLCHCALL17; the same in 2.1 (English), 2.3 Update 2, 11.0 and 12.0.
+- `PROTOTYPE`: HRCDRHCDIR7K. `REQUIRED`, `OPTIONAL` and the severity are only on the pages from 6.0 on.
+- A mismatch is an error of level E (`*1059-E` in HHCLCHCALL12), after which code is still made (`emsynt` 2.1 of Server Express 4.0 SP2, HRERRHSERR02). No page says what that code does: `UCA030`.
+- The messages: COBCH1056 to COBCH1061 and COBCH1964 of the 12.0 book name each kind of mismatch; COBCH1064, "Illegal use of literal", has no text beyond its title.
+- Example 9 of HRLHLHEXAM02 has x"00" at the end of a `PIC X(20)` item for `DELIMITED` without `BY SIZE`; the general rule of HRLHLHDPF602 has it after the last character which is not a space. The general rule is followed.
+- The example of HHCLCHCALL14 has `caller-value pic x(4)` without `COMP`, while its text tells of `PIC X(n) COMP` items; it is read as the text says.
+
+No page settles these:
+
+- `UCA031`: a program which is not described as the prototype of its name in the same source. ISO/IEC FCD 1989:2001, 10.5.2, demands the same signature; Micro Focus says so only for functions.
+- `UCA032`, `UCA033`: two prototypes of one name which describe it differently; a prototype after a program. No page and no title of a message forbids a second prototype of a name, so equal ones count as one.
+- `UCA034`, `UCA035`: parameters of a class the rules do not name, and a numeric literal for a numeric parameter `BY REFERENCE`.
+- `UCA036`: `DELIMITED` for spaces only.
+- `UCA037`: a literal of the name of a program prototype.
+- Which kind of prototype sjz1742952238557 means for the call convention 1024.
+
+Searched without result:
+
+- Local: `lrpdfx`, `lrpdf2`, `lrpdf6` and `lrpdf8` of Server Express 1.0, 2.0 and 2.2 SP1 and of Net Express 3.1; all pages of 12.0 with "prototype"; COBCH1056 to COBCH1064, 1698, 1871, 1956, 1964, 2398, 2400 and 2401 of 12.0, most of which have no text beyond the title.
+- docs.rocketsoftware.com, search API: "program prototype PROGRAM-ID IS PROTOTYPE", "call prototype IS EXTERNAL", "COBCH1059 parameter not consistent prototype", "PROTOTYPE directive REQUIRED": only the pages above. Three more queries on the open points gave nothing readable.
+- amc.rocketsoftware.co.jp: HHCLCHCALL12 to 15 and 17 of Visual COBOL 2.3 Update 2 answer; HHCLCHCALL16 is not there. microfocus.com: `prcall` of `sx51` 404, GUID-B9DF8B87 of `vc50` 444.
+- Wayback Machine: `lhexam02`, `lhpdf101`, `lhpdf602`, `emsynt` and `prcall` of Mainframe Express 3.0, Net Express 5.0, Object COBOL 4.1 and Server Express 2.0 to 5.0 at supportline.microfocus.com, and HHCLCHCALL12 to 15 and 17, HRLHLHDPF602, HRLHLHEXAM01 and HRLHLHEXAM02 of Enterprise Developer in English at documentation.microfocus.com (2013); HHCLCHCALL16 is not there. `prcall` of Server Express 5.0 and HHCLCHCALL12 to 15 were opened: they have what the pages above have, and nothing on the open points.
+- The web, in English, Japanese and Chinese:
+  - Google answered with a CAPTCHA (429), and DuckDuckGo with an image challenge. Neither was gone round.
+  - Bing: results which have nothing to do with the query, or none about COBOL.
+  - Yahoo! JAPAN: only the known pages; in Chinese only HRLHLHEXAM01 of amc.rocketsoftware.co.jp.
+  - community.rocketsoftware.com: no readable result.

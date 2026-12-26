@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::files::{self, Advance, Ending, FileRules, OpenMode, Organization, Page, SequentialFile, Status, NO_TAPE, OK};
 use crate::keyed::{Access, Direction, Key, KeyedFile, Start};
-use crate::one_path::{Locking, OnePath};
+use crate::one_path::{self, Elsewhere, Locking, OnePath};
 
 /// What CLOSE does. There are no tapes, so none of it is more than this.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -47,7 +47,7 @@ pub struct Shape {
     pub is_optional_for_update: bool,
     pub rules: FileRules,
     pub keyed: Option<KeyedShape>,
-    /// [MF] What an OPEN does while another file of the run unit has its path open.
+    /// [MF] What an OPEN does while another file, of the run unit or of another run, has its path open.
     #[serde(default)]
     pub one_path: Option<OnePath>,
 }
@@ -409,9 +409,22 @@ impl<S> Connection<S> {
         if one_path.is_locked(name, path, mode, locking, is_keyed)? {
             return Ok(files::FILE_LOCKED);
         }
+        // Until CLOSE has written the file, or until here if it is not opened.
+        let (lease, unlocked) = match one_path.take(name, path, mode, locking, is_keyed)? {
+            Elsewhere::Free(lease) => (lease, None),
+            Elsewhere::Unlocked(place, why) => (None, Some((place, why))),
+            Elsewhere::Locked => return Ok(files::FILE_LOCKED),
+        };
+        if let Opened::Keyed(f) = &mut self.opened {
+            f.without_lock(unlocked.is_some());
+        }
         let status = self.opened.open(path, mode);
         if self.opened.is_open() && !self.opened.is_missing() {
-            let held = one_path.hold(name, path, mode, locking, is_keyed);
+            // One who only reads undoes nothing of what others write.
+            if let Some((place, why)) = unlocked.filter(|_| mode != OpenMode::Input) {
+                one_path::warn_unlocked(name, path, place, &why);
+            }
+            let held = one_path.hold(name, path, mode, locking, is_keyed, lease);
             match &mut self.opened {
                 Opened::Sequential(f) => f.hold(held),
                 Opened::Keyed(f) => f.hold(held),

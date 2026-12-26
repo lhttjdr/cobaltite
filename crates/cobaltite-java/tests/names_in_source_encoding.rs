@@ -14,6 +14,8 @@
 //! or EUC-JP on a JVM in UTF-8), the refusal is pinned instead.
 
 mod common;
+#[path = "../../cobaltite-interp/tests/unix_names/mod.rs"]
+mod unix_names;
 
 use cobaltite_semantics::Dialect;
 use common::{check_groups_by, java_main, java_shown, translated_together, with_encoding, with_env, with_rules};
@@ -24,8 +26,13 @@ const ENCODINGS: [&str; 2] = ["Shift_JIS", "EUC-JP"];
 /// (run.dbcs-environment, clbase14), where the class library takes the bytes of Japanese names as
 /// they are.
 fn on_unix() -> cobaltite_semantics::Rules {
+    on(cobaltite_rules::Platform::Unix)
+}
+
+/// The same with this platform.
+fn on(platform: cobaltite_rules::Platform) -> cobaltite_semantics::Rules {
     let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
-    rules.platform = Some(cobaltite_rules::Platform::Unix);
+    rules.platform = Some(platform);
     rules.run.dbcs_environment = Some(Some(false));
     rules
 }
@@ -257,8 +264,14 @@ fn variables_which_the_program_sets_map_files_bkfhfhnameu002() {
     for encoding in ENCODINGS {
         let by_item = "    MOVE \"dd_FOLDER\" TO V\n    DISPLAY V UPON ENVIRONMENT-NAME\n    DISPLAY \"@\" UPON ENVIRONMENT-VALUE";
         check_writes("names-set-variable", &[&writer("\"FOLDER/a.txt\"", by_item)], encoding);
-        // The colon after the drive would end a path of COBDATA, which has a list of them on UNIX.
-        if !cfg!(windows) {
+        // The colon after the drive of Windows would end a path of COBDATA, which has a list of them on UNIX.
+        if cfg!(windows) {
+            let dir = unix_names::folder(&format!("names-set-cobdata-{encoding}-{}", std::process::id()));
+            std::fs::create_dir_all(&dir).unwrap();
+            check_writes("names-set-cobdata", &[&writer("\"b.txt\"", &set("COBDATA", dir.to_str().unwrap()))], encoding);
+            assert_eq!(std::fs::read(dir.join("b.txt")).unwrap(), b"abc");
+            let _ = std::fs::remove_dir_all(&dir);
+        } else {
             check_writes("names-set-cobdata", &[&writer("\"b.txt\"", &set("COBDATA", "@"))], encoding);
         }
         check_writes("names-set-japanese-element", &[&writer("\"フォルダ/a.txt\"", &set("dd_フォルダ", "@"))], encoding);
@@ -276,6 +289,36 @@ fn variables_which_the_program_sets_map_files_bkfhfhnameu002() {
     let japanese = shown("names-set-japanese", &[&writer("\"JP/x.txt\"", &set("dd_JP", "@/日本"))], "Shift_JIS");
     let refused = "not supported in Java: the value of the environment variable dd_JP, which gives the file F, ";
     assert!(japanese.contains(refused) && japanese.contains("/日本, whose bytes go to the file system of UNIX"), "{japanese}");
+}
+
+/// How a name goes to the file system is of the machine, not of the platform of the rules: with that of Windows on UNIX a
+/// name is still bytes there (BKFHFHNAMEU002 for the mapping). A program in UTF-8 makes the file which the interpreter
+/// makes; in Shift_JIS and EUC-JP a Japanese name, or the value which the program sets for its variable, is refused on a
+/// JVM in UTF-8, as is a value of the environment with bytes of no character.
+#[cfg(unix)]
+#[test]
+fn names_by_the_machine_with_the_platform_windows_bkfhfhnameu002() {
+    use std::os::unix::ffi::OsStringExt;
+    let on_windows = || on(cobaltite_rules::Platform::Windows);
+    let shown = |what: &str, source: &str, encoding: &str| {
+        let group = vec![vec![source.to_string()]];
+        with_rules(on_windows(), || with_encoding(encoding, || java_shown(&named(what, encoding), &group, Dialect::MicroFocus))).remove(0)
+    };
+    let japanese = writer("\"@/データ.txt\"", "");
+    assert_eq!(shown("names-windows", &japanese, "UTF-8"), "00\n");
+    let group = vec![vec![japanese]];
+    with_rules(on_windows(), || with_encoding("UTF-8", || with_env("LC_ALL", "C.UTF-8".into(), || check_groups_by("names-windows-both", &group, &[], Dialect::MicroFocus))));
+    let set = "    DISPLAY \"dd_JP\" UPON ENVIRONMENT-NAME\n    DISPLAY \"@/日本.txt\" UPON ENVIRONMENT-VALUE";
+    let refused = "whose bytes go to the file system of UNIX as the program has them";
+    for encoding in ENCODINGS {
+        let by_name = shown("names-windows", &writer("\"データ.txt\"", ""), encoding);
+        assert!(by_name.contains("not supported in Java: the name to which the file F is assigned") && by_name.contains(refused), "{by_name}");
+        let by_value = shown("names-windows-set", &writer("\"JP\"", set), encoding);
+        assert!(by_value.contains("not supported in Java: the value of the environment variable dd_JP, which gives the file F, ") && by_value.contains(refused), "{by_value}");
+    }
+    let value = std::ffi::OsString::from_vec(b"/tmp/\x81\xFD".to_vec());
+    let bad = with_env("dd_JPBAD", value, || shown("names-windows-bad", &writer("\"JPBAD\"", ""), "UTF-8"));
+    assert!(bad.contains("not supported in Java: the value of the environment variable dd_JPBAD, which gives the file") && bad.contains("has bytes which are no character of UTF-8"), "{bad}");
 }
 
 /// SET ENVIRONMENT of GnuCOBOL sets a variable whose value has no spaces at its end, which the mapping

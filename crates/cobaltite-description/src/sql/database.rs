@@ -1041,6 +1041,36 @@ impl Database for Logged {
     }
 }
 
+/// Where the literal or quoted identifier which begins at `i` of `chars`, a quote, ends: after its closing
+/// quote. A text literal after Q or NQ ends with its own delimiter and a quote, and a quote in it is a
+/// character: q'[it's]' (SQL Language Reference 19, "Text Literals").
+pub(super) fn literal_end(chars: &[char], i: usize) -> usize {
+    let c = chars[i];
+    let word = chars[..i].iter().rev().take_while(|c| c.is_alphanumeric() || matches!(c, '_' | '$' | '#')).count();
+    let q = c == '\'' && matches!(chars[i - word..i], ['q' | 'Q'] | ['n' | 'N', 'q' | 'Q']);
+    if let (true, Some(open)) = (q, chars.get(i + 1)) {
+        let close = match open {
+            '[' => ']',
+            '{' => '}',
+            '<' => '>',
+            '(' => ')',
+            other => *other,
+        };
+        return (i + 2..chars.len()).find(|&j| chars[j] == close && chars.get(j + 1) == Some(&'\'')).map_or(chars.len(), |j| j + 2);
+    }
+    let mut j = i + 1;
+    while j < chars.len() {
+        if chars[j] == c {
+            if chars.get(j + 1) != Some(&c) {
+                return j + 1;
+            }
+            j += 1;
+        }
+        j += 1;
+    }
+    chars.len()
+}
+
 /// The text of a statement for the database, from the text in the program: each host variable,
 /// with its indicator, is a bind variable `:1`, `:2` and so on, and the INTO of a query is left
 /// out. Also the names of the host variables of the bind variables, in upper case and without
@@ -1088,18 +1118,7 @@ pub fn bound(text: &str) -> Result<(String, Vec<String>), String> {
         let c = chars[i];
         match c {
             '\'' | '"' => {
-                let mut j = i + 1;
-                while j < chars.len() {
-                    if chars[j] == c {
-                        if chars.get(j + 1) == Some(&c) {
-                            j += 2;
-                            continue;
-                        }
-                        break;
-                    }
-                    j += 1;
-                }
-                let j = (j + 1).min(chars.len());
+                let j = literal_end(&chars, i);
                 out.extend(&chars[i..j]);
                 i = j;
             }
@@ -1351,6 +1370,11 @@ mod tests {
         let (text, names) = bound("UPDATE EMP SET SAL = :SAL INDICATOR :SAL-IND, COMM = ':X' WHERE EMPNO = :ID OR MGR = :ID").unwrap();
         assert_eq!(text, "UPDATE EMP SET SAL = :1, COMM = ':X' WHERE EMPNO = :2 OR MGR = :3");
         assert_eq!(names, ["SAL", "ID", "ID"]);
+        // Q'...' and NQ'...' end with their own delimiter, and a quote in them is a character; the Q of another word is none
+        // (SQL Language Reference 19, "Text Literals"; T0686).
+        let (text, names) = bound("BEGIN :A := q'[it's :X]'; :B := Nq'!it's :Y!'; :C := SQ'it'; :D := q'(')'; END;").unwrap();
+        assert_eq!(text, "BEGIN :1 := q'[it's :X]'; :2 := Nq'!it's :Y!'; :3 := SQ'it'; :4 := q'(')'; END;");
+        assert_eq!(names, ["A", "B", "C", "D"]);
         // INTO of INSERT is not that of a query.
         let (text, _) = bound("INSERT INTO EMP (EMPNO) VALUES (:ID)").unwrap();
         assert_eq!(text, "INSERT INTO EMP (EMPNO) VALUES (:1)");

@@ -1,7 +1,7 @@
 ---
 id: T0678
 title: Micro Focus - checks of CALL literal against its prototype (piece B)
-state: blocked
+state: running
 priority: high
 owner: runtime-engineer
 size: S
@@ -25,6 +25,7 @@ Evidence, files and page IDs: tasks/T0657-mf-program-prototypes-callconv.md, Res
 
 - 2026-12-26 17:47 → 2026-12-26 17:59 runtime-engineer (12 min)
 - 2026-12-26 18:18 → 2026-12-26 18:29 runtime-engineer (6 min)
+- 2026-12-26 18:37 → (open) runtime-engineer
 
 ## Log
 

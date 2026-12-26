@@ -980,6 +980,20 @@ DBSPACE をどの `$SET` に書けるか、CHECKREFMOD をなぜ拒否するか�
 - 探したが、それ以上はなし：`reference/` の Visual COBOL 10.0 から 12.0 の英語のページ（COBCPY に触れるのは CP と OpenESQL のページだけ）。
 - 保存：取得した 28 版すべての HHBUCHCOMP0D を、`reference/micro-focus/` の各版のフォルダーに（T0419 の README の行）。
 
+<a id="mf-copy-words-upper-case"></a>
+
+## Micro Focus：引用符のない COPY の名前の大文字と小文字
+
+**NOFOLDCOPYNAME（既定）では、語は大文字に変換し、リテラルは書かれたとおりに使います。** 結論：[sources.md](../dialects/compatibility/sources.md) の「FOLD-COPY-NAME」。
+
+- `reference/micro-focus/` の COPY 文：
+  - "always converted to upper case"：HP MPE/iX 5.0 の COBOL for UNIX、Object COBOL 4.1、Net Express 3.0 から 5.1、Server Express 1.0 から 5.1、Mainframe Express 2.5 と 3.0、Studio Enterprise Edition 6.0、英語版の Enterprise Developer 2.1 と Visual COBOL 7.0、日本語版の 2.1 から 11.0（Enterprise Developer 2.1 から 11.0、Visual COBOL 2.3 Update 2 から 11.0：「常に大文字に変換される」）。
+  - "If NOFOLDCOPYNAME is set, ... converted to upper case"：英語版の Visual COBOL 11.0 と 12.0（`TpnkpPCPA~mDtzhrYBCfDQ`、`EQdIwdp45SJqz9zXHCnhnw`）。
+- UNIX のガイドも一致します："text-name is always mapped to upper case"（HP MPE/iX 5.0 の System Reference 第 1 巻の Operation）。原文名を大文字に変換して引用符で囲むと外部ファイル名定数に相当します（Server Express 4.0 SP2 の `cycomp.htm` の 6.6。小文字のリテラルを勧めています）。
+- FOLD-COPY-NAME のページは、Visual COBOL 9.0 から（英語版）、指令がない場合も書いています（ページは [README.md](README.md) の、足りないマニュアルの検索を参照）。8.0（hrcdrhcdir3g）までは、指令が何を変換するか（語とリテラル）だけです。
+- 反するのは、同じ 2 つのガイドの検索順序の例（表 9-1 と 6-1）だけです。そこでは `COPY f1` が `f1.cbl` を探します。ファイルを仮の名前で示した例で、規則は述べていません。
+- ほかの検索では何も見つかりませんでした：Bing と Yahoo! JAPAN で、英語、日本語、中国語で FOLDCOPYNAME と UNIX の引用符のない名前を検索（DuckDuckGo は CAPTCHA を求めました）。
+
 <a id="mf-floating-items"></a>
 
 ## Micro Focus：算術と比較での COMP-1 と COMP-2（T0413、2026-12-25）

@@ -1,7 +1,7 @@
 ---
 id: T0732
 title: Backup of reference/: 2.7 GB of manuals exist only on this disk
-state: planned
+state: running
 priority: high
 owner: pm
 size: S
@@ -22,3 +22,4 @@ depends: []
 - 2026-12-26 18:40 pm: created.
 
 ## Result
+- 2026-12-26 18:49 pm: the user chose S3, plain files (aws s3 sync), local copy stays. Bucket name in C:/Users/lhttjdr/.cobaltite/reference-bucket; upload running, then count, size and a sample restore. The development machine moves to AWS later.

@@ -825,7 +825,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     - 2.3 Update 1 to 5.0, `MF:18` to `MF:20`: for managed COBOL only (GUID-874F9C72 of 2.3 Update 1 and 2, HRCDRHCDIR0D of 3.0, 4.0 and 5.0).
     - 6.0 and later, and `MF`: for JVM COBOL only (HRCDRHCDIR0D of 6.0 to 10.0, the page of 11.0).
   - `FCDCAT` (GUID-9803B53C), which uses the catalog of Enterprise Server.
-  - The other values of `PROTOTYPE`, as calls are not checked against call prototypes here.
+  - The other values of `PROTOTYPE`, as calls are checked against [call prototypes](execution.md#call-prototypes-of-micro-focus) only as `RELAXED` tells.
 - `ZWB` of Micro Focus only narrows the comparisons which `HOST-NUMCOMPARE` applies to, to those of unsigned items
   (cyadir of Server Express 2.0; Visual COBOL 11.0 tells only that it is not for users, HRCDRHCDIR9B), and
   `HOST-NUMCOMPARE` stops the program at any comparison which it can apply to, so `ZWB` is taken without effect.

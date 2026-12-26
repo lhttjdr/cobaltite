@@ -10,7 +10,10 @@ use odbc_sys::{
     Nullability, ParamType, Pointer, SqlDataType, SqlReturn, StatementAttribute, ULen, NULL_DATA,
 };
 
-use super::{CallText, Called, Changes, Column, ColumnKind, Concurrent, Declared, Described, Given, Diagnostic, Gave, Odbc, OdbcError, Odbced, Opening, Orientation, Param, Raw, Receiving, Routine, Scrolling, Waits, Way};
+use super::{
+    typed, CallText, Called, Changes, Column, ColumnKind, Concurrent, Declared, Described, Diagnostic, Fitting, Gave, Given, Known, Odbc, OdbcError, Odbced, Opening, Orientation, Own, Param, Raw,
+    Receiving, Routine, Scrolling, Waits, Way,
+};
 
 // SQLSetCursorName of ODBC 1.0 and later ("SQLSetCursorName", ODBC 3 reference), which odbc-sys does not
 // declare; the library of the driver manager, which odbc-sys links, has it.
@@ -123,12 +126,14 @@ struct Sent {
     text: String,
     /// Which of its parameters have a `?` there.
     has: Vec<bool>,
-    /// What [`CallText::columns_of`] gives, where the routine is known.
-    columns: Option<(Vec<usize>, usize)>,
+    /// Where what comes back stands in the row of PostgreSQL, where a routine fits the call.
+    columns: Option<Known>,
+    /// Whether it is a function of PostgreSQL which returns `void`, whose row is no result set.
+    is_void: bool,
 }
 
 impl OwnRow {
-    /// Of a call with a value which comes back, on a result with `columns`; `known` is [`Sent::columns`].
+    /// Of a call with a value which comes back, on a result with `columns`; `known` is what [`Driver::known_before`] gives.
     fn of(call: &CallText, known: Option<(Vec<usize>, usize)>, receiving: &[Option<(Receiving, bool)>], columns: &[(String, ColumnKind)]) -> Option<OwnRow> {
         let back: Vec<bool> = receiving.iter().map(Option::is_some).collect();
         if !back.contains(&true) {
@@ -136,6 +141,8 @@ impl OwnRow {
         }
         let names: Vec<String> = columns.iter().map(|(n, _)| n.clone()).collect();
         let at = match known {
+            // There is no row, which is why the values are not given ([`OwnRow::give`]).
+            _ if columns.is_empty() => Ok(Vec::new()),
             Some((at, count)) if count == columns.len() => Ok(at),
             _ => call.columns(&names),
         };
@@ -166,15 +173,23 @@ impl OwnRow {
         self.counted |= self.rows > 1;
     }
 
-    /// The value of each `?`, or why they are not given.
-    fn values(self) -> Result<Vec<Option<Column>>, String> {
-        let columns = self.columns?;
-        let row = self.row.filter(|_| self.rows == 1).ok_or_else(|| {
+    /// Puts the value of each `?` into `gave`, or why they are not given: another row than that of the call, or not one row.
+    fn give(self, gave: &mut Gave) {
+        let columns = match self.columns {
+            Ok(columns) => columns,
+            Err(why) => {
+                gave.not_given = Some(why);
+                return;
+            }
+        };
+        let Some(row) = self.row.filter(|_| self.rows == 1) else {
             let rows = if self.rows == 0 { "no row" } else { "more than one row" };
-            format!("a function which gives {rows} for what comes back, which has its values only in one")
-        })?;
+            gave.not_given = Some(format!("a function which gives {rows} for what comes back, which has its values only in one"));
+            gave.not_one_row = true;
+            return;
+        };
         let mut columns = columns.into_iter();
-        Ok(self.back.iter().map(|&back| if back { columns.next().map(|i| row[i].clone()) } else { None }).collect())
+        gave.values = self.back.iter().map(|&back| if back { columns.next().map(|i| row[i].clone()) } else { None }).collect();
     }
 }
 
@@ -637,7 +652,7 @@ impl Driver {
     fn columns_of(statement: HStmt) -> Odbced<Vec<(String, ColumnKind)>> {
         let handle = statement.as_handle();
         let mut count = 0i16;
-        // SAFETY: an executed statement.
+        // SAFETY: a prepared or executed statement.
         checked(unsafe { odbc_sys::SQLNumResultCols(statement, &mut count) }, HandleType::Stmt, handle)?;
         let mut kinds = Vec::new();
         for column in 1..=count.max(0) as u16 {
@@ -725,7 +740,7 @@ impl Driver {
         if not_given.is_none() {
             not_given = as_columns(&mut values, &own.unwrap_or_default()).err();
         }
-        Ok(Gave { called, values, not_given, result_sets })
+        Ok(Gave { called, values, not_given, not_one_row: false, result_sets })
     }
 
     /// Opens a cursor as `how` asks, or as the driver has it without it; that of a call of a stored procedure (`is_call`) on
@@ -835,35 +850,55 @@ impl Driver {
         Ok(row)
     }
 
-    /// A call for the server of `[database]`, of a cursor with `is_cursor`. With `params`, those of the call, PostgreSQL is told to cast numbers to the types of the parameters: the driver gives SQL_DECIMAL as
-    /// `numeric`, and PostgreSQL casts that to an integer only where it is assigned, not to find a routine ("Function Type
-    /// Resolution" and "pg_cast", PostgreSQL documentation). An error is also why the call does not agree with the routine.
+    /// A call for the server of `[database]`, of a cursor with `is_cursor`. With `params`, those of the call, PostgreSQL is
+    /// told to cast numbers to the types of the parameters: the driver gives SQL_DECIMAL as `numeric`, and PostgreSQL casts
+    /// that to an integer only where it is assigned, not to find a routine ("Function Type Resolution" and "pg_cast",
+    /// PostgreSQL documentation).
+    ///
+    /// Of several routines which fit, that which PostgreSQL chooses ([`CallText::chosen`]) is called. Beside another routine of
+    /// the name all values are cast to its types, so that it is the exact match and no other one runs ([`CallText::pinned`]).
+    /// Where that is not sure, the columns of the row have to tell the routine ([`Driver::known_before`]). An error is also why the call does
+    /// not agree with the routine, or with none of them.
     fn text_of_call(&self, call: &CallText, params: Option<&[Param]>, is_cursor: bool) -> Odbced<Sent> {
         if self.server != crate::Server::PostgreSql {
-            return Ok(Sent { text: call.escape(), has: vec![true; call.ways.len()], columns: None });
+            return Ok(Sent { text: call.escape(), has: vec![true; call.ways.len()], columns: None, is_void: false });
         }
         let routines = self.routines(&call.name)?;
-        let mut fitting = routines.iter().filter_map(|r| call.aligned(r).map(|at| (r, at)));
-        let (is_procedure, given, casts, columns) = match (fitting.next(), fitting.next()) {
-            (Some((routine, at)), None) => {
-                // The question for the types of the parameters comes before the call, which has the error.
-                if params.is_some() {
-                    call.agrees(routine, &at, is_cursor).map_err(OdbcError::Refused)?;
-                }
-                // The type of a number, which the driver may leave open: `2.0` is then no text of an integer.
-                let own = |marker: Option<usize>| match params?.get(marker?)? {
-                    Param { raw: Some(Raw::Real(_)), .. } => Some("real"),
-                    Param { raw: Some(Raw::Double(_)), .. } => Some("double precision"),
-                    p => p.number.then_some("numeric"),
-                };
-                let casts = call.markers().into_iter().zip(&at).map(|(marker, &i)| own(marker).zip(routine.parameters[i].of_type.clone())).collect();
-                (routine.is_procedure, call.given(routine.is_procedure, Some((routine, &at))), casts, Some(call.columns_of(routine, &at)))
+        let fitting: Vec<Fitting> = routines.iter().filter_map(|r| call.aligned(r).map(|at| (r, at))).collect();
+        let own: Option<Vec<Own>> = params.map(|params| call.own(params));
+        let chosen = call.chosen(&fitting, own.as_deref()).map(|n| &fitting[n]);
+        let is_procedure = match chosen {
+            Some((routine, _)) => routine.is_procedure,
+            // None, or several of which only PostgreSQL finds the one: what it says is the answer.
+            None => !call.has_result && if fitting.is_empty() { routines.iter().any(|r| r.is_procedure) } else { fitting.iter().any(|(r, _)| r.is_procedure) },
+        };
+        // The question for the types of the parameters comes before the call, which has the error.
+        if let (Some((routine, at)), true) = (chosen, params.is_some()) {
+            call.agrees(routine, at, is_cursor).map_err(OdbcError::Refused)?;
+        }
+        let given = call.given(is_procedure, chosen.map(|(routine, at)| (*routine, at.as_slice())));
+        let (casts, is_sure) = chosen.map_or_else(|| (Vec::new(), false), |chosen| call.pinned(&routines, chosen, &given, own.as_deref()));
+        let columns = match chosen {
+            Some((routine, at)) if is_sure => {
+                let (at, count) = call.columns_of(routine, at);
+                Some(Known::Columns(at, count))
             }
-            // None, or several, of which PostgreSQL finds the one by the types: what it says is the answer.
+            // The result of the only routine or the columns of its TABLE, for host variables which the call has as OUT: only their
+            // number is compared. An INOUT or OUT parameter of it is not for an OUT at another place.
+            _ if fitting.is_empty() && routines.len() < 2 && routines.iter().all(|r| r.parameters.iter().all(|p| !matches!(p.mode, 'b' | 'o'))) => None,
             _ => {
-                let is_procedure = !call.has_result && routines.iter().any(|r| r.is_procedure);
-                (is_procedure, call.given(is_procedure, None), Vec::new(), None)
+                let candidates = call.candidates(&routines, &fitting, &given, is_procedure, is_cursor);
+                if let (Some(Err(why)), None, true) = (candidates.first().map(|c| &c.columns), chosen, params.is_some()) {
+                    if candidates.iter().all(|c| c.columns.is_err()) {
+                        return Err(OdbcError::Refused(why.clone()));
+                    }
+                }
+                Some(Known::Among(candidates))
             }
+        };
+        let is_void = match chosen {
+            Some((routine, _)) => routine.is_void,
+            None => !fitting.is_empty() && fitting.iter().all(|(r, _)| r.is_void),
         };
         let mut has: Vec<bool> = call.ways.iter().map(|w| *w != Way::Out).collect();
         for (marker, given) in call.markers().into_iter().zip(&given) {
@@ -871,25 +906,34 @@ impl Driver {
                 has[m] = *given == Given::Value;
             }
         }
-        Ok(Sent { text: call.for_postgresql(is_procedure, &given, &casts), has, columns })
+        Ok(Sent { text: call.for_postgresql(is_procedure, &given, &casts), has, columns, is_void })
     }
 
     /// The routines which PostgreSQL has of the name as it is written in a call, in the schema which it names or in those of the
-    /// search path. pg_proc has prokind from PostgreSQL 11 on ("pg_proc", PostgreSQL documentation), as there are procedures:
-    /// before, the JSON of its row has none.
+    /// search path; `pg_temp` is the schema of the temporary objects of the session. pg_proc has prokind from PostgreSQL 11 on
+    /// ("pg_proc", PostgreSQL documentation), as there are procedures: before, the JSON of its row has none.
     fn routines(&self, name: &str) -> Odbced<Vec<Routine>> {
         let text = "SELECT CAST(p.oid AS TEXT), CASE WHEN pg_catalog.to_jsonb(p) ->> 'prokind' = 'p' THEN 'p' ELSE 'f' END, CAST(p.pronargdefaults AS TEXT), \
             COALESCE(CAST(p.proargmodes[a.i] AS TEXT), 'i'), COALESCE(p.proargnames[a.i], ''), \
-            CASE WHEN t.typtype <> 'p' THEN pg_catalog.format_type(a.type, -1) END, CAST(a.i AS TEXT) \
+            CASE WHEN t.typtype <> 'p' THEN pg_catalog.format_type(t.oid, -1) END, CAST(a.i AS TEXT), CAST(n.nspname AS TEXT), \
+            CASE WHEN p.prorettype = CAST('pg_catalog.void' AS pg_catalog.regtype) THEN 'v' ELSE '' END, \
+            CASE WHEN b.typtype NOT IN ('d', 'p') THEN pg_catalog.format_type(b.oid, -1) || COALESCE((SELECT pg_catalog.string_agg(pg_catalog.chr(10) || pg_catalog.format_type(c.castsource, -1), '') \
+            FROM pg_catalog.pg_cast c WHERE c.casttarget = b.oid AND c.castcontext = 'i'), '') END, \
+            CAST(t.typcategory AS TEXT), CASE WHEN t.typispreferred THEN 'p' ELSE '' END, \
+            CASE WHEN r.typtype NOT IN ('c', 'd', 'p') OR r.typname = 'void' THEN CAST(p.proname AS TEXT) END \
             FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace \
             CROSS JOIN (SELECT pg_catalog.parse_ident(CAST(? AS TEXT)) AS parts) AS called \
             LEFT JOIN LATERAL pg_catalog.unnest(COALESCE(p.proallargtypes, CAST(p.proargtypes AS oid[]))) WITH ORDINALITY AS a(type, i) ON TRUE \
-            LEFT JOIN pg_catalog.pg_type t ON t.oid = a.type \
+            LEFT JOIN pg_catalog.pg_type r ON r.oid = p.prorettype \
+            LEFT JOIN pg_catalog.pg_type w ON w.oid = a.type \
+            LEFT JOIN pg_catalog.pg_type t ON t.oid = CASE WHEN p.proargmodes[a.i] = 'v' THEN w.typelem ELSE w.oid END \
+            LEFT JOIN pg_catalog.pg_type b ON b.oid = CASE WHEN t.typtype = 'd' THEN t.typbasetype ELSE t.oid END \
             WHERE CAST(p.proname AS TEXT) = parts[pg_catalog.array_length(parts, 1)] \
             AND CASE WHEN pg_catalog.array_length(parts, 1) = 1 THEN pg_catalog.pg_function_is_visible(p.oid) \
+            WHEN parts[pg_catalog.array_length(parts, 1) - 1] = 'pg_temp' THEN n.oid = pg_catalog.pg_my_temp_schema() \
             ELSE CAST(n.nspname AS TEXT) = parts[pg_catalog.array_length(parts, 1) - 1] END \
             ORDER BY p.oid, a.i";
-        let (statement, _, _bound, _) = self.executed(text, &[Param { value: Some(name.to_string()), number: false, fixed: false, raw: None }])?;
+        let (statement, _, _bound, _) = self.executed(text, &[Param { value: Some(name.to_string()), number: false, fixed: false, raw: None, whole: None }])?;
         let read = || -> Odbced<Vec<Routine>> {
             let (mut routines, mut last) = (Vec::new(), None);
             loop {
@@ -897,15 +941,23 @@ impl Driver {
                 if checked(unsafe { odbc_sys::SQLFetch(statement) }, HandleType::Stmt, statement.as_handle())?.no_data {
                     return Ok(routines);
                 }
-                let row: Vec<Option<String>> = Driver::row_of(statement, &[ColumnKind::Text; 7], &[])?.into_iter().map(|c| c.value).collect();
+                let row: Vec<Option<String>> = Driver::row_of(statement, &[ColumnKind::Text; 13], &[])?.into_iter().map(|c| c.value).collect();
                 let of = |i: usize| row[i].clone().unwrap_or_default();
                 if last.as_ref() != Some(&of(0)) {
                     last = Some(of(0));
-                    routines.push(Routine { is_procedure: of(1) == "p", defaults: of(2).trim().parse().unwrap_or(0), parameters: Vec::new() });
+                    // A procedure has `void` too.
+                    routines.push(Routine { is_procedure: of(1) == "p", schema: of(7), is_void: of(1) != "p" && of(8) == "v", column: row[12].clone(), defaults: of(2).trim().parse().unwrap_or(0), parameters: Vec::new() });
                 }
                 // A routine without parameters has one row without them.
                 if let (Some(_), Some(routine)) = (&row[6], routines.last_mut()) {
-                    routine.parameters.push(Declared { mode: of(3).chars().next().unwrap_or('i'), name: of(4), of_type: row[5].clone() });
+                    routine.parameters.push(Declared {
+                        mode: of(3).chars().next().unwrap_or('i'),
+                        name: of(4),
+                        of_type: row[5].clone(),
+                        accepts: row[9].as_ref().map(|types| types.lines().map(str::to_string).collect()),
+                        category: of(10).chars().next().unwrap_or('X'),
+                        is_preferred: of(11) == "p",
+                    });
                 }
             }
         };
@@ -915,24 +967,56 @@ impl Driver {
         routines
     }
 
+    /// The text of a call at PostgreSQL to execute, where each value which comes back stands in its row, and how many columns that has. Where only
+    /// PostgreSQL finds the routine, the names of the columns tell it ([`CallText::columns_among`]). They are known once the
+    /// statement is prepared with the types of its parameters, so that a call which they do not agree with never runs
+    /// ("SQLDescribeCol" and "SQLNumResultCols", ODBC 3 reference: after SQLPrepare and before SQLExecute). An error of
+    /// PostgreSQL is that of the call.
+    ///
+    /// psqlODBC prepares with the types of all parameters open, and gives them with SQLExecDirect. So the text itself has them
+    /// ([`typed`]), and the routine which is described is the one which runs.
+    fn known_before(&self, call: &CallText, text: String, params: &[Param], known: Option<Known>, receiving: &[Option<(Receiving, bool)>]) -> Odbced<(String, Option<(Vec<usize>, usize)>)> {
+        let candidates = match known {
+            None => return Ok((text, None)),
+            Some(Known::Columns(at, count)) => return Ok((text, Some((at, count)))),
+            Some(Known::Among(_)) if receiving.iter().all(Option::is_none) => return Ok((text, None)),
+            Some(Known::Among(candidates)) => candidates,
+        };
+        let text = typed(&text, params);
+        let (statement, _) = self.statement()?;
+        let t = self::text(&text);
+        let described = self.waits_for(statement).and_then(|()| {
+            let _bound = Driver::bind(statement, params)?;
+            // SAFETY: the text is NUL-terminated, and the parameters stay bound until the columns are read.
+            let r = unsafe { odbc_sys::SQLPrepare(statement, t.as_ptr(), NTS) };
+            checked(r, HandleType::Stmt, statement.as_handle())?;
+            Driver::columns_of(statement)
+        });
+        // SAFETY: the handle which `statement` gave, not used again.
+        let _ = unsafe { odbc_sys::SQLFreeHandle(HandleType::Stmt, statement.as_handle()) };
+        let names: Vec<String> = described?.into_iter().map(|(name, _)| name).collect();
+        let at = call.columns_among(&candidates, &names).map_err(OdbcError::Refused)?;
+        Ok((text, Some((at, names.len()))))
+    }
+
     /// What a call at PostgreSQL gave, which a statement executed: the values which come back in its row; the caller frees the
-    /// statement.
-    fn given_as_row(statement: HStmt, call: &CallText, known: Option<(Vec<usize>, usize)>, receiving: &[Option<(Receiving, bool)>], called: Called) -> Odbced<Gave> {
+    /// statement. The row of a function which returns `void` (`is_void`) is read, so that it has run, but is no result set.
+    fn given_as_row(statement: HStmt, call: &CallText, known: Option<(Vec<usize>, usize)>, is_void: bool, receiving: &[Option<(Receiving, bool)>], called: Called) -> Odbced<Gave> {
         let columns = if called.no_data { Vec::new() } else { Driver::columns_of(statement)? };
         let mut gave = Gave { called, values: vec![None; receiving.len()], ..Gave::default() };
         let kinds: Vec<ColumnKind> = columns.iter().map(|(_, kind)| *kind).collect();
         match OwnRow::of(call, known, receiving, &columns) {
             None if columns.is_empty() => {}
+            None if is_void => {
+                Driver::rows_of(statement)?;
+            }
             None => gave.result_sets.push(Driver::rows_of(statement)?),
             Some(mut own) => {
                 if !columns.is_empty() {
                     own.read(statement, &kinds)?;
                     gave.result_sets.push(own.rows);
                 }
-                match own.values() {
-                    Ok(values) => gave.values = values,
-                    Err(why) => gave.not_given = Some(why),
-                }
+                own.give(&mut gave);
             }
         }
         Ok(gave)
@@ -1069,13 +1153,15 @@ impl Odbc for Driver {
     }
 
     fn call(&mut self, call: &CallText, params: &[Param], receiving: &[Option<(Receiving, bool)>]) -> Odbced<Gave> {
-        let Sent { text, has, columns } = self.text_of_call(call, Some(params), false)?;
+        let Sent { text, has, columns, is_void } = self.text_of_call(call, Some(params), false)?;
         let is_postgresql = self.server == crate::Server::PostgreSql;
         let bound_back = if is_postgresql { &[] } else { receiving };
-        let (statement, connection, bound, called) = self.executed_as(&text, &with_a_marker(params, &has), None, bound_back)?;
+        let sent = with_a_marker(params, &has);
+        let (text, columns) = self.known_before(call, text, &sent, columns, receiving)?;
+        let (statement, connection, bound, called) = self.executed_as(&text, &sent, None, bound_back)?;
         self.touch(&connection);
         let gave = match is_postgresql {
-            true => Driver::given_as_row(statement, call, columns, receiving, called),
+            true => Driver::given_as_row(statement, call, columns, is_void, receiving, called),
             false => Driver::rest_of_call(statement, &bound, receiving, called, None),
         };
         // SAFETY: not used again.
@@ -1084,11 +1170,13 @@ impl Odbc for Driver {
     }
 
     fn open_call(&mut self, cursor: &str, call: &CallText, params: &[Param], receiving: &[Option<(Receiving, bool)>]) -> Odbced<Called> {
-        let Sent { text, has, columns: known } = self.text_of_call(call, Some(params), true)?;
+        let Sent { text, has, columns: known, .. } = self.text_of_call(call, Some(params), true)?;
         if self.server != crate::Server::PostgreSql {
             return self.opened(cursor, &text, params, None, receiving, true);
         }
-        let done = self.opened(cursor, &text, &with_a_marker(params, &has), None, &[], true)?;
+        let sent = with_a_marker(params, &has);
+        let (text, known) = self.known_before(call, text, &sent, known, receiving)?;
+        let done = self.opened(cursor, &text, &sent, None, &[], true)?;
         if let Some(c) = self.cursors.get_mut(cursor) {
             // The program may read the row as the result set too, so that it is not read before.
             let columns = if c.at_end { Vec::new() } else { Driver::columns_of(c.statement)? };
@@ -1104,9 +1192,9 @@ impl Odbc for Driver {
         let gave = match c.own.take() {
             Some(mut own) => match if c.at_end { Ok(()) } else { own.read(c.statement, &c.first_kinds) } {
                 Ok(()) => {
-                    let result_sets = vec![own.rows];
-                    let (values, not_given) = own.values().map_or_else(|why| (Vec::new(), Some(why)), |values| (values, None));
-                    Ok(Gave { values, not_given, result_sets, ..Gave::default() })
+                    let mut gave = Gave { result_sets: vec![own.rows], ..Gave::default() };
+                    own.give(&mut gave);
+                    Ok(gave)
                 }
                 Err(e) => Err(e),
             },

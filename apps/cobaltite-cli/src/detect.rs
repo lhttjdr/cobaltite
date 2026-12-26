@@ -314,6 +314,22 @@ mod tests {
         }
     }
 
+    /// The versions which are left, as the report names them: the products and levels of Micro Focus by their names.
+    #[test]
+    fn versions_are_named() {
+        let of = |dialect: &str, first: &str, last: &str| {
+            let d = Dialect::from_name(dialect).expect(dialect);
+            let at = |name: &str| d.versions.iter().position(|v| Some(*v) == Dialect::from_name(name).expect(name).version).expect(name);
+            range(&d, &d.versions[at(first)..=at(last)])
+        };
+        assert_eq!(of("MF", "MF:13", "MF"), "from MFLEVEL 13 on");
+        assert_eq!(of("MF", "MF:1", "MF:NE5.1"), "up to MFLEVEL NE5.1");
+        assert_eq!(of("MF", "MF:2.1", "MF:5.0"), "MFLEVEL 2.1 to 5.0");
+        assert_eq!(of("MF", "MF:15", "MF:15"), "MFLEVEL 15");
+        assert_eq!(of("IBM", "IBM:6.2", "IBM"), "from 6.2 on");
+        assert_eq!(range(&Dialect::from_name("MF").expect("MF"), &[]), "none");
+    }
+
     /// Micro Focus has no tab length of the project, only SOURCETABSTOP (HRCDRHCDIRCE): a given
     /// --tab-length is taken only where it is the same, 8 included, and --tab-stops never.
     #[test]

@@ -1,7 +1,7 @@
 ---
 id: T0685
 title: OpenESQL - calls of PostgreSQL routines, points left from T0513
-state: blocked
+state: running
 priority: high
 owner: procobol-engineer
 size: S
@@ -26,6 +26,8 @@ From the Result and the reviews of tasks/T0513-*.md. All give a visible error to
 - 2026-12-26 17:31 → 2026-12-26 17:54 23 min procobol-engineer
 - 2026-12-26 18:00 → 2026-12-26 18:09 9 min procobol-engineer
 - 2026-12-26 18:12 → 2026-12-26 18:15 3 min procobol-engineer
+
+- 2026-12-26 18:37 → (open) procobol-engineer
 
 ## Log
 

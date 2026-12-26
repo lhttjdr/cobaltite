@@ -39,8 +39,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
-use std::sync::Arc;
-use std::sync::Mutex;
+use std::sync::{Arc, LazyLock, Mutex};
 
 use cobaltite_cobol::{Extensions, FirstFolder, Later, NameCase, PathsOrder};
 use std::path::PathBuf;
@@ -50,6 +49,7 @@ use cobaltite_core::grammar::Grammars;
 use cobaltite_core::names::Names;
 use cobaltite_core::trees::Tree;
 pub use cobaltite_rules::directives::Directives;
+use cobaltite_rules::releases;
 pub use cobaltite_rules::{Platform, Rules, Word};
 
 /// What programs are compiled to, as far as the sources can ask for it: see
@@ -756,151 +756,36 @@ const fn dialect(name: &'static str, title: &'static str) -> Dialect {
     Dialect { name, title, versions: &[], version: None, words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, pro_cobol_options: crate::pro_cobol::Options::DEFAULT, open_esql: false, platform: None, layout_checks: true, cr_ends_lines: false, basis_levels: BasisLevels::REFUSE }
 }
 
-const fn versioned(name: &'static str, title: &'static str, versions: &'static [&'static str]) -> Dialect {
-    Dialect { name, title, versions, version: Some(versions[versions.len() - 1]), words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, pro_cobol_options: crate::pro_cobol::Options::DEFAULT, open_esql: false, platform: None, layout_checks: true, cr_ends_lines: false, basis_levels: BasisLevels::REFUSE }
+/// A dialect whose versions are in its file of releases (`cobaltite_rules::releases`).
+fn versioned(name: &'static str, title: &'static str) -> Dialect {
+    let vendor = releases::vendor(name).unwrap_or_else(|| panic!("no file of releases for {name}"));
+    Dialect { versions: vendor.versions(), version: Some(vendor.latest), ..dialect(name, title) }
 }
 
-pub const DIALECTS: &[Dialect] = &[
-    versioned("IBM", "IBM Enterprise COBOL for z/OS", &["4.2", "5.1", "5.2", "6.1", "6.2", "6.3", "6.4"]),
-    dialect("ILE", "IBM ILE COBOL"),
-    // The products which have a table of reserved words of their own, and the levels of the
-    // directive LANGLEVEL, formerly MFLEVEL, which have none (see MF_VERSIONS). A level which
-    // has products stands for the latest of them (see MF_LEVELS).
-    versioned("MF", "Micro Focus", &[
-        "1", "2", "3", "4", "5", "6", "7", "8", "9", "3.2", "OC4.1", "NE3.0", "NE3.1", "SX2.0", "SX2.2", "NE4.0", "SX4.0SP1",
-        "SX4.0SP2", "NE5.0", "SX5.0", "NE5.1", "13", "14", "15", "2.1", "2.2", "2.2U1", "2.2U2", "2.3", "2.3U1", "2.3U2", "3.0", "4.0",
-        "5.0", "6.0", "7.0", "8.0", "9.0", "10.0", "11.0", "12.0",
-    ]),
-    dialect("GC", "GnuCOBOL"),
-    dialect("ACU", "ACUCOBOL-GT"),
-    dialect("RM", "RM/COBOL"),
-    versioned("FUJITSU", "Fujitsu NetCOBOL", &["10.2", "10.4", "11", "11.1", "12", "13"]),
-    dialect("HITACHI", "Hitachi COBOL2002"),
-    dialect("TANDEM", "HP NonStop COBOL"),
-    versioned("ISO", "ISO standard COBOL", &["1985", "2002", "2014", "2023"]),
-];
+/// The dialects, each with its versions, oldest first. The versions are data: `releases/<name>.toml` of
+/// cobaltite-rules. Those of Micro Focus are its products, and the levels of the directive LANGLEVEL, formerly
+/// MFLEVEL, which have no product here; a level which has products stands for the latest of them.
+pub static DIALECTS: LazyLock<Vec<Dialect>> = LazyLock::new(|| {
+    vec![
+        versioned("IBM", "IBM Enterprise COBOL for z/OS"),
+        dialect("ILE", "IBM ILE COBOL"),
+        versioned("MF", "Micro Focus"),
+        dialect("GC", "GnuCOBOL"),
+        dialect("ACU", "ACUCOBOL-GT"),
+        dialect("RM", "RM/COBOL"),
+        versioned("FUJITSU", "Fujitsu NetCOBOL"),
+        dialect("HITACHI", "Hitachi COBOL2002"),
+        dialect("TANDEM", "HP NonStop COBOL"),
+        versioned("ISO", "ISO standard COBOL"),
+    ]
+});
 
-/// Each version of Micro Focus: the table of reserved words which it takes, in `words/mf`, and
-/// what it is. The levels are in [`cobaltite_rules::MICRO_FOCUS_PRODUCTS`]; the products of
-/// one level whose tables do not agree are versions apart (docs/dialects/dialect-versions.md). Levels 1
-/// to 9 take the table of Appendix D of the Language Reference of Micro Focus COBOL for UNIX, as HP
-/// printed it for MPE/iX 5.0 (pp. 81 to 83, `MPE5.0`), whose column MF gives the level of MF(1) to
-/// MF(10) at which each word is reserved; it agrees with that of Object COBOL 4.1 on these levels
-/// but for MODIFIED, which it does not reserve, and RIGHT-JUSTIFY, which it marks MF without a
-/// number and is here at 3, as LEFT-JUSTIFY is in it and both are in Object COBOL 4.1. Levels 13
-/// to 15 take `NX6.0WP2`: the table of Net Express 5.0 with the words which the guides "Upgrading
-/// to Visual COBOL" of 2.0 and 10.0 list as added at MFLEVEL"14" (Net Express and Server Express
-/// 6.0: BIT, BOOLEAN, GROUP-USAGE) and "15" (6.0 WrapPack 2 and 5.1 WrapPack 5: DATA-POINTER,
-/// OBJECT-REFERENCE); none at 13. No table of these products was found; that of REUZE Developer
-/// 6.0d (lhares01), whose levels go up to MF14, has none of the three at 14, but the tables of 3.0
-/// on date them there as the guides do. The tables of 2.1 to 2.3 have no column above MF15 and
-/// list ATTRIBUTES, ENCODING, NAMESPACE, NAMESPACE-PREFIX and XML-DECLARATION with no mark; they
-/// are at 16 here, with VALIDATING and XML-SCHEMA, the words which the guides list as added by
-/// Visual COBOL R4 (MFLEVEL"16"). Tables which are the same are one file.
-const MF_VERSIONS: &[(&str, &str, &str)] = &[
-    // Micro Focus COBOL 3.2 (1994, UNIX; 3.2J is its Japanese edition), level 10 (MF(10) its default, "COMPATIBILITY
-    // ISSUES IN RELEASE V3.2" of its release notes, changes.1). Its table is that of Appendix D of its Language
-    // Reference (Issue 14, April 1994, as HP printed it for MPE/iX 5.0: MPE5.0) with what changes.1 says: TYPEDEF is
-    // new at MF(10), which Appendix D marks only as early release, and MFOO reserves SELF, SELFCLASS, OOSTACKPTR,
-    // SUPER, FACTORY, METHOD, OBJECT, INHERITING, OBJECT-STORAGE, PRIVATE, PUBLIC, INVOKE, END-INVOKE and INVOKED,
-    // which Appendix D gives to early release but SELFCLASS. Not reserved, unlike Object COBOL 4.1: MODIFIED, which
-    // Appendix D does not list, COMP-6 and COMPUTATIONAL-6, which it marks early release and which need ADDRSV(COMP-6)
-    // since 3.0 (changes.1, "V3.0"), and AS and CLASS-OBJECT, early release or absent, and not among those of MFOO.
-    ("3.2", "3.2", "COBOL 3.2"),
-    ("OC4.1", "OC4.1", "Object COBOL 4.1"),
-    ("NE3.0", "NE3.0", "Net Express 3.0"),
-    // Net Express 3.1 and Server Express 2.0 and 2.2 SP1 have the same table, without FORMAT.
-    ("NE3.1", "NE3.1", "Net Express 3.1"),
-    ("SX2.0", "NE3.1", "Server Express 2.0"),
-    ("SX2.2", "NE3.1", "Server Express 2.2"),
-    ("NE4.0", "NE4.0", "Net Express 4.0"),
-    // Net Express 4.0 with NESTED, and the words of object orientation at level 11 rather than only
-    // with MF-OO (lhares01 of the mirror of 4.0 SP1, amc SE40).
-    ("SX4.0SP1", "SX4.0SP1", "Server Express 4.0 SP1"),
-    // Without INTRINSIC, which Net Express 5.0 and 5.1 WrapPack 1 reserve at level 12.
-    ("SX4.0SP2", "SX4.0SP2", "Server Express 4.0 SP2"),
-    ("NE5.0", "NE5.0", "Net Express 5.0"),
-    // The same table (lhares01 of Server Express 5.0 on supportline, by the Wayback Machine).
-    ("SX5.0", "NE5.0", "Server Express 5.0"),
-    ("NE5.1", "NE5.0", "Net Express 5.1"),
-    // 2.1, 2.2 and 2.2 Update 1 have the same tables; so have 2.2 Update 2 and 2.3, whose table
-    // of context-sensitive words has ELEMENT, NAME and NONNUMERIC in place of ATTRIBUTE.
-    ("2.1", "2.1", "Enterprise Developer 2.1"),
-    ("2.2", "2.1", "Visual COBOL and Enterprise Developer 2.2"),
-    ("2.2U1", "2.1", "Visual COBOL and Enterprise Developer 2.2 Update 1"),
-    ("2.2U2", "2.3", "Visual COBOL and Enterprise Developer 2.2 Update 2"),
-    ("2.3", "2.3", "Visual COBOL and Enterprise Developer 2.3"),
-    // The MF column of the tables of 2.3 Update 1 and 2 (HRLHLHARES01U005 of ED23U1 and VC23U2, the same) is that of
-    // 3.0 without ALLOCATE, FREE, JSON and END-JSON, which 3.0 reserves at 19, their table of context-sensitive words
-    // (HRLHLHARES04) that of 2.3; so up to 18, their last level, they take the table of 3.0. Unlike 2.3 they reserve
-    // JOINING, DISJOINING, PREFIXING and SUFFIXING at 13, BIT, BOOLEAN and GROUP-USAGE at 14, DATE-AND-TIME and
-    // DAY-AND-TIME at 17, ATTRIBUTE at 18, TIMESTAMP-OFFSET and TIMESTAMP-OFFSET-RECORD at 1, and not TRANSACTION.
-    ("2.3U1", "3.0", "Visual COBOL and Enterprise Developer 2.3 Update 1"),
-    ("2.3U2", "3.0", "Visual COBOL and Enterprise Developer 2.3 Update 2"),
-    // 3.0 to 5.0 have the same table, but for that of Enterprise Developer 3.0, which lacks
-    // ALLOCATE, FREE, JSON and END-JSON though its pages have these statements.
-    ("3.0", "3.0", "Visual COBOL and Enterprise Developer 3.0"),
-    ("4.0", "3.0", "Visual COBOL and Enterprise Developer 4.0"),
-    ("5.0", "3.0", "Visual COBOL and Enterprise Developer 5.0"),
-    ("6.0", "6.0", "Visual COBOL and Enterprise Developer 6.0"),
-    ("7.0", "6.0", "Visual COBOL and Enterprise Developer 7.0"),
-    // 8.0 adds POINTER-32; 9.0 has no FIXED, which 8.0 reserves from level 3.
-    ("8.0", "8.0", "Visual COBOL and Enterprise Developer 8.0"),
-    ("9.0", "9.0", "Visual COBOL and Enterprise Developer 9.0"),
-    // The tables of 10.0 to 12.0 are the English ones of docs.rocketsoftware.com, not the Japanese ones of
-    // amc, which for 10.0 and 11.0 are the file of 8.0 (see docs/dialects/compatibility-notes/strict-mode.md#note-5). 10.0 adds
-    // VALIDATING at 16, CONSTANT, LOC and UTF-8 at 21, BOOL and BYTE-LENGTH at 22 and CODEPAGE at 23, as its
-    // release notes tell ("a new default level (MF"23") of reserved words", 666134), and has no FIXED;
-    // 11.0 adds CONDITION-VALUE and IGNORING at 24 (its release notes: the IGNORING phrase of JSON PARSE,
-    // CONDITION-VALUE in native code, LANGLEVEL"24"); 12.0 has the table of 11.0.
-    ("10.0", "10.0", "Visual COBOL and Enterprise Developer 10.0"),
-    ("11.0", "11.0", "Visual COBOL and Enterprise Developer 11.0"),
-    ("12.0", "11.0", "Visual COBOL and Enterprise Developer 12.0"),
-];
+// `WORD_TABLES`: the files of `words/mf`, by their names, as build.rs lists them.
+include!(concat!(env!("OUT_DIR"), "/word_tables.rs"));
 
-/// The levels of `MFLEVEL` (`LANGLEVEL`, HRCDRHCDIR4E of 11.0), which marks of the grammar name.
-const MF_LEVEL_NAMES: &[&str] =
-    &["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24"];
-
-/// The levels which stand for the latest product of theirs.
-const MF_LEVELS: &[(&str, &str)] = &[
-    ("10", "OC4.1"),
-    ("11", "SX2.2"),
-    ("12", "NE5.1"),
-    ("16", "2.2"),
-    ("17", "2.2U1"),
-    ("18", "2.3U2"),
-    ("19", "4.0"),
-    ("20", "5.0"),
-    ("21", "7.0"),
-    ("22", "9.0"),
-    ("23", "10.0"),
-    ("24", "12.0"),
-];
-
-/// The words of a table of `words/mf`.
+/// The words of a table of `words/mf`, which the releases of Micro Focus name (`words` in `releases/MF.toml`).
 fn micro_focus_table(name: &str) -> &'static str {
-    match name {
-        "MPE5.0" => include_str!("../words/mf/MPE5.0.txt"),
-        "3.2" => include_str!("../words/mf/3.2.txt"),
-        "OC4.1" => include_str!("../words/mf/OC4.1.txt"),
-        "NE3.0" => include_str!("../words/mf/NE3.0.txt"),
-        "NE3.1" => include_str!("../words/mf/NE3.1.txt"),
-        "NE4.0" => include_str!("../words/mf/NE4.0.txt"),
-        "SX4.0SP1" => include_str!("../words/mf/SX4.0SP1.txt"),
-        "SX4.0SP2" => include_str!("../words/mf/SX4.0SP2.txt"),
-        "NE5.0" => include_str!("../words/mf/NE5.0.txt"),
-        "NX6.0WP2" => include_str!("../words/mf/NX6.0WP2.txt"),
-        "2.1" => include_str!("../words/mf/2.1.txt"),
-        "2.3" => include_str!("../words/mf/2.3.txt"),
-        "3.0" => include_str!("../words/mf/3.0.txt"),
-        "6.0" => include_str!("../words/mf/6.0.txt"),
-        "8.0" => include_str!("../words/mf/8.0.txt"),
-        "9.0" => include_str!("../words/mf/9.0.txt"),
-        "10.0" => include_str!("../words/mf/10.0.txt"),
-        "11.0" => include_str!("../words/mf/11.0.txt"),
-        _ => unreachable!("no table {name}"),
-    }
+    WORD_TABLES.iter().find(|(n, _)| *n == name).map(|(_, words)| *words).unwrap_or_else(|| unreachable!("no table {name}"))
 }
 
 impl Dialect {
@@ -909,10 +794,11 @@ impl Dialect {
     pub fn from_name(name: &str) -> Option<Dialect> {
         let (name, version) = name.split_once(':').map_or((name, None), |(n, v)| (n, Some(v)));
         let known = DIALECTS.iter().find(|d| d.name.eq_ignore_ascii_case(name)).copied()?;
-        let latest = |v: &str| MF_LEVELS.iter().find(|(level, _)| *level == v).map(|(_, product)| *product);
+        // A release which stands for another one, as a level of Micro Focus for its latest product.
+        let other = version.and_then(|v| releases::vendor(known.name)?.find(v)?.stands_for);
         match version {
             None => Some(known),
-            Some(v) if known.name == "MF" && latest(v).is_some() => Some(Dialect { version: latest(v), ..known }),
+            Some(_) if other.is_some() => Some(Dialect { version: other, ..known }),
             Some(v) => known.all_versions().find(|d| d.version.is_some_and(|x| x.eq_ignore_ascii_case(v))),
         }
     }
@@ -969,13 +855,9 @@ impl Dialect {
     /// The table of reserved words of this version of Micro Focus, and its title, if it is a
     /// product.
     fn micro_focus_version(&self) -> (&'static str, Option<&'static str>) {
-        let version = self.version.unwrap_or_default();
-        match MF_VERSIONS.iter().find(|(v, ..)| *v == version) {
-            Some((_, table, title)) => (table, Some(title)),
-            None if self.micro_focus_level().is_some_and(|l| l > 12) => ("NX6.0WP2", None),
-            None if self.micro_focus_level().is_some_and(|l| l < 10) => ("MPE5.0", None),
-            None => ("OC4.1", None),
-        }
+        let mf = releases::micro_focus();
+        let release = mf.find(self.version.unwrap_or(mf.latest));
+        (release.and_then(|r| r.words).unwrap_or_default(), release.and_then(|r| r.title))
     }
 
     /// Whether the table of this version of Micro Focus marks the word `ER`: early release, as the eleventh column of
@@ -1602,8 +1484,9 @@ impl Dialect {
     ///   "When the compiler searches for a copy member in a z/OS UNIX directory ... with the
     ///   following extensions").
     ///
-    /// Micro Focus folds the name by FOLD-COPY-NAME (see [`Dialect::fold_copy_name`]); the
-    /// others look for it as written. A name from an environment variable is given as a literal.
+    /// Micro Focus folds the name by FOLD-COPY-NAME, or else if it is a word (see
+    /// [`Dialect::fold_copy_name`]); the others look for it as written. A name from an environment
+    /// variable is given as a literal.
     pub fn copy_lookup(&self, text_name: &str, explicit: &[String]) -> (String, Extensions) {
         if self.name != "IBM" {
             return (self.fold_copy_name(text_name), self.copy_extensions_with(explicit));
@@ -1620,15 +1503,31 @@ impl Dialect {
         }
     }
 
-    /// The name of a copybook, or of its library, as FOLD-COPY-NAME of Micro Focus has it looked
-    /// for: converted to upper or lower case, whether it is a word or a literal; as written
-    /// without it (HRCDRHCDIR3G; cyadir of Server Express 4.0 SP2).
+    /// The name of a copybook, or of its library, as written in the statement (a word, or a literal
+    /// with its quotes), as Micro Focus looks for it:
+    /// - With FOLD-COPY-NAME in its case, whether it is a word or a literal (HRCDRHCDIR3G; cyadir of
+    ///   Server Express 4.0 SP2).
+    /// - Else a name without quotation marks in upper case, that of a library too: "If NOFOLDCOPYNAME
+    ///   is set, text-names and unquoted external-file-name-literals are converted to upper case"
+    ///   (the COPY statement of Visual COBOL 11.0 and 12.0, in English), "always" in the editions before
+    ///   (HRLHLHCOMP02), and "library-name-literals not inside quotation marks are always converted to
+    ///   upper case" in all. NOFOLDCOPYNAME is the default.
+    /// - Else a literal as written.
+    ///
+    /// The other dialects look for it as written.
     pub fn fold_copy_name(&self, name: &str) -> String {
         match self.word_directives.fold_copy_name {
             Some(FoldCase::Upper) => name.to_uppercase(),
             Some(FoldCase::Lower) => name.to_lowercase(),
+            None if self.folds_words_of_copy() && !name.starts_with(['"', '\'']) => name.to_uppercase(),
             None => name.to_string(),
         }
+    }
+
+    /// Whether COPY converts names without quotation marks to upper case though no directive says so
+    /// (see [`Dialect::fold_copy_name`]).
+    pub fn folds_words_of_copy(&self) -> bool {
+        self.name == "MF" && self.word_directives.fold_copy_name.is_none()
     }
 
     /// The same for `EXEC SQL INCLUDE`: Pro*COBOL tries its default extension of source files
@@ -1982,7 +1881,7 @@ impl Dialect {
     /// Server Express 4.0 SP1 (lhares01) to Enterprise Developer 2.3 (HRLHLHARES01U005), MGD from 2.3
     /// Update 1 on. A line of the list is the word, the version whose table has it first, and the one which no
     /// longer has it, if any: PARENT is in those of 2.3 Update 1 to 5.0. From 10.0 on they are the English tables, as in
-    /// [`MF_VERSIONS`]. Earlier products have no such column.
+    /// `releases/MF.toml`. Earlier products have no such column.
     fn reserves_for_managed(&self, word: &str) -> bool {
         let place = |version: &str| self.versions.iter().position(|v| *v == version);
         // Without a version it is the latest.
@@ -2005,7 +1904,7 @@ impl Dialect {
         // 6.4, ILE COBOL 7.3 Reference, the HP
         // COBOL Manual for TNS/E, the RM/COBOL 12 Language Reference, and those of NetCOBOL V10.2 to V12.2 (what V13
         // added is not known). Those of Micro Focus are in `words/mf`, one file for each table
-        // of a product (HRLHLHARES01U005, `lhares01`, `lrares`; see [`MF_VERSIONS`]): a word
+        // of a product (HRLHLHARES01U005, `lhares01`, `lrares`; see `releases/MF.toml`): a word
         // with the level from which the table reserves it, or `OO` for those which it reserves
         // only with MF-OO. Left out are what the tables of 2.1 to 5.0 call context-sensitive
         // (HRLHLHARES04), and `CHAR-VARYING` from 6.0 on, which the context tables of 6.0 to
@@ -2414,10 +2313,8 @@ impl Dialect {
         // Do some other versions have it?
         let term = terms.iter().find(|t| t.directive.is_none() && t.icon.is_none() && t.std.is_none() && t.dialect.name == self.name);
         // A product of Micro Focus by its name: "Visual COBOL and Enterprise Developer 2.3 Update 1".
-        let named = |v: &'static str| match MF_VERSIONS.iter().find(|(x, ..)| *x == v).filter(|_| self.name == "MF") {
-            Some((.., title)) => *title,
-            None => v,
-        };
+        let title = |v: &str| releases::vendor(self.name)?.find(v)?.title;
+        let named = |v: &'static str| title(v).unwrap_or(v);
         let when = match (mark.except, term.map(|t| t.range)) {
             (true, Some(Range::Before(v))) | (false, Some(Range::Since(v))) => format!("which came with {}", named(v)),
             (true, Some(Range::Since(v))) | (false, Some(Range::Before(v))) => format!("which {} removed", named(v)),
@@ -2941,7 +2838,7 @@ impl Term {
         // of 6.0 to 11.0: `ICONISO2002>=21` is an icon of the box from level 21 on.
         if let Some(icon) = name.strip_prefix("ICON").filter(|_| !flag) {
             let icon = ICONS.iter().find(|i| **i == icon).copied()?;
-            let level = |v: &str| MF_LEVEL_NAMES.iter().find(|x| **x == v).copied();
+            let level = |v: &str| releases::micro_focus().levels().iter().find(|x| **x == v).copied();
             let range = match range.strip_prefix('<') {
                 Some(v) => Range::Before(level(v)?),
                 None if range.is_empty() => Range::All,
@@ -2954,7 +2851,7 @@ impl Term {
             None if flag => return None,
             // Marks of Micro Focus name levels, which its products are (see `Dialect::age`), or a
             // product where the products of one level differ, as `MF<2.3U1` (see `micro_focus_before`).
-            None if name == "MF" => (Dialect::from_name("MF")?, MF_LEVEL_NAMES, None),
+            None if name == "MF" => (Dialect::from_name("MF")?, releases::micro_focus().levels(), None),
             None => {
                 let d = *DIALECTS.iter().find(|d| d.name == name)?;
                 (d, d.versions, None)
@@ -3024,7 +2921,7 @@ impl Term {
                 Range::All => true,
                 Range::Before(v) => micro_focus_before(own, v),
                 Range::Since(v) => !micro_focus_before(own, v),
-                Range::At(v) if MF_LEVEL_NAMES.contains(&v) => d.age(own) == d.age(v),
+                Range::At(v) if releases::micro_focus().levels().contains(&v) => d.age(own) == d.age(v),
                 Range::At(v) => own.eq_ignore_ascii_case(v),
             };
         }
@@ -4422,6 +4319,64 @@ mod tests {
             assert_eq!(ten.reserves(word), Some(reserved), "{word}");
         }
         assert_eq!(Dialect::from_name("MF:OC4.1").unwrap().reserves("FORMAT"), Some(true));
+    }
+
+    /// The table of reserved words and the title of each version of Micro Focus (HRCDRHCDIR4E, HRLHLHARES01U005;
+    /// docs/dialects/dialect-versions.md), written by hand, apart from `releases/MF.toml`, which has them.
+    #[test]
+    fn tables_and_titles_of_micro_focus_hrcdrhcdir4e() {
+        let products = [
+            ("3.2", "3.2", "COBOL 3.2"),
+            ("OC4.1", "OC4.1", "Object COBOL 4.1"),
+            ("NE3.0", "NE3.0", "Net Express 3.0"),
+            ("NE3.1", "NE3.1", "Net Express 3.1"),
+            ("SX2.0", "NE3.1", "Server Express 2.0"),
+            ("SX2.2", "NE3.1", "Server Express 2.2"),
+            ("NE4.0", "NE4.0", "Net Express 4.0"),
+            ("SX4.0SP1", "SX4.0SP1", "Server Express 4.0 SP1"),
+            ("SX4.0SP2", "SX4.0SP2", "Server Express 4.0 SP2"),
+            ("NE5.0", "NE5.0", "Net Express 5.0"),
+            ("SX5.0", "NE5.0", "Server Express 5.0"),
+            ("NE5.1", "NE5.0", "Net Express 5.1"),
+            ("2.1", "2.1", "Enterprise Developer 2.1"),
+            ("2.2", "2.1", "Visual COBOL and Enterprise Developer 2.2"),
+            ("2.2U1", "2.1", "Visual COBOL and Enterprise Developer 2.2 Update 1"),
+            ("2.2U2", "2.3", "Visual COBOL and Enterprise Developer 2.2 Update 2"),
+            ("2.3", "2.3", "Visual COBOL and Enterprise Developer 2.3"),
+            ("2.3U1", "3.0", "Visual COBOL and Enterprise Developer 2.3 Update 1"),
+            ("2.3U2", "3.0", "Visual COBOL and Enterprise Developer 2.3 Update 2"),
+            ("3.0", "3.0", "Visual COBOL and Enterprise Developer 3.0"),
+            ("4.0", "3.0", "Visual COBOL and Enterprise Developer 4.0"),
+            ("5.0", "3.0", "Visual COBOL and Enterprise Developer 5.0"),
+            ("6.0", "6.0", "Visual COBOL and Enterprise Developer 6.0"),
+            ("7.0", "6.0", "Visual COBOL and Enterprise Developer 7.0"),
+            ("8.0", "8.0", "Visual COBOL and Enterprise Developer 8.0"),
+            ("9.0", "9.0", "Visual COBOL and Enterprise Developer 9.0"),
+            ("10.0", "10.0", "Visual COBOL and Enterprise Developer 10.0"),
+            ("11.0", "11.0", "Visual COBOL and Enterprise Developer 11.0"),
+            ("12.0", "11.0", "Visual COBOL and Enterprise Developer 12.0"),
+        ];
+        let is_product = |v: &str| products.iter().any(|(p, ..)| *p == v);
+        for (version, table, title) in products {
+            let d = Dialect::from_name(&format!("MF:{version}")).unwrap();
+            assert_eq!((d.version, d.micro_focus_version()), (Some(version), (table, Some(title))), "{version}");
+            assert!(micro_focus_table(table).lines().any(|l| l.starts_with("MOVE ")), "{table}");
+            let level = d.micro_focus_level().unwrap();
+            assert_eq!(d.full_title(), format!("Micro Focus {title} (MFLEVEL {level})"));
+        }
+        for d in Dialect::from_name("MF").unwrap().all_versions().filter(|d| !is_product(d.version.unwrap())) {
+            let level = d.micro_focus_level().unwrap();
+            let table = if level < 10 { "MPE5.0" } else { "NX6.0WP2" };
+            assert_eq!(d.micro_focus_version(), (table, None), "{level}");
+            assert_eq!(d.full_title(), format!("Micro Focus MFLEVEL {level}"));
+        }
+        // A level which has products is the latest of them; a name in any case; no others.
+        for (name, full) in [("MF:18", "MF:2.3U2"), ("MF:12", "MF:NE5.1"), ("mf:sx4.0sp2", "MF:SX4.0SP2"), ("MF:13", "MF:13"), ("IBM", "IBM:6.4"), ("iso:2002", "ISO:2002")] {
+            assert_eq!(Dialect::from_name(name).map(|d| d.full_name()).as_deref(), Some(full), "{name}");
+        }
+        for name in ["MF:2.4", "MF:25", "MF:0", "MF:", "GC:3.2", "IBM:7"] {
+            assert!(Dialect::from_name(name).is_none(), "{name}");
+        }
     }
 
     /// The dialects whose columns are bytes of the encoding of the source: Micro Focus (HRCDRHCDIRCH,

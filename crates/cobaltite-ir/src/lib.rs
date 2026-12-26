@@ -39,6 +39,7 @@ mod operands;
 mod os_vs;
 mod outside;
 mod pointers;
+mod prototypes;
 mod registers;
 mod reports;
 mod rules;
@@ -152,8 +153,12 @@ pub struct Program {
     /// [MF] The copies BY CONTENT and BY VALUE which a CALL makes of a whole formal parameter: where each copy is, and
     /// the number of the parameter. While the parameter is omitted, the copy is not made, and the program which is
     /// called finds its parameter omitted: general rule 1c of HRLHLHPDF60L names no way of passing. Empty by the rules
-    /// of other dialects (cobc 3.2 stops with a signal on such a copy, measured 2026-12-25).
+    /// of other dialects (cobc 3.2 stops with a signal on such a copy, measured 2026-12-25). The copy for DELIMITED of a call
+    /// prototype too.
     pub parameter_copies: Vec<(usize, usize)>,
+    /// [MF] Where a CALL passes a copy which only its call prototype asks for: DELIMITED, or a binary item BY VALUE for a
+    /// parameter of another size or usage (HRLHLHDPF602, HRCDRHCDIR7K). Java has no such copies yet.
+    pub prototype_copies: Vec<Position>,
     /// [GC] By the rules of GnuCOBOL: a parameter passed on while omitted, and a null address as an argument, are the
     /// points UCA001 and UCA002, as no document of GnuCOBOL tells them.
     pub gnucobol_omitted: bool,
@@ -538,7 +543,10 @@ pub enum Operation {
     Switch { number: u8, on: bool },
     /// SET for an object reference, to the object of another one or to none. With a class the
     /// object has to be one of that class, or of one which inherits from it.
-    SetObject { to: Place, from: Option<Place>, class: Option<String> },
+    /// [MF] `returned`: no SET, but the check of the reference after RETURNING of a CALL or INVOKE which came back, whose
+    /// `from` is `to` (HRLHLHPDF620S008). The item is where the CALL or INVOKE put it, whatever its subscripts are now. It is
+    /// not made for a class which is not in the run, as one of the class library, whose hierarchy is not held.
+    SetObject { to: Place, from: Option<Place>, class: Option<String>, returned: bool },
     /// [MF] SET for an object reference, to the class object of a class, which the data item of
     /// its name in CLASS-CONTROL refers to (5.1.2 of "OO Programming with Object COBOL"). The
     /// class is the file which names it at run time.

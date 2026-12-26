@@ -1,0 +1,26 @@
+# The releases of IBM Enterprise COBOL for z/OS which are told apart (docs/dialects/dialect-versions.md).
+# The format is told in MF.toml.
+
+format = 1
+vendor = "IBM"
+latest = "6.4"
+
+[release."4.2"]
+
+[release."5.1"]
+parent = "4.2"
+
+[release."5.2"]
+parent = "5.1"
+
+[release."6.1"]
+parent = "5.2"
+
+[release."6.2"]
+parent = "6.1"
+
+[release."6.3"]
+parent = "6.2"
+
+[release."6.4"]
+parent = "6.3"

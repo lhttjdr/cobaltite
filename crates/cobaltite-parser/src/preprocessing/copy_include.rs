@@ -16,7 +16,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_core::{Data, Position, Replaced, Tag};
 
 use cobaltite_cobol::sources::ReplacingPhrase;
-use cobaltite_grammars::dialects::{as_directive, Dialect};
+use cobaltite_grammars::dialects::{as_directive, Dialect, Platform};
 
 use super::replacing::{all_phrases_from, phrases_for_joining, RenameNames, Renaming};
 use super::statement::{self, Line};
@@ -512,8 +512,8 @@ impl CopyInclude {
         }
         let library_name = statement::all_text_of(copy, "libraryName");
         // FOLD-COPY-NAME of Micro Focus: the text and library names, words or literals, are
-        // converted to that case before the copybook is looked for (HRCDRHCDIR3G). IBM folds the
-        // text name if it is a word, takes it from an environment variable of its name, and has
+        // converted to that case before the copybook is looked for (HRCDRHCDIR3G); without it words
+        // are, to upper case (HRLHLHCOMP02). IBM folds the text name if it is a word, takes it from an environment variable of its name, and has
         // its own order of extensions (see `Dialect::copy_lookup`). The messages keep the names as
         // written.
         let fold = |name: &str| self.dialect.map_or_else(|| name.to_string(), |d| d.fold_copy_name(name));
@@ -523,6 +523,14 @@ impl CopyInclude {
             None => (text_name.clone(), Default::default()),
         };
         let lookup_library = library_name.as_deref().map(fold);
+        // Why a file in other letters is not found where names match in their case.
+        let folded = match self.dialect {
+            Some(d) if d.folds_words_of_copy() && d.platform != Some(Platform::Windows) && (lookup_name != text_name || lookup_library != library_name) => {
+                let library = lookup_library.as_deref().map(|l| format!(" in {l}")).unwrap_or_default();
+                format!("; looked for as {lookup_name}{library}, as names without quotation marks are converted to upper case with NOFOLDCOPYNAME, the default (HRLHLHCOMP02). For a file in other letters write a literal or set FOLDCOPYNAME")
+            }
+            _ => String::new(),
+        };
         // Formats 2 to 4 of Micro Focus have no dialect icon (HRLHLHCOMP02 of Visual COBOL 7.0, in
         // English, and 11.0), so they are there where their words are reserved: from MF"13" of the
         // products whose table has them (HRLHLHARES01U005), not with NOMF.
@@ -573,7 +581,7 @@ impl CopyInclude {
         let found = match found {
             Ok(found) => found,
             Err(why) => {
-                self.problems.push(format!("COPY {text_name}: {why}"));
+                self.problems.push(format!("COPY {text_name}: {why}{folded}"));
                 return false;
             }
         };
@@ -582,7 +590,7 @@ impl CopyInclude {
         let Some(copybook) = found else {
             let hint = beside().unwrap_or_default();
             let library = library_name.as_deref().map(|l| format!(" in {l}")).unwrap_or_default();
-            self.problems.push(format!("Missing copybook {text_name}{library}{hint}"));
+            self.problems.push(format!("Missing copybook {text_name}{library}{folded}{hint}"));
             return false;
         };
         // A built-in one stands in for that of the project, which the dialect does not look for there.

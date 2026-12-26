@@ -672,6 +672,48 @@ fn a_raw_host_table_is_a_table_of_raw_table_6_1() {
     assert!(matches!(&binds[1], BlockBind::Table { elements, .. } if elements == &[None, Some("00FFA082".to_string()), None, Some("0102".to_string())]), "{:?}", binds[1]);
 }
 
+/// What the block `text` leaves in the elements of its host table `:1`, a table of texts which were `before`; `:2`, where it is there, is a number.
+fn table_after(text: &str, before: &[&str]) -> Vec<Option<String>> {
+    let table = BlockBind::Table { kind: TableKind::Varchar2, elements: before.iter().map(|e| Some(e.to_string())).collect() };
+    let mut binds = vec![table];
+    // In the order of their first places in the text.
+    let first = text.find(":2").is_some_and(|n| n < text.find(":1").unwrap());
+    if text.contains(":2") {
+        binds.insert(usize::from(!first), BlockBind::One(Bind { value: Some("1".into()), kind: BindKind::Number }));
+    }
+    run_block(text, &mut binds, &mut NoSql, &mut Session::default(), &Options::default()).unwrap_or_else(|e| panic!("{text}: {e:?}"));
+    match binds.swap_remove(usize::from(first)) {
+        BlockBind::Table { elements, .. } => elements,
+        other => panic!("{other:?}"),
+    }
+}
+
+/// A host table whose elements a block only gives values is OUT (Pro*COBOL Programmer's Guide 10.2, 6-10 to 6-13): those before the
+/// last which gets one come back NULL, and those after it, which the PL/SQL table does not have, are not given back, so that they stay in the
+/// program; with none all stay. One which the block reads somewhere is IN OUT, and each stays; one which it only reads is IN, also
+/// with an empty text, which is NULL in the block. Measured on Oracle Database Free 23.26.4 (T0656, T0662,
+/// T0686). At a database: `a_host_table_which_a_block_only_gives_values_t0656` of cobaltite-cli.
+#[test]
+fn a_host_table_which_a_block_only_gives_values_6_10() {
+    let some = |t: &str| Some(t.to_string());
+    let given = |text: &str, expected: &[Option<String>]| assert_eq!(table_after(text, &["a", "b", "c"]), expected, "{text}");
+    given("BEGIN :1(1) := 'X'; END;", &[some("X")]);
+    given("BEGIN :1(2) := 'X'; END;", &[None, some("X")]);
+    given("BEGIN :1(3) := 'X'; END;", &[None, None, some("X")]);
+    given("BEGIN :1(3) := 'X'; :1(1) := 'Y'; END;", &[some("Y"), None, some("X")]);
+    given("BEGIN FOR J IN 1 .. 2 LOOP :1(J) := 'X'; END LOOP; END;", &[some("X"), some("X")]);
+    given("BEGIN EXECUTE IMMEDIATE 'BEGIN :A := ''X''; END;' USING OUT :1(2); END;", &[None, some("X")]);
+    given("BEGIN IF :2 = 0 THEN :1(2) := 'X'; END IF; END;", &[]);
+    // Read, also in a branch which is not taken.
+    let all = |second: &str| [some("a"), some(second), some("c")];
+    given("BEGIN IF :2 = 0 AND :1(3) = 'c' THEN NULL; END IF; :1(2) := 'X'; END;", &all("X"));
+    given("BEGIN :1(2) := :1(1) || 'X'; END;", &all("aX"));
+    given("BEGIN EXECUTE IMMEDIATE 'BEGIN :A := ''X''; END;' USING IN OUT :1(2); END;", &all("X"));
+    given("BEGIN :2 := LENGTH(:1(1)); END;", &all("b"));
+    assert_eq!(table_after("BEGIN :2 := NVL(LENGTH(:1(1)), 0); END;", &["", "b"]), [some(""), some("b")]);
+    assert_eq!(table_after("BEGIN :2 := NVL(LENGTH(:1(1)), 0); :1(2) := 'X'; END;", &["", "b"]), [None, some("X")]);
+}
+
 /// A CHARF host table (`TableKind::Charf`) is a PL/SQL table of CHAR of the bytes of its element
 /// (Pro*COBOL Programmer's Guide 19c, 6.6 GUID-F737A34F; T0387, T0391), as measured on Oracle
 /// Database Free 23.26.4 (ledger T0384-afc.out, PIC X(4) OCCURS 3): an element as it came; one

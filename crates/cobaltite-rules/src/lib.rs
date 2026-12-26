@@ -14,6 +14,7 @@ pub mod options;
 pub mod oracle;
 pub use cobaltite_core::password;
 pub mod probe;
+pub mod releases;
 mod run;
 pub mod unspecified;
 
@@ -552,47 +553,6 @@ pub fn built_in() -> impl Iterator<Item = (&'static str, &'static str)> {
     BUILT_IN.iter().copied()
 }
 
-/// The products of Micro Focus which are versions of their own (`MF:NE4.0`), as each has its
-/// own table of reserved words, with the level of `MFLEVEL` (`LANGLEVEL`) which they are: by the
-/// page of that directive (HRCDRHCDIR4E of 2.2 Update 2 and 11.0) and by the highest level in the
-/// table (`lrares`, `lhares01`, HRLHLHARES01U005). See docs/dialects/dialect-versions.md.
-pub const MICRO_FOCUS_PRODUCTS: &[(&str, u32)] = &[
-    // MF(10): "additional features in Micro Focus COBOL Version 3.2" (Appendix D of the Language Reference, Issue 14,
-    // HP MPE/iX 5.0 reprint), and its default ("The default setting of the MF directive is now MF(10)", changes.1).
-    ("3.2", 10),
-    ("OC4.1", 10),
-    ("NE3.0", 11),
-    ("NE3.1", 11),
-    ("SX2.0", 11),
-    ("SX2.2", 11),
-    ("NE4.0", 12),
-    ("SX4.0SP1", 12),
-    ("SX4.0SP2", 12),
-    ("NE5.0", 12),
-    ("SX5.0", 12),
-    ("NE5.1", 12),
-    ("2.1", 16),
-    ("2.2", 16),
-    ("2.2U1", 17),
-    ("2.2U2", 18),
-    ("2.3", 18),
-    // 2.3 Update 1 and Update 2 add no level: their pages of MFLEVEL (HRCDRHCDIR4E of ED23U1 and VC23U2) end at 18,
-    // "2.2 Update 2 or later", as that of 2.3 does, and so does the MF column of their table of reserved words
-    // (HRLHLHARES01U005). What they add is in options.rs (DBSPACE"MIXED", NATIONAL, ...).
-    ("2.3U1", 18),
-    ("2.3U2", 18),
-    ("3.0", 19),
-    ("4.0", 19),
-    ("5.0", 20),
-    ("6.0", 21),
-    ("7.0", 21),
-    ("8.0", 22),
-    ("9.0", 22),
-    ("10.0", 23),
-    ("11.0", 24),
-    ("12.0", 24),
-];
-
 /// The versions at which the built-in storage rules of their dialect are known to hold, by full name (T0415,
 /// docs/dialects/dialect-versions.md): those whose manuals the rule files cite (IBM.toml: the Language Reference
 /// of 6.4; MF.toml: Visual COBOL 11.0, whose storage pages 12.0 has unchanged, docs/dialects/compatibility-notes
@@ -638,21 +598,17 @@ pub fn storage_unchecked(why: &str) -> String {
 /// ERROR: see [`Rules::with_syntax`].
 const NET_EXPRESS_BYTES: [&str; 3] = ["NE3.0", "NE3.1", "NE4.0"];
 
-/// The level of a version of Micro Focus: `12`, or that of a product, as `NE4.0`.
+/// The level of `MFLEVEL` (`LANGLEVEL`) which a version of Micro Focus is: a level by its number, as `12` and as the
+/// marks of the grammars name it, or that of a product, as `NE4.0` (`releases/MF.toml`).
 pub fn micro_focus_level(version: &str) -> Option<u32> {
-    let product = || MICRO_FOCUS_PRODUCTS.iter().find(|(v, _)| v.eq_ignore_ascii_case(version)).map(|(_, l)| *l);
-    version.parse().ok().filter(|l| (1..=24).contains(l)).or_else(product)
+    let all = releases::micro_focus();
+    version.parse().ok().filter(|l| all.has_level(*l)).or_else(|| all.find(version)?.level)
 }
 
 /// [MF] Whether `version` is a product of Micro Focus that came before the product `first` but has its level, as
 /// 2.3 before 2.3 Update 2 (both 18). A level alone, as `18`, stands for its latest product, so it is never before.
 pub fn micro_focus_product_before(version: &str, first: &str) -> bool {
-    let at = |v: &str| MICRO_FOCUS_PRODUCTS.iter().position(|(each, _)| each.eq_ignore_ascii_case(v));
-    let level = |i: usize| MICRO_FOCUS_PRODUCTS[i].1;
-    match (at(version), at(first)) {
-        (Some(v), Some(f)) => v < f && level(v) == level(f),
-        _ => false,
-    }
+    releases::micro_focus().is_before_at_level(version, first)
 }
 
 impl Rules {

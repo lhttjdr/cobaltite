@@ -1164,7 +1164,7 @@ COBOL 3.2 には独自の 14 のランタイム チューナブルがあり、Sy
 - 一覧：System Reference Vol 2 p. 19（B2433-90046、BB243390046.15153/19）。
 - `isam_open_key_check=TRUE` は決まっています：OPEN 時にキーを検査し（p. 19）、固定ファイル属性の矛盾は OPEN を不成功にし（Language Reference p. 58 の OPEN 規則 6、BB243390047.15064）、キーは固定ファイル属性で（用語集 p. 85）、状態は 39 です（p. 80）。検査は 1.3 からで "is configurable" です（リリースノート `cobol-3.2-sun/changes.1.html` の "ISAM Key Check"）。ここの OPEN のとおり 39 で実行します。
 - `isam_open_key_check=FALSE`（既定値）："Specifies whether or not the key descriptions specified in the program should be verified with those in an existing file during open processing"（p. 19）なので、OPEN 時にキーを照合しません。キーが合わないファイルに OPEN とその後の I/O が何をするかを探しました：p. 19、Vol 2 の索引（p. 105、p. 19 だけを指す）、Language Reference（pp. 58、80、85）、`changes.1.html` の "ISAM Key Check"（1.2.0 が固定長ファイルを検査しなかったとだけ述べる）。どれも述べていません：そのような OPEN は NOKEYCHECK（HRCDRHCDIR3Z）と同じく拒否します（T0527）。
-- `same_proc_excl_detection=TRUE` は決まっています：同じ実行単位の OPEN が、他の実行単位の OPEN と同じ検査を受けます（`changes.1.html` と `cobol-3.2.20-dgux/man2-changes.html` の "Detection of multiple OPENs"、User Guide p. 35、BB243390049.15066/35、Vol 1 p. 30、BB243390044.15145/30）。それは "file locked"、9/065 です（User Guide p. 36）。ここでは実行単位間のロックを実装していないので拒否します。
+- `same_proc_excl_detection=TRUE` は決まっています：同じ実行単位の OPEN が、他の実行単位の OPEN と同じ検査を受けます（`changes.1.html` と `cobol-3.2.20-dgux/man2-changes.html` の "Detection of multiple OPENs"、User Guide p. 35、BB243390049.15066/35、Vol 1 p. 30、BB243390044.15145/30）。それは "file locked"、9/065 です（User Guide p. 36）。ここでは実行単位の中でのこの検査を実装していないので拒否します。
 - `long_filenames=FALSE` は未決：Vol 1 p. 59（BB243390044.15145/59）は長すぎる名前について、FILE STATUS があれば "a file status error"、なければ致命的エラー 188 とだけ述べ、状態コードはありません。
 - `command_line_linkage=FALSE` は未決：p. 19 と、索引が指す User Guide p. 18（Passing the Command Line、BB243390049.15066/18）は、TRUE で Linkage Section が何を受け取るかだけを述べています。
 - `isam_block_size`：p. 19 は 512、1024、2048、4096 を許し（2048 ではノードが 1536 バイト）、Vol 2 p. 54 と `file.1.html` は 512、1024、4096 だけを挙げます。ディスク上の内容しか変えないので、四つとも受け入れます。
@@ -1645,6 +1645,25 @@ Net Express 3.0 と Server Express 1.0 からは、マニュアルで決まっ�
   - Google は CAPTCHA（429）を返し、DuckDuckGo は結果のないページを返しました。どちらも回避していません。
 - 何を同じパスとみなすかを述べたページはありません。ここではディスク上の同じファイルを指し、デバイスは含みません。
 
+<a id="mf-two-runs"></a>
+
+## Micro Focus：1 つの相対ファイルまたは索引ファイルを使う 2 つの実行（2026-12-26）
+
+どの版についてもマニュアルで決まっています。`SHARING`、`LOCK MODE`、レコード ロックの指令がなければ、`OUTPUT`、`I-O`、`EXTEND` で開いたファイルは排他で、別の実行単位の `OPEN` の状態は 9/065 です。未解決の点はないので、登録していません。
+
+- Net Express 3.0、Server Express 1.0 以降：[1 つのパスの 2 つのファイル](#mf-one-path-t0641) のページ。共有モード（HRLHLHCPRO01U019）は、同じ実行単位または別の実行単位のファイル結合子を挙げています。
+- Object COBOL 4.1、`fhmusr.htm`：
+  - 6.2.1、Default locking：`I-O`、`OUTPUT`、`EXTEND` で開いたファイルは排他ロックを取得します。`INPUT` で開いたファイルは、ほかの利用者も `INPUT` で開けます。
+  - 6.2.2、Locking Files：ほかの利用者がアクセスしているファイルは排他モードで開けず、状態は 9/065 です。
+- COBOL 3.2：
+  - リリースノートの `main.1.html`：`LOCK MODE IS` がなければ、`INPUT` で開いたファイルは共有でき、`OUTPUT`、`I-O`、`EXTEND` で開いたファイルは排他です。
+  - `changes.1.html`、"Detection of multiple OPENs"：`same_proc_excl_detection` より前は、別の実行単位からの要求だけを検査していました。つまり、それらは常に検査されていました。
+  - 状態 "file locked"、9/065：User Guide p. 36。
+- `UFI024` は 1 つの実行単位の 2 つのファイルについての点で、ここには当てはまりません。
+- レベル 10 より前には専用のページがありませんが、`changes.1.html` の同じ箇所が 3.2 より前の製品の動作を述べています："Previously, requests from a different run unit only were verified."（以前は、別の実行単位からの要求だけを検査していました）。これが根拠です。
+- `AUTOLOCK`、`FILESHARE`、`MS` で 2 つ目の実行がどうなるかも決まっていますが（レコード ロック、状態 9/068）、ここでは実装していません。
+- どのページにもない、Cobaltite 自身の事柄：ロック用のファイルの名前と、ロックを作れない場合の動作。
+
 <a id="micro-focus-call-convention-1024-t0595-2026-12-26"></a>
 
 ## Micro Focus：呼び出し規則 1024（T0595、2026-12-26）
@@ -1659,7 +1678,7 @@ Net Express 3.0 と Server Express 1.0 からは、マニュアルで決まっ�
   - HRLHLHPDF205（`CALL-CONVENTION`）、HRLHLHPDF804（`CALL`）、HRLHLHDPF602（見出し）。規則が違うと COBOL システムは "may become corrupt" です（`UCA019`）。値を返さないプログラムに `GIVING` を使うのは誤りです（HRLHLHPDF804）。`CALL` に `RETURNING` があるとき必ず持たなければならないのは呼び出しプロトタイプだけです（HRLHLHDPF602）。
 - 任意の型の項目、`DIALECT"RM"` のないプログラム：sjz1742952238557（日本語は GUID-DE0AF376）：
   - `CALL` の `GIVING` の後では、1024 のときだけです："CALL statements must have a numeric RETURNING/GIVING argument. The RM/COBOL feature of any type for RETURNING/GIVING arguments is not supported except when the 1024 call-convention is specified"。
-  - 見出しでは："Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)"。日本語では「文字データ項目」なので、ポインタとオブジェクト参照のことではありません。1024 では拒否します。プロトタイプはまだサポートしていません（T0657）。
+  - 見出しでは："Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)"。日本語では「文字データ項目」なので、ポインタとオブジェクト参照のことではありません。1024 では拒否します。プロトタイプはここではまだ働きません。
 - 標準の規則では、見出しの `RETURNING` の数字でない項目を引き続き受け付けます。上の文は RM/COBOL からの移行についてのもので、ほかのページはこれと一致しません：
   - HRLHLHDPF602（以前は `lrpdf6.htm`、`lhpdf602.htm`）、Net Express 3.1 から 5.1、Server Express 2.0 から 5.1、Mainframe Express 2.5 と 3.0、Studio Enterprise Edition 6.0、Enterprise Developer と Visual COBOL 2.1 から 11.0（英語と日本語）：`RETURNING` の項目は、`REDEFINES` のない連絡節のレベル 01 または 77 の項目で、`USING` の項目ではありません。字類と大きさ（8 バイト。後の本では 32 ビットで 4 バイト）が決められているのは `BY VALUE` の項目だけです。システム領域より大きいとシステムが壊れることがあります。
   - HRLHLHPDF620S007（Net Express 5.0 の `lhpdf620.htm`）：戻り項目の一方が集団項目なら、もう一方は同じ大きさの集団項目か英数字項目です。HRLHLHPDF620 によれば、これらの規則は `INVOKE`、関数、プログラム プロトタイプのある `CALL` で検査されます。呼び出し規則には触れていません。
@@ -1683,3 +1702,61 @@ Net Express 3.0 と Server Express 1.0 からは、マニュアルで決まっ�
   - Yahoo! JAPAN：docs.rocketsoftware.com の「Compiling RM/COBOL Programs Without DIALECT"RM"」と amc.rocketsoftware.co.jp の目次 2 件。ライブラリ ルーチンについては iik1742952253329 のページだけ。日本語ではエラー メッセージのページだけ。中国語では何もありません。
   - Bing：結果がないか、COBOL と関係のない結果。
   - Google は CAPTCHA（429）、DuckDuckGo は画像の確認を返しました。どちらも回避していません。
+
+<a id="returning-of-a-call-of-a-run-time-routine"></a>
+
+## 実行時ルーチンの CALL の RETURNING
+
+`RETURNING` または `GIVING` の後の項目に値を返すルーチンの群はないので、その項目を拒否します（`UCA040`）。項目が何を持つことになるかを述べるページはありません。
+
+- `CALL`：
+  - HRLHLHPDF804："It is an error to specify the GIVING phrase for a called program that does not return a value."
+  - Enterprise COBOL 6.4 Language Reference、`CALL` の `RETURNING` 句：呼ばれるプログラムにも `RETURNING` が必要で、そのような `CALL` は `RETURN-CODE` を設定しません。
+- それぞれの群：
+  - 単体テスト ルーチン（GUID-4F11D926、GUID-E42A30E9、GUID-7412461D、GUID-655B7E7E）：構文は `USING` の付いた `CALL` で、出力パラメータは「なし」です。
+  - DL/I、IMS 10 Application Programming Guide、SC18-9698-01：COBOL の形式（45-48 ページ）に戻り値はなく、C の形式には `rc` があります（43-44 ページ）。`AIBTDLI` では、戻りコードは AIB の `AIBRETRN` です。
+  - SQLLIB：`RETURN-CODE` は "unpredictable after any SQL statement or SQLLIB function" です（Pro*COBOL Programmer's Guide 10.2、A-2。8.0.5 と 8.1.5、B-3。12.2、19c、26ai、A.1.6）。
+  - OpenTP1、3000-3-D55-A0、39 ページ：`RETURN-CODE` は設定されず、値は不定です。ステータスコードは最初の引数にあります。
+  - MQI、IBM MQ 9.4 Developing Applications Reference、201 ページ："No parameter is returned as the value of the function"。600 ページと 602 ページにも、呼び出しについて同じことが書かれています。
+  - `X"AF"`、HRCLRHCALL6W：`USING` だけです。
+- `CBLTDLI` と `AIBTDLI` があり、戻り値について何も述べていない手元のマニュアル：Enterprise Developer 11.0 の GUID-32A6B455 と GUID-A69C3D03、Visual COBOL 2.3 Update 2 の GUID-F0C24B4E、FAQ ED02012、CICS TS 5.3 のガイド。
+- ウェブ、`CBLTDLI` が返す値について、英語、日本語、中国語で検索（ほかの群はそれぞれのマニュアルで決着しています）：
+  - publibfp.dhe.ibm.com：IMS 10 の各マニュアル。上のものはここから取りました。
+  - Yahoo! JAPAN：日本語の検索で 13 件：UIB の戻りコード、IMS アプリケーション プログラミングの PDF、異常終了コード。ibm.com/docs の結果は 403 を返します。英語の検索では 0 件。
+  - Bing：結果がないか、DL/I と関係のない結果。
+  - 回答なし：Google（CAPTCHA、429）、DuckDuckGo（確認の画面）、Wayback Machine（オフライン）。
+
+<a id="mf-prototypes"></a>
+## Micro Focus：呼び出しプロトタイプとプログラム プロトタイプ
+
+Micro Focus には 2 種類あります。呼び出しプロトタイプ（`PROGRAM-ID. X IS EXTERNAL.`）は、その名前か `ENTRY` の名前の定数による各 `CALL` を検査し、補います。プログラム プロトタイプ（`IS PROTOTYPE`、レベル 12 から）は、`REPOSITORY` 段落と `CALL ... AS` でだけ使います。
+
+- 構文と場所：HRLHLHPDFX02、HRLHLHPDF101（Server Express 4.0 SP1 の図 `lhpdf111`、`lhpdf112`、`lhpdf119`、`lhpdfx20`）、HRLHLHCPRO01U905。Net Express 3.0 と 3.1、Server Express 1.0、2.0、2.2 SP1 の本に `IS PROTOTYPE` はありません。
+- プロトタイプは実行されません：HRLHLHPDF601。
+- `CALL` の規則：HRLHLHDPF602（形式 2）、HRLHLHPDF804、HRLHLHPDF902。例は HRLHLHEXAM02、HHCLCHCALL12 から HHCLCHCALL15、HHCLCHCALL17。2.1（英語）、2.3 Update 2、11.0、12.0 で同じです。
+- `PROTOTYPE`：HRCDRHCDIR7K。`REQUIRED`、`OPTIONAL`、重大度は 6.0 からのページにだけあります。
+- 合わないものはレベル E のエラーで（HHCLCHCALL12 の `*1059-E`）、その後もコードは作られます（Server Express 4.0 SP2 の `emsynt` 2.1、HRERRHSERR02）。そのコードが何をするかを述べるページはありません：`UCA030`。
+- メッセージ：12.0 の本の COBCH1056 から COBCH1061 と COBCH1964 が、合わないものの種類を挙げています。COBCH1064 "Illegal use of literal" には題のほかに本文がありません。
+- HRLHLHEXAM02 の例 9 は、`BY SIZE` のない `DELIMITED` で x"00" を `PIC X(20)` の項目の終わりに置いています。HRLHLHDPF602 の一般規則では、空白でない最後の文字の後です。一般規則に従います。
+- HHCLCHCALL14 の例は `COMP` のない `caller-value pic x(4)` ですが、本文は `PIC X(n) COMP` の項目について述べています。本文のとおりに読みます。
+
+次のものを決めているページはありません：
+
+- `UCA031`：同じソースにある同名のプロトタイプと記述が違うプログラム。ISO/IEC FCD 1989:2001 の 10.5.2 は同じシグネチャを求めていますが、Micro Focus がそう述べるのは関数についてだけです。
+- `UCA032`、`UCA033`：1 つの名前に記述の違う 2 つのプロトタイプ、プログラムの後のプロトタイプ。同じ名前の 2 つ目のプロトタイプを禁じるページもメッセージの題もないので、同じものは 1 つと数えます。
+- `UCA034`、`UCA035`：規則が挙げていない字類のパラメータと、`BY REFERENCE` の数字パラメータに対する数字定数。
+- `UCA036`：空白だけのものに対する `DELIMITED`。
+- `UCA037`：プログラム プロトタイプの名前の定数。
+- 呼び出し規則 1024 について、sjz1742952238557 がどちらのプロトタイプのことを言っているか。
+
+検索して結果がなかったもの：
+
+- ローカル：Server Express 1.0、2.0、2.2 SP1 と Net Express 3.1 の `lrpdfx`、`lrpdf2`、`lrpdf6`、`lrpdf8`。12.0 の "prototype" を含むすべてのページ。12.0 の COBCH1056 から COBCH1064、1698、1871、1956、1964、2398、2400、2401。その多くには題のほかに本文がありません。
+- docs.rocketsoftware.com の検索 API："program prototype PROGRAM-ID IS PROTOTYPE"、"call prototype IS EXTERNAL"、"COBCH1059 parameter not consistent prototype"、"PROTOTYPE directive REQUIRED"：上のページだけ。未決の点についての別の 3 つの検索では、読める結果がありませんでした。
+- amc.rocketsoftware.co.jp：Visual COBOL 2.3 Update 2 の HHCLCHCALL12 から 15 と 17 は取得できます。HHCLCHCALL16 はありません。microfocus.com：`sx51` の `prcall` は 404、`vc50` の GUID-B9DF8B87 は 444。
+- Wayback Machine：supportline.microfocus.com に、Mainframe Express 3.0、Net Express 5.0、Object COBOL 4.1、Server Express 2.0 から 5.0 の `lhexam02`、`lhpdf101`、`lhpdf602`、`emsynt`、`prcall`。documentation.microfocus.com（2013）に、英語の Enterprise Developer の HHCLCHCALL12 から 15 と 17、HRLHLHDPF602、HRLHLHEXAM01、HRLHLHEXAM02。HHCLCHCALL16 はありません。Server Express 5.0 の `prcall` と HHCLCHCALL12 から 15 を開きました。上のページと同じ内容で、未決の点については何もありません。
+- ウェブ、英語、日本語、中国語：
+  - Google は CAPTCHA（429）、DuckDuckGo は画像の確認を返しました。どちらも回避していません。
+  - Bing：検索と関係のない結果か、COBOL と関係のない結果。
+  - Yahoo! JAPAN：既知のページだけ。中国語では amc.rocketsoftware.co.jp の HRLHLHEXAM01 だけ。
+  - community.rocketsoftware.com：読める結果なし。

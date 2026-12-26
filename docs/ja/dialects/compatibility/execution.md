@@ -52,6 +52,15 @@ Micro Focus については、その Language Reference によります：
   - システム領域（4 バイト、アドレスが 8 バイトなら 8 バイト）より大きい項目は実行の前に拒否します（[UCA022](../../unspecified-behaviour.md#登録済みの点)）。`OCCURS DEPENDING ON` のある項目は最大の長さになります（HRLHLHPDF620S007）。表がその後のものを動かす項目（`ODOSLIDE`）は、バイトの位置が決まらないので拒否します。
   - RM/COBOL からの移行についての sjz1742952238557（GUID-DE0AF376）は、規則 1024 のときを除き、ここに数字を求めています。言語リファレンスにそのような規則はないので、これには従いません（[証拠](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）。
   - コンパイルしたプログラムも同じです。`NCHAR` クラスの項目は使え、`USAGE NATIONAL` の項目はほかの場所と同じく拒否します。Java は、DBCS 文字の項目、オブジェクト参照、記述の異なる項目を実行の前に拒否します。
+- 実行時システムのルーチンの `CALL` は、`RETURNING` または `GIVING` の後の項目に何も返しません。そのため、ルーチンが何かをする前に拒否します（[UCA040](../../unspecified-behaviour.md#登録済みの点)）。"It is an error to specify the GIVING phrase for a called program that does not return a value"（HRLHLHPDF804）。`RETURNING OMITTED` は項目を指定しないので使えます。
+  - 単体テスト ルーチン：ページの `CALL` にこの句はなく、出力パラメータもありません（GUID-4F11D926、GUID-E42A30E9、GUID-7412461D、GUID-655B7E7E）。
+  - DL/I の `CBLTDLI` と `AIBTDLI`：COBOL の形式に戻り値はなく、状況は PCB か AIB にあります（IMS 10 Application Programming Guide、SC18-9698-01、45-48 ページ）。
+  - Pro*COBOL の SQLLIB：関数が `RETURN-CODE` に残すものは "unpredictable" です（Programmer's Guide 10.2、A-2）。
+  - OpenTP1：ステータスコードは最初の引数にあり、`RETURN-CODE` は設定されません（3000-3-D55-A0、39 ページ）。
+  - MQI："No parameter is returned as the value of the function"（IBM MQ 9.4 Developing Applications Reference、201 ページ）。
+  - `CALL X"AF"` には `USING` しかありません（HRCLRHCALL6W）。
+  - `UCA040=unguaranteed` では、項目はそのままで、実行の終わりに警告を出します。`run`、`cobaltite test`、コンパイルしたプログラム、Java のどれでも同じです。DL/I、OpenTP1、MQI の `CALL` に記述の `calls` が答えるときは、項目はそこに書かれた値になります。
+- Micro Focus の `CALL` または `INVOKE` の `RETURNING` で、あるクラスのオブジェクト参照に返るオブジェクトは、`SET` と同じく、そのクラスか、それを継承するクラスのものでなければなりません（HRLHLHPDF620S008）。そうでなければ実行はそこで終わります。検査するのは `CALL` または `INVOKE` がオブジェクトを入れた場所で、プログラムやメソッドが項目の添字を変えていても同じです。呼出し規約 1024 では、その場所は最初の引数です（HHMXCHMIXL19）。クラス ライブラリのクラスのようにソースの中にないクラスの参照と、`FACTORY` または `ACTIVE-CLASS` の付いた参照は検査しません。
 - `CALL ... GIVING ADDRESS OF` は、`LINKAGE SECTION` のレコードのアドレスを、システム領域にあるものに設定します。それはアドレスでなければなりません。
 - Java への変換は、システム領域を通してこれらすべてを与え、受け取ります。ただし、整数でないもの（`GIVING` の後の英数字項目など）から `RETURN-CODE` を得ることは拒否します。
 
@@ -68,13 +77,52 @@ Micro Focus の呼び出し規則 1024 では、`CALL` の `RETURNING` または
   - `CALL` の項目は任意の型と大きさにできます（sjz1742952238557）。
   - 呼んだプログラムの `RETURN-CODE` は、すべての `GIVING` と同じくそのままです（HRLHLHPDF804）。
   - どちらにも `RETURNING` がなければ、標準の規則と変わりません。
-- 1024 では、見出しの項目は数字、ポインタ、オブジェクト参照のいずれかでなければなりません。ほかは実行の前に拒否します："Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)"（sjz1742952238557、`DIALECT"RM"` のないプログラムについて）。プロトタイプはまだサポートしておらず（T0657）、`DIALECT"RM"` 自体も拒否します。標準の規則ではこのページに従わず（[理由](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）、項目はどの字類でもかまいません。言語リファレンスが字類を制限するのは `BY VALUE` の項目だけで（HRLHLHDPF602）、`RETURNING` の後の集団項目についての規則もあります（HRLHLHPDF620S007）。
+- 1024 では、見出しの項目は数字、ポインタ、オブジェクト参照のいずれかでなければなりません。ほかは実行の前に拒否します："Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)"（sjz1742952238557、`DIALECT"RM"` のないプログラムについて）。プロトタイプはここではまだ働かず、`DIALECT"RM"` 自体も拒否します。標準の規則ではこのページに従わず（[理由](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）、項目はどの字類でもかまいません。言語リファレンスが字類を制限するのは `BY VALUE` の項目だけで（HRLHLHDPF602）、`RETURNING` の後の集団項目についての規則もあります（HRLHLHPDF620S007）。
 - 16 ビットのうち受け付けるのは 0 と 1024 だけです。ほかのビットは、単独でも 1024 と一緒でも、`CALL`、見出し、`DEFAULTCALLS` にある箇所で拒否します。Enterprise Developer と Visual COBOL 2.1 より前では 1024 を拒否します。
 - 版：
   - 2.1 から 2.3 の本は、ビット 10 を「RM(GIVING) を使用するとき」のこととして述べています。2.3 Update 1 からはこの条件がありません。このビットについてほかに何も書かれていないので、どの版も条件なしと読みます。
   - Object COBOL 4.1 と Server Express 2.0 ではビット 10 は予約です（`prenvi`）。Net Express 4.0 から 5.1 と Server Express 4.0 から 5.1 のページは見つかりませんでした。そこでも予約だというのは推定です。
 - ページが決めていないものは拒否します：一方だけの `RETURNING`（`UCA018`）、呼ばれるプログラムの別の規則（`UCA019`）、`RETURNING ADDRESS OF`（`UCA020`）、実行時システム（`UCA021`）。[登録済みの点](../../unspecified-behaviour.md#登録済みの点)を参照してください。
 - Java への変換は 1024 を拒否します：Micro Focus の `DEFAULTCALLS` はネイティブ COBOL だけのものです（HRCDRHCDIR2M）。
+
+<a id="call-prototypes-of-micro-focus"></a>
+### Micro Focus の呼び出しプロトタイプ
+
+呼び出しプロトタイプ（`PROGRAM-ID. X IS EXTERNAL.`、HRLHLHPDFX02）のあるソースは、実行、コンパイル、Java への変換ができます。プロトタイプは実行されず（HRLHLHPDF601）、実行はプロトタイプでない最初のプログラムから始まります。プロトタイプだけのソースは `run` が拒否します。
+
+プロトタイプは、その `PROGRAM-ID` のプログラムと、その中の各 `ENTRY` 文のプログラムを記述します（HRLHLHPDF902）。同じソースの中で、その名前の定数による `CALL` に対して働き、項目に入った名前やポインタの `CALL` には働きません（HRLHLHPDF804）。
+
+`CALL` がプロトタイプから取るもの（HRLHLHDPF602）：
+
+| `CALL` にあるもの | 動作 |
+| --- | --- |
+| 呼び出し規則がない | プロトタイプの規則 |
+| すぐ前に句のない引数 | パラメータと同じ `BY REFERENCE` または `BY VALUE`。別の句のある引数の後でも同じ |
+| `BY VALUE` の 2 進パラメータに対する整数、`ZERO`、`LENGTH OF` | パラメータの大きさで渡す（HRLHLHEXAM02、例 4） |
+| パラメータと大きさや用途が違う `BY VALUE` の 2 進項目 | パラメータに合わせて切り捨てか拡張。既定の `PROTOTYPE"RELAXED"` のとおり（HRCDRHCDIR7K、HHCLCHCALL14） |
+| `DELIMITED` のパラメータに対する引数 | 複写を渡し、空白でない最後の文字の後に x"00" を置く。`BY SIZE` では複写全体の後 |
+
+- HRLHLHEXAM02 の例 9 は、`DELIMITED` だけのときに x"00" を項目の終わりに置いています。ここでは HRLHLHDPF602 の一般規則に従います。
+- 省略された仮パラメータを `DELIMITED` のパラメータに渡すと、省略されたまま渡します（HRLHLHPDF60L、一般規則 1c）。複写は作りません。
+- データフローと `CALL` の検査も、プロトタイプの句を使います。
+
+実行の前に検査するもの：規則、句、引数の数、引数の記述、`DELIMITED`、そして `RETURNING` が両方にあるか両方にないか。
+
+- プロトタイプに合わない `CALL` は未規定の点 `UCA030` で、既定では拒否し、コンパイラのメッセージの番号があれば示します（`COBCH1056` から `COBCH1061`、`COBCH1964`）。コンパイラはレベル E のエラーを出したうえでコードを作りますが（HHCLCHCALL12）、そのコードが何をするかを述べるページはありません。
+- `RETURNING` の集団項目は、同じ項目が同じ順にある集団項目に合います。名前は問いません。
+- 長さの変わる英数字の引数（計算による部分参照や `OCCURS DEPENDING ON`）は、ありうる最小の長さで比べます。`MSG(1:LEN)` は `PIC X DELIMITED` に合います。それがパラメータより短ければ、両者の記述が同じでない限り `CALL` を拒否します。
+- `ANY` では記述を検査しません（HHCLCHCALL13）。プロトタイプの `TYPEDEF` で記述した項目はプロトタイプに合います（HHCLCHCALL15）。
+- ページが決めていないものは `UCA031` から `UCA037` です。[登録済みの点](../../unspecified-behaviour.md#登録済みの点)を参照してください。
+
+まだサポートしていないもの：
+
+- `PROTOTYPE"NORMAL"`、`"STRICT"`、`"REQUIRED"` と、`CALL ... AS` で使うプログラム プロトタイプ（`IS PROTOTYPE`）。
+- プロトタイプと大きさの違う 2 進項目の `RETURNING`、記述が実行の前にわからないかパラメータより短くなりうる引数、プロトタイプの `OPTIONAL` と `CONSTANT`、アドレスより大きい `BY VALUE` の 2 進項目やパラメータ、`BY VALUE` と `DELIMITED` の両方があるパラメータ。実行の前に拒否します。
+- `CHARSET"EBCDIC"` での `DELIMITED`。
+- プロトタイプによる、1024 での見出しの `RETURNING` の数字でない項目。
+- Java での、`DELIMITED` の複写と大きさの違う 2 進項目の複写。
+
+テスト：`crates/cobaltite-interp/tests/micro_focus_prototypes.rs`、`crates/cobaltite-semantics/tests/prototypes.rs`、`call_prototypes_hrlhlhdpf602_hrlhlhpdf804_uca030`（Java）、`call-prototypes-mf.cbl`（コンパイル）。検索の記録は[証拠](../../evidence/README.md#mf-prototypes)にあります。
 
 ### `RETURN-CODE` と省略されたパラメータ
 
@@ -727,6 +775,29 @@ Java とコンパイルしたプログラムも同じ動作をします。テス
 
 調査の記録は [evidence](../../evidence/README.md#mf-one-path-t0641) にあります。
 
+## 1 つの Micro Focus 相対ファイルまたは索引ファイルを使う 2 つの実行
+
+ある実行が相対ファイルまたは索引ファイルを開いている間、別の実行はそれを開けません。どちらも `INPUT` で開く場合だけは別です。後の `OPEN` の状態は 9/065 になり、ファイルには何も起こりません。このため、別の実行が書いた内容を消してしまうことはありません。ロックできない場合も続け、書き込む実行では警告を出します。`run`、コンパイルしたプログラム、Java で同じで、互いの間でも同じです。
+
+- どの `OPEN` が失敗するかは、[1 つのパスで開いた 2 つの Micro Focus ファイル](#1-つのパスで開いた-2-つの-micro-focus-ファイル)の表で決まります。規則は、どこにあるかを問わず、すべてのファイル結合子に適用されます（HRLHLHCPRO01U019、BKFHFHSHAFS002、HRLHLHPDFA07、BKFHFHSHAFS012）。`USING` のある `SORT` も同じように失敗します。
+- どの版でも同じです。COBOL 3.2、Object COBOL 4.1、レベル 10 以前は、自分の実行単位のファイルは検査しませんが、ほかの実行単位のファイルは検査します（[evidence](../../evidence/README.md#mf-two-runs)）。
+- `AUTOLOCK`、`FILESHARE`、`MS` では、レコードごとのロックを使って両方の実行がファイルを開けるはずです（HRCDRHCDIR1F、HRCDRHCDIR36、HRLHLHDMSO01U913）。これはここでは実装していないので、2 つ目の `OPEN` をその場所で拒否し、実行を終えます。一方の実行だけがこれらを使う場合と、`OUTPUT` または `EXTEND` の場合、状態は 9/065 です。
+- 順ファイルは、実行の間ではロックしません。
+- ほかの方言のプログラムは、これまでどおりロックを作らず、調べもしません。
+
+実現の方法：
+
+- ファイルは、`OPEN` から、ファイルを書き出す `CLOSE` まで、実行のメモリーにあります。その間、実行はデータの隣の空のファイル `<name>.cobaltite-lock` に対して、オペレーティング システムのロックを保持します。`AUTOLOCK`、`FILESHARE`、`MS` では `<name>.cobaltite-shared` もあります。ファイルを開いている最後の実行がこれらを削除します。
+- シンボリック リンクやパスの別の書き方でも、ロックは同じです。`CLOSE` はリンクの先のファイルに書き、リンクはリンクのまま残ります。どの方言でも同じです。
+- 実行の中とは違い、ハード リンクはここではそれぞれ別の名前です。2 つの実行が別々のハード リンクで同じファイルを開くと、互いに気付きません。変更したファイルを `CLOSE` すると、その名前は新しいファイルになり、もう一方の名前には元の内容が残ります。
+- 実行が終わると、強制終了の場合も、システムがロックを解放します。そのとき空のファイルが残ることがあります。2 つの実行が読み込みを同時に終えたときも同じです。ほかの実行の妨げにはならず、次の実行が削除します。
+- ロックできない場合も、プログラムはそのまま続きます。`INPUT` 以外の `OPEN` は、ファイルごとに 1 回だけ警告します。警告はファイルの名前を示し、ほかの実行を締め出していないことを伝えます。実行がそのフォルダーにファイルを作れない場合、ファイル システムにロックがない場合、ロック用のファイルの名前が長すぎる場合、その名前を別のものが使っている場合、実行がそれを開けない場合がこれに当たります。
+- ロックがない `OPEN INPUT` は警告しません。ほかの実行が書いた内容を失わせることがないからです。ただし、ほかの実行を締め出しもしないので、別の実行が書いている間は、古いレコードが見えたり、レコードが見えなかったりすることがあります。
+- ロックがない `OPEN OUTPUT` は、別の実行が開いているかもしれないので、ファイルを空にしません。`CLOSE` が置き換えます。
+- `CLOSE` は新しいファイルを書き、それで古いファイルを置き換えます。実行がフォルダーにファイルを作れなくても、そのファイル自体に書けるなら、`CLOSE` はその場で書き込みます。どの方言でも同じです。この方法はアトミックではなく、途中で中断すると、ファイルに新旧両方の内容が混ざることがあります。ファイルにも書けない場合、`CLOSE` の状態は 30 で、ファイルは元のままです。
+
+テスト：`apps/cobaltite-cli/tests/two_runs.rs` と、`crates/cobaltite-runtime` の `run_lock.rs` と `one_path.rs` のテスト。
+
 ## Micro Focus の実行時構成
 
 実行時構成ファイルは、実行の開始時、最初の文の前に、規則 `run.configuration = "micro-focus"` によって読みます（Enterprise Developer 11.0 の HRRTRHRTCF01）。
@@ -816,7 +887,7 @@ COBOL 3.2（`MF:3.2`）には上の 53 のチューナーではなく、独自�
 | `lock_mode`（0 から 2） | 他のプロセスのためにファイルにロックを置く方法 |
 | `program_search_order`（1 から 3） | どの順序もまずランタイム システムにリンクされたプログラムを探し、ここでの実行のプログラムはそれにあたります。違うのはその後に探すフォルダーだけで、ここでの実行はフォルダーを探しません |
 
-- 既定値だけを受け入れ、他の値はここでは実装していないとして拒否：`noretry_on_decl`（RETRYLOCK のロック レコードの再試行）、`skip_on_lock`（NODETECTLOCK でロックされたレコードの後の READ NEXT）、`same_proc_excl_detection`（TRUE では同じ実行単位の OPEN が他の実行単位と同じ検査を受け、"file locked" 9/065 になります：3.2 のリリースノート、User Guide pp. 35・36、Vol 1 p. 30。実行単位間のロックはここでは実装していません）。
+- 既定値だけを受け入れ、他の値はここでは実装していないとして拒否：`noretry_on_decl`（RETRYLOCK のロック レコードの再試行）、`skip_on_lock`（NODETECTLOCK でロックされたレコードの後の READ NEXT）、`same_proc_excl_detection`（TRUE では同じ実行単位の OPEN が他の実行単位と同じ検査を受け、"file locked" 9/065 になります：3.2 のリリースノート、User Guide pp. 35・36、Vol 1 p. 30。実行単位の中でのこの検査はここでは実装していません）。
 - `isam_open_key_check` は両方の値を受け入れ、3.2 のプログラムが索引ファイルを OPEN するときにキーを検査するかを決めます。
   - TRUE は OPEN 時にキーを検査し、矛盾すれば 39 です（Language Reference p. 58 の OPEN 規則 6、p. 80 の状態 39、p. 85 の Fixed File Attributes、リリースノートの "ISAM Key Check"）。
   - 既定の FALSE は OPEN 時にキーを照合せず（p. 19）、そのとき OPEN や他の I/O がどうなるかを 3.2 のどのページも述べていません：キーがレコードと合わない OPEN は、NOKEYCHECK と同じく拒否します。これは点 `URR054` で、どのレベルも受け入れません（NOKEYCHECK は `URR055`）。レベル 10 だけの場合は普通の拒否のままで、製品の指定を求めます。合っていれば TRUE と同じです。

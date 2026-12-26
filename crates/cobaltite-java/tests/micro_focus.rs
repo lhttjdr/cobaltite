@@ -1688,22 +1688,20 @@ fn floating_items_unguaranteed_uar001_hrlhlpdf603s005() {
 
 /// INVOKED in a call prototype, the point UCA017 (HRLHLHOOXT08, HRLHLHPDF604IMG): Java refuses the source before anything
 /// is translated, as `run` does (`crates/cobaltite-interp/tests/micro_focus.rs`): by default with the refusal of the point,
-/// and with `unguaranteed` as a prototype, which is not a program that can be run.
+/// and with `unguaranteed` the program after the prototype, which is never executed (HRLHLHPDF601), is translated.
 #[test]
 fn invoked_in_a_call_prototype_is_refused_as_by_run_uca017_hrlhlhooxt08() {
     let sources = "PROGRAM-ID. PROTO IS EXTERNAL.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC 9(8) COMP-X.\n01 B PIC X(255).\n\
                    PROCEDURE DIVISION USING A B\n    INVOKED AS ==SHOW-BOX <a> <b>==.\nEND PROGRAM PROTO.\n\
                    IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    DISPLAY 'T'\n    STOP RUN.\nEND PROGRAM T.\n";
     let point = "(UCA017 unspecified.calls.invoked-in-call-prototype-mf, unknown:";
-    let not_run = "not supported: PROTO is not a program";
     let errors = translated_together(&[sources.to_string()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
     assert!(errors.iter().any(|e| e.starts_with("INVOKED in the PROCEDURE DIVISION header of the call prototype PROTO") && e.contains(point)), "{errors:?}");
-    assert!(errors.iter().any(|e| e == not_run), "{errors:?}");
     let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
     rules.unspecified.take("UCA017=unguaranteed").unwrap();
-    let errors = common::with_rules(rules, || translated_together(&[sources.to_string()], Dialect::MicroFocus)).map(|_| ()).unwrap_err();
+    let translated = common::with_rules(rules, || translated_together(&[sources.to_string()], Dialect::MicroFocus)).map(|_| ());
     cobaltite_rules::unspecified::take_reached();
-    assert_eq!(errors, [not_run]);
+    assert_eq!(translated.err(), None);
 }
 
 /// INVOKED in the header of an ordinary program, or of a method of a class which is not external, which no format has
@@ -2335,4 +2333,32 @@ fn two_files_on_one_path_refused_ufi024_hrcdrhcdir1f_hrcdrhcdir36() {
     common::with_rules(old(Some("unguaranteed")), || check_groups_by("mf-one-path-accepted", &[vec![program("", "PATHK")]], &[], Dialect::MicroFocus));
     cobaltite_rules::unspecified::take_reached();
     cobaltite_interp::reached();
+}
+
+/// Call prototypes (HRLHLHPDF601, HRLHLHDPF602, HRLHLHPDF804): in Java, as in the interpreter, the prototype is not translated, and the CALL
+/// takes BY VALUE and BY REFERENCE and the size of a literal from it. The copies of DELIMITED and of a binary item of another size BY VALUE
+/// are not in Java yet, and are refused before anything is translated, as is a CALL which does not fit (UCA030).
+#[test]
+fn call_prototypes_hrlhlhdpf602_hrlhlhpdf804_uca030() {
+    let prototype = "PROGRAM-ID. PROTOSUB IS EXTERNAL.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X1 PIC 9(4) COMP-5.\n01 X2 PIC XX.\n01 X3 PIC 9(8).\n\
+                     PROCEDURE DIVISION USING BY VALUE X1 BY REFERENCE X2 X3.\n    DISPLAY 'NEVER'.\n    ENTRY 'PROTODEL' USING X2 DELIMITED.\nEND PROGRAM PROTOSUB.\n";
+    let data = "01 A PIC 9(4) COMP-5 VALUE 17.\n01 B PIC X(4) VALUE 'abcd'.\n01 C PIC 9(8) VALUE 12345678.\n01 D PIC 9(9) COMP-5 VALUE 5.";
+    let sub = program("PROTOSUB", "01 N PIC 9(5).", "01 X1 PIC 9(4) COMP-5.\n01 X2 PIC XX.\n01 X3 PIC 9(8).", "USING BY VALUE X1 BY REFERENCE X2 X3",
+                      "MOVE X1 TO N DISPLAY N ' ' X2 ' ' X3 MOVE 0 TO X1 MOVE 'zz' TO X2 ADD 1 TO X3 GOBACK.");
+    let main = |calls: &str| format!("{prototype}{}", program("PROTOMAIN", data, "", "", calls));
+    let calls = "CALL 'PROTOSUB' USING A B C IF A = 17 DISPLAY 'kept ' B ' ' C END-IF CALL 'PROTOSUB' USING 99 B C CALL 'PROTOSUB' USING A BY CONTENT B C DISPLAY B ' ' C STOP RUN.";
+    // The program which is called in a source of its own, and after the others in the same one.
+    let groups = [vec![main(calls), sub.clone()]];
+    let shown = common::interpreted_by(&groups[0], Dialect::MicroFocus);
+    assert_eq!(shown, "00017 ab 12345678\nkept zzcd 12345679\n00099 zz 12345679\n00017 zz 12345680\nzzcd 12345681\n");
+    check_groups_by("mf-prototypes", &groups, &[], Dialect::MicroFocus);
+    let one = [vec![format!("{}{sub}", main(calls))]];
+    assert_eq!(common::interpreted_by(&one[0], Dialect::MicroFocus), shown);
+    check_groups_by("mf-prototypes-one-source", &one, &[], Dialect::MicroFocus);
+    for call in ["CALL 'PROTODEL' USING B STOP RUN.", "CALL 'PROTOSUB' USING D B C STOP RUN."] {
+        let errors = translated_together(&[main(call), sub.clone()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.starts_with("not supported in Java yet: a copy which the call prototype of a CALL asks for")), "{call}: {errors:?}");
+    }
+    let errors = translated_together(&[main("CALL 'PROTOSUB' USING A B STOP RUN."), sub], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.starts_with("the CALL of PROTOSUB does not fit its call prototype: it has 2 arguments") && e.contains("(UCA030 ")), "{errors:?}");
 }

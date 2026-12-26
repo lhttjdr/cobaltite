@@ -515,6 +515,26 @@ class CobolFile {
         return false;
     }
 
+    /** At an OPEN, after {@link #isLockedAt}: whether other runs are kept from it, as it is one of Micro Focus. */
+    final boolean isKeptFromRuns() {
+        return microFocus;
+    }
+
+    /** At an OPEN, after {@link #isLockedAt}: whether it shares the file with those who write too. */
+    final boolean isSharedWithAll() {
+        return shares.stream().anyMatch(how -> sharing(how) == Sharing.ALL_OTHER);
+    }
+
+    /** At an OPEN, after {@link #isLockedAt}: the start of the text which tells why it is refused. */
+    final String refusedHere() {
+        return "not supported: OPEN " + shown(openedAs) + " of " + fileHere();
+    }
+
+    /** At an OPEN, after {@link #isLockedAt}: the file and its path, for a message. */
+    final String fileHere() {
+        return "the file " + name + " (" + openedAt + ")";
+    }
+
     private static String shown(OpenMode mode) {
         return mode == OpenMode.BOTH ? "I-O" : mode.name();
     }
@@ -2197,7 +2217,7 @@ class CobolFile {
         if (value == null || value.isEmpty()) {
             return null;
         }
-        if (!Cobol.onWindows(null) && value.indexOf('\uFFFD') >= 0) {
+        if (!Cobol.onWindows() && value.indexOf('\uFFFD') >= 0) {
             String jnu = System.getProperty("sun.jnu.encoding", System.getProperty("file.encoding", "UTF-8"));
             throw new IllegalStateException("not supported in Java: the value of the environment variable " + variable + ", which gives the file "
                     + name + ", has bytes which are no character of " + jnu + ", in which the JVM reads it, so that Java would give other"
@@ -2214,7 +2234,7 @@ class CobolFile {
      * (U+FFFD) may be it: then the name is refused, as is a name with a character of more than one code.
      */
     private String systemVariable(String variable) {
-        if (Cobol.onWindows(null) || variable.chars().allMatch(c -> c < 0x80)) {
+        if (Cobol.onWindows() || variable.chars().allMatch(c -> c < 0x80)) {
             return System.getenv(variable);
         }
         String what = "the name of the environment variable which gives the file " + name;
@@ -2251,7 +2271,7 @@ class CobolFile {
      * is opened on a JVM of any encoding.
      */
     private String asGiven(String part) {
-        if (Cobol.onWindows(null) || part.chars().allMatch(c -> c < 0x80)) {
+        if (Cobol.onWindows() || part.chars().allMatch(c -> c < 0x80)) {
             return part;
         }
         String what = "the name to which the file " + name + " is assigned";

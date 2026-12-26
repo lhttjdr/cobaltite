@@ -229,7 +229,7 @@ With a database, `RAW`, `VARRAW`, `LONG RAW` and `LONG VARRAW` go as a RAW of th
   - A host table of `RAW`, `VARRAW` or `LONG VARRAW` in a block is a PL/SQL table of RAW, as Table 6-1 (10.2, 6-11) has it, with `ARRAYLEN` too (T0656). Each element gets its bytes, and is refused or kept as above.
     - Whether a block only reads is told for the table as a whole. A block which reads an element and gives one a value gives back all of them: another `VARRAW` element with fewer bytes than its data is `USQ078`, and one with a length of 0 is NULL, so ORA-01405 without an indicator, both after the block ran.
     - With a database, a block which only gives elements values and reads none has the table as OUT, a host table of texts or numbers too: each element before the last one which gets a value and gets none itself comes back NULL, and those after it stay ([measured](../../evidence/sql.md#jdbc-plsql-tables-of-raw-t0656)).
-    - Java alone refuses, after the block ran, a table of `RAW` (at a database in JA16SJIS one of texts too) whose elements are only arguments of a call with an `OUT` or `IN OUT` parameter, if an element before the largest subscript comes back as it was. Where a subscript is no number, as in a loop over a part of the table, `P(:V(I))`, that is any element.
+    - Java alone refuses, after the block ran, a table of `RAW` (at a database in JA16SJIS one of texts too) whose elements are only arguments of a call with an `OUT` or `IN OUT` parameter, if an element before the largest subscript comes back as it was, and no call surely had it. A loop whose index surely runs from one number to another names its elements, as `FOR J IN 1 .. 3 LOOP P(:V(J)); END LOOP`; with any other subscript that is any element ([Java](../../translation/java.md)).
     - Refused before the block runs: a host table of `LONG RAW`, for which Table 6-1 has no row, and an element of more than 32767 bytes, the most of a RAW of PL/SQL.
     - Java alone refuses one which the block has as a whole, such as an argument of a procedure, not by its elements: the values of a PL/SQL table which the JDBC driver binds "can be only numeric or string" ([evidence](../../evidence/sql.md#jdbc-plsql-tables-of-raw-t0656)).
     - Tests: `tests/oracle/rawtable.cbl` and `a_host_table_of_raw_in_a_block_t0656` and `a_host_table_which_a_block_only_gives_values_t0656` of `tests/oracle.rs`; for `LONG RAW`, `raw-table-block` of `tests/oracle-refused`.
@@ -256,7 +256,11 @@ With a database, `RAW`, `VARRAW`, `LONG RAW` and `LONG VARRAW` go as a RAW of th
 - A host table in a block of PL/SQL (`EXEC SQL EXECUTE BEGIN ... END; END-EXEC`) is passed whole, or as many elements as ARRAYLEN says, and the block is executed once (6-11, 6-12): `with` gives the elements, as `NAMES(1)`.
 - A block, or a procedure it calls, can also give such a table back, OUT or IN OUT, as Sample Program 9 does
   (6-10, 6-18 to 6-21): `sets` gives its elements, as `"NAMES(2)" = "X"`, and those it does not give keep their
-  values. `sets` cannot give the table itself, nor an element beyond those passed.
+  values, but for those of a table which the block only gives values. `sets` cannot give the table itself, nor an element beyond those passed.
+- Where the block only gives elements of the table values, by `:=`, `INTO` or `OUT`, and reads none, each element before the last which `sets` gives, and which it does not give, comes back NULL, as Oracle has the table as OUT then.
+  - It is -1 in the indicator, or ORA-01405 without one. The interpreter of PL/SQL does the same.
+  - Where the elements are arguments of a call, the text does not tell the parameter, so `sets` has to give what an OUT parameter leaves NULL, as `"NAMES(1)" = { null = true }`.
+  - Tests: `host_tables_which_a_block_only_gives_values_6_10` (run and Java), `host_tables_which_a_block_only_gives_values_by_the_interpreter_6_10`, and with a database `a_host_table_which_a_block_only_gives_values_t0656`.
 
 A block of PL/SQL, or `CALL`, which gives back NULL has `{ null = true }` in `sets`, as `sets = { COMM = { null = true } }`. It is the same with `[database]`.
 
@@ -810,7 +814,10 @@ Pro\*COBOL 10.2 Programmer's Guide.
   - for `q'[`, `q'{`, `q'(`, `q'<`, `q'!`, `nq'`, "quoting mechanism" and "alternative quoting".
 
   Only Q or NQ right before a string in apostrophes is looked at; the tokens of other dialects and
-  other precompilers are as before (test `q_quotes_of_pro_cobol` of the interpreter).
+  other precompilers are as before (test `q_quotes_of_pro_cobol` of the interpreter). In the text of dynamic SQL, which the
+  precompiler does not read, such a literal is taken as Oracle has it, up to its own delimiter and an apostrophe (SQL Language
+  Reference 19, "Text Literals"; test `q_quotes_of_dynamic_sql_text_literals`, run and Java).
+  With `plsql = "interpreter"` such a block is refused.
 
 ## REQUEST BEGIN, REQUEST END and BOOLEAN of Pro*COBOL
 

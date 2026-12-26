@@ -67,7 +67,7 @@ of a test case failure"（GUID-E3D17BF8，Visual COBOL 9.0 英文版）。在该
 | `MFU_ASSERT_FAIL`、`MFUFMSG` | GUID-4F11D926、GUID-7412461D | 按引用传递的消息，按值传递的长度 |
 | `MFU_ASSERT_FAIL_Z`、`MFUFMSGZ` | GUID-E42A30E9、GUID-655B7E7E | 以 null 结尾的消息 |
 
-拒绝：长度超过项的大小、消息中没有 null、在设置或拆卸中或在 `cobaltite test` 之外调用这些例程，以及用于数据驱动测试的
+拒绝：`CALL` 的 `RETURNING` 之后有数据项（页面中没有这个短语，[UCA040](../unspecified-behaviour.md#已登记的点)）、长度超过项的大小、消息中没有 null、在设置或拆卸中或在 `cobaltite test` 之外调用这些例程，以及用于数据驱动测试的
 `MFU_GET_FILE` / `MFUGETF`（GUID-232346CA、GUID-80E9EDC2）。
 
 ## 运行器的选项
@@ -102,6 +102,7 @@ Cobaltite 自己的 `--coverage[=<file>]` 和 `COBALTITE_COVERAGE` 统计每个�
 - 退出码是 GUID-C5A44CCA 中的：0 全部通过，1 有一个或多个失败或出错，32 参数无效，34 套件不存在，
   35 没有这个测试用例或一个也没有，36 源文件有错误，38 无法写报告，42 被拒绝的内容。
 - `--json` 是 Cobaltite 自己的选项：把每个测试用例的结果写成一个 JSON 文档，代替标准输出上的行，退出码不变（json.md 的“test 的文档”）。
+- 没有手册说明、但某个级别接受的行为点（[手册没有确定的行为](../unspecified-behaviour.md)），例如 `UCA040`，其警告按每个测试用例写到标准错误，与 `cobaltite run` 相同。使用 `--json` 时，解释执行不给出这些警告；`--compiled` 和 `--java` 的警告在该测试用例的 `errors` 中。
 - 运行时被拒绝的内容也以 42 结束：测试用例中的 STOP RUN，程序本身、设置或拆卸的返回码不为 0，以及解释器不支持的内容。
 
 ## 尚未支持

@@ -33,6 +33,7 @@ mod nest;
 mod numbers;
 mod objects;
 mod places;
+mod plsql;
 mod pointers;
 mod procedures;
 mod recursion;
@@ -267,7 +268,7 @@ fn translate_into(models: &[&sem::Model], options: Options, accepted: &mut Vec<A
                         accepted.push((file.clone(), notice.clone()));
                     }
                 }
-                for (program, l) in m.programs.iter().zip(&programs) {
+                for (program, l) in m.programs.iter().filter(|p| !p.is_prototype()).zip(&programs) {
                     let is_object = |i: &cobaltite_semantics::DataItem| i.usage == cobaltite_semantics::Usage::ObjectReference;
                     let is_micro_focus = l.rules.objects == ir::Objects::MicroFocus;
                     let what = match () {
@@ -360,6 +361,11 @@ fn translate_into(models: &[&sem::Model], options: Options, accepted: &mut Vec<A
             let text = "not supported in Java: GIVING as one more argument BY REFERENCE, as RM/COBOL has it (run.by-value = \"giving-by-reference\")";
             errors.extend(syntax::error::<()>(&program.node, text).err());
         }
+        // [MF] The Java runtime makes no such copies yet (T0680).
+        for position in &lowered.prototype_copies {
+            let text = "not supported in Java yet: a copy which the call prototype of a CALL asks for, DELIMITED or a binary item BY VALUE of another size or usage (HRLHLHDPF602, HRCDRHCDIR7K)";
+            errors.push(Error { position: position.clone(), text: text.into() });
+        }
         if lowered.sort_return.is_some() {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: SORT-RETURN").err());
         }
@@ -398,7 +404,7 @@ fn translate_into(models: &[&sem::Model], options: Options, accepted: &mut Vec<A
                     errors.extend(syntax::error::<()>(&described.name_node, text).err());
                     continue;
                 }
-                let named = crate::encoded::Named::File(f.windows);
+                let named = crate::encoded::Named::File;
                 if !name.is_ascii() && crate::encoded::run_time_name(lowered, "", named, &f.name).is_none() {
                     let text = format!("not supported in Java: {}", crate::encoded::no_decoder(lowered, named, &f.name));
                     errors.extend(syntax::error::<()>(&described.name_node, text).err());
@@ -721,6 +727,9 @@ struct Translator<'a> {
     method: statements::Method,
     /// [MF] The invocation of a method which INVOKE calls, in place of the object of a program.
     invoked: Option<String>,
+    /// [MF] Where the item after RETURNING of the call which was made last is, whose subscripts were read before the call
+    /// (`give_returning`).
+    returned_at: Option<cobaltite_ir::Place>,
     /// [MF] Items of WITH DATA, which are fields of the class whose data they copy.
     inherited: HashSet<sem::ItemId>,
 }
@@ -806,6 +815,7 @@ impl<'a> Translator<'a> {
             errors: Vec::new(),
             method: Default::default(),
             invoked: None,
+            returned_at: None,
             inherited: HashSet::new(),
         }
     }

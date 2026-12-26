@@ -1,13 +1,13 @@
 ---
 id: T0724
 title: Pass over finished tasks: every follow-up named in a report has a task or is settled
-state: running
+state: ready-to-merge
 priority: high
 owner: docs-writer
 size: M
 estimate_h: 1
-actual_min: 0
-progress: 0
+actual_min: 10
+progress: 100
 depends: []
 ---
 
@@ -17,9 +17,12 @@ Read-only on code. In `.claude/ledger/tasks/done/` about 42 notes say "needs a t
 
 ## Time
 
+- 2026-12-26 18:32 to 18:42 Explore agent
+
 ## Log
 
 - 2026-12-26 18:40 pm: created.
 - 2026-12-26 18:42 pm: read-only search started (Explore agent).
 
 ## Result
+14 follow-ups had no task: now T0737 to T0742. T0719 and T0723 were already done and are dropped. About 170 done, about 65 held by open tasks (estimates from reading). Not read in full: plain follow-up remarks of T0359 to T0479.

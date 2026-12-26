@@ -127,9 +127,8 @@ fn warnings(out: &Output) -> Vec<String> {
 }
 
 /// `java` warns of the points which the policy accepted as `run` does, the same lines once for each file: one the analysis
-/// accepts, INVOKED in a call prototype (UCA017, HRLHLHOOXT08), where both then refuse the prototype, which is no
-/// program that can be run; and one the lowering accepts, an alphanumeric item in parentheses (UDT042, HRLHLHPDF60A),
-/// where both go on.
+/// accepts, INVOKED in a call prototype (UCA017, HRLHLHOOXT08), which is never executed (HRLHLHPDF601), before the program
+/// which is; and one the lowering accepts, an alphanumeric item in parentheses (UDT042, HRLHLHPDF60A). Both go on.
 #[test]
 fn java_warns_as_run_does_uca017_hrlhlhooxt08_udt042_hrlhlhpdf60a() {
     let dir = folder("java-as-run", None);
@@ -142,7 +141,7 @@ fn java_warns_as_run_does_uca017_hrlhlhooxt08_udt042_hrlhlhpdf60a() {
                        \x20          IF (X) = (Y) DISPLAY 'EQ' END-IF.\n           STOP RUN.\n";
     std::fs::write(dir.join("P.cbl"), prototype).unwrap();
     std::fs::write(dir.join("Q.cbl"), parentheses).unwrap();
-    for (file, level, code, status) in [("P.cbl", "UCA017=unguaranteed", "UCA017", 1), ("Q.cbl", "UDT042=unguaranteed", "UDT042", 0)] {
+    for (file, level, code, status) in [("P.cbl", "UCA017=unguaranteed", "UCA017", 0), ("Q.cbl", "UDT042=unguaranteed", "UDT042", 0)] {
         let run = cobaltite(&dir, &["run", "--dialect", "mf", "--unspecified", level, file]);
         let java = cobaltite(&dir, &["java", "--dialect", "mf", "--unspecified", level, file]);
         let told = |o: &Output| String::from_utf8_lossy(&o.stderr).into_owned();
@@ -231,8 +230,8 @@ fn invoked_in_an_ordinary_program_is_an_error_for_check_run_and_java_hrlhlhooxt0
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// With two files `java` gives the warnings file by file, in the order of `run`: those of the first, whose prototype
-/// both then refuse (UCA017), before those of the second, whose lowering accepts UDT042 (HRLHLHPDF60A); `java` gives
+/// With two files `java` gives the warnings file by file, in the order of `run`: those of the first (UCA017), which both
+/// then refuse, as it has only a prototype and no program, before those of the second, whose lowering accepts UDT042 (HRLHLHPDF60A); `java` gives
 /// those of the second although the translation fails, as `run` does.
 #[test]
 fn java_warns_file_by_file_as_run_does_uca017_udt042_hrlhlhpdf60a() {
@@ -406,5 +405,50 @@ fn run_keeps_the_order_of_a_pipe_bkfhfhnames013_ufi020() {
         assert_eq!((ran.status.code(), String::from_utf8_lossy(&ran.stdout).as_ref()), (Some(code), out), "{command} {level}: {errors}");
         assert!(errors.contains(told), "{command} {level}: {errors}");
     }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Call prototypes of Micro Focus (HRLHLHPDF601, HRLHLHDPF602): `run`, also with `--coverage`, and `java` leave the prototype out and take the
+/// program after it. A CALL which does not fit it is the point UCA030 (HRLHLHCPRO01U905): `check` has it at the argument as an error of
+/// kind `unspecified`, and `run` and `java` refuse the program before it shows anything, at the default and with `measured`; with
+/// `unguaranteed` it is a warning, and the CALL is executed as it is written.
+#[test]
+fn call_prototypes_and_uca030_hrlhlhdpf602_hrlhlhcpro01u905() {
+    let dir = folder("prototypes", None);
+    let source = |argument: &str| {
+        let lines = ["PROGRAM-ID. PROTOSUB IS EXTERNAL.", "DATA DIVISION.", "LINKAGE SECTION.", "01 L PIC 9(4).", "PROCEDURE DIVISION USING L.", "    DISPLAY 'NEVER'.", "END PROGRAM PROTOSUB.",
+            "IDENTIFICATION DIVISION.", "PROGRAM-ID. PROTOMAIN.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 N PIC 9(4) VALUE 12.", "01 X PIC X(4) VALUE '0034'.",
+            "PROCEDURE DIVISION.", "    DISPLAY 'start'", argument, "    STOP RUN.", "END PROGRAM PROTOMAIN.",
+            "IDENTIFICATION DIVISION.", "PROGRAM-ID. PROTOSUB.", "DATA DIVISION.", "LINKAGE SECTION.", "01 L PIC 9(4).", "PROCEDURE DIVISION USING L.", "    DISPLAY L", "    GOBACK.", "END PROGRAM PROTOSUB."];
+        lines.iter().map(|l| format!("       {l}\n")).collect::<String>()
+    };
+    std::fs::write(dir.join("P.cbl"), source("    CALL 'PROTOSUB' USING N")).unwrap();
+    std::fs::write(dir.join("Q.cbl"), source("    CALL 'PROTOSUB' USING X")).unwrap();
+    let told = |o: &Output| format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+    for args in [&["run", "--dialect", "mf", "P.cbl"][..], &["run", "--dialect", "mf", "--coverage=cov.json", "P.cbl"]] {
+        let out = cobaltite(&dir, args);
+        assert_eq!((out.status.code(), String::from_utf8_lossy(&out.stdout).replace('\r', "").as_str()), (Some(0), "start\n0012\n"), "{args:?}: {}", told(&out));
+    }
+    assert!(std::fs::read_to_string(dir.join("cov.json")).unwrap().contains("PROTOMAIN"));
+    for command in ["check", "java"] {
+        let out = cobaltite(&dir, &[command, "--dialect", "mf", "P.cbl"]);
+        assert_eq!(out.status.code(), Some(0), "{command}: {}", told(&out));
+    }
+    let error = "the CALL of PROTOSUB does not fit its call prototype: X is not described as the parameter L of its prototype";
+    for level in ["refuse", "measured"] {
+        for command in ["check", "run", "java"] {
+            let out = cobaltite(&dir, &[command, "--dialect", "mf", "--unspecified", level, "Q.cbl"]);
+            assert_eq!(out.status.code(), Some(1), "{command} {level}: {}", told(&out));
+            assert!(told(&out).contains(error) && told(&out).contains("(UCA030 ") && !told(&out).contains("start\n"), "{command} {level}: {}", told(&out));
+        }
+        let out = cobaltite(&dir, &["check", "--json", "--dialect", "mf", "--unspecified", level, "Q.cbl"]);
+        let document: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        let points: Vec<&serde_json::Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "UCA030").collect();
+        assert_eq!(points.len(), 1, "{document}");
+        assert_eq!([&points[0]["severity"], &points[0]["kind"], &points[0]["position"]["line"]], [&serde_json::json!("error"), &serde_json::json!("unspecified"), &serde_json::json!(16)], "{document}");
+    }
+    let run = cobaltite(&dir, &["run", "--dialect", "mf", "--unspecified", "UCA030=unguaranteed", "Q.cbl"]);
+    assert_eq!((run.status.code(), String::from_utf8_lossy(&run.stdout).replace('\r', "").as_str()), (Some(0), "start\n0034\n"), "{}", told(&run));
+    assert!(warnings(&run).len() == 1 && warnings(&run)[0].starts_with("Q.cbl: warning: UCA030 "), "{}", told(&run));
     let _ = std::fs::remove_dir_all(&dir);
 }

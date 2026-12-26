@@ -6,13 +6,13 @@ priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.5
-actual_min: 31
+actual_min: 34
 depends: [T0661]
 started: 2026-12-26 17:31
 progress: 75
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0663-routines-returning
 branch: t0663-routines-returning
-updated: 2026-12-26 18:23
+updated: 2026-12-26 18:37
 ---
 
 ## Brief
@@ -23,6 +23,8 @@ Read, not measured (review of T0661): in run the routines for unit tests, DL/I, 
 
 - 2026-12-26 17:31 → 2026-12-26 18:04 runtime-engineer: 33 min for T0663 and T0684 together, 25 booked here, 8 in T0684 (split by estimate)
 - 2026-12-26 18:10 → 2026-12-26 18:20 runtime-engineer: rework after the review, with T0684: 6 min booked here, the rest there (split by estimate)
+- 2026-12-26 18:23 → 2026-12-26 18:32 runtime-engineer: second rework, with T0684: 3 min booked here, 6 there (split by estimate)
+- 2026-12-26 18:37 → (open) runtime-engineer
 
 ## Log
 
@@ -40,7 +42,7 @@ Read, not measured (review of T0661): in run the routines for unit tests, DL/I, 
 
 ## Result
 
-Uncommitted in the worktree, with T0684: C:/Users/lhttjdr/.cobaltite/patches/T0663.patch (from bcccd3e02; 89 files; checked with git apply --check). blocked: needs EC2.
+Uncommitted in the worktree, with T0684: C:/Users/lhttjdr/.cobaltite/patches/T0663.patch (from bcccd3e02; 96 files; checked with git apply --check). blocked: needs EC2.
 
 - Behaviour: an item after RETURNING or GIVING of a CALL of the unit test routines, DL/I, SQLLIB, OpenTP1, the MQI and X"AF" is refused (UCA040). RETURNING OMITTED, and DL/I, OpenTP1 and MQI names which `calls` of the description answers, are as before.
 - Does it stop programs which run on main? Yes, one kind: those which give such an item and do not depend on it. The manual calls the phrase an error there. `--unspecified UCA040=unguaranteed` runs them as before, with a warning, in `run`, `cobaltite test`, compiled programs and Java.
@@ -56,8 +58,15 @@ Tests to run on EC2 (both tasks), all with --locked --no-fail-fast:
 6. `-p cobaltite-cli --test compile --test unit_test --test opentp1 --test mq_mode --test unspecified`
 7. tools/mq-test.sh for `returning_of_a_call_uca040_hrlhlhpdf804_p201` (ignored without the queue manager).
 
+Second rework, 18:32 (written, not compiled):
+
+- Minor 8: Java has one list of notices, `Cobol.noted`; CobolSql and CobolUnit use it (CobolFile keeps its own, for other points). Test: `warning_uca040_of_two_kinds_of_routines_is_told_once_…` in unit_test.rs: "(reached 2 times)" in run, compiled and Java, also where the second routine ends the run.
+- Minor 9: `warning_uca040_before_a_run_time_error_…` in compile.rs (run against compiled), and a second part of `returning_of_a_call_of_sqllib_accepted_warns_uca040_…` in java/tests/sql.rs.
+- Docs: the paragraphs added or changed here have conclusions only, without task ids; the anchor in evidence is `returning-of-a-call-of-a-run-time-routine`.
+
 ## Notes for others
 
+- T0677, third round: `Machine::call` and `leave` again (new `returned_first`, `pending_returned`, `Frame::first_returned`), llvm `call_found_to` and the check in SetObject.
 - T0677 (CALL paths). Touched: interp `Machine::call`, `call_unit_test`, `call_dli`, `call_oracle`, `call_opentp1`, `call_mq` (one more parameter, `returning`), new `returning_from`, `returned_at` (set in `leave`, reset in `call` and `invoke`; T0684); ir calls.rs, the lowering of CALL (X"AF", and a block between the CALL and NOT ON EXCEPTION for T0684); llvm `described`, `unit_call`, `unit_routine`, `dli_call`, `oracle_call`, `mq_call`, `call_found_to`, `invoke`, new `returned_to`; Java `call_program`, `call_unit_routine`, `call_one`, `invoke`. The code is UCA040, so that UCA023 and on stay free.
 - T0685 changes Unspecified.java and unspecified-inventory.tsv too, T0686 CobolSql.java: small conflicts. The count of points in docs/unspecified-behaviour.md (402, UCA 9) has to be added up at the merge.
 - PM: reference/ibm/ims-10-application-programming-guide-sc18-9698-01.pdf is in the main checkout (not in git); its rows in reference/README.md and SHA256SUMS are in the patch.
@@ -123,3 +132,13 @@ Asked, and found right:
 To watch on EC2 (doubts): java/tests/sql.rs expects stderr to be exactly the one warning; interp/tests/dli.rs expects only UCA040 with `unguaranteed` for all points; object references in a table are new in the Java tests.
 
 For the PM: emit.rs:3691-3706 (UCA018, T0595) still says that compiled programs cannot give the warning, which is not so.
+
+### Third review
+
+2026-12-26 18:32 reviewer. Only findings 7 to 9 and what their fixes changed. Read only, nothing compiled or run. T0663: PASS. T0684: PASS. Both still need the EC2 tests listed in Result.
+
+- 7 fixed. Compiled: the pointer of the first argument is stored after the program leaves (crates/cobaltite-llvm/src/emit.rs, `call_found_to`), and a null one makes the check find the item itself, which ends the run for an omitted parameter. run: the place is taken before the program is entered, kept in its frame and set in `leave`, so nested calls do not disturb it. It is also set for a CALL which UCA018 accepts and for an ENTRY.
+- 7, tests: by literal and by name, right and wrong class, subscript changed to another occurrence, 0 and 4, NULL before any object came back, omitted parameter, UCA018 accepted (run only; compiled refuses it).
+- 8 fixed: one list and one shutdown hook in `Cobol.noted`; the unit test routines and SQLLIB both use it. Test: "(reached 2 times)" in run, compiled and Java.
+- 9 fixed: a run-time error after the warning is tested for run, compiled and Java, with the order and the count.
+- No new finding. No compile error found by reading.

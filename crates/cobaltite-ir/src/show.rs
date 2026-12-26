@@ -110,7 +110,11 @@ impl Display for Operation {
             }
             Operation::PointBy { pointer, by } => write!(f, "point {pointer} by {by}"),
             Operation::SetClass { to, class } => write!(f, "set object {to} to class {class}"),
-            Operation::SetObject { to, from, class } => {
+            Operation::SetObject { to, class, returned: true, .. } => {
+                write!(f, "check returned object {to}")?;
+                optional(f, "of", class)
+            }
+            Operation::SetObject { to, from, class, .. } => {
                 write!(f, "set object {to} to ")?;
                 match from {
                     Some(p) => write!(f, "{p}")?,

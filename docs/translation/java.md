@@ -127,7 +127,7 @@ interpreter decides what is right, and the tests compare with it.
     records, so a value goes in as `given::give_in` puts it (T0317):
     - a number goes into a number item, and floating point takes only a number;
     - a JUSTIFIED RIGHT item gets a text at its right end;
-    - a pointer takes only its bytes;
+    - a pointer or an object reference takes only its bytes, and is NULL with `rest = "spaces"` and `"initialized"`;
     - subscripts name an occurrence, and `rest = "initialized"` puts ZERO into each occurrence of every number,
       floating-point and numeric-edited item (`Z9` gets ` 0`);
     - the names are those of the program in its characters, also in messages;
@@ -264,9 +264,13 @@ with why; nothing is made up in its place.
     OUT then, and the elements before the last which gets a value come back NULL, as in `run`. Where the block has the
     elements only as arguments of a call, compiling the block tells an IN parameter, but not OUT from IN OUT: then an
     element which comes back as it was is refused after the block, if it is before the largest subscript of the block; those
-    after it which have a value stay in both. Where a subscript is no number, as in a loop over a part of the table, `P(:V(I))`, the largest is
-    not known, and any such element is refused (T0656,
-    `a_host_table_which_a_block_only_gives_values_t0656`).
+    after it which have a value stay in both
+    (`a_host_table_which_a_block_only_gives_values_t0656`).
+    - A loop such as `FOR J IN 1 .. 3 LOOP P(:V(J)); END LOOP` names its elements as numbers do, and none of them is refused, as each has
+      what its call gave it. Its bounds are numbers or a host variable which the block only reads, and the loop and the call in it
+      surely run: they are in no `IF`, `CASE`, other loop or subprogram, the block has no handler, and no `EXIT`, `CONTINUE`,
+      `GOTO` or `RETURN` can leave them.
+    - With any other subscript, `P(:V(I))`, the largest is not known, and each element which comes back as it was is refused.
   - A LONG column, which no function of SQL takes, and a cursor variable, whose query is in the block which opened it,
     are read through DBMS_SQL, each text as the bytes which PL/SQL has (T0357; `longcolumn-4182`, `curvar-4182`,
     `dbms-4182`; PL/SQL Packages and Types Reference 19, DBMS_SQL):
@@ -480,10 +484,10 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
 | A TIMESTAMP or INTERVAL column into characters | the NLS formats of the session (Programmer's Guide 23, 4.12) | the driver's own format; `defineColumnType` is not taken. `TO_CHAR` makes it a text |
 | A BLOB column into characters | ORA-00932 (SQL Language Reference 23, Table 2-9) | the driver's own error ORA-17004 |
 | An IN parameter of `CALL` | the bind variable keeps its value | NULL, as for one which the routine sets to NULL: refused when the value sent was not NULL |
-| An empty text (a VARCHAR of length 0, a PIC X of blanks with `PICX=VARCHAR2`) or a VARRAW of length 0 which a block only reads | it stays empty | NULL, as for PL/SQL; Java keeps it empty where the block only reads it, for an argument of a call by having the database compile the block, and refuses it after the block where that does not tell, as with a host table in the block. An element of a host table as an OUT or IN OUT argument is NULL as in `run`; only in a local table (RAW, and texts at JA16SJIS) an empty element after the largest subscript of the block, or any where a subscript is no number, is refused after the block, as it stays with OUT and is NULL with IN OUT (T0662, `an_empty_text_which_a_block_only_reads_t0662`) |
+| An empty text (a VARCHAR of length 0, a PIC X of blanks with `PICX=VARCHAR2`) or a VARRAW of length 0 which a block only reads | it stays empty | NULL, as for PL/SQL; Java keeps it empty where the block only reads it, for an argument of a call by having the database compile the block, and refuses it after the block where that does not tell, as with a host table in the block. An element of a host table as an OUT or IN OUT argument is NULL as in `run`; only in a local table (RAW, and texts at JA16SJIS) an empty element after the last one which the block names, or any where that is not known, is refused after the block, as it stays with OUT and is NULL with IN OUT. Also refused after the block: such an element where compiling the block fails and does not name it as an OUT or IN OUT argument, as in `P(:E(1), :T)` with an IN parameter and `T` whole, of a type of a package; with an OUT parameter the errors name it, and it is NULL. One difference is not refused: with an OUT parameter, a number as subscript and a call which does not run, an empty `E(1)` before the last element which the block names, or that one itself, is NULL in Java, and stays empty in `run`. With any other subscript, as in `P(:E(J))` in a loop, the result is right or the element is refused after the block. A call may not run in `IF`, `CASE` or a loop (but for one from one number to another, as above), after `AND` or `OR`, in a subprogram, after `RETURN`, `EXIT`, `CONTINUE` or `GOTO`, or in a block with a handler. The translation prints a note for each such place of a static block (`notes_an_element_of_a_call_which_may_not_run_6_10`), not of dynamic SQL, whose text it does not know (`an_empty_text_which_a_block_only_reads_t0662`) |
 | `SQLROWIDGET` after `DELETE`, `INSERT ... SELECT`, `RETURNING` or host tables | the ROWID (`OCI_ATTR_ROWID`) | no ROWID: refused at the call |
 | `NCHAR` and `NVARCHAR2` in `DESCRIBE OUTPUT` (the program ansinat) | OCTET_LENGTH in bytes (`OCI_ATTR_DATA_SIZE`; Programmer's Guide 10.2, 10-12, 10-13) | no size in bytes: refused |
-| A host table which a block only reads | its elements stay as they are | the driver cannot give it back (`NegativeArraySizeException`) |
+| A host table which a block only reads | its elements stay as they are | the driver cannot give it back (`NegativeArraySizeException`), or gives other characters than the table has, as for `LIMIT TO_NUMBER(:T(1))`: refused after the block (`host_tables_of_limit_and_bulk_collect_t0686`) |
 | A host table of CHARF (`PICX=CHARF`) for a PL/SQL table of VARCHAR2 | PLS-00418 (Programmer's Guide 10.2, 6-11, Table 6-1) | taken, as the driver binds it |
 | `INSERT`, `UPDATE`, `DELETE` or `MERGE` with host tables whose row count is not told | `SQLERRD(3)` | `Statement.SUCCESS_NO_INFO` |
 
@@ -724,6 +728,7 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
     integer.
   - The call convention 1024, by which the item of `RETURNING` is the first parameter (HHMXCHMIXL19), is refused: Micro
     Focus has `DEFAULTCALLS` for native COBOL only (HRCDRHCDIR2M).
+  - Call prototypes (`PROGRAM-ID. X IS EXTERNAL.`) are not translated, and a `CALL` takes `BY VALUE` or `BY REFERENCE` and the size of a literal from its prototype, as in the interpreter ([Call prototypes of Micro Focus](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus)). The copies for `DELIMITED` and for a binary item of another size are refused.
 - **Switches** are `CobolSwitches.on`, which all programs share, as all programs of a run in the interpreter
   do. It is a class of its own, made when a program uses a switch, with the values which
   `cobaltite java --switches` gives, as native code has those of `compile --switches`. `SET` changes them.

@@ -23,6 +23,7 @@ const NOT_YET: &[(&str, &str)] = &[
     ("sqlerrd5_through_the_sqlca_8_3_3_4_usq076", "the Java runtime ends at a MOVE from storage which is not known (USQ076, T0532), the interpreter moves the marks on and ends at the use of the copy"),
     ("blocks_of_pl_sql_by_the_interpreter", "the interpreter of PL/SQL (T0007) is not in the Java runtime"),
     ("host_tables_in_blocks_by_the_interpreter", "the interpreter of PL/SQL (T0007) is not in the Java runtime"),
+    ("host_tables_which_a_block_only_gives_values_by_the_interpreter_6_10", "the interpreter of PL/SQL (T0007) is not in the Java runtime"),
     ("charf_host_variables_by_the_interpreter_guid_c6e97cc3", "the interpreter of PL/SQL (T0007) is not in the Java runtime"),
     ("a_text_bind_cut_usq056", "the interpreter of PL/SQL (T0007) is not in the Java runtime"),
     ("a_text_bind_cut_once_for_each_element_usq056", "the interpreter of PL/SQL (T0007) is not in the Java runtime"),
@@ -76,6 +77,13 @@ const NOT_YET: &[(&str, &str)] = &[
     ("varbinary_through_odbc_tvg1742952540748", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("level_49_group_through_odbc_tvg1742952540748", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("calls_through_odbc_iaq1742951816041", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("calls_of_postgresql_through_odbc_iaq1742951816041", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("directions_of_parameters_of_postgresql_through_odbc_iaq1742951816041_gmc1742952483983", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("numbers_for_routines_of_postgresql_through_odbc_iaq1742951816041", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("integers_for_routines_of_postgresql_through_odbc_uie1742952528511_jaa1742952539433_kpz1742952539497_ocn1742952539566", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("routines_not_known_before_the_call_through_odbc_iaq1742951816041", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("overloads_of_postgresql_through_odbc_iaq1742951816041_uie1742952528511", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("close_of_a_call_with_other_than_one_row_through_odbc_usq114_hrdbrhesql0l", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("calls_with_host_tables_through_odbc_yiw1742952217328", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("result_sets_through_odbc_yiw1742952217328_qez1742952484255_hrdbrhesql0l", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("changes_of_procedures_through_odbc_hrdbrhsqlo06", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
@@ -248,7 +256,7 @@ fn in_java(models: &[cobaltite_semantics::Model], utf8: bool, description: Optio
     let theirs: Result<i32, String> = match out.status.code() {
         Some(3) => {
             // As `Cobol.failed` tells it: where, then the text; the notices of the points no manual settles
-            // which the run accepted come after it (`CobolSql.tellReached`).
+            // which the run accepted come after it (`Cobol.tellReached`).
             let line = errors.lines().filter(|l| !l.starts_with("warning: ")).last().unwrap_or_default();
             let text = line.split_once(": ").filter(|(at, _)| at.starts_with("source")).map_or(line, |(_, text)| text);
             Err(text.to_string())
@@ -321,6 +329,31 @@ fn init_of_open_esql_is_refused_in_java_ibk1742952485065() {
         let texts: Vec<String> = cobaltite_java::translate(&[&model], options).map(|_| ()).err().into_iter().flatten().map(|e| e.text).collect();
         assert_eq!(texts.iter().any(|t| t.contains("not supported in Java: INIT of OpenESQL, which connects at the start of the program (ibk1742952485065")), refused, "{directive}: {texts:?}");
     }
+}
+
+/// UCA040 (HRLHLHPDF804; Pro*COBOL Programmer's Guide 10.2, A-2): where a level accepts an item after RETURNING of a CALL of
+/// SQLLIB, Java goes on and tells the warning when the run ends, as `cobaltite run` does. The refusal at the other levels is
+/// compared with the interpreter by `returning_of_a_call_of_sqllib_uca040_hrlhlhpdf804_a_2`.
+#[test]
+fn returning_of_a_call_of_sqllib_accepted_warns_uca040_hrlhlhpdf804_a_2() {
+    let source = sqllib_returning("\"SQLPRC\" USING LEN PRECISION SCALE RETURNING R");
+    let model = with_unspecified("UCA040=unguaranteed", || model_with(&source, Some(OracleOptions::default())));
+    let (_, _, out, end, errors) = in_java(&[model], true, None, "sqllib_returning_accepted");
+    assert_eq!((out.as_str(), end), ("start\n+000000007 0007\n", Ok(0)), "{errors}");
+    let mut policy = cobaltite_rules::unspecified::Policy::default();
+    policy.take("UCA040=unguaranteed").unwrap();
+    let notice = match cobaltite_rules::unspecified::registry().decide("UCA040", &policy) {
+        cobaltite_rules::unspecified::Decision::Accept { notice, .. } => notice.text,
+        d => panic!("{d:?}"),
+    };
+    assert_eq!(errors, format!("warning: {notice} (reached 1 times)\n"));
+    // A run-time error after it is told first, as `cobaltite run` does, and then the warning, once.
+    let source = source.replace("DISPLAY PRECISION ' ' R.", "CALL 'NOSUCH'.");
+    let model = with_unspecified("UCA040=unguaranteed", || model_with(&source, Some(OracleOptions::default())));
+    let (_, _, out, end, errors) = in_java(&[model], true, None, "sqllib_returning_accepted_error");
+    assert_eq!(out, "start\n", "{errors}");
+    assert!(end.is_err_and(|text| text.contains("there is no program")), "{errors}");
+    assert!(errors.ends_with(&format!("\nwarning: {notice} (reached 1 times)\n")) && errors.matches("warning: ").count() == 1, "{errors}");
 }
 
 /// The classes which go with a program of EXEC SQL (`CobolSql`, `CobolDescription`, `CobolDatabase`,
@@ -836,6 +869,25 @@ fn description_parameters_pointers_and_floating_point() {
     assert_eq!(results[4], Ok("F\n  |\n".to_string()));
     assert_eq!(results[5], Ok("ZERO\n  |\n".to_string()));
     assert_eq!(results[6], Ok("ZERO\nab|\n".to_string()));
+}
+
+/// T0684: a pointer and an object reference are NULL with `rest = "spaces"` and `"initialized"`, in each occurrence too (USAGE
+/// POINTER, HRLHLHPDF40Q; OBJECT REFERENCE, HRLHLHPDF620S008), and an object reference gets no text in Shift_JIS or EUC-JP
+/// either, whose bytes would be the number of an object: in Java as in the interpreter.
+#[test]
+fn description_parameters_references_are_null_hrlhlhpdf40q_hrlhlhpdf620s008() {
+    let linkage = "01 G.\n 05 PT USAGE POINTER.\n 05 T PIC X(2).\n 05 OB OBJECT REFERENCE.\n 05 TAB OCCURS 2.\n  10 P2 USAGE POINTER.\n  10 X2 PIC X.";
+    let show = "IF PT = NULL DISPLAY 'PT' END-IF. IF G(7:4) = LOW-VALUES DISPLAY 'OB' END-IF. IF P2(1) = NULL AND P2(2) = NULL DISPLAY 'P2' END-IF. DISPLAY T X2(1) X2(2) '|'.";
+    MICRO_FOCUS.with(|m| m.set(true));
+    let null = ["spaces", "initialized"].map(|rest| filled(linkage, "G", show, &format!("[[parameters]]\nname = 'G'\nrest = '{rest}'\n")));
+    let texts = ["Shift_JIS", "EUC-JP"].map(|encoding| encoded(encoding, || filled(linkage, "G", show, "[[parameters]]\nname = 'G'\nrest = 'spaces'\n[parameters.values]\nOB = '日'\n")));
+    MICRO_FOCUS.with(|m| m.set(false));
+    for null in null {
+        assert_eq!(null, Ok("PT\nOB\nP2\n    |\n".to_string()));
+    }
+    for text in texts {
+        assert_eq!(text, Err("in the description of the input, OB is an object reference, and cannot get a value".to_string()));
+    }
 }
 
 /// T0317: names of the program in Japanese (HRLHLHDBCS01S007) are found by the names of the description: Java had
@@ -1750,6 +1802,71 @@ fn raw_route_host_tables_of_blocks_t0358() {
     let _ = std::fs::remove_dir_all(&folder);
 }
 
+/// The translation tells of a static block of Pro*COBOL which has an element of a host table as an argument of a call that may not run: with an OUT
+/// parameter an empty element is NULL in Java then (RAW, and texts at a database in JA16SJIS), which `run` leaves (T0686; at a database,
+/// `element-out-not-run` of `an_empty_text_which_a_block_only_reads_t0662` of cobaltite-cli). Host tables in blocks: Pro*COBOL Programmer's Guide
+/// 10.2, 6-10 to 6-13; what can be empty: VARCHAR2 strips the blanks of a PIC X, CHARF does not (4-23, 14-25), and STRING and
+/// CHARZ end at the first LOW-VALUE. With a subscript which is no number nothing is silently wrong, so that there is no note.
+#[test]
+fn notes_an_element_of_a_call_which_may_not_run_6_10() {
+    let notes = |block: &str, picx: cobaltite_rules::oracle::Picx| -> Vec<String> {
+        let text = source(&format!("SQL{{EXECUTE {block}}}."))
+            .replace("01 C PIC", "01 ES. 05 E PIC X(4) OCCURS 3. 05 VR PIC X(6) OCCURS 3. 05 ST PIC X(4) OCCURS 3. 05 CZ PIC X(4) OCCURS 3. 05 RW PIC X(4) OCCURS 3.\n\
+                 EXEC SQL VAR VR IS VARRAW(6) END-EXEC.\nEXEC SQL VAR ST IS STRING(4) END-EXEC.\nEXEC SQL VAR CZ IS CHARZ(4) END-EXEC.\n\
+                 EXEC SQL VAR RW IS RAW(4) END-EXEC.\n01 C PIC");
+        let model = model_with(&text, Some(OracleOptions { picx, ..Default::default() }));
+        let options = cobaltite_java::Options { utf8: true, files: vec!["source0.cbl".into()], ..Default::default() };
+        let classes = cobaltite_java::translate(&[&model], options).unwrap_or_else(|e| panic!("{block}: {:?}", e.iter().map(|e| &e.text).collect::<Vec<_>>()));
+        classes.iter().flat_map(|c| c.notes.iter().map(|n| n.text.clone())).filter(|t| t.contains("which may not run")).collect()
+    };
+    let (varchar2, charf) = (cobaltite_rules::oracle::Picx::Varchar2, cobaltite_rules::oracle::Picx::Charf);
+    let told = |name: &str| {
+        vec![format!(
+            "an element of {name} is an argument of a call which may not run: if its parameter is OUT, the call does not run and the element is empty, \
+             it comes back as NULL at a database, where `cobaltite run` leaves it empty (RAW, and texts at JA16SJIS)"
+        )]
+    };
+    for block in [
+        "BEGIN IF :N = 1 THEN P(:E(1)); END IF; END;",
+        "BEGIN IF :N = 1 THEN P(:E:NUM-INDS(1)); END IF; END;",
+        "BEGIN CASE :N WHEN 1 THEN P(:E(1)); ELSE NULL; END CASE; END;",
+        "BEGIN WHILE :N = CASE WHEN :N = 1 THEN 1 ELSE 2 END LOOP P(:E(1)); END LOOP; END;",
+        "BEGIN FOR J IN 1 .. :N LOOP P(:E(1)); END LOOP; END;",
+        "BEGIN FOR J IN 1 .. 3 LOOP EXIT WHEN J = :N; P(:E(1)); END LOOP; END;",
+        "BEGIN Q; P(:E(1)); EXCEPTION WHEN OTHERS THEN NULL; END;",
+        "BEGIN IF :N = 1 THEN RETURN; END IF; P(:E(1)); END;",
+        "BEGIN IF :N = 1 THEN :N := F(:E(1)); END IF; END;",
+        "BEGIN IF :N = 1 AND F(:E(1)) = 2 THEN NULL; END IF; END;",
+        "DECLARE PROCEDURE R IS BEGIN P(:E(1)); END; BEGIN NULL; END;",
+    ] {
+        assert_eq!(notes(block, varchar2), told("E"), "{block}");
+        assert_eq!(notes(block, charf), Vec::<String>::new(), "{block}, CHARF");
+    }
+    for name in ["VR", "ST", "CZ"] {
+        assert_eq!(notes(&format!("BEGIN IF :N = 1 THEN P(:{name}(1)); END IF; END;"), charf), told(name));
+    }
+    // A RAW of a fixed length is never empty.
+    assert_eq!(notes("BEGIN IF :N = 1 THEN P(:RW(1)); END IF; END;", varchar2), Vec::<String>::new());
+    for block in [
+        "BEGIN P(:E(1)); END;",
+        "BEGIN FOR J IN 1 .. 3 LOOP P(:E(J)); END LOOP; END;",
+        "BEGIN FOR J IN 1 .. 3 LOOP P(:E(1)); END LOOP; END;",
+        // No number as subscript: right, or refused after the block.
+        "BEGIN FOR J IN 1 .. :N LOOP P(:E(J)); END LOOP; END;",
+        "BEGIN FOR J IN 1 .. 3 LOOP EXIT WHEN J = :N; P(:E(J)); END LOOP; END;",
+        "BEGIN IF :N = 1 THEN P(:E(:N)); END IF; END;",
+        "BEGIN IF F(:E(1)) = 1 THEN NULL; END IF; END;",
+        "BEGIN IF :N = 1 THEN NULL; END IF; P(:E(1)); END;",
+        // No argument which can be OUT: a function of SQL, an assignment, a number.
+        "BEGIN IF :N = 1 THEN :N := LENGTH(:E(1)); END IF; END;",
+        "BEGIN IF :N = 1 THEN :E(1) := 'X'; END IF; END;",
+        "BEGIN IF :N = 1 THEN P(:NUMS(1)); END IF; END;",
+        "BEGIN IF :N = 1 THEN P(:NAME); END IF; END;",
+    ] {
+        assert_eq!(notes(block, varchar2), Vec::<String>::new(), "{block}");
+    }
+}
+
 /// The probe of `binds_a_block_may_give_values_in_java_guid_edb24807`.
 const GIVEN_PROBE: &str = r#"import java.util.List;
 
@@ -1776,6 +1893,10 @@ public class GivenValues {
             "BEGIN FOR I IN 1 .. LENGTH(:A) LOOP NULL; END LOOP; FOR I IN N.. LENGTH(:B) LOOP NULL; END LOOP; END;",
             "BEGIN IF :A IN (:B) OR 'P' = (:C) THEN NULL; END IF; INSERT INTO \"T\" (\"C\") VALUES (:D); END;",
             "BEGIN SELECT LISTAGG(X, :A) WITHIN GROUP (ORDER BY X), MAX(SYS_CONNECT_BY_PATH(X, :B)) INTO :C, :D FROM T CONNECT BY 1 = 0; END;",
+            "BEGIN FETCH C BULK COLLECT INTO :A, :B LIMIT :V(1); END;",
+            "BEGIN FETCH C BULK COLLECT INTO X LIMIT :V; END;",
+            "BEGIN SELECT A, B INTO LIMIT, :A FROM T; SELECT A, B, C INTO X, LIMIT, :B FROM T; END;",
+            "BEGIN :A := q'[it's]'; :B := NQ'!it's :X!'; IF :C = q'<'>' THEN NULL; END IF; END;",
         };
         for (String t : texts) {
             System.out.println(java.util.Arrays.toString(CobolDatabase.givenValues(t)));
@@ -1792,6 +1913,50 @@ public class GivenValues {
         asked("CALL P(:1)", List.of("Raw"));
         asked("BEGIN P(:1); /* " + "x".repeat(32767) + " */ END;", List.of("Raw"));
         System.out.println(CobolDatabase.compiledOnly("BEGIN P(:1, :2); END;", List.of("Cursor", "Text"), 1, "''").replace("\n", "~"));
+        for (String t : new String[] {
+            "BEGIN :V(2) := 'A'; END;",
+            "BEGIN :V:I(2) := :W(1); END;",
+            "BEGIN SELECT A INTO :V(2) FROM T; END;",
+            "BEGIN FETCH C BULK COLLECT INTO :V LIMIT :W(1); END;",
+            "BEGIN EXECUTE IMMEDIATE 'X' USING OUT :V(2); END;",
+            "BEGIN :V(2) := :V(1); END;",
+            "BEGIN IF :V(3) IS NULL THEN :V(2) := 'A'; END IF; END;",
+            "BEGIN FETCH C BULK COLLECT INTO :W LIMIT :V(1); END;",
+            "BEGIN SELECT A INTO :W(:V(1)) FROM T; END;",
+            "BEGIN EXECUTE IMMEDIATE 'X' USING IN OUT :V(2); END;",
+            "BEGIN P(:V(2)); END;",
+            "BEGIN :V(2) := 'A'; :N := :V.COUNT; END;",
+            "BEGIN :W(2) := 'A'; END;",
+        }) {
+            System.out.println("only given " + CobolDatabase.onlyGiven(t, "V") + " " + CobolDatabase.onlyGiven(t, ":v"));
+        }
+        for (String t : new String[] {
+            "BEGIN P(:1(1)); P(2, :1(3)); :1(4) := 'A'; END;",
+            "BEGIN IF X THEN P(:1(2)); END IF; END;",
+            "BEGIN FOR J IN 1 .. 3 LOOP P(J, :1(J)); END LOOP; END;",
+            "BEGIN FOR J IN 2..:2 LOOP S.P(:1(J)); END LOOP; P(:1(1)); END;",
+            "BEGIN DECLARE PROCEDURE P(A OUT NUMBER) AS BEGIN A := 1; END; BEGIN FOR J IN 1 .. 2 LOOP P(:1(J)); END LOOP; END; END;",
+            // The END of the CASE before LOOP is not END LOOP, so that the first call is in the loop.
+            "BEGIN WHILE X = CASE WHEN Y THEN 1 ELSE 2 END LOOP P(:1(1)); END LOOP; P(:1(3)); END;",
+            // Not each of the elements for certain.
+            "BEGIN FOR J IN 1 .. :3 LOOP P(:1(J)); END LOOP; END;",
+            "BEGIN FOR J IN 1 .. N LOOP P(:1(J)); END LOOP; END;",
+            "BEGIN FOR J IN 3 .. 1 LOOP P(:1(J)); END LOOP; END;",
+            "BEGIN FOR J IN REVERSE 1 .. 3 LOOP P(:1(J)); END LOOP; END;",
+            "BEGIN FOR J IN 1 .. 3 LOOP IF J = 1 THEN P(:1(J)); END IF; END LOOP; END;",
+            "BEGIN FOR J IN 1 .. 3 LOOP EXIT WHEN J = 2; P(:1(J)); END LOOP; END;",
+            "BEGIN FOR J IN 1 .. 3 LOOP P(:1(J + 1)); END LOOP; END;",
+            "BEGIN FOR J IN 1 .. 3 LOOP P(:1(K)); END LOOP; END;",
+            "BEGIN IF X THEN FOR J IN 1 .. 3 LOOP P(:1(J)); END LOOP; END IF; END;",
+            "BEGIN FOR J IN 1 .. 3 LOOP P(:1(J)); END LOOP; EXCEPTION WHEN OTHERS THEN NULL; END;",
+            "BEGIN IF X THEN RETURN; END IF; FOR J IN 1 .. 3 LOOP P(:1(J)); END LOOP; END;",
+            "DECLARE PROCEDURE R IS BEGIN FOR J IN 1 .. 3 LOOP P(:1(J)); END LOOP; END; BEGIN NULL; END;",
+            "BEGIN FOR J IN 1 .. 3 LOOP X := F(:1(J)); END LOOP; END;",
+            "BEGIN P(:1); END;",
+        }) {
+            CobolDatabase.Named named = CobolDatabase.named(t, 1, n -> n == 2 ? "3" : null);
+            System.out.println("named " + (named.last() == Integer.MAX_VALUE ? "?" : String.valueOf(named.last())) + " " + named.sure());
+        }
     }
 
     static void asked(String text, List<String> kinds) {
@@ -1819,7 +1984,7 @@ fn binds_a_block_may_give_values_in_java_guid_edb24807() {
     let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
     let lines: Vec<&str> = shown.lines().collect();
     assert_eq!(
-        lines[..20],
+        lines[..24],
         [
             "[false, false]",
             "[true, true]",
@@ -1841,11 +2006,16 @@ fn binds_a_block_may_give_values_in_java_guid_edb24807() {
             "[false, false]",
             "[false, false, false, false]",
             "[false, false, true, true]",
+            // LIMIT of FETCH, and q'...' (T0686).
+            "[true, true, false]",
+            "[false]",
+            "[true, true]",
+            "[true, true, false]",
         ],
         "{shown}"
     );
-    assert_eq!(lines[20], "read only: not refused");
-    assert!(lines[21].starts_with("not supported in Java yet: the CHARF host variable of the bind variable 1, to which"), "{shown}");
+    assert_eq!(lines[24], "read only: not refused");
+    assert!(lines[25].starts_with("not supported in Java yet: the CHARF host variable of the bind variable 1, to which"), "{shown}");
     let asked = |inner: &str| {
         format!(
             "DECLARE C INTEGER := DBMS_SQL.OPEN_CURSOR; BEGIN DBMS_SQL.PARSE(C, '{inner}', DBMS_SQL.NATIVE); DBMS_SQL.CLOSE_CURSOR(C); \
@@ -1853,7 +2023,7 @@ fn binds_a_block_may_give_values_in_java_guid_edb24807() {
         )
     };
     assert_eq!(
-        lines[22..],
+        lines[26..31],
         [
             asked("DECLARE COBALTITE_B2 NUMBER; BEGIN BEGIN P(HEXTORAW(''00''), COBALTITE_B2, ''it''''s :1''); /* :1 */ END;~END;"),
             asked("DECLARE COBALTITE_B2 VARCHAR2(32767); BEGIN COBALTITE_B2 := F(HEXTORAW(''00''));~END;"),
@@ -1863,5 +2033,13 @@ fn binds_a_block_may_give_values_in_java_guid_edb24807() {
             asked("DECLARE COBALTITE_B1 SYS_REFCURSOR; BEGIN BEGIN P(COBALTITE_B1, ''''); END;~END;"),
         ]
     );
+    // The host tables whose elements a block only gives values, as in `host_tables_which_a_block_only_gives_values_6_10` of
+    // cobaltite-description (Pro*COBOL Programmer's Guide 10.2, 6-10 to 6-13; T0686).
+    let only: Vec<String> = (0..13).map(|n| format!("only given {0} {0}", n < 5)).collect();
+    assert_eq!(lines[31..44], only, "{shown}");
+    // The elements with which a block surely has a host table, by numbers and by a loop over them (T0686).
+    let mut named = vec!["named 4 {1, 3}", "named 2 {}", "named 3 {1, 2, 3}", "named 3 {1, 2, 3}", "named 2 {1, 2}", "named 3 {3}"];
+    named.resize(20, "named ? {}");
+    assert_eq!(lines[44..], named, "{shown}");
     let _ = std::fs::remove_dir_all(&folder);
 }

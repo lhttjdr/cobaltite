@@ -99,6 +99,32 @@ final class Cobol {
         return "";
     }
 
+    /**
+     * The notices of the points of behaviour no manual settles which the run reached and accepted (`note` of
+     * cobaltite_rules::unspecified), by their text in the order of the first, each with how often: told on standard error when the
+     * run ends, after what the program wrote, as `cobaltite run` tells them ("warning: ... (reached n times)"). One list
+     * for all classes of the runtime, as one point can be reached in several of them.
+     */
+    private static final java.util.Map<String, long[]> REACHED = new java.util.LinkedHashMap<>();
+
+    /** The notice of an accepted point is recorded. */
+    static void noted(String text) {
+        synchronized (REACHED) {
+            if (REACHED.isEmpty()) {
+                Runtime.getRuntime().addShutdownHook(new Thread(Cobol::tellReached));
+            }
+            REACHED.computeIfAbsent(text, k -> new long[1])[0]++;
+        }
+    }
+
+    private static void tellReached() {
+        synchronized (REACHED) {
+            System.out.flush();
+            REACHED.forEach((text, times) -> System.err.println("warning: " + text + " (reached " + times[0] + " times)"));
+            System.err.flush();
+        }
+    }
+
     /** Ends the run after a run-time error, as `cobaltite run` does: it is told, and the exit code is 3. */
     static void failed(RuntimeException e) {
         String text = where(e) + (e.getMessage() == null ? e.toString() : e.getMessage());
@@ -662,15 +688,15 @@ final class Cobol {
      * a name to the file system only as characters, which the JVM makes bytes in its encoding of file names
      * (sun.jnu.encoding): `CobolFile` checks the parts of the name which go to the file system after the filename
      * mapping (BKFHFHNAMEU002), so that an element which an environment variable maps to a path of ASCII is no matter.
-     * `windows` tells the platform, null if the machine does: the mapping has it.
+     * Which of the two it is, the machine tells, not the platform of the rules: see {@link #toSystem}.
      */
-    static String fileName(String chars, String file, Boolean windows, String... encoding) {
+    static String fileName(String chars, String file, String... encoding) {
         return trimmedEnd(nameIn(chars, "the name to which the file " + file + " is assigned", encoding));
     }
 
-    /** Whether the run is on Windows: as `windows` tells, or the machine if it is null. */
-    static boolean onWindows(Boolean windows) {
-        return windows != null ? windows : System.getProperty("os.name", "").startsWith("Windows");
+    /** Whether the machine has Windows, whatever platform the rules tell. */
+    static boolean onWindows() {
+        return System.getProperty("os.name", "").startsWith("Windows");
     }
 
     /** The encoding in which the JVM makes bytes of names of files and of the environment. */
@@ -700,7 +726,7 @@ final class Cobol {
      * cobaltite-runtime).
      */
     static String toSystem(String name, String own, String what) {
-        if (onWindows(null) || name.chars().allMatch(c -> c < 0x80)) {
+        if (onWindows() || name.chars().allMatch(c -> c < 0x80)) {
             return name;
         }
         String made = jvmBytes(name);
@@ -858,7 +884,7 @@ final class Cobol {
             if (name.isEmpty() || name.indexOf('=') >= 0 || name.indexOf('\0') >= 0) {
                 throw new IllegalStateException("\"" + name + "\" cannot be the name of an environment variable");
             }
-            if (!onWindows(null)) {
+            if (!onWindows()) {
                 bytesIn(name, "the name of the environment variable", encoding);
             }
             int nul = value.indexOf('\0');

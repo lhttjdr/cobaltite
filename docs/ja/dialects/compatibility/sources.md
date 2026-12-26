@@ -203,9 +203,11 @@ GnuCOBOL の順序がガイドと異なる点は、cobc 3.2 の実際の動作�
 
 **名前の大文字と小文字。** GnuCOBOL、Micro Focus と IBM はコピーブックの名前とファイル名を、Cobaltite を実行するコンピューターではなく、規則のプラットフォーム（`platform`、[semantic-rules.md](../../execution/semantic-rules.md) を参照）によって比べます。
 
-- `platform = "unix"`：名前全体を大文字と小文字を区別して比べます。拡張子と `COPY x OF lib` のライブラリ名も同じです。既定では `COPY x` は `X.cpy` を見つけず、Micro Focus では `COPYEXT` に挙げがない限り `COPY X` も `X.CPY` を見つけません。
-- `platform = "windows"`：大文字と小文字を区別しません。そこのファイル システムと同じです。
-- プラットフォームなし：両方の比べ方が同じファイルを見つける必要があり、異なればその `COPY` はエラーで、メッセージは両方を示します。
+- `platform = "unix"`：名前全体を大文字と小文字を区別して比べます。拡張子と `COPY x OF lib` のライブラリ名も同じです。GnuCOBOL では `COPY x` は `X.cpy` を見つけません。Micro Focus では `COPYEXT` に挙げない限り `COPY X` は `X.CPY` を見つけません。
+- Micro Focus と IBM は、比べる前に語を大文字に変換します。リテラルは変換しません（下の「FOLD-COPY-NAME」と「IBM」を参照）。
+- `platform = "windows"`：大文字と小文字を区別しません。そこのファイル システムと同じで、ライブラリ名も同様です。
+- プラットフォームなし：両方の比べ方が同じファイルを見つける必要があり、異なればその `COPY` はエラーで、メッセージは両方を示します。フォルダーが `SUB` なら `COPY x OF "sub"` は Windows でもエラーなので、プラットフォームを設定してください。
+- コピーブックの名前の中のフォルダー（`COPY "sub/x"`）と、IBM の環境変数が与えるパスは、ライブラリ名と同じように比べます。
 - その他の方言は名前を大文字と小文字を区別せずに比べます。
 
 IBM は z/OS UNIX シェルについて自らこう述べています："Because UNIX is case sensitive, if your file-name is lowercase or mixed case, you must specify it as a literal"（Enterprise COBOL 6.4 Programming Guide の 440 ページ）。
@@ -218,8 +220,17 @@ Micro Focus の根拠：
 
 - COPYEXT は、メインフレームから移行したプログラムでは "both upper and lower case extensions" を設定すると述べ、"(UNIX only)" としています（Visual COBOL 11.0 の HRCDRHCDIR27）。UNIX では名前を大文字と小文字を区別して比べます。
 - UNIX での既定は `,cbl,cpy` で、小文字の拡張子です（HRCDRHCDIR27；Server Express 4.0 SP2 の cyadir）。
+- ライブラリ名：FOLD-COPY-NAME はライブラリ名も変換します（Visual COBOL 11.0 の HRCDRHCDIR3G）。指定しなければ、大文字と小文字を区別するファイル システムでは、リテラルはフォルダー名と一致する必要があります。
 
 **FOLD-COPY-NAME。** Micro Focus では、`FOLD-COPY-NAME"UPPER"` または `"LOWER"` が、コピーブックとそのライブラリの名前を、単語でもリテラルでも、探す前にその大文字と小文字に変換します。既定は `NOFOLD-COPY-NAME` です（Visual COBOL 11.0 の HRCDRHCDIR3G；Server Express 4.0 SP2 の cyadir）。
+
+**`NOFOLD-COPY-NAME` では、引用符のない名前は大文字に変換し、リテラルは書かれたとおりに使います。** そのため UNIX では、`COPY book` は `BOOK` を、`COPY x OF lib` はフォルダー `LIB` の `X` を探します。小文字のファイルには `COPY "book"` と書くか、`FOLDCOPYNAME"LOWER"` を設定してください。コピーブックが見つからないときのメッセージもそう伝えます。
+
+- "If NOFOLDCOPYNAME is set, text-names and unquoted external-file-name-literals are converted to upper case"：Visual COBOL 11.0 と 12.0 の英語版の COPY 文。
+- それより前の版（COBOL for UNIX（HP MPE/iX 5.0）から Visual COBOL 7.0）と、2.1 から 11.0 の日本語版では「常に」変換します（HRLHLHCOMP02）。
+- Visual COBOL 9.0 からは FOLD-COPY-NAME のページにも書かれています：NOFOLDCOPYNAME では "text-names and unquoted literal copy names are converted to upper case, and quoted literal copy names are left unchanged"（9.0 blf1743706002736、10.0 zbf1743378393214、11.0 と 12.0 kig1742953131879）。
+- 引用符で囲んでいないライブラリ名は、どの版でも「常に」大文字に変換します。
+- テスト `micro_focus_words_of_copy_in_upper_case_hrlhlhcomp02`；[検索記録](../../evidence/micro-focus.md#mf-copy-words-upper-case)。
 
 - ハイフンなしの `FOLDCOPYNAME` も使えます。
 - メインフレーム方言の `DIALECT` は `FOLDCOPYNAME"UPPER"` を設定し、`DIALECT"MF"` は `NOFOLDCOPYNAME` を設定します（HRCDRHCDIRB0 以降；HRCDRHCDIRB7）。

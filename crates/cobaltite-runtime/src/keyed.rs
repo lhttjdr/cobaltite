@@ -1,6 +1,7 @@
 //! Indexed and relative files.
 //!
-//! They are in memory while open, and written when closed. An indexed file is
+//! They are in memory while open, and written when closed; [`crate::run_lock`]
+//! keeps other runs of Micro Focus programs away meanwhile. An indexed file is
 //! kept as a sequential one, which is also what one gets from the mainframe by
 //! copying it. Its records can be in any order when it is opened; those with
 //! the same value for an alternate key are read in that order. So they are
@@ -232,6 +233,15 @@ fn is_shared(path: &Path) -> bool {
     SHARED.with_borrow(|shared| shared.get(&key).is_some_and(|e| e.content.is_some()))
 }
 
+/// Writes the file where nothing can be made beside it to take its place. If this is broken off, the file has some of both contents.
+fn write_in_place(path: &Path, content: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut file = std::fs::OpenOptions::new().write(true).open(path)?;
+    file.write_all(content)?;
+    file.set_len(content.len() as u64)?;
+    file.sync_all()
+}
+
 impl Open {
     /// Joins the descriptions which have the file open already, and takes what they have
     /// in it, unless it is written anew.
@@ -301,6 +311,8 @@ pub struct KeyedFile {
     policy: cobaltite_rules::unspecified::Policy,
     /// The last OPEN gave 39 as the keys of the records did not match those of the program.
     keys_differ: bool,
+    /// [MF] See [`KeyedFile::without_lock`].
+    is_unlocked: bool,
 }
 
 impl Open {
@@ -334,6 +346,7 @@ impl KeyedFile {
             unchecked: None,
             policy: cobaltite_rules::unspecified::Policy::default(),
             keys_differ: false,
+            is_unlocked: false,
         }
     }
 
@@ -438,6 +451,12 @@ impl KeyedFile {
         }
     }
 
+    /// [MF] For the next OPEN: whether no lock keeps other runs from the file. OPEN OUTPUT leaves what is there then, which another
+    /// run can have open, and CLOSE puts the new file in its place.
+    pub(crate) fn without_lock(&mut self, is_unlocked: bool) {
+        self.is_unlocked = is_unlocked;
+    }
+
     pub fn open(&mut self, path: &Path, mode: OpenMode) -> Status {
         if self.open.is_some() {
             return *b"41";
@@ -452,10 +471,15 @@ impl KeyedFile {
         let gnucobol_relative = self.rules.has_gnucobol_statuses && self.keys.is_empty();
         let is_directory = gnucobol_relative && mode == OpenMode::Input && path.is_dir();
         let mut is_uncreated = false;
+        let is_kept = self.is_unlocked && mode == OpenMode::Output;
+        // Made if it is not there, and never emptied.
+        let made = || std::fs::OpenOptions::new().write(true).create(true).truncate(false).open(path).map(drop);
         let content = match mode {
             _ if is_missing || is_directory => Ok(Vec::new()),
             _ if path.is_dir() => return self.directory_status(),
-            _ if was_missing => std::fs::write(path, []).map(|_| Vec::new()),
+            // Another run can have made it meanwhile.
+            _ if was_missing => made().and_then(|_| std::fs::read(path)),
+            _ if is_kept => made().map(|_| Vec::new()),
             OpenMode::Output => std::fs::write(path, []).map(|_| Vec::new()),
             _ => std::fs::read(path),
         };
@@ -468,9 +492,9 @@ impl KeyedFile {
             Err(e) => return crate::files::not_opened(&e, was_missing || mode == OpenMode::Output),
         };
         let mut open = Open {
-            path: path.into(),
+            path: crate::run_lock::resolved(path),
             mode,
-            changed: false,
+            changed: is_kept,
             records: BTreeMap::new(),
             others: vec![BTreeMap::new(); self.keys.len().saturating_sub(1)],
             written: 0,
@@ -741,11 +765,15 @@ impl KeyedFile {
             return OK;
         }
         let Some(content) = self.content(&open) else { return FAILED };
-        // All of it is written before it takes the place of the old one.
+        // All of it is written before it takes the place of the old one, which is not that of a symbolic link to it.
         let mut name = open.path.file_name().unwrap_or_default().to_os_string();
         name.push(format!(".{}.new", std::process::id()));
         let new = open.path.with_file_name(name);
-        let written = std::fs::write(&new, content).and_then(|_| std::fs::rename(&new, &open.path));
+        let written = match std::fs::write(&new, &content) {
+            // The folder is closed to this run, but the file need not be.
+            Err(e) if e.kind() == ErrorKind::PermissionDenied => write_in_place(&open.path, &content),
+            written => written.and_then(|_| std::fs::rename(&new, &open.path)),
+        };
         match written {
             Ok(()) => OK,
             Err(e) => {

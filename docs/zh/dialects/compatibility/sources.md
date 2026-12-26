@@ -203,9 +203,11 @@ GnuCOBOL 的顺序与指南不同之处，按 cobc 3.2 的实际行为：
 
 **名字的大小写。** GnuCOBOL、Micro Focus 和 IBM 比较副本名与文件名时，按规则的平台（`platform`，见 [semantic-rules.md](../../execution/semantic-rules.md)），而不是按运行 Cobaltite 的计算机。
 
-- `platform = "unix"`：整个名字区分大小写，扩展名和 `COPY x OF lib` 的库名也是。默认情况下 `COPY x` 找不到 `X.cpy`；使用 Micro Focus 时，除非 `COPYEXT` 列出，`COPY X` 也找不到 `X.CPY`。
-- `platform = "windows"`：不区分大小写，与那里的文件系统相同。
-- 没有平台：两种比较方式必须找到同一个文件，否则这个 `COPY` 是错误，消息列出两者。
+- `platform = "unix"`：整个名字区分大小写，扩展名和 `COPY x OF lib` 的库名也是。使用 GnuCOBOL 时，`COPY x` 找不到 `X.cpy`；使用 Micro Focus 时，除非 `COPYEXT` 列出，`COPY X` 找不到 `X.CPY`。
+- Micro Focus 和 IBM 在比较之前把单词转换成大写，字面量不转换（见下文的 "FOLD-COPY-NAME" 和 "IBM"）。
+- `platform = "windows"`：不区分大小写，与那里的文件系统相同，库名也是。
+- 没有平台：两种比较方式必须找到同一个文件，否则这个 `COPY` 是错误，消息列出两者。所以文件夹是 `SUB` 时，`COPY x OF "sub"` 是错误，在 Windows 上也一样：请设定平台。
+- 副本名中的文件夹（`COPY "sub/x"`），以及 IBM 的环境变量给出的路径，与库名的比较方式相同。
 - 其他方言比较名字时不区分大小写。
 
 IBM 在 z/OS UNIX shell 中自己也这样说："Because UNIX is case sensitive, if your file-name is lowercase or mixed case, you must specify it as a literal"（Enterprise COBOL 6.4 Programming Guide 第 440 页）。
@@ -218,8 +220,17 @@ Micro Focus 的依据：
 
 - COPYEXT 说，对于从大型机迁移来的程序，要设定"大写的和小写的扩展名"，"仅限 UNIX"（Visual COBOL 11.0 的 HRCDRHCDIR27），所以在 UNIX 上名字区分大小写。
 - 它在 UNIX 上的默认值是 `,cbl,cpy`，即小写的扩展名（HRCDRHCDIR27；Server Express 4.0 SP2 的 cyadir）。
+- 库名：FOLD-COPY-NAME 也转换库名（Visual COBOL 11.0 的 HRCDRHCDIR3G）。没有它时，在区分大小写的文件系统上，字面量必须与文件夹一致。
 
 **FOLD-COPY-NAME。** 使用 Micro Focus 时，`FOLD-COPY-NAME"UPPER"` 或 `"LOWER"` 在查找之前把副本名和库名转换成该大小写，无论写成单词还是字面量；默认是 `NOFOLD-COPY-NAME`（Visual COBOL 11.0 的 HRCDRHCDIR3G；Server Express 4.0 SP2 的 cyadir）。
+
+**使用 `NOFOLD-COPY-NAME` 时，不带引号的名字转换成大写，字面量按原样使用。** 所以在 UNIX 上，`COPY book` 查找 `BOOK`，`COPY x OF lib` 在文件夹 `LIB` 中查找 `X`；文件名是小写时，请写 `COPY "book"`，或设定 `FOLDCOPYNAME"LOWER"`。找不到副本时，消息会说明这一点。
+
+- "If NOFOLDCOPYNAME is set, text-names and unquoted external-file-name-literals are converted to upper case"：Visual COBOL 11.0 和 12.0 英文版的 COPY 语句。
+- 之前的版本（COBOL for UNIX（HP MPE/iX 5.0）至 Visual COBOL 7.0）以及 2.1 至 11.0 的日文版写的是"总是"转换（HRLHLHCOMP02）。
+- 从 Visual COBOL 9.0 起，FOLD-COPY-NAME 的页面也这样说：使用 NOFOLDCOPYNAME 时，"text-names and unquoted literal copy names are converted to upper case, and quoted literal copy names are left unchanged"（9.0 blf1743706002736、10.0 zbf1743378393214、11.0 和 12.0 kig1742953131879）。
+- 所有版本都说，不带引号的库名"总是"转换成大写。
+- 测试 `micro_focus_words_of_copy_in_upper_case_hrlhlhcomp02`；[检索记录](../../evidence/micro-focus.md#mf-copy-words-upper-case)。
 
 - 不带连字符的 `FOLDCOPYNAME` 也可以。
 - 大型机方言的 `DIALECT` 设定 `FOLDCOPYNAME"UPPER"`；`DIALECT"MF"` 设定 `NOFOLDCOPYNAME`（HRCDRHCDIRB0 起；HRCDRHCDIRB7）。

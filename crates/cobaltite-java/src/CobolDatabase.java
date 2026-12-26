@@ -2112,19 +2112,22 @@ final class CobolDatabase {
                 // empty one, and for IN it fails. A local table (`wrapped`) comes back whole, so that there the parameter counts.
                 boolean local = "Raw".equals(b.kind) || rawRoute();
                 Boolean in = null;
-                int last = lastElement(text, k + 1);
+                boolean asked = false;
+                int last = named(text, k + 1, valueRead(gives, before)).last();
                 if (b.is.equals("Table") && !b.kind.equals("Number") && (gives[k] == Gives.NOT || argument && local)) {
                     for (int j = 0; j < b.elements.size() && j < elements.size(); j++) {
                         if (b.elements.get(j) == null && "".equals(elements.get(j))) {
-                            if (argument && in == null) {
+                            if (argument && !asked) {
+                                asked = true;
                                 java.util.Map<String, List<Use>> uses = new java.util.HashMap<>();
                                 gives(text, uses);
                                 in = onlyIn(text, binds, k + 1, uses.get(String.valueOf(k + 1)));
                             }
-                            if (argument && !in) {
+                            if (argument && !Boolean.TRUE.equals(in)) {
                                 // NULL with OUT and IN OUT up to the last which the block names. One after it stays with OUT, but comes back NULL
-                                // with IN OUT (Oracle Database Free 23.26.4); where a subscript is no number, the last is not known.
-                                if (last != Integer.MAX_VALUE && j < last) {
+                                // with IN OUT (Oracle Database Free 23.26.4); where a subscript is not known, the last is not. Where compiling
+                                // the block does not tell whether the parameter is IN (`in` is null), nothing is (T0686).
+                                if (in != null && last != Integer.MAX_VALUE && j < last) {
                                     continue;
                                 }
                                 throw Failed.refused(emptyArgument("the element " + (j + 1) + " of the host table of the bind variable " + (k + 1)));
@@ -2156,19 +2159,25 @@ final class CobolDatabase {
          * the parameter is OUT, Oracle takes the table for OUT, and the elements before the last which gets a value come back NULL, those
          * which it did not change too; where it is IN or IN OUT they stay. The database tells IN, as in `readsEmpty`, and nothing tells the
          * other two apart, so that then an element which is as before is not known. Not where no element which has a value is as before.
-         * Those from the last which the block names (`lastElement`) stay in each case where they have a value, so that only the ones before it are looked at.
+         * Those from the last which the block names (`named`) stay in each case where they have a value, so that only the ones before it are looked at,
+         * and not those which the calls surely had: each of them has what its call gave it. `before`: as for `keepEmpty`.
          */
-        private void refuseTableArguments(String text, List<Bound> binds, Map<Integer, String[][]> hexIn) throws Failed {
+        private void refuseTableArguments(String text, List<Bound> binds, Map<Integer, String[][]> hexIn,
+                List<CobolDescription.Pair<String, List<String>>> before) throws Failed {
             java.util.Map<String, List<Use>> uses = new java.util.HashMap<>();
-            gives(text, uses);
+            Gives[] gives = gives(text, uses);
             for (Map.Entry<Integer, String[][]> table : hexIn.entrySet()) {
                 int k = table.getKey();
                 Bound b = binds.get(k - 1);
                 if (tableUse(uses, k) != TableUse.ARGUMENT) {
                     continue;
                 }
-                int last = lastElement(text, k);
+                Named named = named(text, k, valueRead(gives, before));
+                int last = named.last();
                 for (int j = 0; j < b.got.size() && j < table.getValue()[0].length && j < last - 1; j++) {
+                    if (named.sure().get(j + 1)) {
+                        continue;
+                    }
                     StringBuilder was = new StringBuilder();
                     for (String[] part : table.getValue()) {
                         was.append(part[j] == null ? "" : part[j]);
@@ -2176,40 +2185,61 @@ final class CobolDatabase {
                     if (was.length() == 0 || b.got.get(j) == null || !java.util.HexFormat.of().withUpperCase().formatHex(b.got.get(j)).contentEquals(was)) {
                         continue;
                     }
-                    if (onlyIn(text, binds, k, uses.get(String.valueOf(k)))) {
+                    if (Boolean.TRUE.equals(onlyIn(text, binds, k, uses.get(String.valueOf(k))))) {
                         break;
                     }
                     throw Failed.refused("not supported in Java: what the block of PL/SQL leaves in the element " + (j + 1) + " of the host table of the bind variable " + k
                             + ", whose elements it has only as arguments of a call: with an OUT parameter Oracle gives NULL for each element before the last which"
-                            + " gets a value, with an IN OUT parameter they stay, and compiling the block does not tell which of the two it is (T0656)");
+                            + " gets a value, with an IN OUT parameter they stay, and compiling the block does not tell which of the two it is; refused after the block ran (T0656)");
                 }
             }
         }
 
-        /** Whether the elements of the host table `k` (from 1), at the places `uses` of the block `text`, are only arguments of IN parameters: as `readsEmpty`. */
-        private boolean onlyIn(String text, List<Bound> binds, int k, List<Use> uses) throws Failed {
+        /** Whether the elements of the host table `k` (from 1), at the places `uses` of the block `text`, are only arguments of IN parameters: as `readsEmpty`, null where compiling does not tell. */
+        private Boolean onlyIn(String text, List<Bound> binds, int k, List<Use> uses) throws Failed {
             List<String> kinds = new ArrayList<>();
             for (Bound b : binds) {
                 kinds.add(b.is.equals("Table") ? "Table of " + b.kind : b.is.equals("Cursor") ? "Cursor" : b.one.kind);
             }
             String asked = compiledOnly(withElements(text, k, uses, binds.get(k - 1).kind.equals("Raw") ? "HEXTORAW('00')" : "'A'"), kinds, -1, "");
             if (asked == null) {
-                return false;
+                return null;
             }
             try (CallableStatement statement = connection().prepareCall(asked)) {
                 statement.execute();
-                return true;
+                return Boolean.TRUE;
             } catch (SQLException e) {
-                // PLS-00363, or anything else which does not tell: refused.
+                // Any other error than PLS-00363 does not tell, as of another host table which is there as a whole (T0686).
+                return e.getMessage() != null && e.getMessage().contains("PLS-00363") ? Boolean.FALSE : null;
+            }
+        }
+
+        /** The refusal of the host table of the bind variable `k` which the driver binds and the block only reads, for `why`. */
+        private static String onlyReadTable(int k, String why) {
+            return "not supported in Java: what the block leaves in the host table of the bind variable " + k
+                    + ", which the JDBC driver cannot give back when the block only reads it, as an IN parameter (" + why + ")";
+        }
+
+        /** Whether a host table came back as it was, an empty text as NULL. */
+        private static boolean sameElements(List<String> before, List<String> after, boolean numbers) throws Failed {
+            if (before.size() != after.size()) {
                 return false;
             }
+            for (int j = 0; j < before.size(); j++) {
+                String was = before.get(j) == null || before.get(j).isEmpty() ? null : before.get(j);
+                String is = after.get(j);
+                if (was == null || is == null ? was != is : numbers ? number(was).compareTo(number(is)) != 0 : !was.equals(is)) {
+                    return false;
+                }
+            }
+            return true;
         }
 
         /** The refusal of `keepEmpty` for `what`. */
         private static String emptyArgument(String what) {
             return "not supported in Java: what the block of PL/SQL leaves in " + what + ", an empty value which is an argument of a call, as it comes back"
                     + " as NULL both when the routine only reads it, as an IN parameter, whose value stays, and when it sets NULL, and compiling the block"
-                    + " does not tell which (T0662)";
+                    + " does not tell which; refused after the block ran (T0662)";
         }
 
         /** Whether the block `text` has an element of the host table of the bind variable `k` (from 1), `:k(i)`. */
@@ -2223,23 +2253,9 @@ final class CobolDatabase {
             return false;
         }
 
-        /**
-         * The largest subscript with which the block `text` has the host table of the bind variable `k` (from 1), where each is a number, `:k(2)`;
-         * the most of an int where one is an expression, as in a loop, or the table is there as a whole.
-         */
-        private static int lastElement(String text, int k) {
-            List<Piece> pieces = pieces(text);
-            int last = 0;
-            for (int p = 0; p < pieces.size(); p++) {
-                if (!pieces.get(p).is().equals(":" + k)) {
-                    continue;
-                }
-                if (p + 3 >= pieces.size() || !pieces.get(p + 1).is().equals("(") || !pieces.get(p + 2).is().matches("[0-9]{1,9}") || !pieces.get(p + 3).is().equals(")")) {
-                    return Integer.MAX_VALUE;
-                }
-                last = Math.max(last, Integer.parseInt(pieces.get(p + 2).is()));
-            }
-            return last;
+        /** For `named`: the value before the block of each scalar bind variable (from 1) which the block only reads (`gives`), else null. */
+        private static java.util.function.IntFunction<String> valueRead(Gives[] gives, List<CobolDescription.Pair<String, List<String>>> before) {
+            return n -> n <= gives.length && n <= before.size() && gives[n - 1] == Gives.NOT ? before.get(n - 1).first : null;
         }
 
         /**
@@ -2502,15 +2518,18 @@ final class CobolDatabase {
                                 // Measured with ojdbc11 23.26.4.0.0: for a table which the block only reads, an IN parameter, whose
                                 // elements stay as they are through OCI.
                                 if (f.code == null && f.getMessage().contains("NegativeArraySizeException")) {
-                                    throw Failed.refused("not supported in Java: what the block leaves in the host table of the bind variable "
-                                            + slot.k() + ", which the JDBC driver cannot give back when the block only reads it,"
-                                            + " as an IN parameter (" + f.getMessage() + ")");
+                                    throw Failed.refused(onlyReadTable(slot.k(), f.getMessage()));
                                 }
                                 throw f;
                             }
                             List<String> elements = new ArrayList<>();
                             for (Object e : (Object[]) got) {
                                 elements.add(e == null ? null : e instanceof BigDecimal d ? numberText(d) : e.toString());
+                            }
+                            // Measured with the same driver for LIMIT TO_NUMBER(:k(1)): no exception, but other characters than the table has.
+                            Gives[] given = isBlock(text) ? gives(text) : new Gives[0];
+                            if (slot.k() <= given.length && given[slot.k() - 1] == Gives.NOT && !sameElements(before.get(slot.k() - 1).second, elements, b.kind.equals("Number"))) {
+                                throw Failed.refused(onlyReadTable(slot.k(), "it gives back other values than the table has"));
                             }
                             b.elements = elements;
                         }
@@ -2521,7 +2540,7 @@ final class CobolDatabase {
                     ones.add(b.is.equals("One") ? b.one : null);
                 }
                 keepEmpty(text, binds, before);
-                refuseTableArguments(text, binds, hexIn);
+                refuseTableArguments(text, binds, hexIn, before);
                 cutGiven(text, ones);
                 cutGivenElements(text, binds);
                 nationalGiven(text, ones);
@@ -3520,6 +3539,8 @@ final class CobolDatabase {
     /** The pieces of a text of `bound`, without its comments and what is in quotes, which is one piece. */
     static List<Piece> pieces(String text) {
         List<Piece> out = new ArrayList<>();
+        // The characters which `quoteEnd` looks at are ASCII, so that chars do as code points.
+        int[] chars = text.chars().toArray();
         int i = 0;
         while (i < text.length()) {
             char c = text.charAt(i);
@@ -3539,10 +3560,7 @@ final class CobolDatabase {
                 continue;
             }
             if (c == '\'' || c == '"') {
-                while (j < text.length() && (text.charAt(j) != c || j + 1 < text.length() && text.charAt(j + 1) == c)) {
-                    j += text.charAt(j) == c ? 2 : 1;
-                }
-                j = Math.min(j + 1, text.length());
+                j = quoteEnd(chars, i);
                 out.add(new Piece("" + c, i, j));
             } else if (text.startsWith("||", i) || text.startsWith(":=", i)) {
                 j = i + 2;
@@ -3563,6 +3581,154 @@ final class CobolDatabase {
             i = j;
         }
         return out;
+    }
+
+    /**
+     * The elements with which a block has a host table (`named`): the largest subscript, the most of an int where one is not known; and those
+     * which are surely an argument of a call when the block ends well.
+     */
+    record Named(int last, java.util.BitSet sure) {
+    }
+
+    /** What may keep a statement of a loop, or one after it, from running although the block ends well. */
+    private static final java.util.Set<String> LEAVING = java.util.Set.of("EXIT", "CONTINUE", "GOTO", "RETURN", "EXCEPTION");
+
+    /**
+     * The elements of the host table of the bind variable `k` (from 1) which the block `text` names, by a number, `:k(2)`, or by the index of a
+     * loop, `FOR J IN 1 .. 3 LOOP P(:k(J)); END LOOP`, whose bounds are numbers or a bind variable which the block only reads, whose value
+     * before the block `valueOf` gives (T0686). Such a loop counts only where it surely runs over all of them: it is a statement right in
+     * the block or an inner one without handlers, the call one right in the loop, and nothing (`LEAVING`) can leave them. Any other subscript,
+     * and the table as a whole, is not known.
+     */
+    static Named named(String text, int k, java.util.function.IntFunction<String> valueOf) {
+        List<Piece> pieces = pieces(text);
+        // For each piece the BEGIN, IF, CASE or LOOP which it is right in, by its piece, or -1.
+        int[] in = new int[pieces.size()];
+        // The BEGINs of blocks which have a handler, and of subprograms, which run only when they are called.
+        java.util.BitSet handled = new java.util.BitSet();
+        java.util.BitSet bodies = new java.util.BitSet();
+        // Subprograms whose BEGIN is still to come, by how many constructs are open around them.
+        java.util.Map<Integer, Integer> coming = new java.util.HashMap<>();
+        boolean header = false;
+        boolean leaves = false;
+        java.util.ArrayDeque<Integer> open = new java.util.ArrayDeque<>();
+        for (int p = 0; p < in.length; p++) {
+            in[p] = open.isEmpty() ? -1 : open.peek();
+            switch (pieces.get(p).is) {
+                case "PROCEDURE", "FUNCTION" -> header = true;
+                case ";" -> header = false;
+                case "IS", "AS" -> {
+                    if (header) {
+                        coming.merge(open.size(), 1, Integer::sum);
+                    }
+                    header = false;
+                }
+                case "BEGIN" -> {
+                    if (coming.getOrDefault(open.size(), 0) > 0) {
+                        coming.merge(open.size(), -1, Integer::sum);
+                        bodies.set(p);
+                    }
+                    open.push(p);
+                }
+                case "IF", "CASE", "LOOP" -> open.push(p);
+                case "EXCEPTION" -> {
+                    if (in[p] >= 0) {
+                        handled.set(in[p]);
+                    }
+                }
+                case "GOTO" -> leaves = true;
+                case "RETURN" -> leaves |= p + 1 < in.length && pieces.get(p + 1).is.equals(";");
+                case "END" -> {
+                    Integer closed = open.poll();
+                    // END IF, END CASE and END LOOP begin nothing. A LOOP after the END of a CASE expression does, WHILE X = CASE ... END LOOP.
+                    if (closed != null && p + 1 < in.length && !pieces.get(closed).is.equals("BEGIN") && pieces.get(closed).is.equals(pieces.get(p + 1).is)) {
+                        p += 1;
+                        in[p] = open.isEmpty() ? -1 : open.peek();
+                    }
+                }
+                default -> {
+                }
+            }
+        }
+        // The BEGINs of the block and of inner blocks whose statements surely all run when the block ends well.
+        java.util.BitSet straight = new java.util.BitSet();
+        for (int p = 0; p < in.length && !leaves; p++) {
+            if (pieces.get(p).is.equals("BEGIN") && !handled.get(p) && !bodies.get(p) && (in[p] < 0 || straight.get(in[p]))) {
+                straight.set(p);
+            }
+        }
+        int last = 0;
+        java.util.BitSet sure = new java.util.BitSet();
+        for (int p = 0; p < in.length; p++) {
+            if (!pieces.get(p).is.equals(":" + k)) {
+                continue;
+            }
+            if (p + 3 >= in.length || !pieces.get(p + 1).is.equals("(") || !pieces.get(p + 3).is.equals(")")) {
+                return new Named(Integer.MAX_VALUE, sure);
+            }
+            String subscript = pieces.get(p + 2).is;
+            boolean call = in[p] >= 0 && callArgument(pieces, p);
+            if (subscript.matches("[0-9]{1,9}")) {
+                int n = Integer.parseInt(subscript);
+                last = Math.max(last, n);
+                if (call && straight.get(in[p])) {
+                    sure.set(n);
+                }
+                continue;
+            }
+            int[] range = call && pieces.get(in[p]).is.equals("LOOP") && in[in[p]] >= 0 && straight.get(in[in[p]]) ? range(pieces, in[p], subscript, valueOf) : null;
+            for (int q = range == null ? in.length : in[p] + 1; q < in.length && !(pieces.get(q).is.equals("END") && in[q] == in[p]); q++) {
+                if (LEAVING.contains(pieces.get(q).is)) {
+                    range = null;
+                    break;
+                }
+            }
+            if (range == null) {
+                return new Named(Integer.MAX_VALUE, sure);
+            }
+            last = Math.max(last, range[1]);
+            sure.set(range[0], range[1] + 1);
+        }
+        return new Named(last, sure);
+    }
+
+    /** The bounds of the loop `FOR index IN a .. b LOOP` whose LOOP is the piece `loop`, null for another loop, one which does not run, or bounds which are not known. */
+    private static int[] range(List<Piece> pieces, int loop, String index, java.util.function.IntFunction<String> valueOf) {
+        if (loop < 7 || !pieces.get(loop - 7).is.equals("FOR") || !pieces.get(loop - 6).is.equals(index) || !pieces.get(loop - 5).is.equals("IN")
+                || !pieces.get(loop - 3).is.equals(".") || !pieces.get(loop - 2).is.equals(".")) {
+            return null;
+        }
+        int[] range = new int[2];
+        for (int i = 0; i < 2; i++) {
+            String is = pieces.get(loop - (i == 0 ? 4 : 1)).is;
+            if (is.matches(":[0-9]{1,9}")) {
+                is = valueOf.apply(Integer.parseInt(is.substring(1)));
+            }
+            if (is == null || !is.matches("[0-9]{1,5}")) {
+                return null;
+            }
+            range[i] = Integer.parseInt(is);
+        }
+        return range[0] <= range[1] ? range : null;
+    }
+
+    /** Whether the piece `p` is an argument of its own of a statement which is a call, `P(1, :k(J));`. */
+    private static boolean callArgument(List<Piece> pieces, int p) {
+        String before = p == 0 ? "" : pieces.get(p - 1).is;
+        if (!before.equals("(") && !before.equals(",")) {
+            return false;
+        }
+        int depth = 0;
+        int q = p - 1;
+        for (; q >= 0 && !(depth == 0 && pieces.get(q).is.equals("(")); q--) {
+            depth += pieces.get(q).is.equals(")") ? 1 : pieces.get(q).is.equals("(") ? -1 : 0;
+        }
+        // The name before the parenthesis, with those before its dots, and what ends the statement before it.
+        String name = q > 0 ? pieces.get(q - 1).is : "";
+        for (q -= 2; q >= 1 && (pieces.get(q).is.equals(".") || pieces.get(q).is.equals("@")); q -= 2) {
+            name = pieces.get(q - 1).is;
+        }
+        return q >= 0 && !NO_CALL.contains(name) && java.util.Set.of(";", "BEGIN", "LOOP").contains(pieces.get(q).is);
     }
 
     /** The functions of SQL whose text can be longer than the one it is made from, so that its limit matters (SQL Language Reference 23, "Character Functions Returning Character Values"; LISTAGG, SYS_CONNECT_BY_PATH). */
@@ -3915,24 +4081,15 @@ final class CobolDatabase {
             throw Failed.refused("not supported in Java: a block of PL/SQL which has names of a letter and digits of all letters, as JDBC needs one for its own variables");
         }
         StringBuilder body = new StringBuilder();
+        // As in `pieces`.
+        int[] units = text.chars().toArray();
         List<Slot> kept = new ArrayList<>();
         java.util.Set<Integer> keptNames = new java.util.HashSet<>();
         int i = 0;
         while (i < text.length()) {
             char c = text.charAt(i);
             if (c == '\'' || c == '"') {
-                int j = i + 1;
-                while (j < text.length()) {
-                    if (text.charAt(j) == c) {
-                        if (j + 1 < text.length() && text.charAt(j + 1) == c) {
-                            j += 2;
-                            continue;
-                        }
-                        break;
-                    }
-                    j += 1;
-                }
-                j = Math.min(j + 1, text.length());
+                int j = quoteEnd(units, i);
                 body.append(text, i, j);
                 i = j;
             } else if (c == ':' && i + 1 < text.length() && Character.isDigit(text.charAt(i + 1))) {
@@ -4592,7 +4749,18 @@ final class CobolDatabase {
 
     /** `TableUse` of the host table of the bind variable `k` (from 1), by its places `uses` (`gives`). */
     private static TableUse tableUse(java.util.Map<String, List<Use>> uses, int k) {
-        List<Use> of = uses.getOrDefault(String.valueOf(k), List.of());
+        return tableUse(uses, String.valueOf(k));
+    }
+
+    /** `only_given`: whether the block `text` only gives the elements of its host table `name` values, by :=, INTO or OUT, in each place. */
+    static boolean onlyGiven(String text, String name) {
+        java.util.Map<String, List<Use>> uses = new java.util.HashMap<>();
+        gives(text, uses);
+        return tableUse(uses, upper(name.startsWith(":") ? name.substring(1) : name)) == TableUse.GIVEN;
+    }
+
+    private static TableUse tableUse(java.util.Map<String, List<Use>> uses, String k) {
+        List<Use> of = uses.getOrDefault(k, List.of());
         // A method, :k.COUNT, needs the elements too.
         if (of.isEmpty() || of.stream().anyMatch(Use::reads) || uses.keySet().stream().anyMatch(name -> name.startsWith(k + "."))) {
             return TableUse.READ;
@@ -4610,11 +4778,7 @@ final class CobolDatabase {
             if (Character.isWhitespace(c)) {
                 i += 1;
             } else if (c == '\'' || c == '"') {
-                int j = i + 1;
-                while (j < cs.length && !(cs[j] == c && (j + 1 >= cs.length || cs[j + 1] != c))) {
-                    j += cs[j] == c ? 2 : 1;
-                }
-                i = j + 1;
+                i = quoteEnd(cs, i);
                 tokens.add(new Token(c == '"' ? "Quoted" : "Other", null, false));
             } else if (c == '.' && i + 1 < cs.length && cs[i + 1] == '.') {
                 // The range of a loop, which joins no name.
@@ -4684,6 +4848,11 @@ final class CobolDatabase {
                         into = true;
                         intoDepth = calls.size();
                     } else if (END_INTO.contains(t.name)) {
+                        into = false;
+                    } else if (t.name.equals("LIMIT") && p > 0 && !tokens.get(p - 1).is.equals("Other")
+                            && !(tokens.get(p - 1).is.equals("Word") && tokens.get(p - 1).name.equals("INTO"))) {
+                        // LIMIT of FETCH ... BULK COLLECT INTO (PL/SQL Language Reference 19, "FETCH Statement"), whose number the block reads. It is no
+                        // reserved word, so a target can have the name, after INTO or a comma (T0686).
                         into = false;
                     }
                 }
@@ -5582,9 +5751,30 @@ final class CobolDatabase {
      * `:n` which `bound` wrote, and only those. Neither skips comments, as `database::bound` does not: a host variable in a comment
      * is a bind variable there too.
      */
-    private static int quoteEnd(int[] chars, int i) {
+    static int quoteEnd(int[] chars, int i) {
         int c = chars[i];
         int j = i + 1;
+        int word = i;
+        while (word > 0 && (Character.isLetterOrDigit(chars[word - 1]) || chars[word - 1] == '_' || chars[word - 1] == '$' || chars[word - 1] == '#')) {
+            word -= 1;
+        }
+        boolean q = c == '\'' && (i - word == 1 || i - word == 2 && (chars[word] == 'n' || chars[word] == 'N')) && (chars[i - 1] == 'q' || chars[i - 1] == 'Q');
+        if (q && j < chars.length) {
+            // q'[it's]': up to its own delimiter and a quote.
+            int close = switch (chars[j]) {
+                case '[' -> ']';
+                case '{' -> '}';
+                case '<' -> '>';
+                case '(' -> ')';
+                default -> chars[j];
+            };
+            for (j += 1; j < chars.length; j++) {
+                if (chars[j] == close && j + 1 < chars.length && chars[j + 1] == '\'') {
+                    return j + 2;
+                }
+            }
+            return chars.length;
+        }
         while (j < chars.length) {
             if (chars[j] == c) {
                 if (j + 1 < chars.length && chars[j + 1] == c) {

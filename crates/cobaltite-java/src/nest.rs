@@ -127,6 +127,13 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
     let all = &model.programs;
     let outermost = |i: usize| std::iter::successors(Some(i), |&i| all[i].parent).last().expect("at least itself");
     let mut before: Vec<Before> = Vec::new();
+    // [MF] Where each program is in `lowered`, which has no prototypes.
+    let mut count = 0;
+    let mut place_of = |p: &sem::Program| {
+        count += usize::from(!p.is_prototype());
+        (!p.is_prototype()).then(|| count - 1)
+    };
+    let places: Vec<Option<usize>> = all.iter().map(&mut place_of).collect();
     let mut out: Vec<Program> = Vec::new();
     for unit in (0..all.len()).filter(|&i| all[i].parent.is_none()) {
         // Those in it follow it.
@@ -143,6 +150,7 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
         let (items, conditions, indexes) = (Rc::new(items), Rc::new(conditions), Rc::new(indexes));
         let filled: Rc<RefCell<HashSet<sem::ItemId>>> = Rc::default();
         for &m in &members {
+            let Some(own) = places[m].map(|i| &lowered[i]) else { continue };
             let p = &all[m];
             let start = before[m];
             let own_file = |f: &sem::File, start: Before| File {
@@ -152,7 +160,7 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
                 records: f.records.iter().map(|r| r + start.items).collect(),
             };
             let outer = |up: usize| (0..up).fold(m, |i, _| all[i].parent.expect("there are as many"));
-            let files = lowered[m].files.iter().enumerate().map(|(i, f)| {
+            let files = own.files.iter().enumerate().map(|(i, f)| {
                 let (up, file) = f.outer.unwrap_or((0, i));
                 own_file(&all[outer(up)].files[file], before[outer(up)])
             });
@@ -169,7 +177,7 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
             };
             let shifted = |t: sem::Target| before[t.program].shifted(t.definition);
             out.push(Program {
-                parent: p.parent.map(|i| i + first),
+                parent: p.parent.and_then(|i| places[i]).map(|i| i + first),
                 node: p.node.clone(),
                 inner: members.iter().filter(|&&i| is_below(i)).map(|&i| all[i].node.clone()).collect(),
                 items: items.clone(),
@@ -201,9 +209,9 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
                 implicit: p.uses.iter().filter(|u| u.implicit).map(|u| u.item + start.items).collect(),
                 filled: filled.clone(),
                 pictures: p.pictures.clone(),
-                is_little_endian: lowered[m].rules.is_little_endian,
-                cuts_binaries: lowered[m].rules.cuts_binaries,
-                wraps_binaries: lowered[m].rules.wraps_binaries,
+                is_little_endian: own.rules.is_little_endian,
+                cuts_binaries: own.rules.cuts_binaries,
+                wraps_binaries: own.rules.wraps_binaries,
                 initializes_pointers: p.settings.initializes_pointers,
                 index_bytes: p.settings.rules.storage.index,
                 rules: p.settings.rules.clone(),
@@ -212,7 +220,7 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
             });
         }
     }
-    for (m, l) in lowered.iter_mut().enumerate() {
+    for (m, l) in (0..all.len()).filter(|&m| places[m].is_some()).zip(lowered.iter_mut()) {
         for b in &mut l.based {
             b.record += before[m].items;
         }

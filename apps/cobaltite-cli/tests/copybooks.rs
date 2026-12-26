@@ -152,6 +152,12 @@ fn ibm_library_from_the_environment() {
     // A literal: the path, from the current folder.
     let (text, messages) = layout("COPY A OF \"lib\".", None);
     assert!(text.contains("LIT-A") && messages.is_empty(), "{text}{messages}");
+    // The folder lib in other letters, by a literal or by the variable: found on Windows, not on UNIX, which "is case
+    // sensitive" (p. 440), and the platform is not known here.
+    for (copy, library) in [("COPY A OF \"LIB\".", None), ("COPY A OF MYLIB.", Some(std::ffi::OsStr::new("LIB")))] {
+        let (text, messages) = layout(copy, library);
+        assert!(!text.contains("LIT-A") && messages.contains("the platform is not known") && messages.contains("none in the library on UNIX"), "{copy}: {text}{messages}");
+    }
     // Not set: an error, not the folder MYLIB.
     let (text, messages) = layout("COPY A OF MYLIB.", None);
     assert!(!text.contains("UNDER-A"), "{text}");

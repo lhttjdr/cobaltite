@@ -59,7 +59,7 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
   - 項目はインタプリタと同じ、IR のデータの `given::Item` で、種類、表、BASED のレコードを持ちます。そのため値は `given::give_in` と同じように入ります（T0317）：
     - 数値は数値項目に入り、浮動小数点の項目は数値だけを受け取ります；
     - JUSTIFIED RIGHT の項目にはテキストが右端に入ります；
-    - ポインタはそのバイトだけを受け取ります；
+    - ポインタとオブジェクト参照はそのバイトだけを受け取り、`rest = "spaces"` と `"initialized"` では NULL になります；
     - 添字は出現を指定し、`rest = "initialized"` はすべての数値項目、浮動小数点項目、数字編集項目の各出現に ZERO を入れます（`Z9` は ` 0`）；
     - 名前はプログラムの文字のままで、メッセージでも同じです；
     - ほかの領域の名前や、埋めているパラメータより後のパラメータの名前は、インタプリタと同じ言葉で拒否します。
@@ -103,7 +103,9 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
     - 要素のバイトはそのホスト変数のバイトで、X'8790' と X'ED40' も同じです。要素が 16383 バイトを超えうるときは、その 16 進文字が PL/SQL の VARCHAR2 に入らないので、超えるバイトを `UTL_RAW.CONCAT`（GUID-D193E419）と `UTL_RAW.SUBSTR`（GUID-B10F57A2）で 2 つ目の表に入れて送り、受け取ります（T0569、`blocktable-long`）。ブロックの中の CHARF（PICX の既定値）のホスト表は、以前と同じくどのデータベースでも拒否します（`blocktable-charf.java.out`）。`run` がバインドする要素のバイト数の CHAR（T0387）にはまだしていません。ドライバがバインドする索引付き表を Oracle は VARCHAR2 の表とも見なすためです。ブロックが値を与えうる CHARF のスカラーも、JDBC にバイト単位の大きさの CHAR のバインドがないため、ブロックの実行前に拒否します（`block-4182.java.out`、`binds_a_block_may_give_values_in_java_guid_edb24807`）。
     - 局所表の要素は 2 バイト文字 8000 個分の 16000 バイト、もっと必要なら 32766 バイトで、`run` のバインドと同じです（T0569）。表はブロックの中に何度あってもかまいません。要素 `:k(i)` やメソッド `:k.COUNT` によらず表全体を使うブロックは、実行前に拒否します。局所表は独自の型で、パラメータの型ではないためです（`blocktable-whole.java.out`）。
   - ブロックの中の RAW、VARRAW、LONG VARRAW のホスト表は、どのデータベースでも同じように `RAW(32767)` の局所表にし、要素の 16 進文字を三つのバインドした表で送受信します（三つ目は 32767 バイト目のためです）。ドライバがバインドする PL/SQL 表は数値とテキストだけのためです（T0656、[証拠](../evidence/sql.md#jdbc-plsql-tables-of-raw-t0656)）。全体を使うブロックは実行前に拒否し、`run` は実行します（`a_host_table_of_raw_in_a_block_t0656`）。
-  - ブロックが要素に値を与えるだけなら、このような局所表（テキストまたは RAW）には何も送り込みません。Oracle はそのとき表を OUT とし、値を得た最後の要素より前の要素は `run` と同じく NULL で戻ります。要素が呼び出しの引数としてだけ現れるときは、ブロックをコンパイルすれば IN パラメータは分かりますが、OUT と IN OUT は区別できません。その場合、ブロックの最大の添字より前に元のまま戻る要素があれば、ブロックの実行後に拒否します。それより後の値のある要素は、どちらでもそのままです。表の一部だけを回るループの `P(:V(I))` のように添字が数字でなければ、最大の添字は分からないので、元のまま戻る要素がどこにあっても拒否します（T0656、`a_host_table_which_a_block_only_gives_values_t0656`）。
+  - ブロックが要素に値を与えるだけなら、このような局所表（テキストまたは RAW）には何も送り込みません。Oracle はそのとき表を OUT とし、値を得た最後の要素より前の要素は `run` と同じく NULL で戻ります。要素が呼び出しの引数としてだけ現れるときは、ブロックをコンパイルすれば IN パラメータは分かりますが、OUT と IN OUT は区別できません。その場合、ブロックの最大の添字より前に元のまま戻る要素があれば、ブロックの実行後に拒否します。それより後の値のある要素は、どちらでもそのままです（`a_host_table_which_a_block_only_gives_values_t0656`）。
+    - `FOR J IN 1 .. 3 LOOP P(:V(J)); END LOOP` のようなループは、数字の添字と同じく要素を示します。各要素の値はその呼び出しが残したものなので、どれも拒否しません。境界は数字か、ブロックが読むだけのホスト変数で、ループとその中の呼び出しは確かに実行されるものに限ります。つまり `IF`、`CASE`、別のループ、サブプログラムの中になく、ブロックに例外ハンドラがなく、`EXIT`、`CONTINUE`、`GOTO`、`RETURN` で抜けることもありません。
+    - それ以外の添字の `P(:V(I))` では最大の添字が分からないので、元のまま戻る要素はどれも拒否します。
   - LONG の列（SQL のどの関数も受け付けません）とカーソル変数（その問い合わせはそれを開いたブロックの中にあります）は DBMS_SQL で読み、各テキストを PL/SQL が持つバイトとして受け取ります（T0357、`longcolumn-4182`、`curvar-4182`、`dbms-4182`、PL/SQL Packages and Types Reference 19、DBMS_SQL）。
     - LONG の列を持つ問い合わせはブロックの中で REF CURSOR として開き、カーソル変数はそのブロックの包みの局所 REF CURSOR にします。その後 TO_CURSOR_NUMBER で DBMS_SQL のカーソルにします（GUID-C105E213）。
     - DESCRIBE_COLUMNS2（GUID-D78D23FA）で型を得ます（式の列名のように 32 バイトを超える列名では、DESCRIBE_COLUMNS（GUID-E7924792）は ORA-06502 になります、T0623）。CHAR、VARCHAR2、LONG の列があり、ほかは NUMBER の列だけのとき、そこで各列を定義します（DEFINE_COLUMN、GUID-7D8E4D94）。各テキストは LONG も含めて 32767 バイトの VARCHAR2 として定義します。それ以外は TO_REFCURSOR（GUID-6006977D）で REF CURSOR に戻します。
@@ -190,10 +192,10 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 | TIMESTAMP または INTERVAL の列を文字に | セッションの NLS 書式（Programmer's Guide 23、4.12） | ドライバ自身の書式。`defineColumnType` は効かない。`TO_CHAR` でテキストにできる |
 | BLOB の列を文字に | ORA-00932（SQL Language Reference 23、Table 2-9） | ドライバ自身のエラー ORA-17004 |
 | `CALL` の IN パラメータ | バインド変数は値を保つ | NULL。ルーチンが NULL を設定した場合と同じ。送った値が NULL でなければ拒否 |
-| ブロックが読むだけの空のテキスト（長さ 0 の VARCHAR、`PICX=VARCHAR2` で空白だけの PIC X）、または長さ 0 の VARRAW | 空のまま | PL/SQL と同じく NULL。ブロックが読むだけなら Java は空のままにします。呼び出しの引数ではデータベースにブロックをコンパイルさせて調べ、分からないとき（ブロックにホスト表があるときなど）はブロックの後で拒否します。OUT や IN OUT の引数になるホスト表の要素は、`run` と同じく NULL です。局所表（RAW と、JA16SJIS でのテキスト）に限り、ブロックの最大の添字より後の空の要素、または添字が数字でないときのどの空の要素も、OUT ならそのまま、IN OUT なら NULL になるため、ブロックの後で拒否します（T0662、`an_empty_text_which_a_block_only_reads_t0662`） |
+| ブロックが読むだけの空のテキスト（長さ 0 の VARCHAR、`PICX=VARCHAR2` で空白だけの PIC X）、または長さ 0 の VARRAW | 空のまま | PL/SQL と同じく NULL。ブロックが読むだけなら Java は空のままにします。呼び出しの引数ではデータベースにブロックをコンパイルさせて調べ、分からないとき（ブロックにホスト表があるときなど）はブロックの後で拒否します。OUT や IN OUT の引数になるホスト表の要素は、`run` と同じく NULL です。局所表（RAW と、JA16SJIS でのテキスト）に限り、ブロックが示す最後の要素より後の空の要素、または最後の要素が分からないときのどの空の要素も、OUT ならそのまま、IN OUT なら NULL になるため、ブロックの後で拒否します。ブロックのコンパイルが失敗し、エラーがその要素を OUT や IN OUT の引数として示さないときも、そのような要素をブロックの後で拒否します。IN パラメータの `P(:E(1), :T)` で、パッケージの型の `T` を丸ごと渡すのがその例です。OUT パラメータではエラーがその要素を示し、結果は NULL です。拒否しない違いが一つあります。添字が数字で、OUT パラメータの呼び出しが実行されないとき、ブロックが示す最後の要素とそれより前の空の `E(1)` は、Java では NULL になり、`run` では空のままです。ループの `P(:E(J))` のようなそれ以外の添字では、結果が正しいか、ブロックの後でその要素を拒否します。呼び出しが実行されないことがあるのは、`IF`、`CASE`、ループ（上で述べた、数字から数字までのものを除く）の中、`AND` や `OR` の後、サブプログラムの中、`RETURN`、`EXIT`、`CONTINUE`、`GOTO` の後、例外ハンドラのあるブロックの中です。翻訳は静的なブロックのそのような箇所ごとに note を出します（`notes_an_element_of_a_call_which_may_not_run_6_10`）。動的 SQL のテキストはそのとき分からないので出しません（`an_empty_text_which_a_block_only_reads_t0662`） |
 | `DELETE`、`INSERT ... SELECT`、`RETURNING`、ホスト表の後の `SQLROWIDGET` | その行の ROWID（`OCI_ATTR_ROWID`） | ROWID なし：呼び出しで拒否 |
 | `DESCRIBE OUTPUT` の `NCHAR` と `NVARCHAR2`（プログラム ansinat） | バイト数の OCTET_LENGTH（`OCI_ATTR_DATA_SIZE`；Programmer's Guide 10.2、10-12、10-13） | バイト数を返さない：拒否 |
-| ブロックが読むだけのホスト表 | 要素はそのまま | ドライバが取り戻せない（`NegativeArraySizeException`） |
+| ブロックが読むだけのホスト表 | 要素はそのまま | ドライバが取り戻せない（`NegativeArraySizeException`）か、`LIMIT TO_NUMBER(:T(1))` のように表とは違う文字を返す：ブロックの後で拒否（`host_tables_of_limit_and_bulk_collect_t0686`） |
 | VARCHAR2 の PL/SQL 表に対する CHARF（`PICX=CHARF`）のホスト表 | PLS-00418（Programmer's Guide 10.2、6-11、Table 6-1） | ドライバのバインドの仕方では受け付けられる |
 | 行数が知らされない、ホスト表付きの `INSERT`、`UPDATE`、`DELETE`、`MERGE` | `SQLERRD(3)` | `Statement.SUCCESS_NO_INFO` |
 
@@ -280,6 +282,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
   - 見出しに `RETURNING` があるとき、その項目は `CALL` または `INVOKE` の項目の記憶域です（HRLHLHDPF602）。Java は呼び出しの前にそれをプログラムのフィールドまたは領域へコピーし、後で戻します（`calls.rs` の `give_returning` と `take_back`）。プログラムが先に項目を設定するときは、最初のコピーを省きます。添字は呼び出しの前に局所変数に保存します。プログラムから別の名前で項目が見えるときは、パラメータと同じく両方が一つの `Cobol.Area` です（`sharing.rs`）。オブジェクト参照は常にコピーします。同じものが `INVOKE` の `USING` と `RETURNING` の両方の後にあり、メソッドが返すものを設定した後でパラメータを使う可能性があれば拒否します。
   - RETURN-CODE は与えたものの `MOVE` としてそれを受け取り、整数でないものは拒否します。
   - `RETURNING` の項目を最初のパラメータにする呼び出し規則 1024（HHMXCHMIXL19）は拒否します：Micro Focus の `DEFAULTCALLS` はネイティブ COBOL だけのものです（HRCDRHCDIR2M）。
+  - 呼び出しプロトタイプ（`PROGRAM-ID. X IS EXTERNAL.`）は変換しません。`CALL` はインタプリタと同じく、`BY VALUE` か `BY REFERENCE` か、および定数の大きさをプロトタイプから取ります（[Micro Focus の呼び出しプロトタイプ](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus)）。`DELIMITED` の複写と大きさの違う 2 進項目の複写は拒否します。
 - **スイッチ**は `CobolSwitches.on` で、インタプリタで一回の実行のすべてのプログラムが共有するのと同じく、すべてのプログラムが共有します。スイッチを使うプログラムがあるときだけ作られる独立したクラスで、初期値は `cobaltite java --switches` が与えます。ネイティブコードが `compile --switches` の値を持つのと同じです。`SET` で変わります。
 
 ### ソースのエンコーディングでの名前

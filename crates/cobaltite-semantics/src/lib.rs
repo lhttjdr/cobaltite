@@ -42,6 +42,7 @@ pub mod open_esql;
 mod options;
 pub mod picture;
 pub mod pro_cobol;
+pub mod prototypes;
 mod resolve;
 pub mod storage;
 pub mod water;
@@ -227,6 +228,9 @@ pub struct Program {
     pub entries: Vec<calls::Entry>,
     /// Remarks which depend on the programs it calls, see [`calls::link`].
     pub pending: Vec<calls::Pending>,
+    /// [MF] What its CALL statements take from the call prototype of the name they call, by the address of the
+    /// `callStatement` (`Rc::as_ptr`): see [`prototypes`].
+    pub prototyped: HashMap<usize, prototypes::Prototyped>,
     pub issues: Vec<Issue>,
     /// Places where definitions may be missing: COPY statements which were
     /// not expanded, and source text the grammar did not understand.
@@ -270,6 +274,18 @@ pub enum LocalRole {
 }
 
 impl Program {
+    /// [MF] Whether it is a call prototype (`PROGRAM-ID. X IS EXTERNAL.`) or a program prototype (`IS PROTOTYPE`), which
+    /// describes a program and is none: "In a call prototype the Procedure Division is never executed" (HRLHLHPDF601).
+    /// `false` in the other dialects, whose prototypes are not executed yet.
+    pub fn is_prototype(&self) -> bool {
+        self.is_call_prototype() || self.settings.prototypes_are_no_programs && self.node.has_child("programPrototype")
+    }
+
+    /// [MF] Whether it is a call prototype, which `CALL` with a literal is checked against (HRLHLHPDF804).
+    pub fn is_call_prototype(&self) -> bool {
+        self.settings.prototypes_are_no_programs && self.node.has_child("callPrototypeDefinition")
+    }
+
     /// The locals of a block: of a section, also those of its paragraphs.
     pub fn locals_of(&self, block: usize) -> impl Iterator<Item = &BlockLocal> + '_ {
         let p = &self.procedures;
@@ -837,6 +853,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     resolve::references(&mut model, options);
     xml_syntax::check(&mut model, tree);
     invoked::check(&mut model);
+    prototypes::check(&mut model);
     // Pro*COBOL: WHENEVER holds to the end of the source file, across program units (G 8-15, E-69).
     let whenevers = options.pro_cobol.then(|| pro_cobol::whenevers(tree));
     for p in &mut model.programs {
@@ -848,6 +865,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     for id in 0..model.programs.len() {
         model.programs[id].calls = calls::find(&model, id, options);
     }
+    prototypes::check_definitions(&mut model);
     if options.pro_cobol {
         pro_cobol::check_declare_sections(&mut model, &options.oracle);
         pro_cobol::refuse_host_variables_in_copybooks(&mut model);

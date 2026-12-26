@@ -1,0 +1,93 @@
+# The places which still ask for the dialect, see dialect_questions.rs. May only get shorter.
+apps/cobaltite-cli/src/detect.rs	name of a dialect compared	3
+apps/cobaltite-cli/src/main.rs	"ISO:	1
+apps/cobaltite-cli/src/main.rs	name of a dialect compared	2
+apps/cobaltite-cli/src/reading.rs	name of a dialect compared	2
+crates/cobaltite-description/src/markup.rs	is_gnucobol	3
+crates/cobaltite-interp/src/lib.rs	is_exact	2
+crates/cobaltite-interp/src/markup.rs	is_exact	1
+crates/cobaltite-ir/src/arithmetic.rs	is_exact	6
+crates/cobaltite-ir/src/calls.rs	is_micro_focus	1
+crates/cobaltite-ir/src/calls.rs	syntax split at ':'	2
+crates/cobaltite-ir/src/cics.rs	is_micro_focus	1
+crates/cobaltite-ir/src/conditions.rs	mf_level	1
+crates/cobaltite-ir/src/conditions.rs	syntax split at ':'	4
+crates/cobaltite-ir/src/conventions.rs	is_micro_focus	2
+crates/cobaltite-ir/src/conventions.rs	name of a dialect compared	1
+crates/cobaltite-ir/src/entries.rs	is_micro_focus	1
+crates/cobaltite-ir/src/environment.rs	is_exact	1
+crates/cobaltite-ir/src/environment.rs	is_micro_focus	1
+crates/cobaltite-ir/src/files.rs	"MF:	3
+crates/cobaltite-ir/src/files.rs	is_micro_focus	1
+crates/cobaltite-ir/src/files.rs	mf_level	1
+crates/cobaltite-ir/src/files.rs	name of a dialect compared	1
+crates/cobaltite-ir/src/functions.rs	"MF:	1
+crates/cobaltite-ir/src/functions.rs	is_micro_focus	1
+crates/cobaltite-ir/src/functions.rs	micro_focus_level	2
+crates/cobaltite-ir/src/functions.rs	name of a dialect compared	5
+crates/cobaltite-ir/src/functions.rs	syntax split at ':'	2
+crates/cobaltite-ir/src/lower.rs	"MF:	1
+crates/cobaltite-ir/src/lower.rs	is_micro_focus	1
+crates/cobaltite-ir/src/lower.rs	syntax split at ':'	5
+crates/cobaltite-ir/src/markup.rs	is_exact	23
+crates/cobaltite-ir/src/markup.rs	is_micro_focus	21
+crates/cobaltite-ir/src/national.rs	is_exact	1
+crates/cobaltite-ir/src/national.rs	is_micro_focus	6
+crates/cobaltite-ir/src/national.rs	mf_level	3
+crates/cobaltite-ir/src/national.rs	syntax split at ':'	3
+crates/cobaltite-ir/src/operands.rs	is_exact	2
+crates/cobaltite-ir/src/operands.rs	is_micro_focus	1
+crates/cobaltite-ir/src/operands.rs	syntax split at ':'	4
+crates/cobaltite-ir/src/registers.rs	"RM:	1
+crates/cobaltite-ir/src/registers.rs	name of a dialect compared	1
+crates/cobaltite-ir/src/statements.rs	is_exact	1
+crates/cobaltite-ir/src/strings.rs	syntax split at ':'	2
+crates/cobaltite-java/src/functions.rs	is_exact	3
+crates/cobaltite-java/src/numbers.rs	is_exact	2
+crates/cobaltite-java/src/rules.rs	is_exact	1
+crates/cobaltite-java/src/statements.rs	is_exact	2
+crates/cobaltite-native/src/lib.rs	is_exact	2
+crates/cobaltite-native/src/markup.rs	is_exact	1
+crates/cobaltite-parser/src/detect.rs	"ISO:	1
+crates/cobaltite-parser/src/detect.rs	name of a dialect compared	3
+crates/cobaltite-parser/src/preprocessing/basis.rs	micro_focus_level	1
+crates/cobaltite-parser/src/preprocessing/basis.rs	name of a dialect compared	1
+crates/cobaltite-parser/src/preprocessing/copy_include.rs	micro_focus_level	1
+crates/cobaltite-parser/src/preprocessing/copy_include.rs	name of a dialect compared	6
+crates/cobaltite-parser/src/preprocessing/sql_include.rs	name of a dialect compared	1
+crates/cobaltite-rules/src/options.rs	const ASSIGN_PRINTER_QUOTES_CAME_WITH_2_3_UPDATE_1	1
+crates/cobaltite-rules/src/options.rs	const CALL_CONVENTION_1024_CAME_WITH_2_1	1
+crates/cobaltite-rules/src/options.rs	const CAME_WITH_2_3_UPDATE_2	1
+crates/cobaltite-rules/src/options.rs	const CHECKDIV_CAME_WITH_4_0	1
+crates/cobaltite-rules/src/options.rs	const CHECKREFMOD_CAME_WITH_2_2	1
+crates/cobaltite-rules/src/options.rs	const COMP5_BYTE_ORDER_GONE_WITH_2_3	1
+crates/cobaltite-rules/src/options.rs	const COMP_VALUE_CAME_WITH_2_3_UPDATE_2	1
+crates/cobaltite-rules/src/options.rs	const DIALECT_ACU_CAME_WITH_2_3_UPDATE_1	1
+crates/cobaltite-rules/src/options.rs	const DIALECT_CAME_WITH_LEVEL_11	1
+crates/cobaltite-rules/src/options.rs	const MF_CAME_WITH	1
+crates/cobaltite-rules/src/options.rs	const MF_GONE_WITH	1
+crates/cobaltite-rules/src/options.rs	const MIXED_CAME_WITH_2_3_UPDATE_1	1
+crates/cobaltite-rules/src/options.rs	const NOPRINT_EXT_CAME_WITH_2_3_UPDATE_1	1
+crates/cobaltite-rules/src/options.rs	const NO_SOURCETABSTOP_CAME_WITH_2_3_UPDATE_1	1
+crates/cobaltite-rules/src/options.rs	const PERFORM_TYPE_CAME_WITH_5_0	1
+crates/cobaltite-rules/src/options.rs	const PERFORM_TYPE_CAME_WITH_LEVEL_12	1
+crates/cobaltite-rules/src/options.rs	const RECMODE_CAME_WITH_LEVEL_12	1
+crates/cobaltite-rules/src/options.rs	const RECMODE_COBOL370_CAME_WITH_2_3_UPDATE_1	1
+crates/cobaltite-rules/src/options.rs	const RMCOBOL_CAME_WITH_2_3_UPDATE_1	1
+crates/cobaltite-rules/src/options.rs	const RM_CAME_WITH_2_3_UPDATE_1	1
+crates/cobaltite-rules/src/options.rs	const ROCKET_CAME_WITH_11_0	1
+crates/cobaltite-rules/src/options.rs	const SIGN_CAME_WITH_2_3_UPDATE_1	1
+crates/cobaltite-runtime/src/calls.rs	is_exact	1
+crates/cobaltite-runtime/src/configuration.rs	micro_focus_level	1
+crates/cobaltite-runtime/src/files.rs	micro_focus_level	1
+crates/cobaltite-semantics/src/build.rs	is_micro_focus	1
+crates/cobaltite-semantics/src/build.rs	level_of_micro_focus	1
+crates/cobaltite-semantics/src/build.rs	name of a dialect compared	8
+crates/cobaltite-semantics/src/build.rs	syntax split at ':'	4
+crates/cobaltite-semantics/src/constant_expressions.rs	is_micro_focus	3
+crates/cobaltite-semantics/src/line_endings.rs	is_gnucobol	1
+crates/cobaltite-semantics/src/line_endings.rs	is_micro_focus	1
+crates/cobaltite-semantics/src/resolve.rs	level_of_micro_focus	3
+crates/cobaltite-semantics/src/resolve.rs	name of a dialect compared	2
+crates/cobaltite-semantics/src/resolve.rs	syntax split at ':'	1
+crates/cobaltite-semantics/src/storage.rs	mf_level	1

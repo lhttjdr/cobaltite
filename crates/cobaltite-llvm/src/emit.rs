@@ -122,6 +122,7 @@ declare i32 @cbl_find_program(ptr, i32, ptr, i64, i1, i32)
 declare i32 @cbl_find_entry(ptr, ptr, i64, i1, ptr)
 declare void @cbl_entered(ptr, i32, i32)
 declare void @cbl_with_1024(ptr, ptr, i64)
+declare void @cbl_returning_from(ptr, ptr, i64, i32)
 declare void @cbl_unit_test(ptr, ptr, i32, ptr, i64)
 declare i32 @cbl_unit_is(ptr, ptr, i64)
 declare void @cbl_unit_routine(ptr, i32)
@@ -290,6 +291,8 @@ pub(crate) struct Gen<'a> {
     /// Where the item after RETURNING of an INVOKE is, for the next [`Gen::call_found_to`]: found
     /// before the object of the method became the current one.
     returning_at: Option<String>,
+    /// [MF] Whether a program checks the object which RETURNING gave a reference: `@returned_at` then has where it is.
+    checks_returned: bool,
     /// For each EXTERNAL record of each program, which of those of all programs it is: the
     /// global `@x` with that number.
     externals: Vec<Vec<usize>>,
@@ -389,6 +392,7 @@ impl<'a> Gen<'a> {
             entries: BTreeSet::new(),
             entry_called: None,
             returning_at: None,
+            checks_returned: programs.iter().flat_map(|p| &p.blocks).flat_map(|b| &b.operations).any(|(o, _)| matches!(o, Operation::SetObject { returned: true, .. })),
             externals: Vec::new(),
             outer_declaratives: vec![Vec::new(); programs.len()],
             external_count: 0,
@@ -1795,15 +1799,18 @@ impl<'a> Gen<'a> {
         skip
     }
 
-    /// An operation; the copy BY CONTENT or BY VALUE of a whole formal parameter for a CALL is made only while the
-    /// parameter is not omitted (HRLHLHPDF60L, general rule 1c), as `copies_omitted` of the interpreter.
+    /// An operation; the copy BY CONTENT or BY VALUE of a whole formal parameter for a CALL, or for DELIMITED of a call
+    /// prototype, is made only while the parameter is not omitted (HRLHLHPDF60L, general rule 1c), as `copies_omitted` of
+    /// the interpreter.
     fn operation(&mut self, operation: &Operation) {
-        let copied = match operation {
-            Operation::Move { from: Operand::Item(_), to } if to.len() == 1 && matches!(to[0].area, Area::Own) => {
-                self.programs[self.program].parameter_copies.iter().find(|(at, _)| *at == to[0].address).map(|&(_, n)| n)
-            }
+        let to = match operation {
+            Operation::Move { from: Operand::Item(_), to } if to.len() == 1 => Some(&to[0]),
+            Operation::String { into, .. } => Some(into),
             _ => None,
         };
+        let copied = to.filter(|to| matches!(to.area, Area::Own)).and_then(|to| {
+            self.programs[self.program].parameter_copies.iter().find(|(at, _)| *at == to.address).map(|&(_, n)| n)
+        });
         let Some(n) = copied else { return self.operation_as_is(operation) };
         let mut present = self.parameter_if_present(n).2;
         // One which was omitted and which SET ADDRESS gave an address is copied, and refused at the CALL (`passed_on_argument`).
@@ -2252,7 +2259,27 @@ impl<'a> Gen<'a> {
                 let program = self.program;
                 self.line(format!("call void @cbl_free(ptr %ctx, i32 {program}, ptr {}, i64 {}, i1 {}, i32 {name})", a.ptr, a.len, is_little(pointer)));
             }
-            Operation::SetObject { to, from, class } => {
+            Operation::SetObject { class: Some(c), returned: true, .. } if !self.programs.iter().any(|p| matches!(&p.unit, Unit::Class { name, .. } if name == c)) => {}
+            // Where the CALL or INVOKE put it, as `check_returned` of the interpreter: a subscript can have changed since.
+            // Nowhere if it is a parameter which was omitted, passed on as the first argument (call convention 1024): `place`
+            // then ends the run.
+            Operation::SetObject { to, class: Some(class), returned: true, .. } => {
+                let (put, is_nowhere) = (self.value(), self.value());
+                let (nowhere, somewhere) = (self.label(), self.label());
+                self.line(format!("{put} = load ptr, ptr @returned_at"));
+                self.line(format!("{is_nowhere} = icmp eq ptr {put}, null"));
+                self.line(format!("br i1 {is_nowhere}, label %{nowhere}, label %{somewhere}"));
+                self.start(&nowhere);
+                let own = self.place(to).ptr;
+                self.line(format!("store ptr {own}, ptr @returned_at"));
+                self.line(format!("br label %{somewhere}"));
+                self.start(&somewhere);
+                let at = self.value();
+                self.line(format!("{at} = load ptr, ptr @returned_at"));
+                let (size, name, class) = (to.size, self.text(&to.name), self.text(class));
+                self.line(format!("call void @cbl_set_object(ptr %ctx, ptr {at}, i64 {size}, i32 {name}, ptr {at}, i64 {size}, i32 {name}, i32 {class})"));
+            }
+            Operation::SetObject { to, from, class, .. } => {
                 let a = self.place(to);
                 let name = self.text(&to.name);
                 let (b, b_len, b_name) = match from {
@@ -3264,21 +3291,42 @@ impl<'a> Gen<'a> {
         }
     }
 
+    /// Before a routine of the run-time system does anything: an item after RETURNING of its CALL, for which it has no
+    /// value, ends the run, or keeps its value with a warning (`cbl_returning_from`).
+    fn returning_from(&mut self, name: &str, length: &str, returning: Option<&Returning>) {
+        if let Some(Returning::Item(to)) = returning {
+            let item = self.text(&to.name);
+            self.line(format!("call void @cbl_returning_from(ptr %ctx, ptr {name}, i64 {length}, i32 {item})"));
+            if self.checks_returned && matches!(&*to.kind, Kind::Object) {
+                let at = self.place(to).ptr;
+                self.returned_to(to, &at);
+            }
+        }
+    }
+
+    /// [MF] The CALL or INVOKE put what came back into `to`, which is at `ptr`: noted for the check of the object, just
+    /// before the statement goes on, as the program which was called can have made calls of its own.
+    fn returned_to(&mut self, to: &Place, ptr: &str) {
+        if self.checks_returned && matches!(&*to.kind, Kind::Object) {
+            self.line(format!("store ptr {ptr}, ptr @returned_at"));
+        }
+    }
+
     /// A CALL of a program which is not there, whose name is at `name`: if the description of
     /// the input tells what it does, it does that and goes on to `then`, as the interpreter's
     /// `call_described`; else the code after this is for the program which is not there. Before
     /// that, it can be a call of DL/I; `literal` is the name if it is not in an item.
     fn described(&mut self, name: &str, length: &str, literal: Option<&str>, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, then: BlockId) {
-        self.unit_call(name, length, literal, arguments, then);
+        self.unit_call(name, length, literal, arguments, returning, then);
         if literal.is_none_or(|n| cobaltite_native::dli::is_dli_call(n).is_some()) {
-            self.dli_call(name, length, arguments, then);
+            self.dli_call(name, length, arguments, returning, then);
         }
         let programs = self.programs;
         let program = self.program;
         if programs[program].oracle.is_some() {
-            self.oracle_call(name, length, arguments, then);
+            self.oracle_call(name, length, arguments, returning, then);
         }
-        self.mq_call(name, length, literal, arguments, then);
+        self.mq_call(name, length, literal, arguments, returning, then);
         let (yes, no) = (self.label(), self.label());
         let (how, item) = match returning {
             None => (cobaltite_native::RETURNS_NONE, None),
@@ -3321,6 +3369,9 @@ impl<'a> Gen<'a> {
             "call void @cbl_described_call(ptr %ctx, i32 {program}, ptr {ptrs}, ptr {lens}, i64 {count}, ptr %args, ptr %lens, i64 %count, ptr {rc}, i64 {}, i32 {kind}, ptr {to}, i64 {to_len}, i32 {to_kind}, i32 {item_name})",
             code.size
         ));
+        if let Some(item) = item {
+            self.returned_to(item, &to);
+        }
         self.line(format!("br label %b{then}"));
         self.start(&no);
     }
@@ -3632,6 +3683,9 @@ impl<'a> Gen<'a> {
         }
         // The runtime did it all.
         self.start(&done);
+        if let Returning::Item(to) = &invoke.returning {
+            self.returned_to(to, &given);
+        }
         self.line(format!("br label %b{}", invoke.then));
     }
 
@@ -3735,6 +3789,10 @@ impl<'a> Gen<'a> {
                 (&[][..], None, count, ptrs, lens)
             }
         };
+        // [MF] With the call convention 1024 the item of RETURNING of the CALL is the first argument, and nothing is given
+        // back (`cobaltite_ir::ReturningFirst`).
+        let is_first = callee.returning_is_first && callee.has_giving && matches!(returning, Some(Returning::Nothing));
+        let mut settled: Option<(&Place, String)> = None;
         for (i, a) in arguments.iter().enumerate() {
             let (ptr, mut len) = match (&a.passing, addressed) {
                 (Passing::Omitted, _) => ("null".to_string(), "0".to_string()),
@@ -3756,6 +3814,9 @@ impl<'a> Gen<'a> {
             self.line(format!("store ptr {ptr}, ptr {ps}"));
             self.line(format!("{ls} = getelementptr i64, ptr {lens}, i64 {i}"));
             self.line(format!("store i64 {len}, ptr {ls}"));
+            if is_first && i == 0 {
+                settled = Some((&a.place, ptr));
+            }
         }
         // What it reads of the EIB which it may get as an argument has to be known.
         if addressed.is_none() && callee.eib_parameters.iter().any(|f| !matches!(f, Some(b) if b.is_empty())) {
@@ -3771,6 +3832,7 @@ impl<'a> Gen<'a> {
                 self.line(format!("store ptr {ptr}, ptr {ps}"));
                 self.line(format!("{ls} = getelementptr i64, ptr {lens}, i64 {n}"));
                 self.line(format!("store i64 {}, ptr {ls}", to.size));
+                settled = Some((to, ptr));
                 ((n + 1).to_string(), Some(&Returning::Nothing))
             }
             None => (count, returning),
@@ -3845,11 +3907,13 @@ impl<'a> Gen<'a> {
             Some(Returning::Item(to)) if is_area => {
                 let a = self.place(to);
                 self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr {}, ptr @sa{id}, i64 {}, i1 false)", a.ptr, to.size));
+                settled = Some((to, a.ptr));
             }
             Some(Returning::Item(to)) => {
                 let a = self.place(to);
                 let kind = self.t.kind(&to.kind);
                 self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len));
+                settled = Some((to, a.ptr));
             }
             Some(Returning::Nothing) => {}
             // RETURN-CODE gets the system area as a MOVE of COMP-5 of its size (HRLHLHPDF804).
@@ -3878,6 +3942,9 @@ impl<'a> Gen<'a> {
             },
         }
         self.line(format!("call void @cbl_leave(ptr %ctx, i32 {id})"));
+        if let Some((to, ptr)) = settled {
+            self.returned_to(to, &ptr);
+        }
         self.line(format!("br label %{then}"));
     }
 
@@ -4118,6 +4185,9 @@ impl<'a> Gen<'a> {
         out.push_str(inline::DECLARATIONS);
         out.push('\n');
         let _ = writeln!(out, "@meta = private unnamed_addr constant [{} x i8] {}", meta.len(), llvm_bytes(&meta));
+        if self.checks_returned {
+            out.push_str("@returned_at = internal global ptr null\n");
+        }
         out.push_str(&self.globals);
         let memories: Vec<String> = (0..programs.len()).map(|i| format!("ptr @m{i}")).collect();
         let _ = writeln!(out, "@memories = private unnamed_addr constant [{} x ptr] [{}]", programs.len(), memories.join(", "));

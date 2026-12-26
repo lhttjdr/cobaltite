@@ -980,6 +980,20 @@ The default of `DBCS` in 2.1 to 4.0 is unclear, and is the registered point `UDI
 - Searched without more: the English Visual COBOL 10.0 to 12.0 pages in `reference/` (only CP and OpenESQL pages mention COBCPY).
 - Saved: HHBUCHCOMP0D of all 28 editions fetched, in the folder of each edition in `reference/micro-focus/` (README row of T0419).
 
+<a id="mf-copy-words-upper-case"></a>
+
+## Micro Focus: the letters of names in COPY without quotation marks
+
+**A word is converted to upper case while NOFOLDCOPYNAME, the default, is set; a literal is taken as written.** Conclusion: [sources.md](../dialects/compatibility/sources.md), "FOLD-COPY-NAME".
+
+- The COPY statement in `reference/micro-focus/`:
+  - "always converted to upper case": COBOL for UNIX on HP MPE/iX 5.0, Object COBOL 4.1, Net Express 3.0 to 5.1, Server Express 1.0 to 5.1, Mainframe Express 2.5 and 3.0, Studio Enterprise Edition 6.0, Enterprise Developer 2.1 and Visual COBOL 7.0 in English, and the Japanese editions of 2.1 to 11.0 (Enterprise Developer 2.1 to 11.0, Visual COBOL 2.3 Update 2 to 11.0: 常に大文字に変換される).
+  - "If NOFOLDCOPYNAME is set, ... converted to upper case": Visual COBOL 11.0 and 12.0 in English (`TpnkpPCPA~mDtzhrYBCfDQ`, `EQdIwdp45SJqz9zXHCnhnw`).
+- The guides for UNIX agree: "text-name is always mapped to upper case" (Operation, System Reference volume 1 of HP MPE/iX 5.0); a text-name in upper case and in quotation marks is the same as an external-file-name-literal (6.6 of `cycomp.htm` of Server Express 4.0 SP2, which advises literals in lower case).
+- The page of FOLD-COPY-NAME tells what holds without it from Visual COBOL 9.0 on, in English (the pages: search for missing manuals in [README.md](README.md)). Up to 8.0 (hrcdrhcdir3g) it tells only what the directive converts, words and literals.
+- Against it: only the examples of the search order in the same two guides (tables 9-1 and 6-1), where `COPY f1` looks for `f1.cbl`. They name files by placeholders and state no rule.
+- Searched without more: Bing and Yahoo! JAPAN in English, Japanese and Chinese for FOLDCOPYNAME with unquoted names on UNIX (DuckDuckGo asked for a captcha).
+
 <a id="mf-floating-items"></a>
 
 ## Micro Focus: COMP-1 and COMP-2 in arithmetic and comparisons (T0413, 2026-12-25)

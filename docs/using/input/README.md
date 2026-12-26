@@ -288,7 +288,7 @@ A name which a literal gives is the characters of the literal in the encoding of
 | `USR010` | a source compiled with `PREPROCESS(BASIS)` whose first line is no BASIS statement | compiled as it is |
 
 - The search: [evidence](../../evidence/README.md#micro-focus-the-basis-mechanism-t0483-2026-12-25).
-- The levels before 5.0: 3.0 and 4.0 are `MFLEVEL` 19, 5.0 is 20 (`MICRO_FOCUS_PRODUCTS` in crates/cobaltite-rules).
+- The levels before 5.0: 3.0 and 4.0 are `MFLEVEL` 19, 5.0 is 20 (`releases/MF.toml` in crates/cobaltite-rules).
 - Tests: crates/cobaltite-parser/tests/basis.rs (each statement and each point, at the default level and at another); `micro_focus_basis_and_insert_in_fixed_format_hrlhlhcomp0d` and `micro_focus_library_includes` (crates/cobaltite-parser/tests/dialects.rs); the cases of `PREPROCESS(BASIS)` in crates/cobaltite-rules/src/options.rs; `basis_points_follow_the_policy_of_the_settings_usr007` (crates/cobaltite-backend/tests/backend.rs).
 
 ## Keys
@@ -347,7 +347,8 @@ These texts of a description go into the data of a program as the bytes of their
 Each has the name of a parameter, and either `value` for all of it, or `values` for the items
 in it. If these are not all of it, `rest` tells what is in the rest: `"spaces"`,
 `"low-values"`, `"initialized"` for zeros in numbers and spaces in all others, or `"unknown"`.
-Without that it is an error. Parameters at the end can be left out; then the program is called
+Without that it is an error. With `"spaces"` and `"initialized"` a pointer or an object
+reference is NULL. Parameters at the end can be left out; then the program is called
 without them, except for `cobaltite sql` (see below).
 
 What is `"unknown"` can only be moved on as characters; what it is moved to is then not known
