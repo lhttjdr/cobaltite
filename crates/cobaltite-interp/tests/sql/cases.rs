@@ -9133,17 +9133,22 @@ fn statements_without_a_connection_through_odbc_hqm1742952528237() {
 
 /// Statements of OpenESQL for which -19701 without a connection would be wrong or a guess run without one, and need no
 /// driver. SET OPTION, whose example sets LOGINTIME before CONNECT, with "=" or without, and a literal or a host variable
-/// (zao1742952516965 of Visual COBOL 12.0); SET of a host variable to CURRENT CONNECTION and CURRENT DATABASE, "set to
+/// (zao1742952516965 of Visual COBOL 12.0), those of dates and times as with the answers of a description
+/// (`set_option_of_dates_and_times_zao1742952516965`); SET of a host variable to CURRENT CONNECTION and CURRENT DATABASE, "set to
 /// NONE" if there is no connection (dvh1742952516867); SET TRACELEVEL with each level of its page (dkf1742952517148),
 /// whose traces are not written, as with the directive: 1 to 6, which ask for one, warn of it once in a run (in the messages of
 /// `run` and of a compiled program: apps/cobaltite-cli/tests/compile/sql-tracelevel-mf.cbl). SQLCODE is 0 after them. What their pages do not have, or what is
-/// not done, is refused before anything of the statement runs: the other options, a value which is no number of seconds,
+/// not done, is refused before anything of the statement runs: another option, a value which is no number of seconds or no text,
 /// a host variable which is not PIC X(n), an indicator, another level; GET HENV (tmr1742952515452) and BIND CONNECTION,
 /// which shares a connection of JDBC (oyt1742952487615 of Enterprise Developer 12.0). With a connection: `options_and_information_through_odbc_zao1742952516965_dvh1742952516867`.
 #[test]
 fn statements_which_need_no_connection_through_odbc_zao1742952516965() {
     let toml = "[database]\nkind = \"postgresql\"";
-    for statement in ["SET OPTION LOGINTIME 5", "SET OPTION LOGINTIME = 0", "SET OPTION QUERYTIME :N", "SET OPTION querytime=:N"] {
+    for statement in [
+        "SET OPTION LOGINTIME 5", "SET OPTION LOGINTIME = 0", "SET OPTION QUERYTIME :N", "SET OPTION querytime=:N", "SET OPTION APPLICATION 'A'", "SET OPTION APPLICATION = :NAME",
+        "SET OPTION HOST :NAME", "SET OPTION HOST \"H\"", "SET OPTION DATE EUR", "SET OPTION TIME=ISO", "SET OPTION DATEDELIM '/'", "SET OPTION TIMEDELIM ':'",
+        "SET OPTION TSTAMPSEP 'T'", "SET OPTION DETECTDATE=CLIENT", "SET OPTION DETECTDATE OFF",
+    ] {
         let run = odbc_outcome(toml, &format!("MOVE 7 TO N. SQL{{{statement}}} DISPLAY SQLCODE."), "DSN=NONE");
         assert_eq!(run, ("+0000000000\n".into(), Ok(0)), "{statement}");
     }
@@ -9162,15 +9167,13 @@ fn statements_which_need_no_connection_through_odbc_zao1742952516965() {
         let run = odbc_outcome(toml, &format!("MOVE ALL '-' TO NAME. SQL{{SET :NAME = CURRENT {what}}} DISPLAY SQLCODE ' ' NAME '.'."), "DSN=NONE");
         assert_eq!(run, ("+0000000000 NONE .\n".into(), Ok(0)), "{what}");
     }
-    let yet = "not supported with a database through ODBC yet: ";
-    let option = |name: &str| format!("{yet}SET OPTION {name}, which is not LOGINTIME or QUERYTIME (zao1742952516965 of Visual COBOL 12.0)");
+    let characters = |name: &str| format!("not supported: SET OPTION {name} with a value which is not a literal or a host variable with characters, as its page has it (zao1742952516965 of Visual COBOL 12.0)");
     let seconds = |name: &str| format!("not supported: SET OPTION {name} with a value which is not a number of seconds, as its page has it (zao1742952516965 of Visual COBOL 12.0)");
     let picx = "not supported: SET of other than one PIC X(n) host variable without an indicator, which its page has (dvh1742952516867 of Visual COBOL 12.0)".to_string();
     for (statement, expected) in [
-        ("SET OPTION APPLICATION 'A'", option("APPLICATION")),
-        ("SET OPTION HOST :NAME", option("HOST")),
-        ("SET OPTION DATE EUR", option("DATE")),
-        ("SET OPTION DETECTDATE=CLIENT", option("DETECTDATE")),
+        ("SET OPTION APPLICATION :N", characters("APPLICATION")),
+        ("SET OPTION HOST 5", characters("HOST")),
+        ("SET OPTION DATE EXTERNAL", "not supported: SET OPTION DATE EXTERNAL, the format of NLS_DATE_FORMAT and NLS_TIMESTAMP_FORMAT of Oracle (DATE, gxg1742952483267 of Visual COBOL 12.0), which is no database of OpenESQL here".to_string()),
         ("SET OPTION LOGINTIME 'X'", seconds("LOGINTIME")),
         ("SET OPTION QUERYTIME :N", seconds("QUERYTIME")),
         ("SET OPTION QUERYTIME 1.5", seconds("QUERYTIME")),
@@ -9269,6 +9272,27 @@ fn get_diagnostics_without_a_connection_through_odbc_ykl1742952515265() {
     assert_eq!(ran, ("BEFORE\n+0000 00000           .\n".into(), Ok(0)));
     let noticed: Vec<String> = cobaltite_interp::reached().reached.iter().map(|r| r.notice.code.clone()).collect();
     assert_eq!(noticed, ["USQ094"]);
+    // USQ101: the record of a statement which ended well has no row and no column.
+    for item in ["ROW_NUMBER", "DB2_ROW_NUMBER", "COLUMN_NUMBER"] {
+        let statement = format!("GET DIAGNOSTICS CONDITION 1 :N = {item}");
+        let procedure = format!("{first} DISPLAY 'BEFORE'. SQL{{{statement}}} DISPLAY N.");
+        for level in [None, Some("USQ101=measured")] {
+            let run = || odbc_outcome(toml, &procedure, "DSN=NONE");
+            let (out, result) = match level {
+                Some(l) => with_unspecified(l, run),
+                None => run(),
+            };
+            let expected = format!(
+                "not supported: GET DIAGNOSTICS for {item} of a record for which there is no such number, as its page does not say what it gives then (ykl1742952515265 of Visual COBOL 12.0): {statement}{}",
+                unspecified_text("USQ101", level)
+            );
+            assert_eq!((out.as_str(), result), ("BEFORE\n", Err(expected)), "{item}");
+        }
+        let ran = with_unspecified("USQ101=unguaranteed", || odbc_outcome(toml, &procedure, "DSN=NONE"));
+        assert_eq!(ran, ("BEFORE\n-0001\n".into(), Ok(0)), "{item}");
+        let noticed: Vec<String> = cobaltite_interp::reached().reached.iter().map(|r| r.notice.code.clone()).collect();
+        assert_eq!(noticed, ["USQ101"], "{item}");
+    }
     // ERRORMAP maps the records of the driver (`get_diagnostics_through_odbc_ykl1742952515265`), not an error of OpenESQL itself.
     let mapped = format!("{toml}\n[error-maps]\nPgMap = [\"1, 21000, ,-811, 21000\"]");
     let (out, result) = with_sql_directive("SQL(ERRORMAP=PgMap)", &mapped, &format!("{missing} DISPLAY 'BEFORE'. SQL{{GET DIAGNOSTICS :N = NUMBER}} DISPLAY 'NOT HERE'."));
@@ -9279,8 +9303,6 @@ fn get_diagnostics_without_a_connection_through_odbc_ykl1742952515265() {
     let page = "ykl1742952515265 of Visual COBOL 12.0";
     let yet = "not supported with a database through ODBC yet: ";
     for (statement, expected) in [
-        ("GET DIAGNOSTICS CONDITION 1 :N = ROW_NUMBER", format!("{yet}ROW_NUMBER of GET DIAGNOSTICS ({page})")),
-        ("GET DIAGNOSTICS CONDITION 1 :N = COLUMN_NUMBER", format!("{yet}COLUMN_NUMBER of GET DIAGNOSTICS ({page})")),
         ("GET DIAGNOSTICS CONDITION 1 :N = NUMBER", format!("not supported: NUMBER of GET DIAGNOSTICS, which its page does not have there ({page})")),
         ("GET DIAGNOSTICS :N = RETURNED_SQLCODE", format!("not supported: RETURNED_SQLCODE of GET DIAGNOSTICS, which its page does not have there ({page})")),
         ("GET DIAGNOSTICS CONDITION :Q :N = RETURNED_SQLCODE", format!("not supported: GET DIAGNOSTICS CONDITION with what is not the number of a diagnostic record ({page})")),
@@ -9938,9 +9960,9 @@ fn not_done_through_odbc_yet_hrdbrhsqlo0b() {
         ("SQL{SYNCPOINT}.", "this statement"),
         ("SQL{CALL P(:N)}.", "this statement"),
         ("SQL{DISCONNECT ALL}.", "this statement"),
-        ("SQL{SET OPTION DATE EUR}.", "SET OPTION DATE, which is not LOGINTIME or QUERYTIME"),
         ("SQL{PREPARE S1 FROM 'COMMIT'}.", "PREPARE of a statement which begins with COMMIT"),
         ("SQL{EXECUTE IMMEDIATE 'CALL P()'}.", "EXECUTE IMMEDIATE of a statement which begins with CALL"),
+        ("SQL{EXECUTE IMMEDIATE 'SET OPTION DATE EUR'}.", "EXECUTE IMMEDIATE of a statement which begins with SET"),
         ("SQL{EXECUTE IMMEDIATE '/* nothing */'}.", "EXECUTE IMMEDIATE of a text without a statement"),
         ("SQL{EXECUTE IMMEDIATE 'DELETE FROM T WHERE CURRENT OF C1'}.", "WHERE CURRENT OF"),
         ("SQL{SELECT CAST('NaN' AS NUMERIC) INTO :N}.", "the number NaN which the driver gave"),
@@ -11704,5 +11726,315 @@ fn fetch_into_host_tables_through_odbc_hrdbrhesql0i() {
         assert_eq!(out, "+0000000000\n");
         let failed = result.unwrap_err();
         assert!(failed.starts_with("not supported: an error of the driver (SQLSTATE 22012) after 2 rows of a FETCH into host tables of 3 elements") && failed.ends_with(&unspecified_text("USQ089", level)), "{failed}");
+    }
+}
+
+/// SET OPTION DATE, TIME, DATEDELIM, TIMEDELIM, TSTAMPSEP and DETECTDATE of OpenESQL stand in place of the directives of the same
+/// names from then on (SET OPTION, zao1742952516965 of Visual COBOL 12.0, HRDBRHESQL0X of 11.0; the values are those of the
+/// directives DATE gxg1742952483267, TIME lnr1742952483182, DATEDELIM erg1742952523196, TIMEDELIM ica1742952526758, TSTAMPSEP
+/// kih1742952526947 and DETECTDATE xcz1742952523748), with the answers of a description. DATEDELIM and TIMEDELIM stay when the
+/// format changes; DEFAULT is the default of the directive where the directive did not give another; one which ends with an
+/// error sets nothing.
+#[test]
+fn set_option_of_dates_and_times_zao1742952516965() {
+    let rows = "repeat = true\nrows = [[{ date = \"2026-12-07\" }, { time = \"13:05:09\" }, { timestamp = \"2026-12-07 13:05:09.123456\" }]]";
+    let toml = "other-sql = { sqlcode = 0 }\n".to_string() + &answer("SELECT D, T, S INTO :DT, :TM, :TS FROM X", rows) + &answer("SET OPTION DATE JIS", "sqlcode = -1\nsqlstate = \"42000\"");
+    let show = "SQL{SELECT D, T, S INTO :DT, :TM, :TS FROM X} DISPLAY FUNCTION TRIM(DT) \"|\" FUNCTION TRIM(TM) \"|\" FUNCTION TRIM(TS).";
+    let procedure = format!(
+        "{show} SQL{{SET OPTION DATE EUR}} SQL{{SET OPTION TIME=ISO}} SQL{{SET OPTION TSTAMPSEP '-'}} DISPLAY SQLCODE. {show}
+        SQL{{SET OPTION DATEDELIM '/'}} SQL{{SET OPTION TIMEDELIM = ':'}} SQL{{SET OPTION TSTAMPSEP 'T'}} {show}
+        SQL{{SET OPTION DATE USA}} SQL{{SET OPTION TIME USA}} {show}
+        SQL{{SET OPTION DATE JIS}} DISPLAY SQLCODE. {show}
+        SQL{{SET OPTION DATE DEFAULT}} SQL{{SET OPTION TIME DEFAULT}} {show}"
+    );
+    let expected = "2026-12-07|13:05:09|2026-12-07 13:05:09.123456\n+0000000000\n07.12.2026|13.05.09|2026-12-07-13.05.09.123456\n\
+        07/12/2026|13:05:09|2026-12-07T13:05:09.123456\n12/07/2026|01:05 PM|2026-12-07T13:05:09.123456\n\
+        -0000000001\n12/07/2026|01:05 PM|2026-12-07T13:05:09.123456\n2026/12/07|13:05:09|2026-12-07T13:05:09.123456\n";
+    assert_eq!(with_sql_directive("SQL", &toml, &procedure), (expected.into(), Ok(0)));
+    // Without the directive SQL the options are the defaults, and the statement changes them too.
+    check_open_esql(&toml, &format!("SQL{{SET OPTION DATE=EUR}} {show}"), "07.12.2026|13:05:09|2026-12-07 13:05:09.123456\n");
+    // The quote is a character as any other, also as a doubled one ("a single character", erg1742952523196).
+    check_open_esql(&toml, &format!("SQL{{SET OPTION DATEDELIM ''''}} SQL{{SET OPTION TIMEDELIM \"'\"}} {show}"), "2026'12'07|13'05'09|2026-12-07 13:05:09.123456\n");
+    // DETECTDATE: what a PIC X host variable sends.
+    let toml = "other-sql = { sqlcode = 0 }\n".to_string()
+        + &answer("INSERT INTO X VALUES (:DT)", "with = { DT = { date = \"2026-12-07\" } }\nrepeat = true\nsqlcode = 0")
+        + &answer("INSERT INTO X VALUES (:DT)", "with = { DT = \"07.12.2026\" }\nrepeat = true\nsqlcode = 100");
+    let insert = "MOVE \"07.12.2026\" TO DT. SQL{INSERT INTO X VALUES (:DT)} DISPLAY SQLCODE.";
+    let procedure = format!("SQL{{SET OPTION DATE EUR}} {insert} SQL{{SET OPTION DETECTDATE CLIENT}} {insert} SQL{{SET OPTION DETECTDATE=OFF}} {insert}");
+    assert_eq!(with_sql_directive("SQL", &toml, &procedure), ("+0000000100\n+0000000000\n+0000000100\n".into(), Ok(0)));
+}
+
+/// What SET OPTION of dates and times is refused for, before the statement runs (zao1742952516965 of Visual COBOL 12.0): DATE
+/// EXTERNAL, the format of Oracle (gxg1742952483267); DETECTDATE SERVER, not done yet as with the directive (xcz1742952523748);
+/// a host variable, which the page has for the other options; more than one character; any SET OPTION in dynamic SQL. TIME
+/// EXTERNAL, which the page draws and that of TIME (lnr1742952483182) does not have, is the point USQ100, refused at every
+/// level. DEFAULT where the directive gave another format than ODBC is the point USQ099: refused at the default and at `measured`, that of the directive at `unguaranteed`.
+#[test]
+fn set_option_of_dates_refused_zao1742952516965_usq099_usq100() {
+    let toml = "other-sql = { sqlcode = 0 }\n".to_string() + &answer("SELECT D, T INTO :DT, :TM FROM X", "repeat = true\nrows = [[{ date = \"2026-12-07\" }, { time = \"13:05:09\" }]]");
+    let run = |directive: &str, statement: &str, level: Option<&str>| {
+        let run = || {
+            let show = "SQL{SELECT D, T INTO :DT, :TM FROM X} DISPLAY FUNCTION TRIM(DT) \"|\" FUNCTION TRIM(TM).";
+            with_sql_directive(directive, &toml, &format!("SQL{{SET OPTION DATE EUR}} SQL{{SET OPTION TIME JIS}} DISPLAY 'BEFORE'. SQL{{{statement}}} {show}"))
+        };
+        match level {
+            Some(l) => with_unspecified(l, run),
+            None => run(),
+        }
+    };
+    for (statement, expected) in [
+        ("SET OPTION DATE EXTERNAL", "not supported: SET OPTION DATE EXTERNAL, the format of NLS_DATE_FORMAT and NLS_TIMESTAMP_FORMAT of Oracle (DATE, gxg1742952483267 of Visual COBOL 12.0), which is no database of OpenESQL here"),
+        ("SET OPTION DETECTDATE SERVER", "not supported yet: SET OPTION DETECTDATE SERVER, which asks the database which host variables are for columns of dates and times (DETECTDATE, xcz1742952523748 of Visual COBOL 12.0), as with the directive"),
+        ("SET OPTION DATEDELIM 'AB'", "not supported: SET OPTION DATEDELIM with other than one character, which its page has (zao1742952516965 of Visual COBOL 12.0)"),
+        ("SET OPTION DATEDELIM :NAME", "not supported: SET OPTION DATEDELIM with a host variable, which its page has for APPLICATION, HOST, LOGINTIME and QUERYTIME (zao1742952516965 of Visual COBOL 12.0)"),
+    ] {
+        assert_eq!(run("SQL", statement, None), ("BEFORE\n".into(), Err(format!("{expected}: {statement}"))), "{statement}");
+    }
+    // An answer cannot stand for SET OPTION in dynamic SQL, of any option, so PREPARE and EXECUTE IMMEDIATE of it are refused.
+    for (before, statement, verb) in [
+        ("", "EXECUTE IMMEDIATE 'SET OPTION DATE USA'", "EXECUTE IMMEDIATE"),
+        ("", "EXECUTE IMMEDIATE 'set option logintime 5'", "EXECUTE IMMEDIATE"),
+        ("MOVE 'SET OPTION TIME=USA' TO Q.", "EXECUTE IMMEDIATE :Q", "EXECUTE IMMEDIATE"),
+        ("MOVE 'SET OPTION HOST A' TO Q.", "PREPARE S1 FROM :Q", "PREPARE"),
+    ] {
+        let (out, result) = with_sql_directive("SQL", &toml, &format!("{before} DISPLAY 'BEFORE'. SQL{{{statement}}} DISPLAY 'NOT HERE'."));
+        assert_eq!(out, "BEFORE\n", "{statement}");
+        let failed = result.unwrap_err();
+        assert!(failed.starts_with(&format!("not supported yet: {verb} of SET OPTION, which is done only as a static statement (SET OPTION, zao1742952516965 of Visual COBOL 12.0): {verb}")), "{failed}");
+    }
+    for level in [None, Some("USQ100=measured"), Some("USQ100=unguaranteed")] {
+        let (out, result) = run("SQL", "SET OPTION TIME EXTERNAL", level);
+        let failed = result.unwrap_err();
+        assert_eq!(out, "BEFORE\n");
+        assert!(failed.starts_with("not supported: SET OPTION TIME EXTERNAL, which the page of SET OPTION draws") && failed.ends_with(&unspecified_text("USQ100", level)), "{failed}");
+    }
+    for (directive, statement, shown) in [("SQL(DATE=USA)", "SET OPTION DATE DEFAULT", "12/07/2026|13:05:09"), ("SQL(TIME=ISO)", "SET OPTION TIME DEFAULT", "07.12.2026|13.05.09")] {
+        for level in [None, Some("USQ099=measured")] {
+            let (out, result) = run(directive, statement, level);
+            let failed = result.unwrap_err();
+            assert_eq!(out, "BEFORE\n");
+            assert!(failed.starts_with(&format!("not supported: {statement} where the directive ")) && failed.ends_with(&unspecified_text("USQ099", level)), "{failed}");
+        }
+        assert_eq!(run(directive, statement, Some("USQ099=unguaranteed")), (format!("BEFORE\n{shown}\n"), Ok(0)), "{statement}");
+    }
+}
+
+/// SET OPTION DATE in one source file and a date in another of the run unit: no page says whether SET OPTION is for its source
+/// file, as the directives are ("Behavior at run time: Source file"), or for the run unit (SET OPTION, zao1742952516965 of
+/// Visual COBOL 12.0), the point USQ098. Refused where a date is shown or sent otherwise by the two, and only there; at
+/// `unguaranteed` it is for its source file.
+#[test]
+fn set_option_in_another_source_file_zao1742952516965_usq098() {
+    let toml = "other-sql = { sqlcode = 0 }\n".to_string()
+        + &answer("SELECT D INTO :DT FROM X", "repeat = true\nrows = [[{ date = \"2026-12-07\" }]]")
+        + &answer("SELECT T INTO :TM FROM X", "repeat = true\nrows = [[{ time = \"13:05:09\" }]]")
+        + &answer("INSERT INTO X VALUES (:DT)", "with = { DT = \"07.12.2026\" }\nrepeat = true\nsqlcode = 100")
+        + &answer("INSERT INTO X VALUES (:DT)", "with = { DT = \"ABC\" }\nrepeat = true\nsqlcode = 0");
+    let show = "SQL{SELECT D INTO :DT FROM X} DISPLAY FUNCTION TRIM(DT).";
+    let run = |set: &str, second: &str, level: Option<&str>| {
+        let run = || {
+            let of = |id: &str, procedure: &str| format!("$SET SQL\n{}", source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA).replace("PROGRAM-ID. P.", &format!("PROGRAM-ID. {id}.")));
+            MICRO_FOCUS.with(|m| m.set(true));
+            let models = [model_with(&of("P", &format!("{set} CALL 'Q'. {show}")), None), model_with(&of("Q", &format!("{second} GOBACK.")), None)];
+            MICRO_FOCUS.with(|m| m.set(false));
+            let (out, result, _) = ran(&models, true, Some(&description(&toml)));
+            (out, result)
+        };
+        match level {
+            Some(l) => with_unspecified(l, run),
+            None => run(),
+        }
+    };
+    let (date, detect) = ("SQL{SET OPTION DATE EUR}.", "SQL{SET OPTION DATE EUR} SQL{SET OPTION DETECTDATE CLIENT}.");
+    let insert = |text: &str| format!("MOVE '{text}' TO DT. SQL{{INSERT INTO X VALUES (:DT)}} DISPLAY SQLCODE.");
+    for level in [None, Some("USQ098=measured")] {
+        for (set, second, what) in [(date, show.to_string(), "for DT"), (detect, insert("07.12.2026"), "which may be in DT")] {
+            let (out, result) = run(set, &second, level);
+            assert_eq!(out, "", "{second}");
+            let failed = result.unwrap_err();
+            assert!(failed.starts_with(&format!("not supported: a date, a time or a timestamp {what}, for which SET OPTION in another source file of the run unit set another DATE")) && failed.ends_with(&unspecified_text("USQ098", level)), "{failed}");
+        }
+    }
+    let source_file = Some("USQ098=unguaranteed");
+    assert_eq!(run(date, show, source_file), ("2026-12-07\n07.12.2026\n".into(), Ok(0)));
+    assert_eq!(run(detect, &insert("07.12.2026"), source_file), ("+0000000100\n07.12.2026\n".into(), Ok(0)));
+    // What is the same either way is not asked: a time, a text which is no date, the same option set in both.
+    assert_eq!(run(date, "SQL{SELECT T INTO :TM FROM X} DISPLAY FUNCTION TRIM(TM).", None), ("13:05:09\n07.12.2026\n".into(), Ok(0)));
+    assert_eq!(run(detect, &insert("ABC"), None), ("+0000000000\n07.12.2026\n".into(), Ok(0)));
+    assert_eq!(run(date, &format!("SQL{{SET OPTION DATE=EUR}} {show}"), None), ("07.12.2026\n07.12.2026\n".into(), Ok(0)));
+}
+
+/// SET TRACELEVEL with the answers of a description warns as with a database that no trace is written, once, for the levels which
+/// ask for one, and not where the answer is an error (SET TRACELEVEL, dkf1742952517148 of Visual COBOL 12.0).
+#[test]
+fn set_tracelevel_with_answers_dkf1742952517148() {
+    let warned = |toml: &str, level: &str| {
+        cobaltite_interp::description::sql::take_warnings();
+        check_open_esql(toml, &format!("PERFORM 2 TIMES SQL{{SET TRACELEVEL {level}}} END-PERFORM."), "");
+        cobaltite_interp::description::sql::take_warnings()
+    };
+    let others = "other-sql = { sqlcode = 0 }\n";
+    for level in ["1", "2", "3", "4", "5", "6"] {
+        assert_eq!(warned(others, level), ["SET TRACELEVEL of OpenESQL writes no trace file: Cobaltite does not write its traces (dkf1742952517148 of Visual COBOL 12.0)"], "{level}");
+    }
+    for level in ["0", "OFF", "DEFAULT"] {
+        assert!(warned(others, level).is_empty(), "{level}");
+    }
+    assert!(warned("other-sql = { sqlcode = -1, sqlstate = \"42000\" }\n", "2").is_empty());
+}
+
+/// FOR :host_integer larger than the host tables is for all of their elements, in each statement which has it: "The number of
+/// array elements processed is determined by comparing the dimension of the host arrays with the FOR clause variable", the
+/// smaller of them (ホスト配列, BKDBDBHOSTU002 of Visual COBOL 11.0 and Enterprise Developer 2.3): INSERT, UPDATE
+/// (HRDBRHESQL11), DELETE (HRDBRHESQL0B), EXECUTE (HRDBRHESQL0G), CALL (HRDBRHESQL04) and SELECT INTO, "populated up to ... the
+/// maximum size of the array, the value of host_integer or the number of rows returned, whichever is the smallest"
+/// (HRDBRHESQL0T). FETCH is in `cursors_of_open_esql`; OPEN and CLOSE have no FOR.
+#[test]
+fn for_larger_than_the_tables_bkdbdbhostu002_hrdbrhesql0t() {
+    let with = "with = { \"NUMS(3)\" = 6 }\nsqlcode = 0\nrow-count = 3";
+    let toml = "other-sql = { sqlcode = 0 }\n".to_string()
+        + &answer("INSERT INTO T VALUES (:NUMS)", with)
+        + &answer("UPDATE T SET A = 1 WHERE K = :NUMS", with)
+        + &answer("DELETE FROM T WHERE K = :NUMS", with)
+        + &answer("EXECUTE S1 USING :NUMS", with)
+        + &answer("FOR :I CALL P(:NUMS, :NAMES)", "with = { \"NUMS(3)\" = 6 }\nsqlcode = 0\nsets = { \"NAMES(3)\" = \"D6\" }")
+        + &answer("FOR :I SELECT A INTO :NAMES FROM T", "rows = [[\"A1\"], [\"A2\"], [\"A3\"]]");
+    let procedure = "MOVE 4 TO NUMS(1). MOVE 5 TO NUMS(2). MOVE 6 TO NUMS(3). MOVE 9 TO I.
+        SQL{FOR :I INSERT INTO T VALUES (:NUMS)} DISPLAY SQLCODE SQLERRD(3).
+        SQL{FOR :I UPDATE T SET A = 1 WHERE K = :NUMS} DISPLAY SQLCODE SQLERRD(3).
+        SQL{FOR :I DELETE FROM T WHERE K = :NUMS} DISPLAY SQLCODE SQLERRD(3).
+        MOVE 'DELETE FROM T WHERE K = ?' TO Q. SQL{PREPARE S1 FROM :Q} SQL{FOR :I EXECUTE S1 USING :NUMS} DISPLAY SQLCODE SQLERRD(3).
+        SQL{FOR :I CALL P(:NUMS, :NAMES)} DISPLAY SQLCODE NAMES(3).
+        SQL{FOR :I SELECT A INTO :NAMES FROM T} DISPLAY SQLCODE NAMES(1) NAMES(3).";
+    let all = "+0000000000+0000000003\n";
+    check_open_esql(&toml, procedure, &format!("{all}{all}{all}{all}+0000000000D6 \n+0000000000A1 A3 \n"));
+}
+
+/// "If the value of the FOR clause variable is less than or equal to zero, no rows are processed" (ホスト配列, BKDBDBHOSTU002 of
+/// Visual COBOL 11.0 and Enterprise Developer 2.3), in each statement which has FOR. The page does not give the SQLCODE, the point
+/// USQ103: refused before anything is executed at the default and at `measured`; at `unguaranteed` 100, 02000 and SQLERRD(3) 0, and
+/// neither the answers nor the host variables are touched.
+#[test]
+fn for_of_zero_or_less_bkdbdbhostu002_usq103() {
+    let toml = answer("SELECT A FROM T", "rows = [[\"A\"], [\"B\"], [\"C\"]]") + &answer("PREPARE S1 FROM :Q", "sqlcode = 0");
+    let before = "MOVE 'DELETE FROM T WHERE K = ?' TO Q. SQL{PREPARE S1 FROM :Q} SQL{DECLARE C1 CURSOR FOR SELECT A FROM T} SQL{OPEN C1} MOVE ALL '-' TO NAMES(1).";
+    for statement in [
+        "FOR :I INSERT INTO T VALUES (:NUMS)",
+        "FOR :I UPDATE T SET A = 1 WHERE K = :NUMS",
+        "FOR :I DELETE FROM T WHERE K = :NUMS",
+        "FOR :I EXECUTE S1 USING :NUMS",
+        "FOR :I CALL P(:NUMS, :NAMES)",
+        "FOR :I SELECT A INTO :NAMES FROM U",
+        "FOR :I FETCH C1 INTO :NAMES",
+    ] {
+        for n in [0, -1] {
+            let source = source(&format!("{before} MOVE {n} TO I. DISPLAY 'BEFORE'. SQL{{{statement}}} DISPLAY SQLCODE SQLSTATE SQLERRD(3) NAMES(1).")).replace(SQLCA, OPEN_ESQL_SQLCA);
+            let run = || open_esql(|| outcome(&toml, &source));
+            for level in [None, Some("USQ103=measured")] {
+                let (out, result, _) = match level {
+                    Some(l) => with_unspecified(l, run),
+                    None => run(),
+                };
+                let expected = format!(
+                    "not supported: FOR with the value {n}, with which no rows are processed (BKDBDBHOSTU002 of Visual COBOL 11.0), as no page of OpenESQL gives the SQLCODE of a statement which processes none for that: {statement}{}",
+                    unspecified_text("USQ103", level)
+                );
+                assert_eq!((out.as_str(), result), ("BEFORE\n", Err(expected)), "{statement}");
+            }
+            let (out, result, _) = with_unspecified("USQ103=unguaranteed", run);
+            assert_eq!((out.as_str(), result), ("BEFORE\n+000000010002000+0000000000---\n", Ok(0)), "{statement}");
+        }
+    }
+}
+
+/// FOR through ODBC beyond the host tables and of 0: a larger one is the size of the tables, in SELECT INTO too (HRDBRHESQL0T of
+/// Visual COBOL 11.0; ホスト配列, BKDBDBHOSTU002); 0 is the point USQ103, refused before the driver is asked, and 100 with no row
+/// changed at `unguaranteed`, of which GET DIAGNOSTICS gives ROW_COUNT 0 (ykl1742952515265 of 12.0). Without a connection it is
+/// -19701 as any other (hqm1742952528237).
+#[test]
+fn for_beyond_the_tables_and_of_zero_through_odbc_bkdbdbhostu002() {
+    let none = odbc_outcome("[database]\nkind = \"postgresql\"", "MOVE 0 TO N. SQL{FOR :N INSERT INTO CBL_ODBC_Z VALUES (:NUMS)} DISPLAY SQLCODE.", "DSN=NONE");
+    assert_eq!(none, ("-0000019701\n".into(), Ok(0)));
+    let Some(c) = odbc_connection("for_beyond_the_tables_and_of_zero_through_odbc_bkdbdbhostu002") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let table = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{CREATE TEMPORARY TABLE CBL_ODBC_Z (K INTEGER)}
+        MOVE 1 TO NUMS(1) MOVE 2 TO NUMS(2) MOVE 3 TO NUMS(3) MOVE 9 TO N.";
+    let larger = format!(
+        "{table} SQL{{FOR :N INSERT INTO CBL_ODBC_Z VALUES (:NUMS)}} DISPLAY SQLCODE ' ' SQLERRD(3).
+        MOVE 0 TO NUMS(1) NUMS(2) NUMS(3) SQL{{FOR :N SELECT K INTO :NUMS FROM CBL_ODBC_Z ORDER BY K}} DISPLAY SQLCODE ' ' SQLERRD(3) ' ' NUMS(1) NUMS(2) NUMS(3).
+        SQL{{FOR :N UPDATE CBL_ODBC_Z SET K = K WHERE K = :NUMS}} DISPLAY SQLCODE ' ' SQLERRD(3).
+        MOVE 'DELETE FROM CBL_ODBC_Z WHERE K = ?' TO Q. SQL{{PREPARE S1 FROM :Q}} SQL{{FOR :N EXECUTE S1 USING :NUMS}} DISPLAY SQLCODE ' ' SQLERRD(3).
+        SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+    );
+    let three = "+0000000000 +0000000003\n";
+    assert_eq!(odbc_outcome(&toml, &larger, &c), (format!("{three}+0000000000 +0000000003 +0001+0002+0003\n{three}{three}"), Ok(0)));
+    let zero = format!(
+        "{table} MOVE 0 TO N. SQL{{FOR :N INSERT INTO CBL_ODBC_Z VALUES (:NUMS)}} DISPLAY SQLCODE ' ' SQLSTATE ' ' SQLERRD(3).
+        SQL{{GET DIAGNOSTICS :I = ROW_COUNT}} DISPLAY I. SQL{{SELECT COUNT(*) INTO :I FROM CBL_ODBC_Z}} DISPLAY I.
+        MOVE 'DELETE FROM CBL_ODBC_Z WHERE K = ?' TO Q. SQL{{PREPARE S1 FROM :Q}} SQL{{FOR :N EXECUTE S1 USING :NUMS}} DISPLAY SQLCODE. MOVE 5 TO I.
+        SQL{{GET DIAGNOSTICS :I = ROW_COUNT}} DISPLAY I. SQL{{ROLLBACK}}."
+    );
+    let (out, result) = odbc_outcome(&toml, &zero, &c);
+    assert_eq!(out, "");
+    let failed = result.unwrap_err();
+    assert!(failed.starts_with("not supported: FOR with the value 0, with which no rows are processed") && failed.ends_with(&unspecified_text("USQ103", None)), "{failed}");
+    let ran = with_unspecified("USQ103=unguaranteed", || odbc_outcome(&toml, &zero, &c));
+    assert_eq!(ran, ("+0000000100 02000 +0000000000\n+0000\n+0000\n+0000000100\n+0000\n".into(), Ok(0)));
+}
+
+/// SET OPTION APPLICATION is "passed by OpenESQL to the data source when a CONNECT TO statement is executed" (zao1742952516965 of
+/// Visual COBOL 12.0): PostgreSQL has it as application_name, of the CONNECT after it and not of the one before. HOST, for which
+/// psqlODBC has no keyword, ends at CONNECT, as "The SET OPTION statement is not supported by all ODBC drivers". A connection
+/// string which has the keyword already is the point USQ102, refused at every level before the driver is asked. The keywords of
+/// the other servers are in `application_and_host_of_set_option_zao1742952516965` of cobaltite-description.
+#[test]
+fn application_of_connect_through_odbc_zao1742952516965() {
+    let Some(c) = odbc_connection("application_of_connect_through_odbc_zao1742952516965") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let show = "SQL{SELECT current_setting('application_name') INTO :NAME} DISPLAY '[' NAME ']'.";
+    let procedure = format!(
+        "MOVE 'Ap''1' TO NAME. SQL{{SET OPTION APPLICATION :NAME}} DISPLAY SQLCODE. SQL{{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}} {show}
+        SQL{{SET OPTION APPLICATION = 'B'}} {show} SQL{{CONNECT USING :CS AS C2}} {show} SQL{{ROLLBACK}} SQL{{SET CONNECTION DEFAULT}} SQL{{ROLLBACK}} SQL{{CONNECT RESET ALL}}."
+    );
+    assert_eq!(odbc_outcome(&toml, &procedure, &c), ("+0000000000\n[Ap'1 ]\n[Ap'1 ]\n[B    ]\n".into(), Ok(0)));
+    let connect = "DISPLAY 'BEFORE'. SQL{CONNECT USING :CS} DISPLAY 'NOT HERE'.";
+    let (out, result) = odbc_outcome(&toml, &format!("SQL{{SET OPTION HOST 'H'}} {connect}"), &c);
+    assert_eq!(out, "BEFORE\n");
+    assert!(result.as_ref().unwrap_err().starts_with("the ODBC driver of the server of [database] has no keyword of the connection string for SET OPTION HOST"), "{result:?}");
+    for level in [None, Some("USQ102=measured"), Some("USQ102=unguaranteed")] {
+        let run = || odbc_outcome(&toml, &format!("SQL{{SET OPTION APPLICATION 'A'}} {connect}"), &format!("{c};pqopt={{connect_timeout=5}}"));
+        let (out, result) = match level {
+            Some(l) => with_unspecified(l, run),
+            None => run(),
+        };
+        assert_eq!(out, "BEFORE\n");
+        let failed = result.unwrap_err();
+        assert!(failed.starts_with("not supported: CONNECT with pqopt in the connection string after SET OPTION APPLICATION or HOST") && failed.ends_with(&unspecified_text("USQ102", level)), "{failed}");
+    }
+}
+
+/// SET OPTION of dates and times with a database through ODBC, as with the answers of a description (zao1742952516965 of Visual
+/// COBOL 12.0): what a PIC X host variable gets of a date and sends as one; and ROW_NUMBER and COLUMN_NUMBER of GET DIAGNOSTICS
+/// (ykl1742952515265) after an error, for which psqlODBC gives no row and no column, the point USQ101.
+#[test]
+fn dates_by_set_option_and_row_numbers_through_odbc_zao1742952516965_ykl1742952515265() {
+    let Some(c) = odbc_connection("dates_by_set_option_and_row_numbers_through_odbc_zao1742952516965_ykl1742952515265") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let connect = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}";
+    let show = "SQL{SELECT CAST('2026-12-07' AS DATE), CAST('13:05:09' AS TIME) INTO :DT, :TM} DISPLAY DT(1:10) ' ' TM(1:8) '.'.";
+    let dates = format!(
+        "{connect} {show} SQL{{SET OPTION DATE EUR}} SQL{{SET OPTION TIME ISO}} {show} SQL{{SET OPTION DATEDELIM '/'}} {show}
+        SQL{{SET OPTION DETECTDATE CLIENT}} MOVE '31/12/2026' TO DT. SQL{{SELECT CAST(:DT AS VARCHAR(10)) INTO :TM}} DISPLAY TM(1:10). SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+    );
+    let expected = "2026-12-07 13:05:09.\n07.12.2026 13.05.09.\n07/12/2026 13.05.09.\n2026-12-31\n";
+    assert_eq!(odbc_outcome(&toml, &dates, &c), (expected.into(), Ok(0)));
+    for item in ["ROW_NUMBER", "COLUMN_NUMBER"] {
+        let error = format!("{connect} SQL{{DELETE FROM CBL_ODBC_NO_TABLE}} DISPLAY SQLCODE. SQL{{GET DIAGNOSTICS CONDITION 1 :N = {item}}} IF N = -1 OR N = -2 DISPLAY 'NONE' END-IF. SQL{{ROLLBACK}}.");
+        let (out, result) = odbc_outcome(&toml, &error, &c);
+        assert_eq!(out, "-0000010000\n");
+        let failed = result.unwrap_err();
+        assert!(failed.starts_with(&format!("not supported: GET DIAGNOSTICS for {item} of a record for which there is no such number")) && failed.ends_with(&unspecified_text("USQ101", None)), "{failed}");
+        let ran = with_unspecified("USQ101=unguaranteed", || odbc_outcome(&toml, &error, &c));
+        assert_eq!(ran, ("-0000010000\nNONE\n".into(), Ok(0)), "{item}");
     }
 }

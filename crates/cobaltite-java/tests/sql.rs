@@ -72,6 +72,9 @@ const NOT_YET: &[(&str, &str)] = &[
     ("get_diagnostics_through_odbc_ykl1742952515265", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("hexadecimal_floating_point_through_odbc_uie1742952528511", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("varbinary_through_odbc_tvg1742952540748", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("for_beyond_the_tables_and_of_zero_through_odbc_bkdbdbhostu002", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("application_of_connect_through_odbc_zao1742952516965", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("dates_by_set_option_and_row_numbers_through_odbc_zao1742952516965_ykl1742952515265", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     (
         "sqlrowidget_in_the_default_context_of_pro_cobol",
         "CALL \"SQLROWIDGET\" for the default runtime context, 0 BY VALUE or OMITTED (G 10.2, 4-27): the translation refuses CALL with OMITTED, and `CobolSql.sqllib` is not told how an argument is passed",
@@ -396,6 +399,26 @@ fn accepted_lob_points_warn_as_run_does_13_14_13_16() {
         assert_eq!((out.as_str(), end), ("-0000021560\n", Ok(0)), "{errors}");
         assert_eq!(errors, "");
     });
+}
+
+/// T0637: SET TRACELEVEL with a level which asks for a trace warns on standard error once in a run that none is written, as
+/// `cobaltite run` tells it, and not with OFF nor where the answer is an error (SET TRACELEVEL, dkf1742952517148 of Visual COBOL
+/// 12.0). What the program does is compared with the interpreter by `set_tracelevel_with_answers_dkf1742952517148`.
+#[test]
+fn tracelevel_of_openesql_warns_as_run_does_dkf1742952517148() {
+    let others = "other-sql = { sqlcode = 0 }\n";
+    let error = "other-sql = { sqlcode = -1, sqlstate = \"42000\" }\n";
+    let warning = "warning: SET TRACELEVEL of OpenESQL writes no trace file: Cobaltite does not write its traces (dkf1742952517148 of Visual COBOL 12.0)\n";
+    for (toml, procedure, expected) in [
+        (others, "PERFORM 2 TIMES SQL{SET TRACELEVEL 2} END-PERFORM. SQL{SET TRACELEVEL 6}.", warning),
+        (others, "SQL{SET TRACELEVEL 0} SQL{SET TRACELEVEL OFF} SQL{SET TRACELEVEL DEFAULT}.", ""),
+        (error, "SQL{SET TRACELEVEL 2}.", ""),
+    ] {
+        let model = open_esql(|| model_with(&source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA), None));
+        let (_, _, out, end, errors) = in_java(&[model], true, Some(&description(toml)), "tracelevel");
+        assert_eq!((out.as_str(), end), ("", Ok(0)), "{procedure}: {errors}");
+        assert_eq!(errors, expected, "{procedure}");
+    }
 }
 
 /// The decision of the registry at `code` with `measured`.

@@ -94,6 +94,18 @@ sets = { DEPT = "SALES" }
 - `DETECTDATE=SQLTYPE` 只用于 `SQLTYPE` 宿主变量，而它们已不再依赖于它。
 - `DETECTDATE=SERVER` 被拒绝，因为它要向数据库询问哪些宿主变量对应日期和时间的列。
 
+### 日期和时间的 SET OPTION
+
+`SET OPTION DATE`、`TIME`、`DATEDELIM`、`TIMEDELIM`、`TSTAMPSEP` 和 `DETECTDATE` 为其后执行的语句设置同名指令的选项，使用描述文件的答案时和通过 ODBC 使用数据库时都是如此，`=` 可有可无（SET OPTION，Visual COBOL 12.0 的 zao1742952516965）。使用答案时，Java 中也一样。
+
+- 使用描述文件的答案时，该语句与其他语句一样得到自己的 SQLCODE，例如来自 `other-sql`；以错误结束的语句不设置任何内容。
+- 值与指令相同：`DATE` 和 `TIME` 为 `ODBC`、`ISO`、`USA`、`EUR` 和 `JIS`；`DATEDELIM`、`TIMEDELIM` 和 `TSTAMPSEP` 为一个字符，也可以是引号（`''''` 或 `"'"`）；`DETECTDATE` 为 `CLIENT` 和 `OFF`。格式改变时，已设置的分隔符保留（DATEDELIM，erg1742952523196）。
+- 它对哪些源文件有效是点 `USQ098`：另一个源文件的语句得到或发送的日期、时间或时间戳会因此不同时，默认和 `measured` 下被拒绝；`unguaranteed` 下它只对自己的源文件有效，与指令相同。
+- `DEFAULT` 是默认格式；指令给出了其他格式时，是否回到指令的格式是点 `USQ099`：默认和 `measured` 下被拒绝，`unguaranteed` 下取指令的格式。
+- `TIME EXTERNAL` 是点 `USQ100`，`TIME` 的页面没有它（lnr1742952483182），每个级别都拒绝。`DATE EXTERNAL`（Oracle 的格式，gxg1742952483267）、`DETECTDATE SERVER`，以及这些选项使用宿主变量（页面只为其他选项给出宿主变量），都被拒绝。
+- `PREPARE` 或 `EXECUTE IMMEDIATE` 的文本中的 `SET OPTION`（任何选项）作为尚不支持被拒绝，此时既不查找答案，也不询问驱动程序：它只能作为静态语句执行。
+- 测试 `set_option_of_dates_and_times_zao1742952516965`、`set_option_of_dates_refused_zao1742952516965_usq099_usq100`、`set_option_in_another_source_file_zao1742952516965_usq098`。
+
 ## 错误映射
 
 带 `ERRORMAP=NAME` 时，以 0 以外的 SQLCODE 或 `00000` 以外的 SQLSTATE 结束的语句，其 SQLCODE、SQLSTATE 和消息取自 `error-maps` 中的错误映射 `NAME`，其名字按书写区分大小写（GUID-E6B632EE、GUID-7736738D）。`WHENEVER` 看的是新的 SQLCODE。
@@ -299,15 +311,22 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
   - 没有名称的连接是 `DEFAULT`："If db_name is omitted, DEFAULT is assumed"。同名的第二个连接是 -19707，"Duplicate connection name"；`RESET` 一个不存在的连接是 -19702；在任何 `CONNECT` 之前，或 "after all connections have been disconnected" 时的语句是 -19701（hqm1742952528237）。
   - 凡是需要连接的语句都得到 -19701，包括尚未经 ODBC 实现的语句，如 `CALL`，不论是否带宿主表；也包括对未准备语句的 `EXECUTE`、`DESCRIBE` 和 `OPEN`，因为其 `PREPARE` 同样得到 -19701。程序会继续执行，因此必须检查 `SQLCODE` 或使用 `WHENEVER SQLERROR`。没有连接时的 `DISCONNECT` 与 `RESET` 一样是 -19702。测试 `statements_without_a_connection_through_odbc_hqm1742952528237`。
   - 给出 -19701 会是错误或猜测的语句不需要连接：已实现的语句，不论有没有连接，SQLCODE 都是 0。测试 `statements_which_need_no_connection_through_odbc_zao1742952516965`、`options_and_information_through_odbc_zao1742952516965_dvh1742952516867`。
-    - `SET OPTION LOGINTIME` 和 `QUERYTIME`：秒数，0 表示不限，可以是字面量或宿主变量，`=` 可有可无（SET OPTION，zao1742952516965）。`LOGINTIME` 是其后每个 `CONNECT` 的 `SQL_ATTR_LOGIN_TIMEOUT`，`QUERYTIME` 是其后每条语句的 `SQL_ATTR_QUERY_TIMEOUT`；超过该时间的语句得到驱动程序的错误 -10000。没有 `SET OPTION LOGINTIME` 时，`CONNECT` 等待页面给出的默认值 10 秒；驱动程序不接受这个默认值时，按驱动程序自己的时间继续。驱动程序不能原样接受程序设置的时间时（"not supported by all ODBC drivers"），运行在需要它的语句处以错误结束（psqlODBC 两者都接受；测试 `set_option_not_taken_by_the_driver_zao1742952516965`）。`APPLICATION`、`HOST`、`DATE`、`TIME`、`DATEDELIM`、`TIMEDELIM`、`TSTAMPSEP` 和 `DETECTDATE` 尚未实现，被拒绝。
+    - `SET OPTION LOGINTIME` 和 `QUERYTIME`：秒数，0 表示不限，可以是字面量或宿主变量，`=` 可有可无（SET OPTION，zao1742952516965）。其他选项见下面各项。`LOGINTIME` 是其后每个 `CONNECT` 的 `SQL_ATTR_LOGIN_TIMEOUT`，`QUERYTIME` 是其后每条语句的 `SQL_ATTR_QUERY_TIMEOUT`；超过该时间的语句得到驱动程序的错误 -10000。没有 `SET OPTION LOGINTIME` 时，`CONNECT` 等待页面给出的默认值 10 秒；驱动程序不接受这个默认值时，按驱动程序自己的时间继续。驱动程序不能原样接受程序设置的时间时（"not supported by all ODBC drivers"），运行在需要它的语句处以错误结束（psqlODBC 两者都接受；测试 `set_option_not_taken_by_the_driver_zao1742952516965`）。
+    - `SET OPTION APPLICATION` 和 `HOST`：应用程序和工作站的名称，“在执行 CONNECT TO 语句时由 OpenESQL 传给数据源”，可以是字面量或字符型宿主变量。其后的每个 `CONNECT` 用驱动程序的关键字传递它们：
+      - SQL Server：`APP` 和 `WSID`。Db2：`ClientApplName` 和 `ClientWrkStnName`。PostgreSQL：`APPLICATION` 为 `pqopt` 中的 `application_name`。
+      - PostgreSQL 没有 `HOST` 的关键字，MySQL 两者都没有：`CONNECT` 以说明此事的错误结束运行（"not supported by all ODBC drivers"）。
+      - 连接字符串中已有该关键字是点 `USQ102`，每个级别都拒绝。
+      - 测试 `application_of_connect_through_odbc_zao1742952516965`（PostgreSQL）、`application_and_host_of_set_option_zao1742952516965`（各服务器的关键字）。
+    - `SET OPTION DATE`、`TIME`、`DATEDELIM`、`TIMEDELIM`、`TSTAMPSEP` 和 `DETECTDATE`：与没有数据库时相同，见[日期和时间的 SET OPTION](#日期和时间的-set-option)。测试 `dates_by_set_option_and_row_numbers_through_odbc_zao1742952516965_ykl1742952515265`。
     - `SET :h = CURRENT CONNECTION` 给出当前连接的名称，与 `CONNECT` 中的写法相同，没有名称的连接为 `DEFAULT`；`SET :h = CURRENT DATABASE` 给出 `DB2`、`SQLSERVER`、`POSTGRESQL`，`kind = "mysql"` 时为 `OTHER`；没有连接时两者都是 `NONE`（SET host_variable，dvh1742952516867）。宿主变量是没有指示变量的 `PIC X(n)`。`SET :h = OPTION ...` 是点 `USQ091`，因为页面没有说明宿主变量得到什么，每个级别都拒绝。测试 `set_host_variable_to_option_through_odbc_dvh1742952516867`。
-    - `SET TRACELEVEL` 0 到 6、`OFF` 和 `DEFAULT`（dkf1742952517148）：与指令 `TRACELEVEL` 一样，不写跟踪文件。要求跟踪的 1 到 6 每次运行警告一次（`run --json` 中为 `run.sql.not-done`），编译后的程序也一样。测试 `sql-tracelevel-mf`（apps/cobaltite-cli/tests/compile）、`traces_of_openesql_are_a_warning_of_run_dkf1742952517148`。
+    - `SET TRACELEVEL` 0 到 6、`OFF` 和 `DEFAULT`（dkf1742952517148）：与指令 `TRACELEVEL` 一样，不写跟踪文件。要求跟踪的 1 到 6 每次运行警告一次（`run --json` 中为 `run.sql.not-done`），编译后的程序也一样，使用描述文件的答案时也一样。测试 `sql-tracelevel-mf` 和 `sql-tracelevel-answers-mf`（apps/cobaltite-cli/tests/compile）、`traces_of_openesql_are_a_warning_of_run_dkf1742952517148`、`set_tracelevel_with_answers_dkf1742952517148`。
     - `GET HENV`（tmr1742952515452，其句柄供程序自己调用 ODBC）和 `BIND CONNECTION`（Enterprise Developer 12.0 的 oyt1742952487615，共享 JDBC 的连接）被拒绝。
   - `GET DIAGNOSTICS` 说明除 `GET DIAGNOSTICS` 自身以外的最后一条语句，并且 "has no effect on the SQLCA or SQLSTATE, SQLCODE"（ykl1742952515265）。页面说它只用于 Windows；这里在各平台上都执行。测试 `get_diagnostics_without_a_connection_through_odbc_ykl1742952515265`、`get_diagnostics_through_odbc_ykl1742952515265`。
     - `ROW_COUNT` 是 `INSERT`、`UPDATE`、`DELETE` 改变的行数，或 `FETCH` 返回的行数。
     - `NUMBER`，以及带 `CONDITION n` 的 `RETURNED_SQLCODE`、`DB2_RETURNED_SQLCODE`、`RETURNED_SQLSTATE` 和 `MESSAGE_TEXT`，在错误或警告之后是驱动程序各条记录的值；正常结束的语句之后有一条记录，为 0 和 `00000`。其 `MESSAGE_TEXT` 是点 `USQ094`：默认拒绝，`unguaranteed` 时给出空格并警告。
     - `ERRORMAP` 像映射 SQLCA 一样映射驱动程序的每条记录，`~` 使 `MESSAGE_TEXT` 成为空格（SQL Error Mapping，rzl1742952189757）。
-    - `ROW_NUMBER`、`DB2_ROW_NUMBER` 和 `COLUMN_NUMBER` 尚未实现，被拒绝。页面没有规定之处，包括其后针对前一条语句所满足条件的 `WHENEVER`，是点 `USQ092`（[未规定的行为](../../unspecified-behaviour.md#exec-sql-的点)），每个级别都拒绝。
+    - `ROW_NUMBER`、`DB2_ROW_NUMBER` 和 `COLUMN_NUMBER` 是记录所在的行和列：取自驱动程序（`SQL_DIAG_ROW_NUMBER`、`SQL_DIAG_COLUMN_NUMBER`）；宿主表逐组执行，行为元素的序号。没有行或列的记录是点 `USQ101`：默认和 `measured` 下被拒绝；`unguaranteed` 下给出 ODBC 的数值，没有为 -1，不知道为 -2，并给出警告。
+    - 页面没有规定之处，包括其后针对前一条语句所满足条件的 `WHENEVER`，是点 `USQ092`（[未规定的行为](../../unspecified-behaviour.md#exec-sql-的点)），每个级别都拒绝。
   - 当前连接被 `RESET` 而其他连接仍然打开时，没有页面说明此时哪个连接是当前连接，或者是否有当前连接。此时的语句，以及对当前连接的 `RESET`，都被拒绝，直到 `SET CONNECTION` 选定一个连接（见下文）。
   - `RESET` 关闭其连接的游标。对这样的游标执行 `FETCH` 和 `CLOSE` 被拒绝，与 `COMMIT` 之后相同。
   - 这些页面没有给出 -19701、-19702 和 -19707 的 SQLSTATE，所以之后读取 SQLSTATE 的程序被拒绝。
@@ -335,12 +354,12 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
 - `INSERT`、`UPDATE`、`DELETE`、`CREATE`、`DROP`、`ALTER`、`GRANT`、`REVOKE` 和 `TRUNCATE` 按原文发送，每个宿主变量换成 `?`。`SQLERRD(3)` 是 `INSERT`、`UPDATE` 和 `DELETE` 改变的行数。没有改变任何行（ODBC 的 SQL_NO_DATA）是 100 和 `02000`："No rows were processed"（hqm1742952528237）。测试 `sqlcode_of_the_driver_through_odbc_fne1742952527671`。
 - `INSERT`、搜索式 `UPDATE` 或 `DELETE`、`SELECT INTO` 以及 `FETCH NEXT` 的宿主表（Visual COBOL 11.0 的 INSERT HRDBRHESQL0K、UPDATE HRDBRHESQL11、DELETE HRDBRHESQL0B、SELECT INTO HRDBRHESQL0T、FETCH HRDBRHESQL0I）。测试 `host_tables_through_odbc_hrdbrhesql0k`、`fetch_into_host_tables_through_odbc_hrdbrhesql0i`。带表的 `EXECUTE` 见下。
   - `INSERT` 和搜索式 `UPDATE` 或 `DELETE`“对每组数组元素执行一次”。`SQLERRD(3)` 是它们改变的行的总数。每组都是 SQL_NO_DATA 时为 100。
-  - 语句前的 `FOR :n` 是“处理的宿主数组元素的最大个数”（同上各页）：语句只处理这么多元素，发给驱动程序的语句不带它。大于宿主表的 `FOR` 处理表的全部元素，没有数据库时也一样。
+  - 语句前的 `FOR :n` 是“处理的宿主数组元素的最大个数”（同上各页）：语句只处理这么多元素，发给驱动程序的语句不带它。大于宿主表的 `FOR` 处理表的全部元素，对每个带 `FOR` 的语句都是如此：元素个数是各表的维数与 `FOR` 中最小的一个（ホスト配列，11.0 的 BKDBDBHOSTU002）。为 0 或更小时不处理任何行，而没有页面给出这时的 SQLCODE：这是点 `USQ103`，默认和 `measured` 下被拒绝，`unguaranteed` 下为 100 和 `02000`，`SQLERRD(3)` 为 0。两者在没有数据库时也一样。测试 `for_beyond_the_tables_and_of_zero_through_odbc_bkdbdbhostu002`、`for_larger_than_the_tables_bkdbdbhostu002_hrdbrhesql0t`、`for_of_zero_or_less_bkdbdbhostu002_usq103`。
   - `SELECT INTO` 找到的行数等于它处理的元素个数（表的大小和 `FOR` 中较小的一个）时填满这些元素；没有行是 100。页面给出的是表的大小、`FOR` 和找到的行数中最小的一个。
   - 点 `USQ085` 和 `USQ086`（没有值，见[手册未规定的行为](../../unspecified-behaviour.md)）：找到的行多于它处理的元素的 `SELECT INTO`，因为页面没有说明 `SQLWARN4` 和 +1 是否告知其余的行；找到的行较少但不为零的，因为没有页面给出其 SQLCODE（描述中的回答这时也需要 `sqlcode`）。在每个级别都被拒绝。
   - 点 `USQ087`：多组中的一组发生驱动程序错误，此时之前的各组已经执行。OpenESQL 把宿主表作为数组绑定（`PARAMARRAY`，默认，HRDBRHSQLO0V），所以由驱动程序决定是否执行其余各组，而没有页面给出这时的 SQLCODE 和 `SQLERRD(3)`。在每个级别都被拒绝。
   - `DELETE` 的 `SQLERRD(3)` 是“受影响的行数”（Visual COBOL 12.0 的 iaf1742952518103），因为它自己的页面没有说明。
-  - `FETCH NEXT`（唯一能放进表的 `FETCH`）逐行取得下面的行，个数等于它处理的元素个数。`SQLERRD(3)` 是它“实际取得的行数”，不含之前的 `FETCH` 语句的行。没有行是 100 和 `02000`，表保持原值。
+  - `FETCH NEXT`（唯一能放进表的 `FETCH`）逐行取得下面的行，个数等于它处理的元素个数。`SQLERRD(3)` 是它“实际取得的行数”，不含之前的 `FETCH` 语句的行。没有行是 100 和 `02000`，表保持原值。驱动程序在到达行尾时给出的警告不会被读取，程序也看不到它，因为点 `USQ089` 和 `USQ092` 会拒绝能显示它的情况。
   - 点 `USQ089`：取到了行但少于元素个数，无论是因为行已取完，还是在取到一些行之后驱动程序出错。在每个级别都被拒绝，在表得到任何值之前。
   - `USING` 中带表的已准备 `INSERT`、`UPDATE` 或 `DELETE` 的 `EXECUTE`，对表的每组元素各执行一次，组数为表的元素个数或 `FOR` 给出的个数，即“处理的宿主数组元素的最大个数”（EXECUTE，Visual COBOL 12.0 的 xhp1742952515067，11.0 的 HRDBRHESQL0G）。宿主数组用一条语句执行“多次 CALL、EXECUTE、INSERT 或 UPDATE 操作”（ホスト配列，11.0 的 BKDBDBHOSTU002）。`SQLERRD(3)`、100 和点 `USQ087` 与程序中直接写出的语句相同；只有一组且失败时是驱动程序的错误。测试 `execute_with_host_tables_through_odbc_xhp1742952515067`。
   - 在询问驱动程序之前被拒绝：返回结果集的已准备语句、或 `INSERT`、`UPDATE`、`DELETE` 以外的已准备语句的 `EXECUTE` 在 `USING` 中带表，以及其他语句（如尚未经 ODBC 实现的 `CALL`）的宿主表。

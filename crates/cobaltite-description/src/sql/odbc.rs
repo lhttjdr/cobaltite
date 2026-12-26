@@ -11,11 +11,115 @@
 use crate::Database;
 
 /// A diagnostic record of the driver: SQLSTATE, the native error, and the message.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Diagnostic {
     pub state: String,
     pub native: i32,
     pub message: String,
+    /// SQL_DIAG_ROW_NUMBER of a statement, from 1: SQL_NO_ROW_NUMBER -1 where the record is of no row, SQL_ROW_NUMBER_UNKNOWN
+    /// -2 where the driver cannot tell (SQLGetDiagField, ODBC 3 reference); `None` where the driver was not asked or has none.
+    pub row: Option<i64>,
+    /// SQL_DIAG_COLUMN_NUMBER, the column of the result set or the parameter, in the same way.
+    pub column: Option<i64>,
+}
+
+impl Diagnostic {
+    /// The record of the set or the row `k` (from 0) of host tables, which the driver executes or fetches by itself: OpenESQL
+    /// binds them as arrays, in which it is the row `k` + 1. A record without a row stays as it is.
+    pub fn of_row(self, k: usize) -> Diagnostic {
+        let row = self.row.map(|n| if n >= 1 { k as i64 + 1 } else { n });
+        Diagnostic { row, ..self }
+    }
+}
+
+/// The names which SET OPTION APPLICATION and HOST give, passed at each CONNECT after it (zao1742952516965 of Visual COBOL
+/// 12.0), without the spaces at the end of a host variable.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Client {
+    pub application: Option<String>,
+    pub host: Option<String>,
+}
+
+/// Why the names of [`Client`] do not go into a connection string.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum NoClient {
+    /// It has this keyword already: the point USQ102.
+    Twice(&'static str),
+    /// The driver of the server has no keyword for it: an error of the environment.
+    NotTaken(String),
+}
+
+/// The connection string `connection` with the names of SET OPTION APPLICATION and HOST, by the keywords which the driver of the
+/// server has for them:
+/// - SQL Server: APP and WSID ("DSN and Connection String Keywords and Attributes", ODBC Driver for SQL Server);
+/// - Db2: ClientApplName and ClientWrkStnName (the CLI/ODBC configuration keywords of Db2 11.5);
+/// - PostgreSQL: application_name of libpq by pqopt of psqlODBC ("psqlODBC Configuration Options"), and nothing for HOST;
+/// - MySQL: neither.
+///
+/// "The SET OPTION statement is not supported by all ODBC drivers" (zao1742952516965): a name which the program set and the
+/// driver cannot get is an error of the environment, not left out without a sign.
+pub fn with_client(connection: &str, server: crate::Server, client: &Client) -> Result<String, NoClient> {
+    use crate::Server::*;
+    let mut out = connection.to_string();
+    for (option, value) in [("APPLICATION", &client.application), ("HOST", &client.host)] {
+        let Some(value) = value else { continue };
+        let (keyword, value) = match (server, option) {
+            (SqlServer, "APPLICATION") => ("APP", value.clone()),
+            (SqlServer, _) => ("WSID", value.clone()),
+            (Db2, "APPLICATION") => ("ClientApplName", value.clone()),
+            (Db2, _) => ("ClientWrkStnName", value.clone()),
+            (PostgreSql, "APPLICATION") => ("pqopt", format!("application_name='{}'", value.replace('\\', "\\\\").replace('\'', "\\'"))),
+            _ => {
+                return Err(NoClient::NotTaken(format!(
+                    "the ODBC driver of the server of [database] has no keyword of the connection string for SET OPTION {option}: \"The SET OPTION statement is not supported by all ODBC drivers\" (zao1742952516965 of Visual COBOL 12.0)"
+                )))
+            }
+        };
+        if keywords(&out).iter().any(|k| k.eq_ignore_ascii_case(keyword)) {
+            return Err(NoClient::Twice(keyword));
+        }
+        if !out.is_empty() && !out.ends_with(';') {
+            out.push(';');
+        }
+        out.push_str(&format!("{keyword}={}", attribute(&value)));
+    }
+    Ok(out)
+}
+
+/// The keywords of a connection string, "attribute-keyword=attribute-value" with `;` between them, where a value in braces may
+/// have a `;` and `}}` for a `}` (SQLDriverConnect, ODBC 3 reference).
+fn keywords(connection: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut rest = connection;
+    while let Some((keyword, after)) = rest.split_once('=') {
+        out.push(keyword.trim().to_string());
+        let mut end = after.len();
+        let mut braced = false;
+        let mut chars = after.char_indices().peekable();
+        while let Some((i, c)) = chars.next() {
+            match c {
+                '{' if i == 0 => braced = true,
+                '}' if braced && chars.peek().is_some_and(|(_, c)| *c == '}') => {
+                    chars.next();
+                }
+                '}' if braced => braced = false,
+                ';' if !braced => {
+                    end = i + 1;
+                    break;
+                }
+                _ => {}
+            }
+        }
+        rest = &after[end..];
+    }
+    out
+}
+
+/// The literal at the end of a statement, as the value of SET OPTION is, without its quotes; `None` when it is not one.
+pub fn last_literal(text: &str) -> Option<String> {
+    let t = tokens(text);
+    let last = t.last().filter(|t| t.starts_with(['\'', '"']))?;
+    value(last, &|_| Err(String::new())).ok()
 }
 
 /// Why a call failed.
@@ -867,7 +971,7 @@ mod tests {
     /// error, are refused (fne1742952527671).
     #[test]
     fn first_error_message_of_sqlerror_hqm1742952528237() {
-        let d = |state: &str, message: &str| Diagnostic { state: state.into(), native: 0, message: message.into() };
+        let d = |state: &str, message: &str| Diagnostic { state: state.into(), message: message.into(), ..Diagnostic::default() };
         assert_eq!(error_of(&[]), Ok(None));
         let records = [d("23505", "duplicate"), d("42000", "second")];
         assert_eq!(error_of(&records), Ok(Some((-10000, &records[0]))));
@@ -879,11 +983,48 @@ mod tests {
         assert!(e.contains("diagnostic records, of SQLSTATE 01004, 00000, have no error") && e.contains("hqm1742952528237"), "{e}");
     }
 
+    /// The names of SET OPTION APPLICATION and HOST go into the connection string of CONNECT by the keywords of the driver of
+    /// each server, "not supported by all ODBC drivers" otherwise (zao1742952516965 of Visual COBOL 12.0); one which has the
+    /// keyword already is the point USQ102. With PostgreSQL the server gets it (`application_of_connect_through_odbc_zao1742952516965`
+    /// of cobaltite-interp).
+    #[test]
+    fn application_and_host_of_set_option_zao1742952516965() {
+        let client = |a: Option<&str>, h: Option<&str>| Client { application: a.map(Into::into), host: h.map(Into::into) };
+        let both = client(Some("My App"), Some("WS;1"));
+        assert_eq!(with_client("DSN=D", Server::SqlServer, &both), Ok("DSN=D;APP=My App;WSID={WS;1}".into()));
+        assert_eq!(with_client("DSN=D;", Server::Db2, &both), Ok("DSN=D;ClientApplName=My App;ClientWrkStnName={WS;1}".into()));
+        assert_eq!(with_client("DSN=D", Server::PostgreSql, &client(Some("It's"), None)), Ok("DSN=D;pqopt={application_name='It\\'s'}".into()));
+        for server in [Server::SqlServer, Server::Db2, Server::PostgreSql, Server::MySql] {
+            assert_eq!(with_client("DSN=D;app=X", server, &Client::default()), Ok("DSN=D;app=X".into()));
+        }
+        for (server, client, option) in [(Server::PostgreSql, client(None, Some("H")), "HOST"), (Server::MySql, client(Some("A"), None), "APPLICATION"), (Server::MySql, client(None, Some("H")), "HOST")] {
+            let Err(NoClient::NotTaken(why)) = with_client("DSN=D", server, &client) else { panic!("{server:?} {option}") };
+            assert!(why.contains(&format!("no keyword of the connection string for SET OPTION {option}")) && why.contains("zao1742952516965"), "{why}");
+        }
+        assert_eq!(with_client("DSN=D;app=X", Server::SqlServer, &both), Err(NoClient::Twice("APP")));
+        assert_eq!(with_client("DSN=D;Wsid = X", Server::SqlServer, &both), Err(NoClient::Twice("WSID")));
+        assert_eq!(with_client("DSN=D;PQOPT={x=1}", Server::PostgreSql, &client(Some("A"), None)), Err(NoClient::Twice("pqopt")));
+        // One in a value in braces is not a keyword.
+        assert_eq!(keywords("DSN=D;PWD={a;}}APP=b};UID=u"), ["DSN", "PWD", "UID"]);
+        assert_eq!(last_literal("SET OPTION APPLICATION='It''s'"), Some("It's".into()));
+        assert_eq!(last_literal("SET OPTION APPLICATION A"), None);
+    }
+
+    /// The row of a record where the driver executes one set of the elements of host tables after the other (ROW_NUMBER of GET
+    /// DIAGNOSTICS, "useful with multi-row operations such as insert statements using parameter arrays", ykl1742952515265 of
+    /// Visual COBOL 12.0).
+    #[test]
+    fn row_of_a_record_of_host_tables_ykl1742952515265() {
+        let of = |row| Diagnostic { row, column: Some(2), ..Diagnostic::default() }.of_row(3);
+        assert_eq!((of(Some(1)).row, of(Some(1)).column), (Some(4), Some(2)));
+        assert_eq!((of(Some(-2)).row, of(Some(-1)).row, of(None).row), (Some(-2), Some(-1), None));
+    }
+
     /// SQL_SUCCESS_WITH_INFO: +1 with the first warning of class 01; class IM and others refused
     /// (fne1742952527671).
     #[test]
     fn warning_of_success_with_info_fne1742952527671() {
-        let d = |state: &str, message: &str| Diagnostic { state: state.into(), native: 0, message: message.into() };
+        let d = |state: &str, message: &str| Diagnostic { state: state.into(), message: message.into(), ..Diagnostic::default() };
         assert_eq!(warning_of(&[]), Ok(None));
         assert_eq!(warning_of(&[d("00000", "")]), Ok(None));
         let records = [d("00000", ""), d("01004", "cut"), d("IM001", "no function")];

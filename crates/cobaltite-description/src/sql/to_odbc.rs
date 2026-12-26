@@ -4,8 +4,8 @@
 //! ROLLBACK, SET CONNECTION, SELECT INTO, INSERT, UPDATE, DELETE and the definitions, and the
 //! cursors of a query, with FETCH NEXT, PRIOR, FIRST and LAST of those which scroll; of dynamic SQL
 //! PREPARE, EXECUTE with host variables, EXECUTE IMMEDIATE and the cursors of prepared queries; and
-//! SET OPTION LOGINTIME and QUERYTIME, SET :h = CURRENT CONNECTION and CURRENT DATABASE, SET
-//! TRACELEVEL and GET DIAGNOSTICS. The others are refused.
+//! SET OPTION, SET :h = CURRENT CONNECTION and CURRENT DATABASE, SET TRACELEVEL and GET
+//! DIAGNOSTICS. The others are refused.
 
 use super::database::bound;
 use super::odbc::{self, Called, Changes, Column, ColumnKind, Concurrent, Connect, Diagnostic, OdbcError, Opening, Orientation, Param, Raw, Reset, Scrolling};
@@ -40,6 +40,9 @@ struct Record {
     code: Option<i32>,
     state: String,
     message: Option<String>,
+    /// SQL_DIAG_ROW_NUMBER and SQL_DIAG_COLUMN_NUMBER as the driver gave them ([`Diagnostic`]).
+    row: Option<i64>,
+    column: Option<i64>,
 }
 
 /// The statements of OpenESQL which need no connection ([`without_connection`]).
@@ -55,9 +58,6 @@ enum Unconnected {
     Henv,
     Bind,
 }
-
-/// The warning of SET TRACELEVEL 1 to 6, once in a run.
-const NO_TRACE: &str = "SET TRACELEVEL of OpenESQL writes no trace file: Cobaltite does not write its traces (dkf1742952517148 of Visual COBOL 12.0)";
 
 const INIT: &str = "INIT=PROT or INIT=P, which connects at the start with DB and PASS";
 
@@ -558,13 +558,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             // 0 and OFF turn the trace off, DEFAULT takes the level of the directive TRACELEVEL again, and 1 to 6 write to
             // a trace file (SET TRACELEVEL, dkf1742952517148). The traces are not written, as with the directive, which a warning
-            // tells where the program asks for one; nothing which the program gets depends on them.
+            // tells where the program asks for one (`asks_for_traces`); nothing which the program gets depends on them.
             Unconnected::TraceLevel => match &words(body)[2..] {
-                [level] if ["0", "OFF", "DEFAULT"].contains(&level.as_str()) => done(),
-                [level] if ["1", "2", "3", "4", "5", "6"].contains(&level.as_str()) => {
-                    super::warn(NO_TRACE);
-                    done()
-                }
+                [level] if ["0", "1", "2", "3", "4", "5", "6", "OFF", "DEFAULT"].contains(&level.as_str()) => done(),
                 _ => wrong(format!("not supported: SET TRACELEVEL with a level which is not 0 to 6, OFF or DEFAULT, those of its page (dkf1742952517148 of Visual COBOL 12.0): {text}")),
             },
             Unconnected::Henv => wrong(format!(
@@ -578,7 +574,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     /// SET OPTION (zao1742952516965 of Visual COBOL 12.0). LOGINTIME is the number of seconds which a CONNECT after it waits
     /// (its example sets it before CONNECT), QUERYTIME the one which a statement after it waits; 0 is no limit for both.
-    /// The driver keeps the time (SQL_ATTR_LOGIN_TIMEOUT, SQL_ATTR_QUERY_TIMEOUT). The others are not done yet.
+    /// The driver keeps the time (SQL_ATTR_LOGIN_TIMEOUT, SQL_ATTR_QUERY_TIMEOUT). APPLICATION and HOST, "the application name" and
+    /// "the host workstation name which is passed by OpenESQL ... when a CONNECT TO statement is executed", go into the
+    /// connection string of each CONNECT after it ([`odbc::with_client`]). Those of dates and times are read and set in
+    /// `Executing::sql`, as with the answers of a description.
     fn odbc_set_option(&mut self, s: &Sql<M::Place>, body: &str, values: &[(String, Option<String>)]) -> Done<()> {
         let text = short(&s.text);
         let w = words(body);
@@ -597,10 +596,25 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 None => wrong(format!("not supported: SET OPTION {name} with a value which is not a number of seconds, as its page has it (zao1742952516965 of Visual COBOL 12.0): {text}")),
             }
         };
+        // "The host variable must contain character values for APPLICATION or HOST".
+        let characters = || -> Done<String> {
+            let given = match value[..] {
+                [":", ..] if !s.uses.first().is_some_and(|h| self.is_number(h)) => values.first().and_then(|(_, v)| v.clone()).map(|v| v.trim_end().to_string()),
+                [":", ..] => None,
+                _ => odbc::last_literal(&s.text),
+            };
+            match given {
+                Some(v) => Ok(v),
+                None => wrong(format!("not supported: SET OPTION {name} with a value which is not a literal or a host variable with characters, as its page has it (zao1742952516965 of Visual COBOL 12.0): {text}")),
+            }
+        };
         match name {
             "LOGINTIME" => self.session.odbc_waits.login = Some(seconds()?),
             "QUERYTIME" => self.session.odbc_waits.query = Some(seconds()?),
-            _ => return wrong(format!("not supported with a database through ODBC yet: SET OPTION {name}, which is not LOGINTIME or QUERYTIME (zao1742952516965 of Visual COBOL 12.0): {text}")),
+            "APPLICATION" => self.session.odbc_client.application = Some(characters()?),
+            "HOST" => self.session.odbc_client.host = Some(characters()?),
+            "DATE" | "TIME" | "DATEDELIM" | "TIMEDELIM" | "TSTAMPSEP" | "DETECTDATE" => return Ok(()),
+            _ => return wrong(format!("not supported: SET OPTION {name}, which its page does not have (zao1742952516965 of Visual COBOL 12.0): {text}")),
         }
         let waits = self.session.odbc_waits;
         if let Some(db) = self.session.odbc.as_mut() {
@@ -652,12 +666,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let mut records = Vec::new();
         for d in given {
             let (state, message) = (d.state.clone(), Some(d.message.clone()));
+            let (row, column) = (d.row, d.column);
             records.push(match odbc::sqlcode_of(&d.state) {
-                None => Record { code: None, state, message },
+                None => Record { code: None, state, message, row, column },
                 Some(code) => {
                     let mut ending = Ending { code, state: Some(state), message, ..Ending::default() };
                     self.map_errors(s, &mut ending)?;
-                    Record { code: Some(ending.code), state: ending.state.unwrap_or_default(), message: ending.message }
+                    Record { code: Some(ending.code), state: ending.state.unwrap_or_default(), message: ending.message, row, column }
                 }
             });
         }
@@ -686,7 +701,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         } else if given.is_empty() && ending.code == 0 && ending.state.as_deref().is_none_or(|s| s == "00000") && ending.warnings.is_empty() && !self.truncated {
             // "In most cases when a statement executes successfully, only one record is generated"; the others which the page
             // names are those of truncation, of NULL without an indicator, and of the messages of a stored procedure.
-            Ok(vec![Record { code: Some(0), state: "00000".into(), message: None }])
+            Ok(vec![Record { code: Some(0), state: "00000".into(), message: None, row: None, column: None }])
         } else {
             Err("the records of a statement whose SQLCODE is not 0 and not that of a record of the driver")
         };
@@ -698,7 +713,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// diagnostic information is available for execution of GET DIAGNOSTICS statements". It "has no effect on the SQLCA or
     /// SQLSTATE, SQLCODE", so nothing but its host variables gets a value. Where the page does not say what it gives, the
     /// point USQ092, refused before a host variable gets anything; MESSAGE_TEXT of a statement which ended well, which the
-    /// example of the page reads, is the point USQ094, which can be accepted as spaces.
+    /// example of the page reads, is the point USQ094, which can be accepted as spaces. ROW_NUMBER, DB2_ROW_NUMBER and
+    /// COLUMN_NUMBER are what the driver gives (SQL_DIAG_ROW_NUMBER, SQL_DIAG_COLUMN_NUMBER); where it gives none, the point
+    /// USQ101, which can be accepted as the numbers which ODBC has for that.
     pub(super) fn odbc_diagnostics(&mut self, s: &Sql<M::Place>) -> Done<()> {
         let text = short(&s.text);
         let page = "ykl1742952515265 of Visual COBOL 12.0";
@@ -747,7 +764,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         } else {
             None
         };
-        let (mut row, mut noticed) = (Vec::new(), None);
+        let (mut row, mut noticed) = (Vec::new(), Vec::new());
         for (item, h) in items.into_iter().zip(&s.into) {
             let number = |n: i64| Cell::Value(Value::Number(Decimal::new(n as i128, 0)));
             let cell = match (item, record) {
@@ -770,7 +787,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     Some(m) => Cell::Value(Value::Text(m.clone())),
                     None => match self.decide("USQ094") {
                         Ok(Decision::Accept { notice, .. }) => {
-                            noticed = Some(notice);
+                            noticed.push(notice);
                             Cell::Value(Value::Text(" ".into()))
                         }
                         decision => {
@@ -779,7 +796,24 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         }
                     },
                 },
-                ("DB2_ROW_NUMBER" | "DB2_ROW_NUMER" | "ROW_NUMBER" | "COLUMN_NUMBER", Some(_)) => return refuse(&format!("{item} of GET DIAGNOSTICS ({page})")),
+                // "The row number associated with the diagnostic record", "The column or parameter number associated with the
+                // diagnostic record".
+                ("DB2_ROW_NUMBER" | "DB2_ROW_NUMER" | "ROW_NUMBER" | "COLUMN_NUMBER", Some(r)) => {
+                    let given = if item == "COLUMN_NUMBER" { r.column } else { r.row };
+                    match given.filter(|n| *n >= 1) {
+                        Some(n) => number(n),
+                        None => match self.decide("USQ101") {
+                            Ok(Decision::Accept { notice, .. }) => {
+                                noticed.push(notice);
+                                number(given.filter(|n| *n == NUMBER_UNKNOWN).unwrap_or(NO_NUMBER))
+                            }
+                            decision => {
+                                let place = format!("not supported: GET DIAGNOSTICS for {item} of a record for which there is no such number, as its page does not say what it gives then ({page}): {text}");
+                                return wrong(refused_at(decision, place));
+                            }
+                        },
+                    }
+                }
                 _ => return wrong(format!("not supported: {item} of GET DIAGNOSTICS, which its page does not have there ({page}): {text}")),
             };
             // "This must be retrieved into a numeric host variable" for the numbers, "into a PIC X(n) host variable, where n can
@@ -795,8 +829,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             row.push(self.fitted_cell(s, h, &cell)?.map_or(cell, |(cut, _)| cut));
         }
         self.put_row(s, None, &row)?;
-        if let Some(notice) = noticed {
-            cobaltite_rules::unspecified::note(&notice);
+        for notice in &noticed {
+            cobaltite_rules::unspecified::note(notice);
         }
         self.seen = Some(Seen { dynamic: None, executes: None, values, code: None, partial: false, ending: None });
         // WHENEVER goes by how the last statement ended, and SQLCODE is still that of the statement before this one: only
@@ -1010,6 +1044,18 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if self.odbc().has(&name) {
                     return self.own_code(s, -19707, "Duplicate connection name");
                 }
+                // The names of SET OPTION APPLICATION and HOST; where the connection string has one already, no page says which
+                // is passed: the point USQ102.
+                let connection = match odbc::with_client(&connection, d.server, &self.session.odbc_client) {
+                    Ok(c) => c,
+                    Err(odbc::NoClient::Twice(keyword)) => {
+                        let place = format!(
+                            "not supported: CONNECT with {keyword} in the connection string after SET OPTION APPLICATION or HOST, which gives it another, as no page says which of them is passed to the data source (SET OPTION, zao1742952516965 of Visual COBOL 12.0; CONNECT, bcj1764777205979): {text}"
+                        );
+                        return wrong(refused_at(self.decide("USQ102"), place));
+                    }
+                    Err(odbc::NoClient::NotTaken(why)) => return wrong(format!("{why}: {text}")),
+                };
                 let connected = self.odbc().connect(&name, &connection, s.open_esql.unwrap_or_default().commits_each());
                 match connected {
                     Ok((out, called)) => {
@@ -1328,7 +1374,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     /// An error of OpenESQL itself, whose page gives no SQLSTATE (SQLCODE Values,
     /// hqm1742952528237).
-    fn own_code(&self, s: &Sql<M::Place>, code: i32, message: &str) -> Done<Answer> {
+    pub(super) fn own_code(&self, s: &Sql<M::Place>, code: i32, message: &str) -> Done<Answer> {
         if self.program.uses.state {
             return wrong(format!("not supported: SQLSTATE after SQLCODE {code}, \"{message}\", for which the page gives no SQLSTATE (hqm1742952528237 of the messages of Visual COBOL 12.0): {}", short(&s.text)));
         }
@@ -1707,7 +1753,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             while rows.len() <= n {
                 match db.fetch(SELECTED) {
                     Ok((Some(row), called)) => {
-                        warnings.extend(called.warnings);
+                        let k = rows.len();
+                        warnings.extend(called.warnings.into_iter().map(|d| d.of_row(k)));
                         rows.push(row);
                     }
                     Ok((None, _)) => break,
@@ -1778,7 +1825,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             };
             match fetched {
                 Ok((Some(row), called)) => {
-                    warnings.extend(called.warnings);
+                    let k = rows.len();
+                    warnings.extend(called.warnings.into_iter().map(|d| d.of_row(k)));
                     rows.push(row);
                 }
                 Ok((None, _)) => break,
@@ -1856,7 +1904,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     changed |= !c.no_data && c.rows.is_some_and(|n| n > 0);
                     total += if c.no_data { 0 } else { c.rows.unwrap_or(0) };
                     no_data &= c.no_data;
-                    warnings.extend(c.warnings);
+                    warnings.extend(c.warnings.into_iter().map(|d| d.of_row(k)));
                 }
                 Err(e) if n == 1 => {
                     self.after_written(w, Err(&e));
@@ -1884,6 +1932,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         Ok(answer)
     }
 }
+
+/// SQL_NO_ROW_NUMBER and SQL_NO_COLUMN_NUMBER of ODBC, "not associated with" a row or a column (SQLGetDiagField, ODBC 3
+/// reference): what USQ101 accepts for a record which is not the driver's.
+const NO_NUMBER: i64 = -1;
+
+/// SQL_ROW_NUMBER_UNKNOWN and SQL_COLUMN_NUMBER_UNKNOWN: the driver cannot tell the row or the column.
+const NUMBER_UNKNOWN: i64 = -2;
 
 /// The host variables of USING of a statement, without that of FOR, which the lowering puts last
 /// (`sql_statement` of cobaltite-ir).
@@ -2095,12 +2150,12 @@ mod tests {
     /// class IM has none, which is the point USQ092. psqlODBC gives no such record, so it is pinned here.
     #[test]
     fn sqlcode_of_a_diagnostic_record_ykl1742952515265() {
-        let code = |state: &str| code_of(&Record { code: odbc::sqlcode_of(state), state: state.into(), message: None });
+        let code = |state: &str| code_of(&Record { code: odbc::sqlcode_of(state), state: state.into(), message: None, row: None, column: None });
         assert_eq!(code("42P01"), Ok(-10000));
         assert_eq!(code("01004"), Ok(1));
         assert_eq!(code("IM006"), Err("the SQLCODE of a record with the SQLSTATE IM006, which has none (fne1742952527671)".into()));
         // ERRORMAP "also applies to GET DIAGNOSTICS" (rzl1742952189757), by the SQLCODE, which class IM does not have.
-        let records = |state: &str| [Diagnostic { state: "42P01".into(), native: 0, message: "No".into() }, Diagnostic { state: state.into(), native: 0, message: "No".into() }];
+        let records = |state: &str| ["42P01", state].map(|s| Diagnostic { state: s.into(), message: "No".into(), ..Diagnostic::default() });
         assert_eq!(unmappable(&records("IM006"), false), None);
         assert_eq!(unmappable(&records("42000"), true), None);
         assert_eq!(unmappable(&records("IM006"), true), Some("the records of a statement of which one has an SQLSTATE of class IM, so no SQLCODE for ERRORMAP to look for"));

@@ -15,7 +15,7 @@ fn policy(argument: &str) -> Policy {
     p
 }
 
-/// The 67 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
+/// The 73 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
 /// the database answers, MF for OpenESQL of Micro Focus, IBM for Db2. Only the nine of ORACLE can be
 /// measured, on Oracle Database Free (Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16: LOB OPEN of a
 /// LOB or BFILE open already, a BFILE read without OPEN; 19c, 6.1.3.2 GUID-EDB24807: a longer value
@@ -26,9 +26,9 @@ fn policy(argument: &str) -> Policy {
 fn sql_points_and_their_scopes() {
     let codes: Vec<(&str, &str)> = sql_points().iter().map(|p| (p.code.as_str(), p.scope.as_str())).collect();
     let of = |scope: &str| codes.iter().filter(|(_, s)| *s == scope).map(|(c, _)| *c).collect::<Vec<_>>();
-    assert_eq!(codes.len(), 67);
+    assert_eq!(codes.len(), 73);
     assert_eq!(of("ORACLE"), ["USQ006", "USQ007", "USQ008", "USQ051", "USQ056", "USQ060", "USQ061", "USQ062", "USQ068"]);
-    assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047", "USQ055", "USQ058", "USQ059", "USQ063", "USQ064", "USQ065", "USQ072", "USQ074", "USQ075", "USQ079", "USQ081", "USQ082", "USQ083", "USQ084", "USQ085", "USQ086", "USQ087", "USQ088", "USQ089", "USQ090", "USQ091", "USQ092", "USQ094"]);
+    assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047", "USQ055", "USQ058", "USQ059", "USQ063", "USQ064", "USQ065", "USQ072", "USQ074", "USQ075", "USQ079", "USQ081", "USQ082", "USQ083", "USQ084", "USQ085", "USQ086", "USQ087", "USQ088", "USQ089", "USQ090", "USQ091", "USQ092", "USQ094", "USQ098", "USQ099", "USQ100", "USQ101", "USQ102", "USQ103"]);
     assert_eq!(of("IBM"), ["USQ029"]);
     assert_eq!(of("SQL").len(), 30);
     assert_eq!(of("SQL").last(), Some(&"USQ093"));
@@ -49,12 +49,12 @@ fn sql_points_and_their_scopes() {
     }
 }
 
-/// No point of EXEC SQL but USQ006 to USQ008, USQ051, USQ052, USQ054, USQ055 to USQ059, USQ060 to USQ062, USQ063, USQ064, USQ067, USQ068, USQ072, USQ074, USQ075, USQ076, USQ077, USQ079, USQ080 and USQ094 (below) has values yet, so no level accepts one:
+/// No point of EXEC SQL but USQ006 to USQ008, USQ051, USQ052, USQ054, USQ055 to USQ059, USQ060 to USQ062, USQ063, USQ064, USQ067, USQ068, USQ072, USQ074, USQ075, USQ076, USQ077, USQ079, USQ080, USQ094, USQ098, USQ099, USQ101 and USQ103 (below) has values yet, so no level accepts one:
 /// refuse is the default, measured has no source (SQL, MF, IBM) or no measured value (ORACLE), and
 /// unguaranteed no choice.
 #[test]
 fn sql_points_are_refused_at_every_level() {
-    for p in sql_points().into_iter().filter(|p| !["USQ006", "USQ007", "USQ008", "USQ051", "USQ052", "USQ054", "USQ055", "USQ056", "USQ057", "USQ058", "USQ059", "USQ060", "USQ061", "USQ062", "USQ063", "USQ064", "USQ067", "USQ068", "USQ072", "USQ074", "USQ075", "USQ076", "USQ077", "USQ079", "USQ080", "USQ094"].contains(&p.code.as_str())) {
+    for p in sql_points().into_iter().filter(|p| !["USQ006", "USQ007", "USQ008", "USQ051", "USQ052", "USQ054", "USQ055", "USQ056", "USQ057", "USQ058", "USQ059", "USQ060", "USQ061", "USQ062", "USQ063", "USQ064", "USQ067", "USQ068", "USQ072", "USQ074", "USQ075", "USQ076", "USQ077", "USQ079", "USQ080", "USQ094", "USQ098", "USQ099", "USQ101", "USQ103"].contains(&p.code.as_str())) {
         assert!(p.values.is_empty() && p.levels().is_empty(), "{}", p.code);
         let why = |argument: Option<&str>| match registry().decide(&p.code, &argument.map(policy).unwrap_or_default()) {
             Decision::Refuse(r) => {
@@ -544,4 +544,60 @@ fn openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t() {
             }
         }
     }
+}
+
+/// The points of the rest of SET OPTION and GET DIAGNOSTICS of OpenESQL (ledger T0637) and of FOR (T0601): the scope of
+/// SET OPTION of dates and times (USQ098) and its DEFAULT and TIME EXTERNAL (USQ099, USQ100; SET OPTION, zao1742952516965 of
+/// Visual COBOL 12.0), ROW_NUMBER and COLUMN_NUMBER where there is none (USQ101; GET DIAGNOSTICS, ykl1742952515265),
+/// APPLICATION or HOST which the connection string has too (USQ102; CONNECT, bcj1764777205979), and FOR of 0 or less, which
+/// processes no rows (USQ103; ホスト配列, BKDBDBHOSTU002 of Visual COBOL 11.0). Refused by default; `measured` has no source
+/// (scope MF); `unguaranteed` takes the value here, with a notice, or has no choice. The places are tested in
+/// crates/cobaltite-interp/tests/sql/cases.rs (`set_option_in_another_source_file_zao1742952516965_usq098`,
+/// `set_option_of_dates_refused_zao1742952516965_usq099_usq100`, `get_diagnostics_without_a_connection_through_odbc_ykl1742952515265`,
+/// `application_of_connect_through_odbc_zao1742952516965`, `for_of_zero_or_less_bkdbdbhostu002_usq103`).
+#[test]
+fn options_diagnostics_and_for_of_openesql_zao1742952516965_bkdbdbhostu002() {
+    for (code, value, page) in [
+        ("USQ098", Some("source-file"), "zao1742952516965"),
+        ("USQ099", Some("directive"), "zao1742952516965"),
+        ("USQ100", None, "lnr1742952483182"),
+        ("USQ101", Some("odbc"), "ykl1742952515265"),
+        ("USQ102", None, "bcj1764777205979"),
+        ("USQ103", Some("100"), "BKDBDBHOSTU002"),
+    ] {
+        let at = |level: &str| registry().decide(code, &policy(&format!("{code}={level}")));
+        for (decision, why) in [(registry().decide(code, &Policy::default()), Why::Refused), (at("measured"), Why::NoSource)] {
+            match decision {
+                Decision::Refuse(r) => {
+                    assert_eq!(r.why, why, "{code}: {}", r.text);
+                    assert!(r.text.contains(page), "{code}: {}", r.text);
+                }
+                d => panic!("{code} is accepted: {d:?}"),
+            }
+        }
+        match (at("unguaranteed"), value) {
+            (Decision::Accept { value, notice }, Some(expected)) => {
+                assert_eq!(value, expected, "{code}");
+                assert!(notice.text.contains("which no manual guarantees"), "{code}: {}", notice.text);
+            }
+            (Decision::Refuse(r), None) => assert_eq!(r.why, Why::NoChoice, "{code}: {}", r.text),
+            (d, _) => panic!("{code} at unguaranteed: {d:?}"),
+        }
+    }
+}
+
+/// Every point of the registry has a row in docs/unspecified-inventory.tsv, with the place which asks for it: under its
+/// code, or under the one which was proposed for it, whose status names it, as "registered as UAR001"
+/// (docs/unspecified-behaviour.md, "Inventory").
+#[test]
+fn every_point_has_a_row_in_the_inventory() {
+    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/unspecified-inventory.tsv");
+    let text = std::fs::read_to_string(&file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
+    let rows: Vec<Vec<&str>> = text.lines().filter(|l| !l.starts_with('#')).skip(1).map(|l| l.split('\t').collect()).collect();
+    for row in &rows {
+        assert!(row.len() == 6 && !row[4].is_empty(), "{row:?}");
+    }
+    let is_of = |row: &[&str], code: &str| row[0] == code || row[3].split_once(" as ").is_some_and(|(_, to)| to.starts_with(code));
+    let missing: Vec<&str> = registry().points().map(|p| p.code.as_str()).filter(|c| !rows.iter().any(|r| is_of(r, c))).collect();
+    assert!(missing.is_empty(), "no row in {} for {missing:?}", file.display());
 }

@@ -94,6 +94,18 @@ sets = { DEPT = "SALES" }
 - `DETECTDATE=SQLTYPE` は `SQLTYPE` のホスト変数だけのもので、それらはもうこれに依存しません。
 - `DETECTDATE=SERVER` は、どのホスト変数が日付や時刻の列に対応するかをデータベースに尋ねるので拒否します。
 
+### 日付と時刻の SET OPTION
+
+`SET OPTION DATE`、`TIME`、`DATEDELIM`、`TIMEDELIM`、`TSTAMPSEP`、`DETECTDATE` は、同じ名前の指令のオプションを、そのあとに実行する文に設定します。記述ファイルの答えでも、ODBC によるデータベースでも同じで、`=` はあってもなくてもかまいません（SET OPTION、Visual COBOL 12.0 の zao1742952516965）。答えを使うときは Java でも同じです。
+
+- 記述ファイルの答えでは、この文もほかの文と同じように、たとえば `other-sql` から SQLCODE を得ます。エラーで終わった文は何も設定しません。
+- 値は指令のものです。`DATE` と `TIME` は `ODBC`、`ISO`、`USA`、`EUR`、`JIS`、`DATEDELIM`、`TIMEDELIM`、`TSTAMPSEP` は引用符（`''''` か `"'"`）も含む 1 文字、`DETECTDATE` は `CLIENT` と `OFF` です。設定した区切り文字は、形式が変わっても残ります（DATEDELIM、erg1742952523196）。
+- どのソース ファイルに効くかは点 `USQ098` です。別のソース ファイルの文が受け取るか送る日付、時刻、タイムスタンプがそれによって変わるときは、既定と `measured` では拒否します。`unguaranteed` では指令と同じく、自分のソース ファイルだけに効きます。
+- `DEFAULT` は既定の形式です。指令が別の形式を示しているとき、それに戻るかどうかは点 `USQ099` で、既定と `measured` では拒否し、`unguaranteed` では指令の形式にします。
+- `TIME EXTERNAL` は `TIME` のページにないので（lnr1742952483182）点 `USQ100` で、どのレベルでも拒否します。`DATE EXTERNAL`（Oracle の形式、gxg1742952483267）、`DETECTDATE SERVER`、これらのオプションでのホスト変数（ページはほかのオプションにだけ認めています）も拒否します。
+- `PREPARE` か `EXECUTE IMMEDIATE` のテキストの中の `SET OPTION` は、どのオプションでも、未対応として拒否します。答えを探す前、ドライバーに尋ねる前です。静的な文としてだけ実行します。
+- テスト `set_option_of_dates_and_times_zao1742952516965`、`set_option_of_dates_refused_zao1742952516965_usq099_usq100`、`set_option_in_another_source_file_zao1742952516965_usq098`。
+
 ## エラー マップ
 
 `ERRORMAP=NAME` があると、0 以外の SQLCODE か `00000` 以外の SQLSTATE で終わった文は、その SQLCODE、SQLSTATE、メッセージを `error-maps` のエラー マップ `NAME` から得ます。名前は書いたとおりに大文字と小文字を区別します（GUID-E6B632EE、GUID-7736738D）。`WHENEVER` は新しい SQLCODE を見ます。
@@ -299,15 +311,22 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
   - 名前のない接続は `DEFAULT` です："If db_name is omitted, DEFAULT is assumed"。同じ名前の 2 つ目は -19707、"Duplicate connection name"、ない接続の `RESET` は -19702、どの `CONNECT` よりも前、または "after all connections have been disconnected" のときの文は -19701 です（hqm1742952528237）。
   - 接続が要る文はすべて -19701 になります。`CALL` のようにまだ ODBC 経由でできない文も、ホスト テーブルの有無にかかわらず同じです。準備されていない文の `EXECUTE`、`DESCRIBE`、`OPEN` も、その `PREPARE` が -19701 なので同じです。プログラムは続くので、`SQLCODE` を調べるか `WHENEVER SQLERROR` が必要です。接続のない `DISCONNECT` は、`RESET` と同じく -19702 です。テスト `statements_without_a_connection_through_odbc_hqm1742952528237`。
   - -19701 が誤りか推測になる文は接続を必要としません。できるものは、接続の有無にかかわらず SQLCODE が 0 です。テスト `statements_which_need_no_connection_through_odbc_zao1742952516965`、`options_and_information_through_odbc_zao1742952516965_dvh1742952516867`。
-    - `SET OPTION LOGINTIME` と `QUERYTIME`：秒数で、0 は無制限です。リテラルかホスト変数で、`=` はあってもなくてもかまいません（SET OPTION、zao1742952516965）。`LOGINTIME` はそのあとの各 `CONNECT` の `SQL_ATTR_LOGIN_TIMEOUT`、`QUERYTIME` はそのあとの各文の `SQL_ATTR_QUERY_TIMEOUT` です。それより長くかかる文はドライバーのエラー、-10000 になります。`SET OPTION LOGINTIME` がなければ、`CONNECT` はページが既定とする 10 秒待ちます。それを受け付けないドライバーでは、ドライバーの時間のまま続けます。プログラムが設定した時間をそのとおりに受け付けないドライバー（"not supported by all ODBC drivers"）では、それを必要とする文でエラーになり、実行が終わります（psqlODBC はどちらも受け付けます。テスト `set_option_not_taken_by_the_driver_zao1742952516965`）。`APPLICATION`、`HOST`、`DATE`、`TIME`、`DATEDELIM`、`TIMEDELIM`、`TSTAMPSEP`、`DETECTDATE` はまだなく、拒否します。
+    - `SET OPTION LOGINTIME` と `QUERYTIME`：秒数で、0 は無制限です。リテラルかホスト変数で、`=` はあってもなくてもかまいません（SET OPTION、zao1742952516965）。ほかのオプションは次の各項にあります。`LOGINTIME` はそのあとの各 `CONNECT` の `SQL_ATTR_LOGIN_TIMEOUT`、`QUERYTIME` はそのあとの各文の `SQL_ATTR_QUERY_TIMEOUT` です。それより長くかかる文はドライバーのエラー、-10000 になります。`SET OPTION LOGINTIME` がなければ、`CONNECT` はページが既定とする 10 秒待ちます。それを受け付けないドライバーでは、ドライバーの時間のまま続けます。プログラムが設定した時間をそのとおりに受け付けないドライバー（"not supported by all ODBC drivers"）では、それを必要とする文でエラーになり、実行が終わります（psqlODBC はどちらも受け付けます。テスト `set_option_not_taken_by_the_driver_zao1742952516965`）。
+    - `SET OPTION APPLICATION` と `HOST`：アプリケーションとワークステーションの名前で、「CONNECT TO 文の実行時に OpenESQL がデータ ソースに渡す」ものです。リテラルか文字のホスト変数で書きます。そのあとの各 `CONNECT` が、ドライバーのキーワードで渡します。
+      - SQL Server は `APP` と `WSID`、Db2 は `ClientApplName` と `ClientWrkStnName`、PostgreSQL は `APPLICATION` を `pqopt` の `application_name` で渡します。
+      - PostgreSQL には `HOST` のキーワードがなく、MySQL にはどちらもありません。`CONNECT` で、そのことを述べるエラーになって実行が終わります（"not supported by all ODBC drivers"）。
+      - 接続文字列にすでにそのキーワードがあるのは点 `USQ102` で、どのレベルでも拒否します。
+      - テスト `application_of_connect_through_odbc_zao1742952516965`（PostgreSQL）、`application_and_host_of_set_option_zao1742952516965`（各サーバーのキーワード）。
+    - `SET OPTION DATE`、`TIME`、`DATEDELIM`、`TIMEDELIM`、`TSTAMPSEP`、`DETECTDATE`：データベースがないときと同じです。[日付と時刻の SET OPTION](#日付と時刻の-set-option) を参照してください。テスト `dates_by_set_option_and_row_numbers_through_odbc_zao1742952516965_ykl1742952515265`。
     - `SET :h = CURRENT CONNECTION` は現在の接続の名前を `CONNECT` に書いたとおりに返し、名前がなければ `DEFAULT` です。`SET :h = CURRENT DATABASE` は `DB2`、`SQLSERVER`、`POSTGRESQL`、`kind = "mysql"` なら `OTHER` を返します。接続がなければどちらも `NONE` です（SET host_variable、dvh1742952516867）。ホスト変数は標識変数のない `PIC X(n)` です。`SET :h = OPTION ...` は、ホスト変数が何を受け取るかをページが述べていないため点 `USQ091` で、どのレベルでも拒否します。テスト `set_host_variable_to_option_through_odbc_dvh1742952516867`。
-    - `SET TRACELEVEL` の 0〜6、`OFF`、`DEFAULT`（dkf1742952517148）：指令 `TRACELEVEL` と同じく、トレースは書きません。トレースを求める 1〜6 は、実行ごとに 1 回警告します（`run --json` では `run.sql.not-done`）。コンパイルしたプログラムも同じです。テスト `sql-tracelevel-mf`（apps/cobaltite-cli/tests/compile）、`traces_of_openesql_are_a_warning_of_run_dkf1742952517148`。
+    - `SET TRACELEVEL` の 0〜6、`OFF`、`DEFAULT`（dkf1742952517148）：指令 `TRACELEVEL` と同じく、トレースは書きません。トレースを求める 1〜6 は、実行ごとに 1 回警告します（`run --json` では `run.sql.not-done`）。コンパイルしたプログラムも、記述ファイルの答えを使うときも同じです。テスト `sql-tracelevel-mf` と `sql-tracelevel-answers-mf`（apps/cobaltite-cli/tests/compile）、`traces_of_openesql_are_a_warning_of_run_dkf1742952517148`、`set_tracelevel_with_answers_dkf1742952517148`。
     - `GET HENV`（tmr1742952515452、ハンドルはプログラム自身が ODBC を呼び出すためのもの）と `BIND CONNECTION`（Enterprise Developer 12.0 の oyt1742952487615、JDBC の接続を共有する）は拒否します。
   - `GET DIAGNOSTICS` は、`GET DIAGNOSTICS` 自身を除く最後の文について答え、"has no effect on the SQLCA or SQLSTATE, SQLCODE" です（ykl1742952515265）。ページは Windows だけのものとしますが、どのプラットフォームでも実行します。テスト `get_diagnostics_without_a_connection_through_odbc_ykl1742952515265`、`get_diagnostics_through_odbc_ykl1742952515265`。
     - `ROW_COUNT` は `INSERT`、`UPDATE`、`DELETE` が変えた行、または `FETCH` が返した行の数です。
     - `NUMBER` と、`CONDITION n` での `RETURNED_SQLCODE`、`DB2_RETURNED_SQLCODE`、`RETURNED_SQLSTATE`、`MESSAGE_TEXT` は、エラーか警告のあとではドライバーのレコードのものです。正常に終わった文のあとではレコードは 1 つで、0 と `00000` です。その `MESSAGE_TEXT` は点 `USQ094` で、既定では拒否し、`unguaranteed` では警告を出して空白にします。
     - `ERRORMAP` は SQLCA と同じようにドライバーの各レコードを変え、`~` は `MESSAGE_TEXT` を空白にします（SQL Error Mapping、rzl1742952189757）。
-    - `ROW_NUMBER`、`DB2_ROW_NUMBER`、`COLUMN_NUMBER` はまだなく、拒否します。ページが定めていないところは、前の文が満たした条件についてのそのあとの `WHENEVER` も含めて点 `USQ092` で（[未規定の動作](../../unspecified-behaviour.md#exec-sql-の点)）、どのレベルでも拒否します。
+    - `ROW_NUMBER`、`DB2_ROW_NUMBER`、`COLUMN_NUMBER` はレコードの行と列で、ドライバーのものです（`SQL_DIAG_ROW_NUMBER`、`SQL_DIAG_COLUMN_NUMBER`）。組ごとに実行するホスト テーブルでは、行は要素の番号です。行や列のないレコードは点 `USQ101` で、既定と `measured` では拒否し、`unguaranteed` では ODBC の数（なければ -1、わからなければ -2）を警告とともに返します。
+    - ページが定めていないところは、前の文が満たした条件についてのそのあとの `WHENEVER` も含めて点 `USQ092` で（[未規定の動作](../../unspecified-behaviour.md#exec-sql-の点)）、どのレベルでも拒否します。
   - ほかの接続が開いたまま現在の接続を `RESET` したとき、どの接続が現在の接続になるのか、なるものがあるのかを述べるページはありません。そのときの文と、現在の接続の `RESET` は、`SET CONNECTION` が接続を選ぶまで拒否します（下記）。
   - `RESET` はその接続のカーソルを閉じます。そのカーソルの `FETCH` と `CLOSE` は、`COMMIT` の後と同じく拒否します。
   - これらのページは -19701、-19702、-19707 の SQLSTATE を示さないので、その後で SQLSTATE を読むプログラムは拒否します。
@@ -335,12 +354,12 @@ cargo の機能 `odbc` があり、`[database]` が ODBC の種類のとき、�
 - `INSERT`、`UPDATE`、`DELETE`、`CREATE`、`DROP`、`ALTER`、`GRANT`、`REVOKE`、`TRUNCATE` は書かれたとおりに、ホスト変数ごとに `?` にして渡します。`SQLERRD(3)` には `INSERT`、`UPDATE`、`DELETE` が変えた行数が入ります。1 行も変えないもの（ODBC の SQL_NO_DATA）は 100 と `02000` です："No rows were processed"（hqm1742952528237）。テスト `sqlcode_of_the_driver_through_odbc_fne1742952527671`。
 - `INSERT`、探索 `UPDATE` と `DELETE`、`SELECT INTO`、`FETCH NEXT` のホスト テーブル（Visual COBOL 11.0 の INSERT HRDBRHESQL0K、UPDATE HRDBRHESQL11、DELETE HRDBRHESQL0B、SELECT INTO HRDBRHESQL0T、FETCH HRDBRHESQL0I）。テスト `host_tables_through_odbc_hrdbrhesql0k`、`fetch_into_host_tables_through_odbc_hrdbrhesql0i`。テーブルを持つ `EXECUTE` は下にあります。
   - `INSERT` と探索 `UPDATE`、`DELETE` は「配列要素セットごとに 1 回ずつ実行」されます。`SQLERRD(3)` には変えた行の合計が入ります。すべてのセットが SQL_NO_DATA なら 100 です。
-  - 文の前の `FOR :n` は「処理されるホスト配列要素の最大数」です（同じ各ページ）。文はその数の要素を処理し、ドライバーにはそれを除いた文を送ります。ホスト テーブルより大きい `FOR` は、データベースがないときと同じく、テーブルのすべての要素を処理します。
+  - 文の前の `FOR :n` は「処理されるホスト配列要素の最大数」です（同じ各ページ）。文はその数の要素を処理し、ドライバーにはそれを除いた文を送ります。ホスト テーブルより大きい `FOR` は、`FOR` のあるどの文でも、テーブルのすべての要素を処理します。要素の数は、各テーブルの次元と `FOR` のうち最小のものです（ホスト配列、11.0 の BKDBDBHOSTU002）。0 以下なら行を処理しませんが、そのときの SQLCODE を示すページはありません。これは点 `USQ103` で、既定と `measured` では拒否し、`unguaranteed` では 100 と `02000` で `SQLERRD(3)` は 0 です。どちらもデータベースがないときと同じです。テスト `for_beyond_the_tables_and_of_zero_through_odbc_bkdbdbhostu002`、`for_larger_than_the_tables_bkdbdbhostu002_hrdbrhesql0t`、`for_of_zero_or_less_bkdbdbhostu002_usq103`。
   - `SELECT INTO` は、処理する要素の数（テーブルの大きさと `FOR` の小さい方）と同じ数の行を見つけたとき、それらの要素を埋めます。行がなければ 100 です。ページが示すのは、テーブルの大きさ、`FOR`、見つかった行数のうち最も小さい数です。
   - 点 `USQ085` と `USQ086`（値なし。[マニュアルが決めていない動作](../../unspecified-behaviour.md)）：処理する要素より多くの行を見つける `SELECT INTO`（残りの行を `SQLWARN4` と +1 が知らせるかをページが述べていないため）、それより少ないが 0 でない行を見つけるもの（その SQLCODE を示すページがないため。記述の答えもそのとき `sqlcode` が要ります）。どのレベルでも拒否します。
   - 点 `USQ087`：複数のセットのうち 1 つでのドライバーのエラー（それより前のセットは実行済み）。OpenESQL はホスト テーブルを配列としてバインドするので（`PARAMARRAY`、既定、HRDBRHSQLO0V）、残りのセットを実行するかはドライバーが決め、そのときの SQLCODE と `SQLERRD(3)` を示すページはありません。どのレベルでも拒否します。
   - `DELETE` の `SQLERRD(3)` は「影響を受けた行数」です（Visual COBOL 12.0 の iaf1742952518103）。DELETE 自身のページは述べていないためです。
-  - `FETCH NEXT`（表を取る唯一の `FETCH`）は次の行を 1 行ずつ、処理する要素の数だけ取得します。`SQLERRD(3)` はこの文が「実際に取得した行の数」で、それより前の `FETCH` 文の行は含みません。行がなければ 100 と `02000` で、表は元のままです。
+  - `FETCH NEXT`（表を取る唯一の `FETCH`）は次の行を 1 行ずつ、処理する要素の数だけ取得します。`SQLERRD(3)` はこの文が「実際に取得した行の数」で、それより前の `FETCH` 文の行は含みません。行がなければ 100 と `02000` で、表は元のままです。ドライバーが行の終わりとともに返す警告は読みません。それを示すはずの場合は点 `USQ089` と `USQ092` が拒否するので、プログラムからは見えません。
   - 点 `USQ089`：行を取得したが要素より少ないもの。行の終わりによるものも、何行か取得した後のドライバーのエラーによるものも含みます。どのレベルでも、表が何かを受け取る前に拒否します。
   - `USING` にテーブルを持つ、準備済みの `INSERT`、`UPDATE`、`DELETE` の `EXECUTE` は、テーブルの要素の組ごとに 1 回実行します。組の数はテーブルの要素数か、`FOR` が示す数、「処理されるホスト配列要素の最大数」です（EXECUTE、Visual COBOL 12.0 の xhp1742952515067、11.0 の HRDBRHESQL0G）。ホスト配列は一つの文で「CALL、EXECUTE、INSERT、または UPDATE の複数操作」を実行します（ホスト配列、11.0 の BKDBDBHOSTU002）。`SQLERRD(3)`、100、点 `USQ087` はプログラムに書いた文と同じです。組が一つで失敗したときはドライバーのエラーです。テスト `execute_with_host_tables_through_odbc_xhp1742952515067`。
   - ドライバーに尋ねる前に拒否するもの：結果セットを返す準備済みの文、または `INSERT`、`UPDATE`、`DELETE` 以外の準備済みの文の `EXECUTE` の `USING` にあるテーブル、ほかの文（まだ ODBC 経由でできない `CALL` など）のホスト テーブル。
