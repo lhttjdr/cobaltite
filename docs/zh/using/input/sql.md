@@ -201,7 +201,7 @@ rows = [["SMITH"]]
   - 块中的 `RAW`、`VARRAW` 或 `LONG VARRAW` 宿主表是 RAW 的 PL/SQL 表，与表 6-1（10.2，6-11）一致，也可以用 `ARRAYLEN`（T0656）。每个元素取得其字节，拒绝和保留的规则同上。
     - 是否只读取是按整个表判断的。块读取某个元素又给一个元素赋值时，所有元素都会返回：字节数少于其数据部分的另一个 `VARRAW` 元素是 `USQ078`；长度为 0 的元素是 NULL，没有指示变量时为 ORA-01405。两者都发生在块执行之后。
     - 使用数据库时，只给元素赋值而不读取任何元素的块，把该表作为 OUT，文本和数字的宿主表也一样：在最后一个得到值的元素之前，自己没有得到值的元素返回 NULL；其后的元素保持不变（[实测](../../evidence/sql.md#jdbc-plsql-tables-of-raw-t0656)）。
-    - 只有 Java 在块执行之后拒绝这样的 `RAW` 表（数据库为 JA16SJIS 时也包括文本表）：其元素只作为调用的 `OUT` 或 `IN OUT` 参数，并且最大下标之前有元素原样返回。下标不是数字时，例如只处理表的一部分的循环 `P(:V(I))`，任何元素原样返回都会被拒绝。
+    - 只有 Java 在块执行之后拒绝这样的 `RAW` 表（数据库为 JA16SJIS 时也包括文本表）：其元素只作为调用的 `OUT` 或 `IN OUT` 参数，并且最大下标之前有元素原样返回，而又没有调用肯定处理过它。循环变量肯定从一个数字走到另一个数字的循环，例如 `FOR J IN 1 .. 3 LOOP P(:V(J)); END LOOP`，等于写明了其元素；下标是其他写法时，任何元素原样返回都会被拒绝（[Java](../../translation/java.md)）。
     - 在块执行之前拒绝：`LONG RAW` 的宿主表，因为表 6-1 没有这一行；以及超过 32767 字节的元素，这是 PL/SQL 的 RAW 的上限。
     - 只有 Java 拒绝块整体使用的宿主表，例如作为过程的参数，而不是使用其元素：JDBC 驱动绑定的 PL/SQL 表的值 "can be only numeric or string"（[证据](../../evidence/sql.md#jdbc-plsql-tables-of-raw-t0656)）。
     - 测试：`tests/oracle/rawtable.cbl`，`tests/oracle.rs` 的 `a_host_table_of_raw_in_a_block_t0656` 和 `a_host_table_which_a_block_only_gives_values_t0656`；`LONG RAW` 是 `tests/oracle-refused` 的 `raw-table-block`。
@@ -226,7 +226,11 @@ rows = [["SMITH"]]
 
 - `EXECUTE ... USING` 中有一个宿主表带 `ARRAYLEN ... EXECUTE` 时，其中每个宿主变量都必须是这样的表或标量，否则程序有错，因为 Pro*COBOL 在预编译时报错（6-13）。
 - PL/SQL 块（`EXEC SQL EXECUTE BEGIN ... END; END-EXEC`）中的宿主表整体传入，或按 ARRAYLEN 所说的元素个数传入，块只执行一次（6-11、6-12）：`with` 给出各元素，写作 `NAMES(1)`。
-- 块或它调用的过程也可以把这样的表作为 OUT 或 IN OUT 交回，如 Sample Program 9（6-10、6-18 到 6-21）：`sets` 给出其元素，写作 `"NAMES(2)" = "X"`，没有给出的元素保持原值。`sets` 不能给出表本身，也不能给出超出传入范围的元素。
+- 块或它调用的过程也可以把这样的表作为 OUT 或 IN OUT 交回，如 Sample Program 9（6-10、6-18 到 6-21）：`sets` 给出其元素，写作 `"NAMES(2)" = "X"`，没有给出的元素保持原值，块只赋值的表除外。`sets` 不能给出表本身，也不能给出超出传入范围的元素。
+- 块只用 `:=`、`INTO` 或 `OUT` 给表的元素赋值而不读取任何元素时，`sets` 给出的最后一个元素之前、`sets` 没有给出的元素都返回 NULL，因为此时 Oracle 把表作为 OUT。
+  - 有指示变量时其值为 -1，没有时是 ORA-01405。PL/SQL 解释器也一样。
+  - 元素是调用的参数时，文本看不出参数的模式，所以 OUT 参数留下的 NULL 要由 `sets` 给出，写作 `"NAMES(1)" = { null = true }`。
+  - 测试：`host_tables_which_a_block_only_gives_values_6_10`（run 和 Java）、`host_tables_which_a_block_only_gives_values_by_the_interpreter_6_10`，使用数据库的是 `a_host_table_which_a_block_only_gives_values_t0656`。
 
 交回 NULL 的 PL/SQL 块或 `CALL`，在 `sets` 中写 `{ null = true }`，例如 `sets = { COMM = { null = true } }`。有 `[database]` 时也一样。
 
@@ -592,7 +596,7 @@ INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），
   - Pro\*C/C++ Programmer's Guide 19；
   - 查找的是 `q'[`、`q'{`、`q'(`、`q'<`、`q'!`、`nq'`、"quoting mechanism" 和 "alternative quoting"。
 
-  只看紧接在单引号字符串前的 Q 或 NQ；其他方言和其他预编译器的记号不变（解释器的测试 `q_quotes_of_pro_cobol`）。
+  只看紧接在单引号字符串前的 Q 或 NQ；其他方言和其他预编译器的记号不变（解释器的测试 `q_quotes_of_pro_cobol`）。动态 SQL 的文本不经预编译器读取，其中的这种字面量按 Oracle 的规则读到它自己的定界符加单引号为止（SQL Language Reference 19，"Text Literals"；测试 `q_quotes_of_dynamic_sql_text_literals`，run 和 Java）。设置 `plsql = "interpreter"` 时，这样的块会被拒绝。
 
 ## Pro*COBOL 的 REQUEST BEGIN、REQUEST END 和 BOOLEAN
 

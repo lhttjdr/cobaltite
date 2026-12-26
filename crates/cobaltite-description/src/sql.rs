@@ -5805,15 +5805,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             _ => None,
         };
         let mut given = Vec::new();
+        let mut elements = Vec::new();
         for (item, value) in &a.sets {
             let is_it = |h: &&Host<M::Place>| h.name.trim_start_matches(':').eq_ignore_ascii_case(item.text.trim_start_matches(':'));
             let element = |h: &&Host<M::Place>| h.occurs.is_some() && h.name.trim_start_matches(':').eq_ignore_ascii_case(&item.name) && item.groups.is_empty();
-            if let (Some(n), [i], Some(h)) = (rows, &item.subscripts[..], s.uses.iter().find(element)) {
+            if let (Some(n), [i], Some(at)) = (rows, &item.subscripts[..], s.uses.iter().position(|h| element(&h))) {
                 if *i == 0 || *i > n {
                     let what = if open_esql { format!("as the CALL is for the rows 1 to {n}") } else { format!("as {n} elements of the host table are passed to the block (Pro*COBOL Programmer's Guide 10.2, 6-11, 6-12)") };
                     return wrong(format!("this cannot set {}, {what}: {}", item.text, short(&s.text)));
                 }
-                given.push((h.occurrence(*i), value.clone()));
+                elements.push((at, *i));
+                given.push((s.uses[at].occurrence(*i), value.clone()));
                 continue;
             }
             let Some(h) = s.uses.iter().find(is_it) else {
@@ -5825,7 +5827,28 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             given.push((h.clone(), value.clone()));
         }
+        if s.oracle.is_some() {
+            given.extend(Self::elements_before(s, &elements, |at| to_database::only_given(&s.text, &s.uses[at].name)));
+        }
         self.give_back(s, &given)
+    }
+
+    /// The elements of host tables which come back NULL with those which an answer of a block of PL/SQL sets
+    /// (`set`: the host variable of `s.uses` and its element, from 1): where the block only gives the elements of a
+    /// table values (`only_given`), Oracle takes the table for OUT, and gives NULL for each element before the last
+    /// which gets one, and leaves those after it (Pro*COBOL Programmer's Guide 10.2, 6-10 to 6-13; measured on
+    /// Oracle Database Free 23.26.4, T0656). Where only the parameter of a call would tell, the answer does:
+    /// it has NULL for them, or nothing.
+    fn elements_before(s: &Sql<M::Place>, set: &[(usize, u64)], only_given: impl Fn(usize) -> bool) -> Vec<(Host<M::Place>, Option<Value>)> {
+        let mut nulls = Vec::new();
+        for (at, h) in s.uses.iter().enumerate() {
+            let of: std::collections::BTreeSet<u64> = set.iter().filter(|(k, _)| *k == at).map(|(_, i)| *i).collect();
+            let Some(&last) = of.last() else { continue };
+            if only_given(at) {
+                nulls.extend((1..last).filter(|i| !of.contains(i)).map(|i| (h.occurrence(i), None)));
+            }
+        }
+        nulls
     }
 
     /// What a block of PL/SQL of dynamic SQL gives back through USING: a name is that of a
@@ -5840,13 +5863,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             _ => None,
         };
         let mut given = Vec::new();
+        let mut elements = Vec::new();
         for (item, value) in &a.sets {
             let element = |h: &&Host<M::Place>| h.occurs.is_some() && h.name.trim_start_matches(':').eq_ignore_ascii_case(&item.name) && item.groups.is_empty();
-            if let (Some(n), [i], Some(h)) = (rows, &item.subscripts[..], s.uses.iter().find(element)) {
+            if let (Some(n), [i], Some(at)) = (rows, &item.subscripts[..], s.uses.iter().position(|h| element(&h))) {
                 if *i == 0 || *i > n {
                     return wrong(format!("this cannot set {}, as {n} elements of the host table are passed to the block (Pro*COBOL Programmer's Guide 10.2, 6-11, 6-13): {}", item.text, short(&s.text)));
                 }
-                given.push((h.occurrence(*i), value.clone()));
+                elements.push((at, *i));
+                given.push((s.uses[at].occurrence(*i), value.clone()));
                 continue;
             }
             let wanted = item.text.trim_start_matches(':');
@@ -5864,6 +5889,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             given.push((h.clone(), value.clone()));
         }
+        // The bind variables of the block, each once, are the host variables of USING in their order (9-22).
+        let names = database::bound(text).map(|(_, n)| n).unwrap_or_default();
+        given.extend(Self::elements_before(s, &elements, |at| names.get(at).is_some_and(|n| to_database::only_given(text, n))));
         self.give_back(s, &given)
     }
 
@@ -6654,20 +6682,7 @@ fn binds(text: &str) -> (Vec<Option<String>>, Vec<Option<String>>, bool) {
     let mut i = 0;
     while i < b.len() {
         match b[i] {
-            quote @ ('\'' | '"') => {
-                i += 1;
-                while i < b.len() {
-                    if b[i] == quote {
-                        if b.get(i + 1) == Some(&quote) {
-                            i += 2;
-                            continue;
-                        }
-                        i += 1;
-                        break;
-                    }
-                    i += 1;
-                }
-            }
+            '\'' | '"' => i = database::literal_end(&b, i),
             '-' if b.get(i + 1) == Some(&'-') => {
                 while i < b.len() && b[i] != '\n' {
                     i += 1;
@@ -6755,20 +6770,7 @@ fn oracle_binds(text: &str) -> (Vec<(String, Option<String>)>, bool) {
     let mut i = 0;
     while i < b.len() {
         match b[i] {
-            quote @ ('\'' | '"') => {
-                i += 1;
-                while i < b.len() {
-                    if b[i] == quote {
-                        if b.get(i + 1) == Some(&quote) {
-                            i += 2;
-                            continue;
-                        }
-                        i += 1;
-                        break;
-                    }
-                    i += 1;
-                }
-            }
+            '\'' | '"' => i = database::literal_end(&b, i),
             '-' if b.get(i + 1) == Some(&'-') => {
                 while i < b.len() && b[i] != '\n' {
                     i += 1;
