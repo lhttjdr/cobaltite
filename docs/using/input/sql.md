@@ -818,6 +818,13 @@ In no release, so reported in all: E021-06, `SUBSTRING (... FROM ...)` (only `SU
 before the alias of a table, in `FROM` and after the table of `UPDATE`, `DELETE` and `MERGE` (also the
 exceptions of F312 and F591 in Table B-6): no `AS` before `t_alias` in `table_reference` of 8.0 to 26.
 
+Also in no release, and reported in all: T151 and T152, `IS [NOT] DISTINCT FROM`, in every statement.
+
+- It is not among the conditions of Table 6-1 (SQL Language Reference 26ai, page 3 of chapter 6), nor in any SQL Reference from 8.0 on ([search](../../evidence/sql.md#procobol-is-distinct-from-t0646)).
+- Its `FROM` is not taken for a direct join of `UPDATE` or `DELETE`, or for the `FROM` of a query.
+- OpenESQL passes the predicate on to the database, so nothing is reported there.
+- Tests: `is_distinct_from_in_strict_mode`, `forms_of_sql99_of_pro_cobol`.
+
 E121-17, `WITH HOLD` of `DECLARE CURSOR`, is of the precompiler, before `FOR`, so not of the body of the
 cursor which COMMON_PARSER has: it is reported before 8.0.5 ("Starting with Pro\*COBOL 8.0", 8-5 of the
 guide 8.0.5; no `HOLD` in the Precompilers 1.8), with the statements (test `versions_of_pro_cobol`).

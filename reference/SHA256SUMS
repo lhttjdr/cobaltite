@@ -47208,6 +47208,7 @@ bf73a4410ba24d0cb96d1f6d4326e95b5f7e0745ceedc68bad7c571a6e0f182e *./micro-focus/
 9e8d46edd5d9130f002b0ce837c6de870f1e65996dbd5c64e72577b4c8c985dd *./micro-focus/enterprise-developer-2.1-ja/HRLHLHXMLS05.html
 9e8d46edd5d9130f002b0ce837c6de870f1e65996dbd5c64e72577b4c8c985dd *./micro-focus/enterprise-developer-2.2-ja/HRLHLHXMLS05.html
 9e8ea261cc15c760c8eaf1d753033c3d3739645ca06872ace7587f740c725f6a *./micro-focus/visual-cobol-11.0-en/P~QuO3bnI9EI4MNFeeB08Q.html
+a533f549a20830598f4e52211fd6f6fb79a6612f7cde5490e1a0f44cee287296 *./oracle/database-error-help/ora-00908.html
 9e8ec7630f11d57ef12e6d66bd8508221584b1154a6938d42dc64335336385a0 *./oracle/database-error-help/ora-01403.html
 9e9146ad418187765ecce8afc15581e3128018dfe902313cb37c336b82b23238 *./oracle/database-error-messages-21.pdf
 9e95be58f226105227cb954cba3970778eb0426ca979cb98bff92c2044761ad3 *./micro-focus/enterprise-developer-10.0-en/mnl1743377752342.html
@@ -54707,7 +54708,7 @@ b807840eb009963d8c98a185dba6902de9bd3c3d823c6b7257ed95a183d552ac *./micro-focus/
 b807840eb009963d8c98a185dba6902de9bd3c3d823c6b7257ed95a183d552ac *./micro-focus/enterprise-developer-11.0-ja/GUID-31936D64-B2EF-4067-831F-6F2BA8C22F14.html
 b807840eb009963d8c98a185dba6902de9bd3c3d823c6b7257ed95a183d552ac *./micro-focus/enterprise-developer-8.0-ja/GUID-31936D64-B2EF-4067-831F-6F2BA8C22F14.html
 b807840eb009963d8c98a185dba6902de9bd3c3d823c6b7257ed95a183d552ac *./micro-focus/enterprise-developer-9.0-ja/GUID-31936D64-B2EF-4067-831F-6F2BA8C22F14.html
-b809ca139d34daa2a6f64347d951264abe093152fa391d5bcfa181be8dfef587 *./microsoft/sql-server-tsql/sources.tsv
+77fd612dd36797e84057c2d06c8f9f9f39b3f152277b7d098b9f3a25d2b8195e *./microsoft/sql-server-tsql/sources.tsv
 b80b53b64790b3f400cf334ac721614a7615b55cd28faddaf8c39eec53ce20f9 *./micro-focus/enterprise-developer-9.0-en/jem1743705323246.html
 b80b87468b65bc726e3fb2d5423d1f5445397babee0ba1a74c77eeb22b6d30f0 *./micro-focus/enterprise-developer-2.1-en/HRLHLHPDF50E.html
 b80c7ef1c2cf457cd68a617f6a80458076557208e7e53a8f2df7bc04c9a4e316 *./micro-focus/enterprise-developer-10.0-ja/GUID-3E3F08BB-C472-44E3-B1FF-DC4693922BB6.html
@@ -98488,3 +98489,18 @@ d37bc87be6198068fcd086b26616b646b850b3e6b67eff7c7090ca0b67faaecb *./hitachi/3000
 58f39cc9c21d4314118a3a596613a1a745df22f2f1340209e80de24737b23799 *./hitachi/3000-3-d52-d0.pdf
 3dc21294190c031325c5dc760c7f0a3d17a72c8c364f56e03afdaa7e6972b1b6 *./hitachi/3000-3-d52-e0.pdf
 dcbf660a7d603c32e15e94359e0f931a521e29eedf7fc8c20654b8a8f09b8e2d *./micro-focus/visual-cobol-11.0-ja/BKDBDBHOSTU002.html
+8b1019349c6c285790719ea660f365fe7817eead898df6d18342d8888712f525 *./microsoft/sql-server-tsql/update-transact-sql.html
+ad9387b78b9b8e5113870676ef5a05628c207298227a525cec221b2c36ab4f8d *./microsoft/sql-server-tsql/delete-transact-sql.html
+d8035c761452e071aa428cd4c49a0d06b9f0c70d4bdec42e5bc48f28a74fc328 *./microsoft/sql-server-tsql/is-distinct-from-transact-sql.html
+7cfbcd78b0dd5c7f5af6e3ea789abcb020dbb044b90c809a41dc00f4e83dfa9a *./postgresql/17/sql-update.html
+df2be3850d06aee894b1bf1f71ee4759f4df176daad13834b1f10e1e22348926 *./postgresql/17/sql-delete.html
+345b7962bb806d6955c6af2c75f02d989de5ae94ee8c7bd10f2197549264a4a5 *./postgresql/17/functions-comparison.html
+67bcb6a071b5e957779a0b419c4736cd2aa0ff5c4814ecf68554e376a235ef42 *./microsoft/sql-server-tsql/date-and-time-functions-transact-sql.html
+d45636f88244ac823e3e41aff93bebed62f23b11db111b5110420a88c0fe34ee *./microsoft/sql-server-tsql/dateadd-transact-sql.html
+3b18ce3e18c2105c5b6585f4ea5a94ae6e9908769e7d233bd7f84435042778d9 *./microsoft/sql-server-tsql/reserved-keywords-transact-sql.html
+694473d090410ba27e3e9e7a3409ae119f8a2259fe4c5708bf55639c70453f37 *./postgresql/17/functions-info.html
+33733b73f1715506482763419184ba2ea24901f053213d149acf75733ec0dd7a *./postgresql/17/functions-datetime.html
+71148e4ea55fa4f417c36f2a4e4942862c575bd46f4f2045dc1ba1a8ae7239fc *./microsoft/sql-server-tsql/table-hints-transact-sql.html
+ef278cd7997688c06b8009572ffb5b89cf91e41bfd6c362ed451fffbbe836dbb *./microsoft/sql-server-tsql/insert-transact-sql.html
+8067f8fc5a25c1e397c3f9471695867df09f309af6d3ff290d952e2e75e6d8e2 *./microsoft/sql-server-tsql/from-transact-sql.html
+7ad64bae3606baa7c3f98108cc187a85e2f59872ebe5167d5c1fb7b778fe9bb5 *./microsoft/sql-server-tsql/cast-and-convert-transact-sql.html

@@ -390,6 +390,32 @@ fn blocks_of_pl_sql() {
     assert_eq!(found, expected.map(|(t, v)| (t.to_string(), v.to_string())));
 }
 
+/// The tables which one statement changes and reads beside the usual: each INTO of a multitable INSERT
+/// (multi_table_insert::= of INSERT, SQL Language Reference 26, chapter 18), INSERT of a record and SET ROW of PL/SQL
+/// (chapter 14 of the PL/SQL Language Reference 26), FROM and USING of UPDATE and DELETE (from_using_clause::=; OpenESQL,
+/// HRDBRHESQL11 of Visual COBOL 11.0, "UPDATE" of Transact-SQL), where FROM can name the table which is changed.
+#[test]
+fn other_tables_of_a_statement() {
+    let cases: &[(&str, &[(&str, &str)])] = &[
+        ("INSERT ALL INTO T1 (A) VALUES (B) INTO T2 (A) VALUES (B) SELECT B FROM U", &[("T1", "INSERT"), ("T2", "INSERT"), ("U", "SELECT")]),
+        ("EXECUTE BEGIN INSERT ALL INTO T1 (A) VALUES (B) SELECT B FROM U; END;", &[("T1", "INSERT"), ("U", "SELECT")]),
+        ("EXECUTE DECLARE R T1%ROWTYPE; BEGIN INSERT INTO T1 VALUES R; UPDATE T2 SET ROW = R; END;", &[("T1", "INSERT"), ("T2", "UPDATE")]),
+        ("UPDATE T1 SET A = U.B FROM U WHERE T1.K = U.K", &[("T1", "UPDATE"), ("U", "SELECT")]),
+        ("UPDATE E SET A = U.B FROM T1 AS E JOIN U ON E.K = U.K", &[("T1", "UPDATE"), ("T1", "SELECT"), ("U", "SELECT")]),
+        // With a name of its own after it, T1 is the table, whatever FROM calls T1.
+        ("UPDATE T1 E SET E.A = 1 FROM U T1 WHERE E.K = T1.K", &[("T1", "UPDATE"), ("U", "SELECT")]),
+        ("DELETE E FROM T1 E, U WHERE E.K = U.K", &[("T1", "DELETE"), ("T1", "SELECT"), ("U", "SELECT")]),
+        ("DELETE FROM T1 USING U WHERE T1.K = U.K", &[("T1", "DELETE"), ("U", "SELECT")]),
+        // The name of a query is no table.
+        ("UPDATE S SET X = 1 FROM (SELECT B X FROM U) AS S", &[("U", "SELECT")]),
+    ];
+    for (sql, expected) in cases {
+        let found = dataflow::sql_tables(&parse_sql(sql).unwrap());
+        assert_eq!(found, expected.iter().map(|(t, v)| (t.to_string(), v.to_string())).collect::<Vec<_>>(), "{sql}");
+    }
+    check_for("A. EXEC SQL INSERT ALL INTO T1 (A) VALUES (B) INTO T2 (A) VALUES (B) SELECT B FROM U END-EXEC.", &[], "A>T1 A>T2 A<U", true);
+}
+
 /// Pro*COBOL: EXECUTE IMMEDIATE of PL/SQL in a block, of a literal, of a host variable whose
 /// texts are known, or of a variable of the block to which only literals are assigned; else
 /// the SQL is not known.

@@ -95,7 +95,7 @@ fn manifest() {
     let out = root.join("out");
     analyze(&root, &out);
     let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
-    assert_eq!(manifest["format"], 15);
+    assert_eq!(manifest["format"], 16);
     assert_eq!(manifest["layer"], "base");
     let unit = &manifest["units"]["src/main.cbl"];
     assert_eq!(unit["programs"], serde_json::json!(["program:MAIN", "program:MAIN/INNER"]));
@@ -1408,9 +1408,10 @@ fn units_plain_and_gzip_graph() {
 /// A base manifest of another format is refused, with the reason: format 1; format 11, whose
 /// REACHES went from statement to statement (format 12 has the Definitions vertices); format 12, whose
 /// ids of the factory, object, CLASS-OBJECT and methods of a class were not their own (format 13); format 13,
-/// which told offsets, lengths and group sizes where the storage rules of the version are not known (format 14); and format 14, whose
+/// which told offsets, lengths and group sizes where the storage rules of the version are not known (format 14); format 14, whose
 /// calls of IBM MQ did not tell the fields from ObjectRecPtr on, nor those of the option structures,
-/// nor `mq_version` (format 15).
+/// nor `mq_version` (format 15); and format 15, whose statements of SQL did not tell what is left out (`sql-text` and
+/// `sql-name`, format 16).
 #[test]
 fn old_base_format_is_refused() {
     let root = copy_of("incremental", "old-base");
@@ -1418,14 +1419,14 @@ fn old_base_format_is_refused() {
     analyze(&root, &base);
     let path = base.join("manifest.json");
     let upper = outside(&root, "upper");
-    for old in [1, 11, 12, 13, 14] {
+    for old in [1, 11, 12, 13, 14, 15] {
         let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         m["format"] = serde_json::json!(old);
         std::fs::write(&path, serde_json::to_string(&m).unwrap()).unwrap();
         let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
         assert_ne!(run.status.code(), Some(0));
         let err = String::from_utf8_lossy(&run.stderr);
-        assert!(err.contains(&format!("format {old},")) && err.contains("format 15") && err.contains("write a new base layer"), "{err}");
+        assert!(err.contains(&format!("format {old},")) && err.contains("format 16") && err.contains("write a new base layer"), "{err}");
     }
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&base);
@@ -1875,13 +1876,13 @@ fn columns_by_the_name_of_the_table_of_insert() {
             &["READS column:T1.A", "READS column:T2.B", "READS table:T2", "WRITES column:T1.A", "WRITES table:T1"],
         ),
         ("EXECUTE BEGIN INSERT INTO T1 E (E.A) VALUES (1); DELETE FROM T2 E WHERE E.B = 1; END;", &["READS column:T2.B", "WRITES column:T1.A", "WRITES table:T1", "WRITES table:T2"]),
-        // The list needs no qualifier; whose column B is, the text does not tell the graph.
-        ("INSERT INTO T1 (A) SELECT B FROM T2", &["READS table:T2", "WRITES column:T1.A", "WRITES table:T1"]),
+        // The list needs no qualifier, nor does the query, which sees only its own table.
+        ("INSERT INTO T1 (A) SELECT B FROM T2", &one),
         ("INSERT INTO T1 (A) SELECT T2.B FROM T2", &one),
         // The list of a multitable INSERT is not of the table of its query.
-        ("INSERT ALL INTO T1 (A) VALUES (B) SELECT B FROM T2", &["READS column:T2.B", "READS table:T2"]),
+        ("INSERT ALL INTO T1 (A) VALUES (B) SELECT B FROM T2", &one),
         ("INSERT INTO (SELECT Q.A FROM T1 Q) E (E.A) VALUES (1)", &through),
-        ("INSERT INTO (SELECT A FROM T1) E (E.A) SELECT E.B FROM T2 E", &["READS table:T1", "READS table:T2", "READS column:T2.B", "WRITES column:T1.A", "WRITES table:T1"]),
+        ("INSERT INTO (SELECT A FROM T1) E (E.A) SELECT E.B FROM T2 E", &["READS column:T1.A", "READS table:T1", "READS table:T2", "READS column:T2.B", "WRITES column:T1.A", "WRITES table:T1"]),
         // The subquery gives the column another name: no column X of T1.
         ("INSERT INTO (SELECT Q.A X FROM T1 Q) E (E.X) VALUES (1)", &["READS column:T1.A", "READS table:T1", "WRITES table:T1"]),
         // Whose column it is, the text does not tell.
@@ -1963,34 +1964,257 @@ fn columns_of_merge() {
     columns_of_statements("merge", &cases);
 }
 
-/// The columns which UPDATE sets are of its table, also beside a subquery. The grammar skips the FROM of UPDATE of
-/// OpenESQL: its tables have no edge, and a column which could be of one of them has none.
+/// The tables of FROM and USING of UPDATE and DELETE (OpenESQL passes UPDATE to the driver, HRDBRHESQL11 of Visual COBOL
+/// 11.0: "UPDATE" and "DELETE" of Transact-SQL; from_using_clause::= of UPDATE and DELETE, SQL Language Reference 26)
+/// are read, and their columns by their names. What UPDATE sets is of the table which it changes, also where the
+/// statement names that by its correlation name in FROM. Without a qualifier, whose column it is is not told.
 #[test]
 fn columns_of_update_with_other_tables() {
-    let cases: [(&str, &[&str]); 3] = [
+    let joined = ["READS column:T1.K", "READS column:T2.B", "READS column:T2.K", "READS table:T2", "WRITES column:T1.A", "WRITES table:T1"];
+    let cases: [(&str, &[&str]); 15] = [
         ("UPDATE T1 SET A = (SELECT MAX(T2.B) FROM T2)", &["READS column:T2.B", "READS table:T2", "WRITES column:T1.A", "WRITES table:T1"]),
-        ("UPDATE T1 SET A = T2.B FROM T2 WHERE T1.K = T2.K AND C = 1", &["READS column:T1.K", "WRITES column:T1.A", "WRITES table:T1"]),
-        // This FROM names no table. The grammar has no IS DISTINCT FROM, so B is skipped.
-        ("UPDATE T1 SET A = 1 WHERE C = 1 AND B IS DISTINCT FROM 2", &["READS column:T1.C", "WRITES column:T1.A", "WRITES table:T1"]),
+        ("UPDATE T1 SET A = T2.B FROM T2 WHERE T1.K = T2.K AND C = 1", &joined),
+        ("UPDATE T1 E SET E.A = U.B USING T2 AS U WHERE E.K = U.K", &joined),
+        (
+            "UPDATE T1 SET A = U.B, D = V.C FROM T2 AS U INNER JOIN T3 V ON U.K = V.K WHERE T1.K = U.K",
+            &[
+                "READS column:T1.K", "READS column:T2.B", "READS column:T2.K", "READS column:T3.C", "READS column:T3.K", "READS table:T2", "READS table:T3",
+                "WRITES column:T1.A", "WRITES column:T1.D", "WRITES table:T1",
+            ],
+        ),
+        // E is no table.
+        ("UPDATE E SET A = 1 FROM T1 AS E WHERE E.K = 1 AND C = 2", &["READS column:T1.C", "READS column:T1.K", "READS table:T1", "WRITES column:T1.A", "WRITES table:T1"]),
+        (
+            "UPDATE E SET A = U.B FROM T1 E JOIN T2 U ON E.K = U.K",
+            &["READS column:T1.K", "READS column:T2.B", "READS column:T2.K", "READS table:T1", "READS table:T2", "WRITES column:T1.A", "WRITES table:T1"],
+        ),
+        // The FROM in CASE and in EXTRACT names no table.
+        (
+            "UPDATE T1 SET A = CASE WHEN T1.D IS DISTINCT FROM T2.B THEN 1 ELSE 0 END FROM T2 WHERE T1.K = T2.K",
+            &["READS column:T1.D", "READS column:T1.K", "READS column:T2.B", "READS column:T2.K", "READS table:T2", "WRITES column:T1.A", "WRITES table:T1"],
+        ),
+        ("UPDATE T1 SET A = EXTRACT(YEAR FROM D)", &["READS column:T1.D", "WRITES column:T1.A", "WRITES table:T1"]),
+        // X is of the query S, or of T1.
+        ("UPDATE T1 SET A = S.X FROM (SELECT Q.B X, Q.K FROM T2 Q) S WHERE T1.K = S.K AND X > 1", &joined),
+        // S is a query: which table is changed is not told.
+        ("UPDATE S SET X = 1 FROM (SELECT Q.B X FROM T2 Q) AS S", &["READS column:T2.B", "READS table:T2"]),
+        ("UPDATE T1 E SET A = U.B FROM T2 U RETURNING E.D INTO :X", &["READS column:T1.D", "READS column:T2.B", "READS table:T2", "WRITES column:T1.A", "WRITES table:T1"]),
+        ("DELETE FROM T1 USING T2 WHERE T1.K = T2.K AND T2.B = 1", &["READS column:T1.K", "READS column:T2.B", "READS column:T2.K", "READS table:T2", "WRITES table:T1"]),
+        (
+            "DELETE E FROM T1 E INNER JOIN T2 U ON E.K = U.K WHERE U.B = 1",
+            &["READS column:T1.K", "READS column:T2.B", "READS column:T2.K", "READS table:T1", "READS table:T2", "WRITES table:T1"],
+        ),
+        (
+            "EXECUTE BEGIN UPDATE T1 E SET E.A = U.B FROM T2 U WHERE E.K = U.K; DELETE FROM T3 U WHERE U.C = 1; END;",
+            &[
+                "READS column:T1.K", "READS column:T2.B", "READS column:T2.K", "READS column:T3.C", "READS table:T2", "WRITES column:T1.A", "WRITES table:T1",
+                "WRITES table:T3",
+            ],
+        ),
+        // The DISTINCT predicate of Db2 (SC27-8859-02, page 309) and of Transact-SQL.
+        ("UPDATE T1 SET A = 1 WHERE C = 1 AND B IS DISTINCT FROM 2", &["READS column:T1.B", "READS column:T1.C", "WRITES column:T1.A", "WRITES table:T1"]),
     ];
     columns_of_statements("update-from", &cases);
+}
+
+/// Each INTO of a multitable INSERT writes its table and the columns in its list (multi_table_insert::= of INSERT, SQL
+/// Language Reference 26, chapter 18). Its values and conditions are of the "columns returned by the select list of the
+/// subquery", which are read there. INSERT of a record and SET ROW of PL/SQL ("INSERT Statement Extensions" and "UPDATE
+/// Statement Extensions", chapter 14 of the PL/SQL Language Reference 26) change their tables too.
+#[test]
+fn columns_of_multitable_insert() {
+    let one = ["READS column:T2.B", "READS table:T2", "WRITES column:T1.A", "WRITES table:T1"];
+    let cases: [(&str, &[&str]); 6] = [
+        (
+            "INSERT ALL INTO T1 (A) VALUES (B) INTO T3 (C, D) VALUES (B, K) SELECT B, K FROM T2",
+            &["READS column:T2.B", "READS column:T2.K", "READS table:T2", "WRITES column:T1.A", "WRITES column:T3.C", "WRITES column:T3.D", "WRITES table:T1", "WRITES table:T3"],
+        ),
+        (
+            "INSERT FIRST WHEN B > 1 THEN INTO T1 (A) VALUES (B) ELSE INTO T3 (A) VALUES (B) SELECT * FROM T2",
+            &["READS column:T2.B", "READS table:T2", "WRITES column:T1.A", "WRITES column:T3.A", "WRITES table:T1", "WRITES table:T3"],
+        ),
+        // X is no column of a table.
+        ("INSERT ALL INTO T1 (A) VALUES (X) SELECT Q.B X FROM T2 Q", &one),
+        ("INSERT ALL INTO S.T1 (A) VALUES (B) SELECT B FROM T2", &["READS column:T2.B", "READS table:T2", "WRITES column:S.T1.A", "WRITES table:S.T1"]),
+        ("EXECUTE BEGIN INSERT ALL INTO T1 (A) VALUES (B) SELECT B FROM T2; END;", &one),
+        (
+            "EXECUTE DECLARE R T1%ROWTYPE; BEGIN INSERT INTO T1 VALUES R; UPDATE T2 SET ROW = R WHERE K = 1; END;",
+            &["READS column:T2.K", "WRITES table:T1", "WRITES table:T2"],
+        ),
+    ];
+    columns_of_statements("insert-all", &cases);
+}
+
+/// Names which are no columns of a table have no edge: the functions without parentheses and the pseudocolumns of Oracle
+/// (chapters 7 and 3 of the SQL Language Reference 26), the variables, parameters and records of a block of PL/SQL
+/// ("Column Name Precedence", appendix B of the PL/SQL Language Reference 26), the names which a query gives its columns.
+#[test]
+fn names_which_are_no_columns() {
+    let cases: [(&str, &[&str]); 26] = [
+        ("UPDATE T1 SET A = SYSTIMESTAMP WHERE B < LOCALTIMESTAMP", &["READS column:T1.B", "WRITES column:T1.A", "WRITES table:T1"]),
+        ("SELECT A INTO :X FROM T1 WHERE T1.ORA_ROWSCN > 1 AND DBTIMEZONE = SESSIONTIMEZONE", &["READS column:T1.A", "READS table:T1"]),
+        // The datepart of DATEADD of Transact-SQL is a word; the third argument is a column.
+        ("UPDATE T1 SET A = DATEADD(DAY, 1, B) WHERE K = 1", &["READS column:T1.B", "READS column:T1.K", "WRITES column:T1.A", "WRITES table:T1"]),
+        // The words of values: NULL and DEFAULT are reserved words of Oracle (appendix E of the SQL Language Reference 26)
+        // and of SQL Server.
+        ("UPDATE T1 SET A = NULL, B = DEFAULT WHERE K = 1", &["READS column:T1.K", "WRITES column:T1.A", "WRITES column:T1.B", "WRITES table:T1"]),
+        (
+            "UPDATE T1 SET A = NVL(B, NULL), C = CASE WHEN K = 1 THEN B ELSE NULL END",
+            &["READS column:T1.B", "READS column:T1.K", "WRITES column:T1.A", "WRITES column:T1.C", "WRITES table:T1"],
+        ),
+        // Words of functions: B after FROM and A after DISTINCT are not read, which `sql-text` tells.
+        ("UPDATE T1 SET A = TRIM(LEADING '0' FROM B) WHERE K = 1", &["READS column:T1.K", "WRITES column:T1.A", "WRITES table:T1"]),
+        ("SELECT STRING_AGG(DISTINCT A, ',') INTO :X FROM T1 WHERE K = 1", &["READS column:T1.K", "READS table:T1"]),
+        ("UPDATE T1 SET A = B + INTERVAL 1 DAY WHERE K = 1", &["READS column:T1.B", "READS column:T1.K", "WRITES column:T1.A", "WRITES table:T1"]),
+        // The name of the element ("XMLELEMENT", chapter 7), and the type of "CAST and CONVERT" of Transact-SQL.
+        ("SELECT XMLELEMENT(E, A) INTO :X FROM T1", &["READS column:T1.A", "READS table:T1"]),
+        ("UPDATE T1 SET A = CONVERT(DATETIME, B)", &["READS column:T1.B", "WRITES column:T1.A", "WRITES table:T1"]),
+        ("INSERT INTO T1 (A) VALUES (1) RETURNING SYSTIMESTAMP INTO :X", &["WRITES column:T1.A", "WRITES table:T1"]),
+        (
+            "EXECUTE DECLARE N NUMBER; BEGIN INSERT INTO T1 (A) VALUES (1) RETURNING N INTO :X; END;",
+            &["WRITES column:T1.A", "WRITES table:T1"],
+        ),
+        // "Reserved Keywords" of Transact-SQL.
+        ("UPDATE T1 SET A = CURRENT_USER WHERE K = 1", &["READS column:T1.K", "WRITES column:T1.A", "WRITES table:T1"]),
+        // A column can have such a name, as no reserved word: in the list, or with the name of the table.
+        (
+            "INSERT INTO T1 (A, SYSTIMESTAMP) SELECT E.SYSTIMESTAMP, SYSTIMESTAMP FROM T2 E",
+            &["READS column:T2.SYSTIMESTAMP", "READS table:T2", "WRITES column:T1.A", "WRITES column:T1.SYSTIMESTAMP", "WRITES table:T1"],
+        ),
+        ("EXECUTE DECLARE N NUMBER; BEGIN UPDATE T1 SET A = N WHERE B = 1; END;", &["READS column:T1.B", "WRITES column:T1.A", "WRITES table:T1"]),
+        // What SET names is a column, whatever the block declares.
+        ("EXECUTE DECLARE N NUMBER; BEGIN UPDATE T1 SET N = 1 WHERE B = N; END;", &["READS column:T1.B", "WRITES column:T1.N", "WRITES table:T1"]),
+        ("EXECUTE DECLARE N NUMBER; BEGIN INSERT INTO T1 (A) VALUES (N); END;", &["WRITES column:T1.A", "WRITES table:T1"]),
+        // N is declared in the inner block only.
+        (
+            "EXECUTE BEGIN DECLARE N NUMBER; BEGIN DELETE FROM T1 WHERE B = N; END; DELETE FROM T2 WHERE N = 1; END;",
+            &["READS column:T1.B", "READS column:T2.N", "WRITES table:T1", "WRITES table:T2"],
+        ),
+        (
+            "EXECUTE DECLARE PROCEDURE P (V IN NUMBER) IS BEGIN DELETE FROM T1 WHERE B = V; END; BEGIN P(1); END;",
+            &["READS column:T1.B", "WRITES table:T1"],
+        ),
+        (
+            "EXECUTE DECLARE CURSOR C (V NUMBER) IS SELECT A FROM T1 WHERE B = V; BEGIN NULL; END;",
+            &["READS column:T1.A", "READS column:T1.B", "READS table:T1"],
+        ),
+        (
+            "EXECUTE BEGIN FOR R IN (SELECT Q.A FROM T2 Q) LOOP UPDATE T1 SET B = R.A; END LOOP; END;",
+            &["READS column:T2.A", "READS table:T2", "WRITES column:T1.B", "WRITES table:T1"],
+        ),
+        ("DECLARE C CURSOR FOR SELECT A X FROM T1 ORDER BY X", &["READS column:T1.A", "READS table:T1"]),
+        ("DECLARE C CURSOR FOR SELECT A FROM T1 UNION SELECT B FROM T2 ORDER BY A", &["READS column:T1.A", "READS column:T2.B", "READS table:T1", "READS table:T2"]),
+        ("DECLARE C CURSOR FOR WITH Q (Z) AS (SELECT A FROM T1) SELECT Z FROM Q", &["READS column:T1.A", "READS table:T1"]),
+        ("SELECT Z INTO :X FROM (SELECT A Z FROM T1)", &["READS column:T1.A", "READS table:T1"]),
+        // The outer query does not see T2; the inner one sees both.
+        ("SELECT A INTO :X FROM T1 WHERE B IN (SELECT K FROM T2)", &["READS column:T1.A", "READS column:T1.B", "READS table:T1", "READS table:T2"]),
+    ];
+    columns_of_statements("no-column", &cases);
+}
+
+/// The columns which a query takes from another one, in FROM, WITH and USING: what its list names is found in it, what `*`
+/// gives is of the table there.
+#[test]
+fn columns_of_queries_as_sources() {
+    let one = ["READS column:T1.A", "READS table:T1"];
+    let cases: [(&str, &[&str]); 7] = [
+        ("SELECT S.A INTO :X FROM (SELECT * FROM T1) S", &one),
+        ("DECLARE C CURSOR FOR WITH Q AS (SELECT * FROM T1) SELECT Q.A FROM Q", &one),
+        ("SELECT S.A INTO :X FROM (SELECT * FROM (SELECT * FROM T1) R) S", &one),
+        ("SELECT A INTO :X FROM (SELECT E.* FROM T1 E, T2) S", &["READS column:T1.A", "READS table:T1", "READS table:T2"]),
+        // S has only B.
+        ("SELECT A INTO :X FROM T1, (SELECT B FROM T2) S WHERE S.B = 1", &["READS column:T1.A", "READS column:T2.B", "READS table:T1", "READS table:T2"]),
+        // Of both tables, by its place.
+        ("SELECT S.A INTO :X FROM (SELECT * FROM T1 UNION SELECT * FROM T2) S", &["READS table:T1", "READS table:T2"]),
+        (
+            "MERGE INTO T1 USING (SELECT * FROM T2) S ON (T1.K = S.K) WHEN MATCHED THEN UPDATE SET A = S.B",
+            &["READS column:T1.K", "READS column:T2.B", "READS column:T2.K", "READS table:T2", "WRITES column:T1.A", "WRITES table:T1"],
+        ),
+    ];
+    columns_of_statements("query-source", &cases);
+}
+
+/// The hints of SQL Server after a table ("Table hints", "FROM", "UPDATE" and "DELETE" of Transact-SQL) are read over.
+#[test]
+fn columns_beside_table_hints() {
+    let cases: [(&str, &[&str]); 3] = [
+        ("UPDATE T1 WITH (ROWLOCK) SET A = 1 WHERE K = 1", &["READS column:T1.K", "WRITES column:T1.A", "WRITES table:T1"]),
+        ("DELETE FROM T1 WITH (ROWLOCK, READPAST) WHERE K = 1", &["READS column:T1.K", "WRITES table:T1"]),
+        (
+            "SELECT E.A, U.B INTO :X, :X FROM T1 E WITH (NOLOCK) JOIN T2 AS U (NOLOCK) ON E.K = U.K WHERE U.C = 1",
+            &["READS column:T1.A", "READS column:T1.K", "READS column:T2.B", "READS column:T2.C", "READS column:T2.K", "READS table:T1", "READS table:T2"],
+        ),
+    ];
+    columns_of_statements("table-hints", &cases);
+}
+
+/// What is left out is said in `unknown` of the statement: `sql-text`, something is not read, and `sql-name`, whose column
+/// a name is, or which table is changed, the text does not tell. A statement of which all is exported has neither.
+#[test]
+fn tables_and_columns_left_out() {
+    let cases: [(&str, &[&str]); 36] = [
+        ("SELECT A INTO :X FROM T1 WHERE K = 1", &[]),
+        ("UPDATE T1 SET A = T2.B FROM T2 WHERE T1.K = T2.K", &[]),
+        ("INSERT ALL INTO T1 (A) VALUES (B) SELECT B FROM T2", &[]),
+        ("UPDATE T1 SET A = SYSTIMESTAMP WHERE B IS DISTINCT FROM C", &[]),
+        ("EXECUTE DECLARE N NUMBER; BEGIN SELECT A INTO N FROM T1; INSERT INTO T1 (A) VALUES (N); END;", &[]),
+        ("UPDATE T1 SET A = T2.B FROM T2 WHERE T1.K = T2.K AND C = 1", &["sql-name"]),
+        // The subquery may name a column of T1.
+        ("UPDATE T1 SET A = (SELECT MAX(B) FROM T2)", &["sql-name"]),
+        ("UPDATE S SET X = 1 FROM (SELECT Q.B X FROM T2 Q) AS S", &["sql-name"]),
+        ("INSERT INTO (SELECT T1.A FROM T1, T2 WHERE T1.K = T2.K) E (E.A) VALUES (1)", &["sql-name"]),
+        // "If a SQL statement references a name that belongs to both a column and either a local variable or formal
+        // parameter, then the column name takes precedence" (appendix B of the PL/SQL Language Reference 26).
+        ("EXECUTE DECLARE N NUMBER; BEGIN DELETE FROM T1 WHERE B = N; END;", &["sql-name"]),
+        // A function of SQL Server and PostgreSQL, with Oracle no reserved word.
+        ("UPDATE T1 SET A = CURRENT_USER WHERE K = 1", &["sql-name"]),
+        ("UPDATE T1 SET A = DATEADD(DAY, 1, B) WHERE K = 1", &[]),
+        // Operators of Transact-SQL which the grammar does not have.
+        ("UPDATE T1 SET A += 1 WHERE K = 1", &["sql-text"]),
+        ("UPDATE T1 SET A = 1 FROM T2 CROSS APPLY F(T2.K) G WHERE C = 1", &["sql-text", "sql-name"]),
+        ("SELECT A INTO :X FROM T1 WITH (NOLOCK) WHERE K = 1", &[]),
+        ("SELECT A INTO :X FROM T1 (INDEX(1)), T2", &["sql-text", "sql-name"]),
+        ("UPDATE T1 WITH (ROWLOCK) SET A = 1", &[]),
+        // The grammar has no such UPDATE at all ("UPDATE" of Transact-SQL: TOP).
+        ("UPDATE TOP (5) T1 SET A = 1", &["sql-text"]),
+        ("EXECUTE IMMEDIATE 'UPDATE TOP (5) T1 SET A = 1'", &["sql-text"]),
+        ("PREPARE S1 FROM 'UPDATE TOP (5) T1 SET A = 1'", &["sql-text"]),
+        ("UPDATE T1 SET A = NULL, B = DEFAULT WHERE K = 1", &[]),
+        ("UPDATE T1 SET A = TRIM(LEADING '0' FROM B) WHERE K = 1", &["sql-text", "sql-name"]),
+        ("UPDATE T1 SET A = CONVERT(DATETIME, B)", &["sql-name"]),
+        ("INSERT INTO T1 (A) VALUES (1) RETURNING SYSTIMESTAMP INTO :X", &[]),
+        ("EXECUTE DECLARE N NUMBER; BEGIN INSERT INTO T1 (A) VALUES (1) RETURNING N INTO :X; END;", &["sql-name"]),
+        // Not reserved in Db2 ("Reserved words" of SC27-8859-02), so perhaps a column.
+        ("SELECT DESC INTO :X FROM T1", &["sql-name"]),
+        // UID and LEVEL are of Oracle ("LEVEL Pseudocolumn", chapter 3 of the SQL Language Reference 26: a hierarchical
+        // query), with SQL Server perhaps columns.
+        ("SELECT UID INTO :X FROM T1", &["sql-name"]),
+        ("SELECT LEVEL INTO :X FROM T1", &["sql-name"]),
+        ("DECLARE C CURSOR FOR SELECT LEVEL FROM T1 CONNECT BY PRIOR A = B", &[]),
+        ("SELECT ROWNUM INTO :X FROM T1", &[]),
+        // Queries as sources: all is known, but for `*` of two tables.
+        ("SELECT Z INTO :X FROM (SELECT A Z FROM T1)", &[]),
+        ("SELECT S.A INTO :X FROM (SELECT * FROM T1) S", &[]),
+        ("SELECT S.A INTO :X FROM (SELECT * FROM T1, T2) S", &["sql-name"]),
+        ("DECLARE C CURSOR FOR WITH Q AS (SELECT * FROM T1, T2) SELECT Q.A FROM Q", &["sql-name"]),
+        ("EXECUTE IMMEDIATE 'UPDATE T1 SET A = T2.B FROM T2 WHERE C = 1'", &["sql-name"]),
+        ("EXECUTE IMMEDIATE :X", &["sql-dynamic"]),
+    ];
+    for (n, (sql, expected)) in cases.iter().enumerate() {
+        let graph = graph_of_statement(&format!("left-out-{n}"), sql);
+        let statement = graph
+            .iter()
+            .find(|v| v["type"] == "node" && v["labels"][0] == "Statement" && v["properties"]["text"].as_str().is_some_and(|t| t.starts_with("EXEC SQL")))
+            .unwrap_or_else(|| panic!("no statement: {sql}"));
+        let unknown: Vec<&str> = statement["properties"]["unknown"].as_array().map(|u| u.iter().filter_map(|r| r.as_str()).collect()).unwrap_or_default();
+        assert_eq!(unknown, *expected, "{sql}");
+    }
 }
 
 /// The edges to tables and columns of each statement alone in a program.
 fn columns_of_statements(test: &str, cases: &[(&str, &[&str])]) {
     for (n, (sql, expected)) in cases.iter().enumerate() {
-        let root = copy_of("sql", &format!("{test}-{n}"));
-        for file in ["literal.cbl", "sql.cbl"] {
-            std::fs::remove_file(root.join("src").join(file)).unwrap();
-        }
-        let program = format!(
-            "IDENTIFICATION DIVISION.\nPROGRAM-ID. INSNAME.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC 9(4).\n\
-             PROCEDURE DIVISION.\n    EXEC SQL {sql} END-EXEC\n    STOP RUN.\n"
-        );
-        std::fs::write(root.join("src/insname.cbl"), program).unwrap();
-        let out = outside(&root, "out");
-        analyze(&root, &out);
-        let edges: std::collections::BTreeSet<String> = json_lines(&out.join("graph.ndjson"))
+        let edges: std::collections::BTreeSet<String> = graph_of_statement(&format!("{test}-{n}"), sql)
             .iter()
             .filter(|e| e["type"] == "relationship" && matches!(e["label"].as_str(), Some("READS" | "WRITES")))
             .map(|e| format!("{} {}", e["label"].as_str().unwrap(), e["end"]["id"].as_str().unwrap()))
@@ -1998,9 +2222,26 @@ fn columns_of_statements(test: &str, cases: &[(&str, &[&str])]) {
             .collect();
         let expected: std::collections::BTreeSet<String> = expected.iter().map(|e| e.to_string()).collect();
         assert_eq!(edges, expected, "{sql}");
-        let _ = std::fs::remove_dir_all(&root);
-        let _ = std::fs::remove_dir_all(&out);
     }
+}
+
+/// The graph of a program with one statement of SQL.
+fn graph_of_statement(name: &str, sql: &str) -> Vec<serde_json::Value> {
+    let root = copy_of("sql", name);
+    for file in ["literal.cbl", "sql.cbl"] {
+        std::fs::remove_file(root.join("src").join(file)).unwrap();
+    }
+    let program = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. INSNAME.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC 9(4).\n\
+         PROCEDURE DIVISION.\n    EXEC SQL {sql} END-EXEC\n    STOP RUN.\n"
+    );
+    std::fs::write(root.join("src/insname.cbl"), program).unwrap();
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let graph = json_lines(&out.join("graph.ndjson"));
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&out);
+    graph
 }
 
 /// --program: the full graph of the unit of one program, its shared vertices and the links within
@@ -2590,7 +2831,7 @@ fn storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q() {
         for unit in ["t.cbl", "shows.cbl"] {
             assert_eq!(manifest["units"][unit]["errors"], serde_json::json!([]), "{dialect}: {manifest}");
         }
-        assert_eq!(manifest["format"], serde_json::json!(15));
+        assert_eq!(manifest["format"], serde_json::json!(16));
         let graph: Vec<serde_json::Value> = read_text(&out.join("graph.ndjson")).lines().map(|l| serde_json::from_str(l).unwrap()).collect();
         let _ = std::fs::remove_dir_all(&root);
         let nodes = |label: &str| -> std::collections::BTreeMap<String, serde_json::Value> {

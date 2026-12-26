@@ -570,6 +570,13 @@ Pro\*COBOL 某个版本的 SQL 就是同一发行版的 SQL Reference 中的 SQL
 
 任何发行版都没有，所以在所有版本中报告：E021-06，`SUBSTRING (... FROM ...)`（只有 `SUBSTR`），以及 E021-11，`POSITION (... IN ...)`（只有 `INSTR`）：11.1 的表 B-2，B-5，9.0.1 至 26 相同；E051-08，`FROM` 中以及 `UPDATE`、`DELETE` 和 `MERGE` 的表之后、表别名前的 `AS`（也是表 B-6 中 F312 和 F591 的例外）：8.0 至 26 的 `table_reference` 中 `t_alias` 前没有 `AS`。
 
+同样任何发行版都没有、在所有版本中报告的还有：T151 和 T152，`IS [NOT] DISTINCT FROM`，适用于所有语句。
+
+- 表 6-1 的条件中没有它（SQL Language Reference 26ai，第 6 章第 3 页），8.0 以来的各版 SQL Reference 中也没有（[检索记录](../../evidence/sql.md#procobol-is-distinct-from-t0646)）。
+- 其中的 `FROM` 不会被当作 `UPDATE` 或 `DELETE` 的直接连接，也不会被当作查询的 `FROM`。
+- OpenESQL 把该谓词原样交给数据库，因此不报告。
+- 测试：`is_distinct_from_in_strict_mode`、`forms_of_sql99_of_pro_cobol`。
+
 E121-17，`DECLARE CURSOR` 的 `WITH HOLD`，属于预编译器，位于 `FOR` 之前，因此不属于 COMMON_PARSER 所管的游标体：它与语句一起在 8.0.5 之前报告（“Starting with Pro\*COBOL 8.0”，8.0.5 版指南 8-5；Precompilers 1.8 没有 `HOLD`；测试 `versions_of_pro_cobol`）。
 
 连接，即 F041、F401、F402（`USING`）和 F403（10.1 的分区外连接，即连接中的 `PARTITION BY`：其 SQL Reference 的“What's New”第 xxxvi 页和 19-4），作为 SQL99 的连接报告（compatibility.md 的注 ¹⁵）：在 10.1 之后的 11.1 之前报告，从 11.1 起没有 COMMON_PARSER=YES 时报告。

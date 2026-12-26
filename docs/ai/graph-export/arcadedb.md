@@ -2,7 +2,7 @@
 
 English · [简体中文](../../zh/ai/graph-export/arcadedb.md) · [日本語](../../ja/ai/graph-export/arcadedb.md)
 
-Part of [Graph export: control flow and data flow as JSON lines (format 15)](README.md). Related: [all docs](../../README.md)
+Part of [Graph export: control flow and data flow as JSON lines (format 16)](README.md). Related: [all docs](../../README.md)
 
 ## Importing into ArcadeDB
 

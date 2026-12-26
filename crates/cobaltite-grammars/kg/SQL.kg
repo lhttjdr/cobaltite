@@ -442,13 +442,15 @@ def selectStatement =
       )
 
     # The block starters can occur inside a parenthesised subquery, so
-    # they only bound the clause when not nested. The trailing clauses -
-    # FOR, the isolation WITH, OPTIMIZE, QUERYNO, WINDOW - cannot occur
-    # inside a subquery, so they bound the clause unconditionally.
+    # they only bound the clause when not nested; so can WITH, as a table hint
+    # or before a query. The trailing clauses - FOR, OPTIMIZE, QUERYNO,
+    # WINDOW - cannot occur inside a subquery, so they bound the clause
+    # unconditionally; the isolation WITH is never nested. FROM is not
+    # among them: after WHERE it is only that of IS DISTINCT FROM (distinctPredicate).
     where private def whereBoundary =
-        ( %notnested ( FROM | WHERE | GROUP BY | HAVING | ORDER BY
-                     | FETCH FIRST | UNION | EXCEPT | MINUS | INTERSECT | START WITH | CONNECT BY | modelStart )
-        | WINDOW | FOR | WITH | OPTIMIZE | QUERYNO | eof )
+        ( %notnested ( WHERE | GROUP BY | HAVING | ORDER BY
+                     | FETCH FIRST | UNION | EXCEPT | MINUS | INTERSECT | START WITH | CONNECT BY | modelStart | WITH )
+        | WINDOW | FOR | OPTIMIZE | QUERYNO | eof )
     end
   end
 
@@ -475,9 +477,9 @@ def selectStatement =
     end
 
     where private def hierarchyBoundary =
-        ( %notnested ( FROM | WHERE | GROUP BY | HAVING | ORDER BY | START WITH | CONNECT BY
-                     | FETCH FIRST | UNION | EXCEPT | MINUS | INTERSECT | modelStart )
-        | WINDOW | FOR | WITH | OPTIMIZE | QUERYNO | eof )
+        ( %notnested ( WHERE | GROUP BY | HAVING | ORDER BY | START WITH | CONNECT BY
+                     | FETCH FIRST | UNION | EXCEPT | MINUS | INTERSECT | modelStart | WITH )
+        | WINDOW | FOR | OPTIMIZE | QUERYNO | eof )
     end
   end
 
@@ -523,9 +525,9 @@ def selectStatement =
       )
 
     where private def havingBoundary =
-        ( %notnested ( FROM | WHERE | GROUP BY | ORDER BY
-                     | FETCH FIRST | UNION | EXCEPT | MINUS | INTERSECT )
-        | WINDOW | FOR | WITH | OPTIMIZE | QUERYNO | eof )
+        ( %notnested ( WHERE | GROUP BY | ORDER BY
+                     | FETCH FIRST | UNION | EXCEPT | MINUS | INTERSECT | WITH )
+        | WINDOW | FOR | OPTIMIZE | QUERYNO | eof )
     end
   end
 
@@ -777,9 +779,11 @@ end
 
 def updateStatement =
     [ rowsAt ] UPDATE targetTable
+    [ tableHints ]
     [ [AS] (%not SET) correlationName ]
     set
     [ outputClause ]
+    [ fromUsingClause ]
     [`where]
     [ returningClause ]
     [unknown: --> eof]
@@ -799,7 +803,22 @@ end
 def set =
       SET
       [ assignment (',' assignment)* ]
-      [ unknown: --> (WHERE | OUTPUT | RETURNING | RETURN | WHEN | eof) ]
+      [ restOfSet ]
+
+    # What is not understood, up to the clause after SET. The FROM of IS DISTINCT FROM starts none.
+    where private def restOfSet =
+        ( %balancing
+              <{ '(' } { ')' }>
+              <{ '[' } { ']' }>
+              <{ '{' } { '}' }>
+              <{ leftBracketTrigraph } { rightBracketTrigraph }>
+            ( unknown: ( ( DISTINCT FROM | (%not (%notnested afterSet)) _ )+ ) )
+        )
+
+      where private def afterSet =
+          ( FROM | USING | WHERE | OUTPUT | RETURNING | RETURN | WHEN MATCHED | WHEN NOT MATCHED )
+      end
+    end
 
     # column = value expression; a complex right-hand side keeps its
     # recognised prefix and falls back to water
@@ -812,12 +831,14 @@ def set =
               <{ '{' } { '}' }>
               <{ leftBracketTrigraph } { rightBracketTrigraph }>
             ( ( assignmentTargets '='
-                ( extendedValueExpression [unknown: _+]
-                | subquery [unknown: _+]
-                | rowValues [unknown: _+]
-                | unknown: _+
+                ( extendedValueExpression [ restOfSet ]
+                | subquery [ restOfSet ]
+                | rowValues [ restOfSet ]
+                | restOfSet
                 )
-              ) %upto { %notnested (',' | WHERE | OUTPUT | RETURNING | RETURN | WHEN MATCHED | WHEN NOT MATCHED) } )   # [Pro*COBOL 5-7]
+              # The FROM after SET is no limit here, as CASE WHEN A IS DISTINCT FROM B has one too: the
+              # expression ends before it, and so does restOfSet.
+              ) %before { %notnested (',' | WHERE | OUTPUT | RETURNING | RETURN | WHEN MATCHED | WHEN NOT MATCHED) } )   # [Pro*COBOL 5-7]
         )
 
       # A single column, or a parenthesised list of columns for the Db2
@@ -837,8 +858,10 @@ end
 
 def deleteStatement =
     [ rowsAt ] DELETE [FROM] targetTable
+    [ tableHints ]
     [ [AS] (%not reservedAfterTarget) correlationName ]
     [ outputClause ]
+    [ fromUsingClause ]
     [`where]
     [ returningClause ]
     [unknown: --> eof]
@@ -851,6 +874,7 @@ def deleteStatement =
       ( WHERE | WITH | FOR | SKIP | QUERYNO           # [IBM DB2 SQL Statements]
       | RETURNING | RETURN | LOG                      # [Oracle DELETE]
       | OUTPUT                                       # [SQL Server, OpenESQL INTO]
+      | FROM | USING                                 # fromUsingClause
       )
   end
 
@@ -861,6 +885,30 @@ def deleteStatement =
        | unknown : _*
        ) %upto { ( RETURNING | RETURN | eof ) }    # [Pro*COBOL 5-7]
      )
+  end
+end
+
+# The other tables of UPDATE and DELETE, whose rows choose those to change and, in UPDATE, give the
+# values. Oracle: from_using_clause::= of UPDATE and DELETE (direct joins, SQL Language Reference 23ai,
+# page 152 of chapter 19 and page 221 of chapter 15; the same in 26), FROM or USING in both. OpenESQL
+# passes UPDATE to the ODBC driver as written, and its page sends to the documents of the driver for
+# the syntax (HRDBRHESQL11 of Visual COBOL 11.0): SQL Server has FROM in both ("UPDATE" and
+# "DELETE" of Transact-SQL), after OUTPUT, PostgreSQL FROM in UPDATE and USING in DELETE (17).
+# With SQL Server the table to change can be named by its correlation name in here.
+def fromUsingClause =
+    ( FROM | USING )
+    ( %balancing
+          <{ '(' } { ')' }>
+          <{ '[' } { ']' }>
+          <{ '{' } { '}' }>
+          <{ leftBracketTrigraph } { rightBracketTrigraph }>
+        ( ( tableReferenceList [ unknown: _+ ]
+          | unknown: _*
+          ) %upto { afterFromUsing } )
+    )
+
+  where private def afterFromUsing =
+      ( %notnested ( WHERE | ORDER BY | RETURNING | RETURN | OPTION | LOG ERRORS ) | eof )
   end
 end
 
@@ -947,6 +995,7 @@ def plsqlUpdate =
       [ [AS] (%not SET) identifier ]
       set
       [ outputClause ]
+      [ fromUsingClause ]
       [ plsqlUpdateWhere ]
       [ plsqlReturningClause ]
       [unknown: --> eof]
@@ -965,8 +1014,9 @@ end
 def plsqlDelete =
     deleteStatement: (
       [ rowsAt ] DELETE [FROM] targetTable
-      [ [AS] (%not (WHERE | WITH | FOR | SKIP | QUERYNO | RETURNING | RETURN | LOG | OUTPUT)) identifier ]
+      [ [AS] (%not (WHERE | WITH | FOR | SKIP | QUERYNO | RETURNING | RETURN | LOG | OUTPUT | FROM | USING)) identifier ]
       [ outputClause ]
+      [ fromUsingClause ]
       [ plsqlDeleteWhere ]
       [ plsqlReturningClause ]
       [unknown: --> eof]
@@ -3444,8 +3494,8 @@ hiding def term =
       ) 
       ')'
       # A closing parenthesis followed by a comparison operator or a BETWEEN means
-      # the group was an operand - (A + B + C) > 0, (SUM...) NOT BETWEEN X AND Y.
-      (%not ( comparisonOp | [NOT] BETWEEN ))
+      # the group was an operand - (A + B + C) > 0, (SUM...) NOT BETWEEN X AND Y. So does IS DISTINCT.
+      (%not ( comparisonOp | [NOT] BETWEEN | IS [NOT] DISTINCT ))
 
     | jsonExists
     | isJson
@@ -3455,6 +3505,7 @@ hiding def term =
     | inPredicate
     | nullPredicate
     | floatingPointCondition
+    | distinctPredicate
     | likePredicate
     | comparison
     # Oracle: a BOOLEAN column or literal alone, as in WHERE C1 AND NOT C2 ("Boolean Data Type", pages
@@ -3540,6 +3591,24 @@ end
 # Conditions" of chapter 6 of the SQL Language Reference 23).
 def floatingPointCondition =
     comparand IS [NOT] ( 'NAN' | 'INFINITE' )
+end
+
+# Db2: DISTINCT predicate, of expressions or of rows (page 309 of the Db2 12 for z/OS SQL Reference,
+# SC27-8859-02). SQL Server from 2022 ("IS [NOT] DISTINCT FROM" of Transact-SQL) and PostgreSQL have it
+# too. The SQL Language Reference of Oracle has none.
+def distinctPredicate =
+    ( rowValue | extendedValueExpression )
+    IS [NOT] DISTINCT FROM
+    ( subquery [unknown: _+]
+    | rowValue
+    | extendedValueExpression [unknown: _+]
+    | unknown: _+
+    )
+
+  # (A, B) IS DISTINCT FROM (:X, :Y)
+  where def rowValue =
+      '(' extendedValueExpression (',' extendedValueExpression)+ ')'
+  end
 end
 
 def betweenPredicate =
@@ -4469,8 +4538,27 @@ def tableReferenceList =
                    | ','
                    | INNER | LEFT | RIGHT | FULL | CROSS | JOIN
                    | WHERE | GROUP BY | HAVING | ORDER BY | FETCH FIRST
-                   | UNION | EXCEPT | MINUS | INTERSECT | START WITH | CONNECT BY | modelStart )
-      | WINDOW | FOR | WITH | OPTIMIZE | QUERYNO | eof )
+                   | UNION | EXCEPT | MINUS | INTERSECT | START WITH | CONNECT BY | modelStart | WITH )
+      | WINDOW | FOR | OPTIMIZE | QUERYNO | eof )
+  end
+end
+
+# SQL Server: WITH ( table_hint [ [,] ...n ] ) after a table in FROM and its name, and after the table which UPDATE and
+# DELETE change ("Table hints", "FROM", "UPDATE" and "DELETE" of Transact-SQL). The names are not checked. A
+# parenthesis follows no other WITH there.
+def tableHints =
+    WITH '(' tableHint ( [','] tableHint )* ')'
+
+  # NOLOCK, INDEX(I1, I2), INDEX = (I1), FORCESEEK (I1 (A, B)), SPATIAL_WINDOW_MAX_CELLS = 512
+  where def tableHint =
+      identifier
+      [ '=' ( '(' hintValue ')' | hintValue )
+      | '(' hintValue (',' hintValue)* ')'
+      ]
+
+    where def hintValue =
+        ( identifier | numericLiteral ) [ '(' identifier (',' identifier)* ')' ]
+    end
   end
 end
 
@@ -4481,7 +4569,14 @@ def tableReference =
     [ flashbackQuery ]
     pivotOrUnpivot*
     [ [AS] (%not reservedAfterTableReference) correlationName ]
+    [ tableHints | tableHintAlone ]
     [ queryPartition ]
+
+  # SQL Server: some hints can be without WITH, alone, as FROM T (NOLOCK) ("Table hints" of Transact-SQL).
+  where def tableHintAlone =
+      '(' ( 'NOLOCK' | 'READUNCOMMITTED' | 'UPDLOCK' | 'REPEATABLEREAD' | 'SERIALIZABLE' | 'READCOMMITTED' | 'TABLOCK' | 'TABLOCKX'
+          | 'PAGLOCK' | 'ROWLOCK' | 'NOWAIT' | 'READPAST' | 'XLOCK' | 'SNAPSHOT' | 'NOEXPAND' ) ')'
+  end
 
   # Oracle: sample_clause::=, SAMPLE [BLOCK] (percent) [SEED (seed)] ("SAMPLE Clause", SELECT).
   where def sampleClause =

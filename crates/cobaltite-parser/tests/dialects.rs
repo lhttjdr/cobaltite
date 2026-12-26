@@ -7601,11 +7601,14 @@ fn forms_of_sql99_of_pro_cobol() {
         ("SELECT POSITION('A' IN B) INTO :X FROM T", "E021-11"),
         ("SELECT A INTO :X FROM T AS Q", "E051-08"),
         ("UPDATE T AS Q SET A = 1", "E051-08"),
+        ("SELECT A INTO :X FROM T WHERE B IS DISTINCT FROM C", "T151, T152"),
+        ("UPDATE T SET A = 1 WHERE B IS NOT DISTINCT FROM C", "T151, T152"),
+        ("DELETE FROM T WHERE B IS DISTINCT FROM C", "T151, T152"),
     ] {
         for version in ["1.8", "11.1", "26"] {
             let options: &[&str] = if version == "1.8" { &[] } else { &["COMMON_PARSER=YES"] };
             let found = at(version, options, sql);
-            check!(found.len() == 1 && found[0].starts_with("Oracle does not take ") && found[0].contains(&format!(" in SQL ({id}: ")), "{sql} at {version}: {found:?}");
+            check!(found.len() == 1 && found[0].starts_with("No SQL Language Reference of Oracle up to 26 has ") && found[0].contains(&format!(" ({id}: ")), "{sql} at {version}: {found:?}");
         }
     }
     // F403, the partitioned outer join ("What's New", p. xxxvi, and 19-4 of the SQL Reference 10.1):

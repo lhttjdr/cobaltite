@@ -926,3 +926,24 @@ OPEN 和定位语句的五个点被拒绝，因为检索过的 Micro Focus 页�
   - Pro\*C/C++ 没有 MODE=ANSI14：Pro\*C 9.2 的 Table 10-1 只列出 ANSI 和 ORACLE。
   - 无法实测。这一行为在预编译器的运行时（SQLLIB）中，不在数据库里，而 Pro\*C 不是允许的来源。
 - **查找范围**：`reference/oracle/` 中的指南、docs.oracle.com、Yahoo! JAPAN、Bing 和 WebSearch。Google 和 DuckDuckGo 出现了验证，没有通过。见 [README.md](README.md#procobol-ansi14-close-on-commit-t0574)。
+
+<a id="procobol-is-distinct-from-t0646"></a>
+
+## Pro\*COBOL：Oracle 的 SQL 中的 IS [NOT] DISTINCT FROM（T0646，2026-12-26）
+
+直到 26ai（G57157-02，2026 年 7 月 30 日），Oracle 的任何一版 SQL Reference 都没有这个谓词，因此严格模式在 Pro\*COBOL 的所有版本中报告它。结论见 [sql.md](../using/input/sql.md)。
+
+- **本地**，按文本检索（包括跨行）`DISTINCT FROM`、`T151`、`T152` 和 "DISTINCT predicate"：
+  - SQL Reference 8.0.5、8.1.5、8.1.6、8.1.7、9.0、9.2、10.1、10.2、11.1、11.2、12.1、12.2、18、19、20、21、23 和 26，以及 PL/SQL Language Reference 23 和 26：都没有。"distinct from" 只出现在正文叙述中（`SET` 函数）。
+  - 26 的表 6-1（第 6 章第 3 页）列出各种条件：有 `IS [NOT] NULL|TRUE|FALSE` 和 `IS OF type`，没有 `IS DISTINCT FROM`。
+- **docs.oracle.com**，版本 26：Conditions、Comparison Conditions、Null Conditions 以及 Oracle Support for Optional Features of SQL/Foundation：200，都没有。最后一页从 T141 直接到 T172。
+- **26ai 的 Error Help**，ORA-00908（`reference/oracle/database-error-help/ora-00908.html`）："Unexpected token string after IS or IS NOT, when expecting a predicate, like NULL or TRUE." 其中提到 NULL、TRUE、FALSE、JSON、NAN 和 EMPTY，没有 DISTINCT。
+- **服务器**：手册可能落后于服务器，因此测试 `is_distinct_from_is_refused_by_the_database_t0646` 询问 Oracle Database Free。在 23.26.4 上实测（2026-12-26）：两种形式都是 ORA-00908，而用 `DECODE` 的同一查询被接受。严格模式的消息只就各版 SQL Language Reference 而言。
+- **其他页面**，不是手册，但说法一致：
+  - modern-sql.com 的 `is-distinct-from`：Oracle 既没有 T151 也没有 T152；给出的替代写法是 `DECODE(A, B, 0, 1) = 0`。
+  - www.cnblogs.com/xjnotxj/p/12734792.html（2020，中文）：Oracle 不支持。
+- **无法读取**：forums.oracle.com 上地址为 `support-is-not-distinct-from-syntax-7785` 的帖子：403。
+- **搜索引擎**：
+  - Yahoo! JAPAN，英文、日文和中文：找到上述页面；其余是关于其他数据库的。
+  - Bing，英文和中文：只有无关主题的页面。
+  - Google（429）和 DuckDuckGo 要求验证，没有通过。

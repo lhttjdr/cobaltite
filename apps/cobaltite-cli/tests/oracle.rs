@@ -5619,3 +5619,33 @@ fn a_name_for_the_table_of_insert_t0622() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
     let _ = fs::remove_dir_all(&work);
 }
+
+/// IS [NOT] DISTINCT FROM, which no SQL Language Reference up to 26 has, is refused by the database too: ORA-00908, "Unexpected
+/// token string after IS or IS NOT, when expecting a predicate, like NULL or TRUE" (Error Help of 26ai, ora-00908), measured on Oracle Database Free 23.26.4. The same
+/// query with DECODE, for which two nulls are equal, is taken. If the database takes the predicate one day, this test tells.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn is_distinct_from_is_refused_by_the_database_t0646() {
+    use cobaltite_description::sql::database::{Database, Failed};
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let mut db = cobaltite_description::sql::Oracle::new(at, None);
+    db.connect("COBALTITE", "COBALTITE", None).unwrap_or_else(|e| panic!("COBALTITE/COBALTITE, which tools/oracle-db.sh makes: {e:?}"));
+    let mut ask = |condition: &str| {
+        let answer = db.open("C1", &format!("SELECT 1 FROM (SELECT DUMMY A, DUMMY B FROM DUAL) WHERE {condition}").as_str().into(), &[], false, &[], &[], &[]);
+        if answer.is_ok() {
+            db.close("C1").unwrap();
+        }
+        answer
+    };
+    ask("DECODE(A, B, 0, 1) = 0").unwrap();
+    for condition in ["A IS NOT DISTINCT FROM B", "A IS DISTINCT FROM B"] {
+        match ask(condition) {
+            Err(Failed::Database { code: 908, message, .. }) => {
+                let message = String::from_utf8_lossy(message.as_bytes()).into_owned();
+                assert!(message.starts_with("ORA-00908: "), "{condition}: {message}");
+            }
+            other => panic!("{condition}: not ORA-00908 but {other:?}"),
+        }
+    }
+    db.disconnect().unwrap();
+}

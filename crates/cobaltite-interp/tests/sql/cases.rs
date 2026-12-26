@@ -12038,3 +12038,34 @@ fn dates_by_set_option_and_row_numbers_through_odbc_zao1742952516965_ykl17429525
         assert_eq!(ran, ("-0000010000\nNONE\n".into(), Ok(0)), "{item}");
     }
 }
+
+/// Host variables in the FROM of UPDATE and DELETE and in IS DISTINCT FROM: the statement goes to the database as written,
+/// with them in the order of the text. OpenESQL passes UPDATE to the driver (HRDBRHESQL11 of Visual COBOL 11.0; "UPDATE",
+/// "Table hints" and "IS [NOT] DISTINCT FROM" of Transact-SQL), Oracle has FROM from 23 on (from_using_clause::= of
+/// UPDATE, page 152 of chapter 19 of the SQL Language Reference 23ai).
+#[test]
+fn host_variables_in_from_of_update_hrdbrhesql11() {
+    let n = || (":N".to_string(), Some("7".to_string()));
+    let i = || (":I".to_string(), Some("3".to_string()));
+    let cases = [
+        ("UPDATE T1 SET A = 1 FROM T2 JOIN T3 ON T2.K = :N", vec![n()], true),
+        ("UPDATE T1 SET A = :I FROM T2 JOIN T3 ON T2.K = :N WHERE T1.K = T2.K AND T1.B = :I", vec![i(), n(), i()], true),
+        ("DELETE FROM T1 FROM T2 JOIN T3 ON T2.K = :N WHERE T1.K = T2.K", vec![n()], true),
+        ("UPDATE T1 SET A = 1 WHERE B IS DISTINCT FROM :N", vec![n()], false),
+        ("DELETE FROM T1 WHERE B IS NOT DISTINCT FROM :N AND C = :I", vec![n(), i()], false),
+        ("UPDATE T1 WITH (ROWLOCK) SET A = :I WHERE K = :N", vec![i(), n()], false),
+    ];
+    let toml = "other-sql = { sqlcode = 0 }";
+    for (sql, values, oracle) in cases {
+        let program = source(&format!("MOVE 7 TO N. MOVE 3 TO I. SQL{{{sql}}}. DISPLAY SQLCODE."));
+        let mut runs = vec![open_esql(|| outcome(toml, &program.replace(SQLCA, OPEN_ESQL_SQLCA)))];
+        if oracle {
+            runs.push(outcome_for(toml, &program, true));
+        }
+        for (out, result, d) in runs {
+            assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)), "{sql}");
+            assert_eq!(d.statements()[0].text, sql);
+            assert_eq!(d.statements()[0].values, values, "{sql}");
+        }
+    }
+}

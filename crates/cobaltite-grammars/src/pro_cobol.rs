@@ -1104,7 +1104,7 @@ fn of_form(form: &forms::Form, version: &str, options: Options) -> Option<String
     // Oracle's own forms have no feature of the standard.
     let source = if id.is_empty() { page.to_string() } else { format!("{id}: {page}") };
     match form.since {
-        None => Some(format!("Oracle does not take {what} in SQL ({source}).")),
+        None => Some(format!("No SQL Language Reference of Oracle up to 26 has {what} ({source}).")),
         Some(since) if index(since) > index(version) => Some(format!(
             "Pro*COBOL {version} does not have {what}, which came with {since}, as the SQL of each version is that of the SQL Reference of its release ({source})."
         )),

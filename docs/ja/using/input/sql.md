@@ -570,6 +570,13 @@ Pro\*COBOL のあるバージョンの SQL は、同じリリースの SQL Refer
 
 どのリリースにもないので、すべてのバージョンで報告するもの：E021-06、`SUBSTRING (... FROM ...)`（`SUBSTR` のみ）と E021-11、`POSITION (... IN ...)`（`INSTR` のみ）：11.1 の表 B-2、B-5、9.0.1 から 26 も同じ。E051-08、`FROM` の中と `UPDATE`、`DELETE`、`MERGE` の表の後の、表の別名の前の `AS`（表 B-6 の F312 と F591 の例外でもある）：8.0 から 26 の `table_reference` には `t_alias` の前の `AS` がない。
 
+同じくどのリリースにもなく、すべてのバージョンで報告するもの：T151 と T152、`IS [NOT] DISTINCT FROM`。すべての文が対象です。
+
+- 表 6-1 の条件にありません（SQL Language Reference 26ai、第 6 章 3 ページ）。8.0 以降のどの SQL Reference にもありません（[検索の記録](../../evidence/sql.md#procobol-is-distinct-from-t0646)）。
+- その `FROM` を、`UPDATE` や `DELETE` の直接結合や、問合せの `FROM` とは見なしません。
+- OpenESQL はこの述語をそのままデータベースに渡すので、報告しません。
+- テスト：`is_distinct_from_in_strict_mode`、`forms_of_sql99_of_pro_cobol`。
+
 E121-17、`DECLARE CURSOR` の `WITH HOLD` はプリコンパイラのもので、`FOR` の前にあり、COMMON_PARSER が扱うカーソルの本体ではありません。文と同じく 8.0.5 より前で報告します（「Starting with Pro\*COBOL 8.0」、8.0.5 のガイド 8-5。Precompilers 1.8 には `HOLD` がない。テスト `versions_of_pro_cobol`）。
 
 結合、つまり F041、F401、F402（`USING`）と F403（10.1 のパーティション化された外部結合、結合の中の `PARTITION BY`：その SQL Reference の「What's New」xxxvi ページと 19-4）は SQL99 の結合として報告します（compatibility.md の注 ¹⁵）：10.1 より後の 11.1 より前で、11.1 からは COMMON_PARSER=YES がなければ報告します。
