@@ -398,7 +398,7 @@ description has no `parameters` or `parm`.
 
 With `[opentp1]` in the description, `cobaltite run` executes part of the `CALL` interface of Hitachi OpenTP1: RPC to
 services which the description answers or a service program of the run executes, the main loop of an SPP, transactions,
-locks, the message log, user journals, DAM files and TAM tables. Every other program and request code
+locks, the message log, user journals, DAM files and TAM tables, and the calls of [XATMI and TX](#opentp1-xatmi). Every other program and request code
 is refused with its page. Without `[opentp1]`, each call can still be answered as that of a program which is not there
 ([Calls](#calls)), with the status code in `sets`. The search record is in
 [evidence.md](../../evidence/README.md#hitachi-opentp1).
@@ -454,7 +454,7 @@ key-in-data = true          # false for -s: the program gets and gives a record 
 A run is one process of OpenTP1, such as a SUP or a client of RPC. The status codes are those of the pages:
 
 - **CBLDCRPC** ('OPEN    ', 'CLOSE   ', 'CALL    '; PCBL0124, PCBL0115, PCBL0114). OPEN again gives 00302, also after an OPEN which failed; CLOSE is called then too and gives 00000. CALL without any OPEN before it gives 00302, a data name C or a request code which is none 00301. C can be 0 (synchronous), 1 (no answer: I and J are not set) or 4 (chained), each also with 32 added. An answer longer than I gives 00309, or 00326 as part of a transaction; one without a byte, or of more than 1 MB, gives 00319. Without an answer, I is ignored, also 0 or more than 1 MB (PCBL0114, (1)). A CALL with 32 added to a service group whose chained RPC (C = 4) is open as part of the transaction gives 00367; the end of the transaction, or a synchronous CALL to the group (without the operand `rpc_extend_function`), ends the chain.
-- **An OPEN which failed was called**: this one reading holds for every program. OPEN again gives 00302 and CLOSE 00000; every other program is refused (`UTP001`), as the codes of CALL (00302), CBLDCLOG (01901) and CBLDCJNL (01105) are for an OPEN which was not called.
+- **An OPEN which failed was called**: this one reading holds for every program. OPEN again gives 00302 and CLOSE 00000; every other program but TXOPEN is refused (`UTP001`), as the codes of CALL (00302), CBLDCLOG (01901) and CBLDCJNL (01105) are for an OPEN which was not called.
 - **A CALL is part of the transaction** when it is made in one, without 32, to a group with the transaction attribute (PCBL0114, PROG0061 of 3000-3-D51-A0). After 00311, 00317, 00319 or 00323 to 00326 from such a CALL the transaction can only roll back: C-COMMIT and U-COMMIT give 00902 (PCBL0140, PCBL0144), C-ROLL and U-ROLL 00000.
 - **CBLDCADM('COMPLETE')** (PCBL0034): 00000, 01831 for Z not 0, and 01833 once the start was reported complete.
 - **CBLDCTRN** ('BEGIN   ', 'C-COMMIT', 'C-ROLL  ', 'U-COMMIT', 'U-ROLL  ', 'INFO    '; PCBL0139 to PCBL0145). BEGIN in a transaction, and a commit or rollback outside one, give 00905; C-COMMIT and C-ROLL start the next transaction, U-COMMIT and U-ROLL do not; INFO gives 00001 in a transaction, 00000 outside; a request code which is none gives 00908.
@@ -511,22 +511,185 @@ CBLDCRSV('MAINLOOP') (PCBL0129), for a run which is an SPP (PCBL0029):
 - What each request gives its client goes to the messages of the run: `OpenTP1: the service ADDUP of the group SPPGRP gives its client 00000, 5 bytes: HELLO`; bytes which are not printable ASCII as `X"00FF"`.
 - 00302 without OPEN before it, or when it was called already; 00301 for a data name C which is not 0 or a request code which is none.
 
+<a id="opentp1-xatmi"></a>XATMI and TX, the calls of X/Open (PCBL0163 to PCBL0188): TPCALL, TPSVCSTART, TPRETURN and all calls of TX are executed. The copy files of their areas are built in, with TPRETURN, which ends a service program. A program which uses them needs in its description:
+
+- **For TPCALL**, each service in `[[opentp1.xatmi-services]]`, and the length of each record of X_COMMON in `[[opentp1.records]]`; the run knows neither from the program.
+- **For TX**, `atomic-update`, unless the program calls TXOPEN.
+- **For TXINFORM with `xatmi-services`**, `trn-expiration-time`: OpenTP1 wants another value than 0 for XATMI (PROG0190). Without `xatmi-services` it is 0 where nothing says it.
+
+An example, `orders.toml`:
+
+```toml
+format = 1
+
+[opentp1]
+atomic-update = true           # the UAP has the transaction attribute, so that it need not call TXOPEN
+trn-expiration-time = 180      # trn_expiration_time: what TXINFORM gives until TXSETTIMEOUT; not 0 with XATMI
+
+[[opentp1.records]]            # a record of X_COMMON
+subtype = "order"              # its SUB-TYPE
+length = 14                    # its bytes
+
+[[opentp1.xatmi-services]]
+name = "STOCK"                 # SERVICE-NAME, 1 to 15 characters; one service only has it
+group = "STOCKGRP"             # its service group, which has no services of CBLDCRPC
+accepts = ["X_COMMON order"]   # the types of its service clause; ["ALL"] for ALL, [] for void
+program = "STOCKPGM"           # the PROGRAM-ID of a service program of the run
+atomic-update = true           # of the service group, as for CBLDCRPC; true where nothing says it
+
+[[opentp1.xatmi-services]]
+name = "PRICE"
+group = "PRICEGRP"
+accepts = ["X_OCTET"]
+answer = "000980"              # what the service gives, without a program; or answer-hex
+type = "X_OCTET"               # its type, X_OCTET where nothing says it; or "X_COMMON order"
+appl-code = 0                  # APPL-RETURN-CODE, 0 where nothing says it
+fail = false                   # true: TPESVCFAIL
+
+[[opentp1.xatmi-services]]
+name = "CLOSED"
+group = "CLOSEDGRP"
+accepts = ["ALL"]
+status = "TPESYSTEM"           # or TPENOENT, TPEOS, TPEPROTO, TPESVCERR, TPETIME
+rollback-only = true           # only with TPESYSTEM, and needed there: whether the transaction can only roll back then
+```
+
+The client, `CLIENT.cbl`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CLIENT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RPC-AREA.
+          02 RPC-CODE PIC X(8).
+          02 RPC-STATUS PIC X(5).
+          02 FILLER PIC X(3).
+          02 RPC-FLAGS PIC S9(9) COMP VALUE 0.
+       01 TX-RETURN-STATUS.
+          COPY TXSTATUS.
+       01 TPSVCDEF-REC.
+          COPY TPSVCDEF.
+       01 ORDER-TYPE.
+          COPY TPTYPE.
+       01 ORDER-REC.
+          02 ORDER-ITEM PIC X(10) VALUE 'APPLES'.
+          02 ORDER-COUNT PIC 9(4) VALUE 12.
+       01 REPLY-TYPE.
+          COPY TPTYPE.
+       01 REPLY-REC.
+          02 REPLY-ITEM PIC X(10).
+          02 REPLY-COUNT PIC 9(4).
+       01 TPSTATUS-REC.
+          COPY TPSTATUS.
+       PROCEDURE DIVISION.
+           MOVE 'OPEN' TO RPC-CODE
+           CALL 'CBLDCRPC' USING RPC-AREA
+           CALL 'TXBEGIN' USING TX-RETURN-STATUS
+           INITIALIZE TPSVCDEF-REC ORDER-TYPE REPLY-TYPE TPSTATUS-REC
+           MOVE 'STOCK' TO SERVICE-NAME
+           MOVE 'X_COMMON' TO REC-TYPE OF ORDER-TYPE
+           MOVE 'order' TO SUB-TYPE OF ORDER-TYPE
+           MOVE 14 TO LEN OF ORDER-TYPE LEN OF REPLY-TYPE
+           CALL 'TPCALL' USING TPSVCDEF-REC ORDER-TYPE ORDER-REC
+               REPLY-TYPE REPLY-REC TPSTATUS-REC
+           IF TPOK
+               CALL 'TXCOMMIT' USING TX-RETURN-STATUS
+               DISPLAY 'LEFT ' REPLY-COUNT
+           ELSE
+               CALL 'TXROLLBACK' USING TX-RETURN-STATUS
+               DISPLAY 'NO STOCK'
+           END-IF
+           MOVE 'CLOSE' TO RPC-CODE
+           CALL 'CBLDCRPC' USING RPC-AREA
+           STOP RUN.
+```
+
+The service program, `STOCKPGM.cbl`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. STOCKPGM.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 STOCK-LEFT PIC 9(4) VALUE 100.
+       01 TPSVCDEF-REC.
+          COPY TPSVCDEF.
+       01 TPTYPE-REC.
+          COPY TPTYPE.
+       01 DATA-REC.
+          02 ORDER-ITEM PIC X(10).
+          02 ORDER-COUNT PIC 9(4).
+       01 TPSTATUS-REC.
+          COPY TPSTATUS.
+       01 TPSVCRET-REC.
+          COPY TPSVCRET.
+       PROCEDURE DIVISION.
+           MOVE 14 TO LEN
+           CALL 'TPSVCSTART' USING TPSVCDEF-REC TPTYPE-REC DATA-REC
+               TPSTATUS-REC
+           MOVE 0 TO APPL-CODE
+           IF ORDER-COUNT > STOCK-LEFT
+               SET TPFAIL TO TRUE
+           ELSE
+               SUBTRACT ORDER-COUNT FROM STOCK-LEFT
+               MOVE STOCK-LEFT TO ORDER-COUNT
+               SET TPSUCCESS TO TRUE
+           END-IF
+           COPY TPRETURN.
+```
+
+The command:
+
+```
+cobaltite run --preprocess --dialect MF --input orders.toml CLIENT.cbl STOCKPGM.cbl
+```
+
+It displays:
+
+```
+LEFT 0088
+```
+
+What the calls do:
+
+- **TPCALL** (PCBL0168) gives TP-STATUS, and with TPOK and TPESVCFAIL the answer, its type and LEN, and APPL-RETURN-CODE. An answer longer than LEN of OTPTYPE-REC is cut, with TPTRUNCATE. With the other statuses only TP-STATUS changes.
+  - TPEINVAL is for a flag which is not 0 or 1, no SERVICE-NAME, LEN below 1 of OTPTYPE-REC, and a negative LEN of the input.
+  - TPESYSTEM is for a type which the service does not take; a transaction can then only roll back, also with TPNOTRAN. Only a REC-TYPE of SPACES is no type and sends no data: LOW-VALUES, or a name after a space, is a wrong type.
+  - TPEOTYPE is for TPNOCHANGE and an answer of another type, and TPETRAN for a group with `atomic-update = false` called with TPTRAN in a transaction.
+- **A service program** (PCBL0176, PCBL0174) has no parameters. It calls TPSVCSTART first, which gives it the input, and ends with TPRETURN, after which only EXIT PROGRAM or GOBACK can come. If it ends without TPRETURN, the client gets TPESVCERR. Its process is as [above](#opentp1) for CBLDCRPC: storage and files of its own, one process for a group, no main program.
+- **Transactions.** With TPTRAN the service is a branch of the client's transaction. TPESVCFAIL, TPESVCERR and TPEOTYPE from it make the transaction only roll back: TXCOMMIT gives TX-ROLLBACK. With TPNOTRAN, or outside a transaction, the service can have a transaction of its own.
+- **TX** (PCBL0180 to PCBL0188). The transactions are those of CBLDCTRN, so CBLDCRPC, CBLDCLCK, CBLDCDAM and CBLDCTAM join them.
+  - TXOPEN before CBLDCRPC('OPEN    ') gives TX-ERROR (PROG0197). A UAP which calls it needs no transaction attribute (PROG0196); without both, and after TXCLOSE, the other calls give TX-PROTOCOL-ERROR.
+  - TXBEGIN and TXCLOSE in a transaction, TXCOMMIT and TXROLLBACK outside one, and TXCOMMIT in a branch give TX-PROTOCOL-ERROR. TXROLLBACK in a branch makes the transaction only roll back.
+  - TXSETTRANCTL with TX-CHAINED makes TXCOMMIT and TXROLLBACK begin the next transaction. TXSETCOMMITRET takes TX-COMMIT-COMPLETED only, and gives TX-NOT-SUPPORTED for the other value.
+  - TXINFORM gives 1 in a transaction and 0 outside. XID-DATA has the numbers of the transaction and of the branch in the run, not an identifier of OpenTP1.
+- **Time limits are not observed**: neither TRANSACTION-TIMEOUT nor the blocking timeout ends anything. `status = "TPETIME"` gives a client the blocking timeout.
+
 What stops the run:
 
-- **Before it starts**: a `program` which is not among the programs of the run, or is the one it starts with; `[mq]` with a `program` of a group which the run itself is not; `EXEC SQL`, `EXEC CICS`, `EXEC DLI` or the communication module in any program of the run with such a `program`, as its process would need them for itself; a request with `in-transaction` in a run with `EXEC SQL`; and a `CALL` by a literal of a program of which nothing is executed yet (CBLDCMCF, TPCALL, TPRETURN, TPSVCSTART and the TX calls) or ever (CBLDCADT, CBLDCDMB, CBLDCIST, CBLDCJUP, CBLDCPRF, CBLDCRAP, CBLDCRTS, CBLDCUTO, CBLDCXAT, TPACALL, TPGETRPLY, TPCANCEL, TPADVERTISE, TPUNADVERTISE, TPCONNECT, TPDISCON, TPSEND, TPRECV). Also a run unit whose data are EBCDIC, as the codes are taken as ASCII.
+- **Before it starts**: a `program` which is not among the programs of the run, or is the one it starts with; `[mq]` with a `program` of a group which the run itself is not; `EXEC SQL`, `EXEC CICS`, `EXEC DLI` or the communication module in any program of the run with such a `program`, as its process would need them for itself; a request with `in-transaction` in a run with `EXEC SQL`; and a `CALL` by a literal of a program of which nothing is executed yet (CBLDCMCF) or ever (CBLDCADT, CBLDCDMB, CBLDCIST, CBLDCJUP, CBLDCPRF, CBLDCRAP, CBLDCRTS, CBLDCUTO, CBLDCXAT, TPACALL, TPGETRPLY, TPCANCEL, TPADVERTISE, TPUNADVERTISE, TPCONNECT, TPDISCON, TPSEND, TPRECV). Also a run unit whose data are EBCDIC, as the codes are taken as ASCII.
 - **At the call**, as the request code is known only then: the refused request codes (CBLDCRPC POLLANYR, DISCARDF, DISCARDS, GETERDES, CLTSEND, GETCLADR, GETGWADR, GETSVPRI, SETSVPRI, GETWATCH, SETWATCH, SVRETRY; CBLDCADM COMMAND, STATUS; CBLDCTRN RMSELECT; CBLDCDAM HOLD, RLES; CBLDCTAM GST, INFO), asynchronous RPC (C = 2), a group with a domain (256 added), an input or answer of more than 1 MB, a service which `services` does not answer, a `status` which a CALL without an answer never gives (PCBL0114, (9)), and such a program called by an identifier.
 - **At the call**, where the program breaks a rule of a page which gives no status code for it. These are [points no manual settles](../../unspecified-behaviour.md#registered-points), refused at every level: a call without a successful CBLDCRPC('OPEN    ') before it (`UTP001`, PCBL0124), any call after CBLDCRPC('CLOSE   '), whatever its request code (`UTP002`, PCBL0115), CBLDCTRN with `atomic-update = false` (`UTP003`, PCBL0139), another number of parameters (`UTP004`), and a parameter shorter than the data names of its page (`UTP005`, PCBL0027).
+- **At a call of XATMI or TX**, where the pages forbid something or leave it open, also refused at every level:
+  - `UTP024`: CBLDCTRN and TX in one process, which cannot be used together (PROG0197). That is all nine calls of TX, also TXCLOSE and TXINFORM.
+  - `UTP025`: TXOPEN in a transaction (PCBL0163).
+  - `UTP026`: a record of X_OCTET with LEN 0, but to a service with `accepts = []` (PCBL0168, PCBL0174).
+  - `UTP027`: TPSVCSTART or TPRETURN in a service program which CBLDCRPC called (PCBL0215).
+  - `UTP028`: TPRETURN in a program which the service program called, and anything after TPRETURN but the end of the service program, such as a REWRITE or DISPLAY (PCBL0174, PROG0192).
+  - `UTP029`: TPNOCHANGE and an answer of another type which has no data or comes with TPFAIL (PCBL0168).
+- **At a call of XATMI or TX**, what the description does not tell or the run cannot do: a service which `xatmi-services` does not have; a record of X_COMMON which `records` does not have, for a service with `["ALL"]` and in TPRETURN; more than 500000 bytes (PROG0190); `status = "TPETIME"` in a transaction or with TPNOTIME (PCBL0168); and TX without TXOPEN where `atomic-update` is not given, or in a service program of a group with `atomic-update = false` (PROG0196); and TXINFORM with `xatmi-services` and without `trn-expiration-time` (PROG0190). A service of XATMI in `requests` is refused when the description is read, as not there yet.
 - **In or for a service program**, where PCBL0030 forbids something or is silent, also refused at every level:
   - `UTP006`: a statement which ends the run unit, such as STOP RUN.
   - `UTP007`: CBLDCRPC OPEN or CLOSE, CBLDCADM COMPLETE or CBLDCRSV MAINLOOP.
-  - `UTP008`, before the run starts: other parameters than the four of its page.
+  - `UTP008`, before the run starts: other parameters than the four of its page, or any for a service program of XATMI (PCBL0176).
   - `UTP009`: a use of the input beyond its length, of the area for the answer beyond the client's length, or of the answer or its length for RPC without an answer.
   - `UTP010`: a use of the area for the answer before it is set, also as part of the answer.
   - `UTP011`: a transaction which it began and leaves open, or CBLDCRSV('MAINLOOP') in a transaction (PCBL0129).
 - **At a call of CBLDCDAM or CBLDCTAM**, what their pages leave open, the points `UTP012` to `UTP023`. `UTP015`, blocks which count against `dam_update_block` by one reading only, does not come up if `dam-update-block` is large enough for all readings. Only `UTP018`, the order of a hash table, can be accepted: `--unspecified UTP018=unguaranteed` takes the order of the keys.
 - **At a call of CBLDCDAM or CBLDCTAM**, what the description does not tell: `dam`, `tam`, `atomic-update`, or `physical-name` for STAT; and a DAM call with the name of a TAM table (PROG0158).
 - **At the call**, CBLDCTRN with a description which does not give `atomic-update` (PCBL0139).
-- **At the call**, what the run cannot do exactly: the end of a transaction in a run with `EXEC SQL`, whose database would be a resource manager of the transaction; CBLDCRSV('MAINLOOP') without `requests` in the description; a text of the message log of more than 222 bytes, as OpenTP1 takes 444 on Linux and 222 on other OSs (PCBL0073).
+- **At the call**, what the run cannot do exactly: the end of a transaction, by CBLDCTRN or TX, in a run with `EXEC SQL`, whose database would be a resource manager of the transaction; CBLDCRSV('MAINLOOP') without `requests` in the description; a text of the message log of more than 222 bytes, as OpenTP1 takes 444 on Linux and 222 on other OSs (PCBL0073).
 - **At the first change** of a recoverable DAM file (REWT with 'U', WRIT) or a TAM table (MFY, MFYS, STR, ERS, ERSR and their forms for long records) in a run with `EXEC SQL`, as no end of its transaction could be executed. Whether a call changes something is known only then, not before the run. What the run did before it stays: rows which `EXEC SQL` committed, output, files, and blocks of a DAM file with `recoverable = false`. Reading, a cancel and such DAM files are possible in such a run.
 
 Compiled programs and programs translated to Java refuse `[opentp1]` before they start, as not there yet. Programs of

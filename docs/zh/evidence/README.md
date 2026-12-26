@@ -126,6 +126,36 @@
 - Bing："OpenTP1 CBLDCTAM FNXR NEXT検索 ハッシュ形式 順序"。只有产品概述，没有这些点。
 - Google：验证码（状态 429）。DuckDuckGo：验证码。都没有绕过。
 
+<a id="hitachi-opentp1-xatmi-points"></a>
+
+## 日立 OpenTP1：XATMI 和 TX
+
+**没有定论。** XATMI 和 TX 的页面禁止某些调用却没有给出状态，对某些应答也没有说明。它们是 `UTP024` 至 `UTP029` 各点（[已登记的点](../unspecified-behaviour.md#已登记的点)）。
+
+- COBOL 参考 3000-3-D55-A0 和 -B0，PCBL0017、PCBL0163 至 PCBL0188、PCBL0206、PCBL0207 和 PCBL0215：
+  - `UTP024`：TX 有七个页面说不能与 `CBLDCTRN` 并用，`TXCLOSE` 和 `TXINFORM` 的页面没有说。手引对 TX 的调用整体禁止并用（见下）。没有对应的状态。
+  - `UTP025`：表 4-2 不允许事务中的 `TXOPEN`（PCBL0163），而它的页面允许重复调用（PCBL0184）。
+  - `UTP026`：X_OCTET 的 `LEN` 不可设为 0（PCBL0168、PCBL0174），而 `void` 的服务可以这样调用（PCBL0017）。
+  - `UTP027`：附录 A.3 把 `TPSVCSTART` 和 `TPRETURN` 也列为 `CBLDCRPC` 的服务程序可用（PCBL0215）；按表 4-2，`TPRETURN` 只用于 XATMI 的服务程序。
+  - `UTP028`：不可在服务程序所调用的程序中调用 `TPRETURN`（PCBL0174）。
+  - `UTP029`：`TPEOTYPE` 用于别的类型的应答；没有数据的应答没有类型，带 `TPFAIL` 时又该是另一个状态（PCBL0168）。
+- プログラム作成の手引 3000-3-D51-A0：OpenTP1 的事务控制调用与 TX 的调用不可并用，只能用其中一种（5.2.3，PROG0197；`UTP024`），而表 5-6 把九个调用都列为 TX 的调用。`tpreturn()` 之后的任何处理，其动作不予保证（5.1.7，PROG0192；`UTP028`）。`dc_rpc_call` 所调用的 UAP 可以调用 `tpcall()`（PROG0190）。
+- システム定義 3000-3-D52-E0 和 -D0：`server_type` 为 "betran" 的服务器，其服务函数不能使用 XATMI 的函数（DEFI0138）。
+- C言語編 3000-3-D54-B0 的 `tpcall`（PRGC0174）、`tpacall`（PRGC0171）、`tpreturn`（PRGC0182）、`tpsend`（PRGC0183）和 `tx_open`：规则相同，没有给出违反时的结果。英文版 COBOL 参考 3000-3-D55-30(E)：关于 `LEN` 的规则相同。
+- X/Open：The TX Specification（C504），其表 7-1 允许事务中的 `tx_open`；以及 The XATMI Specification（C506）；都在 pubs.opengroup.org（9694999599 和 9694999399）。它们是上述页面所翻译的原文，对这些点没有回答。两者不在 `reference/` 中。
+
+**页面说法不一，但已有定论的：**
+
+- 事务属性。表 4-2 的注 4 要求调用 `TXBEGIN`、`TXCOMMIT`、`TXROLLBACK` 或各设定调用的 UAP 指定 `atomic_update=Y`（PCBL0163）。手引说，调用了 `TXOPEN` 就可以开始事务，与 `atomic_update` 的指定无关（5.2.2，PROG0196）。这里按手引，因为它把有 `TXOPEN` 和没有 `TXOPEN` 的情况分开说明。
+- 指定 `TPNOTRAN`，而类型是服务不接受的。`TPCALL` 的注 4 使事务只能回滚，没有例外（PCBL0168）。`TPNOTRAN` 的说明是，已启动的服务失败时不影响事务；这里没有启动任何服务。所以按注 4。
+- 使用 XATMI 时，`trn_expiration_time` 必须是 0 以外的值（5.1.5，PROG0190），虽然该操作数可以是 0。有 `xatmi-services` 的描述中不能写 0。
+
+网上查找，2026-12-27：
+
+- Yahoo! JAPAN："OpenTP1 tx_open トランザクション内 dc_trn_begin 併用 エラー"、"OpenTP1 CBLDCTRN TXBEGIN 併用できません 動作"、"OpenTP1 tpcall X_OCTET 長さ 0 TPEINVAL"、"OpenTP1 TPRETURN サブプログラム 呼び出し TPSVCSTART betran"、"OpenTP1 tpreturn 後の処理 保証しません サービス関数 xatmi_cbl"、"OpenTP1 tpcall TPNOCHANGE TPEOTYPE 応答 データ部なし"、"OpenTP1 XATMI COBOL TPCALL TPRETURN TPSVCSTART example"、"XATMI tpcall TPNOCHANGE NULL reply TPEOTYPE"、"OpenTP1 tx_open tx_begin dc_trn_begin 日立 事务 混用 错误"。
+- Google、DuckDuckGo 和 Bing："OpenTP1 XATMI tpreturn TPSVCSTART betran server_type"。
+- 命中的是上面这些页面、tmphero.org、manualzz.com 和 scribd.com 上旧版的 PDF，以及其他产品（Tuxedo、Enduro/X、Fuxedo）的页面。没有一个解决这些点。
+
 <a id="invalid-zoned-search-terms"></a>
 
 ## IBM 和 Micro Focus：字符不是数字的数
@@ -308,13 +338,14 @@ IBM 关于 XML 的页面没有说明在 `DECIMAL-POINT IS COMMA` 时 `XML GENERA
 - NIST、NTIS、National Computing Centre 或其继承者的许可、授权或公有领域声明。CCVS85 用户指南本身（NTIS PB89151310）在网上找不到，网络检索也一无所获。
 - Wayback 上 `cobol_form.htm` 周围的页面（`vpl/intro.htm`、`vpl/language.htm`、`vpl/vplnotic.htm`）没有提到 COBOL 套件的条款。`language.htm` 只说副本“can be downloaded”。
 
-**43 个内置副本文件中，6 个是 Cobaltite 自己的文本，1 个采用 Apache License 2.0，36 个照录厂商印出的声明。这 36 个没有找到许可。** 每个文件的头部写明了来源（`crates/cobaltite-copybooks/builtin`）。
+**44 个内置副本文件中，7 个是 Cobaltite 自己的文本，1 个采用 Apache License 2.0，36 个照录厂商印出的声明。这 36 个没有找到许可。** 每个文件的头部写明了来源（`crates/cobaltite-copybooks/builtin`）。
 
 - 自己的文本，依据事实编写。手册给出名称，顺序和值由其他页面推出：
   - `cics/DFHAID.cpy` 与 `cics/DFHBMSCA.cpy`：名称来自 CICS TS，值来自 3270 Data Stream Programmer's Reference。
   - `le/CEEIGZCT.cpy` 与 `le/IGZIGZCT.cpy`：条件标记由 Language Environment Run-Time Messages（SA22-7566）的编号和 Programming Guide（SA22-7561）的格式算出。
   - `mfunit/mfunit.cpy` 与 `mfunit/mfunit_prototypes.cpy`：依据头部所列的 Visual COBOL 11.0 页面编写。
-  - 没有发现妨碍以项目许可（BSD-3-Clause）发布这 6 个文件的东西。但它们的名称取自 IBM 的列表（CICS、Language Environment）和 Micro Focus 的页面，只有值和顺序是推出的。因此它们的地位也属于下面照录声明的同一个未决法律问题。
+  - `xopen/TPRETURN.cpy`：`TPRETURN` 的页面所描述的 `CALL` 和 `EXIT PROGRAM`（PCBL0174）。
+  - 没有发现妨碍以项目许可（BSD-3-Clause）发布这 7 个文件的东西。但它们的名称取自 IBM 的列表（CICS、Language Environment）、Micro Focus 的页面和 XATMI 规范，只有值和顺序是推出的。因此它们的地位也属于下面照录声明的同一个未决法律问题。
 - Apache License 2.0：`mq/CMQV.cpy`，取自 `mq-mqi-nodejs` 的值（`lib/mqidefs_*.js`，“Copyright (c) IBM Corporation 1993,2026”）。
   - 条款已满足：许可副本（`builtin/mq/LICENSE-APACHE`）、版权行，以及说明“Changed: turned into COBOL, and without the constants for PCF”。
   - 该仓库没有 `NOTICE` 文件（GitHub API，2026-12-22），所以第 4(d) 条不适用。
@@ -327,7 +358,7 @@ IBM 关于 XML 的页面没有说明在 `DECIMAL-POINT IS COMMA` 时 `XML GENERA
   - `dialog-character/`（2 个）：Net Express 3.0 Dialog System 手册的 10.1.1.4 节。
   - `dialog/DS-CNTRL.MF`：Micro Focus 自己的 `ds-cntrl.mf`（Dialog System 2）的数据项，取自一名学生贴到 COBOL 新闻组的展开列表（`reference/README.md`，`ds-cntrl-listing.html`）。文件的名称、图样、值和顺序与该列表相同；注释行是 Cobaltite 的。
   - `mq/`（14 个，`CMQV.cpy` 以外）：IBM MQ Application Programming Reference 中 MQDLH、MQGMO、MQMD、MQOD、MQPMO、MQTM 和 MQTMC2 的 COBOL 声明。
-  - `xopen/`（6 个）：X/Open XATMI 与 TX 规范的 TPINTRO 和 TXINTRO。
+  - `xopen/`（6 个，`TPRETURN.cpy` 以外）：X/Open XATMI 与 TX 规范的 TPINTRO 和 TXINTRO。
   - 读过条款的手册中，没有一本授予复制或再分发其声明的权利（见下）。程序为互操作必须遵循的记录布局能否受保护，是法律问题；手册没有回答，这次检索也无法回答。
 
 没有找到：
@@ -336,7 +367,8 @@ IBM 关于 XML 的页面没有说明在 `DECIMAL-POINT IS COMMA` 时 `XML GENERA
   - Oracle：Pro\*COBOL Programmer's Guide 23 的前言（上面已引）和 Pro\*COBOL Supplement 1.8（A42524-1）的前言：“provided under a license agreement containing restrictions on use and disclosure and is also protected by copyright law”。
   - IBM：CICS TS 5.3 Application Programming Reference SC34-7402-00 写有“© Copyright IBM Corporation 1989, 2015. US Government Users Restricted Rights - Use, duplication or disclosure restricted by GSA ADP Schedule Contract with IBM Corp.”，没有复制许可。
   - Micro Focus：`reference/micro-focus/net-express-3.0` 中 Net Express 3.0 的页面写着：“Copyright © 1998 Micro Focus Limited. All rights reserved.”
-  - 没有读其条款的：HiRDB UAP Development Guide 和 X/Open 规范，两者都不在 `reference/` 中。
+  - X/Open：pubs.opengroup.org 上的 The TX Specification（C504，1995 年 4 月）和 The XATMI Specification（C506，1995 年 11 月），各自的第 ii 页："All rights reserved. No part of this publication may be reproduced, stored in a retrieval system, or transmitted, in any form or by any means, … without the prior permission of the copyright owners." 两者不在 `reference/` 中。
+  - 没有读其条款的：HiRDB UAP Development Guide，它不在 `reference/` 中。
 
 <a id="characters-across-the-end-of-an-area"></a>
 

@@ -126,6 +126,36 @@
 - Bing："OpenTP1 CBLDCTAM FNXR NEXT検索 ハッシュ形式 順序"。製品の概要だけで、これらの点はない。
 - Google：captcha（ステータス 429）。DuckDuckGo：captcha。どちらも回避していない。
 
+<a id="hitachi-opentp1-xatmi-points"></a>
+
+## 日立 OpenTP1：XATMI と TX
+
+**決着していない。** XATMI と TX のページは、いくつかの呼び出しをステータスを示さずに禁じ、いくつかの応答を定めていない。`UTP024` から `UTP029` の点である（[登録済みの点](../unspecified-behaviour.md#登録済みの点)）。
+
+- COBOL言語編 3000-3-D55-A0 と -B0、PCBL0017、PCBL0163 から PCBL0188、PCBL0206、PCBL0207、PCBL0215：
+  - `UTP024`：TX の七つのページは `CBLDCTRN` と併用できないと述べ、`TXCLOSE` と `TXINFORM` のページは述べていない。手引は TX の呼び出し全体について併用を禁じている（下記）。そのステータスはない。
+  - `UTP025`：表 4-2 はトランザクション中の `TXOPEN` を許していない（PCBL0163）が、そのページは繰り返しの呼び出しを許している（PCBL0184）。
+  - `UTP026`：X_OCTET の `LEN` に 0 は設定できない（PCBL0168、PCBL0174）が、`void` のサービスはそのように呼べる（PCBL0017）。
+  - `UTP027`：付録 A.3 は `TPSVCSTART` と `TPRETURN` を `CBLDCRPC` のサービスプログラムでも使えるものに挙げている（PCBL0215）。表 4-2 では、`TPRETURN` は XATMI のサービスプログラムだけのものである。
+  - `UTP028`：サービスプログラムが呼ぶプログラムで `TPRETURN` を呼んではならない（PCBL0174）。
+  - `UTP029`：`TPEOTYPE` は別の型の応答のもの。データのない応答に型はなく、`TPFAIL` なら別のステータスになるはずである（PCBL0168）。
+- プログラム作成の手引 3000-3-D51-A0：OpenTP1 のトランザクション制御の呼び出しと TX の呼び出しは併用せず、どちらか一方に統一する（5.2.3、PROG0197。`UTP024`）。表 5-6 は九つすべてを TX の呼び出しに挙げている。`tpreturn()` のあとの処理の動作は保証しない（5.1.7、PROG0192。`UTP028`）。`dc_rpc_call` が呼ぶ UAP は `tpcall()` を呼べる（PROG0190）。
+- システム定義 3000-3-D52-E0 と -D0：`server_type` が "betran" のサーバのサービス関数は、XATMI の関数を使えない（DEFI0138）。
+- C言語編 3000-3-D54-B0 の `tpcall`（PRGC0174）、`tpacall`（PRGC0171）、`tpreturn`（PRGC0182）、`tpsend`（PRGC0183）、`tx_open`：同じ規則で、反したときの結果はない。英語版の COBOL言語編 3000-3-D55-30(E)：`LEN` の規則は同じ。
+- X/Open：The TX Specification（C504。表 7-1 はトランザクション中の `tx_open` を許す）と The XATMI Specification（C506）。どちらも pubs.opengroup.org（9694999599 と 9694999399）にある。ページの訳の元の文章で、これらの点への答えはない。`reference/` にはない。
+
+**ページの間で食い違うが、決着したもの：**
+
+- トランザクション属性。表 4-2 の注 4 は、`TXBEGIN`、`TXCOMMIT`、`TXROLLBACK` か設定の呼び出しを使う UAP に `atomic_update=Y` を求めている（PCBL0163）。手引は、`TXOPEN` を呼べば `atomic_update` の指定に関係なくトランザクションを開始できると述べている（5.2.2、PROG0196）。`TXOPEN` のある場合とない場合を分けて述べている手引に従う。
+- `TPNOTRAN` で、サービスが受け取らない型のとき。`TPCALL` の注 4 は、例外なしにトランザクションをロールバックだけにする（PCBL0168）。`TPNOTRAN` の説明がトランザクションに影響しないとしているのは、起動したサービスの失敗で、ここでは何も起動しない。注 4 に従う。
+- XATMI では `trn_expiration_time` を 0 以外にしなければならない（5.1.5、PROG0190）が、オペランドは 0 にもできる。`xatmi-services` のある記述に 0 は書けない。
+
+ウェブの検索、2026-12-27：
+
+- Yahoo! JAPAN："OpenTP1 tx_open トランザクション内 dc_trn_begin 併用 エラー"、"OpenTP1 CBLDCTRN TXBEGIN 併用できません 動作"、"OpenTP1 tpcall X_OCTET 長さ 0 TPEINVAL"、"OpenTP1 TPRETURN サブプログラム 呼び出し TPSVCSTART betran"、"OpenTP1 tpreturn 後の処理 保証しません サービス関数 xatmi_cbl"、"OpenTP1 tpcall TPNOCHANGE TPEOTYPE 応答 データ部なし"、"OpenTP1 XATMI COBOL TPCALL TPRETURN TPSVCSTART example"、"XATMI tpcall TPNOCHANGE NULL reply TPEOTYPE"、"OpenTP1 tx_open tx_begin dc_trn_begin 日立 事务 混用 错误"。
+- Google、DuckDuckGo、Bing："OpenTP1 XATMI tpreturn TPSVCSTART betran server_type"。
+- 見つかったのは上のページ、tmphero.org、manualzz.com、scribd.com にある古い版の PDF、ほかの製品（Tuxedo、Enduro/X、Fuxedo）のページ。どれも点を決着させない。
+
 <a id="invalid-zoned-search-terms"></a>
 
 ## IBM と Micro Focus：文字が数字でない数
@@ -308,13 +338,14 @@ IBM の XML のページは、`DECIMAL-POINT IS COMMA` のとき `XML GENERATE` 
 - NIST、NTIS、National Computing Centre またはその後継者によるライセンス、許諾、パブリックドメインの表明。CCVS85 のユーザーガイド自体（NTIS PB89151310）はオンラインで入手できず、Web 検索でも見つかりませんでした。
 - Wayback 上の `cobol_form.htm` の周辺ページ（`vpl/intro.htm`、`vpl/language.htm`、`vpl/vplnotic.htm`）は COBOL スイートの条件に触れていません。`language.htm` は写しが「can be downloaded」と言うだけです。
 
-**組み込みのコピーブック 43 個のうち、6 個は Cobaltite 自身の文章、1 個は Apache License 2.0、36 個はベンダーが印刷した宣言を写したものです。この 36 個のライセンスは見つかりませんでした。** 各ファイルの先頭に出典が書いてあります（`crates/cobaltite-copybooks/builtin`）。
+**組み込みのコピーブック 44 個のうち、7 個は Cobaltite 自身の文章、1 個は Apache License 2.0、36 個はベンダーが印刷した宣言を写したものです。この 36 個のライセンスは見つかりませんでした。** 各ファイルの先頭に出典が書いてあります（`crates/cobaltite-copybooks/builtin`）。
 
 - 事実から書いた自身の文章。マニュアルにあるのは名前で、順序と値は他のページから導きました：
   - `cics/DFHAID.cpy` と `cics/DFHBMSCA.cpy`：名前は CICS TS、値は 3270 Data Stream Programmer's Reference から。
   - `le/CEEIGZCT.cpy` と `le/IGZIGZCT.cpy`：条件トークンを Language Environment Run-Time Messages（SA22-7566）の番号と Programming Guide（SA22-7561）の形式から計算。
   - `mfunit/mfunit.cpy` と `mfunit/mfunit_prototypes.cpy`：先頭に挙げた Visual COBOL 11.0 のページをもとに作成。
-  - この 6 個をプロジェクトのライセンス（BSD-3-Clause）で公開する妨げは見つかりませんでした。ただし名前は IBM の一覧（CICS、Language Environment）と Micro Focus のページから取っており、導いたのは値と順序だけです。したがってその位置付けは、下の写した宣言と同じ未解決の法律問題に含まれます。
+  - `xopen/TPRETURN.cpy`：`TPRETURN` のページが述べている `CALL` と `EXIT PROGRAM`（PCBL0174）。
+  - この 7 個をプロジェクトのライセンス（BSD-3-Clause）で公開する妨げは見つかりませんでした。ただし名前は IBM の一覧（CICS、Language Environment）、Micro Focus のページ、XATMI の仕様から取っており、導いたのは値と順序だけです。したがってその位置付けは、下の写した宣言と同じ未解決の法律問題に含まれます。
 - Apache License 2.0：`mq/CMQV.cpy`、`mq-mqi-nodejs` の値（`lib/mqidefs_*.js`、「Copyright (c) IBM Corporation 1993,2026」）。
   - 条件は満たしています：ライセンスの写し（`builtin/mq/LICENSE-APACHE`）、著作権行、「Changed: turned into COBOL, and without the constants for PCF」という変更の表示。
   - そのリポジトリに `NOTICE` ファイルはないので（GitHub API、2026-12-22）、第 4(d) 項は当てはまりません。
@@ -327,7 +358,7 @@ IBM の XML のページは、`DECIMAL-POINT IS COMMA` のとき `XML GENERATE` 
   - `dialog-character/`（2 個）：Net Express 3.0 の Dialog System マニュアルの 10.1.1.4 節。
   - `dialog/DS-CNTRL.MF`：Micro Focus 自身の `ds-cntrl.mf`（Dialog System 2）のデータ項目。ある学生が COBOL のニュースグループに投稿した展開済みリスト（`reference/README.md`、`ds-cntrl-listing.html`）から取ったものです。名前、PICTURE、値、順序はそのリストと同じで、注記行は Cobaltite のものです。
   - `mq/`（14 個、`CMQV.cpy` 以外）：IBM MQ Application Programming Reference にある MQDLH、MQGMO、MQMD、MQOD、MQPMO、MQTM、MQTMC2 の COBOL 宣言。
-  - `xopen/`（6 個）：X/Open XATMI と TX の仕様の TPINTRO と TXINTRO。
+  - `xopen/`（6 個、`TPRETURN.cpy` 以外）：X/Open XATMI と TX の仕様の TPINTRO と TXINTRO。
   - 条件を読んだマニュアルのどれも、その宣言を複製・再配布する権利を与えていません（下記）。相互運用のためにプログラムが合わせなければならないレコード配置が保護されうるかは法律問題で、マニュアルは答えておらず、この調査でも答えられません。
 
 見つからなかったもの：
@@ -336,7 +367,8 @@ IBM の XML のページは、`DECIMAL-POINT IS COMMA` のとき `XML GENERATE` 
   - Oracle：Pro\*COBOL Programmer's Guide 23 の前付け（上に引用）と Pro\*COBOL Supplement 1.8（A42524-1）の前付け：「provided under a license agreement containing restrictions on use and disclosure and is also protected by copyright law」。
   - IBM：CICS TS 5.3 Application Programming Reference SC34-7402-00 には「© Copyright IBM Corporation 1989, 2015. US Government Users Restricted Rights - Use, duplication or disclosure restricted by GSA ADP Schedule Contract with IBM Corp.」とあり、複製の許諾はありません。
   - Micro Focus：`reference/micro-focus/net-express-3.0` の Net Express 3.0 のページ：「Copyright © 1998 Micro Focus Limited. All rights reserved.」
-  - 条件を読んでいないもの：HiRDB UAP Development Guide と X/Open の仕様。どちらも `reference/` にありません。
+  - X/Open：pubs.opengroup.org にある The TX Specification（C504、1995 年 4 月）と The XATMI Specification（C506、1995 年 11 月）、それぞれの ii ページ："All rights reserved. No part of this publication may be reproduced, stored in a retrieval system, or transmitted, in any form or by any means, … without the prior permission of the copyright owners." どちらも `reference/` にありません。
+  - 条件を読んでいないもの：HiRDB UAP Development Guide。`reference/` にありません。
 
 <a id="characters-across-the-end-of-an-area"></a>
 

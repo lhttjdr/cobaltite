@@ -358,7 +358,7 @@ Micro Focus の `CHARSET"EBCDIC"` では、テキストと数値はすべての�
 
 ## OpenTP1
 
-記述に `[opentp1]` があると、`cobaltite run` は日立 OpenTP1 の `CALL` インタフェースの一部を実行します。記述が答えるか、実行中のサービスプログラムが処理するサービスへの RPC、SPP のメインループ、トランザクション、排他制御、メッセージログ、ユーザジャーナル、DAM ファイル、TAM テーブルです。それ以外のプログラムと要求コードは、ページを示して拒否します。`[opentp1]` がなければ、今までどおり各呼び出しに、存在しないプログラムの呼び出しと同じように答えられます（[呼び出し](#呼び出し)）。ステータスコードは `sets` に書きます。探した記録は [evidence.md](../../evidence/README.md#hitachi-opentp1) にあります。
+記述に `[opentp1]` があると、`cobaltite run` は日立 OpenTP1 の `CALL` インタフェースの一部を実行します。記述が答えるか、実行中のサービスプログラムが処理するサービスへの RPC、SPP のメインループ、トランザクション、排他制御、メッセージログ、ユーザジャーナル、DAM ファイル、TAM テーブル、[XATMI と TX](#opentp1-xatmi) の呼び出しです。それ以外のプログラムと要求コードは、ページを示して拒否します。`[opentp1]` がなければ、今までどおり各呼び出しに、存在しないプログラムの呼び出しと同じように答えられます（[呼び出し](#呼び出し)）。ステータスコードは `sets` に書きます。探した記録は [evidence.md](../../evidence/README.md#hitachi-opentp1) にあります。
 
 ```toml
 [opentp1]
@@ -411,7 +411,7 @@ key-in-data = true          # -s なら false。プログラムのレコード�
 一回の実行は、SUP や RPC のクライアントのような OpenTP1 の一つのプロセスです。ステータスコードはページのとおりです。
 
 - **CBLDCRPC**（'OPEN    '、'CLOSE   '、'CALL    '。PCBL0124、PCBL0115、PCBL0114）。OPEN をもう一度呼ぶと、失敗した OPEN の後でも 00302。そのときも CLOSE は呼び出し、00000 になります。一度も OPEN を呼んでいない CALL は 00302、データ名 C か要求コードが正しくなければ 00301。C は 0（同期応答型）、1（非応答型。I と J は設定しない）、4（連鎖）で、どれも 32 を加えられます。I より長い応答は 00309、トランザクションの一部なら 00326。1 バイトもない応答と 1 MB を超える応答は 00319。非応答型では I を無視します。0 でも 1 MB を超えても同じです（PCBL0114、(1)）。連鎖 RPC（C = 4）がトランザクションの一部として続いているサービスグループへの、32 を加えた CALL は 00367。トランザクションの終わり、またはそのグループへの同期応答型の CALL（オペランド `rpc_extend_function` がない場合）で連鎖は終わります。
-- **失敗した OPEN は呼び出したものと数えます**。どのプログラムにもこの一つの読み方を使います。OPEN をもう一度呼ぶと 00302、CLOSE は 00000。ほかのプログラムは拒否します（`UTP001`）。CALL の 00302、CBLDCLOG の 01901、CBLDCJNL の 01105 は、OPEN を呼び出していないときのコードだからです。
+- **失敗した OPEN は呼び出したものと数えます**。どのプログラムにもこの一つの読み方を使います。OPEN をもう一度呼ぶと 00302、CLOSE は 00000。TXOPEN 以外のほかのプログラムは拒否します（`UTP001`）。CALL の 00302、CBLDCLOG の 01901、CBLDCJNL の 01105 は、OPEN を呼び出していないときのコードだからです。
 - **CALL がトランザクションの一部になる**のは、トランザクション中に、32 を加えずに、トランザクション属性のあるグループを呼んだときです（PCBL0114、3000-3-D51-A0 の PROG0061）。その CALL が 00311、00317、00319、00323 から 00326 のどれかを返すと、トランザクションはロールバックしかできません。C-COMMIT と U-COMMIT は 00902（PCBL0140、PCBL0144）、C-ROLL と U-ROLL は 00000 です。
 - **CBLDCADM('COMPLETE')**（PCBL0034）：00000。Z が 0 でなければ 01831、開始の完了を報告した後なら 01833。
 - **CBLDCTRN**（'BEGIN   '、'C-COMMIT'、'C-ROLL  '、'U-COMMIT'、'U-ROLL  '、'INFO    '。PCBL0139 から PCBL0145）。トランザクション中の BEGIN と、トランザクション外のコミットやロールバックは 00905。C-COMMIT と C-ROLL は次のトランザクションを開始し、U-COMMIT と U-ROLL は開始しません。INFO はトランザクション中なら 00001、外なら 00000。正しくない要求コードは 00908。
@@ -468,22 +468,185 @@ CBLDCRSV('MAINLOOP')（PCBL0129）。実行自身が SPP のとき（PCBL0029）
 - 各要求がクライアントに返すものは実行のメッセージに出します：`OpenTP1: the service ADDUP of the group SPPGRP gives its client 00000, 5 bytes: HELLO`。印字できる ASCII でないバイトは `X"00FF"` のように書きます。
 - 前に OPEN がないか、すでに呼び出していれば 00302。データ名 C が 0 でないか、要求コードが正しくなければ 00301。
 
+<a id="opentp1-xatmi"></a>XATMI と TX、X/Open の呼び出し（PCBL0163 から PCBL0188）：TPCALL、TPSVCSTART、TPRETURN と TX のすべての呼び出しを実行します。領域の登録集は内蔵していて、サービスプログラムを終える TPRETURN もあります。これらを使うプログラムでは、記述に次のものが必要です：
+
+- **TPCALL には**、各サービスを `[[opentp1.xatmi-services]]` に、X_COMMON の各レコードの長さを `[[opentp1.records]]` に書きます。どちらもプログラムからはわかりません。
+- **TX には**、`atomic-update` を書きます。プログラムが TXOPEN を呼ぶときは不要です。
+- **`xatmi-services` があって TXINFORM を呼ぶときは**、`trn-expiration-time` を書きます。OpenTP1 は XATMI に 0 以外の値を求めています（PROG0190）。`xatmi-services` がないときは、指定がなければ 0 です。
+
+例、`orders.toml`：
+
+```toml
+format = 1
+
+[opentp1]
+atomic-update = true           # UAP にトランザクション属性があり、TXOPEN を呼ばなくてよい
+trn-expiration-time = 180      # trn_expiration_time：TXSETTIMEOUT までの TXINFORM の値。XATMI では 0 以外
+
+[[opentp1.records]]            # X_COMMON のレコード
+subtype = "order"              # その SUB-TYPE
+length = 14                    # そのバイト数
+
+[[opentp1.xatmi-services]]
+name = "STOCK"                 # SERVICE-NAME、1 から 15 文字。一つのサービスだけが使う
+group = "STOCKGRP"             # サービスグループ。CBLDCRPC のサービスは入れない
+accepts = ["X_COMMON order"]   # service 句の型。ALL は ["ALL"]、void は []
+program = "STOCKPGM"           # 実行中のサービスプログラムの PROGRAM-ID
+atomic-update = true           # サービスグループのもの。CBLDCRPC と同じで、指定がなければ true
+
+[[opentp1.xatmi-services]]
+name = "PRICE"
+group = "PRICEGRP"
+accepts = ["X_OCTET"]
+answer = "000980"              # プログラムなしでサービスが返すもの。または answer-hex
+type = "X_OCTET"               # その型。指定がなければ X_OCTET。または "X_COMMON order"
+appl-code = 0                  # APPL-RETURN-CODE。指定がなければ 0
+fail = false                   # true：TPESVCFAIL
+
+[[opentp1.xatmi-services]]
+name = "CLOSED"
+group = "CLOSEDGRP"
+accepts = ["ALL"]
+status = "TPESYSTEM"           # または TPENOENT、TPEOS、TPEPROTO、TPESVCERR、TPETIME
+rollback-only = true           # TPESYSTEM だけに使い、そこでは必須：トランザクションがロールバックしかできなくなるか
+```
+
+クライアント、`CLIENT.cbl`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CLIENT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RPC-AREA.
+          02 RPC-CODE PIC X(8).
+          02 RPC-STATUS PIC X(5).
+          02 FILLER PIC X(3).
+          02 RPC-FLAGS PIC S9(9) COMP VALUE 0.
+       01 TX-RETURN-STATUS.
+          COPY TXSTATUS.
+       01 TPSVCDEF-REC.
+          COPY TPSVCDEF.
+       01 ORDER-TYPE.
+          COPY TPTYPE.
+       01 ORDER-REC.
+          02 ORDER-ITEM PIC X(10) VALUE 'APPLES'.
+          02 ORDER-COUNT PIC 9(4) VALUE 12.
+       01 REPLY-TYPE.
+          COPY TPTYPE.
+       01 REPLY-REC.
+          02 REPLY-ITEM PIC X(10).
+          02 REPLY-COUNT PIC 9(4).
+       01 TPSTATUS-REC.
+          COPY TPSTATUS.
+       PROCEDURE DIVISION.
+           MOVE 'OPEN' TO RPC-CODE
+           CALL 'CBLDCRPC' USING RPC-AREA
+           CALL 'TXBEGIN' USING TX-RETURN-STATUS
+           INITIALIZE TPSVCDEF-REC ORDER-TYPE REPLY-TYPE TPSTATUS-REC
+           MOVE 'STOCK' TO SERVICE-NAME
+           MOVE 'X_COMMON' TO REC-TYPE OF ORDER-TYPE
+           MOVE 'order' TO SUB-TYPE OF ORDER-TYPE
+           MOVE 14 TO LEN OF ORDER-TYPE LEN OF REPLY-TYPE
+           CALL 'TPCALL' USING TPSVCDEF-REC ORDER-TYPE ORDER-REC
+               REPLY-TYPE REPLY-REC TPSTATUS-REC
+           IF TPOK
+               CALL 'TXCOMMIT' USING TX-RETURN-STATUS
+               DISPLAY 'LEFT ' REPLY-COUNT
+           ELSE
+               CALL 'TXROLLBACK' USING TX-RETURN-STATUS
+               DISPLAY 'NO STOCK'
+           END-IF
+           MOVE 'CLOSE' TO RPC-CODE
+           CALL 'CBLDCRPC' USING RPC-AREA
+           STOP RUN.
+```
+
+サービスプログラム、`STOCKPGM.cbl`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. STOCKPGM.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 STOCK-LEFT PIC 9(4) VALUE 100.
+       01 TPSVCDEF-REC.
+          COPY TPSVCDEF.
+       01 TPTYPE-REC.
+          COPY TPTYPE.
+       01 DATA-REC.
+          02 ORDER-ITEM PIC X(10).
+          02 ORDER-COUNT PIC 9(4).
+       01 TPSTATUS-REC.
+          COPY TPSTATUS.
+       01 TPSVCRET-REC.
+          COPY TPSVCRET.
+       PROCEDURE DIVISION.
+           MOVE 14 TO LEN
+           CALL 'TPSVCSTART' USING TPSVCDEF-REC TPTYPE-REC DATA-REC
+               TPSTATUS-REC
+           MOVE 0 TO APPL-CODE
+           IF ORDER-COUNT > STOCK-LEFT
+               SET TPFAIL TO TRUE
+           ELSE
+               SUBTRACT ORDER-COUNT FROM STOCK-LEFT
+               MOVE STOCK-LEFT TO ORDER-COUNT
+               SET TPSUCCESS TO TRUE
+           END-IF
+           COPY TPRETURN.
+```
+
+コマンド：
+
+```
+cobaltite run --preprocess --dialect MF --input orders.toml CLIENT.cbl STOCKPGM.cbl
+```
+
+表示：
+
+```
+LEFT 0088
+```
+
+呼び出しの動作：
+
+- **TPCALL**（PCBL0168）は TP-STATUS を返します。TPOK と TPESVCFAIL では、応答とその型と LEN、APPL-RETURN-CODE も返します。OTPTYPE-REC の LEN より長い応答は切り捨て、TPTRUNCATE になります。ほかのステータスでは TP-STATUS だけが変わります。
+  - 0 でも 1 でもないフラグ、SERVICE-NAME なし、OTPTYPE-REC の 1 未満の LEN、入力の負の LEN は TPEINVAL です。
+  - サービスが受け取らない型は TPESYSTEM です。トランザクション中なら、TPNOTRAN でも、ロールバックしかできなくなります。型なしでデータを送らないのは REC-TYPE が SPACES のときだけで、LOW-VALUES や前に空白のある名前は誤った型です。
+  - TPNOCHANGE で応答が別の型なら TPEOTYPE、`atomic-update = false` のグループをトランザクション中に TPTRAN で呼ぶと TPETRAN です。
+- **サービスプログラム**（PCBL0176、PCBL0174）にパラメタはありません。最初に TPSVCSTART を呼んで入力を受け取り、TPRETURN で終わります。そのあとに置けるのは EXIT PROGRAM か GOBACK だけです。TPRETURN なしで終わると、クライアントは TPESVCERR になります。プロセスは[上の](#opentp1) CBLDCRPC と同じで、独自の記憶域とファイルを持ち、グループに一つで、メインプログラムは実行しません。
+- **トランザクション。**TPTRAN では、サービスはクライアントのトランザクションのブランチです。その TPESVCFAIL、TPESVCERR、TPEOTYPE のあとはロールバックしかできず、TXCOMMIT は TX-ROLLBACK になります。TPNOTRAN のときとトランザクションの外では、サービスは自分のトランザクションを持てます。
+- **TX**（PCBL0180 から PCBL0188）。トランザクションは CBLDCTRN のものと同じなので、CBLDCRPC、CBLDCLCK、CBLDCDAM、CBLDCTAM も加わります。
+  - CBLDCRPC('OPEN    ') の前の TXOPEN は TX-ERROR です（PROG0197）。TXOPEN を呼ぶ UAP にトランザクション属性は要りません（PROG0196）。どちらもないときと TXCLOSE のあとは、ほかの呼び出しは TX-PROTOCOL-ERROR です。
+  - トランザクション中の TXBEGIN と TXCLOSE、外での TXCOMMIT と TXROLLBACK、ブランチでの TXCOMMIT は TX-PROTOCOL-ERROR です。ブランチでの TXROLLBACK のあとは、トランザクションはロールバックしかできません。
+  - TXSETTRANCTL で TX-CHAINED にすると、TXCOMMIT と TXROLLBACK は次のトランザクションを始めます。TXSETCOMMITRET が受け付けるのは TX-COMMIT-COMPLETED だけで、もう一つの値は TX-NOT-SUPPORTED です。
+  - TXINFORM はトランザクション中なら 1、外なら 0 です。XID-DATA は実行の中でのトランザクションとブランチの番号で、OpenTP1 の識別子ではありません。
+- **時間は監視しません**：TRANSACTION-TIMEOUT もブロッキングタイムアウトも、何も終わらせません。`status = "TPETIME"` を書くと、クライアントはブロッキングタイムアウトになります。
+
 実行を止めるもの：
 
-- **開始前**：実行するプログラムの中にないか、実行が始まるプログラムである `program`。`[mq]` と、実行自身のものでないグループの `program` の組み合わせ。そのような `program` があり、実行のどれかのプログラムに `EXEC SQL`、`EXEC CICS`、`EXEC DLI`、通信機能があるもの（そのプロセスに独自のものが必要なため）。`EXEC SQL` のある実行での `in-transaction` の要求。まだ実行しない（CBLDCMCF、TPCALL、TPRETURN、TPSVCSTART と TX の呼び出し）か、実行しない（CBLDCADT、CBLDCDMB、CBLDCIST、CBLDCJUP、CBLDCPRF、CBLDCRAP、CBLDCRTS、CBLDCUTO、CBLDCXAT、TPACALL、TPGETRPLY、TPCANCEL、TPADVERTISE、TPUNADVERTISE、TPCONNECT、TPDISCON、TPSEND、TPRECV）プログラムの、定数による `CALL`。データが EBCDIC の実行単位も同じです。コードを ASCII として読むためです。
+- **開始前**：実行するプログラムの中にないか、実行が始まるプログラムである `program`。`[mq]` と、実行自身のものでないグループの `program` の組み合わせ。そのような `program` があり、実行のどれかのプログラムに `EXEC SQL`、`EXEC CICS`、`EXEC DLI`、通信機能があるもの（そのプロセスに独自のものが必要なため）。`EXEC SQL` のある実行での `in-transaction` の要求。まだ実行しない（CBLDCMCF）か、実行しない（CBLDCADT、CBLDCDMB、CBLDCIST、CBLDCJUP、CBLDCPRF、CBLDCRAP、CBLDCRTS、CBLDCUTO、CBLDCXAT、TPACALL、TPGETRPLY、TPCANCEL、TPADVERTISE、TPUNADVERTISE、TPCONNECT、TPDISCON、TPSEND、TPRECV）プログラムの、定数による `CALL`。データが EBCDIC の実行単位も同じです。コードを ASCII として読むためです。
 - **呼び出しの時点**（要求コードはそのときにわかるため）：拒否する要求コード（CBLDCRPC の POLLANYR、DISCARDF、DISCARDS、GETERDES、CLTSEND、GETCLADR、GETGWADR、GETSVPRI、SETSVPRI、GETWATCH、SETWATCH、SVRETRY、CBLDCADM の COMMAND、STATUS、CBLDCTRN の RMSELECT、CBLDCDAM の HOLD、RLES、CBLDCTAM の GST、INFO）、非同期応答型 RPC（C = 2）、ドメイン修飾したサービスグループ（256 を加算）、1 MB を超える入力や応答、`services` が答えないサービス、非応答型の CALL が返すことのない `status`（PCBL0114、(9)）、上のプログラムの一意名による呼び出し。
 - **呼び出しの時点**、プログラムがページの規則に反し、ページがそのステータスコードを示していないとき。これらは[マニュアルで定まらない点](../../unspecified-behaviour.md#登録済みの点)で、どのレベルでも拒否します：成功した CBLDCRPC('OPEN    ') が前にない呼び出し（`UTP001`、PCBL0124）、CBLDCRPC('CLOSE   ') の後の、要求コードを問わない呼び出し（`UTP002`、PCBL0115）、`atomic-update = false` での CBLDCTRN（`UTP003`、PCBL0139）、パラメタの数の違い（`UTP004`）、ページのデータ名より短いパラメタ（`UTP005`、PCBL0027）。
+- **XATMI と TX の呼び出しの時点**、ページが禁じているか、ページで定まらないもの。これもどのレベルでも拒否します：
+  - `UTP024`：一つのプロセスでの CBLDCTRN と TX。併用できません（PROG0197）。TXCLOSE と TXINFORM を含む、TX の九つの呼び出しすべてです。
+  - `UTP025`：トランザクション中の TXOPEN（PCBL0163）。
+  - `UTP026`：LEN が 0 の X_OCTET のレコード。`accepts = []` のサービスへのものを除きます（PCBL0168、PCBL0174）。
+  - `UTP027`：CBLDCRPC が呼んだサービスプログラムでの TPSVCSTART と TPRETURN（PCBL0215）。
+  - `UTP028`：サービスプログラムが呼んだプログラムでの TPRETURN と、TPRETURN のあとの、サービスプログラムの終わり以外のすべての処理。REWRITE や DISPLAY など（PCBL0174、PROG0192）。
+  - `UTP029`：TPNOCHANGE で、応答が別の型で、データがないか TPFAIL のとき（PCBL0168）。
+- **XATMI と TX の呼び出しの時点**、記述にないか、実行ができないもの：`xatmi-services` にないサービス。`records` にない X_COMMON のレコード（`["ALL"]` のサービスへのものと TPRETURN のもの）。500000 バイトを超えるレコード（PROG0190）。トランザクション中か TPNOTIME での `status = "TPETIME"`（PCBL0168）。`atomic-update` がないときと、`atomic-update = false` のグループのサービスプログラムでの、TXOPEN なしの TX（PROG0196）。`xatmi-services` があって `trn-expiration-time` がないときの TXINFORM（PROG0190）。`requests` にある XATMI のサービスは、まだないものとして、記述を読むときに拒否します。
 - **サービスプログラムの中、またはサービスプログラムについて**、PCBL0030 が禁じているか述べていないもの。これもどのレベルでも拒否します：
   - `UTP006`：STOP RUN のような、実行単位を終わらせる文。
   - `UTP007`：CBLDCRPC の OPEN と CLOSE、CBLDCADM の COMPLETE、CBLDCRSV の MAINLOOP。
-  - `UTP008`（実行の開始前）：ページの四つと異なるパラメタ。
+  - `UTP008`（実行の開始前）：ページの四つと異なるパラメタ。XATMI のサービスプログラムでは、あらゆるパラメタ（PCBL0176）。
   - `UTP009`：長さを超えた入力の使用、クライアントの長さを超えた応答の領域の使用、非応答型 RPC での応答やその長さの使用。
   - `UTP010`：設定する前の応答の領域の使用。応答の一部になる場合も含みます。
   - `UTP011`：開始したまま終わらせないトランザクション、またはトランザクション中の CBLDCRSV('MAINLOOP')（PCBL0129）。
 - **CBLDCDAM と CBLDCTAM の呼び出しの時点**、そのページで定まらないもの、`UTP012` から `UTP023` の点。`UTP015` は一つの読み方でだけ `dam_update_block` に数えるブロックで、どの読み方でも超えないほど `dam-update-block` が大きければ生じません。受け入れられるのはハッシュ形式の順序 `UTP018` だけで、`--unspecified UTP018=unguaranteed` がキーの順序を使います。
 - **CBLDCDAM と CBLDCTAM の呼び出しの時点**、記述が示していないもの：`dam`、`tam`、`atomic-update`、STAT のための `physical-name`。TAM テーブルの名前での DAM の呼び出し（PROG0158）も拒否します。
 - **呼び出しの時点**、記述が `atomic-update` を示していないときの CBLDCTRN（PCBL0139）。
-- **呼び出しの時点**、実行が正確にはできないもの：`EXEC SQL` のある実行でのトランザクションの終了（そのデータベースはトランザクションのリソースマネジャになるため）。記述に `requests` がないときの CBLDCRSV('MAINLOOP')。222 バイトを超えるメッセージログの文字列（OpenTP1 は Linux で 444 バイト、それ以外の OS で 222 バイトまで、PCBL0073）。
+- **呼び出しの時点**、実行が正確にはできないもの：`EXEC SQL` のある実行での、CBLDCTRN か TX によるトランザクションの終了（そのデータベースはトランザクションのリソースマネジャになるため）。記述に `requests` がないときの CBLDCRSV('MAINLOOP')。222 バイトを超えるメッセージログの文字列（OpenTP1 は Linux で 444 バイト、それ以外の OS で 222 バイトまで、PCBL0073）。
 - **最初の変更の時点**：`EXEC SQL` のある実行での、回復対象の DAM ファイル（'U' の REWT、WRIT）または TAM テーブル（MFY、MFYS、STR、ERS、ERSR と、長いレコード用の形）の変更。そのトランザクションをどう終わらせることもできないためです。呼び出しが何かを変更するかどうかは、実行の前ではなく、そのときにわかります。それまでに実行がしたことは残ります：`EXEC SQL` がコミットした行、出力、ファイル、`recoverable = false` の DAM ファイルのブロック。このような実行でも、読み込み、取り消し、回復対象外の DAM ファイルは使えます。
 
 コンパイルしたプログラムと Java に翻訳したプログラムは、まだないものとして、開始前に `[opentp1]` を拒否します。方言 HITACHI のプログラムは、実行の規則がわかるまで `cobaltite run` が全体を拒否する（HITACHI-run.toml）ので、これらの呼び出しは `--dialect MF` のような他の方言の規則で実行します。

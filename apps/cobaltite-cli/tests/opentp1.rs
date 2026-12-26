@@ -8,6 +8,7 @@
 //! binary items which the program declares, as `PIC S9(9) COMP` of the pages.
 
 mod native;
+mod xopen;
 
 use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
@@ -543,15 +544,14 @@ fn user_journal_pcbl0063_pcbl0062() {
 const NEVER: &str = "format = 1\n[opentp1]\n[[opentp1.services]]\ngroup = \"SVGRP\"\nname = \"GREET\"\nstatus = \"00311\"\n";
 
 /// A CALL by a literal of a program of OpenTP1 of which nothing is executed ends the run before it
-/// starts, with its page: not yet, as CBLDCMCF (PCBL0074) and TPCALL (PCBL0168), or refused, as
+/// starts, with its page: not yet, as CBLDCMCF (PCBL0074), or refused, as
 /// CBLDCADT (PCBL0036) and TPACALL (PCBL0166). The DISPLAY before it is not executed. A name which
 /// `[[calls]]` of the description answers is no program of OpenTP1.
 #[test]
-fn refused_programs_stop_the_run_before_it_starts_pcbl0074_pcbl0036_pcbl0166_pcbl0168() {
+fn refused_programs_stop_the_run_before_it_starts_pcbl0074_pcbl0036_pcbl0166() {
     let p = Place::new("programs");
     for (name, page, text) in [
         ("CBLDCMCF", "PCBL0074", "is not executed yet with [opentp1]"),
-        ("TPCALL", "PCBL0168", "is not executed yet with [opentp1]"),
         ("CBLDCADT", "PCBL0036", "the audit log is not written by a run"),
         ("TPACALL", "PCBL0166", "asynchronous RPC is not executed"),
     ] {
