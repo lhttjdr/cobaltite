@@ -1,0 +1,32 @@
+# Programs in Shift_JIS for Micro Focus, with settings which act on each other; apps/cobaltite-cli/tests/settings.rs tells what for.
+[project]
+sources = ["."]
+# A member of EXEC SQL INCLUDE is no program.
+exclude = ["sql/**"]
+
+[source]
+format = "fixed"
+dialect = "mf"
+encoding = "Shift_JIS"
+rules = ["site.toml"]
+directives = ['USE"project"']
+
+[copybooks]
+expand = true
+paths = ["copy"]
+
+# The options are those of procob.cfg, which is not read itself.
+[[override]]
+files = "{POST,SETUP}.cbl"
+sql = "oracle:19"
+precompiler-options = [
+    "MODE=ANSI",
+    "END_OF_FETCH=1403",
+    "PICX=VARCHAR2",
+    "FORMAT=ANSI",
+    "INCLUDE=sql",
+]
+
+[[override]]
+files = "NUMCHK.cbl"
+directives = ['USE"project"', 'SPZERO']
