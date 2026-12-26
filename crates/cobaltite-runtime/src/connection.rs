@@ -235,6 +235,14 @@ impl<S> Opened<S> {
         }
     }
 
+    /// After a REWRITE or DELETE: why it is refused instead, see [`KeyedFile::refused_change`].
+    pub fn refused_change(&mut self, name: &str, statement: &str) -> Option<String> {
+        match self {
+            Opened::Keyed(f) => f.refused_change(name, statement),
+            _ => None,
+        }
+    }
+
     /// It is open, but not there, as it is OPTIONAL.
     pub fn is_missing(&self) -> bool {
         match self {
@@ -417,6 +425,7 @@ impl<S> Connection<S> {
         };
         if let Opened::Keyed(f) = &mut self.opened {
             f.without_lock(unlocked.is_some());
+            f.with_one_store(one_path.is_told);
         }
         let status = self.opened.open(path, mode);
         if self.opened.is_open() && !self.opened.is_missing() {

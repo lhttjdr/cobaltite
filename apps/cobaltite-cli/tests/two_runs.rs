@@ -196,6 +196,11 @@ struct Holding {
 }
 
 impl Holding {
+    /// A line for its next ACCEPT.
+    fn go_on(&mut self) {
+        self.child.stdin.as_mut().unwrap().write_all(b"go\n").unwrap();
+    }
+
     /// Lets it go on to its end, and gives what it displays then.
     fn end(mut self) -> String {
         self.child.stdin.take().unwrap().write_all(b"go\n").unwrap();
@@ -225,6 +230,14 @@ fn source(head: &str, organization: &str, procedure: &str) -> String {
 /// OPEN, the status, `then` if it is open, and CLOSE.
 fn opening(head: &str, organization: &str, mode: &str, then: &str) -> String {
     source(head, organization, &format!("OPEN {mode} F PERFORM TELL IF S1 = '0' {then} CLOSE F PERFORM TELL END-IF"))
+}
+
+/// RM without its DISPLAY"CRT", which needs a screen (HRCDRHCDIR5R).
+const RM_ON_CONSOLE: &str = "$SET RM DISPLAY\"CONSOLE\"";
+
+/// With F as an OPTIONAL file, which RM needs for EXTEND: it sets NOOPTIONAL-FILE (HRCDRHCDIR5R).
+fn optional(source: &str) -> String {
+    source.replace("SELECT F ", "SELECT OPTIONAL F ")
 }
 
 fn changing(record: u8, value: &str) -> String {
@@ -510,6 +523,35 @@ fn rm_between_runs_hrcdrhcdir5r() {
     }
 }
 
+/// RM is as LOCK MODE IS AUTOMATIC for a record sequential file too (HRCDRHCDIR5R): two runs which write one, such as a common log, are refused, as both
+/// could have it with locks for records; a run without RM has 9/065 beside one with it (HRLHLHPDFA07).
+#[test]
+fn rm_between_runs_with_a_sequential_file_hrcdrhcdir5r() {
+    let place = Place::new("rm-sequential");
+    let there = made(&place, "SEQUENTIAL", "MF:19");
+    const RM: &str = "$SET RM\"ANSI\"";
+    let ways = ways();
+    let cases: Vec<_> = ways.iter().flat_map(|way| ["I-O", "EXTEND"].map(|mode| (*way, mode))).collect();
+    parallel::each(&cases, || (), |_, (first, mode)| {
+        let name = format!("{first:?}-{mode}");
+        let folder = place.data(&format!("data-{name}"), Some(&there));
+        let program = |what: &str, head: &str, mode: &str, then: &str, way: Way| {
+            Program::new(&place, &format!("{what}-{name}"), &optional(&opening(head, "SEQUENTIAL", mode, then)), "MF:19", way)
+        };
+        let holding = program("first", RM, mode, "ACCEPT W", *first).holding(&folder);
+        for way in &ways {
+            let what = format!("{way:?}: {mode} after {first:?}");
+            let (code, out, errors) = program("second", RM, mode, "CONTINUE", *way).ran(&folder);
+            assert_eq!((code, out.as_str()), (Some(3), ""), "{what}: {errors}");
+            assert!(errors.contains("with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open") && errors.contains("HRCDRHCDIR5R"), "{what}: {errors}");
+            assert_eq!(program("without", "", mode, "CONTINUE", *way).shown(&folder), "9/065\n", "{what}");
+            assert_eq!(fs::read(folder.join("data")).unwrap(), there, "{what}");
+        }
+        assert_eq!(holding.end(), "00\n", "{name}");
+        assert_eq!(names(&folder), ["data"], "{name}");
+    });
+}
+
 /// A record sequential file which one run has for itself (LOCK MODE IS EXCLUSIVE, HRLHLHPDF209; WITH LOCK and SHARING WITH NO OTHER, HRLHLHPDFA07): another run
 /// has 9/065, with or without the clause, also for INPUT, and nothing happens to the file.
 #[test]
@@ -572,7 +614,8 @@ fn sequential_file_of_a_run_which_was_first_hrlhlhpdf209_hrlhlhpdfa07() {
 
 /// A sequential file with LOCK MODE IS MANUAL or AUTOMATIC which is open I-O or EXTEND in one of two runs, whichever was first: beside one with the clause
 /// it is refused, as both could have it open with locks for records, which are not done (HRLHLHPDF209, HRLHLHCPRO01U019); beside one
-/// without a clause it is 9/065, by the table (HRLHLHPDFA07). Nothing happens to the file, and two for INPUT go together.
+/// without a clause it is 9/065, by the table (HRLHLHPDFA07). So it is for INPUT with the clause beside one which writes without it; with AUTOLOCK that one
+/// could share the file, and is refused (HRCDRHCDIR1F). Nothing happens to the file, and two for INPUT go together.
 #[test]
 fn sequential_lock_mode_between_runs_hrlhlhpdf209_hrlhlhpdfa07() {
     let place = Place::new("sequential-manual");
@@ -580,24 +623,38 @@ fn sequential_lock_mode_between_runs_hrlhlhpdf209_hrlhlhpdfa07() {
     let ways = ways();
     const MANUAL: &str = "LOCK MODE IS MANUAL";
     const AUTOMATIC: &str = "LOCK MODE IS AUTOMATIC";
+    // A directive in the place of a clause.
+    const AUTOLOCK: &str = "$SET AUTOLOCK";
     const REFUSED: &str = "";
     let cases = [
         (MANUAL, "I-O", MANUAL, "I-O", REFUSED),
         (AUTOMATIC, "EXTEND", MANUAL, "EXTEND", REFUSED),
         (MANUAL, "INPUT", AUTOMATIC, "I-O", REFUSED),
         (AUTOMATIC, "I-O", MANUAL, "INPUT", REFUSED),
+        (MANUAL, "I-O", AUTOLOCK, "I-O", REFUSED),
+        (AUTOLOCK, "EXTEND", AUTOMATIC, "EXTEND", REFUSED),
         (MANUAL, "I-O", "", "I-O", "9/065\n"),
         ("", "I-O", MANUAL, "I-O", "9/065\n"),
         (AUTOMATIC, "EXTEND", "", "INPUT", "9/065\n"),
         ("", "INPUT", AUTOMATIC, "EXTEND", "9/065\n"),
+        (MANUAL, "INPUT", "", "I-O", "9/065\n"),
+        (AUTOMATIC, "INPUT", "", "EXTEND", "9/065\n"),
+        (MANUAL, "INPUT", "", "OUTPUT", "9/065\n"),
+        ("", "I-O", MANUAL, "INPUT", "9/065\n"),
+        ("", "EXTEND", AUTOMATIC, "INPUT", "9/065\n"),
+        ("SHARING WITH READ ONLY", "INPUT", "", "I-O", "9/065\n"),
+        (MANUAL, "INPUT", AUTOLOCK, "I-O", REFUSED),
+        (AUTOLOCK, "EXTEND", MANUAL, "INPUT", REFUSED),
         (MANUAL, "INPUT", AUTOMATIC, "INPUT", "00\n00\n"),
+        (MANUAL, "INPUT", "", "INPUT", "00\n00\n"),
     ];
     let all: Vec<_> = ways.iter().flat_map(|way| cases.iter().enumerate().map(|(i, case)| (*way, i, *case))).collect();
     parallel::each(&all, || (), |_, (first, i, (theirs, held, own, mode, expected))| {
         let name = format!("{first:?}-{i}");
         let folder = place.data(&format!("data-{name}"), Some(&there));
         let program = |what: &str, clause: &str, mode: &str, then: &str, way: Way| {
-            Program::new(&place, &format!("{what}-{name}"), &opening("", &format!("SEQUENTIAL {clause}"), mode, then), "MF", way)
+            let (head, clause) = if clause == AUTOLOCK { (AUTOLOCK, "") } else { ("", clause) };
+            Program::new(&place, &format!("{what}-{name}"), &opening(head, &format!("SEQUENTIAL {clause}"), mode, then), "MF", way)
         };
         let holding = program("first", theirs, held, "ACCEPT W", *first).holding(&folder);
         for way in &ways {
@@ -614,6 +671,122 @@ fn sequential_lock_mode_between_runs_hrlhlhpdf209_hrlhlhpdfa07() {
         assert_eq!(holding.end(), "00\n", "{name}");
         assert_eq!(names(&folder), ["data"], "{name}");
     });
+}
+
+/// A run without a clause which tries again and again to write a sequential file that another run reads with LOCK MODE has 9/065 each time (HRLHLHPDFA07),
+/// and does not keep out a third one which reads it with the clause too.
+#[test]
+fn one_which_fails_keeps_no_reader_out_hrlhlhpdfa07() {
+    let place = Place::new("fails");
+    let there = made(&place, "SEQUENTIAL", "MF");
+    let ways = ways();
+    const READER: &str = "SEQUENTIAL LOCK MODE IS MANUAL";
+    // It goes on after a line until there is the file `stop`, and counts what is not 9/065. What it displays is there at the latest at an ACCEPT.
+    let tries = "MOVE 0 TO N OPEN I-O F IF S1 NOT = '9' OR S2 NOT = X'41' ADD 1 TO N END-IF DISPLAY '00' ACCEPT W MOVE '35' TO T \
+         PERFORM UNTIL T = '00' OPEN I-O F IF S1 NOT = '9' OR S2 NOT = X'41' ADD 1 TO N END-IF OPEN INPUT H END-PERFORM CLOSE H ACCEPT W DISPLAY N";
+    let writer = source("", "SEQUENTIAL", tries)
+        .replace("DATA DIVISION.", "    SELECT H ASSIGN TO \"stop\" ORGANIZATION SEQUENTIAL FILE STATUS T.\nDATA DIVISION.")
+        .replace("WORKING-STORAGE SECTION.", "FD H.\n01 RH PIC X.\nWORKING-STORAGE SECTION.\n01 T PIC X(2).");
+    let reads = "MOVE 0 TO N PERFORM 100 TIMES OPEN INPUT F IF S = '00' CLOSE F ELSE ADD 1 TO N END-IF END-PERFORM DISPLAY N";
+    parallel::each(&ways, || (), |_, way| {
+        let first = Program::new(&place, "first", &opening("", READER, "INPUT", "ACCEPT W"), "MF", *way);
+        let writer = Program::new(&place, "writer", &writer, "MF", *way);
+        for other in &ways {
+            let what = format!("{other:?} beside {way:?}");
+            let folder = place.data(&format!("data-{way:?}-{other:?}"), Some(&there));
+            let holding = first.holding(&folder);
+            let mut failing = writer.holding(&folder);
+            failing.go_on();
+            let reader = Program::new(&place, &format!("reader-{way:?}"), &source("", READER, reads), "MF", *other);
+            assert_eq!(reader.shown(&folder), "000\n", "{what}");
+            fs::write(folder.join("stop"), b"").unwrap();
+            assert_eq!(failing.end(), "000\n", "{what}");
+            assert_eq!(holding.end(), "00\n", "{what}");
+            assert_eq!(names(&folder), ["data", "stop"], "{what}");
+            assert_eq!(fs::read(folder.join("data")).unwrap(), there, "{what}");
+        }
+    });
+}
+
+/// While something keeps the gate, as a run which the system stopped, two runs without a clause write a sequential file as before, and one which reads it
+/// with LOCK MODE has 9/065 (HRLHLHPDFA07).
+#[test]
+fn a_gate_which_stays_closed_keeps_no_writer_out_hrlhlhpdfa07() {
+    let place = Place::new("closed-gate");
+    let there = made(&place, "SEQUENTIAL", "MF");
+    let ways = ways();
+    parallel::each(&ways, || (), |_, way| {
+        let first = Program::new(&place, "first", &opening("", "SEQUENTIAL", "I-O", "ACCEPT W"), "MF", *way);
+        for other in &ways {
+            let what = format!("{other:?} beside {way:?}");
+            let folder = place.data(&format!("data-{way:?}-{other:?}"), Some(&there));
+            let gate = cobaltite_runtime::run_lock::wait(&folder.join("data.cobaltite-gate"), 1).unwrap().unwrap();
+            let holding = first.holding(&folder);
+            let second = |name: &str, organization: &str, mode: &str| Program::new(&place, &format!("{name}-{way:?}"), &opening("", organization, mode, "CONTINUE"), "MF", *other).shown(&folder);
+            assert_eq!(second("writer", "SEQUENTIAL", "I-O"), "00\n00\n", "{what}");
+            assert_eq!(second("reader", "SEQUENTIAL LOCK MODE IS MANUAL", "INPUT"), "9/065\n", "{what}");
+            assert_eq!(holding.end(), "00\n", "{what}");
+            drop(gate);
+            assert_eq!(names(&folder), ["data"], "{what}");
+        }
+    });
+}
+
+/// The example of docs/using/input/README.md: a log which each run has for itself by OPEN WITH LOCK (HRLHLHPDFA07), and which is tried again while
+/// another run has it (9/065, BKFHFHSHAFS012). It holds for a line sequential file too, for which LOCK MODE is documentary (HRLHLHPDF209), with RM, which
+/// makes a sequential file one, and with RM"ANSI" (HRCDRHCDIR5R).
+#[test]
+fn the_log_of_the_guide_hrlhlhpdfa07_hrlhlhpdf209_bkfhfhshafs012_hrcdrhcdir5r() {
+    let place = Place::new("guide");
+    let log = |head: &str, organization: &str, then: &str| {
+        format!(
+            "{head}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT OPTIONAL LOG-FILE ASSIGN TO \"app.log\"\n  ORGANIZATION {organization}\n  FILE STATUS IS LOG-STATUS.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD LOG-FILE.\n01 LOG-RECORD PIC X(5).\nWORKING-STORAGE SECTION.\n01 LOG-STATUS PIC X(2).\n01 TRIES PIC 9(3).\n01 W PIC X(2).\n\
+             PROCEDURE DIVISION.\nPERFORM WITH TEST AFTER VARYING TRIES FROM 1 BY 1\n  UNTIL LOG-STATUS NOT = X\"3941\" OR TRIES = 100\n  OPEN EXTEND LOG-FILE WITH LOCK\nEND-PERFORM\n\
+             IF LOG-STATUS = X\"3941\"\n  DISPLAY \"app.log is in use\"\nELSE\n  DISPLAY LOG-STATUS {then} WRITE LOG-RECORD FROM \"line \" CLOSE LOG-FILE DISPLAY TRIES\nEND-IF\nSTOP RUN.\n"
+        )
+    };
+    for way in ways() {
+        let cases = [
+            ("plain", "", "SEQUENTIAL", false),
+            ("lines", "", "LINE SEQUENTIAL", true),
+            ("ansi", "$SET RM\"ANSI\"", "SEQUENTIAL", false),
+            ("ansi-lines", "$SET RM\"ANSI\"", "LINE SEQUENTIAL", true),
+            ("rm", RM_ON_CONSOLE, "SEQUENTIAL", true),
+        ];
+        for (name, head, organization, is_lines) in cases {
+            let folder = place.data(&format!("data-{name}-{way:?}"), None);
+            fs::write(folder.join("app.log"), b"").unwrap();
+            let first = Program::new(&place, &format!("first-{name}"), &log(head, organization, "ACCEPT W"), "MF:19", way);
+            let second = Program::new(&place, &format!("second-{name}"), &log(head, organization, ""), "MF:19", way);
+            let holding = first.holding(&folder);
+            assert_eq!(second.shown(&folder), "app.log is in use\n", "{name}: {way:?}");
+            assert_eq!(holding.end(), "001\n", "{name}: {way:?}");
+            assert_eq!(second.shown(&folder), "00\n001\n", "{name}: {way:?}");
+            let written = String::from_utf8(fs::read(folder.join("app.log")).unwrap()).unwrap().replace("\r\n", "\n");
+            assert_eq!(written, if is_lines { "line\nline\n" } else { "line line " }, "{name}: {way:?}");
+            // OPTIONAL has the first run make the file.
+            fs::remove_file(folder.join("app.log")).unwrap();
+            assert_eq!(second.shown(&folder), "05\n001\n", "{name}: {way:?}");
+        }
+    }
+}
+
+/// LOCK MODE is documentary for a line sequential file (HRLHLHPDF209), which RM makes of a sequential one (HRCDRHCDIR5R): two runs have it open together
+/// for EXTEND, as without the clause.
+#[test]
+fn lock_mode_of_lines_keeps_no_run_out_hrlhlhpdf209_hrcdrhcdir5r() {
+    let place = Place::new("lines");
+    for way in ways() {
+        for (name, head, organization) in [("lines", "", "LINE SEQUENTIAL LOCK MODE IS EXCLUSIVE"), ("rm", RM_ON_CONSOLE, "SEQUENTIAL LOCK MODE IS EXCLUSIVE")] {
+            let folder = place.data(&format!("data-{name}-{way:?}"), Some(b""));
+            let program = |what: &str, then: &str| Program::new(&place, &format!("{what}-{name}"), &optional(&opening(head, organization, "EXTEND", then)), "MF:19", way);
+            let holding = program("first", "ACCEPT W").holding(&folder);
+            assert_eq!(program("second", "CONTINUE").shown(&folder), "00\n00\n", "{name}: {way:?}");
+            assert_eq!(holding.end(), "00\n", "{name}: {way:?}");
+        }
+    }
 }
 
 /// The lock of a run which was killed is free at once. The empty file which it leaves goes with the next run.
@@ -662,6 +835,60 @@ fn a_file_of_two_closed_keeps_the_lock_bkfhfhshafs012_hrcdrhcdir1f() {
             assert_eq!(names(&folder), ["data"], "{name}: {way:?}");
         }
     });
+}
+
+/// Three files of one run which are open INPUT on one indexed file, two described alike and one without the alternate key: each goes on from its own
+/// position by its own key, and is not disturbed when another one is closed (HRLHLHCPRO01U019, HRLHLHPDFA07).
+#[test]
+fn readers_of_one_indexed_file_hrlhlhcpro01u019() {
+    let place = Place::new("readers");
+    let there = made(&place, INDEXED, "MF");
+    let alternate = format!("{INDEXED} ALTERNATE RECORD KEY V WITH DUPLICATES");
+    let steps = "OPEN INPUT F PERFORM TELL OPEN INPUT G PERFORM TELL OPEN INPUT H PERFORM TELL \
+         MOVE 'old' TO VG READ G KEY IS VG PERFORM TELL DISPLAY RG \
+         READ F NEXT PERFORM TELL DISPLAY R READ G NEXT PERFORM TELL DISPLAY RG READ H NEXT PERFORM TELL DISPLAY RH \
+         CLOSE G READ F NEXT PERFORM TELL DISPLAY R MOVE '001' TO KH READ H PERFORM TELL DISPLAY RH \
+         OPEN INPUT G READ G NEXT PERFORM TELL DISPLAY RG READ F NEXT PERFORM TELL CLOSE F G H PERFORM TELL";
+    let select = |name: &str, organization: &str| format!("    SELECT {name} ASSIGN TO \"data\" ORGANIZATION {organization} FILE STATUS S.\n");
+    let g = select("G", "INDEXED ACCESS DYNAMIC RECORD KEY KG ALTERNATE RECORD KEY VG WITH DUPLICATES");
+    let h = select("H", "INDEXED ACCESS DYNAMIC RECORD KEY KH");
+    let text = source("", &alternate, steps)
+        .replace("DATA DIVISION.", &format!("{g}{h}DATA DIVISION."))
+        .replace("WORKING-STORAGE", "FD G.\n01 RG.\n 02 KG PIC X(3).\n 02 VG PIC X(3).\nFD H.\n01 RH.\n 02 KH PIC X(3).\n 02 VH PIC X(3).\nWORKING-STORAGE");
+    for way in ways() {
+        let folder = place.data(&format!("data-{way:?}"), Some(&there));
+        let expected = "00\n00\n00\n02\n001old\n00\n001old\n00\n002old\n00\n001old\n00\n002old\n00\n001old\n00\n001old\n10\n00\n";
+        assert_eq!(Program::new(&place, "readers", &text, "MF", way).shown(&folder), expected, "{way:?}");
+        assert_eq!(names(&folder), ["data"], "{way:?}");
+        assert_eq!(fs::read(folder.join("data")).unwrap(), there, "{way:?}");
+    }
+}
+
+/// The file on the disk is another one when a run which reads it opens it again for INPUT: the second description finds what is there now, and the
+/// first one goes on in what it opened. Nobody who puts a file there by other means is kept out by a lock (HRLHLHCPRO01U019 tells only of
+/// file connectors).
+#[test]
+fn a_file_replaced_between_two_readers_hrlhlhcpro01u019() {
+    let place = Place::new("replaced");
+    let there = made(&place, INDEXED, "MF");
+    let folder = place.data("other", Some(&there));
+    assert_eq!(Program::new(&place, "change", &opening("", INDEXED, "I-O", &changing(1, "new")), "MF", Way::Run).shown(&folder), "00\n00\n00\n00\n");
+    let other = fs::read(folder.join("data")).unwrap();
+    assert!(other != there);
+    let steps = "OPEN INPUT F PERFORM TELL ACCEPT W OPEN INPUT G PERFORM TELL READ G NEXT PERFORM TELL DISPLAY RG \
+         READ F NEXT PERFORM TELL DISPLAY R CLOSE F G PERFORM TELL";
+    let text = source("", INDEXED, steps)
+        .replace("DATA DIVISION.", "    SELECT G ASSIGN TO \"data\" ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY KG FILE STATUS S.\nDATA DIVISION.")
+        .replace("WORKING-STORAGE", "FD G.\n01 RG.\n 02 KG PIC X(3).\n 02 VG PIC X(3).\nWORKING-STORAGE");
+    for way in ways() {
+        let folder = place.data(&format!("data-{way:?}"), Some(&there));
+        let holding = Program::new(&place, "reads", &text, "MF", way).holding(&folder);
+        fs::write(folder.join("put"), &other).unwrap();
+        fs::rename(folder.join("put"), folder.join("data")).unwrap();
+        assert_eq!(holding.end(), "00\n00\n001new\n00\n001old\n00\n", "{way:?}");
+        assert_eq!(names(&folder), ["data"], "{way:?}");
+        assert_eq!(fs::read(folder.join("data")).unwrap(), other, "{way:?}");
+    }
 }
 
 /// UFI024 with `unguaranteed`: a run with the file open INPUT opens it I-O too. Then it has it alone, also after CLOSE of the first

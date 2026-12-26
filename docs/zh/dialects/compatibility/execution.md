@@ -763,7 +763,9 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 - `LOCK MODE`、`SHARING` 和 `OPEN` 的 `WITH LOCK` 会改变上表，见[下文](#micro-focus-的-lock-mode-和-sharing)。
 - 拥有同一 `EXTERNAL` 文件的各程序，其 `AUTOLOCK`、`FILESHARE`、`MS`、`LOCKING`、`LOCK MODE` 或 `SHARING` 可以不同。没有页面说明以哪个程序为准（HRCDRHCDIR1F、HRLHLHDMSO01U913），因此当另一个文件已打开该路径，并且结果取决于此时，`OPEN` 被拒绝：按一个已调用的程序是 9/065，按另一个则两者都能打开。其他情况下文件正常打开。
 - 运行时可调参数 `intra_process_record_locking`（HRRTRHRTCF0S）和 `strict_file_locking`（GUID-0DC41FD2）默认为 TRUE，即这里所述的行为；FALSE 被拒绝。
+- 同时打开同一个索引文件的各个文件在内存中共用一份记录，各有自己的位置（HRLHLHCPRO01U019）。以 `INPUT` 打开、但描述的键或记录长度不同的文件各有一份。如果其间有别的程序改动了磁盘上的文件，下一个 `OPEN` 会重新读取。
 - 在 COBOL 3.2、Object COBOL 4.1 和级别 10 及以前，这样的 `OPEN` 不受检查，也没有页面说明记录会怎样。这是点 `UFI024`，默认在 `OPEN` 处拒绝。`unguaranteed` 让两个文件都打开，各自独立。两个都是 `INPUT` 的文件在那里也允许。
+- 两个相对文件以 `I-O` 打开同一路径时，一个可以删除另一个已读取的记录。没有页面说明此后顺序存取的 `REWRITE` 或 `DELETE` 的状态：这是点 `UFI028`，默认在该语句处拒绝；`unguaranteed` 给出 23，不作任何改动。它适用于 GnuCOBOL 以外的所有方言；在 GnuCOBOL 中是 `UFI030`：默认拒绝，`measured` 给出 00，不作任何改动，与 `cobc` 3.2 相同（[evidence](../../evidence/README.md#change-of-a-deleted-record)）。
 
 搜索记录见 [evidence](../../evidence/README.md#mf-one-path-t0641)。
 
@@ -814,13 +816,13 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 - 使用 `AUTOLOCK`、`FILESHARE`、`MS`、`RM`、`LOCK MODE` 或 `SHARING` 时，两个运行本可以都打开该文件，并对每条记录加锁（HRCDRHCDIR1F、HRCDRHCDIR36、HRLHLHDMSO01U913、HRCDRHCDIR5R、HRLHLHPDF209）。这里没有实现，因此第二个 `OPEN` 在发生处被拒绝，运行结束。如果只有一个运行使用它们，状态为 9/065。`OUTPUT` 或 `EXTEND` 时也是如此，除非带有 `SHARING WITH ALL OTHER` 或 `READ ONLY`：那是 `UFI025`。
 - 使用 `LOCK MODE IS EXCLUSIVE`、`SHARING WITH NO OTHER` 或 `OPEN ... WITH LOCK` 时，运行独占该文件，`INPUT` 也是如此：另一个 `OPEN` 的状态为 9/065。
 - 第二个运行不知道第一个运行以什么 `SHARING` 打开了文件。因此使用 `SHARING` 时，有的按表应为 9/065 的情况会被拒绝：几个运行正在读取该文件，其中只有一部分带 `SHARING WITH ALL OTHER`，此时执行 `I-O SHARING WITH READ ONLY`。
-- 带 `LOCK MODE` 或 `SHARING` 的顺序文件与相对文件相同，与打开的先后无关：只要有别的运行打开着该文件，`EXCLUSIVE` 的状态就是 9/065；`MANUAL` 或 `AUTOMATIC` 以 `I-O` 或 `EXTEND` 打开时，遇到不带子句的运行为 9/065，遇到可以共享该文件的运行则拒绝。`MANUAL` 或 `AUTOMATIC` 的 `INPUT` 可以与不带子句的运行同时打开。
-- 不带子句或使用 `AUTOLOCK` 的顺序文件互不阻止：两个运行可以用任何方式同时打开该文件，一个可能覆盖另一个写入的内容。
+- 带 `LOCK MODE` 或 `SHARING` 的顺序文件与相对文件相同，与打开的先后无关：只要有别的运行打开着该文件，`EXCLUSIVE` 的状态就是 9/065；`MANUAL` 或 `AUTOMATIC` 以 `I-O` 或 `EXTEND` 打开时，遇到不带子句的运行为 9/065，遇到可以共享该文件的运行则拒绝。`MANUAL` 或 `AUTOMATIC` 的 `INPUT` 只能与其他 `INPUT` 同时打开：遇到会写入的运行时，对方不带子句则为 9/065，对方可以共享该文件则拒绝。对记录顺序文件，`RM` 等同于 `AUTOMATIC`。
+- 不带子句且不使用 `RM`，或使用 `AUTOLOCK` 的顺序文件，彼此之间尚未互相阻止：两个运行可以用任何方式同时打开该文件，状态都是 00，一个可能覆盖另一个写入的内容。按表，两个都不带子句时，除非双方都是 `INPUT`，否则应为 9/065。使用 `AUTOLOCK` 时，双方本可以都打开该文件并对每条记录加锁，但 `OUTPUT` 除外。顺序文件的记录锁尚未实现。
 - 其他方言的程序不加锁，也不检查锁，与以前相同。
 
 实现方式：
 
-- 从 `OPEN` 到写回文件的 `CLOSE`，文件都在运行的内存中。在此期间，运行持有操作系统的锁，锁加在数据旁边的空文件 `<name>.cobaltite-lock` 上；如果另一个运行也可能打开该文件，还有 `<name>.cobaltite-shared`。最后一个打开该文件的运行会删除它们。
+- 从 `OPEN` 到写回文件的 `CLOSE`，文件都在运行的内存中。在此期间，运行持有操作系统的锁，锁加在数据旁边的空文件 `<name>.cobaltite-lock` 上；如果另一个运行也可能打开该文件，还有 `<name>.cobaltite-shared`。顺序文件还可能有 `<name>.cobaltite-writes`（不带子句的运行正在写入）和 `<name>.cobaltite-reads`（带子句的运行正在读取），`OPEN` 时还会短暂地有 `<name>.cobaltite-gate`。失败的 `OPEN` 不会妨碍其他运行。最后一个打开该文件的运行会删除它们。
 - 符号链接或路径的其他写法对应同一个锁。`CLOSE` 写入链接所指的文件，链接仍是链接，各方言都是如此。
 - 与运行内部不同，硬链接在这里各算一个名称：两个运行用不同的硬链接打开同一文件时，互相发现不了。`CLOSE` 修改过的文件时，该名称得到一个新文件，另一个名称保留原来的内容。
 - 运行结束时系统释放锁，被强行终止时也是如此。这时空文件可能留下，两个读取者同时关闭时也可能留下。它不妨碍任何运行，下一个运行会删除它。

@@ -2333,6 +2333,52 @@ fn two_files_on_one_path_refused_ufi024_hrcdrhcdir1f_hrcdrhcdir36() {
     cobaltite_interp::reached();
 }
 
+/// REWRITE and DELETE with sequential access of a relative record which another file deleted after the READ, in Java as in the interpreter
+/// (crates/cobaltite-interp/tests/mf_one_path.rs): the point UFI028 (HRLHLHPDFB07, HRLHLHPDF80B; pp. 300-302 and 332 of SC27-8713-03), refused with
+/// the same words by default and with `measured`; 23 with `unguaranteed`. In GnuCOBOL it is UFI030, with 00 as its measured value (cobc 3.2). The files are the same in the end.
+#[test]
+fn change_of_a_deleted_record_ufi028_ufi030_hrlhlhpdfb07_hrlhlhpdf80b() {
+    let program = |name: &str, statement: &str| {
+        let procedure = format!(
+            "OPEN OUTPUT F WRITE RF FROM 'one' WRITE RF FROM 'two' WRITE RF FROM 'six' CLOSE F OPEN I-O F OPEN I-O G READ F MOVE 1 TO K DELETE G \
+             PERFORM TELL {statement} PERFORM TELL READ F PERFORM TELL DISPLAY RF MOVE 1 TO K READ G PERFORM TELL CLOSE F CLOSE G"
+        );
+        one_path_program("", name, ("'@/there'", "'@/there'"), "ORGANIZATION RELATIVE ACCESS DYNAMIC RELATIVE KEY K", &procedure)
+            .replacen("ACCESS DYNAMIC RELATIVE KEY K", "ACCESS SEQUENTIAL", 1)
+    };
+    let of = |dialect: Dialect, level: Option<&str>| {
+        let mut rules = (*cobaltite_semantics::Rules::of(dialect)).clone();
+        level.into_iter().for_each(|level| rules.unspecified.take(level).unwrap());
+        rules
+    };
+    let old = |level: Option<&str>| {
+        let mut rules = cobaltite_semantics::Rules { syntax: Some("MF:OC4.1".into()), ..unix_rules(Some("UFI024=unguaranteed")) };
+        level.into_iter().for_each(|level| rules.unspecified.take(level).unwrap());
+        rules
+    };
+    let groups = [vec![program("GONEA", "REWRITE RF FROM 'new'")], vec![program("GONEB", "DELETE F")]];
+    common::with_rules(of(Dialect::GnuCobol, Some("UFI030=measured")), || check_groups_by("deleted-record-gnucobol", &groups, &[], Dialect::GnuCobol));
+    common::with_rules(of(Dialect::Ibm, Some("UFI028=unguaranteed")), || check_groups_by("deleted-record-ibm", &groups, &[], Dialect::Ibm));
+    common::with_rules(old(Some("UFI028=unguaranteed")), || check_groups_by("deleted-record-mf", &groups, &[], Dialect::MicroFocus));
+    for (group, statement) in groups.iter().zip(["REWRITE", "DELETE"]) {
+        for (level, of_gnucobol) in [(None, None), (Some("UFI028=measured"), Some("UFI030=unguaranteed"))] {
+            for (rules, dialect) in [(of(Dialect::Ibm, level), Dialect::Ibm), (old(level), Dialect::MicroFocus), (of(Dialect::GnuCobol, of_gnucobol), Dialect::GnuCobol)] {
+                let point = if dialect == Dialect::GnuCobol { "UFI030 unspecified.files.sequential-change-of-deleted-record-gc" } else { "UFI028 unspecified.files.sequential-change-of-deleted-record" };
+                let expected = format!("not supported: {statement} of the record of the file F which was read last, as another file deleted it meanwhile ({point}, unknown:");
+                let failures = common::with_rules(rules.clone(), || common::java_failures("deleted-record-refused", std::slice::from_ref(group), dialect));
+                assert!(failures.contains(&expected), "{dialect:?}: {failures}");
+                let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("deleted-record-interpreted-{}", std::process::id()));
+                std::fs::create_dir_all(&dir).unwrap();
+                let ours = common::with_rules(rules, || common::interpreted_failure(&[group[0].replace('@', &dir.display().to_string())], dialect));
+                assert!(ours.contains(&expected), "{dialect:?}: {ours}");
+                let _ = std::fs::remove_dir_all(&dir);
+            }
+        }
+    }
+    cobaltite_rules::unspecified::take_reached();
+    cobaltite_interp::reached();
+}
+
 /// LOCK MODE, SHARING and WITH LOCK in Java as in the interpreter (crates/cobaltite-interp/tests/mf_one_path.rs; HRLHLHPDF209,
 /// HRLHLHPDFA07, HRLHLHCPRO01U019): a file which is open once, with the phrases of READ for locks (HRLHLHPDFB03), COMMIT and ROLLBACK
 /// (HRLHLHPDF808, HRLHLHPDFB06); 9/065 for two files on one path, also two for INPUT; the OPEN which the table allows is refused with

@@ -106,6 +106,10 @@ impl<'a> Translator<'a> {
         }
         if self.is_direct(file) {
             more += ".direct()";
+        } else if k.keys.is_empty() || matches!(self.ir.files[file].mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. }) {
+            // Others can have the records of this one too: those of a relative file always, of an indexed one in Micro Focus.
+            let code = if self.ir.rules.has_gnucobol_statuses { "UFI030" } else { "UFI028" };
+            more += &format!(".whenDeleted({})", self.decided_point(code));
         }
         if let Some(n) = k.number.as_ref().and_then(number_of).filter(|n| n.digits < 8) {
             more += &format!(".numbersUpTo({})", power(n.digits) - 1);

@@ -114,18 +114,23 @@ pub fn take(path: &Path, is_exclusive: bool, tries: usize) -> io::Result<Taken> 
     }
 }
 
-/// Whether nobody has the lock on the file `path`. One who has it only for a moment, as it finds then that it cannot have the data, is
-/// waited for.
-pub fn is_free(path: &Path) -> io::Result<bool> {
-    for tried in 1..=TRIES {
-        if let Taken::Lock(_) = take(path, true, TRIES)? {
-            return Ok(true);
+/// The lock on the file `path` for this run alone. Another one who has it is waited for, up to `tries` times; `None` if it still has it then.
+pub fn wait(path: &Path, tries: usize) -> io::Result<Option<RunLock>> {
+    for tried in 1..=tries {
+        if let Taken::Lock(lock) = take(path, true, TRIES)? {
+            return Ok(Some(lock));
         }
-        if tried < TRIES {
+        if tried < tries {
             std::thread::sleep(PAUSE);
         }
     }
-    Ok(false)
+    Ok(None)
+}
+
+/// Whether nobody has the lock on the file `path`. One who has it only for a moment, as it finds then that it cannot have the data, is
+/// waited for, up to `tries` times.
+pub fn is_free(path: &Path, tries: usize) -> io::Result<bool> {
+    Ok(wait(path, tries)?.is_some())
 }
 
 /// The file, made if it is not there. With an error, whether it can be another one in a moment.
@@ -359,10 +364,10 @@ mod tests {
                 std::thread::sleep(PAUSE * 3);
                 drop(lock);
             });
-            assert!(is_free(&path).unwrap());
+            assert!(is_free(&path, TRIES).unwrap());
         });
         let _lock = taken(&path, false).unwrap();
-        assert!(!is_free(&path).unwrap());
+        assert!(!is_free(&path, TRIES).unwrap());
         std::fs::remove_dir_all(&folder).unwrap();
     }
 

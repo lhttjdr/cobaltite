@@ -514,6 +514,11 @@ class CobolFile {
         return all;
     }
 
+    /** Whether it is of a version which looks at the files of its run unit. */
+    final boolean looksAtOnePath() {
+        return microFocus && pointOfOnePath == null;
+    }
+
     /** Whether both are of versions which look at the files of their run unit. */
     private boolean isToldWith(CobolFile other) {
         return pointOfOnePath == null && other.pointOfOnePath == null;
@@ -1230,6 +1235,14 @@ class CobolFile {
             }
         }
         throw new IllegalStateException(code + " is not among the points of this program, which is a defect of Cobaltite");
+    }
+
+    /** The same at UFI028, or UFI030 in GnuCOBOL, for a REWRITE or DELETE of a record which another file deleted after it was read. */
+    final void decideDeleted(String[] point, String statement) {
+        if (point == null) {
+            throw new IllegalStateException("The point of a deleted record is not among those of this program, which is a defect of Cobaltite");
+        }
+        decided(point, "not supported: " + statement + " of the record of the file " + name + " which was read last, as another file deleted it meanwhile");
     }
 
     /** The same for the point itself: its code, whether it is accepted, and the text. */
@@ -2749,19 +2762,27 @@ class CobolFile {
             }
         }
 
-        /** As `is_free` there: one who has it for a moment only is waited for. */
-        static boolean isFree(Path path) throws IOException {
-            for (int tried = 1; tried <= TRIES; tried++) {
+        /** As `wait` there: the lock for this run alone; null if another one still has it after so many times. */
+        static RunLock waitFor(Path path, int tries) throws IOException {
+            for (int tried = 1; tried <= tries; tried++) {
                 RunLock alone = take(path, true, TRIES);
                 if (alone != null) {
-                    alone.free();
-                    return true;
+                    return alone;
                 }
-                if (tried < TRIES) {
+                if (tried < tries) {
                     pause();
                 }
             }
-            return false;
+            return null;
+        }
+
+        /** As `is_free` there: one who has it for a moment only is waited for. */
+        static boolean isFree(Path path, int tries) throws IOException {
+            RunLock alone = waitFor(path, tries);
+            if (alone != null) {
+                alone.free();
+            }
+            return alone != null;
         }
 
         /** As `opened` there tells it: a file which is there is let to others in a moment; one which cannot be made is not, but on Windows. */
@@ -2860,6 +2881,8 @@ class CobolFile {
     /** What keeps other runs away while the file is open, and tells them that it is shared with those who write too; or null. */
     private RunLock runLock;
     private RunLock sharedLock;
+    /** What tells the other group of sequential files that this one is open, see {@link #isMarked}. */
+    private RunLock markLock;
     /** Why no lock keeps other runs from the file which is opened, and where; or null. */
     String unlocked;
     private Path unlockedAt;
@@ -2878,13 +2901,14 @@ class CobolFile {
     }
 
     final void freeForRuns() {
-        for (RunLock lock : new RunLock[] {runLock, sharedLock}) {
+        for (RunLock lock : new RunLock[] {runLock, sharedLock, markLock}) {
             if (lock != null) {
                 lock.free();
             }
         }
         runLock = null;
         sharedLock = null;
+        markLock = null;
     }
 
     /**
@@ -2908,20 +2932,22 @@ class CobolFile {
         // Those of this run were looked at before.
         RunLock own = RunLock.ofThisRun(place);
         try {
+            boolean isTaken = false;
             if (own != null) {
                 if (isExclusive ? own.strengthen() : own.isHeld()) {
                     runLock = own.another();
                     // The other file of this run can be closed first.
                     RunLock shared = RunLock.ofThisRun(placeOfShared);
                     sharedLock = shared == null ? null : shared.another();
-                    return true;
+                    isTaken = true;
                 }
             } else {
                 sharedLock = isShared ? takenShared(placeOfShared) : null;
                 runLock = RunLock.take(place, isExclusive, UNAVAILABLE.contains(place) ? 1 : RunLock.TRIES);
-                if (runLock != null) {
-                    return true;
-                }
+                isTaken = runLock != null;
+            }
+            if (isTaken && (isKeyed() || isExclusive || isMarked(path, isKept))) {
+                return true;
             }
         } catch (IOException e) {
             freeForRuns();
@@ -2972,6 +2998,59 @@ class CobolFile {
         }
     }
 
+    /**
+     * As `marked` there: of two sequential files which have the lock together, one without a clause or with AUTOLOCK which writes and one with
+     * LOCK MODE or SHARING for INPUT do not go together. Each makes a mark for its own group and then looks for one of the other group in
+     * another run; if that is there it takes its own off again, and gives false. Only one run does that at a time, so that nobody finds the mark of one
+     * which fails. Where the gate stays busy it goes on without it: as the mark comes before the look, both never have the file then either.
+     */
+    private boolean isMarked(Path path, boolean isKept) {
+        if (!isKept && openedAs == OpenMode.INPUT) {
+            return true;
+        }
+        Path reads = RunLock.beside(path, ".cobaltite-reads");
+        Path writes = RunLock.beside(path, ".cobaltite-writes");
+        Path ours = isKept ? reads : writes;
+        Path theirs = isKept ? writes : reads;
+        RunLock gate;
+        try {
+            // Null if a run which the system stopped keeps it: then this one goes on without it.
+            gate = RunLock.waitFor(RunLock.beside(path, ".cobaltite-gate"), 100);
+        } catch (IOException e) {
+            // Where this file cannot be made the marks cannot either.
+            gate = null;
+        }
+        try {
+            RunLock own = RunLock.ofThisRun(ours);
+            markLock = own != null ? own.another() : takenShared(ours);
+            if (!isMarkedBy(theirs, gate == null ? RunLock.TRIES : 1)) {
+                return true;
+            }
+            // Before the gate is given back.
+            if (markLock != null) {
+                markLock.free();
+                markLock = null;
+            }
+            return false;
+        } finally {
+            if (gate != null) {
+                gate.free();
+            }
+        }
+    }
+
+    /** Whether another run has this mark. Those of this run were looked at before. Without the gate others who look can have the lock for a moment. */
+    private static boolean isMarkedBy(Path theirs, int tries) {
+        if (!Files.exists(theirs) || RunLock.ofThisRun(theirs) != null) {
+            return false;
+        }
+        try {
+            return !RunLock.isFree(theirs, tries);
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
     /** Whether another run has the lock alone, so that it does not only read. */
     private static boolean isTakenAlone(Path place) {
         try {
@@ -2988,7 +3067,7 @@ class CobolFile {
     /** Where it cannot be had it is not known how the other run shares the file. */
     private static boolean isFree(Path placeOfShared) {
         try {
-            return RunLock.isFree(placeOfShared);
+            return RunLock.isFree(placeOfShared, RunLock.TRIES);
         } catch (IOException e) {
             return false;
         }

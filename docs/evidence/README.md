@@ -1764,3 +1764,22 @@ Searched without result:
   - Bing: results which have nothing to do with the query, or none about COBOL.
   - Yahoo! JAPAN: only the known pages; in Chinese only HRLHLHEXAM01 of amc.rocketsoftware.co.jp.
   - community.rocketsoftware.com: no readable result.
+
+<a id="change-of-a-deleted-record"></a>
+
+## REWRITE and DELETE with sequential access of a record which another file deleted (2026-12-26)
+
+No manual tells the status when the last `READ` succeeded and another file connector deleted the record after it. So it is the point `UFI028`, for every dialect but GnuCOBOL, and `UFI030` for GnuCOBOL.
+
+- ISO/IEC FCD 1989 of 2010: 9.1.13 has 43 when the last statement for the file was not a successful `READ`, and 23 for a random access to a record which is not there; 14.9.9.3 (`DELETE`), general rule 2, and 14.9.33.3 (`REWRITE`), general rule 4, ask only for the successful `READ`.
+- IBM: Enterprise COBOL 6.4 Language Reference (SC27-8713-03), table 34, pp. 300-302, and `DELETE`, p. 332; ILE COBOL 7.3 (SC09-2539-09), p. 586. They have the same two cases.
+- Micro Focus: HRLHLHPDFB07 (`REWRITE`), HRLHLHPDF80B (`DELETE`), HRLHLPDF613U906 and HRLHLPDF613U908 (the statuses). 43 is as above, and 23 is for "a record, identified by a key". fhexfh of Object COBOL 4.1 says of a change by the address of a deleted record only that it "usually fails".
+- Two neighbours tell of the same case, but not of a file status, and they do not agree:
+  - fhutil of Object COBOL 4.1, the file handler utilities: ENOCURR, "no current record", when no record was read or "the current record has been deleted". That leans to 43.
+  - CICS TS 5.2 (SC34-7267, pp. 152, 445 and 550): NOTFND for `REWRITE` and `DELETE` when the record was deleted after it was read for update. That leans to 23.
+- GnuCOBOL: the OpenCOBOL 1.1 Programmers Guide has for `DELETE` (6.13, p. 6-41) that the `READ` before identifies the record, and that a missing record "cannot exist" with sequential access; `REWRITE` (6.36, p. 6-77) names no status for it. The GnuCOBOL Manual 3.2-dev does not describe the statements.
+- Measured with `cobc` 3.2 on Linux, a relative file open `I-O` by two names, with and without `SHARING`: `REWRITE` and `DELETE` give 00, nothing is written, and the record stays deleted.
+- The web, in English, Japanese and Chinese:
+  - Yahoo! JAPAN: introductions to relative files, the IBM page on deleting records, and the manual of Fujitsu; none in the titles and extracts about a record which another file deleted.
+  - Bing, Google and DuckDuckGo: pages of IBM and Hitachi on the statements, lists of statuses and introductions, with the two cases above. None tells of a record deleted in between.
+  - amc.rocketsoftware.co.jp, from Google: fhscod of Server Express 4.0 (43, 9/143 and RT195 are for a missing `READ`), and "Cross Reference of File Status Setting" of Enterprise Developer 2.3 Update 1, which has no such test.

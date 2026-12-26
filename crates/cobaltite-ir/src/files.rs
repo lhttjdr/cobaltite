@@ -232,8 +232,8 @@ impl Lowerer<'_> {
                 "sharingClause" if self.rules.has_gnucobol_statuses => {}
                 // [MF] They count where two files, of one run or of two, have one path (HRLHLHPDF209, see `one_path` of
                 // cobaltite-runtime), and for the phrases of READ.
-                "lockModeClause" if self.is_micro_focus() => lock_mode = Some(c),
-                "sharingClause" if self.is_micro_focus() => sharing = Some(c),
+                "lockModeClause" if self.program.settings.locks_files => lock_mode = Some(c),
+                "sharingClause" if self.program.settings.locks_files => sharing = Some(c),
                 // MS: the locks of one run unit do nothing but where two of its files have one path (HRLHLHDMSO01U913, see
                 // `one_path` of cobaltite-runtime).
                 "lockingClause" if self.program.settings.ms => locking = Some(c),
@@ -847,7 +847,7 @@ impl Lowerer<'_> {
                     match (mode, n.name().unwrap_or_default()) {
                         (Some(mode), "fileName") => files.push((mode, n, sharing.clone(), Vec::new())),
                         (_, "sharingPhrase" | "retryPhrase" | "exclusive") if self.rules.has_gnucobol_statuses => {}
-                        (Some(_), "sharingPhrase") if self.is_micro_focus() => sharing = Some(n),
+                        (Some(_), "sharingPhrase") if self.program.settings.locks_files => sharing = Some(n),
                         // MS: NO LOCKING is EXCLUSIVE (HRLHLHDMSO01U914).
                         (None, "openLocking") if self.program.settings.ms => locking = Some(n),
                         _ => return unsupported(s),
@@ -879,10 +879,10 @@ impl Lowerer<'_> {
             let no_rewind = match words.as_slice() {
                 [] => false,
                 ["NO", "REWIND"] => !self.rules.has_gnucobol_statuses,
-                ["LOCK"] if self.rules.has_gnucobol_statuses || self.is_micro_focus() => false,
+                ["LOCK"] if self.rules.has_gnucobol_statuses || self.program.settings.locks_files => false,
                 _ => return unsupported(s),
             };
-            let with_lock = self.is_micro_focus() && words == ["LOCK"];
+            let with_lock = self.program.settings.locks_files && words == ["LOCK"];
             let how = self.sharing_of_open(file, mode, &sharing, with_lock)?.or(how);
             if no_rewind && self.files[file].as_ref().is_some_and(|f| f.keyed.is_some()) {
                 return error(s, format!("{} is not a sequential file", text_of(&name)));
@@ -991,7 +991,7 @@ impl Lowerer<'_> {
         let mut locks = Vec::new();
         for p in parts(s) {
             match p {
-                Part::Word(w) if self.is_micro_focus() && matches!(w.as_str(), "WITH" | "KEPT" | "NO" | "IGNORE" | "LOCK" | "WAIT") => {
+                Part::Word(w) if self.program.settings.locks_files && matches!(w.as_str(), "WITH" | "KEPT" | "NO" | "IGNORE" | "LOCK" | "WAIT") => {
                     if w != "WITH" {
                         locks.push(w);
                     }

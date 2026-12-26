@@ -1764,3 +1764,22 @@ Micro Focus 有两种原型。调用原型（`PROGRAM-ID. X IS EXTERNAL.`）检�
   - Bing：结果与查询无关，或与 COBOL 无关。
   - Yahoo! JAPAN：只有已知的页面；中文只有 amc.rocketsoftware.co.jp 的 HRLHLHEXAM01。
   - community.rocketsoftware.com：没有可读的结果。
+
+<a id="change-of-a-deleted-record"></a>
+
+## 对另一个文件已删除的记录执行顺序存取的 REWRITE 和 DELETE（2026-12-26）
+
+上一次 `READ` 成功，之后另一个文件连接符删除了该记录时，没有手册说明状态是什么。因此这是点 `UFI028`，适用于 GnuCOBOL 以外的所有方言；GnuCOBOL 的是 `UFI030`。
+
+- ISO/IEC FCD 1989（2010 年）：9.1.13 规定，对该文件的上一条语句不是成功的 `READ` 时为 43，随机存取不存在的记录时为 23；14.9.9.3（`DELETE`）一般规则 2 和 14.9.33.3（`REWRITE`）一般规则 4 只要求 `READ` 成功。
+- IBM：Enterprise COBOL 6.4 Language Reference（SC27-8713-03）表 34，第 300-302 页，以及 `DELETE`，第 332 页；ILE COBOL 7.3（SC09-2539-09）第 586 页。都是同样的两种情形。
+- Micro Focus：HRLHLHPDFB07（`REWRITE`）、HRLHLHPDF80B（`DELETE`）、HRLHLPDF613U906 和 HRLHLPDF613U908（状态）。43 同上，23 用于"由键标识的记录"。Object COBOL 4.1 的 fhexfh 对按地址改动已删除的记录只说"通常会失败"。
+- 两处相邻的资料讲到同一情形，但不是文件状态，而且彼此不一致：
+  - Object COBOL 4.1 的 fhutil（文件处理程序的实用程序）：没有读过记录，或"当前记录已被删除"时，是 ENOCURR（没有当前记录）。这偏向 43。
+  - CICS TS 5.2（SC34-7267，第 152、445 和 550 页）：为更新而读取的记录随后被删除时，`REWRITE` 和 `DELETE` 是 NOTFND。这偏向 23。
+- GnuCOBOL：OpenCOBOL 1.1 Programmers Guide 的 `DELETE`（6.13，第 6-41 页）说，由之前的 `READ` 确定记录，顺序存取时"不可能"出现记录不存在的情形；`REWRITE`（6.36，第 6-77 页）没有给出此时的状态。GnuCOBOL Manual 3.2-dev 没有讲述这些语句。
+- 用 Linux 上的 `cobc` 3.2 实测，用两个名称以 `I-O` 打开一个相对文件，带和不带 `SHARING`：`REWRITE` 和 `DELETE` 给出 00，不写入任何内容，记录仍是已删除。
+- 网络，英文、日文和中文：
+  - Yahoo! JAPAN：相对文件的入门介绍、IBM 关于删除记录的页面和富士通的手册；标题和摘要中没有一个讲到被另一个文件删除的记录。
+  - Bing、Google 和 DuckDuckGo：IBM 和日立关于这些语句的页面、状态列表和入门介绍，都是上述两种情形。没有一个讲到其间被删除的记录。
+  - amc.rocketsoftware.co.jp，经 Google 找到：Server Express 4.0 的 fhscod（43、9/143 和 RT195 用于缺少 `READ`），以及 Enterprise Developer 2.3 Update 1 的 "Cross Reference of File Status Setting"，其中没有这样的测试。

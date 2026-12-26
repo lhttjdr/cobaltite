@@ -1764,3 +1764,22 @@ Micro Focus には 2 種類あります。呼び出しプロトタイプ（`PROG
   - Bing：検索と関係のない結果か、COBOL と関係のない結果。
   - Yahoo! JAPAN：既知のページだけ。中国語では amc.rocketsoftware.co.jp の HRLHLHEXAM01 だけ。
   - community.rocketsoftware.com：読める結果なし。
+
+<a id="change-of-a-deleted-record"></a>
+
+## 別のファイルが削除したレコードに対する順アクセスの REWRITE と DELETE（2026-12-26）
+
+直前の `READ` が成功し、その後で別のファイル結合子がレコードを削除した場合の状態を述べたマニュアルはありません。そのため、GnuCOBOL 以外のすべての方言について点 `UFI028` とし、GnuCOBOL については `UFI030` としています。
+
+- ISO/IEC FCD 1989（2010 年）：9.1.13 では、そのファイルに対する直前の文が成功した `READ` でないときが 43、ないレコードへの乱アクセスが 23 です。14.9.9.3（`DELETE`）の一般規則 2 と 14.9.33.3（`REWRITE`）の一般規則 4 は、`READ` の成功だけを求めています。
+- IBM：Enterprise COBOL 6.4 Language Reference（SC27-8713-03）の表 34、300-302 ページと、`DELETE`、332 ページ。ILE COBOL 7.3（SC09-2539-09）の 586 ページ。どちらも同じ 2 つの場合です。
+- Micro Focus：HRLHLHPDFB07（`REWRITE`）、HRLHLHPDF80B（`DELETE`）、HRLHLPDF613U906 と HRLHLPDF613U908（状態）。43 は上と同じで、23 は「キーで識別されるレコード」についてのものです。Object COBOL 4.1 の fhexfh は、削除済みのレコードをアドレスで変更すると「通常は失敗する」とだけ述べています。
+- 近い資料が 2 つ、同じ場合について述べていますが、ファイル状態ではなく、互いに一致もしません。
+  - Object COBOL 4.1 の fhutil（ファイルハンドラーのユーティリティ）：レコードを読んでいないか、「現在のレコードが削除された」ときは ENOCURR（現在のレコードがない）です。これは 43 に傾きます。
+  - CICS TS 5.2（SC34-7267、152、445、550 ページ）：更新のために読んだレコードがその後削除されたとき、`REWRITE` と `DELETE` は NOTFND です。これは 23 に傾きます。
+- GnuCOBOL：OpenCOBOL 1.1 Programmers Guide の `DELETE`（6.13、6-41 ページ）は、前の `READ` がレコードを決め、順アクセスではレコードがない場合は「ありえない」としています。`REWRITE`（6.36、6-77 ページ）は、その場合の状態を挙げていません。GnuCOBOL Manual 3.2-dev にはこれらの文の説明がありません。
+- Linux の `cobc` 3.2 での実測。1 つの相対ファイルを 2 つの名前で `I-O` で開いた場合、`SHARING` の有無にかかわらず、`REWRITE` と `DELETE` は 00 を返し、何も書かず、レコードは削除されたままです。
+- ウェブ、英語、日本語、中国語：
+  - Yahoo! JAPAN：相対ファイルの入門、レコードの削除に関する IBM のページ、富士通のマニュアル。題名と抜粋には、別のファイルが削除したレコードについて述べたものはありません。
+  - Bing、Google、DuckDuckGo：これらの文に関する IBM と日立のページ、状態の一覧、入門記事で、上の 2 つの場合だけです。その間に削除されたレコードについて述べたものはありません。
+  - amc.rocketsoftware.co.jp（Google から）：Server Express 4.0 の fhscod（43、9/143、RT195 は `READ` がない場合）と、Enterprise Developer 2.3 Update 1 の "Cross Reference of File Status Setting"。後者にこのような試験はありません。

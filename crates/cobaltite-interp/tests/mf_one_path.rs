@@ -364,6 +364,55 @@ fn older_versions_ufi024_same_proc_excl_detection() {
     }
 }
 
+/// REWRITE and DELETE with sequential access of a relative record which another file deleted after the READ. 43 is only for a last READ which failed, and 23
+/// for a record named by a key (pp. 300-302 and 332 of SC27-8713-03; HRLHLHPDFB07, HRLHLHPDF80B), so it is the point UFI028: refused by default and with
+/// `measured`; `unguaranteed` gives 23. In GnuCOBOL it is UFI030, whose measured value is 00 with nothing changed (cobc 3.2). In Micro Focus it needs a version which opens the two.
+#[test]
+fn change_of_a_deleted_record_ufi028_ufi030_hrlhlhpdfb07_hrlhlhpdf80b() {
+    const OPENS: &str = "UFI024=unguaranteed";
+    for statement in ["REWRITE RF FROM 'new'", "DELETE F"] {
+        let source = deleted_record(statement);
+        let verb = statement.split(' ').next().unwrap();
+        let place = format!("not supported: {verb} of the record of the file F which was read last, as another file deleted it meanwhile (");
+        let gnucobol = ran_by(&source, Dialect::GnuCobol, None, &["UFI030=measured"]);
+        assert_eq!((gnucobol.ended.as_deref(), gnucobol.out.as_str()), (None, "00\n00\n00\ntwo  \n23\n"), "{statement}");
+        assert_eq!(gnucobol.noticed, ["UFI030"], "{statement}");
+        for levels in [&[][..], &["UFI030=unguaranteed"][..]] {
+            let r = ran_by(&source, Dialect::GnuCobol, None, levels);
+            let text = r.ended.unwrap_or_else(|| panic!("{statement} ended well: {}", r.out));
+            assert!(text.starts_with(&format!("{place}UFI030 ")) && text.contains("accepts it with measured"), "{text}");
+            assert_eq!(r.out, "00\n", "{statement}");
+        }
+        for (dialect, syntax, before) in [(Dialect::Ibm, None, &[][..]), (Dialect::Iso1985, None, &[][..]), (Dialect::MicroFocus, Some("MF:OC4.1"), &[OPENS][..])] {
+            let what = format!("{statement} in {dialect:?}");
+            for (level, asked) in [(None, "accepts it with unguaranteed"), (Some("UFI028=measured"), "measured was asked")] {
+                let levels: Vec<&str> = before.iter().copied().chain(level).collect();
+                let r = ran_by(&source, dialect, syntax, &levels);
+                let text = r.ended.unwrap_or_else(|| panic!("{what} ended well: {}", r.out));
+                assert!(text.starts_with(&format!("{place}UFI028 ")), "{what}: {text}");
+                assert!(text.contains(asked), "{what}: {text}");
+                assert_eq!(r.out, "00\n", "{what}");
+            }
+            let levels: Vec<&str> = before.iter().copied().chain(["UFI028=unguaranteed"]).collect();
+            let r = ran_by(&source, dialect, syntax, &levels);
+            assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "00\n23\n00\ntwo  \n23\n"), "{what}");
+            assert!(r.noticed.iter().any(|code| code == "UFI028"), "{what}: {:?}", r.noticed);
+        }
+    }
+}
+
+/// F reads the first of three relative records in their order, G deletes it, and F has the `statement` for it. Then F reads on, and G looks for it.
+fn deleted_record(statement: &str) -> String {
+    let procedure = format!(
+        "OPEN OUTPUT F WRITE RF FROM 'one' WRITE RF FROM 'two' WRITE RF FROM 'six' CLOSE F OPEN I-O F OPEN I-O G READ F MOVE 1 TO K DELETE G \
+         PERFORM TELL {statement} PERFORM TELL READ F PERFORM TELL DISPLAY RF MOVE 1 TO K READ G PERFORM TELL CLOSE F CLOSE G"
+    );
+    // F is the first of the two.
+    program("", "'@/there'", "'@/there'", "ORGANIZATION RELATIVE ACCESS DYNAMIC RELATIVE KEY K", &procedure)
+        .replacen("ACCESS DYNAMIC RELATIVE KEY K", "ACCESS SEQUENTIAL", 1)
+        .replace("X'41'", "'A'")
+}
+
 /// The rule is that of Micro Focus: a program of GnuCOBOL opens the two as before.
 #[test]
 fn gnucobol_is_as_before() {

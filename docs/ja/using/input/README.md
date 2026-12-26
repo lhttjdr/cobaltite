@@ -525,6 +525,51 @@ CBLDCRSV('MAINLOOP')（PCBL0129）。実行自身が SPP のとき（PCBL0029）
 - **XATMI と TX。**X/Open の COBOL の呼び出し：`TPCALL` などは TPSVCDEF、TPTYPE、TPSTATUS を使い（PCBL0163、PCBL0168）、TX の呼び出しは TX-RETURN-STATUS を使います。その値は TX-OK 0、TX-ROLLBACK -2 などです（PCBL0179）。
 - **DML。**MCF は、OpenTP1 独自の句（`FOR … STORAGE`、`JOURNAL`、`PROGRAM`、`COMMAND`、`MAP NAME`、`SYNCHRONOUS MODE` など）を持つ通信節と、`RECEIVE`、`SEND`、`DISABLE`、`COMMIT`、`ROLLBACK [WITH STOPPING]` の文でも使えます。TP1/Server Base だけです（PCBL0149）。これが規格の通信モジュールでないというのは推論です。PCBL0149 は両者を比べていませんが、ANSI X3.23-1985 の CD 記述項（XIV-2 から XIV-4、Communication Description Entry、形式 1 から 3）にはこれらの句がなく、このモジュールには `COMMIT` も `ROLLBACK` もありません。
 
+## 別の実行が開いているファイル（Micro Focus）
+
+Micro Focus のプログラムが、別の実行が開いているファイルを開くと、`OPEN` のファイル状態が 9/065 になるか、実行がそこで終わります。規則は [1 つの Micro Focus 相対ファイルまたは索引ファイルを使う 2 つの実行](../../dialects/compatibility/execution.md#1-つの-micro-focus-相対ファイルまたは索引ファイルを使う-2-つの実行)にあります。状態 9/065 は、文字 `9` と値 65 のバイトで、`X"3941"` です。
+
+レコード順ファイルで影響を受けるプログラムは次のとおりです。「句」は `LOCK MODE IS MANUAL` か `AUTOMATIC` です。句のないファイルでは、指令 `RM"ANSI"` を `AUTOMATIC` とみなします。
+
+| この実行 | 別の実行 | 結果 |
+| --- | --- | --- |
+| 句のある `I-O` か `EXTEND`（共通のログなど） | 句か `AUTOLOCK` のある `I-O` か `EXTEND` | 後から開いた実行が終了コード 3 で終わる |
+| 句のある `INPUT` | 句か `AUTOLOCK` のある `I-O` か `EXTEND` | 同じ |
+| 句か `SHARING` のある `INPUT` | 句のない `I-O`、`EXTEND`、`OUTPUT` | 後から開いたほうが 9/065 |
+| 句のある `I-O` か `EXTEND` | 句も `AUTOLOCK` もないすべてのモード（`INPUT` も） | 後から開いたほうが 9/065 |
+| `LOCK MODE IS EXCLUSIVE`、または `OPEN ... WITH LOCK` | すべて | 後から開いたほうが 9/065 |
+| 句なし | 句なし | どちらも 00。まだ互いに分けていないため、一方が書いたものを他方が上書きすることがある |
+
+`LINE SEQUENTIAL` のファイルでは `LOCK MODE` は何もしないので、句のないファイルとして扱います。`"ANSI"` のない指令 `RM` は、`ORGANIZATION SEQUENTIAL` と書いたものも含め、すべての順ファイルを行順にします。`OPEN ... WITH LOCK` はこれらのファイルでも有効です。
+
+終了コード 3 のときのメッセージは `not supported: OPEN EXTEND of the file LOG-FILE (app.log), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open` で始まります。これにはレコードごとのロックが必要ですが、順ファイルにはまだありません。
+
+設定のしかた：
+
+- **複数の実行が書くログなどのファイル**。それぞれの実行で `WITH LOCK` を付けて開き、下の例のように、状態が 9/065 の間はやり直します。レコード順でも行順でも、`RM` でも `RM"ANSI"` でも、どちらもない場合でも安全です。ただし `SHARING` 句は `WITH LOCK` より優先するので、書かないでください。`OPTIONAL` があると、最初の実行がファイルを作ります（状態 05）。`RM` や `RM"ANSI"` では、これがないと `OPEN EXTEND` は拒否されます。レベル 19（`MF:19`）より前では、下の例のように `RM` か `RM"ANSI"` と `FILE STATUS` があるプログラムは、実行の前に拒否されます。100 回のやり直しはすぐに終わります。別の実行がファイルをもっと長く使う場合は、回数ではなく時間でループを終えてください。
+- **書く側の終わりを待てる、読むプログラム**。`WITH LOCK` を付けて開き、同じ方法でやり直します。
+- **別の実行が書いている間に読むプログラム**。どちらの実行にも句、`LOCK MODE IS EXCLUSIVE`、`SHARING`、`WITH LOCK`、`RM"ANSI"` がない場合だけ可能です。読む側の句だけを外すと 9/065 になります。古いレコードや途中までのレコードを読むこともあります。書く側にロックが必要なら、1 レコードごとにファイルを閉じるか、実行ごとに別のファイルへ書いてください。
+
+```cobol
+       SELECT OPTIONAL LOG-FILE ASSIGN TO "app.log"
+           ORGANIZATION SEQUENTIAL
+           FILE STATUS IS LOG-STATUS.
+      *> ...
+       01 LOG-STATUS PIC X(2).
+       01 TRIES PIC 9(3).
+      *> PROCEDURE DIVISION では：
+           PERFORM WITH TEST AFTER VARYING TRIES FROM 1 BY 1
+               UNTIL LOG-STATUS NOT = X"3941" OR TRIES = 100
+               OPEN EXTEND LOG-FILE WITH LOCK
+           END-PERFORM
+           IF LOG-STATUS = X"3941"
+               DISPLAY "app.log is in use"
+```
+
+## 同じ実行の別のファイルが削除したレコード
+
+これはすべての方言に当てはまります。1 つの実行の 2 つの相対ファイルが同じパスを `I-O` で開いている場合、`READ` の後にもう一方のファイルが削除したレコードに対する順アクセスの `REWRITE` または `DELETE` は、終了コード 3 で実行を終わらせます。メッセージは `not supported: REWRITE of the record of the file F which was read last, as another file deleted it meanwhile` です。この場合の状態を述べたマニュアルはありません。続けるには `--unspecified UFI028=unguaranteed`（23、変更なし）を、GnuCOBOL では `--unspecified UFI030=measured`（00、変更なし）を付けます。
+
 ## 呼び出し
 
 与えられたソースの中にあるプログラムは実行されます。それ以外のプログラムに対する各エントリは、そのプログラムの 1 回の呼び出しに対応し、ファイル中の順に使われます。`repeat = true` の場合は、それ以降のすべての呼び出しに対応します。

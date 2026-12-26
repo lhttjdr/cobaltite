@@ -1,0 +1,5 @@
+exit Some(0)
+DELETED 00
+CHANGED 00
+NEXT TWO 00
+warning: UFI030 unspecified.files.sequential-change-of-deleted-record-gc, unknown

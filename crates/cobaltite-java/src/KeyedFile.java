@@ -9,6 +9,8 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -82,8 +84,25 @@ final class KeyedFile extends CobolFile {
     }
 
     /**
-     * The records of a file. GnuCOBOL writes each change to a relative file at once, so all descriptions
-     * which have it open share them. Those of an indexed file are not: each has it as it was when opened.
+     * By which one sees that a file on the disk is another one now, or has other bytes: the number of the file on UNIX, the length, and the
+     * time of the last change.
+     */
+    private record Stamp(Object file, long length, FileTime changed) {
+        /** Null if there is none. */
+        static Stamp of(Path path) {
+            try {
+                BasicFileAttributes is = Files.readAttributes(path, BasicFileAttributes.class);
+                return new Stamp(is.fileKey(), is.size(), is.lastModifiedTime());
+            } catch (IOException e) {
+                return null;
+            }
+        }
+    }
+
+    /**
+     * The records of a file, as `Store` of cobaltite-runtime. GnuCOBOL writes each change to a relative file at once, so all
+     * descriptions which have it open share them. Those of an indexed file are shared by programs of Micro Focus whose versions look at the files
+     * of one path (HRLHLHCPRO01U019); else each has it as it was when opened.
      */
     private static final class Content {
         final TreeMap<String, String> records = new TreeMap<>();
@@ -93,6 +112,8 @@ final class KeyedFile extends CobolFile {
         long entries;
         /** How many records a relative file has room for, also where there is none. Only GnuCOBOL goes by that. */
         long slots;
+        /** The file on the disk as it was read, or written by one of them. Null for a relative file. */
+        Stamp stamp;
     }
 
     private final boolean isRelative;
@@ -133,6 +154,8 @@ final class KeyedFile extends CobolFile {
     private Reading state = Reading.LOST;
     /** The record which was read last, for what changes or deletes it. */
     private String lastRead;
+    /** What is decided at the point UFI028, or UFI030 in GnuCOBOL, or null where no other file can delete a record of this one. */
+    private String[] pointOfDeleted;
     private String lastWritten;
     private long number;
     /** The length of the next record for a file which keeps all of the area. */
@@ -200,6 +223,15 @@ final class KeyedFile extends CobolFile {
     /** For a program which tells by the key which record it wants. */
     KeyedFile direct() {
         isDirect = true;
+        return this;
+    }
+
+    /**
+     * What is decided at the point UFI028, or UFI030 in GnuCOBOL: code, "accept" or "refuse", and the text, for REWRITE and DELETE of the record which was read last, if
+     * another file has deleted it.
+     */
+    KeyedFile whenDeleted(String... point) {
+        pointOfDeleted = point;
         return this;
     }
 
@@ -392,6 +424,9 @@ final class KeyedFile extends CobolFile {
         isMissing = false;
         isUncreated = false;
         boolean wasMissing = false;
+        boolean hasOneStore = !isRelative && looksAtOnePath();
+        KeyedFile other = null;
+        Stamp now = null;
         try {
             path = path();
             if (isLockedAt(path, OpenMode.valueOf(newMode.name()))) {
@@ -404,6 +439,18 @@ final class KeyedFile extends CobolFile {
             wasMissing = isOptional(newMode == Mode.EXTEND || newMode == Mode.BOTH) && newMode != Mode.OUTPUT && Files.notExists(path);
             isMissing = wasMissing && newMode == Mode.INPUT;
             isInDirectory = isGnuCobol && isRelative && newMode == Mode.INPUT && Files.isDirectory(path);
+            realPath = RunLock.resolved(path);
+            if (hasOneStore) {
+                // Before the file is read, so that a change after that is seen.
+                now = Stamp.of(realPath);
+                if (now != null && newMode != Mode.OUTPUT) {
+                    List<KeyedFile> all = withStore(now);
+                    if (all.stream().anyMatch(file -> !isDescribedAs(file) && (newMode != Mode.INPUT || isWritten(file.kept)))) {
+                        return "39";
+                    }
+                    other = all.stream().filter(this::isDescribedAs).findFirst().orElse(null);
+                }
+            }
             if (isInDirectory || isMissing) {
                 // GnuCOBOL opens a directory for input as a relative file without records, and fails to read on.
             } else if (Files.isDirectory(path)) {
@@ -415,6 +462,9 @@ final class KeyedFile extends CobolFile {
                 content = wasMissing ? new String(Files.readAllBytes(path), StandardCharsets.ISO_8859_1) : "";
             } else if (newMode == Mode.OUTPUT) {
                 Files.write(path, new byte[0]);
+            } else if (other != null) {
+                // Its records are those of the other one.
+                Files.newInputStream(path).close();
             } else {
                 content = new String(Files.readAllBytes(path), StandardCharsets.ISO_8859_1);
             }
@@ -433,10 +483,13 @@ final class KeyedFile extends CobolFile {
         } catch (IOException | InvalidPathException e) {
             return "30";
         }
-        realPath = RunLock.resolved(path);
-        // Another description which has the file open gives the records, whose slots may be of another size.
-        KeyedFile other = isInDirectory || isMissing ? null : sharer();
+        if (isRelative && !isInDirectory && !isMissing) {
+            // Another description which has the file open gives the records, whose slots may be of another size.
+            other = sharer();
+        }
         share(new Content());
+        // It was made or emptied here.
+        kept.stamp = hasOneStore && (wasMissing || newMode == Mode.OUTPUT) ? Stamp.of(realPath) : now;
         for (int i = 0; i < Math.max(1, keys.size()); i++) {
             orders.add(new TreeMap<>());
         }
@@ -477,11 +530,45 @@ final class KeyedFile extends CobolFile {
     /** Another description which has the same relative file open. */
     private KeyedFile sharer() {
         for (CobolFile file : OPEN) {
-            if (file != this && file instanceof KeyedFile other && isRelative && other.isRelative && isSame(other.path)) {
+            if (file != this && file instanceof KeyedFile other && other.isRelative && isSame(other.path)) {
                 return other;
             }
         }
         return null;
+    }
+
+    /**
+     * As `store_at` of cobaltite-runtime: the descriptions which have this indexed file open and do not have it each for itself, the newest one first. One of a file which was
+     * changed on the disk by something else is not among them: who opens the file finds what is there.
+     */
+    private List<KeyedFile> withStore(Stamp now) {
+        List<KeyedFile> all = new ArrayList<>();
+        for (CobolFile file : OPEN) {
+            if (file != this && file instanceof KeyedFile other && !other.isRelative && other.looksAtOnePath() && !other.isMissing
+                    && realPath.equals(other.realPath) && now.equals(other.kept.stamp)) {
+                all.add(0, other);
+            }
+        }
+        return all;
+    }
+
+    /** Whether one of those who have these records can change them. */
+    private static boolean isWritten(Content content) {
+        return OPEN.stream().anyMatch(file -> file instanceof KeyedFile other && other.kept == content && other.mode != Mode.INPUT);
+    }
+
+    /**
+     * Whether the fixed file attributes are the same. If they are not and one of the two can change the file, that is 39 (HRLHLHPDFA07, HRLHLPDF613U907; keys with
+     * KEYCHECK, HRCDRHCDIR3Z).
+     */
+    private boolean isDescribedAs(KeyedFile other) {
+        boolean isSame = size == other.size && isVarying == other.isVarying && ownLength == other.ownLength && keys.size() == other.keys.size();
+        for (int i = 0; isSame && i < keys.size(); i++) {
+            Key own = keys.get(i);
+            Key theirs = other.keys.get(i);
+            isSame = own.position() == theirs.position() && own.length() == theirs.length() && own.hasDuplicates() == theirs.hasDuplicates();
+        }
+        return isSame;
     }
 
     private boolean isSame(Path other) {
@@ -586,6 +673,9 @@ final class KeyedFile extends CobolFile {
         mode = null;
         OPEN.remove(this);
         String result = isChanged ? save() : "00";
+        if (isChanged && result.equals("00") && kept.stamp != null) {
+            kept.stamp = Stamp.of(realPath);
+        }
         freeForRuns();
         return result;
     }
@@ -1138,6 +1228,9 @@ final class KeyedFile extends CobolFile {
         }
         String own = isRelative ? wanted : keys.get(0).in(record);
         String result = checkCurrent(own);
+        if (result.equals("00") && isDeleted()) {
+            return withoutRead("REWRITE");
+        }
         if (result.equals("23") && isGnuCobol && !isRelative) {
             return "21";
         }
@@ -1172,6 +1265,18 @@ final class KeyedFile extends CobolFile {
         return isThere ? "00" : "23";
     }
 
+    /** Whether another file which has the records too deleted the one which was read last. */
+    private boolean isDeleted() {
+        return !isDirect && !records.containsKey(lastRead);
+    }
+
+    /** The status then, which no manual tells: what is accepted at UFI030 is that nothing is done, as cobc 3.2 has it, and at UFI028 it is 23. */
+    private String withoutRead(String statement) {
+        lastRead = null;
+        decideDeleted(pointOfDeleted, statement);
+        return isGnuCobol ? "00" : "23";
+    }
+
     /** The status for replacing or deleting a record which is not there. */
     private String withoutRecord(String result) {
         if (!result.equals("23") || !isGnuCobol || !isRelative) {
@@ -1192,6 +1297,9 @@ final class KeyedFile extends CobolFile {
 
     private String remove() {
         String result = checkCurrent(wanted);
+        if (result.equals("00") && isDeleted()) {
+            return withoutRead("DELETE");
+        }
         if (result.equals("00")) {
             String first = isDirect ? wanted : lastRead;
             lastRead = null;

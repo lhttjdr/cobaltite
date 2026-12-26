@@ -2,12 +2,12 @@
 //! docs/unspecified-behaviour.md). The place which asks for UFI015 is tested in
 //! crates/cobaltite-interp/tests/run_time_names_in_source_encoding.rs and in the tests of
 //! `cobaltite_runtime::files`; those for UFI016 to UFI018 and UFI023 in crates/cobaltite-interp/tests/mf_assign_printer.rs,
-//! those for UFI019 to UFI022 in crates/cobaltite-interp/tests/mf_pipes.rs, and those for UFI024 and UFI025 in mf_one_path.rs there.
+//! those for UFI019 to UFI022 in crates/cobaltite-interp/tests/mf_pipes.rs, and those for UFI024, UFI025, UFI028 and UFI030 in mf_one_path.rs there.
 
 use cobaltite_rules::unspecified::{registry, Decision, Level, Policy, Why};
 
 /// The points of files.
-const POINTS: &[&str] = &["UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024", "UFI025"];
+const POINTS: &[&str] = &["UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024", "UFI025", "UFI028", "UFI030"];
 
 #[test]
 fn file_points_are_those_of_the_list() {
@@ -103,6 +103,34 @@ fn one_path_point_same_proc_excl_detection() {
         match registry().decide("UFI024", &policy) {
             Decision::Accept { value, .. } => assert!(accepted && value == "opened", "{level}: {value}"),
             Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{}", r.text),
+        }
+    }
+}
+
+/// UFI028, REWRITE and DELETE with sequential access of a record which another file deleted after the READ: 43 is for a last READ which failed and 23 for
+/// a record named by a key (pp. 300-302 of SC27-8713-03; HRLHLHPDFB07, HRLHLHPDF80B, HRLHLPDF613U906, HRLHLPDF613U908). It is of every dialect but GnuCOBOL,
+/// so `measured` does not accept it, and `unguaranteed` gives 23. UFI030 is the same in GnuCOBOL, with what cobc 3.2 does as its measured value.
+#[test]
+fn change_of_a_deleted_record_point_hrlhlhpdfb07_hrlhlhpdf80b() {
+    let p = registry().point("UFI028").unwrap();
+    assert_eq!((p.scope.as_str(), p.name.as_str(), p.measured.is_empty()), ("ISO", "unspecified.files.sequential-change-of-deleted-record", true));
+    assert!(p.searched.contains("HRLHLHPDFB07") && p.searched.contains("docs/evidence/README.md#change-of-a-deleted-record"));
+    for (level, accepted) in [(Level::Refuse, false), (Level::Measured, false), (Level::Unguaranteed, true)] {
+        let mut policy = Policy::default();
+        policy.take(&format!("UFI028={}", level.name())).unwrap();
+        match registry().decide("UFI028", &policy) {
+            Decision::Accept { value, .. } => assert!(accepted && value == "no-record", "{level}: {value}"),
+            Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{}", r.text),
+        }
+    }
+    let p = registry().point("UFI030").unwrap();
+    assert_eq!((p.scope.as_str(), p.name.as_str(), p.unguaranteed.is_none()), ("GC", "unspecified.files.sequential-change-of-deleted-record-gc", true));
+    for (level, accepted) in [(Level::Refuse, false), (Level::Measured, true), (Level::Unguaranteed, false)] {
+        let mut policy = Policy::default();
+        policy.take(&format!("UFI030={}", level.name())).unwrap();
+        match registry().decide("UFI030", &policy) {
+            Decision::Accept { value, notice } => assert!(accepted && value == "unchanged" && notice.text.contains("GnuCOBOL cobc 3.2"), "{level}: {}", notice.text),
+            Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with measured"), "{}", r.text),
         }
     }
 }

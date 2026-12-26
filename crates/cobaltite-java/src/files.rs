@@ -178,7 +178,7 @@ impl Translator<'_> {
 
     /// The code of a point, whether it is accepted, and the text, as the policy of the program decides it when it is
     /// translated: three strings of Java.
-    fn decided_point(&self, code: &str) -> String {
+    pub fn decided_point(&self, code: &str) -> String {
         use cobaltite_rules::unspecified::{registry, Decision};
         let (is_accepted, text) = match registry().decide(code, &self.ir.unspecified) {
             Decision::Accept { notice, .. } => ("accept", notice.text),
