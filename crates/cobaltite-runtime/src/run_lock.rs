@@ -1,0 +1,393 @@
+//! A lock of the operating system by which separate runs keep a file apart that each has in its memory while it is open.
+//!
+//! An indexed or relative file is read at OPEN and written at CLOSE ([`crate::keyed`]), so that of two runs which update it the
+//! later CLOSE would undo what the other one wrote. Who may open it is told by [`crate::one_path`]; this is only the lock.
+//!
+//! The lock is on a file of its own beside the data, `<name>.cobaltite-lock`, not on the data: CLOSE puts a new file in the place of
+//! the old one, whose lock would then be on a file without a name, and on Windows a locked file can neither be read by others nor
+//! replaced. The system frees the lock when the process ends, however it ends. What a killed run leaves is an empty file
+//! without a lock, which hinders nobody, and which the next run removes.
+//!
+//! The runtime of Java (`RunLock` in `KeyedFile.java`) takes the same lock on the same file. On UNIX it can only have one of
+//! `fcntl`, which does not see those of `flock`, and [`File::try_lock`] is `flock` there: so it is `fcntl` here too, with locks which
+//! belong to the open file and not to the process, as those of Java are seen by them. On Windows both are `LockFileEx`.
+//!
+//! Who removes the file has it alone, and writes a byte into it after that. One who had opened it before finds that byte when
+//! it gets the lock, and starts again with the file which has the name now.
+
+use std::cell::Cell;
+use std::fs::{File, OpenOptions};
+use std::io::{self, ErrorKind, Write};
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+/// How often something is tried again which another run is about to finish, and how long is waited before.
+pub const TRIES: usize = 20;
+const PAUSE: Duration = Duration::from_millis(10);
+
+/// The lock, while this is there.
+#[derive(Debug)]
+pub struct RunLock {
+    file: File,
+    path: PathBuf,
+    held: Cell<Held>,
+}
+
+/// What [`take`] gives.
+#[derive(Debug)]
+pub enum Taken {
+    Lock(RunLock),
+    /// Another one has it.
+    Busy,
+}
+
+/// Which lock a [`RunLock`] has.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Held {
+    Alone,
+    WithReaders,
+    /// None any more: another run came between while it was changed, see [`RunLock::strengthen`].
+    Lost,
+}
+
+/// The file beside the data at `path` which `suffix` tells. It is the same one for each way to write that path, also by a symbolic link,
+/// whether the data is there yet or not; not for hard links, which are names of their own.
+pub fn beside(path: &Path, suffix: &str) -> PathBuf {
+    let mut name = resolved(path).into_os_string();
+    name.push(suffix);
+    name.into()
+}
+
+/// The path without symbolic links, of a file which is there or not yet. CLOSE puts the new file there, so that a link stays one, and
+/// the names of the locks are made from it.
+pub fn resolved(path: &Path) -> PathBuf {
+    let mut path = path.to_path_buf();
+    // A link to a link has an end; one to itself has not.
+    for _ in 0..40 {
+        if let Ok(real) = std::fs::canonicalize(&path) {
+            path = real;
+            break;
+        }
+        // A link to a file which OPEN is going to make.
+        if let Ok(to) = std::fs::read_link(&path) {
+            path = path.parent().unwrap_or(Path::new("")).join(to);
+            continue;
+        }
+        let folder = path.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
+        if let (Ok(folder), Some(name)) = (std::fs::canonicalize(folder), path.file_name()) {
+            path = folder.join(name);
+        }
+        break;
+    }
+    path
+}
+
+/// The lock on the file `path`, for this run alone or together with others which only read. It does not wait for one who has it.
+/// What is in the way for a moment only is tried `tries` times. `Err`: no lock can be had there, whoever has the data.
+pub fn take(path: &Path, is_exclusive: bool, tries: usize) -> io::Result<Taken> {
+    let mut tried = 0;
+    loop {
+        tried += 1;
+        let is_last = tried >= tries;
+        let file = match opened(path) {
+            Ok(file) => file,
+            Err((_, true)) if !is_last => {
+                std::thread::sleep(PAUSE);
+                continue;
+            }
+            Err((e, _)) => return Err(e),
+        };
+        if !lock(&file, is_exclusive)? {
+            // One who only reads has it alone for a moment while it removes the file, see `drop`.
+            if is_exclusive || is_last {
+                return Ok(Taken::Busy);
+            }
+        } else if file.metadata()?.len() == 0 {
+            let held = if is_exclusive { Held::Alone } else { Held::WithReaders };
+            return Ok(Taken::Lock(RunLock { file, path: path.into(), held: Cell::new(held) }));
+        } else if is_last {
+            return Err(io::Error::other("the file is not empty, so it is not one of these locks"));
+        }
+        // It was removed after it was opened here.
+        drop(file);
+        std::thread::sleep(PAUSE);
+    }
+}
+
+/// Whether nobody has the lock on the file `path`. One who has it only for a moment, as it finds then that it cannot have the data, is
+/// waited for.
+pub fn is_free(path: &Path) -> io::Result<bool> {
+    for tried in 1..=TRIES {
+        if let Taken::Lock(_) = take(path, true, TRIES)? {
+            return Ok(true);
+        }
+        if tried < TRIES {
+            std::thread::sleep(PAUSE);
+        }
+    }
+    Ok(false)
+}
+
+/// The file, made if it is not there. With an error, whether it can be another one in a moment.
+fn opened(path: &Path) -> Result<File, (io::Error, bool)> {
+    match OpenOptions::new().read(true).write(true).open(path) {
+        Ok(file) => return Ok(file),
+        Err(e) if e.kind() == ErrorKind::NotFound => {}
+        // Its maker has not let others use it yet, or Windows still keeps the name of one which was removed.
+        Err(e) => {
+            let is_passing = e.kind() == ErrorKind::PermissionDenied;
+            return Err((e, is_passing));
+        }
+    }
+    match OpenOptions::new().read(true).write(true).create_new(true).open(path) {
+        Ok(file) => {
+            // The other users of the data have to lock it too, and there is nothing in it.
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let _ = file.set_permissions(std::fs::Permissions::from_mode(0o666));
+            }
+            Ok(file)
+        }
+        // Another run was faster; or the name is a link to nothing, and stays so.
+        Err(e) if e.kind() == ErrorKind::AlreadyExists => Err((e, true)),
+        // On UNIX the folder is closed to this run; on Windows it can also be the name of one which was removed.
+        Err(e) => {
+            let is_passing = cfg!(windows) && e.kind() == ErrorKind::PermissionDenied;
+            Err((e, is_passing))
+        }
+    }
+}
+
+/// Locks the file, or changes the lock which it has; `false` if another one has a lock which does not go with it.
+#[cfg(any(target_os = "linux", target_os = "android", target_vendor = "apple"))]
+fn lock(file: &File, is_exclusive: bool) -> io::Result<bool> {
+    use std::os::fd::AsRawFd;
+    // SAFETY: a structure of numbers, for which 0 is valid; `l_pid` has to be 0.
+    let mut whole: libc::flock = unsafe { std::mem::zeroed() };
+    // From the start, and to the end wherever that is, as the length is 0.
+    whole.l_type = if is_exclusive { libc::F_WRLCK as _ } else { libc::F_RDLCK as _ };
+    whole.l_whence = libc::SEEK_SET as _;
+    loop {
+        // SAFETY: the descriptor is open as long as the file, and the structure is only read.
+        if unsafe { libc::fcntl(file.as_raw_fd(), libc::F_OFD_SETLK, &whole) } != -1 {
+            return Ok(true);
+        }
+        let e = io::Error::last_os_error();
+        match e.raw_os_error() {
+            Some(libc::EINTR) => {}
+            Some(libc::EAGAIN | libc::EACCES) => return Ok(false),
+            _ => return Err(e),
+        }
+    }
+}
+
+/// The same with what the standard library has. A lock which is there is given back first, as it would be in the way.
+#[cfg(not(any(target_os = "linux", target_os = "android", target_vendor = "apple")))]
+fn lock(file: &File, is_exclusive: bool) -> io::Result<bool> {
+    let _ = file.unlock();
+    match if is_exclusive { file.try_lock() } else { file.try_lock_shared() } {
+        Ok(()) => Ok(true),
+        Err(std::fs::TryLockError::WouldBlock) => Ok(false),
+        Err(std::fs::TryLockError::Error(e)) => Err(e),
+    }
+}
+
+impl RunLock {
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    /// Whether it still has a lock.
+    pub fn is_held(&self) -> bool {
+        self.held.get() != Held::Lost
+    }
+
+    /// Makes it one for this run alone, if no other one has it. Where the system has to give the lock back for that, another run can
+    /// come between, and even remove the file, whose lock is worth nothing then: so the byte is looked for again.
+    pub fn strengthen(&self) -> io::Result<bool> {
+        if self.held.get() == Held::Alone {
+            return Ok(true);
+        }
+        self.held.set(Held::Lost);
+        let has = |is_exclusive| -> io::Result<bool> { Ok(lock(&self.file, is_exclusive)? && self.file.metadata()?.len() == 0) };
+        if has(true)? {
+            self.held.set(Held::Alone);
+        } else if has(false)? {
+            self.held.set(Held::WithReaders);
+        }
+        Ok(self.held.get() == Held::Alone)
+    }
+}
+
+impl Drop for RunLock {
+    fn drop(&mut self) {
+        // The last one removes the file. If two find each other here, it stays, empty and without a lock.
+        let is_alone = self.held.get() == Held::Alone || lock(&self.file, true).unwrap_or(false);
+        if is_alone && self.file.metadata().is_ok_and(|m| m.len() == 0) && std::fs::remove_file(&self.path).is_ok() {
+            let _ = self.file.write_all(b"x");
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn folder(name: &str) -> PathBuf {
+        let folder = std::env::temp_dir().join(format!("cobaltite-run-lock-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        folder
+    }
+
+    fn taken(path: &Path, is_exclusive: bool) -> Option<RunLock> {
+        match take(path, is_exclusive, TRIES).unwrap() {
+            Taken::Lock(lock) => Some(lock),
+            Taken::Busy => None,
+        }
+    }
+
+    /// One who has it alone goes with nobody, those who only read go together, and the last one removes the file. The locks
+    /// belong to the open file, so two of one process are as those of two runs.
+    #[test]
+    fn alone_or_with_readers() {
+        let folder = folder("kinds");
+        let path = folder.join("lock");
+        let alone = taken(&path, true).unwrap();
+        assert!(taken(&path, true).is_none() && taken(&path, false).is_none());
+        drop(alone);
+        assert!(!path.exists());
+        let (one, two) = (taken(&path, false).unwrap(), taken(&path, false).unwrap());
+        assert!(taken(&path, true).is_none());
+        // It stays as it was when it cannot be made stronger.
+        assert!(!one.strengthen().unwrap() && taken(&path, true).is_none() && taken(&path, false).is_some());
+        drop(two);
+        assert!(path.exists() && one.strengthen().unwrap() && one.strengthen().unwrap());
+        assert!(taken(&path, false).is_none());
+        drop(one);
+        assert!(!path.exists());
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    /// What a killed run leaves is an empty file without a lock.
+    #[test]
+    fn left_by_a_killed_run() {
+        let folder = folder("left");
+        let path = folder.join("lock");
+        std::fs::write(&path, b"").unwrap();
+        drop(taken(&path, true).unwrap());
+        assert!(!path.exists());
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    /// Many who take it and give it back, each time removing the file: no two have it at once.
+    #[test]
+    fn removed_while_others_take_it() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let folder = folder("race");
+        let path = folder.join("lock");
+        let (inside, had) = (AtomicUsize::new(0), AtomicUsize::new(0));
+        std::thread::scope(|scope| {
+            for _ in 0..8 {
+                scope.spawn(|| {
+                    for _ in 0..200 {
+                        if let Some(lock) = taken(&path, true) {
+                            assert_eq!(inside.fetch_add(1, Ordering::SeqCst), 0);
+                            had.fetch_add(1, Ordering::SeqCst);
+                            inside.fetch_sub(1, Ordering::SeqCst);
+                            drop(lock);
+                        }
+                    }
+                });
+            }
+        });
+        assert!(had.load(Ordering::SeqCst) > 0 && !path.exists());
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    /// Where no lock can be had, that is told and not waited for without end, and what is there stays.
+    #[test]
+    fn no_lock_can_be_made() {
+        let folder = folder("none");
+        let fails = |name: &str| take(&folder.join(name), true, TRIES).unwrap_err();
+        assert_eq!(fails("no/lock").kind(), ErrorKind::NotFound);
+        std::fs::write(folder.join("file"), b"text").unwrap();
+        assert!(fails("file").to_string().contains("is not empty"));
+        fails("file/lock");
+        assert_eq!(std::fs::read(folder.join("file")).unwrap(), b"text");
+        std::fs::create_dir(folder.join("folder")).unwrap();
+        fails("folder");
+        fails(&"n".repeat(300));
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink("nothing/there", folder.join("link")).unwrap();
+            fails("link");
+        }
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    /// One whose file was removed by another run while the lock was changed has none any more, so there are no two who write. On Windows
+    /// the byte cannot be written while the test has the lock.
+    #[cfg(unix)]
+    #[test]
+    fn a_lock_on_a_removed_file_is_lost() {
+        let folder = folder("lost");
+        let path = folder.join("lock");
+        let lost = taken(&path, false).unwrap();
+        assert!(lost.is_held());
+        // As `drop` does it.
+        let mut other = OpenOptions::new().write(true).open(&path).unwrap();
+        std::fs::remove_file(&path).unwrap();
+        other.write_all(b"x").unwrap();
+        assert!(!lost.strengthen().unwrap() && !lost.is_held());
+        let next = taken(&path, true).unwrap();
+        assert!(!lost.strengthen().unwrap());
+        drop(lost);
+        assert!(path.exists());
+        drop(next);
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    /// Who has it for a moment only does not count, who keeps it does.
+    #[test]
+    fn free_after_a_moment() {
+        let folder = folder("moment");
+        let path = folder.join("lock");
+        let lock = taken(&path, false).unwrap();
+        std::thread::scope(|scope| {
+            scope.spawn(move || {
+                std::thread::sleep(PAUSE * 3);
+                drop(lock);
+            });
+            assert!(is_free(&path).unwrap());
+        });
+        let _lock = taken(&path, false).unwrap();
+        assert!(!is_free(&path).unwrap());
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    /// Every way to write the path of the data gives one lock, before the data is there and after.
+    #[test]
+    fn one_place_for_one_file() {
+        let folder = folder("place");
+        std::fs::create_dir(folder.join("sub")).unwrap();
+        for _ in 0..2 {
+            let place = beside(&folder.join("data"), ".l");
+            assert_eq!(place, beside(&folder.join("sub/../data"), ".l"));
+            assert!(place.ends_with("data.l"));
+            #[cfg(unix)]
+            {
+                let _ = std::os::unix::fs::symlink("data", folder.join("link"));
+                let _ = std::os::unix::fs::symlink("../link", folder.join("sub/link"));
+                assert_eq!(place, beside(&folder.join("sub/link"), ".l"));
+            }
+            std::fs::write(folder.join("data"), b"").unwrap();
+        }
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink("round", folder.join("round")).unwrap();
+            beside(&folder.join("round"), ".l");
+        }
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+}

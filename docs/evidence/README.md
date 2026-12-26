@@ -1164,7 +1164,7 @@ COBOL 3.2 has 14 run-time tunables of its own, on p. 19 of ch 26 of its System R
 - The list: p. 19 of the System Reference Vol 2 (B2433-90046, BB243390046.15153/19).
 - `isam_open_key_check=TRUE`, settled: the keys are checked at OPEN (p. 19); a conflict of fixed file attributes makes the OPEN unsuccessful (rule 6 of OPEN, p. 58 of the Language Reference, BB243390047.15064); keys are fixed file attributes (glossary, p. 85); the status is 39 (p. 80); the check came with 1.3 and "is configurable" ("ISAM Key Check", release notes `cobol-3.2-sun/changes.1.html`). Run as an OPEN here does, with 39.
 - `isam_open_key_check=FALSE`, the default: "Specifies whether or not the key descriptions specified in the program should be verified with those in an existing file during open processing" (p. 19), so the keys are not verified at OPEN. Searched for what OPEN and later I/O then do with a file whose keys do not match: p. 19, the index of Vol 2 (p. 105, which points only to p. 19), the Language Reference (pp. 58, 80, 85) and "ISAM Key Check" in `changes.1.html` (which says only that 1.2.0 did not check fixed-length files). None tells it: such an OPEN is refused (T0527), as with NOKEYCHECK (HRCDRHCDIR3Z).
-- `same_proc_excl_detection=TRUE`, settled: OPENs of the same run unit get the checks which OPENs of other run units get ("Detection of multiple OPENs", `changes.1.html` and `cobol-3.2.20-dgux/man2-changes.html`; User Guide p. 35, BB243390049.15066/35; Vol 1 p. 30, BB243390044.15145/30), which is "file locked", 9/065 (User Guide p. 36). Refused as not done here: no locking between run units.
+- `same_proc_excl_detection=TRUE`, settled: OPENs of the same run unit get the checks which OPENs of other run units get ("Detection of multiple OPENs", `changes.1.html` and `cobol-3.2.20-dgux/man2-changes.html`; User Guide p. 35, BB243390049.15066/35; Vol 1 p. 30, BB243390044.15145/30), which is "file locked", 9/065 (User Guide p. 36). Refused as not done here: the checks inside the run unit.
 - `long_filenames=FALSE`, open: p. 59 of Vol 1 (BB243390044.15145/59) tells for a name too long only "a file status error" with FILE STATUS and the fatal error 188 without; no status code.
 - `command_line_linkage=FALSE`, open: p. 19 and Passing the Command Line, User Guide p. 18 (BB243390049.15066/18), the page the index points to, tell only what TRUE gives the Linkage Section.
 - `isam_block_size`: p. 19 allows 512, 1024, 2048 and 4096 (2048 giving nodes of 1536 bytes); p. 54 of Vol 2 and `file.1.html` name only 512, 1024 and 4096. It changes only what is on the disk, so all four are taken.
@@ -1644,6 +1644,25 @@ The manuals settle it from Net Express 3.0 and Server Express 1.0 on: unless bot
   - Bing: nothing about COBOL in the hits.
   - Google answered with a CAPTCHA (429), and DuckDuckGo gave a page without results. Neither was gone round.
 - Not told by any page: what counts as the same path. Here it is the same file on the disk; a device is not one.
+
+<a id="mf-two-runs"></a>
+
+## Micro Focus: two runs with one relative or indexed file (2026-12-26)
+
+The manuals settle it for every version: without `SHARING`, `LOCK MODE` and the directives for record locks, a file open `OUTPUT`, `I-O` or `EXTEND` is exclusive, and the `OPEN` of another run unit has the status 9/065. No point is left open, so none was registered.
+
+- Net Express 3.0 and Server Express 1.0 and later: the pages of [two files on one path](#mf-one-path-t0641). Sharing Mode (HRLHLHCPRO01U019) names file connectors of the same or another run unit.
+- Object COBOL 4.1, `fhmusr.htm`:
+  - 6.2.1, Default locking: files opened `I-O`, `OUTPUT` or `EXTEND` acquire an exclusive lock; one opened `INPUT` can be opened `INPUT` by others.
+  - 6.2.2, Locking Files: a file cannot be opened in exclusive mode while another user accesses it, and the status is 9/065.
+- COBOL 3.2:
+  - `main.1.html` of the release notes: without `LOCK MODE IS`, files opened `INPUT` are shareable, and those opened `OUTPUT`, `I-O` or `EXTEND` are exclusive.
+  - `changes.1.html`, "Detection of multiple OPENs": before `same_proc_excl_detection` only requests of a different run unit were verified. So they always were.
+  - The status, "file locked", 9/065: User Guide p. 36.
+- `UFI024` is about two files of one run unit and does not count here.
+- Levels before 10 have no page of their own, but the same sentence of `changes.1.html` states what the products before 3.2 did: "Previously, requests from a different run unit only were verified." It is the evidence for them.
+- What a second run gets with `AUTOLOCK`, `FILESHARE` or `MS` is settled too (record locks, status 9/068), but not done here.
+- Not told by any page, as it is of Cobaltite: the names of the files with the locks, and what happens where no lock can be made.
 
 <a id="micro-focus-call-convention-1024-t0595-2026-12-26"></a>
 

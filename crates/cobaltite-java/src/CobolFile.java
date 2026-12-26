@@ -515,6 +515,26 @@ class CobolFile {
         return false;
     }
 
+    /** At an OPEN, after {@link #isLockedAt}: whether other runs are kept from it, as it is one of Micro Focus. */
+    final boolean isKeptFromRuns() {
+        return microFocus;
+    }
+
+    /** At an OPEN, after {@link #isLockedAt}: whether it shares the file with those who write too. */
+    final boolean isSharedWithAll() {
+        return shares.stream().anyMatch(how -> sharing(how) == Sharing.ALL_OTHER);
+    }
+
+    /** At an OPEN, after {@link #isLockedAt}: the start of the text which tells why it is refused. */
+    final String refusedHere() {
+        return "not supported: OPEN " + shown(openedAs) + " of " + fileHere();
+    }
+
+    /** At an OPEN, after {@link #isLockedAt}: the file and its path, for a message. */
+    final String fileHere() {
+        return "the file " + name + " (" + openedAt + ")";
+    }
+
     private static String shown(OpenMode mode) {
         return mode == OpenMode.BOTH ? "I-O" : mode.name();
     }

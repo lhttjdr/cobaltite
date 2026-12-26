@@ -297,8 +297,8 @@ const COBOL_32: &[(&str, Option<Taken>)] = &[
     // TRUE applies to OPENs of the same run unit the checks which OPENs of other run units get ("Detection of multiple
     // OPENs" in the release notes of 3.2; p. 35 of the User Guide, BB243390049.15066; p. 30 of Vol 1): an exclusive OPEN
     // of a file which is open, or any OPEN of one which is open exclusively, gets "file locked", 9/065 (p. 36 of the User
-    // Guide). Settled, but locking between run units is not done here.
-    ("same_proc_excl_detection", Some(Taken::Default(Default_::Boolean(false), "TRUE gives an exclusive OPEN of a file which the run unit has open, or an OPEN of one which it has open exclusively, the status 9/065 (file locked) which such OPENs of other run units get (Detection of multiple OPENs, release notes of 3.2; pp. 35 and 36 of the User Guide; p. 30 of Vol 1), and locking files between run units is not done here"))),
+    // Guide). Settled, but these checks inside a run unit of 3.2 are not done here.
+    ("same_proc_excl_detection", Some(Taken::Default(Default_::Boolean(false), "TRUE gives an exclusive OPEN of a file which the run unit has open, or an OPEN of one which it has open exclusively, the status 9/065 (file locked) which such OPENs of other run units get (Detection of multiple OPENs, release notes of 3.2; pp. 35 and 36 of the User Guide; p. 30 of Vol 1), and these checks inside the run unit are not done here"))),
     ("shared_memory_segment_size", Some(Taken::Any(Value::Number(8192, i64::MAX)))),
     ("skip_on_lock", Some(Taken::Default(Default_::Boolean(false), "TRUE changes what READ NEXT and READ PREVIOUS read after a READ WITH LOCK of a locked record in a program compiled with NODETECTLOCK, which is not done here"))),
 ];
@@ -1148,7 +1148,7 @@ mod tests {
         assert!(refused("set noretry_on_decl=TRUE", Edition::Cobol32).contains("retrying locked records is not done here"));
         assert!(refused("set skip_on_lock=TRUE", Edition::Cobol32).contains("NODETECTLOCK"));
         // Settled by the manuals of 3.2 (release notes "Detection of multiple OPENs"; User Guide pp. 35 and 36, Vol 1
-        // p. 30), but not done here: locking between run units.
+        // p. 30), but not done here: the checks inside the run unit.
         assert!(refused("set same_proc_excl_detection=TRUE", Edition::Cobol32).contains("9/065"));
         // isam_open_key_check TRUE checks the keys at OPEN, 39 on a conflict (Language Reference pp. 58, 80, 85); FALSE,
         // the default, does not (T0527), which the configuration keeps for OPEN.

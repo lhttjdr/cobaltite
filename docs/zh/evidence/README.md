@@ -1164,7 +1164,7 @@ COBOL 3.2 有自己的 14 个运行时可调参数，见其 System Reference Vol
 - 列表：System Reference Vol 2 p. 19（B2433-90046，BB243390046.15153/19）。
 - `isam_open_key_check=TRUE` 已确定：OPEN 时检查键（p. 19）；固定文件属性冲突使 OPEN 失败（Language Reference p. 58 的 OPEN 规则 6，BB243390047.15064）；键是固定文件属性（术语表 p. 85）；状态为 39（p. 80）；该检查始于 1.3 且 "is configurable"（发行说明 `cobol-3.2-sun/changes.1.html` 的 "ISAM Key Check"）。按这里的 OPEN 执行，给出 39。
 - `isam_open_key_check=FALSE`（默认值）：“Specifies whether or not the key descriptions specified in the program should be verified with those in an existing file during open processing”（p. 19），所以 OPEN 时不核对键。查找了此时 OPEN 和之后的 I/O 如何对待键不符的文件：p. 19、Vol 2 的索引（p. 105，只指向 p. 19）、Language Reference（pp. 58、80、85）和 `changes.1.html` 的 "ISAM Key Check"（只说 1.2.0 不检查定长文件）。都没有说明：这样的 OPEN 被拒绝（T0527），与 NOKEYCHECK（HRCDRHCDIR3Z）相同。
-- `same_proc_excl_detection=TRUE` 已确定：同一运行单元的 OPEN 受到与其他运行单元的 OPEN 相同的检查（`changes.1.html` 和 `cobol-3.2.20-dgux/man2-changes.html` 的 "Detection of multiple OPENs"；User Guide p. 35，BB243390049.15066/35；Vol 1 p. 30，BB243390044.15145/30），即 "file locked"，9/065（User Guide p. 36）。作为这里未实现而拒绝：没有运行单元之间的锁。
+- `same_proc_excl_detection=TRUE` 已确定：同一运行单元的 OPEN 受到与其他运行单元的 OPEN 相同的检查（`changes.1.html` 和 `cobol-3.2.20-dgux/man2-changes.html` 的 "Detection of multiple OPENs"；User Guide p. 35，BB243390049.15066/35；Vol 1 p. 30，BB243390044.15145/30），即 "file locked"，9/065（User Guide p. 36）。作为这里未实现而拒绝：没有运行单元之内的这些检查。
 - `long_filenames=FALSE` 未确定：Vol 1 p. 59（BB243390044.15145/59）对过长的名字只说有 FILE STATUS 时 "a file status error"，没有时致命错误 188；没有状态码。
 - `command_line_linkage=FALSE` 未确定：p. 19 和索引指向的 User Guide p. 18（Passing the Command Line，BB243390049.15066/18）只说明 TRUE 时 Linkage Section 得到什么。
 - `isam_block_size`：p. 19 允许 512、1024、2048 和 4096（2048 时节点为 1536 字节）；Vol 2 p. 54 和 `file.1.html` 只列出 512、1024 和 4096。它只改变磁盘上的内容，所以四个值都接受。
@@ -1644,6 +1644,25 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
   - Bing：结果中没有与 COBOL 有关的内容。
   - Google 返回 CAPTCHA（429），DuckDuckGo 返回没有结果的页面。两者都没有绕过。
 - 没有页面说明什么算同一路径。这里指磁盘上的同一文件；设备不算。
+
+<a id="mf-two-runs"></a>
+
+## Micro Focus：两个运行使用同一个相对文件或索引文件（2026-12-26）
+
+手册对每个版本都已说清楚：没有 `SHARING`、`LOCK MODE` 和记录锁指令时，以 `OUTPUT`、`I-O` 或 `EXTEND` 打开的文件是独占的，另一个运行单元的 `OPEN` 状态为 9/065。没有遗留的点，因此没有登记。
+
+- Net Express 3.0、Server Express 1.0 及以后：[同一路径上的两个文件](#mf-one-path-t0641) 的页面。共享模式（HRLHLHCPRO01U019）提到同一运行单元或另一运行单元的文件连接符。
+- Object COBOL 4.1，`fhmusr.htm`：
+  - 6.2.1，Default locking：以 `I-O`、`OUTPUT` 或 `EXTEND` 打开的文件取得独占锁；以 `INPUT` 打开的文件，其他用户可以用 `INPUT` 打开。
+  - 6.2.2，Locking Files：另一用户正在访问文件时，不能以独占方式打开它，状态为 9/065。
+- COBOL 3.2：
+  - 发行说明的 `main.1.html`：没有 `LOCK MODE IS` 时，以 `INPUT` 打开的文件可共享，以 `OUTPUT`、`I-O` 或 `EXTEND` 打开的文件是独占的。
+  - `changes.1.html`，"Detection of multiple OPENs"：在 `same_proc_excl_detection` 之前，只检查来自不同运行单元的请求。可见这些请求一直受检查。
+  - 状态 "file locked"，9/065：User Guide p. 36。
+- `UFI024` 是关于一个运行单元的两个文件，在这里不适用。
+- 级别 10 以前没有自己的页面，但 `changes.1.html` 的同一处说明了 3.2 之前的产品的行为："Previously, requests from a different run unit only were verified."（以前只检查来自不同运行单元的请求）。这就是它们的依据。
+- 使用 `AUTOLOCK`、`FILESHARE` 或 `MS` 时第二个运行得到什么也已确定（记录锁，状态 9/068），但这里没有实现。
+- 没有页面说明、属于 Cobaltite 自身的内容：锁文件的名称，以及无法加锁时的行为。
 
 <a id="micro-focus-call-convention-1024-t0595-2026-12-26"></a>
 
