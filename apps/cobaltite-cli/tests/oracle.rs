@@ -6341,8 +6341,8 @@ fn a_host_table_of_raw_in_a_block_t0656() {
 /// - Kept: an expression, an IN parameter, static, dynamic and in a block with a cursor variable or a host table. For an IN parameter Java has
 ///   the database compile the block, without executing it (PL/SQL Packages and Types Reference 19, GUID-9723D6EA).
 /// - NULL in both: an IN OUT parameter which the procedure leaves, also of a procedure with a quoted name, and an assignment.
-/// - Refused in Java alone, after the block: an argument of a call in a block with a host table, where compiling it does not tell, and an
-///   element of a host table as the argument.
+/// - Refused in Java alone, after the block: an argument of a call in a block with a host table, where compiling it does not tell; at
+///   JA16SJIS also an empty element of a host table after the largest subscript of an OUT or IN OUT argument, or any in a loop.
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
 fn an_empty_text_which_a_block_only_reads_t0662() {
@@ -6385,7 +6385,7 @@ fn an_empty_text_which_a_block_only_reads_t0662() {
         ];
         const KEPT: &str = "KEPT";
         const NULL: &str = "NULL";
-        let cases: [(&str, &[&str], &str); 17] = [
+        let cases: [(&str, &[&str], &str); 21] = [
             ("read", &["    EXEC SQL EXECUTE BEGIN", "    :N := NVL(LENGTH(:TXT), 0) + 10; END;", "    END-EXEC."], KEPT),
             ("blank", &["    EXEC SQL EXECUTE BEGIN", "    :N := NVL(LENGTH(:BL), 0) + 10; END;", "    END-EXEC."], KEPT),
             ("in", &["    EXEC SQL EXECUTE BEGIN CBL_T0662R(:TXT, :N); END;", "    END-EXEC."], KEPT),
@@ -6416,7 +6416,52 @@ fn an_empty_text_which_a_block_only_reads_t0662() {
             ("out", &["    EXEC SQL EXECUTE BEGIN CBL_T0662U(:TXT:I, :N); END;", "    END-EXEC."], "INDICATOR"),
             ("quoted", &["    EXEC SQL EXECUTE BEGIN \"Cbl_T0662q\"(:TXT:I, :N); END;", "    END-EXEC."], "INDICATOR"),
             ("quoted-lines", &["    EXEC SQL EXECUTE BEGIN \"Cbl_T0662q\" /* A, N */", "    (:TXT:I, :N); END;", "    END-EXEC."], "INDICATOR"),
-            ("element-in", &["    EXEC SQL EXECUTE BEGIN CBL_T0662R(:E(1), :N); END;", "    END-EXEC."], "REFUSED"),
+            ("element-in", &["    EXEC SQL EXECUTE BEGIN CBL_T0662R(:E(1), :N); END;", "    END-EXEC."], KEPT),
+            // A NULL for an empty element, whose indicator is -1. In a loop the last subscript is not known at JA16SJIS.
+            (
+                "element-null",
+                &[
+                    "    EXEC SQL EXECUTE DECLARE PROCEDURE W(J NUMBER,",
+                    "    A OUT VARCHAR2) AS BEGIN A := CASE J WHEN 1 THEN 'X' END;",
+                    "    END; BEGIN W(2, :E:T(2));",
+                    "    END; END-EXEC.",
+                    "    IF SQLCODE = 0 IF T(2) = -1 AND T(1) = -1 MOVE -1 TO I.",
+                ],
+                "INDICATOR",
+            ),
+            (
+                "element-in-out-null",
+                &[
+                    "    EXEC SQL EXECUTE DECLARE PROCEDURE W(J NUMBER,",
+                    "    A IN OUT VARCHAR2) AS BEGIN A := CASE J WHEN 1 THEN 'X' END;",
+                    "    END; BEGIN W(2, :E:T(2));",
+                    "    END; END-EXEC.",
+                    "    IF SQLCODE = 0 IF T(2) = -1 AND T(1) = -1 MOVE -1 TO I.",
+                ],
+                "INDICATOR",
+            ),
+            (
+                "element-loop",
+                &[
+                    "    EXEC SQL EXECUTE DECLARE PROCEDURE W(J NUMBER,",
+                    "    A OUT VARCHAR2) AS BEGIN A := CASE J WHEN 1 THEN 'X' END;",
+                    "    END; BEGIN FOR J IN 1 .. 2 LOOP W(J, :E:T(J)); END LOOP;",
+                    "    END; END-EXEC.",
+                    "    IF SQLCODE = 0 IF T(2) = -1 AND T(1) = 0 MOVE -1 TO I.",
+                ],
+                "REFUSED, INDICATOR",
+            ),
+            (
+                "element-in-out-loop",
+                &[
+                    "    EXEC SQL EXECUTE DECLARE PROCEDURE W(J NUMBER,",
+                    "    A IN OUT VARCHAR2) AS BEGIN A := CASE J WHEN 1 THEN 'X' END;",
+                    "    END; BEGIN FOR J IN 1 .. 2 LOOP W(J, :E:T(J)); END LOOP;",
+                    "    END; END-EXEC.",
+                    "    IF SQLCODE = 0 IF T(2) = -1 AND T(1) = 0 MOVE -1 TO I.",
+                ],
+                "REFUSED, INDICATOR",
+            ),
             // The empty element after the one which the block names stays with OUT, and is NULL with IN OUT, which goes in.
             (
                 "element-out",
@@ -6463,11 +6508,11 @@ fn an_empty_text_which_a_block_only_reads_t0662() {
                 } else {
                     t0535_way(&source, &options, false, None, &database, &work)
                 };
-                // At AL32UTF8 the driver gives back only the elements up to the last given one of a table which is OUT, so that the empty one stays.
-                let told = set == "AL32UTF8" && name == "element-out";
+                // At AL32UTF8 the driver binds the table, and gives back as NULL what run does.
+                let told = set == "AL32UTF8" && name.starts_with("element-");
                 let right = if how.starts_with("REFUSED") && java && !told {
-                    !o.status.success() && o.stdout == b"BEFORE\n" && String::from_utf8_lossy(&o.stderr).contains(if name == "element-in" {
-                            "not supported in Java: what the block of PL/SQL leaves in the element 1 of the host table of the bind variable 1, an empty value"
+                    !o.status.success() && o.stdout == b"BEFORE\n" && String::from_utf8_lossy(&o.stderr).contains(if name.ends_with("-loop") {
+                            "not supported in Java: what the block of PL/SQL leaves in the element 2 of the host table of the bind variable 1, an empty value"
                         } else if name.starts_with("element-") {
                             "not supported in Java: what the block of PL/SQL leaves in the element 2 of the host table of the bind variable 1, an empty value"
                         } else {
@@ -6477,6 +6522,7 @@ fn an_empty_text_which_a_block_only_reads_t0662() {
                     let printed = match how {
                         "REFUSED" => KEPT,
                         "REFUSED, NULL" => NULL,
+                        "REFUSED, INDICATOR" => "INDICATOR",
                         _ => how,
                     };
                     shown(&o) == format!("exit Some(0)\n--- out\nBEFORE\n{printed}\n--- errors\n")
