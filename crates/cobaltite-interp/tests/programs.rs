@@ -1,6 +1,8 @@
 //! Executes small programs. What they display is what they also do when
 //! compiled by GnuCOBOL 3.2, unless it says otherwise.
 
+mod unix_names;
+
 use cobaltite_interp::{run, run_in, Failure, World};
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 
@@ -2525,16 +2527,16 @@ fn names_after_sentences_without_a_period() {
 /// cannot be allocated here, and options which are not valid are not either: OPEN gives the status 98 (p. 143).
 #[test]
 fn variables_which_allocate_files_of_ibm() {
-    let folder = std::env::temp_dir().join(format!("cobaltite-interp-{}-allocation", std::process::id()));
+    let folder = unix_names::folder(&format!("cobaltite-interp-{}-allocation", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     let path = |n: &str| folder.join(n).to_str().unwrap().replace('\\', "/");
     // Absolute, beginning with a slash (p. 144).
-    let absolute = |n: &str| if path(n).starts_with('/') { path(n) } else { format!("/{}", path(n)) };
-    std::env::set_var("ALLOCQ1", format!("PATH({})", absolute("q1")));
+    assert!(path("q1").starts_with('/'));
+    std::env::set_var("ALLOCQ1", format!("PATH({})", path("q1")));
     std::env::set_var("ALLOCQ2", "DSN(A.B.C),SHR");
     std::env::set_var("ALLOCQ3", "PATH(relative)");
     std::env::set_var("DD_ALLOCQ4", path("q4"));
-    std::env::set_var("ALLOCV1", format!("PATH({})", absolute("v1")));
+    std::env::set_var("ALLOCV1", format!("PATH({})", path("v1")));
     let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
         SELECT Q1 ASSIGN TO ALLOCQ1 STATUS S.\nSELECT Q2 ASSIGN TO ALLOCQ2 STATUS S.\nSELECT Q3 ASSIGN TO ALLOCQ3 STATUS S.\n\
         SELECT Q4 ASSIGN TO S-ALLOCQ4 STATUS S.\nSELECT V1 ASSIGN TO ALLOCV1 ORGANIZATION INDEXED RECORD KEY VK STATUS S.\n\
@@ -2548,7 +2550,7 @@ fn variables_which_allocate_files_of_ibm() {
     let mut out = Vec::new();
     let programs = lowered_by(source, cobaltite_semantics::Dialect::Ibm).unwrap();
     run(&programs, &mut out, &mut Vec::new()).unwrap();
-    let q1 = std::fs::read(absolute("q1")).ok();
+    let q1 = std::fs::read(path("q1")).ok();
     let q4 = std::fs::read(path("q4")).ok();
     std::fs::remove_dir_all(&folder).unwrap();
     // A VSAM file has DSN only (p. 145).

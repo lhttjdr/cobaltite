@@ -72,12 +72,7 @@ fn place(file: &Path, p: &Position) -> String {
     p.file.as_deref().map_or_else(|| file.display().to_string(), from_here)
 }
 
-/// Without the current folder, if it is in there.
-pub fn from_here(file: &str) -> String {
-    let here = std::env::current_dir().ok();
-    let rest = here.as_ref().and_then(|h| Path::new(file).strip_prefix(h).ok());
-    rest.map_or_else(|| file.to_string(), |r| r.display().to_string())
-}
+pub use cobaltite_core::sources::from_here;
 
 /// The sources are read as the options say, or as a project does.
 pub enum Reader<'a> {

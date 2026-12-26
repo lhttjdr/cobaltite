@@ -4843,7 +4843,8 @@ fn micro_focus_text_points_at_their_places() {
             "MOVE \"ab\" TO X\nMOVE 2 TO N\nINVOKE Filename \"withLengthValue\" USING N X RETURNING S\nMOVE 3 TO N\nINVOKE Filename \"withLengthValue\" USING N X RETURNING T\nINVOKE S \"equal\" USING T RETURNING R".into(),
             "not supported: \"equal\" of Filenames of 2 and 3 characters",
         ),
-        ("UOO125", "MOVE \"Cargo.toml/x\" TO X\nMOVE 12 TO N\nINVOKE Filename \"withLengthValue\" USING N X RETURNING S\nINVOKE S \"exists\" RETURNING R".into(), "not supported: \"exists\" of a Filename whose file"),
+        // Below a file on UNIX; a name which Windows does not have.
+        ("UOO125", format!("MOVE \"Cargo.toml{}x\" TO X\nMOVE 12 TO N\nINVOKE Filename \"withLengthValue\" USING N X RETURNING S\nINVOKE S \"exists\" RETURNING R", if cfg!(windows) { '|' } else { '/' }), "not supported: \"exists\" of a Filename whose file"),
         (
             "UOO126",
             "MOVE \"c:\\dos\\fred.txt\" TO Y\nMOVE 15 TO N\nINVOKE Filename \"withLengthValue\" USING N Y RETURNING S\nMOVE \"a.b\" TO X\nMOVE LOW-VALUE TO X(4:1)\nINVOKE S \"setBasenameZ\" USING X".into(),

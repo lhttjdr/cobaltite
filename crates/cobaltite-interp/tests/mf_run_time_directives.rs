@@ -180,11 +180,14 @@ const LEVELS: [(cobaltite_rules::unspecified::Level, &str); 2] = [
     (cobaltite_rules::unspecified::Level::Unguaranteed, "unguaranteed was asked, but no choice is recorded; no level accepts it"),
 ];
 
+/// For programs with the path of a file, which may go beyond column 72.
+const VARIABLE: &str = "SOURCEFORMAT\"VARIABLE\"";
+
 /// A program with two descriptions of the same indexed file: F1 with the key in the first two bytes, F2 in the third.
 fn two_keys(options: &str, path: &std::path::Path) -> String {
     let path = path.display();
     fixed(
-        options,
+        &format!("{VARIABLE} {options}"),
         &format!(
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
              SELECT F1 ASSIGN TO\n    '{path}'\n    ORGANIZATION INDEXED ACCESS DYNAMIC\n    RECORD KEY K1 FILE STATUS S1.\n\
@@ -256,7 +259,7 @@ fn comp_without_value_comp_x_target_gor1gbcfj() {
 fn sorting_two_keys(options: &str, path: &std::path::Path, statement: &str) -> String {
     let path = path.display();
     fixed(
-        options,
+        &format!("{VARIABLE} {options}"),
         &format!(
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
              SELECT F1 ASSIGN TO\n    '{path}'\n    ORGANIZATION INDEXED ACCESS DYNAMIC\n    RECORD KEY K1.\n\
@@ -333,7 +336,7 @@ fn index_format_hrcdrhcdir3n() {
     let sorting = |set: &str, statement: &str| {
         let path = path.display();
         fixed(
-            set,
+            &format!("{VARIABLE} {set}"),
             &format!(
                 "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
                  SELECT F ASSIGN TO\n    '{path}'\n    ORGANIZATION INDEXED ACCESS DYNAMIC\n    RECORD KEY K.\n\

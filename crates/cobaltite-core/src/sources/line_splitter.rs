@@ -246,6 +246,20 @@ pub fn canonical_name(file: &Path) -> Rc<str> {
     }
 }
 
+/// The name of a file without the current folder, if it is in there. The current folder counts by its canonical name too,
+/// which is that of the positions ([`canonical_name`]): on Windows the folder may have been entered by its short name
+/// (`RUNNER~1`) or in other letters.
+pub fn from_here(file: &str) -> String {
+    std::env::current_dir().map_or_else(|_| file.to_string(), |here| below(file, &here))
+}
+
+/// [`from_here`] with `here` for the current folder.
+fn below(file: &str, here: &Path) -> String {
+    let path = Path::new(file);
+    let rest = path.strip_prefix(here).or_else(|_| path.strip_prefix(&*canonical_name(here)));
+    rest.map_or_else(|_| file.to_string(), |r| r.display().to_string())
+}
+
 impl Source for LineSplitter {
     fn next(&mut self) -> Option<Data> {
         match self.unseen.pop() {
@@ -275,6 +289,29 @@ mod tests {
 
     fn dump(s: &mut dyn Source) -> Vec<String> {
         std::iter::from_fn(|| s.next()).map(|d| d.to_string()).collect()
+    }
+
+    /// The positions have canonical names of files, the current folder may be entered by another name: a symbolic link,
+    /// or on Windows the folder in other letters.
+    #[test]
+    fn files_are_shown_from_the_current_folder_by_any_name_of_it() {
+        let root = std::env::temp_dir().join(format!("cobaltite-from-here-{}", std::process::id()));
+        let folder = root.join("folder");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("A.cbl"), "").unwrap();
+        let file = canonical_name(&folder.join("A.cbl"));
+        #[cfg(unix)]
+        let other = {
+            std::os::unix::fs::symlink(&folder, root.join("link")).unwrap();
+            root.join("link")
+        };
+        #[cfg(not(unix))]
+        let other = root.join("FOLDER");
+        let (by_own, by_other) = (below(&file, Path::new(&*canonical_name(&folder))), below(&file, &other));
+        let elsewhere = below(&file, &root.join("elsewhere"));
+        std::fs::remove_dir_all(&root).unwrap();
+        assert_eq!((by_own.as_str(), by_other.as_str()), ("A.cbl", "A.cbl"));
+        assert_eq!(elsewhere, *file);
     }
 
     #[test]

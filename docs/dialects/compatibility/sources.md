@@ -328,8 +328,8 @@ The GnuCOBOL order is that of cobc 3.2, where it differs from the guides:
 the platform of the rules (`platform`, see [semantic-rules.md](../../execution/semantic-rules.md)), not by the
 computer Cobaltite runs on.
 
-- `platform = "unix"`: the whole name in its case, the extension too. By default `COPY x` does
-  not find `X.cpy`, and with Micro Focus `COPY X` does not find `X.CPY` unless `COPYEXT` lists it.
+- `platform = "unix"`: the whole name in its case, the extension and the library of
+  `COPY x OF lib` too. By default `COPY x` does not find `X.cpy`, and with Micro Focus `COPY X` does not find `X.CPY` unless `COPYEXT` lists it.
 - `platform = "windows"`: without case, as the file system matches there.
 - No platform: both have to give the same file, else the `COPY` is an error which names both.
 - The other dialects compare names without case.

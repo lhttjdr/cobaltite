@@ -786,7 +786,8 @@ Names of programs, entry points, methods and files are read in the encoding of t
   only as characters, which the JVM makes bytes in its encoding of file names (`sun.jnu.encoding`).
   After the filename mapping, `CobolFile` checks each part of the name which goes to the file system as it
   is: the JVM has to make the bytes of the program of it, or it is refused, as for a Shift_JIS program on a
-  JVM in UTF-8: run Java with a locale of that encoding. An element which an environment variable maps is
+  JVM in UTF-8: run Java with a locale of that encoding. On Windows the name goes as its characters. The machine
+  decides which, not `platform` of the rules. An element which an environment variable maps is
   no matter: `フォルダ/a.txt` with `dd_フォルダ` set to a path of ASCII is opened on any JVM.
 - A literal file name beyond ASCII in a program read in ISO-2022-JP is refused when the program is translated, before
   it runs: its kanji are bytes of ASCII after ESC $ B (WHATWG Encoding Standard 12.2.1), which `Cobol.nameOf` cannot

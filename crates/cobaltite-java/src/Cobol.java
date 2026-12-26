@@ -696,10 +696,11 @@ final class Cobol {
     /**
      * A name or path `name`, which the program has in the bytes `own` (its characters, a byte each), as Java gives it to
      * the file system, see {@link #fileName}: on UNIX those bytes, which the JVM has to make of its characters, or it is
-     * refused; on Windows its characters.
+     * refused; on Windows its characters. That is of the machine, whatever platform the rules tell (`os_name` of
+     * cobaltite-runtime).
      */
-    static String toSystem(String name, String own, String what, Boolean windows) {
-        if (onWindows(windows) || name.chars().allMatch(c -> c < 0x80)) {
+    static String toSystem(String name, String own, String what) {
+        if (onWindows(null) || name.chars().allMatch(c -> c < 0x80)) {
             return name;
         }
         String made = jvmBytes(name);

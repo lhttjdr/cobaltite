@@ -234,7 +234,7 @@ fn in_java(models: &[cobaltite_semantics::Model], utf8: bool, description: Optio
     let separator = if cfg!(windows) { ";" } else { ":" };
     let classpath = format!("{}{separator}{}", classes_dir.display(), runtime().display());
     let mut java = Command::new("java");
-    java.args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC"]);
+    java.args(compiler::JAVA_FLAGS);
     java.arg("-cp").arg(&classpath);
     if let Some(text) = description {
         std::fs::write(folder.join("in.toml"), text).unwrap();
@@ -1043,7 +1043,7 @@ fn raw_route_scanner_rows_and_refusals_t0350() {
     std::fs::write(folder.join("RawRoute.java"), RAW_ROUTE_PROBE).unwrap();
     javac(&folder, &["RawRoute.java".to_string()], Some(runtime()));
     let separator = if cfg!(windows) { ";" } else { ":" };
-    let out = Command::new("java").arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("RawRoute").output().unwrap();
+    let out = Command::new("java").args(compiler::JAVA_FLAGS).arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("RawRoute").output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
     // With NVL to an empty text of a bind variable of its own, bound as one of more than 4000 bytes (T0623).
@@ -1150,7 +1150,7 @@ fn a_text_bind_in_sql_of_a_block_in_java_t0626() {
     std::fs::write(folder.join("Widened.java"), WIDENED_PROBE).unwrap();
     javac(&folder, &["Widened.java".to_string()], Some(runtime()));
     let separator = if cfg!(windows) { ";" } else { ":" };
-    let out = Command::new("java").arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("Widened").output().unwrap();
+    let out = Command::new("java").args(compiler::JAVA_FLAGS).arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("Widened").output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
     let grouped = "not supported in Java yet: the bind variable 1 in GROUP BY, or in ORDER BY with DISTINCT, and elsewhere in a statement of SQL of a block of PL/SQL which makes a longer text \
@@ -1318,7 +1318,7 @@ fn charf_cast_to_char_and_its_refusals_t0352() {
     std::fs::write(folder.join("FixedChars.java"), FIXED_CHARS_PROBE).unwrap();
     javac(&folder, &["FixedChars.java".to_string()], Some(runtime()));
     let separator = if cfg!(windows) { ";" } else { ":" };
-    let out = Command::new("java").arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("FixedChars").output().unwrap();
+    let out = Command::new("java").args(compiler::JAVA_FLAGS).arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("FixedChars").output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
     let over = |n: usize| {
@@ -1360,7 +1360,7 @@ fn raw_route_returning_and_block_wrap_t0353() {
     std::fs::write(folder.join("RawReturning.java"), RAW_RETURNING_PROBE).unwrap();
     javac(&folder, &["RawReturning.java".to_string()], Some(runtime()));
     let separator = if cfg!(windows) { ";" } else { ":" };
-    let out = Command::new("java").arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("RawReturning").output().unwrap();
+    let out = Command::new("java").args(compiler::JAVA_FLAGS).arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("RawReturning").output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
     let dumped = |e: &str| (0..33).map(|p| format!("DUMP(TO_CHAR({e}), 16, {}, 1000)", p * 1000 + 1)).collect::<Vec<_>>().join(", ");
@@ -1438,7 +1438,7 @@ fn a_text_bind_where_nls_lang_is_another_set_guid_2a4c92cd() {
     std::fs::write(folder.join("TextBind.java"), TEXT_BIND_PROBE).unwrap();
     javac(&folder, &["TextBind.java".to_string()], Some(runtime()));
     let separator = if cfg!(windows) { ";" } else { ":" };
-    let out = Command::new("java").arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("TextBind").output().unwrap();
+    let out = Command::new("java").args(compiler::JAVA_FLAGS).arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("TextBind").output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
     let expected = [
@@ -1531,7 +1531,7 @@ fn dbms_sql_route_for_long_and_cursor_variables_t0357() {
     std::fs::write(folder.join("DbmsRoute.java"), DBMS_SQL_PROBE).unwrap();
     javac(&folder, &["DbmsRoute.java".to_string()], Some(runtime()));
     let separator = if cfg!(windows) { ";" } else { ":" };
-    let out = Command::new("java").arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("DbmsRoute").output().unwrap();
+    let out = Command::new("java").args(compiler::JAVA_FLAGS).arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("DbmsRoute").output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
     let lines: Vec<&str> = shown.lines().collect();
@@ -1657,7 +1657,7 @@ fn raw_route_host_tables_of_blocks_t0358() {
     std::fs::write(folder.join("BlockTables.java"), BLOCK_TABLE_PROBE).unwrap();
     javac(&folder, &["BlockTables.java".to_string()], Some(runtime()));
     let separator = if cfg!(windows) { ";" } else { ":" };
-    let out = Command::new("java").arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("BlockTables").output().unwrap();
+    let out = Command::new("java").args(compiler::JAVA_FLAGS).arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("BlockTables").output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
     let lines: Vec<&str> = shown.lines().collect();
@@ -1814,7 +1814,7 @@ fn binds_a_block_may_give_values_in_java_guid_edb24807() {
     std::fs::write(folder.join("GivenValues.java"), GIVEN_PROBE).unwrap();
     javac(&folder, &["GivenValues.java".to_string()], Some(runtime()));
     let separator = if cfg!(windows) { ";" } else { ":" };
-    let out = Command::new("java").arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("GivenValues").output().unwrap();
+    let out = Command::new("java").args(compiler::JAVA_FLAGS).arg("-cp").arg(format!("{}{separator}{}", folder.display(), runtime().display())).arg("GivenValues").output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
     let lines: Vec<&str> = shown.lines().collect();

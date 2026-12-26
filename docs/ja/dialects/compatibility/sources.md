@@ -203,7 +203,7 @@ GnuCOBOL の順序がガイドと異なる点は、cobc 3.2 の実際の動作�
 
 **名前の大文字と小文字。** GnuCOBOL、Micro Focus と IBM はコピーブックの名前とファイル名を、Cobaltite を実行するコンピューターではなく、規則のプラットフォーム（`platform`、[semantic-rules.md](../../execution/semantic-rules.md) を参照）によって比べます。
 
-- `platform = "unix"`：名前全体を大文字と小文字を区別して比べます。拡張子も同じです。既定では `COPY x` は `X.cpy` を見つけず、Micro Focus では `COPYEXT` に挙げがない限り `COPY X` も `X.CPY` を見つけません。
+- `platform = "unix"`：名前全体を大文字と小文字を区別して比べます。拡張子と `COPY x OF lib` のライブラリ名も同じです。既定では `COPY x` は `X.cpy` を見つけず、Micro Focus では `COPYEXT` に挙げがない限り `COPY X` も `X.CPY` を見つけません。
 - `platform = "windows"`：大文字と小文字を区別しません。そこのファイル システムと同じです。
 - プラットフォームなし：両方の比べ方が同じファイルを見つける必要があり、異なればその `COPY` はエラーで、メッセージは両方を示します。
 - その他の方言は名前を大文字と小文字を区別せずに比べます。

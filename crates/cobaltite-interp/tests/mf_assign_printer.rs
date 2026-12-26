@@ -6,6 +6,8 @@
 //! tells are the points UFI016 to UFI018 and UFI023. The programs set COBDATA (HRENRHENVV01) to a folder of their own, so that the
 //! names of the files can be seen.
 
+mod unix_names;
+
 use cobaltite_interp::{run, Failure};
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 use cobaltite_rules::Platform;
@@ -37,7 +39,7 @@ fn lowered(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
 
 /// A folder of its own, empty.
 fn folder(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("cobaltite-mf-printer-{}-{name}", std::process::id()));
+    let dir = unix_names::folder(&format!("cobaltite-mf-printer-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir

@@ -52,7 +52,7 @@ public class Runner {
 /// program of the tests runs for a moment. With them the same work took 3.6 s of CPU instead of
 /// 17.6 s (`objects` of cobaltite-java, EC2, 2026-12-21). The classes `javac` writes are the same.
 pub const JAVAC_FLAGS: &[&str] = &["-J-XX:TieredStopAtLevel=1", "-J-XX:+UseSerialGC"];
-pub const JAVA_FLAGS: &[&str] = &["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC"];
+pub use compiler::JAVA_FLAGS;
 
 /// What ACCEPT gets: the same for each program.
 const INPUT: &str = "Some line\n  12\n00042\n\nthe last line\r\nEND";

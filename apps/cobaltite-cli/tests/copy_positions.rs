@@ -191,7 +191,7 @@ fn check_errors_name_the_copybook_and_line() {
     let (out, err, code) = with("check", false);
     let err = String::from_utf8_lossy(&out).into_owned() + &err;
     assert_ne!(code, Some(0), "{err}");
-    let has = |text: &str, place: &str, what: &str| text.lines().any(|l| l.contains(what) && (l.starts_with(place) || l.contains(&format!("/{place}"))));
+    let has = |text: &str, place: &str, what: &str| text.lines().any(|l| l.contains(what) && (l.starts_with(place) || l.contains(&format!("{}{place}", std::path::MAIN_SEPARATOR))));
     assert!(has(&err, "SA.cpy:2:17:", "UNDEF1 is not defined"), "{err}");
     assert!(has(&err, "SEM.cbl:9:17:", "UNDEF2 is not defined"), "{err}");
     let (out, err, code) = with("run", false);

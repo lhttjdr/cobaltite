@@ -5,7 +5,7 @@
 //! [`Copybooks::set_locator`] instead.
 
 use std::fmt;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, OnceLock, RwLock};
 
 use crate::files::CobolFiles;
@@ -157,12 +157,33 @@ fn locate_by_name_from(
 pub(crate) struct Stop {
     pub(crate) folder: PathBuf,
     pub(crate) first: bool,
+    /// How many parts of the folder, at its end, are the library, as the program has it.
+    pub(crate) library: usize,
+}
+
+/// The stops whose library is there under the name which the program has, letter for letter where `case` says so: a file
+/// system without case, as that of Windows, finds the folder SUB for the library sub too.
+fn libraries_in_case(stops: &[Stop], case: NameCase) -> Vec<Stop> {
+    let is_there = |stop: &&Stop| {
+        let parts: Vec<Component> = stop.folder.components().collect();
+        case != NameCase::Exact
+            || !stop.folder.is_dir()
+            || (parts.len().saturating_sub(stop.library)..parts.len()).all(|i| {
+                let Component::Normal(name) = parts[i] else { return true };
+                let above: PathBuf = parts[..i].iter().collect();
+                let above = if above.as_os_str().is_empty() { Path::new(".") } else { &above };
+                cobaltite_core::inputs::folder(above);
+                std::fs::read_dir(above).map_or(true, |mut all| all.any(|e| e.is_ok_and(|e| e.file_name() == name)))
+            })
+    };
+    stops.iter().filter(is_there).cloned().collect()
 }
 
 /// The first file of the name in the stops, in their order; in one folder the very name first.
 fn by_name_in(text_name: &str, source_file: Option<&Path>, stops: &[Stop], case: NameCase) -> Option<PathBuf> {
     let text_name = unquote(text_name);
     let exact_case = case == NameCase::Exact;
+    let stops = libraries_in_case(stops, case);
     // Candidates must differ from the current file (avoiding recursion), and
     // must be a copybook with a matching name.
     let filter = util::and(vec![util::exclude(source_file), Box::new(IsCopybookNamed::in_case(text_name, case))]);
@@ -225,11 +246,12 @@ pub(crate) fn arranged(
 ) -> Vec<(Vec<Stop>, Option<&'static str>)> {
     let text_name = unquote(text_name);
     let library_name = library_name.map(unquote);
-    let first: Vec<Stop> = util::offset_path(library_name, start).into_iter().map(|folder| Stop { folder, first: true }).collect();
+    let library = library_name.map_or(0, |l| Path::new(l).components().count());
+    let first: Vec<Stop> = util::offset_path(library_name, start).into_iter().map(|folder| Stop { folder, first: true, library }).collect();
     let (built_in, paths): (Vec<Stop>, Vec<Stop>) = util::offset_paths(library_name, copybook_paths)
         .into_iter()
         .filter(|f| cobaltite_copybooks::is_meant(f, text_name, source_file))
-        .map(|folder| Stop { folder, first: false })
+        .map(|folder| Stop { folder, first: false, library })
         .partition(|s| cobaltite_copybooks::is_built_in(&s.folder));
     // Relative ones, and an empty one, are of the current folder of the compiler.
     let current = |f: &PathBuf| match working {
@@ -239,7 +261,7 @@ pub(crate) fn arranged(
     let later_folders: Vec<PathBuf> = later.folders.iter().map(current).collect();
     let later_stops: Vec<Stop> = if later.under_library { util::offset_paths(library_name, &later_folders) } else { later_folders }
         .into_iter()
-        .map(|folder| Stop { folder, first: false })
+        .map(|folder| Stop { folder, first: false, library: if later.under_library { library } else { 0 } })
         .collect();
     let joined = |parts: [&[Stop]; 3]| -> Vec<Stop> { parts.concat().into_iter().chain(built_in.iter().cloned()).collect() };
     let orders = |later_stops: &[Stop]| -> Vec<(Vec<Stop>, Option<&'static str>)> {
@@ -526,12 +548,12 @@ fn locate_from(text_name: &str, source_file: Option<&Path>, stops: &[Stop], exte
             _ => Ok(any_case(NameCase::Ignored)),
         };
     }
-    let folders: Vec<PathBuf> = stops.iter().map(|s| s.folder.clone()).collect();
+    let folders = |case: NameCase| -> Vec<PathBuf> { libraries_in_case(stops, case).into_iter().map(|s| s.folder).collect() };
     let paths: Vec<PathBuf> = stops.iter().filter(|s| !s.first).map(|s| s.folder.clone()).collect();
     // Ours stand for those which come with the compiler, whatever the extensions are.
     let built_in: Box<dyn FilenameFilter> = Box::new(IsBuiltInNamed(unquoted.into()));
     let only = |extensions: &[String], case: NameCase| -> Result<Option<PathBuf>, String> {
-        Ok(match first_listed(&folders, unquoted, extensions, source_file, case)? {
+        Ok(match first_listed(&folders(case), unquoted, extensions, source_file, case)? {
             Some(found) => Some(found),
             None => util::find(&paths, &*built_in, &util::first),
         })
@@ -540,8 +562,8 @@ fn locate_from(text_name: &str, source_file: Option<&Path>, stops: &[Stop], exte
         Extensions::Any => unreachable!("see applies_to"),
         Extensions::Only(listed, case) => only(listed, *case),
         Extensions::EitherOf { windows, unix } => either(only(windows, NameCase::Ignored), only(unix, NameCase::Exact)),
-        Extensions::InEachFolder(listed, case) => Ok(in_each_folder(&folders, unquoted, listed, source_file, *case)?.or_else(|| util::find(&paths, &*built_in, &util::first))),
-        Extensions::First(first) => match first_listed(&folders, unquoted, first, source_file, NameCase::Ignored)? {
+        Extensions::InEachFolder(listed, case) => Ok(in_each_folder(&folders(*case), unquoted, listed, source_file, *case)?.or_else(|| util::find(&paths, &*built_in, &util::first))),
+        Extensions::First(first) => match first_listed(&folders(NameCase::Ignored), unquoted, first, source_file, NameCase::Ignored)? {
             Some(found) => Ok(Some(found)),
             None => Ok(any_case(NameCase::Ignored)),
         },

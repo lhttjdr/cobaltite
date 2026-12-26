@@ -152,9 +152,9 @@ fn java_decides_as_rust_does() {
         return;
     };
     assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
-    let ran = Command::new("java").args(["-cp", ".", "UnspecifiedCheck"]).current_dir(&folder).output().unwrap();
+    let ran = Command::new("java").args(["-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8", "-cp", ".", "UnspecifiedCheck"]).current_dir(&folder).output().unwrap();
     assert!(ran.status.success(), "{}", String::from_utf8_lossy(&ran.stderr));
     let expected: String = decisions().iter().map(|d| d.iter().map(|f| f.as_deref().unwrap_or("null")).collect::<Vec<_>>().join("|") + "\n").collect();
-    assert_eq!(String::from_utf8_lossy(&ran.stdout), expected);
+    assert_eq!(String::from_utf8_lossy(&ran.stdout).replace("\r\n", "\n"), expected);
     let _ = std::fs::remove_dir_all(&folder);
 }

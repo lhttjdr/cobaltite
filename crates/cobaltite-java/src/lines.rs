@@ -26,7 +26,7 @@ pub(crate) fn start() {
 /// as the interpreter tells it: a file of the position without the current folder.
 pub(crate) fn place(position: &Position, file: &str) -> u32 {
     let file = match &position.file {
-        Some(f) => from_here(f),
+        Some(f) => cobaltite_core::sources::from_here(f),
         None => file.to_string(),
     };
     let text = format!("{file}:{}:{}", position.line, position.column);
@@ -35,13 +35,6 @@ pub(crate) fn place(position: &Position, file: &str) -> u32 {
         p.push(text);
         p.len() as u32 - 1
     })
-}
-
-/// As `from_here` of cobaltite-cli.
-fn from_here(file: &str) -> String {
-    let here = std::env::current_dir().ok();
-    let rest = here.as_ref().and_then(|h| std::path::Path::new(file).strip_prefix(h).ok());
-    rest.map_or_else(|| file.to_string(), |r| r.display().to_string())
 }
 
 /// The lines of a method, each with the statement which it is for, if any.

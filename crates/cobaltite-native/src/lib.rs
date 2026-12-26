@@ -396,7 +396,7 @@ impl Ctx {
         let where_ = match self.meta.positions.get(self.position as usize) {
             Some(&(place, line, column)) => {
                 let (name, relative) = &self.meta.places[place as usize];
-                let name = if *relative { from_here(name) } else { name.clone() };
+                let name = if *relative { cobaltite_core::sources::from_here(name) } else { name.clone() };
                 format!("{name}:{line}:{column}")
             }
             None => format!("{}:0:0", self.meta.places.first().map_or("", |p| &p.0)),
@@ -478,13 +478,6 @@ impl Ctx {
             },
         }
     }
-}
-
-/// Without the current folder, if it is in there, as `cobaltite run` shows the names of files.
-fn from_here(file: &str) -> String {
-    let here = std::env::current_dir().ok();
-    let rest = here.as_ref().and_then(|h| std::path::Path::new(file).strip_prefix(h).ok());
-    rest.map_or_else(|| file.to_string(), |r| r.display().to_string())
 }
 
 unsafe fn bytes<'a>(ptr: *const u8, len: u64) -> &'a [u8] {

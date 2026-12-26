@@ -203,7 +203,7 @@ GnuCOBOL 的顺序与指南不同之处，按 cobc 3.2 的实际行为：
 
 **名字的大小写。** GnuCOBOL、Micro Focus 和 IBM 比较副本名与文件名时，按规则的平台（`platform`，见 [semantic-rules.md](../../execution/semantic-rules.md)），而不是按运行 Cobaltite 的计算机。
 
-- `platform = "unix"`：整个名字区分大小写，扩展名也是。默认情况下 `COPY x` 找不到 `X.cpy`；使用 Micro Focus 时，除非 `COPYEXT` 列出，`COPY X` 也找不到 `X.CPY`。
+- `platform = "unix"`：整个名字区分大小写，扩展名和 `COPY x OF lib` 的库名也是。默认情况下 `COPY x` 找不到 `X.cpy`；使用 Micro Focus 时，除非 `COPYEXT` 列出，`COPY X` 也找不到 `X.CPY`。
 - `platform = "windows"`：不区分大小写，与那里的文件系统相同。
 - 没有平台：两种比较方式必须找到同一个文件，否则这个 `COPY` 是错误，消息列出两者。
 - 其他方言比较名字时不区分大小写。

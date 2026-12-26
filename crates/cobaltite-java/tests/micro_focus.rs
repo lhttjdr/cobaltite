@@ -2,6 +2,8 @@
 //! interpreter.
 
 mod common;
+#[path = "../../cobaltite-interp/tests/unix_names/mod.rs"]
+mod unix_names;
 
 use common::{check_groups_by, source, translated_together, with_files};
 use cobaltite_semantics::Dialect;
@@ -1421,7 +1423,7 @@ fn assign_to_dynamic() {
 /// サブパスを使用できます", HRENRHENVV01), and one from the root is refused; without the dialect a sub-path is not.
 #[test]
 fn cobdata_subpaths() {
-    let dir = std::env::temp_dir().join(format!("cobaltite-java-mf-{}-cobdata", std::process::id()));
+    let dir = unix_names::folder(&format!("cobaltite-java-mf-{}-cobdata", std::process::id()));
     std::fs::create_dir_all(dir.join("d")).unwrap();
     std::fs::write(dir.join("d").join("in.txt"), "abc\n").unwrap();
     let program = |name: &str, dialect: &str, to: &str| {
