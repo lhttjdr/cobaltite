@@ -175,6 +175,229 @@ pub enum Raw {
     LongVarBinary(Vec<u8>),
 }
 
+/// Which way a parameter of a call of a stored procedure goes (CALL, iaq1742951816041 of Visual COBOL 12.0): `[keyword=]:hv
+/// [IN | INPUT | INOUT | OUT | OUTPUT]`, INPUT without a word; the result is one which only comes back.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Way {
+    In,
+    InOut,
+    Out,
+}
+
+/// What a host variable is which gets the value of a parameter: the type which the parameter is bound as.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Receiving {
+    /// Characters, at most so many bytes; `fixed` as in [`Param`].
+    Text { size: usize, fixed: bool },
+    /// A number of so many digits, and of them after the point.
+    Number { digits: u32, scale: u32 },
+    /// COMP-1 and COMP-2.
+    Real,
+    Double,
+    /// Bytes, at most so many; `fixed`: SQL TYPE BINARY.
+    Binary { size: usize, fixed: bool },
+}
+
+/// What a call of a stored procedure gave.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Gave {
+    pub called: Called,
+    /// The value of each parameter which comes back, in the order of the parameters; `None` for one which does not.
+    pub values: Vec<Option<Column>>,
+    /// Why one of the values cannot be given, when the driver told a length which its buffer does not have: the procedure
+    /// has run all the same.
+    pub not_given: Option<String>,
+    /// The rows of each result set which it gave, which was read past: 0, 1, or more, not how many more. Results without
+    /// columns, the counts of its other statements, are none.
+    pub result_sets: Vec<i64>,
+}
+
+impl Gave {
+    /// Whether what the call gave is only the row with the values of its parameters, as PostgreSQL gives them ("CALL",
+    /// PostgreSQL documentation): one result set of one row.
+    pub fn is_one_row(&self) -> bool {
+        self.result_sets == [1]
+    }
+}
+
+/// A call of a stored procedure for the driver, made of CALL or EXECSP.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CallText {
+    /// The name of the procedure as it is written.
+    pub name: String,
+    /// Whether it has `? =`, whose `?` is the first.
+    pub has_result: bool,
+    pub arguments: Vec<Argument>,
+    /// The way of each `?`, in their order.
+    pub ways: Vec<Way>,
+}
+
+/// A parameter of a call as it is written.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Argument {
+    pub keyword: Option<String>,
+    pub value: String,
+    /// The way of a parameter which is one `?`; another one is only sent.
+    pub way: Way,
+}
+
+impl CallText {
+    /// `{[? =] call name(...)}`, the escape sequence of ODBC for a call ("Procedure Call Escape Sequence", ODBC 3 reference),
+    /// for the drivers of other servers than PostgreSQL.
+    pub fn escape(&self) -> String {
+        let sent: Vec<&str> = self.arguments.iter().map(|a| a.value.as_str()).collect();
+        format!("{{{}call {}({})}}", if self.has_result { "? = " } else { "" }, self.name, sent.join(", "))
+    }
+
+    /// The call for PostgreSQL, whose driver psqlODBC makes a call of a function of the escape sequence, which a procedure is
+    /// not (SQLSTATE 42809): `CALL name(...)` of a procedure, with NULL for each parameter which only comes back, and
+    /// `SELECT * FROM name(...)` of a function, without them ("CALL" and "Calling Functions", PostgreSQL documentation). Both
+    /// give what comes back as a row ([`Self::columns`]). So a `?` is there for each parameter which is sent, only.
+    pub fn for_postgresql(&self, is_procedure: bool) -> String {
+        let sent: Vec<String> = self
+            .arguments
+            .iter()
+            .filter(|a| is_procedure || a.way != Way::Out)
+            .map(|a| {
+                let value = if a.way == Way::Out { "NULL" } else { &a.value };
+                a.keyword.as_ref().map_or(value.to_string(), |k| format!("{k} => {value}"))
+            })
+            .collect();
+        format!("{} {}({})", if is_procedure { "CALL" } else { "SELECT * FROM" }, self.name, sent.join(", "))
+    }
+
+    /// The column of each value which comes back, in the order of the `?`, in the row which PostgreSQL gives for the call, whose
+    /// columns have the names `columns`: the INOUT and OUT parameters in the order in which the procedure declares them, which
+    /// that of parameters by their names need not be, or the result. An error is why the values cannot be told apart.
+    pub fn columns(&self, columns: &[String]) -> Result<Vec<usize>, String> {
+        let back = self.arguments.iter().filter(|a| a.way != Way::In);
+        let mut at: Vec<Option<usize>> = if self.has_result { vec![Some(0)] } else { Vec::new() };
+        at.extend(back.enumerate().map(|(i, a)| match &a.keyword {
+            None => Some(i),
+            // A name without quotes is one of small letters.
+            Some(k) => columns.iter().position(|c| *c == k.to_lowercase()),
+        }));
+        let found: Vec<usize> = at.iter().flatten().copied().collect();
+        let is_each = found.len() == columns.len() && at.len() == columns.len() && (0..columns.len()).all(|i| found.contains(&i));
+        if !is_each || self.has_result && at.len() > 1 {
+            return Err(format!("the row in which PostgreSQL gives what comes back of {} has the columns {}, which are not those of the {} host variables for it", self.name, columns.join(", "), at.len()));
+        }
+        Ok(found)
+    }
+}
+
+/// The call of a stored procedure for the driver, of the text of CALL (iaq1742951816041 of Visual COBOL 12.0) or EXECSP
+/// (gmc1742952483983), without FOR and with `?` for each host variable: `[? =] CALL name [(parameter, ...)]`,
+/// `EXECSP [? =] name [parameter, ...] [WITH RECOMPILE]`, where a parameter is `[keyword =] ? [IN | INPUT | INOUT | OUT |
+/// OUTPUT]` or a literal; WITH RECOMPILE "is ignored and has no effect". A keyword is `name => ?` for PostgreSQL ("Calling
+/// Functions", 4.3 of the PostgreSQL documentation). An error is why it is refused.
+pub fn call_of(text: &str, server: crate::Server) -> Result<CallText, String> {
+    // The first `=` is that of the result, which only a `?` can be before.
+    fn after_result(t: &str) -> Option<&str> {
+        t.strip_prefix('?').and_then(|r| r.trim_start().strip_prefix('=')).map(str::trim_start)
+    }
+    fn after_word<'t>(t: &'t str, word: &str) -> Option<&'t str> {
+        let rest = t.get(word.len()..)?;
+        (t[..word.len()].eq_ignore_ascii_case(word) && !rest.starts_with(|c: char| c.is_alphanumeric() || c == '_')).then(|| rest.trim_start())
+    }
+    let mut t = text.trim();
+    let mut has_result = false;
+    if let Some(rest) = after_result(t) {
+        (t, has_result) = (rest, true);
+    }
+    let (name, arguments) = if let Some(rest) = after_word(t, "CALL") {
+        match outside(rest).find(|(_, c)| *c == '(') {
+            None => (rest.trim(), Vec::new()),
+            Some((open, _)) => {
+                let inside = rest[open + 1..].trim_end();
+                let Some(inside) = inside.strip_suffix(')') else { return Err("CALL with something after its parameters (iaq1742951816041 of Visual COBOL 12.0)".into()) };
+                (rest[..open].trim(), if inside.trim().is_empty() { Vec::new() } else { at_commas(inside) })
+            }
+        }
+    } else if let Some(mut rest) = after_word(t, "EXECSP") {
+        if let Some(r) = after_result(rest) {
+            (rest, has_result) = (r, true);
+        }
+        let end = outside(rest).find(|(_, c)| c.is_whitespace()).map_or(rest.len(), |(i, _)| i);
+        let (name, mut inside) = (&rest[..end], rest[end..].trim());
+        let upper = inside.to_ascii_uppercase();
+        if let Some(before) = upper.strip_suffix("RECOMPILE").map(str::trim_end).and_then(|b| b.strip_suffix("WITH")) {
+            if before.is_empty() || before.ends_with(char::is_whitespace) {
+                inside = inside[..before.len()].trim_end();
+            }
+        }
+        (name, if inside.is_empty() { Vec::new() } else { at_commas(inside) })
+    } else {
+        return Err("a block of statements, which is no call of a stored procedure".into());
+    };
+    if name.is_empty() || name.contains('?') {
+        return Err("a stored procedure whose name is not written, as its page has only stored_procedure_name (iaq1742951816041 of Visual COBOL 12.0)".into());
+    }
+    let mut ways = if has_result { vec![Way::Out] } else { Vec::new() };
+    let mut sent = Vec::new();
+    for a in arguments {
+        let a = a.trim();
+        // `keyword =`, a name before a `=`.
+        let keyword = a.split_once('=').map(|(k, v)| (k.trim(), v.trim())).filter(|(k, _)| k.starts_with(|c: char| c.is_alphabetic() || matches!(c, '_' | '@')) && k.chars().all(|c| c.is_alphanumeric() || matches!(c, '_' | '@' | '$' | '#')));
+        let (keyword, value) = keyword.map_or((None, a), |(k, v)| (Some(k), v));
+        let (value, way) = match value.rsplit_once(char::is_whitespace).map(|(v, w)| (v.trim_end(), w.to_ascii_uppercase())) {
+            Some((v, w)) if w == "IN" || w == "INPUT" => (v, Some(Way::In)),
+            Some((v, w)) if w == "INOUT" => (v, Some(Way::InOut)),
+            Some((v, w)) if w == "OUT" || w == "OUTPUT" => (v, Some(Way::Out)),
+            _ => (value, None),
+        };
+        match (value, way) {
+            ("", _) => return Err("a parameter which is left out (iaq1742951816041 of Visual COBOL 12.0)".into()),
+            ("?", way) => ways.push(way.unwrap_or(Way::In)),
+            (_, Some(_)) => return Err(format!("the parameter {value} with a direction, as only a host variable has one (iaq1742951816041 of Visual COBOL 12.0)")),
+            _ if after_word(value, "DECLARE").is_some() => return Err("a DECLARE CURSOR as a parameter, which is \"only with Oracle 8 or later\" (iaq1742951816041 of Visual COBOL 12.0)".into()),
+            _ => ways.extend(outside(value).filter(|(_, c)| *c == '?').map(|_| Way::In)),
+        }
+        if let Some(k) = keyword.filter(|_| server != crate::Server::PostgreSql) {
+            return Err(format!("the parameter {k} by its name, which is only checked with kind = \"postgresql\" yet (keyword parameters are for where \"the server supports\" them, iaq1742951816041 of Visual COBOL 12.0)"));
+        }
+        let way = if value == "?" { *ways.last().expect("it was put there") } else { Way::In };
+        sent.push(Argument { keyword: keyword.map(str::to_string), value: value.to_string(), way });
+    }
+    Ok(CallText { name: name.to_string(), has_result, arguments: sent, ways })
+}
+
+/// The characters of a text which are in no literal and no name in quotes, with their places.
+fn outside(text: &str) -> impl Iterator<Item = (usize, char)> + '_ {
+    let mut quote = None;
+    text.char_indices().filter(move |(_, c)| match quote {
+        Some(q) => {
+            if *c == q {
+                quote = None;
+            }
+            false
+        }
+        None if matches!(c, '\'' | '"') => {
+            quote = Some(*c);
+            false
+        }
+        None => true,
+    })
+}
+
+/// The parts of a text between its commas, but not those in literals and parentheses.
+fn at_commas(text: &str) -> Vec<&str> {
+    let (mut out, mut start, mut depth) = (Vec::new(), 0, 0usize);
+    for (i, c) in outside(text) {
+        match c {
+            '(' => depth += 1,
+            ')' => depth = depth.saturating_sub(1),
+            ',' if depth == 0 => {
+                out.push(&text[start..i]);
+                start = i + 1;
+            }
+            _ => {}
+        }
+    }
+    out.push(&text[start..]);
+    out
+}
+
 /// What a column of a row is, by its SQL type (SQLDescribeCol).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ColumnKind {
@@ -274,6 +497,20 @@ pub trait Odbc {
     fn execute(&mut self, text: &str, params: &[Param]) -> Odbced<Called>;
     /// Opens a cursor for a query, at the current connection.
     fn open(&mut self, cursor: &str, text: &str, params: &[Param]) -> Odbced<Called>;
+    /// A call of a stored procedure, as [`call_of`] makes it, with the parameter of each `?`: `receiving` has what gets
+    /// the value of each one which comes back, and whether it is sent too. Its result sets are read past, as a driver may give
+    /// the values of the parameters only after them ("SQLMoreResults", ODBC 3 reference). An error is one of the call: what
+    /// cannot be given after the procedure ran is in [`Gave`].
+    fn call(&mut self, call: &CallText, params: &[Param], receiving: &[Option<(Receiving, bool)>]) -> Odbced<Gave>;
+    /// Opens a cursor for a call of a stored procedure, with what gets the values of the parameters as in [`Odbc::call`];
+    /// [`Odbc::close_call`] gives them. The cursor is on its first result with columns.
+    fn open_call(&mut self, cursor: &str, call: &CallText, params: &[Param], receiving: &[Option<(Receiving, bool)>]) -> Odbced<Called>;
+    /// Reads past the rest of the result sets of a cursor which [`Odbc::open_call`] opened, gives the values of the
+    /// parameters which come back, and closes it.
+    fn close_call(&mut self, cursor: &str) -> Odbced<Gave>;
+    /// SQLMoreResults of an open cursor: its next result set, or [`Called::no_data`] when there is none. A result without
+    /// columns, the count of rows of another statement, is no result set and is passed over.
+    fn next_results(&mut self, cursor: &str) -> Odbced<Called>;
     /// The next row of an open cursor, `None` after the last.
     fn fetch(&mut self, cursor: &str) -> Odbced<(Option<Vec<Column>>, Called)>;
     /// The floating point columns (by their index from 0) which the fetches of an open cursor after
@@ -283,6 +520,8 @@ pub trait Odbc {
     fn is_open(&self, cursor: &str) -> bool;
     /// Closes a cursor; nothing if it is not open.
     fn close(&mut self, cursor: &str);
+    /// Whether the connection of this name commits each statement (SQL_AUTOCOMMIT_ON).
+    fn autocommits(&self, name: &str) -> bool;
     /// SQLEndTran of the current connection: COMMIT, or ROLLBACK.
     fn end(&mut self, commit: bool) -> Odbced<Called>;
     /// Marks the current connection as one where rows or definitions were changed: an INSERT, UPDATE
@@ -327,6 +566,12 @@ pub trait Odbc {
     /// The parameters of the statement prepared as `name`, as SQLNumParams and SQLDescribeParam
     /// give them, without names, for DESCRIBE BIND VARIABLES FOR.
     fn described_params(&self, name: &str) -> Odbced<Vec<Described>>;
+    /// The parameters of `text`, a statement with a `?` for each, as [`Odbc::described_params`]: it is prepared at the
+    /// connection of the name `at`, the current one without it, for this only, and not executed.
+    fn described_params_of(&self, text: &str, at: Option<&str>) -> Odbced<Vec<Described>>;
+    /// As [`Odbc::described_params_of`], of a call at the current connection. With PostgreSQL one which only comes back is not
+    /// asked for: its SQL type is SQL_UNKNOWN_TYPE.
+    fn described_params_of_call(&self, call: &CallText) -> Odbced<Vec<Described>>;
     /// The scroll options other than FORWARD which the driver of the current connection supports
     /// (SQL_SCROLL_OPTIONS of SQLGetInfo), in the order KEYSET, DYNAMIC, STATIC.
     fn scroll_options(&self) -> Odbced<Vec<Scrolling>>;
@@ -429,6 +674,18 @@ pub struct Described {
     pub size: u64,
     pub digits: i16,
     pub nullable: Option<bool>,
+}
+
+/// Whether a parameter of this SQL type is a binary one: SQL_BINARY, SQL_VARBINARY and SQL_LONGVARBINARY; `None` for a type
+/// which is none of ODBC, or SQL_UNKNOWN_TYPE.
+pub fn is_binary_type(t: i16) -> Option<bool> {
+    match t {
+        -4..=-2 => Some(true),
+        // SQL_CHAR to SQL_VARCHAR and the dates of ODBC 2; SQL_LONGVARCHAR; SQL_BIGINT, SQL_TINYINT, SQL_BIT; SQL_WCHAR,
+        // SQL_WVARCHAR, SQL_WLONGVARCHAR; SQL_GUID; the dates and the intervals of ODBC 3.
+        1..=12 | -1 | -11..=-5 | 91..=93 | 101..=113 => Some(false),
+        _ => None,
+    }
 }
 
 /// What DESCRIBE puts into the SQLVAR of a column: SQLTYPE, SQLLEN, and for a DECIMAL column the
@@ -590,6 +847,21 @@ pub fn error_of(records: &[Diagnostic]) -> Result<Option<(i32, &Diagnostic)>, St
             d.state, d.message
         )),
     }
+}
+
+/// Whether these diagnostic records, of SQLDescribeParam or of what it needs, are an error for the statement itself, which its
+/// execution has too, and not one which tells only that the types are not known.
+///
+/// With every server: a connection which failed (class 08), a table or view which is not there (42S02) and a column which is not
+/// there (42S22; appendix A of the ODBC 3 reference). Of the others a driver may give an error for a statement which it executes,
+/// as it need not be able to describe each one. PostgreSQL reads the statement as it does at the execution, so there it is each
+/// error (42P01 of a table, 25P02 of a transaction which failed) but those of the driver, SQLSTATE of the classes HY, IM and 07,
+/// and 42P18, "indeterminate_datatype" (PostgreSQL Error Codes), as for `? IS NULL`: that is the question itself, and the
+/// execution, which tells the server a type for the value, may do without the answer.
+pub fn is_error_of_statement(records: &[Diagnostic], is_postgresql: bool) -> bool {
+    let Ok(Some((_, d))) = error_of(records) else { return false };
+    let class = d.state.get(..2).unwrap_or("HY");
+    class == "08" || matches!(d.state.as_str(), "42S02" | "42S22") || is_postgresql && !["HY", "IM", "07"].contains(&class) && d.state != "42P18"
 }
 
 /// The warning of SQL_SUCCESS_WITH_INFO, which gives SQLCODE +1 with its SQLSTATE: the first record
@@ -935,6 +1207,28 @@ pub fn no_default() -> String {
 mod tests {
     use super::*;
 
+    /// What the driver answers when it is asked for the types of the parameters of a statement: an error of the server for the
+    /// statement is the statement's (SQLCODE -10000 with its SQLSTATE, hqm1742952528237 of Visual COBOL 12.0), one of the driver
+    /// tells only that the types are not known, as does 42P18 of PostgreSQL. With SQL Server and Db2, for which there is no server
+    /// in the tests, a lost connection, a missing table and a missing column are errors of the statement, and no others.
+    #[test]
+    fn errors_of_a_statement_which_is_described_hqm1742952528237() {
+        // The error of the statement with PostgreSQL, and with another server.
+        let of = |states: &[&str]| {
+            let records: Vec<Diagnostic> = states.iter().map(|s| Diagnostic { state: s.to_string(), native: 1, message: "m".into(), row: None, column: None }).collect();
+            (is_error_of_statement(&records, true), is_error_of_statement(&records, false))
+        };
+        for states in [&["08S01"][..], &["08003"], &["42S02"], &["42S22"], &["01000", "42S02"]] {
+            assert_eq!(of(states), (true, true), "{states:?}");
+        }
+        for states in [&["42P01"][..], &["25P02"], &["42703"], &["01000", "42601"], &["42000"]] {
+            assert_eq!(of(states), (true, false), "{states:?}");
+        }
+        for states in [&["42P18"][..], &["HYC00"], &["HY000"], &["IM001"], &["07009"], &["01000"], &[]] {
+            assert_eq!(of(states), (false, false), "{states:?}");
+        }
+    }
+
     /// The name of a connection as CONNECT writes it, for SET :h = CURRENT CONNECTION, "as specified in the EXEC SQL CONNECT
     /// statement" (dvh1742952516867 of Visual COBOL 12.0): after AS, in form 2 after AT, or in a host variable; none without
     /// one (the forms of CONNECT, bcj1764777205979).
@@ -950,6 +1244,63 @@ mod tests {
         assert_eq!(name("CONNECT DSN :CS"), None);
     }
     use crate::Server;
+
+    /// The call which a driver gets for CALL (iaq1742951816041 of Visual COBOL 12.0) and EXECSP (gmc1742952483983), the escape
+    /// sequence of ODBC, with the way of each parameter: IN without a word, the result only back. WITH RECOMPILE "is ignored
+    /// and has no effect". A keyword is for PostgreSQL, where the server is checked to support it. Refused, each with why.
+    #[test]
+    fn calls_of_stored_procedures_iaq1742951816041_gmc1742952483983() {
+        use Way::{In, InOut, Out};
+        let call = |text: &str| call_of(text, Server::PostgreSql).map(|c| (c.escape(), c.ways));
+        let made = |text: &str, ways: &[Way]| Ok((text.to_string(), ways.to_vec()));
+        assert_eq!(call("CALL P"), made("{call P()}", &[]));
+        assert_eq!(call("CALL S.P ( )"), made("{call S.P()}", &[]));
+        assert_eq!(call("CALL P(?, ? IN, ? INPUT, ? INOUT, ? OUT, ? output)"), made("{call P(?, ?, ?, ?, ?, ?)}", &[In, In, In, InOut, Out, Out]));
+        assert_eq!(call("? = CALL P(?)"), made("{? = call P(?)}", &[Out, In]));
+        assert_eq!(call("?=call P"), made("{? = call P()}", &[Out]));
+        // Literals and expressions as they are written; a comma, a parenthesis and a ? in a literal are of it.
+        assert_eq!(call("CALL P('a, b)?', -4, F(1, ?), ? OUT)"), made("{call P('a, b)?', -4, F(1, ?), ?)}", &[In, Out]));
+        assert_eq!(call("EXECSP P"), made("{call P()}", &[]));
+        assert_eq!(call("EXECSP ? = S.P ?, 'x' , ? OUTPUT WITH RECOMPILE"), made("{? = call S.P(?, 'x', ?)}", &[Out, In, Out]));
+        assert_eq!(call("execsp P with recompile"), made("{call P()}", &[]));
+        for (text, why) in [
+            ("CALL P(?, , ?)", "a parameter which is left out"),
+            ("CALL P(4 OUT)", "the parameter 4 with a direction, as only a host variable has one"),
+            ("CALL P(DECLARE C1 CURSOR)", "a DECLARE CURSOR as a parameter, which is \"only with Oracle 8 or later\""),
+            ("CALL ?(4)", "a stored procedure whose name is not written"),
+            ("CALL P(?) WITH X", "CALL with something after its parameters"),
+            ("BEGIN P(?); END;", "a block of statements"),
+        ] {
+            let failed = call(text).unwrap_err();
+            assert!(failed.starts_with(why), "{text}: {failed}");
+        }
+        for server in [Server::MySql, Server::SqlServer] {
+            assert!(call_of("CALL P(A = ?)", server).unwrap_err().starts_with("the parameter A by its name, which is only checked with kind = \"postgresql\" yet"));
+            assert_eq!(call_of("CALL P(?)", server).map(|c| c.escape()), Ok("{call P(?)}".to_string()));
+        }
+    }
+
+    /// The call for PostgreSQL, CALL of a procedure and SELECT of a function ("CALL" and "Calling Functions", PostgreSQL
+    /// documentation), and the column of each value which comes back (CALL, iaq1742951816041 of Visual COBOL 12.0): in the
+    /// order of the declaration, which parameters by their names need not have. A row of other columns is not taken.
+    #[test]
+    fn calls_for_postgresql_iaq1742951816041() {
+        let call = |text: &str| call_of(text, Server::PostgreSql).unwrap();
+        let both = |text: &str| (call(text).for_postgresql(true), call(text).for_postgresql(false));
+        assert_eq!(both("CALL S.P"), ("CALL S.P()".to_string(), "SELECT * FROM S.P()".to_string()));
+        assert_eq!(both("CALL P(?, 'a, b', ? INOUT, ? OUT, F(1, ?))"), ("CALL P(?, 'a, b', ?, NULL, F(1, ?))".to_string(), "SELECT * FROM P(?, 'a, b', ?, F(1, ?))".to_string()));
+        assert_eq!(both("CALL P(B = ? OUT, A = 4, C = 'X=Y')"), ("CALL P(B => NULL, A => 4, C => 'X=Y')".to_string(), "SELECT * FROM P(A => 4, C => 'X=Y')".to_string()));
+        assert_eq!(both("EXECSP ? = S.P ?, 'x'").1, "SELECT * FROM S.P(?, 'x')");
+        let columns = |text: &str, names: &[&str]| call(text).columns(&names.iter().map(|n| n.to_string()).collect::<Vec<_>>());
+        assert_eq!(columns("? = CALL P(?)", &["p"]), Ok(vec![0]));
+        assert_eq!(columns("CALL P(?, ? INOUT, 4, ? OUT)", &["b", "t"]), Ok(vec![0, 1]));
+        assert_eq!(columns("CALL P(T = ? OUT, A = ?, B = ? INOUT)", &["b", "t"]), Ok(vec![1, 0]));
+        assert_eq!(columns("CALL P(? OUT, T = ? OUT, C = ? OUT)", &["b", "c", "t"]), Ok(vec![0, 2, 1]));
+        for (text, names) in [("CALL P(? OUT)", &["b", "t"][..]), ("CALL P(? OUT, ? OUT)", &["b"]), ("CALL P(X = ? OUT)", &["b"]), ("CALL P(? OUT, B = ? OUT)", &["b", "t"]), ("? = CALL P(? OUT)", &["b", "t"])] {
+            let failed = columns(text, names).unwrap_err();
+            assert!(failed.starts_with("the row in which PostgreSQL gives what comes back of P has the columns b"), "{text}: {failed}");
+        }
+    }
 
     /// SQLSTATE class 01 is SQLCODE 1, other classes but IM -10000, and IM is not known
     /// (fne1742952527671 of the messages of Visual COBOL 12.0, HRDBRHESQL16 of 11.0).

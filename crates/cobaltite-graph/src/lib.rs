@@ -7,6 +7,7 @@ use std::path::{Component, Path, PathBuf};
 use std::rc::Rc;
 
 use cobaltite_core::data::{Position, Token};
+use cobaltite_core::password::in_statement;
 use cobaltite_core::sources::SourceBytes;
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics::flow::StepKind;
@@ -25,7 +26,7 @@ pub use calls::{links, shared};
 use control::{control, Cfg};
 
 /// The version of the format, part of the key of a unit.
-pub const FORMAT: u32 = 16;
+pub const FORMAT: u32 = 17;
 
 /// How the path of a copybook which comes with cobaltite begins, as `<builtin>/oracle/SQLCA.cpy`.
 const BUILT_IN: &str = "<builtin>";
@@ -419,8 +420,11 @@ fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, (prog, own
             let mut props = places.of(s);
             let words = words(s);
             props.insert("verb".into(), json!(verb(&words)));
-            props.insert("text".into(), json!(text(&source_words(s))));
-            if let Some(bytes) = text_bytes(s, places.codes) {
+            let source = source_words(s).join(" ");
+            let shown = without_passwords(s, &source);
+            props.insert("text".into(), json!(text(&shown)));
+            // Those of a text with a password would have the password too.
+            if let Some(bytes) = text_bytes(s, places.codes).filter(|_| shown == source) {
                 props.insert("bytes".into(), json!(bytes));
             }
             if let Some(end) = ends(&words) {
@@ -560,11 +564,36 @@ pub(crate) fn source_words(s: &Tree) -> Vec<String> {
     out
 }
 
-fn text(words: &[String]) -> String {
-    let all = words.join(" ");
+/// `source`, the text of the statement `s`, with `***` for the passwords of each CONNECT of EXEC SQL in it: the statement
+/// itself, or one in a branch or a phrase of it, as those of IF, EVALUATE and READ. To be asked for the whole text, before it is
+/// cut: the cut may be within a CONNECT.
+fn without_passwords(s: &Rc<Tree>, source: &str) -> String {
+    fn hidden(node: &Rc<Tree>, out: &mut Vec<(String, String)>) {
+        if node.is_node_named("execSQLStatement") || node.is_node_named("execTextDataStatement") {
+            let own = source_words(node).join(" ");
+            let shown = in_statement(&own);
+            if *shown != *own {
+                out.push((own.clone(), shown.into_owned()));
+            }
+            return;
+        }
+        for c in node.children() {
+            hidden(&c, out);
+        }
+    }
+    let mut connects = Vec::new();
+    hidden(s, &mut connects);
+    // The text of a node is a part of that of the statement around it, as both come from `source_words`. The longest first, so
+    // that one which begins as another does is not taken for it.
+    connects.sort_by_key(|(own, _)| std::cmp::Reverse(own.len()));
+    connects.iter().fold(source.to_string(), |text, (own, shown)| text.replace(own.as_str(), shown))
+}
+
+/// `all`, the text of a statement, cut to [`TEXT_LENGTH`].
+fn text(all: &str) -> String {
     match all.char_indices().nth(TEXT_LENGTH) {
         Some((at, _)) => all[..at].to_string(),
-        None => all,
+        None => all.to_string(),
     }
 }
 

@@ -312,6 +312,11 @@ fn translate_into(models: &[&sem::Model], options: Options, accepted: &mut Vec<A
             let text = "not supported in Java: GEN-SQLCA of OpenESQL, whose SQLCA (GUID-F3AFCCF2) has no data items to declare as fields";
             errors.extend(syntax::error::<()>(&p.node, text).err());
         }
+        // The CONNECT which INIT makes at the start of the program is in the lowering only (T0514).
+        for p in m.programs.iter().filter(|p| p.settings.open_esql.is_some_and(|o| o.init)) {
+            let text = "not supported in Java: INIT of OpenESQL, which connects at the start of the program (ibk1742952485065 of Visual COBOL 12.0)";
+            errors.extend(syntax::error::<()>(&p.node, text).err());
+        }
         for p in m.programs.iter().filter(|p| p.settings.rules.storage.ebcdic == Some(true)) {
             errors.extend(syntax::error::<()>(&p.node, "not supported in Java: EBCDIC data (CHARSET\"EBCDIC\")").err());
         }

@@ -15,7 +15,7 @@ fn policy(argument: &str) -> Policy {
     p
 }
 
-/// The 76 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
+/// The 80 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
 /// the database answers, MF for OpenESQL of Micro Focus, IBM for Db2. Only the nine of ORACLE can be
 /// measured, on Oracle Database Free (Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16: LOB OPEN of a
 /// LOB or BFILE open already, a BFILE read without OPEN; 19c, 6.1.3.2 GUID-EDB24807: a longer value
@@ -26,9 +26,9 @@ fn policy(argument: &str) -> Policy {
 fn sql_points_and_their_scopes() {
     let codes: Vec<(&str, &str)> = sql_points().iter().map(|p| (p.code.as_str(), p.scope.as_str())).collect();
     let of = |scope: &str| codes.iter().filter(|(_, s)| *s == scope).map(|(c, _)| *c).collect::<Vec<_>>();
-    assert_eq!(codes.len(), 76);
+    assert_eq!(codes.len(), 80);
     assert_eq!(of("ORACLE"), ["USQ006", "USQ007", "USQ008", "USQ051", "USQ056", "USQ060", "USQ061", "USQ062", "USQ068"]);
-    assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047", "USQ055", "USQ058", "USQ059", "USQ063", "USQ064", "USQ065", "USQ072", "USQ074", "USQ075", "USQ079", "USQ081", "USQ082", "USQ083", "USQ084", "USQ085", "USQ086", "USQ087", "USQ088", "USQ089", "USQ090", "USQ091", "USQ092", "USQ094", "USQ098", "USQ099", "USQ100", "USQ101", "USQ102", "USQ103"]);
+    assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047", "USQ055", "USQ058", "USQ059", "USQ063", "USQ064", "USQ065", "USQ072", "USQ074", "USQ075", "USQ079", "USQ081", "USQ082", "USQ083", "USQ084", "USQ085", "USQ086", "USQ087", "USQ088", "USQ089", "USQ090", "USQ091", "USQ092", "USQ094", "USQ098", "USQ099", "USQ100", "USQ101", "USQ102", "USQ103", "USQ110", "USQ111", "USQ112", "USQ113"]);
     assert_eq!(of("IBM"), ["USQ029"]);
     assert_eq!(of("SQL").len(), 33);
     assert_eq!(of("SQL").last(), Some(&"USQ097"));
@@ -49,12 +49,12 @@ fn sql_points_and_their_scopes() {
     }
 }
 
-/// No point of EXEC SQL but USQ006 to USQ008, USQ051, USQ052, USQ054, USQ055 to USQ059, USQ060 to USQ062, USQ063, USQ064, USQ067, USQ068, USQ072, USQ074, USQ075, USQ076, USQ077, USQ079, USQ080, USQ094 to USQ099, USQ101 and USQ103 (below) has values yet, so no level accepts one:
+/// No point of EXEC SQL but USQ006 to USQ008, USQ051, USQ052, USQ054, USQ055 to USQ059, USQ060 to USQ062, USQ063, USQ064, USQ067, USQ068, USQ072, USQ074, USQ075, USQ076, USQ077, USQ079, USQ080, USQ094 to USQ099, USQ101, USQ103 and USQ113 (below) has values yet, so no level accepts one:
 /// refuse is the default, measured has no source (SQL, MF, IBM) or no measured value (ORACLE), and
 /// unguaranteed no choice.
 #[test]
 fn sql_points_are_refused_at_every_level() {
-    for p in sql_points().into_iter().filter(|p| !["USQ006", "USQ007", "USQ008", "USQ051", "USQ052", "USQ054", "USQ055", "USQ056", "USQ057", "USQ058", "USQ059", "USQ060", "USQ061", "USQ062", "USQ063", "USQ064", "USQ067", "USQ068", "USQ072", "USQ074", "USQ075", "USQ076", "USQ077", "USQ079", "USQ080", "USQ094", "USQ095", "USQ096", "USQ097", "USQ098", "USQ099", "USQ101", "USQ103"].contains(&p.code.as_str())) {
+    for p in sql_points().into_iter().filter(|p| !["USQ006", "USQ007", "USQ008", "USQ051", "USQ052", "USQ054", "USQ055", "USQ056", "USQ057", "USQ058", "USQ059", "USQ060", "USQ061", "USQ062", "USQ063", "USQ064", "USQ067", "USQ068", "USQ072", "USQ074", "USQ075", "USQ076", "USQ077", "USQ079", "USQ080", "USQ094", "USQ095", "USQ096", "USQ097", "USQ098", "USQ099", "USQ101", "USQ103", "USQ113"].contains(&p.code.as_str())) {
         assert!(p.values.is_empty() && p.levels().is_empty(), "{}", p.code);
         let why = |argument: Option<&str>| match registry().decide(&p.code, &argument.map(policy).unwrap_or_default()) {
             Decision::Refuse(r) => {
@@ -658,6 +658,57 @@ fn options_diagnostics_and_for_of_openesql_zao1742952516965_bkdbdbhostu002() {
             }
             (Decision::Refuse(r), None) => assert_eq!(r.why, Why::NoChoice, "{code}: {}", r.text),
             (d, _) => panic!("{code} at unguaranteed: {d:?}"),
+        }
+    }
+}
+
+/// The point of a group of two items at level 49 whose bytes are no text (USQ110, ledger T0616), which the pages have for
+/// VARCHAR and for VARBINARY (tvg1742952540748, xmk1742952487196 of Visual COBOL 12.0). No level accepts it: `measured` has no
+/// source (scope MF), `unguaranteed` no choice. The place is tested in crates/cobaltite-interp/tests/sql/cases.rs
+/// (`level_49_group_through_odbc_tvg1742952540748`).
+#[test]
+fn level_49_group_of_openesql_tvg1742952540748() {
+    openesql_point_without_a_value("USQ110", "tvg1742952540748");
+}
+
+/// The point of text in such a group where the driver does not tell whether the parameter is a binary one, in dynamic SQL and with
+/// ALLOWNULLCHAR (USQ113, ledger T0616; tvg1742952540748, xmk1742952487196 of Visual COBOL 12.0). Refused by default; `measured`
+/// has no source (scope MF); `unguaranteed` sends it as VARCHAR, with a notice. The places are tested in
+/// crates/cobaltite-interp/tests/sql/cases.rs (`level_49_text_of_unknown_type_through_odbc_usq113_xmk1742952487196`).
+#[test]
+fn level_49_text_of_unknown_type_of_openesql_xmk1742952487196() {
+    let at = |level: &str| registry().decide("USQ113", &policy(&format!("USQ113={level}")));
+    for (decision, why) in [(registry().decide("USQ113", &Policy::default()), Why::Refused), (at("measured"), Why::NoSource)] {
+        match decision {
+            Decision::Refuse(r) => assert!(r.why == why && r.text.contains("tvg1742952540748") && r.text.contains("xmk1742952487196"), "{}", r.text),
+            d => panic!("USQ113 is accepted: {d:?}"),
+        }
+    }
+    match at("unguaranteed") {
+        Decision::Accept { value, notice } => assert!(value == "varchar" && notice.text.contains("which no manual guarantees"), "{value}: {}", notice.text),
+        d => panic!("USQ113 at unguaranteed: {d:?}"),
+    }
+}
+
+/// The points of T0513: INIT of a program which starts after a statement of EXEC SQL, or which has ENTRY (USQ111, INIT,
+/// ibk1742952485065 of Visual COBOL 12.0), and a result set for a CALL without a cursor (USQ112, yiw1742952217328). No level
+/// accepts them. The places are tested in crates/cobaltite-interp/tests/sql/cases.rs
+/// (`init_in_a_later_program_usq111_ibk1742952485065`,
+/// `result_sets_through_odbc_yiw1742952217328_qez1742952484255_hrdbrhesql0l`). UDI012 is retired, as a page settles it.
+#[test]
+fn init_and_result_sets_of_openesql_ibk1742952485065_yiw1742952217328() {
+    openesql_point_without_a_value("USQ111", "ibk1742952485065");
+    openesql_point_without_a_value("USQ112", "yiw1742952217328");
+    assert!(registry().retired.get("UDI012").is_some_and(|why| why.contains("hqm1742952528237")));
+}
+
+/// No level accepts `code` of OpenESQL, whose text names `page`.
+fn openesql_point_without_a_value(code: &str, page: &str) {
+    for (level, why) in [(None, Why::Refused), (Some("measured"), Why::NoSource), (Some("unguaranteed"), Why::NoChoice)] {
+        let policy = level.map(|l| policy(&format!("{code}={l}"))).unwrap_or_default();
+        match registry().decide(code, &policy) {
+            Decision::Refuse(r) => assert!(r.why == why && r.text.contains(page), "{code} at {level:?}: {}", r.text),
+            d => panic!("{code} is accepted at {level:?}: {d:?}"),
         }
     }
 }

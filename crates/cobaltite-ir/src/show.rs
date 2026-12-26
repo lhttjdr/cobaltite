@@ -261,7 +261,7 @@ impl Display for Operation {
             }
             Operation::CallForScreen(ScreenCall::CloseWindow { area, .. }) => write!(f, "close window {area}"),
             Operation::Sql(s) => {
-                write!(f, "sql {}", s.text)?;
+                write!(f, "sql {}", cobaltite_rules::password::in_statement(&s.text))?;
                 s.into.iter().try_for_each(|h| write!(f, ", sets {}", h.name))
             }
             Operation::Cancel { programs } => {

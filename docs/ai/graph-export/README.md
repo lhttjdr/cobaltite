@@ -1,10 +1,10 @@
-# Graph export: control flow and data flow as JSON lines (format 16)
+# Graph export: control flow and data flow as JSON lines (format 17)
 
 The JSON lines that `cobaltite analyze` writes: control flow and data flow of each program, for a graph database.
 
 Related: [ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [all docs](../../README.md)
 
-Status: format 16 (2026-12-26: format 15 with `sql-text` and `sql-name` in the `unknown` of statements of SQL and the columns found by the queries around them, [Unknown](#unknown); format 15, 2026-12-26: format 14 with the fields of the structures of IBM MQ told apart past the pointers and in the option structures, `mq_version` and `implicit: true` on the uses of fields, and `CALL 'MQCTL'` calling `routine:MQCTL` instead of a program not found, [IBM MQ](#ibm-mq); format 14, 2026-12-25: format 13 without offsets, lengths and group sizes where the storage rules of the version are not known, [Storage rules not known](#storage-rules-not-known); format 13, 2026-12-23: format 12 with ids of their own for the factory, the object, the `CLASS-OBJECT` and the methods of a class, [Ids](#ids); format 12, 2026-12-22: format 11, which added the calls of IBM MQ, with `REACHES` going through shared `Definitions` vertices, [Data flow](#data-flow)), implemented 2026-12-21 (size and speed: [Compression and speed](speed.md#compression-and-speed)). Each part is fixed by a test which pins its output (see
+Status: format 17 (2026-12-26: format 16 with `***` for the password in the `text` of a `CONNECT`, [Passwords](#passwords); format 16, 2026-12-26: format 15 with `sql-text` and `sql-name` in the `unknown` of statements of SQL and the columns found by the queries around them, [Unknown](#unknown); format 15, 2026-12-26: format 14 with the fields of the structures of IBM MQ told apart past the pointers and in the option structures, `mq_version` and `implicit: true` on the uses of fields, and `CALL 'MQCTL'` calling `routine:MQCTL` instead of a program not found, [IBM MQ](#ibm-mq); format 14, 2026-12-25: format 13 without offsets, lengths and group sizes where the storage rules of the version are not known, [Storage rules not known](#storage-rules-not-known); format 13, 2026-12-23: format 12 with ids of their own for the factory, the object, the `CLASS-OBJECT` and the methods of a class, [Ids](#ids); format 12, 2026-12-22: format 11, which added the calls of IBM MQ, with `REACHES` going through shared `Definitions` vertices, [Data flow](#data-flow)), implemented 2026-12-21 (size and speed: [Compression and speed](speed.md#compression-and-speed)). Each part is fixed by a test which pins its output (see
 [Tests](speed.md#tests)).
 
 `cobaltite analyze` writes, for each program of a project, its statement-level control-flow graph
@@ -258,6 +258,13 @@ A `Statement` whose `text` has a character with another code in the source than 
 - `bytes` covers the same characters as `text` (at most 200), the gaps one space (X'20'). One literal may have both codes; a statement from a copybook has the codes of the copybook.
 - No `bytes` either where the code of such a character is not known: a character of a file in another encoding than the rest of its token, or one whose own bytes the reader did not see. Ids and names stay text.
 - The key of a unit hashes the bytes of its files ([Units, keys and the manifest](units.md#units-keys-and-the-manifest)), so changing only a code changes the unit; the units not changed keep their keys and lines.
+
+### Passwords
+
+The `text` of an `EXEC SQL CONNECT` has `***` for the password, in every form of the grammar, and such a statement has no `bytes`. So has the `text` of a statement which has the `CONNECT` in it, as an `IF`, an `EVALUATE` or an inline `PERFORM`. What of a `CONNECT` the grammar does not know is `***` too. Tests `passwords_of_connect_are_not_in_the_graph_bcj1764777205979`, `passwords_of_nested_connects_are_not_in_the_graph_bcj1764777205979`.
+
+- Graphs of format 16 and before can hold passwords. Write a new base layer with `analyze -o`: a base of an older format is refused. Delete the old graph files, and load the database anew.
+- Only `CONNECT` is masked. A password which the program moves to an item is in the `text` of that `MOVE`.
 
 ## Edges
 

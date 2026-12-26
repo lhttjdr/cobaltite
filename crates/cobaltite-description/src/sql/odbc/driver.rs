@@ -10,7 +10,7 @@ use odbc_sys::{
     Nullability, ParamType, Pointer, SqlDataType, SqlReturn, StatementAttribute, ULen, NULL_DATA,
 };
 
-use super::{Called, Changes, Column, ColumnKind, Concurrent, Described, Diagnostic, Odbc, OdbcError, Odbced, Opening, Orientation, Param, Raw, Scrolling, Waits};
+use super::{CallText, Called, Changes, Column, ColumnKind, Concurrent, Described, Diagnostic, Gave, Odbc, OdbcError, Odbced, Opening, Orientation, Param, Raw, Receiving, Scrolling, Waits, Way};
 
 // SQLSetCursorName of ODBC 1.0 and later ("SQLSetCursorName", ODBC 3 reference), which odbc-sys does not
 // declare; the library of the driver manager, which odbc-sys links, has it.
@@ -24,6 +24,58 @@ extern "system" {
 /// SQL_DIAG_ROW_NUMBER, an SQLLEN, and SQL_DIAG_COLUMN_NUMBER, an SQLINTEGER, of SQLGetDiagField.
 const DIAG_ROW_NUMBER: i16 = -1248;
 const DIAG_COLUMN_NUMBER: i16 = -1247;
+
+/// The least size of the buffer of a parameter which comes back as characters or bytes, so that a value longer than its host
+/// variable comes back whole and is cut by the rules of OpenESQL, not by the driver.
+const COMING_BACK: usize = 65536;
+/// That of a number, which comes as SQL_C_CHAR: more than the 38 digits of a COBOL number, a sign and a point.
+const NUMBER_COMING_BACK: usize = 1024;
+
+/// The value of a parameter which came back in `buffer` with `length`, as a column of a row has it ([`Column`]); the driver
+/// puts what is longer than the buffer cut, with its whole length or SQL_NO_TOTAL ("SQLBindParameter", ODBC 3 reference),
+/// which is refused.
+fn came_back(receiving: Receiving, buffer: &[u8], length: Len) -> Result<Column, String> {
+    let kind = match receiving {
+        Receiving::Text { .. } => ColumnKind::Text,
+        Receiving::Number { .. } => ColumnKind::Number,
+        Receiving::Real | Receiving::Double => ColumnKind::Float,
+        Receiving::Binary { .. } => ColumnKind::Binary,
+    };
+    if length == NULL_DATA {
+        return Ok(Column { value: None, kind });
+    }
+    let room = if kind == ColumnKind::Binary { buffer.len() } else { buffer.len() - 1 };
+    let used = usize::try_from(length).ok().filter(|n| *n <= room);
+    let of_defect = || format!("the driver gave the length {length} for a parameter which came back in a buffer of {} bytes", buffer.len());
+    let value = match receiving {
+        // A float has a fixed length, whatever the driver says of it.
+        Receiving::Real => format!("{:e}", f64::from(f32::from_ne_bytes(buffer[..4].try_into().map_err(|_| of_defect())?))),
+        Receiving::Double => format!("{:e}", f64::from_ne_bytes(buffer[..8].try_into().map_err(|_| of_defect())?)),
+        Receiving::Number { .. } => String::from_utf8_lossy(&buffer[..used.ok_or_else(of_defect)?]).trim().to_string(),
+        Receiving::Text { .. } => String::from_utf8_lossy(&buffer[..used.ok_or_else(of_defect)?]).into_owned(),
+        Receiving::Binary { .. } => buffer[..used.ok_or_else(of_defect)?].iter().map(|b| format!("{b:02X}")).collect(),
+    };
+    Ok(Column { value: Some(value), kind })
+}
+
+/// Gives the values of the parameters which came back as text the kind of a binary column where `own`, the columns of a first
+/// result set which has one for each of them, has one: SQL_C_CHAR has each byte of a binary value as two hexadecimal digits ("SQL to C: Binary", ODBC 3
+/// reference), which are not what the host variable of a binary column gets. Nothing where `own` is no such row. An error for
+/// a binary value which came in another form.
+fn as_columns(values: &mut [Option<Column>], own: &[ColumnKind]) -> Result<(), String> {
+    if values.iter().flatten().count() != own.len() {
+        return Ok(());
+    }
+    for (value, kind) in values.iter_mut().flatten().zip(own) {
+        if *kind == ColumnKind::Binary && value.kind == ColumnKind::Text {
+            if value.value.as_ref().is_some_and(|v| v.len() % 2 == 1 || !v.bytes().all(|b| b.is_ascii_hexdigit())) {
+                return Err("the driver gave the binary value of a parameter in characters which are not its bytes in hexadecimal digits".into());
+            }
+            value.kind = ColumnKind::Binary;
+        }
+    }
+    Ok(())
+}
 
 /// The parameters of a statement, which the driver reads from where they are bound.
 struct Bound {
@@ -39,7 +91,79 @@ struct Cursor {
     kinds: Vec<ColumnKind>,
     /// The floating point columns which come as SQL_C_DOUBLE ([`Odbc::as_doubles`]).
     doubles: Vec<usize>,
-    _params: Bound,
+    params: Bound,
+    /// What gets the values of the parameters of a call of a stored procedure ([`Odbc::open_call`]).
+    receiving: Vec<Option<(Receiving, bool)>>,
+    /// The kinds of the columns of its first result set, for [`as_columns`].
+    first_kinds: Vec<ColumnKind>,
+    /// Whether SQLMoreResults told that there is no other result set.
+    at_end: bool,
+    /// The row with what comes back of a call at PostgreSQL.
+    own: Option<OwnRow>,
+}
+
+/// The row in which PostgreSQL gives the values which come back of a call ([`CallText::for_postgresql`]): the only one of its
+/// result.
+struct OwnRow {
+    /// The column of each value which comes back, or why it is not known.
+    columns: Result<Vec<usize>, String>,
+    /// Of each `?` whether its value comes back.
+    back: Vec<bool>,
+    /// The columns which go into COMP-1 and COMP-2.
+    doubles: Vec<usize>,
+    /// The first row, once it is read, and how many are read; not more than two are counted.
+    row: Option<Vec<Column>>,
+    rows: i64,
+    /// Whether it is known that there are no more than `rows`, or two are read.
+    counted: bool,
+}
+
+impl OwnRow {
+    /// Of a call with a value which comes back, on a result with `columns`.
+    fn of(call: &CallText, receiving: &[Option<(Receiving, bool)>], columns: &[(String, ColumnKind)]) -> Option<OwnRow> {
+        let back: Vec<bool> = receiving.iter().map(Option::is_some).collect();
+        if !back.contains(&true) {
+            return None;
+        }
+        let names: Vec<String> = columns.iter().map(|(n, _)| n.clone()).collect();
+        let at = call.columns(&names);
+        let whats = receiving.iter().flatten().map(|(what, _)| *what);
+        let doubles = at.iter().flatten().zip(whats).filter(|(_, what)| matches!(what, Receiving::Real | Receiving::Double)).map(|(&i, _)| i).collect();
+        Some(OwnRow { columns: at, back, doubles, row: None, rows: 0, counted: false })
+    }
+
+    /// Reads what is not read yet of it, up to a second row.
+    fn read(&mut self, statement: HStmt, kinds: &[ColumnKind]) -> Odbced<()> {
+        while !self.counted {
+            // SAFETY: a statement on a result set.
+            let done = checked(unsafe { odbc_sys::SQLFetch(statement) }, HandleType::Stmt, statement.as_handle())?;
+            if done.no_data {
+                self.counted = true;
+            } else {
+                let row = if self.rows == 0 { Some(Driver::row_of(statement, kinds, &self.doubles)?) } else { None };
+                self.seen(row);
+            }
+        }
+        Ok(())
+    }
+
+    /// Another row was read, `row` when it is the first.
+    fn seen(&mut self, row: Option<Vec<Column>>) {
+        self.rows += 1;
+        self.row = self.row.take().or(row);
+        self.counted |= self.rows > 1;
+    }
+
+    /// The value of each `?`, or why they are not given.
+    fn values(self) -> Result<Vec<Option<Column>>, String> {
+        let columns = self.columns?;
+        let row = self.row.filter(|_| self.rows == 1).ok_or_else(|| {
+            let rows = if self.rows == 0 { "no row" } else { "more than one row" };
+            format!("a function which gives {rows} for what comes back, which has its values only in one")
+        })?;
+        let mut columns = columns.into_iter();
+        Ok(self.back.iter().map(|&back| if back { columns.next().map(|i| row[i].clone()) } else { None }).collect())
+    }
 }
 
 /// A statement which PREPARE prepared, with the number of the columns of its result set.
@@ -206,8 +330,15 @@ impl Driver {
 
     /// A statement handle of the current connection.
     fn statement(&self) -> Odbced<(HStmt, String)> {
-        let name = self.current.clone().ok_or_else(|| OdbcError::Refused("no connection".into()))?;
-        let dbc = self.connections[&name];
+        self.statement_at(None)
+    }
+
+    /// A statement handle of the connection of the name `at`, of the current one without it.
+    fn statement_at(&self, at: Option<&str>) -> Odbced<(HStmt, String)> {
+        let name = at.map(str::to_string).or_else(|| self.current.clone()).ok_or_else(|| OdbcError::Refused("no connection".into()))?;
+        let Some(&dbc) = self.connections.get(&name) else {
+            return Err(OdbcError::Refused(format!("no connection {name}")));
+        };
         let mut handle = Handle::null();
         // SAFETY: a statement handle of an open connection, freed by the caller.
         let r = unsafe { odbc_sys::SQLAllocHandle(HandleType::Stmt, dbc.as_handle(), &mut handle) };
@@ -283,6 +414,12 @@ impl Driver {
 
     /// Binds the parameters, which stay where they are until the statement is freed.
     fn bind(statement: HStmt, params: &[Param]) -> Odbced<Bound> {
+        Driver::bind_ways(statement, params, &[])
+    }
+
+    /// As `bind`, with what gets the value of each parameter which comes back, and whether it is sent too ([`Odbc::call`]):
+    /// SQL_PARAM_OUTPUT and SQL_PARAM_INPUT_OUTPUT, of the type of its host variable.
+    fn bind_ways(statement: HStmt, params: &[Param], receiving: &[Option<(Receiving, bool)>]) -> Odbced<Bound> {
         let mut bound = Bound { buffers: Vec::with_capacity(params.len()), lengths: vec![0; params.len()] };
         for p in params {
             bound.buffers.push(match &p.raw {
@@ -313,10 +450,30 @@ impl Driver {
                 (None, None, true) => (CDataType::Char, SqlDataType::DECIMAL, 1, 0),
                 (None, _, false) => (CDataType::Char, if p.fixed { SqlDataType::CHAR } else { SqlDataType::VARCHAR }, length.max(1) as ULen, 0),
             };
+            let (way, c_type, sql_type, size, digits) = match receiving.get(i).copied().flatten() {
+                None => (ParamType::Input, c_type, sql_type, size, digits),
+                Some((what, sent)) => {
+                    let (c_type, sql_type, size, digits, room) = match what {
+                        Receiving::Text { size, fixed } => (CDataType::Char, if fixed { SqlDataType::CHAR } else { SqlDataType::VARCHAR }, size.max(1) as ULen, 0, (size * 4 + 1).max(COMING_BACK)),
+                        Receiving::Number { digits, scale } => (CDataType::Char, SqlDataType::DECIMAL, digits.max(scale).max(1) as ULen, scale as i16, NUMBER_COMING_BACK),
+                        Receiving::Real => (CDataType::Float, SqlDataType::REAL, 7, 0, 4),
+                        Receiving::Double => (CDataType::Double, SqlDataType::DOUBLE, 15, 0, 8),
+                        Receiving::Binary { size, fixed } => (CDataType::Binary, if fixed { SqlDataType::EXT_BINARY } else { SqlDataType::EXT_VAR_BINARY }, size.max(1) as ULen, 0, size.max(COMING_BACK)),
+                    };
+                    // What is sent stays at the start of the buffer.
+                    let room = room.max(length + 1);
+                    bound.buffers[i].resize(if matches!(what, Receiving::Real | Receiving::Double) { room.max(8) } else { room }, 0);
+                    if !sent {
+                        bound.lengths[i] = NULL_DATA;
+                    }
+                    (if sent { ParamType::InputOutput } else { ParamType::Output }, c_type, sql_type, size, digits)
+                }
+            };
+            let room = bound.buffers[i].len();
             let buffer = bound.buffers[i].as_mut_ptr() as Pointer;
             // SAFETY: the buffer and its length stay in `bound`, which lives as long as the statement.
             let r = unsafe {
-                odbc_sys::SQLBindParameter(statement, (i + 1) as u16, ParamType::Input, c_type, sql_type, size, digits, buffer, length as Len, &mut bound.lengths[i])
+                odbc_sys::SQLBindParameter(statement, (i + 1) as u16, way, c_type, sql_type, size, digits, buffer, room as Len, &mut bound.lengths[i])
             };
             checked(r, HandleType::Stmt, statement.as_handle())?;
         }
@@ -359,7 +516,7 @@ impl Driver {
 
     /// Executes `text` on a new statement, which the caller frees.
     fn executed(&self, text: &str, params: &[Param]) -> Odbced<(HStmt, String, Bound, Called)> {
-        self.executed_as(text, params, None)
+        self.executed_as(text, params, None, &[])
     }
 
     /// As `executed`, with the attributes of the statement set as `how` asks before it runs, in the
@@ -367,7 +524,7 @@ impl Driver {
     /// another value (SQL_SUCCESS_WITH_INFO, 01S02 "Option value changed" of SQLSetStmtAttr in the
     /// ODBC 3 reference), is refused. Then the cursor name, which SQLSetCursorName gives; an error of
     /// that is the error of the statement.
-    fn executed_as(&self, text: &str, params: &[Param], how: Option<&Opening>) -> Odbced<(HStmt, String, Bound, Called)> {
+    fn executed_as(&self, text: &str, params: &[Param], how: Option<&Opening>, receiving: &[Option<(Receiving, bool)>]) -> Odbced<(HStmt, String, Bound, Called)> {
         let (statement, connection) = self.statement()?;
         let free = || {
             // SAFETY: the handle which `statement` gave.
@@ -440,7 +597,7 @@ impl Driver {
                 return Err(e);
             }
         }
-        let bound = match Driver::bind(statement, params) {
+        let bound = match Driver::bind_ways(statement, params, receiving) {
             Ok(b) => b,
             Err(e) => {
                 free();
@@ -459,44 +616,134 @@ impl Driver {
         }
     }
 
-    /// Opens a cursor as `how` asks, or as the driver has it without it.
-    fn opened(&mut self, cursor: &str, text: &str, params: &[Param], how: Option<&Opening>) -> Odbced<Called> {
-        self.close(cursor);
-        let (statement, connection, bound, done) = self.executed_as(text, params, how)?;
-        let failed = |r: SqlReturn| -> Option<OdbcError> {
-            if succeeded(r) {
-                return None;
-            }
-            let e = OdbcError::Driver(diagnostics(HandleType::Stmt, statement.as_handle()));
-            // SAFETY: not used again.
-            let _ = unsafe { odbc_sys::SQLFreeHandle(HandleType::Stmt, statement.as_handle()) };
-            Some(e)
-        };
+    /// The kinds of the columns of the result set of an executed statement, none when it has none.
+    fn kinds_of(statement: HStmt) -> Odbced<Vec<ColumnKind>> {
+        Ok(Driver::columns_of(statement)?.into_iter().map(|(_, kind)| kind).collect())
+    }
+
+    /// The names and the kinds of the columns of the result set of an executed statement, none when it has none.
+    fn columns_of(statement: HStmt) -> Odbced<Vec<(String, ColumnKind)>> {
+        let handle = statement.as_handle();
         let mut count = 0i16;
         // SAFETY: an executed statement.
-        if let Some(e) = failed(unsafe { odbc_sys::SQLNumResultCols(statement, &mut count) }) {
-            return Err(e);
-        }
+        checked(unsafe { odbc_sys::SQLNumResultCols(statement, &mut count) }, HandleType::Stmt, handle)?;
         let mut kinds = Vec::new();
         for column in 1..=count.max(0) as u16 {
             let mut name = [0u8; 256];
             let (mut name_length, mut sql_type, mut size, mut digits, mut nullable) = (0i16, SqlDataType::UNKNOWN_TYPE, 0 as ULen, 0i16, Nullability::UNKNOWN);
             // SAFETY: the buffers are as long as is passed.
             let r = unsafe { odbc_sys::SQLDescribeCol(statement, column, name.as_mut_ptr(), name.len() as i16, &mut name_length, &mut sql_type, &mut size, &mut digits, &mut nullable) };
-            if let Some(e) = failed(r) {
+            checked(r, HandleType::Stmt, handle)?;
+            let length = usize::try_from(name_length).unwrap_or(0).min(name.len() - 1);
+            kinds.push((String::from_utf8_lossy(&name[..length]).into_owned(), ColumnKind::of_sql_type(sql_type.0)));
+        }
+        Ok(kinds)
+    }
+
+    /// The rows of the result set which a statement is on: 0, 1, or more. SQLRowCount tells it of some drivers, which may
+    /// have read the row of the parameters already; of the others at most two rows are read.
+    fn rows_of(statement: HStmt) -> Odbced<i64> {
+        let mut rows: Len = -1;
+        // SAFETY: an executed statement.
+        let r = unsafe { odbc_sys::SQLRowCount(statement, &mut rows) };
+        let told = if succeeded(r) { rows as i64 } else { -1 };
+        let mut read = 0;
+        while read < 2 && told < 2 {
+            // SAFETY: a statement with a result set, no column of which is bound.
+            if checked(unsafe { odbc_sys::SQLFetch(statement) }, HandleType::Stmt, statement.as_handle())?.no_data {
+                break;
+            }
+            read += 1;
+        }
+        Ok(told.max(read))
+    }
+
+    /// The kinds of the columns of the first result with columns from the one which a statement is on, after `called` of the
+    /// call of ODBC which came to it: a result without columns is the count of rows of a statement in the procedure or
+    /// the batch ("SQLMoreResults", ODBC 3 reference), not a result set. No kinds, and [`Called::no_data`], after the last.
+    fn at_result_set(statement: HStmt, mut called: Called) -> Odbced<(Vec<ColumnKind>, Called)> {
+        while !called.no_data {
+            let kinds = Driver::kinds_of(statement)?;
+            if !kinds.is_empty() {
+                return Ok((kinds, called));
+            }
+            // SAFETY: an executed statement.
+            let more = checked(unsafe { odbc_sys::SQLMoreResults(statement) }, HandleType::Stmt, statement.as_handle())?;
+            called.warnings.extend(more.warnings);
+            called.no_data = more.no_data;
+        }
+        Ok((Vec::new(), called))
+    }
+
+    /// What a call of a stored procedure gave which a statement executed, `called` of the last call of ODBC, after the rest
+    /// of its result sets; the caller frees the statement. `of_cursor`: the kinds of the columns of the first one, for a call
+    /// of a cursor, whose program has read its rows; without it their rows are counted.
+    fn rest_of_call(statement: HStmt, bound: &Bound, receiving: &[Option<(Receiving, bool)>], mut called: Called, of_cursor: Option<&[ColumnKind]>) -> Odbced<Gave> {
+        let handle = statement.as_handle();
+        let mut result_sets = Vec::new();
+        let mut own = of_cursor.map(<[ColumnKind]>::to_vec);
+        if !called.no_data {
+            loop {
+                if of_cursor.is_none() {
+                    let kinds = Driver::kinds_of(statement)?;
+                    if !kinds.is_empty() {
+                        own.get_or_insert(kinds);
+                        result_sets.push(Driver::rows_of(statement)?);
+                    }
+                }
+                // SAFETY: an executed statement.
+                let more = checked(unsafe { odbc_sys::SQLMoreResults(statement) }, HandleType::Stmt, handle)?;
+                called.warnings.extend(more.warnings);
+                if more.no_data {
+                    break;
+                }
+            }
+        }
+        let (mut values, mut not_given) = (Vec::new(), None);
+        for (i, what) in receiving.iter().enumerate() {
+            values.push(match what.map(|(what, _)| came_back(what, &bound.buffers[i], bound.lengths[i])) {
+                Some(Ok(value)) => Some(value),
+                Some(Err(why)) => {
+                    not_given.get_or_insert(why);
+                    None
+                }
+                None => None,
+            });
+        }
+        if not_given.is_none() {
+            not_given = as_columns(&mut values, &own.unwrap_or_default()).err();
+        }
+        Ok(Gave { called, values, not_given, result_sets })
+    }
+
+    /// Opens a cursor as `how` asks, or as the driver has it without it; that of a call of a stored procedure (`is_call`) on
+    /// its first result set, after the counts of rows of the statements of the procedure before it.
+    fn opened(&mut self, cursor: &str, text: &str, params: &[Param], how: Option<&Opening>, receiving: &[Option<(Receiving, bool)>], is_call: bool) -> Odbced<Called> {
+        self.close(cursor);
+        let (statement, connection, bound, done) = self.executed_as(text, params, how, receiving)?;
+        let first = match is_call {
+            // Without a result set the call is done all the same: only the cursor has no rows.
+            true => Driver::at_result_set(statement, done.clone()).map(|(kinds, c)| (kinds, Called { no_data: done.no_data, ..c.clone() }, c.no_data)),
+            false => Driver::kinds_of(statement).map(|kinds| (kinds, done, false)),
+        };
+        let (kinds, done, at_end) = match first {
+            Ok(first) => first,
+            Err(e) => {
+                // SAFETY: not used again.
+                let _ = unsafe { odbc_sys::SQLFreeHandle(HandleType::Stmt, statement.as_handle()) };
                 return Err(e);
             }
-            kinds.push(ColumnKind::of_sql_type(sql_type.0));
-        }
+        };
         self.touch(&connection);
-        self.cursors.insert(cursor.to_string(), Cursor { statement, connection, name: how.and_then(|h| h.name.clone()), kinds, doubles: Vec::new(), _params: bound });
+        let first_kinds = kinds.clone();
+        self.cursors.insert(cursor.to_string(), Cursor { statement, connection, name: how.and_then(|h| h.name.clone()), kinds, first_kinds, doubles: Vec::new(), params: bound, receiving: receiving.to_vec(), at_end, own: None });
         Ok(done)
     }
 
     /// The row of an open cursor: the next one by SQLFetch without `orientation`, else the one which
     /// SQLFetchScroll gives for it; `None` when there is none there.
-    fn fetched(&self, cursor: &str, orientation: Option<Orientation>) -> Odbced<(Option<Vec<Column>>, Called)> {
-        let Some(c) = self.cursors.get(cursor) else {
+    fn fetched(&mut self, cursor: &str, orientation: Option<Orientation>) -> Odbced<(Option<Vec<Column>>, Called)> {
+        let Some(c) = self.cursors.get_mut(cursor) else {
             return Err(OdbcError::Refused(format!("the cursor {cursor} is not open")));
         };
         let statement = c.statement;
@@ -516,11 +763,23 @@ impl Driver {
         };
         let done = checked(r, HandleType::Stmt, statement.as_handle())?;
         if done.no_data {
+            if let Some(own) = &mut c.own {
+                own.counted = true;
+            }
             return Ok((None, done));
         }
+        let row = Driver::row_of(statement, &c.kinds, &c.doubles)?;
+        if let Some(own) = &mut c.own {
+            own.seen((own.rows == 0).then(|| row.clone()));
+        }
+        Ok((Some(row), done))
+    }
+
+    /// The row which a statement is on, with columns of `kinds`; the floating point ones of `doubles` as SQL_C_DOUBLE.
+    fn row_of(statement: HStmt, kinds: &[ColumnKind], doubles: &[usize]) -> Odbced<Vec<Column>> {
         let mut row = Vec::new();
-        for (i, &kind) in c.kinds.iter().enumerate() {
-            if kind == ColumnKind::Float && c.doubles.contains(&i) {
+        for (i, &kind) in kinds.iter().enumerate() {
+            if kind == ColumnKind::Float && doubles.contains(&i) {
                 let mut double = 0f64;
                 let mut indicator: Len = 0;
                 // SAFETY: the buffer is a f64, as SQL_C_DOUBLE writes.
@@ -561,8 +820,62 @@ impl Driver {
             let text = |v: &[u8]| if binary { v.iter().map(|b| format!("{b:02X}")).collect() } else { String::from_utf8_lossy(v).into_owned() };
             row.push(Column { value: (!null).then(|| text(&value)), kind });
         }
-        Ok((Some(row), done))
+        Ok(row)
     }
+
+    /// The text of a call for the server of `[database]`, and which of its parameters have a `?` there.
+    fn text_of_call(&self, call: &CallText) -> Odbced<(String, Vec<bool>)> {
+        if self.server != crate::Server::PostgreSql {
+            return Ok((call.escape(), vec![true; call.ways.len()]));
+        }
+        let is_procedure = !call.has_result && self.is_procedure(&call.name)?;
+        Ok((call.for_postgresql(is_procedure), call.ways.iter().map(|w| *w != Way::Out).collect()))
+    }
+
+    /// Whether PostgreSQL has a procedure of the name as it is written in a call, in the schema which it names or in one of the
+    /// search path; what is none is called as a function. pg_proc has prokind from PostgreSQL 11 on ("pg_proc", PostgreSQL
+    /// documentation), as there are procedures: before, the JSON of its row has none.
+    fn is_procedure(&self, name: &str) -> Odbced<bool> {
+        let text = "SELECT COUNT(*) FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace \
+            CROSS JOIN (SELECT pg_catalog.parse_ident(CAST(? AS TEXT)) AS parts) AS called \
+            WHERE CAST(p.proname AS TEXT) = parts[pg_catalog.array_length(parts, 1)] AND pg_catalog.to_jsonb(p) ->> 'prokind' = 'p' \
+            AND CASE WHEN pg_catalog.array_length(parts, 1) = 1 THEN pg_catalog.pg_function_is_visible(p.oid) \
+            ELSE CAST(n.nspname AS TEXT) = parts[pg_catalog.array_length(parts, 1) - 1] END";
+        let (statement, _, _bound, _) = self.executed(text, &[Param { value: Some(name.to_string()), number: false, fixed: false, raw: None }])?;
+        // SAFETY: an executed query of one row.
+        let row = checked(unsafe { odbc_sys::SQLFetch(statement) }, HandleType::Stmt, statement.as_handle()).and_then(|_| Driver::row_of(statement, &[ColumnKind::Number], &[]));
+        // SAFETY: not used again.
+        let _ = unsafe { odbc_sys::SQLFreeHandle(HandleType::Stmt, statement.as_handle()) };
+        Ok(row?.first().and_then(|c| c.value.as_deref()).is_some_and(|n| n.trim() != "0"))
+    }
+
+    /// What a call at PostgreSQL gave, which a statement executed: the values which come back in its row; the caller frees the
+    /// statement.
+    fn given_as_row(statement: HStmt, call: &CallText, receiving: &[Option<(Receiving, bool)>], called: Called) -> Odbced<Gave> {
+        let columns = if called.no_data { Vec::new() } else { Driver::columns_of(statement)? };
+        let mut gave = Gave { called, values: vec![None; receiving.len()], ..Gave::default() };
+        let kinds: Vec<ColumnKind> = columns.iter().map(|(_, kind)| *kind).collect();
+        match OwnRow::of(call, receiving, &columns) {
+            None if columns.is_empty() => {}
+            None => gave.result_sets.push(Driver::rows_of(statement)?),
+            Some(mut own) => {
+                if !columns.is_empty() {
+                    own.read(statement, &kinds)?;
+                    gave.result_sets.push(own.rows);
+                }
+                match own.values() {
+                    Ok(values) => gave.values = values,
+                    Err(why) => gave.not_given = Some(why),
+                }
+            }
+        }
+        Ok(gave)
+    }
+}
+
+/// The parameters which have a `?` in the text of a call ([`Driver::text_of_call`]).
+fn with_a_marker(params: &[Param], has: &[bool]) -> Vec<Param> {
+    params.iter().zip(has).filter(|(_, has)| **has).map(|(p, _)| p.clone()).collect()
 }
 
 impl Odbc for Driver {
@@ -686,7 +999,78 @@ impl Odbc for Driver {
     }
 
     fn open(&mut self, cursor: &str, text: &str, params: &[Param]) -> Odbced<Called> {
-        self.opened(cursor, text, params, None)
+        self.opened(cursor, text, params, None, &[], false)
+    }
+
+    fn call(&mut self, call: &CallText, params: &[Param], receiving: &[Option<(Receiving, bool)>]) -> Odbced<Gave> {
+        let (text, has) = self.text_of_call(call)?;
+        let is_postgresql = self.server == crate::Server::PostgreSql;
+        let bound_back = if is_postgresql { &[] } else { receiving };
+        let (statement, connection, bound, called) = self.executed_as(&text, &with_a_marker(params, &has), None, bound_back)?;
+        self.touch(&connection);
+        let gave = match is_postgresql {
+            true => Driver::given_as_row(statement, call, receiving, called),
+            false => Driver::rest_of_call(statement, &bound, receiving, called, None),
+        };
+        // SAFETY: not used again.
+        let _ = unsafe { odbc_sys::SQLFreeHandle(HandleType::Stmt, statement.as_handle()) };
+        gave
+    }
+
+    fn open_call(&mut self, cursor: &str, call: &CallText, params: &[Param], receiving: &[Option<(Receiving, bool)>]) -> Odbced<Called> {
+        let (text, has) = self.text_of_call(call)?;
+        if self.server != crate::Server::PostgreSql {
+            return self.opened(cursor, &text, params, None, receiving, true);
+        }
+        let done = self.opened(cursor, &text, &with_a_marker(params, &has), None, &[], true)?;
+        if let Some(c) = self.cursors.get_mut(cursor) {
+            // The program may read the row as the result set too, so that it is not read before.
+            let columns = if c.at_end { Vec::new() } else { Driver::columns_of(c.statement)? };
+            c.own = OwnRow::of(call, receiving, &columns);
+        }
+        Ok(done)
+    }
+
+    fn close_call(&mut self, cursor: &str) -> Odbced<Gave> {
+        let Some(c) = self.cursors.get_mut(cursor) else {
+            return Err(OdbcError::Refused(format!("the cursor {cursor} is not open")));
+        };
+        let gave = match c.own.take() {
+            Some(mut own) => match if c.at_end { Ok(()) } else { own.read(c.statement, &c.first_kinds) } {
+                Ok(()) => {
+                    let result_sets = vec![own.rows];
+                    let (values, not_given) = own.values().map_or_else(|why| (Vec::new(), Some(why)), |values| (values, None));
+                    Ok(Gave { values, not_given, result_sets, ..Gave::default() })
+                }
+                Err(e) => Err(e),
+            },
+            None => Driver::rest_of_call(c.statement, &c.params, &c.receiving, Called { no_data: c.at_end, ..Called::default() }, Some(&c.first_kinds)),
+        };
+        self.close(cursor);
+        gave
+    }
+
+    fn next_results(&mut self, cursor: &str) -> Odbced<Called> {
+        let Some(c) = self.cursors.get_mut(cursor) else {
+            return Err(OdbcError::Refused(format!("the cursor {cursor} is not open")));
+        };
+        if let Some(own) = c.own.as_mut().filter(|_| !c.at_end) {
+            own.read(c.statement, &c.first_kinds)?;
+        }
+        // SAFETY: an open cursor.
+        let done = match c.at_end {
+            true => Called { no_data: true, ..Called::default() },
+            false => checked(unsafe { odbc_sys::SQLMoreResults(c.statement) }, HandleType::Stmt, c.statement.as_handle())?,
+        };
+        let (kinds, done) = Driver::at_result_set(c.statement, done)?;
+        c.doubles.clear();
+        c.at_end = done.no_data;
+        c.kinds = kinds;
+        Ok(done)
+    }
+
+    fn autocommits(&self, name: &str) -> bool {
+        self.autocommits.contains(name)
     }
 
     fn fetch(&mut self, cursor: &str) -> Odbced<(Option<Vec<Column>>, Called)> {
@@ -700,7 +1084,7 @@ impl Odbc for Driver {
     }
 
     fn open_as(&mut self, cursor: &str, text: &str, params: &[Param], how: &Opening) -> Odbced<Called> {
-        self.opened(cursor, text, params, Some(how))
+        self.opened(cursor, text, params, Some(how), &[], false)
     }
 
     fn scroll_options(&self) -> Odbced<Vec<Scrolling>> {
@@ -876,7 +1260,34 @@ impl Odbc for Driver {
         let Some(p) = self.prepared.get(name) else {
             return Err(OdbcError::Refused(format!("the statement {name} is not prepared")));
         };
-        let statement = p.statement;
+        Driver::params_of(p.statement)
+    }
+
+    fn described_params_of(&self, text: &str, at: Option<&str>) -> Odbced<Vec<Described>> {
+        let (statement, _) = self.statement_at(at)?;
+        let t = self::text(text);
+        let described = self.waits_for(statement).and_then(|()| {
+            // SAFETY: the text is NUL-terminated.
+            let r = unsafe { odbc_sys::SQLPrepare(statement, t.as_ptr(), NTS) };
+            checked(r, HandleType::Stmt, statement.as_handle())?;
+            Driver::params_of(statement)
+        });
+        // SAFETY: the handle which `statement_at` gave, not used again.
+        let _ = unsafe { odbc_sys::SQLFreeHandle(HandleType::Stmt, statement.as_handle()) };
+        described
+    }
+
+    fn described_params_of_call(&self, call: &CallText) -> Odbced<Vec<Described>> {
+        let (text, has) = self.text_of_call(call)?;
+        let mut described = self.described_params_of(&text, None)?.into_iter();
+        let not_asked = Described { name: String::new(), sql_type: SqlDataType::UNKNOWN_TYPE.0, size: 0, digits: 0, nullable: None };
+        Ok(has.iter().map_while(|&has| if has { described.next() } else { Some(not_asked.clone()) }).collect())
+    }
+}
+
+impl Driver {
+    /// The parameters of a prepared statement, as SQLNumParams and SQLDescribeParam give them.
+    fn params_of(statement: HStmt) -> Odbced<Vec<Described>> {
         let mut count = 0i16;
         // SAFETY: a prepared statement.
         let r = unsafe { odbc_sys::SQLNumParams(statement, &mut count) };
@@ -994,6 +1405,35 @@ mod tests {
         assert_eq!(got_bytes(1, NO_TOTAL, &buffer), Ok((8, true)));
         assert!(got_bytes(0, NO_TOTAL, &buffer).unwrap_err().contains("for a binary column"));
         assert!(got_bytes(0, -7, &buffer).unwrap_err().contains("the length -7"));
+    }
+
+    /// What the driver puts for a parameter which comes back (OUT, INOUT and the result; CALL, iaq1742951816041 of Visual COBOL
+    /// 12.0) is the value of a column: text, a number, a floating point value, bytes, and NULL by its length; one whose length
+    /// is not in the buffer is refused.
+    #[test]
+    fn parameters_which_come_back_through_odbc_iaq1742951816041() {
+        let text = Receiving::Text { size: 4, fixed: false };
+        let of = |value: Option<&str>, kind| Ok(Column { value: value.map(str::to_string), kind });
+        assert_eq!(came_back(text, b"ab \0\0", 3), of(Some("ab "), ColumnKind::Text));
+        assert_eq!(came_back(text, b"ab \0\0", NULL_DATA), of(None, ColumnKind::Text));
+        assert_eq!(came_back(Receiving::Number { digits: 5, scale: 2 }, b"-12.50\0\0", 6), of(Some("-12.50"), ColumnKind::Number));
+        assert_eq!(came_back(Receiving::Double, &0.5f64.to_ne_bytes(), 8), of(Some("5e-1"), ColumnKind::Float));
+        assert_eq!(came_back(Receiving::Real, &0.5f32.to_ne_bytes(), 4), of(Some("5e-1"), ColumnKind::Float));
+        assert_eq!(came_back(Receiving::Binary { size: 3, fixed: true }, &[0x61, 0xFF, 0], 3), of(Some("61FF00"), ColumnKind::Binary));
+        // Longer than the buffer, or of no known length.
+        for length in [5, NO_TOTAL] {
+            assert_eq!(came_back(text, b"abcd\0", length), Err(format!("the driver gave the length {length} for a parameter which came back in a buffer of 5 bytes")));
+        }
+        // The kind of the column with its value, where the row of the call has one for each.
+        let column = |v: &str, kind| Some(Column { value: Some(v.into()), kind });
+        let mut values = [None, column("41FF", ColumnKind::Text), column("7", ColumnKind::Number)];
+        assert_eq!(as_columns(&mut values, &[ColumnKind::Binary]), Ok(()));
+        assert_eq!(values[1], column("41FF", ColumnKind::Text));
+        assert_eq!(as_columns(&mut values, &[ColumnKind::Binary, ColumnKind::Number]), Ok(()));
+        assert_eq!(values, [None, column("41FF", ColumnKind::Binary), column("7", ColumnKind::Number)]);
+        for odd in ["41F", "\\x41"] {
+            assert!(as_columns(&mut [column(odd, ColumnKind::Text)], &[ColumnKind::Binary]).unwrap_err().contains("binary value of a parameter"));
+        }
     }
 
     /// A driver which does not take LOGINTIME or QUERYTIME of SET OPTION, or takes another value (01S02), is an error of the

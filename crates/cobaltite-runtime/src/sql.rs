@@ -45,6 +45,10 @@ pub struct Sql<P> {
     /// which the program gets (GUID-E6B632EE, GUID-7736738D of Visual COBOL 11.0).
     #[serde(default)]
     pub error_map: Option<String>,
+    /// OpenESQL: it is no statement of the program, but the CONNECT which INIT of the SQL directive makes at its start
+    /// (ibk1742952485065 of Visual COBOL 12.0).
+    #[serde(default)]
+    pub init: bool,
     /// For Pro*COBOL with DYNAMIC=ANSI: DESCRIBE INPUT | OUTPUT ... USING DESCRIPTOR, and
     /// whether it is INPUT.
     pub describes_ansi: Option<(AnsiDescriptor<P>, bool)>,
@@ -873,6 +877,7 @@ impl<P> Sql<P> {
             oracle: self.oracle,
             open_esql: self.open_esql,
             error_map: self.error_map.clone(),
+            init: self.init,
             describes_ansi: self.describes_ansi.as_ref().map(|(d, is_input)| (d.map(f), *is_input)),
             using_ansi: self.using_ansi.as_ref().map(|d| d.map(f)),
             into_ansi: self.into_ansi.as_ref().map(|d| d.map(f)),

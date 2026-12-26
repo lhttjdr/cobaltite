@@ -582,6 +582,74 @@ impl Lowerer<'_> {
         Some(std::iter::once(query).chain(d.child_named("moreQueries")).collect())
     }
 
+    /// INIT of the SQL directive of OpenESQL: "Generates a CONNECT statement in shared mode", to the data source of DB with
+    /// the login of PASS (ibk1742952485065, njx1742952484881, kwt1742952485167 of Visual COBOL 12.0), at the start of the
+    /// program, which has to "check SQLCODE immediately on startup" (hqm1742952528237). "INIT is ignored when used within an
+    /// OO program"; a program in another one is no start of its own.
+    pub fn connects_at_start(&mut self, division: &Rc<Tree>) {
+        let is_program = self.outer.is_none() && crate::objects::unit_node(&self.program.node).is_none();
+        if self.oracle.is_some() || !is_program || !self.open_esql.is_some_and(|o| o.init) {
+            return;
+        }
+        let no = |why: &str| format!("not supported: INIT of the SQL directive, {why}");
+        let login = self.program.settings.sql_login.clone();
+        let mut entries = Vec::new();
+        crate::environment::all_below(division, "entryStatement", &mut entries);
+        let wrong = match (&login.source, &login.login) {
+            (None, _) => Some(no("which connects at the start, without DB: \"At run time, DB is required when you set SQL(INIT)\" (njx1742952484881 of Visual COBOL 12.0)")),
+            (_, Some(p)) if p.to_ascii_uppercase().starts_with("MFV_") => {
+                Some(no("with PASS=MFV_..., the name of a secret of the Vault Facility of Enterprise Server (kwt1742952485167 of Visual COBOL 12.0), which there is not here"))
+            }
+            _ if !entries.is_empty() => {
+                let place = no("in a program with ENTRY, as no page of OpenESQL says whether it connects at each start of the program (ibk1742952485065 of Visual COBOL 12.0)");
+                Some(refused_at(registry().decide("USQ111", &self.program.settings.rules.unspecified), place))
+            }
+            _ => None,
+        };
+        if let Some(text) = wrong {
+            return self.fail(Error { position: position(division), text });
+        }
+        // A value with a character which is special in a connection string is in braces ("SQLDriverConnect", ODBC 3 reference).
+        let attribute = |v: &str| if v.contains(|c: char| "[]{}(),;?*=!@".contains(c)) { format!("{{{}}}", v.replace('}', "}}")) } else { v.to_string() };
+        let mut connection = format!("DSN={}", attribute(login.source.as_deref().unwrap_or_default()));
+        match login.login.as_deref().map(|l| l.split_once('.').map_or((None, l), |(user, password)| (Some(user), password))) {
+            Some((Some(user), password)) => connection.push_str(&format!(";UID={};PWD={}", attribute(user), attribute(password))),
+            Some((None, password)) => connection.push_str(&format!(";PWD={}", attribute(password))),
+            None => {}
+        }
+        let statement = Sql {
+            text: format!("CONNECT USING '{}'", connection.replace('\'', "''")),
+            action: SqlAction::Execute,
+            uses: Vec::new(),
+            into: Vec::new(),
+            rows: None,
+            describes: None,
+            through: None,
+            // None of the steps of the program.
+            step: self.program.flow.steps.len(),
+            at: None,
+            oracle: None,
+            open_esql: self.open_esql,
+            error_map: self.error_map.clone(),
+            init: true,
+            describes_ansi: None,
+            using_ansi: None,
+            into_ansi: None,
+            describes_oracle: None,
+            using_oracle: None,
+            into_oracle: None,
+            context: None,
+            source: None,
+            refused_by_database: None,
+            for_the_database: None,
+            encoding: self.source_encoding(),
+            bytes_not_known: None,
+            codes: Codes::default(),
+            unspecified: sql_levels(&self.program.settings.rules.unspecified),
+        };
+        self.add(Operation::Sql(Box::new(statement)), division);
+    }
+
     pub fn sql(&mut self, exec: &Rc<Tree>, context: Context) -> Result<()> {
         let s = statement(exec)?;
         // USING before INTO is the order of Pro*COBOL in EXECUTE (10-17), and only Pro*COBOL has INTO in
@@ -974,6 +1042,7 @@ impl Lowerer<'_> {
                 oracle,
                 open_esql: self.open_esql,
                 error_map: self.error_map.clone(),
+                init: false,
                 describes_ansi,
                 using_ansi,
                 into_ansi,
@@ -1291,6 +1360,8 @@ impl Lowerer<'_> {
         let kind = s.name().unwrap_or_default();
         let tables = |all: &[Host]| all.iter().filter(|h| h.occurs.is_some()).count();
         let (used, set) = (tables(uses), tables(into));
+        // EXECSP is an alternative to CALL, with the same FOR (gmc1742952483983 of Visual COBOL 12.0).
+        let is_call = self.open_esql.is_some() && ["callStatement", "execspStatement"].contains(&kind);
         let is_values = kind == "insertStatement" && self.oracle.is_some() && has_below(s, "insertValues") && !s.has_child("insertRows");
         if set > 0 {
             match () {
@@ -1306,11 +1377,11 @@ impl Lowerer<'_> {
                 // A CALL of OpenESQL with tables calls the procedure as if once for each of their rows; one
                 // passed as a table makes all others tables of as many elements (ストアド プロシージャおよび
                 // 結果セットの操作, BKDBDBESQLS017 of Visual COBOL 11.0).
-                _ if kind == "callStatement" && self.open_esql.is_some() && into.is_empty() && used != uses.len() => {
+                _ if is_call && into.is_empty() && used != uses.len() => {
                     let why = "one argument which is a table makes all others tables of as many elements (Visual COBOL 11.0, ストアド プロシージャおよび結果セットの操作)";
                     return no(&format!("only some of its host variables are tables, but {why}"));
                 }
-                _ if kind == "callStatement" && self.open_esql.is_some() && into.is_empty() => {}
+                _ if is_call && into.is_empty() => {}
                 // The tables of OPEN are those of USING (G 9-21).
                 _ if !["insertStatement", "updateStatement", "deleteStatement", "executeStatement", "openStatement", "allocateHostStatement", "freeHostStatement"].contains(&kind) => return no("it has tables"),
                 _ if !into.is_empty() => return no("it has tables"),
@@ -2228,6 +2299,11 @@ impl Lowerer<'_> {
                 if let Some(more) = &more {
                     self.hosts(more, false, &mut uses, &mut into)?;
                 }
+                // The result of a stored procedure of OpenESQL, `:R = CALL P` and `EXECSP :R = P`, after the others: CLOSE
+                // gives it, as it does the parameters which come back (OPEN, HRDBRHESQL0L of Visual COBOL 11.0).
+                if self.open_esql.is_some() && (query.has_child("callStatement") || query.has_child("execspStatement")) {
+                    uses.append(&mut into);
+                }
                 if uses.iter().any(|h| h.occurs.is_some()) {
                     return error(d, format!("not supported: the cursor {name}, as it has tables"));
                 }
@@ -2473,6 +2549,11 @@ impl Lowerer<'_> {
         let Definition::Item(id) = item.definition else { return Ok(None) };
         let Some((_, l)) = self.around(item.program) else { return Ok(None) };
         let items = &l.program.items;
+        // SQL TYPE IS ROWID of DB2 ECM makes a length item and the text too, "Valid for DB2 ECM but only for DB2 for z/OS
+        // servers", which are not run here; with OpenESQL its declaration is refused (`DataBuilder::sql_type`) (ROWID SQL Type, rno1742952542912, and ROWID Data Type, eqd1742952542107, of Visual COBOL 12.0).
+        if sql_type_of(&items[id].node).as_deref() == Some("ROWID") {
+            return error(name, format!("not supported: {}, which is SQL TYPE IS ROWID, as it is for DB2 ECM with servers of DB2 for z/OS only (rno1742952542912, eqd1742952542107 of Visual COBOL 12.0)", text_of(name)));
+        }
         // SQL TYPE IS VARBINARY(n) and LONG-VARBINARY(n) of OpenESQL make a length item and the data, and VARBINARY a
         // redefinition of the data besides (GUID-B5BE97B5, GUID-03F56450 of Visual COBOL 11.0): a VARCHAR of bytes,
         // whose host variable is `binary` (`is_sql_binary`).
@@ -3240,11 +3321,14 @@ struct Expanded {
 /// Whether an item is declared `SQL TYPE IS BINARY(n)`, `VARBINARY(n)` or `LONG-VARBINARY(n)` (BINARY SQL 型,
 /// VARBINARY SQL 型 and LONG-VARBINARY SQL 型, GUID-77D1F850, GUID-B5BE97B5, GUID-03F56450 of Visual COBOL 11.0).
 fn is_sql_binary(node: &Rc<Tree>) -> bool {
-    node.child_named("usageClause").is_some_and(|c| {
-        let words = upper(&c);
-        let words = words.split(|ch: char| ch.is_whitespace() || ch == '(').filter(|w| *w != "IS").collect::<Vec<_>>();
-        words.windows(3).any(|w| w[..2] == ["SQL", "TYPE"] && ["BINARY", "VARBINARY", "LONG-VARBINARY"].contains(&w[2]))
-    })
+    sql_type_of(node).is_some_and(|t| ["BINARY", "VARBINARY", "LONG-VARBINARY"].contains(&t.as_str()))
+}
+
+/// The word after `SQL TYPE IS` in the declaration of an item, upper case.
+fn sql_type_of(node: &Rc<Tree>) -> Option<String> {
+    let words = upper(&*node.child_named("usageClause")?);
+    let words: Vec<&str> = words.split(|ch: char| ch.is_whitespace() || ch == '(').filter(|w| !w.is_empty() && *w != "IS").collect();
+    words.windows(3).find(|w| w[..2] == ["SQL", "TYPE"]).map(|w| w[2].to_string())
 }
 
 /// Whether a host variable is after INTO of FETCH or of a singleton SELECT.

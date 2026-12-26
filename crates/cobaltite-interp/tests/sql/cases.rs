@@ -7519,6 +7519,59 @@ fn host_tables_in_open_of_open_esql_usq090() {
     check_open_esql(&toml, "MOVE 'SELECT NAME FROM T WHERE K = ?' TO Q. SQL{PREPARE S1 FROM :Q} SQL{DECLARE C1 CURSOR FOR S1} SQL{OPEN C1 USING :N} SQL{FETCH C1 INTO :NAME} DISPLAY NAME.", "B    \n");
 }
 
+/// SQL TYPE IS BINARY(n) and VARBINARY(n) are sent as their bytes, also where the source is in Shift_JIS: "OpenESQL does not
+/// perform data conversion" (Fixed-length Binary Strings, tkm1742952540666, and Variable-length Binary Strings,
+/// tvg1742952540748, of Visual COBOL 12.0), so that no code page is needed and no NUL ends them. NULL by the indicator has no
+/// data, so its length item may hold anything.
+#[test]
+fn binary_host_variables_by_their_bytes_tkm1742952540666_tvg1742952540748() {
+    let data = "01 BIN USAGE IS SQL TYPE IS BINARY(4). 01 VB SQL TYPE IS VARBINARY(6). 01 DT PIC";
+    let toml = answer("INSERT INTO T VALUES (:BIN, :VB)", "with = { BIN = { hex = \"82A00042\" }, VB = { hex = \"83BF20\" } }\nsqlcode = 0")
+        + &answer("UPDATE T SET A = ...", "with = { VB = { null = true } }\nsqlcode = 0");
+    let procedure = "MOVE X\"82A00042\" TO BIN. MOVE 3 TO VB-LEN. MOVE X\"83BF20\" TO VB-VAL. SQL{INSERT INTO T VALUES (:BIN, :VB)} DISPLAY SQLCODE.
+        MOVE -1 TO I. MOVE 999 TO VB-LEN. SQL{UPDATE T SET A = :VB:I} DISPLAY SQLCODE.
+        MOVE 0 TO I. SQL{UPDATE T SET A = :VB:I} DISPLAY 'AFTER'.";
+    let program = source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA).replace("01 DT PIC", data);
+    let expected = ("+0000000000\n+0000000000\n".to_string(), Err("the length of VB is not from 0 to 6".to_string()));
+    let run = || {
+        let (out, result, _) = open_esql(|| outcome(&toml, &program));
+        (out, result)
+    };
+    assert_eq!(run(), expected);
+    assert_eq!(shift_jis(run), expected);
+}
+
+/// A group of two items at level 49 is the third form for VARBINARY (varbin-field3, Variable-length Binary Strings,
+/// tvg1742952540748 of Visual COBOL 12.0, GUID-F8175EF7 of 11.0): it gets the bytes of a binary column as they are, their number
+/// in the length item, and the rest "is padded with null (x"00") bytes". Of another precompiler no page here has it.
+#[test]
+fn level_49_group_gets_a_binary_column_tvg1742952540748() {
+    let toml = answer("SELECT A INTO :V FROM T", "rows = [[{ hex = \"4100FF\" }]]");
+    let procedure = "MOVE ALL 'Q' TO V-T. SQL{SELECT A INTO :V FROM T} MOVE V-L TO C. DISPLAY C.
+        IF V-T(1:3) = X\"4100FF\" AND V-T(4:17) = LOW-VALUES DISPLAY 'FILLED' END-IF.";
+    let program = source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA);
+    let (out, result, _) = open_esql(|| outcome(&toml, &program));
+    assert_eq!((out.as_str(), result), ("    3\nFILLED\n", Ok(0)));
+    fails(&toml, procedure, "in the description of the input, :V needs a text");
+}
+
+/// SQL TYPE IS ROWID is "Valid for DB2 ECM but only for DB2 for z/OS servers" (ROWID SQL Type, rno1742952542912, and ROWID Data
+/// Type, eqd1742952542107, of Visual COBOL 12.0): with OpenESQL its declaration is refused, and in a program of Micro Focus
+/// without OpenESQL its use as a host variable, while the group of HV-LEN and HV-TEXT is there.
+#[test]
+fn rowid_of_db2_ecm_rno1742952542912_eqd1742952542107() {
+    let program = |procedure: &str| source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA).replace("01 DT PIC", "01 R1 SQL TYPE IS ROWID. 01 DT PIC");
+    let refused = |source: String| lowered(&source).map(|_| ()).unwrap_err();
+    let errors = open_esql(|| refused(program("DISPLAY 'A'.")));
+    assert!(errors.iter().any(|e| e.contains("not supported: SQL TYPE IS ROWID with OpenESQL, as it is valid for DB2 ECM only")), "{errors:?}");
+    MICRO_FOCUS.with(|m| m.set(true));
+    let errors = refused(program("SQL{SELECT A INTO :R1 FROM T}."));
+    let (out, result, _) = outcome("", &program("MOVE 2 TO R1-LEN. MOVE 'AB' TO R1-TEXT. MOVE FUNCTION LENGTH(R1) TO C. DISPLAY R1-TEXT(1:R1-LEN) C."));
+    MICRO_FOCUS.with(|m| m.set(false));
+    assert!(errors.iter().any(|e| e.contains("R1, which is SQL TYPE IS ROWID, as it is for DB2 ECM with servers of DB2 for z/OS only")), "{errors:?}");
+    assert_eq!((out.starts_with("AB"), out.trim_end().ends_with("42"), result), (true, true, Ok(0)), "{out}");
+}
+
 /// SQL TYPE IS VARBINARY(n) makes NAME-LEN PIC S9(4) COMP-5, NAME-VAL PIC X(n) and NAME-TEXT REDEFINES NAME-VAL (VARBINARY
 /// SQL 型, GUID-B5BE97B5 of Visual COBOL 11.0, poo1742952542995 of 12.0), LONG-VARBINARY(n) NAME-LEN PIC S9(9) COMP-5 and
 /// NAME-VAL PIC X(n) (GUID-03F56450, pbd1742952543102). As a host variable it gets the bytes as they are, the rest of the data
@@ -8207,8 +8260,8 @@ fn refused_with_directive(directive: &str, procedure: &str) -> Vec<String> {
 /// - GEN-CC2, GEN-CLASS-VAR, IGNORE-NESTED, JIT, PRE, OPTPER (GUID-0891C8D3, GUID-8D21CEC7, HRDBRHSQLO0O,
 ///   HRDBRHSQLO16, HRDBRHSQLO0X, GUID-5F42D98C): the code which the precompiler makes.
 /// - GEN-INIT-FLAG (HRDBRHSQLO0N): refused; NOGEN-SQLCA, the default. GEN-SQLCA: see `gen_sqlca_of_open_esql_guid_f3afccf2`.
-/// - IGNORESCHEMAERRORS (GUID-5F8603A6), with CHECK at compile time; INIT=PROT (HRDBRHSQLO0P); INIT refused, and so are
-///   INIT=S and INIT=X, which are values of the INIT of the Db2 preprocessor (pev1742952501134), not of OpenESQL.
+/// - IGNORESCHEMAERRORS (GUID-5F8603A6), with CHECK at compile time; INIT=PROT (HRDBRHSQLO0P); INIT is in
+///   `init_with_answers_ibk1742952485065`; INIT=S and INIT=X are refused, which are values of the INIT of the Db2 preprocessor (pev1742952501134), not of OpenESQL.
 /// - JNDI, JNDIENC: only for DBMAN=JDBC (GUID-32A34C25).
 /// - MARS, PARAMARRAY, RESULTARRAY (HRDBRHSQLO17, HRDBRHSQLO0V, HRDBRHSQLO10); ODBCVER=20 (GUID-0D50DB78);
 ///   OPTIMIZECURSORS=YES (GUID-9800783A); OPTION (GUID-B3314EA8); QUALFIX (GUID-A06C691A); SAVE-RETURN-CODE
@@ -8248,7 +8301,6 @@ fn other_options_of_open_esql() {
         ("SQL(CONCAT=124)", "do not tell what the character then becomes"),
         ("SQL(NOT=94)", "do not tell what the character then becomes"),
         ("SQL(GEN-INIT-FLAG)", "neither the picture nor the values of SQL-INIT-FLAG"),
-        ("SQL(INIT)", "connects at the start"),
         ("SQL(INIT=S)", "values of the INIT of the Db2 preprocessor (pev1742952501134)"),
         ("SQL(INIT=X)", "values of the INIT of the Db2 preprocessor (pev1742952501134)"),
         ("SQL(JNDI=ORG.OSJAVA.SJ.SIMPLECONTEXTFACTORY)", "only for DBMAN=JDBC"),
@@ -9829,9 +9881,8 @@ fn open_esql_through_odbc_without_a_driver_bcj1764777205979() {
     // ALLOWNULLCHAR with PostgreSQL, which does not take NUL in CHAR (HRDBRHSQLO04).
     let (_, result) = with_sql_directive("SQL(ALLOWNULLCHAR)", toml, "SQL{DELETE FROM T}.");
     assert!(result.as_ref().unwrap_err().contains("not supported: ALLOWNULLCHAR with kind = \"postgresql\", as PostgreSQL does not take NUL in CHAR"), "{result:?}");
-    // INIT=PROT connects at the start (ibk1742952485065), which is not done with the database yet.
-    let (_, result) = with_sql_directive("SQL(INIT=PROT DB=D)", toml, "SQL{DELETE FROM T}.");
-    assert!(result.as_ref().unwrap_err().contains("not supported with a database through ODBC yet: INIT=PROT or INIT=P"), "{result:?}");
+    // INIT=PROT makes "exit handling code only", and no connection (ibk1742952485065).
+    assert_eq!(with_sql_directive("SQL(INIT=PROT DB=D)", toml, "SQL{DELETE FROM T} DISPLAY SQLCODE."), ("-0000019701\n".into(), Ok(0)));
     // Not done with the database yet, and refused before the driver (input.md, "What runs through
     // ODBC"): AT. PREPARE INTO, which needs a connection, is -19701 without one.
     let (_, result) = run("SQL{AT C2 DELETE FROM T}.");
@@ -10099,8 +10150,6 @@ fn get_diagnostics_without_a_connection_through_odbc_ykl1742952515265() {
         let failed = result.unwrap_err();
         assert!(failed.starts_with(&expected), "{statement}: {failed}");
     }
-    let (_, result) = with_sql_directive("SQL(INIT=PROT DB=D)", toml, "SQL{GET DIAGNOSTICS :N = NUMBER}.");
-    assert!(result.as_ref().unwrap_err().contains(&format!("{yet}INIT=PROT or INIT=P")), "{result:?}");
 }
 
 /// SET OPTION and SET of a host variable with a connection. LOGINTIME before CONNECT is taken by the driver, and QUERYTIME 1
@@ -10740,7 +10789,6 @@ fn not_done_through_odbc_yet_hrdbrhsqlo0b() {
         ("SQL{WITH X AS (SELECT 1 AS K) SELECT K INTO :N FROM X}.", "INTO other than that of SELECT INTO"),
         ("SQL{DECLARE C9 CURSOR FOR (SELECT 1)} SQL{OPEN C9}.", "a cursor of other than a query"),
         ("SQL{SYNCPOINT}.", "this statement"),
-        ("SQL{CALL P(:N)}.", "this statement"),
         ("SQL{DISCONNECT ALL}.", "this statement"),
         ("SQL{PREPARE S1 FROM 'COMMIT'}.", "PREPARE of a statement which begins with COMMIT"),
         ("SQL{EXECUTE IMMEDIATE 'CALL P()'}.", "EXECUTE IMMEDIATE of a statement which begins with CALL"),
@@ -12215,8 +12263,6 @@ fn host_tables_through_odbc_hrdbrhesql0k() {
         .unwrap_err();
         assert!(failed.contains("not supported: an error of the driver (SQLSTATE 23505") && failed.contains("for the set 2 of 3 of the elements of the host tables") && failed.ends_with(&unspecified_text("USQ087", level)), "{failed}");
     }
-    let failed = refused("SQL{CALL P(:NUMS, :NAMES)}", None);
-    assert!(failed.contains("not supported with a database through ODBC yet: host tables other than those of INSERT, a searched UPDATE or DELETE, SELECT INTO, FETCH NEXT and EXECUTE"), "{failed}");
 }
 
 /// EXECUTE of a prepared INSERT, UPDATE or DELETE with host tables in USING through ODBC: executed once
@@ -12345,6 +12391,74 @@ fn hexadecimal_floating_point_through_odbc_uie1742952528511() {
     let source = source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA).replace("01 C PIC -(4)9.", &format!("01 C PIC -(4)9. {cs} 01 F1 COMP-1."));
     let (out, result, _) = open_esql(|| outcome(&toml, &source));
     assert_eq!((out.as_str(), result), ("+0000000000\n+0000000000\n+0001\n+0000\n+0001\n", Ok(0)));
+}
+
+/// A group of two items at level 49, the third form for VARBINARY (tvg1742952540748 of Visual COBOL 12.0), through ODBC: a binary
+/// column comes into it as its bytes, filled with x"00", and one which is longer is cut with SQLWARN1, +1 and 01004, of which the
+/// page says "if SQLSTATE returns a 01004 error (data truncated), we recommend that you try SQL TYPE IS VARBINARY". It is sent as
+/// text, as it is the form for VARCHAR too (xmk1742952487196). The page names what lets data into binary columns: "Use dynamic SQL
+/// statements", "Compile your application with the ALLOWNULLCHAR directive", "Use SQL TYPE host variables". So bytes which are no
+/// text go as they are from USING of EXECUTE and OPEN and with ALLOWNULLCHAR (kind = "db2" here, as PostgreSQL takes no NUL in
+/// CHAR), and are the point USQ110 in another static statement, which names the three. The bytes of SQL TYPE IS VARBINARY(n) reach
+/// the driver where the source is in Shift_JIS, and NULL does whatever the length item holds.
+#[test]
+fn level_49_group_through_odbc_tvg1742952540748() {
+    let Some(c) = odbc_connection("level_49_group_through_odbc_tvg1742952540748") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let more = "01 VG. 49 VG-L PIC S9(4) COMP-5. 49 VG-T PIC X(4). 01 VB SQL TYPE IS VARBINARY(6).";
+    let table = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{CREATE TEMPORARY TABLE CBL_ODBC_G (K INTEGER, B BYTEA, T VARCHAR(10))}
+        SQL{INSERT INTO CBL_ODBC_G VALUES (1, DECODE('41FF', 'hex'), NULL)} SQL{INSERT INTO CBL_ODBC_G VALUES (2, DECODE('414243444546', 'hex'), NULL)}";
+    let procedure = format!(
+        "{table}
+        MOVE ALL 'Q' TO VG-T. SQL{{SELECT B INTO :VG FROM CBL_ODBC_G WHERE K = 1}} MOVE VG-L TO C. DISPLAY SQLCODE C.
+        IF VG-T = X\"41FF0000\" DISPLAY 'FILLED' END-IF.
+        SQL{{SELECT B INTO :VG FROM CBL_ODBC_G WHERE K = 2}} MOVE VG-L TO C. DISPLAY SQLCODE ' ' SQLSTATE ' ' SQLWARN1 C ' ' VG-T.
+        MOVE 2 TO VG-L. MOVE 'XY' TO VG-T. SQL{{INSERT INTO CBL_ODBC_G VALUES (3, NULL, :VG)}}
+        SQL{{SELECT T INTO :NAME FROM CBL_ODBC_G WHERE K = 3}} DISPLAY NAME.
+        MOVE 2 TO VB-LEN. MOVE X\"82A0\" TO VB-VAL. SQL{{INSERT INTO CBL_ODBC_G VALUES (4, :VB, NULL)}}
+        SQL{{SELECT ENCODE(B, 'hex') INTO :NAME FROM CBL_ODBC_G WHERE K = 4}} DISPLAY NAME.
+        MOVE -1 TO I. MOVE 999 TO VB-LEN. SQL{{INSERT INTO CBL_ODBC_G VALUES (5, :VB:I, NULL)}} DISPLAY SQLCODE.
+        MOVE 'INSERT INTO CBL_ODBC_G VALUES (6, ?, NULL)' TO Q. SQL{{PREPARE S1 FROM :Q}}
+        MOVE 2 TO VG-L. MOVE X\"00FF\" TO VG-T. SQL{{EXECUTE S1 USING :VG}} DISPLAY SQLCODE.
+        SQL{{SELECT ENCODE(B, 'hex') INTO :NAME FROM CBL_ODBC_G WHERE K = 6}} DISPLAY NAME.
+        MOVE 'SELECT K FROM CBL_ODBC_G WHERE B = ?' TO Q. SQL{{PREPARE S2 FROM :Q}} SQL{{DECLARE C1 CURSOR FOR S2}}
+        SQL{{OPEN C1 USING :VG}} SQL{{FETCH C1 INTO :N}} DISPLAY SQLCODE ' ' N. SQL{{CLOSE C1}}
+        SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+    );
+    let expected: (String, Result<i32, String>) =
+        ("+0000000000    2\nFILLED\n+0000000001 01004 W    4 ABCD\nXY   \n82a0 \n+0000000000\n+0000000000\n00ff \n+0000000000 +0006\n".into(), Ok(0));
+    assert_eq!(odbc_with_data("SQL", more, &toml, &procedure), expected);
+    assert_eq!(shift_jis(|| odbc_with_data("SQL", more, &toml, &procedure)), expected);
+    // Text of Shift_JIS goes as its bytes to a binary column only: of a VARCHAR column the code page is not known.
+    let of_shift_jis = |column: &str| {
+        shift_jis(|| {
+            let procedure = format!(
+                "{table} MOVE 'INSERT INTO CBL_ODBC_G (K, {column}) VALUES (8, ?)' TO Q. SQL{{PREPARE S1 FROM :Q}} MOVE 2 TO VG-L. MOVE X\"82A0\" TO VG-T.
+                SQL{{EXECUTE S1 USING :VG}} DISPLAY SQLCODE. SQL{{SELECT ENCODE(B, 'hex') INTO :NAME FROM CBL_ODBC_G WHERE K = 8}} DISPLAY NAME. SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+            );
+            odbc_with_data("SQL", more, &toml, &procedure)
+        })
+    };
+    assert_eq!(of_shift_jis("B"), ("+0000000000\n82a0 \n".into(), Ok(0)));
+    let (out, result) = of_shift_jis("T");
+    let failed = result.unwrap_err();
+    assert!(out.is_empty() && failed.contains("not supported: characters other than ASCII in VG, as the source is in Shift_JIS"), "{out}{failed}");
+    let nulls = format!(
+        "{table} MOVE 2 TO VG-L. MOVE X\"4100\" TO VG-T. SQL{{INSERT INTO CBL_ODBC_G VALUES (7, :VG, NULL)}} DISPLAY SQLCODE.
+        SQL{{SELECT ENCODE(B, 'hex') INTO :NAME FROM CBL_ODBC_G WHERE K = 7}} DISPLAY NAME. SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+    );
+    assert_eq!(odbc_with_data("SQL(ALLOWNULLCHAR)", more, &toml.replace("postgresql", "db2"), &nulls), ("+0000000000\n4100 \n".into(), Ok(0)));
+    for (bytes, level) in [("4100", None), ("41FF", None), ("4100", Some("USQ110=unguaranteed"))] {
+        let run = || odbc_with_data("SQL", more, &toml, &format!("{table} MOVE 2 TO VG-L. MOVE X\"{bytes}\" TO VG-T. SQL{{INSERT INTO CBL_ODBC_G VALUES (6, NULL, :VG)}} DISPLAY 'AFTER'."));
+        let (out, result) = match level {
+            Some(l) => with_unspecified(l, run),
+            None => run(),
+        };
+        let failed = result.unwrap_err();
+        assert!(out.is_empty() && failed.contains(&format!("not supported: the bytes X'{bytes}' of VG, a group of two items at level 49, in a static statement")) && failed.ends_with(&unspecified_text("USQ110", level)), "{out}{failed}");
+        assert!(failed.contains("by dynamic SQL statements, the directive SQL(ALLOWNULLCHAR) and SQL TYPE host variables"), "{failed}");
+    }
 }
 
 /// SQL TYPE IS VARBINARY(n) through ODBC goes to the driver as SQL_VARBINARY with the bytes which its length item tells, as
@@ -12848,6 +12962,621 @@ fn host_variables_in_from_of_update_hrdbrhesql11() {
             assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)), "{sql}");
             assert_eq!(d.statements()[0].text, sql);
             assert_eq!(d.statements()[0].values, values, "{sql}");
+        }
+    }
+}
+
+/// CLOSE of the cursor of a stored procedure gives the result and the parameters which come back: "the output host variables"
+/// of one which is called with OPEN, which has a return value or output parameters and returns a result set, are updated when
+/// the cursor is closed (restriction of OPEN, HRDBRHESQL0L of Visual COBOL 11.0; BKDBDBESQLS017). `sets` of the answer of CLOSE
+/// has them, and the host variable of the result is not read by OPEN: it has no value here. For CLOSE of another cursor
+/// `sets` is refused.
+#[test]
+fn close_of_a_procedure_gives_what_comes_back_hrdbrhesql0l() {
+    let toml = answer(":NAME = CALL P(:N OUT)", "rows = [[\"A\"]]") + &answer("CLOSE C1", "sqlcode = 0\nsets = { N = 7, NAME = \"R1\" }");
+    let procedure = "SQL{DECLARE C1 CURSOR FOR :NAME = CALL P(:N OUT)} MOVE 1 TO N. SQL{OPEN C1} DISPLAY SQLCODE ' ' N.
+        SQL{FETCH C1 INTO :Q} DISPLAY Q(1:1) N. SQL{CLOSE C1} DISPLAY SQLCODE ' ' N ' ' NAME.";
+    check_open_esql(&toml, procedure, "+0000000000 +0001\nA+0001\n+0000000000 +0007 R1   \n");
+    let execsp = answer("EXECSP :NAME = P :N OUTPUT", "rows = [[\"A\"]]") + &answer("CLOSE C1", "sqlcode = 0\nsets = { NAME = \"R2\" }");
+    check_open_esql(&execsp, "SQL{DECLARE C1 CURSOR FOR EXECSP :NAME = P :N OUTPUT} MOVE 1 TO N. SQL{OPEN C1} SQL{CLOSE C1} DISPLAY N NAME.", "+0001R2   \n");
+    let query = answer("SELECT A FROM T", "rows = [[\"A\"]]") + &answer("CLOSE C1", "sqlcode = 0\nsets = { N = 7 }");
+    let source = source("SQL{DECLARE C1 CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{CLOSE C1} DISPLAY 'AFTER'.").replace(SQLCA, OPEN_ESQL_SQLCA);
+    let (out, result, _) = open_esql(|| outcome(&query, &source));
+    let failed = result.unwrap_err();
+    assert!(out.is_empty() && failed.contains("has `sets`, which is only for CALL: CLOSE C1"), "{out}{failed}");
+}
+
+/// INIT connects at the start of the program to the data source of DB with the login of PASS, "userid.password" (INIT,
+/// ibk1742952485065; DB, njx1742952484881; PASS, kwt1742952485167 of Visual COBOL 12.0), and the program checks "SQLCODE
+/// immediately on startup": the answer is that of the CONNECT. A program in another one is no start of its own. Refused before
+/// anything runs: INIT without DB, which "is required when you set SQL(INIT)", and the name of a secret of the vault of
+/// Enterprise Server as PASS.
+#[test]
+fn init_with_answers_ibk1742952485065() {
+    for (directive, connect) in [
+        ("SQL(INIT DB=MyDsn PASS=Me.Secret)", "DSN=MyDsn;UID=Me;PWD=Secret"),
+        ("SQL(INIT DB=D PASS=Secret)", "DSN=D;PWD=Secret"),
+        ("SQL(INIT DB=D PASS=Me.a@b)", "DSN=D;UID=Me;PWD={a@b}"),
+        ("SQL(INIT DB=D)", "DSN=D"),
+    ] {
+        for (code, shown) in [("0", "+0000000000\n"), ("-1", "-0000000001\n")] {
+            let toml = answer(&format!("CONNECT USING '{connect}'"), &format!("sqlcode = {code}"));
+            assert_eq!(with_sql_directive(directive, &toml, "DISPLAY SQLCODE."), (shown.into(), Ok(0)), "{directive}");
+        }
+    }
+    let nested = format!(
+        "$SET SQL(INIT DB=D)\n{} STOP RUN. IDENTIFICATION DIVISION. PROGRAM-ID. INNER. PROCEDURE DIVISION. DISPLAY 'INNER'. GOBACK. END PROGRAM INNER. END PROGRAM P.",
+        source("CALL 'INNER'. CALL 'INNER'. DISPLAY SQLCODE.").replace(SQLCA, OPEN_ESQL_SQLCA)
+    );
+    MICRO_FOCUS.with(|m| m.set(true));
+    let (out, result, _) = outcome(&answer("CONNECT USING 'DSN=D'", "sqlcode = 0"), &nested);
+    MICRO_FOCUS.with(|m| m.set(false));
+    assert_eq!((out.as_str(), result), ("INNER\nINNER\n+0000000000\n", Ok(0)));
+    for (directive, why) in [
+        ("SQL(INIT)", "not supported: INIT of the SQL directive, which connects at the start, without DB: \"At run time, DB is required when you set SQL(INIT)\" (njx1742952484881"),
+        ("SQL(INIT DB=D PASS=MFV_LOGIN)", "not supported: INIT of the SQL directive, with PASS=MFV_..., the name of a secret of the Vault Facility of Enterprise Server (kwt1742952485167"),
+    ] {
+        let errors = refused_with_directive(directive, "DISPLAY 'BEFORE'.");
+        assert!(errors.iter().any(|e| e.contains(why)), "{directive}: {errors:?}");
+    }
+}
+
+/// The point USQ111, at the default and at unguaranteed: INIT is for "the first SQL program executed in a run unit" (INIT,
+/// ibk1742952485065 of Visual COBOL 12.0), and no page says what the connection is in a program with INIT which starts after a
+/// statement of EXEC SQL ran, nor whether one with ENTRY connects at each start. The first is refused where the program starts,
+/// before a statement of it is executed; the second before anything runs.
+#[test]
+fn init_in_a_later_program_usq111_ibk1742952485065() {
+    let data = format!("DATA DIVISION. WORKING-STORAGE SECTION.\n{OPEN_ESQL_SQLCA}\n");
+    let two = format!(
+        "$SET SQL(INIT DB=D)\nIDENTIFICATION DIVISION. PROGRAM-ID. M. {data} PROCEDURE DIVISION. DISPLAY 'M' SQLCODE. CALL 'O'. DISPLAY 'NOT HERE'. STOP RUN. END PROGRAM M.
+        IDENTIFICATION DIVISION. PROGRAM-ID. O. {data} PROCEDURE DIVISION. DISPLAY 'NOR HERE'. GOBACK. END PROGRAM O."
+    );
+    for level in [None, Some("USQ111=unguaranteed")] {
+        let run = || {
+            MICRO_FOCUS.with(|m| m.set(true));
+            let (out, result, _) = outcome(&answer("CONNECT USING 'DSN=D'", "sqlcode = 0"), &two);
+            MICRO_FOCUS.with(|m| m.set(false));
+            (out, result)
+        };
+        let (out, result) = match level {
+            Some(l) => with_unspecified(l, run),
+            None => run(),
+        };
+        assert_eq!(out, "M+0000000000\n");
+        let failed = result.unwrap_err();
+        assert!(failed.contains("not supported: INIT of the SQL directive in a program which starts after a statement of EXEC SQL was executed") && failed.ends_with(&unspecified_text("USQ111", level)), "{failed}");
+        let refused = || refused_with_directive("SQL(INIT DB=D)", "DISPLAY 'BEFORE'. GOBACK. ENTRY 'E2'. GOBACK.");
+        let errors = match level {
+            Some(l) => with_unspecified(l, refused),
+            None => refused(),
+        };
+        let why = "not supported: INIT of the SQL directive, in a program with ENTRY, as no page of OpenESQL says whether it connects at each start of the program";
+        assert!(errors.iter().any(|e| e.contains(why) && e.ends_with(&unspecified_text("USQ111", level))), "{errors:?}");
+    }
+}
+
+/// INIT through ODBC: the connection to the data source of DB (COBALTITE_ODBC_DSN, tools/odbc-test.sh) is there at the first
+/// statement (INIT, ibk1742952485065 of Visual COBOL 12.0). One which fails gives SQLCODE -1, "Autoconnect failure": "Programs
+/// which use SQL(INIT) need to check SQLCODE immediately on startup" (SQLCODE Values, hqm1742952528237), and the next statement
+/// is without a connection, -19701. The page gives no SQLSTATE for -1, so a program which reads it is refused there.
+#[test]
+fn init_through_odbc_hqm1742952528237() {
+    if odbc_connection("init_through_odbc_hqm1742952528237").is_none() {
+        return;
+    }
+    let dsn = std::env::var("COBALTITE_ODBC_DSN").expect("COBALTITE_ODBC_DSN, the data source of tools/odbc-test.sh");
+    let toml = "[database]\nkind = \"postgresql\"";
+    let right = format!("SQL(INIT DB={dsn} PASS=cobaltite.cobaltite)");
+    let wrong = format!("SQL(INIT DB={dsn} PASS=cobaltite.wrong)");
+    let select = "DISPLAY SQLCODE. SQL{SELECT 5 INTO :N} DISPLAY SQLCODE N. SQL{COMMIT} SQL{CONNECT RESET}.";
+    assert_eq!(with_sql_directive(&right, toml, select), ("+0000000000\n+0000000000+0005\n".into(), Ok(0)));
+    assert_eq!(with_sql_directive(&wrong, toml, "DISPLAY SQLCODE ' ' SQLERRMC(1:19)."), ("-0000000001 Autoconnect failure\n".into(), Ok(0)));
+    assert_eq!(with_sql_directive(&wrong, toml, "DISPLAY SQLCODE. SQL{DELETE FROM T} DISPLAY SQLCODE."), ("-0000000001\n-0000019701\n".into(), Ok(0)));
+    let (out, result) = with_sql_directive(&wrong, toml, "DISPLAY SQLSTATE.");
+    let failed = result.unwrap_err();
+    assert!(out.is_empty() && failed.contains("not supported: SQLSTATE after SQLCODE -1, \"Autoconnect failure\""), "{out}{failed}");
+    // Nor is the password in the message about a CONNECT of the program which the driver refuses.
+    for connect in ["USING 'DSN=@;UID=cobaltite;PWD=Secret9'", "TO '@' USER 'cobaltite.Secret9'"] {
+        let failed = with_sql_directive("SQL", toml, &format!("SQL{{CONNECT {}}} DISPLAY 'AFTER'.", connect.replace('@', &dsn))).1.unwrap_err();
+        assert!(failed.contains("not supported: a CONNECT which the driver refused") && failed.contains("***") && !failed.contains("Secret9"), "{failed}");
+    }
+}
+
+/// What a refusal after a stored procedure ran says of its changes: with AUTOCOMMIT "each SQL statement is treated as a separate
+/// transaction and is committed immediately upon execution" (HRDBRHSQLO06 of Visual COBOL 3.0).
+const PROCEDURE_STAYS: &str = "; the stored procedure has already run, and what it changed stays, as AUTOCOMMIT is on";
+const PROCEDURE_ROLLED_BACK: &str = "; the stored procedure has already run, and what it changed is rolled back, as AUTOCOMMIT is off, but for what it committed itself";
+
+/// A refusal after a stored procedure ran, of a CALL and of the CLOSE of its cursor, tells what becomes of its changes, and the
+/// table has them so: they stay with AUTOCOMMIT and are rolled back without (HRDBRHSQLO06). AUTOCOMMIT is not switched off for the
+/// CALL: a procedure of PostgreSQL which ends a transaction itself runs with it, and fails without it, with SQLSTATE 2D000
+/// ("Transaction Management", PostgreSQL documentation).
+#[test]
+fn changes_of_procedures_through_odbc_hrdbrhsqlo06() {
+    let Some(c) = odbc_connection("changes_of_procedures_through_odbc_hrdbrhsqlo06") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let connect = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}";
+    let dropped = "SQL{DROP TABLE IF EXISTS CBL_ODBC_AP} SQL{DROP FUNCTION IF EXISTS CBL_ODBC_S5}
+        SQL{DROP PROCEDURE IF EXISTS CBL_ODBC_P5} SQL{DROP PROCEDURE IF EXISTS CBL_ODBC_P6}";
+    let setup = format!(
+        "{connect} {dropped} SQL{{CREATE TABLE CBL_ODBC_AP (K NUMERIC)}}
+        SQL{{CREATE FUNCTION CBL_ODBC_S5(A NUMERIC) RETURNS SETOF NUMERIC LANGUAGE SQL AS 'INSERT INTO CBL_ODBC_AP VALUES (A), (A + 1) RETURNING K'}}
+        SQL{{CREATE PROCEDURE CBL_ODBC_P5(OUT A NUMERIC) LANGUAGE SQL AS 'INSERT INTO CBL_ODBC_AP VALUES (9) RETURNING CAST(NULL AS NUMERIC)'}}
+        SQL{{CREATE PROCEDURE CBL_ODBC_P6() LANGUAGE PLPGSQL AS 'BEGIN INSERT INTO CBL_ODBC_AP VALUES (100); COMMIT; END'}}
+        SQL{{COMMIT}} SQL{{CONNECT RESET}}."
+    );
+    assert_eq!(odbc_outcome(&toml, &setup, &c), (String::new(), Ok(0)));
+    let mut rows = 0;
+    for (directive, says) in [("SQL(NOAUTOCOMMIT)", PROCEDURE_ROLLED_BACK), ("SQL(AUTOCOMMIT)", PROCEDURE_STAYS)] {
+        for (statements, why, changed) in [
+            ("SQL{:N = CALL CBL_ODBC_S5(:I)}", unspecified_text("USQ112", None), 2),
+            ("SQL{CALL CBL_ODBC_P5(:N OUT)}", "NULL for :N, which has no indicator".to_string(), 1),
+            ("SQL{DECLARE C1 CURSOR FOR CALL CBL_ODBC_P5(:N OUT)} SQL{OPEN C1} SQL{CLOSE C1}", "NULL for :N, which has no indicator".to_string(), 1),
+        ] {
+            let (out, result) = with_sql_directive(directive, &toml, &format!("{connect} MOVE 5 TO I. {statements} DISPLAY 'AFTER'."));
+            let failed = result.unwrap_err();
+            // In autocommit mode the commit after OPEN may have closed the cursor, so that CLOSE is refused before it gives anything.
+            let (why, says) = match statements.contains("CLOSE C1") && says == PROCEDURE_STAYS {
+                true => ("not supported: CLOSE of the cursor C1, which is not open".to_string(), ": CLOSE C1"),
+                false => (why, says),
+            };
+            assert!(out.is_empty() && failed.contains(&why) && failed.ends_with(says), "{directive} {statements}: {out}{failed}");
+            rows += if directive == "SQL(AUTOCOMMIT)" { changed } else { 0 };
+            let count = format!("{connect} SQL{{SELECT COUNT(*) INTO :N FROM CBL_ODBC_AP}} DISPLAY N. SQL{{ROLLBACK}} SQL{{CONNECT RESET}}.");
+            assert_eq!(odbc_outcome(&toml, &count, &c), (format!("+{rows:04}\n"), Ok(0)), "{directive} {statements}");
+        }
+    }
+    let own = format!("{connect} SQL{{CALL CBL_ODBC_P6()}} DISPLAY SQLCODE ' ' SQLSTATE. SQL{{ROLLBACK}} SQL{{SELECT COUNT(*) INTO :N FROM CBL_ODBC_AP}} DISPLAY N. SQL{{ROLLBACK}}.");
+    let without = with_sql_directive("SQL(NOAUTOCOMMIT)", &toml, &own);
+    assert_eq!(without, (format!("-0000010000 2D000\n+{rows:04}\n"), Ok(0)));
+    let (out, result) = with_sql_directive("SQL(AUTOCOMMIT)", &toml, &format!("{connect} SQL{{CALL CBL_ODBC_P6()}} DISPLAY SQLCODE. SQL{{SELECT COUNT(*) INTO :N FROM CBL_ODBC_AP}} DISPLAY N."));
+    assert_eq!((out, result), (format!("+0000000000\n+{:04}\n", rows + 1), Ok(0)));
+    assert_eq!(odbc_outcome(&toml, &format!("{connect} {dropped} SQL{{COMMIT}} SQL{{CONNECT RESET}}."), &c), (String::new(), Ok(0)));
+}
+
+/// A group of two items at level 49 whose bytes are text goes as its bytes into a binary column too: "OpenESQL does not perform
+/// data conversion" (tvg1742952540748 of Visual COBOL 12.0). As text PostgreSQL would take `\x4142` as X'4142' and `a\134b` as
+/// three bytes ("Binary Data Types", PostgreSQL documentation). What the parameter is tells SQLDescribeParam, also for a static
+/// statement, which has the point USQ110 for a binary column; into a VARCHAR column the text goes as it is. Where the type is
+/// not known: `level_49_text_of_unknown_type_through_odbc_usq113_xmk1742952487196`.
+#[test]
+fn level_49_text_into_binary_columns_through_odbc_tvg1742952540748() {
+    let Some(c) = odbc_connection("level_49_text_into_binary_columns_through_odbc_tvg1742952540748") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let more = "01 VX. 49 VX-L PIC S9(4) COMP-5. 49 VX-T PIC X(8).";
+    let table = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{CREATE TEMPORARY TABLE CBL_ODBC_X (K INTEGER, B BYTEA, T VARCHAR(10))} MOVE 6 TO VX-L.";
+    let reads = "SQL{SELECT ENCODE(B, 'hex') INTO :Q FROM CBL_ODBC_X WHERE B IS NOT NULL} DISPLAY Q(1:14).
+        SQL{SELECT T INTO :Q FROM CBL_ODBC_X WHERE T IS NOT NULL} DISPLAY Q(1:7). SQL{SELECT COUNT(*) INTO :N FROM CBL_ODBC_X WHERE B = DECODE('5c7834313432', 'hex')} DISPLAY N.";
+    for (text, hex, own) in [("'\\x4142'", "5c7834313432", "+0001"), ("'a\\134b'", "615c31333462", "+0000"), ("X\"E38182E38184\"", "e38182e38184", "+0000"), ("'ABCDEF'", "414243444546", "+0000")] {
+        let procedure = format!(
+            "{table} MOVE {text} TO VX-T. MOVE 'INSERT INTO CBL_ODBC_X (K, B) VALUES (1, ?)' TO Q. SQL{{PREPARE S1 FROM :Q}} SQL{{EXECUTE S1 USING :VX}} DISPLAY SQLCODE.
+            MOVE 'INSERT INTO CBL_ODBC_X (K, T) VALUES (2, ?)' TO Q. SQL{{PREPARE S2 FROM :Q}} SQL{{EXECUTE S2 USING :VX}} DISPLAY SQLCODE.
+            SQL{{SELECT COUNT(*) INTO :N FROM CBL_ODBC_X WHERE T = :VX}} DISPLAY N. {reads} SQL{{DELETE FROM CBL_ODBC_X WHERE K = 2}}
+            SQL{{INSERT INTO CBL_ODBC_X (K, T) VALUES (3, :VX)}} DISPLAY SQLCODE. SQL{{SELECT COUNT(*) INTO :N FROM CBL_ODBC_X WHERE T = :VX}} DISPLAY N.
+            SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+        );
+        let written = if text.starts_with('X') { "あい" } else { text.trim_matches('\'') };
+        let (out, result) = odbc_with_data("SQL", more, &toml, &procedure);
+        let lines: Vec<&str> = out.lines().map(str::trim_end).collect();
+        assert_eq!(result, Ok(0), "{text}: {out}");
+        assert_eq!(lines[..4], ["+0000000000", "+0000000000", "+0001", hex], "{text}: {out}");
+        assert_eq!(lines[4], written, "{text}: {out}");
+        assert_eq!(lines[5..], [own, "+0000000000", "+0001"], "{text}: {out}");
+    }
+    // A static statement into the binary column: the point USQ110, for text which PostgreSQL would change, and for any text
+    // with another server.
+    let into = |text: &str, target: &str| format!("{table} MOVE {text} TO VX-T. SQL{{INSERT INTO {target} VALUES (1, :VX)}} DISPLAY 'AFTER'. SQL{{ROLLBACK}} SQL{{CONNECT RESET}}.");
+    for (kind, text, level) in [("postgresql", "'\\x4142'", None), ("postgresql", "'\\x4142'", Some("USQ110=unguaranteed")), ("db2", "'ABCDEF'", None)] {
+        let run = || odbc_with_data("SQL", more, &toml.replace("postgresql", kind), &into(text, "CBL_ODBC_X (K, B)"));
+        let (out, result) = match level {
+            Some(l) => with_unspecified(l, run),
+            None => run(),
+        };
+        let failed = result.unwrap_err();
+        assert!(out.is_empty() && failed.contains("in a static statement: they are for a binary column") && failed.ends_with(&unspecified_text("USQ110", level)), "{kind} {text}: {out}{failed}");
+    }
+}
+
+/// An error which the server has for a statement when it is asked for the type of a level 49 group is the error of the statement:
+/// the program gets SQLCODE -10000 (SQLCODE Values, hqm1742952528237 of Visual COBOL 12.0) and the SQLSTATE, WHENEVER SQLERROR
+/// acts (HRDBRHESQL12 of 11.0), and the program goes on, as with text for which the server is not asked ('ABCDEF'): a table which
+/// is not there, and a transaction which failed (25P02, with Protocol=7.4-0 of psqlODBC, which rolls nothing back by itself). For
+/// one set of several of host tables it is the point USQ087, as an error of the execution is. What the transaction changed before
+/// the error stays, as psqlODBC rolls back only the statement by default. 42P18 of `:VX IS NULL`, for which PostgreSQL tells no
+/// type, is no error of the statement: it goes on as with 'ABCDEF', also in a transaction which has changed something. With
+/// another kind (db2, against PostgreSQL) an error which is not of class 08, 42S02 or 42S22 tells only that the type is not known.
+#[test]
+fn errors_of_the_server_for_level_49_text_through_odbc_hqm1742952528237() {
+    let Some(c) = odbc_connection("errors_of_the_server_for_level_49_text_through_odbc_hqm1742952528237") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let more = "01 VX. 49 VX-L PIC S9(4) COMP-5. 49 VX-T PIC X(8). 01 VTS. 03 VT OCCURS 2. 49 VT-L PIC S9(4) COMP-5. 49 VT-T PIC X(8).";
+    let connect = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} MOVE 6 TO VX-L.";
+    for text in ["'\\x4142'", "X\"E38182E38184\"", "'ABCDEF'"] {
+        for statement in ["INSERT INTO CBL_ODBC_NONE (K, B) VALUES (1, :VX)", "SELECT COUNT(*) INTO :N FROM CBL_ODBC_NONE WHERE T = :VX", "DELETE FROM CBL_ODBC_NONE WHERE T = :VX"] {
+            let procedure = format!(
+                "{connect} MOVE {text} TO VX-T. SQL{{WHENEVER SQLERROR PERFORM WRONG}} SQL{{{statement}}} DISPLAY 'AFTER'. SQL{{WHENEVER SQLERROR CONTINUE}}
+                SQL{{ROLLBACK}} SQL{{CONNECT RESET}} STOP RUN. WRONG. DISPLAY 'WRONG ' SQLCODE ' ' SQLSTATE."
+            );
+            assert_eq!(odbc_with_data("SQL", more, &toml, &procedure), ("WRONG -0000010000 42P01\nAFTER\n".into(), Ok(0)), "{text} {statement}");
+        }
+        let procedure = format!(
+            "{connect} SQL{{CREATE TEMPORARY TABLE CBL_ODBC_X (K INTEGER, T VARCHAR(10))}} SQL{{DELETE FROM CBL_ODBC_NONE}} DISPLAY SQLSTATE.
+            MOVE {text} TO VX-T. SQL{{INSERT INTO CBL_ODBC_X VALUES (1, :VX)}} DISPLAY SQLCODE ' ' SQLSTATE. SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+        );
+        let failed_transaction = odbc_with_data("SQL", more, &toml.replace(&c, &format!("{c};Protocol=7.4-0")), &procedure);
+        assert_eq!(failed_transaction, ("42P01\n-0000010000 25P02\n".into(), Ok(0)), "{text}");
+        // The row before the error is there after COMMIT, read by another connection.
+        let kept = format!(
+            "{connect} SQL{{DROP TABLE IF EXISTS CBL_ODBC_KEPT}} SQL{{CREATE TABLE CBL_ODBC_KEPT (K INTEGER)}} SQL{{COMMIT}}
+            MOVE {text} TO VX-T. SQL{{INSERT INTO CBL_ODBC_KEPT VALUES (1)}} DISPLAY SQLCODE. SQL{{INSERT INTO CBL_ODBC_NONE (T) VALUES (:VX)}} DISPLAY SQLSTATE.
+            SQL{{COMMIT}} DISPLAY SQLCODE. SQL{{CONNECT RESET}} SQL{{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}}
+            SQL{{SELECT COUNT(*) INTO :N FROM CBL_ODBC_KEPT}} DISPLAY N. SQL{{DROP TABLE CBL_ODBC_KEPT}} SQL{{COMMIT}} SQL{{CONNECT RESET}}."
+        );
+        assert_eq!(odbc_with_data("SQL", more, &toml, &kept), ("+0000000000\n42P01\n+0000000000\n+0001\n".into(), Ok(0)), "{text}");
+        let sets = format!("{connect} MOVE 6 TO VT-L(1) VT-L(2). MOVE {text} TO VT-T(1) VT-T(2). SQL{{INSERT INTO CBL_ODBC_NONE (T) VALUES (:VT)}} DISPLAY 'AFTER'.");
+        let (out, result) = odbc_with_data("SQL", more, &toml, &sets);
+        let failed = result.unwrap_err();
+        assert!(out.is_empty() && failed.contains("42P01") && failed.contains("for the set 1 of 2 of the elements of the host tables") && failed.ends_with(&unspecified_text("USQ087", None)), "{text}: {out}{failed}");
+    }
+    // Whether the execution has 42P18 too is the driver's matter: the same as for text for which the server is not asked.
+    let no_type = |text: &str| {
+        let procedure = format!(
+            "{connect} SQL{{CREATE TEMPORARY TABLE CBL_ODBC_X (K INTEGER)}} SQL{{INSERT INTO CBL_ODBC_X VALUES (1)}} MOVE {text} TO VX-T. MOVE 7 TO N.
+            SQL{{SELECT COUNT(*) INTO :N FROM CBL_ODBC_X WHERE :VX IS NULL}} DISPLAY SQLCODE ' ' SQLSTATE ' ' N.
+            SQL{{SELECT COUNT(*) INTO :N FROM CBL_ODBC_X}} DISPLAY SQLCODE ' ' N. SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+        );
+        odbc_with_data("SQL", more, &toml, &procedure)
+    };
+    let (out, result) = no_type("'ABCDEF'");
+    assert!(result == Ok(0) && out.ends_with("+0000000000 +0001\n") && !out.contains("25P02"), "{out}{result:?}");
+    for text in ["'\\x4142'", "X\"E38182E38184\""] {
+        assert_eq!(no_type(text), (out.clone(), Ok(0)), "{text}");
+    }
+    // 42P01, which SQL Server and Db2 do not have, with another kind: the static statement is executed and has the error itself.
+    let other = format!("{connect} MOVE 'a\\134b' TO VX-T. SQL{{INSERT INTO CBL_ODBC_NONE (T) VALUES (:VX)}} DISPLAY SQLCODE. SQL{{ROLLBACK}} SQL{{CONNECT RESET}}.");
+    assert_eq!(odbc_with_data("SQL", more, &toml.replace("postgresql", "db2"), &other), ("-0000010000\n".into(), Ok(0)));
+}
+
+/// Text of a level 49 group where it is not known whether the parameter is a binary one, as with kind = "mysql", for which no
+/// driver is checked. In a static statement it goes as the VARCHAR for which the group is a form (Variable-length Character
+/// Strings, xmk1742952487196 of Visual COBOL 12.0): INSERT, and WHERE finds the row. In dynamic SQL and with ALLOWNULLCHAR, which
+/// let data into binary columns (tvg1742952540748), text which such a column may take as other bytes is the point USQ113: refused
+/// before the statement is executed at the default and at `measured`; at `unguaranteed` it goes as VARCHAR, with a notice. ASCII
+/// without a backslash is no point. kind = "mysql" is against PostgreSQL here.
+#[test]
+fn level_49_text_of_unknown_type_through_odbc_usq113_xmk1742952487196() {
+    let Some(c) = odbc_connection("level_49_text_of_unknown_type_through_odbc_usq113_xmk1742952487196") else { return };
+    let toml = format!("[database]\nkind = \"mysql\"\nconnect = \"{c}\"");
+    let more = "01 VX. 49 VX-L PIC S9(4) COMP-5. 49 VX-T PIC X(8).";
+    let table = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{CREATE TEMPORARY TABLE CBL_ODBC_X (K INTEGER, T VARCHAR(10))} MOVE 6 TO VX-L.";
+    let insert = "SQL{INSERT INTO CBL_ODBC_X VALUES (1, :VX)} DISPLAY SQLCODE.";
+    let prepared = "MOVE 'INSERT INTO CBL_ODBC_X VALUES (1, ?)' TO Q. SQL{PREPARE S1 FROM :Q} SQL{EXECUTE S1 USING :VX} DISPLAY SQLCODE.";
+    let opened = "MOVE 'SELECT K FROM CBL_ODBC_X WHERE T = ?' TO Q. SQL{PREPARE S2 FROM :Q} SQL{DECLARE C1 CURSOR FOR S2} SQL{OPEN C1 USING :VX} DISPLAY SQLCODE. SQL{CLOSE C1}";
+    // What is read back is a literal of the server, so that only the statement of the test sends the group.
+    for (text, literal) in [("'a\\134b'", "'a\\134b'"), ("X\"E38182E38184\"", "'あい'"), ("'ABCDEF'", "'ABCDEF'")] {
+        let run = |directive: &str, statement: &str, after: &str| {
+            let procedure = format!("{table} MOVE {text} TO VX-T. {statement} {after} SQL{{ROLLBACK}} SQL{{CONNECT RESET}}.");
+            odbc_with_data(directive, more, &toml, &procedure)
+        };
+        let count = format!("SQL{{SELECT COUNT(*) INTO :N FROM CBL_ODBC_X WHERE T = {literal}}} DISPLAY N.");
+        let found = "SQL{SELECT COUNT(*) INTO :N FROM CBL_ODBC_X WHERE T = :VX} DISPLAY N.";
+        assert_eq!(run("SQL", insert, &format!("{count} {found}")), ("+0000000000\n+0001\n+0001\n".into(), Ok(0)), "{text}");
+        for (directive, statement, after, shown) in [("SQL", prepared, count.as_str(), "+0000000000\n+0001\n"), ("SQL", opened, "", "+0000000000\n"), ("SQL(ALLOWNULLCHAR)", insert, count.as_str(), "+0000000000\n+0001\n")] {
+            if text == "'ABCDEF'" {
+                assert_eq!(run(directive, statement, after), (shown.to_string(), Ok(0)), "{directive} {statement}");
+                assert!(cobaltite_interp::reached().reached.is_empty(), "{directive} {statement}");
+                continue;
+            }
+            for level in [None, Some("USQ113=measured")] {
+                let (out, result) = match level {
+                    Some(l) => with_unspecified(l, || run(directive, statement, after)),
+                    None => run(directive, statement, after),
+                };
+                let failed = result.unwrap_err();
+                let why = "it is not known whether the parameter is a binary one: with kind = \"mysql\" what SQLDescribeParam gives is not checked";
+                assert!(out.is_empty() && failed.contains(why) && failed.ends_with(&unspecified_text("USQ113", level)), "{text} {directive} {statement} {level:?}: {out}{failed}");
+            }
+            let accepted = with_unspecified("USQ113=unguaranteed", || run(directive, statement, after));
+            assert_eq!(accepted, (shown.to_string(), Ok(0)), "{text} {directive} {statement}");
+            // The interpreter took them with the position of the statement.
+            let noticed: Vec<String> = cobaltite_interp::reached().reached.into_iter().map(|r| r.notice.code).collect();
+            assert_eq!(noticed, ["USQ113"], "{text} {directive} {statement}");
+        }
+    }
+}
+
+/// A BYTEA which a stored procedure gives back (OUT) comes as a binary column does: its bytes into a group of two items at level
+/// 49, the third form for VARBINARY (tvg1742952540748 of Visual COBOL 12.0), and into SQL TYPE IS VARBINARY(n); a PIC X host
+/// variable without PICXBINARY is the point USQ033 (GUID-4C913416 of 11.0), at the default and at unguaranteed, and with it gets
+/// the bytes. Not the hexadecimal digits which ODBC makes of them for SQL_C_CHAR.
+#[test]
+fn binary_parameters_through_odbc_tvg1742952540748_guid_4c913416() {
+    let Some(c) = odbc_connection("binary_parameters_through_odbc_tvg1742952540748_guid_4c913416") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let more = "01 VG. 49 VG-L PIC S9(4) COMP-5. 49 VG-T PIC X(4). 01 VB SQL TYPE IS VARBINARY(6).";
+    let made = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{CREATE PROCEDURE CBL_ODBC_P7(OUT B BYTEA) LANGUAGE SQL AS 'SELECT DECODE(''41FF'', ''hex'')'}
+        SQL{CREATE FUNCTION CBL_ODBC_F7() RETURNS BYTEA LANGUAGE SQL AS 'SELECT DECODE(''82A0'', ''hex'')'} MOVE ALL 'Q' TO VG-T.";
+    let procedure = format!(
+        "{made} SQL{{CALL CBL_ODBC_P7(:VG OUT)}} MOVE VG-L TO C. DISPLAY SQLCODE C. IF VG-T = X\"41FF0000\" DISPLAY 'GROUP' END-IF.
+        SQL{{:VG = CALL CBL_ODBC_F7()}} MOVE VG-L TO C. DISPLAY SQLCODE C. IF VG-T = X\"82A00000\" DISPLAY 'RESULT' END-IF.
+        SQL{{DECLARE C1 CURSOR FOR CALL CBL_ODBC_P7(:VG OUT)}} SQL{{OPEN C1}} SQL{{CLOSE C1}} IF VG-T = X\"41FF0000\" DISPLAY 'CLOSED' END-IF.
+        SQL{{CALL CBL_ODBC_P7(:VB OUT)}} MOVE VB-LEN TO C. DISPLAY SQLCODE C. SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+    );
+    let expected = "+0000000000    2\nGROUP\n+0000000000    2\nRESULT\nCLOSED\n+0000000000    2\n";
+    assert_eq!(odbc_with_data("SQL", more, &toml, &procedure), (expected.into(), Ok(0)));
+    // Of another server than PostgreSQL what SQLDescribeParam gives tells it (kind = "db2"; by the cursor of a function, as
+    // psqlODBC takes the escape sequence for one and its row is a result set there), and where it is not known the CALL is
+    // refused before the procedure runs.
+    let closed = format!("{made} SQL{{DECLARE C1 CURSOR FOR :VG = CALL CBL_ODBC_F7()}} SQL{{OPEN C1}} SQL{{CLOSE C1}} IF VG-T = X\"82A00000\" DISPLAY 'CLOSED' END-IF. SQL{{ROLLBACK}} SQL{{CONNECT RESET}}.");
+    assert_eq!(odbc_with_data("SQL", more, &toml.replace("postgresql", "db2"), &closed), ("CLOSED\n".into(), Ok(0)));
+    for variable in ["VG", "NAME"] {
+        let (out, result) = odbc_with_data("SQL", more, &toml.replace("postgresql", "mysql"), &format!("{made} SQL{{CALL CBL_ODBC_P7(:{variable} OUT)}} DISPLAY 'AFTER'."));
+        let failed = result.unwrap_err();
+        assert!(out.is_empty() && failed.contains(&format!("the value which the stored procedure gives back for {variable}, as it is not known whether the parameter is a binary one")), "{out}{failed}");
+        assert!(failed.contains("with kind = \"mysql\" what SQLDescribeParam gives is not checked") && !failed.contains("has already run"), "{failed}");
+    }
+    let picx = format!("{made} SQL{{CALL CBL_ODBC_P7(:NAME OUT)}} IF NAME = X\"41FF000000\" DISPLAY 'BYTES' END-IF. SQL{{ROLLBACK}} SQL{{CONNECT RESET}}.");
+    assert_eq!(odbc_with_data("SQL(PICXBINARY)", more, &toml, &picx), ("BYTES\n".into(), Ok(0)));
+    for level in [None, Some("USQ033=unguaranteed")] {
+        let run = || odbc_with_data("SQL", more, &toml, &picx);
+        let (out, result) = match level {
+            Some(l) => with_unspecified(l, run),
+            None => run(),
+        };
+        let failed = result.unwrap_err();
+        assert!(out.is_empty() && failed.ends_with(&format!("{}{PROCEDURE_ROLLED_BACK}", unspecified_text("USQ033", level))), "{out}{failed}");
+    }
+}
+
+/// How a program with the directive ends, its statements with their values as they are recorded, and the program as text.
+fn shown_of_connect(toml: &str, directive: &str, procedure: &str) -> (Result<i32, String>, Vec<String>, String) {
+    let source = format!("$SET {directive}\n{}", source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA));
+    MICRO_FOCUS.with(|m| m.set(true));
+    let shown: Vec<String> = lowered_with(&source, None).unwrap().iter().map(|p| p.to_string()).collect();
+    let (_, result, d) = outcome(toml, &source);
+    MICRO_FOCUS.with(|m| m.set(false));
+    let seen: Vec<String> = d.statements().iter().map(|s| format!("{} {:?}", s.text, s.values)).collect();
+    (result, seen, shown.concat())
+}
+
+/// `written`, a CONNECT with the password Secret9, is shown as `shown` where it has no answer, in the record and in the program
+/// as text, and gets the answer for its text as it is.
+#[track_caller]
+fn check_shown_connect(directive: &str, procedure: &str, written: &str, shown: &str) {
+    let (result, seen, program) = shown_of_connect("", directive, procedure);
+    let failed = result.unwrap_err();
+    assert!(failed.contains(&format!("has no answer for {shown}")) && !failed.contains("Secret9"), "{failed}");
+    assert!(seen[0].starts_with(shown) && !seen.concat().contains("Secret9"), "{seen:?}");
+    assert!(program.contains(&format!("sql {shown}")) && !program.contains("Secret9"), "{program}");
+    assert_eq!(shown_of_connect(&answer(written, "sqlcode = 0"), directive, procedure).0, Ok(0));
+}
+
+/// The password of the CONNECT which INIT makes of PASS is not shown (kwt1742952485167 of Visual COBOL 12.0).
+#[test]
+fn password_of_init_is_not_shown_kwt1742952485167() {
+    check_shown_connect("SQL(INIT DB=D PASS=Me.Secret9)", "DISPLAY SQLCODE.", "CONNECT USING 'DSN=D;UID=Me;PWD=Secret9'", "CONNECT USING 'DSN=D;UID=Me;PWD=***'");
+}
+
+/// The password of a CONNECT is not shown: not in a message (no answer for it, a value which no answer has, a refusal before the
+/// run), not in the record of the statements (`run --json`, `cobaltite sql`), and not in the program as text (`cobaltite ir`), in
+/// each form which has one (CONNECT, bcj1764777205979 of Visual COBOL 12.0). The answers are for the text as it is.
+#[test]
+fn passwords_of_connect_are_not_shown_bcj1764777205979() {
+    let of = shown_of_connect;
+    for (written, shown) in [
+        ("CONNECT USING 'DSN=D;UID=Me;PWD=Secret9'", "CONNECT USING 'DSN=D;UID=Me;PWD=***'"),
+        ("CONNECT TO 'D' USER 'Me.Secret9'", "CONNECT TO 'D' USER 'Me.***'"),
+        ("CONNECT 'Me.Secret9' USING 'D'", "CONNECT 'Me.***' USING 'D'"),
+        ("CONNECT 'Me' IDENTIFIED BY 'Secret9' USING 'D'", "CONNECT 'Me' IDENTIFIED BY '***' USING 'D'"),
+    ] {
+        check_shown_connect("SQL", &format!("SQL{{{written}}} DISPLAY SQLCODE."), written, shown);
+    }
+    // Each form of the grammar, written or in a host variable: the message, the record and the program as text.
+    for form in include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../cobaltite-core/tests/data/connect-passwords.txt")).lines().filter(|l| !l.starts_with('#')) {
+        let source = source(&format!("MOVE 'Me' TO NAME. MOVE 'Secret9' TO Q. SQL{{{form}}}."));
+        let program: String = lowered_with(&source, None).unwrap_or_else(|e| panic!("{form}: {e:?}")).iter().map(|p| p.to_string()).collect();
+        let (_, result, d) = outcome("", &source);
+        let failed = result.unwrap_err();
+        let seen: Vec<String> = d.statements().iter().map(|s| format!("{} {:?}", s.text, s.values)).collect();
+        // The spaces around `.` and `/` are not looked at.
+        let close = |t: &str| t.split_whitespace().collect::<String>();
+        let shown = close(&form.replace("Secret9", "***"));
+        assert!(close(&failed).contains(&shown) && !failed.contains("Secret9"), "{form}: {failed}");
+        assert!(seen.len() == 1 && close(&seen[0]).starts_with(&shown) && seen[0].contains("***") && !seen[0].contains("Secret9"), "{form}: {seen:?}");
+        // The MOVE of the program has the text of its own literal.
+        let of_sql: Vec<&str> = program.lines().filter(|l| l.contains("sql CONNECT")).collect();
+        assert!(of_sql.len() == 1 && close(of_sql[0]).contains(&shown) && !of_sql[0].contains("Secret9"), "{form}: {program}");
+    }
+    // In a host variable: the values are in the message about answers with others, and in the record.
+    let procedure = "MOVE 'SCOTT' TO NAME. MOVE 'Secret9' TO Q. SQL{CONNECT :NAME IDENTIFIED BY :Q USING 'D'}.";
+    let (result, seen, _) = of(&answer("CONNECT :NAME IDENTIFIED BY :Q USING 'D'", "with = { NAME = \"OTHER\" }\nsqlcode = 0"), "SQL", procedure);
+    let failed = result.unwrap_err();
+    assert!(failed.contains("has no answer with ") && failed.contains("SCOTT") && failed.contains("***") && !failed.contains("Secret9"), "{failed}");
+    assert!(seen[0].contains("SCOTT") && !seen[0].contains("Secret9"), "{seen:?}");
+    // Refused before anything runs.
+    let errors = refused_with_directive("SQL", "DISPLAY 'BEFORE'. SQL{CONNECT USING 'DSN=D;PWD=Secret9' WITH PROMPT}.");
+    assert!(errors.iter().any(|e| e.contains("CONNECT USING 'DSN=D;PWD=***' WITH PROMPT")) && !errors.concat().contains("Secret9"), "{errors:?}");
+}
+
+/// CALL (iaq1742951816041 of Visual COBOL 12.0) and EXECSP (gmc1742952483983) through ODBC: parameters which go in, come back
+/// (OUT) and both (INOUT), a literal, parameters by their names, and the result; WITH RECOMPILE is ignored. What only comes
+/// back is not read, so it may hold anything; NULL comes by the indicator, and without one it is refused, as are parameters
+/// which the page does not have. A stored procedure which is not there is the error of the driver (SQLSTATE Values, fne1742952527671).
+#[test]
+fn calls_through_odbc_iaq1742951816041() {
+    let Some(c) = odbc_connection("calls_through_odbc_iaq1742951816041") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let made = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{CREATE PROCEDURE CBL_ODBC_P1(IN A NUMERIC, INOUT B NUMERIC, OUT T TEXT) LANGUAGE SQL AS 'SELECT A + B, ''T'' || A'}
+        SQL{CREATE PROCEDURE CBL_ODBC_P2(OUT A NUMERIC) LANGUAGE SQL AS 'SELECT CAST(NULL AS NUMERIC)'}
+        SQL{CREATE PROCEDURE CBL_ODBC_P3(OUT A NUMERIC) LANGUAGE SQL AS 'SELECT 5.0'}
+        SQL{CREATE FUNCTION CBL_ODBC_F1(A NUMERIC) RETURNS NUMERIC LANGUAGE SQL AS 'SELECT A * 2'}";
+    let procedure = format!(
+        "{made} MOVE 4 TO N. MOVE 3 TO I. SQL{{CALL CBL_ODBC_P1(:N IN, :I INOUT, :NAME OUT)}} DISPLAY SQLCODE ' ' N ' ' I ' ' NAME.
+        SQL{{CALL CBL_ODBC_P1(B = :I INOUT, A = 5, T = :NAME OUT)}} DISPLAY SQLCODE ' ' I ' ' NAME.
+        SQL{{CALL CBL_ODBC_P1(6, :I INOUT, :NAME OUT)}} DISPLAY SQLCODE ' ' I ' ' NAME.
+        SQL{{:N = CALL CBL_ODBC_F1(:I)}} DISPLAY SQLCODE ' ' N.
+        SQL{{EXECSP :I = CBL_ODBC_F1 :N WITH RECOMPILE}} DISPLAY SQLCODE ' ' I.
+        MOVE SPACES TO GX. SQL{{CALL CBL_ODBC_P3(:GP OUT)}} DISPLAY SQLCODE ' ' GP.
+        MOVE 0 TO I. SQL{{CALL CBL_ODBC_P2(:N:I OUT)}} DISPLAY SQLCODE ' ' I.
+        SQL{{CALL CBL_ODBC_NONE(:N)}} DISPLAY SQLCODE ' ' SQLSTATE. SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+    );
+    let expected = "+0000000000 +0004 +0007 T4   \n+0000000000 +0012 T5   \n+0000000000 +0018 T6   \n+0000000000 +0036\n+0000000000 +0072\n\
+        +0000000000 +005\n+0000000000 -0001\n-0000010000 42883\n";
+    assert_eq!(odbc_with_data("SQL", "01 GX. 05 GP PIC S9(3) COMP-3.", &toml, &procedure), (expected.into(), Ok(0)));
+    let (out, result) = odbc_outcome(&toml, &format!("{made} SQL{{CALL CBL_ODBC_P2(:N OUT)}} DISPLAY 'AFTER'."), &c);
+    let failed = result.unwrap_err();
+    assert!(out.is_empty() && failed.contains("not supported with a database through ODBC yet: NULL for :N, which has no indicator") && failed.ends_with(PROCEDURE_ROLLED_BACK), "{out}{failed}");
+    // Refused before the driver is asked, after CONNECT: what the page of CALL does not have, or only for another database.
+    for (kind, statement, why) in [
+        ("postgresql", "CALL CBL_ODBC_P1(:N, , :NAME OUT)", "a parameter which is left out"),
+        ("postgresql", "CALL CBL_ODBC_P3(4 OUT)", "the parameter 4 with a direction, as only a host variable has one"),
+        ("postgresql", "CALL CBL_ODBC_P3(DECLARE C1 CURSOR)", "a DECLARE CURSOR as a parameter"),
+        ("postgresql", "CALL :NAME(:N)", "a stored procedure whose name is not written"),
+        ("postgresql", "CALL CBL_ODBC_F1(:N) WITH X", "CALL with something after its parameters"),
+        ("db2", "CALL CBL_ODBC_F1(A = :N)", "the parameter A by its name, which is only checked with kind = \"postgresql\" yet"),
+    ] {
+        let toml = format!("[database]\nkind = \"{kind}\"\nconnect = \"{c}\"");
+        let procedure = format!("SQL{{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}} MOVE 4 TO N. MOVE 'P' TO NAME. DISPLAY 'BEFORE'. SQL{{{statement}}} DISPLAY 'AFTER'.");
+        let (out, result) = odbc_outcome(&toml, &procedure, &c);
+        let failed = result.unwrap_err();
+        assert!(out == "BEFORE\n" && failed.contains(&format!("not supported with a database through ODBC yet: {why}")), "{statement}: {out}{failed}");
+    }
+}
+
+/// The call for PostgreSQL is CALL of a procedure and SELECT of a function ("CALL" and "Calling Functions", PostgreSQL
+/// documentation), as psqlODBC has only functions for the escape sequence of ODBC: parameters by their names in another order
+/// than that of the procedure (keyword, CALL, iaq1742951816041 of Visual COBOL 12.0) each get their own value; a name with its
+/// schema, and in quotes; a function with OUT parameters, and COMP-1 and COMP-2; the bytes of a group of two items at level 49
+/// (tvg1742952540748) go to the parameter which is behind one that only comes back; the row of a cursor of a call is its result
+/// set too, and CLOSE gives its values all the same. Refused after the call: host variables which are not those that come back,
+/// and at CLOSE a function which gives other than one row for its result.
+#[test]
+fn calls_of_postgresql_through_odbc_iaq1742951816041() {
+    let Some(c) = odbc_connection("calls_of_postgresql_through_odbc_iaq1742951816041") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let more = "01 VG. 49 VG-L PIC S9(4) COMP-5. 49 VG-T PIC X(4). 01 VB SQL TYPE IS VARBINARY(6). 01 FA COMP-1. 01 FB COMP-2.";
+    let made = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{CREATE PROCEDURE CBL_ODBC_P1(IN A NUMERIC, INOUT B NUMERIC, OUT T TEXT) LANGUAGE SQL AS 'SELECT A + B, ''T'' || A'}
+        SQL{CREATE PROCEDURE \"Cbl Odbc P\"(OUT A NUMERIC) LANGUAGE SQL AS 'SELECT 8.0'}
+        SQL{CREATE PROCEDURE CBL_ODBC_P8(OUT T TEXT, IN B BYTEA) LANGUAGE SQL AS 'SELECT ENCODE(B, ''hex'')'}
+        SQL{CREATE FUNCTION CBL_ODBC_F2(IN A NUMERIC, OUT R REAL, OUT D DOUBLE PRECISION) LANGUAGE SQL AS 'SELECT CAST(A / 2 AS REAL), CAST(A / 4 AS DOUBLE PRECISION)'}
+        SQL{CREATE FUNCTION CBL_ODBC_S(A NUMERIC) RETURNS SETOF NUMERIC LANGUAGE SQL AS 'SELECT A UNION ALL SELECT A + 1 ORDER BY 1'}
+        SQL{CREATE FUNCTION CBL_ODBC_E() RETURNS SETOF NUMERIC LANGUAGE SQL AS 'SELECT 1.0 WHERE FALSE'}
+        MOVE 5 TO I.";
+    let procedure = format!(
+        "{made} SQL{{CALL CBL_ODBC_P1(T = :NAME OUT, A = 4, B = :I INOUT)}} DISPLAY SQLCODE ' ' I ' ' NAME.
+        SQL{{CALL PUBLIC.CBL_ODBC_P1(1, :I INOUT, :NAME OUT)}} DISPLAY SQLCODE ' ' I ' ' NAME.
+        SQL{{CALL \"Cbl Odbc P\"(:N OUT)}} DISPLAY SQLCODE ' ' N.
+        MOVE 2 TO VB-LEN. MOVE X\"00FF\" TO VB-VAL. SQL{{CALL CBL_ODBC_P8(:NAME OUT, :VB)}} DISPLAY SQLCODE ' ' NAME.
+        MOVE 5 TO I. SQL{{CALL CBL_ODBC_F2(:I, :FA OUT, :FB OUT)}} DISPLAY SQLCODE.
+        SQL{{SELECT COUNT(*) INTO :N FROM (SELECT 1) AS T WHERE CAST(:FA AS REAL) = 2.5 AND CAST(:FB AS DOUBLE PRECISION) = 1.25}} DISPLAY N.
+        SQL{{DECLARE C1 CURSOR FOR CALL CBL_ODBC_P1(1, :I INOUT, :NAME OUT)}} SQL{{OPEN C1}} SQL{{FETCH C1 INTO :N, :NAME}} DISPLAY SQLCODE ' ' N ' ' I.
+        SQL{{FETCH C1 INTO :N, :NAME}} DISPLAY SQLCODE. SQL{{GET NEXT RESULT SET FOR C1}} DISPLAY SQLCODE. SQL{{CLOSE C1}} DISPLAY SQLCODE ' ' I.
+        SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+    );
+    let expected = "+0000000000 +0009 T4   \n+0000000000 +0010 T1   \n+0000000000 +0008\n+0000000000 00ff \n+0000000000\n+0001\n\
+        +0000000000 +0006 +0005\n+0000000100\n+0000000100\n+0000000000 +0006\n";
+    assert_eq!(odbc_with_data("SQL", more, &toml, &procedure), (expected.into(), Ok(0)));
+    for (statements, why) in [
+        ("SQL{CALL CBL_ODBC_P1(1, :I, :NAME OUT)}", "the row in which PostgreSQL gives what comes back of CBL_ODBC_P1 has the columns b, t, which are not those of the 1 host variables for it"),
+        // The type of the parameter behind the one which only comes back is asked for: a static statement, USQ110.
+        ("MOVE 2 TO VG-L. MOVE X\"4142\" TO VG-T. MOVE X\"5C\" TO VG-T(1:1). SQL{CALL CBL_ODBC_P8(:NAME OUT, :VG)}", "of VG, a group of two items at level 49, in a static statement"),
+        ("SQL{DECLARE C2 CURSOR FOR :N = CALL CBL_ODBC_E()} SQL{OPEN C2} SQL{CLOSE C2}", "a function which gives no row for what comes back"),
+        ("SQL{DECLARE C2 CURSOR FOR :N = CALL CBL_ODBC_S(:I)} SQL{OPEN C2} SQL{CLOSE C2}", "a function which gives more than one row for what comes back"),
+        ("SQL{DECLARE C2 CURSOR FOR :N = CALL CBL_ODBC_S(:I)} SQL{OPEN C2} SQL{FETCH C2 INTO :N} SQL{FETCH C2 INTO :N} SQL{CLOSE C2}", "a function which gives more than one row for what comes back"),
+    ] {
+        let (out, result) = odbc_with_data("SQL", more, &toml, &format!("{made} {statements} DISPLAY 'AFTER'."));
+        let failed = result.unwrap_err();
+        assert!(out.is_empty() && failed.contains(why) && failed.ends_with(PROCEDURE_ROLLED_BACK) == !why.contains("static"), "{statements}: {out}{failed}");
+    }
+}
+
+/// CALL with host tables through ODBC calls the procedure once for each set of their elements, as many as FOR says: "The effect
+/// of using a parameter array is the same as repeating the statement for each element of the array" (Working with Stored
+/// Procedures and Result Sets, yiw1742952217328 of Visual COBOL 12.0), and what comes back goes into the elements. An error
+/// for one of several is the point USQ087, as for INSERT, at the default and at unguaranteed.
+#[test]
+fn calls_with_host_tables_through_odbc_yiw1742952217328() {
+    let Some(c) = odbc_connection("calls_with_host_tables_through_odbc_yiw1742952217328") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let made = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'} SQL{CREATE TEMPORARY TABLE CBL_ODBC_L (K NUMERIC PRIMARY KEY)}
+        SQL{CREATE PROCEDURE CBL_ODBC_P4(IN A NUMERIC, OUT T TEXT) LANGUAGE SQL AS 'INSERT INTO CBL_ODBC_L VALUES (A) RETURNING ''D'' || A'}
+        MOVE ALL '-' TO NAMES(1) NAMES(2) NAMES(3).";
+    let procedure = format!(
+        "{made} MOVE 1 TO NUMS(1). MOVE 2 TO NUMS(2). MOVE 3 TO NUMS(3). MOVE 2 TO I.
+        SQL{{FOR :I CALL CBL_ODBC_P4(:NUMS, :NAMES OUT)}} DISPLAY SQLCODE ' ' NAMES(1) NAMES(2) NAMES(3).
+        SQL{{SELECT COUNT(*) INTO :N FROM CBL_ODBC_L}} DISPLAY N. MOVE 4 TO NUMS(1). MOVE 5 TO NUMS(2).
+        SQL{{CALL CBL_ODBC_P4(:NUMS, :NAMES OUT)}} DISPLAY SQLCODE ' ' NAMES(1) NAMES(2) NAMES(3).
+        SQL{{SELECT COUNT(*) INTO :N FROM CBL_ODBC_L}} DISPLAY N. SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+    );
+    let expected = "+0000000000 D1 D2 ---\n+0002\n+0000000000 D4 D5 D3 \n+0005\n";
+    assert_eq!(odbc_outcome(&toml, &procedure, &c), (expected.into(), Ok(0)));
+    let twice = format!("{made} MOVE 1 TO NUMS(1). MOVE 1 TO NUMS(2). MOVE 3 TO NUMS(3). SQL{{CALL CBL_ODBC_P4(:NUMS, :NAMES OUT)}} DISPLAY 'AFTER'.");
+    for level in [None, Some("USQ087=unguaranteed")] {
+        let run = || odbc_outcome(&toml, &twice, &c);
+        let (out, result) = match level {
+            Some(l) => with_unspecified(l, run),
+            None => run(),
+        };
+        let failed = result.unwrap_err();
+        assert!(out.is_empty() && failed.contains("for the set 2 of 3 of the elements of the host tables") && failed.ends_with(&format!("{}{PROCEDURE_ROLLED_BACK}", unspecified_text("USQ087", level))), "{out}{failed}");
+    }
+}
+
+/// The result set of a stored procedure through ODBC, by a cursor for its CALL, "forward only read only" (Working with Stored
+/// Procedures and Result Sets, yiw1742952217328 of Visual COBOL 12.0), and those of a cursor of several queries: GET NEXT
+/// RESULT SET makes the next one available, and gives 100 and 02000 when there is none (qez1742952484255); the count of rows of
+/// a statement between two queries is no result set. CLOSE gives what comes back, not OPEN (HRDBRHESQL0L of 11.0). Refused: a
+/// cursor of a call which scrolls, GET NEXT RESULT SET of one which is not open; and the point USQ112, at the default and at
+/// unguaranteed: a result set for a CALL without a cursor, also of more than one row for the host variable of the result.
+#[test]
+fn result_sets_through_odbc_yiw1742952217328_qez1742952484255_hrdbrhesql0l() {
+    let Some(c) = odbc_connection("result_sets_through_odbc_yiw1742952217328_qez1742952484255_hrdbrhesql0l") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let made = "SQL{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}
+        SQL{CREATE FUNCTION CBL_ODBC_S(A NUMERIC) RETURNS SETOF NUMERIC LANGUAGE SQL AS 'SELECT A UNION ALL SELECT A + 1 ORDER BY 1'}
+        SQL{CREATE PROCEDURE CBL_ODBC_P3(OUT A NUMERIC) LANGUAGE SQL AS 'SELECT 5.0'} MOVE 5 TO I.";
+    let procedure = format!(
+        "{made} SQL{{DECLARE C1 CURSOR FOR CALL CBL_ODBC_S(:I)}} SQL{{OPEN C1}} DISPLAY SQLCODE.
+        PERFORM 3 TIMES SQL{{FETCH C1 INTO :N}} DISPLAY SQLCODE ' ' N END-PERFORM.
+        SQL{{GET NEXT RESULT SET FOR C1}} DISPLAY SQLCODE ' ' SQLSTATE. SQL{{CLOSE C1}} DISPLAY SQLCODE.
+        SQL{{DECLARE C2 CURSOR FOR SELECT 1; SELECT 2;}} SQL{{OPEN C2}} SQL{{FETCH C2 INTO :N}} DISPLAY SQLCODE ' ' N.
+        SQL{{GET NEXT RESULT SET FOR C2}} DISPLAY SQLCODE. SQL{{FETCH C2 INTO :N}} DISPLAY SQLCODE ' ' N.
+        SQL{{GET NEXT RESULT SET FOR C2}} DISPLAY SQLCODE. SQL{{CLOSE C2}}
+        MOVE 1 TO N. SQL{{DECLARE C3 CURSOR FOR CALL CBL_ODBC_P3(:N OUT)}} SQL{{OPEN C3}} DISPLAY SQLCODE ' ' N.
+        SQL{{CLOSE C3}} DISPLAY SQLCODE ' ' N.
+        MOVE 'SELECT 1; CREATE TEMPORARY TABLE CBL_ODBC_R (K INTEGER); SELECT 2' TO Q. SQL{{PREPARE S4 FROM :Q}} SQL{{DECLARE C4 CURSOR FOR S4}}
+        SQL{{OPEN C4}} SQL{{FETCH C4 INTO :N}} DISPLAY SQLCODE ' ' N.
+        SQL{{GET NEXT RESULT SET FOR C4}} DISPLAY SQLCODE. SQL{{FETCH C4 INTO :N}} DISPLAY SQLCODE ' ' N.
+        SQL{{GET NEXT RESULT SET FOR C4}} DISPLAY SQLCODE. SQL{{CLOSE C4}} SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+    );
+    let expected = "+0000000000\n+0000000000 +0005\n+0000000000 +0006\n+0000000100 +0006\n+0000000100 02000\n+0000000000\n\
+        +0000000000 +0001\n+0000000000\n+0000000000 +0002\n+0000000100\n+0000000000 +0001\n+0000000000 +0005\n\
+        +0000000000 +0001\n+0000000000\n+0000000000 +0002\n+0000000100\n";
+    assert_eq!(odbc_outcome(&toml, &procedure, &c), (expected.into(), Ok(0)));
+    for (statements, why) in [
+        ("SQL{DECLARE C1 STATIC CURSOR FOR CALL CBL_ODBC_S(:I)} SQL{OPEN C1}", "not supported with a database through ODBC yet: a cursor of a stored procedure declared with a scroll option"),
+        ("SQL{DECLARE C1 OPTCC CURSOR FOR CALL CBL_ODBC_S(:I)} SQL{OPEN C1}", "not supported with a database through ODBC yet: a cursor of a stored procedure declared with a scroll option, a concurrency"),
+        ("SQL{DECLARE C1 INSENSITIVE CURSOR FOR CALL CBL_ODBC_S(:I)} SQL{OPEN C1}", "not supported with a database through ODBC yet: a cursor of a stored procedure declared with a scroll option, a concurrency or a sensitivity"),
+        ("SQL{DECLARE C1 CURSOR FOR CALL CBL_ODBC_S(:I)} SQL{GET NEXT RESULT SET FOR C1}", "not supported: GET NEXT RESULT SET for the cursor C1, which is not open"),
+    ] {
+        let (out, result) = odbc_outcome(&toml, &format!("{made} {statements} DISPLAY 'AFTER'."), &c);
+        let failed = result.unwrap_err();
+        assert!(out.is_empty() && failed.contains(why), "{out}{failed}");
+    }
+    for level in [None, Some("USQ112=unguaranteed")] {
+        for call in ["CALL CBL_ODBC_S(:I)", ":N = CALL CBL_ODBC_S(:I)"] {
+            let run = || odbc_outcome(&toml, &format!("{made} SQL{{{call}}} DISPLAY 'AFTER' N."), &c);
+            let (out, result) = match level {
+                Some(l) => with_unspecified(l, run),
+                None => run(),
+            };
+            let failed = result.unwrap_err();
+            let end = format!("{}{PROCEDURE_ROLLED_BACK}", unspecified_text("USQ112", level));
+            assert!(out.is_empty() && failed.contains("not supported: a stored procedure which gives a result set to a CALL without a cursor") && failed.ends_with(&end), "{call}: {out}{failed}");
         }
     }
 }

@@ -339,9 +339,9 @@ in the SQLCA, after the error map of OpenESQL (ERRORMAP), if there is one.
   - Both are `null` for a statement which got no outcome: the description of the input did not
     have what it needs, or only part of the text of the statement was known. The run then ends with
     `error`, as `failure` tells.
-- `last_error`: the last statement which ended with SQLCODE below 0, else `null`.
+- `last_error`: the last statement which ended with SQLCODE below 0, else `null`. The password of a `CONNECT` in it is `***`.
   - `message`: SQLERRMC, `null` if none was given.
-  - `statement`: its text, as it is in the program.
+  - `statement`: its text, as it is in the program but for that password.
   - `position`: where it is, as for a run-time error, with `copy`.
 
 The exit code of run is the return code, so 1, 2 and 3 can also be return codes. `end` tells

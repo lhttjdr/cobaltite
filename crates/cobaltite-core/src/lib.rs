@@ -14,5 +14,6 @@ pub mod parse;
 pub mod decimal_comma;
 pub mod fluent;
 pub mod names;
+pub mod password;
 mod kept;
 mod starts;

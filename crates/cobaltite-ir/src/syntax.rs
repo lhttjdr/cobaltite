@@ -72,8 +72,14 @@ pub fn copies(root: &Rc<Tree>) -> Copies {
     out
 }
 
+/// The error `text` at a node. The text of a CONNECT in it has `***` for its password ([`cobaltite_rules::password`]).
 pub(crate) fn error<T>(node: &Tree, text: impl Into<String>) -> Result<T> {
-    Err(Error { position: position(node), text: text.into() })
+    let mut text = text.into();
+    let own = if node.is_node_named("connectStatement") { Some(text_of(node)) } else { node.ancestor("connectStatement").map(|c| text_of(&c)) };
+    if let Some(own) = own {
+        text = text.replace(&own, &cobaltite_rules::password::in_statement(&own));
+    }
+    Err(Error { position: position(node), text })
 }
 
 /// The text of a refusal at a point of the registry of behaviour no manual settles which has no value to take, so that
@@ -100,6 +106,7 @@ pub(crate) fn internal<T>(node: &Tree, what: &str) -> Result<T> {
 /// The text of a node, cut after 60 characters.
 fn shortened(node: &Tree) -> String {
     let text = text_of(node);
+    let text = cobaltite_rules::password::in_statement(&text);
     let short: String = text.chars().take(60).collect();
     let dots = if short.len() < text.len() { "..." } else { "" };
     format!("{short}{dots}")

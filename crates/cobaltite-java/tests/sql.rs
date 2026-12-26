@@ -73,6 +73,19 @@ const NOT_YET: &[(&str, &str)] = &[
     ("get_diagnostics_through_odbc_ykl1742952515265", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("hexadecimal_floating_point_through_odbc_uie1742952528511", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("varbinary_through_odbc_tvg1742952540748", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("level_49_group_through_odbc_tvg1742952540748", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("calls_through_odbc_iaq1742951816041", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("calls_with_host_tables_through_odbc_yiw1742952217328", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("result_sets_through_odbc_yiw1742952217328_qez1742952484255_hrdbrhesql0l", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("changes_of_procedures_through_odbc_hrdbrhsqlo06", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("level_49_text_into_binary_columns_through_odbc_tvg1742952540748", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("errors_of_the_server_for_level_49_text_through_odbc_hqm1742952528237", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("level_49_text_of_unknown_type_through_odbc_usq113_xmk1742952487196", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("binary_parameters_through_odbc_tvg1742952540748_guid_4c913416", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("password_of_init_is_not_shown_kwt1742952485167", "INIT of OpenESQL is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("init_through_odbc_hqm1742952528237", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("init_with_answers_ibk1742952485065", "INIT of OpenESQL, which connects at the start: the translation refuses it (`init_of_open_esql_is_refused_in_java_ibk1742952485065`; T0514)"),
+    ("init_in_a_later_program_usq111_ibk1742952485065", "INIT of OpenESQL, which connects at the start: the translation refuses it (`init_of_open_esql_is_refused_in_java_ibk1742952485065`; T0514)"),
     ("for_beyond_the_tables_and_of_zero_through_odbc_bkdbdbhostu002", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("application_of_connect_through_odbc_zao1742952516965", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("dates_by_set_option_and_row_numbers_through_odbc_zao1742952516965_ykl1742952515265", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
@@ -294,6 +307,21 @@ fn gen_sqlca_is_refused_in_java_guid_f3afccf2() {
     }
 }
 
+/// The translation refuses INIT of OpenESQL, which connects at the start of the program (ibk1742952485065 of Visual COBOL 12.0),
+/// before anything runs; INIT=PROT, which makes no connection, is translated.
+#[test]
+fn init_of_open_esql_is_refused_in_java_ibk1742952485065() {
+    for (directive, refused) in [("SQL(INIT DB=D PASS=A.B)", true), ("SQL(INIT=PROT DB=D)", false)] {
+        let source = format!("$SET {directive}\n{}", source("DISPLAY SQLCODE.").replace(SQLCA, OPEN_ESQL_SQLCA));
+        MICRO_FOCUS.with(|m| m.set(true));
+        let model = model_with(&source, None);
+        MICRO_FOCUS.with(|m| m.set(false));
+        let options = cobaltite_java::Options { utf8: true, files: vec!["source0.cbl".into()], ..Default::default() };
+        let texts: Vec<String> = cobaltite_java::translate(&[&model], options).map(|_| ()).err().into_iter().flatten().map(|e| e.text).collect();
+        assert_eq!(texts.iter().any(|t| t.contains("not supported in Java: INIT of OpenESQL, which connects at the start of the program (ibk1742952485065")), refused, "{directive}: {texts:?}");
+    }
+}
+
 /// The classes which go with a program of EXEC SQL (`CobolSql`, `CobolDescription`, `CobolDatabase`,
 /// `Unspecified`) are names which neither a program nor an item takes, as `Cobol` is not: a program
 /// called so gets another class, the program runs and does in Java what it does in the interpreter.
@@ -310,6 +338,26 @@ fn runtime_classes_of_sql_are_reserved_in_java() {
         assert!(classes.iter().all(|c| !c.source.contains(&format!("class {class} "))), "{id}");
         let (out, end, _) = ran(&[model], true, Some(&description(&toml)));
         assert_eq!((out.as_str(), end), ("A\n", Ok(0)), "{id}");
+    }
+}
+
+/// The comment above a statement in the translation has `***` for the password of its CONNECT (CONNECT, bcj1764777205979 of
+/// Visual COBOL 12.0). The statement itself has it, as the program connects with it.
+#[test]
+fn comments_have_no_password_bcj1764777205979() {
+    let source = source("SQL{CONNECT USING 'DSN=D;UID=Me;PWD=Secret9'}.").replace(SQLCA, OPEN_ESQL_SQLCA);
+    let model = open_esql(|| model_with(&source, None));
+    let options = cobaltite_java::Options { utf8: true, files: vec!["source0.cbl".into()], ..Default::default() };
+    let classes = cobaltite_java::translate(&[&model], options).unwrap_or_else(|e| panic!("{:?}", e.iter().map(|e| &e.text).collect::<Vec<_>>()));
+    let comments: Vec<&str> = classes[0].source.lines().filter(|l| l.contains("/** EXEC SQL")).collect();
+    assert!(comments.len() == 1 && comments[0].contains("CONNECT USING 'DSN=D;UID=Me;PWD=***' */"), "{comments:?}");
+    // Each form of the grammar with the password written.
+    for form in include_str!("../../cobaltite-core/tests/data/connect-passwords.txt").lines().filter(|l| !l.starts_with('#') && l.contains("Secret9")) {
+        let model = model_with(&self::source(&format!("SQL{{{form}}}.")), None);
+        let options = cobaltite_java::Options { utf8: true, files: vec!["source0.cbl".into()], ..Default::default() };
+        let classes = cobaltite_java::translate(&[&model], options).unwrap_or_else(|e| panic!("{form}: {:?}", e.iter().map(|e| &e.text).collect::<Vec<_>>()));
+        let comments: Vec<&str> = classes[0].source.lines().filter(|l| l.contains("/** EXEC SQL")).collect();
+        assert!(comments.len() == 1 && comments[0].contains("***") && !comments[0].contains("Secret9"), "{form}: {comments:?}");
     }
 }
 

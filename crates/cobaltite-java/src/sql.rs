@@ -224,7 +224,7 @@ impl<'a> Translator<'a> {
         let uses = AreasUse::of(self.world.all.iter().map(|(_, l)| &l.sql_area));
         let json = serde_json::to_string(&Statement { source: self.world.models[self.id], statement, cursor, declared, area, uses, places: all }).expect("it is made of what serde writes");
         let name = format!("SQL_{}", self.sql_statements.len() + 1);
-        self.sql_statements.push(format!("    /** EXEC SQL {} */\n    private static final CobolSql.Statement {name} = CobolSql.statement({});", s.text.replace("*/", "* /"), quoted(json.as_bytes())));
+        self.sql_statements.push(format!("    /** EXEC SQL {} */\n    private static final CobolSql.Statement {name} = CobolSql.statement({});", cobaltite_rules::password::in_statement(&s.text).replace("*/", "* /"), quoted(json.as_bytes())));
         let outer = self.sql_indices.take();
         self.sql_indices = Some(Vec::new());
         let cases: Vec<String> = places

@@ -26,13 +26,10 @@ GUID-82574520	source: an example which uses MFU-FAIL-RETURN-CODE without its val
 GUID-59EAB9A1	source: that OpenESQL uses ODBC drivers and data sources (docs/using/input/openesql.md, OpenESQL); an overview, nothing a test can show
 ivi1742952477591	source: that OpenESQL uses ODBC drivers and data sources (docs/using/input/openesql.md, OpenESQL); an overview, nothing a test can show
 lnp1742952472170	source: that OpenESQL uses ODBC drivers and data sources (docs/using/input/openesql.md, OpenESQL); an overview, nothing a test can show
-njx1742952484881	source: the page of Visual COBOL 12.0 for HRDBRHSQLO0G of 11.0, which the code names
 GUID-CFEF4211	pending: a rule of OpenESQL through ODBC (docs/using/input/openesql.md, A database through ODBC), researched but not built yet (T0144); the page is what that is to follow
 djy1742952468182	pending: a rule of OpenESQL through ODBC (docs/using/input/openesql.md, A database through ODBC), researched but not built yet (T0144); the page is what that is to follow
 vup1742952488715	pending: a rule of OpenESQL through ODBC (docs/using/input/openesql.md, A database through ODBC), researched but not built yet (T0144); the page is what that is to follow
-gmc1742952483983	pending: for an interpreter of T-SQL for the stored procedures of SQL Server, which does not exist yet (docs/using/input/README.md)
 txg1742951277566	pending: for an interpreter of T-SQL for the stored procedures of SQL Server, which does not exist yet (docs/using/input/README.md)
-yiw1742952217328	source: that stored procedure calls are less portable than other OpenESQL statements; nothing to execute
 hff1742952527287	source: where the page is (the Linux/UNIX book of Visual COBOL 12.0), cited for that (docs/using/input/README.md)
 rme1742952214503	source: that Enterprise Developer has tooling to migrate Db2 to SQL Server (docs/using/input/README.md); nothing to execute
 rtw1742951807493	source: a list of SQL compiler directive options, cited for which lists have DIALECT (docs/using/input/README.md)

@@ -95,7 +95,7 @@ fn manifest() {
     let out = root.join("out");
     analyze(&root, &out);
     let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
-    assert_eq!(manifest["format"], 16);
+    assert_eq!(manifest["format"], 17);
     assert_eq!(manifest["layer"], "base");
     let unit = &manifest["units"]["src/main.cbl"];
     assert_eq!(unit["programs"], serde_json::json!(["program:MAIN", "program:MAIN/INNER"]));
@@ -506,6 +506,109 @@ fn two_code_characters_have_bytes_hrlhlhdbcs0zu902() {
     assert_eq!(after["units"]["src/NEC.cbl"]["key"], before["units"]["src/NEC.cbl"]["key"]);
     assert_ne!(after["units"]["src/JIS.cbl"]["key"], before["units"]["src/JIS.cbl"]["key"]);
     for dir in [&root, &base, &upper] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// The `text` of a CONNECT has `***` for its password in each form of the grammar (CONNECT, bcj1764777205979 of Visual COBOL
+/// 12.0), and neither the graph nor the manifest has the password anywhere; a CONNECT whose text would have `bytes` has none
+/// when it has a password, while the same user without one has them. The part which the grammar does not know is no password
+/// in the messages of `unknown` and `check` either.
+#[test]
+fn passwords_of_connect_are_not_in_the_graph_bcj1764777205979() {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-passwords-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"passwords\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\nencoding = \"Shift_JIS\"\n").unwrap();
+    let forms: Vec<&str> = include_str!("../../../crates/cobaltite-core/tests/data/connect-passwords.txt").lines().filter(|l| !l.starts_with('#')).collect();
+    let mut program = b"IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 NAME PIC X(5).\n01 Q PIC X(80).\nPROCEDURE DIVISION.\n".to_vec();
+    for form in &forms {
+        program.extend_from_slice(format!("    EXEC SQL {form} END-EXEC.\n").as_bytes());
+    }
+    for (before, after) in [("CONNECT TO '", "' USER 'Me' USING 'Secret9'"), ("CONNECT TO '", "' AS C1")] {
+        program.extend_from_slice(format!("    EXEC SQL {before}").as_bytes());
+        program.extend_from_slice(NEAR_NEC);
+        program.extend_from_slice(format!("{after} END-EXEC.\n").as_bytes());
+    }
+    program.extend_from_slice(b"    EXEC SQL CONNECT TO D USER U USING Secret9 NEW Secret9 END-EXEC.\n    STOP RUN.\n");
+    std::fs::write(root.join("src/p.cbl"), program).unwrap();
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let graph = read_text(&out.join("graph.ndjson"));
+    assert!(!graph.contains("Secret9") && !read_text(&out.join("manifest.json")).contains("Secret9"), "{graph}");
+    // As hex, in `bytes`.
+    assert!(!graph.contains(&hex_with("Secret9", NEAR_NEC)), "{graph}");
+    let texts = statement_bytes(&json_lines(&out.join("graph.ndjson")), "src/p.cbl");
+    let of = |part: &str| texts.iter().filter(|(_, t, _)| t.contains(part)).collect::<Vec<_>>();
+    assert_eq!(texts.len(), forms.len() + 4, "{texts:?}");
+    for form in &forms {
+        assert!(!of(&form.replace("Secret9", "***")).is_empty(), "{form}: {texts:?}");
+    }
+    let near: Vec<bool> = [of("CONNECT TO '≒' USER 'Me' USING '***'"), of("CONNECT TO '≒' AS C1")].iter().map(|v| v.len() == 1 && v[0].2.is_some()).collect();
+    assert_eq!(near, [false, true], "{texts:?}");
+    assert_eq!(of("CONNECT TO '≒'").len(), 2, "{texts:?}");
+    assert_eq!(of("CONNECT TO D USER U USING *** *** ***").len(), 1, "{texts:?}");
+    for command in ["unknown", "check"] {
+        let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args([command, "--format", "FREE", "--encoding", "Shift_JIS"]).arg(root.join("src/p.cbl")).output().unwrap();
+        let said = format!("{}{}", String::from_utf8_lossy(&run.stdout), String::from_utf8_lossy(&run.stderr));
+        assert!(!said.contains("Secret9") && (command == "check" || said.contains("***")), "{command}: {said}");
+    }
+    for dir in [&root, &out] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// The `text` of a statement has the statements in it, so the password of a CONNECT (bcj1764777205979 of Visual COBOL 12.0) in a
+/// branch of IF and EVALUATE and in an inline PERFORM is `***` there too, also where the text is cut within the CONNECT, and the
+/// outer statement has no `bytes` then; with a CONNECT without a password it keeps them. EXECUTE SQL is EXEC SQL.
+#[test]
+fn passwords_of_nested_connects_are_not_in_the_graph_bcj1764777205979() {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-nested-passwords-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"passwords\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\nencoding = \"Shift_JIS\"\n").unwrap();
+    let connect = "EXEC SQL CONNECT 'Me' IDENTIFIED BY 'Secret9' END-EXEC";
+    let other = "EXEC SQL CONNECT TO D USER You USING Secret9 END-EXEC";
+    // The cut at 200 characters is after the first of the password.
+    let (before, after) = ("IF Q = 'c' DISPLAY '", "' EXEC SQL CONNECT 'Me' IDENTIFIED BY '");
+    let long = "-".repeat(199 - before.len() - after.len());
+    let statements = [
+        format!("IF Q = 'a' {connect} ELSE {other} END-IF"),
+        format!("EVALUATE Q WHEN 'b' DISPLAY '≒' IF Q = 'b' {connect} END-IF WHEN OTHER {other} END-EVALUATE"),
+        format!("PERFORM UNTIL Q = 'd' {connect} END-PERFORM"),
+        format!("{before}{long}{}Secret9' END-EXEC END-IF", after.replacen(' ', "\n ", 2)),
+        "IF Q = 'e' DISPLAY '≒' EXEC SQL CONNECT TO D AS C1 END-EXEC END-IF".to_string(),
+        "EXECUTE SQL CONNECT 'Me' IDENTIFIED BY 'Secret9' USING 'E' END-EXEC".to_string(),
+    ];
+    let mut program = b"IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 Q PIC X.\nPROCEDURE DIVISION.\n".to_vec();
+    for s in &statements {
+        for (i, part) in s.split('≒').enumerate() {
+            program.extend_from_slice(if i > 0 { NEAR_NEC } else { b"    " });
+            program.extend_from_slice(part.as_bytes());
+        }
+        program.extend_from_slice(b".\n");
+    }
+    program.extend_from_slice(b"    STOP RUN.\n");
+    std::fs::write(root.join("src/p.cbl"), program).unwrap();
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let graph = read_text(&out.join("graph.ndjson"));
+    assert!(!graph.contains("Secret9") && !read_text(&out.join("manifest.json")).contains("Secret9"), "{graph}");
+    assert!(!graph.contains(&hex_with("Secret9", NEAR_NEC)), "{graph}");
+    let texts = statement_bytes(&json_lines(&out.join("graph.ndjson")), "src/p.cbl");
+    let of = |start: &str| {
+        let found: Vec<_> = texts.iter().filter(|(_, t, _)| t.starts_with(start)).collect();
+        assert_eq!(found.len(), 1, "{start}: {texts:?}");
+        (found[0].1.clone(), found[0].2.is_some())
+    };
+    let shown = |s: &str| s.replace("Secret9", "***");
+    assert_eq!(of("IF Q = 'a'"), (shown(&statements[0]), false));
+    assert_eq!(of("EVALUATE"), (shown(&statements[1]), false));
+    assert_eq!(of("PERFORM"), (shown(&statements[2]), false));
+    assert_eq!(of("IF Q = 'c'"), (format!("{before}{long}{after}*"), false));
+    assert_eq!(of("IF Q = 'e'"), (statements[4].clone(), true));
+    assert_eq!(of("EXECUTE SQL"), (shown(&statements[5]), false));
+    for dir in [&root, &out] {
         let _ = std::fs::remove_dir_all(dir);
     }
 }
@@ -1410,8 +1513,8 @@ fn units_plain_and_gzip_graph() {
 /// ids of the factory, object, CLASS-OBJECT and methods of a class were not their own (format 13); format 13,
 /// which told offsets, lengths and group sizes where the storage rules of the version are not known (format 14); format 14, whose
 /// calls of IBM MQ did not tell the fields from ObjectRecPtr on, nor those of the option structures,
-/// nor `mq_version` (format 15); and format 15, whose statements of SQL did not tell what is left out (`sql-text` and
-/// `sql-name`, format 16).
+/// nor `mq_version` (format 15); format 15, whose statements of SQL did not tell what is left out (`sql-text` and
+/// `sql-name`, format 16); and format 16, whose `text` of a CONNECT had its password (format 17).
 #[test]
 fn old_base_format_is_refused() {
     let root = copy_of("incremental", "old-base");
@@ -1419,14 +1522,14 @@ fn old_base_format_is_refused() {
     analyze(&root, &base);
     let path = base.join("manifest.json");
     let upper = outside(&root, "upper");
-    for old in [1, 11, 12, 13, 14, 15] {
+    for old in [1, 11, 12, 13, 14, 15, 16] {
         let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         m["format"] = serde_json::json!(old);
         std::fs::write(&path, serde_json::to_string(&m).unwrap()).unwrap();
         let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
         assert_ne!(run.status.code(), Some(0));
         let err = String::from_utf8_lossy(&run.stderr);
-        assert!(err.contains(&format!("format {old},")) && err.contains("format 16") && err.contains("write a new base layer"), "{err}");
+        assert!(err.contains(&format!("format {old},")) && err.contains("format 17") && err.contains("write a new base layer"), "{err}");
     }
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&base);
@@ -2831,7 +2934,7 @@ fn storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q() {
         for unit in ["t.cbl", "shows.cbl"] {
             assert_eq!(manifest["units"][unit]["errors"], serde_json::json!([]), "{dialect}: {manifest}");
         }
-        assert_eq!(manifest["format"], serde_json::json!(16));
+        assert_eq!(manifest["format"], serde_json::json!(17));
         let graph: Vec<serde_json::Value> = read_text(&out.join("graph.ndjson")).lines().map(|l| serde_json::from_str(l).unwrap()).collect();
         let _ = std::fs::remove_dir_all(&root);
         let nodes = |label: &str| -> std::collections::BTreeMap<String, serde_json::Value> {

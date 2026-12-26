@@ -2,7 +2,7 @@
 
 彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
 
-- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 393 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 76、`UCI` 43、`UDI` 49、`UDT` 10、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 10、`UTP` 21；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
+- 状态：模块已经实现（台账 T0359）：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 396 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 80、`UCI` 43、`UDI` 48、`UDT` 10、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 10、`UTP` 21；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器，在默认的 `refuse` 下行为没有改变。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
 - 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
@@ -247,7 +247,6 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDI009` | `unspecified.directives.numcheck-binary` | unknown | IBM | refuse |
 | `UDI010` | `unspecified.directives.esqlversion-taken-back` | unknown | MF | refuse |
 | `UDI011` | `unspecified.directives.concat-not-character` | unknown | MF | refuse |
-| `UDI012` | `unspecified.directives.init-connect-fails` | unknown | MF | refuse |
 | `UDI013` | `unspecified.directives.nosave-return-code` | unknown | MF | refuse |
 | `UDI014` | `unspecified.directives.odoosvs` | unknown | MF | refuse |
 | `UDI015` | `unspecified.directives.currency-sign-lower-case` | unknown | MF | refuse |
@@ -520,6 +519,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ101` | `unspecified.sql.openesql-diagnostics-no-row` | unknown | MF | refuse, unguaranteed |
 | `USQ102` | `unspecified.sql.openesql-client-given-twice` | unknown | MF | refuse |
 | `USQ103` | `unspecified.sql.openesql-for-none` | unknown | MF | refuse, unguaranteed |
+| `USQ110` | `unspecified.sql.openesql-level-49-bytes` | unknown | MF | refuse |
+| `USQ111` | `unspecified.sql.openesql-init-later-start` | unknown | MF | refuse |
+| `USQ112` | `unspecified.sql.openesql-call-result-set-without-cursor` | unknown | MF | refuse |
+| `USQ113` | `unspecified.sql.openesql-level-49-unknown-parameter` | unknown | MF | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -593,12 +596,12 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UDI006`：Visual COBOL 的 HRCDRHCDIR2J 说其行为未定义。没有级别能接受它。
 - `UDI007`：在 2.1 至 4.0 中，`DBCS` 的页面给出的默认值在所有平台上都是 `NODBCS`，而默认方言 `DIALECT"MF"` 设置 `DBCS"3"`（HRCDRHCDIR2I、HRCDRHCDIR2P、HRCDRHCDIRB7）。程序既不给出 `DBCS` 也不给出 `NODBCS` 又用到 DBCS 项目时，默认被拒绝。`unguaranteed` 采用 `DBCS"3"` 并给出警告；`measured` 拒绝，因为 MF 没有可测量的来源。
 - `UDI008`：在 2.2 到 2.3 中，`CHECKREFMOD` 的页面（Enterprise Developer 2.3 的 GUID-874F9C72）打开部分引用的边界检查，没有限制，但没有说检查失败时怎样，而同一本手册的 HRCDRHCDIR0D 写的是托管 COBOL。这些级别下的 `$SET CHECKREFMOD` 在策略的所有级别都被拒绝，因为没有可采用的值；从 2.3 Update 1 起页面把它限于托管或 JVM COBOL，这里不生成这两种。
-- `UDI001`、`UDI003` 到 `UDI040` 和 `UDI059`（台账 T0361）：Micro Focus 的指令、其 SQL 指令中 OpenESQL 的选项（`UDI010` 到 `UDI013`）、IBM 的 NUMCHECK(BIN)（`UDI009`），以及 Micro Focus 程序中的 CBL 或 PROCESS 卡（`UDI059`），它们的页面没有说明其行为。`UDI036`（INITIAL"2"）和 `UDI040`（PROTECT-LINKAGE）被其页面称为未定义。检索过的页面记在登记表（`directives.toml`）和 [option-effects.md](dialects/compatibility/option-effects.md) 中。
+- `UDI001`、`UDI003` 到 `UDI040` 和 `UDI059`（台账 T0361）：Micro Focus 的指令、其 SQL 指令中 OpenESQL 的选项（`UDI010`、`UDI011` 和 `UDI013`）、IBM 的 NUMCHECK(BIN)（`UDI009`），以及 Micro Focus 程序中的 CBL 或 PROCESS 卡（`UDI059`），它们的页面没有说明其行为。`UDI036`（INITIAL"2"）和 `UDI040`（PROTECT-LINKAGE）被其页面称为未定义。检索过的页面记在登记表（`directives.toml`）和 [option-effects.md](dialects/compatibility/option-effects.md) 中。
   - 它们都没有可采用的值，所以策略的所有级别都拒绝；拒绝保留原位置的文字并加上代码。`measured` 拒绝，因为 MF 和 IBM 没有可测量的来源。
   - 在读取指令的地方拒绝，什么都不执行。`check` 把拒绝作为 `unspecified` 类的错误给出，退出码为 1；成为点之前它是不确定的警告。
   - `UDI038`（地址为 8 字节时的 LITVAL-SIZE）也在 P64 出现在 LITVAL-SIZE 之后、数字文字不带 SIZE 以 BY VALUE 传递的地方遇到。
   - `UDI001`：在 CHARSET"EBCDIC" 下 COMMAND-LINE-LINKAGE 交给第一个程序的命令行，在程序开始时按程序的策略决定；解释器和编译后的程序共用这个位置（`cobaltite-description`）。
-  - 已退役：`UDI041` 到 `UDI052` 是同一位置的测试；`UDI060`（PREPROCESS"window1" 的 AUTOCLOSE，清单中的 `UDI007`）其页面有说明而这里没有实现，是 Cobaltite 的限制。
+  - 已退役：`UDI012`（OpenESQL 的 `INIT` 连接失败）由页面规定：SQLCODE 为 -1，“Autoconnect failure”（Visual COBOL 12.0 的 hqm1742952528237；台账 T0513）。`UDI041` 到 `UDI052` 是同一位置的测试；`UDI060`（PREPROCESS"window1" 的 AUTOCLOSE，清单中的 `UDI007`）其页面有说明而这里没有实现，是 Cobaltite 的限制。
   - 尚未迁移：高于产品级别的 MF"n"（清单 `UDI002`，由语法在严格模式下拒绝，策略到不了那里），以及 `UDI053` 到 `UDI058` 的运行时调优参数（配置文件在没有策略的情况下读取）。
   - 测试：`directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir90_hrcdrhcdir35_guid_757fb533`（`crates/cobaltite-interp/tests/micro_focus_defaults.rs`）、`options_no_manual_settles_udi009_udi059_sc27_8714_03_p388`（`crates/cobaltite-interp/tests/options.rs`）、`command_line_linkage_refused_hrcdrhcdir1t`（`crates/cobaltite-interp/tests/ebcdic.rs`）、`literal_value_size_then_p64_hrcdrhcdir47`（`crates/cobaltite-interp/tests/micro_focus.rs`）、`crates/cobaltite-interp/tests/micro_focus_dbcs.rs` 中的 `UDI006`、`check_refuses_directives_no_page_tells_udi031_hrcdrhcdir90_udi009_sc27_8714_03`（`apps/cobaltite-cli/tests/unspecified.rs`）。
 - `UDI061` 到 `UDI068`（台账 T0496，MF）：因页面说明不足而拒绝、但此前没有点的指令。与 `UDI003` 到 `UDI040` 相同：没有可采用的值，所以所有级别都在读取指令的地方拒绝，什么都不执行，`check` 给出 `unspecified` 类的错误。
@@ -715,7 +718,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL 的点
 
-EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记为 `USQ001` 到 `USQ047` 之间的点（台账 T0362）；`USQ013` 已退役。默认拒绝。其中只有 `USQ006` 到 `USQ008` 有 `values`，是在 Oracle Database Free 上实测的（台账 T0380，见下）。后来加入的 `USQ051`（台账 T0387）和 `USQ052`（台账 T0408）也有 `values`（见下）；更晚加入的 `USQ053`（台账 T0445）没有，`USQ054`（台账 T0445）只有 `unguaranteed` 的值；`USQ055`（台账 T0144，经 ODBC 的 OpenESQL）也只有 `unguaranteed` 的值，`USQ058` 和 `USQ059`（台账 T0509，经 ODBC 的 OpenESQL）以及 `USQ063` 和 `USQ064`（台账 T0510，经 ODBC 的 OpenESQL 动态 SQL；同一任务的 `USQ065` 没有值）以及 `USQ072`（台账 T0511，SET CONNECTION 指定不是任何连接的名称）以及 `USQ074` 和 `USQ075`（台账 T0529，经 ODBC 的 OpenESQL 的 DESCRIBE）以及 `USQ076`（台账 T0532，Pro\*COBOL 的 SQLERRD(5)，解析错误的偏移）以及 `USQ079`（台账 T0545，OpenESQL 的 SCROLL 或 OPTIMISTIC 选择的驱动程序选项）同样如此；`USQ056`（台账 T0455，PL/SQL 解释器的文本绑定截断）有实测值。`USQ060` 到 `USQ062`（台账 T0508）有在 Oracle Database Free 上实测的值（见下），`USQ068`（台账 T0535，数据库截断的国家字符绑定）也是。`USQ070`（台账 T0518，比定长 RAW 宿主变量短的 RAW）和 `USQ078`（台账 T0541，VARRAW 得到较少字节后其数据的其余部分）没有值，`USQ081` 到 `USQ088`（台账 T0512，经 ODBC 的 OpenESQL）、`USQ089`（台账 T0576，OpenESQL 放进宿主表的 FETCH）、`USQ090`（台账 T0580，OpenESQL 的 OPEN 的 USING 中的宿主表）以及 `USQ091` 和 `USQ092`（台账 T0624，OpenESQL 的宿主变量 SET OPTION 和 GET DIAGNOSTICS）也没有。`USQ094`（台账 T0624，正常结束的语句之后 GET DIAGNOSTICS 的消息）在 `unguaranteed` 时取空格。`USQ095`（台账 T0632，不是 2 字节二进制的 Method 4 指示变量）、`USQ096`（台账 T0634，块中长度字段过短的 VARCHAR）和 `USQ097`（台账 T0648，超出 COMP 宿主变量 PICTURE 的数字）只有 `unguaranteed` 的值。`USQ098`、`USQ099` 和 `USQ101`（台账 T0637，日期和时间的 SET OPTION，以及 GET DIAGNOSTICS 的 ROW_NUMBER）以及 `USQ103`（台账 T0601，0 或更小的 FOR）只有 `unguaranteed` 的值；`USQ100` 和 `USQ102`（台账 T0637）没有值。
+EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记为 `USQ001` 到 `USQ047` 之间的点（台账 T0362）；`USQ013` 已退役。默认拒绝。其中只有 `USQ006` 到 `USQ008` 有 `values`，是在 Oracle Database Free 上实测的（台账 T0380，见下）。后来加入的 `USQ051`（台账 T0387）和 `USQ052`（台账 T0408）也有 `values`（见下）；更晚加入的 `USQ053`（台账 T0445）没有，`USQ054`（台账 T0445）只有 `unguaranteed` 的值；`USQ055`（台账 T0144，经 ODBC 的 OpenESQL）也只有 `unguaranteed` 的值，`USQ058` 和 `USQ059`（台账 T0509，经 ODBC 的 OpenESQL）以及 `USQ063` 和 `USQ064`（台账 T0510，经 ODBC 的 OpenESQL 动态 SQL；同一任务的 `USQ065` 没有值）以及 `USQ072`（台账 T0511，SET CONNECTION 指定不是任何连接的名称）以及 `USQ074` 和 `USQ075`（台账 T0529，经 ODBC 的 OpenESQL 的 DESCRIBE）以及 `USQ076`（台账 T0532，Pro\*COBOL 的 SQLERRD(5)，解析错误的偏移）以及 `USQ079`（台账 T0545，OpenESQL 的 SCROLL 或 OPTIMISTIC 选择的驱动程序选项）同样如此；`USQ056`（台账 T0455，PL/SQL 解释器的文本绑定截断）有实测值。`USQ060` 到 `USQ062`（台账 T0508）有在 Oracle Database Free 上实测的值（见下），`USQ068`（台账 T0535，数据库截断的国家字符绑定）也是。`USQ070`（台账 T0518，比定长 RAW 宿主变量短的 RAW）和 `USQ078`（台账 T0541，VARRAW 得到较少字节后其数据的其余部分）没有值，`USQ081` 到 `USQ088`（台账 T0512，经 ODBC 的 OpenESQL）、`USQ089`（台账 T0576，OpenESQL 放进宿主表的 FETCH）、`USQ090`（台账 T0580，OpenESQL 的 OPEN 的 USING 中的宿主表）以及 `USQ091` 和 `USQ092`（台账 T0624，OpenESQL 的宿主变量 SET OPTION 和 GET DIAGNOSTICS）也没有。`USQ094`（台账 T0624，正常结束的语句之后 GET DIAGNOSTICS 的消息）在 `unguaranteed` 时取空格。`USQ095`（台账 T0632，不是 2 字节二进制的 Method 4 指示变量）、`USQ096`（台账 T0634，块中长度字段过短的 VARCHAR）和 `USQ097`（台账 T0648，超出 COMP 宿主变量 PICTURE 的数字）只有 `unguaranteed` 的值。`USQ098`、`USQ099` 和 `USQ101`（台账 T0637，日期和时间的 SET OPTION，以及 GET DIAGNOSTICS 的 ROW_NUMBER）以及 `USQ103`（台账 T0601，0 或更小的 FOR）、`USQ113`（台账 T0616，参数类型未知的 49 级集团项）只有 `unguaranteed` 的值；`USQ100` 和 `USQ102`（台账 T0637）没有值，`USQ110`（台账 T0616，字节不是文本的 49 级集团项）以及 `USQ111` 和 `USQ112`（台账 T0513，后启动的程序的 `INIT`，以及没有游标的结果集）也没有。
 
 - 文本保持原处的文本，登记表的文本加在括号里。
 - Rust 与 Java 的判定相同。`cobaltite-ir` 把源文件的策略给 `USQ` 各点的级别放进每条语句（`Sql::unspecified`），`cobaltite-description`（解释器和编译后的程序）与 `CobolSql.java` 用它询问登记表。
@@ -1031,6 +1034,32 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 经 ODBC 而没有连接时是 -19701，与其他语句相同。
 - 测试：`for_of_zero_or_less_bkdbdbhostu002_usq103`、`for_beyond_the_tables_and_of_zero_through_odbc_bkdbdbhostu002`（crates/cobaltite-interp/tests/sql）。
 
+`USQ110`（台账 T0616）：静态语句经 ODBC 发送的、由两个 49 级项目组成的集团项，其字节不是文本，或者发送到二进制列。页面把这种集团项既列为 `VARCHAR` 的形式（Visual COBOL 12.0 的 xmk1742952487196），也列为 `VARBINARY` 的形式（`varbin-field3`，tvg1742952540748）。后一页指明可以把数据放入二进制列的方式：动态 SQL 语句、`ALLOWNULLCHAR` 和 SQL TYPE 宿主变量。没有页面说明不用这些方式的静态语句发送什么。
+
+- 发送到二进制列的文本（由 `SQLDescribeParam` 得知）在执行语句之前拒绝。对于 PostgreSQL，没有反斜杠的 ASCII 照常发送，因为列得到相同的字节。
+- 发送到字符列的文本作为 `VARCHAR` 发送。含有 x"00" 或不是 UTF-8 的字节在询问驱动程序之前拒绝，每个级别都是如此。
+- 在 `EXECUTE` 和 `OPEN` 的 `USING` 中、有 `ALLOWNULLCHAR` 时，以及用 `SQL TYPE IS VARBINARY(n)` 时，原样发送这些字节。
+- 测试：`level_49_group_through_odbc_tvg1742952540748`、`level_49_text_into_binary_columns_through_odbc_tvg1742952540748`（crates/cobaltite-interp/tests/sql，PostgreSQL，默认级别和 `unguaranteed`）。
+
+`USQ111`（台账 T0513）：程序在某条 EXEC SQL 语句执行之后才启动，或者含有 `ENTRY`，而它带有 OpenESQL 的 `INIT`。`INIT` 用于“the first SQL program executed in a run unit”（Visual COBOL 12.0 的 ibk1742952485065），没有页面说明其他情况下连接是什么。
+
+- 后启动的程序在启动处被拒绝，此时它还没有执行任何语句。含有 `ENTRY` 的程序在运行之前被拒绝。两者在每个级别都被拒绝。
+- 测试：`init_in_a_later_program_usq111_ibk1742952485065`（crates/cobaltite-interp/tests/sql，默认级别和 `unguaranteed`）。
+
+`USQ112`（台账 T0513）：存储过程向没有游标的 `CALL` 或 `EXECSP` 给出结果集。“You must first declare it using the DECLARE CURSOR statement”（Visual COBOL 12.0 的 yiw1742952217328），没有页面说明没有游标的程序得到什么。
+
+- 只有在存储过程运行之后才能知道。运行在每个级别都在此处结束。存储过程所做的修改在有 `AUTOCOMMIT` 时保留，没有时回滚，消息会说明这一点。
+- PostgreSQL 以一行给出 `OUT` 和 `INOUT` 参数的值；这一行在这里不算结果集。多于一行或没有行则算，对返回集合的函数使用 `:N = CALL` 时也是如此。
+- 测试：`result_sets_through_odbc_yiw1742952217328_qez1742952484255_hrdbrhesql0l`（crates/cobaltite-interp/tests/sql，PostgreSQL，默认级别和 `unguaranteed`）、`changes_of_procedures_through_odbc_hrdbrhsqlo06`。
+
+`USQ113`（台账 T0616）：同样的集团项，其文本含有反斜杠或非 ASCII 字符，用于动态 SQL 或带有 `ALLOWNULLCHAR` 的语句，而驱动程序没有给出参数是否为二进制。这两种方式可以把数据放入二进制列（Visual COBOL 12.0 的 tvg1742952540748），而这种集团项也是 `VARCHAR` 的形式（xmk1742952487196）；没有页面说明这时发送什么。
+
+- 类型无法得知的情况：`kind = "mysql"`（没有核对过它的驱动程序），以及 `SQLDescribeParam` 给出不属于 ODBC 的类型，或者失败而原因不是语句本身的错误（语句本身的错误成为它的 SQLCODE）。
+- 默认：在执行语句之前拒绝；`measured` 没有来源（范围 `MF`）。
+- `unguaranteed`：`varchar`，文本作为 `VARCHAR` 发送，并给出警告。这时二进制列可能存入其他字节。
+- 没有 `ALLOWNULLCHAR` 的静态语句在每个级别都把文本作为 `VARCHAR` 发送，不属于这个点。
+- 测试：`level_49_text_of_unknown_type_through_odbc_usq113_xmk1742952487196`（crates/cobaltite-interp/tests/sql，`kind = "mysql"` 连接 PostgreSQL，默认级别、`measured` 和 `unguaranteed`）。
+
 `USQ090`（台账 T0580）：OpenESQL 的 `OPEN` 的 `USING` 中的宿主表。宿主数组用于 `INSERT`、`UPDATE`、`DELETE` 的输入，`SELECT` 和 `FETCH` 的 `INTO`，以及“多次 CALL、EXECUTE、INSERT 或 UPDATE 操作”（ホスト配列，Visual COBOL 11.0 的 BKDBDBHOSTU002）；`OPEN` 没有 `FOR`，它的页面也没有说明 `USING` 中的表起什么作用（12.0 的 xth1742952515813，11.0 的 HRDBRHESQL0L）。
 
 - 在程序转换为中间表示时、任何东西运行之前拒绝，经 ODBC 连接数据库时和不连接时都一样。
@@ -1182,10 +1211,10 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 ## 清单
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 647 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 650 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
 
-- 448 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；157 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行，T0508 补充 3 行，T0455 补充 1 行，T0510 补充 3 行，T0473 补充 1 行，T0522 补充 1 行，T0511 补充 1 行，T0525 补充 1 行，T0518 补充 1 行，T0503 补充 2 行，T0529 补充 2 行，T0532 补充 1 行，T0535 补充 1 行，T0543 补充 5 行，T0541 补充 1 行，T0589 补充 5 行，T0603 补充 1 行，T0607 补充 6 行，T0609 补充 10 行，T0604 补充 3 行，T0596 补充 2 行，T0545 补充 1 行，T0624 补充 3 行，T0575 补充 1 行，T0561 补充 1 行，T0640 补充 5 行，T0641 补充 1 行，T0632 补充 1 行，T0634 补充 1 行，T0648 补充 1 行，T0601 补充 1 行，T0637 补充 36 行，其中 31 行属于此前没有行的点）。
-- 分类是初步判断：55 个 `undefined`，7 个 `unspecified`，585 个 `unknown`。
+- 447 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；161 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行，T0508 补充 3 行，T0455 补充 1 行，T0510 补充 3 行，T0473 补充 1 行，T0522 补充 1 行，T0511 补充 1 行，T0525 补充 1 行，T0518 补充 1 行，T0503 补充 2 行，T0529 补充 2 行，T0532 补充 1 行，T0535 补充 1 行，T0543 补充 5 行，T0541 补充 1 行，T0589 补充 5 行，T0603 补充 1 行，T0607 补充 6 行，T0609 补充 10 行，T0604 补充 3 行，T0596 补充 2 行，T0545 补充 1 行，T0624 补充 3 行，T0575 补充 1 行，T0561 补充 1 行，T0640 补充 5 行，T0641 补充 1 行，T0632 补充 1 行，T0634 补充 1 行，T0648 补充 1 行，T0601 补充 1 行，T0616 补充 2 行，T0513 补充 2 行，T0637 补充 36 行，其中 31 行属于此前没有行的点）。
+- 分类是初步判断：55 个 `undefined`，7 个 `unspecified`，588 个 `unknown`。
 - 每个已登记的点都有一行，写在它的代码下，或写在当初建议的代码下并由状态列给出它的代码（测试 `every_point_has_a_row_in_the_inventory`，crates/cobaltite-rules）。
 - 代码是建议。登记表任务会合并属于同一个点的位置，例如解释器和编译后程序中的同一项检查。
 
@@ -1198,15 +1227,15 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 | `UFI` | 24 | 6 undefined、18 unknown | 无 |
 | `UCA` | 17 | 1 undefined、1 unspecified、15 unknown | 无 |
 | `UCB` | 10 | 10 unknown | 无 |
-| `UDI` | 69 | 5 undefined、64 unknown | 无 |
+| `UDI` | 68 | 5 undefined、63 unknown | 无 |
 | `USC` | 47（12 行由 T0365 找到） | 47 unknown | 14 个 GnuCOBOL |
 | `UXJ` | 28 | 28 unknown | 无 |
 | `UOO` | 133 | 14 undefined、119 unknown | 无 |
-| `USQ` | 100 | 4 undefined、96 unknown | 52 个可能是 Oracle Free，限于数据库回答的部分 |
+| `USQ` | 104 | 4 undefined、100 unknown | 52 个可能是 Oracle Free，限于数据库回答的部分 |
 | `UMQ` | 3 | 3 unknown | IBM MQ 开发版队列管理器 |
 | `UCI` | 52 | 52 unknown | 无 |
 | `UDL` | 3 | 3 unknown | 无 |
-| `UTP` | 11 | 7 undefined、4 unknown | 无 |
+| `UTP` | 21 | 9 undefined、12 unknown | 无 |
 | `USR` | 10 | 1 undefined、9 unknown | 无 |
 
 清单显示：
