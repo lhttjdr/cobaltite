@@ -158,6 +158,18 @@ pub struct Param {
     pub number: bool,
     pub fixed: bool,
     pub raw: Option<Raw>,
+    /// Of a number whose host variable has no decimals.
+    pub whole: Option<Whole>,
+}
+
+/// The host variable of a number without decimals.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Whole {
+    pub digits: u32,
+    /// Whether it is one which the pages have for an integer type of SQL: SMALLINT for PIC S9(4) and INTEGER for PIC S9(9) with
+    /// COMP, COMP-5 or BINARY, and BIGINT for PIC S9(18) COMP-5, also with COMP-X (Small Integer, jaa1742952539433, Integer,
+    /// kpz1742952539497, and Big Integer, ocn1742952539566, of Visual COBOL 12.0).
+    pub is_integer: bool,
 }
 
 /// What a host variable holds, which goes to the driver as it is, by the table of SQL/COBOL Data Type
@@ -207,6 +219,8 @@ pub struct Gave {
     /// Why one of the values cannot be given, when the driver told a length which its buffer does not have: the procedure
     /// has run all the same.
     pub not_given: Option<String>,
+    /// Whether that is because PostgreSQL gave no row, or more than one, for them.
+    pub not_one_row: bool,
     /// The rows of each result set which it gave, which was read past: 0, 1, or more, not how many more. Results without
     /// columns, the counts of its other statements, are none.
     pub result_sets: Vec<i64>,
@@ -227,8 +241,6 @@ pub struct CallText {
     pub name: String,
     /// Whether it has `? =`, whose `?` is the first.
     pub has_result: bool,
-    /// Whether it is EXECSP, not CALL.
-    pub is_execsp: bool,
     pub arguments: Vec<Argument>,
     /// The way of each `?`, in their order.
     pub ways: Vec<Way>,
@@ -238,20 +250,146 @@ pub struct CallText {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Routine {
     pub is_procedure: bool,
+    pub schema: String,
+    /// Whether it is a function which returns `void`, so that its row is no result set.
+    pub is_void: bool,
+    /// The column of the result of a function, which has the name of the function; `None` for one of a composite type, whose
+    /// columns are its own, and for a type which is not known before the call.
+    pub column: Option<String>,
     /// How many of its last parameters have a default.
     pub defaults: usize,
     pub parameters: Vec<Declared>,
 }
 
 /// A parameter of a [`Routine`].
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Declared {
     /// Its proargmode: i, o, b (INOUT), v (VARIADIC) or t (a column of TABLE).
     pub mode: char,
     /// Its name, empty without one.
     pub name: String,
-    /// Its type as SQL has it; `None` for a pseudo-type, such as anyelement.
+    /// Its type as SQL has it, that of the elements of VARIADIC; `None` for a pseudo-type, such as anyelement.
     pub of_type: Option<String>,
+    /// The types of which a value goes to it by an implicit cast ("pg_cast"), with its own, or that under a domain; `None` where
+    /// they are not known.
+    pub accepts: Option<Vec<String>>,
+    /// Its typcategory and typispreferred ("pg_type", PostgreSQL documentation).
+    pub category: char,
+    pub is_preferred: bool,
+}
+
+impl Declared {
+    /// Whether a value of the type `t` goes to it as it is or by an implicit cast.
+    fn takes(&self, t: &str) -> bool {
+        self.of_type.as_deref() == Some(t) || self.accepts.iter().flatten().any(|a| a == t)
+    }
+}
+
+/// What is known of the type of a value of a call before PostgreSQL gets it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Own {
+    /// `numeric`, as which the driver sends a number. `whole`: the integer type for as many digits as its host variable has,
+    /// where that has no decimals; `is_integer`: that of [`Whole`].
+    Number { whole: Option<&'static str>, is_integer: bool },
+    /// A type which is known.
+    Of(&'static str),
+    /// A text or bytes, which the driver sends as this type or with the type open.
+    Sent(&'static str),
+    /// NULL and a literal in quotes, whose type is open: `unknown`.
+    Unknown,
+    /// An expression, whose type only the server knows.
+    Expression,
+}
+
+impl Own {
+    pub fn of_param(p: &Param) -> Own {
+        match &p.raw {
+            Some(Raw::Real(_)) => Own::Of("real"),
+            Some(Raw::Double(_)) => Own::Of("double precision"),
+            Some(Raw::Binary(_) | Raw::VarBinary(_) | Raw::LongVarBinary(_)) => Own::Sent("bytea"),
+            None if p.number => Own::Number {
+                whole: match p.whole.map(|w| w.digits) {
+                    Some(..=4) => Some("smallint"),
+                    Some(..=9) => Some("integer"),
+                    Some(..=18) => Some("bigint"),
+                    _ => None,
+                },
+                is_integer: p.whole.is_some_and(|w| w.is_integer),
+            },
+            None if p.fixed => Own::Sent("bpchar"),
+            None => Own::Sent("character varying"),
+        }
+    }
+
+    /// Of a parameter as it is written, which is not one `?`: a constant has the type which "Constants" of the PostgreSQL
+    /// documentation gives it (4.1.2).
+    fn of_written(value: &str) -> Own {
+        let t = value.trim();
+        if t.eq_ignore_ascii_case("NULL") || t.starts_with('\'') && outside(t).next().is_none() {
+            return Own::Unknown;
+        }
+        let digits = t.strip_prefix(['-', '+']).unwrap_or(t).trim_start();
+        let is_number = digits.contains(|c: char| c.is_ascii_digit()) && digits.chars().all(|c| c.is_ascii_digit() || c == '.') && digits.matches('.').count() <= 1;
+        match digits.parse::<u64>() {
+            _ if !is_number => Own::Expression,
+            Ok(n) if n <= i32::MAX as u64 => Own::Of("integer"),
+            Ok(n) if n <= i64::MAX as u64 => Own::Of("bigint"),
+            _ => Own::Of("numeric"),
+        }
+    }
+
+    /// The type to which a number is cast before it is cast to that of its parameter.
+    pub fn number(self) -> Option<&'static str> {
+        match self {
+            Own::Number { .. } => Some("numeric"),
+            Own::Of(t) => Some(t),
+            Own::Sent(_) | Own::Unknown | Own::Expression => None,
+        }
+    }
+}
+
+/// The category of a type of [`Own`] ("pg_type", typcategory).
+fn category_of(own: &str) -> char {
+    match own {
+        "bpchar" | "character varying" => 'S',
+        "bytea" => 'U',
+        _ => 'N',
+    }
+}
+
+/// What the types of the parameters tell of which routine is called ([`best_match`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Best {
+    One(usize),
+    /// None takes the values.
+    None,
+    /// Several take them, and none is better, or the server may do more than the text tells.
+    Several,
+}
+
+/// The type to which a value is cast, and before it that of a number ([`CallText::for_postgresql`]).
+pub type Cast = Option<(Option<&'static str>, String)>;
+
+/// A routine which fits a call by the number and the names of its parameters, with what [`CallText::aligned`] gives.
+pub type Fitting<'r> = (&'r Routine, Vec<usize>);
+
+/// Where what comes back of a call stands in the row which PostgreSQL gives.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Known {
+    /// Of the one routine which is called: what [`CallText::columns_of`] gives.
+    Columns(Vec<usize>, usize),
+    /// Of one of several, where it is not known which one PostgreSQL chooses.
+    Among(Vec<Candidate>),
+}
+
+/// One of several routines which PostgreSQL may choose for a call.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Candidate {
+    /// The names of what it gives back, the columns of its row, an empty one for a parameter without a name; none where they
+    /// are not known.
+    pub names: Vec<String>,
+    /// The column of each value which comes back, or how it differs from the call ([`CallText::agrees`]).
+    pub columns: Result<Vec<usize>, String>,
 }
 
 /// A parameter of a call as it is written.
@@ -285,18 +423,19 @@ impl CallText {
     /// not (SQLSTATE 42809): `CALL name(...)` of a procedure and `SELECT * FROM name(...)` of a function ("CALL" and "Calling
     /// Functions", PostgreSQL documentation), with what `given` has for each parameter ([`Self::given`]). Both give what comes
     /// back as a row ([`Self::columns`]).
-    /// `casts`: for each parameter the type of its value and that to which it is cast, if any.
-    pub fn for_postgresql(&self, is_procedure: bool, given: &[Given], casts: &[Option<(&str, String)>]) -> String {
+    /// `casts`: for each parameter the type to which it is cast, if any, and before it that of its value, where it is a number.
+    pub fn for_postgresql(&self, is_procedure: bool, given: &[Given], casts: &[Option<(Option<&str>, String)>]) -> String {
         let sent: Vec<String> = self
             .arguments
             .iter()
             .enumerate()
             .filter(|(i, _)| given[*i] != Given::Nothing)
             .map(|(i, a)| {
+                let sent = if given[i] == Given::Null { "NULL" } else { a.value.as_str() };
                 let value = match casts.get(i).and_then(Option::as_ref) {
-                    _ if given[i] == Given::Null => "NULL".to_string(),
-                    Some((own, declared)) => format!("CAST(CAST({} AS {own}) AS {declared})", a.value),
-                    None => a.value.clone(),
+                    Some((Some(own), declared)) if given[i] != Given::Null => format!("CAST(CAST({sent} AS {own}) AS {declared})"),
+                    Some((_, declared)) => format!("CAST({sent} AS {declared})"),
+                    None => sent.to_string(),
                 };
                 match &a.keyword {
                     Some(k) => format!("{k} => {value}"),
@@ -308,18 +447,22 @@ impl CallText {
     }
 
     /// What the text for PostgreSQL has for each parameter: its value where it is sent, NULL for one which only comes back; but
-    /// a function has no place for its OUT parameters. `routine`: the only one which fits, with what [`Self::aligned`] gives,
-    /// as one with OUT in the call can be INOUT there, and the other way round.
+    /// a function has no place for its OUT parameters. `routine`: the one which is called, with what [`Self::aligned`] gives,
+    /// as one with OUT in the call can be INOUT there, and the other way round. One which is OUT there gets NULL also with
+    /// INOUT in the call: the procedure does not see the value ("CALL", PostgreSQL documentation), which need not be one of
+    /// its type, such as the spaces of a PIC X for a NUMERIC.
     pub fn given(&self, is_procedure: bool, routine: Option<(&Routine, &[usize])>) -> Vec<Given> {
         self.arguments
             .iter()
             .enumerate()
             .map(|(i, a)| {
-                let has_place = is_procedure || routine.map_or(a.way != Way::Out, |(r, at)| r.parameters[at[i]].mode != 'o');
-                match a.way {
-                    _ if !has_place => Given::Nothing,
-                    Way::Out => Given::Null,
-                    _ => Given::Value,
+                let is_out = routine.map_or(a.way == Way::Out, |(r, at)| r.parameters[at[i]].mode == 'o');
+                if is_out && !is_procedure {
+                    Given::Nothing
+                } else if is_out || a.way == Way::Out {
+                    Given::Null
+                } else {
+                    Given::Value
                 }
             })
             .collect()
@@ -353,30 +496,227 @@ impl CallText {
 
     /// The parameter of `routine` for each one of the call, by its place or its name, when the call can be one of it: those which
     /// are left out have defaults. A function may be called without its OUT parameters, as PostgreSQL has it ("Calling
-    /// Functions"). `None` for another number or other names, and for VARIADIC, which takes any number.
+    /// Functions"). `None` for another number or other names. VARIADIC takes one or more, by their places only, or none where it
+    /// has a default ("Function Type Resolution").
     pub fn aligned(&self, routine: &Routine) -> Option<Vec<usize>> {
-        if self.has_result && routine.is_procedure || routine.parameters.iter().any(|p| p.mode == 'v') {
+        self.aligned_with(routine, routine.is_procedure || self.comes_back())
+    }
+
+    /// As [`Self::aligned`]; `with_out`: the call has the OUT parameters too.
+    fn aligned_with(&self, routine: &Routine, with_out: bool) -> Option<Vec<usize>> {
+        if self.has_result && routine.is_procedure {
             return None;
         }
-        let with_out = routine.is_procedure || self.comes_back();
-        let own: Vec<usize> = (0..routine.parameters.len()).filter(|&i| matches!(routine.parameters[i].mode, 'i' | 'b') || with_out && routine.parameters[i].mode == 'o').collect();
+        let own: Vec<usize> = (0..routine.parameters.len()).filter(|&i| matches!(routine.parameters[i].mode, 'i' | 'b' | 'v') || with_out && routine.parameters[i].mode == 'o').collect();
+        // The parameter VARIADIC is the last one which is sent ("CREATE FUNCTION"), and OUT ones may stand behind it.
+        let variadic = own.iter().position(|&i| routine.parameters[i].mode == 'v');
+        let more = (self.arguments.len() + 1).saturating_sub(own.len());
         let mut at = Vec::new();
         for (i, a) in self.arguments.iter().enumerate() {
-            let found = match &a.keyword {
-                None => own.get(i).copied(),
-                Some(k) => own.iter().copied().find(|&i| routine.parameters[i].name == k.to_lowercase()),
+            let found = match (&a.keyword, variadic) {
+                (None, None) => own.get(i).copied(),
+                (None, Some(v)) if i < v || more == 0 => own.get(i).copied(),
+                (None, Some(v)) if i < v + more => own.get(v).copied(),
+                (None, Some(_)) => own.get(i + 1 - more).copied(),
+                (Some(_), Some(_)) => None,
+                (Some(k), None) => own.iter().copied().find(|&i| routine.parameters[i].name == k.to_lowercase()),
             };
-            at.push(found.filter(|i| !at.contains(i))?);
+            at.push(found.filter(|i| routine.parameters[*i].mode == 'v' || !at.contains(i))?);
         }
         let mut left_out = own.iter().filter(|i| !at.contains(i));
         (left_out.clone().count() <= routine.defaults && left_out.all(|&i| routine.parameters[i].mode != 'o')).then_some(at)
+    }
+
+    /// What is known of the type of each parameter of the call, whose `?` have the values `params`.
+    pub fn own(&self, params: &[Param]) -> Vec<Own> {
+        self.arguments
+            .iter()
+            .zip(self.markers())
+            .map(|(a, marker)| match marker {
+                // It is sent as NULL.
+                Some(_) if a.way == Way::Out => Own::Unknown,
+                Some(m) => params.get(m).map_or(Own::Expression, Own::of_param),
+                None => Own::of_written(&a.value),
+            })
+            .collect()
+    }
+
+    /// Which of several routines PostgreSQL chooses for a call whose parameters are `own`, by the rules of "Function Type
+    /// Resolution" (10.3 of the PostgreSQL documentation), among procedures and functions alike; `None` where these do not
+    /// tell it from what is known here, or give an error.
+    ///
+    /// A number is of the integer type which the pages have for its host variable ([`Whole`]), and `numeric` without one, as
+    /// for PIC S9(9) COMP-3 (SQL/COBOL Data Type Mappings, uie1742952528511 of Visual COBOL 12.0). Where that does not tell the
+    /// routine, all are `numeric`, as the driver sends them; and where no routine takes that, which PostgreSQL has as an error
+    /// (42883), all without decimals are of the integer type for their digits.
+    pub fn choice(&self, fitting: &[Fitting], own: &[Own]) -> Option<usize> {
+        // A function has no place for its OUT parameters, so that a call with one has fewer values for it than for a procedure.
+        let places = |(r, at): &Fitting| at.iter().map(|&i| r.is_procedure || r.parameters[i].mode != 'o').collect::<Vec<bool>>();
+        let has_place = places(fitting.first()?);
+        let is_open = |f: &Fitting| places(f) != has_place || f.1.iter().any(|&i| f.0.parameters[i].of_type.is_none() || f.0.parameters[i].accepts.is_none());
+        if own.contains(&Own::Expression) || fitting.iter().any(is_open) {
+            return None;
+        }
+        let placed: Vec<usize> = (0..self.arguments.len()).filter(|&a| has_place[a]).collect();
+        let mut candidates: Vec<(usize, Vec<&Declared>)> = fitting.iter().enumerate().map(|(n, (r, at))| (n, placed.iter().map(|&a| &r.parameters[at[a]]).collect())).collect();
+        // Of two with the same types that without VARIADIC is preferred in one schema; the search path and defaults are not
+        // looked at.
+        let is_variadic = |n: usize| fitting[n].0.parameters.iter().any(|p| p.mode == 'v');
+        for n in 0..fitting.len() {
+            for m in 0..n {
+                let types = |n: usize| placed.iter().map(|&a| fitting[n].0.parameters[fitting[n].1[a]].of_type.as_deref()).collect::<Vec<_>>();
+                if types(n) != types(m) {
+                    continue;
+                }
+                if fitting[n].0.schema != fitting[m].0.schema || is_variadic(n) == is_variadic(m) {
+                    return None;
+                }
+                let worse = if is_variadic(n) { n } else { m };
+                candidates.retain(|(c, _)| *c != worse);
+            }
+        }
+        #[derive(Clone, Copy, PartialEq)]
+        enum Reading {
+            Pages,
+            Numeric,
+            Integers,
+        }
+        for reading in [Reading::Pages, Reading::Numeric, Reading::Integers] {
+            // A text and bytes with the type open, and with the type which the driver may send.
+            let [open, typed] = [false, true].map(|is_typed| {
+                let types: Vec<Option<&str>> = placed
+                    .iter()
+                    .map(|&a| match own[a] {
+                        Own::Number { whole: Some(t), is_integer } if reading == Reading::Integers || reading == Reading::Pages && is_integer => Some(t),
+                        Own::Number { .. } => Some("numeric"),
+                        Own::Of(t) => Some(t),
+                        Own::Sent(t) => is_typed.then_some(t),
+                        Own::Unknown | Own::Expression => None,
+                    })
+                    .collect();
+                best_match(candidates.clone(), &types)
+            });
+            match (open, typed) {
+                (Best::One(a), Best::One(b)) if a == b => return Some(a),
+                (Best::None, Best::None) => {}
+                _ if reading == Reading::Pages => {}
+                _ => return None,
+            }
+        }
+        None
+    }
+
+    /// The routine of `fitting` which is called, where that is known here: the only one, or that of [`Self::choice`]. Where the
+    /// types do not tell it, it is the only one without VARIADIC, unless a parameter is an expression, whose type may be that of
+    /// another. `own`: as for [`Self::choice`], `None` before the values are known.
+    pub fn chosen(&self, fitting: &[Fitting], own: Option<&[Own]>) -> Option<usize> {
+        if fitting.len() == 1 {
+            return Some(0);
+        }
+        if let Some(n) = own.and_then(|own| self.choice(fitting, own)) {
+            return Some(n);
+        }
+        let plain: Vec<usize> = (0..fitting.len()).filter(|&n| fitting[n].0.parameters.iter().all(|p| p.mode != 'v')).collect();
+        match plain[..] {
+            [one] if own.is_none_or(|own| !own.contains(&Own::Expression)) => Some(one),
+            _ => None,
+        }
+    }
+
+    /// The routines of `routines`, procedures or functions, which can take the values that are `sent`, with the parameter for each
+    /// of these: PostgreSQL looks for a function by them only, without its OUT parameters.
+    fn takers<'r>(&self, routines: &'r [Routine], sent: &[bool], is_procedure: bool) -> Vec<Fitting<'r>> {
+        let mut values = self.clone();
+        values.arguments = self.arguments.iter().zip(sent).filter(|(_, sent)| **sent).map(|(a, _)| a.clone()).collect();
+        routines.iter().filter(|r| r.is_procedure == is_procedure).filter_map(|r| values.aligned_with(r, is_procedure).map(|at| (r, at))).collect()
+    }
+
+    /// The casts of the values of the call for `chosen`, one of the `routines` of the name, and whether they make sure that
+    /// PostgreSQL calls it. The host variable of a number is always cast. Beside other routines the other values are too, so
+    /// that the types are those of `chosen` and it is the exact match (step 2 of "Function Type Resolution"); but only where the
+    /// parameter takes the value by itself, or its type is open. Else a cast would run what PostgreSQL has as an error (42883),
+    /// 4.5 as 5 or bytes as the text of their digits, and the type of an expression is not known here. It is not sure where a
+    /// value is not cast, also for a pseudo-type, or where another routine has the same types: of one schema that with VARIADIC
+    /// is not preferred, and of two schemas the search path decides.
+    pub fn pinned(&self, routines: &[Routine], chosen: &Fitting, given: &[Given], own: Option<&[Own]>) -> (Vec<Cast>, bool) {
+        let (routine, at) = chosen;
+        let markers = self.markers();
+        let is_only = routines.len() == 1;
+        let casts: Vec<Cast> = (0..at.len())
+            .map(|a| {
+                let p = &routine.parameters[at[a]];
+                let declared = p.of_type.clone()?;
+                let own = own.map(|own| own[a]);
+                let number = own.and_then(Own::number).filter(|_| given[a] == Given::Value && markers[a].is_some());
+                let is_taken = match own {
+                    Some(Own::Of(t) | Own::Sent(t)) => p.takes(t),
+                    Some(Own::Unknown | Own::Number { .. }) => true,
+                    Some(Own::Expression) => false,
+                    // The question for the types of the parameters, before the values are known.
+                    None => markers[a].is_some(),
+                };
+                (number.is_some() || !is_only && is_taken).then_some((number, declared))
+            })
+            .collect();
+        let sent: Vec<bool> = given.iter().map(|g| *g != Given::Nothing).collect();
+        let others: Vec<Fitting> = self.takers(routines, &sent, routine.is_procedure).into_iter().filter(|(r, _)| !std::ptr::eq(*r, *routine)).collect();
+        let all_cast = casts.iter().zip(&sent).all(|(cast, sent)| cast.is_some() || !sent);
+        let types: Vec<Option<&str>> = (0..at.len()).filter(|&a| sent[a]).map(|a| routine.parameters[at[a]].of_type.as_deref()).collect();
+        let is_variadic = |r: &Routine| r.parameters.iter().any(|p| p.mode == 'v');
+        let is_other = |(r, at): &Fitting| {
+            let has_same = at.iter().map(|&i| r.parameters[i].of_type.as_deref()).eq(types.iter().copied());
+            !has_same || r.schema == routine.schema && is_variadic(r) && !is_variadic(routine)
+        };
+        let is_sure = others.is_empty() || all_cast && others.iter().all(is_other);
+        (casts, is_sure)
+    }
+
+    /// The routines of `routines` which PostgreSQL may choose for the call with what is `given`, where that is not known:
+    /// those of `fitting`, and those which only take the values that are sent, whose row is not for the call.
+    pub fn candidates(&self, routines: &[Routine], fitting: &[Fitting], given: &[Given], is_procedure: bool, is_cursor: bool) -> Vec<Candidate> {
+        let sent: Vec<bool> = given.iter().map(|g| *g != Given::Nothing).collect();
+        let fits = fitting.iter().filter(|(r, _)| r.is_procedure == is_procedure).map(|(r, at)| self.candidate(r, at, is_cursor));
+        let others = self.takers(routines, &sent, is_procedure).into_iter().filter(|(r, _)| fitting.iter().all(|(f, _)| !std::ptr::eq(*f, *r)));
+        let other = |(r, _): Fitting| Candidate {
+            names: names_back(r),
+            columns: Err(format!("what comes back of {}, as a routine of the name takes the values which are sent, but has other parameters than the call", self.name)),
+        };
+        fits.chain(others.map(other)).collect()
+    }
+
+    /// `routine` as one of several which PostgreSQL may choose.
+    pub fn candidate(&self, routine: &Routine, at: &[usize], is_cursor: bool) -> Candidate {
+        Candidate {
+            names: names_back(routine),
+            columns: self.agrees(routine, at, is_cursor).map(|()| self.columns_of(routine, at).0),
+        }
+    }
+
+    /// The column of each value which comes back, as [`Self::columns`], where PostgreSQL chooses one of `candidates` and the row
+    /// has to tell which: those whose names the columns have must all have the values in the same columns.
+    pub fn columns_among(&self, candidates: &[Candidate], columns: &[String]) -> Result<Vec<usize>, String> {
+        if candidates.is_empty() {
+            return Err(format!("what comes back of {}, as none of the routines of the name takes the parameters of the call, but PostgreSQL found one, which is a defect of Cobaltite", self.name));
+        }
+        let has_names = |c: &&Candidate| c.names.is_empty() || c.names.len() == columns.len() && c.names.iter().zip(columns).all(|(n, column)| n.is_empty() || n == column);
+        let found: Vec<Result<Vec<usize>, String>> = candidates.iter().filter(has_names).map(|c| if c.names.is_empty() && c.columns.is_ok() { self.columns(columns) } else { c.columns.clone() }).collect();
+        match found.first() {
+            Some(first) if found.iter().all(|f| f == first) || found.iter().all(Result::is_err) => first.clone(),
+            _ => Err(format!(
+                "what comes back of {}, as several routines of the name fit the call and the row with the columns {} does not tell which of them PostgreSQL chooses, whose parameters are not all IN, INOUT and OUT as in the call",
+                self.name,
+                columns.join(", ")
+            )),
+        }
     }
 
     /// Whether what comes back of `routine` is what the call has for it, where `at` is what [`Self::aligned`] gives: else a value
     /// would go into the host variable of another parameter, or none. An error is the difference. OUT for an INOUT parameter, as
     /// in the example of the page of CALL, and INOUT for an OUT one are none, as both come back. A function of which the call
     /// has nothing for what comes back gives it as its result set, and so does a procedure to a cursor (`is_cursor`) with an
-    /// INOUT parameter which is only sent. EXECSP has only OUT and OUTPUT, so that it has nothing for INOUT.
+    /// INOUT parameter which is only sent. The words are those of EXECSP too, whose OUT is that of CALL: both statements are
+    /// told of together, with "which indicate the parameter type: IN, INPUT, INOUT, OUT, OUTPUT" (OpenESQL Stored Procedures,
+    /// dbesql.htm of Net Express 5.1; BKDBDBESQL of Enterprise Developer 2.2 Update 2).
     pub fn agrees(&self, routine: &Routine, at: &[usize], is_cursor: bool) -> Result<(), String> {
         let back = routine.parameters.iter().filter(|p| matches!(p.mode, 'o' | 'b' | 't')).count();
         if self.has_result && back > 1 {
@@ -393,12 +733,6 @@ impl CallText {
                 _ => Way::In,
             };
             let which = if p.name.is_empty() { (i + 1).to_string() } else { p.name.clone() };
-            if self.is_execsp && declared == Way::InOut && a.way != Way::In {
-                return Err(format!(
-                    "EXECSP with a host variable for what comes back of the parameter {which} of {}, which is INOUT in the database, as its page has only OUT and OUTPUT (gmc1742952483983 of Visual COBOL 12.0); CALL has INOUT",
-                    self.name
-                ));
-            }
             let is_result_set = is_cursor && declared == Way::InOut;
             if (a.way == Way::In) != (declared == Way::In) && !(a.way == Way::In && is_result_set) {
                 let word = |w: Way| match w {
@@ -437,6 +771,76 @@ impl CallText {
     }
 }
 
+/// The names of what `routine` gives back, the columns of its row: its parameters, or its result; none where they are not known.
+fn names_back(routine: &Routine) -> Vec<String> {
+    let names: Vec<String> = routine.parameters.iter().filter(|p| matches!(p.mode, 'o' | 'b' | 't')).map(|p| p.name.clone()).collect();
+    if names.is_empty() {
+        routine.column.iter().cloned().collect()
+    } else {
+        names
+    }
+}
+
+/// The one of `candidates`, each with its parameters for the values, which is the best match for values of the types `own`, `None`
+/// for `unknown` ("Function Type Resolution", 10.3 of the PostgreSQL documentation, steps 2 and 4).
+fn best_match(mut candidates: Vec<(usize, Vec<&Declared>)>, own: &[Option<&str>]) -> Best {
+    type One<'d> = (usize, Vec<&'d Declared>);
+    fn keep_most(candidates: &mut Vec<One>, count: impl Fn(&One) -> usize) {
+        let most = candidates.iter().map(&count).max().unwrap_or(0);
+        candidates.retain(|c| count(c) == most);
+    }
+    let left = |candidates: &[One]| match candidates {
+        [] => Best::None,
+        [(n, _)] => Best::One(*n),
+        _ => Best::Several,
+    };
+    let is_same = |p: &Declared, t: &str| p.of_type.as_deref() == Some(t);
+    let takes = Declared::takes;
+    // Step 2, the types themselves.
+    if let Some((n, _)) = candidates.iter().find(|(_, ps)| ps.iter().zip(own).all(|(p, t)| t.is_some_and(|t| is_same(p, t)))) {
+        return Best::One(*n);
+    }
+    // Step 4.a, those which take the values by implicit casts.
+    candidates.retain(|(_, ps)| ps.iter().zip(own).all(|(p, t)| t.is_none_or(|t| takes(p, t))));
+    if candidates.len() < 2 {
+        return left(&candidates);
+    }
+    // Step 4.c, the most types which are the same, and 4.d, the most which are that or the preferred one of the category.
+    keep_most(&mut candidates, |(_, ps)| ps.iter().zip(own).filter(|(p, t)| t.is_some_and(|t| is_same(p, t))).count());
+    keep_most(&mut candidates, |(_, ps)| ps.iter().zip(own).filter(|(p, t)| t.is_some_and(|t| is_same(p, t) || p.is_preferred && p.category == category_of(t))).count());
+    if candidates.len() < 2 || own.iter().all(Option::is_some) {
+        return left(&candidates);
+    }
+    // Step 4.e, for `unknown` the category of strings if one takes it, else that which all take, and its preferred type.
+    let mut chosen = Vec::new();
+    for i in (0..own.len()).filter(|&i| own[i].is_none()) {
+        let first = candidates[0].1[i].category;
+        let category = match candidates.iter().any(|(_, ps)| ps[i].category == 'S') {
+            true => 'S',
+            false if candidates.iter().all(|(_, ps)| ps[i].category == first) => first,
+            false => return Best::Several,
+        };
+        let has_preferred = candidates.iter().any(|(_, ps)| ps[i].category == category && ps[i].is_preferred);
+        chosen.push((i, category, has_preferred));
+    }
+    let of_category: Vec<One> = candidates.iter().filter(|(_, ps)| chosen.iter().all(|&(i, category, has_preferred)| ps[i].category == category && (ps[i].is_preferred || !has_preferred))).cloned().collect();
+    if !of_category.is_empty() {
+        candidates = of_category;
+    }
+    if candidates.len() < 2 {
+        return left(&candidates);
+    }
+    // Step 4.f, `unknown` as the one type of the others.
+    let mut known = own.iter().flatten();
+    if let Some(t) = known.next().filter(|t| known.all(|other| other == *t)) {
+        candidates.retain(|(_, ps)| ps.iter().zip(own).all(|(p, own)| own.is_some() || takes(p, t)));
+        if let [(n, _)] = candidates[..] {
+            return Best::One(n);
+        }
+    }
+    Best::Several
+}
+
 /// The call of a stored procedure for the driver, of the text of CALL (iaq1742951816041 of Visual COBOL 12.0) or EXECSP
 /// (gmc1742952483983), without FOR and with `?` for each host variable: `[? =] CALL name [(parameter, ...)]`,
 /// `EXECSP [? =] name [parameter, ...] [WITH RECOMPILE]`, where a parameter is `[keyword =] ? [IN | INPUT | INOUT | OUT |
@@ -452,7 +856,6 @@ pub fn call_of(text: &str, server: crate::Server) -> Result<CallText, String> {
         (t[..word.len()].eq_ignore_ascii_case(word) && !rest.starts_with(|c: char| c.is_alphanumeric() || c == '_')).then(|| rest.trim_start())
     }
     let mut t = text.trim();
-    let mut is_execsp = false;
     let mut has_result = false;
     if let Some(rest) = after_result(t) {
         (t, has_result) = (rest, true);
@@ -467,7 +870,6 @@ pub fn call_of(text: &str, server: crate::Server) -> Result<CallText, String> {
             }
         }
     } else if let Some(mut rest) = after_word(t, "EXECSP") {
-        is_execsp = true;
         if let Some(r) = after_result(rest) {
             (rest, has_result) = (r, true);
         }
@@ -512,7 +914,7 @@ pub fn call_of(text: &str, server: crate::Server) -> Result<CallText, String> {
         let way = if value == "?" { *ways.last().expect("it was put there") } else { Way::In };
         sent.push(Argument { keyword: keyword.map(str::to_string), value: value.to_string(), way });
     }
-    let call = CallText { name: name.to_string(), has_result, is_execsp, arguments: sent, ways };
+    let call = CallText { name: name.to_string(), has_result, arguments: sent, ways };
     // A function of PostgreSQL gives its OUT parameters as its result ("Calling Functions"), and a procedure has no result.
     if server == crate::Server::PostgreSql && has_result && call.comes_back() {
         return Err("the result of a call with a parameter which comes back too, which no function of PostgreSQL has both".into());
@@ -1092,6 +1494,25 @@ pub fn markers(text: &str) -> usize {
     crate::words(text).iter().filter(|w| *w == "?").count()
 }
 
+/// The text of a call at PostgreSQL with each `?` cast to the type as which the driver executes its parameter; that of a text
+/// stays open, as the driver leaves it.
+pub fn typed(text: &str, params: &[Param]) -> String {
+    let mut out = String::with_capacity(text.len());
+    let (mut last, mut params) = (0, params.iter());
+    for (at, _) in outside(text).filter(|(_, c)| *c == '?') {
+        let of_type = match params.next().map(Own::of_param) {
+            Some(Own::Number { .. }) => "numeric",
+            Some(Own::Of(t) | Own::Sent(t @ "bytea")) => t,
+            _ => continue,
+        };
+        out.push_str(&text[last..at]);
+        out.push_str(&format!("CAST(? AS {of_type})"));
+        last = at + 1;
+    }
+    out.push_str(&text[last..]);
+    out
+}
+
 /// What a text of dynamic SQL has which the pages say it cannot have, for the point USQ064:
 /// - SELECT INTO: "singleton SELECT statements (SELECT INTO) are not allowed in dynamic SQL
 ///   statements" (PREPARE, jmt1742952515913 of Visual COBOL 12.0, HRDBRHESQL0M of 11.0);
@@ -1445,7 +1866,7 @@ mod tests {
     #[test]
     fn calls_for_postgresql_iaq1742951816041() {
         let call = |text: &str| call_of(text, Server::PostgreSql).unwrap();
-        let made = |text: &str, is_procedure: bool, casts: &[Option<(&str, String)>]| call(text).for_postgresql(is_procedure, &call(text).given(is_procedure, None), casts);
+        let made = |text: &str, is_procedure: bool, casts: &[Option<(Option<&str>, String)>]| call(text).for_postgresql(is_procedure, &call(text).given(is_procedure, None), casts);
         let both = |text: &str| (made(text, true, &[]), made(text, false, &[]));
         assert_eq!(both("CALL S.P"), ("CALL S.P()".to_string(), "SELECT * FROM S.P()".to_string()));
         assert_eq!(both("CALL P(?, 'a, b', ? INOUT, ? OUT, F(1, ?))"), ("CALL P(?, 'a, b', ?, NULL, F(1, ?))".to_string(), "SELECT * FROM P(?, 'a, b', ?, F(1, ?))".to_string()));
@@ -1460,9 +1881,12 @@ mod tests {
             let failed = columns(text, names).unwrap_err();
             assert!(failed.starts_with("the row in which PostgreSQL gives what comes back of P has the columns b"), "{text}: {failed}");
         }
-        let casts = [Some(("numeric", "integer".to_string())), None, Some(("real", "bigint".to_string()))];
+        let casts = [Some((Some("numeric"), "integer".to_string())), None, Some((Some("real"), "bigint".to_string()))];
         assert_eq!(made("CALL P(?, ?, C = ? INOUT)", true, &casts), "CALL P(CAST(CAST(? AS numeric) AS integer), ?, C => CAST(CAST(? AS real) AS bigint))");
         assert_eq!(made("CALL P(? OUT, ?, ?)", false, &casts), "SELECT * FROM P(?, CAST(CAST(? AS real) AS bigint))");
+        // To the types of the one routine of several which PostgreSQL chooses, a text and NULL too.
+        let all = [Some((None, "text".to_string())), Some((Some("numeric"), "numeric".to_string())), Some((None, "date".to_string()))];
+        assert_eq!(made("CALL P(?, ? OUT, '2026-12-26')", true, &all), "CALL P(CAST(? AS text), CAST(NULL AS numeric), CAST('2026-12-26' AS date))");
         assert_eq!(call("? = CALL P(?, 'a?', F(?, ?), ?)").markers(), [Some(1), None, None, Some(4)]);
         assert!(call_of("? = CALL P(? OUT)", Server::PostgreSql).unwrap_err().starts_with("the result of a call with a parameter which comes back too"));
         assert_eq!(call_of("? = CALL P(? OUT)", Server::SqlServer).map(|c| c.escape()), Ok("{? = call P(?)}".to_string()));
@@ -1475,8 +1899,11 @@ mod tests {
     fn calls_and_routines_of_postgresql_iaq1742951816041() {
         let routine = |is_procedure: bool, modes: &str, defaults: usize| Routine {
             is_procedure,
+            schema: "public".into(),
+            is_void: false,
+            column: None,
             defaults,
-            parameters: modes.chars().zip('a'..).map(|(mode, name)| Declared { mode, name: name.to_string(), of_type: None }).collect(),
+            parameters: modes.chars().zip('a'..).map(|(mode, name)| Declared { mode, name: name.to_string(), ..Declared::default() }).collect(),
         };
         let call = |text: &str| call_of(text, Server::PostgreSql).unwrap();
         let aligned = |text: &str, r: &Routine| call(text).aligned(r);
@@ -1488,7 +1915,18 @@ mod tests {
         }
         assert_eq!(aligned("CALL P(?)", &routine(true, "ii", 1)), Some(vec![0]));
         assert_eq!(aligned("CALL P(?)", &routine(true, "iii", 1)), None);
+        // VARIADIC takes one value or more, by their places only, and OUT may stand behind it.
+        let v = routine(true, "ivo", 0);
+        assert_eq!(aligned("CALL P(?, ? OUT)", &v), None);
+        assert_eq!(aligned("CALL P(?, ?, ? OUT)", &v), Some(vec![0, 1, 2]));
+        assert_eq!(aligned("CALL P(?, ?, ?, ?, ? OUT)", &v), Some(vec![0, 1, 1, 1, 2]));
+        assert_eq!(aligned("CALL P(?, B = ?, C = ? OUT)", &v), None);
         assert_eq!(aligned("CALL P(?)", &routine(true, "iv", 0)), None);
+        assert_eq!(aligned("CALL P(?)", &routine(true, "iiv", 1)), None);
+        // One with a default may be left out.
+        assert_eq!(aligned("CALL P(?, ? OUT)", &routine(true, "biv", 1)), Some(vec![0, 1]));
+        assert_eq!(aligned("CALL P(?)", &routine(true, "iiv", 2)), Some(vec![0]));
+        assert_eq!(aligned("CALL P(?, ? OUT)", &routine(true, "ivo", 1)), None);
         // A function with its OUT parameters or without them, whose row is then its result set.
         let f = routine(false, "oi", 0);
         assert_eq!((aligned("CALL F(? OUT, ?)", &f), aligned("CALL F(?)", &f), aligned("? = CALL F(?)", &f)), (Some(vec![0, 1]), Some(vec![1]), Some(vec![1])));
@@ -1496,14 +1934,16 @@ mod tests {
         assert_eq!(agrees("CALL P(?, ? INOUT, ? OUT)", &p), Ok(()));
         assert_eq!(agrees("? = CALL F(?)", &f), Ok(()));
         assert_eq!(agrees("CALL F(?)", &routine(false, "b", 0)), Ok(()));
-        // OUT for INOUT, as the example of the page has it, and INOUT for OUT: NULL for the first, no place in a function for the second.
+        // OUT for INOUT, as the example of the page has it, and INOUT for OUT: NULL for both, and no place in a function for the second.
         assert_eq!(agrees("CALL P(?, ? OUT, ? INOUT)", &p), Ok(()));
         let given = |text: &str, r: &Routine| call(text).given(r.is_procedure, Some((r, &aligned(text, r).unwrap())));
-        assert_eq!(given("CALL P(?, ? OUT, ? INOUT)", &p), [Given::Value, Given::Null, Given::Value]);
+        assert_eq!(given("CALL P(?, ? OUT, ? INOUT)", &p), [Given::Value, Given::Null, Given::Null]);
         assert_eq!(given("CALL F(?, ? OUT, ? INOUT)", &routine(false, "ibo", 0)), [Given::Value, Given::Null, Given::Nothing]);
         // A cursor may send an INOUT parameter only, and the columns are those of the declaration.
         let sent = call("CALL P(?, 4, ? OUT)");
         assert_eq!((sent.agrees(&p, &[0, 1, 2], true), sent.columns_of(&p, &[0, 1, 2])), (Ok(()), (vec![1], 2)));
+        // OUT of EXECSP is that of CALL.
+        assert_eq!((agrees("EXECSP P ?, ? OUT, ? OUT", &p), given("EXECSP P ?, ? OUT, ? OUT", &p)), (Ok(()), vec![Given::Value, Given::Null, Given::Null]));
         assert!(call("CALL P(?, ? INOUT, 4)").agrees(&p, &[0, 1, 2], true).is_err());
         assert_eq!(call("CALL P(C = ? OUT, A = ?, B = ? OUT)").columns_of(&p, &[2, 0, 1]), (vec![1, 0], 2));
         for (text, r, why) in [
@@ -1511,12 +1951,199 @@ mod tests {
             ("CALL P(? OUT, ? INOUT, ? OUT)", &p, "the parameter a of P, which is IN in the database and OUT in the call"),
             ("CALL P(?, ? INOUT, 4)", &p, "the parameter c of P, which is OUT in the database and IN in the call"),
             ("CALL P(?, 4, ? OUT)", &p, "the parameter b of P, which is INOUT in the database and IN in the call"),
-            ("EXECSP P ?, ? OUT, ? OUT", &p, "EXECSP with a host variable for what comes back of the parameter b of P, which is INOUT in the database"),
+            ("EXECSP P ?, ?, ? OUT", &p, "the parameter b of P, which is INOUT in the database and IN in the call"),
             ("? = CALL F(?)", &routine(false, "ioo", 0), "the host variable of the result of F, which gives 2 values"),
         ] {
             let failed = agrees(text, r).unwrap_err();
             assert!(failed.starts_with(why), "{text}: {failed}");
         }
+    }
+
+    /// Which of several routines of a name PostgreSQL chooses for a call, by "Function Type Resolution" (10.3 of the PostgreSQL
+    /// documentation), with the implicit casts of "pg_cast": the parameters of a type which is known, those of an open one and
+    /// numbers of the integer type of their digits (uie1742952528511 of Visual COBOL 12.0). A call for which the rules do not
+    /// tell it here gives none, and then the names of the columns of its row have to (CALL, iaq1742951816041).
+    #[test]
+    fn routines_which_postgresql_chooses_iaq1742951816041_uie1742952528511() {
+        // The types, each with those which it accepts besides itself, its category, and whether it is preferred.
+        let declared = |(mode, name, of_type): (char, &str, &str)| {
+            let (accepts, category, is_preferred): (&[&str], char, bool) = match of_type {
+                "smallint" => (&[], 'N', false),
+                "integer" => (&["smallint"], 'N', false),
+                "bigint" => (&["smallint", "integer"], 'N', false),
+                "numeric" => (&["smallint", "integer", "bigint"], 'N', false),
+                "double precision" => (&["smallint", "integer", "bigint", "numeric", "real"], 'N', true),
+                "text" => (&["bpchar", "character varying"], 'S', true),
+                "character varying" => (&["bpchar", "text"], 'S', false),
+                "date" => (&[], 'D', false),
+                "bytea" => (&[], 'U', false),
+                _ => return Declared { mode, name: name.to_string(), ..Declared::default() },
+            };
+            let accepts = accepts.iter().copied().chain([of_type]).map(str::to_string).collect();
+            Declared { mode, name: name.to_string(), of_type: Some(of_type.to_string()), accepts: Some(accepts), category, is_preferred }
+        };
+        let routine = |is_procedure: bool, parameters: &[(char, &str, &str)]| Routine {
+            is_procedure,
+            schema: "public".into(),
+            is_void: false,
+            column: None,
+            defaults: 0,
+            parameters: parameters.iter().copied().map(declared).collect(),
+        };
+        let number = |digits: Option<u32>| Param { value: Some("1".into()), number: true, fixed: false, raw: None, whole: digits.map(|digits| Whole { digits, is_integer: false }) };
+        // COMP-5 and COMP.
+        let integer = |digits: u32| Param { whole: Some(Whole { digits, is_integer: true }), ..number(None) };
+        let text = Param { value: Some("1".into()), number: false, fixed: true, raw: None, whole: None };
+        let choice = |call: &str, routines: &[Routine], params: &[Param]| {
+            let call = call_of(call, Server::PostgreSql).unwrap();
+            let fitting: Vec<Fitting> = routines.iter().map(|r| (r, call.aligned(r).unwrap())).collect();
+            call.choice(&fitting, &call.own(params))
+        };
+        // The exact type first: the call of T0685, whose OUT is for a parameter which is IN there.
+        let ways = [routine(true, &[('i', "a", "text"), ('o', "b", "numeric")]), routine(true, &[('b', "a", "numeric"), ('i', "b", "numeric")])];
+        assert_eq!(choice("CALL P(?, ? OUT)", &ways, &[number(None), number(None)]), Some(1));
+        assert_eq!(choice("CALL P(?, ? OUT)", &ways, &[text.clone(), number(None)]), Some(0));
+        let call = call_of("CALL P(?, ? OUT)", Server::PostgreSql).unwrap();
+        assert!(call.agrees(&ways[1], &[0, 1], false).unwrap_err().starts_with("the parameter a of P, which is INOUT in the database and IN in the call"));
+        // Where a number is taken as numeric, that is the choice; else as the integer type of its digits, none for decimals.
+        let of = |types: &[&str]| types.iter().map(|t| routine(true, &[('i', "a", *t)])).collect::<Vec<_>>();
+        for (types, param, chosen) in [
+            (&["integer", "numeric"][..], number(Some(9)), Some(1)),
+            (&["integer", "text"], number(Some(9)), Some(0)),
+            (&["integer", "text"], number(Some(4)), Some(0)),
+            (&["text", "bigint"], number(Some(18)), Some(1)),
+            (&["integer", "text"], number(Some(18)), None),
+            (&["integer", "text"], number(None), None),
+            (&["integer", "bigint"], number(Some(9)), Some(0)),
+            // SMALLINT goes to both, and neither is better: PostgreSQL has an error.
+            (&["integer", "bigint"], number(Some(4)), None),
+            (&["integer", "bigint"], integer(4), None),
+            // Those which the pages have for an integer type are of that first, and numeric where it does not tell the routine.
+            (&["integer", "numeric"], integer(9), Some(0)),
+            (&["smallint", "numeric"], integer(4), Some(0)),
+            (&["bigint", "numeric"], integer(18), Some(0)),
+            (&["integer", "numeric"], integer(4), Some(1)),
+            (&["numeric", "text"], integer(9), Some(0)),
+            (&["numeric", "double precision"], integer(9), Some(1)),
+            (&["numeric", "double precision"], number(Some(9)), Some(0)),
+            // Step 4.d, the preferred type, and 4.e, the category of strings and its preferred type.
+            (&["double precision", "text"], number(None), Some(0)),
+            (&["numeric", "text"], text.clone(), Some(1)),
+            (&["text", "character varying"], Param { fixed: false, ..text.clone() }, None),
+            (&["date", "numeric"], text.clone(), None),
+            // A pseudo-type.
+            (&["integer", "anyelement"], number(Some(9)), None),
+            (&["bytea", "text"], Param { raw: Some(Raw::VarBinary(vec![0])), ..text.clone() }, None),
+            // Bytes, which only the type left open would send to text: what the server says is the answer.
+            (&["integer", "text"], Param { raw: Some(Raw::VarBinary(vec![0])), ..text.clone() }, None),
+        ] {
+            assert_eq!(choice("CALL P(?)", &of(types), &[param.clone()]), chosen, "{types:?} {param:?}");
+        }
+        // Constants ("Constants", 4.1.2), and expressions, whose type is not known here.
+        for (value, types, chosen) in [
+            ("4", ["integer", "numeric"], Some(0)),
+            ("-4", ["integer", "numeric"], Some(0)),
+            ("3000000000", ["integer", "bigint"], Some(1)),
+            ("4.5", ["integer", "numeric"], Some(1)),
+            ("'4'", ["integer", "text"], Some(1)),
+            ("NULL", ["integer", "text"], Some(1)),
+            ("4 + 1", ["integer", "text"], None),
+            ("'a' || 'b'", ["integer", "text"], None),
+        ] {
+            assert_eq!(choice(&format!("CALL P({value})"), &of(&types), &[]), chosen, "{value} {types:?}");
+        }
+        // The open one: step 4.e, the preferred type of its category, and 4.f, the type of the others.
+        let two = [routine(true, &[('i', "a", "numeric"), ('i', "b", "numeric")]), routine(true, &[('i', "a", "numeric"), ('i', "b", "double precision")])];
+        assert_eq!(choice("CALL P(?, NULL)", &two, &[number(None)]), Some(1));
+        let two = [routine(true, &[('i', "a", "numeric"), ('i', "b", "integer")]), routine(true, &[('i', "a", "numeric"), ('i', "b", "numeric")])];
+        assert_eq!(choice("CALL P(?, NULL)", &two, &[number(None)]), Some(1));
+        // A procedure and a function alike; one with OUT parameters has other places. VARIADIC only where no other is the same.
+        let both = [routine(true, &[('i', "a", "text")]), routine(false, &[('i', "a", "numeric")])];
+        assert_eq!((choice("CALL P(?)", &both, &[number(None)]), choice("CALL P(?)", &both, &[text.clone()])), (Some(1), Some(0)));
+        let both = [routine(true, &[('i', "a", "text"), ('o', "b", "text")]), routine(false, &[('i', "a", "numeric"), ('o', "b", "numeric")])];
+        assert_eq!(choice("CALL P(?, ? OUT)", &both, &[number(None), number(None)]), None);
+        let mut variadic = [routine(false, &[('v', "a", "numeric")]), routine(false, &[('i', "a", "numeric")])];
+        assert_eq!(choice("CALL P(?)", &variadic, &[number(None)]), Some(1));
+        variadic[0].schema = "other".into();
+        assert_eq!(choice("CALL P(?)", &variadic, &[number(None)]), None);
+        // Beside VARIADIC the types tell the routine too, and where they do not, it is the one without VARIADIC.
+        let one = call_of("CALL P(?)", Server::PostgreSql).unwrap();
+        let of_one = |routines: &[Routine], own: Option<Own>| one.chosen(&routines.iter().map(|r| (r, vec![0])).collect::<Vec<_>>(), own.map(|own| [own]).as_ref().map(|own| &own[..]));
+        let chosen = |routines: &[Routine], param: Param| of_one(routines, Some(Own::of_param(&param)));
+        let with = |of_type: &str| [routine(false, &[('v', "a", "numeric")]), routine(false, &[('i', "a", of_type)])];
+        assert_eq!(chosen(&with("integer"), integer(9)), Some(1));
+        assert_eq!(chosen(&with("integer"), number(Some(9))), Some(0));
+        assert_eq!(chosen(&with("double precision"), number(None)), Some(0));
+        assert_eq!(chosen(&with("text"), number(Some(9))), Some(0));
+        assert_eq!(chosen(&with("text")[1..], number(Some(9))), Some(0));
+        assert_eq!(chosen(&[routine(false, &[('v', "a", "any")]), routine(false, &[('i', "a", "integer")])], number(None)), Some(1));
+        assert_eq!(chosen(&of(&["integer", "text"]), number(Some(9))), Some(0));
+        assert_eq!((of_one(&with("text"), None), of_one(&with("text"), Some(Own::Expression))), (Some(1), None));
+        assert_eq!(chosen(&[], number(None)), None);
+        // P(IN VARCHAR, INOUT VARCHAR) beside P(INOUT TEXT, VARIADIC TEXT[]): text is preferred.
+        let strings = [routine(true, &[('i', "a", "character varying"), ('b', "b", "character varying")]), routine(true, &[('b', "a", "text"), ('v', "b", "text")])];
+        let two = call_of("CALL P(?, ? INOUT)", Server::PostgreSql).unwrap();
+        let fitting: Vec<Fitting> = strings.iter().map(|r| (r, two.aligned(r).unwrap())).collect();
+        assert_eq!(two.chosen(&fitting, Some(&two.own(&[text.clone(), text.clone()]))), Some(1));
+        // The casts: of the only routine only numbers, beside others all, and whether no other can run then.
+        let cast = |own: Option<&'static str>, to: &str| Some((own, to.to_string()));
+        let out = call_of("CALL P(?, ? OUT)", Server::PostgreSql).unwrap();
+        let pinned = |routines: &[Routine], params: &[Param]| {
+            let chosen = (&routines[0], out.aligned(&routines[0]).unwrap());
+            out.pinned(routines, &chosen, &out.given(routines[0].is_procedure, Some((&routines[0], &chosen.1))), Some(&out.own(params)))
+        };
+        let given_back = |of_type: &str| routine(false, &[('i', "a", of_type), ('o', "b", "numeric")]);
+        let bytes = Param { raw: Some(Raw::VarBinary(vec![0])), ..text.clone() };
+        assert_eq!(pinned(&[given_back("text")], &[text.clone(), number(None)]), (vec![None, None], true));
+        assert_eq!(pinned(&[given_back("integer")], &[integer(9), number(None)]), (vec![cast(Some("numeric"), "integer"), None], true));
+        // F(IN VARCHAR, OUT NUMERIC) beside F(TEXT), which PostgreSQL would prefer: only the value of the first is sent.
+        let beside = |of_type: &str| [given_back(of_type), routine(false, &[('i', "a", "text")])];
+        assert_eq!(pinned(&beside("character varying"), &[text.clone(), number(None)]), (vec![cast(None, "character varying"), cast(None, "numeric")], true));
+        // A pseudo-type, bytes for a text, and another schema with the same types.
+        assert_eq!(pinned(&beside("anyelement"), &[text.clone(), number(None)]), (vec![None, cast(None, "numeric")], false));
+        assert_eq!(pinned(&beside("character varying"), &[bytes, number(None)]), (vec![None, cast(None, "numeric")], false));
+        let mut same = [given_back("text"), routine(false, &[('v', "a", "text")])];
+        assert!(pinned(&same, &[text.clone(), number(None)]).1);
+        same[1].schema = "other".into();
+        assert!(!pinned(&same, &[text.clone(), number(None)]).1);
+        // Then the candidates are those too which only take what is sent.
+        let mut several = beside("anyelement");
+        let fitting = [(&several[0], vec![0, 1])];
+        let found = out.candidates(&several, &fitting, &out.given(false, Some((&several[0], &[0, 1]))), false, false);
+        assert_eq!((found.len(), found[0].columns.clone()), (2, Ok(vec![0])));
+        assert!(found[1].columns.as_ref().unwrap_err().contains("has other parameters than the call"));
+        assert!(out.columns_among(&found, &["b".to_string()]).unwrap_err().contains("does not tell which of them PostgreSQL chooses"));
+        // The result of a function has a column of its name, where it is not of a composite type.
+        several[1].column = Some("p".into());
+        let fitting = [(&several[0], vec![0, 1])];
+        let found = out.candidates(&several, &fitting, &out.given(false, Some((&several[0], &[0, 1]))), false, false);
+        assert_eq!(out.columns_among(&found, &["b".to_string()]), Ok(vec![0]));
+        assert!(out.columns_among(&found, &["p".to_string()]).unwrap_err().contains("has other parameters than the call"));
+        // Beside another routine a value is cast only where the parameter takes it, or where its type is open.
+        let integers = [routine(false, &[('i', "a", "integer")]), routine(false, &[('i', "a", "integer"), ('i', "b", "integer")])];
+        for (value, param, expected) in [
+            ("4.5", None, None),
+            ("4", None, cast(None, "integer")),
+            ("'4'", None, cast(None, "integer")),
+            ("NULL", None, cast(None, "integer")),
+            ("? + 0.5", Some(integer(4)), None),
+            ("?", Some(text.clone()), None),
+            ("?", Some(number(None)), cast(Some("numeric"), "integer")),
+        ] {
+            let call = call_of(&format!("CALL P({value})"), Server::PostgreSql).unwrap();
+            let params: Vec<Param> = param.into_iter().collect();
+            let pinned = call.pinned(&integers, &(&integers[0], vec![0]), &[Given::Value], Some(&call.own(&params)));
+            assert_eq!(pinned, (vec![expected], true), "{value}");
+        }
+        assert!(out.columns_among(&[], &["b".to_string()]).unwrap_err().ends_with("which is a defect of Cobaltite"));
+        // Not known: the names of the row tell the routine, or the call is refused.
+        let names = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<Vec<_>>();
+        let candidates: Vec<Candidate> = [&ways[0], &ways[1]].map(|r| call.candidate(r, &[0, 1], false)).into();
+        assert_eq!(call.columns_among(&candidates, &names(&["b"])), Ok(vec![0]));
+        assert!(call.columns_among(&candidates, &names(&["a"])).unwrap_err().starts_with("the parameter a of P, which is INOUT"));
+        assert!(call.columns_among(&candidates, &names(&["c"])).unwrap_err().contains("does not tell which of them PostgreSQL chooses"));
+        let same = [candidates[0].clone(), Candidate { names: names(&[""]), ..candidates[1].clone() }];
+        assert!(call.columns_among(&same, &names(&["b"])).unwrap_err().contains("does not tell which of them PostgreSQL chooses"));
     }
 
     /// SQLSTATE class 01 is SQLCODE 1, other classes but IM -10000, and IM is not known
@@ -1656,6 +2283,15 @@ mod tests {
             uncommitted(&[c("A", Changes::WroteOrLocked)]),
             "statements which no COMMIT or ROLLBACK ended and which wrote or locked rows, on the connection A, as PostgreSQL gives a transaction its id when it first writes or locks a row (SELECT ... FOR UPDATE), and cannot be asked which"
         );
+    }
+
+    /// A `?` in quotes is none, and a text stays open. That the routine described is the one which runs is tested with
+    /// PostgreSQL (`routines_not_known_before_the_call_through_odbc_iaq1742951816041` of cobaltite-interp).
+    #[test]
+    fn types_of_parameters_in_a_call_of_postgresql_iaq1742951816041() {
+        let param = |value: &str, number: bool, raw: Option<Raw>| Param { value: Some(value.into()), number, fixed: true, raw, whole: None };
+        let params = [param("1", true, None), param("X", false, None), param("", false, Some(Raw::VarBinary(vec![65]))), param("", false, Some(Raw::Real(1.5)))];
+        assert_eq!(typed("CALL P(? + 0, '?', UPPER(?), ?, ?)", &params), "CALL P(CAST(? AS numeric) + 0, '?', UPPER(?), CAST(? AS bytea), CAST(? AS real))");
     }
 
     /// What a text of dynamic SQL cannot have (PREPARE, jmt1742952515913 of Visual COBOL 12.0;

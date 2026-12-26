@@ -753,6 +753,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             Err(e) => return self.called(s, Err(e), None),
         };
         self.procedure_ran = Some(commits);
+        // PostgreSQL gives what comes back as the only row of the call. The point USQ114: a function which returns a set gave
+        // another number of rows, and no page says what the host variables get then.
+        if let (Some(why), true) = (&gave.not_given, gave.not_one_row) {
+            let place = format!(
+                "not supported: {why}, as CLOSE gives the return value and the output parameters of a stored procedure (HRDBRHESQL0L of Visual COBOL 11.0), and no page says what their host variables get then: {}",
+                short(&s.text)
+            );
+            return wrong(refused_at(self.decide("USQ114"), place));
+        }
         let mut answer = self.called(s, Ok(Called { no_data: false, ..gave.called.clone() }), None)?;
         // All of them are given by their names, the result among them.
         let of_call = Sql { uses: uses.to_vec(), ..s.clone() };
@@ -1654,6 +1663,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// a binary one, or why that is not known ([`Self::is_binary_param`]).
     fn param(&self, h: &Host<M::Place>, value: Option<String>, binding: PicxBinding, into_binary: bool, is_binary: &dyn Fn() -> Result<bool, Untold>) -> Done<Param> {
         let number = self.is_number(h);
+        let whole = match &h.value {
+            HostValue::Item(p) if number && h.external.is_none() => match self.m.kind(p) {
+                Kind::Number(n) if n.scale == 0 => Some(whole_of(n, self.m.size(p)?)),
+                _ => None,
+            },
+            _ => None,
+        };
         // SQL TYPE IS VARBINARY(n) and LONG-VARBINARY(n) send the bytes of the data which the length item
         // tells, as they are: "OpenESQL does no data conversion" (可変長バイナリ文字列, GUID-F8175EF7 of Visual
         // COBOL 11.0), and the length item holds "the valid length" of the data (可変長文字列, of the same
@@ -1665,7 +1681,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             // NULL has no data, so that its length item is not read: it may hold anything.
             let bytes = if value.is_some() { self.data_bytes(h)?.to_vec() } else { Vec::new() };
             let raw = Some(kind(bytes));
-            return Ok(Param { value, number, fixed: false, raw });
+            return Ok(Param { value, number, fixed: false, raw, whole });
         }
         // A group of two items at level 49, the other form for VARBINARY (varbin-field3, tvg1742952540748 of Visual
         // COBOL 12.0), is that for VARCHAR too: it goes as the bytes of a VARBINARY to a binary column, and as text to another.
@@ -1698,7 +1714,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             match of_column {
                 Ok(true) if into_binary => {
                     let raw = Some(Raw::VarBinary(bytes.to_vec()));
-                    return Ok(Param { value, number, fixed: false, raw });
+                    return Ok(Param { value, number, fixed: false, raw, whole });
                 }
                 Ok(true) => {
                     let what = if is_text { "they are for a binary column" } else { "they are no text for a VARCHAR column" };
@@ -1741,11 +1757,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 _ => None,
             };
             if raw.is_some() {
-                return Ok(Param { value, number, fixed: false, raw });
+                return Ok(Param { value, number, fixed: false, raw, whole });
             }
         }
         let (HostValue::Item(p), true, Some(v)) = (&h.value, self.is_picx(h), &value) else {
-            return Ok(Param { value, number, fixed: false, raw: None });
+            return Ok(Param { value, number, fixed: false, raw: None, whole });
         };
         let (value, fixed) = match binding {
             PicxBinding::Pad => (self.sent_chars(self.m.bytes(p)?, self.m.name(p), false)?.text, true),
@@ -1753,7 +1769,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             PicxBinding::Default => (v.clone(), true),
             PicxBinding::Trim | PicxBinding::TrimAll => (v.clone(), false),
         };
-        Ok(Param { value: Some(value), number, fixed, raw: None })
+        Ok(Param { value: Some(value), number, fixed, raw: None, whole })
     }
 
     /// The driver manager, which `from_odbc` opened.
@@ -2372,6 +2388,24 @@ pub(super) fn result_of_call(query: &str) -> Option<&str> {
     };
     let name = t.strip_prefix(':')?;
     Some(&name[..name.find(|c: char| !c.is_alphanumeric() && c != '-' && c != '_').unwrap_or(name.len())])
+}
+
+/// The number `n` without decimals of `size` bytes. SMALLINT is "a 2-byte integer", INTEGER "a 4-byte integer" and BIGINT "an
+/// 8-byte integer", and the host variables for the first two are COMP, COMP-5, COMP-X and BINARY, for the last COMP-5 and
+/// COMP-X (Small Integer, jaa1742952539433, Integer, kpz1742952539497, Big Integer, ocn1742952539566, of Visual COBOL 12.0). A
+/// COMP of 8 bytes is on none of them, and no type has 1, 3, 5, 6 or 7 bytes.
+fn whole_of(n: &Number, size: usize) -> odbc::Whole {
+    let is_comp5 = matches!(n.repr, Repr::Native { .. } | Repr::Wrapped { .. } | Repr::Integer { .. });
+    if !is_comp5 && !matches!(n.repr, Repr::Binary | Repr::WholeBinary) {
+        return odbc::Whole { digits: n.digits, is_integer: false };
+    }
+    // PIC X(n) COMP-5 is by its bytes too.
+    match size {
+        2 => odbc::Whole { digits: 4, is_integer: true },
+        4 => odbc::Whole { digits: 9, is_integer: true },
+        8 => odbc::Whole { digits: 18, is_integer: is_comp5 },
+        _ => odbc::Whole { digits: n.digits, is_integer: false },
+    }
 }
 
 /// Refuses a call which [`odbc::call_of`] does not make.
