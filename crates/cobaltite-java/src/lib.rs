@@ -28,6 +28,7 @@ mod filled;
 mod functions;
 mod hexadecimal;
 mod keyed;
+mod markup;
 mod names;
 mod nest;
 mod numbers;
@@ -144,6 +145,9 @@ has more than one program: what a program changed is lost when it ends before an
 pub const KEPT_COPY: &str = "not supported in Java: STICKY-LINKAGE\"2\" in a run which passes copies (BY CONTENT or of literals), as Java does \
 not refuse a link kept to such a copy after its call, which the interpreter refuses then (HRCDRHCDIR6S)";
 
+/// Why a program with XML PARSE is not translated.
+pub const XML_PARSE: &str = "not supported in Java: XML PARSE";
+
 /// [MF] The source of the class `CobolUnit`, which has the unit test routines and runs a test case
 /// of a test suite: see `unit.rs`.
 pub const UNIT_TEST: &str = include_str!("CobolUnit.java");
@@ -170,6 +174,10 @@ pub const FUNCTIONS: &str = include_str!("Functions.java");
 /// Java, see `sql.rs`.
 pub const SQL: &str = include_str!("CobolSql.java");
 
+/// The source of the class `CobolMarkup`, for JSON GENERATE, XML GENERATE and JSON PARSE: the rules of
+/// `cobaltite_description::markup` in Java, see `markup.rs`.
+pub const MARKUP: &str = include_str!("CobolMarkup.java");
+
 /// The source of the class `CobolDescription`, which reads the SQL of a description of the input.
 pub const DESCRIPTION: &str = include_str!("CobolDescription.java");
 
@@ -191,6 +199,7 @@ pub fn runtime(classes: &[Class]) -> Vec<(&'static str, &'static str)> {
         (uses(|c| c.uses_sql), "CobolDatabase", DATABASE),
         // The decisions at the points of behaviour no manual settles which CobolSql asks for.
         (uses(|c| c.uses_sql), "Unspecified", UNSPECIFIED),
+        (uses(|c| c.uses_markup), "CobolMarkup", MARKUP),
         (!classes.is_empty(), "Cobol", RUNTIME),
         (uses(|c| c.uses_files), "CobolFile", FILES),
         (uses(|c| c.uses_keys), "KeyedFile", KEYED_FILES),
@@ -226,8 +235,11 @@ pub struct Class {
     pub uses_functions: bool,
     /// Whether [`UNIT_TEST`] is needed: of the driver of a test suite.
     pub uses_unit_test: bool,
-    /// Whether [`SQL`] and [`DESCRIPTION`] are needed: for EXEC SQL, or to read the description of the input.
+    /// Whether [`SQL`] and [`DESCRIPTION`] are needed: for EXEC SQL, to read the description of the input, or for
+    /// [`MARKUP`].
     pub uses_sql: bool,
+    /// Whether [`MARKUP`] is needed.
+    pub uses_markup: bool,
 }
 
 /// Makes a class from each program of some source files, which can call each
@@ -392,9 +404,9 @@ fn translate_into(models: &[&sem::Model], options: Options, accepted: &mut Vec<A
         if let Some(b) = lowered.blocks.iter().find(|b| matches!(b.end, ir::End::Dli { .. })) {
             errors.push(Error { position: b.end_position.clone(), text: "not supported in Java: EXEC DLI".into() });
         }
-        let markup = lowered.blocks.iter().flat_map(|b| &b.operations).find(|o| matches!(o.0, ir::Operation::Markup(_)));
-        if let Some((_, position)) = markup {
-            errors.push(Error { position: position.clone(), text: "not supported in Java: the statements for XML and JSON".into() });
+        let is_xml_parse = |o: &ir::Operation| matches!(o, ir::Operation::Markup(m) if matches!(**m, ir::Markup::StartXml(_)));
+        if let Some((_, position)) = lowered.blocks.iter().flat_map(|b| &b.operations).find(|o| is_xml_parse(&o.0)) {
+            errors.push(Error { position: position.clone(), text: XML_PARSE.into() });
         }
         for (f, described) in lowered.files.iter().zip(&program.files).filter(|(f, _)| f.outer.is_none()) {
             // The name of a literal is read in the encoding of the source, see `encoded.rs`.
@@ -601,6 +613,7 @@ fn switches_class(given: &[bool], highest: u8) -> Class {
         uses_functions: false,
         uses_unit_test: false,
         uses_sql: false,
+        uses_markup: false,
     }
 }
 
@@ -667,6 +680,8 @@ struct Translator<'a> {
     /// is altered: control which comes in from elsewhere renews it.
     segment_field: Option<String>,
     uses_return_code: bool,
+    /// The fields of the special registers of JSON and XML which are used, see `markup.rs`.
+    markup_registers: BTreeSet<&'static str>,
     /// The local variables for the places without an item which a PERFORM of a parameterized
     /// section sets, by their addresses: see `sections.rs`.
     temporaries: HashMap<usize, String>,
@@ -787,6 +802,7 @@ impl<'a> Translator<'a> {
             segment_field: None,
             // Who calls it looks at it.
             uses_return_code: world.uses_return_code && world.is_called(id),
+            markup_registers: BTreeSet::new(),
             temporaries: HashMap::new(),
             keeps_given: false,
             temporary_writes,
@@ -871,7 +887,8 @@ impl<'a> Translator<'a> {
         let uses_floats = uses("HexFloat") || body.iter().any(|l| l.contains("HexadecimalShort") || l.contains("HexadecimalLong"));
         // main reads the description of the input of every run (`CobolDescription.describe`), so every program with a
         // main has the runtime of EXEC SQL, whose rules the description uses.
-        let (uses_floats, uses_functions, uses_sql) = (uses_floats, uses("Functions."), uses("CobolSql.") || uses("CobolDescription."));
+        let uses_markup = uses("CobolMarkup.");
+        let (uses_floats, uses_functions, uses_sql) = (uses_floats, uses("Functions."), uses("CobolSql.") || uses("CobolDescription.") || uses_markup);
         comments::javadoc(about, "", &mut lines);
         lines.push(format!("public class {}{} {{", self.class, self.entered()));
         lines.extend(without_gaps(body).into_iter().flat_map(wrap::wrapped));
@@ -893,6 +910,7 @@ impl<'a> Translator<'a> {
             uses_functions,
             uses_unit_test: false,
             uses_sql,
+            uses_markup,
             notes,
             name: self.class,
         }

@@ -309,6 +309,14 @@ impl Translator<'_> {
         for r in sql_items {
             self.add_own_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
         }
+        // The same for JSON and XML (`markup.rs`). COUNT and JSON PARSE can store more than a PICTURE has.
+        let mut markup_items: Vec<(ItemId, bool)> = self.programs_below().into_iter().flat_map(|(_, l)| crate::markup::records(self.program, l)).filter(|r| self.program.has(r.0)).collect();
+        markup_items.sort_unstable_by_key(|(i, is_set)| (*i, !is_set));
+        markup_items.dedup_by_key(|r| r.0);
+        for (r, is_set) in markup_items {
+            let members = in_use.get(&r).cloned().unwrap_or(vec![r]);
+            if is_set { self.add_views(r, members) } else { self.add_own_views(r, members) }
+        }
         // A parameter BY REFERENCE of a parameterized section is the storage of its argument
         // (`sections.rs`).
         for r in self.shared_by_sections() {

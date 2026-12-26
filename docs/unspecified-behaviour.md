@@ -749,7 +749,7 @@ The points in the registry now, with the levels that can accept them. A test kee
   - Tests: `mixed_endings_are_refused_by_default_usr001_usr002`, `mixed_endings_unguaranteed_usr002`, `every_command_decides_the_line_endings_usr001_usr002`, `a_project_decides_each_file_with_its_dialect_usr001_usr002`, `micro_focus_unguaranteed_ends_lines_at_a_cr_usr001_guid_69ac447d`, `terminal_format_ends_lines_at_a_cr_guid_69ac447d` and `gnucobol_reads_mixed_endings_as_measured` (apps/cobaltite-cli/tests/line_endings.rs).
 - `UXJ001` to `UXJ028`: XML and JSON, where the pages of IBM and Micro Focus are silent (searches in [compatibility.md](dialects/compatibility/execution.md#xml-and-json) and [evidence.md](evidence/micro-focus.md#mf-xml-four-points)). No level accepts them, as none has a value the statements could take.
   - Where a place is reached for IBM and for Micro Focus, each dialect has a point of its own, as the pages searched differ.
-  - The points met while a program runs are decided when it is lowered and go with the statement, so a compiled program refuses them with the text of the interpreter. Java refuses the statements for XML and JSON altogether.
+  - The points met while a program runs are decided when it is lowered and go with the statement, so a compiled program refuses them with the text of the interpreter. Java does the same for `JSON GENERATE`, `JSON PARSE` and `XML GENERATE`; the translation refuses `XML PARSE`.
   - `UXJ007` and `UXJ026` are retired: other dialects are not researched yet, and `SUPPRESS` which leaves nothing in `JSON GENERATE` of Micro Focus differs by version (GUID-EA039140), which is for the rule files.
 
 ## Points of EXEC SQL

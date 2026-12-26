@@ -290,6 +290,7 @@ impl<'a> Translator<'a> {
             "stopStatement" if self.pauses(s) => self.pause(s)?,
             "stopStatement" | "gobackStatement" => return Ok(self.end_run()),
             "execSQLStatement" => self.exec_sql(s)?,
+            _ if crate::markup::is_one(s) => return self.markup(s),
             // It only tells how the precompiler works, as in cobaltite-ir.
             "execTextDataStatement" if cobaltite_semantics::oracle_option(s).is_some() => {}
             _ => return unsupported(s),
@@ -413,6 +414,10 @@ impl<'a> Translator<'a> {
     }
 
     fn display(&mut self, s: &Rc<Tree>) -> Result<()> {
+        // Its statements are always executed (`display` of cobaltite-ir); elsewhere the phrase is of a statement around it.
+        if self.ir.rules.display_has_exceptions && s.has_child("notOnException") {
+            return self.no("NOT ON EXCEPTION of a DISPLAY");
+        }
         for o in self.operations(s) {
             let Operation::Display { items, newline, to_errors } = o else {
                 // [MF] The record at the address in a pointer which the DISPLAY dereferences.

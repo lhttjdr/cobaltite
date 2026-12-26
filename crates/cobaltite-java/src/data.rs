@@ -1,7 +1,7 @@
 //! The data: which items are needed, what they are called in Java, and the
 //! fields and classes for them.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
@@ -95,6 +95,7 @@ pub(crate) struct Needs {
     views_counted: HashSet<ItemId>,
     conditions: HashMap<usize, Condition>,
     return_code: bool,
+    markup_registers: BTreeSet<&'static str>,
 }
 
 /// The item whose description an item has: itself, or the one item which it
@@ -299,6 +300,12 @@ pub(crate) fn operation_places<'p>(o: &'p Operation, out: &mut Vec<&'p Place>) {
         Operation::SetObject { to, from, .. } => std::iter::once(to).chain(from).for_each(|p| place(p, out)),
         Operation::SetClass { to, .. } => place(to, out),
         Operation::Sql(s) => s.each_place(&mut |p| out.push(p)),
+        // Without the special registers, which are fields of their own and no items.
+        Operation::Markup(m) => {
+            crate::markup::items(m).into_iter().for_each(|p| place(p, out));
+            crate::markup::names(m).into_iter().for_each(|o| operand(o, out));
+            crate::markup::counts(m).into_iter().for_each(|e| expression(e, out));
+        }
         Operation::Outside(what) => match what {
             cobaltite_ir::Outside::CountArguments(to) | cobaltite_ir::Outside::NextArgument(to) | cobaltite_ir::Outside::Line(to) | cobaltite_ir::Outside::Value(to) => place(to, out),
             cobaltite_ir::Outside::Variable { name, to } => {
@@ -541,8 +548,12 @@ impl<'a> Translator<'a> {
         self.find_loop_variables();
 
         self.fields.records = (0..p.items.len()).filter_map(|i| Some((i, *bases.get(&i)?))).collect();
+        // The special registers of JSON and XML are fields of the outermost program (`markup.rs`).
+        if self.programs_below().iter().any(|(_, l)| l.blocks.iter().flat_map(|b| &b.operations).any(|(o, _)| matches!(o, Operation::Markup(_)))) {
+            crate::markup::REGISTERS.iter().for_each(|r| self.fields.top.reserve(r.1));
+        }
         let mut classes = Scope::with(&[
-            "Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSwitches", "HexFloat", "Functions", "CobolSql", "CobolDescription", "CobolDatabase", "Unspecified", "String", "Math", "System", "BigDecimal", "RoundingMode", "Arrays", "Paragraph", "Object", "Objects", "Integer",
+            "Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSwitches", "HexFloat", "Functions", "CobolSql", "CobolMarkup", "CobolDescription", "CobolDatabase", "Unspecified", "String", "Math", "System", "BigDecimal", "RoundingMode", "Arrays", "Paragraph", "Object", "Objects", "Integer",
         ]);
         self.world.classes.iter().for_each(|c| drop(classes.add(c)));
         self.find_files(&used);
@@ -825,6 +836,9 @@ impl<'a> Translator<'a> {
             let java = if self.ir.return_code.size == 8 { "long" } else { "int" };
             fields.push(format!("    {}{java} returnCode;", if self.is_called() { "" } else { "private " }));
         }
+        if self.program.parent.is_none() {
+            fields.extend(self.markup_registers.iter().map(|name| format!("    private int {name};")));
+        }
         if crate::calls::gives(self.ir) {
             let code = if self.uses_return_code { crate::calls::return_code_in_area(self.ir, "returnCode") } else { "0".into() };
             fields.push("    /** The system area of Micro Focus, if GIVING of GOBACK or EXIT PROGRAM put a number there. */".into());
@@ -891,6 +905,7 @@ impl<'a> Translator<'a> {
             views_counted: others(&self.fields.areas.counted),
             conditions: self.conditions.iter().filter(|(c, _)| !self.program.own_conditions.contains(c)).map(|(c, k)| (*c, k.clone())).collect(),
             return_code: self.uses_return_code,
+            markup_registers: self.markup_registers.clone(),
         }
     }
 
@@ -903,6 +918,7 @@ impl<'a> Translator<'a> {
         self.fields.areas.counted.extend(n.views_counted);
         self.conditions.extend(n.conditions);
         self.uses_return_code |= n.return_code;
+        self.markup_registers.extend(n.markup_registers);
     }
 
     /// Whether there are data which are new for each call.

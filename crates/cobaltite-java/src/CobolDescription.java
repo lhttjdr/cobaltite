@@ -2204,7 +2204,7 @@ final class CobolDescription {
 
     // -- the kinds of items (cobaltite_runtime::Kind) ------------------------------------------------------
 
-    /** `Kind`, as far as EXEC SQL needs it: which it is, and the description of a number. */
+    /** `Kind`, as far as EXEC SQL, JSON and XML need it: which it is, and the description of a number. */
     static final class Kind {
         enum Is {
             TEXT,
@@ -2424,6 +2424,76 @@ final class CobolDescription {
                 }
             }
             return new BigDecimal(value, scale);
+        }
+
+        /** `Number::characters`: its digits as characters, without the sign; those of a zoned number are as they are. */
+        byte[] characters(byte[] bytes) {
+            NumberKind n = narrow();
+            if (n != null) {
+                return n.characters(narrowBytes(bytes));
+            }
+            if (repr.equals("Zoned")) {
+                return (byte[]) zoned(bytes)[0];
+            }
+            String shown = get(bytes).unscaledValue().abs().mod(BigInteger.TEN.pow(digits)).toString();
+            return ("0".repeat(Math.max(digits - shown.length(), 0)) + shown).getBytes(StandardCharsets.ISO_8859_1);
+        }
+
+        /** `Number::is_valid`: whether the bytes are a number of this kind. */
+        boolean isValid(byte[] bytes) {
+            NumberKind narrow = narrow();
+            if (narrow != null) {
+                return narrow.isValid(narrowBytes(bytes));
+            }
+            int n = bytes.length;
+            return switch (repr) {
+                case "Zoned" -> {
+                    boolean isValid = true;
+                    for (int i = 0; i < n; i++) {
+                        int b = bytes[i] & 0xFF;
+                        boolean hasSign = signed && i == (place.equals("First") || place.equals("Leading") ? 0 : n - 1);
+                        boolean isSeparate = place.equals("Leading") || place.equals("Trailing");
+                        isValid &= !hasSign ? b >= '0' && b <= '9' : isSeparate ? b == '+' || b == '-' : isSignedDigit(b);
+                    }
+                    yield isValid;
+                }
+                case "Packed" -> isNumber(bytes) && packedValid(bytes[n - 1] & 15);
+                case "UnsignedPacked" -> isNumber(bytes);
+                case "Decimal" -> isNumber(bytes)
+                        && (!signed || n > 0 && (Integer.valueOf(bytes[n - 1]).equals(decimalSign(true)) || Integer.valueOf(bytes[n - 1]).equals(decimalSign(false))));
+                default -> true;
+            };
+        }
+
+        private boolean isNumber(byte[] bytes) {
+            try {
+                get(bytes);
+                return true;
+            } catch (Fault f) {
+                return false;
+            }
+        }
+
+        /** `Signs::packed_valid` */
+        private boolean packedValid(int half) {
+            if (signed) {
+                return half == 0xC || half == 0xD || half == 0xF || half == 0xB && signs.equals("Ncr");
+            }
+            return half == 0xF || half == packedSign(false);
+        }
+
+        /** `Signs::is_signed_digit` */
+        private boolean isSignedDigit(int b) {
+            boolean isDigit = b >= '0' && b <= '9';
+            boolean endsInDigit = (b & 0x0F) <= 9;
+            int zone = b & 0xF0;
+            return switch (signs) {
+                case "Ebcdic", "Ncr", "Vax" -> b == '{' || b == '}' || b >= 'A' && b <= 'R';
+                case "Acu" -> isDigit || b == '}' || b >= 'J' && b <= 'R';
+                case "Mbp" -> isDigit || zone == 0x40 && endsInDigit;
+                case "Realia" -> isDigit || zone == 0x20 && endsInDigit;
+                default -> isDigit || zone == 0x70 && endsInDigit;
+            };
         }
 
         /** `Number::by_low_bits` */
@@ -2693,7 +2763,7 @@ final class CobolDescription {
     }
 
     /** `move_to` of a text (Source::Text, or Source::National for a national kind) to an item of characters. */
-    private static void moveText(Kind kind, byte[] target, byte[] text) {
+    static void moveText(Kind kind, byte[] target, byte[] text) {
         int n = Math.min(text.length, target.length);
         switch (kind.is) {
             case RIGHT_TEXT -> {
@@ -2784,26 +2854,29 @@ final class CobolDescription {
             return;
         }
         if (kind.is == Kind.Is.FLOATING) {
-            // `move_to(kind, target, Source::Literal(n, 1))`: `Floating::put`, which rounds towards zero for COMP-1 and
-            // COMP-2, and gives the nearest number for the hexadecimal floating point of IBM.
-            String text;
-            try {
-                text = switch (kind.floating) {
-                    case "Short" -> Cobol.comp1(Cobol.toFloat(n));
-                    case "Long" -> Cobol.comp2(Cobol.toDouble(n));
-                    case "HexadecimalShort" -> HexFloat.shortOf(n).comp1();
-                    case "HexadecimalLong" -> HexFloat.of(n).comp2();
-                    default -> throw new IllegalStateException("it is floating point");
-                };
-            } catch (ArithmeticException e) {
-                throw new Fault(e.getMessage());
-            }
-            for (int i = 0; i < size; i++) {
-                target[i] = (byte) text.charAt(i);
-            }
+            System.arraycopy(floatingBytes(kind.floating, n), 0, target, 0, size);
             return;
         }
         throw wrong(name + " needs a text, not a number");
+    }
+
+    /**
+     * `move_to(kind, target, Source::Literal(n, 1))`: `Floating::put`, which rounds towards zero for COMP-1 and COMP-2, and
+     * gives the nearest number for the hexadecimal floating point of IBM.
+     */
+    static byte[] floatingBytes(String floating, BigDecimal n) {
+        try {
+            String text = switch (floating) {
+                case "Short" -> Cobol.comp1(Cobol.toFloat(n));
+                case "Long" -> Cobol.comp2(Cobol.toDouble(n));
+                case "HexadecimalShort" -> HexFloat.shortOf(n).comp1();
+                case "HexadecimalLong" -> HexFloat.of(n).comp2();
+                default -> throw new IllegalStateException("it is floating point");
+            };
+            return text.getBytes(StandardCharsets.ISO_8859_1);
+        } catch (ArithmeticException e) {
+            throw new Fault(e.getMessage());
+        }
     }
 
     /** `give_text_bytes`: as `give` does with a text, with its bytes in another character set than UTF-8. */

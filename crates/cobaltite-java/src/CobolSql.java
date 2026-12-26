@@ -491,16 +491,16 @@ final class CobolSql {
     }
 
     @SuppressWarnings("unchecked")
-    private static Map<String, Object> object(Object o) {
+    static Map<String, Object> object(Object o) {
         return (Map<String, Object>) o;
     }
 
     @SuppressWarnings("unchecked")
-    private static List<Object> list(Object o) {
+    static List<Object> list(Object o) {
         return (List<Object>) o;
     }
 
-    private static long integer(Object o) {
+    static long integer(Object o) {
         return ((BigDecimal) o).longValueExact();
     }
 
@@ -508,16 +508,16 @@ final class CobolSql {
         return o == null ? null : integer(o);
     }
 
-    private static boolean bool(Object o) {
+    static boolean bool(Object o) {
         return (Boolean) o;
     }
 
     /** Which variant an enum of serde is, and what it has: a text for a unit variant, else an object of one key. */
-    private static String variant(Object o) {
+    static String variant(Object o) {
         return o instanceof String s ? s : object(o).keySet().iterator().next();
     }
 
-    private static Object content(Object o) {
+    static Object content(Object o) {
         return o instanceof String ? null : object(o).values().iterator().next();
     }
 

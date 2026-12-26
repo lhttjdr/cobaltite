@@ -13,7 +13,7 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
 - Java のコードは人が読み、保守するためのものです。COBOL を実行する手段ではありません：それは `cobaltite run` の役目です。
 - 段落はメソッドに、集団項目はクラスに、レベル 88 はメソッド `isXxx()` になり、注記は残します。COBOL のためにコードが醜くなる場合、醜くなるのはその箇所だけです。
 - プログラムが黙って別のことをすることは決してありません。可能な場合は注記を付けます。サポートしないものはエラーで拒否し、おおまかに変換することは決してしません。
-- ランタイムはできるだけ小さくします：`Cobol.java` と、プログラムが必要とする `CobolFile.java`、`KeyedFile.java`（索引ファイルと相対ファイル）、`CobolSort.java`、`HexFloat.java`（IBM の浮動小数点）、`Functions.java`（`SQRT`、`RANDOM` など）です。`main` はすべての実行で入力の記述を読むため、`main` のあるプログラムには `CobolDescription.java` と、それが使う `CobolSql.java`、`CobolDatabase.java`、`Unspecified.java`、`HexFloat.java`、`Functions.java` も必要です（T0461）。
+- ランタイムはできるだけ小さくします：`Cobol.java` と、プログラムが必要とする `CobolFile.java`、`KeyedFile.java`（索引ファイルと相対ファイル）、`CobolSort.java`、`HexFloat.java`（IBM の浮動小数点）、`Functions.java`（`SQRT`、`RANDOM` など）、`CobolMarkup.java`（JSON と XML）です。`main` はすべての実行で入力の記述を読むため、`main` のあるプログラムには `CobolDescription.java` と、それが使う `CobolSql.java`、`CobolDatabase.java`、`Unspecified.java`、`HexFloat.java`、`Functions.java` も必要です（T0461）。
 
 ## 何がどこから来るか
 
@@ -52,6 +52,7 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
 - 各文は IR から作る `CobolSql.Statement` 定数です。実行すると、生成されたコードが各ホスト変数の `Cobol.Area` を `CobolSql` に渡し、`CobolSql` がプログラムと同じようにそのバイトを読み書きします。
 - 値が不明なバイト（`UNSAFE_NULL=YES` や ORACA の統計値など）は、読まれる箇所でプログラムを終了させます。インタプリタと同じです。
 - ASCII 以外の文字のデータ：データ項目のバイトは 1 バイトごとに 1 つの Java の `char`（X'00' から X'FF'）で、`DISPLAY` はそのバイトをそのまま書きます（`Cobol.outPrint`、`Cobol.errPrint`）。そのためバイトはインタプリタと同じです。リテラル、figurative 定数、初期値にはどのバイトも置けます。
+- national データの使い方のうち 2 つは変換の時点で拒否します：national 編集項目への `MOVE` と、`USAGE NATIONAL` の数値を単独で使うことです。集団の一部としては変換します。
 - national 項目（`PIC N`、UTF-16、上位バイトが先）と Oracle クライアントの文字セット：`PIC N` の項目は UTF-16 のバイトを持ち、そこへの `MOVE` とそれとの比較はインタプリタと同じく変換します（`Cobol.nationalOf`、`Cobol.nationalPad`、`Cobol.compareNational`：national でないテキストは UTF-8、短い方の後ろには national の空白 X'0020' を補います）。`NLS_LANG` と `NLS_NCHAR` の文字セットは `sql/nls.rs` と同じです（Pro\*COBOL Programmer's Guide 12.2、4.33、4.34）：US7ASCII、AL32UTF8、UTF8、JA16SJIS、JA16SJISTILDE、JA16EUC、JA16EUCTILDE、AL16UTF16。日本語の文字セットは Oracle AI Database 26ai Free 23.26.4.0.0 の写像です：JDK の文字セット `windows-31j` と `EUC-JP` の写像に、`nls.rs` が述べる TILDE の文字セットの波線などの写像、`ONE_WAY_SJIS` と `ONE_WAY_EUC` の片方向のコード、Shift_JIS の利用者定義文字 X'F040' から X'F9FC'、および X'EAA5' から X'EAFC' と文字のないバイトの拒否を加えたものです。テスト：データベースとともに動くプログラム nls、varsend、descvals、および `cases.rs` の `literals_in_the_encoding_of_the_source`、`host_text_in_the_character_set_of_the_client`、`var_and_arraylen_of_pro_cobol`、`ansi_types_of_bytes`、`warnings_of_pro_cobol`、`oracle_method_4`。
 - 最初のプログラムのパラメータ（記述の `parm` と `parameters`。`given.rs` と同じように埋めます）：
   - `main` はパラメータの領域を `CobolSql.parameters` に渡し、そこで記述の値を入れ、残りは `rest` に従って空白、LOW-VALUE、初期値または値の分からないバイトにします；
@@ -71,6 +72,28 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
   - これらの検査があるのはパラメータを持つ最初のプログラムだけで、ほかのプログラムの翻訳は変わりません。
   テスト：`cases.rs` の `text_known_in_part`。
 - Java は当面 `plsql = "interpreter"` を拒否し続けます（ユーザーの 2026-12-25 の決定、T0007）。データベースと記述の応答（`"database"` と `"mock"`）は Java でも PL/SQL のブロックを実行し、PL/SQL のインタープリターは任意で二番目のものです。
+
+### JSON と XML
+
+`JSON GENERATE`、`JSON PARSE`、`XML GENERATE` は、Java でも `cobaltite run` と同じ動作をします。`cobaltite_description::markup` の規則を、`CobolMarkup.java` にメソッド単位でもう一度書いています。
+
+- 文はクラスの定数で、serde が書き出す JSON から作ります。項目の名前、種類、位置を持つので、文のコードは集団の記憶域を渡すだけです。
+- これらの文のレコードは、`EXEC SQL` のレコードと同じく `Cobol.Area` です。
+- `JSON-CODE`、`JSON-STATUS`、`XML-CODE` は、最も外側のプログラムのフィールド `jsonCode`、`jsonStatus`、`xmlCode` です。`ON EXCEPTION` はそれらを調べる `if` になります。
+- どのマニュアルでも決まらない動作は、文と一緒に保持しているインタプリタの文で拒否します。
+- 入力の記述のために記憶域に不明なものが残っている間、これらの文はインタプリタと同じく実行を終了させます。`Cobol.Area` の外にあるコピーだけが残っている場合、Java はそれを検出しません。
+
+次のものは変換の時点で拒否します：
+
+- `XML PARSE`
+- 位置や長さが末尾にない `OCCURS DEPENDING ON` に依存する項目
+- 長さが項目に依存する集団の一部分
+- GnuCOBOL での `DISPLAY` の `NOT ON EXCEPTION`。`END-DISPLAY` がないと、外側の文の句を取ってしまいます
+
+インタプリタのテストが、そのまま Java のテストです：
+
+- `crates/cobaltite-interp/tests/markup/cases.rs` と `unspecified.rs` にテストがあり、cobc 3.2 で実測した文は `cobc.txt` にあります。
+- `crates/cobaltite-java/tests/markup.rs` は両方のファイルを取り込み、各プログラムを両方で実行して、表示した内容と終了の理由を比較します。その `REFUSED` は、変換が拒否するプログラムを含むテストの一覧です。
 
 ### JDBC によるデータベース
 

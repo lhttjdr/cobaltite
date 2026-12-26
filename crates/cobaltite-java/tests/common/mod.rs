@@ -501,6 +501,7 @@ fn runtime_classes() -> &'static Path {
             uses_functions: true,
             uses_unit_test: true,
             uses_sql: true,
+            uses_markup: true,
         };
         let mut files = Vec::new();
         for (name, source) in cobaltite_java::runtime(&[every]) {
