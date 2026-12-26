@@ -278,16 +278,12 @@ impl Program {
     /// describes a program and is none: "In a call prototype the Procedure Division is never executed" (HRLHLHPDF601).
     /// `false` in the other dialects, whose prototypes are not executed yet.
     pub fn is_prototype(&self) -> bool {
-        self.is_call_prototype() || self.is_micro_focus() && self.node.has_child("programPrototype")
+        self.is_call_prototype() || self.settings.prototypes_are_no_programs && self.node.has_child("programPrototype")
     }
 
     /// [MF] Whether it is a call prototype, which `CALL` with a literal is checked against (HRLHLHPDF804).
     pub fn is_call_prototype(&self) -> bool {
-        self.is_micro_focus() && self.node.has_child("callPrototypeDefinition")
-    }
-
-    fn is_micro_focus(&self) -> bool {
-        self.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("MF")
+        self.settings.prototypes_are_no_programs && self.node.has_child("callPrototypeDefinition")
     }
 
     /// The locals of a block: of a section, also those of its paragraphs.

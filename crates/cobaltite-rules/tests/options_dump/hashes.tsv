@@ -97,6 +97,7 @@ mf	(none) perform_depth	af02599116823642	-	-
 mf	(none) preserves_case	5a91bf6af7627429	-	-
 mf	(none) prexml	b447d6738631ab38	-	-
 mf	(none) print_extension	af02599116823642	-	-
+mf	(none) prototypes_are_no_programs	516644d17fe8790a	-	-
 mf	(none) record_words	b447d6738631ab38	-	-
 mf	(none) removes_signs	516644d17fe8790a	-	-
 mf	(none) report_line	1216cf5afa53152c	-	-
@@ -4715,6 +4716,7 @@ ibm	(none) perform_depth	9c4837a4e989bbb5	-	-
 ibm	(none) preserves_case	4e308a55b750562d	-	-
 ibm	(none) prexml	9f16d48883a23ad5	-	-
 ibm	(none) print_extension	9c4837a4e989bbb5	-	-
+ibm	(none) prototypes_are_no_programs	9f16d48883a23ad5	-	-
 ibm	(none) record_words	9f16d48883a23ad5	-	-
 ibm	(none) removes_signs	4e308a55b750562d	-	-
 ibm	(none) report_line	c2748674f15b8925	-	-
@@ -7390,6 +7392,7 @@ gc	(none) perform_depth	09c20305f21caadb	-	-
 gc	(none) preserves_case	a485c5e166d3e465	-	-
 gc	(none) prexml	dd9fa6fbe4afc75e	-	-
 gc	(none) print_extension	09c20305f21caadb	-	-
+gc	(none) prototypes_are_no_programs	dd9fa6fbe4afc75e	-	-
 gc	(none) record_words	dd9fa6fbe4afc75e	-	-
 gc	(none) removes_signs	a485c5e166d3e465	-	-
 gc	(none) report_line	4be697809b8629f0	-	-
@@ -8996,6 +8999,7 @@ iso	(none) perform_depth	70a8df3be9975209	-	-
 iso	(none) preserves_case	87e9eef8f4cddcbd	-	-
 iso	(none) prexml	7a9f4c0bd82d4bf5	-	-
 iso	(none) print_extension	70a8df3be9975209	-	-
+iso	(none) prototypes_are_no_programs	7a9f4c0bd82d4bf5	-	-
 iso	(none) record_words	7a9f4c0bd82d4bf5	-	-
 iso	(none) removes_signs	87e9eef8f4cddcbd	-	-
 iso	(none) report_line	b6085777a4248b51	-	-
