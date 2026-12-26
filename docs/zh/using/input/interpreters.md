@@ -194,6 +194,7 @@ PROXY_USER = false        # false 表示 NULL
 
 块中的宿主表（Pro\*COBOL Programmer's Guide 10.2，6-10 至 6-13）是 `INDEX BY BINARY_INTEGER` 的 PL/SQL 表：宿主表的第 1 到第 n 个元素就是其 PL/SQL 表的第 1 到第 n 个元素，块返回的元素个数与执行后的 PL/SQL 表相同。
 
+- 块只给元素赋值的表是 OUT，与数据库相同：块开始时没有这些元素，最后一个得到值的元素之前的元素返回 NULL，之后的元素在程序中保持不变。块只读取的表保持原样，空文本也一样（在 Oracle Database Free 23.26.4 上实测，测试 cobaltite-plsql 的 `a_host_table_which_a_block_only_gives_values_6_10` 和 `a_host_table_which_a_block_only_gives_values_t0656`）。
 - 块以 `:T(i)` 读写元素，块中的 SQL 语句也可以（作为值，或作为 `SELECT ... INTO` 的目标）；单独的 `:T` 是整个表（Pro\*COBOL 把它绑定到子程序的表）。解释器接受块中的 `:T(i)`，块的语法（SQL.kg：`plsqlHostParameter`，以及 `comparand` 和 SELECT 的 INTO 目标）也接受。
 - 元素类型与数据库绑定的一致（Pro\*COBOL Programmer's Guide 10.2，6-11，Table 6-1）：数值宿主表为 NUMBER，PIC X 宿主表（CHARF）为元素字节数的 CHAR（19c，4.1.2.2 GUID-C6E97CC3，6.6 GUID-F737A34F；T0387，T0391），其他按 CHAR 传送的文本（EXEC SQL VAR 的 STRING 等）为 CHAR(2000)，PICX=VARCHAR2 或 EXEC SQL VAR VARCHAR2 为 VARCHAR2(8000)；对长元素，解释器还没有数据库路径的更大的大小（T0569、T0570）。表之外的 CHARF 宿主变量在块中也是其字节数的 CHAR。
   - CHARF 元素或变量的值就是传来的值，带着数据项的尾随空格；块赋给它的值补空格到字节数，比较时按补空格语义（实测：对 PIC X(4)，"AB  " 的 `LENGTH(:T(1))` 为 4，`:T(2) := 'ZZ'` 和 `:C := 'Q'` 之后也为 4）。

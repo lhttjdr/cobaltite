@@ -33,6 +33,7 @@ mod nest;
 mod numbers;
 mod objects;
 mod places;
+mod plsql;
 mod pointers;
 mod procedures;
 mod recursion;

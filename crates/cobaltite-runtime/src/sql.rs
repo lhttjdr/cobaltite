@@ -641,6 +641,28 @@ impl<P: Occurrence> HostValue<P> {
     }
 }
 
+/// The functions of SQL and of UTL_RAW which only read their arguments, so that a block of PL/SQL gives no host variable a value by them
+/// (`gives` of `cobaltite_description`, and the translation to Java).
+pub const PLSQL_READ_ONLY: &[&str] = &[
+    "ABS", "ASCII", "ASCIISTR", "AVG", "CAST", "CEIL", "CHR", "COALESCE", "CONCAT", "CONVERT", "COUNT", "DECODE", "DUMP", "FLOOR",
+    "GREATEST", "HEXTORAW", "INITCAP", "INSTR", "INSTRB", "LEAST", "LENGTH", "LENGTHB", "LISTAGG", "LOWER", "LPAD", "LTRIM", "MAX", "MIN",
+    "MOD", "NULLIF", "NVL", "NVL2", "POWER", "RAWTOHEX", "REGEXP_INSTR", "REGEXP_LIKE", "REGEXP_REPLACE", "REGEXP_SUBSTR",
+    "REPLACE", "ROUND", "RPAD", "RTRIM", "SIGN", "SQRT", "SUBSTR", "SUBSTRB", "SUM", "SYS_CONNECT_BY_PATH", "TO_CHAR", "TO_DATE", "TO_MULTI_BYTE",
+    "TO_NCHAR", "TO_NUMBER", "TO_SINGLE_BYTE", "TO_TIMESTAMP", "TRANSLATE", "TRIM", "TRUNC", "UNISTR", "UPPER", "VSIZE",
+    "UTL_RAW.BIT_AND", "UTL_RAW.BIT_COMPLEMENT", "UTL_RAW.BIT_OR", "UTL_RAW.BIT_XOR", "UTL_RAW.CAST_FROM_BINARY_DOUBLE",
+    "UTL_RAW.CAST_FROM_BINARY_FLOAT", "UTL_RAW.CAST_FROM_BINARY_INTEGER", "UTL_RAW.CAST_FROM_NUMBER", "UTL_RAW.CAST_TO_BINARY_DOUBLE",
+    "UTL_RAW.CAST_TO_BINARY_FLOAT", "UTL_RAW.CAST_TO_BINARY_INTEGER", "UTL_RAW.CAST_TO_NUMBER", "UTL_RAW.CAST_TO_NVARCHAR2",
+    "UTL_RAW.CAST_TO_RAW", "UTL_RAW.CAST_TO_VARCHAR2", "UTL_RAW.COMPARE", "UTL_RAW.CONCAT", "UTL_RAW.CONVERT", "UTL_RAW.COPIES",
+    "UTL_RAW.LENGTH", "UTL_RAW.OVERLAY", "UTL_RAW.REVERSE", "UTL_RAW.SUBSTR", "UTL_RAW.TRANSLATE", "UTL_RAW.TRANSLITERATE",
+    "UTL_RAW.XRANGE",
+];
+
+/// Words of PL/SQL and SQL before a parenthesis which is no call.
+pub const PLSQL_NO_CALL: &[&str] = &[
+    "ALL", "AND", "ANY", "CASE", "ELSE", "ELSIF", "EXISTS", "FROM", "IF", "IN", "NOT", "ON", "OR", "RETURN", "SELECT", "SOME", "THEN",
+    "VALUES", "WHEN", "WHERE", "WHILE",
+];
+
 /// DECLARE CURSOR
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Cursor<P> {

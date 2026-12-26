@@ -815,6 +815,58 @@ fn block_bind_uses(text: &str) -> (Vec<String>, Vec<bool>, Vec<bool>) {
     (names, reads, writes)
 }
 
+/// What a block does with one of its bind variables, in all its places ([`bind_use`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct BindUse {
+    reads: bool,
+    gives: bool,
+}
+
+/// Whether the block of the tokens `toks` reads its bind variable `name` or one of its elements, `:T(i)`,
+/// and whether it gives one a value: by `:=`, INTO, OUT of USING, or an argument of an OUT parameter
+/// (`assigned`, of the compilation). IN OUT and a method, `:T.DELETE`, do both. A place counts also in a
+/// branch which is not taken, as Oracle takes a host table for OUT or IN OUT by the text of the block
+/// (measured on Oracle Database Free 23.26.4, T0656).
+fn bind_use(toks: &[crate::lexer::Token], name: &str, assigned: &[(Pos, bool)]) -> BindUse {
+    let symbol = |i: usize, s: &str| matches!(toks.get(i).map(|t| &t.kind), Some(Kind::Symbol(x)) if *x == s);
+    let word = |i: usize, w: &str| matches!(toks.get(i).map(|t| &t.kind), Some(Kind::Word(x)) if x == w);
+    let after_parentheses = |i: usize| closing(toks, i).map_or(toks.len(), |close| close + 1);
+    // Where each target of INTO begins. That of INSERT INTO is a table, and no bind variable.
+    let mut into: Vec<usize> = Vec::new();
+    for start in (0..toks.len()).filter(|&i| word(i, "INTO")) {
+        let mut i = start + 1;
+        loop {
+            into.push(i);
+            i += 1;
+            loop {
+                if symbol(i, "(") {
+                    i = after_parentheses(i);
+                } else if symbol(i, ".") {
+                    i += 2;
+                } else {
+                    break;
+                }
+            }
+            if !symbol(i, ",") {
+                break;
+            }
+            i += 1;
+        }
+    }
+    let mut found = BindUse::default();
+    for (i, t) in toks.iter().enumerate().filter(|(_, t)| matches!(&t.kind, Kind::Bind(b) if b == name)) {
+        let out = i > 0 && word(i - 1, "OUT");
+        let argument = assigned.iter().find(|(at, _)| *at == t.at);
+        let after = if symbol(i + 1, "(") { after_parentheses(i + 1) } else { i + 1 };
+        let method = symbol(i + 1, ".");
+        let gives = symbol(after, ":=") || into.contains(&i) || out || argument.is_some() || method;
+        let in_out = out && i > 1 && word(i - 2, "IN") || argument.is_some_and(|a| a.1) || method;
+        found.gives |= gives;
+        found.reads |= !gives || in_out;
+    }
+    found
+}
+
 /// How many places of a dynamic SQL statement are in its RETURNING INTO clause: they are the
 /// last places of the statement. Oracle binds them as OUT positions (measured: ORA-06536 for an
 /// IN bind there, ORA-06537 for an OUT bind elsewhere).
@@ -1968,6 +2020,7 @@ fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
         ExprKind::Bind(b) => Some(m.variable(m.bind(b)).data_type.family()),
         ExprKind::Call { name, arguments } if functions::is_function(m, name) => functions::family(m, name, arguments),
         ExprKind::Cast { data_type: ty, .. } => data_type(ty).ok().map(|t| t.family()),
+        ExprKind::Call { name, .. } if matches!(name.as_slice(), [one] if one.text == "TO_NUMBER") => Some(Family::Number),
         ExprKind::Call { .. } | ExprKind::Case { .. } => None,
         ExprKind::Association { value, .. } => family_of(m, value),
         ExprKind::Component { .. } | ExprKind::Element { .. } => None,
@@ -3061,6 +3114,9 @@ struct Checker<'m, 's, 'a> {
     /// The text of the block or subprogram, for the errors whose message quotes the statement
     /// as Oracle does (ORA-03047 and ORA-03049, measured).
     source: Option<String>,
+    /// Where each argument of an OUT or IN OUT parameter is, and whether the parameter is IN OUT, for
+    /// [`bind_use`].
+    assigned_arguments: Vec<(Pos, bool)>,
 }
 
 /// What a RETURN statement is inside: the anonymous block, a procedure, or a function with the
@@ -3127,6 +3183,9 @@ impl<'a> Checker<'_, '_, 'a> {
                 if let Some(message) = packages::wrong(self.m, p, arguments) {
                     self.errors.push(Compiled { at: name[0].at, pls: 306, message, then: ignored });
                 } else if p.is_out() {
+                    // The number of lines of GET_LINES is IN OUT (PL/SQL Packages and Types Reference 23, DBMS_OUTPUT).
+                    let in_out = p == packages::Procedure::GetLines;
+                    self.assigned_arguments.extend(arguments.iter().map(|a| (argument_value(a).at, in_out)));
                     // One "Statement ignored" after all of them (measured: GET_LINE('a', 1)).
                     let wrong: Vec<_> = arguments.iter().filter_map(|a| packages::not_a_target(self.m, a).map(|shown| (a.at, shown))).collect();
                     for (i, (at, shown)) in wrong.iter().enumerate() {
@@ -3263,6 +3322,9 @@ impl<'a> Checker<'_, '_, 'a> {
                 if let Some((pls, message)) = dbms_lob::wrong_procedure(self.m, p, arguments) {
                     self.errors.push(Compiled { at: name[0].at, pls, message, then: ignored });
                 } else {
+                    // The buffer of READ is OUT, the others are IN OUT (PL/SQL Packages and Types Reference 23, DBMS_LOB).
+                    let targets = p.targets().iter().filter_map(|&i| arguments.get(i).map(|a| (argument_value(a).at, !(p == dbms_lob::Procedure::Read && i == 3))));
+                    self.assigned_arguments.extend(targets);
                     let wrong: Vec<_> = p.targets().iter().filter_map(|&i| arguments.get(i).and_then(|a| packages::not_a_target(self.m, a).map(|shown| (a.at, shown)))).collect();
                     for (i, (at, shown)) in wrong.iter().enumerate() {
                         let then = if i + 1 == wrong.len() { ignored.clone() } else { Then::Nothing };
@@ -3366,6 +3428,7 @@ impl<'a> Checker<'_, '_, 'a> {
                 wrong_type = true;
             }
             if p.mode != ParameterMode::In {
+                self.assigned_arguments.push((value.at, p.mode == ParameterMode::InOut));
                 let not_target = match &value.kind {
                     ExprKind::Name(n) => match self.m.find(n) {
                         Some(pl) => self.m.variable(pl).constant,
@@ -10546,6 +10609,7 @@ pub fn run(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, session: &mut Sess
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum BlockBind {
     One(Bind),
+    /// After the block, the elements up to the last which it gives back: those after them stay.
     Table { kind: TableKind, elements: Vec<Option<String>> },
 }
 
@@ -10753,7 +10817,7 @@ fn created(text: &str, sql: &mut dyn Sql, session: &mut Session, options: &Optio
                 forall_ordinal: None,
             };
             {
-                let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, forall_index: None, refused: None, returns: Vec::new(), later: Vec::new(), package_body: false, source: Some(source.clone()) };
+                let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, forall_index: None, refused: None, returns: Vec::new(), later: Vec::new(), package_body: false, source: Some(source.clone()), assigned_arguments: Vec::new() };
                 c.subprogram_body(&sub);
                 if let Some(why) = c.refused {
                     return Err(Failed::Refused(why));
@@ -10900,7 +10964,7 @@ fn build_package_state(combined: &[Declaration], sql: &mut dyn Sql, session: &mu
         forall_ordinal: None,
     };
     {
-        let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, forall_index: None, refused: None, returns: Vec::new(), later: Vec::new(), package_body: true, source: None };
+        let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, forall_index: None, refused: None, returns: Vec::new(), later: Vec::new(), package_body: true, source: None, assigned_arguments: Vec::new() };
         c.block(&block, None);
         if let Some(why) = c.refused {
             return Err(Failed::Refused(why));
@@ -11170,13 +11234,22 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
     };
     let stored_resolved = m.session.stored.resolved.clone();
     m.resolved.extend(stored_resolved);
-    let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, forall_index: None, refused: None, returns: Vec::new(), later: Vec::new(), package_body: false, source: Some(text.to_string()) };
+    let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, forall_index: None, refused: None, returns: Vec::new(), later: Vec::new(), package_body: false, source: Some(text.to_string()), assigned_arguments: Vec::new() };
     c.block(&block, None);
     if let Some(why) = c.refused {
         return Err(Failed::Refused(why));
     }
     if !c.errors.is_empty() {
         return Err(ora_06550(&c.errors));
+    }
+    // A host table whose elements the block only gives values is OUT for Oracle: none goes in (T0686).
+    let assigned = c.assigned_arguments;
+    let toks = tokens(text).unwrap_or_default();
+    let uses: Vec<BindUse> = names.iter().map(|n| bind_use(&toks, n, &assigned)).collect();
+    for (v, u) in m.binds.iter_mut().zip(&uses) {
+        if let (Value::Collection(Collection::ByInteger(map)), true) = (&mut v.value, u.gives && !u.reads) {
+            map.clear();
+        }
     }
     let result = m.block(&block);
     m.close_all_handles();
@@ -11207,11 +11280,17 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
         // The compilation lets none of these out of their loops and sequences.
         Err(Stop::Exit { .. } | Stop::Goto(_)) => return Err(Failed::Refused("an EXIT, CONTINUE or GOTO which no loop or label takes".into())),
     }
-    // What a host table is given back: the elements 1 to n of its PL/SQL table, as many as the
-    // host table has. An index outside of them is ORA-06513 (measured), and none is given back
-    // then.
-    for (b, v) in binds.iter_mut().zip(&m.binds) {
+    // What a host table is given back: the elements of its PL/SQL table from 1 to the last which it
+    // has, NULL for one which it does not have; the elements of the host table after them stay, as OCI
+    // gives back only so many. So where the block only gives values, those before the last which gets
+    // one are NULL, and with none all stay (measured on Oracle Database Free 23.26.4, T0656). One which
+    // the block only reads is IN, and keeps its elements, an empty text too (measured, T0662). An index
+    // outside of 1 to n is ORA-06513 (measured), and none is given back then.
+    for ((b, v), u) in binds.iter_mut().zip(&m.binds).zip(&uses) {
         let BlockBind::Table { elements, .. } = b else { continue };
+        if !u.gives {
+            continue;
+        }
         let Value::Collection(Collection::ByInteger(map)) = &v.value else {
             return Err(Failed::Refused(format!("not supported yet in PL/SQL: a host table which the block gives back as other than a PL/SQL table, as {}", v.name)));
         };
@@ -11219,8 +11298,9 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
         if map.keys().any(|k| *k < 1 || *k > n) {
             return Err(Failed::Database { code: 6513, message: "ORA-06513: PL/SQL: index for PL/SQL table out-of-range for host language array".into() });
         }
-        let mut given = Vec::with_capacity(n as usize);
-        for i in 1..=n {
+        let last = map.keys().next_back().copied().unwrap_or(0);
+        let mut given = Vec::with_capacity(last as usize);
+        for i in 1..=last {
             given.push(match map.get(&i).unwrap_or(&Value::Null) {
                 Value::Null => None,
                 Value::Number(x) => Some(x.client_text()),

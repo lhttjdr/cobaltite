@@ -195,6 +195,7 @@ PROXY_USER = false        # false は NULL
 
 ブロックに渡すホスト表（Pro\*COBOL Programmer's Guide 10.2、6-10 から 6-13）は `INDEX BY BINARY_INTEGER` の PL/SQL 表です：ホスト表の 1 から n 番目の要素がその PL/SQL 表の 1 から n 番目の要素で、ブロックは実行後の PL/SQL 表と同じ数の要素を返します。
 
+- ブロックが要素に値を与えるだけの表は、データベースと同じく OUT です。ブロックの開始時に要素はなく、値を得た最後の要素より前の要素は NULL で戻り、それより後の要素はプログラムの中でそのままです。ブロックが読むだけの表は、空のテキストも含めてそのままです（Oracle Database Free 23.26.4 で実測。テストは cobaltite-plsql の `a_host_table_which_a_block_only_gives_values_6_10` と `a_host_table_which_a_block_only_gives_values_t0656`）。
 - ブロックは `:T(i)` を要素として読み書きし、ブロック内の SQL 文でも（値として、または `SELECT ... INTO` の対象として）使えます。`:T` だけなら表全体です（Pro\*COBOL はサブプログラムの表にバインドします）。インタープリターはブロックの `:T(i)` を受け付け、文法（SQL.kg：`plsqlHostParameter`、`comparand` と SELECT の INTO の対象）も受け付けます。
 - 要素の型はデータベースがバインドするものと同じです（Pro\*COBOL Programmer's Guide 10.2、6-11、Table 6-1）：数値のホスト表は NUMBER、PIC X のホスト表（CHARF）は要素のバイト数の CHAR（19c、4.1.2.2 GUID-C6E97CC3、6.6 GUID-F737A34F、T0387、T0391）、CHAR として送るほかのテキスト（EXEC SQL VAR の STRING など）は CHAR(2000)、PICX=VARCHAR2 または EXEC SQL VAR VARCHAR2 は VARCHAR2(8000) です。長い要素のためのデータベースの経路のより大きい大きさは、インタープリターにはまだありません（T0569、T0570）。表の外の CHARF ホスト変数も、ブロックではそのバイト数の CHAR です。
   - CHARF の要素や変数の値は渡されたままで、データ項目の末尾の空白を持ちます。ブロックが与えた値はバイト数まで空白で埋め、比較は空白埋めの意味規則で行います（実測：PIC X(4) で "AB  " の `LENGTH(:T(1))` は 4、`:T(2) := 'ZZ'` と `:C := 'Q'` の後も 4）。

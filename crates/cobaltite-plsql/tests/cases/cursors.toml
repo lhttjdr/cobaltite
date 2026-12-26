@@ -826,6 +826,14 @@ message = [
 ]
 
 [[case]]
+name = "FETCH BULK COLLECT LIMIT with TO_NUMBER, a NUMBER"
+manual = "LR 23, ch. 14, FETCH Statement; SQL LR 23, TO_NUMBER; measured on Oracle Database Free 23.26.4"
+block = "DECLARE CURSOR c IS SELECT LEVEL n FROM DUAL CONNECT BY LEVEL <= 3; TYPE t IS TABLE OF NUMBER; v t; BEGIN OPEN c; FETCH c BULK COLLECT INTO v LIMIT TO_NUMBER('2'); :1 := v.COUNT; CLOSE c; END;"
+binds = [{ type = "number" }]
+gives = [{ value = "2" }]
+database = true
+
+[[case]]
 name = "FETCH BULK COLLECT INTO an associative array with VARCHAR2 key is PLS-00657"
 manual = "LR 23, ch. 13, BULK COLLECT Clause; measured on Oracle Database Free 23.26.4"
 block = "DECLARE CURSOR c IS SELECT LEVEL n FROM DUAL CONNECT BY LEVEL <= 3; TYPE t IS TABLE OF NUMBER INDEX BY VARCHAR2(10); v t; BEGIN OPEN c; FETCH c BULK COLLECT INTO v; CLOSE c; END;"

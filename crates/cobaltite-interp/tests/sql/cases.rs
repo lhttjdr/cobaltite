@@ -1809,6 +1809,98 @@ fn host_tables_in_blocks_by_the_interpreter() {
     assert_eq!((out.as_str(), result), ("ZZ +0002\n", Ok(0)));
 }
 
+/// The blocks of `host_tables_which_a_block_only_gives_values_6_10`: each with what its answer sets, and what it leaves in the elements
+/// of NUMS, which are 1, 2 and 3, with their indicators, which are 0. The third has an element between two which get a value: NULL as measured
+/// on Oracle Database Free 23.26.4 (the block `gap` of `a_host_table_which_a_block_only_gives_values_t0656` of cobaltite-cli).
+const GIVEN_TABLES: [(&str, &str, &str); 6] = [
+    ("BEGIN :NUMS:NUM-INDS(1) := 5; END;", "{ 'NUMS(1)' = 5 }", "+0005+0000 +0002+0000 +0003+0000"),
+    ("BEGIN :NUMS:NUM-INDS(2) := 5; END;", "{ 'NUMS(2)' = 5 }", "+0001-0001 +0005+0000 +0003+0000"),
+    ("BEGIN :NUMS:NUM-INDS(3) := 5; :NUMS:NUM-INDS(1) := 4; END;", "{ 'NUMS(1)' = 4, 'NUMS(3)' = 5 }", "+0004+0000 +0002-0001 +0005+0000"),
+    ("BEGIN IF 1 = 0 THEN :NUMS:NUM-INDS(2) := 5; END IF; END;", "{ }", "+0001+0000 +0002+0000 +0003+0000"),
+    // Read too: IN OUT.
+    ("BEGIN :NUMS:NUM-INDS(2) := :NUMS:NUM-INDS(1) + 4; END;", "{ 'NUMS(2)' = 5 }", "+0001+0000 +0005+0000 +0003+0000"),
+    ("BEGIN IF :NUMS:NUM-INDS(3) = 3 THEN :NUMS:NUM-INDS(2) := 5; END IF; END;", "{ 'NUMS(2)' = 5 }", "+0001+0000 +0005+0000 +0003+0000"),
+];
+const NUMS_BEFORE: &str = "MOVE 1 TO NUMS(1) MOVE 2 TO NUMS(2) MOVE 3 TO NUMS(3) MOVE 0 TO NUM-INDS(1) NUM-INDS(2) NUM-INDS(3).";
+const NUMS_AFTER: &str = "DISPLAY NUMS(1) NUM-INDS(1) ' ' NUMS(2) NUM-INDS(2) ' ' NUMS(3) NUM-INDS(3).";
+
+/// A program of [`source`] with NUMS as a host table of dynamic SQL, ARRAYLEN ... EXECUTE (Pro*COBOL Programmer's Guide 10.2, 6-13).
+fn with_nums_of_dynamic_sql(procedure: &str) -> String {
+    source(procedure).replace("\nPROCEDURE DIVISION.", "\n01 DIM PIC S9(9) COMP VALUE 3.\nEXEC SQL ARRAYLEN NUMS (DIM) EXECUTE END-EXEC.\nPROCEDURE DIVISION.")
+}
+
+/// Pro*COBOL: a host table whose elements a block only gives values is OUT for Oracle, so that the elements before the last which gets
+/// one come back NULL, indicator -1 (Pro*COBOL Programmer's Guide 10.2, 6-2, 6-10 to 6-13), or ORA-01405 without one (14-30); those after
+/// it stay, and all where the block reads the table too (measured on Oracle Database Free 23.26.4, T0656). An answer which sets
+/// only elements leaves the same (T0686). Where the elements are arguments of a call, the text does not tell, and the answer has to.
+#[test]
+fn host_tables_which_a_block_only_gives_values_6_10() {
+    let run = |toml: &str, text: String| {
+        let (out, result, _) = outcome_for(toml, &text, true);
+        (out, result)
+    };
+    let by = |block: &str, sets: &str| {
+        let toml = answer(&format!("EXECUTE {block}"), &format!("sqlcode = 0\nsets = {sets}"));
+        run(&toml, source(&format!("{NUMS_BEFORE} SQL{{EXECUTE {block}}}. {NUMS_AFTER}")))
+    };
+    for (block, sets, after) in GIVEN_TABLES {
+        assert_eq!(by(block, sets), (format!("{after}\n"), Ok(0)), "{block}");
+    }
+    assert_eq!(by("BEGIN SELECT A INTO :NUMS:NUM-INDS(3) FROM T; END;", "{ 'NUMS(3)' = 5 }"), ("+0001-0001 +0002-0001 +0005+0000\n".to_string(), Ok(0)));
+    // The parameter of a call can be OUT or IN OUT.
+    let call = "BEGIN P(:NUMS:NUM-INDS(2)); END;";
+    assert_eq!(by(call, "{ 'NUMS(2)' = 5 }"), ("+0001+0000 +0005+0000 +0003+0000\n".to_string(), Ok(0)));
+    assert_eq!(by(call, "{ 'NUMS(1)' = { null = true }, 'NUMS(2)' = 5 }"), ("+0001-0001 +0005+0000 +0003+0000\n".to_string(), Ok(0)));
+    // Without an indicator.
+    let toml = answer("EXECUTE BEGIN :NUMS(2) := 5; END;", "sqlcode = 0\nsets = { 'NUMS(2)' = 5 }");
+    let bare = "SQL{EXECUTE BEGIN :NUMS(2) := 5; END;}. DISPLAY SQLCODE.";
+    assert_eq!(run(&toml, source(&format!("{NUMS_BEFORE} {bare}"))), ("-0000001405\n".to_string(), Ok(0)));
+    // A block of dynamic SQL (6-13).
+    for (text, after) in [("BEGIN :A(2) := 5; END;", "+0001-0001 +0005+0000 +0003+0000"), ("BEGIN :A(2) := :A(1) + 4; END;", "+0001+0000 +0005+0000 +0003+0000")] {
+        let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer(text, "sqlcode = 0\nsets = { 'NUMS(2)' = 5 }"));
+        let procedure = format!("{NUMS_BEFORE} MOVE '{text}' TO Q. SQL{{PREPARE S FROM :Q}}. SQL{{EXECUTE S USING :NUMS:NUM-INDS}}. {NUMS_AFTER}");
+        assert_eq!(run(&toml, with_nums_of_dynamic_sql(&procedure)), (format!("{after}\n"), Ok(0)), "{text}");
+    }
+}
+
+/// As `host_tables_which_a_block_only_gives_values_6_10`, by the interpreter of PL/SQL (T0686); and what BULK COLLECT INTO gives a host table
+/// whole (PL/SQL Language Reference 19, "SELECT INTO Statement"): the elements after the last row stay.
+#[test]
+fn host_tables_which_a_block_only_gives_values_by_the_interpreter_6_10() {
+    const INTERPRETER: &str = "[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";
+    let run = |toml: &str, text: String| {
+        let (out, result, _) = outcome_for(&format!("{toml}{INTERPRETER}"), &text, true);
+        (out, result)
+    };
+    let by = |toml: &str, block: &str| run(toml, source(&format!("{NUMS_BEFORE} SQL{{EXECUTE {block}}}. {NUMS_AFTER}")));
+    for (block, _, after) in GIVEN_TABLES {
+        assert_eq!(by("", block), (format!("{after}\n"), Ok(0)), "{block}");
+    }
+    let toml = answer("SELECT 5 INTO ...", "rows = [[5]]");
+    assert_eq!(by(&toml, "BEGIN SELECT 5 INTO :NUMS:NUM-INDS(3) FROM DUAL; END;"), ("+0001-0001 +0002-0001 +0005+0000\n".to_string(), Ok(0)));
+    let toml = answer("SELECT N BULK COLLECT INTO ...", "rows = [[7], [8]]");
+    assert_eq!(by(&toml, "BEGIN SELECT N BULK COLLECT INTO :NUMS:NUM-INDS FROM T; END;"), ("+0007+0000 +0008+0000 +0003+0000\n".to_string(), Ok(0)));
+    assert_eq!(run("", source(&format!("{NUMS_BEFORE} SQL{{EXECUTE BEGIN :NUMS(2) := 5; END;}}. DISPLAY SQLCODE."))), ("-0000001405\n".to_string(), Ok(0)));
+    let procedure = format!("{NUMS_BEFORE} MOVE 'BEGIN :A(2) := 5; END;' TO Q. SQL{{PREPARE S FROM :Q}}. SQL{{EXECUTE S USING :NUMS:NUM-INDS}}. {NUMS_AFTER}");
+    assert_eq!(run("other-sql = { sqlcode = 0 }\n", with_nums_of_dynamic_sql(&procedure)), ("+0001-0001 +0005+0000 +0003+0000\n".to_string(), Ok(0)));
+    // A literal q'...' (SQL Language Reference 19, "Text Literals") in dynamic SQL is refused by the interpreter, before the block runs.
+    let (out, result) = run("other-sql = { sqlcode = 0 }\n", source(Q_QUOTES));
+    assert_eq!(out, "");
+    assert!(result.as_ref().is_err_and(|e| e.contains("the alternative quoting mechanism, q'...'")), "{result:?}");
+}
+
+const Q_QUOTES: &str = "MOVE \"BEGIN :A := q'[it's]'; :B := 5; END;\" TO Q. SQL{PREPARE S FROM :Q}. SQL{EXECUTE S USING :NAME, :N}. DISPLAY NAME N.";
+
+/// Pro*COBOL: a block of dynamic SQL with a text literal q'...', in which a quote is a character (SQL Language Reference 19, "Text
+/// Literals"): the placeholder after it is one (Pro*COBOL Programmer's Guide 10.2, 9-22; T0686). In the program itself such a literal is refused,
+/// `q_quotes_of_pro_cobol`.
+#[test]
+fn q_quotes_of_dynamic_sql_text_literals() {
+    let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("BEGIN :A := ...", "sqlcode = 0\nsets = { A = \"it's\", B = 5 }"));
+    let (out, result, _) = outcome_for(&toml, &source(Q_QUOTES), true);
+    assert_eq!((out.as_str(), result), ("it's +0005\n", Ok(0)));
+}
+
 /// Pro*COBOL with `plsql = "interpreter"`: a CHARF host variable (PIC X with PICX=CHARF, the
 /// default) and an element of a CHARF host table are a CHAR of the bytes of the item in a block,
 /// as the database path binds them ("Oracle reads the number of bytes specified for the input host

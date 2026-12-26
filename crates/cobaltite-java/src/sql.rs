@@ -12,7 +12,8 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir::{declared_uses_among, AreasUse, Condition, End, Expression, Place, Sql, SqlAction, SqlOutcome, Subscript};
-use cobaltite_runtime::sql::{Cursor, SqlArea};
+use cobaltite_rules::oracle::Picx;
+use cobaltite_runtime::sql::{Cursor, ExternalType, HostValue, SqlArea};
 use cobaltite_runtime::{Decimal, Kind};
 use cobaltite_semantics::ItemId;
 use serde::Serialize;
@@ -40,6 +41,33 @@ type Sql2 = cobaltite_runtime::sql::Sql<u32>;
 struct PlaceOf<'a> {
     name: &'a str,
     kind: &'a Kind,
+}
+
+/// The host tables of a static block of PL/SQL of which an element that can be empty is an argument of a call which may not run
+/// (docs/translation/java.md, T0686). The block of dynamic SQL is not known here. A number, a RAW of a fixed length and a CHARF are never empty.
+fn elements_which_may_become_null(s: &Sql) -> Vec<&str> {
+    let Some(oracle) = &s.oracle else { return Vec::new() };
+    let mut words = s.text.split_whitespace();
+    if !words.next().is_some_and(|w| w.eq_ignore_ascii_case("EXECUTE")) || !words.next().is_some_and(|w| w.eq_ignore_ascii_case("BEGIN") || w.eq_ignore_ascii_case("DECLARE")) {
+        return Vec::new();
+    }
+    let found = crate::plsql::elements_of_calls_which_may_not_run(&s.text);
+    let mut names: Vec<&str> = Vec::new();
+    for h in s.uses.iter().filter(|h| h.occurs.is_some()) {
+        let empty = match (&h.external, &h.value) {
+            (Some(e), _) => matches!(
+                e.kind,
+                ExternalType::Varraw | ExternalType::LongVarraw | ExternalType::Varchar | ExternalType::LongVarchar | ExternalType::Varchar2 | ExternalType::String | ExternalType::CharZ
+            ),
+            (None, HostValue::Varying { .. }) => true,
+            (None, HostValue::Item(p)) => oracle.picx == Picx::Varchar2 && !matches!(*p.kind, Kind::Number(_) | Kind::Floating(_) | Kind::Pointer(_) | Kind::Object),
+        };
+        let name = h.name.trim_start_matches(':');
+        if empty && !names.contains(&name) && found.iter().any(|f| f.eq_ignore_ascii_case(name)) {
+            names.push(name);
+        }
+    }
+    names
 }
 
 /// The records which have the places of the EXEC SQL statements of a program: `CobolSql` reads
@@ -214,6 +242,12 @@ impl<'a> Translator<'a> {
             places.len() as u32 - 1
         };
         let statement = s.map(&mut add);
+        for name in elements_which_may_become_null(s) {
+            self.note(format!(
+                "an element of {name} is an argument of a call which may not run: if its parameter is OUT, the call does not run and the element is empty, \
+                 it comes back as NULL at a database, where `cobaltite run` leaves it empty (RAW, and texts at JA16SJIS)"
+            ));
+        }
         let cursor = s.action.cursor().map(|c| ir.cursors[c].map(&mut add));
         let area = ir.sql_area.map(&mut add);
         let declared = match s.action {
