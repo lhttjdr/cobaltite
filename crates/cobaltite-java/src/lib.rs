@@ -726,6 +726,9 @@ struct Translator<'a> {
     method: statements::Method,
     /// [MF] The invocation of a method which INVOKE calls, in place of the object of a program.
     invoked: Option<String>,
+    /// [MF] Where the item after RETURNING of the call which was made last is, whose subscripts were read before the call
+    /// (`give_returning`).
+    returned_at: Option<cobaltite_ir::Place>,
     /// [MF] Items of WITH DATA, which are fields of the class whose data they copy.
     inherited: HashSet<sem::ItemId>,
 }
@@ -811,6 +814,7 @@ impl<'a> Translator<'a> {
             errors: Vec::new(),
             method: Default::default(),
             invoked: None,
+            returned_at: None,
             inherited: HashSet::new(),
         }
     }

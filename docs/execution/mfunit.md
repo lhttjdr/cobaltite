@@ -87,7 +87,8 @@ From the unit test routines (GUID-D6AC86CD), only in a test case which `cobaltit
 | `MFU_ASSERT_FAIL`, `MFUFMSG` | GUID-4F11D926, GUID-7412461D | the message by reference, its length by value |
 | `MFU_ASSERT_FAIL_Z`, `MFUFMSGZ` | GUID-E42A30E9, GUID-655B7E7E | a message which ends with a null |
 
-Refused: a length which is more than the item, a message without a null, these routines in the
+Refused: an item after `RETURNING` of the `CALL`, as the pages have none
+([UCA040](../unspecified-behaviour.md#registered-points)), a length which is more than the item, a message without a null, these routines in the
 set-up, the teardown or outside `cobaltite test`, and `MFU_GET_FILE` / `MFUGETF` (GUID-232346CA,
 GUID-80E9EDC2), which are for data-driven tests.
 
@@ -132,6 +133,10 @@ procedures and branches of each test case, in a session named after it, interpre
   errors, 38 a report cannot be written, 42 what is refused.
 - `--json`, which is Cobaltite's own, gives the outcome of each test case as one JSON document
   instead of the lines on standard output, with the same exit codes (json.md, "The document of test").
+- The warnings of the points of behaviour which no manual settles and a level accepts
+  ([unspecified behaviour](../unspecified-behaviour.md)), such as `UCA040`, go to standard error for each
+  test case, as `cobaltite run` tells them. With `--json` the interpreter leaves them out; those of
+  `--compiled` and `--java` are then in `errors` of the test case.
 - What is refused at run time also ends the run with 42: STOP RUN in a test case, a return code
   which is not 0 from the program, the set-up or the teardown, and whatever the interpreter does
   not support.

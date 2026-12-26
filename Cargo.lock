@@ -732,6 +732,7 @@ name = "cobaltite-java"
 version = "0.1.0"
 dependencies = [
  "cobaltite-core",
+ "cobaltite-description",
  "cobaltite-interp",
  "cobaltite-ir",
  "cobaltite-parser",

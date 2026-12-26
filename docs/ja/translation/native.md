@@ -252,6 +252,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 | `cbl_is_new`、`cbl_initial_cd` | プログラムが作り直されるときの、`INITIAL` 付きの CD の領域。実行が開始したプログラムでは、何のために実行が開始されたかを知らせます。 |
 | `cbl_find_program`、`cbl_no_program`、`cbl_calls`、`cbl_enter`、`cbl_came_back`、`cbl_leave`、`cbl_cancel` | `CALL` と `CANCEL`。インタプリタも使う `cobaltite_runtime::programs` によります。`cbl_came_back` はプログラムが返すものを受け取った後、`cbl_leave` はそれを行き先に置いた後に呼ばれます。 |
 | `cbl_with_1024` | Micro Focus の呼び出し規則 1024 で、項目中の名前の `CALL` に当たるプログラムがないとき：それが実行時システムのルーチンなら実行を終わらせます（`UCA021`）。インタプリタと同じく `cobaltite_description::services` が判断します。 |
+| `cbl_returning_from` | 実行時システムのルーチンの `CALL` で `RETURNING` の後に項目があるとき、ルーチンが何かをする前に実行を終わらせます（`UCA040`）。インタプリタと同じく `cobaltite_description::services` が判断します。受け入れるレベルではプログラムは先へ進み、警告は実行の終わりに出ます。 |
 | `cbl_activation`、`cbl_local` | プログラムの呼び出しごとに固有のもの：呼び出しのためにそれを最初の状態に作ることと、まだ戻っていない最後の呼び出しがそれを持つ場所。 |
 | `cbl_reverse` | `BY VALUE` のコピーのバイトを逆順にします。 |
 | `cbl_get_address`、`cbl_put_address`、`cbl_address_of`、`cbl_based`、`cbl_based_address`、`cbl_moved_address`、`cbl_allocate`、`cbl_free`、`cbl_forget_copy`、`cbl_beyond_address`、`cbl_storage_gone`、`cbl_program_address`、`cbl_called` | ポインタ。上記を参照してください。 |

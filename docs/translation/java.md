@@ -127,7 +127,7 @@ interpreter decides what is right, and the tests compare with it.
     records, so a value goes in as `given::give_in` puts it (T0317):
     - a number goes into a number item, and floating point takes only a number;
     - a JUSTIFIED RIGHT item gets a text at its right end;
-    - a pointer takes only its bytes;
+    - a pointer or an object reference takes only its bytes, and is NULL with `rest = "spaces"` and `"initialized"`;
     - subscripts name an occurrence, and `rest = "initialized"` puts ZERO into each occurrence of every number,
       floating-point and numeric-edited item (`Z9` gets ` 0`);
     - the names are those of the program in its characters, also in messages;

@@ -7,14 +7,22 @@ use cobaltite_interp::{run_in, Described, Failure, World};
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 
 fn lowered(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    lowered_at(source, Default::default(), &[])
+}
+
+/// The same with the rules of `dialect` and the `levels` of `--unspecified`.
+fn lowered_at(source: &str, dialect: cobaltite_semantics::Dialect, levels: &[&str]) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     thread_local! {
         static PARSER: CobolParser =
             CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
     }
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    let mut rules = (*cobaltite_semantics::Rules::of(Default::default())).clone();
+    let mut rules = (*cobaltite_semantics::Rules::of(dialect)).clone();
     rules.run.shown = Some(cobaltite_rules::Shown::Readable);
+    for level in levels {
+        rules.unspecified.take(level).unwrap();
+    }
     let rules: std::sync::Arc<cobaltite_semantics::Rules> = rules.into();
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules, ..Default::default() });
     let options = cobaltite_ir::Options { utf8: true, coverage: false };
@@ -67,13 +75,17 @@ records = [
 
 /// What comes out, or also why it ended early.
 fn outcome(toml: &str, source: &str) -> (String, Result<i32, String>, Described) {
+    outcome_at(toml, source, Default::default(), &[])
+}
+
+fn outcome_at(toml: &str, source: &str, dialect: cobaltite_semantics::Dialect, levels: &[&str]) -> (String, Result<i32, String>, Described) {
     let toml = format!("format = 1\n{toml}");
     let description = Description::parse(&toml, "in.toml", Path::new("")).unwrap_or_else(|e| panic!("{e}\n{toml}"));
     let mut d = Described::new(description);
     let mut out = Vec::new();
     let now = || panic!("the time of the computer is not asked for");
     let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: Some(&mut d), terminal: None };
-    let programs = lowered(source).unwrap_or_else(|e| panic!("{e:?}\n{source}"));
+    let programs = lowered_at(source, dialect, levels).unwrap_or_else(|e| panic!("{e:?}\n{source}"));
     let result = run_in(&programs, world).map_err(|e| match e {
         Failure::Program { text, .. } | Failure::Input(text) => text,
         e => panic!("{e}"),
@@ -524,6 +536,45 @@ fn names_which_are_not_ascii_name_nothing() {
         GOBACK.";
     let source = program(&data, DB_PCB, "", &format!("ENTRY 'DLITCBL' USING PCB.\n{procedure}"));
     check(&shop(), &source, "AC\nAC\nAK\nAD\n");
+}
+
+/// UCA040: a call of DL/I has no value for an item after RETURNING or GIVING: "It is an error to specify the GIVING phrase
+/// for a called program that does not return a value" (HRLHLHPDF804), and the format for COBOL has none, the status is in
+/// the PCB (IMS 10 Application Programming Guide, SC18-9698-01, pp. 45-48). Refused before the call; `unguaranteed` leaves
+/// the item as it is, with the warning. A program which `calls` of the description answers gives what it tells. GIVING is
+/// only for Micro Focus: the CALL statement of IBM has RETURNING alone (`by-value = "as-described"`).
+#[test]
+fn returning_of_a_call_of_dli_uca040_hrlhlhpdf804_sc18_9698_01() {
+    let source = |name: &str, phrase: &str| {
+        let data = "01 R PIC 9(4) VALUE 7. 01 NAM PIC X(8) VALUE 'CBLTDLI'. 01 AIB PIC X(128).";
+        program(data, DB_PCB, "", &format!("ENTRY 'DLITCBL' USING PCB.\nDISPLAY 'start'\nCALL {name} USING GU PCB AREA {phrase}\nDISPLAY AREA(1:4) ' ' R\nGOBACK."))
+    };
+    let place = |name: &str| format!("not supported: R after RETURNING of CALL {name:?}, a routine of the run-time system, which gives no value back: the format of the calls of DL/I for COBOL has none: the status is in the PCB or the AIB (IMS 10 Application Programming Guide, SC18-9698-01, pp. 45-48) (UCA040 unspecified.calls.returning-from-run-time-routine-mf, undefined: ");
+    let is_refused = |name: &str, source: &str, dialect: cobaltite_semantics::Dialect| {
+        for level in [None, Some("measured"), Some("UCA040=measured")] {
+            let levels: Vec<&str> = level.into_iter().collect();
+            let (out, result, _) = outcome_at(&shop(), source, dialect, &levels);
+            let error = result.unwrap_err();
+            assert!(out == "start\n" && error.starts_with(&place(name)), "{level:?}: {out}{error}\n{source}");
+            assert_eq!(error.contains("measured was asked"), level.is_some(), "{error}");
+        }
+    };
+    let (ibm, mf) = (cobaltite_semantics::Dialect::default(), cobaltite_semantics::Dialect::MicroFocus);
+    for (dialect, name, phrase) in [(ibm, "'CBLTDLI'", "RETURNING R"), (ibm, "NAM", "RETURNING R"), (mf, "'CBLTDLI'", "RETURNING R"), (mf, "'CBLTDLI'", "GIVING R")] {
+        let source = source(name, phrase);
+        is_refused("CBLTDLI", &source, dialect);
+        for level in ["unguaranteed", "UCA040=unguaranteed"] {
+            let (out, result, _) = outcome_at(&shop(), &source, dialect, &[level]);
+            assert_eq!((out.as_str(), result), ("start\n001A 0007\n", Ok(0)), "{name} {phrase}");
+            let reached: Vec<(String, u64)> = cobaltite_interp::reached().reached.into_iter().map(|r| (r.notice.code, r.count)).collect();
+            assert_eq!(reached, [("UCA040".to_string(), 1)], "{name} {phrase}");
+        }
+    }
+    is_refused("AIBTDLI", &source("'AIBTDLI'", "RETURNING R").replace("USING GU PCB", "USING GU AIB"), ibm);
+    check(&shop(), &source("'CBLTDLI'", ""), "start\n001A 0007\n");
+    let toml = format!("{}[[calls]]\nprogram = 'CBLTDLI'\nreturning = 5\nsets = {{ AREA = 'mine' }}\n", shop());
+    let (out, result, _) = outcome(&toml, &source("'CBLTDLI'", "RETURNING R"));
+    assert_eq!((out.as_str(), result), ("start\nmine 0005\n", Ok(0)));
 }
 
 /// The description cannot have a name of IMS which is not ASCII: no program could name it by its bytes.

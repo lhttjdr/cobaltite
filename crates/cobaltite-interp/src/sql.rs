@@ -6,7 +6,7 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use cobaltite_description::sql::{self, Memory, Seen};
-use cobaltite_ir::{declared_uses, Address, AreasUse, Argument, Expression, Passing, Place, Position, Sql, SqlAction, Subscript};
+use cobaltite_ir::{declared_uses, Address, AreasUse, Argument, Expression, Passing, Place, Position, Returning, Sql, SqlAction, Subscript};
 use cobaltite_runtime::statements::Wrong;
 use cobaltite_runtime::{Decimal, Kind};
 
@@ -200,7 +200,7 @@ impl Machine<'_> {
     /// Programmer's Guide 11-10, 11-14, 11-15), SQLGLM and SQLGLS (8-9, 8-16), and SQLROWIDGET
     /// (10.2, 4-27). Gives whether
     /// it was one.
-    pub(crate) fn call_oracle(&mut self, name: &str, arguments: &[Argument]) -> Result1<bool> {
+    pub(crate) fn call_oracle(&mut self, name: &str, arguments: &[Argument], returning: Option<&Returning>) -> Result1<bool> {
         if self.programs[self.current.program].oracle.is_none() {
             return Ok(false);
         }
@@ -210,6 +210,7 @@ impl Machine<'_> {
             "SQLPRC" | "SQLPR2" | "SQLNUL" | "SQLGLM" | "SQLGLS" => 3,
             _ => return Ok(false),
         };
+        self.returning_from(name, returning)?;
         self.eib_outside(name, false, arguments)?;
         // The runtime context of SQLROWIDGET can be a null address (4-27), which NULL and OMITTED pass.
         let args: Vec<&Argument> = arguments.iter().filter(|a| routine == "SQLROWIDGET" || !matches!(a.passing, Passing::Omitted)).collect();

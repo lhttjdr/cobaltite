@@ -59,7 +59,7 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
   - 数据项与解释器相同，即 IR 数据的 `given::Item`，带有其种类、表和 BASED 记录，所以值按 `given::give_in` 的方式放入（T0317）：
     - 数字放入数字项，浮点项只接受数字；
     - JUSTIFIED RIGHT 项把文本放在右端；
-    - 指针只接受其字节；
+    - 指针和对象引用只接受其字节，在 `rest = "spaces"` 和 `"initialized"` 下为 NULL；
     - 下标指定某一次出现；`rest = "initialized"` 把 ZERO 放入每个数字项、浮点项和数字编辑项的每次出现（`Z9` 得到 ` 0`）；
     - 名字是程序中的字符，消息中也是如此；
     - 其他区域的名字，或正在填充的参数之后的参数中的名字，以解释器的措辞拒绝。

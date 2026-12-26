@@ -430,6 +430,9 @@ pub struct Settings {
     /// cobaltite-ir, which is the default of 4 bytes where addresses have 4 bytes. A given "4" stays `Some(4)`, so
     /// that addresses of 8 bytes refuse it as they refuse "1" to "3" (HRCDRHCDIR47, HRLHLHPDF804).
     pub literal_value_size: Option<usize>,
+    /// `PROGRAM-ID. X IS EXTERNAL` and `IS PROTOTYPE` describe a program and are none, which is never executed, as with
+    /// Micro Focus (HRLHLHPDF601). `false` for the others, whose prototypes are not executed yet. No option changes it.
+    pub prototypes_are_no_programs: bool,
 }
 
 /// FUNCTION of CICSECM of Enterprise Developer 11.0: a command which the preprocessor does not support abends at run
@@ -1318,6 +1321,7 @@ impl Settings {
             prexml: false,
             initial_given: false,
             literal_value_size: None,
+            prototypes_are_no_programs: is_micro_focus,
         }
     }
 

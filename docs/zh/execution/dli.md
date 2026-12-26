@@ -94,7 +94,7 @@ DL/I LOG X'A1' 'text'
 | | 状态 |
 | --- | --- |
 | 作为参数的 PCB：`ENTRY 'DLITCBL' USING`、`PROCEDURE DIVISION USING` | ✔ 它们是描述中按顺序排列的 PCB |
-| 带或不带实参个数的 `CALL 'CBLTDLI'` | ✔ |
+| 带或不带实参个数的 `CALL 'CBLTDLI'` | ✔ `RETURNING` 之后的数据项被拒绝，因为格式中没有它（[UCA040](../unspecified-behaviour.md#已登记的点)） |
 | `CALL 'AIBTDLI'` | ✔ 按名字指定 PCB；设置 `AIBRETRN`、`AIBREASN`、`AIBOAUSE`，以及 `AIBRSA1` 中 PCB 的地址 |
 | `GU`、`GHU`、`GN`、`GHN`、`GNP`、`GHNP`、`ISRT`、`REPL`、`DLET` | ✔ 带段查找参数，以 `=`、`>=`、`<=`、`>`、`<`、`NE` 及其其他写法限定，`*` `&` `+` `\|` |
 | 命令码 `D`、`F`、`L`、`N`、`P`、`U`、`V`、`C`、`Q`、`-` | ✔ 检查 `Q` 的锁类；其他程序不会锁定任何其他东西 |

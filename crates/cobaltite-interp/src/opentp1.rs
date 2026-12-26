@@ -36,7 +36,7 @@ struct Service<'s> {
 impl<'a> Machine<'a> {
     /// Makes a call of a program of OpenTP1, if the description has `[opentp1]` and does not tell
     /// what the program does itself (`calls`). Gives whether it was one.
-    pub(crate) fn call_opentp1(&mut self, name: &str, arguments: &[Argument]) -> Result1<bool> {
+    pub(crate) fn call_opentp1(&mut self, name: &str, arguments: &[Argument], returning: Option<&Returning>) -> Result1<bool> {
         let Some(o) = self.described.as_ref().and_then(|d| d.description.opentp1.clone()) else { return Ok(false) };
         let Some(p) = opentp1::program(name) else { return Ok(false) };
         if self.described.as_ref().is_some_and(|d| d.description.calls.iter().any(|c| c.program.trim().eq_ignore_ascii_case(name.trim()))) {
@@ -48,6 +48,7 @@ impl<'a> Machine<'a> {
             return Err(Problem::Text(text));
         }
         debug_assert_eq!(p.does, Does::InPart);
+        self.returning_from(name, returning)?;
         self.eib_outside(name, false, arguments)?;
         let has_sql = self.programs.iter().any(has_sql);
         let programs = self.programs;

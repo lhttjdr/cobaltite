@@ -43,7 +43,7 @@ fn wrong<T>(text: String) -> Result1<T> {
 
 impl<'a> Machine<'a> {
     /// The class which Java has by this name.
-    fn class(&self, name: &str) -> Option<usize> {
+    pub(crate) fn class(&self, name: &str) -> Option<usize> {
         self.programs.iter().position(|p| matches!(&p.unit, Unit::Class { name: n, .. } if n == name))
     }
 
@@ -152,12 +152,16 @@ impl<'a> Machine<'a> {
 
     /// The object which an object reference refers to.
     pub(crate) fn object_in(&self, place: &Place) -> Result1<Option<usize>> {
-        let bytes = &self.memory[self.range(place)?];
-        let n = bytes.iter().fold(0u64, |n, b| n << 8 | *b as u64);
+        self.object_at(self.range(place)?, &place.name)
+    }
+
+    /// The same for the one at `range`, whose name is `name`.
+    fn object_at(&self, range: Range<usize>, name: &str) -> Result1<Option<usize>> {
+        let n = self.memory[range].iter().fold(0u64, |n, b| n << 8 | *b as u64);
         match usize::try_from(n) {
             Ok(0) => Ok(None),
             Ok(n) if n <= self.objects.len() => Ok(Some(n - 1)),
-            _ => wrong(format!("{} does not refer to an object", place.name)),
+            _ => wrong(format!("{name} does not refer to an object")),
         }
     }
 
@@ -173,14 +177,33 @@ impl<'a> Machine<'a> {
             Some(p) => self.object_in(p)?,
             None => None,
         };
+        self.check_class(to, object, class)?;
+        let range = self.range(to)?;
+        self.put_object(range, object);
+        Ok(())
+    }
+
+    /// Whether the reference `to`, for objects of `class` if it has one, can refer to `object`.
+    fn check_class(&self, to: &Place, object: Option<usize>, class: Option<&str>) -> Result1<()> {
         if let (Some(o), Some(c)) = (object, class) {
             if !self.is_of(o, c)? {
                 return wrong(format!("{} cannot refer to an object of {}, which is not {c} and does not inherit from it", to.name, self.name_of_object(o)));
             }
         }
-        let range = self.range(to)?;
-        self.put_object(range, object);
         Ok(())
+    }
+
+    /// [MF] The object which came back into the reference `to` of a CALL or INVOKE has to be of `class`, or of one which
+    /// inherits from it (HRLHLHPDF620S008). It is where the CALL or INVOKE put it: its subscripts are not looked at again,
+    /// as the program or method can have changed them.
+    pub(crate) fn check_returned(&mut self, to: &Place, class: &str) -> Result1<()> {
+        let range = match self.returned_at.take() {
+            Some(range) => range,
+            None => self.range(to)?,
+        };
+        self.unknown.check(range.clone(), &to.name).map_err(Problem::Text)?;
+        let object = self.object_at(range, &to.name)?;
+        self.check_class(to, object, Some(class))
     }
 
     /// Whether two object references refer to the same object, or the first one to none.
@@ -294,6 +317,7 @@ impl<'a> Machine<'a> {
 
     /// INVOKE. Gives where to go on.
     pub(crate) fn invoke(&mut self, invoke: &'a Invoke) -> Result1<BlockId> {
+        self.returned_at = None;
         // [MF] A method which a SortedCollection asked came back.
         if let Some(then) = self.sort_again(invoke)? {
             return Ok(then);
@@ -468,6 +492,7 @@ impl<'a> Machine<'a> {
             saved: Vec::new(),
             again: None,
             given_null: Vec::new(),
+            first_returned: None,
         };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;
@@ -742,6 +767,7 @@ impl<'a> Machine<'a> {
             saved: Vec::new(),
             again: Some(invoke),
             given_null: Vec::new(),
+            first_returned: None,
         };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;
@@ -885,6 +911,7 @@ impl<'a> Machine<'a> {
             saved: Vec::new(),
             again: None,
             given_null: std::mem::take(&mut self.pending_nulls),
+            first_returned: None,
         };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;

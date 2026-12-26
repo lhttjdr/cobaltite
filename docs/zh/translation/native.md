@@ -252,6 +252,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 | `cbl_is_new`、`cbl_initial_cd` | 带 `INITIAL` 的 CD 在其程序重新生成时的区域；在运行开始的那个程序中，它说明运行是为什么而启动的。 |
 | `cbl_find_program`、`cbl_no_program`、`cbl_calls`、`cbl_enter`、`cbl_came_back`、`cbl_leave`、`cbl_cancel` | `CALL` 和 `CANCEL`，使用解释器也使用的 `cobaltite_runtime::programs`。`cbl_came_back` 在取走程序返回的内容之后，`cbl_leave` 在把它放到目标位置之后。 |
 | `cbl_with_1024` | 在 Micro Focus 的调用约定 1024 下，`CALL` 数据项中的名称而没有程序叫这个名称时：如果它是运行时系统的例程（`UCA021`）就结束运行，与解释器一样由 `cobaltite_description::services` 判断。 |
+| `cbl_returning_from` | 运行时系统的例程的 `CALL` 在 `RETURNING` 之后有数据项时，在例程做任何事之前结束运行（`UCA040`），与解释器一样由 `cobaltite_description::services` 判断。在接受它的级别下程序继续运行，运行结束时给出警告。 |
 | `cbl_activation`、`cbl_local` | 程序每次调用自己拥有的东西：为一次调用将其设为初始状态，以及最后一个尚未返回的调用把它放在哪里。 |
 | `cbl_reverse` | 按相反顺序排列 `BY VALUE` 副本的字节。 |
 | `cbl_get_address`、`cbl_put_address`、`cbl_address_of`、`cbl_based`、`cbl_based_address`、`cbl_moved_address`、`cbl_allocate`、`cbl_free`、`cbl_forget_copy`、`cbl_beyond_address`、`cbl_storage_gone`、`cbl_program_address`、`cbl_called` | 指针，见上文。 |

@@ -4,7 +4,7 @@
 
 use std::ops::Range;
 
-use cobaltite_ir::{Argument, Passing};
+use cobaltite_ir::{Argument, Passing, Returning};
 use cobaltite_runtime::{is_little, Kind};
 
 use crate::description::mq::{self, Arguments};
@@ -28,13 +28,14 @@ impl Machine<'_> {
 
     /// Makes a call of the MQI, if the description has `[mq]` and does not tell what the program
     /// does itself (`calls`). Gives whether it was one.
-    pub(crate) fn call_mq(&mut self, name: &str, arguments: &[Argument]) -> Result1<bool> {
+    pub(crate) fn call_mq(&mut self, name: &str, arguments: &[Argument], returning: Option<&Returning>) -> Result1<bool> {
         if self.mq.is_none() || mq::call(name).is_none() {
             return Ok(false);
         }
         if self.described.as_ref().is_some_and(|d| d.description.calls.iter().any(|c| c.program.trim().eq_ignore_ascii_case(name.trim()))) {
             return Ok(false);
         }
+        self.returning_from(name, returning)?;
         self.eib_outside(name, false, arguments)?;
         let mut client = self.mq.take().expect("it is there");
         let result = mq::execute(name, &mut Args { m: self, arguments }, &mut *client);

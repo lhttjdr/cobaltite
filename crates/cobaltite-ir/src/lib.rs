@@ -543,7 +543,10 @@ pub enum Operation {
     Switch { number: u8, on: bool },
     /// SET for an object reference, to the object of another one or to none. With a class the
     /// object has to be one of that class, or of one which inherits from it.
-    SetObject { to: Place, from: Option<Place>, class: Option<String> },
+    /// [MF] `returned`: no SET, but the check of the reference after RETURNING of a CALL or INVOKE which came back, whose
+    /// `from` is `to` (HRLHLHPDF620S008). The item is where the CALL or INVOKE put it, whatever its subscripts are now. It is
+    /// not made for a class which is not in the run, as one of the class library, whose hierarchy is not held.
+    SetObject { to: Place, from: Option<Place>, class: Option<String>, returned: bool },
     /// [MF] SET for an object reference, to the class object of a class, which the data item of
     /// its name in CLASS-CONTROL refers to (5.1.2 of "OO Programming with Object COBOL"). The
     /// class is the file which names it at run time.

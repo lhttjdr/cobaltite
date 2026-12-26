@@ -79,7 +79,7 @@ errors and continue with the test run in the event of a test case failure"（GUI
 | `MFU_ASSERT_FAIL`、`MFUFMSG` | GUID-4F11D926、GUID-7412461D | 参照渡しのメッセージ、値渡しのその長さ |
 | `MFU_ASSERT_FAIL_Z`、`MFUFMSGZ` | GUID-E42A30E9、GUID-655B7E7E | null で終わるメッセージ |
 
-拒否するもの：項目より大きい長さ、null のないメッセージ、セットアップやティアダウンの中、または `cobaltite test` の外での
+拒否するもの：`CALL` の `RETURNING` の後の項目（ページにこの句はありません。[UCA040](../unspecified-behaviour.md#登録済みの点)）、項目より大きい長さ、null のないメッセージ、セットアップやティアダウンの中、または `cobaltite test` の外での
 これらのルーチン、データ駆動型テストのための `MFU_GET_FILE` / `MFUGETF`（GUID-232346CA、GUID-80E9EDC2）。
 
 ## ランナーのオプション
@@ -115,6 +115,7 @@ Cobaltite 独自の `--coverage[=<file>]` と `COBALTITE_COVERAGE` は、各テ�
 - 終了コードは GUID-C5A44CCA のとおりです：0 すべて合格、1 失敗またはエラーが 1 つ以上、32 無効な引数、34 スイートがない、
   35 そのテスト ケースがない、または 1 つもない、36 ソースにエラーがある、38 レポートを書けない、42 拒否したもの。
 - `--json` は Cobaltite 独自のオプションで、各テスト ケースの結果を標準出力の行の代わりに 1 つの JSON 文書として書きます。終了コードは同じです（json.md の「test の文書」）。
+- どのマニュアルも述べていないが、あるレベルで受け入れる動作の点（[マニュアルが定めていない動作](../unspecified-behaviour.md)）、たとえば `UCA040` の警告は、`cobaltite run` と同じように、テスト ケースごとに標準エラーに出ます。`--json` では、インタプリタはこの警告を出しません。`--compiled` と `--java` の警告は、そのテスト ケースの `errors` に入ります。
 - 実行時に拒否するものも 42 で終わります：テスト ケースの中の STOP RUN、プログラム自体・セットアップ・ティアダウンの
   0 でない戻りコード、インタープリターがサポートしないもの。
 

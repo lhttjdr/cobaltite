@@ -25,6 +25,9 @@ impl Translator<'_> {
             Ok(Reach::No)
         };
         let Some(with_length) = routine.with_length else { return fails(self, routine.not_run()) };
+        if let Some(text) = self.returning_from(routine.name, call.returning) {
+            return fails(self, text);
+        }
         let arguments = call.arguments;
         let args: Vec<&cobaltite_ir::Argument> = arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)).collect();
         if args.len() != routine.count() || arguments.len() != routine.count() {

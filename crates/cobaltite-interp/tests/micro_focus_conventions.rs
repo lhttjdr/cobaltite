@@ -170,6 +170,39 @@ fn returning_in_one_program_only_uca018_hhmxchmixl19() {
     }
 }
 
+/// An object which comes back into a reference for a class (OBJECT REFERENCE, HRLHLHPDF620S008) with the call convention 1024 is
+/// checked where the first argument is (HHMXCHMIXL19), also if the program changed the subscript of the item: to another
+/// occurrence, or out of the table. With UCA018 accepted the program does not get the item: its own object is checked, where
+/// the item was at the CALL.
+#[test]
+fn returned_object_is_checked_in_the_first_argument_hhmxchmixl19_hrlhlhpdf620s008() {
+    let class = |name: &str, parent: &str| {
+        let (own, of) = (name.to_lowercase(), parent.to_lowercase());
+        format!("CLASS-ID. {name} INHERITS FROM {parent}.\nOBJECT SECTION.\nCLASS-CONTROL.\n    {name} IS CLASS \"{own}\"\n    {parent} IS CLASS \"{of}\".\nCLASS-OBJECT.\nEND CLASS-OBJECT.\nOBJECT.\nEND OBJECT.\nEND CLASS {name}.\n")
+    };
+    let (animal, dog) = (class("Animal", "Base"), class("Dog", "Animal"));
+    let convention = "CALL-CONVENTION 1024 IS RMCALL";
+    let names = format!("{convention}.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Animal IS CLASS \"animal\"\n    Dog IS CLASS \"dog\"");
+    let data = "WORKING-STORAGE SECTION.\n01 X OBJECT REFERENCE.\n01 G.\n  05 TAB OCCURS 3.\n    10 T OBJECT REFERENCE Dog.\n01 I PIC 9(4) VALUE 2.\n01 NAM PIC X(4) VALUE 'SUB'.";
+    let linkage = "LINKAGE SECTION.\n01 N PIC 9(4).\n01 O OBJECT REFERENCE.\n01 L OBJECT REFERENCE.";
+    let run = |class: &str, name: &str, header: &str, body: &str, levels: &[&str]| {
+        let statements = format!("    INVOKE {class} \"new\" RETURNING X\n    CALL RMCALL {name} USING I X RETURNING T(I)\n    DISPLAY I\n    IF T(1) = NULL AND T(2) = X DISPLAY 'second' END-IF\n    IF T(2) = NULL DISPLAY 'kept' END-IF\n    STOP RUN.");
+        let main = program("MAIN", &names, data, "", &statements);
+        let sub = program("SUB", convention, linkage, header, body);
+        shown(lowered(&[&main, &sub, &animal, &dog], levels))
+    };
+    for name in ["'SUB'", "NAM"] {
+        for next in [1, 0, 4] {
+            let body = format!("    SET L TO O\n    MOVE {next} TO N\n    GOBACK.");
+            assert_eq!(run("Dog", name, " RMCALL USING N O RETURNING L", &body, &[]), format!("000{next}\nsecond\n"), "{name} {next}");
+            let wrong = run("Animal", name, " RMCALL USING N O RETURNING L", &body, &[]).to_uppercase();
+            assert_eq!(wrong, "T CANNOT REFER TO AN OBJECT OF ANIMAL, WHICH IS NOT DOG AND DOES NOT INHERIT FROM IT", "{name} {next}");
+            let without = format!("    MOVE {next} TO N\n    GOBACK.");
+            assert_eq!(run("Animal", name, " RMCALL USING N O", &without, &["UCA018=unguaranteed"]), format!("000{next}\nkept\n"), "{name} {next}");
+        }
+    }
+}
+
 /// UCA019: a CALL with another convention than that of the program which it calls, by which "the COBOL system may become
 /// corrupt" (HRLHLHPDF804, HRLHLHDPF602): refused at every level, also where neither has RETURNING.
 #[test]
@@ -218,6 +251,24 @@ fn routines_of_the_run_time_system_with_1024_uca021_iik1742952253329() {
     // A name which is none of them is no program, as with the standard convention.
     let main = program("MAIN", "", DATA, "", "    CALL 'NOSUCH' USING R ON EXCEPTION DISPLAY 'no' END-CALL\n    STOP RUN.");
     assert_eq!(shown(lowered(&[&format!("$SET DEFAULTCALLS\"1024\"\n{main}")], &[])), "no\n");
+}
+
+/// UCA040: CALL X"AF" has USING only (HRCLRHCALL6W), and "It is an error to specify the GIVING phrase for a called program that
+/// does not return a value" (HRLHLHPDF804): with an item after RETURNING it is refused before the run. `unguaranteed` accepts
+/// it, and OMITTED names no item. The families of routines with a run are in dli.rs and sql/cases.rs, and
+/// in tests/unit_test.rs, opentp1.rs, mq_mode.rs and compile.rs of cobaltite-cli.
+#[test]
+fn returning_of_x_af_uca040_hrclrhcall6w_hrlhlhpdf804() {
+    let data = "WORKING-STORAGE SECTION.\n01 F PIC 99 COMP-X VALUE 1.\n01 G.\n  05 G1 PIC X(4).\n01 R PIC 9(4) VALUE 7.";
+    let main = |phrase: &str| program("MAIN", "", data, "", &format!("    DISPLAY 'start'\n    CALL X\"AF\" USING F G {phrase}\n    STOP RUN."));
+    let place = "not supported: R after RETURNING of CALL X\"AF\", a routine of the run-time system, which gives no value back (HRCLRHCALL6W)";
+    for phrase in ["RETURNING R", "GIVING R"] {
+        refused_at(&[&main(phrase)], "", place, "UCA040", &["measured", "UCA040=measured"]);
+        assert!(lowered(&[&main(phrase)], &["UCA040=unguaranteed"]).is_ok(), "{phrase}");
+    }
+    for phrase in ["", "RETURNING OMITTED"] {
+        assert!(lowered(&[&main(phrase)], &[]).is_ok(), "{phrase}");
+    }
 }
 
 /// UCA021: INVOKE with RETURNING, a method with RETURNING in its header (HRLHLHPDF90D), and a program for CICS with

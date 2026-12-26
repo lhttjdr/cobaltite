@@ -570,6 +570,34 @@ fn refused_programs_stop_the_run_before_it_starts_pcbl0074_pcbl0036_pcbl0166_pcb
     assert_eq!((code, out.as_str()), (0, "DONE\n"), "{messages}");
 }
 
+/// UCA040: the API of OpenTP1 for COBOL sets no RETURN-CODE, and its status code is in the first argument (3000-3-D55-A0,
+/// p. 39), so an item after RETURNING or GIVING (HRLHLHPDF804) is refused before the call; `unguaranteed` leaves it as it is,
+/// with the warning. A program which `[[calls]]` of the description answers gives what it tells.
+#[test]
+fn returning_of_a_call_uca040_hrlhlhpdf804_p39() {
+    let p = Place::new("returning");
+    let procedure = |phrase: &str| {
+        let close = rpc1("CLOSE", "CLOSE");
+        format!("    MOVE 7 TO SHOW-LEN\n    DISPLAY 'BEFORE'\n    MOVE 'OPEN' TO RPC-CODE\n    CALL 'CBLDCRPC' USING RPC-AREA\n        {phrase}\n    DISPLAY RPC-STATUS ' ' SHOW-LEN\n{close}")
+    };
+    let place = "not supported: SHOW-LEN after RETURNING of CALL \"CBLDCRPC\", a routine of the run-time system, which gives no value back: the API of OpenTP1 for COBOL sets no RETURN-CODE, whose value is undefined, and gives a status code in its first argument (3000-3-D55-A0, p. 39) (UCA040 unspecified.calls.returning-from-run-time-routine-mf, undefined: ";
+    for phrase in ["RETURNING SHOW-LEN", "GIVING SHOW-LEN"] {
+        for level in [&[][..], &["--unspecified", "measured"], &["--unspecified", "UCA040=measured"]] {
+            let (code, out, messages) = p.run_with(level, TRANSACTIONS, &procedure(phrase));
+            assert!(code != 0 && out == "BEFORE\n" && messages.contains(place), "{phrase} {level:?}: {code} {out} {messages}");
+            assert_eq!(messages.contains("measured was asked"), !level.is_empty(), "{messages}");
+        }
+        let (code, out, messages) = p.run_with(&["--unspecified", "UCA040=unguaranteed"], TRANSACTIONS, &procedure(phrase));
+        assert_eq!((code, out.as_str()), (0, "BEFORE\n00000 0007\nCLOSE 00000\n"), "{phrase}: {messages}");
+        assert!(messages.contains("warning: UCA040 "), "{phrase}: {messages}");
+    }
+    let (code, out, messages) = p.run(TRANSACTIONS, &procedure(""));
+    assert_eq!((code, out.as_str()), (0, "BEFORE\n00000 0007\nCLOSE 00000\n"), "{messages}");
+    let answered = format!("{TRANSACTIONS}[[calls]]\nprogram = \"CBLDCRPC\"\nreturning = 5\n");
+    let (code, out, messages) = p.run(&answered, "    CALL 'CBLDCRPC' USING RPC-AREA\n        RETURNING SHOW-LEN\n    DISPLAY SHOW-LEN\n");
+    assert_eq!((code, out.as_str()), (0, "0005\n"), "{messages}");
+}
+
 /// Each refused request code of the programs executed in part stops the run at its call, with its
 /// page, before anything of the call is done: CBLDCADM COMMAND (PCBL0033) and STATUS (PCBL0035),
 /// CBLDCRPC CLTSEND (PCBL0116) to SVRETRY (PCBL0128) but CALL, CLOSE and OPEN, CBLDCTRN
