@@ -1,7 +1,7 @@
 ---
 id: T0776
 title: EXEC CICS and EXEC DLI - A-(B) in an argument may read the name "A-"
-state: review
+state: blocked
 priority: medium
 owner: procobol-engineer
 size: S
@@ -43,3 +43,13 @@ To run in the round: `cargo test --locked --no-fail-fast -p cobaltite-grammars -
 ## Notes for others
 - 2026-12-26 21:18 pm: waits for T0769; both reviewed together.
 - 2026-12-26 21:21 pm: paused by the user (token limit); agent stopped, work uncommitted in the worktree, may be ahead of the saved patch. Resume here.
+- 2026-12-27 00:37 pm: review started.
+
+### Review
+
+2026-12-27 00:39 cobaltite-reviewer, T0776.patch of 00:36, by reading only. **PASS**, on condition that the tests and golden full pass, together with T0769.
+
+- The rule of SQL.kg takes the same words as the old one of CICS.kg, but for hyphens at the end: they stay as tokens of the value. Names of options have none, and a value takes any token between balanced parentheses, so no option and no value reads differently except `A-(B)` and `A- (B)`, now a difference.
+- `sql::cobolWord` is private, which only means that it makes no node; Cobol.kg uses rules of `sql::` and `cics::` in the same way.
+- The tests show the length and the subscript, and the names in the semantics. DLI is pinned by two refusals.
+- 2026-12-27 00:39 pm: review PASS, with T0769; waits for the EC2 round.

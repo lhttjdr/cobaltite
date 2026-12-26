@@ -72,3 +72,4 @@ To correct in the docs (en, zh, ja), no new review:
 For the PM: this stops programs which run on main today: a word in lower case with a file in lower case, on platform unix, and with no platform on every machine, Windows too. Tell the user.
 - 2026-12-26 20:57 pm: review PASS; two corrections of the docs sent to the author; waits for the EC2 round.
 - 2026-12-26 21:08 pm: user guide and message additions sent to the author.
+- 2026-12-27 00:33 reviewer: the doc corrections are in patches/T0703.patch (tree a4ddd8f6), right in en, zh and ja: **PASS** stays. The pages of FOLD-COPY-NAME of 9.0 to 12.0 are cited from the log of T0763, not read by me.

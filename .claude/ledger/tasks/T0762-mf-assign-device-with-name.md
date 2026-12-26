@@ -3,14 +3,14 @@ id: T0762
 title: Micro Focus - ASSIGN TO DISK, KEYBOARD or DISPLAY followed by a name is refused, though the keyword is then ignored
 state: blocked
 blocked: needs EC2
-updated: 2026-12-26 21:09
+updated: 2026-12-27 00:38
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0721-printer-unix
 branch: t0755-assign-names
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.5
-actual_min: 38
+actual_min: 41
 progress: 80
 depends: [T0755]
 ---
@@ -24,6 +24,7 @@ HRLHLHPDF209 says the keyword is ignored when a name follows. Valid code is refu
 - 2026-12-26 20:24 → 2026-12-26 20:43 runtime-engineer (with the returns of T0755 and T0639)
 - 2026-12-26 20:50 → 2026-12-26 21:07 runtime-engineer (return of the review)
 - 2026-12-26 21:07 → 2026-12-26 21:09 runtime-engineer (user guide)
+- 2026-12-27 00:34 → 2026-12-27 00:38 runtime-engineer (guide examples, with T0755)
 
 ## Log
 
@@ -39,7 +40,7 @@ Patch C:/Users/lhttjdr/.cobaltite/patches/T0762.patch, on top of T0755.patch (re
 
 - DISK, DISK FILE, FILE, KEYBOARD and DISPLAY before a name are ignored, also after EXTERNAL and DYNAMIC; there PRINTER too (HRLHLHPDF209, lrpdf2). The organization is that of the other clauses and SEQUENTIAL.
 - UFI029: KEYBOARD and DISPLAY with a name in OC4.1, SX2.0, SX2.2, SX4.0SP1, SX4.0SP2, SX5.0 and levels 10 and 11. More versions than the task named: the mirror has prdevc of Server Express 2.2, 4.0 SP1, 5.0 and 5.1 (15.2.3, the same text), now in reference/. Refused by default, line sequential at unguaranteed; not asked with ORGANIZATION LINE SEQUENTIAL or SEQUENTIAL"LINE". Rule: Rules::mf_console_devices_disagree of cobaltite-rules.
-- Neither page: before 3.2 as 3.2, levels 13 to 15 as NE5.1 and 2.1; level 12 alone stands for NE5.1, so ignored.
+- Neither page: before 3.2 as 3.2, levels 13 and 14 by lhpdf209 of REUZE 6.0d, 15 as 14; level 12 alone stands for NE5.1, so ignored.
 - `ASSIGN TO N OF G` in strict mode: RM (p. 80 of the Language Reference 12 says it of the clause), ACU (pp. 4-26, 5-11) and Fujitsu (pp. 116, 27) by their general rule on qualification; Hitachi excluded, no page here. One test for all of them.
 - Sort files: format 5, HRLHLHPDF210IMG of HRLHLHPDF209, has no device; named in the test, the code and the docs.
 - Refused: KEYBOARD, DISPLAY, FILE for relative or indexed files, any device for a sort file, a qualifier after EXTERNAL (BKFHFHNAMES006), UFI026 with ASSIGN"EXTERNAL".
@@ -72,3 +73,6 @@ Not checked: the format drawing for sort files, on which the refusal of a device
 - All 24 SHA256SUMS lines match the files.
 Small, not blocking: the comment of a_name_after_a_device_in_assign_hrlhlhpdf209 in crates/cobaltite-java/tests/micro_focus.rs still says the file "is line sequential with the last two (15.2.3 of prdevc)", against the test below it.
 - 2026-12-26 21:14 pm: second review PASS; waits for the EC2 round.
+- 2026-12-27 00:35 pm: guide examples to correct (--rules MF, --project .); sent to the author.
+- 2026-12-27 00:38 runtime-engineer: comment of the Java test and REUZE lhpdf209 for levels 13 and 14 done; guide UFI029: --rules MF, [source] with rules, --project .; its examples run by guide_assign.rs. T0762.patch refreshed (39 files); T0755 then T0762 on 3a48bace3 give the tree of the worktree. Nothing compiled. EC2 besides: `-p cobaltite-cli --test guide_assign --test unspecified`. The guide test of T0759 reads only its own two subsections, not these: at the merge both tests are needed.
+- 2026-12-27 00:38 pm: guide examples corrected, own test guide_assign.rs; waits for the EC2 round.

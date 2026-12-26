@@ -145,3 +145,4 @@ Not compiled or run. patches/T0703.patch is overwritten (against bb79e92c7, tree
 
 2026-12-26 20:53 reviewer: **PASS** on the increment a5f1a10e to a2fc63e5 (by reading, nothing compiled or run). Both points of the second round are fixed; the message and the test for a copybook outside the library are right. T0761, which is in the same patch: PASS, see its file, with a correction of docs/evidence/micro-focus.md and sources.md before the commit.
 - 2026-12-26 20:57 pm: third review PASS; waits for the EC2 round.
+- 2026-12-27 00:33 reviewer: patches/T0703.patch at tree a4ddd8f6 differs from the reviewed a2fc63e5 only in the docs of T0761 and one test comment: **PASS** stays.

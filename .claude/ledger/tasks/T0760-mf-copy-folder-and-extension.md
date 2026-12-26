@@ -1,7 +1,7 @@
 ---
 id: T0760
 title: Micro Focus - COPY "SUB/BOOK.cpy" (folder and extension in the text-name) seems not to be found
-state: review
+state: blocked
 priority: high
 owner: grammar-engineer
 size: S
@@ -87,3 +87,17 @@ For docs/using/copybooks.md (T0768):
 - 2026-12-26 21:18 pm: second review started; the choice for -I accepted; UFI031 is free again.
 - 2026-12-26 21:21 pm: paused by the user (token limit); agent stopped, work uncommitted in the worktree, may be ahead of the saved patch. Resume here.
 - 2026-12-27 00:32 pm: resumed.
+
+### Review, second round
+
+2026-12-27 00:33 reviewer: **PASS** on patches/T0760.patch, tree 97c2d4ac on a4ddd8f6 (by reading, nothing compiled or run; I did not look for later work in the worktree). No wrong result, wrong refusal or missing test found.
+
+- Version limit: cycomp of Object COBOL 4.1 and of Server Express 1.0, 2.0, 2.0.11 SP1, 2.2 SP1 and 5.0 has the sentence "only looks for the file in the directory specified in the COPY filename", and in each COBCPY has no effect on such names; the checksums match SHA256SUMS. for_names_with_folders is true only before OC4.1. The tests take MF:3.2 and MF:9 against 13 later names, on the three platforms, and the CLI test runs with COBCPY.
+- The choice for -I is in the docs (sources.md en, zh, ja, and the evidence) and in the message ("where the copybook paths come against COBCPY is not known"); tested with SUB/TWO.cpy. The message calls Server Express 4.0 SP2 "the manual of this version" for MF:3.2 too: older text, not from this patch.
+- FOLDCOPYNAME and FOLDCALLNAME without a value: every syntax diagram I could read has "case" and no form without it: cyadir from Object COBOL 4.1 on (read for FOLD-CALL-NAME), rhcdir3f and 3g of 6.0d, HRCDRHCDIR3F and 3G of the Japanese editions 2.1 to 11.0. Limits: COBOL for UNIX (HP, system-reference-2-36) has FOLDCOPYNAME with case "UPPER" or "LOWER", but its diagram is a picture I did not see; for FOLDCALLNAME of that time, and in Net Express, I found only mentions, no syntax. Nothing found has a form without a value. FOLDCALLNAME alone was refused before, without a reason; new for programs is only FOLDCOPYNAME.
+- The refusal of FOLDCOPYNAME is tested at the command line, cobaltite.toml, both cobol.dir and $SET, that of FOLDCALLNAME in the list of directives. The missing-copybook message is tested whole. The nine claims of T0768 have tests.
+
+For the round: hashes.tsv must be written anew as the Result says, else options_do_what_they_did fails. The compile part of foldcopyname_of_a_project_in_every_command skips without clang: grep Skipped.
+
+Doubt, not blocking: COPY "SUB/BOOK.cpy" OF LIB is taken under LIB, while cycomp allows a path in the name only "if there is no library-name".
+- 2026-12-27 00:33 pm: review PASS; waits for the EC2 round.

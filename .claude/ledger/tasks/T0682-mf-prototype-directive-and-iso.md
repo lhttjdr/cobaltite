@@ -1,7 +1,7 @@
 ---
 id: T0682
 title: Micro Focus - directive PROTOTYPE and IS PROTOTYPE with CALL ... AS (pieces F and G)
-state: running
+state: blocked
 priority: high
 owner: runtime-engineer
 size: S
@@ -102,3 +102,4 @@ The rest agrees with the code: values and defaults of PROTOTYPE, each directive 
 - 2026-12-26 21:15 pm: PASS after the wording of calls.md; no new review.
 - 2026-12-26 21:21 pm: paused by the user (token limit); agent stopped, work uncommitted in the worktree, may be ahead of the saved patch. Resume here.
 - 2026-12-27 00:32 pm: resumed.
+- 2026-12-27 00:36 pm: complete; waits for the EC2 round.

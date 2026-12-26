@@ -9,7 +9,7 @@ estimate_h: 0.4
 actual_min: 19
 progress: 70
 depends: [T0744]
-updated: 2026-12-26 20:43
+updated: 2026-12-27 00:38
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0721-printer-unix
 branch: t0755-assign-names
 ---
@@ -85,3 +85,5 @@ Existing gap, not of this patch: `assignToClause` in Cobol.kg takes no qualifier
 2026-12-26 reviewer, second pass of T0755.patch, by reading: PASS. UFI026 is registered, in the inventory and the evidence, and tested at its place at the default, measured and unguaranteed. "Refused at every level" is right where no reading is recorded, as for UFI017, and the message ends with "no level accepts it".
 - 2026-12-26 20:50 pm: review PASS; waits for the EC2 round. Merge with T0762 together (SHA256SUMS).
 - 2026-12-26 21:10 pm: user guide section ASSIGN written; join with T0759 at the merge; count the points in unspecified-behaviour.md once.
+- 2026-12-27 00:38 runtime-engineer: guide, UFI026: flat list, whole examples, how to run (--rules MF only for a version without storage rules); new test apps/cobaltite-cli/tests/guide_assign.rs runs them in the three languages. T0755.patch refreshed (37 files). EC2 besides: `-p cobaltite-cli --test guide_assign`.
+- 2026-12-27 00:38 pm: guide examples corrected, own test guide_assign.rs; waits for the EC2 round.

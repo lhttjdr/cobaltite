@@ -79,3 +79,4 @@ Changed evidence and guide text, patch of 21:11 (2026-12-26, by reading only): *
 
 - ENOCURR and NOTFND are told as neighbours that do not agree, in three languages, and `searched` of UFI028 names both. Pages 152, 445 and 550 of SC34-7267 checked.
 - The guide has the message and both options as the code has them. It stands under "Files which another run has open (Micro Focus)", though it is about one run and any dialect: a heading of its own would be better. Not blocking.
+- Review: the guide paragraph has its own heading in en, zh and ja (patch of 2026-12-26 21:20). PASS stands.

@@ -1,12 +1,13 @@
 ---
 id: T0770
 title: Java - a CALL with fewer arguments than parameters is refused at translation, run executes it
-state: running
+state: blocked
 priority: medium
 owner: runtime-engineer
 size: S
 estimate_h: 0.8
-progress: 0
+actual_min: 9
+progress: 85
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0663-routines-returning
 branch: t0681-prototype-rest
 depends: [T0682]
@@ -20,12 +21,50 @@ crates/cobaltite-java/src/calls.rs:471, :585 and `needed` at :700 (also on main)
 
 ## Time
 
+- 2026-12-26 21:17 → 21:21 runtime-engineer (stopped by the token limit)
+- 2026-12-27 00:32 → 00:36 runtime-engineer
+- 2026-12-27 00:39 → 00:40 runtime-engineer (review: two tests)
+
 ## Log
 
+- 2026-12-27 00:40 runtime-engineer: after the review: test beside entryCallback and SortedCollection; WHENEVER ... DO CALL is translated (its CALL ends a block), so "the CALL is in another statement" is an internal error now; T0770.patch renewed, nothing compiled; blocked: needs EC2.
+- 2026-12-27 00:36 runtime-engineer: code, tests and docs written, T0770.patch saved, nothing compiled; blocked: needs EC2.
 - 2026-12-26 21:05 pm: created from the second review of T0681/T0682.
 
 ## Result
 
+A CALL with fewer arguments is translated: the caller sets the field `argumentsGiven` of the program, and `Cobol.given` ends the run with the interpreter's words before the statement, or at the comparison, which uses the parameter (new `crates/cobaltite-java/src/missing.rs`; calls.rs, statements.rs, texts.rs, data.rs, procedures.rs, lib.rs, Cobol.java).
+
+Still refused at translation: a missing parameter used in other statements (argument of a CALL, STRING, UNSTRING, READ INTO, PERFORM TIMES, EXEC SQL), in a division, power, function or ON SIZE ERROR computation, in a file description or in a contained program; programs with class library classes which call programs; INVOKE. OMITTED and ADDRESS OF: unchanged.
+
+Tests (crates/cobaltite-java/tests/micro_focus.rs): `fewer_arguments_tested_first_...`, `fewer_arguments_end_the_run_...`, `fewer_arguments_refused_where_nothing_checks_...`, `fewer_arguments_refused_beside_callbacks_...`, and `call_as_...` changed; crates/cobaltite-interp/tests/sql/cases.rs `whenever_do_call_with_fewer_arguments_hrlhlhpdf620s001` (run, and Java through its tests/sql.rs).
+
+Docs (en/zh/ja): translation/java.md, using/calls.md, dialects/compatibility/execution.md; inventory lines.
+
+Patch: `C:/Users/lhttjdr/.cobaltite/patches/T0770.patch`, on top of T0681.patch (base 2189b8564). The worktree holds both.
+
+EC2: `cargo check --locked --workspace --tests`; `cargo test --locked --no-fail-fast -p cobaltite-java`; `cargo test --locked --no-fail-fast -p cobaltite-interp --test sql whenever_do_call`; `cargo test --locked --no-fail-fast -p cobaltite-rules --test manual_pages --test docs_contents`; and those of T0681, Result.
+
 ## Notes for others
+
+- Found by reading, not changed: `Cobol.reach` for the first program (parameters of the description) checks the places of a whole condition before the statement, also those which AND or OR leave out.
 - 2026-12-26 21:21 pm: paused by the user (token limit); agent stopped, work uncommitted in the worktree, may be ahead of the saved patch. Resume here.
 - 2026-12-27 00:32 pm: resumed.
+- 2026-12-27 00:36 pm: review started.
+
+### Review
+
+2026-12-27 00:39 reviewer, T0770.patch on T0681.patch, base 2189b8564 (by reading, nothing compiled): **RETURN**, two missing tests; no defect found in the code.
+
+1. crates/cobaltite-java/src/missing.rs, `cannot_miss`: two of its three reasons have no test at their place: "the class library can call programs too" (a program with fewer arguments beside one that uses Callback or SortedCollection) and "the CALL is in another statement" (WHENEVER ... DO CALL with fewer arguments). If no program can reach the second, make it an internal error.
+
+Checked:
+- A missing parameter read silently: none found. Statements outside the list, contained programs and files are refused by `unchecked`; conditions (IF, EVALUATE with and without `switch`, PERFORM UNTIL, SEARCH, condition names) all go through `test` or `given_first`. The conditions whose places `data::condition` leaves out (LIKE, instance-of, omitted) are refused by Java anyway, as are places that depend on an OCCURS DEPENDING ON not at the end.
+- Place and message: as run. If a statement has two errors at once, another one can be told first; the run ends at the same statement.
+- Refusals: all at translation.
+- Programs that translate on main: none lost. `cannot_miss` refuses only where `needed` did.
+- Recursion: the number is put back after the call; a later CALL sets its own.
+
+Open point on `Cobol.reach`: yes, a difference from run on main, not from this patch. `reach_before` (crates/cobaltite-java/src/unknown.rs:205) takes the places of the whole condition, while run evaluates the second side of AND and OR only if it matters. First program with parameters from the description, the second left out: `IF N > 1 AND T = 'ab'` with N = 1 goes on in run and ends in Java with "T is used, but the program was called without it". A task of its own; the way of `given_condition` fits.
+- 2026-12-27 00:39 pm: review: code right, two tests to add; no new review.
+- 2026-12-27 00:41 pm: complete; waits for the EC2 round.

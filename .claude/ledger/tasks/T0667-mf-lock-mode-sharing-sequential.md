@@ -1,7 +1,7 @@
 ---
 id: T0667
 title: Micro Focus - LOCK MODE, SHARING, OPEN WITH LOCK, READ lock phrases for a file opened once (split piece 1)
-state: review
+state: blocked
 priority: high
 owner: runtime-engineer
 size: M
@@ -239,3 +239,12 @@ Nothing compiled or run. Patches of 21:21, in order T0667b, T0666, T0764 on c94e
 - 2026-12-26 21:20 pm: last look started; fallback without the gate marks first, then looks.
 - 2026-12-26 21:21 pm: paused by the user (token limit); agent stopped, work uncommitted in the worktree, may be ahead of the saved patch. Resume here.
 - 2026-12-27 00:32 pm: resumed.
+
+### Review
+
+Sixth review, T0667b.patch of 2026-12-26 21:21 (by reading only): **PASS** for the box. The five points are done.
+
+- `marked` and `isMarked`: the mark comes before the look, with and without the gate, so runs of both groups never have the file together where marks can be made. One that fails takes its mark off before it gives the gate back, so readers are not turned away. Two runs without a clause get 00 also when the gate stays busy. Without the gate two that come at once can both get 9/065, as documented. Rust and Java are the same.
+- Guide: `OPEN EXTEND ... WITH LOCK` keeps other runs out for record and line sequential files, with `RM`, `RM"ANSI"` or neither; the warning about `SHARING` is right. The table and the reader advice agree with the code, in three languages.
+- Not blocking: up to level 18 (Enterprise Developer 2.3 too) a program with `RM` and `FILE STATUS`, as in the example, is refused before it runs (`crates/cobaltite-ir/src/files.rs`, HRLHLHDRMF01U923). Nothing is lost, but the guide's "with `RM`" holds from level 19; the test has only `MF:19`. One half-sentence would do. The reader advice should also name `SHARING` and `LOCK MODE IS EXCLUSIVE` of the writer, as "a clause" is defined there as `MANUAL` or `AUTOMATIC` only.
+- 2026-12-27 00:33 pm: PASS; waits for the EC2 round. Before the commit two guide wordings (en, zh, ja): with RM and FILE STATUS only from level 19; the reader advice also names SHARING and LOCK MODE IS EXCLUSIVE.

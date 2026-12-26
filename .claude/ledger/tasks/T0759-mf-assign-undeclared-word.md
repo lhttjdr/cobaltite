@@ -1,15 +1,15 @@
 ---
 id: T0759
 title: Micro Focus - ASSIGN TO an undeclared word without ASSIGN"EXTERNAL" is a data item that the program sets, but run opens a file of the name of the word
-state: running
+state: blocked
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.8
-actual_min: 36
+actual_min: 42
 progress: 80
 depends: [T0754]
-updated: 2026-12-26
+updated: 2026-12-27
 claims:
   - crates/cobaltite-semantics/src/{assigned,build}.rs
   - crates/cobaltite-ir/src/files.rs
@@ -37,6 +37,7 @@ Found by the reviewer of T0754, by reading: `crates/cobaltite-ir/src/files.rs` 6
 - 2026-12-26 20:24 → 2026-12-26 20:33 runtime-engineer (5 min; one session with T0754, split in half)
 - 2026-12-26 20:42 → 2026-12-26 21:02 runtime-engineer (17 min; one session with T0754)
 - 2026-12-26 21:06 → 2026-12-26 21:19 runtime-engineer (14 min)
+- 2026-12-27 00:31 → 2026-12-27 00:35 runtime-engineer (6 min with the start on 2026-12-26 21:21, which was stopped)
 
 ## Log
 
@@ -44,6 +45,7 @@ Found by the reviewer of T0754, by reading: `crates/cobaltite-ir/src/files.rs` 6
 - 2026-12-26 20:33 runtime-engineer: settled by the manuals, no contradiction; code, tests and docs written, not compiled. Progress 70%: first compile and run are left.
 - 2026-12-26 21:02 runtime-engineer: rework after RETURN written (UFI027, PRT004), not compiled. The pages of HRCDRHCDIR1D disagree by version; the first Result said otherwise and is replaced. Blocked: needs EC2.
 - 2026-12-26 21:19 runtime-engineer: the four points of the second RETURN written (advice, user guide, UFI032, order), not compiled. Blocked: needs EC2.
+- 2026-12-27 00:35 runtime-engineer: last fixes written, not compiled: the message keeps PRINTER (the literal in place of the word), EXTERNAL by version in the guide and execution.md, and a test which runs the guide. Writing it showed that three examples could not have worked: cobaltite.toml needs `--project .`, and MF:9 and 6.0 need `--rules MF` for run; the guide has both now. Blocked: needs EC2.
 
 ## Result
 
@@ -78,7 +80,7 @@ New tests, to be seen by name:
 - interp mf_assign_printer: `an_undeclared_word_is_an_item_which_the_program_sets_…`, `the_size_of_the_item_by_version_…`, `the_size_of_the_item_before_level_10_is_ufi032_…`, `what_to_write_for_a_word_with_a_hyphen_…`, `a_word_which_only_assign_has_is_ufi027_…`, `a_word_which_only_assign_has_is_the_file_in_2_3_u1_2_3_u2_and_6_0_…`, `what_makes_an_undeclared_word_an_item_…` (REPORT, nested, GLOBAL), `the_word_of_a_sort_file_is_not_refused_…`, `an_undeclared_word_which_is_not_set_names_no_file_…`, `words_which_are_no_item_…`
 - semantics options: `a_word_which_only_assign_has_is_prt004_…`; rules unspecified_files: `assigned_word_point_…`, `assigned_item_size_point_…`
 - java micro_focus: `an_undeclared_word_of_assign_is_an_item_…`, `a_word_which_only_assign_has_ufi027_…`, `the_size_of_the_item_of_assign_before_level_10_ufi032_…`
-- cli unspecified: `a_word_which_only_assign_has_ufi027_with_copy_…`; graph: 11 new rows; compile case assign-undeclared-mf
+- cli unspecified: `a_word_which_only_assign_has_ufi027_with_copy_…`, `examples_of_the_guide_on_assign_…` (reads the guide in the three languages); graph: 11 new rows; compile case assign-undeclared-mf
 
 Merge notes:
 - UFI025 (T0667) and UFI026 (T0755): union in `POINTS`, files.toml, Unspecified.java, the table and list of unspecified-behaviour.md, the inventory; the totals there (411 points, UFI 12, 657 rows) count UFI027 and UFI032 only.
@@ -86,6 +88,8 @@ Merge notes:
 - T0762 and T0755 change `assigned`/`assigned_name` in cobaltite-ir/src/files.rs: see the merge note of T0754. The block of `only_assigned` stays before the lookup of the item.
 
 ## Notes for others
+
+- T0762: the guide command `cobaltite run --dialect MF:SX4.0SP2 --unspecified UFI029=unguaranteed PROG.cbl` is refused as it stands: the storage rules of that version are not known, so it needs `--rules MF` (rules = ["MF"] in cobaltite.toml), and the toml example needs `--project .`. By reading (STORAGE_CHECKED in cobaltite-rules/src/lib.rs, Reader::new in cobaltite-cli/src/run.rs).
 
 - T0755: two of its test rows expect a file LISTING for an undeclared word (`"LISTING W"` and `"PRINTER LISTING N OF G"`), and so does `"PRINTER LISTING SPOOLED W"` of 3a48bace3: with this task they have to set LISTING first (`sets_listing`).
 - `run.files.assigned-name` of MF is still "assumed" in MF-run.toml (URR036), though the pages settle it.
@@ -111,3 +115,4 @@ Merge notes:
 - 2026-12-26 21:21 pm: two texts and guide tests to add; then waits for the EC2 round without a new review.
 - 2026-12-26 21:21 pm: paused by the user (token limit); agent stopped, work uncommitted in the worktree, may be ahead of the saved patch. Resume here.
 - 2026-12-27 00:32 pm: resumed.
+- 2026-12-27 00:35 pm: complete; waits for the EC2 round.

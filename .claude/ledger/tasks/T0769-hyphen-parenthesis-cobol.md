@@ -1,12 +1,12 @@
 ---
 id: T0769
 title: COBOL - A-(B + 1) without a colon before it is refused with "A- is not defined"
-state: running
+state: blocked
 priority: high
 owner: procobol-engineer
 size: S
 estimate_h: 0.8
-actual_min: 7
+actual_min: 15
 progress: 80
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0686-given-tables
 branch: t0752-java-block-tables
@@ -22,13 +22,31 @@ Valid in every dialect: `X(A-(B + 1):1)`, `X(1:A-(B))`, COMPUTE with `A-(B)`. A 
 ## Time
 
 - 2026-12-26 21:05 → 21:12 procobol-engineer
+- 2026-12-27 00:32 → 00:37 procobol-engineer (the reading of 2026-12-26 after 21:17 is not counted: its end is not known)
+- 2026-12-27 00:39 → 00:42 procobol-engineer
 
 ## Log
 
 - 2026-12-26 21:03 pm: created from the review of T0766.
 - 2026-12-26 21:12 procobol-engineer: code, tests and docs written, nothing compiled or run.
+- 2026-12-27 00:37 procobol-engineer: the four review points written, T0769.patch refreshed, T0776.patch made again on it with the same changes. Nothing compiled or run.
+- 2026-12-27 00:42 procobol-engineer: second review, both refusals written; T0769.patch refreshed, T0776.patch applies unchanged. Nothing compiled or run.
 
 ## Result
+
+After the review:
+
+1. `SqlComments`: `--` right after a word starts a comment (`:N--(key)`, `:N--:X`, `COL--note`), up to the end of its line. `:A--B` stays one name. So does a name of COBOL without a colon, where the grammar has one (`has_cobol_name_after`, by the first word of the statement): VAR, a descriptor, INTO of a query, FETCH, DESCRIBE and PREPARE outside a block, and all of WHENEVER and INCLUDE. The lowering (run and Java) refuses a text for the database which still has `--` outside a literal and a host variable with its colon; FETCH, DESCRIBE, PREPARE, OPEN and EXECUTE of a prepared statement send none. The scan of columns 72/73 in cobaltite-rules follows the same rule.
+2. `may_have_placeholders` counts REPLACE only outside EXEC SQL.
+3. Tests: `replacing_compares_words_with_their_last_hyphen_hrlhlhcomp02`, backend `a_placeholder_in_parentheses_or_a_difference_hrlhlhcomp02`, `hyphens_before_parentheses_stay`, `a_picture_with_a_hyphen_before_a_parenthesis`.
+4. Message for an unfilled `(TAG)` (cobaltite-core, placeholders.rs), in "not understood", "is not defined" and "Incomplete parse"; user guide docs/using/input/README.md "Placeholders" (en, zh, ja), whose example a test runs.
+
+- Changed for existing programs: `COL--note` was sent to the database with `--`, which cut off the following lines without a message; now it is a comment. `SELECT ... INTO A--B` without a colon is refused, and so is `SELECT A INTO NAME--note`, outside a block. A cursor or prepared statement whose name has `--` (`C--R`) is cut at the comment, and refused.
+- SQL tests: `two_hyphens_after_a_word_start_a_comment_2_2_6`, `two_hyphens_inside_the_name_of_a_host_variable_2_2_6` (run and Java); at Oracle in `a_range_of_host_variables_plsql_example_12_28`, where the condition after the comment leaves a row out.
+- To run besides the list below: `-p cobaltite-cobol -p cobaltite-rules -p cobaltite-ir`, and `-p cobaltite-cli --test format`.
+
+Before the review:
+
 
 Patch `C:/Users/lhttjdr/.cobaltite/patches/T0769.patch`, on bb79e92c7 + T0752 + T0757 + T0765 + T0766 (the five give the worktree exactly).
 
@@ -78,3 +96,30 @@ Right as read:
 - 2026-12-26 21:17 pm: review RETURN (-- in SQL can hide a condition); sent to the author.
 - 2026-12-26 21:21 pm: paused by the user (token limit); agent stopped, work uncommitted in the worktree, may be ahead of the saved patch. Resume here.
 - 2026-12-27 00:32 pm: resumed.
+- 2026-12-27 00:37 pm: review started.
+
+### Review, second round
+
+2026-12-27 00:39 cobaltite-reviewer, T0769.patch of 00:36, by reading only. **RETURN**, for two wrong refusals. Points 1 to 3 of the first round are done; no wrong result found any more.
+
+1. **A comment right after a PL/SQL variable in INTO is refused** (sql_comments.rs, `is_in_host_name`). `in_into` does not look whether the statement is a block, though a block has no host variables without a colon (semantics embedded.rs, `bareHostParameterSpecification`). Case, valid: `EXECUTE BEGIN SELECT A INTO V--note`, next line `FROM T; ...`; the same with FETCH C INTO and RETURNING INTO. `V--note` stays whole and `has_line_comment` refuses it, with a message about host variables. Also `INSERT ALL INTO T--note` and `LOG ERRORS INTO E--note`, whose INTO has a table. Way out: only the INTO of a statement outside a block, not after ALL, ERRORS or a further INTO of INSERT ALL. Tests: the block, and INSERT ALL.
+2. **Names of COBOL without a colon, other than in INTO, WHENEVER and INCLUDE, are cut** at `--`: `EXEC SQL VAR BUF--X IS STRING(5) END-EXEC` (`varStatement`) and `USING DESCRIPTOR SEL--DSC`. On main they are taken; now all after `BUF` is a comment to the end of the line, END-EXEC with it, so the text after it is misread as well. `DESCRIBE ... INTO SEL--DSC` stays whole but is refused by `has_line_comment`, though no database gets that name. Such names are valid and rare. Way out: VAR with WHENEVER and INCLUDE, a word after DESCRIPTOR as after INTO, and no `has_line_comment` for a descriptor name. A test for VAR and one for a descriptor.
+
+Right as read:
+- `:N--(key)`, `:N--:X`, `:N-- key`, `:N--` at a line end, `:G.N---(key)`, `COL--note`: comments to the line end, the next line stays. `:A--B` and `:A--1` stay names.
+- Literals and quoted names are tokens of their own; `/* */`, `/*+ */` and `--+` are taken before the new rule; `5--3` is 5 and a comment, as in SQL. Pro*COBOL refuses q'[...]' (docs/using/input/sql.md). A last line without a line end ends the comment.
+- `has_line_comment` also looks at the query of a cursor at OPEN. It is in the lowering, which run and Java share. `INTO A--B` is refused with a clear message, tested.
+- `may_have_placeholders`, the message for a placeholder, the formatter, backend, picture and REPLACING tests are what was asked for.
+- 2026-12-27 00:39 pm: second review RETURN, two wrong refusals; sent to the author.
+- 2026-12-27 00:42 pm: third look started.
+
+### Review, third look (2026-12-27 00:43, by reading): PASS
+
+Only the change since the second round. Nothing compiled or run.
+
+- Both points of the second round are done, with tests: a comment after a PL/SQL variable of INTO, INSERT ALL and LOG ERRORS is taken; VAR, descriptors and DESCRIBE INTO keep their `--`.
+- No text with `--` reaches the database through the statements now left out of the check. EXECUTE IMMEDIATE is another node and is still checked. OPEN sends the query of its cursor, which is checked, and has no `FOR` query. PREPARE FROM takes a host variable or a literal, whose text is the program's own. FETCH, DESCRIBE and EXECUTE of a prepared statement send no text of their own.
+- A cursor `C--R`: no wrong result found. `DECLARE C--R CURSOR FOR ...` on one line is refused; so are `C` and `C--R` in one program (declared twice).
+- It is not always refused when lowered. With `DECLARE C--R` alone on its line the cursor is `C` and works as such. `FETCH C--R INTO :A` then loses its INTO and is refused only at run time, after the row is fetched (sql.rs, "has rows, but this statement does not get any"; the same in CobolSql.java). A lost USING of OPEN or EXECUTE is refused as well (sql.rs 2440 and 2501, to_database.rs 444).
+- Not blocking: with a database that message for FETCH speaks of "line 0 of the description of the input", which misleads. No test has a cursor or statement name with `--`; one for `DECLARE C--R CURSOR FOR` and one for the FETCH would pin what the notes above say.
+- 2026-12-27 00:44 pm: third look PASS; waits for the EC2 round. In the round: tests for a cursor name with -- (DECLARE on one line: refused; FETCH C--R INTO: refused at run time) and the misleading FETCH message with a real database.
