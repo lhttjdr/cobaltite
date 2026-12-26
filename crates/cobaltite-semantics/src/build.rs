@@ -160,6 +160,7 @@ fn program(
         entries: Vec::new(),
         pending: Vec::new(),
         prototyped: HashMap::new(),
+        has_first_prototype: false,
         issues: Vec::new(),
         gaps: Vec::new(),
         utf32_alphabets: Vec::new(),

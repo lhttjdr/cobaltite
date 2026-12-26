@@ -1659,7 +1659,7 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
   - HRLHLHPDF205（`CALL-CONVENTION`）、HRLHLHPDF804（`CALL`）和 HRLHLHDPF602（首部）。双方约定不同时，COBOL 系统“may become corrupt”（`UCA019`）。对不返回值的程序使用 `GIVING` 是错误（HRLHLHPDF804）；只有调用原型在 `CALL` 有 `RETURNING` 时必须也有（HRLHLHDPF602）。
 - 任意类型的数据项，不带 `DIALECT"RM"` 的程序：sjz1742952238557（日文为 GUID-DE0AF376）：
   - `CALL` 的 `GIVING` 之后，只在 1024 下：“CALL statements must have a numeric RETURNING/GIVING argument. The RM/COBOL feature of any type for RETURNING/GIVING arguments is not supported except when the 1024 call-convention is specified”；
-  - 首部中：“Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)”。日文是“文字データ項目”，即字符数据项，因此不涉及指针和对象引用。在 1024 下拒绝；原型在这里尚不起作用。
+  - 首部中：“Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)”。日文是“文字データ項目”，即字符数据项，因此不涉及指针和对象引用。页面没有指明是哪种原型，所以同一源程序中以该程序名称的 `EXTERNAL` 原型和 `PROTOTYPE` 原型都算；没有原型时首部被拒绝。
 - 标准约定下，首部中 `RETURNING` 的非数字数据项仍然接受。上面这句话讲的是从 RM/COBOL 迁移，其他页面与它不一致：
   - HRLHLHDPF602（更早为 `lrpdf6.htm`、`lhpdf602.htm`），Net Express 3.1 至 5.1、Server Express 2.0 至 5.1、Mainframe Express 2.5 和 3.0、Studio Enterprise Edition 6.0、Enterprise Developer 和 Visual COBOL 2.1 至 11.0（英文和日文）：`RETURNING` 的数据项是连接节中级别 01 或 77 的项，没有 `REDEFINES`，也不是 `USING` 的项。只对 `BY VALUE` 的数据项规定了类和大小（8 字节；较新的手册中 32 位时为 4 字节）。超出系统区的大小可能损坏系统；
   - HRLHLHPDF620S007（Net Express 5.0 的 `lhpdf620.htm`）：返回项之一是组项时，另一个是相同大小的组项或字母数字项。HRLHLHPDF620 说这些规则在 `INVOKE`、函数和带程序原型的 `CALL` 处检查；没有提到调用约定；
@@ -1715,7 +1715,8 @@ Micro Focus 有两种原型。调用原型（`PROGRAM-ID. X IS EXTERNAL.`）检�
 - 语法和位置：HRLHLHPDFX02、HRLHLHPDF101（Server Express 4.0 SP1 的图 `lhpdf111`、`lhpdf112`、`lhpdf119`、`lhpdfx20`）、HRLHLHCPRO01U905。Net Express 3.0 和 3.1 以及 Server Express 1.0、2.0 和 2.2 SP1 的手册没有 `IS PROTOTYPE`。
 - 原型从不执行：HRLHLHPDF601。
 - `CALL` 的规则：HRLHLHDPF602（格式 2）、HRLHLHPDF804、HRLHLHPDF902；例子见 HRLHLHEXAM02、HHCLCHCALL12 至 HHCLCHCALL15 和 HHCLCHCALL17；2.1（英文）、2.3 Update 2、11.0 和 12.0 相同。
-- `PROTOTYPE`：HRCDRHCDIR7K。`REQUIRED`、`OPTIONAL` 和严重级别只在 6.0 起的页面上。
+- `PROTOTYPE`：HRCDRHCDIR7K。`REQUIRED`、`OPTIONAL` 和严重级别只在 6.0 起的页面上。`STRICT` 不从原型复制形参的属性；`DELIMITED` 的副本是否属于这些属性没有说明，所以拒绝。
+- `CALL ... AS`：HRLHLHPDF804（格式 2）、HRLHLHPDF206（程序说明符）、HRLHLHPDF620S001 至 HRLHLHPDF620S008（一致性）、HRLHLHDPF602（形参得到什么）。对 `BY VALUE`，HRLHLHPDF620S005 用 `COMPUTE` 和 `SET` 的规则，HRLHLHDPF602 则是不转换的副本：描述不同的数据项被拒绝。关于 `NESTED`，HRLHLHDPF602 没有提到转换，Server Express 4.0 SP2 的 lhpdf602 有。对象引用的类在 `RETURNING` 之后（HRLHLHDPF602、HRLHLHPDFC03）和对 `CALL ... AS` 的实参（HRLHLHPDF620S004）是条件，对调用原型的实参不是。
 - 不符合原型是级别 E 的错误（HHCLCHCALL12 中的 `*1059-E`），之后仍然生成代码（Server Express 4.0 SP2 的 `emsynt` 2.1、HRERRHSERR02）。没有页面说明这些代码做什么：`UCA030`。
 - 消息：12.0 手册的 COBCH1056 至 COBCH1061 和 COBCH1964 列出每种不符；COBCH1064“Illegal use of literal”除标题外没有正文。
 - HRLHLHEXAM02 的例 9 对不带 `BY SIZE` 的 `DELIMITED` 把 x"00" 放在 `PIC X(20)` 数据项的末尾；HRLHLHDPF602 的一般规则把它放在最后一个非空格字符之后。这里遵循一般规则。
@@ -1728,7 +1729,6 @@ Micro Focus 有两种原型。调用原型（`PROGRAM-ID. X IS EXTERNAL.`）检�
 - `UCA034`、`UCA035`：规则没有提到的类的形参，以及数字字面量对应 `BY REFERENCE` 的数字形参。
 - `UCA036`：`DELIMITED` 对应全是空格的内容。
 - `UCA037`：字面量是程序原型的名称。
-- 对调用约定 1024，sjz1742952238557 指的是哪种原型。
 
 检索而没有结果：
 

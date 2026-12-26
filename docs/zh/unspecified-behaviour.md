@@ -611,8 +611,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 用字面量的 `CALL` 在运行之前被拒绝；用数据项中的名称或指针的 `CALL` 在执行处被拒绝。Java 拒绝所有使用约定 1024 的程序。
 - `UCA022`（台账 T0661，MF）：标准调用约定下，`CALL` 的 `RETURNING` 或 `GIVING` 之后的数据项不是数字，并且大于系统区（4 字节，地址为 8 字节时是 8 字节）。此时系统“may”变得“catastrophically corrupt”（HRLHLHDPF602），所以没有级别接受它。无论 `CALL` 调用什么，都在运行之前拒绝。可以运行的部分见 [execution.md](dialects/compatibility/execution.md#by-value-和-returning)；检索记录见[证据](evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)。
 - `UCA030` 至 `UCA037`（MF）：调用原型。可以运行的部分见 [execution.md](dialects/compatibility/execution.md#call-prototypes-of-micro-focus)；检索记录见[证据](evidence/README.md#mf-prototypes)。它们在运行之前决定；只有 `UCA036` 的实参是数据项时例外，因为其值在执行 `CALL` 时才知道。`measured` 拒绝，因为 MF 没有可以测量的来源。`unguaranteed` 给出警告，并且：
-  - `UCA030`，不符合原型的 `CALL`（HRLHLHDPF602、HRLHLHCPRO01U905）：按所写执行，不从原型取得任何内容。
-  - `UCA031`，源程序中的程序或 `ENTRY` 的描述与其原型不同：不作比较，`CALL` 按原型执行。
+  - `UCA030`，不符合原型的 `CALL`（HRLHLHDPF602、HRLHLHCPRO01U905），或在 `PROTOTYPE"REQUIRED"` 下没有原型的 `CALL`（HRCDRHCDIR7K）：按所写执行，不从原型取得任何内容。在 `PROTOTYPE"SEVERE"` 下每个级别都拒绝。
+  - `UCA031`，源程序中的程序或 `ENTRY` 的描述与其调用原型或程序原型不同：不作比较，`CALL` 按原型执行。
   - `UCA032`，`CALL` 的名称有多个描述不同的原型：第一个起作用。描述相同的原型（例如同一个 COPY 库被复制两次）算作一个。
   - `UCA033`，原型在其他程序之后，而原型“must precede all other types of source units”（HRLHLHPDF101）：如同放在最前面一样起作用。
   - `UCA034`，规则没有提到的类（例如字母类或国家字符类，HRLHLHCLANU034）的形参，其实参的描述与它不同：不检查。

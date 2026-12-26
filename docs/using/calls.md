@@ -1,0 +1,272 @@
+# When a CALL is refused because of a prototype (Micro Focus)
+
+What to change or set when Cobaltite refuses a `CALL`, a program or a directive because of a call prototype (`IS EXTERNAL`), a program prototype (`IS PROTOTYPE`) or `CALL ... AS`.
+
+Related: [what is checked, with the evidence](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus) · [behaviour no manual settles](../unspecified-behaviour.md) · [directives of Micro Focus](input/README.md#directives-of-micro-focus) · [all docs](../README.md)
+
+**The best remedy is nearly always in the source: describe the item as the prototype has it.** Where a message has a code such as `UCA030`, you can also [accept the point](#accept-a-point), and the program runs with a warning. Messages without a code cannot be accepted.
+
+## From the message to the remedy
+
+| The message has | Why | What to do |
+| --- | --- | --- |
+| `the CALL of … does not fit its call prototype: …` (`UCA030`) | The `CALL` differs from the prototype | [Make them alike](#the-item-after-returning-is-of-another-class), or accept `UCA030` |
+| `CALL of …, which 2 call prototypes in this source describe, … not all of them in the same way` (`UCA032`) | The source has several prototypes of the name, and they differ | [Keep one](#several-prototypes-which-differ), or accept `UCA032` |
+| `… is a program of this source and has a program prototype in it, which describes it otherwise`, or `… has a call prototype in it, …` (`UCA031`) | The program itself differs from its prototype | [Correct the older of the two](#a-program-which-differs-from-its-prototype), or accept `UCA031` |
+| `… after RETURNING in the PROCEDURE DIVISION header, which is not a number …` | The call convention is 1024, and the source has no prototype which says so | [Add the prototype](#returning-of-text-with-the-call-convention-1024) |
+| `… cannot be passed for the parameter … in a CALL of … by its header` | `CALL ... AS` or `CALL ... AS NESTED` does not conform to the program | [Correct the CALL](#call-as-which-does-not-conform) |
+| `CALL with AS or of a program prototype, which came with … (level 12)` | The version which is set does not have `CALL ... AS` | [Set the version](#the-version) |
+| `the option PROTOTYPE"…", as REQUIRED, OPTIONAL and the severity came with … 6.0 (level 21)` | The version which is set has only the level of `PROTOTYPE` | [Set the version](#the-version), or take the word away |
+| `…, which has no call prototype in this source, while PROTOTYPE"REQUIRED" asks for one` (`UCA030`) | The directive `PROTOTYPE` has `REQUIRED` | [Change the directive](#the-directive-prototype), or add the prototype |
+| `… with PROTOTYPE"SEVERE" that is an error of severity S` | The directive `PROTOTYPE` has `SEVERE` | [Change the directive](#the-directive-prototype) if you want to accept `UCA030` |
+
+## The item after RETURNING is of another class
+
+**An object reference after `RETURNING` needs the same class as in the call prototype, also inside a group.** This does not hold for arguments after `USING`: there the class does not count. Here the prototype has `Animal` and the `CALL` has `Dog`:
+
+```cobol
+       PROGRAM-ID. GETPET IS EXTERNAL.
+       ENVIRONMENT DIVISION.
+       OBJECT SECTION.
+       CLASS-CONTROL.
+           Animal IS CLASS "animal".
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L OBJECT REFERENCE Animal.
+       PROCEDURE DIVISION RETURNING L.
+       END PROGRAM GETPET.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       ENVIRONMENT DIVISION.
+       OBJECT SECTION.
+       CLASS-CONTROL.
+           Animal IS CLASS "animal"
+           Dog IS CLASS "dog".
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 D OBJECT REFERENCE Dog.
+       PROCEDURE DIVISION.
+           CALL "GETPET" RETURNING D
+           DISPLAY "done"
+           STOP RUN.
+       END PROGRAM MAIN.
+```
+
+```
+the CALL of GETPET does not fit its call prototype: the item of RETURNING D is not described as L after RETURNING of its prototype (HRLHLHDPF602) (UCA030 …)
+```
+
+- **Remedy:** write `01 D OBJECT REFERENCE Animal.`, or `Dog` in the prototype if that is what the program gives.
+- **With `UCA030` accepted:** the `CALL` is executed as it is written and takes nothing from the prototype, neither the phrases `BY VALUE` nor the call convention. The object which comes back is still checked: if `GETPET` gives an `Animal` for `D` and the classes are among the sources, the run ends there.
+
+## Several prototypes which differ
+
+**If a source has more than one call prototype of a name, all of them have to describe the same.** No page of the manuals tells which one counts otherwise. A second prototype of `GETPET` before `MAIN` with another class is enough:
+
+```cobol
+       PROGRAM-ID. GETPET IS EXTERNAL.
+       ENVIRONMENT DIVISION.
+       OBJECT SECTION.
+       CLASS-CONTROL.
+           Dog IS CLASS "dog".
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L OBJECT REFERENCE Dog.
+       PROCEDURE DIVISION RETURNING L.
+       END PROGRAM GETPET.
+```
+
+```
+CALL of GETPET, which 2 call prototypes in this source describe, by PROGRAM-ID or ENTRY, and not all of them in the same way (HRLHLHDPF602, HRLHLHPDF902) (UCA032 …)
+```
+
+- **Remedy:** keep the prototype which is right. Look also into the copybooks, as the second one often comes from there. The same copybook copied twice is no problem.
+- **With `UCA032` accepted:** the first prototype in the source counts. A `CALL` which does not fit that one is still `UCA030`.
+
+## A program which differs from its prototype
+
+**A program in the same source as its prototype has to have the same header.** This holds for `IS PROTOTYPE` and `IS EXTERNAL`. Here the parameter is a number in one and text in the other:
+
+```cobol
+       PROGRAM-ID. SHOWNUM IS PROTOTYPE.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 N PIC 9(4).
+       PROCEDURE DIVISION USING N.
+       END PROGRAM SHOWNUM.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       REPOSITORY.
+           PROGRAM SHOWNUM.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 K PIC 9(4) VALUE 7.
+       PROCEDURE DIVISION.
+           CALL SHOWNUM USING K
+           STOP RUN.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOWNUM.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 N PIC X(4).
+       PROCEDURE DIVISION USING N.
+           DISPLAY N
+           GOBACK.
+       END PROGRAM SHOWNUM.
+```
+
+```
+SHOWNUM is a program of this source and has a program prototype in it, which describes it otherwise: its parameter N is not described as N of the prototype (HRLHLHDPF602) (UCA031 …)
+```
+
+- **Remedy:** give both the same description, here `01 N PIC 9(4).` in the program.
+- **With `UCA031` accepted:** the program is not compared with the prototype, and each `CALL` follows the prototype. The example then shows `0007`.
+
+## RETURNING of text with the call convention 1024
+
+**With the call convention 1024 an item after `RETURNING` in a header may be text or a group only if the source has a prototype of the program with 1024.** Without it the message is:
+
+```
+L after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of GETNAME
+```
+
+There is no code to accept. Put the prototype before the program, in the same source; it can also be a copybook:
+
+```cobol
+       PROGRAM-ID. GETNAME IS EXTERNAL.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SPECIAL-NAMES.
+           CALL-CONVENTION 1024 IS RMC.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L PIC X(5).
+       PROCEDURE DIVISION RMC RETURNING L.
+       END PROGRAM GETNAME.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. GETNAME.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SPECIAL-NAMES.
+           CALL-CONVENTION 1024 IS RMC.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L PIC X(5).
+       PROCEDURE DIVISION RMC RETURNING L.
+           MOVE "Hanna" TO L
+           GOBACK.
+       END PROGRAM GETNAME.
+```
+
+If the directive `DEFAULTCALLS"1024"` gives the convention, the prototype needs no `RMC` either.
+
+<a id="call-as-which-does-not-conform"></a>
+## CALL ... AS which does not conform
+
+**`CALL ... AS X`, `CALL X` and `CALL "…" AS NESTED` have to conform to the header of the program. No level of `--unspecified` accepts one which does not, so the source has to change.** Here the argument has 3 characters and the parameter 5:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SHORT-NAME PIC X(3) VALUE "abc".
+       PROCEDURE DIVISION.
+           CALL "SHOWNAME" AS NESTED USING SHORT-NAME
+           STOP RUN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOWNAME.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 T PIC X(5).
+       PROCEDURE DIVISION USING T.
+           DISPLAY T "."
+           GOBACK.
+       END PROGRAM SHOWNAME.
+       END PROGRAM MAIN.
+```
+
+```
+SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its header: BY REFERENCE the two need the same PICTURE, USAGE, SIGN, JUSTIFIED and BLANK clauses, and object references the same class (HRLHLHPDF620S004)
+```
+
+- **If the program changes the parameter for the caller:** describe the argument as the parameter, `PIC X(5)`.
+- **If the program only reads it:** write `USING BY CONTENT SHORT-NAME`. The value is converted as by `MOVE` or `COMPUTE`, and the example shows `abc  .`.
+- Another number of arguments than parameters is allowed. The run ends where the program uses a parameter without an argument. The translation to Java refuses a `CALL` with fewer arguments if the program names such a parameter at all.
+
+## The version
+
+**`CALL ... AS` needs Net Express 4.0, Server Express 4.0 or later (level 12). `REQUIRED`, `OPTIONAL` and the severity of `PROTOTYPE` need Visual COBOL or Enterprise Developer 6.0 or later (level 21).** The messages are:
+
+```
+not supported: CALL with AS or of a program prototype, which came with Net Express 4.0 and Server Express 4.0 (level 12): the books before do not have this format of CALL (HRLHLHPDF804)
+not supported: the option PROTOTYPE"REQUIRED", as REQUIRED, OPTIONAL and the severity came with Visual COBOL and Enterprise Developer 6.0 (level 21): the pages of 2.1 to 5.0 have the level alone (HRCDRHCDIR7K)
+```
+
+- They come only if a version is set. The first one comes with a level below 12, as in `dialect = "MF:10"` or `--dialect MF:10`, the second one with a version before 6.0, as in `dialect = "MF:2.3U2"` or `--dialect MF:2.3U2`. Set the version of the compiler which you use.
+- `dialect = "mf"` or `--dialect MF`, without a version, takes all of them.
+- If the version is right, your compiler does not have the word: take it away. `PROTOTYPE"STRICT"` alone is taken at every version which has the directive.
+
+## The directive PROTOTYPE
+
+| You want | Set |
+| --- | --- |
+| no message for a `CALL` without a prototype | `PROTOTYPE"OPTIONAL"`, the default, or `PROTOTYPE"REQUIRED WARNING"` |
+| to be able to accept `UCA030` | any severity but `SEVERE`; `ERROR` is the default |
+| the check for a missing prototype as an error | `PROTOTYPE"REQUIRED"` |
+
+Give it in one of these places. For a whole project, in `cobaltite.toml`:
+
+```toml
+[source]
+dialect = "mf"
+directives = ['PROTOTYPE"REQUIRED WARNING"']
+```
+
+For one program, before its first line, with the `$` in column 7 (column 1 in free format):
+
+```
+      $SET PROTOTYPE"REQUIRED WARNING"
+```
+
+On the command line:
+
+```
+cobaltite check --dialect MF --directives 'PROTOTYPE"REQUIRED WARNING"' PROG.cbl
+```
+
+- Each `PROTOTYPE` sets all three parts. `PROTOTYPE"STRICT"` followed by `PROTOTYPE"REQUIRED"` is not `STRICT` any more: write `PROTOTYPE"STRICT REQUIRED"`.
+- With `SEVERE` a `CALL` which does not fit is refused at every level of `--unspecified`.
+
+## Accept a point
+
+**A point is accepted with the level `unguaranteed`: the program runs with a warning, and nothing promises that a Micro Focus compiler does the same.** For one command:
+
+```
+cobaltite run --dialect MF --unspecified UCA030=unguaranteed PROG.cbl
+```
+
+For a whole project, in `cobaltite.toml`:
+
+```toml
+[unspecified]
+rules = { UCA030 = "unguaranteed", UCA032 = "unguaranteed" }
+```
+
+For some files only:
+
+```toml
+[[override]]
+files = "src/old/**"
+unspecified = { rules = { UCA031 = "unguaranteed" } }
+```
+
+`measured` accepts none of these points, as there is no source for Micro Focus which may be measured. All of it: [Configuration](../unspecified-behaviour.md#configuration).

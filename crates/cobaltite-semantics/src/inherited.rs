@@ -200,8 +200,23 @@ fn is_class_of_file(class: &Rc<Tree>, file: &str) -> bool {
     words.get(1).is_some_and(|name| file_of(class, name).as_deref() == Some(file))
 }
 
+/// The class which the class of `file` inherits from, both by their files, as its source in one of `units` has it: `Some(None)` if
+/// it inherits from none, as Base of the class library (clbase00 of Server Express 4.0 SP2), `None` if the source is not there.
+pub(crate) fn superclass(units: impl Iterator<Item = Rc<Tree>>, file: &str) -> Option<Option<String>> {
+    let class = units.flat_map(|t| all_named(&t, "classDefinition")).find(|c| is_class_of_file(c, file));
+    let Some(class) = class else { return (file == BASE_FILE).then_some(None) };
+    let words = words_of(&below(&class, "classIdParagraph")?);
+    // A class extension does not tell what the class it extends inherits from.
+    if words.iter().any(|w| w == "EXTEND") {
+        return None;
+    }
+    let Some(at) = words.iter().position(|w| w == "INHERITS") else { return Some(None) };
+    let name = words[at + 1..].iter().find(|w| *w != "FROM")?;
+    file_of(&class, name).map(Some)
+}
+
 /// The file which CLASS-CONTROL gives a class, in lower case.
-fn file_of(class: &Rc<Tree>, name: &str) -> Option<String> {
+pub(crate) fn file_of(class: &Rc<Tree>, name: &str) -> Option<String> {
     for paragraph in all_named(class, "classControlParagraph") {
         let tokens: Vec<String> = paragraph.tokens().iter().map(|t| t.text().to_string()).collect();
         let Some(at) = tokens.iter().position(|t| t.eq_ignore_ascii_case(name)) else { continue };

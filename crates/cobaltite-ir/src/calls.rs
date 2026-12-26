@@ -587,7 +587,17 @@ impl Lowerer<'_> {
         for n in nodes(s) {
             match n.name().unwrap_or_default() {
                 "mnemonicName" if self.is_micro_focus() => {}
-                "programName" => program = Some(self.called_program(&only(&n)?)?),
+                // [MF] CALL of a program prototype with nothing before AS (HRLHLHPDF804).
+                "programName" => {
+                    program = Some(match prototyped.as_ref().and_then(|p| p.program.as_ref()) {
+                        Some(name) => {
+                            let name = self.mapped(Operand::Text(self.bytes_of_name(name, "CALL", &n)?), &n)?;
+                            self.cut_name(name, &n)?
+                        }
+                        None => self.called_program(&only(&n)?)?,
+                    });
+                }
+                "programPrototypeName" if prototyped.is_some() => {}
                 "using" => {
                     for group in nodes(&n) {
                         let by = match group.name().unwrap_or_default() {

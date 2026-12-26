@@ -3,9 +3,9 @@
 //! taken (`cobaltite_rules::options::call_convention_of_micro_focus`). With 1024, bit 10, "The first parameter is always
 //! the RETURNING item for the CALL" (HHMXCHMIXL19 of Visual COBOL 11.0, rmz1742952253454 of 12.0): the item of RETURNING
 //! or GIVING of the CALL is passed BY REFERENCE before the arguments of USING, to the item of RETURNING of the header, which
-//! is the first parameter. That of the CALL can be of any type then, that of the header only with DIALECT"RM" or a prototype,
-//! which is not taken for this yet (sjz1742952238557, see `check_returned_item`). RETURN-CODE of the program which calls stays
-//! as it is, as with every GIVING (HRLHLHPDF804).
+//! is the first parameter. That of the CALL can be of any type then, that of the header only with DIALECT"RM" or a prototype
+//! in the source with the convention 1024 (sjz1742952238557, see `check_returned_item`). RETURN-CODE of the program which calls
+//! stays as it is, as with every GIVING (HRLHLHPDF804).
 
 use std::rc::Rc;
 
@@ -184,20 +184,21 @@ impl Lowerer<'_> {
     /// With the call convention 1024: the page on programs of RM/COBOL without DIALECT"RM": "Procedure Division headers that specify a nonnumeric returning or
     /// giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)"
     /// (sjz1742952238557; GUID-DE0AF376 in Japanese has 文字データ項目, data items of characters, so pointers and object
-    /// references are not meant). A prototype is not taken for this yet (T0681). With the standard convention the item can be of any class:
+    /// references are not meant). The page does not tell the kind of the prototype, so one with IS EXTERNAL and one with IS
+    /// PROTOTYPE both count (`Program::has_first_prototype`). With the standard convention the item can be of any class:
     /// the Language Reference has no rule on it (HRLHLHDPF602), but rules for groups (HRLHLHPDF620S007), and a sample returns a
     /// table (GUID-96D1FF11).
     pub(crate) fn check_returned_item(&self, item: &Place, node: &Tree) -> Result<()> {
         let is_other = matches!(&*item.kind, Kind::Number(_) | Kind::Floating(_) | Kind::Pointer(_) | Kind::Object);
-        if is_other || !self.is_micro_focus() || self.program.settings.mf_dialect == "RM" {
+        if is_other || !self.is_micro_focus() || self.program.settings.mf_dialect == "RM" || self.program.has_first_prototype {
             return Ok(());
         }
         error(
             node,
             format!(
-                "not supported: {} after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT\"RM\" that is not permitted \
-                 unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and a prototype is not taken for this yet",
-                item.name
+                "{} after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT\"RM\" that is not permitted unless there \
+                 is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of {}",
+                item.name, self.program.name
             ),
         )
     }

@@ -1,0 +1,279 @@
+# プロトタイプのために CALL が拒否されるとき（Micro Focus）
+
+呼び出しプロトタイプ（`IS EXTERNAL`）、プログラム プロトタイプ（`IS PROTOTYPE`）、`CALL ... AS` のために Cobaltite が `CALL`、プログラム、指令を拒否したとき、何を直すか、何を設定するかを示します。
+
+関連：[検査するものとその根拠](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus) · [マニュアルが定めていない動作](../unspecified-behaviour.md) · [Micro Focus の指令](input/README.md#micro-focus-の指令) · [文書の目次](../README.md#文書の目次)
+
+**いちばんよい直し方は、ほとんどの場合ソースにあります。項目をプロトタイプと同じ記述にしてください。** メッセージに `UCA030` のようなコードがあれば、[その点を受け入れる](#accept-a-point)こともでき、プログラムは警告付きで動きます。コードのないメッセージは受け入れられません。
+
+## メッセージから直し方へ
+
+| メッセージの文 | 理由 | すること |
+| --- | --- | --- |
+| `the CALL of … does not fit its call prototype: …`（`UCA030`） | `CALL` がプロトタイプと違う | [同じにする](#the-item-after-returning-is-of-another-class)か、`UCA030` を受け入れる |
+| `CALL of …, which 2 call prototypes in this source describe, … not all of them in the same way`（`UCA032`） | その名前のプロトタイプがソースにいくつかあり、互いに違う | [1 つだけ残す](#several-prototypes-which-differ)か、`UCA032` を受け入れる |
+| `… is a program of this source and has a program prototype in it, which describes it otherwise`、または `… has a call prototype in it, …`（`UCA031`） | プログラム自身がプロトタイプと違う | [古いほうを直す](#a-program-which-differs-from-its-prototype)か、`UCA031` を受け入れる |
+| `… after RETURNING in the PROCEDURE DIVISION header, which is not a number …` | 呼び出し規則が 1024 で、それを示すプロトタイプがソースにない | [プロトタイプを加える](#returning-of-text-with-the-call-convention-1024) |
+| `… cannot be passed for the parameter … in a CALL of … by its header` | `CALL ... AS` または `CALL ... AS NESTED` がプログラムに適合しない | [CALL を直す](#call-as-which-does-not-conform) |
+| `CALL with AS or of a program prototype, which came with … (level 12)` | 設定した版に `CALL ... AS` がない | [版を設定する](#the-version) |
+| `the option PROTOTYPE"…", as REQUIRED, OPTIONAL and the severity came with … 6.0 (level 21)` | 設定した版の `PROTOTYPE` には検査のレベルしかない | [版を設定する](#the-version)か、その語を取り除く |
+| `…, which has no call prototype in this source, while PROTOTYPE"REQUIRED" asks for one`（`UCA030`） | 指令 `PROTOTYPE` に `REQUIRED` がある | [指令を変える](#the-directive-prototype)か、プロトタイプを加える |
+| `… with PROTOTYPE"SEVERE" that is an error of severity S` | 指令 `PROTOTYPE` に `SEVERE` がある | `UCA030` を受け入れたいなら[指令を変える](#the-directive-prototype) |
+
+<a id="the-item-after-returning-is-of-another-class"></a>
+## RETURNING の後の項目が別のクラスのとき
+
+**`RETURNING` の後のオブジェクト参照には、集団項目の中でも、呼び出しプロトタイプと同じクラスが必要です。** `USING` の後の引数はこの限りではなく、クラスは問いません。次の例では、プロトタイプが `Animal`、`CALL` が `Dog` です。
+
+```cobol
+       PROGRAM-ID. GETPET IS EXTERNAL.
+       ENVIRONMENT DIVISION.
+       OBJECT SECTION.
+       CLASS-CONTROL.
+           Animal IS CLASS "animal".
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L OBJECT REFERENCE Animal.
+       PROCEDURE DIVISION RETURNING L.
+       END PROGRAM GETPET.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       ENVIRONMENT DIVISION.
+       OBJECT SECTION.
+       CLASS-CONTROL.
+           Animal IS CLASS "animal"
+           Dog IS CLASS "dog".
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 D OBJECT REFERENCE Dog.
+       PROCEDURE DIVISION.
+           CALL "GETPET" RETURNING D
+           DISPLAY "done"
+           STOP RUN.
+       END PROGRAM MAIN.
+```
+
+```
+the CALL of GETPET does not fit its call prototype: the item of RETURNING D is not described as L after RETURNING of its prototype (HRLHLHDPF602) (UCA030 …)
+```
+
+- **直し方：** `01 D OBJECT REFERENCE Animal.` と書きます。プログラムが返すのが `Dog` なら、プロトタイプを直します。
+- **`UCA030` を受け入れると：** `CALL` は書いてあるとおりに実行し、`BY VALUE` の句や呼び出し規則も含めて、プロトタイプからは何も取りません。返ってくるオブジェクトはそれでも検査します。`GETPET` が `D` に `Animal` を返し、それらのクラスがソースの中にあれば、実行はそこで終わります。
+
+<a id="several-prototypes-which-differ"></a>
+## 互いに違うプロトタイプがいくつもあるとき
+
+**1 つの名前の呼び出しプロトタイプがソースにいくつかあるなら、すべて同じ記述でなければなりません。** そうでないときにどれが有効かを述べるマニュアルのページはありません。クラスの違う `GETPET` のプロトタイプが `MAIN` の前にもう 1 つあるだけで、こうなります。
+
+```cobol
+       PROGRAM-ID. GETPET IS EXTERNAL.
+       ENVIRONMENT DIVISION.
+       OBJECT SECTION.
+       CLASS-CONTROL.
+           Dog IS CLASS "dog".
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L OBJECT REFERENCE Dog.
+       PROCEDURE DIVISION RETURNING L.
+       END PROGRAM GETPET.
+```
+
+```
+CALL of GETPET, which 2 call prototypes in this source describe, by PROGRAM-ID or ENTRY, and not all of them in the same way (HRLHLHDPF602, HRLHLHPDF902) (UCA032 …)
+```
+
+- **直し方：** 正しいプロトタイプだけを残します。2 つ目は登録集にあることが多いので、そこも見てください。同じ登録集を 2 回複写するのは問題ありません。
+- **`UCA032` を受け入れると：** ソースの最初のプロトタイプが有効です。それに合わない `CALL` は、やはり `UCA030` です。
+
+<a id="a-program-which-differs-from-its-prototype"></a>
+## プロトタイプと違うプログラム
+
+**プロトタイプと同じソースにあるプログラムは、見出しも同じでなければなりません。** `IS PROTOTYPE` でも `IS EXTERNAL` でも同じです。次の例では、パラメータが一方では数字、もう一方では文字です。
+
+```cobol
+       PROGRAM-ID. SHOWNUM IS PROTOTYPE.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 N PIC 9(4).
+       PROCEDURE DIVISION USING N.
+       END PROGRAM SHOWNUM.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       REPOSITORY.
+           PROGRAM SHOWNUM.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 K PIC 9(4) VALUE 7.
+       PROCEDURE DIVISION.
+           CALL SHOWNUM USING K
+           STOP RUN.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOWNUM.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 N PIC X(4).
+       PROCEDURE DIVISION USING N.
+           DISPLAY N
+           GOBACK.
+       END PROGRAM SHOWNUM.
+```
+
+```
+SHOWNUM is a program of this source and has a program prototype in it, which describes it otherwise: its parameter N is not described as N of the prototype (HRLHLHDPF602) (UCA031 …)
+```
+
+- **直し方：** 両方を同じ記述にします。ここではプログラムを `01 N PIC 9(4).` にします。
+- **`UCA031` を受け入れると：** プログラムをプロトタイプと比べず、どの `CALL` もプロトタイプに従います。この例は `0007` を表示します。
+
+<a id="returning-of-text-with-the-call-convention-1024"></a>
+## 呼び出し規則 1024 で文字を返す RETURNING
+
+**呼び出し規則 1024 では、見出しの `RETURNING` の後の項目が文字や集団項目でもよいのは、規則が 1024 であるそのプログラムのプロトタイプがソースにあるときだけです。** ないときのメッセージは次のとおりです。
+
+```
+L after RETURNING in the PROCEDURE DIVISION header, which is not a number: without DIALECT"RM" that is not permitted unless there is a prototype that specifies the call convention 1024 (sjz1742952238557), and this source has none of GETNAME
+```
+
+受け入れるためのコードはありません。同じソースで、プログラムの前にプロトタイプを置いてください。登録集でもかまいません。
+
+```cobol
+       PROGRAM-ID. GETNAME IS EXTERNAL.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SPECIAL-NAMES.
+           CALL-CONVENTION 1024 IS RMC.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L PIC X(5).
+       PROCEDURE DIVISION RMC RETURNING L.
+       END PROGRAM GETNAME.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. GETNAME.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SPECIAL-NAMES.
+           CALL-CONVENTION 1024 IS RMC.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 L PIC X(5).
+       PROCEDURE DIVISION RMC RETURNING L.
+           MOVE "Hanna" TO L
+           GOBACK.
+       END PROGRAM GETNAME.
+```
+
+指令 `DEFAULTCALLS"1024"` が規則を決めているなら、プロトタイプにも `RMC` は要りません。
+
+<a id="call-as-which-does-not-conform"></a>
+## 適合しない CALL ... AS
+
+**`CALL ... AS X`、`CALL X`、`CALL "…" AS NESTED` は、プログラムの見出しに適合しなければなりません。適合しないものは `--unspecified` のどのレベルでも受け入れられないので、ソースを直す必要があります。** 次の例では、引数が 3 文字、パラメータが 5 文字です。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SHORT-NAME PIC X(3) VALUE "abc".
+       PROCEDURE DIVISION.
+           CALL "SHOWNAME" AS NESTED USING SHORT-NAME
+           STOP RUN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOWNAME.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 T PIC X(5).
+       PROCEDURE DIVISION USING T.
+           DISPLAY T "."
+           GOBACK.
+       END PROGRAM SHOWNAME.
+       END PROGRAM MAIN.
+```
+
+```
+SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its header: BY REFERENCE the two need the same PICTURE, USAGE, SIGN, JUSTIFIED and BLANK clauses, and object references the same class (HRLHLHPDF620S004)
+```
+
+- **プログラムが呼び出し側のためにパラメータを変えるなら：** 引数をパラメータと同じ `PIC X(5)` にします。
+- **プログラムが読むだけなら：** `USING BY CONTENT SHORT-NAME` と書きます。値は `MOVE` や `COMPUTE` のとおりに変換され、この例は `abc  .` を表示します。
+- 引数の数はパラメータの数と違ってもかまいません。引数のないパラメータをプログラムが使うと、実行はそこで終わります。引数が少ないとき、引数のないパラメータをプログラムが書いているだけで、Java への翻訳はその `CALL` を拒否します。
+
+<a id="the-version"></a>
+## 版
+
+**`CALL ... AS` には Net Express 4.0、Server Express 4.0 以降（レベル 12）が必要です。`PROTOTYPE` の `REQUIRED`、`OPTIONAL`、重大度には Visual COBOL または Enterprise Developer の 6.0 以降（レベル 21）が必要です。** メッセージは次のとおりです。
+
+```
+not supported: CALL with AS or of a program prototype, which came with Net Express 4.0 and Server Express 4.0 (level 12): the books before do not have this format of CALL (HRLHLHPDF804)
+not supported: the option PROTOTYPE"REQUIRED", as REQUIRED, OPTIONAL and the severity came with Visual COBOL and Enterprise Developer 6.0 (level 21): the pages of 2.1 to 5.0 have the level alone (HRCDRHCDIR7K)
+```
+
+- 版を設定したときだけ出ます。1 つ目は `dialect = "MF:10"` や `--dialect MF:10` のようにレベルが 12 より低いとき、2 つ目は `dialect = "MF:2.3U2"` や `--dialect MF:2.3U2` のように版が 6.0 より前のときです。使っているコンパイラの版を設定してください。
+- 版のない `dialect = "mf"` や `--dialect MF` は、すべて受け付けます。
+- 版が正しいなら、そのコンパイラにはこの語がありません。取り除いてください。`PROTOTYPE"STRICT"` だけなら、この指令のあるどの版でも受け付けます。
+
+<a id="the-directive-prototype"></a>
+## 指令 PROTOTYPE
+
+| したいこと | 設定 |
+| --- | --- |
+| プロトタイプのない `CALL` にメッセージを出さない | 既定の `PROTOTYPE"OPTIONAL"`、または `PROTOTYPE"REQUIRED WARNING"` |
+| `UCA030` を受け入れられるようにする | `SEVERE` 以外の重大度。既定は `ERROR` |
+| プロトタイプがなければエラーにする | `PROTOTYPE"REQUIRED"` |
+
+次のどれかの場所に書きます。プロジェクト全体なら `cobaltite.toml` です。
+
+```toml
+[source]
+dialect = "mf"
+directives = ['PROTOTYPE"REQUIRED WARNING"']
+```
+
+1 つのプログラムだけなら、その最初の行の前に書きます。`$` は 7 桁目です（自由形式では 1 桁目）。
+
+```
+      $SET PROTOTYPE"REQUIRED WARNING"
+```
+
+コマンドラインでは次のように書きます。
+
+```
+cobaltite check --dialect MF --directives 'PROTOTYPE"REQUIRED WARNING"' PROG.cbl
+```
+
+- `PROTOTYPE` は、毎回 3 つの部分をすべて設定します。`PROTOTYPE"STRICT"` の後に `PROTOTYPE"REQUIRED"` を書くと、もう `STRICT` ではありません。`PROTOTYPE"STRICT REQUIRED"` と書いてください。
+- `SEVERE` では、合わない `CALL` を `--unspecified` のどのレベルでも拒否します。
+
+<a id="accept-a-point"></a>
+## 点を受け入れる
+
+**点はレベル `unguaranteed` で受け入れます。プログラムは警告付きで動きますが、Micro Focus のコンパイラが同じ動作をする保証はありません。** 1 つのコマンドだけなら次のように書きます。
+
+```
+cobaltite run --dialect MF --unspecified UCA030=unguaranteed PROG.cbl
+```
+
+プロジェクト全体なら、`cobaltite.toml` に書きます。
+
+```toml
+[unspecified]
+rules = { UCA030 = "unguaranteed", UCA032 = "unguaranteed" }
+```
+
+一部のファイルだけなら次のように書きます。
+
+```toml
+[[override]]
+files = "src/old/**"
+unspecified = { rules = { UCA031 = "unguaranteed" } }
+```
+
+`measured` ではこれらの点を受け入れられません。Micro Focus には測定してよい情報源がないからです。詳しくは[設定](../unspecified-behaviour.md#設定)を見てください。

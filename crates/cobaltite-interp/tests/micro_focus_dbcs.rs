@@ -88,6 +88,36 @@ fn dbcs_part_and_call_prototype_hrlhlhdpf602_hrlhlhclanu045f005() {
     }
 }
 
+/// PIC N is of USAGE DISPLAY-1 with NSYMBOL"DBCS", the default (HRCDRHCDIR8A), and so of class alphanumeric as PIC G (HRLHLHCLANU034): an
+/// item, a part of it or a DBCS literal, which can be where an alphanumeric one can (HRLHLHDBCS01S014), fits a parameter if it is at
+/// least as long (HRLHLHDPF602), each character having 2 bytes.
+#[test]
+fn pic_n_and_dbcs_literals_and_call_prototype_hrlhlhdpf602_hrcdrhcdir8a_hrlhlhdbcs01s014() {
+    let whole = |parameter: &str, argument: &str| {
+        let sub = |external: &str, body: &str| {
+            format!("       PROGRAM-ID. SUB{external}.\n       DATA DIVISION.\n       LINKAGE SECTION.\n       01 L {parameter}.\n       PROCEDURE DIVISION USING L.\n{body}       END PROGRAM SUB.\n")
+        };
+        let data = "01 D PIC N(4) VALUE N\"日あ本日\".\n01 X PIC X(4) VALUE \"abcd\".";
+        let main = source("", "", data, &format!("    CALL 'SUB' USING {argument}"));
+        format!("      $SET DBCS\"3\"\n{}{main}       END PROGRAM T.\n{}", sub(" IS EXTERNAL", ""), sub("", "           DISPLAY L\n           GOBACK.\n"))
+    };
+    let (first, second) = (bytes(&[&NICHI, &A, b"\n"]), bytes(&[&A, &HON, b"\n"]));
+    for parameter in ["PIC N(2)", "PIC G(2) USAGE DISPLAY-1", "PIC X(4)"] {
+        for argument in ["D", "D(1:2)", "D(1:3)", "N\"日あ\"", "N\"日あ本\"", "G\"日あ\""] {
+            assert_eq!(shown(&whole(parameter, argument), SJIS), first, "{parameter} {argument}");
+        }
+        for argument in ["D(2:2)", "D(2:)"] {
+            assert_eq!(shown(&whole(parameter, argument), SJIS), second, "{parameter} {argument}");
+        }
+        assert_eq!(shown(&whole(parameter, "X"), SJIS), b"abcd\n", "{parameter}");
+        for argument in ["D(4:)", "D(1:1)", "N\"日\"", "G\"日\""] {
+            let expected = format!("{argument} has 2 bytes, fewer than the 4 of the parameter L of its prototype");
+            refused(&whole(parameter, argument), Some(Platform::Windows), Some(SJIS), &expected);
+        }
+        refused(&whole(parameter, "NX\"93FA82A0\""), Some(Platform::Windows), Some(SJIS), "what it is described as is not known here, to compare it with the parameter L");
+    }
+}
+
 /// The bytes the program shows, or how it fails.
 #[track_caller]
 fn shown(source: &str, encoding: &str) -> Vec<u8> {

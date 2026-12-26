@@ -265,7 +265,6 @@
   - `GNTLITLINKSTD`（32 ビット x86 の `.gnt` ファイルでの呼び出し規約 8、GUID-941DC9BB、HRCDRHCDIR0H）。
   - `FCDALIGN`（`SYSIN`、`SYSOUT`、`SYSPUNCH` の FCD の境界合わせ、GUID-333747C2）。
   - デフォルトの `EBC-COL-SEQ"1"` と `SORTTYPE"DFSORT"`（GUID-AFB39961、GUID-F509BF2B）。
-  - `RELAXED` と `OPTIONAL` の `PROTOTYPE`（重大度は問わない、HRCDRHCDIR7K）。
   - `DISPLAY-PICU`（GUID-D7ABC936、8.0 から）。Micro Focus に 6.0 からある `PIC U` 項目は拒否するため（[そこ](national-dbcs.md#utf-8-items-of-micro-focus)を参照）。
   - デフォルトの `METHODDEFAULT"reference"`、`NOCHECKREFMOD`、`NOMAINFRAME-FLOATING-POINT`、`NOFCDCAT`。
   - `AUTOLOCK`、`WRITELOCK`、およびその 2 つを合わせた `FILESHARE`（HRCDRHCDIR1F、HRCDRHCDIR7C、HRCDRHCDIR36）が変えるのは他のプログラムから見えるロックで、`cobaltite run` はそれを見ません（上のロックの項を参照）。`AUTOLOCK` と `FILESHARE` は、実行単位の 2 つのファイルが 1 つのパスを開けるかどうかも決めます。[1 つのパスで開いた 2 つの Micro Focus ファイル](execution.md#1-つのパスで開いた-2-つの-micro-focus-ファイル)を参照。
@@ -281,7 +280,7 @@
     - 2.3 Update 1 から 5.0、`MF:18` から `MF:20`：マネージ COBOL 専用（2.3 Update 1 と 2 の GUID-874F9C72、3.0、4.0、5.0 の HRCDRHCDIR0D）。
     - 6.0 以降と `MF`：JVM COBOL 専用（6.0 から 10.0 の HRCDRHCDIR0D、11.0 のページ）。
   - `FCDCAT`（GUID-9803B53C。Enterprise Server のカタログを使う）。
-  - `PROTOTYPE` のほかの値（ここでは呼び出しを `RELAXED` のとおりにだけ[呼び出しプロトタイプ](execution.md#call-prototypes-of-micro-focus)と照合する）。
+- `PROTOTYPE`（HRCDRHCDIR7K）は、`CALL` を[呼び出しプロトタイプ](execution.md#call-prototypes-of-micro-focus)とどう照合するかを決める。値には検査のレベルを 1 つ、`OPTIONAL` か `REQUIRED` を 1 つ、重大度を 1 つ書け、書かないものは既定になる。
 - Micro Focus の `ZWB` は、`HOST-NUMCOMPARE` が適用される比較を符号なしの項目のものに狭めるだけで（Server Express 2.0 の cyadir。Visual COBOL 11.0 はユーザーが使用するものではないとだけ述べています、HRCDRHCDIR9B）、`HOST-NUMCOMPARE` は適用され得るどの比較でもプログラムを止めるので、`ZWB` は効果なしで受け付けます。`SYSPUNCH"n"`（HRCDRHCDIR7I）は `SYSPUNCH` のレコード長にすぎず、`DISPLAY UPON SYSPUNCH` は拒否するので、これも効果なしで受け付けます。
 - Micro Focus で拒否するもの：`COBFSTATCONV`（HRCDRHCDIR1W。Server Express 2.0 と Object COBOL 4.1 の cyadir）。環境変数 `COBFSTATCONV` が指す、ファイル状態を変換するモジュールを呼び出さないからです。`HOSTFD`（HRCDRHCDIR8S）。ファイルのレコード領域はファイルが開いている間しか存在せず、それ以外のときに使うとエラーになる「可能性がある」のに、ここではそれを追跡しないからです。`ACCEPT` と `DISPLAY` にファイルを読み書きさせる `INDD` と `OUTDD`（HRCDRHCDIR3O、4Z。Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1 の cyadir）。ファイルをいつ開いて閉じるのか、レコードに収まらないものやファイルの終わりでどうなるのかを、どの版も述べていないからです。
 - Micro Focus の `ARITHMETIC"VSC2"`、`"ENTCOBOL"`、`"OS390"`（日本語版 Visual COBOL 8.0 の HRCDRHCDIR1A、英語版 Enterprise Developer 2.1 の HRLHLPDF603S005（以下で引用）と日本語版 Visual COBOL 8.0 の同じページ）：メインフレームの中間結果です。`"VSC2"` では Enterprise COBOL の `ARITH(COMPAT)`、つまり「the same results as COBOL/370 1.1, thru COBOL for OS/390 & VM 2.1」（その 6.4 の移行ガイドの表 24）、ほかの 2 つでは `ARITH(EXTEND)` と同じ 31 桁のものです。小数点の前か後が 18 桁を超える中間結果と浮動小数点の中間結果は、Micro Focus がメインフレームのように切り捨てなくなるので、これらの指令ではそのような式を拒否します。

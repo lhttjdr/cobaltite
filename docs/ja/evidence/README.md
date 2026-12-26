@@ -1659,7 +1659,7 @@ Net Express 3.0 と Server Express 1.0 からは、マニュアルで決まっ�
   - HRLHLHPDF205（`CALL-CONVENTION`）、HRLHLHPDF804（`CALL`）、HRLHLHDPF602（見出し）。規則が違うと COBOL システムは "may become corrupt" です（`UCA019`）。値を返さないプログラムに `GIVING` を使うのは誤りです（HRLHLHPDF804）。`CALL` に `RETURNING` があるとき必ず持たなければならないのは呼び出しプロトタイプだけです（HRLHLHDPF602）。
 - 任意の型の項目、`DIALECT"RM"` のないプログラム：sjz1742952238557（日本語は GUID-DE0AF376）：
   - `CALL` の `GIVING` の後では、1024 のときだけです："CALL statements must have a numeric RETURNING/GIVING argument. The RM/COBOL feature of any type for RETURNING/GIVING arguments is not supported except when the 1024 call-convention is specified"。
-  - 見出しでは："Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)"。日本語では「文字データ項目」なので、ポインタとオブジェクト参照のことではありません。1024 では拒否します。プロトタイプはここではまだ働きません。
+  - 見出しでは："Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)"。日本語では「文字データ項目」なので、ポインタとオブジェクト参照のことではありません。ページはプロトタイプの種類を述べていないので、同じソースにあるそのプログラムの名前のものなら、`EXTERNAL` のものも `PROTOTYPE` のものも数えます。なければ見出しを拒否します。
 - 標準の規則では、見出しの `RETURNING` の数字でない項目を引き続き受け付けます。上の文は RM/COBOL からの移行についてのもので、ほかのページはこれと一致しません：
   - HRLHLHDPF602（以前は `lrpdf6.htm`、`lhpdf602.htm`）、Net Express 3.1 から 5.1、Server Express 2.0 から 5.1、Mainframe Express 2.5 と 3.0、Studio Enterprise Edition 6.0、Enterprise Developer と Visual COBOL 2.1 から 11.0（英語と日本語）：`RETURNING` の項目は、`REDEFINES` のない連絡節のレベル 01 または 77 の項目で、`USING` の項目ではありません。字類と大きさ（8 バイト。後の本では 32 ビットで 4 バイト）が決められているのは `BY VALUE` の項目だけです。システム領域より大きいとシステムが壊れることがあります。
   - HRLHLHPDF620S007（Net Express 5.0 の `lhpdf620.htm`）：戻り項目の一方が集団項目なら、もう一方は同じ大きさの集団項目か英数字項目です。HRLHLHPDF620 によれば、これらの規則は `INVOKE`、関数、プログラム プロトタイプのある `CALL` で検査されます。呼び出し規則には触れていません。
@@ -1715,7 +1715,8 @@ Micro Focus には 2 種類あります。呼び出しプロトタイプ（`PROG
 - 構文と場所：HRLHLHPDFX02、HRLHLHPDF101（Server Express 4.0 SP1 の図 `lhpdf111`、`lhpdf112`、`lhpdf119`、`lhpdfx20`）、HRLHLHCPRO01U905。Net Express 3.0 と 3.1、Server Express 1.0、2.0、2.2 SP1 の本に `IS PROTOTYPE` はありません。
 - プロトタイプは実行されません：HRLHLHPDF601。
 - `CALL` の規則：HRLHLHDPF602（形式 2）、HRLHLHPDF804、HRLHLHPDF902。例は HRLHLHEXAM02、HHCLCHCALL12 から HHCLCHCALL15、HHCLCHCALL17。2.1（英語）、2.3 Update 2、11.0、12.0 で同じです。
-- `PROTOTYPE`：HRCDRHCDIR7K。`REQUIRED`、`OPTIONAL`、重大度は 6.0 からのページにだけあります。
+- `PROTOTYPE`：HRCDRHCDIR7K。`REQUIRED`、`OPTIONAL`、重大度は 6.0 からのページにだけあります。`STRICT` はパラメータの属性をプロトタイプから写しません。`DELIMITED` の複写がその属性に入るかどうかは書かれていないので、拒否します。
+- `CALL ... AS`：HRLHLHPDF804（形式 2）、HRLHLHPDF206（プログラム指定子）、HRLHLHPDF620S001 から HRLHLHPDF620S008（適合）、HRLHLHDPF602（パラメータが受け取るもの）。`BY VALUE` について、HRLHLHPDF620S005 は `COMPUTE` と `SET` の規則、HRLHLHDPF602 は変換しない複写としているので、記述の違う項目は拒否します。`NESTED` の変換は HRLHLHDPF602 にはなく、Server Express 4.0 SP2 の lhpdf602 にあります。オブジェクト参照のクラスは、`RETURNING` の後（HRLHLHDPF602、HRLHLHPDFC03）と `CALL ... AS` の引数（HRLHLHPDF620S004）では条件ですが、呼び出しプロトタイプの引数では条件ではありません。
 - 合わないものはレベル E のエラーで（HHCLCHCALL12 の `*1059-E`）、その後もコードは作られます（Server Express 4.0 SP2 の `emsynt` 2.1、HRERRHSERR02）。そのコードが何をするかを述べるページはありません：`UCA030`。
 - メッセージ：12.0 の本の COBCH1056 から COBCH1061 と COBCH1964 が、合わないものの種類を挙げています。COBCH1064 "Illegal use of literal" には題のほかに本文がありません。
 - HRLHLHEXAM02 の例 9 は、`BY SIZE` のない `DELIMITED` で x"00" を `PIC X(20)` の項目の終わりに置いています。HRLHLHDPF602 の一般規則では、空白でない最後の文字の後です。一般規則に従います。
@@ -1728,7 +1729,6 @@ Micro Focus には 2 種類あります。呼び出しプロトタイプ（`PROG
 - `UCA034`、`UCA035`：規則が挙げていない字類のパラメータと、`BY REFERENCE` の数字パラメータに対する数字定数。
 - `UCA036`：空白だけのものに対する `DELIMITED`。
 - `UCA037`：プログラム プロトタイプの名前の定数。
-- 呼び出し規則 1024 について、sjz1742952238557 がどちらのプロトタイプのことを言っているか。
 
 検索して結果がなかったもの：
 

@@ -1141,6 +1141,26 @@ fn nchar_items_refused_hrlhlhedbc0o() {
     }
 }
 
+/// A CALL with a call prototype of PIC N, which NSYMBOL"DBCS", the default, makes a DBCS item (HRCDRHCDIR8A): it fits, and Java refuses the item,
+/// as any of DBCS characters. A DBCS literal for an alphanumeric parameter (HRLHLHDBCS01S014) is passed as in the interpreter.
+#[test]
+fn pic_n_and_call_prototypes_hrcdrhcdir8a_hrlhlhdbcs01s014() {
+    let sub = program("DBSUB", "01 W PIC X.", "01 L PIC X(4).", "USING L", "IF L = X\"93FA967B\" DISPLAY 'two characters' END-IF GOBACK.");
+    let main = |parameter: &str, argument: &str| {
+        let prototype = format!("PROGRAM-ID. DBSUB IS EXTERNAL.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L {parameter}.\nPROCEDURE DIVISION USING L.\nEND PROGRAM DBSUB.\n");
+        let data = if argument == "D" { "01 D PIC N(4)." } else { "01 D PIC X(8)." };
+        format!("$SET DBCS\"3\"\n{prototype}{}", program("DBMAIN", data, "", "", &format!("CALL 'DBSUB' USING {argument} STOP RUN.")))
+    };
+    cobaltite_core::util::set_thread_source_encoding(Some("Shift_JIS")).unwrap();
+    let errors = translated_together(&[main("PIC N(2)", "D")], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    let groups = [vec![main("PIC X(4)", "N\"日本\""), sub]];
+    let shown = common::interpreted_by(&groups[0], Dialect::MicroFocus);
+    check_groups_by("mf-prototypes-dbcs", &groups, &[], Dialect::MicroFocus);
+    cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+    assert!(errors.iter().any(|e| e == "not supported in Java: D, which has DBCS characters"), "{errors:?}");
+    assert_eq!(shown, "two characters\n");
+}
+
 /// FUNCTION LENGTH of DBCS: Java does what the interpreter does or refuses before running
 /// (docs/evidence/README.md#length-nchar-t0443). LENGTH of a DBCS item, which counts characters in the interpreter
 /// (HRLHLHDBCS01S010), is refused with the item, as Java has no DBCS items. LENGTH of a DBCS literal is the point UNC020
@@ -2360,4 +2380,34 @@ fn call_prototypes_hrlhlhdpf602_hrlhlhpdf804_uca030() {
     }
     let errors = translated_together(&[main("CALL 'PROTOSUB' USING A B STOP RUN."), sub], Dialect::MicroFocus).map(|_| ()).unwrap_err();
     assert!(errors.iter().any(|e| e.starts_with("the CALL of PROTOSUB does not fit its call prototype: it has 2 arguments") && e.contains("(UCA030 ")), "{errors:?}");
+}
+
+/// CALL ... AS with a program prototype and with NESTED (HRLHLHPDF804): Java passes what the header tells, as the interpreter, and
+/// calls the program which a program prototype names (HRLHLHPDFX02). An argument BY CONTENT which is described otherwise than the
+/// parameter (HRLHLHPDF620S005) is not in Java yet, and one which does not conform is an error (HRLHLHPDF620S001).
+#[test]
+fn call_as_hrlhlhpdf804_hrlhlhpdfx02_hrlhlhpdf620s001_hrlhlhpdf620s005() {
+    let linkage = "01 X1 PIC 9(4) COMP-5.\n01 X2 PIC XX.";
+    let prototype = format!("PROGRAM-ID. ASNAME AS 'ASSUB' IS PROTOTYPE.\nDATA DIVISION.\nLINKAGE SECTION.\n{linkage}\nPROCEDURE DIVISION USING BY VALUE X1 BY REFERENCE X2.\nEND PROGRAM ASNAME.\n");
+    let sub = program("ASSUB", "01 N PIC 9(5).", linkage, "USING BY VALUE X1 BY REFERENCE X2", "MOVE X1 TO N DISPLAY N ' ' X2 MOVE 'zz' TO X2 GOBACK.");
+    let nested = "IDENTIFICATION DIVISION.\nPROGRAM-ID. ASNEST.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC XX.\nPROCEDURE DIVISION USING L.\nDISPLAY 'nested ' L GOBACK.\nEND PROGRAM ASNEST.\nEND PROGRAM ASMAIN.\n";
+    let main = |calls: &str| {
+        let main = program("ASMAIN", "01 A PIC 9(4) COMP-5 VALUE 17.\n01 B PIC XX VALUE 'ab'.\n01 W PIC X(5) VALUE 'wider'.", "", "", calls);
+        let main = main.replacen("DATA DIVISION.", "ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nREPOSITORY.\n    PROGRAM ASNAME.\nDATA DIVISION.", 1);
+        format!("{prototype}{}", main.replacen("END PROGRAM ASMAIN.\n", nested, 1))
+    };
+    let calls = "CALL ASNAME USING A B DISPLAY B CALL 'ASSUB' AS ASNAME USING 9 BY CONTENT B DISPLAY B CALL ASNAME USING A 'cd' CALL 'ASNEST' AS NESTED USING B STOP RUN.";
+    let groups = [vec![main(calls), sub.clone()]];
+    assert_eq!(common::interpreted_by(&groups[0], Dialect::MicroFocus), "00017 ab\nzz\n00009 zz\nzz\n00017 cd\nnested zz\n");
+    check_groups_by("mf-call-as", &groups, &[], Dialect::MicroFocus);
+    let errors = |calls: &str| translated_together(&[main(calls), sub.clone()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    let converted = errors("CALL ASNAME USING A BY CONTENT W STOP RUN.");
+    assert!(converted.iter().any(|e| e.starts_with("not supported in Java yet: ") && e.contains("an argument BY CONTENT of CALL ... AS which is described otherwise than the parameter")), "{converted:?}");
+    // Another number of arguments (HRLHLHPDF620S001): more are ignored; a parameter which the program names needs one in Java.
+    let few = errors("CALL ASNAME USING A STOP RUN.");
+    assert!(few.iter().any(|e| e.starts_with("not supported in Java: ") && e.contains("CALL of ASSUB with 1 of the 2 items which it uses")), "{few:?}");
+    let short = program("ASSUB", "01 N PIC 9(5).", linkage, "USING BY VALUE X1 BY REFERENCE X2", "MOVE X1 TO N DISPLAY N GOBACK.");
+    let groups = [vec![main("CALL ASNAME USING A CALL ASNAME USING A B W 'more' DISPLAY B STOP RUN."), short]];
+    assert_eq!(common::interpreted_by(&groups[0], Dialect::MicroFocus), "00017\n00017\nab\n");
+    check_groups_by("mf-call-as-number", &groups, &[], Dialect::MicroFocus);
 }

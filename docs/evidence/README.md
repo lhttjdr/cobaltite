@@ -1659,7 +1659,7 @@ What the bit does is settled: the item of `RETURNING` is the first parameter of 
   - HRLHLHPDF205 (`CALL-CONVENTION`), HRLHLHPDF804 (`CALL`) and HRLHLHDPF602 (header). With different conventions the COBOL system "may become corrupt" (`UCA019`). `GIVING` for a program which returns no value is an error (HRLHLHPDF804); only a call prototype has to have `RETURNING` where the `CALL` has it (HRLHLHDPF602).
 - Items of any type, programs without `DIALECT"RM"`: sjz1742952238557 (GUID-DE0AF376 in Japanese):
   - after `GIVING` of a `CALL`, only with 1024: "CALL statements must have a numeric RETURNING/GIVING argument. The RM/COBOL feature of any type for RETURNING/GIVING arguments is not supported except when the 1024 call-convention is specified";
-  - in a header: "Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)". In Japanese it is 文字データ項目, items of characters, so pointers and object references are not meant. Refused with 1024; a prototype is not taken for this yet.
+  - in a header: "Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)". In Japanese it is 文字データ項目, items of characters, so pointers and object references are not meant. The page does not name the kind of prototype, so one with `EXTERNAL` and one with `PROTOTYPE` both count, by the name of the program in the same source; without one the header is refused.
 - A nonnumeric item of `RETURNING` in a header with the standard convention stays accepted. The sentence above is on moving from RM/COBOL, and the other pages do not agree with it:
   - HRLHLHDPF602 (`lrpdf6.htm`, `lhpdf602.htm` before), Net Express 3.1 to 5.1, Server Express 2.0 to 5.1, Mainframe Express 2.5 and 3.0, Studio Enterprise Edition 6.0, Enterprise Developer and Visual COBOL 2.1 to 11.0 (English and Japanese): the item of `RETURNING` is a level 01 or 77 of the Linkage Section without `REDEFINES`, and not one of `USING`. A class and a size (8 bytes; 4 with 32 bits in later books) are given only for the items of `BY VALUE`. More than the system area holds may corrupt the system;
   - HRLHLHPDF620S007 (`lhpdf620.htm` of Net Express 5.0): if one of the returning items is a group, the other is a group or an alphanumeric item of the same size. HRLHLHPDF620 has these rules checked for `INVOKE`, functions and a `CALL` with a program prototype; no call convention is named;
@@ -1715,7 +1715,8 @@ Micro Focus has two kinds. A call prototype (`PROGRAM-ID. X IS EXTERNAL.`) check
 - Syntax and place: HRLHLHPDFX02, HRLHLHPDF101 (diagrams `lhpdf111`, `lhpdf112`, `lhpdf119`, `lhpdfx20` of Server Express 4.0 SP1), HRLHLHCPRO01U905. The books of Net Express 3.0 and 3.1 and of Server Express 1.0, 2.0 and 2.2 SP1 have no `IS PROTOTYPE`.
 - A prototype is never executed: HRLHLHPDF601.
 - Rules of a `CALL`: HRLHLHDPF602 (format 2), HRLHLHPDF804, HRLHLHPDF902; examples HRLHLHEXAM02 and HHCLCHCALL12 to HHCLCHCALL15 and HHCLCHCALL17; the same in 2.1 (English), 2.3 Update 2, 11.0 and 12.0.
-- `PROTOTYPE`: HRCDRHCDIR7K. `REQUIRED`, `OPTIONAL` and the severity are only on the pages from 6.0 on.
+- `PROTOTYPE`: HRCDRHCDIR7K. `REQUIRED`, `OPTIONAL` and the severity are only on the pages from 6.0 on. `STRICT` does not copy the attributes of the parameters from the prototype; whether the copy of `DELIMITED` is one of them is not told, so it is refused.
+- `CALL ... AS`: HRLHLHPDF804 (format 2), HRLHLHPDF206 (program-specifier), HRLHLHPDF620S001 to HRLHLHPDF620S008 (conformance), HRLHLHDPF602 (what a parameter gets). `BY VALUE` HRLHLHPDF620S005 has the rules of `COMPUTE` and `SET`, HRLHLHDPF602 a copy without conversion: an item of another description is refused. For `NESTED` HRLHLHDPF602 does not name the conversion, lhpdf602 of Server Express 4.0 SP2 does. The class of an object reference is a condition after `RETURNING` (HRLHLHDPF602, HRLHLHPDFC03) and for the arguments of `CALL ... AS` (HRLHLHPDF620S004), not for the arguments of a call prototype.
 - A mismatch is an error of level E (`*1059-E` in HHCLCHCALL12), after which code is still made (`emsynt` 2.1 of Server Express 4.0 SP2, HRERRHSERR02). No page says what that code does: `UCA030`.
 - The messages: COBCH1056 to COBCH1061 and COBCH1964 of the 12.0 book name each kind of mismatch; COBCH1064, "Illegal use of literal", has no text beyond its title.
 - Example 9 of HRLHLHEXAM02 has x"00" at the end of a `PIC X(20)` item for `DELIMITED` without `BY SIZE`; the general rule of HRLHLHDPF602 has it after the last character which is not a space. The general rule is followed.
@@ -1728,7 +1729,6 @@ No page settles these:
 - `UCA034`, `UCA035`: parameters of a class the rules do not name, and a numeric literal for a numeric parameter `BY REFERENCE`.
 - `UCA036`: `DELIMITED` for spaces only.
 - `UCA037`: a literal of the name of a program prototype.
-- Which kind of prototype sjz1742952238557 means for the call convention 1024.
 
 Searched without result:
 

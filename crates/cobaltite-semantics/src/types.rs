@@ -110,6 +110,24 @@ pub(crate) fn check(model: &mut Model) {
     }
 }
 
+/// Why a MOVE of an argument `arg` of a CALL in program `id` to an item of another program is an error, by the rules of a MOVE
+/// statement in `id`: [MF] CALL ... AS moves it into what is described as the parameter (HRLHLHPDF620S005).
+pub(crate) fn why_not_moved(model: &Model, id: ProgramId, targets: &HashMap<*const Tree, Target>, arg: &Rc<Tree>, to: (ProgramId, ItemId)) -> Option<String> {
+    let (p, owner) = (&model.programs[id], &model.programs[to.0]);
+    let item = &owner.items[to.1];
+    let kind = kind(item)?;
+    let to = Operand { text: item.name.clone().unwrap_or_default(), length: length(owner, to.1, &kind), justified: item.justified, kind };
+    let comma = p.pictures.decimal_point_is_comma;
+    let mut c = Checker { model, id, targets: targets.clone(), issues: Vec::new(), seen: HashSet::new(), comma, rules: &p.settings.rules, locals: HashMap::new() };
+    if let Some(from) = arg.child_named("identifier").and_then(|n| c.operand(&n)) {
+        c.move_item(arg, &from, &to);
+    } else if let Some(node) = arg.child_named("literal") {
+        let l = literal(&node, comma)?;
+        c.move_literal(arg, &text_of(&node), &l, &to);
+    }
+    c.issues.into_iter().find(|i| i.certainty == Certainty::Sure).map(|i| i.text)
+}
+
 /// A type of a parameter, of a returning item, or of a DECLARE local.
 #[derive(Clone)]
 struct TypedKind {
@@ -707,27 +725,31 @@ impl Checker<'_> {
             s.children_named("identifier").into_iter().filter_map(|n| self.operand(&n).map(|o| (n, o))).collect();
         if let Some(from) = s.child_named("sending").and_then(|n| self.operand(&n.child_named("identifier")?)) {
             for (node, to) in receivers {
-                let (a, b) = (&from.text, &to.text);
-                match self.can_move(&from.kind, &to.kind) {
-                    Some(true) => {}
-                    Some(false) => {
-                        let is_pointer = to.kind == Kind::Pointer;
-                        let what = if is_pointer { from.kind.name() } else { described(&from.kind) };
-                        let text = format!("{a} is {what}, so it cannot be moved to {b}, which is {}", to.kind.name());
-                        self.report(Certainty::Sure, ids::MOVES_KINDS, &node, text);
-                    }
-                    None => {
-                        let is_pointer = to.kind == Kind::Pointer;
-                        let what = if is_pointer { from.kind.name() } else { described(&from.kind) };
-                        let text = format!("{a} is {what}, which not all compilers can move to {b}, which is {}", to.kind.name());
-                        self.report(Certainty::Remark, crate::remarks::NOT_ALL_COMPILERS, &node, text);
-                    }
-                }
+                self.move_item(&node, &from, &to);
             }
         } else if let Some(node) = s.child_named("literal") {
             let Some(l) = literal(&node, self.comma) else { return };
             for (at, to) in receivers {
                 self.move_literal(&at, &text_of(&node), &l, &to);
+            }
+        }
+    }
+
+    fn move_item(&mut self, node: &Rc<Tree>, from: &Operand, to: &Operand) {
+        let (a, b) = (&from.text, &to.text);
+        match self.can_move(&from.kind, &to.kind) {
+            Some(true) => {}
+            Some(false) => {
+                let is_pointer = to.kind == Kind::Pointer;
+                let what = if is_pointer { from.kind.name() } else { described(&from.kind) };
+                let text = format!("{a} is {what}, so it cannot be moved to {b}, which is {}", to.kind.name());
+                self.report(Certainty::Sure, ids::MOVES_KINDS, node, text);
+            }
+            None => {
+                let is_pointer = to.kind == Kind::Pointer;
+                let what = if is_pointer { from.kind.name() } else { described(&from.kind) };
+                let text = format!("{a} is {what}, which not all compilers can move to {b}, which is {}", to.kind.name());
+                self.report(Certainty::Remark, crate::remarks::NOT_ALL_COMPILERS, node, text);
             }
         }
     }
