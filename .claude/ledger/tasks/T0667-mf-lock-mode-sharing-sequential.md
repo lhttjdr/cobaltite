@@ -1,14 +1,14 @@
 ---
 id: T0667
 title: Micro Focus - LOCK MODE, SHARING, OPEN WITH LOCK, READ lock phrases for a file opened once (split piece 1)
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 size: M
 estimate_h: 1.6
 started: 2026-12-26 12:25
-updated: 2026-12-26 20:48
-actual_min: 77
+updated: 2026-12-26 21:20
+actual_min: 93
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0667-record-locks
 branch: t0667-record-locks
 progress: 95
@@ -26,6 +26,8 @@ Piece D of T0628 (Result): LOCK MODE IS, SHARING, OPEN WITH LOCK and READ WITH [
 - 2026-12-26 19:40 → 2026-12-26 20:01 runtime-engineer
 - 2026-12-26 20:03 → 2026-12-26 20:25 runtime-engineer (second review)
 - 2026-12-26 20:36 → 2026-12-26 20:42 runtime-engineer (third review)
+- 2026-12-26 21:04 → 2026-12-26 21:11 runtime-engineer (gate, user guide)
+- 2026-12-26 21:11 → 2026-12-26 21:20 runtime-engineer (fifth review)
 
 ## Log
 
@@ -187,3 +189,51 @@ Fourth review, T0667b.patch on c94e240f4 (2026-12-26, by reading only): **RETURN
 - Run, compiled and Java agree by reading; the points of the third review are done.
 - 2026-12-26 21:04 pm: review RETURN (gate lock around mark and look); sent to the author.
 - Added to the fourth review (user guide rule of the skill `task-work`): T0667b changes nothing in `docs/using/`. It stops or alters programs that run on main (RM with `I-O` or `EXTEND` on one record sequential file in two runs ends with exit 3; `INPUT` with a clause or RM beside a writer without one gets 9/065). `docs/using/input/README.md:498` must say in en, zh and ja who is affected, the message or status they see, and what to set, with an example to copy.
+
+## After the fourth review (runtime-engineer, 2026-12-26 21:11)
+
+T0667b.patch is new, not compiled or run; T0666.patch applies on it unchanged.
+
+- Gate: `<name>.cobaltite-gate`, an exclusive lock for a moment. Under it a run looks for the mark of the other group first and only then makes its own. So exactly one of two wins, and an `OPEN` which fails never has a mark. The same in `one_path.rs` (run, compiled) and `CobolFile.java`.
+- A file of its own and no byte range: the locks in use cover whole files, and the standard library of Rust has no range locks on Windows.
+- Dropped: the 50 ms and 200 ms looks. The gate is waited for up to 1 s (a stopped run could hold it); after that 9/065. One more small file for each `OPEN` which makes a mark.
+- Tests: `one_which_fails_keeps_nobody_out_...` (one_path.rs, also 100 rounds of one reader against one writer), `one_which_fails_keeps_no_reader_out_...` (two_runs.rs, each of the three ways beside each), `the_log_of_the_guide_...` (the example of the guide, with and without RM).
+- User guide: new section "Files which another run has open (Micro Focus)" in docs/using/input/README.md, en, zh, ja. EC2 list as before.
+- 2026-12-26 21:11 pm: gate lock done; fifth review started.
+
+### Review
+
+Fifth review, T0667b.patch of 21:11 on c94e240f4 (2026-12-26, by reading only): **RETURN**. The gate solves the defect of the fourth review; one point in the code and four in the guide are left.
+
+Confirmed by reading:
+
+1. **Guide: the log example does not protect with plain `RM`, nor for `LINE SEQUENTIAL`.** "The clause counts before `RM`, so the directive can stay" holds only for `RM"ANSI"`, the one value which the test has. Plain `RM` sets `SEQUENTIAL"LINE"` (test at `crates/cobaltite-rules/src/options.rs:7094`), so `ORGANIZATION SEQUENTIAL` is line sequential (`crates/cobaltite-ir/src/files.rs:272`), and there `LOCK MODE` is documentary (`files.rs:299`, HRLHLHPDF209). Two runs which copy the example both get 00, and one can overwrite the other. For the same reason row 2 of the table (exit 3) does not happen with plain `RM`. The guide has to say: record sequential only; what `LINE SEQUENTIAL` and plain `RM` do; and what to set there, with a test of it.
+2. **Guide: the advice for a reader is wrong beside the log above it.** "Leave out the clause, and `RM` too" gives 00 only if the writer has no clause and no `RM` either (or has `AUTOLOCK`). Beside a writer with `LOCK MODE`, `SHARING` or `RM"ANSI"`, so also the `EXCLUSIVE` log of the example, a reader without a clause has 9/065 (cases `(AUTOMATIC, "EXTEND", "", "INPUT", "9/065")` in `two_runs.rs`).
+3. **Guide: the table leaves out cases which the tests have.** `I-O` or `EXTEND` with `LOCK MODE IS MANUAL` or `AUTOMATIC` in both runs: exit 3, not only with `RM`. One of these, or `RM"ANSI"`, beside a run without a clause, `INPUT` too: 9/065. `INPUT` with `MANUAL` beside a writer with `AUTOLOCK` or a clause: exit 3.
+4. **Code: two runs without any clause can get 9/065 from each other.** Both writers take the gate, and a timeout is `Err(())`, so `Locked` (`marked` in `one_path.rs`; `isMarked` in `CobolFile.java` returns false). It needs the gate to be busy for 1 s: a run stopped inside it, or many runs which start at once on a slow network folder. Rare, but these programs run on main, and the guide says 00 for both. Fix: after the timeout look at the mark of the other group without the gate; 9/065 only if it is there, else make the mark and go on. Test: hold the gate file, then a writer without a clause has 00.
+5. **Guide, zh and ja: bold does not render** where `。**` is followed by a character, such as `文件。**写上` and `プログラム。**句を`. Put the full stop after the `**`.
+
+Answers:
+
+- One winner: yes, as long as the gate can be had. The look and the mark are both under it, and one that fails never has a mark.
+- Deadlock: none. All waits have an end, the gate is taken after the lock and the shared lock, and nobody who has the gate waits for those two. Files of one `OPEN` are opened one after the other, each giving its gate back first.
+- Crash inside the gate: the system frees the lock; an empty file stays, and the next run which takes it removes it. A stopped run costs others 1 s for each `OPEN` (2 s in Rust with an own lease), see 4.
+- Read-only folder: the main lock fails first, so the gate is never reached. Rest: with a lock file left there that can be written, a run which may not make files opens without gate and mark, and without a warning. Very rare.
+- Run, compiled and Java have the same rule. The new tests fit the code by trace.
+
+Small, not blocking: the 100 tries of the example have no pause, and an exclusive lock which is taken fails at once, so they are over in a moment; a pause in the example would help. The last paragraph (UFI028, "in any dialect") stands under a heading for Micro Focus. The zh and ja links to execution.md have no anchor.
+
+The part of my last report which was not delivered had nothing beyond the "Added" entries in this file and in T0764.
+- 2026-12-26 21:15 pm: gate accepted; one code point and the guide returned to the author.
+
+## After the fifth review (runtime-engineer, 2026-12-26 21:20)
+
+Nothing compiled or run. Patches of 21:20, in order T0667b, T0666, T0764 on c94e240f4; they give the tree of the worktree.
+
+- Code (`marked`, `isMarked`): a gate which stays busy no longer gives 9/065. The run goes on without it: 9/065 only if the other group's mark is there. Rest: without the gate, one of each group which come in the same moment can both have the file.
+- Tests: `a_gate_which_stays_closed_hrlhlhpdfa07` (one_path.rs), `a_gate_which_stays_closed_keeps_no_writer_out_hrlhlhpdfa07` (two_runs.rs, all ways beside each other).
+- Guide: the example is `OPEN EXTEND ... WITH LOCK` without LOCK MODE. Test `the_log_of_the_guide_...`: SEQUENTIAL with no directive, `RM"ANSI"` and plain `RM`; LINE SEQUENTIAL with none and `RM"ANSI"`. `lock_mode_of_lines_keeps_no_run_out_...`: LOCK MODE IS EXCLUSIVE there gives 00 to both.
+- Guide: advice for readers and the table redone; new cases MANUAL and AUTOMATIC writers beside AUTOLOCK (exit 3) in `sequential_lock_mode_between_runs_...`. No pause in the example: the text says to end the loop by the time.
+- zh, ja: full stop after `**`, links with anchors. The UFI028/UFI030 paragraph has its own heading (T0764.patch).
+- 2026-12-26 21:20 pm: last look started; fallback without the gate marks first, then looks.
+- 2026-12-26 21:21 pm: paused by the user (token limit); agent stopped, work uncommitted in the worktree, may be ahead of the saved patch. Resume here.

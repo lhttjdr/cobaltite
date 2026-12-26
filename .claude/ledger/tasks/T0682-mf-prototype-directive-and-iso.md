@@ -6,9 +6,9 @@ priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 1.2
-actual_min: 30
-progress: 85
-updated: 2026-12-26 21:01
+actual_min: 37
+progress: 90
+updated: 2026-12-26 21:17
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0663-routines-returning
 branch: t0681-prototype-rest
 depends: [T0679]
@@ -24,9 +24,14 @@ Evidence, files and page IDs: tasks/T0657-mf-program-prototypes-callconv.md, Res
 
 - 2026-12-26 20:04 → 20:41 runtime-engineer (one session for T0756, T0681 and T0682; 22 min of it here)
 - 2026-12-26 20:51 → 21:01 runtime-engineer (one session for T0681 and T0682; 8 min of it here)
+- 2026-12-26 21:05 → 21:12 runtime-engineer (one session for T0681 and T0682; 4 min of it here)
+
+- 2026-12-26 21:15 → 21:17 runtime-engineer (review 3, both tasks; 3 min of it here)
 
 ## Log
 
+- 2026-12-26 21:17 runtime-engineer: review 3 done (wording of docs/using/calls.md; its settings and commands run in cobaltite-cli tests/unspecified.rs); T0681.patch renewed, nothing compiled; blocked: needs EC2.
+- 2026-12-26 21:12 runtime-engineer: review 2 done: docs and guide; patch renewed, nothing compiled; blocked: needs EC2.
 - 2026-12-26 21:01 runtime-engineer: five review points done; patch renewed, nothing compiled; blocked: needs EC2.
 - 2026-12-26 20:41 runtime-engineer: code, tests and docs written, nothing compiled; blocked: needs EC2.
 - 2026-12-26 12:42 pm: created from the split of T0657.
@@ -78,3 +83,21 @@ Questions of the PM:
 - "B is used, but the program was called without it": the text and its place are of main (crates/cobaltite-runtime/src/statements.rs:427); the patch changes nothing in interp, runtime, llvm or the Java calls. OMITTED and ADDRESS OF are as on main.
 - RETURNING checked when the object comes back: said. execution.md:181 refers to line 104, which says that a class not among the sources is not checked. A link instead of "as above" would help, 77 lines lie between.
 - 2026-12-26 21:05 pm: second review: code right; docs, user guide and one test to add. Sent to the author.
+
+### After review 2
+
+execution.md says that Java refuses a CALL with fewer arguments than the program names (to go again with T0770), and links to the rule on objects that come back. The user guide docs/using/calls.md has CALL ... AS, the version and PROTOTYPE: see T0681, After review 2.
+- 2026-12-26 21:13 pm: last look at docs, guide and tests started.
+
+### Review 3
+
+2026-12-26 21:14 reviewer, patch of 21:12 (by reading, nothing compiled): **RETURN**, wording of docs/using/calls.md (en, zh, ja) only; no new review needed after it.
+
+1. "The directive PROTOTYPE": the example for cobaltite.toml has `[source]` and `directives` without `dialect = "mf"`. Copied as it is into a new file it is an error, "directives are only for the dialect mf" (crates/cobaltite-project/src/config.rs:584). Add the line. No test reads the TOML and command examples of the guide.
+2. "The version": both messages are said to come with a version "as in MF:2.3U2". That is Visual COBOL 2.3, above level 12, so only the message on PROTOTYPE comes there; the one on CALL ... AS needs a level below 12, as MF:10.
+3. "before the first line of one program" does not name `$SET`. Add the line to copy: `$SET PROTOTYPE"REQUIRED WARNING"`.
+4. "Another number of arguments than parameters is allowed" does not say that the translation to Java refuses fewer; drop this if T0770 is in the same batch.
+
+The rest agrees with the code: values and defaults of PROTOTYPE, each directive sets all three parts, levels 12 and 21, SEVERE, no level for CALL ... AS.
+- 2026-12-26 21:15 pm: PASS after the wording of calls.md; no new review.
+- 2026-12-26 21:21 pm: paused by the user (token limit); agent stopped, work uncommitted in the worktree, may be ahead of the saved patch. Resume here.

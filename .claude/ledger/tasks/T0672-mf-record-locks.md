@@ -17,6 +17,9 @@ Piece 3 of section 7: lock table, status 9/068, WRITELOCK, NODETECTLOCK, RETRYLO
 
 Evidence, tables of tests and page IDs: tasks/T0666-mf-shared-record-store-locks.md, Result. Points no page settles are registered with a code and tested where they occur. Docs in three languages.
 
+## Time
+
+
 ## Log
 
 - 2026-12-26 12:38 pm: created from the split of T0666.
@@ -25,3 +28,4 @@ Evidence, tables of tests and page IDs: tasks/T0666-mf-shared-record-store-locks
 ## Notes
 
 - 2026-12-26 runtime-engineer (from the review of T0666): the panic `expect("the record exists")` in keyed.rs is fixed by T0764 (points UFI028, and UFI030 for GnuCOBOL), also for indexed files with one store. T0672 brings the tests by programs, in run and Java, of changes which another opening sees, and of status 39 for other keys or lengths: no program reaches them before the refusals are lifted.
+- 2026-12-26 21:21 pm: paused by the user (token limit); agent stopped, work uncommitted in the worktree, may be ahead of the saved patch. Resume here.

@@ -23,6 +23,7 @@ On UNIX this decides which file is found. Settle by the manuals (directives COPY
 
 - 2026-12-26 20:24 pm: created from the report of T0703.
 - 2026-12-26 20:35 runtime-engineer: settled by the manuals, coded, needs EC2. Nothing compiled or run.
+- 2026-12-26 21:18 runtime-engineer: corrections of the review in docs (en, zh, ja) and the page IDs of FOLD-COPY-NAME in the test, in patches/T0703.patch (tree a4ddd8f6). Read by me: the page of 9.0; 10.0 to 12.0 as recorded in T0763. The message with FOLDCOPYNAME"LOWER" and the refusal without a value are in patches/T0760.patch. Time in T0760.
 
 ## Result
 

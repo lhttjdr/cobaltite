@@ -6,9 +6,9 @@ priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.6
-actual_min: 15
+actual_min: 16
 progress: 70
-updated: 2026-12-26 20:55
+updated: 2026-12-26 21:20
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0667-record-locks
 branch: t0666-record-store
 depends: [T0666]
@@ -24,6 +24,8 @@ Found in T0666 (tasks/T0666-mf-shared-record-store-locks.md), a defect of main. 
 - 2026-12-26 20:43 → 2026-12-26 20:48 runtime-engineer
 - 2026-12-26 20:49 → 2026-12-26 20:55 runtime-engineer (codes, web search)
 - 2026-12-26 20:55 → 2026-12-26 20:55 runtime-engineer (UFI030)
+- 2026-12-26 21:11 → 2026-12-26 21:11 runtime-engineer (evidence, user guide)
+- 2026-12-26 21:20 → 2026-12-26 21:20 runtime-engineer (guide paragraph under its own heading, patch refreshed)
 
 ## Log
 
@@ -69,3 +71,11 @@ Patch of 20:55 with UFI028 and UFI030 (2026-12-26, by reading only): **PASS** fo
 - `Unspecified.java` has to be regenerated (step 2 of the EC2 list) or its test is red.
 - 2026-12-26 21:04 pm: review PASS; two sources to add to the evidence; waits for the EC2 round.
 - Added (user guide rule of the skill `task-work`), not a defect of the code: `docs/using/` does not name UFI028 or UFI030. A program that meets them ended in a crash before, so nothing that worked stops. A sentence with the message and `--unspecified UFI028=unguaranteed` or `UFI030=measured` belongs there, en, zh and ja.
+- 2026-12-26 21:11 runtime-engineer: evidence and `searched` of UFI028 name ENOCURR (fhutil, Object COBOL 4.1) and NOTFND (pp. 152, 445, 550 of SC34-7267), 23 is no longer the only candidate; user guide has the message and both options. T0764.patch is new, not compiled or run.
+
+### Review
+
+Changed evidence and guide text, patch of 21:11 (2026-12-26, by reading only): **PASS**.
+
+- ENOCURR and NOTFND are told as neighbours that do not agree, in three languages, and `searched` of UFI028 names both. Pages 152, 445 and 550 of SC34-7267 checked.
+- The guide has the message and both options as the code has them. It stands under "Files which another run has open (Micro Focus)", though it is about one run and any dialect: a heading of its own would be better. Not blocking.

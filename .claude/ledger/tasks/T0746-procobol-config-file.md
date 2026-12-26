@@ -6,7 +6,7 @@ priority: high
 owner: procobol-engineer
 size: M
 estimate_h: 1.2
-actual_min: 27
+actual_min: 31
 progress: 80
 depends: []
 ---
@@ -19,6 +19,7 @@ CONFIG= is refused (`crates/cobaltite-rules/src/oracle.rs` 904), so the options 
 - 2026-12-26 19:54 → 2026-12-26 20:08 12 min procobol-engineer (T0746 and T0753 in one session, split by estimate)
 - 2026-12-26 20:17 → 2026-12-26 20:25 9 min procobol-engineer (with the search record of T0753)
 - 2026-12-26 20:32 → 2026-12-26 20:38 6 min procobol-engineer
+- 2026-12-26 21:08 → 2026-12-26 21:11 4 min procobol-engineer (user guide, with T0753)
 
 ## Log
 
@@ -37,6 +38,7 @@ CONFIG= is refused (`crates/cobaltite-rules/src/oracle.rs` 904), so the options 
   2. Workspace::settings_of_text records for open programs. After a restart each open document of the project is analysed again, also one saved together with the .cfg or which is no program of it.
   3. ORACLE_HOME removed in graph.rs, environment_encoding.rs and Editor::new of server.rs.
   4. tests/oracle_home/mod.rs: the command of oracle.rs and oracle_sjis.rs panics where ORACLE_HOME has pcbcfg.cfg or pcccob.cfg.
+- 2026-12-26 21:11 procobol-engineer: user guide (en, zh, ja): new section "With ORACLE_HOME set" in procobol-options.md, linked from input/README.md and databases.md; openesql.md has the message and an example for a number into PIC X (T0753). Code unchanged; T0746.patch refreshed.
 
 ## Result
 
@@ -117,3 +119,4 @@ Doubt, no change needed: the thread of the index reads directives and rule files
 To run: cobaltite-core (inputs), cobaltite-project, cobaltite-rules, cobaltite-lsp --test server, cobaltite-cli --test graph, project, input, and oracle and oracle_sjis with the database.
 - 2026-12-26 20:40 pm: third review PASS; waits for the next EC2 round.
 - 2026-12-26 21:08 pm: user guide and message additions sent to the author.
+- 2026-12-26 21:12 pm: guide accepted; code reviewed earlier (PASS); waits for the EC2 round.

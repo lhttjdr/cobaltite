@@ -1,12 +1,12 @@
 ---
 id: T0766
 title: SQL: a hyphen right before a parenthesis, :A-(:B)
-state: running
+state: blocked
 priority: high
 owner: procobol-engineer
 size: S
 estimate_h: 0.6
-actual_min: 2
+actual_min: 4
 progress: 80
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0686-given-tables
 branch: t0752-java-block-tables
@@ -22,6 +22,7 @@ Valid code `:A-(:B)` in EXEC SQL is refused with "A- is not defined"; it is the 
 ## Time
 
 - 2026-12-26 20:55 → 20:57 procobol-engineer
+- 2026-12-26 21:03 → 21:05 procobol-engineer (tests of the review)
 
 ## Log
 
@@ -60,3 +61,10 @@ To run in the round:
 - SQL part, right as read: `:A-(:B)`, `:G.A-(...)`, `:A:I-(...)` and `:T(1)-(1)`; the message for `:A-(B)`; Oracle values 0002 0001 and 0001 0010 stay right with the added terms; docs in en, zh and ja agree.
 - Open, not from this patch: without a colon, `X(A-(B + 1):1)` and `X(1:A-(B))` still have the word `A-` and are refused as not defined, though valid; cobc shows C and ABCD. Suggest a task (Micro Focus too, by the same rule of words).
 - 2026-12-26 21:03 pm: review RETURN (one missing test); sent to the author with T0769.
+- 2026-12-26 21:12 procobol-engineer: both tests added, T0766.patch refreshed; nothing compiled or run. `a_hyphen_before_a_parenthesis_is_the_minus_sign_8_3_1_1` (interp, tests/programs.rs) runs `X(1:A-(B + 1))`, ABC; `a_placeholder_of_digits_after_a_hyphen_hrlhlhcomp02` (parser, tests/issues.rs) has `:TAG:-X-(01)-Y`, P-X-Q-Y. T0769 replaces the rule in `word` and the refusal of `:A-(B)`: best merged together.
+- 2026-12-26 21:13 pm: review started; T0757, T0766 and T0769 are merged as one.
+
+### Review, the two added tests
+
+2026-12-26 21:16 cobaltite-reviewer, T0766.patch of 21:08, by reading only. **PASS**, only together with T0769, which replaces the rule in `word`, and on condition that the tests pass. Both tests are what was asked for: `X(1:A-(B + 1))` runs and expects ABC, `:TAG:-X-(01)-Y` gives P-X-Q-Y. Point 1 of the review of T0769 (`--` in SQL) is in this patch as well, and is to be solved there.
+- 2026-12-26 21:17 pm: PASS, only together with T0769; waits for the EC2 round.

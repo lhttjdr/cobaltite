@@ -91,3 +91,4 @@ Right as read: `:A-B` and `:LO-1` stay one name, `:A:B` stays an indicator, `:X-
 ### Review, the two wordings
 
 2026-12-26 21:02 cobaltite-reviewer, T0757.patch of 20:55, by reading only. **PASS**, on condition that the tests pass. The next child of any kind is taken, so a comma ends the search; the advice and the quoted text have the qualifier (`R.R-N`). Both are tested in `a_difference_with_an_indicator_4_19`, and the advised forms with an indicator and with a qualifier run.
+- 2026-12-26 21:12 procobol-engineer: T0769.patch replaces the rule in `word` and removes the message (`read_as_placeholder`) with its docs: `:A-:B:C` is taken there. The test `a_difference_with_an_indicator_is_refused_in_java_4_19` goes with it.

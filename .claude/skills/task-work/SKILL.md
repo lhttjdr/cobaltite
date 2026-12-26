@@ -34,7 +34,7 @@ If the brief says "code first", the box is off:
 - Check the diff as the reviewer will ("Before reporting" in `.claude/rules/testing.md`). A review return costs more than the check.
 - A new "no page says" refusal or point needs the full search first: skill `evidence-search`.
 - A refusal that stops programs which run right on main today: say so explicitly.
-- A setting that users must know, or a change that stops or alters existing programs: the user guide (`docs/using/`, en, zh, ja) says in the same patch who is affected, the message they see, and what to set, with an example to copy. The compatibility notes and evidence files are not enough.
+- A setting that users must know, or a change that stops or alters existing programs: the user guide (`docs/using/`, en, zh, ja) says in the same patch who is affected, the message they see, and what to set, with an example to copy. A test runs the examples (COBOL, TOML and commands) and checks the quoted messages. The compatibility notes and evidence files are not enough.
 - Report as soon as the code is committed and its related tests pass. The review starts while other tests run.
 - The Playwright browser is one for all agents, and the user watches it: open your own tab, close only that one. Never call `browser_close`.
 

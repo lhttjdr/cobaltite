@@ -1,13 +1,15 @@
 ---
 id: T0774
 title: Micro Focus - USAGE BIT and boolean data at level 14 (REUZE 6.0d); compatibility rows out of date
-state: planned
+state: running
 priority: high
-owner: grammar-engineer
+owner: runtime-engineer
 size: M
 estimate_h: 1.6
 progress: 0
-depends: [T0763]
+depends: [T0762, T0763]
+worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0721-printer-unix
+branch: t0755-assign-names
 claims: []
 commits: []
 ---
@@ -18,10 +20,14 @@ REUZE Developer 6.0d Language Reference: USAGE BIT (lhpdf40q), PICTURE 1 up to 6
 
 ## Time
 
+- 2026-12-26 21:14 → (open) runtime-engineer (with the comment and the levels 13 and 14 of T0762)
+
 ## Log
 
 - 2026-12-26 21:09 pm: created from T0763.
+- 2026-12-26 21:14 pm: sent to the author of T0762.
 
 ## Result
 
 ## Notes for others
+- 2026-12-26 21:21 pm: paused by the user (token limit); agent stopped, work uncommitted in the worktree, may be ahead of the saved patch. Resume here.

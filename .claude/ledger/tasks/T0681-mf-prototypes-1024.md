@@ -1,14 +1,14 @@
 ---
 id: T0681
 title: Micro Focus - call convention 1024 through a prototype (piece E)
-state: running
+state: blocked
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.6
-actual_min: 13
-progress: 85
-updated: 2026-12-26 21:01
+actual_min: 20
+progress: 90
+updated: 2026-12-26 21:17
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0663-routines-returning
 branch: t0681-prototype-rest
 depends: [T0679]
@@ -24,9 +24,14 @@ Evidence, files and page IDs: tasks/T0657-mf-program-prototypes-callconv.md, Res
 
 - 2026-12-26 20:04 → 20:41 runtime-engineer (one session for T0756, T0681 and T0682; 10 min of it here)
 - 2026-12-26 20:51 → 21:01 runtime-engineer (one session for T0681 and T0682; 3 min of it here)
+- 2026-12-26 21:05 → 21:12 runtime-engineer (one session for T0681 and T0682; 4 min of it here)
+
+- 2026-12-26 21:15 → 21:17 runtime-engineer (review 3, both tasks; 3 min of it here)
 
 ## Log
 
+- 2026-12-26 21:17 runtime-engineer: review 3 done (wording of docs/using/calls.md; its settings and commands run in cobaltite-cli tests/unspecified.rs); T0681.patch renewed, nothing compiled; blocked: needs EC2.
+- 2026-12-26 21:12 runtime-engineer: review 2 done: docs, guide, tests; patch renewed, nothing compiled; blocked: needs EC2.
 - 2026-12-26 21:01 runtime-engineer: review point done: the class counts only after RETURNING; patch renewed, nothing compiled; blocked: needs EC2.
 - 2026-12-26 20:41 runtime-engineer: code, tests and docs written, nothing compiled; blocked: needs EC2.
 - 2026-12-26 19:18 pm: test wanted here too: a prototype with an object reference after RETURNING, under both conventions (gap named by the final review of T0663).
@@ -59,8 +64,11 @@ After the review: the class of an object reference counts only after RETURNING (
 Programs which run on main and stop with this (default level):
 
 - a CALL with a call prototype whose RETURNING is an object reference of another class than the item of the CALL, also inside a group (UCA030);
-- a CALL of a name with several call prototypes which differ in the class of the object reference after RETURNING (UCA032);
+- a CALL of a name with several call prototypes which differ in the class of the object reference after RETURNING (UCA032); no page tells which prototype counts, HRLHLHPDF101 allows several;
 - a program with a program prototype (IS PROTOTYPE) in its source which describes it otherwise (UCA031);
+- CALL ... AS NESTED below level 12 (not supported there);
+- REQUIRED, OPTIONAL or a severity in PROTOTYPE below level 21 (not supported there);
+- CALL ... AS NESTED which does not conform to the header of the program: main ran it unchecked; an error at every level of the policy;
 - only at `unguaranteed`: NX"..." and GX"..." with NSYMBOL"DBCS" as an argument of a CALL with a call prototype, now not supported.
 
 ### Review
@@ -85,3 +93,17 @@ Pages: UCA030 rests on HRLHLHDPF602, format 2 (RETURNING has the same data defin
 
 The list of programs that stop lacks those of T0682: see its Review 2.
 - 2026-12-26 21:05 pm: second review: code right; docs, user guide and one test to add. Sent to the author.
+
+### After review 2
+
+execution.md (three languages): the class after RETURNING counts for UCA030 and UCA032, not for arguments; no page tells which prototype counts for UCA032. New user guide docs/using/calls.md (en, zh, ja), linked from the three docs READMEs; its examples and messages run as a test: `examples_of_the_guide_on_calls_...` (micro_focus_prototypes.rs). New `classes_of_object_references_in_a_group_after_returning_...`; the object cases of UCA030 and UCA032 also at `unguaranteed`. Commands as above.
+- 2026-12-26 21:13 pm: last look at docs, guide and tests started.
+
+### Review 3
+
+2026-12-26 21:14 reviewer, patch of 21:12 (by reading, nothing compiled): **PASS**. The points of Review 2 are done: execution.md, the group test and the `unguaranteed` cases; the guide's sources and first five messages run as a test, and the code blocks of en, zh and ja are the same.
+
+Small, in docs/using/calls.md (en, zh, ja), can go with the fix of T0682:
+- The row of UCA031 quotes "has a program prototype in it"; for IS EXTERNAL the message says "has a call prototype in it". A user who searches for the text does not find it.
+- "With UCA030 accepted" does not say that the object is still checked when it comes back: if GETPET gives an Animal for D, the run ends there (if the classes are among the sources).
+- 2026-12-26 21:15 pm: PASS; waits for the EC2 round.

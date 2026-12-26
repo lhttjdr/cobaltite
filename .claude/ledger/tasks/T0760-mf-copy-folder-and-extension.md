@@ -1,13 +1,13 @@
 ---
 id: T0760
 title: Micro Focus - COPY "SUB/BOOK.cpy" (folder and extension in the text-name) seems not to be found
-state: running
+state: review
 priority: high
 owner: grammar-engineer
 size: S
 estimate_h: 0.6
-actual_min: 7
-progress: 70
+actual_min: 28
+progress: 90
 depends: [T0703]
 ---
 
@@ -18,25 +18,32 @@ Found by reading in T0703. HHBUCHCOMP0D allows such names. First prove it with a
 ## Time
 
 - 2026-12-26 20:24 → 20:26 (2 min) runtime-engineer
-- 2026-12-26 20:57 → (open) runtime-engineer
 - 2026-12-26 20:35 → 20:40 (5 min) runtime-engineer
+- 2026-12-26 20:57 → 21:18 (21 min) runtime-engineer, with the corrections of T0761
 
 ## Log
 
 - 2026-12-26 20:24 pm: created from the report of T0703.
 - 2026-12-26 20:40 runtime-engineer: coded, needs EC2. Nothing compiled or run, so the defect is shown by reading only: locate_from gave a name with an extension to by_name_in, which compares the whole text with the names of files in a folder. The new test covers it.
+- 2026-12-26 21:18 runtime-engineer: after the review; coded, needs EC2. Nothing compiled or run. cycomp of Object COBOL 4.1, Server Express 1.0, 2.0, 2.0.11 SP1, 2.2 SP1 and 5.0 found in the Wayback Machine: it settles the middle versions, so no registered point and UFI031 is free again.
 
 ## Result
 
 - Micro Focus: a name with a folder is found with its extension, or by COPYEXT without one, as a literal and under a library, for unix, windows and no platform. `/` parts folders everywhere, `\` on Windows only.
 - Also a defect: the period of a folder was taken for an extension, so `COPY "../copy/BOOK"` was not found.
-- It is looked for only in that folder (HHBUCHCOMP0D, all 28 editions; cycomp 6.6.1 and 6.6.2 of Server Express 4.0 SP2, where COBCPY has no effect), from the current folder of the compiler or that of the main source program (cycomp 6.6).
+- From Object COBOL 4.1 on it is looked for only in that folder (cycomp of Object COBOL 4.1 and Server Express 1.0 to 5.0: "only looks for the file in the directory specified in the COPY filename", COBCPY has no effect; HHBUCHCOMP0D, all 28 editions). Before it (MF:3.2, MF:1 to MF:9) then in COBCPY and the copybook paths (HP system-reference-1-45); where these two have different files it is refused. Net Express has no page and follows its neighbours. MF:10 stands for Object COBOL 4.1. In every version it is looked for from the current folder of the compiler or that of the main source program (cycomp 6.6).
 
-Programs which ran and are now refused: `COPY "SUB/BOOK"` without an extension which only a copybook path or COBCPY has (the message names the file); one of which the current folder and that of the program have different files; `\` without a platform.
+- FOLDCOPYNAME and FOLDCALLNAME without a value, or with another than UPPER or LOWER, are refused (the syntax of HRCDRHCDIR3G and 3F, and cyadir from Object COBOL 4.1 on, has no form without). The message of a missing copybook names FOLDCOPYNAME"LOWER".
+- The missing tests 1 to 9 of T0768; root README.md, zh and ja: GnuCOBOL looks in the current folder.
 
-Patch: patches/T0760.patch, on top of patches/T0703.patch (tree a2fc63e5 to 860c370a).
+Programs which ran and are now refused: `FOLDCOPYNAME` without a value or with a wrong one; from Object COBOL 4.1 on `COPY "SUB/BOOK"` without an extension which only a copybook path or COBCPY has (the message names the file); one of which the current folder and that of the program have different files; `\` without a platform.
 
-Tests to run: -p cobaltite-cobol, -p cobaltite-parser --test issues (new: micro_focus_copybook_names_with_folders_hhbuchcomp0d), -p cobaltite-backend, -p cobaltite-cli --test copybooks, -p cobaltite-rules --test manual_pages. Windows: parser.issues, cli.copybooks.
+Patch: patches/T0760.patch, on top of patches/T0703.patch (tree a4ddd8f6 to 97c2d4ac).
+
+Tests to run: -p cobaltite-cobol, -p cobaltite-parser --test issues (new: micro_focus_copybook_names_with_folders_hhbuchcomp0d, micro_focus_names_with_folders_and_cobcpy_hhbuchcomp0d), -p cobaltite-backend, -p cobaltite-cli --test copybooks (four new; one needs clang, grep Skipped), -p cobaltite-rules (--lib, --test mf_directives, --test manual_pages), -p cobaltite-grammars, -p cobaltite-interp --test micro_focus.
+Before the commit, on EC2: `COBALTITE_WRITE_OPTIONS_DUMP=1 cargo test -p cobaltite-rules --lib options::dump`, copy tests/options_dump/hashes.tsv back; only rows of FOLDCALLNAME and FOLDCOPYNAME may differ, two are new. Without it options_do_what_they_did fails.
+The six cycomp.htm are in reference/micro-focus/ of the main folder (not in git; rows and checksums in the patch), not yet in S3.
+ Windows: parser.issues, cli.copybooks.
 
 Open:
 
@@ -68,3 +75,14 @@ To fix:
 
 No finding: the refusal where the current folder and that of the program have different files (6.6 gives both readings), COPYSEARCH"RM", `\` without a platform, and the split of EitherOf into two searches. Other dialects are not touched.
 - 2026-12-26 20:57 pm: review RETURN; three points sent to the author.
+
+## Notes for others
+
+For docs/using/copybooks.md (T0768):
+
+- Message of a missing copybook: `Missing copybook custrec; looked for as CUSTREC, as names without quotation marks are converted to upper case with NOFOLDCOPYNAME, the default (HRLHLHCOMP02). For files in lower case set FOLDCOPYNAME"LOWER"; or write the name in quotation marks, in the letters of the file`
+- Name with a folder: `only … is there, which is not taken: a name with a folder is looked for only in that folder, not in the copybook paths or COBCPY (HHBUCHCOMP0D of 2.1 to 11.0; "Search Sequence" in cycomp of Object COBOL 4.1 and Server Express)`
+- "For versions before 2.1 see the details" becomes: before Object COBOL 4.1 (MF:3.2, MF:1 to MF:9) COBCPY and the copybook paths count too, after that folder; from it on they do not.
+- "`FOLDCOPYNAME` alone changes nothing" becomes: it is refused, `not supported: the option FOLDCOPYNAME, as it needs a value, FOLDCOPYNAME"UPPER" or FOLDCOPYNAME"LOWER" (HRCDRHCDIR3G)`.
+- 2026-12-26 21:18 pm: second review started; the choice for -I accepted; UFI031 is free again.
+- 2026-12-26 21:21 pm: paused by the user (token limit); agent stopped, work uncommitted in the worktree, may be ahead of the saved patch. Resume here.

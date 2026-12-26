@@ -1,7 +1,7 @@
 ---
 id: T0762
 title: Micro Focus - ASSIGN TO DISK, KEYBOARD or DISPLAY followed by a name is refused, though the keyword is then ignored
-state: review
+state: blocked
 blocked: needs EC2
 updated: 2026-12-26 21:09
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0721-printer-unix
@@ -62,3 +62,13 @@ Not checked: the format drawing for sort files, on which the refusal of a device
 - 2026-12-26 20:50 pm: review RETURN, sent. Decided by version: ignored where HRLHLHPDF209 says so, UFI029 where prdevc of the same version disagrees.
 - 2026-12-26 21:07 pm: second review started; user guide section asked for.
 - 2026-12-26 21:10 pm: user guide section ASSIGN written; join with T0759 at the merge; count the points in unspecified-behaviour.md once.
+
+2026-12-26 reviewer, second pass, T0762.patch of 21:09 on T0755.patch of 21:09, by reading: PASS. No compile error seen. T0755.patch changed too, only in docs/using/input/README.md (en, zh, ja: the section ASSIGN); that is read here as well.
+
+- UFI029: prdevc 15.2.3 of Server Express 2.2, 4.0 SP1, 5.0 and 5.1 has the same sentence, "KEYBOARD は、標準入力デバイスを行順編成の…", so the wider list is right. Level 10 stands for Object COBOL 4.1 and level 11 for Server Express 2.2. Tested at the default, measured and unguaranteed in the interpreter, at the default and unguaranteed in Java and compiled, and for every release in releases.rs.
+- Nearest version: right. All language references found say "ignored", and only prdevc speaks against it, so a version without prdevc has nothing against the word being ignored. For 13 and 14 there is a page after all: reuze-developer-6.0d/lr/lhpdf209.htm has the sentence. Name it in the docs in place of the inference.
+- Strict mode: enough. RM says it of the ASSIGN clause itself; ACU (p. 4-26, a data item; p. 5-11, rule 2 of qualification) and Fujitsu (p. 116; the same rule on p. 27) by a general rule with no exception for ASSIGN. IBM and Hitachi object, tested.
+- Guide: who is affected, message, what to set and an example, for UFI026 and UFI029, in three languages.
+- All 24 SHA256SUMS lines match the files.
+Small, not blocking: the comment of a_name_after_a_device_in_assign_hrlhlhpdf209 in crates/cobaltite-java/tests/micro_focus.rs still says the file "is line sequential with the last two (15.2.3 of prdevc)", against the test below it.
+- 2026-12-26 21:14 pm: second review PASS; waits for the EC2 round.

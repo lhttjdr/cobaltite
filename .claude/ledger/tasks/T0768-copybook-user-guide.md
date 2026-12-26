@@ -6,10 +6,10 @@ priority: high
 owner: docs-writer
 size: S
 estimate_h: 0.8
-actual_min: 8
+actual_min: 11
 started: 2026-12-26 21:00
-updated: 2026-12-26 21:08
-progress: 90
+updated: 2026-12-26 21:19
+progress: 95
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0768-copybook-guide
 branch: t0768-copybook-guide
 depends: [T0703, T0760, T0761]
@@ -36,6 +36,7 @@ Second part, read only: list where T0746 (pcbcfg.cfg under ORACLE_HOME), T0759 (
 ## Time
 
 - 2026-12-26 21:00 → 2026-12-26 21:08 docs-writer (8 min)
+- 2026-12-26 21:17 → 2026-12-26 21:19 docs-writer (3 min, start estimated from the request)
 
 ## Log
 
@@ -47,7 +48,7 @@ Second part, read only: list where T0746 (pcbcfg.cfg under ORACLE_HOME), T0759 (
 
 Pages docs/using/copybooks.md, docs/zh/…, docs/ja/… with links in the three docs/README.md and docs/using/input/README.md. Uncommitted; patch C:/Users/lhttjdr/.cobaltite/patches/T0768.patch, to be merged after T0703 and T0760. Written from the code of koopa-rs-t0703-windows as of 20:38. Links, anchors, CJK spacing and equal code blocks checked by script; no cargo test, no example of the page was run.
 
-Read again before the merge: "A name with a folder", as T0760 changes the rule for versions before 2.1 (the page sends these versions to sources.md). The zh and ja pages do not name the commit of the English yet.
+The page follows the staged T0760. zh and ja name no commit of the English, as sources.md does not: it is known only after the merge.
 
 Settings by command: check, lint, run, java, compile use one parser with the same dialect and directives (main.rs, session.rs); export, find and analyze take the project settings (cobaltite-project). Verified by reading.
 
@@ -76,3 +77,6 @@ Settings by command: check, lint, run, java, compile use one parser with the sam
 - README.md of the root, "Command line" (`-I`): says GnuCOBOL looks in the folder of the program and names compatibility/README.md; the code and sources.md have the current folder, and the section is in sources.md. Not in my claims.
 - docs/README.md, "7. Evidence", explains task ids in the docs ("a T with four digits"), against the rule of no task ids.
 - 2026-12-26 21:08 pm: read; good. Missing tests and the message without a value went to the author of T0760/T0761; adjust the page to the final T0760. Merge after T0703.
+- 2026-12-26 21:18 pm: page being adjusted to the final T0760.
+- 2026-12-26 21:19 docs-writer: page adjusted to the final T0760 in three languages (messages, FOLDCOPYNAME without a value refused, name with a folder by version, example copy/SUB/BOOK.cpy); T0768.patch refreshed. Blocked: merge after T0703 and T0760, tests on EC2.
+- 2026-12-26 21:19 pm: page final; no English commit in zh and ja; merge after T0703/T0760. The example SUB/BOOK needs a test in the round.
