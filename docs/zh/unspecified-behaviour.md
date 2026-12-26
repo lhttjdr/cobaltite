@@ -299,6 +299,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDI067` | `unspecified.directives.numproc` | unknown | MF | refuse |
 | `UDI068` | `unspecified.directives.signfixup` | unknown | MF | refuse |
 | `UDI069` | `unspecified.directives.basis-before-5` | unknown | MF | refuse, unguaranteed |
+| `UDI070` | `unspecified.directives.mf-without-level` | unknown | MF | refuse, unguaranteed |
+| `UDI071` | `unspecified.directives.initialize-pointers-level-14` | unknown | MF | refuse, unguaranteed |
+| `UDI072` | `unspecified.directives.initialize-objects-up-to-level-11` | unknown | MF | refuse, unguaranteed |
 | `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
@@ -309,6 +312,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT049` | `unspecified.data.display-signed-comp-unpacked-mf` | unknown | MF | refuse |
 | `UDT050` | `unspecified.data.sync-filler-in-group-rm` | unknown | RM | refuse |
 | `UDT051` | `unspecified.data.sync-boundary-of-16-bytes-mf` | unknown | MF | refuse |
+| `UDT052` | `unspecified.data.bit-table-occurrences-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT054` | `unspecified.data.aligned-mf` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
@@ -653,6 +658,15 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UDI067` 和 `UDI068`：NUMPROC（GUID-BF6AE898）和 SIGN-FIXUP（HRCDRHCDIR98），其页面称之为部分兼容和有限的模拟。
   - 不是点的：其他数的 SYMBSTART 按页面对参数的定义 "the number to use"（HRCDRHCDIR6W）接受，只有大于 255 的数被拒绝，这是 Cobaltite 的限制；AUTOCLOSE 仍是 Cobaltite 的限制（上面的 `UDI060`）。清单行 `UNC014` 即 `UDI062`。
   - 测试：`more_directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir53_hrcdrhcdir2i_hrcdrhcdir4u_guid_bf6ae898`（`crates/cobaltite-interp/tests/micro_focus_defaults.rs`）、`perform_types` 和 `symbolic_characters_from_zero_hrcdrhcdir6w`（`crates/cobaltite-interp/tests/micro_focus.rs`）、`micro_focus_directives_which_stay_refused` 和 `micro_focus_dbspace_mixed_hrcdrhcdir2j`（`crates/cobaltite-rules/src/options.rs`）。
+- `UDI070`（MF）：不带级别的 `MF`、`MFLEVEL` 或 `LANGLEVEL` 位于另一个级别、`DBCS` 或 `DBSPACE` 之后时设置什么。页面列出这种形式，但没有说明（HRCDRHCDIR4E，[证据](evidence/micro-focus.md#mf-without-level)）。
+  - 默认拒绝；`measured` 也拒绝，因为 MF 没有可实测的来源。单独的 `MF`、在 `NOMF` 之后或在该版本自身级别之后的 `MF` 不改变任何内容，予以接受。
+  - `unguaranteed` 设置该版本的级别及其 `DBCS"3"` 和 `DBSPACE`，并给出警告。
+  - 级别 10 和 11 的产品不在此列，在那里它设置 `MF"10"`（cyadir）。
+- `UDI071`（MF）：使用级别 13 和 14 的产品时，`INITIALIZE` 是否设置指针和对象引用。级别 14 的手册不一致：REUZE Developer 6.0d 设置它们（lhpdf90b），Studio Enterprise Edition 6.0 for UNIX 在 MF15 以下保持不变（HRLHLHPDF90B，[证据](evidence/micro-focus.md#mf-level-effects)）。
+  - 默认拒绝；`measured` 也拒绝，因为 MF 没有可实测的来源。数据项本身或含有它的组都在执行任何内容之前被拒绝。`REPLACING` 只针对其他类别时不拒绝。
+  - `unguaranteed` 把它们设为 `NULL` 并给出警告，与级别 12 相同。
+- `UDI072`（MF）：使用级别 11 及以下的产品时，`INITIALIZE` 是否设置对象引用。其页面说索引和指针数据项不受影响，没有提到对象引用（lrpdf9）。
+  - 在同样的位置，默认和 `measured` 都拒绝。`unguaranteed` 像指针一样保持它们不变，并给出警告。
 - `UAR002` 到 `UAR007` 和 `UAR012`（台账 T0361，MF）：Visual COBOL 没有页面说明其结果的算术和 DISPLAY 位置。它们都没有可采用的值，所以所有级别都在降低程序时拒绝，什么都不执行；`measured` 拒绝，因为 MF 没有可测量的来源。
   - `UAR002`：DISPLAY 带符号或小数位的数字文字（HRLHLHPDF402、HRLHLHCLANU014F002）。
   - `UAR003`：COMP2"DECIMAL" 和 SIGN"VAX" 下的 COMP-2（GUID-01D331BD；ACUCOBOL-GT 8.1.3 参考手册 5-70）。
@@ -681,6 +695,14 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 每次出现的长度为奇数、且其中有带 `SYNCHRONIZED` 的数据项的表。
   - 重定义位于奇数地址的数据项，且开头带 `SYNCHRONIZED`。
 - `UDT051`（台账 T0596，MF）：使用 `IBMCOMP` 时，`SYNCHRONIZED` 把字为 16 字节（n 为 9 到 16）的 `BINARY (n)` 等数据项、19 位及以上的 `COMP` 和 `COMP-5`，以及 `X(9)` 到 `X(16)` 的 `COMP-5` 放在什么边界上。页面给出的边界是 2、4 和 8 字节（HRLHLHCLANU935、HRLHLHCLANU937、HRCDRHCDIR83）。没有记录值，所以每个级别都在执行任何内容之前拒绝。
+- `UDT052`（MF）：由位数据项或位组构成的表，若一次出现不是整字节，或第一次出现不从字节开始，各次出现从哪里开始。“Aligning Bit Data Items”（HHPFCHPERF1K）没有提到 `OCCURS`（[证据](evidence/micro-focus.md#mf-bit-items)）。
+  - 默认拒绝：`check` 报告错误，该表、其记录中在它之后的数据项以及包含它的组都没有位置。`measured` 拒绝，因为 MF 没有可实测的来源。
+  - `unguaranteed` 让每次出现从前一次之后的下一个位开始，并给出警告。这样表之后的数据项就有了位置；若各次出现不从字节开始，表本身没有可显示的位置。
+  - 从字节开始的 `PIC 1(8) BIT OCCURS 3` 不受影响。`run`、`java` 和 `compile` 在每个级别都拒绝位数据项。
+- `UDT054`（MF）：带 `ALIGNED` 的位数据项或位组，若没有该子句就不是从字节开始的整字节，它从哪里开始。“Aligning Bit Data Items”（HHPFCHPERF1K）提到该子句，但没有页面描述它（[证据](evidence/micro-focus.md#mf-bit-items)）。
+  - 默认拒绝：`check` 报告错误，该数据项、其记录中在它之后的数据项以及包含它的组都没有位置。`measured` 拒绝，因为 MF 没有可实测的来源。
+  - `unguaranteed` 让它从下一个空闲字节的第一个位开始，并给出警告：表的每次出现如此，第一个数据项带该子句的位组也如此。
+  - 在任何级别都没有位置的：重定义了不从字节开始的数据项的此类数据项，以及各次出现不从字节开始的表中的 `ALIGNED`。
 - `UNC020`（台账 T0431，MF）：`FUNCTION LENGTH` 对 DBCS 字面量（`DBCS` 下的 `G"..."`、`N"..."`）或 NCHAR 字面量（`NCHAR` 下的 `N"..."`，以及到级别 15 为止只含 DBCS 字符的带引号字面量）给出什么。各级别 `LENGTH` 的 Returned Values 只提到 "alphanumeric literal" 和 "national literal"（HRLHLHPDF70O、lhpdf70o.htm），所以没有页面说明（[证据](evidence/README.md#length-nchar-t0443)）。
   - 默认拒绝。`unguaranteed` 按字符计数，与同一类别的数据项相同，并给出警告；`measured` 拒绝，因为 MF 没有可实测的来源。测试 `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ 开发版队列管理器是允许的来源，但还没有实测，所以 `measured` 仍然拒绝。

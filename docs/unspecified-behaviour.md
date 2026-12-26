@@ -299,6 +299,9 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDI067` | `unspecified.directives.numproc` | unknown | MF | refuse |
 | `UDI068` | `unspecified.directives.signfixup` | unknown | MF | refuse |
 | `UDI069` | `unspecified.directives.basis-before-5` | unknown | MF | refuse, unguaranteed |
+| `UDI070` | `unspecified.directives.mf-without-level` | unknown | MF | refuse, unguaranteed |
+| `UDI071` | `unspecified.directives.initialize-pointers-level-14` | unknown | MF | refuse, unguaranteed |
+| `UDI072` | `unspecified.directives.initialize-objects-up-to-level-11` | unknown | MF | refuse, unguaranteed |
 | `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
@@ -309,6 +312,8 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDT049` | `unspecified.data.display-signed-comp-unpacked-mf` | unknown | MF | refuse |
 | `UDT050` | `unspecified.data.sync-filler-in-group-rm` | unknown | RM | refuse |
 | `UDT051` | `unspecified.data.sync-boundary-of-16-bytes-mf` | unknown | MF | refuse |
+| `UDT052` | `unspecified.data.bit-table-occurrences-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT054` | `unspecified.data.aligned-mf` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
@@ -653,6 +658,15 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `UDI067` and `UDI068`: NUMPROC (GUID-BF6AE898) and SIGN-FIXUP (HRCDRHCDIR98), which their pages call partly compatible and a limited emulation.
   - Not points: SYMBSTART with another number is taken as its page defines the parameter, "the number to use" (HRCDRHCDIR6W), and only a number above 255 is refused, a limit of Cobaltite; AUTOCLOSE stays a limit of Cobaltite (`UDI060` above). The inventory row `UNC014` is `UDI062`.
   - Tests: `more_directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir53_hrcdrhcdir2i_hrcdrhcdir4u_guid_bf6ae898` (`crates/cobaltite-interp/tests/micro_focus_defaults.rs`), `perform_types` and `symbolic_characters_from_zero_hrcdrhcdir6w` (`crates/cobaltite-interp/tests/micro_focus.rs`), `micro_focus_directives_which_stay_refused` and `micro_focus_dbspace_mixed_hrcdrhcdir2j` (`crates/cobaltite-rules/src/options.rs`).
+- `UDI070` (MF): what `MF`, `MFLEVEL` or `LANGLEVEL` without a level sets after another level, `DBCS` or `DBSPACE`. The page shows the form and does not tell it (HRCDRHCDIR4E, [evidence](evidence/micro-focus.md#mf-without-level)).
+  - Refused by default, and by `measured`, as no source may be measured for MF. `MF` alone, after `NOMF` or after the level of the release changes nothing and is taken.
+  - `unguaranteed` sets the level of the release with its `DBCS"3"` and `DBSPACE`, with a warning.
+  - Not with the products of the levels 10 and 11, where it sets `MF"10"` (cyadir).
+- `UDI071` (MF): whether `INITIALIZE` sets pointers and object references with the products of the levels 13 and 14. The books of level 14 do not agree: REUZE Developer 6.0d sets them (lhpdf90b), Studio Enterprise Edition 6.0 for UNIX leaves them below MF15 (HRLHLHPDF90B, [evidence](evidence/micro-focus.md#mf-level-effects)).
+  - Refused by default, and by `measured`, as no source may be measured for MF, for an item or a group with one, before anything runs. Not with `REPLACING` of other categories.
+  - `unguaranteed` sets them to `NULL`, with a warning, as level 12 does.
+- `UDI072` (MF): whether `INITIALIZE` sets object references with the products up to level 11, whose page names index and pointer items as not affected and not object references (lrpdf9).
+  - Refused by default and by `measured` in the same places. `unguaranteed` leaves them as they are, with a warning, as the pointers.
 - `UAR002` to `UAR007` and `UAR012` (ledger T0361, MF): places of arithmetic and DISPLAY whose result no page of Visual COBOL tells. None has a value to take, so every level refuses them, when the program is lowered, before anything runs; `measured` refuses, as no source may be measured for MF.
   - `UAR002`: DISPLAY of a numeric literal with a sign or decimal places (HRLHLHPDF402, HRLHLHCLANU014F002).
   - `UAR003`: COMP-2 with COMP2"DECIMAL" and SIGN"VAX" (GUID-01D331BD; 5-70 of the Reference Manual of ACUCOBOL-GT 8.1.3).
@@ -681,6 +695,14 @@ The points in the registry now, with the levels that can accept them. A test kee
   - A table whose occurrences have an odd length and an item with `SYNCHRONIZED` in them.
   - A redefinition of an item at an odd address, with `SYNCHRONIZED` at its start.
 - `UDT051` (ledger T0596, MF): the boundary on which `SYNCHRONIZED` puts an item of `BINARY (n)` and the like whose word is of 16 bytes (n from 9 to 16), of `COMP` and `COMP-5` with 19 digits or more, and of `COMP-5` with `X(9)` to `X(16)`, with `IBMCOMP`. The boundaries which the pages name are of 2, 4 and 8 bytes (HRLHLHCLANU935, HRLHLHCLANU937, HRCDRHCDIR83). Refused before anything runs, at every level, as no value is recorded.
+- `UDT052` (MF): where the occurrences of a table of bit data items or bit groups start, if an occurrence is not of whole bytes or the first does not start at a byte. "Aligning Bit Data Items" (HHPFCHPERF1K) does not name `OCCURS` ([evidence](evidence/micro-focus.md#mf-bit-items)).
+  - Refused by default: `check` reports an error, and neither the table, nor what follows it in its record, nor the groups around it have a place. `measured` refuses, as no source may be measured for MF.
+  - `unguaranteed` lets each occurrence start at the bit after the one before, with a warning. So the items after the table have a place; the table has none to show where its occurrences do not start at a byte.
+  - `PIC 1(8) BIT OCCURS 3` from a byte on is not concerned. `run`, `java` and `compile` refuse bit data items at every level.
+- `UDT054` (MF): where a bit data item or bit group with `ALIGNED` starts, if it would not be of whole bytes from a byte on without the clause. "Aligning Bit Data Items" (HHPFCHPERF1K) names the clause, and no page describes it ([evidence](evidence/micro-focus.md#mf-bit-items)).
+  - Refused by default: `check` reports an error, and neither the item, nor what follows it in its record, nor the groups around it have a place. `measured` refuses, as no source may be measured for MF.
+  - `unguaranteed` starts it at the first bit of the next free byte, with a warning: each occurrence of a table, and also a bit group whose first item has the clause.
+  - Not placed at any level: such an item which redefines one that does not start at a byte, and `ALIGNED` in a table whose occurrences do not start at a byte.
 - `UNC020` (ledger T0431, MF): what `FUNCTION LENGTH` gives for a DBCS literal (`G"..."`, `N"..."` under `DBCS`) or an NCHAR literal (`N"..."` under `NCHAR`, and up to level 15 a quoted literal of DBCS characters only). The Returned Values of `LENGTH` name only an "alphanumeric literal" and a "national literal" at every level (HRLHLHPDF70O, lhpdf70o.htm), so no page settles it ([evidence](evidence/README.md#length-nchar-t0443)).
   - Refused by default. `unguaranteed` counts characters, as for an item of the same class, with a warning; `measured` refuses, as no source may be measured for MF. Test `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`.
 - `UMQ001`: the IBM MQ developer queue manager is an allowed source, but nothing is measured yet, so `measured` still refuses.

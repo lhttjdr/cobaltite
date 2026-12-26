@@ -151,15 +151,18 @@ impl Lowerer<'_> {
                 _ => return unsupported(&n),
             }
         }
-        // For Micro Focus pointers are set from MF15 on, which DIALECT"MF" is, with the
-        // directive INITPTR, its default; with NOINITPTR they are left as they are
-        // (HRLHLHPDF90B and the page INITPTR).
-        let sets_pointers = !is_mf || self.program.settings.initializes_pointers;
+        // For Micro Focus the level and INITPTR tell whether pointers are set (HRLHLHPDF90B, GUID-71314EC2).
+        let sets_pointers = !is_mf || self.program.settings.initializes_pointers();
         let is_fast = is_mf && self.program.settings.fast_init;
+        // Whether pointers and object references get a value here at all: not with REPLACING of other categories.
+        let (asks_pointers, asks_objects) = (is_mf && (replacing.is_none() || !addresses.is_empty()), is_mf && (replacing.is_none() || objects.is_some()));
         for t in targets {
             if let Some(p) = self.pointer_target(&t)? {
                 if self.rules.pointers == Pointers::Ibm {
                     return error(&t, format!("INITIALIZE cannot be used for {}, which is a pointer", p.name));
+                }
+                if let Err(why) = self.program.settings.initialize_asks(&p.name, asks_pointers, false) {
+                    return error(&t, why);
                 }
                 if !sets_pointers {
                     continue;
@@ -178,6 +181,9 @@ impl Lowerer<'_> {
             if let Some(p) = self.object_target(&t)? {
                 if !has_objects {
                     return error(&t, format!("INITIALIZE cannot be used for {}, which is an object reference", p.name));
+                }
+                if let Err(why) = self.program.settings.initialize_asks(&p.name, false, asks_objects) {
+                    return error(&t, why);
                 }
                 match (&replacing, &objects) {
                     _ if !sets_pointers => {}
@@ -198,6 +204,10 @@ impl Lowerer<'_> {
                 place.part.is_none() && item.renames.is_none() && item.usage != Usage::Index
             });
             let Some(item) = item else { return unsupported(&t) };
+            if is_mf {
+                let (pointers, objects) = self.owner(&place).addresses_in(item);
+                self.program.settings.initialize_asks(&place.name, asks_pointers && pointers, asks_objects && objects).or_else(|why| error(&t, why))?;
+            }
             if is_fast {
                 self.spread_first_elements(&place, item, s)?;
             }
@@ -402,6 +412,14 @@ impl Lowerer<'_> {
             }
         }
         Ok(())
+    }
+
+    /// Whether INITIALIZE of a group comes to a pointer in it, and to an object reference.
+    fn addresses_in(&self, id: ItemId) -> (bool, bool) {
+        let item = &self.program.items[id];
+        let own = (self.pointer_usage(&item.usage).is_some() && !item.is_group(), item.usage == Usage::ObjectReference && !item.is_group());
+        let children = item.children.iter().filter(|&&c| self.is_initialized(c, true));
+        children.map(|&c| self.addresses_in(c)).fold(own, |a, b| (a.0 || b.0, a.1 || b.1))
     }
 
     /// Whether INITIALIZE of a group is also for this item in it. Pointers are left out for IBM,

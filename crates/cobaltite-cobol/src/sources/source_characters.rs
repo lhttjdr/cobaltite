@@ -29,12 +29,14 @@ pub struct Characters {
     pub converts_spaces: bool,
     /// DBSPACE: the double-byte space is that of the system, not two single-byte spaces.
     pub dbcs_space: bool,
+    /// A directive has turned DBSPACE on or off, so that it is no longer the default.
+    pub dbcs_space_given: bool,
 }
 
 /// The characters as they are.
 impl Default for Characters {
     fn default() -> Characters {
-        Characters { ends_at_1a: Some(false), null_escapes: false, tabs: Tabs::default(), converts_spaces: false, dbcs_space: true }
+        Characters { ends_at_1a: Some(false), null_escapes: false, tabs: Tabs::default(), converts_spaces: false, dbcs_space: true, dbcs_space_given: false }
     }
 }
 

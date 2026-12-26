@@ -1,4 +1,4 @@
-//! The examples of the user guide on ASSIGN (docs/using/input/README.md; the same ones in the three languages): each COBOL
+//! The examples of the user guide on ASSIGN and on the level of Micro Focus (docs/using/input/README.md; the same ones in the three languages): each COBOL
 //! text, `cobaltite.toml` and command is run as it is there, and the messages quoted are those of the program.
 
 use std::path::PathBuf;
@@ -104,6 +104,34 @@ impl Drop for Folder {
 }
 
 const FIRST: &str = "       IDENTIFICATION DIVISION.\n";
+
+/// LANGLEVEL"10" cuts data names to 30 characters (HRCDRHCDIR4E), so a longer one is refused, from $SET and from the project;
+/// with "11" in the project the program runs. With Object COBOL 4.1 the name is refused with and without the level (lrclan), and
+/// with `MF:14` INITIALIZE of a pointer, the point UDI071, which can be accepted (lhpdf90b, HRLHLHPDF90B).
+#[test]
+fn level_of_micro_focus_hrcdrhcdir4e() {
+    let all = examples(["The level: LANGLEVEL, MFLEVEL and MF", "级别：LANGLEVEL、MFLEVEL 和 MF", "レベル：LANGLEVEL、MFLEVEL、MF"]);
+    let (sources, texts, projects) = (of(&all, "cobol"), of(&all, ""), of(&all, "toml"));
+    let ([source, pointer], [command, message, old, old_message, at_14, pointer_message, accepting], [project]) = (&sources[..], &texts[..], &projects[..]) else {
+        panic!("{all:?}")
+    };
+    let folder = Folder::new("level");
+    folder.write("PROG.cbl", source);
+    folder.refuses(command, message);
+    let by_project = "cobaltite run --project . PROG.cbl";
+    folder.write("PROG.cbl", source.split_once('\n').unwrap().1);
+    folder.refuses(old, old_message);
+    folder.write("cobaltite.toml", &project.replace("\"11\"", "\"10\""));
+    folder.refuses(by_project, message);
+    folder.write("cobaltite.toml", project);
+    let (code, errors, made) = folder.run(by_project);
+    assert_eq!((code, errors.contains("not supported"), made.len()), (Some(0), false, 0), "{errors}");
+    std::fs::remove_file(folder.0.join("cobaltite.toml")).unwrap();
+    folder.write("PROG.cbl", pointer);
+    folder.refuses(at_14, pointer_message);
+    let (code, errors, made) = folder.run(accepting);
+    assert_eq!((code, errors.contains("UDI071"), errors.contains("not supported"), made.len()), (Some(0), true, false, 0), "{errors}");
+}
 
 /// Of several names the first is the file (HRLHLHPDF209); a qualified name with ASSIGN"EXTERNAL" (HRCDRHCDIR1D) is the point
 /// UFI026, and $SET ASSIGN"DYNAMIC" before the program overrides the directive of `cobaltite.toml`.

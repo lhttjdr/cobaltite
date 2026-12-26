@@ -322,6 +322,16 @@
 - Micro Focus の `DPC-IN-SUBSCRIPT`（HRCDRHCDIRCG）：`DECIMAL-POINT IS COMMA` のとき、`A(1,2)` のように添字の中の数字の間にあるコンマは小数点になります。その場合、添字は拒否されます。コンマの横に空白があれば、`A(1, 2)` のように区切り記号になります。
 - Micro Focus の `DPC-IN-DATA`（Visual COBOL 11.0 の GUID-CBAA6E54）：`DECIMAL-POINT IS COMMA` のとき、デフォルトの `"XML"` では `XML GENERATE` が、`"JSON"` では `JSON GENERATE` が、`"ALL"` では両方が、数値の小数点をコンマで書きます。`NODPC-IN-DATA` ではどちらもそうしません。IBM では `JSON GENERATE` はこの句に「かかわらず」ピリオドを書き（Enterprise COBOL 6.4 の Language Reference）、`XML GENERATE` の小数のある数値は拒否したままです。
 - Micro Focus の `NOMF`（HRCDRHCDIR4E）：30 文字を超える名前は拒否されます。そのページは `LANGLEVEL"10"` 以下でデータ名を 30 文字に切り詰めるとしていますが、`NOLANGLEVEL` がどのレベルかは述べていないからです。
+- Micro Focus の `LANGLEVEL"n"`、`MFLEVEL"n"`、`MF"n"`（HRCDRHCDIR4E）：1 からそのリリースのレベルまで、すべてのレベルを受け付けます。
+  - 予約語を選びます。`"7"` は `DBCS"2"` を、それより上のレベルは `DBCS"3"` と `DBSPACE` を設定します。`"7"` までは `NODBSPACE` が既定で（HRCDRHCDIR2J）、前後どちらにあっても `DBSPACE` を決める指令が優先します。
+  - `"10"` までは、30 文字を超えるデータ名を拒否します。ページがそれを切り詰めるとしているからです。レベル 11 の製品は除きます。そのページにこの記述はなく（cyadir）、語は 31 文字まで許されます（lrclan）。
+  - レベル 10 までの製品では、どの指令があっても、30 文字を超える名前を拒否します。ファイルや手続きの名前も同じです。語は "not more than 30 characters" です（Object COBOL 4.1 の lrclan）。
+  - `INITIALIZE` がポインタとオブジェクト参照を `NULL` にするのは、`"15"` 以上のとき、または `INITPTR` があるときだけです（[execution](execution.md)）。
+  - 字類条件 `ALPHABETIC` は変えません。既定の `ANS85` では小文字も英字です（HRCDRHCDIR18、cyadir）。小文字を受け付けないのは `--dialect MF:1` と `MF:2` だけです。`MF"3"` がそれを加えたからです（COBOL for UNIX for HP MPE/iX の compatibility-guide-90）。
+  - レベルなし：レベル 10 と 11 の製品では、予約語と `DBSPACE` も含めて `MF"10"` です（cyadir）。ほかの製品では、変えうるレベル、`DBCS`、`DBSPACE` の後にあれば拒否します（[UDI070](../../unspecified-behaviour.md#登録済みの点)）。
+  - 一覧に `MF` か `NOMF` がある `DIALECT` は、その前のレベルに取って代わります。
+  - 拒否するもの：リリースのレベルでない数、レベル 10 と 11 での `"11"`（`EARLY-RELEASE` が必要なため。Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1 の cyadir）、指令の手引きが見つからなかった Net Express 3.0 と 3.1 での `"11"`、最初のコード行より後の指令。
+  - テスト：`micro_focus_levels_hrcdrhcdir4e_hrcdrhcdir2j`、`micro_focus_without_a_level_cyadir_hrcdrhcdir4e`、`micro_focus_pointers_by_level_hrlhlhpdf90b_guid_71314ec2`（cobaltite-rules）、`levels_of_micro_focus_hrcdrhcdir4e`（cobaltite-interp、cobaltite-java）。設定のしかた：[input](../../using/input/README.md#レベルlanglevelmflevelmf)。
 - Micro Focus の `FOLD-CALL-NAME"UPPER"`（HRCDRHCDIR3F）：`CALL` と `CANCEL` が使う名前は大文字になります。`CASE` がない場合にもそうなるからです。`FOLD-CALL-NAME"LOWER"` は `CALL`、`CANCEL`、`ENTRY`、`PROGRAM-ID` の名前を小文字にします（規則 `run.program-names = "lower-case"`）。そのため、これがあるプログラムとないプログラムは、ファイル名が大文字と小文字を区別するシステムと同じく、名前で互いを見つけられません。`CASE` とともに指定された場合はどちらも拒否されます。
 - Micro Focus の `MFCOMMENT` と `NOMFCOMMENT`（HRCDRHCDIR4F）はどこにでも指定できます：そこ以降、1 桁目が `*` の行はコメント行になるか、ならないかが変わります。`SOURCEFORMAT"FREE"` は `NOMFCOMMENT` を設定します。1 桁目が空白より小さい制御文字の行もコメント行です（Visual COBOL 8.0 の HRLHLHINTR01U905 と HRLHLHCPRO01U979 の一連番号、および Net Express 3.0 から 4.0 と Server Express 2.0 の `lrintr` と `lrcpro`）。ほかの方言は変わりません（テスト `control_characters_by_sequence_numbers`）。
   - 1 桁目のタブは、既定の `SOURCETABSTOP`（HRCDRHCDIRCE）によって先にタブ位置まで展開されるため、その行はプログラムテキストで、そのタブ位置から始まります。`NO-SOURCETABSTOP` のときは、タブは空白より小さい 1 文字のままで、その行はコメント行です。

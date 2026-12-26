@@ -1108,7 +1108,7 @@ NOBWZSTAR は PICTURE に `*` がある項目の `BLANK WHEN ZERO` を拒否し�
 | --- | --- | --- |
 | 13 ～ 15、レベル 12 だけの指定、Net Express 5.1 | Server Express 5.1、5.1 WrapPack 2、Net Express 5.1 WrapPack 1、REUZE Developer 6.0d の rhcdirb7（MF）と rhcdirb0（ANS85） | Enterprise Developer 2.1 の一覧（HRCDRHCDIRB7、B0）と一字一句同じ |
 | 12：Net Express 4.0、5.0、Server Express 4.0 SP1、4.0 SP2、5.0 | Server Express 4.0、4.0 SP2、5.0 と Net Express 5.0 の rhcdirb7、rhcdirb0 | 同じ一覧に `NOAMODE` があり、`COMP5-BYTE-ORDER"NATIVE"`（MF）と `DPC-IN-SUBSCRIPT`（ANS85）がない |
-| 11：Server Express 2.0、2.2 | Server Express 2.0 と 2.2 SP1 の cyadir | 設定する内容のために拒否：`NOAPOST`（MF）、`CURRENT-DATE"MMDDYYYY"`（ANS85） |
+| 11：Server Express 2.0、2.2 | Server Express 2.0 と 2.2 SP1 の cyadir | MF は何も変えない（`NOAPOST` は一覧にもある `QUOTE` のこと。`MF"11"` は下記）、ANS85 は `CURRENT-DATE"MMDDYYYY"` のために拒否 |
 | 11：Net Express 3.0、3.1 | ここにない | 拒否 |
 | 10 以下 | Object COBOL 4.1 の cyadir に `DIALECT` がない | 拒否 |
 
@@ -1118,6 +1118,9 @@ NOBWZSTAR は PICTURE に `*` がある項目の `BLANK WHEN ZERO` を拒否し�
 - Server Express 5.1 で `COMP5-BYTE-ORDER`（`rhcdircd`、既定値 `NATIVE`）と `DPC-IN-SUBSCRIPT`（`rhcdircg`）が加わりました。5.1 の一覧にはあり、4.0 ～ 5.0 の一覧にはありません。
 - レベル 13 ～ 15 には自分の本がありません。レベル 12（5.1）、レベル 16（2.1）、REUZE Developer 6.0d（予約語は MF14 まで）の一覧が同じなので、それを採ります。
 - レベル 11 の cyadir（Server Express 2.0.11 SP1 と 2.2 SP1）：MF は 66 項目で、`MF"11"`、`NOAPOST`、`SEG`、`NOCOMP`、`TERMPAGE`、`NATIVE"ASCII"`、`SIGN"ASCII"` を含みます。ANS85 は 77 項目で、`CURRENT-DATE"MMDDYYYY"` と `NODBCSOSSI` を含みます。Server Express 2.0 は両方の一覧に `NOAMODE` が、ANS85 に `NESTCALL` があります。
+- この一覧の `MF"11"` は、同じ本の `MF` のページと矛盾します。既定値は `MF"10"` で、`MF"11"` は Early Release の構文の予約語を加え、"It is not possible to set MF"11" unless EARLY-RELEASE has already been set" とありますが、一覧は `EARLY-RELEASE` を設定しません。コンパイラがどちらに従うかを述べたページはありません。ここではプログラムに違いは出ません：
+  - 指令があってもなくても、Cobaltite はこれらの製品をレベル 11 の予約語で読みます。
+  - `MF"11"` が設定する `DBCS"3"` と `DBSPACE` も一覧にあります。
 - Server Express 4.0 SP2、5.0、5.1 の日本語の cyadir は 2.2 SP1 の表を繰り返しています。その `MF` のページはレベル 11 で終わり既定値は `MF"10"` で、同じ製品のレベル 12 のヘルプと矛盾するので従いません。
 - Server Express 5.0 の英語のヘルプ（Wayback のコピー）と Net Express 5.0 WrapPack 3 の MF には `NOIBMCOMP5` もあります。amc の Server Express 5.0 のヘルプと `nx50` の Wayback のコピーにはありません。四つのページはどれも "Copyright (C) 2006" で、どの更新で加わったかは書かれていません。コードは amc のヘルプと `nx50` に従います。加わった時期を示すページがあれば変わりえます。
 - レベル 12 のページの `PERFORM-TYPE`（`rhcdir53`）と `RECMODE`（`rhcdir5h`）：
@@ -1390,3 +1393,43 @@ COBOL と Visual COBOL の 2.3 とその更新は、指令なしで 38 桁まで
   - 2.1 から 3.0：1 から 8 バイトで、2、4、7、9、12、14、16、18 桁と同じ。同じ版の HRLHLHCLANU943 の 16 個の x とは合いません。条件を書いているほうのページに従います。
   - 4.0 から：1 から 16 バイトですが、桁数は "... 16, 18, 19, 21, 24, 26, 28, 31, 33, 36 or 38" と 17 個あります。HRLHLHCLANU935 では 18 桁も 19 桁も 8 バイトなので、9 バイトは 21 桁です。
 - 記述がなく拒否するもの：`IBMCOMP` で 8 バイトを超える `SYNCHRONIZED` の境界（[UDT051](README.md)）。
+
+<a id="mf-bit-items"></a>
+## Micro Focus：ビット項目とその位置
+
+`USAGE BIT` と `GROUP-USAGE BIT` はレベル 14 からのマニュアルにあり、ビットの位置は 1 つのページが説明しています。
+
+- どの版か：REUZE Developer 6.0d（レベル 14）の `lhpdf40q`、`lhpdf40g`、`lhpdf40v`、2.1 から 12.0 の HRLHLHPDF40Q、HRLHLHPDF40G、HRLHLHPDF40V。Server Express と Net Express 5.x の同じページにはどちらの句もありません。
+- 整列、「ビット データ項目の整列」（日本語版 4.0 から 11.0 の HHPFCHPERF1K。ほかの版のページもこれを挙げますが、ここにある 2.1 から 3.0 と REUZE Developer の写しにはありません）：
+  - 同じレベルのビット項目またはビット グループの直後の基本ビット項目またはビット グループは、次のビットから始まります。
+  - レベル 1 と 77 のものは、バイトの最初のビットから始まります。
+  - 境界が必要な次の項目の前と、英数字レコードの終わりには、埋め草のビットが入ります。
+  - `SYNCHRONIZED` は、どのビット項目の整列も変えません。
+- 表：各出現がどこから始まるかを述べたページはないので、登録項目 [UDT052](../unspecified-behaviour.md#登録済みの点) です。調べた箇所：
+  - HHPFCHPERF1K と、その英語の原文である Visual COBOL 9.0 の hyh1743705792303："of the same level" のビット項目またはビット グループの後は "at the next bit position"。`OCCURS` には触れていません。
+  - Boolean Data Items (Known Issues)、すなわち Enterprise Developer 2.1 から 4.0 と 11.0、Visual COBOL 5.0、8.0、11.0 の GUID-653C3E8B と、Enterprise Developer 11.0 と 12.0 の xyt1742952328168：添字付きのブール項目があること、`ODOSLIDE` では可変長の表の後にブール項目を置けないこと（HRCDRHCDIR4N も同じ）、ビット グループも最大 64 桁であることを述べますが、各出現の開始位置は述べていません。
+  - 2.1、11.0、12.0 の HRLHLHPDF402 と REUZE Developer 6.0d の `lhpdf402`：形式には `OCCURS` と `GROUP-USAGE BIT` の両方がありますが、併用の規則はありません。REUZE Developer 6.0d と Net Express 6.0 の `OCCURS`、`USAGE`、`GROUP-USAGE` のほかのページ（`lhclan`、`lhpdf40q`、`lhpdf40v`、`lhpdf90b`、`lhpdf910`）：記述なし。
+  - 英語、日本語、中国語でのウェブ検索（Bing、Google、DuckDuckGo、Yahoo! JAPAN）：上のページだけです。
+  - ISO/IEC 1989（Micro Focus の根拠にはなりません）：2009 年の草案の 8.5.1.5.3 は同じ規則で、`OCCURS` はありません。13.18.1 の規則 2 は "An ALIGNED clause specified for a multiple-occurrence data item applies to each occurrence of that item" です。したがって句がなければ各出現は次のビットから始まり、`unguaranteed` はそのようにします。
+- `ALIGNED`：HHPFCHPERF1K はこの句を挙げます（"when an ALIGNED clause is not specified"）が、言語リファレンスにこれを説明するページはありません。HRLHLHPDF402 の形式にはなく、予約語の一覧でこの語があるのは `ISO2002` だけです。ISO/IEC 1989（2009 年の草案の 13.18.1）では、項目は "the first bit of the first available byte" から始まります。厳密モードは警告します。違いが出うる箇所は登録項目 [UDT054](../unspecified-behaviour.md#登録済みの点) で、その `unguaranteed` は ISO/IEC 1989 のとおりにします。最初の項目にこの句がある集団も、両者が同じビットから始まる（8.5.1.5.3）ので、そこから始まります。
+
+<a id="mf-without-level"></a>
+## Micro Focus：レベルのない MF、MFLEVEL、LANGLEVEL
+
+レベルのない形が何を設定するかは、レベル 10 と 11 についてだけ述べられています。
+
+- レベル 10 と 11："Specifying MF without a parameter sets MF"11" if the EARLY-RELEASE directive has already been set. Otherwise, it sets MF"10""（Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1 の cyadir）。
+- レベル 12：Server Express 4.0 から 5.1、Net Express 5.0 と 5.1、REUZE Developer 6.0d の `rhcdir4e` の既定は `MF"12"` で、この文はありません。Server Express 4.0 SP2、5.0、5.1 の日本語の cyadir にはまだあり、既定は `MF"10"` です。本文はレベル 11 までです。
+- 2.1 から 12.0 の HRCDRHCDIR4E は構文にこの形を示しますが、何も述べていません。
+- 英語、日本語、中国語でのウェブ検索（Bing、Google、Yahoo! JAPAN。DuckDuckGo は captcha を求めました）：上のページ、Visual COBOL 2.3 Update 2 の GUID-D02E196B（予約語との競合の解決。`MFLEVEL"nn"` だけを挙げます）、3kranger.com にある HP MPE/iX の COBOL の手引き（記述なし）。したがって登録項目 [UDI070](../unspecified-behaviour.md#登録済みの点) です。
+
+<a id="mf-level-effects"></a>
+## Micro Focus：レベルが予約語のほかに変えるもの
+
+- `DBCS` と `DBSPACE`（HRCDRHCDIR4E、2I、2J）、および 10 までのデータ名の 30 文字への切り詰め。レベル 10 と 11 の製品の `MF` のページに切り詰めの記述はありません（cyadir）。レベル 11 の言語リファレンスは語に 31 文字を許し（Net Express 3.0 と 3.1、Server Express 1.0 から 2.2 SP1 の lrclan）、レベル 10 のものは "not more than 30 characters" です（Object COBOL 4.1、4.1.20 for UNIX、Developer Suite 4.1.40 と 4.2 の lrclan、COBOL for UNIX for HP MPE/iX の language-reference-6）。
+- `INITIALIZE` はポインタとオブジェクト参照を対象外とします。"except … when dialect specified is MF15 or ISO2002"（2.1 以降の HRLHLHPDF90B）。`INITPTR` は MF15 と ISO2002 では既定でオン、メインフレーム方言では既定でオフです（GUID-71314EC2）。そこで前の文をその既定と解し、指定された指令はどのレベルでも有効とします。
+  - レベル 12 にこの条件はありません（lhpdf90b）。
+  - レベル 14 の手引きは一致しません。REUZE Developer 6.0d にこの条件はなく（lhpdf90b）、Studio Enterprise Edition 6.0 for UNIX にはあります（HRLHLHPDF90B）。レベル 13 の手引きはありません。したがって登録項目 [UDI071](../unspecified-behaviour.md#登録済みの点) です。
+  - レベル 11 までは、指標とポインタの項目は影響を受けません（lrpdf9）。これらの手引きに、`INITIALIZE` についてオブジェクト参照を挙げるページはありません。登録項目 [UDI072](../unspecified-behaviour.md#登録済みの点) です。
+  - 英語、日本語、中国語でのウェブ検索（Bing、Google、Yahoo! JAPAN）で見つかったのは、Server Express 5.1、Studio Enterprise Edition 6.0 SP2、2.1 以降のページで、レベル 11 までとレベル 13 のページはありません。
+- `MF"3"` "changes behavior of ALPHABETIC test to include lower-case, provided ANS85 is on. MF"n", n>3, includes MF"3""（COBOL for UNIX for HP MPE/iX の compatibility-guide-90）。後のページは、既定の `ANS85` が小文字を英字とみなすとし、レベルの条件を付けていません（Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1 の cyadir、REUZE Developer 6.0d の rhcdir18、2.1 から 11.0 の HRCDRHCDIR18）。新しい手引きに従うので、小文字を除くのは `--dialect MF:1` と `MF:2` だけです。

@@ -311,6 +311,16 @@
 - Micro Focus 的 `DPC-IN-SUBSCRIPT`（HRCDRHCDIRCG）：使用 `DECIMAL-POINT IS COMMA` 时，下标中数字之间的逗号（如 `A(1,2)`）是小数点；这样的下标会被拒绝。逗号旁边有空格时它是分隔符，如 `A(1, 2)`。
 - Micro Focus 的 `DPC-IN-DATA`（Visual COBOL 11.0 的 GUID-CBAA6E54）：使用 `DECIMAL-POINT IS COMMA` 时，用 `"XML"`（默认值）时 `XML GENERATE` 以逗号作小数点写出数字，用 `"JSON"` 时 `JSON GENERATE` 这样写，用 `"ALL"` 时两者都这样写，用 `NODPC-IN-DATA` 时两者都不这样写。对 IBM，`JSON GENERATE`“无论”有无该子句都写句点（Enterprise COBOL 6.4 的 Language Reference），而 `XML GENERATE` 中带小数的数字在 IBM 下仍然被拒绝。
 - Micro Focus 的 `NOMF`（HRCDRHCDIR4E）：超过 30 个字符的名字会被拒绝，因为该页面说 `LANGLEVEL"10"` 及以下把数据名截为 30 个字符，却没说 `NOLANGLEVEL` 是哪个级别。
+- Micro Focus 的 `LANGLEVEL"n"`、`MFLEVEL"n"` 和 `MF"n"`（HRCDRHCDIR4E）：接受从 1 到该版本级别的每个级别。
+  - 它选择保留字；`"7"` 设置 `DBCS"2"`，更高的级别设置 `DBCS"3"` 和 `DBSPACE`。到 `"7"` 为止默认是 `NODBSPACE`（HRCDRHCDIR2J），之前或之后决定 `DBSPACE` 的指令优先。
+  - 到 `"10"` 为止，超过 30 个字符的数据名被拒绝，因为该页面把它截断。级别 11 的产品除外：其页面没有这样说（cyadir），且其中的词可以有 31 个字符（lrclan）。
+  - 级别 10 及以下的产品无论有什么指令，都拒绝超过 30 个字符的名称，文件名和过程名也一样：一个词 "not more than 30 characters"（Object COBOL 4.1 的 lrclan）。
+  - 只有从 `"15"` 起，或有 `INITPTR` 时，`INITIALIZE` 才把指针和对象引用设为 `NULL`（[execution](execution.md)）。
+  - 它不改变类别测试 `ALPHABETIC`：在默认的 `ANS85` 下小写字母属于字母（HRCDRHCDIR18、cyadir）。只有 `--dialect MF:1` 和 `MF:2` 不接受小写字母，因为 `MF"3"` 才加入（COBOL for UNIX for HP MPE/iX 的 compatibility-guide-90）。
+  - 不带级别：级别 10 和 11 的产品为 `MF"10"`（cyadir），包括其保留字和 `DBSPACE`。其他产品中，若位于它可能改变的级别、`DBCS` 或 `DBSPACE` 之后，则被拒绝（[UDI070](../../unspecified-behaviour.md#已登记的点)）。
+  - 列表中有 `MF` 或 `NOMF` 的 `DIALECT` 取代它之前的级别。
+  - 拒绝：不是该版本级别的数；级别 10 和 11 时的 `"11"`，因为它需要 `EARLY-RELEASE`（Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir），以及 Net Express 3.0 和 3.1 的 `"11"`，因为没有找到其指令手册；第一行代码之后的该指令。
+  - 测试：`micro_focus_levels_hrcdrhcdir4e_hrcdrhcdir2j`、`micro_focus_without_a_level_cyadir_hrcdrhcdir4e` 和 `micro_focus_pointers_by_level_hrlhlhpdf90b_guid_71314ec2`（cobaltite-rules）、`levels_of_micro_focus_hrcdrhcdir4e`（cobaltite-interp、cobaltite-java）。如何设置：[input](../../using/input/README.md#级别langlevelmflevel-和-mf)。
 - Micro Focus 的 `FOLD-CALL-NAME"UPPER"`（HRCDRHCDIR3F）：`CALL` 和 `CANCEL` 使用的名字都是大写，反正没有 `CASE` 时就是这样。`FOLD-CALL-NAME"LOWER"` 把 `CALL`、`CANCEL`、`ENTRY` 和 `PROGRAM-ID` 的名字变为小写（规则 `run.program-names = "lower-case"`），因此带它的程序和不带它的程序按名字互相找不到，就像在文件名区分大小写的系统上一样。与 `CASE` 同时使用时两者都会被拒绝。
 - Micro Focus 的 `MFCOMMENT` 和 `NOMFCOMMENT`（HRCDRHCDIR4F）可以出现在任何位置：从那里起，第一列是 `*` 的行是注释行，或者不是。`SOURCEFORMAT"FREE"` 会设定 `NOMFCOMMENT`。第一列是小于空格的控制字符的行也是注释行（Visual COBOL 8.0 的 HRLHLHINTR01U905 和 HRLHLHCPRO01U979 中的序号，以及 Net Express 3.0 至 4.0 和 Server Express 2.0 的 `lrintr` 和 `lrcpro`）。其他方言不受影响（测试 `control_characters_by_sequence_numbers`）。
   - 第一列的制表符先由默认的 `SOURCETABSTOP`（HRCDRHCDIRCE）展开到其制表位，所以该行是程序文本，从该制表位开始；使用 `NO-SOURCETABSTOP` 时，制表符仍是一个小于空格的字符，该行是注释行。

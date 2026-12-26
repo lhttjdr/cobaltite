@@ -36,7 +36,7 @@
 | | 5.1（`IBM:5.1`） | 変更点の一覧 | ✔ | ✔ | ◐ | – | ◐ 補助の証拠として [5.1.1 の言語解説書](https://publibfp.dhe.ibm.com/epubs/pdf/igy5lr11.pdf)（SC14-7381-02、後のモディフィケーション レベル）と [6.4 の移行ガイド](https://publibfp.dhe.ibm.com/epubs/pdf/igy6mg40.pdf)。5.1.0 のものはなし（`igy5lr10` は 404、[evidence.md](../../evidence/README.md#browser-search-t0435)） |
 | | 5.2、6.1、6.2、6.3（`IBM:5.2` ...） | 予約語、変更点の一覧 ¹ | ✔ | ✔ | ◐ | – | ✔ [5.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy5lr20.pdf)、[6.1](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr10.pdf)、[6.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr20.pdf)、[6.3](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr30.pdf) |
 | | 6.4（`IBM:6.4`） | マニュアルの一部；変更点の一覧 ¹ | ✔ | ✔ | ✔ | – | ✔ [言語解説書](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr40.pdf) |
-| | 6.5 | なし | ◐ | ◐ | ◐ | – | ◐ [日本語の言語解説書](https://web.archive.org/web/20260608225319/https://www.ibm.com/docs/ja/SS6SG3_6.5/pdf/lrmvs.pdf)（2025）と[移行ガイド](https://web.archive.org/web/20260607084029/https://www.ibm.com/docs/en/SS6SG3_6.5/pdf/mg.pdf)（GC27-8715-04）。英語の言語解説書はなし（[evidence.md](../../evidence/README.md#ibm-6-5-manuals)） |
+| | 6.5 | なし | ◐ | ◐ | ◐ | – | ✔ [言語解説書](https://www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf)（SC27-8713-04、2026）、[日本語版](https://web.archive.org/web/20260608225319/https://www.ibm.com/docs/ja/SS6SG3_6.5/pdf/lrmvs.pdf)（2025）と[移行ガイド](https://web.archive.org/web/20260607084029/https://www.ibm.com/docs/en/SS6SG3_6.5/pdf/mg.pdf)（GC27-8715-04）（[evidence.md](../../evidence/README.md#ibm-6-5-manuals)） |
 | COBOL for OS/390 & VM、COBOL for VSE/ESA | 2.2、1.1 | なし | ◐ | ◐ | ◐ | – | ✔ OS/390 & VM 2.2：[言語解説書](https://publibfp.dhe.ibm.com/epubs/pdf/igylr205.pdf)（SC26-9046-04）、[プログラミング ガイド](https://publibfp.dhe.ibm.com/epubs/pdf/igypg205.pdf)（SC26-9049-05）、[移行ガイド](https://publibfp.dhe.ibm.com/epubs/pdf/igymg202.pdf)（SC28-1939-02）。VSE/ESA 1.1：[言語解説書](https://public.dhe.ibm.com/s390/zos/vse/pdf3/manuals/sc268073.pdf)（SC26-8073-02）、[プログラミング ガイド](https://public.dhe.ibm.com/s390/zos/vse/pdf3/manuals/sc268072.pdf)（SC26-8072-02） |
 | ILE COBOL | IBM i 7.3 | マニュアル | ✔ | ✔ | ✘ | – | ✔ [言語解説書](https://www.ibm.com/docs/en/ssw_ibm_i_73/rzasb/sc092539.pdf) |
 | `ILE` | その他 | なし | ◐ | ◐ | ✘ | – | ◐ [1994 年の COBOL/400](https://fenix.tecnico.ulisboa.pt/downloadFile/3779575735022/COBOL%20IBM.pdf)、[V6R1 の言語解説書](https://public.dhe.ibm.com/systems/power/docs/systemi/v6r1/en_US/sc092539.pdf)（SC09-2539-06）、版にはまだ使っていない |
@@ -414,13 +414,23 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 | 32 ビット | ✔（31 ビット） | ✔ | ✔ | ✔ | ✘ |
 | 64 ビット | ✘ | ✔ ²⁰ | ✔ | ✔ | ✔ |
 | `SYNCHRONIZED` | ✔ | ✔ ²¹ | ✔ | ✘ ²² | ✔ |
-| `USAGE BIT` | – | ✘ | ✔ | ✔ | ✔ |
+| `USAGE BIT` | – | ◐ ²³ | ✔ | ✔ | ✔ |
 
 ²⁰ `$SET P64` または `--directives P64` で：`POINTER`、`PROCEDURE-POINTER`、`PROGRAM-POINTER` は 8 バイト（HRCDRHCDIR92、8.0 から 11.0 の HRLHLHCLANU945）、`OBJECT REFERENCE` と `INDEX` は 4 バイトのまま（HRLHLHPDF40Q）。`P64` は `RTNCODE-SIZE"8"`、つまり 8 バイトの `RETURN-CODE` を設定します。レベル 20 以降は UNIX でのみなので（HRCDRHCDIR5S）、規則に `platform = "unix"` があればプログラムは実行され、Windows または `platform` がなければレイアウトのみです。レベル 16 から 19 ではどのプラットフォームでも、レベル 15 以下ではレイアウトのみです。テスト：`crates/cobaltite-semantics/tests/model.rs` の `micro_focus_64_bits` と `crates/cobaltite-rules/src/options.rs` の `micro_focus_run_time_directives`。
 
 ²¹ 既定（`NOIBMCOMP`）ではこの句は注記にすぎません（HRLHLHPDF40N）。`IBMCOMP` では `COMP` と `COMP-5` がその大きさに整列されます。ページが埋め草を示さないもの（`IBMCOMP` でのポインタ、`INDEX`、`COMP-1`、`COMP-2`、`MFSYNC`、`ACUSYNC`）は不確かで、オフセットを持ちません。詳細：[compatibility-notes.md](../compatibility-notes/README.md#note-21)。
 
 ²² そのような項目は不確かなものとして報告され、オフセットを持ちません。
+
+²³ 一部対応：Micro Focus の `USAGE BIT` は、一部の表と `ALIGNED` を除き、レベル 14 からレイアウトがありますが、まだ実行しません。
+
+- 同じレベルのビット項目とビット グループ（`GROUP-USAGE BIT`）はビット単位で続き、ほかの項目はすべてバイトから始まります（HHPFCHPERF1K、HRLHLHPDF40V）。`SYNCHRONIZED` があっても変わりません。
+- `1` の PICTURE とビット グループは最大 64 桁です（HRLHLHPDF40G、HRLHLHPDF40V）。
+- 表：各出現がバイト単位で、バイトから始まるものは位置を持ちます。それ以外の表の出現がどこから始まるかを述べたページはないので、既定では拒否し、その表、後に続く項目、それを含む集団は位置を持ちません（[UDT052](../../unspecified-behaviour.md#登録済みの点)）。
+- `ALIGNED`：この句を説明する Micro Focus のページはありません。句がなくてもバイトから始まるバイト単位になる場合を除き、ビット グループの中でも既定で拒否します（[UDT054](../../unspecified-behaviour.md#登録済みの点)）。
+- レベル 14 より前のマニュアルにはどちらの句もありません。厳密モードは警告し、長さは不明です。
+- `run`、`java`、`compile` は、このような項目のあるプログラムを拒否します："not supported: … has USAGE BIT (HRLHLHPDF40Q)"。
+- テスト：`crates/cobaltite-semantics/tests/model.rs` の `micro_focus_bit_items_hhpfchperf1k_hrlhlhpdf40v` と `crates/cobaltite-interp/tests/micro_focus_dialects.rs` の `bit_items_are_refused_before_the_run_hrlhlhpdf40q_hrlhlhpdf40v`。根拠：[micro-focus.md](../../evidence/micro-focus.md#mf-bit-items)。
 
 ### 方言に依存しないもの
 

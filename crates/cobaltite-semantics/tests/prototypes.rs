@@ -163,6 +163,30 @@ fn national_items_and_literals_hrcdrhcdir8a_hrlhlhclanu034() {
     }
 }
 
+/// A bit group is of class boolean (HRLHLHPDF40V), not alphanumeric as other groups (HRLHLHCLANU034), so it needs a parameter which is
+/// described alike; a group with the same items is not.
+#[test]
+fn bit_groups_as_arguments_hrlhlhpdf40v_hrlhlhclanu034() {
+    let codes = |parameter: &str, argument: &str| {
+        let source = format!(
+            "PROGRAM-ID. S IS EXTERNAL.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L {parameter}.\nPROCEDURE DIVISION USING L.\nEND PROGRAM S.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 BITS GROUP-USAGE BIT.\n 05 B1 PIC 1(8).\n01 HOLDS.\n 05 H1 PIC 1(8) BIT.\n\
+             PROCEDURE DIVISION.\n    CALL 'S' USING {argument}\n    STOP RUN.\nEND PROGRAM M.\n"
+        );
+        let refused = analyzed(&source, &[]).programs[1].refused.iter().map(|(_, why)| ["UCA030", "UCA034"].into_iter().find(|c| why.contains(&format!("({c} "))).unwrap_or(why.as_str()).to_string()).collect::<Vec<_>>();
+        refused.join(" ")
+    };
+    for (parameter, argument, expected) in [
+        ("GROUP-USAGE BIT.\n 05 L1 PIC 1(8)", "BITS", ""),
+        ("GROUP-USAGE BIT.\n 05 L1 PIC 1(8)", "HOLDS", "UCA034"),
+        ("PIC X", "BITS", "UCA030"),
+        ("PIC X", "HOLDS", ""),
+        ("\n.\n 05 L1 PIC 1(8) BIT", "BITS", "UCA030"),
+    ] {
+        assert_eq!(codes(parameter, argument), expected, "{parameter} {argument}");
+    }
+}
+
 /// CALL ... AS (HRLHLHPDF804): what it takes from the header of the program prototype, the program which it calls (HRLHLHPDFX02), and what
 /// a parameter is which gets an argument BY CONTENT that is described otherwise (HRLHLHPDF620S005).
 #[test]
@@ -186,6 +210,13 @@ fn what_call_as_takes_hrlhlhpdf804_hrlhlhpdfx02_hrlhlhpdf620s005() {
     let p = taken(&analyzed(&source("    CALL PY USING 9 BY CONTENT W"), &[]));
     assert_eq!((p.arguments[0].size, p.arguments[1].passing), (Some(2), Passing::Content));
     assert_eq!(p.arguments[1].converted.as_ref().map(|f| (f.size, f.justified)), Some((3, false)));
+    // A group is as alphanumeric characters (HRLHLHPDF620S002), but not a bit group (HRLHLHPDF40V).
+    for (description, fits) in [("01 E.\n 05 F PIC X(3).", true), ("01 E GROUP-USAGE BIT.\n 05 F PIC 1(24).", false)] {
+        let source = source("    CALL PY USING 9 E").replacen("01 D PIC N(3).", description, 1);
+        let model = analyzed(&source, &["unguaranteed"]);
+        let refused: Vec<&str> = model.programs[1].refused.iter().map(|(_, why)| why.as_str()).collect();
+        assert!(if fits { refused.is_empty() } else { matches!(refused[..], [why] if why.contains("where one of the two is a group, the other has to be a group or an elementary alphanumeric item (HRLHLHPDF620S002)")) }, "{description}: {refused:?}");
+    }
     let model = analyzed(&source("    CALL PY USING 9 BY CONTENT D"), &["unguaranteed"]);
     let refused: Vec<&str> = model.programs[1].refused.iter().map(|(_, why)| why.as_str()).collect();
     assert_eq!(refused, ["not supported: D for the parameter L2 in a CALL of PX by its header, as one of the two has national or DBCS characters, and they are not described alike"]);

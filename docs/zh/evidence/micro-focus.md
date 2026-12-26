@@ -1107,7 +1107,7 @@ NOBWZSTAR 拒绝图像中有 `*` 的项的 `BLANK WHEN ZERO`；没有 CURRENCY-S
 | --- | --- | --- |
 | 13 到 15、单独给出的级别 12、Net Express 5.1 | Server Express 5.1、5.1 WrapPack 2、Net Express 5.1 WrapPack 1、REUZE Developer 6.0d 的 rhcdirb7（MF）和 rhcdirb0（ANS85） | 与 Enterprise Developer 2.1 的列表（HRCDRHCDIRB7、B0）逐字相同 |
 | 12：Net Express 4.0 和 5.0，Server Express 4.0 SP1、4.0 SP2 和 5.0 | Server Express 4.0、4.0 SP2、5.0 和 Net Express 5.0 的 rhcdirb7、rhcdirb0 | 相同列表，多 `NOAMODE`，没有 `COMP5-BYTE-ORDER"NATIVE"`（MF）和 `DPC-IN-SUBSCRIPT`（ANS85） |
-| 11：Server Express 2.0 和 2.2 | Server Express 2.0 和 2.2 SP1 的 cyadir | 因其设定的内容被拒绝：`NOAPOST`（MF）、`CURRENT-DATE"MMDDYYYY"`（ANS85） |
+| 11：Server Express 2.0 和 2.2 | Server Express 2.0 和 2.2 SP1 的 cyadir | MF 不改变任何行为（`NOAPOST` 即列表中也有的 `QUOTE`；`MF"11"` 见下）；ANS85 因 `CURRENT-DATE"MMDDYYYY"` 被拒绝 |
 | 11：Net Express 3.0 和 3.1 | 这里没有 | 拒绝 |
 | 10 及以下 | Object COBOL 4.1 的 cyadir 没有 `DIALECT` | 拒绝 |
 
@@ -1117,6 +1117,9 @@ NOBWZSTAR 拒绝图像中有 `*` 的项的 `BLANK WHEN ZERO`；没有 CURRENCY-S
 - Server Express 5.1 带来了 `COMP5-BYTE-ORDER`（`rhcdircd`，默认 `NATIVE`）和 `DPC-IN-SUBSCRIPT`（`rhcdircg`）。它们在 5.1 的列表中，不在 4.0 到 5.0 的列表中。
 - 级别 13 到 15 没有自己的手册。级别 12（5.1）、级别 16（2.1）和 REUZE Developer 6.0d（其保留字到 MF14）的列表相同，因此采用它。
 - 级别 11 的 cyadir（Server Express 2.0.11 SP1 和 2.2 SP1）：MF 有 66 项，其中有 `MF"11"`、`NOAPOST`、`SEG`、`NOCOMP`、`TERMPAGE`、`NATIVE"ASCII"` 和 `SIGN"ASCII"`；ANS85 有 77 项，其中有 `CURRENT-DATE"MMDDYYYY"` 和 `NODBCSOSSI`。Server Express 2.0 另在两个列表中有 `NOAMODE`，在 ANS85 中有 `NESTCALL`。
+- 该列表中的 `MF"11"` 与同一本书的 `MF` 页面矛盾：默认值是 `MF"10"`，`MF"11"` 增加 Early Release 语法的保留字，并且 "It is not possible to set MF"11" unless EARLY-RELEASE has already been set"，而列表并不设定 `EARLY-RELEASE`。没有页面说明编译器遵循哪一个。对这里的程序没有区别：
+  - 无论有没有该指令，Cobaltite 都按级别 11 的保留字读取这些产品；
+  - `MF"11"` 设定的 `DBCS"3"` 和 `DBSPACE` 也在列表中。
 - Server Express 4.0 SP2、5.0 和 5.1 的日文 cyadir 重复了 2.2 SP1 的表。其中 `MF` 的页面止于级别 11，默认 `MF"10"`，与同一产品级别 12 的帮助相矛盾，因此不采用。
 - Server Express 5.0 的英文帮助（Wayback 副本）和 Net Express 5.0 WrapPack 3 的 MF 还有 `NOIBMCOMP5`；amc 上 Server Express 5.0 的帮助和 `nx50` 的 Wayback 副本没有。四个页面都写着 "Copyright (C) 2006"，都没有说明是哪次更新加入的。代码按 amc 的帮助和 `nx50` 处理。若有页面给出加入的时间，这一点可能改变。
 - 级别 12 页面上的 `PERFORM-TYPE`（`rhcdir53`）和 `RECMODE`（`rhcdir5h`）：
@@ -1389,3 +1392,43 @@ COBOL 和 Visual COBOL 2.3 及其更新不需要指令就有最多 38 位的 `CO
   - 2.1 到 3.0：1 到 8 字节，相当于 2、4、7、9、12、14、16 和 18 位。这与同一套书中 HRLHLHCLANU943 的 16 个 x 不一致；这里依据写明条件的那一页。
   - 从 4.0 起：1 到 16 字节，却列出 17 个位数，"... 16, 18, 19, 21, 24, 26, 28, 31, 33, 36 or 38"。按 HRLHLHCLANU935，18 和 19 位都占 8 字节，所以 9 字节为 21 位。
 - 没有说明、因而拒绝的：`IBMCOMP` 下超过 8 字节的 `SYNCHRONIZED` 的边界（[UDT051](README.md)）。
+
+<a id="mf-bit-items"></a>
+## Micro Focus：位数据项及其位置
+
+从级别 14 起的手册有 `USAGE BIT` 和 `GROUP-USAGE BIT`，其中一页说明各个位在哪里。
+
+- 哪些版本：REUZE Developer 6.0d（级别 14）的 `lhpdf40q`、`lhpdf40g` 和 `lhpdf40v`，2.1 至 12.0 的 HRLHLHPDF40Q、HRLHLHPDF40G 和 HRLHLHPDF40V。Server Express 和 Net Express 5.x 的相同页面没有这两个子句。
+- 对齐，“Aligning Bit Data Items”（日文版 4.0 至 11.0 的 HHPFCHPERF1K；其他版本的页面提到它，但这里的 2.1 至 3.0 和 REUZE Developer 的副本中没有）：
+  - 紧跟在同一层级的位项或位组之后的基本位项或位组，从下一个位开始；
+  - 层级 1 和 77 的从字节的第一个位开始；
+  - 在需要边界的下一个数据项之前，以及字母数字记录的末尾，有填充位；
+  - `SYNCHRONIZED` 不改变任何位项的对齐。
+- 表：没有页面说明各次出现从哪里开始，所以这是登记点 [UDT052](../unspecified-behaviour.md#已登记的点)。查找过：
+  - HHPFCHPERF1K 及其英文原文，Visual COBOL 9.0 的 hyh1743705792303：在 "of the same level" 的位项或位组之后，"at the next bit position"；没有提到 `OCCURS`。
+  - Boolean Data Items (Known Issues)，即 Enterprise Developer 2.1 至 4.0 和 11.0、Visual COBOL 5.0、8.0 和 11.0 的 GUID-653C3E8B，以及 Enterprise Developer 11.0 和 12.0 的 xyt1742952328168：有带下标的布尔项；使用 `ODOSLIDE` 时，变长表之后不能有布尔项（HRCDRHCDIR4N 也这样说）；位组同样最多 64 位；没有说明各次出现从哪里开始。
+  - 2.1、11.0 和 12.0 的 HRLHLHPDF402 与 REUZE Developer 6.0d 的 `lhpdf402`：格式中 `OCCURS` 和 `GROUP-USAGE BIT` 都有，但没有关于两者并用的规则。REUZE Developer 6.0d 和 Net Express 6.0 中关于 `OCCURS`、`USAGE` 和 `GROUP-USAGE` 的其他页面（`lhclan`、`lhpdf40q`、`lhpdf40v`、`lhpdf90b`、`lhpdf910`）：没有说明。
+  - 用英文、日文和中文检索网络（Bing、Google、DuckDuckGo、Yahoo! JAPAN）：只有上述页面。
+  - ISO/IEC 1989（不是 Micro Focus 的依据）：2009 年草案的 8.5.1.5.3 有相同的规则，没有 `OCCURS`；13.18.1 的规则 2 为 "An ALIGNED clause specified for a multiple-occurrence data item applies to each occurrence of that item"。因此没有该子句时，每次出现从下一个位开始，`unguaranteed` 就是这样做的。
+- `ALIGNED`：HHPFCHPERF1K 提到该子句（"when an ALIGNED clause is not specified"），但语言参考中没有页面描述它。HRLHLHPDF402 的格式中没有它，保留字表中只有 `ISO2002` 有这个词。在 ISO/IEC 1989（2009 年草案的 13.18.1）中，数据项从 "the first bit of the first available byte" 开始。严格模式对它给出警告。在它可能带来差别的地方，这是登记点 [UDT054](../unspecified-behaviour.md#已登记的点)，其 `unguaranteed` 按 ISO/IEC 1989 的说法处理；第一个数据项带该子句的组也从那里开始，因为两者从同一个位开始（8.5.1.5.3）。
+
+<a id="mf-without-level"></a>
+## Micro Focus：不带级别的 MF、MFLEVEL 和 LANGLEVEL
+
+只有级别 10 和 11 说明了不带级别的形式设置什么。
+
+- 级别 10 和 11："Specifying MF without a parameter sets MF"11" if the EARLY-RELEASE directive has already been set. Otherwise, it sets MF"10""（Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir）。
+- 级别 12：Server Express 4.0 至 5.1、Net Express 5.0 和 5.1 以及 REUZE Developer 6.0d 的 `rhcdir4e` 的默认值是 `MF"12"`，没有这句话。Server Express 4.0 SP2、5.0 和 5.1 的日文 cyadir 仍有这句话，默认值为 `MF"10"`：其文本只到级别 11。
+- 2.1 至 12.0 的 HRCDRHCDIR4E 在语法中列出这种形式，但没有任何说明。
+- 用英文、日文和中文检索网络（Bing、Google、Yahoo! JAPAN；DuckDuckGo 要求验证码）：上述页面、Visual COBOL 2.3 Update 2 的 GUID-D02E196B（解决与保留字的冲突；只提到 `MFLEVEL"nn"`）以及 3kranger.com 上 HP MPE/iX 的 COBOL 手册（没有说明）。因此这是登记点 [UDI070](../unspecified-behaviour.md#已登记的点)。
+
+<a id="mf-level-effects"></a>
+## Micro Focus：级别除保留字之外还改变什么
+
+- `DBCS` 和 `DBSPACE`（HRCDRHCDIR4E、2I、2J），以及到 10 为止把数据名截为 30 个字符。级别 10 和 11 的产品的 `MF` 页面没有提到截断（cyadir）。级别 11 的语言参考允许一个词有 31 个字符（Net Express 3.0 和 3.1、Server Express 1.0 至 2.2 SP1 的 lrclan），级别 10 的则是 "not more than 30 characters"（Object COBOL 4.1、4.1.20 for UNIX、Developer Suite 4.1.40 和 4.2 的 lrclan；COBOL for UNIX for HP MPE/iX 的 language-reference-6）。
+- `INITIALIZE` 不处理指针和对象引用，"except … when dialect specified is MF15 or ISO2002"（2.1 起的 HRLHLHPDF90B）。`INITPTR` 在 MF15 和 ISO2002 下默认打开，在主机方言下默认关闭（GUID-71314EC2），因此把前一句看作它的默认值，而给出的指令在每个级别都有效。
+  - 级别 12 没有这个条件（lhpdf90b）。
+  - 级别 14 的手册不一致：REUZE Developer 6.0d 没有这个条件（lhpdf90b），Studio Enterprise Edition 6.0 for UNIX 有（HRLHLHPDF90B）。级别 13 没有手册。因此这是登记点 [UDI071](../unspecified-behaviour.md#已登记的点)。
+  - 到级别 11 为止，索引和指针数据项不受影响（lrpdf9）。这些手册中没有页面在 `INITIALIZE` 处提到对象引用：登记点 [UDI072](../unspecified-behaviour.md#已登记的点)。
+  - 用英文、日文和中文检索网络（Bing、Google、Yahoo! JAPAN），只找到 Server Express 5.1、Studio Enterprise Edition 6.0 SP2 以及 2.1 及以后的页面，没有级别 11 及以下或级别 13 的页面。
+- `MF"3"` "changes behavior of ALPHABETIC test to include lower-case, provided ANS85 is on. MF"n", n>3, includes MF"3""（COBOL for UNIX for HP MPE/iX 的 compatibility-guide-90）。之后的页面说明默认的 `ANS85` 把小写字母看作字母，没有级别条件（Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir、REUZE Developer 6.0d 的 rhcdir18、2.1 至 11.0 的 HRCDRHCDIR18）。以较新的手册为准，所以只有 `--dialect MF:1` 和 `MF:2` 不包括小写字母。

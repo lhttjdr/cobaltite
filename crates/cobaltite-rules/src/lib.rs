@@ -632,6 +632,12 @@ impl Rules {
         self.mf_level().is_some_and(|l| l <= 12)
     }
 
+    /// [MF] Whether bit data items and bit groups are those of Micro Focus: a picture and a group of up to 64 bits (HRLHLHPDF40G,
+    /// HRLHLHPDF40V), which SYNCHRONIZED does not move (HHPFCHPERF1K).
+    pub fn has_micro_focus_bits(&self) -> bool {
+        options::is_micro_focus(self)
+    }
+
     /// [MF] Whether CALL has AS and takes a program prototype: from Net Express 4.0 and Server Express 4.0 on, level 12; the books
     /// before do not have this format of CALL (HRLHLHPDF804).
     pub fn mf_has_call_as(&self) -> bool {
@@ -730,6 +736,11 @@ impl Rules {
                     sizes.cut_to(most);
                 }
             }
+        }
+        // [MF] USAGE BIT came with level 14 (lhpdf40q of REUZE Developer 6.0d; not in that of Server Express and Net Express 5.x).
+        let has_built_in_bits = rules.storage.bit == Rules::of(Dialect::MicroFocus).storage.bit;
+        if rules.mf_level().is_some_and(|level| level < 14) && has_built_in_bits {
+            rules.storage.bit = None;
         }
         Arc::new(rules)
     }

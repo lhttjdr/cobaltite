@@ -396,6 +396,7 @@ impl Program {
                 synchronized_itself: false,
                 utf32: false,
                 national_group: false,
+                bit_group: false,
                 justified: false,
                 blank_when_zero: false,
                 global: false,
@@ -923,6 +924,7 @@ impl DataBuilder<'_> {
                 synchronized_itself: false,
                 utf32: false,
                 national_group: false,
+                bit_group: false,
                 justified: false,
                 blank_when_zero: false,
                 global: false,
@@ -1433,6 +1435,7 @@ impl DataBuilder<'_> {
             synchronized: of.items[i].synchronized || synchronized,
             utf32: of.items[i].utf32 || utf32,
             national_group: of.items[i].national_group,
+            bit_group: of.items[i].bit_group,
             copy_of: Some(of.items[i].copy_of.unwrap_or((program, i))),
             ..of.items[i].clone()
         };
@@ -1458,6 +1461,7 @@ impl DataBuilder<'_> {
         to.synchronized_itself |= from.synchronized_itself;
         to.utf32 = utf32;
         to.national_group = from.national_group;
+        to.bit_group = from.bit_group;
         to.justified |= from.justified;
         to.blank_when_zero |= from.blank_when_zero;
         // Not for SAME AS.
@@ -1610,6 +1614,7 @@ impl DataBuilder<'_> {
             synchronized_itself: false,
             utf32: false,
             national_group: false,
+            bit_group: false,
             justified: false,
             blank_when_zero: false,
             global: of.global,
@@ -1751,7 +1756,13 @@ impl DataBuilder<'_> {
             Some(c) => name_of(&c).ends_with("NATIONAL"),
             None => parent.is_some_and(|i| self.p.items[i].national_group),
         };
-        let usage = own_usage.or(national_group.then_some(Usage::National)).or(inherited).unwrap_or(match picture.as_ref().map(|p| p.category) {
+        // [MF] "USAGE BIT is implied for the subject of the entry", and the groups in it are bit groups (HRLHLHPDF40V).
+        let bit_group = match clause("groupUsageClause") {
+            Some(c) => name_of(&c).ends_with("BIT") && self.p.settings.rules.has_micro_focus_bits(),
+            None => parent.is_some_and(|i| self.p.items[i].bit_group),
+        };
+        let of_group = if bit_group { Some(Usage::Bit) } else { national_group.then_some(Usage::National) };
+        let usage = own_usage.or(of_group).or(inherited).unwrap_or(match picture.as_ref().map(|p| p.category) {
             Some(Category::National) if self.p.settings.n_is_dbcs == Some(true) => Usage::Display1,
             // Under NCHAR an item whose picture has N with B, / or 0 is NCHAR-EDITED,
             // of class NCHAR like PIC N (HRLHLHEDBC0N, HRLHLHEDBC0O).
@@ -1796,6 +1807,7 @@ impl DataBuilder<'_> {
                 None => parent.is_some_and(|i| self.p.items[i].utf32),
             },
             national_group,
+            bit_group,
             synchronized: clause("synchronizedClause").is_some()
                 || parent.is_some_and(|i| self.p.items[i].synchronized),
             synchronized_itself: clause("synchronizedClause").is_some(),

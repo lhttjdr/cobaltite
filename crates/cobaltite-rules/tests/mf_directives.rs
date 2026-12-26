@@ -125,7 +125,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR4A", "LOCKTYPE", Partly, &["LOCKTYPE", r#"LOCKTYPE"1""#], &[r#"LOCKTYPE"0""#]),
     ("HRCDRHCDIR4C", "MAKESYN", Accepted, &[], &[r#"MAKESYN"COMP" = "COMP-5""#]),
     ("HRCDRHCDIR4D", "MAX-ERROR", Accepted, &[], &["MAX-ERROR", "NOMAX-ERROR", r#"MAX-ERROR"100""#, r#"MAX-ERROR"101""#, r#"MAX-ERROR"F""#, r#"MAX-ERROR"I""#, r#"MAX-ERROR"W""#, r#"MAX-ERROR"E""#, r#"MAX-ERROR"S""#]),
-    ("HRCDRHCDIR4E", "LANGLEVEL", Accepted, &[], &["LANGLEVEL", "NOLANGLEVEL", r#"LANGLEVEL"24""#]),
+    ("HRCDRHCDIR4E", "LANGLEVEL", Accepted, &[], &["LANGLEVEL", "NOLANGLEVEL", r#"LANGLEVEL"1""#, r#"LANGLEVEL"2""#, r#"LANGLEVEL"3""#, r#"LANGLEVEL"4""#, r#"LANGLEVEL"5""#, r#"LANGLEVEL"6""#, r#"LANGLEVEL"7""#, r#"LANGLEVEL"8""#, r#"LANGLEVEL"9""#, r#"LANGLEVEL"10""#, r#"LANGLEVEL"11""#, r#"LANGLEVEL"12""#, r#"LANGLEVEL"13""#, r#"LANGLEVEL"14""#, r#"LANGLEVEL"15""#, r#"LANGLEVEL"16""#, r#"LANGLEVEL"17""#, r#"LANGLEVEL"18""#, r#"LANGLEVEL"19""#, r#"LANGLEVEL"20""#, r#"LANGLEVEL"21""#, r#"LANGLEVEL"22""#, r#"LANGLEVEL"23""#, r#"LANGLEVEL"24""#]),
     ("HRCDRHCDIR4F", "MFCOMMENT", Accepted, &[], &["MFCOMMENT", "NOMFCOMMENT"]),
     ("HRCDRHCDIR4G", "MOVE-LEN-CHECK", Accepted, &[], &["MOVE-LEN-CHECK", "NOMOVE-LEN-CHECK", r#"MOVE-LEN-CHECK"ALL""#, r#"MOVE-LEN-CHECK"TRUNC""#]),
     ("HRCDRHCDIR4H", "MS", Accepted, &[], &["MS", "NOMS", r#"MS"2""#, r#"MS"3""#, r#"MS"1""#]),

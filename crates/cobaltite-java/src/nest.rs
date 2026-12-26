@@ -212,7 +212,7 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
                 is_little_endian: own.rules.is_little_endian,
                 cuts_binaries: own.rules.cuts_binaries,
                 wraps_binaries: own.rules.wraps_binaries,
-                initializes_pointers: p.settings.initializes_pointers,
+                initializes_pointers: p.settings.initializes_pointers(),
                 index_bytes: p.settings.rules.storage.index,
                 rules: p.settings.rules.clone(),
                 has_local_working_storage: p.settings.working_storage_of_objects() == Some(true),

@@ -48,7 +48,7 @@ text which the grammar does not know is skipped and reported. How old each versi
 | | 5.1 (`IBM:5.1`) | lists of changes | ✔ | ✔ | ◐ | – | ◐ the [language reference of 5.1.1](https://publibfp.dhe.ibm.com/epubs/pdf/igy5lr11.pdf) (SC14-7381-02), a later modification level, as supporting evidence, and the [migration guide of 6.4](https://publibfp.dhe.ibm.com/epubs/pdf/igy6mg40.pdf); none of 5.1.0 (`igy5lr10` answers 404, [evidence.md](../../evidence/README.md#browser-search-t0435)) |
 | | 5.2, 6.1, 6.2, 6.3 (`IBM:5.2` ...) | reserved words, lists of changes ¹ | ✔ | ✔ | ◐ | – | ✔ [5.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy5lr20.pdf), [6.1](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr10.pdf), [6.2](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr20.pdf), [6.3](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr30.pdf) |
 | | 6.4 (`IBM:6.4`) | manual, in part; lists of changes ¹ | ✔ | ✔ | ✔ | – | ✔ [language reference](https://publibfp.dhe.ibm.com/epubs/pdf/igy6lr40.pdf) |
-| | 6.5 | nothing | ◐ | ◐ | ◐ | – | ◐ the [language reference in Japanese](https://web.archive.org/web/20260608225319/https://www.ibm.com/docs/ja/SS6SG3_6.5/pdf/lrmvs.pdf) (2025) and the [migration guide](https://web.archive.org/web/20260607084029/https://www.ibm.com/docs/en/SS6SG3_6.5/pdf/mg.pdf) (GC27-8715-04); not the English language reference ([evidence.md](../../evidence/README.md#ibm-6-5-manuals)) |
+| | 6.5 | nothing | ◐ | ◐ | ◐ | – | ✔ the [language reference](https://www.ibm.com/docs/en/SS6SG3_6.5/pdf/lrmvs.pdf) (SC27-8713-04, 2026), also [in Japanese](https://web.archive.org/web/20260608225319/https://www.ibm.com/docs/ja/SS6SG3_6.5/pdf/lrmvs.pdf) (2025) and the [migration guide](https://web.archive.org/web/20260607084029/https://www.ibm.com/docs/en/SS6SG3_6.5/pdf/mg.pdf) (GC27-8715-04) ([evidence.md](../../evidence/README.md#ibm-6-5-manuals)) |
 | COBOL for OS/390 & VM, COBOL for VSE/ESA | 2.2; 1.1 | nothing | ◐ | ◐ | ◐ | – | ✔ OS/390 & VM 2.2: [language reference](https://publibfp.dhe.ibm.com/epubs/pdf/igylr205.pdf) (SC26-9046-04), [programming guide](https://publibfp.dhe.ibm.com/epubs/pdf/igypg205.pdf) (SC26-9049-05), [migration guide](https://publibfp.dhe.ibm.com/epubs/pdf/igymg202.pdf) (SC28-1939-02); VSE/ESA 1.1: [language reference](https://public.dhe.ibm.com/s390/zos/vse/pdf3/manuals/sc268073.pdf) (SC26-8073-02), [programming guide](https://public.dhe.ibm.com/s390/zos/vse/pdf3/manuals/sc268072.pdf) (SC26-8072-02) |
 | ILE COBOL | IBM i 7.3 | manual | ✔ | ✔ | ✘ | – | ✔ [language reference](https://www.ibm.com/docs/en/ssw_ibm_i_73/rzasb/sc092539.pdf) |
 | `ILE` | others | nothing | ◐ | ◐ | ✘ | – | ◐ [COBOL/400 of 1994](https://fenix.tecnico.ulisboa.pt/downloadFile/3779575735022/COBOL%20IBM.pdf); [language reference of V6R1](https://public.dhe.ibm.com/systems/power/docs/systemi/v6r1/en_US/sc092539.pdf) (SC09-2539-06), not yet used for versions |
@@ -558,7 +558,7 @@ rule which was measured with them is one of `GC+IBM` or `GC+MF`, and no evidence
 | 32-bit | ✔ (31-bit) | ✔ | ✔ | ✔ | ✘ |
 | 64-bit | ✘ | ✔ ²⁰ | ✔ | ✔ | ✔ |
 | `SYNCHRONIZED` | ✔ | ✔ ²¹ | ✔ | ✘ ²² | ✔ |
-| `USAGE BIT` | – | ✘ | ✔ | ✔ | ✔ |
+| `USAGE BIT` | – | ◐ ²³ | ✔ | ✔ | ✔ |
 
 ²⁰ With `$SET P64` or `--directives P64`: `POINTER`, `PROCEDURE-POINTER` and `PROGRAM-POINTER`
 take 8 bytes (HRCDRHCDIR92; HRLHLHCLANU945 of 8.0 to 11.0), `OBJECT REFERENCE` and `INDEX` stay 4 (HRLHLHPDF40Q).
@@ -574,6 +574,16 @@ programs run with `platform = "unix"` in the rules and get layouts only on Windo
 [compatibility-notes.md](../compatibility-notes/README.md#note-21).
 
 ²² Such items are reported as uncertain, and have no offset.
+
+²³ In part: `USAGE BIT` of Micro Focus has a layout from level 14 on, but for some tables and `ALIGNED`, and is not executed yet.
+
+- Bit items and bit groups (`GROUP-USAGE BIT`) follow each other bit by bit at the same level; all other items begin at a byte (HHPFCHPERF1K, HRLHLHPDF40V). `SYNCHRONIZED` does not change that.
+- A picture of `1` and a bit group have at most 64 positions (HRLHLHPDF40G, HRLHLHPDF40V).
+- Tables: with occurrences of whole bytes from a byte on they have a place. No page tells where the occurrences of others start, so they are refused by default, and they, what follows them and the groups around them have no place ([UDT052](../../unspecified-behaviour.md#registered-points)).
+- `ALIGNED`: no page of Micro Focus describes the clause. Unless the item is of whole bytes from a byte on without it too, it is refused by default, in a bit group as well ([UDT054](../../unspecified-behaviour.md#registered-points)).
+- Before level 14 the books have neither clause: strict mode warns, and the length is not known.
+- `run`, `java` and `compile` refuse a program with such an item: "not supported: … has USAGE BIT (HRLHLHPDF40Q)".
+- Tests: `micro_focus_bit_items_hhpfchperf1k_hrlhlhpdf40v` in `crates/cobaltite-semantics/tests/model.rs` and `bit_items_are_refused_before_the_run_hrlhlhpdf40q_hrlhlhpdf40v` in `crates/cobaltite-interp/tests/micro_focus_dialects.rs`. Evidence: [micro-focus.md](../../evidence/micro-focus.md#mf-bit-items).
 
 ### What does not depend on the dialect
 

@@ -13,6 +13,9 @@ after-variable-table = "stays"
 address = 4
 index = 4
 procedure-pointer = 4
+# "Aligning Bit Data Items" (HHPFCHPERF1K of 4.0 to 11.0): a bit data item or bit group directly after one of the same
+# level begins at the next bit. From level 14 on, whose books have USAGE BIT first: see `Rules::with_syntax`.
+bit = "packed"
 # HRCDRHCDIR61: SIGN"ASCII" and SIGN"TRAILING" are the defaults.
 embedded-sign = "ascii"
 default-sign = "trailing"
@@ -120,3 +123,4 @@ null-arguments = "refused"
 "storage.usage.JAPANESE" = "manual"
 "storage.usage.OBJECT-REFERENCE" = "manual"
 "storage.sync" = "manual"
+"storage.bit" = "manual"

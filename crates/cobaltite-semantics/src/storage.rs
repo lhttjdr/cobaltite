@@ -174,6 +174,9 @@ pub enum NoSize {
     Unknown(String),
 }
 
+/// [MF] The most positions of a boolean picture (HRLHLHPDF40G), and bits of a bit group (HRLHLHPDF40V).
+pub(crate) const MOST_BITS: u64 = 64;
+
 /// The bytes which an item of `BINARY (n)` and the like takes; `None` if the rules have no such usage.
 pub fn given_binary_size(n: u64, rules: &Rules) -> Option<u64> {
     match rules.storage.given_binary_bytes? {
@@ -239,6 +242,10 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, rul
     }
     let p = picture.ok_or_else(|| NoSize::Wrong("no PICTURE".into()))?;
     let (digits, positions) = (p.digits as u64, p.positions as u64);
+    // [MF] "The PICTURE character-string can contain up to 64 digit positions" (HRLHLHPDF40G, lhpdf40g of REUZE Developer 6.0d).
+    if p.category == Category::Boolean && positions > MOST_BITS && rules.has_micro_focus_bits() {
+        return wrong(format!("a boolean picture has at most {MOST_BITS} positions, not {positions} (HRLHLHPDF40G)"));
+    }
     let cannot_have = |u: &str| NoSize::Wrong(format!("{u} cannot have the picture {}", p.text));
     // [MF] COMP, COMP-5 and COMP-X have more digits only with INTLEVEL"4" at these levels, see `Rules::with_syntax`.
     let is_long = match p.category {

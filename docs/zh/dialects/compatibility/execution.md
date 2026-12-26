@@ -355,7 +355,13 @@ Micro Focus 的 `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 和 
 
 对 Micro Focus，`INITIALIZE` 与指针：
 
-- 在指令 `INITPTR`（默认打开）下，`INITIALIZE` 将指针设为 `NULL`。在 `NOINITPTR` 下，它保持指针不变。
+- `INITIALIZE` 是否把指针和对象引用设为 `NULL`，由级别以及指令 `INITPTR` 和 `NOINITPTR` 决定；否则它保持它们不变：
+  - 从 2.1 起，`LANGLEVEL"15"` 及以上默认设置，低于它或有 `NOMF`（主机方言即如此）时不设置；`INITPTR` 或 `NOINITPTR` 在每个级别都有效（HRLHLHPDF90B、GUID-71314EC2）；
+  - 级别 12 的产品总是设置（lhpdf90b），级别 11 及以下的产品从不设置指针（lrpdf9）；
+  - 级别 13 和 14 的产品则拒绝，因为级别 14 的两本手册不一致（[UDI071](../../unspecified-behaviour.md#已登记的点)）；`unguaranteed` 会设置它们；
+  - 级别 11 及以下的产品拒绝对象引用，因为 lrpdf9 没有提到它（[UDI072](../../unspecified-behaviour.md#已登记的点)）；`unguaranteed` 保持它不变；
+  - `REPLACING` 只针对其他类别时不涉及它们，两者都不会被拒绝；
+  - 测试：`initialize_pointers_by_the_level_hrlhlhpdf90b_guid_71314ec2`、`initialize_pointers_at_level_14_udi071_lhpdf90b_hrlhlhpdf90b` 和 `micro_focus_initialize_objects_up_to_level_11_udi072_lrpdf9`（cobaltite-interp）、`initialize_and_alphabetic_by_the_level_hrlhlhpdf90b_guid_71314ec2` 和 `initialize_pointers_at_level_14_udi071_lhpdf90b`（cobaltite-java）、`langlevel-14-pointers-mf`（编译）。
 - `INITIALIZE ... REPLACING DATA-POINTER BY` 或 `PROGRAM-POINTER BY` 某数据项，会把该种类的每个指针都设为该数据项，与 `SET` 相同。
 - 在指令 `FASTINIT`（3.0 起默认打开；到 2.3 Update 2 为止默认 NOFASTINIT；级别 16 之前按 NOFASTINIT：到级别 12 为止没有 FASTINIT（cyadir），INITIALIZE 不改变 FILLER（Object COBOL 4.1 的 lrpdf9.htm），级别 13 到 15 取 12 和 16 都有的；测试 `fastinit_default_from_3_0_guid_4addae29`）下，在组项的每个表中，先由第一个元素把其 `FILLER` 数据项和指针给予其他元素，再设置各数据项；在带 `OCCURS DEPENDING ON` 的表之后不这样做，在可变长度的数据项中也不这样做。`NOFASTINIT` 保持它们不变。
 - 关于 `FASTINIT` 做什么，这里的手册只有 HRLHLHPDF90B 中的那一句：它自己的页面（Enterprise Developer 2.1 到 5.0 和 11.0 的 GUID-4ADDAE29）只说它使普通 `INITIALIZE` 不改变的内容变为未定义，并给出默认值，所以上述情况仍被拒绝。

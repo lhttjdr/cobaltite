@@ -3801,6 +3801,16 @@ fn micro_focus_object_orientation_directive() {
     assert_eq!(with("MF:SX4.0SP2", "", self_item), ["SELF"]);
     assert_eq!(with("MF:12", "", self_item), ["SELF"]);
     assert_eq!(with("MF", "", self_item), ["SELF"]);
+    // MF without a level is MF"10" in Server Express 1.0 to 2.2 SP1 (cyadir), which does not have the words of level 11; so not
+    // after DIALECT"MF", whose list has MF"11", nor in Net Express 3.0, whose book of directives was not found.
+    for version in ["MF:SX2.0", "MF:SX2.2"] {
+        assert_eq!(with(version, "", "01 METHOD PIC X."), ["METHOD"], "{version}");
+        for set in ["$SET MF\n", "$SET MFLEVEL\n", "$SET LANGLEVEL\n", "$SET MF\"10\"\n"] {
+            assert_eq!(with(version, set, "01 METHOD PIC X."), [""; 0], "{version} {set}");
+        }
+        assert_eq!(with(version, "$SET MF DIALECT\"MF\"\n", "01 METHOD PIC X."), ["METHOD"], "{version}");
+    }
+    assert_eq!(with("MF:NE3.0", "$SET MF\n", "01 METHOD PIC X."), ["METHOD"]);
     // METHOD needs it in Object COBOL 4.1 but not in Net Express 3.0; INVOKE in 3.0 but not in 4.0.
     assert_eq!(with("MF:OC4.1", "", "01 METHOD PIC X."), [""; 0]);
     assert_eq!(with("MF:OC4.1", "$SET MF-OO\n", "01 METHOD PIC X."), ["METHOD"]);
@@ -6512,6 +6522,11 @@ fn micro_focus_by_the_list_of_changes() {
              MAIN SECTION.\n{statements}\nSTOP RUN.\n{sections}"
         )
     };
+    // USAGE BIT and GROUP-USAGE: lhpdf40q and lhpdf40v of REUZE Developer 6.0d, whose level is 14; the books of Server Express and
+    // Net Express 5.x, of level 12, have neither.
+    for data in ["01 A PIC 1(4) USAGE BIT.", "01 A GROUP-USAGE IS BIT. 05 B PIC 1(4).", "01 A GROUP-USAGE NATIONAL. 05 B PIC N(4)."] {
+        by_level(&program(data, "CONTINUE.", ""), 14);
+    }
     // Cumulative Changes 12.0, p. 37: parameterized sections came with 9.0 (level 22); 10.0 and
     // 11.0 no longer have them (micro_focus_jvm_cobol_of_9_0).
     let adds = "ADDS SECTION (P1 AS BINARY-LONG, P2 AS BINARY-LONG) RETURNING R AS BINARY-LONG.\nADD P1 P2 GIVING R.\n";
