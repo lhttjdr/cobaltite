@@ -136,10 +136,10 @@ struct Strict {
 /// (✔ where its level has no gap). A change here changes that note too. The checks of `FLAG` are not
 /// counted: they are of the dialects of `FLAG`, not of the level.
 const MF_STRICT: &[(&str, Strict)] = &[
-    ("MF:19", strict(530, 181, 76)),
-    ("MF:20", strict(378, 95, 73)),
-    ("MF:21", strict(339, 135, 45)),
-    ("MF:22", strict(283, 147, 35)),
+    ("MF:19", strict(530, 181, 74)),
+    ("MF:20", strict(378, 95, 71)),
+    ("MF:21", strict(339, 135, 43)),
+    ("MF:22", strict(283, 147, 33)),
     ("MF", strict(95, 66, 9)),
 ];
 

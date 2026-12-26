@@ -2475,7 +2475,7 @@ fn micro_focus_2x_later_syntax_by_level() {
     let versions = |data: &str, statement: &str| -> Vec<String> {
         versions("MF", data, statement).into_iter().filter(|v| from_16.contains(v)).collect()
     };
-    let d = "01 A PIC X(30). 01 N PIC X(8). 01 W PIC X(3).";
+    let d = "01 A PIC X(30). 01 N PIC X(8). 01 W PIC X(3). 01 K PIC 9(4).";
     for (statement, level) in [
         ("ACCEPT A FROM DATE-AND-TIME.", 19),
         ("ACCEPT A FROM DAY-AND-TIME.", 19),
@@ -2485,11 +2485,18 @@ fn micro_focus_2x_later_syntax_by_level() {
         // DBCS and KANJI: from 2.3 Update 1, below (micro_focus_2_3_updates_by_product).
         // JAPANESE is older, of the NCHAR extension from level 10 (additional-topics-49.htm of COBOL 3.2,
         // HRLHLHEDBC0U of the English 2.1): it stays at every level, below.
-        // The NOT phrase of READ before the one without NOT: AT END first in HRLHLHPDFB06IMG, B09 and
-        // B10 (.gif), which the English 2.1 page HRLHLHPDFB02 names; any order in the pictures of 2.2
-        // Update 2 on (double bars), and no page of 2.2 Update 2 or 2.3 shows the fixed order.
-        ("READ F NOT AT END MOVE \"N\" TO W AT END MOVE \"E\" TO W END-READ.", 18),
-        ("READ F NOT INVALID KEY MOVE \"N\" TO W INVALID KEY MOVE \"E\" TO W END-READ.", 18),
+        // The NOT phrase of READ before the one without NOT, from 3.0 (HRLHLHPDFB02 of Visual COBOL 3.0 with
+        // HRLHLHPDFB06IMG, B09 and B10, double bars): AT END and INVALID KEY first in READ of 2.1 to 2.3 Update 2
+        // (HRLHLHPDFB03 with lrpdfb06, b09 and b10; HRLHLHPDFB02 of the English 2.1).
+        ("READ F NOT AT END MOVE \"N\" TO W AT END MOVE \"E\" TO W END-READ.", 19),
+        ("READ F NOT INVALID KEY MOVE \"N\" TO W INVALID KEY MOVE \"E\" TO W END-READ.", 19),
+        // POSITION with AT and NUMBER from 3.0: ACCEPT and DISPLAY of 2.1 to 2.3 have COLUMN and COL after AT
+        // (HRLHLHPDF804IMG, HRLHLHPDF805IMG, HRLHLHPDF821IMG, HRLHLHPDF822IMG), the RM/COBOL chapter
+        // of 2.3 AT POSITION without NUMBER (micro_focus_rm_screen_phrases_from_2_3).
+        ("ACCEPT A AT POSITION NUMBER 5.", 19),
+        ("ACCEPT A AT LINE 2 POSITION NUMBER 5.", 19),
+        ("DISPLAY A AT POSITION IS 5.", 19),
+        ("DISPLAY A AT LINE NUMBER 2 POSITION 5.", 19),
     ] {
         assert_eq!(versions(d, statement), before(level), "{statement}");
     }
@@ -2502,6 +2509,16 @@ fn micro_focus_2x_later_syntax_by_level() {
         "READ F AT END MOVE \"E\" TO W NOT AT END MOVE \"N\" TO W END-READ.",
         "READ F INVALID KEY MOVE \"E\" TO W NOT INVALID KEY MOVE \"N\" TO W END-READ.",
         "READ F NOT AT END MOVE \"N\" TO W END-READ.",
+        "ACCEPT A LINE 2 POSITION 5.",
+        "DISPLAY A POSITION 5.",
+        // AT is not underlined before LINE and COLUMN (HRLHLHPDF805IMG, HRLHLHPDF822IMG of the English 2.1).
+        "ACCEPT A AT LINE NUMBER 2 COLUMN NUMBER 5.",
+        "ACCEPT A COLUMN 5.",
+        "DISPLAY A COL 5.",
+        "DISPLAY A AT 0205.",
+        // EQUAL before a boolean expression too (GUID-AC747432 of 2.1 to 12.0).
+        "COMPUTE K EQUAL B\"1\".",
+        "COMPUTE K = 1 + 2.",
     ] {
         assert_eq!(versions(d, statement), Vec::<String>::new(), "{statement}");
     }
@@ -2627,13 +2644,30 @@ fn micro_focus_2x_later_syntax_by_level() {
     for entry in ["78 K1 BINARY-LONG.", "78 K1 VALUE 1.", "78 K1 BINARY-LONG VALUE 1 PUBLIC."] {
         assert_eq!(at(&class(entry), "MF:16"), [""; 0], "{entry}");
     }
-    // An arithmetic expression is no literal, though it starts with one. With one value in the
-    // parentheses the grammar takes them as an arithmetic expression (a gap, T0487).
-    for values in ["(1 + S 2)", "(2 1 + 2)"] {
+    // An arithmetic expression is no literal, though it starts with one. One value in the parentheses
+    // is a list of values as well, not an arithmetic expression in parentheses.
+    for values in ["(1 + S 2)", "(2 1 + 2)", "(S)", "(1 + 2)"] {
         let content = method(arrays, &format!("SET CONTENT OF N TO {values}"));
         assert_eq!(at(&content, "MF:19"), [""; 0], "{values}");
         assert_ne!(at(&content, "MF:18"), [""; 0], "{values}");
     }
+    for values in ["(1)", "(\"a\")", "((1 2) (3 4))"] {
+        assert_eq!(at(&method(arrays, &format!("SET CONTENT OF N TO {values}")), "MF:16"), [""; 0], "{values}");
+    }
+    // PERFORM USING at every level from 16: COBCH1660 of 2.2 (GUID-2AE60433) names "the item specified in
+    // the PERFORM USING statement", though the pictures of PERFORM before 2.3 do not draw it (GUID-4FAFD785).
+    let using = method(locals, "PERFORM USING U AS TYPE C1 = O\nCONTINUE\nEND-PERFORM");
+    for level in ["MF:16", "MF:17", "MF:18", "MF:19"] {
+        assert_eq!(at(&using, level), [""; 0], "{level}");
+    }
+    // IMPLEMENTS of the OBJECT paragraph ends with a period to 11.0 in the Japanese pages; the English
+    // pages of 11.0 and 12.0 draw none (HRLHLHPDZ114IMG), level 24.
+    let object = |implements: &str| format!("CLASS-ID. C1.\nOBJECT. IMPLEMENTS I1{implements}\nEND OBJECT.\nEND CLASS C1.\n");
+    for level in ["MF:16", "MF:17", "MF:18", "MF:19", "MF:20", "MF:22", "MF:23"] {
+        assert_ne!(at(&object(""), level), [""; 0], "{level}");
+        assert_eq!(at(&object("."), level), [""; 0], "{level}");
+    }
+    assert_eq!(at(&object(""), "MF"), [""; 0]);
     // A constructor: statements without the header of the procedure division from 18 (GUID-123C80FB
     // of 2.1 to 2.2 Update 2 draws [ procedure-division ], that of 2.3 the header apart). With the
     // header, and in a method of another name, at every level.
@@ -2663,6 +2697,75 @@ fn micro_focus_operators_from_2_1_operatoridext2010img() {
     }
 }
 
+/// Syntax which came with 2.3, the first of level 18 being 2.2 Update 2: the RM/COBOL chapter of 2.3
+/// (GUID-279929B9 for ACCEPT, HRLHLHDRMF07IMG for DISPLAY) has a nonnumeric literal after AT, COLUMN and COL,
+/// AT before POSITION and NEXT SENTENCE after ON EXCEPTION; ACCEPT and DISPLAY of 2.1 have COLUMN and COL,
+/// identifiers and integers, and an imperative statement (HRLHLHPDF805IMG, HRLHLHPDF822IMG), and the chapter
+/// of 2.1 to 2.2 Update 2 POSITION without AT.
+#[test]
+fn micro_focus_rm_screen_phrases_from_2_3() {
+    let has = |source: &str, dialect: &str| objections(source, dialect).is_empty();
+    let source = |statement: &str| program("01 A PIC X(30).", statement);
+    for statement in [
+        "ACCEPT A AT \"0205\".",
+        "ACCEPT A COLUMN \"5\".",
+        "ACCEPT A ON EXCEPTION NEXT SENTENCE.",
+        "ACCEPT A AT POSITION 5.",
+        "ACCEPT A AT LINE 2 POSITION 5.",
+        "DISPLAY A AT POSITION 5.",
+        "DISPLAY A AT LINE 2 POSITION \"5\".",
+        "DISPLAY A AT \"0205\".",
+        "DISPLAY A COLUMN \"5\".",
+        "DISPLAY A COL \"5\".",
+    ] {
+        for version in ["MF:2.3", "MF:2.3U1", "MF:18", "MF:19"] {
+            assert!(has(&source(statement), version), "{statement} {version}");
+        }
+        for version in ["MF:16", "MF:2.2", "MF:17", "MF:2.2U2"] {
+            assert!(!has(&source(statement), version), "{statement} {version}");
+        }
+    }
+    // A nonnumeric literal after POSITION is of the chapter of 2.1 too (GUID-279929B9@2.1-2.2U1).
+    for statement in ["ACCEPT A POSITION \"5\".", "DISPLAY A POSITION \"5\".", "ACCEPT A ON EXCEPTION CONTINUE END-ACCEPT."] {
+        assert!(has(&source(statement), "MF:16"), "{statement}");
+    }
+}
+
+/// FINAL with STATIC or EXTENSION, and TYPE before the interface of FOR, in the METHOD-ID paragraph, came with
+/// 2.3 Update 2: GUID-09EFFEEC draws GUID-E8D2C1D1 there, and in 2.1 to 2.3 Update 1 GUID-8A2449BE, with STATIC,
+/// EXTENSION and FINAL as alternatives and, in 2.3, FOR interface-name (HRLHLHPDFX06 too). The order of that
+/// picture is not reported: the examples of the same versions leave it (GUID-C9A2889E).
+#[test]
+fn micro_focus_method_final_with_static_and_for_type_from_2_3_u2() {
+    let has = |phrases: &str, dialect: &str| {
+        let source = format!("CLASS-ID C1.\nMETHOD-ID M1 {phrases}.\nPROCEDURE DIVISION.\nEND METHOD.\nEND CLASS C1.\n");
+        objections(&source, dialect).is_empty()
+    };
+    for phrases in [
+        "STATIC FINAL",
+        "FINAL EXTENSION",
+        // Other phrases between them.
+        "STATIC PUBLIC FINAL",
+        "PUBLIC FINAL OVERRIDE IS STATIC",
+        "IS FINAL ATTRIBUTE A1 PROTECTED INTERNAL EXTENSION",
+        "STATIC USING T FOR I1 FINAL",
+        "FOR TYPE I1",
+    ] {
+        for version in ["MF:2.3U2", "MF:18", "MF:19", "MF"] {
+            assert!(has(phrases, version), "{phrases} {version}");
+        }
+        for version in ["MF:16", "MF:17", "MF:2.2U2", "MF:2.3", "MF:2.3U1"] {
+            assert!(!has(phrases, version), "{phrases} {version}");
+        }
+    }
+    // "method-id Min using T static" (GUID-C9A2889E and GUID-EE7AAA74 of 2.1), "Finalize override protected".
+    for phrases in ["USING T STATIC", "STATIC PUBLIC USING T", "OVERRIDE PROTECTED", "ATTRIBUTE A1 PUBLIC", "IS PUBLIC OVERRIDE IS FINAL", "FOR I1"] {
+        for version in ["MF:16", "MF:17", "MF:2.3", "MF:18"] {
+            assert!(has(phrases, version), "{phrases} {version}");
+        }
+    }
+}
+
 /// Syntax which 2.3 Update 1 or 2 draws and 2.3 does not, though all three, and 2.2 Update 2, are level 18:
 /// marks of the grammar name the product (`MF<2.3U1`), and `MF:18` stands for 2.3 Update 2, the latest.
 /// - 78 ... VALUE TRUE and FALSE from 2.3 Update 2: HRLHLHPDF402 of ED23U2 and VC23U2 draws
@@ -2672,6 +2775,12 @@ fn micro_focus_operators_from_2_1_operatoridext2010img() {
 /// - $REGION and $END-REGION from 2.3 Update 1, as the Cumulative Changes 12.0 (p. 75) date them, the later
 ///   manual where the pages are silent: GUID-9D3EA245 (GUID-C858519F) is first in ED23U2 and VC23U2, not
 ///   in ED21 to ED23U1, whose HRLHLHCOMP0J names $IF, $ELSE, $END and $DISPLAY alone.
+/// - EQUALS in COMPUTE from 2.3 Update 2: HRLHLHNOTN of ED23U2 and VC23U2 draws GUID-DAF10DD2, the boolean
+///   COMPUTE with EQUAL and EQUALS, as its example of the notation, which HRLHLHNOTN of 2.3 Update 1 does not;
+///   HRLHLHPDF816IMG and GUID-AC747432 of 2.1 to 2.3 have = and EQUAL.
+/// - NOT before GREATER and LESS THAN OR EQUAL TO, >=, <=, EQUALS and EXCEEDS in a relation condition from
+///   2.3 Update 1 (GUID-5654E958 of HRLHLHPDF60C); HRLHLHPDF605IMG and the operators HRLHLHPDF616IMG to
+///   HRLHLHPDF623IMG of 2.1 to 2.3 have none.
 #[test]
 fn micro_focus_2_3_updates_by_product() {
     let has = |source: &str, dialect: &str| objections(source, dialect).is_empty();
@@ -2700,6 +2809,45 @@ fn micro_focus_2_3_updates_by_product() {
             assert!(!has(&source, version), "{class} {version}");
         }
     }
+    for statement in ["COMPUTE K EQUALS B\"1\".", "COMPUTE K EQUALS 1 + 2."] {
+        let source = program("01 K PIC 9(4).", statement);
+        for version in ["MF:2.3U2", "MF:18", "MF:19", "MF"] {
+            assert!(has(&source, version), "{statement} {version}");
+        }
+        for version in ["MF:2.3U1", "MF:2.3", "MF:2.2U2", "MF:17", "MF:16"] {
+            assert!(!has(&source, version), "{statement} {version}");
+        }
+    }
+    let compare = |condition: &str| program("01 A PIC X. 01 B PIC X. 01 C PIC X.", &format!("IF {condition} CONTINUE END-IF."));
+    for condition in [
+        "A NOT >= B",
+        "A IS NOT <= B",
+        "A NOT GREATER THAN OR EQUAL TO B",
+        "A IS NOT LESS OR EQUAL B",
+        "A NOT EQUALS B",
+        "A NOT EXCEEDS B",
+        "C = B AND A NOT >= B",
+    ] {
+        for version in ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:19"] {
+            assert!(has(&compare(condition), version), "{condition} {version}");
+        }
+        for version in ["MF:2.3", "MF:2.2U2", "MF:17", "MF:16"] {
+            assert!(!has(&compare(condition), version), "{condition} {version}");
+        }
+    }
+    let texts: Vec<String> = parse(&compare("A NOT >= B"), "MF:2.3").warnings.iter().map(|w| w.text.clone()).collect();
+    assert!(
+        texts.iter().any(|t| t.contains("which came with Visual COBOL and Enterprise Developer 2.3 Update 1")),
+        "{texts:?}"
+    );
+    // NOT after OR is the logical operator of an abbreviated condition (HRLHLHPDF60Q of 2.1: "OR NOT GREATER
+    // OR EQUAL c"), NOT before a condition negates it, and NOT before > and = is older. START has its own
+    // pictures, HRLHLHPDFC17IMG and HRLHLHPDFC18IMG of 2.1 with NOT.
+    for condition in ["A = B OR NOT >= C", "A EQUALS B OR NOT GREATER OR EQUAL C", "NOT A >= B", "A NOT > B", "A NOT = B", "A >= B"] {
+        assert!(has(&compare(condition), "MF:16"), "{condition}");
+    }
+    let start = program("01 A PIC X.", "START F KEY NOT >= K END-START.");
+    assert!(has(&start, "MF:16"));
     let region = "      $REGION R1\n      $END-REGION";
     for version in ["MF:2.3U1", "MF:2.3U2", "MF:18", "MF:19"] {
         assert_eq!(directive_warnings(region, version), 0, "{version}");

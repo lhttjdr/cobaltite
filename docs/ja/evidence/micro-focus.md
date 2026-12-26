@@ -311,7 +311,7 @@ Wayback Machine で（その CDX、2026-12-17）：
 
 ## Micro Focus：Enterprise Developer 2.1 から 2.3 の英語の図とマネージ COBOL リファレンスの図
 
-2026-12-21、レベル 16 から 18 の厳格モードの仕様のために調べたもの（現在は T0487）。
+2026-12-21、レベル 16 から 18 の厳格モードの仕様のために調べたもの。
 
 - **2.1 の英語の言語リファレンス**（`reference/micro-focus/enterprise-developer-2.1-en`、2013 年に保存された documentation.microfocus.com の infocenter）。
   - ここにある画像で 3.0 とバイトが同じもの：`HRLHLHCLAN20IMG`、`HRLHLHCLAN24IMG`、`HRLHLHCLAN26IMG`、`HRLHLHPDF308IMG`、`HRLHLHPDF309IMG`、`HRLHLHPDF333IMG`、`HRLHLHPDF509IMG`。5.0 とバイトが同じもの：`HRLHLHPDF212IMG`、`HRLHLHPDF325IMG`、`HRLHLHPDF421IMG`、`HRLHLHPDFX14IMG`、`HRLHLHPDFX16IMG`、`HRLHLHPDFX17IMG`。

@@ -145,10 +145,10 @@ The formats of "COBOL2002 言語 拡張仕様編" 04-70 (3021-3-605-60) are tran
 
 | Versions | Level | Strict mode | Checks reported | Sourced exceptions | Gaps |
 | --- | --- | --- | --- | --- | --- |
-| 3.0, 4.0 | `MF:19` | ◐ | 273 / 530 (51.5%) | 181 | 76 |
-| 5.0 | `MF:20` | ◐ | 210 / 378 (55.6%) | 95 | 73 |
-| 6.0, 7.0 | `MF:21` | ◐ | 159 / 339 (46.9%) | 135 | 45 |
-| 8.0, 9.0 | `MF:22` | ◐ | 101 / 283 (35.7%) | 147 | 35 |
+| 3.0, 4.0 | `MF:19` | ◐ | 275 / 530 (51.9%) | 181 | 74 |
+| 5.0 | `MF:20` | ◐ | 212 / 378 (56.1%) | 95 | 71 |
+| 6.0, 7.0 | `MF:21` | ◐ | 161 / 339 (47.5%) | 135 | 43 |
+| 8.0, 9.0 | `MF:22` | ◐ | 103 / 283 (36.4%) | 147 | 33 |
 | 10.0, 11.0, 12.0 | `MF` | ◐ | 20 / 95 (21.1%) | 66 | 9 |
 
 - A check is a sentence which the versions of other levels make and those of this level do not; a sentence counts once for each level.

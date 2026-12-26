@@ -310,7 +310,7 @@
 
 ## Micro Focus：Enterprise Developer 2.1 至 2.3 的英文图与托管 COBOL 参考图
 
-2026-12-21 为级别 16 至 18 的严格模式规格所做的检索（现为 T0487）。
+2026-12-21 为级别 16 至 18 的严格模式规格所做的检索。
 
 - **2.1 的英文语言参考**（`reference/micro-focus/enterprise-developer-2.1-en`，2013 年存档的 documentation.microfocus.com infocenter）。
   - 本地图像中与 3.0 字节相同的：`HRLHLHCLAN20IMG`、`HRLHLHCLAN24IMG`、`HRLHLHCLAN26IMG`、`HRLHLHPDF308IMG`、`HRLHLHPDF309IMG`、`HRLHLHPDF333IMG`、`HRLHLHPDF509IMG`；与 5.0 字节相同的：`HRLHLHPDF212IMG`、`HRLHLHPDF325IMG`、`HRLHLHPDF421IMG`、`HRLHLHPDFX14IMG`、`HRLHLHPDFX16IMG`、`HRLHLHPDFX17IMG`。
