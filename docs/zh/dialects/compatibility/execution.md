@@ -136,7 +136,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 - `X` 写在 `REPOSITORY` 段的程序说明符（`PROGRAM X`）中。它代表程序本身或外层程序、源程序中的程序原型，或源程序中位于本程序之前的程序（HRLHLHPDF206）。`CALL X` 调用原型的 `PROGRAM-ID` 中 `AS` 之后的字面量所指的程序，没有该字面量时调用 `X`。
 - 调用约定是首部的约定。
 - 一个短语对其后的所有实参有效。没有短语的实参在形参为 `BY VALUE` 时是 `BY VALUE`，否则是 `BY REFERENCE`，字面量是 `BY CONTENT`。
-- 实参和形参的个数可以不同：多出的实参被忽略；程序引用没有实参的形参时，运行在那里结束并给出消息（HRLHLHPDF620S001、HRLHLHPDF804）。只要程序写到了该形参，Java 翻译就拒绝这样的 `CALL`。
+- 实参和形参的个数可以不同：多出的实参被忽略；程序引用没有实参的形参时，运行在那里结束并给出消息（HRLHLHPDF620S001、HRLHLHPDF804）。
 - `BY REFERENCE` 的实参必须与形参描述相同；其中一方是组项时，另一方是组项或字母数字数据项，并且实参至少一样长（HRLHLHPDF620S002、HRLHLHPDF620S004）。
 - `BY CONTENT` 的实参如果描述不同，就放入与形参描述相同的副本：形参是数字时按 `COMPUTE`，否则按 `MOVE`（HRLHLHPDF620S005；`NESTED` 见 Server Express 4.0 SP2 的 lhpdf602）。`MOVE` 语句不能传送的内容在运行之前被拒绝，例如把数字传给 `PIC A`。
 - `RETURNING` 之后的数据项与首部的数据项一致（HRLHLHPDF620S006 至 HRLHLHPDF620S008）。对象引用遵循 `SET` 的规则（HRLHLHPDFC03）：它是通用引用，或者属于首部的类或其超类。如果源程序中没有这些类，则在对象返回时检查，与[所有 `RETURNING`](#objects-after-returning) 相同。
@@ -148,7 +148,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 - 使用调用约定 1024 时、两者之一大于地址时，或数据项的位置由指针给出时，`RETURNING` 的二进制数据项与原型的大小或用法不同：运行之前拒绝；
 - 描述在运行前未知或可能比形参短的实参、原型中的 `OPTIONAL` 和 `CONSTANT`、大于地址的 `BY VALUE` 二进制数据项或形参、同时为 `BY VALUE` 和 `DELIMITED` 的形参：运行之前拒绝；
 - 带 `CHARSET"EBCDIC"` 的 `DELIMITED`；
-- Java 中 `DELIMITED` 的副本、`BY VALUE` 和 `RETURNING` 之后大小不同的二进制数据项的副本，以及 `CALL ... AS` 中描述与形参不同的 `BY CONTENT` 实参的副本，以及实参少于程序所写形参的 `CALL`。
+- Java 中 `DELIMITED` 的副本、`BY VALUE` 和 `RETURNING` 之后大小不同的二进制数据项的副本，以及 `CALL ... AS` 中描述与形参不同的 `BY CONTENT` 实参的副本，以及实参较少、且程序在翻译没有检查的地方使用没有实参的形参的 `CALL`（[翻译为 Java](../../translation/java.md#程序和调用)）。
 
 `CALL` 被拒绝时应该修改或设置什么，见[用户指南](../../using/calls.md)。
 

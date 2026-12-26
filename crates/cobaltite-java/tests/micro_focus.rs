@@ -2403,11 +2403,125 @@ fn call_as_hrlhlhpdf804_hrlhlhpdfx02_hrlhlhpdf620s001_hrlhlhpdf620s005() {
     let errors = |calls: &str| translated_together(&[main(calls), sub.clone()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
     let converted = errors("CALL ASNAME USING A BY CONTENT W STOP RUN.");
     assert!(converted.iter().any(|e| e.starts_with("not supported in Java yet: ") && e.contains("an argument BY CONTENT of CALL ... AS which is described otherwise than the parameter")), "{converted:?}");
-    // Another number of arguments (HRLHLHPDF620S001): more are ignored; a parameter which the program names needs one in Java.
-    let few = errors("CALL ASNAME USING A STOP RUN.");
-    assert!(few.iter().any(|e| e.starts_with("not supported in Java: ") && e.contains("CALL of ASSUB with 1 of the 2 items which it uses")), "{few:?}");
+    // Another number of arguments (HRLHLHPDF620S001): more are ignored, and the run ends where a parameter without one is used.
+    let few = [vec![main("CALL ASNAME USING A DISPLAY 'back' STOP RUN."), sub.clone()]];
+    assert_eq!(common::interpreted_by(&few[0], Dialect::MicroFocus), "FAILED");
+    check_groups_by("mf-call-as-few", &few, &[], Dialect::MicroFocus);
+    let failures = common::java_failures("mf-call-as-few-message", &few, Dialect::MicroFocus);
+    assert!(failures.contains("X2 is used, but the program was called without it"), "{failures}");
     let short = program("ASSUB", "01 N PIC 9(5).", linkage, "USING BY VALUE X1 BY REFERENCE X2", "MOVE X1 TO N DISPLAY N GOBACK.");
     let groups = [vec![main("CALL ASNAME USING A CALL ASNAME USING A B W 'more' DISPLAY B STOP RUN."), short]];
     assert_eq!(common::interpreted_by(&groups[0], Dialect::MicroFocus), "00017\n00017\nab\n");
     check_groups_by("mf-call-as-number", &groups, &[], Dialect::MicroFocus);
+}
+
+const FEWER_LINKAGE: &str = "01 N PIC 9.\n01 T PIC XX.\n88 T-KNOWN VALUE 'ab' 'cd'.\n01 Q PIC 9(3).";
+
+/// A CALL with fewer arguments than parameters (HRLHLHPDF620S001, HRLHLHPDF804): the program runs, and what AND, OR and IF leave out
+/// needs no argument. The number is that of each CALL, also by a name in an item, and also when a recursive program comes back.
+#[test]
+fn fewer_arguments_tested_first_hrlhlhpdf620s001_hrlhlhpdf804() {
+    let data = "01 A PIC 9 VALUE 1.\n01 B PIC XX VALUE 'ab'.\n01 PN PIC X(4) VALUE 'FEWS'.";
+    let main = program("FEWM", data, "", "", "CALL 'FEWS' USING A MOVE 2 TO A CALL 'FEWS' USING A B DISPLAY B MOVE 1 TO A CALL PN USING A CALL 'FEWS' USING A STOP RUN.");
+    let sub = program("FEWS", "01 W PIC XX.", FEWER_LINKAGE, "USING N T",
+        "IF N > 1 AND T = 'ab' DISPLAY 'two ' T ELSE DISPLAY 'one' END-IF IF N = 1 OR T-KNOWN DISPLAY 'known' END-IF
+         IF N > 1 EVALUATE T WHEN 'ab' DISPLAY 'first' WHEN 'cd' DISPLAY 'second' WHEN OTHER DISPLAY 'other' END-EVALUATE MOVE 'cd' TO T END-IF GOBACK.");
+    let again = program("FEWRM", data, "", "", "CALL 'FEWR' USING A B DISPLAY 'end' STOP RUN.");
+    let recursive = "IDENTIFICATION DIVISION.\nPROGRAM-ID. FEWR.\nDATA DIVISION.\nLOCAL-STORAGE SECTION.\n01 K PIC 9.\nLINKAGE SECTION.\n01 N PIC 9.\n01 T PIC XX.\n\
+                     PROCEDURE DIVISION USING N T.\nMOVE N TO K IF K = 1 MOVE 0 TO N CALL 'FEWR' USING N DISPLAY 'back ' T ELSE DISPLAY 'inner' END-IF GOBACK.\nEND PROGRAM FEWR.\n".to_string();
+    let groups = [vec![main, sub], vec![again, recursive]];
+    for (group, expected) in groups.iter().zip(["one\nknown\ntwo ab\nknown\nfirst\ncd\none\nknown\none\nknown\n", "inner\nback ab\nend\n"]) {
+        assert_eq!(common::interpreted_by(group, Dialect::MicroFocus), expected);
+    }
+    check_groups_by("mf-fewer-arguments", &groups, &[], Dialect::MicroFocus);
+}
+
+/// The run ends at the statement or comparison which uses a parameter without an argument, with the words of the interpreter
+/// (HRLHLHPDF620S001, HRLHLHPDF804), also when an earlier CALL gave one, and after a CALL of an entry point.
+#[test]
+fn fewer_arguments_end_the_run_hrlhlhpdf620s001_hrlhlhpdf804() {
+    let uses = [
+        ("T", "MOVE 'x' TO T"),
+        ("T", "MOVE T TO W"),
+        ("T", "DISPLAY 'T ' T"),
+        ("T", "INITIALIZE T"),
+        ("T", "ACCEPT T"),
+        ("T", "INSPECT T TALLYING C FOR ALL 'a'"),
+        ("T", "IF T = 'ab' DISPLAY 'yes' END-IF"),
+        ("T", "IF N = 1 AND T-KNOWN DISPLAY 'yes' END-IF"),
+        ("T", "EVALUATE T WHEN 'ab' DISPLAY 'a' WHEN 'cd' DISPLAY 'c' WHEN OTHER DISPLAY 'o' END-EVALUATE"),
+        ("Q", "ADD 1 TO Q"),
+        ("Q", "COMPUTE C = Q * 2"),
+        ("Q", "GO TO P1 P2 DEPENDING ON Q. P1. DISPLAY 'p1'. P2. DISPLAY 'p2'"),
+    ];
+    let mut groups: Vec<Vec<String>> = Vec::new();
+    for (i, (_, statement)) in uses.iter().enumerate() {
+        let main = program(&format!("FEWU{i}"), "01 A PIC 9 VALUE 1.", "", "", &format!("CALL 'FEWV{i}' USING A DISPLAY 'back' STOP RUN."));
+        let sub = program(&format!("FEWV{i}"), "01 W PIC XX.\n01 C PIC 9(3) VALUE 0.", FEWER_LINKAGE, "USING N T Q", &format!("DISPLAY 'in' {statement}. DISPLAY 'after' GOBACK."));
+        groups.push(vec![main, sub]);
+    }
+    let mut expected: Vec<(&str, &str)> = uses.iter().map(|&(name, _)| (name, "in\nFAILED")).collect();
+    let data = "01 A PIC 9 VALUE 1.\n01 B PIC XX VALUE 'ab'.";
+    groups.push(vec![program("FEWEARLY", data, "", "", "CALL 'FEWLATE' USING A B CALL 'FEWLATE' USING A STOP RUN."), program("FEWLATE", "", FEWER_LINKAGE, "USING N T", "DISPLAY T GOBACK.")]);
+    expected.push(("T", "ab\nFAILED"));
+    groups.push(vec![program("FEWEM", data, "", "", "CALL 'FEWE' USING A CALL 'FEWX' DISPLAY 'back' STOP RUN."), program("FEWE", "", FEWER_LINKAGE, "USING N", "DISPLAY 'header ' N GOBACK. ENTRY 'FEWX'. DISPLAY 'entry' DISPLAY N GOBACK.")]);
+    expected.push(("N", "header 1\nentry\nFAILED"));
+    for (i, (group, (name, shown))) in groups.iter().zip(expected).enumerate() {
+        assert_eq!(common::interpreted_by(group, Dialect::MicroFocus), shown, "{}", group[1]);
+        let message = format!("{name} is used, but the program was called without it");
+        let ours = common::interpreted_failure(group, Dialect::MicroFocus);
+        assert!(ours.contains(&message), "{ours}");
+        let failures = common::java_failures(&format!("mf-fewer-arguments-message-{i}"), std::slice::from_ref(group), Dialect::MicroFocus);
+        assert!(failures.contains(&message), "{message}: {failures}");
+    }
+    check_groups_by("mf-fewer-arguments-used", &groups, &[], Dialect::MicroFocus);
+}
+
+/// Where control need not get to the parameter, or Java does not look, the CALL with fewer arguments is refused before anything is
+/// translated (HRLHLHPDF620S001): the interpreter executes it.
+#[test]
+fn fewer_arguments_refused_where_nothing_checks_hrlhlhpdf620s001() {
+    let main = program("FEWNM", "01 A PIC 9 VALUE 1.", "", "", "CALL 'FEWN' USING A STOP RUN.");
+    let sub = |procedure: &str| program("FEWN", "01 W PIC X(4).\n01 C PIC 9(3) VALUE 0.", FEWER_LINKAGE, "USING N T Q", &format!("IF N > 1 {procedure} END-IF GOBACK."));
+    let other = program("FEWO", "", "01 L PIC XX.", "USING L", "DISPLAY L GOBACK.");
+    let within = sub("CALL 'FEWP'").replacen("01 T PIC XX.", "01 T IS GLOBAL PIC XX.", 1)
+        .replacen("END PROGRAM FEWN.\n", "IDENTIFICATION DIVISION.\nPROGRAM-ID. FEWP.\nPROCEDURE DIVISION.\nDISPLAY T GOBACK.\nEND PROGRAM FEWP.\nEND PROGRAM FEWN.\n", 1);
+    for (name, sub) in [
+        ("T", sub("CALL 'FEWO' USING T")),
+        ("T", sub("STRING T DELIMITED BY SIZE INTO W")),
+        ("Q", sub("COMPUTE C = Q + 1 ON SIZE ERROR DISPLAY 'e' END-COMPUTE")),
+        ("Q", sub("COMPUTE C = 6 / Q")),
+        ("Q", sub("PERFORM Q TIMES DISPLAY 'x' END-PERFORM")),
+        ("T", within),
+    ] {
+        let group = [main.clone(), sub, other.clone()];
+        assert_eq!(common::interpreted_by(&group, Dialect::MicroFocus), "", "{}", group[1]);
+        let errors = translated_together(&group, Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        let expected = format!("items which it uses, as {name} is used where Java does not find whether control gets to it");
+        assert!(errors.iter().any(|e| e.starts_with("not supported in Java: ") && e.contains("CALL of FEWN with 1 of the ") && e.contains(&expected)), "{expected}: {errors:?}");
+    }
+}
+
+/// Beside a class of the class library which can call programs (entryCallback, clentr09; SortedCollection), which would not set the number
+/// of arguments, Java refuses a CALL with fewer arguments (HRLHLHPDF620S001) before anything is translated: the interpreter executes it.
+/// With all arguments the same program is translated.
+#[test]
+fn fewer_arguments_refused_beside_callbacks_hrlhlhpdf620s001_clentr09() {
+    let sub = program("FEWC", "", FEWER_LINKAGE, "USING N T", "IF N = 1 DISPLAY 'one' ELSE DISPLAY T END-IF GOBACK.");
+    for (i, (class, create)) in [
+        ("entryCallback IS CLASS 'entrycll'", "INVOKE entryCallback 'new' USING 'FEWC' RETURNING E"),
+        ("SortedCollection IS CLASS 'srtdclln'", "INVOKE SortedCollection 'ofReferences' USING L RETURNING E"),
+    ].into_iter().enumerate() {
+        let main = |arguments: &str| {
+            let data = "01 A PIC 9 VALUE 1.\n01 B PIC XX VALUE 'ab'.\n01 L PIC S9(9) COMP-5 VALUE 4.\n01 E OBJECT REFERENCE.";
+            program(&format!("FEWCM{i}"), data, "", "", &format!("{create} CALL 'FEWC' USING {arguments} STOP RUN."))
+                .replacen("DATA DIVISION.", &format!("ENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    {class}.\nDATA DIVISION."), 1)
+        };
+        let few = [main("A"), sub.clone()];
+        assert_eq!(common::interpreted_by(&few, Dialect::MicroFocus), "one\n", "{class}");
+        let errors = translated_together(&few, Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        let expected = "CALL of FEWC with 1 of the 2 items which it uses, as the class library can call programs too";
+        assert!(errors.iter().any(|e| e.starts_with("not supported in Java: ") && e.contains(expected)), "{class}: {errors:?}");
+        check_groups_by(&format!("mf-fewer-arguments-callbacks-{i}"), &[vec![main("A B"), sub.clone()]], &[], Dialect::MicroFocus);
+    }
 }

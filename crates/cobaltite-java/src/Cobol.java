@@ -3496,6 +3496,17 @@ final class Cobol {
         }
     }
 
+    /**
+     * The parameter `name`, the one with this number, is used: ends the run if the CALL had fewer arguments
+     * (`missing_parameter` of cobaltite-runtime). True, for conditions.
+     */
+    static boolean given(int arguments, int number, String name) {
+        if (arguments < number) {
+            throw new IllegalStateException(name + " is used, but the program was called without it");
+        }
+        return true;
+    }
+
     /** `cobaltite_runtime::unknown::text`. */
     static String unknownText(String name, String why) {
         return name + " is used, but what is in it is not known, as it comes from " + why;

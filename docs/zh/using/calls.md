@@ -204,7 +204,7 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 
 - **如果程序要为调用者修改该形参：** 把实参描述成与形参相同，即 `PIC X(5)`。
 - **如果程序只读取它：** 写 `USING BY CONTENT SHORT-NAME`。值按 `MOVE` 或 `COMPUTE` 转换，此例显示 `abc  .`。
-- 实参个数可以与形参个数不同。程序使用没有实参的形参时，运行在那里结束。实参较少时，只要程序写到了没有实参的形参，Java 翻译就拒绝该 `CALL`。
+- 实参个数可以与形参个数不同。程序使用没有实参的形参时，运行在那里结束。Java 翻译的做法相同，但形参的某些用法除外（[翻译为 Java](../translation/java.md#程序和调用)）：这时它拒绝该 `CALL`。
 
 <a id="the-version"></a>
 ## 版本

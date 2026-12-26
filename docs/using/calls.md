@@ -200,7 +200,7 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 
 - **If the program changes the parameter for the caller:** describe the argument as the parameter, `PIC X(5)`.
 - **If the program only reads it:** write `USING BY CONTENT SHORT-NAME`. The value is converted as by `MOVE` or `COMPUTE`, and the example shows `abc  .`.
-- Another number of arguments than parameters is allowed. The run ends where the program uses a parameter without an argument. The translation to Java refuses a `CALL` with fewer arguments if the program names such a parameter at all.
+- Another number of arguments than parameters is allowed. The run ends where the program uses a parameter without an argument. The translation to Java does the same, except for some uses ([translation to Java](../translation/java.md#programs-and-calls)): there it refuses the `CALL`.
 
 ## The version
 

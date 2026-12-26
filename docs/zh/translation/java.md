@@ -258,6 +258,12 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - **共享存储的参数：** 如果同一存储被传递两次，或者对被调用的程序也是 GLOBAL，而其中一个改变了它，那么两者都是 `Cobol.Area`，参数用 `shareWith` 得到另一个的位置。
 - **含区位数的参数**（单独的或在组项中）是 `Cobol.Area`，因为程序被调用时实参中不一定是数，`BY CONTENT` 的副本也可能只填满其中一部分。只有在程序读参数的地方才读它的字节，所以不是数的数在那里按 `run.invalid-zoned` 结束程序，与解释器相同。
 - **含压缩十进制数的参数**出于同样的原因也是 `Cobol.Area`：传给 `CALL` 的无 `VALUE` 数据项的字节由 `run.data-without-value` 决定，Micro Focus 下是空格（`DEFAULTBYTE"32"`，HRCDRHCDIR2L），不是压缩十进制数。只有当程序在每条路径上、在可能读它们或结束之前都把数存入它们的全部时（`assigned.rs` 中的 `sets_parameter_first`），它们才保持为字段：这时 `CALL` 根本不把实参的字节交给它们，只取回程序存入的值。调用方的这种数据项本身也在区域中，像区位数一样原样交出它的字节。测试：`tests/micro_focus.rs` 中的 `packed_without_value`。
+- **实参少于形参的 CALL**（`missing.rs`）：程序运行，在使用没有实参的形参处结束运行，消息与解释器相同（HRLHLHPDF620S001、HRLHLHPDF804）。
+  - 调用方设置程序的字段 `argumentsGiven`，由 `Cobol.given` 检查：在 MOVE、SET、DISPLAY、INITIALIZE、ACCEPT、INSPECT、算术语句、GO TO DEPENDING 和 EVALUATE 的 `switch` 之前；在条件中则在每个比较处，因此 AND 和 OR 略过的部分与解释器相同。
+  - 只有被某个 CALL 以较少实参调用的程序才有该字段。
+  - 如果程序在控制未必到达的其他地方使用该形参，就拒绝该 CALL：其他语句（作为 CALL 的实参，或在 STRING、UNSTRING、READ INTO、PERFORM TIMES、EXEC SQL 中），除法、乘方、函数或带 ON SIZE ERROR 的计算，文件的描述，或其中的程序。
+  - 如果使用了会调用程序的类库类（如 Callback），也拒绝该 CALL；以少于方法所用的实参 INVOKE 方法，同样拒绝。
+  - 测试：`crates/cobaltite-java/tests/micro_focus.rs` 的 `fewer_arguments_*`。
 - **对数据项中名字的 CALL** 是一个 `switch`，包含所有参数相符、且不可能已处于活动状态的给定程序。一条注释列出它们。对 IBM，数据项按程序自己的名字找到本程序中的程序，按模块名找到不在其他程序中的程序，通过 `Cobol.calledName`。如果两者相同，`Cobol.calledApart` 在模块名前加 `/`，`switch` 中不在其他程序内的那些程序的 `case` 标签也是如此。
 - **不在给出的程序中的字面量名字的 CALL**：与没有描述该程序的输入描述时 `cobaltite run` 的做法相同（`calls.rs` 的 `not_given`）：有 `ON EXCEPTION` 或 `ON OVERFLOW` 时执行它，否则运行以 "there is no program" 结束。在此之前，与解释器的 `check_known` 相同，若传递的项含有未知的字节（输入描述只给出一部分的参数，或 EXEC SQL 留下的字节），就结束运行。程序带输入描述运行时（Java 中输入描述不能描述调用，`calls` 被拒绝），与解释器相同，即使有 `ON EXCEPTION` 也在那里以 "there is no program …, and nothing about it in the description of the input" 结束运行。项中的名字不是任何给出的程序时，`CALL` 也是如此（T0461；测试 `description_without_sql_files_or_stop_docs_using_input`）。翻译会给出注释，因为输入描述可能描述该程序。IMS（`CBLTDLI`、`AIBTDLI`）和 IBM MQ（`MQ...`）的调用被拒绝。
 - IBM 的**带字面量和 NODYNAM 的 CALL**：程序的类在 `calledDynamically` 中保存它是如何被调用的，只要程序还在。既这样调用又被动态调用的程序会存在两份，发生这种情况时被拒绝（报错）。

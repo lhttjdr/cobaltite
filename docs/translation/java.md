@@ -659,6 +659,18 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   the argument at all, and takes back what the program stored. Such an item of the caller is in an area itself, and
   gives its bytes as they are, as a zoned one does. Test: `packed_without_value` in
   `tests/micro_focus.rs`.
+- **CALL with fewer arguments than parameters** (`missing.rs`): the program runs, and the run ends where it uses a parameter
+  without an argument, with the words of the interpreter (HRLHLHPDF620S001, HRLHLHPDF804).
+  - The caller sets the field `argumentsGiven` of the program, and `Cobol.given` checks it: before MOVE, SET, DISPLAY,
+    INITIALIZE, ACCEPT, INSPECT, the arithmetic statements, GO TO DEPENDING and the `switch` of an EVALUATE, and in a condition at
+    each comparison, so that AND and OR leave out what the interpreter leaves out.
+  - Only programs which some CALL gives fewer arguments have the field.
+  - The CALL is refused if the program uses the parameter elsewhere, where control need not get to it: in other
+    statements (as an argument of a CALL, in STRING, UNSTRING, READ INTO, PERFORM TIMES or EXEC SQL), in a division, a power, a
+    function or a computation with ON SIZE ERROR, in the description of a file, or in a program in it.
+  - It is refused too if a class of the class library which calls programs (as Callback) is used, and so is INVOKE of a method
+    with fewer arguments than it uses.
+  - Tests: `fewer_arguments_*` of `crates/cobaltite-java/tests/micro_focus.rs`.
 - **CALL of a name in an item** is a `switch` with all given programs whose
   parameters fit, and which cannot be active already. A note names them.
   For IBM the item finds a program in this one by its own name, and one which is not in

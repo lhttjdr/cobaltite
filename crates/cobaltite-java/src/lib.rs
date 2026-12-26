@@ -28,6 +28,7 @@ mod filled;
 mod functions;
 mod hexadecimal;
 mod keyed;
+mod missing;
 mod names;
 mod nest;
 mod numbers;
@@ -649,6 +650,8 @@ struct Translator<'a> {
     entry_statements: Vec<Rc<Tree>>,
     /// [MF] The entry point which the next `call_one` calls, instead of the program.
     entering: Option<usize>,
+    /// The field with the number of arguments of the CALL, if some CALL has fewer than the program has parameters: see `missing.rs`.
+    arguments_given: Option<String>,
     /// The first and last unit of each range which is performed.
     performed: BTreeSet<(usize, usize)>,
     /// The fields of the sections of the DECLARATIVES, by their procedures.
@@ -777,6 +780,7 @@ impl<'a> Translator<'a> {
             units: Vec::new(),
             entry_statements: Vec::new(),
             entering: None,
+            arguments_given: None,
             performed: BTreeSet::new(),
             declaratives: HashMap::new(),
             first_declarative: 0,

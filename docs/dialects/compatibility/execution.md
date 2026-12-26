@@ -176,7 +176,7 @@ Program prototypes (`PROGRAM-ID. X IS PROTOTYPE.`, HRLHLHPDFX02) are used by `CA
 - `X` is in a program-specifier (`PROGRAM X`) of the `REPOSITORY` paragraph. It stands for the program itself or one around it, a program prototype of the source, or a program before this one in the source (HRLHLHPDF206). `CALL X` calls the program of the literal after `AS` in the `PROGRAM-ID` of the prototype, or else `X`.
 - The call convention is that of the header.
 - A phrase counts for all the arguments after it. An argument without one is `BY VALUE` as the parameter is, else `BY REFERENCE`, a literal `BY CONTENT`.
-- The numbers of arguments and parameters can differ: more arguments are ignored, and a program which refers to a parameter without an argument ends there with a message (HRLHLHPDF620S001, HRLHLHPDF804). The translation to Java refuses such a `CALL` if the program names the parameter at all.
+- The numbers of arguments and parameters can differ: more arguments are ignored, and a program which refers to a parameter without an argument ends there with a message (HRLHLHPDF620S001, HRLHLHPDF804).
 - `BY REFERENCE` an argument needs the same description as the parameter; where one is a group, the other is a group or an alphanumeric item, and the argument is at least as long (HRLHLHPDF620S002, HRLHLHPDF620S004).
 - `BY CONTENT` an argument of another description gets into what is described as the parameter, as by `COMPUTE` if that is numeric, else as by `MOVE` (HRLHLHPDF620S005; for `NESTED` lhpdf602 of Server Express 4.0 SP2). What a `MOVE` statement cannot move is refused before the run, as a number for `PIC A`.
 - The item after `RETURNING` conforms to that of the header (HRLHLHPDF620S006 to HRLHLHPDF620S008). An object reference follows the rules of `SET` (HRLHLHPDFC03): it is universal, or of the class of the header or a superclass. If the source does not have the classes, the object is checked when it comes back, as after [every `RETURNING`](#objects-after-returning).
@@ -188,7 +188,7 @@ Not supported yet:
 - `RETURNING` of a binary item of another size or usage than that of the prototype with the call convention 1024, if one of the two is larger than an address, or if a pointer tells where the item is: refused before the run;
 - an argument whose description is not known before the run or which may be shorter than the parameter, `OPTIONAL` and `CONSTANT` in a prototype, a binary item or parameter `BY VALUE` larger than an address, and a parameter which is both `BY VALUE` and `DELIMITED`: refused before the run;
 - `DELIMITED` with `CHARSET"EBCDIC"`;
-- in Java, the copies of `DELIMITED`, of binary items of another size, `BY VALUE` and after `RETURNING`, and of arguments `BY CONTENT` of `CALL ... AS` which are described otherwise than the parameter, and a `CALL` with fewer arguments than the program names.
+- in Java, the copies of `DELIMITED`, of binary items of another size, `BY VALUE` and after `RETURNING`, and of arguments `BY CONTENT` of `CALL ... AS` which are described otherwise than the parameter, and a `CALL` with fewer arguments whose program uses a parameter without an argument where the translation has no check ([translation to Java](../../translation/java.md#programs-and-calls)).
 
 What to change or set when a `CALL` is refused: [the user guide](../../using/calls.md).
 

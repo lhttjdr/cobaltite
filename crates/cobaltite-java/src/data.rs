@@ -433,7 +433,7 @@ pub(crate) fn expression<'p>(e: &'p Expression, out: &mut Vec<&'p Place>) {
     }
 }
 
-fn condition<'p>(c: &'p Condition, out: &mut Vec<&'p Place>) {
+pub(crate) fn condition<'p>(c: &'p Condition, out: &mut Vec<&'p Place>) {
     match c {
         Condition::Not(c) => condition(c, out),
         Condition::And(a, b) | Condition::Or(a, b) => {
@@ -819,6 +819,10 @@ impl<'a> Translator<'a> {
         if let (Some(name), Some(order)) = (&self.fields.collation, &self.ir.collation) {
             fields.push("    /** PROGRAM COLLATING SEQUENCE: the order in which texts are compared. */".into());
             fields.push(format!("    private static final Cobol.Order {name} = {};", crate::texts::order_of(order)));
+        }
+        if let Some(name) = &self.arguments_given {
+            fields.push("    /** How many arguments the CALL had: a parameter without one cannot be used. */".into());
+            fields.push(format!("    int {name} = Integer.MAX_VALUE;"));
         }
         if self.uses_return_code && self.program.parent.is_none() {
             // In 8 bytes with RTNCODE-SIZE"8" (HRCDRHCDIR5S), as `field_type` has it.

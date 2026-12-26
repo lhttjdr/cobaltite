@@ -277,9 +277,9 @@ UFI003	undefined	none	refused	crates/cobaltite-ir/src/undefined.rs:94	not suppor
 UFI004	undefined	none	refused	crates/cobaltite-ir/src/undefined.rs:317	not supported: {} is passed BY REFERENCE, and a program of the run takes the address of a LINKAGE item: a program called could keep the address of the record ('ADDRESS...
 UOO013	unknown	none	refused	crates/cobaltite-java/src/objects.rs:504	not supported: 'doesNotUnderstand' of {class} with parameters or RETURNING, as the manual does not tell what it gets
 UDT021	unknown	none	refused	crates/cobaltite-java/src/pointers.rs:99	passing {name} to a parameter whose address is used, as it is not known which storage it is in
-UDT022	unknown	none	refused	crates/cobaltite-java/src/statements.rs:597	INITIALIZE with an item after BY of {}, which is in a table, where the occurrence is not known
-UAR008	undefined	none	retired (T0361): a limit of the Java translation, not a point	crates/cobaltite-java/src/statements.rs:793	a size error without ON SIZE ERROR, whose value is undefined, with hexadecimal floating point
-UDT023	undefined	none	refused	crates/cobaltite-java/src/statements.rs:1957	PERFORM VARYING with an item which a shorter record can leave undefined
+UDT022	unknown	none	refused	crates/cobaltite-java/src/statements.rs:598	INITIALIZE with an item after BY of {}, which is in a table, where the occurrence is not known
+UAR008	undefined	none	retired (T0361): a limit of the Java translation, not a point	crates/cobaltite-java/src/statements.rs:794	a size error without ON SIZE ERROR, whose value is undefined, with hexadecimal floating point
+UDT023	undefined	none	refused	crates/cobaltite-java/src/statements.rs:1961	PERFORM VARYING with an item which a shorter record can leave undefined
 UFI005	undefined	none	refused	crates/cobaltite-java/src/undefined.rs:51	{}, which a shorter record can leave undefined
 UFI006	undefined	none	refused	crates/cobaltite-java/src/undefined.rs:53	{}, which a shorter record can leave undefined, with an OCCURS DEPENDING ON
 UOO014	unknown	none	refused	crates/cobaltite-native/src/objects/callbacks.rs:101	not supported: a name of {} characters for {which}, as 'the maximum message length is 30 characters' and the pages do not tell what happens to a longer one

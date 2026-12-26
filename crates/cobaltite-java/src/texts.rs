@@ -858,6 +858,7 @@ impl Translator<'_> {
 
     pub fn test(&mut self, c: &Condition, negated: bool) -> Result<Test> {
         let mut checks: Vec<String> = Vec::new();
+        checks.extend(self.given_condition(c));
         if let Some(found) = self.condition_checks(c)? {
             checks.push(found);
         }
@@ -874,7 +875,12 @@ impl Translator<'_> {
 
     fn test_itself(&mut self, c: &Condition, negated: bool) -> Result<Test> {
         if let Some(named) = self.named(c, negated)? {
-            return Ok(named);
+            // Of several comparisons with one item; `test` has the check of a single one.
+            let check = self.given_first(c).filter(|_| matches!(c, Condition::And(..) | Condition::Or(..)));
+            return Ok(match check {
+                Some(check) => Test { code: format!("{check} && {}", named.at(AND)), precedence: AND },
+                None => named,
+            });
         }
         let relation = |r: &Relation| if negated { r.inverse() } else { *r };
         Ok(match c {
