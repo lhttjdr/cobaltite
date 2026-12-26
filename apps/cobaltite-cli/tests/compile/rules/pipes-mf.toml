@@ -1,0 +1,5 @@
+# Micro Focus on UNIX, whose commands the names of files start (BKFHFHNAMES012).
+format = 1
+name = 'pipes-mf'
+extends = ['MF']
+platform = 'unix'

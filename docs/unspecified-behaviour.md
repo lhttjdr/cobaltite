@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 374 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 73, `UCI` 43, `UDI` 49, `UDT` 10, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3, `UFI` 4, `UTP` 11; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
+- Status: the module is in place (ledger T0359): registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 380 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 73, `UCI` 43, `UDI` 49, `UDT` 10, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 3, `UFI` 10, `UTP` 11; see [Registered points](#registered-points)); the places that meet them ask the resolver, and under the default `refuse` behaviour has not changed. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -300,6 +300,12 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
 | `UFI018` | `unspecified.files.assign-printer-print-ext` | unknown | MF | refuse |
+| `UFI019` | `unspecified.files.pipe-open-mode` | unknown | MF | refuse |
+| `UFI020` | `unspecified.files.pipe-exit-status` | unknown | MF | refuse, unguaranteed |
+| `UFI021` | `unspecified.files.two-way-pipe-end-marker` | unknown | MF | refuse, unguaranteed |
+| `UFI022` | `unspecified.files.two-way-pipe-rewrite` | unknown | MF | refuse |
+| `UFI023` | `unspecified.files.assign-printer-second` | unknown | MF | refuse, unguaranteed |
+| `UFI024` | `unspecified.files.one-path-in-run-unit` | unknown | MF | refuse, unguaranteed |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -670,6 +676,13 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `UFI016`: the case of its letters, where the `SELECT` has a lower-case letter. `unguaranteed` takes it as the word after `ASSIGN TO PRINTER` is taken: as written, and in upper case with `ASSIGN"EXTERNAL"`.
   - `UFI017`: with `ASSIGN"EXTERNAL"`, whether a name with a hyphen counts whole (HRCDRHCDIR1E) or only after its last hyphen (HRLHLHPDF209). The two pages contradict each other here, so neither reading is recorded and no level accepts it, in any version.
   - `UFI018`: the name with a `PRINT-EXT` (HRCDRHCDIR58) that has a period, a separator of folders, a colon or a space, or that makes the name longer than 255 bytes. No page has any reading of it to record, so no level accepts it.
+- `UFI019` to `UFI023` (ledger T0640, MF): files whose name starts a process on UNIX (BKFHFHNAMES012), and `ASSIGN TO PRINTER-1`. They are refused by default. The behaviour is in [Pipes of Micro Focus](dialects/compatibility/execution.md#pipes-of-micro-focus), the search in [evidence](evidence/README.md#mf-pipes-t0640).
+  - `UFI019`: `OPEN` in another mode than `OUTPUT` or `EXTEND` for `>`, `INPUT` for `<` and `I-O` for `|` (BKFHFHNAMES013 to BKFHFHNAMES015). No page has a status to record, so no level accepts it, and the command is not started.
+  - `UFI020`: `CLOSE` when the command ended with an exit code other than 0. The command has already run with all the records, so running the program again gives them to it again. `unguaranteed` ignores the code: the status is 00.
+  - `UFI021`: a line of only `X"1A"` written to a two-way pipe (BKFHFHNAMES015, HHFLCHNAME09). `unguaranteed` ends the input of the command with it.
+  - `UFI022`: `REWRITE` on a two-way pipe. No level accepts it.
+  - `UFI023`: `ASSIGN-PRINTER()` with `ASSIGN TO PRINTER-1` without the name of a file (HRCDRHCDIR1E tells only of `PRINTER`), refused before anything runs. `unguaranteed` names the file after its `SELECT`, as for `PRINTER`.
+- `UFI024` (ledger T0641, MF): two files of one run unit open at once on one path, one of them not for `INPUT`, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10, whose `OPEN` does not check the files of the same run unit (`same_proc_excl_detection`). Refused by default at the second `OPEN`. `unguaranteed` opens both, each on its own. Later versions give 9/065: see [Two files of Micro Focus open on one path](dialects/compatibility/execution.md#two-files-of-micro-focus-open-on-one-path) and [evidence](evidence/README.md#mf-one-path-t0641).
   - Tests: `letter_case_of_the_name_ufi016_hrcdrhcdir1e`, `hyphens_with_external_ufi017_hrlhlhpdf209` and `extensions_which_no_page_tells_ufi018_hrcdrhcdir58` of `cobaltite-interp` (each at the default and at `unguaranteed`), `assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58` of `cobaltite-rules`, `assign_printer_unspecified_ufi016_hrcdrhcdir1e` of `cobaltite-java`.
 - `USR001` and `USR002` (ledger T0411): a source, copybook or member whose lines end in CR LF and in LF, or with a CR which ends no line; `USR001` in the dialects of Micro Focus, `USR002` in the others but GC. A file whose lines all end alike is no point. The search is in [evidence](evidence/README.md#the-line-endings-of-a-source-t0411-2026-12-25).
   - Refused, `run`, `compile`, `java` and `test` execute nothing of the file, and `check`, `lint`, `flow`, `uses` and `layout` tell only the refusal; `analyze` gives no graph of it, only the refusal.
@@ -1109,10 +1122,10 @@ The three must do the same at every level.
 
 ## Inventory
 
-[unspecified-inventory.tsv](unspecified-inventory.tsv) has 628 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
+[unspecified-inventory.tsv](unspecified-inventory.tsv) has 634 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
 
-- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 138 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0511, 1 by T0525, 1 by T0518, 2 by T0503, 2 by T0529, 1 by T0532, 1 by T0535, 5 by T0543, 1 by T0541, 5 by T0589, 1 by T0603, 6 by T0607, 3 by T0604, 2 by T0596, 1 by T0545, 3 by T0624, 1 by T0575, 1 by T0561, 1 by T0601, 36 by T0637, 31 of them for points which had none).
-- Classes are first guesses: 53 `undefined`, 7 `unspecified`, 568 `unknown`.
+- 448 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 144 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0511, 1 by T0525, 1 by T0518, 2 by T0503, 2 by T0529, 1 by T0532, 1 by T0535, 5 by T0543, 1 by T0541, 5 by T0589, 1 by T0603, 6 by T0607, 3 by T0604, 2 by T0596, 1 by T0545, 3 by T0624, 1 by T0575, 1 by T0561, 5 by T0640, 1 by T0641, 1 by T0601, 36 by T0637, 31 of them for points which had none).
+- Classes are first guesses: 53 `undefined`, 7 `unspecified`, 574 `unknown`.
 - Every registered point has a row, under its code or under the proposed one whose status names it (test `every_point_has_a_row_in_the_inventory`, crates/cobaltite-rules).
 - Codes are proposals. The registry task merges places that are one point, such as the same check in the interpreter and in compiled programs.
 
@@ -1122,7 +1135,7 @@ The three must do the same at every level.
 | `UAR` | 11 | 4 undefined, 7 unknown | none |
 | `UDT` | 50 | 6 undefined, 44 unknown | 3 GnuCOBOL |
 | `UNC` | 20 | 1 undefined, 19 unknown | none |
-| `UFI` | 18 | 6 undefined, 12 unknown | none |
+| `UFI` | 24 | 6 undefined, 18 unknown | none |
 | `UCA` | 17 | 1 undefined, 1 unspecified, 15 unknown | none |
 | `UCB` | 10 | 10 unknown | none |
 | `UDI` | 69 | 5 undefined, 64 unknown | none |

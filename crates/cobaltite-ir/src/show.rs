@@ -160,8 +160,9 @@ impl Display for Operation {
                 phrases.iter().try_for_each(|(p, by)| write!(f, " replace {p} by {by}"))
             }
             Operation::Convert { item, from, to, region } => write!(f, "inspect {item} convert {from} to {to}{region}"),
-            Operation::Open { file, mode, no_rewind } => {
-                write!(f, "open {file} {}{}", format!("{mode:?}").to_lowercase(), if *no_rewind { " without rewinding" } else { "" })
+            Operation::Open { file, mode, no_rewind, locking } => {
+                let locking = locking.map(|l| format!(" locking {}", format!("{l:?}").to_lowercase())).unwrap_or_default();
+                write!(f, "open {file} {}{}{locking}", format!("{mode:?}").to_lowercase(), if *no_rewind { " without rewinding" } else { "" })
             }
             Operation::Alter { paragraph, to } => write!(f, "alter #{paragraph} to go to {to}"),
             Operation::Close { file, how: Closing::Simple } => write!(f, "close {file}"),

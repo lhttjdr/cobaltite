@@ -2,7 +2,7 @@
 
 マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否で、今と同じです。
 
-- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。374 点を登録しています（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 73、`UCI` 43、`UDI` 49、`UDT` 10、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 4、`UTP` 11。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
+- 状態：モジュールは実装済みです（台帳 T0359）：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。380 点を登録しています（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 73、`UCI` 43、`UDI` 49、`UDT` 10、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 3、`UFI` 10、`UTP` 11。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせ、既定の `refuse` では動作は変わっていません。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
 - すべての箇所は、提案するコードとともに [unspecified-inventory.tsv](../unspecified-inventory.tsv) にあります。
 - 調査が先です。[evidence.md](evidence/README.md) の手順を終えて記録してから、はじめて項目が登録簿に入ります。
 
@@ -300,6 +300,12 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
 | `UFI018` | `unspecified.files.assign-printer-print-ext` | unknown | MF | refuse |
+| `UFI019` | `unspecified.files.pipe-open-mode` | unknown | MF | refuse |
+| `UFI020` | `unspecified.files.pipe-exit-status` | unknown | MF | refuse, unguaranteed |
+| `UFI021` | `unspecified.files.two-way-pipe-end-marker` | unknown | MF | refuse, unguaranteed |
+| `UFI022` | `unspecified.files.two-way-pipe-rewrite` | unknown | MF | refuse |
+| `UFI023` | `unspecified.files.assign-printer-second` | unknown | MF | refuse, unguaranteed |
+| `UFI024` | `unspecified.files.one-path-in-run-unit` | unknown | MF | refuse, unguaranteed |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -670,6 +676,13 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UFI016`：`SELECT` の名前に小文字があるときの、ファイル名の大文字小文字。`unguaranteed` は `ASSIGN TO PRINTER` の後の語と同じに扱います。書かれたとおりで、`ASSIGN"EXTERNAL"` のときは大文字です。
   - `UFI017`：`ASSIGN"EXTERNAL"` のとき、ハイフンのある名前の全体が使われるか（HRCDRHCDIR1E）、最後のハイフンの後だけが使われるか（HRLHLHPDF209）。2 つのページはここで矛盾するため、どちらの読み方も登録せず、どの版でもどのレベルも拒否します。
   - `UFI018`：`PRINT-EXT`（HRCDRHCDIR58）の値にピリオド、フォルダーの区切り、コロン、空白があるとき、または名前が 255 バイトを超えるときのファイル名。登録できる読み方を示すページがないため、どのレベルも拒否します。
+- `UFI019` から `UFI023`（台帳 T0640、MF）：UNIX で名前がプロセスを起動するファイル（BKFHFHNAMES012）と `ASSIGN TO PRINTER-1`。既定ではどれも拒否します。動作は [Micro Focus のパイプ](dialects/compatibility/execution.md#micro-focus-のパイプ)、調査の記録は [evidence](evidence/README.md#mf-pipes-t0640) にあります。
+  - `UFI019`：ほかのモードでの `OPEN`。`>` は `OUTPUT` と `EXTEND`、`<` は `INPUT`、`|` は `I-O` だけです（BKFHFHNAMES013 から BKFHFHNAMES015）。登録できる状態を示すページがないため、どのレベルも拒否し、コマンドは起動しません。
+  - `UFI020`：コマンドが 0 以外の終了コードで終わったときの `CLOSE`。コマンドはすでにすべてのレコードで実行されているので、プログラムをもう一度実行すると、もう一度渡ります。`unguaranteed` はコードを無視し、状態は 00 です。
+  - `UFI021`：双方向パイプに書く `X"1A"` だけの行（BKFHFHNAMES015、HHFLCHNAME09）。`unguaranteed` はこれでコマンドの入力を終わらせます。
+  - `UFI022`：双方向パイプでの `REWRITE`。どのレベルも拒否します。
+  - `UFI023`：`ASSIGN-PRINTER()` と、ファイル名のない `ASSIGN TO PRINTER-1`（HRCDRHCDIR1E は `PRINTER` についてだけ述べています）。何も実行しないうちに拒否します。`unguaranteed` は `PRINTER` と同じように `SELECT` の名前を付けます。
+- `UFI024`（台帳 T0641、MF）：COBOL 3.2、Object COBOL 4.1、レベル 10 以前で、1 つの実行単位の 2 つのファイルが同じパスを同時に開き、少なくとも一方が `INPUT` でない場合。これらの版の `OPEN` は同じ実行単位のファイルを検査しません（`same_proc_excl_detection`）。既定では 2 つ目の `OPEN` で拒否します。`unguaranteed` では両方を開き、それぞれが独立して読み書きします。後の版では 9/065 です。[1 つのパスで開いた 2 つの Micro Focus ファイル](dialects/compatibility/execution.md#1-つのパスで開いた-2-つの-micro-focus-ファイル)と [evidence](evidence/README.md#mf-one-path-t0641) を参照。
   - テスト：`cobaltite-interp` の `letter_case_of_the_name_ufi016_hrcdrhcdir1e`、`hyphens_with_external_ufi017_hrlhlhpdf209`、`extensions_which_no_page_tells_ufi018_hrcdrhcdir58`（それぞれ既定と `unguaranteed` で）、`cobaltite-rules` の `assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58`、`cobaltite-java` の `assign_printer_unspecified_ufi016_hrcdrhcdir1e`。
 - `USR001` と `USR002`（台帳 T0411）：行が CR LF と LF の両方で終わる、または行を終えない CR を含むソース、コピーブック、メンバー。Micro Focus の方言では `USR001`、GC 以外のほかの方言では `USR002` です。すべての行が同じように終わるファイルは点ではありません。検索の記録は[証拠](evidence/README.md#ソースの改行t04112026-12-25)にあります。
   - 拒否すると、`run`、`compile`、`java`、`test` はそのファイルを何も実行せず、`check`、`lint`、`flow`、`uses`、`layout` は拒否だけを報告します。`analyze` はそのグラフを作らず、拒否だけを示します。
@@ -1109,10 +1122,10 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 ## 一覧
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 628 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 634 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
 
-- 448 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、138 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行、T0445 が 2 行、T0144 が 1 行、T0463 が 2 行、T0509 が 2 行、T0508 が 3 行、T0455 が 1 行、T0510 が 3 行、T0473 が 1 行、T0522 が 1 行、T0511 が 1 行、T0525 が 1 行、T0518 が 1 行、T0503 が 2 行、T0529 が 2 行、T0532 が 1 行、T0535 が 1 行、T0543 が 5 行、T0541 が 1 行、T0589 が 5 行、T0603 が 1 行、T0607 が 6 行、T0604 が 3 行、T0596 が 2 行、T0545 が 1 行、T0624 が 3 行、T0575 が 1 行、T0561 が 1 行、T0601 が 1 行、T0637 が 36 行で、うち 31 行はそれまで行のなかった点）です。
-- 分類は第一の見立てです：`undefined` 53、`unspecified` 7、`unknown` 568。
+- 448 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、144 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行、T0445 が 2 行、T0144 が 1 行、T0463 が 2 行、T0509 が 2 行、T0508 が 3 行、T0455 が 1 行、T0510 が 3 行、T0473 が 1 行、T0522 が 1 行、T0511 が 1 行、T0525 が 1 行、T0518 が 1 行、T0503 が 2 行、T0529 が 2 行、T0532 が 1 行、T0535 が 1 行、T0543 が 5 行、T0541 が 1 行、T0589 が 5 行、T0603 が 1 行、T0607 が 6 行、T0604 が 3 行、T0596 が 2 行、T0545 が 1 行、T0624 が 3 行、T0575 が 1 行、T0561 が 1 行、T0640 が 5 行、T0641 が 1 行、T0601 が 1 行、T0637 が 36 行で、うち 31 行はそれまで行のなかった点）です。
+- 分類は第一の見立てです：`undefined` 53、`unspecified` 7、`unknown` 574。
 - 登録済みの点にはどれも行があります。その点のコードの行か、提案したコードの行で状態の欄がその点を示すものです（テスト `every_point_has_a_row_in_the_inventory`、crates/cobaltite-rules）。
 - コードは提案です。登録簿のタスクが、一つの点である箇所（インタープリターとコンパイルしたプログラムでの同じ検査など）をまとめます。
 
@@ -1122,7 +1135,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 | `UAR` | 11 | undefined 4、unknown 7 | なし |
 | `UDT` | 50 | undefined 6、unknown 44 | GnuCOBOL 3 |
 | `UNC` | 20 | undefined 1、unknown 19 | なし |
-| `UFI` | 18 | undefined 6、unknown 12 | なし |
+| `UFI` | 24 | undefined 6、unknown 18 | なし |
 | `UCA` | 17 | undefined 1、unspecified 1、unknown 15 | なし |
 | `UCB` | 10 | unknown 10 | なし |
 | `UDI` | 69 | undefined 5、unknown 64 | なし |

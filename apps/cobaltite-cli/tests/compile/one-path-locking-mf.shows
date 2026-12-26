@@ -1,0 +1,6 @@
+exit Some(3)
+LOCKED
+OPEN 00
+!NOT HERE
+not supported: OPEN I-O of the file G (
+with MS a relative or indexed file has LOCKING IS AUTOMATIC or MANUAL unless it is EXCLUSIVE

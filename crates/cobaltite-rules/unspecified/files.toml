@@ -34,3 +34,65 @@ class = "unknown"
 scope = "MF"
 what = "the name of the file which ASSIGN-PRINTER() gives with a PRINT-EXT whose value has a period, a separator of folders, a colon or a space, or makes the name longer than the operating system allows"
 searched = "docs/evidence/README.md#mf-assign-printer-empty-t0604: HRCDRHCDIR58 of Enterprise Developer 2.1 to 11.0 (the extension to be added), HRCDRHCDIR1E of 2.1 to 11.0 and sej1742953123279 of 12.0 (the internal filename is truncated, nothing about the extension); no page has a reading of such an extension, so there is none to record as a choice"
+
+[UFI019]
+name = "unspecified.files.pipe-open-mode"
+class = "unknown"
+scope = "MF"
+what = "OPEN of a file whose name starts a process in another mode than its page has: other than OUTPUT or EXTEND for >, INPUT for < and I-O for |"
+searched = "docs/evidence/README.md#mf-pipes-t0640: BKFHFHNAMES012 to BKFHFHNAMES015 of Visual COBOL 2.3 Update 2 and Enterprise Developer 11.0, fhname of Net Express 3.0 to 5.0 and Server Express 1.0 to 5.1 (the file must be opened for output, for input, for input-output), 2.3.6.1 of fhname of Object COBOL 4.1 and p. 51 of B2433-90044 (OPEN EXTEND is OPEN OUTPUT; an error for writing a file opened I-O which is not mapped by |, without its status); none tells the status of such an OPEN, so no reading is recorded as a choice"
+
+[UFI020]
+name = "unspecified.files.pipe-exit-status"
+class = "unknown"
+scope = "MF"
+what = "CLOSE of a file whose name starts a process, where the command ended with an exit code other than 0"
+searched = "docs/evidence/README.md#mf-pipes-t0640: BKFHFHNAMES012 to BKFHFHNAMES015 of Visual COBOL 2.3 Update 2 and Enterprise Developer 11.0, fhname of Object COBOL 4.1, Net Express 3.0 to 5.0 and Server Express 1.0 to 5.1, p. 51 of B2433-90044, HRERRHRERR18 (9/042 for a write to a process which has ended, nothing of CLOSE); none tells of an exit code"
+values = ["ignored"]
+
+[UFI020.unguaranteed]
+value = "ignored"
+why = "CLOSE has the status 00, as for a command which ended well: the pages tell of no status which the exit code gives"
+
+[UFI021]
+name = "unspecified.files.two-way-pipe-end-marker"
+class = "unknown"
+scope = "MF"
+what = "WRITE of a record of only x'1A' to a line sequential file on a two-way pipe on UNIX: whether it ends the input of the command, as the end-of-file marker of the page, or is a line for it"
+searched = "docs/evidence/README.md#mf-pipes-t0640: BKFHFHNAMES015 and HHFLCHNAME09 of Visual COBOL 2.3 Update 2, BKFHFHNAMES015 of Enterprise Developer 11.0 (the marker, with the command cmd /c sort of Windows), fhname of Server Express 1.0 and 2.0 (| sort without a marker), of 2.2 (| cat without one) and of 4.0 SP2 to 5.1; none tells what the marker does on UNIX"
+values = ["ends-input"]
+
+[UFI021.unguaranteed]
+value = "ends-input"
+why = "the record is not written and the command has no more input, with which the example of the page reads its three records on UNIX too; a WRITE after it has the status 9/042"
+
+[UFI022]
+name = "unspecified.files.two-way-pipe-rewrite"
+class = "unknown"
+scope = "MF"
+what = "REWRITE of a record of a file on a two-way pipe"
+searched = "docs/evidence/README.md#mf-pipes-t0640: BKFHFHNAMES015 and HHFLCHNAME09 of Visual COBOL 2.3 Update 2, BKFHFHNAMES015 of Enterprise Developer 11.0, fhname of Object COBOL 4.1, Net Express 3.0 to 5.0 and Server Express 1.0 to 5.1, p. 51 of B2433-90044 (WRITE and READ only); none tells of REWRITE, so no reading is recorded as a choice"
+
+[UFI023]
+name = "unspecified.files.assign-printer-second"
+class = "unknown"
+scope = "MF"
+what = "whether ASSIGN-PRINTER() names the file of ASSIGN TO PRINTER-1 without the name of a file after its SELECT, as that of ASSIGN TO PRINTER, or leaves it the file LPT2"
+searched = "docs/evidence/README.md#mf-pipes-t0640: HRCDRHCDIR1E of Enterprise Developer 2.1 to 11.0, sej1742953123279 of 12.0, cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1 (only ASSIGN TO PRINTER), HRLHLHPDF209 (PRINTER-1 is the second printer) and 15.2.3 of prdevc of Server Express 2.0 and 4.0 SP2 (LPT2 without a name, nothing of the directive)"
+values = ["as-printer"]
+
+[UFI023.unguaranteed]
+value = "as-printer"
+why = "the file has the name of its SELECT, as with ASSIGN TO PRINTER, since both words are for a printer file without a name"
+
+[UFI024]
+name = "unspecified.files.one-path-in-run-unit"
+class = "unknown"
+scope = "MF"
+what = "what two files of one run unit do which are open at once on the same path, one of them not for INPUT, in COBOL 3.2, Object COBOL 4.1 and the levels up to 10: whether each sees what the other writes, and what is in the file in the end"
+searched = "docs/evidence/README.md#mf-one-path-t0641: same_proc_excl_detection in the release notes of COBOL 3.2 and p. 19 of its System Reference Vol 2 (FALSE, the default: such an OPEN is not checked), fhexfh and fhmusr 6.7.3 of Object COBOL 4.1 (all open at the same time; locks can get lost), KB 14631 (Object COBOL Developer Suite did not handle it, Server Express does, with 9/065); none tells what happens to the records"
+values = ["opened"]
+
+[UFI024.unguaranteed]
+value = "opened"
+why = "the OPEN succeeds, as those versions do not check it, and each file reads and writes on its own"

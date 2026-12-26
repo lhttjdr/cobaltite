@@ -1522,6 +1522,27 @@ The filename mapping applies to the name which `ASSIGN-PRINTER()` takes from the
   - Bing: `"ASSIGN-PRINTER" "PRINT-EXT" COBOL directive` and `"ASSIGN-PRINTER" COBOL 编译指令 打印机 文件名 大小写` (the result entries of the first came without text), `Micro Focus COBOL PRINT-EXT directive extension ASSIGN-PRINTER file name`: only unrelated pages.
   - Google: `/sorry/` (HTTP 429), not bypassed. DuckDuckGo: image challenge, not passed.
 
+<a id="mf-pipes-t0640"></a>
+
+## Micro Focus: files whose name starts a process, and PRINTER-1 (T0640, 2026-12-26)
+
+The pages tell how a pipe is named and opened, and the status 9/042 of a write to a process which has ended. None tells the status of `OPEN` in another mode (`UFI019`), what `CLOSE` gives for a command which failed (`UFI020`), what the marker `X"1A"` does on UNIX (`UFI021`), `REWRITE` on a two-way pipe (`UFI022`), or whether `ASSIGN-PRINTER()` names the file of `PRINTER-1` (`UFI023`).
+
+- Local manuals (`reference/micro-focus/`, all sets), for `Setting Up Pipes`, `パイプ`, `broken pipe`, `popen` and `PRINTER-1`:
+  - BKFHFHNAMES012 of Visual COBOL 2.3 Update 2: a name can start another process, for LINE SEQUENTIAL and RECORD SEQUENTIAL files.
+  - fhname of Net Express 3.0, 3.1, 4.0 and 5.0 and Server Express 1.0, 2.0, 2.2, 4.0 SP2, 5.0 and 5.1, and BKFHFHNAME of Enterprise Developer 2.1 to 2.3 Update 1: the three pipes. The two-way example of Server Express 1.0 and 2.0 is `"| sort"` without a marker, that of 2.2 `"| cat"`, the later ones sort with `x"1a"`.
+  - 3.4.1.3 of fhname of Net Express 3.0 and Server Express 1.0 and 2.0 contradicts what sort does: after one `WRITE` the program "then reads one record from the standard output of the sort process", without a marker or `CLOSE`, while sort writes nothing before the end of its input. No page tells that the `READ` ends the input; `| cat` of 2.2 works with either reading. So a `READ` waits, with a warning.
+  - 2.3.6 and 2.3.6.1 of fhname of Object COBOL 4.1, and COBOL 3.2 (System Reference, p. 51 of Volume 1, B2433-90044): only by a variable; not with several paths, records of varying length, several records or RECORDING MODE; for a name of one element without `$`; `OPEN EXTEND` is `OPEN OUTPUT`; popen(). A write to a file opened I-O gives an error unless `|` maps it, which error is not told.
+  - Run-time error 042, "Attempt to write on broken pipe": fhscod of Object COBOL 4.1 and Server Express 1.0 and 2.0, the error messages of Server Express 2.0 and 4.0 SP2.
+  - BKCGCGRMCIS002F004 of Visual COBOL 8.0 and Enterprise Developer 11.0, cgrmci of Server Express 4.0 SP2: `dd_LPT1=">lp"`.
+  - `PRINTER-1`: prdevc of Object COBOL 4.1 (16.2.1) and of Server Express 2.0 and 4.0 SP2 (15.2.3), the file `LPT2`; HRLHLHPDF209, the second printer, with no further one. HRCDRHCDIR1E, sej1742953123279 and cyadir tell of `ASSIGN TO PRINTER` only.
+- Fetched from amc.rocketsoftware.co.jp and kept in `reference/`: BKFHFHNAMES013 (`>`), BKFHFHNAMES014 (`<`), BKFHFHNAMES015 (`|`) and HRERRHRERR18 (042: "trap the error status of the write", then open the file again) of Visual COBOL 2.3 Update 2 and Enterprise Developer 11.0; HHFLCHNAME07, HHFLCHNAME08 and HHFLCHNAME09 (examples) of Visual COBOL 2.3 Update 2.
+- Browser (Playwright MCP, 2026-12-26):
+  - Yahoo! JAPAN: `Micro Focus COBOL パイプの設定 ファイル名 CLOSE ファイル状態 終了コード`, `"setting up pipes" filename mapping pipe CLOSE`, `"PRINTER-1" LPT2 dd_ UNIX pipe lp` and one in Chinese: index pages on amc, a readme of COBOL Server 2.3, the FAQ of a dealer, IBM and opensource COBOL pages, CSDN; none tells of a pipe.
+  - Bing: two queries in English and one in Chinese: only unrelated pages.
+  - Google: `/sorry/` (HTTP 429), not bypassed. DuckDuckGo: image challenge, not passed.
+  - docs.rocketsoftware.com: BKFHFHNAMES015 of Enterprise Developer 8.0: 404.
+
 <a id="mf-dialect-rm-storage-t0596"></a>
 
 ## RM/COBOL and DIALECT"RM": the FILLER byte of SYNCHRONIZED (T0596, 2026-12-26)
@@ -1562,3 +1583,32 @@ The conclusion is in [micro-focus.md](micro-focus.md#mf-dialect-mf-leaves). This
   - rhcdircc (TRUNCINC): 404 for SE40SP2, 200 for SE50 and SE51.
 - docs-be.rocketsoftware.com, `api/bundle/<bundle>/page/<page>`: `visualcobolvs_ug_120`, `enterprisedeveloper_dg4_70_html` and `visualcobol_dg2_70_html`.
 - Not searched: search engines and knowledge bases, as the manuals agree.
+
+<a id="mf-one-path-t0641"></a>
+
+## Micro Focus: two files of a run unit open on one path (T0641, 2026-12-26)
+
+The manuals settle it from Net Express 3.0 and Server Express 1.0 on: unless both files are open `INPUT`, the second `OPEN` is unsuccessful with 9/065. For COBOL 3.2, Object COBOL 4.1 and the levels up to 10 they say that the `OPEN` is not checked, but not what happens to the records (`UFI024`).
+
+- The rule:
+  - Sharing Mode, HRLHLHCPRO01U019 of Visual COBOL 2.3 Update 2, Enterprise Developer 2.1, 10.0 and 11.0 (lrcpro of Net Express 3.0 to 5.1 and Server Express 1.0 to 5.1): the sharing mode and the open mode of an `OPEN` must be allowed by all other file connectors of the file, also within the same run unit; the conflict does not depend on where the other connector is.
+  - BKFHFHSHAFS002 of Visual COBOL 2.3 Update 2: without `SHARING` and `LOCK MODE`, `OUTPUT`, `I-O` and `EXTEND` share with no other, `INPUT` with readers only while `OPENINPUTSHARED` is OFF, the default.
+  - HRLHLHPDFA07, table of `OPEN` for a file which another connector has open (lrpdfa of Net Express 3.0 and Server Express 1.0 on). `OUTPUT`, and `EXTEND` of a relative or indexed file, are always exclusive.
+- The status 9/065: BKFHFHSHAFS012 of Visual COBOL 2.3 Update 2, for `OPEN` of a locked file.
+- Whether the run-time system looks inside the run unit:
+  - `intra_process_record_locking` (HRRTRHRTCF0S of Visual COBOL 2.3 Update 2, cyconf of Server Express 4.0 SP2), TRUE by default: files are shared and locked inside the process, as when several programs open one.
+  - `strict_file_locking` (GUID-0DC41FD2), in Visual COBOL 2.3 Update 2 and later, TRUE by default: the sharing options which apply are enforced; an unexpected failure of `OPEN` can come from it. It is not in the lists of the versions before.
+  - mgrunt of Server Express 4.0 SP2: `same_proc_excl_detection` is ignored while `intra_process_record_locking` is TRUE. Its sentence that a second `OPEN` in a run unit gives no error is about the older tunable.
+  - Old KB 14631 of Micro Focus (<https://community.rocketsoftware.com/rocket-net-express-server-express-30/file-status-9-065-opening-output-file-23002>): one program opens a file `INPUT` and `OUTPUT` by two names; Server Express 5.1 gives 9/065, which is correct, and Object COBOL Developer Suite did not take the two opens into account.
+- COBOL 3.2 and Object COBOL 4.1:
+  - `same_proc_excl_detection`, FALSE by default, leaves such an `OPEN` unchecked (release notes of 3.2, "Detection of multiple OPENs"; p. 19 of the System Reference Vol 2).
+  - fhexfh of Object COBOL 4.1, "Opening a File More Than Once": several files can be open on one physical file; fhmusr 6.7.3: a `CLOSE` can lose the locks of the other.
+  - No page tells whether one sees what the other wrote, or what the file holds in the end. No manual of a level before 10 has more.
+- `AUTOLOCK` (HRCDRHCDIR1F) and `FILESHARE` (HRCDRHCDIR36): the default is automatic locking instead of exclusive for `INPUT`, `I-O` and `EXTEND`, so the table allows more. This is settled, but not done here.
+- `LOCKING` of the directive `MS` (HRLHLHDMSO01U913, HRLHLHDMSO01U914): sequential files are `EXCLUSIVE`; relative and indexed ones are `AUTOMATIC` by default, which locks the current record, or `MANUAL`, with several locks. `NO LOCKING` is `EXCLUSIVE`. The record locks are not done here.
+- An `EXTERNAL` file whose programs differ in `AUTOLOCK`, `FILESHARE`, `MS` or `LOCKING`: none of the pages above, nor the `EXTERNAL` clause (HRLHLHPDF409), tells which program counts. Refused only at an `OPEN` whose result depends on it.
+- The web, 2026-12-26: for `same_proc_excl_detection`, and for a file opened twice in one run unit with 9/065, in English, Japanese and Chinese.
+  - Yahoo! JAPAN: the index of Server Express at amc.rocketsoftware.co.jp (mgrunt, above) and KB 14631.
+  - Bing: nothing about COBOL in the hits.
+  - Google answered with a CAPTCHA (429), and DuckDuckGo gave a page without results. Neither was gone round.
+- Not told by any page: what counts as the same path. Here it is the same file on the disk; a device is not one.

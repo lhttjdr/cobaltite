@@ -5,6 +5,7 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::{FirstValue, MissingForUpdate, RecordHeader, RecordLengths, VariableContents};
 use cobaltite_runtime::files::Mapping;
+use cobaltite_runtime::one_path::{Locking, Shares};
 use cobaltite_runtime::{Number, Repr};
 use cobaltite_semantics::{Definition, ItemId, Outcome, Target, Usage};
 
@@ -228,7 +229,8 @@ impl Lowerer<'_> {
                 // No other program uses the files at the same time, see docs/dialects/compatibility/README.md.
                 "lockModeClause" if self.rules.has_gnucobol_statuses && !upper(&c).ends_with("MASS-UPDATE") => {}
                 "sharingClause" if self.rules.has_gnucobol_statuses => {}
-                // MS: there is only one run unit, so the locks do nothing (HRLHLHDMSO01U913).
+                // MS: the locks of one run unit do nothing but where two of its files have one path (HRLHLHDMSO01U913, see
+                // `one_path` of cobaltite-runtime).
                 "lockingClause" if self.program.settings.ms => locking = Some(c),
                 "relativeKeyClause" => number = Some(self.number_of_bytes(&self.key_name(&c)?)?),
                 "recordKeyClause" => keys.insert(0, (self.key_name(&c)?, has_duplicates(&c), c)),
@@ -243,6 +245,12 @@ impl Lowerer<'_> {
                 _ => return unsupported(&c),
             }
         }
+        // "相対ファイルおよび索引ファイルについては、デフォルトのロック方式は AUTOMATIC である" (HRLHLHDMSO01U913).
+        let shares_file = match locking.as_ref().map(|c| upper(c).ends_with("EXCLUSIVE")) {
+            Some(true) => None,
+            _ if self.program.settings.ms && (is_indexed || is_relative) => Some(Shares::Records),
+            _ => self.program.settings.shares_files.then_some(Shares::Directive),
+        };
         if let Some(clause) = locking.filter(|c| !is_indexed && !is_relative && !upper(c).ends_with("EXCLUSIVE")) {
             return error(&clause, "a sequential file can only have LOCKING IS EXCLUSIVE");
         }
@@ -507,7 +515,7 @@ impl Lowerer<'_> {
         };
         let name = name.clone();
         let written = text_of(&file.name_node);
-        Ok(File { name, written, outer: None, external, is_optional, is_not_optional, assigned, organization, keyed, is_for_sort, record, shares_record, smallest, length, length_read: None, status, linage, has_reports, has_control_byte, rm_file_errors: self.program.settings.rm_file_errors, windows: self.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows), mapping, fits, declaratives })
+        Ok(File { name, written, outer: None, external, is_optional, is_not_optional, assigned, organization, keyed, is_for_sort, record, shares_record, smallest, length, length_read: None, status, linage, has_reports, has_control_byte, rm_file_errors: self.program.settings.rm_file_errors, shares_file, windows: self.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows), mapping, fits, declaratives })
     }
 
     fn key_name(&self, clause: &Rc<Tree>) -> Result<Rc<Tree>> {
@@ -641,20 +649,19 @@ impl Lowerer<'_> {
         Ok((operand?, false))
     }
 
-    /// [MF] The `diskClause` of ASSIGN TO PRINTER, with names of files after it or without.
+    /// [MF] The `diskClause` of ASSIGN TO PRINTER or PRINTER-1, with names of files after it or without.
     fn printer(&self, clause: &Rc<Tree>) -> Option<Rc<Tree>> {
         if self.rules.variable_contents != VariableContents::MicroFocus {
             return None;
         }
         let to = clause.child_named("assignToClause")?;
-        let words = |node: &Tree| -> Vec<String> { parts(node).into_iter().filter_map(|p| if let Part::Word(w) = p { Some(w) } else { None }).collect() };
         // Not after DYNAMIC or EXTERNAL.
-        let is_alone = words(&to).iter().all(|w| w == "TO");
-        to.child_named("diskClause").filter(|d| is_alone && words(d) == ["PRINTER"])
+        let is_alone = parts(&to).iter().all(|p| !matches!(p, Part::Word(w) if w != "TO"));
+        to.child_named("diskClause").filter(|d| is_alone && matches!(device_of(d).as_str(), "PRINTER" | "PRINTER-1"))
     }
 
-    /// [MF] ASSIGN TO PRINTER. With the name of a file "that keyword is ignored" for the name (HRLHLHPDF209 of Enterprise
-    /// Developer 2.1), which is as after ASSIGN TO, and ASSIGN-PRINTER "has no effect" (sej1742953123279, HRCDRHCDIR1E).
+    /// [MF] ASSIGN TO PRINTER, and PRINTER-1, the second printer (HRLHLHPDF209), the only other one. With the name of a file
+    /// "that keyword is ignored" for the name (HRLHLHPDF209 of Enterprise Developer 2.1), which is as after ASSIGN TO, and ASSIGN-PRINTER "has no effect" (sej1742953123279, HRCDRHCDIR1E).
     ///
     /// Without one, ASSIGN-PRINTER with the empty value has "the same behavior as including `select filename-1 assign to
     /// printer filename-1`. That is, the filename used in your COBOL program is also used as the filename for your output"
@@ -667,8 +674,9 @@ impl Lowerer<'_> {
     /// With NOASSIGN-PRINTER, the default, it is the file LPT1 on UNIX (cyadir and 2.3 of fhname of Object COBOL 4.1): "a
     /// filename of LPT1 or LPT2 is assumed", "mapped to a disk file named LPT1 or LPT2 respectively in the current directory"
     /// (15.2.3 of prdevc, Server Express 2.0), which dd_LPT1 maps (BKCGCGRMCIS002F004). On Windows it is the device LST:
-    /// (HRCDRHCDIR1E), refused. PRINT-EXT is only for ASSIGN-PRINTER() (HRCDRHCDIR58), and COBPRINTER only for DISPLAY UPON
-    /// PRINTER (15.5 of prdevc; cyaenv of Server Express 4.0 SP2).
+    /// (HRCDRHCDIR1E), refused. PRINTER-1 is LPT2 (15.2.3 of prdevc), and with ASSIGN-PRINTER(), whose pages tell only of
+    /// ASSIGN TO PRINTER, the point UFI023. PRINT-EXT is only for ASSIGN-PRINTER() (HRCDRHCDIR58), and COBPRINTER only for
+    /// DISPLAY UPON PRINTER (15.5 of prdevc; cyaenv of Server Express 4.0 SP2).
     fn assigned_to_printer(&self, clause: &Rc<Tree>, printer: &Rc<Tree>, select: &Rc<Tree>) -> Result<(Operand, bool)> {
         match nodes(printer).as_slice() {
             [] => {}
@@ -676,19 +684,30 @@ impl Lowerer<'_> {
             _ => return unsupported(clause),
         }
         let settings = self.program.settings_of_assigned(printer);
+        let is_second = device_of(printer) == "PRINTER-1";
+        let (keyword, assumed) = if is_second { ("PRINTER-1", "LPT2") } else { ("PRINTER", "LPT1") };
         if !settings.names_printer_files {
-            let what = "not supported: ASSIGN TO PRINTER without the name of a file, whose output NOASSIGN-PRINTER, the default, sends to the device LST: on Windows";
+            let what = match is_second {
+                false => "not supported: ASSIGN TO PRINTER without the name of a file, whose output NOASSIGN-PRINTER, the default, sends to the device LST: on Windows",
+                true => "not supported: ASSIGN TO PRINTER-1 without the name of a file, whose output goes to the device LPT2 on Windows",
+            };
+            let (page, of_unix) = if is_second { ("15.2.3 of prdevc", "15.2.3 of prdevc") } else { ("HRCDRHCDIR1E", "BKCGCGRMCIS002F004") };
+            let instead = if is_second { "name the file after PRINTER-1" } else { "ASSIGN-PRINTER() names a file after its SELECT" };
             return match settings.rules.platform {
-                Some(cobaltite_rules::Platform::Unix) => Ok((Operand::Text(self.alphanumeric_bytes_of("LPT1", clause)?), false)),
-                Some(cobaltite_rules::Platform::Windows) => error(clause, format!("{what} (HRCDRHCDIR1E), a printer, which is not done here; ASSIGN-PRINTER() names a file after its SELECT")),
-                None => error(clause, format!("{what} (HRCDRHCDIR1E) and to the file LPT1 on UNIX (BKCGCGRMCIS002F004), and the platform is not known: {}", cobaltite_rules::Platform::HOW_TO_SET)),
+                Some(cobaltite_rules::Platform::Unix) => Ok((Operand::Text(self.alphanumeric_bytes_of(assumed, clause)?), false)),
+                Some(cobaltite_rules::Platform::Windows) => error(clause, format!("{what} ({page}), a printer, which is not done here; {instead}")),
+                None => error(clause, format!("{what} ({page}) and to the file {assumed} on UNIX ({of_unix}), and the platform is not known: {}", cobaltite_rules::Platform::HOW_TO_SET)),
             };
         }
         let Some(name) = select.child_named("selectClause").and_then(|s| s.child_named("fileName")) else {
             return internal(select, "a SELECT without the name of its file,");
         };
         let written = text_of(&name);
-        let place = |why: &str| format!("not supported: ASSIGN TO PRINTER for {written} without the name of a file, which ASSIGN-PRINTER() names after its SELECT, {why}");
+        let place = |why: &str| format!("not supported: ASSIGN TO {keyword} for {written} without the name of a file, which ASSIGN-PRINTER() names after its SELECT, {why}");
+        if is_second {
+            let why = place("as its pages tell only of ASSIGN TO PRINTER (HRCDRHCDIR1E)");
+            self.decide("UFI023", &why).or_else(|why| error(&name, why))?;
+        }
         if written.chars().any(char::is_lowercase) {
             // Its only value is the word as `ASSIGN TO PRINTER filename-1` has it here: as written, but in upper case with
             // ASSIGN"EXTERNAL", as in `assigned_name`.
@@ -807,7 +826,7 @@ impl Lowerer<'_> {
                     match (mode, n.name().unwrap_or_default()) {
                         (Some(mode), "fileName") => files.push((mode, n, Vec::new())),
                         (_, "sharingPhrase" | "retryPhrase" | "exclusive") if self.rules.has_gnucobol_statuses => {}
-                        // MS: NO LOCKING is EXCLUSIVE, and the locks do nothing (HRLHLHDMSO01U914).
+                        // MS: NO LOCKING is EXCLUSIVE (HRLHLHDMSO01U914).
                         (None, "openLocking") if self.program.settings.ms => locking = Some(n),
                         _ => return unsupported(s),
                     }
@@ -824,11 +843,13 @@ impl Lowerer<'_> {
                 _ => return unsupported(s),
             }
         }
+        let is_shared = |n: &Rc<Tree>| ["MANUAL", "AUTOMATIC"].iter().any(|w| upper(n).ends_with(w));
+        let how = locking.as_ref().map(|n| if is_shared(n) { Locking::Records } else { Locking::Exclusive });
         for (mode, name, words) in files {
             let file = self.file(&name)?;
             self.check_index_format(file, s)?;
             let is_sequential = self.files[file].as_ref().is_some_and(|f| f.keyed.is_none());
-            if let Some(n) = locking.as_ref().filter(|n| is_sequential && ["MANUAL", "AUTOMATIC"].iter().any(|w| upper(n).ends_with(w))) {
+            if let Some(n) = locking.as_ref().filter(|n| is_sequential && is_shared(n)) {
                 return error(n, format!("{} is sequential, so it can only have LOCKING IS EXCLUSIVE", upper(&name)));
             }
             let words: Vec<&str> = words.iter().map(String::as_str).filter(|w| *w != "WITH").collect();
@@ -855,7 +876,7 @@ impl Lowerer<'_> {
                     return error(s, format!("not supported: EXTEND of {name}, which is not OPTIONAL, as it is not known whether it is made"));
                 }
             }
-            self.add(Operation::Open { file, mode, no_rewind }, s);
+            self.add(Operation::Open { file, mode, no_rewind, locking: how }, s);
             self.debug_file(file, s)?;
             let done = self.declare(file, s);
             self.declared(done, s);
@@ -1307,4 +1328,9 @@ impl Lowerer<'_> {
         self.add(Operation::Rewrite { file, record, handled }, s);
         self.either_key(file, s, context)
     }
+}
+
+/// The words of a `diskClause` without the names of files: `PRINTER-1` is two tokens, `PRINTER-` and `1`.
+fn device_of(clause: &Tree) -> String {
+    parts(clause).into_iter().filter_map(|p| if let Part::Word(w) = p { Some(w) } else { None }).collect()
 }

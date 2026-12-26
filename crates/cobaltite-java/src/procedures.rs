@@ -548,6 +548,7 @@ impl Translator<'_> {
         if !self.ir.entries.is_empty() {
             out.push("        isCalled = true;".into());
         }
+        out.extend(self.external_shares());
         if self.has_local_storage() {
             let name = self.fields.top.add("startLocalStorage");
             out.push(format!("        {name}();"));

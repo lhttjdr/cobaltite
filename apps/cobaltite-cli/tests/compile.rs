@@ -215,6 +215,36 @@ fn compiled_programs_do_what_run_does() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// A READ of a two-way pipe in a compiled program (BKFHFHNAMES015), as with `run`: it waits for a slow command and warns once, and
+/// only COBALTITE_PIPE_WAIT ends it.
+#[cfg(unix)]
+#[test]
+fn compiled_programs_wait_for_a_two_way_pipe_bkfhfhnames015() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("pipe-wait-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let (source, rules, program) = (work.join("p.cbl"), Path::new(PROGRAMS).join("rules/pipes-mf.toml"), work.join("program"));
+    let text = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       ENVIRONMENT DIVISION.\n       INPUT-OUTPUT SECTION.\n       FILE-CONTROL.\n\
+                \x20          SELECT F ASSIGN TO \"| sleep 3; echo late\"\n           LINE SEQUENTIAL FILE STATUS S.\n       DATA DIVISION.\n       FILE SECTION.\n\
+                \x20      FD F.\n       01 R PIC X(5).\n       WORKING-STORAGE SECTION.\n       01 S PIC XX.\n       PROCEDURE DIVISION.\n           OPEN I-O F\n\
+                \x20          READ F\n           DISPLAY R S\n           CLOSE F\n           STOP RUN.\n";
+    fs::write(&source, text).unwrap();
+    let compiled = cobaltite().arg("compile").args(options).args(["--dialect", "MF", "--rules"]).arg(&rules).arg(&source).arg("-o").arg(&program).output().unwrap();
+    assert!(compiled.status.success(), "{}", shown(&compiled));
+    for (variable, is_well, out, told) in [
+        ("COBALTITE_PIPE_WARNING", true, "late 00\n", "warning: the command sleep 3; echo late of the file F has written nothing for 1 seconds; it may wait for the end of its input"),
+        ("COBALTITE_PIPE_WAIT", false, "", "reading F: the command sleep 3; echo late of the file F has written nothing for 1 seconds, the longest time which COBALTITE_PIPE_WAIT allows"),
+    ] {
+        let ran = Command::new(&program).env(variable, "1").current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        assert_eq!((ran.status.success(), String::from_utf8_lossy(&ran.stdout).as_ref()), (is_well, out), "{variable}: {}", shown(&ran));
+        assert_eq!(String::from_utf8_lossy(&ran.stderr).matches(told).count(), 1, "{variable}: {}", shown(&ran));
+    }
+    let _ = fs::remove_dir_all(&work);
+}
+
 /// The arithmetic which compiled programs do in their code instead of calling the runtime is
 /// the same: each program in `tests/inline` does the same with `run`, compiled, and compiled
 /// with `COBALTITE_NO_INLINE`, with each of the rules in `tests/inline/rules` which

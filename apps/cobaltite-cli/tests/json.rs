@@ -212,12 +212,48 @@ fn run_a_program_which_displays_bytes() {
     assert_eq!((&document["output"], &document["output_hex"]), (&Value::Null, &json!("41ff0a")));
 }
 
+#[cfg(unix)]
+const UNIX: &str = "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n";
+
+/// What a command writes which the name of a file starts (BKFHFHNAMES013) is in the document, not before it: to the standard
+/// output and the standard error, also where its exit code is refused at CLOSE (UFI020).
+#[cfg(unix)]
+#[test]
+fn run_keeps_what_a_command_writes_bkfhfhnames013_ufi020() {
+    let program = |command: &str| {
+        format!(
+            "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       ENVIRONMENT DIVISION.\n       INPUT-OUTPUT SECTION.\n       FILE-CONTROL.\n\
+             \x20          SELECT F ASSIGN TO \"{command}\"\n           LINE SEQUENTIAL.\n       DATA DIVISION.\n       FILE SECTION.\n       FD F.\n\
+             \x20      01 R PIC X(5).\n       PROCEDURE DIVISION.\n           DISPLAY 'BEFORE'\n           OPEN OUTPUT F\n\
+             \x20          WRITE R FROM 'PIPED'\n           CLOSE F\n           DISPLAY 'AFTER'\n           STOP RUN.\n"
+        )
+    };
+    for (command, end, code, output) in [(">cat; echo told >&2", "returned", 0, "BEFORE\nPIPED\nAFTER\n"), (">cat; echo told >&2; exit 3", "error", 3, "BEFORE\nPIPED\n")] {
+        let f = Folder::new(&format!("pipe-{code}"), &[("P.cbl", &program(command)), ("unix.toml", UNIX)]);
+        let (document, errors, exit) = run(&f.0, &["run", "--json", "--dialect", "mf", "--rules", "unix.toml", "P.cbl"]);
+        assert_eq!((errors.as_str(), exit), ("", Some(code)), "{document}");
+        assert_eq!((&document["end"], &document["output"], &document["errors"]), (&json!(end), &json!(output), &json!("told\n")), "{document}");
+        assert_eq!(document["failure"]["text"].as_str().is_some_and(|t| t.contains("(UFI020 ")), code == 3, "{document}");
+    }
+}
+
 /// A test suite of the Micro Focus Unit Testing Framework, as in tests/unit_test.rs.
 fn suite(procedure: &str) -> String {
     let lines = format!(
         "$set case\nprogram-id. TestCases.\ndata division.\nworking-storage section.\ncopy \"mfunit.cpy\".\nprocedure division.\ngoback.\n{procedure}\nend program TestCases.\n"
     );
     lines.lines().map(|l| if l.starts_with('$') { format!("      {l}\n") } else { format!("       {l}\n") }).collect()
+}
+
+/// `test --json` keeps what a command writes (BKFHFHNAMES013) with the test case, as `run --json` does.
+#[cfg(unix)]
+#[test]
+fn a_test_case_keeps_what_a_command_writes_bkfhfhnames013() {
+    let source = suite("entry MFU-TC-PREFIX & \"Pipes\".\ndisplay \"before\"\nopen output f\nwrite r from \"piped\"\nclose f\ngoback returning MFU-PASS-RETURN-CODE.")
+        .replace("       data division.\n", "       environment division.\n       input-output section.\n       file-control.\n           select f assign to \">cat\"\n           line sequential.\n       data division.\n       file section.\n       fd f.\n       01 r pic x(5).\n");
+    let f = Folder::new("suite-pipe", &[("suite.cbl", &source), ("unix.toml", UNIX)]);
+    let (document, errors, code) = run(&f.0, &["test", "--json", "--rules", "unix.toml", "-report:noprintfile", "suite.cbl"]);
+    assert_eq!((errors.as_str(), code, &document["cases"][0]["output"]), ("", Some(0), &json!("before\npiped\n")), "{document}");
 }
 
 /// Each test case: how it ended, its return code, the messages of the unit test routines, the error

@@ -1522,6 +1522,27 @@ EC2 ビルド マシンでの実測（`tools/oracle-db.sh` のコンテナ、Ora
   - Bing：`"ASSIGN-PRINTER" "PRINT-EXT" COBOL directive` と `"ASSIGN-PRINTER" COBOL 编译指令 打印机 文件名 大小写`（前者は結果の項目に文字がない）、`Micro Focus COBOL PRINT-EXT directive extension ASSIGN-PRINTER file name`：無関係なページだけ。
   - Google：`/sorry/`（HTTP 429）、回避せず。DuckDuckGo：画像の確認が出て、通過せず。
 
+<a id="mf-pipes-t0640"></a>
+
+## Micro Focus：名前がプロセスを起動するファイルと PRINTER-1（T0640、2026-12-26）
+
+パイプの名前の付け方と開き方、終了したプロセスへの書き込みの状態 9/042 はページに書かれています。ほかのモードでの `OPEN` の状態（`UFI019`）、失敗したコマンドの `CLOSE` の結果（`UFI020`）、マーカー `X"1A"` の UNIX での働き（`UFI021`）、双方向パイプでの `REWRITE`（`UFI022`）、`ASSIGN-PRINTER()` が `PRINTER-1` のファイルに名前を与えるか（`UFI023`）を書いたページはありません。
+
+- ローカルのマニュアル（`reference/micro-focus/` の全セット）で `Setting Up Pipes`、`パイプ`、`broken pipe`、`popen`、`PRINTER-1` を検索：
+  - Visual COBOL 2.3 Update 2 の BKFHFHNAMES012：名前は別のプロセスを起動でき、LINE SEQUENTIAL と RECORD SEQUENTIAL のファイルに使えます。
+  - Net Express 3.0、3.1、4.0、5.0 と Server Express 1.0、2.0、2.2、4.0 SP2、5.0、5.1 の fhname、Enterprise Developer 2.1 から 2.3 Update 1 の BKFHFHNAME：3 種類のパイプ。双方向の例は、Server Express 1.0 と 2.0 ではマーカーのない `"| sort"`、2.2 では `"| cat"`、その後は `x"1a"` を使う sort です。
+  - Net Express 3.0、Server Express 1.0 と 2.0 の fhname の 3.4.1.3 は sort の動作と矛盾します。1 回の `WRITE` の後、プログラムは "then reads one record from the standard output of the sort process" とあり、マーカーも `CLOSE` もありませんが、sort は入力が終わるまで何も書きません。`READ` が入力を終わらせると書いたページはありません。2.2 の `| cat` はどちらの読み方でも動きます。そのため `READ` は待ち、警告を出します。
+  - Object COBOL 4.1 の fhname の 2.3.6 と 2.3.6.1、COBOL 3.2（System Reference 第 1 巻 p. 51、B2433-90044）：変数でだけ設定できます。複数パス、可変長のレコード、複数のレコード、RECORDING MODE とは使えません。要素が 1 つで `$` のない名前に使います。`OPEN EXTEND` は `OPEN OUTPUT` と同じです。popen() を使います。I-O で開いたファイルへの書き込みは、`|` でマップされていなければエラーですが、どのエラーかは書かれていません。
+  - 実行時エラー 042、"Attempt to write on broken pipe"：Object COBOL 4.1、Server Express 1.0 と 2.0 の fhscod、Server Express 2.0 と 4.0 SP2 のエラーメッセージ。
+  - Visual COBOL 8.0 と Enterprise Developer 11.0 の BKCGCGRMCIS002F004、Server Express 4.0 SP2 の cgrmci：`dd_LPT1=">lp"`。
+  - `PRINTER-1`：Object COBOL 4.1（16.2.1）と Server Express 2.0、4.0 SP2（15.2.3）の prdevc ではファイル `LPT2`。HRLHLHPDF209 では 2 台目のプリンターで、それ以上はありません。HRCDRHCDIR1E、sej1742953123279、cyadir は `ASSIGN TO PRINTER` についてだけ述べています。
+- amc.rocketsoftware.co.jp から取得して `reference/` に保存：Visual COBOL 2.3 Update 2 と Enterprise Developer 11.0 の BKFHFHNAMES013（`>`）、BKFHFHNAMES014（`<`）、BKFHFHNAMES015（`|`）、HRERRHRERR18（042：書き込みのエラー状態を捕らえ、ファイルを開き直す）。Visual COBOL 2.3 Update 2 の HHFLCHNAME07、HHFLCHNAME08、HHFLCHNAME09（例）。
+- ブラウザー（Playwright MCP、2026-12-26）：
+  - Yahoo! JAPAN：`Micro Focus COBOL パイプの設定 ファイル名 CLOSE ファイル状態 終了コード`、`"setting up pipes" filename mapping pipe CLOSE`、`"PRINTER-1" LPT2 dd_ UNIX pipe lp`、中国語の検索 1 つ：amc の索引ページ、COBOL Server 2.3 の readme、販売代理店の Q&A、IBM と opensource COBOL のページ、CSDN。パイプについて述べたものはありません。
+  - Bing：英語 2 つと中国語 1 つの検索は、関係のないページだけ。
+  - Google：`/sorry/`（HTTP 429）、回避せず。DuckDuckGo：画像の確認が出て、通過せず。
+  - docs.rocketsoftware.com：Enterprise Developer 8.0 の BKFHFHNAMES015 は 404。
+
 <a id="mf-dialect-rm-storage-t0596"></a>
 
 ## RM/COBOL と DIALECT"RM"：SYNCHRONIZED の FILLER バイト（T0596、2026-12-26）
@@ -1562,3 +1583,32 @@ EC2 ビルド マシンでの実測（`tools/oracle-db.sh` のコンテナ、Ora
   - rhcdircc（TRUNCINC）：SE40SP2 は 404、SE50 と SE51 は 200。
 - docs-be.rocketsoftware.com、`api/bundle/<bundle>/page/<page>`：`visualcobolvs_ug_120`、`enterprisedeveloper_dg4_70_html`、`visualcobol_dg2_70_html`。
 - 検索していないもの：検索エンジンとナレッジベース。マニュアルが一致しているため。
+
+<a id="mf-one-path-t0641"></a>
+
+## Micro Focus：1 つの実行単位の 2 つのファイルが同じパスを開く場合（T0641、2026-12-26）
+
+Net Express 3.0 と Server Express 1.0 からは、マニュアルで決まっています。両方が `INPUT` でなければ、2 つ目の `OPEN` は 9/065 で失敗します。COBOL 3.2、Object COBOL 4.1、レベル 10 以前については、`OPEN` を検査しないとだけ書かれており、レコードがどうなるかは書かれていません（`UFI024`）。
+
+- 規則：
+  - 共有モード。Visual COBOL 2.3 Update 2、Enterprise Developer 2.1、10.0、11.0 の HRLHLHCPRO01U019（Net Express 3.0 から 5.1、Server Express 1.0 から 5.1 の lrcpro）：`OPEN` の共有モードとオープン モードは、そのファイルのほかのすべてのファイル結合子に許されなければなりません。同じ実行単位の中でも同じで、相手の結合子がどこにあるかは関係ありません。
+  - Visual COBOL 2.3 Update 2 の BKFHFHSHAFS002：`SHARING` も `LOCK MODE` もないとき、`OUTPUT`、`I-O`、`EXTEND` はだれとも共有しません。`OPENINPUTSHARED` が既定の OFF なら、`INPUT` は読むだけの相手と共有します。
+  - HRLHLHPDFA07。ほかの結合子が開いているファイルに対する `OPEN` の表（Net Express 3.0 と Server Express 1.0 からの lrpdfa）。`OUTPUT` と、相対ファイルおよび索引ファイルの `EXTEND` は常に排他です。
+- 状態 9/065：Visual COBOL 2.3 Update 2 の BKFHFHSHAFS012。ロックされたファイルの `OPEN` で返されます。
+- ランタイム システムが実行単位の中を調べるかどうか：
+  - `intra_process_record_locking`（Visual COBOL 2.3 Update 2 の HRRTRHRTCF0S、Server Express 4.0 SP2 の cyconf）、既定は TRUE：複数のプログラムが同じファイルを開く場合などに、プロセス内でファイルを共有しロックします。
+  - `strict_file_locking`（GUID-0DC41FD2）、Visual COBOL 2.3 Update 2 以降、既定は TRUE：適用される共有オプションを守らせます。予期しない `OPEN` の失敗はこれが原因のことがあります。それより前の版の一覧にはありません。
+  - Server Express 4.0 SP2 の mgrunt：`intra_process_record_locking` が TRUE の間、`same_proc_excl_detection` は無視されます。同じ実行単位での 2 度目の `OPEN` がエラーにならないという文は、この古いチューナーについてのものです。
+  - Micro Focus の旧 KB 14631（<https://community.rocketsoftware.com/rocket-net-express-server-express-30/file-status-9-065-opening-output-file-23002>）：1 つのプログラムが 2 つの名前で同じファイルを `INPUT` と `OUTPUT` で開く例。Server Express 5.1 は 9/065 を返し、これが正しい動作です。Object COBOL Developer Suite は 2 つのオープンを考慮していませんでした。
+- COBOL 3.2 と Object COBOL 4.1：
+  - `same_proc_excl_detection` の既定は FALSE で、このような `OPEN` を検査しません（3.2 のリリースノートの "Detection of multiple OPENs"、System Reference Vol 2 の p. 19）。
+  - Object COBOL 4.1 の fhexfh の "Opening a File More Than Once"：複数のファイルが 1 つの物理ファイルを同時に開けます。fhmusr の 6.7.3：一方の `CLOSE` で他方のロックが失われることがあります。
+  - 一方が書いたものを他方が読めるか、最後にファイルに何が残るかを述べたページはありません。レベル 10 より前のマニュアルにもそれ以上の記述はありません。
+- `AUTOLOCK`（HRCDRHCDIR1F）と `FILESHARE`（HRCDRHCDIR36）：`INPUT`、`I-O`、`EXTEND` の既定が排他ではなく自動ロックになるので、表が許す組み合わせが増えます。これは決まっていますが、ここでは実装していません。
+- 指令 `MS` の `LOCKING`（HRLHLHDMSO01U913、HRLHLHDMSO01U914）：順ファイルは `EXCLUSIVE` です。相対ファイルと索引ファイルの既定は、現在のレコードをロックする `AUTOMATIC` で、複数のロックを持つ `MANUAL` も指定できます。`NO LOCKING` は `EXCLUSIVE` です。レコードのロックはここでは実装していません。
+- プログラムによって `AUTOLOCK`、`FILESHARE`、`MS`、`LOCKING` が違う `EXTERNAL` ファイル：上のページにも `EXTERNAL` 句（HRLHLHPDF409）にも、どのプログラムのものが有効かは書かれていません。結果がそれで決まる `OPEN` だけを拒否します。
+- ウェブ、2026-12-26：`same_proc_excl_detection` と、同じ実行単位でファイルを 2 度開いたときの 9/065 を、英語、日本語、中国語で検索しました。
+  - Yahoo! JAPAN：amc.rocketsoftware.co.jp の Server Express の索引（上の mgrunt）と KB 14631。
+  - Bing：結果に COBOL に関するものはありませんでした。
+  - Google は CAPTCHA（429）を返し、DuckDuckGo は結果のないページを返しました。どちらも回避していません。
+- 何を同じパスとみなすかを述べたページはありません。ここではディスク上の同じファイルを指し、デバイスは含みません。

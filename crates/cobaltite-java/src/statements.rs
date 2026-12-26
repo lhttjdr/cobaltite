@@ -1637,7 +1637,7 @@ impl<'a> Translator<'a> {
         let own = self.fields.files.iter().zip(&self.ir.files).filter(|(_, f)| f.outer.is_none() && !f.is_for_sort);
         let names: Vec<String> = own.map(|(name, _)| name.clone()).collect();
         for name in names {
-            self.method.line(format!("if ({name}.isOpen()) {{\n    {name}.close();\n}}"));
+            self.method.line(format!("if ({name}.isOpen()) {{\n    {name}.closeLeft();\n}}"));
         }
     }
 

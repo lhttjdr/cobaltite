@@ -123,8 +123,7 @@ pub fn stopped_text(when: &str) -> String {
 
 /// A file of USING or GIVING which failed; there is no phrase for errors.
 pub fn failed_text(what: &str, name: &str, status: Status) -> String {
-    let [a, b] = status.map(char::from);
-    format!("{what} {name} for SORT failed with the status {a}{b}")
+    format!("{what} {name} for SORT failed with the status {}", crate::files::status_text(status))
 }
 
 /// RELEASE, or a record of USING: adds a record to the work file.

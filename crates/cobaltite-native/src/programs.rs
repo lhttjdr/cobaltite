@@ -4,7 +4,7 @@
 
 use std::io::Write;
 
-use cobaltite_runtime::connection::{Connection, Opened};
+use cobaltite_runtime::connection::Connection;
 use cobaltite_runtime::files;
 use cobaltite_runtime::programs::{self, Named};
 use cobaltite_runtime::statements;
@@ -136,6 +136,9 @@ impl Ctx {
                 }
             }
         }
+        for &(file, shares) in &self.meta.programs[id].external_shares {
+            self.files[file as usize].is_shared_as(shares);
+        }
         let p = &self.meta.programs[id];
         for (g, name, size) in &p.externals {
             let g = *g as usize;
@@ -160,6 +163,10 @@ impl Ctx {
             let c = &mut self.files[f];
             // A lock does not last longer than they do.
             c.is_locked = false;
+            if c.opened.is_on_pipe() {
+                let displayed = self.out.flush().and(self.errors.flush());
+                result = result.and(displayed.map_err(|e| e.to_string()));
+            }
             if c.opened.is_open() && c.opened.close() != files::OK {
                 result = result.and(Err(files::not_closed_text(&self.meta.files[f].name)));
             }
@@ -306,7 +313,7 @@ pub extern "C" fn cbl_enter(ctx: &mut Ctx, id: u32) -> bool {
         // EXTERNAL one stays.
         for f in (0..ctx.files.len()).filter(|&f| ctx.meta.files[f].programs.contains(&(id as u32)) && !ctx.meta.files[f].is_external) {
             let m = &ctx.meta.files[f];
-            ctx.files[f] = Connection::new(if m.is_for_sort { Opened::Sort(None) } else { Opened::new(&m.shape) });
+            ctx.files[f] = Connection::new(&m.shape, m.is_for_sort.then_some(None));
         }
     }
     renews

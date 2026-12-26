@@ -8,6 +8,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_ir::undefined;
 use cobaltite_ir::{Advance, Area, Closing, Expression, File, FileId, Operand, Operation, Place, Reading};
 use cobaltite_runtime::files::{OpenMode, Organization};
+use cobaltite_runtime::one_path::{Locking, Shares};
 use cobaltite_runtime::Kind;
 use cobaltite_semantics::{Definition, ItemId};
 
@@ -20,6 +21,22 @@ use crate::stored::Format;
 use crate::syntax::{body, unsupported, Result};
 use crate::texts::{quoted, Text};
 use crate::{comments, Translator};
+
+/// The field with what is decided at the points of files whose name starts a process.
+const PIPES: &str = "POINTS_OF_PIPES";
+
+/// `.sharesFile(...)` for a file of Micro Focus, by `File::shares_file`.
+fn shares_file(file: &File) -> String {
+    if !matches!(file.mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. }) {
+        return String::new();
+    }
+    let how = match file.shares_file {
+        None => "NONE",
+        Some(Shares::Directive) => "DIRECTIVE",
+        Some(Shares::Records) => "RECORDS",
+    };
+    format!(".sharesFile(CobolFile.Shares.{how})")
+}
 
 impl Translator<'_> {
     /// Whether a shorter record leaves something in the rest of the area, so
@@ -142,8 +159,41 @@ impl Translator<'_> {
         }
     }
 
+    /// [MF] Whether the name of the file, or what an environment variable maps it to, can start a process on UNIX
+    /// (BKFHFHNAMES012), so that the program needs what is decided at the points of it ([`PIPES`]).
+    fn can_be_pipe(file: &cobaltite_ir::File) -> bool {
+        use cobaltite_runtime::files::{Mapping, MappingVersion as V};
+        let on_unix = matches!(file.mapping, Mapping::MicroFocus { windows: Some(false), version, .. } if !matches!(version, V::ObjectCobol | V::Older));
+        on_unix && file.keyed.is_none() && !file.is_for_sort && matches!(file.organization, Organization::Lines | Organization::Fixed | Organization::Print | Organization::LineAdvancing)
+    }
+
+    /// The code of a point, whether it is accepted, and the text, as the policy of the program decides it when it is
+    /// translated: three strings of Java.
+    fn decided_point(&self, code: &str) -> String {
+        use cobaltite_rules::unspecified::{registry, Decision};
+        let (is_accepted, text) = match registry().decide(code, &self.ir.unspecified) {
+            Decision::Accept { notice, .. } => ("accept", notice.text),
+            Decision::Refuse(r) => ("refuse", r.text),
+        };
+        format!("\"{code}\", \"{is_accepted}\", {}", crate::encoded::quoted_text(&text))
+    }
+
+    /// The constant which has, for each of the points of pipes, its code, whether it is accepted, and the text, as the
+    /// policy of the program decides them when it is translated.
+    fn declare_points_of_pipes(&self, out: &mut Vec<String>) {
+        if !self.ir.files.iter().any(|f| f.outer.is_none() && Self::can_be_pipe(f)) {
+            return;
+        }
+        let decided = |code: &&str| format!("        {{{}}},", self.decided_point(code));
+        out.push("    /** What is decided where no manual tells what a file does whose name starts a process. */".into());
+        out.push(format!("    private final String[][] {PIPES} = {{"));
+        out.extend(["UFI019", "UFI020", "UFI021", "UFI022"].iter().map(decided));
+        out.push("    };".into());
+    }
+
     pub fn declare_files(&mut self, out: &mut Vec<String>) {
         self.declarative_fields(out);
+        self.declare_points_of_pipes(out);
         let has_modes = self.ir.rules.closed_files_have_modes && self.has_mode_declaratives();
         for (id, file) in self.ir.files.iter().enumerate().filter(|(_, f)| f.outer.is_none()) {
             // Its characters in the encoding of the source: `translate` refused bytes which are none. One
@@ -263,15 +313,39 @@ impl Translator<'_> {
                 "{class}.{kind}(\"{name}\", {}, {sizes}){more}{gnucobol}{lengths}{whole}{text}{pages}{directories}{optional}{modes}{allocated}{names}{status}",
                 assigned,
             );
+            let made = if Self::can_be_pipe(file) { format!("{made}.pipes({PIPES})") } else { made };
+            // [MF] What an OPEN does while another file of the run unit has the path open (`one_path` of cobaltite-runtime).
+            let made = match file.mapping {
+                Mapping::MicroFocus { version, .. } => {
+                    // An EXTERNAL one has that of each program which was called.
+                    let shares = if external.is_none() && file.shares_file.is_some() { shares_file(file) } else { String::new() };
+                    let point = if version.looks_at_one_path() { String::new() } else { format!(".onOnePath({})", self.decided_point("UFI024")) };
+                    format!("{made}{shares}{point}")
+                }
+                _ => made,
+            };
             let made = match external {
                 Some(e) => {
                     let key = if self.ir.rules.external_files_have_case { e.to_string() } else { e.to_ascii_uppercase() };
-                    format!("CobolFile.external({}, () -> {made})", quoted(key.as_bytes()))
+                    let shares = if self.shares_when_it_runs() { String::new() } else { shares_file(file) };
+                    format!("CobolFile.external({}, () -> {made}){shares}", quoted(key.as_bytes()))
                 }
                 None => made,
             };
             out.push(format!("    private final {class} {field} = {made};"));
         }
+    }
+
+    /// Whether the object of the program is there before it is called, as it is in another one: then `run()` tells how
+    /// it shares its EXTERNAL files with others, not their fields.
+    fn shares_when_it_runs(&self) -> bool {
+        self.world.parents[self.id].is_some() && self.ir.entries.is_empty()
+    }
+
+    /// The statements for that at the start of `run()`.
+    pub fn external_shares(&self) -> Vec<String> {
+        let files = self.ir.files.iter().enumerate().filter(|(_, f)| self.shares_when_it_runs() && cobaltite_ir::externals::external_name(f).is_some());
+        files.map(|(id, f)| (id, shares_file(f))).filter(|(_, s)| !s.is_empty()).map(|(id, s)| format!("        {}{s};", self.fields.files[id])).collect()
     }
 
     /// An EXTERNAL file is one object, which the first program makes: what it
@@ -377,8 +451,14 @@ impl Translator<'_> {
             let is_open = matches!(o, Operation::Open { .. });
             let file_code = if is_open { self.to_open(file)? } else { self.fields.files[file].clone() };
             let no_rewind = if matches!(o, Operation::Open { no_rewind: true, .. }) { "noRewind()." } else { "" };
+            // [MF] LOCKING of the OPEN itself, with MS.
+            let locking = match o {
+                Operation::Open { locking: Some(Locking::Exclusive), .. } => "locking(CobolFile.Shares.NONE).",
+                Operation::Open { locking: Some(Locking::Records), .. } => "locking(CobolFile.Shares.RECORDS).",
+                _ => "",
+            };
             let paged = if is_open { self.paged(file)? } else { String::new() };
-            self.method.line(format!("{file_code}.{}{paged}{no_rewind}{method}();", self.declaring(file)));
+            self.method.line(format!("{file_code}.{}{paged}{no_rewind}{locking}{method}();", self.declaring(file)));
             self.set_status(file)?;
             if self.declares(file) {
                 self.method.line(format!("{}.declare();", self.fields.files[file]));

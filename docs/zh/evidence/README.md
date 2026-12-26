@@ -1522,6 +1522,27 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
   - Bing：`"ASSIGN-PRINTER" "PRINT-EXT" COBOL directive` 和 `"ASSIGN-PRINTER" COBOL 编译指令 打印机 文件名 大小写`（前者的结果条目没有文字）、`Micro Focus COBOL PRINT-EXT directive extension ASSIGN-PRINTER file name`：只有无关页面。
   - Google：`/sorry/`（HTTP 429），未绕过。DuckDuckGo：图片验证，未通过。
 
+<a id="mf-pipes-t0640"></a>
+
+## Micro Focus：名称启动进程的文件，以及 PRINTER-1（T0640，2026-12-26）
+
+页面说明了管道如何命名和打开，以及向已结束的进程写入时的状态 9/042。没有页面说明以其他方式 `OPEN` 的状态（`UFI019`）、命令失败时 `CLOSE` 的结果（`UFI020`）、标记 `X"1A"` 在 UNIX 上的作用（`UFI021`）、双向管道上的 `REWRITE`（`UFI022`），以及 `ASSIGN-PRINTER()` 是否给 `PRINTER-1` 的文件命名（`UFI023`）。
+
+- 本地手册（`reference/micro-focus/` 全部各套），查找 `Setting Up Pipes`、`パイプ`、`broken pipe`、`popen` 和 `PRINTER-1`：
+  - Visual COBOL 2.3 Update 2 的 BKFHFHNAMES012：名称可以启动另一个进程，用于 LINE SEQUENTIAL 和 RECORD SEQUENTIAL 文件。
+  - Net Express 3.0、3.1、4.0、5.0 和 Server Express 1.0、2.0、2.2、4.0 SP2、5.0、5.1 的 fhname，以及 Enterprise Developer 2.1 到 2.3 Update 1 的 BKFHFHNAME：三种管道。双向的例子在 Server Express 1.0 和 2.0 中是不带标记的 `"| sort"`，在 2.2 中是 `"| cat"`，之后的是带 `x"1a"` 的 sort。
+  - Net Express 3.0、Server Express 1.0 和 2.0 的 fhname 3.4.1.3 与 sort 的行为矛盾：一次 `WRITE` 之后，程序 "then reads one record from the standard output of the sort process"，既没有标记也没有 `CLOSE`，而 sort 在输入结束之前什么都不写。没有页面说明 `READ` 会结束输入；2.2 的 `| cat` 按哪种读法都能工作。所以 `READ` 会等待，并给出警告。
+  - Object COBOL 4.1 的 fhname 2.3.6 和 2.3.6.1，以及 COBOL 3.2（System Reference 第 1 卷 p. 51，B2433-90044）：只能由变量设置；不能用于多个路径、变长记录、多个记录或 RECORDING MODE；用于只有一个元素且不带 `$` 的名称；`OPEN EXTEND` 就是 `OPEN OUTPUT`；popen()。对以 I-O 打开的文件写入会出错，除非由 `|` 映射，但没有说明是哪个错误。
+  - 运行时错误 042，"Attempt to write on broken pipe"：Object COBOL 4.1、Server Express 1.0 和 2.0 的 fhscod，Server Express 2.0 和 4.0 SP2 的错误消息。
+  - Visual COBOL 8.0 和 Enterprise Developer 11.0 的 BKCGCGRMCIS002F004、Server Express 4.0 SP2 的 cgrmci：`dd_LPT1=">lp"`。
+  - `PRINTER-1`：Object COBOL 4.1（16.2.1）以及 Server Express 2.0 和 4.0 SP2（15.2.3）的 prdevc，即文件 `LPT2`；HRLHLHPDF209，第二台打印机，此外没有更多。HRCDRHCDIR1E、sej1742953123279 和 cyadir 只说到 `ASSIGN TO PRINTER`。
+- 从 amc.rocketsoftware.co.jp 取得并保存在 `reference/` 中：Visual COBOL 2.3 Update 2 和 Enterprise Developer 11.0 的 BKFHFHNAMES013（`>`）、BKFHFHNAMES014（`<`）、BKFHFHNAMES015（`|`）和 HRERRHRERR18（042：捕获写入的错误状态，然后重新打开文件）；Visual COBOL 2.3 Update 2 的 HHFLCHNAME07、HHFLCHNAME08 和 HHFLCHNAME09（例子）。
+- 浏览器（Playwright MCP，2026-12-26）：
+  - Yahoo! JAPAN：`Micro Focus COBOL パイプの設定 ファイル名 CLOSE ファイル状態 終了コード`、`"setting up pipes" filename mapping pipe CLOSE`、`"PRINTER-1" LPT2 dd_ UNIX pipe lp` 和一个中文查询：amc 的索引页、COBOL Server 2.3 的 readme、一家经销商的问答、IBM 和 opensource COBOL 的页面、CSDN；都没有提到管道。
+  - Bing：两个英文查询和一个中文查询，只有无关页面。
+  - Google：`/sorry/`（HTTP 429），未绕过。DuckDuckGo：图片验证，未通过。
+  - docs.rocketsoftware.com：Enterprise Developer 8.0 的 BKFHFHNAMES015 为 404。
+
 <a id="mf-dialect-rm-storage-t0596"></a>
 
 ## RM/COBOL 和 DIALECT"RM"：SYNCHRONIZED 的 FILLER 字节（T0596，2026-12-26）
@@ -1562,3 +1583,32 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
   - rhcdircc（TRUNCINC）：SE40SP2 为 404，SE50 和 SE51 为 200。
 - docs-be.rocketsoftware.com，`api/bundle/<bundle>/page/<page>`：`visualcobolvs_ug_120`、`enterprisedeveloper_dg4_70_html` 和 `visualcobol_dg2_70_html`。
 - 没有检索：搜索引擎和知识库，因为各手册一致。
+
+<a id="mf-one-path-t0641"></a>
+
+## Micro Focus：一个运行单元的两个文件打开同一路径（T0641，2026-12-26）
+
+从 Net Express 3.0 和 Server Express 1.0 起，手册已经说清楚：除非两个文件都以 `INPUT` 打开，否则第二个 `OPEN` 失败，状态为 9/065。对 COBOL 3.2、Object COBOL 4.1 和级别 10 及以前，手册只说不检查这样的 `OPEN`，没有说记录会怎样（`UFI024`）。
+
+- 规则：
+  - 共享模式，Visual COBOL 2.3 Update 2、Enterprise Developer 2.1、10.0 和 11.0 的 HRLHLHCPRO01U019（Net Express 3.0 到 5.1、Server Express 1.0 到 5.1 的 lrcpro）：`OPEN` 的共享模式和打开模式必须被该文件的所有其他文件连接符允许，同一运行单元内也一样；冲突与另一个连接符在哪里无关。
+  - Visual COBOL 2.3 Update 2 的 BKFHFHSHAFS002：没有 `SHARING` 和 `LOCK MODE` 时，`OUTPUT`、`I-O` 和 `EXTEND` 不与任何其他连接符共享；`OPENINPUTSHARED` 为 OFF（默认）时，`INPUT` 只与读取者共享。
+  - HRLHLHPDFA07，`OPEN` 一个已被其他连接符打开的文件时的表（Net Express 3.0 和 Server Express 1.0 起的 lrpdfa）。`OUTPUT` 以及相对文件和索引文件的 `EXTEND` 总是独占。
+- 状态 9/065：Visual COBOL 2.3 Update 2 的 BKFHFHSHAFS012，用于 `OPEN` 被锁定的文件。
+- 运行时系统是否检查运行单元内部：
+  - `intra_process_record_locking`（Visual COBOL 2.3 Update 2 的 HRRTRHRTCF0S，Server Express 4.0 SP2 的 cyconf），默认 TRUE：在进程内共享和锁定文件，例如多个程序打开同一文件时。
+  - `strict_file_locking`（GUID-0DC41FD2），见于 Visual COBOL 2.3 Update 2 及以后，默认 TRUE：强制执行适用的共享选项；意外的 `OPEN` 失败可能由它引起。以前版本的列表中没有它。
+  - Server Express 4.0 SP2 的 mgrunt：`intra_process_record_locking` 为 TRUE 时忽略 `same_proc_excl_detection`。其中说同一运行单元第二次 `OPEN` 不报错的句子，讲的是这个旧参数。
+  - Micro Focus 旧知识库 KB 14631（<https://community.rocketsoftware.com/rocket-net-express-server-express-30/file-status-9-065-opening-output-file-23002>）：一个程序用两个名称以 `INPUT` 和 `OUTPUT` 打开同一文件；Server Express 5.1 给出 9/065，这是正确的，而 Object COBOL Developer Suite 没有考虑这两次打开。
+- COBOL 3.2 和 Object COBOL 4.1：
+  - `same_proc_excl_detection` 默认 FALSE，不检查这样的 `OPEN`（3.2 的发行说明 "Detection of multiple OPENs"；System Reference Vol 2 p. 19）。
+  - Object COBOL 4.1 的 fhexfh "Opening a File More Than Once"：多个文件可以同时打开同一物理文件；fhmusr 6.7.3：一个 `CLOSE` 可能丢失另一个的锁。
+  - 没有页面说明一个文件能否看到另一个写入的内容，或文件最后保存什么。级别 10 之前的手册也没有更多说明。
+- `AUTOLOCK`（HRCDRHCDIR1F）和 `FILESHARE`（HRCDRHCDIR36）：`INPUT`、`I-O` 和 `EXTEND` 的默认锁定由独占变为自动，所以表中允许的更多。这一点已经清楚，但这里没有实现。
+- 指令 `MS` 的 `LOCKING`（HRLHLHDMSO01U913、HRLHLHDMSO01U914）：顺序文件为 `EXCLUSIVE`；相对文件和索引文件默认为 `AUTOMATIC`，即锁定当前记录，或为 `MANUAL`，可有多个锁。`NO LOCKING` 等于 `EXCLUSIVE`。这里没有实现记录锁。
+- 各程序的 `AUTOLOCK`、`FILESHARE`、`MS` 或 `LOCKING` 不同的 `EXTERNAL` 文件：上述页面和 `EXTERNAL` 子句（HRLHLHPDF409）都没有说明以哪个程序为准。只在结果取决于此的 `OPEN` 处拒绝。
+- 网络，2026-12-26：用英文、日文和中文搜索 `same_proc_excl_detection`，以及同一运行单元两次打开文件与 9/065。
+  - Yahoo! JAPAN：amc.rocketsoftware.co.jp 上 Server Express 的索引（即上述 mgrunt）和 KB 14631。
+  - Bing：结果中没有与 COBOL 有关的内容。
+  - Google 返回 CAPTCHA（429），DuckDuckGo 返回没有结果的页面。两者都没有绕过。
+- 没有页面说明什么算同一路径。这里指磁盘上的同一文件；设备不算。

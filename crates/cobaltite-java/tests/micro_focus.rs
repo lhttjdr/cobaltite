@@ -1826,6 +1826,151 @@ fn assign_printer_unspecified_ufi016_hrcdrhcdir1e() {
     cobaltite_rules::unspecified::take_reached();
 }
 
+/// ASSIGN TO PRINTER-1 in Java as in the interpreter: without a name the file LPT2 on UNIX, which dd_LPT2 maps (15.2.3 of prdevc),
+/// with one as PRINTER (HRLHLHPDF209); on Windows and where the platform is not known, and with ASSIGN-PRINTER(), the point
+/// UFI023 (HRCDRHCDIR1E), refused before anything is translated; `unguaranteed` names the file after the SELECT.
+#[test]
+fn assign_to_printer_1_prdevc_hrlhlhpdf209_ufi023_hrcdrhcdir1e() {
+    let second = |set: &str| printer_program(set, &[("PRTOUT", "ASSIGN TO PRINTER-1")]);
+    let mapped = second("").replace("'COBDATA'", "'dd_LPT2'").replace("'@'", "'@/spool.txt'");
+    let named = printer_program("", &[("PRTLIT", "ASSIGN TO PRINTER-1 'prseq.dat'"), ("PRTITEM", "ASSIGN TO PRINTER-1 W"), ("PRTWORD", "ASSIGN TO PRINTER-1 LISTING")]);
+    for (what, program) in [("lpt2", mapped), ("named", named)] {
+        common::with_rules(unix_rules(None), || check_groups_by(&format!("mf-assign-printer-1-{what}"), &[vec![program]], &[], Dialect::MicroFocus));
+    }
+    let refused = |program: String, rules: cobaltite_semantics::Rules, why: &str| {
+        let errors = common::with_rules(rules, || translated_together(&[program], Dialect::MicroFocus)).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.starts_with("not supported: ASSIGN TO PRINTER-1 ") && e.contains(why)), "{errors:?}");
+    };
+    for (platform, why) in [(Some(cobaltite_semantics::Platform::Windows), "goes to the device LPT2 on Windows (15.2.3 of prdevc), a printer, which is not done here"), (None, "and the platform is not known: ")] {
+        refused(second(""), cobaltite_semantics::Rules { platform, ..unix_rules(None) }, why);
+    }
+    for level in [None, Some("UFI023=measured")] {
+        refused(second("$SET ASSIGN-PRINTER()"), unix_rules(level), "(UFI023 unspecified.files.assign-printer-second, unknown:");
+    }
+    let group = vec![second("$SET ASSIGN-PRINTER()")];
+    common::with_rules(unix_rules(Some("UFI023=unguaranteed")), || check_groups_by("mf-assign-printer-1-select", &[group], &[], Dialect::MicroFocus));
+    cobaltite_rules::unspecified::take_reached();
+}
+
+/// A program with the file F, line sequential, with these `clauses`, whose record R has 5 bytes, and with its FILE STATUS S.
+#[cfg(unix)]
+fn pipe_program(name: &str, to: &str, clauses: &str, procedure: &str) -> String {
+    let select = format!("SELECT F ASSIGN TO {to} {clauses} FILE STATUS S.");
+    with_files(name, &select, "FD F.\n01 R PIC X(5).", "01 S.\n 02 S1 PIC X.\n 02 S2 PIC X.\n01 N PIC 9(6) VALUE 0.", &format!("{procedure} STOP RUN."))
+}
+
+/// Files whose name starts a process on UNIX in Java as in the interpreter (crates/cobaltite-interp/tests/mf_pipes.rs): what the
+/// command gets of an output pipe (BKFHFHNAMES013), what an input pipe gives (BKFHFHNAMES014), both (BKFHFHNAMES015), by a
+/// literal, by dd_ (HHFLCHNAME07) and for the printer (BKCGCGRMCIS002F004), a command with the variables of the program, the
+/// status 9/042 of a broken pipe and OPEN after it (HRERRHRERR18).
+#[cfg(unix)]
+#[test]
+fn pipes_bkfhfhnames013_bkfhfhnames014_bkfhfhnames015_hrerrhrerr18() {
+    const LINES: &str = "ORGANIZATION LINE SEQUENTIAL";
+    let sets = |variable: &str, value: &str| format!("DISPLAY '{variable}' UPON ENVIRONMENT-NAME DISPLAY \"{value}\" UPON ENVIRONMENT-VALUE ");
+    let writes = "OPEN OUTPUT F DISPLAY S MOVE 'AB' TO R WRITE R DISPLAY S MOVE 'CD' TO R WRITE R DISPLAY S CLOSE F DISPLAY S";
+    let reads = "OPEN INPUT F DISPLAY S PERFORM UNTIL S1 = '1' READ F NOT AT END DISPLAY R '|' S END-READ END-PERFORM CLOSE F DISPLAY S";
+    let both = "OPEN I-O F DISPLAY S MOVE 'AB' TO R WRITE R DISPLAY S MOVE SPACES TO R READ F DISPLAY R S MOVE 'CD' TO R WRITE R MOVE 'EF' TO R WRITE R READ F DISPLAY R S READ F DISPLAY R S CLOSE F DISPLAY S";
+    let until = "PERFORM UNTIL S1 = '9' OR N > 100000 ADD 1 TO N WRITE R END-PERFORM IF S1 = '9' AND S2 = X'2A' DISPLAY 'broken' ELSE DISPLAY 'not broken' END-IF";
+    let programs = [
+        pipe_program("PIPEA", "\">cat > @/a.txt\"", LINES, writes),
+        pipe_program("PIPEB", "\">cat > @/b.txt\"", "", writes),
+        pipe_program("PIPEC", "\"OUT\"", LINES, &format!("{}{writes}", sets("dd_OUT", ">cat > @/c.txt"))),
+        pipe_program("PIPED", "\">cat > @/d.txt\"", LINES, &writes.replace("OUTPUT", "EXTEND")),
+        pipe_program("PIPEE", "PRINTER", "", &format!("{}{writes}", sets("dd_LPT1", ">cat > @/e.txt"))),
+        pipe_program("PIPEF", "\">printf %s $PIPED > @/f.txt; cat > /dev/null\"", LINES, &format!("{}{writes}", sets("PIPED", "given"))),
+        pipe_program("PIPEG", "\"<printf 'one\\ntwo\\n'\"", LINES, reads),
+        pipe_program("PIPEH", "\"<printf 'one  two  '\"", "", reads),
+        pipe_program("PIPEI", "\"<yes\"", LINES, "OPEN INPUT F READ F DISPLAY R S CLOSE F DISPLAY S"),
+        pipe_program("PIPEJ", "\"| cat\"", LINES, both),
+        pipe_program("PIPEK", "\"| cat\"", "", both),
+        pipe_program("PIPEL", "\">exit 5\"", LINES, &format!("OPEN OUTPUT F DISPLAY S MOVE 'AB' TO R {until} OPEN OUTPUT F DISPLAY S {until} CLOSE F DISPLAY S")),
+        // More than a pipe holds before the first READ, and a command which writes without an end.
+        pipe_program("PIPEX", "\"| cat\"", LINES, "OPEN I-O F MOVE 'ABCDE' TO R PERFORM 100000 TIMES WRITE R END-PERFORM PERFORM 100000 TIMES MOVE SPACES TO R READ F IF S = '00' AND R = 'ABCDE' ADD 1 TO N END-IF END-PERFORM DISPLAY N CLOSE F DISPLAY S"),
+        pipe_program("PIPEY", "\"| yes\"", LINES, "OPEN I-O F READ F DISPLAY R S CLOSE F DISPLAY S"),
+        // Left open: closed at the end, where nobody asks for the exit code.
+        pipe_program("PIPEM", "\">cat > @/m.txt; exit 3\"", LINES, "OPEN OUTPUT F MOVE 'AB' TO R WRITE R DISPLAY S"),
+    ];
+    let groups: Vec<Vec<String>> = programs.into_iter().map(|p| vec![p]).collect();
+    common::with_rules(unix_rules(None), || check_groups_by("mf-pipes", &groups, &[], Dialect::MicroFocus));
+}
+
+/// SORT in Java reads an input pipe with USING and writes an output pipe with GIVING, as in the interpreter (BKFHFHNAMES013,
+/// BKFHFHNAMES014).
+#[cfg(unix)]
+#[test]
+fn pipes_of_sort_bkfhfhnames013_bkfhfhnames014() {
+    let select = "SELECT A ASSIGN TO \"<printf 'b\\na\\n'\" LINE SEQUENTIAL. SELECT B ASSIGN TO \">cat > @/b.txt\" LINE SEQUENTIAL.\n SELECT W ASSIGN TO 'w'.";
+    let records = "FD A.\n01 RA PIC X(5).\nFD B.\n01 RB PIC X(5).\nSD W.\n01 RW PIC X(5).";
+    let program = with_files("PIPESORT", select, records, "01 S PIC XX.", "SORT W ASCENDING KEY RW USING A GIVING B DISPLAY 'done' STOP RUN.");
+    common::with_rules(unix_rules(None), || check_groups_by("mf-pipes-sort", &[vec![program]], &[], Dialect::MicroFocus));
+}
+
+/// A READ of a two-way pipe in Java (BKFHFHNAMES015): it waits for a slow command, and warns once with the words of the
+/// interpreter; `| sort` without the marker (3.4.1.3 of fhname, Server Express 1.0 and 2.0) writes nothing, and only the time of
+/// COBALTITE_PIPE_WAIT ends the READ.
+#[cfg(unix)]
+#[test]
+fn pipes_wait_for_their_command_fhname_bkfhfhnames015() {
+    const LINES: &str = "ORGANIZATION LINE SEQUENTIAL";
+    let reads = "OPEN I-O F WRITE R FROM 'slow' MOVE SPACES TO R READ F DISPLAY R S CLOSE F DISPLAY S";
+    let (slow, sort) = (pipe_program("PIPEZ", "\"| read a; sleep 3; echo $a\"", LINES, reads), pipe_program("PIPEZZ", "\"| sort\"", LINES, reads));
+    common::with_rules(unix_rules(None), || check_groups_by("mf-pipes-slow", &[vec![slow.clone()]], &[], Dialect::MicroFocus));
+    let failures = |program: &String, variable: &str, value: &str| {
+        common::with_env(variable, value.into(), || common::with_rules(unix_rules(None), || common::java_failures("mf-pipes-wait", &[vec![program.clone()]], Dialect::MicroFocus)))
+    };
+    let warned = failures(&slow, "COBALTITE_PIPE_WARNING", "1");
+    let warning = "warning: the command read a; sleep 3; echo $a of the file F has written nothing for 1 seconds; it may wait for the end of its input, which the marker X\"1A\" gives (BKFHFHNAMES015; on UNIX with UFI021=unguaranteed)";
+    assert_eq!(warned.matches(warning).count(), 1, "{warned}");
+    let ended = failures(&sort, "COBALTITE_PIPE_WAIT", "2");
+    assert!(ended.contains("reading F: the command sort of the file F has written nothing for 2 seconds, the longest time which COBALTITE_PIPE_WAIT allows"), "{ended}");
+    for (variable, value) in [("COBALTITE_PIPE_WAIT", "soon"), ("COBALTITE_PIPE_WAIT", "0"), ("COBALTITE_PIPE_WARNING", "soon")] {
+        let refused = failures(&sort, variable, value);
+        assert!(refused.contains(&format!("not supported: the file F, as {variable} is {value}, which is no number of seconds from 1 on")), "{refused}");
+    }
+}
+
+/// What the interpreter refuses of these files Java refuses at the same place with the same words: UFI019 (another mode), UFI020
+/// (the exit code at CLOSE), UFI021 (the marker which ends the input of a two-way pipe) and UFI022 (REWRITE on one), names and
+/// organizations which cannot be a pipe (BKFHFHNAMES012), and pipes on Windows or where the platform is not known. What
+/// `unguaranteed` accepts (UFI020, UFI021) does the same in both.
+#[cfg(unix)]
+#[test]
+fn pipes_refused_ufi019_ufi020_ufi021_ufi022_bkfhfhnames012_bkfhfhnames015() {
+    const LINES: &str = "ORGANIZATION LINE SEQUENTIAL";
+    let marker = "OPEN I-O F WRITE R FROM 'Zeb' WRITE R FROM 'Ham' WRITE R FROM X'1A' PERFORM UNTIL EXIT READ F AT END EXIT PERFORM END-READ DISPLAY R END-PERFORM CLOSE F DISPLAY S";
+    let (exit, sort) = (pipe_program("PIPEN", "\">cat > @/n.txt; exit 3\"", LINES, "OPEN OUTPUT F MOVE 'AB' TO R WRITE R CLOSE F DISPLAY S"), pipe_program("PIPEO", "\"| sort\"", LINES, marker));
+    let mapped = "DISPLAY 'dd_OUT' UPON ENVIRONMENT-NAME DISPLAY '>cat' UPON ENVIRONMENT-VALUE OPEN OUTPUT F";
+    let on = |platform| cobaltite_semantics::Rules { platform, ..unix_rules(None) };
+    for (program, rules, expected) in [
+        (pipe_program("PIPEP", "\">cat\"", LINES, "OPEN INPUT F"), unix_rules(None), "not supported: OPEN INPUT of the file F, whose name starts the command cat, for which it has to be opened OUTPUT (BKFHFHNAMES013) (UFI019 "),
+        (pipe_program("PIPEQ", "\"<ls\"", LINES, "OPEN I-O F"), unix_rules(Some("unguaranteed")), "not supported: OPEN I-O of the file F, whose name starts the command ls, for which it has to be opened INPUT (BKFHFHNAMES014) (UFI019 "),
+        (exit.clone(), unix_rules(None), "not supported: closing the file F, whose command cat > "),
+        (exit.clone(), unix_rules(Some("UFI020=measured")), " ended with the exit code 3 (UFI020 "),
+        (sort.clone(), unix_rules(None), "not supported: writing the end-of-file marker x\"1A\" to the file F, whose name starts the command sort (UFI021 "),
+        (pipe_program("PIPER", "\"| cat\"", LINES, "OPEN I-O F MOVE 'AB' TO R WRITE R READ F REWRITE R"), unix_rules(Some("unguaranteed")), "not supported: REWRITE of a record of the file F, whose name starts the command cat (UFI022 "),
+        (pipe_program("PIPES", "\"OUT/x\"", LINES, mapped), unix_rules(None), "sets up a pipe, >cat, for a name of several elements or with $"),
+        (pipe_program("PIPET", "\">\"", LINES, "OPEN OUTPUT F"), unix_rules(None), "without a command after its first character"),
+        (pipe_program("PIPEU", "\">cat\"", "ORGANIZATION RELATIVE", "OPEN OUTPUT F"), unix_rules(None), "whose name starts a process: its organization has to be LINE SEQUENTIAL or RECORD SEQUENTIAL (BKFHFHNAMES012)"),
+        (pipe_program("PIPEV", "\">cat\"", LINES, "OPEN OUTPUT F"), on(Some(cobaltite_semantics::Platform::Windows)), "whose name starts a process, >cat (BKFHFHNAMES012), a command of Windows, which is not run here"),
+        (pipe_program("PIPEW", "\"OUT\"", LINES, mapped), on(None), "a command of UNIX or of Windows, and the platform is not known: "),
+    ] {
+        let failures = common::with_rules(rules.clone(), || common::java_failures("mf-pipes-refused", &[vec![program.clone()]], Dialect::MicroFocus));
+        assert!(failures.contains(expected), "{expected}: {failures}");
+        // The files of the interpreter go to a folder of its own.
+        let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-pipes-interpreted-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let ours = common::with_rules(rules, || common::interpreted_failure(&[program.replace('@', &dir.display().to_string())], Dialect::MicroFocus));
+        assert!(ours.contains(expected), "{expected}: {ours}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+    for (what, program) in [("exit", exit), ("marker", sort)] {
+        common::with_rules(unix_rules(Some("unguaranteed")), || check_groups_by(&format!("mf-pipes-accepted-{what}"), &[vec![program]], &[], Dialect::MicroFocus));
+    }
+    cobaltite_rules::unspecified::take_reached();
+    cobaltite_interp::reached();
+}
+
 /// The storage of DIALECT"RM" (binary items of 2, 4 and 8 bytes, BINARY (n) of n bytes, SYNCHRONIZED on even bytes; GUID-FFB75D4D,
 /// sjz1742952238557; RM/COBOL Language Reference 12, pp. 139-140, 143) and BINARY (n) raised to a word by IBMCOMP
 /// (HRLHLHPDF40Q) in Java: as with the interpreter. The point UDT050 is refused when it is translated.
@@ -1854,4 +1999,117 @@ fn dialect_rm_storage_sjz1742952238557() {
     let words = format!("$SET IBMCOMP\n{}", source("WORDS", "01 G.\n 05 N PIC 9(4) BINARY(1).\n 05 M PIC 9(5) COMP-5(3).\n01 X REDEFINES G PIC X(6).",
         "MOVE 258 TO N MOVE 70000 TO M ADD 1 TO M DISPLAY LENGTH OF G ' ' N ' ' M IF X(1:2) = X'0102' DISPLAY 'N' END-IF. STOP RUN."));
     check_groups_by("mf-ibmcomp-given-bytes", &[vec![words]], &[], Dialect::MicroFocus);
+}
+
+/// A program with the files F and G, assigned to `f` and `g`, with records of 5 bytes and the FILE STATUS S, which TELL displays.
+fn one_path_program(head: &str, name: &str, to: (&str, &str), clauses: &str, procedure: &str) -> String {
+    let select = format!("SELECT F ASSIGN TO {} {clauses} FILE STATUS S.\nSELECT G ASSIGN TO {} {clauses} FILE STATUS S.", to.0, to.1);
+    let tell = "STOP RUN.\nTELL.\n    IF S1 = '9' AND S2 = X'41' DISPLAY '9/065' ELSE DISPLAY S END-IF.";
+    format!("{head}\n{}", with_files(name, &select, "FD F.\n01 RF PIC X(5).\nFD G.\n01 RG PIC X(5).", "01 S.\n 02 S1 PIC X.\n 02 S2 PIC X.\n01 K PIC 9(4).", &format!("{procedure} {tell}")))
+}
+
+/// Two files of a run unit open on one path in Java as in the interpreter (crates/cobaltite-interp/tests/mf_one_path.rs): only
+/// two for INPUT are open together, any other OPEN has the status 9/065 and changes nothing (HRLHLHCPRO01U019, HRLHLHPDFA07,
+/// BKFHFHSHAFS002, BKFHFHSHAFS012), for sequential, line sequential, relative and indexed files; after CLOSE it succeeds. A
+/// device is no such path, and neither is an OPTIONAL file which is not there. AUTOLOCK keeps OUTPUT exclusive (HRCDRHCDIR1F).
+#[test]
+fn two_files_on_one_path_hrlhlhcpro01u019_hrlhlhpdfa07_bkfhfhshafs012() {
+    let there = ("'@/there'", "'@/there'");
+    let made = "OPEN OUTPUT F WRITE RF FROM 'one' WRITE RF FROM 'two' CLOSE F";
+    let mut programs = Vec::new();
+    for (i, clauses) in ["", "ORGANIZATION LINE SEQUENTIAL", "ORGANIZATION RELATIVE"].into_iter().enumerate() {
+        let mut all = String::new();
+        for first in ["INPUT", "OUTPUT", "I-O", "EXTEND"] {
+            for second in ["INPUT", "OUTPUT", "I-O", "EXTEND"] {
+                let close = if (first, second) == ("INPUT", "INPUT") { "CLOSE F G" } else { "CLOSE F" };
+                all.push_str(&format!("{made} OPEN {first} F PERFORM TELL OPEN {second} G PERFORM TELL {close}\n    OPEN INPUT G PERFORM TELL READ G AT END DISPLAY 'NONE' NOT AT END DISPLAY RG END-READ CLOSE G\n    "));
+            }
+        }
+        programs.push(one_path_program("", &format!("PATHA{i}"), there, clauses, &all));
+    }
+    let indexed = one_path_program("", "PATHB", there, "ORGANIZATION INDEXED RECORD KEY", &format!("{made} OPEN I-O F PERFORM TELL OPEN INPUT G PERFORM TELL CLOSE F OPEN INPUT G PERFORM TELL READ G DISPLAY RG"));
+    let indexed = indexed.replacen("RECORD KEY", "RECORD KEY KF", 1).replacen("RECORD KEY FILE", "RECORD KEY KG FILE", 1);
+    programs.push(indexed.replace("01 RF PIC", "01 RF.\n 05 KF PIC").replace("01 RG PIC", "01 RG.\n 05 KG PIC"));
+    programs.push(one_path_program("", "PATHC", ("'@/none'", "'@/none'"), "", "OPEN INPUT F PERFORM TELL OPEN OUTPUT G PERFORM TELL").replace("SELECT F", "SELECT OPTIONAL F"));
+    for (i, mode) in ["I-O", "EXTEND"].into_iter().enumerate() {
+        programs.push(one_path_program("", &format!("PATHN{i}"), ("'@/made'", "'@/made'"), "", &format!("OPEN {mode} F PERFORM TELL OPEN OUTPUT G PERFORM TELL")).replace("SELECT F", "SELECT OPTIONAL F"));
+    }
+    // LOCKING of MS (HRLHLHDMSO01U913, HRLHLHDMSO01U914): EXCLUSIVE of the SELECT, and of the OPEN, and two for INPUT.
+    let (ms, relative) = ("$SET MS\"2\"", "ORGANIZATION RELATIVE");
+    programs.push(one_path_program(ms, "PATHL", there, &format!("{relative} LOCKING IS EXCLUSIVE"), &format!("{made} OPEN I-O F PERFORM TELL OPEN I-O G PERFORM TELL")));
+    programs.push(one_path_program(ms, "PATHM", there, relative, &format!("{made} OPEN NO LOCKING I-O F PERFORM TELL OPEN I-O G PERFORM TELL CLOSE F OPEN INPUT F PERFORM TELL OPEN INPUT G PERFORM TELL OPEN OUTPUT G PERFORM TELL")));
+    programs.push(one_path_program(ms, "PATHO", there, "", &format!("{made} OPEN I-O F PERFORM TELL OPEN I-O G PERFORM TELL")));
+    programs.push(one_path_program("$SET AUTOLOCK", "PATHD", there, "", &format!("{made} OPEN INPUT F PERFORM TELL OPEN OUTPUT G PERFORM TELL OPEN INPUT G PERFORM TELL")));
+    if cfg!(unix) {
+        programs.push(one_path_program("", "PATHE", ("'/dev/null'", "'/dev/null'"), "", "OPEN OUTPUT F PERFORM TELL OPEN OUTPUT G PERFORM TELL"));
+    }
+    let groups: Vec<Vec<String>> = programs.into_iter().map(|p| vec![p]).collect();
+    common::with_rules(unix_rules(None), || check_groups_by("mf-one-path", &groups, &[], Dialect::MicroFocus));
+}
+
+/// An EXTERNAL file whose programs differ in how it is shared, in Java as in the interpreter: AUTOLOCK (HRCDRHCDIR1F) and
+/// LOCKING with MS (HRLHLHDMSO01U913) count only at an OPEN whose result depends on it, where it is refused. The second
+/// program is one by itself, and with LOCKING one inside the first.
+#[test]
+fn external_files_shared_in_two_ways_hrcdrhcdir1f_hrlhlhdmso01u913() {
+    let source = |head: &str, name: &str, clauses: &str, procedure: &str| {
+        one_path_program(head, name, ("'@/there'", "'@/there'"), &format!("ORGANIZATION RELATIVE {clauses}"), procedure).replace("FD F.", "FD F IS EXTERNAL.")
+    };
+    let main = |head: &str, name: &str, opens: &str| source(head, name, "", &format!("OPEN OUTPUT F WRITE RF FROM 'one' CLOSE F {opens}"));
+    let (autolock, ms) = ("$SET AUTOLOCK", "$SET MS\"2\"");
+    let within = |name: &str, other: &str, opens: &str| format!("{}END PROGRAM {other}.\nEND PROGRAM {name}.\n", main(ms, name, opens) + &source("", other, "LOCKING IS EXCLUSIVE", "GOBACK."));
+    let alone = |other: &str| format!("CALL '{other}' OPEN I-O F PERFORM TELL OPEN OUTPUT G PERFORM TELL CLOSE F OPEN INPUT F PERFORM TELL OPEN INPUT G PERFORM TELL");
+    let groups = [vec![main(autolock, "PATHS", &alone("PATHT")), source("", "PATHT", "", "GOBACK.")], vec![within("PATHU", "PATHV", &alone("PATHV"))]];
+    common::with_rules(unix_rules(None), || check_groups_by("mf-one-path-external", &groups, &[], Dialect::MicroFocus));
+    let both = "OPEN I-O F OPEN I-O G PERFORM TELL";
+    const DIFFERS: &str = "which the file F of the same run unit has open I-O: AUTOLOCK, FILESHARE, MS or the LOCKING clause is not the same in the programs which have the EXTERNAL file F, and no page tells which program counts; by one of them the status is 9/065, by another one both can have it open (HRCDRHCDIR1F, HRLHLHDMSO01U913; HRLHLHPDFA07)";
+    for (group, expected) in [
+        (vec![main(autolock, "PATHW", &format!("CALL 'PATHX' {both}")), source("", "PATHX", "", "GOBACK.")], DIFFERS),
+        (vec![within("PATHY", "PATHZ", &format!("CALL 'PATHZ' {both}"))], DIFFERS),
+        // The other program was not called.
+        (vec![within("PATHAA", "PATHAB", both)], "with locks for each record, which are not done here"),
+    ] {
+        let failures = common::with_rules(unix_rules(None), || common::java_failures("mf-one-path-external-refused", &[group.clone()], Dialect::MicroFocus));
+        assert!(failures.contains(expected), "{expected}: {failures}");
+        let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-one-path-external-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let sources: Vec<String> = group.iter().map(|s| s.replace('@', &dir.display().to_string())).collect();
+        let ours = common::with_rules(unix_rules(None), || common::interpreted_failure(&sources, Dialect::MicroFocus));
+        assert!(ours.contains(expected), "{expected}: {ours}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// What the interpreter refuses of these files Java refuses at the same OPEN with the same words: with AUTOLOCK and FILESHARE two
+/// files which the table allows together (HRCDRHCDIR1F, HRCDRHCDIR36), and in Object COBOL 4.1 the point UFI024
+/// (same_proc_excl_detection), which `unguaranteed` accepts in both. Without FILE STATUS the text has the number, 9/065.
+#[test]
+fn two_files_on_one_path_refused_ufi024_hrcdrhcdir1f_hrcdrhcdir36() {
+    let made = "OPEN OUTPUT F WRITE RF FROM 'one' CLOSE F OPEN INPUT F OPEN I-O G PERFORM TELL";
+    let program = |head: &str, name: &str| one_path_program(head, name, ("'@/there'", "'@/there'"), "", made);
+    let old = |level| cobaltite_semantics::Rules { syntax: Some("MF:OC4.1".into()), ..unix_rules(level) };
+    let records = |name: &str, clauses: &str, opens: &str| one_path_program("$SET MS\"2\"", name, ("'@/there'", "'@/there'"), &format!("ORGANIZATION RELATIVE {clauses}"), &format!("OPEN OUTPUT F WRITE RF FROM 'one' CLOSE F {opens} PERFORM TELL"));
+    const LOCKS: &str = "with MS a relative or indexed file has LOCKING IS AUTOMATIC or MANUAL unless it is EXCLUSIVE, so that both can have it open (HRLHLHDMSO01U913; HRLHLHPDFA07), with locks for each record, which are not done here";
+    let bare = program("", "PATHJ").replacen("G ASSIGN TO '@/there'  FILE STATUS S", "G ASSIGN TO '@/there'", 1);
+    for (program, rules, expected) in [
+        (program("$SET AUTOLOCK", "PATHF"), unix_rules(None), "which the file F of the same run unit has open INPUT: with AUTOLOCK or FILESHARE both can have it open (HRCDRHCDIR1F, HRCDRHCDIR36; HRLHLHPDFA07), with locks for each record, which are not done here"),
+        (records("PATHP", "", "OPEN I-O F OPEN I-O G"), unix_rules(None), LOCKS),
+        (records("PATHQ", "LOCKING IS MANUAL", "OPEN INPUT F OPEN I-O G"), unix_rules(Some("unguaranteed")), LOCKS),
+        (records("PATHR", "LOCKING IS EXCLUSIVE", "OPEN LOCKING IS AUTOMATIC I-O F OPEN LOCKING IS MANUAL I-O G"), unix_rules(None), LOCKS),
+        (program("$SET FILESHARE", "PATHG"), unix_rules(Some("unguaranteed")), "with AUTOLOCK or FILESHARE both can have it open"),
+        (program("", "PATHH"), old(None), "which the file F of the same run unit has open INPUT (UFI024 unspecified.files.one-path-in-run-unit, unknown:"),
+        (program("", "PATHI"), old(Some("UFI024=measured")), "(UFI024 unspecified.files.one-path-in-run-unit, unknown:"),
+        (bare, unix_rules(None), "failed with the status 9/065"),
+    ] {
+        let failures = common::with_rules(rules.clone(), || common::java_failures("mf-one-path-refused", &[vec![program.clone()]], Dialect::MicroFocus));
+        assert!(failures.contains(expected), "{expected}: {failures}");
+        let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-one-path-interpreted-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let ours = common::with_rules(rules, || common::interpreted_failure(&[program.replace('@', &dir.display().to_string())], Dialect::MicroFocus));
+        assert!(ours.contains(expected), "{expected}: {ours}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+    common::with_rules(old(Some("unguaranteed")), || check_groups_by("mf-one-path-accepted", &[vec![program("", "PATHK")]], &[], Dialect::MicroFocus));
+    cobaltite_rules::unspecified::take_reached();
+    cobaltite_interp::reached();
 }

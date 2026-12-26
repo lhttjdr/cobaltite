@@ -391,6 +391,9 @@ pub struct File {
     pub has_control_byte: bool,
     /// RM-FILE-ERRORS of Micro Focus: see `stops_despite_status` in cobaltite-runtime.
     pub rm_file_errors: u8,
+    /// AUTOLOCK or FILESHARE of Micro Focus (HRCDRHCDIR1F, HRCDRHCDIR36), or LOCKING with MS (HRLHLHDMSO01U913), see `one_path`
+    /// in cobaltite-runtime.
+    pub shares_file: Option<cobaltite_runtime::one_path::Shares>,
     /// Whether the platform of the rules is Windows, or UNIX; `None` if they do not tell it. LINE SEQUENTIAL files of
     /// Micro Focus end their lines by it (BKFHFHORGSS005), see `FileRules::windows` in cobaltite-runtime.
     pub windows: Option<bool>,
@@ -559,7 +562,8 @@ pub enum Operation {
     /// See also [`Block::segment`].
     Alter { paragraph: ProcedureId, to: BlockId },
     /// `no_rewind`: the FILE STATUS tells that it is not a tape.
-    Open { file: FileId, mode: OpenMode, no_rewind: bool },
+    /// `locking`: that of the OPEN itself, with MS of Micro Focus.
+    Open { file: FileId, mode: OpenMode, no_rewind: bool, locking: Option<cobaltite_runtime::one_path::Locking> },
     Close { file: FileId, how: Closing },
     /// Fails at the end of the file, or if there is no such record. `handled`:
     /// there is a phrase for it, AT END or INVALID KEY; so in what follows.

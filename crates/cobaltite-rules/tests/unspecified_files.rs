@@ -1,12 +1,13 @@
 //! The points of files in the registry of behaviour no manual settles (unspecified/files.toml,
 //! docs/unspecified-behaviour.md). The place which asks for UFI015 is tested in
 //! crates/cobaltite-interp/tests/run_time_names_in_source_encoding.rs and in the tests of
-//! `cobaltite_runtime::files`; those for UFI016 to UFI018 in crates/cobaltite-interp/tests/mf_assign_printer.rs.
+//! `cobaltite_runtime::files`; those for UFI016 to UFI018 and UFI023 in crates/cobaltite-interp/tests/mf_assign_printer.rs,
+//! those for UFI019 to UFI022 in crates/cobaltite-interp/tests/mf_pipes.rs, and those for UFI024 in mf_one_path.rs there.
 
 use cobaltite_rules::unspecified::{registry, Decision, Level, Policy, Why};
 
 /// The points of files.
-const POINTS: &[&str] = &["UFI015", "UFI016", "UFI017", "UFI018"];
+const POINTS: &[&str] = &["UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024"];
 
 #[test]
 fn file_points_are_those_of_the_list() {
@@ -54,6 +55,54 @@ fn assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58() {
                 (Decision::Accept { value, .. }, None) => panic!("{code} accepted at {level} with {value}"),
                 (Decision::Refuse(r), Some(_)) => panic!("{code} refused at {level}: {}", r.text),
             }
+        }
+    }
+}
+
+/// UFI019 to UFI022, a file whose name starts a process (BKFHFHNAMES012 to BKFHFHNAMES015, HRERRHRERR18), and UFI023, PRINTER-1
+/// without the name of a file with ASSIGN-PRINTER() (HRCDRHCDIR1E): of Micro Focus, so `measured` accepts none. The exit code at
+/// CLOSE (UFI020), the marker which ends the input (UFI021) and PRINTER-1 (UFI023) have a choice for `unguaranteed`.
+#[test]
+fn pipe_points_bkfhfhnames013_bkfhfhnames015_hrcdrhcdir1e() {
+    for (code, name, page, choice) in [
+        ("UFI019", "pipe-open-mode", "BKFHFHNAMES015", None),
+        ("UFI020", "pipe-exit-status", "HRERRHRERR18", Some("ignored")),
+        ("UFI021", "two-way-pipe-end-marker", "BKFHFHNAMES015", Some("ends-input")),
+        ("UFI022", "two-way-pipe-rewrite", "BKFHFHNAMES015", None),
+        ("UFI023", "assign-printer-second", "HRCDRHCDIR1E", Some("as-printer")),
+    ] {
+        let p = registry().point(code).unwrap();
+        assert_eq!((p.scope.as_str(), p.measured.is_empty()), ("MF", true), "{code}");
+        assert!(p.searched.contains(page) && p.searched.contains("docs/evidence/README.md#mf-pipes-t0640"), "{code}: {}", p.searched);
+        for level in [Level::Refuse, Level::Measured, Level::Unguaranteed] {
+            let mut policy = Policy::default();
+            policy.take(&format!("{code}={}", level.name())).unwrap();
+            match (registry().decide(code, &policy), choice.filter(|_| level == Level::Unguaranteed)) {
+                (Decision::Accept { value, notice }, Some(expected)) => assert_eq!((value, notice.code.as_str()), (expected, code)),
+                (Decision::Refuse(r), None) => {
+                    let end = if choice.is_some() { "accepts it with unguaranteed" } else { "; no level accepts it" };
+                    assert!(r.level == level && r.text.starts_with(&format!("{code} unspecified.files.{name}")) && r.text.ends_with(end), "{}", r.text);
+                }
+                (Decision::Accept { value, .. }, None) => panic!("{code} accepted at {level} with {value}"),
+                (Decision::Refuse(r), Some(_)) => panic!("{code} refused at {level}: {}", r.text),
+            }
+        }
+    }
+}
+
+/// UFI024, two files of a run unit open on one path in COBOL 3.2, Object COBOL 4.1 and the levels up to 10, which do not check it
+/// (same_proc_excl_detection): of Micro Focus, so `measured` does not accept it; `unguaranteed` opens both.
+#[test]
+fn one_path_point_same_proc_excl_detection() {
+    let p = registry().point("UFI024").unwrap();
+    assert_eq!((p.scope.as_str(), p.name.as_str(), p.measured.is_empty()), ("MF", "unspecified.files.one-path-in-run-unit", true));
+    assert!(p.searched.contains("same_proc_excl_detection") && p.searched.contains("docs/evidence/README.md#mf-one-path-t0641"));
+    for (level, accepted) in [(Level::Refuse, false), (Level::Measured, false), (Level::Unguaranteed, true)] {
+        let mut policy = Policy::default();
+        policy.take(&format!("UFI024={}", level.name())).unwrap();
+        match registry().decide("UFI024", &policy) {
+            Decision::Accept { value, .. } => assert!(accepted && value == "opened", "{level}: {value}"),
+            Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{}", r.text),
         }
     }
 }

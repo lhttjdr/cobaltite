@@ -208,6 +208,8 @@ struct Open {
     shared: Option<PathBuf>,
     /// Whether `records` and `slots` are here, and not in [`SHARED`].
     holds: bool,
+    /// [MF] That it is open, for the others on its path.
+    held: Option<crate::one_path::Held>,
 }
 
 /// A relative file which is open: by how many descriptions, and what it has in it while none
@@ -429,6 +431,13 @@ impl KeyedFile {
         self.open.is_some()
     }
 
+    /// [MF] After an OPEN: until CLOSE others find that it is open, see [`crate::one_path`].
+    pub(crate) fn hold(&mut self, held: Option<crate::one_path::Held>) {
+        if let Some(open) = &mut self.open {
+            open.held = held;
+        }
+    }
+
     pub fn open(&mut self, path: &Path, mode: OpenMode) -> Status {
         if self.open.is_some() {
             return *b"41";
@@ -477,6 +486,7 @@ impl KeyedFile {
             is_new: true,
             shared: None,
             holds: true,
+            held: None,
         };
         let (orders, content) = match content.strip_prefix(ORDERS).filter(|_| !self.keys.is_empty()) {
             Some(rest) => (true, rest),

@@ -298,6 +298,7 @@ struct Calls {
 fn run_one(all: &Lowered, case: TestCase, runner: &Runner, counting: &mut Option<Agent>) -> Result<Ran, Stop> {
     let mut counts = Coverage::default();
     let (mut written, mut written_errors) = (Vec::new(), Vec::new());
+    let _kept = runner.json.is_some().then(cobaltite_runtime::pipes::keep_output);
     let mut out: Box<dyn Write + '_> = if runner.json.is_some() { Box::new(&mut written) } else { Box::new(std::io::stdout()) };
     let mut errors: Box<dyn Write + '_> = if runner.json.is_some() { Box::new(&mut written_errors) } else { Box::new(std::io::stderr()) };
     let mut input = std::io::stdin().lock();

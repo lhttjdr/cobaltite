@@ -856,7 +856,7 @@ impl<'a> Translator<'a> {
             // EXTERNAL ones only by some rules.
             let is_closed = |f: &&cobaltite_ir::File| f.outer.is_none() && !f.is_for_sort && (f.external.is_none() || self.ir.rules.cancel_closes_externals);
             for (name, _) in self.fields.files.iter().zip(&self.ir.files).filter(|(_, f)| is_closed(f)) {
-                fields.push(format!("        if ({name}.isOpen()) {{\n            {name}.close();\n        }}"));
+                fields.push(format!("        if ({name}.isOpen()) {{\n            {name}.closeLeft();\n        }}"));
             }
             fields.extend(closing.iter().map(|i| format!("        {}.closeFiles();", self.fields.programs[i])));
             fields.push("    }".into());
