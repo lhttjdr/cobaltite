@@ -22,6 +22,7 @@ use crate::data::{is_text, size_of};
 use crate::names::camel;
 use crate::numbers::{field_type, Type};
 use crate::places::{floating_of, number_of};
+use crate::stored::Format;
 use crate::syntax::{nodes, position, unsupported, Result};
 use crate::{key, At, Translator};
 
@@ -169,7 +170,7 @@ impl<'a> Translator<'a> {
             }
             let (java, first) = match number_of(p) {
                 _ if floating_of(p).is_some() => return self.no(format!("a parameter in floating point, as {}", p.name)),
-                Some(n) => match field_type(&n, p.size) {
+                Some(n) => match field_type(&n, p.size, false) {
                     Some((Type::Big, _)) => ("BigDecimal".to_string(), "BigDecimal.ZERO".to_string()),
                     Some((kind, _)) => (kind.name().to_string(), "0".to_string()),
                     None => return self.no(format!("the PICTURE of {}", p.name)),
@@ -352,7 +353,7 @@ impl<'a> Translator<'a> {
         let same = match (from.item, to.item) {
             (Some(a), Some(b)) => {
                 let (ta, tb) = (self.direct_type(a), self.direct_type(b));
-                ta.is_some() && ta == tb && format!("{:?}", self.format(a)) == format!("{:?}", self.format(b))
+                ta.is_some() && ta == tb && self.format(a).map(Format::kind) == self.format(b).map(Format::kind)
             }
             _ => false,
         };

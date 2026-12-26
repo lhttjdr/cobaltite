@@ -45,6 +45,9 @@ pub(crate) struct Areas {
     /// Numbers whose bytes are not a number at the start, but which are only used by their
     /// values: a field has what `Number::get` reads from them (`assigned.rs`).
     pub by_value: HashSet<ItemId>,
+    /// Storage whose bytes something else than its own numbers can set, so that binary items in it can hold more than
+    /// their PICTURE (`filled.rs`). Also of areas which are part of others.
+    pub filled: HashSet<ItemId>,
     /// Groups with INITIALIZE.
     pub initialized: HashSet<ItemId>,
     /// The same for those with an OCCURS DEPENDING ON which is not all used.
@@ -152,8 +155,12 @@ impl Translator<'_> {
                 }
                 // The area is declared before the first one.
                 all.sort_unstable();
+                self.fields.areas.filled.extend(&all);
                 self.add_area(first.expect("a file with records"), all, size);
             } else if records.len() > 1 || is_shared || records.iter().any(is_shorter) || ((tracks || self.has_longer_area(n)) && !records.is_empty()) || !with_numbers.is_empty() || (file.external.is_some() && !records.is_empty()) {
+                if read.contains(&n) || records.len() > 1 || is_shared || file.external.is_some() {
+                    self.fields.areas.filled.extend(&records);
+                }
                 self.add_area(f.records[0], records, file.record.size);
             }
             let mut numbers = HashSet::new();
@@ -177,14 +184,37 @@ impl Translator<'_> {
         // Of the records of a file the first one may not be used.
         let is_record = |i: &ItemId| p.files.iter().any(|f| f.records.contains(i));
         let others: Vec<ItemId> = renamed.chain(shared.iter().copied().filter(|i| !is_record(i))).collect();
-        for item in others.into_iter().chain(self.items_with_any_characters()) {
+        // The number in 16 bytes without a sign can be too large to be read, but not to be stored (`Fault::HighestBit`):
+        // the methods of an area tell so where the interpreter does.
+        // Those which a CALL or a MOVE only passes on have their characters, as in the interpreter, also in a group whose
+        // items the program does not name. BINARY has more than its PICTURE only where something else sets its bytes.
+        let (given, is_read_inside) = self.given_to_others();
+        let is_sixteen = |i: &ItemId| {
+            size_of(&p.items[*i]) == 16 && number_of_item(p, *i).is_some_and(|n| !n.signed && (n.repr == Repr::Binary || n.holds_bytes()))
+        };
+        let is_wide = |i: &ItemId| {
+            let chain = self.fields.chain(p, *i);
+            let record = &p.items[chain[0]];
+            let is_shown = used.contains(i)
+                || p.items[*i].renames.is_none() && chain.iter().any(|x| used.contains(x)) && !chain.iter().any(|x| self.fields.hidden.contains(x));
+            let is_set = record.section == Section::Linkage || (is_read_inside && record.file.is_some()) || chain.iter().any(|x| given.contains(x));
+            is_shown && (is_set || number_of_item(p, *i).is_some_and(|n| n.repr != Repr::Binary))
+        };
+        let sixteen: Vec<ItemId> = p.own_items.clone().filter(is_sixteen).collect();
+        let wide: Vec<ItemId> = sixteen.iter().copied().filter(is_wide).collect();
+        self.fields.areas.tested.extend(sixteen.into_iter().filter(|i| used.contains(i)));
+        for item in others.into_iter().chain(self.items_with_any_characters()).chain(wide) {
             let first = first_of(p, item);
-            self.add_views(first, in_use.get(&first).cloned().unwrap_or(vec![item]));
+            self.add_views(first, in_use.get(&first).filter(|m| !m.is_empty()).cloned().unwrap_or(vec![item]));
         }
         // Numbers whose bytes are not a number until they are set.
         let (unset, by_value) = self.unset_numbers(bases);
-        self.fields.areas.by_value.extend(by_value);
         for (item, why) in unset {
+            // The field of a binary number has room for what its bytes are at the start.
+            if by_value.contains(&item) {
+                self.fields.areas.filled.insert(item);
+                continue;
+            }
             let first = first_of(p, item);
             self.add_views(first, in_use.get(&first).cloned().unwrap_or(vec![item]));
             // Its characters are copied as they are, as by a CALL, also those of a packed
@@ -194,6 +224,7 @@ impl Translator<'_> {
             }
             self.fields.areas.unset.insert(item, why);
         }
+        self.fields.areas.by_value.extend(by_value);
         // A parameter which is or has zoned numbers has the bytes of the argument, which need
         // not be numbers when it is called (run.invalid-zoned), and of which a BY CONTENT copy
         // may only have a part. They are read only where the program reads them, as in the
@@ -229,7 +260,7 @@ impl Translator<'_> {
                 let Operation::Fill { to: Place { item: Some(group), part: None, cut: None, .. }, .. } = o else { continue };
                 if replacing.contains(&crate::key(at)) && p.items[*group].is_group() && !self.elementary_in(*group, &mut Vec::new()) {
                     let first = first_of(p, self.fields.chain(p, *group)[0]);
-                    self.add_views(first, in_use.get(&first).cloned().unwrap_or(vec![first]));
+                    self.add_own_views(first, in_use.get(&first).cloned().unwrap_or(vec![first]));
                 }
             }
         }
@@ -271,8 +302,9 @@ impl Translator<'_> {
         let mut sql_items: Vec<ItemId> = self.programs_below().into_iter().flat_map(|(_, l)| crate::sql::sql_records(self.program, l)).filter(|&i| self.program.has(i)).collect();
         sql_items.sort_unstable();
         sql_items.dedup();
+        // What it stores into them is a number of their PICTURE, but for the point USQ097 (`fill_binaries`).
         for r in sql_items {
-            self.add_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
+            self.add_own_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
         }
         // A parameter BY REFERENCE of a parameterized section is the storage of its argument
         // (`sections.rs`).
@@ -290,7 +322,7 @@ impl Translator<'_> {
         fast.sort_unstable();
         fast.dedup();
         for r in fast {
-            self.add_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
+            self.add_own_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
         }
         // [MF] What INVOKE passes, and the item after its RETURNING, which a method of the class
         // library reads, or puts characters into (`objects.rs`): also of the programs in it, as
@@ -332,6 +364,12 @@ impl Translator<'_> {
     }
 
     fn add_views(&mut self, first: ItemId, members: Vec<ItemId>) {
+        self.fields.areas.filled.extend(&members);
+        self.add_own_views(first, members);
+    }
+
+    /// The same for storage in which there are only numbers as its items store them.
+    fn add_own_views(&mut self, first: ItemId, members: Vec<ItemId>) {
         let all = |i: &ItemId| self.program.items[*i].layout.map_or(0, |l| (l.size * l.occurrences) as usize);
         let size = members.iter().chain([&first]).map(all).max().unwrap_or(0);
         self.add_area(first, members, size);

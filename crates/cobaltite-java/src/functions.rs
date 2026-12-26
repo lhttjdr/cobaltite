@@ -348,6 +348,12 @@ impl Translator<'_> {
                 Given::Every(_) => return self.no("the subscript ALL"),
             }
         }
+        let steps = self.limited_steps(call);
+        // A size error ends the program, except with ON SIZE ERROR.
+        if let Some(before) = steps.filter(|_| self.ir.rules.ignores_division_by_zero() && !self.is_checked) {
+            let name = function_name(call.function);
+            return self.no(format!("{name} of a binary item whose bytes hold more than its PICTURE, which can have more than {before} digits before the point, without ON SIZE ERROR"));
+        }
         let first = all[0].clone();
         let decimals = all.iter().map(|n| n.scale).max().unwrap_or(0);
         // The result of a function in floating point can be of any size.
@@ -355,7 +361,11 @@ impl Translator<'_> {
         if has_any_size && matches!(call.function, NumberFunction::Modulo | NumberFunction::Remainder) {
             return self.no("FUNCTION MOD or REM of a function in floating point");
         }
-        let within = |n: Num| if has_any_size { limited(n, MAX_DIGITS - call.form.decimals.min(MAX_DIGITS)) } else { n };
+        let within = |n: Num| match steps {
+            Some(before) => limited(Num::new(n.big(), PRIMARY, Type::Big, n.max, n.scale, n.can_be_negative), before),
+            None if has_any_size => limited(n, MAX_DIGITS - call.form.decimals.min(MAX_DIGITS)),
+            None => n,
+        };
         let bigs = || all.iter().map(Num::big).collect::<Vec<_>>().join(", ");
         let integer = |code: String, max: u128| Num::new(code, PRIMARY, Type::Int, max, 0, false);
         // A date can be in a number with more digits.
@@ -420,6 +430,24 @@ impl Translator<'_> {
 }
 
 impl Translator<'_> {
+    /// For SUM and RANGE of a binary item whose bytes hold more than its PICTURE: the digits before the point which each
+    /// step has room for, if one can have more. The PICTUREs keep below that, but not all bytes of COMP.
+    fn limited_steps(&self, call: &NumberCall) -> Option<u32> {
+        if !matches!(call.function, NumberFunction::Sum | NumberFunction::Range) {
+            return None;
+        }
+        let most = self.ir.rules.most_digits()?;
+        let before = most - call.form.decimals.min(most);
+        let is_filled = call.numbers.iter().any(|n| matches!(n, Given::One(e) if self.has_filled(e)));
+        let can_have_more = is_filled && self.function_bound(call, self.value_bound()).is_none_or(|b| b > power(before));
+        can_have_more.then_some(before)
+    }
+
+    /// Whether there is such a function in it, which finds a size error while it computes.
+    pub(crate) fn has_limited_steps(&self, e: &Expression) -> bool {
+        has_function(e, &|f: &NumberCall| self.limited_steps(f).is_some())
+    }
+
     /// SIGN, FRACTION-PART, SECONDS-PAST-MIDNIGHT and those of dates which take integers, as
     /// `cobaltite_runtime::calls::number_function` computes them. Nothing for others.
     fn of_integers(&mut self, call: &NumberCall) -> Result<Option<Num>> {

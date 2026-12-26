@@ -531,6 +531,17 @@ Twelve rules have values which are only for Micro Focus:
   - Tests `mf_comp5_value_above_picture_fits_storage_hrlhlhclanu943`, `mf_comp5_value_decimal_above_picture_hrlhlhclanu943`,
     `mf_comp5_signed_value_beyond_storage_refused_hrlhlhclanu943`, `mf_compx_value_above_picture_uisckb`,
     `mf_comp_value_above_picture_still_refused_hrlhlhpdf40r` (interpreter, `micro_focus.rs`).
+- A binary item of 16 bytes without a sign whose highest bit is set holds 2 ** 127 or more. The number is stored, but
+  refused where it is read, also with `ON SIZE ERROR`, as there is no room for its 39 digits. It is never negative (T0655).
+  - Micro Focus reaches it with `BINARY (16)` and `COMP-5 (16)`: 1 to 16 bytes and at most 38 digits
+    (HRLHLHPDF40Q), and with 37 or 38 digits or `X(16)` of `COMP-5` and `COMP-X` (HRLHLHCLANU935, T0660). Such an item holds "the largest binary number for which the allocated storage has
+    space" (HRLHLHCLANU943).
+  - RM/COBOL has 16 bytes for 19 to 30 digits; "the value is always interpreted as a positive number" (User's Guide 12,
+    pp. 466-467).
+  - GnuCOBOL has 16 bytes only for `COMP-X` of 37 or 38 digits, which is not executed; cobc 3.2 ends with a buffer
+    overflow there. IBM has at most 18 digits, in 8 bytes.
+  - Tests `sixteen_bytes_without_a_sign_hrlhlhpdf40q` (runtime and interpreter), `sixteen_bytes_without_a_sign`
+    (RM/COBOL), `more_than_eight_bytes_hrlhlhpdf40q` (Java), `binary-sixteen-bytes-mf` (compiled).
 - `comp-5-moves = "as-others"`: a `MOVE` to a `COMP-5` item stores the number as other statements do.
   - `TRUNC"ACU"` makes it `"picture"`: the number is cut to the digits of the picture, in decimal,
     see [compatibility](../dialects/compatibility/options.md#options-in-the-source).
@@ -618,7 +629,8 @@ Twelve rules have values which are only for Micro Focus:
     as, "2, 4, 7, 9, 12, 14, 16 or 18 decimal digit positions" for 1 to 8 bytes (lrpdf4 of Net
     Express 3.0 to 4.0, HRLHLHPDF40Q), so `PIC X(4) COMP-5` shows 10 digits, as `PIC 9(9) COMP-5`
     does. These digits are only for `DISPLAY`: the item holds all that its bytes hold, as a PIC X
-    COMP-X item gets the statuses 254 and 255 (pracon of Server Express 2.0).
+    COMP-X item gets the statuses 254 and 255 (pracon of Server Express 2.0). 9 to 16 bytes have 21, 24, 26, 28, 31, 33, 36
+    and 38 digits (HRLHLHPDF40Q from 4.0 on).
 
 The manual only tells of the last, and that the sign is a separate one. The rest was seen in the vendor's forum, and [MF-run](../../crates/cobaltite-rules/rules/MF-run.toml)
 says where. What is shown of `COMP-3` with a sign, and of `COMP-X`, is still not known. Programs

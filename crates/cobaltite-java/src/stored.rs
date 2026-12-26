@@ -64,9 +64,9 @@ pub(crate) fn encoded(n: &Number, size: usize, value: &str) -> Option<String> {
     Some(format!("Cobol.{method}({value}, {picture})"))
 }
 
-/// The value of such a number, from its characters.
-pub(crate) fn decoded(n: &Number, size: usize, text: &str) -> Option<String> {
-    let more = match field_type(n, size)?.0 {
+/// The value of such a number, from its characters, with the type of its field ([`field_type`]).
+pub(crate) fn decoded(n: &Number, size: usize, is_filled: bool, text: &str) -> Option<String> {
+    let more = match field_type(n, size, is_filled)?.0 {
         Type::Int => ".intValue()",
         Type::Long => ".longValue()",
         Type::Big => "",
@@ -83,13 +83,16 @@ pub(crate) fn decimal(n: &Number, size: usize, text: &str) -> Option<String> {
 /// digits, see [`storage`].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum Format {
-    Fixed(Number),
+    /// `true`: a binary item whose bytes can hold more than its PICTURE, see [`Program::filled`].
+    Fixed(Number, bool),
     Floating(Floating),
 }
 
 impl Format {
+    /// How the bytes of a place are read and written. Its field can have a larger type than this tells: see
+    /// [`Translator::format_of`].
     pub fn of(p: &Place) -> Option<Format> {
-        number_of(p).map(|n| Format::Fixed(storage(n))).or_else(|| floating_of(p).map(Format::Floating))
+        number_of(p).map(|n| Format::Fixed(storage(n), false)).or_else(|| floating_of(p).map(Format::Floating))
     }
 
     pub fn of_item(rules: &Rules, p: &Program, item: ItemId) -> Option<Format> {
@@ -102,13 +105,13 @@ impl Format {
             Usage::Double if has_floats(rules) => Some(Format::Floating(Floating::Long)),
             Usage::Float if has_hexadecimal_floats(rules) => Some(Format::Floating(Floating::HexadecimalShort)),
             Usage::Double if has_hexadecimal_floats(rules) => Some(Format::Floating(Floating::HexadecimalLong)),
-            _ => number_of_item(p, item).map(|n| Format::Fixed(storage(n))),
+            _ => number_of_item(p, item).map(|n| Format::Fixed(storage(n), p.is_filled(item))),
         }
     }
 
     pub fn kind(self) -> Kind {
         match self {
-            Format::Fixed(n) => Kind::Number(n),
+            Format::Fixed(n, _) => Kind::Number(n),
             Format::Floating(f) => Kind::Floating(f),
         }
     }
@@ -116,7 +119,7 @@ impl Format {
     /// The type of its field, if there is one.
     pub fn java(self, size: usize) -> Option<&'static str> {
         match self {
-            Format::Fixed(n) => Some(field_type(&n, size)?.0.name()),
+            Format::Fixed(n, is_filled) => Some(field_type(&n, size, is_filled)?.0.name()),
             Format::Floating(Floating::Short) => Some("float"),
             Format::Floating(Floating::Long) => Some("double"),
             Format::Floating(_) => Some("HexFloat"),
@@ -126,7 +129,7 @@ impl Format {
     /// The characters of a number with this value.
     pub fn encoded(self, size: usize, value: &str) -> Option<String> {
         match self {
-            Format::Fixed(n) => encoded(&n, size, value),
+            Format::Fixed(n, _) => encoded(&n, size, value),
             Format::Floating(Floating::Short) => Some(format!("Cobol.comp1({value})")),
             Format::Floating(Floating::Long) => Some(format!("Cobol.comp2({value})")),
             Format::Floating(Floating::HexadecimalShort) => Some(format!("{value}.comp1()")),
@@ -137,7 +140,7 @@ impl Format {
     /// The value of such a number, from its characters.
     pub fn decoded(self, size: usize, text: &str) -> Option<String> {
         match self {
-            Format::Fixed(n) => decoded(&n, size, text),
+            Format::Fixed(n, is_filled) => decoded(&n, size, is_filled, text),
             Format::Floating(Floating::Short) => Some(format!("Cobol.fromComp1({text})")),
             Format::Floating(Floating::Long) => Some(format!("Cobol.fromComp2({text})")),
             Format::Floating(Floating::HexadecimalShort) => Some(format!("HexFloat.fromComp1({text})")),
@@ -148,7 +151,7 @@ impl Format {
     /// The constant for a number which has these bytes. `None` if they are none.
     pub fn constant(self, bytes: &[u8]) -> Option<String> {
         match self {
-            Format::Fixed(n) => Some(constant(n.get(bytes).ok()?, field_type(&n, bytes.len())?.0)),
+            Format::Fixed(n, is_filled) => Some(constant(n.get(bytes).ok()?, field_type(&n, bytes.len(), is_filled)?.0)),
             Format::Floating(f) if f.is_hexadecimal() => hexadecimal::constant(f, bytes),
             Format::Floating(f) => {
                 f.get(bytes).ok()?;
@@ -164,7 +167,7 @@ impl Format {
 
     pub fn zero(self, size: usize) -> Option<String> {
         match self {
-            Format::Fixed(n) => Some(constant(Decimal::ZERO, field_type(&n, size)?.0)),
+            Format::Fixed(n, is_filled) => Some(constant(Decimal::ZERO, field_type(&n, size, is_filled)?.0)),
             Format::Floating(f) => Some(if f.is_hexadecimal() { hexadecimal::ZERO } else { "0" }.into()),
         }
     }
@@ -172,7 +175,7 @@ impl Format {
     /// Puts zero there.
     pub fn clear(self, bytes: &mut [u8]) {
         match self {
-            Format::Fixed(n) => _ = n.put(bytes, Decimal::ZERO, false, false),
+            Format::Fixed(n, _) => _ = n.put(bytes, Decimal::ZERO, false, false),
             Format::Floating(_) => bytes.fill(0),
         }
     }
@@ -181,6 +184,14 @@ impl Format {
 impl Translator<'_> {
     pub fn format(&self, item: ItemId) -> Option<Format> {
         Format::of_item(&self.ir.rules, self.program, item)
+    }
+
+    /// How the field of a place is stored, with its type.
+    pub fn format_of(&self, p: &Place) -> Option<Format> {
+        Some(match Format::of(p)? {
+            Format::Fixed(n, _) => Format::Fixed(n, self.is_filled(p)),
+            floating => floating,
+        })
     }
 
     /// All characters of a place.
@@ -192,7 +203,7 @@ impl Translator<'_> {
             }
             let Some(code) = n.encoded(p.size, &path) else { return self.no(format!("{} as characters", p.name)) };
             return Ok(match n {
-                Format::Fixed(_) => Text::known(code, p.size),
+                Format::Fixed(..) => Text::known(code, p.size),
                 // The last of them can be a space.
                 Format::Floating(_) => {
                     Text { code: format!("Cobol.strip({code})"), full: code, size: p.size, is_constant: false, varies: false }
@@ -208,7 +219,7 @@ impl Translator<'_> {
         if to.part.is_some() {
             return self.no(format!("setting a part of {} here", to.name));
         }
-        if let Some(n) = Format::of(to) {
+        if let Some(n) = self.format_of(to) {
             // They stay as they are, as in the interpreter.
             if let Some(setter) = to.item.filter(|i| self.fields.areas.tested.contains(i)).and_then(|_| characters_setter(&target)) {
                 return Ok(format!("{setter}{text})"));

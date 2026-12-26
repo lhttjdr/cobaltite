@@ -466,6 +466,41 @@ fn micro_focus_ibmcomp_raises_given_bytes_hrlhlhpdf40q() {
     assert_eq!(mf_layouts("$SET IBMCOMP", "01 R USAGE COMP(3). 05 A PIC 9."), ["R 0+4", "A 0+4"]);
 }
 
+/// Items of COMP, COMP-5 and COMP-X with 19 to 38 digits or X(9) to X(16) in a record (HRLHLHCLANU935, HRLHLHCLANU943). At 2.1 they
+/// need INTLEVEL"4", which is given outside the source (HRCDRHCDIR3T); at 2.3 Update 2 and later they need nothing.
+#[test]
+fn micro_focus_long_binaries_hrlhlhclanu935_hrlhlhclanu943() {
+    let data = "01 R. 05 A PIC S9(19) COMP. 05 B PIC 9(19) COMP-5. 05 C PIC 9(38) COMP-X. 05 D PIC X(9) COMP-X. 05 E PIC X(16) COMP-5. 05 F PIC X.";
+    let at = |syntax: &str, outside: &[&str]| -> Vec<String> {
+        let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+        let results = CobolParser::new(config).unwrap().parse_string(&program(data, ""));
+        assert!(results.valid, "{:?}", results.errors);
+        let directives = std::sync::Arc::new(Directives { outside: outside.iter().map(|d| d.to_string()).collect(), folders: Vec::new(), cobol_dir: None });
+        let rules = Rules::of(Dialect::MicroFocus).with_syntax(syntax);
+        let m = analyze(&results.tree.unwrap(), Options { rules, directives, ..Options::of(Dialect::MicroFocus) });
+        m.programs[0].items.iter().map(|i| format!("{} {}", i.name.as_deref().unwrap(), i.layout.map_or("?".to_string(), |l| format!("{}+{}", l.offset, l.size)))).collect()
+    };
+    let long = ["R 0+59", "A 0+9", "B 9+8", "C 17+16", "D 33+9", "E 42+16", "F 58+1"];
+    for syntax in ["MF:2.2U2", "MF:2.3", "MF:2.3U2", "MF:11.0"] {
+        assert_eq!(at(syntax, &[]), long, "{syntax}");
+    }
+    assert_eq!(at("MF:2.1", &["INTLEVEL\"4\""]), long);
+    for outside in [&[][..], &["INTLEVEL\"2\""]] {
+        let found = at("MF:2.1", outside);
+        for item in ["A ?", "B ?", "C ?", "D ?", "E ?"] {
+            assert!(found.iter().any(|f| f == item), "{outside:?}: {found:?}");
+        }
+    }
+    // Words of 16 bytes with IBMCOMP, but for COMP-X and X(n); one with SYNC has no boundary which is told, the point UDT051.
+    assert_eq!(mf_layouts("$SET IBMCOMP", data), ["R 0+66", "A 0+16", "B 16+8", "C 24+16", "D 40+9", "E 49+16", "F 65+1"]);
+    for usage in ["PIC S9(19) COMP", "PIC 9(20) BINARY", "PIC S9(38) COMP-5", "PIC X(12) COMP-5"] {
+        assert_eq!(mf_after_one_byte("$SET IBMCOMP", usage), "B ?", "{usage}");
+        assert!(mf_after_one_byte("", usage).starts_with("B 1+"), "{usage}");
+    }
+    assert_eq!(mf_after_one_byte("$SET IBMCOMP", "PIC 9(19) COMP"), "B 8+8");
+    assert_eq!(mf_after_one_byte("$SET IBMCOMP", "PIC 9(38) COMP-X"), "B 1+16");
+}
+
 /// Micro Focus with the storage of DIALECT"RM", which is itself refused by other directives of its list.
 fn rm_model(source: &str) -> Model {
     let file = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml");

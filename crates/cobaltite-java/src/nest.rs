@@ -5,6 +5,7 @@
 //! counted together, so that a number is enough to know an item, whichever
 //! program uses it.
 
+use std::cell::RefCell;
 use std::collections::HashSet;
 use std::ops::Range;
 use std::rc::Rc;
@@ -41,6 +42,9 @@ pub(crate) struct Program {
     pub used_inside: HashSet<Definition>,
     /// Items which are used without a statement which names them.
     pub implicit: Vec<sem::ItemId>,
+    /// The binary items of the source unit whose bytes can hold more than their PICTURE, which all of its programs
+    /// see alike: see `filled.rs`.
+    pub filled: Rc<RefCell<HashSet<sem::ItemId>>>,
     pub pictures: sem::PictureSettings,
     /// Whether COMP-5 and indexes have the lowest byte first, by the rule `run.byte-order`.
     pub is_little_endian: bool,
@@ -91,6 +95,11 @@ impl Program {
     pub fn has(&self, item: sem::ItemId) -> bool {
         self.own_items.contains(&item)
     }
+
+    /// Whether this item is a binary one whose bytes can hold more than its PICTURE.
+    pub fn is_filled(&self, item: sem::ItemId) -> bool {
+        self.filled.borrow().contains(&crate::data::description_of(self, item))
+    }
 }
 
 /// How many items, conditions and indexes come before those of a program.
@@ -132,6 +141,7 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
             indexes.extend(p.indexes.iter().map(|i| sem::Index { item: i.item + start.items, ..i.clone() }));
         }
         let (items, conditions, indexes) = (Rc::new(items), Rc::new(conditions), Rc::new(indexes));
+        let filled: Rc<RefCell<HashSet<sem::ItemId>>> = Rc::default();
         for &m in &members {
             let p = &all[m];
             let start = before[m];
@@ -189,6 +199,7 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
                     .map(|(_, t)| shifted(t))
                     .collect(),
                 implicit: p.uses.iter().filter(|u| u.implicit).map(|u| u.item + start.items).collect(),
+                filled: filled.clone(),
                 pictures: p.pictures.clone(),
                 is_little_endian: lowered[m].rules.is_little_endian,
                 cuts_binaries: lowered[m].rules.cuts_binaries,

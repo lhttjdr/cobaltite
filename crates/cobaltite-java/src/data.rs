@@ -148,8 +148,8 @@ pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
         // PIC X(2) COMP-X is a number with 2 bytes, which holds all they hold; DISPLAY shows 4 digits (Number::digits_shown).
         return match picture.category {
             Category::Numeric => Some(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, signs: Signs::Ascii }),
-            Category::Alphanumeric if (1..=8).contains(&picture.positions) => {
-                Some(Number { repr, digits: Number::digits_of_bytes(picture.positions as usize), scale: 0, signed: false, signs: Signs::Ascii })
+            Category::Alphanumeric if (1..=16).contains(&picture.positions) => {
+                Some(Number { repr, digits: Number::digits_held(picture.positions as usize), scale: 0, signed: false, signs: Signs::Ascii })
             }
             _ => None,
         };
@@ -537,6 +537,7 @@ impl<'a> Translator<'a> {
         }
         let in_use = self.find_redefinitions(&used);
         self.find_areas(&used, &in_use, &bases);
+        self.find_filled();
         self.find_loop_variables();
 
         self.fields.records = (0..p.items.len()).filter_map(|i| Some((i, *bases.get(&i)?))).collect();

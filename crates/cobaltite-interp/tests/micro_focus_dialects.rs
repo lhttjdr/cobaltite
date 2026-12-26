@@ -365,6 +365,17 @@ fn ibmcomp_sync_of_16_bytes_is_the_point_udt051_hrlhlhclanu935() {
         let asked = levels.first().map(|l| format!("; {} was asked, but no ", l.rsplit('=').next().unwrap()));
         assert!(asked.is_none_or(|a| error.contains(&a)), "{levels:?}: {error}");
     }
+    // COMP and COMP-5 of 19 digits or more have such words too, and X(9) to X(16) of COMP-5 as many bytes.
+    for (picture, bytes) in [("S9(19) COMP", 16), ("9(38) COMP-5", 16), ("X(12) COMP-5", 12)] {
+        let data = format!("01 R.\n   05 A PIC X.\n   05 N PIC {picture} SYNC.");
+        for levels in [&[][..], &["unguaranteed"], &["UDT051=measured"]] {
+            let source = fixed("IBMCOMP", &data, "    DISPLAY 'BEFORE'");
+            let errors = by_rules((*Rules::of(Dialect::MicroFocus)).clone(), &source, levels).map(|_| ()).unwrap_err();
+            let place = format!("not supported: N, a binary item of {bytes} bytes with SYNCHRONIZED and IBMCOMP (UDT051 ");
+            assert!(errors.iter().any(|e| e.starts_with(&place) && e.ends_with("no level accepts it)")), "{picture} {levels:?}: {errors:?}");
+        }
+        assert!(at(&fixed("NOIBMCOMP", &data, "    DISPLAY LENGTH OF R"), "MF").is_ok(), "{picture}");
+    }
     assert_eq!(shown(at(&fixed("IBMCOMP", &data(""), "    DISPLAY LENGTH OF R"), "MF")), "000000017\n");
     assert_eq!(shown(at(&fixed("NOIBMCOMP", &data(" SYNC"), "    DISPLAY LENGTH OF R"), "MF")), "000000010\n");
 }

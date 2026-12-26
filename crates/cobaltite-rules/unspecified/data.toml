@@ -98,7 +98,7 @@ searched = "pp. 134 and 139-140 of the Language Reference of RM/COBOL 12 generat
 name = "unspecified.data.sync-boundary-of-16-bytes-mf"
 class = "unknown"
 scope = "MF"
-what = "the boundary on which SYNCHRONIZED puts an item of BINARY (n) and the like whose word is of 16 bytes, with IBMCOMP"
+what = "the boundary on which SYNCHRONIZED puts a binary item of more than 8 bytes, of BINARY (n) and the like, of 19 to 38 digits or X(9) to X(16) of COMP-5, with IBMCOMP"
 searched = "HRLHLHCLANU935 gives words of up to 16 bytes, but boundaries of 2, 4 and 8 bytes; HRLHLHCLANU936 aligns an item to the boundary for its storage and names one of 4 only; HRLHLHCLANU937 puts records on 8; MFSYNC (HRCDRHCDIR83) names 2, 4 and 8; docs/evidence/README.md, T0596"
 
 [retired]

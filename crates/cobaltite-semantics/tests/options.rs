@@ -120,6 +120,31 @@ fn rejected_directive_of_cobol_dir_hhbuchcomp09() {
     assert!(p.issues.iter().all(|i| i.id != remarks::COBOL_DIR_REJECTED), "{:?}", p.issues);
     assert!(told(p).iter().any(|(_, t)| t.starts_with("not supported: the option ALPHALITCONT, which is no directive of level 19")), "{:?}", told(p));
 }
+
+/// INTLEVEL in `$SET`, which its page does not let be there (HRCDRHCDIR3T of Enterprise Developer 2.1: "$SET: 不可"): below 4 it
+/// is taken with the remark PRT003 at the line, and nothing is refused; from 4 on, which gives numbers of more digits, it is
+/// refused. At 2.3, where every value is ignored, there is neither.
+#[test]
+fn intlevel_in_set_hrcdrhcdir3t() {
+    let at = |syntax: &str, directive: &str| {
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+        let results = parser.parse_string(&format!("      $SET {directive}\n{}", program("A", "01 B PIC 9 COMP.", "DISPLAY B")));
+        analyze(&results.tree.unwrap(), Options { rules: Rules::of(Dialect::MicroFocus).with_syntax(syntax), ..Options::of(Dialect::MicroFocus) })
+    };
+    let remarks = |m: &Model| m.programs[0].issues.iter().filter(|i| i.id == remarks::NOT_IN_SET).map(|i| (i.certainty, i.text.clone())).collect::<Vec<_>>();
+    for directive in ["INTLEVEL\"2\"", "NOINTLEVEL"] {
+        let m = at("MF:2.1", directive);
+        let found = remarks(&m);
+        assert!(found.len() == 1 && found[0].0 == Certainty::Remark, "{:?}", m.programs[0].issues);
+        assert!(found[0].1.starts_with(&format!("the directive {directive} in the source is taken here, but its page does not let it be in $SET (HRCDRHCDIR3T")), "{found:?}");
+        assert!(told(&m.programs[0]).is_empty(), "{:?}", told(&m.programs[0]));
+        assert!(remarks(&at("MF:2.3", directive)).is_empty());
+    }
+    let m = at("MF:2.1", "INTLEVEL\"4\"");
+    assert!(remarks(&m).is_empty());
+    assert!(told(&m.programs[0]).iter().any(|(_, t)| t.starts_with("not supported: the option INTLEVEL\"4\", in the source, as its page does not let it be in $SET")), "{:?}", told(&m.programs[0]));
+}
+
 /// It is not certain that this matters; but a refusal which is a point of the registry of behaviour no manual settles,
 /// as NUMCHECK(ABD), which checks binary items too (UDI009: SC27-8714-03, pp. 388-392), is certain, as `check` gives it
 /// as an error of kind `unspecified` (ledger T0361).

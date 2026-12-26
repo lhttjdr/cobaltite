@@ -38,11 +38,15 @@ impl<'a> Translator<'a> {
         };
         let index_code = self.path(index)?;
         let mut last = self.number(highest)?;
-        if last.kind == Type::Big || last.scale != 0 || last.max > i32::MAX as u128 {
+        // A binary number of 4 bytes can be more than an int holds; the index is never above that.
+        if last.kind == Type::Big || last.scale != 0 || last.max > u32::MAX as u128 {
             return self.no("SEARCH of a table whose number of occurrences is not an int");
         }
         if last.kind == Type::Long {
-            last.code = format!("(int) {}", last.at(crate::numbers::UNARY));
+            last.code = match last.max > i32::MAX as u128 {
+                true => format!("(int) Math.min({}, Integer.MAX_VALUE)", last.code),
+                false => format!("(int) {}", last.at(crate::numbers::UNARY)),
+            };
         }
         // The variables are declared before the loop, so their names stay taken.
         let reach = if is_all {

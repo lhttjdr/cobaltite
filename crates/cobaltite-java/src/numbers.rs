@@ -4,7 +4,7 @@
 
 use std::cell::Cell;
 
-use cobaltite_ir::{Expression, Given, NumberFunction, Operator, Place, Precision};
+use cobaltite_ir::{Expression, Given, NumberCall, NumberFunction, Operator, Place, Precision};
 use cobaltite_runtime::{Decimal, Floating, Number, Repr};
 
 use crate::areas::assigned;
@@ -34,7 +34,7 @@ impl Type {
         }
     }
 
-    fn holding(max: u128) -> Type {
+    pub(crate) fn holding(max: u128) -> Type {
         if max <= i32::MAX as u128 {
             Type::Int
         } else if max <= i64::MAX as u128 {
@@ -279,16 +279,17 @@ thread_local! {
 
 /// Tells for one translation whether something else than COBOL fills the bytes of binary items beyond their PICTURE:
 /// Pro*COBOL does at the level `unguaranteed` of the point USQ097, for each item of a program and those it is given by
-/// CALL. In other programs their PICTURE bounds them.
+/// CALL. In other programs their PICTURE bounds them, but for those of [`crate::nest::Program::filled`].
 pub(crate) fn fill_binaries(does: bool) {
     FILLS_BINARIES.set(does);
 }
 
 /// Whether a number has a field for all the numbers its bytes hold, not only those of its PICTURE.
-fn is_by_bytes(n: &Number, size: usize) -> bool {
+fn is_by_bytes(n: &Number, size: usize, is_filled: bool) -> bool {
     match n.repr {
         Repr::Native { .. } | Repr::Integer { .. } | Repr::Wrapped { .. } => true,
-        Repr::Binary => size <= 8 && FILLS_BINARIES.get(),
+        // Up to 16 bytes, as those of BINARY (n) of Micro Focus and COMP of 19 to 30 digits of RM/COBOL.
+        Repr::Binary => is_filled || size <= 8 && FILLS_BINARIES.get(),
         _ => false,
     }
 }
@@ -299,16 +300,30 @@ pub(crate) fn largest_stored(n: &Number, max: u128) -> u128 {
     if n.repr == Repr::Binary { max.min(power(n.digits) - 1) } else { max }
 }
 
+/// The range in which a number has to be to be put into an item which the program counts with, as
+/// `statements::put_integer` of cobaltite-runtime has it: how low, without its sign, and how high. `max` is that of its
+/// field.
+pub(crate) fn counting_range(n: &Number, max: u128) -> (u128, u128) {
+    match n.repr {
+        // COMP is cut to its PICTURE, and COMP-5 of Micro Focus has a size error by it (HRLHLHCLANU943).
+        Repr::Binary | Repr::Wrapped { .. } => (power(n.digits) - 1, power(n.digits) - 1),
+        Repr::Native { .. } | Repr::Integer { .. } if n.signed => (max, max - 1),
+        _ => (max, max),
+    }
+}
+
 /// The type of a field, and the largest value it can have, without its
-/// decimal point. `None` if there is nothing for it in Java yet.
-pub(crate) fn field_type(n: &Number, size: usize) -> Option<(Type, u128)> {
+/// decimal point. `None` if there is nothing for it in Java yet. `is_filled`: the item is one of
+/// [`crate::nest::Program::filled`].
+pub(crate) fn field_type(n: &Number, size: usize, is_filled: bool) -> Option<(Type, u128)> {
     if n.scale < 0 || n.scale > n.digits as i32 {
         return None;
     }
-    let by_bytes = is_by_bytes(n, size);
+    let by_bytes = is_by_bytes(n, size, is_filled);
     // There is one more negative number than positive ones. Without a sign 8 bytes hold more than a `long`.
     let max = match by_bytes {
-        true => (1u128 << (8 * size as u32 - n.signed as u32)) - !n.signed as u128,
+        // What is read of 16 bytes without a sign is not above that of one with a sign: see `Fault::HighestBit`.
+        true => (1u128 << (8 * size as u32 - n.signed as u32).min(127)) - !n.signed as u128,
         false => power(n.digits) - 1,
     };
     let kind = match size {
@@ -480,8 +495,18 @@ impl Translator<'_> {
         Num::new(format!("Cobol.forty({})", n.big()), PRIMARY, Type::Big, n.max, n.scale, n.can_be_negative)
     }
 
+    /// Whether a place is a binary item whose bytes can hold more than its PICTURE.
+    pub(crate) fn is_filled(&self, p: &Place) -> bool {
+        p.item.is_some_and(|i| self.program.is_filled(i))
+    }
+
+    /// The [`field_type`] of a place, for the number `n` which it has.
+    pub(crate) fn field_type_of(&self, n: &Number, p: &Place) -> Option<(Type, u128)> {
+        field_type(n, p.size, self.is_filled(p))
+    }
+
     pub fn type_of(&self, p: &Place) -> Result<(Number, Type, u128)> {
-        match number_of(p).and_then(|n| Some((n, field_type(&n, p.size)?))) {
+        match number_of(p).and_then(|n| Some((n, self.field_type_of(&n, p)?))) {
             Some((n, (kind, max))) => Ok((n, kind, max)),
             None => self.no(format!("the PICTURE of {}", p.name)),
         }
@@ -499,7 +524,7 @@ impl Translator<'_> {
             Expression::Item(p) if floating_of(p).is_some() => return Ok(of_floating(format!("Cobol.exact({})", self.path(p)?))),
             Expression::Item(p) if number_of(p).is_some_and(|n| is_scaled(&n)) => {
                 let n = number_of(p).expect("a number");
-                let (kind, max) = field_type(&storage(n), p.size).map_or_else(|| self.no(format!("the PICTURE of {}", p.name)), Ok)?;
+                let (kind, max) = self.field_type_of(&storage(n), p).map_or_else(|| self.no(format!("the PICTURE of {}", p.name)), Ok)?;
                 let digits = Num::new(self.path(p)?, PRIMARY, kind, max, 0, n.signed);
                 return Ok(shifted(digits, -n.scale));
             }
@@ -532,6 +557,7 @@ impl Translator<'_> {
         if operator == Operator::Divide && self.is_forty() {
             return Ok(of_floating(self.exact(e)?));
         }
+        let is_too_large = !self.tests_sizes && self.can_be_too_large(e, self.value_bound());
         let (a, mut b) = (self.number(left)?, self.number(right)?);
         let decimals = match operator {
             _ if !self.keeps_digits() => form.decimals,
@@ -553,7 +579,155 @@ impl Translator<'_> {
             b = Num { code, precedence: PRIMARY, kind: Type::Big, literal: None, ..b };
         }
         let result = self.within_forty(self.computed(operator, a, b, decimals));
+        if is_too_large {
+            // The interpreter ends the run there: an intermediate result has too many digits.
+            let code = format!("HexFloat.limited({}, {})", result.argument(), form.integer);
+            let max = result.max.min(power(form.integer + result.scale) - 1);
+            return Ok(Num::new(code, PRIMARY, Type::Big, max, result.scale, result.can_be_negative));
+        }
         Ok(if has_any_size { limited(result, form.integer) } else { result })
+    }
+
+    /// More than the integer part of what an [`Expression::Value`] stands for.
+    pub(crate) fn value_bound(&self) -> Option<u128> {
+        self.value.as_ref().map(|n| n.whole.saturating_add(1))
+    }
+
+    /// Whether the result of the operation `e` can have more digits before the point than the intermediate result of the
+    /// interpreter has room for: these come from the PICTURE of COMP, also where its bytes hold more
+    /// ([`crate::nest::Program::filled`]). That is a size error by the rules which limit intermediate results. `value`: the
+    /// bound of an [`Expression::Value`], if it is known.
+    pub(crate) fn can_be_too_large(&self, e: &Expression, value: Option<u128>) -> bool {
+        let Expression::Binary { form, .. } = e else { return false };
+        !self.keeps_digits() && self.has_filled(e) && self.result_bound(e, value).is_none_or(|b| b > power(form.integer))
+    }
+
+    /// Whether it is computed with a binary item whose bytes can hold more than its PICTURE.
+    pub(crate) fn has_filled(&self, e: &Expression) -> bool {
+        match e {
+            Expression::Item(p) => self.is_filled(p),
+            Expression::Negate(e) => self.has_filled(e),
+            Expression::Binary { left, right, .. } => self.has_filled(left) || self.has_filled(right),
+            // ADD, SUBTRACT and MULTIPLY without GIVING compute the target with what `set_value` set.
+            Expression::Value(_) => self.value_is_filled,
+            Expression::Function(f) => f.numbers.iter().any(|n| match n {
+                Given::One(e) => self.has_filled(e),
+                Given::Every(every) => self.is_filled(&every.place),
+            }),
+            Expression::Number(_) | Expression::Float(_) => false,
+        }
+    }
+
+    /// The same as [`Translator::bound`] for a function. Those which give one of their arguments, or what is computed
+    /// from them, can have more digits than their form, which comes from the PICTUREs.
+    pub(crate) fn function_bound(&self, f: &NumberCall, value: Option<u128>) -> Option<u128> {
+        use NumberFunction::*;
+        let of = |n: &Given<Expression>| match n {
+            Given::One(e) => self.bound(e, value),
+            Given::Every(every) => self.item_bound(&every.place),
+        };
+        let count = |n: &Given<Expression>| match n {
+            Given::One(_) => 1,
+            Given::Every(every) => every.tables.iter().fold(1u128, |all, t| all.saturating_mul(t.max as u128)),
+        };
+        let largest = || f.numbers.iter().try_fold(0, |all: u128, n| Some(all.max(of(n)?)));
+        Some(match f.function {
+            Absolute | IntegerPart | Maximum | Minimum => largest()?,
+            // Below zero it is the next one away from zero.
+            Integer => largest()?.saturating_add(1),
+            Sum => f.numbers.iter().try_fold(0, |all: u128, n| Some(all.saturating_add(of(n)?.saturating_mul(count(n)))))?,
+            Range => largest()?.saturating_mul(2),
+            // Less than the divisor.
+            Modulo | Remainder => of(f.numbers.get(1)?)?,
+            // What these give is not larger for a larger argument than their form has room for.
+            Length | NationalLength | Ord | Numval | NumvalError | NumvalFloat | NumvalFloatError | StoredLength | IntegerOfFormatted(_)
+            | SecondsOfFormatted(_) | FormattedError(_) | PlaceOfMaximum | PlaceOfMinimum | Factorial | IntegerOfDate | DateOfInteger
+            | IntegerOfDay | DayOfInteger | DateError | DayError | FullYear { .. } | Sign | FractionPart | Seconds | CombinedDateTime => {
+                power(f.form.integer)
+            }
+            // In floating point by the rules which limit intermediate results: any number.
+            Elementary(_) | Pi | Mean | Median | Midrange | Variance | StandardDeviation | Annuity | PresentValue | Random => return None,
+        })
+    }
+
+    fn item_bound(&self, p: &Place) -> Option<u128> {
+        let n = number_of(p).filter(|n| !is_scaled(n))?;
+        Some(self.field_type_of(&n, p)?.1 / power(n.scale as u32) + 1)
+    }
+
+    /// A number which is larger than the integer part of any value of `e`. `None` if none is known.
+    fn bound(&self, e: &Expression, value: Option<u128>) -> Option<u128> {
+        Some(match e {
+            Expression::Number(n) => n.value.unsigned_abs() / power(u32::try_from(n.scale).ok()?) + 1,
+            Expression::Item(p) => self.item_bound(p)?,
+            Expression::Value(_) => value?,
+            Expression::Function(f) => self.function_bound(f, value)?,
+            Expression::Float(_) => return None,
+            Expression::Negate(e) => self.bound(e, value)?,
+            // What is larger was a size error.
+            Expression::Binary { form, .. } => self.result_bound(e, value)?.min(power(form.integer)),
+        })
+    }
+
+    /// The same for the result of the operation `e`, before it is found too large.
+    fn result_bound(&self, e: &Expression, value: Option<u128>) -> Option<u128> {
+        let Expression::Binary { operator, left, right, .. } = e else { return None };
+        let (a, b) = (self.bound(left, value)?, self.bound(right, value)?);
+        Some(match (operator, &**right) {
+            (Operator::Add | Operator::Subtract, _) => a.saturating_add(b),
+            (Operator::Multiply, _) => a.saturating_mul(b),
+            (Operator::Divide, Expression::Number(n)) if !n.is_zero() => {
+                a.saturating_mul(power(u32::try_from(n.scale).ok()?)) / n.value.unsigned_abs() + 1
+            }
+            // The divisor has at least a 1 in its last place.
+            (Operator::Divide, _) => a.saturating_mul(power(u32::try_from(decimals_of(right, self.value_decimals)?).ok()?)),
+            (Operator::Power, _) => return None,
+        })
+    }
+
+    /// The tests which find such results in `e`, in the order in which they are computed: for ON SIZE ERROR, before `e` is
+    /// computed. What divides by zero is found before them.
+    pub(crate) fn size_tests(&mut self, e: &Expression, value: Option<u128>, out: &mut Vec<String>) -> Result<()> {
+        let mut all = Vec::new();
+        self.find_too_large(e, value, &mut all);
+        for (e, digits) in all {
+            let n = self.testing_sizes(|t| t.number(e))?;
+            out.push(format!("!Cobol.fits({}, {digits})", n.code));
+        }
+        Ok(())
+    }
+
+    /// The operations in `e` whose result can be too large, in the order in which they are computed, with the digits
+    /// which there is room for.
+    pub(crate) fn find_too_large<'e>(&self, e: &'e Expression, value: Option<u128>, out: &mut Vec<(&'e Expression, u32)>) {
+        match e {
+            Expression::Negate(e) => self.find_too_large(e, value, out),
+            Expression::Binary { left, right, form, .. } => {
+                self.find_too_large(left, value, out);
+                self.find_too_large(right, value, out);
+                if self.can_be_too_large(e, value) {
+                    out.push((e, form.integer));
+                }
+            }
+            Expression::Function(f) => {
+                for n in &f.numbers {
+                    // The occurrences for ALL are items.
+                    if let Given::One(e) = n {
+                        self.find_too_large(e, value, out);
+                    }
+                }
+            }
+            Expression::Item(p) => p.subscripts.iter().for_each(|s| self.find_too_large(&s.value, value, out)),
+            Expression::Number(_) | Expression::Float(_) | Expression::Value(_) => {}
+        }
+    }
+
+    /// Writes what computes values which [`Translator::size_tests`] tested, or tests.
+    pub(crate) fn testing_sizes<T>(&mut self, write: impl FnOnce(&mut Self) -> T) -> T {
+        let before = std::mem::replace(&mut self.tests_sizes, true);
+        let result = write(self);
+        self.tests_sizes = before;
+        result
     }
 
     /// Whether something in it is in floating point, or a function without an
@@ -778,18 +952,20 @@ impl Translator<'_> {
     /// `10^scale`.
     fn stored_scaled(&mut self, value: Num, p: &Place, n: Number, rounded: bool) -> Result<String> {
         let digits = storage(n);
-        let Some((kind, max)) = field_type(&digits, p.size) else { return self.no(format!("the PICTURE of {}", p.name)) };
+        let Some((kind, max)) = self.field_type_of(&digits, p) else { return self.no(format!("the PICTURE of {}", p.name)) };
         if let Some(literal) = value.literal {
             if let Some(code) = self.undefined_constant(literal, p, rounded, kind) {
                 return Ok(code);
             }
             let mut bytes = vec![0; p.size];
             n.put(&mut bytes, literal, rounded, false);
-            let stored = n.get(&bytes).expect("what was stored");
-            if !stored.compare(literal).is_eq() {
-                self.note(format!("{} becomes {} in {}", plain(literal), plain(stored), p.name));
+            // Below for 16 bytes without a sign whose highest bit is set, which are not read.
+            if let (Ok(stored), Ok(own)) = (n.get(&bytes), digits.get(&bytes)) {
+                if !stored.compare(literal).is_eq() {
+                    self.note(format!("{} becomes {} in {}", plain(literal), plain(stored), p.name));
+                }
+                return Ok(constant(own, kind));
             }
-            return Ok(constant(digits.get(&bytes).expect("what was stored"), kind));
         }
         // An integer loses its last digits by a division, which cuts off as COBOL does.
         if n.scale < 0 && !rounded && value.kind != Type::Big && value.scale == 0 {
@@ -809,7 +985,11 @@ impl Translator<'_> {
             }
             let mut bytes = vec![0; p.size];
             n.put(&mut bytes, literal, rounded, false);
-            let stored = n.get(&bytes).expect("what was stored");
+            let Ok(stored) = n.get(&bytes) else {
+                // Of 16 bytes without a sign the highest bit is set: they are stored, but not read (`Fault::HighestBit`).
+                self.note(format!("{} becomes a number of 39 digits in {}, which ends the run where it is used", plain(literal), p.name));
+                return Ok(format!("Cobol.lowestBytesUnsigned({}, {}, {})", value.big(), n.scale, p.size));
+            };
             if stored.compare(literal).is_eq() {
                 return Ok(constant(literal, kind));
             }
@@ -917,7 +1097,7 @@ impl Translator<'_> {
         // As the result of a sum is the same in this case.
         let is_simple = |e: &Expression| !matches!(e, Expression::Binary { .. } | Expression::Negate(_));
         let (n, kind) = match number_of(to).filter(is_scaled) {
-            Some(n) => (n, field_type(&storage(n), to.size).map_or(Type::Big, |t| t.0)),
+            Some(n) => (n, self.field_type_of(&storage(n), to).map_or(Type::Big, |t| t.0)),
             None => self.type_of(to).map(|(n, kind, _)| (n, kind))?,
         };
         let decimals = n.scale.max(0) as u32 + rounded as u32;

@@ -65,6 +65,7 @@
 | `SQL002` | `lint.sql.values-first-element` | warning | Oracle | `VALUES` でホスト表とスカラーを混ぜ、最初の要素だけが使われるもの | Pro\*COBOL Programmer's Guide 10.2、7-10 |
 | `SQL007` | `lint.sql.cobsql-type` | info | MF | `PREPROCESS(cobsql)` の最後の `COBSQLTYPE` の値が誤りで、COBSQL が Oracle を使うもの：メッセージ CSQL-I-003 | Visual COBOL 12.0、CSQL-I-003 (xqe1742952536056)。COBSQLTYPE (pbg1742952534367) |
 | `PRT002` | `lint.portability.cobol-dir-rejected` | warning | MF | 選んだレベルのコンパイラにない `cobol.dir` の指令。2.3 Update 1 より前の Enterprise Developer 2.1～2.3 と Server Express 4.0 SP2 のコンパイラはそれを飛ばしてコンパイルを続け、Cobaltite も同じです。ほかのレベルではそのような指令を拒否します | Enterprise Developer 2.1～2.3 の HHBUCHCOMP09。Server Express 4.0 SP2 cycobc の 10.2.6.2.1 |
+| `PRT003` | `lint.portability.not-in-set` | warning | MF | `$SET` の指令で、ページがそこでの指定を認めないもの：2.2 Update 1 までの、4 より小さい `INTLEVEL` と `NOINTLEVEL`。どの数値も変えないので受け付けます。4 以上は拒否します | Enterprise Developer 2.1 から 2.2 Update 1 の HRCDRHCDIR3T。Server Express 1.0 から 5.1 の cyadir |
 
 抑止コメント自体もルールの結果です：
 

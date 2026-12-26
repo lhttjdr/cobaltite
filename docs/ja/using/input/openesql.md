@@ -278,6 +278,7 @@ SQLCODE と SQLSTATE はドライバーの診断情報から来ます：
   - `SQL_LONGVARCHAR` は `PIC X(max)` か `SQL TYPE LONG-VARCHAR(max)`、`SQL_NTEXT` は `PIC X(max)` か `PIC N(max)`。
   - `SQL_DECIMAL(p,s)` と `SQL_NUMERIC(p,s)` は `PIC S9(p-s)V9(s) COMP-3`。符号なしパック 10 進は拒否します：「OpenESQL では、符号なしパック 10 進ホスト変数の使用はサポートされません」。
   - `SQL_SMALLINT`、`SQL_BIT`、`SQL_TINYINT` は `PIC S9(4) COMP-5`、`SQL_INTEGER` は `PIC S9(9) COMP-5`、`SQL_BIGINT` は `PIC S9(18) COMP-3`。Micro Focus の規則では COMP-5 はバイトに収まる数値を受け取り、`PIC S9(4)` なら -32768 から 32767 です（HRLHLHCLANU943。T0647）。
+  - 8 バイトを超える 2 進項目（19 桁以上、`X(9)` から `X(16)`）は、ホスト変数としては拒否します。最大の整数 `BIGINT` は 8 バイトで、`PIC S9(18) COMP-5`、`PIC X(8) COMP-5`、`PIC X(8) COMP-X` です（BKDBDBDTYPS008。T0660。テスト `binary_items_of_more_than_8_bytes_refused_by_open_esql_bkdbdbdtyps008`）。
   - `SQL_REAL` は `COMP-1`、`SQL_FLOAT` と `SQL_DOUBLE` は `COMP-2`。
   - `SQL_BINARY(n)`、`SQL_VARBINARY(n)`、`SQL_LONGVARBINARY` は `SQL TYPE BINARY(n)`、`VARBINARY(n)`、`LONG-VARBINARY(max)`。
   - `SQL_DATE` と `SQL_TYPE_DATE` は `PIC X(10)` か `SQL TYPE DATE`、yyyy-mm-dd。

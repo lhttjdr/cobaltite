@@ -37,9 +37,9 @@ For those who work on it. What can be chosen is in the [README](../../README.md#
 - Projects: `dialect` chooses the record layouts, and `syntax` the dialect of strict mode if it is another one.
 - Storage rules of a version (T0415): a version takes the built-in storage rules of its dialect only where they are known to hold there (`cobaltite_rules::STORAGE_CHECKED`). `layout`, `run` and `rules` refuse any other version, on the command line and through a project (`dialect` with `syntax`) alike, with a message that names `--rules` or `rules`; `check` goes on with the rules of the dialect.
   - Known: `MF:11.0` and `IBM:6.4`, whose manuals MF.toml and IBM.toml cite; `MF:12.0`, whose storage pages are those of 11.0 ([note 6](compatibility-notes/README.md#note-6)); `FUJITSU:10.2`, as FUJITSU.toml rests on the COBOL文法書 of V10.2 (B1WD-1361-03Z0: 1.3.5, 5.4.12, 5.4.15; BINARY of 2, 4, 8 bytes, INDEX and POINTER 4, SYNCHRONIZED on 2 and 4 bytes); `MF:2.1`, `MF:2.2`, `MF:2.2U1`, `MF:2.2U2`, `MF:2.3`, `MF:2.3U1`, `MF:2.3U2` (and the levels 16 to 18, which stand for them), whose storage pages say what MF.toml says (table below).
-  - Not known: the other levels of Micro Focus (before 2.1, 3.0 to 10.0), IBM before 6.4, Fujitsu after V10.2. From 4.0 on COMP-X takes up to 16 bytes and USAGE BINARY takes a number of bytes (HRLHLHPDF40Q), which shows that the layouts of a dialect can change between versions.
+  - Not known: the other levels of Micro Focus (before 2.1, 3.0 to 10.0), IBM before 6.4, Fujitsu after V10.2. From 4.0 on USAGE BINARY takes a number of bytes (HRLHLHPDF40Q), which shows that the layouts of a dialect can change between versions.
   - `dialect = "MF:2.3U2"` in `cobaltite.toml` is `dialect = "mf"` with `syntax = "MF:2.3U2"`; `ibm:` and `fujitsu:` likewise.
-  - What differs at a known version comes from `Rules::with_syntax`, as the Net Express truncation table.
+  - What differs at a known version comes from `Rules::with_syntax`, as the Net Express truncation table, and that binary items have at most 18 digits up to 2.2 Update 1 without `INTLEVEL"4"` ([evidence](../evidence/micro-focus.md#mf-long-binaries)).
   - `check` at such a version warns once a file (`check.dialect.storage-unchecked`, kind `uncertain`) and goes on with the rules of the dialect. `layout` does not take `--project`.
   - The language server and the desktop application show no offsets or lengths at such a version (T0425). The names, clauses and rows of the records stay; one warning for the file says why.
     - Hover on a data item says "Offset and length not shown" with the reason.
@@ -56,8 +56,9 @@ The storage pages of Micro Focus 2.1 to 2.3 Update 2 (Japanese Enterprise Develo
 | HRCDRHCDIR1T | default CHARSET"ASCII" | `storage.charset` |
 | HRCDRHCDIR83 | default NOMFSYNC | `storage.sync` |
 | HRLHLHPDF40N | SYNCHRONIZED is documentary without IBMCOMP | `storage.sync` |
-| HRLHLHCLANU935 | byte-storage sizes of COMP: 1 to 8 bytes for up to 18 digits, the same table in all | `storage.binary`, `storage.comp-5` |
+| HRLHLHCLANU935 | byte-storage sizes of COMP: 1 to 16 bytes for up to 38 digits, the same table in all | `storage.binary`, `storage.comp-5` |
 | HRLHLHPDF40Q | an object reference has 4 bytes; COMP-X of 1 to 8 bytes for 2, 4, 7, 9, 12, 14, 16, 18 digits; no USAGE BINARY with a number of bytes | `storage.usage.OBJECT-REFERENCE`, `storage.comp-x` |
+| HRLHLHCLANU943, HRCDRHCDIR3T | COMP-5 and COMP-X of up to 38 digits or X(16), up to 2.2 Update 1 only with `INTLEVEL"4"`, else 18 digits or X(8); from 2.2 Update 2 on `INTLEVEL` is always 7 | `storage.binary`, `storage.comp-5`, `storage.comp-x` |
 | HRCDRHCDIR4N | default NOODOSLIDE | `storage.after-variable-table` |
 | HRLHLHEDBC0O | NCHAR pictures have only N, B, / and 0; SYNCHRONIZED is ignored | `storage.usage.NCHAR` |
 

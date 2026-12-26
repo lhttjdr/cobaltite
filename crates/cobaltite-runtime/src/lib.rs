@@ -233,7 +233,14 @@ pub enum Fault {
     /// [MF] A COMP item with COMP"UNPACKED" is read which has this byte, a digit byte above 09h or a sign byte other than
     /// 0Ch and 0Dh, of which the pages tell nothing (UDI016): see [`number::unpacked_text`].
     Unpacked(u8),
+    /// A binary item of 16 bytes without a sign has a number of 2 ** 127 or more, for which [`Decimal`] has no room; the
+    /// text is [`HIGHEST_BIT`].
+    HighestBit,
 }
+
+/// What [`Fault::HighestBit`] says; the Java translation throws the same text.
+pub const HIGHEST_BIT: &str = "not supported: the number in a binary item of 16 bytes without a sign whose highest bit is set. \
+It is 2 ** 127 or more, with 39 digits, while a PICTURE has at most 38 for Micro Focus (HRLHLHPDF40Q) and 30 for RM/COBOL";
 
 /// [GC] run.zoned-moves: a MOVE by the characters (`zoned_moves_by_characters`) to an item which shares bytes with the
 /// source (`zoned_overlap_refused`), where cobc 3.2 gives zeros or bytes of the source, also with digits. The Java translation throws the same text.
@@ -305,6 +312,7 @@ impl fmt::Display for Fault {
             Fault::MixedSpaces => write!(f, "{MIXED_SPACES}"),
             Fault::ZonedMove(what) => write!(f, "{}", zoned_move_text(what)),
             Fault::Unpacked(byte) => write!(f, "{}", number::unpacked_text(*byte)),
+            Fault::HighestBit => write!(f, "{HIGHEST_BIT}"),
             Fault::SpacesWithSpzero(how) => write!(
                 f,
                 "not supported: a numeric item of USAGE DISPLAY with spaces in it, {how}, with SPZERO of Micro Focus, as no \

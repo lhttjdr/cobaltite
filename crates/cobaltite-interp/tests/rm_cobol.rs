@@ -128,6 +128,17 @@ fn binary_items_by_their_digits() {
     refused("01 N PIC 9(3) BINARY (1).", "MOVE 1 TO N.", "fewer bytes than its picture needs");
 }
 
+/// UG p. 466: of a binary item without a sign "the most significant bit is not indicative of the sign. The value is always
+/// interpreted as a positive number". Of 16 bytes, for 19 to 30 digits (Table 43), such a number is refused (T0655).
+#[test]
+fn sixteen_bytes_without_a_sign() {
+    let data = "01 N PIC 9(19) BINARY.\n01 X REDEFINES N PIC X(16).\n01 G.\n 05 M PIC 9(30).";
+    // 2 ** 120 - 1 is 1329227995784915872903807060280344575.
+    assert_eq!(shown(data, "MOVE HIGH-VALUES TO X. MOVE LOW-VALUES TO X(1:1). MOVE N TO M. DISPLAY G."), b"995784915872903807060280344575\n");
+    let out = String::from_utf8(shown(data, "MOVE HIGH-VALUES TO X. MOVE N TO M. DISPLAY G.")).unwrap();
+    assert!(out.contains(cobaltite_runtime::HIGHEST_BIT), "{out}");
+}
+
 /// LRM pp. 139-140: SYNCHRONIZED puts an item of any usage on an even byte; one of an odd length gets a FILLER byte after it
 /// (LEFT, or neither) or before it (RIGHT). USAGE INDEX is so without the clause (LRM pp. 140, 145).
 #[test]

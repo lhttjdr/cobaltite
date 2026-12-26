@@ -15,10 +15,9 @@ use crate::data::{description_of, expression, operand};
 use crate::functions::has_function_to_call_once;
 use crate::hexadecimal::divides_in_fixed_point;
 use crate::names::Scope;
-use crate::numbers::{decimals_of, field_type, is_native, is_scaled, largest_stored, shifted, storage, without, Num, Type, PRIMARY};
+use crate::numbers::{decimals_of, is_native, is_scaled, largest_stored, shifted, storage, without, Num, Type, PRIMARY};
 use crate::places::{floating_of, literal, number_of};
 use crate::procedures::Jump;
-use crate::stored::Format;
 use crate::syntax::{body, error, nodes, position, statements, unsupported, upper, Result};
 use crate::{key, Translator};
 
@@ -760,6 +759,7 @@ impl<'a> Translator<'a> {
         let decimals = stores.iter().map(decimals).max().unwrap_or(0);
         self.value_decimals = decimals_of(value, None);
         self.value_is_exact = false;
+        self.value_is_filled = self.has_filled(value);
         let is_whole = stores.iter().all(|t| t.with.is_none());
         let divides = stores.iter().any(|t| t.with.as_ref().is_some_and(divides));
         let exact = if is_whole { None } else { self.exact_value(value, divides)? };
@@ -811,7 +811,8 @@ impl<'a> Translator<'a> {
                 // A single one has the value itself in it.
                 let values: Vec<_> = with.into_iter().chain((stores.len() == 1).then_some(value)).collect();
                 let divisors = with.map_or(Vec::new(), divisors);
-                t.unless_any_is_zero(&values, &divisors, |t| {
+                let sized: Vec<_> = with.into_iter().collect();
+                t.unless_any_is_zero(&values, &divisors, &sized, |t| {
                     let code = t.assignment(&s.to, with.unwrap_or(&same), s.rounded)?;
                     t.method.line(code + ";");
                     Ok(())
@@ -825,25 +826,42 @@ impl<'a> Translator<'a> {
     /// into an `if` for what they divide by.
     fn unless_zero(&mut self, values: &[&Expression], write: impl FnOnce(&mut Self) -> Result<()>) -> Result<()> {
         let divisors: Vec<_> = values.iter().flat_map(|e| divisors(e)).collect();
-        self.unless_any_is_zero(values, &divisors, write)
+        self.unless_any_is_zero(values, &divisors, values, write)
     }
 
+    /// `sized`: those in which an intermediate result with too many digits changes nothing either, see
+    /// [`Translator::size_tests`].
     fn unless_any_is_zero(
         &mut self,
         values: &[&Expression],
         divisors: &[&Expression],
+        sized: &[&Expression],
         write: impl FnOnce(&mut Self) -> Result<()>,
     ) -> Result<()> {
         // A negative number to a power with decimals is the same as division by zero.
         let has_powers = self.keeps_digits() && values.iter().any(|e| has_power(e));
-        if !self.ir.rules.ignores_division_by_zero() || (divisors.is_empty() && !has_powers) {
+        if !self.ir.rules.ignores_division_by_zero() {
             return write(self);
         }
-        if has_powers || values.iter().any(|e| has_function_to_call_once(e)) {
+        let mut too_large = Vec::new();
+        let bound = self.value_bound();
+        sized.iter().for_each(|e| self.find_too_large(e, bound, &mut too_large));
+        let has_sizes = !too_large.is_empty();
+        if divisors.is_empty() && !has_powers && !has_sizes {
+            return write(self);
+        }
+        // Where a division by zero ends the run, it matters whether it or a result with too many digits comes first.
+        let is_order_needed = has_sizes && !divisors.is_empty() && self.ir.rules.refuses_division_by_zero();
+        if has_powers || is_order_needed || values.iter().any(|e| has_function_to_call_once(e)) {
             // Those cannot be tested before.
             self.method.open("try");
             let result = self.catching_zero(true, write);
             let name = self.method.names.clone().add("e");
+            if has_sizes {
+                self.method.close(&format!(" catch (HexFloat.SizeError {name}) {{"));
+                self.method.indent += 1;
+                self.method.line("// Nothing is stored then.");
+            }
             self.method.close(&format!(" catch (Functions.DivisionByZero {name}) {{"));
             self.method.indent += 1;
             if self.ir.rules.refuses_division_by_zero() {
@@ -855,11 +873,23 @@ impl<'a> Translator<'a> {
             return result;
         }
         let from = self.method.lines.len();
-        self.catching_zero(false, write)?;
+        if has_sizes {
+            self.testing_sizes(|t| t.catching_zero(false, write))?;
+            let mut tests = Vec::new();
+            for e in sized {
+                let bound = self.value_bound();
+                self.size_tests(e, bound, &mut tests)?;
+            }
+            // Nothing is stored if one of them does not fit.
+            let fits: Vec<&str> = tests.iter().map(|t| t.trim_start_matches('!')).collect();
+            self.method.wrap(from, &format!("if ({})", fits.join(" && ")));
+        } else {
+            self.catching_zero(false, write)?;
+        }
         // If one of them is computed with others, then those come before it.
         let mut tests = Vec::new();
         for d in divisors {
-            let d = self.number(d)?;
+            let d = self.testing_sizes(|t| t.number(d))?;
             tests.push(compared_to_zero(&d, "!="));
         }
         if !tests.is_empty() {
@@ -891,19 +921,19 @@ impl<'a> Translator<'a> {
         // NOT ON SIZE ERROR alone as without the phrase (`Unchecked::REPORTS`): a target with a size error gets
         // what it gets without the phrase, see `unchecked_store`; only the simple paths below do that.
         let reporting = self.unchecked.reports();
-        if reporting && (self.is_hexadecimal(value, stores) || all().any(|e| has_every(e) || has_power(e) || self.has_hexadecimal_parts(e))) {
-            return self.no("NOT ON SIZE ERROR without ON SIZE ERROR, which is as without the phrase by these rules, with ALL subscripts, ** or hexadecimal floating point");
+        if reporting && (self.is_hexadecimal(value, stores) || all().any(|e| has_every(e) || has_power(e) || self.has_hexadecimal_parts(e) || self.has_limited_steps(e))) {
+            return self.no("NOT ON SIZE ERROR without ON SIZE ERROR, which is as without the phrase by these rules, with ALL subscripts, **, hexadecimal floating point, or SUM or RANGE of a binary item whose bytes hold more than its PICTURE");
         }
         // Those which find a size error while they compute have a `try` of their own.
-        if into.is_some() && (self.is_hexadecimal(value, stores) || all().any(|e| has_every(e) || has_power(e) || self.has_hexadecimal_parts(e))) {
+        if into.is_some() && (self.is_hexadecimal(value, stores) || all().any(|e| has_every(e) || has_power(e) || self.has_hexadecimal_parts(e) || self.has_limited_steps(e))) {
             return unsupported(s);
         }
         if self.is_hexadecimal(value, stores) {
             return self.compute_hexadecimal_checked(value, stores, failed, succeeded);
         }
         let all = || std::iter::once(value).chain(stores.iter().filter_map(|t| t.with.as_ref()));
-        // Except for GnuCOBOL a sum for the subscript ALL can be too large in one of its steps.
-        if all().any(|e| self.has_hexadecimal_parts(e) || (!self.keeps_digits() && has_every(e))) {
+        // Except for GnuCOBOL a sum for the subscript ALL, or of filled binary items, can be too large in one of its steps.
+        if all().any(|e| self.has_hexadecimal_parts(e) || self.has_limited_steps(e) || (!self.keeps_digits() && has_every(e))) {
             return self.compute_parts_checked(value, stores, s, failed, succeeded);
         }
         // There zero in MOD and REM ends the program, even with ON SIZE ERROR, except for IBM.
@@ -925,19 +955,26 @@ impl<'a> Translator<'a> {
         // others are stored.
         let per_store = stores.len() > 1;
         if !per_store {
-            self.set_value(value, stores)?;
+            self.testing_sizes(|t| t.set_value(value, stores))?;
         }
         let mut first = Vec::new();
         find_divisors(value, !is_exact, &mut first);
         let mut tests = Vec::new();
         for d in if per_store { first } else { divisors } {
-            let d = self.number(d)?;
+            let d = self.testing_sizes(|t| t.number(d))?;
             tests.push(compared_to_zero(&d, "=="));
+        }
+        self.size_tests(value, None, &mut tests)?;
+        if !per_store {
+            let bound = self.value_bound();
+            for with in stores.iter().filter_map(|t| t.with.as_ref()) {
+                self.size_tests(with, bound, &mut tests)?;
+            }
         }
         let same = Expression::Value(cobaltite_runtime::Form { integer: 0, decimals: 0 });
 
         if let ([t], [], None) = (stores, tests.as_slice(), into) {
-            let (test, store) = self.checked_store(t, &same, s)?;
+            let (test, store) = self.testing_sizes(|c| c.checked_store(t, &same, s))?;
             let Some(failed) = failed else {
                 self.method.open(&format!("if ({test})"));
                 self.method.line(store);
@@ -968,7 +1005,7 @@ impl<'a> Translator<'a> {
             self.method.open(&format!("if (!{flag})"));
         }
         if per_store {
-            self.set_value(value, stores)?;
+            self.testing_sizes(|t| t.set_value(value, stores))?;
         }
         for t in stores {
             let mut own = Vec::new();
@@ -977,8 +1014,12 @@ impl<'a> Translator<'a> {
             }
             let mut zero = Vec::new();
             for d in own {
-                let d = self.number(d)?;
+                let d = self.testing_sizes(|t| t.number(d))?;
                 zero.push(compared_to_zero(&d, "=="));
+            }
+            if let Some(with) = t.with.as_ref().filter(|_| per_store) {
+                let bound = self.value_bound();
+                self.size_tests(with, bound, &mut zero)?;
             }
             if !zero.is_empty() {
                 self.method.open(&format!("if ({})", zero.join(" || ")));
@@ -986,7 +1027,7 @@ impl<'a> Translator<'a> {
                 self.method.close(" else {");
                 self.method.indent += 1;
             }
-            let (test, store) = self.checked_store(t, &same, s)?;
+            let (test, store) = self.testing_sizes(|c| c.checked_store(t, &same, s))?;
             self.method.open(&format!("if ({test})"));
             self.method.line(store);
             self.method.close(" else {");
@@ -1120,7 +1161,7 @@ impl<'a> Translator<'a> {
         if is_scaled(&n) {
             // With P in the picture: only the digits are kept, and these have to fit.
             let digits = storage(n);
-            let Some((kind, max)) = field_type(&digits, to.size) else { return unsupported(s) };
+            let Some((kind, max)) = self.field_type_of(&digits, to) else { return unsupported(s) };
             let value = shifted(value, n.scale).with_scale(0, rounded);
             let name = self.method.names.add("result");
             self.method.line(format!("{} {name} = {};", value.kind.name(), value.code));
@@ -1129,7 +1170,7 @@ impl<'a> Translator<'a> {
             let store = assigned(&self.path(to)?, &self.stored_as(result, to, digits, kind, max, false)?) + ";";
             return Ok((test, store));
         }
-        let Some((_, max)) = field_type(&n, to.size) else { return unsupported(s) };
+        let Some((_, max)) = self.field_type_of(&n, to) else { return unsupported(s) };
         let value = value.with_scale(n.scale as u32, rounded);
         let name = self.method.names.add("result");
         self.method.line(format!("{} {name} = {};", value.kind.name(), value.code));
@@ -1580,10 +1621,9 @@ impl<'a> Translator<'a> {
         });
         let Some(on) = on else { return unsupported(s) };
         let on = self.number(on)?;
-        if on.kind != Type::Int {
-            return unsupported(s);
-        }
-        self.method.open(&format!("switch ({})", on.code));
+        // A number which is no int is none of these.
+        let on = if on.kind == Type::Int { on.code } else { format!("Cobol.intOrZero({})", on.code) };
+        self.method.open(&format!("switch ({on})"));
         self.method.switches += 1;
         for (i, n) in names.iter().enumerate() {
             self.method.open(&format!("case {} ->", i + 1));
@@ -1923,7 +1963,7 @@ impl<'a> Translator<'a> {
         let assigned = self.assignment(target, from, false)?;
         let mut reset = assigned.clone();
         if is_local {
-            let kind = Format::of(target).and_then(|n| n.java(target.size)).unwrap_or("int");
+            let kind = self.format_of(target).and_then(|n| n.java(target.size)).unwrap_or("int");
             reset = format!("{kind} {reset}");
         }
         // As the loop goes on the item is not more than this.

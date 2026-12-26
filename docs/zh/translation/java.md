@@ -386,6 +386,18 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 出现不超过 64 个的表，在下标都是数字的地方，每个出现单独跟踪。
   - 对于位于更大的表中、带 `REDEFINES`、`GLOBAL` 或 `EXTERNAL`、传给 `CALL`、被读入一行的 `ACCEPT`、`STRING`、`UNSTRING`、`INSPECT REPLACING`、文件，或对其所在组项或其一部分的、不是把数存入整个数字项的写入改变的数字项，以及有指针或 `ALTER` 的程序中的数字项，这是无法确定的。
   - `BINARY`、`COMP-5` 和浮点数的任何字节都是数字，仍是字段。
+- **超出 `PICTURE` 的 `BINARY`** 取其全部字节表示的数，与解释器相同（T0650）。Micro Focus 的 `TRUNC`（HRCDRHCDIR73）和 IBM 的 `TRUNC(STD)` 在存入时截断数字，读取时不截断。
+  - 只有可能被“存入数字”以外的方式设置的数据项，才按其字节决定类型和范围（`filled.rs`，`Program::filled`）：此时 `9(9) COMP` 是 `long`，`9(18) COMP` 是 `BigDecimal`。其他数据项仍按 `PICTURE`。
+  - 这些数据项是：带 `REDEFINES` 或 `RENAMES` 的、所在组会得到字符的、所在记录会被读入的、`EXTERNAL` 的、指针可能指向的、`LINKAGE SECTION` 中的、`BY REFERENCE` 传递的、`RETURNING` 之后的，以及没有 `VALUE` 且可能在设置之前被使用的。
+  - 按 IBM 的规则，中间结果的位数由各 `PICTURE` 决定。超出即为长度错误：有 `ON SIZE ERROR` 时事先检查（`size_tests`），没有时运行结束（`HexFloat.limited`）。对这种数据项使用 `ABS`、`MAX`、`MIN` 等函数时也是如此，`SUM` 和 `RANGE` 的每一步也一样（`limited_steps`）。
+  - 在 Micro Focus 的 `ARITHMETIC"OSVS"` 和 `"VSC2"`（HRCDRHCDIR1A）下，此时不存入任何内容，运行继续。若同时还有以数据项为除数的除法，则用 `try` 保持先后顺序：只有先发生的除以零才会结束运行。在那里，`SUM` 和 `RANGE` 的某一步可能位数过多且没有 `ON SIZE ERROR` 时，拒绝翻译。
+  - 超过 8 字节的 `BINARY (n)`（HRLHLHPDF40Q）是 `BigDecimal`。16 字节、无符号且最高位为 1 的数在读取时结束运行，与解释器相同（见[语义规则](../execution/semantic-rules.md)），因此这样的 `COMP-5` 项总是放在存储区中（`find_areas`），`BINARY` 项则在 `CALL` 可能设置其字节时放入：`CALL` 只传递其字符，不读取数值。
+  - Micro Focus 的 19 到 38 位 `COMP`、`COMP-5` 和 `COMP-X`，以及 `X(9)` 到 `X(16)`，也是如此（HRLHLHCLANU935、HRLHLHCLANU943；T0660；测试 `binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943`）。
+  - `TALLYING` 的计数器装不下时运行结束（`counting_range`）：`COMP` 和 Micro Focus 的 `COMP-5`（HRLHLHCLANU943）以 `PICTURE` 为限，IBM 和 GnuCOBOL 的 `COMP-5` 以字节为限。
+  - `POINTER` 和 `GO TO DEPENDING ON` 接受这样的数据项：不是 `int` 的数既不是位置也不是过程的序号（`Cobol.intOrZero`），此时指针保持不变。用作下标时运行结束（`Math.toIntExact`）。位数超过 `int` 的其他 `POINTER`（如 `PIC 9(12)`）也同样处理（`tests/programs.rs` 中的测试 `pointers_of_twelve_digits`）。
+  - `CALL` 的 `RETURNING` 得到的数与解释器一样按 `MOVE` 存放，因此更大的数按 `PICTURE` 截断（`calls.rs` 中的 `take_returned`，测试 `filled_in_other_ways_hrcdrhcdir73`）。
+  - 分别翻译的程序不会互相调用（见对不在给定程序之中的字面量名称的 `CALL`），因此以不同的 USQ097 级别生成的类之间不会传递这样的数据项。
+  - 测试：`tests/filled_binaries.rs`。
 - 通过 `MOVE`（但不包括把 `ZERO` 传送到区位十进制数）、`ACCEPT`、`STRING`、`UNSTRING` 或 `INSPECT` **得到任意字符的组项中的数字项**，以及程序读取的记录中的数字项，在 `Cobol.Area` 中（`areas.rs` 中的 `items_with_any_characters`），以便像解释器中那样保留这些字符。数字只在被使用时才被检查；区位十进制数按其字符显示和传送（`xxxText()`），组项到数字的 `MOVE` 把字符放到那里（`setXxxText`）。在其他地方，例如嵌套程序读取的记录，这种数字中的空格变成零，其他不是数字的字符结束程序；每处都有一条注释。
 - **带 OCCURS DEPENDING ON 的组项**总是拥有其整个表。只有在组项被作为整体使用时，其文本才用 `substring` 截断。`INITIALIZE` 是一个带出现次数的方法。
 - **Micro Focus 的 `USAGE NCHAR` 和 `JAPANESE`** 是保存其字节的字段，与字母数字数据项相同。IR 拒绝单独使用它们的一切，所以只有含它们的组项会用到它们（`data.rs` 中的 `is_text`）。

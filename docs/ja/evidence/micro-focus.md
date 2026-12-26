@@ -1328,3 +1328,30 @@ sjz1742952238557 は DIALECT"RM" が必要な動作を約 45 項目挙げてい�
 - テスト：`dialect_mf_leaves_what_its_list_does_not_name_hrcdrhcdirb7`、`dialect_mf_and_ans85_set_their_whole_lists_hrcdrhcdirb7_hrcdrhcdirb0`、`communication_of_micro_focus`、`flags_of_micro_focus_by_the_standard_of_1985`、`copybooks_from_the_current_folder_of_the_compiler`、`micro_focus_library_includes`、`micro_focus_has_these_directives_only_by_a_directive`、`micro_focus_has_the_window_syntax_with_window1`、`micro_focus_versions_of_reserved_words`、`basis_with_another_preprocessor_usr008`。
 
 検索の記録は [README.md](README.md#mf-dialect-mf-leaves-t0629) にあります。
+
+<a id="mf-long-binaries"></a>
+
+## Micro Focus：19 から 38 桁の 2 進項目（T0660、2026-12-26）
+
+COBOL と Visual COBOL の 2.3 とその更新は、指令なしで 38 桁までの `COMP`、`COMP-5`、`COMP-X` を持ち、以後のすべてのバージョンも同じです。2.2 Update 1 までは `INTLEVEL"4"` が必要です。
+
+- HRLHLHCLANU935 は 2.1 から 11.0 で同じです（Server Express 4.0 SP2 と 5.1 の lhclan、Net Express 3.0 と Server Express 2.0 の lrclan も）。バイト記憶モードでの 38 桁までのバイト数と、語記憶モードでは 18 桁（符号なしは 19 桁）を超えると 16 バイトであることを示します。
+  - 符号なしの 14 バイトの行は「23-33」と印刷されています。29-31 桁が 13 バイト、34-36 桁が 15 バイトなので、32-33 と読みます。
+- 2.1 から 3.0 の HRLHLHCLANU943 と、Net Express 3.0 から 5.1、Server Express 2.0 から 5.1 の lhclan と lrclan：18 桁まで、"either up to eighteen "9"s or up to eight "x"s"。INTLEVEL(4) では 38 桁、"either thirty-eight "9"s or sixteen "x"s"。4.0 からは条件なしで 38 桁です。
+  - 2.3 Update 1 と 2 にはこのページがありません（amc.rocketsoftware.co.jp は 404）。前後の 2.3 と 3.0 のページは同じ内容です。
+  - Object COBOL 4.1（レベル 10）の lrclan にこの文はありません。
+- HRCDRHCDIR3T（INTLEVEL）：
+
+| バージョン | 内容 |
+| --- | --- |
+| Server Express 1.0 から 2.2 SP1（cyadir） | 既定は 2。4 も可、2.0 からは 5（P64 が設定）も可。"$SET: No" |
+| Server Express 4.0 SP2、5.0、5.1（cyadir、日本語） | 既定は 2。4 か 5（P64 が設定）も可。`$SET` は不可。新しい構文には `INTLEVEL"4"`「以上」が必要。`ARITHMETIC"TRUNC20"` は 2 を必要とし、18 桁を超える項目は使えない |
+| 2.1、2.2、2.2 Update 1 | 既定は 2。4 は PIC 9(18) を超える桁数の大きい数値のサポート。5（P64 が設定）と 6 は予約済み。`$SET` は不可 |
+| 2.2 Update 2、2.3、2.3 Update 1 と 2 | 既定は 7。設定できるのは 7 だけで、ほかの値は無視 |
+| 3.0 以降 | 利用者向けではなく、値の記述なし |
+
+- HRLHLHPDF40G：2.1 から 11.0 で Micro Focus は 38 桁。3.0 までは INTLEVEL が最大桁数を決めます。
+- HRLHLHPDF40Q、`COMP-5` と `COMP-X` の X(n)：
+  - 2.1 から 3.0：1 から 8 バイトで、2、4、7、9、12、14、16、18 桁と同じ。同じ版の HRLHLHCLANU943 の 16 個の x とは合いません。条件を書いているほうのページに従います。
+  - 4.0 から：1 から 16 バイトですが、桁数は "... 16, 18, 19, 21, 24, 26, 28, 31, 33, 36 or 38" と 17 個あります。HRLHLHCLANU935 では 18 桁も 19 桁も 8 バイトなので、9 バイトは 21 桁です。
+- 記述がなく拒否するもの：`IBMCOMP` で 8 バイトを超える `SYNCHRONIZED` の境界（[UDT051](README.md)）。

@@ -79,6 +79,7 @@ These exist; they get codes and settings. `check` prints each remark with its co
 | `SQL002` | `lint.sql.values-first-element` | warning | Oracle | Host tables and scalars together in `VALUES`, of which only the first element is used | Pro\*COBOL Programmer's Guide 10.2, 7-10 |
 | `SQL007` | `lint.sql.cobsql-type` | info | MF | A wrong value of the last `COBSQLTYPE` of `PREPROCESS(cobsql)`, for which COBSQL uses Oracle: the remark CSQL-I-003 | Visual COBOL 12.0, CSQL-I-003 (xqe1742952536056); COBSQLTYPE (pbg1742952534367) |
 | `PRT002` | `lint.portability.cobol-dir-rejected` | warning | MF | A directive of `cobol.dir` which the compiler of the chosen level does not have; at Enterprise Developer 2.1 to 2.3 before 2.3 Update 1 and Server Express 4.0 SP2 it goes on without it, and so does Cobaltite. At other levels such a directive is refused | HHBUCHCOMP09 of Enterprise Developer 2.1 to 2.3; 10.2.6.2.1 of cycobc, Server Express 4.0 SP2 |
+| `PRT003` | `lint.portability.not-in-set` | warning | MF | A directive in `$SET` whose page does not let it be there: `INTLEVEL` below 4 and `NOINTLEVEL`, up to 2.2 Update 1. It is taken, as it changes no number; from 4 on it is refused | HRCDRHCDIR3T of Enterprise Developer 2.1 to 2.2 Update 1; cyadir of Server Express 1.0 to 5.1 |
 
 The suppression comments are findings of rules too:
 

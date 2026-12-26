@@ -31,6 +31,8 @@ pub(crate) struct OptionsSoFar {
     type_at: Option<Rc<Tree>>,
     /// The directives of cobol.dir passed over, see [`OptionsSoFar::passed_over`].
     passed_over: Vec<String>,
+    /// See [`OptionsSoFar::not_in_set`].
+    not_in_set: Vec<(Rc<Tree>, String)>,
 }
 
 impl OptionsSoFar {
@@ -73,12 +75,18 @@ impl OptionsSoFar {
                 refused.push((source.clone(), format!("not supported: PREPROCESS(cobsql) as the directives at the start of the source give it ({here:?}) is not what was read before parsing ({before:?}), so that Pro*COBOL may have other options (qfm1742952511753, HHBUCHCOMP08)")));
             }
         }
-        OptionsSoFar { current: base.clone(), base, outside: outside.clone(), has_own: false, has_programs: false, refused, pro_cobol, leading, source: source.clone(), type_at: None, passed_over }
+        OptionsSoFar { current: base.clone(), base, outside: outside.clone(), has_own: false, has_programs: false, refused, pro_cobol, leading, source: source.clone(), type_at: None, passed_over, not_in_set: Vec::new() }
     }
 
     /// The directives of cobol.dir which the compiler of the level rejects and goes on without, with why.
     pub fn passed_over(&self) -> &[String] {
         &self.passed_over
+    }
+
+    /// The directives of the source which are taken here though their pages do not let them be in `$SET`, with the
+    /// warnings of [`Settings::apply_in_source`].
+    pub fn not_in_set(&self) -> &[(Rc<Tree>, String)] {
+        &self.not_in_set
     }
 
     /// The wrong value of the last COBSQLTYPE, with where it was given, for the remark of CSQL-I-003 "COBSQLTYPE
@@ -167,7 +175,9 @@ impl OptionsSoFar {
             }
         }
         let before = self.current.cobsql.clone();
-        self.refused.extend(self.current.apply(&line, place).into_iter().map(|why| (directive.clone(), why)));
+        let (refused, warnings) = self.current.apply_in_source(&line, place);
+        self.refused.extend(refused.into_iter().map(|why| (directive.clone(), why)));
+        self.not_in_set.extend(warnings.into_iter().map(|text| (directive.clone(), text)));
         let after = &self.current.cobsql;
         if before.as_ref().map(|c| &c.wrong_type) != after.as_ref().map(|c| &c.wrong_type) {
             self.type_at = Some(directive.clone());

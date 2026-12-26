@@ -851,6 +851,96 @@ fn binary_with_bytes() {
     refused("01 N PIC 9(3) BINARY(1).", "MOVE 1 TO N.", "the manual does not tell what happens to numbers which do not fit");
 }
 
+/// BINARY (16) and COMP-5 (16) without a sign (HRLHLHPDF40Q) have numbers up to 2 ** 128 - 1, "the largest binary number for
+/// which the allocated storage has space" (HRLHLHCLANU943). One of 2 ** 127 or more is stored, but refused where it is read,
+/// also with ON SIZE ERROR: it was a negative number (T0655).
+#[test]
+fn sixteen_bytes_without_a_sign_hrlhlhpdf40q() {
+    let data = "01 N PIC 9(4) BINARY(16).\n01 NX REDEFINES N PIC X(16).\n01 C PIC 9(9) COMP-5(16) VALUE 0.\n01 CX REDEFINES C PIC X(16).\n\
+                01 S PIC S9(4) BINARY(16).\n01 SX REDEFINES S PIC X(16).\n01 W PIC 9(38) VALUE 99999999999999999999999999999999999999.\n\
+                01 X PIC X(40).\n01 E PIC -9(4).\n01 T.\n 05 O PIC X OCCURS 3.";
+    check(data, "MOVE HIGH-VALUES TO NX SX MOVE X'7F' TO NX(1:1) IF N > W DISPLAY 'LARGE' END-IF MOVE S TO E DISPLAY E.", "LARGE\n-0001\n");
+    // Stored as the complement of two, and as the sum of the two, 2 * 10 ** 38 - 2, whose highest byte is 150.
+    check(data, "MOVE -1 TO C IF CX = HIGH-VALUES DISPLAY 'ALL' END-IF.", "ALL\n");
+    check(data, "COMPUTE C = W + W IF CX(1:1) = X'96' OR CX(16:1) = X'96' DISPLAY 'SUM' END-IF.", "SUM\n");
+    let statements = [
+        "DISPLAY N",
+        "MOVE N TO E",
+        "MOVE N TO X",
+        "IF N > 0 DISPLAY 'POS' ELSE DISPLAY 'NEG' END-IF",
+        "ADD 1 TO N",
+        "COMPUTE E = N / 10 ON SIZE ERROR DISPLAY 'SE' END-COMPUTE",
+        "MOVE -1 TO C MOVE C TO E",
+        "COMPUTE C = W + W DISPLAY C",
+        "MOVE FUNCTION MAX(N 1) TO E",
+        "DISPLAY O(N)",
+    ];
+    for s in statements {
+        let out = shown(lowered(data, &format!("MOVE HIGH-VALUES TO NX DISPLAY 'BEFORE' {s} DISPLAY 'AFTER'.")));
+        assert!(out.starts_with("BEFORE\n") && out.contains(cobaltite_runtime::HIGHEST_BIT) && out.lines().count() == 2, "{s}: {out}");
+    }
+    // A CALL only passes the bytes, and SORT reads its keys.
+    let called = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 C PIC 9(9) COMP-5(16) VALUE 0.\n\
+                  PROCEDURE DIVISION.\nMOVE -1 TO C CALL 'S' USING C DISPLAY 'BACK' DISPLAY C STOP RUN.\nEND PROGRAM T.\n\
+                  IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P PIC X(16).\nPROCEDURE DIVISION USING P.\n\
+                  IF P = HIGH-VALUES DISPLAY 'ALL' END-IF GOBACK.\nEND PROGRAM S.\n";
+    let out = shown(lowered_source(called));
+    assert!(out.starts_with("ALL\nBACK\n") && out.contains(cobaltite_runtime::HIGHEST_BIT) && out.lines().count() == 3, "{out}");
+    let sorted = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT W ASSIGN TO 'W'.\n\
+                  DATA DIVISION.\nFILE SECTION.\nSD W.\n01 WR.\n 05 WK PIC 9(9) COMP-5(16).\nPROCEDURE DIVISION.\nMAIN-LINE.\n\
+                  SORT W ASCENDING WK INPUT PROCEDURE GIVE OUTPUT PROCEDURE TAKE. STOP RUN.\n\
+                  GIVE.\nMOVE -1 TO WK. RELEASE WR. MOVE 1 TO WK. RELEASE WR. DISPLAY 'GIVEN'.\n\
+                  TAKE.\nDISPLAY 'NOT'. RETURN W AT END DISPLAY 'END' END-RETURN.\n";
+    let out = shown(lowered_source(sorted));
+    assert!(out.starts_with("GIVEN\n") && out.contains(cobaltite_runtime::HIGHEST_BIT) && out.lines().count() == 2, "{out}");
+    // Such an item gets neither to INSPECT, which takes USAGE DISPLAY, nor BY VALUE, where it has more bytes than the
+    // system area (HRLHLHPDF804).
+    refused(data, "INSPECT C REPLACING ALL '1' BY '2'.", "C has to be an integer with USAGE DISPLAY here");
+    refused(data, "CALL 'S' USING BY VALUE C.", "C cannot be passed BY VALUE, as it has more than 4 bytes");
+}
+
+/// COMP, COMP-5 and COMP-X of 19 to 38 digits, and X(9) to X(16) of COMP-5 and COMP-X (HRLHLHCLANU935, HRLHLHPDF40Q of 4.0 on;
+/// HRLHLHCLANU943: "either thirty-eight 9s or sixteen x's"): COMP-X and COMP have the highest byte first, COMP-5 the lowest.
+/// COMP is cut to its PICTURE; COMP-5 and COMP-X hold what their bytes hold, and the 9s only decide ON SIZE ERROR.
+#[test]
+fn binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943() {
+    let data = "01 A PIC 9(38) COMP-X VALUE 0.\n01 AX REDEFINES A PIC X(16).\n01 B PIC 9(20) COMP-5 VALUE 0.\n01 BX REDEFINES B PIC X(9).\n\
+                01 C PIC S9(21) COMP VALUE 0.\n01 CX REDEFINES C PIC X(9).\n01 D PIC X(9) COMP-X.\n01 DX REDEFINES D PIC X(9).\n\
+                01 F PIC S9(38) COMP-5 VALUE -99999999999999999999999999999999999999.\n01 G PIC X(9) COMP-5 VALUE 4722366482869645213695.\n\
+                01 S PIC S9(19)V99 COMP-5 VALUE 0.\n01 W PIC 9(38) VALUE 12345678901234567890123456789012345678.\n01 N PIC 9(38).";
+    check(data, "MOVE W TO A MOVE A TO N DISPLAY N.", "12345678901234567890123456789012345678\n");
+    check(data, "MOVE W TO A ADD 1 TO A MOVE A TO N DISPLAY N.", "12345678901234567890123456789012345679\n");
+    check(data, "MOVE 258 TO A B C IF AX(15:2) = X'0102' AND BX(1:2) = X'0201' AND CX(8:2) = X'0102' DISPLAY 'ORDER' END-IF.", "ORDER\n");
+    // DISPLAY has one digit more than the PICTURE for COMP-5, and for X(9) than the 21 digits which it is the same as.
+    check(data, "MOVE 258 TO B DISPLAY B DISPLAY F DISPLAY G.", "000000000000000000258\n-099999999999999999999999999999999999999\n4722366482869645213695\n");
+    refused(data, "DISPLAY A.", "it is not known what is shown of COMP-X");
+    // The bytes and the 9s.
+    check(data, "MOVE 99999999999999999999 TO B ADD 1 TO B MOVE B TO N DISPLAY N.", "00000000000000000100000000000000000000\n");
+    check(data, "MOVE 99999999999999999999 TO B ADD 1 TO B ON SIZE ERROR DISPLAY 'SE' END-ADD MOVE B TO N DISPLAY N.", "SE\n00000000000000000099999999999999999999\n");
+    check(data, "MOVE 99999999999999999999999999999999999999 TO A ADD 1 TO A ON SIZE ERROR DISPLAY 'SE' END-ADD.", "SE\n");
+    check(data, "MOVE HIGH-VALUES TO DX MOVE D TO N DISPLAY N.", "00000000000000004722366482869645213695\n");
+    check(data, "MOVE 1234567890123456789012 TO C MOVE C TO N DISPLAY N.", "00000000000000000234567890123456789012\n");
+    check(data, "COMPUTE S = 12345678901234567.89 * -100 COMPUTE N = S * -1 DISPLAY N.", "00000000000000000001234567890123456789\n");
+    // NOTRUNC (HRCDRHCDIR73) keeps what the 9 bytes hold.
+    let notrunc = "    MOVE 1234567890123456789012 TO C\n    MOVE C TO N\n    DISPLAY N";
+    let numbers = "01 C PIC S9(21) COMP.\n01 N PIC 9(38).";
+    assert_eq!(shown(lowered_at(&fixed("NOTRUNC", numbers, notrunc), "MF:11.0")), "00000000000000001234567890123456789012\n");
+    // A VALUE is limited by the bytes; 2 ** 127 and more has no room for its 39 digits, and is refused where it is read (T0655).
+    refused("01 X PIC X(9) COMP-5 VALUE 4722366482869645213696.", "GOBACK.", "the VALUE does not fit the 9 bytes of the COMP-5 or COMP-X item (HRLHLHCLANU943)");
+    let sixteen = "01 X PIC X(16) COMP-X.\n01 XX REDEFINES X PIC X(16).\n01 Y PIC 9(37) COMP-5.\n01 YX REDEFINES Y PIC X(16).\n01 N PIC 9(38).";
+    for item in ["X", "Y"] {
+        let out = shown(lowered(sixteen, &format!("MOVE HIGH-VALUES TO XX YX DISPLAY 'BEFORE' MOVE {item} TO N DISPLAY 'AFTER'.")));
+        assert!(out.starts_with("BEFORE\n") && out.contains(cobaltite_runtime::HIGHEST_BIT) && out.lines().count() == 2, "{item}: {out}");
+        check(sixteen, &format!("MOVE 7 TO {item} ADD 1 TO {item} MOVE {item} TO N DISPLAY N."), "00000000000000000000000000000000000008\n");
+    }
+    refused(data, "CALL 'S' USING BY VALUE B.", "B cannot be passed BY VALUE, as it has more than 4 bytes");
+    // Up to 2.2 Update 1 they need INTLEVEL"4"; at 2.3 Update 2 they run.
+    let source = fixed("", "01 B PIC 9(20) COMP-5.", "    MOVE 1 TO B\n    DISPLAY B");
+    let errors = lowered_at(&source, "MF:2.1").map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("need INTLEVEL\"4\"")), "{errors:?}");
+    assert_eq!(shown(lowered_at(&source, "MF:2.3U2")), "000000000000000000001\n");
+}
+
 /// The point UDT046 (HRLHLHPDF40Q): BINARY (n) with fewer bytes than its picture needs is refused at every level, as
 /// no page tells what a number which does not fit becomes and no value is recorded; the refusal names the point.
 #[test]

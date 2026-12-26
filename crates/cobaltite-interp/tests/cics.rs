@@ -109,6 +109,24 @@ fn halfwords_beyond_the_picture_in_comp_5_sc34_7401_p26_hrlhlhclanu943() {
     }
 }
 
+/// Numbers of commands in an item of more than 8 bytes, as Micro Focus has with 19 digits or more (HRLHLHCLANU943; T0660): a
+/// length which fits is taken and set, and one beyond a doubleword ends the run, not a length of 0 or a cut one.
+#[test]
+fn numbers_in_items_of_more_than_8_bytes_hrlhlhclanu943() {
+    let toml = "[cics]\nts = [{ name = 'OLD', items = ['one', 'two'] }]";
+    let run = |procedure: &str| {
+        let source = program("P", "01 L PIC 9(20) COMP-5. 01 REC PIC X(5) VALUE SPACES.", "", procedure);
+        let (out, result, _) = outcome_of(toml, &lowered_as(&source, cobaltite_semantics::Dialect::MicroFocus).unwrap_or_else(|e| panic!("{e:?}")));
+        (out, result)
+    };
+    let read = "CICS{READQ TS QUEUE('OLD') INTO(REC) LENGTH(L)}.";
+    assert_eq!(run(&format!("MOVE 5 TO L. {read} IF L = 3 DISPLAY REC.")), ("one  \n".to_string(), Ok(0)));
+    for (n, command) in [("18446744073709551616", read), ("18446744073709551617", read), ("18446744073709551616", "CICS{WRITEQ TS QUEUE('NEW') FROM(REC) LENGTH(L)}.")] {
+        let (out, result) = run(&format!("MOVE {n} TO L. {command} DISPLAY 'AFTER'."));
+        assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.contains(&format!("LENGTH is {n}, which is more than the 8 bytes of a doubleword hold"))), "{out}{result:?}");
+    }
+}
+
 const FILE: &str = "[cics]\n[[cics.files]]\nname = 'CUST'\nkey = { start = 1, length = 2 }\nrecord-length = 5\nrecords = ['02bbb', '01aaa', '11ccc']\n";
 
 #[test]

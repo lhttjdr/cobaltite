@@ -475,6 +475,18 @@ fn notes() {
     assert!(!is_again("A. PERFORM B. PERFORM B 2 TIMES. STOP RUN. B. DISPLAY N."));
 }
 
+/// A POINTER with more digits than an `int` has: a position in the text, and one beyond it, which stays as it is.
+#[test]
+fn pointers_of_twelve_digits() {
+    let string = "STRING 'A' DELIMITED BY SIZE INTO X POINTER N ON OVERFLOW DISPLAY 'FULL' END-STRING DISPLAY X N.";
+    let procedure = format!("{string} MOVE 4294967298 TO N {string} STOP RUN.");
+    let program = [source("POINTS", "01 X PIC X(5) VALUE '.....'.\n01 N PIC 9(12) VALUE 2.", &procedure)];
+    for (i, dialect) in [Dialect::GnuCobol, Dialect::Ibm].into_iter().enumerate() {
+        assert_eq!(interpreted_by(&program, dialect), ".A...000000000003\nFULL\n.A...004294967298\n");
+        check_groups_by(&format!("pointer-twelve-digits-{i}"), &[program.to_vec()], &[], dialect);
+    }
+}
+
 #[test]
 fn what_is_refused() {
     let refused = |data: &str, procedure: &str, expected: &str| {
@@ -496,7 +508,6 @@ fn what_is_refused() {
     // IBM takes a number of usage DISPLAY there (Enterprise COBOL 4.2 Language Reference, STRING statement, p. 462),
     // whose characters Java does not keep.
     refused("01 K PIC 9(10) VALUE 0.", "STRING '12' '34' DELIMITED BY SIZE INTO K.", "not supported in Java: STRING into K, which is a number");
-    refused("01 X PIC X(5).\n01 N PIC 9(12).", "STRING 'A' INTO X POINTER N.", "the POINTER N");
     refused("01 X PIC X(5).\n01 N PIC 9.", "STRING 'A' INTO X(N:).", "a part of X here, as its length is not known");
     refused("01 X PIC X(5).", "DISPLAY FUNCTION TRIM(X)(1:2).", "a part of what a function gives");
     refused("01 X PIC X(5).\n01 N PIC 999.", "COMPUTE N = FUNCTION ORD(X).", "FUNCTION ORD of something");

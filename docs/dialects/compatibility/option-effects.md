@@ -304,14 +304,14 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - The Japanese HRLHLHPDF40N of Visual COBOL and Enterprise
     Developer 3.0 and 4.0 says the reverse, and the Japanese HRLHLHCLANU936 that the clause "enables" word-storage mode
     where the English one aligns "if word-storage mode is enabled": both are mistranslations.
-  - `IBMCOMP` turns word-storage mode on: `COMP` and `COMP-5` items take 2, 4 or 8 bytes by their digits (table 5
+  - `IBMCOMP` turns word-storage mode on: `COMP` and `COMP-5` items take 2, 4, 8 or 16 bytes by their digits (table 5
     of lhclan, HRLHLHCLANU935), `COMP-X` ones are not changed (HRLHLHCLANU943), and those with `SYNC` go on a boundary
     of their size, counted from the start of the record ("S9(5) ... would be aligned to the next nearest 4-byte
     boundary", HRLHLHCLANU936); a table with such items has its occurrences padded, as in the figure of HRLHLHCLANU938,
     where occurrences of 16 bytes begin at 2 and 18 and the record has 50.
   - The bytes of `BINARY (n)`, `COMP (n)`, `COMP-4 (n)` and `COMP-5 (n)` are raised by `IBMCOMP` to the next word, 2, 4,
     8 or 16 (HRLHLHPDF40Q, sjz1742952238557), and `SYNC` goes by a word of 2, 4 or 8. The boundary
-    for one of 16 no page tells, so it is refused ([UDT051](../../unspecified-behaviour.md#registered-points), test
+    for more than 8 bytes, also of `COMP` and `COMP-5` with 19 digits or more, no page tells, so it is refused ([UDT051](../../unspecified-behaviour.md#registered-points), test
     `ibmcomp_sync_of_16_bytes_is_the_point_udt051_hrlhlhclanu935`). With `NOIBMCOMP` they are n (T0596; tests
     `micro_focus_ibmcomp_raises_given_bytes_hrlhlhpdf40q` and `ibmcomp_raises_given_bytes_hrlhlhpdf40q`).
   - `POINTER`, `PROCEDURE-POINTER`,
@@ -354,8 +354,18 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
       run, and the message names `P64`, the two pages and how to set `platform`.
     - Up to level 15: not run, see `RTNCODE-SIZE"8"` below.
     - A `RTNCODE-SIZE` after `P64` sets the size and lets the programs run.
-    - The other directives which `P64` sets, `FCD3`, and `INTLEVEL"5"` in Enterprise Developer 2.1 to 4.0, change
-      nothing: `FCD3` is the default already, and `INTLEVEL` concerns intermediate code.
+    - Of the other directives which `P64` sets, `FCD3` is the default already. `INTLEVEL"5"`, which it sets in Server
+      Express 2.0 to 5.1 and Enterprise Developer 2.1 to 4.0, counts at levels 11 to 17 as below.
+    - `INTLEVEL"4"` or above gives `COMP`, `COMP-5` and `COMP-X` up to 38 digits or 16 characters at levels 11 to 17, where
+      `"2"`, the default, gives 18 or 8 (HRCDRHCDIR3T, HRLHLHCLANU943; T0660; test
+      `micro_focus_intlevel_hrcdrhcdir3t_hrlhlhclanu943`).
+      - `"5"` counts as `"4"`: cyadir of Server Express 4.0 SP2 to 5.1 asks for `INTLEVEL"4"` "or above" for the new syntax,
+        and its `ARITHMETIC"TRUNC20"` needs `"2"`, so that items of more than 18 digits cannot be used.
+      - In `$SET` its page does not let it be ("$SET: No"), and does not tell what the compiler then does. A value of 4 or
+        above, which changes how many digits numbers can have, is refused: give it with `--directives`. A lower one and
+        `NOINTLEVEL` are taken with the warning `PRT003` (tests `micro_focus_intlevel_not_in_set_hrcdrhcdir3t` and
+        `intlevel_in_set_hrcdrhcdir3t`).
+      - From level 18 on every value is ignored, and there are 38 digits.
     - Tests: `micro_focus_run_time_directives` in `crates/cobaltite-rules/src/options.rs`, and the tests of
       `RTNCODE-SIZE"8"` below.
   - `COBOL370`
@@ -566,7 +576,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     `OLDBLANKLINE` (HRCDRHCDIR4O) `BLANK LINE` of the screen section clears what is right of the item, as `ERASE EOL`.
   - Taken without effect: the directives which their pages give for .NET or JVM COBOL only (`ILGEN` and the other
     `IL` ones, `JVMGEN`, `JVMCLASSPATH`, `JVMDECIMAL`, `JVMTARGET`, `MANAGED-FNC-PARAM-BY`) with `NO`; without it they
-    are refused, as programs here are not compiled to such code. `FASTLINK`, `FIXOPT`, `INTLEVEL`, `LOCALCOUNT`,
+    are refused, as programs here are not compiled to such code. `FASTLINK`, `FIXOPT`, `INTLEVEL` (but for the number of digits, above), `LOCALCOUNT`,
     `PROGID-INT-NAME` and `JAVA-CALLABLE`, which are for the object code, the intermediate code or a class for Java to
     call the program. Those which only count for what is refused in any case: `SHARE-OUTDD` (threads on `OUTDD`), `DISPSIGN` (the dialects of the
     mainframe), `NLS-CURRENCY-LENGTH` (`NLS`), `OLDSTRMIX` (national items) and `DATA` (`AMODE`).
