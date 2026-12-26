@@ -1,19 +1,19 @@
 ---
 id: T0725
 title: Java - JSON and XML statements
-state: ready-to-merge
+state: merged
 priority: medium
 owner: java-engineer
 size: L
 estimate_h: 3
-actual_min: 70
-progress: 95
+actual_min: 89
+progress: 100
 started: 2026-12-26 19:12
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0725-java-json-xml
 branch: t0725-java-json-xml
-commits: [1a8daf5fb]
+commits: [1a8daf5fb, 517285009]
 claims: crates/cobaltite-java/src (new markup.rs, CobolMarkup.java; lib.rs, statements.rs, data.rs, places.rs, calls.rs, nest.rs, areas.rs, Cobol.java, CobolSql.java, CobolDescription.java), tests of markup in cobaltite-interp and cobaltite-java, tests/sql.rs, tests/gnucobol.rs, tests/common/mod.rs, apps/cobaltite-cli/tests/nist.rs, cobaltite-ir calls.rs and lib.rs (misplaced made pub)
-updated: 2026-12-26 20:23
+updated: 2026-12-27 01:17
 depends: []
 ---
 
@@ -25,6 +25,7 @@ Row ✘ in `docs/dialects/compatibility/README.md` (Java). `run` executes them; 
 
 - 2026-12-26 19:12 → 2026-12-26 19:41 java-engineer (29 min)
 - 2026-12-26 19:42 → 2026-12-26 20:23 java-engineer (41 min)
+- 2026-12-27 00:58 → 2026-12-27 01:17 java-engineer (19 min)
 
 ## Log
 
@@ -33,6 +34,9 @@ Row ✘ in `docs/dialects/compatibility/README.md` (Java). `run` executes them; 
   - piece 1 (this task): JSON GENERATE, XML GENERATE, JSON PARSE with JSON-CODE, JSON-STATUS, XML-CODE; new `CobolMarkup.java` and `markup.rs`.
   - piece 2 (a new task is needed): XML PARSE (port of the reader `xml.rs`, registers with varying text, the control flow of the processing procedure). Until then it stays refused at translation, with a message of its own.
 - 2026-12-26 20:23 java-engineer: EC2 round. Workspace check 0 warnings (before the last change, a regenerated `Unspecified.java` and docs). cobaltite-java all green but `unspecified.rs` 0/2; cause: 27fbc5d67 (T0677) added UCA030 to UCA037 to the registry without generating `Unspecified.java`. Generated it; then unspecified 2/2, markup 44/44, sql 322/322, manual_pages 3/3. Interpreter: markup 24/24, unspecified_markup 5/5, micro_focus 187 passed, 4 ignored. Not run: NIST Java, golden.
+- 2026-12-27 01:17 java-engineer: 517285009 in batch283: rule `run.json-and-xml` in place of is_exact() in the JSON and XML code of ir, interp, native and java. Tests: 998/0 (rules, semantics, interp markup, unspecified_markup, micro_focus_probes, gnucobol; java markup, sql, unspecified, gnucobol), cli compile 26/26, workspace check 0 warnings.
+
+- 2026-12-27 02:55 pm: merged with batch 283, main d97682a06.
 
 ## Result
 
@@ -73,3 +77,12 @@ Answers to the review:
   - Docs: three languages changed together, spacing right, no new task ids (T0461 in the runtime paragraph was there before).
 - 2026-12-26 20:23 pm: 1a8daf5fb to the re-review. Merge of batch 283: 18 files overlap with batch 282; compare the fn lists (4 tests moved to tests/markup/micro_focus.rs).
 - 2026-12-26 20:26 pm: re-review PASS. Three minor points for the author later (reason of several unknown records, 'both files' in java.md, REFUSED check in markup.rs). NIST Java and golden: in the batch.
+- 2026-12-27 00:58 pm: markup.rs:295, :311 to become a rule (dialect_questions red in the batch).
+- 2026-12-27 01:17 pm: 517285009, short review started.
+- 2026-12-27 01:18 reviewer: 517285009 **PASS** (by reading; not compiled, not run).
+  - Built-in dialects unchanged: GC, its seven -std files and ISO1985 were `exact` and are `gnucobol`; IBM (limited) and MF (40-digits) are `ibm`; no option or directive sets `exact`. RM still stops at run.arithmetic first, FUJITSU and HITACHI refuse the whole run. All `is_exact()` of the JSON/XML code in ir, interp, native and Java are replaced; the rest are arithmetic.
+  - Rule missing: "it is not known how X executes this: there is no rule for run.json-and-xml", for each of the four statements, before anything runs; the stand-in is not reached. Tested in the interpreter; Java and compile use the same lowering.
+  - Docs: en, zh, ja agree (69 rules, 66 in MF, 23 in RM, 47 measured + 22 listed).
+  - Changed on purpose, for own rule files only: one which has `arithmetic` but extends no built-in run rules is now refused for these statements; one which extends MF or IBM with `arithmetic = "exact"` now gets IBM's JSON and XML, not those of cobc.
+  - Minor, not from this commit: unspecified-behaviour.md says "20 stand-ins of SELDOM_NEEDED"; the list has more.
+- 2026-12-27 01:19 pm: 517285009 PASS.

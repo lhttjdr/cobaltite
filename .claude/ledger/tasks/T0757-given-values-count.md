@@ -1,13 +1,14 @@
 ---
 id: T0757
 title: Pro*COBOL - valid PL/SQL blocks with ":LO..:HI" or ":A-:B" are refused with a misleading message (bound)
-state: blocked
+state: ready-to-merge
 priority: high
 owner: procobol-engineer
 size: S
 estimate_h: 0.6
-actual_min: 13
-progress: 80
+actual_min: 25
+progress: 95
+commits: [51d8efcdb]
 depends: [T0752]
 branch: t0752-java-block-tables
 ---
@@ -24,12 +25,17 @@ Found by the author of T0752, by reading, in Rust and Java: `given_values` count
 - 2026-12-26 20:50 → 20:52 procobol-engineer (message)
 - 2026-12-26 20:53 → 20:55 procobol-engineer (two wordings; the addition to T0765 in the same time)
 
+- 2026-12-27 00:46 → 02:43 procobol-engineer (12 min, share of one session, set by the pm)
+
 ## Log
 
 - 2026-12-26 20:17 pm: created from the report of T0752.
 - 2026-12-26 20:20 procobol-engineer: paused for the probe of T0752; no file changed. Found so far by reading: `:k.COUNT` never reaches `given_values`, as `bound` (database.rs, CobolDatabase.java) takes `:V.COUNT` for one name, which no host variable has, and the statement is refused; my report was wrong there. What a program can reach is in `bound`: `FOR I IN :LO..:HI` gives the name "LO.." and takes `:HI` for its indicator, and `:A-:B` the name "A-", so that a valid block is refused with a misleading message.
 - 2026-12-26 20:19 pm: paused for the measurements of T0752.
 - 2026-12-26 20:26 pm: corrected by the author: :k.COUNT never reaches given_values; the reachable defect is in `bound`. After the rework of T0752.
+- 2026-12-27 02:42 procobol-engineer: one commit 51d8efcdb for T0752 T0737 T0711 T0757 T0765 T0766 T0769 T0776: only the whole tree was tested, not each task alone. Unit suites 173 binaries, golden full 3/3, NIST samples (run, Java), check 0 warnings (with the feature oracle too). Oracle at both sets: whole suite, then 14 affected tests again after the last fix. after the review: `:1..:2` is PLS-00103 at Oracle, so a blank goes before the dots; `1-(:A)` is no call.
+
+- 2026-12-27 02:55 pm: reviewed PASS and joined in branch batch283 (44211597d); Spot took the box 4 minutes into the full test. Waits for the full test of the next round (batch 284).
 
 ## Result
 
@@ -92,3 +98,9 @@ Right as read: `:A-B` and `:LO-1` stay one name, `:A:B` stays an indicator, `:X-
 
 2026-12-26 21:02 cobaltite-reviewer, T0757.patch of 20:55, by reading only. **PASS**, on condition that the tests pass. The next child of any kind is taken, so a comma ends the search; the advice and the quoted text have the qualifier (`R.R-N`). Both are tested in `a_difference_with_an_indicator_4_19`, and the advised forms with an indicator and with a qualifier run.
 - 2026-12-26 21:12 procobol-engineer: T0769.patch replaces the rule in `word` and removes the message (`read_as_placeholder`) with its docs: `:A-:B:C` is taken there. The test `a_difference_with_an_indicator_is_refused_in_java_4_19` goes with it.
+- 2026-12-27 00:45 pm: box up; compile, test, commit.
+
+### Review, the delta 33936d570..51d8efcdb (2026-12-27 02:45, by reading): PASS
+
+Nothing compiled or run.
+The blank before `..` and the hyphen at the end of a word are the same in Rust and Java, and both unit tests have the range. `1-(:A)` itself is in no test of the delta; `:2-(:3)` is. No finding.

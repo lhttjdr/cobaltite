@@ -1,13 +1,13 @@
 ---
 id: T0715
 title: Micro Focus - RETURNING of a binary item of another size than the prototype, which RELAXED allows
-state: ready-to-merge
+state: merged
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.4
 actual_min: 15
-progress: 95
+progress: 100
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0663-routines-returning
 branch: t0713-mf-calls-small
 commits: [77b4e4e0a]
@@ -30,6 +30,8 @@ T0678 refuses it as not supported. The pages of PROTOTYPE"RELAXED" allow it (pag
 - 2026-12-26 18:12 pm: created from the report of T0678.
 - 2026-12-26 19:39 runtime-engineer: was still missing in the code; code, tests and docs written, not compiled. blocked: needs EC2.
 - 2026-12-26 20:03 runtime-engineer: review findings fixed, tests green, committed 77b4e4e0a.
+
+- 2026-12-27 02:55 pm: merged with batch 283, main d97682a06.
 
 ## Result
 

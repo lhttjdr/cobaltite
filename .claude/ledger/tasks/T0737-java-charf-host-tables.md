@@ -1,7 +1,7 @@
 ---
 id: T0737
 title: Java - host tables of CHARF (the default PICX) and CHARF scalars set by a PL/SQL block
-state: blocked
+state: ready-to-merge
 priority: high
 owner: java-engineer
 size: S
@@ -33,6 +33,8 @@ run does both, Java refuses (`docs/translation/java.md` 236 to 275, `blocktable-
 - 2026-12-26 18:40 pm: created from the pass of T0724.
 - 2026-12-26 20:17 procobol-engineer: code, tests and docs written, nothing compiled; blocked: needs EC2.
 
+- 2026-12-27 02:55 pm: reviewed PASS and joined in branch batch283 (44211597d); Spot took the box 4 minutes into the full test. Waits for the full test of the next round (batch 284).
+
 ## Result
 
 Reworked with T0752 after the review; see the Result of T0752. Not compiled yet.
@@ -55,3 +57,4 @@ Right as read: USQ051 in Java has the texts, the order and the two levels of to_
 
 2026-12-26 20:46 cobaltite-reviewer, by reading; nothing compiled or run. **PASS**, on condition of the runs in Result of T0752. RETURN gives the values back (`a_block_which_ends_by_return_gives_its_values_back`, PICX=CHARF too), and USQ051 has a Java test at JA16SJIS at both levels.
 - 2026-12-26 20:47 pm: review PASS; waits for the EC2 round.
+- 2026-12-27 00:45 pm: box up; compile, test, commit.

@@ -1,14 +1,15 @@
 ---
 id: T0753
 title: OpenESQL - a number that a PostgreSQL routine returns into a PIC X host variable is refused with a message about a description that is not in use
-state: blocked
+state: merged
 priority: high
 owner: procobol-engineer
 size: XS
 estimate_h: 0.2
 actual_min: 3
-progress: 75
+progress: 100
 depends: [T0743]
+commits: [eaa0dcc42]
 ---
 
 ## Brief
@@ -24,6 +25,9 @@ Found by T0743: "in the description of the input, :Q needs a text, not a number"
 
 - 2026-12-26 20:08 procobol-engineer: code, tests and docs written; nothing compiled, no test run. Uncommitted in koopa-rs-t0722-openesql-options, branch t0746-procobol-config on e4592bf00. Patch C:/Users/lhttjdr/.cobaltite/patches/T0746.patch (T0746 and T0753 together, with the new files).
 - 2026-12-26 20:25 procobol-engineer: search record completed: Net Express 3.0, 5.0, 6.0, Server Express 4.0 SP2, and the web (Bing, Yahoo! JAPAN; Google and DuckDuckGo asked for a human check). No page converts a number to characters. Time is in T0746.
+- 2026-12-27 01:44 procobol-engineer: tested with T0746 (time there), committed eaa0dcc42; ODBC green.
+
+- 2026-12-27 02:55 pm: merged with batch 283, main d97682a06.
 
 ## Result
 
@@ -46,3 +50,5 @@ Blocked: needs EC2, with T0746 (commands there; step 7 is the one for this task)
 - 2026-12-26 20:17 pm: review PASS; still to be compiled and tested (ODBC) in the next round, search record to be completed.
 
 2026-12-26 20:31: PASS stays. The search record in docs/evidence (Net Express 3.0, 5.0, 6.0, Server Express 4.0 SP2, web) is complete.
+- 2026-12-27 01:45 pm: committed, ODBC and Oracle green; short review of session.rs.
+- 2026-12-27 01:45 pm: PASS.

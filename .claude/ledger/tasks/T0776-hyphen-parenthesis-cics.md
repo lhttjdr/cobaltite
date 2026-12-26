@@ -1,18 +1,18 @@
 ---
 id: T0776
 title: EXEC CICS and EXEC DLI - A-(B) in an argument may read the name "A-"
-state: blocked
+state: ready-to-merge
 priority: medium
 owner: procobol-engineer
 size: S
 estimate_h: 0.5
-actual_min: 4
-progress: 80
+actual_min: 6
+progress: 95
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0686-given-tables
 branch: t0752-java-block-tables
 depends: [T0769]
 claims: [CICS.kg word rule, DLI word rule]
-commits: []
+commits: [51d8efcdb]
 ---
 
 ## Brief
@@ -23,10 +23,15 @@ From T0769 (Open). By reading, `LENGTH(A-(B))` may give the name `A-`, as CICS.k
 
 - 2026-12-26 21:13 to 21:17 procobol-engineer: code only, nothing compiled or run.
 
+- 2026-12-27 00:46 → 02:43 procobol-engineer (2 min, share of one session, set by the pm)
+
 ## Log
 
 - 2026-12-26 21:13 pm: created and sent to the author of T0769.
 - 2026-12-26 21:17 procobol-engineer: by reading, CICS has the defect and DLI has not. CICS.kg uses the rule of SQL.kg now. Tests, docs and patch written; not compiled.
+- 2026-12-27 02:42 procobol-engineer: one commit 51d8efcdb for T0752 T0737 T0711 T0757 T0765 T0766 T0769 T0776: only the whole tree was tested, not each task alone. Unit suites 173 binaries, golden full 3/3, NIST samples (run, Java), check 0 warnings (with the feature oracle too). Oracle at both sets: whole suite, then 14 affected tests again after the last fix. no change after the review.
+
+- 2026-12-27 02:55 pm: reviewed PASS and joined in branch batch283 (44211597d); Spot took the box 4 minutes into the full test. Waits for the full test of the next round (batch 284).
 
 ## Result
 
@@ -53,3 +58,4 @@ To run in the round: `cargo test --locked --no-fail-fast -p cobaltite-grammars -
 - `sql::cobolWord` is private, which only means that it makes no node; Cobol.kg uses rules of `sql::` and `cics::` in the same way.
 - The tests show the length and the subscript, and the names in the semantics. DLI is pinned by two refusals.
 - 2026-12-27 00:39 pm: review PASS, with T0769; waits for the EC2 round.
+- 2026-12-27 00:45 pm: box up; compile, test, commit.

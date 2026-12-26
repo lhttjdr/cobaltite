@@ -1,14 +1,15 @@
 ---
 id: T0746
 title: Pro*COBOL - read the configuration file (CONFIG=) and the system configuration file
-state: blocked
+state: merged
 priority: high
 owner: procobol-engineer
 size: M
 estimate_h: 1.2
-actual_min: 31
-progress: 80
+actual_min: 90
+progress: 100
 depends: []
+commits: [eaa0dcc42]
 ---
 
 ## Brief
@@ -20,6 +21,7 @@ CONFIG= is refused (`crates/cobaltite-rules/src/oracle.rs` 904), so the options 
 - 2026-12-26 20:17 → 2026-12-26 20:25 9 min procobol-engineer (with the search record of T0753)
 - 2026-12-26 20:32 → 2026-12-26 20:38 6 min procobol-engineer
 - 2026-12-26 21:08 → 2026-12-26 21:11 4 min procobol-engineer (user guide, with T0753)
+- 2026-12-27 00:45 → 2026-12-27 01:44 59 min procobol-engineer (T0746 and T0753, box; about 20 of them waiting for the Oracle slot)
 
 ## Log
 
@@ -39,10 +41,13 @@ CONFIG= is refused (`crates/cobaltite-rules/src/oracle.rs` 904), so the options 
   3. ORACLE_HOME removed in graph.rs, environment_encoding.rs and Editor::new of server.rs.
   4. tests/oracle_home/mod.rs: the command of oracle.rs and oracle_sjis.rs panics where ORACLE_HOME has pcbcfg.cfg or pcccob.cfg.
 - 2026-12-26 21:11 procobol-engineer: user guide (en, zh, ja): new section "With ORACLE_HOME set" in procobol-options.md, linked from input/README.md and databases.md; openesql.md has the message and an example for a number into PIC X (T0753). Code unchanged; T0746.patch refreshed.
+- 2026-12-27 01:44 procobol-engineer: compiled, tested, committed eaa0dcc42 on branch t0746-procobol-config (worktree t0722-openesql-options). The tests showed one defect: cobaltite_backend::session::oracle took the options before ParserSettings::refused was looked at, so in export, find, analyze and the language server a configuration file which cannot be read was told as "CONFIG can be entered only on the command line". Fixed there (oracle() and the order in Session::parse). Corrected tests: the note on assumed rules of --dialect MF, -o of export, --input of sql.
+
+- 2026-12-27 02:55 pm: merged with batch 283, main d97682a06.
 
 ## Result
 
-Blocked: needs EC2. Nothing compiled or run yet.
+Committed eaa0dcc42, all tests green: check 0 warnings; the list below; ODBC; Oracle 102+14+54+9 at both character sets. All 18 new tests seen by name as passed.
 
 Written:
 - cobaltite-rules/src/oracle_config.rs: system file (8.0 on: precomp/admin/pcbcfg.cfg; 1.8: procob/pcccob.cfg, or precomp/admin on Windows) below ORACLE_HOME, then the file of CONFIG=, below all other options (26, 14.3.1). Used by the CLI without a project and by every project setting, so Java gets the resolved options.
@@ -120,3 +125,12 @@ To run: cobaltite-core (inputs), cobaltite-project, cobaltite-rules, cobaltite-l
 - 2026-12-26 20:40 pm: third review PASS; waits for the next EC2 round.
 - 2026-12-26 21:08 pm: user guide and message additions sent to the author.
 - 2026-12-26 21:12 pm: guide accepted; code reviewed earlier (PASS); waits for the EC2 round.
+- 2026-12-27 00:45 pm: box up; compile, test, commit.
+- 2026-12-27 01:45 pm: committed, ODBC and Oracle green; short review of session.rs.
+
+2026-12-27 01:45: PASS (commit eaa0dcc42, only `crates/cobaltite-backend/src/session.rs` and the corrected tests in input.rs and project.rs; by reading, nothing run).
+
+- No program which is accepted behaves differently without a configuration file or with ORACLE_HOME unset: the new check in `oracle` acts only on settings with `refused`, which `options` and `rules` refused before too, and `options` sets no state, so its place before `oracle` changes no result.
+- Only the message can differ, for a program which is refused either way: with two mistakes at once (such as a bad line ending or tab setting and a wrong option of Pro*COBOL) `Session::parse` now tells that of `options` first.
+- Tests: the changes give commands the `--input` or `-o` they need, so that they reach the configuration file; no refusal is weakened. The PREPROCESS(cobsql) case still pins exit code and output, but no longer that stderr is empty.
+- 2026-12-27 01:45 pm: PASS.

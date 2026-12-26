@@ -1,13 +1,13 @@
 ---
 id: T0713
 title: Micro Focus - SET of a class library object into a reference typed for a library class or Base: misleading refusal
-state: ready-to-merge
+state: merged
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.4
 actual_min: 28
-progress: 95
+progress: 100
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0663-routines-returning
 branch: t0713-mf-calls-small
 commits: [9863ff60d, 2189b8564]
@@ -32,6 +32,8 @@ Read, not measured: the interpreter refuses it with "does not inherit from it". 
 - 2026-12-26 19:39 runtime-engineer: was still missing in the code; code, tests and docs written, not compiled. blocked: needs EC2.
 - 2026-12-26 20:03 runtime-engineer: review findings fixed, tests green, committed 9863ff60d.
 - 2026-12-26 20:17 runtime-engineer: finding 4 and minor 5 fixed, tests green, committed 2189b8564 (also in t0681-prototype-rest).
+
+- 2026-12-27 02:55 pm: merged with batch 283, main d97682a06.
 
 ## Result
 

@@ -732,3 +732,39 @@ Retro: the six Pro*COBOL tasks took 99 minutes on the box, ten times the others,
 Sum: 12.5 h estimated, 9.1 h actual, ratio 0.73; median factor 0.63, median |factor - 1| 0.64 (batch 281: 0.67).
 Box: 18:36 to 20:37, 2.0 h, about 4-6 USD, for 9 tasks of the batch and the tests of about 10 tasks of the next one (approved: 2.5-3 h, 5-9 USD). Two full runs: in the first only docs_contents failed, because COBALTITE_WRITE_OVERVIEW=1 rewrote the pages while that test read them.
 Retro: CPU use was about 21 % in the first hour (returns of reviews, one upload of a plain HEAD because drive C was full, no code of the next batch ready), about 60 % after it. From now: the next batch is written before the start; a return that takes over 15 minutes leaves the batch; the overview runs before the tests, never beside them. Pro*COBOL fixes at a real database took 2 to 2.7 times their estimate, other code about half: small Oracle tasks are estimated at 1.2 h, not 0.6.
+
+### Batch 283 (2026-12-27 02:55, main d97682a06)
+| Task | Size | Est h | Actual | Factor |
+| --- | --- | --- | --- | --- |
+| T0743 | S | 0.4 | 33 min | 1.38 |
+| T0744 | S | 0.5 | 47 min | 1.57 |
+| T0668 | S | 0.15 | counted elsewhere | - |
+| T0712 | S | 0.3 | 5 min | 0.28 |
+| T0715 | S | 0.4 | 15 min | 0.63 |
+| T0716 | S | 0.4 | 5 min | 0.21 |
+| T0736 | S | 0.3 | 6 min | 0.33 |
+| T0745 | S | 0.3 | 5 min | 0.28 |
+| T0713 | S | 0.4 | 28 min | 1.17 |
+| T0730 | M | 1.5 | 42 min | 0.47 |
+| T0725 | L | 3 | 89 min | 0.49 |
+| T0755 | S | 0.4 | 34 min | 1.42 |
+| T0639 | S | 0.5 | counted elsewhere | - |
+| T0762 | S | 0.5 | 56 min | 1.87 |
+| T0754 | S | 0.4 | 39 min | 1.63 |
+| T0759 | S | 0.8 | 70 min | 1.46 |
+| T0703 | L | 3 | 126 min | 0.70 |
+| T0761 | S | 0.8 | 12 min | 0.25 |
+| T0760 | S | 0.6 | 43 min | 1.19 |
+| T0768 | S | 0.8 | 24 min | 0.50 |
+| T0756 | S | 0.4 | 10 min | 0.42 |
+| T0681 | S | 0.6 | 29 min | 0.81 |
+| T0682 | S | 1.2 | 56 min | 0.78 |
+| T0770 | S | 0.8 | 23 min | 0.48 |
+| T0746 | M | 1.2 | 90 min | 1.25 |
+| T0753 | XS | 0.2 | 3 min | 0.25 |
+| T0763 | M | 2 | 39 min | 0.33 |
+| T0777 | M | 1.5 | 107 min | 1.19 |
+Sum: 23.4 h estimated, 17.3 h actual, ratio 0.74; median factor 0.66, median |factor - 1| 0.51
+(batch 282: median |factor - 1| 0.64; counting shares of shared sessions.)
+Box: 00:45 to 02:51, 2.1 h, Spot 1.38 USD an hour, about 3.2 USD with tax, for 28 tasks merged and 11 tested on their own lines (approved: 3 h, 4-9 USD). CPU 56 % on average, 5-minute values between 5 and 100. Spot took the box 4 minutes into the last full test; the early full test (d97682a06) was the version pushed.
+Retro: the early full test, run while two lines were still open, saved the round: 28 tasks are in main although the box was lost. From now: every round runs a full test as soon as most lines are in, tags it, and joins late lines after it. Loss of time: a file-lock test waited for itself for about 50 minutes, noticed late because only the total CPU was watched. From now: at each check look at the age of each line's own process; a test which waits for a lock has a time limit in the test.

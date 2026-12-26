@@ -1,14 +1,15 @@
 ---
 id: T0681
 title: Micro Focus - call convention 1024 through a prototype (piece E)
-state: blocked
+state: merged
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.6
-actual_min: 20
-progress: 90
-updated: 2026-12-26 21:17
+actual_min: 29
+progress: 100
+commits: [b517bde34, 53b2341ab]
+updated: 2026-12-27 01:33
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0663-routines-returning
 branch: t0681-prototype-rest
 depends: [T0679]
@@ -27,9 +28,11 @@ Evidence, files and page IDs: tasks/T0657-mf-program-prototypes-callconv.md, Res
 - 2026-12-26 21:05 → 21:12 runtime-engineer (one session for T0681 and T0682; 4 min of it here)
 
 - 2026-12-26 21:15 → 21:17 runtime-engineer (review 3, both tasks; 3 min of it here)
+- 2026-12-27 00:46 → 01:33 runtime-engineer (EC2, one session for T0756, T0681, T0682, T0770; 9 min of it here)
 
 ## Log
 
+- 2026-12-27 01:33 runtime-engineer: tested on EC2, committed b517bde34.
 - 2026-12-26 21:17 runtime-engineer: review 3 done (wording of docs/using/calls.md; its settings and commands run in cobaltite-cli tests/unspecified.rs); T0681.patch renewed, nothing compiled; blocked: needs EC2.
 - 2026-12-26 21:12 runtime-engineer: review 2 done: docs, guide, tests; patch renewed, nothing compiled; blocked: needs EC2.
 - 2026-12-26 21:01 runtime-engineer: review point done: the class counts only after RETURNING; patch renewed, nothing compiled; blocked: needs EC2.
@@ -37,6 +40,8 @@ Evidence, files and page IDs: tasks/T0657-mf-program-prototypes-callconv.md, Res
 - 2026-12-26 19:18 pm: test wanted here too: a prototype with an object reference after RETURNING, under both conventions (gap named by the final review of T0663).
 
 - 2026-12-26 12:42 pm: created from the split of T0657.
+
+- 2026-12-27 02:55 pm: merged with batch 283, main d97682a06.
 
 ## Result
 
@@ -107,3 +112,12 @@ Small, in docs/using/calls.md (en, zh, ja), can go with the fix of T0682:
 - The row of UCA031 quotes "has a program prototype in it"; for IS EXTERNAL the message says "has a call prototype in it". A user who searches for the text does not find it.
 - "With UCA030 accepted" does not say that the object is still checked when it comes back: if GETPET gives an Animal for D, the run ends there (if the classes are among the sources).
 - 2026-12-26 21:15 pm: PASS; waits for the EC2 round.
+- 2026-12-27 00:45 pm: box up; compile, test, commit.
+
+### EC2, 2026-12-27 01:33
+
+Committed in b517bde34 (with T0756 and T0682). Changed on EC2: tests only for this task (the group after RETURNING has just the object reference, as a larger group is UCA022).
+
+Tests on the final tree: check 0 warnings; rules, ir, native, parser, java, cli, interp sql and micro_focus_prototypes: 0 failed. Before the last docs and spec changes: grammars, semantics, all of interp, golden full with NIST: 0 failed (NIST Java and compiled skipped, for the merge batch).
+- 2026-12-27 01:33 pm: committed, tests green; short review of the grammar point.
+- 2026-12-27 01:34 pm: PASS.

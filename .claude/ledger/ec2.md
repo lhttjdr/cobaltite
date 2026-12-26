@@ -96,6 +96,10 @@ stale: check with `pgrep` before trusting them.
 
 
 
+
+
+
+
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
 
 
@@ -788,3 +792,12 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-26 20:27 procobol-engineer T0752: done with the box; ~/p0752 and the folder t0686-given-tables removed.
 - 2026-12-26 20:35 merge-tester batch 282: GREEN on the 2nd full run, main bb79e92c7 pushed (T0689 f6184b768 9ca07e7c5, T0677+T0678+T0679 27fbc5d67, T0676 529e74716, T0685 ded91e266 4a49ea722, T0663+T0684 aa6c85f30, T0686 0a4b9362e). No conflicts. Registry 411 (UCA 17, USQ 81), inventory 665 rows. 1st run: only docs_contents failed, as COBALTITE_WRITE_OVERVIEW=1 rewrites syntax-diagrams.md while all test binaries run (overview no difference); 2nd run without it. fm4 1032 s (1st 1229 s): checks 0 warnings x3, 280 binaries 4264/0, golden 3/3, NIST Java 384/387/386, compiled 392/403/403, oracle 103+14+0+54+8=179 merge slot (0 refusals), mq 14+8=22, ODBC 30+64=94. Worktree, branch, w/batch282 removed; merge-warm kept; box left up for the PM.
 - 2026-12-26 20:39 pm: batch 282 pushed 20:35 (bb79e92c7). Box down 20:37 after 2.0 h, about 4-6 USD. Folders of the merged tasks removed, disk 73 % used.
+- 2026-12-27 02:51 Spot reclaimed the box (no capacity) after 2.1 h, about 3.2 USD, CPU 56 %. Batch 283 pushed as d97682a06; 44211597d waits for its full test. To remove at the next start: the links ~/standard-85/w/* except merge-warm and gui.
+- 2026-12-27 00:45 pm: box up 00:45 (user approved: at most 3 h, 4-9 USD) for batch 283, 7 lines and the merge at once. Cap 03:45.
+- 2026-12-27 00:46 runtime-engineer T0755 T0639 T0762: in use, folder t0721-printer-unix.
+- 2026-12-27 01:16 runtime-engineer T0755 T0639 T0762: done with the box (00:45 to 01:16); a312588a9 cbabbc7de, related tests and golden full green; target/tmp and target/release removed; box left up.
+- 2026-12-27 01:25 runtime-engineer T0703 T0760 T0761: done with the box (00:47 to 01:24); 5d46b222a 5c9107a1c, related tests green; target/tmp, target191 and target-win removed; box left up.
+- 2026-12-27 01:35 runtime-engineer T0768: done with the box (01:26 to 01:35); 881b7fba0, related tests green; target/tmp and target-win removed; box left up.
+- 2026-12-27 02:36 runtime-engineer T0667 T0666 T0764: done with the box (00:45 to 02:36); 043b96487; target/tmp removed; box left up.
+- 2026-12-27 02:44 procobol-engineer T0752 T0757 T0765 T0766 T0767 T0769 T0776: done with the box (00:46 to 02:43); 51d8efcdb, related tests, golden full and Oracle at both sets green; target/tmp, target/release and p0767 removed; box left up.
+- 2026-12-27 02:52 merge-tester T0777: Spot reclaimed the box at 02:51 (no capacity), 4 min into the final full test of 44211597d; no result. d97682a06 is fully tested (tag batch283-green).

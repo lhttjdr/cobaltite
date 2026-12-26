@@ -1,13 +1,13 @@
 ---
 id: T0744
 title: Micro Focus - ASSIGN-PRINTER"filename" and several names after ASSIGN TO PRINTER
-state: ready-to-merge
+state: merged
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.5
 actual_min: 47
-progress: 90
+progress: 100
 started: 2026-12-26 19:14
 updated: 2026-12-26 20:03
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0721-printer-unix
@@ -33,6 +33,8 @@ Both are refused; named as leftover by T0604, confirmed by reading on 2026-12-26
 - 2026-12-26 19:29 runtime-engineer: both were still refused in ad5b73d12 (options.rs, `ASSIGNPRINTER` with a value; ir files.rs, `assigned_to_printer`). Written, nothing compiled or run. blocked: needs EC2. progress 75: code, tests and docs of 4 steps, tests not run.
 
 - 2026-12-26 20:03 runtime-engineer: findings of the review done and committed with the rest, 3a48bace3, on the tip of batch282 (d8876ecd1). Green on EC2: check without warnings; rules 226 and 1 failed in a new test (golden full), its lib then 88 of 88 after a correction of that test only; semantics and lint 271; interp 308 (8 files); java 124 (3 files); cli 52 (compile, unspecified, lint). New tests seen by name as passed. progress 90: tests done, re-review open.
+
+- 2026-12-27 02:55 pm: merged with batch 283, main d97682a06.
 
 ## Result
 

@@ -1,17 +1,17 @@
 ---
 id: T0762
 title: Micro Focus - ASSIGN TO DISK, KEYBOARD or DISPLAY followed by a name is refused, though the keyword is then ignored
-state: blocked
-blocked: needs EC2
-updated: 2026-12-27 00:38
+state: merged
+updated: 2026-12-27 01:16
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0721-printer-unix
 branch: t0755-assign-names
+commits: [a312588a9, cbabbc7de]
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.5
-actual_min: 41
-progress: 80
+actual_min: 56
+progress: 100
 depends: [T0755]
 ---
 
@@ -25,6 +25,7 @@ HRLHLHPDF209 says the keyword is ignored when a name follows. Valid code is refu
 - 2026-12-26 20:50 → 2026-12-26 21:07 runtime-engineer (return of the review)
 - 2026-12-26 21:07 → 2026-12-26 21:09 runtime-engineer (user guide)
 - 2026-12-27 00:34 → 2026-12-27 00:38 runtime-engineer (guide examples, with T0755)
+- 2026-12-27 00:45 → 2026-12-27 01:16 runtime-engineer (EC2, T0755 and T0762 together, half each)
 
 ## Log
 
@@ -33,6 +34,8 @@ HRLHLHPDF209 says the keyword is ignored when a name follows. Valid code is refu
 - 2026-12-26 21:07 runtime-engineer: the three points of the review done, T0762.patch refreshed; blocked: needs EC2.
 
 - 2026-12-26 21:09 runtime-engineer: user guide: section "ASSIGN" of docs/using/input/README.md (en, zh, ja), "A device before the name" with UFI029; both patches refreshed, they apply in order on 3a48bace3.
+
+- 2026-12-27 02:55 pm: merged with batch 283, main d97682a06.
 
 ## Result
 
@@ -76,3 +79,9 @@ Small, not blocking: the comment of a_name_after_a_device_in_assign_hrlhlhpdf209
 - 2026-12-27 00:35 pm: guide examples to correct (--rules MF, --project .); sent to the author.
 - 2026-12-27 00:38 runtime-engineer: comment of the Java test and REUZE lhpdf209 for levels 13 and 14 done; guide UFI029: --rules MF, [source] with rules, --project .; its examples run by guide_assign.rs. T0762.patch refreshed (39 files); T0755 then T0762 on 3a48bace3 give the tree of the worktree. Nothing compiled. EC2 besides: `-p cobaltite-cli --test guide_assign --test unspecified`. The guide test of T0759 reads only its own two subsections, not these: at the merge both tests are needed.
 - 2026-12-27 00:38 pm: guide examples corrected, own test guide_assign.rs; waits for the EC2 round.
+- 2026-12-27 00:45 pm: box up; compile, test, commit.
+- 2026-12-27 01:16 runtime-engineer: tested on EC2, commit cbabbc7de. Compile error fixed (rules of the program, not RunRules). Final state: check 0 warnings, all related tests green, golden full 3/3; failing tests of the first run corrected and run again. Behaviour as reviewed. Guide UFI029: a program which writes lines also needs `platform` in a rule file, so the examples have unix.toml in place of --rules MF alone.
+- 2026-12-27 01:16 pm: committed, tests green; short re-review of what changed.
+
+2026-12-27 reviewer, commits a312588a9 and cbabbc7de against the reviewed patches, by reading: PASS. The guide with unix.toml says the same in en, zh and ja, and guide_assign.rs runs its examples and compares the three pages. The rest that changed is in order: UFI029 asks the version of the program's settings, so --rules does not hide it; levels 13 and 14 cite lhpdf209 of REUZE Developer 6.0d; the Java comment; two rows in hashes.tsv, both of empty values of PRINT-EXT and ASSIGN-PRINTER.
+- 2026-12-27 01:18 pm: re-review PASS.

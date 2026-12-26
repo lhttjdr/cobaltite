@@ -6,7 +6,7 @@ priority: high
 owner: procobol-engineer
 size: S
 estimate_h: 0.8
-progress: 0
+progress: 40
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0722-openesql-options
 branch: t0722-openesql-options
 depends: [T0746]
@@ -23,6 +23,7 @@ T0746 makes a file under ORACLE_HOME change the options, and nothing shows it. T
 ## Log
 
 - 2026-12-26 21:12 pm: created from the report of T0746; sent to its author, code first.
+- 2026-12-27 00:46 procobol-engineer: on hold for the box round of T0746. Written: rules (default_value, in_force, with_sources) and project (precompiler_option_sources) with unit tests, not compiled; saved in patches/T0775.patch, increment on T0746.patch, taken out of the worktree. Open: `cobaltite rules` (options with source, --project, --json), CLI tests, docs.
 
 ## Result
 

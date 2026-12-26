@@ -1,18 +1,18 @@
 ---
 id: T0766
 title: SQL: a hyphen right before a parenthesis, :A-(:B)
-state: blocked
+state: ready-to-merge
 priority: high
 owner: procobol-engineer
 size: S
 estimate_h: 0.6
-actual_min: 4
-progress: 80
+actual_min: 7
+progress: 95
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0686-given-tables
 branch: t0752-java-block-tables
 depends: [T0757]
 claims: [crates/cobaltite-parser separation.rs, crates/cobaltite-grammars/kg/SQL.kg]
-commits: []
+commits: [51d8efcdb]
 ---
 
 ## Brief
@@ -24,10 +24,15 @@ Valid code `:A-(:B)` in EXEC SQL is refused with "A- is not defined"; it is the 
 - 2026-12-26 20:55 → 20:57 procobol-engineer
 - 2026-12-26 21:03 → 21:05 procobol-engineer (tests of the review)
 
+- 2026-12-27 00:46 → 02:43 procobol-engineer (3 min, share of one session, set by the pm)
+
 ## Log
 
 - 2026-12-26 20:52 pm: created and sent to the author of T0757/T0765 (code first, no box).
 - 2026-12-26 20:59 procobol-engineer: code, tests and docs written, nothing compiled or run.
+- 2026-12-27 02:42 procobol-engineer: one commit 51d8efcdb for T0752 T0737 T0711 T0757 T0765 T0766 T0769 T0776: only the whole tree was tested, not each task alone. Unit suites 173 binaries, golden full 3/3, NIST samples (run, Java), check 0 warnings (with the feature oracle too). Oracle at both sets: whole suite, then 14 affected tests again after the last fix. no change after the review.
+
+- 2026-12-27 02:55 pm: reviewed PASS and joined in branch batch283 (44211597d); Spot took the box 4 minutes into the full test. Waits for the full test of the next round (batch 284).
 
 ## Result
 
@@ -68,3 +73,4 @@ To run in the round:
 
 2026-12-26 21:16 cobaltite-reviewer, T0766.patch of 21:08, by reading only. **PASS**, only together with T0769, which replaces the rule in `word`, and on condition that the tests pass. Both tests are what was asked for: `X(1:A-(B + 1))` runs and expects ABC, `:TAG:-X-(01)-Y` gives P-X-Q-Y. Point 1 of the review of T0769 (`--` in SQL) is in this patch as well, and is to be solved there.
 - 2026-12-26 21:17 pm: PASS, only together with T0769; waits for the EC2 round.
+- 2026-12-27 00:45 pm: box up; compile, test, commit.

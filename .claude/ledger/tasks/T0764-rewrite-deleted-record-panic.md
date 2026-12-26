@@ -1,14 +1,14 @@
 ---
 id: T0764
 title: A sequential REWRITE or DELETE of a record that another description of the file deleted after the READ crashes run; Java is wrong too
-state: blocked
+state: ready-to-merge
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.6
 actual_min: 16
-progress: 70
-updated: 2026-12-26 21:20
+progress: 98
+updated: 2026-12-27 02:36
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0667-record-locks
 branch: t0666-record-store
 depends: [T0666]
@@ -33,6 +33,8 @@ Found in T0666 (tasks/T0666-mf-shared-record-store-locks.md), a defect of main. 
 - 2026-12-26 20:48 runtime-engineer: code, tests, docs written; nothing compiled or run. state blocked: needs EC2.
 - 2026-12-26 20:55 runtime-engineer: point renamed to UFI028, second point UFI030 for GnuCOBOL, web search finished, patch refreshed; still not compiled or run.
 - 2026-12-26 20:55 runtime-engineer: second code is UFI030 (UFI029 is of T0762), patch refreshed.
+
+- 2026-12-27 02:55 pm: reviewed PASS and joined in branch batch283 (44211597d); Spot took the box 4 minutes into the full test. Waits for the full test of the next round (batch 284).
 
 ## Result
 
@@ -80,3 +82,6 @@ Changed evidence and guide text, patch of 21:11 (2026-12-26, by reading only): *
 - ENOCURR and NOTFND are told as neighbours that do not agree, in three languages, and `searched` of UFI028 names both. Pages 152, 445 and 550 of SC34-7267 checked.
 - The guide has the message and both options as the code has them. It stands under "Files which another run has open (Micro Focus)", though it is about one run and any dialect: a heading of its own would be better. Not blocking.
 - Review: the guide paragraph has its own heading in en, zh and ja (patch of 2026-12-26 21:20). PASS stands.
+- 2026-12-27 00:45 pm: box up; compile, test, commit.
+- 2026-12-27 02:36 runtime-engineer: committed 043b96487 with T0667 and T0666; tests in the file of T0667.
+- 2026-12-27 02:36 pm: committed, tests green; short look at what changed; queued.

@@ -1,18 +1,19 @@
 ---
 id: T0770
 title: Java - a CALL with fewer arguments than parameters is refused at translation, run executes it
-state: blocked
+state: merged
 priority: medium
 owner: runtime-engineer
 size: S
 estimate_h: 0.8
-actual_min: 9
-progress: 85
+actual_min: 23
+progress: 100
+updated: 2026-12-27 01:33
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0663-routines-returning
 branch: t0681-prototype-rest
 depends: [T0682]
 claims: [crates/cobaltite-java/src/calls.rs and what a missing parameter is in the Java runtime]
-commits: []
+commits: [b517bde34, 53b2341ab]
 ---
 
 ## Brief
@@ -24,12 +25,16 @@ crates/cobaltite-java/src/calls.rs:471, :585 and `needed` at :700 (also on main)
 - 2026-12-26 21:17 → 21:21 runtime-engineer (stopped by the token limit)
 - 2026-12-27 00:32 → 00:36 runtime-engineer
 - 2026-12-27 00:39 → 00:40 runtime-engineer (review: two tests)
+- 2026-12-27 00:46 → 01:33 runtime-engineer (EC2, one session for T0756, T0681, T0682, T0770; 14 min of it here)
 
 ## Log
 
+- 2026-12-27 01:33 runtime-engineer: tested on EC2, committed 53b2341ab.
 - 2026-12-27 00:40 runtime-engineer: after the review: test beside entryCallback and SortedCollection; WHENEVER ... DO CALL is translated (its CALL ends a block), so "the CALL is in another statement" is an internal error now; T0770.patch renewed, nothing compiled; blocked: needs EC2.
 - 2026-12-27 00:36 runtime-engineer: code, tests and docs written, T0770.patch saved, nothing compiled; blocked: needs EC2.
 - 2026-12-26 21:05 pm: created from the second review of T0681/T0682.
+
+- 2026-12-27 02:55 pm: merged with batch 283, main d97682a06.
 
 ## Result
 
@@ -44,6 +49,12 @@ Docs (en/zh/ja): translation/java.md, using/calls.md, dialects/compatibility/exe
 Patch: `C:/Users/lhttjdr/.cobaltite/patches/T0770.patch`, on top of T0681.patch (base 2189b8564). The worktree holds both.
 
 EC2: `cargo check --locked --workspace --tests`; `cargo test --locked --no-fail-fast -p cobaltite-java`; `cargo test --locked --no-fail-fast -p cobaltite-interp --test sql whenever_do_call`; `cargo test --locked --no-fail-fast -p cobaltite-rules --test manual_pages --test docs_contents`; and those of T0681, Result.
+
+### EC2, 2026-12-27 01:33
+
+Committed in 53b2341ab, on b517bde34. Changed on EC2: tests only (expected texts, one refusal case of files_and_calls.rs which Java now translates), and a private field in the internal error.
+
+Tests on the final tree: check 0 warnings; rules, ir, native, parser, java, cli, interp sql and micro_focus_prototypes: 0 failed. Before the last docs and spec changes: grammars, semantics, all of interp, golden full with NIST: 0 failed (NIST Java and compiled skipped, for the merge batch).
 
 ## Notes for others
 
@@ -68,3 +79,13 @@ Checked:
 Open point on `Cobol.reach`: yes, a difference from run on main, not from this patch. `reach_before` (crates/cobaltite-java/src/unknown.rs:205) takes the places of the whole condition, while run evaluates the second side of AND and OR only if it matters. First program with parameters from the description, the second left out: `IF N > 1 AND T = 'ab'` with N = 1 goes on in run and ends in Java with "T is used, but the program was called without it". A task of its own; the way of `given_condition` fits.
 - 2026-12-27 00:39 pm: review: code right, two tests to add; no new review.
 - 2026-12-27 00:41 pm: complete; waits for the EC2 round.
+- 2026-12-27 00:45 pm: box up; compile, test, commit.
+- 2026-12-27 01:33 pm: committed, tests green; short review of the grammar point.
+
+### Review 2
+
+2026-12-27 01:34 reviewer, 53b2341ab, only what changed after the first review (by reading): **PASS**.
+
+- Internal error in `cannot_miss`: right. Every caller finds the program as `Missing::of` does (by name, by item, entry points with 0, WHENEVER ... DO CALL as the end of a block of the program), so no source reaches it.
+- Tests: the refusal beside entryCallback and SortedCollection is reached and checked, with the run of the interpreter and the translation with all arguments beside it. WHENEVER ... DO CALL with fewer arguments is in the shared SQL cases (interp tests/sql/cases.rs:9827).
+- 2026-12-27 01:34 pm: PASS.

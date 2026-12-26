@@ -1,14 +1,15 @@
 ---
 id: T0760
 title: Micro Focus - COPY "SUB/BOOK.cpy" (folder and extension in the text-name) seems not to be found
-state: blocked
+state: merged
 priority: high
 owner: grammar-engineer
 size: S
 estimate_h: 0.6
-actual_min: 28
-progress: 90
+actual_min: 43
+progress: 100
 depends: [T0703]
+commits: [5d46b222a, 5c9107a1c]
 ---
 
 ## Brief
@@ -20,12 +21,15 @@ Found by reading in T0703. HHBUCHCOMP0D allows such names. First prove it with a
 - 2026-12-26 20:24 → 20:26 (2 min) runtime-engineer
 - 2026-12-26 20:35 → 20:40 (5 min) runtime-engineer
 - 2026-12-26 20:57 → 21:18 (21 min) runtime-engineer, with the corrections of T0761
+- 2026-12-27 00:45 → 01:25 (15 min, share of a session of 40) runtime-engineer
 
 ## Log
 
 - 2026-12-26 20:24 pm: created from the report of T0703.
 - 2026-12-26 20:40 runtime-engineer: coded, needs EC2. Nothing compiled or run, so the defect is shown by reading only: locate_from gave a name with an extension to by_name_in, which compares the whole text with the names of files in a folder. The new test covers it.
 - 2026-12-26 21:18 runtime-engineer: after the review; coded, needs EC2. Nothing compiled or run. cycomp of Object COBOL 4.1, Server Express 1.0, 2.0, 2.0.11 SP1, 2.2 SP1 and 5.0 found in the Wayback Machine: it settles the middle versions, so no registered point and UFI031 is free again.
+
+- 2026-12-27 02:55 pm: merged with batch 283, main d97682a06.
 
 ## Result
 
@@ -101,3 +105,17 @@ For the round: hashes.tsv must be written anew as the Result says, else options_
 
 Doubt, not blocking: COPY "SUB/BOOK.cpy" OF LIB is taken under LIB, while cycomp allows a path in the name only "if there is no library-name".
 - 2026-12-27 00:33 pm: review PASS; waits for the EC2 round.
+- 2026-12-27 00:45 pm: box up; compile, test, commit.
+
+### EC2 round, 2026-12-27 00:45 to 01:25
+
+Committed: 5c9107a1c, tree a6c0cb25; patches/T0760.patch is this commit. Test results: T0703, "EC2 round". No change of behaviour after the review. Changed since the review, tests only:
+
+- hashes.tsv written anew: only rows of FOLDCALLNAME and FOLDCOPYNAME differ, two are new.
+- copybooks.rs, foldcopyname_of_a_project_in_every_command: the field of a diagnostic in `--json` is `text`, not `message`.
+- copybooks.rs, foldcopyname_from_every_place: with `DIALECT"MF"` and `FOLDCOPYNAME"LOWER"` custrec.cpy is not found on UNIX, as `DIALECT"MF"` sets `COPYEXT"cbl,CPY,"` too (HRCDRHCDIRB7). The test has this case, and the one with `COPYEXT"cpy"` after DIALECT, which runs.
+
+For T0768: patches/T0768.patch advises `directives = ['DIALECT"MF"', 'FOLDCOPYNAME"LOWER"']`. For files `.cpy` in lower case on UNIX that is not enough: `COPYEXT"cpy"` has to follow DIALECT as well. The message for a missing copybook does not say so in this case.
+
+The doubt of the review, `COPY "SUB/BOOK.cpy" OF LIB` taken under LIB, is as it was.
+- 2026-12-27 01:24 pm: committed, Linux and Windows green, no change after the review.

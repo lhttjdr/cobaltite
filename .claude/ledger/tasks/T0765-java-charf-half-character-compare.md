@@ -1,13 +1,14 @@
 ---
 id: T0765
 title: Pro*COBOL Java - a read-only CHARF that ends in half a character is a VARCHAR2 in the block, so PL/SQL does not compare it blank-padded as run does
-state: blocked
+state: ready-to-merge
 priority: high
 owner: procobol-engineer
 size: S
 estimate_h: 0.6
-actual_min: 4
-progress: 80
+actual_min: 22
+progress: 95
+commits: [51d8efcdb]
 depends: [T0757]
 ---
 
@@ -20,10 +21,15 @@ From T0752 (Open). A silently different result. Pass it as an IN CHAR parameter 
 - 2026-12-26 20:43 → 20:47 procobol-engineer
 - 2026-12-26 20:47 → 20:49 procobol-engineer (T0757, the point of the review; counted there)
 
+- 2026-12-27 00:46 → 02:43 procobol-engineer (18 min, share of one session, set by the pm)
+
 ## Log
 
 - 2026-12-26 20:43 pm: created from the report of T0752.
 - 2026-12-26 20:47 procobol-engineer: code, tests and docs written, nothing compiled or run; progress 80 (code first, tests in the next round).
+- 2026-12-27 02:42 procobol-engineer: one commit 51d8efcdb for T0752 T0737 T0711 T0757 T0765 T0766 T0769 T0776: only the whole tree was tested, not each task alone. Unit suites 173 binaries, golden full 3/3, NIST samples (run, Java), check 0 warnings (with the feature oracle too). Oracle at both sets: whole suite, then 14 affected tests again after the last fix. after the review: CobolSql refused half a character in a block before the code of this task; now it lets it through, and at JA16SJIS it goes in as RAW (InBytes).
+
+- 2026-12-27 02:55 pm: reviewed PASS and joined in branch batch283 (44211597d); Spot took the box 4 minutes into the full test. Waits for the full test of the next round (batch 284).
 
 ## Result
 
@@ -59,3 +65,9 @@ Not measured before: the comparison itself, in PL/SQL and in SQL (compared-sql),
 
 - "two" has two such variables, one of 2500 bytes, and a host table which goes in and comes back; the expected N 2507, T1 0007, T2 0001 are right. Without blank padding T2 would be 0000.
 - "two-sql" rests on what is not measured. The manual gives only sizes: a CHAR has at most 32,767 bytes in PL/SQL and 2,000 in SQL (PL/SQL Language Reference 19, 3, the table of maximum sizes); it does not say how SQL compares a longer one. If the case fails: with the same output in run and Java, only the expected text is wrong; with different outputs, Java is. `:NM = C` alone is in "compared-sql", so a failure of "two-sql" points to the length.
+- 2026-12-27 00:45 pm: box up; compile, test, commit.
+
+### Review, the delta 33936d570..51d8efcdb (2026-12-27 02:45, by reading): PASS
+
+Nothing compiled or run.
+The values which CobolSql lets through are those which `wrapped` sends as RAW (`InBytes`) or executeBlock refuses before the block (`incomplete`, elements of CHARF tables); those of a table which is only given values are not sent. No finding.
